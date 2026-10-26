@@ -65,6 +65,38 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   drag rules, scenes and their canvas renderer. `packages/chart/src/primitives/drawings.ts` and `drawing-coords.ts` are
   adapted from its runtime. Each of these files names its source in its header (`SPDX-License-Identifier:
   AGPL-3.0-only AND MIT`), and the full MIT license text is in [`packages/chart/NOTICE`](packages/chart/NOTICE).
+- **Drawing toolbar, edit bar, style popovers and colour panel** in [`src/panels/chart/`](src/panels/chart) come from
+  [OpenTrader](https://github.com/deepentropy/opentrader) (commit `28b5ede`, 2026-10-22, MIT License, Copyright (c)
+  2026 OpenTrader contributors), the host application of lightweight-charts-drawing, from `src/window/drawings/`:
+  `toolbar-groups.ts` and `palette.ts` are copied (imports changed); the tool groups, sections and order of `drawings.ts` are taken from `src/data/drawing-toolbar.ts` (names translated, icons replaced); `SelectedToolbar.tsx`, `DrawingStylePopovers.tsx`,
+  `ColorPanel.tsx`, `LineEndSelect.tsx` and `templates.ts` are rewritten from SolidJS to React on this project's own
+  components and storage, and so are the inline text editor, the table cell editor and the image dialog
+  (`DrawingTextEdit.tsx`, `DrawingTableEdit.tsx`, `DrawingImageDialog.tsx`, `drawing-images.ts`, `drawing-text.ts`). The drawing settings dialog is the same: `drawing-settings/kind-config.ts` is copied from `src/window/drawings/settings/` (imports changed), and `DrawingSettingsDialog.tsx` with the other files in `drawing-settings/` are rewritten from SolidJS to React. Each file names its upstream path in its header (`SPDX-License-Identifier: AGPL-3.0-only AND
+  MIT`). OpenTrader's CSS is not used. The full license text:
+
+  ```text
+  MIT License
+
+  Copyright (c) 2026 OpenTrader contributors
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+  ```
 - **A-share limit-up pools** in
   [`packages/service/src/exchanges/ashare/pools.ts`](packages/service/src/exchanges/ashare/pools.ts) adapt the Eastmoney
   endpoint paths, sort parameters and row field mapping of [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6
@@ -105,6 +137,11 @@ named in [`packages/chart/NOTICE`](packages/chart/NOTICE). The chat panel is dra
 `@assistant-ui/react` (MIT, Copyright 2026 AgentbaseAI Inc.), which brings most of the extra MIT packages (Radix UI,
 zustand and others). The date and time inputs use `react-aria-components` and `@internationalized/date` (Apache-2.0,
 Copyright Adobe), which bring `react-aria`, `react-stately`, `@react-types/shared`, the other `@internationalized` packages and `@swc/helpers`.
+
+The analysis components draw charts and run data transforms with `vega` 6.4.0, `vega-lite` 6.5.0 and `vega-interpreter` 2.3.2
+(BSD-3-Clause, Copyright (c) 2015-2026 University of Washington Interactive Data Lab and Vega contributors), which bring the
+other `vega-*` packages (BSD-3-Clause) and the `d3-*` packages (ISC, `d3-ease` BSD-3-Clause). They load only when an analysis panel
+is opened. Expressions are evaluated by `vega-interpreter`, not by `eval`.
 
 The web edition's program is a Node.js single executable: it carries the Node.js runtime (MIT, with the licenses of
 the libraries Node.js bundles), whose license text ships next to it as `LICENSE.node.txt`, and the local service's

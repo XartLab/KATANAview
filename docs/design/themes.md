@@ -66,8 +66,8 @@ Paper（浅色）还没做。切换在「设置 › 外观」，跟账户走（�
 | signal-green（pnl-up、div-pos、link-c） | #5bd36b | #3fd6a0 | 8.98 | 9.95 |
 | signal-red（pnl-down、div-neg） | #ff5a5a | #ff4d70 | 5.61 | 5.74 |
 | signal-blue（link-b、trade-between） | #4fa3ff | #5aa9ff | 6.56 | 7.50 |
-| div-neg-200 / div-neg-100 | #3b8a48 / #2a4a30 | #2e8b68 / #1f4639 | — | — |
-| div-pos-200 / div-pos-100 | #b84646 / #5a2b2b | #b8465a / #572a35 | — | — |
+| div-neg-200 / div-neg-100 | #b84646 / #5a2b2b | #b8465a / #572a35 | — | — |
+| div-pos-200 / div-pos-100 | #3b8a48 / #2a4a30 | #2e8b68 / #1f4639 | — | — |
 | va | #2a2521 | #1a1a1a | — | — |
 | chart-grid | #221f1b | #181818 | — | — |
 | lcd-bg · lcd-fg | #0b0b09 · #ede6d6 | #000000 · #ffffff | 1.15 · 13.82 | 1.14 · 18.42 |

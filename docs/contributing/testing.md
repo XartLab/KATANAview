@@ -1,6 +1,12 @@
 # 测试
 
 - **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了图表或画布上画的面板再跑 `pnpm test:e2e`。
+- **开发中用快门禁 `pnpm test:quick`**（`scripts/test-quick.mjs`，#1008）：取相对 `origin/main` 的改动（含未提交与未跟踪），只对改动文件跑 `vp check`，
+  跑便宜的结构检查，再用 `vp test related` 只跑 import 图上碰得到改动的单测，每项打印耗时；没有改动就只跑全仓库的 `vp check`。
+  不跑 knip、文档链接、许可证、内部名、国际化、包打包。**推送前仍要跑一次全量 `pnpm test`**，CI 也跑全量。
+  `TEST_QUICK_BASE=HEAD pnpm test:quick` 把基准换成 HEAD（只看还没提交的改动）。
+- **单测的隔离**：`vite.config.ts` 的 `test.projects` 分两个 project。`shared` 不隔离（同一 worker 里的文件共用已求值的模块，全量约省三分之一时间），
+  `isolated` 每个文件一个全新环境。依赖全局单例、`vi.mock` 状态或端口的测试放进 `ISOLATED` 列表；新测试若在 `shared` 里被别的文件带红，把它加进去，别靠放宽断言。
 - **结构检查**（`pnpm lint:structure`，`pnpm test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。
 - **单元测试**（Vitest，Node）：面板契约（设置、列、工具条、模板）、工作区模型、控制器、Agent 接口、市场包解析都直接测；
   组件用 `react-dom/server` 渲染成字符串测结构（例：`src/ui/Toggle.test.tsx`）。
@@ -17,7 +23,7 @@
 
 ## 面板的截图对比
 
-画在画布上的面板（磁带、所有价格……）在 `e2e/` 里做截图对比（Playwright，`pnpm test:e2e` 跟图表包的一起跑，参数原样交给两套配置，见下面「分片」）：
+画在画布上的面板（磁带、所有价格……）在 `e2e/` 里做截图对比（Playwright，`pnpm test:e2e` 跟图表包的一起跑，没有路径参数时参数原样交给两套配置，见下面「分片」）：
 
 - 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
   （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间。
@@ -63,7 +69,7 @@
 ### 分片
 
 CI 把浏览器测试固定分成 4 片并行（图表包与面板两套配置都按 Playwright 的 `--shard` 切，每个用例只属于一片）。`pnpm test:e2e` 是 `scripts/e2e.mjs`，
-参数原样交给两套配置，所以本地复现 CI 里的某一片：
+没有路径参数时参数原样交给两套配置，所以本地复现 CI 里的某一片：
 
 ```sh
 CI=1 pnpm test:e2e --shard=2/4   # 第 2 片，8 个 worker，两个 blob-report 目录里各有 report-2.zip
@@ -71,7 +77,9 @@ pnpm test:e2e --shard=2/4 --workers=2   # 核数少的机器降并行度；不�
 ```
 
 截图基线只在 Playwright 官方镜像里对得上：别处复现，截图比对会差几个百分点的像素，要排除它加 `--ignore-snapshots`。
-想只跑某一个 spec，进它所在的目录（根目录或 `packages/chart`）直接 `pnpm exec playwright test <文件>`：`pnpm test:e2e <文件>` 会把文件名交给两套配置，另一套报「没有用例」。
+想只跑某个 spec 或目录，直接把路径写在命令里：`pnpm test:e2e e2e/chart-drawings.spec.ts`（`e2e/` 下属于面板）、`pnpm test:e2e packages/chart/e2e/drawings.spec.ts`（`packages/chart/` 下属于图表包，脚本会改成相对 `packages/chart` 的路径）。
+有路径时只跑它所属的那一套，两边的路径都给就各跑各的；`--grep`、`--workers`、`--list` 这些其余参数交给要跑的每一套（分派规则在 `scripts/e2e-route.mjs`）。
+路径要写成仓库根目录起的 `e2e/…` 或 `packages/chart/…`，只写文件名片段（如 `chart-drawings`）不算路径，仍然两套都跑。
 CI 里怎么汇总 blob 报告、为什么并行数写死 8、必需检查该写哪个名字，见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。
 
 ## 无障碍回归（axe）

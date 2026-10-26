@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Analysis tools get the console look.** Charts draw bars and areas as low-saturation dot-matrix fills with 2px gaps and rounded tops, and only the extreme (for example the latest close in the return distribution) is shown in full green or red. Points are larger, the current point glows, the position calculator's price bar is a dotted gauge, readouts and tooltips use the LCD window style, and the position size is the one big condensed number."
+time: 2026-10-26T21:00:00Z

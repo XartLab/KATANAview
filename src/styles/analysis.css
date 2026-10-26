@@ -54,6 +54,10 @@
 .kc-an-slot {
   min-width: 0;
 }
+/* 里面什么都没画（条件出现的小牌子没出现）：不占间距。 */
+.kc-an-slot:empty {
+  display: none;
+}
 .kc-an-stack.is-row > .kc-an-slot {
   flex: 0 1 auto;
 }
@@ -77,30 +81,36 @@
   line-height: 16px;
 }
 
+/* 读数格：照 LCDReadout 组件卡——bg-000 凹槽（recess）+ 细边，内距 6 × 12；标签在上（次要色），数用 lcd 档（DM Mono 16 / 500 / +0.1em）。
+   标签是汉字，卡里的点阵标签（Doto）只放大写拉丁，所以标签用正文字体的说明档。 */
 .kc-an-readout {
-  display: flex;
+  display: inline-flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  padding: 6px 12px;
+  background: var(--lcd-bg);
+  border: var(--hairline);
+  box-shadow: var(--recess);
 }
 .kc-an-readout-label {
   color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
+  font: var(--text-caption) var(--font-sans);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .kc-an-readout-value {
-  color: var(--ink-100);
-  font: var(--text-title) var(--font-sans);
-  font-weight: 400;
+  color: var(--lcd-fg);
+  font: var(--text-lcd) var(--font-lcd);
+  letter-spacing: var(--text-lcd-tracking);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* 密排大字（signature.md display-dense）：一个工具里最要紧的那个数，唯一的签名元素；字重 700（随应用打包的 Barlow Condensed 只有 600 / 700）。 */
 .kc-an-readout.is-lg .kc-an-readout-value {
-  font-size: var(--text-display-size);
-  line-height: 32px;
-  letter-spacing: var(--text-display-tracking);
+  font: var(--text-display-dense) var(--font-display);
+  letter-spacing: var(--text-display-dense-tracking);
 }
 .kc-an-readout-value.is-up {
   color: var(--pnl-up);
@@ -112,6 +122,7 @@
 .kc-an-readout-value.is-unavailable {
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
+  letter-spacing: normal;
   white-space: normal;
 }
 
@@ -141,7 +152,7 @@
 .kc-an-spark polyline {
   fill: none;
   stroke: var(--ink-200);
-  stroke-width: 1.25;
+  stroke-width: 2;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
@@ -156,17 +167,15 @@
   width: 100%;
   height: 72px;
 }
+/* 大面积用低饱和档（dataviz.md §2、readability §14）：涨跌色的 200 档，不加透明度。 */
 .kc-an-hist rect {
   fill: var(--ink-300);
-  opacity: 0.6;
 }
 .kc-an-hist rect.is-up {
-  fill: var(--pnl-up);
-  opacity: 0.75;
+  fill: var(--div-pos-200);
 }
 .kc-an-hist rect.is-down {
-  fill: var(--pnl-down);
-  opacity: 0.75;
+  fill: var(--div-neg-200);
 }
 .kc-an-hist-zero {
   stroke: var(--line-200);
@@ -275,4 +284,105 @@
   list-style: none;
   color: var(--signal-red);
   font: var(--text-caption) var(--font-sans);
+}
+
+/* 输入控件（NumberInput、Select）：名字在上，控件是 src/ui 的件。横排时跟读数一样留列距（.kc-an-stack.is-row）。 */
+.kc-an-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.kc-an-field-label {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Plot（决策记录 0039）：canvas 由 Vega 画，宽度跟面板；背景与网格用 token 生成的 config，这里只管占位。 */
+.kc-an-plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 240px;
+  line-height: 0;
+}
+.kc-an-plot canvas {
+  display: block;
+  max-width: 100%;
+}
+.kc-an-plot-empty {
+  display: block;
+  line-height: 18px;
+}
+.kc-an-plot-error {
+  color: var(--signal-red);
+  line-height: 16px;
+}
+
+/* 结论句（Headline，#1029）：工具最上面的一句话，比正文大一档；算出来的数用读数的写法，涨跌用语义色。 */
+.kc-an-headline {
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-title) var(--font-sans);
+  font-weight: 400;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+/* 结论行里的数用 LCD 读数字体（dataviz.md §5）。DM Mono 只有 400 / 500。 */
+.kc-an-headline-value {
+  color: var(--ink-100);
+  font-family: var(--font-lcd);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kc-an-headline-value.is-up {
+  color: var(--div-pos);
+}
+.kc-an-headline-value.is-down {
+  color: var(--div-neg);
+}
+.kc-an-headline-value.is-accent {
+  color: var(--signal-orange);
+}
+/* 取不到时写原因（#442）：跟读数一样退成次要色的正文，可以换行。 */
+.kc-an-headline-value.is-unavailable {
+  color: var(--ink-300);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  white-space: normal;
+}
+
+/* Plot 的悬停提示（#1029）：外观是 ui.css 的 .k-tip（照 OpenMarket q-tooltip），这里只管摆法：竖排、跟着指针、不挡鼠标。 */
+/* 悬停提示是一个 LCD 窗（dataviz.md §4）：bg-000 + recess + 细边，数值用 num（font-mono）。 */
+.kc-an-tip {
+  position: absolute;
+  z-index: 5;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px 12px;
+  background: var(--lcd-bg);
+  border: var(--hairline);
+  border-radius: 0;
+  box-shadow: var(--recess);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.kc-an-tip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.kc-an-tip-key {
+  color: var(--ink-300);
+}
+.kc-an-tip-value {
+  margin-left: auto;
+  color: var(--lcd-fg);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }

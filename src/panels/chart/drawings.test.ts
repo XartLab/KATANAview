@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { findOverlaySpec } from '@katanaview/chart'
+import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, placementHint, toolIcon } from './drawings'
+
+// 绘图栏的清单（#1037）：每个有 kind 的工具都是引擎里有的种类，id 不重复，一个 kind 只出现一次，
+// 手绘（按住画）与变长折线（双击结束）只许是画笔、荧光笔、折线、路径、Ghost feed 这五种（#1056）；文字、图片、表格由 #1038 的行内编辑框与对话框接，只许在「文本」组里。
+
+const withKind = ALL_DRAWING_TOOLS.filter((tool) => tool.kind)
+
+describe('绘图栏清单', () => {
+  it('每个 kind 都在引擎的 OVERLAY_SPECS 里', () => {
+    for (const tool of withKind) expect(findOverlaySpec(tool.kind!), tool.id).toBeDefined()
+  })
+
+  it('id 不重复（含光标组），一个 kind 只出现一次', () => {
+    const ids = [...CURSOR_GROUP.tools, ...ALL_DRAWING_TOOLS].map((tool) => tool.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    const kinds = withKind.map((tool) => tool.kind)
+    expect(new Set(kinds).size).toBe(kinds.length)
+  })
+
+  it('手绘、变长的种类是画笔、荧光笔、折线、路径、Ghost feed，放在形状组与预测组；没有没 kind 的旧项', () => {
+    const gestural = withKind.filter((tool) => {
+      const spec = findOverlaySpec(tool.kind!)!
+      return spec.freehand || spec.variableLength
+    })
+    expect(gestural.map((tool) => String(tool.kind)).sort((a, b) => a.localeCompare(b))).toEqual([
+      'brush',
+      'ghost-feed',
+      'highlighter',
+      'path',
+      'polyline',
+    ])
+    const groupOf = (kind: string) => DRAWING_GROUPS.find((group) => group.tools.some((tool) => tool.kind === kind))?.id
+    expect(['brush', 'highlighter', 'path', 'polyline'].map(groupOf)).toEqual(['shapes', 'shapes', 'shapes', 'shapes'])
+    expect(groupOf('ghost-feed')).toBe('forecast')
+    expect(DRAWING_GROUPS.some((group) => group.id === 'freehand')).toBe(false)
+    expect(ALL_DRAWING_TOOLS.filter((tool) => !tool.kind).map((tool) => tool.id)).not.toContain('brush')
+  })
+
+  it('落点提示：画笔类按住拖，变长的双击结束，其余单击落点', () => {
+    expect(placementHint('brush')).toBe('按住拖动画')
+    expect(placementHint('highlighter')).toBe('按住拖动画')
+    for (const kind of ['polyline', 'path', 'ghost-feed'] as const) expect(placementHint(kind)).toContain('双击结束')
+    expect(placementHint('trend-line')).toBe('单击图表落点')
+  })
+
+  it('文字、图片、表格只在「文本」组里', () => {
+    const annotation = new Set(DRAWING_GROUPS.find((group) => group.id === 'text')!.tools)
+    for (const tool of withKind) {
+      const spec = findOverlaySpec(tool.kind!)!
+      if (annotation.has(tool)) continue
+      expect(spec.textEditable ?? false, tool.id).toBe(false)
+      expect(['image', 'table'], tool.id).not.toContain(tool.kind)
+    }
+    const kinds = [...annotation].map((tool) => tool.kind)
+    expect(kinds).toEqual(
+      expect.arrayContaining(['text', 'note', 'callout', 'comment', 'pin', 'signpost', 'price-note', 'table', 'image']),
+    )
+  })
+
+  it('同一组里小节连在一起，每个工具都有图标', () => {
+    for (const group of [...DRAWING_GROUPS, MEASURE_GROUP]) {
+      const titles = group.tools.map((tool) => tool.section).filter((title, at, all) => title !== all[at - 1])
+      expect(new Set(titles).size, group.id).toBe(titles.length)
+      for (const tool of group.tools) expect(toolIcon(tool.id), tool.id).toBeTruthy()
+    }
+  })
+})
