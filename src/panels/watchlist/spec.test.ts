@@ -41,6 +41,11 @@ describe('自选的面板契约', () => {
   it('默认宽松行距、不筛选；设置窗只有表格一节，列表与筛选在工具条上改', () => {
     expect(resolveSettings(watchlistSpec, {})).toEqual({
       density: 'comfortable',
+      layout: 'table',
+      rowMode: 'normal',
+      logo: true,
+      summary: true,
+      summaryStat: 'avg',
       list: '',
       assetClass: 'all',
       venue: 'all',
@@ -48,6 +53,7 @@ describe('自选的面板契约', () => {
     })
     expect(watchlistSpec.tabs.map(([id]) => id)).toEqual(['table'])
     expect(watchlistSpec.fields.filter((field) => field.tab === 'view').map((field) => field.key)).toEqual([
+      'summaryStat',
       'list',
       'assetClass',
       'venue',

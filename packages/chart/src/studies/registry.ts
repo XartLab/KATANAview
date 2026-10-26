@@ -6,8 +6,36 @@ import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
 import { DELTA_TURNAROUND } from './delta-turnaround'
 import { INITIAL_BALANCE } from './initial-balance'
+import {
+  adaptiveRsi,
+  blockBox,
+  ema,
+  hammingWeighted,
+  kaufman,
+  movingMedian,
+  rma,
+  sineWeighted,
+  skipZerosSma,
+  sma,
+  smma,
+  source,
+  t3,
+  trima,
+  wma,
+  zlema,
+} from './moving-averages'
 import { PINE_STUDIES } from './pine'
 import { SPEED_OF_TAPE } from './speed-of-tape'
+import {
+  doubleStochastic,
+  doubleStochasticBressert,
+  kdFast,
+  kdj,
+  kdSlow,
+  stochasticDiNapoli,
+  stochasticMomentum,
+  stochasticPercentile,
+} from './stochastics'
 import { VOLUME_PROFILE_STUDIES } from './volume-profile'
 import {
   emptyOutput,
@@ -52,67 +80,12 @@ function safe(run: () => number[], length: number): Series {
   }
 }
 
-export function source(bars: readonly Bar[], kind: Source): number[] {
-  switch (kind) {
-    case 'open':
-      return bars.map((bar) => bar.open)
-    case 'high':
-      return bars.map((bar) => bar.high)
-    case 'low':
-      return bars.map((bar) => bar.low)
-    case 'hl2':
-      return bars.map((bar) => (bar.high + bar.low) / 2)
-    case 'hlc3':
-      return bars.map((bar) => (bar.high + bar.low + bar.close) / 3)
-    case 'ohlc4':
-      return bars.map((bar) => (bar.open + bar.high + bar.low + bar.close) / 4)
-    default:
-      return bars.map((bar) => bar.close)
-  }
-}
-
 const cols = (bars: readonly Bar[]) => ({
   high: bars.map((bar) => bar.high),
   low: bars.map((bar) => bar.low),
   close: bars.map((bar) => bar.close),
   volume: bars.map((bar) => bar.volume),
 })
-
-/** EMA 以第一个值起算（TradingView ta.ema 的做法）。 */
-export function ema(values: readonly (number | null)[], length: number): Series {
-  const alpha = 2 / (length + 1)
-  const out: Series = []
-  let previous: number | null = null
-  for (const value of values) {
-    if (value === null) {
-      out.push(previous === null ? null : previous)
-      continue
-    }
-    previous = previous === null ? value : alpha * value + (1 - alpha) * previous
-    out.push(previous)
-  }
-  return out
-}
-
-/** Wilder 平滑（TradingView ta.rma）：前 length 个取简单平均做种子。 */
-export function rma(values: readonly number[], length: number): Series {
-  const out: Series = new Array(values.length).fill(null)
-  let sum = 0
-  let previous: number | null = null
-  for (let index = 0; index < values.length; index++) {
-    if (previous === null) {
-      sum += values[index]
-      if (index === length - 1) {
-        previous = sum / length
-        out[index] = previous
-      }
-      continue
-    }
-    previous = (previous * (length - 1) + values[index]) / length
-    out[index] = previous
-  }
-  return out
-}
 
 const int = (key: string, label: string, value: number, min = 1, max = 500): StudyInput => ({
   key,
@@ -130,6 +103,11 @@ const float = (key: string, label: string, value: number, min: number, max: numb
   min,
   max,
   step,
+})
+/** 水平线的位置（超买超卖、零轴）：改线不改指标值，所以图例上不写。 */
+const level = (key: string, label: string, value: number, min: number, max: number): StudyInput => ({
+  ...float(key, label, value, min, max, 1),
+  legend: false,
 })
 const src = (value: Source = 'close'): StudyInput => ({ key: 'source', label: '来源', type: 'source', default: value })
 
@@ -158,6 +136,381 @@ function lowest(values: readonly number[], index: number, length: number) {
 }
 const donchianMid = (high: number[], low: number[], length: number): Series =>
   high.map((_, index) => (index < length - 1 ? null : (highest(high, index, length) + lowest(low, index, length)) / 2))
+
+// 均线家族（#846）。算法在 moving-averages.ts；取法与默认参数照 ATAS Technical/*.cs（2026-10-24 读），TradingView 的三个照文档，对不上的在对齐表标「待核对」。
+const MA_TYPES = [
+  ['sma', 'SMA'],
+  ['ema', 'EMA'],
+  ['wma', 'WMA'],
+  ['rma', 'SMMA（Wilder）'],
+] as const
+const maType: StudyInput = { key: 'type', label: '均线类型', type: 'enum', default: 'sma', options: MA_TYPES }
+
+function byType(type: unknown, values: number[], length: number): Series {
+  switch (type) {
+    case 'ema':
+      return ema(values, length)
+    case 'wma':
+      return wma(values, length)
+    case 'rma':
+      return rma(values, length)
+    default:
+      return sma(values, length)
+  }
+}
+
+/** 只有 length + source 两个参数的单线均线。 */
+function simpleMa(
+  id: string,
+  title: string,
+  short: string,
+  color: string,
+  length: number,
+  compute: (values: number[], length: number) => Series,
+): StudyDef {
+  return {
+    id,
+    title,
+    short,
+    overlay: true,
+    precision: null,
+    inputs: [int('length', '长度', length), src()],
+    compute: (bars, inputs) =>
+      out([line(id, short, compute(source(bars, inputs.source as Source), n(inputs, 'length')), color)]),
+  }
+}
+
+const GUPPY_SHORT = [3, 5, 7, 10, 12, 15]
+const GUPPY_LONG = [30, 35, 40, 45, 50, 60]
+
+const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
+  {
+    id: 'ama',
+    title: '自适应均线 AMA（Kaufman）',
+    short: 'AMA',
+    overlay: true,
+    precision: null,
+    inputs: [int('length', '周期', 15), int('fast', '快常数', 3), int('slow', '慢常数', 20), src()],
+    compute: (bars, inputs) =>
+      out([
+        line(
+          'ama',
+          'AMA',
+          kaufman(source(bars, inputs.source as Source), n(inputs, 'length'), n(inputs, 'fast'), n(inputs, 'slow')),
+          ORANGE,
+        ),
+      ]),
+  },
+  {
+    id: 'adaptive-rsi-ma',
+    title: '自适应 RSI 均线',
+    short: 'ARSI MA',
+    overlay: true,
+    precision: null,
+    inputs: [
+      int('rsiLength', 'RSI 周期', 14),
+      int('rsiSmooth', 'RSI 平滑（0 不平滑）', 10, 0),
+      int('priceSmooth', '价格平滑（0 不平滑）', 10, 0),
+      float('scale', '缩放', 0.5, 0.01, 2, 0.01),
+      src(),
+    ],
+    compute: (bars, inputs) =>
+      out([
+        line(
+          'arsi',
+          'ARSI MA',
+          adaptiveRsi(
+            source(bars, inputs.source as Source),
+            n(inputs, 'rsiLength'),
+            n(inputs, 'rsiSmooth'),
+            n(inputs, 'priceSmooth'),
+            n(inputs, 'scale'),
+          ),
+          VIOLET,
+        ),
+      ]),
+  },
+  simpleMa('bill-williams-ma', '比尔威廉斯均线 BWMA', 'BWMA', BLUE, 10, smma),
+  {
+    id: 'block-ma',
+    title: '分块均线',
+    short: 'BlockMA',
+    overlay: true,
+    precision: null,
+    inputs: [
+      int('period', 'ATR 周期', 10),
+      float('multiplier1', '倍数 1', 1, 0.0001, 100, 0.1),
+      float('multiplier2', '倍数 2', 2, 0.0001, 100, 0.1),
+    ],
+    compute: (bars, inputs) => {
+      const first = blockBox(bars, n(inputs, 'period'), n(inputs, 'multiplier1'))
+      const second = blockBox(bars, n(inputs, 'period'), n(inputs, 'multiplier2'))
+      const edge = (key: string, values: Series): Plot => line(key, key, values, AMBER)
+      return out(
+        [
+          line('mid1', '第一条线', first.mid, AMBER, { kind: 'step' }),
+          line('mid2', '第二条线', second.mid, VIOLET, { kind: 'step' }),
+        ],
+        {
+          anchors: [
+            edge('top1', first.top),
+            edge('bottom1', first.bottom),
+            edge('top2', second.top),
+            edge('bottom2', second.bottom),
+          ],
+          bands: [
+            { upper: 'top1', lower: 'bottom1', color: 'rgba(181,132,26,0.10)' },
+            { upper: 'top2', lower: 'bottom2', color: 'rgba(154,111,224,0.08)' },
+          ],
+        },
+      )
+    },
+  },
+  {
+    id: 'gmma',
+    title: '顾比均线组 GMMA',
+    short: 'GMMA',
+    overlay: true,
+    precision: null,
+    inputs: [
+      ...GUPPY_SHORT.map((value, k) => int(`short${k + 1}`, `短期 ${k + 1}`, value)),
+      ...GUPPY_LONG.map((value, k) => int(`long${k + 1}`, `长期 ${k + 1}`, value)),
+      src(),
+    ],
+    compute: (bars, inputs) => {
+      const values = source(bars, inputs.source as Source)
+      const group = (prefix: string, title: string, count: number, color: string) =>
+        Array.from({ length: count }, (_, k) =>
+          line(
+            `${prefix}${k + 1}`,
+            `${title} ${n(inputs, `${prefix}${k + 1}`)}`,
+            ema(values, n(inputs, `${prefix}${k + 1}`)),
+            color,
+          ),
+        )
+      return out([
+        ...group('short', '短期', GUPPY_SHORT.length, CYAN),
+        ...group('long', '长期', GUPPY_LONG.length, PINK),
+      ])
+    },
+  },
+  simpleMa('moving-median', '移动中位数', 'MMed', CYAN, 10, movingMedian),
+  simpleMa('skip-zeros-sma', '跳零简单均线', 'SZMA', PINK, 10, skipZerosSma),
+  {
+    id: 'sine-wave-wma',
+    title: '正弦加权均线',
+    short: 'SWWMA',
+    overlay: true,
+    precision: null,
+    inputs: [src()],
+    compute: (bars, inputs) =>
+      out([line('sine-wave-wma', 'SWWMA', sineWeighted(source(bars, inputs.source as Source)), GREEN)]),
+  },
+  {
+    id: 't3',
+    title: 'T3 均线',
+    short: 'T3',
+    overlay: true,
+    precision: null,
+    inputs: [int('length', '周期', 10), float('factor', '体积因子', 1, 0, 10, 0.05), src()],
+    compute: (bars, inputs) =>
+      out([
+        line('t3', 'T3', t3(source(bars, inputs.source as Source), n(inputs, 'length'), n(inputs, 'factor')), ORANGE),
+      ]),
+  },
+  simpleMa('triangular-ma', '三角均线 TMA', 'TMA', BLUE, 10, trima),
+  simpleMa('zlema', '零滞后 EMA', 'ZLEMA', VIOLET, 10, zlema),
+  {
+    id: 'ma-channel',
+    title: '均线通道',
+    short: 'MA Channel',
+    overlay: true,
+    precision: null,
+    inputs: [int('length', '长度', 20), maType, src()],
+    compute: (bars, inputs) => {
+      const length = n(inputs, 'length')
+      return out(
+        [
+          line('upper', '上轨（最高价均线）', byType(inputs.type, source(bars, 'high'), length), CYAN),
+          line('basis', '中线', byType(inputs.type, source(bars, inputs.source as Source), length), ORANGE),
+          line('lower', '下轨（最低价均线）', byType(inputs.type, source(bars, 'low'), length), CYAN),
+        ],
+        { bands: [{ upper: 'upper', lower: 'lower', color: 'rgba(31,163,187,0.08)' }] },
+      )
+    },
+  },
+  simpleMa('ma-hamming', '汉明窗均线', 'MA Hamming', AMBER, 20, hammingWeighted),
+  {
+    id: 'ma-multiple',
+    title: '多重均线',
+    short: 'MA Multiple',
+    overlay: true,
+    precision: null,
+    inputs: [int('length1', '长度 1', 20), int('length2', '长度 2', 50), int('length3', '长度 3', 100), maType, src()],
+    compute: (bars, inputs) => {
+      const values = source(bars, inputs.source as Source)
+      const colors = [VIOLET, PINK, AMBER]
+      return out(
+        [1, 2, 3].map((k) =>
+          line(
+            `ma${k}`,
+            `均线 ${n(inputs, `length${k}`)}`,
+            byType(inputs.type, values, n(inputs, `length${k}`)),
+            colors[k - 1],
+          ),
+        ),
+      )
+    },
+  },
+]
+
+// 随机类（#847）。算法在 stochastics.ts；取法与默认参数照 ATAS Technical/*.cs（2026-10-24 读）。
+// ATAS 的 KD 用红绿两色，跟 K 线涨跌色撞，这里换成系列色板里的蓝、琥珀、紫。80 / 20 参考线 ATAS 没有，照我们已有的 Stochastic 加上、可改。
+const stochLevels = [level('upper', '超买线', 80, 0, 100), level('lower', '超卖线', 20, 0, 100)]
+
+function bounded(plots: Plot[], inputs: StudyInputs, color: string): StudyOutput {
+  return out(plots, {
+    levels: [
+      { value: n(inputs, 'upper'), color: MUTED, dashed: true },
+      { value: n(inputs, 'lower'), color: MUTED, dashed: true },
+    ],
+    levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color }],
+  })
+}
+
+const kdInputs = (slow: boolean) => [
+  int('k', '%K 周期', 10),
+  int('d', '%D 周期', 10),
+  ...(slow ? [int('slow', '慢 %D 周期', 10)] : []),
+  ...stochLevels,
+]
+
+const STOCHASTIC_STUDIES: readonly StudyDef[] = [
+  {
+    id: 'kd-fast',
+    title: '快速 KD',
+    short: 'KD Fast',
+    overlay: false,
+    precision: 2,
+    inputs: kdInputs(false),
+    compute: (bars, inputs) => {
+      const { k, d } = kdFast(bars, n(inputs, 'k'), n(inputs, 'd'))
+      return bounded([line('k', '%K', k, BLUE), line('d', '%D', d, AMBER)], inputs, 'rgba(60,134,216,0.06)')
+    },
+  },
+  {
+    id: 'kd-slow',
+    title: '慢速 KD',
+    short: 'KD Slow',
+    overlay: false,
+    precision: 2,
+    inputs: kdInputs(true),
+    compute: (bars, inputs) => {
+      const { k, d } = kdSlow(bars, n(inputs, 'k'), n(inputs, 'd'), n(inputs, 'slow'))
+      return bounded([line('k', '%K', k, BLUE), line('d', '%D', d, AMBER)], inputs, 'rgba(60,134,216,0.06)')
+    },
+  },
+  {
+    id: 'kdj',
+    title: 'KDJ',
+    short: 'KDJ',
+    overlay: false,
+    precision: 2,
+    inputs: kdInputs(true),
+    compute: (bars, inputs) => {
+      const { k, d, j } = kdj(bars, n(inputs, 'k'), n(inputs, 'd'), n(inputs, 'slow'))
+      return bounded(
+        [line('k', 'K', k, BLUE), line('d', 'D', d, AMBER), line('j', 'J', j, VIOLET)],
+        inputs,
+        'rgba(60,134,216,0.06)',
+      )
+    },
+  },
+  {
+    id: 'double-stochastic',
+    title: '双随机',
+    short: 'DS',
+    overlay: false,
+    precision: 2,
+    inputs: [int('length', '周期', 10), int('smoothing', 'EMA 平滑', 10), ...stochLevels],
+    compute: (bars, inputs) =>
+      bounded(
+        [line('ds', 'DS', doubleStochastic(bars, n(inputs, 'length'), n(inputs, 'smoothing')), CYAN)],
+        inputs,
+        'rgba(31,163,187,0.06)',
+      ),
+  },
+  {
+    id: 'double-stochastic-bressert',
+    title: '布氏双随机',
+    short: 'DSS Bressert',
+    overlay: false,
+    precision: 2,
+    inputs: [int('length', '周期', 10), int('smoothing', 'EMA 平滑', 10), int('smooth', '再平滑', 10), ...stochLevels],
+    compute: (bars, inputs) =>
+      bounded(
+        [
+          line(
+            'dss',
+            'DSS',
+            doubleStochasticBressert(bars, n(inputs, 'length'), n(inputs, 'smoothing'), n(inputs, 'smooth')),
+            VIOLET,
+          ),
+        ],
+        inputs,
+        'rgba(154,111,224,0.06)',
+      ),
+  },
+  {
+    id: 'stochastic-dinapoli',
+    title: '迪纳波利优选随机',
+    short: 'Stoch DiNapoli',
+    overlay: false,
+    precision: 2,
+    inputs: kdInputs(true),
+    compute: (bars, inputs) => {
+      const { fast, slow } = stochasticDiNapoli(bars, n(inputs, 'k'), n(inputs, 'd'), n(inputs, 'slow'))
+      return bounded(
+        [line('fast', '快线', fast, BLUE), line('slow', '慢线', slow, PINK)],
+        inputs,
+        'rgba(60,134,216,0.06)',
+      )
+    },
+  },
+  {
+    id: 'stochastic-percentile',
+    title: '百分位随机',
+    short: 'Stoch %ile',
+    overlay: false,
+    precision: 2,
+    inputs: [int('length', '周期', 10, 2), int('smoothing', 'SMA 平滑', 10), src(), ...stochLevels],
+    compute: (bars, inputs) =>
+      bounded(
+        [
+          line(
+            'percentile',
+            '百分位',
+            stochasticPercentile(source(bars, inputs.source as Source), n(inputs, 'length'), n(inputs, 'smoothing')),
+            CYAN,
+          ),
+        ],
+        inputs,
+        'rgba(31,163,187,0.06)',
+      ),
+  },
+  {
+    id: 'stochastic-momentum',
+    title: '随机动量指数 SMI',
+    short: 'SMI',
+    overlay: false,
+    precision: 2,
+    inputs: [int('k', '%K 周期', 10), int('d', '%D 周期', 10), int('ema', 'EMA 平滑', 15)],
+    compute: (bars, inputs) =>
+      out([line('smi', 'SMI', ema(stochasticMomentum(bars, n(inputs, 'k'), n(inputs, 'd')), n(inputs, 'ema')), BLUE)], {
+        levels: [{ value: 0, color: MUTED }],
+      }),
+  },
+]
 
 export const STUDIES: readonly StudyDef[] = [
   {
@@ -297,7 +650,13 @@ export const STUDIES: readonly StudyDef[] = [
     short: 'RSI',
     overlay: false,
     precision: 2,
-    inputs: [int('length', '长度', 14), src()],
+    inputs: [
+      int('length', '长度', 14),
+      src(),
+      level('upper', '超买线', 70, 0, 100),
+      level('middle', '中线', 50, 0, 100),
+      level('lower', '超卖线', 30, 0, 100),
+    ],
     compute: (bars, inputs) =>
       out(
         [
@@ -310,11 +669,11 @@ export const STUDIES: readonly StudyDef[] = [
         ],
         {
           levels: [
-            { value: 70, color: MUTED, dashed: true },
-            { value: 50, color: 'rgba(237,230,214,0.18)', dashed: true },
-            { value: 30, color: MUTED, dashed: true },
+            { value: n(inputs, 'upper'), color: MUTED, dashed: true },
+            { value: n(inputs, 'middle'), color: 'rgba(237,230,214,0.18)', dashed: true },
+            { value: n(inputs, 'lower'), color: MUTED, dashed: true },
           ],
-          levelBands: [{ from: 30, to: 70, color: 'rgba(154,111,224,0.07)' }],
+          levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(154,111,224,0.07)' }],
         },
       ),
   },
@@ -355,7 +714,13 @@ export const STUDIES: readonly StudyDef[] = [
     short: 'Stoch',
     overlay: false,
     precision: 2,
-    inputs: [int('k', '%K 长度', 14), int('smooth', '%K 平滑', 1), int('d', '%D 平滑', 3)],
+    inputs: [
+      int('k', '%K 长度', 14),
+      int('smooth', '%K 平滑', 1),
+      int('d', '%D 平滑', 3),
+      level('upper', '超买线', 80, 0, 100),
+      level('lower', '超卖线', 20, 0, 100),
+    ],
     compute: (bars, inputs) => {
       const { high, low, close } = cols(bars)
       let k: Series = new Array(bars.length).fill(null)
@@ -369,10 +734,10 @@ export const STUDIES: readonly StudyDef[] = [
       }
       return out([line('k', '%K', k, BLUE), line('d', '%D', d, ORANGE)], {
         levels: [
-          { value: 80, color: MUTED, dashed: true },
-          { value: 20, color: MUTED, dashed: true },
+          { value: n(inputs, 'upper'), color: MUTED, dashed: true },
+          { value: n(inputs, 'lower'), color: MUTED, dashed: true },
         ],
-        levelBands: [{ from: 20, to: 80, color: 'rgba(60,134,216,0.06)' }],
+        levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(60,134,216,0.06)' }],
       })
     },
   },
@@ -382,7 +747,12 @@ export const STUDIES: readonly StudyDef[] = [
     short: 'CCI',
     overlay: false,
     precision: 2,
-    inputs: [int('length', '长度', 20)],
+    inputs: [
+      int('length', '长度', 20),
+      level('upper', '超买线', 100, -1000, 1000),
+      level('middle', '零轴', 0, -1000, 1000),
+      level('lower', '超卖线', -100, -1000, 1000),
+    ],
     compute: (bars, inputs) => {
       const { high, low, close } = cols(bars)
       return out(
@@ -396,11 +766,11 @@ export const STUDIES: readonly StudyDef[] = [
         ],
         {
           levels: [
-            { value: 100, color: MUTED, dashed: true },
-            { value: 0, color: 'rgba(237,230,214,0.18)', dashed: true },
-            { value: -100, color: MUTED, dashed: true },
+            { value: n(inputs, 'upper'), color: MUTED, dashed: true },
+            { value: n(inputs, 'middle'), color: 'rgba(237,230,214,0.18)', dashed: true },
+            { value: n(inputs, 'lower'), color: MUTED, dashed: true },
           ],
-          levelBands: [{ from: -100, to: 100, color: 'rgba(31,163,187,0.06)' }],
+          levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(31,163,187,0.06)' }],
         },
       )
     },
@@ -411,7 +781,7 @@ export const STUDIES: readonly StudyDef[] = [
     short: 'MFI',
     overlay: false,
     precision: 2,
-    inputs: [int('length', '长度', 14)],
+    inputs: [int('length', '长度', 14), level('upper', '超买线', 80, 0, 100), level('lower', '超卖线', 20, 0, 100)],
     compute: (bars, inputs) => {
       const { high, low, close, volume } = cols(bars)
       return out(
@@ -425,10 +795,10 @@ export const STUDIES: readonly StudyDef[] = [
         ],
         {
           levels: [
-            { value: 80, color: MUTED, dashed: true },
-            { value: 20, color: MUTED, dashed: true },
+            { value: n(inputs, 'upper'), color: MUTED, dashed: true },
+            { value: n(inputs, 'lower'), color: MUTED, dashed: true },
           ],
-          levelBands: [{ from: 20, to: 80, color: 'rgba(217,82,124,0.06)' }],
+          levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(217,82,124,0.06)' }],
         },
       )
     },
@@ -583,6 +953,8 @@ export const STUDIES: readonly StudyDef[] = [
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
   INITIAL_BALANCE,
+  ...MOVING_AVERAGE_STUDIES,
+  ...STOCHASTIC_STUDIES,
   ...VOLUME_PROFILE_STUDIES,
   ...PINE_STUDIES,
 ]

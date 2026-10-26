@@ -12,6 +12,7 @@
 // 回放：服务不持有回放的状态，前端把时钟参数（Replay 的子集，rev 单调）同步给服务，每个线程各发各的（同一组参数，服务只收更大的 rev，
 // 所以几个线程重发无害）；同步排在这个线程后面的请求前面，同一条连接先进先出，所以带 replay 的请求到服务时那一段回放一定登记过了。
 
+import { now } from './clock'
 import {
   createRemoteSource,
   endReplay,
@@ -109,7 +110,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
           ? info.note
           : `${info.note}（${info.state === 'needs_setup' ? '还没配置' : '现在不可用'}）`,
       feed: () => remote.feed,
-      now: () => Date.now(),
+      now,
       replay: false,
       firstTime: info.firstTime,
       directory: remote.directory ?? (() => Promise.reject(new Error(missingOf(info).directory ?? NO_DIRECTORY))),
@@ -145,12 +146,12 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
     for (const listener of listeners) listener()
   }
 
-  // 回放同步。
-  const backed = new Set<number>()
+  // 回放同步：页面上的每一段回放都同步给服务，不只是用服务取数的那几段——回放账户的撮合与风控的日界线都按服务里这一段的时钟走（决策记录 0029），
+  // 没有图表取数的回放（只开着账户面板）也要有。服务只留最近几段，不会攒。
   let sent: { session: number; rev: number } | null = null
   const syncReplay = () => {
     const replay = currentReplay()
-    const wanted = replay && backed.has(replay.session) ? replay : null
+    const wanted = replay
     if (sent && sent.session !== wanted?.session) {
       const ended = sent.session
       sent = null
@@ -210,7 +211,6 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
         replays.set(key, source)
       }
       // 这一段回放用服务做，先把它的时钟同步过去（排在后面所有请求的前面）。
-      backed.add(session)
       syncReplay()
       return source
     },

@@ -59,8 +59,8 @@ const tradesOf = async (page: Page, account: string): Promise<TradeRow[]> => {
 
 /** 经 Gateway 开一个回放账户，市价买 0.01，回放走到成交，再市价平掉。返回账户号。 */
 async function roundTrip(page: Page, name: string) {
-  const opened = await page.evaluate((n) => {
-    const result = window.panelHarness.execution.openReplayAccount({
+  const opened = await page.evaluate(async (n) => {
+    const result = await window.panelHarness.execution.openReplayAccount({
       name: n,
       instrument: 'SIM1USDT.P@sim',
       currency: 'USDT',
@@ -72,15 +72,18 @@ async function roundTrip(page: Page, name: string) {
   }, name)
   await page.evaluate(
     ([id, qty]) =>
-      window.panelHarness.execution.place(
-        { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'market', qty },
-        'ui',
-      ),
+      window.panelHarness.execution.place({
+        account: id,
+        instrument: 'SIM1USDT.P@sim',
+        side: 'buy',
+        type: 'market',
+        qty,
+      }),
     [opened, QTY],
   )
   await setTime(page, FIXED_TIME + 24_000)
   await expect.poll(() => netQty(page, opened), { timeout: 30_000 }).toBe(QTY)
-  await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim', 'ui'), opened)
+  await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim'), opened)
   await setTime(page, FIXED_TIME + 30_000)
   await expect.poll(() => netQty(page, opened), { timeout: 30_000 }).toBe('0')
   return opened
@@ -130,9 +133,14 @@ test.describe('回放交易面板与下单面板', () => {
     await ticket.getByRole('button', { name: '限价', exact: true }).click()
     await ticket.getByLabel('限价', { exact: true }).fill(limit)
     // 数量留空是品种的默认数量（1）；这里填小一点，免得一笔逐笔的量不够分
-    await expect(ticket.getByLabel('数量')).toHaveAttribute('placeholder', '1')
-    await ticket.getByLabel('数量').fill(QTY)
-    await ticket.getByRole('button', { name: /^买/ }).click()
+    await expect(ticket.getByLabel('数量', { exact: true })).toHaveAttribute('placeholder', '1')
+    await ticket.getByLabel('数量', { exact: true }).fill(QTY)
+    // 方向默认买入；提交钮先弹确认框（一键交易默认关）
+    await ticket.getByRole('button', { name: /^买入 SIM1/ }).click()
+    await page
+      .getByRole('dialog', { name: /^确认买入/ })
+      .getByRole('button', { name: '买入', exact: true })
+      .click()
     await expect(ticket).toContainText(`已提交：买 ${QTY} · 限价 @${limit}`)
     expect(await orders(page, account)).toMatchObject([{ state: 'working', filledQty: '0', price: limit }])
 
@@ -184,7 +192,7 @@ test.describe('回放交易面板与下单面板', () => {
     // 曲线标题一行：只写名字加图例，口径在悬停提示里
     const head = pane.locator('.k-eq-legend')
     await expect(head.locator('.k-eq-title')).toHaveText('权益曲线')
-    await expect(head.locator('.k-eq-title')).toHaveAttribute('title', /初始资金 \+ 已平净盈亏.*横轴是第几笔/)
+    await expect(head.locator('.k-eq-title')).toHaveAttribute('title', /初始资金 \+ 已平净盈亏.*横轴是回放时间/)
     expect(await head.innerText()).not.toMatch(/初始资金|横轴/)
     const rowHeight = await head.evaluate((el) => el.getBoundingClientRect().height)
     expect(rowHeight).toBeLessThan(24)
@@ -332,14 +340,14 @@ test.describe('回放交易面板与下单面板', () => {
     expect(await tradesOf(page, account)).toHaveLength(fills.length)
   })
 
-  test('replay-trading-curve: 权益曲线照组件卡 EquityCurve——回撤面是点阵纹理不是实色，末点橙色发光只标最终值，横轴是第几笔，提示窗写「第 n 笔 · 回放时刻」', async ({
+  test('replay-trading-curve: 权益曲线照组件卡 EquityCurve——回撤面是点阵纹理不是实色，末点橙色发光只标最终值，横轴是回放时间，提示窗写「第 n 笔 · 回放时刻」', async ({
     page,
   }) => {
     await openPanel(page, { kind: 'replayTrading', width: 900, height: 700, settings: { cash: CASH } })
     const pane = page.locator('#pane')
     await startReplay(page)
-    const id = await page.evaluate(() => {
-      const result = window.panelHarness.execution.openReplayAccount({
+    const id = await page.evaluate(async () => {
+      const result = await window.panelHarness.execution.openReplayAccount({
         name: '看曲线',
         instrument: 'SIM1USDT.P@sim',
         currency: 'USDT',
@@ -356,15 +364,18 @@ test.describe('回放交易面板与下单面板', () => {
       await setTime(page, at + 20_000)
       await page.evaluate(
         ([account, direction]) =>
-          window.panelHarness.execution.place(
-            { account, instrument: 'SIM1USDT.P@sim', side: direction, type: 'market', qty: '0.01' },
-            'ui',
-          ),
+          window.panelHarness.execution.place({
+            account,
+            instrument: 'SIM1USDT.P@sim',
+            side: direction,
+            type: 'market',
+            qty: '0.01',
+          }),
         [id, side] as const,
       )
       await setTime(page, at + 24_000)
       await expect.poll(() => netQty(page, id), { timeout: 30_000 }).not.toBe('0')
-      await page.evaluate((account) => window.panelHarness.execution.close(account, 'SIM1USDT.P@sim', 'ui'), id)
+      await page.evaluate((account) => window.panelHarness.execution.close(account, 'SIM1USDT.P@sim'), id)
       await setTime(page, at + 30_000)
       await expect.poll(() => netQty(page, id), { timeout: 30_000 }).toBe('0')
     }
@@ -401,9 +412,10 @@ test.describe('回放交易面板与下单面板', () => {
     expect(shape.tile).toEqual(['6', '4'])
     expect(shape.patternTile).not.toBe('none')
     expect(shape.ddBox).toBeGreaterThan(2)
-    // 横轴刻度是序号（起点 0），不是 07:05:00 这样的钟点
-    expect(shape.ticks).toContain('0')
-    expect(shape.ticks.filter((text) => /^\d{2}:\d{2}(:\d{2})?$/.test(text ?? ''))).toEqual([])
+    // 横轴刻度是回放时间（#725）：钟点（05:00、05:00:30 这样），不是第几笔的整数序号；纵轴的 0 线标签不算
+    const xTicks = shape.ticks.filter((text) => /\d{2}:\d{2}/.test(text ?? ''))
+    expect(xTicks.length).toBeGreaterThan(1)
+    expect(shape.ticks.filter((text) => /^\d+$/.test(text ?? '') && text !== '0')).toEqual([])
     // 指针在曲线上走一遍：提示窗写第几笔与带日期的回放时刻、权益、回撤
     const hit = curve.locator('.k-eq-hit')
     const box = (await hit.boundingBox())!
@@ -447,8 +459,8 @@ test.describe('回放交易面板与下单面板', () => {
     await startReplay(page)
     const resumedAt = START + 10_000
     const limit = await limitPrice(page, resumedAt)
-    const account = await page.evaluate(() => {
-      const result = window.panelHarness.execution.openReplayAccount({
+    const account = await page.evaluate(async () => {
+      const result = await window.panelHarness.execution.openReplayAccount({
         name: '要继续的',
         instrument: 'SIM1USDT.P@sim',
         currency: 'USDT',
@@ -459,10 +471,14 @@ test.describe('回放交易面板与下单面板', () => {
     })
     const placed = await page.evaluate(
       ([id, price]) =>
-        window.panelHarness.execution.place(
-          { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.01', price },
-          'ui',
-        ),
+        window.panelHarness.execution.place({
+          account: id,
+          instrument: 'SIM1USDT.P@sim',
+          side: 'buy',
+          type: 'limit',
+          qty: '0.01',
+          price,
+        }),
       [account, limit],
     )
     expect(placed).toMatchObject({ ok: true })

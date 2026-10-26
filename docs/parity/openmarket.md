@@ -8,24 +8,25 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 - 文档自身有两处矛盾（Free 方案的多图数、Plus 与推荐等级的门槛），见方案门槛一节。
 - 状态口径见 [对齐表说明](README.md#状态怎么定)；「issue」列是这一行归属的工作包，「—」表示已经有了。
 - 「有入口」= 菜单、目录、设置项或按钮在，背后没实装，记为「没有」。状态是 2026-10-09 读代码判定的，没有逐项在浏览器里跑过。
+- 2026-10-26 复核（#729）：按现在的代码重判画图 C43–C59（与 C60、C61、W01、T03–T05），重读 drawing-tools 页；按 download 页与四篇新 FAQ 加了 C71、W22、A17、T10–T12、X18–X20，同类功能已有行的只在出处补直链（C26、W10、A01、A03、A07）。
 
 ## 统计
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Panels（面板、终端与小组件） | 78 | 31 | 25 | 17 | 5 | 0 |
-| 2. Charting（图表） | 70 | 4 | 31 | 22 | 13 | 0 |
-| 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
-| 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
-| 5. Trading（交易） | 9 | 0 | 1 | 1 | 7 | 0 |
-| 6. Data（数据与 API） | 22 | 0 | 2 | 11 | 9 | 0 |
-| 7. Pricing tiers / plan gating（方案与功能门槛） | 21 | 3 | 0 | 16 | 2 | 0 |
-| 8. Other（AI、社交、社区、移动端、账号） | 17 | 0 | 3 | 13 | 1 | 0 |
-| 9. Scripting：wrun（编辑器、语言、函数库、数据、设置、图上输出、告警、策略、发布） | 160 | 19 | 15 | 118 | 4 | 4 |
+| 1. Panels（面板、终端与小组件） | 78 | 33 | 25 | 13 | 5 | 2 |
+| 2. Charting（图表） | 71 | 15 | 36 | 6 | 12 | 2 |
+| 3. Workspace（工作区、布局、同步、快捷键） | 22 | 5 | 10 | 7 | 0 | 0 |
+| 4. Alerts and notifications（告警与通知） | 17 | 5 | 2 | 10 | 0 | 0 |
+| 5. Trading（交易） | 12 | 0 | 5 | 1 | 6 | 0 |
+| 6. Data（数据与 API） | 22 | 0 | 2 | 5 | 9 | 6 |
+| 7. Pricing tiers / plan gating（方案与功能门槛） | 21 | 3 | 0 | 0 | 1 | 17 |
+| 8. Other（AI、社交、社区、移动端、账号） | 20 | 0 | 4 | 8 | 1 | 7 |
+| 9. Scripting：wrun（编辑器、语言、策略回测） | 160 | 19 | 15 | 118 | 4 | 4 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
-| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 6 | 11 | 28 | 52 | 3 |
-| 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 9 | 4 | 0 |
-| **合计** | **549** | **77** | **103** | **251** | **111** | **7** |
+| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 6 | 12 | 27 | 52 | 3 |
+| 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 5 | 6 | 4 | 2 |
+| **合计** | **558** | **90** | **116** | **201** | **108** | **43** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -36,8 +37,8 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P01 | Terminal / Show Terminal | 终端区，可显示/隐藏（顶栏 Show Terminal；终端标签 Orderbook、Workspace、Alerts、Narratives、Markets） | 部分 | 没有可开合的终端区；同类面板直接放进分格工作区（`src/workspace/`）；Alerts、订单簿类面板有，Narratives、Markets 没有 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P02 | Widget Menu / Add widget | 添加小组件（加号开 Widget Menu、底部 Add widget 条、已加数量计数、Clear all） | 部分 | 顶栏「+ › 新面板」与空格子「选择一个面板」（`shell/AddMenu.tsx`、`workspace/PaneFrame.tsx`）；格子菜单「关闭所有」≈ Clear all；缺加号旁的数量计数（只在工作区管理里显示面板数） | [#886] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P03 | Widget picker 名单 | 小组件选择器里的 8 个组件（Orderbook、OB Delta、Order DOM、Volume/Liquidity/Market Stats、Tape、Trade & Liquidations） | 部分 | 有 7 个：订单簿 Delta、市场深度（= Order DOM）、成交量 / 流动性 / 市场统计、智能磁带（= Tape）、成交与强平（`panels/catalog.ts`）；缺独立的 Orderbook 组件 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| P04 | 拖动 / 缩放 / 复制 / 关闭 | 小组件网格操作（拖标题移动、拖角缩放、复制并排或上下、关闭；统计类每种限 1 个；新工作区默认带 Volume Stats、Liquidity Stats、Tape） | 部分 | 拖格子头或标签停靠到四边 / 合并为标签、拖分隔条改大小、克隆、关闭都有（`WorkspaceCanvas.tsx`、`workspace/model.ts`）；克隆固定放右侧；统计类不限 1 个（有意放开）；第一次打开的工作区是默认版面（图表 + 右侧自选与深度 + 底部仓位与订单，`workspace/model.ts` 的 `defaultLayout`），新标签是两个空格子 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/core/terminal/overview |
-| P05 | 小组件数量上限 | 每个工作区可停靠的组件数（Free 3，Plus 10） | 没有 | 不分级；上限是 16 格 × 每格 8 个（`workspace/model.ts` MAX_PANES、MAX_WIDGETS_PER_PANE）。建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| P04 | 拖动 / 缩放 / 复制 / 关闭 | 小组件网格操作（拖标题移动、拖角缩放、复制并排或上下、关闭；统计类每种限 1 个；新工作区默认带 Volume Stats、Liquidity Stats、Tape） | 部分 | 拖格子头或标签停靠到四边 / 合并为标签、拖分隔条改大小、克隆、关闭都有（`WorkspaceCanvas.tsx`、`workspace/model.ts`）；克隆固定放右侧；统计类不限 1 个（有意放开）；第一次打开的工作区是默认版面（图表 + 右侧自选与深度 + 底部智能磁带、市场统计，仓位与订单在同一格后面的标签（#778），`workspace/model.ts` 的 `defaultLayout`），新标签是两个空格子 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/core/terminal/overview |
+| P05 | 小组件数量上限 | 每个工作区可停靠的组件数（Free 3，Plus 10） | 不做 | 不分级；上限是 16 格 × 每格 8 个（`workspace/model.ts` MAX_PANES、MAX_WIDGETS_PER_PANE）。用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P06 | Panels menu | 面板菜单（顶栏按钮缺失时从这里开，图钉钉回顶栏；含 Watchlist、Editor） | 有 | 「+ › 新面板」目录按 工具 / 面板 / 终端 分组，目录项图钉钉到顶栏（`AddMenu.tsx`、`App.tsx` pinned，最多 6 个）；Editor 入口在但未实装（见 P12） | — | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/wrun/getting-started/the-editor |
 | P07 | 侧面板排列 | 图表旁的侧面板（拖标题重排、拖边缘改宽；开合与宽度按工作区保存） | 有 | 分格布局：拖格子头重排停靠、拖分隔条改宽，布局与比例随工作区存（`split-tree.ts`、`workspace/model.ts`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P08 | Orderbook panel and DOM（右侧栏） | 右侧栏里的盘口与 DOM（与 Workspace 里的盘口小组件并存） | 部分 | 没有固定右侧栏；市场深度（DOM）是普通面板，可停靠在图表右边（`panels/dom/`） | [#886] | https://openmarket.xyz/learn/order-flow |
@@ -47,7 +48,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P12 | Editor | wrun 脚本编辑器面板（工具条代码图标；Panels 菜单；需登录且邮箱已验证） | 没有 | 有入口：目录「脚本编辑器」、指标库「构建」按钮，都打开未实装卡 | [#939] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | P13 | Strategy Tester | 策略回测面板（停靠在图表下方） | 没有 | 有入口：目录「量化 › 回测」未实装卡 | [#637] | https://openmarket.xyz/wrun/strategies/overview |
 | P14 | Alerts panel / Alerts 标签 | 告警管理面板（集中管理、编辑、查看生效告警；终端 Alerts 标签；侧栏 Alert on > Indicators） | 有 | 告警面板（`panels/alerts/`）：状态、条件、到期、触发时间，停止 / 恢复 / 编辑 / 删除，按状态筛，另有触发记录页与智能磁带提醒页；指标告警见 A07（没有） | — | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/wrun/functions/alerts |
-| P15 | In-app chat（含 clans） | 应用内聊天（V3 起讨论行情、建 clan；页脚右下 chat） | 没有 | 无。建议不做：要账户与服务端，开源单机场景用处小 | [#171] | https://openmarket.xyz/blog/v3-launch ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
+| P15 | In-app chat（含 clans） | 应用内聊天（V3 起讨论行情、建 clan；页脚右下 chat） | 不做 | 无。用户 2026-10-26 定不做：要账户与服务端，开源单机场景用处小；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/blog/v3-launch ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
 
 ### 1.2 Watchlist
 
@@ -64,10 +65,10 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P24 | 行显示 | 每行内容（收藏星、Logo、名称、P/S/D/O 字母；悬停计价币、到期、笔记、告警；不适用显示短横；价格闪烁） | 部分 | Logo + 交易所角标、名称、P/S/D/O、悬停显示代码 / 交易所 / 类型 / 计价、铃铛与条数、「—」、涨绿跌红闪烁都有；缺收藏星、到期、笔记 | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P25 | Sections | 分组（Move to section、按分组显示、组头之间拖行、折叠、改名） | 没有 | 列表项只有品种（`kit/watchlists.ts` WatchlistItem 只有 symbol） | [#468] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P26 | Group chip | 分组方式（按 section、asset type、venue、market type、crypto sector） | 没有 | 只有筛选 chip，没有分组显示 | [#468] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P27 | Σ summary row | 汇总行（循环 Min、Max、Avg、Median） | 没有 | 无 | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P28 | Row mode | 行模式（Normal / Aggregated 同币多市场合一行） | 没有 | 无 | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P27 | Σ summary row | 汇总行（循环 Min、Max、Avg、Median） | 有 | 自选表尾的 Σ 行，点左边的字循环 Min / Max / Avg / Median，对 24h 涨跌、成交额、持仓量、资金费率汇总（价格不汇总）；设置里可关（`WatchlistTable.tsx`、`watchlist-model.ts` summarize） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P28 | Row mode | 行模式（Normal / Aggregated 同币多市场合一行） | 有 | 设置「行模式」：合并时同币多市场合成一行（行情取成交额最大的市场，成交额与持仓量相加，品种名后标 ×N；删除、复制、移动对背后全部品种生效）（`aggregateRows`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P29 | 排序 / Manual order | 排序与手动顺序（点列头排序、再点反向、每列表记住；Manual order 拖行或 Alt+Up/Down） | 部分 | 点列头排序、再点反向、第三下回到加入顺序，按列表记住（`watchlist-model.ts`、watchlist `sort` 动作）；不能拖行或 Alt+Up/Down 手动排 | [#704] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P30 | Table settings | 表格设置（列分组并可重排；Compact/Comfortable；Reset columns；colour rules；Logo；Hotbar；列表排序；+N） | 部分 | 齿轮里开关列、改宽、排顺序，行距宽松 / 紧凑（面板 kit 列设置 + `density`）；缺列分组、Reset columns、颜色规则、Logo 开关、Hotbar、+N（窄时横向滚动） | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P30 | Table settings | 表格设置（列分组并可重排；Compact/Comfortable；Reset columns；colour rules；Logo；Hotbar；列表排序；+N） | 部分 | 齿轮里开关列、改宽、排顺序，行距宽松 / 紧凑（面板 kit 列设置 + `density`）；另有 Logo 开关、汇总行开关、行样式；缺列分组、Reset columns、颜色规则、Hotbar、+N（窄时横向滚动） | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P31 | 搜索与过滤 | 过滤条（名称搜索；Asset class、Exchanges、Market type、Favourites only；窄时收进 Filters） | 部分 | 名称搜索框 + 资产类、交易所、市场类型三个筛选 chip（`watchlist-filters.ts`），窄时进 ⋮ 菜单；缺 Favourites only；资产类分法不同（无 TradFi / Predictions） | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P32 | Flags | 旗标（7 色、跟随品种出现在所有列表、可命名） | 没有 | 无 | [#703] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P33 | Note… | 品种笔记（≤500 字符，图标与悬停） | 没有 | 无 | [#703] | https://openmarket.xyz/learn/core/terminal/watchlist |
@@ -183,7 +184,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C23 | Orderbook heatmap（图上） | 订单簿热力图（顶栏按钮；1 秒刷新；HD/4K；Free/Plus 行数；也在指标库） | 部分 | 独立 Heatmap 面板（`panels/heatmap/`）：时间 × 价格挂单热力、成交气泡、15 套色板、2D/3D、打开时补 15 分钟；不能叠在 K 线图上（图表热力层只有入口，见 P09），没有 HD/4K 档 | [#838] | https://openmarket.xyz/blog/second-candlesticks-and-orderbook-heatmaps ；https://openmarket.xyz/blog/summer-2025-update ；https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/order-flow |
 | C24 | Hyperliquid Liquidation Heatmap / Hyperliquid TP/SL Heatmap | Hyperliquid 强平与止盈止损热力图（由链上持仓算） | 等后端 | 差 Hyperliquid 链上持仓数据 | [#638] | https://openmarket.xyz/blog/liquidation-heatmaps-for-hyperliquid ；https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | C25 | VPVR / VRVP | 可视区成交量剖面（缩放平移即更新；买卖分开、Delta、POC、VA 70%） | 有 | 「可见范围成交量分布」（`volume-profile-visible`）：跟可见区重算，买卖 / 总量 / Delta / 笔数，POC、价值区与价值区线 | — | https://openmarket.xyz/blog/volume-profile-visible-range ；https://openmarket.xyz/learn/indicators |
-| C26 | Indicators（入口与名额） | 指标库入口（顶栏 Indicators、`/`、Ctrl/Cmd+J；计数显示已用名额） | 部分 | 工具条「指标」带图上指标数、`/`（`chart/spec.tsx`）；图上右键菜单里没有；没有 Ctrl/Cmd+J；不限名额 | [#780] | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
+| C26 | Indicators（入口与名额） | 指标库入口（顶栏 Indicators、`/`、Ctrl/Cmd+J；计数显示已用名额） | 部分 | 工具条「指标」带图上指标数、`/`（`chart/spec.tsx`）；图上右键菜单里没有；没有 Ctrl/Cmd+J；不限名额 | [#780] | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/learn/getting-started/reading-the-interface ；https://openmarket.xyz/download |
 | C27 | Trending（类别） | 内置指标 1/8（Funding Rate、Open Interest、Liquidations、DVOL、Long Short Ratio、Volume Ratio） | 等后端 | Open Interest 在目录里只有入口（标「需持仓量」）；资金费率历史、DVOL、多空比差数据；强平指标用现有模拟强平流可先做，Volume Ratio 未做 | [#903] | https://openmarket.xyz/learn/indicators |
 | C28 | Exchange Metrics（类别） | 内置指标 2/8（Binance / Bybit 储备、保险基金、借贷利率等 11 个） | 等后端 | 差交易所指标数据 | [#935] | https://openmarket.xyz/learn/indicators |
 | C29 | Options & Derivatives（类别） | 内置指标 3/8（订单簿热力、HL 强平 / TP-SL 热力、IV、溢价指数、资金费率、聚合资金费率） | 等后端 | 订单簿热力：图表热力层只有入口、独立面板有（C23）；其余差期权、溢价指数、资金费率历史数据 | [#935] | https://openmarket.xyz/learn/indicators |
@@ -198,36 +199,37 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C38 | Suites | 指标套装（≤8 个连设置与交易所一键加载；10 个官方套装；作者可发布） | 部分 | 指标库「发现 › 常用组合」6 套，一键全部添加（默认参数）（`indicators.ts` PRESETS）；不带设置与交易所，不能自建或发布 | [#699] | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/blog/suites-launch |
 | C39 | Favorites / recents / My Scripts | 收藏（随账号同步）、本设备最近 20 个、我的脚本（私有需 Plus） | 部分 | 收藏星、最近使用（存 20 个、显示 12 个）有，跨工作区与标签页同步但只在本机（`workspace/store.ts` prefs）；「我的脚本」空 | [#780] | https://openmarket.xyz/learn/indicators |
 | C40 | 库导航 | 排序过滤搜索（kScore/Name/Recent；收藏/官方/社区/自己；缩写搜索 "rsi" "vrvp"；Shift+点加到所有图） | 部分 | 分类 chip、只看收藏、中英文名与 id 搜索（"rsi" 中，"vrvp" 不中）（`searchIndicators`）；没有排序方式、Shift+点加到所有图 | [#780] | https://openmarket.xyz/learn/indicators |
-| C41 | 指标名额（slots） | 数据类指标名额（热力、足迹、社区脚本占名额；Free 3、Plus 10） | 没有 | 不限名额。建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/indicators |
+| C41 | 指标名额（slots） | 数据类指标名额（热力、足迹、社区脚本占名额；Free 3、Plus 10） | 不做 | 不限名额。用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/indicators |
 | C42 | Legend | 图例行（每系列一行；悬停实时值；齿轮设置、眼睛隐藏、叉号移除） | 有 | 主图例品种行 OHLC / 涨跌 / 量 + 比较品种 + 指标各一行，副图图例在副图左上；悬停出设置、显示 / 隐藏、移除（`ChartBody.tsx` Legend） | — | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
-| C43 | Drawing tools：Lines, Channels and Pitchforks（17） | 画线组 1/9（趋势线、射线、水平/垂直/十字线、平行线、回归、通道、各种叉子） | 没有 | 有入口：绘图栏有趋势线、趋势角、水平线、水平射线、垂直线、十字线、通道 7 个按钮（`drawings.ts`），选中后只提示「有图表数据后可绘制」；叉子类没有 | [#680] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C44 | Fibonacci and Gann（15） | 画线组 2/9（斐波那契 11 种、江恩 4 种） | 没有 | 有入口：斐波那契回撤、扩展、扇形 3 个按钮，画不了；江恩没有 | [#684] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C45 | Chart Patterns, Elliott Waves and Cycles（14） | 画线组 3/9（谐波形态、艾略特、周期线） | 没有 | 有入口：艾略特波浪 1 个按钮，画不了 | [#686] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C46 | Forecasting, Volume-Based and Ranges（12） | 画线组 4/9（多空仓位、预测、锚定 VWAP、FRVP、价格/日期区间、测量等） | 没有 | 有入口：多头 / 空头仓位、锚定 VWAP、区间轮廓与 TPO、标尺、测量等按钮，画不了 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C47 | Freehand（3） | 画线组 5/9（Brush、Highlighter、Path） | 没有 | 有入口：画笔 1 个按钮，画不了 | [#688] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C48 | Shapes and Curves（9） | 画线组 6/9（矩形、旋转矩形、椭圆、圆、三角、折线、弧、曲线） | 没有 | 有入口：矩形、椭圆、三角形 3 个按钮，画不了 | [#688] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C49 | Arrows（17） | 画线组 7/9（箭头标记与风格化箭头） | 没有 | 无 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C50 | Text, Notes and Labels（10） | 画线组 8/9（文本、便签、标注、价格标签、图片等） | 没有 | 有入口：文本 1 个按钮，画不了 | [#689] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C51 | Emoji（2） | 画线组 9/9（Emoji 与 Icon 标签） | 没有 | 无 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C52 | 启用工具 / 锁定工具 | 选工具方式（组按钮、长按展开、super search；双击锁定直到 Esc、右键或换工具） | 没有 | 有入口：组按钮悬停展开、单击用上次的、双击常驻、Esc 取消都在（`ChartBody.tsx` GroupButton），但选中后画不了；无 super search | [#691] | https://openmarket.xyz/learn/charting/drawing-tools ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
-| C53 | 编辑操作 | 画线编辑（Shift 吸附角度；方向键微移；多选；Ctrl+拖复制；全部可撤销） | 没有 | 无画线 | [#693] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C54 | Magnet | 磁吸（off / weak / strong；Ctrl/Cmd 临时反转；跨图与刷新保持） | 部分 | 绘图栏磁吸三档菜单（设置 › 绘图「磁吸」）：十字线读它，吸到开高低收；没有画线可吸，没有 Ctrl/Cmd 临时反转 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C55 | Favorites strip | 常用工具条（浮层点星加入；可拖动；侧栏开关；满了滚动；右键隐藏） | 没有 | 有入口：工具菜单点星、收藏条显示与开关都在（`FavoritesStrip`），但工具画不了；不能拖动 | [#912] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C56 | Quick bar | 选中后的快捷条（颜色、线宽、线型、锁定、齿轮、删除；样式沿用） | 没有 | 无 | [#874] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C57 | Per-tool settings | 单工具设置（文字；Fibonacci 24 档；线样式；仓位工具账户与风险；重置） | 没有 | 无 | [#692] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C58 | 画线保存 / 隐藏 / 全锁 | 持久化与侧栏开关（按品种自动保存；眼睛隐藏画线或指标；锁冻结全部画线） | 部分 | 隐藏指标能用（`hideIndicators` 在 `ChartBody.tsx` 读）；隐藏画线、锁定全部只有入口；画线保存无从谈起 | [#691] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C59 | 画线快捷键 | 画线热键（Alt+字母选工具；Shift+拖 Measure；删除、复制粘贴、撤销重做；Ctrl/Cmd+Alt+H 隐藏；方向键微移；可改键） | 没有 | 有入口：Alt+H/J/C/F/W、Alt+Shift+R 能选中工具但画不了（Alt+T、Alt+V 让给了足迹内容）；Ctrl+Alt+H 能隐藏指标；其余没有，不能改键 | [#698] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C60 | Dark / Light | 明暗模式（日月按钮、Profile、移动端 Appearance、super search；浅色需账号） | 没有 | 只有深色 | [#875] | https://openmarket.xyz/learn/charting/themes-and-appearance |
-| C61 | Color themes（8） | 配色主题（8 套；按浏览器语言选起始；改背景、K 线、指标色板、盘口色；实时重绘） | 没有 | 无全局主题；Heatmap 有 15 套色板、市场深度有 2 个主题，只作用于各自面板 | [#875] | https://openmarket.xyz/learn/charting/themes-and-appearance |
-| C62 | Advanced Settings → Main → Style | 单图配色覆盖（右键 Settings 或图例齿轮；背景、K 线、量色、网格 4 种；重置） | 部分 | 设置「样式」页：背景、上涨 / 下跌实体边框影线、网格 4 种，每节「重置」（`chart/spec.tsx`、`kit/SettingsContent.tsx`）；网格颜色与透明度在设置 › 画布；缺成交量颜色；品种图例行没有齿轮 | [#869] | https://openmarket.xyz/learn/charting/themes-and-appearance |
+| C43 | Drawing tools：Lines, Channels and Pitchforks（17） | 画线组 1/9（趋势线、射线、水平/垂直/十字线、平行线、回归、通道、各种叉子） | 有 | 绘图栏「线条 · 通道」17 个都能画（线条 9、通道 4、干草叉 4，`drawings.ts`）；样式设置（设置窗、编辑条）、按品种存进工作区、磁吸、Shift 约束角度都有 | — | https://openmarket.xyz/learn/charting/drawing-tools |
+| C44 | Fibonacci and Gann（15） | 画线组 2/9（斐波那契 11 种、江恩 4 种） | 有 | 绘图栏「斐波那契」15 个都能画（斐波那契 11、江恩 4）；样式设置、按品种存进工作区、磁吸、Shift 约束都有 | — | https://openmarket.xyz/learn/charting/drawing-tools |
+| C45 | Chart Patterns, Elliott Waves and Cycles（14） | 画线组 3/9（谐波形态、艾略特、周期线） | 有 | 绘图栏「形态 · 艾略特」14 个都能画（形态 6、艾略特 5、周期 3）；样式设置、按品种存进工作区、磁吸、Shift 约束都有 | — | https://openmarket.xyz/learn/charting/drawing-tools |
+| C46 | Forecasting, Volume-Based and Ranges（12） | 画线组 4/9（多空仓位、预测、锚定 VWAP、FRVP、价格/日期区间、测量等） | 部分 | 12 个里 11 个能画：多头 / 空头仓位、仓位预测、Ghost feed、K 线形态、扇区、锚定 VWAP、固定范围成交量分布、价格范围、日期范围、测量（= Date and Price Range）；OpenMarket 另列的「Measure」（Shift+拖动临时测量）没有，绘图栏的「标尺」只有入口；我们多出的锚定成交量分布能画，区间轮廓与 TPO、动态 POC、CVD 相关性、ZigZag TPO 只有入口（`drawings.ts` 无 kind）；仓位工具的账户与风险见 #833 | [#687] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C47 | Freehand（3） | 画线组 5/9（Brush、Highlighter、Path） | 有 | 绘图栏「形状」组：画笔、荧光笔按住拖动画，路径逐点单击、双击结束（`drawings.ts`）；样式设置、存进工作区都有 | — | https://openmarket.xyz/learn/charting/drawing-tools |
+| C48 | Shapes and Curves（9） | 画线组 6/9（矩形、旋转矩形、椭圆、圆、三角、折线、弧、曲线） | 有 | 矩形、旋转矩形、圆、椭圆、三角形、弧、曲线、双曲线、折线 9 个能画（折线逐点单击、双击结束，点回第一个顶点封闭）；路径归在 Freehand 一行；样式设置、存进工作区、磁吸、Shift 约束都有 | — | https://openmarket.xyz/learn/charting/drawing-tools |
+| C49 | Arrows（17） | 画线组 7/9（箭头标记与风格化箭头） | 部分 | 17 个里 7 个能画：箭头、箭头标记、上 / 下 / 左 / 右箭头标记（「标记」组）、旗帜标记（「标签 · 高亮」组）；Momentum、Flow、Emphasis、Whisper、Subtle、Divergence、Journey、Fork、3 Paths、Burj 10 个风格化箭头没有 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C50 | Text, Notes and Labels（10） | 画线组 8/9（文本、便签、标注、价格标签、图片等） | 部分 | 10 个里 9 个能画：文本、便签、标注气泡、价格标签、价格便签、路标、评论、图片（「文本」组与「标签 · 高亮」组）；锚定文本 = 文本在编辑条「更多 › 锚定到窗格」；锚定便签没有（锚定只对文字、图钉、表格）；我们多出图钉、表格 | [#689] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C51 | Emoji（2） | 画线组 9/9（Emoji 与 Icon 标签） | 有 | 「图标与表情」组：图标、表情、贴图三个工具，都画引擎的 font-icon，差在选字形的那一页（#1041） | — | https://openmarket.xyz/learn/charting/drawing-tools |
+| C52 | 启用工具 / 锁定工具 | 选工具方式（组按钮、长按展开、super search；双击锁定直到 Esc、右键或换工具） | 部分 | 组按钮悬停展开、单击用上次的、双击常驻直到 Esc、Esc 取消都在（`ChartBody.tsx` GroupButton），选中后能在图上画；没有 Ctrl/Cmd+J super search 找工具 | [#697] | https://openmarket.xyz/learn/charting/drawing-tools ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
+| C53 | 编辑操作 | 画线编辑（Shift 吸附角度；方向键微移；多选；Ctrl+拖复制；全部可撤销） | 部分 | Shift 约束角度（`interact/shift.ts`）、多选（#693）、Ctrl+拖动克隆（`interact/drag.ts`）、撤销重做（#696）都有；方向键微移没有 | [#691] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C54 | Magnet | 磁吸（off / weak / strong；Ctrl/Cmd 临时反转；跨图与刷新保持） | 部分 | 绘图栏磁吸三档菜单（设置 › 绘图「磁吸」，每张图各存一份、随工作区存档，刷新后保持，跨图不同步）：十字线、绘图落点和拖锚点吸到开高低收；弱的范围可调（「磁吸范围」，只管绘图）；Ctrl/Cmd 临时反转，Shift 临时关 | [#156] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C55 | Favorites strip | 常用工具条（浮层点星加入；可拖动；侧栏开关；满了滚动；右键隐藏） | 有 | 工具菜单点星加入，收藏条浮在图上、拖手拖动并记住位置、右键菜单隐藏、绘图栏开关（`FavoritesToolbar.tsx`）；满了滚动待核对；绘图栏本身改大小、横竖放见 #912 | — | https://openmarket.xyz/learn/charting/drawing-tools |
+| C56 | Quick bar | 选中后的快捷条（颜色、线宽、线型、锁定、齿轮、删除；样式沿用） | 有 | 选中后出编辑条（`SelectedToolbar.tsx`）：颜色（含自定义色）、线宽、字号、线型、锁定、删除、齿轮开设置、更多菜单；拖手拖动并记住位置，多选时一起改；改样式记作这种工具的默认；「最近两个颜色」待核对 | — | https://openmarket.xyz/learn/charting/drawing-tools |
+| C57 | Per-tool settings | 单工具设置（文字；Fibonacci 24 档；线样式；仓位工具账户与风险；重置） | 部分 | 设置窗（`DrawingSettingsDialog.tsx`）：输入、样式、文字、坐标、可见性页签，模板保存 / 套用 / 恢复默认；斐波那契 24 档待核对；仓位工具的账户与风险没有（#833） | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C58 | 画线保存 / 隐藏 / 全锁 | 持久化与侧栏开关（按品种自动保存；眼睛隐藏画线或指标；锁冻结全部画线） | 有 | 画图按品种存进工作区（`workspace/model.ts` withSymbolDrawings）；设置「隐藏绘图」「锁定全部绘图」与绘图栏开关都管用（`use-drawings.ts`）；隐藏指标有 | — | https://openmarket.xyz/learn/charting/drawing-tools |
+| C59 | 画线快捷键 | 画线热键（Alt+字母选工具；Shift+拖 Measure；删除、复制粘贴、撤销重做；Ctrl/Cmd+Alt+H 隐藏；方向键微移；可改键） | 部分 | Alt+H/J/C/F/W、Alt+Shift+R 选工具（Alt+T、Alt+V 让给了足迹内容）；Delete / Backspace 删除、Ctrl+C / V 复制粘贴、Ctrl+D 克隆、Ctrl+Z / Y 撤销重做、Ctrl+Alt+H 隐藏全部绘图和指标都有，快捷键设置页可改键（`hotkeys/hotkey-table.ts`）；没有 Shift+拖动测量、方向键微移 | [#687] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C60 | Dark / Light | 明暗模式（日月按钮、Profile、移动端 Appearance、super search；浅色需账号） | 没有 | 只有深色：设置 › 外观的两套主题 Console、Graphite 都是暗色（`styles/appearance.ts`），没有浅色 | [#875] | https://openmarket.xyz/learn/charting/themes-and-appearance |
+| C61 | Color themes（8） | 配色主题（8 套；按浏览器语言选起始；改背景、K 线、指标色板、盘口色；实时重绘） | 部分 | 设置 › 外观有 2 套全局主题 Console、Graphite（`styles/appearance.ts`，改根节点 `data-theme`），不是 8 套，不按浏览器语言选；Heatmap 15 套色板、市场深度 2 个主题只作用于各自面板 | [#875] | https://openmarket.xyz/learn/charting/themes-and-appearance |
+| C62 | Advanced Settings → Main → Style | 单图配色覆盖（右键 Settings 或图例齿轮；背景、K 线、量色、网格 4 种；重置） | 有 | 设置「样式」页：背景（纯色 / 渐变）、上涨 / 下跌实体边框影线、上涨 / 下跌成交量颜色、网格 4 种，每节「重置」；网格颜色与透明度在设置 › 画布；品种图例行悬停出齿轮，点开这张图的设置栏 | — | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C63 | 保存位置 | 设置存哪里（明暗与主题存账号；单图覆盖存工作区；无保存按钮） | 部分 | 单图设置随工作区自动存在本机，无需保存；没有主题，也没有账号同步 | [#874] | https://openmarket.xyz/learn/charting/themes-and-appearance |
-| C64 | Hyperzoom | 平移缩放（改进的平移缩放；右键拖动平移） | 部分 | 惯性拖动、缓动缩放、触控板与滚轮区分（`packages/chart` 交互）；没有右键拖动平移 | [#835] | https://openmarket.xyz/blog/qol-updates |
+| C64 | Hyperzoom | 平移缩放（改进的平移缩放；右键拖动平移） | 有 | 惯性拖动、缓动缩放、触控板与滚轮区分、右键拖动平移（右键单击仍弹菜单）（`packages/chart` 交互，e2e/chart-navigation.spec.ts） | — | https://openmarket.xyz/blog/qol-updates |
 | C65 | Economic series on chart | 宏观数据上图（5,600+ 序列 / 40 家发布方） | 等后端 | 差经济数据源 | [#634] | https://openmarket.xyz/learn/getting-started/first-chart ；https://openmarket.xyz/ |
 | C66 | News markers on chart | 新闻上图（News 的 On chart 设置） | 等后端 | 没有；差新闻数据 | [#636] | https://openmarket.xyz/learn/core/terminal/news-feed |
 | C67 | Options indicators on chart | 期权指标上图（12 个，见 10） | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/learn/options |
 | C68 | Hyperliquid address overlay | Hyperliquid 地址叠加（成交、强平、挂单、充提；仅 Plus） | 等后端 | 有入口：目录「Hyperliquid 视图」未实装；差 Hyperliquid 地址数据 | [#638] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| C69 | Top Callers / My List | 喊单追踪（图上追踪 X 账号喊单；仅 Plus） | 等后端 | 有入口：目录「喊单」未实装；差 X 帖子数据 | [#173] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| C69 | Top Callers / My List | 喊单追踪（图上追踪 X 账号喊单；仅 Plus） | 不做 | 用户 2026-10-25 定不做：开源项目不做喊单这类参照产品自己社区与账户生态的功能；目录里的「喊单」占位已删（#1005） | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | C70 | 历史回看 | 图表回看深度（Plus 更长；到头提示升级） | 有 | 往左翻页补历史（`attachDatafeed`）；不分级 | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| C71 | Convert a Pine script | Pine 转换（从模板起、用话描述、或转换 Pine 脚本写指标） | 没有 | 有脚本运行时（0036），编辑器见 P12；无 Pine 解析，建议不做：不做 Pine 前端（0036，见 S25）；移植脚本见 C37 | [#171] | https://openmarket.xyz/download |
 
 ---
 
@@ -235,7 +237,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| W01 | Workspace / Layouts | 工作区（存品种与周期、图表网格、指标与设置、画线、停靠的小组件） | 有 | 工作区存分格布局、各面板品种、设置、指标图层、列与工具条（`workspace/model.ts`）；画线画不了所以没存 | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| W01 | Workspace / Layouts | 工作区（存品种与周期、图表网格、指标与设置、画线、停靠的小组件） | 有 | 工作区存分格布局、各面板品种、设置、指标图层、列与工具条，画图按品种存（`workspace/model.ts` withSymbolDrawings） | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W02 | 自动保存 | 无保存按钮（约 1 秒后写入账号，跨刷新与设备；访客不保存） | 部分 | 每次改动立即写本机存储，跨刷新、多标签页同步（`workspace/store.ts`、`main.tsx` storage 事件）；不跨设备（无账号）；菜单里另有手动「保存」 | [#887] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W03 | Workspace URL | 每个工作区一个 URL（可在两个浏览器标签页分别打开） | 有 | `#/w/<id>` 路由，「新窗口」在新标签页打开（`shell/App.tsx`） | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W04 | Layouts quick menu | 悬停快捷菜单（New layout、Publish、Recently used、星标；新标签页打开） | 部分 | 「+」菜单有新标签、新窗口；工作区管理有「最近」列；没有悬停快捷菜单、发布、收藏星 | [#726] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
@@ -244,7 +246,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | W07 | Export / import | 导出导入（Export 下载 JSON，可导入备份） | 有 | 工作区管理「导出… / 导入…」JSON | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W08 | 工作区数量 | 上限（Free 10，Plus 50） | 部分 | 上限 8 个（`MAX_WORKSPACES`），比 Free 还少；不分级 | [#887] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | W09 | Layout（多图） | 多图网格（Layout 按钮 4×4 点阵选形状；Monitor 网格最多 16 图；每图独立品种周期指标） | 部分 | 拖动停靠最多 16 格，每张图独立品种、周期、指标；没有 Layout 按钮与点阵选形状（`split-tree.ts` 有 7 种模板但界面没有入口） | [#706] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| W10 | Sync：Symbol / Interval / Crosshair | 多图同步（Layout 下拉三个开关；Monitor 中品种独立、周期同步、十字线可选） | 有 | 联动组同步品种；「组内同步：周期」（`store.ts` sync.interval）、「组内同步：十字线」（`panels/chart/use-group-sync.ts`）能用；另有「组内同步：时间」（可见时间范围）；「绘图」开关只有入口 | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| W10 | Sync：Symbol / Interval / Crosshair | 多图同步（Layout 下拉三个开关；Monitor 中品种独立、周期同步、十字线可选） | 有 | 联动组同步品种；「组内同步：周期」（`store.ts` sync.interval）、「组内同步：十字线」（`panels/chart/use-group-sync.ts`）能用；另有「组内同步：时间」（可见时间范围）；「绘图」开关只有入口 | — | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/download |
 | W11 | Watch view | 16 图监控视图（盯资金费率、持仓量或 CVD） | 部分 | 可手动分 16 格放图、加 CVD；没有一键监控视图；资金费率、持仓量历史等后端 | [#887] | https://openmarket.xyz/ |
 | W12 | Community layouts：Browse / Favorites / Layouts | 社区布局（搜索、Top/Newest/Name 排序、标签、网格/列表；Apply、收藏、分享链接） | 没有 | 无；要服务端与账户；导出 / 导入 JSON 可代替分享 | [#921] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | W13 | 布局详情页 | 社区布局详情（逐窗格预览、指标、市场与周期、使用统计、作者） | 没有 | 无 | [#921] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
@@ -256,6 +258,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | W19 | Footer | 页脚区（左下工作区与布局；右下 chat、时钟、连接健康度；新功能公告） | 部分 | 没有页脚；工作区标签在顶栏，连接在「菜单 › 连接」；没有时钟、聊天、公告 | [#749] | https://openmarket.xyz/learn/getting-started/reading-the-interface |
 | W20 | 面板状态随工作区 | 面板开合与宽度（Watchlist、News 等按工作区保存） | 有 | 分格比例与面板随工作区存 | — | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/learn/core/terminal/news-feed |
 | W21 | Interface languages | 界面语言（8 种） | 没有 | 只有简体中文 | [#382] | https://openmarket.xyz/ ；https://openmarket.xyz/learn/indicators |
+| W22 | Tabs（Every layout, one tab away） | 标签页（双击改名；+ 菜单重开最近的布局；发布或发链接分享） | 部分 | 顶栏工作区标签：右键「重命名标签」、「+」菜单新标签 / 新窗口、工作区管理「最近」列；不能双击改名（同 W05），「+」菜单没有最近的布局，发布与分享见 W15 | [#726] | https://openmarket.xyz/download |
 
 ---
 
@@ -263,13 +266,13 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| A01 | Price alerts：创建 | 价格告警入口（右键价位或点铃铛；图上长按；点价格轴；Alerts Panel） | 部分 | 图上右键「在某价添加告警…」、Alt+A 现价、自选行菜单、告警面板「新建」（`ChartBody.tsx`、`panels/alerts/`）；没有铃铛按钮、长按、点价格轴 | [#837] | https://openmarket.xyz/learn/charting ；https://openmarket.xyz/blog/price-alerts-launch |
+| A01 | Price alerts：创建 | 价格告警入口（右键价位或点铃铛；图上长按；点价格轴；Alerts Panel） | 部分 | 图上右键「在某价添加告警…」、Alt+A 现价、价格轴「+」、自选行菜单、告警面板「新建」（`ChartBody.tsx`、`TradePlus.tsx`、`panels/alerts/`）；没有铃铛按钮、长按 | [#162] | https://openmarket.xyz/learn/charting ；https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/faq/alerts/where-to-create-alerts |
 | A02 | Price alerts：条件 | 触发设置（高于/低于；一次或重复；过期） | 有 | 上穿 / 下穿、一次 / 每次、到期、备注（`shell/AlertDialog.tsx`） | — | https://openmarket.xyz/learn/charting |
-| A03 | Delivery | 投递渠道（应用内弹窗、邮件、Discord、webhook；首页另列 Telegram） | 部分 | 只有应用内弹窗 + 提示音，所有标签页都弹（`shell/AlertToasts.tsx`）；邮件、Discord、webhook、Telegram 要后端 | [#733] | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting ；https://openmarket.xyz/ |
+| A03 | Delivery | 投递渠道（应用内弹窗、邮件、Discord、webhook；首页另列 Telegram） | 部分 | 只有应用内弹窗 + 提示音，所有标签页都弹（`shell/AlertToasts.tsx`）；邮件、Discord、webhook、Telegram 要后端 | [#733] | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting ；https://openmarket.xyz/ ；https://openmarket.xyz/learn/faq/alerts/alerts-on-phone-discord-telegram |
 | A04 | 告警数量 | 生效价格告警上限（Free 5，Plus 50） | 有 | 同时生效最多 50 条（`kit/alerts.ts` MAX_ACTIVE_ALERTS），不分级 | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | A05 | Alerts panel / Alerts 标签 | 告警管理（集中管理、编辑、查看；终端 Alerts 标签） | 有 | 告警面板，见 P14 | — | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | A06 | Watchlist Add alert… | 从自选建告警（行上铃铛与数量，触发时高亮） | 有 | 见 P35 | — | https://openmarket.xyz/learn/core/terminal/watchlist |
-| A07 | Indicator alerts：入口 | 指标告警（图例铃铛、右键、侧栏 Alert on > Indicators；指标须先发布） | 没有 | 只有价格告警 | [#743] | https://openmarket.xyz/wrun/functions/alerts |
+| A07 | Indicator alerts：入口 | 指标告警（图例铃铛、右键、侧栏 Alert on > Indicators；指标须先发布） | 没有 | 只有价格告警 | [#743] | https://openmarket.xyz/wrun/functions/alerts ；https://openmarket.xyz/learn/faq/alerts/alerts-on-indicators-and-scripts |
 | A08 | 输出条件 | 指标输出上的条件（Crossing、Channel、Moving 各类） | 没有 | 无 | [#743] | https://openmarket.xyz/wrun/functions/alerts |
 | A09 | 脚本声明信号 `alert()` | 脚本内声明告警（每指标 ≤64 个；字段长度限制） | 没有 | 有脚本（0036），没有声明告警 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
 | A10 | 消息占位符 | 告警文本模板（`{{symbol}}` 等；文本优先级；去掉 `@everyone`/`@here`） | 没有 | 只有自由文本备注 | [#701] | https://openmarket.xyz/wrun/functions/alerts |
@@ -279,6 +282,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | A14 | Odds / script alerts | 赔率与脚本告警（价格、预测市场赔率、自定义脚本；可分享） | 没有 | 脚本告警见 #964；赔率还差预测市场数据 | [#964] | https://openmarket.xyz/ |
 | A15 | Sound Alerts（T&L） | 成交强平声音提醒（见 P78） | 有 | 见 P78 | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
 | A16 | Notifications | 平台通知（重要更新经邮件或应用内通知） | 没有 | 无平台通知；邮件要后端与账户 | [#733] | https://openmarket.xyz/privacy |
+| A17 | Saved destinations / Message presets | 推送目的地与消息预设（Webhook 是 HTTPS 端点；Discord、Telegram、JSON 三种预设；最多 10 个目的地、10 个消息预设） | 没有 | 无 Webhook、无预设（全仓无 webhook）；只有应用内弹窗与提示音（A03） | [#733] | https://openmarket.xyz/learn/faq/alerts/alerts-on-phone-discord-telegram |
 
 ---
 
@@ -288,15 +292,18 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 |---|---|---|---|---|---|---|
 | T01 | Wallet Execution | 钱包直连交易（Hyperliquid 永续；自带钱包；订单从设备直发；2bps builder fee；地区限制） | 等后端 | 差 Execution Gateway 与钱包 / 交易所连接；图表右键的买卖两项置灰（未连接交易账户） | [#935] | https://openmarket.xyz/terms |
 | T02 | Brokerage Execution | 券商交易（Alpaca 美股与 ETF；含 paper 账户） | 等后端 | 差券商连接；目录「表格 › 账户 / 仓位 / 订单」未实装 | [#935] | https://openmarket.xyz/terms |
-| T03 | 下单确认 | 每单发出前确认 | 等后端 | 无下单 | [#935] | https://openmarket.xyz/terms |
-| T04 | 钱包订单、成交、持仓 | 已连钱包的 orders、fills、positions；可关注公开地址 | 等后端 | 有入口：订单、交易、仓位面板未实装；差账户数据 | [#935] | https://openmarket.xyz/privacy |
-| T05 | 券商余额与持仓 | 连接期间显示余额与持仓 | 等后端 | 有入口：账户、仓位面板未实装 | [#935] | https://openmarket.xyz/privacy |
+| T03 | 下单确认 | 每单发出前确认 | 部分 | 下单面板发单前确认（`order-ticket/ConfirmOrder.tsx`，图上下单走 `trade-confirm.ts`），只对回放账户；真实账户等后端 | [#935] | https://openmarket.xyz/terms |
+| T04 | 钱包订单、成交、持仓 | 已连钱包的 orders、fills、positions；可关注公开地址 | 等后端 | 订单、仓位面板有（`panels/orders/`、`panels/positions/`），读回放账户与台账；差钱包与交易所账户数据 | [#935] | https://openmarket.xyz/privacy |
+| T05 | 券商余额与持仓 | 连接期间显示余额与持仓 | 等后端 | 账户、仓位面板有（`panels/accounts/`、`panels/positions/`），读回放账户与台账；差券商账户数据 | [#935] | https://openmarket.xyz/privacy |
 | T06 | Linked Polymarket markets and positions | 预测市场持仓关联 | 等后端 | 差预测市场数据与账户 | [#172] | https://openmarket.xyz/privacy |
 | T07 | Hyperliquid address overlay | 地址成交叠加（见 C68，Plus） | 等后端 | 见 C68 | [#638] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | T08 | Long Position / Short Position | 仓位风险工具（画线里的多空仓位，设账户规模与风险） | 部分 | 绘图栏「多头仓位」「空头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；账户管理、一键反转要等后端；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
 | T09 | 回测模拟成交 | 策略回测的成交模型（见 S15–S18，不是实盘） | 没有 | 有入口：目录「回测」未实装 | [#637] | https://openmarket.xyz/wrun/strategies/overview |
+| T10 | Trade panel（Market / Limit / Pro） | 下单面板（市价、限价；reduce-only、post-only、GTC / IOC；下单前设好止盈止损） | 部分 | 目录「下单面板」（`panels/order-ticket/`，#253）：市价、限价、止损、止损限价，数量，随单止盈止损（`ExitRow.tsx`），发单前确认与预估（`ConfirmOrder.tsx`、`TicketEstimate.tsx`），只对回放账户，经 Execution Gateway；没有 Pro 标签、post-only、GTC / IOC，面板上没有 reduce-only 开关（只在交易锁里）；真实交易所下单等后端 | [#935] | https://openmarket.xyz/download ；https://openmarket.xyz/learn/faq/trading-brokers/trade-or-connect-a-broker |
+| T11 | Account tabs | 账户标签（Balances、Positions、Open orders、Algos、Trade history、Order history、Portfolio） | 部分 | 目录「表格」有账户、仓位、订单三个面板（`panels/accounts/`、`positions/`、`orders/`），读回放账户与台账，不是一条标签条；没有算法单、成交历史与委托历史分开的标签、组合；真实账户等后端 | [#935] | https://openmarket.xyz/download |
+| T12 | Positions on chart | 图上持仓与挂单（入场价、数量、盈亏一直在图上） | 部分 | 回放交易时图上画委托线与持仓线，可拖动、改止盈止损（`chart/trade-lines.ts`、`TradeOverlay.tsx`）；真实账户等后端 | [#935] | https://openmarket.xyz/download |
 
-（订单类型、下单面板字段、图上拖单、止盈止损编辑等当前版本文档里没有，见文末「未证实」。）
+（download 页写了下单面板、账户标签与图上持仓（T10–T12）；订单类型、图上拖单、止盈止损编辑等细节文档里仍没有，见文末「未证实」U03。）
 
 ---
 
@@ -316,13 +323,13 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | D10 | 期权与波动率数据 | 期权（IV 与 skew、DVOL、期权 OI 与成交、期权链 greeks；Deribit） | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/core-concepts/what-you-can-read ；https://openmarket.xyz/learn/options/concepts |
 | D11 | 场外数据 | 非交易所数据（ETF、Ethena、Bitfinex 融资、代币市值、FRED、Binance 储备、Polymarket） | 等后端 | 差对应数据源 | [#173] | https://openmarket.xyz/wrun/core-concepts/what-you-can-read |
 | D12 | Pyth 数据接入 | 传统市场数据源（2025-07 接入 Pyth） | 等后端 | 差数据源 | [#173] | https://openmarket.xyz/blog （文章标题 "Pyth Data Integration…"，正文未读） |
-| D13 | Data API：`GET /v1/points` | 统一查询端点（主机、type、时间参数、Key 鉴权、series 数组） | 没有 | 不对外提供数据 API；前端只消费 `Datafeed` 接口（`packages/chart/src/data/datafeed.ts`）。建议不做：对外数据 API 属后端服务 | [#171] | https://openmarket.xyz/docs/introduction ；https://openmarket.xyz/docs/releases/changelog |
-| D14 | REST 数据类型 | REST 端点（K 线、OI、资金费率、强平、成交量分布、TPO、热力、HL 热力、BTC.D、IV、Skew、Polymarket、元数据） | 没有 | 同上。建议不做：归后端 | [#171] | https://openmarket.xyz/docs/introduction ；https://openmarket.xyz/docs/releases/overview |
+| D13 | Data API：`GET /v1/points` | 统一查询端点（主机、type、时间参数、Key 鉴权、series 数组） | 不做 | 不对外提供数据 API；前端只消费 `Datafeed` 接口（`packages/chart/src/data/datafeed.ts`）。用户 2026-10-26 定不做：对外数据 API 属后端服务；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/docs/introduction ；https://openmarket.xyz/docs/releases/changelog |
+| D14 | REST 数据类型 | REST 端点（K 线、OI、资金费率、强平、成交量分布、TPO、热力、HL 热力、BTC.D、IV、Skew、Polymarket、元数据） | 不做 | 同上。用户 2026-10-26 定不做：归后端；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/docs/introduction ；https://openmarket.xyz/docs/releases/overview |
 | D15 | Intervals 枚举 | API 周期（MINUTE…WEEK；Category SPOT、PERPETUAL） | 没有 | 同上；前端周期见 C02 | [#451] | https://openmarket.xyz/docs/exchanges |
-| D16 | WebSocket API | 实时流（book / nonbook；新加坡与欧洲；JSON-RPC；各频道） | 没有 | 同上。建议不做：归后端 | [#171] | https://openmarket.xyz/docs/releases/changelog ；https://openmarket.xyz/docs/releases/overview |
-| D17 | Polymarket analytics | 预测市场分析 API（发现、OHLCV、盘口、流、盈亏、钱包、排行榜） | 没有 | 无预测市场。建议不做：归后端 | [#171] | https://openmarket.xyz/api ；https://openmarket.xyz/docs/rate-limits |
-| D18 | API plans | API 方案（Free / Basic / Standard / Advanced / Enterprise 定价与限额） | 没有 | 建议不做：开源无分级，且数据 API 不在前端 | [#171] | https://openmarket.xyz/docs/rate-limits ；https://openmarket.xyz/api |
-| D19 | API 门槛 | 端点分级（Advanced 专属端点；ADV 标记） | 没有 | 建议不做：同 D18 | [#171] | https://openmarket.xyz/docs/rate-limits ；https://openmarket.xyz/docs/releases/overview |
+| D16 | WebSocket API | 实时流（book / nonbook；新加坡与欧洲；JSON-RPC；各频道） | 不做 | 同上。用户 2026-10-26 定不做：归后端；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/docs/releases/changelog ；https://openmarket.xyz/docs/releases/overview |
+| D17 | Polymarket analytics | 预测市场分析 API（发现、OHLCV、盘口、流、盈亏、钱包、排行榜） | 不做 | 无预测市场。用户 2026-10-26 定不做：归后端；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/api ；https://openmarket.xyz/docs/rate-limits |
+| D18 | API plans | API 方案（Free / Basic / Standard / Advanced / Enterprise 定价与限额） | 不做 | 用户 2026-10-26 定不做：开源无分级，且数据 API 不在前端；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/docs/rate-limits ；https://openmarket.xyz/api |
+| D19 | API 门槛 | 端点分级（Advanced 专属端点；ADV 标记） | 不做 | 用户 2026-10-26 定不做：同 D18；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/docs/rate-limits ；https://openmarket.xyz/docs/releases/overview |
 | D20 | API keys | 密钥（所有方案都含；生成、管理、吊销） | 没有 | 无对外 API | [#451] | https://openmarket.xyz/learn/getting-started/faq/is-there-an-api-key |
 | D21 | Sandbox / Quick Examples | 在线试用（`/api#quick-examples`） | 没有 | 无；Agent 接口有文档示例（`docs/user/agent-interface.md`） | [#451] | https://openmarket.xyz/docs |
 | D22 | Release notes | API 版本（v1.0.0、v1.0.1） | 没有 | 无对外 API；产品有 `CHANGELOG.md` | [#451] | https://openmarket.xyz/docs/releases/changelog |
@@ -333,27 +340,27 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| $01 | Free / OpenMarket Plus | 两档方案（同一份数据；Plus 月付或年付） | 没有 | 建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $02 | Workspaces | 工作区（Free 10 / Plus 50） | 没有 | 建议不做：开源无分级（我们一律 8 个，见 W08） | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $03 | Indicator slots | 数据类指标名额（Free 3 / Plus 每图 10；经典不占） | 没有 | 建议不做：开源无分级（我们不限） | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $04 | Private Indicators | 私有指标（Free 0 / Plus 20） | 没有 | 无脚本；建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $05 | Charts per multichart layout | 多图数（方案表 16/16，与工作区页冲突） | 没有 | 建议不做：开源无分级（我们最多 16 格） | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| $06 | Active price alerts | 价格告警（Free 5 / Plus 50） | 没有 | 建议不做：开源无分级（我们一律 50 条，见 A04） | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $07 | Widgets per layout | 小组件（Free 3 / Plus 10） | 没有 | 建议不做：开源无分级（见 P05） | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $01 | Free / OpenMarket Plus | 两档方案（同一份数据；Plus 月付或年付） | 不做 | 用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $02 | Workspaces | 工作区（Free 10 / Plus 50） | 不做 | 用户 2026-10-26 定不做：开源无分级（我们一律 8 个，见 W08）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $03 | Indicator slots | 数据类指标名额（Free 3 / Plus 每图 10；经典不占） | 不做 | 用户 2026-10-26 定不做：开源无分级（我们不限）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $04 | Private Indicators | 私有指标（Free 0 / Plus 20） | 不做 | 无脚本；用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $05 | Charts per multichart layout | 多图数（方案表 16/16，与工作区页冲突） | 不做 | 用户 2026-10-26 定不做：开源无分级（我们最多 16 格）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| $06 | Active price alerts | 价格告警（Free 5 / Plus 50） | 不做 | 用户 2026-10-26 定不做：开源无分级（我们一律 50 条，见 A04）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $07 | Widgets per layout | 小组件（Free 3 / Plus 10） | 不做 | 用户 2026-10-26 定不做：开源无分级（见 P05）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $08 | Watchlists | 自选（两档都是 50 列表 × 250 品种） | 有 | 上限一致（见 P17），本来就不分档 | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $09 | Published layouts | 发布布局（Free 10 / Plus 50） | 没有 | 无发布功能（见 W15）；建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $10 | Heatmap resolution | 热力图分辨率（两档都有 HD 与 4K；Free 4K 行数同 HD） | 没有 | Heatmap 面板没有分辨率档（见 C23）；建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $11 | Orderbook depth | 盘口深度（聚合盘口与 HL 强平、TP/SL 图：Free 缩减 / Plus 全量） | 没有 | 建议不做：开源无分级；聚合与 HL 热力本身等后端 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $09 | Published layouts | 发布布局（Free 10 / Plus 50） | 不做 | 无发布功能（见 W15）；用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $10 | Heatmap resolution | 热力图分辨率（两档都有 HD 与 4K；Free 4K 行数同 HD） | 不做 | Heatmap 面板没有分辨率档（见 C23）；用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $11 | Orderbook depth | 盘口深度（聚合盘口与 HL 强平、TP/SL 图：Free 缩减 / Plus 全量） | 不做 | 用户 2026-10-26 定不做：开源无分级；聚合与 HL 热力本身等后端；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $12 | 1-second candle interval | 1 秒周期（仅 Plus） | 有 | S1 周期人人可用（见 C03） | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $13 | Top Callers, My List | 喊单追踪（仅 Plus） | 等后端 | 见 C69 | [#173] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $13 | Top Callers, My List | 喊单追踪（仅 Plus） | 不做 | 见 C69 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $14 | Hyperliquid address overlay | 地址叠加（仅 Plus） | 等后端 | 见 C68 | [#172] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $15 | Chart lookback | 历史长度（Plus 更长，到头提示升级） | 有 | 往左翻页补历史，没有方案上限（见 C70） | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $16 | 计费规则 | 升降级（升级立即生效；降级到周期末；无锁定） | 没有 | 建议不做：开源无计费 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $17 | 账号门槛 | 免登录与登录差异（访客不存工作区；浅色要账号；编辑器要验证邮箱；注册解锁保存等） | 没有 | 无账号，所有功能免登录、工作区存本机。建议不做：开源本地优先 | [#171] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/charting/themes-and-appearance ；https://openmarket.xyz/wrun/getting-started/the-editor ；https://openmarket.xyz/learn/getting-started/how-to-sign-up |
-| $18 | Brokerage Execution | 券商交易属订阅功能 | 没有 | 建议不做：开源无分级；交易本身等后端（见 T02） | [#171] | https://openmarket.xyz/terms |
-| $19 | CME real-time add-on | CME 实时附加包（不买延迟 10 分钟） | 没有 | 建议不做：开源无分级；CME 数据等后端 | [#171] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| $20 | Referral tiers | 推荐等级（Tier 1–5 解锁 kScreener 与 1 秒、4K） | 没有 | 建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/referrals/overview |
-| $21 | Data API 方案 | 独立订阅（见 D18、D19） | 没有 | 建议不做：同 D18 | [#171] | https://openmarket.xyz/docs/rate-limits |
+| $16 | 计费规则 | 升降级（升级立即生效；降级到周期末；无锁定） | 不做 | 用户 2026-10-26 定不做：开源无计费；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $17 | 账号门槛 | 免登录与登录差异（访客不存工作区；浅色要账号；编辑器要验证邮箱；注册解锁保存等） | 不做 | 无账号，所有功能免登录、工作区存本机。用户 2026-10-26 定不做：开源本地优先；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/charting/themes-and-appearance ；https://openmarket.xyz/wrun/getting-started/the-editor ；https://openmarket.xyz/learn/getting-started/how-to-sign-up |
+| $18 | Brokerage Execution | 券商交易属订阅功能 | 不做 | 用户 2026-10-26 定不做：开源无分级；交易本身等后端（见 T02）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/terms |
+| $19 | CME real-time add-on | CME 实时附加包（不买延迟 10 分钟） | 不做 | 用户 2026-10-26 定不做：开源无分级；CME 数据等后端；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| $20 | Referral tiers | 推荐等级（Tier 1–5 解锁 kScreener 与 1 秒、4K） | 不做 | 用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/referrals/overview |
+| $21 | Data API 方案 | 独立订阅（见 D18、D19） | 不做 | 用户 2026-10-26 定不做：同 D18；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/docs/rate-limits |
 
 ---
 
@@ -365,19 +372,22 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | X02 | Bring your own AI | 外部 AI 代理操作图表（在 Claude、ChatGPT、Cursor 等粘一句话、登录一次；切品种、加指标、画线） | 部分 | `window.katana`（`src/agent/bridge.ts`、`docs/user/agent-interface.md`）：读状态、加面板、换品种、加指标、改设置、改自选与告警，带操作日志；不能画线；要在页面里调用，没有「粘一句话登录」的外部连接器 | [#797] | https://openmarket.xyz/ |
 | X03 | Ask（意图搜索） | 自然语言搜索（按意图搜市场、指标、工具） | 没有 | 只有关键词搜索 | [#697] | https://openmarket.xyz/ |
 | X04 | Ask AI / Copy for LLM / llms.txt | 文档 AI 与给 LLM 的上下文（Ask AI、View as Markdown、Copy for LLM、llms.txt） | 没有 | 无；`docs/user/agent-interface.md` 是给 Agent 的接口说明 | [#918] | https://openmarket.xyz/wrun/getting-started/write-with-ai ；https://openmarket.xyz/wrun/getting-started/the-editor |
-| X05 | In-app chat / clans | 聊天与群组（V3） | 没有 | 无。建议不做：要账户与服务端（同 P15） | [#171] | https://openmarket.xyz/blog/v3-launch |
-| X06 | Top Callers / My List | 喊单追踪（见 C69） | 等后端 | 见 C69 | [#173] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| X07 | Hub | 社区中心（网站，不在图表应用内；Overview + kScript Hub） | 没有 | 无。建议不做：社区站点不在应用范围 | [#171] | https://openmarket.xyz/learn/core/hub/overview |
+| X05 | In-app chat / clans | 聊天与群组（V3） | 不做 | 无。用户 2026-10-26 定不做：要账户与服务端（同 P15）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/blog/v3-launch |
+| X06 | Top Callers / My List | 喊单追踪（见 C69） | 不做 | 见 C69 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| X07 | Hub | 社区中心（网站，不在图表应用内；Overview + kScript Hub） | 不做 | 无。用户 2026-10-26 定不做：社区站点不在应用范围；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/core/hub/overview |
 | X08 | kScript Hub | 社区脚本库（Gallery 四类、Suites、Featured、My Indicators 与 kScore） | 没有 | 建议不做：没有注册表与账户 | [#171] | https://openmarket.xyz/learn/core/hub/k-script-hub |
 | X09 | Academy | 学院（订单簿、足迹、TPO、价格行为等模块；阅读时长；投稿；点赞分享） | 没有 | 有入口：菜单 › 学习 › 训练场（demo，#395）；学院本身没有 | [#918] | https://openmarket.xyz/learn/core/academy |
-| X10 | Referrals | 推荐（Referral Badge、等级与进度；永久归属） | 没有 | 建议不做：开源无分级 | [#171] | https://openmarket.xyz/learn/referrals/overview |
-| X11 | Leaderboards | 排行榜（analytics leaderboards；Polymarket 排行） | 没有 | 建议不做：要账户与服务端 | [#171] | https://openmarket.xyz/privacy ；https://openmarket.xyz/api |
+| X10 | Referrals | 推荐（Referral Badge、等级与进度；永久归属） | 不做 | 用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/referrals/overview |
+| X11 | Leaderboards | 排行榜（analytics leaderboards；Polymarket 排行） | 不做 | 用户 2026-10-26 定不做：要账户与服务端；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/privacy ；https://openmarket.xyz/api |
 | X12 | Mobile | 移动端（无原生 App；手机浏览器自适应；看图、指标、工作区；Appearance 与设置抽屉） | 没有 | 只有零星窄屏样式（`styles/shell.css`、`styles/panel.css` 几条 @media），没有手机布局 | [#914] | https://openmarket.xyz/learn/getting-started/faq/is-there-a-mobile-app ；https://openmarket.xyz/learn/charting/themes-and-appearance |
 | X13 | Enable Hardware Acceleration | 硬件加速要求（GPU、WebGL/WebGL2；Chrome/Edge/Firefox 排障） | 部分 | Heatmap 用 WebGL2，不支持时面板写明原因（`panels/heatmap/HeatmapBody.tsx`）；没有排障指引 | [#917] | https://openmarket.xyz/learn/getting-started/faq/hardware-acceleration-stuck |
-| X14 | Sign Up | 注册（邮箱 + 用户名 + 密码、Google、X） | 没有 | 无账号。建议不做：开源本地优先 | [#171] | https://openmarket.xyz/learn/getting-started/how-to-sign-up |
-| X15 | Connect X account | 关联 X 账号 | 没有 | 建议不做：无账号体系 | [#171] | https://openmarket.xyz/privacy |
+| X14 | Sign Up | 注册（邮箱 + 用户名 + 密码、Google、X） | 不做 | 无账号。用户 2026-10-26 定不做：开源本地优先；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/how-to-sign-up |
+| X15 | Connect X account | 关联 X 账号 | 不做 | 用户 2026-10-26 定不做：无账号体系；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/privacy |
 | X16 | Status / Discord / Feedback | 支持渠道（状态页、Discord、反馈站） | 部分 | GitHub Issues 与安全通告（README、CONTRIBUTING、SECURITY）；没有状态页、Discord、反馈站 | [#918] | https://openmarket.xyz/learn ；https://openmarket.xyz/docs |
 | X17 | wrun Sharing（社区分发） | 指标分发给社群（Who can use it、邀请、Access keys、Discord/Whop 等，仅标题） | 没有 | 建议不做：没有注册表与账户，分享走导出文件（#963） | [#171] | https://openmarket.xyz/wrun/llms.txt |
+| X18 | Voice control | 语音控制（按住 ⌥ Space 说话，松手执行；页面只有这一句） | 没有 | 无语音输入（全仓无 SpeechRecognition） | [#170] | https://openmarket.xyz/download |
+| X19 | Agent 设告警 | 对话里让 Agent 设告警（例句「1h 收在 84,500 上方时提醒我」，Agent 显示 Watching BTC） | 部分 | 外部 Agent 经 `window.katana`（`src/agent/bridge.ts`）能建价格告警（见 X02）；没有内置对话面板（X01）；告警条件只有上穿 / 下穿（A02），没有按周期收盘 | [#797] | https://openmarket.xyz/download |
+| X20 | Pulse（New pairs / Final stretch / Migrated） | Solana 新币追踪（从第一笔成交到迁移；Dev、top 10、snipers、bundlers、insiders；三个泳道实时更新；Autopilot 按规则自动操作） | 等后端 | 差链上 DEX 数据（同 D02）；Autopilot 会自动下单，要走 Execution Gateway 与交易锁，做之前先定 | [#173] | https://openmarket.xyz/download |
 
 ---
 
@@ -642,8 +652,8 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | R04 | segment() / handles.line | 线段与可更新的画线对象（两点直线、延伸） | 部分 | 只有水平线（`MarkLine`）与贴边线（`MarkEdge`），没有斜线段 | [#586] | https://openmarket.xyz/wrun/llms-full.txt |
 | R05 | 背景色（示例库多处用） | 按根给主图涂底色 | 有 | `StudyOutput.backgrounds` 按根涂整格高的底色（#596）；脚本用它见 S114 | — | https://openmarket.xyz/wrun/cookbook/overview |
 | R06 | render.hud / tile.value | 贴角的 HUD 读数卡（几格名称 + 值） | 没有 | 无；指标只有线、柱、表格副图 | [#589] | https://openmarket.xyz/wrun/llms-full.txt |
-| R07 | Legend（每根着色的文字） | 图例写每个输出的名字、值与按根着色的字 | 部分 | 图例有每条线的值与颜色（`ChartBody.tsx` Legend）；没有按根变化的文字 | [#857] | https://openmarket.xyz/wrun/llms-full.txt |
-| R08 | Hover card | 指针停在线、图例或 HUD 格上弹出说明卡 | 没有 | 无 | [#857] | https://openmarket.xyz/wrun/llms-full.txt |
+| R07 | Legend（每根着色的文字） | 图例写每个输出的名字、值与按根着色的字 | 部分 | 图例写每条线的名字与值，值的颜色跟着十字线那一根变（每根着色的线，如 BOP 柱按正负），悬停卡、数据窗口同；还缺按根变化的文字：指标输出只有数、没有文字槽（要改引擎的指标输出契约与脚本运行时） | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
+| R08 | Hover card | 指针停在线、图例或 HUD 格上弹出说明卡 | 部分 | 指针停在指标的线上（主图 12px 内取最近的一条，副图里任意处）或图例的指标行上弹出悬停卡：指标名、各条线在这一根的值，指着的那条加粗，卡边是它在这一根的颜色；还缺 HUD 格上的卡（等 HUD 卡，#589）、脚本自定义卡片内容（`hover(handle, [block.*])`、`hint`、`badges`）、文字标注与标签上的卡（`render.text` / `render.label`） | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
 | R09 | 价格轴上停靠的剖面 | 剖面贴着价格轴（成交量分布、gamma 分布） | 有 | `MarkProfile` 画到图的右边、placement right（可见范围成交量分布在用） | — | https://openmarket.xyz/wrun/llms-full.txt |
 | R10 | panel.pie / scatter / curve / heatmap / tile | 图下方不随时间轴的面板（饼图、散点、曲线、热力格、读数格） | 没有 | 指标只能画在时间轴上；分析工具（`src/analysis/views/`）有表格、柱、迷你图、读数，没有饼图、散点、热力格，也不能由指标输出 | [#889] | https://openmarket.xyz/wrun/llms-full.txt |
 | R11 | param 设置种类 | 脚本设置（数字、整数、开关、菜单、颜色、品种；双柄区间、多选、可编辑列表、单位、预设、分页） | 部分 | 指标参数有 int、float、source、bool、enum（`StudyInput`）；没有颜色、品种、区间、多选、预设、分页 | [#828] | https://openmarket.xyz/wrun/llms-full.txt |
@@ -776,10 +786,10 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | U01 | Panels 菜单的分组（Tools / Panels / Terminal）及完整面板名单 | 面板菜单分组与名单（`/chart/` 是 JS 外壳抓不到；文档只说 Watchlist、Editor 在里面） | 有 | 「+ › 新面板」照这个分组分 工具 / 面板 / 终端（`panels/catalog.ts`）；名单本身在 OpenMarket 未证实 | — | https://openmarket.xyz/chart/ ；https://openmarket.xyz/learn/core/terminal/watchlist |
-| U02 | 名为 "Hyperliquid View"、"Calls"、"Go live" 的面板 | 三个面板（现行文档、博客、条款都没有这三个名字；最接近 HL 地址叠加与 Top Callers） | 没有 | 有入口：目录「工具」下三项都是未实装卡（`catalog.ts`）；HL 视图与喊单还差数据 | [#170] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/privacy |
+| U02 | 名为 "Hyperliquid View"、"Calls"、"Go live" 的面板 | 三个面板（现行文档、博客、条款都没有这三个名字；最接近 HL 地址叠加与 Top Callers） | 没有 | 有入口：目录「工具」下只剩「Hyperliquid 视图」，是未实装卡（`catalog.ts`），还差数据；「喊单」「直播」用户 2026-10-25 定不做，已从目录删掉（#1005） | [#170] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/privacy |
 | U03 | 下单面板 / 订单类型 / 图上拖单 / 止盈止损编辑（现行 Wallet 与 Brokerage Execution） | 下单界面（条款只写执行方式与费用，没有界面文档） | 部分 | 目录「下单面板」已实装（#253）：市价、限价、止损、止损限价，数量，随单设止盈止损，只对回放账户，经 Execution Gateway；图上也能下单、拖单、编辑止盈止损（回放交易时：买卖条、「+」菜单、右键「交易」、委托线与持仓线），数量框 orderQty 是图上下单的数量；工具条「交易面板」在非回放交易时仍只显示「连接您的交易账户」；OpenMarket 的下单界面文档里没有，字段是照 TradingView 的做法 | [#170] | https://openmarket.xyz/terms |
 | U04 | 旧版 Kiyotaka 预测市场交易 | 旧文档的预测市场下单（YES/NO、Limit/Market、Positions、Privy 钱包、地区限制；现行已无） | 等后端 | 差预测市场数据与钱包 | [#170] | https://kiyotaka.ai/user-guides/execution/first-trade ；https://www.kiyotaka.ai/user-guides/execution/best-practices.md ；https://www.kiyotaka.ai/user-guides/execution/creating-wallet.md ；https://www.kiyotaka.ai/user-guides/execution/restricted-jurisdictions.md |
-| U05 | Screener（kScreener） | 筛选器（2025-10 博客与旧文档：四种视图、分类、官方筛选器、Hub；现行 /learn 已无） | 没有 | 有入口：目录「研究 › 选股」未实装 | [#170] | https://openmarket.xyz/blog/kscreener-khubs-launch ；https://www.kiyotaka.ai/user-guides/core/k-screener.md |
+| U05 | Screener（kScreener） | 筛选器（2025-10 博客与旧文档：四种视图、分类、官方筛选器、Hub；现行 /learn 已无） | 部分 | 目录「研究 › 筛选器」做了加密的（#705）：筛选条、方案、列组合、导出、送进自选；没有四种视图、分类、官方筛选器与 Hub | [#170] | https://openmarket.xyz/blog/kscreener-khubs-launch ；https://www.kiyotaka.ai/user-guides/core/k-screener.md |
 | U06 | Dashboard（旧 Kiyotaka 小组件仪表盘） | 旧仪表盘（价量、OI 与资金费率、强平、CVD、板块、Coinbase 溢价、CME OI；现行没有） | 没有 | 无 | [#170] | https://www.kiyotaka.ai/user-guides/core/dashboard.md |
 | U07 | Liquidations 全市场矩形树图 | 强平树图（Total/Long/Short，1h–1w；现行没有） | 等后端 | 差全市场强平数据 | [#170] | https://www.kiyotaka.ai/user-guides/core/liquidations.md |
 | U08 | 旧图表界面元素 | 旧图表元素（Go To Date、Go To Latest、Screenshot 分享、延迟监测与时区、Tour、Release Notes、Chat、8 图；现行未写） | 部分 | 截图（下载 PNG，无分享链接）、回到最新（引擎按钮、Alt+Shift+→）、时区设置有；转到日期有（日期 + 时刻、自定义区间、Alt+G，另有图下方区间快捷键）；没有延迟监测、导览、更新说明、聊天；多图最多 16 格 | [#170] | https://docs.kiyotaka.ai/user-guides/core/chart |
@@ -789,13 +799,13 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | U12 | Main 之外的图表设置页（坐标轴、十字线、水印、时区、会话分隔、倒计时等） | 其余图表设置页（主题页明说没覆盖） | 部分 | 价格轴、时间轴（时区）、倒计时、鼠标样式、十字线外观、水印（设置 › 画布）有；时段分隔线只有入口；没有市场时段、事件 | [#170] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | U13 | Telegram 告警投递 | Telegram 投递（只在首页营销文案） | 没有 | 见 A03，要后端 | [#170] | https://openmarket.xyz/ |
 | U14 | Volume Stats 按 Maker/Taker 或 1m/5m/1h 拆分 | 成交量统计的其他拆分（只在终端总览一句简介） | 没有 | 只有 30 分钟一格的主动买卖 | [#170] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/core/terminal/volume-stats |
-| U15 | Free 的多图数（1 还是 16） | Free 多图数（方案表与工作区页矛盾，见 $05） | 没有 | 建议不做：开源无分级（我们最多 16 格） | [#171] | 见 $05 |
+| U15 | Free 的多图数（1 还是 16） | Free 多图数（方案表与工作区页矛盾，见 $05） | 不做 | 用户 2026-10-26 定不做：开源无分级（我们最多 16 格）；用户 2026-10-26 定不做 | [#171] | 见 $05 |
 | U16 | 新闻数据源 | 新闻源（2025-09 博客是 Synoptic；现行是 attention.me） | 等后端 | 差新闻源 | [#170] | https://openmarket.xyz/blog/synoptic-news-feed-launch ；https://openmarket.xyz/learn/core/terminal/news-feed |
 | U17 | 组件名 "Book Liquidity" | V3 博客的叫法（可能即 Liquidity Stats） | 有 | 即流动性统计（见 P68） | — | https://openmarket.xyz/blog/v3-launch |
-| U18 | Pulse | Solana memecoin 的 Pulse 功能（iq.wiki；首页只写 New launches） | 等后端 | 见 D02 | [#170] | https://iq.wiki/wiki/openmarket ；https://openmarket.xyz/ |
+| U18 | Pulse | Solana memecoin 的 Pulse 功能（iq.wiki；首页只写 New launches） | 等后端 | download 页已写，计入 X20；见 D02 | [#170] | https://iq.wiki/wiki/openmarket ；https://openmarket.xyz/ |
 | U19 | kScript 语言细节 | 旧 kScript v2 语法（现已转 wrun） | 没有 | 无脚本 | [#170] | https://openmarket.xyz/learn/core/k-script ；https://www.kiyotaka.ai/kscript/getting-started/overview.md |
 | U20 | Watchlist "Hotbar" | Hotbar（只出现名字，作用未说明） | 没有 | 无 | [#170] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| U21 | 推荐等级与 Plus 的关系 | 推荐等级解锁与 Plus 表口径冲突（见 $20） | 没有 | 建议不做：开源无分级 | [#171] | 见 $20 |
+| U21 | 推荐等级与 Plus 的关系 | 推荐等级解锁与 Plus 表口径冲突（见 $20） | 不做 | 用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | 见 $20 |
 
 ## 读不到的页面
 
@@ -858,6 +868,10 @@ User Guides（/learn）：
 - https://openmarket.xyz/learn/options/vol-matrix
 - https://openmarket.xyz/learn/options/implied-move
 - https://openmarket.xyz/learn/referrals/overview
+- https://openmarket.xyz/learn/faq/alerts/where-to-create-alerts （2026-10-26）
+- https://openmarket.xyz/learn/faq/alerts/alerts-on-phone-discord-telegram （2026-10-26）
+- https://openmarket.xyz/learn/faq/alerts/alerts-on-indicators-and-scripts （2026-10-26）
+- https://openmarket.xyz/learn/faq/trading-brokers/trade-or-connect-a-broker （2026-10-26）
 
 wrun（脚本）：
 - https://openmarket.xyz/wrun
@@ -882,6 +896,7 @@ API 文档：
 
 博客与其他：
 - https://openmarket.xyz/ （首页）
+- https://openmarket.xyz/download （下载页，2026-10-26）
 - https://openmarket.xyz/blog （19 篇文章列表）
 - https://openmarket.xyz/blog/v3-launch
 - https://openmarket.xyz/blog/price-alerts-launch
@@ -911,6 +926,8 @@ API 文档：
 
 ---
 
+[#157]: https://github.com/XartLab/KatanaConsole/issues/157
+[#162]: https://github.com/XartLab/KatanaConsole/issues/162
 [#170]: https://github.com/XartLab/KatanaConsole/issues/170
 [#171]: https://github.com/XartLab/KatanaConsole/issues/171
 [#172]: https://github.com/XartLab/KatanaConsole/issues/172
@@ -936,6 +953,7 @@ API 文档：
 [#680]: https://github.com/XartLab/KatanaConsole/issues/680
 [#684]: https://github.com/XartLab/KatanaConsole/issues/684
 [#686]: https://github.com/XartLab/KatanaConsole/issues/686
+[#687]: https://github.com/XartLab/KatanaConsole/issues/687
 [#688]: https://github.com/XartLab/KatanaConsole/issues/688
 [#689]: https://github.com/XartLab/KatanaConsole/issues/689
 [#690]: https://github.com/XartLab/KatanaConsole/issues/690
@@ -961,17 +979,13 @@ API 文档：
 [#832]: https://github.com/XartLab/KatanaConsole/issues/832
 [#833]: https://github.com/XartLab/KatanaConsole/issues/833
 [#834]: https://github.com/XartLab/KatanaConsole/issues/834
-[#835]: https://github.com/XartLab/KatanaConsole/issues/835
-[#837]: https://github.com/XartLab/KatanaConsole/issues/837
 [#838]: https://github.com/XartLab/KatanaConsole/issues/838
 [#839]: https://github.com/XartLab/KatanaConsole/issues/839
 [#840]: https://github.com/XartLab/KatanaConsole/issues/840
 [#852]: https://github.com/XartLab/KatanaConsole/issues/852
-[#857]: https://github.com/XartLab/KatanaConsole/issues/857
 [#859]: https://github.com/XartLab/KatanaConsole/issues/859
 [#860]: https://github.com/XartLab/KatanaConsole/issues/860
 [#867]: https://github.com/XartLab/KatanaConsole/issues/867
-[#869]: https://github.com/XartLab/KatanaConsole/issues/869
 [#874]: https://github.com/XartLab/KatanaConsole/issues/874
 [#875]: https://github.com/XartLab/KatanaConsole/issues/875
 [#880]: https://github.com/XartLab/KatanaConsole/issues/880

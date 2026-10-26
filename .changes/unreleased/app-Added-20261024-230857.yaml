@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Floating data window and hover cards on the chart.** Press and hold the left mouse button on a chart and a small data window appears just below the cursor, showing the time, open, high, low, close, change and volume of the bar under the crosshair, plus every compared symbol and indicator value. It follows the cursor while you hold, also when you drag the chart, and disappears when you let go. Turn it off with the long-press values option (长按显示数值浮窗) in the cursor menu on the drawing rail, the Mouse menu on the toolbar or the chart's right-click menu. Resting the pointer on an indicator line, or on an indicator in the legend, now opens a hover card with the indicator's name and the value of each of its lines on that bar. The line you point at is shown in bold, and the card's edge takes that line's colour on that bar."
+time: 2026-10-24T23:08:57Z

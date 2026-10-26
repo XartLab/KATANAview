@@ -1,0 +1,4 @@
+project: app
+kind: Removed
+body: "**Calls and Go live are gone from the panel catalog.** The two placeholder entries under *Tools* in New panel never did anything and will not be built: KatanaConsole is open source and does not follow OpenMarket's community features."
+time: 2026-10-25T14:00:00Z

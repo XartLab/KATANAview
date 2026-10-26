@@ -86,6 +86,8 @@ export type ChartView = {
   /** 只重置时间坐标（双击时间轴、时间轴右键菜单的「重置时间坐标」）：间距和右侧留白补间回默认，价格轴不动。 */
   resetTimeScale(): void
   scrollToLatest(): void
+  /** 翻一屏（Page Up / Page Down）：正数去更新的，负数去更早的；留 1 根重叠，滚到头就停在头。 */
+  scrollPage(direction: -1 | 1): void
   /** 这一帧画的最新一根（实时补间时是插值）。 */
   shownLast(): Bar | undefined
   dataReset(): void
@@ -126,6 +128,7 @@ export type ChartView = {
   subscribePaneChanges(listener: (change: PaneChange) => void): () => void
   subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
   subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
+  subscribeMiddleClick(listener: (event: ChartMouseEvent) => void): () => void
   setNow(source: (() => number) | null): void
   screenshot(): HTMLCanvasElement
   remove(): void
@@ -196,6 +199,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const paneChangeListeners = new Set<(change: PaneChange) => void>()
   const clickListeners = new Set<(event: ChartMouseEvent) => void>()
   const dblClickListeners = new Set<(event: ChartMouseEvent) => void>()
+  const middleClickListeners = new Set<(event: ChartMouseEvent) => void>()
   const studyInputListeners = new Set<(event: StudyInputsEvent) => void>()
 
   const surface = createSurface(
@@ -270,6 +274,9 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     },
     dblClick(event) {
       for (const listener of dblClickListeners) listener(event)
+    },
+    middleClick(event) {
+      for (const listener of middleClickListeners) listener(event)
     },
   })
   interaction.refreshCursor()
@@ -680,6 +687,10 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     invalidate()
   }
 
+  function scrollPage(direction: -1 | 1) {
+    scrollBy(direction * Math.max(1, layout.paneWidth / time.barSpacing - 1))
+  }
+
   function resetView() {
     animateReset()
     model.resetPanes()
@@ -933,6 +944,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     resetView,
     resetTimeScale,
     scrollToLatest,
+    scrollPage,
     shownLast: () => shown[shown.length - 1],
     dataReset() {
       stopMotion()
@@ -960,7 +972,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       syncShown()
       tweenLastBar(previous, now)
       // 现价标签涨跌换色：旧底色 200ms 淡出（照 OpenMarket 的价格标签交叉淡化）。
-      const color = lastPriceColor(model.options, model.last()!)
+      const color = lastPriceColor(model.options, model.last()!, model.display[model.display.length - 2])
       if (labelColor && labelColor.color !== color) labelColor = { color, from: labelColor.color, start: now }
       else if (!labelColor) labelColor = { color, from: null, start: now }
       if (crosshair === null) emitCrosshair()
@@ -1015,6 +1027,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     subscribePaneChanges: (listener) => subscribe(paneChangeListeners, listener),
     subscribeClick: (listener) => subscribe(clickListeners, listener),
     subscribeDblClick: (listener) => subscribe(dblClickListeners, listener),
+    subscribeMiddleClick: (listener) => subscribe(middleClickListeners, listener),
     setNow(source) {
       nowSource = source
       invalidate()

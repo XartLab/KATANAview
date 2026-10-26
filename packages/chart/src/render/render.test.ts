@@ -6,8 +6,10 @@ import type { ChartPrimitive } from '../primitives/primitive'
 import { readableOn, withAlpha } from './canvas'
 import { formatCountdown, formatValue } from '../model/format'
 import { lastPriceColor, panesOf, tickCandidates, type Frame, type PaneView, type SeriesView } from './frame'
+import { drawAddedSeries } from './added-series'
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
+import { primitiveScope } from './primitive-layer'
 import { tickHidden } from './axes'
 import { PILL, placeLabels, studyLabelName } from './price-labels'
 import type { StudyOutput } from '../studies/types'
@@ -601,9 +603,13 @@ describe('动效', () => {
   })
 
   it('补历史淡入：刚补进来的那段盖一层半透明背景', () => {
-    const { ctx, calls } = recorder()
-    drawMain(ctx, { ...frame(), reveal: { before: 2, alpha: 0.5 } })
-    expect(calls.some((call) => call.op === 'fillRect' && call.fill === 'rgba(20,19,17,0.5)')).toBe(true)
+    // 遮罩用背景色整块填、按 globalAlpha 叠：比不淡入时多一块背景色的 fillRect。
+    const filled = (reveal?: { before: number; alpha: number }) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, { ...frame(), reveal })
+      return calls.filter((call) => call.op === 'fillRect' && call.fill === DEFAULT_OPTIONS.colors.background).length
+    }
+    expect(filled({ before: 2, alpha: 0.5 })).toBe(filled() + 1)
   })
 
   it('刻度带透明度：淡出中的标签按它的透明度画', () => {
@@ -835,6 +841,48 @@ describe('窗格', () => {
     base.price.setHeight(200)
     return { ...base, panes }
   }
+
+  it('可画层的 overlayValues：主图叠加指标的线、阶梯、圆点在那一根的值，跳过空值、NaN、隐藏的和柱状图；副图那格是空', () => {
+    const plot = (
+      key: string,
+      kind: 'line' | 'step' | 'circles' | 'histogram',
+      values: (number | null)[],
+      offset = 0,
+    ) => ({
+      key,
+      title: key,
+      kind,
+      values,
+      color: '#fff',
+      offset,
+    })
+    const output: StudyOutput = {
+      plots: [
+        plot('ma', 'line', [10, 11, Number.NaN, 13]),
+        plot('up', 'step', [20, null, 22, 23]),
+        plot('dot', 'circles', [30, 31, 32, 33], 1),
+        plot('vol', 'histogram', [40, 41, 42, 43]),
+      ],
+      bands: [],
+      levels: [],
+      levelBands: [],
+    }
+    const view = withPanes()
+    const main = (visible: boolean): Frame => ({
+      ...view,
+      panes: [{ ...view.panes![0], studies: [{ id: 'bundle', name: 'x', output, visible }] }, view.panes![1]],
+    })
+    const { ctx } = recorder()
+    const at = (frame: Frame, pane: number, index: number) =>
+      primitiveScope(ctx, frame, frame.panes![pane]).overlayValues(index)
+    expect(at(main(true), 0, 1)).toEqual([11, 30])
+    expect(at(main(true), 0, 2)).toEqual([22, 31])
+    expect(at(main(true), 0, 0)).toEqual([10, 20])
+    expect(at(main(true), 0, 9)).toEqual([])
+    expect(at(main(false), 0, 1)).toEqual([])
+    const sub = { ...view, panes: [view.panes![0], { ...view.panes![1], studies: main(true).panes![0].studies }] }
+    expect(at(sub, 1, 1)).toEqual([])
+  })
 
   it('副图在自己那格画：平移到格顶，画区间底色、水平线、线，价格轴上有最新值标签', () => {
     const { ctx, calls } = recorder()
@@ -1363,5 +1411,82 @@ describe('日线以上的时间刻度', () => {
     expect(daily.join()).toContain('1970')
     expect(labels({ intervalMs: null, dayBars: true })).toEqual(daily)
     expect(labels({ intervalMs: null, dayBars: false })).not.toEqual(daily)
+  })
+})
+
+describe('图表设置（一）：背景淡入、着色方式、美国线', () => {
+  const rects = (calls: Call[]) => calls.filter((call) => call.op === 'fillRect').map((call) => [call.fill, call.args])
+
+  it('补历史淡入的遮罩跟着背景渐变：用渐变填充再按 reveal.alpha 叠，不是纯色', () => {
+    const { ctx, calls } = recorder()
+    const seen: { fill: unknown; alpha: unknown }[] = []
+    const proxy = new Proxy(ctx, {
+      get: (target, key) =>
+        key === 'fillRect'
+          ? (...args: unknown[]) => {
+              seen.push({ fill: target.fillStyle, alpha: target.globalAlpha })
+              return (target.fillRect as (...a: unknown[]) => void)(...args)
+            }
+          : Reflect.get(target, key),
+      set: (target, key, value) => Reflect.set(target, key, value),
+    })
+    drawMain(proxy, { ...frame({ colors: { backgroundEnd: '#401818' } }), reveal: { before: 2, alpha: 0.5 } })
+    expect(calls.some((call) => call.op === 'addColorStop' && call.args[1] === '#401818')).toBe(true)
+    const masked = seen.filter((entry) => entry.alpha === 0.5)
+    expect(masked.length).toBeGreaterThan(0)
+    expect(masked.every((entry) => typeof entry.fill === 'object')).toBe(true)
+  })
+
+  it('现价色跟着着色方式：收盘比上一根收盘时，开收算涨、比上一根算跌的最新一根用跌色', () => {
+    const opts = (candleDirection: 'openClose' | 'prevClose') => mergeOptions(DEFAULT_OPTIONS, { candleDirection })
+    const last: Bar = { time: 2, open: 90, high: 101, low: 89, close: 100, volume: 1 }
+    const previous: Bar = { time: 1, open: 95, high: 120, low: 90, close: 110, volume: 1 }
+    expect(lastPriceColor(opts('openClose'), last, previous)).toBe(DEFAULT_OPTIONS.colors.up)
+    expect(lastPriceColor(opts('prevClose'), last, previous)).toBe(DEFAULT_OPTIONS.colors.down)
+  })
+
+  it('美国线：开盘、收盘短横各自能关（主序列）', () => {
+    const count = (ohlcBars: { openTick: boolean; closeTick: boolean }) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, frame({ seriesType: 'bars', maxima: 'off', volume: { visible: false }, ohlcBars }))
+      return rects(calls).length
+    }
+    const both = count({ openTick: true, closeTick: true })
+    expect(count({ openTick: false, closeTick: true })).toBeLessThan(both)
+    expect(count({ openTick: false, closeTick: false })).toBeLessThan(count({ openTick: false, closeTick: true }))
+  })
+
+  it('对比品种的美国线、蜡烛不吃主序列的着色方式、短横、十字星色设置', () => {
+    const base = frame({ maxima: 'off' })
+    const item: SeriesView = {
+      id: 's',
+      type: 'bars',
+      price: base.price,
+      color: '#4fa3ff',
+      up: '#00aa00',
+      down: '#aa0000',
+      points: [
+        { index: 0, bar: { time: 0, open: 100, high: 104, low: 98, close: 102, volume: 1 } },
+        { index: 1, bar: { time: MIN, open: 102, high: 106, low: 100, close: 101, volume: 1 } },
+        { index: 2, bar: { time: 2 * MIN, open: 101, high: 105, low: 99, close: 101, volume: 1 } },
+      ],
+      label: null,
+    }
+    for (const type of ['bars', 'candles'] as const) {
+      const draw = (patch: DeepPartial<ChartOptions>) => {
+        const { ctx, calls } = recorder()
+        drawAddedSeries(ctx, { ...frame({ maxima: 'off', ...patch }), series: [{ ...item, type }] }, [
+          { ...item, type },
+        ])
+        return calls
+      }
+      const plain = draw({})
+      const tweaked = draw({
+        candleDirection: 'prevClose',
+        ohlcBars: { width: 4, openTick: false, closeTick: false },
+        colors: { doji: '#ff00ff' },
+      })
+      expect(tweaked, type).toEqual(plain)
+    }
   })
 })

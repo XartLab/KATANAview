@@ -2,7 +2,7 @@
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
-import { Bell } from 'lucide-react'
+import { Bell, Flag, StickyNote } from 'lucide-react'
 import type { BaseUIEvent } from '@base-ui/react/types'
 import { productName, venueById } from '@katanaview/market'
 import {
@@ -22,7 +22,7 @@ import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import type { Watchlist } from '../kit/watchlists'
+import { FLAG_COLORS, FLAG_NAMES, flagOf, type FlagColor, type Watchlist } from '../kit/watchlists'
 import {
   EMPTY_SELECTION,
   MARKET_LETTER,
@@ -34,9 +34,15 @@ import {
   formatPrice,
   moveCursor,
   nextSort,
+  nextStat,
   priceMoves,
+  summarize,
+  SUMMARY_COLUMNS,
+  SUMMARY_LABEL,
+  SUMMARY_STATS,
   type ColumnId,
   type Selection,
+  type SummaryStat,
   type WatchRow,
 } from '../kit/watchlist-model'
 
@@ -139,6 +145,7 @@ type Props = {
 
 export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMessage }: Props) {
   const host = usePanelHost()
+  const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
   const id = useId()
   const order = rows.map((row) => row.ref)
   const opened = ctx.instance.symbol
@@ -162,7 +169,17 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   /** 上次按菜单键、Shift+F10 的时刻。 */
   const menuKeyAt = useRef(-Infinity)
   const comfortable = ctx.settings.density !== 'compact'
-  const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter((column) => column.visible)
+  // 标准行（照 TradingView）：不带列头，一行只写品种、价格、涨跌。
+  const standard = ctx.settings.layout === 'standard'
+  const showLogo = ctx.settings.logo !== false
+  const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter(
+    (column) => column.visible && (!standard || ['symbol', 'price', 'change'].includes(column.id)),
+  )
+  const stat: SummaryStat = SUMMARY_STATS.find((item) => item === ctx.settings.summaryStat) ?? 'avg'
+  const showSummary = ctx.settings.summary !== false
+  // 合并行背后有几个市场：删除、复制、移动对它们一起生效。
+  const expand = (refs: readonly string[]) =>
+    refs.flatMap((ref) => rows.find((row) => row.ref === ref)?.members ?? [ref])
   const label = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
   const cursor = selection.cursor !== null && order.includes(selection.cursor) ? selection.cursor : null
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
@@ -194,22 +211,22 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const remove = (refs: readonly string[]) => {
     if (refs.length === 0) return
     const next = cursorAfterRemove(order, new Set(refs))
-    const result = host.watchlistAction({ type: 'remove', list: list.id, symbols: [...refs] })
+    const all = expand(refs)
+    const result = host.watchlistAction({ type: 'remove', list: list.id, symbols: all })
     if (!result.ok) {
       onMessage(result.message, true)
       return
     }
-    onMessage(`已从「${list.name}」移除 ${refs.length} 个`, false)
+    onMessage(`已从「${list.name}」移除 ${all.length} 个`, false)
     setSelection({ selected: new Set(next === null ? [] : [next]), anchor: next, cursor: next })
   }
   const moveTo = (to: { id: string; name: string }, copy: boolean, refs: readonly string[]) => {
+    const all = expand(refs)
     const result = host.watchlistAction(
-      copy
-        ? { type: 'add', list: to.id, symbols: [...refs] }
-        : { type: 'move', from: list.id, to: to.id, symbols: [...refs] },
+      copy ? { type: 'add', list: to.id, symbols: all } : { type: 'move', from: list.id, to: to.id, symbols: all },
     )
     if (!result.ok) onMessage(result.message, true)
-    else onMessage(result.message ?? `已${copy ? '复制' : '挪'}到「${to.name}」：${refs.length} 个`, false)
+    else onMessage(result.message ?? `已${copy ? '复制' : '挪'}到「${to.name}」：${all.length} 个`, false)
   }
   const sortBy = (column: ColumnId) => {
     const result = host.watchlistAction({ type: 'sort', list: list.id, sort: nextSort(list.sort, column) })
@@ -291,6 +308,14 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   }
 
   const others = lists.filter((item) => item.id !== list.id)
+  const flagged = (refs: readonly string[]) => {
+    const flags = new Set(refs.map((ref) => flagOf(lists, ref)))
+    return flags.size === 1 ? [...flags][0] : null
+  }
+  const flag = (refs: readonly string[], color: FlagColor | null) => {
+    const result = host.watchlistAction({ type: 'flag', symbols: [...refs], color })
+    if (!result.ok) onMessage(result.message, true)
+  }
   const rowEntries = (refs: readonly string[]): MenuEntry[] => [
     {
       type: 'item',
@@ -328,6 +353,33 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
       keys: hotkeyKeys('watchlist.remove'),
       onSelect: () => remove(refs),
     },
+    // 照 TradingView 自选的 Flag symbol：一个品种一种颜色，每种颜色自成一张列表（kit/watchlists.ts 的 flag 动作）。
+    {
+      type: 'submenu',
+      label: '旗标',
+      entries: [
+        ...FLAG_COLORS.map((color): MenuEntry => ({
+          type: 'item',
+          label: FLAG_NAMES[color],
+          icon: <Flag className={`kc-flag-icon is-flag-${color}`} aria-hidden="true" />,
+          checked: flagged(refs) === color,
+          onSelect: () => flag(refs, color),
+        })),
+        { type: 'separator' },
+        {
+          type: 'item',
+          label: '摘掉旗标',
+          disabled: refs.every((ref) => flagOf(lists, ref) === null),
+          onSelect: () => flag(refs, null),
+        },
+      ],
+    },
+    {
+      type: 'item',
+      label: '笔记…',
+      disabled: refs.length !== 1,
+      onSelect: () => ctx.openPanelDialog('symbolNote', { symbol: refs[0] }),
+    },
     { type: 'separator' },
     // 照 OpenMarket：在这个品种上建告警，填好现价，不管图上开着什么。
     {
@@ -357,7 +409,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
             tabIndex={0}
             role="grid"
             aria-multiselectable="true"
-            aria-rowcount={rows.length + 1}
+            aria-rowcount={rows.length + 1 + (showSummary ? 1 : 0)}
             aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，Shift 或 Ctrl 点选多行，右键或 ${hotkeyText('watchlist.contextMenu')} 打开菜单`}
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
           />
@@ -367,7 +419,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
         onKeyDown={onKeyDown}
         onContextMenu={onMenu}
       >
-        <div role="row" aria-rowindex={1} className="kc-wl-head">
+        <div role="row" aria-rowindex={1} className="kc-wl-head" hidden={standard}>
           {columns.map((column) => {
             const sorted = list.sort?.column === column.id ? list.sort : null
             const columnId = column.id as ColumnId
@@ -412,6 +464,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
             .filter(Boolean)
             .join(' ')
           const bells = armed.get(row.ref) ?? 0
+          const rowFlag = flagOf(lists, row.ref)
           return (
             <div
               key={row.ref}
@@ -436,18 +489,20 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
                     .join(' · ')
                   return (
                     <div key={column.id} role="gridcell" className="kc-wl-symbol" title={details}>
-                      <span className="kc-wl-logo">
-                        {row.base ? (
-                          <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
-                        ) : (
-                          <span className="kc-wl-logo-blank" />
-                        )}
-                        {venue && (
-                          <span className="kc-wl-venue-mark">
-                            <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
-                          </span>
-                        )}
-                      </span>
+                      {showLogo && (
+                        <span className="kc-wl-logo">
+                          {row.base ? (
+                            <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
+                          ) : (
+                            <span className="kc-wl-logo-blank" />
+                          )}
+                          {venue && (
+                            <span className="kc-wl-venue-mark">
+                              <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
+                            </span>
+                          )}
+                        </span>
+                      )}
                       <span className="kc-wl-name">
                         <span className="kc-wl-pair">
                           <span className="kc-wl-pair-text">
@@ -460,6 +515,11 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
                               <b>{row.code}</b>
                             )}
                             <Badges instrument={row} />
+                            {row.members && (
+                              <i className="kc-wl-merged" title={`合并了 ${row.members.length} 个市场`}>
+                                ×{row.members.length}
+                              </i>
+                            )}
                           </span>
                           {row.product && (
                             <>
@@ -468,6 +528,18 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
                               </i>
                               <span className="kc-visually-hidden">{productName(row.product)}</span>
                             </>
+                          )}
+                          {rowFlag && (
+                            <span className={`kc-wl-flag is-flag-${rowFlag}`} title={FLAG_NAMES[rowFlag]}>
+                              <Flag aria-hidden="true" />
+                              <span className="kc-visually-hidden">{FLAG_NAMES[rowFlag]}</span>
+                            </span>
+                          )}
+                          {notes[row.ref] !== undefined && (
+                            <span className="kc-wl-note" title={notes[row.ref]}>
+                              <StickyNote aria-hidden="true" />
+                              <span className="kc-visually-hidden">有笔记</span>
+                            </span>
                           )}
                           {bells > 0 && (
                             <span className="kc-wl-bell" title={`${bells} 条告警生效中`}>
@@ -504,6 +576,43 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
             </div>
           )
         })}
+        {showSummary && (
+          <div role="row" aria-rowindex={rows.length + 2} className="kc-wl-sum">
+            {columns.map((column) => {
+              const columnId = column.id as ColumnId
+              if (columnId === 'symbol')
+                return (
+                  <div key={column.id} role="gridcell" className="kc-wl-symbol">
+                    <button
+                      type="button"
+                      className="kc-wl-sum-stat"
+                      title="汇总方式：点一下换 Min、Max、Avg、Median"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        ctx.dispatch({ type: 'set', key: 'summaryStat', value: nextStat(stat) })
+                      }}
+                    >
+                      Σ {SUMMARY_LABEL[stat]}
+                    </button>
+                  </div>
+                )
+              const value = SUMMARY_COLUMNS.includes(columnId) ? summarize(rows, columnId, stat) : null
+              const text =
+                value === null
+                  ? '—'
+                  : columnId === 'change'
+                    ? formatChange(value)
+                    : columnId === 'funding'
+                      ? formatFunding(value)
+                      : formatAmount(value)
+              return (
+                <div key={column.id} role="gridcell" className="kc-wl-num">
+                  <span className="kc-wl-value">{text}</span>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="kc-menu-positioner">

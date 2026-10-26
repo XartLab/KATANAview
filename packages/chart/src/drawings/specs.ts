@@ -480,6 +480,20 @@ export const OVERLAY_SPECS: Record<DrawingKind, OverlaySpec> = {
     isBbox: false,
     defaults: { color: '#cc2f3c', fontSize: 14 },
   },
+  'arrow-mark-left': {
+    kind: 'arrow-mark-left',
+    pointCount: 1,
+    preview: 'none',
+    isBbox: false,
+    defaults: { color: '#089981', fontSize: 14 },
+  },
+  'arrow-mark-right': {
+    kind: 'arrow-mark-right',
+    pointCount: 1,
+    preview: 'none',
+    isBbox: false,
+    defaults: { color: '#cc2f3c', fontSize: 14 },
+  },
   // TV price label factory: bold 14px white on tv-blue-500, border
   // tv-blue-500, transparency 0.
   'price-label': {
@@ -498,6 +512,58 @@ export const OVERLAY_SPECS: Record<DrawingKind, OverlaySpec> = {
   },
   // flag marker (single anchor; the flag flies above the point)
   'flag-mark': { kind: 'flag-mark', pointCount: 1, preview: 'none', isBbox: false, defaults: { color: '#2962ff' } },
+  // ATAS Chart Marker（#865）：一次单击落一个标记。
+  'marker-dot': { kind: 'marker-dot', pointCount: 1, preview: 'none', isBbox: false, defaults: { color: BLUE } },
+  'marker-diamond': {
+    kind: 'marker-diamond',
+    pointCount: 1,
+    preview: 'none',
+    isBbox: false,
+    defaults: { color: BLUE },
+  },
+  'marker-square': {
+    kind: 'marker-square',
+    pointCount: 1,
+    preview: 'none',
+    isBbox: false,
+    defaults: { color: BLUE },
+  },
+  'marker-label': {
+    kind: 'marker-label',
+    pointCount: 1,
+    preview: 'none',
+    isBbox: false,
+    defaults: { color: BLUE, textColor: '#ffffff', fontSize: 12 },
+  },
+  'marker-price-right': {
+    kind: 'marker-price-right',
+    pointCount: 1,
+    preview: 'none',
+    isBbox: false,
+    defaults: { color: BLUE, textColor: '#ffffff', fontSize: 12 },
+  },
+  'marker-price-left': {
+    kind: 'marker-price-left',
+    pointCount: 1,
+    preview: 'none',
+    isBbox: false,
+    defaults: { color: BLUE, textColor: '#ffffff', fontSize: 12 },
+  },
+  // ATAS Highlight Y / X（#865）：两次单击框出价格带 / 时间带，带子贯穿整个绘图区。
+  'highlight-y': {
+    kind: 'highlight-y',
+    pointCount: 2,
+    preview: 'rect',
+    isBbox: false,
+    defaults: { color: '#2962ff', width: 2, transparency: 80, showPriceLabels: true },
+  },
+  'highlight-x': {
+    kind: 'highlight-x',
+    pointCount: 2,
+    preview: 'rect',
+    isBbox: false,
+    defaults: { color: '#ff9800', width: 2, transparency: 80 },
+  },
   // 2-point
   'trend-line': {
     kind: 'trend-line',

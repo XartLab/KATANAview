@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Indicator scripts can colour each bar from a palette.** An output of a script indicator can now pick its colour bar by bar from another output's value, for example Awesome Oscillator bars that are green when the momentum rises and red when it falls, or a moving average that changes colour above and below the price. Lines, steps, histograms, columns, circles and markers all support it, and each palette colour can be changed in the layer's style settings without re-running the script."
+time: 2026-10-26T11:05:00Z

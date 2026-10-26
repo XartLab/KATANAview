@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AccountRiskView } from '@katanaview/execution'
+import type { AccountRiskView } from '../../execution/risk'
 import type { Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Led } from '../../ui/Led'

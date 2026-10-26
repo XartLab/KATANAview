@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Drawing tools get their missing gestures.** The brush and highlighter now draw while you hold the mouse button down, and polylines and paths finish with a double-click (or a click on the last point). Shift keeps trend lines and other tools at 45° steps, squares and fixed Gann steps and locks a move to one axis, Ctrl/Cmd-drag leaves a copy behind, and Shift/Ctrl-click selects several drawings to move or delete together. The magnet has weak and strong modes (Shift pauses it while drawing, Ctrl flips it), drawings show their anchors on hover, and each drawing can be hidden, locked or limited to certain intervals."
+time: 2026-10-26T21:35:00Z

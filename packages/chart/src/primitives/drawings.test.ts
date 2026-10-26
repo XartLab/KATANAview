@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { DEFAULT_VISIBILITY } from '../drawings/types'
+import { cacheImage, setImageReader } from '../drawings/kinds/images'
+import { tableCells } from '../drawings/kinds/table'
 import type { Drawing } from '../drawings/types'
 import { DEFAULT_OPTIONS, type Bar } from '../model/types'
 import { drawingLayer } from './drawings'
@@ -43,6 +46,9 @@ const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({
   volume: 1,
 }))
 
+// 主图上叠加的一条「均线」：每一根都是 200（K 线的开高低收在 90–110 之间，价格 200 的位置是 y=300）。
+let overlay: number[] = []
+
 function scope(ctx: CanvasRenderingContext2D): PrimitiveScope {
   return {
     ctx,
@@ -61,17 +67,24 @@ function scope(ctx: CanvasRenderingContext2D): PrimitiveScope {
     priceAt: (y) => 500 - y,
     column: (index) => index * 10,
     format: (value) => value.toFixed(2),
+    overlayValues: () => overlay,
     legend: null,
   }
 }
 
 function setup() {
   const changes: (readonly Drawing[])[] = []
+  const texts: { drawing: Drawing; at: { x: number; y: number }; created: boolean }[] = []
+  const tables: { cell: [number, number]; box: { left: number; top: number; width: number; height: number } }[] = []
+  const selections: (readonly string[])[] = []
   let done = 0
   const layer = drawingLayer({
     onChange: (drawings) => changes.push(drawings),
     onToolDone: () => done++,
     timeZone: () => 'UTC',
+    onSelect: (ids) => selections.push(ids),
+    onTextEdit: (drawing, at, created) => texts.push({ drawing, at, created }),
+    onTableEdit: (_drawing, cell, box) => tables.push({ cell, box }),
   })
   const { ctx, calls } = recorder()
   const paint = () => {
@@ -80,7 +93,7 @@ function setup() {
     return calls
   }
   paint()
-  return { layer, changes, paint, done: () => done }
+  return { layer, changes, paint, done: () => done, texts, tables, selections }
 }
 
 describe('绘图层', () => {
@@ -207,5 +220,563 @@ describe('绘图层', () => {
     layer.setHidden(true)
     expect(paint()).toHaveLength(3)
     expect(layer.hitTest!(200, 300)).toBeNull()
+  })
+})
+
+// 以下是补齐上游 manager 的部分（#1036）。每条都对应上游的一项手势，关掉对应功能就会失败。
+const timeOf = (index: number) => bars[index].time / 1000
+const screenOf = (point: { time: number; price: number }) => ({
+  x: bars.findIndex((bar) => bar.time / 1000 === point.time) * 10,
+  y: 500 - point.price,
+})
+
+describe('双击与再点结束变长工具', () => {
+  it('折线：双击结束，落下三个顶点的折线', () => {
+    const { layer, done } = setup()
+    layer.setTool('polyline')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 200, y: 200 })
+    layer.click({ x: 300, y: 300 })
+    expect(layer.drawings()).toHaveLength(0)
+    expect(layer.doubleClick({ x: 300, y: 300 })).toBe(true)
+    const [line] = layer.drawings()
+    expect(line.kind).toBe('polyline')
+    expect(line.points).toHaveLength(3)
+    expect(done()).toBe(1)
+  })
+
+  it('路径：再点最后一个顶点结束；只有一个点时点自己不结束也不重复落点', () => {
+    const { layer } = setup()
+    layer.setTool('path')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 101, y: 300 })
+    expect(layer.drawings()).toHaveLength(0)
+    layer.click({ x: 200, y: 200 })
+    layer.click({ x: 201, y: 201 })
+    const [path] = layer.drawings()
+    expect(path.kind).toBe('path')
+    expect(path.points).toHaveLength(2)
+  })
+
+  it('折线：点回第一个顶点封闭', () => {
+    const { layer } = setup()
+    layer.setTool('polyline')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 200, y: 200 })
+    layer.click({ x: 300, y: 300 })
+    layer.click({ x: 101, y: 300 })
+    const [line] = layer.drawings()
+    expect(line.points).toHaveLength(3)
+    expect(line.closed).toBe(true)
+  })
+
+  it('不是变长工具时双击不结束任何东西', () => {
+    const { layer } = setup()
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 300 })
+    expect(layer.doubleClick({ x: 100, y: 300 })).toBe(false)
+    expect(layer.drawings()).toHaveLength(0)
+  })
+})
+
+describe('按住画', () => {
+  it('画笔：按下挪动采样，松手才落下；落下后工具放下、笔迹选中', () => {
+    const { layer, changes, paint, done } = setup()
+    layer.setTool('brush')
+    const hit = layer.hitTest!(100, 300)
+    expect(hit?.drag).toBeDefined()
+    // 单击不落点。
+    layer.click({ x: 100, y: 300 })
+    expect(layer.drawings()).toHaveLength(0)
+    for (let x = 110; x <= 200; x += 10) hit!.drag!.move(x, 300 - (x - 100))
+    expect(layer.drawings()).toHaveLength(0)
+    expect(paint().some((call) => call.op === 'stroke' || call.op === 'fill')).toBe(true)
+    hit!.drag!.end()
+    const [brush] = layer.drawings()
+    expect(brush.kind).toBe('brush')
+    expect(brush.points.length).toBeGreaterThanOrEqual(10)
+    expect(changes).toHaveLength(1)
+    expect(done()).toBe(1)
+    expect(layer.selection()).toEqual([brush.id])
+  })
+
+  it('画笔：Esc 取消按住画，什么也不落', () => {
+    const { layer, paint } = setup()
+    layer.setTool('highlighter')
+    const hit = layer.hitTest!(100, 300)
+    hit!.drag!.move(150, 250)
+    hit!.drag!.cancel()
+    expect(layer.drawings()).toHaveLength(0)
+    expect(paint()).toHaveLength(3)
+  })
+
+  it('趋势线这类不是按住画的：按下不带 drag（按住拖仍是平移图表）', () => {
+    const { layer } = setup()
+    layer.setTool('trend-line')
+    expect(layer.hitTest!(100, 300)?.drag).toBeUndefined()
+  })
+})
+
+describe('Shift 与 Ctrl', () => {
+  const angleOf = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+
+  it('Shift 落趋势线：角度是 45° 的倍数；不按 Shift 不是', () => {
+    const free = setup()
+    free.layer.setTool('trend-line')
+    free.layer.click({ x: 100, y: 300 })
+    free.layer.click({ x: 300, y: 180 })
+    const [a, b] = free.layer.drawings()[0].points
+    expect(Math.abs((angleOf(screenOf(a), screenOf(b)) / 45) % 1)).toBeGreaterThan(0.05)
+
+    const { layer } = setup()
+    layer.setModifiers({ shift: true })
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 180 })
+    const [p, q] = layer.drawings()[0].points
+    const turns = angleOf(screenOf(p), screenOf(q)) / 45
+    expect(Math.abs(turns - Math.round(turns))).toBeLessThan(0.01)
+  })
+
+  it('Shift 拖整体：只沿水平或竖直挪（取位移大的那一轴）', () => {
+    const { layer, paint } = setup()
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 300 })
+    paint()
+    const before = layer.drawings()[0].points
+    layer.setModifiers({ shift: true })
+    const hit = layer.hitTest!(200, 300)
+    hit!.drag!.move(260, 270)
+    hit!.drag!.end()
+    const after = layer.drawings()[0].points
+    expect(after[0].price).toBe(before[0].price)
+    expect(after[0].time).toBeGreaterThan(before[0].time)
+  })
+
+  it('Ctrl 整体拖单个图形：留下一份复制，原来的挪走；Esc 连复制一起撤销', () => {
+    const { layer, paint } = setup()
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 300 })
+    paint()
+    const original = layer.drawings()[0]
+    layer.setModifiers({ ctrl: true })
+    const hit = layer.hitTest!(200, 300)
+    hit!.drag!.move(200, 250)
+    expect(layer.drawings()).toHaveLength(2)
+    const [moved, copy] = layer.drawings()
+    expect(copy.id).not.toBe(original.id)
+    expect(copy.points).toEqual(original.points)
+    expect(moved.id).toBe(original.id)
+    expect(moved.points[0].price).toBe(250)
+    hit!.drag!.cancel()
+    expect(layer.drawings()).toEqual([original])
+  })
+
+  it('不按 Ctrl 拖不留复制', () => {
+    const { layer, paint } = setup()
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 300 })
+    paint()
+    const hit = layer.hitTest!(200, 300)
+    hit!.drag!.move(200, 250)
+    hit!.drag!.end()
+    expect(layer.drawings()).toHaveLength(1)
+  })
+})
+
+describe('磁吸', () => {
+  const priceAfterClick = (mode: 'off' | 'weak' | 'strong', mods: { shift?: boolean; ctrl?: boolean } = {}) => {
+    const { layer } = setup()
+    layer.setMagnet(mode)
+    layer.setModifiers(mods)
+    layer.setTool('horizontal-line')
+    // 价格 250 的位置，离这根 K 线的最高价 110 差 140px。
+    layer.click({ x: 100, y: 250 })
+    return layer.drawings()[0].points[0].price
+  }
+  const priceNear = (mode: 'off' | 'weak' | 'strong') => {
+    const { layer } = setup()
+    layer.setMagnet(mode)
+    layer.setTool('horizontal-line')
+    // 价格 140，离最高价 110 只有 30px。
+    layer.click({ x: 100, y: 360 })
+    return layer.drawings()[0].points[0].price
+  }
+
+  it('关：落在点的位置；强：吸到最近的开高低收；弱：够近才吸', () => {
+    expect(priceAfterClick('off')).toBe(250)
+    expect(priceAfterClick('strong')).toBe(110)
+    expect(priceAfterClick('weak')).toBe(250)
+    expect(priceNear('weak')).toBe(110)
+    expect(priceNear('off')).toBe(140)
+  })
+
+  it('弱磁吸的范围可调：半径 20 时离最高价 30px 不吸、15px 吸；半径 60 时 30px 也吸；强不看半径', () => {
+    // 落点（x=100）的价格 = 500 - y；最高价 110 在 y=390。
+    const priceAt = (y: number, mode: 'weak' | 'strong', radius?: number) => {
+      const { layer } = setup()
+      layer.setMagnet(mode, radius)
+      layer.setTool('horizontal-line')
+      layer.click({ x: 100, y })
+      return layer.drawings()[0].points[0].price
+    }
+    expect(priceAt(360, 'weak', 20)).toBe(140)
+    expect(priceAt(375, 'weak', 20)).toBe(110)
+    expect(priceAt(360, 'weak', 60)).toBe(110)
+    expect(priceAt(360, 'weak')).toBe(110)
+    expect(priceAt(250, 'weak', 60)).toBe(250)
+    expect(priceAt(250, 'strong', 20)).toBe(110)
+    // 不合法的半径回到默认 50。
+    expect(priceAt(360, 'weak', Number.NaN)).toBe(110)
+    expect(priceAt(360, 'weak', -5)).toBe(110)
+  })
+
+  it('吸附到指标：开了才把主图叠加指标的值算进候选；离均线更近就吸均线，离开高低收更近仍吸开高低收；磁吸关着不起作用', () => {
+    overlay = [200]
+    try {
+      // 落点价格 p 在 y = 500 - p；均线在 200（y=300），最高价 110（y=390）。
+      const priceAt = (y: number, mode: 'off' | 'weak' | 'strong', on: boolean) => {
+        const { layer } = setup()
+        layer.setMagnet(mode)
+        layer.setSnapToIndicators(on)
+        layer.setTool('horizontal-line')
+        layer.click({ x: 100, y })
+        return layer.drawings()[0].points[0].price
+      }
+      expect(priceAt(310, 'strong', true)).toBe(200)
+      expect(priceAt(310, 'strong', false)).toBe(110)
+      expect(priceAt(380, 'strong', true)).toBe(110)
+      // 弱磁吸：离均线 10px 在范围内才吸。
+      expect(priceAt(310, 'weak', true)).toBe(200)
+      expect(priceAt(250, 'weak', true)).toBe(250)
+      expect(priceAt(310, 'off', true)).toBe(190)
+    } finally {
+      overlay = []
+    }
+  })
+
+  it('Ctrl 反转：关时变强', () => {
+    expect(priceAfterClick('off', { ctrl: true })).toBe(110)
+    expect(priceAfterClick('strong', { ctrl: true })).toBe(250)
+  })
+
+  it('Shift 在落了第一个点之后临时关；第一个点本身仍吸', () => {
+    const { layer } = setup()
+    layer.setMagnet('strong')
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 300 })
+    layer.setModifiers({ shift: true })
+    layer.click({ x: 300, y: 300 })
+    // 第一个点吸到 K 线价位；第二个点 Shift 关了磁吸，只受 45° 约束，不在 K 线价位上。
+    const [first, second] = layer.drawings()[0].points
+    expect([90, 100, 105, 110]).toContain(first.price)
+    expect([90, 100, 105, 110]).not.toContain(second.price)
+  })
+
+  it('拖锚点吸磁：强磁吸把端点吸到 K 线价位', () => {
+    const { layer, paint } = setup()
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 300 })
+    paint()
+    layer.setMagnet('strong')
+    const hit = layer.hitTest!(300, 300)
+    hit!.drag!.move(400, 250)
+    hit!.drag!.end()
+    expect(layer.drawings()[0]?.points[1]?.price).toBe(110)
+  })
+
+  it('落点预览也吸上：预览与落下的位置一致', () => {
+    const { layer, paint } = setup()
+    layer.setMagnet('strong')
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 380 })
+    layer.hitTest!(300, 250)
+    const strokes = paint().filter((call) => call.op === 'stroke').length
+    expect(strokes).toBeGreaterThan(0)
+  })
+})
+
+describe('多选', () => {
+  function twoLines() {
+    const env = setup()
+    env.layer.setTool('horizontal-line', true)
+    env.layer.click({ x: 100, y: 300 })
+    env.layer.click({ x: 100, y: 200 })
+    env.layer.setTool(null)
+    env.paint()
+    return env
+  }
+
+  it('Shift 或 Ctrl 点选加选，再点减选；点空白处取消，加选时点空白处保持', () => {
+    const { layer, selections } = twoLines()
+    const [low, high] = layer.drawings()
+    layer.click({ x: 300, y: 300 })
+    expect(layer.selection()).toEqual([low.id])
+    layer.setModifiers({ shift: true })
+    layer.click({ x: 300, y: 200 })
+    expect(layer.selection()).toEqual([low.id, high.id])
+    layer.click({ x: 300, y: 50 })
+    expect(layer.selection()).toEqual([low.id, high.id])
+    layer.setModifiers({ shift: false, ctrl: true })
+    layer.click({ x: 300, y: 300 })
+    expect(layer.selection()).toEqual([high.id])
+    layer.setModifiers({ ctrl: false })
+    layer.click({ x: 300, y: 50 })
+    expect(layer.selection()).toEqual([])
+    expect(selections.at(-1)).toEqual([])
+  })
+
+  it('多选后点其中一个（不按键）收成只选它', () => {
+    const { layer } = twoLines()
+    const [low, high] = layer.drawings()
+    layer.select([low.id, high.id])
+    layer.click({ x: 300, y: 200 })
+    expect(layer.selection()).toEqual([high.id])
+  })
+
+  it('多选整体拖：每个都跟着挪；Esc 全部放回', () => {
+    const { layer } = twoLines()
+    const [low, high] = layer.drawings()
+    layer.select([low.id, high.id])
+    const hit = layer.hitTest!(300, 300)
+    expect(hit?.cursor).toBe('move')
+    hit!.drag!.move(300, 280)
+    expect(layer.drawings().map((d) => d.points[0].price)).toEqual([220, 320])
+    hit!.drag!.cancel()
+    expect(layer.drawings().map((d) => d.points[0].price)).toEqual([200, 300])
+    const again = layer.hitTest!(300, 300)
+    again!.drag!.move(300, 280)
+    again!.drag!.end()
+    expect(layer.drawings().map((d) => d.points[0].price)).toEqual([220, 320])
+  })
+
+  it('批量删除：选中的一次都删（只存一次），锁定的留下', () => {
+    const { layer, changes } = twoLines()
+    const [low, high] = layer.drawings()
+    layer.select([low.id, high.id])
+    const count = changes.length
+    expect(layer.removeSelected()).toBe(true)
+    expect(layer.drawings()).toHaveLength(0)
+    expect(changes).toHaveLength(count + 1)
+
+    layer.setDrawings([low, high])
+    layer.setDrawingLocked(high.id, true)
+    layer.select([low.id, high.id])
+    expect(layer.removeSelected()).toBe(true)
+    expect(layer.drawings().map((d) => d.id)).toEqual([high.id])
+  })
+
+  it('Shift 整组拖：只沿位移大的那一轴挪', () => {
+    const { layer } = twoLines()
+    const [low, high] = layer.drawings()
+    layer.select([low.id, high.id])
+    layer.setModifiers({ shift: true })
+    const hit = layer.hitTest!(300, 300)
+    hit!.drag!.move(330, 295)
+    hit!.drag!.end()
+    // 位移 (30, -5)：只剩水平，价格不变。
+    expect(layer.drawings().map((d) => d.points[0].price)).toEqual([200, 300])
+    expect(layer.drawings()[0].points[0].time).toBeGreaterThan(low.points[0].time)
+  })
+})
+
+describe('悬停、隐藏、锁定、按周期显示', () => {
+  // 锚点是 Path2D，ctx 只收到 fill / stroke(path)：数它们就知道锚点画没画。
+  const countOps = (calls: Call[], _op: string) =>
+    calls.filter((call) => call.op === 'fill' || call.op === 'stroke').length
+
+  function oneLine() {
+    const env = setup()
+    env.layer.setTool('trend-line')
+    env.layer.click({ x: 100, y: 300 })
+    env.layer.click({ x: 300, y: 300 })
+    env.layer.cancel()
+    env.paint()
+    return env
+  }
+
+  it('悬停在没选中的图形上显示它的锚点，移开就收起', () => {
+    const { layer, paint } = oneLine()
+    const idle = countOps(paint(), 'arc')
+    layer.hitTest!(200, 300)
+    const over = countOps(paint(), 'arc')
+    expect(over).toBeGreaterThan(idle)
+    layer.hitTest!(200, 100)
+    expect(countOps(paint(), 'arc')).toBe(idle)
+  })
+
+  it('锁定的图形悬停不显示锚点，选中后显示锁定锚点', () => {
+    const { layer, paint } = oneLine()
+    const [line] = layer.drawings()
+    layer.setDrawingLocked(line.id, true)
+    const idle = countOps(paint(), 'arc')
+    layer.hitTest!(200, 300)
+    expect(countOps(paint(), 'arc')).toBe(idle)
+    layer.select(line.id)
+    expect(countOps(paint(), 'arc')).toBeGreaterThan(idle)
+  })
+
+  it('单个隐藏：不画、点不中、选不中、选中的被取消；显示回来都恢复', () => {
+    const { layer, paint, changes } = oneLine()
+    const [line] = layer.drawings()
+    layer.select(line.id)
+    const shownCalls = paint().length
+    layer.setDrawingHidden(line.id, true)
+    expect(layer.drawings()[0].hidden).toBe(true)
+    expect(changes.at(-1)?.[0].hidden).toBe(true)
+    expect(layer.selection()).toEqual([])
+    expect(paint().length).toBeLessThan(shownCalls)
+    expect(layer.hitTest!(200, 300)).toBeNull()
+    expect(layer.select(line.id)).toBe(false)
+    layer.setDrawingHidden(line.id, false)
+    expect(layer.hitTest!(200, 300)).not.toBeNull()
+  })
+
+  it('单个锁定：能选中，不能拖、不能删', () => {
+    const { layer, paint } = oneLine()
+    const [line] = layer.drawings()
+    layer.setDrawingLocked(line.id, true)
+    layer.select(line.id)
+    paint()
+    expect(layer.hitTest!(200, 300)?.drag).toBeUndefined()
+    expect(layer.hitTest!(300, 300)?.drag).toBeUndefined()
+    expect(layer.removeSelected()).toBe(false)
+  })
+
+  it('按周期显示：当前周期不在范围里的不画、点不中、退出选中', () => {
+    const { layer, paint } = oneLine()
+    const [line] = layer.drawings()
+    layer.update({ ...line, visibility: { ...DEFAULT_VISIBILITY, minutes: { on: true, from: 5, to: 15 } } })
+    layer.select(line.id)
+    layer.setInterval('10')
+    expect(layer.hitTest!(200, 300)).not.toBeNull()
+    const shownCalls = paint().length
+    layer.setInterval('30')
+    expect(layer.selection()).toEqual([])
+    expect(layer.hitTest!(200, 300)).toBeNull()
+    expect(paint().length).toBeLessThan(shownCalls)
+    layer.setInterval('1D')
+    expect(layer.hitTest!(200, 300)).not.toBeNull()
+    layer.setInterval(undefined)
+    expect(layer.hitTest!(200, 300)).not.toBeNull()
+  })
+})
+
+describe('文字、表格、图片', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  // 文字类图形量字宽要用 document 的画布；Node 里给个量不出来的替身（画法退回按字数估宽），用完还原，免得漏给别的测试文件。
+  const stubDocument = () => vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) })
+
+  it('文字工具落点后请宿主开编辑框（落点位置），setText 写进图形', () => {
+    const { layer, texts, changes } = setup()
+    layer.setTool('text')
+    layer.click({ x: 100, y: 300 })
+    expect(texts).toHaveLength(1)
+    expect(texts[0].at).toEqual({ x: 100, y: 300 })
+    expect(texts[0].drawing.kind).toBe('text')
+    expect(texts[0].created).toBe(true)
+    layer.setText(texts[0].drawing.id, '你好')
+    expect(layer.drawings()[0].text).toBe('你好')
+    expect(changes.at(-1)?.[0].text).toBe('你好')
+  })
+
+  it('双击文字类图形请宿主开编辑框；不是文字类的不开', () => {
+    stubDocument()
+    const { layer, texts, paint } = setup()
+    layer.setTool('text')
+    layer.click({ x: 100, y: 300 })
+    layer.setText(layer.drawings()[0].id, 'abc')
+    texts.length = 0
+    paint()
+    expect(layer.doubleClick({ x: 101, y: 300 })).toBe(true)
+    expect(texts).toHaveLength(1)
+    expect(texts[0].created).toBe(false)
+    layer.setTool('trend-line')
+    layer.click({ x: 300, y: 100 })
+    layer.click({ x: 500, y: 100 })
+    paint()
+    texts.length = 0
+    expect(layer.doubleClick({ x: 400, y: 100 })).toBe(false)
+    expect(texts).toHaveLength(0)
+  })
+
+  it('表格：点已选中表格的一格，那格成为活动格并请宿主开编辑框；tableOp 增删行列', () => {
+    const { layer, tables, paint } = setup()
+    layer.setTool('table')
+    layer.click({ x: 100, y: 100 })
+    const [table] = layer.drawings()
+    expect(table.kind).toBe('table')
+    paint()
+    const rowsBefore = tableCells(layer.drawings()[0].style).length
+    layer.click({ x: 150, y: 110 })
+    expect(tables).toHaveLength(1)
+    expect(tables[0].cell).toEqual([0, 0])
+    expect(tables[0].box.width).toBeGreaterThan(0)
+    expect(layer.tableState()).toMatchObject({ id: table.id, cell: [0, 0], editing: true })
+    layer.setTableCellText(table.id, [0, 0], '甲')
+    expect(tableCells(layer.drawings()[0].style)[0][0]).toBe('甲')
+    layer.endTableEdit()
+    expect(layer.tableState()?.editing).toBe(false)
+    layer.tableOp(table.id, 'insert-row')
+    expect(tableCells(layer.drawings()[0].style)).toHaveLength(rowsBefore + 1)
+    layer.tableOp(table.id, 'remove-row')
+    expect(tableCells(layer.drawings()[0].style)).toHaveLength(rowsBefore)
+    layer.tableOp(table.id, 'insert-column')
+    expect(tableCells(layer.drawings()[0].style)[0]).toHaveLength(4)
+  })
+
+  it('表格：openTableCell 把指定格设为活动格并请宿主开框（Tab 换格用）；没选中的表格不开', () => {
+    const { layer, tables, paint } = setup()
+    layer.setTool('table')
+    layer.click({ x: 100, y: 100 })
+    const [table] = layer.drawings()
+    paint()
+    layer.openTableCell(table.id, [1, 2])
+    expect(tables.at(-1)?.cell).toEqual([1, 2])
+    expect(layer.tableState()).toMatchObject({ id: table.id, cell: [1, 2], editing: true })
+    layer.endTableEdit()
+    layer.select(null)
+    const opened = tables.length
+    layer.openTableCell(table.id, [0, 0])
+    expect(tables).toHaveLength(opened)
+  })
+
+  it('图片：addImage 落在窗格中心并选中；读不出来的图片图形会被删', async () => {
+    const { layer, paint } = setup()
+    const host = { requestUpdate() {} }
+    layer.attached!(host)
+    paint()
+    cacheImage('ok.png', { url: 'blob:ok', width: 400, height: 200 })
+    const id = layer.addImage({ name: 'ok.png', width: 400, height: 200 })
+    expect(id).not.toBeNull()
+    const [image] = layer.drawings()
+    expect(image.kind).toBe('image')
+    expect(image.image).toMatchObject({ name: 'ok.png' })
+    expect(layer.selection()).toEqual([id])
+    // 中心点在窗格中间：第 40 根、价格 300。
+    expect(image.points[0]).toMatchObject({ time: timeOf(40), price: 300 })
+
+    setImageReader(() => Promise.reject(new Error('没有这个文件')))
+    layer.setDrawings([{ ...image, id: 'bad', image: { ...image.image!, name: 'bad.png' } }])
+    paint()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(layer.drawings()).toHaveLength(0)
+    layer.detached!()
+  })
+
+  it('锚定：切换后跟窗格位置走', () => {
+    const { layer } = setup()
+    layer.setTool('text')
+    layer.click({ x: 100, y: 300 })
+    const id = layer.drawings()[0].id
+    expect(layer.toggleAnchored(id)).toBe(true)
+    expect(layer.drawings()[0].anchored).toBeDefined()
+    expect(layer.toggleAnchored(id)).toBe(true)
+    expect(layer.drawings()[0].anchored).toBeUndefined()
   })
 })

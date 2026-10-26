@@ -478,9 +478,19 @@ export type DrawingKind =
   | 'arrow-marker'
   | 'arrow-mark-up'
   | 'arrow-mark-down'
+  | 'arrow-mark-left'
+  | 'arrow-mark-right'
   | 'price-label'
   | 'flag-mark'
+  | 'marker-dot'
+  | 'marker-diamond'
+  | 'marker-square'
+  | 'marker-label'
+  | 'marker-price-right'
+  | 'marker-price-left'
   // 2-point
+  | 'highlight-y'
+  | 'highlight-x'
   | 'trend-line'
   | 'ray'
   | 'extended-line'
@@ -652,8 +662,16 @@ type OnePoint =
   | { kind: 'cross-line'; points: [DataPoint] }
   | { kind: 'arrow-mark-up'; points: [DataPoint] }
   | { kind: 'arrow-mark-down'; points: [DataPoint] }
+  | { kind: 'arrow-mark-left'; points: [DataPoint] }
+  | { kind: 'arrow-mark-right'; points: [DataPoint] }
   | { kind: 'price-label'; points: [DataPoint] }
   | { kind: 'flag-mark'; points: [DataPoint] }
+  | { kind: 'marker-dot'; points: [DataPoint] }
+  | { kind: 'marker-diamond'; points: [DataPoint] }
+  | { kind: 'marker-square'; points: [DataPoint] }
+  | { kind: 'marker-label'; points: [DataPoint] }
+  | { kind: 'marker-price-right'; points: [DataPoint] }
+  | { kind: 'marker-price-left'; points: [DataPoint] }
   | { kind: 'text'; points: [DataPoint] }
   | { kind: 'note'; points: [DataPoint, DataPoint] }
   | { kind: 'pin'; points: [DataPoint] }
@@ -666,6 +684,8 @@ type OnePoint =
 
 type TwoPoint =
   | { kind: 'arrow-marker'; points: [DataPoint, DataPoint] }
+  | { kind: 'highlight-y'; points: [DataPoint, DataPoint] }
+  | { kind: 'highlight-x'; points: [DataPoint, DataPoint] }
   | { kind: 'price-note'; points: [DataPoint, DataPoint] }
   | { kind: 'trend-line'; points: [DataPoint, DataPoint] }
   | { kind: 'ray'; points: [DataPoint, DataPoint] }

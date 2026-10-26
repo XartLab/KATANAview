@@ -6,7 +6,7 @@ import { drawCandles } from './candles'
 import { lineSeriesColor, px, withAlpha, type Ctx } from './canvas'
 import { drawFootprint } from './footprint'
 import { drawOrderFlow } from './order-flow'
-import { barLeft, barWidth, type Frame } from './frame'
+import { barLeft, barUp, barWidth, type Frame } from './frame'
 import { drawKagi, drawLineBreak, drawPointFigure } from './price-charts'
 import { barPaint, cellsByBar } from './study-marks'
 import { drawTpo } from './tpo'
@@ -21,7 +21,7 @@ export function drawVolume(ctx: Ctx, frame: Frame, extent: { from: number; to: n
   for (let index = extent.from; index <= extent.to; index++) {
     const bar = frame.bars[index]
     const height = Math.max(1, Math.round((bar.volume / extent.volume) * area * dpr))
-    ctx.fillStyle = bar.close >= bar.open ? frame.options.colors.volumeUp : frame.options.colors.volumeDown
+    ctx.fillStyle = barUp(frame, index) ? frame.options.colors.volumeUp : frame.options.colors.volumeDown
     ctx.fillRect(barLeft(frame, index, width), px(paneHeight, dpr) - height, width, height)
   }
 }
@@ -80,7 +80,10 @@ export function drawSeries(
   }
 }
 
-/** 美国线。frame.bars 里空着的那根不画；paint 给了某根的颜色时用它（指标的美国线）。 */
+/**
+ * 美国线。frame.bars 里空着的那根不画；paint 给了某根的颜色时用它（指标的美国线）。
+ * 线宽 options.ohlcBars.width（null 是默认的细线）；开盘、收盘短横 options.ohlcBars.openTick / closeTick 各自能关；开收相等（十字星）用 colors.doji（null 跟涨色）。
+ */
 export function drawOhlcBars(
   ctx: Ctx,
   frame: Frame,
@@ -88,7 +91,8 @@ export function drawOhlcBars(
   paint?: (index: number) => string | null | undefined,
 ) {
   const { dpr } = frame.layout
-  const line = wickWidth(dpr)
+  const { colors, ohlcBars } = frame.options
+  const line = ohlcBars.width === null ? wickWidth(dpr) : Math.max(1, Math.round(ohlcBars.width * dpr))
   const tick = Math.max(1, Math.floor(frame.time.barSpacing * dpr * 0.35))
   for (let index = extent.from; index <= extent.to; index++) {
     const bar = frame.bars[index]
@@ -96,15 +100,18 @@ export function drawOhlcBars(
     const xc = px(frame.time.xOf(index), dpr)
     const yHigh = px(frame.price.yOf(bar.high), dpr)
     const yLow = px(frame.price.yOf(bar.low), dpr)
-    ctx.fillStyle = paint?.(index) ?? (bar.close >= bar.open ? frame.options.colors.up : frame.options.colors.down)
+    const doji = colors.doji !== null && bar.close === bar.open
+    ctx.fillStyle = paint?.(index) ?? (doji ? colors.doji! : barUp(frame, index) ? colors.up : colors.down)
     ctx.fillRect(xc - Math.floor(line / 2), Math.min(yHigh, yLow), line, Math.max(1, Math.abs(yLow - yHigh)))
-    ctx.fillRect(
-      xc - Math.floor(line / 2) - tick,
-      px(frame.price.yOf(bar.open), dpr) - Math.floor(line / 2),
-      tick,
-      line,
-    )
-    ctx.fillRect(xc + Math.ceil(line / 2), px(frame.price.yOf(bar.close), dpr) - Math.floor(line / 2), tick, line)
+    if (ohlcBars.openTick)
+      ctx.fillRect(
+        xc - Math.floor(line / 2) - tick,
+        px(frame.price.yOf(bar.open), dpr) - Math.floor(line / 2),
+        tick,
+        line,
+      )
+    if (ohlcBars.closeTick)
+      ctx.fillRect(xc + Math.ceil(line / 2), px(frame.price.yOf(bar.close), dpr) - Math.floor(line / 2), tick, line)
   }
 }
 
@@ -144,7 +151,7 @@ function drawHighLow(ctx: Ctx, frame: Frame, extent: { from: number; to: number 
     const bar = frame.bars[index]
     const yHigh = px(frame.price.yOf(bar.high), dpr)
     const yLow = px(frame.price.yOf(bar.low), dpr)
-    ctx.fillStyle = bar.close >= bar.open ? frame.options.colors.up : frame.options.colors.down
+    ctx.fillStyle = barUp(frame, index) ? frame.options.colors.up : frame.options.colors.down
     ctx.fillRect(barLeft(frame, index, width), Math.min(yHigh, yLow), width, Math.max(1, Math.abs(yLow - yHigh)))
   }
 }
@@ -178,14 +185,17 @@ function padded(frame: Frame, extent: { from: number; to: number }) {
 function drawLine(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
   const { dpr } = frame.layout
   const range = padded(frame, extent)
-  const { colors, lineWidth } = frame.options
+  const { colors, lineWidth, lineOpacity } = frame.options
   ctx.strokeStyle = lineSeriesColor(colors)
   ctx.lineWidth = lineWidth * dpr
   ctx.lineJoin = 'round'
+  ctx.globalAlpha = lineOpacity
   ctx.beginPath()
   closePath(ctx, frame, range, (bar) => bar.close, frame.options.seriesType === 'step')
   ctx.stroke()
+  ctx.globalAlpha = 1
   if (frame.options.seriesType !== 'lineMarkers') return
+  ctx.globalAlpha = lineOpacity
   // 标记不小于线宽，不然线粗了标记被线盖住。
   const radius = Math.max(2, lineWidth, Math.min(4, frame.time.barSpacing * 0.25)) * dpr
   ctx.fillStyle = lineSeriesColor(colors)
@@ -194,6 +204,7 @@ function drawLine(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) 
     ctx.arc(frame.time.xOf(index) * dpr, frame.price.yOf(frame.bars[index].close) * dpr, radius, 0, Math.PI * 2)
     ctx.fill()
   }
+  ctx.globalAlpha = 1
 }
 
 function drawArea(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
@@ -201,7 +212,7 @@ function drawArea(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) 
   const range = padded(frame, extent)
   const color = lineSeriesColor(frame.options.colors)
   const gradient = ctx.createLinearGradient(0, 0, 0, paneHeight * dpr)
-  gradient.addColorStop(0, withAlpha(color, 0.28))
+  gradient.addColorStop(0, withAlpha(color, 0.28 * frame.options.lineOpacity))
   gradient.addColorStop(1, withAlpha(color, 0))
   ctx.fillStyle = gradient
   ctx.beginPath()
@@ -255,8 +266,8 @@ function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number
   const baseY = (paneHeight / 2) * dpr
   const colors = frame.options.colors
   for (const [above, color] of [
-    [true, colors.up],
-    [false, colors.down],
+    [true, colors.baselineUp ?? colors.up],
+    [false, colors.baselineDown ?? colors.down],
   ] as const) {
     ctx.save()
     ctx.beginPath()

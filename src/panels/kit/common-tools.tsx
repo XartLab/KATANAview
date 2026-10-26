@@ -17,7 +17,6 @@ const SYNC_FLAGS: readonly (readonly [SyncFlag, string])[] = [
   ['interval', '周期'],
   ['crosshair', '十字线'],
   ['time', '时间'],
-  ['drawings', '绘图'],
 ]
 
 const groupEntries = (ctx: PanelContext): MenuEntry[] => [
@@ -38,7 +37,6 @@ const groupEntries = (ctx: PanelContext): MenuEntry[] => [
   ...SYNC_FLAGS.map(([flag, label]): MenuEntry => ({
     type: 'item',
     label: `组内同步：${label}`,
-    hint: flag === 'drawings' ? '有绘图后生效' : undefined,
     checked: ctx.sync[flag],
     onSelect: () => ctx.dispatch({ type: 'sync', flag, value: !ctx.sync[flag] }),
   })),

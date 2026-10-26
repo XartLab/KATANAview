@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
+import type { Drawing } from '@katanaview/chart'
 import {
   decodeWorkspaceState,
   defaultLayout,
@@ -37,6 +39,8 @@ const memory = (): StoragePort & { data: Map<string, string> } => {
 }
 
 // 这里的用例都从两个空格子起步（addWidget 往 p1 / p2 里加）：先存一份空工作区；首屏的默认工作区另有用例（下面「首屏默认工作区」）。
+beforeAll(() => activateLocale('zh-CN'))
+
 const setup = () => {
   const storage = memory()
   storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
@@ -517,6 +521,52 @@ describe('控制台状态', () => {
     expect(layers()).toHaveLength(1)
   })
 
+  it('指标模板（#699）：存下图上的指标与参数（不含比较品种），在另一张图上套用换掉原有指标；存进偏好，刷新后还在', () => {
+    const { storage, controller, workspaceId } = setup()
+    const source = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const target = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const widget = (id: string) =>
+      controller.store.state.workspace.workspaces[0].layout.panes[0].widgets.find((item) => item.id === id)!
+    controller.panelAction(source, { type: 'addLayer', ref: 'bollinger', params: { length: 30 } })
+    controller.panelAction(source, { type: 'addLayer', ref: 'rsi' })
+    controller.panelAction(source, { type: 'addLayer', ref: 'compare', params: { symbol: 'X' } })
+    expect(
+      controller.panelAction(source, { type: 'indicatorTemplate', op: 'save', name: ' 布林 + RSI ' }),
+    ).toMatchObject({
+      ok: true,
+    })
+    expect(controller.store.state.prefs.indicatorTemplates).toEqual([
+      {
+        name: '布林 + RSI',
+        layers: [
+          { ref: 'bollinger', hidden: false, params: { length: 30 } },
+          { ref: 'rsi', hidden: false },
+        ],
+      },
+    ])
+    controller.panelAction(target, { type: 'addLayer', ref: 'macd' })
+    controller.panelAction(target, { type: 'addLayer', ref: 'compare', params: { symbol: 'Y' } })
+    expect(controller.panelAction(target, { type: 'indicatorTemplate', op: 'apply', name: '布林 + RSI' }).ok).toBe(true)
+    const applied = widget(target).config.layers
+    expect(applied.map((layer) => layer.ref)).toEqual(['compare', 'bollinger', 'rsi'])
+    expect(applied[1].params).toEqual({ length: 30 })
+    expect(new Set(applied.map((layer) => layer.id)).size).toBe(3)
+    expect(applied.some((layer) => widget(source).config.layers.some((other) => other.id === layer.id))).toBe(false)
+
+    const reloaded = createConsoleController(storage).store.state.prefs.indicatorTemplates
+    expect(reloaded.map((item) => item.name)).toEqual(['布林 + RSI'])
+    expect(controller.panelAction(target, { type: 'indicatorTemplate', op: 'apply', name: '没有' }).ok).toBe(false)
+    const empty = controller.addWidget(workspaceId, 'p1', 'chart')!
+    expect(controller.panelAction(empty, { type: 'indicatorTemplate', op: 'save', name: '空' })).toMatchObject({
+      ok: false,
+      message: '图上没有指标，没什么可存的',
+    })
+    expect(controller.panelAction(target, { type: 'indicatorTemplate', op: 'delete', name: '布林 + RSI' }).ok).toBe(
+      true,
+    )
+    expect(controller.store.state.prefs.indicatorTemplates).toEqual([])
+  })
+
   it('周期面板的偏好：折叠的节、自定义的周期存进偏好，刷新后还在；重复的不加，删掉就没了', () => {
     const { storage, controller } = setup()
     expect(controller.store.state.prefs.timeframeFolds).toEqual([])
@@ -844,6 +894,226 @@ describe('控制台状态', () => {
     expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
   })
 
+  it('绘图按品种存进面板（#694）：换回品种还在，重开应用还在；空的清掉，太大的不收，坏存档读不出来', () => {
+    const { storage, controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const widget = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0]
+    const line = {
+      id: 'dw_1',
+      kind: 'trend-line',
+      points: [
+        { time: 1, price: 10 },
+        { time: 2, price: 11 },
+      ],
+      style: { color: '#ff0000', lineWidth: 1, lineStyle: 'solid' },
+    } as unknown as Drawing
+    expect(controller.panelAction(id, { type: 'drawings', symbol: 'AAA', drawings: [line] })).toEqual({ ok: true })
+    controller.panelAction(id, { type: 'drawings', symbol: 'BBB', drawings: [{ ...line, id: 'dw_2' }] })
+    expect(Object.keys(widget().drawings!)).toEqual(['AAA', 'BBB'])
+    expect(
+      createConsoleController(storage).store.state.workspace.workspaces[0].layout.panes[0].widgets[0].drawings?.AAA,
+    ).toEqual([line])
+    controller.panelAction(id, { type: 'drawings', symbol: 'BBB', drawings: [] })
+    expect(Object.keys(widget().drawings!)).toEqual(['AAA'])
+    controller.panelAction(id, { type: 'drawings', symbol: 'AAA', drawings: [] })
+    expect(widget().drawings).toBeUndefined()
+    const huge = Array.from({ length: 3000 }, (_, index) => ({ ...line, id: `dw_${index}` }))
+    expect(controller.panelAction(id, { type: 'drawings', symbol: 'AAA', drawings: huge }).ok).toBe(false)
+    expect(controller.panelAction(id, { type: 'drawings', symbol: '', drawings: [line] }).ok).toBe(false)
+    const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
+    saved.workspaces[0].layout.panes[0].widgets[0].drawings = { AAA: 'x' }
+    expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
+  })
+
+  it('同步绘图（#694）：布局内同步把同工作区的图合成一份、改一张别的跟着变；全局同步跨工作区；关掉各留一份；存档往返', () => {
+    const { storage, controller, workspaceId } = setup()
+    const a = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const b = controller.addWidget(workspaceId, 'p2', 'chart')!
+    const list = (id: string) =>
+      controller.store.state.workspace.workspaces
+        .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+        .find((widget) => widget.id === id)?.drawings
+    const line = (id: string) =>
+      ({
+        id,
+        kind: 'trend-line',
+        points: [
+          { time: 1, price: 10 },
+          { time: 2, price: 11 },
+        ],
+        style: { color: '#ff0000', lineWidth: 1, lineStyle: 'solid' },
+      }) as unknown as Drawing
+
+    // 不同步：各存各的
+    controller.panelAction(a, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_a')] })
+    controller.panelAction(b, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_b')] })
+    expect(list(a)?.AAA.map((d) => d.id)).toEqual(['dw_a'])
+    expect(list(b)?.AAA.map((d) => d.id)).toEqual(['dw_b'])
+
+    // 打开布局内同步：两张合成一份，不丢
+    expect(controller.panelAction(a, { type: 'drawingSync', mode: 'layout' })).toEqual({ ok: true })
+    expect(list(a)?.AAA.map((d) => d.id)).toEqual(['dw_a', 'dw_b'])
+    expect(list(b)?.AAA.map((d) => d.id)).toEqual(['dw_a', 'dw_b'])
+    // 一张上改，另一张跟着变（没开过的品种也带上）
+    controller.panelAction(b, { type: 'drawings', symbol: 'BBB', drawings: [line('dw_c')] })
+    expect(list(a)?.BBB.map((d) => d.id)).toEqual(['dw_c'])
+    controller.panelAction(a, { type: 'drawings', symbol: 'AAA', drawings: [] })
+    expect(list(b)?.AAA).toBeUndefined()
+    expect(createConsoleController(storage).store.state.workspace.workspaces[0].drawingSync).toBe('layout')
+
+    // 全局同步：另一个工作区也开了全局，它的图跟着收到；本工作区没开全局的不算
+    expect(controller.createWorkspace('ws-2')).toBe('ws-2')
+    const c = controller.addWidget('ws-2', 'p1', 'chart')!
+    controller.panelAction(c, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_x')] })
+    expect(controller.panelAction(c, { type: 'drawingSync', mode: 'global' })).toEqual({ ok: true })
+    controller.panelAction(c, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_x'), line('dw_y')] })
+    expect(list(a)?.AAA).toBeUndefined()
+    controller.panelAction(a, { type: 'drawingSync', mode: 'global' })
+    expect(list(a)?.AAA.map((d) => d.id)).toEqual(['dw_x', 'dw_y'])
+    expect(list(b)?.BBB.map((d) => d.id)).toEqual(['dw_c'])
+    expect(list(c)?.BBB.map((d) => d.id)).toEqual(['dw_c'])
+
+    // 关掉：各留各的，之后不再互相带
+    controller.panelAction(a, { type: 'drawingSync', mode: 'off' })
+    expect(controller.store.state.workspace.workspaces[0].drawingSync).toBeUndefined()
+    controller.panelAction(a, { type: 'drawings', symbol: 'AAA', drawings: [] })
+    expect(list(b)?.AAA.map((d) => d.id)).toEqual(['dw_x', 'dw_y'])
+    expect(list(c)?.AAA.map((d) => d.id)).toEqual(['dw_x', 'dw_y'])
+
+    expect(controller.panelAction(a, { type: 'drawingSync', mode: 'all' as never }).ok).toBe(false)
+    const saved = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
+    saved.workspaces[0].drawingSync = 'everywhere'
+    expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
+  })
+
+  it('撤销与重做（#696）：画图、指标、设置各撤一步再重做，状态往返一致；周期不进历史；连着改同一项一秒内算一步', () => {
+    vi.useFakeTimers()
+    try {
+      const { controller, workspaceId } = setup()
+      const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const widget = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0]
+      const depth = () => controller.store.state.history[id]
+      const line = {
+        id: 'dw_1',
+        kind: 'trend-line',
+        points: [
+          { time: 1, price: 10 },
+          { time: 2, price: 11 },
+        ],
+        style: { color: '#ff0000', lineWidth: 1, lineStyle: 'solid' },
+      } as unknown as Drawing
+      expect(controller.panelAction(id, { type: 'undo' }).ok).toBe(false)
+
+      // 画图
+      controller.panelAction(id, { type: 'drawings', symbol: 'AAA', drawings: [line] })
+      expect(depth()).toEqual({ undo: 1, redo: 0 })
+      expect(controller.panelAction(id, { type: 'undo' })).toEqual({ ok: true })
+      expect(widget().drawings).toBeUndefined()
+      expect(depth()).toEqual({ undo: 0, redo: 1 })
+      expect(controller.panelAction(id, { type: 'redo' })).toEqual({ ok: true })
+      expect(widget().drawings?.AAA).toEqual([line])
+
+      // 指标
+      vi.advanceTimersByTime(2000)
+      const added = controller.panelAction(id, { type: 'addLayer', ref: 'rsi' })
+      expect(added.ok).toBe(true)
+      const withRsi = widget().config.layers
+      controller.panelAction(id, { type: 'undo' })
+      expect(widget().config.layers.some((layer) => layer.ref === 'rsi')).toBe(false)
+      controller.panelAction(id, { type: 'redo' })
+      expect(widget().config.layers).toEqual(withRsi)
+
+      // 设置；周期不进历史，撤销颜色时周期留着
+      controller.panelAction(id, { type: 'set', key: 'magnet', value: 'weak' })
+      vi.advanceTimersByTime(300)
+      controller.panelAction(id, { type: 'set', key: 'magnet', value: 'strong' })
+      const before = depth().undo
+      controller.panelAction(id, { type: 'set', key: 'timeframe', value: 'H1' })
+      expect(depth().undo).toBe(before)
+      controller.panelAction(id, { type: 'undo' })
+      // weak、strong 一秒内连着改，一步撤回改之前
+      expect(widget().config.settings.magnet).toBeUndefined()
+      expect(widget().config.settings.timeframe).toBe('H1')
+      controller.panelAction(id, { type: 'redo' })
+      expect(widget().config.settings.magnet).toBe('strong')
+
+      // 新的改动清掉重做
+      controller.panelAction(id, { type: 'undo' })
+      expect(depth().redo).toBe(1)
+      vi.advanceTimersByTime(2000)
+      controller.panelAction(id, { type: 'set', key: 'hideDrawings', value: true })
+      expect(depth().redo).toBe(0)
+
+      // 撤到底：画图、指标都没了
+      while (controller.panelAction(id, { type: 'undo' }).ok);
+      expect(widget().drawings).toBeUndefined()
+      expect(widget().config.layers.some((layer) => layer.ref === 'rsi')).toBe(false)
+      expect(widget().config.settings.hideDrawings).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('撤销与重做（#696）：面板关掉后它的撤销计数也清掉', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    controller.panelAction(id, { type: 'addLayer', ref: 'rsi' })
+    expect(controller.store.state.history[id]).toEqual({ undo: 1, redo: 0 })
+    controller.closeWidgetTab(workspaceId, 'p1', 0)
+    expect(controller.store.state.history[id]).toBeUndefined()
+  })
+
+  it('撤销与重做（#696）：还原 Agent 试穿时撤销历史也换回试穿前，试穿的改动撤销不回来；接受了就留着', () => {
+    vi.useFakeTimers()
+    try {
+      const { controller, workspaceId } = setup()
+      const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const layers = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.layers
+      const who = { agent: 'script:x', agentName: 'x', workspaceId }
+      const tryLayer = (ref: string) => {
+        vi.advanceTimersByTime(2000)
+        controller.tryOn(who, () => controller.panelAction(id, { type: 'addLayer', ref }), id)
+      }
+      controller.panelAction(id, { type: 'set', key: 'magnet', value: 'weak' })
+      const own = controller.store.state.history[id]
+
+      // 试穿两次再还原：历史回到试穿前，撤销撤的是人自己那一步，不会把 RSI 带回来
+      tryLayer('rsi')
+      tryLayer('macd')
+      controller.revertTrial()
+      expect(controller.store.state.history[id]).toEqual(own)
+      expect(controller.panelAction(id, { type: 'undo' })).toEqual({ ok: true })
+      expect(layers().some((layer) => layer.ref === 'rsi' || layer.ref === 'macd')).toBe(false)
+      controller.panelAction(id, { type: 'redo' })
+
+      // 接受了：试穿的改动留在历史里，能撤
+      tryLayer('rsi')
+      controller.acceptTrial()
+      expect(controller.store.state.history[id].undo).toBe(own.undo + 1)
+      controller.panelAction(id, { type: 'undo' })
+      expect(layers().some((layer) => layer.ref === 'rsi')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('撤销与重做（#696）：套用指标模板算一步，撤销换回原来的指标；存模板不进这张图的历史', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const refs = () =>
+      controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.layers.map((layer) => layer.ref)
+    controller.panelAction(id, { type: 'addLayer', ref: 'rsi' })
+    expect(controller.panelAction(id, { type: 'indicatorTemplate', op: 'save', name: 'R' }).ok).toBe(true)
+    controller.panelAction(id, { type: 'undo' })
+    const before = refs()
+    const depth = controller.store.state.history[id].undo
+    expect(controller.panelAction(id, { type: 'indicatorTemplate', op: 'apply', name: 'R' }).ok).toBe(true)
+    expect(refs()).not.toEqual(before)
+    expect(controller.store.state.history[id].undo).toBe(depth + 1)
+    controller.panelAction(id, { type: 'undo' })
+    expect(refs()).toEqual(before)
+  })
+
   // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。
   it('旧存档里图表带着已拿掉的设置项和「交易会话」工具：工作区照常读出来，认得的设置照旧（「交易所」时区现在是合法值）', () => {
     const { storage, controller, workspaceId } = setup()
@@ -886,13 +1156,13 @@ describe('首屏默认工作区', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  it('新用户第一次打开：图表为主，右侧自选与盘口，下方仓位与订单，不是两个空格子', () => {
+  it('新用户第一次打开：图表为主，右侧自选与盘口，下方磁带与市场统计（仓位、订单在后面的标签），不是两个空格子', () => {
     const { layout } = fresh().activeWorkspace()
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['chart'],
       ['watchlist'],
       ['dom'],
-      ['positions', 'orders'],
+      ['smartTape', 'marketStats', 'positions', 'orders'],
     ])
     expect(layout.focusedPaneId).toBe('p1')
   })
@@ -911,15 +1181,15 @@ describe('首屏默认工作区', () => {
     expect(root.ratio).toBeGreaterThan(0.6)
   })
 
-  it('五个面板都在联动组 A、都没有品种（没连接不放样本品种）：在自选里点一个品种，大家一起看它', () => {
+  it('七个面板都在联动组 A、都没有品种（没连接不放样本品种）：在自选里点一个品种，大家一起看它', () => {
     const controller = fresh()
     const widgets = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(widgets).toHaveLength(5)
+    expect(widgets).toHaveLength(7)
     expect(widgets.every((widget) => widget.group === 'A' && widget.symbol === null)).toBe(true)
     const watchlist = widgets.find((widget) => widget.kind === 'watchlist')!
     expect(controller.panelAction(watchlist.id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })).toEqual({ ok: true })
     const after = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(after.map((widget) => widget.symbol)).toEqual(Array(5).fill('SIM1USDT.P@sim'))
+    expect(after.map((widget) => widget.symbol)).toEqual(Array(7).fill('SIM1USDT.P@sim'))
   })
 
   it('存档可往返解码；存档读回来就是用户自己的版面，不再套默认', () => {

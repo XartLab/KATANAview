@@ -46,7 +46,7 @@ function setup(
         template: null,
       },
     },
-    sync: { interval: false, crosshair: options.crosshair ?? false, time: false, drawings: false },
+    sync: { interval: false, crosshair: options.crosshair ?? false, time: false },
     templates: { items: {}, defaultName: null },
     dispatch: (action: PanelAction) => {
       actions.push(action)
@@ -224,15 +224,26 @@ describe('图型、鼠标、转到日期', () => {
     })
   })
 
-  it('鼠标 ▸：指针三项、同步十字线，分隔线，滚轮只有缩放', () => {
+  it('鼠标 ▸：指针三项、同步十字线、长按数值浮窗，分隔线，滚轮只有缩放', () => {
     const { ctx, actions } = setup({ settings: { cursor: 'dot' } })
     const menu = sub(contextEntries(ctx, env()), '鼠标')
-    expect(outline(menu)).toEqual(['十字线', '圆点', '箭头', '同步十字线', '——', '滚轮缩放'])
+    expect(outline(menu)).toEqual(['十字线', '圆点', '箭头', '同步十字线', '长按显示数值浮窗', '——', '滚轮缩放'])
     expect(find(menu, '圆点').checked).toBe(true)
     expect(find(menu, '十字线').checked).toBe(false)
     find(menu, '箭头').onSelect()
     expect(actions).toEqual([{ type: 'set', key: 'cursor', value: 'arrow' }])
     expect(find(menu, '滚轮缩放').checked).toBe(true)
+  })
+
+  it('长按显示数值浮窗：没设过算开着，选了关掉；关着时选了打开', () => {
+    const on = setup()
+    expect(find(mouseEntries(on.ctx), '长按显示数值浮窗').checked).toBe(true)
+    find(mouseEntries(on.ctx), '长按显示数值浮窗').onSelect()
+    expect(on.actions).toEqual([{ type: 'set', key: 'valuesTooltip', value: false }])
+    const off = setup({ settings: { valuesTooltip: false } })
+    expect(find(mouseEntries(off.ctx), '长按显示数值浮窗').checked).toBe(false)
+    find(mouseEntries(off.ctx), '长按显示数值浮窗').onSelect()
+    expect(off.actions).toEqual([{ type: 'set', key: 'valuesTooltip', value: true }])
   })
 
   it('同步十字线对到联动组的同步开关：照开关打勾，选了切换；不在联动组写原因', () => {

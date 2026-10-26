@@ -12,7 +12,7 @@ import { AliceMissing, withoutBrief } from './alice'
 
 // 模拟 Agent：在内存里照 OpenAlice 的 Web 对话接口回话，只给开发服务器里用（打包出来的构建里没有，决策记录 0009）。
 // 回话按脚本走，用来把对话面板的每种样子走一遍：思考、工具调用与结果、流式写字、要人回答的权限卡、停止。
-// 话里写明是模拟的，不编行情数字。话里提到「工具」时交一份分析工具（#182）：数都由平台函数现算，定义里没有数字。
+// 话里写明是模拟的，不编行情数字。话里提到「工具」时交一份分析工具（#182）、提到「散点」时交一个带 Plot 的（#1026）：数都由平台函数现算，定义里没有数字。
 
 /** 排一个以后的回调，返回取消函数；测试里换成手动拨的。 */
 export type SimSchedule = (ms: number, run: () => void) => () => void
@@ -81,6 +81,49 @@ const TOOL_REPLY = [
   '```',
 ]
 
+// 画图（决策记录 0039，#1026）：问「散点」时交一个 Plot 工具——自选里每个品种的区间涨跌对波动，横轴再按绝对值筛一遍（transform）。
+const SIM_PLOT_TOOL = {
+  title: '自选涨跌与波动散点',
+  components: [
+    { id: 'root', component: 'Column', children: ['plot', 'note'] },
+    {
+      id: 'plot',
+      component: 'Plot',
+      label: '自选涨跌对波动的散点',
+      spec: {
+        data: { name: 'rows' },
+        mark: 'point',
+        encoding: {
+          x: { field: 'pct', type: 'quantitative', axis: { title: '区间涨跌（%）' } },
+          y: { field: 'volatility', type: 'quantitative', axis: { title: '每根波动', format: '%' } },
+          detail: { field: 'symbol', type: 'nominal' },
+        },
+      },
+      data: {
+        rows: {
+          call: 'transform',
+          args: {
+            input: {
+              call: 'stats',
+              args: { symbols: { path: '/watchlist' }, interval: { path: '/interval' }, count: { path: '/count' } },
+            },
+            steps: [{ calculate: 'datum.change * 100', as: 'pct' }],
+          },
+        },
+      },
+    },
+    { id: 'note', component: 'Text', variant: 'note', text: '模拟 Agent 按脚本交的散点；数都按自选列表现算。' },
+  ],
+}
+
+const PLOT_REPLY = [
+  '这是**模拟 Agent** 按脚本交的一个散点：自选里每个品种一个点，横轴是区间涨跌（百分数），纵轴是每根收益的波动。按你的话现做图要连上本机的 OpenAlice。',
+  '',
+  '```a2ui',
+  JSON.stringify(SIM_PLOT_TOOL, null, 2),
+  '```',
+]
+
 // 指标脚本（决策记录 0036）：问「指标」时交一个画 EMA 的脚本，对话里出脚本卡、点「加到图上」。
 const SIM_SCRIPT = {
   title: '模拟 EMA',
@@ -102,6 +145,43 @@ const SCRIPT_REPLY = [
   '',
   '```katana-script',
   JSON.stringify(SIM_SCRIPT),
+  '```',
+]
+
+// 来源脚注（#1069）：问「来源」时回一段带脚注的话——一条模拟数据集、一条不存在的数据集（不画并报原因）、一条外部来源。话里没有行情数字。
+const CITE_REPLY = [
+  '这是**模拟 Agent** 按脚本写的一段带来源脚注的话：涨跌排行取自模拟数据集[^dataset:sim.movers]，[^dataset:cn.notReal]写错了数据集 id（不会画角标），另有一条外部消息[^external:某财经早报]。',
+]
+
+// 问「排行」时交一个取模拟数据集、带来源角标的工具：领涨的品种与价格各带一枚角标，下面是原表（#1069）。数全由平台函数现算。
+const SIM_RANK = { call: 'query', args: { dataset: 'sim.movers', params: { count: 5 } } }
+const SIM_RANK_TOOL = {
+  title: '模拟涨跌排行',
+  components: [
+    { id: 'root', component: 'Column', children: ['headline', 'lead', 'table'] },
+    {
+      id: 'headline',
+      component: 'Headline',
+      parts: ['领涨的是 ', { value: { call: 'field', args: { table: SIM_RANK, column: 'symbol' } }, format: 'text' }],
+      cite: true,
+    },
+    {
+      id: 'lead',
+      component: 'Readout',
+      label: '领涨价',
+      format: 'price',
+      value: { call: 'field', args: { table: SIM_RANK, column: 'last' } },
+      cite: true,
+    },
+    { id: 'table', component: 'Table', rows: SIM_RANK },
+  ],
+}
+
+const RANK_REPLY = [
+  '这是**模拟 Agent** 按脚本交的一个涨跌排行工具：数取自模拟数据集，领涨的品种和价格旁边各带一枚来源角标，点开能看到数据时点并打开原表。按你的话现做工具要连上本机的 OpenAlice。',
+  '',
+  '```a2ui',
+  JSON.stringify(SIM_RANK_TOOL, null, 2),
   '```',
 ]
 
@@ -162,7 +242,19 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     const at = Date.now()
     // 按用户自己写的那部分走脚本：第一句话后面附的说明里也有「工具」「指标」这些字。
     const said = withoutBrief(prompt)
-    const reply = (said.includes('指标') ? SCRIPT_REPLY : said.includes('工具') ? TOOL_REPLY : REPLY).join('\n')
+    const reply = (
+      said.includes('指标')
+        ? SCRIPT_REPLY
+        : said.includes('散点')
+          ? PLOT_REPLY
+          : said.includes('工具')
+            ? TOOL_REPLY
+            : said.includes('排行')
+              ? RANK_REPLY
+              : said.includes('来源')
+                ? CITE_REPLY
+                : REPLY
+    ).join('\n')
     state.messages.push({ role: 'user', content: prompt, timestamp: at })
     state.phase = 'working'
     bump(state)
@@ -297,6 +389,108 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
       state.resume(optionId === 'allow')
       bump(state)
       return snapshot(state)
+    },
+  }
+}
+
+// 提问场景（#1071）：话里写「提问」时，模拟 Agent 一口气发两个排队的提问（第二个允许自己写），回答完把选择念一遍。
+// 单独包在默认脚本外面：「一轮」的主流程不动，别的话照旧交给原来的模拟 Agent。
+const QUESTION_ASKS: readonly Omit<AliceRequest, 'id' | 'createdAt'>[] = [
+  {
+    kind: 'question',
+    title: '先看哪个周期的走势？',
+    description: '模拟 Agent 的提问，选项由它给，没有「其他」。',
+    options: [
+      { id: 'tf-1h', label: '1 小时', tone: 'neutral' },
+      { id: 'tf-4h', label: '4 小时', tone: 'neutral' },
+      { id: 'tf-1d', label: '日线', tone: 'neutral' },
+    ],
+  },
+  {
+    kind: 'question',
+    title: '要不要把成交量也画上？',
+    allowText: true,
+    options: [
+      { id: 'vol-yes', label: '画上', tone: 'neutral' },
+      { id: 'vol-no', label: '不画', tone: 'neutral' },
+    ],
+  },
+]
+
+type QuestionScene = { messages: AliceMessage[]; requests: AliceRequest[]; answers: string[]; revision: number }
+
+export function withSimQuestions(base: AliceClient): AliceClient {
+  const scenes = new Map<string, QuestionScene>()
+  let nextId = 0
+  const snapshot = (scene: QuestionScene): AliceSnapshot => ({
+    agent: 'sim',
+    phase: scene.requests.length > 0 ? 'awaiting-input' : 'idle',
+    messages: [...scene.messages],
+    streamingMessage: null,
+    requests: [...scene.requests],
+    error: null,
+    revision: scene.revision,
+  })
+  const sceneOf = (session: AliceSession) => scenes.get(session.sessionId)
+  return {
+    ...base,
+    async start(prompt) {
+      if (!withoutBrief(prompt).includes('提问')) return base.start(prompt)
+      const sessionId = `simq-${++nextId}`
+      const at = Date.now()
+      scenes.set(sessionId, {
+        messages: [{ role: 'user', content: prompt, timestamp: at }],
+        requests: QUESTION_ASKS.map((ask, index) => ({ ...ask, id: `ask-${index + 1}`, createdAt: at })),
+        answers: [],
+        revision: 0,
+      })
+      return { wsId: 'sim', sessionId }
+    },
+    async read(session, revision) {
+      const scene = sceneOf(session)
+      if (!scene) return base.read(session, revision)
+      return revision === scene.revision ? null : snapshot(scene)
+    },
+    async open(session) {
+      const scene = sceneOf(session)
+      return scene ? snapshot(scene) : base.open(session)
+    },
+    async prompt(session, message) {
+      const scene = sceneOf(session)
+      if (!scene) return base.prompt(session, message)
+      if (scene.requests.length > 0) throw new Error('上一轮还没完')
+      scene.messages.push({ role: 'user', content: message, timestamp: Date.now() })
+      scene.messages.push({ role: 'notice', text: '提问场景只有这一轮，开新对话再试别的。', timestamp: Date.now() })
+      scene.revision++
+      return snapshot(scene)
+    },
+    async abort(session) {
+      const scene = sceneOf(session)
+      if (!scene) return base.abort(session)
+      scene.requests = []
+      scene.messages.push({ role: 'notice', text: '这一轮被你停下了。', timestamp: Date.now() })
+      scene.revision++
+      return snapshot(scene)
+    },
+    async respond(session, requestId, optionId, text) {
+      const scene = sceneOf(session)
+      if (!scene) return base.respond(session, requestId, optionId, text)
+      const request = scene.requests.find((item) => item.id === requestId)
+      if (!request) throw new Error('没有这个请求')
+      const option = request.options.find((item) => item.id === optionId)
+      if (!option && !(optionId === '' && request.allowText && text?.trim())) throw new Error('没有这个选项')
+      scene.answers.push(`${request.title} ${option ? option.label : `（自己写的）${text}`}`)
+      scene.requests = scene.requests.filter((item) => item.id !== requestId)
+      if (scene.requests.length === 0)
+        scene.messages.push({
+          role: 'assistant',
+          content: [
+            { type: 'text', text: `收到，你的回答：\n\n${scene.answers.map((line) => `- ${line}`).join('\n')}` },
+          ],
+          timestamp: Date.now(),
+        })
+      scene.revision++
+      return snapshot(scene)
     },
   }
 }

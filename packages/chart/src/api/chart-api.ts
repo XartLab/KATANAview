@@ -93,6 +93,8 @@ export type ChartApi = {
   subscribeAutoScale(listener: (on: boolean) => void): () => void
   scrollBars(bars: number): void
   zoom(factor: number): void
+  /** 翻一屏（Page Up / Page Down 用）：正数去更新的，负数去更早的；补间滚过去，连按接着上一次的目标。 */
+  scrollPage(direction: -1 | 1): void
   scrollToRealtime(): void
   resetView(): void
   /** 只重置时间坐标：间距和右侧留白复位，价格轴不动（双击时间轴就是它）。 */
@@ -163,6 +165,8 @@ export type ChartApi = {
   setVisibleTimeRange(range: { from: number; to: number }): void
   subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
   subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
+  /** 鼠标中键点击（TradingView 里中键点画图删除就靠它）；事件同 subscribeClick。 */
+  subscribeMiddleClick(listener: (event: ChartMouseEvent) => void): () => void
 
   /** 挂一个可画层（见 primitives/primitive.ts），返回摘掉它的函数。 */
   attachPrimitive(primitive: ChartPrimitive): () => void

@@ -1354,6 +1354,108 @@
   position: absolute;
   inset: 0;
 }
+/* 图上的行内编辑框（文字类图形、表格单元格，#1038）：盖在图上，只有框自己接指针。 */
+.kc-drawing-edits {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.kc-drawing-text-edit {
+  position: absolute;
+  z-index: 6;
+  min-width: 96px;
+  max-width: min(360px, 90%);
+  margin: 0;
+  padding: 4px 6px;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  background: var(--bg-300);
+  border: 1px solid var(--signal-blue);
+  border-radius: 4px;
+  color: var(--ink-100);
+  caret-color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
+}
+.kc-drawing-text-edit::placeholder {
+  color: var(--ink-300);
+}
+/* 表格单元格编辑框（#1038）：盖在活动格上，底色用表格自己的，字号颜色对齐由组件按表格样式内联；上方一条行列小按钮。 */
+.kc-table-cell-edit {
+  position: absolute;
+  z-index: 6;
+  margin: 0;
+  box-sizing: border-box;
+  border: 0;
+  outline: 2px solid var(--signal-blue);
+  outline-offset: -2px;
+  resize: none;
+  overflow: hidden;
+  font-family: inherit;
+  line-height: 1.3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+.kc-table-ops {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  gap: 4px;
+  padding: 2px;
+  background: var(--bg-300);
+  border: var(--hairline);
+  border-radius: 6px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
+}
+/* 图片对话框（#1038）：一块点选或拖入文件的区域，下面一条透明度滑块。 */
+.kc-image-dialog {
+  gap: 12px;
+}
+.kc-image-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  cursor: pointer;
+  transition: border-color 0.12s;
+}
+.kc-image-drop:hover,
+.kc-image-drop.is-over {
+  border-color: var(--signal-blue);
+}
+.kc-image-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-300);
+}
+.kc-image-hint strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-image-preview {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.kc-image-opacity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .kc-chart-main.is-live {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;
@@ -1587,7 +1689,7 @@
   background: color-mix(in srgb, var(--bg-100) 88%, transparent);
 }
 .kc-legend-kv.is-value {
-  color: var(--ink-100);
+  color: var(--legend-ohlc, var(--ink-100));
 }
 .kc-legend-kv.is-up {
   color: var(--signal-green);

@@ -37,7 +37,17 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node scripts/ci/check-dco.mjs ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}
+      # 起点取目标分支现在的头与 PR 头的分叉点，不用事件里的 base.sha：PR 合过 main 以后，base.sha 还是开 PR 时的旧底，
+      # 旧底..头 会把合进来的 main 提交（不是这个 PR 写的，有的没签）也算进来，误报红（#650）。
+      # 分支名经环境变量传，不拼进脚本（GitHub 的脚本注入加固写法）。
+      - name: Check sign-off from the merge base
+        shell: bash
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          node scripts/ci/check-dco.mjs "$(git merge-base "origin/${BASE_REF}" "${HEAD_SHA}")" "${HEAD_SHA}"
 
   gate:
     name: Structure, docs, unit tests, types, build
@@ -48,12 +58,30 @@ jobs:
     env:
       pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     steps:
-      # 全部历史都拉下来：密钥扫描要扫每个提交，只拉最新一个就漏了历史里的（#769）。
+      # 历史都拉下来：密钥扫描要扫范围内的每个提交，只拉最新一个就漏了（#769）；PR 的范围起点 origin/<base> 也要在。
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # 密钥扫描：钉版本的 gitleaks 扫全部 git 历史，规则与放行见 .gitleaks.toml。
-      - run: bash scripts/ci/annotate.sh bash scripts/ci/gitleaks.sh
+      # 密钥扫描，第一道（门禁，#1226）：只扫这次要合进来的提交，别人未合分支里的东西不让无关的 PR 和 main 变红（#1222）。
+      # 全分支的扫描是另一道：secret-scan.yml 每天一次，有命中就开 issue，不拦合并。范围经 GITLEAKS_LOG_OPTS 交给 scripts/ci/gitleaks.sh。
+      # - PR：origin/<base>..HEAD。HEAD 是 GitHub 合出来的合并提交，两点号排除了 base 上已有的一切，剩下的就是 PR 带来的提交。
+      # - 推到 main：<推送前>..<推送后>；首次推送（before 全 0）或推送前的提交在克隆里找不到（强推）时退回全部历史。
+      # - 手动触发：全部历史。
+      # 分支名与提交号经环境变量传，不拼进脚本（GitHub 的脚本注入加固写法）。
+      - name: Secret scan (commits being merged)
+        shell: bash
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+            export GITLEAKS_LOG_OPTS="origin/${BASE_REF}..HEAD"
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            export GITLEAKS_LOG_OPTS="${BEFORE}..${GITHUB_SHA}"
+          fi
+          echo "GITLEAKS_LOG_OPTS=${GITLEAKS_LOG_OPTS:-（空：全部历史）}"
+          bash scripts/ci/annotate.sh bash scripts/ci/gitleaks.sh
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -148,6 +176,12 @@ jobs:
           done < <(find all-blob-reports -name '*.zip' | sort)
           if [ "$i" -eq 0 ]; then echo '没有 blob 报告（分片没跑到出报告那一步）。'; exit 0; fi
           pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html,list merged-blobs
+      # 流程完整度（#814）：合并后的结果另出一份 JSON，挑出 e2e/journeys/ 的流程测试打一张表，写进 job 摘要。结果不提交进仓库。
+      - name: Journey completeness
+        if: ${{ !cancelled() && hashFiles('merged-blobs/*.zip') != '' }}
+        run: |
+          PLAYWRIGHT_JSON_OUTPUT_NAME=journeys.json pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter json merged-blobs
+          node scripts/journeys-report.mjs journeys.json | tee -a "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() && needs.browser-shard.result != 'success' }}
         uses: actions/upload-artifact@v7
         with:

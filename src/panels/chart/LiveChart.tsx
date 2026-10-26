@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import {
   attachDatafeed,
   createChart,
@@ -9,6 +10,7 @@ import {
   type Bar,
   type BarTimeParts,
   type ButtonsMode,
+  type WheelMode,
   type ChartApi,
   type ChartMouseEvent,
   type ChartOptions,
@@ -62,11 +64,16 @@ import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
 import { isDaily } from './go-to-date'
-import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './go-to'
+import { pinLeftEdge, rememberLeftEdge, setViewNote, takeLeftEdge } from './go-to'
+import { copyImage } from './copy-price'
 import { useLegendBox } from './legend-box'
 import { liveCharts } from './live-charts'
 import { useShowRange } from './use-show-range'
 import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
+import { DrawingImageDialog } from './DrawingImageDialog'
+import { DrawingTableEdit } from './DrawingTableEdit'
+import { DrawingTextEdit } from './DrawingTextEdit'
+import { textHint } from './drawing-text'
 import { useDrawings, type ArmedDrawing } from './use-drawings'
 import { useGroupSync } from './use-group-sync'
 import { volume24h, type Volume24h } from './volume-24h'
@@ -129,6 +136,8 @@ export const isNativeSeries = (type: unknown): type is SeriesType => (SERIES_TYP
 
 const buttonsMode = (value: unknown): ButtonsMode => (value === 'always' || value === 'hidden' ? value : 'hover')
 
+const wheelMode = (value: unknown): WheelMode => (value === 'scroll' || value === 'zoomXY' ? value : 'zoom')
+
 const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
 /**
@@ -181,8 +190,8 @@ export function chartOptions(
       downWick: pick(settings.downWick, downBody),
       line: token('--signal-orange', '#ff6a1f'),
       // 成交量柱：主题的涨跌色压 28% 透明（Console 下就是 rgba(91,211,107,0.28)、rgba(255,90,90,0.28)，换主题跟着变）。
-      volumeUp: withOpacity(up, 28),
-      volumeDown: withOpacity(down, 28),
+      volumeUp: colorOrNull(settings.volumeUpColor) ?? withOpacity(up, 28),
+      volumeDown: colorOrNull(settings.volumeDownColor) ?? withOpacity(down, 28),
       // 买一卖一用订单流里的买方、卖方色，跟涨跌色脱钩；留空用主题色。
       bid: pick(settings.bidColor, token('--bid', '#3c86d8')),
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
@@ -191,6 +200,9 @@ export function chartOptions(
       fillSell: token('--fill-sell', '#ff5a5a'),
       ...canvas.colors,
       ...style.colors,
+      // 背景渐变：从上端（「背景」）到下端；纯色时下端是 null。
+      backgroundEnd:
+        settings.backgroundMode === 'gradient' ? pick(settings.backgroundEnd, token('--bg-400', '#26231e')) : null,
       // 时段分隔线：主题的蓝色压 50% 透明；前一天收盘：留空用主题的次要文字色。
       sessionBreak: withOpacity(token('--signal-blue', '#4fa3ff'), 50),
       prevClose: colorOrNull(settings.prevCloseColor) ?? token('--ink-300', '#8f887a'),
@@ -208,8 +220,16 @@ export function chartOptions(
         : { rightOffset: Number(settings.rightMarginBars ?? 5), barSpacing: 8, maxBarSpacing: 60 },
     crosshair: { ...crosshairOptions(settings), ...canvas.crosshair },
     buttons: { navigation: buttonsMode(settings.navButtons), pane: buttonsMode(settings.paneButtons) },
+    wheelMode: wheelMode(settings.wheelMode),
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
+    gridStyle: canvas.gridStyle,
+    gridStep: canvas.gridStep,
+    gridBars: canvas.gridBars,
+    axisBorders: canvas.axisBorders,
     lineWidth: style.lineWidth,
+    lineOpacity: style.lineOpacity,
+    candleDirection: style.candleDirection,
+    ohlcBars: style.ohlcBars,
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
       line: lastPrice.line,
@@ -532,7 +552,7 @@ export function LiveChart({
   }, [api])
 
   useAlertLines(api, symbol, ctx.openDialog)
-  useDrawings(api, ctx, symbol, zone, armed, onToolDone)
+  const edits = useDrawings(api, ctx, symbol, zone, armed, onToolDone)
   useSettingsOnDoubleClick(api, ctx)
   useReplayLine(api, ctx)
   useReplayClock(api, ctx.instance.id)
@@ -543,6 +563,31 @@ export function LiveChart({
   return (
     <>
       <div ref={host} className="kc-live-chart" />
+      {(edits.text || edits.table) && (
+        <div className="kc-drawing-edits">
+          {edits.text && (
+            <DrawingTextEdit
+              key={edits.text.id}
+              at={edits.text.at}
+              initial={edits.text.before}
+              hint={textHint(edits.text.kind)}
+              onEnd={edits.endText}
+            />
+          )}
+          {edits.table && (
+            <DrawingTableEdit
+              key={`${edits.table.id}:${edits.table.cell.join(',')}`}
+              edit={edits.table}
+              onEnd={edits.endTable}
+              onMove={edits.moveTable}
+              onOp={edits.opTable}
+            />
+          )}
+        </div>
+      )}
+      {armed?.kind === 'image' && (
+        <DrawingImageDialog budget={edits.imageRoom} onConfirm={edits.addImage} onClose={onToolDone} />
+      )}
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} />
       <TradePlus api={api} ctx={ctx} />
     </>
@@ -685,6 +730,17 @@ export function saveScreenshot(ctx: PanelContext) {
   link.href = chart.screenshot().toDataURL('image/png')
   link.download = exportName(ctx, 'png')
   link.click()
+}
+
+/** 截图菜单的「复制图片」（照 TradingView 的 Copy image）：同一张 PNG 写进剪贴板，成没成都在图上提示一句。 */
+export function copyScreenshot(ctx: PanelContext) {
+  const chart = liveCharts.get(ctx.instance.id)
+  if (!chart) return
+  const id = ctx.instance.id
+  chart.screenshot().toBlob((blob) => {
+    if (!blob) return setViewNote(id, t`图片没复制：截图生成失败`)
+    void copyImage(blob).then((result) => setViewNote(id, result.ok ? t`图片已复制到剪贴板` : result.message))
+  }, 'image/png')
 }
 
 /**

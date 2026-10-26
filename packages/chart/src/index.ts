@@ -56,7 +56,9 @@ export {
   formatCrosshairTime,
   formatDate,
   formatTimeOfDay,
+  TimeMarks,
   type BarTimeParts,
+  type TimeTick,
 } from './model/time-ticks'
 export {
   DATE_FORMAT_IDS,
@@ -73,6 +75,7 @@ export {
   type Bar,
   type BidAsk,
   type ButtonsMode,
+  type WheelMode,
   type ChartColors,
   type ChartMouseEvent,
   type ChartOptions,
@@ -106,9 +109,77 @@ export {
   type VisibleRangeEvent,
 } from './model/types'
 export { parseDrawings } from './drawings/serialize'
-export { findOverlaySpec } from './drawings/specs'
-export type { Drawing, DrawingKind } from './drawings/types'
-export { DRAWING_HIT, drawingLayer, type DrawingLayer, type DrawingLayerOptions } from './primitives/drawings'
+export { applyOpacity, hexToRgb, parseColor } from './drawings/color'
+export {
+  defaultStyleFor,
+  ELLIOTT_DEFAULT_DEGREE,
+  ELLIOTT_DEGREE_NAMES,
+  factoryStyleFor,
+  FIB_CIRCLE_LEVEL_DEFAULTS,
+  FIB_LEVEL_DEFAULTS,
+  FIB_TIMEZONE_LEVEL_DEFAULTS,
+  FIB_TREND_LINE_DEFAULT,
+  FIB_WEDGE_LEVEL_DEFAULTS,
+  FIB_WEDGE_TREND_LINE_DEFAULT,
+  findOverlaySpec,
+  GANN_ARC_DEFAULTS,
+  GANN_BOX_LEVEL_DEFAULTS,
+  GANN_FAN_DEFAULTS,
+  GANN_FAN_LEVEL_DEFAULTS,
+  GANN_LEVEL_DEFAULTS,
+  GHOST_CANDLE_DEFAULTS,
+  OVERLAY_SPECS,
+  PARALLEL_CHANNEL_LEVEL_DEFAULTS,
+  PITCHFAN_LEVEL_DEFAULTS,
+  PITCHFORK_LEVEL_DEFAULTS,
+  REGRESSION_LINE_DEFAULTS,
+  setDefaultStyleOverride,
+  SPEED_ARC_LEVEL_DEFAULTS,
+  SPEED_FAN_GRID_DEFAULT,
+  SPEED_FAN_LEVEL_DEFAULTS,
+  TREND_FIB_TIME_LEVEL_DEFAULTS,
+  TREND_FIB_TIME_TREND_DEFAULT,
+  volumeProfileStyle,
+  VWAP_BAND_DEFAULTS,
+} from './drawings/specs'
+export { vwapBandLine } from './drawings/kinds/data-series'
+export {
+  levelFromPrice,
+  POSITION_DEFAULTS,
+  POSITION_STATS,
+  positionLevels,
+  positionRiskSize,
+  positionStatOn,
+} from './drawings/kinds/position'
+export { DEFAULT_VISIBILITY } from './drawings/types'
+export type { Coords } from './drawings/coords'
+export type {
+  DataPoint,
+  Drawing,
+  DrawingKind,
+  DrawingStyle,
+  GannLine,
+  GannRatioLine,
+  GhostCandleStyle,
+  IntervalVisibility,
+  LevelDef,
+  PositionStatKey,
+  RegressionLine,
+  UnitVisibility,
+  VolumeProfileStyle,
+} from './drawings/types'
+export { cacheImage, setImageReader, type LoadedImage } from './drawings/kinds/images'
+export { isAnchorable } from './drawings/interact/anchor'
+export { tableNextCell, type TableCellRef, type TableUi } from './drawings/kinds/table'
+export type { NewDrawing } from './drawings/types'
+export {
+  DRAWING_HIT,
+  drawingLayer,
+  type DrawingLayer,
+  type DrawingLayerOptions,
+  type MagnetMode,
+  type TableOp,
+} from './primitives/drawings'
 export type {
   PriceLine,
   PriceLineChip,

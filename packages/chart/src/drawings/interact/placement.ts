@@ -49,8 +49,16 @@ export function buildNewDrawing(
     case 'cross-line':
     case 'arrow-mark-up':
     case 'arrow-mark-down':
+    case 'arrow-mark-left':
+    case 'arrow-mark-right':
     case 'price-label':
     case 'flag-mark':
+    case 'marker-dot':
+    case 'marker-diamond':
+    case 'marker-square':
+    case 'marker-label':
+    case 'marker-price-right':
+    case 'marker-price-left':
     case 'text':
     case 'pin':
     case 'comment':
@@ -107,6 +115,8 @@ export function buildNewDrawing(
     case 'time-cycles':
     case 'arrow':
     case 'rectangle':
+    case 'highlight-y':
+    case 'highlight-x':
     case 'fib-retracement':
     case 'price-range':
     case 'date-range':

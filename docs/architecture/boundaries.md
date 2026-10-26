@@ -13,10 +13,11 @@
 | `app-logging-is-base` | `logging/`（日志的写入接口与存放处，决策记录 0013）跟 `styles/` 并列在最底层，不依赖应用里的其他目录；谁都能往里写。 |
 | `app-connections-standalone` | `connections/` 只依赖市场包与图表包的接口，和最底层的 `logging/`。 |
 | `app-ledger-below-analysis` | `ledger/`（台账在浏览器里的部分：IndexedDB 存储、BroadcastChannel 多标签页同步、CSV 导入导出，决策记录 0014）只依赖最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。台账的纯核心在 `@katanaview/ledger`。 |
-| `risk-store-only-via-gateway` / `risk-guard-only-via-gateway` | 限额与越限状态的存储（`risk/store.ts`）只有 `risk-guard.ts` 引入，`risk-guard.ts` 只有 `gateway.ts` 引入（都在执行包 `packages/execution/src/` 里）：写入口只有一个，面板、Agent、工作区经 Gateway 读、经 `controller.riskAction` 改。 |
-| `app-execution-below-analysis` | `execution/`（前端这一侧：回放来源的接线 `replay-port.ts`，把数据源和回放时钟接给网关，决策记录 0016）只依赖 `connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。Gateway 的纯核心在 `@katanaview/execution`。 |
+| `risk-store-only-via-gateway` / `risk-guard-only-via-gateway` | 限额与越限状态的存储（`risk/store.ts`）只有 `risk-guard.ts` 引入，`risk-guard.ts` 只有 `gateway.ts` 引入（都在执行包 `packages/execution/src/` 里）：写入口只有一个；面板、Agent、工作区读服务推来的风控读数、经 `controller.riskAction` 发命令改。 |
+| `app-execution-below-analysis` | `execution/`（前端这一侧：发命令给服务的执行客户端 `client.ts`、限额的名字与校验话 `risk.ts`、回放账户的接线 `replay-hints.ts`，决策记录 0029）只依赖 `connections/`、最底层的 `logging/`、`i18n/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。Gateway 本身在服务里。 |
+| `frontend-not-execution` | 前端（应用、图表包、市场包）不引入 `packages/execution`：网关、风控、场所只在服务里，前端的依赖图里没有它们，下单只能发「意图」给服务（决策记录 0029 第 5 节）。唯一的例外是测试用的出口（`test-port`、`test-host`：回放来源与内存里的交易主机），只给测试文件引（`no-test-data-in-product` 管着产品代码不许引）。这是「前端绕不过网关」的机器检查。 |
 | `execution-venues-only-via-gateway` | 执行场所（`packages/execution/src/replay-venue.ts`）只有同包的 `gateway.ts` 引入；别处要下单只能走 Gateway。 |
-| `no-test-data-in-product` | 台账的样本成交 `packages/ledger/src/test-data.ts`（出口 `@katanaview/ledger/testing`）、假回放端口 `packages/execution/src/test-port.ts`（出口 `@katanaview/execution/testing`）与测试用的 Agent 连接 `src/agent/test-agent.ts` 只给测试引入；产品代码不许引。 |
+| `no-test-data-in-product` | 台账的样本成交 `packages/ledger/src/test-data.ts`（出口 `@katanaview/ledger/testing`）、假回放端口 `test-port.ts` 与内存里的交易主机 `test-host.ts`（出口 `@katanaview/execution/testing`）、前端执行单测的共用环境 `src/execution/test-env.ts` 与测试用的 Agent 连接 `src/agent/test-agent.ts` 只给测试引入；产品代码不许引。 |
 | `app-analysis-below-panels` | `analysis/`（分析组件的目录、平台函数与渲染）只依赖 `ui/`、`styles/`、`connections/` 与包；不知道面板、工作区、Agent、外壳。 |
 | `app-panels-below-workspace` | 面板不依赖工作区、Agent、外壳与入口的实现。 |
 | `app-kit-below-panels` | `panels/kit/` 不依赖具体面板（只能用 `panels/catalog.ts`）。 |
@@ -45,8 +46,8 @@
 - **面板的任何修改都走 `controller.panelAction`**（界面与 `window.katana` 共用），不另开旁路。
 - **交易台账的任何修改都走 `controller.ledgerAction`**（界面与 `window.katana.ledger` 共用）；台账只记已经发生的事，Agent 的补录先进待确认批次（决策记录 0014）。
 - **下单只走唯一的 Execution Gateway 与全局交易锁**（`controller.execution`，决策记录 0016）。面板不得直连券商或 mock broker；fixture、模拟、回放、实盘账户不得混为一个模式。
-  回放、实盘账户的委托与成交只有 Gateway 经台账的适配器写入口写得了（`single-entrance.test.ts` 与运行期检查守着）；台账的手工录入与导入记的是已经发生的事，不是下单，不经 Gateway、不受交易锁约束，只能写手工和导入账户。
-  每个账户绑一个场所，现在只有回放；来源与场所对不上就拒。Agent 只能提交待确认的订单，人接受后才进 Gateway。
+  回放、实盘账户的委托与成交只有服务里的 Gateway 经台账的适配器写入口写得了（`packages/execution/src/single-entrance.test.ts` 与运行期检查守着），前端的台账只读镜像它们（`claimMirror`，本机写碰到镜像的记录会被拒）；台账的手工录入与导入记的是已经发生的事，不是下单，不经 Gateway、不受交易锁约束，只能写手工和导入账户。
+  每个账户绑一个场所，现在只有回放；来源与场所对不上就拒。Agent 只能提交待确认的订单，人接受后才进 Gateway；锁在服务里，只许减仓（决策记录 0029）。
   永续合约的杠杆与保证金模式同理（决策记录 0026）：设置记在账户上，只有 Gateway 经适配器写入口改（`setLeverage` / `setMarginMode`，受交易锁与 actor 约束），Agent 只能提交待确认的请求；
   有持仓或挂单时不能切模式，开仓要押的保证金超过可用保证金就拒（`RejectCode: 'margin'`），减仓与平仓不被保证金拦；现货、A 股没有杠杆，行为不变。
 - **Agent 对应用的每一次读写都经 `agent/gate.ts` 的 `guard`**（决策记录 0018）：句柄由 `agent/ops.ts` 的操作表生成，每个调用声明资源，权限每次调用现读；

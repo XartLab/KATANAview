@@ -1305,6 +1305,35 @@
   font-style: normal;
   color: var(--ink-300);
 }
+/* 图例上的品种笔记按钮（#703）：写了笔记的一直显示，没写的悬停这一行才出来（同指标行的按钮），不占图例的地方。 */
+.kc-legend-notebtn {
+  display: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-legend-notebtn svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-legend-notebtn.has-note {
+  color: var(--signal-amber);
+}
+.kc-legend-row:hover .kc-legend-notebtn,
+.kc-legend-notebtn.has-note,
+.kc-legend-notebtn:focus-visible {
+  display: inline-grid;
+}
+.kc-legend-notebtn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-100);
+}
 .kc-legend-actions {
   display: none;
   gap: 2px;
@@ -1433,6 +1462,79 @@
   margin: 0;
   padding: 0 var(--space-2);
 }
+/* 图上跟着光标的框（浮动数据窗、悬停卡）：外观照基础件的弹层（.k-pop 的底色、细边、圆角、阴影，OpenMarket 实测样式），
+   不接指针事件，光标穿过它仍落在图上。字体、数字宽度跟数据窗口一致，读数才对得上。 */
+.kc-floating-data-window,
+.kc-hover-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  max-height: 100%;
+  overflow: hidden;
+  background: var(--bg-400);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-overlay);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* 浮动数据窗照 TradingView：一个窄的竖栏，跟停靠的数据窗口同一套行。 */
+.kc-floating-data-window {
+  width: 200px;
+  padding-top: var(--space-1);
+}
+.kc-floating-data-window .kc-dw-body {
+  overflow: hidden;
+}
+.kc-fdw-title {
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-100);
+  font-weight: 500;
+}
+/* 悬停卡照 OpenMarket：卡边（左侧竖条）是指着的那条线在这一根的颜色。 */
+.kc-hover-card {
+  min-width: 140px;
+  max-width: 260px;
+}
+.kc-hover-card-body {
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid var(--hover-accent, transparent);
+}
+.kc-hover-card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-hover-card-note {
+  margin: 0;
+}
+.kc-hover-card-rows {
+  margin: 0;
+}
+.kc-hover-card-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+.kc-hover-card-row dd {
+  margin: 0;
+}
+.kc-hover-card-row.is-focus dt,
+.kc-hover-card-row.is-focus dd {
+  font-weight: 600;
+}
 .kc-favorites-strip {
   position: absolute;
   top: 48px;
@@ -1447,6 +1549,259 @@
   box-shadow:
     0 16px 48px rgba(0, 0, 0, 0.55),
     0 2px 8px rgba(0, 0, 0, 0.3);
+}
+/* 竖放（#912）：拖手在最上面，工具自上而下 */
+.kc-favorites-strip.is-vertical {
+  flex-direction: column;
+  align-items: center;
+}
+.kc-favorites-strip.is-vertical .kc-edit-grip {
+  width: 32px;
+  height: 16px;
+}
+/* 颜色面板（ColorPanel，编辑条、设置窗、右键菜单共用）：色块 17 × 17、步距 23，行与行之间第 2 行（基色）前空一格，
+   尺寸与排法照 OpenTrader 的颜色面板（取自 28b5ede），颜色、边框、焦点环用我们的 token。 */
+.kc-cp-pop {
+  padding: 12px;
+}
+.kc-cp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 238px;
+}
+.kc-cp-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kc-cp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kc-cp-row.gap {
+  margin-top: 6px;
+}
+.kc-cp-swatch {
+  position: relative;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.kc-cp-swatch:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+.kc-cp-swatch:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.kc-cp-swatch[aria-pressed='true'] {
+  border-color: var(--ink-100);
+  box-shadow:
+    0 0 0 1px var(--bg-400),
+    0 0 0 2px var(--ink-100);
+}
+.kc-cp-swatch.add {
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  line-height: 1;
+}
+.kc-cp-swatch.add:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink-100);
+}
+.kc-cp-title {
+  margin-top: 2px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-cp-opacity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kc-cp-opacity > .k-sl {
+  flex: 1;
+}
+.kc-cp-items {
+  display: flex;
+  gap: 6px;
+}
+.kc-cp-item {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-200);
+  cursor: pointer;
+}
+.kc-cp-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.kc-cp-item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.kc-cp-item[aria-checked='true'] {
+  border-color: var(--signal-orange);
+  color: var(--ink-100);
+}
+.kc-cp-bar {
+  display: block;
+  width: 31px;
+  border-top-style: solid;
+  border-top-color: currentColor;
+}
+.kc-cp-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 238px;
+}
+.kc-cp-custom-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kc-cp-custom-form .k-in {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+}
+.kc-cp-custom-preview {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+}
+.kc-cp-custom-area {
+  display: flex;
+  gap: 8px;
+  height: 184px;
+}
+.kc-cp-sat,
+.kc-cp-hue {
+  position: relative;
+  border-radius: 6px;
+  cursor: crosshair;
+  touch-action: none;
+}
+.kc-cp-sat {
+  flex: 1;
+  background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+}
+.kc-cp-hue {
+  flex: none;
+  width: 17px;
+  background-image: linear-gradient(to bottom, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.kc-cp-sat-pointer,
+.kc-cp-hue-pointer {
+  position: absolute;
+  pointer-events: none;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.kc-cp-sat-pointer {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+}
+.kc-cp-hue-pointer {
+  left: -2px;
+  right: -2px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 3px;
+}
+/* 线端选择的触发件：方形、画 28 × 28 的线端图形 */
+.kc-end-btn {
+  width: 36px;
+  height: 32px;
+}
+/* 选中绘图的编辑条（SelectedToolbar）：浮在绘图区上方，外壳同收藏条（OpenMarket 的浮层：圆角 10、7% 白边、深阴影），按钮同绘图栏的 kc-rail-tool */
+.kc-edit-bar {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--bg-400);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+}
+.kc-edit-grip {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 32px;
+  color: var(--ink-300);
+  cursor: grab;
+  touch-action: none;
+}
+.kc-edit-grip:hover {
+  color: var(--ink-100);
+}
+.kc-edit-grip:active {
+  cursor: grabbing;
+}
+.kc-edit-grip svg.lucide {
+  width: 14px;
+  height: 14px;
+}
+.kc-edit-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.07);
+}
+/* 图标加下面的当前色条 */
+.kc-edit-face {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.kc-edit-face.wide {
+  gap: 4px;
+}
+.kc-edit-bar .kc-rail-tool:has(.kc-edit-face.wide) {
+  width: auto;
+  min-width: 40px;
+  padding: 0 8px;
+}
+.kc-edit-bar .kc-rail-tool:has(.kc-edit-size:only-child) {
+  width: 36px;
+}
+.kc-edit-swatch {
+  width: 16px;
+  height: 3px;
+  border-radius: 1px;
+}
+.kc-edit-size {
+  font: var(--text-caption) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-edit-bar .kc-rail-tool:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 .kc-chart-armed {
   position: absolute;
@@ -2653,7 +3008,8 @@ button.kc-object-name:hover {
   --wl-row: 26px;
 }
 .kc-wl-head,
-.kc-wl-row {
+.kc-wl-row,
+.kc-wl-sum {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
@@ -2665,6 +3021,35 @@ button.kc-object-name:hover {
   height: 26px;
   border-bottom: 1px solid var(--line-100);
   background: var(--bg-100);
+}
+.kc-wl-head[hidden] {
+  display: none;
+}
+/* Σ 汇总行：吸在表尾，点左边的字换统计。 */
+.kc-wl-sum {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  height: 26px;
+  border-top: 1px solid var(--line-100);
+  background: var(--bg-100);
+  cursor: default;
+}
+.kc-wl-sum-stat {
+  border: 0;
+  background: none;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
+.kc-wl-sum-stat:hover {
+  color: var(--ink-100);
+}
+.kc-wl-merged {
+  margin-left: 4px;
+  color: var(--ink-300);
+  font-style: normal;
+  font-size: var(--text-micro-size);
 }
 .kc-wl-col {
   display: flex;
@@ -2694,10 +3079,12 @@ button.kc-object-name:hover {
 }
 /* 左右对齐线：第一列的左边、最后一列的右边取 --inset-x，跟标题栏、工具条、搜索框落在同一条线上；中间的格子只留 --space-2。 */
 .kc-wl-row > :first-child,
+.kc-wl-sum > :first-child,
 .kc-wl-head > :first-child button {
   padding-left: var(--inset-x);
 }
 .kc-wl-row > :last-child,
+.kc-wl-sum > :last-child,
 .kc-wl-head > :last-child button {
   padding-right: var(--inset-x);
 }
@@ -2864,6 +3251,47 @@ button.kc-object-name:hover {
 .kc-wl-bell svg {
   width: 11px;
   height: 11px;
+}
+.kc-wl-flag,
+.kc-wl-note {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: 6px;
+  color: var(--ink-300);
+}
+.kc-wl-flag svg,
+.kc-wl-note svg,
+.kc-flag-icon {
+  width: 11px;
+  height: 11px;
+}
+/* 旗标颜色（#703）：七色用分类色（series，CVD 下相邻可分），红旗用信号红。 */
+.is-flag-red {
+  color: var(--signal-red);
+}
+.is-flag-blue {
+  color: var(--series-2);
+}
+.is-flag-green {
+  color: var(--series-3);
+}
+.is-flag-orange {
+  color: var(--series-1);
+}
+.is-flag-purple {
+  color: var(--series-4);
+}
+.is-flag-cyan {
+  color: var(--series-6);
+}
+.is-flag-pink {
+  color: var(--series-7);
+}
+.kc-note-text {
+  width: 100%;
+  min-height: 160px;
+  resize: vertical;
 }
 /* 告警刚触发的那一行亮一下（照 OpenMarket「a row lights up when one of its alerts fires」）。 */
 .kc-wl-row.is-fired {
@@ -3444,6 +3872,88 @@ button.kc-object-name:hover {
   font: var(--text-caption) var(--font-sans);
 }
 
+/* 筛选器（#705）：上面一条筛选条（条件标签、加条件、重置，右边结果数、导出、送进自选），一行数据时刻与来源，下面是数据表。
+   条件标签照 TradingView 筛选条的 pill：点字改、× 删。 */
+.kc-scr {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-scr-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-scr-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-300);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-scr-chip button {
+  height: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-scr-chip-text {
+  padding: 0 4px 0 12px;
+}
+.kc-scr-chip-x {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px 0 2px;
+  color: var(--ink-300);
+}
+.kc-scr-chip button:hover {
+  color: var(--ink-100);
+}
+.kc-scr-chip button:focus-visible {
+  border-radius: var(--radius-pill);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kc-scr-count {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-scr-spacer {
+  flex: 1;
+}
+.kc-scr-meta {
+  flex: none;
+  margin: 0;
+  padding: 2px var(--inset-x);
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-scr-meta.is-warn {
+  color: var(--signal-amber);
+}
+.kc-scr-meta .is-bad {
+  color: var(--signal-red);
+}
+/* 条件一行：字段、比较、阈值（照 TradingView 筛选条的阈值弹窗）。 */
+.kc-scr-cond {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 /* 仓位簿（PositionBook 卡，#333）：视角条、分组行 / 子行、在途的虚线纹理、权重点阵条、PAPER / SIM / 估算 的点阵标。
    分组行比子行亮一档（ink-100 / ink-200）；账户短码橙色点阵字，不用颜色区分账户。 */
 .kc-pb-bar {
@@ -3992,4 +4502,138 @@ button.kc-object-name:hover {
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
   white-space: nowrap;
+}
+
+/* 图标与表情的字形面板（FontIconPicker）：浮在绘图区左上，三层——类别条、分节的字形格、底部页签。浮层外壳同收藏条，
+   格子尺寸与排法（表情 8 列、图标与贴图 6 列）照 OpenTrader 的 picker，颜色、边框、焦点环用我们的 token。 */
+.kc-glyph-picker {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: 292px;
+  max-height: min(420px, calc(100% - 16px));
+  background: var(--bg-400);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--ink-200);
+  overflow: hidden;
+}
+.kc-glyph-cats {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kc-glyph-cat {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-200);
+  font-size: var(--text-lcd-size);
+  cursor: pointer;
+}
+.kc-glyph-cat:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.kc-glyph-cat[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--signal-orange);
+}
+.kc-glyph-list {
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+}
+.kc-glyph-grid {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+  grid-template-columns: repeat(8, 1fr);
+}
+.kc-glyph-grid.is-icon,
+.kc-glyph-grid.is-sticker {
+  grid-template-columns: repeat(6, 1fr);
+}
+.kc-glyph-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-100);
+  font-size: var(--text-lcd-size);
+  cursor: pointer;
+}
+.kc-glyph-cell:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.kc-glyph-svg,
+.kc-glyph-svg svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.kc-glyph-tabs {
+  display: flex;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.kc-glyph-tab {
+  flex: 1;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+  cursor: pointer;
+}
+.kc-glyph-tab:hover {
+  color: var(--ink-100);
+}
+.kc-glyph-tab[data-active] {
+  color: var(--signal-orange);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Agent 提问卡的方形键位标（#1071）：点阵字体的短标签，其余提问卡的皮肤在 chat.css。 */
+.kc-chat-request-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: var(--bg-000);
+  color: var(--ink-200);
+  font: var(--text-tag-md) var(--font-dot);
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+/* 自选的管理列表窗多一个「导入」按钮，排在同一行。 */
+.kc-tm-new.kc-wl-new {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+/* 收藏了的列表（#703）：星填实，用告警的琥珀色；名字后面也一直画一颗。 */
+.kc-wl-fav,
+.kc-tm-actions svg.is-on {
+  color: var(--signal-amber);
+  fill: currentColor;
 }

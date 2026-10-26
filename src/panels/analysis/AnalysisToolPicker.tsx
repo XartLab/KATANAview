@@ -36,6 +36,7 @@ export const toolEntries = (ctx: PanelContext): MenuEntry[] => {
       checked: !tool.custom && ctx.settings.tool === builtIn.id,
       onSelect: () => {
         ctx.dispatch({ type: 'set', key: 'definition', value: '' })
+        ctx.dispatch({ type: 'set', key: 'params', value: '' })
         ctx.dispatch({ type: 'set', key: 'tool', value: builtIn.id })
       },
     })),

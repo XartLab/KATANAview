@@ -409,9 +409,14 @@ export const CURSORS = [
   ['arrow', '箭头'],
 ] as const
 
+/** 弱磁吸的范围（屏幕像素，设置 › 绘图的「磁吸范围」）：不是 10–100 之间的数就回到默认 50。 */
+export function magnetRadius(settings: Record<string, unknown>): number {
+  const value = settings.magnetRadius
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(10, value)) : 50
+}
 /**
  * 光标与磁吸设置 → 引擎的十字线选项（照 TradingView 的 Cursors 与 Magnets）：十字线画线；圆点、箭头都不画线，指针各是点和系统箭头。
- * 磁吸（绘图栏 / 设置 › 绘图的 magnet）关 / 弱 / 强同时管十字线吸附（引擎只在画着十字线时吸）。
+ * 磁吸（绘图栏 / 设置 › 绘图的 magnet）关 / 弱 / 强同时管十字线吸附（引擎只在画着十字线时吸）。「磁吸范围」不管十字线（它的弱吸附固定 10px），只管画图的落点。
  */
 export function crosshairOptions(settings: Record<string, unknown>): Pick<ChartOptions['crosshair'], 'mode' | 'snap'> {
   return {
@@ -440,6 +445,25 @@ export const choice = (ctx: PanelContext, key: string, options: readonly (readon
     checked: ctx.settings[key] === id,
     onSelect: () => set(ctx, key, id),
   }))
+
+/**
+ * 浮动数据窗的开关（设置 valuesTooltip，默认开）：照 TradingView 放在光标菜单里。出处：其帮助中心「How to enable/disable floating data tooltip?」
+ * （support/solutions/43000759580，2026-10-24 读）写在左侧工具栏的光标类型菜单里开关；菜单项的英文原名那页正文没写（只在截图里），「待核对」。
+ * 我们的光标菜单是工具条「鼠标」、绘图栏「光标」和右键「鼠标 ▸」，三处用这一项。
+ */
+export const valuesTooltipEntry = (ctx: PanelContext): MenuEntry => ({
+  type: 'item',
+  label: '长按显示数值浮窗',
+  checked: ctx.settings.valuesTooltip !== false,
+  onSelect: () => set(ctx, 'valuesTooltip', ctx.settings.valuesTooltip === false),
+})
+
+/** 光标菜单：三种指针，一条分隔线，再是浮动数据窗的开关。 */
+export const cursorEntries = (ctx: PanelContext): MenuEntry[] => [
+  ...choice(ctx, 'cursor', CURSORS),
+  { type: 'separator' },
+  valuesTooltipEntry(ctx),
+]
 
 /**
  * 换图型。换成 TPO 时周期换成 30 分钟（TradingView TPO 的默认块长；一根柱一个字母），之后可以再改。

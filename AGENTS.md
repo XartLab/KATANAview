@@ -24,10 +24,10 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 ## 产品底线
 
-- 功能以 ATAS 为底账；交互与布局照 TradingView / OpenMarket（ATAS 界面过时）。这只管「有哪些功能、长什么样」：参照产品有的，
-  不另出一套新样子；怎么实现，以及两者都没有的 KATANA 自有部分（如指标运行时、白板推演，#319），要我们自己想清楚怎么做，先调研再定。
-- 外观：基础件（按钮、输入、数字框、下拉、分段、开关、菜单、对话框、提示、工具条、标签页）照抄 OpenMarket 实测样式
-  （尺寸、圆角、白色透明度层级、阴影）；KATANA 自有件（StatusLED、LCD 读数、点阵、角括号、滑块、勾选）照组件卡
+- 功能以 ATAS 为底账；TradingView / OpenMarket 是功能设计与交互的参照（有哪些功能、交互怎么走），不是必须遵守的样子：
+  能做得比它好就用我们的方案（decisions.md 2026-10-26）。怎么实现，以及两者都没有的 KATANA 自有部分（如指标运行时、白板推演，#319），要我们自己想清楚怎么做，先调研再定。
+- 外观与手感以组件卡与设计稿为准，不为对齐而照抄：**盯**的模块（面板壳、自选、盘口梯、下单面板、状态栏与命令行、通用表格皮）与 KATANA 自有件（StatusLED、LCD 读数、点阵、角括号、滑块、勾选）先做；
+  还没有卡的**操作**基础件（按钮、输入、数字框、下拉、分段、开关、菜单、对话框、提示、工具条、标签页）暂时照 OpenMarket 实测样式（尺寸、圆角、白色透明度层级、阴影），有更好的方案就换并记决定（decisions.md 2026-10-26）
   （[`design/katana-console/project/components/`](design/katana-console/project/components)，设计稿存档，游戏感与签名元素见同目录的 `gamefeel.md`、`signature.md`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
 - 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。
   不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
@@ -97,6 +97,9 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - `pnpm build`：还能打包。
 - `pnpm test:e2e`：动了图表或画布上画的面板时跑（图表包的浏览器测试 + `e2e/` 的面板截图）。
   截图基线在 Playwright 官方镜像（`mcr.microsoft.com/playwright:v1.56.1-noble`）里生成与比对，跟 CI 一样；别的机器上字体光栅化不同，只跑非截图项（`--ignore-snapshots`），截图交给 CI。
+
+开发中改一点跑一点用 `pnpm test:quick`（约一分钟内）：只查相对 `origin/main` 的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
+不跑 knip、文档链接、许可证、内部名、国际化、包打包。它不能代替门禁：**推送前跑一次全量 `pnpm test`**，CI 也跑全量。
 
 CI 跑同样的几项。少过一项都不算完成。
 
@@ -214,8 +217,8 @@ CI 跑同样的几项。少过一项都不算完成。
 规格驱动开发用随仓库带的 `to-spec`、`to-tickets`（见下面「规格与拆票」），云端会话也能用。其余流程技能（`/grill-with-docs`、`/implement`、`/pr`、`/retro`）照旧在本机装
 [mattpocock/skills](https://github.com/mattpocock/skills) 插件 `mattpocock-skills` 用。技能是英文的，产出照本仓库的规矩用中文；技能跟这份指南冲突时，以这份指南为准。
 
-另有九个辅助思考的技能也随仓库带在 `.claude/skills/`（不用装插件，云端会话也能用）：`grilling`、`codebase-design`、`diagnosing-bugs`
-（取自 mattpocock/skills）、`verification-before-completion`、`receiving-code-review`（取自 obra/superpowers）与 `explain-the-number`、`benchmark-checklist`、`blast-radius`、`attack-the-premise`（取自 cursor/plugins 的 pstack）。
+另有十个辅助思考与审查的技能也随仓库带在 `.claude/skills/`（不用装插件，云端会话也能用）：`grilling`、`codebase-design`、`diagnosing-bugs`
+（取自 mattpocock/skills）、`verification-before-completion`、`receiving-code-review`（取自 obra/superpowers）与 `explain-the-number`、`benchmark-checklist`、`blast-radius`、`attack-the-premise`、多模型对抗审查 `interrogate`（取自 cursor/plugins 的 pstack，`interrogate` 改成了 Claude Code 子代理的跑法）。
 收了哪些、没收哪些和为什么，见 [.claude/skills/README.md](.claude/skills/README.md)。只收辅助思考的，不收流程框架。
 
 ### 规格与拆票（2026-10-24 Curry 定：规格驱动开发）
@@ -224,6 +227,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 1. **谁做**: Claude 线程写规格、拆票; Codex 只领子票实现, 不调这两个技能。单票能说清的小改动不写规格, 直接开票。
 2. **规格** (`to-spec`): 设计先对齐 (要拷问用 `grilling`), 再写成**父 issue**。设计决定写死在「实现决定」里; 跨多个功能、长期有效的决定另写 ADR。父 issue 不贴 `ready-for-agent` (它不是活), 贴进对应的跟踪 issue 下。
+   **看得见的规格先对参照图（用户 2026-10-26 定）**: 规格里每一种画法 (图上输出的词、预设、视图) 都附参照与金样例应有的样子, 派活之前主会话拿它对一遍, 截图上一眼能看出的问题不留到代码写完。参照按这个次序取: 仓库里已有的同类内置实现 (金样例要跟它画得一样, 能比数就比数); 没有的用参照产品的截图 (出处与读取日期写上, 读不到的标「待核对」)。金样例写清: 用什么数据、画在哪 (主图 / 副图)、哪里是什么颜色或透明度、标记指着哪一根。来由: #1139 第一批里 `offset` (标签画在确认那一根) 与背景透明度 (不透明盖住整张图) 都是规格漏了, 看截图才发现, 各返工一轮。
 3. **小票** (`to-tickets`): 竖切, 一张约半天、一个新上下文能做完; 发成父 issue 的子 issue, 用原生阻塞关系 (blocked by)。每张的验收标准里**写死判定命令** （照 `gh`、`pnpm` 的一条命令，能机器判对错）。没有阻塞的贴 `ready-for-agent`, 有未合阻塞的贴 `blocked`, 阻塞合了再换回。
 4. **不问人**: 两个技能里「跟用户确认接缝」「让用户审拆分」的步骤由线程自己定, 写进规格; 只有改产品方向才找 Curry。
 
