@@ -403,6 +403,7 @@ export function equityCurve(report: ReplayReport, zone: DisplayZone): EquityCurv
     const drawdown = point.equity.minus(peak)
     const when = formatDateTime(point.time, zone)
     return {
+      time: point.time,
       equity: point.equity.toNumber(),
       drawdown: drawdown.toNumber(),
       title: index === 0 ? `起点 · ${when}` : `第 ${index} 笔 · ${when}`,
