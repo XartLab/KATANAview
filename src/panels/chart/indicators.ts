@@ -55,7 +55,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('cvd-pro', 'CVD pro 市场力量', 'CVD pro / Market Power', 'bidask', '副图'),
   def('cvd-pro-multi', 'CVD pro 多品种', 'CVD pro (multi) / Multi Market Powers', 'bidask', '副图'),
   def('delta', 'Delta 成交量差', 'Delta', 'bidask', '副图'),
-  def('delta-strength', 'Delta 强度', 'Delta Strength', 'bidask', '副图'),
+  def('delta-strength', 'Delta 强度', 'Delta Strength', 'bidask', '标记'),
   def('delta-turnaround', 'Delta 反转', 'Delta Turnaround', 'bidask', '标记'),
   def('spread-volumes', '价差成交量', 'Spread Volumes Indicator', 'bidask', '叠加'),
   def('volume', '成交量', 'Volume', 'bidask', '副图', 'ATAS · OpenMarket'),
