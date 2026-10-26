@@ -1075,13 +1075,14 @@
   flex: 1;
 }
 
-/* 提示框的定位层：盖在面板与菜单之上（菜单 50），不接指针（提示不挡下面的按钮） */
+/* 禁用按钮外包的一层（Tooltip）：提示挂在它上面，按钮本身不接指针，悬停落到这一层 */
 .k-tip-trigger {
   display: inline-flex;
 }
 .k-tip-trigger > :disabled {
   pointer-events: none;
 }
+/* 提示框的定位层：盖在面板与菜单之上（菜单 50），不接指针（提示不挡下面的按钮） */
 .k-tip-positioner {
   z-index: 60;
   pointer-events: none;
