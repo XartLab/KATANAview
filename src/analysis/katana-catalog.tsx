@@ -15,6 +15,7 @@ import { citedFrom } from './cite-source'
 import { formatValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
 import { headlineSegments } from './headline'
 import { createFunctions, type AnalysisEnv } from './functions'
+import { Loading } from '../ui/Loading'
 import { autoColumns, tableData } from './table-rows'
 import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
@@ -304,21 +305,24 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const link = props.link
       const data = tableData(props.rows, props)
       return (
-        <TableView
-          columns={props.columns ?? autoColumns(data.fields ?? [])}
-          rows={data.rows}
-          reason={data.reason}
-          stale={data.stale}
-          onRow={
-            link
-              ? (row) => {
-                  const symbol = row[link]
-                  if (typeof symbol === 'string' && symbol) env.link(symbol)
-                }
-              : undefined
-          }
-          rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
-        />
+        // rows 绑的函数还没回来（query 在取数）：500ms 后才出骨架，出过的表格到了从模糊揭示（ui/Loading）。
+        <Loading pending={props.rows === undefined} label="正在载入表格">
+          <TableView
+            columns={props.columns ?? autoColumns(data.fields ?? [])}
+            rows={data.rows}
+            reason={data.reason}
+            stale={data.stale}
+            onRow={
+              link
+                ? (row) => {
+                    const symbol = row[link]
+                    if (typeof symbol === 'string' && symbol) env.link(symbol)
+                  }
+                : undefined
+            }
+            rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
+          />
+        </Loading>
       )
     }),
     createComponentImplementation(SparklineApi, ({ props }) => (

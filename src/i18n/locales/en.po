@@ -2917,6 +2917,10 @@ msgstr "Loading…"
 msgid "正在读取…"
 msgstr "Reading…"
 
+#: src/ui/LoadingSkeleton.tsx
+msgid "正在载入"
+msgstr "Loading"
+
 #. placeholder {0}: view.url
 #: src/connections/engine.ts
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"

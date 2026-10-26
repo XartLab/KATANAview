@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
+import { lazy, useLayoutEffect, useMemo, useRef } from 'react'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { activeTool } from '../../analysis/tools'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
+import { LoadingBoundary } from '../../ui/LoadingBoundary'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
@@ -159,7 +160,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   return (
-    <Suspense fallback={<PanelState tag="加载中" title="正在载入分析组件" />}>
+    <LoadingBoundary label="正在载入分析组件" fill>
       <AnalysisSurface
         key={replay?.session ?? ''}
         definition={tool.definition}
@@ -168,6 +169,6 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
         params={saved}
         onParams={saveParams}
       />
-    </Suspense>
+    </LoadingBoundary>
   )
 }
