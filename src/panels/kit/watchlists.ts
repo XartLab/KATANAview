@@ -255,8 +255,19 @@ export function applyWatchlistAction(
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
       const { list: next, added, skipped } = addTo(list, symbols)
+      // 只摘真进了这张旗标列表的：列表满了没加进去的，原来的旗留着
+      const kept = new Set(watchlistSymbols(next))
       const flagged = (outcome: WatchlistOutcome): WatchlistOutcome =>
-        list.flag ? { ...outcome, lists: unflagElsewhere(outcome.lists, list.id, symbols) } : outcome
+        list.flag
+          ? {
+              ...outcome,
+              lists: unflagElsewhere(
+                outcome.lists,
+                list.id,
+                symbols.filter((symbol) => kept.has(symbol)),
+              ),
+            }
+          : outcome
       if (skipped > 0)
         return added
           ? flagged(replace(list.id, next, ok(`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个），${skipped} 个没加进去`)))

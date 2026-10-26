@@ -1054,6 +1054,15 @@ describe('控制台状态', () => {
     }
   })
 
+  it('撤销与重做（#696）：面板关掉后它的撤销计数也清掉', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    controller.panelAction(id, { type: 'addLayer', ref: 'rsi' })
+    expect(controller.store.state.history[id]).toEqual({ undo: 1, redo: 0 })
+    controller.closeWidgetTab(workspaceId, 'p1', 0)
+    expect(controller.store.state.history[id]).toBeUndefined()
+  })
+
   it('撤销与重做（#696）：还原 Agent 试穿时撤销历史也换回试穿前，试穿的改动撤销不回来；接受了就留着', () => {
     vi.useFakeTimers()
     try {
