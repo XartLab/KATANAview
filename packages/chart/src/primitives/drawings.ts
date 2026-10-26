@@ -731,8 +731,14 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       if (measure) {
         list = list.filter((d) => d.id !== measure)
         measure = null
-      } else if (pending.length > 0) pending = []
-      else if (spec) {
+      } else if (pending.length > 0) {
+        pending = []
+        // Shift 测量量到一半：工具是层自己拿起的，宿主不知道，一起放下（不报 onToolDone）
+        if (measuring) {
+          measuring = false
+          spec = null
+        }
+      } else if (spec) {
         measuring = false
         spec = null
         options.onToolDone()

@@ -355,6 +355,25 @@ describe('Shift 点击测量（#687）', () => {
     expect(paint().filter((call) => call.op === 'fillText').length).toBe(empty)
   })
 
+  it('量到一半按 Esc：放下测量，之后单击照常选中图形（#1228 审查）', () => {
+    const { layer, done } = setup()
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 300 })
+    const doneBefore = done()
+    layer.select(null)
+    layer.setModifiers({ shift: true })
+    layer.click({ x: 150, y: 450 })
+    layer.setModifiers({ shift: false })
+    expect(layer.tool()).toBe('date-and-price-range')
+    expect(layer.cancel()).toBe(true)
+    expect(layer.tool()).toBeNull()
+    expect(done()).toBe(doneBefore)
+    layer.click({ x: 200, y: 300 })
+    expect(layer.selection()).toEqual([layer.drawings()[0].id])
+    expect(layer.drawings()).toHaveLength(1)
+  })
+
   it('Shift 单击在图形上仍是加选，不开测量', () => {
     const { layer, paint } = setup()
     layer.setTool('trend-line')
