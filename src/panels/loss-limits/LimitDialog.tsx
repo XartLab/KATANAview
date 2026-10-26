@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
+import type { RiskLimitStatus } from '@katanaview/market/wire'
 import {
   type AccountRiskView,
   checkLimit,
@@ -10,8 +11,8 @@ import {
   type Limit,
   type LimitAction,
   type LimitKind,
-} from '@katanaview/execution'
-import { canon, D, type Account, type Prices } from '@katanaview/ledger'
+} from '../../execution/risk'
+import { canon, D, type Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { NumberInput } from '../../ui/NumberInput'
@@ -23,7 +24,7 @@ import { FormRow } from '../ledger-tables/FormRow'
 import { ACTION_NAMES, currentText, limitText } from '../ledger-tables/loss-limits-model'
 
 // 设限额 / 删限额的对话框（决策记录 0021）：先填，再看确认页（旧值 → 新值、立即生效还是放宽要冷却、会不会马上越限），点「确认设置」才写。
-// 写只经 host.riskAction。收紧和新增立即生效；放宽（调高、动作变弱、删除）进待生效，24 小时后再确认一次。
+// 写只经 host.riskAction（发给服务里的风控）。收紧和新增立即生效；放宽（调高、动作变弱、删除）进待生效，24 小时后再确认一次。
 
 const DEFAULTS: Record<LimitKind, number> = {
   dailyLoss: 1000,
@@ -45,14 +46,12 @@ export type LimitDialogTarget = { mode: 'edit'; limit: Limit | null } | { mode: 
 export function LimitDialog({
   account,
   view,
-  prices,
   target,
   onClose,
   onDone,
 }: {
   account: Account
   view: AccountRiskView
-  prices: Prices
   target: LimitDialogTarget
   onClose: () => void
   onDone: (message: string) => void
@@ -69,7 +68,7 @@ export function LimitDialog({
       width={560}
       className="kc-lt-dialog"
     >
-      <LimitForm account={account} view={view} prices={prices} target={target} onClose={onClose} onDone={onDone} />
+      <LimitForm account={account} view={view} target={target} onClose={onClose} onDone={onDone} />
     </ConsoleDialog>
   )
 }
@@ -77,14 +76,12 @@ export function LimitDialog({
 function LimitForm({
   account,
   view,
-  prices,
   target,
   onClose,
   onDone,
 }: {
   account: Account
   view: AccountRiskView
-  prices: Prices
   target: LimitDialogTarget
   onClose: () => void
   onDone: (message: string) => void
@@ -113,23 +110,45 @@ function LimitForm({
   const next: Limit | null = target.mode === 'delete' ? null : typeof checked === 'string' ? null : checked
   const preview =
     confirming && (target.mode === 'delete' || next)
-      ? previewChange(host.execution.risk.data(), next, { accountId: account.id, kind })
+      ? previewChange(view.limits, next, { accountId: account.id, kind })
       : null
-  const probe =
-    next && preview?.immediate ? host.execution.risk.probe(account.id, next, view.enforced ? undefined : prices) : null
+  // 「设了以后马上会越限」的提醒：问服务里的风控，如果设了这条限额现在的使用度是多少（异步，问到之前不显示）
+  const probeKey = next && preview?.immediate ? JSON.stringify(next) : ''
+  const [probed, setProbed] = useState<{ key: string; status: RiskLimitStatus | null }>({ key: '', status: null })
+  const askProbe = useEffectEvent(async () => {
+    const answer = await host.execution.risk.probe(account.id, next!)
+    return answer.ok && 'status' in answer ? answer.status : null
+  })
+  useEffect(() => {
+    if (probeKey === '') return
+    let current = true
+    void askProbe().then((status) => {
+      if (current) setProbed({ key: probeKey, status })
+    })
+    return () => {
+      current = false
+    }
+  }, [probeKey])
+  const probe = probeKey !== '' && probed.key === probeKey ? probed.status : null
 
   const hasPending = view.pending.some((item) => item.key === `${kind}@${account.id}`)
   const noChange = preview?.change === 'same' && !hasPending
 
-  const submit = () => {
-    const result = host.riskAction(
-      target.mode === 'delete'
-        ? { type: 'limit.delete', accountId: account.id, kind, confirmed: true }
-        : { type: 'limit.set', limit: next!, confirmed: true },
-    )
-    if (!result.ok) return setMessage(result.message)
-    onDone(result.message)
-    onClose()
+  const [busy, setBusy] = useState(false)
+  const submit = async () => {
+    setBusy(true)
+    try {
+      const result = await host.riskAction(
+        target.mode === 'delete'
+          ? { type: 'limit.delete', accountId: account.id, kind, confirmed: true }
+          : { type: 'limit.set', limit: next!, confirmed: true },
+      )
+      if (!result.ok) return setMessage(result.message)
+      onDone(result.message)
+      onClose()
+    } finally {
+      setBusy(false)
+    }
   }
 
   return confirming ? (
@@ -187,7 +206,7 @@ function LimitForm({
       <div className="k-dlg-foot kc-ll-foot">
         {target.mode === 'edit' && <Button onClick={() => setConfirming(false)}>返回修改</Button>}
         <Button onClick={onClose}>取消</Button>
-        <Button variant={target.mode === 'delete' ? 'danger' : 'primary'} disabled={noChange} onClick={submit}>
+        <Button variant={target.mode === 'delete' ? 'danger' : 'primary'} disabled={noChange || busy} onClick={submit}>
           {target.mode === 'delete' ? '确认删除' : '确认设置'}
         </Button>
       </div>

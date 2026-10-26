@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Indicator scripts can draw their own candles.** A script output can now be drawn as candles in a sub-chart or on the price chart, for example Heikin Ashi bars: the output holds the close and three hidden outputs hold the open, high and low. Candles are green when the close is at or above the open and red below, like the main chart, or each bar can take a colour from a palette you set in the layer's style settings. A bar that is missing any of the four values is not drawn."
+time: 2026-10-26T23:30:00Z

@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 import type { DrawingKind } from '@katanaview/chart'
 import { OVERLAY_SPECS } from '../packages/chart/src/drawings/specs'
 import { DRAWING_GROUPS, MEASURE_GROUP } from '../src/panels/chart/drawings'
-import { change, near, openChart, scan, steady } from './chart-pixels'
+import { change, expectSame, near, openChart, remember as rememberCanvas, scan, steady } from './chart-pixels'
+import { SIM1, openPanel } from './support'
 
 // 绘图工具（#156）：绘图栏拿起工具，在图上单击落点画出来；选中后 Delete 删掉，Esc 放下工具。
 // 绘图的默认颜色是 TradingView 出厂的蓝（#2962ff），画在主层画布上；K 线、网格、坐标轴都不是这个颜色。
@@ -164,7 +165,13 @@ test('chart-drawing-text-blur', async ({ page }) => {
 // 表格（#1038）：落一个 3×3 的表，点已选中表格的一格编辑，Tab 换格，上方的小按钮增删行列。
 // 表格文字默认 #dbdbdb，画在主层画布上；存档里的单元格从面板收到的 drawings 动作里读。
 
-type Saved = { kind: string; text?: string; style: { tableCells?: string[][] }; image?: { name: string } }
+type Saved = {
+  kind: string
+  points?: unknown[]
+  text?: string
+  style: { tableCells?: string[][] }
+  image?: { name: string }
+}
 const saved = (page: Page) =>
   page.evaluate(() => {
     const last = window.panelHarness.actions.filter((action) => action.type === 'drawings').at(-1)
@@ -333,11 +340,46 @@ const changed = (page: Page) =>
     return count
   })
 
-// 用例按引擎的种类来，不按清单来：点几下就落的种类（不是手绘、变长折线、文字，也不是图片、表格）每种一个用例，
-// 到绘图栏里按 kind 找这个工具；清单里少了哪种，对应的用例就红。font-icon 要先在图标选择器里选图标，留给 #1041。
+// 用例按引擎的种类来，不按清单来：能在绘图栏里画的种类每种一个用例（点几下就落的、按住画的画笔类、双击结束的折线类），
+// 到绘图栏里按 kind 找这个工具；清单里少了哪种，对应的用例就红。文字类、图片、表格各有专门的用例，font-icon 要先在字形面板里挑图标，它的用例在下面（chart-drawing-emoji、chart-drawing-icon-tab）。
 const rail = [...DRAWING_GROUPS, MEASURE_GROUP]
 const needsMore = (spec: (typeof OVERLAY_SPECS)[DrawingKind]) =>
-  spec.variableLength || spec.freehand || spec.textEditable || ['image', 'table', 'font-icon'].includes(spec.kind)
+  spec.textEditable || ['image', 'table', 'font-icon'].includes(spec.kind)
+/** 画笔类按住拖过这么多个点；变长的先逐点单击这么多个点，再在最后一个点的旁边双击结束（#1056）。 */
+const STROKE_POINTS = 4
+const CLICKED_POINTS = 3
+// 离右缘远一点：十字线在右缘挂着「添加告警」的小按钮，压在它上面双击，点击会落到按钮上。
+const DOUBLE_CLICK_AT = { x: 400, y: 160 }
+
+/** 按这种工具的手势在图上画一笔：返回摆过的点（含双击的那一点）。 */
+async function gesture(page: Page, spec: (typeof OVERLAY_SPECS)[DrawingKind]) {
+  if (spec.freehand) {
+    const points = placements(STROKE_POINTS)
+    const box = (await page.locator('.kc-live-chart').boundingBox())!
+    await page.mouse.move(box.x + points[0].x, box.y + points[0].y)
+    await page.mouse.down()
+    for (const point of points.slice(1)) await page.mouse.move(box.x + point.x, box.y + point.y, { steps: 8 })
+    await page.mouse.up()
+    await steady(page)
+    return points
+  }
+  if (spec.variableLength) {
+    const points = placements(CLICKED_POINTS)
+    for (const point of points) await plotClick(page, point.x, point.y)
+    const box = (await page.locator('.kc-live-chart').boundingBox())!
+    await page.mouse.dblclick(box.x + DOUBLE_CLICK_AT.x, box.y + DOUBLE_CLICK_AT.y)
+    await steady(page)
+    return [...points, DOUBLE_CLICK_AT]
+  }
+  const points = placements(spec.pointCount)
+  for (const point of points) await plotClick(page, point.x, point.y)
+  return points
+}
+
+/** 拿起工具后图表上的落点提示：画笔类按住画，变长的双击结束，其余单击落点。 */
+const hintOf = (spec: (typeof OVERLAY_SPECS)[DrawingKind]) =>
+  spec.freehand ? '按住拖动画' : spec.variableLength ? '双击结束' : '单击图表落点'
+
 for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item))) {
   test(`chart-drawing-tool-${spec.kind}`, async ({ page }) => {
     const group = rail.find((item) => item.tools.some((candidate) => candidate.kind === spec.kind))
@@ -346,9 +388,13 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
     if (!group || !tool) return
     await openChart(page, { showDrawingRail: true })
 
-    const points = placements(spec.pointCount)
-    const xs = points.map((point) => point.x)
-    const ys = points.map((point) => point.y)
+    const expected = spec.freehand
+      ? placements(STROKE_POINTS)
+      : spec.variableLength
+        ? [...placements(CLICKED_POINTS), DOUBLE_CLICK_AT]
+        : placements(spec.pointCount)
+    const xs = expected.map((point) => point.x)
+    const ys = expected.map((point) => point.y)
     await remember(page, {
       x0: Math.max(0, Math.min(...xs) - 50),
       y0: Math.max(0, Math.min(...ys) - 50),
@@ -362,20 +408,104 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
       .hover()
     await page.getByRole('menuitem', { name: new RegExp(`^${escape(tool.name)}(\\s|$)`) }).click()
     await expect(page.getByRole('menu')).toHaveCount(0)
-    await expect(page.locator('.kc-chart-armed')).toContainText('单击图表落点')
-    for (const point of points) await plotClick(page, point.x, point.y)
+    await expect(page.locator('.kc-chart-armed')).toContainText(hintOf(spec))
+    await gesture(page, spec)
 
-    // 点够了工具自己放下；图上多了像素，对象树里多了一项。
+    // 画完工具自己放下；图上多了像素，对象树里多了一项。
     await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
     expect(await changed(page)).toBeGreaterThan(0)
     // 对象树（图表菜单里的「对象树…」）的绘图一栏里多了这一项。
     const box = (await page.locator('.kc-live-chart').boundingBox())!
-    await page.mouse.click(box.x + 520, box.y + 40, { button: 'right' })
+    // 选中的图形有编辑条浮在绘图区上方，原来的点位（右上）可能被它压住：右键点在绘图区下半部的空白处。
+    // 菜单里只有图表自己的一个「对象树…」（画图那一节不再放）。
+    await page.mouse.click(box.x + 40, box.y + 300, { button: 'right' })
+    await expect(page.getByRole('menuitem', { name: '对象树…' })).toHaveCount(1)
     await page.getByRole('menuitem', { name: '对象树…' }).click()
     const tree = page.getByRole('dialog', { name: '对象树' }).getByRole('region', { name: '绘图' })
     await expect(tree.getByRole('button', { name: tool.name, exact: true })).toHaveCount(1)
   })
 }
+
+const ARROW_NAMES = { up: '上箭头标记', down: '下箭头标记', left: '左箭头标记', right: '右箭头标记' }
+// 箭头标记四个方向（#690）：箭尖在落点，箭身在反方向，画布像素的朝向各不相同。
+// 落点 (300, 200) 四周各量 12–36px 的一条带：上箭头只在落点下方多出像素，下箭头只在上方，左箭头只在右方，右箭头只在左方。
+const ARROW_AREA = { x0: 240, y0: 140, x1: 360, y1: 260 }
+const arrowSides = (page: Page) =>
+  page.evaluate((area) => {
+    const w = window as unknown as { before: Uint8ClampedArray; read: () => Uint8ClampedArray }
+    const now = w.read()
+    const canvas = document.querySelectorAll<HTMLCanvasElement>('#pane .kc-live-chart canvas')[0]
+    const scale = canvas.width / canvas.getBoundingClientRect().width
+    const width = Math.round((area.x1 - area.x0) * scale)
+    const sides = { up: 0, down: 0, left: 0, right: 0 }
+    for (let at = 0; at < now.length; at += 4) {
+      if (now[at] === w.before[at] && now[at + 1] === w.before[at + 1] && now[at + 2] === w.before[at + 2]) continue
+      const px = (at / 4) % width
+      const py = Math.floor(at / 4 / width)
+      const dx = area.x0 + px / scale - 300
+      const dy = area.y0 + py / scale - 200
+      // 只数落在对侧带宽（离落点 12px 以外、垂直方向 8px 以内）的像素，落点附近的箭尖不数。
+      if (Math.abs(dx) <= 8 && dy > 12) sides.down++
+      if (Math.abs(dx) <= 8 && dy < -12) sides.up++
+      if (Math.abs(dy) <= 8 && dx > 12) sides.right++
+      if (Math.abs(dy) <= 8 && dx < -12) sides.left++
+    }
+    return sides
+  }, ARROW_AREA)
+
+for (const dir of ['up', 'down', 'left', 'right'] as const) {
+  test(`chart-drawing-arrow-mark-${dir}-points-${dir}`, async ({ page }) => {
+    await openChart(page, { showDrawingRail: true })
+    await remember(page, ARROW_AREA)
+    await page.getByRole('button', { name: /^标记：/ }).hover()
+    await page.getByRole('menuitem', { name: new RegExp(`^${ARROW_NAMES[dir]}(\\s|$)`) }).click()
+    await plotClick(page, 300, 200)
+    await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+    // 十字线跟着鼠标，挪到别处，免得它的横线算进落点两侧。
+    const box = (await page.locator('.kc-live-chart').boundingBox())!
+    await page.mouse.move(box.x + 30, box.y + 320)
+    await steady(page)
+    const sides = await arrowSides(page)
+    // 箭身所在的一侧在箭尖的反方向：up 的身子在下方，left 的身子在右方。
+    const bodySide = { up: 'down', down: 'up', left: 'right', right: 'left' }[dir] as keyof typeof sides
+    const tipSide = dir
+    expect(sides[bodySide], JSON.stringify(sides)).toBeGreaterThan(20)
+    expect(sides[tipSide], JSON.stringify(sides)).toBe(0)
+  })
+}
+
+// 按住画与双击结束的存档（#1056）：画笔拖出的笔迹是一串点，不是两个端点；折线逐点单击后双击才落下，落下的顶点数对得上，
+// 双击之前存档里还没有它。
+test('chart-drawing-brush-stroke', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  await page.getByRole('button', { name: /^形状：/ }).hover()
+  await page.getByRole('menuitem', { name: '画笔', exact: true }).click()
+  await gesture(page, OVERLAY_SPECS.brush)
+  const [stroke] = await saved(page)
+  expect(stroke.kind).toBe('brush')
+  expect(stroke.points?.length).toBeGreaterThan(STROKE_POINTS)
+  expect(await objectNames(page)).toEqual(['画笔'])
+})
+
+test('chart-drawing-polyline-double-click', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  await page.getByRole('button', { name: /^形状：/ }).hover()
+  await page.getByRole('menuitem', { name: '折线', exact: true }).click()
+  for (const point of placements(CLICKED_POINTS)) await plotClick(page, point.x, point.y)
+  // 双击之前只是预览，还没落下；提示还在。
+  await expect(page.locator('.kc-chart-armed')).toContainText('双击结束')
+  expect(await saved(page)).toEqual([])
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  await page.mouse.dblclick(box.x + DOUBLE_CLICK_AT.x, box.y + DOUBLE_CLICK_AT.y)
+  await steady(page)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  // 双击是用来结束折线的，不能顺手又把它的设置窗打开。
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const [line] = await saved(page)
+  expect(line.kind).toBe('polyline')
+  expect(line.points).toHaveLength(CLICKED_POINTS + 1)
+  expect(await objectNames(page)).toEqual(['折线'])
+})
 
 // 选中绘图的编辑条（#1039，照 OpenTrader 的 SelectedToolbar）：画一条趋势线，画完它是选中的，编辑条出现；
 // 从颜色面板挑色块、从线宽菜单挑档位，画布上那条线的像素跟着变；删除后线没了、对象树少一项。
@@ -521,6 +651,395 @@ test('chart-drawing-edit-bar-template', async ({ page }) => {
   expect((await scan(page, 0, whole, RED)).hits).toBe(0)
 })
 
+// 多选后批量改样式（#693）：画两条线，Shift 点选加选，编辑条对两条一起改；每条线旁边的像素都要变。
+
+const around2 = { x0: 290, y0: 295, x1: 310, y1: 325 }
+
+/** 把指针挪到 (x, y) 再等一帧：命中测试跟着指针移动更新，直接点会用上一次悬停的结果。 */
+async function hoverPlot(page: Page, x: number, y: number) {
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  await page.mouse.move(box.x + x - 20, box.y + y)
+  await page.mouse.move(box.x + x, box.y + y, { steps: 4 })
+  await steady(page)
+  return box
+}
+
+async function drawTwoLinesSelected(page: Page) {
+  await drawTrendLine(page) // (150,250) → (450,120)，中点 (300,185)
+  await page.getByRole('button', { name: '线条 · 通道：趋势线', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '趋势线', exact: true }).click()
+  await plotClick(page, 150, 330)
+  await plotClick(page, 450, 290) // 中点 (300,310)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  // 现在只选中第二条；按住 Shift 点第一条加选。
+  const box = await hoverPlot(page, 300, 185)
+  await page.keyboard.down('Shift')
+  await page.mouse.click(box.x + 300, box.y + 185)
+  await page.keyboard.up('Shift')
+  await steady(page)
+}
+
+test('chart-drawing-multi-select-edit-bar-style', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 }) // 颜色面板比默认视口矮的高
+  await openChart(page, { showDrawingRail: true })
+  await drawTwoLinesSelected(page)
+  const bar = editBar(page)
+  await expect(bar).toBeVisible()
+  expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
+  expect((await scan(page, 0, around2, BLUE)).hits).toBeGreaterThan(0)
+  // 模板和设置只管单个，多选时不出现。
+  await expect(bar.getByRole('button', { name: '模板', exact: true })).toHaveCount(0)
+  await expect(bar.getByRole('button', { name: '设置', exact: true })).toHaveCount(0)
+
+  // 改色：两条线都变红。
+  await bar.getByRole('button', { name: '线条颜色', exact: true }).click()
+  await page.getByRole('button', { name: '#F23645', exact: true }).click()
+  await steady(page)
+  for (const box of [around, around2]) {
+    expect((await scan(page, 0, box, RED)).hits).toBeGreaterThan(0)
+    expect((await scan(page, 0, box, BLUE)).hits).toBe(0)
+  }
+
+  // 线宽：4px 比 2px 的红色像素多出一半以上，两条都是。
+  const thin = [(await scan(page, 0, around, RED)).hits, (await scan(page, 0, around2, RED)).hits]
+  await bar.getByRole('button', { name: '线宽', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: '4px', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, around, RED)).hits).toBeGreaterThan(thin[0] * 1.5)
+  expect((await scan(page, 0, around2, RED)).hits).toBeGreaterThan(thin[1] * 1.5)
+
+  // 线型：虚线，两条的红色像素都少一截。
+  const thick = [(await scan(page, 0, whole, RED)).hits]
+  await bar.getByRole('button', { name: '线型', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: '虚线', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, RED)).hits).toBeLessThan(thick[0] * 0.85)
+
+  // 锁定作用在整个选中：删除按钮灰着；解锁后删除，两条都没了。
+  await bar.getByRole('button', { name: '锁定', exact: true }).click()
+  await expect(bar.getByRole('button', { name: '删除', exact: true })).toBeDisabled()
+  await bar.getByRole('button', { name: '解锁', exact: true }).click()
+  await bar.getByRole('button', { name: '删除', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, RED)).hits).toBe(0)
+  await expect(editBar(page)).toHaveCount(0)
+})
+
+// 鼠标中键点画图删除（#693，照 TradingView）：点在空白处什么也不做，点在线上线就没了；锁定的线不删。
+
+test('chart-drawing-middle-click-deletes', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 })
+  await openChart(page, { showDrawingRail: true })
+  await drawTrendLine(page)
+  await plotClick(page, 300, 300) // 取消选中
+  expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
+
+  // 空白处中键：线还在。
+  let box = await hoverPlot(page, 300, 300)
+  await page.mouse.click(box.x + 300, box.y + 300, { button: 'middle' })
+  await steady(page)
+  expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
+
+  // 锁定的线中键点不掉。
+  box = await hoverPlot(page, 300, 185)
+  await page.mouse.click(box.x + 300, box.y + 185) // 选中它，出编辑条
+  await editBar(page).getByRole('button', { name: '锁定', exact: true }).click()
+  box = await hoverPlot(page, 300, 185)
+  await page.mouse.click(box.x + 300, box.y + 185, { button: 'middle' })
+  await steady(page)
+  expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
+  await editBar(page).getByRole('button', { name: '解锁', exact: true }).click()
+
+  // 解锁以后中键点在线上：线没了，编辑条跟着收起。
+  box = await hoverPlot(page, 300, 185)
+  await page.mouse.click(box.x + 300, box.y + 185, { button: 'middle' })
+  await steady(page)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
+  await expect(editBar(page)).toHaveCount(0)
+  expect(await objectNames(page)).toEqual([])
+})
+
+// 复制、粘贴、克隆（#1041，照 OpenTrader）：图旁边挂着对象树，数它的绘图行；克隆把价格错开 0.5%，画布上多一条线。
+
+const treeRows = (page: Page) => page.locator('#pane2').getByRole('region', { name: '绘图' }).locator('.kc-object-row')
+
+async function openWithTree(page: Page) {
+  await page.setViewportSize({ width: 900, height: 700 })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    group: 'A',
+    settings: { showDrawingRail: true },
+    width: 640,
+    height: 400,
+    peer: { kind: 'objects', group: 'A' },
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+  await page.evaluate(() => window.panelHarness.settle())
+  await steady(page)
+}
+
+async function rightClickLine(page: Page) {
+  // 点对象树里的按钮时测试台的页面会横向滚动（图表和对象树并排、比视口宽）：复位，再按图当下的位置算坐标。
+  await page.evaluate(() => window.scrollTo(0, 0))
+  // 趋势线 (150,250) → (450,120) 的中点。
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  // 先把指针移过去：命中测试跟着指针移动更新，直接点会用上一次悬停的结果。
+  await page.mouse.move(box.x + 280, box.y + 200)
+  await page.mouse.move(box.x + 300, box.y + 185, { steps: 4 })
+  await steady(page)
+  await page.mouse.click(box.x + 300, box.y + 185, { button: 'right' })
+  await steady(page)
+}
+
+test('chart-drawing-copy-paste-clone-keys', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  await expect(treeRows(page)).toHaveCount(1)
+  const one = (await scan(page, 0, whole, BLUE)).hits
+  expect(one).toBeGreaterThan(0)
+
+  // Ctrl+C、Ctrl+V：同样多一项（粘贴落在同样的时间和价格上，和原来重合）。
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('Control+KeyC')
+  await page.keyboard.press('Control+KeyV')
+  await steady(page)
+  await expect(treeRows(page)).toHaveCount(2)
+
+  // Ctrl+D：再克隆选中的（粘贴出来的那条），价格错开，画布上多一条线。
+  await page.keyboard.press('Control+KeyD')
+  await steady(page)
+  await expect(treeRows(page)).toHaveCount(3)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBeGreaterThan(one * 1.6)
+})
+
+test('chart-drawing-keys-leave-the-browser-alone-without-selection', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  await plotClick(page, 300, 300) // 点空白处取消选中
+  await page.locator('.kc-chart-plot').focus()
+  // 没有选中的绘图：Ctrl+D、Ctrl+V 不拦（加书签、粘贴留给浏览器），对象树也不多。
+  const prevented = await page.evaluate(
+    () =>
+      new Promise<boolean[]>((resolve) => {
+        const seen: boolean[] = []
+        const on = (event: KeyboardEvent) => seen.push(event.defaultPrevented)
+        // 冒泡阶段最后一个听的（window）：React 的处理已经跑完。
+        window.addEventListener('keydown', on)
+        for (const code of ['KeyD']) {
+          document.activeElement?.dispatchEvent(
+            new KeyboardEvent('keydown', { code, key: 'd', ctrlKey: true, bubbles: true, cancelable: true }),
+          )
+        }
+        window.removeEventListener('keydown', on)
+        resolve(seen)
+      }),
+  )
+  expect(prevented).toEqual([false])
+  await expect(treeRows(page)).toHaveCount(1)
+})
+
+test('chart-drawing-context-menu-clone', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  await plotClick(page, 300, 300) // 取消选中：右键点在线上要自己选中它
+  await expect(editBar(page)).toHaveCount(0)
+  const one = (await scan(page, 0, whole, BLUE)).hits
+
+  // 右键点在线上：菜单最前面是画图那一节，后面接图表自己的项。
+  await rightClickLine(page)
+  const menu = page.getByRole('menu', { name: '图表菜单' })
+  await expect(menu.getByRole('menuitem', { name: /^克隆(?!图表)/ })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: '重置图表视图' })).toBeVisible()
+
+  // 绘图设置…打开这条线的设置窗（和编辑条的齿轮、双击是同一个入口）。
+  await menu.getByRole('menuitem', { name: '绘图设置…', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: '趋势线' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: '趋势线' })).toHaveCount(0)
+
+  // 克隆：对象树多一项，画布上多一条线。
+  await rightClickLine(page)
+  await menu.getByRole('menuitem', { name: /^克隆(?!图表)/ }).click()
+  await steady(page)
+  await expect(treeRows(page)).toHaveCount(2)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBeGreaterThan(one * 1.6)
+
+  // 右键点在空白处：没有画图那一节。
+  await page.keyboard.press('Escape')
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  await page.mouse.click(box.x + 560, box.y + 340, { button: 'right' })
+  await expect(
+    page.getByRole('menu', { name: '图表菜单' }).getByRole('menuitem', { name: /^克隆(?!图表)/ }),
+  ).toHaveCount(0)
+})
+
+test('chart-drawing-context-menu-lock-hide-delete', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  const one = (await scan(page, 0, whole, BLUE)).hits
+  const menu = page.getByRole('menu', { name: '图表菜单' })
+
+  // 锁定：菜单这一项变成「解锁」，对象树里这一行也是锁着的；删除灰着。
+  await rightClickLine(page)
+  await menu.getByRole('menuitem', { name: '锁定', exact: true }).click()
+  await rightClickLine(page)
+  await expect(menu.getByRole('menuitem', { name: '解锁', exact: true })).toBeVisible()
+  await expect(menu.getByRole('menuitem', { name: /^删除/ })).toBeDisabled()
+  await menu.getByRole('menuitem', { name: '解锁', exact: true }).click()
+
+  // 隐藏：线的像素消失。
+  await rightClickLine(page)
+  await menu.getByRole('menuitem', { name: '隐藏', exact: true }).click()
+  await steady(page)
+  expect(one).toBeGreaterThan(0)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
+  await expect(treeRows(page)).toHaveCount(1)
+  await page.locator('#pane2').getByRole('button', { name: '显示', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBeGreaterThan(0)
+
+  // 删除：线没了，对象树少一项。
+  await steady(page)
+  await rightClickLine(page)
+  await menu.getByRole('menuitem', { name: /^删除/ }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
+  await expect(treeRows(page)).toHaveCount(0)
+})
+
+test('chart-drawing-context-menu-order', async ({ page }) => {
+  // 两条一模一样的线重叠：先画的蓝，后画的改成红盖在上面；右键点到的是上面的红线，「置于底层」以后蓝线露出来。
+  await openWithTree(page)
+  const menu = page.getByRole('menu', { name: '图表菜单' })
+  await drawTrendLine(page)
+  await drawTrendLine(page)
+  await editBar(page).getByRole('button', { name: '线条颜色', exact: true }).click()
+  await page.getByRole('button', { name: '#F23645', exact: true }).click()
+  await steady(page)
+  await expect(treeRows(page)).toHaveCount(2)
+  const onTop = { blue: (await scan(page, 0, around, BLUE)).hits, red: (await scan(page, 0, around, RED)).hits }
+  expect(onTop.red).toBeGreaterThan(0)
+  expect(onTop.blue).toBe(0)
+
+  await rightClickLine(page)
+  await menu.getByRole('menuitem', { name: '层次', exact: true }).click()
+  await page.getByRole('menuitem', { name: '置于底层', exact: true }).click()
+  await steady(page)
+  const flipped = { blue: (await scan(page, 0, around, BLUE)).hits, red: (await scan(page, 0, around, RED)).hits }
+  expect(flipped.blue).toBeGreaterThan(0)
+  expect(flipped.red).toBe(0)
+})
+
+// 画图管理（#691）：绘图栏底部的锁定全部、隐藏全部、删除全部。
+
+test('chart-drawing-rail-lock-hide-remove-all', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  await page.getByRole('button', { name: '线条 · 通道：趋势线', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '趋势线', exact: true }).click()
+  await plotClick(page, 150, 120)
+  await plotClick(page, 450, 250)
+  await expect(treeRows(page)).toHaveCount(2)
+  const both = (await scan(page, 0, whole, BLUE)).hits
+  expect(both).toBeGreaterThan(0)
+  const rail = page.getByRole('navigation', { name: '绘图栏' })
+
+  // 隐藏全部绘图：画布上的画图像素没了，再点恢复。
+  await rail.getByRole('button', { name: '隐藏', exact: true }).click()
+  await page.getByRole('menuitemcheckbox', { name: '隐藏绘图', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
+  await rail.getByRole('button', { name: '隐藏', exact: true }).click()
+  await page.getByRole('menuitemcheckbox', { name: '隐藏绘图', exact: true }).click()
+  await steady(page)
+  // 选中的线多画锚点，像素数不会逐个一样：恢复到九成以上。
+  expect((await scan(page, 0, whole, BLUE)).hits).toBeGreaterThan(both * 0.9)
+
+  // 锁定全部：开着时删除全部灰着（跟 Delete 键一样不删锁住的）；解锁后才能删。
+  await rail.getByRole('button', { name: '锁定全部绘图', exact: true }).click()
+  await rail.getByRole('button', { name: '清除', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: /^删除全部绘图/ })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await rail.getByRole('button', { name: '锁定全部绘图', exact: true }).click()
+
+  // 删除全部：对象树里没有绘图，画布上像素没了。
+  await rail.getByRole('button', { name: '清除', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^删除全部绘图/ }).click()
+  await steady(page)
+  await expect(treeRows(page)).toHaveCount(0)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
+})
+
+// 图标与表情（#1041，照 OpenTrader 的 Font Icons）：绘图栏的「图标与表情」组，点开字形面板挑一个，单击图表落点。
+
+/** 主层画布上这块区域（CSS 像素）的像素内容，拼成一个字符串：前后不一样就是这块区域里画了东西。 */
+const pixels = (page: Page, box: { x0: number; y0: number; x1: number; y1: number }) =>
+  page.evaluate((b) => {
+    const el = document.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')[0]
+    const scale = el.width / el.getBoundingClientRect().width
+    const data = el
+      .getContext('2d')!
+      .getImageData(
+        Math.round(b.x0 * scale),
+        Math.round(b.y0 * scale),
+        Math.round((b.x1 - b.x0) * scale),
+        Math.round((b.y1 - b.y0) * scale),
+      ).data
+    let hash = 0
+    for (let i = 0; i < data.length; i++) hash = (hash * 31 + data[i]) | 0
+    return `${data.length}:${hash}`
+  }, box)
+
+test('chart-drawing-emoji', async ({ page }) => {
+  await openWithTree(page)
+  await rememberCanvas(page, 'empty')
+  const spot = { x0: 270, y0: 160, x1: 330, y1: 240 }
+  const far = { x0: 500, y0: 300, x1: 560, y1: 380 }
+  const before = { spot: await pixels(page, spot), far: await pixels(page, far) }
+
+  // 悬停展开组菜单挑「表情」：字形面板在表情页打开，挑一个火箭，面板收起，工具拿起来等着落点。
+  await page.getByRole('button', { name: '图标与表情：图标', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '表情', exact: true }).click()
+  const picker = page.getByRole('dialog', { name: '图标与表情' })
+  await expect(picker).toBeVisible()
+  await expect(picker.getByRole('tab', { name: '表情', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await picker.getByRole('button', { name: '旅行与地点', exact: true }).click()
+  await picker.getByRole('button', { name: '🚀', exact: true }).click()
+  await expect(picker).toHaveCount(0)
+  await expect(page.locator('.kc-chart-armed')).toContainText('表情')
+  await plotClick(page, 300, 200)
+
+  // 落点处画布上有了表情的像素（落点附近原来是 K 线和网格，多出来的是 72px 的火箭），对象树多一项。
+  await expect(treeRows(page)).toHaveCount(1)
+  await steady(page)
+  expect(await pixels(page, spot)).not.toBe(before.spot)
+  expect(await pixels(page, far)).toBe(before.far)
+
+  // 隐藏全部绘图：回到没有表情时的画布，逐像素一样；再显示，表情回来。
+  const rail = page.getByRole('navigation', { name: '绘图栏' })
+  await rail.getByRole('button', { name: '隐藏', exact: true }).click()
+  await page.getByRole('menuitemcheckbox', { name: '隐藏绘图', exact: true }).click()
+  await expectSame(page, 'empty', [0])
+})
+
+test('chart-drawing-icon-tab', async ({ page }) => {
+  await openWithTree(page)
+  // 点组按钮（组的第一个工具是图标）：字形面板直接在图标页，有类别条（贴图页没有）。
+  await page.getByRole('button', { name: '图标与表情：图标', exact: true }).click()
+  const picker = page.getByRole('dialog', { name: '图标与表情' })
+  await expect(picker.getByRole('tab', { name: '图标', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(picker.getByRole('button', { name: '箭头', exact: true })).toBeVisible()
+  await picker.getByRole('tab', { name: '贴图', exact: true }).click()
+  await expect(picker.getByRole('button', { name: '箭头', exact: true })).toHaveCount(0)
+  // Esc 关面板，不拿工具。
+  await page.keyboard.press('Escape')
+  await expect(picker).toHaveCount(0)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+})
+
 // 画图设置窗（#1040，照 OpenTrader 的 SettingsDialog）：双击绘图、编辑条齿轮、对象树三处能打开；
 // 样式页的斐波那契档位勾、坐标页的价格、可见性页的按周期显示，都要改到画布上的像素。
 
@@ -621,4 +1140,168 @@ test('chart-drawing-settings-visibility', async ({ page }) => {
   await change(page, { timeframe: 'H1' })
   // 线钉在时间和价格上，换了周期位置会变：数整张图。
   expect((await scan(page, 0, whole, BLUE)).hits).toBeGreaterThan(0)
+})
+
+// 锚定到窗格（#689）：文字、图钉、表格的右键菜单与编辑条「更多」里的开关。锚定后文字跟窗格位置走，平移图表它不动；取消后跟着 K 线走。
+// 趋势线不能锚定，菜单里没有这一项。
+
+/** 在绘图区按下拖：水平方向拖 dx 像素（起点避开文字），松手后等画布稳。返回最后一根 K 线的横坐标。 */
+async function dragPlot(page: Page, dx: number) {
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  const y = box.y + 330
+  const x = box.x + 450
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + dx, y, { steps: 10 })
+  await page.mouse.up()
+  await steady(page)
+  return lastBarX(page)
+}
+
+const lastBarX = (page: Page) =>
+  page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    return chart.timeToCoordinate(bars[bars.length - 1].time)
+  })
+
+async function rightClickText(page: Page, at: { x0: number; y0: number; x1: number; y1: number }) {
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  const x = box.x + (at.x0 + at.x1) / 2
+  const y = box.y + (at.y0 + at.y1) / 2
+  await page.mouse.move(x - 10, y)
+  await page.mouse.move(x, y, { steps: 4 })
+  await steady(page)
+  await page.mouse.click(x, y, { button: 'right' })
+  await steady(page)
+}
+
+test('chart-drawing-anchor-to-pane', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  await pickText(page, '文本')
+  await plotClick(page, 300, 200)
+  await page.keyboard.type('ABC')
+  await page.keyboard.press('Enter')
+  await steady(page)
+  const placed = await scan(page, 0, TEXT_AREA, BLUE)
+  expect(placed.hits).toBeGreaterThan(20)
+
+  // 取消选中后读字的像素（选中时的锚点方块也是蓝的）。
+  await plotClick(page, 540, 330)
+  const before = await scan(page, 0, TEXT_AREA, BLUE)
+  expect(before.hits).toBeGreaterThan(20)
+
+  // 右键 › 锚定到窗格：菜单里有这一项、没勾；点了以后字还在原处。
+  const menu = page.getByRole('menu', { name: '图表菜单' })
+  await rightClickText(page, before)
+  const entry = menu.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true })
+  await expect(entry).toBeVisible()
+  await expect(entry).toHaveAttribute('aria-checked', 'false')
+  await entry.click()
+  await plotClick(page, 540, 330)
+  expect(await scan(page, 0, TEXT_AREA, BLUE)).toEqual(before)
+
+  // 横向拖动图表：K 线真的挪了，字的像素逐个一样。
+  const barBefore = await lastBarX(page)
+  const barAfter = await dragPlot(page, -120)
+  expect(Math.abs(barAfter! - barBefore!)).toBeGreaterThan(60)
+  expect(await scan(page, 0, TEXT_AREA, BLUE)).toEqual(before)
+
+  // 再开右键菜单：这一项是勾着的；取消锚定后再拖，字跟着 K 线走开。
+  await rightClickText(page, before)
+  await expect(menu.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await menu.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true }).click()
+  await plotClick(page, 540, 330)
+  // 取消锚定落回最近的 K 线（TradingView 的 setPoint：落在屏幕点上或左边的那根），所以最多挪一根 K 线的宽。
+  const row = { x0: 0, y0: 180, x1: 600, y1: 230 }
+  const back = await scan(page, 0, row, BLUE)
+  expect(Math.abs(back.x0 - before.x0)).toBeLessThanOrEqual(12)
+  await dragPlot(page, 120)
+  const moved = await scan(page, 0, row, BLUE)
+  expect(moved.hits).toBeGreaterThan(20)
+  expect(moved.x0 - back.x0).toBeGreaterThan(60)
+})
+
+test('chart-drawing-anchor-more-menu-and-trend-line', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  await pickText(page, '文本')
+  await plotClick(page, 300, 200)
+  await page.keyboard.type('ABC')
+  await page.keyboard.press('Enter')
+  await steady(page)
+  // 刚画好的文字是选中的：编辑条「更多」里有锚定到窗格，点了就勾上。
+  await editBar(page).getByRole('button', { name: '更多', exact: true }).click()
+  const entry = page.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true })
+  await expect(entry).toHaveAttribute('aria-checked', 'false')
+  await entry.click()
+  await editBar(page).getByRole('button', { name: '更多', exact: true }).click()
+  await expect(page.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await page.keyboard.press('Escape')
+})
+
+test('chart-drawing-anchor-not-offered-on-trend-line', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  await editBar(page).getByRole('button', { name: '更多', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: '对象树…' })).toBeVisible()
+  await expect(page.getByRole('menuitemcheckbox', { name: '锚定到窗格' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await rightClickLine(page)
+  const menu = page.getByRole('menu', { name: '图表菜单' })
+  await expect(menu.getByRole('menuitem', { name: '绘图设置…', exact: true })).toBeVisible()
+  await expect(menu.getByRole('menuitemcheckbox', { name: '锚定到窗格' })).toHaveCount(0)
+})
+
+// 弱磁吸的吸附范围（#840）：设置 › 绘图「磁吸范围」。水平线单击一下就落在一个价上，横线画在哪一行像素上就是落点吸没吸：
+// 离最近的开高低收 30px 处落点，范围 20 时横线画在指针那一行，改成 60 后同一处落点吸到那个价位的一行。
+test('chart-drawing-magnet-radius', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true, magnet: 'weak', magnetRadius: 20 })
+  // 从右数第 20 根：它最高价（或最低价）的纵坐标，指针放在离它 30px 处，这一根的开高低收没有更近的。
+  const spot = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    const bar = bars[bars.length - 20]
+    return {
+      x: chart.timeToCoordinate(bar.time)!,
+      high: chart.priceToCoordinate(bar.high)!,
+      low: chart.priceToCoordinate(bar.low)!,
+    }
+  })
+  const aimed = spot.high - 30 > 4 ? spot.high - 30 : spot.low + 30
+  const level = spot.high - 30 > 4 ? spot.high : spot.low
+  const row = (y: number) => ({ x0: 0, y0: Math.round(y) - 3, x1: 560, y1: Math.round(y) + 3 })
+  const drop = async () => {
+    await page.locator('.kc-chart-plot').focus()
+    await page.keyboard.press('Alt+KeyH')
+    await plotClick(page, spot.x, aimed)
+  }
+
+  await drop()
+  expect((await scan(page, 0, row(aimed), BLUE)).hits, '范围 20：横线在指针那一行').toBeGreaterThan(300)
+  expect((await scan(page, 0, row(level), BLUE)).hits, '范围 20：没吸到价位那一行').toBe(0)
+
+  await change(page, { magnetRadius: 60 })
+  await drop()
+  expect((await scan(page, 0, row(level), BLUE)).hits, '范围 60：吸到价位那一行').toBeGreaterThan(300)
+})
+
+// 趋势角的角度读数（#840）：线的起点右边写着屏幕上的角度（「度」号结尾），读数的位置在角度弧外面，线本身够不着。
+test('chart-drawing-trend-angle-reading', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  // 起点 (150, 250)：读数从起点右边 50（弧半径）+ 9 处起写，一行字高；线在那里已经高出起点 24px 以上。
+  const reading = { x0: 206, y0: 242, x1: 270, y1: 258 }
+  expect((await scan(page, 0, reading, BLUE)).hits).toBe(0)
+  await page.getByRole('button', { name: '线条 · 通道：趋势线', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '趋势角', exact: true }).click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await plotClick(page, 150, 250)
+  await plotClick(page, 450, 120)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  expect((await scan(page, 0, reading, BLUE)).hits, '角度读数的字').toBeGreaterThan(5)
 })

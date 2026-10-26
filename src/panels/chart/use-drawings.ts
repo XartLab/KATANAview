@@ -11,17 +11,26 @@ import {
   type TableCellRef,
   tableNextCell,
 } from '@katanaview/chart'
+import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { localZoneName, type DisplayZone } from '../../time/zone'
+import { sharedDrawings } from '../kit/drawing-scope'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { attachDrawingLayer, detachDrawingLayer, drawingsChanged, selectionChanged } from './chart-drawings'
+import {
+  attachDrawingLayer,
+  detachDrawingLayer,
+  drawingsChanged,
+  removeDrawing,
+  selectionChanged,
+} from './chart-drawings'
 import { drawingInterval } from './drawing-interval'
 import { imageBudget } from './drawing-images'
 import { textEditResult, type TextEditEnd } from './drawing-text'
+import { magnetRadius } from './shared'
 
 /** 拿着的绘图工具：kind 是引擎绘图核心里的工具；sticky 是这一次连着画（双击工具、或开着「保持绘图模式」）。 */
-export type ArmedDrawing = { kind: DrawingKind; sticky: boolean }
+export type ArmedDrawing = { kind: DrawingKind; sticky: boolean; glyph?: string }
 
 /** 开着的行内文字编辑框：at 是图表区内的 CSS 像素；created 是刚落下的新图形（取消、留空时删掉它）。 */
 export type TextEdit = {
@@ -72,6 +81,7 @@ export function useDrawings(
   const [text, setText] = useState<TextEdit | null>(null)
   const [table, setTable] = useState<TableEdit | null>(null)
   const done = useEffectEvent(onToolDone)
+  const isArmed = useEffectEvent(() => armed?.kind != null)
   const openSettings = useEffectEvent((drawing: string) => ctx.openPanelDialog('drawingSettings', { id: drawing }))
   // 文字类图形落点与双击时开行内编辑框（#1038）：位置换成图表区内的坐标（绘图层给的是主窗格内的）。
   const openText = useEffectEvent((drawing: Drawing, at: { x: number; y: number }, created: boolean) => {
@@ -99,8 +109,19 @@ export function useDrawings(
   )
   const timeZone = useEffectEvent(() => (zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone))
   // 存档里这个品种的绘图只在挂上绘图层（开图、换品种）时读一次；之后绘图层是正本，改了就存回去。
-  const saved = useEffectEvent(() => parseDrawings(structuredClone(ctx.instance.drawings?.[symbol] ?? [])))
-  const keep = useEffectEvent((drawings: readonly Drawing[]) => ctx.dispatch({ type: 'drawings', symbol, drawings }))
+  // 同步范围里没存过这个品种的图读范围里那一份（kit/drawing-scope.ts 的 sharedDrawings）。
+  const stored = useSelector(host.store, (state) => sharedDrawings(state.workspace.workspaces, id, symbol))
+  // 这张图最后存下（或读进来）的那一份：存档里换成别的了，就是同步过来的（见下面同步绘图那段）。
+  const lastKept = useRef<readonly Drawing[] | undefined>(undefined)
+  const saved = useEffectEvent(() => {
+    lastKept.current = sharedDrawings(host.store.get().workspace.workspaces, id, symbol)
+    return parseDrawings(structuredClone(lastKept.current ?? []))
+  })
+  const keep = useEffectEvent((drawings: readonly Drawing[]) => {
+    lastKept.current = drawings
+    ctx.dispatch({ type: 'drawings', symbol, drawings })
+  })
+  const allLocked = useEffectEvent(() => ctx.settings.lockDrawings === true)
   useEffect(() => {
     if (!api) return
     const primitive = drawingLayer({
@@ -114,9 +135,13 @@ export function useDrawings(
     layer.current = primitive
     attachDrawingLayer(id, primitive, (drawings) => keep(drawings))
     const detach = api.attachPrimitive(primitive)
+    // 折线类在双击的第二下单击上就结束并放下工具，随后的 dblclick 到时工具已经没了：记下这一下单击落下时工具还拿着，
+    // 这次双击是画图用的，不再当成「双击绘图开设置窗」。
+    let drawing = false
     const stop = api.subscribeClick((event) => {
       const main = api.panes()[0]
       if (main && event.pane === main.id) {
+        drawing = isArmed()
         primitive.click({ x: event.x, y: event.y - main.top })
         selectionChanged(id)
       }
@@ -126,12 +151,19 @@ export function useDrawings(
       if (!main || event.pane !== main.id) return
       // 折线类结束、文字类开编辑框；都不是，而且点在一个绘图上：开它的设置窗（照 TradingView 双击绘图）。
       if (primitive.doubleClick({ x: event.x, y: event.y - main.top })) return
+      if (drawing) return
       const hit = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
       if (hit && hit !== 'place') openSettings(hit)
+    })
+    // 中键点一个绘图就删掉它（照 TradingView）；锁定的、整张图锁着绘图的不删，点在别处什么也不做。
+    const stopMiddle = api.subscribeMiddleClick((event) => {
+      const target = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
+      if (target && target !== 'place' && !allLocked()) removeDrawing(id, target)
     })
     return () => {
       setText(null)
       setTable(null)
+      stopMiddle()
       stopDouble()
       stop()
       detach()
@@ -139,14 +171,25 @@ export function useDrawings(
       layer.current = null
     }
   }, [api, id, symbol])
+  // 同步绘图（#694）：开着布局内或全局同步时，别的图改了同品种的画图，存档里这张图的这一份跟着换；
+  // 跟这张图自己最后存下的不是同一份，就换进绘图层（两边都空算同一份）。
+  useEffect(() => {
+    const current = layer.current
+    const mine = lastKept.current
+    if (!current || stored === mine || (!stored?.length && !mine?.length)) return
+    lastKept.current = stored
+    current.setDrawings(parseDrawings(structuredClone(stored ?? [])))
+    selectionChanged(id)
+  }, [api, id, stored])
   const keepTool = ctx.settings.keepDrawing === true
   useEffect(() => {
-    layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keepTool)
+    layer.current?.setTool(armed?.kind ?? null, (armed?.sticky ?? false) || keepTool, { glyph: armed?.glyph })
   }, [api, armed, keepTool])
   const magnet = ctx.settings.magnet
+  const radius = magnetRadius(ctx.settings)
   useEffect(() => {
-    layer.current?.setMagnet(magnet === 'weak' || magnet === 'strong' ? magnet : 'off')
-  }, [api, symbol, magnet])
+    layer.current?.setMagnet(magnet === 'weak' || magnet === 'strong' ? magnet : 'off', radius)
+  }, [api, symbol, magnet, radius])
   // 按周期显示：绘图自己的「可见性」矩阵对着图表现在的周期判。
   const interval = drawingInterval(ctx.settings)
   useEffect(() => {

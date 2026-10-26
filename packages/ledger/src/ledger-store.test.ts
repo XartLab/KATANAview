@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { LedgerAction, TradeInput } from './actions.ts'
-import { createLedger, type ChannelLike, type Ledger } from './ledger-store.ts'
+import { createLedger, MIRROR_OWNED_MESSAGE, type ChannelLike, type Ledger } from './ledger-store.ts'
+import type { Changes } from './types.ts'
 import { createMemoryPort, type LedgerPort } from './port.ts'
 import { BTC_PERP, ETH_PERP, T0, trade, usdt } from './test-data.ts'
 
@@ -591,5 +592,158 @@ describe('台账：交易表要用的读与试算', () => {
     expect(ledger.action(request, 'import')).toMatchObject({ ok: true, added: 1 })
     expect(ledger.preview(request, 'import')).toMatchObject({ ok: true, added: 0, skipped: 1 })
     expect(ledger.query({ kind: 'trades', account: id })).toHaveLength(1)
+  })
+})
+
+describe('台账：镜像（服务拥有的记录，决策记录 0029 第 2 节）', () => {
+  /** 扮演服务：另一本台账里用适配器写一个回放账户和几笔成交，把它的记录原样交给前端台账的镜像。 */
+  async function serverSide() {
+    const server = await make(createMemoryPort(), { externalPlaybooks: true })
+    const writer = server.claimAdapter('venue')
+    writer({ type: 'instrument.upsert', spec: BTC_PERP })
+    const made = writer({
+      type: 'account.create',
+      name: '回放账户',
+      currency: 'USDT',
+      source: 'replay',
+      external: { provider: 'replay', ref: 'tok:1' },
+      replay: {
+        instrument: BTC_PERP.ref,
+        start: T0,
+        cash: '1000',
+        commissionRate: '0',
+        commissionPerUnit: '0',
+        slippageTicks: 0,
+        limitTouchFills: false,
+        lastTime: T0,
+        endedAt: null,
+      },
+    }) as { id: string }
+    writer({
+      type: 'trade.add',
+      account: made.id,
+      trades: [trade(1, 'buy', '2', '100'), trade(2, 'sell', '2', '110')] as TradeInput[],
+    })
+    const changes = (): Changes => ({
+      accounts: server.queryAll({ kind: 'accounts' }) as never,
+      instruments: server.queryAll({ kind: 'instruments' }) as never,
+      trades: server.queryAll({ kind: 'trades' }) as never,
+      orders: server.queryAll({ kind: 'orders' }) as never,
+      cashflows: server.queryAll({ kind: 'cashflows' }) as never,
+      batches: server.queryAll({ kind: 'batches' }) as never,
+    })
+    return { server, writer, account: made.id, changes }
+  }
+
+  it('镜像的记录和本地的一视同仁：query、持仓、配对都读得到；不落盘，不动本地的 rev', async () => {
+    const port = createMemoryPort()
+    const { ledger, id: manual } = await setup({}, port)
+    await ledger.flush()
+    const rev = ledger.snapshot().rev
+    const { changes, account } = await serverSide()
+    ledger.claimMirror().apply(changes())
+
+    const accounts = ledger.queryAll({ kind: 'accounts' }) as { id: string }[]
+    expect(accounts.map((item) => item.id).sort()).toEqual([manual, account].sort())
+    expect(ledger.query({ kind: 'trades', account })).toHaveLength(2)
+    expect(ledger.query({ kind: 'matches', account })).toMatchObject([{ pnl: '20', qty: '2' }])
+    expect(ledger.isMirroredAccount(account)).toBe(true)
+    expect(ledger.isMirroredAccount(manual)).toBe(false)
+    // 不落盘：库里只有本地的，本地 rev 没被服务的 rev 顶高
+    await ledger.flush()
+    const dumped = await port.dump()
+    expect(dumped.records.accounts.map((item) => item.id)).toEqual([manual])
+    expect(dumped.records.trades).toHaveLength(0)
+    expect(ledger.snapshot().rev).toBe(rev)
+  })
+
+  it('镜像的写入口只能占一次；镜像变了界面的版本号跟着变，但不清「已导出」', async () => {
+    const { ledger } = await setup()
+    const { changes } = await serverSide()
+    const mirror = ledger.claimMirror()
+    expect(() => ledger.claimMirror()).toThrow('已经被占用')
+    const exported = await ledger.exportAll()
+    expect(exported.ok).toBe(true)
+    const version = ledger.store.state.version
+    mirror.apply(changes())
+    expect(ledger.store.state.version).toBeGreaterThan(version)
+    expect(ledger.store.state.exported).toBe(true)
+  })
+
+  it('前端台账里指向镜像记录的写动作一律拒绝，说明归服务所有；本地的照常', async () => {
+    const { ledger, id: manual } = await setup()
+    const { changes, account } = await serverSide()
+    ledger.claimMirror().apply(changes())
+    const tradeId = (ledger.query({ kind: 'trades', account })[0] as { id: string }).id
+
+    const owned = { ok: false, message: MIRROR_OWNED_MESSAGE }
+    expect(ledger.action({ type: 'trade.annotate', id: tradeId, note: '改' }, 'ui')).toEqual(owned)
+    expect(ledger.action({ type: 'trade.delete', ids: [tradeId] }, 'ui').ok).toBe(false)
+    expect(ledger.action({ type: 'account.update', account, patch: { archived: true } }, 'ui')).toEqual(owned)
+    expect(ledger.action({ type: 'account.delete', account, withRecords: true }, 'ui').ok).toBe(false)
+    expect(add(ledger, account, [trade(3, 'buy', '1', '100')]).ok).toBe(false)
+    expect(
+      ledger.action(
+        { type: 'cashflow.add', account, cashflows: [{ time: T0, kind: 'deposit', currency: 'USDT', amount: '5' }] },
+        'ui',
+      ).ok,
+    ).toBe(false)
+    expect(ledger.preview({ type: 'trade.annotate', id: tradeId, note: '改' }, 'ui')).toEqual(owned)
+    expect(ledger.query({ kind: 'trades', account })).toHaveLength(2)
+
+    // 本地账户照常写；复盘是人写的笔记，写在镜像账户的交易上也是本地记录
+    expect(add(ledger, manual, [trade(1, 'buy', '1', '100')]).ok).toBe(true)
+    const trip = (ledger.query({ kind: 'trips', account }) as { id: string }[])[0]
+    expect(ledger.action({ type: 'review.set', id: trip.id, account, patch: { note: '复盘' } }, 'ui').ok).toBe(true)
+    expect(ledger.query({ kind: 'tripReviews', account })).toHaveLength(1)
+  })
+
+  it('墓碑去掉镜像记录；reset 清空镜像，本地不动', async () => {
+    const { ledger, id: manual } = await setup()
+    const { changes, account } = await serverSide()
+    const mirror = ledger.claimMirror()
+    mirror.apply(changes())
+    const first = (ledger.query({ kind: 'trades', account })[0] as { id: string }).id
+    const record = (changes().trades ?? []).find((item) => item.id === first)!
+    mirror.apply({ trades: [{ ...record, deletedAt: T0 }] })
+    expect(ledger.query({ kind: 'trades', account })).toHaveLength(1)
+    mirror.reset()
+    expect(ledger.query({ kind: 'accounts' }).map((item) => (item as { id: string }).id)).toEqual([manual])
+    expect(ledger.query({ kind: 'trades', account })).toHaveLength(0)
+    expect(ledger.isMirroredAccount(account)).toBe(false)
+    // 本地的品种规格还在（镜像的 reset 只去镜像来的那份）
+    expect((ledger.queryAll({ kind: 'instruments' }) as { ref: string }[]).map((item) => item.ref)).toContain(
+      BTC_PERP.ref,
+    )
+  })
+
+  it('导出只含本地拥有的记录；整库导入只看本地是不是空的；本地整份重置后镜像还在', async () => {
+    const { ledger, id: manual } = await setup()
+    const { changes, account } = await serverSide()
+    ledger.claimMirror().apply(changes())
+    add(ledger, manual, [trade(1, 'buy', '1', '100')])
+    const out = await ledger.exportAll()
+    if (!out.ok) throw new Error('导出失败')
+    const backup = JSON.parse(out.json) as { records: { accounts: { id: string }[]; trades: unknown[] } }
+    expect(backup.records.accounts.map((item) => item.id)).toEqual([manual])
+    expect(backup.records.trades).toHaveLength(1)
+
+    // 本地清空后（镜像不算），整库导入能进
+    expect((await ledger.reset({ discard: true })).ok).toBe(true)
+    expect(ledger.isMirroredAccount(account)).toBe(true)
+    expect(ledger.query({ kind: 'trades', account })).toHaveLength(2)
+    expect((await ledger.importAll(out.json)).ok).toBe(true)
+    expect(ledger.query({ kind: 'accounts' })).toHaveLength(2)
+  })
+
+  it('品种规格是共用的：本地已有同一个 ref 的，本地那份优先，镜像的不覆盖', async () => {
+    const { ledger } = await setup()
+    const { changes } = await serverSide()
+    const local = ledger.queryAll({ kind: 'instruments' }) as { ref: string; tickSize: string }[]
+    expect(local.find((item) => item.ref === BTC_PERP.ref)?.tickSize).toBe('0.1')
+    const served = (changes().instruments ?? []).map((spec) => ({ ...spec, tickSize: '0.5' }))
+    ledger.claimMirror().apply({ instruments: served })
+    const after = ledger.queryAll({ kind: 'instruments' }) as { ref: string; tickSize: string }[]
+    expect(after.find((item) => item.ref === BTC_PERP.ref)?.tickSize).toBe('0.1')
   })
 })
