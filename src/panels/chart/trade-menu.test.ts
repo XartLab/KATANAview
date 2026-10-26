@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import { setReplay, startReplay } from '../../connections/replay'
 import { rawPrint } from '@katanaview/execution/testing'
 import type { PanelHost } from '../kit/host'
@@ -12,6 +13,7 @@ import { ordersOf, PERP, t, tradeEnv } from './trade-test-env'
 // 图上菜单里的交易项（#253）：真的 Gateway 与台账；菜单项选中后断言台账。
 
 const CHART = 'chart-1'
+beforeAll(() => activateLocale('zh-CN'))
 afterEach(() => setReplay(null))
 
 async function menuEnv(follow = true, oneTap = true) {
@@ -51,7 +53,7 @@ describe('图上的交易范围', () => {
 describe('右键菜单里的买卖两项', () => {
   it('指针在现价下方：买入限价、卖出止损；选中后台账里多一张对应的委托', async () => {
     const { ledger, host, ctx } = await menuEnv()
-    const entries = tradeOrderEntries(host, ctx, 95, 100)
+    const entries = tradeOrderEntries(host, ctx, 95, 100, false)
     expect(labelled(entries)).toEqual(['买入 1 @ 95 限价', '卖出 1 @ 95 止损'])
     items(entries)[0].onSelect()
     items(entries)[1].onSelect()
@@ -63,7 +65,7 @@ describe('右键菜单里的买卖两项', () => {
 
   it('指针在现价上方：反过来，卖出限价、买入止损；正好在现价上按下方算', async () => {
     const { ledger, host, ctx } = await menuEnv()
-    const above = tradeOrderEntries(host, ctx, 105, 100)
+    const above = tradeOrderEntries(host, ctx, 105, 100, false)
     expect(labelled(above)).toEqual(['卖出 1 @ 105 限价', '买入 1 @ 105 止损'])
     items(above)[0].onSelect()
     items(above)[1].onSelect()
@@ -71,50 +73,64 @@ describe('右键菜单里的买卖两项', () => {
       ['sell', 'limit', '105'],
       ['buy', 'stop', '105'],
     ])
-    expect(labelled(tradeOrderEntries(host, ctx, 100, 100))).toEqual(['买入 1 @ 100 限价', '卖出 1 @ 100 止损'])
-    expect(labelled(tradeOrderEntries(host, ctx, 100, null))).toEqual(['买入 1 @ 100 限价', '卖出 1 @ 100 止损'])
+    expect(labelled(tradeOrderEntries(host, ctx, 100, 100, false))).toEqual(['买入 1 @ 100 限价', '卖出 1 @ 100 止损'])
+    expect(labelled(tradeOrderEntries(host, ctx, 100, null, false))).toEqual(['买入 1 @ 100 限价', '卖出 1 @ 100 止损'])
   })
 
   it('菜单上的价格带千分位（跟复制价格、告警同一个写法）；下单用的价格不走这个写法（上面几条的委托价是 95、105 原值）', async () => {
     const { host, ctx } = await menuEnv()
-    const entries = tradeOrderEntries(host, ctx, 105560.6, 106000)
+    const entries = tradeOrderEntries(host, ctx, 105560.6, 106000, false)
     expect(labelled(entries)).toEqual(['买入 1 @ 105,560.6 限价', '卖出 1 @ 105,560.6 止损'])
-    expect(labelled([orderTicketEntry(host, ctx, 105560.6)])[0]).toBe('在 105,560.6 下单…')
+    expect(labelled([orderTicketEntry(host, ctx, 105560.6, false)])[0]).toBe('在 105,560.6 下单…')
   })
 
   it('数量跟买卖条的数量框（orderQty）', async () => {
     const { ledger, host, ctx } = await menuEnv()
     const ctx5 = { ...ctx, settings: { orderQty: 5 } } as unknown as PanelContext
-    expect(labelled(tradeOrderEntries(host, ctx5, 95, 100))[0]).toBe('买入 5 @ 95 限价')
-    items(tradeOrderEntries(host, ctx5, 95, 100))[0].onSelect()
+    expect(labelled(tradeOrderEntries(host, ctx5, 95, 100, false))[0]).toBe('买入 5 @ 95 限价')
+    items(tradeOrderEntries(host, ctx5, 95, 100, false))[0].onSelect()
     expect(ordersOf(ledger)[0].qty).toBe('5')
   })
 
   it('没有账户、指针不在价格上：灰着，写原因，选了也不下单', async () => {
     const off = await menuEnv(false)
-    const closed = items(tradeOrderEntries(off.host, off.ctx, 95, 100))
+    const closed = items(tradeOrderEntries(off.host, off.ctx, 95, 100, false))
     expect(closed.every((entry) => entry.disabled && entry.hint === '没有账户')).toBe(true)
     closed[0].onSelect()
     expect(ordersOf(off.ledger)).toHaveLength(0)
     const on = await menuEnv()
-    const noPrice = tradeOrderEntries(on.host, on.ctx, null, 100)
+    const noPrice = tradeOrderEntries(on.host, on.ctx, null, 100, false)
     expect(labelled(noPrice)).toEqual(['买入 1 限价', '卖出 1 止损'])
     expect(items(noPrice).every((entry) => entry.disabled && entry.hint === '指针不在价格上')).toBe(true)
   })
 
   it('「下单…」一直灰着：没有账户写「没有账户」，有账户写「未实装」，选了也不下单', async () => {
     const off = await menuEnv(false)
-    expect(orderTicketEntry(off.host, off.ctx, 95)).toMatchObject({
+    expect(orderTicketEntry(off.host, off.ctx, 95, false)).toMatchObject({
       label: '在 95 下单…',
       disabled: true,
       hint: '没有账户',
     })
     const on = await menuEnv()
-    const ticket = orderTicketEntry(on.host, on.ctx, 95)
+    const ticket = orderTicketEntry(on.host, on.ctx, 95, false)
     expect(ticket).toMatchObject({ disabled: true, hint: '未实装' })
     if (ticket.type === 'item') ticket.onSelect()
     expect(ordersOf(on.ledger)).toHaveLength(0)
-    expect(orderTicketEntry(on.host, on.ctx, null)).toMatchObject({ label: '下单…' })
+    expect(orderTicketEntry(on.host, on.ctx, null, false)).toMatchObject({ label: '下单…' })
+  })
+})
+
+describe('后复权时（#460 审查）', () => {
+  const HINT = '后复权时图上的价不是成交价，切回不复权或前复权再下单'
+
+  it('图上的价乘了复权因子：买卖两项与「下单…」都灰着写原因，选了也不下单；前复权、不复权照常', async () => {
+    const { ledger, host, ctx } = await menuEnv()
+    const rescaled = items(tradeOrderEntries(host, ctx, 95, 100, true))
+    expect(rescaled.every((entry) => entry.disabled && entry.hint === HINT)).toBe(true)
+    for (const entry of rescaled) entry.onSelect()
+    expect(ordersOf(ledger)).toHaveLength(0)
+    expect(orderTicketEntry(host, ctx, 95, true)).toMatchObject({ disabled: true, hint: HINT })
+    expect(items(tradeOrderEntries(host, ctx, 95, 100, false)).every((entry) => !entry.disabled)).toBe(true)
   })
 })
 

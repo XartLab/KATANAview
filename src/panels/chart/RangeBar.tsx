@@ -7,7 +7,7 @@ import { Select } from '../../ui/Select'
 import type { PanelContext } from '../kit/types'
 import { intervalName, RANGE_PRESETS, type RangeId, type RangePreset } from './go-to-date'
 import { showPreset } from './go-to'
-import { adjustSetting, toggledAdjust } from './adjust-mode'
+import { adjustBlocked, adjustSetting, toggledAdjust } from './adjust-mode'
 
 // 图下方的区间快捷键条，照 TradingView 图下方的那一排（1D 5D 1M 3M 6M YTD 1Y 5Y All + Go to）：
 // 点一个，可见范围与周期一起变（区间 → 周期的对应表在 go-to-date.ts）；按钮的提示照 TradingView 悬停提示的意思写成中文（「最近 1 年，日线」）。「转到」打开转到日期的对话框（Alt+G）。
@@ -96,16 +96,16 @@ export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: b
 
 function AdjustToggle({ ctx }: { ctx: PanelContext }) {
   const adjust = adjustSetting(ctx.settings)
-  // 非时间柱（Tick、Range…、Order Flow）从逐笔建，没有复权。
-  const timeBars = ctx.settings.barType === 'time' && ctx.settings.chartType !== 'orderFlow'
+  // 柱从逐笔建（非时间柱、Order Flow、日内足迹、要逐笔的指标）时没有复权，灰着写原因。
+  const blocked = adjustBlocked(ctx.settings, ctx.instance.config.layers)
   return (
     <button
       type="button"
       className="kc-range-btn kc-range-adj"
-      aria-pressed={adjust !== 'none'}
+      aria-pressed={blocked === null && adjust !== 'none'}
       aria-label="复权"
-      title={timeBars ? ADJUST_TITLES[adjust] : '非时间柱从逐笔建，没有复权'}
-      disabled={!timeBars}
+      title={blocked ?? ADJUST_TITLES[adjust]}
+      disabled={blocked !== null}
       onClick={() => ctx.dispatch({ type: 'set', key: 'adjust', value: toggledAdjust(adjust) })}
     >
       ADJ

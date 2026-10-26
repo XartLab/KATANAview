@@ -5,7 +5,7 @@ import { useDirectory, useLiveQuotes } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { effectiveAdjust } from './adjust-mode'
+import { rescaledPrices } from './adjust-mode'
 import { useLastClose, type LastClose } from './last-close'
 import { useReplayMode } from './replay-mode'
 
@@ -36,7 +36,7 @@ export function useHeaderQuote(ctx: PanelContext): HeaderQuote {
   const source = symbol ? sourceFor(symbol, connections) : null
   if (replaying || !symbol || source === null) return { quote: null, quoteCurrency: null, close: null, rescaled: false }
   return {
-    rescaled: effectiveAdjust(ctx.settings, source) === 'backward',
+    rescaled: rescaledPrices(ctx.settings, source, ctx.instance.config.layers),
     quote: live.get(symbol) ?? directory?.quotes.get(symbol) ?? null,
     quoteCurrency: directory?.byRef.get(symbol)?.quote ?? null,
     close,

@@ -90,6 +90,7 @@ import { barStyleFields, lastPriceFields, lineChartFields, prevCloseFields } fro
 import { statusLineFields } from './status-line'
 import { timeAxisFields } from './time-axis'
 import { layerColor, layerDef, layerInputs } from './studies'
+import { adjustBlocked } from './adjust-mode'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 import { PRICE_SIDES, scaleEntries } from './price-scale'
 
@@ -1376,6 +1377,7 @@ export const chartSpec: PanelSpec = {
   layerColor,
   indicatorLayers: (ref) => ref !== COMPARE_REF,
   layerInputs: (layer) => (layer.ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(layer)),
+  fieldBlocked: (key, ctx) => (key === 'adjust' ? adjustBlocked(ctx.settings, ctx.instance.config.layers) : null),
   // 颜色按这是第几个比较品种从系列色里取，取 CSS 里的值存下（设置里看到的就是图上的）。
   compare: (symbol, scale, config) => {
     const color = getComputedStyle(document.documentElement)

@@ -271,6 +271,7 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   const value = ctx.settings[field.key]
   const overridden = field.key in ctx.instance.config.settings
   const set = (next: unknown) => ctx.dispatch({ type: 'set', key: field.key, value: next as never })
+  const blocked = ctx.spec.fieldBlocked?.(field.key, ctx) ?? null
   let control
   // 名称在上、控件占满下一行：控件宽（多选勾一排、文本框、选项名长的下拉）放不进右边那一列的。
   let stacked = false
@@ -311,6 +312,7 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           }
           swatches={field.swatches}
           onValue={set}
+          disabled={blocked !== null}
           width={stacked ? undefined : FIELD_SELECT_WIDTH}
         />
       )
@@ -383,7 +385,7 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
         {overridden && (
           <ResetItem onClick={() => ctx.dispatch({ type: 'set', key: field.key, value: field.default })} />
         )}
-        {field.hint && <span className="kc-field-hint">{field.hint}</span>}
+        {(blocked ?? field.hint) && <span className="kc-field-hint">{blocked ?? field.hint}</span>}
       </span>
       <span className="kc-field-control">{control}</span>
     </div>

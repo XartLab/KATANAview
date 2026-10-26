@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import type { DataSource } from '../../connections/sources'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 import { settingsObjects } from '../kit/settings-model'
@@ -17,12 +18,12 @@ vi.mock('../kit/resolve-symbol', async (importOriginal) => ({
   usePanelSource: () => source,
 }))
 
-function sourceTab(adjust: boolean | undefined) {
+function sourceTab(adjust: boolean | undefined, settings: Record<string, unknown> = {}) {
   source = adjust === undefined ? null : { adjust }
   const config = { settings: {}, layers: [] }
   const ctx = {
     spec: chartSpec,
-    settings: { barType: 'time', adjust: 'forward' },
+    settings: { barType: 'time', chartType: 'candles', timeframe: 'D', adjust: 'forward', ...settings },
     instance: { id: 'c1', symbol: '004998@sim', config },
     dispatch: () => ({ ok: true }),
   } as unknown as PanelContext
@@ -36,6 +37,8 @@ function sourceTab(adjust: boolean | undefined) {
   )
 }
 
+beforeAll(() => activateLocale('zh-CN'))
+
 describe('设置 › 来源的「复权」', () => {
   it('数据源声明了复权才有这一项', () => {
     expect(sourceTab(true)).toContain('>复权<')
@@ -44,5 +47,14 @@ describe('设置 › 来源的「复权」', () => {
     expect(sourceTab(undefined)).not.toContain('>复权<')
     // 同一页的别的项照常在。
     expect(sourceTab(false)).toContain('价格精度')
+  })
+
+  it('柱从逐笔建时这一项灰着，名称下面写原因（#460 审查）', () => {
+    const select = (html: string) => /<button[^>]*aria-label="复权"[^>]*>/.exec(html)?.[0] ?? ''
+    expect(select(sourceTab(true))).not.toContain('data-disabled')
+    const footprint = sourceTab(true, { chartType: 'footprint', timeframe: 'M5' })
+    expect(select(footprint)).toContain('data-disabled')
+    expect(footprint).toContain('这张图的柱从逐笔建，没有复权')
+    expect(sourceTab(true)).not.toContain('这张图的柱从逐笔建')
   })
 })

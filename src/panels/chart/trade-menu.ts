@@ -3,6 +3,7 @@ import { currentReplay, replayFollows } from '../../connections/replay'
 import { exitLegOf, EXIT_LEG_TEXT, type Order } from '@katanaview/ledger'
 import type { PanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
+import { rescaledHint } from './adjust-mode'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
 import { requestPositionAction } from './trade-confirm'
 import { noteResult } from './trade-note'
@@ -32,12 +33,14 @@ export function tradeScopeNow(host: PanelHost, ctx: PanelContext): TradeScope | 
  * 2026-10-10 在 tradingview.com 的图上读到；在现价上方反过来是「卖出限价 / 买入止损」，是推断，没在上方点过）。
  * last：现价（最新一根的收盘价，读不到按下方算）。数量是买卖条数量框的（没填用品种的默认）。
  * 没有回放账户时灰着，写「没有账户」；指针不在价格上也灰着。
+ * rescaled：图上的价乘了复权因子（后复权，adjust-mode.ts 的 rescaledNow / useRescaled）：price 不是成交价，灰着写原因。
  */
 export function tradeOrderEntries(
   host: PanelHost,
   ctx: PanelContext,
   price: number | null,
   last: number | null,
+  rescaled: boolean,
 ): MenuEntry[] {
   const scope = tradeScopeNow(host, ctx)
   const qty = tradeQty(ctx.settings.orderQty, scope?.instrument ?? ctx.instance.symbol ?? '')
@@ -57,20 +60,26 @@ export function tradeOrderEntries(
   return orders.map(([label, side, type]): MenuEntry => ({
     type: 'item',
     label: `${label} ${qty}${where} ${type === 'limit' ? '限价' : '止损'}`,
-    hint: scope ? (price === null ? '指针不在价格上' : undefined) : NO_ACCOUNT,
-    disabled: scope === null || price === null,
+    hint: rescaled ? rescaledHint() : scope ? (price === null ? '指针不在价格上' : undefined) : NO_ACCOUNT,
+    disabled: rescaled || scope === null || price === null,
     onSelect: () => {
-      if (scope && price !== null) noteResult(ctx.instance.id, placeAt(host.execution, scope, side, type, qty, price))
+      if (scope && price !== null && !rescaled)
+        noteResult(ctx.instance.id, placeAt(host.execution, scope, side, type, qty, price))
     },
   }))
 }
 
-/** 「在 ‹价› 下单…」（TradingView 的 Add order）：下单窗还没做，一直灰着；没有账户时写原因，有账户写「未实装」。 */
-export function orderTicketEntry(host: PanelHost, ctx: PanelContext, price: number | null): MenuEntry {
+/** 「在 ‹价› 下单…」（TradingView 的 Add order）：下单窗还没做，一直灰着；后复权、没有账户时写原因，有账户写「未实装」。 */
+export function orderTicketEntry(
+  host: PanelHost,
+  ctx: PanelContext,
+  price: number | null,
+  rescaled: boolean,
+): MenuEntry {
   return {
     type: 'item',
     label: price === null ? '下单…' : `在 ${priceLabel(price)} 下单…`,
-    hint: tradeScopeNow(host, ctx) ? '未实装' : NO_ACCOUNT,
+    hint: rescaled ? rescaledHint() : tradeScopeNow(host, ctx) ? '未实装' : NO_ACCOUNT,
     disabled: true,
     onSelect: () => {},
   }
