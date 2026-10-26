@@ -147,6 +147,8 @@ export type PanelAction =
   /** 图层挪到第 to 位（从 0 数；超出夹到头 / 尾）：副图的先后就是图层的先后。 */
   | { type: 'moveLayer'; id: string; to: number }
   | { type: 'clearLayers' }
+  /** 指标模板（#699，存在个人偏好里）：save 把这张图上的指标存成 name，apply 用 name 换掉这张图的指标，delete 删掉 name。 */
+  | { type: 'indicatorTemplate'; op: 'save' | 'apply' | 'delete'; name: string }
   | { type: 'sync'; flag: SyncFlag; value: boolean }
   /** 行情回放的会话（跟着工作区存，#251）：退出回放时存下，null 是清掉（继续了、跳回实时了、开了新的一段）。 */
   | { type: 'replaySession'; session: ReplaySave | null }
