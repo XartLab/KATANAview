@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 40 | 39 | 218 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 40 | 40 | 217 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 12 | 27 | 30 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 24 | 6 | 16 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **238** | **195** | **356** | **191** | **2** |
+| **合计** | **982** | **238** | **196** | **355** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -214,7 +214,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 2 | Adaptive Big Trades | 自适应大单（8.0.14 支持告警） | 没有 | 有入口：指标库「自适应大单」（adaptive-big-trades，没有算法） | [#605] | [KB](https://help.atas.net/en/support/solutions/articles/72000606745-adaptive-big-trades) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
 | 3 | Ask/Bid Volume Difference Bars | 买卖量差柱 | 有 | 指标 ask-bid-volume-difference | — | [`Technical/AskBidBars.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AskBidBars.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602527) |
 | 4 | Balance of Power | 多空力量平衡 | 部分 | 指标 balance-of-power：(收−开)/(高−低) 柱；缺 Period 平滑 | [#859] | [`Technical/BOP.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BOP.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602623) |
-| 5 | Bar's Volume Filter | K 线量过滤 | 没有 | 有入口：指标库「K 线量过滤」（bars-volume-filter，没有算法） | [#615] | [`Technical/BarVolumeFilter.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarVolumeFilter.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602326) |
+| 5 | Bar's Volume Filter | K 线量过滤 | 部分 | 指标 bars-volume-filter：成交量/笔数/Delta/买/卖的上下限涂 K 线、时间段（UTC）；缺金额（money）阈值、时间段不跟品种时区 | [#615] | [`Technical/BarVolumeFilter.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarVolumeFilter.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602326) |
 | 6 | Bars Pattern | K 线形态 | 没有 | 有入口：指标库「K 线形态」（bars-pattern，没有算法） | [#616] | [`Technical/BarsPattern.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarsPattern.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602328) |
 | 7 | Bid Ask | 买卖量柱 | 有 | 指标 bid-ask | — | [`Technical/BidAsk.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BidAsk.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602329) |
 | 8 | Big Trades | 大单气泡（Cumulative/Separate；Auto Filter Strong/Medium/Weak；Min/Max Volume；Execution Price；Price Location 7；时间过滤；Zones（8.0.14 水平线模式）；告警；历史天数按资费） | 部分 | 指标库「大单」（big-trades）：分开 / 合并两种算法、最小量（0 自动取平均量 5 倍）与最大量、气泡直径随量变、买卖分色、气泡里写量；画在价位上，画法与 Order Flow 图型的大圆共用。数据只有每根柱每价位的成交（没有单笔），所以「一笔」是一根柱里一个价位上的一边；缺 Auto Filter（Strong/Medium/Weak）、成交价与 Price Location 选项、时间过滤、Zones 水平线、告警、历史天数 | [#604] | [KB](https://help.atas.net/en/support/solutions/articles/72000602332-big-trades) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |

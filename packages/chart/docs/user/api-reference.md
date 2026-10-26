@@ -117,7 +117,7 @@ ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CV
 参数有五种：整数 / 小数（`int` / `float`，带范围）、来源（`source`）、开关（`bool`）、选项（`enum`，`options` 是 `[值, 名字]`），
 以及表格行的先后（`order`，逗号分开的行键；在图上拖行名改，宿主的参数窗不用列它）。参数上 `legend: false` 表示图例上不写它的值
 （照 Pine 的 `display.status_line`；样式、过滤、会话这类显示设置）。
-定义上 `needs: 'trades'` 的指标要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、`lastTime`），宿主据此把时间柱也改从逐笔建；
+定义上 `needs: 'trades'`（或按参数返回 `'trades'` 的函数，用 `needsTrades(def, inputs)` 判断）的指标要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、`lastTime`），宿主据此把时间柱也改从逐笔建；
 柱上既没有价位明细也没有 `buyVolume` 时画线的指标不出图，读数里报 `missing: 'trades'`。`table: true` 的指标画成表格，图例放进主图的图例。
 
 指标的输出：线（`line`、`step`）、柱（`histogram` 从 0 画、`columns` 窄柱）、圆点（`circles`）、蜡烛与美国线（`candles`、`bars`，
@@ -169,6 +169,11 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 **成交速度**（`speed-of-tape`，照 SpeedOfTape.cs）：副图柱状，每根往回加 15 秒内开始的柱的笔数（或成交量、主动买、主动卖、Delta），
 碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线
 也涂黄，并在柱中价往右画 10 根的信号线（按 Delta 正负用涨跌色）。
+
+**K 线量过滤**（`bars-volume-filter`，照 BarVolumeFilter.cs）：主图指标，不画线，只给 K 线涂色。按一根柱的成交量（也可以是笔数、Delta、
+主动买、主动卖）比下限与上限（含边界，下限默认关、上限默认开且是 100），都满足的柱涂成过滤色（默认橙色）；柱上没有这个量（没价位明细没有笔数、
+没有主动买入量没有 Delta、买、卖）的那根不涂。可再限定一天里的时间段（UTC，开始 ≤ 结束时是 [开始, 结束)，开始晚于结束时跨午夜）。
+照 ATAS 的涂色，后挂的指标盖前面的。
 
 **日内累计成交量**（`cumulative-daily-volume`，照 CumulativeDailyVolume.cs）：副图，当天从 0 开始累加到这一根的成交量，UTC 零点清零重算，值为 0 的柱不画。默认蓝色柱状（ATAS 的样子），参数可改成线、换颜色。
 
