@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '@katanaview/chart'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
+import { runInWorker } from './client'
+import { RSI_SCRIPT } from './golden-scripts'
+import { scriptStudy, subscribeScriptOutputs } from './study'
+
+// vi.mock 换掉 Worker 的客户端，数它被调了几次；靠模块替换，不能在共用 worker 里跑（vite.config.ts 的 ISOLATED）。
+vi.mock('./client', () => ({ runInWorker: vi.fn() }))
+
+beforeAll(() => activateLocale('zh-CN'))
+
+describe('只改颜色不重跑脚本', () => {
+  const bars: Bar[] = Array.from({ length: 5 }, (_, index) => ({
+    time: index * 60_000,
+    open: 10,
+    high: 12,
+    low: 9,
+    close: 11,
+    volume: 1,
+  }))
+  const text = JSON.stringify(RSI_SCRIPT)
+  const settled = () =>
+    new Promise<void>((resolve) => {
+      const stop = subscribeScriptOutputs(() => {
+        stop()
+        resolve()
+      })
+    })
+
+  beforeEach(() => {
+    vi.mocked(runInWorker).mockReset()
+    vi.mocked(runInWorker).mockResolvedValue({ ok: true, outputs: [new Float64Array([40, 50, 60, 55, 45])] })
+  })
+
+  it('改填充、水平线、水平区间的颜色：Worker 不再被调，图按新颜色画；改上界参数：重跑，线跟着动', async () => {
+    const def = scriptStudy(text)!
+    const done = settled()
+    def.compute(bars, {}, { tick: 0, visible: null })
+    await done
+    expect(runInWorker).toHaveBeenCalledTimes(1)
+    const first = def.compute(bars, {}, { tick: 0, visible: null })
+    expect(first.levels.map((level) => level.color)).toEqual(['#787b86', '#787b86'])
+
+    const recolored = def.compute(
+      bars,
+      { level_0: '#ff0000', level_1: '#00ff00', lband_0: '#0000ff' },
+      { tick: 0, visible: null },
+    )
+    expect(recolored.levels.map((level) => level.color)).toEqual(['#ff0000', '#00ff00'])
+    expect(recolored.levelBands[0].color).toBe('rgba(0,0,255,0.1)')
+    expect(runInWorker).toHaveBeenCalledTimes(1)
+
+    const moved = settled()
+    def.compute(bars, { upper: 80 }, { tick: 0, visible: null })
+    await moved
+    expect(runInWorker).toHaveBeenCalledTimes(2)
+    expect(def.compute(bars, { upper: 80 }, { tick: 0, visible: null }).levels.map((level) => level.value)).toEqual([
+      30, 80,
+    ])
+  })
+})
