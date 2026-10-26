@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT，全文见 THIRD_PARTY_NOTICES.md）src/window/drawings/settings/visibility-tab.tsx 改写，取自 28b5ede（2026-10-22）。
-// 可见性页：按周期显示的矩阵——「逐笔」只有勾，秒 1–59、分钟 1–59、小时 1–24、日 1–366、周 1–52、月 1–12 各一行（勾加起止框加双滑块），「Range」只有勾。
+// 可见性页：按周期显示的矩阵——「逐笔」只有勾，秒 1–59、分钟 1–59、小时 1–24、日 1–366、周 1–52、月 1–12 各一行（勾加起止框加双滑块），「范围」只有勾。
 // 照抄：起止夹进 1..上限、起不超过止；拖滑块时框跟着，松手才存。没存过的绘图读全开的默认，第一次改才把这个字段写到绘图上。
 
 import { DEFAULT_VISIBILITY, type Drawing, type IntervalVisibility, type UnitVisibility } from '@katanaview/chart'
@@ -35,7 +35,7 @@ export function VisibilityTab() {
       {units.map(([key, name, max]) => (
         <UnitRow key={key} name={name} max={max} unit={vis[key]} onChange={(unit) => patch({ [key]: unit })} />
       ))}
-      <CheckRow checked={vis.ranges} onChange={(ranges) => patch({ ranges })} label={t`Range`} />
+      <CheckRow checked={vis.ranges} onChange={(ranges) => patch({ ranges })} label={t`范围`} />
     </>
   )
 }
