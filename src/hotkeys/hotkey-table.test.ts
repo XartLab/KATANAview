@@ -67,6 +67,17 @@ describe('快捷键表', () => {
     expect(defs.find((def) => def.id === 'chart.indicators')).toMatchObject({ scope: 'chart', keys: ['/'] })
   })
 
+  it('「问 Agent」是当前聚焦的面板里的 Ctrl/Cmd+I（#786），不跟图表、表格的键撞', () => {
+    expect(defs.find((def) => def.id === 'agent.ask')).toMatchObject({
+      name: '问 Agent',
+      scope: 'panel',
+      category: 'agent',
+      keys: ['Mod+I'],
+    })
+    // 图上的 Alt+I 是反转价格轴，不是它
+    expect(defs.find((def) => def.id === 'chart.invertScale')?.keys).toEqual(['Alt+I'])
+  })
+
   it('收藏周期的默认键是 Alt+1…Alt+9、Alt+0，裸数字留给「改周期」小框（#225）', () => {
     const favorites = defs.filter((def) => def.id.startsWith('chart.favorite.'))
     expect(favorites.map((def) => [def.id, def.keys])).toEqual(

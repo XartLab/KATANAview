@@ -34,6 +34,22 @@ msgstr ". "
 msgid "（没有标题）"
 msgstr "(Untitled)"
 
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
+msgstr "({total} trades selected; only the first {limit} are written here)"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
+msgstr "[Trade] {side} {code} · size {qty} · price {price}"
+
+#: src/panels/chart/chart-ask.ts
+msgid "[图表] {code} {timeframe} · {span}"
+msgstr "[Chart] {code} {timeframe} · {span}"
+
+#: src/panels/logs/logs-ask.ts
+msgid "[日志] {level} · {source} · {time}"
+msgstr "[Log] {level} · {source} · {time}"
+
 #. placeholder {0}: rows.length
 #. placeholder {1}: table.rows.length
 #: src/panels/screener/ScreenerBody.tsx
@@ -297,6 +313,14 @@ msgstr "{rowName} color"
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} is already used by {names}; not saved"
 
+#: src/panels/chart/chart-ask.ts
+msgid "{start} 开（{tag}）"
+msgstr "{start} open ({tag})"
+
+#: src/panels/kit/ask-text.ts
+msgid "{text}（{tag}）"
+msgstr "{text} ({tag})"
+
 #: src/shell/alert-notify.ts
 msgid "{time} 成交 {last}"
 msgstr "{time} filled at {last}"
@@ -317,6 +341,10 @@ msgstr "{tools, plural, one {# tool call} other {# tool calls}}"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "{used} 笔复盘在用"
 msgstr "Used by {used} reviews"
+
+#: src/panels/kit/ask-text.ts
+msgid "{value}（单位无）"
+msgstr "{value} (unit: none)"
 
 #: src/panels/chart/chart-summary.ts
 msgid "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
@@ -524,6 +552,10 @@ msgstr "Parameters set by the agent:"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "Agent 给的指标脚本"
 msgstr "Indicator script from the agent"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "Agent 补录"
+msgstr "Added by Agent"
 
 #: src/shell/TrialBar.tsx
 msgid "Agent 试穿"
@@ -809,6 +841,7 @@ msgstr "Bid"
 msgid "买一 {price}，量 {amount}"
 msgstr "Best bid {price}, size {amount}"
 
+#: src/panels/ledger-tables/trades-ask.ts
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1352,6 +1385,7 @@ msgstr "Ask"
 msgid "卖一 {price}，量 {amount}"
 msgstr "Best ask {price}, size {amount}"
 
+#: src/panels/ledger-tables/trades-ask.ts
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1516,6 +1550,10 @@ msgstr "Available margin"
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "可见性"
 msgstr "Visibility"
+
+#: src/panels/chart/chart-ask.ts
+msgid "可见范围：{range}"
+msgstr "Visible range: {range}"
 
 #: src/panels/journal/TripsPage.tsx
 msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
@@ -1985,6 +2023,11 @@ msgstr "Object tree"
 msgid "对象树…"
 msgstr "Object tree…"
 
+#: src/panels/ledger-tables/trades-ask.ts
+msgctxt "成交来源"
+msgid "导入"
+msgstr "Imported"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "导出"
 msgstr "Export"
@@ -2237,6 +2280,10 @@ msgstr "Extend line"
 msgid "建、改名、删除你自己的错误类型。"
 msgstr "Create, rename and delete your own mistake types."
 
+#: src/panels/chart/chart-ask.ts
+msgid "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
+msgstr "O {open} H {high} L {low} C {close} Vol {amount}"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "开一格副图，画："
 msgstr "Opens its own pane, drawing:"
@@ -2302,6 +2349,10 @@ msgstr "No plans in the engine"
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "引用的文件"
 msgstr "Referenced files"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "张（每张 {contractSize} {base}）"
+msgstr "contracts ({contractSize} {base} each)"
 
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "弧线"
@@ -2414,6 +2465,10 @@ msgstr "Required margin"
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "扇线"
 msgstr "Fan lines"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "手动录入"
+msgstr "Entered manually"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "手势与笑脸"
@@ -2826,6 +2881,10 @@ msgstr "Flag"
 msgid "旗帜"
 msgstr "Flags"
 
+#: src/panels/kit/ask-text.ts
+msgid "无"
+msgstr "none"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgctxt "没有快捷键"
 msgid "无"
@@ -2866,6 +2925,10 @@ msgstr "Duration"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "时间"
 msgstr "Time"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "时间 {time} · 来源 {origin} · 账户 {account}"
+msgstr "Time {time} · source {origin} · account {account}"
 
 #: src/analysis/economic-calendar.ts
 msgid "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
@@ -4882,6 +4945,10 @@ msgstr "Anchor to pane"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "镜像"
 msgstr "Mirror"
+
+#: src/panels/kit/ask-agent.ts
+msgid "问 Agent"
+msgstr "Ask Agent"
 
 #: src/panels/screener/ConditionDialog.tsx
 msgid "阈值"
