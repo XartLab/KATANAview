@@ -4461,15 +4461,17 @@ button.kc-object-name:hover {
 
 /* 一格坏了只坏一格（决策记录 0037）：最后一次好的画面照旧在，顶上一条「停在 14:32 · 原因」。画面是出错前的一份拷贝，不能点、不读屏。 */
 .kc-stale {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 .kc-stale-frame {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
   overflow: hidden;
   pointer-events: none;
   filter: saturate(0.6);
@@ -4483,9 +4485,7 @@ button.kc-object-name:hover {
   font: var(--text-caption) var(--font-sans);
 }
 .kc-stale > .kc-stale-note {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
+  flex: none;
   background: var(--bg-400);
   border-bottom: var(--warn-edge);
 }
