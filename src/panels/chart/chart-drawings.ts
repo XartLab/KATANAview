@@ -98,3 +98,8 @@ export function patchStyle(panel: string, id: string, next: (drawing: Drawing) =
     list.map((d) => (d.id === id ? ({ ...d, style: next(d), ...(text !== undefined ? { text } : {}) } as Drawing) : d)),
   )
 }
+
+/** 设置窗改一个绘图（点、样式、文字、名字、可见性、种类整个换）：按 id 换进绘图层、记下来。图没挂绘图层或绘图没了什么也不做。 */
+export function updateDrawing(panel: string, next: Drawing): void {
+  replaceDrawings(panel, (list) => list.map((d) => (d.id === next.id ? next : d)))
+}

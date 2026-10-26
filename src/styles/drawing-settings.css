@@ -1,0 +1,173 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 画图设置窗（DrawingSettingsDialog）：页签沿用设置栏的 .kc-dock-tab，控件用 src/ui 的件；这里只管页里的排法。
+   排法照 OpenTrader 设置窗的结构（左边名字、右边控件，档位表两列排），尺寸与白色透明度层级用我们对话框的（ui.css 的 .k-dlg）。 */
+.kc-ds-tabs {
+  display: flex;
+  flex: none;
+  gap: 20px;
+  padding: 0 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.kc-ds-body {
+  gap: 0;
+  padding-top: 12px;
+}
+.kc-ds-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 4px 0;
+}
+.kc-ds-row.is-child {
+  padding-left: 20px;
+}
+.kc-ds-label {
+  flex: 0 0 140px;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+/* 带勾的名字不换行，占不满 140 也不缩 */
+.kc-ds-label .k-ck {
+  white-space: nowrap;
+}
+.kc-ds-inputs {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-ds-section {
+  margin: 12px 0 2px;
+}
+.kc-ds-group {
+  display: flex;
+  flex-direction: column;
+}
+.kc-ds-empty,
+.kc-ds-hint {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 颜色格：30 × 30、里面 20 × 20 的色块；半透明的颜色压在棋盘格上，看得出不透明度 */
+.kc-ds-swatch,
+.kc-ds-ct {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 4px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.kc-ds-swatch {
+  width: 30px;
+  justify-content: center;
+}
+.kc-ds-ct {
+  width: 72px;
+}
+.kc-ds-swatch:hover,
+.kc-ds-ct:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.kc-ds-swatch:focus-visible,
+.kc-ds-ct:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-ds-swatch-fill {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--swatch-color, transparent), var(--swatch-color, transparent)),
+    repeating-conic-gradient(rgba(255, 255, 255, 0.18) 0 25%, transparent 0 50%) 0 0 / 8px 8px;
+}
+.kc-ds-ct-line {
+  flex: 1;
+  height: 0;
+  min-width: 0;
+}
+
+/* 线宽、线型下拉的触发件（沿用 k-sel 的外形） */
+.kc-ds-glyph {
+  min-width: 64px;
+}
+
+/* 粗体、斜体 */
+.kc-ds-toggle {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.kc-ds-toggle[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--ink-100);
+}
+
+/* 档位表：每档一行「勾 + 数值 + 颜色」；斐波那契回撤、扩展、通道与江恩箱两列排 */
+.kc-ds-levels {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px 20px;
+  padding: 4px 0;
+}
+.kc-ds-levels.two-col {
+  grid-template-columns: 1fr 1fr;
+}
+.kc-ds-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+.kc-ds-level.is-off .k-in {
+  color: var(--ink-300);
+}
+.kc-ds-level-title {
+  display: inline-block;
+  min-width: 36px;
+}
+
+.kc-ds-transparency {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: 220px;
+}
+.kc-ds-transparency > .k-sl {
+  flex: 1;
+}
+
+/* 文字页 */
+.kc-ds-textarea {
+  height: 112px;
+  min-height: 0;
+  margin: 8px 0;
+  padding: 6px 8px;
+  resize: none;
+  line-height: 1.45;
+}
+.kc-ds-textarea.tall {
+  height: 184px;
+}
+
+/* 可见性页：起 [——滑块——] 止 */
+.kc-ds-vis-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.kc-ds-range {
+  width: 132px;
+}
