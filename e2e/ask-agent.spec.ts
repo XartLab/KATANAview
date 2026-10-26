@@ -39,6 +39,13 @@ async function connectSimAgent(page: Page) {
   await expect(connections(page)).toHaveCount(0)
 }
 
+/** 菜单的淡入升起动画放完再拍：不透明、动画都结束了。 */
+const settled = (menu: Locator) =>
+  menu.evaluate(async (element) => {
+    await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {})))
+    if (getComputedStyle(element).opacity !== '1') throw new Error('菜单还不是不透明的')
+  })
+
 /** 时区尾巴：本地时区在 UTC 时写「UTC」，别处写「UTC+8」。 */
 const ZONE = String.raw`UTC(?:[+-]\d{1,2}(?::\d{2})?)?`
 
@@ -100,6 +107,7 @@ test.describe('图表', () => {
     ]
     await page.mouse.click(x + 2, y, { button: 'right' })
     await expect(chartMenu(page)).toBeVisible()
+    await settled(chartMenu(page))
     await testInfo.attach('图表右键菜单里的问 Agent', {
       body: await page.screenshot(),
       contentType: 'image/png',
@@ -336,6 +344,7 @@ test.describe('日志', () => {
     const message = (await row.getByRole('cell').nth(2).innerText()).replace(/^[^：]*：\s*/, '').trim()
     await row.click({ button: 'right' })
     await expect(page.getByRole('menu', { name: '日志菜单' })).toBeVisible()
+    await settled(page.getByRole('menu', { name: '日志菜单' }))
     await testInfo.attach('日志右键菜单里的问 Agent', { body: await page.screenshot(), contentType: 'image/png' })
     await page.getByRole('menu', { name: '日志菜单' }).getByRole('menuitem', { name: '问 Agent' }).click()
     const input = chatInput(page)
