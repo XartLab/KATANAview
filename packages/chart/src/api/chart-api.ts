@@ -18,7 +18,7 @@ import type {
 } from '../model/types'
 import type { PriceLine, PriceLineInput } from '../primitives/price-line'
 import type { ChartPrimitive } from '../primitives/primitive'
-import type { StudyData, StudyInputsEvent, StudyReadout, StudySpec } from '../studies/types'
+import type { StudyData, StudyInputsEvent, StudyReadout, StudySpec, StudyValues } from '../studies/types'
 
 // 图表的公开接口（照 lightweight-charts 的 IChartApi，只参考设计不抄代码）。宿主应用只经它驱动引擎。
 
@@ -129,6 +129,8 @@ export type ChartApi = {
   studyReadout(index: number | null): StudyReadout[]
   /** 图上看得见的指标每条线在每根 K 线上的原值（导出数据用），不做图例上的缩写；见 StudyData。 */
   studyData(): StudyData[]
+  /** studyData 在第 index 根（主序列序号）上的那一列，不复制整段历史；交互里逐次读（如磁吸到指标）用它。 */
+  studyValuesAt(index: number): StudyValues[]
   /** 在图上直接改了指标参数（拖表格副图的行名排序）：宿主把 inputs 并进那个指标的参数，再 setStudies。 */
   subscribeStudyInputs(listener: (event: StudyInputsEvent) => void): () => void
   /**

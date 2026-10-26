@@ -349,6 +349,25 @@ describe('指标逐根的原值（导出数据）', () => {
     model.setStudies([{ id: 'ma', type: 'sma' }])
     expect(model.studyData()[0].plots[0].values).toEqual([])
   })
+
+  it('studyValuesAt 是 studyData 在那一根上的一列（含平移、隐藏的不算），越界全是 null', () => {
+    const model = modelWith([
+      { id: 'ich', type: 'ichimoku', inputs: { conversion: 2, base: 3, spanB: 4, displacement: 3 } },
+      { id: 'obv', type: 'obv' },
+      { id: 'off', type: 'sma', visible: false },
+    ])
+    const data = model.studyData()
+    for (let index = 0; index < series.length; index++)
+      expect(model.studyValuesAt(index)).toEqual(
+        data.map((study) => ({
+          id: study.id,
+          pane: study.pane,
+          values: study.plots.map((plot) => plot.values[index]),
+        })),
+      )
+    for (const index of [-1, series.length])
+      expect(model.studyValuesAt(index).every((study) => study.values.every((value) => value === null))).toBe(true)
+  })
 })
 
 describe('副图窗格的顺序、折叠与最大化', () => {

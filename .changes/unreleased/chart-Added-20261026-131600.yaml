@@ -1,4 +1,4 @@
 project: chart
 kind: Added
-body: "**Drawing points can snap to indicator values.** `drawingLayer` takes an `indicatorValues(index)` option and has `setSnapToIndicators(on)`: while the magnet is on, the indicator values you supply for a bar join its open, high, low and close as snap targets, and the one closest to the pointer wins."
+body: "**Drawing points can snap to indicator values.** `drawingLayer` takes an `indicatorValues(index)` option and has `setSnapToIndicators(on)`: while the magnet is on, the indicator values you supply for a bar join its open, high, low and close as snap targets, and the one closest to the pointer wins. `chart.studyValuesAt(index)` reads every visible indicator's values on one bar without copying the whole history, cheap enough to call on every pointer move."
 time: 2026-10-26T13:16:00Z

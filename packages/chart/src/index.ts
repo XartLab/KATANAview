@@ -199,6 +199,7 @@ export {
   SOURCES,
   type Source,
   type StudyData,
+  type StudyValues,
   type StudyDef,
   type StudyInput,
   type StudyInputs,

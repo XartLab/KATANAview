@@ -104,6 +104,7 @@
 | `refreshStudies()` | 宿主给的指标（带 `def` 的）在别处异步算完了：让它们下次画的时候重算一次（`compute` 同步交出算好的结果）。注册表里的指标不受影响。 |
 | `studyReadout(index)` | 某一根上各指标的读数（图例用），`index` 为 null 读最新一根。 |
 | `studyData()` | 图上看得见的指标（`visible: false` 的不算）每条线在每根 K 线上的原值，给导出数据用：每个指标 `{ id, pane, precision, plots: [{ key, title, values }] }`，`values` 按主序列的 K 线序号对齐（长度等于 K 线数），没有值是 null；平移过的线（一目均衡表的迟行线、先行带）跟图例读数一样，对到它显示的那根上。不做图例副图上的 K / M / B 缩写；`precision` 是图例写这个指标的小数位。 |
+| `studyValuesAt(index)` | `studyData()` 在第 index 根（主序列序号）上的那一列：每个看得见的指标 `{ id, pane, values }`，`values` 按 `plots` 的顺序，平移照 `studyData()`，没有值或序号越界是 null。只取一根、不复制整段历史，给每次指针移动都要读的交互用（如磁吸到指标）。 |
 | `subscribeStudyInputs(listener)` | 在图上直接改了指标参数（拖表格副图的行名排序）时收到 `{ id, inputs }`：宿主把 `inputs` 并进 `id` 那个指标的参数，再 `setStudies`。引擎不自己改参数。 |
 | `paneLayout()` / `setPaneLayout({ collapsed, maximized })` | 副图的折叠与最大化（照 TradingView 的窗格按钮），按副图指标的 id。`collapsed` 的格收成 28px 的细条：不画内容、刻度、价格标签、十字线，价格轴与它两边的分隔线不再响应，宿主的图例还能贴在细条上；`maximized` 的格占满，其余格（含主图）都收成细条，还原后各格自己的折叠还在。主图自己不能折叠。id 不认识的先留着，指标建出来就生效。`setPaneLayout` 不发 `subscribePaneChanges`，放进来的跟图上一样时什么也不变（宿主可以每次渲染都把存着的整份放进来）。 |
 | `movePane(id, delta)` | 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾什么也不做。副图的顺序就是 `setStudies` 里副图指标的先后，宿主存下 `PaneChange` 的 `move` 后下次 `setStudies` 照这个顺序给。 |

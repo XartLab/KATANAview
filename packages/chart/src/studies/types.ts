@@ -256,3 +256,11 @@ export type StudyData = {
   precision: number
   plots: { key: string; title: string; values: (number | null)[] }[]
 }
+
+/** 看得见的指标每条线在一根 K 线上的原值（studyValuesAt）：values 按 plots 的顺序，没有值是 null。 */
+export type StudyValues = {
+  id: string
+  /** 'main' 或指标自己的副图 id（跟 StudyData 一样）。 */
+  pane: string
+  values: (number | null)[]
+}

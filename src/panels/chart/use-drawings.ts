@@ -111,8 +111,8 @@ export function useDrawings(
       timeZone: () => timeZone(),
       onTextEdit: (drawing, at, created) => openText(drawing, at, created),
       onTableEdit: (drawing, cell, box) => openTable(drawing, cell, box),
-      // 吸附到指标的候选：主图上看得见的指标线在那根上的值（图例、悬停读的同一份）。
-      indicatorValues: (index) => indicatorSnapValues(api.studyData(), index),
+      // 吸附到指标的候选：主图上看得见的指标线在那根上的值。每次指针移动都读，只取那一列，不复制整段历史。
+      indicatorValues: (index) => indicatorSnapValues(api.studyValuesAt(index)),
     })
     primitive.setDrawings(saved())
     layer.current = primitive

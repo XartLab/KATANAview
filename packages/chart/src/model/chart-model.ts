@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computeStudy, hasSides, studyDef } from '../studies/registry'
-import type { StudyData, StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
+import type { StudyData, StudyDef, StudyOutput, StudyReadout, StudySpec, StudyValues } from '../studies/types'
 import { applyBarUpdate, heikinAshi, inferPrecision, normalizeBars, prependBars, type UpdateKind } from './bars'
 import { formatValue } from './format'
 import {
@@ -659,6 +659,22 @@ export class ChartModel {
             values: Array.from({ length: count }, (_, index) => plot.values[index - offset] ?? null),
           }
         }),
+      }))
+  }
+
+  /**
+   * studyData 在第 index 根上的那一列，不复制整段历史：交互里每次指针移动都要读（磁吸到指标），开销跟 K 线根数无关。
+   * 序号越界时每条线都是 null。
+   */
+  studyValuesAt(index: number): StudyValues[] {
+    this.ensureStudies()
+    const inside = index >= 0 && index < this.raw.length
+    return this.studies
+      .filter((state) => state.spec.visible !== false)
+      .map((state) => ({
+        id: state.spec.id,
+        pane: state.def.overlay ? 'main' : state.spec.id,
+        values: state.output!.plots.map((plot) => (inside ? (plot.values[index - (plot.offset ?? 0)] ?? null) : null)),
       }))
   }
 }

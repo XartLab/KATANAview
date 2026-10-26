@@ -131,6 +131,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     subscribePaneChanges: view.subscribePaneChanges,
     studyReadout: (index) => model.studyReadout(index),
     studyData: () => model.studyData(),
+    studyValuesAt: (index) => model.studyValuesAt(index),
     setNow: view.setNow,
     screenshot: view.screenshot,
     priceToCoordinate(value, id) {
