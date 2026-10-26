@@ -4099,6 +4099,11 @@ msgstr "Mistake types are your own list (chasing, no stop…). Tick any number i
 msgid "错误类型清单"
 msgstr "Mistake type list"
 
+#: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "锚定到窗格"
+msgstr "Anchor to pane"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "镜像"
 msgstr "Mirror"
