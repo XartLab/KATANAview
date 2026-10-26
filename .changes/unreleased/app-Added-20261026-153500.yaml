@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Manual order in the watchlist.** Drag rows to put the list in your own order, or select rows and press Alt+Up or Alt+Down (the row menu has Move up and Move down too). The order is saved with the list and is still there after a reload. Manual order is off while the list is sorted by a column, filtered, searched or showing aggregated rows, and the watchlist tells you how to turn it back on."
+time: 2026-10-26T15:35:00Z
