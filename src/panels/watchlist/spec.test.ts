@@ -124,7 +124,7 @@ describe('自选的面板契约', () => {
     >
     entry.onSelect()
     expect(opened).toEqual(['hot'])
-    expect(Object.keys(watchlistSpec.dialogs ?? {})).toEqual(['lists', 'hot'])
+    expect(Object.keys(watchlistSpec.dialogs ?? {})).toEqual(['lists', 'symbolNote', 'hot'])
     const available = (id: string, settings: Record<string, string>) =>
       watchlistSpec.tools!.find((tool) => tool.id === id)!.available?.(fakeCtx(settings).ctx) ?? true
     for (const id of ['assetClass', 'venue', 'product', 'add']) {
