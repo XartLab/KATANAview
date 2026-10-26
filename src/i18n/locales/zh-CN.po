@@ -3803,6 +3803,11 @@ msgstr "错误类型是你自己的清单（追高、没止损……），在每
 msgid "错误类型清单"
 msgstr "错误类型清单"
 
+#: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "锚定到窗格"
+msgstr "锚定到窗格"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "镜像"
 msgstr "镜像"
