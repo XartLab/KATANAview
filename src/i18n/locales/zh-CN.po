@@ -188,6 +188,10 @@ msgstr "{count} 个组件，数来自平台函数 {names}"
 msgid "{count} 个组件，没有用平台函数"
 msgstr "{count} 个组件，没有用平台函数"
 
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "{errors} 个错误"
+msgstr "{errors} 个错误"
+
 #: src/connections/engine.ts
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
@@ -232,6 +236,14 @@ msgstr "{n} 板"
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
+
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "{name}，{state}，{duration}"
+msgstr "{name}，{state}，{duration}"
+
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "{name}，{state}，无时间"
+msgstr "{name}，{state}，无时间"
 
 #. placeholder {0}: basisText(state)
 #. placeholder {0}: state.text
@@ -296,6 +308,10 @@ msgstr "{time} 成交 {last} · {note}"
 #: src/panels/chart/drawing-settings/VwapBandRows.tsx
 msgid "{title} 的线"
 msgstr "{title} 的线"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "{tools} 次工具调用"
+msgstr "{tools} 次工具调用"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "{used} 笔复盘在用"
@@ -1070,6 +1086,7 @@ msgstr "出场"
 msgid "出处：{0}"
 msgstr "出处：{0}"
 
+#: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "出错"
 msgstr "出错"
@@ -1432,6 +1449,10 @@ msgstr "右端"
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
+msgstr "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
+
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 #: src/panels/chart/drawing-settings/LevelGridRows.tsx
@@ -1498,6 +1519,10 @@ msgstr "向左延长"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "向左延长线"
 msgstr "向左延长线"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
+msgstr "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "告警线颜色"
@@ -1677,9 +1702,14 @@ msgid "备用来源，口径差：{difference}"
 msgstr "备用来源，口径差：{difference}"
 
 #: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/screener/screener-menus.ts
 msgid "复制"
 msgstr "复制"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "复制{label}"
+msgstr "复制{label}"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
@@ -1716,6 +1746,11 @@ msgstr "多"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "大超级周期"
 msgstr "大超级周期"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "失败"
+msgstr "失败"
 
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "失败文字"
@@ -1785,6 +1820,8 @@ msgstr "它可能被删掉了，或者所在的账户已归档。"
 
 #: src/panels/chart/ObjectTreeDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
 msgid "完成"
 msgstr "完成"
 
@@ -1874,6 +1911,10 @@ msgstr "层次"
 msgid "展开 {count} 行"
 msgstr "展开 {count} 行"
 
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "展开 {name}"
+msgstr "展开 {name}"
+
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "展开分组「{name}」"
 msgstr "展开分组「{name}」"
@@ -1885,6 +1926,10 @@ msgstr "工作区里已经没有了"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "工作区里没有图表"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "工具调用"
+msgstr "工具调用"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
@@ -1925,6 +1970,10 @@ msgstr "已加到图上"
 msgid "已在图上"
 msgstr "已在图上"
 
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "已复制"
+msgstr "已复制"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "已存"
 msgstr "已存"
@@ -1952,6 +2001,11 @@ msgstr "已平（缺开仓）"
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "已平的交易，一笔带多个类型时各计一次，合计会重复"
 msgstr "已平的交易，一笔带多个类型时各计一次，合计会重复"
+
+#. placeholder {0}: text.length
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "已截断，共 {0} 字；复制得到全文。"
+msgstr "已截断，共 {0} 字；复制得到全文。"
 
 #. placeholder {0}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -2440,6 +2494,10 @@ msgstr "收藏条菜单"
 msgid "收藏的绘图工具"
 msgstr "收藏的绘图工具"
 
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "收起 {name}"
+msgstr "收起 {name}"
+
 #: src/panels/screener/ConditionDialog.tsx
 #: src/shell/CustomSourcesPane.tsx
 msgid "改"
@@ -2667,6 +2725,11 @@ msgctxt "没有快捷键"
 msgid "无"
 msgstr "无"
 
+#: src/panels/alice-session/TurnTrace.tsx
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "无时间"
+msgstr "无时间"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "日"
 msgstr "日"
@@ -2687,6 +2750,11 @@ msgstr "日内跌幅榜"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "日期/时间范围"
 msgstr "日期/时间范围"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "时长"
+msgstr "时长"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "时间"
@@ -2950,6 +3018,15 @@ msgstr "概览"
 msgid "榜单"
 msgstr "榜单"
 
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "模型"
+msgstr "模型"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "模型调用"
+msgstr "模型调用"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "模式"
 msgstr "模式"
@@ -3159,6 +3236,10 @@ msgstr "正在连引擎桥 {0}：引擎要先在本机跑起来"
 msgid "正在问本机服务…"
 msgstr "正在问本机服务…"
 
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "步骤"
+msgstr "步骤"
+
 #: src/panels/ticker-tape/spec.tsx
 msgid "每个品种走过去的快慢；列表越长转一圈越久"
 msgstr "每个品种走过去的快慢；列表越长转一圈越久"
@@ -3258,6 +3339,10 @@ msgstr "没有标准数据集 {detail}"
 #: src/panels/journal/TripsPage.tsx
 msgid "没有符合过滤条件的交易"
 msgstr "没有符合过滤条件的交易"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "没有结果：这一轮结束时它还没回来。"
+msgstr "没有结果：这一轮结束时它还没回来。"
 
 #: src/panels/kit/screens.ts
 msgid "没有这个筛选方案"
@@ -3486,6 +3571,10 @@ msgstr "直方图框"
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "直方图框的颜色"
 msgstr "直方图框的颜色"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "相对开始"
+msgstr "相对开始"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
@@ -4246,8 +4335,13 @@ msgid "跳空下跌榜"
 msgstr "跳空下跌榜"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
+#: src/panels/kit/trace/TraceDetail.tsx
 msgid "输入"
 msgstr "输入"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "输出"
+msgstr "输出"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
@@ -4352,6 +4446,10 @@ msgstr "运行中"
 msgid "运行中，有错误"
 msgstr "运行中，有错误"
 
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "运行时间线"
+msgstr "运行时间线"
+
 #: src/panels/journal/JournalBody.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "返回交易列表"
@@ -4414,6 +4512,18 @@ msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可
 msgid "这一笔的剧本"
 msgstr "这一笔的剧本"
 
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "这一轮"
+msgstr "这一轮"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "这一轮的时间线"
+msgstr "这一轮的时间线"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "这一轮还没有可画的步骤。"
+msgstr "这一轮还没有可画的步骤。"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 msgstr "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
@@ -4473,9 +4583,12 @@ msgstr "这笔为什么进、为什么出、哪里做得对、哪里可以改"
 msgid "进场"
 msgstr "进场"
 
+#: src/panels/alice-session/TurnTrace.tsx
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
 #: src/panels/journal/trips-view.ts
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
 msgid "进行中"
 msgstr "进行中"
 
@@ -4603,6 +4716,10 @@ msgstr "锁定的不能删"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "锁定的绘图不能删，先解锁"
 msgstr "锁定的绘图不能删，先解锁"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "错误"
+msgstr "错误"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx

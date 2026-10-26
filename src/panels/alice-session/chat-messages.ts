@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ThreadMessageLike } from '@assistant-ui/react'
-import type { ChatItem } from './chat-items'
+import type { ChatItem, ChatTrace } from './chat-items'
 
 // 对话条目交给 assistant-ui 画（#181 换成 assistant-ui，MIT）：会话的状态仍在我们这边（快照轮询），assistant-ui 只拿来画、管输入框与滚动，
 // 用它的外部存储运行时（useExternalStoreRuntime）。条目照它的消息格式写：思考是 reasoning，工具调用是 tool-call（结果、失败挂上），
 // 认不出的数据是 data-json；提示与认不出的记录是 system 消息，靠 custom.kind 分开。纯函数。
 
 export type SystemKind = 'notice' | 'unknown'
+
+/** assistant 消息的 metadata.custom：这一轮的时间线原料（ChatTurn 读）。 */
+export type AssistantCustom = { trace: ChatTrace }
 
 export function toThreadMessage(item: ChatItem): ThreadMessageLike {
   if (item.kind === 'user') return { id: item.key, role: 'user', content: [{ type: 'text', text: item.text }] }
@@ -21,6 +24,7 @@ export function toThreadMessage(item: ChatItem): ThreadMessageLike {
     id: item.key,
     role: 'assistant',
     status: item.streaming ? { type: 'running' } : { type: 'complete', reason: 'stop' },
+    metadata: { custom: { trace: item.trace } satisfies AssistantCustom },
     content: item.blocks.map((block) => {
       if (block.kind === 'text') return { type: 'text', text: block.text }
       if (block.kind === 'thinking') return { type: 'reasoning', text: block.text }
