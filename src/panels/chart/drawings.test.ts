@@ -16,8 +16,14 @@ describe('绘图栏清单', () => {
   it('id 不重复（含光标组），一个 kind 只出现一次', () => {
     const ids = [...CURSOR_GROUP.tools, ...ALL_DRAWING_TOOLS].map((tool) => tool.id)
     expect(new Set(ids).size).toBe(ids.length)
-    const kinds = withKind.map((tool) => tool.kind)
+    // 唯一的例外：图标、表情、贴图三个入口都画 font-icon（照 OpenTrader，差别只在字形面板先开哪一页，#1041）。
+    const kinds = withKind.filter((tool) => tool.kind !== 'font-icon').map((tool) => tool.kind)
     expect(new Set(kinds).size).toBe(kinds.length)
+    expect(withKind.filter((tool) => tool.kind === 'font-icon').map((tool) => tool.id)).toEqual([
+      'icon',
+      'emoji',
+      'sticker',
+    ])
   })
 
   it('不含手绘、变长的种类；文字、图片、表格只在「文本」组里', () => {
