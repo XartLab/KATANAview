@@ -101,7 +101,7 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
         const size = bubble.size * dpr
         const text = bubble.value === undefined ? undefined : formatVolume(bubble.value)
         drawBubble(ctx, {
-          cx: px(time.xOf(bubble.index), dpr),
+          cx: px(time.xOf(bubble.index), dpr) + ((bubble.shift ?? 0) * size) / 2,
           cy: y(bubble.price),
           size,
           square: false,

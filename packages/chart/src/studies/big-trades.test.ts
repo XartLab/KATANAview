@@ -50,6 +50,17 @@ describe('大单（照 ATAS Big Trades）', () => {
     ])
   })
 
+  it('分开：卖的往左、买的往右错开，同一价位一样大的买卖两个气泡不互相盖住；合并时不错开', () => {
+    expect(run().map((b) => [b.price, b.shift])).toEqual([
+      [100, 1],
+      [101, -1],
+      [102, 1],
+      [102, -1],
+      [103, 1],
+    ])
+    expect(run({ mode: 'cumulative', minVolume: 40 }).every((b) => b.shift === undefined)).toBe(true)
+  })
+
   it('合并：每档买卖合在一起（含方向不明）算一个，颜色看哪边多，相等的不画', () => {
     // 100 档 60 买多；101 档 40 卖多；102 档 40 买卖相等不画；103 档 100 买多
     expect(run({ mode: 'cumulative', minVolume: 40 }).map((b) => [b.index, b.price, b.color, b.value])).toEqual([

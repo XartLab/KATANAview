@@ -46,6 +46,7 @@ function candidates(bars: readonly Bar[], mode: string): Candidate[] {
  * 直径从 minSize 到 maxSize，随量的平方根变：量到最小量是 minSize，到最大量（最大量为 0 时用留下的里最大的那个）是 maxSize。
  */
 export function bigTrades(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
+  const separate = inputs.mode !== 'cumulative'
   const list = candidates(bars, String(inputs.mode))
   if (list.length === 0) return emptyOutput()
   const average = list.reduce((sum, item) => sum + item.volume, 0) / list.length
@@ -66,6 +67,8 @@ export function bigTrades(bars: readonly Bar[], inputs: StudyInputs): StudyOutpu
       color: item.side > 0 ? buy : sell,
       size: small + (large - small) * Math.sqrt(ratio),
       ...(labels ? { value: item.volume } : {}),
+      // 分开时同一价位可能买卖各一个：卖左买右错开，免得一样大的两个完全重叠、只看得到一边。
+      ...(separate ? { shift: item.side } : {}),
     }
   })
   return { ...emptyOutput(), marks: { bubbles } }

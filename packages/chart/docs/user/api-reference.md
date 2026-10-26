@@ -165,7 +165,7 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 **大单**（`big-trades`，照 ATAS Big Trades）：在主图上把量在最小量与最大量之间的成交画成气泡，画在成交价、柱的中线上，买方涨色、卖方跌色，
 直径从 12px 到 40px 随量的平方根变，里面写量（放不下不写）。图表包的柱上没有单笔成交，只有每根柱每个价位的成交，所以「一笔」是一根柱里一个价位
 上的一边：算法 `separate`（分开）把每个价位的主动买、主动卖各算一个，`cumulative`（合并）把每个价位的买卖合在一起算一个、颜色看哪边多（相等不画）。
-最小量 0 是自动：全部候选平均量的 5 倍。输出是 `StudyOutput.marks.bubbles`（`{ index, price, color, size, value? }`，`size` 是直径 CSS 像素）。
+最小量 0 是自动：全部候选平均量的 5 倍。输出是 `StudyOutput.marks.bubbles`（`{ index, price, color, size, value?, shift? }`，`size` 是直径 CSS 像素；分开算法下同一价位的卖、买气泡 `shift` 为 -1 / 1，圆心往左 / 右挪半个直径，各占 K 线一边）。
 还没做 Auto Filter、Zones、时间过滤、告警。
 
 **集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
