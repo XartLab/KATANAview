@@ -121,6 +121,8 @@ k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2
 换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码@交易所`，或者品种目录已经从它的数据源拉到、却没有这个代码。
 数据源没连接、目录还没到时不知道有没有，照样换上，连上以后面板显示「无此品种」或正常出数据。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`），可以带 `params`（只写与默认值不同的项，
 如 `{ type: 'addLayer', ref: 'rsi', params: { length: 21 } }`）。
+拿起绘图工具也走这个通道：`{ type: 'drawingTool', tool: 'trend-line' }`（`tool` 是绘图工具的 id，`null` 是放下），跟在绘图栏里点一样，图上开始等落点；
+拿着的工具不存档，不认得的工具返回 `ok: false`。
 副图的折叠与先后也走同一个通道：`{ type: 'layer', id, collapsed: true }` 把这个副图收成细条（`false` 展开），`{ type: 'moveLayer', id, to }` 把图层挪到第 `to` 位
 （从 0 数，超出夹到头尾；副图的先后就是图层的先后），最大化是设置 `maximizedPane`（图层 id，空是没有）：`{ type: 'set', key: 'maximizedPane', value: id }`。
 图上点窗格按钮改的也存成这几项。图下方的导航按钮与副图的窗格按钮的显示方式是设置 `navButtons`、`paneButtons`（`always`、`hover`、`hidden`）。

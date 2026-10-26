@@ -488,6 +488,34 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.indicatorRecents).toEqual(['vwap-twap', 'cvd'])
   })
 
+  it('drawingTool：拿起的绘图工具只递给这一张图，不进存档；不认得的工具、没有绘图工具的面板返回原因（#697）', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const peer = controller.addWidget(workspaceId, 'p2', 'chart')!
+    controller.panelAction(chart, { type: 'group', group: 'A' })
+    controller.panelAction(peer, { type: 'group', group: 'A' })
+    const got: unknown[] = []
+    const peerGot: unknown[] = []
+    controller.link.subscribe(chart, (message) => got.push(message))
+    controller.link.subscribe(peer, (message) => peerGot.push(message))
+    const saved = storage.getItem(WORKSPACE_STORAGE_KEY)
+    expect(controller.panelAction(chart, { type: 'drawingTool', tool: 'trend-line' })).toEqual({ ok: true })
+    expect(controller.panelAction(chart, { type: 'drawingTool', tool: null })).toEqual({ ok: true })
+    expect(got).toEqual([
+      { type: 'drawingTool', tool: 'trend-line' },
+      { type: 'drawingTool', tool: null },
+    ])
+    expect(peerGot).toEqual([])
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(saved)
+    expect(controller.panelAction(chart, { type: 'drawingTool', tool: 'no-such-tool' })).toEqual({
+      ok: false,
+      message: '没有绘图工具 no-such-tool',
+    })
+    const tape = controller.addWidget(workspaceId, 'p1', 'smartTape')!
+    expect(controller.panelAction(tape, { type: 'drawingTool', tool: 'trend-line' }).ok).toBe(false)
+    expect(got).toHaveLength(2)
+  })
+
   it('副图的折叠与先后走 panelAction：layer 的 collapsed、moveLayer；最大化存在设置 maximizedPane 里', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!

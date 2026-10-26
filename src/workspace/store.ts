@@ -782,6 +782,13 @@ export function createConsoleController(
           bridge.send({ type: 'link', group: widget.group, kind: 'chart', flag: null, message })
         return ok()
       }
+      case 'drawingTool': {
+        if (!spec.drawingTools) return fail('这个面板没有绘图工具')
+        if (action.tool !== null && !spec.drawingTools(action.tool)) return fail(`没有绘图工具 ${action.tool}`)
+        // 拿着的工具是视图状态：不进存档，只递给这一个面板（不发给同组，也不过窗口）。
+        link.deliver([widgetId], { type: 'drawingTool', tool: action.tool })
+        return ok()
+      }
       case 'template': {
         const book = store.state.templates[widget.kind] ?? emptyBook()
         const outcome = applyTemplateAction(spec, book, widget.config, action)

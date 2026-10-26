@@ -135,6 +135,11 @@ export type PanelAction =
    * 没进联动组的非图表面板没有对象，会失败。可见范围是视图状态，不存档。
    */
   | { type: 'showRange'; symbol: string; from: number; to: number; trip?: string }
+  /**
+   * 拿起一个绘图工具（tool 是绘图工具的 id，null 是放下），跟点绘图栏、按绘图快捷键一样（命令搜索 #697、window.katana 用）。
+   * 拿着的工具是视图状态，不存档：宿主经联动通道（link-bus 的 drawingTool）只递给这一个面板。面板认不认得这个工具由 spec.drawingTools 说。
+   */
+  | { type: 'drawingTool'; tool: string | null }
   | { type: 'column'; id: string; visible?: boolean; width?: number }
   | { type: 'moveColumn'; id: string; to: number }
   | { type: 'tool'; id: string; hidden: boolean }
@@ -300,6 +305,8 @@ export type PanelSpec = {
   layerCopy?: { show: string; remove: string }
   /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */
   indicatorLayers?: (ref: string) => boolean
+  /** 这类面板认得的绘图工具 id（面板动作 drawingTool 用它校验）；省略是没有绘图工具。 */
+  drawingTools?: (id: string) => boolean
   /** 图层的参数表；返回字符串表示这个图层没有可调参数的原因。 */
   layerInputs?: (layer: Layer) => readonly LayerInput[] | string
   /**
