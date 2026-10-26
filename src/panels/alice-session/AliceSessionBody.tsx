@@ -133,7 +133,7 @@ function LiveChat({
   }
   const snapshot = live.snapshot
   const items: ChatItem[] = snapshot
-    ? chatItems(snapshot.messages, snapshot.streamingMessage)
+    ? chatItems(snapshot.messages, snapshot.streamingMessage, { busy: live.busy, agent: snapshot.agent })
     : opening
       ? [{ kind: 'user', key: 'opening', text: opening }]
       : []

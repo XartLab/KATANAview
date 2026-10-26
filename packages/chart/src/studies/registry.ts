@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
+import { ABSORPTION } from './absorption'
 import { autoFibExtension, autoFibRetracement, autoKeyLevels, FIB_EXTRA, visibleAveragePrice } from './auto-levels'
+import { BARS_VOLUME_FILTER } from './bars-volume-filter'
+import { BIG_TRADES } from './big-trades'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { divergences, lineCross, priceMaCross, signalShapes } from './crosses'
+import { CUMULATIVE_DAILY_VOLUME } from './cumulative-daily-volume'
 import { DELTA_STUDIES } from './delta'
+import { DELTA_STRENGTH } from './delta-strength'
 import { DELTA_TURNAROUND } from './delta-turnaround'
 import { DAILY_LINES } from './daily-lines'
 import { DYNAMIC_LEVELS } from './dynamic-levels'
@@ -44,6 +49,7 @@ import {
   stochasticPercentile,
 } from './stochastics'
 import { VOLUME_PROFILE_STUDIES } from './volume-profile'
+import { volumeSpike } from './volume-spike'
 import {
   emptyOutput,
   type Plot,
@@ -1148,6 +1154,30 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   {
+    id: 'volume-spike',
+    title: '成交量异动',
+    short: '量异动',
+    overlay: false,
+    precision: 2,
+    inputs: [
+      int('length', '回看根数', 20, 2, 500),
+      float('threshold', '阈值（z）', 2.5, 0.1, 10, 0.1),
+      {
+        key: 'position',
+        label: '标记位置',
+        type: 'enum',
+        default: 'above',
+        options: [
+          ['above', 'K 线上方'],
+          ['below', 'K 线下方'],
+        ],
+        legend: false,
+      },
+      { key: 'histogram', label: '副图画 z 柱', type: 'bool', default: true, legend: false },
+    ],
+    compute: (bars, inputs) => volumeSpike(bars, inputs, { spike: ORANGE, normal: MUTED, level: MUTED }),
+  },
+  {
     id: 'balance-of-power',
     title: '多空力量平衡',
     short: 'BOP',
@@ -1164,11 +1194,16 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   ...DELTA_STUDIES,
+  DELTA_STRENGTH,
+  ABSORPTION,
   DELTA_TURNAROUND,
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
+  BARS_VOLUME_FILTER,
+  BIG_TRADES,
   INITIAL_BALANCE,
+  CUMULATIVE_DAILY_VOLUME,
   DAILY_LINES,
   DYNAMIC_LEVELS,
   SPREAD_VOLUMES,
@@ -1214,6 +1249,12 @@ export function resolveInputs(def: StudyDef, given: StudyInputs = {}): StudyInpu
 export const hasSides = (bars: readonly Bar[]) =>
   bars.some((bar) => bar.priceVolumes !== undefined || bar.buyVolume !== undefined)
 
+/** 这个指标按这组参数要不要从逐笔建的柱（见 StudyDef.needs）。 */
+export function needsTrades(def: StudyDef, given?: StudyInputs): boolean {
+  const needs = typeof def.needs === 'function' ? def.needs(resolveInputs(def, given)) : def.needs
+  return needs === 'trades'
+}
+
 export function computeStudy(
   def: StudyDef,
   bars: readonly Bar[],
@@ -1221,6 +1262,6 @@ export function computeStudy(
   env: StudyEnv = { tick: 0, visible: null },
 ): StudyOutput {
   // 要主动买卖的画线指标，柱上一点都没有时不出图（表格照画：成交量、时间那几行还有）。
-  if (def.needs === 'trades' && !def.table && !hasSides(bars)) return emptyOutput()
+  if (needsTrades(def, given) && !def.table && !hasSides(bars)) return emptyOutput()
   return def.compute(bars, resolveInputs(def, given), env)
 }

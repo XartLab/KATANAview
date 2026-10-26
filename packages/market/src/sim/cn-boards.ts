@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { SimClock } from './sim-feed'
+import { SIM_INSTRUMENTS } from './sim-market'
+import { isTradingDay } from '../rules'
+import { CN_BOARDS, CN_BREADTH, type CnBoardType } from '../wire/cn/boards'
+import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
+import { WireError } from '../wire/protocol'
+
+// 模拟 A 股的板块行情与涨跌分布（#629）：只给开发与测试，是模拟，不是真实数据（决策记录 0009）。正式构建碰不到（依赖规则 no-sim-in-product）。
+// 和真实源同样的编号与字段（market wire/cn/boards.ts），前端的 A 股看板与浏览器测试拿它当夹具：
+// 概念、行业各三个模拟板块，涨跌幅随交易日变（同一天取两次逐项相等），领涨股是模拟 A 股的名字；涨跌分布是写死的一组数。
+// 取不到的情形照真实源：板块随时能取；涨跌分布只有今天，过去的日子回 source_unsupported，没到的和 09:25 之前回 not_ready，
+// 今天不是交易日回 non_trading_day。
+
+const DAY = 86_400_000
+const BEIJING = 8 * 3_600_000
+const PROVIDER = 'sim'
+const DEFINITIONS = [CN_BOARDS, CN_BREADTH]
+
+/** 能力声明里的两项。 */
+export const simCnBoardSpecs = (): DatasetSpec[] =>
+  DEFINITIONS.map((definition) =>
+    describeDataset(definition, {
+      refresh: { kind: 'interval', seconds: 60 },
+      origin: { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' },
+    }),
+  )
+
+export const isSimCnBoards = (dataset: string): boolean => DEFINITIONS.some((definition) => definition.id === dataset)
+
+const BOARDS: Record<CnBoardType, readonly { code: string; name: string; base: number }[]> = {
+  concept: [
+    { code: 'BK9001', name: 'Simulated concept A', base: 1.5 },
+    { code: 'BK9002', name: 'Simulated concept B', base: -0.6 },
+    { code: 'BK9003', name: 'Simulated concept C', base: 0.4 },
+  ],
+  industry: [
+    { code: 'BK9101', name: 'Simulated industry A', base: 0.9 },
+    { code: 'BK9102', name: 'Simulated industry B', base: -1.1 },
+    { code: 'BK9103', name: 'Simulated industry C', base: 2.3 },
+  ],
+}
+
+function boards(type: CnBoardType, date: string): DatasetRow[] {
+  // 交易日序号的余数让排名每天转一下，同一天不变。
+  const shift = Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY) % 3
+  const rows = BOARDS[type].map((board, index) => {
+    const changePercent = Math.round((board.base + ((index + shift) % 3) - 1) * 100) / 100
+    const leader = SIM_INSTRUMENTS[index % SIM_INSTRUMENTS.length]
+    return {
+      rank: 0,
+      code: board.code,
+      name: board.name,
+      price: Math.round(1000 * (1 + changePercent / 100) * 100) / 100,
+      change: Math.round(10 * changePercent * 100) / 100,
+      changePercent,
+      marketCap: 1e12 * (index + 1),
+      turnoverRate: 2.5,
+      rising: 20 + index * 5,
+      falling: 10 + index,
+      leader: leader.name ?? leader.code,
+      leaderChangePercent: 10,
+    }
+  })
+  rows.sort((a, b) => b.changePercent - a.changePercent)
+  return rows.map((row, index) => ({ ...row, rank: index + 1 }))
+}
+
+/** 涨跌分布：写死的一组数，左右不对称，看得出是哪一侧。 */
+const BREADTH = {
+  limitUp: 48,
+  upOver7: 60,
+  up5To7: 90,
+  up3To5: 210,
+  up0To3: 1500,
+  flat: 150,
+  down0To3: 1800,
+  down3To5: 520,
+  down5To7: 200,
+  downOver7: 130,
+  limitDown: 20,
+  rising: 1950,
+  unchanged: 160,
+  falling: 2650,
+  amount: 1_100_000_000_000,
+}
+
+/** 取不到的原因：文字一份，同时放在消息和原因里（同真实源 pools.ts 的 PoolUnavailableError）。 */
+class BreadthUnavailableError extends WireError {
+  constructor(code: 'not_ready' | 'non_trading_day' | 'source_unsupported', text: string) {
+    super('source_error', text, { code, text })
+  }
+}
+
+/** 取一张模拟表；参数不对抛 invalid_request。 */
+export async function querySimCnBoards(
+  clock: Pick<SimClock, 'now'>,
+  dataset: string,
+  params: Record<string, unknown>,
+): Promise<DatasetTable> {
+  const definition = DEFINITIONS.find((item) => item.id === dataset)
+  if (!definition) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
+  const parsed = definition.params.safeParse(params)
+  if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+  const now = clock.now()
+  const local = new Date(now + BEIJING)
+  const today = local.toISOString().slice(0, 10)
+  const source = { provider: PROVIDER, fallback: false } as const
+  if (definition === CN_BOARDS) {
+    const rows = boards((parsed.data as { type: CnBoardType }).type, today)
+    return { dataset, asOf: now, availableAt: now, source, rows }
+  }
+  const date = (parsed.data as { date?: string }).date ?? today
+  if (date < today) throw new BreadthUnavailableError('source_unsupported', `涨跌分布只有当天的，没有 ${date} 的`)
+  if (date > today) throw new BreadthUnavailableError('not_ready', `${date} 的数据还没出`)
+  if (!isTradingDay(date, 'cn')) throw new BreadthUnavailableError('non_trading_day', `${date} 不是交易日`)
+  if (local.getUTCHours() * 60 + local.getUTCMinutes() < 9 * 60 + 25)
+    throw new BreadthUnavailableError('not_ready', `${date} 的数据还没出`)
+  const asOf = Math.min(now, Date.parse(`${date}T00:00:00Z`) - BEIJING + 15 * 3_600_000)
+  return { dataset, asOf, availableAt: asOf, source, rows: [{ date, ...BREADTH }] }
+}
