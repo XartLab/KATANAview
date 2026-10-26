@@ -6,6 +6,7 @@ import type { PanelInstance } from '../panels/kit/types'
 import {
   activeWorkspace,
   applyLayoutPreset,
+  chartNeighbour,
   defaultLayout,
   emptyWorkspaceState,
   type WorkspaceLayout,
@@ -13,7 +14,7 @@ import {
 } from './model'
 import { createPresetTree, splitLeaves } from './split-tree'
 
-// 套用多图排列预设（#706）。
+// 套用多图排列预设与 Tab / Shift+Tab 切当前图（#706）。
 
 const widget = (id: string, kind: PanelKind = 'chart'): PanelInstance => ({
   id,
@@ -143,5 +144,32 @@ describe('套用多图排列预设', () => {
     const base = threeCharts()
     const maximized = withLayout({ ...layoutOf(base), maximizedPaneId: 'pa' })
     expect(layoutOf(apply(maximized, '3-rows')).maximizedPaneId).toBeNull()
+  })
+})
+
+describe('Tab / Shift+Tab 切当前图的顺序', () => {
+  const layout = layoutOf(apply(withLayout(defaultLayout()), '4-grid'))
+
+  it('按阅读顺序：下一张、上一张；到头了是 null（不绕回，Tab 留给浏览器）', () => {
+    expect(chartNeighbour(layout, 'p1', 'next')).toBe('n1')
+    expect(chartNeighbour(layout, 'n1', 'next')).toBe('n2')
+    expect(chartNeighbour(layout, 'n3', 'previous')).toBe('n2')
+    expect(chartNeighbour(layout, 'n1', 'previous')).toBe('p1')
+    expect(chartNeighbour(layout, 'p1', 'previous')).toBeNull()
+    expect(chartNeighbour(layout, 'n3', 'next')).toBeNull()
+  })
+
+  it('当前标签不是图表的格子不算；不是图的格子本身没有邻居', () => {
+    expect(chartNeighbour(layout, 'p2', 'next')).toBeNull()
+    const hidden: WorkspaceLayout = {
+      ...layout,
+      panes: layout.panes.map((pane) =>
+        pane.id === 'n1'
+          ? { ...pane, widgets: [...pane.widgets, widget('w', 'watchlist')], activeWidgetIndex: 1 }
+          : pane,
+      ),
+    }
+    expect(chartNeighbour(hidden, 'p1', 'next')).toBe('n2')
+    expect(chartNeighbour(hidden, 'n2', 'previous')).toBe('p1')
   })
 })

@@ -114,6 +114,11 @@ export const HOTKEYS = [
   // 重置时间坐标：照 TradingView 时间轴右键菜单里的 Reset time scale（Ctrl + Alt + Q；#294 那条实测评论，2026-10-15）。
   { id: 'chart.resetTimeScale', name: '重置时间坐标', category: 'chart', scope: 'chart', keys: ['Mod+Alt+Q'] },
   { id: 'chart.goToDate', name: '转到日期', category: 'chart', scope: 'chart', keys: ['Alt+G'] },
+  // 多图之间切当前图（#706）：照 TradingView「Shift+Tab 切到上一张图」（博客 faster-and-more-convenient-hotkeys-for-working-with-charts-20914，
+  // 2020-09-23 发，2026-10-26 读）；Tab 切到下一张是对称补上的（TradingView 的 Tab 待核对）。只在焦点就在绘图区上、而且那个方向还有图时才拦
+  // （工作区画布里判断，WorkspaceCanvas.tsx），到头了或焦点在图里的按钮上，Tab 照常走浏览器的焦点顺序，不困住键盘（WCAG 2.1.2）。
+  { id: 'chart.nextChart', name: '切到下一张图', category: 'chart', scope: 'chart', keys: ['Tab'] },
+  { id: 'chart.previousChart', name: '切到上一张图', category: 'chart', scope: 'chart', keys: ['Shift+Tab'] },
   // 回放（照 TradingView 的 Bar Replay，2026-10-11 读自帮助中心 support/solutions/43000712747）：回放开着时才拦这两个键。
   { id: 'chart.replayPlay', name: '回放：播放 / 暂停', category: 'chart', scope: 'chart', keys: ['Shift+ArrowDown'] },
   { id: 'chart.replayStep', name: '回放：前进一根', category: 'chart', scope: 'chart', keys: ['Shift+ArrowRight'] },

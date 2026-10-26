@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { isHotkey } from '../hotkeys/match'
 import { catalogFor } from '../panels/catalog'
 import { resolveSettings } from '../panels/kit/config'
 import { DockLayout } from '../panels/kit/DockLayout'
@@ -12,7 +13,14 @@ import type { PanelContext, PanelInstance, ShellDialog } from '../panels/kit/typ
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import { splitterTuning } from '../styles/motion'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
-import { MAX_PANES, MAX_WORKSPACES, type ConsoleWorkspace, type DockSide, type WorkspacePane } from './model'
+import {
+  chartNeighbour,
+  MAX_PANES,
+  MAX_WORKSPACES,
+  type ConsoleWorkspace,
+  type DockSide,
+  type WorkspacePane,
+} from './model'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { clampSplitRatio, horizontalNeighbour, snapSplitRatio, type SplitNode } from './split-tree'
@@ -457,10 +465,32 @@ export function WorkspaceCanvas({
     )
   }
 
+  /**
+   * Tab / Shift+Tab 在图之间切当前图（#706，键在快捷键表的 chart.nextChart / chart.previousChart）：只在焦点就在某张图的绘图区上
+   * （不是图里的按钮、输入框）、只看得见多格（没最大化、不是窄屏单格）、而且那个方向还有图时才拦，切过去的那格成焦点窗格（角标跟着走），
+   * 焦点落到它的绘图区。其余情况一律不拦，Tab 照常走浏览器的焦点顺序，键盘不会被困在图里（WCAG 2.1.2）。
+   */
+  const onChartTab = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.defaultPrevented || visiblePaneId !== null) return
+    const direction = isHotkey(event, 'chart.nextChart')
+      ? 'next'
+      : isHotkey(event, 'chart.previousChart')
+        ? 'previous'
+        : null
+    const plot = event.target as HTMLElement
+    if (direction === null || !plot.classList.contains('kc-chart-plot')) return
+    const paneId = plot.closest<HTMLElement>('[data-pane-id]')?.dataset.paneId
+    const target = paneId ? chartNeighbour(layout, paneId, direction) : null
+    if (target === null) return
+    event.preventDefault()
+    controller.focusPane(workspace.id, target)
+    mainRef.current?.querySelector<HTMLElement>(`[data-pane-id="${target}"] .kc-chart-plot`)?.focus()
+  }
+
   const paneLabel = (pane: WorkspacePane) =>
     pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : '空白区域'
   return (
-    <main ref={mainRef} id={MAIN_ID} tabIndex={-1} className="kc-main">
+    <main ref={mainRef} id={MAIN_ID} tabIndex={-1} className="kc-main" onKeyDown={onChartTab}>
       {narrow && layout.panes.length > 1 && (
         <nav className="kc-mobile-pane-tabs" aria-label="工作区区域">
           {layout.panes.map((pane) => (

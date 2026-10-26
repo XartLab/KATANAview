@@ -716,6 +716,21 @@ export function applyLayoutPreset(
   })
 }
 
+/**
+ * Tab / Shift+Tab 切当前图（#706）：从 paneId 那一格往后 / 往前找下一张看得见的图（格子的当前标签是图表），按阅读顺序，不绕回；
+ * 没有（已经是最后一张 / 第一张，或这一格不是图）返回 null，键留给浏览器走焦点（不困住键盘，WCAG 2.1.2）。
+ */
+export function chartNeighbour(layout: WorkspaceLayout, paneId: PaneId, direction: 'next' | 'previous'): PaneId | null {
+  const byId = new Map(layout.panes.map((pane) => [pane.id, pane]))
+  const charts = splitLeaves(layout.tree).filter((id) => {
+    const pane = byId.get(id)
+    return pane?.widgets[pane.activeWidgetIndex]?.kind === 'chart'
+  })
+  const index = charts.indexOf(paneId)
+  if (index < 0) return null
+  return charts[index + (direction === 'next' ? 1 : -1)] ?? null
+}
+
 // ---- 面板实例 ----
 
 export function findWidget(
