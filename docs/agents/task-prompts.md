@@ -82,8 +82,11 @@
 - 无分号、单引号、行宽 120；改完 `pnpm exec vp check --fix`；Oxlint 零提示；React 写法照 AGENTS.md。
 - 外观照 src/ui，用 token。不加新依赖，除非现有的做不到并在 PR 里说明；版本选发布满两周的、写死。
 
-## 门禁（全部要过）
-- `pnpm test`、`pnpm typecheck`、`pnpm build`；动了图表包加跑 `cd packages/chart && pnpm check && pnpm test` 与图表包的浏览器测试。
+## 门禁（全部要过，照 AGENTS.md「门禁」的三档跑）
+- 边改边跑：只跑改到的那块的单测（`pnpm exec vp test run <目录>`）与这次加的那条浏览器测试、只跑 `dpr-1`（`--project dpr-1 -g '<用例>'`）。
+- 推送前在最终代码上跑一次全套：`pnpm test`、`pnpm typecheck`、`pnpm build`、动到的 e2e 文件整份；动了图表包加跑 `cd packages/chart && pnpm check && pnpm test` 与图表包的浏览器测试。
+- 全套过了以后只改了翻译、文档、更新记录片段：只重跑 `pnpm lint:i18n` / `pnpm lint:docs`；改了代码就再跑一次全套。
+- 更新记录用非交互的写法，不手写文件名：`pnpm changelog:new -i=false -j app -k Added -b "**…**"`。
 - 浏览器测试：`E2E_PORT=<自己的端口> pnpm exec playwright test <spec> --ignore-snapshots`（图表包用 `CHART_E2E_PORT`）。几个工作副本同时跑时各用各的端口；
   测试不会复用别人起的服务器，端口被占就直接报错。长的放后台再轮询。
 - 所有工作副本共用一份 `git stash`：不许用 stash（别的副本 `stash pop` 会把你的改动弹走）。临时关掉功能做正面证明，就直接改文件再改回来。

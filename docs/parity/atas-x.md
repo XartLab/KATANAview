@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 38 | 36 | 223 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 38 | 37 | 222 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 12 | 27 | 30 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 24 | 6 | 16 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **236** | **192** | **361** | **191** | **2** |
+| **合计** | **982** | **236** | **193** | **360** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -46,7 +46,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 11 | Replay (Market Replay) | 行情回放（历史数据模拟器（第 8 节）） | 有 | 图表回放（照 TradingView 的 Bar Replay，#251）：图表工具条的回放按钮、底部控制条；单图或全部图表；回放模拟市场和币安、OKX 的真实历史（经本机服务，#394），取过的历史缓存在本机（设置 › 回放）；回放交易：回放账户、下单面板、图上下单，按逐笔撮合，没有逐笔的那段按 K 线估算并永久标出来 | [#163] | [KB-home]; [ATAS-replay] |
 | 12 | Connection | 连接管理（配置交易账户与行情源） | 部分 | 菜单 › 连接：只有行情源（模拟行情）开关；交易账户等后端 | [#380] | [KB-home]; [KB-connwin] |
 | 13 | Workspaces | 工作区窗口（保存工作层与窗口集合） | 有 | 工作区：分格、标签、联动组；菜单 › 工作区 › 工作区管理（添加、加载、导入、导出） | — | [KB-home]; [KB-ws] |
-| 14 | Logs | 日志（用户与系统操作日志；8.0.12 加 "Open logs folder"） | 部分 | 日志面板（logs，目录「工具」组，菜单 › 帮助 › 日志）：时间（倒序）、来源、消息，按级别着色；错误 / 警告 / 信息 / 调试四个开关、自动滚动、日志设置（按来源树设级别、子来源继承、保留行数 1000）；「打开日志目录」换成导出文本；另加按来源筛选与搜索。记数据源与 Agent 的连接 / 断开 / 出错、告警触发与过期、工作区操作、Agent 动作、面板出错、全局异常。缺：Keep days（写文件，浏览器里不做，日志只存内存）、Log keyboard（记按键，建议不做：隐私）；画图 Worker 里的错误还没转进来 | [#917] | [KB-home]; [CL-12] |
+| 14 | Logs | 日志（用户与系统操作日志；8.0.12 加 "Open logs folder"） | 部分 | 日志面板（logs，目录「工具」组，菜单 › 帮助 › 日志）：时间（倒序）、来源、消息，按级别着色；错误 / 警告 / 信息 / 调试四个开关、自动滚动、日志设置（按来源树设级别、子来源继承、保留行数 1000）；「打开日志目录」换成导出文本；另加按来源筛选与搜索。记数据源与 Agent 的连接 / 断开 / 出错、告警触发与过期、工作区操作、Agent 动作、面板出错、全局异常（含画图、订单流、脚本 Worker 里没接住的异常，来源「Worker」下分三个）。缺：Keep days（写文件，浏览器里不做，日志只存内存）、Log keyboard（记按键，建议不做：隐私） | [#917] | [KB-home]; [CL-12] |
 | 15 | Forward Curve | 远期曲线（各交割月价格曲线；可入颜色联动组） | 等后端 | 要期货各交割月合约行情；模拟市场只有现货与永续 | [#173] | [KB-fwd]; [KB-link] |
 | 16 | Watchlist | 自选表（多列表、Quote Filter、拖到模块） | 部分 | 自选面板（watchlist）：多列表、资产类/交易所/市场类型筛选、联动组换图；不能拖到别的面板（用联动组代替），没有 Quote Filter 原样功能 | [#888] | [KB-watch] |
 | 17 | News (Market News tab) | 新闻（FinancialJuice 实时新闻；7.0.10 Market News 页） | 等后端 | 有入口：目录「新闻」未实装卡；没有新闻数据 | [#636] | [KB-news]; [CL-7010] |
@@ -334,7 +334,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 60 | Current price | 当前价标签 | 有 | 内建：现价线与价格轴现价标签（不是指标） | — | [`Technical/CurrentPrice.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CurrentPrice.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602361) |
 | 61 | Daily Change | 日涨跌 | 没有 | 指标库里没有 | [#907] | [`Technical/DailyChange.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyChange.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602542) |
 | 62 | Daily HighLow | 日高低线 | 没有 | 指标库里没有 | [#590] | [`Technical/DailyHighLow.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyHighLow.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602609) |
-| 63 | Daily Lines | 日线水平位（8.0.15 加 half-gap 水平） | 没有 | 有入口：指标库「日线价位」（daily-lines，没有算法） | [#590] | [`Technical/DailyLines.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyLines.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602284) |
+| 63 | Daily Lines | 日线水平位（8.0.15 加 half-gap 水平） | 部分 | 指标 daily-lines：前日高低收、前周高低、今日开盘六条线，线名与价格轴标价，颜色、线型、碰到为止、只算最近几天；日按 UTC 日、周从 UTC 周一起；缺 half-gap 水平、交易所日历的日切 | [#590] | [`Technical/DailyLines.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyLines.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602284) |
 | 64 | Delta Colored Candles | Delta 着色 K | 没有 | 指标库里没有 | [#852] | [`Technical/DeltaColoredCandles.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaColoredCandles.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000618743) |
 | 65 | Demand Index | 需求指数 | 没有 | 指标库里没有 | [#850] | [`Technical/Demand.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Demand.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602288) |
 | 66 | DeMarker | DeMarker | 没有 | 指标库里没有 | [#848] | [`Technical/DeMarker.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeMarker.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602365) |

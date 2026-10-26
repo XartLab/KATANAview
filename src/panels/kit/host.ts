@@ -124,7 +124,7 @@ export type PanelHost = {
   targetAction: (action: TargetAction) => ActionResult
   /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
   alertAction: (action: AlertAction) => ActionResult
-  /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格。面板里「去某某面板」的链接用。 */
+  /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
   /**
    * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时新开一个会话、把这段话放进输入框（不发送），是 null 只打开面板。

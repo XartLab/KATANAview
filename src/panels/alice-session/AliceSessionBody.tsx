@@ -12,7 +12,7 @@ import { chatItems, type ChatItem } from './chat-items'
 import { ChatThread } from './ChatThread'
 import { PlaceToolContext } from './place-tool'
 import { RequestCard } from './RequestCard'
-import { readSession, writeSession } from './session-setting'
+import { readSession, writeSession } from '../../connections/agent-session'
 import { useAliceSession } from './use-alice-session'
 
 // OpenAlice 会话面板（#181）：跟连着的 Agent 对话。没连 Agent 时停在空态，不放假对话；

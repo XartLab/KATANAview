@@ -30,6 +30,10 @@ msgstr "; "
 msgid "。"
 msgstr ". "
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "（没有标题）"
+msgstr "(Untitled)"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
 msgstr "({total} trades selected; only the first {limit} are written here)"
@@ -113,6 +117,12 @@ msgstr "{0} items"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（不在了）"
 msgstr "{0} (gone)"
+
+#. placeholder {0}: table.source.provider
+#. placeholder {1}: table.source.difference
+#: src/analysis/RawDataView.tsx
+msgid "{0}（备源：{1}）"
+msgstr "{0} (fallback: {1})"
 
 #. placeholder {0}: item.name
 #: src/shell/DatasetSourcesPane.tsx
@@ -459,6 +469,10 @@ msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace
 #: src/ui/Cite.tsx
 msgid "Agent 引的外部文字，不是平台数据，没有核对过。"
 msgstr "External text quoted by the agent. It is not platform data and has not been checked."
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "Agent 往收件箱写的报告会出现在这里。"
+msgstr "Reports the agent writes to its inbox show up here."
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -1280,6 +1294,14 @@ msgstr "History cache limit"
 msgid "原始"
 msgstr "Original"
 
+#: src/analysis/AnalysisSurface.tsx
+msgid "原数"
+msgstr "Raw"
+
+#: src/analysis/RawDataView.tsx
+msgid "参数"
+msgstr "Parameters"
+
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 default 要在 min 与 max 之间"
 msgstr "Input {index}: default must be between min and max"
@@ -1339,6 +1361,11 @@ msgstr "Double-click to rename"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "反向"
 msgstr "Reverse"
+
+#. placeholder {0}: value.unavailable
+#: src/analysis/RawDataView.tsx
+msgid "取不到：{0}"
+msgstr "Unavailable: {0}"
 
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
@@ -1479,6 +1506,10 @@ msgstr "Name must be 1 to {MAX_SCREEN_NAME} characters"
 msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
 msgstr "The name must be 1 to {MAX_SCRIPT_NAME} characters"
 
+#: src/panels/chart/adjust-mode.ts
+msgid "后复权时图上的价不是成交价，切回不复权或前复权再下单"
+msgstr "Back-adjusted chart prices aren't traded prices. Switch to no adjustment or forward adjustment to place orders"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "向上延长"
 msgstr "Extend up"
@@ -1532,6 +1563,10 @@ msgstr "Symbol must be 1–32 characters"
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
 msgstr "Back to watchlist"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "回复"
+msgstr "Reply"
 
 #: src/analysis/cite-source.ts
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
@@ -1633,6 +1668,10 @@ msgstr "Chart (no symbol)"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表没在显示"
 msgstr "Chart is not shown"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。"
+msgstr "Turn on OpenAlice in Connections to see the reports in its inbox here."
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/TripsPage.tsx
@@ -1881,6 +1920,10 @@ msgstr "Expand {count} lines"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "展开分组「{name}」"
 msgstr "Expand section “{name}”"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "工作区里已经没有了"
+msgstr "No longer in the workspace"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
@@ -2147,6 +2190,10 @@ msgstr "The engine node stopped and exited; showing the last update"
 msgid "引擎里没有计划"
 msgstr "No plans in the engine"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "引用的文件"
+msgstr "Referenced files"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "张（每张 {contractSize} {base}）"
 msgstr "contracts ({contractSize} {base} each)"
@@ -2321,10 +2368,18 @@ msgstr "Export the results to CSV"
 msgid "折叠分组「{name}」"
 msgstr "Collapse section “{name}”"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "报告"
+msgstr "Reports"
+
 #: src/panels/chart/FavoritesToolbar.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "拖动"
 msgstr "Drag"
+
+#: src/analysis/RawDataView.tsx
+msgid "拿得到的时刻"
+msgstr "Available at"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2358,6 +2413,10 @@ msgstr "Indicator templates are full (at most {MAX_INDICATOR_TEMPLATES}); delete
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "指标脚本（不合规）"
 msgstr "Indicator script (invalid)"
+
+#: src/panels/chart/HudCard.tsx
+msgid "指标读数"
+msgstr "Indicator readout"
 
 #. placeholder {0}: state.frame ?? ''
 #: src/panels/journal/trip-excursion-view.ts
@@ -2504,6 +2563,7 @@ msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only ha
 msgid "数据时刻 {0} · {1}"
 msgstr "Data as of {0} · {1}"
 
+#: src/analysis/RawDataView.tsx
 #: src/ui/Cite.tsx
 msgid "数据时点"
 msgstr "As of"
@@ -2524,6 +2584,10 @@ msgstr "The data source returned an empty table."
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "数据源还没给出交易所"
 msgstr "The data source has not listed any exchanges yet"
+
+#: src/analysis/RawDataView.tsx
+msgid "数据集回了 0 行"
+msgstr "The dataset returned 0 rows"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "数据集来源"
@@ -2704,6 +2768,7 @@ msgstr "Time levels"
 msgid "昨收价"
 msgstr "previous close"
 
+#: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
@@ -2740,6 +2805,7 @@ msgid "未运行"
 msgstr "Not running"
 
 #: src/connections/engine.ts
+#: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "未连接"
 msgstr "Not connected"
 
@@ -2821,6 +2887,10 @@ msgstr "Stop order type"
 #: src/panels/screener/ConditionDialog.tsx
 msgid "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
 msgstr "Filters are full (up to {MAX_CONDITIONS}). Remove some first"
+
+#: src/analysis/RawDataView.tsx
+msgid "来源"
+msgstr "Source"
 
 #: src/ui/Cite.tsx
 msgid "来源：{label}"
@@ -3134,6 +3204,10 @@ msgstr "Loading…"
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "正在读取…"
 msgstr "Reading…"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "正在读收件箱"
+msgstr "Reading the inbox"
 
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
@@ -3508,6 +3582,10 @@ msgstr "Delete “{0}”?"
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
 msgstr "Confirming sends the order through the execution gateway. With one-tap trading on, this step is skipped."
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "视图"
+msgstr "View"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "离开输入框时保存"
@@ -4104,6 +4182,21 @@ msgstr "Use a JPG, PNG or WEBP image"
 msgid "读不出这张图片"
 msgstr "Could not read this image"
 
+#. placeholder {0}: inbox.error
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "读不到收件箱：{0}"
+msgstr "Can't read the inbox: {0}"
+
+#. placeholder {0}: inbox.error
+#. placeholder {1}: formatDateTime(inbox.updatedAt)
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "读不到收件箱：{0}。列表停在 {1}"
+msgstr "Can't read the inbox: {0}. The list is as of {1}"
+
+#: src/analysis/RawDataView.tsx
+msgid "读数从哪来"
+msgstr "Where the readings come from"
+
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, Page Up and Page Down jump; Escape leaves"
@@ -4331,6 +4424,10 @@ msgstr "Back to trades"
 msgid "还原"
 msgstr "Revert"
 
+#: src/analysis/RawDataView.tsx
+msgid "还没取到"
+msgstr "Not fetched yet"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "还没有交易"
 msgstr "No trades yet"
@@ -4343,6 +4440,10 @@ msgstr "No replay account yet"
 #: src/panels/tape/tape-summary.ts
 msgid "还没有成交"
 msgstr "No fills yet"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "还没有报告"
+msgstr "No reports yet"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "还没有指标模板：在图上加好指标后在这里存。"
@@ -4394,6 +4495,10 @@ msgstr "This list needs the dataset {0}, provided by \"{1}\". Turn it on in the 
 msgid "这个浏览器不支持系统通知"
 msgstr "This browser does not support system notifications"
 
+#: src/analysis/RawDataView.tsx
+msgid "这份工具没有取数"
+msgstr "This tool fetches no data"
+
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "This order"
@@ -4401,6 +4506,10 @@ msgstr "This order"
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "这张图上的数据源、指标和绘图。"
 msgstr "Data source, indicators and drawings on this chart."
+
+#: src/panels/chart/adjust-mode.ts
+msgid "这张图的柱从逐笔建，没有复权"
+msgstr "This chart builds bars from trades, so adjustment doesn't apply"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是盘口挂单的热度，不是成交"
@@ -4447,6 +4556,7 @@ msgstr "Connect market data to show the ticker tape"
 msgid "连不上本机服务"
 msgstr "Cannot reach the local service"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
 #: src/panels/screener/ScreenerBody.tsx
 #: src/panels/watchlist/HotListBody.tsx
 msgid "连接…"

@@ -6,6 +6,7 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 import { chartTypeEntries } from './chart-type-menu'
 import { drawingEntries, type DrawingMenuEnv } from './drawing-context-menu'
 import { isCompare } from './compare'
+import { rescaledHint } from './adjust-mode'
 import { priceCopyText, priceLabel } from './copy-price'
 import { choice, CURSORS, toggle, valuesTooltipEntry } from './shared'
 
@@ -28,6 +29,8 @@ export type ContextEnv = {
   time: number | null
   /** 右键那一刻图上有没有载入的柱（导出图表数据要有）。 */
   loaded: boolean
+  /** 图上的价乘了复权因子（后复权，adjust-mode.ts）：在指针价加告警灰着。 */
+  rescaled: boolean
   /** 买卖两项与「下单…」（trade-menu.ts，右键那一刻读台账现状）。 */
   trade: MenuEntry[]
   /** 这张图的引擎（还没连上数据是 null）。 */
@@ -117,7 +120,8 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
         type: 'item',
         label: priceText ? `在 ${priceText} 添加告警…` : '添加告警…',
         keys: hotkeyKeys('chart.addAlert'),
-        disabled: ctx.instance.symbol === null,
+        hint: env.rescaled ? rescaledHint() : undefined,
+        disabled: ctx.instance.symbol === null || env.rescaled,
         onSelect: () => env.addAlert(price),
       },
       ...env.trade,

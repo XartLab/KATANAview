@@ -1469,10 +1469,11 @@ export function createConsoleController(
       }
       return ok()
     },
-    /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。 */
+    /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。结果的 id 是那个面板（报告格子接着改它的设置，#662）。 */
     showPanel: (kind: string): ActionResult => {
       if (!isPanelKind(kind)) return fail('没有这种面板')
-      return focusOrAddWidget(kind) === null ? fail('放不下：这个窗格的标签满了') : ok()
+      const id = focusOrAddWidget(kind)
+      return id === null ? fail('放不下：这个窗格的标签满了') : { ok: true, id }
     },
     /**
      * 问 Agent（#786）：打开或聚焦对话面板（没有就加到焦点窗格）；有摘要文字时新开一个会话（面板的 session 设置清空，走 panelAction），
