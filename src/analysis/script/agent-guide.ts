@@ -42,6 +42,7 @@ export function scriptGuide(): string {
     ...DEFINITION_WORDS.map((word) => `- ${word.name}：${word.note}`),
     'outputs 里每一项的词：',
     ...OUTPUT_WORDS.map((word) => `- ${word.name}${applies(word)}：${word.note}`),
+    '其他：',
     '- 用户在图层设置里调参数、改每条线的颜色，图上跟着重算。',
     `- 整份 JSON 最多 ${MAX_SCRIPT_CHARS} 个字；内存最多 4 MiB，跑一遍超过 2 秒就停掉。`,
     '- 脚本只画图，不下单、不改账户。一次只交一个代码块，代码块外用一两句话说明它画什么。',
