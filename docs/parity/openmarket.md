@@ -13,7 +13,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Panels（面板、终端与小组件） | 78 | 33 | 25 | 13 | 5 | 2 |
+| 1. Panels（面板、终端与小组件） | 78 | 33 | 26 | 12 | 5 | 2 |
 | 2. Charting（图表） | 71 | 15 | 36 | 6 | 12 | 2 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 22 | 5 | 10 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 17 | 5 | 2 | 10 | 0 | 0 |
@@ -25,7 +25,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 100 | 5 | 12 | 28 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 5 | 6 | 4 | 2 |
-| **合计** | **423** | **70** | **101** | **109** | **104** | **39** |
+| **合计** | **423** | **70** | **102** | **108** | **104** | **39** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -57,7 +57,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P17 | 列表数量上限 | 列表与分组上限（50 列表 × 250 品种 × 50 分组） | 部分 | 50 个列表 × 每个 250 个品种一致（`kit/watchlists.ts` MAX_WATCHLISTS、MAX_WATCHLIST_SYMBOLS）；没有分组 | [#888] | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | P18 | List picker（⋯ 菜单） | 列表切换与管理（切换、新建；Rename、Duplicate、Clear、Delete、Export；最后一个不能删） | 部分 | 工具条列表名切换，「管理列表…」新建、改名、复制、清空、删除，最后一个删不掉（`ListsDialog.tsx`）；缺 Export | [#888] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P19 | Starter lists | 内置只读列表（7 个，含 Overview、Crypto、Forex；Duplicate 后可编辑） | 没有 | 无内置列表 | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P20 | Hotlists | 动态榜单（Gainers、Losers、Most active、New listings、Biggest OI change、Extreme funding；每分钟刷新） | 没有 | 无；涨跌、成交额榜可用现有 24h 行情算，持仓量变化与资金费率榜要数据 | [#464] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P20 | Hotlists | 动态榜单（Gainers、Losers、Most active、New listings、Biggest OI change、Extreme funding；每分钟刷新） | 部分 | 自选工具条「热门榜」：加密的涨幅、跌幅、成交额排行（用品种目录与实时 24h 行情算，前几名跟着实时行情）；没有新上市、持仓量变化最大、资金费率极端的榜 | [#464] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P21 | Crypto sectors / Flagged | 按板块、按旗标生成的列表 | 没有 | 无板块数据，无旗标 | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P22 | Add symbol | 添加品种（范围：加密、美股、CME 期货、外汇、贵金属、经济序列、预测市场） | 部分 | 工具条 + 打开品种搜索，点一下加、再点去掉、窗口不关（`SymbolSearch.tsx` watchlist 模式）；搜索有股票、期货、外汇、大宗、指数、期权、经济分类，但行情只有模拟加密品种，其余等后端；没有预测市场 | [#888] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P23 | Remove from list / 多选 | 删除与多选（Delete 或行菜单 Remove，无确认；Shift/Ctrl+点击多选，行菜单作用于整组） | 有 | `WatchlistTable.tsx`：Delete/Backspace、行菜单「从列表移除」，Shift/Ctrl 多选，菜单对整个选择生效 | — | https://openmarket.xyz/learn/core/terminal/watchlist |
