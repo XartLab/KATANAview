@@ -28,6 +28,7 @@
     "parity:fix": "python3 scripts/parity/fix.py .",
     "parity:check": "python3 scripts/parity/verify.py .",
     "i18n:extract": "lingui extract --clean",
+    "test:quick": "node scripts/test-quick.mjs",
     "test": "vp check && pnpm lint:structure && pnpm lint:docs && pnpm lint:dead && pnpm lint:license && pnpm lint:names && pnpm lint:i18n && vp test run && pnpm lint:packs",
     "changelog:new": "changie new",
     "changelog:preview": "changie merge --dry-run --include-unreleased '## [Unreleased]'",
@@ -68,6 +69,9 @@
     "react-aria-components": "1.21.1",
     "react-dom": "^19.3.0",
     "three": "0.186.1",
+    "vega": "6.4.0",
+    "vega-interpreter": "2.3.2",
+    "vega-lite": "6.5.0",
     "zod": "3.25.76"
   },
   "devDependencies": {

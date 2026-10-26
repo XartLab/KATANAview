@@ -36,10 +36,10 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 14 + 我们 18 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 18 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 14, 18])
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(47)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 18])
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(45)
   })
 
   it('A 股工作区隐藏强平类与加密专属入口', () => {

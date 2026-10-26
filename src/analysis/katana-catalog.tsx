@@ -9,12 +9,13 @@ import {
   DynamicStringSchema,
   DynamicValueSchema,
 } from '@a2ui/web_core/v1_0'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { z } from 'zod'
 import { formatDate, formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { histogram } from './calc'
 import { formatValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
+import { headlineSegments } from './headline'
 import { createFunctions, type AnalysisEnv } from './functions'
 import { groupRows } from './groups'
 import {
@@ -26,6 +27,7 @@ import {
   type TableData,
   type TableRow,
 } from './table-rows'
+import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
 import { BarListView } from './views/BarListView'
 import { BucketsView } from './views/BucketsView'
@@ -39,7 +41,11 @@ import { GaugeView } from './views/GaugeView'
 import { GroupedListView } from './views/GroupedListView'
 import { SegmentBarView } from './views/SegmentBarView'
 import { ButtonView } from './views/ButtonView'
+import { HeadlineView } from './views/HeadlineView'
 import { HistogramView } from './views/HistogramView'
+import type { PlotState } from './views/PlotView'
+import { NumberInputView } from './views/NumberInputView'
+import { SelectView } from './views/SelectView'
 import { ReadoutView } from './views/ReadoutView'
 import { SparklineView } from './views/SparklineView'
 import { StackView } from './views/StackView'
@@ -48,6 +54,9 @@ import { TextView } from './views/TextView'
 
 // 分析组件的目录 katana（决策记录 0011）：渲染端只认这里的组件与函数。组件用我们的 UI 件画；
 // 不放图片、链接、网页、iframe，没有下单动作。同一份目录也生成给 Agent 看的说明（describe 是写给它的）。
+
+// 图和 vega 一起按需加载：没用到 Plot 的工具不付这份体积。
+const PlotView = lazy(() => import('./views/PlotView').then((module) => ({ default: module.PlotView })))
 
 export const CATALOG_ID = 'katanaview/analysis/v0'
 
@@ -83,6 +92,17 @@ const TextApi = {
     .object({
       text: DynamicStringSchema.describe('文字'),
       variant: z.enum(['title', 'body', 'note']).optional().describe('title 小标题、body 正文、note 说明与出处'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const HeadlineApi = {
+  name: 'Headline',
+  schema: z
+    .object({
+      parts: DynamicValueSchema.describe(
+        '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
+      ),
     })
     .strict(),
 } satisfies ComponentApi
@@ -390,8 +410,76 @@ const ButtonApi = {
     .strict(),
 } satisfies ComponentApi
 
+const PlotApi = {
+  name: 'Plot',
+  schema: z
+    .object({
+      spec: z
+        .record(z.string(), z.unknown())
+        .describe(
+          'Vega-Lite 规格（子集）：data 只写 { "name": "…" }；mark 只许 point、line、area、bar、rect、rule、tick、text、arc 等；layer 最多 8 层',
+        ),
+      // 整个对象按动态值解析（A2UI 不展开 record 里的函数调用）：{ 规格里的 data.name: 平台函数的调用 }。
+      data: DynamicValueSchema.describe('规格里的 data.name → 平台函数的输出（stats、query、transform、closes）'),
+      params: DynamicValueSchema.optional().describe(
+        '写 { "path": "/params" }：输入控件的值进图，规格里 params 同名的参数跟着变',
+      ),
+      label: DynamicStringSchema.optional().describe('给读屏用的图名'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const NumberInputApi = {
+  name: 'NumberInput',
+  schema: z
+    .object({
+      label: DynamicStringSchema.describe('名字，写清单位'),
+      value: DynamicNumberSchema.describe(
+        '绑到 { "path": "/params/名字" }；默认值写在 dataModel.params 里。函数参数、transform 表达式（按名字用）、Plot 的 params 都读它',
+      ),
+      min: z.number().optional(),
+      max: z.number().optional(),
+      step: z.number().positive().optional().describe('方向键与拖动的步长，默认 1'),
+      unit: z.string().max(8).optional().describe('数后面的单位，如 %、USDT'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+const SelectApi = {
+  name: 'Select',
+  schema: z
+    .object({
+      label: DynamicStringSchema.describe('名字'),
+      value: DynamicStringSchema.describe(
+        '绑到 { "path": "/params/名字" }；默认值（options 里某一项的 value）写在 dataModel.params 里',
+      ),
+      options: z
+        .array(z.object({ value: z.string().max(64), label: z.string().max(64) }).strict())
+        .min(2)
+        .max(30)
+        .describe('可选项：value 写进参数，label 给人看（如周期 { "value": "H1", "label": "1 小时" }）'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
 const numbers = (value: unknown): number[] =>
   Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item)) : []
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Plot 的 data（名字 → 函数输出）整理成画图要的状态：有一个还没到就是没到；有取不到的写第一个原因。 */
+function plotInputs(data: unknown): { state: PlotState } {
+  const tables: Record<string, readonly Row[]> = {}
+  let pending = false
+  for (const [name, value] of Object.entries(isRecord(data) ? data : {})) {
+    const rows = rowsOf(value)
+    if (rows === undefined) pending = true
+    else if (isUnavailable(rows)) return { state: { kind: 'unavailable', reason: rows.unavailable } }
+    else tables[name] = rows
+  }
+  return { state: pending ? { kind: 'pending' } : { kind: 'ready', tables } }
+}
 
 /** A2UI 解析后的子组件：静态写的是 id，模板展开的带数据路径（照它自己 ChildList 的处理）。 */
 function children(list: unknown, build: (id: string, basePath?: string) => ReactNode): ReactNode[] {
@@ -490,6 +578,9 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     )),
     createComponentImplementation(TextApi, ({ props }) => (
       <TextView text={plainText(props.text)} variant={props.variant} />
+    )),
+    createComponentImplementation(HeadlineApi, ({ props }) => (
+      <HeadlineView segments={headlineSegments(props.parts)} />
     )),
     createComponentImplementation(ReadoutApi, ({ props }) => (
       <ReadoutView
@@ -728,6 +819,39 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     }),
     createComponentImplementation(BadgeApi, ({ props }) => (
       <BadgeView text={plainText(props.text)} tone={props.tone} />
+    )),
+    createComponentImplementation(PlotApi, ({ props }) => {
+      const { state } = plotInputs(props.data)
+      const params = isRecord(props.params) ? props.params : {}
+      return (
+        <Suspense fallback={<span className="kc-an-chart-empty">—</span>}>
+          <PlotView
+            spec={props.spec}
+            state={state}
+            params={params}
+            label={props.label === undefined ? '' : plainText(props.label)}
+          />
+        </Suspense>
+      )
+    }),
+    createComponentImplementation(NumberInputApi, ({ props }) => (
+      <NumberInputView
+        label={plainText(props.label)}
+        value={typeof props.value === 'number' ? props.value : 0}
+        onValue={(value) => props.setValue(value)}
+        min={props.min}
+        max={props.max}
+        step={props.step}
+        unit={props.unit}
+      />
+    )),
+    createComponentImplementation(SelectApi, ({ props }) => (
+      <SelectView
+        label={plainText(props.label)}
+        value={typeof props.value === 'string' ? props.value : null}
+        options={props.options.map((option) => [option.value, option.label] as const)}
+        onValue={(value) => props.setValue(value)}
+      />
     )),
     // 渲染器在运行时把动作解析成函数，但它的类型只认 0.9 的动作写法，1.0 的推成了 never：这里按运行时的样子取。
     createComponentImplementation(ButtonApi, ({ props }) => {

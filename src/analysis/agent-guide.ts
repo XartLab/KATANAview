@@ -60,6 +60,46 @@ function props(schema: Schema, skip: readonly string[] = []): string {
     .join('、')
 }
 
+/** 带结论句的图：自选里涨跌对波动的散点，涨绿跌红，悬停看这一行，上面一句话写涨得最多的涨幅。 */
+const symbols = { path: '/watchlist' }
+const stats = { call: 'stats', args: { symbols, interval: { path: '/interval' }, count: { path: '/count' } } }
+const rows = {
+  call: 'transform',
+  args: { input: stats, steps: [{ calculate: "datum.change >= 0 ? 'up' : 'down'", as: 'side' }] },
+}
+const best = {
+  call: 'transform',
+  args: { input: stats, steps: [{ aggregate: [{ op: 'max', field: 'change', as: 'best' }] }] },
+}
+const PLOT_EXAMPLE = {
+  title: '涨跌',
+  components: [
+    { id: 'root', component: 'Column', children: ['h', 'p'] },
+    {
+      id: 'h',
+      component: 'Headline',
+      parts: [
+        '涨得最多的 ',
+        { value: { call: 'field', args: { table: best, column: 'best' } }, format: 'percent', tone: 'auto' },
+      ],
+    },
+    {
+      id: 'p',
+      component: 'Plot',
+      spec: {
+        data: { name: 'rows' },
+        mark: 'point',
+        encoding: {
+          x: { field: 'change', type: 'quantitative' },
+          y: { field: 'volatility', type: 'quantitative' },
+          color: { field: 'side', type: 'nominal', scale: { domain: ['up', 'down'], range: 'tone' }, legend: null },
+        },
+      },
+      data: { rows },
+    },
+  ],
+}
+
 let cached: string | null = null
 
 /** 说明全文。目录只建一次（函数在被调用前不碰数据源，传个空的宿主就行）。 */
@@ -76,6 +116,7 @@ export function analysisGuide(): string {
     ([name, item]) => `- ${name}(${props(item)})：${ours(item.description)}`,
   )
   const example = JSON.stringify(BUILT_IN_TOOLS[0].definition)
+  const plotExample = JSON.stringify(PLOT_EXAMPLE)
   cached = [
     `[KATANA 分析工具（目录 ${CATALOG_ID}）]`,
     '用户要你做一个面板、小工具、看板或指标读数时，在回复里交出一个分析工具：一个语言标成 ' +
@@ -87,6 +128,10 @@ export function analysisGuide(): string {
     '- 显示的数只来自函数，不许写死数字；不写网址；没有下单、改账户的动作。',
     '- 面板会写这几项数据：/symbol 联动组的品种，/watchlist 选中的自选列表的品种，/interval 周期（如 H1），/count 根数。',
     '- 比例一律是小数（0.025 是 2.5%）。一次只交一个代码块，代码块外用一两句话说明它看什么。',
+    '- 画图用 Plot：spec 是 Vega-Lite 的子集，data 只写 { "name": "…" }，名字在 Plot 的 data 里映射到函数的输出（closes 的一列数会转成 { i, value } 行）；不许写死数据、image、href、config。',
+    '- 先写一句结论 Headline（放最上面），图要有参照物、直接标注。涨跌色：算一列 up/down 文字，color 的 scale 写 { domain: ["up","down"], range: "tone" }；悬停看一行用 tooltip。',
+    '- 要算新的列、筛选、分组、分箱，用 transform 函数：steps 是 Vega-Lite 的 transform 数组，只许 filter、calculate、aggregate、window、bin、timeUnit、fold、pivot；表达式写 datum.列名，只许数学、字符串、日期函数和 if。',
+    '- 要让用户调参数，用 NumberInput、Select：value 绑 { "path": "/params/名字" }，默认值写在 dataModel.params 里；函数参数写这个路径，transform 与 Plot 的 params 写 { "path": "/params" }。',
     '组件：',
     ...components,
     '函数：',
@@ -94,6 +139,10 @@ export function analysisGuide(): string {
     '例子：',
     '```' + TOOL_FENCE,
     example,
+    '```',
+    '画图的例子：',
+    '```' + TOOL_FENCE,
+    plotExample,
     '```',
   ].join('\n')
   return cached

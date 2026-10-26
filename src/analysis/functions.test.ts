@@ -181,16 +181,6 @@ describe('计算与联动', () => {
     expect(run(byName(fns, 'last'), { values: undefined })).toBeUndefined()
   })
 
-  it('field：取表里的一格，query 的结果与一列对象都行，原因原样往下传（#443）', () => {
-    const table = { fields: [], rows: [{ limitUp: 40, label: 'warm' }, { limitUp: 12 }] }
-    expect(run(byName(fns, 'field'), { values: table, name: 'limitUp' })).toBe(40)
-    expect(run(byName(fns, 'field'), { values: table.rows, name: 'limitUp', row: 1 })).toBe(12)
-    expect(run(byName(fns, 'field'), { values: table, name: 'nope' })).toBeUndefined()
-    expect(run(byName(fns, 'field'), { values: { unavailable: 'not ready' }, name: 'limitUp' })).toEqual({
-      unavailable: 'not ready',
-    })
-  })
-
   it('link 要用户点了才调（requiresUserActivation），只给渲染端用', () => {
     const link = vi.fn()
     const linkFn = byName(createFunctions({ source: () => null, link, dataset: () => null }), 'link')

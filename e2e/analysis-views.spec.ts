@@ -30,7 +30,7 @@ const tool = {
       id: 'gauge',
       component: 'Gauge',
       label: '投机分',
-      value: { call: 'field', args: { values: sentiment, name: 'speculationScore' } },
+      value: { call: 'field', args: { table: sentiment, column: 'speculationScore' } },
       max: 100,
       digits: 0,
       note: '照 TSP 的情绪分：只有涨停四池时只算投机这一维。',

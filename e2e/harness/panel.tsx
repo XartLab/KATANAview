@@ -45,6 +45,7 @@ import {
 import type { PanelKind } from '../../src/panels/catalog'
 import { addLayer, moveLayer, resetTab, resolveSettings, updateLayer } from '../../src/panels/kit/config'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
+import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing-tools'
 import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../../src/panels/replay-trading/replay-zone'
 import { PanelToolbar } from '../../src/panels/kit/PanelToolbar'
@@ -340,6 +341,7 @@ const store = createStore({
     language: 'zh-CN' as const,
     replayTemplates: [] as ReplayTemplate[],
     scripts: [] as SavedScript[],
+    drawingTools: EMPTY_DRAWING_TOOLS,
   },
   workspace: { workspaces },
 })
@@ -393,6 +395,9 @@ const host: PanelHost = {
     setPrefs({ replayTemplates: next })
     return { ok: true }
   },
+  // 画图工具的个人设置照应用一样走同一个纯函数（只在页面里，不存）。
+  drawingToolsAction: (action) =>
+    setPrefs({ drawingTools: applyDrawingToolAction(store.state.prefs.drawingTools, action) }),
   scriptLibraryAction: (action) => {
     const result = applyScriptLibraryAction(store.state.prefs.scripts, action, () => `s-${++savedScripts}`)
     if (!result.ok) return result

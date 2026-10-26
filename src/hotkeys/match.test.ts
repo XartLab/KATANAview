@@ -142,9 +142,14 @@ describe('按键匹配', () => {
     )
   })
 
-  it('只在给定的范围里找：表格的 Ctrl+C 在图表里不是动作', () => {
-    expect(matchHotkey(letter('c', { ctrlKey: true }), ['chart'], 'windows')).toBeNull()
-    expect(isHotkey(letter('c', { ctrlKey: true }), 'table.copy', 'windows')).toBe(true)
+  it('只在给定的范围里找：表格的 Ctrl+S 在图表里不是动作', () => {
+    expect(matchHotkey(letter('s', { ctrlKey: true }), ['chart'], 'windows')).toBeNull()
+    expect(isHotkey(letter('s', { ctrlKey: true }), 'table.save', 'windows')).toBe(true)
+  })
+
+  it('同一个 Ctrl+C，在图表里是复制绘图，在表格里是复制所选行', () => {
+    expect(matchHotkey(letter('c', { ctrlKey: true }), ['chart'], 'windows')).toBe('chart.copyDrawing')
+    expect(matchHotkey(letter('c', { ctrlKey: true }), ['table'], 'windows')).toBe('table.copy')
   })
 
   it('表里每个动作的每个默认键，在它自己的范围里都能认出自己（Windows 与 Mac）', () => {

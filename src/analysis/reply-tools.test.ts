@@ -111,6 +111,14 @@ describe('回复里的分析工具', () => {
     const made = splitReply(await reply('做一个看涨跌的工具'))
     const card = made.find((segment) => segment.kind === 'tool')
     expect(card?.kind === 'tool' && card.check.ok && card.check.definition.title).toBe('涨跌与成交额')
+    // 问「散点」交一个带 Plot 与 transform 的工具，过得了校验（#1026）。
+    const plotted = splitReply(await reply('画一个自选的散点'))
+    const plot = plotted.find((segment) => segment.kind === 'tool')
+    expect(plot?.kind === 'tool' && plot.check.ok && plot.check.definition.title).toBe('自选涨跌与波动散点')
+    expect(plot?.kind === 'tool' && plot.check.ok && usedFunctions(plot.check.definition).sort()).toEqual([
+      'stats',
+      'transform',
+    ])
     expect(splitReply(await reply(withBrief('看看工作区', '说明里有工具两个字'))).map((s) => s.kind)).toEqual(['text'])
   })
 })
