@@ -60,6 +60,12 @@ import {
   updateColumn,
   updateLayer,
 } from '../../src/panels/kit/config'
+import {
+  applyIndicatorTemplate,
+  saveIndicatorTemplate,
+  templateLayers,
+  type IndicatorTemplate,
+} from '../../src/panels/kit/indicator-templates'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing-tools'
 import { ReplayResultDialog } from '../../src/panels/replay-trading/ReplayResultDialog'
@@ -394,6 +400,7 @@ const store = createStore({
     hotkeys: {},
     language: 'zh-CN' as const,
     replayTemplates: [] as ReplayTemplate[],
+    indicatorTemplates: [] as IndicatorTemplate[],
     scripts: [] as SavedScript[],
     drawingTools: EMPTY_DRAWING_TOOLS,
     screens: [] as Screen[],
@@ -718,6 +725,28 @@ function Harness({ init }: { init: PanelInit }) {
         return typeof config === 'string' ? current : { ...current, columns: config.columns }
       })
   }
+  // 指标模板照应用的控制器一样走 kit 的纯函数：存、删改偏好（只在页面里，不存），套用换掉这张图的指标。
+  const indicatorTemplate = (action: Extract<PanelAction, { type: 'indicatorTemplate' }>): ActionResult => {
+    const isIndicator = specFor(init.kind).indicatorLayers
+    if (!isIndicator) return { ok: false, message: '这种面板没有指标' }
+    const list = store.state.prefs.indicatorTemplates
+    if (action.op === 'save') {
+      const next = saveIndicatorTemplate(list, action.name, templateLayers(state.layers, isIndicator))
+      if (typeof next === 'string') return { ok: false, message: next }
+      setPrefs({ indicatorTemplates: next })
+      return { ok: true }
+    }
+    const template = list.find((item) => item.name === action.name)
+    if (!template) return { ok: false, message: `没有指标模板「${action.name}」` }
+    if (action.op === 'delete') {
+      setPrefs({ indicatorTemplates: list.filter((item) => item !== template) })
+      return { ok: true }
+    }
+    const config = applyIndicatorTemplate(instance.config, template, isIndicator, () => `added-${++addedLayers}`)
+    if (typeof config === 'string') return { ok: false, message: config }
+    setState((current) => ({ ...current, layers: config.layers }))
+    return { ok: true }
+  }
   useEffect(() => {
     appliers.set(init.id, applyOwn)
     return () => {
@@ -780,6 +809,7 @@ function Harness({ init }: { init: PanelInit }) {
       instance,
       spec.fields.filter((field) => field.sync === 'interval').map((field) => field.key),
     )
+    if (action.type === 'indicatorTemplate') return indicatorTemplate(action)
     if (action.type === 'replaySession') host.panelAction(init.id, action)
     if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
     if (action.type === 'drawings') {

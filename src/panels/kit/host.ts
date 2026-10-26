@@ -13,6 +13,7 @@ import type { Language } from '../../i18n/locale'
 import type { Appearance } from '../../styles/appearance'
 import type { AlertPrefs } from './alert-prefs'
 import type { SoundSettings } from './alert-sound'
+import type { IndicatorTemplate } from './indicator-templates'
 import type { DrawingToolAction, DrawingToolPrefs } from './drawing-tools'
 import type { AlertAction, AlertBook } from './alerts'
 import type { LinkBus } from './link-bus'
@@ -70,6 +71,8 @@ export type Prefs = {
   replayTemplates: ReplayTemplate[]
   /** 我的脚本（#182）：存下的指标脚本，从指标库的「我的脚本」里加到图上。 */
   scripts: SavedScript[]
+  /** 指标模板（#699）：存下的一组指标与参数，图表顶栏「指标模板」里套用到别的图；改动走 panelAction 的 indicatorTemplate。 */
+  indicatorTemplates: IndicatorTemplate[]
   /** 画图工具的个人设置（#1039）：颜色面板里加的自定义颜色。 */
   drawingTools: DrawingToolPrefs
   /** 筛选方案（#705）：筛选器的「方案」菜单里存的条件、列与排序。 */

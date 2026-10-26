@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
@@ -38,6 +39,8 @@ const memory = (): StoragePort & { data: Map<string, string> } => {
 }
 
 // 这里的用例都从两个空格子起步（addWidget 往 p1 / p2 里加）：先存一份空工作区；首屏的默认工作区另有用例（下面「首屏默认工作区」）。
+beforeAll(() => activateLocale('zh-CN'))
+
 const setup = () => {
   const storage = memory()
   storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
@@ -516,6 +519,52 @@ describe('控制台状态', () => {
       controller.panelAction(id, { type: 'addLayer', ref: 'rsi', params: { length: [1] } as never }),
     ).toMatchObject({ ok: false, message: '参数不合法' })
     expect(layers()).toHaveLength(1)
+  })
+
+  it('指标模板（#699）：存下图上的指标与参数（不含比较品种），在另一张图上套用换掉原有指标；存进偏好，刷新后还在', () => {
+    const { storage, controller, workspaceId } = setup()
+    const source = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const target = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const widget = (id: string) =>
+      controller.store.state.workspace.workspaces[0].layout.panes[0].widgets.find((item) => item.id === id)!
+    controller.panelAction(source, { type: 'addLayer', ref: 'bollinger', params: { length: 30 } })
+    controller.panelAction(source, { type: 'addLayer', ref: 'rsi' })
+    controller.panelAction(source, { type: 'addLayer', ref: 'compare', params: { symbol: 'X' } })
+    expect(
+      controller.panelAction(source, { type: 'indicatorTemplate', op: 'save', name: ' 布林 + RSI ' }),
+    ).toMatchObject({
+      ok: true,
+    })
+    expect(controller.store.state.prefs.indicatorTemplates).toEqual([
+      {
+        name: '布林 + RSI',
+        layers: [
+          { ref: 'bollinger', hidden: false, params: { length: 30 } },
+          { ref: 'rsi', hidden: false },
+        ],
+      },
+    ])
+    controller.panelAction(target, { type: 'addLayer', ref: 'macd' })
+    controller.panelAction(target, { type: 'addLayer', ref: 'compare', params: { symbol: 'Y' } })
+    expect(controller.panelAction(target, { type: 'indicatorTemplate', op: 'apply', name: '布林 + RSI' }).ok).toBe(true)
+    const applied = widget(target).config.layers
+    expect(applied.map((layer) => layer.ref)).toEqual(['compare', 'bollinger', 'rsi'])
+    expect(applied[1].params).toEqual({ length: 30 })
+    expect(new Set(applied.map((layer) => layer.id)).size).toBe(3)
+    expect(applied.some((layer) => widget(source).config.layers.some((other) => other.id === layer.id))).toBe(false)
+
+    const reloaded = createConsoleController(storage).store.state.prefs.indicatorTemplates
+    expect(reloaded.map((item) => item.name)).toEqual(['布林 + RSI'])
+    expect(controller.panelAction(target, { type: 'indicatorTemplate', op: 'apply', name: '没有' }).ok).toBe(false)
+    const empty = controller.addWidget(workspaceId, 'p1', 'chart')!
+    expect(controller.panelAction(empty, { type: 'indicatorTemplate', op: 'save', name: '空' })).toMatchObject({
+      ok: false,
+      message: '图上没有指标，没什么可存的',
+    })
+    expect(controller.panelAction(target, { type: 'indicatorTemplate', op: 'delete', name: '布林 + RSI' }).ok).toBe(
+      true,
+    )
+    expect(controller.store.state.prefs.indicatorTemplates).toEqual([])
   })
 
   it('周期面板的偏好：折叠的节、自定义的周期存进偏好，刷新后还在；重复的不加，删掉就没了', () => {
@@ -1037,6 +1086,23 @@ describe('控制台状态', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('撤销与重做（#696）：套用指标模板算一步，撤销换回原来的指标；存模板不进这张图的历史', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const refs = () =>
+      controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.layers.map((layer) => layer.ref)
+    controller.panelAction(id, { type: 'addLayer', ref: 'rsi' })
+    expect(controller.panelAction(id, { type: 'indicatorTemplate', op: 'save', name: 'R' }).ok).toBe(true)
+    controller.panelAction(id, { type: 'undo' })
+    const before = refs()
+    const depth = controller.store.state.history[id].undo
+    expect(controller.panelAction(id, { type: 'indicatorTemplate', op: 'apply', name: 'R' }).ok).toBe(true)
+    expect(refs()).not.toEqual(before)
+    expect(controller.store.state.history[id].undo).toBe(depth + 1)
+    controller.panelAction(id, { type: 'undo' })
+    expect(refs()).toEqual(before)
   })
 
   // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。

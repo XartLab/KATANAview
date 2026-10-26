@@ -42,6 +42,9 @@ export function entryFor(
     case 'moveLayer':
     case 'clearLayers':
       return { entry: { type: 'layers', layers: before.config.layers }, key: '' }
+    case 'indicatorTemplate':
+      // 套用模板换掉这张图的指标，算一步；存、删改的是个人偏好，不进这张图的历史
+      return action.op === 'apply' ? { entry: { type: 'layers', layers: before.config.layers }, key: '' } : null
     case 'drawings': {
       const symbol = action.symbol.trim()
       return { entry: { type: 'drawings', symbol, drawings: before.drawings?.[symbol] ?? [] }, key: '' }
