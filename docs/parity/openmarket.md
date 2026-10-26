@@ -23,9 +23,9 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 8. Other（AI、社交、社区、移动端、账号） | 20 | 0 | 4 | 8 | 1 | 7 |
 | 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 | 0 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
-| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 9 | 11 | 25 | 52 | 3 |
+| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 10 | 11 | 24 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 5 | 6 | 4 | 2 |
-| **合计** | **423** | **74** | **101** | **105** | **104** | **39** |
+| **合计** | **423** | **75** | **101** | **104** | **104** | **39** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -471,7 +471,7 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| W01 | Volume spike detector | 成交量异动（量对滚动均值的 z-score，标出放量根） | 没有 | 无 | [#591] | https://openmarket.xyz/wrun/cookbook/overview |
+| W01 | Volume spike detector | 成交量异动（量对滚动均值的 z-score，标出放量根） | 有 | 内置指标「成交量异动」（`packages/chart/src/studies/volume-spike.ts`）：前 N 根（不含本根）的 z-score，过阈值的根主图打点写 σ、副图柱变色 | — | https://openmarket.xyz/wrun/cookbook/overview |
 | W02 | Typed inputs tour | 设置种类演示（预设、悬停卡、HUD、图例项） | 部分 | 演示性质；所需能力见 R06、R08、R11 | [#828] | https://openmarket.xyz/wrun/cookbook/overview |
 | W03 | Anchored VWAP | 按 UTC 日、周重置的 VWAP 加阴影带 | 有 | `vwap-twap`：重置周期 日 / 周（周一 00:00 UTC）/ 月，±1、±2 倍按成交量加权的标准差带，带间淡填充，倍数 0 关掉 | — | https://openmarket.xyz/wrun/cookbook/overview |
 | W04 | Regime filter | 4h 趋势闸：按状态给线着色，高周期同意时标入场 | 没有 | 指标不能读别的周期；也没有背景色（R05） | [#923] | https://openmarket.xyz/wrun/cookbook/overview |
