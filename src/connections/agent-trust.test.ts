@@ -11,10 +11,11 @@ describe('数据集的可信度（#713）', () => {
     expect(ids.filter((id) => !Object.hasOwn(DATASET_TRUST, id))).toEqual([])
   })
 
-  it('行情是 platform，新闻是 external，没登记的按 external', () => {
+  it('行情是 platform，新闻和涨停原因（第三方写的文字）是 external，没登记的按 external', () => {
     expect(datasetTrust('cn.limitUp')).toBe('platform')
     expect(datasetTrust('crypto.tickers')).toBe('platform')
     expect(datasetTrust('news.items')).toBe('external')
+    expect(datasetTrust('cn.limitUpReasons')).toBe('external')
     expect(datasetTrust('web.page')).toBe('external')
     // 原型链上的名字不算登记过
     expect(datasetTrust('toString')).toBe('external')
