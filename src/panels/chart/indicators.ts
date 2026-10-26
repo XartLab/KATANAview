@@ -148,13 +148,15 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('psar', '抛物线 SAR', 'Parabolic SAR', 'technical', '叠加', 'ATAS · OpenMarket'),
   def('volume-bubbles', '成交量气泡', 'Volume Bubbles', 'technical', '标记', 'OpenMarket'),
   def('bar-statistics', 'K 线统计', 'Bar Statistics', 'technical', '统计', 'OpenMarket'),
-  def('pivots', '枢轴点', 'Pivots', 'technical', '叠加'),
+  def('pivots', '标准枢轴点', 'Pivot Points Standard · Pivots', 'technical', '叠加', 'ATAS · TradingView'),
+  def('pivots-high-low', '高低点枢轴', 'Pivot Points High Low', 'technical', '标记', 'TradingView'),
+  def('zigzag', '之字转向 ZigZag', 'Zig Zag', 'technical', '叠加', 'TradingView'),
   def('zigzag-pro', 'ZigZag pro', 'ZigZag pro', 'technical', '叠加'),
   def('td-sequential', 'TD 序列', 'TD Sequential', 'technical', '标记'),
   def('session-color', '时段着色', 'Session Color', 'technical', '叠加'),
   def('round-numbers', '整数关口', 'Round Numbers', 'technical', '叠加'),
   def('daily-lines', '日线价位', 'Daily Lines', 'technical', '叠加'),
-  def('gaps', '缺口', 'Gaps', 'technical', '叠加'),
+  def('gaps', '缺口', 'Gaps', 'technical', '叠加', 'ATAS · TradingView'),
   def('fvg', 'FVG 公允价值缺口', 'FVG · Fair Value Gap', 'technical', '叠加'),
   ...PINE_CATALOG.map((item) =>
     item.kind === 'pattern'

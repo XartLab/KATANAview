@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 152 | 18 | 114 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 8 | 81 | 48 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
-| 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **297** | **161** | **245** | **121** | **2** |
+| 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 4 | 3 | 11 | 2 | 0 |
+| **合计** | **826** | **302** | **161** | **240** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -133,8 +133,8 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 72 | Percentage Price Oscillator (PPO) | 价格百分比振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `price-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 73 | Percentage Volume Oscillator (PVO) | 成交量百分比振荡（成交量） | 没有 | 库有 vosc | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 74 | Performance | 绩效（涨跌幅表现） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 75 | Pivot Points High Low | 高低点枢轴（摆动高低点标注） | 没有 | — | [#676] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 76 | Pivot Points Standard | 标准枢轴点（有多种算法（Traditional、Fibonacci、Woodie、Classic、DM、Camarilla 等，算法名见 未核实）） | 没有 | 有入口：指标库「枢轴点」（pivots，CATALOG_ONLY） | [#676] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 75 | Pivot Points High Low | 高低点枢轴（摆动高低点标注） | 有 | 图表 › 指标库「高低点枢轴」（pivots-high-low）：高点、低点左右各几根，价格写在标签里 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 76 | Pivot Points Standard | 标准枢轴点（六种算法：Traditional、Fibonacci、Woodie、Classic、DM、Camarilla） | 有 | 图表 › 指标库「标准枢轴点」（pivots）：六种算法、枢轴周期（自动 / 日 / 周 / 月 / 季 / 年）、往回几段、标签与价格、各级别开关；上一段的高低收按图上的 K 线算（没有单独的日线数据） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 77 | Positive Volume Index (PVI) | 正量指标（量价） | 有 | 搬自 lightweight-charts-indicators（id `pvi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 78 | Price Momentum Oscillator (PMO) | 价格动量振荡（动量） | 没有 | — | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 79 | Price Volume Trend (PVT) | 量价趋势（量价） | 有 | 搬自 lightweight-charts-indicators（id `pvt`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -185,7 +185,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 124 | Williams Alligator | 鳄鱼线（比尔·威廉姆斯） | 有 | 搬自 lightweight-charts-indicators（id `williams-alligator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 125 | Williams fractal indicator | 分形（比尔·威廉姆斯） | 有 | 搬自 lightweight-charts-indicators（id `williams-fractals`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 126 | Woodies CCI | 伍迪 CCI（动量） | 有 | 搬自 lightweight-charts-indicators（id `woodies-cci`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 127 | Zigzag indicator | 之字转向（摆动） | 没有 | 有入口：指标库「ZigZag pro」（zigzag-pro，CATALOG_ONLY） | [#676] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 127 | Zigzag indicator | 之字转向（摆动） | 有 | 图表 › 指标库「之字转向 ZigZag」（zigzag）：反转偏离、枢轴腿、延伸到最后一根、反转价 / 变化 / 累计成交量标签 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 
 ### 2.2 数据类内置指标（加密链上、衍生品、ETF、基本面、分析师数据，依赖 TradingView 数据源）
 
@@ -368,7 +368,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 285 | Chart Pattern Triple Bottom | 三重底 | 没有 | — | [#930] | https://www.tradingview.com/support/solutions/43000690660-chart-pattern-triple-bottom/ |
 | 286 | Chart Pattern Triple Top | 三重顶 | 没有 | — | [#930] | https://www.tradingview.com/support/solutions/43000653218-chart-pattern-triple-top/ |
 | 287 | Elliott Wave (auto) | 自动艾略特波浪（TradingView 官方账号的教程把它列为内置自动形态指标；帮助中心另有 "Elliott wave theory and tools"） | 没有 | — | [#930] | https://www.tradingview.com/chart/XSD/CYHG4aH1-Automatically-identify-chart-patterns-using-built-in-indicators/ |
-| 288 | Gaps | 跳空缺口（标出缺口区域） | 没有 | 有入口：指标库「缺口」（gaps，CATALOG_ONLY） | [#676] | https://www.tradingview.com/support/solutions/43000675999-gaps/ |
+| 288 | Gaps | 跳空缺口（标出缺口区域） | 有 | 图表 › 指标库「缺口」（gaps）：向上绿、向下红的底色区域，最小偏离、部分回补、最多几个、限制最长根数 | — | https://www.tradingview.com/support/solutions/43000675999-gaps/ |
 
 ### 2.6 Built-in strategies（内置策略，需配合 Strategy Tester）
 
@@ -1003,7 +1003,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 3 | All Candlestick Patterns (single indicator) | 全部K线形态合一指标（帮助中心没有单独文章） | 没有 | — | [#170] | 未找到 |
 | 4 | Indicator settings → Visibility tab | 指标按周期显示（画图的 Visibility 页已核实，指标的没找到原文） | 没有 | — | [#170] | 未找到 |
 | 5 | Indicator settings → Precision / Scale override | 指标精度、指定价格轴（库里 Pin to scale 已核实） | 没有 | 指标设置只有参数，没有精度与价格轴选项 | [#170] | 未找到 |
-| 6 | Pivot Points Standard algorithms | 枢轴算法列表（Traditional、Fibonacci、Woodie、Classic、DM、Camarilla） | 没有 | 有入口：指标库「枢轴点」（pivots，CATALOG_ONLY） | [#170] | 未找到 |
+| 6 | Pivot Points Standard algorithms | 枢轴算法列表（Traditional、Fibonacci、Woodie、Classic、DM、Camarilla） | 有 | 指标库「标准枢轴点」的「算法」六种都有 | — | https://www.tradingview.com/support/solutions/43000521824-pivot-points-standard/ |
 | 7 | Trend line stats options | 趋势线统计项（Price range、Percent change、Bars range、Date/time range、Distance、Angle，还有 Always show stats 等） | 没有 | 有入口：「趋势线」画不了 | [#170] | 未找到（帮助页抓取被拒） |
 | 8 | Status line additional toggles | 状态行其他开关（Bar change values、Volume、Indicator titles / arguments / values、Background 等） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、最后一天变化值、成交量、开市状态、买 / 卖按钮、指标名 / 参数 / 值、指标背景（「紧凑图例」并进了「开高低收」） | [#170] | 只有第三方博客 |
 | 9 | Fullscreen mode | 全屏（快捷键 Shift+F 是二手说法） | 部分 | 工作区格子能最大化；没有浏览器全屏、没有 Shift+F | [#170] | 未找到 |
