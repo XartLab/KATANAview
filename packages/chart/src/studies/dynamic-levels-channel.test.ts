@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { PRICE_VOLUME, type Bar } from '../model/types'
 import { dynamicLevelsChannel } from './dynamic-levels-channel'
+import { pocIndex, profileRows, valueArea } from './profile'
 import { resolveInputs, studyDef } from './registry'
 import type { StudyInputs } from './types'
 
@@ -95,5 +96,62 @@ describe('动态价位通道（照 ATAS DynamicLevelsChannel）', () => {
       visible: null,
     })
     expect(out.plots.every((plot) => plot.values.every((value) => value === null))).toBe(true)
+  })
+
+  it('滚动聚合跟朴素算法（每根重新用 profileRows 并窗口）在随机柱上逐根一样，四种计算方式、几种周期', () => {
+    let seed = 7
+    const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32
+    const tick = 0.5
+    const noisy = Array.from({ length: 60 }, (_, time) => {
+      // 价位有空隙、有零量的格子、有的柱完全没有价位明细。
+      if (random() < 0.1) return { time, open: 1, high: 2, low: 1, close: 2, volume: 5 } as Bar
+      const start = 100 + Math.floor(random() * 12) * tick
+      const levels: [number, number, number][] = []
+      for (let k = 0; k < 1 + Math.floor(random() * 8); k++)
+        if (random() < 0.8)
+          levels.push([
+            start + k * tick * (1 + Math.floor(random() * 2)),
+            Math.floor(random() * 9),
+            Math.floor(random() * 9),
+          ])
+      return levels.length > 0 ? bar(time, levels) : bar(time, [[start, 1, 1]])
+    })
+    const naive = (period: number, mode: string, index: number) => {
+      if (index < period) return null
+      const rows = profileRows(noisy, index - period, index - 1, tick, 1)
+      const count = rows.price.length
+      if (count === 0) return null
+      const first = rows.price[0]
+      const size = Math.round((rows.price[count - 1] - first) / tick) + 1
+      const volume = new Float64Array(size)
+      const delta = new Float64Array(size)
+      for (let k = 0; k < count; k++) {
+        const at = Math.round((rows.price[k] - first) / tick)
+        volume[at] = rows.volume[k]
+        delta[at] = rows.buy[k] - rows.sell[k]
+      }
+      let at = -1
+      if (mode === 'volume') at = pocIndex(volume)
+      else
+        for (let k = 0; k < size; k++) {
+          const d = delta[k]
+          const ok = mode === 'posDelta' ? d > 0 : mode === 'negDelta' ? d < 0 : d !== 0
+          const better = (a: number, b: number) =>
+            mode === 'posDelta' ? a > b : mode === 'negDelta' ? a < b : Math.abs(a) > Math.abs(b)
+          if (ok && (at < 0 || better(d, delta[at]))) at = k
+        }
+      const area = valueArea(volume, 0.7, 3, at)
+      return area ? [first + at * tick, first + area.high * tick, first + area.low * tick] : null
+    }
+    for (const mode of ['volume', 'posDelta', 'negDelta', 'delta'])
+      for (const period of [1, 3, 10, 80]) {
+        const def = studyDef('dynamic-levels-channel')!
+        const out = dynamicLevelsChannel(noisy, resolveInputs(def, { period, mode }), { tick, visible: null })
+        const get = (key: string) => out.plots.find((plot) => plot.key === key)!.values
+        noisy.forEach((_, index) => {
+          const want = naive(period, mode, index)
+          expect([get('poc')[index], get('vah')[index], get('val')[index]]).toEqual(want ?? [null, null, null])
+        })
+      }
   })
 })
