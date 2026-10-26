@@ -16,11 +16,11 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 20 | 83 | 34 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 48 | 18 | 19 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 49 | 18 | 18 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 19 | 14 | 21 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **320** | **164** | **219** | **121** | **2** |
+| **合计** | **826** | **321** | **164** | **218** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -787,7 +787,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 14 | Indicator templates button | 指标模板按钮 | 有 | 工具条「指标模板」按钮：起名存下图上的指标、列出存过的模板，点「套用」一键换上；整套设置仍走「模板」 | — | https://www.tradingview.com/support/solutions/43000543048-what-are-indicator-templates-for/ |
 | 15 | Create alert | 新建警报（顶部按钮 / Alt+A / 右键 "Add alert on…" / 右键画图 / 价格轴 + 按钮） | 部分 | Alt+A、右键「在某价添加告警…」、价格轴「+」、自选行菜单；图表工具条没有告警按钮，没有画图告警 | [#162] | https://www.tradingview.com/support/solutions/43000520149-introduction-to-tradingview-alerts/ |
 | 16 | Bar replay | K线回放（详见第 7 节） | 部分 | 图表工具条的回放按钮与底部控制条（`src/panels/chart/ReplayBar.tsx`），细项见第 7 节；回放里交易等后端 | [#878] | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
-| 17 | Undo / Redo | 撤销/重做（顶部按钮；库 action `undo`、`redo`） | 没有 | — | [#696] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
+| 17 | Undo / Redo | 撤销/重做（顶部按钮；库 action `undo`、`redo`） | 有 | 图表顶栏「撤销」「重做」两个按钮（没有可撤的灰着），Ctrl+Z 撤销、Ctrl+Y 或 Ctrl+Shift+Z 重做；每张图一份历史，管画图、指标、设置的改动，换品种、周期不进历史；历史不存档 | [#696] | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 18 | Create new layout | 新建布局 | 有 | 工作区标签「添加」/ 工作区管理「添加」（最多 8 个） | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 19 | Save layout | 保存布局（Ctrl/Cmd+S；有改动时布局名下出现 "Save"） | 有 | 改动自动存本机；工作区管理有「保存」 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 20 | Autosave | 自动保存（开关） | 有 | 一直自动存（store.ts commit），没有开关 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |

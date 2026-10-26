@@ -78,6 +78,9 @@ export const HOTKEYS = [
   { id: 'app.shortcuts', name: '快捷键列表', category: 'global', scope: 'global', keys: ['Mod+/'] },
 
   // 图表：视图
+  // 撤销、重做（#696，照 TradingView 的 Ctrl+Z / Ctrl+Y；Ctrl+Shift+Z 是很多编辑器的重做，一并认）
+  { id: 'chart.undo', name: '撤销', category: 'chart', scope: 'chart', keys: ['Mod+Z'] },
+  { id: 'chart.redo', name: '重做', category: 'chart', scope: 'chart', keys: ['Mod+Y', 'Mod+Shift+Z'] },
   { id: 'chart.scrollLeft', name: '向左滚动 1 根', category: 'chart', scope: 'chart', keys: ['ArrowLeft'] },
   { id: 'chart.scrollRight', name: '向右滚动 1 根', category: 'chart', scope: 'chart', keys: ['ArrowRight'] },
   { id: 'chart.scrollLeftFar', name: '向左滚动 10 根', category: 'chart', scope: 'chart', keys: ['Alt+ArrowLeft'] },

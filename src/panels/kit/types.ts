@@ -158,6 +158,9 @@ export type PanelAction =
   | { type: 'sync'; flag: SyncFlag; value: boolean }
   /** 当前工作区的画图同步方式（开同步时把范围内同品种的图的画图合到一起）。 */
   | { type: 'drawingSync'; mode: DrawingSync }
+  /** 撤销 / 重做这个面板的上一步（画图、指标、设置的改动；换品种、周期不进历史，#696）。 */
+  | { type: 'undo' }
+  | { type: 'redo' }
   /** 行情回放的会话（跟着工作区存，#251）：退出回放时存下，null 是清掉（继续了、跳回实时了、开了新的一段）。 */
   | { type: 'replaySession'; session: ReplaySave | null }
   /**
@@ -191,6 +194,8 @@ export type PanelContext = {
   sync: Record<SyncFlag, boolean>
   /** 当前工作区的画图同步方式。 */
   drawingSync: DrawingSync
+  /** 这个面板能不能撤销、重做（#696）。 */
+  history: { undo: boolean; redo: boolean }
   dispatch: (action: PanelAction) => ActionResult
   /** 打开设置栏（已经开着就切到那一页，不会关）：可指定一页（页签 id / 图层 id）。右键菜单、图例的双击这类「去改某一项」用它。 */
   openSettings: (target?: string) => void

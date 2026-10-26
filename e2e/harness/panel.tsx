@@ -20,6 +20,7 @@ import {
   writeDrawings,
   type WorkspaceState,
 } from '../../src/workspace/model'
+import { EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History } from '../../src/workspace/undo'
 import {
   currentReplay,
   nextSession,
@@ -224,6 +225,18 @@ const drawingStore = createStore<WorkspaceState>({
     { id: 'harness', name: 'harness', market: 'all', layout: drawingLayout, pinned: [], sync: { ...SYNC_OFF } },
   ],
 })
+// 撤销与重做（#696）：照应用的控制器，每个面板一份历史，记哪一部分、怎么换回都用 undo.ts 的同一套函数。
+const histories = new Map<string, History>()
+const historyStore = createStore<Record<string, { undo: number; redo: number }>>({})
+const setHistory = (id: string, history: History) => {
+  histories.set(id, history)
+  historyStore.setState((current) => ({ ...current, [id]: { undo: history.undo.length, redo: history.redo.length } }))
+}
+/** 动作进历史（不进的不记）；放在组件外，取时间不算渲染里的副作用。 */
+function recordAction(id: string, action: PanelAction, instance: PanelInstance, keep: readonly string[]) {
+  const recorded = entryFor(action, instance, keep)
+  if (recorded) setHistory(id, record(histories.get(id) ?? EMPTY_HISTORY, recorded.entry, recorded.key, Date.now()))
+}
 const widgetDrawings = (state: WorkspaceState, id: string) =>
   state.workspaces[0].layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.id === id)?.drawings
 const syncStore = createStore<Record<SyncFlag, boolean>>({
@@ -679,6 +692,7 @@ function Harness({ init }: { init: PanelInit }) {
   const sync = useSelector(syncStore)
   const drawings = useSelector(drawingStore, (current) => widgetDrawings(current, init.id))
   const drawingSync = useSelector(drawingStore, (current) => drawingSyncOf(current.workspaces[0]))
+  const depth = useSelector(historyStore, (current) => current[init.id])
   const applyOwn = (action: PanelAction) => {
     if (action.type === 'symbol') setState((current) => ({ ...current, symbol: action.symbol }))
     if (action.type === 'set')
@@ -776,6 +790,25 @@ function Harness({ init }: { init: PanelInit }) {
       return { ok: true }
     }
     actions.push(action)
+    if (action.type === 'undo' || action.type === 'redo') {
+      const stepped = step(histories.get(init.id) ?? EMPTY_HISTORY, action.type, instance)
+      if (!stepped) return { ok: false, message: '没有可撤销的' }
+      const entry = stepped.entry
+      if (entry.type === 'drawings') {
+        const next = writeDrawings(drawingStore.state, init.id, entry.symbol, entry.drawings)
+        if (next) drawingStore.setState(() => next)
+      } else if (entry.type === 'settings')
+        setState((current) => ({ ...current, settings: restoredSettings(entry, current.settings) }))
+      else setState((current) => ({ ...current, layers: [...entry.layers] }))
+      setHistory(init.id, stepped.history)
+      return { ok: true }
+    }
+    recordAction(
+      init.id,
+      action,
+      instance,
+      spec.fields.filter((field) => field.sync === 'interval').map((field) => field.key),
+    )
     if (action.type === 'indicatorTemplate') return indicatorTemplate(action)
     if (action.type === 'replaySession') host.panelAction(init.id, action)
     if (action.type === 'sync') syncStore.setState((current) => ({ ...current, [action.flag]: action.value }))
@@ -831,6 +864,7 @@ function Harness({ init }: { init: PanelInit }) {
     market: 'all',
     sync,
     drawingSync,
+    history: { undo: (depth?.undo ?? 0) > 0, redo: (depth?.redo ?? 0) > 0 },
     dispatch,
     ...settingsOpeners(dispatch),
     settingsDock: docked && dockTarget !== null ? { target: dockTarget } : null,
