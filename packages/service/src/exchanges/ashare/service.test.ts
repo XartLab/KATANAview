@@ -253,6 +253,7 @@ describe('数据集', () => {
       'cn.snapshot',
       'cn.indices',
       'cn.adjustFactors',
+      'cn.changes',
     ])
   })
 

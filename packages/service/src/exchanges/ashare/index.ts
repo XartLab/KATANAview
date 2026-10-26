@@ -4,14 +4,16 @@
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒、同花顺 1 秒加抖动。
 //   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）；
-//   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）。
+//   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）；
+//   全市场盘口异动 cn.changes（changes.ts，东方财富 getAllStockChanges，#630）。
 //   按交易日取的（四池、涨停原因）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
-// 这一版不给：逐笔、盘口、回放（以后各自一票）；龙虎榜、板块、异动这些数据集各自一票（#626）。
+// 这一版不给：逐笔、盘口、回放（以后各自一票）；龙虎榜、板块这些数据集各自一票（#626）。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
 import {
   CAPABILITY_IDS,
   CN_ADJUST_FACTORS,
+  CN_CHANGES,
   CN_DERIVED,
   CN_LIMIT_UP_REASONS,
   CN_POOLS,
@@ -26,6 +28,7 @@ import { withHistoryCache, type BarsRequest, type HistoryCache } from '@katanavi
 import type { SourceAdapter } from '../../sources.ts'
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
+import { changesSpec, createChanges } from './changes.ts'
 import { startDailyArchive, type DailyJob } from './daily.ts'
 import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
@@ -115,7 +118,7 @@ export function ashareInfo(): SourceInfo {
           },
         }),
       )
-      .concat(reasonsSpec(), ashareDatasetSpecs(), factorsSpec()),
+      .concat(reasonsSpec(), ashareDatasetSpecs(), factorsSpec(), changesSpec()),
   }
 }
 
@@ -143,6 +146,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   const eastmoney = createEastmoney(eastmoneyProvider, endpoints.eastmoneyKline)
   const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
   const pools = createPools(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now, archive })
+  const changes = createChanges(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now })
   const reasons = createLimitUpReasons({
     ths: createThs(
       createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS }),
@@ -197,6 +201,12 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
       if (isMarketDataset(dataset)) return datasets.query(dataset, params)
       if (dataset === CN_ADJUST_FACTORS.id) return factors.query(params)
+      if (dataset === CN_CHANGES.id) {
+        const parsed = CN_CHANGES.params.safeParse(params)
+        if (!parsed.success)
+          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+        return withReason(() => changes.query(parsed.data.types, signal))
+      }
       const definition = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].find((item) => item.id === dataset)
       if (!definition) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
       const parsed = definition.params.safeParse(params)
