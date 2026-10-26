@@ -57,7 +57,7 @@ const isTitle = (value: unknown): value is string =>
 
 // 词表：声明里每个字段一行（名字、适用于哪些 kind、读取与校验、一句给 Agent 的说明）。校验（checkScript）与给 Agent 的说明（agent-guide.ts）
 // 都只从这两张表读，加一个词只在表里加一行（外加 ScriptOutput / ScriptDefinition 里的类型字段）。
-// 校验的顺序就是表的顺序；说明按词列出，取值、上限从上面的常量读，跟校验永远对得上。
+// 校验的顺序就是表的顺序：要引用别的字段的词（顶层词读 record，输出词读 at.outputs），放在它引用的词后面；说明按词列出，取值、上限从上面的常量读，跟校验永远对得上。
 export type WordRead<T> = { value?: T; problems: string[] }
 type OutputAt = { index: number; outputs: unknown[] }
 export type OutputWord = {
@@ -70,7 +70,8 @@ export type OutputWord = {
 export type DefinitionWord = {
   name: string
   note: string
-  read: (raw: unknown) => WordRead<unknown>
+  /** record 是整份原始定义对象（未校验的原始值），要引用别的字段的词用它。 */
+  read: (raw: unknown, record: Record<string, unknown>) => WordRead<unknown>
 }
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- note 是发给 Agent 的格式说明、不是界面文案（同 agent-guide.ts），不随界面语言变 */
@@ -162,17 +163,25 @@ export const DEFINITION_WORDS: readonly DefinitionWord[] = [
 ]
 /* oxlint-enable katana-i18n/no-cjk-literal */
 
-export function checkScript(value: unknown): ScriptCheck {
-  if (typeof value !== 'object' || value === null || Array.isArray(value))
-    return { ok: false, problems: [t`定义要是一个对象`] }
-  const record = value as Record<string, unknown>
+/** 按表的顺序逐词读 record，返回读到的值与全部报错。 */
+export function readWords(
+  words: readonly DefinitionWord[],
+  record: Record<string, unknown>,
+): { read: Record<string, unknown>; problems: string[] } {
   const problems: string[] = []
   const read: Record<string, unknown> = {}
-  for (const word of DEFINITION_WORDS) {
-    const result = word.read(record[word.name])
+  for (const word of words) {
+    const result = word.read(record[word.name], record)
     problems.push(...result.problems)
     read[word.name] = result.value
   }
+  return { read, problems }
+}
+
+export function checkScript(value: unknown): ScriptCheck {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return { ok: false, problems: [t`定义要是一个对象`] }
+  const { read, problems } = readWords(DEFINITION_WORDS, value as Record<string, unknown>)
   if (problems.length > 0) return { ok: false, problems }
   return { ok: true, definition: read as ScriptDefinition }
 }

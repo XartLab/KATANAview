@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { parseScript } from './definition'
+import { parseScript, readWords, type DefinitionWord } from './definition'
 
 const ok = {
   title: 'EMA 21',
@@ -72,5 +72,20 @@ describe('指标脚本的声明', () => {
     const check = parseScript('[]')
     expect(check).toEqual({ ok: false, problems: ['The definition must be an object'] })
     await activateLocale('zh-CN')
+  })
+})
+
+describe('声明的词表', () => {
+  it('顶层词能读到整份原始定义（要引用别的字段的词靠它），并按表的顺序报错', () => {
+    const peek: DefinitionWord = {
+      name: 'peek',
+      note: '测试用',
+      read: (raw, record) =>
+        Array.isArray(record.outputs) && raw === record.outputs.length
+          ? { value: raw, problems: [] }
+          : { problems: ['peek 要等于 outputs 的个数'] },
+    }
+    expect(readWords([peek], { peek: 2, outputs: [{}, {}] })).toEqual({ read: { peek: 2 }, problems: [] })
+    expect(readWords([peek], { peek: 1, outputs: [{}, {}] }).problems).toEqual(['peek 要等于 outputs 的个数'])
   })
 })
