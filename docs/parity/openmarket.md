@@ -13,7 +13,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Panels（面板、终端与小组件） | 78 | 33 | 25 | 15 | 5 | 0 |
-| 2. Charting（图表） | 70 | 6 | 35 | 16 | 12 | 1 |
+| 2. Charting（图表） | 70 | 7 | 35 | 15 | 12 | 1 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
 | 5. Trading（交易） | 9 | 0 | 1 | 1 | 7 | 0 |
@@ -24,7 +24,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 13 | 28 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 9 | 4 | 0 |
-| **合计** | **414** | **60** | **94** | **150** | **104** | **6** |
+| **合计** | **414** | **61** | **94** | **149** | **104** | **6** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -202,9 +202,9 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C43 | Drawing tools：Lines, Channels and Pitchforks（17） | 画线组 1/9（趋势线、射线、水平/垂直/十字线、平行线、回归、通道、各种叉子） | 部分 | 绘图栏「线条 · 通道」17 个都能画（线条 9、通道 4、干草叉 4，`drawings.ts`）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C44 | Fibonacci and Gann（15） | 画线组 2/9（斐波那契 11 种、江恩 4 种） | 部分 | 绘图栏「斐波那契」15 个都能画（斐波那契 11、江恩 4）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C45 | Chart Patterns, Elliott Waves and Cycles（14） | 画线组 3/9（谐波形态、艾略特、周期线） | 部分 | 绘图栏「形态 · 艾略特」14 个都能画（形态 6、艾略特 5、周期 3）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C46 | Forecasting, Volume-Based and Ranges（12） | 画线组 4/9（多空仓位、预测、锚定 VWAP、FRVP、价格/日期区间、测量等） | 部分 | 多头 / 空头仓位、仓位预测、K 线形态、扇区、锚定 VWAP、固定范围与锚定成交量分布、价格范围、日期范围、测量能画；幽灵行情（变长）没接；「区间轮廓与 TPO」「动态 POC」「CVD 相关性」「ZigZag TPO」「标尺」仍是只有入口，画不了；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C47 | Freehand（3） | 画线组 5/9（Brush、Highlighter、Path） | 没有 | 有入口：画笔 1 个按钮，画不了 | [#688] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C48 | Shapes and Curves（9） | 画线组 6/9（矩形、旋转矩形、椭圆、圆、三角、折线、弧、曲线） | 部分 | 矩形、旋转矩形、圆、椭圆、三角形、弧、曲线、双曲线 8 个能画；折线、路径（变长）没接；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#688] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C46 | Forecasting, Volume-Based and Ranges（12） | 画线组 4/9（多空仓位、预测、锚定 VWAP、FRVP、价格/日期区间、测量等） | 部分 | 多头 / 空头仓位、仓位预测、K 线形态、扇区、锚定 VWAP、固定范围与锚定成交量分布、价格范围、日期范围、测量能画；Ghost feed（逐点单击、双击结束）能画；「区间轮廓与 TPO」「动态 POC」「CVD 相关性」「ZigZag TPO」「标尺」仍是只有入口，画不了；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C47 | Freehand（3） | 画线组 5/9（Brush、Highlighter、Path） | 有 | 绘图栏「形状」组：画笔、荧光笔按住拖动画，路径逐点单击、双击结束（`drawings.ts`）；还没有样式设置、磁吸、Shift 约束 | — | https://openmarket.xyz/learn/charting/drawing-tools |
+| C48 | Shapes and Curves（9） | 画线组 6/9（矩形、旋转矩形、椭圆、圆、三角、折线、弧、曲线） | 部分 | 矩形、旋转矩形、圆、椭圆、三角形、弧、曲线、双曲线 8 个能画；折线（逐点单击、双击结束，点回第一个顶点封闭）能画；路径归在 Freehand 一行；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#688] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C49 | Arrows（17） | 画线组 7/9（箭头标记与风格化箭头） | 部分 | 箭头、箭头标记、上 / 下箭头标 4 个能画（另有上 / 下箭头标记）；风格化箭头、左右箭头标没有；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C50 | Text, Notes and Labels（10） | 画线组 8/9（文本、便签、标注、价格标签、图片等） | 没有 | 有入口：文本 1 个按钮，画不了 | [#689] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C51 | Emoji（2） | 画线组 9/9（Emoji 与 Icon 标签） | 没有 | 无 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |

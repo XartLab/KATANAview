@@ -13,14 +13,14 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 8 | 76 | 53 | 2 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 8 | 81 | 48 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **297** | **156** | **250** | **121** | **2** |
+| **合计** | **826** | **297** | **161** | **245** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -549,7 +549,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 55 | Short position | 空头仓位（同上） | 部分 | 绘图栏「空头仓位」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | https://www.tradingview.com/support/solutions/43000516992-short-position-drawing-tool/ |
 | 56 | Position forecast | 仓位预测（库旧名 Forecast） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 仓位预测」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000517004-position-forecast-drawing-tool/ |
 | 57 | Bars pattern | K线复制（把一段K线复制到其他位置） | 部分 | 绘图栏「预测 · 成交量 · 区间 › K 线形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000517006-bar-pattern-drawing-tool/ |
-| 58 | Ghost feed | 幽灵行情（手画假设的未来K线） | 没有 | — | [#833] | https://www.tradingview.com/support/solutions/43000748168-ghost-feed/ |
+| 58 | Ghost feed | 幽灵行情（手画假设的未来K线） | 部分 | 绘图栏「预测 · 成交量 · 区间」组能画（逐点单击、双击结束）；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000748168-ghost-feed/ |
 | 59 | Sector | 扇区 | 部分 | 绘图栏「预测 · 成交量 · 区间 › 扇区」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516995-sector-drawing-tool/ |
 | 60 | Anchored VWAP | 锚定 VWAP（点一下K线作锚；可设警报） | 部分 | 绘图栏「锚定 VWAP」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+W 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/ |
 | 61 | Fixed range volume profile | 固定区间成交量分布（两个锚点；回放模式下不可用） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 固定范围成交量分布」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000707985-fixed-range-volume-profile-drawing-tool/ |
@@ -562,8 +562,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 66 | Brush | 画笔（自由绘制） | 没有 | 有入口：绘图栏「画笔」，选中只提示「有图表数据后可绘制」 | [#688] | https://www.tradingview.com/support/solutions/43000516987-brush-drawing-tool/ |
-| 67 | Highlighter | 荧光笔（半透明粗笔） | 没有 | — | [#688] | https://www.tradingview.com/support/solutions/43000791735-highlighter-drawing-tool/ |
+| 66 | Brush | 画笔（自由绘制） | 部分 | 绘图栏「形状」组，按住拖动画；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000516987-brush-drawing-tool/ |
+| 67 | Highlighter | 荧光笔（半透明粗笔） | 部分 | 绘图栏「形状」组，按住拖动画；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000791735-highlighter-drawing-tool/ |
 | 68 | Arrow | 箭头线（库把它放在 Trend tools） | 部分 | 绘图栏「形状 › 箭头」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518134-arrow-drawing-tool/ |
 | 69 | Arrow marker | 箭头标记 | 部分 | 绘图栏「形状 › 箭头标记」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791736-arrow-marker-drawing-tool/ |
 | 70 | Arrow mark up | 上箭头标（帮助中心合为 "Arrow marks"） | 没有 | — | [#690] | https://www.tradingview.com/support/solutions/43000518087-arrow-marks-drawing-tools/ |
@@ -572,10 +572,10 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 73 | Arrow mark right | 右箭头标（同上） | 没有 | — | [#690] | https://www.tradingview.com/support/solutions/43000518087-arrow-marks-drawing-tools/ |
 | 74 | Rectangle | 矩形（Alt+Shift+R；可设警报（进入/离开/在内/在外）） | 部分 | 绘图栏「矩形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+Shift+R 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516984-rectangle-drawing-tool/ |
 | 75 | Rotated rectangle | 旋转矩形 | 部分 | 绘图栏「形状 › 旋转矩形」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791738-rotated-rectangle-drawing-tool/ |
-| 76 | Path | 路径（多段折线加箭头） | 没有 | — | [#688] | https://www.tradingview.com/support/solutions/43000791739-path-drawing-tool/ |
+| 76 | Path | 路径（多段折线加箭头） | 部分 | 绘图栏「形状」组，逐点单击、双击结束；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000791739-path-drawing-tool/ |
 | 77 | Circle | 圆（可在里面写字） | 部分 | 绘图栏「形状 › 圆」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000662172-circle-drawing-tool/ |
 | 78 | Ellipse | 椭圆（可在里面写字） | 部分 | 绘图栏「椭圆」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516988-ellipse-drawing-tool/ |
-| 79 | Polyline | 多边形 | 没有 | — | [#688] | https://www.tradingview.com/support/solutions/43000516986-polyline-drawing-tool/ |
+| 79 | Polyline | 多边形 | 部分 | 绘图栏「形状」组，逐点单击、双击结束；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000516986-polyline-drawing-tool/ |
 | 80 | Triangle | 三角形 | 部分 | 绘图栏「三角形」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516814-triangle-drawing-tool/ |
 | 81 | Arc | 弧 | 部分 | 绘图栏「形状 › 弧」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516989-arc-drawing-tool/ |
 | 82 | Curve | 曲线 | 部分 | 绘图栏「形状 › 曲线」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791740-curve-and-double-curve-drawing-tools/ |
