@@ -4,6 +4,7 @@ import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog
 import { emptyConfig, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import type { Drawing } from '@katanaview/chart'
+import { drawingScopeIds } from '../panels/kit/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
@@ -268,11 +269,7 @@ export const drawingSyncOf = (workspace: ConsoleWorkspace): DrawingSync => works
 
 /** 画图共用的范围：layout 是这个工作区，global 是所有开了全局同步的工作区；off 是空（只有自己）。 */
 function drawingScope(state: WorkspaceState, workspace: ConsoleWorkspace): Set<string> {
-  const mode = drawingSyncOf(workspace)
-  if (mode === 'layout') return new Set([workspace.id])
-  if (mode === 'global')
-    return new Set(state.workspaces.filter((item) => item.drawingSync === 'global').map((item) => item.id))
-  return new Set()
+  return drawingScopeIds(state.workspaces, workspace.id)
 }
 
 function withSymbolDrawings(widget: PanelInstance, symbol: string, drawings: readonly Drawing[]): PanelInstance | null {
