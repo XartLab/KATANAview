@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
-import { syncTradeLines, type TradeLineEntry } from './trade-lines'
+import { pinTradeLines, syncTradeLines, type TradeLineEntry } from './trade-lines'
 import { orderLineId, type TradeLineSpec } from './trade-overlay'
 
 // 图上交易线跟台账对上（#253）：多的摘、少的加、变了的改；拖着的线不被台账的更新顶回去。
@@ -157,6 +157,19 @@ describe('图上的交易线', () => {
     expect(applied).toEqual([])
     syncTradeLines(entries, [spec('a', { price: 93, body: '3/5', title: '买 限价' })], chart, COLORS, LOOK, () => {})
     expect(applied).toEqual([{ price: 93, body: '3/5' }])
+  })
+
+  it('后复权时都不能拖（#460）：已画的线改成不能拖，切回来再能拖', () => {
+    const position = spec('p', { tone: 'position', draggable: 'out' })
+    expect(pinTradeLines([spec('a'), position], true).map((item) => item.draggable)).toEqual([false, false])
+    expect(pinTradeLines([spec('a'), position], false).map((item) => item.draggable)).toEqual([true, 'out'])
+    const { chart, applied } = fakeChart()
+    const entries = new Map<string, TradeLineEntry>()
+    syncTradeLines(entries, [spec('a')], chart, COLORS, LOOK, () => {})
+    syncTradeLines(entries, pinTradeLines([spec('a')], true), chart, COLORS, LOOK, () => {})
+    expect(applied).toEqual([{ draggable: false }])
+    syncTradeLines(entries, [spec('a')], chart, COLORS, LOOK, () => {})
+    expect(applied.at(-1)).toEqual({ draggable: true })
   })
 
   it('拖着的线：台账更新不把价放回原处；松手后（或取消）再同步才改回台账的价', () => {

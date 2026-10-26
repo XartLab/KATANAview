@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
+import { ABSORPTION } from './absorption'
+import { autoFibExtension, autoFibRetracement, autoKeyLevels, FIB_EXTRA, visibleAveragePrice } from './auto-levels'
+import { BIG_TRADES } from './big-trades'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
+import { divergences, lineCross, priceMaCross, signalShapes } from './crosses'
 import { DELTA_STUDIES } from './delta'
 import { DELTA_TURNAROUND } from './delta-turnaround'
+import { DAILY_LINES } from './daily-lines'
+import { DYNAMIC_LEVELS } from './dynamic-levels'
 import { INITIAL_BALANCE } from './initial-balance'
 import {
   adaptiveRsi,
@@ -26,6 +32,9 @@ import {
 } from './moving-averages'
 import { PINE_STUDIES } from './pine'
 import { SPEED_OF_TAPE } from './speed-of-tape'
+import { SPREAD_VOLUMES } from './spread-volumes'
+import { VOLUME_BAR_RANGE_RATIO } from './volume-bar-range-ratio'
+import { VSA_BETTER_VOLUME } from './vsa-better-volume'
 import {
   doubleStochastic,
   doubleStochasticBressert,
@@ -37,6 +46,7 @@ import {
   stochasticPercentile,
 } from './stochastics'
 import { VOLUME_PROFILE_STUDIES } from './volume-profile'
+import { volumeSpike } from './volume-spike'
 import {
   emptyOutput,
   type Plot,
@@ -123,6 +133,55 @@ const out = (plots: Plot[], extra: Partial<StudyOutput> = {}): StudyOutput => ({
 const n = (inputs: StudyInputs, key: string) => Number(inputs[key])
 const signColors = (values: Series) => values.map((value) => (value === null ? null : value >= 0 ? UP : DOWN))
 const dayOf = (time: number) => Math.floor(time / 86_400_000)
+
+// VWAP 的重置周期（#592）：照 TradingView VWAP 的 Anchor Period 与 ATAS VWAP/TWAP 的周期，先做日 / 周 / 月，都按 UTC 切；
+// 周从周一 00:00 UTC 起（1970-01-01 是周四，往前挪 3 天对齐到周一）。
+const VWAP_ANCHORS = [
+  ['day', '日'],
+  ['week', '周'],
+  ['month', '月'],
+] as const
+const VWAP_BAND = 'rgba(154,111,224,0.55)'
+
+function periodOf(anchor: unknown): (time: number) => number {
+  switch (anchor) {
+    case 'week':
+      return (time) => Math.floor((dayOf(time) + 3) / 7)
+    case 'month':
+      return (time) => {
+        const date = new Date(time)
+        return date.getUTCFullYear() * 12 + date.getUTCMonth()
+      }
+    default:
+      return dayOf
+  }
+}
+
+/** 每个周期起点清零的 VWAP 与按成交量加权的标准差：sqrt(Σv·p² / Σv − VWAP²)，口径同 TradingView 内置 VWAP 的
+ * 「Standard Deviation」带（照仓库里搬来的 `pine/vendor/standard/vwap.ts` 文件头的公式，那是它的 MIT 移植）。 */
+function anchoredVwap(bars: readonly Bar[], price: readonly number[], period: (time: number) => number) {
+  let current = Number.NaN
+  let pv = 0
+  let pv2 = 0
+  let volume = 0
+  const vwap: Series = []
+  const deviation: Series = []
+  bars.forEach((bar, index) => {
+    if (period(bar.time) !== current) {
+      current = period(bar.time)
+      pv = 0
+      pv2 = 0
+      volume = 0
+    }
+    pv += price[index] * bar.volume
+    pv2 += price[index] * price[index] * bar.volume
+    volume += bar.volume
+    const mean = volume > 0 ? pv / volume : null
+    vwap.push(mean)
+    deviation.push(mean === null ? null : Math.sqrt(Math.max(0, pv2 / volume - mean * mean)))
+  })
+  return { vwap, deviation }
+}
 
 function highest(values: readonly number[], index: number, length: number) {
   let value = -Infinity
@@ -512,6 +571,72 @@ const STOCHASTIC_STUDIES: readonly StudyDef[] = [
   },
 ]
 
+// 自动画线类（#677）：算法与出处在 auto-levels.ts。
+const flag = (key: string, label: string, value: boolean, legend = false): StudyInput => ({
+  key,
+  label,
+  type: 'bool',
+  default: value,
+  legend,
+})
+
+const FIB_INPUTS: StudyInput[] = [
+  { key: 'depth', label: '回看深度（Depth）', type: 'int', default: 10, min: 2, max: 500 },
+  { key: 'deviation', label: '偏离倍数（Deviation）', type: 'float', default: 3, min: 0, max: 100, step: 0.5 },
+  flag('reverse', '反转（Reverse）', false),
+  flag('extendLeft', '往左延长', false),
+  flag('showLevels', '写层级', true),
+  flag('showPrices', '写价格', true),
+  ...FIB_EXTRA.map((level) => flag(`level${level}`, `画 ${level}`, false)),
+]
+
+const AUTO_LEVEL_STUDIES: readonly StudyDef[] = [
+  {
+    id: 'auto-fib-retracement',
+    title: '自动斐波那契回撤（Auto Fib Retracement）',
+    short: '自动斐波回撤',
+    overlay: true,
+    precision: null,
+    inputs: FIB_INPUTS,
+    compute: autoFibRetracement,
+  },
+  {
+    id: 'auto-fib-extension',
+    title: '自动斐波那契扩展（Auto Fib Extension）',
+    short: '自动斐波扩展',
+    overlay: true,
+    precision: null,
+    inputs: FIB_INPUTS,
+    compute: autoFibExtension,
+  },
+  {
+    id: 'auto-key-levels',
+    title: '自动关键价位（Auto Key Levels）',
+    short: '关键价位',
+    overlay: true,
+    precision: null,
+    inputs: [
+      { key: 'pivotLength', label: '枢轴左右各几根', type: 'int', default: 20, min: 1, max: 500 },
+      { key: 'maxLevels', label: '最多几条', type: 'int', default: 6, min: 1, max: 50 },
+    ],
+    compute: autoKeyLevels,
+  },
+  {
+    id: 'visible-average-price',
+    title: '可见区均价（Visible Average Price）',
+    short: '可见区均价',
+    overlay: true,
+    precision: null,
+    range: 'visible',
+    inputs: [
+      { key: 'source', label: '来源', type: 'source', default: 'close' },
+      { key: 'width', label: '线宽', type: 'int', default: 2, min: 1, max: 4, legend: false },
+      flag('priceLine', '价格轴上标出', true),
+    ],
+    compute: (bars, inputs, env) => visibleAveragePrice(bars, inputs, env.visible),
+  },
+]
+
 export const STUDIES: readonly StudyDef[] = [
   {
     id: 'sma',
@@ -539,6 +664,49 @@ export const STUDIES: readonly StudyDef[] = [
     inputs: [int('length', '长度', 20), src()],
     compute: (bars, inputs) =>
       out([line('ema', 'EMA', ema(source(bars, inputs.source as Source), n(inputs, 'length')), BLUE)]),
+  },
+  // 交叉标记（#675，TradingView 内置策略 MovingAvg Cross、MovingAvg2Line Cross；判定与出处见 crosses.ts）：均线照画，交叉那一根画箭头。
+  {
+    id: 'ma-price-cross',
+    title: '价格穿均线（MovingAvg Cross）',
+    short: '价穿均线',
+    overlay: true,
+    precision: null,
+    inputs: [int('length', '长度', 9), int('confirm', '确认根数', 1, 1, 50), maType, src()],
+    compute: (bars, inputs) => {
+      const prices = source(bars, inputs.source as Source)
+      const ma = byType(inputs.type, prices, n(inputs, 'length'))
+      const signals = priceMaCross(prices, ma, n(inputs, 'confirm'))
+      return out([line('ma', 'MA', ma, ORANGE)], {
+        marks: {
+          shapes: signalShapes(signals, (signal) => ({
+            shape: signal.up ? 'arrow-up' : 'arrow-down',
+            color: signal.up ? UP : DOWN,
+          })),
+        },
+      })
+    },
+  },
+  {
+    id: 'ma2-cross',
+    title: '双均线交叉（MovingAvg2Line Cross）',
+    short: '双均线交叉',
+    overlay: true,
+    precision: null,
+    inputs: [int('fast', '快线长度', 9), int('slow', '慢线长度', 18), maType, src()],
+    compute: (bars, inputs) => {
+      const prices = source(bars, inputs.source as Source)
+      const fast = byType(inputs.type, prices, n(inputs, 'fast'))
+      const slow = byType(inputs.type, prices, n(inputs, 'slow'))
+      return out([line('fast', '快线', fast, ORANGE), line('slow', '慢线', slow, BLUE)], {
+        marks: {
+          shapes: signalShapes(lineCross(fast, slow), (signal) => ({
+            shape: signal.up ? 'arrow-up' : 'arrow-down',
+            color: signal.up ? UP : DOWN,
+          })),
+        },
+      })
+    },
   },
   {
     id: 'bollinger',
@@ -568,27 +736,34 @@ export const STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'vwap-twap',
-    title: 'VWAP（按日重置）',
+    title: 'VWAP（按日、周、月重置）',
     short: 'VWAP',
     overlay: true,
     precision: null,
-    inputs: [src('hlc3')],
+    inputs: [
+      src('hlc3'),
+      { key: 'anchor', label: '重置周期', type: 'enum', default: 'day', options: VWAP_ANCHORS },
+      float('band1', '带 1 倍数', 1, 0, 10, 0.1),
+      float('band2', '带 2 倍数', 2, 0, 10, 0.1),
+    ],
     compute: (bars, inputs) => {
       const price = source(bars, inputs.source as Source)
-      let day = -1
-      let pv = 0
-      let volume = 0
-      const values: Series = bars.map((bar, index) => {
-        if (dayOf(bar.time) !== day) {
-          day = dayOf(bar.time)
-          pv = 0
-          volume = 0
-        }
-        pv += price[index] * bar.volume
-        volume += bar.volume
-        return volume > 0 ? pv / volume : null
-      })
-      return out([line('vwap', 'VWAP', values, VIOLET, { width: 2 })])
+      const { vwap, deviation } = anchoredVwap(bars, price, periodOf(inputs.anchor))
+      const plots = [line('vwap', 'VWAP', vwap, VIOLET, { width: 2 })]
+      const bands: StudyOutput['bands'] = []
+      for (const [index, key] of ['band1', 'band2'].entries()) {
+        const mult = n(inputs, key)
+        if (!(mult > 0)) continue // 倍数 0 = 关掉这条带
+        const offset = (sign: number) =>
+          vwap.map((value, bar) => (value === null ? null : value + sign * mult * deviation[bar]!))
+        const tag = index + 1
+        plots.push(
+          line(`upper${tag}`, `上带 ${tag}`, offset(1), VWAP_BAND),
+          line(`lower${tag}`, `下带 ${tag}`, offset(-1), VWAP_BAND),
+        )
+        bands.push({ upper: `upper${tag}`, lower: `lower${tag}`, color: 'rgba(154,111,224,0.06)' })
+      }
+      return out(plots, { bands })
     },
   },
   {
@@ -676,6 +851,50 @@ export const STUDIES: readonly StudyDef[] = [
           levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(154,111,224,0.07)' }],
         },
       ),
+  },
+  // RSI 背离（#675，TradingView 内置 RSI Divergence Indicator；判定、默认参数与出处见 crosses.ts）：RSI 画在副图，
+  // 背离的标签画在主图那一根 K 线外侧（指标的标注都画在主图，types.ts 的 StudyMarks）；TradingView 把标签画在 RSI 那一格。
+  {
+    id: 'rsi-divergence',
+    title: 'RSI 背离',
+    short: 'RSI 背离',
+    overlay: false,
+    precision: 2,
+    inputs: [
+      int('length', '长度', 14),
+      src(),
+      int('right', '枢轴右侧根数', 5, 1, 50),
+      int('left', '枢轴左侧根数', 5, 1, 50),
+      int('rangeUpper', '最多隔几根', 60, 1, 500),
+      int('rangeLower', '最少隔几根', 5, 0, 500),
+      { key: 'regular', label: '常规背离', type: 'bool', default: true, legend: false },
+      { key: 'hidden', label: '隐藏背离', type: 'bool', default: false, legend: false },
+    ],
+    compute: (bars, inputs) => {
+      const rsi = safe(() => ta.rsi(source(bars, inputs.source as Source), n(inputs, 'length')), bars.length)
+      const signals = divergences(bars, rsi, {
+        left: n(inputs, 'left'),
+        right: n(inputs, 'right'),
+        rangeLower: n(inputs, 'rangeLower'),
+        rangeUpper: n(inputs, 'rangeUpper'),
+        regular: inputs.regular === true,
+        hidden: inputs.hidden === true,
+      })
+      return out([line('rsi', 'RSI', rsi, VIOLET)], {
+        levels: [
+          { value: 70, color: MUTED, dashed: true },
+          { value: 30, color: MUTED, dashed: true },
+        ],
+        marks: {
+          shapes: signalShapes(signals, (signal) => ({
+            shape: 'label',
+            color: signal.up ? UP : DOWN,
+            text: `${signal.hidden ? 'H ' : ''}${signal.up ? 'Bull' : 'Bear'}`,
+            textColor: '#ffffff',
+          })),
+        },
+      })
+    },
   },
   {
     id: 'macd',
@@ -932,6 +1151,30 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   {
+    id: 'volume-spike',
+    title: '成交量异动',
+    short: '量异动',
+    overlay: false,
+    precision: 2,
+    inputs: [
+      int('length', '回看根数', 20, 2, 500),
+      float('threshold', '阈值（z）', 2.5, 0.1, 10, 0.1),
+      {
+        key: 'position',
+        label: '标记位置',
+        type: 'enum',
+        default: 'above',
+        options: [
+          ['above', 'K 线上方'],
+          ['below', 'K 线下方'],
+        ],
+        legend: false,
+      },
+      { key: 'histogram', label: '副图画 z 柱', type: 'bool', default: true, legend: false },
+    ],
+    compute: (bars, inputs) => volumeSpike(bars, inputs, { spike: ORANGE, normal: MUTED, level: MUTED }),
+  },
+  {
     id: 'balance-of-power',
     title: '多空力量平衡',
     short: 'BOP',
@@ -948,11 +1191,19 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   ...DELTA_STUDIES,
+  ABSORPTION,
   DELTA_TURNAROUND,
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
+  BIG_TRADES,
   INITIAL_BALANCE,
+  DAILY_LINES,
+  DYNAMIC_LEVELS,
+  SPREAD_VOLUMES,
+  VOLUME_BAR_RANGE_RATIO,
+  VSA_BETTER_VOLUME,
+  ...AUTO_LEVEL_STUDIES,
   ...MOVING_AVERAGE_STUDIES,
   ...STOCHASTIC_STUDIES,
   ...VOLUME_PROFILE_STUDIES,

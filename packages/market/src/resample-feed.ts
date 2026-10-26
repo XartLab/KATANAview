@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, BarsRequest, Datafeed, FeedStatusListener } from '@katanaview/chart/datafeed'
+import type { Bar, BarsRequest, BarsSubscription, Datafeed, FeedStatusListener } from '@katanaview/chart/datafeed'
 import { frameMs, parseFrame, type Frame } from './frames'
 import { bucketEnd, bucketRule, bucketStart, combineBars, type BucketRule } from './resample'
 
@@ -86,7 +86,7 @@ export function withResample(feed: Datafeed, { native, page = DEFAULT_PAGE }: Re
   }
 
   function subscribeBars(
-    request: { symbol: string; interval: string },
+    request: BarsSubscription,
     onBar: (bar: Bar) => void,
     onStatus?: FeedStatusListener,
     onResetCacheNeeded?: () => void,
@@ -99,7 +99,7 @@ export function withResample(feed: Datafeed, { native, page = DEFAULT_PAGE }: Re
       onStatus?.(false, unsupported(request.interval).message)
       return () => {}
     }
-    return liveBars(feed, plan, request.symbol, onBar, onStatus, onResetCacheNeeded)
+    return liveBars(feed, plan, request, onBar, onStatus, onResetCacheNeeded)
   }
 
   return { ...feed, getBars, subscribeBars }
@@ -113,7 +113,7 @@ export function withResample(feed: Datafeed, { native, page = DEFAULT_PAGE }: Re
  *   数据源没有更早的时，最老的桶就是残缺的（桶里只有数据开始之后的底柱）。
  */
 async function foldBars(feed: Datafeed, plan: Plan, request: BarsRequest, page: number): Promise<Bar[]> {
-  const { symbol, start, end, limit, signal } = request
+  const { symbol, start, end, limit, signal, adjust } = request
   signal.throwIfAborted()
   if (!(limit > 0)) return []
   const { rule, base, ratio } = plan
@@ -135,6 +135,8 @@ async function foldBars(feed: Datafeed, plan: Plan, request: BarsRequest, page: 
     const bars = await feed.getBars({
       symbol,
       interval: base,
+      // 复权原样带给底周期：合出来的桶就是复权好的底柱合的。
+      ...(adjust === undefined ? {} : { adjust }),
       ...(lower === undefined ? {} : { start: lower }),
       ...(cursor === undefined ? {} : { end: cursor }),
       limit: want,
@@ -197,12 +199,13 @@ function groupByBucket(bars: readonly Bar[], rule: BucketRule): Bar[] {
 function liveBars(
   feed: Datafeed,
   plan: Plan,
-  symbol: string,
+  { symbol, adjust }: BarsSubscription,
   onBar: (bar: Bar) => void,
   onStatus?: FeedStatusListener,
   onResetCacheNeeded?: () => void,
 ): () => void {
   const { rule, base, ratio } = plan
+  const withAdjust = adjust === undefined ? {} : { adjust }
   const abort = new AbortController()
   let stopped = false
   /** 补数还没完成时到的更新。 */
@@ -230,7 +233,15 @@ function liveBars(
     bucket = bucketStart(first.time, rule)
     bars.clear()
     feed
-      .getBars({ symbol, interval: base, start: bucket, end: first.time - 1, limit: ratio, signal: abort.signal })
+      .getBars({
+        symbol,
+        interval: base,
+        ...withAdjust,
+        start: bucket,
+        end: first.time - 1,
+        limit: ratio,
+        signal: abort.signal,
+      })
       .then(
         (past) => {
           if (stopped) return
@@ -254,7 +265,7 @@ function liveBars(
   }
 
   const unsubscribe = feed.subscribeBars(
-    { symbol, interval: base },
+    { symbol, interval: base, ...withAdjust },
     (bar) => {
       if (stopped) return
       if (ready) apply(bar)

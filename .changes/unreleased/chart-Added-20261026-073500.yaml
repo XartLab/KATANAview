@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Dynamic Levels indicator.** Adds ATAS's Dynamic Levels to the indicator library. For each hour, 4 hours, day, week, month or the whole history, it builds up the session's profile bar by bar and draws the point of control as a step line plus the value area's top and bottom with a fill between them, so you can watch the levels move as the session trades. The level can follow volume, delta, bid, ask or trade count; the value area always uses volume, and its share (70% by default) and how many recent days to compute are adjustable. It needs tick-built bars."
+time: 2026-10-26T07:35:00Z

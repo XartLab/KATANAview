@@ -15,6 +15,7 @@ import { FREEHAND_SAMPLE_PX, MIN_DISTANCE_BETWEEN_POINTS } from '../drawings/int
 import { anchorCursor, applyDrag, type DragState } from '../drawings/interact/drag'
 import { buildNewDrawing, finishPlacement, SEGMENT_PREVIEW_KINDS, snapGannSquare } from '../drawings/interact/placement'
 import {
+  MAGNET_WEAK_RADIUS_PX,
   magnetSnap,
   projectAll,
   projectPoint,
@@ -85,7 +86,9 @@ export type DrawingLayer = ChartPrimitive & {
   /** 拿着的工具；没有是 null。 */
   tool(): DrawingKind | null
   /** 磁吸强弱，默认关。Shift 在落了第一个点之后或拖锚点时临时关，Ctrl / Cmd 反转（关时变强）。 */
-  setMagnet(mode: MagnetMode): void
+  setMagnet(mode: MagnetMode, radius?: number): void
+  /** 磁吸时也吸到主图上叠加的指标（均线、布林带轨等）在那根 K 线的值，默认关；磁吸关着时不起作用，十字线的吸附不受影响。 */
+  setSnapToIndicators(on: boolean): void
   /** 图表的周期（上游写法：'30' 是 30 分钟、'1D'、'1W'、'1M'、'5T'…），按周期显示用；undefined 是都显示。 */
   setInterval(interval: string | undefined): void
   /** 宿主告诉层 Shift / Ctrl（Cmd）按没按着；层自己也听窗口的按键，两边写的是同一个状态。 */
@@ -162,6 +165,8 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   let hidden = false
   let locked = false
   let magnetMode: MagnetMode = 'off'
+  let magnetRadius = MAGNET_WEAK_RADIUS_PX
+  let snapToIndicators = false
   let interval: string | undefined
   let shift = false
   let ctrl = false
@@ -224,7 +229,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   }
   function snapFn(coords: Coords): (p: DataPoint) => DataPoint {
     const m = magnet()
-    return m.enabled ? (p) => magnetSnap(p, coords, m.mode, false) ?? p : (p) => p
+    return m.enabled ? (p) => magnetSnap(p, coords, m.mode, snapToIndicators, true, magnetRadius) ?? p : (p) => p
   }
   function dataAt(coords: Coords, point: Pt): DataPoint | null {
     const data = unproject(coords, point)
@@ -235,7 +240,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     const m = magnet()
     if (!m.enabled) return point
     const data = unproject(coords, point)
-    const snapped = data ? magnetSnap(data, coords, m.mode, false) : null
+    const snapped = data ? magnetSnap(data, coords, m.mode, snapToIndicators, true, magnetRadius) : null
     return (snapped && projectPoint(coords, snapped)) || point
   }
 
@@ -613,8 +618,12 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       redraw()
     },
     tool: () => spec?.kind ?? null,
-    setMagnet(mode) {
+    setMagnet(mode, radius) {
       magnetMode = mode
+      magnetRadius = radius !== undefined && Number.isFinite(radius) && radius > 0 ? radius : MAGNET_WEAK_RADIUS_PX
+    },
+    setSnapToIndicators(on) {
+      snapToIndicators = on
     },
     setInterval(next) {
       interval = next
