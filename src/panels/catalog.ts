@@ -75,6 +75,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   ]),
   group('面板', [
     om('watchlist', '自选', 'OpenMarket Panels › Watchlist'),
+    ours('tickerTape', '跑马灯', 'KATANA · TradingView Ticker Tape 小组件'),
     om('objects', '对象树', 'OpenMarket Panels › Objects'),
     om('news', '新闻', 'OpenMarket Panels › News'),
     om('editor', '脚本编辑器', 'OpenMarket Panels › Editor'),

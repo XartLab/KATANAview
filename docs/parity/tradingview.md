@@ -18,9 +18,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 46 | 19 | 20 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 18 | 14 | 22 | 7 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 19 | 14 | 21 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **316** | **165** | **222** | **121** | **2** |
+| **合计** | **826** | **317** | **165** | **221** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -984,7 +984,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Ticker tape / Ticker / Single ticker | 跑马灯、行情条 | 没有 | — | [#707] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 1 | Ticker tape / Ticker / Single ticker | 跑马灯、行情条 | 有 | 「面板 › 跑马灯」：取一个自选列表，写代码、最新价、24 小时涨跌；滚动（Ticker tape）或固定（Ticker，列表只放一个品种就是 Single ticker）；指针停上去停住，点品种联动 | [#707] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 2 | Stock heatmap / Crypto coins heatmap | 股票、加密市场热力图 | 没有 | A 股市场热图见 #466；加密的同一个组件 | #466 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 3 | Forex cross rates / Forex heatmap | 外汇交叉汇率表与热力图 | 等后端 | 没有外汇数据源 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 4 | Market overview / Market data / Crypto currency market | 市场概览、行情表、加密货币市场表 | 部分 | 「所有价格」与自选能看全市场；没有分 tab 的市场概览 | [#727] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
