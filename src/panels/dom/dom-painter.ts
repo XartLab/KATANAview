@@ -56,7 +56,7 @@ export const DOM_SUMMARY_MS = 1000
 export const DOM_CENTER = 'center'
 /** 清空主动买卖与最新成交（ATAS 的 Clear Current Trades）。 */
 export const DOM_CLEAR_TRADES = 'clear-trades'
-/** 清空挂单增减（ATAS 的 Clear Depth Changes）。 */
+/** 清空挂单增减（ATAS 的 Clear Depth Changes）；增减与成交列也一起清。 */
 export const DOM_CLEAR_CHANGES = 'clear-changes'
 
 export function createDomPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
@@ -91,6 +91,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   )
   const stopTrades = env.feed.subscribeTrades!({ symbol: env.symbol }, (trades) => {
     tally.add(trades)
+    changes.trade(trades)
     for (const trade of trades) now = Math.max(now, trade.time)
     env.invalidate()
   })

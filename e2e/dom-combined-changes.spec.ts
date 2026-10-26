@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Page } from '@playwright/test'
+import { FIXED_TIME, openPanel, setTime } from './support'
+
+// 市场深度的「增减与成交」列（#737，ATAS 7.0.10 Combined Changes + Trades）：测试车道的模拟行情往前走几秒，盘口有增有减、也有成交；
+// 打开新列后读画布上真画出来的数字（截 fillText 得到：用户看到的就是画出来的）。
+// 断言：右半格的成交量跟同一行「成交量」列写的一样；没有成交的行，左半格跟「挂单增减」列一样；有成交的行里至少有一行
+// 左半格跟「挂单增减」不同（被成交吃掉的那部分不算撤）；按 Ctrl/Cmd+Shift+R 清空后这一列一个数都不写。
+
+const ROW = 20
+
+type Drawn = { text: string; x: number; y: number }
+
+/** 截画布的 fillText：之后每画一帧都把这一帧写的字记下来（只留最近一帧）。测试台默认在页面里画（不开 Worker），画家是同一个。 */
+async function watchText(page: Page) {
+  await page.evaluate(() => {
+    const scope = window as unknown as { drawnText: { text: string; x: number; y: number }[] }
+    scope.drawnText = []
+    for (const proto of [OffscreenCanvasRenderingContext2D.prototype, CanvasRenderingContext2D.prototype]) {
+      const fill = proto.fillText
+      const clear = proto.clearRect
+      proto.clearRect = function (x: number, y: number, w: number, h: number) {
+        // 每画一帧先清整块画布：从这里开始记新的一帧。
+        if (x === 0 && y === 0) scope.drawnText = []
+        clear.call(this, x, y, w, h)
+      }
+      proto.fillText = function (text: string, x: number, y: number, maxWidth?: number) {
+        scope.drawnText.push({ text, x, y })
+        if (maxWidth === undefined) fill.call(this, text, x, y)
+        else fill.call(this, text, x, y, maxWidth)
+      }
+    }
+  })
+  return async (): Promise<Drawn[]> => {
+    await page.evaluate(() => window.panelHarness.settle())
+    return page.evaluate(() => (window as unknown as { drawnText: Drawn[] }).drawnText)
+  }
+}
+
+/** 各列在画布里的左右边（CSS 像素），从列头量。 */
+async function columnSpans(page: Page) {
+  const rows = (await page.locator('.kc-dom-rows').boundingBox())!
+  const span = async (id: string) => {
+    const box = (await page.locator(`.kc-dom-head .is-${id}`).boundingBox())!
+    return { left: box.x - rows.x, right: box.x - rows.x + box.width }
+  }
+  return { changes: await span('changes'), volume: await span('volume'), combined: await span('combined') }
+}
+
+test('增减与成交列：成交量跟成交量列对得上，被吃掉的不算撤，清空后归零', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'dom',
+    height: 600,
+    width: 700,
+    columns: [
+      { id: 'bids', visible: false, width: 100 },
+      { id: 'buys', visible: false, width: 100 },
+      { id: 'price', visible: true, width: 100 },
+      { id: 'sells', visible: false, width: 100 },
+      { id: 'asks', visible: false, width: 100 },
+      { id: 'delta', visible: false, width: 100 },
+      { id: 'volume', visible: true, width: 100 },
+      { id: 'last', visible: false, width: 100 },
+      { id: 'changes', visible: true, width: 100 },
+      { id: 'combined', visible: true, width: 200 },
+    ],
+  })
+  await expect(page.locator('.kc-dom-head .is-combined')).toHaveText('增减与成交')
+  await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
+  const read = await watchText(page)
+  const spans = await columnSpans(page)
+  // 车道的时钟往前拨：模拟盘口每 100 毫秒一条增量，成交照模拟的节奏来。
+  for (let second = 1; second <= 20; second += 1) await setTime(page, FIXED_TIME + second * 500)
+  const inside = (x: number, span: { left: number; right: number }) => x > span.left && x < span.right
+  const byRow = async () => {
+    const texts = await read()
+    const rows = new Map<number, { changes?: string; volume?: string; left?: string; right?: string }>()
+    for (const { text, x, y } of texts) {
+      const row = Math.floor(y / ROW)
+      const entry = rows.get(row) ?? {}
+      rows.set(row, entry)
+      const mid = (spans.combined.left + spans.combined.right) / 2
+      if (inside(x, spans.changes)) entry.changes = text
+      else if (inside(x, spans.volume)) entry.volume = text
+      else if (inside(x, spans.combined)) entry[x < mid ? 'left' : 'right'] = text
+    }
+    return [...rows.values()]
+  }
+  let rows = await byRow()
+  const traded = rows.filter((row) => row.right !== undefined)
+  const message = JSON.stringify(rows)
+  // 有成交：右半格就是同一行成交量列写的数。
+  expect(traded.length, message).toBeGreaterThan(0)
+  for (const row of traded) expect(row.right, message).toBe(row.volume)
+  // 没有成交的行：只有撤单与加单，左半格跟挂单增减列一样。
+  const quiet = rows.filter((row) => row.right === undefined && row.changes !== undefined)
+  expect(quiet.length, message).toBeGreaterThan(0)
+  for (const row of quiet) expect(row.left, message).toBe(row.changes)
+  // 有成交的行里，被吃掉的那部分不算撤：至少有一行左半格跟挂单增减列不同。
+  expect(
+    traded.some((row) => row.left !== row.changes),
+    message,
+  ).toBe(true)
+  // 清空挂单增减（Ctrl/Cmd+Shift+R）也清这一列。
+  await page.locator('.kc-dom').focus()
+  await page.keyboard.press('ControlOrMeta+Shift+KeyR')
+  rows = await byRow()
+  expect(
+    rows.filter((row) => row.left !== undefined || row.right !== undefined),
+    JSON.stringify(rows),
+  ).toEqual([])
+  // 成交量列不归它清。
+  expect(rows.some((row) => row.volume !== undefined && row.volume !== '-')).toBe(true)
+})

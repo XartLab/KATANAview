@@ -56,6 +56,7 @@ const row = (index: number, patch: Partial<DomRow>): DomRow => ({
   delta: null,
   last: null,
   change: null,
+  combined: null,
   best: false,
   ...patch,
 })
@@ -173,6 +174,22 @@ describe('DOM 画法', () => {
     const last = texts.find((item) => item.text === '0.50')!
     expect([last.fill, last.font]).toEqual([palette.sells, '600 12px sans-serif'])
     expect(texts.find((item) => item.text === '−3.00')!.fill).toBe(palette.sells)
+    expect(texts.find((item) => item.text === '+2.00')!.fill).toBe(palette.buys)
+  })
+
+  it('增减与成交列：左半格写净增减（带正负号、撤单是卖色），右半格写成交量', () => {
+    const laid = layoutDomColumns([{ id: 'combined', visible: true, width: 100 }], 200)
+    const { g, texts } = recorder()
+    drawDom(
+      g,
+      [row(1, { combined: { change: -1, traded: 5 } }), row(0, { combined: { change: 2, traded: null }, best: true })],
+      laid,
+      { ...base, width: 200 },
+    )
+    const cancelled = texts.find((item) => item.text === '−1.00')!
+    expect([cancelled.x, cancelled.fill]).toEqual([50, palette.sells])
+    const traded = texts.find((item) => item.text === '5.00')!
+    expect([traded.x, traded.fill]).toEqual([150, palette.text])
     expect(texts.find((item) => item.text === '+2.00')!.fill).toBe(palette.buys)
   })
 

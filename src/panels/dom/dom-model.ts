@@ -124,29 +124,82 @@ export class TradeTally {
   }
 }
 
-type Change = { stack: number; pull: number; stackQuote: number; pullQuote: number }
+type Change = { stack: number; pull: number; stackQuote: number; pullQuote: number; cancel: number }
+
+/**
+ * 挂单减少与成交对上的时间窗（毫秒，按交易所时间）：同一价位上，挂单减少和成交的时间相差不超过这么久，就把减少里成交那一部分
+ * 算「被吃掉」。盘口增量与逐笔是两路推送、到达先后不定（Binance 盘口 100 毫秒一批），所以不论谁先到都配：先到的那一方
+ * 没配完的量记着等另一方，超过时间窗就作废。
+ */
+export const MATCH_WINDOW = 1000
+
+/** 一个价位上还没配上的量（成交或撤单）与它最近一次的时间。 */
+type Pending = { amount: number; time: number }
+
+/**
+ * 把一个价位上挂单的减少量拆成「被成交吃掉」与「撤单」（ATAS 7.0.10 Combined Changes + Trades）：
+ * 同一时间窗里这一价的成交量先抵减少量，剩下的才是撤单；撤单不会小于 0，吃掉的也不会多过减少量。
+ */
+export function splitDecrease(decrease: number, traded: number): { eaten: number; cancelled: number } {
+  const eaten = Math.min(Math.max(decrease, 0), Math.max(traded, 0))
+  return { eaten, cancelled: Math.max(0, decrease - traded) }
+}
+
+/** 增减与成交列的一格：挂单净增减（扣掉被成交吃掉的，撤单为负）与这一价的成交量（主动买 + 主动卖）。 */
+export type CombinedCell = { change: number; traded: number }
 
 /**
  * 挂单增减（ATAS 的 Depth changes）：从打开（或上次清空）起，每个价位的挂单加了多少（Stacking）、撤了多少（Pulling）。
- * 每来一条增量，跟本里这一价位原来的量比；成交吃掉的也算撤（盘口增量分不出是撤单还是成交）。
+ * 每来一条增量，跟本里这一价位原来的量比；「挂单增减」列里成交吃掉的也算撤（盘口增量分不出是撤单还是成交）。
+ * 「增减与成交」列另记每个价位的成交，按 splitDecrease 把减少拆成被吃掉的与撤单，只把撤单算进净增减。
  * 整本不算：重连后的整本跟断线前比，差的是断线那段时间，不是一次变化。按最小价位存，换合并档位不丢数。
  */
 export class DepthChanges {
   private readonly bids = new Map<number, Change>()
   private readonly asks = new Map<number, Change>()
+  /** 每个价位的成交（主动买往上归、主动卖往下归，跟主动买卖列一样）。 */
+  private readonly trades = new Map<number, { buy: number; sell: number }>()
+  /** 每个价位上还没配上挂单减少的成交。 */
+  private readonly loneTrades = new Map<number, Pending>()
+  /** 每个价位上已经算成撤单、还等着同一时间窗里迟到的成交来改判的减少（记着它在哪一侧）。 */
+  private readonly lonePulls = new Map<number, Pending & { change: Change }>()
 
   constructor(readonly tick: number) {}
 
   /** 在这条更新用到本上之前调。 */
   record(book: OrderBook, update: DepthUpdate): void {
     if (update.snapshot || book.time === null) return
-    this.side(book.bids, update.bids, this.bids)
-    this.side(book.asks, update.asks, this.asks)
+    this.side(book.bids, update.bids, this.bids, update.time)
+    this.side(book.asks, update.asks, this.asks, update.time)
+  }
+
+  /** 记成交：这一价刚撤的挂单在时间窗里就改判成被吃掉，剩下的等之后的挂单减少来配。方向不明的不计。 */
+  trade(trades: readonly Trade[]): void {
+    for (const trade of trades) {
+      if (trade.side === 'unknown') continue
+      const ticks = Math.round(trade.price / this.tick)
+      let entry = this.trades.get(ticks)
+      if (!entry) this.trades.set(ticks, (entry = { buy: 0, sell: 0 }))
+      entry[trade.side] += trade.amount
+      let rest = trade.amount
+      const pull = this.lonePulls.get(ticks)
+      if (pull && Math.abs(trade.time - pull.time) <= MATCH_WINDOW) {
+        const { eaten } = splitDecrease(pull.amount, rest)
+        pull.change.cancel -= eaten
+        pull.amount -= eaten
+        rest -= eaten
+        if (pull.amount <= 0) this.lonePulls.delete(ticks)
+      }
+      if (rest > 0) pend(this.loneTrades, ticks, rest, trade.time)
+    }
   }
 
   clear(): void {
     this.bids.clear()
     this.asks.clear()
+    this.trades.clear()
+    this.loneTrades.clear()
+    this.lonePulls.clear()
   }
 
   /** 按档位合并（买盘往下归、卖盘往上归，跟盘口一样），返回档位 → 变化量（撤单为负）。 */
@@ -167,22 +220,83 @@ export class DepthChanges {
     return out
   }
 
-  private side(current: ReadonlyMap<number, number>, levels: readonly DepthLevel[], into: Map<number, Change>) {
+  /**
+   * 增减与成交列，按档位合并：净增减跟 grouped 一样按三种模式算，只是减少里扣掉被成交吃掉的（只算撤单）；
+   * 成交量按主动方向归档（买往上、卖往下），跟主动买卖列对得上。
+   */
+  combined(step: number, mode: ChangeMode, units: Units): Map<number, CombinedCell> {
+    const out = new Map<number, CombinedCell>()
+    const usd = units === 'usd'
+    const cell = (index: number) => {
+      let entry = out.get(index)
+      if (!entry) out.set(index, (entry = { change: 0, traded: 0 }))
+      return entry
+    }
+    const add = (changes: Map<number, Change>, bucket: (ticks: number, step: number) => number) => {
+      for (const [ticks, change] of changes) {
+        const price = ticks * this.tick
+        const stack = mode === 'pulling' ? 0 : usd ? change.stackQuote : change.stack
+        const cancel = mode === 'stacking' ? 0 : usd ? change.cancel * price : change.cancel
+        if (stack === 0 && cancel === 0) continue
+        cell(bucket(ticks, step)).change += stack - cancel
+      }
+    }
+    add(this.bids, bidBucket)
+    add(this.asks, askBucket)
+    for (const [ticks, { buy, sell }] of this.trades) {
+      const price = ticks * this.tick
+      if (buy > 0) cell(askBucket(ticks, step)).traded += usd ? buy * price : buy
+      if (sell > 0) cell(bidBucket(ticks, step)).traded += usd ? sell * price : sell
+    }
+    return out
+  }
+
+  private side(
+    current: ReadonlyMap<number, number>,
+    levels: readonly DepthLevel[],
+    into: Map<number, Change>,
+    time: number,
+  ) {
     for (const { price, amount } of levels) {
       const diff = amount - (current.get(price) ?? 0)
       if (diff === 0) continue
       const ticks = Math.round(price / this.tick)
       let entry = into.get(ticks)
-      if (!entry) into.set(ticks, (entry = { stack: 0, pull: 0, stackQuote: 0, pullQuote: 0 }))
+      if (!entry) into.set(ticks, (entry = { stack: 0, pull: 0, stackQuote: 0, pullQuote: 0, cancel: 0 }))
       if (diff > 0) {
         entry.stack += diff
         entry.stackQuote += diff * price
-      } else {
-        entry.pull -= diff
-        entry.pullQuote -= diff * price
+        continue
+      }
+      entry.pull -= diff
+      entry.pullQuote -= diff * price
+      // 减少量先跟这一价时间窗里还没配上的成交抵，剩下的算撤单，并记着等迟到的成交。
+      const lone = this.loneTrades.get(ticks)
+      const traded = lone && Math.abs(time - lone.time) <= MATCH_WINDOW ? lone.amount : 0
+      const { eaten, cancelled } = splitDecrease(-diff, traded)
+      if (lone) {
+        lone.amount -= eaten
+        if (lone.amount <= 0 || traded === 0) this.loneTrades.delete(ticks)
+      }
+      entry.cancel += cancelled
+      if (cancelled > 0) {
+        const pull = this.lonePulls.get(ticks)
+        if (pull && pull.change === entry && Math.abs(time - pull.time) <= MATCH_WINDOW) {
+          pull.amount += cancelled
+          pull.time = time
+        } else this.lonePulls.set(ticks, { amount: cancelled, time, change: entry })
       }
     }
   }
+}
+
+/** 记一笔还没配上的量：上一笔超出时间窗就作废，从这一笔重新记。 */
+function pend(into: Map<number, Pending>, ticks: number, amount: number, time: number) {
+  const entry = into.get(ticks)
+  if (entry && Math.abs(time - entry.time) <= MATCH_WINDOW) {
+    entry.amount += amount
+    entry.time = time
+  } else into.set(ticks, { amount, time })
 }
 
 export type DomRow = {
@@ -201,6 +315,8 @@ export type DomRow = {
   last: { amount: number; side: 'buy' | 'sell' } | null
   /** 挂单增减；撤单为负。 */
   change: number | null
+  /** 增减与成交：挂单净增减（只算撤单，不算被吃掉的）与这一价的成交量；两样都没有是 null。 */
+  combined: { change: number | null; traded: number | null } | null
   /** 买一所在的那一行。 */
   best: boolean
 }
@@ -239,6 +355,7 @@ export function domRows({
   const askLevels = groupSide(asks, tick, step, 'ask')
   const trades = tally.grouped(step)
   const changed = changes?.grouped(step, changeMode, units)
+  const combined = changes?.combined(step, changeMode, units)
   const best = bestBidIndex(bidLevels)
   const usd = units === 'usd'
   const last = tally.last
@@ -260,6 +377,9 @@ export function domRows({
     const buys = measure('buy')
     const sells = measure('sell')
     const change = changed?.get(index)
+    const cell = combined?.get(index)
+    const cellChange = cell && cell.change !== 0 ? cell.change : null
+    const cellTraded = cell && cell.traded > 0 ? cell.traded : null
     rows.push({
       index,
       price,
@@ -271,6 +391,7 @@ export function domRows({
       delta: traded && traded.buy + traded.sell > 0 ? (traded.buy - traded.sell) / (traded.buy + traded.sell) : null,
       last: last && lastIndex === index ? { amount: usd ? last.quote : last.amount, side: last.side } : null,
       change: change === undefined || change === 0 ? null : change,
+      combined: cellChange === null && cellTraded === null ? null : { change: cellChange, traded: cellTraded },
       best: index === best,
     })
   }

@@ -11,6 +11,8 @@ import {
   formatAmount,
   formatDelta,
   heat,
+  MATCH_WINDOW,
+  splitDecrease,
   topForCenter,
 } from './dom-model'
 
@@ -186,6 +188,67 @@ describe('DOM 模型', () => {
       [11, -4],
     ])
     expect(changes.grouped(1, 'stacking', 'usd').get(9)).toBe(27)
+  })
+
+  it('拆分：减少量先扣同一时间窗里的成交，剩下的才是撤单，撤单不小于 0', () => {
+    expect(splitDecrease(6, 5)).toEqual({ eaten: 5, cancelled: 1 })
+    expect(splitDecrease(6, 0)).toEqual({ eaten: 0, cancelled: 6 })
+    expect(splitDecrease(3, 8)).toEqual({ eaten: 3, cancelled: 0 })
+  })
+
+  it('增减与成交：挂单 10 → 4、这一价成交 5 记「成交 5、撤 1」；没有成交减 6 记「撤 6」；清空归零', () => {
+    const book = new OrderBook()
+    const changes = new DepthChanges(1)
+    const apply = (update: Parameters<OrderBook['apply']>[0]) => {
+      changes.record(book, update)
+      book.apply(update)
+    }
+    const cell = (price: number, mode: 'both' | 'stacking' | 'pulling' = 'both') =>
+      domRows({
+        bids: book.bids,
+        asks: book.asks,
+        tally: new TradeTally(1),
+        changes,
+        tick: 1,
+        step: 1,
+        units: 'base',
+        changeMode: mode,
+        top: price,
+        count: 1,
+      })[0]!.combined
+    apply({ time: 0, snapshot: true, bids: [{ price: 9, amount: 10 }], asks: [{ price: 11, amount: 10 }] })
+    // 买盘 9 先成交 5（主动卖），再来增量 10 → 4：减少 6 里 5 是被吃掉的，撤 1。
+    changes.trade([trade(9, 5, 'sell', 100)])
+    apply({ time: 200, snapshot: false, bids: [{ price: 9, amount: 4 }], asks: [] })
+    expect(cell(9)).toEqual({ change: -1, traded: 5 })
+    expect(cell(9, 'pulling')).toEqual({ change: -1, traded: 5 })
+    expect(cell(9, 'stacking')).toEqual({ change: null, traded: 5 })
+    // 「挂单增减」列照旧把被吃掉的也算撤。
+    expect(changes.grouped(1, 'both', 'base').get(9)).toBe(-6)
+    // 卖盘 11 没有成交，减 6 全是撤单。
+    apply({ time: 300, snapshot: false, bids: [], asks: [{ price: 11, amount: 4 }] })
+    expect(cell(11)).toEqual({ change: -6, traded: null })
+    changes.clear()
+    expect(cell(9)).toBeNull()
+    expect(cell(11)).toBeNull()
+  })
+
+  it('增减与成交：成交晚到也改判；超出时间窗的不配', () => {
+    const book = new OrderBook()
+    const changes = new DepthChanges(1)
+    const apply = (update: Parameters<OrderBook['apply']>[0]) => {
+      changes.record(book, update)
+      book.apply(update)
+    }
+    apply({ time: 0, snapshot: true, bids: [], asks: [{ price: 11, amount: 10 }] })
+    apply({ time: 100, snapshot: false, bids: [], asks: [{ price: 11, amount: 4 }] })
+    expect(changes.combined(1, 'both', 'base').get(11)).toEqual({ change: -6, traded: 0 })
+    changes.trade([trade(11, 5, 'buy', 150)])
+    expect(changes.combined(1, 'both', 'base').get(11)).toEqual({ change: -1, traded: 5 })
+    // 时间窗以外的成交不抵减少。
+    changes.trade([trade(11, 2, 'buy', 200 + MATCH_WINDOW * 3)])
+    apply({ time: 200 + MATCH_WINDOW * 5, snapshot: false, bids: [], asks: [{ price: 11, amount: 1 }] })
+    expect(changes.combined(1, 'both', 'base').get(11)).toEqual({ change: -4, traded: 7 })
   })
 
   it('数字的显示', () => {

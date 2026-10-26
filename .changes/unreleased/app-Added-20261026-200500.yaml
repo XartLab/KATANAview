@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Market depth can show depth changes and trades side by side.** A new changes-and-trades column (增减与成交, off by default; switch it on in the column settings) writes two numbers at each price: on the left, how much resting size was added or pulled, and on the right, how much traded there. Size that disappeared because it was traded into is not counted as pulled, so you can tell orders being filled from orders being cancelled. It follows the depth changes mode (both, stacking only, pulling only) and is cleared together with depth changes (Ctrl/Cmd+Shift+R or the right-click menu)."
+time: 2026-10-26T20:05:00Z
