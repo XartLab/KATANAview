@@ -521,3 +521,11 @@
   color: var(--signal-amber);
   font: var(--text-data) var(--font-sans);
 }
+
+/* 每轮回复下方的「这一轮」时间线（#1068）：折叠时是一行灰字加摘要，有失败的摘要里错误数用下行色。 */
+.kc-chat-trace > .kc-trace {
+  margin: 4px 0 0 16px;
+}
+.kc-chat-trace-errors {
+  color: var(--pnl-down);
+}

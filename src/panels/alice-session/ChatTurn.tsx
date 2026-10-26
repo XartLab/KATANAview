@@ -9,9 +9,11 @@ import {
 import { Trans } from '@lingui/react/macro'
 import { splitReply } from '../../analysis/reply-tools'
 import { Markdown } from '../../ui/Markdown'
+import type { AssistantCustom } from './chat-messages'
 import { ScriptCard } from './ScriptCard'
 import { ToolCard } from './ToolCard'
 import { ToolStep } from './ToolStep'
+import { TurnTrace } from './TurnTrace'
 
 // Agent 的一轮（#181）：思考、工具调用收成可以点开的一行，话按 Markdown 画（不画图片、不渲染 HTML）。
 // 正在写时末尾一个闪动的光标。学 Claude 网站：Agent 的话不放进气泡，平铺在对话里；过程收起来，结论在前面看得见。
@@ -20,12 +22,14 @@ import { ToolStep } from './ToolStep'
 
 export function ChatTurn() {
   const streaming = useAuiState((state) => state.message.status?.type === 'running')
+  const trace = useAuiState((state) => (state.message.metadata.custom as Partial<AssistantCustom>).trace)
   return (
     <MessagePrimitive.Root className="kc-chat-turn" aria-busy={streaming}>
       <MessagePrimitive.Parts
         components={{ Text, Reasoning, tools: { Fallback: ToolStep }, data: { Fallback: Data } }}
       />
       {streaming && <span className="kc-chat-caret" aria-hidden="true" />}
+      {trace && <TurnTrace trace={trace} />}
     </MessagePrimitive.Root>
   )
 }
