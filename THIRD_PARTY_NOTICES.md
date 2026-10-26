@@ -109,6 +109,17 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   (`src/providers/eastmoney/topicData.ts`, ISC License, Copyright (c) 2025 chengzuopeng). The file header
   (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency: its
   request layer turns upstream errors into empty tables, which our data contract does not allow.
+- **A-share dragon-tiger board** in
+  [`packages/service/src/exchanges/ashare/dragon-tiger.ts`](packages/service/src/exchanges/ashare/dragon-tiger.ts) adapts the
+  Eastmoney datacenter-web report names, columns, filter and sort parameters, paging and row field mapping of
+  [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 (`src/providers/eastmoney/dragonTiger.ts` and
+  `datacenter.ts`, ISC License, Copyright (c) 2025 chengzuopeng; read 2026-10-26). The file header
+  (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency: it treats a
+  response without `result` as an empty table, which our data contract does not allow. The split of the board into
+  all / institution / hot-money-seat views and the separate flag for institutional seats follow
+  [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) `backend/app/services/dragon_tiger.py` (MIT License,
+  Copyright (c) 2026 tick-stock-panel contributors; read 2026-10-26); no code or column names were taken from it, because
+  it reads a different upstream.
 - **Sentiment score** in [`packages/market/src/emotion-score.ts`](packages/market/src/emotion-score.ts) is ported to
   TypeScript from [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) `backend/app/services/emotion_score.py`
   (MIT License, Copyright (c) 2026 tick-stock-panel contributors; read 2026-10-23): dimensions, terms, ranges, weights,

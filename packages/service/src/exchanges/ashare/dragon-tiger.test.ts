@@ -1,0 +1,310 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 龙虎榜 cn.dragonTiger / cn.dragonTigerSeats（#628）：datacenter-web 响应的解析（code=9201 是空、别的非 0 码与没有 result 是失败）、
+// 单位与列、同股多条上榜原因保留多行、机构专用席位单独标、日子对不上不冒充、当天傍晚前的空表是 not_ready、翻页、每日存档，
+// 以及整个连接器打在假上游上取一次。响应形状照 stock-sdk 的列名与 #447 调研笔记第 3 节，数据是自己写的。不连外网。
+import { describe, expect, it } from 'vite-plus/test'
+import { WireError, type ServiceClock } from '@katanaview/market/wire'
+import { startFakeAshare } from '../../dev/fake-ashare.ts'
+import { createProvider, UpstreamError } from '../http.ts'
+import { createDragonTiger, dailyRow, parseDatacenter, seatRow } from './dragon-tiger.ts'
+import { ashareAdapter } from './index.ts'
+
+const utc = (text: string) => Date.parse(`${text}Z`)
+/** 2026-10-22（周四）北京时间 20:00。 */
+const EVENING = utc('2026-10-22T12:00:00')
+/** 同一天北京时间 10:00。 */
+const MORNING = utc('2026-10-22T02:00:00')
+const signal = new AbortController().signal
+const clock: ServiceClock = { now: () => EVENING, every: () => () => {} }
+
+const DAILY = {
+  SECURITY_CODE: '600519',
+  SECUCODE: '600519.SH',
+  SECURITY_NAME_ABBR: 'Sample A',
+  TRADE_DATE: '2026-10-22 00:00:00',
+  EXPLANATION: 'Daily rise deviation above 7%',
+  CLOSE_PRICE: 1500.5,
+  CHANGE_RATE: 10.01,
+  BILLBOARD_NET_AMT: 80_000_000,
+  BILLBOARD_BUY_AMT: 380_000_000,
+  BILLBOARD_SELL_AMT: 300_000_000,
+  BILLBOARD_DEAL_AMT: 680_000_000,
+  ACCUM_AMOUNT: 2_000_000_000,
+  DEAL_NET_RATIO: 4,
+  DEAL_AMOUNT_RATIO: 34,
+  TURNOVERRATE: 12.5,
+  FREE_MARKET_CAP: 50_000_000_000,
+  D1_CLOSE_ADJCHRATE: null,
+  D2_CLOSE_ADJCHRATE: null,
+  D5_CLOSE_ADJCHRATE: 4.2,
+  D10_CLOSE_ADJCHRATE: '-1.1',
+}
+
+const SEAT = {
+  SECURITY_CODE: '600519',
+  TRADE_DATE: '2026-10-22 00:00:00',
+  RANK: 1,
+  OPERATEDEPT_NAME: 'Institutional seat',
+  OPERATEDEPT_CODE: '0',
+  BUY_AMT_REAL: 50_000_000,
+  BUY_RATIO_TOTAL: 2.5,
+  SELL_AMT_REAL: 1_000_000,
+  SELL_RATIO_TOTAL: 0.05,
+  NET_AMT: 49_000_000,
+  EXPLANATION: 'Daily rise deviation above 7%',
+}
+
+const ok = (data: unknown[], pages = 1) => ({
+  code: 0,
+  message: 'ok',
+  success: true,
+  result: { pages, count: data.length, data },
+})
+const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+
+const failureOf = (run: () => unknown) => {
+  try {
+    run()
+  } catch (error) {
+    expect(error).toBeInstanceOf(UpstreamError)
+    return (error as UpstreamError).failure
+  }
+  throw new Error('should have thrown')
+}
+
+describe('datacenter-web 响应', () => {
+  it('code=9201 是空表，不是失败', () => {
+    expect(parseDatacenter('R', { code: 9201, message: 'no data', success: false, result: null })).toEqual({
+      rows: [],
+      pages: 0,
+    })
+  })
+
+  it('别的非 0 码是失败（原因里带码）；没有 code、没有 result、data 不是数组是格式变了', () => {
+    expect(failureOf(() => parseDatacenter('R', { code: 500, message: 'busy', result: null }))).toBe('error')
+    expect(() => parseDatacenter('R', { code: 500, message: 'busy', result: null })).toThrow(/500/)
+    expect(failureOf(() => parseDatacenter('R', { code: 0, success: true, result: null }))).toBe('format_changed')
+    expect(failureOf(() => parseDatacenter('R', { code: 0, success: true }))).toBe('format_changed')
+    expect(failureOf(() => parseDatacenter('R', { code: 0, result: { pages: 1, data: 'x' } }))).toBe('format_changed')
+    expect(failureOf(() => parseDatacenter('R', { result: { pages: 1, data: [] } }))).toBe('format_changed')
+    expect(failureOf(() => parseDatacenter('R', null))).toBe('format_changed')
+  })
+
+  it('正常页：行和总页数', () => {
+    expect(parseDatacenter('R', ok([DAILY], 3))).toEqual({ rows: [DAILY], pages: 3 })
+  })
+})
+
+describe('日榜一行', () => {
+  it('列照标准定义：金额是元、百分比原样、字符串数字转数；上榜后 1、2 日还没有的是 null，不填 0', () => {
+    expect(dailyRow('2026-10-22', DAILY)).toEqual({
+      symbol: '600519@sse',
+      name: 'Sample A',
+      reason: 'Daily rise deviation above 7%',
+      price: 1500.5,
+      changePercent: 10.01,
+      netBuyAmount: 80_000_000,
+      buyAmount: 380_000_000,
+      sellAmount: 300_000_000,
+      dealAmount: 680_000_000,
+      amount: 2_000_000_000,
+      netBuyRatio: 4,
+      dealRatio: 34,
+      turnoverRate: 12.5,
+      floatMarketCap: 50_000_000_000,
+      change1d: null,
+      change2d: null,
+      change5d: 4.2,
+      change10d: -1.1,
+    })
+  })
+
+  it('EXPLANATION 没有时用 EXPLAIN；上榜日不是请求的那天、代码认不出都是失败', () => {
+    expect(dailyRow('2026-10-22', { ...DAILY, EXPLANATION: undefined, EXPLAIN: 'Fallback' }).reason).toBe('Fallback')
+    expect(failureOf(() => dailyRow('2026-10-21', DAILY))).toBe('format_changed')
+    expect(failureOf(() => dailyRow('2026-10-22', { ...DAILY, SECURITY_CODE: '999999' }))).toBe('format_changed')
+  })
+})
+
+describe('席位一行', () => {
+  it('机构专用（营业部代码 0，或名字就叫机构专用）单独标；列名有两套', () => {
+    expect(seatRow('2026-10-22', '600519@sse', 'buy', 0, SEAT)).toEqual({
+      symbol: '600519@sse',
+      side: 'buy',
+      rank: 1,
+      seat: 'Institutional seat',
+      seatCode: '0',
+      institution: true,
+      buyAmount: 50_000_000,
+      buyRatio: 2.5,
+      sellAmount: 1_000_000,
+      sellRatio: 0.05,
+      netAmount: 49_000_000,
+      reason: 'Daily rise deviation above 7%',
+    })
+    const branch = seatRow('2026-10-22', '600519@sse', 'sell', 2, {
+      OPERATEDEPT_NAME: 'Sample branch',
+      OPERATEDEPT_CODE: '90001',
+      BUY: 1,
+      SELL: 40_000_000,
+      NET: -39_999_999,
+      TOTAL_BUYRIO: 0.1,
+      TOTAL_SELLRIO: 2,
+    })
+    expect(branch).toMatchObject({
+      rank: 3,
+      institution: false,
+      sellAmount: 40_000_000,
+      sellRatio: 2,
+      netAmount: -39_999_999,
+      reason: null,
+    })
+    expect(
+      seatRow('2026-10-22', '600519@sse', 'buy', 0, {
+        OPERATEDEPT_NAME: String.fromCodePoint(0x673a, 0x6784, 0x4e13, 0x7528),
+      }).institution,
+    ).toBe(true)
+  })
+
+  it('席位行的上榜日对不上是失败', () => {
+    expect(failureOf(() => seatRow('2026-10-21', '600519@sse', 'buy', 0, SEAT))).toBe('format_changed')
+  })
+})
+
+describe('请求与分页', () => {
+  const make = (pages: unknown[], now = () => EVENING) => {
+    const urls: URL[] = []
+    const fetch = (async (input: string | URL) => {
+      const url = new URL(input.toString())
+      urls.push(url)
+      return json(pages[urls.length - 1] ?? pages.at(-1))
+    }) as typeof globalThis.fetch
+    const provider = createProvider({ name: 'dc', gapMs: 0, fetch, sleep: async () => {} })
+    return { urls, dragon: createDragonTiger(provider, { url: 'https://dc.test/get', now }) }
+  }
+
+  it('日榜：报表名、列、过滤与排序照 stock-sdk；同股两条上榜原因保留两行；翻页取完', async () => {
+    const second = { ...DAILY, EXPLANATION: 'Daily turnover rate above 20%' }
+    const { urls, dragon } = make([ok([DAILY], 2), ok([second], 2)])
+    const table = await dragon.query('2026-10-22', signal)
+    expect(urls.map((url) => url.searchParams.get('pageNumber'))).toEqual(['1', '2'])
+    const first = urls[0].searchParams
+    expect(first.get('reportName')).toBe('RPT_DAILYBILLBOARD_DETAILSNEW')
+    expect(first.get('filter')).toBe("(TRADE_DATE<='2026-10-22')(TRADE_DATE>='2026-10-22')")
+    expect(first.get('sortColumns')).toBe('SECURITY_CODE,TRADE_DATE')
+    expect(first.get('sortTypes')).toBe('1,-1')
+    expect(first.get('columns')).toContain('D10_CLOSE_ADJCHRATE')
+    expect(table.rows.map((row) => [row.symbol, row.reason])).toEqual([
+      ['600519@sse', 'Daily rise deviation above 7%'],
+      ['600519@sse', 'Daily turnover rate above 20%'],
+    ])
+    expect(table).toMatchObject({
+      dataset: 'cn.dragonTiger',
+      asOf: utc('2026-10-22T07:00:00'),
+      source: { provider: 'eastmoney' },
+    })
+  })
+
+  it('席位：买入榜和卖出榜各一张报表，过滤是代码加上榜日，买在前卖在后，卖出榜的名次自己数', async () => {
+    const { urls, dragon } = make([
+      ok([SEAT, { ...SEAT, RANK: undefined, OPERATEDEPT_NAME: 'Branch', OPERATEDEPT_CODE: '90001' }]),
+      ok([{ ...SEAT, RANK: undefined, OPERATEDEPT_NAME: 'Seller', OPERATEDEPT_CODE: '90002' }]),
+    ])
+    const table = await dragon.seats('2026-10-22', '600519@sse', signal)
+    expect(urls.map((url) => url.searchParams.get('reportName'))).toEqual([
+      'RPT_BILLBOARD_DAILYDETAILSBUY',
+      'RPT_BILLBOARD_DAILYDETAILSSELL',
+    ])
+    expect(urls[0].searchParams.get('filter')).toBe(`(SECURITY_CODE="600519")(TRADE_DATE='2026-10-22')`)
+    expect(table.rows.map((row) => [row.side, row.rank, row.institution])).toEqual([
+      ['buy', 1, true],
+      ['buy', 2, false],
+      ['sell', 1, false],
+    ])
+  })
+
+  it('空表：往日的 9201 是空表；当天傍晚 18:00 前的空表是 not_ready（龙虎榜还没出），不说成没人上榜', async () => {
+    const empty = { code: 9201, message: 'no data', success: false, result: null }
+    const past = await make([empty]).dragon.query('2026-10-21', signal)
+    expect(past.rows).toEqual([])
+    const evening = await make([empty]).dragon.query('2026-10-22', signal)
+    expect(evening.rows).toEqual([])
+    const early = await make([empty], () => MORNING)
+      .dragon.query('2026-10-22', signal)
+      .catch((caught) => caught)
+    expect(early).toBeInstanceOf(WireError)
+    expect((early as WireError).reason?.code).toBe('not_ready')
+  })
+
+  it('周末、还没到的日子不发请求', async () => {
+    const { urls, dragon } = make([ok([])])
+    const weekend = await dragon.query('2026-10-17', signal).catch((caught) => caught)
+    expect((weekend as WireError).reason?.code).toBe('non_trading_day')
+    const future = await dragon.query('2026-10-27', signal).catch((caught) => caught)
+    expect((future as WireError).reason?.code).toBe('not_ready')
+    expect(urls).toHaveLength(0)
+  })
+
+  it('定了的那天先读存档：第二次不再问上游', async () => {
+    const { urls, dragon } = make([ok([DAILY])])
+    const first = await dragon.query('2026-10-22', signal)
+    const again = await dragon.query('2026-10-22', signal)
+    expect(again).toEqual(first)
+    expect(urls).toHaveLength(1)
+  })
+})
+
+describe('连接器', () => {
+  it('能力声明里有两个龙虎榜数据集；取日榜（同股两条原因两行）；参数不对拒绝', async () => {
+    const fake = await startFakeAshare({ now: () => EVENING })
+    try {
+      const adapter = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING })
+      expect(adapter.info().datasets?.map((spec) => spec.id)).toEqual(
+        expect.arrayContaining(['cn.dragonTiger', 'cn.dragonTigerSeats']),
+      )
+      const source = adapter.open(clock)
+      const board = await source.query!('cn.dragonTiger', {}, signal)
+      expect(board.rows.map((row) => [row.symbol, row.reason, row.netBuyAmount])).toEqual([
+        ['300750@szse', 'Daily rise deviation above 7%', -50_000_000],
+        ['600519@sse', 'Daily rise deviation above 7%', 80_000_000],
+        ['600519@sse', 'Daily turnover rate above 20%', 80_000_000],
+      ])
+      const missing = await source.query!('cn.dragonTigerSeats', {}, signal).catch((caught) => caught)
+      expect((missing as WireError).code).toBe('invalid_request')
+      const wrongVenue = await source.query!('cn.dragonTigerSeats', { symbol: '600519@szse' }, signal).catch((c) => c)
+      expect((wrongVenue as WireError).code).toBe('invalid_request')
+      expect(fake.requests.filter((path) => path.startsWith('/emdc/'))).toHaveLength(1)
+    } finally {
+      await fake.close()
+    }
+  })
+
+  it('取一只票的席位：买入榜在前、卖出榜在后，机构专用单独标', async () => {
+    const fake = await startFakeAshare({ now: () => EVENING })
+    try {
+      const source = ashareAdapter({ endpoints: fake.endpoints, now: () => EVENING }).open(clock)
+      const seats = await source.query!('cn.dragonTigerSeats', { symbol: '600519@sse' }, signal)
+      expect(seats.rows.map((row) => [row.side, row.rank, row.institution])).toEqual([
+        ['buy', 1, true],
+        ['buy', 2, false],
+        ['sell', 1, false],
+      ])
+    } finally {
+      await fake.close()
+    }
+  }, 20_000)
+
+  it('上游回错误码、没有 result：失败带原因，不是空表', async () => {
+    for (const [body, code] of [
+      [{ code: 500, message: 'busy', result: null }, 'error'],
+      [{ code: 0, success: true, result: null }, 'format_changed'],
+    ] as const) {
+      const fetch = (async () => json(body)) as unknown as typeof globalThis.fetch
+      const source = ashareAdapter({ fetch, now: () => EVENING }).open(clock)
+      const error = await source.query!('cn.dragonTiger', { date: '2026-10-22' }, signal).catch((caught) => caught)
+      expect(error).toBeInstanceOf(WireError)
+      expect((error as WireError).code).toBe('source_error')
+      expect((error as WireError).reason?.code).toBe(code)
+    }
+  })
+})
