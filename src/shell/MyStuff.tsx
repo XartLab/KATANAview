@@ -279,7 +279,8 @@ export function MyStuff({
       <div className="kc-mine-foot" role="status">
         {removed ? (
           <>
-            <span>{t`已删除「${removed.name}」`}</span>
+            {/* 撤销还在时出了错（撤销放不回去、删最后一个工作区、名字不对），错误盖掉「已删除」那句，撤销入口照留（Codex 审查 #1288）。 */}
+            {note?.bad ? <span className="is-bad">{note.text}</span> : <span>{t`已删除「${removed.name}」`}</span>}
             <span aria-hidden="true">·</span>
             <Button size="sm" onClick={removed.undo}>
               {t`撤销`}

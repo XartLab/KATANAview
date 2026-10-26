@@ -136,6 +136,13 @@ test('my-stuff-current-workspace', async ({ page }) => {
   expect(new URL(page.url()).hash).not.toBe(currentHash)
   await expect(table.getByRole('row', { name: currentName })).toHaveCount(0)
 
+  // 撤销还在时再删剩下的最后一个：失败的原因要看得见，撤销入口照留。
+  const last = table.getByRole('row').last()
+  await last.hover()
+  await last.getByRole('button', { name: /^删除：/ }).click()
+  await expect(status).toContainText('至少要留一个工作区')
+  await expect(status.getByRole('button', { name: '撤销' })).toBeVisible()
+
   await status.getByRole('button', { name: '撤销' }).click()
   await expect(status).toHaveText(`已恢复「${currentName}」`)
   await expect(table.getByRole('row', { name: currentName })).toBeVisible()
