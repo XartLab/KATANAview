@@ -162,6 +162,9 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线
 也涂黄，并在柱中价往右画 10 根的信号线（按 Delta 正负用涨跌色）。
 
+**VSA WSD 柱**（`vsa-wsd`，照 VsaWsd.cs）：副图三组柱，单位是最小价位：高低差（蓝）、上影（绿）、下影（红，往零线下画）；一条高低差的 EMA 线
+（`period`，默认 100，金色实线）。高低差比上一根小的柱，在高低差柱顶画点：收盘高于上一根的开盘画绿点，低于画红点，其余画灰点；第一根不画点。
+
 **集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
 Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、
 Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 日开头清零，也可以改成自定的整点（UTC）或不清零。
