@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Trade } from '@katanaview/chart'
-import { groupSide } from '../kit/grouping'
+import { askBucket, bidBucket, groupSide } from '../kit/grouping'
 import { OrderBook } from '@katanaview/chart'
 import {
   DepthChanges,
@@ -249,6 +249,53 @@ describe('DOM 模型', () => {
     changes.trade([trade(11, 2, 'buy', 200 + MATCH_WINDOW * 3)])
     apply({ time: 200 + MATCH_WINDOW * 5, snapshot: false, bids: [], asks: [{ price: 11, amount: 1 }] })
     expect(changes.combined(1, 'both', 'base').get(11)).toEqual({ change: -4, traded: 7 })
+  })
+
+  it('增减与成交：成交只抵对面那一侧的减少（主动买吃卖盘、主动卖吃买盘），合并档位后也不串行', () => {
+    const book = new OrderBook()
+    const changes = new DepthChanges(1)
+    const apply = (update: Parameters<OrderBook['apply']>[0]) => {
+      changes.record(book, update)
+      book.apply(update)
+    }
+    apply({ time: 0, snapshot: true, bids: [], asks: [{ price: 20, amount: 1 }] })
+    // 主动买 5 @ 5（吃的是卖盘），之后买盘 5 挂上 3 又撤掉：买盘这一行加 3 撤 3，净 0，不能把撤的 3 算成被吃掉。
+    changes.trade([trade(5, 5, 'buy', 100)])
+    apply({ time: 200, snapshot: false, bids: [{ price: 5, amount: 3 }], asks: [] })
+    apply({ time: 300, snapshot: false, bids: [{ price: 5, amount: 0 }], asks: [] })
+    const grouped = changes.combined(10, 'both', 'base')
+    expect(grouped.get(bidBucket(5, 10))?.change).toBe(0)
+    expect(grouped.get(askBucket(5, 10))?.traded).toBe(5)
+    // 反过来：买盘先撤、主动买后到，也不改判。
+    const later = new DepthChanges(1)
+    const book2 = new OrderBook()
+    const apply2 = (update: Parameters<OrderBook['apply']>[0]) => {
+      later.record(book2, update)
+      book2.apply(update)
+    }
+    apply2({ time: 0, snapshot: true, bids: [{ price: 5, amount: 3 }], asks: [] })
+    apply2({ time: 100, snapshot: false, bids: [{ price: 5, amount: 0 }], asks: [] })
+    later.trade([trade(5, 5, 'buy', 150)])
+    expect(later.combined(1, 'both', 'base').get(5)).toEqual({ change: -3, traded: 5 })
+    // 主动卖吃买盘照旧配上。
+    later.trade([trade(5, 2, 'sell', 160)])
+    expect(later.combined(1, 'both', 'base').get(5)).toEqual({ change: -1, traded: 7 })
+  })
+
+  it('增减与成交：没配完的成交一直在累加也照它自己的时间过期', () => {
+    const book = new OrderBook()
+    const changes = new DepthChanges(1)
+    const apply = (update: Parameters<OrderBook['apply']>[0]) => {
+      changes.record(book, update)
+      book.apply(update)
+    }
+    apply({ time: 0, snapshot: true, bids: [], asks: [{ price: 11, amount: 100 }] })
+    // 每隔半个时间窗来一笔主动买，一直没有挂单减少：最早那几笔早该过期。
+    for (let i = 0; i < 6; i += 1) changes.trade([trade(11, 1, 'buy', i * (MATCH_WINDOW / 2))])
+    const now = 5 * (MATCH_WINDOW / 2) + 10
+    // 卖盘减 10：时间窗里只有最近 2 笔（time ≥ now − MATCH_WINDOW）能抵，撤单 8。
+    apply({ time: now, snapshot: false, bids: [], asks: [{ price: 11, amount: 90 }] })
+    expect(changes.combined(1, 'both', 'base').get(11)).toEqual({ change: -8, traded: 6 })
   })
 
   it('数字的显示', () => {

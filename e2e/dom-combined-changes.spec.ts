@@ -5,7 +5,9 @@ import { FIXED_TIME, openPanel, setTime } from './support'
 // 市场深度的「增减与成交」列（#737，ATAS 7.0.10 Combined Changes + Trades）：测试车道的模拟行情往前走几秒，盘口有增有减、也有成交；
 // 打开新列后读画布上真画出来的数字（截 fillText 得到：用户看到的就是画出来的）。
 // 断言：右半格的成交量跟同一行「成交量」列写的一样；没有成交的行，左半格跟「挂单增减」列一样；有成交的行里至少有一行
-// 左半格跟「挂单增减」不同（被成交吃掉的那部分不算撤）；按 Ctrl/Cmd+Shift+R 清空后这一列一个数都不写。
+// 左半格跟「挂单增减」不同（被成交吃掉的那部分不算撤）；每一行改判成被吃掉的量（左半格比挂单增减少负的那部分）不超过这一行的
+// 成交量（右半格），成交只抵它吃的那一侧（审查时的漏洞：按价位不分买卖配，主动买会把买盘的撤单也改判掉）；
+// 按 Ctrl/Cmd+Shift+R 清空后这一列一个数都不写。
 
 const ROW = 20
 
@@ -35,6 +37,17 @@ async function watchText(page: Page) {
     await page.evaluate(() => window.panelHarness.settle())
     return page.evaluate(() => (window as unknown as { drawnText: Drawn[] }).drawnText)
   }
+}
+
+/** 画出来的数字读回数值与它的舍入误差（末位的一半）：「+1.23」「−0.50」「12.3K」，没写的格当 0。 */
+function parseShown(text: string | undefined): { value: number; error: number } {
+  if (text === undefined) return { value: 0, error: 0 }
+  const match = /^([+−-]?)(\d+)(?:\.(\d+))?([KMB]?)$/.exec(text)
+  if (!match) throw new Error(`读不懂的数字：${text}`)
+  const [, sign, whole, fraction = '', suffix] = match
+  const scale = suffix === 'K' ? 1e3 : suffix === 'M' ? 1e6 : suffix === 'B' ? 1e9 : 1
+  const value = Number(`${whole}.${fraction || '0'}`) * scale * (sign === '−' || sign === '-' ? -1 : 1)
+  return { value, error: (0.5 * scale) / 10 ** fraction.length }
 }
 
 /** 各列在画布里的左右边（CSS 像素），从列头量。 */
@@ -101,6 +114,15 @@ test('增减与成交列：成交量跟成交量列对得上，被吃掉的不�
     traded.some((row) => row.left !== row.changes),
     message,
   ).toBe(true)
+  // 每一行改判成被吃掉的（左半格比挂单增减列多出来的）不超过这一行的成交量，容差是三个数的舍入误差。
+  for (const row of rows) {
+    const left = parseShown(row.left)
+    const changes = parseShown(row.changes)
+    const right = parseShown(row.right)
+    expect(left.value - changes.value, message).toBeLessThanOrEqual(
+      right.value + left.error + changes.error + right.error,
+    )
+  }
   // 清空挂单增减（Ctrl/Cmd+Shift+R）也清这一列。
   await page.locator('.kc-dom').focus()
   await page.keyboard.press('ControlOrMeta+Shift+KeyR')

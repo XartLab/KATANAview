@@ -127,14 +127,20 @@ export class TradeTally {
 type Change = { stack: number; pull: number; stackQuote: number; pullQuote: number; cancel: number }
 
 /**
- * 挂单减少与成交对上的时间窗（毫秒，按交易所时间）：同一价位上，挂单减少和成交的时间相差不超过这么久，就把减少里成交那一部分
- * 算「被吃掉」。盘口增量与逐笔是两路推送、到达先后不定（Binance 盘口 100 毫秒一批），所以不论谁先到都配：先到的那一方
- * 没配完的量记着等另一方，超过时间窗就作废。
+ * 挂单减少与成交对上的时间窗（毫秒，按交易所时间）：同一价位、同一侧（主动卖吃买盘、主动买吃卖盘）上，挂单减少和成交的时间
+ * 相差不超过这么久，就把减少里成交那一部分算「被吃掉」。盘口增量与逐笔是两路推送、到达先后不定（Binance 盘口 100 毫秒一批），
+ * 所以不论谁先到都配：先到的那一方没配完的量一笔一笔记着等另一方，每笔照它自己的时间超过时间窗就作废。
  */
 export const MATCH_WINDOW = 1000
 
-/** 一个价位上还没配上的量（成交或撤单）与它最近一次的时间。 */
+type BookSide = 'bid' | 'ask'
+
+/** 一笔还没配上的量（成交或撤单）与它的时间；同一侧同一价位的按时间先后排。 */
 type Pending = { amount: number; time: number }
+
+type PendingBook = Record<BookSide, Map<number, Pending[]>>
+
+const pendingBook = (): PendingBook => ({ bid: new Map(), ask: new Map() })
 
 /**
  * 把一个价位上挂单的减少量拆成「被成交吃掉」与「撤单」（ATAS 7.0.10 Combined Changes + Trades）：
@@ -159,21 +165,24 @@ export class DepthChanges {
   private readonly asks = new Map<number, Change>()
   /** 每个价位的成交（主动买往上归、主动卖往下归，跟主动买卖列一样）。 */
   private readonly trades = new Map<number, { buy: number; sell: number }>()
-  /** 每个价位上还没配上挂单减少的成交。 */
-  private readonly loneTrades = new Map<number, Pending>()
-  /** 每个价位上已经算成撤单、还等着同一时间窗里迟到的成交来改判的减少（记着它在哪一侧）。 */
-  private readonly lonePulls = new Map<number, Pending & { change: Change }>()
+  /** 每一侧每个价位上还没配上挂单减少的成交：主动卖记在买盘、主动买记在卖盘（它吃的那一侧）。 */
+  private readonly loneTrades = pendingBook()
+  /** 每一侧每个价位上已经算成撤单、还等着同一时间窗里迟到的成交来改判的减少。 */
+  private readonly lonePulls = pendingBook()
 
   constructor(readonly tick: number) {}
 
   /** 在这条更新用到本上之前调。 */
   record(book: OrderBook, update: DepthUpdate): void {
     if (update.snapshot || book.time === null) return
-    this.side(book.bids, update.bids, this.bids, update.time)
-    this.side(book.asks, update.asks, this.asks, update.time)
+    this.side(book.bids, update.bids, 'bid', update.time)
+    this.side(book.asks, update.asks, 'ask', update.time)
   }
 
-  /** 记成交：这一价刚撤的挂单在时间窗里就改判成被吃掉，剩下的等之后的挂单减少来配。方向不明的不计。 */
+  /**
+   * 记成交：它吃的那一侧（主动卖吃买盘、主动买吃卖盘）这一价刚撤的挂单在时间窗里就改判成被吃掉，剩下的等那一侧之后的
+   * 挂单减少来配。方向不明的不计。
+   */
   trade(trades: readonly Trade[]): void {
     for (const trade of trades) {
       if (trade.side === 'unknown') continue
@@ -181,16 +190,12 @@ export class DepthChanges {
       let entry = this.trades.get(ticks)
       if (!entry) this.trades.set(ticks, (entry = { buy: 0, sell: 0 }))
       entry[trade.side] += trade.amount
-      let rest = trade.amount
-      const pull = this.lonePulls.get(ticks)
-      if (pull && Math.abs(trade.time - pull.time) <= MATCH_WINDOW) {
-        const { eaten } = splitDecrease(pull.amount, rest)
-        pull.change.cancel -= eaten
-        pull.amount -= eaten
-        rest -= eaten
-        if (pull.amount <= 0) this.lonePulls.delete(ticks)
-      }
-      if (rest > 0) pend(this.loneTrades, ticks, rest, trade.time)
+      const side: BookSide = trade.side === 'buy' ? 'ask' : 'bid'
+      const eaten = take(this.lonePulls[side], ticks, trade.amount, trade.time)
+      const change = eaten > 0 ? this.changes(side).get(ticks) : undefined
+      if (change) change.cancel -= eaten
+      const rest = trade.amount - eaten
+      if (rest > 0) pend(this.loneTrades[side], ticks, rest, trade.time)
     }
   }
 
@@ -198,8 +203,10 @@ export class DepthChanges {
     this.bids.clear()
     this.asks.clear()
     this.trades.clear()
-    this.loneTrades.clear()
-    this.lonePulls.clear()
+    for (const side of ['bid', 'ask'] as const) {
+      this.loneTrades[side].clear()
+      this.lonePulls[side].clear()
+    }
   }
 
   /** 按档位合并（买盘往下归、卖盘往上归，跟盘口一样），返回档位 → 变化量（撤单为负）。 */
@@ -251,12 +258,12 @@ export class DepthChanges {
     return out
   }
 
-  private side(
-    current: ReadonlyMap<number, number>,
-    levels: readonly DepthLevel[],
-    into: Map<number, Change>,
-    time: number,
-  ) {
+  private changes(side: BookSide): Map<number, Change> {
+    return side === 'bid' ? this.bids : this.asks
+  }
+
+  private side(current: ReadonlyMap<number, number>, levels: readonly DepthLevel[], side: BookSide, time: number) {
+    const into = this.changes(side)
     for (const { price, amount } of levels) {
       const diff = amount - (current.get(price) ?? 0)
       if (diff === 0) continue
@@ -270,33 +277,49 @@ export class DepthChanges {
       }
       entry.pull -= diff
       entry.pullQuote -= diff * price
-      // 减少量先跟这一价时间窗里还没配上的成交抵，剩下的算撤单，并记着等迟到的成交。
-      const lone = this.loneTrades.get(ticks)
-      const traded = lone && Math.abs(time - lone.time) <= MATCH_WINDOW ? lone.amount : 0
-      const { eaten, cancelled } = splitDecrease(-diff, traded)
-      if (lone) {
-        lone.amount -= eaten
-        if (lone.amount <= 0 || traded === 0) this.loneTrades.delete(ticks)
-      }
+      // 减少量先跟这一侧这一价时间窗里还没配上的成交抵，剩下的算撤单，并记着等迟到的成交。
+      const cancelled = -diff - take(this.loneTrades[side], ticks, -diff, time)
       entry.cancel += cancelled
-      if (cancelled > 0) {
-        const pull = this.lonePulls.get(ticks)
-        if (pull && pull.change === entry && Math.abs(time - pull.time) <= MATCH_WINDOW) {
-          pull.amount += cancelled
-          pull.time = time
-        } else this.lonePulls.set(ticks, { amount: cancelled, time, change: entry })
-      }
+      if (cancelled > 0) pend(this.lonePulls[side], ticks, cancelled, time)
     }
   }
 }
 
-/** 记一笔还没配上的量：上一笔超出时间窗就作废，从这一笔重新记。 */
-function pend(into: Map<number, Pending>, ticks: number, amount: number, time: number) {
-  const entry = into.get(ticks)
-  if (entry && Math.abs(time - entry.time) <= MATCH_WINDOW) {
-    entry.amount += amount
-    entry.time = time
-  } else into.set(ticks, { amount, time })
+/** 丢掉比 time 早出时间窗的那几笔（按时间先后排，过期的都在前头）。 */
+function expire(queue: Pending[], time: number) {
+  let stale = 0
+  while (stale < queue.length && time - queue[stale].time > MATCH_WINDOW) stale += 1
+  if (stale > 0) queue.splice(0, stale)
+}
+
+/** 记一笔还没配上的量；每笔留着自己的时间，照它自己的时间过期，后来的不给前面的续命。 */
+function pend(into: Map<number, Pending[]>, ticks: number, amount: number, time: number) {
+  const queue = into.get(ticks)
+  if (!queue) {
+    into.set(ticks, [{ amount, time }])
+    return
+  }
+  expire(queue, time)
+  queue.push({ amount, time })
+}
+
+/** 从这一价还没配上的量里按先后取至多 want（只取跟 time 相差不超过时间窗的），返回取到多少。 */
+function take(from: Map<number, Pending[]>, ticks: number, want: number, time: number): number {
+  const queue = from.get(ticks)
+  if (!queue) return 0
+  expire(queue, time)
+  let taken = 0
+  for (const entry of queue) {
+    if (taken >= want) break
+    if (Math.abs(entry.time - time) > MATCH_WINDOW) continue
+    const { eaten } = splitDecrease(want - taken, entry.amount)
+    entry.amount -= eaten
+    taken += eaten
+  }
+  const left = queue.filter((entry) => entry.amount > 0)
+  if (left.length > 0) from.set(ticks, left)
+  else from.delete(ticks)
+  return taken
 }
 
 export type DomRow = {
