@@ -347,7 +347,8 @@ const needsMore = (spec: (typeof OVERLAY_SPECS)[DrawingKind]) =>
 /** 画笔类按住拖过这么多个点；变长的先逐点单击这么多个点，再在最后一个点的旁边双击结束（#1056）。 */
 const STROKE_POINTS = 4
 const CLICKED_POINTS = 3
-const DOUBLE_CLICK_AT = { x: 520, y: 200 }
+// 离右缘远一点：十字线在右缘挂着「添加告警」的小按钮，压在它上面双击，点击会落到按钮上。
+const DOUBLE_CLICK_AT = { x: 400, y: 160 }
 
 /** 按这种工具的手势在图上画一笔：返回摆过的点（含双击的那一点）。 */
 async function gesture(page: Page, spec: (typeof OVERLAY_SPECS)[DrawingKind]) {
@@ -446,6 +447,8 @@ test('chart-drawing-polyline-double-click', async ({ page }) => {
   await page.mouse.dblclick(box.x + DOUBLE_CLICK_AT.x, box.y + DOUBLE_CLICK_AT.y)
   await steady(page)
   await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  // 双击是用来结束折线的，不能顺手又把它的设置窗打开。
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   const [line] = await saved(page)
   expect(line.kind).toBe('polyline')
   expect(line.points).toHaveLength(CLICKED_POINTS + 1)

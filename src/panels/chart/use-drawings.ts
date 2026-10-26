@@ -72,6 +72,7 @@ export function useDrawings(
   const [text, setText] = useState<TextEdit | null>(null)
   const [table, setTable] = useState<TableEdit | null>(null)
   const done = useEffectEvent(onToolDone)
+  const isArmed = useEffectEvent(() => armed?.kind != null)
   const openSettings = useEffectEvent((drawing: string) => ctx.openPanelDialog('drawingSettings', { id: drawing }))
   // 文字类图形落点与双击时开行内编辑框（#1038）：位置换成图表区内的坐标（绘图层给的是主窗格内的）。
   const openText = useEffectEvent((drawing: Drawing, at: { x: number; y: number }, created: boolean) => {
@@ -114,9 +115,13 @@ export function useDrawings(
     layer.current = primitive
     attachDrawingLayer(id, primitive, (drawings) => keep(drawings))
     const detach = api.attachPrimitive(primitive)
+    // 折线类在双击的第二下单击上就结束并放下工具，随后的 dblclick 到时工具已经没了：记下这一下单击落下时工具还拿着，
+    // 这次双击是画图用的，不再当成「双击绘图开设置窗」。
+    let drawing = false
     const stop = api.subscribeClick((event) => {
       const main = api.panes()[0]
       if (main && event.pane === main.id) {
+        drawing = isArmed()
         primitive.click({ x: event.x, y: event.y - main.top })
         selectionChanged(id)
       }
@@ -126,6 +131,7 @@ export function useDrawings(
       if (!main || event.pane !== main.id) return
       // 折线类结束、文字类开编辑框；都不是，而且点在一个绘图上：开它的设置窗（照 TradingView 双击绘图）。
       if (primitive.doubleClick({ x: event.x, y: event.y - main.top })) return
+      if (drawing) return
       const hit = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
       if (hit && hit !== 'place') openSettings(hit)
     })
