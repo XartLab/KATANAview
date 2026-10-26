@@ -16,11 +16,11 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 8 | 81 | 48 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 46 | 19 | 20 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **297** | **161** | **245** | **121** | **2** |
+| **合计** | **826** | **299** | **162** | **242** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -821,9 +821,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 48 | Data Window | 数据窗口（与对象树同一面板） | 有 | 图右侧停靠的一栏：十字线那根（不在图上读最新一根）的日期与时间（分两行）、开高低收、涨跌、量，比较品种与各指标（含副图）的值；对象树是单独的对话框，不在同一栏里 | — | https://www.tradingview.com/support/solutions/43000746464-getting-started-with-supercharts/ |
 | 49 | Restore hidden objects | 恢复隐藏对象（在对象树里恢复） | 有 | 对象树和图例的眼睛按钮恢复显示 | — | https://www.tradingview.com/support/solutions/43000484389-how-to-restore-hidden-drawings-indicators-charts/ |
 | 50 | Crosshair cursor types | 光标类型（Cross、Dot、Arrow、Demonstration、Magic、Eraser，见 3.1） | 部分 | 工具条「鼠标」/ 绘图栏光标：十字线、圆点（指针是点，不画线）、箭头（系统箭头，不画线）；没有演示、魔术、橡皮擦 | [#836] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
-| 51 | Keyboard shortcuts dialog | 快捷键列表（Ctrl/Cmd+/，或主菜单 Keyboard shortcuts；库没有这个对话框） | 没有 | 菜单项旁标了快捷键，没有快捷键总表 | [#698] | https://www.tradingview.com/blog/en/new-shortcuts-rectangle-shortcuts-list-42318/ |
+| 51 | Keyboard shortcuts dialog | 快捷键列表（Ctrl/Cmd+/，或主菜单 Keyboard shortcuts；库没有这个对话框） | 部分 | Ctrl/⌘+/ 打开「设置 › 快捷键」页，按分类列出全部快捷键、可搜、可改键；没有单独的列表窗（照设计决定，#698） | [#698] | https://www.tradingview.com/blog/en/new-shortcuts-rectangle-shortcuts-list-42318/ |
 | 52 | Shortcut: Alt+T / V | 画线快捷键（趋势线、垂直线（Mac 用 ⌥）） | 不做 | 不做：照 ATAS 让给足迹内容（Alt+T 切 Trades、Alt+V 切 Volume，见 decisions.md）；两个工具还在绘图栏里，只是没有键 | — | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
-| 53 | Shortcut: Alt+Shift+R | 矩形 | 没有 | 有入口：Alt+Shift+R 让「矩形」进入待画状态，画不了 | [#698] | https://www.tradingview.com/blog/en/new-shortcuts-rectangle-shortcuts-list-42318/ |
+| 53 | Shortcut: Alt+Shift+R | 矩形 | 有 | Alt+Shift+R 拿起「矩形」，在图上点两下画出来（e2e 断言画布像素与对象树） | — | https://www.tradingview.com/blog/en/new-shortcuts-rectangle-shortcuts-list-42318/ |
 | 54 | Shortcut: Alt+A | 新建警报 | 有 | Alt+A 在现价建告警（ChartBody.tsx） | — | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 | 55 | Shortcut: Alt+S | 截图 | 部分 | 截图有，快捷键是 Ctrl+Shift+S；Alt+S 没用 | [#884] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 | 56 | Shortcut: Alt+I / Alt+P / Alt+L | 翻转 / 百分比 / 对数坐标 | 有 | Alt+I 反转、Alt+P 百分比、Alt+L 对数（ChartBody.tsx） | — | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
@@ -861,7 +861,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 88 | Market status indicator | 市场状态图标（库：状态行显示开盘/收盘等状态） | 没有 | 图上状态牌只报加载、断线，没有开收盘状态（加密 24/7） | [#700] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 89 | Delayed data marker | 延迟数据标记（库：状态行显示 "Data is delayed" 和 D 图标） | 没有 | — | [#700] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 90 | Change interval from status line | 在状态行改周期（库 `legend_inplace_edit`） | 有 | 图例上品种后面的周期是按钮（悬停淡底色），点开工具条同一块周期面板，锚在图例上；选一行图例与工具条按钮一起变。不挂工具条、周期按钮进了 ⋮ 时也能点；Tab 到、Enter / Space 打开、Esc 关后焦点回到它。悬停的样子没有 TradingView 的实测，待核对 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
-| 91 | Shortcut: Alt+F / H / C | 画线快捷键（斐波回撤、水平线、十字线（Mac 用 ⌥）） | 没有 | 有入口：按了只让对应工具进入待画状态，画不了（ChartBody.tsx onKeyDown） | [#698] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
+| 91 | Shortcut: Alt+F / H / C | 画线快捷键（斐波回撤、水平线、十字线（Mac 用 ⌥）） | 有 | Alt+F、Alt+H、Alt+C 拿起斐波那契回撤、水平线、十字线，在图上点完画出来（e2e 断言画布像素与对象树） | — | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 
 ## 7. Other chart experience（其他）
 
