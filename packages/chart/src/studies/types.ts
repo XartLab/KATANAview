@@ -87,7 +87,15 @@ export type StudyTable = {
 }
 
 /** 水平线（照 ATAS 的 LineTillTouch）：从第 from 根的中线画到第 to 根的中线；to 是 null 时画到图的右边（还没被价格碰到）。width 是 CSS 像素。 */
-export type MarkLine = { from: number; to: number | null; price: number; color: string; width: number }
+/** dash：虚线（短划）、点线；不给是实线。 */
+export type MarkLine = {
+  from: number
+  to: number | null
+  price: number
+  color: string
+  width: number
+  dash?: 'dashed' | 'dotted'
+}
 /**
  * 价位格子（照 ATAS PriceSelectionValue 的 PriceSelectionColor）：第 index 根足迹在 price 那一档的格子涂 color，涂在格子底色之上、
  * 数字之下；只在画成足迹时画（ATAS 的价位选择涂在集群上）。几个最小价位并一行时涂整行，同一行同一边同一种颜色只涂一次。
