@@ -15,7 +15,6 @@ import { citedFrom } from './cite-source'
 import { formatValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
 import { headlineSegments } from './headline'
 import { createFunctions, type AnalysisEnv } from './functions'
-import { Loading } from '../ui/Loading'
 import { autoColumns, tableData } from './table-rows'
 import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
@@ -29,6 +28,7 @@ import { SelectView } from './views/SelectView'
 import { ReadoutView } from './views/ReadoutView'
 import { SparklineView } from './views/SparklineView'
 import { StackView } from './views/StackView'
+import { TableLoading } from './views/TableLoading'
 import { TableView } from './views/TableView'
 import { TextView } from './views/TextView'
 
@@ -305,8 +305,14 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const link = props.link
       const data = tableData(props.rows, props)
       return (
-        // rows 绑的函数还没回来（query 在取数）：500ms 后才出骨架，出过的表格到了从模糊揭示（ui/Loading）。
-        <Loading pending={props.rows === undefined} label="正在载入表格">
+        // rows 绑的函数还没回来（query 在取数）：500ms 后才出骨架，出过的表格到了从模糊揭示；写了列的先画真表头，骨架只占行区；
+        // 2s 说仍在加载，10s 转琥珀条加重试（ui/Loading，#1234）。
+        <TableLoading
+          pending={props.rows === undefined}
+          columns={props.columns}
+          fetching={env.fetching}
+          onRetry={env.retry}
+        >
           <TableView
             columns={props.columns ?? autoColumns(data.fields ?? [])}
             rows={data.rows}
@@ -321,7 +327,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             }
             rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
           />
-        </Loading>
+        </TableLoading>
       )
     }),
     createComponentImplementation(SparklineApi, ({ props }) => (

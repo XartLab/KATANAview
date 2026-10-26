@@ -13,6 +13,7 @@ import {
 import { z } from 'zod'
 import type { DatasetProvider, DataSource } from '../connections/sources'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'
+import type { FetchRegistry } from './fetching'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 import { isUnavailable, unavailable, type Unavailable } from './format'
 import type { RawEntry, RawRecorder } from './raw-log'
@@ -40,6 +41,10 @@ export type AnalysisEnv = {
   record?: RawRecorder
   /** 来源角标的「打开原表」（#1069）：在旁边开一个只含这张表的分析组件面板，参数是产出这个数的那次 query 的。没给就不画这个动作。 */
   openTable?: OpenTable
+  /** 「现在在取什么」（#1234）：query 取数时在这里登记，表格的加载态读它写 caption。surface 建起来时由 AnalysisSurface 配上；没给就不登记。 */
+  fetching?: FetchRegistry
+  /** 加载超过 10 秒后点「重试」：宿主换 key 整块重建，所有函数重新求值（#1234）。没给表格的加载态就不画重试。 */
+  retry?: () => void
 }
 
 /** 打开原表：数据集编号 + 那一次的参数；开不成回原因。 */
@@ -391,9 +396,11 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
         if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, seconds * 1000)
       }
       function load() {
+        const done = env.fetching?.begin({ name: spec.name, source: provider!.name ?? null })
         provider!
           .query(dataset, params, controller.signal)
           .then((table) => {
+            done?.()
             if (controller.signal.aborted) return
             // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
             const rows = registerSources(
@@ -405,6 +412,7 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
             again()
           })
           .catch((error: unknown) => {
+            done?.()
             if (controller.signal.aborted) return
             const reason = reasonText(error)
             const value = unavailable(seconds === null ? reason : `${reason}，${seconds} 秒后重试`, fields)

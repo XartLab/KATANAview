@@ -14,6 +14,7 @@ import { peekValue, type Signal } from '@a2ui/web_core/reactivity'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { DataSource } from '../connections/sources'
 import { maxDrawdown, simpleReturns, volatility } from './calc'
+import { createFetchRegistry } from './fetching'
 import { createFunctions, type AnalysisEnv, type QueryResult } from './functions'
 import { createRawLog, type RawRecorder } from './raw-log'
 
@@ -270,6 +271,44 @@ describe('query：按数据集取表（#442）', () => {
     await settle()
     expect(calls.map((call) => call.params)).toEqual([{ count: 1 }, { count: 3 }])
     expect(calls[1].signal.aborted).toBe(false)
+  })
+
+  it('取数时在「在取什么」登记表里报数据集名与来源连接名，取完就撤（#1234）', async () => {
+    const fetching = createFetchRegistry()
+    let finish: (table: DatasetTable) => void = () => {}
+    const env: AnalysisEnv = {
+      source: () => null,
+      link: () => {},
+      fetching,
+      dataset: (id) =>
+        id === spec.id
+          ? {
+              source: 'service:sim',
+              name: '本机服务',
+              spec,
+              query: () => new Promise<DatasetTable>((resolve) => (finish = resolve)),
+            }
+          : null,
+    }
+    run(byName(createFunctions(env), 'query'), { dataset: spec.id })
+    await settle()
+    expect(fetching.list()).toEqual([{ name: spec.name, source: '本机服务' }])
+    finish(await querySimDataset(clock, spec.id, { count: 1 }))
+    await settle()
+    expect(fetching.list()).toEqual([])
+  })
+
+  it('取失败也撤掉登记（#1234）', async () => {
+    const fetching = createFetchRegistry()
+    const env: AnalysisEnv = {
+      source: () => null,
+      link: () => {},
+      fetching,
+      dataset: () => ({ source: 'service:sim', spec, query: () => Promise.reject(new Error('超时')) }),
+    }
+    run(byName(createFunctions(env), 'query'), { dataset: spec.id })
+    await settle()
+    expect(fetching.list()).toEqual([])
   })
 
   it('建组件时那一遍立刻中止的求值不发请求', async () => {

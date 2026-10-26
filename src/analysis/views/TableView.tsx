@@ -13,12 +13,15 @@ export function TableView({
   reason,
   onRow,
   rowLabel,
+  headOnly,
 }: {
   columns: readonly TableColumn[]
   rows: readonly TableRow[]
   reason?: string | null
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
+  /** 只画表头：加载态先画真表头，骨架占它下面的行区（#1234）。 */
+  headOnly?: boolean
 }) {
   if (columns.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
   return (
@@ -37,41 +40,43 @@ export function TableView({
             ))}
           </tr>
         </thead>
-        <tbody>
-          {rows.length === 0 && (
-            <tr className={reason ? 'is-empty is-unavailable' : 'is-empty'}>
-              <td colSpan={columns.length}>{reason ?? '—'}</td>
-            </tr>
-          )}
-          {rows.map((row, i) => (
-            <tr
-              key={i}
-              className={onRow ? 'is-link' : undefined}
-              tabIndex={onRow ? 0 : undefined}
-              aria-label={onRow && rowLabel ? rowLabel(row) : undefined}
-              onClick={onRow ? () => onRow(row) : undefined}
-              onKeyDown={
-                onRow
-                  ? (event) => {
-                      if (event.key === 'Enter') onRow(row)
-                    }
-                  : undefined
-              }
-            >
-              {columns.map((column) => {
-                const value = row[column.key]
-                if (!column.format || column.format === 'text')
-                  return <td key={column.key}>{value === undefined || value === null ? '—' : plainText(value)}</td>
-                const cell = formatValue(value, column.format, { digits: column.digits, signed: column.signed })
-                return (
-                  <td key={column.key} className={`is-num${cell.tone ? ` is-${cell.tone}` : ''}`}>
-                    {cell.text}
-                  </td>
-                )
-              })}
-            </tr>
-          ))}
-        </tbody>
+        {!headOnly && (
+          <tbody>
+            {rows.length === 0 && (
+              <tr className={reason ? 'is-empty is-unavailable' : 'is-empty'}>
+                <td colSpan={columns.length}>{reason ?? '—'}</td>
+              </tr>
+            )}
+            {rows.map((row, i) => (
+              <tr
+                key={i}
+                className={onRow ? 'is-link' : undefined}
+                tabIndex={onRow ? 0 : undefined}
+                aria-label={onRow && rowLabel ? rowLabel(row) : undefined}
+                onClick={onRow ? () => onRow(row) : undefined}
+                onKeyDown={
+                  onRow
+                    ? (event) => {
+                        if (event.key === 'Enter') onRow(row)
+                      }
+                    : undefined
+                }
+              >
+                {columns.map((column) => {
+                  const value = row[column.key]
+                  if (!column.format || column.format === 'text')
+                    return <td key={column.key}>{value === undefined || value === null ? '—' : plainText(value)}</td>
+                  const cell = formatValue(value, column.format, { digits: column.digits, signed: column.signed })
+                  return (
+                    <td key={column.key} className={`is-num${cell.tone ? ` is-${cell.tone}` : ''}`}>
+                      {cell.text}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        )}
       </table>
     </div>
   )
