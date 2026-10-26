@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Source badges show where a number comes from.** A headline or readout in an analysis tool can now carry a small badge naming the dataset behind its number, with a green light for official sources and amber for unofficial ones. Click it to see the dataset, its provider, the as-of and available-at times and the fields, and use *Open source table* to open that exact table next to the tool and check the number yourself. The badge always describes the same fetch that produced the number, even when the dataset refreshes. Agent replies can cite sources too: a dataset footnote draws the same badge, and a footnote for outside text such as news is marked with an amber *EXT* tag and has no table or link to open."
+time: 2026-10-26T12:00:00Z

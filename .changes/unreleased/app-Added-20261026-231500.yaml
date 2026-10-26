@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Drawing settings dialog.** Double-click a drawing, press the gear in its edit bar, or use the object tree to open a dialog with Style, Text, Coordinates, Visibility and Inputs pages, depending on the tool. It covers the Fibonacci level table, price and bar-index coordinates, per-interval visibility, and volume profile inputs, with Reset to default and Save as default tied to your templates."
+time: 2026-10-26T23:15:00Z

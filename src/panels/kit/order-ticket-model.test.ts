@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { defaultQtyFor } from '../../execution/replay-port'
+import { defaultQtyFor } from '../../execution/replay-hints'
 import { dec } from '@katanaview/ledger'
 import {
   describeRequest,

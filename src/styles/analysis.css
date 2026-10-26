@@ -107,6 +107,21 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* 来源角标（#1069）：读数格里数的下面一行；药丸自己的皮肤在 ui.css（.k-cite），贴左不加外边距。 */
+.kc-an-readout-cite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+.kc-an-readout-cite .k-cite {
+  margin-inline: 0;
+}
+.kc-an-cite-problem {
+  color: var(--signal-red);
+  font: var(--text-caption) var(--font-sans);
+}
 /* 密排大字（signature.md display-dense）：一个工具里最要紧的那个数，唯一的签名元素；字重 700（随应用打包的 Barlow Condensed 只有 600 / 700）。 */
 .kc-an-readout.is-lg .kc-an-readout-value {
   font: var(--text-display-dense) var(--font-display);

@@ -128,6 +128,7 @@ export type ChartView = {
   subscribePaneChanges(listener: (change: PaneChange) => void): () => void
   subscribeClick(listener: (event: ChartMouseEvent) => void): () => void
   subscribeDblClick(listener: (event: ChartMouseEvent) => void): () => void
+  subscribeMiddleClick(listener: (event: ChartMouseEvent) => void): () => void
   setNow(source: (() => number) | null): void
   screenshot(): HTMLCanvasElement
   remove(): void
@@ -198,6 +199,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const paneChangeListeners = new Set<(change: PaneChange) => void>()
   const clickListeners = new Set<(event: ChartMouseEvent) => void>()
   const dblClickListeners = new Set<(event: ChartMouseEvent) => void>()
+  const middleClickListeners = new Set<(event: ChartMouseEvent) => void>()
   const studyInputListeners = new Set<(event: StudyInputsEvent) => void>()
 
   const surface = createSurface(
@@ -272,6 +274,9 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     },
     dblClick(event) {
       for (const listener of dblClickListeners) listener(event)
+    },
+    middleClick(event) {
+      for (const listener of middleClickListeners) listener(event)
     },
   })
   interaction.refreshCursor()
@@ -1022,6 +1027,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     subscribePaneChanges: (listener) => subscribe(paneChangeListeners, listener),
     subscribeClick: (listener) => subscribe(clickListeners, listener),
     subscribeDblClick: (listener) => subscribe(dblClickListeners, listener),
+    subscribeMiddleClick: (listener) => subscribe(middleClickListeners, listener),
     setNow(source) {
       nowSource = source
       invalidate()

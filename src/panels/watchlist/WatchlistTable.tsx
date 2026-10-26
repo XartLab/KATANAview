@@ -2,7 +2,7 @@
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
-import { Bell } from 'lucide-react'
+import { Bell, Flag, StickyNote } from 'lucide-react'
 import type { BaseUIEvent } from '@base-ui/react/types'
 import { productName, venueById } from '@katanaview/market'
 import {
@@ -24,7 +24,15 @@ import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { watchlistSections, type Watchlist, type WatchlistAction } from '../kit/watchlists'
+import {
+  FLAG_COLORS,
+  FLAG_NAMES,
+  flagOf,
+  watchlistSections,
+  type FlagColor,
+  type Watchlist,
+  type WatchlistAction,
+} from '../kit/watchlists'
 import {
   EMPTY_SELECTION,
   dropPlace,
@@ -155,6 +163,7 @@ const DRAG_TYPE = 'application/x-katana-watchlist'
 
 export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage }: Props) {
   const host = usePanelHost()
+  const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
   const id = useId()
   /** 全部显示出来的行（折叠的组也算）：汇总、闪烁用它。 */
   const rows = groups.flatMap((group) => group.rows)
@@ -403,6 +412,14 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
 
   const others = lists.filter((item) => item.id !== list.id)
   const sections = watchlistSections(list)
+  const flagged = (refs: readonly string[]) => {
+    const flags = new Set(refs.map((ref) => flagOf(lists, ref)))
+    return flags.size === 1 ? [...flags][0] : null
+  }
+  const flag = (refs: readonly string[], color: FlagColor | null) => {
+    const result = host.watchlistAction({ type: 'flag', symbols: [...refs], color })
+    if (!result.ok) onMessage(result.message, true)
+  }
   const rowEntries = (refs: readonly string[]): MenuEntry[] => [
     {
       type: 'item',
@@ -458,6 +475,33 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       label: refs.length > 1 ? `从列表移除 ${refs.length} 个` : '从列表移除',
       keys: hotkeyKeys('watchlist.remove'),
       onSelect: () => remove(refs),
+    },
+    // 照 TradingView 自选的 Flag symbol：一个品种一种颜色，每种颜色自成一张列表（kit/watchlists.ts 的 flag 动作）。
+    {
+      type: 'submenu',
+      label: '旗标',
+      entries: [
+        ...FLAG_COLORS.map((color): MenuEntry => ({
+          type: 'item',
+          label: FLAG_NAMES[color],
+          icon: <Flag className={`kc-flag-icon is-flag-${color}`} aria-hidden="true" />,
+          checked: flagged(refs) === color,
+          onSelect: () => flag(refs, color),
+        })),
+        { type: 'separator' },
+        {
+          type: 'item',
+          label: '摘掉旗标',
+          disabled: refs.every((ref) => flagOf(lists, ref) === null),
+          onSelect: () => flag(refs, null),
+        },
+      ],
+    },
+    {
+      type: 'item',
+      label: '笔记…',
+      disabled: refs.length !== 1,
+      onSelect: () => ctx.openPanelDialog('symbolNote', { symbol: refs[0] }),
     },
     { type: 'separator' },
     // 照 OpenMarket：在这个品种上建告警，填好现价，不管图上开着什么。
@@ -537,6 +581,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       .filter(Boolean)
       .join(' ')
     const bells = armed.get(row.ref) ?? 0
+    const rowFlag = flagOf(lists, row.ref)
     return (
       <div
         key={row.ref}
@@ -605,6 +650,18 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                         </i>
                         <span className="kc-visually-hidden">{productName(row.product)}</span>
                       </>
+                    )}
+                    {rowFlag && (
+                      <span className={`kc-wl-flag is-flag-${rowFlag}`} title={FLAG_NAMES[rowFlag]}>
+                        <Flag aria-hidden="true" />
+                        <span className="kc-visually-hidden">{FLAG_NAMES[rowFlag]}</span>
+                      </span>
+                    )}
+                    {notes[row.ref] !== undefined && (
+                      <span className="kc-wl-note" title={notes[row.ref]}>
+                        <StickyNote aria-hidden="true" />
+                        <span className="kc-visually-hidden">有笔记</span>
+                      </span>
                     )}
                     {bells > 0 && (
                       <span className="kc-wl-bell" title={`${bells} 条告警生效中`}>
