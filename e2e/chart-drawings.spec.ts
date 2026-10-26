@@ -549,7 +549,8 @@ async function rightClickLine(page: Page) {
   // 趋势线 (150,250) → (450,120) 的中点。
   const box = (await page.locator('.kc-live-chart').boundingBox())!
   // 先把指针移过去：命中测试跟着指针移动更新，直接点会用上一次悬停的结果。
-  await page.mouse.move(box.x + 300, box.y + 185)
+  await page.mouse.move(box.x + 280, box.y + 200)
+  await page.mouse.move(box.x + 300, box.y + 185, { steps: 4 })
   await steady(page)
   await page.mouse.click(box.x + 300, box.y + 185, { button: 'right' })
   await steady(page)
