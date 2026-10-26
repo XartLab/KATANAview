@@ -8,11 +8,11 @@ import { liveSourceFor } from '../../connections/sources'
 import type { DataSource } from '../../connections/source-types'
 import { usePanelHost } from '../kit/host'
 import { cachedExcursionState, type ExcursionState } from './trip-excursion-view'
-import { createLoader } from './trip-loader'
+import { createLoader } from '../kit/keyed-loader'
 import { loadTripPrices, type TripPrices } from './trip-prices'
 
 // 取这一笔持仓期间的行情（#578，决策记录 0005）：品种所在交易所的实时数据源（不是回放那一份：这一笔是过去的事，回放的时钟不对）。
-// 没有数据源同步给结果「没有行情源」，有就异步取；单笔页和「交易」页的格子共用同一份缓存（trip-loader.ts：只取挂上来的格子要的、同时最多三笔）。
+// 没有数据源同步给结果「没有行情源」，有就异步取；单笔页和「交易」页的格子共用同一份缓存（kit/keyed-loader.ts：只取挂上来的格子要的、同时最多三笔）。
 // 进行中的一笔行情还在走，缓存 30 秒；已平的一笔不会再变，缓存到页面关。
 
 const NO_SOURCE: TripPrices = { kind: 'none', reason: 'no-source' }

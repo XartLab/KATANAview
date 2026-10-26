@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { createLoader } from './trip-loader'
+import { createLoader } from './keyed-loader'
 
-// 可见行按需取、取到的缓存、同时取的个数、没人要了的排队项不取（trip-loader.ts）。
+// 可见行按需取、取到的缓存、同时取的个数、没人要了的排队项不取（keyed-loader.ts）。
 
 /** 手动放行的取数：start 被调了几次、谁在取；resolve 才算取完。 */
 function manual() {
