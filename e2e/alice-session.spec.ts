@@ -199,3 +199,58 @@ test('alice-session-my-scripts', async ({ page }) => {
     )
     .toBe(true)
 })
+
+test('alice-session-questions', async ({ page }) => {
+  // 提问卡（#1071）：模拟 Agent 一口气问两题。卡上有键位标；卡聚焦时按 B 再回车，回答第二个选项，卡切到第 2 题；
+  // 第 2 题的「其他…」选中后输入框里打字不触发选项键，回车发出 optionId 为空的文字回答。
+  await openChat(page)
+  await input(page).fill('来两个提问')
+  await page.keyboard.press('Enter')
+  const card = page.getByRole('group', { name: '先看哪个周期的走势？' })
+  await expect(card).toBeVisible({ timeout: 10_000 })
+  await expect(card).toContainText('第 1 题，共 2 题')
+  const keys = card.locator('.kc-chat-request-key')
+  await expect(keys).toHaveText(['A', 'B', 'C'])
+  await expect(keys.first()).toBeVisible()
+  expect((await keys.first().boundingBox())?.width).toBe(20)
+  // 卡一出现就拿到焦点（不抢人正在写的字），键位马上能用。
+  await expect(card).toBeFocused()
+  await page.keyboard.press('b')
+  await expect(card.getByRole('button', { name: '4 小时' })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Enter')
+  // 切到第 2 题：标题与计数都变了；答掉的那题已从快照里消失，计数仍是第 2 题，共 2 题。
+  const second = page.getByRole('group', { name: '要不要把成交量也画上？' })
+  await expect(second).toBeVisible()
+  await expect(second).toContainText('第 2 题，共 2 题')
+  await expect(page.getByRole('group', { name: '先看哪个周期的走势？' })).toHaveCount(0)
+  // 只剩一题：没有「先跳过」；允许自己写的这题多一行「其他…」，键位 C。
+  await expect(second.getByRole('button', { name: '先跳过' })).toHaveCount(0)
+  await expect(second.locator('.kc-chat-request-key')).toHaveText(['A', 'B', 'C'])
+  await expect(second).toBeFocused()
+  await page.keyboard.press('c')
+  const text = second.getByRole('textbox', { name: '其他回答' })
+  await expect(text).toBeFocused()
+  // 输入框里字母是打字，不选选项。
+  await page.keyboard.type('ab')
+  await expect(text).toHaveValue('ab')
+  await expect(second.getByRole('button', { name: '不画' })).toHaveAttribute('aria-pressed', 'false')
+  await page.keyboard.press('Enter')
+  await expect(second).toHaveCount(0)
+  await expect(page.locator('.kc-chat-text').last()).toContainText('（自己写的）ab')
+  await expect(page.locator('.kc-chat-text').last()).toContainText('4 小时')
+})
+
+test('alice-session-questions-skip', async ({ page }) => {
+  // 「先跳过」是卡里的本地操作：把这一题挪到队尾，什么也不发（第 1 题仍是第 1 题，共 2 题）。
+  await openChat(page)
+  await input(page).fill('来两个提问')
+  await page.keyboard.press('Enter')
+  const first = page.getByRole('group', { name: '先看哪个周期的走势？' })
+  await expect(first).toBeVisible({ timeout: 10_000 })
+  await first.getByRole('button', { name: '先跳过' }).click()
+  const second = page.getByRole('group', { name: '要不要把成交量也画上？' })
+  await expect(second).toContainText('第 1 题，共 2 题')
+  // 轮到最后一题（原来的第 1 题回到眼前）时，Agent 那边还停在两题上，什么也没收到。
+  await second.getByRole('button', { name: '先跳过' }).click()
+  await expect(page.getByRole('group', { name: '先看哪个周期的走势？' })).toContainText('第 1 题，共 2 题')
+})
