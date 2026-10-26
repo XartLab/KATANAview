@@ -26,6 +26,18 @@ const line = (id: string, extra: Record<string, unknown> = {}): Drawing =>
     },
   ])[0]
 
+const note = (id: string, extra: Record<string, unknown> = {}): Drawing =>
+  parseDrawings([
+    {
+      id,
+      kind: 'text',
+      points: [{ time: 1000, price: 100 }],
+      style: { color: '#2962ff', lineWidth: 1 },
+      text: 'ABC',
+      ...extra,
+    },
+  ])[0]
+
 const outline = (entries: readonly MenuEntry[]): string[] =>
   entries.map((entry) => (entry.type === 'separator' ? '——' : entry.label))
 const item = (entries: readonly MenuEntry[], label: string): Item => {
@@ -113,6 +125,19 @@ describe('画图那一节', () => {
     item(drawingEntries(ctx, { clicked: a, selected: [a, c] }), '克隆').onSelect()
     expect(liveDrawings('m3')).toHaveLength(5)
     expect(selectedDrawings('m3')).toHaveLength(2)
+  })
+
+  it('锚定到窗格：只对文字、图钉、表格出现，多选里有不可锚定的就没有；已锚定的显示勾选', () => {
+    const { ctx } = setup('m3a', [note('t'), note('u', { anchored: { x: 0.2, y: 0.4 } }), line('a')])
+    const [t, u, a] = liveDrawings('m3a')
+    const labels = (clicked: Drawing, selected: Drawing[]) => outline(drawingEntries(ctx, { clicked, selected }))
+    expect(labels(t, [t])).toContain('锚定到窗格')
+    expect(labels(a, [a])).not.toContain('锚定到窗格')
+    expect(labels(t, [t, a])).not.toContain('锚定到窗格')
+    expect(labels(t, [t, u])).toContain('锚定到窗格')
+    expect(item(drawingEntries(ctx, { clicked: t, selected: [t] }), '锚定到窗格').checked).toBe(false)
+    expect(item(drawingEntries(ctx, { clicked: u, selected: [u] }), '锚定到窗格').checked).toBe(true)
+    expect(item(drawingEntries(ctx, { clicked: t, selected: [t, u] }), '锚定到窗格').checked).toBe(false)
   })
 
   it('点中的不在选中里时只动它自己', () => {

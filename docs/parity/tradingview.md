@@ -13,7 +13,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 19 | 82 | 36 | 2 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 20 | 82 | 35 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 46 | 19 | 20 | 5 | 1 |
@@ -586,7 +586,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 84 | Text | 文字 | 部分 | 绘图栏「文本」能放默认文字（还没有文字编辑器）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#689] | https://www.tradingview.com/support/solutions/43000516983-text-drawing-tool/ |
-| 85 | Anchored text | 锚定文字（固定在屏幕位置）（只在库 v27 列表出现） | 没有 | — | [#689] | https://www.tradingview.com/charting-library-docs/v27/ui_elements/drawings/Drawings-List/ |
+| 85 | Anchored text | 锚定文字（固定在屏幕位置）（只在库 v27 列表出现） | 有 | 文字、图钉、表格的右键菜单与编辑条「更多」里有「锚定到窗格」（勾选开关）：锚定后平移、缩放图表它留在窗格同一位置，再点一次回到时间价格点 | — | https://www.tradingview.com/charting-library-docs/v27/ui_elements/drawings/Drawings-List/ |
 | 86 | Note | 便签 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000737571-note-drawing-tool/ |
 | 87 | Anchored note | 锚定便签（库） | 没有 | — | [#689] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 88 | Price note | 价格便签 | 没有 | — | [#689] | https://www.tradingview.com/support/solutions/43000791741-price-note-drawing-tool/ |
