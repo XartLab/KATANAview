@@ -4391,7 +4391,7 @@ button.kc-object-name:hover {
   border-radius: 8px;
   background: transparent;
   color: var(--ink-200);
-  font-size: 18px;
+  font-size: var(--text-lcd-size);
   cursor: pointer;
 }
 .kc-glyph-cat:hover {
@@ -4426,7 +4426,7 @@ button.kc-object-name:hover {
   border-radius: 8px;
   background: transparent;
   color: var(--ink-100);
-  font-size: 20px;
+  font-size: var(--text-lcd-size);
   cursor: pointer;
 }
 .kc-glyph-cell:hover {
