@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { parseScript } from './definition'
 import { compileScript, runScript } from './engine'
-import { BOLLINGER_SCRIPT, RSI_SCRIPT } from './golden-scripts'
+import { AO_SCRIPT, BOLLINGER_SCRIPT, RSI_SCRIPT } from './golden-scripts'
 import { BAR_FIELDS } from './protocol'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -38,5 +38,21 @@ describe('金样例脚本', () => {
     expect(Array.from(rising.slice(2))).toEqual([100, 100, 100])
     const [flat] = await run(RSI_SCRIPT, [1, 2, 1], [2, 30, 70])
     expect(flat[2]).toBe(50)
+  })
+
+  it('AO：5 根减 34 根中价均线；隐藏槽在比上一根高时是 1，否则 0；头 34 根没有 AO，头 35 根没有方向', async () => {
+    // 先加速上涨（AO 逐根变大），再一路暴跌（AO 逐根变小）。
+    const closes = [
+      ...Array.from({ length: 40 }, (_, i) => i * i),
+      ...Array.from({ length: 10 }, (_, i) => 1521 - i * 300),
+    ]
+    const [ao, rising] = await run(AO_SCRIPT, closes, [])
+    expect(Number.isNaN(ao[32]) && Number.isFinite(ao[33])).toBe(true)
+    // 收盘价相同时中价就是收盘价：第 33 根的 AO 是 5 根与 34 根均线之差。
+    const mean = (from: number, to: number) => closes.slice(from, to).reduce((a, b) => a + b, 0) / (to - from)
+    expect(ao[33]).toBeCloseTo(mean(29, 34) - mean(0, 34), 6)
+    expect(Number.isNaN(rising[33])).toBe(true)
+    expect(Array.from(rising.slice(34, 40))).toEqual([1, 1, 1, 1, 1, 1])
+    expect(rising[49]).toBe(0)
   })
 })

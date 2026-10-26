@@ -3,7 +3,7 @@ import type { Bar } from '@katanaview/chart'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { runInWorker } from './client'
-import { RSI_SCRIPT } from './golden-scripts'
+import { AO_DOWN, AO_SCRIPT, AO_UP, RSI_SCRIPT } from './golden-scripts'
 import { scriptStudy, subscribeScriptOutputs } from './study'
 
 // vi.mock 换掉 Worker 的客户端，数它被调了几次；靠模块替换，不能在共用 worker 里跑（vite.config.ts 的 ISOLATED）。
@@ -59,5 +59,22 @@ describe('只改颜色不重跑脚本', () => {
     expect(def.compute(bars, { upper: 80 }, { tick: 0, visible: null }).levels.map((level) => level.value)).toEqual([
       30, 80,
     ])
+  })
+
+  it('改调色板的颜色：Worker 不再被调，每根按新颜色画', async () => {
+    vi.mocked(runInWorker).mockResolvedValue({
+      ok: true,
+      outputs: [new Float64Array([1, 2, 1, 2, 3]), new Float64Array([Number.NaN, 1, 0, 1, 1])],
+    })
+    const def = scriptStudy(JSON.stringify(AO_SCRIPT))!
+    const done = settled()
+    def.compute(bars, {}, { tick: 0, visible: null })
+    await done
+    expect(runInWorker).toHaveBeenCalledTimes(1)
+    const first = def.compute(bars, {}, { tick: 0, visible: null })
+    expect(first.plots[0].colors).toEqual([AO_UP, AO_UP, AO_DOWN, AO_UP, AO_UP])
+    const recolored = def.compute(bars, { color_0_0: '#0000ff', color_0_1: '#ffff00' }, { tick: 0, visible: null })
+    expect(recolored.plots[0].colors).toEqual([AO_UP, '#ffff00', '#0000ff', '#ffff00', '#ffff00'])
+    expect(runInWorker).toHaveBeenCalledTimes(1)
   })
 })

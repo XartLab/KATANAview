@@ -10,8 +10,11 @@ export const SCRIPT_REF = 'script'
 export const OUTPUT_KINDS = ['line', 'step', 'histogram', 'columns', 'circles', 'marker', 'none'] as const
 export type OutputKind = (typeof OUTPUT_KINDS)[number]
 
-/** color：none 不画，可以不写（读成中性灰，样式页也不列它）。 */
-export type ScriptOutput = { title: string; kind: OutputKind; color: string }
+/**
+ * color：none 不画，可以不写（读成中性灰，样式页也不列它）。
+ * color_by 与 colors 成对出现：这一根该槽（color_by 是 outputs 的序号）的值取整后是 colors 的下标，没有值或越界用 color。
+ */
+export type ScriptOutput = { title: string; kind: OutputKind; color: string; color_by?: number; colors?: string[] }
 
 /** 两线之间的填充（照 Pine 的 fill）：from、to 是 outputs 的序号，只能是 line、step、none 的槽。 */
 export type ScriptFill = { from: number; to: number; color: string; opacity: number }
@@ -54,6 +57,8 @@ export const MAX_INPUTS = 16
 export const MAX_FILLS = 8
 export const MAX_LEVELS = 8
 export const MAX_LEVEL_BANDS = 4
+/** 按根着色的调色板最多几色。 */
+export const MAX_PALETTE = 8
 const FILL_OPACITY = 0.15
 const LEVEL_BAND_OPACITY = 0.1
 /** 填充的边只能是这几种槽：画成线的，或不画的（none）。 */
@@ -73,6 +78,9 @@ export const outputColorKey = (index: number) => `color_${index}`
 export const fillColorKey = (index: number) => `fill_${index}`
 export const levelColorKey = (index: number) => `level_${index}`
 export const levelBandColorKey = (index: number) => `lband_${index}`
+/** 第 index 个输出的调色板第 slot 色的键（`color_<i>_<j>`）。参数的键不许以 color_ 开头（见 RESERVED_PREFIXES），所以不会跟参数混；
+ * 也不会跟 `color_<i>` 混：多出来的这一段下划线把两种键分开（第 1 个输出的第 2 色是 color_1_2，第 12 个输出自己的颜色是 color_12）。 */
+export const paletteColorKey = (index: number, slot: number) => `color_${index}_${slot}`
 // 颜色只收 #rrggbb：图层设置里的取色器只认这一种（改线的颜色时从它开始）。
 const COLOR = /^#[0-9a-f]{6}$/i
 
@@ -140,6 +148,9 @@ function readBound(raw: unknown, field: string, where: string, record: Record<st
 }
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- note 是发给 Agent 的格式说明、不是界面文案（同 agent-guide.ts），不随界面语言变 */
+/** 按根着色只对会画的输出有意义（none 不画）。 */
+const COLOR_BY_KINDS: readonly OutputKind[] = OUTPUT_KINDS.filter((kind) => kind !== 'none')
+
 export const OUTPUT_WORDS: readonly OutputWord[] = [
   {
     name: 'title',
@@ -168,6 +179,39 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
       if (raw === undefined && (outputs[index] as { kind?: unknown } | undefined)?.kind === 'none')
         return { value: NONE_COLOR, problems: [] }
       return { problems: [t`输出 ${index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）`] }
+    },
+  },
+  {
+    name: 'color_by',
+    kinds: COLOR_BY_KINDS,
+    note:
+      '按根着色（可不写，要和 colors 一起给）：值是 outputs 的序号，指向的那个槽这一根的值四舍五入取整后是 colors 的下标；' +
+      '那一根没有值（NaN）或下标不在 colors 里，就用 color。不能指向自己；kind 是 none 的输出不画，不能写。' +
+      '被指向的槽什么 kind 都行，通常是一个 none 槽，脚本往里写 0、1、2…（如「比上一根高写 1，否则写 0」）',
+    read: (raw, { index, outputs }) => {
+      if (raw === undefined) return { problems: [] }
+      const item = asRecord(outputs[index])
+      if (item.kind === 'none') return { problems: [t`输出 ${index} 的 color_by 不能写：none 不画，没有颜色可按根取`] }
+      if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw >= outputs.length)
+        return {
+          problems: [t`输出 ${index} 的 color_by 要是 outputs 里某个输出的序号（0 到 ${outputs.length - 1} 的整数）`],
+        }
+      if (raw === index) return { problems: [t`输出 ${index} 的 color_by 不能指向自己`] }
+      if (item.colors === undefined) return { problems: [t`输出 ${index} 给了 color_by，还要给 colors（调色板）`] }
+      return { value: raw, problems: [] }
+    },
+  },
+  {
+    name: 'colors',
+    kinds: COLOR_BY_KINDS,
+    note: `调色板（可不写，要和 color_by 一起给）：1 到 ${MAX_PALETTE} 个 #rrggbb 的颜色。每一色在图层设置的样式页里改（只重画、不重跑脚本）`,
+    read: (raw, { index, outputs }) => {
+      if (raw === undefined) return { problems: [] }
+      if ((outputs[index] as { color_by?: unknown } | undefined)?.color_by === undefined)
+        return { problems: [t`输出 ${index} 给了 colors，还要给 color_by（按哪个槽的值取色）`] }
+      if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_PALETTE || !raw.every(isColor))
+        return { problems: [t`输出 ${index} 的 colors 要有 1 到 ${MAX_PALETTE} 个 #rrggbb 形式的颜色`] }
+      return { value: [...raw], problems: [] }
     },
   },
 ]

@@ -81,3 +81,37 @@ export const RSI_SCRIPT = {
     '}',
   ].join('\n'),
 }
+
+/** AO 涨色与跌色（调色板的两色，跌在前：下标 0 是跌，1 是涨）；单测与 e2e 共用。 */
+export const AO_DOWN = '#ef5350'
+export const AO_UP = '#26a69a'
+
+/**
+ * Awesome Oscillator：5 根与 34 根中价（高低价的中点）的简单均线之差，副图里一排柱。
+ * 隐藏槽写「比上一根高 = 1，否则 0」，柱用 color_by 指向它，调色板两色（跌色在前）。
+ */
+export const AO_SCRIPT = {
+  title: 'Awesome Oscillator',
+  overlay: false,
+  outputs: [
+    { title: 'AO', kind: 'histogram', color: AO_UP, color_by: 1, colors: [AO_DOWN, AO_UP] },
+    { title: 'Rising', kind: 'none' },
+  ],
+  source: [
+    'const medians = new Array<f64>()',
+    'let previous: f64 = NaN',
+    SIGNATURE,
+    '  medians.push((high + low) / 2.0)',
+    '  const count = medians.length',
+    '  if (count < 34) return',
+    '  let fast: f64 = 0.0',
+    '  let slow: f64 = 0.0',
+    '  for (let i = count - 5; i < count; i++) fast += medians[i]',
+    '  for (let i = count - 34; i < count; i++) slow += medians[i]',
+    '  const ao = fast / 5.0 - slow / 34.0',
+    '  out(0, ao)',
+    '  if (!isNaN(previous)) out(1, ao > previous ? 1.0 : 0.0)',
+    '  previous = ao',
+    '}',
+  ].join('\n'),
+}
