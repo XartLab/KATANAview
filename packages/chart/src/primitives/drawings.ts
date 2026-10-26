@@ -464,16 +464,18 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
 
   /** 照 TradingView：按住 Ctrl / Cmd 在空白处拖出框，松手把框里的图形加进选中。 */
   function marqueeDrag(start: Pt): PrimitiveDrag {
-    const before = [...selected]
+    // 原有的选中在真开始拖时才取：命中测试在悬停时就跑，悬停到按下之间选中可能变了（如按 Esc 清掉）。
+    let before: string[] | null = null
     return {
       move(x, y) {
+        before ??= [...selected]
         marquee = { x0: start.x, y0: start.y, x1: x, y1: y }
         redraw()
       },
       end() {
         const picked = marquee ? inMarquee(marquee) : []
         marquee = null
-        setSelection([...before, ...picked])
+        setSelection([...(before ?? selected), ...picked])
         redraw()
       },
       cancel() {

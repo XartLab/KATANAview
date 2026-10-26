@@ -120,6 +120,17 @@ test('chart-drawing-middle-click-delete', async ({ page }) => {
   expect(after).toHaveLength(1)
   expect(after[0].id).toBe(before[1].id)
 
+  // 中键点在浮在图上的编辑条上：不删压在它下面的画图（只认点在画布上的中键）。事件直接发在编辑条上，坐标给下面那条的中点，
+  // 这样不管编辑条实际停在哪，按坐标做命中测试都会命中那条线。
+  await plotClick(page, 300, 260)
+  await expect(editBar(page)).toBeVisible()
+  const lower = await plotPoint(page, 300, 260)
+  await editBar(page).evaluate((bar, point) => {
+    bar.dispatchEvent(new MouseEvent('auxclick', { button: 1, bubbles: true, clientX: point.x, clientY: point.y }))
+  }, lower)
+  await steady(page)
+  expect(await saved(page)).toHaveLength(1)
+
   // 中键点在空白处什么也不删。
   await plotClick(page, 100, 300)
   const empty = await plotPoint(page, 100, 300)

@@ -515,6 +515,18 @@ describe('多选', () => {
     expect(layer.selection()).toEqual([])
   })
 
+  it('原有的选中按开始拖时的算：悬停之后、按下之前清掉的选中不会被框选加回来', () => {
+    const { layer } = twoLines()
+    const [low, high] = layer.drawings()
+    layer.select([high.id])
+    layer.setModifiers({ ctrl: true })
+    const hit = layer.hitTest!(50, 250) // 悬停时就拿到了拖动
+    layer.select(null) // 按下之前 Esc 清掉选中
+    hit!.drag!.move(150, 320)
+    hit!.drag!.end()
+    expect(layer.selection()).toEqual([low.id])
+  })
+
   it('框选框拖动中画出来，松手就不画了', () => {
     const env = twoLines()
     env.layer.setModifiers({ ctrl: true })

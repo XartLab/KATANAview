@@ -1052,13 +1052,19 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               className="kc-chart-plot"
               data-cursor={String(settings.cursor)}
               onMouseDown={(event) => {
-                // 中键按在绘图上：不让浏览器起自动滚动（删在下面的 auxclick 里做）。
-                if (event.button === 1 && live && drawingOfHit(chartHitAt(instance.id, event.clientX, event.clientY)))
+                // 中键按在绘图上：不让浏览器起自动滚动（删在下面的 auxclick 里做）。只认点在图表画布上的，浮在上面的编辑条、工具栏不算。
+                if (
+                  event.button === 1 &&
+                  live &&
+                  event.target instanceof HTMLCanvasElement &&
+                  drawingOfHit(chartHitAt(instance.id, event.clientX, event.clientY))
+                )
                   event.preventDefault()
               }}
               onAuxClick={(event) => {
                 // 照 TradingView：鼠标中键点在画图上就删掉它（只删点中的那个；锁定的不删）。
-                if (event.button !== 1 || !live) return
+                // 只认点在图表画布上的：中键点在浮在图上的编辑条、收藏工具栏上，不删压在它下面的画图。
+                if (event.button !== 1 || !live || !(event.target instanceof HTMLCanvasElement)) return
                 const hit = chartHitAt(instance.id, event.clientX, event.clientY)
                 if (removeDrawingAtHit(instance.id, hit, settings.lockDrawings === true)) {
                   event.preventDefault()
