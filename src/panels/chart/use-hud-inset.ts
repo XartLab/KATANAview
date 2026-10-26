@@ -13,13 +13,44 @@ export function useHudInset(stack: HTMLElement | null): void {
   useEffect(() => {
     const root = stack?.parentElement?.parentElement
     if (!stack || !root) return
-    const measure = () => root.style.setProperty('--hud-inset', `${stack.offsetWidth + GAP}px`)
-    measure()
-    const observer = new ResizeObserver(measure)
+    const write = () => root.style.setProperty('--hud-inset', `${stack.offsetWidth + GAP}px`)
+    write()
+    // 写在下一帧：这里一改，主图例就变宽变窄，而图例自己也被 ResizeObserver 量着（legend-box.ts），它比卡浅，
+    // 同一轮里改了它的大小浏览器会报「ResizeObserver loop completed with undelivered notifications」。
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(write)
+    })
     observer.observe(stack)
     return () => {
+      cancelAnimationFrame(frame)
       observer.disconnect()
       root.style.removeProperty('--hud-inset')
     }
   }, [stack])
+}
+
+/** 右上角的卡离上面那块牌子的空（跟卡离绘图区顶边一样，4px）。 */
+const BELOW = 4
+
+/**
+ * 右上角的 HUD 卡让开同一个角上的牌子（#589）：状态牌（加载、补历史、断线、回放）、拿起绘图工具时的提示。
+ * 量牌子的底边（相对绘图区根节点，即牌子的父节点），加 4px 写进根节点的 --hud-clear-<name>，右上角那叠卡的顶边不高于它（panel.css），
+ * 卡排到牌子下面。牌子没了清掉。跟 useHudInset 一样不经 React 的状态。
+ */
+export function useHudClearance(element: HTMLElement | null, name: 'badges' | 'armed'): void {
+  useEffect(() => {
+    const root = element?.parentElement
+    if (!element || !root) return
+    const property = `--hud-clear-${name}`
+    const measure = () => root.style.setProperty(property, `${element.offsetTop + element.offsetHeight + BELOW}px`)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty(property)
+    }
+  }, [element, name])
 }

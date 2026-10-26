@@ -8,9 +8,11 @@ import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 // 每根一张右上角的卡写收盘价、序号，再放一张左上角的卡看它排在图例下面。断言用户看到的：卡看得见、有大小、在右上角、
 // 不压图例，字是那一根的收盘价（按引擎里的 K 线独立算），行情走一根字跟着变，指针移到旧 K 线上字换成那一根的。
 
-async function openChart(page: Page) {
+type Extra = Pick<Parameters<typeof openPanel>[1], 'settings' | 'layers'>
+
+async function openChart(page: Page, extra: Extra = {}) {
   await page.setViewportSize({ width: 900, height: 500 })
-  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 860, height: 440 })
+  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 860, height: 440, ...extra })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
@@ -102,14 +104,23 @@ const barAt = (page: Page, back: number) =>
     }
   }, back)
 
+/**
+ * 图例在指针动、行情动时重读：指针进出一次图，直到右上角的卡出来（指针事件在页面的下一帧才处理，机器忙时一次进出可能没被看到）。
+ */
+async function refreshLegend(page: Page) {
+  await expect(async () => {
+    const bar = await barAt(page, 3)
+    await page.mouse.move(bar.x, bar.y)
+    await page.mouse.move(880, 480)
+    await expect(card(page)).toBeVisible({ timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
+}
+
 test('chart-hud: 右上角出卡，读最新一根，随行情变；指针在旧 K 线上读那一根', async ({ page }) => {
   await openChart(page)
   await expect(page.locator('.kc-hud')).toHaveCount(0)
   await addHudStudy(page)
-  // 图例在指针动、行情动时重读：指针进出一次图。
-  const first = await barAt(page, 5)
-  await page.mouse.move(first.x, first.y)
-  await page.mouse.move(880, 480)
+  await refreshLegend(page)
 
   // 看得见、有大小、贴在主图右上角（价格轴左边，离顶边不远），不压主图例。
   await expect(card(page)).toBeVisible()
@@ -194,9 +205,59 @@ test('chart-hud: 右上角出卡，读最新一根，随行情变；指针在旧
 test('chart-hud: axe 没有新的违规', async ({ page }) => {
   await openChart(page)
   await addHudStudy(page)
-  const bar = await barAt(page, 5)
-  await page.mouse.move(bar.x, bar.y)
-  await page.mouse.move(880, 480)
+  await refreshLegend(page)
   await expect(card(page)).toBeVisible()
   expect(await a11yProblems(page, 'chart-hud')).toEqual([])
+})
+
+/** 页面里一个元素的矩形；不在是 null。 */
+const boxOf = (page: Page, selector: string) =>
+  page.evaluate((selector) => {
+    const box = document.querySelector(selector)?.getBoundingClientRect()
+    return box ? { left: box.left, top: box.top, right: box.right, bottom: box.bottom } : null
+  }, selector)
+
+type Box = { left: number; top: number; right: number; bottom: number }
+const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+test('chart-hud: 右上角有状态牌、绘图提示时，卡排到它们下面，不重叠', async ({ page }) => {
+  // 周线上的集群统计从逐笔建不了，角落的状态牌一直写着「先按 K 线算」（chart-cluster-statistics.spec.ts 里同一个场景）。
+  await openChart(page, {
+    settings: { timeframe: 'W' },
+    layers: [{ id: 'cs', ref: 'cluster-statistics', hidden: false }],
+  })
+  await expect(page.locator('.kc-chart-badges')).toContainText('先按 K 线算')
+  await addHudStudy(page)
+  await refreshLegend(page)
+  await expect(card(page)).toBeVisible()
+  const stack = '.kc-hud-stack.is-top-right'
+  await expect
+    .poll(async () => {
+      const [hud, badges] = [await boxOf(page, stack), await boxOf(page, '.kc-chart-badges')]
+      return hud !== null && badges !== null && !overlaps(hud, badges) && hud.top >= badges.bottom
+    })
+    .toBe(true)
+
+  // 拿起水平线（Alt+H）：右上角多一块绘图提示，卡也让开它；提示没了卡回到状态牌下面。
+  await page.locator('.kc-chart-plot').focus()
+  await page.keyboard.press('Alt+H')
+  await expect(page.locator('.kc-chart-armed')).toContainText('水平线')
+  await expect
+    .poll(async () => {
+      const [hud, armed, badges] = [
+        await boxOf(page, stack),
+        await boxOf(page, '.kc-chart-armed'),
+        await boxOf(page, '.kc-chart-badges'),
+      ]
+      return hud !== null && armed !== null && badges !== null && !overlaps(hud, armed) && !overlaps(hud, badges)
+    })
+    .toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  await expect
+    .poll(async () => {
+      const [hud, badges] = [await boxOf(page, stack), await boxOf(page, '.kc-chart-badges')]
+      return hud !== null && badges !== null && !overlaps(hud, badges)
+    })
+    .toBe(true)
 })

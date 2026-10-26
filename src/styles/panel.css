@@ -1262,8 +1262,14 @@
   max-width: calc(100% - 16px);
   pointer-events: none;
 }
+/* 右上角还有状态牌（.kc-chart-badges）与绘图提示（.kc-chart-armed）时排到它们下面：两者的底边（相对绘图区）由
+   use-hud-inset.ts 写进 --hud-clear-*，减去这一层的顶边（--hud-layer-top）就是这一层里的位置。 */
 .kc-hud-stack.is-top-right {
-  top: var(--space-1);
+  top: max(
+    var(--space-1),
+    calc(var(--hud-clear-badges, 0px) - var(--hud-layer-top, 0px)),
+    calc(var(--hud-clear-armed, 0px) - var(--hud-layer-top, 0px))
+  );
   right: var(--space-2);
   align-items: flex-end;
 }

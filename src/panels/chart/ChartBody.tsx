@@ -44,6 +44,7 @@ import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type Dr
 import { ChartHover } from './ChartHover'
 import { ChartHud } from './ChartHud'
 import { HudStack } from './HudStack'
+import { useHudClearance } from './use-hud-inset'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
@@ -845,6 +846,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
+  // 绘图工具提示在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
+  const [armedNote, setArmedNote] = useState<HTMLDivElement | null>(null)
+  useHudClearance(armedNote, 'armed')
   /** 绘图区：浮动数据窗与悬停卡相对它摆、在它上面听指针（ChartHover）。 */
   const [plotRoot, setPlotRoot] = useState<HTMLDivElement | null>(null)
   const layers = instance.config.layers
@@ -1143,7 +1147,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               ) : null}
               {live && <ChartBadges ctx={ctx} status={status} />}
               {armedName && (
-                <div className="kc-chart-armed" role="status">
+                <div className="kc-chart-armed" role="status" ref={setArmedNote}>
                   {armedName}
                   {armed?.sticky ? ' · 常驻' : ''} ·{' '}
                   {!armedTool?.kind ? '还画不了' : live ? '单击图表落点' : '有图表数据后可绘制'} · Esc 取消
@@ -1206,6 +1210,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 /** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
 function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
   const { settings } = ctx
+  // 状态牌在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  useHudClearance(root, 'badges')
   const viewNote = useViewNote(ctx.instance.id)
   const replaying = useFollowsReplay(ctx.instance.id)
   const zone = useChartZone(ctx)
@@ -1226,7 +1233,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
     )
   if (notes.length === 0 && !replaying) return null
   return (
-    <div className="kc-chart-badges" role="status">
+    <div className="kc-chart-badges" role="status" ref={setRoot}>
       <ReplayStatus panelId={ctx.instance.id} zone={zone} />
       {notes.map((note) => (
         <span key={note}>{note}</span>

@@ -96,7 +96,9 @@ describe('HUD 读数卡', () => {
   it('主图上的一层让开价格轴，左上角不归它管（排在图例里）；主图收起时不画', () => {
     const studies = [readout('a', card('top-right', 'A')), readout('b', card('top-left', 'B'))]
     const html = render(<ChartHud studies={studies} pane={pane} last />)
-    expect(html).toContain('class="kc-hud-layer is-last" style="top:0;height:300px;left:0;right:60px"')
+    expect(html).toContain(
+      'class="kc-hud-layer is-last" style="top:0;height:300px;left:0;right:60px;--hud-layer-top:0px"',
+    )
     expect(html).toContain('is-top-right')
     expect(html).not.toContain('>B<')
     expect(render(<ChartHud studies={[studies[1]]} pane={pane} last />)).toBe('')
