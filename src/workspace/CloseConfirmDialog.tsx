@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '../ui/Button'
 import { Checkbox } from '../ui/Checkbox'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
@@ -31,17 +31,23 @@ export function CloseConfirmDialog({
     setQuiet(false)
     setScope('forever')
   }
+  // 点了「关闭」还是取消（Esc、点外面、取消钮）：关上以后焦点落的地方不同，见 CloseRequest.focusAfter。只在事件里写、关上时读。
+  const confirmed = useRef(false)
+  const focusAfter = shown?.focusAfter
   const count = shown?.count ?? 0
   return (
     <ConsoleDialog
       open={request !== null}
       plain
       onOpenChange={(next) => {
-        if (!next) onCancel()
+        if (next) return
+        confirmed.current = false
+        onCancel()
       }}
       title={shown?.target === 'workspace' ? t`关闭工作区` : t`关闭面板`}
       description={t`关掉以后，面板的设置、指标与画图都没了。`}
       width={420}
+      finalFocus={focusAfter ? () => focusAfter(confirmed.current) ?? true : undefined}
     >
       <div className="k-dlg-body">
         <p>
@@ -68,8 +74,21 @@ export function CloseConfirmDialog({
           />
         )}
         <span className="k-spacer" />
-        <Button onClick={onCancel}>{t`取消`}</Button>
-        <Button variant="danger" onClick={() => onConfirm(quiet ? scope : null)}>
+        <Button
+          onClick={() => {
+            confirmed.current = false
+            onCancel()
+          }}
+        >
+          {t`取消`}
+        </Button>
+        <Button
+          variant="danger"
+          onClick={() => {
+            confirmed.current = true
+            onConfirm(quiet ? scope : null)
+          }}
+        >
           {t`关闭`}
         </Button>
       </footer>

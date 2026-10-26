@@ -4,6 +4,7 @@ import { emptyConfig } from '../src/panels/kit/config'
 import type { PanelInstance } from '../src/panels/kit/types'
 import {
   activeWorkspace,
+  addPaneWidget,
   initialWorkspaceState,
   replacePaneWidget,
   serializeWorkspaceState,
@@ -132,4 +133,45 @@ test('关工作区标签也只问一次，取消后标签还在', async ({ page 
   await dialog.getByRole('button', { name: '关闭', exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect(tabs).toHaveCount(1)
+})
+
+test('叠着几个标签的格子里，改过的面板按 Delete：取消后焦点回到它，确认关掉后焦点落到相邻的标签', async ({ page }) => {
+  // 默认工作区下方叠着几个面板的那一格（有「订单」），最后再叠一张加了 RSI 的图。存档只在还没有时放。
+  const state = initialWorkspaceState()
+  const workspace = activeWorkspace(state)
+  const stacked = workspace.layout.panes.find((item) => item.widgets.some((widget) => widget.kind === 'orders'))!
+  const before = stacked.widgets.length + 1
+  const changed = chartWidget('changed-chart', [{ id: 'l-rsi', ref: 'rsi', hidden: false }])
+  const raw = serializeWorkspaceState(addPaneWidget(state, workspace.id, stacked.id, changed))
+  await page.addInitScript(
+    ([key, value]) => {
+      if (location.protocol === 'http:' && localStorage.getItem(key) === null) localStorage.setItem(key, value)
+    },
+    [WORKSPACE_STORAGE_KEY, raw] as const,
+  )
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
+  const section = page.locator('.kc-pane', { has: page.getByRole('tab', { name: /订单/ }) })
+  const tabs = section.getByRole('tab')
+  await expect(tabs).toHaveCount(before)
+
+  const last = tabs.last()
+  await last.click()
+  await last.focus()
+  await page.keyboard.press('Delete')
+  const dialog = page.getByRole('dialog', { name: '关闭面板' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(tabs).toHaveCount(before)
+  await expect(last).toBeFocused()
+
+  await page.keyboard.press('Delete')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(tabs).toHaveCount(before - 1)
+  // 关掉的是最后一个，焦点落到新的最后一个（关掉以后的相邻标签），不是页面上
+  await expect(tabs.last()).toBeFocused()
+  await expect(tabs.last()).toHaveAttribute('aria-selected', 'true')
 })

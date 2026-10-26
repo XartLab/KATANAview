@@ -334,15 +334,21 @@ export function WorkspaceCanvas({
       onFocus: () => controller.focusPane(workspace.id, id),
       onChoose: (kind) => controller.addWidget(workspace.id, id, kind),
       onSelectTab: (index) => controller.selectWidgetTab(workspace.id, id, index),
-      onCloseTab: (index) =>
-        closing.request('panels', pane.widgets.slice(index, index + 1), () =>
-          controller.closeWidgetTab(workspace.id, id, index),
+      onCloseTab: (index, focusAfter) =>
+        closing.request(
+          'panels',
+          pane.widgets.slice(index, index + 1),
+          () => controller.closeWidgetTab(workspace.id, id, index),
+          focusAfter,
         ),
       onMaximize: () => controller.maximizePane(workspace.id, id),
-      onClose: () =>
+      onClose: (focusAfter) =>
         pane.widgets.length > 1
-          ? closing.request('panels', pane.widgets.slice(pane.activeWidgetIndex, pane.activeWidgetIndex + 1), () =>
-              controller.closeWidgetTab(workspace.id, id, pane.activeWidgetIndex),
+          ? closing.request(
+              'panels',
+              pane.widgets.slice(pane.activeWidgetIndex, pane.activeWidgetIndex + 1),
+              () => controller.closeWidgetTab(workspace.id, id, pane.activeWidgetIndex),
+              focusAfter,
             )
           : closing.request('panels', pane.widgets, () => controller.closePane(workspace.id, id)),
       onRename: (name) => {
