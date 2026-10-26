@@ -1363,6 +1363,61 @@
   font-weight: 600;
 }
 
+/* 加载中（Loading / LoadingBoundary）：骨架照 states.md 的加载态：bg-200 条、line-200 细边、点阵纹理，不脉冲不转圈。
+   点阵是 pixel.md / DotMatrix 的 4px 实、2px 空方点（交叉的两组条纹用 mask 求交），不另画一套。
+   出过骨架的内容用 gentle 从 2px 模糊揭示（参照 Kobra Skeleton 的 --reveal-blur 2px，2026-10-26；时长曲线不用它的 400ms）。 */
+.k-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--space-3);
+}
+.k-loading-line {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  height: 12px;
+  background: var(--bg-200);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+.k-loading-line::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--line-200);
+  opacity: 0.6;
+  -webkit-mask-image:
+    repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px),
+    repeating-linear-gradient(0deg, #000 0 4px, transparent 4px 6px);
+  mask-image:
+    repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px),
+    repeating-linear-gradient(0deg, #000 0 4px, transparent 4px 6px);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.k-loading-content {
+  min-width: 0;
+}
+.k-loading-content.is-fill {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.k-loading-content.is-reveal {
+  animation: k-loading-reveal var(--dur-gentle) var(--ease-gentle);
+}
+@keyframes k-loading-reveal {
+  from {
+    filter: blur(2px);
+  }
+  to {
+    filter: none;
+  }
+}
+
 /* 差异视图（#1070，DefinitionDiff）：统一视图。行高 24 = 点阵条 4 实 2 空的四个周期，换行时条不断拍。
    删除行：淡红底 div-neg-100 + 左 3px 点阵条（div-neg）；新增行：淡绿底 div-pos-100 + 左 3px 实心（div-pos）。点阵条不用斜纹：斜纹是 L4 告警的警示条纹。
    装订线的 −/+ 用 ink-100，不上红绿：红字压在 div-neg-100 上只有约 3.7:1，达不到 AA 4.5:1；红绿由底色和左条承担，符号本身是不靠颜色的线索。
