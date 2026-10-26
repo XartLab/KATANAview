@@ -142,7 +142,7 @@ import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
 // linked=off：服务连着、数据源一个都没连；search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
 // 选品种照应用一样换面板的品种；不开时只把请求记下来。
 // settingsDock=on：面板请求打开设置（ctx.openSettings / toggleSettings）时真的在面板右边停靠出设置栏（跟应用里同一个组件 DockLayout），不开时什么也不做。
-// 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
+// 主体照应用一样包在错误边界里；window.harnessCrash 为真（或是面板 id 的列表）时主体渲染时抛错（测错误边界）。
 // 联动组内同步（十字线、时间）要两张图：peer 是第二个面板的覆盖项（JSON：symbol、settings、group），面板 id 是 harness2，
 // 画在 #pane2；sync 是同步开关的初始值（JSON，例：{"crosshair":true}），运行中用 panelHarness.setSync 改。
 // 两个面板之间走宿主的 link 通道（跟应用同一份 createLinkBus），谁跟谁一组、开关开没开在这里定。
@@ -905,7 +905,7 @@ function Harness({ init }: { init: PanelInit }) {
   const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
   const body = (
     <PanelBoundary resetKey={state}>
-      <Crash>
+      <Crash id={init.id}>
         <Body ctx={ctx} />
       </Crash>
     </PanelBoundary>
@@ -972,9 +972,10 @@ function Search({
   )
 }
 
-/** 测面板出错用：window.harnessCrash 为真时，面板主体渲染时抛错（错误边界接住，只这个面板显示错误）。 */
-function Crash({ children }: { children: ReactNode }) {
-  if ((window as { harnessCrash?: boolean }).harnessCrash) throw new Error('测试台让面板抛的错')
+/** 测面板出错用：window.harnessCrash 为真（所有面板）或是面板 id 的列表（只这几个）时，面板主体渲染时抛错（错误边界接住，只这个面板显示错误）。 */
+function Crash({ id, children }: { id: string; children: ReactNode }) {
+  const crash = (window as { harnessCrash?: boolean | string[] }).harnessCrash
+  if (crash === true || (Array.isArray(crash) && crash.includes(id))) throw new Error('测试台让面板抛的错')
   return children
 }
 

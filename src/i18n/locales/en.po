@@ -954,6 +954,10 @@ msgstr "Value"
 msgid "偏宽"
 msgstr "wide range"
 
+#: src/ui/StaleNote.tsx
+msgid "停在 {time} · {reason}"
+msgstr "Stopped at {time} · {reason}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
 msgstr "Stop"
@@ -1115,6 +1119,7 @@ msgstr "Sources: {0}"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/run-center/run-center-model.ts
+#: src/workspace/PanelBoundary.tsx
 msgid "出错"
 msgstr "Faulted"
 
@@ -4569,6 +4574,10 @@ msgstr "This list needs the dataset {0}, provided by \"{1}\". Turn it on in the 
 msgid "这个浏览器不支持系统通知"
 msgstr "This browser does not support system notifications"
 
+#: src/workspace/PanelBoundary.tsx
+msgid "这个面板出错了"
+msgstr "This panel hit an error"
+
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"
 msgstr "This tool fetches no data"
@@ -4725,6 +4734,10 @@ msgstr "Rename…"
 #: src/panels/screener/ScreenNameDialog.tsx
 msgid "重命名筛选方案"
 msgstr "Rename screen"
+
+#: src/workspace/PanelBoundary.tsx
+msgid "重新加载"
+msgstr "Reload"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "重置"

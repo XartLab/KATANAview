@@ -32,10 +32,20 @@ import {
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
-import { CAPABILITY_IDS, type ServedSource, type ServiceClock, type SourceInfo } from '@katanaview/market/wire'
+import {
+  CAPABILITY_IDS,
+  WireError,
+  type ReasonCode,
+  type ServedSource,
+  type ServiceClock,
+  type SourceInfo,
+} from '@katanaview/market/wire'
 import type { SourceAdapter } from '../sources.ts'
 
 export const SIM_SOURCE_ID = 'sim'
+
+/** 数据集取不到的原因（线上的原因码，见 wire/protocol）。 */
+export type SimFault = { reason: { code: ReasonCode; text: string } | null }
 
 /** 只给 K 线的数据源缺的这几项（逐笔、盘口、盘口历史，和由它们算出来的）；测试车道的 barsOnly 用（#970）。 */
 const BARS_ONLY_MISSING = ['trades', 'tradeQuotes', 'liquidations', 'depth', 'depthHistory', 'volumeAtPrice'] as const
@@ -87,7 +97,14 @@ const barsOnlyFeed = (full: NonNullable<ServedSource['feed']>): NonNullable<Serv
  * barsOnly：同一个 sim 数据源，只留 K 线——能力声明如实写缺逐笔与盘口，数据源对象上也没有对应的方法。
  * 只有测试车道开得出来（dev/lanes.ts），用来走「数据源只有 K 线」的流程（J01 第 5 步）。
  */
-export function simAdapter({ barsOnly = false }: { barsOnly?: boolean } = {}): SourceAdapter {
+export function simAdapter({
+  barsOnly = false,
+  fault,
+}: {
+  barsOnly?: boolean
+  /** 测试车道让数据集取不到：reason 是 null 时照常取，否则每次 query 都抛这个原因（测「一格坏了留着最后的画面」，决策记录 0037）。 */
+  fault?: SimFault
+} = {}): SourceAdapter {
   const info = simSourceInfo({ barsOnly })
   return {
     info: () => info,
@@ -95,8 +112,12 @@ export function simAdapter({ barsOnly = false }: { barsOnly?: boolean } = {}): S
       feed: barsOnly ? barsOnlyFeed(resampled(clock)) : resampled(clock),
       directory: async () => loadSimDirectory(clock),
       subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, clock),
-      query: (dataset, params) =>
-        isSimCnPool(dataset)
+      query: (dataset, params) => {
+        if (fault?.reason) {
+          const { code, text } = fault.reason
+          throw new WireError('source_error', text, { code, text })
+        }
+        return isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params)
           : isSimCnChanges(dataset)
             ? querySimCnChanges(clock, dataset, params)
@@ -106,7 +127,8 @@ export function simAdapter({ barsOnly = false }: { barsOnly?: boolean } = {}): S
                 ? querySimCnSnapshot(clock, params)
                 : isSimCnDragonTiger(dataset)
                   ? querySimCnDragonTiger(clock, dataset, params)
-                  : querySimDataset(clock, dataset, params),
+                  : querySimDataset(clock, dataset, params)
+      },
     }),
   }
 }

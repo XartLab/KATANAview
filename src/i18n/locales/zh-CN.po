@@ -954,6 +954,10 @@ msgstr "值"
 msgid "偏宽"
 msgstr "偏宽"
 
+#: src/ui/StaleNote.tsx
+msgid "停在 {time} · {reason}"
+msgstr "停在 {time} · {reason}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
 msgstr "停止"
@@ -1115,6 +1119,7 @@ msgstr "出处：{0}"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/run-center/run-center-model.ts
+#: src/workspace/PanelBoundary.tsx
 msgid "出错"
 msgstr "出错"
 
@@ -4569,6 +4574,10 @@ msgstr "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开�
 msgid "这个浏览器不支持系统通知"
 msgstr "这个浏览器不支持系统通知"
 
+#: src/workspace/PanelBoundary.tsx
+msgid "这个面板出错了"
+msgstr "这个面板出错了"
+
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"
 msgstr "这份工具没有取数"
@@ -4725,6 +4734,10 @@ msgstr "重命名…"
 #: src/panels/screener/ScreenNameDialog.tsx
 msgid "重命名筛选方案"
 msgstr "重命名筛选方案"
+
+#: src/workspace/PanelBoundary.tsx
+msgid "重新加载"
+msgstr "重新加载"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "重置"
