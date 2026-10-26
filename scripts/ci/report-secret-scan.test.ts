@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { renderBody, summarize } from './report-secret-scan.mjs'
 
-const SECRET = 'sk_live_ThisValueMustNeverAppearInTheIssue'
+const SECRET = 'LEAK-secret-1'
 const findings = [
   {
     RuleID: 'stripe-access-token',
