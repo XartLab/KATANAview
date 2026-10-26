@@ -3,7 +3,15 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { parseScript } from './definition'
 import { compileScript, runScript } from './engine'
-import { AO_SCRIPT, BOLLINGER_SCRIPT, ENGULFING_SCRIPT, PIVOTS_SCRIPT, RSI_SCRIPT } from './golden-scripts'
+import {
+  AO_SCRIPT,
+  BOLLINGER_SCRIPT,
+  ENGULFING_SCRIPT,
+  PAINT_SCRIPT,
+  PIVOTS_SCRIPT,
+  RSI_SCRIPT,
+  SESSIONS_SCRIPT,
+} from './golden-scripts'
 import { BAR_FIELDS } from './protocol'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -118,5 +126,28 @@ describe('金样例脚本', () => {
       null,
       null,
     ])
+  })
+
+  it('时段：UTC 0 到 8 点下标 0、8 到 13 点 1、13 到 21 点 2，21 点之后空', async () => {
+    const hours = [0, 7, 8, 12, 13, 20, 21, 23]
+    const out = new Float64Array(hours.length * BAR_FIELDS)
+    hours.forEach((hour, index) => out.set([(24 * 5 + hour) * 3_600_000 + 59_000, 1, 1, 1, 1, 1], index * BAR_FIELDS))
+    const check = parseScript(JSON.stringify(SESSIONS_SCRIPT))
+    if (!check.ok) throw new Error(check.problems.join('; '))
+    const compiled = await compileScript(check.definition.source)
+    if (!compiled.ok) throw new Error(compiled.error)
+    const [session] = runScript(compiled.module, out, 1, new Float64Array())
+    expect(Array.from(session).map((v) => (Number.isNaN(v) ? null : v))).toEqual([0, 0, 1, 1, 2, 2, null, null])
+  })
+
+  it('涂色：收在 20 根均线之上 0、之下 1，正好相等和不够 20 根不写', async () => {
+    const closes = [...Array.from({ length: 19 }, () => 10), 10, 12, 8, 10]
+    const [paint] = await run(PAINT_SCRIPT, closes, [])
+    const cells = Array.from(paint).map((v) => (Number.isNaN(v) ? null : v))
+    expect(cells.slice(0, 19)).toEqual(Array.from({ length: 19 }, () => null))
+    // 第 20 根：10 等于均线，不写；第 21 根 12 在均线之上；第 22 根 8 在均线之下；第 23 根 10 与均线（约 10）几乎相等：只看之上或之下。
+    expect(cells[19]).toBeNull()
+    expect(cells[20]).toBe(0)
+    expect(cells[21]).toBe(1)
   })
 })

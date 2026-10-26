@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { splitReply } from '../reply-tools'
 import { scriptGuide } from './agent-guide'
-import { DEFINITION_WORDS, OUTPUT_WORDS } from './definition'
+import { DEFINITION_WORDS, OUTPUT_KINDS, OUTPUT_WORDS } from './definition'
 import { compileScript, runScript } from './engine'
 import { BAR_FIELDS } from './protocol'
 
@@ -35,5 +35,11 @@ describe('给 Agent 的指标脚本说明', () => {
       expect(guide, `词 ${word.name} 没写进说明`).toContain(`- ${word.name}`)
       expect(guide, `词 ${word.name} 的说明没写进说明`).toContain(word.note)
     }
+  })
+
+  it('每种 kind 说明里都写了，background、paint 的语义也在', () => {
+    const guide = scriptGuide()
+    for (const kind of OUTPUT_KINDS) expect(guide, `kind ${kind} 没写进说明`).toContain(kind)
+    expect(guide).toContain('序号大的盖住序号小的')
   })
 })

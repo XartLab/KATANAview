@@ -13,7 +13,14 @@ import {
   PIVOT_HIGH,
   PIVOT_LOW,
   PIVOTS_SCRIPT,
+  PAINT_ABOVE,
+  PAINT_BELOW,
+  PAINT_SCRIPT,
   RSI_SCRIPT,
+  SESSION_ASIA,
+  SESSION_LONDON,
+  SESSION_NEW_YORK,
+  SESSIONS_SCRIPT,
 } from './golden-scripts'
 import { formatValue, inputValues, studyInputs, toOutput } from './study'
 
@@ -486,5 +493,101 @@ describe('输出平移 offset → 引擎', () => {
     const output = toOutput(definition, [new Float64Array([1]), new Float64Array([2])])
     expect(output.plots.map((plot) => plot.offset)).toEqual([26, 26])
     expect(output.bands).toHaveLength(1)
+  })
+})
+
+describe('按根背景 background 与 K 线涂色 paint → 引擎', () => {
+  const NaN_ = Number.NaN
+  const make = (kinds: string[], offsets: (number | undefined)[] = []) =>
+    parsed({
+      title: 't',
+      outputs: kinds.map((kind, index) => ({
+        title: `S${index}`,
+        kind,
+        colors: index % 2 === 0 ? ['#ff0000', '#00ff00', '#0000ff'] : ['#111111', '#222222'],
+        ...(offsets[index] === undefined ? {} : { offset: offsets[index] }),
+      })),
+      source: 'x',
+    })
+  // 0、1、2 取调色板；NaN 不涂；5 与 -1 越界不涂；1.4 取整是 1；-0.4 取整是 0。
+  const column = new Float64Array([0, 1, 2, NaN_, 5, -1, 1.4, -0.4])
+  const expected = ['#ff0000', '#00ff00', '#0000ff', null, null, null, '#00ff00', '#ff0000']
+
+  it('background：按根背景，NaN 与越界不涂，值四舍五入取整当下标；不画线、不带 plots', () => {
+    const output = toOutput(make(['background']), [column])
+    expect(output.backgrounds).toEqual(expected)
+    expect(output.plots).toEqual([])
+    expect(output.marks).toBeUndefined()
+  })
+
+  it('paint：K 线涂色（marks.barColors），同样的规则；不带背景', () => {
+    const output = toOutput(make(['paint']), [column])
+    expect(output.marks?.barColors).toEqual(expected)
+    expect(output.backgrounds).toBeUndefined()
+    expect(output.plots).toEqual([])
+  })
+
+  it('几个槽同一根都有值时序号大的盖住序号小的；序号大的没有值的那根，序号小的照旧', () => {
+    const first = new Float64Array([0, 0, 0, NaN_])
+    const second = new Float64Array([1, NaN_, 9, 0])
+    for (const kind of ['background', 'paint']) {
+      const output = toOutput(make([kind, kind]), [first, second])
+      const rows = kind === 'background' ? output.backgrounds : output.marks?.barColors
+      // 第 0 根：序号 1 的调色板是 #111111、#222222，值 1 取 #222222 盖住序号 0 的 #ff0000；第 2 根序号 1 越界，序号 0 的留着。
+      expect(rows, kind).toEqual(['#222222', '#ff0000', '#ff0000', '#111111'])
+    }
+  })
+
+  it('background 与 paint 互不相干：一份声明里各一个', () => {
+    const output = toOutput(make(['background', 'paint']), [new Float64Array([0, 1]), new Float64Array([1, 0])])
+    expect(output.backgrounds).toEqual(['#ff0000', '#00ff00'])
+    expect(output.marks?.barColors).toEqual(['#222222', '#111111'])
+  })
+
+  it('与别的输出一起：marker 的 dots 与 barColors 同在 marks 里', () => {
+    const mixed = parsed({
+      title: 't',
+      outputs: [
+        { title: 'M', kind: 'marker', color: '#999999' },
+        { title: 'P', kind: 'paint', colors: ['#ff0000'] },
+      ],
+      source: 'x',
+    })
+    const output = toOutput(mixed, [new Float64Array([3, NaN_]), new Float64Array([0, 0])])
+    expect(output.marks?.dots).toHaveLength(1)
+    expect(output.marks?.barColors).toEqual(['#ff0000', '#ff0000'])
+  })
+
+  it('offset：序号加 offset，挪出 [0, 根数) 的丢掉（跟 marker 同一段逻辑）；没有被挪到的根不涂', () => {
+    const short = new Float64Array([0, 1, 2, 0])
+    const shifted = (offset: number) => toOutput(make(['background', 'paint'], [offset, offset]), [short, short])
+    expect(shifted(1).backgrounds).toEqual([null, '#ff0000', '#00ff00', '#0000ff'])
+    expect(shifted(-1).backgrounds).toEqual(['#00ff00', '#0000ff', '#ff0000', null])
+    expect(shifted(-1).marks?.barColors).toEqual(['#222222', null, '#111111', null])
+    expect(shifted(9).backgrounds).toEqual([null, null, null, null])
+    expect(shifted(-9).marks?.barColors).toEqual([null, null, null, null])
+  })
+
+  it('样式页：每色一个 color_<i>_<j> 参数，没有 color_<i>，改了就用新颜色', () => {
+    const def = make(['background', 'paint'])
+    const keys = studyInputs(def).map((input) => input.key)
+    expect(keys).toEqual(['color_0_0', 'color_0_1', 'color_0_2', 'color_1_0', 'color_1_1'])
+    const recolored = toOutput(def, [new Float64Array([0, 2]), new Float64Array([1, 0])], {
+      palettes: [
+        ['#aaaaaa', '#bbbbbb', '#cccccc'],
+        ['#dddddd', '#eeeeee'],
+      ],
+    })
+    expect(recolored.backgrounds).toEqual(['#aaaaaa', '#cccccc'])
+    expect(recolored.marks?.barColors).toEqual(['#eeeeee', '#dddddd'])
+  })
+
+  it('金样例：时段背景按 UTC 小时，K 线涂色两色', () => {
+    const sessions = parsed(SESSIONS_SCRIPT)
+    const output = toOutput(sessions, [new Float64Array([0, 1, 2, NaN_])])
+    expect(output.backgrounds).toEqual([SESSION_ASIA, SESSION_LONDON, SESSION_NEW_YORK, null])
+    expect(studyInputs(sessions).map((input) => input.key)).toEqual(['color_0_0', 'color_0_1', 'color_0_2'])
+    const paint = toOutput(parsed(PAINT_SCRIPT), [new Float64Array([0, 1, NaN_])])
+    expect(paint.marks?.barColors).toEqual([PAINT_ABOVE, PAINT_BELOW, null])
   })
 })

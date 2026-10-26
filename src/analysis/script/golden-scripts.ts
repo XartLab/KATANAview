@@ -215,3 +215,50 @@ export const PIVOTS_SCRIPT = {
     '}',
   ].join('\n'),
 }
+
+/** 交易时段的三色（单测与 e2e 共用）：亚洲、伦敦、纽约。竖条底色是实色（调色板只收 #rrggbb），所以取深一点的颜色，不压住 K 线。 */
+export const SESSION_ASIA = '#2d3a6b'
+export const SESSION_LONDON = '#1f5c4a'
+export const SESSION_NEW_YORK = '#6b3a2d'
+
+/**
+ * 交易时段背景：按 UTC 的小时分三段，亚洲 0 到 8、伦敦 8 到 13、纽约 13 到 21，各涂一色（下标 0、1、2），21 点到 24 点不涂。
+ * 时间是毫秒的 Unix 时间戳，脚本只用它算小时。
+ */
+export const SESSIONS_SCRIPT = {
+  title: 'Sessions',
+  overlay: true,
+  outputs: [{ title: 'Session', kind: 'background', colors: [SESSION_ASIA, SESSION_LONDON, SESSION_NEW_YORK] }],
+  source: [
+    SIGNATURE,
+    '  const hour = <i32>(Math.floor(time / 3600000.0) % 24.0)',
+    '  if (hour < 8) out(0, 0.0)',
+    '  else if (hour < 13) out(0, 1.0)',
+    '  else if (hour < 21) out(0, 2.0)',
+    '}',
+  ].join('\n'),
+}
+
+/** K 线按 20 均线涂色的两色（调色板：下标 0 收在均线上，1 收在均线下；单测与 e2e 共用）。 */
+export const PAINT_ABOVE = '#00e5ff'
+export const PAINT_BELOW = '#ff9100'
+
+/** K 线涂色：收盘价在 20 根简单均线之上涂 PAINT_ABOVE（下标 0），之下涂 PAINT_BELOW（下标 1），不够 20 根或正好相等不涂。 */
+export const PAINT_SCRIPT = {
+  title: 'Paint Bars',
+  overlay: true,
+  outputs: [{ title: 'Paint', kind: 'paint', colors: [PAINT_ABOVE, PAINT_BELOW] }],
+  source: [
+    'const closes = new Array<f64>()',
+    SIGNATURE,
+    '  closes.push(close)',
+    '  const count = closes.length',
+    '  if (count < 20) return',
+    '  let sum: f64 = 0.0',
+    '  for (let i = count - 20; i < count; i++) sum += closes[i]',
+    '  const mean = sum / 20.0',
+    '  if (close > mean) out(0, 0.0)',
+    '  else if (close < mean) out(0, 1.0)',
+    '}',
+  ].join('\n'),
+}

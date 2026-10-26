@@ -334,9 +334,16 @@ describe('输出平移 offset', () => {
   const line = { title: 'L', kind: 'line', color: '#123456' }
 
   it('每种会画的输出都能用：读出 offset，原样保留（-500 到 500 的整数，0 也行）', () => {
-    for (const kind of ['line', 'step', 'histogram', 'columns', 'circles', 'marker'])
+    for (const kind of ['line', 'step', 'histogram', 'columns', 'circles', 'marker', 'background', 'paint'])
       for (const offset of [-500, -5, 0, 26, 500]) {
-        const result = check(outputs({ ...line, kind, offset }))
+        const result = check(
+          outputs({
+            ...line,
+            kind,
+            offset,
+            ...(kind === 'background' || kind === 'paint' ? { colors: ['#112233'] } : {}),
+          }),
+        )
         expect(result.ok && result.definition.outputs[0], `${kind} ${offset}`).toMatchObject({ kind, offset })
       }
   })
@@ -350,7 +357,7 @@ describe('输出平移 offset', () => {
     for (const offset of [501, -501, 1.5, '3', null, Number.NaN])
       expect(problems(outputs({ ...line, offset }))[0], String(offset)).toBe('输出 0 的 offset 要是 -500 到 500 的整数')
     expect(problems(outputs({ title: 'n', kind: 'none', offset: -2 }))).toEqual([
-      '输出 0 的 offset 不能写：kind 是 none，这个词只用于 line、step、histogram、columns、circles、marker',
+      '输出 0 的 offset 不能写：kind 是 none，这个词只用于 line、step、histogram、columns、circles、marker、background、paint',
     ])
   })
 
@@ -371,5 +378,67 @@ describe('输出平移 offset', () => {
     expect(problems(pair({ offset: 1.5 }, { offset: 2 }), { fills: [fill] })).toEqual([
       '输出 0 的 offset 要是 -500 到 500 的整数',
     ])
+  })
+})
+
+describe('按根背景 background 与 K 线涂色 paint', () => {
+  const check = (list: object[]) => parseScript(JSON.stringify({ ...ok, outputs: list }))
+  const problems = (list: object[]) => {
+    const result = check(list)
+    return result.ok ? [] : result.problems
+  }
+  const palette = ['#112233', '#445566']
+
+  it('只给 colors 就合规：color 可以不写，读出来是占位灰；每种最多 8 色', () => {
+    for (const kind of ['background', 'paint']) {
+      const result = check([{ title: 'P', kind, colors: palette }])
+      expect(result.ok && result.definition.outputs[0], kind).toEqual({
+        title: 'P',
+        kind,
+        color: '#808080',
+        colors: palette,
+      })
+    }
+    const eight = Array.from({ length: 8 }, (_, index) => `#00000${index}`)
+    expect(problems([{ title: 'P', kind: 'paint', colors: eight }])).toEqual([])
+  })
+
+  it('写了 color 也收（不画线，用不上）', () => {
+    expect(problems([{ title: 'P', kind: 'background', color: '#123456', colors: palette }])).toEqual([])
+  })
+
+  it('没给 colors 报错并点名输出与字段', () => {
+    for (const kind of ['background', 'paint'])
+      expect(problems([{ title: 'P', kind }]), kind).toEqual([
+        `输出 0 的 kind 是 ${kind}，要给 colors（调色板，1 到 8 个颜色）`,
+      ])
+  })
+
+  it('colors 不合规：空、超过 8 色、不是 #rrggbb', () => {
+    const nine = Array.from({ length: 9 }, (_, index) => `#00000${index}`)
+    for (const colors of [[], nine, ['red'], 'x'])
+      expect(problems([{ title: 'P', kind: 'paint', colors }])[0], JSON.stringify(colors)).toBe(
+        '输出 0 的 colors 要有 1 到 8 个 #rrggbb 形式的颜色',
+      )
+  })
+
+  it('color_by 写在这两种上报错（它们自己的值就是下标），shape、position、text 也不行', () => {
+    for (const kind of ['background', 'paint']) {
+      const list = [
+        { title: 'P', kind, colors: palette, color_by: 1 },
+        { title: 'H', kind: 'none' },
+      ]
+      expect(problems(list), kind).toEqual([
+        `输出 0 的 color_by 不能写：kind 是 ${kind}，这个词只用于 line、step、histogram、columns、circles、marker`,
+      ])
+      expect(problems([{ title: 'P', kind, colors: palette, shape: 'label' }])[0], kind).toContain('shape 不能写')
+    }
+  })
+
+  it('别的 kind 上 colors 仍要和 color_by 成对', () => {
+    expect(problems([{ title: 'L', kind: 'line', color: '#123456', colors: palette }])[0]).toBe(
+      '输出 0 给了 colors，还要给 color_by（按哪个槽的值取色）',
+    )
+    expect(problems([{ title: 'N', kind: 'none', colors: palette }])[0]).toContain('colors 不能写')
   })
 })

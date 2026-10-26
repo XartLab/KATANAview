@@ -3,7 +3,7 @@ import type { Bar } from '@katanaview/chart'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { runInWorker } from './client'
-import { AO_DOWN, AO_SCRIPT, AO_UP, RSI_SCRIPT } from './golden-scripts'
+import { AO_DOWN, AO_SCRIPT, AO_UP, PAINT_SCRIPT, RSI_SCRIPT, SESSIONS_SCRIPT } from './golden-scripts'
 import { scriptStudy, subscribeScriptOutputs } from './study'
 
 // vi.mock 换掉 Worker 的客户端，数它被调了几次；靠模块替换，不能在共用 worker 里跑（vite.config.ts 的 ISOLATED）。
@@ -76,5 +76,26 @@ describe('只改颜色不重跑脚本', () => {
     const recolored = def.compute(bars, { color_0_0: '#0000ff', color_0_1: '#ffff00' }, { tick: 0, visible: null })
     expect(recolored.plots[0].colors).toEqual([AO_UP, '#ffff00', '#0000ff', '#ffff00', '#ffff00'])
     expect(runInWorker).toHaveBeenCalledTimes(1)
+  })
+
+  it('改背景与涂色的调色板：Worker 不再被调，按新颜色画', async () => {
+    vi.mocked(runInWorker).mockResolvedValue({ ok: true, outputs: [new Float64Array([0, 1, 2, Number.NaN, 1])] })
+    const settle = async (script: object) => {
+      const def = scriptStudy(JSON.stringify(script))!
+      const done = settled()
+      def.compute(bars, {}, { tick: 0, visible: null })
+      await done
+      return def
+    }
+    const sessions = await settle(SESSIONS_SCRIPT)
+    const paint = await settle(PAINT_SCRIPT)
+    expect(runInWorker).toHaveBeenCalledTimes(2)
+    const first = sessions.compute(bars, {}, { tick: 0, visible: null })
+    expect(first.backgrounds?.[3]).toBeNull()
+    const recolored = sessions.compute(bars, { color_0_1: '#123456' }, { tick: 0, visible: null })
+    expect(recolored.backgrounds?.[1]).toBe('#123456')
+    const painted = paint.compute(bars, { color_0_0: '#abcdef' }, { tick: 0, visible: null })
+    expect(painted.marks?.barColors?.[0]).toBe('#abcdef')
+    expect(runInWorker).toHaveBeenCalledTimes(2)
   })
 })
