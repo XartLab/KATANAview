@@ -8,8 +8,8 @@ import {
 } from '@assistant-ui/react'
 import { Trans } from '@lingui/react/macro'
 import { splitReply } from '../../analysis/reply-tools'
-import { Markdown } from '../../ui/Markdown'
 import type { AssistantCustom } from './chat-messages'
+import { ReplyText } from './ReplyText'
 import { ScriptCard } from './ScriptCard'
 import { ToolCard } from './ToolCard'
 import { ToolStep } from './ToolStep'
@@ -37,7 +37,7 @@ export function ChatTurn() {
 function Text({ text }: TextMessagePartProps) {
   return splitReply(text).map((segment, index) =>
     segment.kind === 'text' ? (
-      <Markdown key={index} className="kc-chat-text" text={segment.text} />
+      <ReplyText key={index} text={segment.text} />
     ) : segment.kind === 'tool' ? (
       <ToolCard key={index} source={segment.source} check={segment.check} />
     ) : segment.kind === 'script' ? (

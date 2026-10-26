@@ -9,7 +9,6 @@ import { localService } from './connections/local-service'
 import { clockMessage } from './connections/clock'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
 import { startServiceFeeds } from './connections/service-feeds'
-import { TRADE_LOCK_KEY } from '@katanaview/execution'
 import { createBrowserLedger } from './ledger/browser'
 import { createLinkBridge, openLinkChannel } from './panels/kit/link-bridge'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
@@ -75,7 +74,6 @@ const syncWindow = (event: StorageEvent) => {
   if (event.key === WORKSPACE_STORAGE_KEY) controller.receiveArchive(event.newValue)
   if (event.key === TEMPLATE_STORAGE_KEY) controller.receiveTemplates()
   if (event.key === PREFS_STORAGE_KEY) controller.receivePrefs()
-  if (event.key === TRADE_LOCK_KEY) controller.execution.refreshLock()
 }
 window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))

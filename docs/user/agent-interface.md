@@ -80,7 +80,7 @@ k.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } }
 - 一格是 `{ panels: [{ kind, symbol?, group?, title? }, …] }`，1 到 8 个面板，多个就是同一格里的标签。`kind` 取 `catalog()` 里的，
   `group` 是联动组 `A`、`B`、`C`、`D`。同一联动组只能写一个品种，组里没写品种的面板也看它。
 - 一次分割是 `{ split: 'row' | 'column', ratio?, children: [甲, 乙] }`：`row` 左右分、`column` 上下分，`ratio` 是第一格占的比例（0.1 到 0.9，默认 0.5）。
-- 最多 16 格。`name` 改工作区的名字；`sync` 是联动组还同步什么（`interval`、`crosshair`、`time`、`drawings`，true / false）。
+- 最多 16 格。`name` 改工作区的名字；`sync` 是联动组还同步什么（`interval`、`crosshair`、`time`，true / false）。画图同步不在这里，用户在绘图栏「同步绘图」里选。
 
 ```js
 // 「帮我搭一个复盘台」：左边自选，右边上图表、下盘口，三格同一联动组
@@ -173,7 +173,7 @@ k.pending()          // 等人在顶栏「待确认」里接受
 
 - 订单类型 `market`、`limit`、`stop`、`stop_limit`（`price` 是限价，`stopPrice` 是触发价）；可带止盈 `takeProfit`、止损 `stopLoss`（括号单，一边成交另一边撤）。
 - **Agent 只能提交待确认的订单。** 它不进台账、不进场所；人接受时锁、账户、场所、校验全重新过一遍。Agent 不能直接下单、改单、撤单，不能开关交易锁，不能开回放账户。
-- 交易锁上时 `submit` 被拒（`code: 'locked'`）。账户要有场所：现在只有回放账户（`source: 'replay'`）能下单；手工、导入账户只记已经发生的事，被拒（`code: 'venue'`）。
+- 交易锁上时，增加敞口的 `submit` 被拒（`code: 'locked'`），减仓的可以提交。账户要有场所：现在只有回放账户（`source: 'replay'`）能下单；手工、导入账户只记已经发生的事，被拒（`code: 'venue'`）。
 - 成交、手续费进台账，订单表、交易表、持仓表读的是同一份。
 
 ## 规矩

@@ -13,7 +13,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Panels（面板、终端与小组件） | 78 | 33 | 25 | 13 | 5 | 2 |
-| 2. Charting（图表） | 70 | 6 | 35 | 15 | 12 | 2 |
+| 2. Charting（图表） | 70 | 7 | 35 | 14 | 12 | 2 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 21 | 5 | 9 | 7 | 0 | 0 |
 | 4. Alerts and notifications（告警与通知） | 16 | 5 | 2 | 9 | 0 | 0 |
 | 5. Trading（交易） | 9 | 0 | 1 | 1 | 7 | 0 |
@@ -23,8 +23,8 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 | 0 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 13 | 28 | 52 | 3 |
-| 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 7 | 4 | 2 |
-| **合计** | **414** | **60** | **94** | **117** | **104** | **39** |
+| 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 5 | 6 | 4 | 2 |
+| **合计** | **414** | **61** | **95** | **115** | **104** | **39** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -202,9 +202,9 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C43 | Drawing tools：Lines, Channels and Pitchforks（17） | 画线组 1/9（趋势线、射线、水平/垂直/十字线、平行线、回归、通道、各种叉子） | 部分 | 绘图栏「线条 · 通道」17 个都能画（线条 9、通道 4、干草叉 4，`drawings.ts`）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C44 | Fibonacci and Gann（15） | 画线组 2/9（斐波那契 11 种、江恩 4 种） | 部分 | 绘图栏「斐波那契」15 个都能画（斐波那契 11、江恩 4）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C45 | Chart Patterns, Elliott Waves and Cycles（14） | 画线组 3/9（谐波形态、艾略特、周期线） | 部分 | 绘图栏「形态 · 艾略特」14 个都能画（形态 6、艾略特 5、周期 3）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C46 | Forecasting, Volume-Based and Ranges（12） | 画线组 4/9（多空仓位、预测、锚定 VWAP、FRVP、价格/日期区间、测量等） | 部分 | 多头 / 空头仓位、仓位预测、K 线形态、扇区、锚定 VWAP、固定范围与锚定成交量分布、价格范围、日期范围、测量能画；幽灵行情（变长）没接；「区间轮廓与 TPO」「动态 POC」「CVD 相关性」「ZigZag TPO」「标尺」仍是只有入口，画不了；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C47 | Freehand（3） | 画线组 5/9（Brush、Highlighter、Path） | 没有 | 有入口：画笔 1 个按钮，画不了 | [#688] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C48 | Shapes and Curves（9） | 画线组 6/9（矩形、旋转矩形、椭圆、圆、三角、折线、弧、曲线） | 部分 | 矩形、旋转矩形、圆、椭圆、三角形、弧、曲线、双曲线 8 个能画；折线、路径（变长）没接；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#688] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C46 | Forecasting, Volume-Based and Ranges（12） | 画线组 4/9（多空仓位、预测、锚定 VWAP、FRVP、价格/日期区间、测量等） | 部分 | 多头 / 空头仓位、仓位预测、K 线形态、扇区、锚定 VWAP、固定范围与锚定成交量分布、价格范围、日期范围、测量能画；Ghost feed（逐点单击、双击结束）能画；「区间轮廓与 TPO」「动态 POC」「CVD 相关性」「ZigZag TPO」「标尺」仍是只有入口，画不了；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
+| C47 | Freehand（3） | 画线组 5/9（Brush、Highlighter、Path） | 有 | 绘图栏「形状」组：画笔、荧光笔按住拖动画，路径逐点单击、双击结束（`drawings.ts`）；还没有样式设置、磁吸、Shift 约束 | — | https://openmarket.xyz/learn/charting/drawing-tools |
+| C48 | Shapes and Curves（9） | 画线组 6/9（矩形、旋转矩形、椭圆、圆、三角、折线、弧、曲线） | 部分 | 矩形、旋转矩形、圆、椭圆、三角形、弧、曲线、双曲线 8 个能画；折线（逐点单击、双击结束，点回第一个顶点封闭）能画；路径归在 Freehand 一行；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#688] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C49 | Arrows（17） | 画线组 7/9（箭头标记与风格化箭头） | 部分 | 箭头、箭头标记、上 / 下箭头标 4 个能画（另有上 / 下箭头标记）；风格化箭头、左右箭头标没有；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C50 | Text, Notes and Labels（10） | 画线组 8/9（文本、便签、标注、价格标签、图片等） | 没有 | 有入口：文本 1 个按钮，画不了 | [#689] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C51 | Emoji（2） | 画线组 9/9（Emoji 与 Icon 标签） | 没有 | 无 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
@@ -588,7 +588,7 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | U02 | 名为 "Hyperliquid View"、"Calls"、"Go live" 的面板 | 三个面板（现行文档、博客、条款都没有这三个名字；最接近 HL 地址叠加与 Top Callers） | 没有 | 有入口：目录「工具」下只剩「Hyperliquid 视图」，是未实装卡（`catalog.ts`），还差数据；「喊单」「直播」用户 2026-10-25 定不做，已从目录删掉（#1005） | [#170] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/privacy |
 | U03 | 下单面板 / 订单类型 / 图上拖单 / 止盈止损编辑（现行 Wallet 与 Brokerage Execution） | 下单界面（条款只写执行方式与费用，没有界面文档） | 部分 | 目录「下单面板」已实装（#253）：市价、限价、止损、止损限价，数量，随单设止盈止损，只对回放账户，经 Execution Gateway；图上也能下单、拖单、编辑止盈止损（回放交易时：买卖条、「+」菜单、右键「交易」、委托线与持仓线），数量框 orderQty 是图上下单的数量；工具条「交易面板」在非回放交易时仍只显示「连接您的交易账户」；OpenMarket 的下单界面文档里没有，字段是照 TradingView 的做法 | [#170] | https://openmarket.xyz/terms |
 | U04 | 旧版 Kiyotaka 预测市场交易 | 旧文档的预测市场下单（YES/NO、Limit/Market、Positions、Privy 钱包、地区限制；现行已无） | 等后端 | 差预测市场数据与钱包 | [#170] | https://kiyotaka.ai/user-guides/execution/first-trade ；https://www.kiyotaka.ai/user-guides/execution/best-practices.md ；https://www.kiyotaka.ai/user-guides/execution/creating-wallet.md ；https://www.kiyotaka.ai/user-guides/execution/restricted-jurisdictions.md |
-| U05 | Screener（kScreener） | 筛选器（2025-10 博客与旧文档：四种视图、分类、官方筛选器、Hub；现行 /learn 已无） | 没有 | 有入口：目录「研究 › 选股」未实装 | [#170] | https://openmarket.xyz/blog/kscreener-khubs-launch ；https://www.kiyotaka.ai/user-guides/core/k-screener.md |
+| U05 | Screener（kScreener） | 筛选器（2025-10 博客与旧文档：四种视图、分类、官方筛选器、Hub；现行 /learn 已无） | 部分 | 目录「研究 › 筛选器」做了加密的（#705）：筛选条、方案、列组合、导出、送进自选；没有四种视图、分类、官方筛选器与 Hub | [#170] | https://openmarket.xyz/blog/kscreener-khubs-launch ；https://www.kiyotaka.ai/user-guides/core/k-screener.md |
 | U06 | Dashboard（旧 Kiyotaka 小组件仪表盘） | 旧仪表盘（价量、OI 与资金费率、强平、CVD、板块、Coinbase 溢价、CME OI；现行没有） | 没有 | 无 | [#170] | https://www.kiyotaka.ai/user-guides/core/dashboard.md |
 | U07 | Liquidations 全市场矩形树图 | 强平树图（Total/Long/Short，1h–1w；现行没有） | 等后端 | 差全市场强平数据 | [#170] | https://www.kiyotaka.ai/user-guides/core/liquidations.md |
 | U08 | 旧图表界面元素 | 旧图表元素（Go To Date、Go To Latest、Screenshot 分享、延迟监测与时区、Tour、Release Notes、Chat、8 图；现行未写） | 部分 | 截图（下载 PNG，无分享链接）、回到最新（引擎按钮、Alt+Shift+→）、时区设置有；转到日期有（日期 + 时刻、自定义区间、Alt+G，另有图下方区间快捷键）；没有延迟监测、导览、更新说明、聊天；多图最多 16 格 | [#170] | https://docs.kiyotaka.ai/user-guides/core/chart |

@@ -3,6 +3,7 @@
 // src/window/drawings/ColorPanel.tsx（自定义颜色）改写，取自 28b5ede（2026-10-22）。
 // 以及 templates.ts（每个工具一份模板列表、按名字排序；工具的默认样式在每次改样式时记下）改写。
 // 改动：OpenTrader 存在它自己的 kv 里；这里存进个人偏好（跟账户走，所有工作区、所有图共用），修改只经 DrawingToolAction。
+// 收藏条的位置与横竖照 favorite-tools.ts（取自 28b5ede）的 pos 改写：OpenTrader 的 kv 换成这里；它没有横竖，竖放是 #912 要的。
 
 import type { DrawingStyle } from '@katanaview/chart'
 
@@ -23,17 +24,30 @@ export type DrawingToolPrefs = {
   customColors: string[]
   /** 编辑条被拖到哪（相对图的绘图区左上角，像素）；null 是还没拖过，在绘图区上方正中。所有图共用一个位置（OpenTrader 也是一个）。 */
   barPos: { left: number; top: number } | null
+  /** 收藏条被拖到哪（相对绘图区左上角，像素）；null 是还没拖过，在默认位置（左上）。所有图共用。 */
+  favoritesPos: { left: number; top: number } | null
+  /** 收藏条竖着放（#912）。 */
+  favoritesVertical: boolean
 }
 
 export type DrawingToolAction =
   | { type: 'addCustomColor'; color: string }
   | { type: 'setBarPos'; pos: { left: number; top: number } }
+  | { type: 'setFavoritesPos'; pos: { left: number; top: number } }
+  | { type: 'setFavoritesVertical'; vertical: boolean }
   | { type: 'saveTemplate'; kind: string; template: DrawingTemplate }
   | { type: 'deleteTemplate'; kind: string; name: string }
   | { type: 'saveKindDefault'; kind: string; style: DrawingStyle }
   | { type: 'clearKindDefault'; kind: string }
 
-export const EMPTY_DRAWING_TOOLS: DrawingToolPrefs = { customColors: [], barPos: null, templates: {}, kindDefaults: {} }
+export const EMPTY_DRAWING_TOOLS: DrawingToolPrefs = {
+  customColors: [],
+  barPos: null,
+  favoritesPos: null,
+  favoritesVertical: false,
+  templates: {},
+  kindDefaults: {},
+}
 
 const HEX = /^#[0-9a-f]{6}$/i
 
@@ -86,6 +100,8 @@ export function decodeDrawingTools(value: unknown): DrawingToolPrefs {
       .map((color) => color.toUpperCase())
       .slice(-MAX_CUSTOM_COLORS),
     barPos: decodePos(raw.barPos),
+    favoritesPos: decodePos(raw.favoritesPos),
+    favoritesVertical: raw.favoritesVertical === true,
     templates: decodeTemplates(raw.templates),
     kindDefaults: decodeKindDefaults(raw.kindDefaults),
   }
@@ -108,6 +124,13 @@ export function applyDrawingToolAction(prefs: DrawingToolPrefs, action: DrawingT
       if (!pos || (pos.left === prefs.barPos?.left && pos.top === prefs.barPos.top)) return prefs
       return { ...prefs, barPos: pos }
     }
+    case 'setFavoritesPos': {
+      const pos = decodePos(action.pos)
+      if (!pos || (pos.left === prefs.favoritesPos?.left && pos.top === prefs.favoritesPos.top)) return prefs
+      return { ...prefs, favoritesPos: pos }
+    }
+    case 'setFavoritesVertical':
+      return action.vertical === prefs.favoritesVertical ? prefs : { ...prefs, favoritesVertical: action.vertical }
     case 'saveTemplate': {
       const name = action.template.name.trim().slice(0, MAX_TEMPLATE_NAME)
       if (name === '') return prefs

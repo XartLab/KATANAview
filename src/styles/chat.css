@@ -345,6 +345,71 @@
   display: flex;
   gap: 6px;
 }
+/* 提问卡（#1071）：可聚焦，焦点环照全站；换题时内容整段从右边横移进来（snappy），像镜头推到下一格（gamefeel §1 舞台），
+   第一题不动。方向固定向前：答完与先跳过都是往后走。 */
+.kc-chat-request {
+  overflow-x: clip;
+}
+.kc-chat-request:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-chat-request-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kc-chat-request-step.is-moved {
+  animation: kc-chat-request-step var(--dur-snappy) var(--ease-snappy);
+}
+@keyframes kc-chat-request-step {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.kc-chat-request-count {
+  font-variant-numeric: tabular-nums;
+}
+.kc-chat-request-actions.is-list {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.kc-chat-request-actions.is-list .kc-chat-request-choice {
+  justify-content: flex-start;
+  height: 30px;
+  font-weight: 500;
+}
+.kc-chat-request-choice {
+  gap: 8px;
+}
+/* 选中态（键盘选了、还没按回车）：键位标实心 signal-orange，行底提亮、边加深；点一下就直接回答，所以选中只在键盘上出现。 */
+.kc-chat-request-choice[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--ink-100);
+}
+.kc-chat-request-choice[aria-pressed='true'] .kc-chat-request-key {
+  border-color: var(--signal-orange);
+  background: var(--signal-orange);
+  color: var(--bg-000);
+}
+.k-btn.pri .kc-chat-request-key {
+  border-color: transparent;
+  background: var(--bg-100);
+  color: var(--ink-100);
+}
+.kc-chat-request-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kc-chat-request-hint {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
 @keyframes kc-chat-rise {
   from {
     opacity: 0;
