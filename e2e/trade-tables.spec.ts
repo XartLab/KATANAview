@@ -87,7 +87,6 @@ test('trade-tables-empty: 没有账户时账户表给两个入口，其余表只
     await openPanel(page, { kind, symbol: null, connect: false, width: 760, height: 320 })
     await expect(page.getByRole('heading', { name: hint })).toBeVisible()
     await expect(page.locator('.kc-panel-state').getByRole('button')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /^(补录成交|导入 CSV)/ })).toHaveCount(0)
     await expect(grid(page)).toHaveCount(0)
   }
   await openPanel(page, { kind: 'accounts', symbol: null, connect: false, width: 760, height: 320 })

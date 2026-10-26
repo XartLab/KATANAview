@@ -61,12 +61,13 @@ test('首屏没有账户：账户格给补录和导入两个入口，仓位格�
   const positions = main.getByRole('region', { name: /^仓位/ })
 
   await expect(accounts.getByRole('heading', { name: '还没有账户', exact: true })).toBeVisible()
-  await expect(accounts.locator('.kc-panel-state').getByRole('button')).toHaveCount(2)
-  await expect(accounts.getByRole('button', { name: /^补录成交/ })).toBeVisible()
-  await expect(accounts.getByRole('button', { name: /^导入 CSV/ })).toBeVisible()
+  // 工具条上另有「补录成交」图标按钮，所以只数空态那一块里的
+  const accountsState = accounts.locator('.kc-panel-state')
+  await expect(accountsState.getByRole('button')).toHaveCount(2)
+  await expect(accountsState.getByRole('button', { name: '补录成交…' })).toBeVisible()
+  await expect(accountsState.getByRole('button', { name: '导入 CSV…' })).toBeVisible()
 
   const hint = positions.getByRole('heading', { name: '还没有账户，先在账户面板补录成交或导入 CSV' })
   await expect(hint).toBeVisible()
   await expect(positions.locator('.kc-panel-state').getByRole('button')).toHaveCount(0)
-  await expect(positions.getByRole('button', { name: /^(补录成交|导入 CSV)/ })).toHaveCount(0)
 })
