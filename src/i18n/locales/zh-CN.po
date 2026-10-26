@@ -806,6 +806,10 @@ msgstr "使用上偏差"
 msgid "使用下偏差"
 msgstr "使用下偏差"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "例：核对持仓"
+msgstr "例：核对持仓"
+
 #: src/panels/chart/drawing-text.ts
 msgid "便签内容"
 msgstr "便签内容"
@@ -847,6 +851,7 @@ msgstr "值"
 msgid "偏宽"
 msgstr "偏宽"
 
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
 msgstr "停止"
@@ -854,6 +859,10 @@ msgstr "停止"
 #: src/shell/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "停止原因"
+msgstr "停止原因"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止引擎"
@@ -985,6 +994,10 @@ msgstr "最高"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "最高价"
 msgstr "最高价"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "写进引擎的干预日志；不填也能停，引擎记「未填」。"
+msgstr "写进引擎的干预日志；不填也能停，引擎记「未填」。"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
@@ -1120,6 +1133,10 @@ msgstr "加筛选条件"
 msgid "加载中"
 msgstr "加载中"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "动作"
+msgstr "动作"
+
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "动态 POC"
 msgstr "动态 POC"
@@ -1175,6 +1192,14 @@ msgstr "占用"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "历史缓存上限"
 msgstr "历史缓存上限"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "原因"
+msgstr "原因"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "原因（可不填）"
+msgstr "原因（可不填）"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "原始"
@@ -1395,6 +1420,10 @@ msgstr "周"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "周期"
 msgstr "周期"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "命令行"
+msgstr "命令行"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1849,6 +1878,10 @@ msgstr "带宽算法"
 msgid "带宽设置"
 msgstr "带宽设置"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "干预记录"
+msgstr "干预记录"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "平"
 msgstr "平"
@@ -1918,6 +1951,10 @@ msgstr "引擎会撤掉没成交的入场单，然后停下。已经挂在交易
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
 msgstr "引擎已确认停止（{at}）。交易所上的止损仍在。"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎未提供"
+msgstr "引擎未提供"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
@@ -2163,9 +2200,17 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 msgid "搜索快捷键"
 msgstr "搜索快捷键"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "撤回放宽申请"
+msgstr "撤回放宽申请"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "收盘价"
 msgstr "收盘价"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "收紧限额"
+msgstr "收紧限额"
 
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "收藏条菜单"
@@ -2179,6 +2224,10 @@ msgstr "收藏的绘图工具"
 #: src/shell/CustomSourcesPane.tsx
 msgid "改"
 msgstr "改"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "改参数"
+msgstr "改参数"
 
 #. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
@@ -2207,6 +2256,10 @@ msgstr "改这个条件"
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "改这个绘图的样式、文字、坐标和按周期显示。"
 msgstr "改这个绘图的样式、文字、坐标和按周期显示。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "改配置"
+msgstr "改配置"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键"
@@ -2509,6 +2562,10 @@ msgstr "条件单类型"
 #: src/panels/screener/ConditionDialog.tsx
 msgid "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
 msgstr "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "来源"
+msgstr "来源"
 
 #: src/ui/Cite.tsx
 msgid "来源：{label}"
@@ -3059,6 +3116,10 @@ msgstr "现金"
 msgid "用途"
 msgstr "用途"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "申请放宽限额"
+msgstr "申请放宽限额"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "界面语言"
 msgstr "界面语言"
@@ -3122,6 +3183,10 @@ msgstr "确认删除「{0}」？"
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
 msgstr "确认后经执行网关下单；一键交易打开后不再弹这一步。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "确认放宽限额"
+msgstr "确认放宽限额"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "离开输入框时保存"
@@ -3200,6 +3265,10 @@ msgstr "等引擎"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "策略库"
 msgstr "策略库"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "策略恢复"
+msgstr "策略恢复"
 
 #: src/connections/engine.ts
 msgid "策略报了 {errors} 个错误"
@@ -3575,6 +3644,10 @@ msgstr "角度线的颜色"
 msgid "解锁"
 msgstr "解锁"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "解除停止"
+msgstr "解除停止"
+
 #. placeholder {0}: filled(prices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0}"
@@ -3895,6 +3968,10 @@ msgid "还没有回放账户"
 msgstr "还没有回放账户"
 
 #: src/panels/run-center/RunCenterBody.tsx
+msgid "还没有干预"
+msgstr "还没有干预"
+
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/tape/tape-summary.ts
 msgid "还没有成交"
 msgstr "还没有成交"
@@ -4131,6 +4208,10 @@ msgstr "隐藏收藏条"
 #: src/ui/Cite.tsx
 msgid "非官方"
 msgstr "非官方"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "面板"
+msgstr "面板"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"

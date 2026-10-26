@@ -5,7 +5,6 @@ import {
   createReplayRegistry,
   type EngineHost,
   type EngineSnapshot,
-  type EngineStopResult,
   type EngineView,
 } from '@katanaview/market/wire'
 import { describe, expect, it } from 'vite-plus/test'
@@ -42,7 +41,7 @@ const SNAPSHOT: EngineSnapshot = {
   interventions: null,
 }
 
-function setup(stop: () => Promise<EngineStopResult> = async () => ({ ok: true })) {
+function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
   let push: (view: EngineView) => void = () => {}
   const host: EngineHost = {
     watch(on) {
@@ -91,6 +90,18 @@ describe('createEngineStore', () => {
     const failed = setup(async () => ({ ok: false, message: '引擎桥没有连上' }))
     expect(await failed.store.stop()).toEqual({ ok: false, message: '引擎桥没有连上' })
     expect(failed.store.get().stop).toEqual({ status: 'failed', at: T0, message: '引擎桥没有连上' })
+  })
+
+  it('停止原因（#708）经服务交给引擎：去掉首尾空白，没填、只有空白的不带', async () => {
+    const reasons: (string | undefined)[] = []
+    const { store } = setup(async (reason) => {
+      reasons.push(reason)
+      return { ok: true }
+    })
+    await store.stop(' 交易锁 ')
+    await store.stop('   ')
+    await store.stop()
+    expect(reasons).toEqual(['交易锁', undefined, undefined])
   })
 
   it('服务没配引擎：停止不记成「未确认」', async () => {

@@ -9,7 +9,7 @@ import { CATALOG_ITEMS } from '../catalog'
 import type { PanelContext } from '../kit/types'
 import { isBuilt, specFor } from '../registry'
 import { RunCenterBody } from './RunCenterBody'
-import { catalogRows, planRows, recentFills, subtract, workingOrders } from './run-center-model'
+import { catalogRows, planRows, recentFills, recentInterventions, subtract, workingOrders } from './run-center-model'
 import { runCenterSpec } from './spec'
 
 // 运行中心（#409）的结构：没有引擎时的空态、计划卡上的止损与「已上移」、挂单只列没完结的、停止没确认时写明。
@@ -174,6 +174,38 @@ describe('运行中心', () => {
     const html = render({ ...connected(), stop: { status: 'failed', at: NOW, message: '引擎桥没有连上' } })
     expect(html).toContain('引擎未确认停止')
     expect(html).toContain('引擎桥没有连上')
+  })
+
+  it('干预记录（#708）：引擎没带写「引擎未提供」，不在面板里造；带了空的写「还没有干预」', () => {
+    const missing = render(connected())
+    expect(missing).toContain('干预记录')
+    expect(missing).toContain('引擎未提供')
+    expect(recentInterventions(SNAPSHOT)).toBeNull()
+    const none = render(connected({ ...SNAPSHOT, interventions: [] }))
+    expect(none).toContain('还没有干预')
+    expect(none).not.toContain('引擎未提供')
+  })
+
+  it('干预记录：一行一条，时间 / 动作 / 来源 / 原因，最近的在前；认不得的动作原样写', () => {
+    const snapshot: EngineSnapshot = {
+      ...SNAPSHOT,
+      interventions: [
+        { recordedAt: NOW - 60_000, action: 'stop', source: 'panel', reason: '核对持仓' },
+        { recordedAt: NOW - 30_000, action: 'resume', source: 'cli', reason: '核对完成' },
+        { recordedAt: null, action: 'something_new', source: 'panel', reason: 'panel stop (未填)' },
+      ],
+    }
+    expect(recentInterventions(snapshot)?.map((row) => row.reason)).toEqual([
+      'panel stop (未填)',
+      '核对完成',
+      '核对持仓',
+    ])
+    const html = render(connected(snapshot))
+    for (const head of ['时间', '动作', '来源', '原因']) expect(html).toContain(`<th>${head}</th>`)
+    expect(html).toMatch(/<td>停止<\/td><td>面板<\/td><td class="kc-run-reason-cell">核对持仓<\/td>/)
+    expect(html).toMatch(/<td>解除停止<\/td><td>命令行<\/td><td class="kc-run-reason-cell">核对完成<\/td>/)
+    expect(html).toContain('<td>something_new</td>')
+    expect(html).not.toContain('引擎未提供')
   })
 
   it('等信号的策略：写「等信号」和「平」，不认领没打计划标签的单', () => {
