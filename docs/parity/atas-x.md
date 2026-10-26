@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 38 | 36 | 223 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 39 | 36 | 222 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 10 | 26 | 33 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **232** | **192** | **365** | **191** | **2** |
+| **合计** | **982** | **233** | **192** | **364** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -247,7 +247,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 35 | Trades Track | 成交轨迹（KB 正文为空，参数未核） | 没有 | 建议不做：闭源、KB 无正文 | [#171] | [KB](https://help.atas.net/en/support/solutions/articles/72000614819-trades-track) |
 | 36 | Unfinished Auction | 未完成拍卖 | 部分 | 指标 unfinished-auction：Bid/Ask 过滤、线宽、最近几个会话；缺告警 | [#831] | [`Technical/UnfinishedAuction.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/UnfinishedAuction.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602495) |
 | 37 | Volume | 成交量柱（输入 Volume/Ticks/Ask/Bid；位置 Up/Middle/Down） | 部分 | 指标 volume：涨跌着色量柱 + 均线；缺 Ticks/Ask/Bid 输入、Delta 着色、过滤、阈值线、告警、金额显示 | [#859] | [`Technical/Volume.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Volume.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602498) |
-| 38 | Volume Bar Range Ratio | 量/幅比 | 没有 | 有入口：指标库「量程比」（volume-bar-range-ratio，没有算法） | [#614] | [`Technical/VBRR.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VBRR.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602499) |
+| 38 | Volume Bar Range Ratio | 量/幅比 | 有 | 指标 volume-bar-range-ratio：副图画每根柱的成交量 ÷ (高 − 低)，一字柱沿用上一根（照源码） | [#614] | [`Technical/VBRR.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VBRR.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602499) |
 | 39 | Volume On The Chart | 图上成交量（8.0.14 绘于其他对象之上） | 部分 | 指标库条目没有算法；样式 › 成交量 + 成交量高度 在主图底部画量柱 | [#859] | [`Technical/VolumeOnChart.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VolumeOnChart.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000619334) |
 | 40 | Volume Per Trade | 每笔均量 | 有 | 指标 volume-per-trade | — | [`Technical/VolumePerTrade.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VolumePerTrade.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000619357) |
 | 41 | Volume profile & TPO | 成交量轮廓/TPO（Profile/TPO/TPO and Volume Profile/Profile over TPO；周期 M1…Monthly/Custom；8 种数据类型；POC 7 类；VA 线/区；TPO Letters/Blocks、Sub Period split/merge、Single Prints、IB；8.0.14 三角/方块 TPO） | 部分 | 指标 volume-profile-tpo（Profile、M1–月、买卖/总量/Delta/笔数、价值区、POC 与延伸线）+ 图表类型 TPO（字母/色块、拆开、IB）；缺组合模式、Custom 周期、其余数据与 POC 类型、Single Prints | [#830] | [KB](https://help.atas.net/en/support/solutions/articles/72000602305-volume-profile-tpo) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
