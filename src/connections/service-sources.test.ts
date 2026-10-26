@@ -127,6 +127,23 @@ describe('能力声明变成数据源', () => {
     })
   })
 
+  it('行情类能力报 disconnected 时数据源标成 offline（带服务给的原因）；只有账户断了不算', () => {
+    const down = (ids: readonly CapabilityId[]): SourceInfo => {
+      const base = info()
+      const capabilities = { ...base.capabilities }
+      for (const id of ids) capabilities[id] = { ok: false, reason: { code: 'disconnected', text: `${id} 断了` } }
+      return { ...base, capabilities }
+    }
+    const r = rig([info()])
+    const sources = createServiceSources({ link: r.transport.link })
+    sources.set([down(['bars', 'quotes'])])
+    expect(sources.get('service:sim')?.offline).toBe('bars 断了')
+    sources.set([down(['account'])])
+    expect(sources.get('service:sim')?.offline).toBeUndefined()
+    sources.set([info()])
+    expect(sources.get('service:sim')?.offline).toBeUndefined()
+  })
+
   it('只提供表格、没有 K 线的数据源不算行情源：不进 list()，在 infos() 里，表经 query(id) 取', async () => {
     const tables = info(['bars', 'directory', 'quotes'], { id: 'tables', datasets: simDatasetSpecs() })
     const r = rig([info(), tables])

@@ -46,6 +46,18 @@ function missingOf(info: SourceInfo): Partial<Record<CapabilityId, string>> {
   return missing
 }
 
+// 账户与交易有自己的通道与提示（#405），这里只看行情类能力。
+const NOT_MARKET: readonly CapabilityId[] = ['account', 'trading']
+
+/** 服务到交易所的行情连接断了没有：行情类能力里有一项报 disconnected 就是断了，返回服务给的原因。 */
+function offlineOf(info: SourceInfo): string | undefined {
+  for (const id of Object.keys(info.capabilities) as CapabilityId[]) {
+    const capability = info.capabilities[id]
+    if (!NOT_MARKET.includes(id) && capability?.reason?.code === 'disconnected') return capability.reason.text
+  }
+  return undefined
+}
+
 /** 服务的回放时钟参数：前端的 Replay 里服务用得上的那几项（服务端的校验是严格的，多一个字段就拒）。 */
 export const clockParams = (replay: Replay) => ({
   session: replay.session,
@@ -99,6 +111,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
 
   const build = (info: SourceInfo, options: RemoteOptions = {}, extra: Partial<DataSource> = {}): DataSource => {
     const remote = remoteFor(info, options) as ServedSource & { feed: Datafeed }
+    const offline = offlineOf(info)
     return {
       id: `${SERVICE_PREFIX}${info.id}`,
       venues: info.venues,
@@ -116,6 +129,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
       directory: remote.directory ?? (() => Promise.reject(new Error(missingOf(info).directory ?? NO_DIRECTORY))),
       subscribeQuotes: remote.subscribeQuotes ?? (() => () => {}),
       missing: missingOf(info),
+      ...(offline === undefined ? {} : { offline }),
       ...(info.replayHistory ? { replayHistory: info.replayHistory } : {}),
       ...extra,
     }

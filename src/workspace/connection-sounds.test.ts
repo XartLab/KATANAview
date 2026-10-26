@@ -93,7 +93,7 @@ function fakeConnections() {
   }
   let service: LocalServiceState = { status: 'connected', version: '0.1.0' }
   let link: ServiceLinkState = { status: 'up', version: '0.1.0' }
-  const source = {
+  const source: DataSource = {
     id: 'service:binance',
     venues: ['binance'],
     name: '币安（本机服务）',
@@ -101,17 +101,23 @@ function fakeConnections() {
     note: '',
     state: 'ready',
   } as Partial<DataSource> as DataSource
+  let listed: readonly DataSource[] = [source]
   const monitor: LocalServiceMonitor = { get: () => service, endpoint: () => null, subscribe, refresh() {} }
   return {
     deps: {
       monitor,
       link: { state: () => link, subscribe },
-      sources: { list: () => [source], subscribe },
+      sources: { list: () => listed, subscribe },
       now: () => Date.now(),
     },
     /** 行情通道断了（数据源卡片变黄）或又连上。 */
     setLink(up: boolean) {
       link = up ? { status: 'up', version: '0.1.0' } : { status: 'retrying', message: '本机服务已断开' }
+      notify()
+    },
+    /** 本机链路好好的，服务到交易所的行情断了（服务的能力声明报 disconnected）或又连上。 */
+    setUpstream(up: boolean) {
+      listed = [up ? source : { ...source, offline: '币安行情连接断开，正在重连' }]
       notify()
     },
     setService(next: LocalServiceState) {
@@ -167,6 +173,20 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
     vi.advanceTimersByTime(2_000)
     net.setLink(true)
     expect(audio.tones).toBe(9)
+    vi.advanceTimersByTime(FLAP_WINDOW_MS)
+    expect(audio.tones).toBe(12)
+    stop()
+  })
+
+  it('本机链路好好的、交易所的行情断了：也响断开音，恢复后补一声连接音', async () => {
+    const audio = countTones()
+    const { followConnectionSounds, createConsoleController } = await load()
+    const net = fakeConnections()
+    const stop = followConnectionSounds(createConsoleController(memory()), net.deps)
+    net.setUpstream(false)
+    expect(audio.tones).toBe(9)
+    vi.advanceTimersByTime(FLAP_WINDOW_MS)
+    net.setUpstream(true)
     vi.advanceTimersByTime(FLAP_WINDOW_MS)
     expect(audio.tones).toBe(12)
     stop()
