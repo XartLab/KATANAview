@@ -4,21 +4,24 @@
 // 周期合成（withResample）从前端搬到这里：模拟市场能算任意周期的桶，所以声明全都原生（intervals: 'all'），包装透传、行为不变。
 // 复权（#460）：照真实数据源的做法，在服务里由不复权价加复权因子按比例算（withAdjustment），因子是模拟的除权事件算出来的。
 // 数据集（#441）：一张确定性的模拟「涨跌排行」（sim.movers，@katanaview/market/sim 的 dataset.ts），分析层与浏览器测试拿它当夹具；是模拟，不是真实数据。
-// 模拟 A 股的涨停四池（#627，cn-pools.ts）、板块行情与涨跌分布（#629，cn-boards.ts）和真实源同编号，A 股看板与浏览器测试用。
+// 模拟 A 股的涨停四池（#627，cn-pools.ts）、板块行情与涨跌分布（#629，cn-boards.ts）、盘口异动（#630，cn-changes.ts）和真实源同编号，A 股看板与浏览器测试用。
 
 import { withAdjustment, withResample } from '@katanaview/market'
 import {
   createSimFeed,
+  isSimCnChanges,
   isSimCnBoards,
   isSimCnPool,
   isSimCnSnapshot,
   loadSimDirectory,
+  querySimCnChanges,
   querySimCnBoards,
   querySimCnPool,
   querySimCnSnapshot,
   querySimDataset,
   SIM_EPOCH,
   SIM_VENUES,
+  simCnChangesSpecs,
   simCnBoardSpecs,
   simFactors,
   simCnPoolSpecs,
@@ -54,7 +57,13 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
     firstTime: SIM_EPOCH,
     state: 'ready',
     capabilities,
-    datasets: [...simDatasetSpecs(), ...simCnPoolSpecs(), ...simCnBoardSpecs(), ...simCnSnapshotSpecs()],
+    datasets: [
+      ...simDatasetSpecs(),
+      ...simCnPoolSpecs(),
+      ...simCnBoardSpecs(),
+      ...simCnSnapshotSpecs(),
+      ...simCnChangesSpecs(),
+    ],
   }
 }
 
@@ -85,11 +94,13 @@ export function simAdapter({ barsOnly = false }: { barsOnly?: boolean } = {}): S
       query: (dataset, params) =>
         isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params)
-          : isSimCnBoards(dataset)
-            ? querySimCnBoards(clock, dataset, params)
-            : isSimCnSnapshot(dataset)
-              ? querySimCnSnapshot(clock, params)
-              : querySimDataset(clock, dataset, params),
+          : isSimCnChanges(dataset)
+            ? querySimCnChanges(clock, dataset, params)
+            : isSimCnBoards(dataset)
+              ? querySimCnBoards(clock, dataset, params)
+              : isSimCnSnapshot(dataset)
+                ? querySimCnSnapshot(clock, params)
+                : querySimDataset(clock, dataset, params),
     }),
   }
 }

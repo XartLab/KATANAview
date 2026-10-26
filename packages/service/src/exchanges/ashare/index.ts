@@ -5,14 +5,16 @@
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒、同花顺 1 秒加抖动。
 //   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）；
 //   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）；
+//   全市场盘口异动 cn.changes（changes.ts，东方财富 getAllStockChanges，#630）。
 //   板块行情 cn.boards 与涨跌分布 cn.breadth（boards.ts，东方财富 clist、getTopicZDFenBu、ulist.np，#629）。
 //   按交易日取的（四池、涨停原因）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
-// 这一版不给：逐笔、盘口、回放（以后各自一票）；龙虎榜、异动这些数据集各自一票（#626）。
+// 这一版不给：逐笔、盘口、回放（以后各自一票）；龙虎榜这些数据集各自一票（#626）。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
 import {
   CAPABILITY_IDS,
   CN_ADJUST_FACTORS,
+  CN_CHANGES,
   CN_BOARDS,
   CN_BREADTH,
   CN_DERIVED,
@@ -29,6 +31,7 @@ import { withAdjustment, withHistoryCache, type BarsRequest, type HistoryCache }
 import type { SourceAdapter } from '../../sources.ts'
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
+import { changesSpec, createChanges } from './changes.ts'
 import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { startDailyArchive, type DailyJob } from './daily.ts'
 import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
@@ -127,7 +130,7 @@ export function ashareInfo(): SourceInfo {
           },
         }),
       )
-      .concat(reasonsSpec(), ashareDatasetSpecs(), factorsSpec(), boardsSpecs()),
+      .concat(reasonsSpec(), ashareDatasetSpecs(), factorsSpec(), changesSpec(), boardsSpecs()),
   }
 }
 
@@ -155,6 +158,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   const eastmoney = createEastmoney(eastmoneyProvider, endpoints.eastmoneyKline)
   const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
   const pools = createPools(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now, archive })
+  const changes = createChanges(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now })
   const boards = createBoards(eastmoneyProvider, {
     topicUrl: endpoints.eastmoneyTopic,
     clistUrl: endpoints.eastmoneyClist,
@@ -221,6 +225,12 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
       if (isMarketDataset(dataset)) return datasets.query(dataset, params)
       if (dataset === CN_ADJUST_FACTORS.id) return factors.query(params)
+      if (dataset === CN_CHANGES.id) {
+        const parsed = CN_CHANGES.params.safeParse(params)
+        if (!parsed.success)
+          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+        return withReason(() => changes.query(parsed.data.types, signal))
+      }
       if (dataset === CN_BOARDS.id) {
         const parsed = CN_BOARDS.params.safeParse(params)
         if (!parsed.success)
