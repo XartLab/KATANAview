@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 38 | 36 | 223 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 38 | 37 | 222 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 10 | 26 | 33 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **232** | **192** | **365** | **191** | **2** |
+| **合计** | **982** | **232** | **193** | **364** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -229,7 +229,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 17 | Delta Strength | Delta 强度 | 没有 | 有入口：指标库「Delta 强度」（delta-strength，没有算法） | [#611] | [`Technical/DeltaStrength.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaStrength.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602363) |
 | 18 | Delta Turnaround | Delta 反转 | 部分 | 指标 delta-turnaround：两根阳线后创新高的负 Delta 阴线画向下箭头、反过来画向上箭头，两边可分别关；缺告警 | [#831] | [`Technical/DeltaTurnaround.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaTurnaround.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602364) |
 | 19 | Dynamic Levels | 动态 POC/VA（Bid/Ask/Delta/Volume/Ticks/Time/TPO；Hourly…All；告警） | 没有 | 有入口：指标库「动态价位」（dynamic-levels，没有算法） | [#608] | [`Technical/DynamicLevels.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DynamicLevels.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602380) |
-| 20 | Dynamic Levels Channel | 动态水平通道 | 没有 | 有入口：指标库「动态价位通道」（dynamic-levels-channel，没有算法） | [#609] | [`Technical/DynamicLevelsChannel.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DynamicLevelsChannel.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602381) |
+| 20 | Dynamic Levels Channel | 动态水平通道 | 部分 | 指标 dynamic-levels-channel：最近 N 根滚动窗口的 POC 与 70% 价值区，VAH/VAL 画线并填色；成交量 / 正 Delta / 负 Delta / Delta 四种计算；缺告警（POC 变化、接近、触碰）、信号箭头、天数限制，窗口只按根数（ATAS 本身也没有按分钟的） | [#609] | [`Technical/DynamicLevelsChannel.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DynamicLevelsChannel.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602381) |
 | 21 | Exhaustion | 衰竭检测（Bid/Ask/Bid and Ask/Volume（7.0.9 新增）） | 部分 | 指标 exhaustion：Bid与Ask/Bid/Ask/成交量、连着几档、涂格子；缺支撑阻力位、Depth Levels、告警 | [#831] | [`Technical/Exhaustion.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Exhaustion.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000641184) |
 | 22 | Imbalance Ratio | 失衡比率（8.0.15 重做文字与设置） | 有 | 指标 imbalance-ratio：倍数、量、差值、忽略零值、上下数框 | — | [`Technical/ImbalanceRatio.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ImbalanceRatio.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602404) |
 | 23 | Initial Balance | 初始平衡区（Minutes/Bars） | 部分 | 指标 initial-balance：按分钟或根数、UTC 日或自定整点开始的会话，IBH / IBL / IBM 三条线、1–3 倍延伸线、开盘区间底色、只算最近几个会话；缺线上文字、会话中点 Mid 线、自定会话结束时刻；TPO 图型左边另有初始平衡竖线 | [#859] | [`Technical/InitialBalance.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/InitialBalance.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602294) |

@@ -5,6 +5,7 @@ import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
 import { DELTA_TURNAROUND } from './delta-turnaround'
+import { DYNAMIC_LEVELS_CHANNEL } from './dynamic-levels-channel'
 import { INITIAL_BALANCE } from './initial-balance'
 import {
   adaptiveRsi,
@@ -953,6 +954,7 @@ export const STUDIES: readonly StudyDef[] = [
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
   INITIAL_BALANCE,
+  DYNAMIC_LEVELS_CHANNEL,
   ...MOVING_AVERAGE_STUDIES,
   ...STOCHASTIC_STUDIES,
   ...VOLUME_PROFILE_STUDIES,

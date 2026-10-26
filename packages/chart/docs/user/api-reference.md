@@ -162,6 +162,11 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线
 也涂黄，并在柱中价往右画 10 根的信号线（按 Delta 正负用涨跌色）。
 
+**动态价位通道**（`dynamic-levels-channel`，照 DynamicLevelsChannel.cs）：主图叠加。每根柱用它之前最近 40 根（不含它自己）的价位明细，
+一个最小价位一行并成分布，取 POC，再从 POC 往两边扩出 70% 成交量的价值区（每次比上下各 3 行，加大的那边，一样大加上面）。VAH、VAL 画线并在
+两线之间填色，POC 画青线。计算方式：成交量（POC 是量最大的行）、正 Delta、负 Delta、Delta 绝对值（POC 按各行主动买减主动卖挑，价值区仍按成交量扩）。
+前 40 根、窗口里没有价位明细的柱不出值；Delta 模式下没有符合的行时那一根也空着。没做告警、信号箭头和按天数限制显示。
+
 **集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
 Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、
 Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 日开头清零，也可以改成自定的整点（UTC）或不清零。
