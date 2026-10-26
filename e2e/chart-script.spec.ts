@@ -8,6 +8,7 @@ import {
   ENGULFING_BEAR,
   ENGULFING_BULL,
   ENGULFING_SCRIPT,
+  HEIKIN_ASHI_SCRIPT,
   PIVOT_HIGH,
   PIVOT_LOW,
   PIVOTS_SCRIPT,
@@ -671,4 +672,59 @@ test('chart-script-background-paint', async ({ page }) => {
   expect((await matches()).length / rows.length).toBeGreaterThan(0.9)
   expect(new Set(rows.map(({ want }) => want)).size, '均线上下的两种都要见到').toBe(2)
   await page.screenshot({ path: '.scratchpad/1144-paint.png' })
+})
+
+test('chart-script-candles', async ({ page }) => {
+  // 平均 K 线（candles 槽，开高低在三个隐藏槽）画在副图：没给 color_by，按收 ≥ 开用主图的涨跌色。平均 K 线由页面里按教科书公式
+  // 从主图的 K 线另算，不读脚本的输出；实体够高的那几根，副图里实体中心的像素是涨色（平均收 ≥ 平均开）或跌色，两种都要见到。
+  await openAt(page, script(HEIKIN_ASHI_SCRIPT), PAINT_TIME)
+  const probe = () =>
+    page.evaluate(() => {
+      const chart = window.panelHarness.chart()!
+      const bars = chart.mainSeries().bars()
+      const pane = chart.panes().find((item) => item.id === 's1')
+      if (!pane) return null
+      const range = chart.visibleLogicalRange()!
+      const canvas = chart.screenshot()
+      const scale = canvas.width / chart.element.clientWidth
+      const context = canvas.getContext('2d')!
+      const rows: { up: boolean; pixel: number[]; raw: boolean }[] = []
+      let haOpen = Number.NaN
+      let haClose = Number.NaN
+      bars.forEach((bar, index) => {
+        const close = (bar.open + bar.high + bar.low + bar.close) / 4
+        const open = index === 0 ? (bar.open + bar.close) / 2 : (haOpen + haClose) / 2
+        haOpen = open
+        haClose = close
+        if (index < Math.ceil(range.from) + 1 || index > Math.floor(range.to) - 1) return
+        const top = chart.priceToCoordinate(open, 's1')!
+        const bottom = chart.priceToCoordinate(close, 's1')!
+        if (Math.abs(top - bottom) < 6) return
+        const x = chart.logicalToCoordinate(index)
+        const y = pane.top + (top + bottom) / 2
+        rows.push({
+          up: close >= open,
+          raw: bar.close >= bar.open,
+          pixel: Array.from(context.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data.slice(0, 3)),
+        })
+      })
+      const colors = chart.options().colors
+      return { rows, colors: { up: colors.up, down: colors.down } }
+    })
+  await waitForColumns(page, 1)
+  await expect.poll(async () => (await probe())?.rows.length ?? 0, { timeout: 30_000 }).toBeGreaterThan(8)
+  const seen = (await probe())!
+  const want = { true: hexRgb(seen.colors.up), false: hexRgb(seen.colors.down) }
+  const good = seen.rows.filter(({ up, pixel }) => near(pixel as Rgb, want[String(up) as 'true' | 'false'], 6))
+  expect(good.length / seen.rows.length).toBeGreaterThan(0.9)
+  expect(new Set(seen.rows.map(({ up }) => up)).size, '阳线阴线都要见到').toBe(2)
+  // 平均 K 线跟原 K 线不是一回事：有的根平均的涨跌跟原 K 线相反，那一根的颜色按平均的来。
+  expect(
+    seen.rows.some(({ up, raw }) => up !== raw),
+    '要有平均涨跌与原 K 线不同的根',
+  ).toBe(true)
+  // 用作开高低的隐藏槽不进图例。
+  await expect(page.locator('.kc-legend.is-pane')).toContainText('Heikin Ashi')
+  await expect(page.locator('.kc-legend.is-pane')).not.toContainText('HA ')
+  await page.screenshot({ path: '.scratchpad/1145-ha.png' })
 })
