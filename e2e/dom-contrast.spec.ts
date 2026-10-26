@@ -36,6 +36,9 @@ for (const theme of ['console', 'graphite'] as const) {
             delta: null,
             last: null,
             change: null,
+            inside: null,
+            above: null,
+            below: null,
             best: false,
           }))
           // 只摆原来的六列，每列正好 100 像素：列边落在整像素上，下面按下标读像素才读得到（九列时列宽带小数，读出 NaN）。

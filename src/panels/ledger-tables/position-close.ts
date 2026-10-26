@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ExecutionGateway, GatewayResult } from '@katanaview/execution'
+import type { ExecutionClient, ExecutionResult, FlattenResult } from '../../execution/client'
 import { canon, dec, type Account, type Side } from '@katanaview/ledger'
 import type { CloseLeg } from './position-book'
 
 // 仓位簿的平仓、反手、全平（#349 第 1 个 PR）的纯逻辑：一行（或选中的几行）底下的仓位，各自能不能平、怎么平。
-// 能平的只有回放账户（回放没结束）：经 Execution Gateway 市价平，先撤这个品种的挂单（决策记录 0016）。
+// 能平的只有回放账户（回放没结束）：经执行客户端发给服务里的网关市价平，先撤这个品种的挂单（决策记录 0016）。
 // 手工、导入账户没有场所、台账只记已经发生的成交，所以不下单：打开「补录成交」，预填反方向、同数量，价格由用户填实际成交价。
 // 其余账户（模拟、实盘）下单还没接，灰着写原因。
 // 行为出处（读取日期 2026-10-17）：ATAS 仓位表行尾的 Close 链接（#232 实测）、平仓 = 平掉并撤这个品种的挂单（help.atas.net
@@ -26,7 +26,7 @@ export function asCloseRequest(value: unknown): CloseRequest | null {
 }
 export const ACTION_NAME: Record<CloseAction, string> = { close: '平仓', reverse: '反手' }
 
-/** gateway：经 Gateway 下市价单；ledger：补录成交（不下单）；blocked：平不了，reason 说为什么。 */
+/** gateway：经服务里的网关下市价单；ledger：补录成交（不下单）；blocked：平不了，reason 说为什么。 */
 export type CloseRoute = 'gateway' | 'ledger' | 'blocked'
 
 export type PlannedLeg = {
@@ -119,24 +119,23 @@ export function availability(plans: readonly PlannedLeg[], action: CloseAction):
  * 把能经 Gateway 下的那几条交出去（锁、校验、撤单都在 Gateway 里）：平仓是一批一起全平，反手是单条。
  * 返回结果和已交出去的条数；ledger 与 blocked 的不在这里做，由界面告诉用户。
  */
-export function runClose(
-  execution: ExecutionGateway,
+export async function runClose(
+  execution: ExecutionClient,
   action: CloseAction,
   plans: readonly PlannedLeg[],
-): { result: GatewayResult; sent: number } {
+): Promise<{ result: ExecutionResult; sent: number }> {
   const routed = plans.filter((plan) => plan.route === 'gateway')
   if (action === 'reverse') {
     const [only] = routed
     if (routed.length !== 1)
       return { result: { ok: false, code: 'invalid', message: '反手一次只能反一条仓位' }, sent: 0 }
-    const result = execution.reverse(only.leg.accountId, only.leg.instrument, 'ui')
+    const result = await execution.reverse(only.leg.accountId, only.leg.instrument)
     return { result, sent: result.ok ? 1 : 0 }
   }
-  const result = execution.flatten(
+  const result: FlattenResult = await execution.flatten(
     routed.map((plan) => ({ accountId: plan.leg.accountId, instrument: plan.leg.instrument })),
-    'ui',
   )
-  return { result, sent: result.legs.filter((leg) => leg.ok).length }
+  return { result, sent: (result.legs ?? []).filter((leg) => leg.ok).length }
 }
 
 /** 提交之后给用户看的一句话：市价单要等回放里的下一笔成交才成交，所以说「已提交」，不说「已平」。 */
@@ -159,16 +158,13 @@ export function partialError(held: string, text: string): string | null {
 }
 
 /** 部分平仓：下一张反向市价单，数量是填的那部分；不撤挂单（和 TradingView 的 Partial close 一样只减仓）。 */
-export function runPartial(execution: ExecutionGateway, plan: PlannedLeg, qty: string): GatewayResult {
-  return execution.place(
-    {
-      account: plan.leg.accountId,
-      instrument: plan.leg.instrument,
-      side: plan.side,
-      type: 'market',
-      qty: canon(dec(qty)),
-      comment: '部分平仓',
-    },
-    'ui',
-  )
+export function runPartial(execution: ExecutionClient, plan: PlannedLeg, qty: string): Promise<ExecutionResult> {
+  return execution.place({
+    account: plan.leg.accountId,
+    instrument: plan.leg.instrument,
+    side: plan.side,
+    type: 'market',
+    qty: canon(dec(qty)),
+    comment: '部分平仓',
+  })
 }

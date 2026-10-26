@@ -151,8 +151,10 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
       })
     }
     if (oneTap) {
-      const { result, sent } = runClose(host.execution, action, plans)
-      return setNotice(result.ok ? { text: sentText(action, sent), bad: false } : { text: result.message, bad: true })
+      void runClose(host.execution, action, plans).then(({ result, sent }) =>
+        setNotice(result.ok ? { text: sentText(action, sent), bad: false } : { text: result.message, bad: true }),
+      )
+      return
     }
     ctx.openPanelDialog('close', { action, legs: plans.map((plan) => plan.leg) })
   }

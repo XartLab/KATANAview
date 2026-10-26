@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { type AccountRiskView, LIMIT_INFO, type Level, type LimitKind } from '@katanaview/execution'
+import { type AccountRiskView, LIMIT_INFO, type Level, type LimitKind } from '../../execution/risk'
 import type { Account } from '@katanaview/ledger'
 import { currentText, isEstimate, limitText, lockBrief, ACTION_NAMES } from '../ledger-tables/loss-limits-model'
 

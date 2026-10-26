@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 import { openSettingsTab } from '../support'
-import { chart, expect, openAndConnect, test } from './app'
+import { addPanelBelowAccounts, chart, expect, openAndConnect, test, showChart } from './app'
 
 // J04 订单流盯盘（docs/product/journeys.md）：参考 ATAS X、OpenMarket。从全新浏览器起，连上模拟行情，
-// 默认工作区已经有图表、市场深度、成交带（智能磁带），都在联动组 A；经「新建 › 新面板」加热力图并拖成独立的一格，
+// 默认工作区只有图表（联动组 A）；经「新建 › 新面板」加市场深度、智能磁带、热力图并拖成独立的格子，
 // 把图表切成足迹（成交量轨迹），四块看同一个品种；再读足迹格子里的数字与失衡，换品种四块一起换。
 // 断言的都是用户看到的：各块标题里的品种、工具条上的联动组与图型、换品种以后的标题。
 
@@ -32,8 +32,11 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
   })
 
   await test.step('2. 同一个品种开出市场深度、成交带、热力图、足迹图，四块在同一个联动组。', async () => {
-    // 市场深度和成交带是默认工作区里就有的，都在联动组 A；热力图从「新建 › 新面板」开，开出来叠在图表那一格里，
-    // 拖它的标签到右边缘，分成独立的一格，再在它的工具条上选联动组 A。
+    // 默认工作区不带市场深度和成交带：从「新建 › 新面板」加在账户下面，接进联动组 A；热力图从「新建 › 新面板」开，开出来叠在图表那一格里，
+    // 拖它的标签到下边缘（图表要留够宽，工具条才不收起），分成独立的一格，再在它的工具条上选联动组 A。
+    await addPanelBelowAccounts(page, '市场深度')
+    await addPanelBelowAccounts(page, '智能磁带')
+    await chart(page).locator('.kc-chart-plot').click()
     await page.getByRole('button', { name: '新建' }).click()
     await page.getByRole('menuitem', { name: '新面板' }).click()
     await page.getByRole('menuitem', { name: 'Heatmap', exact: true }).click()
@@ -44,7 +47,7 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
     await page.mouse.move(from.x + 20, from.y + from.height / 2)
     await page.mouse.down()
     await page.mouse.move(from.x + 40, from.y - 30, { steps: 5 })
-    await page.mouse.move(cell.x + cell.width - 40, cell.y + cell.height / 2, { steps: 10 })
+    await page.mouse.move(cell.x + cell.width / 2, cell.y + cell.height - 30, { steps: 10 })
     await page.mouse.up()
     await page
       .getByRole('region', { name: /^Heatmap/ })
@@ -53,6 +56,8 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
     await page.getByRole('menu').getByText('联动组 A', { exact: true }).click()
     await expect(heatmap('SIM1USDT.P')).toBeVisible()
 
+    // 热力图拖走以后图表那一格剩下图表和自选，前台落在自选上：切回图表。
+    await showChart(page)
     // 图表切成足迹（图型菜单里叫「成交量轨迹」）。
     await chart(page).getByRole('button', { name: '图表类型：蜡烛' }).click()
     await page.getByRole('menu').getByText('成交量轨迹', { exact: false }).first().click()
@@ -86,11 +91,13 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
   })
 
   await test.step('4. 换品种，四块一起换。', async () => {
+    await page.getByRole('tab', { name: /^自选/ }).click()
     await page
       .getByRole('region', { name: /^自选/ })
       .getByRole('row')
       .filter({ hasText: 'SIM2USDT' })
       .click()
+    await showChart(page)
     await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT.P@sim' })).toBeVisible()
     await expect(depth('SIM2USDT.P')).toBeVisible()
     await expect(tape('SIM2USDT.P')).toBeVisible()

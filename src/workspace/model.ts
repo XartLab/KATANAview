@@ -3,11 +3,13 @@ import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { emptyConfig, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
-import type { PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
+import type { Drawing } from '@katanaview/chart'
+import { drawingScopeIds } from '../panels/kit/drawing-scope'
+import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
   addSplitLeaf,
-  createDefaultTree,
+  createAccountHomeTree,
   createTemplateTree,
   removeSplitLeaf,
   replaceSplitRatio,
@@ -36,7 +38,7 @@ export type WorkspaceLayout = {
 }
 /** 联动组内除品种以外还同步什么（OpenMarket 的 Sync 五项；品种总是同步）。 */
 export type SyncFlags = Record<SyncFlag, boolean>
-export const DEFAULT_SYNC: SyncFlags = { interval: false, crosshair: false, time: false, drawings: false }
+export const DEFAULT_SYNC: SyncFlags = { interval: false, crosshair: false, time: false }
 export type ConsoleWorkspace = {
   id: string
   name: string
@@ -44,6 +46,8 @@ export type ConsoleWorkspace = {
   layout: WorkspaceLayout
   pinned: PanelKind[]
   sync: SyncFlags
+  /** 画图同步方式（#694）；不写是 off。 */
+  drawingSync?: Exclude<DrawingSync, 'off'>
   openedAt?: number
   /** 存着的行情回放会话（退出回放时存下，可以继续；跟着工作区走，#251）。 */
   replay?: ReplaySave
@@ -68,9 +72,11 @@ export function emptyLayout(): WorkspaceLayout {
 }
 
 /**
- * 首屏默认工作区（新用户第一次打开、存档坏了重来时用）：图表为主，右侧自选与盘口，下方一条放仓位与订单（同一格里两个页签，
- * 照 TradingView 底部交易面板的页签式）。五个面板同在联动组 A，在自选里点一个品种，图表、盘口、仓位、订单都跟着看它。
- * 品种都是空的：没有连接时不放样本品种（决策记录 0009），连接后图表空态的一键按钮会选好第一个品种。
+ * 首屏默认工作区（新用户第一次打开、存档坏了重来时用）：以账户为中心（产品稿「首屏」，#492）。左列从上到下是账户（净值、当日盈亏）、
+ * 运行中心（正在运行的下单策略和它们的单；下单策略面板出来后换成那个面板）、持仓与订单（同一格两个页签，持仓在前）；
+ * 右边是图表，自选作为同一格里图表后面的页签（图表在前）。账户、运行中心、持仓、订单不要行情连接也有内容或各自的空态。
+ * 六个面板同在联动组 A，品种都是空的：没有连接时不放样本品种（决策记录 0009），连接后图表空态的一键按钮会选好第一个品种。
+ * 磁带、市场统计、盘口不放首屏，用户从目录加。
  */
 export function defaultLayout(): WorkspaceLayout {
   const widget = (kind: PanelKind): PanelInstance => ({
@@ -82,19 +88,13 @@ export function defaultLayout(): WorkspaceLayout {
   })
   return {
     panes: [
-      { id: 'p1', widgets: [widget('chart')], activeWidgetIndex: 0 },
-      { id: 'p2', widgets: [widget('watchlist')], activeWidgetIndex: 0 },
-      { id: 'p3', widgets: [widget('dom')], activeWidgetIndex: 0 },
-      // 下方格子先放连上行情就有数的智能磁带与市场统计（照 OpenMarket 新工作区默认带 Tape、Market Stats，#778），
-      // 仓位与订单留在同一格后面的标签里。
-      {
-        id: 'p4',
-        widgets: [widget('smartTape'), widget('marketStats'), widget('positions'), widget('orders')],
-        activeWidgetIndex: 0,
-      },
+      { id: 'p1', widgets: [widget('accounts')], activeWidgetIndex: 0 },
+      { id: 'p2', widgets: [widget('runCenter')], activeWidgetIndex: 0 },
+      { id: 'p3', widgets: [widget('positions'), widget('orders')], activeWidgetIndex: 0 },
+      { id: 'p4', widgets: [widget('chart'), widget('watchlist')], activeWidgetIndex: 0 },
     ],
-    tree: createDefaultTree(['p1', 'p2', 'p3', 'p4']),
-    focusedPaneId: 'p1',
+    tree: createAccountHomeTree(['p1', 'p2', 'p3', 'p4']),
+    focusedPaneId: 'p4',
     maximizedPaneId: null,
   }
 }
@@ -258,6 +258,113 @@ export function setSyncFlag(
   return updateWorkspace(state, workspaceId, (workspace) =>
     workspace.sync[flag] === value ? workspace : { ...workspace, sync: { ...workspace.sync, [flag]: value } },
   )
+}
+
+/** 工作区的画图同步方式（不写是 off）。 */
+export const drawingSyncOf = (workspace: ConsoleWorkspace): DrawingSync => workspace.drawingSync ?? 'off'
+
+/** 画图共用的范围：layout 是这个工作区，global 是所有开了全局同步的工作区；off 是空（只有自己）。 */
+function drawingScope(state: WorkspaceState, workspace: ConsoleWorkspace): Set<string> {
+  return drawingScopeIds(state.workspaces, workspace.id)
+}
+
+function withSymbolDrawings(widget: PanelInstance, symbol: string, drawings: readonly Drawing[]): PanelInstance | null {
+  const rest = Object.fromEntries(Object.entries(widget.drawings ?? {}).filter(([key]) => key !== symbol))
+  const next = drawings.length ? { ...rest, [symbol]: drawings } : rest
+  if (JSON.stringify(next).length > MAX_DRAWINGS_BYTES) return null
+  const { drawings: _old, ...base } = widget
+  return Object.keys(next).length ? { ...base, drawings: next } : base
+}
+
+/** 范围内的图表面板（画图只存在图表上）。 */
+function chartsIn(state: WorkspaceState, scope: Set<string>): PanelInstance[] {
+  return state.workspaces
+    .filter((workspace) => scope.has(workspace.id))
+    .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+    .filter((widget) => widget.kind === 'chart')
+}
+
+/** targets 里每张图的这个品种换成 drawings；哪张存不下就整个不改，返回 null。 */
+function writeTo(
+  state: WorkspaceState,
+  targets: ReadonlySet<string>,
+  symbol: string,
+  drawings: readonly Drawing[],
+): WorkspaceState | null {
+  let overflow = false
+  const next = mapWidgets(state, null, (widget) => {
+    if (!targets.has(widget.id)) return widget
+    const changed = withSymbolDrawings(widget, symbol, drawings)
+    if (!changed) overflow = true
+    return changed ?? widget
+  })
+  return overflow ? null : next
+}
+
+/**
+ * 存下一张图上某个品种的全部画图（图上画了、改了、删了时）。开着同步时范围内每张图的这个品种都换成同一份（照 TradingView 的
+ * Sync drawings：同品种的图看到同一批画图，不管它们眼下开着哪个品种）。哪张图存不下（超出大小）就整个不改，返回 null。
+ */
+export function writeDrawings(
+  state: WorkspaceState,
+  widgetId: string,
+  symbol: string,
+  drawings: readonly Drawing[],
+): WorkspaceState | null {
+  const found = findWidget(state, widgetId)
+  if (!found) return state
+  const scope = drawingScope(state, found.workspace)
+  return writeTo(state, new Set([widgetId, ...chartsIn(state, scope).map((widget) => widget.id)]), symbol, drawings)
+}
+
+/**
+ * 别的窗口在全局同步的图上画了（#694）：本窗口拥有的、开了全局同步的工作区里每张图的这个品种换成那一份。
+ * 只改 owned 里的工作区，别的窗口的由它们自己改（决策记录 0028）。哪张图存不下就整个不改，返回 null。
+ */
+export function receiveGlobalDrawings(
+  state: WorkspaceState,
+  owned: ReadonlySet<string>,
+  symbol: string,
+  drawings: readonly Drawing[],
+): WorkspaceState | null {
+  const scope = new Set(
+    state.workspaces
+      .filter((workspace) => owned.has(workspace.id) && workspace.drawingSync === 'global')
+      .map((workspace) => workspace.id),
+  )
+  return writeTo(state, new Set(chartsIn(state, scope).map((widget) => widget.id)), symbol, drawings)
+}
+
+/**
+ * 换画图同步方式。开同步（layout / global）时，新范围里每个品种的画图按 id 合成一份（先出现的留下），再发给范围里每张图，
+ * 这样打开同步不会丢画图；关掉同步时每张图留着自己那一份（不删，跟 TradingView 关全局同步会删掉别的布局里的不同，宁可多留）。
+ * 合起来哪张图存不下就整个不改，返回 null。
+ */
+export function setDrawingSync(state: WorkspaceState, workspaceId: string, mode: DrawingSync): WorkspaceState | null {
+  const switched = updateWorkspace(state, workspaceId, (workspace) => {
+    if (drawingSyncOf(workspace) === mode) return workspace
+    const { drawingSync: _old, ...rest } = workspace
+    return mode === 'off' ? rest : { ...rest, drawingSync: mode }
+  })
+  if (switched === state || mode === 'off') return switched
+  const workspace = switched.workspaces.find((item) => item.id === workspaceId)
+  if (!workspace) return switched
+  const charts = chartsIn(switched, drawingScope(switched, workspace))
+  const merged = new Map<string, Drawing[]>()
+  for (const widget of charts)
+    for (const [symbol, list] of Object.entries(widget.drawings ?? {})) {
+      const into = merged.get(symbol) ?? []
+      for (const drawing of list) if (!into.some((item) => item.id === drawing.id)) into.push(drawing)
+      merged.set(symbol, into)
+    }
+  // 写给范围里任一张图，writeDrawings 会发给范围里全部的图
+  let next = switched
+  for (const [symbol, list] of merged) {
+    const written = writeDrawings(next, charts[0].id, symbol, list)
+    if (!written) return null
+    next = written
+  }
+  return next
 }
 
 export function togglePinned(state: WorkspaceState, workspaceId: string, kind: PanelKind): WorkspaceState {
@@ -508,6 +615,7 @@ export function copyPaneToWorkspace(
         layout,
         pinned: [],
         sync: { ...source.sync },
+        ...(source.drawingSync ? { drawingSync: source.drawingSync } : {}),
       },
     ],
   }
@@ -938,11 +1046,9 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
     if (item.openedAt !== undefined && (typeof item.openedAt !== 'number' || !Number.isFinite(item.openedAt)))
       return null
     const sync = item.sync as Partial<SyncFlags> | undefined
-    if (
-      !sync ||
-      !(['interval', 'crosshair', 'time', 'drawings'] as const).every((flag) => typeof sync[flag] === 'boolean')
-    )
+    if (!sync || !(['interval', 'crosshair', 'time'] as const).every((flag) => typeof sync[flag] === 'boolean'))
       return null
+    if (item.drawingSync !== undefined && item.drawingSync !== 'layout' && item.drawingSync !== 'global') return null
     // 会话读不出来（形状不对）就当没有，不拦整个存档。
     const replay = decodeReplaySave(item.replay)
     workspaces.push({
@@ -951,7 +1057,8 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
       market: item.market as MarketScope,
       layout,
       pinned: [...item.pinned],
-      sync: { ...sync } as SyncFlags,
+      sync: { interval: sync.interval, crosshair: sync.crosshair, time: sync.time } as SyncFlags,
+      ...(item.drawingSync !== undefined ? { drawingSync: item.drawingSync as 'layout' | 'global' } : {}),
       ...(item.openedAt !== undefined ? { openedAt: item.openedAt } : {}),
       ...(replay ? { replay } : {}),
     })

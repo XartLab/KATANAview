@@ -7,6 +7,7 @@ import { useReplay } from '../../connections/data-sources'
 import { replayFollows } from '../../connections/replay'
 import { readAccounts, readPositions, readSpecs } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
+import { useRescaled } from './adjust-mode'
 import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
 import { token } from './css-token'
 import { closeLine, dropProtection, moveLine } from './trade-actions'
@@ -15,7 +16,7 @@ import { noteResult } from './trade-note'
 import { useTradeScope } from './use-trade-scope'
 import { isPnlUnit } from './position-pnl'
 import { pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
-import { syncTradeLines, type TradeLineEntry } from './trade-lines'
+import { pinTradeLines, syncTradeLines, type TradeLineEntry } from './trade-lines'
 import {
   CLOSE_SUFFIX,
   dragOutLeg,
@@ -64,7 +65,9 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       ) ?? null)
     : null
   const options = { reverseButton: settings.reverseButton !== false, qtyPlaces: places.qty }
-  const specs: TradeLineSpec[] = scope
+  // 后复权时图上的坐标不是成交价：委托线、持仓线都不能拖（拖到的价差着一个复权因子，#460 审查）
+  const rescaled = useRescaled(ctx)
+  const planned: TradeLineSpec[] = scope
     ? planTradeLines(orders, heldRow && positionInput(heldRow, positionUnit, instrumentSpec, trading.last), symbol, {
         ...options,
         // 止盈止损线上写成交在那个价上的盈亏
@@ -78,6 +81,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         })
         return line ? [line] : []
       })
+  const specs = pinTradeLines(planned, rescaled)
   const position = heldRow && scope ? { qty: heldRow.qty } : null
   // 成交标记（照 TradingView 的 Trading → Executions / Execution labels，2026-10-23 读自 docs/parity/tradingview.md 设置第 47、48 行）：
   // 回放交易的这张图画回放账户的成交；平时画台账里全部账户（归档的除外）在这个品种上的成交，只经 ledger.queryAll 读。
@@ -117,6 +121,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         item.bodyTone,
         item.chips.map((chip) => chip.key).join(','),
         item.interactive,
+        item.draggable,
       ].join('|'),
     )
     .join(';')
@@ -143,13 +148,14 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   }
 
   const onDrag = useEffectEvent((chart: ChartApi, spec: TradeLineSpec, event: PriceLineDragEvent) => {
-    if (!scope) return
+    if (!scope || rescaled) return
     if (spec.target.kind === 'order') {
       if (event.phase !== 'end') return
-      const result = moveLine(host.execution, scope, spec, event.price)
-      noteResult(chartId, result)
-      // 没改成：线放回台账里的价（成功的话台账一变，线自己会对上）
-      if (!result.ok) entries.current.get(spec.id)?.line.applyOptions({ price: spec.price })
+      // 命令发给服务，等回答；没改成：线放回台账里的价（成功的话镜像里的委托一变，线自己会对上）
+      void moveLine(host.execution, scope, spec, event.price).then((result) => {
+        void noteResult(chartId, Promise.resolve(result))
+        if (!result.ok) entries.current.get(spec.id)?.line.applyOptions({ price: spec.price })
+      })
       return
     }
     // 持仓线：线不动，拖到哪一价画一条预览线，松手时设止盈或止损
@@ -177,7 +183,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       return
     }
     dropGhost()
-    if (event.phase === 'end') noteResult(chartId, dropProtection(host.execution, scope, held, spec.price, event.price))
+    if (event.phase === 'end')
+      void noteResult(chartId, dropProtection(host.execution, scope, held, spec.price, event.price))
   })
   const sync = useEffectEvent((chart: ChartApi) => {
     const { colors, look } = palette(chart)
@@ -201,7 +208,8 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
     if (!hit || !scope) return
     if (hit.reverse) requestPositionAction(host, ctx, scope, 'reverse')
     else if (hit.close && hit.target.kind === 'position') requestPositionAction(host, ctx, scope, 'close')
-    else if (hit.close && hit.target.kind === 'order') noteResult(chartId, closeLine(host.execution, scope, hit.target))
+    else if (hit.close && hit.target.kind === 'order')
+      void noteResult(chartId, closeLine(host.execution, scope, hit.target))
   })
   useEffect(() => {
     if (!api) return
