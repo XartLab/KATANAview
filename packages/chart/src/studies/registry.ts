@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
+import { BARS_VOLUME_FILTER } from './bars-volume-filter'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { DELTA_STUDIES } from './delta'
@@ -952,6 +953,7 @@ export const STUDIES: readonly StudyDef[] = [
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
+  BARS_VOLUME_FILTER,
   INITIAL_BALANCE,
   ...MOVING_AVERAGE_STUDIES,
   ...STOCHASTIC_STUDIES,
