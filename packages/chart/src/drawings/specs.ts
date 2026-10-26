@@ -92,6 +92,9 @@ export const FIB_LEVEL_DEFAULTS: LevelDef[] = [
 
 /** Pitchfork family: 9 levels, default-visible .5 and 1 (the tines). The
  *  median is drawn in the drawing's base colour (TV default ripe-red). */
+// TV 帮助页（Pitchfork 43000518141、Schiff 43000518140、Modified Schiff 43000791609、Inside 43000518146，2026-10-26 读）
+// 只写「默认两组层级线、最多 9 组」，与这里默认可见的 0.5、1 两组对得上；系数、颜色、线宽、背景不透明度帮助页都没写，
+// 取自上面注明的 TV bundle 出厂表，帮助页这一层待核对。
 export const PITCHFORK_LEVEL_DEFAULTS: LevelDef[] = [
   { coeff: 0.25, color: '#ffb74d', visible: false }, // tan-orange-300
   { coeff: 0.382, color: '#81c784', visible: false }, // iguana-green-300
@@ -405,6 +408,9 @@ export const PARALLEL_CHANNEL_LEVEL_DEFAULTS: LevelDef[] = [-0.25, 0, 0.25, 0.5,
 }))
 
 /** Pitchfan: the pitchfork ladder, except the visible 0.5 ray is cyan. */
+// TV 帮助页 https://www.tradingview.com/support/solutions/43000518143-pitchfan-drawing-tool/（2026-10-26 读）：前两点在趋势的两个极值、
+// 第三点在第一段回调的极值；有 Median、Additional Levels、Use one color、Background（开关加不透明度）。层级系数、颜色、
+// 线宽帮助页都没写，取自 TV bundle 出厂表，帮助页这一层待核对。
 export const PITCHFAN_LEVEL_DEFAULTS: LevelDef[] = PITCHFORK_LEVEL_DEFAULTS.map((l) =>
   l.coeff === 0.5 ? { ...l, color: SKY } : l,
 )
