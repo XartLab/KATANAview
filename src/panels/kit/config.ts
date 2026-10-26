@@ -232,7 +232,7 @@ export function resetTab(spec: PanelSpec, config: PanelConfig, tab: string): Pan
   return Object.keys(settings).length === Object.keys(config.settings).length ? config : { ...config, settings }
 }
 
-const MAX_LAYERS = 64
+export const MAX_LAYERS = 64
 const MAX_LAYER_PARAMS = 24
 
 /** 图层参数的形状校验（具体取值由指标定义夹到范围内）。 */
@@ -286,7 +286,7 @@ export function isLayer(value: unknown): value is Layer {
 
 /** 指标脚本的定义文本：只查长度，内容由指标脚本自己校验（不合规的图层照存，图例上写原因）。 */
 const MAX_SCRIPT = 32_000
-const isScriptText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_SCRIPT
+export const isScriptText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_SCRIPT
 
 export function addLayer(
   config: PanelConfig,

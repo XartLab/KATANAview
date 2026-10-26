@@ -13,10 +13,12 @@ import type { Language } from '../../i18n/locale'
 import type { Appearance } from '../../styles/appearance'
 import type { AlertPrefs } from './alert-prefs'
 import type { SoundSettings } from './alert-sound'
+import type { SymbolNotes } from './symbol-notes'
+import type { IndicatorTemplate } from './indicator-templates'
 import type { DrawingToolAction, DrawingToolPrefs } from './drawing-tools'
 import type { AlertAction, AlertBook } from './alerts'
 import type { LinkBus } from './link-bus'
-import type { ActionResult, PanelAction, PanelInstance, Settings } from './types'
+import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './targets'
 import type { Watchlist, WatchlistAction } from './watchlists'
 import type { Screen, ScreenAction } from './screens'
@@ -70,6 +72,10 @@ export type Prefs = {
   replayTemplates: ReplayTemplate[]
   /** 我的脚本（#182）：存下的指标脚本，从指标库的「我的脚本」里加到图上。 */
   scripts: SavedScript[]
+  /** 品种的私人笔记（#703）：品种（代码@交易所）→ 纯文本；改动走 setSymbolNote。 */
+  symbolNotes: SymbolNotes
+  /** 指标模板（#699）：存下的一组指标与参数，图表顶栏「指标模板」里套用到别的图；改动走 panelAction 的 indicatorTemplate。 */
+  indicatorTemplates: IndicatorTemplate[]
   /** 画图工具的个人设置（#1039）：颜色面板里加的自定义颜色。 */
   drawingTools: DrawingToolPrefs
   /** 筛选方案（#705）：筛选器的「方案」菜单里存的条件、列与排序。 */
@@ -81,6 +87,7 @@ export type HostWorkspaces = {
   workspaces: readonly {
     id: string
     name: string
+    drawingSync?: Exclude<DrawingSync, 'off'>
     layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
     replay?: ReplaySave | null
   }[]
@@ -111,6 +118,8 @@ export type PanelHost = {
   watchlistAction: (action: WatchlistAction) => ActionResult
   /** 画图工具个人设置的唯一修改入口（自定义颜色）。 */
   drawingToolsAction: (action: DrawingToolAction) => void
+  /** 品种笔记的唯一修改入口：写空白等于删掉。 */
+  setSymbolNote: (symbol: string, text: string) => ActionResult
   /** 目标组合的唯一修改入口（决策记录 0022）。 */
   targetAction: (action: TargetAction) => ActionResult
   /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */

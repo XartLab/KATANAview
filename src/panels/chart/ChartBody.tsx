@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
-import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Eraser,
+  Eye,
+  Link,
+  Lock,
+  Magnet,
+  PenLine,
+  Settings2,
+  Star,
+  StickyNote,
+  X,
+} from 'lucide-react'
 import {
   Fragment,
   useCallback,
@@ -41,6 +54,7 @@ import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
+import { Tooltip } from '../../ui/Tooltip'
 import {
   ALL_DRAWING_TOOLS,
   CURSOR_GROUP,
@@ -161,28 +175,30 @@ function GroupButton({
           setOpen(next)
         }}
       >
-        <Menu.Trigger
-          openOnHover
-          delay={250}
-          className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
-          aria-label={`${group.name}：${current.name}`}
-          title={`${current.name}${current.hotkey ? `（${current.hotkey}）` : ''} · 单击使用，双击常驻，悬停展开`}
-          onPointerLeave={() => {
-            pickedByClick.current = false
-          }}
-          onClick={(event) => {
-            event.preventDefault()
-            if (current.id in GLYPH_TOOLS) {
-              pickedByClick.current = true
-              setOpen(false)
-            }
-            onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
-          }}
-          onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
-        >
-          <ToolIcon id={current.id} />
-          {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
-        </Menu.Trigger>
+        {/* 提示（#720）：当前工具的名字与快捷键；悬停先展开的组菜单（每行也有名字与键）开着时不出，键盘移到这里时出 */}
+        <Tooltip side="right" label={current.name} hotkey={current.action} disabled={open}>
+          <Menu.Trigger
+            openOnHover
+            delay={250}
+            className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
+            aria-label={`${group.name}：${current.name}`}
+            onPointerLeave={() => {
+              pickedByClick.current = false
+            }}
+            onClick={(event) => {
+              event.preventDefault()
+              if (current.id in GLYPH_TOOLS) {
+                pickedByClick.current = true
+                setOpen(false)
+              }
+              onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
+            }}
+            onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
+          >
+            <ToolIcon id={current.id} />
+            {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
+          </Menu.Trigger>
+        </Tooltip>
         <Menu.Portal>
           <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={4}>
             <Menu.Popup className="k-pop" aria-label={group.name}>
@@ -233,17 +249,18 @@ function GroupButton({
         </Menu.Portal>
       </Menu.Root>
       {group.tools.length > 1 && (
-        <button
-          type="button"
-          className="kc-rail-expand"
-          aria-label={`展开${group.name}`}
-          title={`展开${group.name}`}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={() => setOpen(true)}
-        >
-          <ChevronRight />
-        </button>
+        <Tooltip side="right" label={`展开${group.name}`} disabled={open}>
+          <button
+            type="button"
+            className="kc-rail-expand"
+            aria-label={`展开${group.name}`}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            <ChevronRight />
+          </button>
+        </Tooltip>
       )}
     </div>
   )
@@ -260,11 +277,14 @@ function RailMenu({
   entries: MenuEntry[]
   pressed?: boolean
 }) {
+  const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label} title={label}>
-        {icon}
-      </Menu.Trigger>
+    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+      <Tooltip side="right" label={label} disabled={open}>
+        <Menu.Trigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label}>
+          {icon}
+        </Menu.Trigger>
+      </Tooltip>
       <Menu.Portal>
         <Menu.Positioner className="kc-menu-positioner" side="right" align="end" sideOffset={4}>
           <Menu.Popup className="k-pop" aria-label={label}>
@@ -277,6 +297,8 @@ function RailMenu({
 }
 
 /** 左轨自上而下照 OpenMarket：光标 · 各绘图组 · 测量 · 磁吸 · 保持绘图 · 锁 · 隐藏 · 清除 · 收藏条 · 收起。 */
+const DRAWING_SYNC_LABELS = { off: '不同步', layout: '布局内同步', global: '全局同步' } as const
+
 function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; onArm: (armed: Armed) => void }) {
   const [lastUsed, setLastUsed] = useState<Record<string, string>>({})
   const { settings } = ctx
@@ -285,15 +307,16 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
   const removable = drawings.filter((d) => d.locked !== true).length
   if (settings.railCollapsed === true) {
     return (
-      <button
-        type="button"
-        className="kc-rail-restore"
-        aria-label="展开绘图栏"
-        title="展开绘图栏"
-        onClick={() => set(ctx, 'railCollapsed', false)}
-      >
-        <ChevronRight />
-      </button>
+      <Tooltip side="right" label="展开绘图栏">
+        <button
+          type="button"
+          className="kc-rail-restore"
+          aria-label="展开绘图栏"
+          onClick={() => set(ctx, 'railCollapsed', false)}
+        >
+          <ChevronRight />
+        </button>
+      </Tooltip>
     )
   }
   const group = (item: DrawingGroup) => (
@@ -346,31 +369,45 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
           onSelect: () => set(ctx, 'magnet', id),
         }))}
       />
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.keepDrawing === true ? ' is-on' : ''}`}
-        aria-pressed={settings.keepDrawing === true}
-        aria-label="保持绘图模式"
-        title="保持绘图模式"
-        onClick={() => toggle(ctx, 'keepDrawing')}
-      >
-        <PenLine />
-      </button>
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.lockDrawings === true ? ' is-on' : ''}`}
-        aria-pressed={settings.lockDrawings === true}
-        aria-label="锁定全部绘图"
-        title="锁定全部绘图"
-        onClick={() => toggle(ctx, 'lockDrawings')}
-      >
-        <Lock />
-      </button>
+      <Tooltip side="right" label="保持绘图模式">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.keepDrawing === true ? ' is-on' : ''}`}
+          aria-pressed={settings.keepDrawing === true}
+          aria-label="保持绘图模式"
+          onClick={() => toggle(ctx, 'keepDrawing')}
+        >
+          <PenLine />
+        </button>
+      </Tooltip>
+      <Tooltip side="right" label="锁定全部绘图">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.lockDrawings === true ? ' is-on' : ''}`}
+          aria-pressed={settings.lockDrawings === true}
+          aria-label="锁定全部绘图"
+          onClick={() => toggle(ctx, 'lockDrawings')}
+        >
+          <Lock />
+        </button>
+      </Tooltip>
       <RailMenu
         label="隐藏"
         icon={<Eye />}
         pressed={settings.hideDrawings === true || settings.hideIndicators === true}
         entries={hideEntries(ctx)}
+      />
+      {/* 同步绘图（照 TradingView 绘图栏 Sync drawings 的三项，#694）：跟着工作区，同一布局的图一起变 */}
+      <RailMenu
+        label={`同步绘图：${DRAWING_SYNC_LABELS[ctx.drawingSync]}`}
+        icon={<Link />}
+        pressed={ctx.drawingSync !== 'off'}
+        entries={(['off', 'layout', 'global'] as const).map((mode): MenuEntry => ({
+          type: 'item',
+          label: DRAWING_SYNC_LABELS[mode],
+          checked: ctx.drawingSync === mode,
+          onSelect: () => ctx.dispatch({ type: 'drawingSync', mode }),
+        }))}
       />
       <RailMenu
         label="清除"
@@ -392,35 +429,39 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
           },
         ]}
       />
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.showFavoritesStrip === true ? ' is-on' : ''}`}
-        aria-pressed={settings.showFavoritesStrip === true}
-        aria-label="收藏条"
-        title="收藏条（在工具菜单里点星收藏）"
-        onClick={() => toggle(ctx, 'showFavoritesStrip')}
-      >
-        <Star />
-      </button>
-      <button
-        type="button"
-        className="kc-rail-tool"
-        aria-label="收起绘图栏"
-        title="收起绘图栏"
-        onClick={() => set(ctx, 'railCollapsed', true)}
-      >
-        <ChevronLeft />
-      </button>
+      <Tooltip side="right" label="收藏条（在工具菜单里点星收藏）">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.showFavoritesStrip === true ? ' is-on' : ''}`}
+          aria-pressed={settings.showFavoritesStrip === true}
+          aria-label="收藏条"
+          onClick={() => toggle(ctx, 'showFavoritesStrip')}
+        >
+          <Star />
+        </button>
+      </Tooltip>
+      <Tooltip side="right" label="收起绘图栏">
+        <button
+          type="button"
+          className="kc-rail-tool"
+          aria-label="收起绘图栏"
+          onClick={() => set(ctx, 'railCollapsed', true)}
+        >
+          <ChevronLeft />
+        </button>
+      </Tooltip>
     </nav>
   )
 }
 
 /**
  * 图例品种：标题（代码、描述或两者，设置 › 状态栏）+ 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索；
- * 状态栏里能关）。
+ * 状态栏里能关）+ 品种笔记的按钮（#703：写了笔记的一直显示，悬停是全文；没写的悬停图例才出来，不占图例的地方）。
  */
 function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Instrument | null }) {
+  const host = usePanelHost()
   const symbol = ctx.instance.symbol
+  const note = useSelector(host.store, (state) => (symbol ? state.prefs.symbolNotes[symbol] : undefined))
   if (!symbol) return <b>未选品种</b>
   const ref = parseSymbolRef(symbol)
   const items = legendItems(ctx.settings)
@@ -439,6 +480,15 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
           <VenueLogo venue={ref.venue} size={14} />
         </button>
       )}
+      <button
+        type="button"
+        className={`kc-legend-notebtn${note === undefined ? '' : ' has-note'}`}
+        title={note ?? '写笔记'}
+        aria-label={note === undefined ? '写笔记' : '笔记'}
+        onClick={() => ctx.openPanelDialog('symbolNote', { symbol })}
+      >
+        <StickyNote />
+      </button>
     </>
   )
 }
@@ -1030,6 +1080,13 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         return
       case 'chart.cloneDrawing':
         if (cloneDrawings(instance.id)) event.preventDefault()
+        return
+      // 撤销、重做：有可撤的才拦，没有就留给浏览器
+      case 'chart.undo':
+        if (ctx.history.undo) run(() => ctx.dispatch({ type: 'undo' }))
+        return
+      case 'chart.redo':
+        if (ctx.history.redo) run(() => ctx.dispatch({ type: 'redo' }))
         return
     }
   }

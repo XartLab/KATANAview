@@ -1141,3 +1141,167 @@ test('chart-drawing-settings-visibility', async ({ page }) => {
   // 线钉在时间和价格上，换了周期位置会变：数整张图。
   expect((await scan(page, 0, whole, BLUE)).hits).toBeGreaterThan(0)
 })
+
+// 锚定到窗格（#689）：文字、图钉、表格的右键菜单与编辑条「更多」里的开关。锚定后文字跟窗格位置走，平移图表它不动；取消后跟着 K 线走。
+// 趋势线不能锚定，菜单里没有这一项。
+
+/** 在绘图区按下拖：水平方向拖 dx 像素（起点避开文字），松手后等画布稳。返回最后一根 K 线的横坐标。 */
+async function dragPlot(page: Page, dx: number) {
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  const y = box.y + 330
+  const x = box.x + 450
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + dx, y, { steps: 10 })
+  await page.mouse.up()
+  await steady(page)
+  return lastBarX(page)
+}
+
+const lastBarX = (page: Page) =>
+  page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    return chart.timeToCoordinate(bars[bars.length - 1].time)
+  })
+
+async function rightClickText(page: Page, at: { x0: number; y0: number; x1: number; y1: number }) {
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  const x = box.x + (at.x0 + at.x1) / 2
+  const y = box.y + (at.y0 + at.y1) / 2
+  await page.mouse.move(x - 10, y)
+  await page.mouse.move(x, y, { steps: 4 })
+  await steady(page)
+  await page.mouse.click(x, y, { button: 'right' })
+  await steady(page)
+}
+
+test('chart-drawing-anchor-to-pane', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  await pickText(page, '文本')
+  await plotClick(page, 300, 200)
+  await page.keyboard.type('ABC')
+  await page.keyboard.press('Enter')
+  await steady(page)
+  const placed = await scan(page, 0, TEXT_AREA, BLUE)
+  expect(placed.hits).toBeGreaterThan(20)
+
+  // 取消选中后读字的像素（选中时的锚点方块也是蓝的）。
+  await plotClick(page, 540, 330)
+  const before = await scan(page, 0, TEXT_AREA, BLUE)
+  expect(before.hits).toBeGreaterThan(20)
+
+  // 右键 › 锚定到窗格：菜单里有这一项、没勾；点了以后字还在原处。
+  const menu = page.getByRole('menu', { name: '图表菜单' })
+  await rightClickText(page, before)
+  const entry = menu.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true })
+  await expect(entry).toBeVisible()
+  await expect(entry).toHaveAttribute('aria-checked', 'false')
+  await entry.click()
+  await plotClick(page, 540, 330)
+  expect(await scan(page, 0, TEXT_AREA, BLUE)).toEqual(before)
+
+  // 横向拖动图表：K 线真的挪了，字的像素逐个一样。
+  const barBefore = await lastBarX(page)
+  const barAfter = await dragPlot(page, -120)
+  expect(Math.abs(barAfter! - barBefore!)).toBeGreaterThan(60)
+  expect(await scan(page, 0, TEXT_AREA, BLUE)).toEqual(before)
+
+  // 再开右键菜单：这一项是勾着的；取消锚定后再拖，字跟着 K 线走开。
+  await rightClickText(page, before)
+  await expect(menu.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await menu.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true }).click()
+  await plotClick(page, 540, 330)
+  // 取消锚定落回最近的 K 线（TradingView 的 setPoint：落在屏幕点上或左边的那根），所以最多挪一根 K 线的宽。
+  const row = { x0: 0, y0: 180, x1: 600, y1: 230 }
+  const back = await scan(page, 0, row, BLUE)
+  expect(Math.abs(back.x0 - before.x0)).toBeLessThanOrEqual(12)
+  await dragPlot(page, 120)
+  const moved = await scan(page, 0, row, BLUE)
+  expect(moved.hits).toBeGreaterThan(20)
+  expect(moved.x0 - back.x0).toBeGreaterThan(60)
+})
+
+test('chart-drawing-anchor-more-menu-and-trend-line', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  await pickText(page, '文本')
+  await plotClick(page, 300, 200)
+  await page.keyboard.type('ABC')
+  await page.keyboard.press('Enter')
+  await steady(page)
+  // 刚画好的文字是选中的：编辑条「更多」里有锚定到窗格，点了就勾上。
+  await editBar(page).getByRole('button', { name: '更多', exact: true }).click()
+  const entry = page.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true })
+  await expect(entry).toHaveAttribute('aria-checked', 'false')
+  await entry.click()
+  await editBar(page).getByRole('button', { name: '更多', exact: true }).click()
+  await expect(page.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await page.keyboard.press('Escape')
+})
+
+test('chart-drawing-anchor-not-offered-on-trend-line', async ({ page }) => {
+  await openWithTree(page)
+  await drawTrendLine(page)
+  await editBar(page).getByRole('button', { name: '更多', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: '对象树…' })).toBeVisible()
+  await expect(page.getByRole('menuitemcheckbox', { name: '锚定到窗格' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await rightClickLine(page)
+  const menu = page.getByRole('menu', { name: '图表菜单' })
+  await expect(menu.getByRole('menuitem', { name: '绘图设置…', exact: true })).toBeVisible()
+  await expect(menu.getByRole('menuitemcheckbox', { name: '锚定到窗格' })).toHaveCount(0)
+})
+
+// 弱磁吸的吸附范围（#840）：设置 › 绘图「磁吸范围」。水平线单击一下就落在一个价上，横线画在哪一行像素上就是落点吸没吸：
+// 离最近的开高低收 30px 处落点，范围 20 时横线画在指针那一行，改成 60 后同一处落点吸到那个价位的一行。
+test('chart-drawing-magnet-radius', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true, magnet: 'weak', magnetRadius: 20 })
+  // 从右数第 20 根：它最高价（或最低价）的纵坐标，指针放在离它 30px 处，这一根的开高低收没有更近的。
+  const spot = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    const bar = bars[bars.length - 20]
+    return {
+      x: chart.timeToCoordinate(bar.time)!,
+      high: chart.priceToCoordinate(bar.high)!,
+      low: chart.priceToCoordinate(bar.low)!,
+    }
+  })
+  const aimed = spot.high - 30 > 4 ? spot.high - 30 : spot.low + 30
+  const level = spot.high - 30 > 4 ? spot.high : spot.low
+  const row = (y: number) => ({ x0: 0, y0: Math.round(y) - 3, x1: 560, y1: Math.round(y) + 3 })
+  const drop = async () => {
+    await page.locator('.kc-chart-plot').focus()
+    await page.keyboard.press('Alt+KeyH')
+    await plotClick(page, spot.x, aimed)
+  }
+
+  await drop()
+  expect((await scan(page, 0, row(aimed), BLUE)).hits, '范围 20：横线在指针那一行').toBeGreaterThan(300)
+  expect((await scan(page, 0, row(level), BLUE)).hits, '范围 20：没吸到价位那一行').toBe(0)
+
+  await change(page, { magnetRadius: 60 })
+  await drop()
+  expect((await scan(page, 0, row(level), BLUE)).hits, '范围 60：吸到价位那一行').toBeGreaterThan(300)
+})
+
+// 趋势角的角度读数（#840）：线的起点右边写着屏幕上的角度（「度」号结尾），读数的位置在角度弧外面，线本身够不着。
+test('chart-drawing-trend-angle-reading', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  // 起点 (150, 250)：读数从起点右边 50（弧半径）+ 9 处起写，一行字高；线在那里已经高出起点 24px 以上。
+  const reading = { x0: 206, y0: 242, x1: 270, y1: 258 }
+  expect((await scan(page, 0, reading, BLUE)).hits).toBe(0)
+  await page.getByRole('button', { name: '线条 · 通道：趋势线', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '趋势角', exact: true }).click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await plotClick(page, 150, 250)
+  await plotClick(page, 450, 120)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  expect((await scan(page, 0, reading, BLUE)).hits, '角度读数的字').toBeGreaterThan(5)
+})
