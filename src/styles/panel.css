@@ -1246,6 +1246,74 @@
   color: var(--ink-300);
   pointer-events: none;
 }
+/* 指标的 HUD 读数卡（#589，照 OpenMarket wrun 的 render.hud 锚点）：卡头是点阵小标签，一格一个 LCD 读数窗（组件卡 LCDReadout），
+   一行最多 4 格。左上角的卡排在图例的列里（.kc-legend > .kc-hud-stack），另外三个角在盖住主图的一层里（ChartHud 按主图的位置摆）。
+   不接指针：十字线、拖图照常穿过它。 */
+.kc-hud-layer {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+.kc-hud-stack {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: calc(100% - 16px);
+  pointer-events: none;
+}
+.kc-hud-stack.is-top-right {
+  top: var(--space-1);
+  right: var(--space-2);
+  align-items: flex-end;
+}
+.kc-hud-stack.is-bottom-left {
+  bottom: var(--space-2);
+  left: var(--space-2);
+  align-items: flex-start;
+}
+.kc-hud-stack.is-bottom-right {
+  bottom: var(--space-2);
+  right: var(--space-2);
+  align-items: flex-end;
+}
+/* 主图下面就是时间轴时，底边上有导航按钮与「回到最新」按钮（26px 高，离底 4px），底下两角让开它们。 */
+.kc-hud-layer.is-last .kc-hud-stack.is-bottom-left,
+.kc-hud-layer.is-last .kc-hud-stack.is-bottom-right {
+  bottom: calc(var(--space-2) + 32px);
+}
+.kc-legend > .kc-hud-stack {
+  position: static;
+  align-self: flex-start;
+  align-items: flex-start;
+  margin-top: var(--space-1);
+}
+.kc-hud {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: 100%;
+}
+.kc-hud-title {
+  padding: 2px 6px;
+  background: var(--lcd-bg);
+  border: var(--hairline);
+  font-family: var(--font-dot);
+  font-size: var(--text-tag-size);
+  line-height: 14px;
+  color: var(--ink-200);
+  white-space: nowrap;
+}
+.kc-hud-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--hud-cols, 1), auto);
+  gap: 2px;
+}
+/* 主图例在右上角的 HUD 卡左边截住（ChartHud 把卡的宽写进绘图区的 --hud-inset）；副图图例不受它管。 */
+.kc-legend:not(.is-pane) {
+  max-width: calc(100% - 16px - var(--legend-inset, 0px) - var(--hud-inset, 0px));
+}
 .kc-legend-row {
   display: flex;
   align-items: center;

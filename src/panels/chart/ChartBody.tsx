@@ -42,6 +42,8 @@ import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
 import { ChartHover } from './ChartHover'
+import { ChartHud } from './ChartHud'
+import { HudStack } from './HudStack'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
@@ -745,6 +747,8 @@ function Legend({
           .map((layer) => (
             <LayerRow key={layer.id} ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live={live} />
           ))}
+      {/* 左上角的 HUD 卡排在图例下面（#589）：图例多一行它就往下让，量图例的矩形时也把它算进去。 */}
+      {!folded && settings.hideIndicators !== true && <HudStack studies={values?.studies} anchor="top-left" />}
     </div>
   )
 }
@@ -1092,6 +1096,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 marketOpen={marketOpen}
               />
               {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
+              {live && !hideIndicators && (
+                <ChartHud studies={legend?.studies} pane={panes[0]} last={panes.length === 1} />
+              )}
               <ChartHover
                 ctx={ctx}
                 plot={plotRoot}

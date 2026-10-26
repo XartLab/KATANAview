@@ -659,6 +659,12 @@
 .k-lcd.tone-down .v {
   color: var(--pnl-down);
 }
+.k-lcd.tone-accent .v {
+  color: var(--signal-orange);
+}
+.k-lcd.tone-warn .v {
+  color: var(--signal-amber);
+}
 .k-lcd.is-empty .v {
   color: var(--ink-300);
 }

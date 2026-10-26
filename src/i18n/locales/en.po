@@ -1317,6 +1317,10 @@ msgstr "Indicators"
 msgid "指标脚本（不合规）"
 msgstr "Indicator script (invalid)"
 
+#: src/panels/chart/HudCard.tsx
+msgid "指标读数"
+msgstr "Indicator readout"
+
 #. placeholder {0}: state.frame ?? ''
 #: src/panels/journal/trip-excursion-view.ts
 msgid "按 K 线，偏宽（{0} K 线，最高最低价分不出先后）"

@@ -181,6 +181,18 @@ export type StudyMarks = {
   barColors?: (string | null)[]
 }
 
+/** HUD 读数卡贴在主图的哪个角（照 OpenMarket wrun 的 `render.hud(...)` 锚点、Pine `table.new(position.top_right, …)`）。 */
+export type HudAnchor = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+/**
+ * 一格读数的颜色，只给意思不给色值（宿主照自己的配色画）：up / down 是涨跌色，accent 是当前关注，warn 是警告，neutral 或不给是正文色。
+ * 对应 KATANA LCD 读数窗的几种数值颜色（组件卡 LCDReadout）。
+ */
+export type HudColor = 'up' | 'down' | 'accent' | 'warn' | 'neutral'
+/** HUD 卡里的一格：名称与已经排好的值（指标自己格式化，宿主照写）。 */
+export type HudTile = { label: string; text: string; color?: HudColor }
+/** 一张 HUD 读数卡（照 OpenMarket wrun 的 HUD：一张卡几格「名称 + 值」）：title 是卡头，不给就不写。 */
+export type StudyHud = { anchor: HudAnchor; title?: string; tiles: HudTile[] }
+
 /**
  * table 给了时这一格画成表格，不画线、不要价格轴的刻度。marks 是画在主图上的标注。
  * backgrounds：按 K 线涂这一格的竖条底色（照 Pine 的 bgcolor），null 不涂。
@@ -195,6 +207,11 @@ export type StudyOutput = {
   anchors?: Plot[]
   table?: StudyTable
   marks?: StudyMarks
+  /**
+   * HUD 读数卡，按 K 线下标给（null 这一根没有卡）。引擎不画，只经 studyReadout 交给宿主（跟图例同一根：最新一根或指针那根），
+   * 宿主在图例层用 DOM 画在主图的 anchor 角上；指标在副图里也一样贴主图。
+   */
+  hud?: (StudyHud | null)[]
 }
 
 export type StudyDef = {
@@ -242,6 +259,8 @@ export type StudyReadout = {
   values: { key: string; title: string; color: string; text: string }[]
   /** 柱上没有这个指标要的主动买卖（数据源没给逐笔、也没给主动买入量），所以没有输出。 */
   missing: 'trades' | null
+  /** 这一根的 HUD 读数卡（StudyOutput.hud 的第 index 个）；没有卡、或指标隐藏着（visible: false）是 null。 */
+  hud: StudyHud | null
 }
 
 /**
