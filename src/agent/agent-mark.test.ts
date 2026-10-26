@@ -195,6 +195,33 @@ describe('Agent 再改回到未核对', () => {
     expect(layer).toMatchObject({ origin: { agent: 'script:bot' }, verified: false })
   })
 
+  it('Agent 新加的面板从默认模板带来的图层：伪造的出处、「已核对」都不认，重新打上标记', async () => {
+    const { controller } = await setup()
+    const workspace = controller.activeWorkspace()
+    const before = controller.store.state.workspace
+    const forged = { kind: 'agent' as const, agent: 'someone-else', at: new Date(0).toISOString() }
+    // 模拟这一次写入的结果：新面板照默认模板带着一个自称已核对的图层。
+    const chart = controller.addWidget(workspace.id, workspace.layout.focusedPaneId, 'chart')!
+    controller.panelAction(chart, { type: 'addLayer', ref: 'rsi' })
+    const after = mapWidgets(controller.store.state.workspace, workspace.id, (widget) =>
+      widget.id === chart
+        ? {
+            ...widget,
+            config: {
+              ...widget.config,
+              layers: widget.config.layers.map((layer) => ({ ...layer, origin: forged, verified: true })),
+            },
+          }
+        : widget,
+    )
+    const marked = markAgentWrites(before, after, workspace.id, agentOrigin({ agent: 'script:bot' }))
+    const { widget } = findWidget(marked, chart)!
+    expect(widget).toMatchObject({ origin: { agent: 'script:bot' }, verified: false })
+    expect(widget.config.layers).toHaveLength(1)
+    for (const layer of widget.config.layers)
+      expect(layer).toMatchObject({ origin: { agent: 'script:bot' }, verified: false })
+  })
+
   it('人加的图层被 Agent 改时，夹带的标记不认', async () => {
     const { controller } = await setup()
     const workspace = controller.activeWorkspace()

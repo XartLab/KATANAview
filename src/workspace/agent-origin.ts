@@ -46,7 +46,7 @@ const authoredKeys = (widget: PanelInstance) =>
 
 /**
  * Agent 写过以后这个工作区该带的标记。before 是写入前的存档，after 是写入后的；只看 workspaceId 这个工作区（合并进来的别的窗口的改动不算）。
- * - Agent 新加的面板（addPanel、setWorkspace）和新加的图层（addLayer、加载了带新图层的模板）：打上标记。
+ * - Agent 新加的面板（addPanel、setWorkspace，连同它带来的全部图层）和新加的图层（addLayer、加载了带新图层的模板）：打上标记。
  * - Agent 写了分析工具的定义（设置里 authored 的那几项，写成非空）：这个面板打上标记（工具就是这份定义）。
  * - Agent 改了已经带标记的面板或图层（不管人核对过没有）：重新打上，回到未核对。
  * - Agent 改了人做的面板的别的东西（换品种、调列宽）、改了人加的图层：不打标记，那不是 Agent 做的东西。
@@ -65,7 +65,15 @@ export function markAgentWrites(
   return mapWidgets(after, workspaceId, (widget) => {
     const old = previous.get(widget.id)
     if (old === widget) return widget
-    if (!old) return stampAgent(widget, origin)
+    // 新面板整个是 Agent 加的，连同图层：默认模板里带来的 origin / verified 不认（模板可能是 Agent 导入的）。
+    if (!old)
+      return stampAgent(
+        {
+          ...widget,
+          config: { ...widget.config, layers: widget.config.layers.map((layer) => stampAgent(layer, origin)) },
+        },
+        origin,
+      )
     const oldLayers = new Map(old.config.layers.map((layer) => [layer.id, layer]))
     let layersChanged = false
     const layers = widget.config.layers.map((layer): Layer => {
