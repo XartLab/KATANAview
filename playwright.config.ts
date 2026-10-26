@@ -84,6 +84,7 @@ export default defineConfig({
             '**/local-service.spec.ts',
             '**/service-feed.spec.ts',
             '**/okx-account.spec.ts',
+            '**/run-center.spec.ts',
             '**/binance.spec.ts',
             '**/ashare.spec.ts',
             '**/training.spec.ts',
