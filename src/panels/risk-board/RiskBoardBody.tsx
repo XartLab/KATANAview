@@ -51,7 +51,7 @@ function RiskBoardContent({ ctx }: { ctx: PanelContext }) {
       <footer className="kc-rb-bottom">
         <span className="kc-rb-lockline">
           <Led state={globalLock ? 'danger' : 'off'} label={globalLock ? '交易锁已锁' : '交易锁未锁'} />
-          交易锁：{globalLock ? '已锁定，连平仓和撤单也拦' : '未锁'}
+          交易锁：{globalLock ? '已锁定，只许减仓' : '未锁'}
         </span>
         {board.locks.map((lock) => (
           <span key={lock.code} className="kc-rb-lockline is-risk" role="status">
