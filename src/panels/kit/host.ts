@@ -3,7 +3,8 @@ import type { Readable } from '@tanstack/react-store'
 import type { AgentPermissions } from '../../connections/agent-permissions'
 import type { AgentPref } from '../../connections/agents'
 import type { ReplaySave, ReplayTemplate } from '../../connections/replay'
-import type { ExecutionGateway, RiskAction, RiskActionResult } from '@katanaview/execution'
+import type { RiskActionInput, RiskResult } from '@katanaview/market/wire'
+import type { ExecutionClient } from '../../execution/client'
 import type { LedgerAction, LedgerResult, Ledger } from '@katanaview/ledger'
 import type { HotkeyBindings } from '../../hotkeys/bindings'
 import type { DisplayZone } from '../../time/zone'
@@ -12,12 +13,14 @@ import type { Language } from '../../i18n/locale'
 import type { Appearance } from '../../styles/appearance'
 import type { AlertPrefs } from './alert-prefs'
 import type { SoundSettings } from './alert-sound'
+import type { IndicatorTemplate } from './indicator-templates'
 import type { DrawingToolAction, DrawingToolPrefs } from './drawing-tools'
 import type { AlertAction, AlertBook } from './alerts'
 import type { LinkBus } from './link-bus'
-import type { ActionResult, PanelAction, PanelInstance, Settings } from './types'
+import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './targets'
 import type { Watchlist, WatchlistAction } from './watchlists'
+import type { Screen, ScreenAction } from './screens'
 import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 
 // 面板向宿主（工作区）要的东西只有这些：读跨工作区的个人偏好、切换指标收藏、改自选列表与告警；告警面板还要看见并开关
@@ -68,8 +71,12 @@ export type Prefs = {
   replayTemplates: ReplayTemplate[]
   /** 我的脚本（#182）：存下的指标脚本，从指标库的「我的脚本」里加到图上。 */
   scripts: SavedScript[]
+  /** 指标模板（#699）：存下的一组指标与参数，图表顶栏「指标模板」里套用到别的图；改动走 panelAction 的 indicatorTemplate。 */
+  indicatorTemplates: IndicatorTemplate[]
   /** 画图工具的个人设置（#1039）：颜色面板里加的自定义颜色。 */
   drawingTools: DrawingToolPrefs
+  /** 筛选方案（#705）：筛选器的「方案」菜单里存的条件、列与排序。 */
+  screens: Screen[]
 }
 
 /** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
@@ -77,6 +84,7 @@ export type HostWorkspaces = {
   workspaces: readonly {
     id: string
     name: string
+    drawingSync?: Exclude<DrawingSync, 'off'>
     layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
     replay?: ReplaySave | null
   }[]
@@ -90,6 +98,8 @@ export type PanelHost = {
   removeReplayTemplate: (name: string) => void
   /** 我的脚本的唯一修改入口：存（同一份脚本不重复存）、改名、删；存的结果 id 是那份脚本。 */
   scriptLibraryAction: (action: ScriptLibraryAction) => ActionResult
+  /** 筛选方案的唯一修改入口：另存为、保存、改名、复制、删；另存为与复制的结果 id 是新的那份。 */
+  screenAction: (action: ScreenAction) => ActionResult
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
   setOneTap: (on: boolean) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */
@@ -118,12 +128,12 @@ export type PanelHost = {
   /** 交易台账的唯一修改入口，Agent 的 window.katana.ledger 也走它（决策记录 0014）。导入器传 origin: 'import'。 */
   ledgerAction: (action: LedgerAction, origin?: 'ui' | 'import') => LedgerResult
   /**
-   * Execution Gateway（决策记录 0006、0016）：唯一能下单、改单、撤单、平仓的地方。面板下单只经它，不直连场所、不写台账的订单与成交；
-   * 读（持仓、订单）走 ledger，状态（交易锁、结束弹窗）订阅 execution.store。
+   * 执行客户端（决策记录 0006、0029）：面板下单、改单、撤单、平仓只经它把「意图」发给本机服务里的网关，命令都返回 Promise（等结果期间按钮要置灰）；
+   * 不直连场所、不写台账的订单与成交。读（持仓、委托、成交）走 ledger（本机记录与服务拥有的镜像一起），状态（交易锁、待确认、结束弹窗、风控读数）订阅 execution.store。
    */
-  execution: ExecutionGateway
-  /** 风险限额的唯一修改入口（决策记录 0021）：设、删限额，确认或取消待生效的放宽；Agent 不能走它，只能读 risk.status。 */
-  riskAction: (action: RiskAction) => RiskActionResult
+  execution: ExecutionClient
+  /** 风险限额的唯一修改入口（决策记录 0021）：设、删限额，确认或取消待生效的放宽，发给服务里的风控；Agent 不能走它，只能读 risk.status。 */
+  riskAction: (action: RiskActionInput) => Promise<RiskResult>
   /** 改另一个面板（告警面板开关磁带提醒用）：跟 ctx.dispatch、Agent 的 exec 是同一个入口。 */
   panelAction: (widgetId: string, action: PanelAction) => ActionResult
   /** 联动组内的短暂通道：同步十字线与可见时间范围（视图状态，不入存档，不走 panelAction；见 link-bus.ts）。 */

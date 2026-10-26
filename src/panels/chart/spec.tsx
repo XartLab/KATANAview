@@ -3,11 +3,14 @@ import { hotkeyKeys, hotkeyText } from '../../hotkeys/match'
 import {
   CalendarDays,
   Camera,
+  Copy,
+  Download,
   Eye,
   Grid3x3,
   LayoutGrid,
   Layers,
   Link2,
+  LayoutTemplate,
   ListTree,
   MousePointer2,
   PanelRight,
@@ -15,6 +18,8 @@ import {
   Scaling,
   Settings,
   TableProperties,
+  Redo2,
+  Undo2,
 } from 'lucide-react'
 import { parseFrame, parseSymbolRef } from '@katanaview/market'
 import { DropdownTool } from '../kit/MenuEntries'
@@ -85,7 +90,8 @@ import {
 import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { ONE_TAP_FIELD } from '../kit/one-tap'
 import { PNL_UNITS } from './position-pnl'
-import { saveScreenshot } from './LiveChart'
+import { copyScreenshot, saveScreenshot } from './LiveChart'
+import { IndicatorTemplatesDialog } from './IndicatorTemplatesDialog'
 import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
 import { barStyleFields, lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
 import { statusLineFields } from './status-line'
@@ -100,6 +106,18 @@ import { PRICE_SIDES, scaleEntries } from './price-scale'
 
 /** 图上有几个指标（比较的品种不算）。 */
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
+
+/** 截图菜单（照 TradingView 顶栏相机按钮的菜单：Download image、Copy image）：下载 PNG，或把同一张图复制进剪贴板。 */
+const screenshotEntries = (ctx: PanelContext): MenuEntry[] => [
+  {
+    type: 'item',
+    label: '下载图片',
+    icon: <Download />,
+    keys: hotkeyKeys('chart.screenshot'),
+    onSelect: () => saveScreenshot(ctx),
+  },
+  { type: 'item', label: '复制图片', icon: <Copy />, onSelect: () => copyScreenshot(ctx) },
+]
 
 const WHEEL_MODES = [
   ['zoom', '缩放'],
@@ -1058,6 +1076,19 @@ const tools: ToolSpec[] = [
     }),
   },
   {
+    id: 'indicatorTemplates',
+    label: '指标模板',
+    side: 'left',
+    cluster: 'analyze',
+    fold: 6,
+    render: (ctx) => (
+      <ToolButton label="指标模板" onClick={() => ctx.openPanelDialog('indicatorTemplates')}>
+        <LayoutTemplate />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({ type: 'item', label: '指标模板…', onSelect: () => ctx.openPanelDialog('indicatorTemplates') }),
+  },
+  {
     id: 'overlays',
     label: '覆盖层',
     side: 'left',
@@ -1104,6 +1135,54 @@ const tools: ToolSpec[] = [
         onSelect: () => (on ? exitReplay(ctx) : enterReplay(ctx)),
       }
     },
+  },
+  // 撤销、重做（#696，照 TradingView 顶栏的两个按钮）：画图、指标、设置的改动；没有可撤的灰着。
+  {
+    id: 'undoRedo',
+    label: '撤销 / 重做',
+    side: 'left',
+    cluster: 'history',
+    fold: 4,
+    render: (ctx) => (
+      <>
+        <ToolButton
+          label="撤销"
+          title={`撤销 ${hotkeyText('chart.undo')}`}
+          disabled={!ctx.history.undo}
+          onClick={() => ctx.dispatch({ type: 'undo' })}
+        >
+          <Undo2 />
+        </ToolButton>
+        <ToolButton
+          label="重做"
+          title={`重做 ${hotkeyText('chart.redo')}`}
+          disabled={!ctx.history.redo}
+          onClick={() => ctx.dispatch({ type: 'redo' })}
+        >
+          <Redo2 />
+        </ToolButton>
+      </>
+    ),
+    menu: (ctx) => ({
+      type: 'submenu',
+      label: '撤销 / 重做',
+      entries: [
+        {
+          type: 'item',
+          label: '撤销',
+          keys: hotkeyKeys('chart.undo'),
+          disabled: !ctx.history.undo,
+          onSelect: () => ctx.dispatch({ type: 'undo' }),
+        },
+        {
+          type: 'item',
+          label: '重做',
+          keys: hotkeyKeys('chart.redo'),
+          disabled: !ctx.history.redo,
+          onSelect: () => ctx.dispatch({ type: 'redo' }),
+        },
+      ],
+    }),
   },
   {
     id: 'mouse',
@@ -1272,24 +1351,18 @@ const tools: ToolSpec[] = [
     side: 'right',
     cluster: 'capture',
     fold: 5,
-    render: (ctx) => (
-      <ToolButton
-        label="截图"
-        title={ctx.instance.symbol ? `截图 ${hotkeyText('chart.screenshot')}` : `截图（${NO_DATA}）`}
-        disabled={ctx.instance.symbol === null}
-        onClick={() => saveScreenshot(ctx)}
-      >
-        <Camera />
-      </ToolButton>
-    ),
-    menu: (ctx) => ({
-      type: 'item',
-      label: '截图',
-      keys: hotkeyKeys('chart.screenshot'),
-      hint: ctx.instance.symbol ? undefined : NO_DATA,
-      disabled: ctx.instance.symbol === null,
-      onSelect: () => saveScreenshot(ctx),
-    }),
+    render: (ctx) =>
+      ctx.instance.symbol === null ? (
+        <ToolButton label="截图" title={`截图（${NO_DATA}）`} disabled onClick={() => {}}>
+          <Camera />
+        </ToolButton>
+      ) : (
+        <DropdownTool title="截图" label={<Camera />} entries={screenshotEntries(ctx)} />
+      ),
+    menu: (ctx) =>
+      ctx.instance.symbol === null
+        ? { type: 'item', label: '截图', hint: NO_DATA, disabled: true, onSelect: () => {} }
+        : { type: 'submenu', label: '截图', entries: screenshotEntries(ctx) },
   },
   {
     id: 'goToDate',
@@ -1370,6 +1443,7 @@ export const chartSpec: PanelSpec = {
   Body: ChartBody,
   dialogs: {
     indicators: IndicatorDialog,
+    indicatorTemplates: IndicatorTemplatesDialog,
     objects: ObjectTreeDialog,
     drawingSettings: DrawingSettingsDialog,
     goToDate: GoToDateDialog,

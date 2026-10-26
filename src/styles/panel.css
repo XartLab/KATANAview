@@ -3802,6 +3802,88 @@ button.kc-object-name:hover {
   font: var(--text-caption) var(--font-sans);
 }
 
+/* 筛选器（#705）：上面一条筛选条（条件标签、加条件、重置，右边结果数、导出、送进自选），一行数据时刻与来源，下面是数据表。
+   条件标签照 TradingView 筛选条的 pill：点字改、× 删。 */
+.kc-scr {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-scr-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-scr-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-300);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-scr-chip button {
+  height: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-scr-chip-text {
+  padding: 0 4px 0 12px;
+}
+.kc-scr-chip-x {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px 0 2px;
+  color: var(--ink-300);
+}
+.kc-scr-chip button:hover {
+  color: var(--ink-100);
+}
+.kc-scr-chip button:focus-visible {
+  border-radius: var(--radius-pill);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kc-scr-count {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-scr-spacer {
+  flex: 1;
+}
+.kc-scr-meta {
+  flex: none;
+  margin: 0;
+  padding: 2px var(--inset-x);
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-scr-meta.is-warn {
+  color: var(--signal-amber);
+}
+.kc-scr-meta .is-bad {
+  color: var(--signal-red);
+}
+/* 条件一行：字段、比较、阈值（照 TradingView 筛选条的阈值弹窗）。 */
+.kc-scr-cond {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 /* 仓位簿（PositionBook 卡，#333）：视角条、分组行 / 子行、在途的虚线纹理、权重点阵条、PAPER / SIM / 估算 的点阵标。
    分组行比子行亮一档（ink-100 / ink-200）；账户短码橙色点阵字，不用颜色区分账户。 */
 .kc-pb-bar {
@@ -4457,4 +4539,21 @@ button.kc-object-name:hover {
 .kc-glyph-tab[data-active] {
   color: var(--signal-orange);
   background: rgba(255, 255, 255, 0.05);
+}
+
+/* Agent 提问卡的方形键位标（#1071）：点阵字体的短标签，其余提问卡的皮肤在 chat.css。 */
+.kc-chat-request-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: var(--bg-000);
+  color: var(--ink-200);
+  font: var(--text-tag-md) var(--font-dot);
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: uppercase;
 }

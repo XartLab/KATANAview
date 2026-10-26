@@ -80,7 +80,7 @@ k.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } }
 - 一格是 `{ panels: [{ kind, symbol?, group?, title? }, …] }`，1 到 8 个面板，多个就是同一格里的标签。`kind` 取 `catalog()` 里的，
   `group` 是联动组 `A`、`B`、`C`、`D`。同一联动组只能写一个品种，组里没写品种的面板也看它。
 - 一次分割是 `{ split: 'row' | 'column', ratio?, children: [甲, 乙] }`：`row` 左右分、`column` 上下分，`ratio` 是第一格占的比例（0.1 到 0.9，默认 0.5）。
-- 最多 16 格。`name` 改工作区的名字；`sync` 是联动组还同步什么（`interval`、`crosshair`、`time`、`drawings`，true / false）。
+- 最多 16 格。`name` 改工作区的名字；`sync` 是联动组还同步什么（`interval`、`crosshair`、`time`，true / false）。画图同步不在这里，用户在绘图栏「同步绘图」里选。
 
 ```js
 // 「帮我搭一个复盘台」：左边自选，右边上图表、下盘口，三格同一联动组
@@ -123,7 +123,8 @@ k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2
 如 `{ type: 'addLayer', ref: 'rsi', params: { length: 21 } }`）。
 副图的折叠与先后也走同一个通道：`{ type: 'layer', id, collapsed: true }` 把这个副图收成细条（`false` 展开），`{ type: 'moveLayer', id, to }` 把图层挪到第 `to` 位
 （从 0 数，超出夹到头尾；副图的先后就是图层的先后），最大化是设置 `maximizedPane`（图层 id，空是没有）：`{ type: 'set', key: 'maximizedPane', value: id }`。
-图上点窗格按钮改的也存成这几项。图下方的导航按钮与副图的窗格按钮的显示方式是设置 `navButtons`、`paneButtons`（`always`、`hover`、`hidden`）。
+指标模板（跟账户走，存在个人偏好里）：`{ type: 'indicatorTemplate', op: 'save', name }` 把这张图上的指标与参数存成 `name`（不含比较品种、品种、画图，同名替换），
+`op: 'apply'` 用它换掉这张图原有的指标（比较品种留着），`op: 'delete'` 删掉。图上点窗格按钮改的也存成这几项。图下方的导航按钮与副图的窗格按钮的显示方式是设置 `navButtons`、`paneButtons`（`always`、`hover`、`hidden`）。
 比较品种也是图表的一个图层：`ref: 'compare'`，`params` 里写品种（`symbol`，必填）、坐标轴（`axis`：`main` 主图价格轴，默认；`new` 新价格坐标轴）、
 样式（`style`：`line`、`area`、`candles`、`bars`）、颜色（`color`，`#rrggbb`，不写是默认的蓝色），
 如 `{ type: 'addLayer', ref: 'compare', params: { symbol: 'SIM2USDT.P@sim' } }`；要相同百分比坐标轴的效果，另外把 `priceScale` 设成 `percent`（也可以是 `indexed`，以 100 为基准）。
@@ -173,7 +174,7 @@ k.pending()          // 等人在顶栏「待确认」里接受
 
 - 订单类型 `market`、`limit`、`stop`、`stop_limit`（`price` 是限价，`stopPrice` 是触发价）；可带止盈 `takeProfit`、止损 `stopLoss`（括号单，一边成交另一边撤）。
 - **Agent 只能提交待确认的订单。** 它不进台账、不进场所；人接受时锁、账户、场所、校验全重新过一遍。Agent 不能直接下单、改单、撤单，不能开关交易锁，不能开回放账户。
-- 交易锁上时 `submit` 被拒（`code: 'locked'`）。账户要有场所：现在只有回放账户（`source: 'replay'`）能下单；手工、导入账户只记已经发生的事，被拒（`code: 'venue'`）。
+- 交易锁上时，增加敞口的 `submit` 被拒（`code: 'locked'`），减仓的可以提交。账户要有场所：现在只有回放账户（`source: 'replay'`）能下单；手工、导入账户只记已经发生的事，被拒（`code: 'venue'`）。
 - 成交、手续费进台账，订单表、交易表、持仓表读的是同一份。
 
 ## 规矩
