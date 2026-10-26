@@ -416,7 +416,7 @@ describe('前端切到服务以后要读的视图（0029 PR3 补的 op 与字段
     expect(Object.keys(view).sort()).toEqual(
       ['accountId', 'enforced', 'evaluation', 'history', 'limits', 'lock', 'pending', 'status'].sort(),
     )
-    expect(Object.keys(view.evaluation as object).sort()).toEqual(['incomplete', 'statuses'])
+    expect(Object.keys(view.evaluation as object).sort()).toEqual(['incomplete', 'statuses', 'today'])
     expect((view.evaluation as { statuses: { level: string }[] }).statuses[0]).toMatchObject({ level: 'ok' })
     expect(view.enforced).toBe(true)
   })

@@ -109,6 +109,8 @@ export const riskActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pending.cancel'), id: text(128) }).strict(),
 ])
 
+export type RiskActionInput = z.input<typeof riskActionSchema>
+
 export const replayAccountInputSchema = z
   .object({
     name: text(100),
@@ -121,6 +123,8 @@ export const replayAccountInputSchema = z
     limitTouchFills: z.boolean().optional(),
   })
   .strict()
+
+export type ReplayAccountInput = z.input<typeof replayAccountInputSchema>
 
 const amendPatch = z
   .object({ qty: decimal.optional(), price: decimal.optional(), stopPrice: decimal.optional() })
@@ -189,7 +193,12 @@ export const TRADING_OPS = {
       .refine((value) => (value.request === undefined) !== (value.margin === undefined), '订单和杠杆调整二选一'),
   },
   'pending.accept': { kind: 'request', roles: UI, params: z.object({ cid, id: text(128) }).strict() },
-  'pending.reject': { kind: 'request', roles: UI, params: z.object({ cid, id: text(128) }).strict() },
+  'pending.reject': {
+    kind: 'request',
+    roles: UI,
+    // reason：权限被收回时批量拒绝写的原因，进待确认的 outcome；人手点拒绝不带。
+    params: z.object({ cid, id: text(128), reason: text(200).optional() }).strict(),
+  },
   'lock.set': { kind: 'request', roles: UI, params: z.object({ cid, locked: z.boolean() }).strict() },
   'risk.action': { kind: 'request', roles: UI, params: z.object({ cid, action: riskActionSchema }).strict() },
   'risk.reset': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
@@ -311,7 +320,12 @@ export type RiskView = {
   accountId: string
   enforced: boolean
   limits: RiskLimit[]
-  evaluation: { statuses: RiskLimitStatus[]; incomplete: boolean }
+  evaluation: {
+    statuses: RiskLimitStatus[]
+    incomplete: boolean
+    /** 今天的盈亏（估算）与开仓笔数；还没设限额的账户也看得到。 */
+    today: { pnl: string; tradeCount: number; missingPrices: number; otherCurrency: number }
+  }
   lock: RiskLock | null
   pending: RiskPendingChange[]
   history: RiskHistoryEntry[]

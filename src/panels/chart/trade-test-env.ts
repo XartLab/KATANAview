@@ -1,52 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createGateway, type ExecutionGateway } from '@katanaview/execution'
-import { createFakeReplayPort } from '@katanaview/execution/testing'
-import {
-  type InstrumentInput,
-  type Order,
-  type Trade,
-  createLedger,
-  type Ledger,
-  createMemoryPort,
-} from '@katanaview/ledger'
-import { T0 } from '@katanaview/ledger/testing'
+import { type Order, type Trade, type Ledger } from '@katanaview/ledger'
+import type { ExecutionClient } from '../../execution/client'
+import { PERP, START, tradingEnv, type TradingEnv } from '../../execution/test-env'
 
-// 图上交易的测试环境（#253）：真的台账与 Gateway，回放来源是测试自己放的逐笔成交（execution/test-port）。只给测试用。
+// 图上交易的测试环境（#253）：服务一侧是内存里的交易主机（真网关、真台账，回放来源是测试自己放的逐笔成交），
+// 前端一侧是真的执行客户端和台账镜像（决策记录 0029，src/execution/test-env.ts）。命令是异步的：下完、喂完行情都要 settle() 再读台账。只给测试用。
 
-export const PERP = 'PERP@t'
-const SPEC: InstrumentInput = {
-  ref: PERP,
-  kind: 'linear',
-  base: 'P',
-  quote: 'USDT',
-  tickSize: '1',
-  contractSize: '1',
-  qtyStep: '0',
-}
-export const START = T0 + 1000
+export { PERP, START }
 export const t = (ms: number) => START + ms
 
+const opened: TradingEnv[] = []
+/** 每个测试文件在 afterEach 里调它，关掉这个文件里开过的环境。 */
+export const disposeEnvs = () => {
+  for (const env of opened.splice(0)) env.dispose()
+}
+
 export async function tradeEnv() {
-  const ledger = createLedger({
-    open: () => Promise.resolve(createMemoryPort()),
-    now: () => T0 + 24 * 3600_000,
-  })
-  await ledger.ready
-  const memory = new Map<string, string>()
-  const fake = createFakeReplayPort()
-  const gateway = createGateway({
-    ledger,
-    storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
-    replay: fake.port,
-    specFor: (ref) => (ref === PERP ? SPEC : null),
-  })
-  fake.start(1, START)
-  const opened = gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
-  if (!opened.ok) throw new Error(opened.message)
-  return { ledger, gateway, fake, account: opened.id! }
+  const env = await tradingEnv()
+  opened.push(env)
+  const account = await env.openReplay()
+  return { ledger: env.ledger, gateway: env.client, fake: env.fake, account, settle: env.settle, env }
 }
 
 export const ordersOf = (ledger: Ledger) => ledger.queryAll({ kind: 'orders' }) as Order[]
 export const tradesOf = (ledger: Ledger) => ledger.queryAll({ kind: 'trades' }) as Trade[]
-export const place = (gateway: ExecutionGateway, account: string, request: Record<string, string>) =>
-  gateway.place({ account, instrument: PERP, ...request } as Parameters<ExecutionGateway['place']>[0], 'ui')
+export const place = (gateway: ExecutionClient, account: string, request: Record<string, string>) =>
+  gateway.place({ account, instrument: PERP, ...request } as Parameters<ExecutionClient['place']>[0])
