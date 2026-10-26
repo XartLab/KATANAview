@@ -17,7 +17,13 @@ import { localZoneName, type DisplayZone } from '../../time/zone'
 import { sharedDrawings } from '../kit/drawing-scope'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { attachDrawingLayer, detachDrawingLayer, drawingsChanged, selectionChanged } from './chart-drawings'
+import {
+  attachDrawingLayer,
+  detachDrawingLayer,
+  drawingsChanged,
+  removeDrawing,
+  selectionChanged,
+} from './chart-drawings'
 import { drawingInterval } from './drawing-interval'
 import { imageBudget } from './drawing-images'
 import { textEditResult, type TextEditEnd } from './drawing-text'
@@ -114,6 +120,7 @@ export function useDrawings(
     lastKept.current = drawings
     ctx.dispatch({ type: 'drawings', symbol, drawings })
   })
+  const allLocked = useEffectEvent(() => ctx.settings.lockDrawings === true)
   useEffect(() => {
     if (!api) return
     const primitive = drawingLayer({
@@ -147,9 +154,15 @@ export function useDrawings(
       const hit = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
       if (hit && hit !== 'place') openSettings(hit)
     })
+    // 中键点一个绘图就删掉它（照 TradingView）；锁定的、整张图锁着绘图的不删，点在别处什么也不做。
+    const stopMiddle = api.subscribeMiddleClick((event) => {
+      const target = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
+      if (target && target !== 'place' && !allLocked()) removeDrawing(id, target)
+    })
     return () => {
       setText(null)
       setTable(null)
+      stopMiddle()
       stopDouble()
       stop()
       detach()
