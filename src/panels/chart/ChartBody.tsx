@@ -16,6 +16,7 @@ import {
 } from 'react'
 import {
   attachDatafeed,
+  DRAWING_HIT,
   type Datafeed,
   type FeedStatus,
   type PaneInfo,
@@ -74,7 +75,15 @@ import {
 import { compareViews, isCompare } from './compare'
 import { clearFocusedTrip } from './focused-trip'
 import { connectChart, setViewNote, useViewNote } from './go-to'
-import { cloneDrawings, copySelected, drawingLayers, pasteClipboard, selectionChanged } from './chart-drawings'
+import {
+  cloneDrawings,
+  copySelected,
+  drawingLayers,
+  liveDrawings,
+  pasteClipboard,
+  selectedDrawings,
+  selectionChanged,
+} from './chart-drawings'
 import { SelectedToolbar } from './SelectedToolbar'
 import { usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
@@ -804,6 +813,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
+  /** 右键落在哪个绘图上（没落在绘图上是 null）：图表菜单最前面多出画图那一节。 */
+  const [menuDrawing, setMenuDrawing] = useState<string | null>(null)
   /** 右键那一刻的交易菜单（读一次台账）：买卖两项与「下单…」，和右键点在交易线上时的线菜单（不在线上是 null）。 */
   const [menuTrade, setMenuTrade] = useState<{ orders: MenuEntry[]; line: MenuEntry[] | null }>({
     orders: [],
@@ -999,6 +1010,10 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     }
   }
 
+  const clickedDrawing = (() => {
+    const clicked = menuDrawing === null ? undefined : liveDrawings(instance.id).find((d) => d.id === menuDrawing)
+    return clicked ? { clicked, selected: selectedDrawings(instance.id) } : undefined
+  })()
   const armedTool = armed ? ALL_DRAWING_TOOLS.find((tool) => tool.id === armed.tool) : undefined
   const armedName = armedTool?.name ?? null
   const armedDrawing = useMemo(
@@ -1043,6 +1058,15 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                       : null,
                 )
                 setMenuLoaded(live && chartBarCount(instance.id) > 0)
+                // 右键点在绘图上：没选中它就先选中它（点在选中的一个上则整个选中一起动）。
+                const hit = live ? chartHitAt(instance.id, event.clientX, event.clientY) : null
+                const drawingId =
+                  hit?.startsWith(DRAWING_HIT) && hit !== `${DRAWING_HIT}place` ? hit.slice(DRAWING_HIT.length) : null
+                if (drawingId !== null && !drawingLayers.get(instance.id)?.selection().includes(drawingId)) {
+                  drawingLayers.get(instance.id)?.select(drawingId)
+                  selectionChanged(instance.id)
+                }
+                setMenuDrawing(drawingId)
                 const price = live ? chartPriceAt(instance.id, event.clientY) : null
                 setMenuTrade({
                   orders: [
@@ -1172,6 +1196,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                                 copy: (text) => copyToClipboard(ctx, text),
                                 addAlert: (price) => addAlert(ctx, price),
                                 exportData: () => exportChartData(ctx),
+                                drawing: clickedDrawing,
                               }))
                     }
                   />

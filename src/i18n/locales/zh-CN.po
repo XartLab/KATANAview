@@ -351,6 +351,10 @@ msgstr "上个月"
 msgid "上游没取到"
 msgstr "上游没取到"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "上移一层"
+msgstr "上移一层"
+
 #: src/ui/DateTimeInput.tsx
 msgid "下个月"
 msgstr "下个月"
@@ -358,6 +362,10 @@ msgstr "下个月"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
 msgstr "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "下移一层"
+msgstr "下移一层"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/script/definition.ts
@@ -512,6 +520,10 @@ msgstr "先联动"
 msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上看。"
 msgstr "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上看。"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "克隆"
+msgstr "克隆"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"
@@ -615,6 +627,7 @@ msgstr "切到那张图表所在的标签页，对象就会列出来。"
 msgid "创业板"
 msgstr "创业板"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -890,6 +903,10 @@ msgstr "填止损价，或者关掉止损"
 msgid "填止盈价，或者关掉止盈"
 msgstr "填止盈价，或者关掉止盈"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "复制"
+msgstr "复制"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
 msgstr "复盘"
@@ -976,6 +993,7 @@ msgstr "实线"
 msgid "对象树"
 msgstr "对象树"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "对象树…"
 msgstr "对象树…"
@@ -987,6 +1005,10 @@ msgstr "导出"
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
 msgstr "就绪"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "层次"
+msgstr "层次"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
@@ -1399,6 +1421,7 @@ msgstr "无"
 msgid "时间"
 msgstr "时间"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "显示"
@@ -1871,6 +1894,10 @@ msgstr "绘图"
 msgid "绘图编辑条"
 msgstr "绘图编辑条"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "绘图设置…"
+msgstr "绘图设置…"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
@@ -1890,6 +1917,14 @@ msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应
 #: src/panels/journal/trips-columns.tsx
 msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "置于底层"
+msgstr "置于底层"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "置于顶层"
+msgstr "置于顶层"
 
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "背景颜色"
@@ -1937,6 +1972,7 @@ msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
@@ -2209,10 +2245,15 @@ msgstr "配置（YAML）"
 msgid "配置有 {0} 处要改"
 msgstr "配置有 {0} 处要改"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "锁定"
 msgstr "锁定"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "锁定的不能删"
+msgstr "锁定的不能删"
 
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "锁定的绘图不能删，先解锁"
@@ -2240,6 +2281,7 @@ msgstr "降级"
 msgid "限价"
 msgstr "限价"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"

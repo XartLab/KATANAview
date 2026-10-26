@@ -139,3 +139,52 @@ export function pasteClipboard(panel: string): boolean {
 export function cloneDrawings(panel: string, list: readonly Drawing[] = selectedDrawings(panel)): boolean {
   return insertDrawings(panel, cloneAsNew(list)).length > 0
 }
+
+/** 一批绘图一起改锁定、隐藏（右键菜单作用在整个选中）。 */
+export function patchDrawings(
+  panel: string,
+  ids: readonly string[],
+  patch: { hidden?: boolean; locked?: boolean },
+): void {
+  replaceDrawings(panel, (list) => list.map((d) => (ids.includes(d.id) ? { ...d, ...patch } : d)))
+}
+
+/** 一批绘图一起删；锁定的不删（跟 Delete 键一样）。 */
+export function removeDrawings(panel: string, ids: readonly string[]): void {
+  replaceDrawings(panel, (list) => list.filter((d) => !ids.includes(d.id) || d.locked === true))
+}
+
+/** 删掉这张图上全部没锁定的绘图（绘图栏「清除」）。 */
+export function removeAllDrawings(panel: string): void {
+  replaceDrawings(panel, (list) => list.filter((d) => d.locked === true))
+}
+
+export type DrawingOrder = 'front' | 'forward' | 'backward' | 'back'
+
+/** 层次靠数组里的位置：越靠后越在上面（画在最后、点击先命中）。 */
+function reordered(list: readonly Drawing[], ids: readonly string[], dir: DrawingOrder): Drawing[] {
+  const picked = list.filter((d) => ids.includes(d.id))
+  const rest = list.filter((d) => !ids.includes(d.id))
+  if (dir === 'front') return [...rest, ...picked]
+  if (dir === 'back') return [...picked, ...rest]
+  const next = [...list]
+  if (dir === 'forward') {
+    for (let i = next.length - 2; i >= 0; i--)
+      if (ids.includes(next[i].id) && !ids.includes(next[i + 1].id)) [next[i], next[i + 1]] = [next[i + 1], next[i]]
+  } else {
+    for (let i = 1; i < next.length; i++)
+      if (ids.includes(next[i].id) && !ids.includes(next[i - 1].id)) [next[i], next[i - 1]] = [next[i - 1], next[i]]
+  }
+  return next
+}
+
+/** 这几个绘图往这个方向挪一步（置顶、置底挪到头）会不会变；右键菜单据此灰掉动不了的项。 */
+export function canReorder(list: readonly Drawing[], ids: readonly string[], dir: DrawingOrder): boolean {
+  const next = reordered(list, ids, dir)
+  return next.some((d, i) => d !== list[i])
+}
+
+/** 照 OpenTrader 的 reorderDrawingForSymbol：多选时选中的这些保持彼此的次序一起挪。 */
+export function reorderDrawings(panel: string, ids: readonly string[], dir: DrawingOrder): void {
+  replaceDrawings(panel, (list) => reordered(list, ids, dir))
+}

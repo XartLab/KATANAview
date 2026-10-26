@@ -351,6 +351,10 @@ msgstr "Previous month"
 msgid "上游没取到"
 msgstr "The upstream returned nothing usable"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "上移一层"
+msgstr "Bring forward"
+
 #: src/ui/DateTimeInput.tsx
 msgid "下个月"
 msgstr "Next month"
@@ -358,6 +362,10 @@ msgstr "Next month"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
 msgstr "Orders are only available in replay trading: start a replay on a chart, then start it in the Replay trading panel."
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "下移一层"
+msgstr "Send backward"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/script/definition.ts
@@ -512,6 +520,10 @@ msgstr "Link first"
 msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上看。"
 msgstr "Link first: give the journal and a chart the same link group (the dot at the panel's top left) to view a trade on the chart."
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "克隆"
+msgstr "Clone"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"
@@ -615,6 +627,7 @@ msgstr "Switch to the tab that holds that chart and its objects will be listed."
 msgid "创业板"
 msgstr "ChiNext"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -890,6 +903,10 @@ msgstr "Enter a stop loss price, or turn stop loss off"
 msgid "填止盈价，或者关掉止盈"
 msgstr "Enter a take profit price, or turn take profit off"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "复制"
+msgstr "Copy"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
 msgstr "Review"
@@ -976,6 +993,7 @@ msgstr "Solid"
 msgid "对象树"
 msgstr "Object tree"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "对象树…"
 msgstr "Object tree…"
@@ -987,6 +1005,10 @@ msgstr "Export"
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
 msgstr "Ready"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "层次"
+msgstr "Order"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
@@ -1399,6 +1421,7 @@ msgstr "None"
 msgid "时间"
 msgstr "Time"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "显示"
@@ -1871,6 +1894,10 @@ msgstr "Drawings"
 msgid "绘图编辑条"
 msgstr "Drawing edit bar"
 
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "绘图设置…"
+msgstr "Drawing settings…"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "Give the template a name"
@@ -1890,6 +1917,14 @@ msgstr "Entry missing: more was closed than was held, and the excess has no matc
 #: src/panels/journal/trips-columns.tsx
 msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 msgstr "Entry missing: more was closed than was held, and the excess has no matching entry fill, so it carries no P&L. Add the missing entry fill and it will pair up."
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "置于底层"
+msgstr "Send to back"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "置于顶层"
+msgstr "Bring to front"
 
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "背景颜色"
@@ -1937,6 +1972,7 @@ msgstr "The data source has no data for the time this trade was held (outside it
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "解锁"
@@ -2209,10 +2245,15 @@ msgstr "Config (YAML)"
 msgid "配置有 {0} 处要改"
 msgstr "The config has {0} problems to fix"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "锁定"
 msgstr "Lock"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "锁定的不能删"
+msgstr "Locked, can't delete"
 
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "锁定的绘图不能删，先解锁"
@@ -2240,6 +2281,7 @@ msgstr "Degraded"
 msgid "限价"
 msgstr "Limit"
 
+#: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "隐藏"
