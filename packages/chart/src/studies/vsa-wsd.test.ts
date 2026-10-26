@@ -63,4 +63,15 @@ describe('VSA WSD 柱（照 ATAS VsaWsd.cs）', () => {
     const plots = computeStudy(def, BARS, undefined, { tick: 0, visible: null }).plots
     expect(plots.find((plot) => plot.key === 'range')!.values).toEqual([3, 2.5, 3, 2, 2])
   })
+
+  it('十进制价格：等宽的两根不因浮点误差判成变窄', () => {
+    const def = studyDef('vsa-wsd')!
+    const bars: Bar[] = [
+      { time: 0, open: 1, high: 1.1, low: 1, close: 1.1, volume: 1 },
+      { time: 60_000, open: 1.1, high: 1.2, low: 1.1, close: 1.2, volume: 1 },
+    ]
+    const plots = computeStudy(def, bars, undefined, { tick: 0.1, visible: null }).plots
+    const at = (key: string) => plots.find((plot) => plot.key === key)!.values[1]
+    expect([at('range'), at('buy'), at('neutral')]).toEqual([1, null, 1])
+  })
 })

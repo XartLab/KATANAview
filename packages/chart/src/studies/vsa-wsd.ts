@@ -20,12 +20,18 @@ const COLORS = {
   neutral: '#808080',
 }
 
+/**
+ * 价差是几格：十进制价格的二进制减法有误差（1.1 − 1 按 0.1 算成 1.0000000000000009 格），等宽的两根会被判成变窄；
+ * 按百万分之一格取整，舍掉这层误差（ATAS 用 decimal，没有这个问题）。
+ */
+const ticks = (span: number, tick: number) => Math.round((span / tick) * 1e6) / 1e6
+
 export function vsaWsd(bars: readonly Bar[], inputs: StudyInputs, tickSize = 0): StudyOutput {
   const period = Math.max(1, Number(inputs.period) || 1)
   const tick = tickSize > 0 ? tickSize : 1
-  const range: number[] = bars.map((bar) => (bar.high - bar.low) / tick)
-  const upper: Series = bars.map((bar) => (bar.high - Math.max(bar.open, bar.close)) / tick)
-  const lower: Series = bars.map((bar) => (bar.low - Math.min(bar.open, bar.close)) / tick)
+  const range: number[] = bars.map((bar) => ticks(bar.high - bar.low, tick))
+  const upper: Series = bars.map((bar) => ticks(bar.high - Math.max(bar.open, bar.close), tick))
+  const lower: Series = bars.map((bar) => ticks(bar.low - Math.min(bar.open, bar.close), tick))
   const buy: Series = []
   const sell: Series = []
   const neutral: Series = []
