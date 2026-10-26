@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { parseScript, type ScriptDefinition } from './definition'
-import { BOLLINGER_SCRIPT, RSI_SCRIPT } from './golden-scripts'
+import { AO_DOWN, AO_SCRIPT, AO_UP, BOLLINGER_SCRIPT, RSI_SCRIPT } from './golden-scripts'
 import { inputValues, studyInputs, toOutput } from './study'
 
 const parsed = (script: object): ScriptDefinition => {
@@ -147,5 +147,86 @@ describe('隐藏槽、填充、水平线与水平区间 → 引擎的输出', ()
       toOutput(bollinger, [new Float64Array([2]), new Float64Array([1]), new Float64Array([0])], { fills: ['#00ff00'] })
         .bands[0].color,
     ).toBe('rgba(0,255,0,0.15)')
+  })
+})
+
+describe('按根着色 → 每根的颜色', () => {
+  const NaN_ = Number.NaN
+  // 槽 1 是隐藏的调色板下标：0、1、NaN、5（越界）、1.4（取整是 1）、-1（越界）。
+  const index = new Float64Array([0, 1, NaN_, 5, 1.4, -1])
+  const value = new Float64Array([3, 4, 5, 6, 7, 8])
+  const make = (kind: string) =>
+    parsed({
+      title: 't',
+      outputs: [
+        { title: 'X', kind, color: '#999999', color_by: 1, colors: ['#ff0000', '#00ff00'] },
+        { title: '隐', kind: 'none' },
+      ],
+      source: 'x',
+    })
+  const expected = ['#ff0000', '#00ff00', '#999999', '#999999', '#00ff00', '#999999']
+
+  it('line、step、histogram、columns、circles：Plot.colors 与调色板对得上，NaN 与越界用 color', () => {
+    for (const kind of ['line', 'step', 'histogram', 'columns', 'circles']) {
+      const output = toOutput(make(kind), [value, index])
+      expect(output.plots[0].colors, kind).toEqual(expected)
+      expect(output.plots[0].color).toBe('#999999')
+      // 被读的 none 槽不画，也不进 anchors（没有填充用它）。
+      expect(output.plots).toHaveLength(1)
+      expect(output.anchors).toBeUndefined()
+    }
+  })
+
+  it('marker：每个点的颜色取调色板', () => {
+    const output = toOutput(make('marker'), [value, index])
+    expect(output.marks?.dots?.map((dot) => dot.color)).toEqual(expected)
+  })
+
+  it('被读的槽可以是会画的槽（不只是 none）', () => {
+    const lines = parsed({
+      title: 't',
+      outputs: [
+        { title: 'A', kind: 'line', color: '#999999', color_by: 1, colors: ['#ff0000', '#00ff00'] },
+        { title: 'B', kind: 'line', color: '#111111' },
+      ],
+      source: 'x',
+    })
+    const output = toOutput(lines, [new Float64Array([1, 2]), new Float64Array([1, 0])])
+    expect(output.plots[0].colors).toEqual(['#00ff00', '#ff0000'])
+    expect(output.plots[1].colors).toBeUndefined()
+  })
+
+  it('样式页：调色板每一色一个 color 参数 color_<i>_<j>，改了就用新颜色（输出自己的 color 与调色板互不相干）', () => {
+    const definition = make('histogram')
+    expect(studyInputs(definition).filter((input) => input.type === 'color')).toEqual([
+      { key: 'color_0', label: 'X 的颜色', type: 'color', default: '#999999', legend: false },
+      { key: 'color_0_0', label: 'X 调色板 1 的颜色', type: 'color', default: '#ff0000', legend: false },
+      { key: 'color_0_1', label: 'X 调色板 2 的颜色', type: 'color', default: '#00ff00', legend: false },
+    ])
+    const output = toOutput(definition, [value, index], {
+      palettes: [['#0000ff', '#00ff00'], []],
+      outputs: ['#222222', '#808080'],
+    })
+    expect(output.plots[0].colors).toEqual(['#0000ff', '#00ff00', '#222222', '#222222', '#00ff00', '#222222'])
+  })
+
+  it('键不会混：16 个输出各 8 色，color_<i> 与 color_<i>_<j> 两两不同', () => {
+    const outputs = Array.from({ length: 16 }, (_, at) => ({
+      title: `o${at}`,
+      kind: 'line',
+      color: '#123456',
+      color_by: (at + 1) % 16,
+      colors: Array.from({ length: 8 }, () => '#654321'),
+    }))
+    const keys = studyInputs(parsed({ title: 't', outputs, source: 'x' })).map((input) => input.key)
+    expect(keys).toHaveLength(16 + 16 * 8)
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+
+  it('AO 金样例：涨色在下标 1，跌色在下标 0', () => {
+    const ao = parsed(AO_SCRIPT)
+    const output = toOutput(ao, [new Float64Array([1, 2, 1]), new Float64Array([NaN_, 1, 0])])
+    expect(output.plots[0].colors).toEqual([AO_UP, AO_UP, AO_DOWN])
+    expect(output.plots).toHaveLength(1)
   })
 })

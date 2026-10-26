@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: "**Indicator scripts can fill between lines and draw horizontal lines and bands.** A script can now shade the area between two of its lines (a Bollinger Bands style fill), draw horizontal lines and shade a horizontal range such as RSI 30 to 70. A line or range value can follow one of the script's numeric settings, so changing the 70 to 80 in the layer settings moves it. The fill, line and range colours appear in the Style tab and change without re-running the script. A script can also keep a helper line hidden, for use as the edge of a fill."
+body: "**Indicator scripts can colour each bar from a palette.** An output of a script indicator can now pick its colour bar by bar from another output's value, for example Awesome Oscillator bars that are green when the momentum rises and red when it falls, or a moving average that changes colour above and below the price. Lines, steps, histograms, columns, circles and markers all support it, and each palette colour can be changed in the layer's style settings without re-running the script."
 time: 2026-10-26T12:00:00Z

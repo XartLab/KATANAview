@@ -7,6 +7,7 @@ import {
   levelBandColorKey,
   levelColorKey,
   outputColorKey,
+  paletteColorKey,
   parseScript,
   type ScriptBound,
   type ScriptDefinition,
@@ -99,6 +100,16 @@ export function studyInputs(definition: ScriptDefinition): StudyInput[] {
           },
         ],
   )
+  // 调色板的每一色一个颜色参数（键 color_<i>_<j>），按输出的先后。
+  const palettes = definition.outputs.flatMap((output, index) =>
+    (output.colors ?? []).map((color, slot): StudyInput => ({
+      key: paletteColorKey(index, slot),
+      label: t`${output.title} 调色板 ${slot + 1} 的颜色`,
+      type: 'color',
+      default: color,
+      legend: false,
+    })),
+  )
   const extra = (key: (index: number) => string, items: readonly { color: string }[], label: (n: number) => string) =>
     items.map((item, index): StudyInput => ({
       key: key(index),
@@ -110,17 +121,25 @@ export function studyInputs(definition: ScriptDefinition): StudyInput[] {
   return [
     ...declared,
     ...colors,
+    ...palettes,
     ...extra(fillColorKey, definition.fills ?? [], (n) => t`填充 ${n} 的颜色`),
     ...extra(levelColorKey, definition.levels ?? [], (n) => t`水平线 ${n} 的颜色`),
     ...extra(levelBandColorKey, definition.level_bands ?? [], (n) => t`水平区间 ${n} 的颜色`),
   ]
 }
 
-/** 图层设置里各处的颜色：每个输出、填充、水平线、水平区间各一个（没改的是声明里的）。 */
-export type StudyColors = { outputs: string[]; fills: string[]; levels: string[]; bands: string[] }
+/** 图层设置里各处的颜色：每个输出、填充、水平线、水平区间各一个，加上每个输出的调色板（没改的是声明里的）。 */
+export type StudyColors = {
+  outputs: string[]
+  palettes: string[][]
+  fills: string[]
+  levels: string[]
+  bands: string[]
+}
 
 export const declaredColors = (definition: ScriptDefinition): StudyColors => ({
   outputs: definition.outputs.map((output) => output.color),
+  palettes: definition.outputs.map((output) => output.colors ?? []),
   fills: (definition.fills ?? []).map((fill) => fill.color),
   levels: (definition.levels ?? []).map((level) => level.color),
   bands: (definition.level_bands ?? []).map((band) => band.color),
@@ -132,6 +151,9 @@ export function currentColors(definition: ScriptDefinition, inputs: StudyInputs)
   const declared = declaredColors(definition)
   return {
     outputs: declared.outputs.map((color, index) => pick(outputColorKey(index), color)),
+    palettes: declared.palettes.map((palette, index) =>
+      palette.map((color, slot) => pick(paletteColorKey(index, slot), color)),
+    ),
     fills: declared.fills.map((color, index) => pick(fillColorKey(index), color)),
     levels: declared.levels.map((color, index) => pick(levelColorKey(index), color)),
     bands: declared.bands.map((color, index) => pick(levelBandColorKey(index), color)),
@@ -163,8 +185,20 @@ export function inputValues(definition: ScriptDefinition, inputs: StudyInputs): 
   })
 }
 
+/** 按根着色：color_by 指向的槽这一根的值四舍五入取整后是调色板的下标；没有值（NaN）或不在调色板里用 color。没写 color_by 是 undefined。 */
+function byRoot(
+  slot: ScriptDefinition['outputs'][number],
+  columns: readonly Float64Array[],
+  palette: readonly string[],
+  color: string,
+) {
+  const source = slot.color_by === undefined ? undefined : columns[slot.color_by]
+  if (!source) return undefined
+  return Array.from(source, (value) => (Number.isFinite(value) ? (palette[Math.round(value)] ?? color) : color))
+}
+
 /**
- * Worker 交回的每个槽一列 → 引擎的输出：线类画成 Plot，marker 是那一根、值所在价格处的圆点，none 是只给填充当边的 anchors；
+ * Worker 交回的每个槽一列 → 引擎的输出：线类画成 Plot，marker 是那一根、值所在价格处的圆点（color_by 的输出每根取调色板里的颜色），none 是只给填充当边的 anchors；
  * 再加上声明的填充（bands）、水平线与水平区间。colors 没给的项用声明里的颜色；inputs 给 "@key" 的水平线取值。
  */
 export function toOutput(
@@ -182,17 +216,25 @@ export function toOutput(
     const column = columns[index]
     if (!column) return
     const color = palette.outputs[index] ?? slot.color
+    const each = byRoot(slot, columns, palette.palettes[index] ?? slot.colors ?? [], color)
     if (slot.kind === 'none') {
       anchors.push({ key: `o${index}`, title: slot.title, kind: 'line', color, values: series(index) })
       return
     }
     if (slot.kind === 'marker') {
       column.forEach((price, bar) => {
-        if (Number.isFinite(price)) dots.push({ index: bar, price, color, size: 7 })
+        if (Number.isFinite(price)) dots.push({ index: bar, price, color: each?.[bar] ?? color, size: 7 })
       })
       return
     }
-    output.plots.push({ key: `o${index}`, title: slot.title, kind: slot.kind, color, values: series(index) })
+    output.plots.push({
+      key: `o${index}`,
+      title: slot.title,
+      kind: slot.kind,
+      color,
+      values: series(index),
+      ...(each ? { colors: each } : {}),
+    })
   })
   const fills = definition.fills ?? []
   fills.forEach((fill, index) => {
@@ -291,8 +333,15 @@ export function scriptStudy(text: string): StudyDef | null {
     ]
       .flat()
       .map((bound) => resolveBound(definition, bound, inputs))
-    const colorsKey = [colors.outputs, colors.fills, colors.levels, colors.bands, bounds]
-      .map((part) => part.join(','))
+    const colorsKey = [
+      colors.outputs,
+      colors.palettes.map((palette) => palette.join(',')),
+      colors.fills,
+      colors.levels,
+      colors.bands,
+      bounds,
+    ]
+      .map((part) => part.join(';'))
       .join('|')
     if (!entry.output || entry.colors !== colorsKey) {
       entry.output = toOutput(definition, entry.columns, colors, inputs)

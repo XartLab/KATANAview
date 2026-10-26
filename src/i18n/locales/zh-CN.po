@@ -61,6 +61,12 @@ msgstr "{0} 的线"
 msgid "{0} 的颜色"
 msgstr "{0} 的颜色"
 
+#. placeholder {0}: output.title
+#. placeholder {1}: slot + 1
+#: src/analysis/script/study.ts
+msgid "{0} 调色板 {1} 的颜色"
+msgstr "{0} 调色板 {1} 的颜色"
+
 #. placeholder {0}: rows.length
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "{0} 项"
@@ -3431,6 +3437,23 @@ msgstr "输入"
 msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
 msgstr "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
 
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 color_by 不能写：none 不画，没有颜色可按根取"
+msgstr "输出 {index} 的 color_by 不能写：none 不画，没有颜色可按根取"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 color_by 不能指向自己"
+msgstr "输出 {index} 的 color_by 不能指向自己"
+
+#. placeholder {0}: outputs.length - 1
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 color_by 要是 outputs 里某个输出的序号（0 到 {0} 的整数）"
+msgstr "输出 {index} 的 color_by 要是 outputs 里某个输出的序号（0 到 {0} 的整数）"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 colors 要有 1 到 {MAX_PALETTE} 个 #rrggbb 形式的颜色"
+msgstr "输出 {index} 的 colors 要有 1 到 {MAX_PALETTE} 个 #rrggbb 形式的颜色"
+
 #. placeholder {0}: OUTPUT_KINDS.join(', ')
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 kind 只能是 {0}"
@@ -3439,6 +3462,14 @@ msgstr "输出 {index} 的 kind 只能是 {0}"
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgstr "输出 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 给了 color_by，还要给 colors（调色板）"
+msgstr "输出 {index} 给了 color_by，还要给 colors（调色板）"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值取色）"
+msgstr "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值取色）"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx

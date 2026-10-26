@@ -192,3 +192,65 @@ describe('隐藏槽、填充、水平线与水平区间', () => {
       expect(problems({ inputs: [{ key, title: 'k', type: 'int', default: 1 }] }), key).toHaveLength(1)
   })
 })
+
+describe('按根着色 color_by 与 colors', () => {
+  const palette = ['#ef5350', '#26a69a']
+  const outputs = (first: object) => [
+    { title: '柱', kind: 'histogram', color: '#333333', ...first },
+    { title: '隐', kind: 'none' },
+    { title: '线', kind: 'line', color: '#444444' },
+  ]
+  const check = (first: object) => parseScript(JSON.stringify({ ...ok, outputs: outputs(first) }))
+  const problems = (first: object) => {
+    const result = check(first)
+    return result.ok ? [] : result.problems
+  }
+
+  it('每种会画的输出都能用：读出 color_by 与 colors，原样保留', () => {
+    for (const kind of ['line', 'step', 'histogram', 'columns', 'circles', 'marker']) {
+      const result = check({ kind, color_by: 1, colors: palette })
+      expect(result.ok && result.definition.outputs[0], kind).toMatchObject({ kind, color_by: 1, colors: palette })
+    }
+  })
+
+  it('不写时读出来没有这两个字段（旧声明不变）', () => {
+    const result = check({})
+    expect(result.ok && Object.keys(result.definition.outputs[0]).sort()).toEqual(['color', 'kind', 'title'])
+  })
+
+  it('color_by 不合规的点名字段：none 上不能写、指向自己、指向越界或不是整数、没给 colors', () => {
+    const none = parseScript(
+      JSON.stringify({
+        ...ok,
+        outputs: [
+          { title: 'n', kind: 'none', color_by: 1, colors: palette },
+          { title: 'm', kind: 'none' },
+        ],
+      }),
+    )
+    expect(!none.ok && none.problems.some((problem) => problem.includes('输出 0 的 color_by 不能写'))).toBe(true)
+    expect(problems({ color_by: 0, colors: palette })).toEqual(['输出 0 的 color_by 不能指向自己'])
+    for (const color_by of [3, -1, 1.5, '1', null])
+      expect(problems({ color_by, colors: palette })[0], String(color_by)).toContain('输出 0 的 color_by 要是')
+    expect(problems({ color_by: 1 })).toEqual(['输出 0 给了 color_by，还要给 colors（调色板）'])
+  })
+
+  it('colors 不合规的点名字段：没给 color_by、空的、超过 8 色、不是 #rrggbb', () => {
+    expect(problems({ colors: palette })).toEqual(['输出 0 给了 colors，还要给 color_by（按哪个槽的值取色）'])
+    expect(problems({ color_by: 1, colors: [] })[0]).toContain('输出 0 的 colors 要有 1 到 8 个')
+    expect(problems({ color_by: 1, colors: Array.from({ length: 9 }, () => '#123456') })[0]).toContain(
+      '输出 0 的 colors',
+    )
+    expect(problems({ color_by: 1, colors: Array.from({ length: 8 }, () => '#123456') })).toEqual([])
+    expect(problems({ color_by: 1, colors: ['#123456', 'red'] })[0]).toContain('输出 0 的 colors')
+    expect(problems({ color_by: 1, colors: '#123456' })[0]).toContain('输出 0 的 colors')
+  })
+
+  it('参数的键占不了调色板的键：color_ 开头的都不收', () => {
+    expect(problems({ inputs: [] })).toEqual([])
+    const bad = parseScript(
+      JSON.stringify({ ...ok, inputs: [{ key: 'color_0_1', title: 'k', type: 'int', default: 1 }] }),
+    )
+    expect(bad.ok).toBe(false)
+  })
+})
