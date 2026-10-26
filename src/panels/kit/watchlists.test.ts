@@ -192,7 +192,11 @@ describe('收藏列表与旗标（#703）', () => {
   })
 
   it('加进、复制进、挪进旗标列表也换旗：品种只留在最后进的那张旗标列表里', () => {
-    let lists = apply([list('a', ['X@sim', 'Y@sim'])], { type: 'flag', symbols: ['X@sim', 'Y@sim'], color: 'red' }).lists
+    let lists = apply([list('a', ['X@sim', 'Y@sim'])], {
+      type: 'flag',
+      symbols: ['X@sim', 'Y@sim'],
+      color: 'red',
+    }).lists
     lists = apply(lists, { type: 'flag', symbols: [], color: 'blue' }).lists
     const id = (color: string) => lists.find((item) => item.flag === color)!.id
     // 复制到列表（add）
