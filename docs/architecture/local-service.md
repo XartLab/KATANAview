@@ -186,7 +186,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 大回答分块：一帧里的数组大约不超过 256 KiB（`CHUNK_BYTES`），免得一块大历史把别的通道挡在后面；客户端一帧最多 64 KiB（`MAX_CLIENT_FRAME_BYTES`，超了传输层按 1009 关）。
 
-### 交易模块（决策记录 0029 PR2，界面还没调）
+### 交易模块（决策记录 0029 PR2；界面在 PR3 接上）
 
 `packages/service/src/trading/`：台账 + 网关住在服务里，线路 op 的定义在 `packages/market/src/wire/trading.ts`（`TRADING_OPS`：每个 op 的种类、能调的角色、zod 参数）。
 服务里只有 `trading/ops.ts` 引入网关（`service-trading-only-via-ops`），只有 `trading/store.ts` 引入 `node:sqlite`（`service-sqlite-only-in-store`）。
@@ -208,8 +208,8 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 **角色按凭据定。** 运行的 token 是 `ui`；测试车道另发的 `agentToken` 是 `agent`（只有测试车道造得出）；票据绑定角色。角色表在 `serve.ts` 里先于参数校验查一次（没权限的回 `forbidden`，不泄露参数对不对），`ops.ts` 里再查一次。
 `agent` 只有 `order.check` 和 `pending.submit`，没有任何会让场所直接发单的 op。
 
-**锁与分类。** 网关的 `lockMode` 在服务里是 `reduce-only`：锁着时按 `classify`（决策记录 0029 第 4 节）只拦增加敞口的动作，减仓、撤止盈、收紧保护单放行。锁或风控存储读不出来（内容是乱的、读取抛错）一律按锁着处理。
-待确认订单 1 小时没人处理标 `expired`。前端现在的浏览器网关仍是 `all`（锁着全拦）；这个开关在 PR3 删前端网关时一起删。
+**锁与分类。** 网关的锁固定是只许减仓（没有开关）：锁着时按 `classify`（决策记录 0029 第 4 节）只拦增加敞口的动作，减仓、撤止盈、收紧保护单放行。锁或风控存储读不出来（内容是乱的、读取抛错）一律按锁着处理。
+待确认订单 1 小时没人处理标 `expired`。前端的浏览器网关已在 PR3 删掉，界面只经线路发命令。
 
 **`cid` 去重。** 每个写命令先在 `intents` 表登记（保留 24 小时）：同 `cid`、同 op、同参数回第一次的结果；参数不同回 `invalid`；上次走到一半（登记了没有结果）回 `unknown`，不重跑。
 

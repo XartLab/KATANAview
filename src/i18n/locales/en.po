@@ -13,6 +13,7 @@ msgid "、"
 msgstr ", "
 
 #: src/panels/alice-session/ToolCard.tsx
+#: src/ui/Cite.tsx
 msgctxt "清单分隔符"
 msgid "、"
 msgstr ", "
@@ -60,6 +61,12 @@ msgstr "{0} line"
 #: src/analysis/script/study.ts
 msgid "{0} 的颜色"
 msgstr "{0} color"
+
+#. placeholder {0}: output.title
+#. placeholder {1}: slot + 1
+#: src/analysis/script/study.ts
+msgid "{0} 调色板 {1} 的颜色"
+msgstr "{0} palette color {1}"
 
 #. placeholder {0}: rows.length
 #: src/panels/chart/ObjectTreeDialog.tsx
@@ -188,6 +195,10 @@ msgstr "{label} date"
 msgid "{label}的时刻"
 msgstr "{label} time"
 
+#: src/analysis/script/definition.ts
+msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
+msgstr "{name} must be a list of at most {max} items, each an object"
+
 #. placeholder {0}: basisText(state)
 #. placeholder {0}: state.text
 #: src/panels/journal/trip-excursion-view.ts
@@ -288,6 +299,26 @@ msgstr "{where}: the standard dataset has no parameter {detail}"
 msgid "{where}：标准数据集里没有字段 {detail}"
 msgstr "{where}: the standard dataset has no field {detail}"
 
+#: src/analysis/script/definition.ts
+msgid "{where}.{field} 要是数，或 \"@参数key\"（key 要是 inputs 里 int 或 float 的参数）"
+msgstr "{where}.{field} must be a number, or \"@key\" naming an int or float input in inputs"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+msgstr "{where}.color must be a #rrggbb color (e.g. #e85a12)"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.dashed 要是 true 或 false"
+msgstr "{where}.dashed must be true or false"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.from 与 {where}.to 指向的两个输出，offset 要相同（现在是 {fromShift} 和 {toShift}）"
+msgstr "{where}.from and {where}.to point at outputs whose offset must be the same (now {fromShift} and {toShift})"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
+msgstr "{where}.opacity must be a number from 0 to 1 (default {fallback})"
+
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "「{0}」的新名字"
@@ -325,6 +356,10 @@ msgstr "Closes after 10 seconds"
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace"
 
+#: src/ui/Cite.tsx
+msgid "Agent 引的外部文字，不是平台数据，没有核对过。"
+msgstr "External text quoted by the agent. It is not platform data and has not been checked."
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
 msgstr "Analysis tool from the agent"
@@ -340,6 +375,10 @@ msgstr "Indicator script from the agent"
 #: src/shell/TrialBar.tsx
 msgid "Agent 试穿"
 msgstr "Agent preview"
+
+#: src/analysis/script/definition.ts
+msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
+msgstr "fills[{index}].{field} must be the index of an output in outputs whose kind is one of {kinds}"
 
 #: src/connections/custom-sources.ts
 msgid "id {detail} 是内置数据源的，换一个"
@@ -377,6 +416,10 @@ msgstr "outputs must have 1 to {MAX_OUTPUTS} entries"
 #: src/analysis/script/definition.ts
 msgid "overlay 要是 true 或 false"
 msgstr "overlay must be true or false"
+
+#: src/analysis/script/definition.ts
+msgid "precision 要是 0 到 {MAX_PRECISION} 的整数"
+msgstr "precision must be an integer from 0 to {MAX_PRECISION}"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "Schiff"
@@ -594,8 +637,8 @@ msgid "买入"
 msgstr "Buy"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "交易已锁定，不能下单：先在顶栏解锁。"
-msgstr "Trading is locked, so orders can't be placed. Unlock it in the top bar first."
+msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
+msgstr "Trading is locked: opening, adding and reversing are rejected and you can only reduce. Unlock it in the top bar first."
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
@@ -1054,8 +1097,8 @@ msgid "参数 {index} 的 default 要是整数"
 msgstr "Input {index}: default must be an integer"
 
 #: src/analysis/script/definition.ts
-msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）"
-msgstr "Input {index}: key must be a unique name (starts with a letter, up to 24 letters, digits or underscores, not starting with color_)"
+msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_ 开头）"
+msgstr "Input {index}: key must be a unique name (starts with a letter, up to 24 letters, digits or underscores, not starting with color_, fill_, level_ or lband_)"
 
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 min、max、step 要是数，min 不大于 max，step 大于 0"
@@ -1125,6 +1168,10 @@ msgstr "Show only active alerts"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
 msgstr "Ask the engine node to stop"
+
+#: src/ui/Cite.tsx
+msgid "可得时点"
+msgstr "Available at"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "可用"
@@ -1236,6 +1283,10 @@ msgstr "Interval"
 msgid "品种"
 msgstr "Symbol"
 
+#: src/analysis/cite-source.ts
+msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
+msgstr "A footnote in a reply carries no as-of time or parameters, so the source table opens with the dataset's default parameters."
+
 #: src/connections/engine.ts
 msgid "回放（本地价格，模拟撮合）"
 msgstr "Replay (local prices, simulated fills)"
@@ -1326,6 +1377,10 @@ msgstr "Vertical"
 msgid "基线"
 msgstr "Baseline"
 
+#: src/analysis/script/study.ts
+msgid "填充 {n} 的颜色"
+msgstr "Fill {n} color"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止损价，或者关掉止损"
 msgstr "Enter a stop loss price, or turn stop loss off"
@@ -1338,6 +1393,10 @@ msgstr "Enter a take profit price, or turn take profit off"
 msgid "备注"
 msgstr "Note"
 
+#: src/analysis/cite-source.ts
+msgid "备用来源，口径差：{difference}"
+msgstr "Fallback source. Difference in definition: {difference}"
+
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "复制"
 msgstr "Copy"
@@ -1349,6 +1408,23 @@ msgstr "Review"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘笔记"
 msgstr "Review note"
+
+#: src/ui/Cite.tsx
+msgctxt "外部来源的点阵标，一个字"
+msgid "外"
+msgstr "EXT"
+
+#: src/ui/Cite.tsx
+msgid "外部文字"
+msgstr "External text"
+
+#: src/ui/Cite.tsx
+msgid "外部来源"
+msgstr "External source"
+
+#: src/ui/Cite.tsx
+msgid "外部来源：{label}"
+msgstr "External source: {label}"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
@@ -1379,6 +1455,10 @@ msgstr "Always show stats"
 msgid "字号"
 msgstr "Font size"
 
+#: src/ui/Cite.tsx
+msgid "字段"
+msgstr "Fields"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
 msgstr "Save a replay's symbol, timeframe, start, replay step and speed, and practice it again from the start later."
@@ -1407,6 +1487,10 @@ msgstr "It may have been deleted, or its account may be archived."
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "完成"
 msgstr "Done"
+
+#: src/ui/Cite.tsx
+msgid "官方"
+msgstr "Official"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义"
@@ -1822,6 +1906,10 @@ msgstr "Lots"
 msgid "手续费"
 msgstr "Fee"
 
+#: src/ui/Cite.tsx
+msgid "打开原表"
+msgstr "Open source table"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "打开时浏览器会问一次能不能发通知"
 msgstr "The browser asks once for permission when you turn this on"
@@ -1981,6 +2069,10 @@ msgstr "Data starts at {first}. Trades are available throughout, so replay tradi
 #: src/panels/chart/replay-coverage.ts
 msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
 msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only have bars: the chart replays as usual and replay trading estimates fills from {finest} bars."
+
+#: src/ui/Cite.tsx
+msgid "数据时点"
+msgstr "As of"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
@@ -2159,6 +2251,10 @@ msgstr "Not running"
 msgid "未连接"
 msgstr "Not connected"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "未连接本机服务，不能下单。"
+msgstr "Not connected to the local service, so orders can't be placed."
+
 #: src/panels/chart/object-rows.ts
 msgid "未选品种"
 msgstr "No symbol"
@@ -2220,6 +2316,10 @@ msgstr "Stop orders can't carry take profit or stop loss (as in TradingView). Dr
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单类型"
 msgstr "Stop order type"
+
+#: src/ui/Cite.tsx
+msgid "来源：{label}"
+msgstr "Source: {label}"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "极微"
@@ -2534,9 +2634,17 @@ msgstr "Compared symbols"
 msgid "水平"
 msgstr "Horizontal"
 
+#: src/analysis/script/study.ts
+msgid "水平区间 {n} 的颜色"
+msgstr "Level band {n} color"
+
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "水平线"
 msgstr "Horizontal line"
+
+#: src/analysis/script/study.ts
+msgid "水平线 {n} 的颜色"
+msgstr "Level {n} color"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "没人用"
@@ -2855,6 +2963,10 @@ msgstr "Price of point {0}"
 #: src/panels/chart/drawing-settings/CoordinatesTab.tsx
 msgid "第 {0} 点的垂直位置"
 msgstr "Vertical position of point {0}"
+
+#: src/ui/Cite.tsx
+msgid "等 {rest} 个"
+msgstr "and {rest} more"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -3392,8 +3504,25 @@ msgid "输入"
 msgstr "Inputs"
 
 #: src/analysis/script/definition.ts
+msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
+msgstr "Output {index}: {field} is not allowed on kind {kind}; it only applies to {kinds}"
+
+#: src/analysis/script/definition.ts
 msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
 msgstr "Output {index}: color must be #rrggbb (e.g. #e85a12)"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 color_by 不能指向自己"
+msgstr "Output {index}: color_by cannot point at itself"
+
+#. placeholder {0}: outputs.length - 1
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 color_by 要是 outputs 里某个输出的序号（0 到 {0} 的整数）"
+msgstr "Output {index}: color_by must be the index of an output (an integer from 0 to {0})"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 colors 要有 1 到 {MAX_PALETTE} 个 #rrggbb 形式的颜色"
+msgstr "Output {index}: colors must have 1 to {MAX_PALETTE} colors in #rrggbb form"
 
 #. placeholder {0}: OUTPUT_KINDS.join(', ')
 #: src/analysis/script/definition.ts
@@ -3401,8 +3530,54 @@ msgid "输出 {index} 的 kind 只能是 {0}"
 msgstr "Output {index}: kind must be one of {0}"
 
 #: src/analysis/script/definition.ts
+msgid "输出 {index} 的 kind 是 {kind}，要给 colors（调色板，1 到 {MAX_PALETTE} 个颜色）"
+msgstr "Output {index} has kind {kind}, so it needs colors (a palette of 1 to {MAX_PALETTE} colors)"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 offset 要是 -{MAX_OFFSET} 到 {MAX_OFFSET} 的整数"
+msgstr "Output {index}: offset must be a whole number from -{MAX_OFFSET} to {MAX_OFFSET}"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 ohlc 不能指向自己"
+msgstr "Output {index}: ohlc cannot point at itself"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 ohlc 指向的输出 {bad} 不是 none（开、高、低要放在 kind 为 none 的输出里）"
+msgstr "Output {index}: ohlc points at output {bad}, which is not none (open, high and low must live in outputs whose kind is none)"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 ohlc 要是 [开的槽, 高的槽, 低的槽]：三个 outputs 的序号（0 到 {last} 的整数）"
+msgstr "Output {index}: ohlc must be [open slot, high slot, low slot], three output indexes (whole numbers from 0 to {last})"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 opacity 要是 0 到 1 的数（默认 {BACKGROUND_OPACITY}）"
+msgstr "Output {index}: opacity must be a number from 0 to 1 (default {BACKGROUND_OPACITY})"
+
+#. placeholder {0}: MARKER_POSITIONS.join(', ')
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 position 只能是 {0}"
+msgstr "Output {index}: position must be one of {0}"
+
+#. placeholder {0}: MARKER_SHAPES.join(', ')
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 shape 只能是 {0}"
+msgstr "Output {index}: shape must be one of {0}"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 text 要是 1 到 {MAX_TEXT} 个字的文字"
+msgstr "Output {index}: text must be 1 to {MAX_TEXT} characters"
+
+#: src/analysis/script/definition.ts
 msgid "输出 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgstr "Output {index}: title must be a name of 1 to {MAX_TITLE} characters"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 给了 color_by，还要给 colors（调色板）"
+msgstr "Output {index}: color_by needs colors (the palette) too"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值取色）"
+msgstr "Output {index}: colors needs color_by (which output to read) too"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
@@ -3652,6 +3827,10 @@ msgstr "Hide"
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "隐藏收藏条"
 msgstr "Hide favorites bar"
+
+#: src/ui/Cite.tsx
+msgid "非官方"
+msgstr "Unofficial"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"

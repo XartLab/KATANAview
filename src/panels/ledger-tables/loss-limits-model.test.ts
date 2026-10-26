@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { Limit } from '@katanaview/execution'
+import type { Limit } from '../../execution/risk'
 import { countdown, currentText, isEstimate, limitText } from './loss-limits-model'
 
 const account = { currency: 'USDT' }

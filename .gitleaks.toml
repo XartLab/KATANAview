@@ -21,10 +21,8 @@ regexes = [
 ]
 
 [[allowlists]]
-description = '东方财富网页里写死的公开 ut（板块行情 clist 接口要带它）'
-# 不是密钥：东方财富行情页的前端代码里写死、谁打开网页都拿得到的固定参数；stock-sdk 与 akshare 用的是同一个值（#629）。
-# 只放这一个文件里整串相等的这一个值，规则也只限 generic-api-key。
+description = '东方财富网页里写死的公开令牌（ut 参数，stock-sdk 同值），不是账户凭据'
 condition = 'AND'
 targetRules = ['generic-api-key']
-paths = ['''^packages/service/src/exchanges/ashare/boards\.ts$''']
-regexes = ['''^bd1d9ddb04089700cf9c27f6f7426281$''']
+paths = ['''^packages/service/src/exchanges/ashare/[^/]+\.ts$''']
+regexes = ['''^bd1d9ddb04089700cf9c27f6f7426281$''', '''^7eea3edcaed734bea9cbfc24409ed989$''']
