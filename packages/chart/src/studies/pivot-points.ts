@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { taCore } from 'oakscriptjs'
 import type { Bar } from '../model/types'
+import { decimalPlaces } from './decimals'
 import { emptyOutput, type MarkLine, type MarkShape, type StudyEnv, type StudyInputs } from './types'
 
 // 两个枢轴点指标，照 TradingView 帮助中心（2026-10-26 读）：
@@ -113,9 +114,9 @@ export function periodKey(time: number, timeframe: Exclude<PivotTimeframe, 'auto
   return timeframe === '1M' ? month : Math.floor(month / (timeframe === '3M' ? 3 : 12))
 }
 
-/** 价格按最小价位的小数位写；不知道最小价位时写两位。 */
+/** 价格按最小价位实际写出来的小数位写（0.25 写两位、0.125 写三位）；不知道最小价位时写两位。 */
 function formatter(tick: number) {
-  const digits = tick > 0 ? Math.max(0, Math.min(8, Math.ceil(-Math.log10(tick) - 1e-9))) : 2
+  const digits = tick > 0 ? decimalPlaces(tick) : 2
   return (value: number) => value.toFixed(digits)
 }
 

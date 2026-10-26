@@ -186,4 +186,18 @@ describe('高低点枢轴', () => {
     }).marks!.shapes!
     expect(shapes.map((shape) => shape.index)).toEqual([2])
   })
+
+  it('价格的小数位按最小价位实际写出来的位数：0.25 写两位、0.125 写三位、0.01 写两位、1 不写小数', () => {
+    const label = (high: number, tick: number) =>
+      run(
+        'pivots-high-low',
+        series([high - 2, high - 1, high, high - 1, high - 2], [0, 0, 0, 0, 0]),
+        { highLeft: 2, highRight: 2, lowLeft: 10, lowRight: 10 },
+        tick,
+      ).marks!.shapes![0].text
+    expect(label(100.25, 0.25)).toBe('100.25')
+    expect(label(100.125, 0.125)).toBe('100.125')
+    expect(label(100.25, 0.01)).toBe('100.25')
+    expect(label(101, 1)).toBe('101')
+  })
 })
