@@ -166,6 +166,12 @@ test.describe('图表', () => {
   // 顺序反了摘要就被清掉。叠成标签的那条走的是重新挂载，碰不到这个顺序。
   test('对话面板一直开在旁边一格时再问：旧的话不显示，输入框里是新摘要', async ({ page, lane }) => {
     void lane
+    // 脚本 Agent 的「改面板」设成先问（跟在设置里选是同一份数据）：它交的工作区先试穿，接受了才算。
+    await page.context().addInitScript((key) => {
+      if (location.protocol !== 'http:' || localStorage.getItem(key) !== null) return
+      const grant = { name: 'e2e', kind: 'script', levels: { panels: 'ask' }, scope: 'all', createdAt: 1 }
+      localStorage.setItem(key, JSON.stringify({ agentPermissions: { version: 1, agents: { 'script:e2e': grant } } }))
+    }, 'katana.console.prefs.v1')
     await openAndConnect(page)
     const symbol = await page.evaluate(
       () => window.katana!.connect({ kind: 'script', name: 'e2e' }).describe().workspaces[0].panes[0].widgets[0].symbol,
@@ -181,7 +187,7 @@ test.describe('图表', () => {
         }),
       symbol,
     )
-    expect(placed).toMatchObject({ ok: true, status: 'trial' })
+    expect(placed, JSON.stringify(placed)).toMatchObject({ ok: true, status: 'trial' })
     await page.getByRole('region', { name: 'Agent 试穿' }).getByRole('button', { name: '接受' }).click()
     await expect(page.locator('.kc-pane')).toHaveCount(2)
     await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
