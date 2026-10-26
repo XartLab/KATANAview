@@ -40,7 +40,14 @@ import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
-import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
+import {
+  ALL_DRAWING_TOOLS,
+  CURSOR_GROUP,
+  DRAWING_GROUPS,
+  MEASURE_GROUP,
+  placementHint,
+  type DrawingGroup,
+} from './drawings'
 import { ChartHover } from './ChartHover'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
@@ -1139,7 +1146,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 <div className="kc-chart-armed" role="status">
                   {armedName}
                   {armed?.sticky ? ' · 常驻' : ''} ·{' '}
-                  {!armedTool?.kind ? '还画不了' : live ? '单击图表落点' : '有图表数据后可绘制'} · Esc 取消
+                  {!armedTool?.kind ? '还画不了' : live ? placementHint(armedTool.kind) : '有图表数据后可绘制'} · Esc
+                  取消
                 </div>
               )}
               {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
