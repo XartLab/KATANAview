@@ -4,6 +4,7 @@ import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog
 import { emptyConfig, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import type { Drawing } from '@katanaview/chart'
+import { drawingScopeIds } from '../panels/kit/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
@@ -268,11 +269,7 @@ export const drawingSyncOf = (workspace: ConsoleWorkspace): DrawingSync => works
 
 /** 画图共用的范围：layout 是这个工作区，global 是所有开了全局同步的工作区；off 是空（只有自己）。 */
 function drawingScope(state: WorkspaceState, workspace: ConsoleWorkspace): Set<string> {
-  const mode = drawingSyncOf(workspace)
-  if (mode === 'layout') return new Set([workspace.id])
-  if (mode === 'global')
-    return new Set(state.workspaces.filter((item) => item.drawingSync === 'global').map((item) => item.id))
-  return new Set()
+  return drawingScopeIds(state.workspaces, workspace.id)
 }
 
 function withSymbolDrawings(widget: PanelInstance, symbol: string, drawings: readonly Drawing[]): PanelInstance | null {
@@ -291,6 +288,23 @@ function chartsIn(state: WorkspaceState, scope: Set<string>): PanelInstance[] {
     .filter((widget) => widget.kind === 'chart')
 }
 
+/** targets 里每张图的这个品种换成 drawings；哪张存不下就整个不改，返回 null。 */
+function writeTo(
+  state: WorkspaceState,
+  targets: ReadonlySet<string>,
+  symbol: string,
+  drawings: readonly Drawing[],
+): WorkspaceState | null {
+  let overflow = false
+  const next = mapWidgets(state, null, (widget) => {
+    if (!targets.has(widget.id)) return widget
+    const changed = withSymbolDrawings(widget, symbol, drawings)
+    if (!changed) overflow = true
+    return changed ?? widget
+  })
+  return overflow ? null : next
+}
+
 /**
  * 存下一张图上某个品种的全部画图（图上画了、改了、删了时）。开着同步时范围内每张图的这个品种都换成同一份（照 TradingView 的
  * Sync drawings：同品种的图看到同一批画图，不管它们眼下开着哪个品种）。哪张图存不下（超出大小）就整个不改，返回 null。
@@ -304,15 +318,25 @@ export function writeDrawings(
   const found = findWidget(state, widgetId)
   if (!found) return state
   const scope = drawingScope(state, found.workspace)
-  const targets = new Set([widgetId, ...chartsIn(state, scope).map((widget) => widget.id)])
-  let overflow = false
-  const next = mapWidgets(state, null, (widget) => {
-    if (!targets.has(widget.id)) return widget
-    const changed = withSymbolDrawings(widget, symbol, drawings)
-    if (!changed) overflow = true
-    return changed ?? widget
-  })
-  return overflow ? null : next
+  return writeTo(state, new Set([widgetId, ...chartsIn(state, scope).map((widget) => widget.id)]), symbol, drawings)
+}
+
+/**
+ * 别的窗口在全局同步的图上画了（#694）：本窗口拥有的、开了全局同步的工作区里每张图的这个品种换成那一份。
+ * 只改 owned 里的工作区，别的窗口的由它们自己改（决策记录 0028）。哪张图存不下就整个不改，返回 null。
+ */
+export function receiveGlobalDrawings(
+  state: WorkspaceState,
+  owned: ReadonlySet<string>,
+  symbol: string,
+  drawings: readonly Drawing[],
+): WorkspaceState | null {
+  const scope = new Set(
+    state.workspaces
+      .filter((workspace) => owned.has(workspace.id) && workspace.drawingSync === 'global')
+      .map((workspace) => workspace.id),
+  )
+  return writeTo(state, new Set(chartsIn(state, scope).map((widget) => widget.id)), symbol, drawings)
 }
 
 /**

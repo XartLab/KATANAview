@@ -11,11 +11,19 @@ import {
   type TableCellRef,
   tableNextCell,
 } from '@katanaview/chart'
+import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { localZoneName, type DisplayZone } from '../../time/zone'
+import { sharedDrawings } from '../kit/drawing-scope'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { attachDrawingLayer, detachDrawingLayer, drawingsChanged, selectionChanged } from './chart-drawings'
+import {
+  attachDrawingLayer,
+  detachDrawingLayer,
+  drawingsChanged,
+  removeDrawing,
+  selectionChanged,
+} from './chart-drawings'
 import { drawingInterval } from './drawing-interval'
 import { imageBudget } from './drawing-images'
 import { textEditResult, type TextEditEnd } from './drawing-text'
@@ -100,17 +108,19 @@ export function useDrawings(
   )
   const timeZone = useEffectEvent(() => (zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone))
   // 存档里这个品种的绘图只在挂上绘图层（开图、换品种）时读一次；之后绘图层是正本，改了就存回去。
-  const stored = ctx.instance.drawings?.[symbol]
+  // 同步范围里没存过这个品种的图读范围里那一份（kit/drawing-scope.ts 的 sharedDrawings）。
+  const stored = useSelector(host.store, (state) => sharedDrawings(state.workspace.workspaces, id, symbol))
   // 这张图最后存下（或读进来）的那一份：存档里换成别的了，就是同步过来的（见下面同步绘图那段）。
   const lastKept = useRef<readonly Drawing[] | undefined>(undefined)
   const saved = useEffectEvent(() => {
-    lastKept.current = ctx.instance.drawings?.[symbol]
+    lastKept.current = sharedDrawings(host.store.get().workspace.workspaces, id, symbol)
     return parseDrawings(structuredClone(lastKept.current ?? []))
   })
   const keep = useEffectEvent((drawings: readonly Drawing[]) => {
     lastKept.current = drawings
     ctx.dispatch({ type: 'drawings', symbol, drawings })
   })
+  const allLocked = useEffectEvent(() => ctx.settings.lockDrawings === true)
   useEffect(() => {
     if (!api) return
     const primitive = drawingLayer({
@@ -144,9 +154,15 @@ export function useDrawings(
       const hit = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
       if (hit && hit !== 'place') openSettings(hit)
     })
+    // 中键点一个绘图就删掉它（照 TradingView）；锁定的、整张图锁着绘图的不删，点在别处什么也不做。
+    const stopMiddle = api.subscribeMiddleClick((event) => {
+      const target = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
+      if (target && target !== 'place' && !allLocked()) removeDrawing(id, target)
+    })
     return () => {
       setText(null)
       setTable(null)
+      stopMiddle()
       stopDouble()
       stop()
       detach()
