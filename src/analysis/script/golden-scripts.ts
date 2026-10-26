@@ -115,3 +115,85 @@ export const AO_SCRIPT = {
     '}',
   ].join('\n'),
 }
+
+/** 吞没形态的两个标记色（单测与 e2e 共用）。 */
+export const ENGULFING_BULL = '#00b8d4'
+export const ENGULFING_BEAR = '#ff1744'
+
+/**
+ * 吞没形态：看涨（前一根收阴、这一根收阳，且实体把前一根的实体包住）在低点下方画向上三角、写名字；
+ * 看跌（前阳后阴、同样包住）在高点上方画向下三角。槽里写的是那一根的低点或高点，位置由 position 定。
+ */
+export const ENGULFING_SCRIPT = {
+  title: 'Engulfing',
+  overlay: true,
+  outputs: [
+    {
+      title: 'Bullish',
+      kind: 'marker',
+      color: ENGULFING_BULL,
+      shape: 'triangle-up',
+      position: 'below',
+      text: 'Bull Engulfing',
+    },
+    {
+      title: 'Bearish',
+      kind: 'marker',
+      color: ENGULFING_BEAR,
+      shape: 'triangle-down',
+      position: 'above',
+      text: 'Bear Engulfing',
+    },
+  ],
+  source: [
+    'let previousOpen: f64 = NaN',
+    'let previousClose: f64 = NaN',
+    SIGNATURE,
+    '  if (!isNaN(previousOpen)) {',
+    '    if (previousClose < previousOpen && close > open && open <= previousClose && close >= previousOpen) out(0, low)',
+    '    if (previousClose > previousOpen && close < open && open >= previousClose && close <= previousOpen) out(1, high)',
+    '  }',
+    '  previousOpen = open',
+    '  previousClose = close',
+    '}',
+  ].join('\n'),
+}
+
+/** 枢轴高低点的标签色（单测与 e2e 共用）。 */
+export const PIVOT_HIGH = '#d500f9'
+export const PIVOT_LOW = '#ffd600'
+
+/**
+ * 枢轴高低点：某根的高点比左右各 length 根都高（低点比左右各 length 根都低）就是枢轴高点（低点）。
+ * 要看到右边 length 根才能确认，所以标签写在确认的那一根上（脚本一次只能给当前这一根写值），字里是枢轴本身的价格（{value}）。
+ */
+export const PIVOTS_SCRIPT = {
+  title: 'Pivot Points',
+  overlay: true,
+  precision: 2,
+  inputs: [{ key: 'length', title: 'Length', type: 'int', default: 5, min: 1, max: 50 }],
+  outputs: [
+    { title: 'Pivot High', kind: 'marker', color: PIVOT_HIGH, shape: 'label', position: 'above', text: '{value}' },
+    { title: 'Pivot Low', kind: 'marker', color: PIVOT_LOW, shape: 'label', position: 'below', text: '{value}' },
+  ],
+  source: [
+    'const highs = new Array<f64>()',
+    'const lows = new Array<f64>()',
+    SIGNATURE,
+    '  highs.push(high)',
+    '  lows.push(low)',
+    '  const n = <i32>input(0)',
+    '  const at = highs.length - 1 - n',
+    '  if (at < n) return',
+    '  let isHigh = true',
+    '  let isLow = true',
+    '  for (let i = at - n; i <= at + n; i++) {',
+    '    if (i == at) continue',
+    '    if (highs[i] >= highs[at]) isHigh = false',
+    '    if (lows[i] <= lows[at]) isLow = false',
+    '  }',
+    '  if (isHigh) out(0, highs[at])',
+    '  if (isLow) out(1, lows[at])',
+    '}',
+  ].join('\n'),
+}

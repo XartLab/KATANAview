@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { parseScript, readWords, type DefinitionWord } from './definition'
+import { MARKER_POSITIONS, MARKER_SHAPES, parseScript, readWords, type DefinitionWord } from './definition'
 
 const ok = {
   title: 'EMA 21',
@@ -252,5 +252,74 @@ describe('按根着色 color_by 与 colors', () => {
       JSON.stringify({ ...ok, inputs: [{ key: 'color_0_1', title: 'k', type: 'int', default: 1 }] }),
     )
     expect(bad.ok).toBe(false)
+  })
+})
+
+describe('标记的形状、位置与文字，顶层 precision', () => {
+  const check = (first: object, extra: object = {}) =>
+    parseScript(
+      JSON.stringify({
+        ...ok,
+        ...extra,
+        outputs: [
+          { title: 'M', kind: 'marker', color: '#123456', ...first },
+          { title: 'L', kind: 'line', color: '#654321' },
+        ],
+      }),
+    )
+  const problems = (first: object, extra: object = {}) => {
+    const result = check(first, extra)
+    return result.ok ? [] : result.problems
+  }
+
+  it('marker 读出 shape、position、text 与 precision，原样保留；没写的没有这些字段', () => {
+    const result = check({ shape: 'label', position: 'above', text: 'High {value}' }, { precision: 2 })
+    expect(result.ok && result.definition.outputs[0]).toMatchObject({
+      shape: 'label',
+      position: 'above',
+      text: 'High {value}',
+    })
+    expect(result.ok && result.definition.precision).toBe(2)
+    const plain = check({})
+    expect(plain.ok && Object.keys(plain.definition.outputs[0]).sort()).toEqual(['color', 'kind', 'title'])
+    expect(plain.ok && 'precision' in plain.definition).toBe(false)
+  })
+
+  it('十种形状与三个位置都收', () => {
+    for (const shape of MARKER_SHAPES) expect(problems({ shape }), shape).toEqual([])
+    for (const position of MARKER_POSITIONS) expect(problems({ position }), position).toEqual([])
+  })
+
+  it('不支持的 shape、position、过长或空的 text：点名字段', () => {
+    expect(problems({ shape: 'star' })[0]).toContain('输出 0 的 shape 只能是')
+    expect(problems({ position: 'left' })[0]).toContain('输出 0 的 position 只能是')
+    expect(problems({ text: 'x'.repeat(25) })[0]).toContain('输出 0 的 text 要是 1 到 24 个字')
+    expect(problems({ text: '' })[0]).toContain('输出 0 的 text')
+    expect(problems({ text: 5 })[0]).toContain('输出 0 的 text')
+    expect(problems({ text: 'x'.repeat(24) })).toEqual([])
+    // 按字数不按 UTF-16 单元：24 个带代理对的字符也收。
+    expect(problems({ text: '😀'.repeat(24) })).toEqual([])
+  })
+
+  it('别的 kind 上写 shape、position、text 一律拒绝并点名字段', () => {
+    for (const kind of ['line', 'step', 'histogram', 'columns', 'circles', 'none'])
+      for (const field of [
+        ['shape', 'square'],
+        ['position', 'above'],
+        ['text', 'a'],
+      ] as const) {
+        const result = parseScript(
+          JSON.stringify({ ...ok, outputs: [{ title: 'X', kind, color: '#123456', [field[0]]: field[1] }] }),
+        )
+        expect(!result.ok && result.problems, `${kind}.${field[0]}`).toEqual([
+          `输出 0 的 ${field[0]} 不能写：kind 是 ${kind}，这个词只用于 marker`,
+        ])
+      }
+  })
+
+  it('precision：0 到 8 的整数', () => {
+    for (const precision of [0, 2, 8]) expect(problems({}, { precision }), String(precision)).toEqual([])
+    for (const precision of [-1, 9, 1.5, '2', null, Number.NaN])
+      expect(problems({}, { precision })[0], String(precision)).toBe('precision 要是 0 到 8 的整数')
   })
 })

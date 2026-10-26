@@ -2,8 +2,20 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { parseScript, type ScriptDefinition } from './definition'
-import { AO_DOWN, AO_SCRIPT, AO_UP, BOLLINGER_SCRIPT, RSI_SCRIPT } from './golden-scripts'
-import { inputValues, studyInputs, toOutput } from './study'
+import {
+  AO_DOWN,
+  AO_SCRIPT,
+  AO_UP,
+  BOLLINGER_SCRIPT,
+  ENGULFING_BEAR,
+  ENGULFING_BULL,
+  ENGULFING_SCRIPT,
+  PIVOT_HIGH,
+  PIVOT_LOW,
+  PIVOTS_SCRIPT,
+  RSI_SCRIPT,
+} from './golden-scripts'
+import { formatValue, inputValues, studyInputs, toOutput } from './study'
 
 const parsed = (script: object): ScriptDefinition => {
   const check = parseScript(JSON.stringify(script))
@@ -228,5 +240,146 @@ describe('按根着色 → 每根的颜色', () => {
     const output = toOutput(ao, [new Float64Array([1, 2, 1]), new Float64Array([NaN_, 1, 0])])
     expect(output.plots[0].colors).toEqual([AO_UP, AO_UP, AO_DOWN])
     expect(output.plots).toHaveLength(1)
+  })
+})
+
+describe('标记的形状、位置与文字 → 形状标注', () => {
+  const NaN_ = Number.NaN
+  const marker = (extra: object, top: object = {}) =>
+    parsed({ title: 't', ...top, outputs: [{ title: 'M', kind: 'marker', color: '#abcdef', ...extra }], source: 'x' })
+  const column = [new Float64Array([100, NaN_, 97123.456789, 0.0001234])]
+
+  it('没写 shape、position、text：翻译结果与加词之前逐字段相同（同一个圆点，size 7），带 color_by 也一样', () => {
+    const plain = toOutput(marker({}), column)
+    expect(plain).toStrictEqual({
+      plots: [],
+      bands: [],
+      levels: [],
+      levelBands: [],
+      marks: {
+        dots: [
+          { index: 0, price: 100, color: '#abcdef', size: 7 },
+          { index: 2, price: 97123.456789, color: '#abcdef', size: 7 },
+          { index: 3, price: 0.0001234, color: '#abcdef', size: 7 },
+        ],
+      },
+    })
+    const withHidden = parsed({
+      title: 't',
+      outputs: [
+        { title: 'M', kind: 'marker', color: '#abcdef', color_by: 1, colors: ['#111111', '#222222'] },
+        { title: 'H', kind: 'none' },
+      ],
+      source: 'x',
+    })
+    expect(toOutput(withHidden, [new Float64Array([5, 6]), new Float64Array([1, 0])]).marks).toStrictEqual({
+      dots: [
+        { index: 0, price: 5, color: '#222222', size: 7 },
+        { index: 1, price: 6, color: '#111111', size: 7 },
+      ],
+    })
+  })
+
+  it('写了任一个就是形状标注：默认 circle、price，价格处用值当价格；没有值的根不画', () => {
+    expect(toOutput(marker({ shape: 'diamond' }), column).marks).toStrictEqual({
+      shapes: [
+        { index: 0, position: 'price', price: 100, shape: 'diamond', color: '#abcdef' },
+        { index: 2, position: 'price', price: 97123.456789, shape: 'diamond', color: '#abcdef' },
+        { index: 3, position: 'price', price: 0.0001234, shape: 'diamond', color: '#abcdef' },
+      ],
+    })
+    expect(toOutput(marker({ text: 'A' }), column).marks?.shapes?.[0]).toStrictEqual({
+      index: 0,
+      position: 'price',
+      price: 100,
+      shape: 'circle',
+      color: '#abcdef',
+      text: 'A',
+    })
+  })
+
+  it('above、below：只看这一根有没有值，不带价格；值是 0 或负数照样画', () => {
+    const output = toOutput(marker({ position: 'above', shape: 'triangle-down' }), [new Float64Array([0, NaN_, -3])])
+    expect(output.marks?.shapes).toStrictEqual([
+      { index: 0, position: 'above', shape: 'triangle-down', color: '#abcdef' },
+      { index: 2, position: 'above', shape: 'triangle-down', color: '#abcdef' },
+    ])
+    expect(output.marks?.dots).toBeUndefined()
+    expect(toOutput(marker({ position: 'below' }), column).marks?.shapes?.map((shape) => shape.position)).toEqual([
+      'below',
+      'below',
+      'below',
+    ])
+  })
+
+  it('{value}：没写 precision 时最多 6 位有效数字、去掉末尾的 0', () => {
+    const output = toOutput(marker({ position: 'above', shape: 'label', text: 'H {value}' }), column)
+    expect(output.marks?.shapes?.map((shape) => shape.text)).toEqual(['H 100', 'H 97123.5', 'H 0.0001234'])
+    expect(formatValue(0.0001234, {})).toBe('0.0001234')
+    expect(formatValue(1.5, {})).toBe('1.5')
+    expect(formatValue(1e-7, {})).toBe('0.0000001')
+    expect(formatValue(-2.5, {})).toBe('-2.5')
+  })
+
+  it('{value}：写了 precision 就按这个小数位（0 到 8），文字里多个 {value} 都换，没有 {value} 原样', () => {
+    const output = toOutput(
+      marker({ position: 'above', shape: 'label', text: '{value}/{value}' }, { precision: 2 }),
+      column,
+    )
+    expect(output.marks?.shapes?.map((shape) => shape.text)).toEqual([
+      '100.00/100.00',
+      '97123.46/97123.46',
+      '0.00/0.00',
+    ])
+    expect(formatValue(1.5, { precision: 0 })).toBe('2')
+    expect(formatValue(1 / 3, { precision: 8 })).toBe('0.33333333')
+    expect(toOutput(marker({ text: 'Engulfing' }), column).marks?.shapes?.[0].text).toBe('Engulfing')
+  })
+
+  it('按根着色决定形状的颜色；文字颜色不另给（用引擎默认）', () => {
+    const definition = parsed({
+      title: 't',
+      outputs: [
+        {
+          title: 'M',
+          kind: 'marker',
+          color: '#abcdef',
+          shape: 'label',
+          position: 'above',
+          text: '{value}',
+          color_by: 1,
+          colors: ['#111111', '#222222'],
+        },
+        { title: 'H', kind: 'none' },
+      ],
+      source: 'x',
+    })
+    const shapes = toOutput(definition, [new Float64Array([5, 6, 7]), new Float64Array([1, 0, NaN_])]).marks?.shapes
+    expect(shapes?.map((shape) => shape.color)).toEqual(['#222222', '#111111', '#abcdef'])
+    expect(shapes?.every((shape) => !('textColor' in shape))).toBe(true)
+  })
+
+  it('样式页：形状标注的颜色仍是 color_<i> 参数，改了就用新的', () => {
+    const definition = marker({ shape: 'square' })
+    expect(toOutput(definition, column, { outputs: ['#00ff00'] }).marks?.shapes?.[0].color).toBe('#00ff00')
+  })
+
+  it('precision 进引擎的指标定义（图例的小数位）；没写是 null（跟价格精度）', async () => {
+    const { scriptStudy } = await import('./study')
+    expect(scriptStudy(JSON.stringify({ ...PIVOTS_SCRIPT, title: 'p' }))?.precision).toBe(2)
+    expect(scriptStudy(JSON.stringify(RSI_SCRIPT))?.precision).toBeNull()
+  })
+
+  it('吞没与枢轴金样例：颜色、位置、形状、文字', () => {
+    const engulfing = toOutput(parsed(ENGULFING_SCRIPT), [new Float64Array([9, NaN_]), new Float64Array([NaN_, 12])])
+    expect(engulfing.marks?.shapes).toStrictEqual([
+      { index: 0, position: 'below', shape: 'triangle-up', color: ENGULFING_BULL, text: 'Bull Engulfing' },
+      { index: 1, position: 'above', shape: 'triangle-down', color: ENGULFING_BEAR, text: 'Bear Engulfing' },
+    ])
+    const pivots = toOutput(parsed(PIVOTS_SCRIPT), [new Float64Array([NaN_, 105.5]), new Float64Array([95.125, NaN_])])
+    expect(pivots.marks?.shapes).toStrictEqual([
+      { index: 1, position: 'above', shape: 'label', color: PIVOT_HIGH, text: '105.50' },
+      { index: 0, position: 'below', shape: 'label', color: PIVOT_LOW, text: '95.13' },
+    ])
   })
 })

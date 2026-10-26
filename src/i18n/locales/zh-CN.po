@@ -408,6 +408,10 @@ msgstr "outputs 要有 1 到 {MAX_OUTPUTS} 个输出"
 msgid "overlay 要是 true 或 false"
 msgstr "overlay 要是 true 或 false"
 
+#: src/analysis/script/definition.ts
+msgid "precision 要是 0 到 {MAX_PRECISION} 的整数"
+msgstr "precision 要是 0 到 {MAX_PRECISION} 的整数"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "Schiff"
 msgstr "Schiff"
@@ -3434,12 +3438,12 @@ msgid "输入"
 msgstr "输入"
 
 #: src/analysis/script/definition.ts
-msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
-msgstr "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
+msgstr "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
 
 #: src/analysis/script/definition.ts
-msgid "输出 {index} 的 color_by 不能写：none 不画，没有颜色可按根取"
-msgstr "输出 {index} 的 color_by 不能写：none 不画，没有颜色可按根取"
+msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+msgstr "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 color_by 不能指向自己"
@@ -3458,6 +3462,20 @@ msgstr "输出 {index} 的 colors 要有 1 到 {MAX_PALETTE} 个 #rrggbb 形式�
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 kind 只能是 {0}"
 msgstr "输出 {index} 的 kind 只能是 {0}"
+
+#. placeholder {0}: MARKER_POSITIONS.join(', ')
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 position 只能是 {0}"
+msgstr "输出 {index} 的 position 只能是 {0}"
+
+#. placeholder {0}: MARKER_SHAPES.join(', ')
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 shape 只能是 {0}"
+msgstr "输出 {index} 的 shape 只能是 {0}"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 text 要是 1 到 {MAX_TEXT} 个字的文字"
+msgstr "输出 {index} 的 text 要是 1 到 {MAX_TEXT} 个字的文字"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
