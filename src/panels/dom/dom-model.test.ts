@@ -11,6 +11,7 @@ import {
   formatAmount,
   formatDelta,
   heat,
+  spreadPlace,
   topForCenter,
 } from './dom-model'
 
@@ -188,6 +189,73 @@ describe('DOM 模型', () => {
     expect(changes.grouped(1, 'stacking', 'usd').get(9)).toBe(27)
   })
 
+  describe('价差内 / 穿卖一 / 穿买一（#736）', () => {
+    // 最小价位 0.5、不合并：99.5 到 101.5 五行，买一 100、卖一 101。
+    const ladder = (tally: TradeTally, flow: 'volume' | 'count' = 'volume', units: 'base' | 'usd' = 'base') =>
+      domRows({
+        bids: new Map([[100, 5]]),
+        asks: new Map([[101, 5]]),
+        tally,
+        tick: 0.5,
+        step: 1,
+        units,
+        flow,
+        top: 203,
+        count: 5,
+      }).map((row) => [row.price, row.inside, row.above, row.below])
+    const touch = { bid: 100, ask: 101 }
+
+    it('价差里记价差内，高于卖一记穿卖一，低于买一记穿买一；正好打在买一、卖一上三列都不记；清空后归零', () => {
+      const tally = new TradeTally(0.5)
+      tally.add(
+        [
+          trade(100.5, 1, 'buy'),
+          trade(101.5, 2, 'buy'),
+          trade(99.5, 3, 'sell'),
+          trade(100, 4, 'sell'),
+          trade(101, 5, 'buy'),
+        ],
+        touch,
+      )
+      expect(ladder(tally)).toEqual([
+        [101.5, null, 2, null],
+        [101, null, null, null],
+        [100.5, 1, null, null],
+        [100, null, null, null],
+        [99.5, null, null, 3],
+      ])
+      tally.clear()
+      expect(ladder(tally).every(([, ...cells]) => cells.every((cell) => cell === null))).toBe(true)
+    })
+
+    it('判定的边界：缺一边时只判得出另一边；按笔数与美元单位跟主动买卖列一样换算', () => {
+      expect(spreadPlace(100.5, 100, 101)).toBe('inside')
+      expect(spreadPlace(102, null, 101)).toBe('above')
+      expect(spreadPlace(100.5, null, 101)).toBeNull()
+      expect(spreadPlace(99, 100, null)).toBe('below')
+      expect(spreadPlace(100, 100, 101)).toBeNull()
+      const tally = new TradeTally(0.5)
+      tally.add([trade(101.5, 2, 'buy'), trade(101.5, 1, 'sell')], touch)
+      expect(ladder(tally, 'count')[0]).toEqual([101.5, null, 2, null])
+      expect(ladder(tally, 'volume', 'usd')[0]).toEqual([101.5, null, 3 * 101.5, null])
+    })
+
+    it('数据源给了成交前的买一卖一就按它判，不按到达时的盘口', () => {
+      const tally = new TradeTally(0.5)
+      const quoted = { ...trade(100.5, 1, 'buy'), before: { bid: 99, bidSize: 1, ask: 100, askSize: 1 } }
+      tally.add([quoted], touch)
+      expect(ladder(tally)[2]).toEqual([100.5, null, 1, null])
+    })
+
+    it('成交自清后从留下的成交重算三列', () => {
+      const tally = new TradeTally(0.5, 10_000)
+      tally.add([trade(101.5, 1, 'buy', 0), trade(99.5, 2, 'sell', 5_000)], touch)
+      expect(tally.prune(11_000)).toBe(true)
+      expect(ladder(tally)[0]).toEqual([101.5, null, null, null])
+      expect(ladder(tally)[4]).toEqual([99.5, null, null, 2])
+    })
+  })
+
   it('数字的显示', () => {
     expect(formatAmount(13.168)).toBe('13.17')
     expect(formatAmount(26_140, { abbreviate: false, digits: 1 })).toBe('26140.0')
@@ -203,5 +271,70 @@ describe('DOM 模型', () => {
     expect(formatDelta(0.095)).toBe('+10%')
     expect(formatDelta(-1)).toBe('−100%')
     expect(formatDelta(0)).toBe('0%')
+  })
+
+  describe('轮廓清空、恢复、重置（#738）', () => {
+    const at = (tally: TradeTally, price: number) => {
+      const entry = tally.byTick.get(Math.round(price / tally.tick))
+      return entry ? [entry.buy, entry.sell, entry.buyCount + entry.sellCount] : null
+    }
+
+    it('清空 → 恢复后累计等于清空前加清空后新增的；恢复只生效一次', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy'), trade(100, 2, 'sell'), trade(101, 3, 'buy')])
+      tally.clear()
+      expect(tally.byTick.size).toBe(0)
+      tally.add([trade(100, 4, 'buy')])
+      tally.restore()
+      expect(at(tally, 100)).toEqual([5, 2, 3])
+      expect(at(tally, 101)).toEqual([3, 0, 1])
+      tally.restore()
+      expect(at(tally, 100)).toEqual([5, 2, 3])
+    })
+
+    it('连清两次，恢复把两次清掉的都加回来', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy')])
+      tally.clear()
+      tally.add([trade(100, 2, 'buy')])
+      tally.clear()
+      tally.add([trade(100, 4, 'buy')])
+      tally.restore()
+      expect(at(tally, 100)).toEqual([7, 0, 3])
+    })
+
+    it('重置后恢复不再生效', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy')])
+      tally.clear()
+      tally.add([trade(100, 2, 'buy')])
+      tally.reset()
+      expect(tally.byTick.size).toBe(0)
+      tally.restore()
+      expect(tally.byTick.size).toBe(0)
+      tally.add([trade(100, 4, 'buy')])
+      tally.restore()
+      expect(at(tally, 100)).toEqual([4, 0, 1])
+    })
+
+    it('保留窗口里成交很多（十几万笔）时清空、恢复也不出错', () => {
+      const tally = new TradeTally(0.5, 86_400_000)
+      tally.add(Array.from({ length: 200_000 }, (_, i) => trade(100, 1, 'buy', i)))
+      tally.clear()
+      expect(tally.byTick.size).toBe(0)
+      tally.restore()
+      expect(at(tally, 100)).toEqual([200_000, 0, 200_000])
+    })
+
+    it('设了保留时长：恢复回来的成交照常按时间自清', () => {
+      const tally = new TradeTally(0.5, 1000)
+      tally.add([trade(100, 1, 'buy', 0)])
+      tally.clear()
+      tally.add([trade(100, 2, 'buy', 900)])
+      tally.restore()
+      expect(at(tally, 100)).toEqual([3, 0, 2])
+      expect(tally.prune(1400)).toBe(true)
+      expect(at(tally, 100)).toEqual([2, 0, 1])
+    })
   })
 })

@@ -46,6 +46,9 @@ const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({
   volume: 1,
 }))
 
+// 主图上叠加的一条「均线」：每一根都是 200（K 线的开高低收在 90–110 之间，价格 200 的位置是 y=300）。
+let overlay: number[] = []
+
 function scope(ctx: CanvasRenderingContext2D): PrimitiveScope {
   return {
     ctx,
@@ -64,6 +67,7 @@ function scope(ctx: CanvasRenderingContext2D): PrimitiveScope {
     priceAt: (y) => 500 - y,
     column: (index) => index * 10,
     format: (value) => value.toFixed(2),
+    overlayValues: () => overlay,
     legend: null,
   }
 }
@@ -429,6 +433,30 @@ describe('磁吸', () => {
     // 不合法的半径回到默认 50。
     expect(priceAt(360, 'weak', Number.NaN)).toBe(110)
     expect(priceAt(360, 'weak', -5)).toBe(110)
+  })
+
+  it('吸附到指标：开了才把主图叠加指标的值算进候选；离均线更近就吸均线，离开高低收更近仍吸开高低收；磁吸关着不起作用', () => {
+    overlay = [200]
+    try {
+      // 落点价格 p 在 y = 500 - p；均线在 200（y=300），最高价 110（y=390）。
+      const priceAt = (y: number, mode: 'off' | 'weak' | 'strong', on: boolean) => {
+        const { layer } = setup()
+        layer.setMagnet(mode)
+        layer.setSnapToIndicators(on)
+        layer.setTool('horizontal-line')
+        layer.click({ x: 100, y })
+        return layer.drawings()[0].points[0].price
+      }
+      expect(priceAt(310, 'strong', true)).toBe(200)
+      expect(priceAt(310, 'strong', false)).toBe(110)
+      expect(priceAt(380, 'strong', true)).toBe(110)
+      // 弱磁吸：离均线 10px 在范围内才吸。
+      expect(priceAt(310, 'weak', true)).toBe(200)
+      expect(priceAt(250, 'weak', true)).toBe(250)
+      expect(priceAt(310, 'off', true)).toBe(190)
+    } finally {
+      overlay = []
+    }
   })
 
   it('Ctrl 反转：关时变强', () => {

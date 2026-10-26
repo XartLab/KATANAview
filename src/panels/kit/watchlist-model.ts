@@ -9,10 +9,10 @@ import {
   type Quote24h,
 } from '@katanaview/market'
 import { formatCompact } from './quantity-format'
-import type { WatchlistSort } from './watchlists'
+import { watchlistGroups, type Watchlist, type WatchlistSection, type WatchlistSort } from './watchlists'
 
 // 自选面板的纯逻辑（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：一行的数据、筛选、排序、多选与键盘移动、价格闪烁。
-// 列表本身（增删改、存哪）在 kit/watchlists.ts，这里只管怎么显示。
+// 列表本身（增删改、存哪）在 kit/watchlists.ts，这里只管怎么显示。分组（#468）的显示与拖放落点也在这里。
 
 export const COLUMN_IDS = ['symbol', 'price', 'change', 'volume', 'oi', 'funding'] as const
 export type ColumnId = (typeof COLUMN_IDS)[number]
@@ -262,4 +262,59 @@ export function summarize(rows: readonly WatchRow[], column: ColumnId, stat: Sum
       return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2
     }
   }
+}
+
+/**
+ * 一个分组显示出来的样子。rows 是筛选、合并、排序之后要显示的行（排序只在组内排，照 TradingView 分组后点列头的样子）；
+ * total 是组里一共几个品种、average 是组里有行情的品种 24h 涨跌的等权平均（TSP 分组的平均涨跌，#305 ②），都不管筛选。
+ * section 为 null 的是列表最上面不属于任何分组的那一段。
+ */
+export type RowGroup = { section: WatchlistSection | null; rows: WatchRow[]; total: number; average: number | null }
+
+/**
+ * 按分组切出要显示的行。不属于分组的那一段没有行时不显示；分组没有品种也显示标题行（照 TradingView，空分组留着等拖进来），
+ * 但在筛选时，一行都没匹配上的分组整个藏起来。
+ */
+export function groupRows(
+  list: Watchlist,
+  rowOf: (ref: string) => WatchRow,
+  filter: RowFilter,
+  aggregated: boolean,
+): RowGroup[] {
+  const filtering =
+    filter.text.trim() !== '' || [filter.assetClass, filter.venue, filter.product].some((v) => v !== 'all')
+  return watchlistGroups(list).flatMap(({ section, refs }) => {
+    const all = refs.map(rowOf)
+    const matched = filterRows(all, filter)
+    const rows = sortRows(aggregated ? aggregateRows(matched) : matched, list.sort)
+    if (rows.length === 0 && (section === null || filtering)) return []
+    return [{ section, rows, total: refs.length, average: summarize(all, 'change', 'avg') }]
+  })
+}
+
+/** 拖动时指针在哪：某一行或某个分组标题行的上沿一侧（after 为 false）还是下沿一侧；标题行怎么分由表定（WatchlistTable）。 */
+export type DropOver = { ref: string; after: boolean } | { section: string; after: boolean }
+/** 松手后挪到哪：给 watchlistAction 的 place（section 为 null 是不属于分组的那一段，before 不给是放在末尾）。 */
+export type DropPlace = { section: string | null; before?: string }
+
+/**
+ * 拖放落点（照 TradingView 自选拖品种：横线画在哪就落在哪）：落在行的上半插在这一行前面，下半插在它后面；
+ * 落在分组标题行的下半是这个分组的最前面，上半是上一个分组（没有就是不属于分组的那一段）的末尾——拖出分组就靠它。
+ */
+export function dropPlace(list: Watchlist, groups: readonly RowGroup[], over: DropOver): DropPlace | null {
+  if ('ref' in over) {
+    const group = groups.find((item) => item.rows.some((row) => row.ref === over.ref))
+    if (!group) return null
+    // 按列排序时组内顺序由排序定，看到的上下邻居不是存的先后：只换分组、放在组末尾，组内照旧按列排。
+    if (list.sort) return { section: group.section?.id ?? null }
+    const index = group.rows.findIndex((row) => row.ref === over.ref)
+    const before = over.after ? group.rows[index + 1]?.ref : over.ref
+    return { section: group.section?.id ?? null, ...(before === undefined ? {} : { before }) }
+  }
+  const all = watchlistGroups(list)
+  const index = all.findIndex((group) => group.section?.id === over.section)
+  if (index < 1) return null
+  if (!over.after || list.sort) return { section: (over.after ? all[index] : all[index - 1]).section?.id ?? null }
+  const first = all[index].refs[0]
+  return { section: over.section, ...(first === undefined ? {} : { before: first }) }
 }
