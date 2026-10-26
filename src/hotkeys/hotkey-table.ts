@@ -164,6 +164,11 @@ export const HOTKEYS = [
     scope: 'chart',
     keys: ['Escape'],
   },
+  // 复制、粘贴、克隆选中的绘图：Ctrl+C / Ctrl+V 照 OpenTrader；Ctrl+D 是 OpenTrader 没有的（它只有右键「克隆」与 Ctrl 拖动），这里补上。
+  // 都只在图上有选中的绘图（粘贴是剪贴板里有绘图）时才拦，否则留给浏览器（复制文字、粘贴进输入框、加书签）。
+  { id: 'chart.copyDrawing', name: '复制选中的绘图', category: 'drawing', scope: 'chart', keys: ['Mod+C'] },
+  { id: 'chart.pasteDrawing', name: '粘贴绘图', category: 'drawing', scope: 'chart', keys: ['Mod+V'] },
+  { id: 'chart.cloneDrawing', name: '克隆选中的绘图', category: 'drawing', scope: 'chart', keys: ['Mod+D'] },
   {
     id: 'chart.deleteDrawing',
     name: '删除选中的绘图',
