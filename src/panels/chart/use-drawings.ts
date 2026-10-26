@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  DRAWING_HIT,
   drawingLayer,
   setDefaultStyleOverride,
   parseDrawings,
@@ -13,6 +14,7 @@ import { localZoneName, type DisplayZone } from '../../time/zone'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { attachDrawingLayer, detachDrawingLayer, drawingsChanged, selectionChanged } from './chart-drawings'
+import { drawingInterval } from './drawing-interval'
 
 /** 拿着的绘图工具：kind 是引擎绘图核心里的工具；sticky 是这一次连着画（双击工具、或开着「保持绘图模式」）。 */
 export type ArmedDrawing = { kind: DrawingKind; sticky: boolean }
@@ -38,6 +40,7 @@ export function useDrawings(
   }, [host])
   const layer = useRef<DrawingLayer | null>(null)
   const done = useEffectEvent(onToolDone)
+  const openSettings = useEffectEvent((drawing: string) => ctx.openPanelDialog('drawingSettings', { id: drawing }))
   const timeZone = useEffectEvent(() => (zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone))
   // 存档里这个品种的绘图只在挂上绘图层（开图、换品种）时读一次；之后绘图层是正本，改了就存回去。
   const saved = useEffectEvent(() => parseDrawings(structuredClone(ctx.instance.drawings?.[symbol] ?? [])))
@@ -62,7 +65,11 @@ export function useDrawings(
     })
     const stopDouble = api.subscribeDblClick((event) => {
       const main = api.panes()[0]
-      if (main && event.pane === main.id) primitive.doubleClick({ x: event.x, y: event.y - main.top })
+      if (!main || event.pane !== main.id) return
+      // 折线类结束、文字类开编辑框；都不是，而且点在一个绘图上：开它的设置窗（照 TradingView 双击绘图）。
+      if (primitive.doubleClick({ x: event.x, y: event.y - main.top })) return
+      const hit = event.hovered?.startsWith(DRAWING_HIT) ? event.hovered.slice(DRAWING_HIT.length) : null
+      if (hit && hit !== 'place') openSettings(hit)
     })
     return () => {
       stopDouble()
@@ -80,6 +87,11 @@ export function useDrawings(
   useEffect(() => {
     layer.current?.setMagnet(magnet === 'weak' || magnet === 'strong' ? magnet : 'off')
   }, [api, symbol, magnet])
+  // 按周期显示：绘图自己的「可见性」矩阵对着图表现在的周期判。
+  const interval = drawingInterval(ctx.settings)
+  useEffect(() => {
+    layer.current?.setInterval(interval)
+  }, [api, symbol, interval])
   const hidden = ctx.settings.hideDrawings === true
   const locked = ctx.settings.lockDrawings === true
   useEffect(() => {

@@ -29,6 +29,7 @@ import { ChartTypeIcon } from './ChartTypeIcon'
 import { chartTypeEntries } from './chart-type-menu'
 import { goToDateEntry, NO_DATA } from './context-menu'
 import { ALL_DRAWING_TOOLS } from './drawings'
+import { DrawingSettingsDialog } from './DrawingSettingsDialog'
 import { GoToDateDialog } from './GoToDateDialog'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
@@ -1370,6 +1371,7 @@ export const chartSpec: PanelSpec = {
   dialogs: {
     indicators: IndicatorDialog,
     objects: ObjectTreeDialog,
+    drawingSettings: DrawingSettingsDialog,
     goToDate: GoToDateDialog,
     replayDate: ReplayDateDialog,
     replayTemplates: ReplayTemplatesDialog,
