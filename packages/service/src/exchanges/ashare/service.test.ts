@@ -40,10 +40,52 @@ describe('能力声明', () => {
     expect(info.capabilities.bars).toEqual({
       ok: true,
       intervals: { list: ['M1', 'M5', 'M15', 'M30', 'H1', 'D', 'W', 'MN'], synthesized: [] },
+      adjust: true,
     })
     expect(info.capabilities.quotes?.ok).toBe(true)
     expect(info.capabilities.trades?.ok).toBe(false)
     expect(info.capabilities.replay?.reason?.text).toContain('回放')
+  })
+})
+
+describe('复权（#460）', () => {
+  // 假上游的新浪 hfq.js：600519 在 2024-06-19 起因子 8.2、2025-06-26 起 8.5（之前是 1）。
+  const day = (date: string) => utc(`${date}T00:00:00`)
+
+  it('前、后复权由不复权的日线乘新浪的后复权因子算：前复权按最新因子 8.5 折算，因子一天只问一次', async () => {
+    const source = await connect()
+    const request = { symbol: '600519@sse', interval: 'D', end: day('2025-07-10'), limit: 400, signal }
+    const raw = await source.feed!.getBars(request)
+    const forward = await source.feed!.getBars({ ...request, adjust: 'forward' })
+    const backward = await source.feed!.getBars({ ...request, adjust: 'backward' })
+    expect(raw.length).toBeGreaterThan(300)
+    expect(raw[0].time).toBeLessThan(day('2024-06-19'))
+    const factor = (time: number) => (time >= day('2025-06-26') ? 8.5 : time >= day('2024-06-19') ? 8.2 : 1)
+    raw.forEach((bar, index) => {
+      expect(forward[index].time).toBe(bar.time)
+      expect(forward[index].close).toBeCloseTo((bar.close * factor(bar.time)) / 8.5, 10)
+      expect(forward[index].open).toBeCloseTo((bar.open * factor(bar.time)) / 8.5, 10)
+      expect(backward[index].close).toBeCloseTo(bar.close * factor(bar.time), 10)
+      // 量不调。
+      expect(forward[index].volume).toBe(bar.volume)
+    })
+    expect(paths('/sina/')).toEqual(['/sina/sh600519/hfq.js'])
+    // 周线的复权从复权好的日线合：周一开盘就是那周第一根日线的前复权开盘。
+    const weeks = await source.feed!.getBars({ ...request, interval: 'W', limit: 10, adjust: 'forward' })
+    const week = weeks.at(-1)!
+    const first = forward.find((bar) => bar.time >= week.time)!
+    expect(week.open).toBeCloseTo(first.open, 10)
+    expect(paths('/sina/')).toHaveLength(1)
+  })
+
+  it('指数没有除权，复权了也不变、不问新浪；ETF 明说不支持', async () => {
+    const source = await connect()
+    const request = { symbol: '000001@sse', interval: 'D', limit: 5, signal }
+    expect(await source.feed!.getBars({ ...request, adjust: 'forward' })).toEqual(await source.feed!.getBars(request))
+    await expect(
+      source.feed!.getBars({ symbol: '510300@sse', interval: 'D', limit: 5, adjust: 'forward', signal }),
+    ).rejects.toMatchObject({ reason: { code: 'source_unsupported' } })
+    expect(paths('/sina/')).toEqual([])
   })
 })
 
@@ -254,6 +296,8 @@ describe('数据集', () => {
       'cn.indices',
       'cn.adjustFactors',
       'cn.changes',
+      'cn.boards',
+      'cn.breadth',
     ])
   })
 

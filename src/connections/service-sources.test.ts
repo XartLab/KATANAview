@@ -127,6 +127,19 @@ describe('能力声明变成数据源', () => {
     })
   })
 
+  it('复权（#460）：bars 能力里声明了 adjust 的数据源 adjust 为真；没声明、或 bars 不可用的为假（图表不出复权开关）', () => {
+    const r = rig([])
+    const sources = createServiceSources({ link: r.transport.link })
+    const adjustable = info([], { id: 'adj' })
+    adjustable.capabilities.bars = { ok: true, adjust: true }
+    const down = info([], { id: 'down' })
+    down.capabilities.bars = { ok: false, adjust: true, reason: { code: 'disconnected', text: '断了' } }
+    sources.set([adjustable, info([], { id: 'plain' }), down])
+    expect(sources.get('service:adj')?.adjust).toBe(true)
+    expect(sources.get('service:plain')?.adjust).toBe(false)
+    expect(sources.get('service:down')?.adjust).toBe(false)
+  })
+
   it('只提供表格、没有 K 线的数据源不算行情源：不进 list()，在 infos() 里，表经 query(id) 取', async () => {
     const tables = info(['bars', 'directory', 'quotes'], { id: 'tables', datasets: simDatasetSpecs() })
     const r = rig([info(), tables])
@@ -244,6 +257,14 @@ describe('回放同步', () => {
     // 第一个请求紧跟在同步后面：服务那头这一段回放已经登记了，K 线是回放那一刻的，不是现在的。
     const [bar] = await replay.feed().getBars({ symbol: SIM1, interval: 'M1', limit: 1, signal: signal() })
     expect(bar.time).toBe(Math.floor((START - 86_400_000) / 60_000) * 60_000)
+    expect(r.replays.clockFor(3)).not.toBeNull()
+  })
+
+  it('没有图表取数的回放也同步给服务：回放账户的撮合和风控按服务里这一段的时钟走', async () => {
+    const r = rig([info()])
+    createServiceSources({ link: r.transport.link })
+    setReplay(replayOf())
+    await r.transport.flush()
     expect(r.replays.clockFor(3)).not.toBeNull()
   })
 

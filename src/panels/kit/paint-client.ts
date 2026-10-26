@@ -41,7 +41,7 @@ export function createPaintClient(port: PaintPort): PaintClient {
   port.addEventListener('message', ({ data }) => {
     if (data.type === 'status') listeners.get(data.id)?.status(data.status)
     else if (data.type === 'error') listeners.get(data.id)?.error?.(data.message)
-    else waiting.shift()?.(data.samples)
+    else if (data.type === 'stats') waiting.shift()?.(data.samples)
   })
   return {
     mount(init, onStatus, onError) {

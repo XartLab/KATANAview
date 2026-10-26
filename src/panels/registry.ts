@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { accountsSpec } from './accounts/spec'
 import { alertsSpec } from './alerts/spec'
+import { aliceReportsSpec } from './alice-reports/spec'
 import { aliceSessionSpec } from './alice-session/spec'
 import { analysisSpec } from './analysis/spec'
 import { allPricesSpec } from './all-prices/spec'
@@ -23,7 +24,9 @@ import { rebalanceSpec } from './rebalance/spec'
 import { replayTradingSpec } from './replay-trading/spec'
 import { riskBoardSpec } from './risk-board/spec'
 import { runCenterSpec } from './run-center/spec'
+import { screenerSpec } from './screener/spec'
 import { tapeSpec } from './tape/spec'
+import { tickerTapeSpec } from './ticker-tape/spec'
 import { tradesSpec } from './trades/spec'
 import { tradesLiquidationsSpec } from './trades-liquidations/spec'
 import { volumeStatsSpec } from './volume-stats/spec'
@@ -45,11 +48,14 @@ const BUILT: readonly PanelSpec[] = [
   liquidityStatsSpec,
   marketStatsSpec,
   watchlistSpec,
+  tickerTapeSpec,
   alertsSpec,
   logsSpec,
   journalSpec,
   analysisSpec,
+  screenerSpec,
   aliceSessionSpec,
+  aliceReportsSpec,
   accountsSpec,
   positionsSpec,
   rebalanceSpec,

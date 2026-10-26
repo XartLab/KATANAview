@@ -3,7 +3,7 @@ import { useSelector } from '@tanstack/react-store'
 import { MessagesSquare } from 'lucide-react'
 import { useState } from 'react'
 import { agentClient, type AgentId } from '../../connections/agents'
-import { withBrief, type AliceClient, type AliceRequest, type AliceSession } from '../../connections/alice'
+import { withBrief, type AliceClient, type AliceSession } from '../../connections/alice'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -12,7 +12,7 @@ import { chatItems, type ChatItem } from './chat-items'
 import { ChatThread } from './ChatThread'
 import { PlaceToolContext } from './place-tool'
 import { RequestCard } from './RequestCard'
-import { readSession, writeSession } from './session-setting'
+import { readSession, writeSession } from '../../connections/agent-session'
 import { useAliceSession } from './use-alice-session'
 
 // OpenAlice 会话面板（#181）：跟连着的 Agent 对话。没连 Agent 时停在空态，不放假对话；
@@ -50,47 +50,30 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   const name = AGENT_NAMES[agent.connected]
-  if (!session) {
-    const start = async (text: string) => {
-      const [{ analysisGuide }, { scriptGuide }] = await Promise.all([
-        import('../../analysis/agent-guide'),
-        import('../../analysis/script/agent-guide'),
-      ])
-      const created = await client.start(withBrief(text, `${analysisGuide()}\n\n${scriptGuide()}`))
-      const stored = writeSession(created, agent.connected!)
-      setOpening({ key: stored, text })
-      ctx.dispatch({ type: 'set', key: 'session', value: stored })
-    }
-    return (
-      <ChatThread
-        items={[]}
-        busy={false}
-        placeholder={`给 ${name} 写点什么`}
-        welcome={
-          <div className="kc-chat-welcome">
-            <MessagesSquare aria-hidden="true" />
-            <h3>问 {name} 点什么</h3>
-            <p>比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。</p>
-          </div>
-        }
-        onSend={start}
-        onStop={async () => {}}
-      />
-    )
-  }
-  const key = String(ctx.settings.session)
+  const key = session ? String(ctx.settings.session) : ''
   const placeTool = {
     place: (definition: string) => host.placePanel(ctx.instance.id, 'analysis', { definition }),
     workspaceId: ctx.workspaceId,
   }
+  const start = async (text: string) => {
+    const [{ analysisGuide }, { scriptGuide }] = await Promise.all([
+      import('../../analysis/agent-guide'),
+      import('../../analysis/script/agent-guide'),
+    ])
+    const created = await client.start(withBrief(text, `${analysisGuide()}\n\n${scriptGuide()}`))
+    const stored = writeSession(created, agent.connected!)
+    setOpening({ key: stored, text })
+    ctx.dispatch({ type: 'set', key: 'session', value: stored })
+  }
+  // 没会话与有会话走同一棵树、同一个位置（不加 key）：第一句话开出会话时输入框还是原来那个元素，焦点不丢（#1230）。
   return (
     <PlaceToolContext value={placeTool}>
       <LiveChat
-        key={key}
         client={client}
         session={session}
         name={name}
         opening={opening?.key === key ? opening.text : null}
+        onStart={start}
         onNew={() => ctx.dispatch({ type: 'set', key: 'session', value: '' })}
       />
     </PlaceToolContext>
@@ -102,15 +85,37 @@ function LiveChat({
   session,
   name,
   opening,
+  onStart,
   onNew,
 }: {
   client: AliceClient
-  session: AliceSession
+  session: AliceSession | null
   name: string
   opening: string | null
+  /** 没有会话时，第一句话由它开出会话。 */
+  onStart: (text: string) => Promise<void>
   onNew: () => void
 }) {
   const live = useAliceSession(client, session)
+  if (!session) {
+    return (
+      <ChatThread
+        items={[]}
+        busy={false}
+        conversation=""
+        placeholder={`给 ${name} 写点什么`}
+        welcome={
+          <div className="kc-chat-welcome">
+            <MessagesSquare aria-hidden="true" />
+            <h3>问 {name} 点什么</h3>
+            <p>比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。</p>
+          </div>
+        }
+        onSend={onStart}
+        onStop={async () => {}}
+      />
+    )
+  }
   if (live.missing) {
     return (
       <PanelState
@@ -128,13 +133,13 @@ function LiveChat({
     : opening
       ? [{ kind: 'user', key: 'opening', text: opening }]
       : []
-  const request: AliceRequest | undefined = snapshot?.requests[0]
   const note = snapshot ? PHASE_NOTES[snapshot.phase] : '正在打开会话…'
   return (
     <ChatThread
       items={items}
       busy={live.busy}
-      disabled={!snapshot}
+      conversation={`${session.wsId}/${session.sessionId}`}
+      waiting={!snapshot}
       placeholder={live.busy ? `${name} 在回话…` : `接着问 ${name}`}
       dock={
         <>
@@ -148,8 +153,8 @@ function LiveChat({
               {live.error}
             </p>
           )}
-          {request && (
-            <RequestCard request={request} queued={(snapshot?.requests.length ?? 1) - 1} onRespond={live.respond} />
+          {snapshot && snapshot.requests.length > 0 && (
+            <RequestCard requests={snapshot.requests} onRespond={live.respond} />
           )}
         </>
       }

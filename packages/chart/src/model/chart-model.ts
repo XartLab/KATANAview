@@ -627,6 +627,7 @@ export class ChartModel {
         id: state.spec.id,
         pane: state.def.overlay ? 'main' : state.spec.id,
         missing: state.def.needs === 'trades' && this.raw.length > 0 && !hasSides(this.raw) ? 'trades' : null,
+        hud: state.spec.visible === false ? null : (output.hud?.[at] ?? null),
         values: output.plots.map((plot) => {
           const k = at - (plot.offset ?? 0)
           const value = plot.values[k] ?? null

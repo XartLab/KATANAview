@@ -12,8 +12,10 @@ import {
 } from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
 import type { DatasetProvider, DataSource } from '../connections/sources'
+import { datasetSource, registerSources, sourcesOf } from './cite-source'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 import { isUnavailable, unavailable, type Unavailable } from './format'
+import type { RawEntry, RawRecorder } from './raw-log'
 import { rowsOf, type Table } from './tables'
 import { checkSteps } from './transform-steps'
 
@@ -34,10 +36,23 @@ export type AnalysisEnv = {
   link: (symbol: string) => void
   /** 现在由哪个连接提供这个数据集（#442）；没有是 null。 */
   dataset: (id: string) => DatasetProvider | null
+  /** 取数的函数把上游原样给的值记下来，给工具的「原数」一栏（raw-log.ts，决策记录 0037，#660）；不给就不记。 */
+  record?: RawRecorder
+  /** 来源角标的「打开原表」（#1069）：在旁边开一个只含这张表的分析组件面板，参数是产出这个数的那次 query 的。没给就不画这个动作。 */
+  openTable?: OpenTable
 }
+
+/** 打开原表：数据集编号 + 那一次的参数；开不成回原因。 */
+export type OpenTable = (
+  dataset: string,
+  params: Readonly<Record<string, unknown>>,
+) => { ok: true } | { ok: false; message: string }
 
 /** query 的结果：数据集的字段说明加上取到的表（百分数已换成小数）。 */
 export type QueryResult = DatasetTable & { name: string; fields: readonly DatasetField[] }
+
+/** field 的 cite 参数（平台填的键）：数据模型 /cite 下的名字。 */
+export const CITE_KEY = /^c\d{1,4}$/
 
 /** 取 K 线时最多要几根：再多就是拿分析组件当数据导出了。 */
 export const MAX_BARS = 2000
@@ -130,6 +145,19 @@ function ratioRow(row: DatasetRow, fields: readonly DatasetField[]): DatasetRow 
 }
 
 export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
+  /** 开一条原数记录（raw-log.ts），函数中止时删掉；返回往里写值的函数。 */
+  const trace = (
+    call: string,
+    args: Readonly<Record<string, unknown>>,
+    abort: AbortSignal | undefined,
+    dataset?: RawEntry['dataset'],
+  ): ((value: unknown) => void) => {
+    const handle = env.record?.(call, args, dataset)
+    if (!handle) return () => {}
+    abort?.addEventListener('abort', () => handle.close(), { once: true })
+    return (value) => handle.set(value)
+  }
+
   const quote = createFunctionImplementation(
     {
       name: 'quote',
@@ -142,14 +170,21 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const out = pending<number>()
       const symbol = text(args.symbol)
       const source = symbol ? env.source(symbol) : null
+      const raw = trace('quote', { symbol, field: args.field }, abort)
       if (source) {
         const stop = source.subscribeQuotes([symbol], (quotes) => {
           const item = quotes.get(symbol)
           const value = item && quoteValue(item, args.field)
-          if (value !== undefined) setValue(out, value)
+          if (value !== undefined) {
+            setValue(out, value)
+            raw(item)
+          }
         })
         abort?.addEventListener('abort', stop, { once: true })
-      } else if (symbol) setValue(out, noFeed(symbol) as unknown as number)
+      } else if (symbol) {
+        setValue(out, noFeed(symbol) as unknown as number)
+        raw(noFeed(symbol))
+      }
       return out
     },
   )
@@ -165,7 +200,11 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const out = pending<number[]>()
       const symbol = text(args.symbol)
       const source = symbol ? env.source(symbol) : null
-      const fail = (reason: string) => setValue(out, unavailable(reason) as unknown as number[])
+      const raw = trace('closes', { symbol, interval: text(args.interval), count: clampCount(args.count) }, abort)
+      const fail = (reason: string) => {
+        setValue(out, unavailable(reason) as unknown as number[])
+        raw(unavailable(reason))
+      }
       if (source)
         watchBars(
           source,
@@ -173,11 +212,11 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
           text(args.interval),
           clampCount(args.count),
           abort,
-          (bars) =>
-            setValue(
-              out,
-              bars.map((bar) => bar.close),
-            ),
+          (bars) => {
+            const values = bars.map((bar) => bar.close)
+            setValue(out, values)
+            raw(values)
+          },
           fail,
         )
       else if (symbol) fail(noFeed(symbol).unavailable)
@@ -204,17 +243,24 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
         MAX_STATS_SYMBOLS,
       )
       const periods = typeof args.periodsPerYear === 'number' ? args.periodsPerYear : undefined
+      const raw = trace(
+        'stats',
+        { symbols, interval: text(args.interval), count: clampCount(args.count), periodsPerYear: periods ?? null },
+        abort,
+      )
       const rows = new Map<string, ReturnType<typeof statsRow>>()
       // 取不到的品种不进表；一个都没取到时，值是第一个原因。
       const failed = new Map<string, string>()
       const publish = () => {
-        if (rows.size > 0)
-          setValue(
-            out,
-            symbols.flatMap((symbol) => rows.get(symbol) ?? []),
-          )
-        else if (failed.size === symbols.length)
-          setValue(out, unavailable(failed.values().next().value!) as unknown as ReturnType<typeof statsRow>[])
+        if (rows.size > 0) {
+          const table = symbols.flatMap((symbol) => rows.get(symbol) ?? [])
+          setValue(out, table)
+          raw(table)
+        } else if (failed.size === symbols.length) {
+          const reason = unavailable(failed.values().next().value!)
+          setValue(out, reason as unknown as ReturnType<typeof statsRow>[])
+          raw(reason)
+        }
       }
       for (const symbol of symbols) {
         const source = env.source(symbol)
@@ -323,14 +369,20 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const out = pending<QueryResult | Unavailable>()
       const dataset = text(args.dataset)
       const provider = dataset ? env.dataset(dataset) : null
-      if (!provider) {
-        if (dataset) setValue(out, unavailable(`没有连接提供数据集 ${dataset}`))
-        return out
-      }
       const params = (
         typeof args.params === 'object' && args.params !== null && !Array.isArray(args.params) ? args.params : {}
       ) as Record<string, unknown>
+      if (!provider) {
+        if (dataset) {
+          const reason = unavailable(`没有连接提供数据集 ${dataset}`)
+          setValue(out, reason)
+          trace('query', { dataset, params }, abort)(reason)
+        }
+        return out
+      }
       const { spec } = provider
+      // 原数记数据集原样返回的表与原单位（百分数不换成小数）。
+      const raw = trace('query', { dataset, params }, abort, { name: spec.name, fields: spec.fields })
       const fields = ratioFields(spec.fields)
       const seconds = spec.refresh.kind === 'interval' ? spec.refresh.seconds : null
       const controller = new AbortController()
@@ -343,18 +395,21 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
           .query(dataset, params, controller.signal)
           .then((table) => {
             if (controller.signal.aborted) return
-            setValue(out, {
-              ...table,
-              name: spec.name,
-              fields,
-              rows: table.rows.map((row) => ratioRow(row, spec.fields)),
-            })
+            // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
+            const rows = registerSources(
+              table.rows.map((row) => ratioRow(row, spec.fields)),
+              [datasetSource(spec, table, params)],
+            )
+            setValue(out, { ...table, name: spec.name, fields, rows })
+            raw(table)
             again()
           })
           .catch((error: unknown) => {
             if (controller.signal.aborted) return
             const reason = reasonText(error)
-            setValue(out, unavailable(seconds === null ? reason : `${reason}，${seconds} 秒后重试`, fields))
+            const value = unavailable(seconds === null ? reason : `${reason}，${seconds} 秒后重试`, fields)
+            setValue(out, value)
+            raw(value)
             again()
           })
       }
@@ -405,7 +460,10 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
         import('./vega/run-transform')
           .then(({ runTransform }) => runTransform(rows, args.steps as unknown[], args.params))
           .then((table) => {
-            if (!abort?.aborted) setValue(out, table)
+            if (abort?.aborted) return
+            const sources = sourcesOf(args.input)
+            if (sources.length > 0) registerSources(table.rows, sources)
+            setValue(out, table)
           })
           .catch((error: unknown) => {
             if (!abort?.aborted) setValue(out, unavailable(`变换失败：${reasonText(error)}`))
@@ -425,10 +483,14 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
         table: DynamicValueSchema.optional(),
         column: DynamicStringSchema,
         row: DynamicNumberSchema.optional(),
+        cite: z.string().regex(CITE_KEY).optional().describe('平台自己填（Readout、Headline 写了 cite 时），不要写'),
       }),
     },
-    (args) => {
+    (args, context) => {
       const rows = rowsOf(args.table)
+      // 来源和这个值同一次算出：从同一张表读，写进 /cite/<键> 给 Headline、Readout 的角标读（cite-source.ts）。
+      if (args.cite !== undefined)
+        context.set(`/cite/${args.cite}`, rows === undefined || isUnavailable(rows) ? null : sourcesOf(rows))
       if (rows === undefined || isUnavailable(rows)) return absent(rows as unknown as number | undefined)
       const index = typeof args.row === 'number' && Number.isInteger(args.row) ? args.row : 0
       const value = rows.at(index)?.[text(args.column)]

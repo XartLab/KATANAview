@@ -116,6 +116,13 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   `getStockChanges`, ISC License, Copyright (c) 2025 chengzuopeng; read 2026-10-26). The file header
   (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency, for the
   same reason as above.
+- **A-share sector boards** in
+  [`packages/service/src/exchanges/ashare/boards.ts`](packages/service/src/exchanges/ashare/boards.ts) adapt the Eastmoney
+  board-list query parameters, field list, row field mapping and paging of
+  [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 (`src/providers/eastmoney/boardCommon.ts` `fetchBoardList`
+  and `utils.ts` `fetchPaginatedData`, ISC License, Copyright (c) 2025 chengzuopeng; read 2026-10-26). The file header
+  (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency, for the
+  same reason as above.
 - **Sentiment score** in [`packages/market/src/emotion-score.ts`](packages/market/src/emotion-score.ts) is ported to
   TypeScript from [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) `backend/app/services/emotion_score.py`
   (MIT License, Copyright (c) 2026 tick-stock-panel contributors; read 2026-10-23): dimensions, terms, ranges, weights,
@@ -134,7 +141,7 @@ Production dependencies of the application and the packages (`pnpm licenses list
 | License | Count | Packages other than MIT |
 | --- | ---: | --- |
 | MIT | 167 | |
-| BSD-3-Clause | 7 | `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim`, `secure-json-parse` |
+| BSD-3-Clause | 8 | `diff`, `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim`, `secure-json-parse` |
 | ISC | 5 | `d3-path`, `d3-shape`, `idb`, `lucide-react`, `zod-to-json-schema` |
 | Apache-2.0 | 11 | `@a2ui/react`, `@a2ui/web_core`, `@a2ui/markdown-it`, `react-aria-components`, `react-aria`, `react-stately`, `@internationalized/date`, `@internationalized/number`, `@internationalized/string`, `@react-types/shared`, `@swc/helpers` |
 | OFL-1.1 | 2 | `@fontsource-variable/inter`, `@fontsource/jetbrains-mono` |
@@ -159,6 +166,9 @@ is opened. Expressions are evaluated by `vega-interpreter`, not by `eval`.
 The web edition's program is a Node.js single executable: it carries the Node.js runtime (MIT, with the licenses of
 the libraries Node.js bundles), whose license text ships next to it as `LICENSE.node.txt`, and the local service's
 dependencies, among them `sirv` (MIT) for serving the interface.
+
+The definition diff view (`DefinitionDiff`) computes its line differences with `diff` (jsdiff) 9.0.0 (BSD-3-Clause, Copyright (c)
+2009-2015 Kevin Decker; https://github.com/kpdecker/jsdiff), used as a library from npm, not copied.
 
 The built application bundles these dependencies, so a distributed build has to carry their copyright and license
 notices. Generating that file at build time is not done yet.

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Undo and redo on charts.** Press Ctrl+Z to undo the last change on a chart and Ctrl+Y (or Ctrl+Shift+Z) to redo it, or use the Undo and Redo buttons in the chart toolbar. Drawing, indicator and chart setting changes are undoable, each chart keeps its own history, and switching symbol or interval does not add a step. Quick repeated tweaks to the same setting count as one step. The history is not saved with the workspace.'
+time: 2026-10-26T14:30:00Z
