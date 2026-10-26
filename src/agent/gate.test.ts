@@ -62,6 +62,8 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   symbolFavorites: { args: [] },
   alerts: { args: [] },
   displayZone: { args: [] },
+  datasets: { args: [] },
+  dataset: { args: ['sim.movers'] },
   history: { args: [] },
   pending: { args: [] },
   permissions: { args: [] },

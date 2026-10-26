@@ -396,6 +396,10 @@ msgstr "24h volume"
 msgid "24h 涨跌"
 msgstr "24h change"
 
+#: src/connections/agent-trust.ts
+msgid "A 股快照"
+msgstr "A-share snapshot"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace"
@@ -1117,6 +1121,10 @@ msgstr "Add to chart"
 msgid "加到自选"
 msgstr "Add to watchlist"
 
+#: src/connections/agent-trust.ts
+msgid "加密行情"
+msgstr "Crypto tickers"
+
 #: src/panels/screener/ConditionDialog.tsx
 msgid "加筛选条件"
 msgstr "Add filter"
@@ -1538,6 +1546,10 @@ msgstr "Fallback source. Difference in definition: {difference}"
 msgid "复制"
 msgstr "Copy"
 
+#: src/connections/agent-trust.ts
+msgid "复权因子"
+msgstr "Adjustment factors"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
 msgstr "Review"
@@ -1849,6 +1861,10 @@ msgstr "Currency"
 msgid "市价"
 msgstr "Market"
 
+#: src/connections/agent-trust.ts
+msgid "市场情绪"
+msgstr "Market sentiment"
+
 #. placeholder {0}: i + 1
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽倍数 #{0}"
@@ -2123,6 +2139,10 @@ msgstr "Working orders"
 msgid "挂单 {working}"
 msgstr "{working} working"
 
+#: src/connections/agent-trust.ts
+msgid "指数"
+msgstr "Indices"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "Indicators"
@@ -2366,6 +2386,10 @@ msgstr "New mistake type, e.g. Chasing"
 msgid "新错误类型的名字"
 msgstr "New mistake type name"
 
+#: src/connections/agent-trust.ts
+msgid "新闻"
+msgstr "News"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2422,6 +2446,10 @@ msgstr "Time label"
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "时间档位"
 msgstr "Time levels"
+
+#: src/connections/agent-trust.ts
+msgid "昨日涨停"
+msgstr "Previous limit-ups"
 
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
@@ -2660,6 +2688,10 @@ msgstr "Mode"
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "Simulated fills (live data)"
+
+#: src/connections/agent-trust.ts
+msgid "模拟涨跌榜"
+msgstr "Simulated movers"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
@@ -2993,6 +3025,14 @@ msgstr "Floating data window"
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
+#: src/connections/agent-trust.ts
+msgid "涨停原因"
+msgstr "Limit-up reasons"
+
+#: src/connections/agent-trust.ts
+msgid "涨停池"
+msgstr "Limit-up pool"
+
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "涨跌"
 msgstr "Change"
@@ -3048,6 +3088,10 @@ msgstr "Scroll the wheel to see distant levels"
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
+
+#: src/connections/agent-trust.ts
+msgid "炸板池"
+msgstr "Broken limit-up pool"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "点数变化"
@@ -3786,6 +3830,10 @@ msgstr "Supercycle"
 msgid "趋势线"
 msgstr "Trend line"
 
+#: src/connections/agent-trust.ts
+msgid "跌停池"
+msgstr "Limit-down pool"
+
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "跑马灯：{name}"
 msgstr "Ticker tape: {name}"
@@ -4047,6 +4095,10 @@ msgstr "Cannot reach the local service"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "连接…"
 msgstr "Connections…"
+
+#: src/connections/agent-trust.ts
+msgid "连板梯队"
+msgstr "Limit-up ladder"
 
 #: src/ui/use-badge-names.ts
 msgid "退市风险警示"

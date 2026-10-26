@@ -396,6 +396,10 @@ msgstr "24h 成交额"
 msgid "24h 涨跌"
 msgstr "24h 涨跌"
 
+#: src/connections/agent-trust.ts
+msgid "A 股快照"
+msgstr "A 股快照"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
@@ -1117,6 +1121,10 @@ msgstr "加到图上"
 msgid "加到自选"
 msgstr "加到自选"
 
+#: src/connections/agent-trust.ts
+msgid "加密行情"
+msgstr "加密行情"
+
 #: src/panels/screener/ConditionDialog.tsx
 msgid "加筛选条件"
 msgstr "加筛选条件"
@@ -1538,6 +1546,10 @@ msgstr "备用来源，口径差：{difference}"
 msgid "复制"
 msgstr "复制"
 
+#: src/connections/agent-trust.ts
+msgid "复权因子"
+msgstr "复权因子"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
 msgstr "复盘"
@@ -1849,6 +1861,10 @@ msgstr "币种"
 msgid "市价"
 msgstr "市价"
 
+#: src/connections/agent-trust.ts
+msgid "市场情绪"
+msgstr "市场情绪"
+
 #. placeholder {0}: i + 1
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽倍数 #{0}"
@@ -2123,6 +2139,10 @@ msgstr "挂单"
 msgid "挂单 {working}"
 msgstr "挂单 {working}"
 
+#: src/connections/agent-trust.ts
+msgid "指数"
+msgstr "指数"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "指标"
@@ -2366,6 +2386,10 @@ msgstr "新错误类型，如：追高"
 msgid "新错误类型的名字"
 msgstr "新错误类型的名字"
 
+#: src/connections/agent-trust.ts
+msgid "新闻"
+msgstr "新闻"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2422,6 +2446,10 @@ msgstr "时间标签"
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "时间档位"
 msgstr "时间档位"
+
+#: src/connections/agent-trust.ts
+msgid "昨日涨停"
+msgstr "昨日涨停"
 
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
@@ -2660,6 +2688,10 @@ msgstr "模式"
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "模拟撮合（实时行情）"
+
+#: src/connections/agent-trust.ts
+msgid "模拟涨跌榜"
+msgstr "模拟涨跌榜"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
@@ -2993,6 +3025,14 @@ msgstr "浮动数据窗"
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
 
+#: src/connections/agent-trust.ts
+msgid "涨停原因"
+msgstr "涨停原因"
+
+#: src/connections/agent-trust.ts
+msgid "涨停池"
+msgstr "涨停池"
+
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "涨跌"
 msgstr "涨跌"
@@ -3048,6 +3088,10 @@ msgstr "滚轮看远处的档位"
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
+
+#: src/connections/agent-trust.ts
+msgid "炸板池"
+msgstr "炸板池"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "点数变化"
@@ -3786,6 +3830,10 @@ msgstr "超级周期"
 msgid "趋势线"
 msgstr "趋势线"
 
+#: src/connections/agent-trust.ts
+msgid "跌停池"
+msgstr "跌停池"
+
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "跑马灯：{name}"
 msgstr "跑马灯：{name}"
@@ -4047,6 +4095,10 @@ msgstr "连不上本机服务"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "连接…"
 msgstr "连接…"
+
+#: src/connections/agent-trust.ts
+msgid "连板梯队"
+msgstr "连板梯队"
 
 #: src/ui/use-badge-names.ts
 msgid "退市风险警示"
