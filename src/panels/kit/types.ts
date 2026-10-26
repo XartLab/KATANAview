@@ -27,6 +27,8 @@ type FieldBase = {
   sync?: 'interval'
   /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
   pref?: 'oneTap'
+  /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。目前数字项与开关项认。 */
+  disabledWhen?: (settings: Readonly<Record<string, SettingValue>>) => boolean
 }
 export type FieldSpec =
   | (FieldBase & { type: 'bool'; default: boolean })
@@ -37,8 +39,6 @@ export type FieldSpec =
       max?: number
       step?: number
       unit?: string
-      /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。 */
-      disabledWhen?: (settings: Readonly<Record<string, SettingValue>>) => boolean
     })
   | (FieldBase & {
       type: 'enum'
