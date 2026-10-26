@@ -56,7 +56,9 @@ export {
   formatCrosshairTime,
   formatDate,
   formatTimeOfDay,
+  TimeMarks,
   type BarTimeParts,
+  type TimeTick,
 } from './model/time-ticks'
 export {
   DATE_FORMAT_IDS,

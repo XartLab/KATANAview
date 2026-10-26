@@ -7,6 +7,7 @@ import {
   chooseChartType,
   effectiveChartType,
   crosshairOptions,
+  magnetRadius,
   footprintOptions,
   orderFlowOptions,
   orderFlowWindow,
@@ -195,5 +196,14 @@ describe('光标与磁吸 → 十字线选项', () => {
     expect(crosshairOptions({ magnet: 'strong' }).snap).toBe('strong')
     expect(crosshairOptions({ magnet: 'always' }).snap).toBe('off')
     expect(crosshairOptions({ magnet: true }).snap).toBe('off')
+  })
+
+  it('磁吸范围越界夹进 10–100，不是数回到默认 50；十字线选项不带它', () => {
+    expect(crosshairOptions({ magnet: 'weak', magnetRadius: 20 })).not.toHaveProperty('snapRadius')
+    expect(magnetRadius({ magnetRadius: 60 })).toBe(60)
+    expect(magnetRadius({ magnetRadius: 3 })).toBe(10)
+    expect(magnetRadius({ magnetRadius: 500 })).toBe(100)
+    expect(magnetRadius({ magnetRadius: 'wide' })).toBe(50)
+    expect(magnetRadius({})).toBe(50)
   })
 })

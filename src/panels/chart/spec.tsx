@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { hotkeyKeys, hotkeyText } from '../../hotkeys/match'
+import { hotkeyKeys } from '../../hotkeys/match'
 import {
   CalendarDays,
   Camera,
@@ -28,6 +28,7 @@ import { ToolButton } from '../kit/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { Segmented } from '../../ui/Segmented'
+import { Tooltip } from '../../ui/Tooltip'
 import { ChartBody } from './ChartBody'
 import { canvasFields, gridFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
@@ -842,7 +843,20 @@ const fields: FieldSpec[] = [
       ['weak', '弱'],
       ['strong', '强'],
     ],
-    tip: '十字线的横线吸到指着那根柱的开高低收（弱：10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时有效；绘图的点还不能吸',
+    tip: '十字线的横线吸到指着那根柱的开高低收（弱：十字线 10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时十字线才吸；画图的落点和拖锚点也吸（弱的范围见「磁吸范围」）',
+  },
+  {
+    key: 'magnetRadius',
+    label: '磁吸范围',
+    hint: '只影响画图落点的吸附，十字线不变',
+    tab: 'drawing',
+    type: 'number',
+    default: 50,
+    min: 10,
+    max: 100,
+    unit: 'px',
+    disabledWhen: (settings) => settings.magnet !== 'weak',
+    tip: '弱磁吸的吸附范围（屏幕像素）：画图时落点和拖锚点离最近的开高低收不到这个距离才吸。只影响画图时的落点吸附，十字线不变（它的弱吸附固定 10px）。磁吸选「关」或「强」时不起作用',
   },
   { key: 'keepDrawing', label: '保持绘图模式', tab: 'drawing', type: 'bool', default: false },
   { key: 'lockDrawings', label: '锁定全部绘图', tab: 'drawing', type: 'bool', default: false },
@@ -1060,14 +1074,11 @@ const tools: ToolSpec[] = [
     cluster: 'analyze',
     fold: 2,
     render: (ctx) => (
-      <button
-        type="button"
-        className="kc-tool kc-tool-text"
-        title="指标（/）"
-        onClick={() => ctx.openPanelDialog('indicators')}
-      >
-        指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
-      </button>
+      <Tooltip label="指标" hotkey="chart.indicators">
+        <button type="button" className="kc-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
+          指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
+        </button>
+      </Tooltip>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -1148,7 +1159,7 @@ const tools: ToolSpec[] = [
       <>
         <ToolButton
           label="撤销"
-          title={`撤销 ${hotkeyText('chart.undo')}`}
+          hotkey="chart.undo"
           disabled={!ctx.history.undo}
           onClick={() => ctx.dispatch({ type: 'undo' })}
         >
@@ -1156,7 +1167,7 @@ const tools: ToolSpec[] = [
         </ToolButton>
         <ToolButton
           label="重做"
-          title={`重做 ${hotkeyText('chart.redo')}`}
+          hotkey="chart.redo"
           disabled={!ctx.history.redo}
           onClick={() => ctx.dispatch({ type: 'redo' })}
         >
@@ -1210,11 +1221,7 @@ const tools: ToolSpec[] = [
     cluster: 'view',
     fold: 5,
     render: (ctx) => (
-      <ToolButton
-        label="对象树"
-        title={`对象树（${hotkeyText('chart.objects')}）`}
-        onClick={() => ctx.openPanelDialog('objects')}
-      >
+      <ToolButton label="对象树" hotkey="chart.objects" onClick={() => ctx.openPanelDialog('objects')}>
         <ListTree />
       </ToolButton>
     ),
@@ -1374,7 +1381,8 @@ const tools: ToolSpec[] = [
     render: (ctx) => (
       <ToolButton
         label="转到日期"
-        title={ctx.instance.symbol ? `转到日期 ${hotkeyText('chart.goToDate')}` : `转到日期（${NO_DATA}）`}
+        title={ctx.instance.symbol ? undefined : `转到日期（${NO_DATA}）`}
+        hotkey="chart.goToDate"
         disabled={ctx.instance.symbol === null}
         onClick={() => ctx.openPanelDialog('goToDate')}
       >
@@ -1390,7 +1398,7 @@ const tools: ToolSpec[] = [
     cluster: 'settings',
     fold: 2,
     render: (ctx) => (
-      <ToolButton label="设置" title="设置（?）" onClick={() => ctx.toggleSettings()}>
+      <ToolButton label="设置" hotkey="chart.settings" onClick={() => ctx.toggleSettings()}>
         <Settings />
       </ToolButton>
     ),

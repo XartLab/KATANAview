@@ -36,10 +36,10 @@ describe('滚动', () => {
     expect(copiesToFill(300, 0)).toBe(1)
   })
 
-  it('一圈的时长跟走过的品种数成正比，快档更短', () => {
-    expect(loopSeconds(3, 2, 'normal')).toBe(24)
-    expect(loopSeconds(3, 2, 'fast')).toBeLessThan(loopSeconds(3, 2, 'slow'))
-    expect(loopSeconds(0, 1, 'normal')).toBeGreaterThan(0)
+  it('一圈走过一份列表：时长跟品种数成正比、跟接了几份无关，快档更短', () => {
+    expect(loopSeconds(3, 'normal')).toBe(12)
+    expect(loopSeconds(3, 'fast')).toBeLessThan(loopSeconds(3, 'slow'))
+    expect(loopSeconds(0, 'normal')).toBeGreaterThan(0)
   })
 
   it('不认识的速度当中档', () => {

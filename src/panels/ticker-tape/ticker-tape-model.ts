@@ -38,10 +38,12 @@ const SECONDS_PER_ITEM: Record<Speed, number> = { slow: 6, normal: 4, fast: 2 }
 
 export const speedOf = (value: unknown): Speed => (SPEEDS.includes(value as Speed) ? (value as Speed) : 'normal')
 
-/** 一圈的时长（秒）：一圈走过 copies 份列表。 */
-export const loopSeconds = (items: number, copies: number, speed: Speed) =>
-  Math.max(1, items * copies) * SECONDS_PER_ITEM[speed]
+/**
+ * 一圈的时长（秒）：一圈走过一份列表（轨道左移一份的宽度，下一份正好接上）。跟接了几份无关，
+ * 拖宽拖窄面板、份数变了时时长不变，动画不跳。
+ */
+export const loopSeconds = (items: number, speed: Speed) => Math.max(1, items) * SECONDS_PER_ITEM[speed]
 
-/** 一份列表比条窄时要接几份才铺满：动画把轨道左移一半，所以每一半都要不窄于条。 */
+/** 一份列表比条窄时要接几份才铺满：轨道放两倍这么多份，左移一份的宽度时后面仍然铺满条。 */
 export const copiesToFill = (stripWidth: number, groupWidth: number) =>
   groupWidth <= 0 ? 1 : Math.max(1, Math.ceil(stripWidth / groupWidth))
