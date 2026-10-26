@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Resource } from '../connections/agent-permissions'
 import type { DeniedFields } from '../connections/agent-denials'
-import type { GatewayResult, OrderRequest } from '@katanaview/execution'
+import type { TradingResult } from '@katanaview/market/wire'
+import type { OrderRequest } from '../execution/client'
 import type { LedgerAction, LedgerResult, LedgerQuery } from '@katanaview/ledger'
 import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
@@ -440,8 +441,13 @@ export const OPS = {
   /** 风险限额（决策记录 0021）：Agent 只读。设、改、删限额和确认放宽只在界面上由人做。 */
   risk: {
     status: read('tradeRead', ({ controller }) => {
-      const { limits, locks, pending } = controller.execution.risk.data()
-      return { storage: controller.execution.risk.status(), limits, locks, pendingChanges: pending.length }
+      const views = Object.values(controller.execution.store.state.risks)
+      return {
+        storage: controller.execution.risk.status(),
+        limits: views.flatMap((view) => view.limits),
+        locks: views.flatMap((view) => (view.lock ? [view.lock] : [])),
+        pendingChanges: views.reduce((sum, view) => sum + view.pending.length, 0),
+      }
     }),
   },
   /**
@@ -460,7 +466,7 @@ export const OPS = {
     /** 持仓与浮动盈亏（回放账户有最新价才有浮动盈亏）。 */
     positions: read('tradeRead', ({ controller }, account?: string) => controller.execution.positions(account)),
     /** 提交一张待确认的订单（可带止盈 takeProfit、止损 stopLoss）；note 写理由，给人看。 */
-    submit: write<[request: OrderRequest, note?: string], GatewayResult>({
+    submit: write<[request: OrderRequest, note?: string], Promise<TradingResult>>({
       resource: 'orders',
       entry: () => ({ execution: true, action: { type: 'order.submit' } }),
       run: ({ controller, agent }, request, note = '') => controller.execution.submitPending(request, note, agent),

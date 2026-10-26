@@ -39,8 +39,10 @@ import {
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings-model'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
-import { appReplayPort, appSpecFor } from '../execution/replay-port'
-import { createGateway, type ExecutionGateway, type RiskAction, type RiskActionResult } from '@katanaview/execution'
+import { createExecutionClient, type ExecutionClient } from '../execution/client'
+import { appFidelity, appSpecFor } from '../execution/replay-hints'
+import { serviceLink } from '../connections/service-sources'
+import type { RiskActionInput, RiskResult } from '@katanaview/market/wire'
 import {
   createLedger,
   type Ledger,
@@ -64,7 +66,6 @@ import {
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
 import { DEFAULT_LANGUAGE, decodeLanguage, type Language } from '../i18n/locale'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
-import { displayClock } from '../time/clock'
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { applyAlertAction, decodeAlerts, describeRule, recordAlerts, type AlertAction } from '../panels/kit/alerts'
@@ -262,14 +263,10 @@ export type WindowPorts = { locks?: WindowLocks; bridge?: LinkBridge }
 export function createConsoleController(
   storage: StoragePort,
   ledger: Ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), log }),
-  execution: ExecutionGateway = createGateway({
+  execution: ExecutionClient = createExecutionClient({
+    link: serviceLink.link,
     ledger,
-    storage,
-    replay: appReplayPort(),
-    specFor: appSpecFor,
-    // 风控按显示时区切「今天」（决策记录 0023）；网关的包不知道显示时区，时钟由这里给。
-    clock: displayClock,
-    log,
+    hints: { specFor: appSpecFor, fidelity: appFidelity },
   }),
   { locks = createWindowLocks({ manager: null, channel: null }), bridge = createLinkBridge(null) }: WindowPorts = {},
 ) {
@@ -542,14 +539,15 @@ export function createConsoleController(
   }
 
   const proposals = createProposals()
-  const decidePending = (id: string, decision: 'accept' | 'reject'): ActionResult => {
+  const decidePending = async (id: string, decision: 'accept' | 'reject'): Promise<ActionResult> => {
     const cut = id.indexOf(':')
     const kind = id.slice(0, cut)
     const rawId = id.slice(cut + 1)
     const accept = decision === 'accept'
     if (kind === 'action') return accept ? proposals.accept(rawId) : proposals.reject(rawId)
     if (kind === 'order') {
-      const result = accept ? execution.acceptPending(rawId) : execution.rejectPending(rawId)
+      // 订单在服务里：接受时锁、账户、场所、风控全部重新判，结果是服务的回答
+      const result = accept ? await execution.acceptPending(rawId) : await execution.rejectPending(rawId)
       return result.ok ? ok(accept ? (result.message ?? '已下单') : undefined) : fail(result.message)
     }
     if (kind === 'batch') {
@@ -568,8 +566,12 @@ export function createConsoleController(
     proposals.rejectWhere(key, resources, reason)
     if (resources.includes('panels') && store.state.trial?.agent === key) revertTrial()
     if (resources.includes('orders')) {
+      // 队列在服务里，拒绝是发给服务的命令；失败了（服务没连上）记日志，待确认的订单留在队列里等人处理
       for (const item of execution.store.state.pending) {
-        if (item.state === 'pending' && item.agent === key) execution.rejectPending(item.id, reason)
+        if (item.state !== 'pending' || item.agent !== key) continue
+        void execution.rejectPending(item.id, reason).then((result) => {
+          if (!result.ok) log.warn('agent', `权限被收回，但待确认的订单没能拒绝：${result.message}`)
+        })
       }
     }
     if (resources.includes('ledgerWrite')) {
@@ -1057,7 +1059,7 @@ export function createConsoleController(
     },
     ledger,
     /**
-     * Execution Gateway（决策记录 0006、0016）：下单、改单、撤单、平仓、全局交易锁、Agent 的待确认订单都只经它。
+     * 执行客户端（决策记录 0006、0029）：下单、改单、撤单、平仓、全局交易锁、Agent 的待确认订单都只经它发给本机服务里的网关（命令返回 Promise）。
      * 界面用它的全部入口；Agent 只能经 window.katana.execution 读和提交待确认订单。
      */
     execution,
@@ -1071,7 +1073,7 @@ export function createConsoleController(
      * 风险限额的任何修改都只走这里（决策记录 0021）：设、删、确认放宽、取消待生效。界面用它；Agent 只能读
      * （window.katana.risk.status），不能设、改、删限额。存储与越限状态的写入口在 Gateway 里。
      */
-    riskAction: (action: RiskAction): RiskActionResult => execution.risk.action(action),
+    riskAction: (action: RiskActionInput): Promise<RiskResult> => execution.risk.action(action),
     /** UI 与 Agent 共用：价格告警的任何修改都只走这里。 */
     alertAction: (action: AlertAction): ActionResult => {
       const prefs = freshPrefs()
@@ -1177,9 +1179,9 @@ export function createConsoleController(
      * 人接受一条待确认（按 PendingItem 的 id 分发）：动作现在才执行；订单交给 Gateway（锁、账户、场所接受时重新校验）；
      * 台账批次入账。只给界面用，不在 window.katana 上（agent/single-gate.test.ts 守着）。
      */
-    acceptPending: (id: string): ActionResult => decidePending(id, 'accept'),
+    acceptPending: (id: string): Promise<ActionResult> => decidePending(id, 'accept'),
     /** 人拒绝一条待确认：动作丢掉，订单标未下单，台账批次去掉。 */
-    rejectPending: (id: string): ActionResult => decidePending(id, 'reject'),
+    rejectPending: (id: string): Promise<ActionResult> => decidePending(id, 'reject'),
     /** 一个 Agent 的授权：每次现读（别的标签页刚改的也算）；没登记过是 undefined。 */
     agentGrant: (key: string): AgentGrant | undefined => freshPrefs().agentPermissions.agents[key],
     /** 第一次连上来的 Agent 登记一条（默认档：只能读界面状态）；已有的原样返回；登记满了返回 null。 */

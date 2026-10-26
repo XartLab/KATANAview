@@ -4458,3 +4458,20 @@ button.kc-object-name:hover {
   color: var(--signal-orange);
   background: rgba(255, 255, 255, 0.05);
 }
+
+/* Agent 提问卡的方形键位标（#1071）：点阵字体的短标签，其余提问卡的皮肤在 chat.css。 */
+.kc-chat-request-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: var(--bg-000);
+  color: var(--ink-200);
+  font: var(--text-tag-md) var(--font-dot);
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}

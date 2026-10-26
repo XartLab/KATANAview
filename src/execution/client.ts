@@ -1,0 +1,522 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/* oxlint-disable katana-i18n/no-cjk-literal -- 命令被拒、没连上时的回执文字，和服务回的拒绝说明同一类（服务那边的原文也是中文、不随界面语言变），由调用处原样显示 */
+import { createStore } from '@tanstack/react-store'
+import {
+  request,
+  WireError,
+  type Channel,
+  type ChannelHandlers,
+  type Link,
+  type LedgerWatchItem,
+  type MarginChangeInput,
+  type MarginEstimateResult,
+  type MarginSettingResult,
+  type OrderRequestInput,
+  type PendingExecution,
+  type RejectCode,
+  type ReplayAccountInput,
+  type RiskActionInput,
+  type RiskProbeResult,
+  type RiskResult,
+  type RiskView,
+  type RiskWatchItem,
+  type TradingOpInput,
+  type TradingRequestOp,
+  type TradingResult,
+  type TradingState,
+  type TradingWatchItem,
+  type QuoteWatchItem,
+} from '@katanaview/market/wire'
+import {
+  MIRROR_KINDS,
+  type Account,
+  type Changes,
+  type InstrumentInput,
+  type Ledger,
+  type MirrorWriter,
+  type Money,
+} from '@katanaview/ledger'
+import { log } from '../logging/log'
+
+// 前端的执行客户端（决策记录 0029 第 5 节）：前端只剩两件事，显示，和发意图。
+// - 发：下单、改单、撤单、平仓、交易锁、风控设置、回放交易的开续结束、待确认的接受与拒绝……全是线路上的命令（TRADING_OPS），
+//   每条带一个 cid，服务按它去重，所以断线重发不会下两张单；回答是服务算好的 { ok, code, message }。没有任何前端里的网关或场所，
+//   服务没连上就回「未连接本机服务」，不兜底。
+// - 显示：台账里服务拥有的记录（回放、模拟、实盘账户的委托与成交）经 ledger.watch 进台账的只读镜像（面板读台账的方式不变）；
+//   交易锁、待确认队列、回放账户、风控读数、账户自己的行情经 trading.watch / risk.watch / account.quote.watch 填进 store。
+// 不碰 React 与 DOM。面板读的入口名沿用原来的网关（place、close、positions……），只是命令返回 Promise。
+
+export type ExecutionResult = TradingResult
+export type OrderRequest = OrderRequestInput
+export type { PendingExecution, ReplayAccountInput }
+export type { RiskView, RiskResult }
+
+/** 全平里每一条（账户，品种）的结果。 */
+export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: string }
+export type FlattenResult = ExecutionResult & { legs?: FlattenLeg[] }
+
+/** 一个账户在一个品种上的持仓，连最新价和浮动盈亏；从台账（本机与镜像）和账户自己的行情算出来，保证金读数不在这里（见 margin.setting）。 */
+export type PositionView = {
+  accountId: string
+  instrument: string
+  /** 有符号：多头正、空头负。 */
+  qty: string
+  avgPrice: string | null
+  realizedPnl: Money[]
+  fees: Money[]
+  /** 回放到的最新价；没有就是 null，浮动盈亏也是 null（不猜）。 */
+  last: string | null
+  unrealized: Money | null
+}
+
+export type ExecutionState = {
+  /** 每次变化加一，面板订阅它（行情价的变化另算，见 quoteVersion）。 */
+  version: number
+  /** 账户自己的行情每变一次加一：只有显示最新价的地方订阅。 */
+  quoteVersion: number
+  /** 跟本机服务的链路连着、并且这条连接上已经收到过交易状态。 */
+  connected: boolean
+  /** 全局交易锁；没收到过状态时是 false（看 connected 判断「不知道」）。 */
+  locked: boolean
+  lockedAt: number | null
+  lockedBy: 'ui' | 'agent' | null
+  pending: PendingExecution[]
+  /** 刚停下来的那次回放交易，用户关掉结果弹窗后清掉。 */
+  ended: TradingState['ended']
+  /** 现在这一段回放对应的回放账户号（没结束的）与暂停着可以继续的。 */
+  replayAccount: string | null
+  paused: string[]
+  /** 风控设置读不读得出来；storage 是整个交易库的状态（别的进程占着、库损坏……），原因写在 reasons。 */
+  riskStatus: 'ok' | 'unreadable'
+  storage: TradingState['storage']
+  unverified: TradingState['unverified']
+  /** 每个账户的风控读数（risk.watch）。 */
+  risks: Record<string, RiskView>
+}
+
+const initial = (): ExecutionState => ({
+  version: 0,
+  quoteVersion: 0,
+  connected: false,
+  locked: false,
+  lockedAt: null,
+  lockedBy: null,
+  pending: [],
+  ended: null,
+  replayAccount: null,
+  paused: [],
+  riskStatus: 'ok',
+  storage: { state: 'ok', reasons: [] },
+  unverified: [],
+  risks: {},
+})
+
+export type ExecutionHints = {
+  /** 品种规格（品种目录来的）：下单前只读，认不得是 null。 */
+  specFor: (instrument: string) => InstrumentInput | null
+  /** 这一段回放里这个品种开回放账户会按什么撮合（有逐笔是 tick，没有是 bar）；没在回放是 null。只是开账户表单的提示，实际由服务定。 */
+  fidelity: (instrument: string) => 'tick' | 'bar' | null
+}
+
+export type ExecutionClientDeps = {
+  link: Link
+  /** 前端的台账：镜像并进它。一本台账只能有一个执行客户端。 */
+  ledger: Ledger
+  hints?: ExecutionHints
+  newCid?: () => string
+  /** 命令发出后连接断了：等链路回来多久，再用同一个 cid 重发一次（服务按 cid 去重，不会下两张）。默认 8 秒。 */
+  resendWaitMs?: number
+}
+
+const NOT_CONNECTED = '未连接本机服务，不能下单'
+const reject = (code: RejectCode, message: string): ExecutionResult => ({ ok: false, code, message })
+
+const CODE_OF_ERROR: Record<string, RejectCode> = {
+  invalid_request: 'invalid',
+  forbidden: 'actor',
+  unavailable: 'venue',
+  rate_limited: 'venue',
+}
+
+/** 线路上的错误帧（校验没过、没权限、服务出错）说成一个被拒的结果；确知没执行的才说被拒，其余是「结果未知」。 */
+function faultResult(error: unknown): ExecutionResult {
+  if (error instanceof WireError) {
+    if (error.code === 'disconnected')
+      return reject('unknown', '没有收到本机服务的回答（连接断了），结果未知：先到订单和持仓里核实')
+    return reject(CODE_OF_ERROR[error.code] ?? 'unknown', error.message)
+  }
+  return reject('unknown', error instanceof Error ? error.message : String(error))
+}
+
+type Written = Exclude<TradingRequestOp, 'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate'>
+type WithoutCid<Op extends Written> = Omit<TradingOpInput<Op>, 'cid'>
+
+export function createExecutionClient(deps: ExecutionClientDeps) {
+  const { link, ledger } = deps
+  const hints: ExecutionHints = deps.hints ?? { specFor: () => null, fidelity: () => null }
+  const newCid = deps.newCid ?? (() => crypto.randomUUID())
+  const resendWaitMs = deps.resendWaitMs ?? 8000
+  const store = createStore<ExecutionState>(initial())
+  const mirror: MirrorWriter = ledger.claimMirror()
+  let disposed = false
+
+  // 账户自己的行情不进 store 的状态对象（每笔逐笔都变），单独放着，变了只加 quoteVersion。
+  let quotes: { account: string; prices: Map<string, string | null> } | null = null
+
+  const patch = (change: Partial<ExecutionState>) =>
+    store.setState((state) => ({ ...state, ...change, version: state.version + 1 }))
+
+  // ---- 订阅 ----
+
+  type Stream = { stop(): void }
+
+  /** 一条一直开着的订阅：链路在就开，断了等回来再开；服务把它关了（拒绝、出错）就停在那里，等下次链路回来。 */
+  function keepOpen(
+    op: 'trading.watch' | 'risk.watch' | 'ledger.watch' | 'account.quote.watch',
+    params: () => unknown,
+    onData: (items: unknown[]) => void,
+    onDown: () => void,
+  ): Stream {
+    let channel: Channel | null = null
+    let stopped = false
+    let retry: ReturnType<typeof setTimeout> | undefined
+    const start = () => {
+      if (stopped || channel || link.state() !== 'up') return
+      const mine: ChannelHandlers = {
+        data: (body) => {
+          if (channel === handle) onData(Array.isArray(body) ? body : [body])
+        },
+        status: () => {},
+        done: () => {
+          if (channel === handle) channel = null
+        },
+        error: (error) => {
+          if (channel !== handle) return
+          channel = null
+          onDown()
+          if (stopped) return
+          if (error.code === 'slow_consumer') retry = setTimeout(start, 200)
+          else if (error.code !== 'disconnected') log.warn('execution', `${op} 被服务结束：${error.message}`)
+        },
+      }
+      const handle: Channel = link.open(op, params() as never, mine)
+      channel = handle
+    }
+    const stopState = link.onState((state) => {
+      if (state === 'up') start()
+    })
+    link.wake?.()
+    start()
+    return {
+      stop() {
+        stopped = true
+        clearTimeout(retry)
+        stopState()
+        const current = channel
+        channel = null
+        current?.close()
+      },
+    }
+  }
+
+  // 台账镜像：reset 清空，record 攒着，synced 到了一起并进去（首推是分块的，攒到 synced 才让面板看到，免得看到半本账）。
+  let epoch: string | null = null
+  let mirrorRev: number | null = null
+  let held: Changes = {}
+  let ledgerStream: Stream | null = null
+
+  const onLedger = (items: unknown[]) => {
+    for (const item of items as LedgerWatchItem[]) {
+      if (item.type === 'reset') {
+        held = {}
+        mirror.reset()
+      } else if (item.type === 'record') {
+        if (!(MIRROR_KINDS as readonly string[]).includes(item.kind)) continue
+        const bucket = ((held as Record<string, unknown[]>)[item.kind] ??= [])
+        bucket.push(item.record)
+      } else if (item.type === 'synced') {
+        mirrorRev = item.rev
+        const batch = held
+        held = {}
+        mirror.apply(batch)
+        patch({})
+        syncQuotes()
+      }
+    }
+  }
+
+  const openLedger = () => {
+    ledgerStream?.stop()
+    ledgerStream = keepOpen(
+      'ledger.watch',
+      // 重订带上次的 rev，只补错过的；服务换了一份库（epoch 变了）就清掉从头来
+      () => (mirrorRev === null ? {} : { since: mirrorRev }),
+      onLedger,
+      () => {
+        held = {}
+      },
+    )
+  }
+
+  const applyState = (state: TradingState) => {
+    if (epoch !== null && state.epoch !== epoch) {
+      mirror.reset()
+      mirrorRev = null
+      held = {}
+      patch({ risks: {} })
+      epoch = state.epoch
+      openLedger()
+    } else if (epoch === null) {
+      epoch = state.epoch
+      openLedger()
+    }
+    patch({
+      connected: true,
+      locked: state.locked.locked,
+      lockedAt: state.locked.at,
+      lockedBy: state.locked.by,
+      pending: state.pending,
+      ended: state.ended,
+      replayAccount: state.replay.account,
+      paused: state.replay.paused,
+      riskStatus: state.risk,
+      storage: state.storage,
+      unverified: state.unverified,
+    })
+    syncQuotes()
+  }
+
+  const tradingStream = keepOpen(
+    'trading.watch',
+    () => ({}),
+    (items) => {
+      for (const item of items as TradingWatchItem[]) if (item.kind === 'state') applyState(item.state)
+    },
+    () => patch({ connected: false }),
+  )
+  const riskStream = keepOpen(
+    'risk.watch',
+    () => ({}),
+    (items) => {
+      const risks = { ...store.state.risks }
+      for (const item of items as RiskWatchItem[]) risks[item.account] = item.view
+      patch({ risks })
+    },
+    () => {},
+  )
+
+  // 账户自己的行情：只订现在这一段回放的账户，品种是它开的那个加它持仓里的。账户或品种变了才换订阅。
+  let quoteKey = ''
+  let quoteStream: Stream | null = null
+  function syncQuotes() {
+    if (disposed) return
+    const id = store.state.replayAccount
+    const account = id === null ? undefined : accountOf(id)
+    const instruments = new Set<string>()
+    if (account) {
+      if (account.replay?.instrument) instruments.add(account.replay.instrument)
+      for (const row of ledger.derive().positions(account.id)) instruments.add(row.instrument)
+    }
+    const list = [...instruments].sort()
+    const key = account === undefined || list.length === 0 ? '' : `${account.id}|${list.join(',')}`
+    if (key === quoteKey) return
+    quoteKey = key
+    quoteStream?.stop()
+    quoteStream = null
+    if (account === undefined || key === '') {
+      if (quotes !== null) {
+        quotes = null
+        store.setState((state) => ({ ...state, quoteVersion: state.quoteVersion + 1 }))
+      }
+      return
+    }
+    const target = account.id
+    if (quotes?.account !== target) quotes = { account: target, prices: new Map() }
+    quoteStream = keepOpen(
+      'account.quote.watch',
+      () => ({ account: target, instruments: list }),
+      (items) => {
+        if (quotes?.account !== target) return
+        for (const [instrument, price] of items as QuoteWatchItem[]) quotes.prices.set(instrument, price)
+        store.setState((state) => ({ ...state, quoteVersion: state.quoteVersion + 1 }))
+      },
+      () => {},
+    )
+  }
+
+  const accountOf = (id: string): Account | undefined =>
+    (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.id === id)
+
+  const stopLedgerWatch = ledger.store.subscribe(() => syncQuotes())
+  const stopLink = link.onState((state) => {
+    if (state === 'down') patch({ connected: false })
+  })
+
+  // ---- 命令 ----
+
+  /** 命令：发出去等回答；确知没发出去（链路不在）直接说被拒；发出后断线，等链路回来用同一个 cid 重发一次。 */
+  async function send(op: TradingRequestOp, params: object): Promise<unknown> {
+    if (link.state() !== 'up') {
+      link.wake?.()
+      return reject('venue', NOT_CONNECTED)
+    }
+    const ask = async () => ((await request(link, op, params as never)) as unknown[])[0]
+    try {
+      return await ask()
+    } catch (error) {
+      if (!(error instanceof WireError) || error.code !== 'disconnected') return faultResult(error)
+    }
+    // 断线时命令可能已经到了服务：同一个 cid 再发，服务回第一次的结果（没收到过就当新的执行）
+    const back = await new Promise<boolean>((resolve) => {
+      if (link.state() === 'up') return resolve(true)
+      const timer = setTimeout(() => {
+        off()
+        resolve(false)
+      }, resendWaitMs)
+      const off = link.onState((state) => {
+        if (state !== 'up') return
+        clearTimeout(timer)
+        off()
+        resolve(true)
+      })
+    })
+    if (!back) return faultResult(new WireError('disconnected', '连接断了'))
+    try {
+      return await ask()
+    } catch (error) {
+      return faultResult(error)
+    }
+  }
+
+  const command = <Op extends Written>(op: Op, params: WithoutCid<Op>): Promise<ExecutionResult> =>
+    send(op, { cid: newCid(), ...params }) as Promise<ExecutionResult>
+
+  const risk = {
+    /** 一个账户的风控读数（risk.watch 推来的）；服务没有这个账户是 undefined。 */
+    view: (accountId: string): RiskView | undefined => store.state.risks[accountId],
+    status: (): 'ok' | 'unreadable' => store.state.riskStatus,
+    action: (action: RiskActionInput): Promise<RiskResult> =>
+      send('risk.action', { cid: newCid(), action }) as Promise<RiskResult>,
+    reset: (): Promise<ExecutionResult> => command('risk.reset', {}),
+    /** 如果设了这条限额，现在的使用度（确认对话框做「马上就会越限」的提醒用）。 */
+    probe: (accountId: string, limit: Extract<RiskActionInput, { type: 'limit.set' }>['limit']) =>
+      send('risk.probe', { account: accountId, limit }) as Promise<RiskProbeResult | ExecutionResult>,
+  }
+
+  const margin = {
+    setting: (accountId: string, instrument: string) =>
+      send('margin.setting', { account: accountId, instrument }) as Promise<MarginSettingResult | ExecutionResult>,
+    estimate: (orderRequest: OrderRequest) =>
+      send('margin.estimate', { request: orderRequest }) as Promise<MarginEstimateResult | ExecutionResult>,
+  }
+
+  // ---- 读（同步，读的都是已经推到这里的）----
+
+  const ownQuote = (accountId: string, instrument: string): string | null | undefined => {
+    const account = accountOf(accountId)
+    if (!account || account.source !== 'replay') return undefined
+    return quotes?.account === accountId ? (quotes.prices.get(instrument) ?? null) : null
+  }
+
+  const positions = (accountId?: string): PositionView[] =>
+    ledger
+      .derive()
+      .positions(accountId)
+      .map((row) => {
+        const last = ownQuote(row.accountId, row.instrument) ?? null
+        return {
+          accountId: row.accountId,
+          instrument: row.instrument,
+          qty: row.qty,
+          avgPrice: row.avgPrice,
+          realizedPnl: row.realizedPnl,
+          fees: row.fees,
+          last,
+          unrealized: ledger.derive().unrealized(row.accountId, row.instrument, last),
+        }
+      })
+
+  return {
+    store,
+    // 命令（都是意图：服务按锁、风控、账户、场所重新判，回答是服务算好的）
+    place: (orderRequest: OrderRequest) => command('order.place', { request: orderRequest }),
+    amend: (order: string, patch: { qty?: string; price?: string; stopPrice?: string }) =>
+      command('order.amend', { order, patch }),
+    cancel: (order: string) => command('order.cancel', { order }),
+    cancelAll: (account: string, instrument?: string) =>
+      command('order.cancelAll', { account, ...(instrument !== undefined ? { instrument } : {}) }),
+    close: (account: string, instrument: string) => command('position.close', { account, instrument }),
+    reverse: (account: string, instrument: string) => command('position.reverse', { account, instrument }),
+    flatten: (targets: { accountId: string; instrument: string }[]): Promise<FlattenResult> =>
+      command('position.flatten', { targets }),
+    setProtection: (
+      account: string,
+      instrument: string,
+      protection: { takeProfit?: string | null; stopLoss?: string | null },
+    ) => command('protection.set', { account, instrument, ...protection }),
+    setLeverage: (account: string, instrument: string, leverage: number) =>
+      command('margin.set', { change: { kind: 'leverage', account, instrument, leverage } }),
+    setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>
+      command('margin.set', { change: { kind: 'mode', account, instrument, mode } }),
+    openReplayAccount: (input: ReplayAccountInput) => command('account.replay.open', { input }),
+    resumeReplayAccount: (account: string) => command('account.replay.resume', { account }),
+    finishReplayAccount: (account: string) => command('account.replay.finish', { account }),
+    deleteReplayRecord: (account: string) => command('account.replay.delete', { account }),
+    dismissEnded: () => command('account.replay.dismiss', {}),
+    setLocked: (locked: boolean) => command('lock.set', { locked }),
+    submitPending: (orderRequest: OrderRequest, note: string, agent: string) =>
+      command('pending.submit', { request: orderRequest, note, agent }),
+    submitPendingMargin: (change: MarginChangeInput, note: string, agent: string) =>
+      command('pending.submit', { margin: change, note, agent }),
+    acceptPending: (id: string) => command('pending.accept', { id }),
+    rejectPending: (id: string, reason?: string) =>
+      command('pending.reject', { id, ...(reason !== undefined ? { reason } : {}) }),
+    /** 成交上的备注与剧本：镜像里的成交归服务，改它经服务（本机账户的成交走台账自己的 trade.annotate）。 */
+    annotate: (trade: string, change: { note?: string; playbookId?: string | null }) =>
+      command('ledger.annotate', { trade, ...change }),
+    /** 预检：不下单，只问现在这张单会不会被拒。 */
+    check: (orderRequest: OrderRequest): Promise<ExecutionResult> =>
+      send('order.check', { request: orderRequest }) as Promise<ExecutionResult>,
+    risk,
+    margin,
+    // 读
+    /** 现在这一段回放对应的回放账户（没结束的）。 */
+    replayAccount: (): Account | undefined => {
+      const id = store.state.replayAccount
+      return id === null ? undefined : accountOf(id)
+    },
+    /** 暂停着、可以接着继续的回放交易。 */
+    pausedReplayAccounts: (): Account[] => store.state.paused.flatMap((id) => accountOf(id) ?? []),
+    positions,
+    /** 回放到的最新价；还没有逐笔是 null，不猜。 */
+    quote: (accountId: string, instrument: string): string | null =>
+      quotes?.account === accountId ? (quotes.prices.get(instrument) ?? null) : null,
+    /**
+     * 账户自己的行情，仓位簿、账户表这类按账户估值的地方用：回放账户只能用回放到的那一刻的价（没有逐笔、回放已结束是 null，不猜）；
+     * 没有自己行情的账户（手工、导入）是 undefined，调用方走实时行情。
+     */
+    ownQuote,
+    /** 品种的计价币；认不得是 null。只读，不往台账里写。 */
+    specOf: (instrument: string): { ref: string; quote: string } | null => {
+      const known = (ledger.queryAll({ kind: 'instruments' }) as { ref: string; quote: string }[]).find(
+        (item) => item.ref === instrument,
+      )
+      if (known) return known
+      const spec = hints.specFor(instrument)
+      return spec ? { ref: spec.ref, quote: spec.quote } : null
+    },
+    replayFidelity: hints.fidelity,
+    dispose() {
+      if (disposed) return
+      disposed = true
+      tradingStream.stop()
+      riskStream.stop()
+      ledgerStream?.stop()
+      quoteStream?.stop()
+      stopLedgerWatch.unsubscribe()
+      stopLink()
+    },
+  }
+}
+
+export type ExecutionClient = ReturnType<typeof createExecutionClient>

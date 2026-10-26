@@ -12,7 +12,7 @@ import { tradeScopeOf } from './use-trade-scope'
 
 // 图上菜单里的交易项（#253，照 TradingView）：右键图表里平铺的买卖两项与「+」菜单，在指针那一价挂限价单、止损单；右键在委托线、
 // 持仓线上弹的线菜单（取消订单、平仓、反手、取消止盈止损）。菜单在打开那一刻读台账现状（不是组件，不订阅），
-// 选中时才经 Execution Gateway 做，结果（被拒的原因）记进图上的交易条（trade-note.ts）。
+// 选中时才经执行客户端发给服务里的网关，结果（被拒的原因）记进图上的交易条（trade-note.ts）。
 
 const NO_ACCOUNT = '没有账户'
 
@@ -60,7 +60,8 @@ export function tradeOrderEntries(
     hint: scope ? (price === null ? '指针不在价格上' : undefined) : NO_ACCOUNT,
     disabled: scope === null || price === null,
     onSelect: () => {
-      if (scope && price !== null) noteResult(ctx.instance.id, placeAt(host.execution, scope, side, type, qty, price))
+      if (scope && price !== null)
+        void noteResult(ctx.instance.id, placeAt(host.execution, scope, side, type, qty, price))
     },
   }))
 }
@@ -82,7 +83,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
   const scope = tradeScopeNow(host, ctx)
   if (!target || !scope) return null
   const orders = host.ledger.queryAll({ kind: 'orders', account: scope.accountId }) as Order[]
-  const note = (result: Parameters<typeof noteResult>[1]) => noteResult(ctx.instance.id, result)
+  const note = (result: Parameters<typeof noteResult>[1]) => void noteResult(ctx.instance.id, result)
   if (target.kind === 'order') {
     const order = orders.find((item) => item.id === target.orderId)
     const leg = order ? exitLegOf(order) : null
@@ -111,7 +112,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
             {
               type: 'item',
               label: `取消${EXIT_LEG_TEXT[leg.leg]}`,
-              onSelect: () => note(host.execution.cancel(order.id, 'ui')),
+              onSelect: () => note(host.execution.cancel(order.id)),
             },
           ]
         : []

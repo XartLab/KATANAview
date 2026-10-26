@@ -385,7 +385,8 @@ describe('持仓上的止盈止损（保护单）', () => {
     })
     expect(live(ledger).map((o) => `${o.type}/${o.side}`)).toEqual(['limit/buy', 'stop/buy'])
     gateway.setLocked(true)
-    expect(gateway.setProtection(account, PERP, { takeProfit: null }, 'ui')).toMatchObject({
+    // 锁着时移除止损（放松保护）被拒；撤止盈、收紧放行见 lock-reduce-only.test.ts
+    expect(gateway.setProtection(account, PERP, { stopLoss: null }, 'ui')).toMatchObject({
       ok: false,
       code: 'locked',
     })
@@ -590,7 +591,7 @@ describe('改单与旧挂单', () => {
 })
 
 describe('全局交易锁', () => {
-  it('锁上时下单、改单、撤单、平仓、反手、接受待确认订单全拒，台账里什么也没多；解锁后恢复', async () => {
+  it('锁上时只拦增加敞口的：开仓单、反手、接受开仓的待确认被拒，台账里什么也没多；平仓、撤单放行；解锁后恢复', async () => {
     const { ledger, gateway, fake, account } = await withAccount()
     gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '2' }, 'ui')
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
@@ -603,20 +604,17 @@ describe('全局交易锁', () => {
     expect(gateway.store.state.locked).toBe(true)
     const locked = { ok: false, code: 'locked' }
     expect(gateway.place(limit(account, 'buy', '1', '90'), 'ui')).toMatchObject(locked)
-    expect(gateway.amend(resting.ok ? resting.id! : '', { price: '131' }, 'ui')).toMatchObject(locked)
-    expect(gateway.cancel(resting.ok ? resting.id! : '', 'ui')).toMatchObject(locked)
-    expect(gateway.close(account, PERP, 'ui')).toMatchObject(locked)
     expect(gateway.reverse(account, PERP, 'ui')).toMatchObject(locked)
-    expect(gateway.flatten([{ accountId: account, instrument: PERP }], 'ui')).toMatchObject({ ...locked, legs: [] })
-    expect(gateway.cancelAll(account, undefined, 'ui')).toMatchObject(locked)
     expect(gateway.acceptPending(pending.ok ? pending.id! : '')).toMatchObject(locked)
     expect(gateway.submitPending(limit(account, 'buy', '1', '90'), '', 'script:t')).toMatchObject(locked)
     expect({ orders: orders(ledger).length, trades: trades(ledger).length }).toEqual(before)
     expect(gateway.store.state.pending[0].state).toBe('pending')
 
-    // 锁拦的是进口：已经挂在场所里的单照常撮合
-    fake.feed(PERP, [rawPrint(t(20), 131, 9)])
-    expect(trades(ledger).at(-1)).toMatchObject({ side: 'sell', qty: '1', price: '130' })
+    // 减仓的放行：撤掉挂着的减仓卖单、平仓
+    expect(gateway.cancel(resting.ok ? resting.id! : '', 'ui')).toMatchObject({ ok: true })
+    expect(gateway.close(account, PERP, 'ui')).toMatchObject({ ok: true })
+    fake.feed(PERP, [rawPrint(t(20), 100, 9)])
+    expect(trades(ledger).at(-1)).toMatchObject({ side: 'sell', qty: '2' })
 
     gateway.setLocked(false)
     expect(gateway.place(limit(account, 'buy', '1', '90'), 'ui')).toMatchObject({ ok: true })
