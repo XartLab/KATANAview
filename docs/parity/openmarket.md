@@ -22,9 +22,9 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 8. Other（AI、社交、社区、移动端、账号） | 17 | 0 | 3 | 13 | 0 | 1 |
 | 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 | 0 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
-| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 4 | 13 | 28 | 52 | 3 |
+| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 5 | 13 | 27 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 4 | 9 | 4 | 0 |
-| **合计** | **414** | **60** | **94** | **150** | **104** | **6** |
+| **合计** | **414** | **61** | **94** | **149** | **104** | **6** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -465,7 +465,7 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | W02 | Typed inputs tour | 设置种类演示（预设、悬停卡、HUD、图例项） | 部分 | 演示性质；所需能力见 R06、R08、R11 | [#828] | https://openmarket.xyz/wrun/cookbook/overview |
 | W03 | Anchored VWAP | 按 UTC 日、周重置的 VWAP 加阴影带 | 部分 | `vwap-twap` 只按日重置、没有带 | [#592] | https://openmarket.xyz/wrun/cookbook/overview |
 | W04 | Regime filter | 4h 趋势闸：按状态给线着色，高周期同意时标入场 | 没有 | 指标不能读别的周期；也没有背景色（R05） | [#923] | https://openmarket.xyz/wrun/cookbook/overview |
-| W05 | Key levels | 关键价位（前日、前周高低与当日开盘） | 没有 | 有入口：指标库「日线价位」（`daily-lines`，没有算法） | [#590] | https://openmarket.xyz/wrun/cookbook/overview |
+| W05 | Key levels | 关键价位（前日、前周高低与当日开盘） | 有 | 指标 daily-lines「日线价位」：PDH / PDL / PDC / PWH / PWL / DO 六条水平线（默认开 PDH、PDL、DO），线名写在右端、价格轴标价，每条可调颜色与线型，可选画到碰到为止；日按 UTC 日、周从 UTC 周一起 | [#590] | https://openmarket.xyz/wrun/cookbook/overview |
 | W06 | Zone tracker | 供需框，价格回补后熄灭 | 没有 | 缺区间框（R03） | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
 | W07 | Session map | 亚洲、伦敦、纽约三段各一个框住高低的框，带标签 | 没有 | 有入口：指标库「时段着色」（`session-color`，没有算法） | [#593] | https://openmarket.xyz/wrun/cookbook/overview |
 | W08 | Volume heat hours | 每个整点一个框，按该小时量对平均小时量着色 | 没有 | 缺区间框（R03） | [#894] | https://openmarket.xyz/wrun/cookbook/overview |

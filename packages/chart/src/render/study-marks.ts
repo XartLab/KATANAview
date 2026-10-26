@@ -72,7 +72,15 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       const x1 = line.to === null ? px(paneWidth, dpr) : px(time.xOf(line.to), dpr)
       const thick = Math.max(1, Math.round(line.width * dpr))
       ctx.fillStyle = line.color
-      ctx.fillRect(x0, Math.round(y(line.price) - thick / 2), Math.max(1, x1 - x0), thick)
+      const top = Math.round(y(line.price) - thick / 2)
+      if (!line.dash) {
+        ctx.fillRect(x0, top, Math.max(1, x1 - x0), thick)
+        continue
+      }
+      // 虚线：划长 6 倍线宽、点线 1 倍线宽，缝都是 3 倍线宽（至少 2px）。
+      const dash = line.dash === 'dashed' ? thick * 6 : thick
+      const step = dash + Math.max(thick * 3, 2 * dpr)
+      for (let at = x0; at < x1; at += step) ctx.fillRect(at, top, Math.max(1, Math.min(dash, x1 - at)), thick)
     }
     for (const edge of marks.edges ?? []) {
       const right = px(paneWidth, dpr)
