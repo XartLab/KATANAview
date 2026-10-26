@@ -175,6 +175,17 @@ describe('主图标注（指标的 marks）', () => {
     expect(Number(String(write(120, '3x1')!.font).match(/^(\d+)px/)![1])).toBeLessThan(10)
   })
 
+  it('框里给 value 时按成交量的写法缩写成字；给了 text 就写 text', () => {
+    const write = (box: { text?: string; value?: number }) => {
+      const { ctx, calls } = recorder()
+      drawMarks(ctx, frame({}, 120), [{ boxes: [{ index: 1, price: 100, color: 'c', ...box }] }], extent)
+      return calls.find((call) => call.op === 'fillText')?.args[0]
+    }
+    expect(write({ value: 12_345 })).toBe('12.3K')
+    expect(write({ value: 0.5, text: 'x' })).toBe('x')
+    expect(write({})).toBeUndefined()
+  })
+
   it('贴着右边的水平线：从右边往左画定长，字在线上方右对齐；要价格轴标签的交给价格轴', () => {
     const { ctx, calls } = recorder()
     const f = frame()

@@ -98,7 +98,16 @@ export type MarkCell = { index: number; price: number; color: string; side?: 'bi
  * 数框（ATAS 失衡比率在 OnRender 里自己画的框）：第 index 根、price 那一档再往上（正）或往下（负）挪 rows 行，画一格实色的框；
  * 什么图型都画（画成足迹时跟足迹的行对齐，不然一行是一个最小价位），宽是柱间距减缝。text 写在中间（放不下时缩小字，再放不下不写）。
  */
-export type MarkBox = { index: number; price: number; color: string; rows?: number; text?: string; textColor?: string }
+export type MarkBox = {
+  index: number
+  price: number
+  color: string
+  rows?: number
+  text?: string
+  /** 写在中间的数，按成交量的写法缩写（同 MarkEdge.value）；给了 text 时写 text。 */
+  value?: number
+  textColor?: string
+}
 /** 点（ATAS 指标画的圆点、方块）：第 index 根的中线、price 处，再往下挪 offset 像素（负的往上）。size 是直径（CSS 像素）。 */
 export type MarkDot = {
   index: number

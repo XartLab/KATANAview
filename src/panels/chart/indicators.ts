@@ -57,7 +57,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('delta', 'Delta 成交量差', 'Delta', 'bidask', '副图'),
   def('delta-strength', 'Delta 强度', 'Delta Strength', 'bidask', '副图'),
   def('delta-turnaround', 'Delta 反转', 'Delta Turnaround', 'bidask', '标记'),
-  def('spread-volumes', '价差成交量', 'Spread Volumes Indicator', 'bidask', '副图'),
+  def('spread-volumes', '价差成交量', 'Spread Volumes Indicator', 'bidask', '叠加'),
   def('volume', '成交量', 'Volume', 'bidask', '副图', 'ATAS · OpenMarket'),
   def('volume-bar-range-ratio', '量程比', 'Volume Bar Range Ratio', 'bidask', '副图'),
   def('volume-on-chart', '图上成交量', 'Volume On The Chart', 'bidask', '标记'),

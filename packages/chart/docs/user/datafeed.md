@@ -57,7 +57,7 @@ type FeedStatusListener = (live: boolean, message?: string) => void
   `onResetCacheNeeded` 是数据源补不全时叫图表整张重取的钩子（例：断线太久，超过数据源能续传的根数，图上会缺一段）：
   图表丢掉缓存，按已加载的根数（至少 `initial`）重新 `getBars` 最新的一段放进去，重取期间到的实时柱排着，取完补上；
   重取失败时图上原来的数据留着，状态里报错误文字。形状与语义照 TradingView 的 `onResetCacheNeededCallback`（触发 `resetData`）。
-- `Bar`：`{ time, open, high, low, close, volume, buyVolume?, priceVolumes?, maxDelta?, minDelta?, lastTime? }`，`time` 是开盘时间。
+- `Bar`：`{ time, open, high, low, close, volume, buyVolume?, priceVolumes?, spreads?, maxDelta?, minDelta?, lastTime? }`，`time` 是开盘时间。
   `buyVolume` 是主动买入量，没有价位明细时 Delta、CVD 等指标用它算。后四项是逐笔建的柱才有的（见 [逐笔建柱](#逐笔建柱)）；
   `lastTime` 是最后一笔成交的时间（集群统计的 Duration、Volume/sec 用）。
 
@@ -215,6 +215,9 @@ Range、Renko 差几个最小价位（`ticks`，往上、往下收柱里近的�
   `Float64Array` 里，价格升序，第 i 行从 `i × PRICE_VOLUME.stride` 起；`priceVolumeRows` 把它展开成对象。一天的柱有几十万行，
   存成对象太占内存、跨线程传要拷几百毫秒，平铺的能整块转走。`maxDelta`、`minDelta` 是柱内 Delta 每一笔之后的最高与最低；
   `lastTime` 是这根柱最后一笔成交的时间（时间柱的 `time` 是这一段的开头，`lastTime` 是段里最后那一笔）。
+- `spreads` 是这根柱里按成交前的买一卖一（`Trade.before`）分的段（照 ATAS Spread Volumes）：每段四个数（买一、卖一、打在买一上的主动卖量、
+  打在卖一上的主动买量）平铺在一个 `Float64Array` 里，按成交先后排，第 i 段从 `i × SPREAD.stride` 起；买一或卖一一变就开新段，每根柱从新段开始。
+  没带 `before` 的、方向不明的、价格在买一卖一中间的成交不算；一段都没有时没有这一项。
 - **每个 UTC 日开头断开**（照 NinjaTrader 的 Break at EOD）：前一天最后那根到日末就收，Renko 的砖重新起算。一天的柱只取决于这一天的成交，
   所以多加载几天、往左补历史、实时接着算，同一天的柱都一样。
 - 价格换成第几个最小价位的整数来算，没有浮点误差；方向不明的成交算进量与笔数，不进主动买卖，不动 Delta。

@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 38 | 36 | 223 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 39 | 36 | 222 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 10 | 26 | 33 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **232** | **192** | **365** | **191** | **2** |
+| **合计** | **982** | **233** | **192** | **364** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -242,7 +242,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 30 | Order Flow Rhythm | 订单流节奏（KB 正文为空（Loading），参数未核） | 没有 | 建议不做：闭源、KB 无正文 | [#171] | [KB](https://help.atas.net/en/support/solutions/articles/72000610718-order-flow-rhythm) |
 | 31 | RTIndicator | RT 指标（Alerts 文章列为告警源；KB 正文为空） | 没有 | 建议不做：闭源、KB 无正文 | [#171] | [KB](https://help.atas.net/en/support/solutions/articles/72000602460-rtindicator) |
 | 32 | Speed of Tape | 成交速度（Volume/Ticks/Buys/Sells/Delta） | 部分 | 指标 speed-of-tape：笔数/量/买/卖/Delta、时间窗、自动过滤、涂 K 线、信号线；缺告警 | [#859] | [`Technical/SpeedOfTape.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SpeedOfTape.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602472) |
-| 33 | Spread Volumes Indicator | 点差内成交量 | 没有 | 有入口：指标库「价差成交量」（spread-volumes，没有算法） | [#613] | [`Technical/SpreadVolume.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SpreadVolume.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602630) |
+| 33 | Spread Volumes Indicator | 点差内成交量 | 有 | 指标 spread-volumes：成交按成交前的买一卖一分段（逐笔建柱时记在柱上），每段在卖一写主动买量、在买一写主动卖量，最新的一段在最后一根柱上往左排，画最近 count 段；历史也画得出来（ATAS 只记加上指标之后的实时成交）；一段占一根柱宽，ATAS 是固定 20px 的格 | [#613] | [`Technical/SpreadVolume.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/SpreadVolume.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602630) |
 | 34 | Tape Patterns | 成交带模式（Any/Bid/Ask/Between/Bid or Ask/Bid and Ask；告警） | 没有 | 有入口：指标库「逐笔形态」（tape-patterns，没有算法） | [#619] | [`Technical/TapePattern.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/TapePattern.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602248) |
 | 35 | Trades Track | 成交轨迹（KB 正文为空，参数未核） | 没有 | 建议不做：闭源、KB 无正文 | [#171] | [KB](https://help.atas.net/en/support/solutions/articles/72000614819-trades-track) |
 | 36 | Unfinished Auction | 未完成拍卖 | 部分 | 指标 unfinished-auction：Bid/Ask 过滤、线宽、最近几个会话；缺告警 | [#831] | [`Technical/UnfinishedAuction.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/UnfinishedAuction.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602495) |

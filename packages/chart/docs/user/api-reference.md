@@ -125,7 +125,7 @@ ADX、成交量、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买�
 水平线与区间。线给了 `colors` 时每一段按终点那根的颜色画。`marks` 是画在主图上的标注（不管指标在哪一格）：水平线
 （`lines`，从第 `from` 根画到第 `to` 根，`to` 是 null 画到右边）、贴着右边的水平线（`edges`，从图的右边往左画 `length` 像素，
 线上可以写字与量，`axis` 时价格轴上标价）、价位格子（`cells`，涂在足迹的格子底色之上、数字之下，只在画成足迹时画，`side` 只涂左半或右半）、
-数框（`boxes`，实色的一格，可往上下挪几行、中间写字，什么图型都画）、点（`dots`，可往上下挪几个像素）、成交量分布（`profiles`，
+数框（`boxes`，实色的一格，可往上下挪几行、中间写字或写一个按成交量缩写的数 `value`，什么图型都画）、点（`dots`，可往上下挪几个像素）、成交量分布（`profiles`，
 一个框里按行画横条，见下）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
 
 指标的参数（`inputs`）有整数、小数（`int`、`float`，带上下限）、价格来源（`source`）、开关（`bool`）、选项（`enum`）、颜色（`color`，十六进制，照 Pine 的 `input.color`，不合规的按默认，图例上不写）和表格行的先后（`order`）；`resolveInputs` 按定义补默认值、夹到范围里。
@@ -208,5 +208,5 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 `heikinAshi`、`inferPrecision`、`formatValue`、`formatCrosshairTime`、`formatBarTime`（`(time, { timeZone, intervalMs, dayBars? })`：一根柱的时间，写法跟十字线下面的时间标签一样，日线只写日期、不到一分钟的周期与非时间柱带秒）、`barTimeParts`（同样的参数，返回 `{ date, clock }`：同一段时间拆成日期和时刻两截，日线没有时刻，想把两截分行写的宿主用）、`DEFAULT_OPTIONS`、`DEFAULT_COLORS`、`SERIES_TYPES`、
 `ADDED_SERIES_TYPES`、`DEFAULT_SERIES_OPTIONS`、`SOURCES`、
 `OrderBook`（按数据源的盘口更新维护一本盘口，见 [数据源](datafeed.md#盘口)）、`tradeBars`（逐笔建柱，见
-[数据源](datafeed.md#逐笔建柱)）、`PRICE_VOLUME` 与 `priceVolumeRows`（读柱的价位明细），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、
-`SeriesApi`、`SeriesDataApi`、`SeriesOptions`、`AddedSeriesType`、`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume`、`PriceVolumes`、`TradeBarRule`、`UpdateKind` 等）。
+[数据源](datafeed.md#逐笔建柱)）、`PRICE_VOLUME` 与 `priceVolumeRows`（读柱的价位明细）、`SPREAD`（读柱的价差分段），以及全部公开类型（`Bar`、`ChartOptions`、`ChartApi`、
+`SeriesApi`、`SeriesDataApi`、`SeriesOptions`、`AddedSeriesType`、`ChartPrimitive`、`Datafeed`、`Trade`、`Quote`、`DepthUpdate`、`DepthSnapshot`、`PriceVolume`、`PriceVolumes`、`Spreads`、`TradeBarRule`、`UpdateKind` 等）。

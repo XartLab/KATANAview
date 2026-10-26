@@ -26,6 +26,7 @@ import {
 } from './moving-averages'
 import { PINE_STUDIES } from './pine'
 import { SPEED_OF_TAPE } from './speed-of-tape'
+import { SPREAD_VOLUMES } from './spread-volumes'
 import {
   doubleStochastic,
   doubleStochasticBressert,
@@ -953,6 +954,7 @@ export const STUDIES: readonly StudyDef[] = [
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
   INITIAL_BALANCE,
+  SPREAD_VOLUMES,
   ...MOVING_AVERAGE_STUDIES,
   ...STOCHASTIC_STUDIES,
   ...VOLUME_PROFILE_STUDIES,

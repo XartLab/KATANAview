@@ -56,14 +56,15 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       const left = px(time.xOf(box.index), dpr) - Math.floor(width / 2)
       ctx.fillStyle = box.color
       ctx.fillRect(left, top, width, height)
-      if (!box.text) continue
-      const size = fitText(ctx, frame.options.font, box.text, width - dpr * 2, height, dpr)
+      const text = box.text ?? (box.value === undefined ? undefined : formatVolume(box.value))
+      if (!text) continue
+      const size = fitText(ctx, frame.options.font, text, width - dpr * 2, height, dpr)
       if (size === null) continue
       ctx.font = scaleFont(frame.options.font.replace(/(\d+(?:\.\d+)?)px/, `${size}px`), dpr)
       ctx.fillStyle = box.textColor ?? frame.options.colors.text
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(box.text, left + width / 2, top + height / 2)
+      ctx.fillText(text, left + width / 2, top + height / 2)
     }
     for (const line of marks.lines ?? []) {
       const end = line.to ?? Infinity
