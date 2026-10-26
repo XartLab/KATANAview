@@ -467,6 +467,7 @@ log.clear()
 const openedJournal: string[] = []
 const shownPanels: string[] = []
 const placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[] = []
+const askedAgent: (string | null)[] = []
 const host: PanelHost = {
   store,
   ledger,
@@ -475,6 +476,10 @@ const host: PanelHost = {
   riskAction: (action) => execution.risk.action(action),
   showPanel: (kind) => {
     shownPanels.push(kind)
+    return { ok: true }
+  },
+  askAgent: (text) => {
+    askedAgent.push(text)
     return { ok: true }
   },
   placePanel: (beside, kind, settings = {}) => {
@@ -1065,6 +1070,8 @@ export type PanelHarness = {
   openedJournal: string[]
   /** 面板里点「去某某面板」链接时请求打开的面板种类（应用里由控制器的 showPanel 做，测试台只记下）。 */
   shownPanels: string[]
+  /** 「问 Agent」交给宿主的摘要文字（应用里由控制器的 askAgent 打开对话面板、放进输入框，测试台只记下；null 是只打开对话面板）。 */
+  askedAgent: (string | null)[]
   /** 对话里点「放到工作区」请求开的面板（应用里由控制器的 placePanel 做，测试台只记下）。 */
   placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[]
   /** 执行客户端（人的入口，命令都发给服务）：开回放账户、接受待确认订单、开关交易锁、下单，都返回 Promise。Agent 走 window.katana.execution。 */
@@ -1141,6 +1148,7 @@ const harness: PanelHarness = {
   },
   openedJournal,
   shownPanels,
+  askedAgent,
   placedPanels,
   execution,
   setAppearance(patch) {

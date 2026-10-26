@@ -60,6 +60,7 @@ import {
 } from '@katanaview/ledger'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
+import { postDraft } from '../panels/kit/ask-agent'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
@@ -1472,6 +1473,19 @@ export function createConsoleController(
     showPanel: (kind: string): ActionResult => {
       if (!isPanelKind(kind)) return fail('没有这种面板')
       return focusOrAddWidget(kind) === null ? fail('放不下：这个窗格的标签满了') : ok()
+    },
+    /**
+     * 问 Agent（#786）：打开或聚焦对话面板（没有就加到焦点窗格）；有摘要文字时新开一个会话（面板的 session 设置清空，走 panelAction），
+     * 文字留在短暂通道里，等对话面板的输入框取走；没有文字只打开面板，不动它的会话。
+     */
+    askAgent: (text: string | null): ActionResult => {
+      const target = focusOrAddWidget('aliceSession')
+      if (target === null) return fail('放不下：这个窗格的标签满了')
+      if (text === null) return ok()
+      const reset = panelAction(target, { type: 'set', key: 'session', value: '' })
+      if (!reset.ok) return reset
+      postDraft(target, text)
+      return ok()
     },
     /**
      * 在一个面板旁边开一个新面板（对话里「放到工作区」用，#182）：切开那个面板的格子放在它右边；

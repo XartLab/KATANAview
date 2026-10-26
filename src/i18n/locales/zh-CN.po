@@ -30,6 +30,22 @@ msgstr "；"
 msgid "。"
 msgstr "。"
 
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
+msgstr "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
+msgstr "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
+
+#: src/panels/chart/chart-ask.ts
+msgid "[图表] {code} {timeframe} · {span}"
+msgstr "[图表] {code} {timeframe} · {span}"
+
+#: src/panels/logs/logs-ask.ts
+msgid "[日志] {level} · {source} · {time}"
+msgstr "[日志] {level} · {source} · {time}"
+
 #. placeholder {0}: rows.length
 #. placeholder {1}: table.rows.length
 #: src/panels/screener/ScreenerBody.tsx
@@ -274,6 +290,14 @@ msgstr "{rowName} 的颜色"
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
 
+#: src/panels/chart/chart-ask.ts
+msgid "{start} 开（{tag}）"
+msgstr "{start} 开（{tag}）"
+
+#: src/panels/kit/ask-text.ts
+msgid "{text}（{tag}）"
+msgstr "{text}（{tag}）"
+
 #: src/shell/alert-notify.ts
 msgid "{time} 成交 {last}"
 msgstr "{time} 成交 {last}"
@@ -290,6 +314,10 @@ msgstr "{title} 的线"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "{used} 笔复盘在用"
 msgstr "{used} 笔复盘在用"
+
+#: src/panels/kit/ask-text.ts
+msgid "{value}（单位无）"
+msgstr "{value}（单位无）"
 
 #: src/panels/chart/chart-summary.ts
 msgid "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
@@ -443,6 +471,10 @@ msgstr "Agent 给的参数："
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "Agent 给的指标脚本"
 msgstr "Agent 给的指标脚本"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "Agent 补录"
+msgstr "Agent 补录"
 
 #: src/shell/TrialBar.tsx
 msgid "Agent 试穿"
@@ -719,6 +751,7 @@ msgstr "买一"
 msgid "买一 {price}，量 {amount}"
 msgstr "买一 {price}，量 {amount}"
 
+#: src/panels/ledger-tables/trades-ask.ts
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1227,6 +1260,7 @@ msgstr "卖一"
 msgid "卖一 {price}，量 {amount}"
 msgstr "卖一 {price}，量 {amount}"
 
+#: src/panels/ledger-tables/trades-ask.ts
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1378,6 +1412,10 @@ msgstr "可用保证金"
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "可见性"
 msgstr "可见性"
+
+#: src/panels/chart/chart-ask.ts
+msgid "可见范围：{range}"
+msgstr "可见范围：{range}"
 
 #: src/panels/journal/TripsPage.tsx
 msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
@@ -1807,6 +1845,11 @@ msgstr "对象树"
 msgid "对象树…"
 msgstr "对象树…"
 
+#: src/panels/ledger-tables/trades-ask.ts
+msgctxt "成交来源"
+msgid "导入"
+msgstr "导入"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "导出"
 msgstr "导出"
@@ -2038,6 +2081,10 @@ msgstr "延长线"
 msgid "建、改名、删除你自己的错误类型。"
 msgstr "建、改名、删除你自己的错误类型。"
 
+#: src/panels/chart/chart-ask.ts
+msgid "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
+msgstr "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "开一格副图，画："
 msgstr "开一格副图，画："
@@ -2099,6 +2146,10 @@ msgstr "引擎节点停了并已退出，下面是最后一帧"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎里没有计划"
 msgstr "引擎里没有计划"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "张（每张 {contractSize} {base}）"
+msgstr "张（每张 {contractSize} {base}）"
 
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "弧线"
@@ -2211,6 +2262,10 @@ msgstr "所需保证金"
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "扇线"
 msgstr "扇线"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "手动录入"
+msgstr "手动录入"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "手势与笑脸"
@@ -2598,6 +2653,10 @@ msgstr "旗"
 msgid "旗帜"
 msgstr "旗帜"
 
+#: src/panels/kit/ask-text.ts
+msgid "无"
+msgstr "无"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgctxt "没有快捷键"
 msgid "无"
@@ -2627,6 +2686,10 @@ msgstr "日期/时间范围"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "时间"
 msgstr "时间"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "时间 {time} · 来源 {origin} · 账户 {account}"
+msgstr "时间 {time} · 来源 {origin} · 账户 {account}"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "时间标签"
@@ -4516,6 +4579,10 @@ msgstr "锚定到窗格"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "镜像"
 msgstr "镜像"
+
+#: src/panels/kit/ask-agent.ts
+msgid "问 Agent"
+msgstr "问 Agent"
 
 #: src/panels/screener/ConditionDialog.tsx
 msgid "阈值"
