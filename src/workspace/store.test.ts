@@ -931,13 +931,13 @@ describe('首屏默认工作区', () => {
     expect(layout.maximizedPaneId).toBeNull()
   })
 
-  it('分割树的叶子与格子一一对上；左右约 5:5，左列三格高度约 1:1.2:1.4，右边整列是图表', () => {
+  it('分割树的叶子与格子一一对上；左右约 38:62，左列三格高度约 1:1.2:1.4，右边整列是图表', () => {
     const { layout } = fresh().activeWorkspace()
     expect(leaves(layout.tree).sort()).toEqual(layout.panes.map((pane) => pane.id).sort())
     const root = layout.tree
     if (root.kind !== 'split') throw new Error('根应是分割')
     expect(root.axis).toBe('row')
-    expect(root.ratio).toBeCloseTo(0.5, 3)
+    expect(root.ratio).toBeCloseTo(0.38, 3)
     expect(root.children[1]).toEqual({ kind: 'pane', instanceId: 'p4' })
     const left = root.children[0]
     if (left.kind !== 'split' || left.axis !== 'column') throw new Error('左列应是上下分割')

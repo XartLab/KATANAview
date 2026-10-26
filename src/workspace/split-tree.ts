@@ -24,14 +24,14 @@ const TEMPLATE_COUNT: Record<ConsoleLayoutTemplate, number> = {
 }
 
 /**
- * 首屏默认工作区的分割（账户首屏，#492）：左右各半；左列从上到下是账户、运行中心、持仓与订单，高度约 1:1.2:1.4（账户行少），右边整列是图表。
+ * 首屏默认工作区的分割（账户首屏，#492）：左 38、右 62（图表要宽）；左列从上到下是账户、运行中心、持仓与订单，高度约 1:1.2:1.4（账户行少），右边整列是图表。
  * 比例是我们按 1600×900 窗口摊出来的，不是从参照产品量的；待用户验收后调。
  * ids 依次是：账户、运行中心、持仓与订单、图表。
  */
 export function createAccountHomeTree(ids: readonly [string, string, string, string]): SplitNode {
   const [accounts, run, book, chart] = ids.map(pane) as [SplitNode, SplitNode, SplitNode, SplitNode]
   const left = split('column', accounts, split('column', run, book, 1.2 / 2.6), 1 / 3.6)
-  return split('row', left, chart, 0.5)
+  return split('row', left, chart, 0.38)
 }
 
 /** Reflow existing identities only when every leaf has a matching pane. */

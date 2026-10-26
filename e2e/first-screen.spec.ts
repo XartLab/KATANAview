@@ -24,13 +24,13 @@ test('首屏有账户、运行中心、持仓与订单页签、图表，左边�
   const chart = main.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
 
   const [a, r, p, c] = [await box(accounts), await box(runCenter), await box(positions), await box(chart)]
-  // 左列从上到下：账户、运行中心、持仓；图表在右边，左右各约一半。
+  // 左列从上到下：账户、运行中心、持仓；图表在右边，左边约 38%、图表约 62%。
   expect(a.y).toBeLessThan(r.y)
   expect(r.y).toBeLessThan(p.y)
   expect(c.x).toBeGreaterThan(a.x + a.width - 2)
   expect(c.x).toBeGreaterThan(r.x + r.width - 2)
   expect(c.x).toBeGreaterThan(p.x + p.width - 2)
-  expect(Math.abs(a.width - c.width)).toBeLessThan(80)
+  expect(c.width).toBeGreaterThan(a.width * 1.4)
 
   // 持仓与订单是同一格的两个页签，持仓在前；自选是图表那一格的后一个页签。
   const bookTabs = positions.getByRole('tab')

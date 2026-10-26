@@ -16,8 +16,7 @@ export const test = base.extend<{ lane: Lane; barsOnly: boolean }>({
   /** 这条车道的模拟行情只给 K 线（用 test.use({ barsOnly: true }) 打开，#970）。 */
   barsOnly: [false, { option: true }],
   baseURL: APP_ORIGIN,
-  // 默认工作区左右各半（账户首屏，#492）：图表只占一半宽，视口放宽到 2400，图表头的工具条才不收进「更多工具」。
-  viewport: { width: 2400, height: 1100 },
+  viewport: { width: 1600, height: 900 },
   lane: async ({ page, barsOnly }, use) => {
     const lane = await lanes.create(FIXED_TIME, { barsOnly })
     await page.addInitScript((endpoint) => {
@@ -35,6 +34,14 @@ export { expect }
 
 /** 默认工作区里的第一张图表。 */
 export const chart = (page: Page) => page.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
+
+/** 点图表工具条上的按钮；工具条窄了把它收进「更多工具」时，走真实路径：打开「更多工具」菜单，点里面同名的一项。 */
+export async function clickChartTool(page: Page, name: string | RegExp) {
+  const direct = chart(page).getByRole('button', { name })
+  if (await direct.isVisible()) return direct.click()
+  await chart(page).getByRole('button', { name: '更多工具' }).click()
+  await page.getByRole('menuitem', { name }).click()
+}
 
 /** 图表那一格的页签条里的第一个页签（页签名是品种，不叫「图表」）：自选在前台时点它回到图表。 */
 export const showChart = (page: Page) =>

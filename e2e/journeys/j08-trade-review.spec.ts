@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test'
 import { FIXED_TIME } from '../support'
 import { fillDateTime } from '../date-time-input'
-import { chart, expect, openAndConnect, setTime, test } from './app'
+import { clickChartTool, expect, openAndConnect, setTime, test } from './app'
 
 // J08 复盘一笔交易（docs/product/journeys.md，产品稿场景 9）：参考 ATAS 交易统计与产品稿「复盘像下棋」。
 const replayBar = (page: Page) => page.getByRole('toolbar', { name: '回放' })
@@ -21,7 +21,7 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
 
   await test.step('1. 平仓后，在交易日志里打开这一笔', async () => {
     await openAndConnect(page)
-    await chart(page).getByRole('button', { name: '回放', exact: true }).click()
+    await clickChartTool(page, '回放')
     await replayBar(page).getByRole('button', { name: '选择日期…' }).click()
     const dialog = page.getByRole('dialog', { name: '选择回放起点' })
     await fillDateTime(dialog, '回放起点的日期', '2026-10-07')
@@ -57,6 +57,8 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
     await expect(result).toContainText('1 笔平仓')
     await result.getByRole('button', { name: '在交易日志里打开' }).click()
     const journal = page.getByRole('region', { name: /^交易日志/ })
+    // 日志开在左上的小格子里放不下整张表：先把这一格最大化。
+    await journal.getByRole('button', { name: '最大化' }).click()
     await journal.getByRole('button', { name: '交易', exact: true }).click()
     await journal
       .getByRole('grid', { name: /^交易表/ })

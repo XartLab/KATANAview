@@ -7,8 +7,7 @@ import { FIXED_TIME, SIM1, openPanel } from './support'
 
 // 主要场景的无障碍回归（#475，审计 #470）：走完整界面，连上测试车道的模拟行情，在每个场景里对整页跑 axe（e2e/a11y.ts）。
 // 新违规让用例失败；#470 里还没修的已知项列在 e2e/a11y.ts 的 KNOWN，每条写票号。没有截图，只断言 axe 的结果。
-// 视口 2400：默认工作区左右各半（#492），图表只占一半宽，窄了工具条会收进「更多工具」，找不到品种按钮。
-test.use({ baseURL: APP_ORIGIN, viewport: { width: 2400, height: 1100 } })
+test.use({ baseURL: APP_ORIGIN, viewport: { width: 1440, height: 900 } })
 
 const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
 const made = new WeakMap<Page, Lane>()
