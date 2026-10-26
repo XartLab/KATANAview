@@ -43,6 +43,31 @@ describe('之字转向 ZigZag', () => {
     expect(shapes.every((shape) => shape.color === 'transparent')).toBe(true)
   })
 
+  it('标签的价格与绝对变化按最小价位的小数位写：最小价位 0.00001 时 0.00123 不写成 0.00；百分比与成交量照旧', () => {
+    // 同一组走势缩到 0.00001 的价位：中价 100 → 0.00100，高低各差 0.00001。
+    const small = bars.map((bar) => ({
+      ...bar,
+      open: bar.open / 100_000,
+      high: bar.high / 100_000,
+      low: bar.low / 100_000,
+      close: bar.close / 100_000,
+    }))
+    const def = studyDef('zigzag')!
+    const compute = (inputs: StudyInputs) =>
+      def.compute(small, resolveInputs(def, { depth: 4, ...inputs }), { tick: 0.00001, visible: null }).marks!.shapes!
+    expect(compute({ showVolume: false }).map((shape) => shape.text)).toEqual([
+      '0.00121 (0.00000)',
+      '0.00099 (-0.00022)',
+      '0.00121 (+0.00022)',
+      '0.00115 (-0.00006)',
+    ])
+    const percent = compute({ priceDiff: 'Percent' }).map((shape) => shape.text)
+    expect(percent[1]).toMatch(/^0\.00099 \(-18\.18%\) \S+$/)
+    // 不知道最小价位时跟枢轴点一样写两位
+    const unknown = def.compute(bars, resolveInputs(def, { depth: 4, showVolume: false }), { tick: 0, visible: null })
+    expect(unknown.marks!.shapes![1].text).toBe('99.00 (-22.00)')
+  })
+
   it('偏离阈值大于摆幅时没有反转：只有一个拐点；不延伸时最后一段不画', () => {
     expect(run({ deviation: 30, extendLast: false }).marks?.segments ?? []).toEqual([])
   })
