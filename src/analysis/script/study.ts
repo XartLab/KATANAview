@@ -86,9 +86,9 @@ export function studyInputs(definition: ScriptDefinition): StudyInput[] {
       step: input.step,
     }
   })
-  // none 的输出不画，没有颜色可改。
+  // none、background、paint 没有单一颜色（后两种的颜色都在调色板里），没有颜色可改。
   const colors = definition.outputs.flatMap((output, index): StudyInput[] =>
-    output.kind === 'none'
+    output.kind === 'none' || output.kind === 'background' || output.kind === 'paint'
       ? []
       : [
           {
@@ -218,6 +218,9 @@ export function toOutput(
   const dots: NonNullable<NonNullable<StudyOutput['marks']>['dots']> = []
   const shapes: NonNullable<NonNullable<StudyOutput['marks']>['shapes']> = []
   const anchors: StudyOutput['plots'] = []
+  // 按根背景与 K 线涂色：一根一格，按输出的先后写，序号大的盖住序号小的（没有值的根不盖）。
+  let backgrounds: (string | null)[] | undefined
+  let barColors: (string | null)[] | undefined
   const series = (index: number) => Array.from(columns[index], (value) => (Number.isFinite(value) ? value : null))
   definition.outputs.forEach((slot, index) => {
     const column = columns[index]
@@ -232,6 +235,19 @@ export function toOutput(
     }
     if (slot.kind === 'none') {
       anchors.push({ key: `o${index}`, title: slot.title, kind: 'line', color, values: series(index) })
+      return
+    }
+    if (slot.kind === 'background' || slot.kind === 'paint') {
+      const colors = palette.palettes[index] ?? slot.colors ?? []
+      // 背景是铺满整块图的竖条，按声明的不透明度合成 rgba；K 线涂色是实色。
+      const tint = (color: string) => (slot.kind === 'background' ? withOpacity(color, slot.opacity ?? 0.1) : color)
+      const rows = Array.from({ length: column.length }, () => null as string | null)
+      const target = slot.kind === 'background' ? (backgrounds ??= rows) : (barColors ??= rows)
+      column.forEach((value, bar) => {
+        const at = place(bar)
+        const fill = Number.isFinite(value) ? colors[Math.round(value)] : undefined
+        if (fill !== undefined && at !== null) target[at] = tint(fill)
+      })
       return
     }
     if (slot.kind === 'marker') {
@@ -298,8 +314,13 @@ export function toOutput(
     if (from !== null && to !== null)
       output.levelBands.push({ from, to, color: withOpacity(palette.bands[index] ?? band.color, band.opacity) })
   })
-  if (dots.length > 0 || shapes.length > 0)
-    output.marks = { ...(dots.length > 0 ? { dots } : {}), ...(shapes.length > 0 ? { shapes } : {}) }
+  if (backgrounds) output.backgrounds = backgrounds
+  if (dots.length > 0 || shapes.length > 0 || barColors)
+    output.marks = {
+      ...(dots.length > 0 ? { dots } : {}),
+      ...(shapes.length > 0 ? { shapes } : {}),
+      ...(barColors ? { barColors } : {}),
+    }
   return output
 }
 

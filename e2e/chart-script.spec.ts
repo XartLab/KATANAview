@@ -11,7 +11,14 @@ import {
   PIVOT_HIGH,
   PIVOT_LOW,
   PIVOTS_SCRIPT,
+  PAINT_ABOVE,
+  PAINT_BELOW,
+  PAINT_SCRIPT,
   RSI_SCRIPT,
+  SESSION_ASIA,
+  SESSION_LONDON,
+  SESSION_NEW_YORK,
+  SESSIONS_SCRIPT,
 } from '../src/analysis/script/golden-scripts'
 import { SIM1, openPanel } from './support'
 
@@ -554,4 +561,114 @@ test('chart-script-offset', async ({ page }) => {
       expect(atConfirm, `${name}：确认那一根上没有`).toBe(0)
     }
   }
+})
+
+// 时段背景与 K 线涂色用的行情时间：10:30 UTC，看得见的 5 个多小时跨亚洲（0 到 8 点）与伦敦（8 到 13 点）两段。
+const SESSION_TIME = Date.UTC(2026, 9, 8, 10, 30)
+
+// 涂色用的行情时间：看得见的这一段里收盘价有在 20 均线之上的，也有之下的。
+const PAINT_TIME = Date.UTC(2026, 9, 8, 0, 30)
+
+async function openAt(page: Page, text: string, time = SESSION_TIME) {
+  await page.setViewportSize({ width: 680, height: 460 })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 640,
+    height: 400,
+    time,
+    layers: [{ id: 's1', ref: 'script', hidden: false, script: text }],
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+}
+
+test('chart-script-background', async ({ page }) => {
+  // 时段背景（background 槽：UTC 小时 0 到 8 取调色板第 1 色，8 到 13 取第 2 色；默认不透明度 0.1）：看得见的每一根 K 线，
+  // 高点上方（避开实体与影线）的竖条像素是该时段的颜色按透明度合成在图底色上的结果；图底色取最后一根右边没有数据的空白处同一高度。
+  // 时段由页面里按 K 线的时间另算，不读脚本的输出；两个时段的颜色都要见到，且都跟没涂的底色看得出区别。
+  await openAt(page, script(SESSIONS_SCRIPT))
+  const opacity = 0.1
+  const probe = () =>
+    page.evaluate(() => {
+      const chart = window.panelHarness.chart()!
+      const bars = chart.mainSeries().bars()
+      const range = chart.visibleLogicalRange()!
+      const canvas = chart.screenshot()
+      const scale = canvas.width / chart.element.clientWidth
+      const context = canvas.getContext('2d')!
+      const pixelAt = (x: number, y: number) =>
+        Array.from(context.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data.slice(0, 3))
+      const rows: { want: number; pixel: number[]; base: number[] }[] = []
+      for (let index = Math.ceil(range.from) + 1; index < Math.min(bars.length, Math.floor(range.to) - 1); index++) {
+        const hour = new Date(bars[index].time).getUTCHours()
+        const want = hour < 8 ? 0 : hour < 13 ? 1 : hour < 21 ? 2 : -1
+        const y = chart.priceToCoordinate(bars[index].high)! - 6
+        if (y < 4) continue
+        rows.push({
+          want,
+          pixel: pixelAt(chart.logicalToCoordinate(index), y),
+          base: pixelAt(chart.logicalToCoordinate(bars.length + 1), y),
+        })
+      }
+      return rows
+    })
+  const colors = [SESSION_ASIA, SESSION_LONDON, SESSION_NEW_YORK].map(hexRgb)
+  const matches = async () =>
+    (await probe()).filter(
+      ({ want, pixel, base }) =>
+        want >= 0 &&
+        near(pixel as Rgb, compose(base as Rgb, [SESSION_ASIA, SESSION_LONDON, SESSION_NEW_YORK][want], opacity), 4),
+    )
+  await expect.poll(async () => (await matches()).length, { timeout: 30_000 }).toBeGreaterThan(20)
+  const painted = (await probe()).filter(({ want }) => want >= 0)
+  expect(painted.length).toBeGreaterThan(20)
+  expect((await matches()).length / painted.length).toBeGreaterThan(0.9)
+  expect(new Set(painted.map(({ want }) => want)).size, '两个时段都要在图上').toBeGreaterThanOrEqual(2)
+  // 淡淡一层：涂过的竖条跟没涂的底色看得出区别（至少差 8），但远不到实色（离纯色很远）。
+  const sample = painted.find(({ want }) => want >= 0)!
+  expect(near(sample.pixel as Rgb, sample.base as Rgb, 7), '跟底色要看得出区别').toBe(false)
+  expect(near(sample.pixel as Rgb, colors[sample.want], 100), '不能是实色').toBe(false)
+  await page.screenshot({ path: '.scratchpad/1144-sessions.png' })
+})
+
+test('chart-script-background-paint', async ({ page }) => {
+  // K 线涂色（paint 槽：收在 20 根均线之上取第 1 色，之下取第 2 色）：实体够高的 K 线，实体中心的像素是涂的颜色；
+  // 均线由页面里按收盘价另算，不读脚本的输出。涨跌的 K 线都有，涂的是均线的位置关系，不是涨跌。
+  await openAt(page, script(PAINT_SCRIPT), PAINT_TIME)
+  const probe = () =>
+    page.evaluate(() => {
+      const chart = window.panelHarness.chart()!
+      const bars = chart.mainSeries().bars()
+      const range = chart.visibleLogicalRange()!
+      const canvas = chart.screenshot()
+      const scale = canvas.width / chart.element.clientWidth
+      const context = canvas.getContext('2d')!
+      const rows: { want: number; pixel: number[] }[] = []
+      for (
+        let index = Math.max(20, Math.ceil(range.from) + 1);
+        index < Math.min(bars.length, Math.floor(range.to) - 1);
+        index++
+      ) {
+        const mean = bars.slice(index - 19, index + 1).reduce((sum, bar) => sum + bar.close, 0) / 20
+        if (bars[index].close === mean) continue
+        const open = chart.priceToCoordinate(bars[index].open)!
+        const close = chart.priceToCoordinate(bars[index].close)!
+        if (Math.abs(open - close) < 5) continue
+        const x = chart.logicalToCoordinate(index)
+        const pixel = Array.from(
+          context.getImageData(Math.round(x * scale), Math.round(((open + close) / 2) * scale), 1, 1).data.slice(0, 3),
+        )
+        rows.push({ want: bars[index].close > mean ? 0 : 1, pixel })
+      }
+      return rows
+    })
+  const colors = [PAINT_ABOVE, PAINT_BELOW].map(hexRgb)
+  const matches = async () => (await probe()).filter(({ want, pixel }) => near(pixel as Rgb, colors[want], 6))
+  await expect.poll(async () => (await matches()).length, { timeout: 30_000 }).toBeGreaterThan(10)
+  const rows = await probe()
+  expect((await matches()).length / rows.length).toBeGreaterThan(0.9)
+  expect(new Set(rows.map(({ want }) => want)).size, '均线上下的两种都要见到').toBe(2)
+  await page.screenshot({ path: '.scratchpad/1144-paint.png' })
 })

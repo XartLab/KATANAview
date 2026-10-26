@@ -7,7 +7,17 @@ import { t } from '@lingui/core/macro'
 /** 指标脚本图层的 ref：定义文本存在图层的 script 上（图表面板与对话里的脚本卡共用）。 */
 export const SCRIPT_REF = 'script'
 
-export const OUTPUT_KINDS = ['line', 'step', 'histogram', 'columns', 'circles', 'marker', 'none'] as const
+export const OUTPUT_KINDS = [
+  'line',
+  'step',
+  'histogram',
+  'columns',
+  'circles',
+  'marker',
+  'none',
+  'background',
+  'paint',
+] as const
 export type OutputKind = (typeof OUTPUT_KINDS)[number]
 /** 标记的形状与位置（图表引擎的形状标注都会画，见 MarkShape）。 */
 export const MARKER_SHAPES = [
@@ -33,8 +43,9 @@ export const MAX_PRECISION = 8
 export const MAX_OFFSET = 500
 
 /**
- * color：none 不画，可以不写（读成中性灰，样式页也不列它）。
+ * color：none、background、paint 没有单一颜色，可以不写（读成中性灰，样式页也不列它）。
  * color_by 与 colors 成对出现：这一根该槽（color_by 是 outputs 的序号）的值取整后是 colors 的下标，没有值或越界用 color。
+ * background、paint 只写 colors（必填），自己这一槽的值就是下标，没有值或越界不涂。
  */
 export type ScriptOutput = {
   title: string
@@ -48,6 +59,8 @@ export type ScriptOutput = {
   text?: string
   /** 画的时候整体往右（正）或往左（负）挪几根；没写是 undefined（跟 0 一样）。none 不画，不能写。 */
   offset?: number
+  /** 只 background：竖条底色的不透明度（0 到 1），没写读成 BACKGROUND_OPACITY；别的 kind 是 undefined。 */
+  opacity?: number
 }
 
 /** 两线之间的填充（照 Pine 的 fill）：from、to 是 outputs 的序号，只能是 line、step、none 的槽。 */
@@ -97,6 +110,8 @@ export const MAX_LEVEL_BANDS = 4
 export const MAX_PALETTE = 8
 const FILL_OPACITY = 0.15
 const LEVEL_BAND_OPACITY = 0.1
+/** 按根背景的默认不透明度：整块图都涂，要淡才不盖住 K 线（照 Pine bgcolor 常用的九成透明）。 */
+const BACKGROUND_OPACITY = 0.1
 /** 填充的边只能是这几种槽：画成线的，或不画的（none）。 */
 const FILL_EDGES: readonly OutputKind[] = ['line', 'step', 'none']
 const MAX_TITLE = 64
@@ -121,7 +136,7 @@ export const paletteColorKey = (index: number, slot: number) => `color_${index}_
 const COLOR = /^#[0-9a-f]{6}$/i
 
 const isColor = (value: unknown): value is string => typeof value === 'string' && COLOR.test(value)
-/** none 的输出没写颜色时的占位（不画，也不进样式页）。 */
+/** none、background、paint 的输出没写颜色时的占位（它们没有单一颜色，也不进样式页）。 */
 const NONE_COLOR = '#808080'
 
 const isTitle = (value: unknown): value is string =>
@@ -186,10 +201,16 @@ function readBound(raw: unknown, field: string, where: string, record: Record<st
 /* oxlint-disable katana-i18n/no-cjk-literal -- note 是发给 Agent 的格式说明、不是界面文案（同 agent-guide.ts），不随界面语言变 */
 /** 按根着色、平移只对会画的输出有意义（none 不画）；以后加的会画的 kind 自动算进来。 */
 const DRAWN_KINDS: readonly OutputKind[] = OUTPUT_KINDS.filter((kind) => kind !== 'none')
-const COLOR_BY_KINDS = DRAWN_KINDS
+/** 这两种自己的值就是调色板的下标（涂背景、涂 K 线），不画线，没有 color，也不能 color_by。 */
+const PALETTE_KINDS: readonly OutputKind[] = ['background', 'paint']
+const COLOR_BY_KINDS = DRAWN_KINDS.filter((kind) => !PALETTE_KINDS.includes(kind))
+const COLORLESS_KINDS: readonly OutputKind[] = ['none', ...PALETTE_KINDS]
 
 /** shape、position、text 只对 marker 有意义。 */
 const MARKER_KINDS: readonly OutputKind[] = ['marker']
+
+/** opacity 只对 background 有意义（paint 涂的是 K 线本身，不带透明度）。 */
+const BACKGROUND_KINDS: readonly OutputKind[] = ['background']
 
 export const OUTPUT_WORDS: readonly OutputWord[] = [
   {
@@ -204,7 +225,10 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
   {
     name: 'kind',
     kinds: 'all',
-    note: `画法，${OUTPUT_KINDS.join('|')}（marker 在有值的那根上画一个标记，样子见 shape、position、text；none 不画、不进图例，只当数据给 fills 当边）`,
+    note:
+      `画法，${OUTPUT_KINDS.join('|')}（marker 在有值的那根上画一个标记，样子见 shape、position、text；none 不画、不进图例，只当数据给 fills 当边；` +
+      'background 按根涂主图的竖条底色，paint 按根给 K 线涂色，这两种的值是 colors 的下标，四舍五入取整，没有值或不在 colors 里的那根不涂，' +
+      '几个 background（paint）在同一根都有值时序号大的盖住序号小的，它们不进图例、没有 color）',
     read: (raw, { index }) =>
       OUTPUT_KINDS.includes(raw as OutputKind)
         ? { value: raw, problems: [] }
@@ -213,11 +237,11 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
   {
     name: 'color',
     kinds: 'all',
-    note: '颜色，#rrggbb（kind 是 none 时不用，可以不写）',
+    note: '颜色，#rrggbb（kind 是 none、background、paint 时不用，可以不写）',
     read: (raw, { index, outputs }) => {
       if (isColor(raw)) return { value: raw, problems: [] }
-      if (raw === undefined && (outputs[index] as { kind?: unknown } | undefined)?.kind === 'none')
-        return { value: NONE_COLOR, problems: [] }
+      const kind = (outputs[index] as { kind?: unknown } | undefined)?.kind
+      if (raw === undefined && COLORLESS_KINDS.includes(kind as OutputKind)) return { value: NONE_COLOR, problems: [] }
       return { problems: [t`输出 ${index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）`] }
     },
   },
@@ -242,11 +266,19 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
   },
   {
     name: 'colors',
-    kinds: COLOR_BY_KINDS,
-    note: `调色板（可不写，要和 color_by 一起给）：1 到 ${MAX_PALETTE} 个 #rrggbb 的颜色。每一色在图层设置的样式页里改（只重画、不重跑脚本）`,
+    kinds: DRAWN_KINDS,
+    note:
+      `调色板，1 到 ${MAX_PALETTE} 个 #rrggbb 的颜色。background、paint 必须给（自己的值就是下标）；别的 kind 可不写，要和 color_by 一起给。` +
+      '每一色在图层设置的样式页里改（只重画、不重跑脚本）',
     read: (raw, { index, outputs }) => {
-      if (raw === undefined) return { problems: [] }
-      if ((outputs[index] as { color_by?: unknown } | undefined)?.color_by === undefined)
+      const item = asRecord(outputs[index])
+      const own = PALETTE_KINDS.includes(item.kind as OutputKind)
+      if (raw === undefined) {
+        if (!own) return { problems: [] }
+        const kind = item.kind as string
+        return { problems: [t`输出 ${index} 的 kind 是 ${kind}，要给 colors（调色板，1 到 ${MAX_PALETTE} 个颜色）`] }
+      }
+      if (!own && item.color_by === undefined)
         return { problems: [t`输出 ${index} 给了 colors，还要给 color_by（按哪个槽的值取色）`] }
       if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_PALETTE || !raw.every(isColor))
         return { problems: [t`输出 ${index} 的 colors 要有 1 到 ${MAX_PALETTE} 个 #rrggbb 形式的颜色`] }
@@ -291,11 +323,27 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
           : { problems: [t`输出 ${index} 的 text 要是 1 到 ${MAX_TEXT} 个字的文字`] },
   },
   {
+    name: 'opacity',
+    kinds: BACKGROUND_KINDS,
+    note:
+      `背景的不透明度（可不写，默认 ${BACKGROUND_OPACITY}），0 到 1 的数：调色板的颜色按它合成半透明的竖条底色，` +
+      '背景铺满整块图，太实会盖住 K 线，所以默认很淡。paint 不带透明度',
+    read: (raw, { index, outputs }) => {
+      if (raw === undefined)
+        return asRecord(outputs[index]).kind === 'background'
+          ? { value: BACKGROUND_OPACITY, problems: [] }
+          : { problems: [] }
+      return typeof raw === 'number' && raw >= 0 && raw <= 1
+        ? { value: raw, problems: [] }
+        : { problems: [t`输出 ${index} 的 opacity 要是 0 到 1 的数（默认 ${BACKGROUND_OPACITY}）`] }
+    },
+  },
+  {
     name: 'offset',
     kinds: DRAWN_KINDS,
     note:
       `平移（可不写，默认 0），-${MAX_OFFSET} 到 ${MAX_OFFSET} 的整数：画的时候把这个输出整体往右（正）或往左（负）挪几根，不改脚本算的值；` +
-      '线类、柱类、圆点翻译成平移，marker 把每一根的位置加上它，挪出 K 线范围的丢掉；color_by 取挪之前那一根的颜色，跟着一起挪。' +
+      '线类、柱类、圆点翻译成平移，marker、background、paint 把每一根的位置加上它，挪出 K 线范围的丢掉；color_by 取挪之前那一根的颜色，跟着一起挪。' +
       '用途：枢轴高低点这类要等右边 N 根才能确认的标记，脚本只能在确认的那一根写值，写 offset: -N 就画回枢轴那一根（N 是确认要等的根数）；' +
       '一目均衡表的云往右挪写正数。offset 是常数，不能绑参数：脚本里的 N 来自参数时，参数改了要同时改 offset。fills 的两条边 offset 必须相同',
     read: (raw, { index }) =>
