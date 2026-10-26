@@ -2,7 +2,7 @@
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT）src/window/drawings/overlay/table.tsx，取自 28b5ede（2026-10-22）改写成 React：
 // 表格单元格的行内编辑框（盖在活动格上，字号、颜色、对齐跟表格一致）和插入、删除行列。按键：Tab / Shift+Tab 换格、Esc 取消、
 // 失焦确认；Enter 确认、Shift+Enter 换行照 lightweight-charts-drawing（取自 0291d9c）demo/demo.ts（OpenTrader 里 Enter 是格内换行，
-// 改字当场写进图形）。行列增删在 OpenTrader 走右键菜单，这里（右键菜单另有票）先放在编辑框上方一条小按钮。
+// 改字当场写进图形）。行列增删在 OpenTrader 走右键菜单，这里（右键菜单另有票）先放在编辑框下方一条小按钮（上方是选中编辑条）。
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { Button } from '../../ui/Button'
@@ -11,8 +11,6 @@ import type { TextEditEnd } from './drawing-text'
 
 /** 单元格里字离格边的距离：边线 1 + 内边距 8（图表包 table.ts 的 TABLE_BORDER、TABLE_PAD）。 */
 const INSET = 9
-/** 小按钮条的高度，放不进格子上方时放到格子下面。 */
-const BAR = 28
 
 export function DrawingTableEdit({
   edit,
@@ -59,7 +57,6 @@ export function DrawingTableEdit({
     }
   }
   const { box } = edit
-  const above = box.top >= BAR + 4
   // 点小按钮不让输入框失焦：先把格子里的字存下再做行列操作。
   const keepFocus = (event: PointerEvent) => event.preventDefault()
   const op = (name: TableOpName) => finish((typed) => onOp(typed, name))
@@ -91,7 +88,7 @@ export function DrawingTableEdit({
         className="kc-table-ops"
         role="toolbar"
         aria-label={t`表格行列`}
-        style={{ left: box.left, top: above ? box.top - BAR - 4 : box.top + box.height + 4 }}
+        style={{ left: box.left, top: box.top + box.height + 4 }}
         onPointerDown={keepFocus}
       >
         <Button size="sm" onClick={() => op('insert-column')}>{t`插入列`}</Button>
