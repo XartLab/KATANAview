@@ -1703,12 +1703,25 @@
 .kc-legend.is-pane {
   left: var(--space-2);
 }
-/* 开市状态（设置 › 状态栏）：绿点加字，跟在周期后面。 */
+/* 市场状态（设置 › 状态栏，#700）：灯加字，跟在周期后面。开盘绿；集合竞价、午休、盘后琥珀；休市灰。 */
 .kc-legend-market {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   color: var(--signal-green);
+}
+.kc-legend-market.is-auction,
+.kc-legend-market.is-break,
+.kc-legend-market.is-post {
+  color: var(--signal-amber);
+}
+.kc-legend-market.is-closed {
+  color: var(--ink-300);
+}
+/* 延迟行情（#700）：数据源声明了延迟才有，琥珀色的字，跟在市场状态后面。 */
+.kc-legend-delay {
+  color: var(--signal-amber);
+  white-space: nowrap;
 }
 /* 指标背景（设置 › 状态栏）：图例行底下垫一层图表底色（透明度在行上内联），行收成内容那么宽，不拉满整个图例；
    左边外扩一个内边距，字还停在没有背景时的位置。 */

@@ -92,7 +92,7 @@ const sub = (entries: readonly MenuEntry[], label: string): MenuEntry[] => {
 }
 
 describe('菜单的顺序与分组', () => {
-  it('从上到下：重置 ｜ 复制价格 ｜ 告警与交易 ｜ 锁定纵向光标 ｜ 图型 鼠标 转到日期 ｜ 对象树 模板 ｜ 删除 ｜ 克隆 导出 ｜ 设置', () => {
+  it('从上到下：重置 ｜ 复制价格 ｜ 告警与交易 ｜ 锁定纵向光标 ｜ 图型 鼠标 转到日期 ｜ 品种信息 对象树 模板 ｜ 删除 ｜ 克隆 导出 ｜ 设置', () => {
     const { ctx } = setup({ layers: [indicator('a'), indicator('b'), compare] })
     expect(outline(contextEntries(ctx, env()))).toEqual([
       '重置图表视图',
@@ -111,6 +111,7 @@ describe('菜单的顺序与分组', () => {
       '转到日期…',
       '存成回放模板…',
       '——',
+      '品种信息…',
       '对象树…',
       '模板',
       '——',
@@ -144,6 +145,15 @@ describe('菜单的顺序与分组', () => {
     expect(find(entries, '转到日期…').keys).toBe('Alt+G')
     expect(find(entries, '对象树…').keys).toBe('Alt+Shift+O')
     expect(find(entries, '设置…').keys).toBe('?')
+  })
+})
+
+describe('品种信息', () => {
+  it('打开品种信息窗；没选品种时灰掉', () => {
+    const { ctx, dialogs } = setup()
+    find(contextEntries(ctx, env()), '品种信息…').onSelect()
+    expect(dialogs).toEqual(['symbolInfo'])
+    expect(find(contextEntries(setup({ symbol: null }).ctx, env()), '品种信息…').disabled).toBe(true)
   })
 })
 

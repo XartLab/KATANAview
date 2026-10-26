@@ -319,6 +319,10 @@ msgstr "{where}.from 与 {where}.to 指向的两个输出，offset 要相同（�
 msgid "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
 msgstr "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
 
+#: src/panels/chart/symbol-info.ts
+msgid "{zone}（{offset}）"
+msgstr "{zone}（{offset}）"
+
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "「{0}」的新名字"
@@ -351,6 +355,10 @@ msgstr "1 位小数"
 #: src/shell/AlertSettingsPage.tsx
 msgid "10 秒后收起"
 msgstr "10 秒后收起"
+
+#: src/panels/chart/symbol-info.ts
+msgid "7×24 连续交易"
+msgstr "7×24 连续交易"
 
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
@@ -640,9 +648,17 @@ msgstr "买入"
 msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 msgstr "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 
+#: src/panels/chart/symbol-info.ts
+msgid "交易所"
+msgstr "交易所"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
 msgstr "交易所止损单"
+
+#: src/panels/chart/symbol-info.ts
+msgid "交易时段"
+msgstr "交易时段"
 
 #: src/panels/journal/TripsPage.tsx
 msgid "交易表"
@@ -665,6 +681,10 @@ msgstr "从文件导入"
 #: src/panels/journal/trips-columns.tsx
 msgid "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
 msgstr "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
+
+#: src/panels/chart/symbol-info.ts
+msgid "代码"
+msgstr "代码"
 
 #. placeholder {0}: entry.path
 #: src/panels/run-center/RunCenterBody.tsx
@@ -733,6 +753,11 @@ msgstr "价格的颜色"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "价格范围"
 msgstr "价格范围"
+
+#: src/panels/chart/market-status.ts
+#: src/panels/chart/symbol-info.ts
+msgid "休市"
+msgstr "休市"
 
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算"
@@ -866,6 +891,7 @@ msgid "全部线的颜色"
 msgstr "全部线的颜色"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/chart/SymbolInfoDialog.tsx
 msgid "关闭"
 msgstr "关闭"
 
@@ -904,6 +930,10 @@ msgstr "最大浮亏"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "最大浮盈"
 msgstr "最大浮盈"
+
+#: src/panels/chart/symbol-info.ts
+msgid "最小变动价位"
+msgstr "最小变动价位"
 
 #: src/panels/tape/tape-summary.ts
 msgid "最近 {count} 笔，最新的在前：{list}"
@@ -1043,6 +1073,11 @@ msgstr "十六进制颜色"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "千年"
 msgstr "千年"
+
+#: src/panels/chart/market-status.ts
+#: src/panels/chart/symbol-info.ts
+msgid "午休"
+msgstr "午休"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -1207,6 +1242,10 @@ msgstr "右标签"
 msgid "右端"
 msgstr "右端"
 
+#: src/panels/chart/symbol-info.ts
+msgid "合约乘数"
+msgstr "合约乘数"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
@@ -1238,6 +1277,10 @@ msgstr "名字不超过 {MAX_TAG_NAME} 个字"
 #: src/analysis/script/library.ts
 msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
 msgstr "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
+
+#: src/panels/chart/symbol-info.ts
+msgid "名称"
+msgstr "名称"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "向上延长"
@@ -1282,6 +1325,19 @@ msgstr "周期"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "品种"
 msgstr "品种"
+
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "品种信息"
+msgstr "品种信息"
+
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "品种的数据源未连接，连上后显示品种信息。"
+msgstr "品种的数据源未连接，连上后显示品种信息。"
+
+#. placeholder {0}: resolved.message
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "品种目录没有取到：{0}"
+msgstr "品种目录没有取到：{0}"
 
 #: src/analysis/cite-source.ts
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
@@ -1698,6 +1754,16 @@ msgstr "币种"
 msgid "市价"
 msgstr "市价"
 
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/chart/market-status.ts
+msgid "市场状态：{0}（7×24 交易）"
+msgstr "市场状态：{0}（7×24 交易）"
+
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/chart/market-status.ts
+msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
+msgstr "市场状态：{0}（按交易所的交易时段与休市日历）"
+
 #. placeholder {0}: i + 1
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽倍数 #{0}"
@@ -1735,6 +1801,14 @@ msgstr "平均高低跳数"
 msgid "底板颜色"
 msgstr "底板颜色"
 
+#: src/panels/chart/market-status.ts
+msgid "延迟 {minutes} 分钟"
+msgstr "延迟 {minutes} 分钟"
+
+#: src/panels/chart/market-status.ts
+msgid "延迟 {seconds} 秒"
+msgstr "延迟 {seconds} 秒"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "延长"
@@ -1764,9 +1838,17 @@ msgstr "开仓均价"
 msgid "开收柱"
 msgstr "开收柱"
 
+#: src/panels/chart/market-status.ts
+msgid "开盘"
+msgstr "开盘"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "开盘价"
 msgstr "开盘价"
+
+#: src/panels/chart/symbol-info.ts
+msgid "开盘集合竞价"
+msgstr "开盘集合竞价"
 
 #. placeholder {0}: light.text
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2009,6 +2091,10 @@ msgstr "搜索快捷键"
 msgid "收盘价"
 msgstr "收盘价"
 
+#: src/panels/chart/symbol-info.ts
+msgid "收盘集合竞价"
+msgstr "收盘集合竞价"
+
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "收藏条菜单"
 msgstr "收藏条菜单"
@@ -2074,9 +2160,14 @@ msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K
 msgid "数据时点"
 msgstr "数据时点"
 
+#: src/panels/chart/symbol-info.ts
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
 msgstr "数据源"
+
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "数据源里没有这个品种。"
+msgstr "数据源里没有这个品种。"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "数据集来源"
@@ -2204,6 +2295,10 @@ msgstr "日"
 msgid "日期/时间范围"
 msgstr "日期/时间范围"
 
+#: src/panels/chart/symbol-info.ts
+msgid "时区"
+msgstr "时区"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "时间"
 msgstr "时间"
@@ -2243,6 +2338,10 @@ msgstr "月"
 msgid "有"
 msgstr "有"
 
+#: src/panels/chart/symbol-info.ts
+msgid "未知"
+msgstr "未知"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "未运行"
 msgstr "未运行"
@@ -2258,6 +2357,10 @@ msgstr "未连接本机服务，不能下单。"
 #: src/panels/chart/object-rows.ts
 msgid "未选品种"
 msgstr "未选品种"
+
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "未选品种。"
+msgstr "未选品种。"
 
 #: src/connections/engine.ts
 msgid "未配置"
@@ -2613,6 +2716,10 @@ msgstr "正在读…"
 msgid "正在读取…"
 msgstr "正在读取…"
 
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "正在读取品种目录…"
+msgstr "正在读取品种目录…"
+
 #. placeholder {0}: view.url
 #: src/connections/engine.ts
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
@@ -2861,6 +2968,14 @@ msgstr "皮尔逊 R"
 msgid "盈亏减同币种手续费（{0}）"
 msgstr "盈亏减同币种手续费（{0}）"
 
+#: src/panels/chart/market-status.ts
+msgid "盘后"
+msgstr "盘后"
+
+#: src/panels/chart/symbol-info.ts
+msgid "盘后固定价格交易"
+msgstr "盘后固定价格交易"
+
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "直方图框"
 msgstr "直方图框"
@@ -2999,6 +3114,7 @@ msgid "箭头"
 msgstr "箭头"
 
 #: src/panels/chart/FontIconPicker.tsx
+#: src/panels/chart/symbol-info.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
 msgstr "类型"
@@ -3660,6 +3776,10 @@ msgstr "这一笔的剧本"
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 msgstr "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
+msgstr "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "这个工作区里还没有图表，先开一张图再加。"
@@ -3711,6 +3831,10 @@ msgstr "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续
 #: src/shell/CustomSourceEditor.tsx
 msgid "连不上本机服务"
 msgstr "连不上本机服务"
+
+#: src/panels/chart/symbol-info.ts
+msgid "连续竞价"
+msgstr "连续竞价"
 
 #: src/ui/use-badge-names.ts
 msgid "退市风险警示"
@@ -3827,6 +3951,10 @@ msgstr "隐藏"
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "隐藏收藏条"
 msgstr "隐藏收藏条"
+
+#: src/panels/chart/market-status.ts
+msgid "集合竞价"
+msgstr "集合竞价"
 
 #: src/ui/Cite.tsx
 msgid "非官方"

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
-import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eraser, Eye, Info, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
 import {
   Fragment,
   useCallback,
@@ -63,7 +63,7 @@ import { useChartZone } from '../kit/chart-zone'
 import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
-import { parseSymbolRef, tradesRoundTheClock, type Instrument } from '@katanaview/market'
+import { parseSymbolRef, tradesRoundTheClock, type Instrument, type MarketStatus } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import {
@@ -109,6 +109,8 @@ import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor,
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
 import { chartSummary } from './chart-summary'
 import { useReadoutMode } from './use-readout-mode'
+import { useMarketStatus } from './use-market-status'
+import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from './market-status'
 import type { ReadoutMove } from './readout-mode'
 import { indicatorBackground, legendItems, legendTitle } from './status-line'
 import { layerDef, studySpecs } from './studies'
@@ -443,15 +445,36 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
 }
 
 /**
- * 图例里的开市状态：圆点加「开市」。TradingView 的开市状态是品种名后面的一个小图标，悬停写状态（2026-10-15 在 cn.tradingview.com 看到，
- * 图标的具体样子与位置待核对），这里用 StatusLED 的绿点加文字，放在周期后面。open 由图表主体算：数据源连着、不在回放里、品种确定 7×24。
+ * 图例里的市场状态（#700）：StatusLED 加「开盘 / 集合竞价 / 午休 / 盘后 / 休市」，放在周期后面。照 TradingView 状态行品种名后的市场状态小标
+ * （2026-10-15 在 cn.tradingview.com 看到，悬停写状态；图标的具体样子与位置待核对）。状态由市场包按交易所日历与时段算（marketStatusOf），
+ * 只在数据源连着、不在回放里时算；不知道（交易所没有规则、又不是 7×24）时不写。
  */
-function LegendMarketStatus({ open }: { open: boolean }) {
-  if (!open) return null
+function LegendMarketStatus({ status, instrument }: { status: MarketStatus | null; instrument: Instrument | null }) {
+  if (status === null || instrument === null) return null
+  const name = marketStatusName(status)
   return (
-    <span className="kc-legend-market" title="市场开市中（7×24 交易）">
-      <Led state="ok" label="开市" />
-      开市
+    <span
+      className={`kc-legend-market is-${status}`}
+      title={marketStatusTitle(status, tradesRoundTheClock(instrument))}
+      data-market-status={status}
+    >
+      <Led state={MARKET_STATUS_LED[status]} label={name} />
+      {name}
+    </span>
+  )
+}
+
+/**
+ * 延迟行情的标记（#700）：数据源随品种声明了延迟（Instrument.delaySeconds）时写「延迟 N 分钟」，没声明什么也不写。
+ * 照 TradingView 状态行的延迟数据标记（「D」图标、悬停写 Data is delayed，库文档 Legend 页，按对齐表 6.89 的转述，待核对）；我们直接写字。
+ * 跟市场状态不同，它不受「开市状态」开关管：看的是不是实时的数，不能藏。
+ */
+function LegendDelay({ instrument, live }: { instrument: Instrument | null; live: boolean }) {
+  const text = live && instrument ? quoteDelayText(instrument.delaySeconds) : null
+  if (text === null) return null
+  return (
+    <span className="kc-legend-delay" title={text}>
+      {text}
     </span>
   )
 }
@@ -637,15 +660,15 @@ function Legend({
   right,
   folded,
   compares,
-  marketOpen,
+  marketStatus,
   rootRef,
 }: {
   ctx: PanelContext
   instrument: Instrument | null
   values: LegendValues | null
   live: boolean
-  /** 品种现在确定在开市（数据源连着、不在回放里、品种 7×24）：开市状态只在这时写。 */
-  marketOpen: boolean
+  /** 品种现在的市场状态（数据源连着、不在回放里时按交易所时段算；不知道是 null）：开市状态开着才写。 */
+  marketStatus: MarketStatus | null
   left: number
   right: number
   folded: boolean
@@ -681,7 +704,8 @@ function Legend({
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} instrument={instrument} />
         <LegendInterval ctx={ctx} />
-        {items.marketStatus && <LegendMarketStatus open={marketOpen} />}
+        {items.marketStatus && <LegendMarketStatus status={marketStatus} instrument={instrument} />}
+        <LegendDelay instrument={instrument} live={live} />
         {/* 没选品种就只有「未选品种 · 5m」：没有数可读，不摆一排「开— 高— 低— 收—」（#352 评审）。 */}
         {instance.symbol !== null && (
           <LegendValues>
@@ -711,6 +735,18 @@ function Legend({
         )}
         {/* 照 OpenMarket 的品种图例齿轮：悬停出现，点开这张图的设置（单图配色在「样式」页）。 */}
         <span className="kc-legend-actions">
+          {/* 品种信息（#700）：照 TradingView 图例上品种行的「Symbol info」（悬停出的更多菜单里，位置待核对），这里跟齿轮并排放一个 i。 */}
+          {instance.symbol !== null && (
+            <button
+              type="button"
+              className="k-icon-btn"
+              aria-label="品种信息"
+              title="品种信息"
+              onClick={() => ctx.openPanelDialog('symbolInfo')}
+            >
+              <Info />
+            </button>
+          )}
           <button
             type="button"
             className="k-icon-btn"
@@ -877,14 +913,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     plotName ? chartSummary(plotName.code, timeframeLabel(ctx), latestBar, live) : '',
     1000,
   )
-  // 开市状态只写能确定的：数据源连着（status.live）、不在回放里（回放走的是历史）、品种全天候交易（品种规则还没有，见 tradesRoundTheClock）。
-  const marketOpen =
-    live &&
-    ready?.source.replay !== true &&
-    status?.state === 'ready' &&
-    status.live &&
-    grid !== null &&
-    tradesRoundTheClock(grid)
+  // 市场状态只在能确定的时候算：数据源连着（status.live）、不在回放里（回放走的是历史）；时刻用数据源的时钟（测试车道拨的时间也走它）。
+  const statusClock =
+    live && ready?.source.replay !== true && status?.state === 'ready' && status.live
+      ? (ready?.source.now ?? null)
+      : null
+  const marketStatus = useMarketStatus(grid, statusClock)
   const chart = () => liveCharts.get(instance.id)
   const readout = useReadoutMode(instance.id, instance.symbol, live, legendSeen)
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
@@ -1123,7 +1157,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 rootRef={setLegendRoot}
                 folded={panes[0]?.collapsed === true}
                 compares={compareInfo}
-                marketOpen={marketOpen}
+                marketStatus={marketStatus}
               />
               {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
               <ChartHover

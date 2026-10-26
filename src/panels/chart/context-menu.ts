@@ -141,6 +141,13 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
       },
     ],
     [
+      // 品种信息（#700）：照 TradingView 图上右键菜单与图例的 Symbol info（入口位置待核对）。
+      {
+        type: 'item',
+        label: '品种信息…',
+        disabled: ctx.instance.symbol === null,
+        onSelect: () => ctx.openPanelDialog('symbolInfo'),
+      },
       {
         type: 'item',
         label: '对象树…',
