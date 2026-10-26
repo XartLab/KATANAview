@@ -7,9 +7,11 @@ import { chart, expect, openAndConnect, test } from './journeys/app'
 
 const chatInput = (page: Page) => page.getByRole('textbox', { name: '给 Agent 的话' })
 const chartMenu = (page: Page) => page.getByRole('menu', { name: '图表菜单' })
-/** 对话、交易表、日志都加在图表同一格里叠成标签：回到图表那一页（标签里不是这几个的第一个）。 */
+/** 对话、交易表、日志都加在图表同一格里叠成标签：回到图表那一页（这一格的标签里不是这几个的第一个；别的格子的标签不算）。 */
 const showChart = (page: Page) =>
   page
+    .getByRole('tablist')
+    .filter({ has: page.getByRole('tab', { name: /^(会话|交易|日志)/ }) })
     .getByRole('tab')
     .filter({ hasNotText: /^(会话|交易|日志)/ })
     .first()
