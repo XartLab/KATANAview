@@ -20,6 +20,7 @@ export const HOTKEY_CATEGORIES = {
   dom: '市场深度',
   heatmap: '热力图',
   table: '表格',
+  request: 'Agent 提问卡',
 } as const
 export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
 
@@ -32,6 +33,7 @@ export const HOTKEY_SCOPES = {
   tape: '磁带面板',
   dom: '市场深度面板',
   heatmap: '热力图面板',
+  request: 'Agent 提问卡',
 } as const
 export type HotkeyScope = keyof typeof HOTKEY_SCOPES
 
@@ -53,6 +55,10 @@ const WORKSPACE_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
  */
 const FAVORITE_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const
 
+// Agent 提问卡（#1071）：卡本身有焦点（不在它的输入框里）时，字母选第几个选项、回车回答选中的那个。
+// 选项最多 8 个键（A–H），多出来的选项只能点。照 Kobra 的 question-card 的 A/B/C 键位（kobra.systems/components/question-card，2026-10-26 实测）。
+const REQUEST_CHOICES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] as const
+
 export const HOTKEYS = [
   // 全局
   ...WORKSPACE_DIGITS.map(
@@ -67,8 +73,14 @@ export const HOTKEYS = [
   ),
   { id: 'workspace.next', name: '下一个工作区', category: 'global', scope: 'global', keys: ['Ctrl+Tab'] },
   { id: 'workspace.previous', name: '上一个工作区', category: 'global', scope: 'global', keys: ['Ctrl+Shift+Tab'] },
+  // 打开「设置 › 快捷键」页（#698）：照 TradingView 的 Ctrl+/ 打开 Keyboard shortcuts，但不另做列表窗，直接落在我们已有的快捷键页（可搜、可改键）。
+  // 图上的裸 `/`（chart.indicators）不带修饰键，两者按键事件不同，互不抢。
+  { id: 'app.shortcuts', name: '快捷键列表', category: 'global', scope: 'global', keys: ['Mod+/'] },
 
   // 图表：视图
+  // 撤销、重做（#696，照 TradingView 的 Ctrl+Z / Ctrl+Y；Ctrl+Shift+Z 是很多编辑器的重做，一并认）
+  { id: 'chart.undo', name: '撤销', category: 'chart', scope: 'chart', keys: ['Mod+Z'] },
+  { id: 'chart.redo', name: '重做', category: 'chart', scope: 'chart', keys: ['Mod+Y', 'Mod+Shift+Z'] },
   { id: 'chart.scrollLeft', name: '向左滚动 1 根', category: 'chart', scope: 'chart', keys: ['ArrowLeft'] },
   { id: 'chart.scrollRight', name: '向右滚动 1 根', category: 'chart', scope: 'chart', keys: ['ArrowRight'] },
   { id: 'chart.scrollLeftFar', name: '向左滚动 10 根', category: 'chart', scope: 'chart', keys: ['Alt+ArrowLeft'] },
@@ -229,6 +241,19 @@ export const HOTKEYS = [
     scope: 'table',
     keys: ['Shift+F10', 'ContextMenu'],
   },
+
+  // Agent 提问卡
+  ...REQUEST_CHOICES.map(
+    (letter, index) =>
+      ({
+        id: `request.choose.${index + 1}`,
+        name: `选第 ${index + 1} 个选项`,
+        category: 'request',
+        scope: 'request',
+        keys: [letter],
+      }) as const,
+  ),
+  { id: 'request.confirm', name: '回答选中的选项', category: 'request', scope: 'request', keys: ['Enter'] },
 ] as const satisfies readonly HotkeyDef[]
 
 export type HotkeyId = (typeof HOTKEYS)[number]['id']

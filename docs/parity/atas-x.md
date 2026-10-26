@@ -16,7 +16,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
 | 3. Indicators（指标，逐个列出） | 331 | 38 | 37 | 222 | 34 | 0 |
-| 4. Drawing objects（绘图对象） | 69 | 10 | 26 | 33 | 0 | 0 |
+| 4. Drawing objects（绘图对象） | 69 | 11 | 27 | 31 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **232** | **193** | **364** | **191** | **2** |
+| **合计** | **982** | **233** | **194** | **362** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -647,13 +647,13 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Global | 全局对象（同品种所有图表共享；存入快照） | 没有 | 没有绘图；联动组菜单有「组内同步：绘图」（注明有绘图后生效），没人读 | [#694] | [KB-domgmt]; [CL-709] |
+| 1 | Global | 全局对象（同品种所有图表共享；存入快照） | 部分 | 绘图栏「同步绘图」的布局内 / 全局同步让同品种的图共用全部画图；没有单个绘图的 Global 开关 | [#694] | [KB-domgmt]; [CL-709] |
 | 2 | Locked | 锁定 | 没有 | 有入口：绘图栏「锁定全部绘图」按钮（`lockDrawings`），没有绘图可锁 | [#691] | [KB-domgmt] |
 | 3 | Hidden | 隐藏 | 没有 | 有入口：绘图栏「隐藏 › 隐藏绘图」、Ctrl+Alt+H；同一菜单的「隐藏指标」是真生效的 | [#691] | [KB-domgmt] |
 | 4 | Delete Selected / Delete All | 删除选中/全部 | 没有 | 有入口：绘图栏「清除 › 删除全部绘图」，置灰（0）；图上右键的「删除 N 个绘图」要等绘图画得出来才有 | [#691] | [KB-domgmt] |
 | 5 | Select All / Remove Selection | 全选/取消选择 | 没有 | 没有 | [#896] | [KB-domgmt] |
 | 6 | Copy All / Copy Selected / Paste | 复制粘贴（7.0.9 可粘贴到下方指标面板） | 没有 | 没有 | [#896] | [KB-domgmt]; [CL-709] |
-| 7 | Undo | 撤销 | 没有 | 没有 | [#696] | [KB-domgmt] |
+| 7 | Undo | 撤销 | 有 | 图表 Ctrl+Z 撤销、Ctrl+Y 重做（顶栏也有按钮）：画图、指标、设置的改动，每张图一份历史 | [#696] | [KB-domgmt] |
 | 8 | Common visual settings (Color, Style, Width, behind chart) | 通用外观（置于图表之后） | 没有 | 没有对象设置 | [#692] | [KB-domgmt] |
 | 9 | Save As Default / Reset / Remove / OK | 设为默认等（对象设置窗按钮） | 没有 | 没有对象设置窗 | [#692] | [KB-domgmt] |
 | 10 | Objects List window | 对象列表（Select All、Remove Selection、Delete Selected、Delete All） | 部分 | 图表 › 对象树（Alt+Shift+O）与目录「对象树」面板逐个列出绘图，能隐藏、锁定、删除（#633）；没有全选、批量删除 | [#896] | [KB-domgmt]; [KB-chartwin] |

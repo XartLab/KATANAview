@@ -167,6 +167,7 @@ export type {
   VolumeProfileStyle,
 } from './drawings/types'
 export { cacheImage, setImageReader, type LoadedImage } from './drawings/kinds/images'
+export { isAnchorable } from './drawings/interact/anchor'
 export { tableNextCell, type TableCellRef, type TableUi } from './drawings/kinds/table'
 export type { NewDrawing } from './drawings/types'
 export {
