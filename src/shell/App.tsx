@@ -8,7 +8,7 @@ import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
 import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
 import type { ShellDialog } from '../panels/kit/types'
-import { panelName } from '../panels/registry'
+import { MENU_CATALOG, panelName } from '../panels/registry'
 import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { MAX_WORKSPACES } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
@@ -103,7 +103,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         工作区不存在
       </div>
     )
-  const catalog = catalogFor(workspace.market)
+  const catalog = catalogFor(workspace.market, MENU_CATALOG)
   const createTab = () => {
     const id = controller.createWorkspace(`ws-${crypto.randomUUID()}`)
     if (id) go(id)

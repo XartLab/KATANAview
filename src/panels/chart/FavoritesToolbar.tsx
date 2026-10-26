@@ -16,12 +16,15 @@ import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { PanelContext } from '../kit/types'
-import { ALL_DRAWING_TOOLS } from './drawings'
+import { visibleTools } from './drawings'
 import { set } from './shared'
 import { ToolIcon } from './ToolIcon'
 
 type Pos = { left: number; top: number }
 type Armed = { tool: string } | null
+
+/** 收藏条只放绘图栏上列着的工具：正式构建里还画不了的不出（#722；收藏设置本身不删）。 */
+const STRIP_TOOLS = visibleTools(import.meta.env.PROD).flatMap((group) => group.tools)
 
 export function FavoritesToolbar({
   ctx,
@@ -43,7 +46,7 @@ export function FavoritesToolbar({
   const drag = useRef<{ dx: number; dy: number; area: DOMRect; w: number; h: number; pos: Pos } | null>(null)
 
   const tools = (ctx.settings.drawingFavorites as string[]).flatMap((id) =>
-    ALL_DRAWING_TOOLS.filter((tool) => tool.id === id),
+    STRIP_TOOLS.filter((tool) => tool.id === id),
   )
   if (ctx.settings.showFavoritesStrip !== true || tools.length === 0) return null
 

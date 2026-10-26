@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { findOverlaySpec } from '@katanaview/chart'
-import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, placementHint, toolIcon } from './drawings'
+import {
+  ALL_DRAWING_TOOLS,
+  CURSOR_GROUP,
+  DRAWING_GROUPS,
+  MEASURE_GROUP,
+  placementHint,
+  toolIcon,
+  visibleTools,
+} from './drawings'
 
 // 绘图栏的清单（#1037）：每个有 kind 的工具都是引擎里有的种类，id 不重复，一个 kind 只出现一次，
 // 手绘（按住画）与变长折线（双击结束）只许是画笔、荧光笔、折线、路径、Ghost feed 这五种（#1056）；文字、图片、表格由 #1038 的行内编辑框与对话框接，只许在「文本」组里。
@@ -72,5 +80,21 @@ describe('绘图栏清单', () => {
       expect(new Set(titles).size, group.id).toBe(titles.length)
       for (const tool of group.tools) expect(toolIcon(tool.id), tool.id).toBeTruthy()
     }
+  })
+})
+
+describe('绘图栏列哪些工具（#722）', () => {
+  it('正式构建每个工具都有 kind，不留空组；画得了的一个不少', () => {
+    const prod = visibleTools(true)
+    const tools = prod.flatMap((group) => group.tools)
+    for (const tool of tools) expect(tool.kind, tool.id).toBeDefined()
+    for (const group of prod) expect(group.tools.length, group.id).toBeGreaterThan(0)
+    expect(tools.map((tool) => tool.id)).toEqual(withKind.map((tool) => tool.id))
+  })
+
+  it('开发构建照旧全列，含没有 kind 的工具（菜单里标「未实装」）', () => {
+    const dev = visibleTools(false)
+    expect(dev.map((group) => group.id)).toEqual([...DRAWING_GROUPS, MEASURE_GROUP].map((group) => group.id))
+    expect(dev.flatMap((group) => group.tools).some((tool) => !tool.kind)).toBe(true)
   })
 })

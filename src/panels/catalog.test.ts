@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { CATALOG, CATALOG_ITEMS, catalogFor, type CatalogEntry } from './catalog'
+import { CATALOG, CATALOG_ITEMS, catalogFor, visibleCatalog, type CatalogEntry, type CatalogItem } from './catalog'
+import { isBuilt } from './registry'
 
 const names = (entries: readonly CatalogEntry[]): string[] =>
   entries.flatMap((entry) =>
@@ -9,6 +10,11 @@ const names = (entries: readonly CatalogEntry[]): string[] =>
       : entry.type === 'group'
         ? [`${entry.name} ›`, ...names(entry.entries)]
         : ['—'],
+  )
+
+const items = (entries: readonly CatalogEntry[]): CatalogItem[] =>
+  entries.flatMap((entry) =>
+    entry.type === 'item' ? [entry.item] : entry.type === 'group' ? items(entry.entries) : [],
   )
 
 describe('新面板目录', () => {
@@ -64,5 +70,24 @@ describe('新面板目录', () => {
         if (entry.type === 'separator') expect(entries[index + 1]?.type).not.toBe('separator')
       })
     }
+  })
+
+  it('正式构建只列已实装的面板，裁剪后不留空分组和多余分隔线（#722）', () => {
+    const prod = visibleCatalog(true, isBuilt)
+    expect(items(prod).length).toBeGreaterThan(0)
+    for (const item of items(prod)) expect(isBuilt(item.kind), item.kind).toBe(true)
+    expect(prod[0].type).not.toBe('separator')
+    expect(prod[prod.length - 1].type).not.toBe('separator')
+    const emptyGroups = (entries: readonly CatalogEntry[]): string[] =>
+      entries.flatMap((entry) =>
+        entry.type === 'group' ? (entry.entries.length ? emptyGroups(entry.entries) : [entry.name]) : [],
+      )
+    expect(emptyGroups(prod)).toEqual([])
+  })
+
+  it('开发构建照旧全列，含未实装的面板（菜单里标「未实装」）', () => {
+    const dev = visibleCatalog(false, isBuilt)
+    expect(names(dev)).toEqual(names(CATALOG))
+    expect(items(dev).some((item) => !isBuilt(item.kind))).toBe(true)
   })
 })

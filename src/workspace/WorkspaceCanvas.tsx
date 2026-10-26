@@ -9,7 +9,7 @@ import { TemplatesDialog } from '../panels/kit/TemplatesDialog'
 import { emptyBook } from '../panels/kit/templates'
 import { PanelToolbar } from '../panels/kit/PanelToolbar'
 import type { PanelContext, PanelInstance, ShellDialog } from '../panels/kit/types'
-import { isBuilt, panelName, specFor } from '../panels/registry'
+import { isBuilt, MENU_CATALOG, panelName, specFor } from '../panels/registry'
 import { splitterTuning } from '../styles/motion'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import {
@@ -288,7 +288,7 @@ export function WorkspaceCanvas({
   // 试穿中 Agent 新加或改过的面板（决策记录 0037）：所在的格子带标记。
   const marked = useSelector(controller.store, (state) => state.trial?.marked ?? NO_MARKS)
   const { layout } = workspace
-  const catalog = catalogFor(workspace.market)
+  const catalog = catalogFor(workspace.market, MENU_CATALOG)
 
   useEffect(() => {
     const element = mainRef.current

@@ -33,7 +33,7 @@ import { canvasFields, gridFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
 import { chartTypeEntries } from './chart-type-menu'
 import { goToDateEntry, NO_DATA } from './context-menu'
-import { ALL_DRAWING_TOOLS } from './drawings'
+import { visibleTools } from './drawings'
 import { DrawingSettingsDialog } from './DrawingSettingsDialog'
 import { GoToDateDialog } from './GoToDateDialog'
 import { IndicatorDialog } from './IndicatorDialog'
@@ -855,7 +855,10 @@ const fields: FieldSpec[] = [
     tab: 'drawing',
     type: 'multi',
     default: [],
-    options: ALL_DRAWING_TOOLS.map((tool) => [tool.id, tool.name] as const),
+    // 正式构建不列还画不了的工具（#722）。
+    options: visibleTools(import.meta.env.PROD)
+      .flatMap((group) => group.tools)
+      .map((tool) => [tool.id, tool.name] as const),
   },
 ]
 
