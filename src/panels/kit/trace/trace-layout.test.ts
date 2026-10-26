@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { axisTicks, flattenSpans, formatDuration, growAxis, summarize, tickLabel, traceDomain } from './trace-layout'
+import {
+  axisTicks,
+  flattenSpans,
+  formatDuration,
+  growAxis,
+  labelSide,
+  summarize,
+  tickLabel,
+  traceDomain,
+} from './trace-layout'
 import type { TraceSpan } from './trace-spans'
 
 const span = (id: string, patch: Partial<TraceSpan> = {}): TraceSpan => ({
@@ -76,5 +85,15 @@ describe('时间线版面', () => {
     const spans = [span('m', { kind: 'model', startedAt: 0, endedAt: 500 }), span('a'), span('b', { status: 'failed' })]
     expect(summarize(spans, 9999)).toEqual({ duration: 2000, models: 1, tools: 2, errors: 1 })
     expect(summarize([], 1)).toEqual({ duration: null, models: 0, tools: 0, errors: 0 })
+  })
+
+  it('时长读数：右边放得下在右边；放不下画在条里面（靠右），不翻到左边；条也太短才翻到左边', () => {
+    expect(labelSide(10, 30, 4)).toBe('right')
+    // 长条顶到右边界：读数在条里面，不被读成开始时间。
+    expect(labelSide(30, 95, 4)).toBe('inside')
+    expect(labelSide(85, 100, 4)).toBe('left')
+    // 字越多越早放不下：失败条的「847ms · 失败」。
+    expect(labelSide(50, 80, 4)).toBe('right')
+    expect(labelSide(20, 80, 11)).toBe('inside')
   })
 })

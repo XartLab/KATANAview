@@ -115,3 +115,21 @@ export function summarize(spans: readonly TraceSpan[], now: number): TraceSummar
     errors: spans.filter((span) => span.status === 'failed').length,
   }
 }
+
+export type LabelSide = 'right' | 'inside' | 'left'
+
+/** 读数一个字符大约占的宽度与左右留白（px，mono 10px）；时轴最窄时一条车道约 208px（行最小 360 减左列 144 与边距 8）。 */
+const LABEL_CHAR_PX = 6.5
+const LABEL_PAD_PX = 12
+const MIN_LANE_PX = 208
+
+/**
+ * 条的时长读数画在哪（#1068）：右边放得下就在条右边；放不下就画在条里面（靠右）——翻到左边会被读成开始时间；
+ * 条也短得放不下才翻到左边。startPct / stopPct 是条在时轴上的百分比位置，chars 是读数的字数。按最窄的车道估，宁可早翻。
+ */
+export function labelSide(startPct: number, stopPct: number, chars: number): LabelSide {
+  const need = ((chars * LABEL_CHAR_PX + LABEL_PAD_PX) / MIN_LANE_PX) * 100
+  if (100 - stopPct >= need) return 'right'
+  if (stopPct - startPct >= need) return 'inside'
+  return 'left'
+}

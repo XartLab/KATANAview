@@ -4,7 +4,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronRight } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { TraceDetail } from './TraceDetail'
-import { formatDuration, spanEnd, type TraceRowModel } from './trace-layout'
+import { formatDuration, labelSide, spanEnd, type TraceRowModel } from './trace-layout'
 
 // 时间线的一行（#1068）：左列是树（展开箭头、名字、来源灰字），右列是时间轴上的一条（点开详情）。行 32px，条 16px、子级 12px，
 // 模型 series-1、工具 ink-300、等待点阵、失败 signal-red；父到子的交接线 line-200。尺寸与状态色取自规格 #1067，
@@ -40,8 +40,7 @@ export function TraceRow({
   const state = span.status === 'running' ? t`进行中` : span.status === 'failed' ? t`失败` : t`完成`
   const duration = timed ? formatDuration(end - span.startedAt!) : null
   const label = duration === null ? null : span.status === 'failed' ? `${duration} · ${state}` : duration
-  // 条靠近右边界时，读数写在条的左边，免得挤出去。
-  const flip = stop > 78
+  const side = labelSide(start, stop, label?.length ?? 0)
   const barLabel = duration === null ? t`${name}，${state}，无时间` : t`${name}，${state}，${duration}`
   return (
     <div
@@ -85,9 +84,11 @@ export function TraceRow({
                 style={{ left: `${start}%`, width: `${width}%` }}
               />
               <span
-                className={`kc-trace-label${flip ? ' is-flipped' : ''}`}
+                className={`kc-trace-label is-${side}`}
                 aria-hidden="true"
-                style={flip ? { right: `${100 - start}%` } : { left: `${stop}%` }}
+                style={
+                  side === 'right' ? { left: `${stop}%` } : { right: `${100 - (side === 'inside' ? stop : start)}%` }
+                }
               >
                 {label}
               </span>

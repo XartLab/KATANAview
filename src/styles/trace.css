@@ -217,11 +217,16 @@
   top: 10px;
   line-height: 12px;
 }
-.kc-trace-label.is-flipped {
+.kc-trace-label.is-left {
   text-align: right;
-  transform: none;
 }
-.kc-trace-row[data-status='failed'] .kc-trace-label {
+/* 画在条里面：字色取深底（bg-000），在模型橙、工具灰、失败红上都有 5:1 以上的对比度。 */
+.kc-trace-label.is-inside {
+  color: var(--bg-000);
+  text-align: right;
+}
+.kc-trace-row[data-status='failed'] .kc-trace-label.is-right,
+.kc-trace-row[data-status='failed'] .kc-trace-label.is-left {
   color: var(--signal-red);
 }
 .kc-trace-notime {
