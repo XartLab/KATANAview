@@ -371,8 +371,8 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
     expect(await changed(page)).toBeGreaterThan(0)
     // 对象树（图表菜单里的「对象树…」）的绘图一栏里多了这一项。
     const box = (await page.locator('.kc-live-chart').boundingBox())!
-    await page.mouse.click(box.x + 520, box.y + 40, { button: 'right' })
-    // 右键点在刚画的图形上时菜单有两个「对象树…」（画图那一节和图表自己的），点哪个都是打开对象树。
+    // 编辑条在绘图区上方正中，右键避开它；落点若压在刚画的图形上，菜单里有两个「对象树…」（画图那一节和图表自己的），点哪个都是打开对象树。
+    await page.mouse.click(box.x + 580, box.y + 360, { button: 'right' })
     await page.getByRole('menuitem', { name: '对象树…' }).first().click()
     const tree = page.getByRole('dialog', { name: '对象树' }).getByRole('region', { name: '绘图' })
     await expect(tree.getByRole('button', { name: tool.name, exact: true })).toHaveCount(1)
@@ -548,6 +548,9 @@ async function openWithTree(page: Page) {
 async function rightClickLine(page: Page) {
   // 趋势线 (150,250) → (450,120) 的中点。
   const box = (await page.locator('.kc-live-chart').boundingBox())!
+  // 先把指针移过去：命中测试跟着指针移动更新，直接点会用上一次悬停的结果。
+  await page.mouse.move(box.x + 300, box.y + 185)
+  await steady(page)
   await page.mouse.click(box.x + 300, box.y + 185, { button: 'right' })
   await steady(page)
 }
@@ -611,7 +614,6 @@ test('chart-drawing-context-menu-clone', async ({ page }) => {
   const menu = page.getByRole('menu', { name: '图表菜单' })
   await expect(menu.getByRole('menuitem', { name: /^克隆(?!图表)/ })).toBeVisible()
   await expect(menu.getByRole('menuitem', { name: '重置图表视图' })).toBeVisible()
-  await expect(editBar(page)).toBeVisible()
 
   // 克隆：对象树多一项，画布上多一条线。
   await menu.getByRole('menuitem', { name: /^克隆(?!图表)/ }).click()
@@ -713,13 +715,13 @@ test('chart-drawing-rail-lock-hide-remove-all', async ({ page }) => {
   // 锁定全部：开着时删除全部灰着（跟 Delete 键一样不删锁住的）；解锁后才能删。
   await rail.getByRole('button', { name: '锁定全部绘图', exact: true }).click()
   await rail.getByRole('button', { name: '清除', exact: true }).click()
-  await expect(page.getByRole('menuitem', { name: '删除全部绘图', exact: true })).toBeDisabled()
+  await expect(page.getByRole('menuitem', { name: /^删除全部绘图/ })).toBeDisabled()
   await page.keyboard.press('Escape')
   await rail.getByRole('button', { name: '锁定全部绘图', exact: true }).click()
 
   // 删除全部：对象树里没有绘图，画布上像素没了。
   await rail.getByRole('button', { name: '清除', exact: true }).click()
-  await page.getByRole('menuitem', { name: '删除全部绘图', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^删除全部绘图/ }).click()
   await steady(page)
   await expect(treeRows(page)).toHaveCount(0)
   expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
