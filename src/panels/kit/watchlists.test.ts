@@ -212,6 +212,17 @@ describe('收藏列表与旗标（#703）', () => {
     expect(flagOf(lists, 'X@sim')).toBe('blue')
   })
 
+  it('旗标列表满了只加进一部分：没加进去的品种原来的旗留着', () => {
+    const full = Array.from({ length: MAX_WATCHLIST_SYMBOLS - 1 }, (_, index) => `S${index}@sim`)
+    let lists = apply([list('a', [])], { type: 'flag', symbols: full, color: 'blue' }).lists
+    lists = apply(lists, { type: 'flag', symbols: ['X@sim', 'Y@sim'], color: 'red' }).lists
+    const blue = lists.find((item) => item.flag === 'blue')!.id
+    const added = apply(lists, { type: 'add', list: blue, symbols: ['X@sim', 'Y@sim'] })
+    expect(added.result.ok).toBe(true)
+    expect(flagOf(added.lists, 'X@sim')).toBe('blue')
+    expect(flagOf(added.lists, 'Y@sim')).toBe('red')
+  })
+
   it('旗标列表不能改名；复制出来的是普通列表；颜色不认识的拒绝', () => {
     const lists = apply([list('a', [])], { type: 'flag', symbols: ['X@sim'], color: 'green' }).lists
     const green = lists.find((item) => item.flag === 'green')!
