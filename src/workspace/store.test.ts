@@ -918,40 +918,48 @@ describe('首屏默认工作区', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  it('新用户第一次打开：图表为主，右侧自选与盘口，下方磁带与市场统计（仓位、订单在后面的标签），不是两个空格子', () => {
+  it('新用户第一次打开：左边账户、运行中心、持仓与订单（持仓在前），右边图表带自选页签（图表在前），不是两个空格子', () => {
     const { layout } = fresh().activeWorkspace()
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
-      ['chart'],
-      ['watchlist'],
-      ['dom'],
-      ['smartTape', 'marketStats', 'positions', 'orders'],
+      ['accounts'],
+      ['runCenter'],
+      ['positions', 'orders'],
+      ['chart', 'watchlist'],
     ])
-    expect(layout.focusedPaneId).toBe('p1')
+    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0, 0])
+    expect(layout.focusedPaneId).toBe('p4')
+    expect(layout.maximizedPaneId).toBeNull()
   })
 
-  it('分割树的叶子与格子一一对上；图表在左上、占大头', () => {
+  it('分割树的叶子与格子一一对上；左右约 5:5，左列三格高度约 1:1.2:1.4，右边整列是图表', () => {
     const { layout } = fresh().activeWorkspace()
     expect(leaves(layout.tree).sort()).toEqual(layout.panes.map((pane) => pane.id).sort())
     const root = layout.tree
     if (root.kind !== 'split') throw new Error('根应是分割')
-    expect(root.axis).toBe('column')
-    const [top] = root.children
-    if (top.kind !== 'split') throw new Error('上半应是分割')
-    expect(top.axis).toBe('row')
-    expect(top.children[0]).toEqual({ kind: 'pane', instanceId: 'p1' })
-    expect(top.ratio).toBeGreaterThan(0.7)
-    expect(root.ratio).toBeGreaterThan(0.6)
+    expect(root.axis).toBe('row')
+    expect(root.ratio).toBeCloseTo(0.5, 3)
+    expect(root.children[1]).toEqual({ kind: 'pane', instanceId: 'p4' })
+    const left = root.children[0]
+    if (left.kind !== 'split' || left.axis !== 'column') throw new Error('左列应是上下分割')
+    expect(left.children[0]).toEqual({ kind: 'pane', instanceId: 'p1' })
+    const lower = left.children[1]
+    if (lower.kind !== 'split' || lower.axis !== 'column') throw new Error('左下应是上下分割')
+    expect(lower.children.map((child) => (child.kind === 'pane' ? child.instanceId : ''))).toEqual(['p2', 'p3'])
+    // 账户:运行中心:持仓订单 = 1:1.2:1.4。
+    const total = 1 + 1.2 + 1.4
+    expect(left.ratio).toBeCloseTo(1 / total, 3)
+    expect(lower.ratio).toBeCloseTo(1.2 / (1.2 + 1.4), 3)
   })
 
-  it('七个面板都在联动组 A、都没有品种（没连接不放样本品种）：在自选里点一个品种，大家一起看它', () => {
+  it('六个面板都在联动组 A、都没有品种（没连接不放样本品种）：在自选里点一个品种，大家一起看它', () => {
     const controller = fresh()
     const widgets = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(widgets).toHaveLength(7)
+    expect(widgets).toHaveLength(6)
     expect(widgets.every((widget) => widget.group === 'A' && widget.symbol === null)).toBe(true)
     const watchlist = widgets.find((widget) => widget.kind === 'watchlist')!
     expect(controller.panelAction(watchlist.id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })).toEqual({ ok: true })
     const after = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(after.map((widget) => widget.symbol)).toEqual(Array(7).fill('SIM1USDT.P@sim'))
+    expect(after.map((widget) => widget.symbol)).toEqual(Array(6).fill('SIM1USDT.P@sim'))
   })
 
   it('存档可往返解码；存档读回来就是用户自己的版面，不再套默认', () => {
@@ -959,14 +967,15 @@ describe('首屏默认工作区', () => {
     const controller = createConsoleController(storage)
     const raw = storage.data.get(WORKSPACE_STORAGE_KEY)
     expect(raw).toBeUndefined()
-    const widget = controller.activeWorkspace().layout.panes[0].widgets[0]
+    const widget = controller.activeWorkspace().layout.panes[3].widgets[0]
+    expect(widget.kind).toBe('chart')
     controller.panelAction(widget.id, { type: 'set', key: 'timeframe', value: 'H1' })
     const saved = storage.data.get(WORKSPACE_STORAGE_KEY)!
     const decoded = decodeWorkspaceState(saved)!
     expect(serializeWorkspaceState(decoded)).toBe(saved)
-    controller.closeWidgetTab(controller.activeWorkspace().id, 'p2', 0)
+    controller.closeWidgetTab(controller.activeWorkspace().id, 'p1', 0)
     const reloaded = createConsoleController(storage).activeWorkspace().layout
-    expect(reloaded.panes.find((pane) => pane.id === 'p2')!.widgets).toEqual([])
+    expect(reloaded.panes.find((pane) => pane.id === 'p1')!.widgets).toEqual([])
   })
 
   it('新标签仍是两个空格子（默认版面只给首屏）', () => {

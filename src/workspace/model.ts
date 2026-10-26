@@ -7,7 +7,7 @@ import type { PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
   addSplitLeaf,
-  createDefaultTree,
+  createAccountHomeTree,
   createTemplateTree,
   removeSplitLeaf,
   replaceSplitRatio,
@@ -68,9 +68,11 @@ export function emptyLayout(): WorkspaceLayout {
 }
 
 /**
- * 首屏默认工作区（新用户第一次打开、存档坏了重来时用）：图表为主，右侧自选与盘口，下方一条放仓位与订单（同一格里两个页签，
- * 照 TradingView 底部交易面板的页签式）。五个面板同在联动组 A，在自选里点一个品种，图表、盘口、仓位、订单都跟着看它。
- * 品种都是空的：没有连接时不放样本品种（决策记录 0009），连接后图表空态的一键按钮会选好第一个品种。
+ * 首屏默认工作区（新用户第一次打开、存档坏了重来时用）：以账户为中心（产品稿「首屏」，#492）。左列从上到下是账户（净值、当日盈亏）、
+ * 运行中心（正在运行的下单策略和它们的单；下单策略面板出来后换成那个面板）、持仓与订单（同一格两个页签，持仓在前）；
+ * 右边是图表，自选作为同一格里图表后面的页签（图表在前）。账户、运行中心、持仓、订单不要行情连接也有内容或各自的空态。
+ * 六个面板同在联动组 A，品种都是空的：没有连接时不放样本品种（决策记录 0009），连接后图表空态的一键按钮会选好第一个品种。
+ * 磁带、市场统计、盘口不放首屏，用户从目录加。
  */
 export function defaultLayout(): WorkspaceLayout {
   const widget = (kind: PanelKind): PanelInstance => ({
@@ -82,19 +84,13 @@ export function defaultLayout(): WorkspaceLayout {
   })
   return {
     panes: [
-      { id: 'p1', widgets: [widget('chart')], activeWidgetIndex: 0 },
-      { id: 'p2', widgets: [widget('watchlist')], activeWidgetIndex: 0 },
-      { id: 'p3', widgets: [widget('dom')], activeWidgetIndex: 0 },
-      // 下方格子先放连上行情就有数的智能磁带与市场统计（照 OpenMarket 新工作区默认带 Tape、Market Stats，#778），
-      // 仓位与订单留在同一格后面的标签里。
-      {
-        id: 'p4',
-        widgets: [widget('smartTape'), widget('marketStats'), widget('positions'), widget('orders')],
-        activeWidgetIndex: 0,
-      },
+      { id: 'p1', widgets: [widget('accounts')], activeWidgetIndex: 0 },
+      { id: 'p2', widgets: [widget('runCenter')], activeWidgetIndex: 0 },
+      { id: 'p3', widgets: [widget('positions'), widget('orders')], activeWidgetIndex: 0 },
+      { id: 'p4', widgets: [widget('chart'), widget('watchlist')], activeWidgetIndex: 0 },
     ],
-    tree: createDefaultTree(['p1', 'p2', 'p3', 'p4']),
-    focusedPaneId: 'p1',
+    tree: createAccountHomeTree(['p1', 'p2', 'p3', 'p4']),
+    focusedPaneId: 'p4',
     maximizedPaneId: null,
   }
 }
