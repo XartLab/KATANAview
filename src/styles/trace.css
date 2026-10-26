@@ -240,7 +240,7 @@
 /* 详情：Base UI Popover 配 LCD 读数窗的皮肤（读数窗在 ui.css 的 .k-lcd）。 */
 .kc-trace-pop {
   width: min(380px, calc(100vw - 16px));
-  padding: 10px;
+  padding: 8px;
 }
 .kc-trace-detail {
   display: flex;
