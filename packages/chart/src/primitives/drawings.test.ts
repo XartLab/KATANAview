@@ -614,6 +614,56 @@ describe('多选', () => {
     expect(layer.selection()).toEqual([high.id])
   })
 
+  it('Ctrl 在空白处拖框：框住的加进选中，不按 Ctrl 空白处没有拖（照旧平移）', () => {
+    const { layer } = twoLines()
+    const [low, high] = layer.drawings()
+    expect(layer.hitTest!(100, 250)).toBeNull()
+    layer.setModifiers({ ctrl: true })
+    // 只框住下面那条（y = 300）。
+    const first = layer.hitTest!(50, 250)
+    expect(first?.cursor).toBe('crosshair')
+    first!.drag!.move(150, 320)
+    first!.drag!.end()
+    expect(layer.selection()).toEqual([low.id])
+    // 再框住两条：加进选中，不重复。
+    const second = layer.hitTest!(50, 180)
+    second!.drag!.move(150, 320)
+    second!.drag!.end()
+    expect(layer.selection()).toEqual([low.id, high.id])
+    // Esc 取消的框不改选中。
+    layer.select(null)
+    const third = layer.hitTest!(50, 180)
+    third!.drag!.move(150, 320)
+    third!.drag!.cancel()
+    expect(layer.selection()).toEqual([])
+  })
+
+  it('原有的选中按开始拖时的算：悬停之后、按下之前清掉的选中不会被框选加回来', () => {
+    const { layer } = twoLines()
+    const [low, high] = layer.drawings()
+    layer.select([high.id])
+    layer.setModifiers({ ctrl: true })
+    const hit = layer.hitTest!(50, 250) // 悬停时就拿到了拖动
+    layer.select(null) // 按下之前 Esc 清掉选中
+    hit!.drag!.move(150, 320)
+    hit!.drag!.end()
+    expect(layer.selection()).toEqual([low.id])
+  })
+
+  it('框选框拖动中画出来，松手就不画了', () => {
+    const env = twoLines()
+    env.layer.setModifiers({ ctrl: true })
+    const hit = env.layer.hitTest!(50, 180)
+    hit!.drag!.move(150, 320)
+    const during = recorder()
+    env.layer.draw!(scope(during.ctx))
+    expect(during.calls.some((c) => c.op === 'strokeRect')).toBe(true)
+    hit!.drag!.end()
+    const after = recorder()
+    env.layer.draw!(scope(after.ctx))
+    expect(after.calls.some((c) => c.op === 'strokeRect')).toBe(false)
+  })
+
   it('多选整体拖：每个都跟着挪；Esc 全部放回', () => {
     const { layer } = twoLines()
     const [low, high] = layer.drawings()
