@@ -388,6 +388,10 @@ msgstr "Opacity"
 msgid "不透明度百分比"
 msgstr "Opacity percent"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "个品种"
+msgstr " symbols"
+
 #: src/panels/chart/object-rows.ts
 msgid "主图价格轴"
 msgstr "Main price scale"
@@ -623,6 +627,10 @@ msgstr "Faulted"
 msgid "分析工具（不合规）"
 msgstr "Analysis tool (invalid)"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "分组名"
+msgstr "Section name"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "切到那张图表所在的标签页，对象就会列出来。"
 msgstr "Switch to the tab that holds that chart and its objects will be listed."
@@ -767,6 +775,10 @@ msgstr "Input {index}: type must be one of {0}"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "参数（加到图上后在图层设置里调）："
 msgstr "Inputs (adjust them in the layer settings once it's on the chart):"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "双击改名"
+msgstr "Double-click to rename"
 
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
@@ -1037,6 +1049,10 @@ msgstr "Export"
 msgid "就绪"
 msgstr "Ready"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "展开分组「{name}」"
+msgstr "Expand section “{name}”"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "No chart in this workspace"
@@ -1171,6 +1187,10 @@ msgstr "Exit"
 msgid "平均每笔"
 msgstr "Average per trade"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "平均涨跌"
+msgstr "Average change "
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "建、改名、删除你自己的错误类型。"
 msgstr "Create, rename and delete your own mistake types."
@@ -1287,6 +1307,10 @@ msgstr "Trade not found"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "Put a chart in this link group and the object tree will list its indicators and drawings."
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "折叠分组「{name}」"
+msgstr "Collapse section “{name}”"
 
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "拖动"
@@ -1787,6 +1811,10 @@ msgstr "Scroll the wheel to see distant levels"
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "点一下折叠或展开"
+msgstr "Click to collapse or expand"
+
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
 msgid "点线"
@@ -1939,6 +1967,14 @@ msgstr "Line width"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "线条颜色"
 msgstr "Line color"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内平均 24h 涨跌：组里有行情的品种等权平均"
+msgstr "Section average 24h change: equal-weighted over symbols with quotes"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组里 {total} 个品种"
+msgstr "{total} symbols in this section"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "绘图"

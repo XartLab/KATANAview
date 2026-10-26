@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { watchlistSymbols } from '../panels/kit/watchlists'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
@@ -614,6 +615,34 @@ describe('控制台状态', () => {
     expect(storage.data.get(PREFS_STORAGE_KEY)).toBe(before)
   })
 
+  it('自选分组跟着列表存进偏好：加分组、拖进去、折叠，刷新后还在（#468）', () => {
+    const { storage, controller } = setup()
+    controller.watchlistAction({
+      type: 'add',
+      list: 'w-default',
+      symbols: ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'X@sim'],
+    })
+    const added = controller.watchlistAction({ type: 'addSection', list: 'w-default', name: '主力' })
+    expect(added).toMatchObject({ ok: true, id: expect.stringMatching(/^w-/) })
+    const section = added.ok ? added.id! : ''
+    expect(
+      controller.watchlistAction({
+        type: 'place',
+        list: 'w-default',
+        symbols: ['SIM2USDT.P@sim', 'SIM1USDT.P@sim'],
+        section,
+      }),
+    ).toEqual({ ok: true })
+    controller.watchlistAction({ type: 'collapseSection', list: 'w-default', section, collapsed: true })
+    const reloaded = createConsoleController(storage)
+    expect(reloaded.store.state.prefs.watchlists[0].items).toEqual([
+      { type: 'symbol', ref: 'X@sim' },
+      { type: 'section', id: section, name: '主力', collapsed: true },
+      { type: 'symbol', ref: 'SIM1USDT.P@sim' },
+      { type: 'symbol', ref: 'SIM2USDT.P@sim' },
+    ])
+  })
+
   it('品种收藏跟账户走：存进偏好、刷新后还在；Agent 走同一个入口并记日志；别处改了这边收到存储事件就换成存储里的', () => {
     const { storage, controller } = setup()
     expect(controller.store.state.prefs.symbolFavorites).toEqual([])
@@ -979,7 +1008,7 @@ describe('首屏默认工作区', () => {
 
 describe('连上第一个数据源时填自选', () => {
   const watchlistRefs = (controller: ReturnType<typeof createConsoleController>) =>
-    controller.store.state.prefs.watchlists[0].items.map((item) => item.ref)
+    watchlistSymbols(controller.store.state.prefs.watchlists[0])
 
   it('自选是空的：用这个数据源目录里成交额最大的几个品种填上，不超过 8 个', async () => {
     const { controller } = setup()

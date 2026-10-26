@@ -6,6 +6,7 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 
 // 列表选择（照 OpenMarket：控制条左上角的列表名就是选择器）：切到别的列表、新建、管理（改名、复制、清空、删除在管理窗里）。
+// 「添加分组」照 TradingView 放在列表名的菜单里（Add section），加在列表最底下，品种拖进去。
 
 export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
@@ -20,6 +21,11 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
       onSelect: () => ctx.dispatch({ type: 'set', key: 'list', value: list.id }),
     })),
     { type: 'separator' },
+    {
+      type: 'item',
+      label: '添加分组',
+      onSelect: () => host.watchlistAction({ type: 'addSection', list: current.id }),
+    },
     { type: 'item', label: '新建列表…', onSelect: () => ctx.openPanelDialog('lists') },
     { type: 'item', label: '管理列表…', onSelect: () => ctx.openPanelDialog('lists') },
   ]

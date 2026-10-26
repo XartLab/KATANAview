@@ -388,6 +388,10 @@ msgstr "不透明度"
 msgid "不透明度百分比"
 msgstr "不透明度百分比"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "个品种"
+msgstr "个品种"
+
 #: src/panels/chart/object-rows.ts
 msgid "主图价格轴"
 msgstr "主图价格轴"
@@ -623,6 +627,10 @@ msgstr "出错"
 msgid "分析工具（不合规）"
 msgstr "分析工具（不合规）"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "分组名"
+msgstr "分组名"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "切到那张图表所在的标签页，对象就会列出来。"
 msgstr "切到那张图表所在的标签页，对象就会列出来。"
@@ -767,6 +775,10 @@ msgstr "参数 {index} 的 type 只能是 {0}"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "参数（加到图上后在图层设置里调）："
 msgstr "参数（加到图上后在图层设置里调）："
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "双击改名"
+msgstr "双击改名"
 
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
@@ -1037,6 +1049,10 @@ msgstr "导出"
 msgid "就绪"
 msgstr "就绪"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "展开分组「{name}」"
+msgstr "展开分组「{name}」"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "工作区里没有图表"
@@ -1171,6 +1187,10 @@ msgstr "平仓"
 msgid "平均每笔"
 msgstr "平均每笔"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "平均涨跌"
+msgstr "平均涨跌"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "建、改名、删除你自己的错误类型。"
 msgstr "建、改名、删除你自己的错误类型。"
@@ -1287,6 +1307,10 @@ msgstr "找不到这笔交易"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "折叠分组「{name}」"
+msgstr "折叠分组「{name}」"
 
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "拖动"
@@ -1787,6 +1811,10 @@ msgstr "滚轮看远处的档位"
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "点一下折叠或展开"
+msgstr "点一下折叠或展开"
+
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
 msgid "点线"
@@ -1939,6 +1967,14 @@ msgstr "线宽"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "线条颜色"
 msgstr "线条颜色"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内平均 24h 涨跌：组里有行情的品种等权平均"
+msgstr "组内平均 24h 涨跌：组里有行情的品种等权平均"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组里 {total} 个品种"
+msgstr "组里 {total} 个品种"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "绘图"

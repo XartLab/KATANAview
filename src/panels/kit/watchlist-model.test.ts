@@ -10,7 +10,9 @@ import {
   MARKET_LETTER,
   clickSelection,
   cursorAfterRemove,
+  dropPlace,
   filterRows,
+  groupRows,
   formatAmount,
   formatChange,
   formatFunding,
@@ -22,6 +24,7 @@ import {
   watchRow,
   type WatchRow,
 } from './watchlist-model'
+import type { Watchlist, WatchlistItem } from './watchlists'
 
 const NOW = Date.UTC(2026, 9, 8, 3)
 const { instruments, quotes } = loadSimDirectory({ now: () => NOW })
@@ -182,5 +185,55 @@ describe('自选的 Σ 汇总与合并行', () => {
     expect(merged[0].data).toMatchObject({ last: 11, quoteVolume: 55, openInterest: 7 })
     expect(merged[0].members).toEqual(['X-spot', 'X-perp'])
     expect(merged[1].members).toBeUndefined()
+  })
+})
+
+describe('自选分组的显示与拖放落点（#468）', () => {
+  const sym = (ref: string): WatchlistItem => ({ type: 'symbol', ref })
+  const sec = (id: string, collapsed = false): WatchlistItem => ({ type: 'section', id, name: id, collapsed })
+  const change: Record<string, number | null> = { A: 1, B: 3, C: -2, D: null, E: 4 }
+  const row = (ref: string) => rowOf(ref, change[ref] === null ? null : { changePercent: change[ref]! })
+  const list = (items: WatchlistItem[], sort: Watchlist['sort'] = null): Watchlist => ({
+    id: 'l',
+    name: 'l',
+    items,
+    sort,
+  })
+  const all = { text: '', assetClass: 'all', venue: 'all', product: 'all' }
+  const view = (groups: ReturnType<typeof groupRows>) =>
+    groups.map((group) => [group.section?.id ?? null, group.total, group.average, ...refs(group.rows)])
+
+  it('按分组切开：标题行带个数与组内等权平均涨跌（没有行情的不算）；空分组也显示；排序只在组内排', () => {
+    const items = [sym('E'), sec('s1'), sym('A'), sym('B'), sym('D'), sec('s2'), sec('s3'), sym('C')]
+    expect(view(groupRows(list(items), row, all, false))).toEqual([
+      [null, 1, 4, 'E'],
+      ['s1', 3, 2, 'A', 'B', 'D'],
+      ['s2', 0, null],
+      ['s3', 1, -2, 'C'],
+    ])
+    // 不属于分组的那一段没有品种就不显示；按涨跌从大到小排，B 排到 A 前面但不跑出 s1。
+    const sorted = groupRows(list(items.slice(1), { column: 'change', descending: true }), row, all, false)
+    expect(view(sorted)[0]).toEqual(['s1', 3, 2, 'B', 'A', 'D'])
+    expect(sorted.map((group) => group.section?.id ?? null)).toEqual(['s1', 's2', 's3'])
+  })
+
+  it('筛选时没匹配上的分组藏起来；个数与平均不受筛选影响', () => {
+    const items = [sec('s1'), sym('A'), sym('B'), sec('s2'), sym('C')]
+    expect(view(groupRows(list(items), row, { ...all, text: 'zzz' }, false))).toEqual([])
+    const a = groupRows(list(items), row, { ...all, text: row('A').code }, false)
+    expect(view(a)).toEqual([['s1', 2, 2, 'A']])
+  })
+
+  it('落点：行的上半插在它前面、下半插在它后面；标题行下半进这个组最前面、上半落到上一个组末尾（拖出分组）', () => {
+    const l = list([sym('A'), sec('s1'), sym('B'), sym('C'), sec('s2')])
+    const groups = groupRows(l, row, all, false)
+    expect(dropPlace(l, groups, { ref: 'C', after: false })).toEqual({ section: 's1', before: 'C' })
+    expect(dropPlace(l, groups, { ref: 'B', after: true })).toEqual({ section: 's1', before: 'C' })
+    expect(dropPlace(l, groups, { ref: 'C', after: true })).toEqual({ section: 's1' })
+    expect(dropPlace(l, groups, { section: 's1', after: true })).toEqual({ section: 's1', before: 'B' })
+    expect(dropPlace(l, groups, { section: 's1', after: false })).toEqual({ section: null })
+    expect(dropPlace(l, groups, { section: 's2', after: false })).toEqual({ section: 's1' })
+    expect(dropPlace(l, groups, { section: 's2', after: true })).toEqual({ section: 's2' })
+    expect(dropPlace(l, groups, { ref: 'nope', after: true })).toBeNull()
   })
 })
