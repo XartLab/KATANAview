@@ -4,12 +4,13 @@ import { t } from '@lingui/core/macro'
 import { formatDate } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
 import { clock, inZone, none, orNone, withUnit, zoneTag } from '../kit/ask-text'
+import { compactNumber } from './readout'
 
 // 图表「问 Agent」（#786）：鼠标下（十字光标下）那根 K 线和当前可见的时间范围，写成一段话放进 Agent 对话的输入框。格式：
 //   [图表] BTCUSDT 15m · 2026-10-24 09:45–10:00（UTC+8）
 //   开 67210.5 高 67380.0 低 67150.2 收 67322.1 量 182.4 BTC
 //   可见范围：2026-10-23 18:00 – 2026-10-24 10:00
-// 数用图上的原值（价格按图的价格精度写满小数位，量原样），取不到的写「无」，不编：没有这根柱、不知道量的单位、可见范围没出来都是。
+// 数用图上的原值（价格按图的价格精度写满小数位，量照图例的缩写），取不到的写「无」，不编：没有这根柱、不知道量的单位、可见范围没出来都是。
 
 const DAY_MS = 86_400_000
 const MINUTE_MS = 60_000
@@ -54,10 +55,10 @@ function price(value: number | undefined, precision: number | null): string {
   return precision === null ? String(value) : value.toFixed(precision)
 }
 
-/** 量原样写，只去掉浮点误差（0.1 + 0.2 这种）；没有或不是数写「无」。 */
+/** 量照图例的写法（readout 的 compactNumber，同一份），摘要和图上看到的一样；没有或不是数写「无」。 */
 function volume(value: number | undefined): string | null {
   if (value === undefined || !Number.isFinite(value)) return null
-  return String(Number(value.toPrecision(12)))
+  return compactNumber(value)
 }
 
 function barSpan(input: ChartAskInput, bar: NonNullable<ChartAskInput['bar']>): string {

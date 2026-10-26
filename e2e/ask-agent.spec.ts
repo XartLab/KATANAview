@@ -154,6 +154,50 @@ test.describe('图表', () => {
     expect((await composer(input)).caretAtEnd).toBe(true)
   })
 
+  // 对话面板一直挂着（在图表旁边另一格、看得见）时再问：这时「清掉旧会话留下的字」和「放进新摘要」在同一次渲染里先后办，
+  // 顺序反了摘要就被清掉。叠成标签的那条走的是重新挂载，碰不到这个顺序。
+  test('对话面板一直开在旁边一格时再问：旧的话不显示，输入框里是新摘要', async ({ page, lane }) => {
+    void lane
+    await openAndConnect(page)
+    const symbol = await page.evaluate(
+      () => window.katana!.connect({ kind: 'script', name: 'e2e' }).describe().workspaces[0].panes[0].widgets[0].symbol,
+    )
+    const placed = await page.evaluate(
+      (code) =>
+        window.katana!.connect({ kind: 'script', name: 'e2e' }).setWorkspace({
+          name: '问 Agent',
+          layout: {
+            split: 'row',
+            children: [{ panels: [{ kind: 'chart', symbol: code! }] }, { panels: [{ kind: 'aliceSession' }] }],
+          },
+        }),
+      symbol,
+    )
+    expect(placed).toMatchObject({ ok: true, status: 'trial' })
+    await page.getByRole('region', { name: 'Agent 试穿' }).getByRole('button', { name: '接受' }).click()
+    await expect(page.locator('.kc-pane')).toHaveCount(2)
+    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+
+    await connectSimAgent(page)
+    await askFromChart(page)
+    await expect(chatInput(page)).toBeFocused()
+    await chatInput(page).fill('先说一句旧的话')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.kc-chat-user')).toHaveText('先说一句旧的话')
+    await expect(page.getByRole('button', { name: '发送' })).toBeVisible({ timeout: 15_000 })
+    // 再在输入框里留一句没发的话：新会话要把它清掉，换成摘要。
+    await chatInput(page).fill('没发出去的草稿')
+
+    await askFromChart(page)
+    const input = chatInput(page)
+    await expect(input).toBeFocused()
+    await expect.poll(async () => (await composer(input)).text).toMatch(/^\[图表\] /)
+    expect((await composer(input)).text).not.toContain('没发出去的草稿')
+    await expect(page.locator('.kc-chat-user')).toHaveCount(0)
+    await expect(page.getByText('先说一句旧的话')).toHaveCount(0)
+    expect((await composer(input)).caretAtEnd).toBe(true)
+  })
+
   test('焦点在页面别处（没有可取的东西）按 Ctrl+I：只打开对话面板，输入框是空的', async ({ page, lane }) => {
     void lane
     await openAndConnect(page)

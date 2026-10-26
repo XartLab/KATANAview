@@ -93,9 +93,17 @@ describe('图表摘要', () => {
     )
   })
 
-  it('价格精度不知道：价格原样写；浮点误差不写进量', () => {
-    const text = chartAskText(input({ precision: null, bar: { ...BAR, volume: 0.1 + 0.2 } }))
-    expect(text.split('\n')[1]).toBe('开 67210.5 高 67380 低 67150.2 收 67322.1 量 0.3 BTC')
+  it('价格精度不知道：价格原样写', () => {
+    const text = chartAskText(input({ precision: null }))
+    expect(text.split('\n')[1]).toBe('开 67210.5 高 67380 低 67150.2 收 67322.1 量 182.4 BTC')
+  })
+
+  it('量照图例的写法（缩写与位数），不写一长串小数', () => {
+    const line = (volume: number) => chartAskText(input({ bar: { ...BAR, volume } })).split('\n')[1]
+    expect(line(583.246534089)).toBe('开 67210.5 高 67380.0 低 67150.2 收 67322.1 量 583.2 BTC')
+    expect(line(0.0391234)).toBe('开 67210.5 高 67380.0 低 67150.2 收 67322.1 量 0.039 BTC')
+    expect(line(12345.6)).toBe('开 67210.5 高 67380.0 低 67150.2 收 67322.1 量 12.35K BTC')
+    expect(line(2_500_000)).toBe('开 67210.5 高 67380.0 低 67150.2 收 67322.1 量 2.50M BTC')
   })
 
   it('品种、周期、可见范围取不到：都写「无」', () => {
