@@ -115,7 +115,7 @@ describe('台账第 4 版：四种新记录能新增、修改、软删，随批�
       expect(act(ledger, { type: 'intent.add', account: id, intents: [{ ...humanIntent(), id: bad }] }).ok).toBe(false)
   })
 
-  it('策略版本：新增、改参数、软删；同一份代码加配置只有一个版本，上一版必须是同一个策略', async () => {
+  it('策略版本：新增、更正引擎名、软删；同一份代码加配置只有一个版本，上一版必须是同一个策略', async () => {
     const { ledger, id } = await setup()
     const first = act(ledger, { type: 'strategyVersion.add', account: id, versions: [version()] })
     expect(first, first.message).toMatchObject({ ok: true })
@@ -149,10 +149,10 @@ describe('台账第 4 版：四种新记录能新增、修改、软删，随批�
       act(ledger, { type: 'strategyVersion.update', updates: [{ id: v1.id, patch: { fingerprint: 'x' } }] }).ok,
     ).toBe(false)
     expect(
-      act(ledger, { type: 'strategyVersion.update', updates: [{ id: v1.id, patch: { params: { levels: '6' } } }] }).ok,
+      act(ledger, { type: 'strategyVersion.update', updates: [{ id: v1.id, patch: { engine: '更正后的引擎名' } }] }).ok,
     ).toBe(true)
     expect(ledger.query({ kind: 'strategyVersions', account: id })).toMatchObject([
-      { params: { levels: '6' } },
+      { params: { levels: '5' }, engine: '更正后的引擎名' },
       { params: { levels: '7' } },
     ])
     expect(act(ledger, { type: 'strategyVersion.delete', ids: [v1.id] }).ok).toBe(true)
@@ -424,5 +424,145 @@ describe('台账第 4 版：委托多出来的 by / intentId / clientId，缺省
       message: expect.stringContaining('没有这条意图'),
     })
     expect(act(ledger, { type: 'order.add', account: id, orders: [orderInput({ by: 'authorized' })] }).ok).toBe(false)
+  })
+})
+
+describe('台账身份冻结与补丁校验', () => {
+  it.each([false, true])('策略版本登记后参数冻结（初始为空=%s）', async (empty) => {
+    const { ledger, id } = await setup()
+    const params: Record<string, string> = empty ? {} : { levels: '5' }
+    const added = act(ledger, { type: 'strategyVersion.add', account: id, versions: [version({ params })] })
+    expect(added, added.message).toMatchObject({ ok: true })
+    expect(
+      act(ledger, {
+        type: 'strategyVersion.update',
+        updates: [{ id: added.id, patch: { params: { levels: '8' } } }],
+      }),
+    ).toMatchObject({ ok: false, message: expect.stringContaining('params') })
+    expect(
+      act(ledger, { type: 'strategyVersion.update', updates: [{ id: added.id, patch: { engine: '展示名更正' } }] }),
+    ).toMatchObject({ ok: true })
+    expect(ledger.query({ kind: 'strategyVersions', account: id })).toMatchObject([
+      { id: added.id, fingerprint: 'abcdef0123456789', params, engine: '展示名更正' },
+    ])
+  })
+
+  it.each([false, true])('意图软删后不复用编号（备份恢复=%s）', async (restore) => {
+    const { ledger, id } = await setup()
+    const added = act(ledger, {
+      type: 'intent.add',
+      account: id,
+      intents: [
+        { ...humanIntent(), id: 'Stable123', arrival: { time: T0, bid: '98', ask: '100', last: null, source: 'book' } },
+      ],
+    })
+    expect(added, added.message).toMatchObject({ ok: true })
+    expect(
+      act(ledger, {
+        type: 'order.add',
+        account: id,
+        orders: [
+          {
+            instrument: BTC_PERP.ref,
+            side: 'buy',
+            type: 'limit',
+            qty: '1',
+            price: '99',
+            createdAt: T0,
+            endedAt: T0 + 1,
+            state: 'canceled',
+            by: 'human',
+            intentId: added.id,
+            clientId: added.id,
+          },
+        ],
+      }),
+    ).toMatchObject({ ok: true })
+    expect(act(ledger, { type: 'intent.delete', ids: [added.id] })).toMatchObject({ ok: true })
+    let current = ledger
+    if (restore) {
+      const backup = await ledger.exportAll()
+      if (!backup.ok) throw new Error(backup.message)
+      current = createLedger({
+        open: () => Promise.resolve(createMemoryPort()),
+        now: () => T0 + 24 * 3600_000,
+        newId: () => 'restored' + ++counter,
+      })
+      await current.ready
+      expect(await current.importAll(backup.json)).toMatchObject({ ok: true })
+    }
+    const before = await current.exportAll()
+    if (!before.ok) throw new Error(before.message)
+    expect(
+      act(current, {
+        type: 'intent.add',
+        account: id,
+        intents: [
+          {
+            ...humanIntent(),
+            id: added.id,
+            arrival: { time: T0, bid: '198', ask: '200', last: null, source: 'other' },
+          },
+        ],
+      }),
+    ).toMatchObject({ ok: false, message: expect.stringContaining('没用过') })
+    const after = await current.exportAll()
+    if (!after.ok) throw new Error(after.message)
+    expect(after.json).toBe(before.json)
+    expect(current.query({ kind: 'orderProvenance', account: id })).toMatchObject([
+      { intentId: added.id, arrival: 'unknown' },
+    ])
+    expect(
+      act(current, { type: 'intent.add', account: id, intents: [{ ...humanIntent(), id: 'Fresh123' }] }),
+    ).toMatchObject({ ok: true, id: 'Fresh123' })
+    expect(act(current, { type: 'batch.undo', batch: added.batchId })).toMatchObject({ ok: true })
+    expect(current.query({ kind: 'intents', account: id })).toMatchObject([{ id: 'Fresh123' }])
+    expect(act(current, { type: 'intent.add', account: id, intents: [{ ...humanIntent(), id: added.id }] }).ok).toBe(
+      false,
+    )
+  })
+
+  it.each([42, 'x'.repeat(65)])('意图批准人补丁校验类型和长度：%s', async (approvedBy) => {
+    const { ledger, id } = await setup()
+    const added = act(ledger, {
+      type: 'intent.add',
+      account: id,
+      intents: [humanIntent({ by: 'assistant_approved', agent: 'claude:main', verdict: 'unverified' })],
+    })
+    expect(added).toMatchObject({ ok: true })
+    expect(
+      act(ledger, {
+        type: 'intent.update',
+        updates: [{ id: added.id, patch: { verdict: 'approved', approvedBy, approvedAt: T0 + 5 } }],
+      }),
+    ).toMatchObject({ ok: false })
+    expect(ledger.query({ kind: 'intents', account: id })).toMatchObject([
+      { verdict: 'unverified', approvedBy: null, approvedAt: null },
+    ])
+    expect(
+      act(ledger, {
+        type: 'intent.update',
+        updates: [{ id: added.id, patch: { verdict: 'approved', approvedBy: 'curry', approvedAt: T0 + 5 } }],
+      }),
+    ).toMatchObject({ ok: true })
+  })
+
+  it('意图策略版本补丁沿用新增路径的文本规范化', async () => {
+    const { ledger, id } = await setup()
+    const v = act(ledger, { type: 'strategyVersion.add', account: id, versions: [version()] })
+    const added = act(ledger, {
+      type: 'intent.add',
+      account: id,
+      intents: [humanIntent({ by: 'strategy', strategyId: 'grid1' })],
+    })
+    expect(v).toMatchObject({ ok: true })
+    expect(added).toMatchObject({ ok: true })
+    expect(
+      act(ledger, {
+        type: 'intent.update',
+        updates: [{ id: added.id, patch: { strategyVersionId: '  ' + v.id + '  ' } }],
+      }),
+    ).toMatchObject({ ok: true })
+    expect(ledger.query({ kind: 'intents', account: id })).toMatchObject([{ strategyVersionId: v.id }])
   })
 })

@@ -1,4 +1,4 @@
 project: app
 kind: Changed
-body: '**Breaking: older trade ledgers open read-only.** The trade ledger gained records for order decisions, strategy versions, account equity snapshots and reconciliation runs, so its storage format moved from 3 to 4. A ledger saved by the previous version opens read-only: export it from the previous version, reset, then continue. Backups written by the previous version cannot be imported.'
+body: '**Breaking: older trade ledgers open read-only.** The trade ledger gained records for order decisions, strategy versions, account equity snapshots and reconciliation runs, so its storage format moved from 3 to 4. A ledger saved by the previous version opens read-only: export it from the previous version, reset, then continue. Backups written by the previous version cannot be imported. Registered strategy parameters stay fixed, deleted decision IDs cannot be reused, and invalid reconciliation backups are refused.'
 time: 2026-10-26T04:37:10.400358545+08:00

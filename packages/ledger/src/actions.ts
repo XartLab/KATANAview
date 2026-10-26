@@ -185,8 +185,8 @@ export type StrategyVersionInput = {
   firstSeenAt: number
 }
 
-/** 指纹和 strategyId 是版本的身份，不能改；引擎名和参数的可读键值可以更正。 */
-export type StrategyVersionPatch = Partial<Pick<StrategyVersion, 'engine' | 'params'>>
+/** 代码和参数共同决定版本身份，登记后冻结；只可更正引擎显示名。 */
+export type StrategyVersionPatch = Partial<Pick<StrategyVersion, 'engine'>>
 
 export type AccountSnapshotInput = {
   time: number
@@ -1151,7 +1151,7 @@ function intentFrom(
   const id = input.id === undefined || input.id === null ? null : text(input.id, 32)
   if (
     (input.id !== undefined && input.id !== null && (id === null || !INTENT_ID.test(id))) ||
-    (id && data.intents.has(id))
+    (id && data.usedIntentIds.has(id))
   )
     return `${where}：id 要是 1 到 32 位字母数字（它同时是发给交易所的客户端委托号），而且没用过`
   const instrument = text(input.instrument, MAX_ID)
@@ -1299,7 +1299,7 @@ function runFrom(input: unknown, where: string, now: number): RunFields | string
   return bad ? `${where}：${bad}` : run
 }
 
-function runConsistency(run: RunFields): string | null {
+export function runConsistency(run: RunFields): string | null {
   if (!RECONCILE_STATUSES.includes(run.status)) return `status 是 ${RECONCILE_STATUSES.join('、')}`
   const counts = run.counts
   if (!isRecord(counts) || !isCount(counts.ours) || !isCount(counts.theirs) || !isCount(counts.matched))
@@ -1345,6 +1345,7 @@ function addProvenance(
       const parsed = intentFrom(list[index], where, data, ctx.now)
       if (typeof parsed === 'string') return fail(parsed)
       const id = parsed.id ?? `i${ctx.newId().replace(/[^A-Za-z0-9]/g, '')}`.slice(0, 32)
+      if (data.usedIntentIds.has(id)) return fail(`${where}：意图 id ${id} 没用过才可新增`)
       if (records.some((record) => record.id === id)) return fail(`${where}：意图 id ${id} 在这一批里重复`)
       records.push({ ...parsed, ...base, id })
     } else if (kind === 'strategyVersions') {
@@ -1398,7 +1399,7 @@ function updateProvenance(
     const patch = entry.patch
     const allowed: Record<ProvKind, readonly string[]> = {
       intents: ['verdict', 'rulesHit', 'approvedBy', 'approvedAt', 'arrival', 'plan', 'strategyVersionId'],
-      strategyVersions: ['engine', 'params'],
+      strategyVersions: ['engine'],
       accountSnapshots: ['equity', 'wallet', 'unrealized', 'currency', 'source', 'reason'],
       reconcileRuns: ['status', 'counts', 'diffs'],
     }
@@ -1430,31 +1431,14 @@ function patchProvenance(
   }
   if (kind === 'intents') {
     const intent = record as Intent
-    const arrival = patch.arrival === undefined ? intent.arrival : arrivalFrom(patch.arrival, now)
-    const plan = patch.plan === undefined ? intent.plan : planFrom(patch.plan)
-    if (typeof arrival === 'string') return arrival
-    if (typeof plan === 'string') return plan
-    if (patch.rulesHit !== undefined) {
-      const rules = patch.rulesHit
-      if (
-        !Array.isArray(rules) ||
-        rules.length > MAX_RULES ||
-        rules.some((r) => typeof r !== 'string' || r.length === 0 || r.length > MAX_ID)
-      )
-        return `rulesHit 要是不超过 ${MAX_RULES} 条规则名的数组`
-    }
-    if (patch.approvedAt !== undefined && patch.approvedAt !== null && !isTime(patch.approvedAt))
-      return 'approvedAt 要是 UTC 毫秒或 null'
-    const next = { ...(merged as Intent), ...keep, arrival, plan }
-    const bad = intentConsistency(next, data)
-    return bad ?? next
+    const parsed = intentFrom({ ...intent, ...patch, id: null }, '意图', data, Math.max(now, intent.time))
+    if (typeof parsed === 'string') return parsed
+    return { ...parsed, ...keep }
   }
   if (kind === 'strategyVersions') {
-    const params = patch.params === undefined ? (record as StrategyVersion).params : paramsFrom(patch.params)
-    if (typeof params === 'string') return params
     const engine = patch.engine === undefined ? (record as StrategyVersion).engine : text(patch.engine, 32)
     if (!engine) return 'engine 要非空'
-    return { ...(merged as StrategyVersion), ...keep, engine, params }
+    return { ...(merged as StrategyVersion), ...keep, engine }
   }
   if (kind === 'accountSnapshots') {
     const s = record as AccountSnapshot

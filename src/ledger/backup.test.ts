@@ -324,3 +324,26 @@ describe('台账锁住时', () => {
     expect(locked.action({ type: 'account.create', name: 'y', currency: 'USDT' }, 'ui').ok).toBe(true)
   })
 })
+
+describe('对账备份与动作校验一致', () => {
+  it.each([
+    ['ok 不能带差异', { status: 'ok' }],
+    ['diff 不能没有差异', { diffs: [] }],
+    ['counts 不能缺字段', { counts: {} }],
+    ['counts 不能为负', { counts: { ours: -1, theirs: 1, matched: 0 } }],
+    ['matched 不能超过任何一边', { counts: { ours: 1, theirs: 2, matched: 2 } }],
+  ])('对账备份拒绝：%s，空台账不落入任何记录', async (_label, patch) => {
+    const source = await make(createMemoryPort())
+    const account = await populate(source)
+    const out = await source.exportAll()
+    if (!out.ok) throw new Error(out.message)
+    const doc = JSON.parse(out.json)
+    Object.assign(doc.records.reconcileRuns[0], patch)
+    expect(source.action({ type: 'reconcile.add', account, runs: [doc.records.reconcileRuns[0]] }, 'ui').ok).toBe(false)
+    const target = await make(createMemoryPort())
+    expect(await target.importAll(JSON.stringify(doc))).toMatchObject({ ok: false })
+    await target.flush()
+    for (const kind of RECORD_KINDS) expect(target.query({ kind } as never), kind).toHaveLength(0)
+    expect(parseBackup(JSON.stringify(doc))).toMatchObject({ ok: false })
+  })
+})

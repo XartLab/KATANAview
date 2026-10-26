@@ -31,6 +31,8 @@ export type LedgerData = {
   tags: Map<string, Tag>
   tripReviews: Map<string, TripReview>
   intents: Map<string, Intent>
+  /** 客户端委托号不可复用；从意图和保留的批次重建，删除与撤销不释放。 */
+  usedIntentIds: Set<string>
   strategyVersions: Map<string, StrategyVersion>
   accountSnapshots: Map<string, AccountSnapshot>
   reconcileRuns: Map<string, ReconcileRun>
@@ -57,6 +59,7 @@ export const emptyData = (): LedgerData => ({
   tags: new Map(),
   tripReviews: new Map(),
   intents: new Map(),
+  usedIntentIds: new Set(),
   strategyVersions: new Map(),
   accountSnapshots: new Map(),
   reconcileRuns: new Map(),
@@ -135,6 +138,7 @@ export function applyChanges(data: LedgerData, changes: Changes) {
     data.rev = Math.max(data.rev, record.rev)
   }
   for (const record of changes.intents ?? []) {
+    data.usedIntentIds.add(record.id)
     putOther(data.intents, record.id, record)
     data.rev = Math.max(data.rev, record.rev)
   }
@@ -151,6 +155,7 @@ export function applyChanges(data: LedgerData, changes: Changes) {
     data.rev = Math.max(data.rev, record.rev)
   }
   for (const record of changes.batches ?? []) {
+    for (const id of record.ids.intents) data.usedIntentIds.add(id)
     putOther(data.batches, record.id, record)
     data.rev = Math.max(data.rev, record.rev)
     // 批次的状态变了（待确认→已接受、被撤销），它名下成交所在的分组都要重算

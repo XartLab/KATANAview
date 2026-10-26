@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { runConsistency } from './actions.ts'
 import { normalize } from './num.ts'
 import {
   ACCOUNT_SOURCES,
@@ -14,6 +15,7 @@ import {
   SNAPSHOT_SOURCES,
   TAG_GROUPS,
   type LedgerRecords,
+  type ReconcileRun,
 } from './types.ts'
 
 // 整库导出与导入（决策记录 0014，#236 决定 1：格式对不上时不清库，只读，先导出）。
@@ -272,6 +274,8 @@ export function parseBackup(text: string): ParsedBackup {
       !Array.isArray(r.diffs)
     )
       return fail(`reconcileRuns 里有不合法的对账记录：${String(r.id)}`)
+    const inconsistent = runConsistency(r as unknown as ReconcileRun)
+    if (inconsistent) return fail(`reconcileRuns 里的 ${String(r.id)}：${inconsistent}`)
   }
   return { ok: true, version: value.version, records }
 }
