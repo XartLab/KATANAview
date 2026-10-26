@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Indicator scripts can shift an output left or right.** An output can now declare an `offset` (a whole number from -500 to 500, positive to the right) and it is drawn that many bars over without changing the values the script computed. Pivot high and low labels use it to sit on the bar that actually made the pivot instead of the bar where the script could confirm it; lines, columns and markers all honour it, and a filled band needs both of its edges shifted by the same amount."
+time: 2026-10-26T20:00:00Z

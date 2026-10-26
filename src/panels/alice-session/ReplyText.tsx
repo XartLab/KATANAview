@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useContext, useMemo } from 'react'
+import { sourceTableDefinition } from '../../analysis/cite-wiring'
+import { footnoteSource, type CitedSource } from '../../analysis/cite-source'
+import { extractFootnotes } from '../../analysis/reply-tools'
+import { knownDataset } from '../../connections/sources'
+import { useServiceSources } from '../../connections/data-sources'
+import { Cite } from '../../ui/Cite'
+import { Markdown } from '../../ui/Markdown'
+import { PlaceToolContext } from './place-tool'
+
+// Agent 回复里的一段话（#1069）：话里的 [^dataset:id] / [^external:标题] 脚注画成来源角标，认不出的不画并写明原因。
+// 数据集认的是已连接的服务提供的（服务的清单到了或变了重画）；「打开原表」经「放到工作区」的同一个去处，在对话旁边开一个只含这张表的分析组件面板，
+// 脚注不带参数与时点，按数据集的默认参数打开（角标的弹层里写明）。
+
+export function ReplyText({ text }: { text: string }) {
+  const target = useContext(PlaceToolContext)
+  const services = useServiceSources()
+  // 服务的数据源清单变了，认得的数据集也变：跟着重算。
+  const footnotes = useMemo(
+    () =>
+      extractFootnotes(text, (id) => {
+        const known = knownDataset(id)
+        return known ? footnoteSource(known.spec) : null
+      }),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- services 不在函数里读，只用来在服务的清单变了时重算
+    [text, services],
+  )
+  const open = target
+    ? (source: CitedSource) =>
+        void target.place(JSON.stringify(sourceTableDefinition(source.name, source.id, source.params)))
+    : undefined
+  return (
+    <>
+      <Markdown
+        className="kc-chat-text"
+        text={footnotes.text}
+        slots={footnotes.cites.map((sources, index) => (
+          <Cite key={index} sources={sources} onOpen={open} />
+        ))}
+      />
+      {footnotes.problems.map((problem) => (
+        <p key={problem} className="kc-chat-status" role="status">
+          {problem}
+        </p>
+      ))}
+    </>
+  )
+}

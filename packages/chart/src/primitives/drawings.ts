@@ -15,6 +15,7 @@ import { FREEHAND_SAMPLE_PX, MIN_DISTANCE_BETWEEN_POINTS } from '../drawings/int
 import { anchorCursor, applyDrag, type DragState } from '../drawings/interact/drag'
 import { buildNewDrawing, finishPlacement, SEGMENT_PREVIEW_KINDS, snapGannSquare } from '../drawings/interact/placement'
 import {
+  MAGNET_WEAK_RADIUS_PX,
   magnetSnap,
   projectAll,
   projectPoint,
@@ -85,7 +86,9 @@ export type DrawingLayer = ChartPrimitive & {
   /** 拿着的工具；没有是 null。 */
   tool(): DrawingKind | null
   /** 磁吸强弱，默认关。Shift 在落了第一个点之后或拖锚点时临时关，Ctrl / Cmd 反转（关时变强）。 */
-  setMagnet(mode: MagnetMode): void
+  setMagnet(mode: MagnetMode, radius?: number): void
+  /** 磁吸时也吸到主图上叠加的指标（均线、布林带轨等）在那根 K 线的值，默认关；磁吸关着时不起作用，十字线的吸附不受影响。 */
+  setSnapToIndicators(on: boolean): void
   /** 图表的周期（上游写法：'30' 是 30 分钟、'1D'、'1W'、'1M'、'5T'…），按周期显示用；undefined 是都显示。 */
   setInterval(interval: string | undefined): void
   /** 宿主告诉层 Shift / Ctrl（Cmd）按没按着；层自己也听窗口的按键，两边写的是同一个状态。 */
@@ -118,6 +121,8 @@ export type DrawingLayer = ChartPrimitive & {
   /** 按 id 选中图形（照 TradingView 对象树里点一行）；隐藏的或不存在的选不中，null 取消选中。返回是否选中了。 */
   select(ids: string | readonly string[] | null): boolean
   selection(): readonly string[]
+  /** 最近一次画出来时的坐标桥（价格、时间、K 线序号、屏幕位置互转；设置窗的坐标页用）；还没画过是 null。 */
+  coords(): Coords | null
   /** 图片工具（照 TradingView）：落在窗格中心、初始大小最多窗格的四分之一，并选中。文件要已在图片缓存里（cacheImage / setImageReader）。 */
   addImage(image: { name: string; width: number; height: number; transparency?: number }): string | null
   /** 锚定绘图（文字、图钉、表格）：切换成跟窗格位置走 / 回到时间价格点。返回图形是否变了。 */
@@ -160,6 +165,8 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   let hidden = false
   let locked = false
   let magnetMode: MagnetMode = 'off'
+  let magnetRadius = MAGNET_WEAK_RADIUS_PX
+  let snapToIndicators = false
   let interval: string | undefined
   let shift = false
   let ctrl = false
@@ -209,7 +216,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   }
   function snapFn(coords: Coords): (p: DataPoint) => DataPoint {
     const m = magnet()
-    return m.enabled ? (p) => magnetSnap(p, coords, m.mode, false) ?? p : (p) => p
+    return m.enabled ? (p) => magnetSnap(p, coords, m.mode, snapToIndicators, true, magnetRadius) ?? p : (p) => p
   }
   function dataAt(coords: Coords, point: Pt): DataPoint | null {
     const data = unproject(coords, point)
@@ -220,7 +227,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     const m = magnet()
     if (!m.enabled) return point
     const data = unproject(coords, point)
-    const snapped = data ? magnetSnap(data, coords, m.mode, false) : null
+    const snapped = data ? magnetSnap(data, coords, m.mode, snapToIndicators, true, magnetRadius) : null
     return (snapped && projectPoint(coords, snapped)) || point
   }
 
@@ -593,8 +600,12 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       redraw()
     },
     tool: () => spec?.kind ?? null,
-    setMagnet(mode) {
+    setMagnet(mode, radius) {
       magnetMode = mode
+      magnetRadius = radius !== undefined && Number.isFinite(radius) && radius > 0 ? radius : MAGNET_WEAK_RADIUS_PX
+    },
+    setSnapToIndicators(on) {
+      snapToIndicators = on
     },
     setInterval(next) {
       interval = next
@@ -718,6 +729,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
       return selected.length > 0
     },
     selection: () => selected,
+    coords: () => frame?.coords ?? null,
     addImage(image) {
       if (!frame) return null
       const { coords, w, h } = frame

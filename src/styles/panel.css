@@ -1379,6 +1379,35 @@
   font-style: normal;
   color: var(--ink-300);
 }
+/* 图例上的品种笔记按钮（#703）：写了笔记的一直显示，没写的悬停这一行才出来（同指标行的按钮），不占图例的地方。 */
+.kc-legend-notebtn {
+  display: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-legend-notebtn svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-legend-notebtn.has-note {
+  color: var(--signal-amber);
+}
+.kc-legend-row:hover .kc-legend-notebtn,
+.kc-legend-notebtn.has-note,
+.kc-legend-notebtn:focus-visible {
+  display: inline-grid;
+}
+.kc-legend-notebtn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-100);
+}
 .kc-legend-actions {
   display: none;
   gap: 2px;
@@ -1594,6 +1623,15 @@
   box-shadow:
     0 16px 48px rgba(0, 0, 0, 0.55),
     0 2px 8px rgba(0, 0, 0, 0.3);
+}
+/* 竖放（#912）：拖手在最上面，工具自上而下 */
+.kc-favorites-strip.is-vertical {
+  flex-direction: column;
+  align-items: center;
+}
+.kc-favorites-strip.is-vertical .kc-edit-grip {
+  width: 32px;
+  height: 16px;
 }
 /* 颜色面板（ColorPanel，编辑条、设置窗、右键菜单共用）：色块 17 × 17、步距 23，行与行之间第 2 行（基色）前空一格，
    尺寸与排法照 OpenTrader 的颜色面板（取自 28b5ede），颜色、边框、焦点环用我们的 token。 */
@@ -3288,6 +3326,47 @@ button.kc-object-name:hover {
   width: 11px;
   height: 11px;
 }
+.kc-wl-flag,
+.kc-wl-note {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: 6px;
+  color: var(--ink-300);
+}
+.kc-wl-flag svg,
+.kc-wl-note svg,
+.kc-flag-icon {
+  width: 11px;
+  height: 11px;
+}
+/* 旗标颜色（#703）：七色用分类色（series，CVD 下相邻可分），红旗用信号红。 */
+.is-flag-red {
+  color: var(--signal-red);
+}
+.is-flag-blue {
+  color: var(--series-2);
+}
+.is-flag-green {
+  color: var(--series-3);
+}
+.is-flag-orange {
+  color: var(--series-1);
+}
+.is-flag-purple {
+  color: var(--series-4);
+}
+.is-flag-cyan {
+  color: var(--series-6);
+}
+.is-flag-pink {
+  color: var(--series-7);
+}
+.kc-note-text {
+  width: 100%;
+  min-height: 160px;
+  resize: vertical;
+}
 /* 告警刚触发的那一行亮一下（照 OpenMarket「a row lights up when one of its alerts fires」）。 */
 .kc-wl-row.is-fired {
   animation: kc-wl-fired 1.5s ease-out 2;
@@ -3867,6 +3946,88 @@ button.kc-object-name:hover {
   font: var(--text-caption) var(--font-sans);
 }
 
+/* 筛选器（#705）：上面一条筛选条（条件标签、加条件、重置，右边结果数、导出、送进自选），一行数据时刻与来源，下面是数据表。
+   条件标签照 TradingView 筛选条的 pill：点字改、× 删。 */
+.kc-scr {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-scr-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-scr-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-300);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-scr-chip button {
+  height: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-scr-chip-text {
+  padding: 0 4px 0 12px;
+}
+.kc-scr-chip-x {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px 0 2px;
+  color: var(--ink-300);
+}
+.kc-scr-chip button:hover {
+  color: var(--ink-100);
+}
+.kc-scr-chip button:focus-visible {
+  border-radius: var(--radius-pill);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kc-scr-count {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-scr-spacer {
+  flex: 1;
+}
+.kc-scr-meta {
+  flex: none;
+  margin: 0;
+  padding: 2px var(--inset-x);
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-scr-meta.is-warn {
+  color: var(--signal-amber);
+}
+.kc-scr-meta .is-bad {
+  color: var(--signal-red);
+}
+/* 条件一行：字段、比较、阈值（照 TradingView 筛选条的阈值弹窗）。 */
+.kc-scr-cond {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 /* 仓位簿（PositionBook 卡，#333）：视角条、分组行 / 子行、在途的虚线纹理、权重点阵条、PAPER / SIM / 估算 的点阵标。
    分组行比子行亮一档（ink-100 / ink-200）；账户短码橙色点阵字，不用颜色区分账户。 */
 .kc-pb-bar {
@@ -4415,4 +4576,138 @@ button.kc-object-name:hover {
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
   white-space: nowrap;
+}
+
+/* 图标与表情的字形面板（FontIconPicker）：浮在绘图区左上，三层——类别条、分节的字形格、底部页签。浮层外壳同收藏条，
+   格子尺寸与排法（表情 8 列、图标与贴图 6 列）照 OpenTrader 的 picker，颜色、边框、焦点环用我们的 token。 */
+.kc-glyph-picker {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: 292px;
+  max-height: min(420px, calc(100% - 16px));
+  background: var(--bg-400);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  color: var(--ink-200);
+  overflow: hidden;
+}
+.kc-glyph-cats {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kc-glyph-cat {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-200);
+  font-size: var(--text-lcd-size);
+  cursor: pointer;
+}
+.kc-glyph-cat:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.kc-glyph-cat[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--signal-orange);
+}
+.kc-glyph-list {
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+}
+.kc-glyph-grid {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+  grid-template-columns: repeat(8, 1fr);
+}
+.kc-glyph-grid.is-icon,
+.kc-glyph-grid.is-sticker {
+  grid-template-columns: repeat(6, 1fr);
+}
+.kc-glyph-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-100);
+  font-size: var(--text-lcd-size);
+  cursor: pointer;
+}
+.kc-glyph-cell:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.kc-glyph-svg,
+.kc-glyph-svg svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.kc-glyph-tabs {
+  display: flex;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.kc-glyph-tab {
+  flex: 1;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+  cursor: pointer;
+}
+.kc-glyph-tab:hover {
+  color: var(--ink-100);
+}
+.kc-glyph-tab[data-active] {
+  color: var(--signal-orange);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Agent 提问卡的方形键位标（#1071）：点阵字体的短标签，其余提问卡的皮肤在 chat.css。 */
+.kc-chat-request-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: var(--bg-000);
+  color: var(--ink-200);
+  font: var(--text-tag-md) var(--font-dot);
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+/* 自选的管理列表窗多一个「导入」按钮，排在同一行。 */
+.kc-tm-new.kc-wl-new {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+/* 收藏了的列表（#703）：星填实，用告警的琥珀色；名字后面也一直画一颗。 */
+.kc-wl-fav,
+.kc-tm-actions svg.is-on {
+  color: var(--signal-amber);
+  fill: currentColor;
 }
