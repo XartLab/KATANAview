@@ -69,6 +69,9 @@ export type DataColumn<Row extends object> = {
   title?: (row: Row) => string | undefined
   /** 代替文字的内容（状态灯、置灰的入口）；复制与导出仍用 text。 */
   render?: (row: Row) => ReactNode
+  /** 导出 CSV 用的格与表头（原始数值、带单位的表头，方便表格软件再算）；省略时导出屏幕上的字与列名。复制仍是屏幕上的字。 */
+  csv?: (row: Row) => string
+  csvHeader?: () => string
 }
 
 const features = tableFeatures({
@@ -287,7 +290,14 @@ export function DataTable<Row extends object>({
     void navigator.clipboard?.writeText(tableTsv(header, lines(target))).catch(() => {})
   }
   const save = () => {
-    downloadText(tableCsv(header, lines(modelRows.map((row) => row.original))), `${exportName}.csv`)
+    const csvHeader = visibleColumns.map((column) => byId.get(column.id)?.csvHeader?.() ?? labelOf(column.id))
+    const csvLines = modelRows.map(({ original }) =>
+      visibleColumns.map((column) => {
+        const spec = byId.get(column.id)
+        return (spec?.csv ?? spec?.text)?.(original) ?? ''
+      }),
+    )
+    downloadText(tableCsv(csvHeader, csvLines), `${exportName}.csv`)
   }
   const resetColumns = () => {
     const all = ctx.spec.columns ?? []

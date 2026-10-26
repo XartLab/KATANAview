@@ -3,6 +3,8 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronsRight } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import type { HotkeyId } from '../../hotkeys/hotkey-table'
+import { Tooltip } from '../../ui/Tooltip'
 import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { orderedTools } from './config'
 import { MenuEntries } from './MenuEntries'
@@ -154,15 +156,14 @@ function MoreMenu({
   className?: string
   children: ReactNode
 }) {
+  const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger
-        className={`kc-tool kc-tool-more${className ? ` ${className}` : ''}`}
-        aria-label={label}
-        title={label}
-      >
-        {children}
-      </Menu.Trigger>
+    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+      <Tooltip label={label} disabled={open}>
+        <Menu.Trigger className={`kc-tool kc-tool-more${className ? ` ${className}` : ''}`} aria-label={label}>
+          {children}
+        </Menu.Trigger>
+      </Tooltip>
       <Menu.Portal>
         <Menu.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={2}>
           <Menu.Popup className="k-pop" aria-label={label}>
@@ -174,7 +175,10 @@ function MoreMenu({
   )
 }
 
-/** 工具条上的普通按钮（图标或文字）。pressed 用于开关类工具（绘制对象、交易面板、DOM Trader）。 */
+/**
+ * 工具条上的普通按钮（图标或文字）。pressed 用于开关类工具（绘制对象、交易面板、DOM Trader）。
+ * 悬停出提示（#720）：title 给了用它（比名字多一句说明），否则用 label；hotkey 给了带上快捷键。
+ */
 export function ToolButton({
   label,
   onClick,
@@ -182,25 +186,28 @@ export function ToolButton({
   disabled,
   children,
   title,
+  hotkey,
 }: {
   label: string
   onClick: () => void
   pressed?: boolean
   disabled?: boolean
   title?: string
+  hotkey?: HotkeyId
   children: ReactNode
 }) {
   return (
-    <button
-      type="button"
-      className={`kc-tool${pressed ? ' is-on' : ''}`}
-      aria-label={label}
-      title={title ?? label}
-      aria-pressed={pressed}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {children}
-    </button>
+    <Tooltip label={title ?? label} hotkey={hotkey}>
+      <button
+        type="button"
+        className={`kc-tool${pressed ? ' is-on' : ''}`}
+        aria-label={label}
+        aria-pressed={pressed}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        {children}
+      </button>
+    </Tooltip>
   )
 }

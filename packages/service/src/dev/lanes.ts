@@ -108,6 +108,7 @@ export function createLanes({
                 path: trading.dataDir ? join(trading.dataDir, `${id}.sqlite`) : ':memory:',
                 replayVenues: trading.replayVenues,
                 decorateVenue: trading.decorateVenue,
+                testing: true,
               })
           : undefined,
         engine,
@@ -186,6 +187,19 @@ export function createLanes({
         // 该推的数据已经在路上才回：等这条车道上每个连接排队的、在跑的都写出去。
         await Promise.all([...lane.connections].map((connection) => connection.settled()))
         reply(response, 200, { now })
+        return true
+      }
+      // 把这条车道交易库里的风控存储写坏（测「风控设置读不出来」的界面）；只许写风控那一个键
+      if (lane && request.method === 'POST' && parts.length === 4 && parts[3] === 'risk-storage') {
+        const body = await readJson(request)
+        const text = body?.text
+        const corrupt = lane.scope.trading?.corruptKey
+        if (typeof text !== 'string' || !corrupt) {
+          reply(response, 400, { error: 'invalid_request' })
+          return true
+        }
+        corrupt('katana.console.risk.v1', text)
+        reply(response, 200, { ok: true })
         return true
       }
       if (lane && request.method === 'DELETE' && parts.length === 3) {
