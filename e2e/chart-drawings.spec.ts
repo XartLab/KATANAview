@@ -426,6 +426,54 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
   })
 }
 
+const ARROW_NAMES = { up: '上箭头标记', down: '下箭头标记', left: '左箭头标记', right: '右箭头标记' }
+// 箭头标记四个方向（#690）：箭尖在落点，箭身在反方向，画布像素的朝向各不相同。
+// 落点 (300, 200) 四周各量 12–36px 的一条带：上箭头只在落点下方多出像素，下箭头只在上方，左箭头只在右方，右箭头只在左方。
+const ARROW_AREA = { x0: 240, y0: 140, x1: 360, y1: 260 }
+const arrowSides = (page: Page) =>
+  page.evaluate((area) => {
+    const w = window as unknown as { before: Uint8ClampedArray; read: () => Uint8ClampedArray }
+    const now = w.read()
+    const canvas = document.querySelectorAll<HTMLCanvasElement>('#pane .kc-live-chart canvas')[0]
+    const scale = canvas.width / canvas.getBoundingClientRect().width
+    const width = Math.round((area.x1 - area.x0) * scale)
+    const sides = { up: 0, down: 0, left: 0, right: 0 }
+    for (let at = 0; at < now.length; at += 4) {
+      if (now[at] === w.before[at] && now[at + 1] === w.before[at + 1] && now[at + 2] === w.before[at + 2]) continue
+      const px = (at / 4) % width
+      const py = Math.floor(at / 4 / width)
+      const dx = area.x0 + px / scale - 300
+      const dy = area.y0 + py / scale - 200
+      // 只数落在对侧带宽（离落点 12px 以外、垂直方向 8px 以内）的像素，落点附近的箭尖不数。
+      if (Math.abs(dx) <= 8 && dy > 12) sides.down++
+      if (Math.abs(dx) <= 8 && dy < -12) sides.up++
+      if (Math.abs(dy) <= 8 && dx > 12) sides.right++
+      if (Math.abs(dy) <= 8 && dx < -12) sides.left++
+    }
+    return sides
+  }, ARROW_AREA)
+
+for (const dir of ['up', 'down', 'left', 'right'] as const) {
+  test(`chart-drawing-arrow-mark-${dir}-points-${dir}`, async ({ page }) => {
+    await openChart(page, { showDrawingRail: true })
+    await remember(page, ARROW_AREA)
+    await page.getByRole('button', { name: /^标记：/ }).hover()
+    await page.getByRole('menuitem', { name: new RegExp(`^${ARROW_NAMES[dir]}(\\s|$)`) }).click()
+    await plotClick(page, 300, 200)
+    await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+    // 十字线跟着鼠标，挪到别处，免得它的横线算进落点两侧。
+    const box = (await page.locator('.kc-live-chart').boundingBox())!
+    await page.mouse.move(box.x + 30, box.y + 320)
+    await steady(page)
+    const sides = await arrowSides(page)
+    // 箭身所在的一侧在箭尖的反方向：up 的身子在下方，left 的身子在右方。
+    const bodySide = { up: 'down', down: 'up', left: 'right', right: 'left' }[dir] as keyof typeof sides
+    const tipSide = dir
+    expect(sides[bodySide], JSON.stringify(sides)).toBeGreaterThan(20)
+    expect(sides[tipSide], JSON.stringify(sides)).toBe(0)
+  })
+}
+
 // 按住画与双击结束的存档（#1056）：画笔拖出的笔迹是一串点，不是两个端点；折线逐点单击后双击才落下，落下的顶点数对得上，
 // 双击之前存档里还没有它。
 test('chart-drawing-brush-stroke', async ({ page }) => {
