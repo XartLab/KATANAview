@@ -42,8 +42,8 @@ export function MainMenu({
   archiveStatus: 'saved' | 'unsaved' | 'invalid'
   onCreate: () => string | null
   onLoad: (id: string) => void
-  /** 删掉一个工作区（跟标签栏的关闭同一个）：删成了回 true。「我的」里删工作区用。 */
-  onRemoveWorkspace: (id: string) => boolean
+  /** 删掉一个工作区（跟标签栏的关闭同一个）：删成了回 true；删正在看的那个时先切走再删。「我的」里删工作区用。 */
+  onRemoveWorkspace: (id: string) => Promise<boolean>
   onOpenInNewWindow: (id: string) => void
   openDialog: (dialog: ShellDialog) => void
   /** 在当前格子里开一个面板（告警、日志）。 */

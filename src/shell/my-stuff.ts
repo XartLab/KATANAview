@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { msg } from '@lingui/core/macro'
+import { msg, t } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { parseScript } from '../analysis/script/definition'
 import type { SavedScript } from '../analysis/script/library'
 import { MARKET_SCOPES } from '../panels/catalog'
-import type { TemplateBook } from '../panels/kit/types'
+import { exportTemplate } from '../panels/kit/templates'
+import type { ActionResult, TemplateBook } from '../panels/kit/types'
+import { specFor } from '../panels/registry'
 import type { ConsoleWorkspace } from '../workspace/model'
+import type { ConsoleController } from '../workspace/store'
 
 // 「我的」（#724）：用户（和 Agent）做过的东西的固定的家。照 OpenMarket 指标库的 My scripts 筛选与工作区管理器：
-// 一个标签一种东西，每个标签一张表（名字、类型、来源、改动时间）。这里只把现有存储（个人偏好里的我的脚本、图表的模板簿、
+// 一个标签一种东西，每个标签一张表（名字、类型；现有存储没记来源与改动时间，这两列等存储记了再加，#155 不放空列）。这里只把现有存储（个人偏好里的我的脚本、图表的模板簿、
 // 工作区存档）读成表的行，不另存一份；修改都经各自现有的唯一入口（见 MyStuff.tsx）。纯函数。
 
 /**
@@ -22,17 +25,11 @@ export const MY_STUFF_TABS = [
 
 export type MyStuffTab = (typeof MY_STUFF_TABS)[number][0]
 
-/** 来源：用户自己做的，还是 Agent 做的。 */
-export type MyStuffSource = 'me' | 'agent'
-
 export type MyStuffRow = {
   /** 存储里认它的键：脚本与工作区是 id，图表模板是名字（模板簿按名字存）。 */
   key: string
   name: string
   type: MessageDescriptor | string
-  /** 现有的三份存储都还没记来源与改动时间：没记的是 null，表上写「—」，不猜。 */
-  source: MyStuffSource | null
-  changedAt: number | null
   /** 工作区：是不是现在看着的这个。 */
   current: boolean
 }
@@ -56,8 +53,6 @@ export function myStuffRows(tab: MyStuffTab, sources: MyStuffSources): MyStuffRo
           key: saved.id,
           name: saved.name,
           type: !check.ok ? msg`定义不合规` : check.definition.overlay ? msg`指标 · 叠主图` : msg`指标 · 副图`,
-          source: null,
-          changedAt: null,
           current: false,
         }
       })
@@ -70,8 +65,6 @@ export function myStuffRows(tab: MyStuffTab, sources: MyStuffSources): MyStuffRo
           key: name,
           name,
           type: book.defaultName === name ? msg`图表 · 新建默认` : msg`图表`,
-          source: null,
-          changedAt: null,
           current: false,
         }))
     }
@@ -80,8 +73,6 @@ export function myStuffRows(tab: MyStuffTab, sources: MyStuffSources): MyStuffRo
         key: workspace.id,
         name: workspace.name,
         type: MARKET_SCOPES.find((scope) => scope.id === workspace.market)?.name ?? workspace.market,
-        source: null,
-        changedAt: null,
         current: workspace.id === sources.workspaceId,
       }))
   }
@@ -102,4 +93,35 @@ export function currentChartId(workspace: ConsoleWorkspace | undefined): string 
     ...panes.flatMap((pane) => pane.widgets),
   ]
   return candidates.find((widget) => widget?.kind === 'chart')?.id ?? null
+}
+
+/**
+ * 删一个图表模板，经 chartId 那张图的 panelAction（模板簿只能经一张图改）。删模板会把所有引用它的图的 config.template 清空，
+ * 所以先记下这些图；撤销时经 template 的 import 把模板原样放回（原来是新建默认的再设回默认），再经 link 把这些图接回去。
+ */
+export function deleteChartTemplate(
+  app: Pick<ConsoleController, 'store' | 'panelAction'>,
+  chartId: string,
+  name: string,
+): { ok: true; undo: () => ActionResult } | { ok: false; message: string } {
+  const book = app.store.state.templates.chart
+  const json = book ? exportTemplate(specFor('chart'), book, name) : null
+  if (!book || !json) return { ok: false, message: t`没有这个模板` }
+  const wasDefault = book.defaultName === name
+  const linked = app.store.state.workspace.workspaces
+    .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+    .filter((widget) => widget.kind === 'chart' && widget.config.template === name)
+    .map((widget) => widget.id)
+  const removed = app.panelAction(chartId, { type: 'template', op: 'delete', name })
+  if (!removed.ok) return removed
+  return {
+    ok: true,
+    undo: () => {
+      const back = app.panelAction(chartId, { type: 'template', op: 'import', json })
+      if (!back.ok) return back
+      if (wasDefault) app.panelAction(chartId, { type: 'template', op: 'default', name })
+      for (const id of linked) app.panelAction(id, { type: 'template', op: 'link', name })
+      return back
+    },
+  }
 }

@@ -19,7 +19,7 @@ export function MyStuffDialog({
   controller: ConsoleController
   workspaceId: string
   onLoad: (id: string) => void
-  onRemoveWorkspace: (id: string) => boolean
+  onRemoveWorkspace: (id: string) => Promise<boolean>
 }) {
   const { t } = useLingui()
   return (

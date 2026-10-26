@@ -6,22 +6,28 @@ import { Check, Pencil, Play, Trash2, X } from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'
 import { SCRIPT_REF } from '../analysis/script/definition'
 import type { SavedScript } from '../analysis/script/library'
-import { exportTemplate } from '../panels/kit/templates'
 import type { ActionResult } from '../panels/kit/types'
-import { specFor } from '../panels/registry'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { Led } from '../ui/Led'
 import { TextInput } from '../ui/TextInput'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
-import { currentChartId, MY_STUFF_TABS, myStuffRows, type MyStuffRow, type MyStuffTab } from './my-stuff'
+import {
+  currentChartId,
+  deleteChartTemplate,
+  MY_STUFF_TABS,
+  myStuffRows,
+  type MyStuffRow,
+  type MyStuffTab,
+} from './my-stuff'
 
 // 「我的」的正文（#724）：三个标签（脚本、图表模板、工作区），每个一张表。行操作：打开、改名、删除；删了给「已删除 · 撤销」。
 // 只读写现有的存储，修改只经各自现有的唯一入口：
 //   脚本 → controller.scriptLibraryAction（指标库「我的脚本」也走它）；加到图上 → panelAction 的 addLayer；
 //   图表模板 → panelAction 的 template（模板簿只能经一张图改，跟图表顶栏「图表模板」同一条路），所以要有一张当前的图；
-//   工作区 → 跟标签栏同一套（切换、改名、删除），撤销删除经 controller.restoreWorkspace 原样放回。
+//   工作区 → 跟标签栏同一套（切换、改名、删除），撤销删除经 controller.restoreWorkspace 原样放回。删正在看的那个时，
+//   宿主先切到别的工作区再删（onRemoveWorkspace 等切完才回），这个对话框与它的「撤销」不随路由一起卸掉。
 // 照 OpenMarket 指标库 My scripts 与工作区管理器（2026-10-23 读自 openmarket.xyz/learn），不做发布、分享、导入。
 
 type Removed = { name: string; undo: () => ActionResult }
@@ -39,8 +45,8 @@ export function MyStuff({
   initialTab?: MyStuffTab
   /** 切到某个工作区（跟主菜单 › 工作区同一个）。 */
   onLoad: (id: string) => void
-  /** 删掉某个工作区（跟标签栏的关闭同一个）：删成了回 true。 */
-  onRemoveWorkspace: (id: string) => boolean
+  /** 删掉某个工作区（跟标签栏的关闭同一个）：删成了回 true。删正在看的那个时先切走再删，所以是异步的。 */
+  onRemoveWorkspace: (id: string) => Promise<boolean>
 }) {
   const { t, i18n } = useLingui()
   const scripts = useSelector(controller.store, (state) => state.prefs.scripts)
@@ -101,7 +107,7 @@ export function MyStuff({
     if (ok) setEditing(null)
   }
 
-  const remove = (row: MyStuffRow) => {
+  const remove = async (row: MyStuffRow) => {
     setEditing(null)
     const undone = t`已恢复「${row.name}」`
     let undo: (() => ActionResult) | null = null
@@ -111,21 +117,17 @@ export function MyStuff({
       if (saved && report(controller.scriptLibraryAction({ type: 'remove', id: saved.id }), ''))
         undo = () => controller.scriptLibraryAction({ type: 'restore', saved, index })
     } else if (tab === 'templates') {
-      const json = chartTemplates ? exportTemplate(specFor('chart'), chartTemplates, row.key) : null
-      const wasDefault = chartTemplates?.defaultName === row.key
-      if (json && onChart((id) => controller.panelAction(id, { type: 'template', op: 'delete', name: row.key }), ''))
-        undo = () => {
-          if (!chartId) return { ok: false, message: noChart }
-          const back = controller.panelAction(chartId, { type: 'template', op: 'import', json })
-          if (back.ok && wasDefault) controller.panelAction(chartId, { type: 'template', op: 'default', name: row.key })
-          return back
-        }
+      const deleted = chartId
+        ? deleteChartTemplate(controller, chartId, row.key)
+        : { ok: false as const, message: noChart }
+      if (!deleted.ok) return report(deleted, '')
+      undo = deleted.undo
     } else {
       const index = workspaces.findIndex((item) => item.id === row.key)
       const workspace: ConsoleWorkspace | undefined = workspaces[index]
       if (!workspace) return
       if (workspaces.length === 1) return setNote({ text: t`至少要留一个工作区`, bad: true })
-      if (!onRemoveWorkspace(workspace.id))
+      if (!(await onRemoveWorkspace(workspace.id)))
         return setNote({ text: t`没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它`, bad: true })
       undo = () =>
         controller.restoreWorkspace(workspace, index)
@@ -140,7 +142,7 @@ export function MyStuff({
       undo: () => {
         const result = restore()
         if (result.ok) setRemoved(null)
-        report(result, undone)
+        report(result.ok ? { ok: true } : result, undone)
         return result
       },
     })
@@ -156,7 +158,6 @@ export function MyStuff({
   }
 
   const label = (row: MyStuffRow) => (typeof row.type === 'string' ? row.type : i18n._(row.type))
-  const sourceName = (row: MyStuffRow) => (row.source === 'agent' ? 'Agent' : row.source === 'me' ? t`我` : '—')
 
   return (
     <div className="kc-mine">
@@ -183,8 +184,6 @@ export function MyStuff({
                 <div className="kc-mine-row is-head" role="row">
                   <span role="columnheader">{t`名字`}</span>
                   <span role="columnheader">{t`类型`}</span>
-                  <span role="columnheader">{t`来源`}</span>
-                  <span role="columnheader">{t`改动时间`}</span>
                   <span role="columnheader">
                     <span className="kc-visually-hidden">{t`操作`}</span>
                   </span>
@@ -226,12 +225,6 @@ export function MyStuff({
                         )}
                       </span>
                       <span role="cell">{label(row)}</span>
-                      <span role="cell" title={row.source ? undefined : t`存储里没记来源`}>
-                        {sourceName(row)}
-                      </span>
-                      <span role="cell" title={row.changedAt ? undefined : t`存储里没记改动时间`}>
-                        —
-                      </span>
                       <span role="cell" className="kc-mine-actions">
                         {renaming ? (
                           <>
@@ -269,7 +262,7 @@ export function MyStuff({
                             <IconButton
                               label={t`删除：${row.name}`}
                               disabled={blocked !== null}
-                              onClick={() => remove(row)}
+                              onClick={() => void remove(row)}
                             >
                               <Trash2 />
                             </IconButton>

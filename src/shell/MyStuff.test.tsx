@@ -6,7 +6,7 @@ import { activateLocale, i18n } from '../i18n/i18n'
 import type { StoragePort } from '../workspace/model'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from '../workspace/store'
 import { MyStuff } from './MyStuff'
-import { currentChartId, myStuffRows } from './my-stuff'
+import { currentChartId, deleteChartTemplate, myStuffRows } from './my-stuff'
 
 // 「我的」（#724）：三个标签各自列出对应存储里的条目（我的脚本在个人偏好、图表模板在模板簿、工作区在存档），不另存一份。
 
@@ -59,7 +59,7 @@ const render = (tab: 'scripts' | 'templates' | 'workspaces') => {
           workspaceId={workspaceId}
           initialTab={tab}
           onLoad={() => {}}
-          onRemoveWorkspace={() => true}
+          onRemoveWorkspace={() => Promise.resolve(true)}
         />
       </I18nProvider>,
     ),
@@ -75,7 +75,17 @@ describe('「我的」', () => {
     for (const name of ['脚本', '图表模板', '工作区']) expect(html).toMatch(new RegExp(`role="tab"[^>]*>${name}<`))
   })
 
-  it('脚本：列出个人偏好里我的脚本，类型照脚本的声明（叠主图 / 副图），来源与改动时间没记写「—」', () => {
+  it('表头只有名字、类型（存储没记来源与改动时间，不放全是「—」的空列，#155）', () => {
+    for (const tab of ['scripts', 'templates', 'workspaces'] as const) {
+      const { html } = render(tab)
+      const headers = [...html.matchAll(/role="columnheader"[^>]*>(.*?)<\/span>/g)].map((match) => match[1])
+      expect(headers.slice(0, 2)).toEqual(['名字', '类型'])
+      expect(html).not.toContain('来源')
+      expect(html).not.toContain('改动时间')
+    }
+  })
+
+  it('脚本：列出个人偏好里我的脚本，类型照脚本的声明（叠主图 / 副图）', () => {
     const { html } = render('scripts')
     expect(html).toContain('aria-label="脚本"')
     expect(html).toContain('<b>我的快线</b>')
@@ -128,6 +138,35 @@ describe('「我的」', () => {
     expect(app.restoreWorkspace(first, 0)).toBe(true)
     expect(app.store.state.workspace.workspaces).toEqual(before)
     expect(app.restoreWorkspace(first, 0)).toBe(false)
+  })
+
+  it('撤销删除图表模板：模板放回（还是新建默认），原来引用它的图（含别的工作区里的）接回去，设置不动', () => {
+    const app = controller()
+    const charts = () =>
+      app.store.state.workspace.workspaces
+        .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
+        .filter((widget) => widget.kind === 'chart')
+    const first = currentChartId(app.activeWorkspace())!
+    expect(app.panelAction(first, { type: 'template', op: 'load', name: '波段' }).ok).toBe(true)
+    const other = app.createWorkspace('ws-other')!
+    const pane = app.store.state.workspace.workspaces.find((item) => item.id === other)!.layout.panes[0].id
+    const second = app.addWidget(other, pane, 'chart')!
+    expect(app.panelAction(second, { type: 'template', op: 'load', name: '波段' }).ok).toBe(true)
+    const linkedBefore = charts().map((widget) => [widget.id, widget.config.template])
+    expect(linkedBefore).toEqual([
+      [first, '波段'],
+      [second, '波段'],
+    ])
+
+    const deleted = deleteChartTemplate(app, first, '波段')
+    if (!deleted.ok) throw new Error(deleted.message)
+    expect(Object.keys(app.store.state.templates.chart!.items)).toEqual(['日内'])
+    expect(charts().map((widget) => widget.config.template)).toEqual([null, null])
+
+    expect(deleted.undo().ok).toBe(true)
+    expect(Object.keys(app.store.state.templates.chart!.items).sort()).toEqual(['日内', '波段'].sort())
+    expect(app.store.state.templates.chart!.defaultName).toBe('波段')
+    expect(charts().map((widget) => [widget.id, widget.config.template])).toEqual(linkedBefore)
   })
 
   it('当前的图：默认工作区里有图表就是它，没有图表是 null', () => {

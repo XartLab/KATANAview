@@ -115,6 +115,19 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       void navigate({ to: '/w/$workspaceId', params: { workspaceId: next }, replace: true })
     return next !== null
   }
+  /**
+   * 「我的」里删工作区（#724）：删的是正在看的这个时，先切到它旁边那个（跟 closeWorkspace 挑的同一个），切完再删。
+   * 先删再切的话，路由还指着已经没了的工作区，这一刻顶栏（连同开着的「我的」和它的「撤销」）会被换成「工作区不存在」。
+   */
+  const removeFromMine = async (id: string): Promise<boolean> => {
+    if (id !== workspaceId) return closeTab(id)
+    const index = state.workspaces.findIndex((item) => item.id === id)
+    const rest = state.workspaces.filter((item) => item.id !== id)
+    const next = rest[Math.min(index, rest.length - 1)]
+    if (!next) return false
+    await navigate({ to: '/w/$workspaceId', params: { workspaceId: next.id } })
+    return controller.removeWorkspace(id) !== null
+  }
   const cloneTab = (sourceId: string) => {
     const id = controller.cloneWorkspaceTab(`ws-${crypto.randomUUID()}`, sourceId)
     if (id) go(id)
@@ -138,7 +151,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           archiveStatus={archiveStatus}
           onCreate={createTab}
           onLoad={go}
-          onRemoveWorkspace={closeTab}
+          onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
           onOpenPanel={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}

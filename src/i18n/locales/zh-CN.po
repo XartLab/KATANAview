@@ -1692,14 +1692,6 @@ msgstr "存为我的脚本"
 msgid "存为默认"
 msgstr "存为默认"
 
-#: src/shell/MyStuff.tsx
-msgid "存储里没记改动时间"
-msgstr "存储里没记改动时间"
-
-#: src/shell/MyStuff.tsx
-msgid "存储里没记来源"
-msgstr "存储里没记来源"
-
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存成模板"
@@ -2176,10 +2168,6 @@ msgstr "成功文字"
 msgid "成功背景"
 msgstr "成功背景"
 
-#: src/shell/MyStuff.tsx
-msgid "我"
-msgstr "我"
-
 #: src/shell/MainMenu.tsx
 #: src/shell/MyStuffDialog.tsx
 msgid "我的"
@@ -2383,10 +2371,6 @@ msgstr "收藏的绘图工具"
 #: src/shell/CustomSourcesPane.tsx
 msgid "改"
 msgstr "改"
-
-#: src/shell/MyStuff.tsx
-msgid "改动时间"
-msgstr "改动时间"
 
 #. placeholder {0}: row.name
 #. placeholder {0}: saved.name
@@ -2737,10 +2721,6 @@ msgstr "条件单类型"
 #: src/panels/screener/ConditionDialog.tsx
 msgid "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
 msgstr "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
-
-#: src/shell/MyStuff.tsx
-msgid "来源"
-msgstr "来源"
 
 #: src/ui/Cite.tsx
 msgid "来源：{label}"
@@ -3171,6 +3151,10 @@ msgstr "没有标准数据集 {detail}"
 #: src/panels/journal/TripsPage.tsx
 msgid "没有符合过滤条件的交易"
 msgstr "没有符合过滤条件的交易"
+
+#: src/shell/my-stuff.ts
+msgid "没有这个模板"
+msgstr "没有这个模板"
 
 #: src/panels/kit/screens.ts
 msgid "没有这个筛选方案"

@@ -106,3 +106,39 @@ test('my-stuff', async ({ page }) => {
   await expect(status).toHaveText('已恢复「我的快线」')
   expect((await stored())?.map((item) => [item.id, item.name])).toEqual([['s-e2e', '我的快线']])
 })
+
+// 删正在看的那个工作区：先切到旁边那个再删，「我的」开着、「撤销」还在，撤销后它原样回来（Codex 审查 #1288）。
+test('my-stuff-current-workspace', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveURL(/#\/w\//)
+  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('menuitem', { name: '新标签' }).click()
+  const tabs = page.getByRole('navigation', { name: '工作区' }).getByRole('link')
+  await expect(tabs).toHaveCount(2)
+  await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page')
+  const currentHash = new URL(page.url()).hash
+  const currentName = (await tabs.nth(1).innerText()).split('\n')[0]
+  // 对话框开着时背后的页面对读屏隐藏（getByRole 看不见），标签栏改用 CSS 选。
+  const tabLinks = page.locator('nav.kc-workspaces a')
+
+  const dialog = await openMine(page)
+  await dialog.getByRole('tab', { name: '工作区' }).click()
+  const table = dialog.getByRole('table', { name: '工作区' })
+  const row = table.getByRole('row', { name: currentName })
+  await row.hover()
+  await row.getByRole('button', { name: `删除：${currentName}` }).click()
+
+  const status = dialog.getByRole('status')
+  await expect(status).toContainText(`已删除「${currentName}」`)
+  await expect(dialog).toBeVisible()
+  await expect(page.getByText('工作区不存在')).toHaveCount(0)
+  await expect(tabLinks).toHaveCount(1)
+  expect(new URL(page.url()).hash).not.toBe(currentHash)
+  await expect(table.getByRole('row', { name: currentName })).toHaveCount(0)
+
+  await status.getByRole('button', { name: '撤销' }).click()
+  await expect(status).toHaveText(`已恢复「${currentName}」`)
+  await expect(table.getByRole('row', { name: currentName })).toBeVisible()
+  await expect(tabLinks).toHaveCount(2)
+  await expect(tabLinks.nth(1)).toContainText(currentName)
+})

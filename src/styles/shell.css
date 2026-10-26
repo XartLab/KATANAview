@@ -1134,7 +1134,7 @@
 }
 .kc-mine-row {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 0.6fr) minmax(0, 0.9fr) 84px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 84px;
   align-items: center;
   gap: 8px;
   min-height: 34px;

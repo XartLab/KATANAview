@@ -1692,14 +1692,6 @@ msgstr "Save to My scripts"
 msgid "存为默认"
 msgstr "Save as default"
 
-#: src/shell/MyStuff.tsx
-msgid "存储里没记改动时间"
-msgstr "Modification time not recorded"
-
-#: src/shell/MyStuff.tsx
-msgid "存储里没记来源"
-msgstr "Source not recorded"
-
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存成模板"
@@ -2176,10 +2168,6 @@ msgstr "Success text"
 msgid "成功背景"
 msgstr "Success background"
 
-#: src/shell/MyStuff.tsx
-msgid "我"
-msgstr "Me"
-
 #: src/shell/MainMenu.tsx
 #: src/shell/MyStuffDialog.tsx
 msgid "我的"
@@ -2383,10 +2371,6 @@ msgstr "Favorite drawing tools"
 #: src/shell/CustomSourcesPane.tsx
 msgid "改"
 msgstr "Edit"
-
-#: src/shell/MyStuff.tsx
-msgid "改动时间"
-msgstr "Modified"
 
 #. placeholder {0}: row.name
 #. placeholder {0}: saved.name
@@ -2737,10 +2721,6 @@ msgstr "Stop order type"
 #: src/panels/screener/ConditionDialog.tsx
 msgid "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
 msgstr "Filters are full (up to {MAX_CONDITIONS}). Remove some first"
-
-#: src/shell/MyStuff.tsx
-msgid "来源"
-msgstr "Source"
 
 #: src/ui/Cite.tsx
 msgid "来源：{label}"
@@ -3171,6 +3151,10 @@ msgstr "There is no standard dataset {detail}"
 #: src/panels/journal/TripsPage.tsx
 msgid "没有符合过滤条件的交易"
 msgstr "No trades match the filters"
+
+#: src/shell/my-stuff.ts
+msgid "没有这个模板"
+msgstr "No such template"
 
 #: src/panels/kit/screens.ts
 msgid "没有这个筛选方案"
