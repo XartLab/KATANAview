@@ -311,6 +311,10 @@ msgid "{where}.dashed 要是 true 或 false"
 msgstr "{where}.dashed 要是 true 或 false"
 
 #: src/analysis/script/definition.ts
+msgid "{where}.from 与 {where}.to 指向的两个输出，offset 要相同（现在是 {fromShift} 和 {toShift}）"
+msgstr "{where}.from 与 {where}.to 指向的两个输出，offset 要相同（现在是 {fromShift} 和 {toShift}）"
+
+#: src/analysis/script/definition.ts
 msgid "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
 msgstr "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
 
@@ -3462,6 +3466,10 @@ msgstr "输出 {index} 的 colors 要有 1 到 {MAX_PALETTE} 个 #rrggbb 形式�
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 kind 只能是 {0}"
 msgstr "输出 {index} 的 kind 只能是 {0}"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 offset 要是 -{MAX_OFFSET} 到 {MAX_OFFSET} 的整数"
+msgstr "输出 {index} 的 offset 要是 -{MAX_OFFSET} 到 {MAX_OFFSET} 的整数"
 
 #. placeholder {0}: MARKER_POSITIONS.join(', ')
 #: src/analysis/script/definition.ts
