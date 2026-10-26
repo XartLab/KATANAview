@@ -6,7 +6,6 @@
 
 import type { Coords, Drawing, DrawingStyle } from '@katanaview/chart'
 import { createContext, useContext } from 'react'
-import type { Tab } from './kind-config'
 
 export type SettingsCx = {
   drawing: Drawing
@@ -30,5 +29,3 @@ export function useSettings(): SettingsCx {
   if (!cx) throw new Error('useSettings 要在画图设置窗里用')
   return cx
 }
-
-export type { Tab }

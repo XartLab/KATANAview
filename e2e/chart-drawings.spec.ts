@@ -474,10 +474,10 @@ test('chart-drawing-edit-bar-drag', async ({ page }) => {
   const handle = (await grip.boundingBox())!
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
   await page.mouse.down()
-  await page.mouse.move(handle.x + handle.width / 2 - 120, handle.y + handle.height / 2 + 90, { steps: 6 })
+  await page.mouse.move(handle.x + handle.width / 2 - 100, handle.y + handle.height / 2 + 90, { steps: 6 })
   await page.mouse.up()
   const after = (await editBar(page).boundingBox())!
-  expect(Math.round(before.x - after.x)).toBe(120)
+  expect(Math.round(before.x - after.x)).toBe(100)
   expect(Math.round(after.y - before.y)).toBe(90)
 
   // 位置记在偏好里，换一条线选中，编辑条还在拖到的地方。
@@ -527,7 +527,10 @@ test('chart-drawing-edit-bar-template', async ({ page }) => {
 const settingsDialog = (page: Page) => page.getByRole('dialog', { name: '趋势线' })
 
 async function drawFib(page: Page) {
-  await page.getByRole('button', { name: /^斐波那契：|^斐波那契/ }).first().hover()
+  await page
+    .getByRole('button', { name: /^斐波那契：|^斐波那契/ })
+    .first()
+    .hover()
   await page.getByRole('menuitem', { name: /^斐波那契回撤(\s|$)/ }).click()
   await plotClick(page, 150, 280)
   await plotClick(page, 450, 100)
