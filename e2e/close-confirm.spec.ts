@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { emptyConfig } from '../src/panels/kit/config'
+import type { PanelInstance } from '../src/panels/kit/types'
+import {
+  activeWorkspace,
+  initialWorkspaceState,
+  replacePaneWidget,
+  serializeWorkspaceState,
+  WORKSPACE_STORAGE_KEY,
+} from '../src/workspace/model'
+import { APP_ORIGIN } from './local-service-support'
+
+// 关闭改过的面板前确认（#750，对齐表第 11 节第 35 行，照 ATAS Closing Modules 的 Don't Ask Again / Today）：走完整界面，没有截图。
+// 加了指标的图点格子头的 ✕ 先弹确认框，取消留着，勾「不再询问」关掉；之后再改过的图点 ✕ 直接关。原样的面板一直直接关。
+test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
+
+const chartWidget = (id: string, layers: PanelInstance['config']['layers'] = []): PanelInstance => ({
+  id,
+  kind: 'chart',
+  symbol: null,
+  group: null,
+  config: { ...emptyConfig(), layers },
+})
+
+/** 默认工作区，右上的自选换成第二张图（两张都没有行情，指标库照样能加）。存档只在还没有时放。 */
+async function seed(page: Page, second: PanelInstance) {
+  const state = initialWorkspaceState()
+  const workspace = activeWorkspace(state)
+  const raw = serializeWorkspaceState(replacePaneWidget(state, workspace.id, 'p2', second))
+  await page.addInitScript(
+    ([key, value]) => {
+      if (location.protocol === 'http:' && localStorage.getItem(key) === null) localStorage.setItem(key, value)
+    },
+    [WORKSPACE_STORAGE_KEY, raw] as const,
+  )
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
+}
+
+const pane = (page: Page, position: number) => page.getByRole('region', { name: new RegExp(`（窗格 ${position}）$`) })
+const charts = (page: Page) => page.locator('.kc-pane .kc-chart-plot')
+
+/** 从图表顶栏的「指标」加一个 RSI。 */
+async function addRsi(section: Locator) {
+  const page = section.page()
+  await section.getByRole('button', { name: '指标', exact: true }).click()
+  await page.getByRole('textbox', { name: '搜索指标' }).fill('RSI')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status').filter({ hasText: '已添加' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: '指标' })).toBeHidden()
+}
+
+test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉，之后改过的图点 ✕ 直接关', async ({ page }) => {
+  await seed(page, chartWidget('second-chart'))
+  await expect(charts(page)).toHaveCount(2)
+
+  // 原样的面板（订单簿）直接关，不问
+  const dom = pane(page, 3)
+  await dom.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.kc-pane')).toHaveCount(3)
+
+  const first = pane(page, 1)
+  await addRsi(first)
+  await first.getByRole('button', { name: '关闭', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '关闭面板' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('这个面板改过设置、加了指标或画了图')
+
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(charts(page)).toHaveCount(2)
+
+  await first.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('checkbox', { name: '不再询问' }).click()
+  await expect(dialog.getByRole('combobox', { name: '不再询问的期限' })).toHaveText(/以后都不问/)
+  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(charts(page)).toHaveCount(1)
+
+  // 剩下那张图也改过，点 ✕ 不再问，直接关
+  const second = page.locator('.kc-pane', { has: page.locator('.kc-chart-plot') })
+  await addRsi(second)
+  await second.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(charts(page)).toHaveCount(0)
+
+  // 设置 › 通用 里能重新打开
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置' }).click()
+  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '通用' }).click()
+  const toggle = page.getByRole('switch', { name: '关闭面板前确认' })
+  await expect(toggle).not.toBeChecked()
+  await toggle.click()
+  await expect(toggle).toBeChecked()
+})
+
+test('关闭其他只问一次，写明改过的有几个', async ({ page }) => {
+  const rsi = [{ id: 'l-rsi', ref: 'rsi', hidden: false }]
+  await seed(page, chartWidget('second-chart', rsi))
+  await addRsi(pane(page, 1))
+
+  // 在订单簿的格子头右键（头部中间是工具条，有它自己的菜单，右键点在最大化按钮上）「关闭其他」：两张改过的图加上原样的面板一起关，只问一次
+  await pane(page, 3).getByRole('button', { name: '最大化' }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: '关闭其他' }).click()
+  const dialog = page.getByRole('dialog', { name: '关闭面板' })
+  await expect(dialog).toContainText('要关的面板里有 2 个改过')
+  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.kc-pane')).toHaveCount(1)
+  await expect(charts(page)).toHaveCount(0)
+})
+
+test('关工作区标签也只问一次，取消后标签还在', async ({ page }) => {
+  await seed(page, chartWidget('second-chart', [{ id: 'l-rsi', ref: 'rsi', hidden: false }]))
+  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('menuitem', { name: '新标签' }).click()
+  const tabs = page.getByRole('navigation', { name: '工作区' }).getByRole('link')
+  await expect(tabs).toHaveCount(2)
+
+  await page.getByRole('button', { name: '关闭Tab 1' }).click()
+  const dialog = page.getByRole('dialog', { name: '关闭工作区' })
+  await expect(dialog).toContainText('这个工作区里有 1 个面板改过')
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(tabs).toHaveCount(2)
+
+  await page.getByRole('button', { name: '关闭Tab 1' }).click()
+  await dialog.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(tabs).toHaveCount(1)
+})
