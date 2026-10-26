@@ -74,6 +74,7 @@ const SNAPSHOT: EngineSnapshot = {
       tsOpened: NOW - 5000,
     },
   ],
+  interventions: null,
 }
 
 function order(patch: Partial<EngineSnapshot['orders'][number]>): EngineSnapshot['orders'][number] {

@@ -39,6 +39,7 @@ const SNAPSHOT: EngineSnapshot = {
   orders: [],
   fills: [],
   positions: [],
+  interventions: null,
 }
 
 function setup(stop: () => Promise<EngineStopResult> = async () => ({ ok: true })) {

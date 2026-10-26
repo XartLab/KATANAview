@@ -23,7 +23,15 @@ import {
   type SourceInfo,
 } from './protocol.ts'
 import type { ServedSource } from './source.ts'
-import { ENGINE_OPS, engineRoleAllows, isEngineOp, type EngineHost, type EngineOpName } from './engine.ts'
+import {
+  ENGINE_OPS,
+  engineRoleAllows,
+  isEngineOp,
+  stopReason,
+  type EngineHost,
+  type EngineOpInput,
+  type EngineOpName,
+} from './engine.ts'
 import {
   isTradingOp,
   roleAllows,
@@ -553,7 +561,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
           return
         }
         inFlight += 1
-        host.stop().then(
+        host.stop(stopReason((params as EngineOpInput<'engine.stop'>).reason)).then(
           (result) => {
             inFlight -= 1
             if (channel.closed) return
