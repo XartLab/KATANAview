@@ -9,7 +9,9 @@ import type { Frame } from './frame'
 // 数字之下，由足迹自己画（render/footprint.ts，这里按柱分好）；这里画别的：
 // - 数框：跟足迹的行对齐（画成足迹时几个最小价位并一行，不然一行一个最小价位），可以往上下挪几行；宽是柱间距减 2px，什么图型都画。
 //   框里的字照 ATAS 失衡比率的 GetFittingFont：放不下就缩小，小到 6px 还放不下就不写。
-// - 水平线：从起点那根的中线画到终点那根的中线，没有终点画到图的右边；线宽按 CSS 像素。
+// - 水平线：从起点那根的中线画到终点那根的中线，没有终点画到图的右边；线宽按 CSS 像素。有字时字写在线上方、用线的颜色，
+//   贴着起点左对齐或贴着终点右对齐（照 TradingView 枢轴点的标签）。
+// - 价格区间块（照 TradingView 缺口指标）：画在 K 线下面（drawRects，主图层在画 K 线之前调），从起点那根的中线到终点那根的中线。
 // - 贴着右边的水平线（照 ATAS MaxLevels）：从图的右边往左画定长，字在线上方右对齐。
 // - 点：圆点或方块，可以往上下挪几个像素（ATAS 的背离点在 K 线高低外 10px）。
 // - 形状（Pine 的 plotshape、TradingView 的 K 线形态标签）：标签是带尖角的文字框，尖角指着 K 线的高点或低点；
@@ -21,6 +23,8 @@ const FOOTPRINT_GAP = 2
 /** 框里的字最小几 px（再小看不清，不写）；贴边线的字离图的右边几 px。 */
 const MIN_TEXT = 6
 const EDGE_TEXT_INSET = 4
+/** 水平线上的字离线端几 px。 */
+const LINE_TEXT_INSET = 2
 /** 形状边长、离 K 线高低点的距离、同一根同一边相邻两个之间的缝、标签的左右内边距与尖角高（CSS 像素）。 */
 const SHAPE_SIZE = 8
 const SHAPE_GAP = 4
@@ -71,8 +75,19 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       const x0 = px(time.xOf(line.from), dpr)
       const x1 = line.to === null ? px(paneWidth, dpr) : px(time.xOf(line.to), dpr)
       const thick = Math.max(1, Math.round(line.width * dpr))
+      const top = Math.round(y(line.price) - thick / 2)
       ctx.fillStyle = line.color
-      ctx.fillRect(x0, Math.round(y(line.price) - thick / 2), Math.max(1, x1 - x0), thick)
+      ctx.fillRect(x0, top, Math.max(1, x1 - x0), thick)
+      if (!line.text) continue
+      const right = line.textSide === 'right'
+      ctx.font = scaleFont(frame.options.font, dpr)
+      ctx.textAlign = right ? 'right' : 'left'
+      ctx.textBaseline = 'bottom'
+      ctx.fillText(
+        line.text,
+        right ? x1 - px(LINE_TEXT_INSET, dpr) : x0 + px(LINE_TEXT_INSET, dpr),
+        top - Math.round(dpr),
+      )
     }
     for (const edge of marks.edges ?? []) {
       const right = px(paneWidth, dpr)
@@ -106,6 +121,22 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       }
     }
   }
+}
+
+/** 价格区间块（marks.rects）：画在 K 线下面，跟看得见的那段没有交集的不画。 */
+export function drawRects(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], extent: { from: number; to: number }) {
+  const { dpr, paneWidth } = frame.layout
+  const { time, price } = frame
+  for (const marks of list)
+    for (const rect of marks.rects ?? []) {
+      if (rect.from > extent.to + 1 || (rect.to !== null && rect.to < extent.from - 1)) continue
+      const x0 = px(time.xOf(rect.from), dpr)
+      const x1 = rect.to === null ? px(paneWidth, dpr) : px(time.xOf(rect.to), dpr)
+      const a = Math.round(price.yOf(rect.high) * dpr)
+      const b = Math.round(price.yOf(rect.low) * dpr)
+      ctx.fillStyle = rect.color
+      ctx.fillRect(x0, Math.min(a, b), Math.max(1, x1 - x0), Math.max(1, Math.abs(b - a)))
+    }
 }
 
 function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string, number>) {

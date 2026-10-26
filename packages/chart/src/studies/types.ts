@@ -86,8 +86,24 @@ export type StudyTable = {
   order?: string
 }
 
-/** 水平线（照 ATAS 的 LineTillTouch）：从第 from 根的中线画到第 to 根的中线；to 是 null 时画到图的右边（还没被价格碰到）。width 是 CSS 像素。 */
-export type MarkLine = { from: number; to: number | null; price: number; color: string; width: number }
+/**
+ * 水平线（照 ATAS 的 LineTillTouch）：从第 from 根的中线画到第 to 根的中线；to 是 null 时画到图的右边（还没被价格碰到）。width 是 CSS 像素。
+ * text 写在线的上方、用线的颜色（照 TradingView 枢轴点的「P (价格)」标签）：textSide 是 left（默认）贴着起点左对齐，right 贴着终点右对齐。
+ */
+export type MarkLine = {
+  from: number
+  to: number | null
+  price: number
+  color: string
+  width: number
+  text?: string
+  textSide?: 'left' | 'right'
+}
+/**
+ * 价格区间块（照 TradingView 缺口指标的底色区域）：从第 from 根的中线到第 to 根的中线（null 时到图的右边），
+ * 价格 low 到 high 之间涂 color；画在 K 线下面。
+ */
+export type MarkRect = { from: number; to: number | null; low: number; high: number; color: string }
 /**
  * 价位格子（照 ATAS PriceSelectionValue 的 PriceSelectionColor）：第 index 根足迹在 price 那一档的格子涂 color，涂在格子底色之上、
  * 数字之下；只在画成足迹时画（ATAS 的价位选择涂在集群上）。几个最小价位并一行时涂整行，同一行同一边同一种颜色只涂一次。
@@ -167,11 +183,12 @@ export type MarkShape = {
   textColor?: string
 }
 /**
- * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、点、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
+ * 指标在主图上的标注：水平线、价格区间块、贴着右边的水平线、价位格子、数框、点、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
  * 按序号，null 不涂）。不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
  */
 export type StudyMarks = {
   lines?: MarkLine[]
+  rects?: MarkRect[]
   edges?: MarkEdge[]
   cells?: MarkCell[]
   boxes?: MarkBox[]
