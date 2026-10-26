@@ -240,14 +240,14 @@ test('analysis-loading-slow', async ({ page }) => {
       host: host ? getComputedStyle(host).backgroundColor : 'rgb(0, 0, 0)',
     }
   })
-  expect(look.fill).toBe(look.expectedFill)
-  expect(look.border).toBe(look.expectedBorder)
   // 肉眼看得见：骨架条的底色与容器的底色要有亮度差，边框非零宽，边与容器的反差更明显。
   // 阈值是 WCAG 相对亮度的对比度比值（(亮+0.05)/(暗+0.05)）：底色两套深色背景本身相差很小，取 > 1.015（bg-100 落在 bg-100 上是 1.0，过不了）；
   // 边（line-200）是主要的轮廓，要求 >= 1.3。
   expect(look.borderWidth).toBeGreaterThan(0)
   expect(contrast(look.fill, look.host)).toBeGreaterThan(1.015)
   expect(contrast(look.border, look.host)).toBeGreaterThanOrEqual(1.3)
+  expect(look.fill).toBe(look.expectedFill)
+  expect(look.border).toBe(look.expectedBorder)
   // 数据到了：骨架消失、表格有行；表格外面那层从模糊回到清晰（逐帧记下见过的 filter）。
   await page.evaluate(() => {
     const seen: string[] = []
