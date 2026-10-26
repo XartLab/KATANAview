@@ -123,7 +123,8 @@ k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2
 如 `{ type: 'addLayer', ref: 'rsi', params: { length: 21 } }`）。
 副图的折叠与先后也走同一个通道：`{ type: 'layer', id, collapsed: true }` 把这个副图收成细条（`false` 展开），`{ type: 'moveLayer', id, to }` 把图层挪到第 `to` 位
 （从 0 数，超出夹到头尾；副图的先后就是图层的先后），最大化是设置 `maximizedPane`（图层 id，空是没有）：`{ type: 'set', key: 'maximizedPane', value: id }`。
-图上点窗格按钮改的也存成这几项。图下方的导航按钮与副图的窗格按钮的显示方式是设置 `navButtons`、`paneButtons`（`always`、`hover`、`hidden`）。
+指标模板（跟账户走，存在个人偏好里）：`{ type: 'indicatorTemplate', op: 'save', name }` 把这张图上的指标与参数存成 `name`（不含比较品种、品种、画图，同名替换），
+`op: 'apply'` 用它换掉这张图原有的指标（比较品种留着），`op: 'delete'` 删掉。图上点窗格按钮改的也存成这几项。图下方的导航按钮与副图的窗格按钮的显示方式是设置 `navButtons`、`paneButtons`（`always`、`hover`、`hidden`）。
 比较品种也是图表的一个图层：`ref: 'compare'`，`params` 里写品种（`symbol`，必填）、坐标轴（`axis`：`main` 主图价格轴，默认；`new` 新价格坐标轴）、
 样式（`style`：`line`、`area`、`candles`、`bars`）、颜色（`color`，`#rrggbb`，不写是默认的蓝色），
 如 `{ type: 'addLayer', ref: 'compare', params: { symbol: 'SIM2USDT.P@sim' } }`；要相同百分比坐标轴的效果，另外把 `priceScale` 设成 `percent`（也可以是 `indexed`，以 100 为基准）。
