@@ -13,6 +13,7 @@ import { indicatorDef } from './indicators'
 /** 绘图在列表里的名字：用户起过名的用它，否则照 TradingView 用工具名。 */
 export function drawingName(drawing: Drawing): string {
   if (drawing.name) return drawing.name
+  if (drawing.kind === 'font-icon') return t`图标与表情`
   return ALL_DRAWING_TOOLS.find((tool) => tool.kind === drawing.kind)?.name ?? drawing.kind
 }
 

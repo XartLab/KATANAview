@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Left and right arrow marks.** The Markers group of the drawing toolbar now has left and right arrow marks next to the existing up and down ones. The tip sits on the point you click and the arrow body points away from it; colour and text can be set like the other arrow marks, with the text box beside the arrow body."
+time: 2026-10-26T21:00:00Z

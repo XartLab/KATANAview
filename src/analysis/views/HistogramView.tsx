@@ -4,7 +4,7 @@ import { formatValue, type ValueFormat } from '../format'
 
 const W = 200
 const H = 72
-const GAP = 1
+const GAP = 2
 
 /**
  * 分布：等宽分组的柱，高按格里有几个。signed 时按格的中点上色（大于 0 绿、小于 0 红），并在 0 处画一条竖线：

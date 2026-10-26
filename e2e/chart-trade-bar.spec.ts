@@ -15,8 +15,8 @@ async function openTradeBar(page: Page) {
     timeout: 20_000,
   })
   await page.evaluate((start) => window.panelHarness.replay(start, 10, 'harness', 'all'), FIXED_TIME - HOUR)
-  await page.evaluate(() => {
-    const result = window.panelHarness.execution.openReplayAccount({
+  await page.evaluate(async () => {
+    const result = await window.panelHarness.execution.openReplayAccount({
       name: '买卖条',
       instrument: 'SIM1USDT.P@sim',
       currency: 'USDT',

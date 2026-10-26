@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useDirectory, useLiveQuotes } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { type Ledger, type OwnQuote, type Prices, placesFor, type PlacesOf, canon, D } from '@katanaview/ledger'
@@ -45,21 +45,15 @@ export function usePrices(instruments: readonly string[]): Prices {
 
 /**
  * 账户自己的行情（#336）：回放账户的现价与浮盈只用回放到的那一刻的价，不用实时行情（跟平仓确认框、回放交易面板同一个价）。
- * 回放到的最新价没有通知，回放中每 250ms 读一次（跟 use-trading 一样）；没有回放账户时不计时。
+ * 价由服务推来（account.quote.watch），每变一次客户端的 quoteVersion 加一，取价的函数跟着换一次身份、依赖它的表格重算。
  */
 export function useOwnQuote(): OwnQuote {
   const host = usePanelHost()
   useSelector(host.execution.store, (state) => state.version)
-  const replaying = host.execution.replayAccount() !== undefined
-  const [tick, setTick] = useState(0)
-  useEffect(() => {
-    if (!replaying) return
-    const timer = setInterval(() => setTick((value) => value + 1), 250)
-    return () => clearInterval(timer)
-  }, [replaying])
-  // tick 只是让取价的函数每 250ms 换一次身份、依赖它的表格重算
+  const quoteVersion = useSelector(host.execution.store, (state) => state.quoteVersion)
+  // quoteVersion 只是让取价的函数每次推送换一次身份
   // oxlint-disable-next-line react/exhaustive-deps
-  return useMemo(() => (accountId, instrument) => host.execution.ownQuote(accountId, instrument), [host, tick])
+  return useMemo(() => (accountId, instrument) => host.execution.ownQuote(accountId, instrument), [host, quoteVersion])
 }
 
 /** 品种的价格、数量写几位小数：价格取品种目录的精度（没有取台账里最小价位），数量取台账里的数量步长（ledger/format.ts）。 */

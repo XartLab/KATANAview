@@ -16,6 +16,7 @@ const ISOLATED = [
     'src/panels/risk-board',
   ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
+  'src/analysis/script/study-rerun.test.ts',
   'src/workspace/alert-monitor.test.ts',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',

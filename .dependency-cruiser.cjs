@@ -91,6 +91,15 @@ module.exports = {
       to: { path: '^packages/(service|desktop)/' },
     },
     {
+      name: 'frontend-not-execution',
+      severity: 'error',
+      comment:
+        '网关、风控、场所只在服务里（决策记录 0029 第 5 节）：前端（应用、图表包、市场包）不引入 packages/execution，前端的依赖图里没有场所，下单只能发「意图」给服务。' +
+        '这是「前端绕不过网关」的机器检查。唯一的例外是 @katanaview/execution/testing（test-port、test-host：测试用的回放来源与内存里的交易主机），只给测试文件用（no-test-data-in-product 管着产品代码不许引入它）。',
+      from: { path: '^(src|packages/(chart|market))/' },
+      to: { path: '^packages/execution/', pathNot: '^packages/execution/src/(test-port|test-host)\\.ts$' },
+    },
+    {
       name: 'service-standalone',
       severity: 'error',
       comment:
@@ -263,23 +272,23 @@ module.exports = {
       name: 'no-test-data-in-product',
       severity: 'error',
       comment:
-        '台账的样本成交（packages/ledger/src/test-data.ts）、回放场所的测试来源（packages/execution/src/test-port.ts）测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
-      // trade-test-env.ts 是图上交易几份单测共用的测试环境（真台账 + 真 Gateway + 测试来源），不是产品代码，只被 .test.ts 引入；loss-limits/risk-test-env.tsx 同理，给亏损限额与风险看板的单测用。
+        '台账的样本成交（packages/ledger/src/test-data.ts）、回放场所的测试来源与内存里的交易主机（packages/execution/src/test-port.ts、test-host.ts）、前端执行相关单测的共用环境（src/execution/test-env.ts）、测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
+      // trade-test-env.ts 是图上交易几份单测共用的测试环境（服务一侧是内存里的交易主机，前端一侧是真的执行客户端，决策记录 0029），不是产品代码，只被 .test.ts 引入；loss-limits/risk-test-env.tsx 同理，给亏损限额与风险看板的单测用。
       // 服务包的 dev/（开发 / 测试入口：场所间谍 venue-spy.ts 包 test-port.ts 的间谍）和 trading/test-support.ts（协议测试的共用工具）是测试一侧的代码；
       // dev/ 本身进不了正式入口（no-sim-in-product）。
       from: {
         pathNot:
-          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/panels/chart/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
+          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/execution/test-env\\.ts$|^src/panels/chart/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
       },
       to: {
-        path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$',
+        path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/test-service\\.ts$|^src/execution/test-env\\.ts$',
       },
     },
     {
       name: 'app-execution-below-analysis',
       severity: 'error',
       comment:
-        'execution（前端这一侧：回放来源的接线 replay-port.ts，把数据源和回放时钟接给网关，决策记录 0016）只依赖 connections、logging 与包（网关的纯核心在 @katanaview/execution，决策记录 0029）；面板、工作区、Agent、外壳用它，它不知道他们。',
+        'execution（前端这一侧：发命令给服务的执行客户端 client.ts、风控文案 risk.ts、回放账户的接线 replay-hints.ts，决策记录 0029）只依赖 connections、logging、i18n 与包；面板、工作区、Agent、外壳用它，它不知道他们。',
       from: { path: '^src/execution/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^src/(?!execution/|connections/|logging/|i18n/)' },
     },
@@ -289,7 +298,7 @@ module.exports = {
       comment:
         '风险限额与越限状态的存储（risk/store.ts）只有 Gateway 的风控模块（risk-guard.ts）能引入：限额与锁的写入口只有一个，面板、Agent、工作区只能经 Gateway 读、经 controller.riskAction 改（决策记录 0021）。',
       from: {
-        path: '^(src|packages/execution/src)/',
+        path: '^packages/execution/src/',
         pathNot: '^packages/execution/src/(risk/|risk-guard\\.ts$)|\\.test\\.tsx?$',
       },
       to: { path: '^packages/execution/src/risk/store\\.ts$' },
@@ -299,7 +308,7 @@ module.exports = {
       severity: 'error',
       comment: 'risk-guard.ts 只有 gateway.ts 引入：别处不能直接对风控下锁、查锁。',
       from: {
-        path: '^(src|packages/execution/src)/',
+        path: '^packages/execution/src/',
         pathNot: '^packages/execution/src/gateway\\.ts$|\\.test\\.tsx?$',
       },
       to: { path: '^packages/execution/src/risk-guard\\.ts$' },
@@ -310,7 +319,7 @@ module.exports = {
       comment:
         '场所（回放场所，将来的实盘场所）只有 Gateway 能引入：除 gateway.ts 以外没有代码能直接对场所下单、改单、撤单（决策记录 0016）。',
       from: {
-        path: '^(src|packages/execution/src)/',
+        path: '^packages/execution/src/',
         pathNot: '^packages/execution/src/gateway\\.ts$|\\.test\\.tsx?$',
       },
       to: { path: '^packages/execution/src/replay-venue\\.ts$' },
