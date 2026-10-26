@@ -192,7 +192,7 @@ test.describe('回放交易面板与下单面板', () => {
     // 曲线标题一行：只写名字加图例，口径在悬停提示里
     const head = pane.locator('.k-eq-legend')
     await expect(head.locator('.k-eq-title')).toHaveText('权益曲线')
-    await expect(head.locator('.k-eq-title')).toHaveAttribute('title', /初始资金 \+ 已平净盈亏.*横轴是第几笔/)
+    await expect(head.locator('.k-eq-title')).toHaveAttribute('title', /初始资金 \+ 已平净盈亏.*横轴是回放时间/)
     expect(await head.innerText()).not.toMatch(/初始资金|横轴/)
     const rowHeight = await head.evaluate((el) => el.getBoundingClientRect().height)
     expect(rowHeight).toBeLessThan(24)
@@ -340,7 +340,7 @@ test.describe('回放交易面板与下单面板', () => {
     expect(await tradesOf(page, account)).toHaveLength(fills.length)
   })
 
-  test('replay-trading-curve: 权益曲线照组件卡 EquityCurve——回撤面是点阵纹理不是实色，末点橙色发光只标最终值，横轴是第几笔，提示窗写「第 n 笔 · 回放时刻」', async ({
+  test('replay-trading-curve: 权益曲线照组件卡 EquityCurve——回撤面是点阵纹理不是实色，末点橙色发光只标最终值，横轴是回放时间，提示窗写「第 n 笔 · 回放时刻」', async ({
     page,
   }) => {
     await openPanel(page, { kind: 'replayTrading', width: 900, height: 700, settings: { cash: CASH } })
@@ -412,9 +412,10 @@ test.describe('回放交易面板与下单面板', () => {
     expect(shape.tile).toEqual(['6', '4'])
     expect(shape.patternTile).not.toBe('none')
     expect(shape.ddBox).toBeGreaterThan(2)
-    // 横轴刻度是序号（起点 0），不是 07:05:00 这样的钟点
-    expect(shape.ticks).toContain('0')
-    expect(shape.ticks.filter((text) => /^\d{2}:\d{2}(:\d{2})?$/.test(text ?? ''))).toEqual([])
+    // 横轴刻度是回放时间（#725）：钟点（05:00、05:00:30 这样），不是第几笔的整数序号；纵轴的 0 线标签不算
+    const xTicks = shape.ticks.filter((text) => /\d{2}:\d{2}/.test(text ?? ''))
+    expect(xTicks.length).toBeGreaterThan(1)
+    expect(shape.ticks.filter((text) => /^\d+$/.test(text ?? '') && text !== '0')).toEqual([])
     // 指针在曲线上走一遍：提示窗写第几笔与带日期的回放时刻、权益、回撤
     const hit = curve.locator('.k-eq-hit')
     const box = (await hit.boundingBox())!
