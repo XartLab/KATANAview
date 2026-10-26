@@ -17,7 +17,6 @@ describe('katana 目录', () => {
       'closes',
       'stats',
       'query',
-      'field',
       'returns',
       'volatility',
       'maxDrawdown',

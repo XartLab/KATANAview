@@ -25,8 +25,9 @@ describe('给 Agent 看的分析工具说明', () => {
     for (const tool of tools) expect(tool.kind === 'tool' && tool.check.ok).toBe(true)
   })
 
-  // 预算随目录长：#443 加了分组列表、药丸、分段条、进度条与 field 函数，从 6000 放到 8000。
+  // 预算随目录长：#443 的盘面视图（分组列表、药丸、分段条、进度条、居中条列表、分布柱、时间流、序列图、热图、瀑布）
+  // 与 #1033 的 Plot、transform、输入控件合到一起，实测 10360 字，放到 11000。
   it('够短：每个新对话都附一次', () => {
-    expect(guide.length).toBeLessThan(8000)
+    expect(guide.length).toBeLessThan(11000)
   })
 })
