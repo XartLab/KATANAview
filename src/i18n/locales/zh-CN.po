@@ -13,6 +13,7 @@ msgid "、"
 msgstr "、"
 
 #: src/panels/alice-session/ToolCard.tsx
+#: src/ui/Cite.tsx
 msgctxt "清单分隔符"
 msgid "、"
 msgstr "、"
@@ -330,6 +331,10 @@ msgstr "10 秒后收起"
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
+
+#: src/ui/Cite.tsx
+msgid "Agent 引的外部文字，不是平台数据，没有核对过。"
+msgstr "Agent 引的外部文字，不是平台数据，没有核对过。"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -1145,6 +1150,10 @@ msgstr "只画生效的告警"
 msgid "叫引擎节点停下"
 msgstr "叫引擎节点停下"
 
+#: src/ui/Cite.tsx
+msgid "可得时点"
+msgstr "可得时点"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "可用"
 msgstr "可用"
@@ -1255,6 +1264,10 @@ msgstr "周期"
 msgid "品种"
 msgstr "品种"
 
+#: src/analysis/cite-source.ts
+msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
+msgstr "回复里的脚注不带时点与参数，原表按默认参数打开。"
+
 #: src/connections/engine.ts
 msgid "回放（本地价格，模拟撮合）"
 msgstr "回放（本地价格，模拟撮合）"
@@ -1357,6 +1370,10 @@ msgstr "填止盈价，或者关掉止盈"
 msgid "备注"
 msgstr "备注"
 
+#: src/analysis/cite-source.ts
+msgid "备用来源，口径差：{difference}"
+msgstr "备用来源，口径差：{difference}"
+
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "复制"
 msgstr "复制"
@@ -1368,6 +1385,23 @@ msgstr "复盘"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘笔记"
 msgstr "复盘笔记"
+
+#: src/ui/Cite.tsx
+msgctxt "外部来源的点阵标，一个字"
+msgid "外"
+msgstr "外"
+
+#: src/ui/Cite.tsx
+msgid "外部文字"
+msgstr "外部文字"
+
+#: src/ui/Cite.tsx
+msgid "外部来源"
+msgstr "外部来源"
+
+#: src/ui/Cite.tsx
+msgid "外部来源：{label}"
+msgstr "外部来源：{label}"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
@@ -1398,6 +1432,10 @@ msgstr "始终显示统计"
 msgid "字号"
 msgstr "字号"
 
+#: src/ui/Cite.tsx
+msgid "字段"
+msgstr "字段"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
 msgstr "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
@@ -1426,6 +1464,10 @@ msgstr "它可能被删掉了，或者所在的账户已归档。"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "完成"
 msgstr "完成"
+
+#: src/ui/Cite.tsx
+msgid "官方"
+msgstr "官方"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义"
@@ -1841,6 +1883,10 @@ msgstr "手数"
 msgid "手续费"
 msgstr "手续费"
 
+#: src/ui/Cite.tsx
+msgid "打开原表"
+msgstr "打开原表"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "打开时浏览器会问一次能不能发通知"
 msgstr "打开时浏览器会问一次能不能发通知"
@@ -2006,6 +2052,7 @@ msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 
 msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
 
 #: src/analysis/RawDataView.tsx
+#: src/ui/Cite.tsx
 msgid "数据时点"
 msgstr "数据时点"
 
@@ -2256,6 +2303,10 @@ msgstr "条件单类型"
 #: src/analysis/RawDataView.tsx
 msgid "来源"
 msgstr "来源"
+
+#: src/ui/Cite.tsx
+msgid "来源：{label}"
+msgstr "来源：{label}"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "极微"
@@ -2895,6 +2946,10 @@ msgstr "第 {0} 点的价格"
 #: src/panels/chart/drawing-settings/CoordinatesTab.tsx
 msgid "第 {0} 点的垂直位置"
 msgstr "第 {0} 点的垂直位置"
+
+#: src/ui/Cite.tsx
+msgid "等 {rest} 个"
+msgstr "等 {rest} 个"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -3704,6 +3759,10 @@ msgstr "隐藏"
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "隐藏收藏条"
 msgstr "隐藏收藏条"
+
+#: src/ui/Cite.tsx
+msgid "非官方"
+msgstr "非官方"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"

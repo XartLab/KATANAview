@@ -12,6 +12,7 @@ import {
 } from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
 import type { DatasetProvider, DataSource } from '../connections/sources'
+import { datasetSource, registerSources, sourcesOf } from './cite-source'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 import { isUnavailable, unavailable, type Unavailable } from './format'
 import type { RawEntry, RawRecorder } from './raw-log'
@@ -37,10 +38,21 @@ export type AnalysisEnv = {
   dataset: (id: string) => DatasetProvider | null
   /** 取数的函数把上游原样给的值记下来，给工具的「原数」一栏（raw-log.ts，决策记录 0037，#660）；不给就不记。 */
   record?: RawRecorder
+  /** 来源角标的「打开原表」（#1069）：在旁边开一个只含这张表的分析组件面板，参数是产出这个数的那次 query 的。没给就不画这个动作。 */
+  openTable?: OpenTable
 }
+
+/** 打开原表：数据集编号 + 那一次的参数；开不成回原因。 */
+export type OpenTable = (
+  dataset: string,
+  params: Readonly<Record<string, unknown>>,
+) => { ok: true } | { ok: false; message: string }
 
 /** query 的结果：数据集的字段说明加上取到的表（百分数已换成小数）。 */
 export type QueryResult = DatasetTable & { name: string; fields: readonly DatasetField[] }
+
+/** field 的 cite 参数（平台填的键）：数据模型 /cite 下的名字。 */
+export const CITE_KEY = /^c\d{1,4}$/
 
 /** 取 K 线时最多要几根：再多就是拿分析组件当数据导出了。 */
 export const MAX_BARS = 2000
@@ -383,12 +395,12 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
           .query(dataset, params, controller.signal)
           .then((table) => {
             if (controller.signal.aborted) return
-            setValue(out, {
-              ...table,
-              name: spec.name,
-              fields,
-              rows: table.rows.map((row) => ratioRow(row, spec.fields)),
-            })
+            // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
+            const rows = registerSources(
+              table.rows.map((row) => ratioRow(row, spec.fields)),
+              [datasetSource(spec, table, params)],
+            )
+            setValue(out, { ...table, name: spec.name, fields, rows })
             raw(table)
             again()
           })
@@ -448,7 +460,10 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
         import('./vega/run-transform')
           .then(({ runTransform }) => runTransform(rows, args.steps as unknown[], args.params))
           .then((table) => {
-            if (!abort?.aborted) setValue(out, table)
+            if (abort?.aborted) return
+            const sources = sourcesOf(args.input)
+            if (sources.length > 0) registerSources(table.rows, sources)
+            setValue(out, table)
           })
           .catch((error: unknown) => {
             if (!abort?.aborted) setValue(out, unavailable(`变换失败：${reasonText(error)}`))
@@ -468,10 +483,14 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
         table: DynamicValueSchema.optional(),
         column: DynamicStringSchema,
         row: DynamicNumberSchema.optional(),
+        cite: z.string().regex(CITE_KEY).optional().describe('平台自己填（Readout、Headline 写了 cite 时），不要写'),
       }),
     },
-    (args) => {
+    (args, context) => {
       const rows = rowsOf(args.table)
+      // 来源和这个值同一次算出：从同一张表读，写进 /cite/<键> 给 Headline、Readout 的角标读（cite-source.ts）。
+      if (args.cite !== undefined)
+        context.set(`/cite/${args.cite}`, rows === undefined || isUnavailable(rows) ? null : sourcesOf(rows))
       if (rows === undefined || isUnavailable(rows)) return absent(rows as unknown as number | undefined)
       const index = typeof args.row === 'number' && Number.isInteger(args.row) ? args.row : 0
       const value = rows.at(index)?.[text(args.column)]

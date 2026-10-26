@@ -6,6 +6,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import '../styles/analysis.css'
 import { Segmented } from '../ui/Segmented'
+import { wireCites } from './cite-wiring'
 import { checkDefinition, type AnalysisDefinition } from './definition'
 import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
@@ -19,6 +20,7 @@ import { createRawLog, type RawLog } from './raw-log'
 //   之后用户改了就交给 onParams，面板把它存进设置；宿主不会再往 /params 写，所以改输入不会重建 surface。
 // - 宿主给的数据（联动组的品种、自选列表、周期与根数，见 tools.ts）盖在定义的 dataModel 上；之后哪一项变了只改那一项，
 //   绑在别的路径上的函数不重跑。
+// - 来源角标（cite: true）由 wireCites 接到值里的 field 调用上：来源跟值同一次算出，写在数据模型的 /cite 下，组件按路径读。
 // 定义先在这里过 checkDefinition：目录外的组件、不存在的子组件、网址都挡在渲染之前，整份不画、列出原因。
 // 右上角「视图 / 原数」（决策记录 0037，#660）：每个 surface 一份原数记录（raw-log.ts），取数的平台函数往里记上游原样给的值；
 // 切到原数时视图留着不卸（只藏起来），切回来画面不变、函数也不重跑。
@@ -113,6 +115,9 @@ export function AnalysisSurface({
       typeof defaults === 'object' && defaults !== null ? (defaults as Record<string, unknown>) : undefined,
       savedParams(),
     )
+    // 来源角标（cite-wiring.ts）：值里的 field 调用写 /cite/<键>，先在数据模型里占好位置。
+    const wired = wireCites(definition.components)
+    const cite = Object.fromEntries(wired.keys.map((key) => [key, null]))
     written.current = new Map(Object.entries(initial).map(([key, value]) => [key, JSON.stringify(value ?? null)]))
     try {
       processor.processMessages([
@@ -121,8 +126,8 @@ export function AnalysisSurface({
           createSurface: {
             surfaceId: id,
             catalogId: CATALOG_ID,
-            components: definition.components,
-            dataModel: { ...definition.dataModel, params: startParams, ...initial },
+            components: wired.components,
+            dataModel: { ...definition.dataModel, params: startParams, cite, ...initial },
           },
         },
       ])
