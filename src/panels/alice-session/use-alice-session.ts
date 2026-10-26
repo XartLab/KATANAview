@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  ALICE_IDLE_MS,
+  ALICE_RETRY_MS,
   AliceGone,
   AliceMissing,
   aliceBusy,
@@ -15,9 +17,6 @@ import {
 // - 会话没了（删掉了）停下不拉，面板说清楚、给「新对话」。
 
 const BUSY_MS = 350
-const IDLE_MS = 1500
-/** 出错（连不上）后隔多久再试。 */
-const RETRY_MS = 3000
 
 export type AliceLive = {
   snapshot: AliceSnapshot | null
@@ -61,7 +60,7 @@ export function useAliceSession(client: AliceClient, session: AliceSession): Ali
     const target = { wsId, sessionId }
     let timer: ReturnType<typeof setTimeout> | undefined
     const poll = async () => {
-      let wait = aliceBusy(latest.current?.phase) ? BUSY_MS : IDLE_MS
+      let wait = aliceBusy(latest.current?.phase) ? BUSY_MS : ALICE_IDLE_MS
       try {
         const next = await client.read(target, latest.current?.revision)
         if (active && next) accept(at, next)
@@ -80,11 +79,11 @@ export function useAliceSession(client: AliceClient, session: AliceSession): Ali
           } catch (reopen) {
             if (!active) return
             fail(at, { error: reopen instanceof Error ? reopen.message : String(reopen) })
-            wait = RETRY_MS
+            wait = ALICE_RETRY_MS
           }
         } else {
           fail(at, { error: cause instanceof Error ? cause.message : String(cause) })
-          wait = RETRY_MS
+          wait = ALICE_RETRY_MS
         }
       }
       if (active)

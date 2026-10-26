@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
   AliceClient,
+  AliceReport,
   AliceContentPart,
   AliceMessage,
   AlicePhase,
@@ -12,6 +13,7 @@ import { AliceMissing, withoutBrief } from './alice'
 
 // 模拟 Agent：在内存里照 OpenAlice 的 Web 对话接口回话，只给开发服务器里用（打包出来的构建里没有，决策记录 0009）。
 // 回话按脚本走，用来把对话面板的每种样子走一遍：思考、工具调用与结果、流式写字、要人回答的权限卡、停止。
+// 话里提到「报告」时，答完往收件箱放一份报告（#662），来源是这个会话，报告格子点「回复」回到这里。
 // 话里写明是模拟的，不编行情数字。话里提到「工具」时交一份分析工具（#182）、提到「散点」时交一个带 Plot 的（#1026）：数都由平台函数现算，定义里没有数字。
 
 /** 排一个以后的回调，返回取消函数；测试里换成手动拨的。 */
@@ -185,6 +187,18 @@ const RANK_REPLY = [
   '```',
 ]
 
+// 报告（#662）：对话里先回一句，答完往模拟收件箱放一份 Markdown 报告。
+const REPORT_REPLY = ['这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「Agent 报告」面板里看。']
+
+const REPORT_BODY = [
+  '# 模拟复盘报告',
+  '',
+  '这是**模拟 Agent** 按脚本写的报告，只在开发与测试里有，用来把报告格子走一遍；里面没有行情数字。',
+  '',
+  '- 第一条：报告的正文是 Markdown；',
+  '- 第二条：点「回复」回到写这份报告的会话。',
+].join('\n')
+
 const chunks = (text: string, size = 12): string[] => {
   const out: string[] = []
   for (let i = 0; i < text.length; i += size) out.push(text.slice(0, i + size))
@@ -206,6 +220,8 @@ type State = {
 
 export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClient {
   const sessions = new Map<string, State>()
+  /** 模拟的收件箱，新的在前。 */
+  const reports: AliceReport[] = []
   let nextId = 0
 
   const snapshot = (state: State): AliceSnapshot => ({
@@ -238,7 +254,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     })
   }
 
-  const turn = (state: State, prompt: string) => {
+  const turn = (state: State, session: AliceSession, prompt: string) => {
     const at = Date.now()
     // 按用户自己写的那部分走脚本：第一句话后面附的说明里也有「工具」「指标」这些字。
     const said = withoutBrief(prompt)
@@ -253,7 +269,9 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
               ? RANK_REPLY
               : said.includes('来源')
                 ? CITE_REPLY
-                : REPLY
+                : said.includes('报告')
+                  ? REPORT_REPLY
+                  : REPLY
     ).join('\n')
     state.messages.push({ role: 'user', content: prompt, timestamp: at })
     state.phase = 'working'
@@ -329,6 +347,15 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
         timestamp: Date.now(),
       })
       state.phase = 'idle'
+      if (said.includes('报告'))
+        reports.unshift({
+          id: `sim-report-${reports.length + 1}`,
+          ts: Date.now(),
+          workspaceId: session.wsId,
+          workspaceLabel: '模拟',
+          body: REPORT_BODY,
+          origin: { kind: 'interactive', sessionId: session.sessionId, runId: null },
+        })
     })
     state.pending = steps
     next(state)
@@ -351,8 +378,9 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
         resume: null,
       }
       sessions.set(sessionId, state)
-      turn(state, prompt)
-      return { wsId: 'sim', sessionId }
+      const session = { wsId: 'sim', sessionId }
+      turn(state, session, prompt)
+      return session
     },
     async read(session, revision) {
       const state = get(session)
@@ -364,7 +392,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     async prompt(session, message) {
       const state = get(session)
       if (state.phase !== 'idle') throw new Error('上一轮还没完')
-      turn(state, message)
+      turn(state, session, message)
       return snapshot(state)
     },
     async abort(session) {
@@ -389,6 +417,16 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
       state.resume(optionId === 'allow')
       bump(state)
       return snapshot(state)
+    },
+    async inbox(options = {}) {
+      // 照 OpenAlice：before 那一条找不到时是空的一页。
+      const start = options.before ? reports.findIndex((report) => report.id === options.before) + 1 : 0
+      if (options.before && start === 0) return { reports: [], hasMore: false }
+      const end = start + (options.limit ?? 100)
+      return { reports: reports.slice(start, end), hasMore: end < reports.length }
+    },
+    async reportFiles() {
+      return []
     },
   }
 }
