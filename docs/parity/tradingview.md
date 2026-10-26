@@ -13,14 +13,14 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 8 | 81 | 48 | 2 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 11 | 78 | 48 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **297** | **161** | **245** | **121** | **2** |
+| **合计** | **826** | **300** | **158** | **245** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -494,9 +494,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 15 | Vertical line | 垂直线（Alt+V） | 部分 | 绘图栏「垂直线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有 Alt+V（让给了足迹 Volume）；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518093-vertical-line-drawing-tool/ |
 | 16 | Cross line | 十字线（Alt+C） | 部分 | 绘图栏「十字线」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+C 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000477747-crossline-drawing-tool/ |
 | 17 | Parallel channel | 平行通道（可加文字；可设警报） | 部分 | 绘图栏「通道」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518117-parallel-channel-drawing-tool/ |
-| 18 | Regression trend | 回归趋势通道（回放模式下不可用） | 部分 | 绘图栏「线条 · 通道 › 回归趋势」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518108-regression-trend-drawing-tool/ |
-| 19 | Flat top/bottom | 平顶/平底通道 | 部分 | 绘图栏「线条 · 通道 › 平顶 / 平底」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791603-flat-top-bottom-drawing-tool/ |
-| 20 | Disjoint channel | 不平行通道 | 部分 | 绘图栏「线条 · 通道 › 不相交通道」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791604-disjoint-channel-drawing-tool/ |
+| 18 | Regression trend | 回归趋势通道（回放模式下不可用） | 有 | 绘图栏「线条 · 通道 › 回归趋势」：两点定区间，按区间里的来源价（默认收盘）做最小二乘画中线，上下轨在中线 ± 偏差倍数 × 残差标准差（出厂 +2 / −2，可设，也可改成区间最高最低），区间填充、向右延伸、Pearson's R 读数；拖锚点换区间就重算；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000518108-regression-trend-drawing-tool/ |
+| 19 | Flat top/bottom | 平顶/平底通道 | 有 | 绘图栏「线条 · 通道 › 平顶 / 平底」：三点，第一条线随两点倾斜，第二条线水平；线、两端样式、延伸、端点价格、背景填充可设；Shift 约束第二点；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000791603-flat-top-bottom-drawing-tool/ |
+| 20 | Disjoint channel | 不平行通道 | 有 | 绘图栏「线条 · 通道 › 不相交通道」：三点，第二条线是第一条的镜像斜率；线、两端样式、延伸、端点价格、背景填充可设；Shift 约束第二点；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000791604-disjoint-channel-drawing-tool/ |
 | 21 | Pitchfork | 安德鲁斯叉子线（帮助中心称 Classic pitchfork） | 部分 | 绘图栏「线条 · 通道 › 干草叉」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518141-pitchfork-drawing-tool/ |
 | 22 | Schiff pitchfork | 希夫叉子线 | 部分 | 绘图栏「线条 · 通道 › Schiff 干草叉」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000518140-schiff-pitchfork-drawing-tool/ |
 | 23 | Modified Schiff pitchfork | 修正希夫叉子线 | 部分 | 绘图栏「线条 · 通道 › 修正 Schiff 干草叉」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791609-modified-schiff-pitchfork-drawing-tool/ |
