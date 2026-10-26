@@ -23,9 +23,9 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 8. Other（AI、社交、社区、移动端、账号） | 20 | 0 | 4 | 8 | 1 | 7 |
 | 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 | 0 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
-| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 5 | 12 | 28 | 52 | 3 |
+| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 10 | 11 | 24 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 5 | 6 | 4 | 2 |
-| **合计** | **423** | **70** | **102** | **108** | **104** | **39** |
+| **合计** | **423** | **75** | **101** | **104** | **104** | **39** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -36,7 +36,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P01 | Terminal / Show Terminal | 终端区，可显示/隐藏（顶栏 Show Terminal；终端标签 Orderbook、Workspace、Alerts、Narratives、Markets） | 部分 | 没有可开合的终端区；同类面板直接放进分格工作区（`src/workspace/`）；Alerts、订单簿类面板有，Narratives、Markets 没有 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P02 | Widget Menu / Add widget | 添加小组件（加号开 Widget Menu、底部 Add widget 条、已加数量计数、Clear all） | 部分 | 顶栏「+ › 新面板」与空格子「选择一个面板」（`shell/AddMenu.tsx`、`workspace/PaneFrame.tsx`）；格子菜单「关闭所有」≈ Clear all；缺加号旁的数量计数（只在工作区管理里显示面板数） | [#886] | https://openmarket.xyz/learn/core/terminal/overview ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P03 | Widget picker 名单 | 小组件选择器里的 8 个组件（Orderbook、OB Delta、Order DOM、Volume/Liquidity/Market Stats、Tape、Trade & Liquidations） | 部分 | 有 7 个：订单簿 Delta、市场深度（= Order DOM）、成交量 / 流动性 / 市场统计、智能磁带（= Tape）、成交与强平（`panels/catalog.ts`）；缺独立的 Orderbook 组件 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| P04 | 拖动 / 缩放 / 复制 / 关闭 | 小组件网格操作（拖标题移动、拖角缩放、复制并排或上下、关闭；统计类每种限 1 个；新工作区默认带 Volume Stats、Liquidity Stats、Tape） | 部分 | 拖格子头或标签停靠到四边 / 合并为标签、拖分隔条改大小、克隆、关闭都有（`WorkspaceCanvas.tsx`、`workspace/model.ts`）；克隆固定放右侧；统计类不限 1 个（有意放开）；第一次打开的工作区是默认版面（图表 + 右侧自选与深度 + 底部智能磁带、市场统计，仓位与订单在同一格后面的标签（#778），`workspace/model.ts` 的 `defaultLayout`），新标签是两个空格子 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/core/terminal/overview |
+| P04 | 拖动 / 缩放 / 复制 / 关闭 | 小组件网格操作（拖标题移动、拖角缩放、复制并排或上下、关闭；统计类每种限 1 个；新工作区默认带 Volume Stats、Liquidity Stats、Tape） | 部分 | 拖格子头或标签停靠到四边 / 合并为标签、拖分隔条改大小、克隆、关闭都有（`WorkspaceCanvas.tsx`、`workspace/model.ts`）；克隆固定放右侧；统计类不限 1 个（有意放开）；第一次打开的工作区是默认版面（以账户为中心：左边账户、运行中心、持仓与订单，右边图表带自选页签（#492），`workspace/model.ts` 的 `defaultLayout`；不再默认带磁带、市场统计），新标签是两个空格子 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/learn/core/terminal/overview |
 | P05 | 小组件数量上限 | 每个工作区可停靠的组件数（Free 3，Plus 10） | 不做 | 不分级；上限是 16 格 × 每格 8 个（`workspace/model.ts` MAX_PANES、MAX_WIDGETS_PER_PANE）。用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P06 | Panels menu | 面板菜单（顶栏按钮缺失时从这里开，图钉钉回顶栏；含 Watchlist、Editor） | 有 | 「+ › 新面板」目录按 工具 / 面板 / 终端 分组，目录项图钉钉到顶栏（`AddMenu.tsx`、`App.tsx` pinned，最多 6 个）；Editor 入口在但未实装（见 P12） | — | https://openmarket.xyz/learn/core/terminal/watchlist ；https://openmarket.xyz/wrun/getting-started/the-editor |
 | P07 | 侧面板排列 | 图表旁的侧面板（拖标题重排、拖边缘改宽；开合与宽度按工作区保存） | 有 | 分格布局：拖格子头重排停靠、拖分隔条改宽，布局与比例随工作区存（`split-tree.ts`、`workspace/model.ts`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
@@ -168,7 +168,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C08 | Footprint：Profile 标签 | 剖面设置（Show Value；POC 粗细/描边/Naked Extension；VAH、VAL；VA 1–100%；价格轴标价；Unfinished Auctions；Liquidation Markers；Background；Total Profile） | 部分 | POC 描框、70% 价值区竖条有（比例固定）；未完成拍卖是单独指标；缺 Naked Extension、VAH/VAL 线、价格轴标价、强平标记、背景、总剖面 | [#834] | https://openmarket.xyz/learn/order-flow/footprint/settings-reference |
 | C09 | Footprint：Imbalance 标签 | 失衡设置（Enabled；Threshold；Skip Zero；Ratio 默认 3；Stacked 默认 3；Color Text；Naked Extension；斜向比较） | 部分 | 失衡高亮、比例（默认 150%，照 ATAS）、最小量、最小差、忽略零值、加粗、斜向比较有（`spec.tsx` footprint/失衡）；堆叠失衡与延伸线在单独的「堆叠失衡」指标里，不在足迹设置 | [#834] | https://openmarket.xyz/learn/order-flow/footprint/settings-reference |
 | C10 | Footprint：Color / Advanced 标签 | 颜色与高级（Buy/Sell 色、Gradient、POC/VAH/VAL 色、失衡色、Volume Color Scale；Show Decimals；Scale & Grading；Dynamic Candle Width；Auto Scale Bars） | 部分 | 九种配色方案、自动行高有；不能自定义各项颜色，缺小数开关、着色范围（单柱 / 会话 / 可见区） | [#898] | https://openmarket.xyz/learn/order-flow/footprint/settings-reference |
-| C11 | Footprint playbook | 足迹用法（Absorption、Stacked imbalances、Exhaustion、Unfinished auctions、Delta divergence） | 部分 | 五种都能在图上标：堆叠失衡、衰竭、未完成拍卖、Delta 背离点与吸收标记（`packages/chart/src/studies/clusters.ts`、`delta.ts`）；没有用法指南；独立「吸收」指标只有入口 | [#898] | https://openmarket.xyz/learn/order-flow/footprint/playbook |
+| C11 | Footprint playbook | 足迹用法（Absorption、Stacked imbalances、Exhaustion、Unfinished auctions、Delta divergence） | 部分 | 五种都能在图上标：堆叠失衡、衰竭、未完成拍卖、Delta 背离点与吸收标记（`packages/chart/src/studies/clusters.ts`、`delta.ts`）；没有用法指南；独立「吸收」指标有（按柱判，见 `studies/absorption.ts`） | [#898] | https://openmarket.xyz/learn/order-flow/footprint/playbook |
 | C12 | Aggregated Volume Footprint | 聚合足迹（最多 14 家现货与永续交易所；剖面并排；颜色缩放） | 等后端 | 差多交易所逐笔 | [#935] | https://openmarket.xyz/blog/agg-volume-footprint-launch ；https://openmarket.xyz/learn/indicators |
 | C13 | Session profiles / multi-candle footprints | 足迹会话剖面（一键 US/UK/APAC；多根合成一个区间；与热力图叠加） | 部分 | 「按时段成交量分布」按 UTC 日 / 分钟到小时 / 周 / 月出剖面（`studies/volume-profile.ts`）；没有 US/UK/APAC 预设；不能与订单簿热力叠在图上 | [#830] | https://openmarket.xyz/blog/footprint-launch |
 | C14 | TPO（Market Profile） | 市场轮廓（指标库搜 TPO；每会话一个字母剖面；约 80 项设置） | 部分 | 图型 TPO（不是指标）：每 UTC 日 / 周 / 月一个字母轮廓（`render/tpo.ts`）；设置 8 项 | [#867] | https://openmarket.xyz/learn/order-flow/tpo |
@@ -457,12 +457,12 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 |---|---|---|---|---|---|---|
 | R01 | output: line / histogram | 每根一个值的线与柱（叠主图或副图） | 有 | 指标 Plot 的 line、step、histogram、columns、circles、candles、bars（`packages/chart/src/studies/types.ts`） | — | https://openmarket.xyz/wrun/llms-full.txt |
 | R02 | render.shape | 按条件在某根上画形状标记 | 部分 | 只有圆点、方块（`MarkDot`）；没有箭头、三角、文字，位置要调用方给价格 | [#587] | https://openmarket.xyz/wrun/llms-full.txt |
-| R03 | box() | 区间框（时间 × 价格的矩形，可填色、写字） | 没有 | `MarkBox` 只是一根上的一格，不能跨根 | [#586] | https://openmarket.xyz/wrun/llms-full.txt |
-| R04 | segment() / handles.line | 线段与可更新的画线对象（两点直线、延伸） | 部分 | 只有水平线（`MarkLine`）与贴边线（`MarkEdge`），没有斜线段 | [#586] | https://openmarket.xyz/wrun/llms-full.txt |
+| R03 | box() | 区间框（时间 × 价格的矩形，可填色、写字） | 有 | `StudyMarks.rects`（`MarkRect`）：跨根的框，填色、描边、框里写字，可画到右边 | — | https://openmarket.xyz/wrun/llms-full.txt |
+| R04 | segment() / handles.line | 线段与可更新的画线对象（两点直线、延伸） | 有 | `StudyMarks.segments`（`MarkSegment`）：两点直线，可虚线、向右延伸；指标每次重算整组输出 | — | https://openmarket.xyz/wrun/llms-full.txt |
 | R05 | 背景色（示例库多处用） | 按根给主图涂底色 | 没有 | 只能给 K 线涂色（`barColors`） | [#588] | https://openmarket.xyz/wrun/cookbook/overview |
-| R06 | render.hud / tile.value | 贴角的 HUD 读数卡（几格名称 + 值） | 没有 | 无；指标只有线、柱、表格副图 | [#589] | https://openmarket.xyz/wrun/llms-full.txt |
+| R06 | render.hud / tile.value | 贴角的 HUD 读数卡（几格名称 + 值） | 有 | 指标按根给 `StudyOutput.hud`（锚点、卡头、几格名称 + 值 + 涨跌 / 状态色），经 `studyReadout` 跟图例读同一根；应用在图例层用 DOM 画在主图四角（`ChartHud.tsx`、`HudCard.tsx`，LCD 读数窗） | — | https://openmarket.xyz/wrun/llms-full.txt |
 | R07 | Legend（每根着色的文字） | 图例写每个输出的名字、值与按根着色的字 | 部分 | 图例写每条线的名字与值，值的颜色跟着十字线那一根变（每根着色的线，如 BOP 柱按正负），悬停卡、数据窗口同；还缺按根变化的文字：指标输出只有数、没有文字槽（要改引擎的指标输出契约与脚本运行时） | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
-| R08 | Hover card | 指针停在线、图例或 HUD 格上弹出说明卡 | 部分 | 指针停在指标的线上（主图 12px 内取最近的一条，副图里任意处）或图例的指标行上弹出悬停卡：指标名、各条线在这一根的值，指着的那条加粗，卡边是它在这一根的颜色；还缺 HUD 格上的卡（等 HUD 卡，#589）、脚本自定义卡片内容（`hover(handle, [block.*])`、`hint`、`badges`）、文字标注与标签上的卡（`render.text` / `render.label`） | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
+| R08 | Hover card | 指针停在线、图例或 HUD 格上弹出说明卡 | 部分 | 指针停在指标的线上（主图 12px 内取最近的一条，副图里任意处）或图例的指标行上弹出悬停卡：指标名、各条线在这一根的值，指着的那条加粗，卡边是它在这一根的颜色；还缺 HUD 格上的卡（HUD 卡已有，悬停卡还没接上）、脚本自定义卡片内容（`hover(handle, [block.*])`、`hint`、`badges`）、文字标注与标签上的卡（`render.text` / `render.label`） | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
 | R09 | 价格轴上停靠的剖面 | 剖面贴着价格轴（成交量分布、gamma 分布） | 有 | `MarkProfile` 画到图的右边、placement right（可见范围成交量分布在用） | — | https://openmarket.xyz/wrun/llms-full.txt |
 | R10 | panel.pie / scatter / curve / heatmap / tile | 图下方不随时间轴的面板（饼图、散点、曲线、热力格、读数格） | 没有 | 指标只能画在时间轴上；分析工具（`src/analysis/views/`）有表格、柱、迷你图、读数，没有饼图、散点、热力格，也不能由指标输出 | [#889] | https://openmarket.xyz/wrun/llms-full.txt |
 | R11 | param 设置种类 | 脚本设置（数字、整数、开关、菜单、颜色、品种；双柄区间、多选、可编辑列表、单位、预设、分页） | 部分 | 指标参数有 int、float、source、bool、enum（`StudyInput`）；没有颜色、品种、区间、多选、预设、分页 | [#828] | https://openmarket.xyz/wrun/llms-full.txt |
@@ -471,11 +471,11 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| W01 | Volume spike detector | 成交量异动（量对滚动均值的 z-score，标出放量根） | 没有 | 无 | [#591] | https://openmarket.xyz/wrun/cookbook/overview |
+| W01 | Volume spike detector | 成交量异动（量对滚动均值的 z-score，标出放量根） | 有 | 内置指标「成交量异动」（`packages/chart/src/studies/volume-spike.ts`）：前 N 根（不含本根）的 z-score，过阈值的根主图打点写 σ、副图柱变色 | — | https://openmarket.xyz/wrun/cookbook/overview |
 | W02 | Typed inputs tour | 设置种类演示（预设、悬停卡、HUD、图例项） | 部分 | 演示性质；所需能力见 R06、R08、R11 | [#828] | https://openmarket.xyz/wrun/cookbook/overview |
 | W03 | Anchored VWAP | 按 UTC 日、周重置的 VWAP 加阴影带 | 有 | `vwap-twap`：重置周期 日 / 周（周一 00:00 UTC）/ 月，±1、±2 倍按成交量加权的标准差带，带间淡填充，倍数 0 关掉 | — | https://openmarket.xyz/wrun/cookbook/overview |
 | W04 | Regime filter | 4h 趋势闸：按状态给线着色，高周期同意时标入场 | 没有 | 指标不能读别的周期；也没有背景色（R05） | [#923] | https://openmarket.xyz/wrun/cookbook/overview |
-| W05 | Key levels | 关键价位（前日、前周高低与当日开盘） | 没有 | 有入口：指标库「日线价位」（`daily-lines`，没有算法） | [#590] | https://openmarket.xyz/wrun/cookbook/overview |
+| W05 | Key levels | 关键价位（前日、前周高低与当日开盘） | 有 | 指标 daily-lines「日线价位」：PDH / PDL / PDC / PWH / PWL / DO 六条水平线（默认开 PDH、PDL、DO），线名写在右端、价格轴标价，每条可调颜色与线型，可选画到碰到为止；日按 UTC 日、周从 UTC 周一起 | [#590] | https://openmarket.xyz/wrun/cookbook/overview |
 | W06 | Zone tracker | 供需框，价格回补后熄灭 | 没有 | 缺区间框（R03） | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
 | W07 | Session map | 亚洲、伦敦、纽约三段各一个框住高低的框，带标签 | 没有 | 有入口：指标库「时段着色」（`session-color`，没有算法） | [#593] | https://openmarket.xyz/wrun/cookbook/overview |
 | W08 | Volume heat hours | 每个整点一个框，按该小时量对平均小时量着色 | 没有 | 缺区间框（R03） | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
@@ -492,7 +492,7 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | W14 | Aggregated CVD | 累积主动买减主动卖，带波动带与正负着色 | 部分 | `cvd` 有，单数据源；没有波动带；跨交易所聚合等后端 | [#860] | https://openmarket.xyz/wrun/cookbook/overview |
 | W15 | CVD divergence | CVD 副图加价格摆动点，背离处画证据 | 部分 | Delta 背离点有（`studies/delta.ts`）；没有摆动点连线 | [#860] | https://openmarket.xyz/wrun/cookbook/overview |
 | W16 | Positioning regimes | 每根持仓量变化按谁动着色、状态卡、主导方切换点 | 等后端 | 差持仓量历史 | [#903] | https://openmarket.xyz/wrun/cookbook/overview |
-| W17 | Absorption | 大量单边成交没推动价格的 K 线：框起来，被吸收那边打点 | 部分 | 足迹上的吸收标记有（`studies/clusters.ts`）；独立「吸收」指标只有入口；不能画框（R03） | [#606] | https://openmarket.xyz/wrun/cookbook/overview |
+| W17 | Absorption | 大量单边成交没推动价格的 K 线：框起来，被吸收那边打点 | 部分 | 足迹上的吸收标记有（`studies/clusters.ts`）；独立「吸收」指标有（按柱判，在被吸收那边的极值上打点）；不能画框（R03） | [#606] | https://openmarket.xyz/wrun/cookbook/overview |
 | W18 | Liquidation bursts | 多空强平按 USD 每根堆叠，爆发处按大小画气泡 | 没有 | 模拟市场有强平流，但没进 K 线，指标读不到 | [#832] | https://openmarket.xyz/wrun/cookbook/overview |
 | W19 | Book heat | 订单簿热力画在 K 线后面 | 没有 | 独立热力图面板有；图表上的热力层只有入口（P09） | [#838] | https://openmarket.xyz/wrun/cookbook/overview |
 | W20 | Liquidation heat | 围绕收盘 64 行网格的估算强平位热力 | 不做 | 用户 2026-10-17 定清算地图类不内置，由 Agent 按需搭（#350） | [#171] | https://openmarket.xyz/wrun/cookbook/overview |

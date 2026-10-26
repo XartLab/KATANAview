@@ -264,6 +264,10 @@
   cursor: pointer;
   transition: background-color 0.12s;
 }
+.k-sel[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .k-sel:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -669,6 +673,12 @@
 }
 .k-lcd.tone-down .v {
   color: var(--pnl-down);
+}
+.k-lcd.tone-accent .v {
+  color: var(--signal-orange);
+}
+.k-lcd.tone-warn .v {
+  color: var(--signal-amber);
 }
 .k-lcd.is-empty .v {
   color: var(--ink-300);

@@ -6,11 +6,11 @@
 
 | 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|---|
-| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 236 | 192 | 361 | 191 | 2 |
-| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互）与图表之外的平台（筛选器、自选、告警、布局、交易、策略测试、小组件） | 826 | 350 | 142 | 211 | 121 | 2 |
-| [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 423 | 70 | 102 | 108 | 104 | 39 |
+| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 237 | 195 | 357 | 191 | 2 |
+| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互）与图表之外的平台（筛选器、自选、告警、布局、交易、策略测试、小组件） | 826 | 358 | 142 | 204 | 120 | 2 |
+| [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 423 | 75 | 101 | 104 | 104 | 39 |
 | [TSP 对齐表](tsp.md) | TSP（tick-stock-panel，A 股本地工作台：看板、自选、选股、回测、因子、监控推送、异动、梯队与板块、财务、复盘、模拟盘、数据源、开放接口） | 239 | 9 | 47 | 123 | 60 | 0 |
-| **合计** | | **2470** | **665** | **483** | **803** | **476** | **43** |
+| **合计** | | **2470** | **679** | **485** | **788** | **475** | **43** |
 
 跟踪单：[#154](https://github.com/XartLab/KatanaConsole/issues/154)。
 
@@ -57,7 +57,7 @@
 | [#170](https://github.com/XartLab/KatanaConsole/issues/170) | 参照未核实的项：先核实再定 | 47 | 14 | 17 | 16 | 0 | 做到时核实 |
 | [#171](https://github.com/XartLab/KatanaConsole/issues/171) | 建议不做（待定） | 125 | 32 | 10 | 39 | 44 | 等用户定 |
 | [#172](https://github.com/XartLab/KatanaConsole/issues/172) | 等后端：交易、账户与交易统计 | 14 | 4 | 0 | 2 | 8 | 等后端 |
-| [#173](https://github.com/XartLab/KatanaConsole/issues/173) | 等后端：数据产品（期权、MBO、新闻、链上、外部数据） | 200 | 49 | 75 | 76 | 0 | 等后端 |
+| [#173](https://github.com/XartLab/KatanaConsole/issues/173) | 等后端：数据产品（期权、MBO、新闻、链上、外部数据） | 199 | 49 | 74 | 76 | 0 | 等后端 |
 | [#441](https://github.com/XartLab/KatanaConsole/issues/441) | 本机服务：数据集契约与 query.get | 5 | 0 | 0 | 0 | 5 | 数据面板线 |
 | [#442](https://github.com/XartLab/KatanaConsole/issues/442) | 分析组件：query 函数、取不到写原因 | 3 | 0 | 0 | 0 | 3 | 数据面板线 |
 | [#443](https://github.com/XartLab/KatanaConsole/issues/443) | 分析组件：视图目录补组件 | 9 | 0 | 0 | 0 | 9 | 数据面板线 |
@@ -68,12 +68,12 @@
 | [#448](https://github.com/XartLab/KatanaConsole/issues/448) | A 股看板六个内置工具 | 23 | 0 | 0 | 0 | 23 | 数据面板线 |
 | [#450](https://github.com/XartLab/KatanaConsole/issues/450) | 用一份配置接一个源、按数据集选源 | 6 | 0 | 0 | 0 | 6 | 数据面板线 |
 | [#451](https://github.com/XartLab/KatanaConsole/issues/451) | 本机服务对外开放（先写决策记录） | 10 | 1 | 0 | 4 | 5 | 先写决策记录 |
-| [#586](https://github.com/XartLab/KatanaConsole/issues/586) | 图表引擎：区间框与线段 | 2 | 0 | 0 | 2 | 0 | 图上原语，先做 |
+| [#586](https://github.com/XartLab/KatanaConsole/issues/586) | 图表引擎：区间框与线段 | 0 | 0 | 0 | 0 | 0 | 图上原语，先做 |
 | [#587](https://github.com/XartLab/KatanaConsole/issues/587) | 图表引擎：形状标记与文字标签 | 1 | 0 | 0 | 1 | 0 | 图上原语，先做 |
 | [#588](https://github.com/XartLab/KatanaConsole/issues/588) | 图表引擎：按根涂背景 | 1 | 0 | 0 | 1 | 0 | 图上原语，先做 |
-| [#589](https://github.com/XartLab/KatanaConsole/issues/589) | 图表：指标的 HUD 读数卡 | 1 | 0 | 0 | 1 | 0 | 图上原语，先做 |
+| [#589](https://github.com/XartLab/KatanaConsole/issues/589) | 图表：指标的 HUD 读数卡 | 0 | 0 | 0 | 0 | 0 | 图上原语，先做 |
 | [#590](https://github.com/XartLab/KatanaConsole/issues/590) | 指标：日线价位 | 3 | 2 | 0 | 1 | 0 | 现有数据可做 |
-| [#591](https://github.com/XartLab/KatanaConsole/issues/591) | 指标：成交量异动 | 1 | 0 | 0 | 1 | 0 | 现有数据可做 |
+| [#591](https://github.com/XartLab/KatanaConsole/issues/591) | 指标：成交量异动 | 0 | 0 | 0 | 0 | 0 | 现有数据可做 |
 | [#592](https://github.com/XartLab/KatanaConsole/issues/592) | 指标：VWAP 重置周期与标准差带 | 0 | 0 | 0 | 0 | 0 | 现有数据可做 |
 | [#593](https://github.com/XartLab/KatanaConsole/issues/593) | 指标：交易时段框 | 3 | 1 | 1 | 1 | 0 | 等 #586、#587 |
 | [#594](https://github.com/XartLab/KatanaConsole/issues/594) | 指标：市场 HUD 与时段 HUD | 2 | 0 | 0 | 2 | 0 | 等 #589 |

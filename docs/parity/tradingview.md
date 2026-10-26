@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 149 | 17 | 118 | 81 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 156 | 17 | 111 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 44 | 60 | 33 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 11 | 3 | 18 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 49 | 18 | 18 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 15 | 15 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **350** | **142** | **211** | **121** | **2** |
+| **合计** | **826** | **358** | **142** | **204** | **120** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -66,9 +66,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 5 | Arnaud Legoux Moving Average | ALMA 均线（均线） | 有 | 搬自 lightweight-charts-indicators（id `alma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 6 | Aroon Indicator | 阿隆指标（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 7 | Aroon Oscillator | 阿隆振荡（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 8 | Auto Fib Extension | 自动斐波那契扩展（自动画线类） | 没有 | — | [#677] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 9 | Auto Fib Retracement | 自动斐波那契回撤（自动画线类） | 没有 | — | [#677] | https://www.tradingview.com/support/solutions/43000585089-auto-fib-retracement/ |
-| 10 | Auto key levels | 自动关键价位（自动画线类） | 没有 | — | [#677] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 8 | Auto Fib Extension | 自动斐波那契扩展（自动画线类） | 有 | 图表 › 指标库「自动斐波那契扩展」（auto-fib-extension）：最后三个枢轴的趋势斐波扩展；Depth、Deviation、Reverse、往左延长、写层级 / 价格、1.618–4.236 可开；三点怎么选待核对 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 9 | Auto Fib Retracement | 自动斐波那契回撤（自动画线类） | 有 | 图表 › 指标库「自动斐波那契回撤」（auto-fib-retracement）：ZigZag 找枢轴（偏离阈值 = ATR(10) ÷ 收盘 × Deviation），最后一段上画 0–1 层级；Depth、Deviation、Reverse、往左延长、写层级 / 价格、1.618–4.236 可开；默认值待核对 | — | https://www.tradingview.com/support/solutions/43000585089-auto-fib-retracement/ |
+| 10 | Auto key levels | 自动关键价位（自动画线类） | 有 | 图表 › 指标库「自动关键价位」（auto-key-levels）：最近几个确认的枢轴高低点画往右的线、价格轴标价；TradingView 的选位与合并规则没公开，用枢轴近似 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 11 | Auto Pitchfork | 自动叉子线（自动画线类） | 没有 | — | [#893] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 12 | Auto trendlines | 自动趋势线（自动画线类） | 没有 | — | [#893] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 13 | Average Daily Range (ADR) | 平均日波幅（波动） | 有 | 搬自 lightweight-charts-indicators（id `adr`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -123,8 +123,8 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 62 | Moving average convergence divergence (MACD) | MACD（动量） | 部分 | 图表 › 指标库「MACD」：快/慢/信号、来源；缺振荡线与信号线的均线类型（固定 EMA） | [#674] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 63 | Moving Average Ribbon | 均线带（多条均线） | 有 | 搬自 lightweight-charts-indicators（id `ma-ribbon`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 64 | Moving Averages | 均线（总述）（均线家族说明） | 部分 | 只有 SMA、EMA 两种均线（WMA、HMA、SMMA 等没有） | [#674] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 65 | MovingAvg Cross | 价格与均线交叉（均线） | 没有 | 能加均线，没有交叉标记 | [#675] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 66 | MovingAvg2Line Cross | 双均线交叉（均线） | 没有 | 能加两条均线，没有交叉标记 | [#675] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 65 | MovingAvg Cross | 价格与均线交叉（均线） | 有 | 指标「价格穿均线」：均线（默认 SMA 9）加穿越箭头，确认根数默认 1（registry.ts ma-price-cross，判定见 crosses.ts） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 66 | MovingAvg2Line Cross | 双均线交叉（均线） | 有 | 指标「双均线交叉」：快 9 慢 18（默认 SMA）两条线，金叉、死叉那一根画箭头（registry.ts ma2-cross） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 67 | Multi-Time Period Charts | 多周期K线叠加（在当前图上画更高周期的K线框） | 没有 | — | [#858] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 68 | Negative Volume Index (NVI) | 负量指标（量价） | 有 | 搬自 lightweight-charts-indicators（id `nvi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 69 | Net Volume | 净成交量（量价） | 有 | 搬自 lightweight-charts-indicators（id `net-volume`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -152,7 +152,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 91 | Rob Booker Missed Pivot Points | Rob Booker 未触及枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 92 | Rob Booker Reversal | Rob Booker 反转（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 93 | Rob Booker Ziv Ghost Pivots | Rob Booker Ziv 幽灵枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 94 | RSI divergence indicator | RSI 背离（自动标背离） | 没有 | — | [#675] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 94 | RSI divergence indicator | RSI 背离（自动标背离） | 有 | 指标「RSI 背离」：RSI 副图，常规背离（默认开）与隐藏背离（默认关）的 Bull / Bear 标签画在主图那一根外侧；TradingView 画在 RSI 那一格（registry.ts rsi-divergence） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 95 | Seasonality | 季节性（按年叠加的走势（另见数据类型切换器里的 Seasonals）） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 96 | Simple Moving Average | 简单均线 SMA（均线） | 部分 | 图表 › 指标库「SMA 均线」：长度、来源；缺 Offset、Smoothing | [#674] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 97 | SMI Ergodic Indicator | SMI 遍历指标（动量） | 有 | 搬自 lightweight-charts-indicators（id `smi-ergodic`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -172,7 +172,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 111 | Ulcer Index | 溃疡指数（回撤风险） | 有 | 搬自 lightweight-charts-indicators（id `ulcer-index`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 112 | Ultimate Oscillator (UO) | 终极振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `ultimate-osc`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 113 | Up/Down Volume | 上涨/下跌成交量（订单流） | 有 | 搬自 lightweight-charts-indicators（id `up-down-volume`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 114 | Visible Average Price | 可见区均价（当前可见范围的均价线） | 没有 | — | [#677] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 114 | Visible Average Price | 可见区均价（当前可见范围的均价线） | 有 | 图表 › 指标库「可见区均价」（visible-average-price）：看得见的柱的来源价平均，平移缩放后重算；来源、线宽、价格轴标价 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 115 | Volatility Stop | 波动止损（止损线） | 有 | 搬自 lightweight-charts-indicators（id `volatility-stop`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 116 | Volume | 成交量（有成交量数据的品种默认添加（库）） | 有 | 图表 › 指标库「成交量」（带均量线）；主图另有默认叠加的成交量 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 117 | Volume Delta | 成交量差（逐根）（订单流） | 有 | 图表 › 指标库「Delta 成交量差」：蜡烛（影线是柱内 Delta 极值）/ 高低柱 / 柱状 / 美国线，从逐笔算 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -668,7 +668,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 3 | Symbol → Session | 交易时段（股票/基金：Regular 或 Extended trading hours） | 等后端 | 没有；差交易时段（要数据源按品种给；见 #193） | [#193] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 4 | Symbol → Contract changes (Adjust for contracts change) | 合约换月回补（连续期货的 back-adjustment，默认关；图表底部也有 "b-adj" 按钮） | 等后端 | 要连续期货换月数据 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
 | 5 | Symbol → Use settlement as close on daily interval | 日线用结算价当收盘（期货默认开；日内周期不受影响） | 等后端 | 要期货结算价 | [#173] | https://www.tradingview.com/blog/en/improvements-for-cme-group-futures-34739/ |
-| 6 | Symbol → Dividends adjustment | 分红复权 | 等后端 | 要分红数据 | [#173] | https://www.tradingview.com/support/solutions/43000590597-how-can-i-enable-data-adjustment-for-dividends/ |
+| 6 | Symbol → Dividends adjustment | 分红复权 | 有 | 设置 › 来源 › 复权（不复权 / 前复权 / 后复权）与底栏 ADJ 开关；按比例复权，A 股个股的因子取自新浪后复权因子，数据源声明能复权才出 | — | https://www.tradingview.com/support/solutions/43000590597-how-can-i-enable-data-adjustment-for-dividends/ |
 | 7 | Symbol → Precision | 价格精度（影响价格轴和状态行） | 有 | 设置 › 来源「价格精度」（自动、1…0.000001） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 8 | Symbol → Timezone | 时区（指定时区或 "Exchange"） | 部分 | 设置 › 时间轴「时区」：跟随全局 / 交易所 / UTC / 本地；全局的显示时区（菜单 › 设置 › 时区）可选任意 IANA 时区；交易所时段与按交易所日历切日在 #193 的下一步 | [#872] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 9 | Symbol → Bid and Ask lines | 买一/卖一价线（可设颜色） | 有 | 设置 › 价格轴「Bid 和 Ask」多选下拉勾「线形图」，下面「Bid 颜色」「Ask 颜色」改两条线的颜色（留空用主题的买方 / 卖方色）；跟实时盘口（L2）的最优价动，没有盘口不画 | — | https://www.tradingview.com/blog/en/display-bid-ask-labels-and-levels-19761/ |

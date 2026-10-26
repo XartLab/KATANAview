@@ -14,7 +14,7 @@ export const aliceSessionSpec: PanelSpec = {
   kind: 'aliceSession',
   tabs: [],
   fields: [
-    // 这个面板的会话（JSON，见 session-setting.ts）；工具条的「新对话」清掉它。设置页里不列。
+    // 这个面板的会话（JSON，见 connections/agent-session.ts）；工具条的「新对话」清掉它。设置页里不列。
     { key: 'session', label: '会话', tab: 'session', type: 'text', default: '', maxLength: 400 },
   ],
   tools: [

@@ -11,6 +11,7 @@ const study = (id: string, pane: string, values: StudyReadout['values']): StudyR
   pane,
   values,
   missing: null,
+  hud: null,
 })
 
 const rsi = study('r1', 'r1', [{ key: 'rsi', title: 'RSI', color: '#9a6fe0', text: '55.12' }])
@@ -132,7 +133,7 @@ describe('数据窗口里的指标', () => {
       input({
         layers: [
           layer('b1', 'bollinger', { hidden: true }),
-          layer('x1', 'absorption'),
+          layer('x1', 'tape-patterns'),
           layer('t1', 'cluster-statistics'),
         ],
         values: values({ studies: [bollinger, study('t1', 't1', [])] }),

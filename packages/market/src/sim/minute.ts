@@ -21,6 +21,11 @@ export type SimSpec = {
   /** 每秒平均成交笔数。 */
   trades: number
   seed: number
+  /**
+   * 一次除权除息（#460，只给模拟 A 股）：date 是除权除息日（交易所当地日期），bonus、cash 是每股送转股数与每股现金红利（10 送 3 派 5 是 0.3、0.5）。
+   * 路径本身当成前复权价：除权日之前的不复权价是路径乘一个比例，除权日那天按交易所口径的除权参考价接上（ashare.ts）。
+   */
+  exRights?: { date: string; bonus: number; cash: number }
 }
 export type SimInstrument = Instrument & { sim: SimSpec }
 
