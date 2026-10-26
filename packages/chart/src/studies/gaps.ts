@@ -69,8 +69,15 @@ export function findGaps(bars: readonly Bar[], options: GapOptions): Gap[] {
     const gap: Gap = { from: index - 1, to: null, up, pieces: [{ from: index - 1, to: null, low, high }] }
     gaps.push(gap)
     open.push({ gap, low, high })
+    // 只显示最近 max 个：挤出去的那个以后再也显示不了，连同它开着的状态一起扔掉，开着的缺口就不超过 max 个
+    // （一路跳空不回补时不扔，每根要碰的缺口随根数涨，2 万根要碰约 2 亿次）。各个缺口互不影响，扔掉不改别的缺口。
+    if (options.max > 0 && gaps.length > options.max) {
+      const dropped = gaps.shift()
+      // open 按出现的先后排，挤出去的是最早的那个，还开着的话就是 open[0]。
+      if (open[0]?.gap === dropped) open.shift()
+    }
   }
-  return options.max > 0 ? gaps.slice(-options.max) : gaps
+  return gaps
 }
 
 export function gapsStudy(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
