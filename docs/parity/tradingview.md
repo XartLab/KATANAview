@@ -13,14 +13,14 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 149 | 17 | 118 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 30 | 74 | 33 | 2 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 36 | 68 | 33 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 49 | 18 | 18 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 15 | 15 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **336** | **156** | **211** | **121** | **2** |
+| **合计** | **826** | **342** | **150** | **211** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -526,12 +526,12 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 40 | XABCD pattern | XABCD 谐波（5 点） | 部分 | 绘图栏「形态 · 艾略特 › XABCD 形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000569909-xabcd-pattern-drawing-tool/ |
-| 41 | Cypher pattern | Cypher 谐波 | 部分 | 绘图栏「形态 · 艾略特 › Cypher 形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000791680-cypher-harmonic-pattern-drawing-tool/ |
-| 42 | Head and shoulders | 头肩形态 | 部分 | 绘图栏「形态 · 艾略特 › 头肩形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000570149-head-and-shoulders-drawing-tool/ |
-| 43 | ABCD pattern | ABCD 形态 | 部分 | 绘图栏「形态 · 艾略特 › ABCD 形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000570202-abcd-pattern-drawing-tool/ |
-| 44 | Triangle pattern | 三角形态 | 部分 | 绘图栏「形态 · 艾略特 › 三角形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000570208-triangle-pattern-drawing-tool/ |
-| 45 | Three drives pattern | 三驱形态 | 部分 | 绘图栏「形态 · 艾略特 › 三驱动形态」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000570172-three-drives-pattern-drawing-tool/ |
+| 40 | XABCD pattern | XABCD 谐波（5 点） | 有 | 绘图栏「形态 · 艾略特 › XABCD 形态」：五点折线，X-A-B 与 B-C-D 两块三角填充，四条虚线腿上写比值（AB/XA、BC/AB、CD/BC、AD/XA，3 位小数），各点写 X–D；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000569909-xabcd-pattern-drawing-tool/ |
+| 41 | Cypher pattern | Cypher 谐波 | 有 | 绘图栏「形态 · 艾略特 › Cypher 形态」：五点，画法同 XABCD；比值按 Cypher 的量法（XC/XA、CD/XC 等，3 位小数）；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000791680-cypher-harmonic-pattern-drawing-tool/ |
+| 42 | Head and shoulders | 头肩形态 | 有 | 绘图栏「形态 · 艾略特 › 头肩形态」：七点折线，颈线与两肩三角填充，标出左肩、头、右肩；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000570149-head-and-shoulders-drawing-tool/ |
+| 43 | ABCD pattern | ABCD 形态 | 有 | 绘图栏「形态 · 艾略特 › ABCD 形态」：四点折线，A→C、B→D 两条虚线腿上写回撤比值（3 位小数），各点写 A–D；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000570202-abcd-pattern-drawing-tool/ |
+| 44 | Triangle pattern | 三角形态 | 有 | 绘图栏「形态 · 艾略特 › 三角形态」：四点，两条边延到交点画成填充三角，各点写 A–D；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000570208-triangle-pattern-drawing-tool/ |
+| 45 | Three drives pattern | 三驱形态 | 有 | 绘图栏「形态 · 艾略特 › 三驱动形态」：七点折线，第 2→4、4→6 点两条虚线腿写回撤比值（2 位小数）；样式可设；随图表存进工作区 | — | https://www.tradingview.com/support/solutions/43000570172-three-drives-pattern-drawing-tool/ |
 | 46 | Elliott impulse wave (12345) | 艾略特推动浪（库列表单列；帮助中心合并为 "Elliott waves patterns"） | 部分 | 绘图栏「艾略特波浪」能画推动浪（12345），其余四种也在同一组；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#686] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 47 | Elliott correction wave (ABC) | 艾略特调整浪（同上） | 部分 | 绘图栏「形态 · 艾略特 › 艾略特修正浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
 | 48 | Elliott triangle wave (ABCDE) | 艾略特三角浪（同上） | 部分 | 绘图栏「形态 · 艾略特 › 艾略特三角浪」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/drawings/Drawings-List |
