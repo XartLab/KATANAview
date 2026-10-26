@@ -231,14 +231,17 @@ export function quickSearchDefault(
 
 /**
  * 命令搜索对哪张图表做：聚焦的格子正显示着图表就是它；不然是别的格子里正显示着的第一张图表（标签页后面藏着的不算，
- * 在看不见的图上拿起工具没有意义）；都没有是 null。
+ * 在看不见的图上拿起工具没有意义）；都没有是 null。有格子最大化、或主区窄到只显示聚焦的格子时（narrow），只看那一格：
+ * 别的格子都藏着，改它们的图用户看不见。
  */
-export function quickSearchChart(workspace: ConsoleWorkspace): string | null {
+export function quickSearchChart(workspace: ConsoleWorkspace, narrow = false): string | null {
   const shown = (paneId: string) => {
     const pane = workspace.layout.panes.find((item) => item.id === paneId)
     const widget = pane?.widgets[pane.activeWidgetIndex]
     return widget?.kind === 'chart' ? widget.id : null
   }
+  const only = workspace.layout.maximizedPaneId ?? (narrow ? workspace.layout.focusedPaneId : null)
+  if (only) return shown(only)
   const focused = shown(workspace.layout.focusedPaneId)
   if (focused) return focused
   for (const pane of workspace.layout.panes) {

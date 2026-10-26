@@ -25,6 +25,7 @@ import type { ShellDialog } from '../panels/kit/types'
 import { useFinalFocus } from '../ui/focus-return'
 import { Keys } from '../ui/Keys'
 import type { ConsoleWorkspace } from '../workspace/model'
+import { MAIN_ID, NARROW_WIDTH } from '../workspace/WorkspaceCanvas'
 import type { ConsoleController } from '../workspace/store'
 import {
   quickSearchChart,
@@ -90,7 +91,9 @@ export function QuickSearch({
   const keepFocus = useRef(false)
   const listId = useId()
 
-  const chartId = quickSearchChart(workspace)
+  // 主区窄到只显示聚焦的格子时只对那一格（跟 WorkspaceCanvas 同一个宽度界）。打开时量一次就够：开着命令搜索不会改主区宽度。
+  const main = typeof document === 'undefined' ? null : document.getElementById(MAIN_ID)
+  const chartId = quickSearchChart(workspace, main !== null && main.clientWidth < NARROW_WIDTH)
   const entries = useMemo(
     () =>
       quickSearchEntries({

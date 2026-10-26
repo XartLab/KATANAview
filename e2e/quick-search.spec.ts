@@ -95,3 +95,19 @@ test('打开的命令搜索没有新的无障碍违规', async ({ page }) => {
   await expect(page.getByRole('option').first()).toBeVisible()
   expect(await a11yProblems(page, 'quick-search')).toEqual([])
 })
+
+test('设置窗这类模态窗口开着时 Ctrl+K 不开命令搜索（窗口外是惰性的，不叠两层抢焦点）', async ({ page }) => {
+  await openWorkspace(page)
+  const input = await openQuickSearch(page)
+  await input.fill('提示音')
+  await page.keyboard.press('Enter')
+  const settings = page.getByRole('navigation', { name: '设置页' })
+  await expect(settings.locator('[aria-current="true"]')).toHaveText('声音')
+  await expect(page.getByRole('combobox', { name: '命令搜索' })).toHaveCount(0)
+
+  await settings.getByRole('button', { name: '声音' }).click()
+  await page.keyboard.press('Control+KeyK')
+  await page.waitForTimeout(300)
+  await expect(page.getByRole('combobox', { name: '命令搜索' })).toHaveCount(0)
+  await expect(settings.getByRole('button', { name: '声音' })).toBeFocused()
+})

@@ -122,6 +122,23 @@ describe('命令搜索：对哪张图、怎么做', () => {
     expect(quickSearchChart(emptyWorkspaceState().workspaces[0])).toBeNull()
   })
 
+  it('有格子最大化、或主区窄到只显示聚焦的格子时只看那一格：别的格子藏着，不改看不见的图', () => {
+    const workspace = initialWorkspaceState().workspaces[0]
+    const chartPane = workspace.layout.panes.find((pane) => pane.widgets[pane.activeWidgetIndex]?.kind === 'chart')!
+    const chartId = chartPane.widgets[chartPane.activeWidgetIndex].id
+    const other = workspace.layout.panes.find((pane) => pane !== chartPane)!
+    const maximized = {
+      ...workspace,
+      layout: { ...workspace.layout, focusedPaneId: other.id, maximizedPaneId: other.id },
+    }
+    expect(quickSearchChart(maximized)).toBeNull()
+    const chartMaximized = { ...workspace, layout: { ...workspace.layout, maximizedPaneId: chartPane.id } }
+    expect(quickSearchChart(chartMaximized)).toBe(chartId)
+    const focusedOther = { ...workspace, layout: { ...workspace.layout, focusedPaneId: other.id } }
+    expect(quickSearchChart(focusedOther, true)).toBeNull()
+    expect(quickSearchChart(workspace, true)).toBe(chartId)
+  })
+
   const deps = (chartId: string | null = 'c1') => {
     const calls: [string, PanelAction][] = []
     const value: QuickSearchDeps = {

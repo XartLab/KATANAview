@@ -75,8 +75,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       if (action === null) return
       if (action === 'quickSearch.open') {
         // 命令搜索（#697）：再按一次关上（照 TradingView 的 Ctrl+K）。焦点回到打开时拿着它的控件，由弹层的 finalFocus 负责。
+        // 外壳的模态窗口（设置、连接等）开着时不开：模态窗口外的界面是惰性的（WAI-ARIA APG 的 Dialog (Modal) 模式，
+        // https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/ ，2026-10-26 读），叠上去两层抢焦点。
+        if (!quickSearch && dialog !== null) return
         event.preventDefault()
-        if (!quickSearch && dialog === null) dialogOpener.current = activeOpener()
+        if (!quickSearch) dialogOpener.current = activeOpener()
         setQuickSearch(!quickSearch)
         return
       }
