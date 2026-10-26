@@ -4,7 +4,7 @@
 // scripts/e2e.mjs 与 scripts/e2e-route.mjs 读它把命令行路径分给对应的组；scripts/e2e-groups.test.ts 保证它与「谁引用了 APP_ORIGIN / APP_PORT」一致。
 // 路径相对 e2e/；以 / 结尾的是目录。
 
-/** 整个应用组：引用了 APP_ORIGIN / APP_PORT 的 spec（含通过 journeys/app.ts 间接引用的流程测试目录）。 */
+/** 整个应用组：引用了 APP_ORIGIN / APP_PORT 的 spec，含经 journeys/app.ts 这类共用夹具间接引用的（流程测试目录，和 shortcuts-hotkey）。 */
 export const APP_SPECS: readonly string[] = [
   'a11y-regression.spec.ts',
   'agent-trial.spec.ts',
@@ -15,6 +15,7 @@ export const APP_SPECS: readonly string[] = [
   'main-menu.spec.ts',
   'multi-window.spec.ts',
   'screen-reader.spec.ts',
+  'shortcuts-hotkey.spec.ts',
   'text-contrast.spec.ts',
   'text-spacing.spec.ts',
   'training.spec.ts',

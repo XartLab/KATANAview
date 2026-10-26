@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, normalize, relative } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { APP_SPECS, HARNESS_DESCRIBE, MIXED_SPECS, inAppSpecs } from '../e2e/app-specs'
 
@@ -23,13 +23,69 @@ const files = walk(E2E_DIR).map((path) => ({
 const users = files.filter((file) => file.path !== 'local-service-support.ts' && file.path !== 'app-specs.ts')
 const covers = (entry: string, path: string) => (entry.endsWith('/') ? path.startsWith(entry) : path === entry)
 const usesApp = (text: string) => /\bAPP_(ORIGIN|PORT)\b/.test(text)
-// 面板测试页的用法：PAGE_ORIGIN，或默认 baseURL 下的 openPanel / panel.html / agents.html（它们都由面板测试页的 vite 服务）。
-const usesHarness = (text: string) => /\bPAGE_ORIGIN\b|\bopenPanel\(|panel\.html|agents\.html/.test(text)
+// 面板测试页的用法（字面）：PAGE_ORIGIN、panel.html、agents.html，或直接调 openPanel。
+const harnessLiteral = /\bPAGE_ORIGIN\b|\bopenPanel\(|panel\.html|agents\.html/
+
+// 直接引用，或经相对引入（./journeys/app 这类共用夹具）间接引用 APP_ORIGIN / APP_PORT 的文件：一直推到不再增加。
+// 只认 `from './…'` 写法的静态引入；动态 import 与 require 在 e2e/ 里没有用。
+const importsOf = (file: { path: string; text: string }) =>
+  [...file.text.matchAll(/from '(\.{1,2}\/[^']+)'/g)].flatMap((match) => {
+    const base = normalize(join(dirname(file.path), match[1])).replaceAll('\\', '/')
+    return [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`]
+  })
+const reaching = new Set(users.filter((file) => usesApp(file.text)).map((file) => file.path))
+for (let grew = true; grew;) {
+  grew = false
+  for (const file of users) {
+    if (!reaching.has(file.path) && importsOf(file).some((target) => reaching.has(target))) {
+      reaching.add(file.path)
+      grew = true
+    }
+  }
+}
+
+// 面板测试页的入口函数（间接用法）：夹具文件（非 spec、非 harness 目录）里导出的函数，函数体里字面用了面板测试页，
+// 或调用了别的入口函数；一直推到不再增加。spec 调用这些名字等于用了面板测试页（openPanel 就是其中之一）。
+const bodies = (text: string) =>
+  [...text.matchAll(/(?:^|\n)(?:export )?(?:async )?function (\w+)\([\s\S]*?\n}/g)].map((match) => ({
+    name: match[1],
+    body: match[0],
+    exported: match[0].trimStart().startsWith('export '),
+  }))
+const fixtures = users.filter((file) => !file.path.endsWith('.spec.ts') && !file.path.startsWith('harness/'))
+const entries = new Set<string>(['openPanel'])
+const callsEntry = (text: string) =>
+  harnessLiteral.test(text) || [...entries].some((name) => new RegExp(`\\b${name}\\(`).test(text))
+for (let grew = true; grew;) {
+  grew = false
+  for (const file of fixtures) {
+    for (const fn of bodies(file.text).filter((entry) => entry.exported)) {
+      if (!entries.has(fn.name) && callsEntry(fn.body.replace(/^[\s\S]*?\{/, ''))) {
+        entries.add(fn.name)
+        grew = true
+      }
+    }
+  }
+}
+// 一个 spec 文件用了面板测试页：字面，或调用了入口函数，或调用了自己文件里用到这些的辅助函数（辅助函数的定义不算调用处）。
+const localEntries = (text: string) =>
+  bodies(text)
+    .filter((fn) => callsEntry(fn.body.replace(/^[\s\S]*?\{/, '')))
+    .map((fn) => fn.name)
+const withoutLocalEntryBodies = (text: string) => {
+  let out = text
+  for (const fn of bodies(text)) if (localEntries(text).includes(fn.name)) out = out.replace(fn.body, '')
+  return out
+}
+const usesHarness = (text: string) => {
+  const flat = withoutLocalEntryBodies(text)
+  return callsEntry(flat) || localEntries(text).some((name) => new RegExp(`\\b${name}\\(`).test(flat))
+}
 
 describe('浏览器测试分组名单', () => {
-  const referencing = users.filter((file) => usesApp(file.text)).map((file) => file.path)
+  const referencing = [...reaching]
 
-  it('引用了 APP_ORIGIN / APP_PORT 的文件都在整个应用组的名单里', () => {
+  it('直接或经共用夹具间接引用了 APP_ORIGIN / APP_PORT 的文件都在整个应用组的名单里', () => {
     expect(referencing.filter((path) => !inAppSpecs(path))).toEqual([])
   })
 
