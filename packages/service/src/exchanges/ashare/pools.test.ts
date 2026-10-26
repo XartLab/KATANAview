@@ -236,7 +236,7 @@ describe('连接器', () => {
 
   it('没有的数据集回 not_found，参数不对回 invalid_request', async () => {
     const { source } = stubbed({})
-    expect((await reasonOf(source.query!('cn.dragonTiger', {}, signal))).code).toBe('not_found')
+    expect((await reasonOf(source.query!('cn.noSuchDataset', {}, signal))).code).toBe('not_found')
     expect((await reasonOf(source.query!('cn.limitUp', { date: '20261022' }, signal))).code).toBe('invalid_request')
   })
 })

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
+import { activeTool, BUILT_IN_TOOLS, builtInToolSettings } from '../../analysis/tools'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 
@@ -35,9 +35,8 @@ export const toolEntries = (ctx: PanelContext): MenuEntry[] => {
       label: builtIn.name,
       checked: !tool.custom && ctx.settings.tool === builtIn.id,
       onSelect: () => {
-        ctx.dispatch({ type: 'set', key: 'definition', value: '' })
-        ctx.dispatch({ type: 'set', key: 'params', value: '' })
-        ctx.dispatch({ type: 'set', key: 'tool', value: builtIn.id })
+        for (const [key, value] of Object.entries(builtInToolSettings(builtIn.id)))
+          ctx.dispatch({ type: 'set', key, value })
       },
     })),
   ]

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Bars Pattern indicator.** Highlights the candles that meet every condition you switch on: volume limits, volume above the previous N bars (sum or average), buy, sell and delta limits, trade-count limits, bullish / bearish / doji direction, where the maximum-volume level sits (upper wick, lower wick or body), and limits on total height, body height and the longer wick in ticks. Matching candles are painted in a colour you choose; a bar that lacks the data a condition needs never matches."
+time: 2026-10-26T22:15:00Z

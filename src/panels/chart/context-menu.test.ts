@@ -10,6 +10,8 @@ import { chartSpec } from './spec'
 
 // 图上右键菜单（#224）：菜单项的顺序与分组、各项的动作、没有的项不出现。
 
+beforeAll(() => activateLocale('zh-CN'))
+
 type Item = Extract<MenuEntry, { type: 'item' }>
 const trade: MenuEntry[] = [
   { type: 'item', label: '买入 1 @ 100.5 限价', disabled: true, hint: '没有账户', onSelect: () => {} },
@@ -75,6 +77,7 @@ const env = (over: Partial<ContextEnv> = {}): ContextEnv => ({
   chart: { resetView: () => {} },
   copy: () => {},
   addAlert: () => {},
+  ask: () => {},
   exportData: () => {},
   ...over,
 })
@@ -96,7 +99,7 @@ const sub = (entries: readonly MenuEntry[], label: string): MenuEntry[] => {
 beforeAll(() => activateLocale('zh-CN'))
 
 describe('菜单的顺序与分组', () => {
-  it('从上到下：重置 ｜ 复制价格 ｜ 告警与交易 ｜ 锁定纵向光标 ｜ 图型 鼠标 转到日期 ｜ 对象树 模板 ｜ 删除 ｜ 克隆 导出 ｜ 设置', () => {
+  it('从上到下：重置 ｜ 复制价格 ｜ 告警与交易 ｜ 问 Agent ｜ 锁定纵向光标 ｜ 图型 鼠标 转到日期 ｜ 对象树 模板 ｜ 删除 ｜ 克隆 导出 ｜ 设置', () => {
     const { ctx } = setup({ layers: [indicator('a'), indicator('b'), compare] })
     expect(outline(contextEntries(ctx, env()))).toEqual([
       '重置图表视图',
@@ -107,6 +110,8 @@ describe('菜单的顺序与分组', () => {
       '买入 1 @ 100.5 限价',
       '卖出 1 @ 100.5 止损',
       '在 100.5 下单…',
+      '——',
+      '问 Agent',
       '——',
       '锁定纵向光标',
       '——',
@@ -139,6 +144,16 @@ describe('菜单的顺序与分组', () => {
   it('TradingView 菜单里没有的四项不再出现：添加指标、数据窗口、隐藏、比例', () => {
     const labels = outline(contextEntries(setup({ layers: [indicator('a')] }).ctx, env()))
     for (const gone of ['添加指标…', '数据窗口', '隐藏', '比例', '交易', '删除']) expect(labels).not.toContain(gone)
+  })
+
+  it('「问 Agent」（#786）：点了调用 ask，键是表里的 Ctrl/Cmd+I；没有图表数据时照样在', () => {
+    let asked = 0
+    const entries = contextEntries(setup().ctx, env({ ask: () => (asked += 1), loaded: false, price: null }))
+    const item = find(entries, '问 Agent')
+    expect(item.keys).toBe('Mod+I')
+    expect(item.disabled).toBeUndefined()
+    item.onSelect()
+    expect(asked).toBe(1)
   })
 
   it('快捷键照表标在项上', () => {

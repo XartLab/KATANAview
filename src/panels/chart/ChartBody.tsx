@@ -45,6 +45,7 @@ import { sourceFor } from '../../connections/sources'
 import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
+import { askAgent } from '../kit/ask-agent'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PanelState } from '../kit/PanelState'
@@ -116,6 +117,8 @@ import {
 import { SelectedToolbar } from './SelectedToolbar'
 import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
+import { chartAskText, volumeUnitOf } from './chart-ask'
+import { ZoomBox } from './ZoomBox'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
@@ -877,6 +880,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
+  /** 右键那一刻的「问 Agent」摘要（鼠标下那根 K 线）：菜单项点下去时放进对话输入框。 */
+  const [menuAsk, setMenuAsk] = useState<string | null>(null)
   const [menuRescaled, setMenuRescaled] = useState(false)
   /** 右键落在哪个绘图上（没落在绘图上是 null）：图表菜单最前面多出画图那一节。 */
   const [menuDrawing, setMenuDrawing] = useState<string | null>(null)
@@ -955,6 +960,29 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     grid !== null &&
     tradesRoundTheClock(grid)
   const chart = () => liveCharts.get(instance.id)
+  const zone = useChartZone(ctx)
+  /**
+   * 「问 Agent」的摘要：十字光标下那根 K 线（读数模式里是读数指着的那根）和可见范围。十字光标不在柱上（图例跟着最新一根）是 null：什么都没指，
+   * 菜单项仍写一段全是「无」的摘要，快捷键只打开对话面板。
+   */
+  const askSummary = (pointed: boolean): string | null => {
+    const values = legendSeen.current
+    if (pointed && (values === null || values.latest)) return null
+    const api = chart()
+    const options = api?.options()
+    const bar = values !== null && !values.latest ? values.bar : null
+    return chartAskText({
+      code: plotName?.code ?? null,
+      timeframe: timeframeLabel(ctx),
+      bar,
+      intervalMs: options?.intervalMs ?? null,
+      dayBars: options?.dayBars ?? false,
+      precision: values?.precision ?? null,
+      volumeUnit: volumeUnitOf(grid),
+      visible: api?.visibleTimeRange() ?? null,
+      zone,
+    })
+  }
   const readout = useReadoutMode(instance.id, instance.symbol, live, legendSeen)
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
   const compareInfo = {
@@ -970,7 +998,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
     // 小框开着、焦点还没落进输入框时到的键，接在框里的字后面（见 use-interval-input.ts）。
     if (typing.open) return typing.earlyKey(event)
-    const action = matchHotkey(event, ['chart'])
+    const action = matchHotkey(event, ['chart', 'panel'])
     const run = (task: () => void) => {
       event.preventDefault()
       task()
@@ -1001,6 +1029,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     const readoutMove = READOUT_KEYS[action]
     if (readoutMove && readout.on) return run(() => readout.move(readoutMove))
     switch (action) {
+      case 'agent.ask':
+        return run(() => askAgent(host, ctx.openDialog, live ? askSummary(true) : null))
       case 'chart.readout.toggle':
         // 只在绘图区自己聚焦时：绘图栏、图例上的按钮按 Enter 是点按钮。
         return (event.target as HTMLElement).classList.contains('kc-chart-plot') ? needsLive(readout.toggle) : undefined
@@ -1142,6 +1172,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                       : null,
                 )
                 setMenuLoaded(live && chartBarCount(instance.id) > 0)
+                setMenuAsk(live ? askSummary(false) : null)
                 // 右键点在绘图上：没选中它就先选中它（点在选中的一个上则整个选中一起动）。
                 const hit = live ? chartHitAt(instance.id, event.clientX, event.clientY) : null
                 const drawingId =
@@ -1227,6 +1258,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 />
               )}
               {live && <SelectedToolbar ctx={ctx} armed={armed !== null} />}
+              {live && armed?.tool === 'zoom-in' && panes[0] && (
+                <ZoomBox panel={instance.id} pane={panes[0]} onDone={toolDone} />
+              )}
               {resolved.state !== 'ready' ? (
                 <SymbolState
                   ctx={ctx}
@@ -1262,8 +1296,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 <div className="kc-chart-armed" role="status" ref={setArmedNote}>
                   {armedName}
                   {armed?.sticky ? ' · 常驻' : ''} ·{' '}
-                  {!armedTool?.kind ? '还画不了' : live ? placementHint(armedTool.kind) : '有图表数据后可绘制'} · Esc
-                  取消
+                  {armed?.tool === 'zoom-in'
+                    ? '按住拖一个框放大'
+                    : !armedTool?.kind
+                      ? '还画不了'
+                      : live
+                        ? placementHint(armedTool.kind)
+                        : '有图表数据后可绘制'}{' '}
+                  · Esc 取消
                 </div>
               )}
               {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
@@ -1293,6 +1333,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                                 chart: chart() ?? null,
                                 copy: (text) => copyToClipboard(ctx, text),
                                 addAlert: (price) => addAlert(ctx, price),
+                                ask: () => askAgent(host, ctx.openDialog, menuAsk),
                                 exportData: () => exportChartData(ctx),
                                 drawing: clickedDrawing,
                               }))

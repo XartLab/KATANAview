@@ -14,9 +14,12 @@ import {
   WORKSPACE_STORAGE_KEY,
   type StoragePort,
 } from './model'
+import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+import { activeTool, builtInTool } from '../analysis/tools'
+import { CATALOG_ITEMS, catalogSettings } from '../panels/catalog'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
 vi.mock('../connections/service-sources', async (importOriginal) => {
@@ -63,6 +66,42 @@ describe('控制台状态', () => {
     const decoded = decodeWorkspaceState(raw)!
     expect(decoded.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({ timeframe: 'H1' })
     expect(serializeWorkspaceState(decoded)).toBe(raw)
+  })
+
+  it('带初始设置新建 / 替换面板（目录里的内置分析工具入口，如经济日历）：设置过面板自己的校验，有一项不合法就不加', () => {
+    const { controller, workspaceId } = setup()
+    const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+    const id = controller.addWidget(workspaceId, 'p1', 'analysis', { tool: 'economic-calendar' })!
+    expect(widgets().find((widget) => widget.id === id)?.config.settings).toMatchObject({ tool: 'economic-calendar' })
+    expect(controller.addWidget(workspaceId, 'p2', 'analysis', { tool: 'nothing' })).toBeNull()
+    expect(widgets()).toHaveLength(1)
+    expect(controller.replaceWidget(workspaceId, 'p1', 'analysis', { tool: 'watchlist-risk' })).toBe(true)
+    expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-risk' })
+    expect(controller.replaceWidget(workspaceId, 'p1', 'analysis', { tool: 'nothing' })).toBe(false)
+    expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-risk' })
+  })
+
+  it('目录里的内置工具入口不被默认模板带来的自定义工具与参数盖住（经济日历）', () => {
+    const { controller, workspaceId } = setup()
+    const widget = (id: string) =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .find((item) => item.id === id)!
+    const a = controller.addWidget(workspaceId, 'p1', 'analysis')!
+    const custom = JSON.stringify({ ...builtInTool('watchlist-risk').definition, title: '我的工具' })
+    expect(controller.panelAction(a, { type: 'set', key: 'definition', value: custom })).toEqual({ ok: true })
+    expect(controller.panelAction(a, { type: 'set', key: 'params', value: '{"equity":5}' })).toEqual({ ok: true })
+    controller.panelAction(a, { type: 'template', op: 'add', name: '我的' })
+    controller.panelAction(a, { type: 'template', op: 'default', name: '我的' })
+    const entry = CATALOG_ITEMS.find((item) => item.tool === 'economic-calendar')!
+    const b = controller.addWidget(workspaceId, 'p2', entry.kind, catalogSettings(entry))!
+    const { settings } = widget(b).config
+    expect(activeTool(settings.tool, settings.definition).name).toBe(builtInTool('economic-calendar').name)
+    expect(settings.params ?? '').toBe('')
+    expect(controller.replaceWidget(workspaceId, 'p1', entry.kind, catalogSettings(entry))).toBe(true)
+    const replaced = controller.activeWorkspace().layout.panes[0].widgets[0].config.settings
+    expect(activeTool(replaced.tool, replaced.definition).name).toBe(builtInTool('economic-calendar').name)
   })
 
   it('在交易日志里打开：没有就新开，已有就切过去；过滤清成只看这个账户', () => {
@@ -123,6 +162,46 @@ describe('控制台状态', () => {
     expect(controller.showPanel('riskManager')).toEqual({ ok: true, id: risk[0].id })
     expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
     expect(controller.showPanel('nope')).toEqual({ ok: false, message: '没有这种面板' })
+  })
+
+  it('问 Agent（#786）：没有对话面板就加一个；有文字时新开会话并把文字留给它；没有文字只打开、不动会话', () => {
+    const { controller, workspaceId } = setup()
+    const chats = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .filter((widget) => widget.kind === 'aliceSession')
+
+    expect(controller.askAgent('[图表] x')).toEqual({ ok: true })
+    expect(chats()).toHaveLength(1)
+    const chat = chats()[0].id
+    expect(draftFor(chat)?.text).toBe('[图表] x')
+
+    // 对话面板里已经有一个会话：再问，会话键清空（新开会话），新文字替换没取走的旧文字，不再加面板。
+    controller.panelAction(chat, {
+      type: 'set',
+      key: 'session',
+      value: '{"agent":"sim","wsId":"sim","sessionId":"sim-1"}',
+    })
+    expect(controller.askAgent('[交易] y')).toEqual({ ok: true })
+    expect(chats()).toHaveLength(1)
+    expect(chats()[0].config.settings.session ?? '').toBe('')
+    expect(draftFor(chat)?.text).toBe('[交易] y')
+
+    // 没有文字：只打开（已有就切过去），会话和输入框的草稿都不动。
+    controller.panelAction(chat, {
+      type: 'set',
+      key: 'session',
+      value: '{"agent":"sim","wsId":"sim","sessionId":"sim-2"}',
+    })
+    takeDraft(chat, draftFor(chat)!.id)
+    controller.addWidget(workspaceId, 'p1', 'logs')
+    expect(controller.askAgent(null)).toEqual({ ok: true })
+    expect(chats()).toHaveLength(1)
+    expect(chats()[0].config.settings.session).toContain('sim-2')
+    expect(draftFor(chat)).toBeNull()
+    const pane = controller.activeWorkspace().layout.panes.find((item) => item.widgets.some((w) => w.id === chat))!
+    expect(pane.widgets[pane.activeWidgetIndex].id).toBe(chat)
   })
 
   it('拒绝未知面板类型与损坏存档', () => {
