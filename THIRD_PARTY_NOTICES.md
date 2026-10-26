@@ -65,10 +65,10 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   drag rules, scenes and their canvas renderer. `packages/chart/src/primitives/drawings.ts` and `drawing-coords.ts` are
   adapted from its runtime. Each of these files names its source in its header (`SPDX-License-Identifier:
   AGPL-3.0-only AND MIT`), and the full MIT license text is in [`packages/chart/NOTICE`](packages/chart/NOTICE).
-- **Drawing edit bar, style popovers and colour panel** in [`src/panels/chart/`](src/panels/chart) come from
+- **Drawing toolbar, edit bar, style popovers and colour panel** in [`src/panels/chart/`](src/panels/chart) come from
   [OpenTrader](https://github.com/deepentropy/opentrader) (commit `28b5ede`, 2026-10-22, MIT License, Copyright (c)
   2026 OpenTrader contributors), the host application of lightweight-charts-drawing, from `src/window/drawings/`:
-  `toolbar-groups.ts` and `palette.ts` are copied (imports changed); `SelectedToolbar.tsx`, `DrawingStylePopovers.tsx`,
+  `toolbar-groups.ts` and `palette.ts` are copied (imports changed); the tool groups, sections and order of `drawings.ts` are taken from `src/data/drawing-toolbar.ts` (names translated, icons replaced); `SelectedToolbar.tsx`, `DrawingStylePopovers.tsx`,
   `ColorPanel.tsx`, `LineEndSelect.tsx` and `templates.ts` are rewritten from SolidJS to React on this project's own
   components and storage. Each file names its upstream path in its header (`SPDX-License-Identifier: AGPL-3.0-only AND
   MIT`). OpenTrader's CSS is not used. The full license text:

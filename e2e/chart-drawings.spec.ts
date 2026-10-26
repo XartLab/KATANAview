@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { expectSame, near, openChart, remember, scan, steady } from './chart-pixels'
+import type { DrawingKind } from '@katanaview/chart'
+import { OVERLAY_SPECS } from '../packages/chart/src/drawings/specs'
+import { DRAWING_GROUPS, MEASURE_GROUP } from '../src/panels/chart/drawings'
+import { expectSame, near, openChart, remember as rememberCanvas, scan, steady } from './chart-pixels'
 import { SIM1, openPanel } from './support'
 
 // 绘图工具（#156）：绘图栏拿起工具，在图上单击落点画出来；选中后 Delete 删掉，Esc 放下工具。
@@ -53,6 +56,90 @@ test('chart-drawing-horizontal-line', async ({ page }) => {
   await steady(page)
   expect((await scan(page, 0, { x0: 0, y0: 190, x1: 600, y1: 210 }, BLUE)).hits).toBeGreaterThan(0)
 })
+
+// 绘图栏里每一个能画的工具（#1037）：经绘图栏的菜单选工具，按引擎要的点数在图上点，画完工具自己放下；
+// 主层画布上这块区域出现了新像素，对象树里多了一项（名字是工具名）。清单（src/panels/chart/drawings.ts）里加一个工具就多一个用例（「文本」要行内编辑，留给 #1038），
+// 去掉一个对应的用例就没了；这里不抄清单，所以清单里的工具画不出来，用例就红。
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** 按点数摆在绘图区里的落点（CSS 像素，相对图表）：横向铺开，纵向高低交错，点与点之间都离得够远。 */
+function placements(count: number): { x: number; y: number }[] {
+  if (count === 1) return [{ x: 300, y: 200 }]
+  const ys = [250, 120, 230, 110, 240, 100, 220]
+  return Array.from({ length: count }, (_, at) => ({ x: 120 + (at * 340) / (count - 1), y: ys[at % ys.length] }))
+}
+
+/** 主层画布上这块区域（CSS 像素）此刻的像素，存在页面里，之后 changed 比对。 */
+const remember = (page: Page, box: { x0: number; y0: number; x1: number; y1: number }) =>
+  page.evaluate((area) => {
+    const canvas = document.querySelectorAll<HTMLCanvasElement>('#pane .kc-live-chart canvas')[0]
+    const scale = canvas.width / canvas.getBoundingClientRect().width
+    const read = () =>
+      canvas
+        .getContext('2d')!
+        .getImageData(
+          Math.round(area.x0 * scale),
+          Math.round(area.y0 * scale),
+          Math.round((area.x1 - area.x0) * scale),
+          Math.round((area.y1 - area.y0) * scale),
+        ).data
+    ;(window as unknown as { before: Uint8ClampedArray }).before = read()
+    ;(window as unknown as { read: typeof read }).read = read
+  }, box)
+const changed = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { before: Uint8ClampedArray; read: () => Uint8ClampedArray }
+    const now = w.read()
+    let count = 0
+    for (let at = 0; at < now.length; at += 4) {
+      if (now[at] !== w.before[at] || now[at + 1] !== w.before[at + 1] || now[at + 2] !== w.before[at + 2]) count++
+    }
+    return count
+  })
+
+// 用例按引擎的种类来，不按清单来：点几下就落的种类（不是手绘、变长折线、文字，也不是图片、表格）每种一个用例，
+// 到绘图栏里按 kind 找这个工具；清单里少了哪种，对应的用例就红。font-icon 要先在字形面板里挑图标，它的用例在下面（chart-drawing-emoji、chart-drawing-icon-tab）。
+const rail = [...DRAWING_GROUPS, MEASURE_GROUP]
+const needsMore = (spec: (typeof OVERLAY_SPECS)[DrawingKind]) =>
+  spec.variableLength || spec.freehand || spec.textEditable || ['image', 'table', 'font-icon'].includes(spec.kind)
+for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item))) {
+  test(`chart-drawing-tool-${spec.kind}`, async ({ page }) => {
+    const group = rail.find((item) => item.tools.some((candidate) => candidate.kind === spec.kind))
+    const tool = group?.tools.find((candidate) => candidate.kind === spec.kind)
+    expect(tool, `绘图栏清单里没有 ${spec.kind}`).toBeDefined()
+    if (!group || !tool) return
+    await openChart(page, { showDrawingRail: true })
+
+    const points = placements(spec.pointCount)
+    const xs = points.map((point) => point.x)
+    const ys = points.map((point) => point.y)
+    await remember(page, {
+      x0: Math.max(0, Math.min(...xs) - 50),
+      y0: Math.max(0, Math.min(...ys) - 50),
+      x1: Math.min(560, Math.max(...xs) + 50),
+      y1: Math.min(340, Math.max(...ys) + 50),
+    })
+
+    await page
+      .getByRole('button', { name: new RegExp(`^${escape(group.name)}：`) })
+      .first()
+      .hover()
+    await page.getByRole('menuitem', { name: new RegExp(`^${escape(tool.name)}(\\s|$)`) }).click()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(page.locator('.kc-chart-armed')).toContainText('单击图表落点')
+    for (const point of points) await plotClick(page, point.x, point.y)
+
+    // 点够了工具自己放下；图上多了像素，对象树里多了一项。
+    await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+    expect(await changed(page)).toBeGreaterThan(0)
+    // 对象树（图表菜单里的「对象树…」）的绘图一栏里多了这一项。
+    const box = (await page.locator('.kc-live-chart').boundingBox())!
+    await page.mouse.click(box.x + 520, box.y + 40, { button: 'right' })
+    await page.getByRole('menuitem', { name: '对象树…' }).click()
+    const tree = page.getByRole('dialog', { name: '对象树' }).getByRole('region', { name: '绘图' })
+    await expect(tree.getByRole('button', { name: tool.name, exact: true })).toHaveCount(1)
+  })
+}
 
 // 选中绘图的编辑条（#1039，照 OpenTrader 的 SelectedToolbar）：画一条趋势线，画完它是选中的，编辑条出现；
 // 从颜色面板挑色块、从线宽菜单挑档位，画布上那条线的像素跟着变；删除后线没了、对象树少一项。
@@ -418,13 +505,14 @@ const pixels = (page: Page, box: { x0: number; y0: number; x1: number; y1: numbe
 
 test('chart-drawing-emoji', async ({ page }) => {
   await openWithTree(page)
-  await remember(page, 'empty')
+  await rememberCanvas(page, 'empty')
   const spot = { x0: 270, y0: 160, x1: 330, y1: 240 }
   const far = { x0: 500, y0: 300, x1: 560, y1: 380 }
   const before = { spot: await pixels(page, spot), far: await pixels(page, far) }
 
-  // 点组按钮：字形面板在表情页打开，挑一个火箭，面板收起，工具拿起来等着落点。
-  await page.getByRole('button', { name: '图标与表情：表情', exact: true }).click()
+  // 悬停展开组菜单挑「表情」：字形面板在表情页打开，挑一个火箭，面板收起，工具拿起来等着落点。
+  await page.getByRole('button', { name: '图标与表情：图标', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '表情', exact: true }).click()
   const picker = page.getByRole('dialog', { name: '图标与表情' })
   await expect(picker).toBeVisible()
   await expect(picker.getByRole('tab', { name: '表情', exact: true })).toHaveAttribute('aria-selected', 'true')
@@ -448,9 +536,8 @@ test('chart-drawing-emoji', async ({ page }) => {
 
 test('chart-drawing-icon-tab', async ({ page }) => {
   await openWithTree(page)
-  // 悬停展开组菜单，挑「图标」：字形面板直接在图标页，有类别条（贴图页没有）。
-  await page.getByRole('button', { name: '图标与表情：表情', exact: true }).hover()
-  await page.getByRole('menuitem', { name: '图标', exact: true }).click()
+  // 点组按钮（组的第一个工具是图标）：字形面板直接在图标页，有类别条（贴图页没有）。
+  await page.getByRole('button', { name: '图标与表情：图标', exact: true }).click()
   const picker = page.getByRole('dialog', { name: '图标与表情' })
   await expect(picker.getByRole('tab', { name: '图标', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(picker.getByRole('button', { name: '箭头', exact: true })).toBeVisible()
