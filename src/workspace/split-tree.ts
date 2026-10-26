@@ -247,9 +247,14 @@ export function snapSplitRatio(ratio: number, span: number, thresholdPx: number)
   return [1 / 3, 0.5, 2 / 3].find((point) => Math.abs(point - ratio) * span <= thresholdPx) ?? ratio
 }
 
+/**
+ * 把分隔比例夹在两边最小尺寸之间。两边的最小尺寸加起来都放不下时，按两边最小尺寸的比例分（两边一样就是对半）：
+ * 一律对半的话，多图预设那种向一边嵌套的树（9 列 = 1 列 | 剩下 8 列）会一层层减半，最后几张图几乎看不见。
+ */
 export function clampSplitRatio(ratio: number, span: number, firstMinimum: number, secondMinimum: number): number {
   if (!Number.isFinite(ratio) || !Number.isFinite(span) || span <= 0) return 0.5
-  if (span < firstMinimum + secondMinimum) return 0.5
+  if (span < firstMinimum + secondMinimum)
+    return firstMinimum + secondMinimum > 0 ? firstMinimum / (firstMinimum + secondMinimum) : 0.5
   const minimum = firstMinimum / span
   const maximum = 1 - secondMinimum / span
   return Math.max(minimum, Math.min(maximum, ratio))

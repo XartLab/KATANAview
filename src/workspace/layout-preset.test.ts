@@ -121,6 +121,27 @@ describe('套用多图排列预设', () => {
     expect(layout.focusedPaneId).toBe('n1')
   })
 
+  it('当前图是被收进末格当标签的那张：焦点跟到末格，末格的当前标签就是它', () => {
+    const base = withLayout({ ...layoutOf(threeCharts()), focusedPaneId: 'pc' })
+    const layout = layoutOf(apply(base, '2-cols'))
+    expect(layout.focusedPaneId).toBe('pb')
+    const last = layout.panes.find((pane) => pane.id === 'pb')!
+    expect(last.widgets[last.activeWidgetIndex].id).toBe('C')
+  })
+
+  it('焦点原来在留下来的非图表窗格上：套用后焦点还在那里', () => {
+    const base = withLayout({
+      panes: [
+        { id: 'pa', widgets: [widget('A')], activeWidgetIndex: 0 },
+        { id: 'pw', widgets: [widget('watch', 'watchlist')], activeWidgetIndex: 0 },
+      ],
+      tree: createPresetTree('2-cols', ['pa', 'pw'])!,
+      focusedPaneId: 'pw',
+      maximizedPaneId: null,
+    })
+    expect(layoutOf(apply(base, '4-grid')).focusedPaneId).toBe('pw')
+  })
+
   it('同一个预设再套一次，格子 id 和图的位置都不变', () => {
     const once = apply(withLayout(defaultLayout()), '4-grid')
     const twice = applyLayoutPreset(once, once.activeWorkspaceId, '4-grid', ids('m', 9), newChart)

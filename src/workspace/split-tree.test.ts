@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  clampSplitRatio,
   createDefaultTree,
   createPresetTree,
   horizontalNeighbour,
@@ -120,5 +121,20 @@ describe('多图排列预设的分格树', () => {
     expect(splitLeaves(next)).toEqual(['g1', 'g2', 'g3', 'g4', 'side', 'depth', 'bottom'])
     expect(next.kind === 'split' && next.ratio).toBe(0.7)
     expect(replaceSplitLeaf(tree, 'nope', grid)).toBe(tree)
+  })
+})
+
+describe('分隔比例夹在两边最小尺寸之间', () => {
+  it('放得下：夹在两边最小尺寸之间', () => {
+    expect(clampSplitRatio(0.05, 1000, 200, 200)).toBe(0.2)
+    expect(clampSplitRatio(0.5, 1000, 200, 200)).toBe(0.5)
+  })
+
+  it('放不下：按两边最小尺寸的比例分，9 列那种向一边嵌套的树也是等宽，不一层层减半', () => {
+    expect(clampSplitRatio(0.3, 300, 200, 200)).toBe(0.5)
+    // 9 列的第一层：左边 1 列，右边 8 列（加 7 道缝）。
+    const ratio = clampSplitRatio(1 / 9, 1000, 200, 8 * 200 + 7 * 6)
+    expect(ratio * 1000).toBeCloseTo(1000 * (200 / (200 + 8 * 200 + 7 * 6)))
+    expect(ratio).toBeLessThan(0.15)
   })
 })

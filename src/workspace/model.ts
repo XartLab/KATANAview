@@ -690,8 +690,17 @@ export function applyLayoutPreset(
     const tree = createPresetTree(preset, cellIds)
     if (!tree) return layout
 
+    const focused = byId.get(layout.focusedPaneId)
+    const focusedWidget = focused?.widgets[focused.activeWidgetIndex]
+    // 焦点跟着原来的当前图走，哪怕它是图多出来、被收进末格当标签的那张（那一格就把它设成当前标签）；
+    // 焦点原来在留下来的非图表窗格上就留在那里。
+    const focusedCell = cells.findIndex((widgets) => focusedWidget !== undefined && widgets.includes(focusedWidget))
     const panes: WorkspacePane[] = [
-      ...cellIds.map((id, index) => ({ id, widgets: cells[index], activeWidgetIndex: 0 })),
+      ...cellIds.map((id, index) => ({
+        id,
+        widgets: cells[index],
+        activeWidgetIndex: index === focusedCell ? cells[index].indexOf(focusedWidget!) : 0,
+      })),
       ...kept.map((pane) => {
         const widgets = rest(pane)
         const active = pane.widgets[pane.activeWidgetIndex]
@@ -704,13 +713,11 @@ export function applyLayoutPreset(
       anchorId,
       tree,
     )
-    const focused = byId.get(layout.focusedPaneId)
-    const focusedChart = focused?.widgets[focused.activeWidgetIndex]
-    const focusedCell = cells.findIndex((widgets) => widgets[0] === focusedChart)
+    const keptFocus = kept.some((pane) => pane.id === layout.focusedPaneId) && focusedCell < 0
     return {
       panes,
       tree: nextTree,
-      focusedPaneId: cellIds[Math.max(0, focusedCell)],
+      focusedPaneId: keptFocus ? layout.focusedPaneId : cellIds[Math.max(0, focusedCell)],
       maximizedPaneId: null,
     }
   })
