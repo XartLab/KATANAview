@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**HUD readout cards from indicators.** An indicator can now return a `hud` per bar: a small card pinned to one corner of the main chart (`top-left`, `top-right`, `bottom-left` or `bottom-right`) with an optional title and a few label and value tiles, each value optionally marked as up, down, accent or warning. The chart does not paint it; `studyReadout` hands over the card for the same bar as the legend (the latest bar, or the bar under the pointer) so the host can render it as accessible markup."
+time: 2026-10-26T04:00:00Z

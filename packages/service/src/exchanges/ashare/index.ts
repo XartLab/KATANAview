@@ -25,7 +25,7 @@ import {
   type ServiceClock,
   type SourceInfo,
 } from '@katanaview/market/wire'
-import { withHistoryCache, type BarsRequest, type HistoryCache } from '@katanaview/market'
+import { withAdjustment, withHistoryCache, type BarsRequest, type HistoryCache } from '@katanaview/market'
 import type { SourceAdapter } from '../../sources.ts'
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
@@ -97,7 +97,9 @@ export function ashareInfo(): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const id of CAPABILITY_IDS) capabilities[id] = unsupported('A 股公开数据没有这项数据')
   capabilities.directory = { ok: true }
-  capabilities.bars = { ok: true, intervals: { list: NATIVE_INTERVALS, synthesized: [] } }
+  // 复权（#460）：腾讯、东方财富取的都是不复权价，前、后复权由新浪的后复权因子（cn.adjustFactors）在服务里按比例算。
+  // 这一版只有股票有因子（ETF 的口径不同，复权时报原因）；指数没有除权，复权了也不变。
+  capabilities.bars = { ok: true, intervals: { list: NATIVE_INTERVALS, synthesized: [] }, adjust: true }
   capabilities.quotes = { ok: true }
   capabilities.query = { ok: true }
   capabilities.trades = unsupported('A 股公开数据这一版还没接逐笔')
@@ -203,11 +205,17 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   // 分钟线腾讯只给最近 320 根，过了那个窗口再取一整块会是残缺的，缓存会把残缺的块永远存下来；周、月线的块长对不上一天，缓存本来也不收。
   const feed = { getBars: bars.getBars, subscribeBars: bars.subscribeBars }
   const cached = options.historyCache ? withHistoryCache(feed, options.historyCache, ASHARE_SOURCE_ID) : null
+  const plain = {
+    ...feed,
+    getBars: (request: BarsRequest) => (cached && request.interval === 'D' ? cached : feed).getBars(request),
+  }
+  // 复权包在最外面：里面的取数、块缓存只看到不复权的请求；周、月线的复权从复权好的日线合（adjust.ts），日线照样走缓存。
+  const adjusted = withAdjustment(plain, {
+    factors: async (symbol) =>
+      (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),
+  })
   const source = {
-    feed: {
-      ...feed,
-      getBars: (request: BarsRequest) => (cached && request.interval === 'D' ? cached : feed).getBars(request),
-    },
+    feed: adjusted,
     directory: async () => directoryOf((await packages.latest()).rows),
     subscribeQuotes: quotes.subscribe,
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {

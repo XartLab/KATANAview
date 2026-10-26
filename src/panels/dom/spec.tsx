@@ -170,6 +170,10 @@ const columns: ColumnSpec[] = [
   { id: 'volume', label: '成交量', width: 100, visible: false },
   { id: 'last', label: '最新成交', width: 100, visible: false },
   { id: 'changes', label: '挂单增减', width: 100, visible: false },
+  // 成交价在买一卖一里的位置（ATAS Smart DOM 的 Intraspread / Above ask / Below bid，#736）
+  { id: 'inside', label: '价差内', width: 100, visible: false },
+  { id: 'above', label: '穿卖一', width: 100, visible: false },
+  { id: 'below', label: '穿买一', width: 100, visible: false },
 ]
 
 const center = (id: string) => domViews.get(id)?.center()
