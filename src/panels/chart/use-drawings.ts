@@ -190,6 +190,10 @@ export function useDrawings(
   useEffect(() => {
     layer.current?.setMagnet(magnet === 'weak' || magnet === 'strong' ? magnet : 'off', radius)
   }, [api, symbol, magnet, radius])
+  const snapToIndicators = ctx.settings.snapToIndicators === true
+  useEffect(() => {
+    layer.current?.setSnapToIndicators(snapToIndicators)
+  }, [api, symbol, snapToIndicators])
   // 按周期显示：绘图自己的「可见性」矩阵对着图表现在的周期判。
   const interval = drawingInterval(ctx.settings)
   useEffect(() => {
