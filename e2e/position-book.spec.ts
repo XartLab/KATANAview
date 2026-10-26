@@ -40,8 +40,8 @@ async function seed(page: Page) {
   )
   // 回放账户：市价买 0.01，等成交，再挂一张远低于现价的限价买单（在途）
   await page.evaluate((start) => window.panelHarness.replay(start, 10, 'harness', 'all'), START)
-  const account = await page.evaluate(() => {
-    const opened = window.panelHarness.execution.openReplayAccount({
+  const account = await page.evaluate(async () => {
+    const opened = await window.panelHarness.execution.openReplayAccount({
       name: '回放账户',
       instrument: 'SIM1USDT.P@sim',
       currency: 'USDT',
@@ -53,10 +53,13 @@ async function seed(page: Page) {
   })
   await page.evaluate(
     (id) =>
-      window.panelHarness.execution.place(
-        { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'market', qty: '0.01' },
-        'ui',
-      ),
+      window.panelHarness.execution.place({
+        account: id,
+        instrument: 'SIM1USDT.P@sim',
+        side: 'buy',
+        type: 'market',
+        qty: '0.01',
+      }),
     account,
   )
   await setTime(page, FIXED_TIME + 24_000)
@@ -74,10 +77,14 @@ async function seed(page: Page) {
   const far = (Math.round(prints[0].price * 0.8 * 10) / 10).toFixed(1)
   const placed = await page.evaluate(
     ([id, price, qty]) =>
-      window.panelHarness.execution.place(
-        { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty, price },
-        'ui',
-      ),
+      window.panelHarness.execution.place({
+        account: id,
+        instrument: 'SIM1USDT.P@sim',
+        side: 'buy',
+        type: 'limit',
+        qty,
+        price,
+      }),
     [account, far, FLIGHT],
   )
   expect(placed).toMatchObject({ ok: true })

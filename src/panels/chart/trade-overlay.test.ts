@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import type { Order } from '@katanaview/ledger'
 import {
@@ -14,7 +14,9 @@ import {
   POSITION_LINE,
 } from './trade-overlay'
 import { formatSignedMoney, type Trip } from '@katanaview/ledger'
-import { ordersOf, PERP, place, t, tradeEnv as env, tradesOf } from './trade-test-env'
+import { ordersOf, PERP, place, t, tradeEnv as env, tradesOf, disposeEnvs } from './trade-test-env'
+
+afterEach(disposeEnvs)
 
 // 图上交易线的计划（#253）：台账与 Gateway 里真实的委托、持仓、成交 → 画哪几条线、哪几个箭头。手算的结果写在用例注释里。
 
@@ -22,11 +24,15 @@ const tripsOf = (ledger: Parameters<typeof tradesOf>[0]) => ledger.queryAll({ ki
 
 describe('委托线', () => {
   it('挂着的限价单、止损单各一条线，止损限价两条（触发价、限价）；标签条写方向、类型与数量', async () => {
-    const { ledger, gateway, fake, account } = await env()
+    const { ledger, gateway, fake, account, settle } = await env()
     fake.feed(PERP, [rawPrint(t(1), 100, 9)])
-    place(gateway, account, { side: 'buy', type: 'limit', qty: '2', price: '95' })
-    place(gateway, account, { side: 'sell', type: 'stop', qty: '1', stopPrice: '90' })
-    place(gateway, account, { side: 'buy', type: 'stop_limit', qty: '3', stopPrice: '105', price: '106' })
+    await settle()
+    await place(gateway, account, { side: 'buy', type: 'limit', qty: '2', price: '95' })
+    await settle()
+    await place(gateway, account, { side: 'sell', type: 'stop', qty: '1', stopPrice: '90' })
+    await settle()
+    await place(gateway, account, { side: 'buy', type: 'stop_limit', qty: '3', stopPrice: '105', price: '106' })
+    await settle()
     const lines = orderLines(ordersOf(ledger), PERP)
     expect(lines.map((line) => [line.title, line.body, line.price])).toMatchObject([
       ['买 限价', '2', 95],
@@ -39,19 +45,31 @@ describe('委托线', () => {
   })
 
   it('已成交、已撤的委托不画线；别的品种的委托不画', async () => {
-    const { ledger, gateway, fake, account } = await env()
+    const { ledger, gateway, fake, account, settle } = await env()
     fake.feed(PERP, [rawPrint(t(1), 100, 9)])
-    const placed = place(gateway, account, { side: 'buy', type: 'limit', qty: '1', price: '95' })
+    await settle()
+    const placed = await place(gateway, account, { side: 'buy', type: 'limit', qty: '1', price: '95' })
+    await settle()
     expect(orderLines(ordersOf(ledger), PERP)).toHaveLength(1)
     expect(orderLines(ordersOf(ledger), 'OTHER@t')).toEqual([])
-    gateway.cancel(placed.ok ? placed.id! : '', 'ui')
+    await gateway.cancel(placed.ok ? placed.id! : '')
+    await settle()
     expect(orderLines(ordersOf(ledger), PERP)).toEqual([])
   })
 
   it('括号单与持仓上的保护单标「止盈」「止损」，protection 区分两者（改价、撤单走的路不同）', async () => {
-    const { ledger, gateway, fake, account } = await env()
+    const { ledger, gateway, fake, account, settle } = await env()
     fake.feed(PERP, [rawPrint(t(1), 100, 9)])
-    place(gateway, account, { side: 'buy', type: 'limit', qty: '2', price: '95', takeProfit: '110', stopLoss: '90' })
+    await settle()
+    await place(gateway, account, {
+      side: 'buy',
+      type: 'limit',
+      qty: '2',
+      price: '95',
+      takeProfit: '110',
+      stopLoss: '90',
+    })
+    await settle()
     expect(orderLines(ordersOf(ledger), PERP).map((line) => [line.title, line.leg, line.protection])).toEqual([
       ['买 限价', null, false],
       ['止盈', 'takeProfit', false],
@@ -59,8 +77,11 @@ describe('委托线', () => {
     ])
     // 入场单穿过成交后，持仓上再设保护单
     fake.feed(PERP, [rawPrint(t(2), 94, 9)])
-    gateway.cancelAll(account, PERP, 'ui')
-    expect(gateway.setProtection(account, PERP, { takeProfit: '120' }, 'ui')).toMatchObject({ ok: true })
+    await settle()
+    await gateway.cancelAll(account, PERP)
+    await settle()
+    expect(await gateway.setProtection(account, PERP, { takeProfit: '120' })).toMatchObject({ ok: true })
+    await settle()
     const [exit] = orderLines(ordersOf(ledger), PERP)
     expect(exit).toMatchObject({ title: '止盈', leg: 'takeProfit', protection: true, price: 120, body: '2' })
   })
@@ -124,33 +145,43 @@ describe('持仓线', () => {
   })
 
   it('真实成交出来的持仓：均价对上手算（100 买 3 手），委托线的标签写数量', async () => {
-    const { gateway, fake, account } = await env()
-    place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
+    const { gateway, fake, account, settle } = await env()
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    await settle()
     fake.feed(PERP, [rawPrint(t(20), 104, 9)])
+    await settle()
     const row = gateway.positions(account)[0]
     const line = positionLine({ qty: row.qty, avgPrice: row.avgPrice, pnl: null })!
     expect(line).toMatchObject({ price: 100, title: '多 3', body: '—' })
   })
 
   it('持仓线排在委托线前面（先画在下面）；止盈委托在时不再画止盈占位', async () => {
-    const { ledger, gateway, fake, account } = await env()
-    place(gateway, account, { side: 'buy', type: 'market', qty: '1' })
+    const { ledger, gateway, fake, account, settle } = await env()
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '1' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
-    place(gateway, account, { side: 'sell', type: 'limit', qty: '1', price: '120' })
+    await settle()
+    await place(gateway, account, { side: 'sell', type: 'limit', qty: '1', price: '120' })
+    await settle()
     const row = gateway.positions(account)[0]
     const lines = planTradeLines(ordersOf(ledger), { qty: row.qty, avgPrice: row.avgPrice, pnl: null }, PERP)
     expect(lines.map((line) => line.title)).toEqual(['多 1', '卖 限价'])
-    gateway.setProtection(account, PERP, { takeProfit: '110' }, 'ui')
+    await gateway.setProtection(account, PERP, { takeProfit: '110' })
+    await settle()
     const withExit = planTradeLines(ordersOf(ledger), { qty: row.qty, avgPrice: row.avgPrice, pnl: null }, PERP)
     expect(withExit[0].chips.map((chip) => chip.key)).toEqual(['reverse', 'stopLoss'])
   })
 
   it('止盈止损线的标签写按设置的单位算的、成交在那个价上的盈亏；算不出还写数量', async () => {
-    const { ledger, gateway, fake, account } = await env()
-    place(gateway, account, { side: 'buy', type: 'market', qty: '2' })
+    const { ledger, gateway, fake, account, settle } = await env()
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '2' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
-    gateway.setProtection(account, PERP, { takeProfit: '110' }, 'ui')
+    await settle()
+    await gateway.setProtection(account, PERP, { takeProfit: '110' })
+    await settle()
     const project = (price: number) => ({ text: `+${(price - 100) * 2}`, tone: 'up' as const })
     expect(orderLines(ordersOf(ledger), PERP, project)[0]).toMatchObject({ title: '止盈', body: '+20', bodyTone: 'up' })
     expect(orderLines(ordersOf(ledger), PERP, () => ({ text: '—', tone: null }))[0]).toMatchObject({ body: '2' })
@@ -198,11 +229,15 @@ describe('命中的 id', () => {
 
 describe('成交箭头', () => {
   it('这个品种的每一笔成交一个箭头，文字是作用加数量（开多 2、平多 2）；方向照成交', async () => {
-    const { ledger, gateway, fake, account } = await env()
-    place(gateway, account, { side: 'buy', type: 'market', qty: '2' })
+    const { ledger, gateway, fake, account, settle } = await env()
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '2' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
-    gateway.close(account, PERP, 'ui')
+    await settle()
+    await gateway.close(account, PERP)
+    await settle()
     fake.feed(PERP, [rawPrint(t(20), 103, 9)])
+    await settle()
     const trips = tripsOf(ledger)
     const markers = planFillMarkers(tradesOf(ledger), PERP, null, true, trips)
     expect(markers.map((marker) => [marker.side, marker.price, marker.text])).toEqual([
@@ -217,33 +252,49 @@ describe('成交箭头', () => {
   })
 
   it('作用从 Trip 推：开空、加空、平空；一次成交穿过 0（反手）写「反手开空」，不拆成两个标签；亏了的连线 profit 为假', async () => {
-    const { ledger, gateway, fake, account } = await env()
+    const { ledger, gateway, fake, account, settle } = await env()
     fake.feed(PERP, [rawPrint(t(1), 100, 9)])
-    place(gateway, account, { side: 'sell', type: 'market', qty: '1' })
+    await settle()
+    await place(gateway, account, { side: 'sell', type: 'market', qty: '1' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
-    place(gateway, account, { side: 'sell', type: 'market', qty: '0.5' })
+    await settle()
+    await place(gateway, account, { side: 'sell', type: 'market', qty: '0.5' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(20), 100, 9)])
-    place(gateway, account, { side: 'buy', type: 'market', qty: '1.5' })
+    await settle()
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '1.5' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(30), 105, 9)])
+    await settle()
     const markers = planFillMarkers(tradesOf(ledger), PERP, null, true, tripsOf(ledger))
     expect(markers.map((marker) => marker.text)).toEqual(['开空 1', '加空 0.5', '平空 1.5'])
     expect(planTradeLinks(tripsOf(ledger), PERP)).toMatchObject([{ fromPrice: 100, toPrice: 105, profit: false }])
     // 反手：多 1 后卖 3（平 1 再开空 2）
-    place(gateway, account, { side: 'buy', type: 'market', qty: '1' })
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '1' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(40), 105, 9)])
-    place(gateway, account, { side: 'sell', type: 'market', qty: '3' })
+    await settle()
+    await place(gateway, account, { side: 'sell', type: 'market', qty: '3' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(50), 105, 9)])
+    await settle()
     const after = planFillMarkers(tradesOf(ledger), PERP, null, true, tripsOf(ledger))
     expect(after.slice(-2).map((marker) => marker.text)).toEqual(['开多 1', '反手开空 3'])
   })
 
   it('聚焦的一笔多带标签：「平空 1」与「净盈亏 币种（占开仓成本百分比）」；没聚焦、别的笔不带', async () => {
-    const { ledger, gateway, fake, account } = await env()
+    const { ledger, gateway, fake, account, settle } = await env()
     fake.feed(PERP, [rawPrint(t(1), 100, 9)])
-    place(gateway, account, { side: 'sell', type: 'market', qty: '1' })
+    await settle()
+    await place(gateway, account, { side: 'sell', type: 'market', qty: '1' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(20), 100, 9)])
-    place(gateway, account, { side: 'buy', type: 'market', qty: '1' })
+    await settle()
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '1' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(30), 105, 9)])
+    await settle()
     const trips = tripsOf(ledger)
     const [trip] = trips
     const spec = { kind: 'linear', contractSize: '1' } as const
@@ -267,10 +318,13 @@ describe('成交箭头', () => {
   })
 
   it('一张委托吃了好几笔逐笔：并成一个箭头，数量相加，价是按量加权的均价（手算：100、101、102 各 1 → 3 @ 101）', async () => {
-    const { ledger, gateway, fake, account } = await env()
+    const { ledger, gateway, fake, account, settle } = await env()
     fake.feed(PERP, [rawPrint(t(1), 100, 9)])
-    place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
+    await settle()
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(10), 100, 1), rawPrint(t(11), 101, 1), rawPrint(t(12), 102, 1)])
+    await settle()
     expect(tradesOf(ledger).length).toBe(3)
     const markers = planFillMarkers(tradesOf(ledger), PERP)
     expect(markers).toHaveLength(1)
@@ -278,10 +332,13 @@ describe('成交箭头', () => {
   })
 
   it('成交标签关掉：只剩箭头，不给数量（TradingView 的 Execution labels）', async () => {
-    const { ledger, gateway, fake, account } = await env()
+    const { ledger, gateway, fake, account, settle } = await env()
     fake.feed(PERP, [rawPrint(t(1), 100, 9)])
-    place(gateway, account, { side: 'buy', type: 'market', qty: '2' })
+    await settle()
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '2' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
+    await settle()
     const [marker] = planFillMarkers(tradesOf(ledger), PERP, null, false)
     expect(marker).toMatchObject({ side: 'buy', price: 100, text: '' })
   })
@@ -304,10 +361,13 @@ describe('成交箭头', () => {
   })
 
   it('数量按品种的步长写（ledger/format.ts，同仓位簿）；价不在这里写，由图按价格轴的写法接在后面', async () => {
-    const { ledger, gateway, fake, account } = await env()
+    const { ledger, gateway, fake, account, settle } = await env()
     fake.feed(PERP, [rawPrint(t(1), 100, 9)])
-    place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
+    await settle()
+    await place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
+    await settle()
     fake.feed(PERP, [rawPrint(t(10), 100, 1), rawPrint(t(11), 101, 2)])
+    await settle()
     const [marker] = planFillMarkers(tradesOf(ledger), PERP, 3)
     expect(marker.text).toBe('买 3.000')
     expect(positionLine({ qty: '0.15306608', avgPrice: '100', pnl: null }, { qtyPlaces: 3 })!.title).toBe('多 0.153')

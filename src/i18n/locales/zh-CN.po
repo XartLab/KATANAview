@@ -62,6 +62,12 @@ msgstr "{0} 的线"
 msgid "{0} 的颜色"
 msgstr "{0} 的颜色"
 
+#. placeholder {0}: output.title
+#. placeholder {1}: slot + 1
+#: src/analysis/script/study.ts
+msgid "{0} 调色板 {1} 的颜色"
+msgstr "{0} 调色板 {1} 的颜色"
+
 #. placeholder {0}: rows.length
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "{0} 项"
@@ -189,6 +195,10 @@ msgstr "{label}的日期"
 msgid "{label}的时刻"
 msgstr "{label}的时刻"
 
+#: src/analysis/script/definition.ts
+msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
+msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
+
 #. placeholder {0}: basisText(state)
 #. placeholder {0}: state.text
 #: src/panels/journal/trip-excursion-view.ts
@@ -289,6 +299,26 @@ msgstr "{where}：标准数据集没有参数 {detail}"
 msgid "{where}：标准数据集里没有字段 {detail}"
 msgstr "{where}：标准数据集里没有字段 {detail}"
 
+#: src/analysis/script/definition.ts
+msgid "{where}.{field} 要是数，或 \"@参数key\"（key 要是 inputs 里 int 或 float 的参数）"
+msgstr "{where}.{field} 要是数，或 \"@参数key\"（key 要是 inputs 里 int 或 float 的参数）"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+msgstr "{where}.color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.dashed 要是 true 或 false"
+msgstr "{where}.dashed 要是 true 或 false"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.from 与 {where}.to 指向的两个输出，offset 要相同（现在是 {fromShift} 和 {toShift}）"
+msgstr "{where}.from 与 {where}.to 指向的两个输出，offset 要相同（现在是 {fromShift} 和 {toShift}）"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
+msgstr "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
+
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "「{0}」的新名字"
@@ -346,6 +376,10 @@ msgstr "Agent 给的指标脚本"
 msgid "Agent 试穿"
 msgstr "Agent 试穿"
 
+#: src/analysis/script/definition.ts
+msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
+msgstr "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
+
 #: src/connections/custom-sources.ts
 msgid "id {detail} 是内置数据源的，换一个"
 msgstr "id {detail} 是内置数据源的，换一个"
@@ -382,6 +416,10 @@ msgstr "outputs 要有 1 到 {MAX_OUTPUTS} 个输出"
 #: src/analysis/script/definition.ts
 msgid "overlay 要是 true 或 false"
 msgstr "overlay 要是 true 或 false"
+
+#: src/analysis/script/definition.ts
+msgid "precision 要是 0 到 {MAX_PRECISION} 的整数"
+msgstr "precision 要是 0 到 {MAX_PRECISION} 的整数"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "Schiff"
@@ -599,8 +637,8 @@ msgid "买入"
 msgstr "买入"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "交易已锁定，不能下单：先在顶栏解锁。"
-msgstr "交易已锁定，不能下单：先在顶栏解锁。"
+msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
+msgstr "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
@@ -1059,8 +1097,8 @@ msgid "参数 {index} 的 default 要是整数"
 msgstr "参数 {index} 的 default 要是整数"
 
 #: src/analysis/script/definition.ts
-msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）"
-msgstr "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）"
+msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_ 开头）"
+msgstr "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_ 开头）"
 
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 min、max、step 要是数，min 不大于 max，step 大于 0"
@@ -1338,6 +1376,10 @@ msgstr "垂直"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "基线"
 msgstr "基线"
+
+#: src/analysis/script/study.ts
+msgid "填充 {n} 的颜色"
+msgstr "填充 {n} 的颜色"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止损价，或者关掉止损"
@@ -2209,6 +2251,10 @@ msgstr "未运行"
 msgid "未连接"
 msgstr "未连接"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "未连接本机服务，不能下单。"
+msgstr "未连接本机服务，不能下单。"
+
 #: src/panels/chart/object-rows.ts
 msgid "未选品种"
 msgstr "未选品种"
@@ -2588,9 +2634,17 @@ msgstr "比较的品种"
 msgid "水平"
 msgstr "水平"
 
+#: src/analysis/script/study.ts
+msgid "水平区间 {n} 的颜色"
+msgstr "水平区间 {n} 的颜色"
+
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "水平线"
 msgstr "水平线"
+
+#: src/analysis/script/study.ts
+msgid "水平线 {n} 的颜色"
+msgstr "水平线 {n} 的颜色"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "没人用"
@@ -3450,8 +3504,25 @@ msgid "输入"
 msgstr "输入"
 
 #: src/analysis/script/definition.ts
+msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
+msgstr "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
+
+#: src/analysis/script/definition.ts
 msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
 msgstr "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 color_by 不能指向自己"
+msgstr "输出 {index} 的 color_by 不能指向自己"
+
+#. placeholder {0}: outputs.length - 1
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 color_by 要是 outputs 里某个输出的序号（0 到 {0} 的整数）"
+msgstr "输出 {index} 的 color_by 要是 outputs 里某个输出的序号（0 到 {0} 的整数）"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 colors 要有 1 到 {MAX_PALETTE} 个 #rrggbb 形式的颜色"
+msgstr "输出 {index} 的 colors 要有 1 到 {MAX_PALETTE} 个 #rrggbb 形式的颜色"
 
 #. placeholder {0}: OUTPUT_KINDS.join(', ')
 #: src/analysis/script/definition.ts
@@ -3459,8 +3530,54 @@ msgid "输出 {index} 的 kind 只能是 {0}"
 msgstr "输出 {index} 的 kind 只能是 {0}"
 
 #: src/analysis/script/definition.ts
+msgid "输出 {index} 的 kind 是 {kind}，要给 colors（调色板，1 到 {MAX_PALETTE} 个颜色）"
+msgstr "输出 {index} 的 kind 是 {kind}，要给 colors（调色板，1 到 {MAX_PALETTE} 个颜色）"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 offset 要是 -{MAX_OFFSET} 到 {MAX_OFFSET} 的整数"
+msgstr "输出 {index} 的 offset 要是 -{MAX_OFFSET} 到 {MAX_OFFSET} 的整数"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 ohlc 不能指向自己"
+msgstr "输出 {index} 的 ohlc 不能指向自己"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 ohlc 指向的输出 {bad} 不是 none（开、高、低要放在 kind 为 none 的输出里）"
+msgstr "输出 {index} 的 ohlc 指向的输出 {bad} 不是 none（开、高、低要放在 kind 为 none 的输出里）"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 ohlc 要是 [开的槽, 高的槽, 低的槽]：三个 outputs 的序号（0 到 {last} 的整数）"
+msgstr "输出 {index} 的 ohlc 要是 [开的槽, 高的槽, 低的槽]：三个 outputs 的序号（0 到 {last} 的整数）"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 opacity 要是 0 到 1 的数（默认 {BACKGROUND_OPACITY}）"
+msgstr "输出 {index} 的 opacity 要是 0 到 1 的数（默认 {BACKGROUND_OPACITY}）"
+
+#. placeholder {0}: MARKER_POSITIONS.join(', ')
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 position 只能是 {0}"
+msgstr "输出 {index} 的 position 只能是 {0}"
+
+#. placeholder {0}: MARKER_SHAPES.join(', ')
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 shape 只能是 {0}"
+msgstr "输出 {index} 的 shape 只能是 {0}"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 text 要是 1 到 {MAX_TEXT} 个字的文字"
+msgstr "输出 {index} 的 text 要是 1 到 {MAX_TEXT} 个字的文字"
+
+#: src/analysis/script/definition.ts
 msgid "输出 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgstr "输出 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 给了 color_by，还要给 colors（调色板）"
+msgstr "输出 {index} 给了 color_by，还要给 colors（调色板）"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值取色）"
+msgstr "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值取色）"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx

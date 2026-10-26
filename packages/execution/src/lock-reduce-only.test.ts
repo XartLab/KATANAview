@@ -14,7 +14,7 @@ import { createFakeReplayPort, createVenueSpy, rawPrint } from './test-port.ts'
 import type { GatewayResult, OrderRequest } from './types.ts'
 import { RISK_KEY } from './risk/store.ts'
 
-// 交易锁按风险变化放行（决策记录 0029 第 4 节）在 Gateway 里的行为：lockMode 'reduce-only'，锁着时第 4 节整张表各一行一条断言。
+// 交易锁按风险变化放行（决策记录 0029 第 4 节）在 Gateway 里的行为：锁着时第 4 节整张表各一行一条断言。
 // 回放用测试自己放的逐笔成交，最小价位 1；手算的结果写在用例注释里。
 
 const PERP = 'PERP@t'
@@ -53,7 +53,6 @@ async function setup(options: { throwOn?: () => boolean; wallNow?: () => number 
     specFor: (ref) => SPECS[ref] ?? null,
     newId: () => `g${++ids}x${Math.random().toString(16).slice(2, 10)}`,
     riskPollMs: 0,
-    lockMode: 'reduce-only',
     decorateVenue: spy.decorate,
     wallNow: options.wallNow,
     inflight: {
