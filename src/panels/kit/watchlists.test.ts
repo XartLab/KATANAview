@@ -244,6 +244,14 @@ describe('自选分组（#468，照 TradingView 的 section）', () => {
       shape(apply(start, { type: 'place', list: 'a', symbols: ['A'], section: 's1', before: 'D' }).lists)[1],
     ).toEqual(['科技', 'C', 'A'])
     expect(apply(start, { type: 'place', list: 'a', symbols: ['D'], section: 's2' }).lists).toBe(start)
+    // 锚点自己也在拖的品种里（放回自己上半、多选放进选区里）：原地放下不动，不被挪到分组末尾。
+    expect(apply(start, { type: 'place', list: 'a', symbols: ['A'], section: null, before: 'A' }).lists).toBe(start)
+    expect(apply(start, { type: 'place', list: 'a', symbols: ['A', 'B'], section: null, before: 'B' }).lists).toBe(
+      start,
+    )
+    expect(
+      shape(apply(start, { type: 'place', list: 'a', symbols: ['D', 'A'], section: null, before: 'A' }).lists)[0],
+    ).toEqual([null, 'A', 'D', 'B'])
     expect(apply(start, { type: 'place', list: 'a', symbols: ['A'], section: 'nope' }).result).toEqual({
       ok: false,
       message: '分组不存在',

@@ -311,6 +311,12 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   /** 横线画在哪一行：落点在某行下半时画在它的下边。 */
   const dropMark = (target: { ref: string } | { section: string }): 'before' | 'after' | null => {
     if (over === null) return null
+    // 按列排序时落在行上只是进那一组（dropPlace），横线画在那一组的标题行下边，不画在行与行之间。
+    if (list.sort && 'ref' in over) {
+      if ('ref' in target) return null
+      const group = groups.find((item) => item.rows.some((row) => row.ref === over.ref))
+      return group?.section?.id === target.section ? 'after' : null
+    }
     const same =
       'ref' in target ? 'ref' in over && over.ref === target.ref : 'section' in over && over.section === target.section
     return same ? (over.after ? 'after' : 'before') : null

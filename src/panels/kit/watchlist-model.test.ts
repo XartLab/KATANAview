@@ -236,4 +236,13 @@ describe('自选分组的显示与拖放落点（#468）', () => {
     expect(dropPlace(l, groups, { section: 's2', after: true })).toEqual({ section: 's2' })
     expect(dropPlace(l, groups, { ref: 'nope', after: true })).toBeNull()
   })
+
+  it('落点：按列排序时组内顺序由排序定，落在行上或标题行下半只换分组、不带 before', () => {
+    const l = list([sym('A'), sec('s1'), sym('B'), sym('C'), sec('s2')], { column: 'change', descending: true })
+    const groups = groupRows(l, row, all, false)
+    expect(dropPlace(l, groups, { ref: 'C', after: false })).toEqual({ section: 's1' })
+    expect(dropPlace(l, groups, { ref: 'A', after: true })).toEqual({ section: null })
+    expect(dropPlace(l, groups, { section: 's1', after: true })).toEqual({ section: 's1' })
+    expect(dropPlace(l, groups, { section: 's1', after: false })).toEqual({ section: null })
+  })
 })

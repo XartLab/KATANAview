@@ -154,6 +154,13 @@ function placeSymbols(
   before: string | undefined,
 ): WatchlistItem[] {
   const moving = new Set(symbols)
+  // 锚点自己也在拖的品种里（放回自己上半、多选放进选区里）：往后找第一个不拖的品种当锚点，遇到标题行就是放分组末尾，
+  // 不然整批会被挪到分组末尾，原地放下也会打乱顺序。
+  if (before !== undefined && moving.has(before)) {
+    const from = items.findIndex((item) => item.type === 'symbol' && item.ref === before)
+    const next = items.slice(from + 1).find((item) => item.type === 'section' || !moving.has(item.ref))
+    before = next?.type === 'symbol' ? next.ref : undefined
+  }
   const picked = items.filter((item) => item.type === 'symbol' && moving.has(item.ref))
   const rest = items.filter((item) => item.type !== 'symbol' || !moving.has(item.ref))
   // 目标分组在剩下的条目里从哪到哪：起点是标题行后面（null 是最前面），终点是下一条标题行。
@@ -161,7 +168,7 @@ function placeSymbols(
   let end = rest.findIndex((item, index) => index >= start && item.type === 'section')
   if (end < 0) end = rest.length
   const anchor =
-    before === undefined || moving.has(before)
+    before === undefined
       ? -1
       : rest.findIndex((item, index) => index >= start && index < end && item.type === 'symbol' && item.ref === before)
   const at = anchor < 0 ? end : anchor

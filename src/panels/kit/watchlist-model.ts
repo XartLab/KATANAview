@@ -305,6 +305,8 @@ export function dropPlace(list: Watchlist, groups: readonly RowGroup[], over: Dr
   if ('ref' in over) {
     const group = groups.find((item) => item.rows.some((row) => row.ref === over.ref))
     if (!group) return null
+    // 按列排序时组内顺序由排序定，看到的上下邻居不是存的先后：只换分组、放在组末尾，组内照旧按列排。
+    if (list.sort) return { section: group.section?.id ?? null }
     const index = group.rows.findIndex((row) => row.ref === over.ref)
     const before = over.after ? group.rows[index + 1]?.ref : over.ref
     return { section: group.section?.id ?? null, ...(before === undefined ? {} : { before }) }
@@ -312,7 +314,7 @@ export function dropPlace(list: Watchlist, groups: readonly RowGroup[], over: Dr
   const all = watchlistGroups(list)
   const index = all.findIndex((group) => group.section?.id === over.section)
   if (index < 1) return null
-  if (!over.after) return { section: all[index - 1].section?.id ?? null }
+  if (!over.after || list.sort) return { section: (over.after ? all[index] : all[index - 1]).section?.id ?? null }
   const first = all[index].refs[0]
   return { section: over.section, ...(first === undefined ? {} : { before: first }) }
 }
