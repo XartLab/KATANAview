@@ -9,13 +9,25 @@ import { TickerTapeBody } from './TickerTapeBody'
 import { SPEEDS, type Speed } from './ticker-tape-model'
 
 // 跑马灯（#707）：目录「面板 › 跑马灯」。一条横着滚的行情条，品种取一个自选列表；点一个品种，同一联动组跟着换。
-// 照 TradingView 的 Ticker Tape 小组件（见 TickerTapeBody.tsx 的出处）。速度档是我们加的（TradingView 的小组件没有）。
+// 照 TradingView 的 Ticker Tape 小组件（见 TickerTapeBody.tsx 的出处），固定方式对应它的 Ticker 小组件。速度档是我们加的。
 
 const speedLabel = (speed: Speed) => ({ slow: t`慢`, normal: t`中`, fast: t`快` })[speed]
 
 const fields = (): FieldSpec[] => [
   // 工具条上的列表选择改它，不进设置窗（view 不在 tabs 里）。
   { key: 'list', label: t`自选列表`, tab: 'view', type: 'text', default: '', maxLength: 64 },
+  {
+    key: 'mode',
+    label: t`方式`,
+    tab: 'display',
+    type: 'enum',
+    default: 'scroll',
+    options: [
+      ['scroll', t`滚动`],
+      ['static', t`固定`],
+    ],
+    tip: t`固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）`,
+  },
   {
     key: 'speed',
     label: t`滚动速度`,

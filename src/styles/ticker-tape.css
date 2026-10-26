@@ -16,6 +16,12 @@
   animation: kc-ticker-scroll var(--kc-ticker-loop, 20s) linear infinite;
   will-change: transform;
 }
+.kc-ticker.is-static {
+  overflow-x: auto;
+}
+.kc-ticker.is-static .kc-ticker-track {
+  animation: none;
+}
 .kc-ticker:hover .kc-ticker-track,
 .kc-ticker:focus-within .kc-ticker-track {
   animation-play-state: paused;

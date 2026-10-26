@@ -77,3 +77,21 @@ test('ticker-tape-empty-states', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('连上行情后显示跑马灯')
   await expect(page.locator('.kc-ticker-item')).toHaveCount(0)
 })
+
+test('ticker-tape-static-mode', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'tickerTape',
+    symbol: null,
+    watchlists: lists,
+    settings: { list: 'w-main', mode: 'static' },
+    width: 900,
+    height: 48,
+  })
+  await expect(items(page)).toHaveCount(3)
+  // 固定：只有一份，不滚。
+  await expect(page.locator('#pane .kc-ticker-group')).toHaveCount(1)
+  await page.mouse.move(0, 400)
+  const start = await shift(page)
+  await page.waitForTimeout(500)
+  expect(await shift(page)).toBe(start)
+})
