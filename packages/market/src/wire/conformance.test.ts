@@ -531,7 +531,7 @@ describe('帧不合法', () => {
 describe('数据集（query.get，#441）', () => {
   it('取表：直连和经线路逐项相等，参数传得过去', async () => {
     const h = createHarness()
-    expect(h.info.datasets?.map((spec) => spec.id)).toEqual(['sim.movers'])
+    expect(h.info.datasets?.map((spec) => spec.id)).toEqual(['sim.movers', 'crypto.tickers'])
     for (const params of [{}, { count: 2 }]) {
       const got = await h.remote().query!('sim.movers', params, signal())
       const want = await h.direct.query!('sim.movers', params, signal())

@@ -265,6 +265,8 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
       { id: 'marker-square', name: '方块标记', kind: 'marker-square' },
       { id: 'marker-arrow-up', name: '上箭头标记', kind: 'arrow-mark-up' },
       { id: 'marker-arrow-down', name: '下箭头标记', kind: 'arrow-mark-down' },
+      { id: 'marker-arrow-left', name: '左箭头标记', kind: 'arrow-mark-left' },
+      { id: 'marker-arrow-right', name: '右箭头标记', kind: 'arrow-mark-right' },
     ],
   },
   {

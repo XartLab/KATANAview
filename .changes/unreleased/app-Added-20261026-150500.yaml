@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Copy a chart snapshot and save indicator templates.** The camera button on the chart toolbar now opens a menu with Download image and Copy image; Copy image puts the same PNG on the clipboard so you can paste it straight into a chat or a document, and the chart says whether it worked (if the browser cannot write images to the clipboard it tells you to use Download image instead). The new Indicator templates button saves the indicators on a chart, with their inputs, under a name you choose; applying a template on another chart replaces that chart's indicators in one click. Templates keep only indicators, not the symbol or drawings, and they follow your account across workspaces."
+time: 2026-10-26T15:05:00Z
