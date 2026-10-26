@@ -3,7 +3,16 @@ import { expect, test, type Page } from '@playwright/test'
 import type { DrawingKind } from '@katanaview/chart'
 import { OVERLAY_SPECS } from '../packages/chart/src/drawings/specs'
 import { DRAWING_GROUPS, MEASURE_GROUP } from '../src/panels/chart/drawings'
-import { change, expectSame, near, openChart, remember as rememberCanvas, scan, steady } from './chart-pixels'
+import {
+  change,
+  expectSame,
+  near,
+  openChart,
+  remember as rememberCanvas,
+  scan,
+  type Scan,
+  steady,
+} from './chart-pixels'
 import { SIM1, openPanel } from './support'
 
 // 绘图工具（#156）：绘图栏拿起工具，在图上单击落点画出来；选中后 Delete 删掉，Esc 放下工具。
@@ -1165,6 +1174,20 @@ const lastBarX = (page: Page) =>
     return chart.timeToCoordinate(bars[bars.length - 1].time)
   })
 
+const barWidth = (page: Page) =>
+  page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    return chart.timeToCoordinate(bars[bars.length - 1].time)! - chart.timeToCoordinate(bars[bars.length - 2].time)!
+  })
+
+/** 字的像素包围盒左上角与基准的位移不超过 1px；同时要有字的像素。 */
+function expectTextAt(actual: Scan, expected: Scan) {
+  expect(actual.hits).toBeGreaterThan(20)
+  expect(Math.abs(actual.x0 - expected.x0)).toBeLessThanOrEqual(1)
+  expect(Math.abs(actual.y0 - expected.y0)).toBeLessThanOrEqual(1)
+}
+
 async function rightClickText(page: Page, at: { x0: number; y0: number; x1: number; y1: number }) {
   const box = (await page.locator('.kc-live-chart').boundingBox())!
   const x = box.x + (at.x0 + at.x1) / 2
@@ -1199,13 +1222,14 @@ test('chart-drawing-anchor-to-pane', async ({ page }) => {
   await expect(entry).toHaveAttribute('aria-checked', 'false')
   await entry.click()
   await plotClick(page, 540, 330)
-  expect(await scan(page, 0, TEXT_AREA, BLUE)).toEqual(before)
+  expectTextAt(await scan(page, 0, TEXT_AREA, BLUE), before)
 
-  // 横向拖动图表：K 线真的挪了，字的像素逐个一样。
+  // 横向拖动图表：K 线真的挪了，字没动。比位置（像素包围盒的左上角位移不超过 1px），
+  // 不比像素个数：整张图重画后字落在亚像素位置，抗锯齿会差一两个像素（#1282）。
   const barBefore = await lastBarX(page)
   const barAfter = await dragPlot(page, -120)
   expect(Math.abs(barAfter! - barBefore!)).toBeGreaterThan(60)
-  expect(await scan(page, 0, TEXT_AREA, BLUE)).toEqual(before)
+  expectTextAt(await scan(page, 0, TEXT_AREA, BLUE), before)
 
   // 再开右键菜单：这一项是勾着的；取消锚定后再拖，字跟着 K 线走开。
   await rightClickText(page, before)
@@ -1216,13 +1240,19 @@ test('chart-drawing-anchor-to-pane', async ({ page }) => {
   await menu.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true }).click()
   await plotClick(page, 540, 330)
   // 取消锚定落回最近的 K 线（TradingView 的 setPoint：落在屏幕点上或左边的那根），所以最多挪一根 K 线的宽。
-  const row = { x0: 0, y0: 180, x1: 600, y1: 230 }
+  // 框的高度放宽：不锚定时字挂在价格上，拖动后价格轴自动缩放，字会上下挪。
+  const row = { x0: 0, y0: 100, x1: 600, y1: 360 }
   const back = await scan(page, 0, row, BLUE)
-  expect(Math.abs(back.x0 - before.x0)).toBeLessThanOrEqual(12)
-  await dragPlot(page, 120)
+  expect(back.hits).toBeGreaterThan(20)
+  expect(Math.abs(back.x0 - before.x0)).toBeLessThanOrEqual(await barWidth(page))
+  // 再拖：包围盒跟着 K 线走开，位移等于 K 线的位移，误差小于一根 K 线的宽。
+  const barFrom = await lastBarX(page)
+  const barTo = await dragPlot(page, 120)
+  const barShift = barTo! - barFrom!
+  expect(barShift).toBeGreaterThan(60)
   const moved = await scan(page, 0, row, BLUE)
   expect(moved.hits).toBeGreaterThan(20)
-  expect(moved.x0 - back.x0).toBeGreaterThan(60)
+  expect(Math.abs(moved.x0 - back.x0 - barShift)).toBeLessThan(await barWidth(page))
 })
 
 test('chart-drawing-anchor-more-menu-and-trend-line', async ({ page }) => {
