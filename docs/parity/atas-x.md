@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 39 | 36 | 222 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 41 | 41 | 215 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 12 | 27 | 30 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 24 | 6 | 16 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -23,11 +23,11 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 15 | 20 | 4 | 3 | 1 |
 | 9. Heatmap module（热力图模块） | 34 | 15 | 5 | 10 | 4 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 18 | 21 | 4 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 17 | 22 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **237** | **193** | **359** | **191** | **2** |
+| **合计** | **982** | **239** | **197** | **353** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -210,23 +210,23 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Absorption | 吸收检测（7.0.9 新增；正文设置未加载） | 没有 | 有入口：指标库「吸收」（absorption，没有算法）；Delta 指标的「吸收点」是另一回事 | [#606] | [KB](https://help.atas.net/en/support/solutions/articles/72000641183-absorption) · [7.0.9](https://feedback.atas.net/changelog/stable-709) |
+| 1 | Absorption | 吸收检测（7.0.9 新增；正文设置未加载） | 部分 | 指标 absorption（`studies/absorption.ts`）：按柱判——量大、单边、价格没推出去，在被吸收那边的极值上打点；判据是自拟的（KB 设置没加载出来，没有照 ATAS）；没有按价位找具体哪一档被吸收，没有告警；Delta 指标的「吸收点」是另一回事 | [#606] | [KB](https://help.atas.net/en/support/solutions/articles/72000641183-absorption) · [7.0.9](https://feedback.atas.net/changelog/stable-709) |
 | 2 | Adaptive Big Trades | 自适应大单（8.0.14 支持告警） | 没有 | 有入口：指标库「自适应大单」（adaptive-big-trades，没有算法） | [#605] | [KB](https://help.atas.net/en/support/solutions/articles/72000606745-adaptive-big-trades) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
 | 3 | Ask/Bid Volume Difference Bars | 买卖量差柱 | 有 | 指标 ask-bid-volume-difference | — | [`Technical/AskBidBars.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AskBidBars.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602527) |
 | 4 | Balance of Power | 多空力量平衡 | 部分 | 指标 balance-of-power：(收−开)/(高−低) 柱；缺 Period 平滑 | [#859] | [`Technical/BOP.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BOP.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602623) |
-| 5 | Bar's Volume Filter | K 线量过滤 | 没有 | 有入口：指标库「K 线量过滤」（bars-volume-filter，没有算法） | [#615] | [`Technical/BarVolumeFilter.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarVolumeFilter.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602326) |
-| 6 | Bars Pattern | K 线形态 | 没有 | 有入口：指标库「K 线形态」（bars-pattern，没有算法） | [#616] | [`Technical/BarsPattern.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarsPattern.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602328) |
+| 5 | Bar's Volume Filter | K 线量过滤 | 部分 | 指标 bars-volume-filter：成交量/笔数/Delta/买/卖的上下限涂 K 线、时间段（UTC）；缺金额（money）阈值、时间段不跟品种时区 | [#615] | [`Technical/BarVolumeFilter.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarVolumeFilter.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602326) |
+| 6 | Bars Pattern | K 线形态 | 部分 | 指标 bars-pattern：成交量上下限、比前 N 根量之和 / 均线大、主动买 / 主动卖 / Delta 上下限、笔数上下限、方向、最大量价位在上影线 / 下影线 / 实体、整根 / 实体 / 较长影线高度上下限，满足的柱在主图涂色；缺按金额给的量与 Delta 阈值、告警 | [#616] | [`Technical/BarsPattern.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarsPattern.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602328) |
 | 7 | Bid Ask | 买卖量柱 | 有 | 指标 bid-ask | — | [`Technical/BidAsk.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BidAsk.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602329) |
-| 8 | Big Trades | 大单气泡（Cumulative/Separate；Auto Filter Strong/Medium/Weak；Min/Max Volume；Execution Price；Price Location 7；时间过滤；Zones（8.0.14 水平线模式）；告警；历史天数按资费） | 没有 | 有入口：指标库「大单」（big-trades，没有算法）；大单在磁带、Order Flow 图型、热力图气泡里有 | [#604] | [KB](https://help.atas.net/en/support/solutions/articles/72000602332-big-trades) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
+| 8 | Big Trades | 大单气泡（Cumulative/Separate；Auto Filter Strong/Medium/Weak；Min/Max Volume；Execution Price；Price Location 7；时间过滤；Zones（8.0.14 水平线模式）；告警；历史天数按资费） | 部分 | 指标库「大单」（big-trades）：分开 / 合并两种算法、最小量（0 自动取平均量 5 倍）与最大量、气泡直径随量变、买卖分色、气泡里写量；画在价位上，画法与 Order Flow 图型的大圆共用。数据只有每根柱每价位的成交（没有单笔），所以「一笔」是一根柱里一个价位上的一边；缺 Auto Filter（Strong/Medium/Weak）、成交价与 Price Location 选项、时间过滤、Zones 水平线、告警、历史天数 | [#604] | [KB](https://help.atas.net/en/support/solutions/articles/72000602332-big-trades) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
 | 9 | Breakout and Retest Signals | 突破回踩信号（整理区/冲击区+区内累积 delta、镜像位、回踩记录（8.0.13）） | 没有 | 有入口：指标库「突破回踩信号」（breakout-retest，没有算法） | [#861] | [KB](https://help.atas.net/en/support/solutions/articles/72000659579-breakout-and-retest-signals) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
 | 10 | Cluster Search | 足迹格扫描（Calc Mode Bid/Ask/Delta/Volume/Ticks/POC；Auto Filter；Price Location 8；Days Look Back；告警） | 没有 | 指标库里没有 | [#861] | [`Technical/ClusterSearch.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ClusterSearch.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602240) |
 | 11 | Cluster Statistic | 足迹统计行（16 行（Ask…Duration）；14 项告警；Session reset） | 部分 | 指标 cluster-statistics：16 行、会话清零、深浅按可见、居中、隐藏行名、拖行排序；缺 14 项告警与配色字体设置 | [#859] | [`Technical/ClusterStatistic.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/ClusterStatistic.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602624) |
-| 12 | Cumulative Daily Volume | 日内累积量 | 没有 | 有入口：指标库「日内累计成交量」（cumulative-daily-volume，没有算法） | [#612] | [`Technical/CumulativeDailyVolume.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CumulativeDailyVolume.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000618670) |
+| 12 | Cumulative Daily Volume | 日内累积量 | 有 | 指标 cumulative-daily-volume：副图当天从 0 累加的成交量，UTC 零点清零，值为 0 的柱不画，默认蓝色柱状；另可改画成线、换颜色。ATAS 的「日」跟随平台会话定义，这里固定按 UTC 日（同 VWAP） | — | [`Technical/CumulativeDailyVolume.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CumulativeDailyVolume.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000618670) |
 | 13 | CVD - Cumulative Volume Delta | 累积成交量差（Candles/Bars/Line；Session None/Default/Custom） | 部分 | 指标 cvd：蜡烛/柱状/线，会话 默认/自定/不清零；缺告警 | [#831] | [`Technical/CumulativeDelta.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CumulativeDelta.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602360) |
 | 14 | CVD pro / Market Power | 分层 CVD | 没有 | 有入口：指标库「CVD pro 市场力量」（cvd-pro，没有算法） | [#860] | [`Technical/MarketPower.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MarketPower.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602424) |
 | 15 | CVD pro(multi) / Multi Market Powers | 多阈值 CVD | 没有 | 有入口：指标库「CVD pro 多品种」（cvd-pro-multi，没有算法） | [#860] | [`Technical/MultiMarketPower.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/MultiMarketPower.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602434) |
 | 16 | Delta | Delta 柱（Candles/HighLow/Histogram/Bars；Bar Direction、Delta Type 过滤；反转告警） | 部分 | 指标 delta：蜡烛/高低柱/柱状/美国线、绝对值、方向与正负过滤、最小值、背离、吸收；缺反转告警 | [#831] | [`Technical/Delta.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Delta.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602362) |
-| 17 | Delta Strength | Delta 强度 | 没有 | 有入口：指标库「Delta 强度」（delta-strength，没有算法） | [#611] | [`Technical/DeltaStrength.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaStrength.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602363) |
+| 17 | Delta Strength | Delta 强度 | 有 | 指标 delta-strength：按收盘 Delta 占柱内 Delta 极值的比例（默认 90%–98%）在主图画点，正 Delta 在最低价下方画涨色点、负 Delta 在最高价上方画跌色点，正负两边可分别按 K 线涨跌过滤；点比 ATAS 多往外挪 6px；没有逐笔（没有柱内 Delta 高低）的柱不画 | [#611] | [`Technical/DeltaStrength.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaStrength.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602363) |
 | 18 | Delta Turnaround | Delta 反转 | 部分 | 指标 delta-turnaround：两根阳线后创新高的负 Delta 阴线画向下箭头、反过来画向上箭头，两边可分别关；缺告警 | [#831] | [`Technical/DeltaTurnaround.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaTurnaround.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602364) |
 | 19 | Dynamic Levels | 动态 POC/VA（Bid/Ask/Delta/Volume/Ticks/Time/TPO；Hourly…All；告警） | 没有 | 有入口：指标库「动态价位」（dynamic-levels，没有算法） | [#608] | [`Technical/DynamicLevels.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DynamicLevels.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602380) |
 | 20 | Dynamic Levels Channel | 动态水平通道 | 没有 | 有入口：指标库「动态价位通道」（dynamic-levels-channel，没有算法） | [#609] | [`Technical/DynamicLevelsChannel.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DynamicLevelsChannel.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602381) |
@@ -252,7 +252,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 40 | Volume Per Trade | 每笔均量 | 有 | 指标 volume-per-trade | — | [`Technical/VolumePerTrade.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VolumePerTrade.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000619357) |
 | 41 | Volume profile & TPO | 成交量轮廓/TPO（Profile/TPO/TPO and Volume Profile/Profile over TPO；周期 M1…Monthly/Custom；8 种数据类型；POC 7 类；VA 线/区；TPO Letters/Blocks、Sub Period split/merge、Single Prints、IB；8.0.14 三角/方块 TPO） | 部分 | 指标 volume-profile-tpo（Profile、M1–月、买卖/总量/Delta/笔数、价值区、POC 与延伸线）+ 图表类型 TPO（字母/色块、拆开、IB）；缺组合模式、Custom 周期、其余数据与 POC 类型、Single Prints | [#830] | [KB](https://help.atas.net/en/support/solutions/articles/72000602305-volume-profile-tpo) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
 | 42 | VSA Better Volume | VSA 优质量 | 没有 | 有入口：指标库「VSA 优选成交量」（vsa-better-volume，没有算法） | [#617] | [`Technical/VsaBetterVolume.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VsaBetterVolume.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602502) |
-| 43 | VSA – WSD Histogram | VSA-WSD 柱 | 没有 | 有入口：指标库「VSA WSD 柱」（vsa-wsd，没有算法） | [#618] | [`Technical/VsaWsd.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VsaWsd.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602501) |
+| 43 | VSA – WSD Histogram | VSA-WSD 柱 | 有 | 指标 vsa-wsd：副图三组柱（高低差、上影、下影，单位最小价位）、高低差的 EMA 线（周期默认 100）、变窄的柱上按收盘对上一根开盘画买 / 卖 / 中性点；均线画实线（ATAS 是虚线） | [#618] | [`Technical/VsaWsd.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VsaWsd.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602501) |
 | 44 | VWAP/TWAP | VWAP/TWAP（VWAP/TWAP；周期 M15…Monthly/All/Custom（7.0.9 加 4H）；Total/Bid/Ask） | 部分 | 指标 vwap-twap：按 UTC 日 / 周 / 月重置（来源可选），两条可开关的标准差带；缺 TWAP、M15…4H 与 All/Custom 周期、Bid/Ask 量、自定起点 | — | [`Technical/VWAP.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/VWAP.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602503) |
 
 ### 3.2 Book / DOM（盘口类）
@@ -334,7 +334,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 60 | Current price | 当前价标签 | 有 | 内建：现价线与价格轴现价标签（不是指标） | — | [`Technical/CurrentPrice.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CurrentPrice.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602361) |
 | 61 | Daily Change | 日涨跌 | 没有 | 指标库里没有 | [#907] | [`Technical/DailyChange.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyChange.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602542) |
 | 62 | Daily HighLow | 日高低线 | 没有 | 指标库里没有 | [#590] | [`Technical/DailyHighLow.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyHighLow.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602609) |
-| 63 | Daily Lines | 日线水平位（8.0.15 加 half-gap 水平） | 没有 | 有入口：指标库「日线价位」（daily-lines，没有算法） | [#590] | [`Technical/DailyLines.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyLines.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602284) |
+| 63 | Daily Lines | 日线水平位（8.0.15 加 half-gap 水平） | 部分 | 指标 daily-lines：前日高低收、前周高低、今日开盘六条线，线名与价格轴标价，颜色、线型、碰到为止、只算最近几天；日按 UTC 日、周从 UTC 周一起；缺 half-gap 水平、交易所日历的日切 | [#590] | [`Technical/DailyLines.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyLines.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602284) |
 | 64 | Delta Colored Candles | Delta 着色 K | 没有 | 指标库里没有 | [#852] | [`Technical/DeltaColoredCandles.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaColoredCandles.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000618743) |
 | 65 | Demand Index | 需求指数 | 没有 | 指标库里没有 | [#850] | [`Technical/Demand.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Demand.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602288) |
 | 66 | DeMarker | DeMarker | 没有 | 指标库里没有 | [#848] | [`Technical/DeMarker.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeMarker.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602365) |

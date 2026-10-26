@@ -87,7 +87,15 @@ export type StudyTable = {
 }
 
 /** 水平线（照 ATAS 的 LineTillTouch）：从第 from 根的中线画到第 to 根的中线；to 是 null 时画到图的右边（还没被价格碰到）。width 是 CSS 像素。 */
-export type MarkLine = { from: number; to: number | null; price: number; color: string; width: number }
+/** dash：虚线（短划）、点线；不给是实线。 */
+export type MarkLine = {
+  from: number
+  to: number | null
+  price: number
+  color: string
+  width: number
+  dash?: 'dashed' | 'dotted'
+}
 /**
  * 价位格子（照 ATAS PriceSelectionValue 的 PriceSelectionColor）：第 index 根足迹在 price 那一档的格子涂 color，涂在格子底色之上、
  * 数字之下；只在画成足迹时画（ATAS 的价位选择涂在集群上）。几个最小价位并一行时涂整行，同一行同一边同一种颜色只涂一次。
@@ -99,6 +107,24 @@ export type MarkCell = { index: number; price: number; color: string; side?: 'bi
  * 什么图型都画（画成足迹时跟足迹的行对齐，不然一行是一个最小价位），宽是柱间距减缝。text 写在中间（放不下时缩小字，再放不下不写）。
  */
 export type MarkBox = { index: number; price: number; color: string; rows?: number; text?: string; textColor?: string }
+/**
+ * 从最后一根柱往左按固定像素排的格（照 ATAS Spread Volumes 的 OnRender，2026-10-26 读）：第 slot 格（0 起）左沿在最后一根柱的中线
+ * 往左 offset + slot × (width + gap) 处，宽 width（CSS 像素）。竖着占 price 那一档（一个最小价位，画成足迹时一行），不到 minHeight 时
+ * 往 grow 那边撑到 minHeight：挨着的两档（买一往下、卖一往上）各往外撑，不重叠。格的左右只按先后排，跟哪根柱、什么时间无关。
+ * value 按成交量的写法缩写写在中间，放不下就缩小，小到 6px 还放不下不写。
+ */
+export type MarkSlot = {
+  slot: number
+  price: number
+  color: string
+  width: number
+  gap: number
+  offset: number
+  minHeight: number
+  grow: 'up' | 'down'
+  value: number
+  textColor?: string
+}
 /** 点（ATAS 指标画的圆点、方块）：第 index 根的中线、price 处，再往下挪 offset 像素（负的往上）。size 是直径（CSS 像素）。 */
 export type MarkDot = {
   index: number
@@ -108,6 +134,12 @@ export type MarkDot = {
   offset?: number
   shape?: 'circle' | 'square'
 }
+/**
+ * 气泡（照 ATAS Big Trades；画法跟 Order Flow 图型的大圆是同一个）：第 index 根的中线、price 处画一个直径 size（CSS 像素）的圆，
+ * 描一圈背景色；value 按成交量的写法缩写后写在圆里（放不下时不写）。同一份标注里的气泡大的先画，小的叠在上面。
+ */
+/** shift 为 -1 / 1 时圆心往左 / 右挪半个直径（同一价位的卖、买两个气泡各占 K 线一边，照足迹图卖左买右，不互相盖住）。 */
+export type MarkBubble = { index: number; price: number; color: string; size: number; value?: number; shift?: -1 | 1 }
 /**
  * 贴着右边的水平线（照 ATAS MaxLevels）：在 price 处从图的右边往左画 length（CSS 像素），线宽 width；text 与 value（按成交量的写法缩写）
  * 写在线上方、右对齐到离右边 textOffset（再多留 4px）处；axis 为真时价格轴上用 color 标出价格。
@@ -197,7 +229,7 @@ export type MarkSegment = {
   extend?: 'none' | 'right'
 }
 /**
- * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、区间框、线段、点、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
+ * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、区间框、线段、点、气泡、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
  * 按序号，null 不涂）。不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
  */
 export type StudyMarks = {
@@ -205,13 +237,27 @@ export type StudyMarks = {
   edges?: MarkEdge[]
   cells?: MarkCell[]
   boxes?: MarkBox[]
+  slots?: MarkSlot[]
   rects?: MarkRect[]
   segments?: MarkSegment[]
   dots?: MarkDot[]
+  bubbles?: MarkBubble[]
   shapes?: MarkShape[]
   profiles?: MarkProfile[]
   barColors?: (string | null)[]
 }
+
+/** HUD 读数卡贴在主图的哪个角（照 OpenMarket wrun 的 `render.hud(...)` 锚点、Pine `table.new(position.top_right, …)`）。 */
+export type HudAnchor = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
+/**
+ * 一格读数的颜色，只给意思不给色值（宿主照自己的配色画）：up / down 是涨跌色，accent 是当前关注，warn 是警告，neutral 或不给是正文色。
+ * 对应 KATANA LCD 读数窗的几种数值颜色（组件卡 LCDReadout）。
+ */
+export type HudColor = 'up' | 'down' | 'accent' | 'warn' | 'neutral'
+/** HUD 卡里的一格：名称与已经排好的值（指标自己格式化，宿主照写）。 */
+export type HudTile = { label: string; text: string; color?: HudColor }
+/** 一张 HUD 读数卡（照 OpenMarket wrun 的 HUD：一张卡几格「名称 + 值」）：title 是卡头，不给就不写。 */
+export type StudyHud = { anchor: HudAnchor; title?: string; tiles: HudTile[] }
 
 /**
  * table 给了时这一格画成表格，不画线、不要价格轴的刻度。marks 是画在主图上的标注。
@@ -227,6 +273,11 @@ export type StudyOutput = {
   anchors?: Plot[]
   table?: StudyTable
   marks?: StudyMarks
+  /**
+   * HUD 读数卡，按 K 线下标给（null 这一根没有卡）。引擎不画，只经 studyReadout 交给宿主（跟图例同一根：最新一根或指针那根），
+   * 宿主在图例层用 DOM 画在主图的 anchor 角上；指标在副图里也一样贴主图。
+   */
+  hud?: (StudyHud | null)[]
 }
 
 export type StudyDef = {
@@ -240,8 +291,9 @@ export type StudyDef = {
   /**
    * trades：要从逐笔建的柱（主动买卖、价位明细、柱内 Delta 的高低、最后一笔的时间），宿主据此改从逐笔建柱。
    * 柱上既没有价位明细也没有主动买入量时，画线的指标不出图，读数里报 missing。
+   * 要不要逐笔随参数变时写成函数（如 K 线量过滤按成交量过滤时普通 K 线就够），按解析后的参数答；判断一律经 registry 的 needsTrades。
    */
-  needs?: 'trades'
+  needs?: 'trades' | ((inputs: StudyInputs) => 'trades' | undefined)
   /** 画成表格（输出带 table）：副图里没有空地方放图例，宿主把它的图例放进主图的图例。 */
   table?: boolean
   /** visible：按看得见的柱算（StudyEnv.visible，照 TradingView 的可见范围成交量分布），平移缩放后可见范围变了就重算。 */
@@ -274,6 +326,8 @@ export type StudyReadout = {
   values: { key: string; title: string; color: string; text: string }[]
   /** 柱上没有这个指标要的主动买卖（数据源没给逐笔、也没给主动买入量），所以没有输出。 */
   missing: 'trades' | null
+  /** 这一根的 HUD 读数卡（StudyOutput.hud 的第 index 个）；没有卡、或指标隐藏着（visible: false）是 null。 */
+  hud: StudyHud | null
 }
 
 /**

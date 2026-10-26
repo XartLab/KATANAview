@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Quick measure and zoom box.** Hold Shift and click an empty spot on the chart to start a temporary measurement, click again to set its end, and the next click clears it; it is never saved to the layout. The drawing bar''s Measure group also gains Zoom in: drag a box over the chart and the time axis zooms to the bars inside it.'
+time: 2026-10-26T13:30:00Z

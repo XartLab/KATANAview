@@ -182,6 +182,31 @@ describe('主图标注（指标的 marks）', () => {
     expect(Number(String(write(120, '3x1')!.font).match(/^(\d+)px/)![1])).toBeLessThan(10)
   })
 
+  it('固定像素的格（照 ATAS Spread Volumes）：从最后一根柱往左按格宽排；一档不到最小高时卖一往上、买一往下撑，挨着不重叠', () => {
+    const { ctx, calls } = recorder()
+    const f = frame()
+    const shape = { width: 20, gap: 2, offset: 1, minHeight: 14 }
+    const slots = [
+      { ...shape, slot: 0, price: 101, color: 'buy', grow: 'up' as const, value: 12_345 },
+      { ...shape, slot: 0, price: 100, color: 'sell', grow: 'down' as const, value: 0.5 },
+      { ...shape, slot: 2, price: 100, color: 'far', grow: 'down' as const, value: 1 },
+      { ...shape, slot: 50, price: 100, color: 'gone', grow: 'down' as const, value: 1 },
+    ]
+    drawMarks(ctx, f, [{ slots }], extent)
+    const rects = calls.filter((call) => call.op === 'fillRect')
+    const last = f.time.xOf(3)
+    // 一个最小价位约 10px，不到 14px：卖一那格的下沿是 100.5 那条线，往上撑 14px；买一那格从同一条线往下撑。
+    const edge = Math.round(f.price.yOf(100.5))
+    expect(f.price.yOf(100) - f.price.yOf(101)).toBeLessThan(14)
+    expect(rects.map((rect) => [rect.fill, ...rect.args])).toEqual([
+      ['buy', Math.round(last - 1), edge - 14, 20, 14],
+      ['sell', Math.round(last - 1), edge, 20, 14],
+      ['far', Math.round(last - 1 - 2 * 22), edge, 20, 14],
+    ])
+    // 字按成交量的写法缩写，写在格子正中。
+    expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toEqual(['12.3K', '0.5', '1'])
+  })
+
   it('贴着右边的水平线：从右边往左画定长，字在线上方右对齐；要价格轴标签的交给价格轴', () => {
     const { ctx, calls } = recorder()
     const f = frame()
