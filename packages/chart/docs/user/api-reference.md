@@ -206,6 +206,8 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 **成交量异动**（`volume-spike`，照 OpenMarket wrun 示例库的 Volume spike detector）：每根的成交量对它之前的 N 根（默认 20，不含这根自己）
 算 z-score（(量 − 均量) ÷ 标准差，标准差按总体算）；前面不够 N 根、或前 N 根的量全一样时没有值。z 到阈值（默认 2.5）的根在主图 K 线上方
 （或下方）打一个圆点、写 z（如 `3.2σ`）；副图画 z 柱，过阈值的柱用橙色，阈值画一条虚线；副图柱可以关掉（副图留着，只剩主图标记）。
+**VSA WSD 柱**（`vsa-wsd`，照 VsaWsd.cs）：副图三组柱，单位是最小价位：高低差（蓝）、上影（绿）、下影（红，往零线下画）；一条高低差的 EMA 线
+（`period`，默认 100，金色实线）。高低差比上一根小的柱，在高低差柱顶画点：收盘高于上一根的开盘画绿点，低于画红点，其余画灰点；第一根不画点。
 
 **集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
 Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、

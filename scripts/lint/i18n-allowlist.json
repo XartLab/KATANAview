@@ -27,6 +27,7 @@
   "packages/chart/src/studies/volume-bar-range-ratio.ts",
   "packages/chart/src/studies/volume-profile.ts",
   "packages/chart/src/studies/vsa-better-volume.ts",
+  "packages/chart/src/studies/vsa-wsd.ts",
   "packages/chart/src/view/latest-button.ts",
   "packages/chart/src/view/nav-buttons.ts",
   "packages/chart/src/view/pane-buttons.ts",

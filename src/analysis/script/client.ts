@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { attachWorkerLogging } from '../../logging/global'
-import type { FromScript, ToScript } from './protocol'
+import type { FromScript, ObjectKind, ScriptObject, ToScript } from './protocol'
 
 // 主线程这一头的指标脚本 Worker（决策记录 0036）：第一次用到时建；编译好开始跑以后超过 RUN_TIMEOUT 没交回，
 // 就整个结束这个 Worker（死循环停不下来，只能这样），在等的请求都按超时失败，下次用到时重建。
 
 export const RUN_TIMEOUT = 2000
 
-export type RunResult = { ok: true; outputs: Float64Array[] } | { ok: false; error: string }
+export type RunResult = { ok: true; outputs: Float64Array[]; objects: ScriptObject[][] } | { ok: false; error: string }
 
 type Pending = { resolve: (result: RunResult) => void; timer: ReturnType<typeof setTimeout> | null }
 
@@ -36,7 +36,7 @@ function ensureWorker(): Worker {
     if (data.type === 'started') {
       const item = pending.get(data.id)
       if (item) item.timer = setTimeout(() => kill(`timeout: ran over ${RUN_TIMEOUT} ms`), RUN_TIMEOUT)
-    } else if (data.type === 'result') settle(data.id, { ok: true, outputs: data.outputs })
+    } else if (data.type === 'result') settle(data.id, { ok: true, outputs: data.outputs, objects: data.objects })
     else if (data.type === 'error') settle(data.id, { ok: false, error: data.error })
   }
   created.onerror = (event) => kill(event.message || 'script worker failed')
@@ -51,9 +51,10 @@ export function runInWorker(
   bars: Float64Array,
   slots: number,
   inputs: Float64Array = new Float64Array(0),
+  objectKinds: ObjectKind[] = [],
 ): Promise<RunResult> {
   const id = next++
-  const message: ToScript = { type: 'run', id, source, bars, slots, inputs }
+  const message: ToScript = { type: 'run', id, source, bars, slots, inputs, objectKinds }
   return new Promise((resolve) => {
     pending.set(id, { resolve, timer: null })
     ensureWorker().postMessage(message, [bars.buffer])

@@ -40,6 +40,7 @@ import { SPEED_OF_TAPE } from './speed-of-tape'
 import { SPREAD_VOLUMES } from './spread-volumes'
 import { VOLUME_BAR_RANGE_RATIO } from './volume-bar-range-ratio'
 import { VSA_BETTER_VOLUME } from './vsa-better-volume'
+import { VSA_WSD } from './vsa-wsd'
 import {
   doubleStochastic,
   doubleStochasticBressert,
@@ -1202,6 +1203,7 @@ export const STUDIES: readonly StudyDef[] = [
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
+  VSA_WSD,
   BARS_PATTERN,
   BARS_VOLUME_FILTER,
   BIG_TRADES,
