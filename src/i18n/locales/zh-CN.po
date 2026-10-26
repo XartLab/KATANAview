@@ -30,6 +30,10 @@ msgstr "；"
 msgid "。"
 msgstr "。"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "（没有标题）"
+msgstr "（没有标题）"
+
 #. placeholder {0}: rows.length
 #. placeholder {1}: table.rows.length
 #: src/panels/screener/ScreenerBody.tsx
@@ -437,6 +441,10 @@ msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 #: src/ui/Cite.tsx
 msgid "Agent 引的外部文字，不是平台数据，没有核对过。"
 msgstr "Agent 引的外部文字，不是平台数据，没有核对过。"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "Agent 往收件箱写的报告会出现在这里。"
+msgstr "Agent 往收件箱写的报告会出现在这里。"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -1518,6 +1526,10 @@ msgstr "品种代码长度 1–32"
 msgid "回到自选"
 msgstr "回到自选"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "回复"
+msgstr "回复"
+
 #: src/analysis/cite-source.ts
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
 msgstr "回复里的脚注不带时点与参数，原表按默认参数打开。"
@@ -1618,6 +1630,10 @@ msgstr "图表（未选品种）"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表没在显示"
 msgstr "图表没在显示"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。"
+msgstr "在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/TripsPage.tsx
@@ -1861,6 +1877,10 @@ msgstr "展开 {count} 行"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "展开分组「{name}」"
 msgstr "展开分组「{name}」"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "工作区里已经没有了"
+msgstr "工作区里已经没有了"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
@@ -2123,6 +2143,10 @@ msgstr "引擎节点停了并已退出，下面是最后一帧"
 msgid "引擎里没有计划"
 msgstr "引擎里没有计划"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "引用的文件"
+msgstr "引用的文件"
+
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "弧线"
 msgstr "弧线"
@@ -2288,6 +2312,10 @@ msgstr "把筛出来的结果导出成 CSV"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "折叠分组「{name}」"
 msgstr "折叠分组「{name}」"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "报告"
+msgstr "报告"
 
 #: src/panels/chart/FavoritesToolbar.tsx
 #: src/panels/chart/SelectedToolbar.tsx
@@ -2714,6 +2742,7 @@ msgid "未运行"
 msgstr "未运行"
 
 #: src/connections/engine.ts
+#: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "未连接"
 msgstr "未连接"
 
@@ -3112,6 +3141,10 @@ msgstr "正在读…"
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "正在读取…"
 msgstr "正在读取…"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "正在读收件箱"
+msgstr "正在读收件箱"
 
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
@@ -4086,6 +4119,17 @@ msgstr "请用 JPG、PNG 或 WEBP 图片"
 msgid "读不出这张图片"
 msgstr "读不出这张图片"
 
+#. placeholder {0}: inbox.error
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "读不到收件箱：{0}"
+msgstr "读不到收件箱：{0}"
+
+#. placeholder {0}: inbox.error
+#. placeholder {1}: formatDateTime(inbox.updatedAt)
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "读不到收件箱：{0}。列表停在 {1}"
+msgstr "读不到收件箱：{0}。列表停在 {1}"
+
 #: src/analysis/RawDataView.tsx
 msgid "读数从哪来"
 msgstr "读数从哪来"
@@ -4334,6 +4378,10 @@ msgstr "还没有回放账户"
 msgid "还没有成交"
 msgstr "还没有成交"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "还没有报告"
+msgstr "还没有报告"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "还没有指标模板：在图上加好指标后在这里存。"
 msgstr "还没有指标模板：在图上加好指标后在这里存。"
@@ -4445,6 +4493,7 @@ msgstr "连上行情后显示跑马灯"
 msgid "连不上本机服务"
 msgstr "连不上本机服务"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
 #: src/panels/screener/ScreenerBody.tsx
 #: src/panels/watchlist/HotListBody.tsx
 msgid "连接…"

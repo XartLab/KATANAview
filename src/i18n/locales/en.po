@@ -30,6 +30,10 @@ msgstr "; "
 msgid "。"
 msgstr ". "
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "（没有标题）"
+msgstr "(Untitled)"
+
 #. placeholder {0}: rows.length
 #. placeholder {1}: table.rows.length
 #: src/panels/screener/ScreenerBody.tsx
@@ -437,6 +441,10 @@ msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace
 #: src/ui/Cite.tsx
 msgid "Agent 引的外部文字，不是平台数据，没有核对过。"
 msgstr "External text quoted by the agent. It is not platform data and has not been checked."
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "Agent 往收件箱写的报告会出现在这里。"
+msgstr "Reports the agent writes to its inbox show up here."
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -1518,6 +1526,10 @@ msgstr "Symbol must be 1–32 characters"
 msgid "回到自选"
 msgstr "Back to watchlist"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "回复"
+msgstr "Reply"
+
 #: src/analysis/cite-source.ts
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
 msgstr "A footnote in a reply carries no as-of time or parameters, so the source table opens with the dataset's default parameters."
@@ -1618,6 +1630,10 @@ msgstr "Chart (no symbol)"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表没在显示"
 msgstr "Chart is not shown"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。"
+msgstr "Turn on OpenAlice in Connections to see the reports in its inbox here."
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/TripsPage.tsx
@@ -1861,6 +1877,10 @@ msgstr "Expand {count} lines"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "展开分组「{name}」"
 msgstr "Expand section “{name}”"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "工作区里已经没有了"
+msgstr "No longer in the workspace"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
@@ -2123,6 +2143,10 @@ msgstr "The engine node stopped and exited; showing the last update"
 msgid "引擎里没有计划"
 msgstr "No plans in the engine"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "引用的文件"
+msgstr "Referenced files"
+
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "弧线"
 msgstr "Arc"
@@ -2288,6 +2312,10 @@ msgstr "Export the results to CSV"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "折叠分组「{name}」"
 msgstr "Collapse section “{name}”"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "报告"
+msgstr "Reports"
 
 #: src/panels/chart/FavoritesToolbar.tsx
 #: src/panels/chart/SelectedToolbar.tsx
@@ -2714,6 +2742,7 @@ msgid "未运行"
 msgstr "Not running"
 
 #: src/connections/engine.ts
+#: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "未连接"
 msgstr "Not connected"
 
@@ -3112,6 +3141,10 @@ msgstr "Loading…"
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "正在读取…"
 msgstr "Reading…"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "正在读收件箱"
+msgstr "Reading the inbox"
 
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
@@ -4086,6 +4119,17 @@ msgstr "Use a JPG, PNG or WEBP image"
 msgid "读不出这张图片"
 msgstr "Could not read this image"
 
+#. placeholder {0}: inbox.error
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "读不到收件箱：{0}"
+msgstr "Can't read the inbox: {0}"
+
+#. placeholder {0}: inbox.error
+#. placeholder {1}: formatDateTime(inbox.updatedAt)
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "读不到收件箱：{0}。列表停在 {1}"
+msgstr "Can't read the inbox: {0}. The list is as of {1}"
+
 #: src/analysis/RawDataView.tsx
 msgid "读数从哪来"
 msgstr "Where the readings come from"
@@ -4334,6 +4378,10 @@ msgstr "No replay account yet"
 msgid "还没有成交"
 msgstr "No fills yet"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "还没有报告"
+msgstr "No reports yet"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "还没有指标模板：在图上加好指标后在这里存。"
 msgstr "No indicator templates yet: add indicators to the chart, then save them here."
@@ -4445,6 +4493,7 @@ msgstr "Connect market data to show the ticker tape"
 msgid "连不上本机服务"
 msgstr "Cannot reach the local service"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
 #: src/panels/screener/ScreenerBody.tsx
 #: src/panels/watchlist/HotListBody.tsx
 msgid "连接…"
