@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 38 | 36 | 223 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 38 | 37 | 222 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 12 | 27 | 30 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 24 | 6 | 16 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **236** | **192** | **361** | **191** | **2** |
+| **合计** | **982** | **236** | **193** | **360** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -334,7 +334,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 60 | Current price | 当前价标签 | 有 | 内建：现价线与价格轴现价标签（不是指标） | — | [`Technical/CurrentPrice.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/CurrentPrice.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602361) |
 | 61 | Daily Change | 日涨跌 | 没有 | 指标库里没有 | [#907] | [`Technical/DailyChange.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyChange.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602542) |
 | 62 | Daily HighLow | 日高低线 | 没有 | 指标库里没有 | [#590] | [`Technical/DailyHighLow.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyHighLow.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602609) |
-| 63 | Daily Lines | 日线水平位（8.0.15 加 half-gap 水平） | 没有 | 有入口：指标库「日线价位」（daily-lines，没有算法） | [#590] | [`Technical/DailyLines.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyLines.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602284) |
+| 63 | Daily Lines | 日线水平位（8.0.15 加 half-gap 水平） | 部分 | 指标 daily-lines：前日高低收、前周高低、今日开盘六条线，线名与价格轴标价，颜色、线型、碰到为止、只算最近几天；日按 UTC 日、周从 UTC 周一起；缺 half-gap 水平、交易所日历的日切 | [#590] | [`Technical/DailyLines.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DailyLines.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602284) |
 | 64 | Delta Colored Candles | Delta 着色 K | 没有 | 指标库里没有 | [#852] | [`Technical/DeltaColoredCandles.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeltaColoredCandles.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000618743) |
 | 65 | Demand Index | 需求指数 | 没有 | 指标库里没有 | [#850] | [`Technical/Demand.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/Demand.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602288) |
 | 66 | DeMarker | DeMarker | 没有 | 指标库里没有 | [#848] | [`Technical/DeMarker.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/DeMarker.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602365) |
