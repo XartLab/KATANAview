@@ -1207,6 +1207,10 @@ msgstr "Right label"
 msgid "右端"
 msgstr "Right end"
 
+#: src/panels/watchlist/watchlist-order.ts
+msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
+msgstr "Manual order is off while rows are aggregated: switch Row mode back to Normal in settings"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the first one that can serve it; a chosen source is the only one used, and it is never swapped for another when it can't serve."
@@ -1969,6 +1973,10 @@ msgstr "Estimated from bars"
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "Press the new keys (Esc cancels, Backspace clears)"
 
+#: src/panels/watchlist/watchlist-order.ts
+msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
+msgstr "Manual order is off while sorted by a column: click the column header until it returns to the added order"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "按逐笔算"
 msgstr "From ticks"
@@ -2004,6 +2012,10 @@ msgstr "Search: action or key, e.g. screenshot, Alt+R"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
 msgstr "Search shortcuts"
+
+#: src/panels/watchlist/watchlist-order.ts
+msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
+msgstr "Manual order is off while a search or filter is active: clear the search and filters first"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "收盘价"

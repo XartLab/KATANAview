@@ -141,6 +141,29 @@ describe('自选列表', () => {
     })
   })
 
+  it('手动排顺序（#704）：几个品种按原来的先后一起挪到某个品种前面，或放到最后；没变时原样返回', () => {
+    const start = [list('a', ['A', 'B', 'C', 'D']), list('b', ['X'])]
+    const order = (lists: Watchlist[]) => watchlistSymbols(lists[0])
+    expect(order(apply(start, { type: 'place', list: 'a', symbols: ['C'], before: 'A' }).lists)).toEqual([
+      'C',
+      'A',
+      'B',
+      'D',
+    ])
+    expect(order(apply(start, { type: 'place', list: 'a', symbols: ['D', 'A'] }).lists)).toEqual(['B', 'C', 'A', 'D'])
+    // 放回原处、不在列表里的品种：不变。
+    expect(apply(start, { type: 'place', list: 'a', symbols: ['B'], before: 'C' }).lists).toBe(start)
+    expect(apply(start, { type: 'place', list: 'a', symbols: ['X'], before: 'A' }).lists).toBe(start)
+    expect(apply(start, { type: 'place', list: 'a', symbols: ['A'], before: 'X' }).result).toEqual({
+      ok: false,
+      message: '品种不在列表里',
+    })
+    expect(apply(start, { type: 'place', list: 'z', symbols: ['A'] }).result).toEqual({
+      ok: false,
+      message: '列表不存在',
+    })
+  })
+
   it('面板记的列表找不到时显示第一个；品种搜索里点一下，不在就加、在就去掉', () => {
     const lists = [list('a', ['X@sim'], '主力'), list('b', [])]
     expect(resolveWatchlist(lists, 'b').id).toBe('b')

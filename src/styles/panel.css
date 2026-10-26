@@ -3073,6 +3073,16 @@ button.kc-object-name:hover {
 .kc-wl-row:hover {
   background: rgba(255, 255, 255, 0.035);
 }
+/* 拖着排顺序（#704）：拖起的行变淡，落点那一行的上沿或下沿一条横线（指针在那一行的上半是放在前面，下半是放在后面）。 */
+.kc-wl-row.is-dragging {
+  opacity: 0.5;
+}
+.kc-wl-row.is-drop-before {
+  box-shadow: inset 0 2px 0 var(--signal-orange);
+}
+.kc-wl-row.is-drop-after {
+  box-shadow: inset 0 -2px 0 var(--signal-orange);
+}
 .kc-wl-row.is-selected {
   background: rgba(255, 255, 255, 0.075);
 }

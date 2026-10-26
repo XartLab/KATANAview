@@ -395,7 +395,7 @@ export const OPS = {
     entry: (widgetId, action) => ({ widgetId, action }),
     run: ({ controller }, widgetId, action) => controller.panelAction(widgetId, action),
   }),
-  /** 改自选列表：新建、改名、复制、清空、删除、加减品种、挪到别的列表、排序；新建与复制的结果带新列表的 id。 */
+  /** 改自选列表：新建、改名、复制、清空、删除、加减品种、挪到别的列表、排序、手动排顺序；新建与复制的结果带新列表的 id。 */
   watchlist: write<[action: WatchlistAction], ActionResult>({
     resource: 'watch',
     queue: (_controller, action) => ({ summary: `自选列表：${action.type}` }),
