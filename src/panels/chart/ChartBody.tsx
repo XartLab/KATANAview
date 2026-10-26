@@ -148,17 +148,33 @@ function GroupButton({
   const current = group.tools.find((tool) => tool.id === lastUsed) ?? group.tools[0]
   const active = armed !== null && group.tools.some((tool) => tool.id === armed.tool)
   const [open, setOpen] = useState(false)
+  // 字形工具一点就开选字形的面板；悬停的延时还没到时展开的菜单会盖在面板上，所以点过之后到鼠标移开前不再悬停展开。
+  const pickedByClick = useRef(false)
   return (
     <div className="kc-rail-group">
-      <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+      <Menu.Root
+        modal={false}
+        open={open}
+        onOpenChange={(next) => {
+          if (next && pickedByClick.current) return
+          setOpen(next)
+        }}
+      >
         <Menu.Trigger
           openOnHover
           delay={250}
           className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
           aria-label={`${group.name}：${current.name}`}
           title={`${current.name}${current.hotkey ? `（${current.hotkey}）` : ''} · 单击使用，双击常驻，悬停展开`}
+          onPointerLeave={() => {
+            pickedByClick.current = false
+          }}
           onClick={(event) => {
             event.preventDefault()
+            if (current.id in GLYPH_TOOLS) {
+              pickedByClick.current = true
+              setOpen(false)
+            }
             onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
           }}
           onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
