@@ -34,7 +34,7 @@ export type Source = {
 /** 弹层里字段列表最多列几个：数据集有几十个字段，全列是一堵墙；多的写「等 N 个」。 */
 const MAX_FIELDS = 12
 
-export function Cite({ sources, onOpen }: { sources: readonly Source[]; onOpen?: (source: Source) => void }) {
+export function Cite<S extends Source>({ sources, onOpen }: { sources: readonly S[]; onOpen?: (source: S) => void }) {
   const { t } = useLingui()
   const [open, setOpen] = useState(false)
   if (sources.length === 0) return null
@@ -59,7 +59,7 @@ export function Cite({ sources, onOpen }: { sources: readonly Source[]; onOpen?:
               sources={sources}
               onOpen={
                 onOpen &&
-                ((source) => {
+                ((source: S) => {
                   setOpen(false)
                   onOpen(source)
                 })
@@ -86,7 +86,13 @@ function CiteMark({ source }: { source: Source }) {
 }
 
 /** 弹层的内容（LCD 窗皮肤）：一个来源一节。单独导出给测试用：弹层关着时不进文档。 */
-export function CitePanel({ sources, onOpen }: { sources: readonly Source[]; onOpen?: (source: Source) => void }) {
+export function CitePanel<S extends Source>({
+  sources,
+  onOpen,
+}: {
+  sources: readonly S[]
+  onOpen?: (source: S) => void
+}) {
   return (
     <div className="k-cite-panel">
       {sources.map((source) => (
@@ -96,7 +102,7 @@ export function CitePanel({ sources, onOpen }: { sources: readonly Source[]; onO
   )
 }
 
-function SourceSection({ source, onOpen }: { source: Source; onOpen?: (source: Source) => void }) {
+function SourceSection<S extends Source>({ source, onOpen }: { source: S; onOpen?: (source: S) => void }) {
   const { t } = useLingui()
   // 时间按全局显示时区写：时区改了弹层跟着重画。
   const zone = useDisplayZone()
@@ -139,7 +145,7 @@ function SourceSection({ source, onOpen }: { source: Source; onOpen?: (source: S
         </div>
       )}
       {source.note && <p className="k-cite-note">{source.note}</p>}
-      {onOpen && source.kind !== 'external' && (
+      {onOpen && source.kind === 'dataset' && (
         <div className="k-cite-actions">
           <Button size="sm" onClick={() => onOpen(source)}>
             <Trans>打开原表</Trans>
