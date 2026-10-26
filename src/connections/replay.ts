@@ -140,7 +140,8 @@ export function subscribeReplay(listener: () => void): () => void {
   }
 }
 
-let sessions = 0
+// 从加载页面的毫秒时刻起数：本机服务按编号区分页面的回放（replay.set 的 rev 只在同一编号内单调），刷新页面后从 0 重数会撞上服务里还留着的旧编号。
+let sessions = Date.now()
 /** 下一段回放的编号（主线程用）：一直往上数，停了再开也不重用旧编号（旧编号的品种目录、数据源缓存都不能接着用）。 */
 export const nextSession = () => ++sessions
 
