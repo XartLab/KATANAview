@@ -1028,6 +1028,13 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       case 'chart.cloneDrawing':
         if (cloneDrawings(instance.id)) event.preventDefault()
         return
+      // 撤销、重做：有可撤的才拦，没有就留给浏览器
+      case 'chart.undo':
+        if (ctx.history.undo) run(() => ctx.dispatch({ type: 'undo' }))
+        return
+      case 'chart.redo':
+        if (ctx.history.redo) run(() => ctx.dispatch({ type: 'redo' }))
+        return
     }
   }
 

@@ -937,6 +937,74 @@ describe('控制台状态', () => {
     expect(decodeWorkspaceState(JSON.stringify(saved))).toBeNull()
   })
 
+  it('撤销与重做（#696）：画图、指标、设置各撤一步再重做，状态往返一致；周期不进历史；连着改同一项一秒内算一步', () => {
+    vi.useFakeTimers()
+    try {
+      const { controller, workspaceId } = setup()
+      const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const widget = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0]
+      const depth = () => controller.store.state.history[id]
+      const line = {
+        id: 'dw_1',
+        kind: 'trend-line',
+        points: [
+          { time: 1, price: 10 },
+          { time: 2, price: 11 },
+        ],
+        style: { color: '#ff0000', lineWidth: 1, lineStyle: 'solid' },
+      } as unknown as Drawing
+      expect(controller.panelAction(id, { type: 'undo' }).ok).toBe(false)
+
+      // 画图
+      controller.panelAction(id, { type: 'drawings', symbol: 'AAA', drawings: [line] })
+      expect(depth()).toEqual({ undo: 1, redo: 0 })
+      expect(controller.panelAction(id, { type: 'undo' })).toEqual({ ok: true })
+      expect(widget().drawings).toBeUndefined()
+      expect(depth()).toEqual({ undo: 0, redo: 1 })
+      expect(controller.panelAction(id, { type: 'redo' })).toEqual({ ok: true })
+      expect(widget().drawings?.AAA).toEqual([line])
+
+      // 指标
+      vi.advanceTimersByTime(2000)
+      const added = controller.panelAction(id, { type: 'addLayer', ref: 'rsi' })
+      expect(added.ok).toBe(true)
+      const withRsi = widget().config.layers
+      controller.panelAction(id, { type: 'undo' })
+      expect(widget().config.layers.some((layer) => layer.ref === 'rsi')).toBe(false)
+      controller.panelAction(id, { type: 'redo' })
+      expect(widget().config.layers).toEqual(withRsi)
+
+      // 设置；周期不进历史，撤销颜色时周期留着
+      controller.panelAction(id, { type: 'set', key: 'magnet', value: 'weak' })
+      vi.advanceTimersByTime(300)
+      controller.panelAction(id, { type: 'set', key: 'magnet', value: 'strong' })
+      const before = depth().undo
+      controller.panelAction(id, { type: 'set', key: 'timeframe', value: 'H1' })
+      expect(depth().undo).toBe(before)
+      controller.panelAction(id, { type: 'undo' })
+      // weak、strong 一秒内连着改，一步撤回改之前
+      expect(widget().config.settings.magnet).toBeUndefined()
+      expect(widget().config.settings.timeframe).toBe('H1')
+      controller.panelAction(id, { type: 'redo' })
+      expect(widget().config.settings.magnet).toBe('strong')
+
+      // 新的改动清掉重做
+      controller.panelAction(id, { type: 'undo' })
+      expect(depth().redo).toBe(1)
+      vi.advanceTimersByTime(2000)
+      controller.panelAction(id, { type: 'set', key: 'hideDrawings', value: true })
+      expect(depth().redo).toBe(0)
+
+      // 撤到底：画图、指标都没了
+      while (controller.panelAction(id, { type: 'undo' }).ok);
+      expect(widget().drawings).toBeUndefined()
+      expect(widget().config.layers.some((layer) => layer.ref === 'rsi')).toBe(false)
+      expect(widget().config.settings.hideDrawings).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。
   it('旧存档里图表带着已拿掉的设置项和「交易会话」工具：工作区照常读出来，认得的设置照旧（「交易所」时区现在是合法值）', () => {
     const { storage, controller, workspaceId } = setup()
