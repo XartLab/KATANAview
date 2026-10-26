@@ -86,9 +86,9 @@ export function studyInputs(definition: ScriptDefinition): StudyInput[] {
       step: input.step,
     }
   })
-  // none、background、paint 没有单一颜色（后两种的颜色都在调色板里），没有颜色可改。
+  // none、background、paint 没有单一颜色（后两种的颜色都在调色板里）；candles 按涨跌色画（或用调色板），也没有单一颜色可改。
   const colors = definition.outputs.flatMap((output, index): StudyInput[] =>
-    output.kind === 'none' || output.kind === 'background' || output.kind === 'paint'
+    output.kind === 'none' || output.kind === 'background' || output.kind === 'paint' || output.kind === 'candles'
       ? []
       : [
           {
@@ -274,6 +274,25 @@ export function toOutput(
           color: each?.[bar] ?? color,
           ...(text === undefined ? {} : { text }),
         })
+      })
+      return
+    }
+    if (slot.kind === 'candles' && slot.ohlc) {
+      // 本槽是收，开、高、低在 ohlc 指的三个 none 槽；四个值缺任何一个，那一根整根不画（收翻成 null，引擎不画收是 null 的那根）。
+      const [open, high, low] = slot.ohlc.map((from) => columns[from])
+      const complete = (bar: number) =>
+        [column, open, high, low].every((values) => values !== undefined && Number.isFinite(values[bar]))
+      const pick = (values: Float64Array | undefined) =>
+        Array.from(column, (_, bar) => (values && complete(bar) ? values[bar] : null))
+      output.plots.push({
+        key: `o${index}`,
+        title: slot.title,
+        kind: 'candles',
+        color,
+        values: pick(column),
+        ohlc: { open: pick(open), high: pick(high), low: pick(low) },
+        ...(each ? { colors: each } : {}),
+        ...(offset === 0 ? {} : { offset }),
       })
       return
     }

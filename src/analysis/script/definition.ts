@@ -17,6 +17,7 @@ export const OUTPUT_KINDS = [
   'none',
   'background',
   'paint',
+  'candles',
 ] as const
 export type OutputKind = (typeof OUTPUT_KINDS)[number]
 /** 标记的形状与位置（图表引擎的形状标注都会画，见 MarkShape）。 */
@@ -43,7 +44,7 @@ export const MAX_PRECISION = 8
 export const MAX_OFFSET = 500
 
 /**
- * color：none、background、paint 没有单一颜色，可以不写（读成中性灰，样式页也不列它）。
+ * color：none、background、paint、candles 没有单一颜色，可以不写（读成中性灰，样式页也不列它）；candles 没给 color_by 时按收 ≥ 开用涨跌色，给了 color_by 时下标不在调色板里才用 color。
  * color_by 与 colors 成对出现：这一根该槽（color_by 是 outputs 的序号）的值取整后是 colors 的下标，没有值或越界用 color。
  * background、paint 只写 colors（必填），自己这一槽的值就是下标，没有值或越界不涂。
  */
@@ -59,6 +60,8 @@ export type ScriptOutput = {
   text?: string
   /** 画的时候整体往右（正）或往左（负）挪几根；没写是 undefined（跟 0 一样）。none 不画，不能写。 */
   offset?: number
+  /** 只 candles：本槽是收，这三个是开、高、低所在槽的序号（都是 none 槽）。 */
+  ohlc?: [number, number, number]
   /** 只 background：竖条底色的不透明度（0 到 1），没写读成 BACKGROUND_OPACITY；别的 kind 是 undefined。 */
   opacity?: number
 }
@@ -136,7 +139,7 @@ export const paletteColorKey = (index: number, slot: number) => `color_${index}_
 const COLOR = /^#[0-9a-f]{6}$/i
 
 const isColor = (value: unknown): value is string => typeof value === 'string' && COLOR.test(value)
-/** none、background、paint 的输出没写颜色时的占位（它们没有单一颜色，也不进样式页）。 */
+/** none、background、paint、candles 的输出没写颜色时的占位（它们没有单一颜色，也不进样式页）。 */
 const NONE_COLOR = '#808080'
 
 const isTitle = (value: unknown): value is string =>
@@ -204,10 +207,13 @@ const DRAWN_KINDS: readonly OutputKind[] = OUTPUT_KINDS.filter((kind) => kind !=
 /** 这两种自己的值就是调色板的下标（涂背景、涂 K 线），不画线，没有 color，也不能 color_by。 */
 const PALETTE_KINDS: readonly OutputKind[] = ['background', 'paint']
 const COLOR_BY_KINDS = DRAWN_KINDS.filter((kind) => !PALETTE_KINDS.includes(kind))
-const COLORLESS_KINDS: readonly OutputKind[] = ['none', ...PALETTE_KINDS]
+const COLORLESS_KINDS: readonly OutputKind[] = ['none', ...PALETTE_KINDS, 'candles']
 
 /** shape、position、text 只对 marker 有意义。 */
 const MARKER_KINDS: readonly OutputKind[] = ['marker']
+
+/** ohlc 只对 candles 有意义。 */
+const CANDLES_KINDS: readonly OutputKind[] = ['candles']
 
 /** opacity 只对 background 有意义（paint 涂的是 K 线本身，不带透明度）。 */
 const BACKGROUND_KINDS: readonly OutputKind[] = ['background']
@@ -228,7 +234,8 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
     note:
       `画法，${OUTPUT_KINDS.join('|')}（marker 在有值的那根上画一个标记，样子见 shape、position、text；none 不画、不进图例，只当数据给 fills 当边；` +
       'background 按根涂主图的竖条底色，paint 按根给 K 线涂色，这两种的值是 colors 的下标，四舍五入取整，没有值或不在 colors 里的那根不涂，' +
-      '几个 background（paint）在同一根都有值时序号大的盖住序号小的，它们不进图例、没有 color）',
+      '几个 background（paint）在同一根都有值时序号大的盖住序号小的，它们不进图例、没有 color；' +
+      'candles 把一组开高低收画成 K 线，本槽的值是收，开、高、低在 ohlc 指的三个 none 槽里，常用在副图，如平均 K 线）',
     read: (raw, { index }) =>
       OUTPUT_KINDS.includes(raw as OutputKind)
         ? { value: raw, problems: [] }
@@ -237,7 +244,9 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
   {
     name: 'color',
     kinds: 'all',
-    note: '颜色，#rrggbb（kind 是 none、background、paint 时不用，可以不写）',
+    note:
+      '颜色，#rrggbb（kind 是 none、background、paint 时不用，可以不写；candles 按收 ≥ 开用涨跌色，也可以不写，' +
+      '给了 color_by 时只在那一根没有值或下标不在 colors 里才用它）',
     read: (raw, { index, outputs }) => {
       if (isColor(raw)) return { value: raw, problems: [] }
       const kind = (outputs[index] as { kind?: unknown } | undefined)?.kind
@@ -321,6 +330,34 @@ export const OUTPUT_WORDS: readonly OutputWord[] = [
         : typeof raw === 'string' && Array.from(raw).length >= 1 && Array.from(raw).length <= MAX_TEXT
           ? { value: raw, problems: [] }
           : { problems: [t`输出 ${index} 的 text 要是 1 到 ${MAX_TEXT} 个字的文字`] },
+  },
+  {
+    name: 'ohlc',
+    kinds: CANDLES_KINDS,
+    note:
+      '必须给：[开的槽, 高的槽, 低的槽]，三个 outputs 的序号，三个槽都必须是 kind 为 none 的输出（脚本往里写开、高、低），' +
+      '不能指向自己；本槽自己的值是收。某一根的四个值缺任何一个（NaN），那一根不画。' +
+      '没给 color_by 时按收 ≥ 开用涨跌色（跟主图 K 线一样）；给了 color_by 和 colors 就按调色板整根着色。用作 ohlc 的 none 槽不进图例',
+    read: (raw, { index, outputs }) => {
+      if (raw === undefined && asRecord(outputs[index]).kind !== 'candles') return { problems: [] }
+      const last = outputs.length - 1
+      const shape = t`输出 ${index} 的 ohlc 要是 [开的槽, 高的槽, 低的槽]：三个 outputs 的序号（0 到 ${last} 的整数）`
+      if (
+        !Array.isArray(raw) ||
+        raw.length !== 3 ||
+        !raw.every((slot) => typeof slot === 'number' && Number.isInteger(slot))
+      )
+        return { problems: [shape] }
+      const slots = raw as number[]
+      if (slots.some((slot) => slot < 0 || slot >= outputs.length)) return { problems: [shape] }
+      if (slots.includes(index)) return { problems: [t`输出 ${index} 的 ohlc 不能指向自己`] }
+      const bad = slots.find((slot) => asRecord(outputs[slot]).kind !== 'none')
+      if (bad !== undefined)
+        return {
+          problems: [t`输出 ${index} 的 ohlc 指向的输出 ${bad} 不是 none（开、高、低要放在 kind 为 none 的输出里）`],
+        }
+      return { value: [slots[0], slots[1], slots[2]], problems: [] }
+    },
   },
   {
     name: 'opacity',

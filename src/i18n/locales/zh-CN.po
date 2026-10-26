@@ -3538,6 +3538,18 @@ msgid "输出 {index} 的 offset 要是 -{MAX_OFFSET} 到 {MAX_OFFSET} 的整数
 msgstr "输出 {index} 的 offset 要是 -{MAX_OFFSET} 到 {MAX_OFFSET} 的整数"
 
 #: src/analysis/script/definition.ts
+msgid "输出 {index} 的 ohlc 不能指向自己"
+msgstr "输出 {index} 的 ohlc 不能指向自己"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 ohlc 指向的输出 {bad} 不是 none（开、高、低要放在 kind 为 none 的输出里）"
+msgstr "输出 {index} 的 ohlc 指向的输出 {bad} 不是 none（开、高、低要放在 kind 为 none 的输出里）"
+
+#: src/analysis/script/definition.ts
+msgid "输出 {index} 的 ohlc 要是 [开的槽, 高的槽, 低的槽]：三个 outputs 的序号（0 到 {last} 的整数）"
+msgstr "输出 {index} 的 ohlc 要是 [开的槽, 高的槽, 低的槽]：三个 outputs 的序号（0 到 {last} 的整数）"
+
+#: src/analysis/script/definition.ts
 msgid "输出 {index} 的 opacity 要是 0 到 1 的数（默认 {BACKGROUND_OPACITY}）"
 msgstr "输出 {index} 的 opacity 要是 0 到 1 的数（默认 {BACKGROUND_OPACITY}）"
 

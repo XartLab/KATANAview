@@ -357,7 +357,7 @@ describe('输出平移 offset', () => {
     for (const offset of [501, -501, 1.5, '3', null, Number.NaN])
       expect(problems(outputs({ ...line, offset }))[0], String(offset)).toBe('输出 0 的 offset 要是 -500 到 500 的整数')
     expect(problems(outputs({ title: 'n', kind: 'none', offset: -2 }))).toEqual([
-      '输出 0 的 offset 不能写：kind 是 none，这个词只用于 line、step、histogram、columns、circles、marker、background、paint',
+      '输出 0 的 offset 不能写：kind 是 none，这个词只用于 line、step、histogram、columns、circles、marker、background、paint、candles',
     ])
   })
 
@@ -447,7 +447,7 @@ describe('按根背景 background 与 K 线涂色 paint', () => {
         { title: 'H', kind: 'none' },
       ]
       expect(problems(list), kind).toEqual([
-        `输出 0 的 color_by 不能写：kind 是 ${kind}，这个词只用于 line、step、histogram、columns、circles、marker`,
+        `输出 0 的 color_by 不能写：kind 是 ${kind}，这个词只用于 line、step、histogram、columns、circles、marker、candles`,
       ])
       expect(problems([{ title: 'P', kind, colors: palette, shape: 'label' }])[0], kind).toContain('shape 不能写')
     }
@@ -458,5 +458,73 @@ describe('按根背景 background 与 K 线涂色 paint', () => {
       '输出 0 给了 colors，还要给 color_by（按哪个槽的值取色）',
     )
     expect(problems([{ title: 'N', kind: 'none', colors: palette }])[0]).toContain('colors 不能写')
+  })
+})
+
+describe('K 线输出 candles', () => {
+  const check = (list: object[]) => parseScript(JSON.stringify({ ...ok, outputs: list }))
+  const problems = (list: object[]) => {
+    const result = check(list)
+    return result.ok ? [] : result.problems
+  }
+  const hidden = (title: string) => ({ title, kind: 'none' })
+  const candles = (extra: object = {}) => ({ title: 'C', kind: 'candles', ohlc: [1, 2, 3], ...extra })
+  const four = [candles(), hidden('O'), hidden('H'), hidden('L')]
+
+  it('合规：color 可以不写（读成占位灰），ohlc 原样读出；offset、color_by 与 colors 也能用', () => {
+    const result = check(four)
+    expect(result.ok && result.definition.outputs[0]).toEqual({
+      title: 'C',
+      kind: 'candles',
+      color: '#808080',
+      ohlc: [1, 2, 3],
+    })
+    expect(problems([candles({ offset: -3 }), ...four.slice(1)])).toEqual([])
+    expect(problems([candles({ color_by: 1, colors: ['#112233', '#445566'] }), ...four.slice(1)])).toEqual([])
+    // 槽的顺序随意：隐藏槽可以排在 candles 前面。
+    expect(problems([hidden('O'), hidden('H'), hidden('L'), candles({ ohlc: [0, 1, 2] })])).toEqual([])
+  })
+
+  it('没给 ohlc 报错并点名字段', () => {
+    expect(problems([{ title: 'C', kind: 'candles' }, ...four.slice(1)])).toEqual([
+      '输出 0 的 ohlc 要是 [开的槽, 高的槽, 低的槽]：三个 outputs 的序号（0 到 3 的整数）',
+    ])
+  })
+
+  it('ohlc 不是三个整数序号：个数不对、不是整数、越界、不是清单', () => {
+    for (const ohlc of [[1, 2], [1, 2, 3, 3], [1, 2, 1.5], ['1', 2, 3], [1, 2, 4], [-1, 2, 3], 1, null])
+      expect(problems([candles({ ohlc }), ...four.slice(1)]), JSON.stringify(ohlc)).toEqual([
+        '输出 0 的 ohlc 要是 [开的槽, 高的槽, 低的槽]：三个 outputs 的序号（0 到 3 的整数）',
+      ])
+  })
+
+  it('ohlc 指向自己：点名字段', () => {
+    expect(problems([candles({ ohlc: [0, 2, 3] }), ...four.slice(1)])).toEqual(['输出 0 的 ohlc 不能指向自己'])
+  })
+
+  it('ohlc 指向的不是 none 槽：点名是哪一个', () => {
+    const list = [candles(), hidden('O'), { title: 'H', kind: 'line', color: '#123456' }, hidden('L')]
+    expect(problems(list)).toEqual(['输出 0 的 ohlc 指向的输出 2 不是 none（开、高、低要放在 kind 为 none 的输出里）'])
+  })
+
+  it('ohlc 写在别的 kind 上统一拒绝，点名字段与适用的 kind', () => {
+    for (const kind of ['line', 'marker', 'none', 'paint', 'background'])
+      expect(
+        problems([
+          {
+            title: 'X',
+            kind,
+            color: '#123456',
+            ...(kind === 'paint' || kind === 'background' ? { colors: ['#112233'] } : {}),
+            ohlc: [1, 2, 3],
+          },
+          ...four.slice(1),
+        ]),
+        kind,
+      ).toEqual([`输出 0 的 ohlc 不能写：kind 是 ${kind}，这个词只用于 candles`])
+  })
+
+  it('不用 candles 的声明不需要 ohlc（旧声明不变）', () => {
+    expect(problems([{ title: 'L', kind: 'line', color: '#123456' }])).toEqual([])
   })
 })
