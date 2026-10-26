@@ -267,6 +267,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 只提供表格、没有 K 线的数据源（`ServedSource.feed` 可选；`servesBars(info)` 为假：没写 `bars`、或写明本来就没有）照样登记、出现在 `sources.watch` 里；它的 K 线这一类请求回 `unsupported`。
 前端不把它当行情源：不进 `ServiceSources.list()`，品种路由和「有没有连上」都不看它，表经 `ServiceSources.query(id)` 取。K 线暂时断开（`disconnected`）的仍是行情源。
 开发与测试的模拟行情有一张确定性的 `sim.movers`（模拟涨跌排行，`@katanaview/market/sim`），正式构建里没有。
+加密的标准数据集 `crypto.tickers`（#705，市场包 `wire/crypto.ts`）：一个数据源里 USDT 计价、正在交易的现货与永续的 24 小时行情（最新价、涨跌幅、最高最低、成交额、资金费率，百分比写百分数），筛选器面板用它。币安提供（`binance/tickers.ts`：现货 `ticker/24hr?type=MINI`、U 本位 `ticker/24hr` 与 `premiumIndex`，整张缓存 10 秒；一个产品取不到时给另一半、`source.difference` 写缺了哪一半），模拟行情也有一张。
 
 ### 回放的时钟
 
@@ -379,7 +380,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 | `backoff.ts` | 指数退避加半抖动，有上限 |
 | `limiter.ts` | 滑动窗口里按权重计数，不够就先进先出排队；可用响应头校正已用权重；429 / 418 后整体暂停到 Retry-After |
 | `reconnecting-socket.ts` | 断了按退避重连，稳定后归零；半开连接的看门狗；握手被拒的 HTTP 状态单独处理 |
-| `binance/*` | 端点与权重表、REST 客户端、组合流连接、品种目录、K 线、逐笔、订单簿对齐、24 小时行情；`index.ts` 出 `SourceAdapter` |
+| `binance/*` | 端点与权重表、REST 客户端、组合流连接、品种目录、K 线、逐笔、订单簿对齐、24 小时行情、数据集 `crypto.tickers`；`index.ts` 出 `SourceAdapter` |
 | `okx/*` | OKX 公开行情与模拟盘账户只读（见上「OKX」两节）；`adapter.ts` 出 `SourceAdapter` |
 | `ashare/*` | A 股公开数据（#462）：每家上游的请求口（限频、熔断）、通达信盘后包、腾讯与东方财富的 K 线、腾讯行情；`index.ts` 出 `SourceAdapter`（见下「A 股公开数据」） |
 

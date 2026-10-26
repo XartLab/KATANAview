@@ -22,11 +22,17 @@ import {
 } from '../connections/agent-permissions'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
+import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol-notes'
 import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
+import {
+  applyIndicatorTemplate,
+  decodeIndicatorTemplates,
+  saveIndicatorTemplate,
+  templateLayers,
+} from '../panels/kit/indicator-templates'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import {
   addLayer,
-  MAX_DRAWINGS_BYTES,
   moveColumn,
   moveLayer,
   moveTool,
@@ -114,6 +120,7 @@ import {
   serializeWorkspaceState,
   setGroupSymbol,
   setSplitRatio,
+  setDrawingSync,
   setSyncFlag,
   setWorkspaceReplay,
   setWidgetGroup,
@@ -130,12 +137,16 @@ import {
   type SyncFlags,
   WORKSPACE_STORAGE_KEY,
   type WorkspaceState,
+  writeDrawings,
+  receiveGlobalDrawings,
 } from './model'
 import { presetCount, type LayoutPresetId } from './split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
+import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
+import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
 export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
@@ -151,6 +162,8 @@ export type ConsoleState = {
   settingsDock: { widgetId: string; target: string } | null
   /** 正在试穿的 Agent 改动（决策记录 0037）；没有是 null。 */
   trial: Trial | null
+  /** 每个面板还能撤销、重做几步（#696；历史本身在控制器里，不存档）。 */
+  history: Record<string, { undo: number; redo: number }>
 }
 
 /**
@@ -194,8 +207,11 @@ function loadPrefs(storage: StoragePort): Prefs {
     hotkeys: {},
     language: DEFAULT_LANGUAGE,
     replayTemplates: [],
+    indicatorTemplates: [],
     scripts: [],
     drawingTools: EMPTY_DRAWING_TOOLS,
+    symbolNotes: {},
+    screens: [],
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -223,8 +239,11 @@ function loadPrefs(storage: StoragePort): Prefs {
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
+      indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
       scripts: decodeSavedScripts(value.scripts),
       drawingTools: decodeDrawingTools(value.drawingTools),
+      symbolNotes: decodeSymbolNotes(value.symbolNotes),
+      screens: decodeScreens(value.screens),
     }
   } catch {
     return empty
@@ -280,9 +299,12 @@ export function createConsoleController(
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
     settingsDock: null,
     trial: null,
+    history: {},
   })
   /** 试穿前那个工作区的样子：存档里一直是它，还原就换回它。 */
   let trialBase: ConsoleWorkspace | null = null
+  /** 试穿前那个工作区里各面板的撤销历史（#696）：还原试穿时一并换回，试穿的改动不留在撤销栈里。 */
+  let trialHistories: Map<string, History> | null = null
   /**
    * 试穿中这个工作区要发给别的窗口的联动（换品种、同步周期）：别的窗口收到就改自己的存档，试穿还没接受就不能发出去。
    * 接受时照原样发出，还原时丢掉。十字线这类只在当下有用的联动照常发。
@@ -391,6 +413,12 @@ export function createConsoleController(
     const trial = store.state.trial
     if (!trial) return
     trialBase = null
+    if (!accepted && trialHistories) {
+      const workspace = store.state.workspace.workspaces.find((item) => item.id === trial.workspaceId)
+      const ids = new Set([...trialHistories.keys(), ...(workspace ? widgetIds(workspace) : [])])
+      for (const id of ids) setHistory(id, trialHistories.get(id) ?? EMPTY_HISTORY)
+    }
+    trialHistories = null
     store.setState((current) => ({ ...current, trial: null }))
     const held = heldBroadcasts
     heldBroadcasts = []
@@ -426,6 +454,7 @@ export function createConsoleController(
       const base = store.state.workspace.workspaces.find((workspace) => workspace.id === who.workspaceId)
       if (!base) return null
       trialBase = base
+      trialHistories = new Map(widgetIds(base).map((id) => [id, histories.get(id) ?? EMPTY_HISTORY]))
       store.setState((state) => ({ ...state, trial: { ...who, changes: 0, marked: [] } }))
     }
     const result = run()
@@ -625,7 +654,75 @@ export function createConsoleController(
   }
 
   /** UI 与 Agent 共用：对一个面板实例做任何修改都只走这里。 */
+  // 撤销与重做（#696，做法见 undo.ts）：每个面板一份历史，记在这里；动作改成了才记，换品种、周期不记。
+  const histories = new Map<string, History>()
+  const setHistory = (widgetId: string, history: History) => {
+    histories.set(widgetId, history)
+    const depth = { undo: history.undo.length, redo: history.redo.length }
+    const known = store.state.history[widgetId]
+    if (known?.undo !== depth.undo || known.redo !== depth.redo)
+      store.setState((current) => ({ ...current, history: { ...current.history, [widgetId]: depth } }))
+  }
+  const widgetIds = (workspace: ConsoleWorkspace) =>
+    workspace.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
+  /** 面板没了（关掉、删工作区、还原试穿、别的窗口删的）：它的撤销历史和计数一起丢掉。 */
+  let prunedFor: WorkspaceState | null = null
+  const stopPruning = store.subscribe(() => {
+    const workspace = store.state.workspace
+    if (histories.size === 0 || workspace === prunedFor) return
+    prunedFor = workspace
+    const alive = new Set(workspace.workspaces.flatMap(widgetIds))
+    const gone = [...histories.keys()].filter((id) => !alive.has(id))
+    if (gone.length === 0) return
+    for (const id of gone) histories.delete(id)
+    store.setState((current) => ({
+      ...current,
+      history: Object.fromEntries(Object.entries(current.history).filter(([id]) => alive.has(id))),
+    }))
+  })
+  const intervalKeys = (kind: PanelKind) =>
+    specFor(kind)
+      .fields.filter((field) => field.sync === 'interval')
+      .map((field) => field.key)
+
+  /** 把记下的那一部分换回这个面板（画图走 drawings 动作，开着同步时同品种的图一起换，全局同步也告诉别的窗口）。 */
+  const restore = (widgetId: string, entry: UndoEntry): ActionResult => {
+    const found = findWidget(store.state.workspace, widgetId)
+    if (!found) return fail('面板不存在')
+    if (entry.type === 'drawings')
+      return applyPanelAction(widgetId, { type: 'drawings', symbol: entry.symbol, drawings: entry.drawings })
+    update((state) =>
+      updateWidget(state, widgetId, (item) => ({
+        ...item,
+        config:
+          entry.type === 'settings'
+            ? { ...item.config, settings: restoredSettings(entry, item.config.settings) }
+            : { ...item.config, layers: [...entry.layers] },
+      })),
+    )
+    return ok()
+  }
+
   const panelAction = (widgetId: string, action: PanelAction): ActionResult => {
+    if (action.type === 'undo' || action.type === 'redo') {
+      const found = findWidget(store.state.workspace, widgetId)
+      if (!found) return fail('面板不存在')
+      const stepped = step(histories.get(widgetId) ?? EMPTY_HISTORY, action.type, found.widget)
+      if (!stepped) return fail(action.type === 'undo' ? '没有可撤销的' : '没有可重做的')
+      const result = restore(widgetId, stepped.entry)
+      if (result.ok) setHistory(widgetId, stepped.history)
+      return result
+    }
+    const before = findWidget(store.state.workspace, widgetId)?.widget
+    const result = applyPanelAction(widgetId, action)
+    const recorded = before && result.ok ? entryFor(action, before, intervalKeys(before.kind)) : null
+    const after = recorded && findWidget(store.state.workspace, widgetId)?.widget
+    if (recorded && after && differs(recorded.entry, after))
+      setHistory(widgetId, record(histories.get(widgetId) ?? EMPTY_HISTORY, recorded.entry, recorded.key, Date.now()))
+    return result
+  }
+
+  const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
     if (!found) return fail('面板不存在')
     const { widget } = found
@@ -707,16 +804,53 @@ export function createConsoleController(
       case 'drawings': {
         const symbol = action.symbol.trim()
         if (symbol.length < 1 || symbol.length > 32) return fail('品种代码长度 1–32')
-        const rest = Object.fromEntries(Object.entries(widget.drawings ?? {}).filter(([key]) => key !== symbol))
-        const drawings = action.drawings.length ? { ...rest, [symbol]: action.drawings } : rest
-        if (JSON.stringify(drawings).length > MAX_DRAWINGS_BYTES) return fail('绘图太多，存不下了')
-        update((current) =>
-          updateWidget(current, widgetId, (item) => {
-            const { drawings: _old, ...next } = item
-            return Object.keys(drawings).length ? { ...next, drawings } : next
-          }),
-        )
+        const next = writeDrawings(store.state.workspace, widgetId, symbol, action.drawings)
+        if (!next) return fail('绘图太多，存不下了')
+        update(() => next)
+        if (found.workspace.drawingSync === 'global')
+          broadcast(found.workspace.id, { type: 'drawings', symbol, drawings: action.drawings })
         return ok()
+      }
+      case 'undo':
+      case 'redo':
+        return panelAction(widgetId, action)
+      case 'drawingSync': {
+        if (!(['off', 'layout', 'global'] as const).includes(action.mode))
+          return fail('同步方式只有 off、layout、global')
+        const next = setDrawingSync(store.state.workspace, found.workspace.id, action.mode)
+        if (!next) return fail('合起来的绘图太多，存不下了')
+        update(() => next)
+        // 开全局同步合出来的那一份也告诉别的窗口：它们拥有的全局工作区换成同一份
+        // （范围里的图合完都是同一份，读发起的这张图就行）
+        if (action.mode === 'global' && found.workspace.drawingSync !== 'global')
+          for (const [symbol, drawings] of Object.entries(findWidget(next, widgetId)?.widget.drawings ?? {}))
+            broadcast(found.workspace.id, { type: 'drawings', symbol, drawings })
+        return ok()
+      }
+      case 'indicatorTemplate': {
+        const isIndicator = spec.indicatorLayers
+        if (!isIndicator) return fail('这种面板没有指标')
+        const prefs = freshPrefs()
+        if (action.op === 'save') {
+          const next = saveIndicatorTemplate(
+            prefs.indicatorTemplates,
+            action.name,
+            templateLayers(widget.config.layers, isIndicator),
+          )
+          if (typeof next === 'string') return fail(next)
+          commitPrefs({ ...prefs, indicatorTemplates: next })
+          return ok(`已存指标模板「${action.name.trim()}」`)
+        }
+        const template = prefs.indicatorTemplates.find((item) => item.name === action.name)
+        if (!template) return fail(`没有指标模板「${action.name}」`)
+        if (action.op === 'delete') {
+          commitPrefs({ ...prefs, indicatorTemplates: prefs.indicatorTemplates.filter((item) => item !== template) })
+          return ok()
+        }
+        return withConfig(
+          applyIndicatorTemplate(widget.config, template, isIndicator, () => `l-${crypto.randomUUID().slice(0, 8)}`),
+          `已套用指标模板「${template.name}」`,
+        )
       }
       case 'clearLayers':
         return withConfig(widget.config.layers.length ? { ...widget.config, layers: [] } : widget.config)
@@ -836,6 +970,10 @@ export function createConsoleController(
 
   /** 别的窗口里联动组发生的事：落到本窗口拥有的工作区里同组的面板上。收到的不再往外发，所以窗口之间不回声。 */
   const receiveBridge = (message: BridgeMessage) => {
+    if (message.type === 'drawings') {
+      update((current) => receiveGlobalDrawings(current, owned(), message.symbol, message.drawings) ?? current)
+      return
+    }
     const mine = store.state.workspace.workspaces.filter((workspace) => owned().has(workspace.id))
     if (message.type === 'symbol') {
       if (message.symbol !== null && unknownSymbol(message.symbol, store.state.prefs.connections)) return
@@ -952,6 +1090,7 @@ export function createConsoleController(
       return created(addWorkspace(state, id), id)
     },
     dispose: () => {
+      stopPruning.unsubscribe()
       stopBridge()
       bridge.dispose()
       locks.dispose()
@@ -1017,6 +1156,13 @@ export function createConsoleController(
       commitPrefs({ ...prefs, scripts: result.list })
       return result.id ? { ok: true, id: result.id } : ok()
     },
+    screenAction: (action: ScreenAction): ActionResult => {
+      const prefs = freshPrefs()
+      const result = applyScreenAction(prefs.screens, action, () => `scr-${crypto.randomUUID().slice(0, 8)}`)
+      if (!result.ok) return fail(result.message)
+      commitPrefs({ ...prefs, screens: result.list })
+      return result.id ? { ok: true, id: result.id } : ok()
+    },
     toggleTimeframeFold: (section: string) => {
       const prefs = freshPrefs()
       const folds = prefs.timeframeFolds
@@ -1037,6 +1183,13 @@ export function createConsoleController(
     },
     /** UI 与 Agent 共用：自选列表的任何修改都只走这里。 */
     watchlistAction,
+    setSymbolNote: (symbol: string, text: string): ActionResult => {
+      const prefs = freshPrefs()
+      const next = writeSymbolNote(prefs.symbolNotes, symbol, text)
+      if (typeof next === 'string') return fail(next)
+      if (next !== prefs.symbolNotes) commitPrefs({ ...prefs, symbolNotes: next })
+      return ok()
+    },
     /** 目标组合（决策记录 0022）的任何修改都只走这里；账户的币种与来源读台账，Agent 这一版不开口子。 */
     targetAction: (action: TargetAction): ActionResult => {
       const prefs = freshPrefs()
