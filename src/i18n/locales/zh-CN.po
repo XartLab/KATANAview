@@ -286,6 +286,10 @@ msgstr "id {detail} 是内置数据源的，换一个"
 msgid "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 msgstr "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "JPG、PNG 或 WEBP，2MB 以内"
+msgstr "JPG、PNG 或 WEBP，2MB 以内"
+
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name 要是 1 到 {MAX_NAME} 个字"
@@ -388,6 +392,10 @@ msgstr "不透明度百分比"
 msgid "主图价格轴"
 msgstr "主图价格轴"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "也可以把文件拖到这里"
+msgstr "也可以把文件拖到这里"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
 msgid "买"
@@ -450,6 +458,10 @@ msgstr "价差 {spread}"
 msgid "价格"
 msgstr "价格"
 
+#: src/panels/chart/drawing-text.ts
+msgid "价格便签"
+msgstr "价格便签"
+
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算"
 msgstr "估算"
@@ -457,6 +469,10 @@ msgstr "估算"
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算，不是成交价"
 msgstr "估算，不是成交价"
+
+#: src/panels/chart/drawing-text.ts
+msgid "便签内容"
+msgstr "便签内容"
 
 #: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -639,9 +655,17 @@ msgstr "删除：{0}"
 msgid "删除「{0}」"
 msgstr "删除「{0}」"
 
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "删除列"
+msgstr "删除列"
+
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "删除模板"
 msgstr "删除模板"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "删除行"
+msgstr "删除行"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
@@ -750,6 +774,7 @@ msgstr "参数（加到图上后在图层设置里调）："
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 
+#: src/panels/chart/DrawingImageDialog.tsx
 #: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
@@ -861,6 +886,26 @@ msgstr "图上没有指标。"
 msgid "图上没有绘图。"
 msgstr "图上没有绘图。"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "图片"
+msgstr "图片"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片太大，这个面板的画图存档装不下"
+msgstr "图片太大，这个面板的画图存档装不下"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "图片文件"
+msgstr "图片文件"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片超过 2000×2000"
+msgstr "图片超过 2000×2000"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片超过 2MB"
+msgstr "图片超过 2MB"
+
 #: src/analysis/views/PlotView.tsx
 msgid "图表"
 msgstr "图表"
@@ -889,6 +934,10 @@ msgstr "填止损价，或者关掉止损"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止盈价，或者关掉止盈"
 msgstr "填止盈价，或者关掉止盈"
+
+#: src/panels/chart/drawing-text.ts
+msgid "备注"
+msgstr "备注"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
@@ -1089,6 +1138,10 @@ msgstr "已经有这个 id 的数据源，要改请在列表里点「改」"
 #: src/panels/chart/chart-summary.ts
 msgid "已退出读数模式"
 msgstr "已退出读数模式"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "已选的图片"
+msgstr "已选的图片"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "已释放"
@@ -1297,6 +1350,14 @@ msgstr "接受"
 msgid "提示自动收起"
 msgstr "提示自动收起"
 
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "插入列"
+msgstr "插入列"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "插入行"
+msgstr "插入行"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
 msgstr "搜索：动作名或键，如 截图、Alt+R"
@@ -1363,6 +1424,10 @@ msgstr "数量 · {0}"
 #: src/panels/chart/chart-summary.ts
 msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
 msgstr "敲数字改周期，直接打字搜品种，右键打开菜单"
+
+#: src/panels/chart/drawing-text.ts
+msgid "文字"
+msgstr "文字"
 
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "文字颜色"
@@ -1486,6 +1551,10 @@ msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上持
 msgid "条件单类型"
 msgstr "条件单类型"
 
+#: src/panels/chart/drawing-text.ts
+msgid "标注内容"
+msgstr "标注内容"
+
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "标记颜色"
 msgstr "标记颜色"
@@ -1572,6 +1641,10 @@ msgstr "正在等盘口"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "正在读…"
 msgstr "正在读…"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "正在读取…"
+msgstr "正在读取…"
 
 #. placeholder {0}: view.url
 #: src/connections/engine.ts
@@ -1755,6 +1828,10 @@ msgstr "盈亏减同币种手续费（{0}）"
 msgid "研究"
 msgstr "研究"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "确定"
+msgstr "确定"
+
 #. placeholder {0}: sideName(side)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "确认{0} {code}"
@@ -1933,6 +2010,14 @@ msgstr "行情没取到（{0}）。不用成交价顶替。"
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "表格单元格"
+msgstr "表格单元格"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "表格行列"
+msgstr "表格行列"
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
@@ -2001,6 +2086,10 @@ msgstr "订单类型"
 msgid "设{label}"
 msgstr "设{label}"
 
+#: src/panels/chart/drawing-text.ts
+msgid "评论"
+msgstr "评论"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "试取一次"
 msgstr "试取一次"
@@ -2020,6 +2109,18 @@ msgstr "试穿"
 #: src/shell/TrialBar.tsx
 msgid "试穿中"
 msgstr "试穿中"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "请先选一张图片"
+msgstr "请先选一张图片"
+
+#: src/panels/chart/drawing-images.ts
+msgid "请用 JPG、PNG 或 WEBP 图片"
+msgstr "请用 JPG、PNG 或 WEBP 图片"
+
+#: src/panels/chart/drawing-images.ts
+msgid "读不出这张图片"
+msgstr "读不出这张图片"
 
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
@@ -2055,6 +2156,10 @@ msgstr "跟随系统"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
+
+#: src/panels/chart/drawing-text.ts
+msgid "路标"
+msgstr "路标"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）"
@@ -2192,9 +2297,21 @@ msgstr "退役"
 msgid "选{label}的日期"
 msgstr "选{label}的日期"
 
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "选一张图片放到图中央。"
+msgstr "选一张图片放到图中央。"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"
 msgstr "选定的来源取不到"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "选择图片"
+msgstr "选择图片"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "透明度"
+msgstr "透明度"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "逐仓"
