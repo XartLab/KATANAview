@@ -1088,6 +1088,23 @@ describe('控制台状态', () => {
     }
   })
 
+  it('撤销与重做（#696）：套用指标模板算一步，撤销换回原来的指标；存模板不进这张图的历史', () => {
+    const { controller, workspaceId } = setup()
+    const id = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const refs = () =>
+      controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.layers.map((layer) => layer.ref)
+    controller.panelAction(id, { type: 'addLayer', ref: 'rsi' })
+    expect(controller.panelAction(id, { type: 'indicatorTemplate', op: 'save', name: 'R' }).ok).toBe(true)
+    controller.panelAction(id, { type: 'undo' })
+    const before = refs()
+    const depth = controller.store.state.history[id].undo
+    expect(controller.panelAction(id, { type: 'indicatorTemplate', op: 'apply', name: 'R' }).ok).toBe(true)
+    expect(refs()).not.toEqual(before)
+    expect(controller.store.state.history[id].undo).toBe(depth + 1)
+    controller.panelAction(id, { type: 'undo' })
+    expect(refs()).toEqual(before)
+  })
+
   // 交易会话、显示市场时段、盘前盘后阴影、时段色带、市场事件、时区的「交易所」已经拿掉（#200）；存档不写迁移，读的时候忽略。
   it('旧存档里图表带着已拿掉的设置项和「交易会话」工具：工作区照常读出来，认得的设置照旧（「交易所」时区现在是合法值）', () => {
     const { storage, controller, workspaceId } = setup()
