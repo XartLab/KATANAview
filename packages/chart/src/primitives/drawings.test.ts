@@ -453,6 +453,58 @@ describe('磁吸', () => {
   })
 })
 
+describe('吸附到指标', () => {
+  // 一条「均线」：第 i 根上的值是 200 + i（y = 300 - i），离开高低收都很远。
+  const ma = (index: number) => [200 + index]
+  const placed = (snap: boolean, mode: 'off' | 'weak' | 'strong', y: number, values = ma) => {
+    const layer = drawingLayer({
+      onChange: () => {},
+      onToolDone: () => {},
+      timeZone: () => 'UTC',
+      indicatorValues: values,
+    })
+    layer.draw!(scope(recorder().ctx))
+    layer.setMagnet(mode)
+    layer.setSnapToIndicators(snap)
+    layer.setTool('horizontal-line')
+    layer.click({ x: 100, y })
+    return layer.drawings()[0].points[0].price
+  }
+
+  it('开着时落点吸到那根上的指标值：第 10 根的均线是 210', () => {
+    // 价格 215，离均线 5px、离最高价 110 有 105px。
+    expect(placed(true, 'weak', 285)).toBe(210)
+    expect(placed(true, 'strong', 285)).toBe(210)
+  })
+
+  it('关着时只吸开高低收（弱磁吸够不着就落在点的位置）', () => {
+    expect(placed(false, 'weak', 285)).toBe(215)
+    expect(placed(false, 'strong', 285)).toBe(110)
+  })
+
+  it('磁吸关着时不吸指标', () => {
+    expect(placed(true, 'off', 285)).toBe(215)
+  })
+
+  it('开高低收与指标值一起比，取像素上最近的', () => {
+    // 价格 120：离最高价 110 是 10px，离均线 210 是 90px。
+    expect(placed(true, 'strong', 380)).toBe(110)
+  })
+
+  it('坐标桥只认那根上的有限值；数据外没有指标值', () => {
+    const layer = drawingLayer({
+      onChange: () => {},
+      onToolDone: () => {},
+      timeZone: () => 'UTC',
+      indicatorValues: (index) => [index, Number.NaN],
+    })
+    layer.draw!(scope(recorder().ctx))
+    const coords = layer.coords()!
+    expect(coords.indicatorValuesAt(bars[7].time / 1000)).toEqual([7])
+    expect(coords.indicatorValuesAt(bars[59].time / 1000 + 3600)).toEqual([])
+  })
+})
+
 describe('多选', () => {
   function twoLines() {
     const env = setup()

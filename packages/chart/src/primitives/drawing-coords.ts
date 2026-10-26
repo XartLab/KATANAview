@@ -67,7 +67,11 @@ function timeOfIndex(raw: readonly OHLC[], index: number): number | null {
 
 const finite = (value: number) => (Number.isFinite(value) ? value : null)
 
-export function scopeCoords(scope: PrimitiveScope, timeZone: string): Coords {
+/** 主图第 index 根（scope.bars 的序号）上指标各条线的值：磁吸「吸附到指标」的候选，由宿主给。 */
+export type IndicatorValues = (index: number) => readonly number[]
+
+/** indicatorValues 省略时没有指标可吸（indicatorValuesAt 一律空）。 */
+export function scopeCoords(scope: PrimitiveScope, timeZone: string, indicatorValues?: IndicatorValues): Coords {
   const raw = ohlcOf(scope.bars)
   return {
     priceToY: (price) => finite(scope.y(price)),
@@ -95,7 +99,15 @@ export function scopeCoords(scope: PrimitiveScope, timeZone: string): Coords {
       const to = timeOfIndex(raw, scope.visible.to)
       return from === null || to === null ? null : { from, to }
     },
-    indicatorValuesAt: () => [],
+    // 时间对到它所在的那根；数据外（外推的未来、第一根之前）没有指标值。
+    indicatorValuesAt(time) {
+      if (!indicatorValues) return []
+      const logical = logicalOfTime(raw, time)
+      if (logical === null) return []
+      const index = Math.round(logical)
+      if (index < 0 || index >= raw.length) return []
+      return indicatorValues(index).filter((value) => Number.isFinite(value))
+    },
     pipSize: () => 10 ** -scope.precision,
     timeAxis: () => ({ height: 0, width: scope.width, fontSize: 11, fontFamily: scope.options.font }),
     timeInfo: () => ({ timeZone, intraday: barInterval(raw) < 86400 }),

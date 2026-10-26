@@ -42,7 +42,7 @@ import type { Scene } from '../drawings/scene/types'
 import type { HitResult, Pt } from '../drawings/shared'
 import { defaultStyleFor, findOverlaySpec, type OverlaySpec } from '../drawings/specs'
 import { isVisibleOnInterval, type DataPoint, type Drawing, type DrawingKind, type NewDrawing } from '../drawings/types'
-import { scopeCoords } from './drawing-coords'
+import { scopeCoords, type IndicatorValues } from './drawing-coords'
 import type { ChartPrimitive, PrimitiveAxisLabel, PrimitiveDrag, PrimitiveHost, PrimitiveScope } from './primitive'
 
 /** 命中测试给的 id 前缀：单击 / 双击事件的 hovered 以它开头就是绘图。 */
@@ -74,6 +74,11 @@ export type DrawingLayerOptions = {
     cell: TableCellRef,
     box: { left: number; top: number; width: number; height: number },
   ): void
+  /**
+   * 主图第 index 根（图上 K 线的序号）上叠加指标各条线的值：磁吸开着「吸附到指标」时跟开高低收一起当候选。
+   * 没给就没有指标可吸。会在落点、预览、拖锚点时调，要便宜。
+   */
+  indicatorValues?: IndicatorValues
 }
 
 export type DrawingLayer = ChartPrimitive & {
@@ -86,6 +91,11 @@ export type DrawingLayer = ChartPrimitive & {
   tool(): DrawingKind | null
   /** 磁吸强弱，默认关。Shift 在落了第一个点之后或拖锚点时临时关，Ctrl / Cmd 反转（关时变强）。 */
   setMagnet(mode: MagnetMode): void
+  /**
+   * 吸附到指标（照 TradingView 磁吸菜单里的 Snap to indicators），默认关：磁吸生效时，指标线在那根上的值也是候选，
+   * 跟开高低收一起按离指针的像素距离取最近的。磁吸关着时不吸。候选由选项 indicatorValues 给。
+   */
+  setSnapToIndicators(on: boolean): void
   /** 图表的周期（上游写法：'30' 是 30 分钟、'1D'、'1W'、'1M'、'5T'…），按周期显示用；undefined 是都显示。 */
   setInterval(interval: string | undefined): void
   /** 宿主告诉层 Shift / Ctrl（Cmd）按没按着；层自己也听窗口的按键，两边写的是同一个状态。 */
@@ -162,6 +172,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   let hidden = false
   let locked = false
   let magnetMode: MagnetMode = 'off'
+  let snapToIndicators = false
   let interval: string | undefined
   let shift = false
   let ctrl = false
@@ -211,7 +222,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
   }
   function snapFn(coords: Coords): (p: DataPoint) => DataPoint {
     const m = magnet()
-    return m.enabled ? (p) => magnetSnap(p, coords, m.mode, false) ?? p : (p) => p
+    return m.enabled ? (p) => magnetSnap(p, coords, m.mode, snapToIndicators) ?? p : (p) => p
   }
   function dataAt(coords: Coords, point: Pt): DataPoint | null {
     const data = unproject(coords, point)
@@ -222,7 +233,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     const m = magnet()
     if (!m.enabled) return point
     const data = unproject(coords, point)
-    const snapped = data ? magnetSnap(data, coords, m.mode, false) : null
+    const snapped = data ? magnetSnap(data, coords, m.mode, snapToIndicators) : null
     return (snapped && projectPoint(coords, snapped)) || point
   }
 
@@ -598,6 +609,9 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     setMagnet(mode) {
       magnetMode = mode
     },
+    setSnapToIndicators(on) {
+      snapToIndicators = on
+    },
     setInterval(next) {
       interval = next
       dropHidden()
@@ -804,7 +818,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     },
     // 价格轴标签照各图形自己的样式（Price labels、仓位的三个价、锚定 VWAP 的现值），不只选中的那个。
     axisLabels(scope) {
-      const coords = scopeCoords(scope, options.timeZone())
+      const coords = scopeCoords(scope, options.timeZone(), options.indicatorValues)
       const pane = { w: scope.width, h: scope.height }
       return list.flatMap((drawing) => {
         const pts = shown(drawing) ? screenPoints(coords, drawing, pane) : null
@@ -819,7 +833,7 @@ export function drawingLayer(options: DrawingLayerOptions): DrawingLayer {
     },
     draw(scope: PrimitiveScope) {
       const { ctx, dpr, width: w, height: h } = scope
-      const coords = scopeCoords(scope, options.timeZone())
+      const coords = scopeCoords(scope, options.timeZone(), options.indicatorValues)
       frame = { coords, w, h }
       const fontFamily = scope.options.font.replace(/^\s*\d+(\.\d+)?px\s+/, '')
       const fillAt = () => scope.options.colors.background
