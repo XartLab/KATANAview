@@ -327,6 +327,11 @@ test('chart-script-shapes', async ({ page }) => {
   // 枢轴高点在确认的那一根（右边第 length 根）的高点上方画标签框，所以那一根高点上方的像素里有标签框的颜色、低点下方没有；
   // 看涨吞没那一根低点下方有三角的颜色。
   const length = 3
+  // 这一条看标签画在确认的那一根上：用去掉 offset 的枢轴（金样例的 offset 是 length 默认值 5 的负数，这里 length 是 3）。
+  const unshifted = {
+    ...PIVOTS_SCRIPT,
+    outputs: PIVOTS_SCRIPT.outputs.map(({ offset: _offset, ...output }) => output),
+  }
   await page.setViewportSize({ width: 1000, height: 600 })
   await openPanel(page, {
     kind: 'chart',
@@ -334,7 +339,7 @@ test('chart-script-shapes', async ({ page }) => {
     width: 960,
     height: 540,
     layers: [
-      { id: 's1', ref: 'script', hidden: false, script: script(PIVOTS_SCRIPT), params: { length } },
+      { id: 's1', ref: 'script', hidden: false, script: script(unshifted), params: { length } },
       { id: 's2', ref: 'script', hidden: false, script: script(ENGULFING_SCRIPT) },
     ],
   })
@@ -451,6 +456,102 @@ test('chart-script-shapes', async ({ page }) => {
     for (const [, own, opposite] of expected) {
       expect(own, `${name}：自己那一边`).toBeGreaterThanOrEqual(minimum)
       expect(opposite, `${name}：另一边不该有`).toBe(0)
+    }
+  }
+})
+
+test('chart-script-offset', async ({ page }) => {
+  // 枢轴金样例（length 5，offset -5）：脚本在确认的那一根（右边第 5 根）写值，offset 把标签挪回枢轴那一根。
+  // 枢轴所在的根由页面里按定义另算（不读脚本的输出）：那一根高点上方有标签框的颜色，确认那一根的高点上方没有（低点对称）。
+  const length = 5
+  await page.setViewportSize({ width: 1000, height: 600 })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 960,
+    height: 540,
+    layers: [{ id: 's1', ref: 'script', hidden: false, script: script(PIVOTS_SCRIPT) }],
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+  await page.waitForFunction(
+    () =>
+      window.panelHarness
+        .chart()!
+        .studyData()
+        .some((study) => study.id === 's1'),
+    undefined,
+    {
+      timeout: 30_000,
+    },
+  )
+  const colors = { high: hexRgb(PIVOT_HIGH), low: hexRgb(PIVOT_LOW) }
+  const probe = () =>
+    page.evaluate(
+      ({ length, colors }) => {
+        const chart = window.panelHarness.chart()!
+        const bars = chart.mainSeries().bars()
+        const range = chart.visibleLogicalRange()!
+        const canvas = chart.screenshot()
+        const scale = canvas.width / chart.element.clientWidth
+        const context = canvas.getContext('2d')!
+        const count = (x: number, from: number, to: number, rgb: number[]) => {
+          const data = context.getImageData(
+            Math.round((x - 8) * scale),
+            Math.round(Math.min(from, to) * scale),
+            Math.round(16 * scale),
+            Math.max(1, Math.round(Math.abs(to - from) * scale)),
+          ).data
+          let hits = 0
+          for (let at = 0; at < data.length; at += 4)
+            if (rgb.every((value, channel) => Math.abs(data[at + channel] - value) <= 6)) hits++
+          return hits
+        }
+        const visible = (index: number) => index > range.from + 1 && index < range.to - 1
+        const rows = { highs: [] as number[][], lows: [] as number[][] }
+        for (let pivot = length; pivot + length < bars.length; pivot++) {
+          const confirm = pivot + length
+          if (!visible(pivot) || !visible(confirm)) continue
+          const around = bars.slice(pivot - length, confirm + 1).filter((_, at) => at !== length)
+          const isHigh = around.every((bar) => bar.high < bars[pivot].high)
+          const isLow = around.every((bar) => bar.low > bars[pivot].low)
+          // 标签框在高点上方（低点下方）40 像素内。
+          const above = (index: number, rgb: number[]) =>
+            count(
+              chart.logicalToCoordinate(index),
+              chart.priceToCoordinate(bars[index].high)! - 40,
+              chart.priceToCoordinate(bars[index].high)! - 1,
+              rgb,
+            )
+          const below = (index: number, rgb: number[]) =>
+            count(
+              chart.logicalToCoordinate(index),
+              chart.priceToCoordinate(bars[index].low)! + 1,
+              chart.priceToCoordinate(bars[index].low)! + 40,
+              rgb,
+            )
+          // [是不是枢轴, 枢轴那一根上的框像素, 确认那一根上的框像素]
+          rows.highs.push([isHigh ? 1 : 0, above(pivot, colors.high), above(confirm, colors.high)])
+          rows.lows.push([isLow ? 1 : 0, below(pivot, colors.low), below(confirm, colors.low)])
+        }
+        return rows
+      },
+      { length, colors },
+    )
+  await expect
+    .poll(async () => (await probe()).highs.some(([expected, own]) => expected === 1 && own > 0), { timeout: 30_000 })
+    .toBe(true)
+  const seen = await probe()
+  for (const [name, rows] of [
+    ['枢轴高点', seen.highs],
+    ['枢轴低点', seen.lows],
+  ] as const) {
+    const pivots = rows.filter(([want]) => want === 1)
+    expect(pivots.length, `${name}：样本里要有枢轴`).toBeGreaterThan(0)
+    for (const [, atPivot, atConfirm] of pivots) {
+      expect(atPivot, `${name}：枢轴那一根上有标签框`).toBeGreaterThanOrEqual(40)
+      expect(atConfirm, `${name}：确认那一根上没有`).toBe(0)
     }
   }
 })
