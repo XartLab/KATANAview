@@ -15,6 +15,8 @@ import {
   Scaling,
   Settings,
   TableProperties,
+  Redo2,
+  Undo2,
 } from 'lucide-react'
 import { parseFrame, parseSymbolRef } from '@katanaview/market'
 import { DropdownTool } from '../kit/MenuEntries'
@@ -1104,6 +1106,54 @@ const tools: ToolSpec[] = [
         onSelect: () => (on ? exitReplay(ctx) : enterReplay(ctx)),
       }
     },
+  },
+  // 撤销、重做（#696，照 TradingView 顶栏的两个按钮）：画图、指标、设置的改动；没有可撤的灰着。
+  {
+    id: 'undoRedo',
+    label: '撤销 / 重做',
+    side: 'left',
+    cluster: 'history',
+    fold: 4,
+    render: (ctx) => (
+      <>
+        <ToolButton
+          label="撤销"
+          title={`撤销 ${hotkeyText('chart.undo')}`}
+          disabled={!ctx.history.undo}
+          onClick={() => ctx.dispatch({ type: 'undo' })}
+        >
+          <Undo2 />
+        </ToolButton>
+        <ToolButton
+          label="重做"
+          title={`重做 ${hotkeyText('chart.redo')}`}
+          disabled={!ctx.history.redo}
+          onClick={() => ctx.dispatch({ type: 'redo' })}
+        >
+          <Redo2 />
+        </ToolButton>
+      </>
+    ),
+    menu: (ctx) => ({
+      type: 'submenu',
+      label: '撤销 / 重做',
+      entries: [
+        {
+          type: 'item',
+          label: '撤销',
+          keys: hotkeyKeys('chart.undo'),
+          disabled: !ctx.history.undo,
+          onSelect: () => ctx.dispatch({ type: 'undo' }),
+        },
+        {
+          type: 'item',
+          label: '重做',
+          keys: hotkeyKeys('chart.redo'),
+          disabled: !ctx.history.redo,
+          onSelect: () => ctx.dispatch({ type: 'redo' }),
+        },
+      ],
+    }),
   },
   {
     id: 'mouse',
