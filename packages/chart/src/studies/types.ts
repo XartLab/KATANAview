@@ -115,6 +115,11 @@ export type MarkCell = { index: number; price: number; color: string; side?: 'bi
  * 什么图型都画（画成足迹时跟足迹的行对齐，不然一行是一个最小价位），宽是柱间距减缝。text 写在中间（放不下时缩小字，再放不下不写）。
  */
 export type MarkBox = { index: number; price: number; color: string; rows?: number; text?: string; textColor?: string }
+/**
+ * 斜线段（照 Pine 的 line.new 两点连线，之字转向的腿）：从第 from 根的中线、fromPrice 处到第 to 根的中线、toPrice 处画一条直线，
+ * 两端各自按价格轴换算再连（对数轴上也是屏幕上的直线，不按价格逐根插值）。width 是 CSS 像素。
+ */
+export type MarkSegment = { from: number; fromPrice: number; to: number; toPrice: number; color: string; width: number }
 /** 点（ATAS 指标画的圆点、方块）：第 index 根的中线、price 处，再往下挪 offset 像素（负的往上）。size 是直径（CSS 像素）。 */
 export type MarkDot = {
   index: number
@@ -183,11 +188,12 @@ export type MarkShape = {
   textColor?: string
 }
 /**
- * 指标在主图上的标注：水平线、价格区间块、贴着右边的水平线、价位格子、数框、点、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
+ * 指标在主图上的标注：水平线、斜线段、价格区间块、贴着右边的水平线、价位格子、数框、点、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
  * 按序号，null 不涂）。不管指标自己画在哪一格，标注都画在主图上（价格就是主图的价格），不参与价格轴的自动缩放。
  */
 export type StudyMarks = {
   lines?: MarkLine[]
+  segments?: MarkSegment[]
   rects?: MarkRect[]
   edges?: MarkEdge[]
   cells?: MarkCell[]

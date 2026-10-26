@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatVolume } from '../model/format'
-import type { MarkCell, MarkShape, StudyMarks } from '../studies/types'
+import type { MarkCell, MarkSegment, MarkShape, StudyMarks } from '../studies/types'
 import { fontSize, px, scaleFont, type Ctx } from './canvas'
 import { footprintGroup, footprintTick } from './footprint'
 import type { Frame } from './frame'
@@ -11,6 +11,7 @@ import type { Frame } from './frame'
 //   框里的字照 ATAS 失衡比率的 GetFittingFont：放不下就缩小，小到 6px 还放不下就不写。
 // - 水平线：从起点那根的中线画到终点那根的中线，没有终点画到图的右边；线宽按 CSS 像素。有字时字写在线上方、用线的颜色，
 //   贴着起点左对齐或贴着终点右对齐（照 TradingView 枢轴点的标签）。
+// - 斜线段（Pine 的 line.new，之字转向的腿）：两端各自按价格轴换算再连直线，对数轴上也是直的；首尾相接、同色同宽的连成一条路径。
 // - 价格区间块（照 TradingView 缺口指标）：画在 K 线下面（drawRects，主图层在画 K 线之前调），从起点那根的中线到终点那根的中线。
 // - 贴着右边的水平线（照 ATAS MaxLevels）：从图的右边往左画定长，字在线上方右对齐。
 // - 点：圆点或方块，可以往上下挪几个像素（ATAS 的背离点在 K 线高低外 10px）。
@@ -89,6 +90,32 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
         top - Math.round(dpr),
       )
     }
+    // 首尾相接、同色同宽的几段连成一条路径（拐角是圆的，跟线类指标一样）。
+    let tail: MarkSegment | null = null
+    for (const segment of marks.segments ?? []) {
+      if (Math.max(segment.from, segment.to) < extent.from - 1 || Math.min(segment.from, segment.to) > extent.to + 1) {
+        if (tail) ctx.stroke()
+        tail = null
+        continue
+      }
+      const joined =
+        tail !== null &&
+        tail.to === segment.from &&
+        tail.toPrice === segment.fromPrice &&
+        tail.color === segment.color &&
+        tail.width === segment.width
+      if (!joined) {
+        if (tail) ctx.stroke()
+        ctx.strokeStyle = segment.color
+        ctx.lineWidth = segment.width * dpr
+        ctx.lineJoin = 'round'
+        ctx.beginPath()
+        ctx.moveTo(time.xOf(segment.from) * dpr, y(segment.fromPrice))
+      }
+      ctx.lineTo(time.xOf(segment.to) * dpr, y(segment.toPrice))
+      tail = segment
+    }
+    if (tail) ctx.stroke()
     for (const edge of marks.edges ?? []) {
       const right = px(paneWidth, dpr)
       const left = Math.max(0, px(paneWidth - edge.length, dpr))

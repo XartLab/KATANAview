@@ -194,6 +194,36 @@ describe('主图标注（指标的 marks）', () => {
     expect(b.args[0] + b.args[2]).toBe(400)
   })
 
+  it('斜线段：两端各自按价格轴换算后连直线，对数轴上也是直的；首尾相接、同色同宽的几段连成一条路径', () => {
+    const { ctx, calls } = recorder()
+    const f = frame({ priceScale: { mode: 'log' } })
+    f.price.autoFit(90, 410, 100)
+    drawMarks(
+      ctx,
+      f,
+      [
+        {
+          segments: [
+            { from: 0, fromPrice: 100, to: 2, toPrice: 400, color: 'blue', width: 2 },
+            { from: 2, fromPrice: 400, to: 3, toPrice: 200, color: 'blue', width: 2 },
+          ],
+        },
+      ],
+      extent,
+    )
+    const path = calls.filter((call) => ['moveTo', 'lineTo', 'stroke'].includes(call.op))
+    const y = (price: number) => f.price.yOf(price)
+    expect(path.map((call) => [call.op, ...call.args])).toEqual([
+      ['moveTo', f.time.xOf(0), y(100)],
+      ['lineTo', f.time.xOf(2), y(400)],
+      ['lineTo', f.time.xOf(3), y(200)],
+      ['stroke'],
+    ])
+    // 屏幕上的直线：100 到 400 这一段画面上的中点是 200（对数轴上等比的中点），不是按价格插值的 250
+    expect((y(100) + y(400)) / 2).toBeCloseTo(y(200), 6)
+    expect(Math.abs((y(100) + y(400)) / 2 - y(250))).toBeGreaterThan(5)
+  })
+
   it('点：在那根的中线、价格处再挪几个像素；K 线涂色后挂的盖前面的', () => {
     const { ctx, calls } = recorder()
     const f = frame()

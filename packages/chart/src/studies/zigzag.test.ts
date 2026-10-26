@@ -22,25 +22,14 @@ const run = (inputs: StudyInputs = {}) => {
 
 describe('之字转向 ZigZag', () => {
   it('枢轴腿 4（左右各 2 根）、偏离 5%：拐点在第 5 根高点、第 10 根低点、第 15 根高点，最后延伸到最后一根的低点', () => {
-    const plot = run().plots[0]
-    const turns = plot.values.flatMap((value, index) => {
-      const prev = plot.values[index - 1]
-      const next = plot.values[index + 1]
-      if (value === null || prev === null || prev === undefined || next === null || next === undefined) return []
-      return (value - prev) * (next - value) < 0 ? [[index, value]] : []
-    })
-    expect(turns).toEqual([
-      [10, 99],
-      [15, 121],
+    const output = run()
+    // 每条腿是两个端点之间的一段直线（画的时候两端各自按价格轴换算，对数轴上也是直的），不按价格逐根插值成线
+    expect(output.plots).toEqual([])
+    expect(output.marks!.segments!).toEqual([
+      { from: 5, fromPrice: 121, to: 10, toPrice: 99, color: '#2962ff', width: 2 },
+      { from: 10, fromPrice: 99, to: 15, toPrice: 121, color: '#2962ff', width: 2 },
+      { from: 15, fromPrice: 121, to: 17, toPrice: 115, color: '#2962ff', width: 2 },
     ])
-    expect(plot.values[5]).toBe(121)
-    // 拐点之间是直线：第 5 根 121 到第 10 根 99，每根降 4.4
-    expect(plot.values[7]).toBeCloseTo(121 - 2 * 4.4, 9)
-    // 最后一段延伸到最后一根（第 17 根）的低点 115
-    expect(plot.values[17]).toBe(115)
-    // 第一个拐点之前空着
-    expect(plot.values.slice(0, 5).every((value) => value === null)).toBe(true)
-    expect(plot).toMatchObject({ kind: 'line', color: '#2962ff', width: 2 })
   })
 
   it('标签：高点上方绿字、低点下方红字，写反转价与变化，不要底色', () => {
@@ -55,7 +44,6 @@ describe('之字转向 ZigZag', () => {
   })
 
   it('偏离阈值大于摆幅时没有反转：只有一个拐点；不延伸时最后一段不画', () => {
-    const plot = run({ deviation: 30, extendLast: false }).plots[0]
-    expect(plot.values.filter((value) => value !== null)).toHaveLength(1)
+    expect(run({ deviation: 30, extendLast: false }).marks?.segments ?? []).toEqual([])
   })
 })
