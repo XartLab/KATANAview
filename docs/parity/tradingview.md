@@ -13,14 +13,14 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 148 | 18 | 118 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 8 | 81 | 48 | 2 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 15 | 82 | 40 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 31 | 11 | 3 | 19 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 44 | 18 | 23 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 13 | 12 | 29 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **297** | **161** | **245** | **121** | **2** |
+| **合计** | **826** | **304** | **162** | **237** | **121** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -640,15 +640,15 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 121 | Settings → Text | 文字页（圆、椭圆、区间工具、通道都能加文字） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000710744-how-to-add-text-to-channel-drawing-tools/ |
 | 122 | Settings → Coordinates | 坐标页（用 K线序号加价格精确定位每个点） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000518158-fibonacci-retracement-drawing-tool/ |
 | 123 | Settings → Visibility | 按周期显示（选择在哪些周期上显示） | 没有 | — | [#692] | https://www.tradingview.com/support/solutions/43000484410-how-to-set-drawing-visibility-on-different-intervals/ |
-| 124 | Floating drawing toolbar | 浮动编辑条（选中后出现；可批量改颜色、线宽、边框、图层顺序、字体颜色） | 没有 | — | [#693] | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
+| 124 | Floating drawing toolbar | 浮动编辑条（选中后出现；可批量改颜色、线宽、边框、图层顺序、字体颜色） | 有 | 选中画图后绘图区上方浮出编辑条（颜色、线宽、线型、字号、锁定、隐藏、删除、设置、模板；可拖开）；多选时照样出现，颜色、线宽、线型、字号一次改全部；图层顺序在右键「层次」 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
 | 125 | Drawing templates | 画图模板（保存样式；一次套用到多个同类工具（库：只有 Trading Platform 有）） | 没有 | — | [#694] | https://www.tradingview.com/support/solutions/43000677801-how-to-apply-a-template-to-several-tools-of-the-same-type-at-once/ |
-| 126 | Multi-select | 多选（Ctrl/Cmd 逐个点，或按住拖框选） | 没有 | — | [#693] | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
-| 127 | Change color of multiple tools | 批量改色 | 没有 | — | [#693] | https://www.tradingview.com/support/solutions/43000677803-how-to-change-the-color-of-multiple-tools-at-once/ |
-| 128 | Clone | 克隆（按住 Ctrl/Cmd 拖动选中的画图） | 没有 | — | [#693] | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
-| 129 | Visual Order | 图层顺序（右键 → Visual Order；对象树里也能调） | 没有 | — | [#693] | https://www.tradingview.com/support/solutions/43000474299/ |
-| 130 | Lock (single drawing) | 锁定单个画图（库 action `lineToggleLock`） | 没有 | — | [#693] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
-| 131 | Hide (single drawing) | 隐藏单个画图（库 action `lineHide`） | 没有 | — | [#693] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
-| 132 | Delete by middle-click | 中键删除（在画图上点鼠标中键） | 没有 | — | [#693] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
+| 126 | Multi-select | 多选（Ctrl/Cmd 逐个点，或按住拖框选） | 有 | Ctrl / Cmd 或 Shift 逐个点加选减选；按住 Ctrl / Cmd 在空白处拖框，框住的加进选中；多选整组拖、删、锁定、隐藏 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
+| 127 | Change color of multiple tools | 批量改色 | 有 | 多选后从编辑条改线条、背景、文字颜色，作用在每个选中的画图（线宽、线型也一样） | — | https://www.tradingview.com/support/solutions/43000677803-how-to-change-the-color-of-multiple-tools-at-once/ |
+| 128 | Clone | 克隆（按住 Ctrl/Cmd 拖动选中的画图） | 有 | 按住 Ctrl / Cmd 拖动选中的画图留一份复制；另有 Ctrl+D 与右键「克隆」 | — | https://www.tradingview.com/chart/TWTR/YrvR5uJH-5-Tips-For-Faster-Charting/ |
+| 129 | Visual Order | 图层顺序（右键 → Visual Order；对象树里也能调） | 部分 | 右键「层次」：置于顶层 / 底层、上移 / 下移一层（多选一起挪）；对象树里还不能调 | [#896] | https://www.tradingview.com/support/solutions/43000474299/ |
+| 130 | Lock (single drawing) | 锁定单个画图（库 action `lineToggleLock`） | 有 | 编辑条、右键菜单、对象树都能锁定 / 解锁单个画图；锁定的不能拖、不能删 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
+| 131 | Hide (single drawing) | 隐藏单个画图（库 action `lineHide`） | 有 | 编辑条、右键菜单、对象树都能隐藏 / 显示单个画图 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
+| 132 | Delete by middle-click | 中键删除（在画图上点鼠标中键） | 有 | 鼠标中键点在画图上删掉它（只删点中的那个；锁定的不删） | — | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 133 | Delete one Fib level | 删除单个斐波那契层级（Ctrl/Cmd 加中键点该层级） | 没有 | — | [#692] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
 | 134 | Add alert on drawing | 在画图上设警报（线：Crossing / Crossing up / down / Greater / Less；通道：Entering / Exiting / Inside / Outside channel；矩形：Entering / Exiting / Inside / Outside rectangle；Anchored VWAP；Fib retracement；Trend-based fib extension） | 没有 | — | [#695] | https://www.tradingview.com/support/solutions/43000763315-getting-started-with-technical-alerts/ |
 | 135 | Object tree groups | 对象树分组（多选后 Create group；可命名、排序、批量改属性、整组显隐） | 没有 | 对象树「绘图」一节逐个列出绘图，还不能多选、分组 | [#896] | https://www.tradingview.com/blog/en/new-object-tree-15090/ |
