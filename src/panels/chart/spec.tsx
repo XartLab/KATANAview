@@ -792,6 +792,17 @@ const fields: FieldSpec[] = [
     tip: '成交箭头旁写「数量 @ 价」（照 TradingView 的 Trading → Execution labels）。关了「成交标记」时没有箭头，也就没有标签。',
   },
   {
+    key: 'tradesAccount',
+    label: '成交与委托账户',
+    tab: 'trading',
+    type: 'enum',
+    default: 'all',
+    options: [['all', '全部账户']],
+    accounts: true,
+    accepts: (value) => value.length > 0 && value.length <= 80,
+    tip: '平时图上画哪些账户的成交箭头和挂单（挂单只读，不能拖、不能撤）：全部账户，或只看一个。回放交易中只画回放账户的，不看这一项。',
+  },
+  {
     key: 'positionPnl',
     label: '持仓盈亏显示',
     tab: 'trading',
