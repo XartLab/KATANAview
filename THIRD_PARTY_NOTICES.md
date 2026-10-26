@@ -71,7 +71,7 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   `toolbar-groups.ts` and `palette.ts` are copied (imports changed); the tool groups, sections and order of `drawings.ts` are taken from `src/data/drawing-toolbar.ts` (names translated, icons replaced); `SelectedToolbar.tsx`, `DrawingStylePopovers.tsx`,
   `ColorPanel.tsx`, `LineEndSelect.tsx` and `templates.ts` are rewritten from SolidJS to React on this project's own
   components and storage, and so are the inline text editor, the table cell editor and the image dialog
-  (`DrawingTextEdit.tsx`, `DrawingTableEdit.tsx`, `DrawingImageDialog.tsx`, `drawing-images.ts`, `drawing-text.ts`). Each file names its upstream path in its header (`SPDX-License-Identifier: AGPL-3.0-only AND
+  (`DrawingTextEdit.tsx`, `DrawingTableEdit.tsx`, `DrawingImageDialog.tsx`, `drawing-images.ts`, `drawing-text.ts`). The drawing settings dialog is the same: `drawing-settings/kind-config.ts` is copied from `src/window/drawings/settings/` (imports changed), and `DrawingSettingsDialog.tsx` with the other files in `drawing-settings/` are rewritten from SolidJS to React. Each file names its upstream path in its header (`SPDX-License-Identifier: AGPL-3.0-only AND
   MIT`). OpenTrader's CSS is not used. The full license text:
 
   ```text

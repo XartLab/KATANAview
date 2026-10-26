@@ -7,7 +7,7 @@
 // 2. 弹层、菜单、按钮用 src/ui 与 base-ui 的件，外观是我们的（panel.css 的 kc-edit-*）；
 // 3. 存储：位置、自定义颜色走个人偏好；改样式走绘图层的 patchStyle，存档与对象树一致；
 // 4. 模板菜单（保存、套用、恢复默认、删除）照 OpenTrader，见 TemplatesMenu；
-// 5. 不做的：告警入口、同步模式、多选批量改（#1035 不做）；设置、克隆、复制、层次、锚定、表格插列行属于 T3、T5、T6；
+// 5. 不做的：告警入口、同步模式、多选批量改（#1035 不做）；克隆、复制、层次、锚定、表格插列行属于 T3、T6（设置的齿轮是 T5 加的）；
 // 6. 更多菜单只放现有的操作：锁定、隐藏、删除、对象树；锁定的绘图不能删（跟 Delete 键、对象树一致），OpenTrader 允许。
 
 import { Menu } from '@base-ui/react/menu'
@@ -25,6 +25,7 @@ import {
   LockOpen,
   PaintBucket,
   PenLine,
+  Settings,
   Trash2,
 } from 'lucide-react'
 import { useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
@@ -277,6 +278,15 @@ function Bar({ ctx, drawing }: { ctx: PanelContext; drawing: Drawing }) {
       )}
 
       <span className="kc-edit-sep" aria-hidden="true" />
+      <button
+        type="button"
+        className="kc-rail-tool"
+        aria-label={t`设置`}
+        title={t`设置`}
+        onClick={() => ctx.openPanelDialog('drawingSettings', { id: drawing.id })}
+      >
+        <Settings />
+      </button>
       <button
         type="button"
         className="kc-rail-tool"

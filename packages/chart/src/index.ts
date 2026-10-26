@@ -109,6 +109,9 @@ export {
 export { parseDrawings } from './drawings/serialize'
 export { applyOpacity, hexToRgb, parseColor } from './drawings/color'
 export {
+  defaultStyleFor,
+  ELLIOTT_DEFAULT_DEGREE,
+  ELLIOTT_DEGREE_NAMES,
   factoryStyleFor,
   FIB_CIRCLE_LEVEL_DEFAULTS,
   FIB_LEVEL_DEFAULTS,
@@ -122,6 +125,7 @@ export {
   GANN_FAN_DEFAULTS,
   GANN_FAN_LEVEL_DEFAULTS,
   GANN_LEVEL_DEFAULTS,
+  GHOST_CANDLE_DEFAULTS,
   OVERLAY_SPECS,
   PARALLEL_CHANNEL_LEVEL_DEFAULTS,
   PITCHFAN_LEVEL_DEFAULTS,
@@ -133,8 +137,35 @@ export {
   SPEED_FAN_LEVEL_DEFAULTS,
   TREND_FIB_TIME_LEVEL_DEFAULTS,
   TREND_FIB_TIME_TREND_DEFAULT,
+  volumeProfileStyle,
+  VWAP_BAND_DEFAULTS,
 } from './drawings/specs'
-export type { Drawing, DrawingKind, DrawingStyle, GannLine, LevelDef } from './drawings/types'
+export { vwapBandLine } from './drawings/kinds/data-series'
+export {
+  levelFromPrice,
+  POSITION_DEFAULTS,
+  POSITION_STATS,
+  positionLevels,
+  positionRiskSize,
+  positionStatOn,
+} from './drawings/kinds/position'
+export { DEFAULT_VISIBILITY } from './drawings/types'
+export type { Coords } from './drawings/coords'
+export type {
+  DataPoint,
+  Drawing,
+  DrawingKind,
+  DrawingStyle,
+  GannLine,
+  GannRatioLine,
+  GhostCandleStyle,
+  IntervalVisibility,
+  LevelDef,
+  PositionStatKey,
+  RegressionLine,
+  UnitVisibility,
+  VolumeProfileStyle,
+} from './drawings/types'
 export { cacheImage, setImageReader, type LoadedImage } from './drawings/kinds/images'
 export { tableNextCell, type TableCellRef, type TableUi } from './drawings/kinds/table'
 export type { NewDrawing } from './drawings/types'

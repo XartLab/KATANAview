@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { DrawingKind } from '@katanaview/chart'
 import { OVERLAY_SPECS } from '../packages/chart/src/drawings/specs'
 import { DRAWING_GROUPS, MEASURE_GROUP } from '../src/panels/chart/drawings'
-import { near, openChart, scan, steady } from './chart-pixels'
+import { change, near, openChart, scan, steady } from './chart-pixels'
 
 // 绘图工具（#156）：绘图栏拿起工具，在图上单击落点画出来；选中后 Delete 删掉，Esc 放下工具。
 // 绘图的默认颜色是 TradingView 出厂的蓝（#2962ff），画在主层画布上；K 线、网格、坐标轴都不是这个颜色。
@@ -474,10 +474,10 @@ test('chart-drawing-edit-bar-drag', async ({ page }) => {
   const handle = (await grip.boundingBox())!
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
   await page.mouse.down()
-  await page.mouse.move(handle.x + handle.width / 2 - 120, handle.y + handle.height / 2 + 90, { steps: 6 })
+  await page.mouse.move(handle.x + handle.width / 2 - 100, handle.y + handle.height / 2 + 90, { steps: 6 })
   await page.mouse.up()
   const after = (await editBar(page).boundingBox())!
-  expect(Math.round(before.x - after.x)).toBe(120)
+  expect(Math.round(before.x - after.x)).toBe(100)
   expect(Math.round(after.y - before.y)).toBe(90)
 
   // 位置记在偏好里，换一条线选中，编辑条还在拖到的地方。
@@ -519,4 +519,106 @@ test('chart-drawing-edit-bar-template', async ({ page }) => {
   await steady(page)
   expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
   expect((await scan(page, 0, whole, RED)).hits).toBe(0)
+})
+
+// 画图设置窗（#1040，照 OpenTrader 的 SettingsDialog）：双击绘图、编辑条齿轮、对象树三处能打开；
+// 样式页的斐波那契档位勾、坐标页的价格、可见性页的按周期显示，都要改到画布上的像素。
+
+const settingsDialog = (page: Page) => page.getByRole('dialog', { name: '趋势线' })
+
+async function drawFib(page: Page) {
+  await page
+    .getByRole('button', { name: /^斐波那契：|^斐波那契/ })
+    .first()
+    .hover()
+  await page.getByRole('menuitem', { name: /^斐波那契回撤(\s|$)/ }).click()
+  await plotClick(page, 150, 280)
+  await plotClick(page, 450, 100)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+}
+
+test('chart-drawing-settings-open', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 })
+  await openChart(page, { showDrawingRail: true })
+  await drawTrendLine(page)
+
+  // 编辑条的齿轮。
+  await editBar(page).getByRole('button', { name: '设置', exact: true }).click()
+  await expect(settingsDialog(page)).toBeVisible()
+  await expect(settingsDialog(page).getByRole('tab')).toHaveText(['样式', '文字', '坐标', '可见性'])
+  await page.keyboard.press('Escape')
+  await expect(settingsDialog(page)).toHaveCount(0)
+
+  // 双击线本身。
+  const box = (await page.locator('.kc-live-chart').boundingBox())!
+  await page.mouse.dblclick(box.x + 300, box.y + 185)
+  await expect(settingsDialog(page)).toBeVisible()
+  await page.getByRole('button', { name: '确定', exact: true }).click()
+  await expect(settingsDialog(page)).toHaveCount(0)
+
+  // 对象树里这一项的「设置」。
+  await page.mouse.click(box.x + 520, box.y + 40, { button: 'right' })
+  await page.getByRole('menuitem', { name: '对象树…' }).click()
+  const tree = page.getByRole('dialog', { name: '对象树' })
+  await tree.getByRole('button', { name: '设置', exact: true }).click()
+  await expect(settingsDialog(page)).toBeVisible()
+})
+
+test('chart-drawing-settings-fib-level', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 })
+  await openChart(page, { showDrawingRail: true })
+  await drawFib(page)
+  await editBar(page).getByRole('button', { name: '设置', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: '斐波那契回撤' })
+  await expect(dialog.getByRole('checkbox', { name: '档位 0.618', exact: true })).toBeChecked()
+
+  // 关掉 0.618 这一档：画布上这条档位线的像素没了。
+  await remember(page, { x0: 100, y0: 60, x1: 520, y1: 320 })
+  await dialog.getByRole('checkbox', { name: '档位 0.618', exact: true }).click()
+  await steady(page)
+  expect(await changed(page)).toBeGreaterThan(100)
+
+  // 再勾上，回到原样。
+  await dialog.getByRole('checkbox', { name: '档位 0.618', exact: true }).click()
+  await steady(page)
+  expect(await changed(page)).toBe(0)
+})
+
+test('chart-drawing-settings-coordinates', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 })
+  await openChart(page, { showDrawingRail: true })
+  await drawTrendLine(page)
+  await editBar(page).getByRole('button', { name: '设置', exact: true }).click()
+  const dialog = settingsDialog(page)
+  await dialog.getByRole('tab', { name: '坐标', exact: true }).click()
+
+  // 第 2 点的价格抬高一截：线的终点上移，原来的位置空了。
+  const price = dialog.getByRole('textbox', { name: '第 2 点的价格', exact: true })
+  const before = Number(await price.inputValue())
+  expect(before).toBeGreaterThan(0)
+  expect((await scan(page, 0, { x0: 420, y0: 110, x1: 460, y1: 130 }, BLUE)).hits).toBeGreaterThan(0)
+  await price.fill(String(before * 1.02))
+  await price.press('Enter')
+  await steady(page)
+  expect(Number(await price.inputValue())).toBeCloseTo(before * 1.02, 0)
+  expect((await scan(page, 0, { x0: 420, y0: 110, x1: 460, y1: 130 }, BLUE)).hits).toBe(0)
+})
+
+test('chart-drawing-settings-visibility', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 700 })
+  await openChart(page, { showDrawingRail: true, timeframe: 'M5' })
+  await drawTrendLine(page)
+  expect((await scan(page, 0, around, BLUE)).hits).toBeGreaterThan(0)
+  await editBar(page).getByRole('button', { name: '设置', exact: true }).click()
+  const dialog = settingsDialog(page)
+  await dialog.getByRole('tab', { name: '可见性', exact: true }).click()
+
+  // 「分钟」不勾：5 分钟图上这条线隐藏；换成 1 小时图它又显示。
+  await dialog.getByRole('checkbox', { name: '分钟', exact: true }).click()
+  await steady(page)
+  expect((await scan(page, 0, whole, BLUE)).hits).toBe(0)
+  await page.getByRole('button', { name: '确定', exact: true }).click()
+  await change(page, { timeframe: 'H1' })
+  // 线钉在时间和价格上，换了周期位置会变：数整张图。
+  expect((await scan(page, 0, whole, BLUE)).hits).toBeGreaterThan(0)
 })

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { Eye, EyeOff, Lock, LockOpen, X } from 'lucide-react'
+import { Eye, EyeOff, Lock, LockOpen, Settings, X } from 'lucide-react'
 import { IconButton } from '../../ui/IconButton'
 import type { ChartObjectRow, ChartObjectSection, ObjectTreeHandlers } from './chart-objects'
 
@@ -42,7 +42,14 @@ export function ObjectTreeList({ rows, ...handlers }: { rows: readonly ChartObje
   )
 }
 
-function ObjectRow({ row, onHidden, onLocked, onRemove, onSelect }: { row: ChartObjectRow } & ObjectTreeHandlers) {
+function ObjectRow({
+  row,
+  onHidden,
+  onLocked,
+  onRemove,
+  onSelect,
+  onSettings,
+}: { row: ChartObjectRow } & ObjectTreeHandlers) {
   const { t } = useLingui()
   const source = row.section === 'source'
   const drawing = row.section === 'drawing'
@@ -56,6 +63,11 @@ function ObjectRow({ row, onHidden, onLocked, onRemove, onSelect }: { row: Chart
         <span className="kc-object-name">{row.name}</span>
       )}
       <small>{row.note}</small>
+      {drawing && onSettings && (
+        <IconButton label={t`设置`} onClick={() => onSettings(row)}>
+          <Settings />
+        </IconButton>
+      )}
       {drawing && (
         <IconButton label={row.locked ? t`解锁` : t`锁定`} aria-pressed={row.locked} onClick={() => onLocked(row)}>
           {row.locked ? <Lock /> : <LockOpen />}
