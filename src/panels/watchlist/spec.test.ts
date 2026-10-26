@@ -50,6 +50,8 @@ describe('自选的面板契约', () => {
       assetClass: 'all',
       venue: 'all',
       product: 'all',
+      hot: '',
+      hotVenues: '',
     })
     expect(watchlistSpec.tabs.map(([id]) => id)).toEqual(['table'])
     expect(watchlistSpec.fields.filter((field) => field.tab === 'view').map((field) => field.key)).toEqual([
@@ -57,6 +59,8 @@ describe('自选的面板契约', () => {
       'list',
       'assetClass',
       'venue',
+      'hot',
+      'hotVenues',
       'product',
     ])
   })
@@ -65,6 +69,7 @@ describe('自选的面板契约', () => {
     expect(watchlistSpec.tools?.map((tool) => tool.id)).toEqual([
       'group',
       'list',
+      'hot',
       'assetClass',
       'venue',
       'product',
@@ -107,5 +112,26 @@ describe('自选的面板契约', () => {
       '期货',
       '期权',
     ])
+  })
+
+  it('「热门榜」在工具条上打开对话框；显示着热门榜时筛选和添加品种不出现（榜是只读的）', () => {
+    const { ctx } = fakeCtx()
+    const opened: string[] = []
+    ;(ctx as { openPanelDialog: (name: string) => void }).openPanelDialog = (name) => opened.push(name)
+    const entry = watchlistSpec.tools!.find((tool) => tool.id === 'hot')!.menu!(ctx) as Extract<
+      MenuEntry,
+      { type: 'item' }
+    >
+    entry.onSelect()
+    expect(opened).toEqual(['hot'])
+    expect(Object.keys(watchlistSpec.dialogs ?? {})).toEqual(['lists', 'hot'])
+    const available = (id: string, settings: Record<string, string>) =>
+      watchlistSpec.tools!.find((tool) => tool.id === id)!.available?.(fakeCtx(settings).ctx) ?? true
+    for (const id of ['assetClass', 'venue', 'product', 'add']) {
+      expect(available(id, {})).toBe(true)
+      expect(available(id, { hot: 'cn:gain' })).toBe(false)
+    }
+    // 认不得的值当没选：还是自选列表。
+    expect(available('add', { hot: 'cn:nope' })).toBe(true)
   })
 })
