@@ -65,5 +65,4 @@ test('chart-cumulative-daily-volume', async ({ page }) => {
   expect(result.ratio).toBeGreaterThan(20)
   expect(result.tallAfter).toBe(false)
   expect(result.shortAfter).toBe(true)
-  await page.screenshot({ path: '.scratchpad/612-after.png' })
 })
