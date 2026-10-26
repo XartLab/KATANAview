@@ -134,6 +134,7 @@ import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
+import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
 export const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
@@ -194,6 +195,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     replayTemplates: [],
     scripts: [],
     drawingTools: EMPTY_DRAWING_TOOLS,
+    screens: [],
   }
   try {
     const value = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Partial<Prefs>
@@ -223,6 +225,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       scripts: decodeSavedScripts(value.scripts),
       drawingTools: decodeDrawingTools(value.drawingTools),
+      screens: decodeScreens(value.screens),
     }
   } catch {
     return empty
@@ -1013,6 +1016,13 @@ export function createConsoleController(
       const result = applyScriptLibraryAction(prefs.scripts, action, () => `s-${crypto.randomUUID().slice(0, 8)}`)
       if (!result.ok) return fail(result.message)
       commitPrefs({ ...prefs, scripts: result.list })
+      return result.id ? { ok: true, id: result.id } : ok()
+    },
+    screenAction: (action: ScreenAction): ActionResult => {
+      const prefs = freshPrefs()
+      const result = applyScreenAction(prefs.screens, action, () => `scr-${crypto.randomUUID().slice(0, 8)}`)
+      if (!result.ok) return fail(result.message)
+      commitPrefs({ ...prefs, screens: result.list })
       return result.id ? { ok: true, id: result.id } : ok()
     },
     toggleTimeframeFold: (section: string) => {
