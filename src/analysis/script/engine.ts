@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import asc from 'assemblyscript/asc'
-import { BAR_FIELDS } from './protocol'
+import { BAR_FIELDS, MAX_OBJECTS, type ObjectKind, type ScriptObject } from './protocol'
 
 // 指标脚本的编译与运行（决策记录 0036），跑在专用 Worker 里（单测在 Node 里直接调）。
 // - 编译：AssemblyScript（Apache-2.0，https://github.com/AssemblyScript/assemblyscript ）编译成 WASM。
-//   `out(slot, value)` 与 `input(index)` 由一个全局的库文件声明成 `katana.out`、`katana.input` 导入，脚本直接调（用到才导入）；
-//   不要 abort（`--use abort=`），所以合法的模块只导入这两个函数。
+//   `out(slot, value)`、`input(index)` 与画跨根对象的 `seg`、`rect`、`stop`、`remove`（#1315）由一个全局的库文件声明成 `katana.*` 导入，
+//   脚本直接调（用到才导入）；不要 abort（`--use abort=`），所以合法的模块只导入这六个函数。
 //   运行时用 stub（只分配不回收，脚本一次运行完就扔）；内存最多 64 页 = 4 MiB（同 OpenMarket wrun）。
-// - 运行：每次新建一个实例（状态从零开始），先调 onStart（有的话），再从最早一根起逐根调 onBar；没写的槽是 NaN。
+// - 运行：每次新建一个实例（状态从零开始），先调 onStart（有的话），再从最早一根起逐根调 onBar；没写的槽是 NaN；对象表每次运行开始时是空的。
 // 模块要别的导入（Math.random 的 env.seed、trace…）一律不实例化：脚本只碰得到递进去的 K 线和输出槽，算出来的东西也可复现。
 
 const LIBRARY =
   `@global @external("katana", "out") export declare function out(slot: i32, value: f64): void\n` +
-  `@global @external("katana", "input") export declare function input(index: i32): f64\n`
+  `@global @external("katana", "input") export declare function input(index: i32): f64\n` +
+  `@global @external("katana", "seg") export declare function seg(kind: i32, id: i32, fromAgo: i32, fromPrice: f64, toAgo: i32, toPrice: f64): void\n` +
+  `@global @external("katana", "rect") export declare function rect(kind: i32, id: i32, fromAgo: i32, top: f64, bottom: f64): void\n` +
+  `@global @external("katana", "stop") export declare function stop(kind: i32, id: i32, ago: i32): void\n` +
+  `@global @external("katana", "remove") export declare function remove(kind: i32, id: i32): void\n`
 const FLAGS = [
   'script.ts',
   '--lib',
@@ -70,12 +74,12 @@ export async function compileScript(source: string): Promise<CompileResult> {
   return check ? { ok: false, error: check } : { ok: true, module }
 }
 
-const ALLOWED = new Set(['out', 'input'])
+const ALLOWED_IMPORTS: ReadonlySet<string> = new Set(['out', 'input', 'seg', 'rect', 'stop', 'remove'])
 
-/** 模块只许导入 katana.out、katana.input，必须导出 onBar；不合规时返回原因。 */
+/** 模块只许导入 katana 的 out、input、seg、rect、stop、remove，必须导出 onBar；不合规时返回原因。 */
 export function checkModule(module: WebAssembly.Module): string | null {
   const extra = WebAssembly.Module.imports(module).filter(
-    (item) => !(item.module === 'katana' && ALLOWED.has(item.name)),
+    (item) => !(item.module === 'katana' && ALLOWED_IMPORTS.has(item.name)),
   )
   if (extra.length > 0) return `not allowed: ${extra.map((item) => `${item.module}.${item.name}`).join(', ')}`
   const exports = WebAssembly.Module.exports(module)
@@ -83,29 +87,71 @@ export function checkModule(module: WebAssembly.Module): string | null {
   return null
 }
 
-/** 跑一遍：bars 每根 BAR_FIELDS 格，inputs 是参数的值（声明的先后，`input(i)` 读第 i 个，越界读到 NaN）；返回每个槽一列，长度等于根数。 */
+export type RunOutput = {
+  /** 每个输出槽一列，长度等于根数。 */
+  outputs: Float64Array[]
+  /** 每个 kind 一组对象，按建的先后；长度等于 kinds 的长度。 */
+  objects: ScriptObject[][]
+}
+
+/**
+ * 跑一遍：bars 每根 BAR_FIELDS 格，inputs 是参数的值（声明的先后，`input(i)` 读第 i 个，越界读到 NaN）；kinds 是声明里各种对象的 kind（`seg(kind, …)` 的 kind 是它的序号）。
+ * 对象的规矩（决策记录 0036 的修订）：同一个 (kind, id) 再调 seg / rect 是改（几何整个换掉、stop 清掉）；`ago` 是往回几根（0 是正在算的这一根），
+ * 换算成序号 = 当前根 − ago，小于 0 的按 0；ago 为负、kind 越界、kind 不是 seg / rect 对应的那一种、价格不是有限数的调用直接忽略；
+ * 每个 kind 同时最多 MAX_OBJECTS 个，超了删最早建的那个。
+ */
 export function runScript(
   module: WebAssembly.Module,
   bars: Float64Array,
   slots: number,
   inputs: Float64Array = new Float64Array(0),
-): Float64Array[] {
+  kinds: readonly ObjectKind[] = [],
+): RunOutput {
   const count = Math.floor(bars.length / BAR_FIELDS)
   const outputs = Array.from({ length: slots }, () => new Float64Array(count).fill(Number.NaN))
+  // Map 保持建的先后：改已有的 id 不挪位置，超限时删第一个就是最早建的。
+  const tables = kinds.map(() => new Map<number, ScriptObject>())
   let index = 0
+  const barAt = (ago: number) => (ago >= 0 ? Math.max(0, index - ago) : null)
+  const table = (kind: number, want: ObjectKind) => (kinds[kind] === want ? tables[kind] : undefined)
+  const put = (map: Map<number, ScriptObject>, id: number, object: Omit<ScriptObject, 'id' | 'stop'>) => {
+    const old = map.get(id)
+    if (!old && map.size >= MAX_OBJECTS) map.delete(map.keys().next().value as number)
+    map.set(id, { id, ...object, stop: null })
+  }
   const instance = new WebAssembly.Instance(module, {
     katana: {
       out: (slot: number, value: number) => {
         if (slot >= 0 && slot < slots) outputs[slot][index] = value
       },
-      input: (at: number) => inputs[at] ?? Number.NaN,
+      input: (position: number) => inputs[position] ?? Number.NaN,
+      seg: (kind: number, id: number, fromAgo: number, fromPrice: number, toAgo: number, toPrice: number) => {
+        const map = table(kind, 'segment')
+        const [from, to] = [barAt(fromAgo), barAt(toAgo)]
+        if (!map || from === null || to === null || !Number.isFinite(fromPrice) || !Number.isFinite(toPrice)) return
+        put(map, id, { from, fromPrice, to, toPrice })
+      },
+      rect: (kind: number, id: number, fromAgo: number, top: number, bottom: number) => {
+        const map = table(kind, 'rect')
+        const from = barAt(fromAgo)
+        if (!map || from === null || !Number.isFinite(top) || !Number.isFinite(bottom)) return
+        put(map, id, { from, fromPrice: top, to: from, toPrice: bottom })
+      },
+      stop: (kind: number, id: number, ago: number) => {
+        const object = tables[kind]?.get(id)
+        const to = barAt(ago)
+        if (object && to !== null) object.stop = to
+      },
+      remove: (kind: number, id: number) => {
+        tables[kind]?.delete(id)
+      },
     },
   })
   const exports = instance.exports as { onStart?: () => void; onBar: (...bar: number[]) => void }
   exports.onStart?.()
   for (index = 0; index < count; index++) {
-    const at = index * BAR_FIELDS
-    exports.onBar(bars[at], bars[at + 1], bars[at + 2], bars[at + 3], bars[at + 4], bars[at + 5])
+    const bar = index * BAR_FIELDS
+    exports.onBar(bars[bar], bars[bar + 1], bars[bar + 2], bars[bar + 3], bars[bar + 4], bars[bar + 5])
   }
-  return outputs
+  return { outputs, objects: tables.map((map) => [...map.values()]) }
 }
