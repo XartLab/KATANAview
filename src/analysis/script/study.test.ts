@@ -10,6 +10,7 @@ import {
   ENGULFING_BEAR,
   ENGULFING_BULL,
   ENGULFING_SCRIPT,
+  HEIKIN_ASHI_SCRIPT,
   PIVOT_HIGH,
   PIVOT_LOW,
   PIVOTS_SCRIPT,
@@ -608,5 +609,92 @@ describe('按根背景 background 与 K 线涂色 paint → 引擎', () => {
     expect(studyInputs(sessions).map((input) => input.key)).toEqual(['color_0_0', 'color_0_1', 'color_0_2'])
     const paint = toOutput(parsed(PAINT_SCRIPT), [new Float64Array([0, 1, NaN_])])
     expect(paint.marks?.barColors).toEqual([PAINT_ABOVE, PAINT_BELOW, null])
+  })
+})
+
+describe('K 线输出 candles → 引擎', () => {
+  const NaN_ = Number.NaN
+  const col = (...values: number[]) => new Float64Array(values)
+  const make = (extra: object = {}) =>
+    parsed({
+      title: 't',
+      overlay: false,
+      outputs: [
+        { title: 'C', kind: 'candles', ohlc: [1, 2, 3], ...extra },
+        { title: 'O', kind: 'none' },
+        { title: 'H', kind: 'none' },
+        { title: 'L', kind: 'none' },
+        { title: 'Tag', kind: 'none' },
+      ],
+      source: 'x',
+    })
+  // 收、开、高、低（再加一列给 color_by 的下标）。
+  const columns = [col(12, 11, 13, 10), col(10, 12, 12, 9), col(14, 13, 15, 11), col(8, 9, 11, 8), col(0, 1, 1, 0)]
+
+  it('开高低收对得上：本槽是收，ohlc 指的三个槽是开、高、低；kind 是 candles', () => {
+    const [plot, ...rest] = toOutput(make(), columns).plots
+    expect(rest).toEqual([])
+    expect(plot).toMatchObject({ key: 'o0', title: 'C', kind: 'candles', values: [12, 11, 13, 10] })
+    expect(plot.ohlc).toEqual({ open: [10, 12, 12, 9], high: [14, 13, 15, 11], low: [8, 9, 11, 8] })
+  })
+
+  it('ohlc 里的槽序号照声明取，不是照先后：高低开换个顺序', () => {
+    const [plot] = toOutput(make({ ohlc: [3, 1, 2] }), columns).plots
+    expect(plot.ohlc).toEqual({ open: [8, 9, 11, 8], high: [10, 12, 12, 9], low: [14, 13, 15, 11] })
+  })
+
+  it('某一根四个值（收、开、高、低）缺任何一个，那一根整根是 null（不画）；别的根不受影响', () => {
+    for (const missing of [0, 1, 2, 3]) {
+      const holes = columns.map((values, slot) =>
+        slot === missing ? col(...Array.from(values).map((v, bar) => (bar === 1 ? NaN_ : v))) : values,
+      )
+      const [plot] = toOutput(make(), holes).plots
+      expect(plot.values, `缺槽 ${missing}`).toEqual([12, null, 13, 10])
+      expect(plot.ohlc, `缺槽 ${missing}`).toEqual({
+        open: [10, null, 12, 9],
+        high: [14, null, 15, 11],
+        low: [8, null, 11, 8],
+      })
+    }
+  })
+
+  it('没给 color_by 就不给 colors（引擎按收 ≥ 开用涨跌色）；用作 ohlc 的 none 槽不进输出的 plots', () => {
+    const output = toOutput(make(), columns)
+    expect(output.plots[0].colors).toBeUndefined()
+    expect(output.plots).toHaveLength(1)
+    expect(output.anchors).toBeUndefined()
+  })
+
+  it('给了 color_by：按调色板整根着色，NaN 与越界用 color；调色板的颜色可被图层参数换', () => {
+    const colored = make({ color: '#999999', color_by: 4, colors: ['#ff0000', '#00ff00'] })
+    expect(toOutput(colored, columns).plots[0].colors).toEqual(['#ff0000', '#00ff00', '#00ff00', '#ff0000'])
+    const gaps = [...columns.slice(0, 4), col(NaN_, 7, 1, -3)]
+    expect(toOutput(colored, gaps).plots[0].colors).toEqual(['#999999', '#999999', '#00ff00', '#999999'])
+    const changed = toOutput(colored, columns, { palettes: [['#111111', '#222222']] }).plots[0].colors
+    expect(changed).toEqual(['#111111', '#222222', '#222222', '#111111'])
+  })
+
+  it('offset 照样生效（引擎 Plot 的 offset）；0 不写', () => {
+    expect(toOutput(make({ offset: 2 }), columns).plots[0].offset).toBe(2)
+    expect(toOutput(make(), columns).plots[0].offset).toBeUndefined()
+  })
+
+  it('样式页没有 candles 的单一颜色参数，调色板才有；color 可以不写', () => {
+    expect(studyInputs(make()).map((input) => input.key)).toEqual([])
+    expect(studyInputs(make({ color_by: 4, colors: ['#ff0000', '#00ff00'] })).map((input) => input.key)).toEqual([
+      'color_0_0',
+      'color_0_1',
+    ])
+  })
+
+  it('金样例平均 K 线：副图，一个 candles 加三个隐藏槽', () => {
+    const ha = parsed(HEIKIN_ASHI_SCRIPT)
+    expect(ha.overlay).toBe(false)
+    expect(ha.outputs.map((output) => output.kind)).toEqual(['candles', 'none', 'none', 'none'])
+    expect(toOutput(ha, [col(12), col(13), col(14), col(8)]).plots[0].ohlc).toEqual({
+      open: [13],
+      high: [14],
+      low: [8],
+    })
   })
 })

@@ -262,3 +262,33 @@ export const PAINT_SCRIPT = {
     '}',
   ].join('\n'),
 }
+
+/**
+ * 平均 K 线（Heikin Ashi）画在副图：槽 0 是平均收，开、高、低放在三个 none 槽（1、2、3）。
+ * 平均收 = (开+高+低+收)/4；平均开 = (上一根平均开 + 上一根平均收)/2，第一根用 (开+收)/2；
+ * 平均高 = max(高, 平均开, 平均收)；平均低 = min(低, 平均开, 平均收)。教科书公式，不抄任何产品的代码。
+ */
+export const HEIKIN_ASHI_SCRIPT = {
+  title: 'Heikin Ashi',
+  overlay: false,
+  outputs: [
+    { title: 'HA', kind: 'candles', ohlc: [1, 2, 3] },
+    { title: 'HA Open', kind: 'none' },
+    { title: 'HA High', kind: 'none' },
+    { title: 'HA Low', kind: 'none' },
+  ],
+  source: [
+    'let prevOpen: f64 = NaN',
+    'let prevClose: f64 = NaN',
+    SIGNATURE,
+    '  const haClose = (open + high + low + close) / 4.0',
+    '  const haOpen = isNaN(prevOpen) ? (open + close) / 2.0 : (prevOpen + prevClose) / 2.0',
+    '  prevOpen = haOpen',
+    '  prevClose = haClose',
+    '  out(0, haClose)',
+    '  out(1, haOpen)',
+    '  out(2, Math.max(high, Math.max(haOpen, haClose)))',
+    '  out(3, Math.min(low, Math.min(haOpen, haClose)))',
+    '}',
+  ].join('\n'),
+}

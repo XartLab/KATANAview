@@ -41,5 +41,8 @@ describe('给 Agent 的指标脚本说明', () => {
     const guide = scriptGuide()
     for (const kind of OUTPUT_KINDS) expect(guide, `kind ${kind} 没写进说明`).toContain(kind)
     expect(guide).toContain('序号大的盖住序号小的')
+    // candles 与 ohlc：本槽是收、三个 none 槽给开高低、缺值那根不画。
+    expect(guide).toContain('本槽的值是收')
+    expect(guide).toContain('那一根不画')
   })
 })

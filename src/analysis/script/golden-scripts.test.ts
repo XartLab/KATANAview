@@ -7,6 +7,7 @@ import {
   AO_SCRIPT,
   BOLLINGER_SCRIPT,
   ENGULFING_SCRIPT,
+  HEIKIN_ASHI_SCRIPT,
   PAINT_SCRIPT,
   PIVOTS_SCRIPT,
   RSI_SCRIPT,
@@ -149,5 +150,20 @@ describe('金样例脚本', () => {
     expect(cells[19]).toBeNull()
     expect(cells[20]).toBe(0)
     expect(cells[21]).toBe(1)
+  })
+
+  it('平均 K 线：按公式逐根算（第一根开用 (开+收)/2），高低把平均开收包进去', async () => {
+    const bars = [
+      [10, 14, 8, 16],
+      [12, 13, 9, 10],
+      [10, 20, 10, 18],
+    ]
+    const [close, open, high, low] = await runBars(HEIKIN_ASHI_SCRIPT, bars, [])
+    const haClose = [12, 11, 14.5]
+    const haOpen = [13, 12.5, 11.75]
+    expect(Array.from(close)).toEqual(haClose)
+    expect(Array.from(open)).toEqual(haOpen)
+    expect(Array.from(high)).toEqual([14, 13, 20])
+    expect(Array.from(low)).toEqual([8, 9, 10])
   })
 })
