@@ -931,6 +931,7 @@ msgstr "All levels color"
 msgid "全部线的颜色"
 msgstr "All lines color"
 
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "关闭"
 msgstr "Close"
@@ -1048,6 +1049,7 @@ msgid "删掉这个条件"
 msgstr "Remove filter"
 
 #: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -1069,6 +1071,7 @@ msgid "删除：{0}"
 msgstr "Delete: {0}"
 
 #. placeholder {0}: template.name
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
 msgstr "Delete “{0}”"
@@ -1251,6 +1254,7 @@ msgstr "Got {0} rows; the first {1} are below (in standard columns)"
 #: src/panels/chart/DrawingSettingsDialog.tsx
 #: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/panels/kit/SymbolNoteDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/ConditionDialog.tsx
@@ -1279,6 +1283,10 @@ msgstr "Save as…"
 #: src/panels/screener/ScreenNameDialog.tsx
 msgid "另存为筛选方案"
 msgstr "Save screen as"
+
+#: src/panels/kit/SymbolNoteDialog.tsx
+msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
+msgstr "A private note only you can see. It follows your account across workspaces. Clear it and save to delete it."
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "只画生效的告警"
@@ -1354,6 +1362,10 @@ msgstr "Trade value about {0} {currency} (estimate)"
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "Names can be up to {MAX_TAG_NAME} characters"
 
+#: src/panels/kit/indicator-templates.ts
+msgid "名字最长 {MAX_INDICATOR_TEMPLATE_NAME} 个字"
+msgstr "Name can be at most {MAX_INDICATOR_TEMPLATE_NAME} characters"
+
 #: src/panels/kit/screens.ts
 msgid "名字要是 1 到 {MAX_SCREEN_NAME} 个字"
 msgstr "Name must be 1 to {MAX_SCREEN_NAME} characters"
@@ -1407,6 +1419,10 @@ msgstr "Interval"
 msgid "品种"
 msgstr "Symbol"
 
+#: src/panels/kit/symbol-notes.ts
+msgid "品种代码长度 1–32"
+msgstr "Symbol must be 1–32 characters"
+
 #: src/analysis/cite-source.ts
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
 msgstr "A footnote in a reply carries no as-of time or parameters, so the source table opens with the dataset's default parameters."
@@ -1439,6 +1455,10 @@ msgstr "Fixed: one row that does not scroll; drag sideways to see what does not 
 msgid "图上 {count}"
 msgstr "{count} on chart"
 
+#: src/panels/kit/indicator-templates.ts
+msgid "图上没有指标，没什么可存的"
+msgstr "No indicators on the chart to save"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有指标。"
 msgstr "No indicators on the chart."
@@ -1446,6 +1466,10 @@ msgstr "No indicators on the chart."
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "No drawings on the chart."
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "图上还没有指标"
+msgstr "No indicators on the chart yet"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "图标"
@@ -1464,9 +1488,17 @@ msgstr "Image"
 msgid "图片太大，这个面板的画图存档装不下"
 msgstr "The image is too large for this panel's drawing storage"
 
+#: src/panels/chart/LiveChart.tsx
+msgid "图片已复制到剪贴板"
+msgstr "Image copied to clipboard"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "图片文件"
 msgstr "Image file"
+
+#: src/panels/chart/LiveChart.tsx
+msgid "图片没复制：截图生成失败"
+msgstr "Image not copied: the snapshot could not be created"
 
 #: src/panels/chart/drawing-images.ts
 msgid "图片超过 2000×2000"
@@ -1582,6 +1614,15 @@ msgstr "Failure text"
 msgid "失败背景"
 msgstr "Failure background"
 
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "套用"
+msgstr "Apply"
+
+#. placeholder {0}: template.name
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "套用「{0}」"
+msgstr "Apply “{0}”"
+
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "始终显示统计"
@@ -1597,6 +1638,7 @@ msgstr "Font size"
 msgid "字段"
 msgstr "Fields"
 
+#: src/panels/kit/SymbolNoteDialog.tsx
 #: src/panels/screener/ScreenNameDialog.tsx
 msgid "存"
 msgstr "Save"
@@ -1613,6 +1655,7 @@ msgstr "Save to My scripts"
 msgid "存为默认"
 msgstr "Save as default"
 
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存成模板"
 msgstr "Save as template"
@@ -1620,6 +1663,10 @@ msgstr "Save as template"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存过的回放模板"
 msgstr "Saved replay templates"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "存过的指标模板"
+msgstr "Saved indicator templates"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "它可能被删掉了，或者所在的账户已归档。"
@@ -1712,6 +1759,10 @@ msgstr "Ready"
 msgid "层次"
 msgstr "Order"
 
+#: src/ui/DefinitionDiff.tsx
+msgid "展开 {count} 行"
+msgstr "Expand {count} lines"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "No chart in this workspace"
@@ -1754,6 +1805,10 @@ msgstr "Added to chart"
 #: src/panels/chart/MyScripts.tsx
 msgid "已在图上"
 msgstr "On the chart"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "已存"
+msgstr "Saved"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已存为「{trimmed}」"
@@ -2093,6 +2148,10 @@ msgstr "Trade not found"
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "Put a chart in this link group and the object tree will list its indicators and drawings."
 
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "把图上的指标与参数存成模板，在别的图上一键套用；不存品种和画图。"
+msgstr "Save the chart's indicators and their inputs as a template and apply it to another chart in one click. Symbol and drawings are not saved."
+
 #: src/panels/screener/ScreenerBody.tsx
 msgid "把筛出来的结果全部送进自选"
 msgstr "Send all results to a watchlist"
@@ -2126,6 +2185,14 @@ msgstr "{working} working"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "Indicators"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "指标模板"
+msgstr "Indicator templates"
+
+#: src/panels/kit/indicator-templates.ts
+msgid "指标模板满了（最多 {MAX_INDICATOR_TEMPLATES} 个），先删几个"
+msgstr "Indicator templates are full (at most {MAX_INDICATOR_TEMPLATES}); delete some first"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "指标脚本（不合规）"
@@ -2357,6 +2424,10 @@ msgstr "New price scale"
 #: src/panels/chart/MyScripts.tsx
 msgid "新名字"
 msgstr "New name"
+
+#: src/ui/DefinitionDiff.tsx
+msgid "新增 {added} 行，删除 {removed} 行"
+msgstr "{added} lines added, {removed} removed"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "新错误类型，如：追高"
@@ -2669,6 +2740,7 @@ msgstr "Paper"
 msgid "模板"
 msgstr "Templates"
 
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "模板名字"
@@ -2839,6 +2911,10 @@ msgstr "Loading…"
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "正在读取…"
 msgstr "Reading…"
+
+#: src/ui/LoadingSkeleton.tsx
+msgid "正在载入"
+msgstr "Loading"
 
 #. placeholder {0}: view.url
 #: src/connections/engine.ts
@@ -3200,6 +3276,22 @@ msgstr "Trades"
 msgid "笔记"
 msgstr "Note"
 
+#: src/panels/kit/SymbolNoteDialog.tsx
+msgid "笔记 · {symbol}"
+msgstr "Note · {symbol}"
+
+#: src/panels/kit/SymbolNoteDialog.tsx
+msgid "笔记内容"
+msgstr "Note text"
+
+#: src/panels/kit/symbol-notes.ts
+msgid "笔记最长 {MAX_NOTE_LENGTH} 个字"
+msgstr "A note can be at most {MAX_NOTE_LENGTH} characters"
+
+#: src/panels/kit/symbol-notes.ts
+msgid "笔记满了（最多 {MAX_NOTES} 个品种），先删几条"
+msgstr "Notes are full (at most {MAX_NOTES} symbols); delete some first"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "符号"
 msgstr "Symbols"
@@ -3404,6 +3496,7 @@ msgid "绘图设置…"
 msgstr "Drawing settings…"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/kit/indicator-templates.ts
 msgid "给模板起个名字"
 msgstr "Give the template a name"
 
@@ -3950,6 +4043,10 @@ msgstr "No replay account yet"
 #: src/panels/tape/tape-summary.ts
 msgid "还没有成交"
 msgstr "No fills yet"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "还没有指标模板：在图上加好指标后在这里存。"
+msgstr "No indicator templates yet: add indicators to the chart, then save them here."
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "还没有按配置接的数据源"

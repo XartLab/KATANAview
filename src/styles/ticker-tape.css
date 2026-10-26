@@ -31,7 +31,8 @@
     transform: translateX(0);
   }
   to {
-    transform: translateX(-50%);
+    /* 左移一份列表的宽度（--kc-ticker-shift，像素），接了几份都一样，份数变了不跳 */
+    transform: translateX(calc(-1 * var(--kc-ticker-shift, 50%)));
   }
 }
 .kc-ticker-group {

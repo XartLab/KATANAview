@@ -19,7 +19,7 @@ export type WorkspaceSpec = { name?: string; layout: LayoutSpec; sync?: Partial<
 const MAX_TABS = 8
 const MAX_NAME = 64
 const MAX_SYMBOL = 64
-const SYNC_FLAGS = ['interval', 'crosshair', 'time', 'drawings'] as const
+const SYNC_FLAGS = ['interval', 'crosshair', 'time'] as const
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
