@@ -272,4 +272,60 @@ describe('DOM 模型', () => {
     expect(formatDelta(-1)).toBe('−100%')
     expect(formatDelta(0)).toBe('0%')
   })
+
+  describe('轮廓清空、恢复、重置（#738）', () => {
+    const at = (tally: TradeTally, price: number) => {
+      const entry = tally.byTick.get(Math.round(price / tally.tick))
+      return entry ? [entry.buy, entry.sell, entry.buyCount + entry.sellCount] : null
+    }
+
+    it('清空 → 恢复后累计等于清空前加清空后新增的；恢复只生效一次', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy'), trade(100, 2, 'sell'), trade(101, 3, 'buy')])
+      tally.clear()
+      expect(tally.byTick.size).toBe(0)
+      tally.add([trade(100, 4, 'buy')])
+      tally.restore()
+      expect(at(tally, 100)).toEqual([5, 2, 3])
+      expect(at(tally, 101)).toEqual([3, 0, 1])
+      tally.restore()
+      expect(at(tally, 100)).toEqual([5, 2, 3])
+    })
+
+    it('连清两次，恢复把两次清掉的都加回来', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy')])
+      tally.clear()
+      tally.add([trade(100, 2, 'buy')])
+      tally.clear()
+      tally.add([trade(100, 4, 'buy')])
+      tally.restore()
+      expect(at(tally, 100)).toEqual([7, 0, 3])
+    })
+
+    it('重置后恢复不再生效', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy')])
+      tally.clear()
+      tally.add([trade(100, 2, 'buy')])
+      tally.reset()
+      expect(tally.byTick.size).toBe(0)
+      tally.restore()
+      expect(tally.byTick.size).toBe(0)
+      tally.add([trade(100, 4, 'buy')])
+      tally.restore()
+      expect(at(tally, 100)).toEqual([4, 0, 1])
+    })
+
+    it('设了保留时长：恢复回来的成交照常按时间自清', () => {
+      const tally = new TradeTally(0.5, 1000)
+      tally.add([trade(100, 1, 'buy', 0)])
+      tally.clear()
+      tally.add([trade(100, 2, 'buy', 900)])
+      tally.restore()
+      expect(at(tally, 100)).toEqual([3, 0, 2])
+      expect(tally.prune(1400)).toBe(true)
+      expect(at(tally, 100)).toEqual([2, 0, 1])
+    })
+  })
 })
