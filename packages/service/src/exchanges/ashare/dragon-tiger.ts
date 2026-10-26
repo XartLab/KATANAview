@@ -242,7 +242,7 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     return {
       dataset: CN_DRAGON_TIGER.id,
       asOf,
-      availableAt: asOf,
+      availableAt: at,
       source: { provider: 'eastmoney', fallback: false },
       rows: raw.map((item) => dailyRow(date, item)),
     }
@@ -270,7 +270,7 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     return {
       dataset: CN_DRAGON_TIGER_SEATS.id,
       asOf,
-      availableAt: asOf,
+      availableAt: at,
       source: { provider: 'eastmoney', fallback: false },
       rows: [
         ...buy.map((item, index) => seatRow(date, symbol, 'buy', index, item)),
@@ -279,11 +279,29 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     }
   }
 
+  /**
+   * 存档里的日榜：上榜后 1 / 2 / 5 / 10 日涨幅是事后才有的值，存档不冻结取数那一刻的半截值，这四列存成 null（存档是上榜日口径）。
+   */
+  const archived = (table: DatasetTable): DatasetTable => ({
+    ...table,
+    rows: table.rows.map((row) => ({ ...row, change1d: null, change2d: null, change5d: null, change10d: null })),
+  })
+
   return {
-    /** 某个交易日（不写是北京时间今天）的龙虎榜日榜；定了的那天走每日存档。参数已由调用方核对过。 */
+    /**
+     * 某个交易日（不写是北京时间今天）的龙虎榜日榜。参数已由调用方核对过。
+     * 当天 18:00 前不走存档：沪深的行陆续补齐，15:05 之后存档会把半张表永久冻住；空表仍是 not_ready，有行就照返回、不存。
+     */
     async query(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
       const date = tradeDate(requested, now())
-      return archive.through(CN_DRAGON_TIGER.id, date, () => loadDaily(date, signal))
+      if (notPublished(date)) return loadDaily(date, signal)
+      return archive.through(CN_DRAGON_TIGER.id, date, async () => archived(await loadDaily(date, signal)))
+    },
+    /** 每日存档任务用：当天 18:00 前直接 not_ready（任务 30 分钟后重试），不取、不存。 */
+    async archiveDaily(date: string): Promise<DatasetTable> {
+      if (notPublished(date))
+        throw new PoolUnavailableError('not_ready', `${date} 的龙虎榜还没公布（北京时间 18:00 前不存档）`)
+      return archive.through(CN_DRAGON_TIGER.id, date, async () => archived(await loadDaily(date)))
     },
     /** 一只票某个交易日的席位。symbol 是 600519@sse 这种写法，参数已核对过。 */
     async seats(requested: string | undefined, symbol: string, signal?: AbortSignal): Promise<DatasetTable> {

@@ -174,7 +174,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
       jobs: [
         ...poolJobs,
         { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) },
-        { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.query(date) },
+        { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.archiveDaily(date) },
       ],
       auction: (date) => pools.query('cn.prevLimitUp', date),
       log: options.log,

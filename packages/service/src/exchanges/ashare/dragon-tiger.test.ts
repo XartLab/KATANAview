@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { WireError, type ServiceClock } from '@katanaview/market/wire'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createProvider, UpstreamError } from '../http.ts'
+import { createArchive } from './archive.ts'
 import { createDragonTiger, dailyRow, parseDatacenter, seatRow } from './dragon-tiger.ts'
 import { ashareAdapter } from './index.ts'
 
@@ -251,6 +252,56 @@ describe('请求与分页', () => {
     const again = await dragon.query('2026-10-22', signal)
     expect(again).toEqual(first)
     expect(urls).toHaveLength(1)
+  })
+})
+
+describe('当天 18:00 前不入存档', () => {
+  const AFTERNOON = utc('2026-10-22T08:00:00') // 北京时间 16:00，已过 15:05 但龙虎榜未必出齐
+
+  it('16:00 上游只有一行：返回给调用方但不存档，每日任务 not_ready；18:00 后再取才存下（四列后续涨幅存 null）', async () => {
+    let at = AFTERNOON
+    let calls = 0
+    const fetch = (async () => {
+      calls++
+      return json(ok([DAILY]))
+    }) as typeof globalThis.fetch
+    const provider = createProvider({ name: 'dc', gapMs: 0, fetch, sleep: async () => {} })
+    const archive = createArchive({ now: () => at })
+    const dragon = createDragonTiger(provider, { url: 'https://dc.test/get', now: () => at, archive })
+
+    const early = await dragon.query('2026-10-22', signal)
+    expect(early.rows).toHaveLength(1)
+    // 可用时刻是取到的时刻（16:00），不是收盘 15:00；收盘时刻留在 asOf
+    expect(early.asOf).toBe(utc('2026-10-22T07:00:00'))
+    expect(early.availableAt).toBe(AFTERNOON)
+    expect(await archive.read('2026-10-22', 'cn.dragonTiger')).toBeNull()
+
+    const job = await dragon.archiveDaily('2026-10-22').catch((caught) => caught)
+    expect((job as WireError).reason?.code).toBe('not_ready')
+    expect(await archive.read('2026-10-22', 'cn.dragonTiger')).toBeNull()
+    expect(calls).toBe(1)
+
+    at = utc('2026-10-22T10:30:00') // 18:30
+    const late = await dragon.archiveDaily('2026-10-22')
+    const stored = await archive.read('2026-10-22', 'cn.dragonTiger')
+    expect(stored).toEqual(late)
+    expect(late.availableAt).toBe(at)
+    expect(late.availableAt).toBeGreaterThanOrEqual(utc('2026-10-22T10:00:00'))
+    expect(late.availableAt).toBeGreaterThan(late.asOf)
+    expect(stored?.rows[0]).toMatchObject({ symbol: '600519@sse', change1d: null, change10d: null })
+    // 存档读取（第二次）仍是 null
+    const again = await dragon.query('2026-10-22', signal)
+    expect(again.rows[0]).toMatchObject({ change1d: null, change2d: null, change5d: null, change10d: null })
+    expect(calls).toBe(2)
+  })
+
+  it('席位的可用时刻也是取到的时刻，不是收盘', async () => {
+    const fetch = (async () => json(ok([SEAT]))) as typeof globalThis.fetch
+    const provider = createProvider({ name: 'dc', gapMs: 0, fetch, sleep: async () => {} })
+    const dragon = createDragonTiger(provider, { url: 'https://dc.test/get', now: () => AFTERNOON })
+    const table = await dragon.seats('2026-10-22', '600519@sse', signal)
+    expect(table.availableAt).toBe(AFTERNOON)
+    expect(table.asOf).toBe(utc('2026-10-22T07:00:00'))
   })
 })
 

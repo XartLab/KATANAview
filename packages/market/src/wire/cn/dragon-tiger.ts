@@ -20,7 +20,9 @@ const field = (
 const CNY = 'CNY'
 const PERCENT = '%'
 
-/** 龙虎榜日榜：某个交易日上榜的股票，一条上榜原因一行。上榜后 N 日涨幅在还没过那么多个交易日时是空。 */
+/** 龙虎榜日榜：某个交易日上榜的股票，一条上榜原因一行。上榜后 N 日涨幅在还没过那么多个交易日时是空。
+ * 存档是上榜日口径：change1d / change2d / change5d / change10d 是事后才有的值，写存档时一律存成 null，只有不经存档的实时读取才可能有值。
+ * availableAt 是取到这份数据的时刻（asOf 是收盘时刻），不是上榜日 15:00。 */
 export const CN_DRAGON_TIGER: DatasetDefinition = {
   id: 'cn.dragonTiger',
   name: 'Dragon-tiger board',
