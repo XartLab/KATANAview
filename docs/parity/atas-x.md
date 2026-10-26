@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 38 | 36 | 223 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 38 | 37 | 222 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 10 | 26 | 33 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **232** | **192** | **365** | **191** | **2** |
+| **合计** | **982** | **232** | **193** | **364** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -215,7 +215,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 3 | Ask/Bid Volume Difference Bars | 买卖量差柱 | 有 | 指标 ask-bid-volume-difference | — | [`Technical/AskBidBars.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AskBidBars.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602527) |
 | 4 | Balance of Power | 多空力量平衡 | 部分 | 指标 balance-of-power：(收−开)/(高−低) 柱；缺 Period 平滑 | [#859] | [`Technical/BOP.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BOP.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602623) |
 | 5 | Bar's Volume Filter | K 线量过滤 | 没有 | 有入口：指标库「K 线量过滤」（bars-volume-filter，没有算法） | [#615] | [`Technical/BarVolumeFilter.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarVolumeFilter.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602326) |
-| 6 | Bars Pattern | K 线形态 | 没有 | 有入口：指标库「K 线形态」（bars-pattern，没有算法） | [#616] | [`Technical/BarsPattern.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarsPattern.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602328) |
+| 6 | Bars Pattern | K 线形态 | 部分 | 指标 bars-pattern：成交量上下限、比前 N 根量之和 / 均线大、主动买 / 主动卖 / Delta 上下限、笔数上下限、方向、最大量价位在上影线 / 下影线 / 实体、整根 / 实体 / 较长影线高度上下限，满足的柱在主图涂色；缺按金额给的量与 Delta 阈值、告警 | [#616] | [`Technical/BarsPattern.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BarsPattern.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602328) |
 | 7 | Bid Ask | 买卖量柱 | 有 | 指标 bid-ask | — | [`Technical/BidAsk.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BidAsk.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602329) |
 | 8 | Big Trades | 大单气泡（Cumulative/Separate；Auto Filter Strong/Medium/Weak；Min/Max Volume；Execution Price；Price Location 7；时间过滤；Zones（8.0.14 水平线模式）；告警；历史天数按资费） | 没有 | 有入口：指标库「大单」（big-trades，没有算法）；大单在磁带、Order Flow 图型、热力图气泡里有 | [#604] | [KB](https://help.atas.net/en/support/solutions/articles/72000602332-big-trades) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
 | 9 | Breakout and Retest Signals | 突破回踩信号（整理区/冲击区+区内累积 delta、镜像位、回踩记录（8.0.13）） | 没有 | 有入口：指标库「突破回踩信号」（breakout-retest，没有算法） | [#861] | [KB](https://help.atas.net/en/support/solutions/articles/72000659579-breakout-and-retest-signals) · [8.0.13](https://feedback.atas.net/changelog/beta-8013) |
