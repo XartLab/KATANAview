@@ -20,6 +20,7 @@ export const HOTKEY_CATEGORIES = {
   dom: '市场深度',
   heatmap: '热力图',
   table: '表格',
+  request: 'Agent 提问卡',
 } as const
 export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
 
@@ -32,6 +33,7 @@ export const HOTKEY_SCOPES = {
   tape: '磁带面板',
   dom: '市场深度面板',
   heatmap: '热力图面板',
+  request: 'Agent 提问卡',
 } as const
 export type HotkeyScope = keyof typeof HOTKEY_SCOPES
 
@@ -52,6 +54,10 @@ const WORKSPACE_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
  * 想把收藏改回裸数字，在快捷键设置里重绑：表里命中的先执行，小框只在表没命中时兜底。
  */
 const FAVORITE_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const
+
+// Agent 提问卡（#1071）：卡本身有焦点（不在它的输入框里）时，字母选第几个选项、回车回答选中的那个。
+// 选项最多 8 个键（A–H），多出来的选项只能点。照 Kobra 的 question-card 的 A/B/C 键位（kobra.systems/components/question-card，2026-10-26 实测）。
+const REQUEST_CHOICES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] as const
 
 export const HOTKEYS = [
   // 全局
@@ -229,6 +235,19 @@ export const HOTKEYS = [
     scope: 'table',
     keys: ['Shift+F10', 'ContextMenu'],
   },
+
+  // Agent 提问卡
+  ...REQUEST_CHOICES.map(
+    (letter, index) =>
+      ({
+        id: `request.choose.${index + 1}`,
+        name: `选第 ${index + 1} 个选项`,
+        category: 'request',
+        scope: 'request',
+        keys: [letter],
+      }) as const,
+  ),
+  { id: 'request.confirm', name: '回答选中的选项', category: 'request', scope: 'request', keys: ['Enter'] },
 ] as const satisfies readonly HotkeyDef[]
 
 export type HotkeyId = (typeof HOTKEYS)[number]['id']
