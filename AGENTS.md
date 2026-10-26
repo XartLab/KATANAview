@@ -24,10 +24,10 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 
 ## 产品底线
 
-- 功能以 ATAS 为底账；交互与布局照 TradingView / OpenMarket（ATAS 界面过时）。这只管「有哪些功能、长什么样」：参照产品有的，
-  不另出一套新样子；怎么实现，以及两者都没有的 KATANA 自有部分（如指标运行时、白板推演，#319），要我们自己想清楚怎么做，先调研再定。
-- 外观：**操作**的基础件（按钮、输入、数字框、下拉、分段、开关、菜单、对话框、提示、工具条、标签页）照抄 OpenMarket 实测样式
-  （尺寸、圆角、白色透明度层级、阴影）；**盯**的模块（面板壳、自选、盘口梯、下单面板、状态栏与命令行、通用表格皮）与 KATANA 自有件（StatusLED、LCD 读数、点阵、角括号、滑块、勾选）照组件卡（decisions.md 2026-10-26）
+- 功能以 ATAS 为底账；TradingView / OpenMarket 是功能设计与交互的参照（有哪些功能、交互怎么走），不是必须遵守的样子：
+  能做得比它好就用我们的方案（decisions.md 2026-10-26）。怎么实现，以及两者都没有的 KATANA 自有部分（如指标运行时、白板推演，#319），要我们自己想清楚怎么做，先调研再定。
+- 外观与手感以组件卡与设计稿为准，不为对齐而照抄：**盯**的模块（面板壳、自选、盘口梯、下单面板、状态栏与命令行、通用表格皮）与 KATANA 自有件（StatusLED、LCD 读数、点阵、角括号、滑块、勾选）先做；
+  还没有卡的**操作**基础件（按钮、输入、数字框、下拉、分段、开关、菜单、对话框、提示、工具条、标签页）暂时照 OpenMarket 实测样式（尺寸、圆角、白色透明度层级、阴影），有更好的方案就换并记决定（decisions.md 2026-10-26）
   （[`design/katana-console/project/components/`](design/katana-console/project/components)，设计稿存档，游戏感与签名元素见同目录的 `gamefeel.md`、`signature.md`）。皮肤都在 `src/ui/ui.css`，颜色落到 `design/tokens.json` 生成的 token。
 - 「对齐 TradingView」指功能、组件与图表功能，不是照搬它的动效；动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移）。
   不做「减少动态效果」功能，也不跟系统的 `prefers-reduced-motion`。
