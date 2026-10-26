@@ -55,42 +55,135 @@ const COLOR = /^#[0-9a-f]{6}$/i
 const isTitle = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= MAX_TITLE
 
+// 词表：声明里每个字段一行（名字、适用于哪些 kind、读取与校验、一句给 Agent 的说明）。校验（checkScript）与给 Agent 的说明（agent-guide.ts）
+// 都只从这两张表读，加一个词只在表里加一行（外加 ScriptOutput / ScriptDefinition 里的类型字段）。
+// 校验的顺序就是表的顺序：要引用别的字段的词（顶层词读 record，输出词读 at.outputs），放在它引用的词后面；说明按词列出，取值、上限从上面的常量读，跟校验永远对得上。
+export type WordRead<T> = { value?: T; problems: string[] }
+type OutputAt = { index: number; outputs: unknown[] }
+export type OutputWord = {
+  name: string
+  /** 适用于哪些 kind；'all' 是每种都能用。 */
+  kinds: readonly OutputKind[] | 'all'
+  note: string
+  read: (raw: unknown, at: OutputAt) => WordRead<unknown>
+}
+export type DefinitionWord = {
+  name: string
+  note: string
+  /** record 是整份原始定义对象（未校验的原始值），要引用别的字段的词用它。 */
+  read: (raw: unknown, record: Record<string, unknown>) => WordRead<unknown>
+}
+
+/* oxlint-disable katana-i18n/no-cjk-literal -- note 是发给 Agent 的格式说明、不是界面文案（同 agent-guide.ts），不随界面语言变 */
+export const OUTPUT_WORDS: readonly OutputWord[] = [
+  {
+    name: 'title',
+    kinds: 'all',
+    note: `名字，1 到 ${MAX_TITLE} 个字（图例、数据窗口和报错里用）`,
+    read: (raw, { index }) =>
+      isTitle(raw)
+        ? { value: raw.trim(), problems: [] }
+        : { problems: [t`输出 ${index} 的 title 要是 1 到 ${MAX_TITLE} 个字的名字`] },
+  },
+  {
+    name: 'kind',
+    kinds: 'all',
+    note: `画法，${OUTPUT_KINDS.join('|')}（marker 在有值的那根上画一个点）`,
+    read: (raw, { index }) =>
+      OUTPUT_KINDS.includes(raw as OutputKind)
+        ? { value: raw, problems: [] }
+        : { problems: [t`输出 ${index} 的 kind 只能是 ${OUTPUT_KINDS.join(', ')}`] },
+  },
+  {
+    name: 'color',
+    kinds: 'all',
+    note: '颜色，#rrggbb',
+    read: (raw, { index }) =>
+      typeof raw === 'string' && COLOR.test(raw)
+        ? { value: raw, problems: [] }
+        : { problems: [t`输出 ${index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）`] },
+  },
+]
+
+export const DEFINITION_WORDS: readonly DefinitionWord[] = [
+  {
+    name: 'title',
+    note: `指标的名字，1 到 ${MAX_TITLE} 个字`,
+    read: (raw) =>
+      isTitle(raw) ? { value: raw.trim(), problems: [] } : { problems: [t`title 要是 1 到 ${MAX_TITLE} 个字的名字`] },
+  },
+  {
+    name: 'overlay',
+    note: 'true（默认）叠在主图上，用价格坐标；数值不是价格（如震荡指标）写 false，开一格副图',
+    read: (raw) =>
+      raw === undefined || typeof raw === 'boolean'
+        ? { value: raw !== false, problems: [] }
+        : { problems: [t`overlay 要是 true 或 false`] },
+  },
+  {
+    name: 'source',
+    note: '脚本的 AssemblyScript 源码（JSON 字符串，换行写 \\n）',
+    read: (raw) =>
+      typeof raw === 'string' && raw.trim() !== ''
+        ? { value: raw, problems: [] }
+        : { problems: [t`source 要是脚本的源码`] },
+  },
+  {
+    name: 'outputs',
+    note: `输出清单，1 到 ${MAX_OUTPUTS} 个，第 i 个对应 out(i, …)；每项的词见下`,
+    read: (raw) => {
+      if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_OUTPUTS)
+        return { problems: [t`outputs 要有 1 到 ${MAX_OUTPUTS} 个输出`] }
+      const problems: string[] = []
+      const value = raw.map((output: unknown, index) => {
+        const item = (typeof output === 'object' && output !== null ? output : {}) as Record<string, unknown>
+        const read: Record<string, unknown> = {}
+        for (const word of OUTPUT_WORDS) {
+          const result = word.read(item[word.name], { index, outputs: raw })
+          problems.push(...result.problems)
+          if (result.value !== undefined) read[word.name] = result.value
+        }
+        return read
+      })
+      return { value, problems }
+    },
+  },
+  {
+    name: 'inputs',
+    note:
+      `参数清单（可不写），最多 ${MAX_INPUTS} 个，第 i 个用 input(i: i32): f64 读；每个 { "key"（英文名）, "title", "type", "default", … }，` +
+      `type 是 ${INPUT_TYPES.join('|')}：int、float 可给 min、max、step；bool 读到 1 或 0；enum 给 options（字符串清单），读到选中项的序号。` +
+      '周期、倍数、开关这类用户可能想调的数写成参数，不写死',
+    read: (raw) => {
+      const problems: string[] = []
+      const value = checkInputs(raw, problems)
+      return { value, problems }
+    },
+  },
+]
+/* oxlint-enable katana-i18n/no-cjk-literal */
+
+/** 按表的顺序逐词读 record，返回读到的值与全部报错。 */
+export function readWords(
+  words: readonly DefinitionWord[],
+  record: Record<string, unknown>,
+): { read: Record<string, unknown>; problems: string[] } {
+  const problems: string[] = []
+  const read: Record<string, unknown> = {}
+  for (const word of words) {
+    const result = word.read(record[word.name], record)
+    problems.push(...result.problems)
+    read[word.name] = result.value
+  }
+  return { read, problems }
+}
+
 export function checkScript(value: unknown): ScriptCheck {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     return { ok: false, problems: [t`定义要是一个对象`] }
-  const record = value as Record<string, unknown>
-  const problems: string[] = []
-  if (!isTitle(record.title)) problems.push(t`title 要是 1 到 ${MAX_TITLE} 个字的名字`)
-  if (record.overlay !== undefined && typeof record.overlay !== 'boolean') problems.push(t`overlay 要是 true 或 false`)
-  if (typeof record.source !== 'string' || record.source.trim() === '') problems.push(t`source 要是脚本的源码`)
-  const outputs = Array.isArray(record.outputs) ? record.outputs : null
-  if (!outputs || outputs.length === 0 || outputs.length > MAX_OUTPUTS)
-    problems.push(t`outputs 要有 1 到 ${MAX_OUTPUTS} 个输出`)
-  else
-    outputs.forEach((output: unknown, index) => {
-      const item = (typeof output === 'object' && output !== null ? output : {}) as Record<string, unknown>
-      if (!isTitle(item.title)) problems.push(t`输出 ${index} 的 title 要是 1 到 ${MAX_TITLE} 个字的名字`)
-      if (!OUTPUT_KINDS.includes(item.kind as OutputKind))
-        problems.push(t`输出 ${index} 的 kind 只能是 ${OUTPUT_KINDS.join(', ')}`)
-      if (typeof item.color !== 'string' || !COLOR.test(item.color))
-        problems.push(t`输出 ${index} 的 color 要是 #rrggbb 形式的颜色（如 #e85a12）`)
-    })
-  const inputs = checkInputs(record.inputs, problems)
+  const { read, problems } = readWords(DEFINITION_WORDS, value as Record<string, unknown>)
   if (problems.length > 0) return { ok: false, problems }
-  return {
-    ok: true,
-    definition: {
-      title: (record.title as string).trim(),
-      overlay: record.overlay !== false,
-      outputs: (outputs as Record<string, unknown>[]).map((item) => ({
-        title: (item.title as string).trim(),
-        kind: item.kind as OutputKind,
-        color: item.color as string,
-      })),
-      inputs,
-      source: record.source as string,
-    },
-  }
+  return { ok: true, definition: read as ScriptDefinition }
 }
 
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
