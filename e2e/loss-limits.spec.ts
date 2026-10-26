@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, openPanel, setTime } from './support'
+import { FIXED_TIME, corruptRiskStorage, openPanel, setTime } from './support'
 
 // 风险管理（亏损限额，#338）：真页面里在面板设日亏限额并确认 → 在回放账户上亏过限额 → 再下开仓单被拒并写清原因 → 放宽进待生效（旧限额照样管用）→ 收紧立即生效。
 // 亏损靠高佣金做出来：佣金 1%，0.01 张的往返手续费约 12 USDT，行情的涨跌在几美元的量级，所以日亏限额 5 USDT 必然越限。
@@ -16,8 +16,8 @@ const orderCount = (page: Page) =>
   page.evaluate(() => window.panelHarness.ledgerQuery({ kind: 'orders' }).then((rows) => rows.length))
 
 async function openAccount(page: Page, name: string) {
-  return page.evaluate((n) => {
-    const result = window.panelHarness.execution.openReplayAccount({
+  return page.evaluate(async (n) => {
+    const result = await window.panelHarness.execution.openReplayAccount({
       name: n,
       instrument: 'SIM1USDT.P@sim',
       currency: 'USDT',
@@ -32,15 +32,18 @@ async function openAccount(page: Page, name: string) {
 async function roundTrip(page: Page, account: string) {
   await page.evaluate(
     ([id, qty]) =>
-      window.panelHarness.execution.place(
-        { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'market', qty },
-        'ui',
-      ),
+      window.panelHarness.execution.place({
+        account: id,
+        instrument: 'SIM1USDT.P@sim',
+        side: 'buy',
+        type: 'market',
+        qty,
+      }),
     [account, QTY],
   )
   await setTime(page, FIXED_TIME + 24_000)
   await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe(QTY)
-  await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim', 'ui'), account)
+  await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim'), account)
   await setTime(page, FIXED_TIME + 30_000)
   await expect.poll(() => netQty(page, account), { timeout: 30_000 }).toBe('0')
 }
@@ -151,7 +154,7 @@ test.describe('风险管理面板', () => {
 
   test('loss-limits-reset: 存储读不出来：重置要先弹确认，取消不动，确认才清空重来', async ({ page }) => {
     await openPanel(page, { kind: 'riskManager', width: 1000, height: 700 })
-    await page.evaluate(() => window.panelHarness.corruptRiskStorage('{坏'))
+    await corruptRiskStorage(page, '{坏')
     // 面板每秒按时间重读一次；测试台的时间是冻住的，拨一下才会重读
     await setTime(page, FIXED_TIME + 1_000)
     const pane = page.locator('#pane')
