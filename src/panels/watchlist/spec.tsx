@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market'
-import { Plus, Settings } from 'lucide-react'
+import { Flame, Plus, Settings } from 'lucide-react'
 import { groupTool } from '../kit/common-tools'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
+import { HotListsDialog } from './HotListsDialog'
 import { ListsDialog } from './ListsDialog'
-import { WatchlistBody } from './WatchlistBody'
+import { parseHot } from './hot-lists'
 import { filterEntries, type FilterKind } from './watchlist-filters'
 import { WatchlistFilterTool } from './WatchlistFilterTool'
 import { WatchlistListTool } from './WatchlistListTool'
+import { WatchlistView } from './WatchlistView'
 
 // 自选：目录里的「自选」（OpenMarket Watchlist，2026-10-08 读自其用户指南与截图）。第一版（#39 决定 1）：
 // 多个列表、增删品种、价格 / 24h 涨跌 / 24h 成交额 / 市场类型字母、持仓量与资金费率（数据源没有就是「—」）、价格闪烁、
@@ -86,6 +88,9 @@ const fields: FieldSpec[] = [
     options: [['all', '全部资产'], ...CATEGORIES.filter(([id]) => id !== 'all')],
   },
   { key: 'venue', label: '交易所', tab: 'view', type: 'text', default: 'all', maxLength: 32 },
+  // 热门榜（#464）：'市场:榜单'（cn:gain），空是显示自选列表；交易所药丸选中的，逗号隔开，空是全部。
+  { key: 'hot', label: '热门榜', tab: 'view', type: 'text', default: '', maxLength: 32 },
+  { key: 'hotVenues', label: '热门榜的交易所', tab: 'view', type: 'text', default: '', maxLength: 64 },
   {
     key: 'product',
     label: '市场类型',
@@ -105,10 +110,14 @@ const columns: ColumnSpec[] = [
   { id: 'funding', label: '资金费率', width: 90, align: 'right', visible: false },
 ]
 
+/** 面板现在显示的是热门榜（只读，不能筛、不能加品种）。 */
+const showingHot = (ctx: PanelContext) => parseHot(ctx.settings.hot, ctx.settings.hotVenues) !== null
+
 const filterTool = (kind: FilterKind, label: string): ToolSpec => ({
   id: kind,
   label,
   side: 'left',
+  available: (ctx) => !showingHot(ctx),
   render: (ctx) => <WatchlistFilterTool ctx={ctx} kind={kind} />,
   // ⋮ 菜单里没法读列表，交易所列全部。
   menu: (ctx) => ({
@@ -131,6 +140,21 @@ const tools: ToolSpec[] = [
     render: (ctx) => <WatchlistListTool ctx={ctx} />,
     menu: (ctx): MenuEntry => ({ type: 'item', label: '列表…', onSelect: () => ctx.openPanelDialog('lists') }),
   },
+  {
+    id: 'hot',
+    label: '热门榜',
+    side: 'left',
+    render: (ctx) => (
+      <ToolButton
+        label="热门榜"
+        title="热门榜：涨幅、跌幅、成交量、换手、涨停……选一个榜单，在这里显示成只读的列表"
+        onClick={() => ctx.openPanelDialog('hot')}
+      >
+        <Flame />
+      </ToolButton>
+    ),
+    menu: (ctx): MenuEntry => ({ type: 'item', label: '热门榜…', onSelect: () => ctx.openPanelDialog('hot') }),
+  },
   filterTool('assetClass', '资产类'),
   filterTool('venue', '交易所'),
   filterTool('product', '市场类型'),
@@ -138,6 +162,7 @@ const tools: ToolSpec[] = [
     id: 'add',
     label: '添加品种',
     side: 'right',
+    available: (ctx) => !showingHot(ctx),
     render: (ctx) => (
       <ToolButton label="添加品种" title="添加品种：打开品种搜索，点一下加进这个列表" onClick={() => addSymbols(ctx)}>
         <Plus />
@@ -165,8 +190,8 @@ export const watchlistSpec: PanelSpec = {
   fields,
   columns,
   tools,
-  dialogs: { lists: ListsDialog, symbolNote: SymbolNoteDialog },
-  Body: WatchlistBody,
+  dialogs: { lists: ListsDialog, symbolNote: SymbolNoteDialog, hot: HotListsDialog },
+  Body: WatchlistView,
   // 列表不要连接也能看能改，价格才要连接。
   status: () => 'ready',
 }

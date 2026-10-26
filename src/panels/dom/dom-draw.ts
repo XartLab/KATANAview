@@ -17,6 +17,9 @@ import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type F
 /** 行高（CSS 像素）。 */
 export const ROW_HEIGHT = 20
 
+/** 价格列里最新成交标记（左边竖条）的宽（CSS 像素）。 */
+export const LAST_MARK_WIDTH = 3
+
 export type DomColumnId =
   | 'bids'
   | 'buys'
@@ -265,6 +268,11 @@ export function drawDom(
           break
         }
         case 'price':
+          // 最新成交那一档：左边一条按买卖着色的竖条（ATAS 价格列的最新成交标记，[KB-cols]）。
+          if (row.last) {
+            g.fillStyle = row.last.side === 'buy' ? palette.buys : palette.sells
+            g.fillRect(x + 1, y + 1, LAST_MARK_WIDTH, rowHeight - 2)
+          }
           text(
             g,
             row.price.toFixed(decimals),
