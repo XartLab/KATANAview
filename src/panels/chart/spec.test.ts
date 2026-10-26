@@ -158,3 +158,22 @@ describe('磁吸范围设置（#840）', () => {
     expect(field.disabledWhen({ magnet: 'strong' })).toBe(true)
   })
 })
+
+describe('吸附到指标设置（#691）', () => {
+  const field = chartSpec.fields.find((entry) => entry.key === 'snapToIndicators')
+
+  it('绘图页的开关，默认关', () => {
+    if (!field || field.type !== 'bool') throw new Error('没有吸附到指标')
+    expect([field.tab, field.default]).toEqual(['drawing', false])
+    const ok = setSetting(chartSpec, emptyConfig(), 'snapToIndicators', true)
+    if (typeof ok === 'string') throw new Error(ok)
+    expect(resolveSettings(chartSpec, ok.settings).snapToIndicators).toBe(true)
+  })
+
+  it('磁吸为弱或强时能开，磁吸关着灰掉', () => {
+    if (!field?.disabledWhen) throw new Error('没有 disabledWhen')
+    expect(field.disabledWhen({ magnet: 'weak' })).toBe(false)
+    expect(field.disabledWhen({ magnet: 'strong' })).toBe(false)
+    expect(field.disabledWhen({ magnet: 'off' })).toBe(true)
+  })
+})
