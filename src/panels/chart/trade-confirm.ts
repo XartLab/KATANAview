@@ -17,11 +17,11 @@ export function requestPositionAction(
   action: PositionAction,
 ): void {
   const run = () =>
-    noteResult(
+    void noteResult(
       ctx.instance.id,
       action === 'close'
         ? closeLine(host.execution, scope, { kind: 'position' })
-        : host.execution.reverse(scope.accountId, scope.instrument, 'ui'),
+        : host.execution.reverse(scope.accountId, scope.instrument),
     )
   if (host.store.get().prefs.oneTap) return run()
   const held = host.execution.positions(scope.accountId).find((row) => row.instrument === scope.instrument)?.qty

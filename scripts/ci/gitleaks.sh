@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# 密钥扫描（#769）：下载钉死版本的 gitleaks，校验 sha256，扫当前检出（HEAD）的全部 git 历史（规则与放行见根目录 .gitleaks.toml）。
-# CI 的门禁里跑一次（checkout 要 fetch-depth: 0，不然只扫到最新一个提交）；本地也能直接跑：bash scripts/ci/gitleaks.sh
+# 密钥扫描（#769）：下载钉死版本的 gitleaks，校验 sha256，扫当前仓库的 git 历史（规则与放行见根目录 .gitleaks.toml）。
 # 校验值抄自 gitleaks 发布页的 gitleaks_8.30.1_checksums.txt（2026-10-24 下载并核对）。
+#
+# CI 的密钥扫描分两道（#1226；#1222 是起因：一个未合分支里的公开令牌让 main 和所有 PR 一起红）：
+# - 门禁（ci.yml，拦合并）：只扫这次要合进来的提交。CI 里设环境变量 GITLEAKS_LOG_OPTS 成提交范围
+#   （PR 是 origin/<base>..HEAD，推到 main 是 <推送前>..<推送后>），原样交给 gitleaks 的 --log-opts（即 git log 的参数）。
+#   别人分支里的东西不该让无关的 PR 变红。
+# - 全分支扫描（secret-scan.yml，不拦合并，每天一次）：不设 GITLEAKS_LOG_OPTS，扫 git log --all，即每个分支、每个标签的全部历史。
+#   推到 GitHub 的分支就算没合，里面的真密钥也已经泄露，要有人知道；有命中就开 issue 报出来。
+# 本地直接跑 bash scripts/ci/gitleaks.sh 不带环境变量：照旧扫全部历史（需要完整克隆，浅克隆只扫得到最新一个提交）。
+# 额外的参数原样交给 gitleaks git；不给参数时扫当前目录（.）。
 set -euo pipefail
 version=8.30.1
 case "$(uname -s)-$(uname -m)" in
@@ -32,6 +40,6 @@ if [ ! -x "$bin" ]; then
   esac
 fi
 [ $# -eq 0 ] && set -- .
-# 只扫当前检出的历史（HEAD，PR 上是合并提交，含 PR 自己的全部提交与 main）：gitleaks 不给 --log-opts 时扫 git log --all，
-# CI 的 checkout 会把远端所有分支取下来，别的分支上的一处命中会让每个 PR 都红（2026-10-26 agent/629-a 上的一条就挡了全部 PR）。
-exec "$bin" git --redact --no-banner --log-opts=HEAD "$@"
+# 不设时 gitleaks 默认 git log --all（全部历史）；设了就只扫这个范围。
+[ -n "${GITLEAKS_LOG_OPTS:-}" ] && set -- --log-opts="$GITLEAKS_LOG_OPTS" "$@"
+exec "$bin" git --redact --no-banner "$@"

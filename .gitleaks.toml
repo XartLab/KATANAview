@@ -19,3 +19,10 @@ regexes = [
   '''^SECRETSECRET\d+$''',
   '''^abcd-1234(-efgh)?$''',
 ]
+
+[[allowlists]]
+description = '东方财富网页里写死的公开令牌（ut 参数，stock-sdk 同值），不是账户凭据'
+condition = 'AND'
+targetRules = ['generic-api-key']
+paths = ['''^packages/service/src/exchanges/ashare/[^/]+\.ts$''']
+regexes = ['''^bd1d9ddb04089700cf9c27f6f7426281$''', '''^7eea3edcaed734bea9cbfc24409ed989$''']
