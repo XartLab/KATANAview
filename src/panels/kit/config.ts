@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
+  AgentOrigin,
   ColumnSpec,
   ColumnState,
   FieldSpec,
@@ -250,6 +251,23 @@ export function isLayerParams(value: unknown): value is LayerParams {
   )
 }
 
+/** Agent 做的标记（#712）：要么两项都没有（人做的），要么 origin 合规、verified 是布尔。存档与模板导入共用。 */
+export function isAgentMark(value: { origin?: unknown; verified?: unknown }): boolean {
+  if (value.origin === undefined) return value.verified === undefined
+  const origin = value.origin as Partial<AgentOrigin> | null
+  return (
+    typeof origin === 'object' &&
+    origin !== null &&
+    origin.kind === 'agent' &&
+    typeof origin.agent === 'string' &&
+    origin.agent.length >= 1 &&
+    origin.agent.length <= 200 &&
+    typeof origin.at === 'string' &&
+    origin.at.length <= 40 &&
+    typeof value.verified === 'boolean'
+  )
+}
+
 /** 工作区存档与模板导入共用的图层校验。 */
 export function isLayer(value: unknown): value is Layer {
   if (!value || typeof value !== 'object') return false
@@ -261,7 +279,8 @@ export function isLayer(value: unknown): value is Layer {
     typeof layer.hidden === 'boolean' &&
     (layer.collapsed === undefined || typeof layer.collapsed === 'boolean') &&
     (layer.params === undefined || isLayerParams(layer.params)) &&
-    (layer.script === undefined || isScriptText(layer.script))
+    (layer.script === undefined || isScriptText(layer.script)) &&
+    isAgentMark(layer)
   )
 }
 
@@ -324,9 +343,15 @@ export function moveLayer(config: PanelConfig, id: string, to: number): PanelCon
   return { ...config, layers }
 }
 
+/** 比模板时不看图层的「Agent · 未核对」标记（#712）：人点了「标为已核对」不算改了模板。 */
+const unmarked = (snap: TemplateSnapshot): TemplateSnapshot => ({
+  ...snap,
+  layers: snap.layers.map(({ origin: _origin, verified: _verified, ...layer }) => layer),
+})
+
 export function sameSnapshot(spec: PanelSpec, a: TemplateSnapshot, b: TemplateSnapshot): boolean {
   return (
-    JSON.stringify(snapshot(spec, { ...a, template: null })) ===
-    JSON.stringify(snapshot(spec, { ...b, template: null }))
+    JSON.stringify(unmarked(snapshot(spec, { ...a, template: null }))) ===
+    JSON.stringify(unmarked(snapshot(spec, { ...b, template: null })))
   )
 }

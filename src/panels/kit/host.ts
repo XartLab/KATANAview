@@ -132,6 +132,8 @@ export type PanelHost = {
   riskAction: (action: RiskActionInput) => Promise<RiskResult>
   /** 改另一个面板（告警面板开关磁带提醒用）：跟 ctx.dispatch、Agent 的 exec 是同一个入口。 */
   panelAction: (widgetId: string, action: PanelAction) => ActionResult
+  /** 人点「标为已核对」（#712）：Agent 做的面板，或它的一个图层（给 layerId）。只给界面，Agent 的接口里没有这个动作。 */
+  verifyAgentWork: (widgetId: string, layerId?: string) => ActionResult
   /** 联动组内的短暂通道：同步十字线与可见时间范围（视图状态，不入存档，不走 panelAction；见 link-bus.ts）。 */
   link: LinkBus
 }
