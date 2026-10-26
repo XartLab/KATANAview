@@ -153,6 +153,8 @@ export type PanelAction =
   /** 图层挪到第 to 位（从 0 数；超出夹到头 / 尾）：副图的先后就是图层的先后。 */
   | { type: 'moveLayer'; id: string; to: number }
   | { type: 'clearLayers' }
+  /** 指标模板（#699，存在个人偏好里）：save 把这张图上的指标存成 name，apply 用 name 换掉这张图的指标，delete 删掉 name。 */
+  | { type: 'indicatorTemplate'; op: 'save' | 'apply' | 'delete'; name: string }
   | { type: 'sync'; flag: SyncFlag; value: boolean }
   /** 当前工作区的画图同步方式（开同步时把范围内同品种的图的画图合到一起）。 */
   | { type: 'drawingSync'; mode: DrawingSync }

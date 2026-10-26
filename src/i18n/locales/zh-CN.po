@@ -931,6 +931,7 @@ msgstr "全部档位的颜色"
 msgid "全部线的颜色"
 msgstr "全部线的颜色"
 
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "关闭"
 msgstr "关闭"
@@ -1048,6 +1049,7 @@ msgid "删掉这个条件"
 msgstr "删掉这个条件"
 
 #: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -1069,6 +1071,7 @@ msgid "删除：{0}"
 msgstr "删除：{0}"
 
 #. placeholder {0}: template.name
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
 msgstr "删除「{0}」"
@@ -1354,6 +1357,10 @@ msgstr "名义价值约 {0} {currency}（估算）"
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "名字不超过 {MAX_TAG_NAME} 个字"
 
+#: src/panels/kit/indicator-templates.ts
+msgid "名字最长 {MAX_INDICATOR_TEMPLATE_NAME} 个字"
+msgstr "名字最长 {MAX_INDICATOR_TEMPLATE_NAME} 个字"
+
 #: src/panels/kit/screens.ts
 msgid "名字要是 1 到 {MAX_SCREEN_NAME} 个字"
 msgstr "名字要是 1 到 {MAX_SCREEN_NAME} 个字"
@@ -1439,6 +1446,10 @@ msgstr "固定：一排不滚，放不下的横着拖（TradingView 的 Ticker �
 msgid "图上 {count}"
 msgstr "图上 {count}"
 
+#: src/panels/kit/indicator-templates.ts
+msgid "图上没有指标，没什么可存的"
+msgstr "图上没有指标，没什么可存的"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有指标。"
 msgstr "图上没有指标。"
@@ -1446,6 +1457,10 @@ msgstr "图上没有指标。"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "图上没有绘图。"
 msgstr "图上没有绘图。"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "图上还没有指标"
+msgstr "图上还没有指标"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "图标"
@@ -1464,9 +1479,17 @@ msgstr "图片"
 msgid "图片太大，这个面板的画图存档装不下"
 msgstr "图片太大，这个面板的画图存档装不下"
 
+#: src/panels/chart/LiveChart.tsx
+msgid "图片已复制到剪贴板"
+msgstr "图片已复制到剪贴板"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "图片文件"
 msgstr "图片文件"
+
+#: src/panels/chart/LiveChart.tsx
+msgid "图片没复制：截图生成失败"
+msgstr "图片没复制：截图生成失败"
 
 #: src/panels/chart/drawing-images.ts
 msgid "图片超过 2000×2000"
@@ -1582,6 +1605,15 @@ msgstr "失败文字"
 msgid "失败背景"
 msgstr "失败背景"
 
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "套用"
+msgstr "套用"
+
+#. placeholder {0}: template.name
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "套用「{0}」"
+msgstr "套用「{0}」"
+
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "始终显示统计"
@@ -1613,6 +1645,7 @@ msgstr "存为我的脚本"
 msgid "存为默认"
 msgstr "存为默认"
 
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存成模板"
 msgstr "存成模板"
@@ -1620,6 +1653,10 @@ msgstr "存成模板"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存过的回放模板"
 msgstr "存过的回放模板"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "存过的指标模板"
+msgstr "存过的指标模板"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "它可能被删掉了，或者所在的账户已归档。"
@@ -1754,6 +1791,10 @@ msgstr "已加到图上"
 #: src/panels/chart/MyScripts.tsx
 msgid "已在图上"
 msgstr "已在图上"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "已存"
+msgstr "已存"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已存为「{trimmed}」"
@@ -2093,6 +2134,10 @@ msgstr "找不到这笔交易"
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "把图上的指标与参数存成模板，在别的图上一键套用；不存品种和画图。"
+msgstr "把图上的指标与参数存成模板，在别的图上一键套用；不存品种和画图。"
+
 #: src/panels/screener/ScreenerBody.tsx
 msgid "把筛出来的结果全部送进自选"
 msgstr "把筛出来的结果全部送进自选"
@@ -2126,6 +2171,14 @@ msgstr "挂单 {working}"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "指标"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "指标模板"
+msgstr "指标模板"
+
+#: src/panels/kit/indicator-templates.ts
+msgid "指标模板满了（最多 {MAX_INDICATOR_TEMPLATES} 个），先删几个"
+msgstr "指标模板满了（最多 {MAX_INDICATOR_TEMPLATES} 个），先删几个"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "指标脚本（不合规）"
@@ -2669,6 +2722,7 @@ msgstr "模拟盘"
 msgid "模板"
 msgstr "模板"
 
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "模板名字"
@@ -3404,6 +3458,7 @@ msgid "绘图设置…"
 msgstr "绘图设置…"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/kit/indicator-templates.ts
 msgid "给模板起个名字"
 msgstr "给模板起个名字"
 
@@ -3950,6 +4005,10 @@ msgstr "还没有回放账户"
 #: src/panels/tape/tape-summary.ts
 msgid "还没有成交"
 msgstr "还没有成交"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "还没有指标模板：在图上加好指标后在这里存。"
+msgstr "还没有指标模板：在图上加好指标后在这里存。"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "还没有按配置接的数据源"

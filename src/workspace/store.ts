@@ -23,6 +23,12 @@ import {
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
 import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
+import {
+  applyIndicatorTemplate,
+  decodeIndicatorTemplates,
+  saveIndicatorTemplate,
+  templateLayers,
+} from '../panels/kit/indicator-templates'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import {
   addLayer,
@@ -198,6 +204,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     hotkeys: {},
     language: DEFAULT_LANGUAGE,
     replayTemplates: [],
+    indicatorTemplates: [],
     scripts: [],
     drawingTools: EMPTY_DRAWING_TOOLS,
     screens: [],
@@ -228,6 +235,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
+      indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
       scripts: decodeSavedScripts(value.scripts),
       drawingTools: decodeDrawingTools(value.drawingTools),
       screens: decodeScreens(value.screens),
@@ -798,6 +806,31 @@ export function createConsoleController(
           for (const [symbol, drawings] of Object.entries(findWidget(next, widgetId)?.widget.drawings ?? {}))
             broadcast(found.workspace.id, { type: 'drawings', symbol, drawings })
         return ok()
+      }
+      case 'indicatorTemplate': {
+        const isIndicator = spec.indicatorLayers
+        if (!isIndicator) return fail('这种面板没有指标')
+        const prefs = freshPrefs()
+        if (action.op === 'save') {
+          const next = saveIndicatorTemplate(
+            prefs.indicatorTemplates,
+            action.name,
+            templateLayers(widget.config.layers, isIndicator),
+          )
+          if (typeof next === 'string') return fail(next)
+          commitPrefs({ ...prefs, indicatorTemplates: next })
+          return ok(`已存指标模板「${action.name.trim()}」`)
+        }
+        const template = prefs.indicatorTemplates.find((item) => item.name === action.name)
+        if (!template) return fail(`没有指标模板「${action.name}」`)
+        if (action.op === 'delete') {
+          commitPrefs({ ...prefs, indicatorTemplates: prefs.indicatorTemplates.filter((item) => item !== template) })
+          return ok()
+        }
+        return withConfig(
+          applyIndicatorTemplate(widget.config, template, isIndicator, () => `l-${crypto.randomUUID().slice(0, 8)}`),
+          `已套用指标模板「${template.name}」`,
+        )
       }
       case 'clearLayers':
         return withConfig(widget.config.layers.length ? { ...widget.config, layers: [] } : widget.config)
