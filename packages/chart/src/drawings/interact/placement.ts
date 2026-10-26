@@ -49,6 +49,8 @@ export function buildNewDrawing(
     case 'cross-line':
     case 'arrow-mark-up':
     case 'arrow-mark-down':
+    case 'arrow-mark-left':
+    case 'arrow-mark-right':
     case 'price-label':
     case 'flag-mark':
     case 'marker-dot':

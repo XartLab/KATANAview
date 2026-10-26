@@ -26,15 +26,46 @@ export const SIM1 = 'SIM1USDT.P@sim'
 const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
 const laneOf = new WeakMap<Page, Lane>()
 
-/** 给这个页面建一条车道（时间在 now），页面一关就清理。 */
-async function openLane(page: Page, now: number): Promise<Lane> {
-  const lane = await lanes.create(now)
+const keptLanes = new WeakSet<Page>()
+
+/** 把车道交给这个页面：页面里的找服务指向它，页面一关就清理（keepLane 过的除外）。 */
+async function attachLane(page: Page, lane: Lane) {
   laneOf.set(page, lane)
-  page.once('close', () => void lanes.remove(lane).catch(() => {}))
+  page.once('close', () => {
+    if (!keptLanes.has(page)) void lanes.remove(lane).catch(() => {})
+  })
   await page.addInitScript((endpoint) => {
     Object.assign(window, { katanaDiscover: () => Promise.resolve(endpoint) })
   }, lane.endpoint)
   return lane
+}
+
+/** 给这个页面建一条车道（时间在 now），页面一关就清理。 */
+async function openLane(page: Page, now: number): Promise<Lane> {
+  return attachLane(page, await lanes.create(now))
+}
+
+/** 这个页面的车道（要自己开原始连接时用）。 */
+export function laneOfPage(page: Page): Lane {
+  const lane = laneOf.get(page)
+  if (!lane) throw new Error('这个页面没有车道')
+  return lane
+}
+
+/** 页面关掉时不清理车道（服务里的锁、账户、待确认都留着）；用完要 dropLane。测「浏览器不开」。 */
+export function keepLane(page: Page): Lane {
+  keptLanes.add(page)
+  return laneOfPage(page)
+}
+
+/** 清理 keepLane 留下的车道。 */
+export async function dropLane(lane: Lane) {
+  await lanes.remove(lane).catch(() => {})
+}
+
+/** 让一个新页面接着用已有的车道（之后 openPanel 不再另建）。 */
+export async function adoptLane(page: Page, lane: Lane) {
+  await attachLane(page, lane)
 }
 
 /**
@@ -45,6 +76,13 @@ export async function setTime(page: Page, time: number) {
   const lane = laneOf.get(page)
   if (lane) await lanes.setTime(lane, time)
   await page.clock.setFixedTime(time)
+}
+
+/** 把这个页面的车道里服务的风控存储写成这段文本（服务那头的库坏了；下一次评估读到就是「读不出来」）。 */
+export async function corruptRiskStorage(page: Page, text: string) {
+  const lane = laneOf.get(page)
+  if (!lane) throw new Error('这个页面没有车道')
+  await lanes.corruptRiskStorage(lane, text)
 }
 
 type Open = {
@@ -79,6 +117,8 @@ type Open = {
   workspaces?: { id: string; name: string; widgets: unknown[] }[]
   /** 第二个面板（面板 id harness2，画在 #pane2，联动组内同步用）：没给的跟第一个一样（设置是在第一个上叠加）。 */
   peer?: { kind?: string; symbol?: string | null; settings?: Record<string, unknown>; group?: string | null }
+  /** 画家跑在真的画图 Worker 里（默认跑在页面里，时间由 page.clock 管）。 */
+  paintWorker?: boolean
   /** 台账存进真的 IndexedDB（默认只放内存）：测刷新后记录还在。 */
   persistLedger?: boolean
   /** 全局显示时区（默认 UTC，固定住，不靠机器或浏览器的时区）：'Asia/Shanghai'、'local'、'utc'……运行中用 panelHarness.setDisplayZone 改。 */
@@ -112,9 +152,10 @@ export async function openPanel(
     sync,
     displayZone,
     persistLedger,
+    paintWorker,
   }: Open,
 ) {
-  if (connect) await openLane(page, time)
+  if (connect && !laneOf.has(page)) await openLane(page, time)
   await page.clock.setFixedTime(time)
   const params = new URLSearchParams({ kind, settings: JSON.stringify(settings) })
   if (symbol) params.set('symbol', symbol)
@@ -132,6 +173,7 @@ export async function openPanel(
   if (sync) params.set('sync', JSON.stringify(sync))
   if (displayZone) params.set('displayZone', displayZone)
   if (persistLedger) params.set('ledger', 'idb')
+  if (paintWorker) params.set('paint', 'worker')
   // 列表可能很长（250 个品种），不放进地址：页面加载前放到 window 上。
   if (watchlists)
     await page.addInitScript((lists) => {

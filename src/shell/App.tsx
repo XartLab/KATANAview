@@ -71,6 +71,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       // WorkspaceTabs 卡：Mod+1–9 直达，Ctrl+Tab / Ctrl+Shift+Tab 循环（键在快捷键表里）。
       const action = matchHotkey(event, ['global'])
       if (action === null) return
+      if (action === 'app.shortcuts') {
+        event.preventDefault()
+        showDialog({ type: 'settings', page: 'hotkeys' })
+        return
+      }
       if (action.startsWith('workspace.switch.')) {
         const target = state.workspaces[Number(action.slice('workspace.switch.'.length)) - 1]
         if (target) {

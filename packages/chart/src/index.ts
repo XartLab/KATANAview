@@ -5,6 +5,7 @@ export { createChart } from './api/create-chart'
 export type { ChartApi, SeriesApi, SeriesDataApi } from './api/chart-api'
 export {
   attachDatafeed,
+  type Adjust,
   type AttachOptions,
   type BarsRequest,
   type Datafeed,
@@ -56,7 +57,9 @@ export {
   formatCrosshairTime,
   formatDate,
   formatTimeOfDay,
+  TimeMarks,
   type BarTimeParts,
+  type TimeTick,
 } from './model/time-ticks'
 export {
   DATE_FORMAT_IDS,
@@ -67,6 +70,7 @@ export {
   DEFAULT_TIME_FORMAT,
   DEFAULT_TPO,
   PRICE_VOLUME,
+  SPREAD,
   priceVolumeRows,
   SERIES_TYPES,
   type AxisLabelMode,
@@ -99,6 +103,7 @@ export {
   type PriceScaleMode,
   type PriceVolume,
   type PriceVolumes,
+  type Spreads,
   type ScaleSide,
   type SeriesType,
   type TimeFormat,
@@ -167,6 +172,7 @@ export type {
   VolumeProfileStyle,
 } from './drawings/types'
 export { cacheImage, setImageReader, type LoadedImage } from './drawings/kinds/images'
+export { isAnchorable } from './drawings/interact/anchor'
 export { tableNextCell, type TableCellRef, type TableUi } from './drawings/kinds/table'
 export type { NewDrawing } from './drawings/types'
 export {
@@ -197,12 +203,15 @@ export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export {
   SOURCES,
+  type MarkRect,
+  type MarkSegment,
   type Source,
   type StudyData,
   type StudyDef,
   type StudyInput,
   type StudyInputs,
   type StudyInputsEvent,
+  type StudyMarks,
   type StudyOutput,
   type StudyReadout,
   type StudySpec,

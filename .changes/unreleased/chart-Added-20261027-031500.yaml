@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Drawing points can snap to indicators.** `drawingLayer().setSnapToIndicators(true)` makes the magnet also snap a drawing point to the values that overlay indicators (moving averages, Bollinger bands, VWAP and similar lines) have on that bar, picking whichever is nearest to the pointer. It is off by default, does nothing while the magnet is off, and the crosshair is unchanged."
+time: 2026-10-27T03:15:00Z
