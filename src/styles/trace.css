@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 运行时间线（#1068，src/panels/kit/trace/）。尺寸与状态色取自规格 #1067：行 32px、条 16px / 子级 12px、圆角 radius-control；
    模型 series-1、工具 ink-300、等待点阵（4px 实 2px 空，同 Meter）、失败 signal-red；交接线 line-200；now 线 signal-orange，顶上 6px 圆点带 glow。
    信息结构照 kobra.systems/components/trace-waterfall（2026-10-26 实测，只看量，不抄样式表）。
