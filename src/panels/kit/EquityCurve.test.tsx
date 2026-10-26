@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
-import { EquityCurve, indexTicks, valueTicks, type EquityCurvePoint } from './EquityCurve'
+import { EquityCurve, timeTicks, timeX, valueTicks, type EquityCurvePoint } from './EquityCurve'
 
+const T0 = Date.UTC(2026, 9, 8, 3)
 const point = (equity: number, drawdown: number, index: number): EquityCurvePoint => ({
+  time: T0 + index * 60_000,
   equity,
   drawdown,
   title: `第 ${index} 笔`,
@@ -13,14 +15,31 @@ const point = (equity: number, drawdown: number, index: number): EquityCurvePoin
 const axis = (value: number) => value.toFixed(2)
 const render = (points: EquityCurvePoint[]) =>
   renderToStaticMarkup(
-    <EquityCurve points={points} title="权益曲线" hint="口径" name="权益" axis={axis} label="曲线" />,
+    <EquityCurve points={points} title="权益曲线" hint="口径" name="权益" axis={axis} label="曲线" zone="utc" />,
   )
 
 describe('EquityCurve 的刻度', () => {
-  it('横轴刻度是整齐的序号，相邻不挤（至少 56px），起点 0 一定有', () => {
-    expect(indexTicks(6, 500)).toEqual([0, 1, 2, 3, 4, 5])
-    expect(indexTicks(101, 500)).toEqual([0, 20, 40, 60, 80, 100])
-    expect(indexTicks(1, 500)).toEqual([0])
+  it('横轴是时间：点按时刻摆，间隔不同间距就不同；只有一个时刻放中间（#725）', () => {
+    expect(timeX(T0, T0, T0 + 60_000, 40, 500)).toBe(40)
+    expect(timeX(T0 + 15_000, T0, T0 + 60_000, 40, 500)).toBe(165)
+    expect(timeX(T0 + 60_000, T0, T0 + 60_000, 40, 500)).toBe(540)
+    expect(timeX(T0, T0, T0, 40, 500)).toBe(290)
+  })
+
+  it('横轴刻度是时间（图表包的 TimeMarks）：整点、整分，写 时:分，跨日写日期；相邻至少隔 56px', () => {
+    // 03:00 → 05:00，500px：两小时，刻度落在整点或整十五分上，文字是 时:分
+    const ticks = timeTicks(T0, T0 + 2 * 3_600_000, 500, 'utc')
+    expect(ticks.length).toBeGreaterThan(2)
+    expect(ticks.map((tick) => tick.label)).toContain('04:00')
+    for (const tick of ticks) expect(tick.label).toMatch(/^\d{2}:\d{2}$/)
+    const xs = ticks.map((tick) => timeX(tick.time, T0, T0 + 2 * 3_600_000, 0, 500))
+    for (let k = 1; k < xs.length; k++) expect(xs[k] - xs[k - 1]).toBeGreaterThanOrEqual(56 - 1e-9)
+    // 跨过零点：那一格写日期，不写 00:00
+    const night = timeTicks(Date.UTC(2026, 9, 8, 22), Date.UTC(2026, 9, 9, 2), 500, 'utc')
+    expect(night.find((tick) => tick.time === Date.UTC(2026, 9, 9))!.label).not.toBe('00:00')
+    // 按显示时区写：同一刻在 UTC+8 是 12:00
+    expect(timeTicks(T0, T0 + 2 * 3_600_000, 500, 'Asia/Shanghai').map((tick) => tick.label)).toContain('12:00')
+    expect(timeTicks(T0, T0, 500, 'utc')).toEqual([])
   })
 
   it('纵轴刻度落在范围里，是 1、2、5 的整数倍', () => {

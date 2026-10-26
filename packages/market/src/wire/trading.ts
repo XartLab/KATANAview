@@ -39,8 +39,13 @@ export type TradingResult =
 
 /** 风险限额命令的结果：生效方式（立即 / 放宽进待生效 / 待生效被取消）或被拒的原因（比 RejectCode 多了确认、冷却、过期、没变化这几种）。 */
 export type RiskResult =
-  | { ok: true; effect: 'applied' | 'pending' | 'removed'; message: string; pending?: unknown }
+  | { ok: true; effect: 'applied' | 'pending' | 'removed'; message: string; pending?: RiskPendingChange }
   | { ok: false; code: RejectCode | 'confirm' | 'cooldown' | 'expired' | 'nochange'; message: string }
+
+export type Rejected = Extract<TradingResult, { ok: false }>
+export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected
+export type MarginSettingResult = { ok: true; setting: MarginSettingView | null } | Rejected
+export type MarginEstimateResult = { ok: true; estimate: MarginEstimate } | Rejected
 
 // ---- 参数 ----
 
@@ -104,6 +109,8 @@ export const riskActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pending.cancel'), id: text(128) }).strict(),
 ])
 
+export type RiskActionInput = z.input<typeof riskActionSchema>
+
 export const replayAccountInputSchema = z
   .object({
     name: text(100),
@@ -116,6 +123,8 @@ export const replayAccountInputSchema = z
     limitTouchFills: z.boolean().optional(),
   })
   .strict()
+
+export type ReplayAccountInput = z.input<typeof replayAccountInputSchema>
 
 const amendPatch = z
   .object({ qty: decimal.optional(), price: decimal.optional(), stopPrice: decimal.optional() })
@@ -166,6 +175,8 @@ export const TRADING_OPS = {
   'account.replay.resume': { kind: 'request', roles: UI, params: z.object({ cid, account }).strict() },
   'account.replay.finish': { kind: 'request', roles: UI, params: z.object({ cid, account }).strict() },
   'account.replay.delete': { kind: 'request', roles: UI, params: z.object({ cid, account }).strict() },
+  // 关掉「这次回放交易结束了」的结果弹窗（状态在服务里，别的页面也跟着收起）。
+  'account.replay.dismiss': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
   // 提一张待确认订单（订单或改杠杆 / 保证金模式二选一）：只入队，不碰场所；入队前先做 order.check 同样的检查。
   'pending.submit': {
     kind: 'request',
@@ -182,11 +193,19 @@ export const TRADING_OPS = {
       .refine((value) => (value.request === undefined) !== (value.margin === undefined), '订单和杠杆调整二选一'),
   },
   'pending.accept': { kind: 'request', roles: UI, params: z.object({ cid, id: text(128) }).strict() },
-  'pending.reject': { kind: 'request', roles: UI, params: z.object({ cid, id: text(128) }).strict() },
+  'pending.reject': {
+    kind: 'request',
+    roles: UI,
+    // reason：权限被收回时批量拒绝写的原因，进待确认的 outcome；人手点拒绝不带。
+    params: z.object({ cid, id: text(128), reason: text(200).optional() }).strict(),
+  },
   'lock.set': { kind: 'request', roles: UI, params: z.object({ cid, locked: z.boolean() }).strict() },
   'risk.action': { kind: 'request', roles: UI, params: z.object({ cid, action: riskActionSchema }).strict() },
   'risk.reset': { kind: 'request', roles: UI, params: z.object({ cid }).strict() },
   'risk.probe': { kind: 'request', roles: UI, params: z.object({ account, limit: limitSchema }).strict() },
+  // 永续合约的杠杆、保证金模式与规则 / 下单前的保证金预估：只读，下单面板的估算块读（0029 没列，PR3 补，见 PR3 落地记录）。
+  'margin.setting': { kind: 'request', roles: UI, params: z.object({ account, instrument }).strict() },
+  'margin.estimate': { kind: 'request', roles: UI, params: z.object({ request: orderRequestSchema }).strict() },
   'ledger.annotate': {
     kind: 'request',
     roles: UI,
@@ -225,6 +244,8 @@ export type TradingStreamOp = {
 }[TradingOpName]
 
 export type TradingOpParams<Op extends TradingOpName> = z.output<(typeof TRADING_OPS)[Op]['params']>
+/** 客户端发的参数（校验前的样子，比如可以省略有默认值的项）。 */
+export type TradingOpInput<Op extends TradingOpName> = z.input<(typeof TRADING_OPS)[Op]['params']>
 
 /** 这个角色能不能调这个 op（查表）。 */
 export const roleAllows = (role: Role, op: TradingOpName): boolean =>
@@ -239,6 +260,115 @@ export type LedgerWatchItem =
   /** 到这里，rev 及以前的都推完了（首推的全量、重订补的增量各以一个 synced 收尾）。 */
   | { type: 'synced'; rev: number }
 
+// ---- 视图（服务算好的纯数据）----
+// 形状同 @katanaview/execution 里的同名类型（那个包前端不引入，服务一侧赋值时由编译器核对兼容）。
+
+export type LimitKindName = (typeof LIMIT_KIND_NAMES)[number]
+export type LimitActionName = (typeof LIMIT_ACTION_NAMES)[number]
+export type LimitLevel = 'ok' | 'near' | 'breached'
+
+export type RiskLimit = {
+  kind: LimitKindName
+  accountId: string
+  value: string
+  action: LimitActionName
+  lossThreshold: string | null
+}
+
+export type RiskLimitStatus = {
+  limit: RiskLimit
+  current: string | null
+  usage: number | null
+  level: LimitLevel
+  applicable: boolean
+  note: string | null
+}
+
+export type RiskPendingChange = {
+  id: string
+  key: string
+  accountId: string
+  kind: LimitKindName
+  proposed: RiskLimit | null
+  createdAt: number
+  confirmableAt: number
+  expiresAt: number
+}
+
+export type RiskLock = {
+  mode: 'reduceOnly' | 'lock'
+  key: string
+  kind: LimitKindName
+  since: number
+  day: string
+  reason: string
+}
+
+export type RiskHistoryEntry = {
+  id: string
+  time: number
+  accountId: string
+  kind: LimitKindName
+  limit: string
+  current: string
+  action: LimitActionName
+  releasedAt: number | null
+}
+
+/** 一个账户的风控读数。界面只用 evaluation 里的 statuses（各条限额的使用度），其余的评估细节留在服务里。 */
+export type RiskView = {
+  accountId: string
+  enforced: boolean
+  limits: RiskLimit[]
+  evaluation: {
+    statuses: RiskLimitStatus[]
+    incomplete: boolean
+    /** 今天的盈亏（估算）与开仓笔数；还没设限额的账户也看得到。 */
+    today: { pnl: string; tradeCount: number; missingPrices: number; otherCurrency: number }
+  }
+  lock: RiskLock | null
+  pending: RiskPendingChange[]
+  history: RiskHistoryEntry[]
+  status: 'ok' | 'unreadable'
+}
+
+export type MarginModeName = 'cross' | 'isolated'
+
+/** 待确认队列里的一项（订单或改杠杆 / 保证金模式）。 */
+type PendingBase = {
+  id: string
+  note: string
+  /** 谁提交的（Agent 的授权键 kind:name，决策记录 0018）。 */
+  agent: string
+  submittedAt: number
+  state: 'pending' | 'accepted' | 'rejected' | 'expired'
+  /** 接受后下单的结果，或拒绝 / 过期的原因。 */
+  outcome: string
+}
+export type PendingOrder = PendingBase & { kind?: 'order'; request: OrderRequestInput }
+export type PendingMarginChange = PendingBase & { kind: 'margin'; change: MarginChangeInput; request?: undefined }
+export type PendingExecution = PendingOrder | PendingMarginChange
+
+export type MaintenanceBracketView = { upTo: string | null; rate: string; cum: string }
+
+/** 一个品种当前的杠杆、保证金模式与规则。 */
+export type MarginSettingView = {
+  mode: MarginModeName
+  leverage: number
+  custom: boolean
+  maxLeverage: number
+  brackets: readonly MaintenanceBracketView[]
+}
+
+/** 下单前的保证金预估。 */
+export type MarginEstimate = {
+  notional: string
+  initialMargin: string
+  availableBefore: string | null
+  availableAfter: string | null
+  liquidationPrice: string | null
+}
+
 /** trading.watch 里「待核实」的订单：发出去以后没收到场所的回话，不自动重发。 */
 export type UnverifiedOrder = { orderId: string; accountId: string; venue: string; since: number }
 
@@ -248,8 +378,12 @@ export type TradingState = {
   /** 服务进程的标识：重启后 seq 从头数。 */
   epoch: string
   locked: { locked: boolean; at: number | null; by: Role | null }
-  pending: unknown[]
+  pending: PendingExecution[]
   ended: { accountId: string; resumable: boolean } | null
+  /** 现在这一段回放对应的回放账户（没结束的）和暂停着可以接着继续的回放账户，只给账户号（记录在 ledger.watch 的镜像里）。 */
+  replay: { account: string | null; paused: string[] }
+  /** 风控设置读不读得出来（读不出来按锁着处理，面板据此提示重置）。 */
+  risk: 'ok' | 'unreadable'
   unverified: UnverifiedOrder[]
   venues: { id: string; source: string; state: 'ready' }[]
   /** ok：读得出来；unreadable：锁或限额或台账读不出来，按锁着处理，原因在 reasons。disabled：别的服务进程占着数据目录，这个进程不启用交易。 */
@@ -263,7 +397,7 @@ export type TradingWatchItem =
   | { kind: 'event'; seq: number; at: number; event: TradingEventName; data: Record<string, unknown> }
 
 /** risk.watch 推的元素：一个账户的风控读数（限额、使用度、越限锁、待生效的放宽、触发历史），由服务算好。 */
-export type RiskWatchItem = { account: string; view: unknown }
+export type RiskWatchItem = { account: string; view: RiskView }
 
 /** account.quote.watch 推的元素：[品种, 账户自己的最新价]；回放账户只给回放到的最新价，没有是 null。 */
 export type QuoteWatchItem = [instrument: string, price: string | null]
