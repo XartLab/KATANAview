@@ -46,6 +46,16 @@ test('ticker-tape-scrolls-and-pauses', async ({ page }) => {
   await page.mouse.move(0, 400)
   const start = await shift(page)
   await expect.poll(() => shift(page), { timeout: 5_000 }).toBeLessThan(start - 5)
+  // 一圈左移一份列表的宽度、时长只看品种数（三个品种、默认档一个四秒）：接了几份都一样，拖宽拖窄不跳。
+  const loop = await page.locator('#pane .kc-ticker-track').evaluate((track) => {
+    const style = getComputedStyle(track)
+    return { shift: style.getPropertyValue('--kc-ticker-shift'), duration: style.animationDuration }
+  })
+  const group = await page
+    .locator('#pane .kc-ticker-group')
+    .first()
+    .evaluate((node) => node.getBoundingClientRect().width)
+  expect(loop).toEqual({ shift: `${group}px`, duration: '12s' })
   // 指针停在条上：停住。
   await page.locator('#pane .kc-ticker').hover()
   const paused = await shift(page)

@@ -663,6 +663,21 @@ export function createConsoleController(
   }
   const widgetIds = (workspace: ConsoleWorkspace) =>
     workspace.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
+  /** 面板没了（关掉、删工作区、还原试穿、别的窗口删的）：它的撤销历史和计数一起丢掉。 */
+  let prunedFor: WorkspaceState | null = null
+  const stopPruning = store.subscribe(() => {
+    const workspace = store.state.workspace
+    if (histories.size === 0 || workspace === prunedFor) return
+    prunedFor = workspace
+    const alive = new Set(workspace.workspaces.flatMap(widgetIds))
+    const gone = [...histories.keys()].filter((id) => !alive.has(id))
+    if (gone.length === 0) return
+    for (const id of gone) histories.delete(id)
+    store.setState((current) => ({
+      ...current,
+      history: Object.fromEntries(Object.entries(current.history).filter(([id]) => alive.has(id))),
+    }))
+  })
   const intervalKeys = (kind: PanelKind) =>
     specFor(kind)
       .fields.filter((field) => field.sync === 'interval')
@@ -1073,6 +1088,7 @@ export function createConsoleController(
       return created(addWorkspace(state, id), id)
     },
     dispose: () => {
+      stopPruning.unsubscribe()
       stopBridge()
       bridge.dispose()
       locks.dispose()
