@@ -133,6 +133,7 @@ export {
   SPEED_FAN_LEVEL_DEFAULTS,
   TREND_FIB_TIME_LEVEL_DEFAULTS,
   TREND_FIB_TIME_TREND_DEFAULT,
+  VWAP_BAND_DEFAULTS,
 } from './drawings/specs'
 export type { Drawing, DrawingKind, DrawingStyle, GannLine, LevelDef } from './drawings/types'
 export { cacheImage, setImageReader, type LoadedImage } from './drawings/kinds/images'
