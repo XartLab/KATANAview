@@ -188,6 +188,10 @@ msgstr "{label}的日期"
 msgid "{label}的时刻"
 msgstr "{label}的时刻"
 
+#: src/analysis/script/definition.ts
+msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
+msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
+
 #. placeholder {0}: basisText(state)
 #. placeholder {0}: state.text
 #: src/panels/journal/trip-excursion-view.ts
@@ -288,6 +292,22 @@ msgstr "{where}：标准数据集没有参数 {detail}"
 msgid "{where}：标准数据集里没有字段 {detail}"
 msgstr "{where}：标准数据集里没有字段 {detail}"
 
+#: src/analysis/script/definition.ts
+msgid "{where}.{field} 要是数，或 \"@参数key\"（key 要是 inputs 里 int 或 float 的参数）"
+msgstr "{where}.{field} 要是数，或 \"@参数key\"（key 要是 inputs 里 int 或 float 的参数）"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+msgstr "{where}.color 要是 #rrggbb 形式的颜色（如 #e85a12）"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.dashed 要是 true 或 false"
+msgstr "{where}.dashed 要是 true 或 false"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
+msgstr "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
+
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "「{0}」的新名字"
@@ -340,6 +360,10 @@ msgstr "Agent 给的指标脚本"
 #: src/shell/TrialBar.tsx
 msgid "Agent 试穿"
 msgstr "Agent 试穿"
+
+#: src/analysis/script/definition.ts
+msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
+msgstr "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 
 #: src/connections/custom-sources.ts
 msgid "id {detail} 是内置数据源的，换一个"
@@ -1054,8 +1078,8 @@ msgid "参数 {index} 的 default 要是整数"
 msgstr "参数 {index} 的 default 要是整数"
 
 #: src/analysis/script/definition.ts
-msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）"
-msgstr "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_ 开头）"
+msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_ 开头）"
+msgstr "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_ 开头）"
 
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 min、max、step 要是数，min 不大于 max，step 大于 0"
@@ -1325,6 +1349,10 @@ msgstr "垂直"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "基线"
 msgstr "基线"
+
+#: src/analysis/script/study.ts
+msgid "填充 {n} 的颜色"
+msgstr "填充 {n} 的颜色"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "填止损价，或者关掉止损"
@@ -2534,9 +2562,17 @@ msgstr "比较的品种"
 msgid "水平"
 msgstr "水平"
 
+#: src/analysis/script/study.ts
+msgid "水平区间 {n} 的颜色"
+msgstr "水平区间 {n} 的颜色"
+
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "水平线"
 msgstr "水平线"
+
+#: src/analysis/script/study.ts
+msgid "水平线 {n} 的颜色"
+msgstr "水平线 {n} 的颜色"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "没人用"
