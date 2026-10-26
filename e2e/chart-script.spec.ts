@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { BOLLINGER_SCRIPT, RSI_SCRIPT } from '../src/analysis/script/golden-scripts'
+import { AO_DOWN, AO_SCRIPT, AO_UP, BOLLINGER_SCRIPT, RSI_SCRIPT } from '../src/analysis/script/golden-scripts'
 import { SIM1, openPanel } from './support'
 
 // 指标脚本（决策记录 0036）：图层上存一段 AssemblyScript 与声明，Worker 里编译成 WASM、逐根跑，结果画在图上。
@@ -258,4 +258,49 @@ test('chart-script-fill-levels', async ({ page }) => {
   expect(seen.room).toBeGreaterThan(2)
   expect(near(seen.inside as Rgb, compose(seen.above as Rgb, band.color, band.opacity), 6)).toBe(true)
   expect(near(seen.inside as Rgb, seen.above as Rgb, 12)).toBe(false)
+})
+
+test('chart-script-color-by', async ({ page }) => {
+  // AO 着色柱（柱用 color_by 指向隐藏槽，比上一根高 = 1 取调色板第 2 色，否则取第 1 色）：副图里找一批涨色柱与一批跌色柱，
+  // 柱身中间的像素分别是调色板的两色；两种都要有，不能整排只有一种颜色。
+  await open(page, script(AO_SCRIPT))
+  await waitForColumns(page, 1)
+  const seen = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const study = chart.studyData().find((item) => item.id === 's1')!
+    const pane = chart.panes().find((item) => item.id === 's1')!
+    const range = chart.visibleLogicalRange()!
+    const canvas = chart.screenshot()
+    const scale = canvas.width / chart.element.clientWidth
+    const context = canvas.getContext('2d')!
+    const [ao] = study.plots
+    const rising = study.plots.length > 1 ? study.plots[1].values : null
+    const result: { up: number[][]; down: number[][]; rising: boolean } = { up: [], down: [], rising: rising !== null }
+    for (let index = Math.ceil(range.from) + 1; index < Math.floor(range.to) - 1; index++) {
+      const value = ao.values[index]
+      const previous = ao.values[index - 1]
+      if (value == null || previous == null) continue
+      // 柱身中间：零线与柱顶之间；柱太矮的不取。
+      const zero = pane.top + chart.priceToCoordinate(0, 's1')!
+      const top = pane.top + chart.priceToCoordinate(value, 's1')!
+      if (Math.abs(zero - top) < 8) continue
+      const x = chart.logicalToCoordinate(index)
+      const y = (zero + top) / 2
+      const pixel = Array.from(
+        context.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data.slice(0, 3),
+      )
+      ;(value > previous ? result.up : result.down).push(pixel)
+    }
+    return result
+  })
+  const hex = (color: string): Rgb => {
+    const value = Number.parseInt(color.slice(1), 16)
+    return [(value >> 16) & 255, (value >> 8) & 255, value & 255]
+  }
+  expect(seen.up.length).toBeGreaterThan(3)
+  expect(seen.down.length).toBeGreaterThan(3)
+  const share = (pixels: number[][], color: string) =>
+    pixels.filter((pixel) => near(pixel as Rgb, hex(color), 6)).length / pixels.length
+  expect(share(seen.up, AO_UP)).toBeGreaterThan(0.9)
+  expect(share(seen.down, AO_DOWN)).toBeGreaterThan(0.9)
 })
