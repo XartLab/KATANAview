@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
+import { ABSORPTION } from './absorption'
 import { autoFibExtension, autoFibRetracement, autoKeyLevels, FIB_EXTRA, visibleAveragePrice } from './auto-levels'
+import { BARS_PATTERN } from './bars-pattern'
+import { BARS_VOLUME_FILTER } from './bars-volume-filter'
+import { BIG_TRADES } from './big-trades'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
+import { divergences, lineCross, priceMaCross, signalShapes } from './crosses'
+import { CUMULATIVE_DAILY_VOLUME } from './cumulative-daily-volume'
 import { DELTA_STUDIES } from './delta'
+import { DELTA_STRENGTH } from './delta-strength'
 import { DELTA_TURNAROUND } from './delta-turnaround'
 import { DAILY_LINES } from './daily-lines'
 import { DYNAMIC_LEVELS } from './dynamic-levels'
@@ -43,6 +50,7 @@ import {
   stochasticPercentile,
 } from './stochastics'
 import { VOLUME_PROFILE_STUDIES } from './volume-profile'
+import { volumeSpike } from './volume-spike'
 import {
   emptyOutput,
   type Plot,
@@ -661,6 +669,49 @@ export const STUDIES: readonly StudyDef[] = [
     compute: (bars, inputs) =>
       out([line('ema', 'EMA', ema(source(bars, inputs.source as Source), n(inputs, 'length')), BLUE)]),
   },
+  // 交叉标记（#675，TradingView 内置策略 MovingAvg Cross、MovingAvg2Line Cross；判定与出处见 crosses.ts）：均线照画，交叉那一根画箭头。
+  {
+    id: 'ma-price-cross',
+    title: '价格穿均线（MovingAvg Cross）',
+    short: '价穿均线',
+    overlay: true,
+    precision: null,
+    inputs: [int('length', '长度', 9), int('confirm', '确认根数', 1, 1, 50), maType, src()],
+    compute: (bars, inputs) => {
+      const prices = source(bars, inputs.source as Source)
+      const ma = byType(inputs.type, prices, n(inputs, 'length'))
+      const signals = priceMaCross(prices, ma, n(inputs, 'confirm'))
+      return out([line('ma', 'MA', ma, ORANGE)], {
+        marks: {
+          shapes: signalShapes(signals, (signal) => ({
+            shape: signal.up ? 'arrow-up' : 'arrow-down',
+            color: signal.up ? UP : DOWN,
+          })),
+        },
+      })
+    },
+  },
+  {
+    id: 'ma2-cross',
+    title: '双均线交叉（MovingAvg2Line Cross）',
+    short: '双均线交叉',
+    overlay: true,
+    precision: null,
+    inputs: [int('fast', '快线长度', 9), int('slow', '慢线长度', 18), maType, src()],
+    compute: (bars, inputs) => {
+      const prices = source(bars, inputs.source as Source)
+      const fast = byType(inputs.type, prices, n(inputs, 'fast'))
+      const slow = byType(inputs.type, prices, n(inputs, 'slow'))
+      return out([line('fast', '快线', fast, ORANGE), line('slow', '慢线', slow, BLUE)], {
+        marks: {
+          shapes: signalShapes(lineCross(fast, slow), (signal) => ({
+            shape: signal.up ? 'arrow-up' : 'arrow-down',
+            color: signal.up ? UP : DOWN,
+          })),
+        },
+      })
+    },
+  },
   {
     id: 'bollinger',
     title: '布林带',
@@ -804,6 +855,50 @@ export const STUDIES: readonly StudyDef[] = [
           levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(154,111,224,0.07)' }],
         },
       ),
+  },
+  // RSI 背离（#675，TradingView 内置 RSI Divergence Indicator；判定、默认参数与出处见 crosses.ts）：RSI 画在副图，
+  // 背离的标签画在主图那一根 K 线外侧（指标的标注都画在主图，types.ts 的 StudyMarks）；TradingView 把标签画在 RSI 那一格。
+  {
+    id: 'rsi-divergence',
+    title: 'RSI 背离',
+    short: 'RSI 背离',
+    overlay: false,
+    precision: 2,
+    inputs: [
+      int('length', '长度', 14),
+      src(),
+      int('right', '枢轴右侧根数', 5, 1, 50),
+      int('left', '枢轴左侧根数', 5, 1, 50),
+      int('rangeUpper', '最多隔几根', 60, 1, 500),
+      int('rangeLower', '最少隔几根', 5, 0, 500),
+      { key: 'regular', label: '常规背离', type: 'bool', default: true, legend: false },
+      { key: 'hidden', label: '隐藏背离', type: 'bool', default: false, legend: false },
+    ],
+    compute: (bars, inputs) => {
+      const rsi = safe(() => ta.rsi(source(bars, inputs.source as Source), n(inputs, 'length')), bars.length)
+      const signals = divergences(bars, rsi, {
+        left: n(inputs, 'left'),
+        right: n(inputs, 'right'),
+        rangeLower: n(inputs, 'rangeLower'),
+        rangeUpper: n(inputs, 'rangeUpper'),
+        regular: inputs.regular === true,
+        hidden: inputs.hidden === true,
+      })
+      return out([line('rsi', 'RSI', rsi, VIOLET)], {
+        levels: [
+          { value: 70, color: MUTED, dashed: true },
+          { value: 30, color: MUTED, dashed: true },
+        ],
+        marks: {
+          shapes: signalShapes(signals, (signal) => ({
+            shape: 'label',
+            color: signal.up ? UP : DOWN,
+            text: `${signal.hidden ? 'H ' : ''}${signal.up ? 'Bull' : 'Bear'}`,
+            textColor: '#ffffff',
+          })),
+        },
+      })
+    },
   },
   {
     id: 'macd',
@@ -1060,6 +1155,30 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   {
+    id: 'volume-spike',
+    title: '成交量异动',
+    short: '量异动',
+    overlay: false,
+    precision: 2,
+    inputs: [
+      int('length', '回看根数', 20, 2, 500),
+      float('threshold', '阈值（z）', 2.5, 0.1, 10, 0.1),
+      {
+        key: 'position',
+        label: '标记位置',
+        type: 'enum',
+        default: 'above',
+        options: [
+          ['above', 'K 线上方'],
+          ['below', 'K 线下方'],
+        ],
+        legend: false,
+      },
+      { key: 'histogram', label: '副图画 z 柱', type: 'bool', default: true, legend: false },
+    ],
+    compute: (bars, inputs) => volumeSpike(bars, inputs, { spike: ORANGE, normal: MUTED, level: MUTED }),
+  },
+  {
     id: 'balance-of-power',
     title: '多空力量平衡',
     short: 'BOP',
@@ -1076,11 +1195,17 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   ...DELTA_STUDIES,
+  DELTA_STRENGTH,
+  ABSORPTION,
   DELTA_TURNAROUND,
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
+  BARS_PATTERN,
+  BARS_VOLUME_FILTER,
+  BIG_TRADES,
   INITIAL_BALANCE,
+  CUMULATIVE_DAILY_VOLUME,
   DAILY_LINES,
   DYNAMIC_LEVELS,
   SPREAD_VOLUMES,
@@ -1126,6 +1251,12 @@ export function resolveInputs(def: StudyDef, given: StudyInputs = {}): StudyInpu
 export const hasSides = (bars: readonly Bar[]) =>
   bars.some((bar) => bar.priceVolumes !== undefined || bar.buyVolume !== undefined)
 
+/** 这个指标按这组参数要不要从逐笔建的柱（见 StudyDef.needs）。 */
+export function needsTrades(def: StudyDef, given?: StudyInputs): boolean {
+  const needs = typeof def.needs === 'function' ? def.needs(resolveInputs(def, given)) : def.needs
+  return needs === 'trades'
+}
+
 export function computeStudy(
   def: StudyDef,
   bars: readonly Bar[],
@@ -1133,6 +1264,6 @@ export function computeStudy(
   env: StudyEnv = { tick: 0, visible: null },
 ): StudyOutput {
   // 要主动买卖的画线指标，柱上一点都没有时不出图（表格照画：成交量、时间那几行还有）。
-  if (def.needs === 'trades' && !def.table && !hasSides(bars)) return emptyOutput()
+  if (needsTrades(def, given) && !def.table && !hasSides(bars)) return emptyOutput()
   return def.compute(bars, resolveInputs(def, given), env)
 }

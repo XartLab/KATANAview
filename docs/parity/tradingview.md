@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 153 | 17 | 114 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 44 | 60 | 33 | 2 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 156 | 17 | 111 | 81 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 49 | 56 | 32 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 11 | 3 | 18 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 49 | 18 | 18 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 50 | 18 | 17 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 15 | 15 | 7 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **355** | **142** | **207** | **120** | **2** |
+| **合计** | **826** | **364** | **138** | **202** | **120** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -123,8 +123,8 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 62 | Moving average convergence divergence (MACD) | MACD（动量） | 部分 | 图表 › 指标库「MACD」：快/慢/信号、来源；缺振荡线与信号线的均线类型（固定 EMA） | [#674] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 63 | Moving Average Ribbon | 均线带（多条均线） | 有 | 搬自 lightweight-charts-indicators（id `ma-ribbon`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 64 | Moving Averages | 均线（总述）（均线家族说明） | 部分 | 只有 SMA、EMA 两种均线（WMA、HMA、SMMA 等没有） | [#674] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 65 | MovingAvg Cross | 价格与均线交叉（均线） | 没有 | 能加均线，没有交叉标记 | [#675] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 66 | MovingAvg2Line Cross | 双均线交叉（均线） | 没有 | 能加两条均线，没有交叉标记 | [#675] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 65 | MovingAvg Cross | 价格与均线交叉（均线） | 有 | 指标「价格穿均线」：均线（默认 SMA 9）加穿越箭头，确认根数默认 1（registry.ts ma-price-cross，判定见 crosses.ts） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 66 | MovingAvg2Line Cross | 双均线交叉（均线） | 有 | 指标「双均线交叉」：快 9 慢 18（默认 SMA）两条线，金叉、死叉那一根画箭头（registry.ts ma2-cross） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 67 | Multi-Time Period Charts | 多周期K线叠加（在当前图上画更高周期的K线框） | 没有 | — | [#858] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 68 | Negative Volume Index (NVI) | 负量指标（量价） | 有 | 搬自 lightweight-charts-indicators（id `nvi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 69 | Net Volume | 净成交量（量价） | 有 | 搬自 lightweight-charts-indicators（id `net-volume`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -152,7 +152,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 91 | Rob Booker Missed Pivot Points | Rob Booker 未触及枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 92 | Rob Booker Reversal | Rob Booker 反转（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 93 | Rob Booker Ziv Ghost Pivots | Rob Booker Ziv 幽灵枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 94 | RSI divergence indicator | RSI 背离（自动标背离） | 没有 | — | [#675] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 94 | RSI divergence indicator | RSI 背离（自动标背离） | 有 | 指标「RSI 背离」：RSI 副图，常规背离（默认开）与隐藏背离（默认关）的 Bull / Bear 标签画在主图那一根外侧；TradingView 画在 RSI 那一格（registry.ts rsi-divergence） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 95 | Seasonality | 季节性（按年叠加的走势（另见数据类型切换器里的 Seasonals）） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 96 | Simple Moving Average | 简单均线 SMA（均线） | 部分 | 图表 › 指标库「SMA 均线」：长度、来源；缺 Offset、Smoothing | [#674] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 97 | SMI Ergodic Indicator | SMI 遍历指标（动量） | 有 | 搬自 lightweight-charts-indicators（id `smi-ergodic`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -554,9 +554,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 60 | Anchored VWAP | 锚定 VWAP（点一下K线作锚；可设警报） | 部分 | 绘图栏「锚定 VWAP」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+W 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/ |
 | 61 | Fixed range volume profile | 固定区间成交量分布（两个锚点；回放模式下不可用） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 固定范围成交量分布」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000707985-fixed-range-volume-profile-drawing-tool/ |
 | 62 | Anchored volume profile | 锚定成交量分布（从锚点到最新K线） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 锚定成交量分布」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000707989-anchored-volume-profile-drawing-tool/ |
-| 63 | Price range | 价格区间测量（可加文字） | 部分 | 绘图栏「测量 › 价格范围」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000692906-how-to-add-text-to-range-tools/ |
-| 64 | Date range | 时间区间测量（可加文字） | 部分 | 绘图栏「测量 › 日期范围」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000692906-how-to-add-text-to-range-tools/ |
-| 65 | Date and price range | 时间与价格区间测量 | 部分 | 绘图栏「测量 › 测量」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；时间与价格区间；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#687] | https://www.tradingview.com/support/solutions/43000516996-date-and-price-range-drawing-tools/ |
+| 63 | Price range | 价格区间测量（可加文字） | 有 | 绘图栏「测量 › 价格范围」：两点落下后标出价差与百分比，可选中、拖锚点或整体移动、Delete 删、Esc 取消；样式设置另见 #840 | [#840] | https://www.tradingview.com/support/solutions/43000692906-how-to-add-text-to-range-tools/ |
+| 64 | Date range | 时间区间测量（可加文字） | 有 | 绘图栏「测量 › 日期范围」：两点落下后标出 K 线数与时长，可选中、拖锚点或整体移动、Delete 删、Esc 取消；样式设置另见 #840 | [#840] | https://www.tradingview.com/support/solutions/43000692906-how-to-add-text-to-range-tools/ |
+| 65 | Date and price range | 时间与价格区间测量 | 有 | 绘图栏「测量 › 测量」：两点落下后标出价差、百分比、K 线数与时长，可选中、拖锚点或整体移动、Delete 删、Esc 取消；按住 Shift 点图表也能临时测（见 3.101）；样式设置另见 #840 | [#687] | https://www.tradingview.com/support/solutions/43000516996-date-and-price-range-drawing-tools/ |
 
 ### 3.6 Geometric shapes（几何图形与箭头）
 
@@ -612,8 +612,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 101 | Measure | 测量（测价差、%、K线数、天数；按住 Shift 点图表也能测） | 部分 | 绘图栏「测量」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；没有按住 Shift 点图表测量；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#687] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
-| 102 | Zoom in | 框选放大 | 没有 | — | [#687] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
+| 101 | Measure | 测量（测价差、%、K线数、天数；按住 Shift 点图表也能测） | 有 | 绘图栏「测量」能画；没有选中图形时按住 Shift 点图表起一个临时测量，再点一下定终点，下一次点击清掉，不存进工作区 | [#687] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 102 | Zoom in | 框选放大 | 有 | 绘图栏「测量 › 框选放大」：按住拖一个框，松开后时间轴缩到框住的 K 线 | [#687] | https://www.tradingview.com/support/solutions/43000703396-drawing-tools-available-on-tradingview/ |
 | 103 | Strong magnet | 强磁吸（无论多远，点都吸到K线 OHLC） | 有 | 绘图栏「磁吸 › 强」、设置 › 绘图「磁吸」：十字线横线、绘图的落点和拖锚点一律吸到指着那根柱最近的开高低收；Shift 在落了第一个点后临时关，Ctrl 反转 | — | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
 | 104 | Weak magnet | 弱磁吸（只在靠近 OHLC 时吸附） | 有 | 绘图栏「磁吸 › 弱」：十字线横线离开高低收不到 10px 才吸；绘图的落点和拖锚点不到「磁吸范围」（设置 › 绘图，10–100px，默认 50）才吸（TradingView 没公布距离，这两个数是我们定的） | — | https://www.tradingview.com/support/solutions/43000472715-drawing-points-don-t-snap-to-ohlc-values-correctly/ |
 | 105 | Snap to indicators | 吸附到指标线（磁吸菜单里的开关） | 有 | 设置 › 绘图「吸附到指标」（默认关，磁吸为弱或强时可开）：画图的落点和拖锚点也吸主图上叠加的均线、布林带轨、VWAP 等在那根 K 线的值（副图指标不算），十字线不变；开关在设置页，不在绘图栏的磁吸菜单里 | — | https://www.tradingview.com/blog/en/magnet-snaps-to-indicators-instantly-50979/ |
@@ -834,7 +834,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 61 | Shortcut: Ctrl+S | 保存布局 | 没有 | 工作区改动自动存，没有 Ctrl+S | [#884] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 62 | Shortcut: Shift+↓ / Shift+→ | 回放：播放/暂停、前进一根 | 有 | `chart.replayPlay` / `chart.replayStep`（热键表，图表范围；没开回放时不拦） | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 63 | Shortcut: Space (watchlist) | 空格切到自选列表下一个（来源原话：用空格依次查看自选里的图） | 部分 | 自选里上下键换联动图的品种；没有空格 | [#884] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
-| 64 | Shift+click measure | Shift 点击测量 | 没有 | — | [#687] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
+| 64 | Shift+click measure | Shift 点击测量 | 有 | 同 3.101：没有选中图形时 Shift+点击开始临时测量 | [#687] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 65 | Context menu: chart | 图表右键菜单（含 "Add alert on…"、"Apply these indicators to Entire Layout" 等；库里可整体覆盖菜单项） | 部分 | 图表右键照 TradingView 的结构排（#224）：重置视图、复制价格（真复制，按品种精度；剪贴板拒绝时图上写原因）、在某价加告警、买卖两项（随价在现价的哪一边变；回放交易时可用，别的时候置灰写「没有账户」）、「在 <价> 下单…」（置灰，下单窗没做）、锁定纵向光标（lockCursor 没人读，只是入口）、对象树、模板 ▸、删除 N 个指标、设置；另补 ATAS 的图型 ▸、鼠标 ▸、转到日期…、克隆图表、导出图表数据；没有 Paste、Table view、「指标应用到整个布局」 | [#836] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/context-menu |
 | 66 | Context menu: drawing / indicator | 画图/指标右键菜单（Visual Order、Add alert、Add indicator/Strategy on…、Move To 等） | 没有 | 指标只在图例上悬停出设置 / 隐藏 / 移除，没有右键菜单；绘图未实装 | [#836] | https://www.tradingview.com/support/solutions/43000474299/ |
 | 67 | Context menu: price scale | 价格轴菜单（Auto、Lock ratio、Scale price chart only、Invert、四种模式、Merge、Labels、Lines、Countdown） | 部分 | 价格轴上右键弹自己的菜单：自动缩放、锁定比例、只按主图缩放、反转、四种坐标、移到左 / 右边、合并所有价格轴、标签与线（品种名、最新价、指标名与值、最高 / 最低、买一 / 卖一、倒计时）、重置价格轴；缺前一天收盘。指标副图的价格轴上右键仍是图表菜单 | [#836] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
