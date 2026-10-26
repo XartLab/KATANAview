@@ -123,6 +123,34 @@ describe('模拟 Agent', () => {
     expect(await sim.read(session, done.revision)).toBeNull()
   })
 
+  it('话里有「时间线」：3 次工具调用，第 2 次失败，先有调用、隔一段才有结果，时间戳按步递增', async () => {
+    const { schedule, flush } = manualSchedule()
+    const sim = createSimAlice(schedule)
+    const session = await sim.start('跑一遍时间线')
+    // 第一次调用刚发出去：有调用、还没有结果。
+    flush(2)
+    const early = (await sim.read(session))!
+    expect(early.messages.map((message) => message.role)).toEqual(['user', 'assistant'])
+    flush()
+    const done = (await sim.read(session))!
+    expect(done.phase).toBe('idle')
+    expect(done.messages.map((message) => message.role)).toEqual([
+      'user',
+      'assistant',
+      'toolResult',
+      'assistant',
+      'toolResult',
+      'assistant',
+      'toolResult',
+      'assistant',
+    ])
+    const results = done.messages.flatMap((message) => (message.role === 'toolResult' ? [message.isError] : []))
+    expect(results).toEqual([false, true, false])
+    const stamps = done.messages.map((message) => message.timestamp ?? NaN)
+    expect(stamps.every((stamp, index) => index === 0 || stamp >= stamps[index - 1])).toBe(true)
+    expect(done.messages.at(-1)).toMatchObject({ role: 'assistant' })
+  })
+
   it('话里有「确认」时停在权限卡上，回答之后接着走；拒绝留一条提示', async () => {
     const { schedule, flush, pending } = manualSchedule()
     const sim = createSimAlice(schedule)

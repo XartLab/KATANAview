@@ -148,6 +148,42 @@ const SCRIPT_REPLY = [
   '```',
 ]
 
+// 运行时间线（#1068）：问「时间线」时走一轮有间隔的：3 次工具调用，第 2 次失败，第 3 次最慢。
+// 时间戳照 OpenAlice 的语义打（2026-10-26 读自其 transcript-builder.ts，只照行为）：assistant 消息取这一条最后一次更新的时刻，
+// 也就是它发出最后一个 toolCall 的时刻；toolResult 取结果到达的时刻。先提交带 toolCall 的 assistant 消息，隔一段再补 toolResult，
+// 让「进行中」看得见。一步 SIM_STEP_MS，下面的等待按步数数。
+const TIMELINE_REPLY = [
+  '这是**模拟 Agent** 的「时间线」场景：这一轮调了 3 次工具，第 2 次失败，第 3 次最慢。',
+  '',
+  '点对话里这一轮下面的「这一轮」展开时间线，看每一步花了多久。',
+]
+
+type TimelineCall = {
+  name: string
+  args: unknown
+  /** 提交 toolCall 之后等几步再回结果。 */
+  wait: number
+  result: string
+  failed?: boolean
+}
+
+const TIMELINE_CALLS: readonly TimelineCall[] = [
+  {
+    name: 'katana.describe',
+    args: { what: 'workspace' },
+    wait: 3,
+    result: '模拟的工具结果：工作区里有图表与自选面板。',
+  },
+  {
+    name: 'market.history',
+    args: { symbol: 'SIM-1', interval: '1h', count: 200 },
+    wait: 7,
+    result: '模拟的失败：数据源没有这个品种。',
+    failed: true,
+  },
+  { name: 'analysis.stats', args: { symbols: ['SIM-1', 'SIM-2'], count: 200 }, wait: 20, result: '模拟的统计结果。' },
+]
+
 const chunks = (text: string, size = 12): string[] => {
   const out: string[] = []
   for (let i = 0; i < text.length; i += size) out.push(text.slice(0, i + size))
@@ -201,18 +237,58 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     })
   }
 
+  const timelineSteps = (state: State, thinking: AliceContentPart): (() => void)[] => {
+    const steps: (() => void)[] = []
+    const turnId = state.revision
+    TIMELINE_CALLS.forEach((item, index) => {
+      const id = `tl-${turnId}-${index + 1}`
+      // 第 1 次调用前模型先想了一会儿；之后每次调用前写一小段。
+      steps.push(() => {
+        state.streaming = {
+          role: 'assistant',
+          content: index === 0 ? [thinking] : [{ type: 'text', text: '接着查。' }],
+        }
+      })
+      steps.push(() => {
+        state.streaming = null
+        state.messages.push({
+          role: 'assistant',
+          content: [
+            ...(index === 0 ? [thinking] : []),
+            { type: 'toolCall', id, name: item.name, arguments: item.args },
+          ],
+          timestamp: Date.now(),
+        })
+      })
+      for (let i = 1; i < item.wait; i++) steps.push(() => {})
+      steps.push(() => {
+        state.messages.push({
+          role: 'toolResult',
+          toolCallId: id,
+          toolName: item.name,
+          content: item.result,
+          isError: item.failed === true,
+          timestamp: Date.now(),
+        })
+      })
+    })
+    return steps
+  }
+
   const turn = (state: State, prompt: string) => {
     const at = Date.now()
     // 按用户自己写的那部分走脚本：第一句话后面附的说明里也有「工具」「指标」这些字。
     const said = withoutBrief(prompt)
     const reply = (
-      said.includes('指标')
-        ? SCRIPT_REPLY
-        : said.includes('散点')
-          ? PLOT_REPLY
-          : said.includes('工具')
-            ? TOOL_REPLY
-            : REPLY
+      said.includes('时间线')
+        ? TIMELINE_REPLY
+        : said.includes('指标')
+          ? SCRIPT_REPLY
+          : said.includes('散点')
+            ? PLOT_REPLY
+            : said.includes('工具')
+              ? TOOL_REPLY
+              : REPLY
     ).join('\n')
     state.messages.push({ role: 'user', content: prompt, timestamp: at })
     state.phase = 'working'
@@ -224,23 +300,26 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
       name: 'katana.describe',
       arguments: { what: 'workspace' },
     }
-    const steps: (() => void)[] = [
-      () => {
-        state.streaming = { role: 'assistant', content: [thinking] }
-      },
-      () => {
-        state.streaming = null
-        state.messages.push({ role: 'assistant', content: [thinking, call], timestamp: at })
-        state.messages.push({
-          role: 'toolResult',
-          toolCallId: (call as { id: string }).id,
-          toolName: 'katana.describe',
-          content: '模拟的工具结果：工作区里有图表与自选面板。',
-          isError: false,
-          timestamp: at,
-        })
-      },
-    ]
+    const timeline = said.includes('时间线')
+    const steps: (() => void)[] = timeline
+      ? timelineSteps(state, thinking)
+      : [
+          () => {
+            state.streaming = { role: 'assistant', content: [thinking] }
+          },
+          () => {
+            state.streaming = null
+            state.messages.push({ role: 'assistant', content: [thinking, call], timestamp: at })
+            state.messages.push({
+              role: 'toolResult',
+              toolCallId: (call as { id: string }).id,
+              toolName: 'katana.describe',
+              content: '模拟的工具结果：工作区里有图表与自选面板。',
+              isError: false,
+              timestamp: at,
+            })
+          },
+        ]
     if (said.includes('确认')) {
       steps.push(() => {
         state.phase = 'awaiting-input'
