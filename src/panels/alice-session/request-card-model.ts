@@ -80,3 +80,11 @@ export function cardKey(
   if (!row) return null
   return { type: 'select', id: row.kind === 'other' ? OTHER : row.option.id }
 }
+
+/**
+ * 新的一题出现时卡要不要自己拿焦点。权限卡永远不拿：人可能正在输入框里打字，字母一旦被卡当成键位、回车就批了一次权限，
+ * 违背「人明确接受才生效」；人点卡或 Tab 进来才响应键位。提问卡只在什么都没聚焦（焦点在 body）时拿，
+ * 焦点在对话输入框里、哪怕是空的，也不抢。
+ */
+export const takesFocus = (request: AliceRequest, nothingFocused: boolean): boolean =>
+  request.kind === 'question' && nothingFocused

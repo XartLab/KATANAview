@@ -13,6 +13,7 @@ import {
   queueOf,
   rowsOf,
   skipQueue,
+  takesFocus,
   textOnly,
   type KeyTarget,
 } from './request-card-model'
@@ -25,15 +26,6 @@ import {
 const targetOf = (element: EventTarget): KeyTarget => {
   if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return 'text'
   return element instanceof Element && element.closest('button, summary') ? 'button' : 'card'
-}
-
-/** 新一题出现时把焦点交给卡，让键位立刻能用；但不抢人正在写的字：焦点在别处的输入、或输入框里已经有字，都不动。 */
-function takeFocus(card: HTMLElement | null) {
-  if (!card) return
-  const active = document.activeElement
-  const inside = !!active && !!card.closest('.kc-chat')?.contains(active)
-  const typing = (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) && active.value !== ''
-  if (!active || active === document.body || (inside && !typing)) card.focus({ preventScroll: true })
 }
 
 export function RequestCard({
@@ -142,7 +134,11 @@ function RequestStep({
   const rows = rowsOf(request)
   const showText = textOnly(request) || selected === OTHER
   const tool = request.tool ? JSON.stringify(request.tool.input, null, 2) : null
-  useEffect(() => takeFocus(cardRef.current), [cardRef])
+  // 规则见 takesFocus：权限卡不抢焦点，提问卡只在没有任何东西聚焦时拿。
+  useEffect(() => {
+    const active = document.activeElement
+    if (takesFocus(request, !active || active === document.body)) cardRef.current?.focus({ preventScroll: true })
+  }, [request, cardRef])
   useEffect(() => {
     if (selected === OTHER) inputRef.current?.focus()
   }, [selected, inputRef])
