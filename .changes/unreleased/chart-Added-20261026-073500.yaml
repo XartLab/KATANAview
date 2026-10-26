@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Absorption indicator.** Adding *Absorption* from the indicator library now marks bars where aggressive volume was heavy and one-sided but price did not get through: a bar with at least twice the recent average volume, at least 60% of it on one side, and almost no price progress in that direction. A dot is drawn above the high when aggressive buying was absorbed and below the low when aggressive selling was absorbed. The thresholds can be changed. Bars without buy/sell volume are skipped."
+time: 2026-10-26T07:35:00Z

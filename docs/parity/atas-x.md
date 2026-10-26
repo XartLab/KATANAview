@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 13 | 13 | 8 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 38 | 36 | 223 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 38 | 37 | 222 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 10 | 26 | 33 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 22 | 7 | 17 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **232** | **192** | **365** | **191** | **2** |
+| **合计** | **982** | **232** | **193** | **364** | **191** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -210,7 +210,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Absorption | 吸收检测（7.0.9 新增；正文设置未加载） | 没有 | 有入口：指标库「吸收」（absorption，没有算法）；Delta 指标的「吸收点」是另一回事 | [#606] | [KB](https://help.atas.net/en/support/solutions/articles/72000641183-absorption) · [7.0.9](https://feedback.atas.net/changelog/stable-709) |
+| 1 | Absorption | 吸收检测（7.0.9 新增；正文设置未加载） | 部分 | 指标 absorption（`studies/absorption.ts`）：按柱判——量大、单边、价格没推出去，在被吸收那边的极值上打点；判据是自拟的（KB 设置没加载出来，没有照 ATAS）；没有按价位找具体哪一档被吸收，没有告警；Delta 指标的「吸收点」是另一回事 | [#606] | [KB](https://help.atas.net/en/support/solutions/articles/72000641183-absorption) · [7.0.9](https://feedback.atas.net/changelog/stable-709) |
 | 2 | Adaptive Big Trades | 自适应大单（8.0.14 支持告警） | 没有 | 有入口：指标库「自适应大单」（adaptive-big-trades，没有算法） | [#605] | [KB](https://help.atas.net/en/support/solutions/articles/72000606745-adaptive-big-trades) · [8.0.14](https://feedback.atas.net/changelog/latest-8014) |
 | 3 | Ask/Bid Volume Difference Bars | 买卖量差柱 | 有 | 指标 ask-bid-volume-difference | — | [`Technical/AskBidBars.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/AskBidBars.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602527) |
 | 4 | Balance of Power | 多空力量平衡 | 部分 | 指标 balance-of-power：(收−开)/(高−低) 柱；缺 Period 平滑 | [#859] | [`Technical/BOP.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BOP.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602623) |

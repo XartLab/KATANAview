@@ -162,6 +162,10 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 碰到够 15 秒的那根按比例折成 15 秒的量；过滤线是这个数 × 1.5 的 10 根均线（也可以设成固定值）。快过过滤线的柱涂黄，主图上那根 K 线
 也涂黄，并在柱中价往右画 10 根的信号线（按 Delta 正负用涨跌色）。
 
+**吸收**（`absorption`，判据自拟，ATAS 帮助页的设置没加载出来）：按柱判，三条同时满足才打点——成交量 ≥ 前 20 根均量的 2 倍、
+|Delta| ÷ 成交量 ≥ 0.6、主动那边的价格推进（Delta 为正看收 − 开，为负看开 − 收）≤ 前 20 根均振幅的 0.2 倍。主动买被吸收在最高价上方
+打跌色点，主动卖被吸收在最低价下方打涨色点。柱上没有主动买卖时不出点；不按价位找具体哪一档。
+
 **集群统计**（`cluster-statistics`，照 ATAS Cluster Statistics）：图下一张表，每根柱一列，16 行可选（Ask、Bid、Delta、Delta/Volume、
 Session Delta、Session Delta/Volume、Max.Delta、Min.Delta、Delta Change、Volume、Volume/sec、Session Volume、Trades、Height、Time、
 Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 日开头清零，也可以改成自定的整点（UTC）或不清零。
