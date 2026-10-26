@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Magnet range setting.** Settings › Drawing has a new \"Magnet range\" field (10–100 px, default 50) that sets how close the pointer must be to an open, high, low or close before the weak magnet snaps a drawing point to it. It only affects drawing, not the crosshair, and is greyed out unless the magnet is set to weak."
+time: 2026-10-27T01:01:00Z
