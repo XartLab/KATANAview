@@ -36,11 +36,13 @@ describe('指标目录', () => {
   })
 
   it('参数：缺的用默认，超范围夹回去，整数取整', () => {
-    expect(resolveInputs(studyDef('sma')!, { length: 9999 })).toEqual({ length: 500, source: 'close' })
-    expect(resolveInputs(studyDef('bollinger')!, { length: 12.6, mult: 0 })).toEqual({
+    expect(resolveInputs(studyDef('sma')!, { length: 9999 })).toMatchObject({ length: 500, source: 'close' })
+    expect(resolveInputs(studyDef('bollinger')!, { length: 12.6, mult: 0, type: 'hma' })).toEqual({
       length: 13,
       mult: 0.1,
       source: 'close',
+      type: 'sma',
+      offset: 0,
     })
   })
 })

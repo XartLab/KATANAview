@@ -12,17 +12,18 @@ import {
   ema,
   hammingWeighted,
   kaufman,
+  movingAverage,
   movingMedian,
   rma,
   sineWeighted,
   skipZerosSma,
-  sma,
   smma,
   source,
+  stdev,
   t3,
   trima,
-  wma,
   zlema,
+  type MaType,
 } from './moving-averages'
 import { PINE_STUDIES } from './pine'
 import { SPEED_OF_TAPE } from './speed-of-tape'
@@ -39,6 +40,7 @@ import {
 import { VOLUME_PROFILE_STUDIES } from './volume-profile'
 import {
   emptyOutput,
+  type Band,
   type Plot,
   type Series,
   type Source,
@@ -137,26 +139,102 @@ function lowest(values: readonly number[], index: number, length: number) {
 const donchianMid = (high: number[], low: number[], length: number): Series =>
   high.map((_, index) => (index < length - 1 ? null : (highest(high, index, length) + lowest(low, index, length)) / 2))
 
-// 均线家族（#846）。算法在 moving-averages.ts；取法与默认参数照 ATAS Technical/*.cs（2026-10-24 读），TradingView 的三个照文档，对不上的在对齐表标「待核对」。
-const MA_TYPES = [
-  ['sma', 'SMA'],
-  ['ema', 'EMA'],
-  ['wma', 'WMA'],
-  ['rma', 'SMMA（Wilder）'],
-] as const
-const maType: StudyInput = { key: 'type', label: '均线类型', type: 'enum', default: 'sma', options: MA_TYPES }
+// 均线类型（#674）：一份下拉选项，各指标按 TradingView 出处页取它的子集。算法都走 moving-averages.ts 的 movingAverage。
+// 名字照 TradingView（2026-10-26 读自各指标出处页与搬来的 pine/vendor/standard/*.ts 的 inputConfig）：
+// 布林带 Basis MA Type、各指标的 Smoothing 是 SMA / EMA / SMMA (RMA) / WMA / VWMA；MACD 的两个均线类型只有 EMA、SMA。
+const MA_LABELS: Record<MaType, string> = {
+  sma: 'SMA',
+  ema: 'EMA',
+  rma: 'SMMA (RMA)',
+  wma: 'WMA',
+  vwma: 'VWMA',
+  hma: 'HMA',
+  dema: 'DEMA',
+  tema: 'TEMA',
+  lsma: 'LSMA',
+}
+const maOptions = (...types: MaType[]) => types.map((type) => [type, MA_LABELS[type]] as const)
+const TV_MA_TYPES = maOptions('sma', 'ema', 'rma', 'wma', 'vwma')
+const ALL_MA_TYPES = maOptions('sma', 'ema', 'rma', 'wma', 'vwma', 'hma', 'dema', 'tema', 'lsma')
 
-function byType(type: unknown, values: number[], length: number): Series {
-  switch (type) {
-    case 'ema':
-      return ema(values, length)
-    case 'wma':
-      return wma(values, length)
-    case 'rma':
-      return rma(values, length)
-    default:
-      return sma(values, length)
+/** 均线类型下拉：key 是参数名，options 是这个指标可选的类型。 */
+const maTypeInput = (
+  key: string,
+  label: string,
+  options: readonly (readonly [string, string])[],
+  value: MaType,
+  legend = true,
+): StudyInput => ({ key, label, type: 'enum', default: value, options, legend })
+const maType = maTypeInput('type', '均线类型', ALL_MA_TYPES, 'sma')
+const volumes = (bars: readonly Bar[]) => bars.map((bar) => bar.volume)
+
+/** 往左右平移几根（TradingView 的 Offset，不进图例）。 */
+const offsetInput: StudyInput = { ...int('offset', '位移', 0, -500, 500), legend: false }
+
+/**
+ * 指标线的平滑（TradingView 的 Smoothing 组：Type、Length、BB StdDev，不进图例）：另画一条「X 均线」，
+ * 选「SMA + 布林带」时再画上下轨与带填充。默认「无」，加到图上的样子跟以前一样。
+ */
+const SMOOTHING_TYPES = [['none', '无'], ['sma', 'SMA'], ['sma-bb', 'SMA + 布林带'], ...TV_MA_TYPES.slice(1)] as const
+const smoothingInputs: StudyInput[] = [
+  { key: 'smoothing', label: '平滑均线类型', type: 'enum', default: 'none', options: SMOOTHING_TYPES, legend: false },
+  { ...int('smoothingLength', '平滑长度', 14), legend: false },
+  { ...float('smoothingMult', '平滑布林带标准差倍数', 2, 0.001, 50, 0.5), legend: false },
+]
+
+function smoothing(values: Series, bars: readonly Bar[], inputs: StudyInputs, title: string, offset = 0) {
+  const type = String(inputs.smoothing)
+  if (type === 'none') return { plots: [] as Plot[], bands: [] as Band[] }
+  const length = n(inputs, 'smoothingLength')
+  const ma = movingAverage(type === 'sma-bb' ? 'sma' : type, values, length, volumes(bars))
+  const plots = [line('smoothing', title, ma, '#e2cc00', { offset })]
+  if (type !== 'sma-bb') return { plots, bands: [] as Band[] }
+  const dev = stdev(values, length)
+  const mult = n(inputs, 'smoothingMult')
+  const edge = (sign: number) =>
+    ma.map((value, index) => (value === null || dev[index] === null ? null : value + sign * mult * dev[index]!))
+  plots.push(
+    line('smoothingUpper', '布林上轨', edge(1), GREEN, { offset }),
+    line('smoothingLower', '布林下轨', edge(-1), GREEN, { offset }),
+  )
+  return { plots, bands: [{ upper: 'smoothingUpper', lower: 'smoothingLower', color: 'rgba(63,166,82,0.10)' }] }
+}
+
+/** 均线主线加平滑（SMA、EMA 指标）：TradingView 的 Length、Source、Offset 加 Smoothing 组。 */
+function maStudy(
+  id: string,
+  title: string,
+  short: string,
+  color: string,
+  compute: (bars: readonly Bar[], values: number[], length: number) => Series,
+): StudyDef {
+  return {
+    id,
+    title,
+    short,
+    overlay: true,
+    precision: null,
+    inputs: [int('length', '长度', 20), src(), offsetInput, ...smoothingInputs],
+    compute: (bars, inputs) => {
+      const offset = n(inputs, 'offset')
+      const values = compute(bars, source(bars, inputs.source as Source), n(inputs, 'length'))
+      const smooth = smoothing(values, bars, inputs, `${short} 均线`, offset)
+      return out([line(id, short, values, color, { offset }), ...smooth.plots], { bands: smooth.bands })
+    },
   }
+}
+
+/** CCI（TradingView 的写法）：(src − sma(src)) / (0.015 · 平均绝对偏差)；偏差为 0 时为 0。 */
+function cci(values: readonly number[], length: number): Series {
+  const mean = movingAverage('sma', values, length, [])
+  return values.map((value, index) => {
+    const average = mean[index]
+    if (average === null) return null
+    let deviation = 0
+    for (let k = index - length + 1; k <= index; k++) deviation += Math.abs(values[k] - average)
+    deviation /= length
+    return deviation === 0 ? 0 : (value - average) / (0.015 * deviation)
+  })
 }
 
 /** 只有 length + source 两个参数的单线均线。 */
@@ -331,9 +409,24 @@ const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
       const length = n(inputs, 'length')
       return out(
         [
-          line('upper', '上轨（最高价均线）', byType(inputs.type, source(bars, 'high'), length), CYAN),
-          line('basis', '中线', byType(inputs.type, source(bars, inputs.source as Source), length), ORANGE),
-          line('lower', '下轨（最低价均线）', byType(inputs.type, source(bars, 'low'), length), CYAN),
+          line(
+            'upper',
+            '上轨（最高价均线）',
+            movingAverage(inputs.type, source(bars, 'high'), length, volumes(bars)),
+            CYAN,
+          ),
+          line(
+            'basis',
+            '中线',
+            movingAverage(inputs.type, source(bars, inputs.source as Source), length, volumes(bars)),
+            ORANGE,
+          ),
+          line(
+            'lower',
+            '下轨（最低价均线）',
+            movingAverage(inputs.type, source(bars, 'low'), length, volumes(bars)),
+            CYAN,
+          ),
         ],
         { bands: [{ upper: 'upper', lower: 'lower', color: 'rgba(31,163,187,0.08)' }] },
       )
@@ -355,7 +448,7 @@ const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
           line(
             `ma${k}`,
             `均线 ${n(inputs, `length${k}`)}`,
-            byType(inputs.type, values, n(inputs, `length${k}`)),
+            movingAverage(inputs.type, values, n(inputs, `length${k}`), volumes(bars)),
             colors[k - 1],
           ),
         ),
@@ -513,55 +606,38 @@ const STOCHASTIC_STUDIES: readonly StudyDef[] = [
 ]
 
 export const STUDIES: readonly StudyDef[] = [
-  {
-    id: 'sma',
-    title: 'SMA 均线',
-    short: 'SMA',
-    overlay: true,
-    precision: null,
-    inputs: [int('length', '长度', 20), src()],
-    compute: (bars, inputs) =>
-      out([
-        line(
-          'sma',
-          'SMA',
-          safe(() => ta.sma(source(bars, inputs.source as Source), n(inputs, 'length')), bars.length),
-          ORANGE,
-        ),
-      ]),
-  },
-  {
-    id: 'ema',
-    title: 'EMA 指数均线',
-    short: 'EMA',
-    overlay: true,
-    precision: null,
-    inputs: [int('length', '长度', 20), src()],
-    compute: (bars, inputs) =>
-      out([line('ema', 'EMA', ema(source(bars, inputs.source as Source), n(inputs, 'length')), BLUE)]),
-  },
+  maStudy('sma', 'SMA 均线', 'SMA', ORANGE, (bars, values, length) => safe(() => ta.sma(values, length), bars.length)),
+  maStudy('ema', 'EMA 指数均线', 'EMA', BLUE, (_, values, length) => ema(values, length)),
   {
     id: 'bollinger',
     title: '布林带',
     short: 'BB',
     overlay: true,
     precision: null,
-    inputs: [int('length', '长度', 20), float('mult', '标准差倍数', 2, 0.1, 10, 0.1), src()],
+    // TradingView 的 Length、Basis MA Type、Source、StdDev、Offset；前三个沿用原来的先后，均线类型与位移排在后面。
+    inputs: [
+      int('length', '长度', 20),
+      float('mult', '标准差倍数', 2, 0.1, 10, 0.1),
+      src(),
+      maTypeInput('type', '均线类型', TV_MA_TYPES, 'sma'),
+      offsetInput,
+    ],
     compute: (bars, inputs) => {
-      const length = bars.length
-      let lower: Series = new Array(length).fill(null)
-      let middle = lower
-      let upper = lower
-      try {
-        const [l, m, u] = ta.bbands(source(bars, inputs.source as Source), n(inputs, 'length'), n(inputs, 'mult'))
-        lower = align(l, length)
-        middle = align(m, length)
-        upper = align(u, length)
-      } catch {
-        /* 数据不够一个周期 */
-      }
+      const values = source(bars, inputs.source as Source)
+      const length = n(inputs, 'length')
+      const offset = n(inputs, 'offset')
+      const basis = movingAverage(inputs.type, values, length, volumes(bars))
+      const dev = stdev(values, length)
+      const edge = (sign: number) =>
+        basis.map((value, index) =>
+          value === null || dev[index] === null ? null : value + sign * n(inputs, 'mult') * dev[index]!,
+        )
       return out(
-        [line('upper', '上轨', upper, BLUE), line('basis', '中轨', middle, ORANGE), line('lower', '下轨', lower, BLUE)],
+        [
+          line('upper', '上轨', edge(1), BLUE, { offset }),
+          line('basis', '中轨', basis, ORANGE, { offset }),
+          line('lower', '下轨', edge(-1), BLUE, { offset }),
+        ],
         { bands: [{ upper: 'upper', lower: 'lower', color: 'rgba(60,134,216,0.08)' }] },
       )
     },
@@ -656,26 +732,21 @@ export const STUDIES: readonly StudyDef[] = [
       level('upper', '超买线', 70, 0, 100),
       level('middle', '中线', 50, 0, 100),
       level('lower', '超卖线', 30, 0, 100),
+      ...smoothingInputs,
     ],
-    compute: (bars, inputs) =>
-      out(
-        [
-          line(
-            'rsi',
-            'RSI',
-            safe(() => ta.rsi(source(bars, inputs.source as Source), n(inputs, 'length')), bars.length),
-            VIOLET,
-          ),
+    compute: (bars, inputs) => {
+      const rsi = safe(() => ta.rsi(source(bars, inputs.source as Source), n(inputs, 'length')), bars.length)
+      const smooth = smoothing(rsi, bars, inputs, 'RSI 均线')
+      return out([line('rsi', 'RSI', rsi, VIOLET), ...smooth.plots], {
+        bands: smooth.bands,
+        levels: [
+          { value: n(inputs, 'upper'), color: MUTED, dashed: true },
+          { value: n(inputs, 'middle'), color: 'rgba(237,230,214,0.18)', dashed: true },
+          { value: n(inputs, 'lower'), color: MUTED, dashed: true },
         ],
-        {
-          levels: [
-            { value: n(inputs, 'upper'), color: MUTED, dashed: true },
-            { value: n(inputs, 'middle'), color: 'rgba(237,230,214,0.18)', dashed: true },
-            { value: n(inputs, 'lower'), color: MUTED, dashed: true },
-          ],
-          levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(154,111,224,0.07)' }],
-        },
-      ),
+        levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(154,111,224,0.07)' }],
+      })
+    },
   },
   {
     id: 'macd',
@@ -683,13 +754,21 @@ export const STUDIES: readonly StudyDef[] = [
     short: 'MACD',
     overlay: false,
     precision: null,
-    inputs: [int('fast', '快线', 12), int('slow', '慢线', 26), int('signal', '信号线', 9), src()],
+    // TradingView 的 Oscillator MA type、Signal MA type：只有 EMA、SMA，不进图例。
+    inputs: [
+      int('fast', '快线', 12),
+      int('slow', '慢线', 26),
+      int('signal', '信号线', 9),
+      src(),
+      maTypeInput('oscillatorType', '振荡线均线类型', maOptions('ema', 'sma'), 'ema', false),
+      maTypeInput('signalType', '信号线均线类型', maOptions('ema', 'sma'), 'ema', false),
+    ],
     compute: (bars, inputs) => {
       const values = source(bars, inputs.source as Source)
-      const fast = ema(values, n(inputs, 'fast'))
-      const slow = ema(values, n(inputs, 'slow'))
+      const fast = movingAverage(inputs.oscillatorType, values, n(inputs, 'fast'), [])
+      const slow = movingAverage(inputs.oscillatorType, values, n(inputs, 'slow'), [])
       const macd = fast.map((value, index) => (value === null || slow[index] === null ? null : value - slow[index]!))
-      const signal = ema(macd, n(inputs, 'signal'))
+      const signal = movingAverage(inputs.signalType, macd, n(inputs, 'signal'), [])
       const hist = macd.map((value, index) =>
         value === null || signal[index] === null ? null : value - signal[index]!,
       )
@@ -749,30 +828,24 @@ export const STUDIES: readonly StudyDef[] = [
     precision: 2,
     inputs: [
       int('length', '长度', 20),
+      src('hlc3'),
       level('upper', '超买线', 100, -1000, 1000),
       level('middle', '零轴', 0, -1000, 1000),
       level('lower', '超卖线', -100, -1000, 1000),
+      ...smoothingInputs,
     ],
     compute: (bars, inputs) => {
-      const { high, low, close } = cols(bars)
-      return out(
-        [
-          line(
-            'cci',
-            'CCI',
-            safe(() => ta.cci(high, low, close, n(inputs, 'length')), bars.length),
-            CYAN,
-          ),
+      const values = cci(source(bars, inputs.source as Source), n(inputs, 'length'))
+      const smooth = smoothing(values, bars, inputs, 'CCI 均线')
+      return out([line('cci', 'CCI', values, CYAN), ...smooth.plots], {
+        bands: smooth.bands,
+        levels: [
+          { value: n(inputs, 'upper'), color: MUTED, dashed: true },
+          { value: n(inputs, 'middle'), color: 'rgba(237,230,214,0.18)', dashed: true },
+          { value: n(inputs, 'lower'), color: MUTED, dashed: true },
         ],
-        {
-          levels: [
-            { value: n(inputs, 'upper'), color: MUTED, dashed: true },
-            { value: n(inputs, 'middle'), color: 'rgba(237,230,214,0.18)', dashed: true },
-            { value: n(inputs, 'lower'), color: MUTED, dashed: true },
-          ],
-          levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(31,163,187,0.06)' }],
-        },
-      )
+        levelBands: [{ from: n(inputs, 'lower'), to: n(inputs, 'upper'), color: 'rgba(31,163,187,0.06)' }],
+      })
     },
   },
   {

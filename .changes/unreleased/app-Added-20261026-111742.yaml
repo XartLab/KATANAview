@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Moving-average types for Bollinger Bands, MACD, RSI, CCI, SMA and EMA.** Bollinger Bands can now use SMA, EMA, SMMA (RMA), WMA or VWMA for the basis line and shift the bands with an offset. MACD can use EMA or SMA for the oscillator and signal lines. RSI, CCI, SMA and EMA have a Smoothing group that draws an extra moving average of the indicator (None, SMA, SMA + Bollinger Bands, EMA, SMMA (RMA), WMA or VWMA) with its own length; CCI also has a Source setting (default hlc3), and SMA and EMA have an offset. MA Channel and MA Multiple add WMA, VWMA, HMA, DEMA, TEMA and LSMA to their type list."
+time: 2026-10-26T11:17:42Z

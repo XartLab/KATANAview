@@ -96,6 +96,107 @@ export const wma = (values: readonly (number | null)[], length: number) =>
     ),
   )
 
+// TradingView 的均线类型（#674）：照 Pine v6 参考手册的 ta.vwma、ta.hma、ta.linreg 与内置指标 DEMA、TEMA 的公式（2026-10-26 读）。
+
+/** 成交量加权均线（ta.vwma）：sma(值 × 量) / sma(量)；窗口里量全是 0 时为空。 */
+function vwma(values: readonly (number | null)[], volumes: readonly number[], length: number): Series {
+  const weighted = sma(
+    values.map((value, index) => (value === null ? null : value * volumes[index])),
+    length,
+  )
+  const volume = sma(volumes, length)
+  return weighted.map((value, index) => (value === null || !volume[index] ? null : value / volume[index]!))
+}
+
+const combine = (series: readonly Series[], mix: (values: number[]) => number): Series =>
+  series[0].map((_, index) => {
+    const values = series.map((item) => item[index])
+    return values.some((value) => value === null) ? null : mix(values as number[])
+  })
+
+/** 赫尔均线（ta.hma）：wma(2·wma(n/2) − wma(n), ⌊√n⌋)，n/2 向下取整。 */
+const hma = (values: readonly (number | null)[], length: number) =>
+  wma(
+    combine([wma(values, Math.max(1, Math.floor(length / 2))), wma(values, length)], ([a, b]) => 2 * a - b),
+    Math.max(1, Math.floor(Math.sqrt(length))),
+  )
+
+/** 双指数均线：2·e1 − e2，e2 = ema(e1)。 */
+function dema(values: readonly (number | null)[], length: number): Series {
+  const e1 = ema(values, length)
+  return combine([e1, ema(e1, length)], ([a, b]) => 2 * a - b)
+}
+
+/** 三指数均线：3·e1 − 3·e2 + e3。 */
+function tema(values: readonly (number | null)[], length: number): Series {
+  const e1 = ema(values, length)
+  const e2 = ema(e1, length)
+  return combine([e1, e2, ema(e2, length)], ([a, b, c]) => 3 * a - 3 * b + c)
+}
+
+/** 最小二乘均线（ta.linreg，offset 0）：窗口里对下标做最小二乘直线，取它在最后一根上的值。 */
+const lsma = (values: readonly (number | null)[], length: number) =>
+  windowed(values, length, (window) => {
+    const meanX = (length - 1) / 2
+    const meanY = window.reduce((a, b) => a + b, 0) / length
+    let covariance = 0
+    let variance = 0
+    window.forEach((value, x) => {
+      covariance += (x - meanX) * (value - meanY)
+      variance += (x - meanX) ** 2
+    })
+    const slope = variance === 0 ? 0 : covariance / variance
+    return meanY + slope * (length - 1 - meanX)
+  })
+
+/** 均线类型的 id（rma 是 TradingView 的「SMMA (RMA)」）。界面上的名字与各指标可选的子集在 registry.ts。 */
+export type MaType = 'sma' | 'ema' | 'rma' | 'wma' | 'vwma' | 'hma' | 'dema' | 'tema' | 'lsma'
+
+/**
+ * 按类型算均线（布林中轨、MACD、RSI / CCI / 均线的平滑、均线通道都走这里）。开头的空值（RSI、MACD 这类还没起算的）跳过，
+ * 从第一个有值的那根起算，所以 RMA 的种子、EMA 的起点都落在指标起算之后，跟 Pine 里对 na 的做法一样。不认识的类型按 SMA。
+ */
+export function movingAverage(
+  type: unknown,
+  values: readonly (number | null)[],
+  length: number,
+  volumes: readonly number[],
+): Series {
+  const start = values.findIndex((value) => value !== null)
+  if (start < 0) return blank(values.length)
+  const tail = values.slice(start)
+  const compute = (): Series => {
+    switch (type as MaType) {
+      case 'ema':
+        return ema(tail, length)
+      case 'rma':
+        return rma(tail as number[], length)
+      case 'wma':
+        return wma(tail, length)
+      case 'vwma':
+        return vwma(tail, volumes.slice(start), length)
+      case 'hma':
+        return hma(tail, length)
+      case 'dema':
+        return dema(tail, length)
+      case 'tema':
+        return tema(tail, length)
+      case 'lsma':
+        return lsma(tail, length)
+      default:
+        return sma(tail, length)
+    }
+  }
+  return [...blank(start), ...compute()]
+}
+
+/** 总体标准差（ta.stdev 默认 biased）：窗口里有空值的那根为空。 */
+export const stdev = (values: readonly (number | null)[], length: number) =>
+  windowed(values, length, (window) => {
+    const mean = window.reduce((a, b) => a + b, 0) / length
+    return Math.sqrt(window.reduce((sum, value) => sum + (value - mean) ** 2, 0) / length)
+  })
+
 /**
  * 比尔威廉斯均线 = 单线 SMMA：r[i] = (1 − 1/n)·r[i−1] + v[i]/n，第一根取价格本身（ATAS BWMA 第一根不赋值、从 0 爬升，我们取价格）。
  * 这正好是系数 1/n 的 EMA（EMA 长度 2n−1），所以复用 ema。TradingView 的 rma 用前 n 根均值做种子，两者只在开头不同。

@@ -43,7 +43,7 @@ const readout: StudyReadout = {
 describe('悬停卡的内容', () => {
   it('写指标名与各条线的值，卡边取指着的那条线在这一根的颜色', () => {
     const model = hoverCardModel(layer, readout, true, 'basis')
-    expect(model.title).toBe('BB 20 2 收盘')
+    expect(model.title).toBe('BB 20 2 收盘 SMA')
     expect(model.rows.map((row) => [row.label, row.text, row.focus])).toEqual([
       ['上轨', '110.00', false],
       ['中轨', '100.00', true],
