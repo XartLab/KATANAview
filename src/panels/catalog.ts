@@ -3,6 +3,9 @@
 // 第一段逐字照抄 ATAS X 的新面板目录（顺序与名称不改）；分隔线以下是 OpenMarket 独有功能
 // （按它自己 Panels ▾ 的 工具 / 面板 / 终端 分组）和我们自己的功能。分隔线以下挂在哪一级仍待用户裁定。
 
+import { builtInToolSettings } from '../analysis/tools'
+import type { Settings } from './kit/types'
+
 export type MarketScope = 'all' | 'cn' | 'crypto' | 'us_futures' | 'etf' | 'forex' | 'commodity' | 'global'
 
 export const MARKET_SCOPES: readonly { id: MarketScope; name: string }[] = [
@@ -136,6 +139,10 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = flatten(CATALOG)
 const BY_KIND = new Map(CATALOG_ITEMS.filter((entry) => !entry.tool).map((entry) => [entry.kind, entry]))
 
 export type PanelKind = string
+
+/** 选中目录里一项时新面板的初始设置：内置分析工具入口换成那份工具（清掉默认模板带来的定义与参数），其余没有。 */
+export const catalogSettings = (item: CatalogItem): Settings | undefined =>
+  item.tool ? builtInToolSettings(item.tool) : undefined
 
 export function catalogItem(kind: PanelKind): CatalogItem | undefined {
   return BY_KIND.get(kind)

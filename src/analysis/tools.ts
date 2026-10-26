@@ -721,6 +721,12 @@ export const builtInTool = (id: unknown): BuiltInTool =>
   BUILT_IN_TOOLS.find((tool) => tool.id === id) ?? BUILT_IN_TOOLS[0]
 
 /**
+ * 换成一份内置工具时写进面板的设置，按顺序套：先清掉存的定义与参数，再选工具。不清的话 activeTool 认存的定义，
+ * 旧参数也盖过新工具的默认值（新面板会从默认模板带来它们）。工具条的选择器与目录里的工具入口共用这一份。
+ */
+export const builtInToolSettings = (id: string): Record<string, string> => ({ definition: '', params: '', tool: id })
+
+/**
  * 面板现在用哪份工具：设置里存了定义（对话里 Agent 交、人点了「放到工作区」的，#182）就用它，否则用选的内置工具。
  * 存的定义坏了（手改过存档）不回退到内置工具，problems 写原因，面板照实说。
  */

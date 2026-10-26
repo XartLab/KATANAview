@@ -15,6 +15,8 @@ import {
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+import { activeTool, builtInTool } from '../analysis/tools'
+import { CATALOG_ITEMS, catalogSettings } from '../panels/catalog'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
 vi.mock('../connections/service-sources', async (importOriginal) => {
@@ -72,6 +74,29 @@ describe('控制台状态', () => {
     expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-risk' })
     expect(controller.replaceWidget(workspaceId, 'p1', 'analysis', { tool: 'nothing' })).toBe(false)
     expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-risk' })
+  })
+
+  it('目录里的内置工具入口不被默认模板带来的自定义工具与参数盖住（经济日历）', () => {
+    const { controller, workspaceId } = setup()
+    const widget = (id: string) =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .find((item) => item.id === id)!
+    const a = controller.addWidget(workspaceId, 'p1', 'analysis')!
+    const custom = JSON.stringify({ ...builtInTool('watchlist-risk').definition, title: '我的工具' })
+    expect(controller.panelAction(a, { type: 'set', key: 'definition', value: custom })).toEqual({ ok: true })
+    expect(controller.panelAction(a, { type: 'set', key: 'params', value: '{"equity":5}' })).toEqual({ ok: true })
+    controller.panelAction(a, { type: 'template', op: 'add', name: '我的' })
+    controller.panelAction(a, { type: 'template', op: 'default', name: '我的' })
+    const entry = CATALOG_ITEMS.find((item) => item.tool === 'economic-calendar')!
+    const b = controller.addWidget(workspaceId, 'p2', entry.kind, catalogSettings(entry))!
+    const { settings } = widget(b).config
+    expect(activeTool(settings.tool, settings.definition).name).toBe(builtInTool('economic-calendar').name)
+    expect(settings.params ?? '').toBe('')
+    expect(controller.replaceWidget(workspaceId, 'p1', entry.kind, catalogSettings(entry))).toBe(true)
+    const replaced = controller.activeWorkspace().layout.panes[0].widgets[0].config.settings
+    expect(activeTool(replaced.tool, replaced.definition).name).toBe(builtInTool('economic-calendar').name)
   })
 
   it('在交易日志里打开：没有就新开，已有就切过去；过滤清成只看这个账户', () => {

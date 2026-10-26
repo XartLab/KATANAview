@@ -2,7 +2,7 @@
 import { Menu } from '@base-ui/react/menu'
 import { Pin } from 'lucide-react'
 import type { Settings } from './kit/types'
-import type { CatalogEntry, PanelKind } from './catalog'
+import { catalogSettings, type CatalogEntry, type PanelKind } from './catalog'
 import { isBuilt } from './registry'
 
 /** 新面板目录 → 菜单项。「+ → 新面板」、空格子「选择一个面板」、右键「替换面板」共用。 */
@@ -42,10 +42,7 @@ export function CatalogItems({
         const isPinned = pinned?.includes(item.kind) ?? false
         return (
           <div className="kc-tool-menu-row" key={item.tool ? `${item.kind}:${item.tool}` : item.kind}>
-            <Menu.Item
-              className="k-pop-item"
-              onClick={() => (item.tool ? onPick(item.kind, { tool: item.tool }) : onPick(item.kind))}
-            >
+            <Menu.Item className="k-pop-item" onClick={() => onPick(item.kind, catalogSettings(item))}>
               <span className="k-pop-label">{item.name}</span>
               {!isBuilt(item.kind) && <span className="k-pop-hint">未实装</span>}
             </Menu.Item>
