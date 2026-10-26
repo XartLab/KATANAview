@@ -717,7 +717,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 52 | Alerts → Alert lines color | 警报线颜色 | 有 | 设置 › 告警 › 告警线颜色（取色框，默认跟主题的琥珀色）（#535） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
 | 53 | Alerts → Only active alerts | 只显示生效的警报 | 有 | 设置 › 告警 › 只画生效的告警，关了不生效的也画，颜色淡、不能拖（#535） | [#162] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 54 | Alerts → Alert volume | 警报音量 | 有 | 菜单 › 设置 › 声音：音量与试听（所有提示音共用） | — | https://www.tradingview.com/support/solutions/43000740625-how-to-adjust-alert-volume/ |
-| 55 | Alerts → Automatically hide toasts | 弹窗 20 秒后自动隐藏 | 有 | 设置 › 告警 › 提示自动收起（开着 10 秒后收起，关了一直留着）；两条以上有「全部关掉」（#535） | [#162] | https://www.tradingview.com/support/solutions/43000737982-i-want-my-toasts-to-stay-visible-what-should-i-do/ |
+| 55 | Alerts → Automatically hide toasts | 弹窗 20 秒后自动隐藏 | 有 | 设置 › 告警 › 提示自动收起（开着按「提示显示时长」收起，默认 10 秒，#747；关了一直留着）；两条以上有「全部关掉」（#535） | [#162] | https://www.tradingview.com/support/solutions/43000737982-i-want-my-toasts-to-stay-visible-what-should-i-do/ |
 | 56 | Events → Ideas | 观点标记（按看多/看空/中性分绿/红/橙） | 没有 | 建议不做：TradingView 社区观点 | [#171] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 57 | Events → Dividends | 分红标记 | 等后端 | 要分红数据 | [#173] | https://www.tradingview.com/support/solutions/43000699500-dividend-summary/ |
 | 58 | Events → Stock splits | 拆股标记 | 等后端 | 要拆股数据 | [#173] | https://www.tradingview.com/support/solutions/43000629794-splits/ |

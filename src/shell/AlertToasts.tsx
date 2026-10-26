@@ -2,25 +2,44 @@
 import { Toast } from '@base-ui/react/toast'
 import { useSelector } from '@tanstack/react-store'
 import { BellRing, X } from 'lucide-react'
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef, type RefObject } from 'react'
+import { TOAST_MAX } from '../panels/kit/alert-prefs'
 import { alertText, alertTitle } from './alert-notify'
 import type { ConsoleController } from '../workspace/store'
+import { toastsToClose, type QueuedToast } from './toast-queue'
 import { useOkxAccount } from './use-okx-account'
 
 // 告警触发时的弹出提示（#40：界面弹出提示、播放声音）。照 TradingView 的告警弹窗：品种、条件、触发价，几秒后自己收起，
 // 也能点 × 关掉。看触发记录长出来的新条目，所以别的标签页判断出来的（存储同步过来的）这里也弹；打开页面时记录里已有的不弹。
 // 提示音由判断的那个标签页响（main.tsx），这里不响，免得开着几个标签页响几遍。
-// 「设置 › 告警」关了自动收起时告警的提示一直留着（照 TradingView 的 Automatically hide toasts）；两条以上时顶上有「全部关掉」（照 ATAS 8.0.12 的一键清除）。
+// 「设置 › 告警」关了自动收起时告警的提示一直留着（照 TradingView 的 Automatically hide toasts）；两条以上时有「全部关掉」（照 ATAS 8.0.12 的一键清除）。
+// 照 ATAS 桌面通知的 Duration、Max. Count、Position（Common Settings；8.0.12 加左右两侧，#747）：显示几秒、同时最多几条、在哪个角，
+// 也在「设置 › 告警」。去留由 toast-queue.ts 的纯函数算（超出条数的最旧一条先收），Base UI 自己的定时器不用；
+// 指针停在提示上或焦点在提示里时不按时长收（Base UI 原来的暂停），离开后到时的再收。
 
-const TIMEOUT_MS = 10_000
+/** 多久看一次有没有到时的提示。 */
+const SWEEP_MS = 250
+
+type Show = (options: { title: string; description: string }, sticky: boolean) => void
 
 export function AlertToasts({ controller }: { controller: ConsoleController }) {
+  const position = useSelector(controller.store, (state) => state.prefs.alertPrefs.toastPosition)
+  const paused = useRef(false)
+  const pause = (on: boolean) => () => {
+    paused.current = on
+  }
   return (
-    <Toast.Provider timeout={TIMEOUT_MS} limit={4}>
-      <AlertFeed controller={controller} />
-      <ExternalOrderFeed />
+    <Toast.Provider timeout={0} limit={TOAST_MAX.max}>
+      <ToastFeeds controller={controller} paused={paused} />
       <Toast.Portal>
-        <Toast.Viewport className="kc-toasts">
+        <Toast.Viewport
+          className="kc-toasts"
+          data-position={position}
+          onPointerEnter={pause(true)}
+          onPointerLeave={pause(false)}
+          onFocus={pause(true)}
+          onBlur={pause(false)}
+        >
           <ToastList />
         </Toast.Viewport>
       </Toast.Portal>
@@ -28,21 +47,47 @@ export function AlertToasts({ controller }: { controller: ConsoleController }) {
   )
 }
 
-function AlertFeed({ controller }: { controller: ConsoleController }) {
+/** 记下每条提示什么时候弹的，定时按设置收起到时的与超出条数的。 */
+function ToastFeeds({ controller, paused }: { controller: ConsoleController; paused: RefObject<boolean> }) {
+  const prefs = useSelector(controller.store, (state) => state.prefs.alertPrefs)
+  const manager = Toast.useToastManager()
+  const queue = useRef<QueuedToast[]>([])
+  const sweep = useEffectEvent(() => {
+    const limits = { max: prefs.toastMax, durationMs: paused.current ? Infinity : prefs.toastSeconds * 1000 }
+    // 收起时 onClose 会把它从队列里拿掉。
+    for (const id of toastsToClose(queue.current, Date.now(), limits)) manager.close(id)
+  })
+  const show: Show = (options, sticky) => {
+    const id = manager.add({
+      ...options,
+      priority: 'high',
+      onClose: () => {
+        queue.current = queue.current.filter((toast) => toast.id !== id)
+      },
+    })
+    queue.current = [...queue.current, { id, shownAt: Date.now(), sticky }]
+    sweep()
+  }
+  useEffect(() => {
+    const timer = setInterval(sweep, SWEEP_MS)
+    return () => clearInterval(timer)
+  }, [])
+  return (
+    <>
+      <AlertFeed controller={controller} show={show} sticky={!prefs.autoHide} />
+      <ExternalOrderFeed show={show} />
+    </>
+  )
+}
+
+function AlertFeed({ controller, show, sticky }: { controller: ConsoleController; show: Show; sticky: boolean }) {
   const log = useSelector(controller.store, (state) => state.prefs.alerts.log)
   const alerts = useSelector(controller.store, (state) => state.prefs.alerts.alerts)
-  const autoHide = useSelector(controller.store, (state) => state.prefs.alertPrefs.autoHide)
   const seen = useRef<Set<string> | null>(null)
-  const manager = Toast.useToastManager()
   // 弹提示时读最新的告警（拿备注）；只在触发记录变了时才看有没有新的。
   const announce = useEffectEvent((item: (typeof log)[number]) => {
     const note = alerts.find((alert) => alert.id === item.alert)?.note
-    manager.add({
-      title: alertTitle(item),
-      description: alertText(item, note),
-      priority: 'high',
-      ...(autoHide ? {} : { timeout: 0 }),
-    })
+    show({ title: alertTitle(item), description: alertText(item, note) }, sticky)
   })
   useEffect(() => {
     if (seen.current === null) {
@@ -60,12 +105,11 @@ function AlertFeed({ controller }: { controller: ConsoleController }) {
 
 // 外部下单的提示（#405）：OKX 模拟盘账户里出现不是 KATANA 下的委托（别的程序、网页端、手机端），弹一条。只提示，不拦截（也拦不住）。
 // 页面打开时账户里已有的告警不弹（连接窗里列着）；断线重连后对账发现的新外部单会弹。
-function ExternalOrderFeed() {
+function ExternalOrderFeed({ show }: { show: Show }) {
   const alerts = useOkxAccount().state?.alerts
   const seen = useRef<Set<string> | null>(null)
-  const manager = Toast.useToastManager()
   const announce = useEffectEvent((message: string) => {
-    manager.add({ title: '外部下单', description: message, priority: 'high' })
+    show({ title: '外部下单', description: message }, false)
   })
   useEffect(() => {
     if (!alerts) return
@@ -98,7 +142,8 @@ function ToastList() {
       </Toast.Content>
     </Toast.Root>
   ))
-  // 视口从下往上叠（column-reverse），按钮放在最后就在最上面。
+  // 新的在前、贴着窗口的边：在下面时视口从下往上叠（column-reverse），在上面时从上往下叠（shell.css 按 data-position）。
+  // 按钮放在最后，就在离窗口边最远的一头。
   return toasts.length > 1 ? (
     <>
       {items}

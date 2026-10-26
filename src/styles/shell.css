@@ -1100,6 +1100,16 @@
   width: min(340px, calc(100vw - 32px));
   outline: 0;
 }
+/* 位置（设置 › 告警，#747）：在上面时从上往下叠，新的贴着顶；在左边时「全部关掉」也靠左。 */
+.kc-toasts[data-position^='top'] {
+  top: 16px;
+  bottom: auto;
+  flex-direction: column;
+}
+.kc-toasts[data-position$='left'] {
+  right: auto;
+  left: 16px;
+}
 .kc-toast {
   padding: 12px 12px 12px 12px;
   background: var(--bg-400);
@@ -1118,6 +1128,10 @@
 .kc-toast[data-ending-style] {
   opacity: 0;
   transform: translateY(8px);
+}
+/* 在上面时从上方落下、往上收。 */
+.kc-toasts[data-position^='top'] .kc-toast:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(-8px);
 }
 .kc-toast-content {
   display: flex;
@@ -1166,6 +1180,9 @@
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
   cursor: pointer;
+}
+.kc-toasts[data-position$='left'] .kc-toasts-clear {
+  align-self: flex-start;
 }
 .kc-toasts-clear:hover {
   color: var(--ink-100);

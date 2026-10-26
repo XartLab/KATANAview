@@ -91,7 +91,7 @@ import type {
   ShellDialog,
   SyncFlag,
 } from '../../src/panels/kit/types'
-import { decodeAlertPrefs } from '../../src/panels/kit/alert-prefs'
+import { decodeAlertPrefs, type AlertPrefs } from '../../src/panels/kit/alert-prefs'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
 import { applyAppearance, DEFAULT_APPEARANCE, decodeAppearance, type Appearance } from '../../src/styles/appearance'
 import { setDisplayZone } from '../../src/time/current'
@@ -103,6 +103,7 @@ import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites
 import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../src/panels/kit/watchlists'
 import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
+import { AlertToasts } from '../../src/shell/AlertToasts'
 import { DockLayout } from '../../src/panels/kit/DockLayout'
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../../src/panels/kit/settings-model'
 import { settingsOpeners } from '../../src/panels/kit/settings-opener'
@@ -138,6 +139,8 @@ import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
 // linked=off：服务连着、数据源一个都没连；search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
 // 选品种照应用一样换面板的品种；不开时只把请求记下来。
+// toasts=on：挂上外壳的告警弹出提示（AlertToasts，跟应用里同一个组件），读写的是测试台里扮演 Agent 的那个控制器的告警与告警设置
+// （panelHarness.toastPrefs 改设置、fireAlert 建一条告警并记一次触发）。
 // settingsDock=on：面板请求打开设置（ctx.openSettings / toggleSettings）时真的在面板右边停靠出设置栏（跟应用里同一个组件 DockLayout），不开时什么也不做。
 // 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
 // 联动组内同步（十字线、时间）要两张图：peer 是第二个面板的覆盖项（JSON：symbol、settings、group），面板 id 是 harness2，
@@ -165,6 +168,7 @@ const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
 const showSettings = params.get('settingsDock') === 'on'
+const showToasts = params.get('toasts') === 'on'
 // 显示时区固定：不给就是 UTC（不靠机器或浏览器的时区，截图里的时间才不随机器变）；displayZone=Asia/Shanghai 这样的地址参数改它，
 // 运行中用 panelHarness.setDisplayZone。
 const initialZone: DisplayZone = params.has('displayZone') ? decodeDisplayZone(params.get('displayZone')) : 'utc'
@@ -975,6 +979,7 @@ createRoot(document.getElementById('root')!).render(
     <PaintContext value={paintClient}>
       <FlowContext value={createFlowClient(() => flowPort)}>
         <PanelHostContext value={host}>
+          {showToasts && <AlertToasts controller={agentController} />}
           <ReplayResultDialog
             execution={execution}
             ledger={ledger}
@@ -1087,6 +1092,10 @@ export type PanelHarness = {
   scripts(): SavedScript[]
   screens(): Screen[]
   watchlists(): Watchlist[]
+  /** 改弹出提示用的告警设置（toasts=on）。 */
+  toastPrefs(patch: Partial<AlertPrefs>): void
+  /** 在 symbol 上建一条告警并记一次触发，弹一条提示（toasts=on）。 */
+  fireAlert(symbol: string, price: number): void
 }
 
 const harness: PanelHarness = {
@@ -1172,6 +1181,13 @@ const harness: PanelHarness = {
   scripts: () => store.state.prefs.scripts,
   screens: () => store.state.prefs.screens,
   watchlists: () => store.state.prefs.watchlists,
+  toastPrefs: (patch) => agentController.setAlertPrefs(patch),
+  fireAlert(symbol, price) {
+    const before = new Set(agentController.store.state.prefs.alerts.alerts.map((item) => item.id))
+    agentController.alertAction({ type: 'create', symbol, condition: 'above', price })
+    const created = agentController.store.state.prefs.alerts.alerts.find((item) => !before.has(item.id))
+    if (created) agentController.recordAlerts([{ id: created.id, at: Date.now(), last: price + 1 }], [])
+  },
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()
