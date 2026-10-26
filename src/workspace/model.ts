@@ -288,6 +288,23 @@ function chartsIn(state: WorkspaceState, scope: Set<string>): PanelInstance[] {
     .filter((widget) => widget.kind === 'chart')
 }
 
+/** targets 里每张图的这个品种换成 drawings；哪张存不下就整个不改，返回 null。 */
+function writeTo(
+  state: WorkspaceState,
+  targets: ReadonlySet<string>,
+  symbol: string,
+  drawings: readonly Drawing[],
+): WorkspaceState | null {
+  let overflow = false
+  const next = mapWidgets(state, null, (widget) => {
+    if (!targets.has(widget.id)) return widget
+    const changed = withSymbolDrawings(widget, symbol, drawings)
+    if (!changed) overflow = true
+    return changed ?? widget
+  })
+  return overflow ? null : next
+}
+
 /**
  * 存下一张图上某个品种的全部画图（图上画了、改了、删了时）。开着同步时范围内每张图的这个品种都换成同一份（照 TradingView 的
  * Sync drawings：同品种的图看到同一批画图，不管它们眼下开着哪个品种）。哪张图存不下（超出大小）就整个不改，返回 null。
@@ -301,15 +318,25 @@ export function writeDrawings(
   const found = findWidget(state, widgetId)
   if (!found) return state
   const scope = drawingScope(state, found.workspace)
-  const targets = new Set([widgetId, ...chartsIn(state, scope).map((widget) => widget.id)])
-  let overflow = false
-  const next = mapWidgets(state, null, (widget) => {
-    if (!targets.has(widget.id)) return widget
-    const changed = withSymbolDrawings(widget, symbol, drawings)
-    if (!changed) overflow = true
-    return changed ?? widget
-  })
-  return overflow ? null : next
+  return writeTo(state, new Set([widgetId, ...chartsIn(state, scope).map((widget) => widget.id)]), symbol, drawings)
+}
+
+/**
+ * 别的窗口在全局同步的图上画了（#694）：本窗口拥有的、开了全局同步的工作区里每张图的这个品种换成那一份。
+ * 只改 owned 里的工作区，别的窗口的由它们自己改（决策记录 0028）。哪张图存不下就整个不改，返回 null。
+ */
+export function receiveGlobalDrawings(
+  state: WorkspaceState,
+  owned: ReadonlySet<string>,
+  symbol: string,
+  drawings: readonly Drawing[],
+): WorkspaceState | null {
+  const scope = new Set(
+    state.workspaces
+      .filter((workspace) => owned.has(workspace.id) && workspace.drawingSync === 'global')
+      .map((workspace) => workspace.id),
+  )
+  return writeTo(state, new Set(chartsIn(state, scope).map((widget) => widget.id)), symbol, drawings)
 }
 
 /**
