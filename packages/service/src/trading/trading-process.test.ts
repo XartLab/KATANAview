@@ -52,6 +52,9 @@ async function launch(): Promise<Running> {
       ...process.env,
       KATANA_SERVICE_HANDOFF: handoffFile,
       KATANA_SERVICE_ORIGINS: ORIGIN,
+      // 这里只验收 SIM、SQLite 和真实进程恢复；不让公网目录请求挡住交易初始化。
+      KATANA_BINANCE: 'off',
+      KATANA_ASHARE: 'off',
       KATANA_DATA_DIR: data,
       KATANA_TEST_VENUE_LOG: log,
       KATANA_TEST_VENUE_HANG: hang,

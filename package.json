@@ -76,6 +76,7 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
+    "@actions/expressions": "0.3.61",
     "@axe-core/playwright": "4.13.0",
     "@lingui/cli": "6.9.0",
     "@lingui/format-po": "6.9.0",
@@ -99,7 +100,8 @@
     "typescript": "^7.0.2",
     "unified-engine": "11.2.2",
     "vite": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "yaml": "2.9.1"
   },
   "packageManager": "pnpm@11.20.0"
 }

@@ -158,3 +158,11 @@ The definition diff view (`DefinitionDiff`) computes its line differences with `
 
 The built application bundles these dependencies, so a distributed build has to carry their copyright and license
 notices. Generating that file at build time is not done yet.
+
+## Development-only CI dependencies
+
+The fork-routing tests use `@actions/expressions` 0.3.61 from
+[actions/languageservices](https://github.com/actions/languageservices) (MIT) to evaluate GitHub Actions expressions,
+and `yaml` 2.9.1 from [eemeli/yaml](https://github.com/eemeli/yaml) (ISC) to parse the actual workflow files.
+Both are npm development dependencies, not vendored source or application bundles. Their package license metadata
+was checked on 2026-10-27.

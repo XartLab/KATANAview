@@ -38,6 +38,9 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => [lingui({ macroTransform: true })] },
   test: {
     environment: 'node',
+    // 6 GiB runner 上按整机核数开几十个进程会 OOM；CI 固定并发，避免 CPU 数放大内存。
+    // 两个 project 共用四个活动测试任务的预算，本地开发仍沿用 Vitest 默认值。
+    maxWorkers: process.env.CI ? 4 : undefined,
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [

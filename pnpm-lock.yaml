@@ -131,6 +131,9 @@ importers:
         specifier: 3.25.76
         version: 3.25.76
     devDependencies:
+      '@actions/expressions':
+        specifier: 0.3.61
+        version: 0.3.61
       '@axe-core/playwright':
         specifier: 4.13.0
         version: 4.13.0(playwright-core@1.56.1)
@@ -203,6 +206,9 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.1.0(@arethetypeswrong/core@0.18.5)(@types/node@24.19.2)(@vitest/ui@5.0.3(vitest@5.0.3))(jiti@2.7.0)(playwright@1.56.1)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1)
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
 
   packages/chart:
     dependencies:
@@ -359,6 +365,10 @@ packages:
 
   '@a2ui/web_core@0.12.0':
     resolution: {integrity: sha512-wEg8954eDM4tx70O+qoUQYSCJbCywEIZEiqOpNXrmQUAKGsMNM47uns/7AE0W0nMfFbmJWE/huBwUVFaq+pDCA==}
+
+  '@actions/expressions@0.3.61':
+    resolution: {integrity: sha512-Ig+tXELvTjlqxQAWBQnLNn2dPpNraLMdSnT+vDzDPmJtbNUhIAH/Z9kVT8pZ8UtJi9vUGs8hwHE8JFJmbOnLEA==}
+    engines: {node: '>= 20'}
 
   '@andrewbranch/untar.js@1.0.4':
     resolution: {integrity: sha512-pVXSwPsLuw8IGLo2Di0EaOfsk+ntVvpkk942J/sHYIkwvtKUakEcPh7HBgZ6tuimgzKSEHgCvO4XgQ05DEbwDw==}
@@ -5587,6 +5597,8 @@ snapshots:
       validate-color: 2.2.4
       zod: 3.25.76
       zod-to-json-schema: 3.25.2(zod@3.25.76)
+
+  '@actions/expressions@0.3.61': {}
 
   '@andrewbranch/untar.js@1.0.4': {}
 

@@ -28,6 +28,37 @@ Windows 接入只补充 fallback 工程池，不改变该开关或既有路线�
 - 装了 Docker 的机器：标签加一个 `docker`。在 Runners 页点进这台 runner，在 Labels 里加；或者重新注册时 `--labels katana,docker`。
 - `RUNS_ON_DOCKER` 不设，浏览器测试就跟门禁一样读 `RUNS_ON`；那时没有 Docker 的机器也可能被派到浏览器测试，起容器那一步就会挂。
 
+## 单测并发与离线进程验收
+
+`vite.config.ts` 在设置 `CI` 时把 Vitest 的 `maxWorkers` 固定为 4；未设置 `CI` 的本地开发沿用默认值。
+`shared` 与 `isolated` 两个 project 共用这份活动任务预算，不是各开 4 个。原有文件选择、隔离和 `fsModuleCache`
+不变。正在退出的 worker 与测试启动的服务子进程可能短暂共存，因此这个值不是操作系统中 Node 进程数量的硬上限。
+
+高核数不等于单个 runner 有同等内存。2026-10-27 的本机 ARC 任务在 6 GiB 限额下按 CPU 数启动大量 Vitest
+进程，测试开始 132 秒后被 OOM 杀死；GitHub 又过 9 分 8 秒才把该 job 标为失败。增加进程数会放大排队和返工，
+不能把状态反馈滞后算作有效测试时间。
+
+同一天在相同镜像、Node 22.23.4、pnpm 11.20.0、6 GiB 限额下，用 `118581a` 源码加相同的离线 fixture 与
+fork 语义测试补丁，串行运行完整 Vitest 套件。两档均通过 489 个文件、4710 个测试：
+
+| worker 预算 | 命令总耗时 | 容器采样内存最大值 | OOM 增量 |
+|---|---:|---:|---:|
+| 2 | 61.50 s | 3.04 GiB | 0 |
+| 4 | 30.91 s | 3.50 GiB | 0 |
+| 2（反序复测） | 66.77 s | 2.66 GiB | 0 |
+
+这些是复用容器和转换缓存的候选对比，不是整个 GitHub CI 的提速倍数；内存按 250 ms 采样，不冒充每轮独立的
+`memory.peak`。因此选择 4 作为当前 CI 预算，而不提高 runner 内存或修改池优先级。
+
+`trading-process.test.ts` 验收 SIM 交易、真实 SQLite、SIGKILL 后恢复与目录锁，不验收公网交易所。
+它像已有的 `standalone.test.ts` 一样，仅在自己启动的子进程环境里设置 `KATANA_BINANCE=off`、
+`KATANA_ASHARE=off`，避免外部品种目录拖住交易初始化。测试数据、断言和等待时限不变，生产连接器默认行为也不变。
+
+`scripts/ci-routing.test.ts` 使用官方 `@actions/expressions` 求值器和 YAML 解析器验证实际 workflow 的
+`runs-on` 与生效的 `pnpm_config_registry`，不检查某种字符串前缀。外 fork 在接单开关开启、关闭或未设置，
+以及路由变量含恶意标签或坏 JSON 时，都必须走 `ubuntu-latest` 和 npm 官方源；坏 JSON 必须被真实短路，
+解析或求值失败不会被测试当作安全默认值。
+
 ## 原生 Windows 工程 runner
 
 2026-10-22 接入维护者的 Windows runner（名字不写进仓库），只分担工程门禁。本机专属目录为
