@@ -22,12 +22,12 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 15 | 20 | 4 | 3 | 1 |
 | 9. Heatmap module（热力图模块） | 34 | 15 | 5 | 10 | 4 | 0 |
-| 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 18 | 21 | 4 | 0 |
+| 10. Alerts（告警） | 23 | 6 | 1 | 11 | 5 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 11 | 17 | 21 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **240** | **199** | **351** | **190** | **2** |
+| **合计** | **982** | **242** | **198** | **350** | **190** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
