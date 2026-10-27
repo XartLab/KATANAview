@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '../model/types'
-import { periodKey, pocIndex, profileRows, valueArea } from './profile'
+import { developingLevels, periodKey, pocIndex, profileRows, valueArea } from './profile'
 import {
   emptyOutput,
   type MarkProfile,
+  type Plot,
   type StudyDef,
   type StudyEnv,
   type StudyInput,
@@ -116,6 +117,67 @@ export function profileOf(
   }
 }
 
+/**
+ * 动态 POC、动态价值区的线（照 TradingView 成交量分布的 Developing POC、Developing VA，
+ * https://www.tradingview.com/support/solutions/43000502040-volume-profile/，2026-10-26 读）：每个分布（ranges 里一段）从第一根到
+ * 最后一根，每根收完时那一截的 POC、价值区上下沿，画成阶梯线，价位在那一行的中线（跟分布的 POC、价值区线一样）。分布与分布之间不连：
+ * 每段第一根那一笔画成透明。帮助页没给颜色与默认开关：照分布的 POC 红、价值区蓝，默认不画，待核对。
+ */
+function developingPlots(
+  bars: readonly Bar[],
+  ranges: readonly [number, number][],
+  inputs: StudyInputs,
+  tick: number,
+): Plot[] {
+  const poc = inputs.developingPoc === true
+  const va = inputs.developingVa === true
+  if (!(tick > 0) || (!poc && !va)) return []
+  const series = () => new Array<number | null>(bars.length).fill(null)
+  const values = { poc: series(), high: series(), low: series() }
+  const breaks = (color: string) => {
+    const colors = new Array<string | null>(bars.length).fill(color)
+    for (const [from] of ranges) colors[from] = 'rgba(0,0,0,0)'
+    return colors
+  }
+  for (const [from, to] of ranges) {
+    const group = rowGroup(bars, from, to, tick, String(inputs.layout), n(inputs, 'rows'))
+    const levels = developingLevels(bars, from, to, tick, group, n(inputs, 'valueArea') / 100)
+    const center = (group * tick - tick) / 2
+    for (let k = 0; k < levels.poc.length; k++) {
+      if (Number.isNaN(levels.poc[k])) continue
+      values.poc[from + k] = levels.poc[k] + center
+      values.high[from + k] = levels.high[k] + center
+      values.low[from + k] = levels.low[k] + center
+    }
+  }
+  const plots: Plot[] = []
+  if (poc)
+    plots.push({
+      key: 'developingPoc',
+      title: '动态 POC',
+      kind: 'step',
+      values: values.poc,
+      color: POC,
+      colors: breaks(POC),
+      width: 1,
+    })
+  if (va)
+    for (const [key, title] of [
+      ['high', '动态价值区上沿'],
+      ['low', '动态价值区下沿'],
+    ] as const)
+      plots.push({
+        key: key === 'high' ? 'developingVah' : 'developingVal',
+        title,
+        kind: 'step',
+        values: values[key],
+        color: VALUE_AREA_LINE,
+        colors: breaks(VALUE_AREA_LINE),
+        width: 1,
+      })
+  return plots
+}
+
 /** 可见范围的成交量分布：看得见的柱合成一个分布，画在图的右边（框是整张图）。 */
 export function visibleProfile(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv): StudyOutput {
   const visible = env.visible
@@ -129,7 +191,11 @@ export function visibleProfile(bars: readonly Bar[], inputs: StudyInputs, env: S
     env.tick,
     inputs.placement === 'left' ? 'left' : 'right',
   )
-  return { ...emptyOutput(), marks: { profiles: profile ? [profile] : [] } }
+  return {
+    ...emptyOutput(),
+    plots: developingPlots(bars, [[visible.from, visible.to]], inputs, env.tick),
+    marks: { profiles: profile ? [profile] : [] },
+  }
 }
 
 /** 时段（照 ATAS 的 External Period）：分钟、小时按 UTC 整点切；日按 UTC 日（可自定开始的整点）；周从周一起；月从 1 号起。 */
@@ -158,8 +224,9 @@ export function periodProfiles(bars: readonly Bar[], inputs: StudyInputs, env: S
     else ranges.push([index, index])
   })
   const count = n(inputs, 'count')
+  const shown = count > 0 ? ranges.slice(-count) : ranges
   const profiles: MarkProfile[] = []
-  for (const [from, to] of count > 0 ? ranges.slice(-count) : ranges) {
+  for (const [from, to] of shown) {
     const profile = profileOf(
       bars,
       from,
@@ -171,10 +238,108 @@ export function periodProfiles(bars: readonly Bar[], inputs: StudyInputs, env: S
     )
     if (profile) profiles.push(profile)
   }
-  return { ...emptyOutput(), marks: { profiles } }
+  return { ...emptyOutput(), plots: developingPlots(bars, shown, inputs, env.tick), marks: { profiles } }
 }
 
-/** 两种分布共用的参数（照 TradingView：24 行、买卖、价值区 70%、宽 30%）。 */
+/**
+ * 自动锚定成交量分布的锚点（照 TradingView Auto Anchored Volume Profile 的 Anchor Period，
+ * https://www.tradingview.com/support/solutions/43000703077-auto-anchored-volume-profile/，2026-10-26 读）：
+ * - Highest High / Lowest Low / Highest Volume：最近 length 根里最高价最高、最低价最低、成交量最大的那根（并列取最近的那根：帮助页没说，待核对）；
+ * - Session / Week / Month / Quarter / Year / Decade / Century：最近一个这种时段开始的那根（时段按 UTC，日从 0 点、周从周一起，跟按时段成交量分布一样）；
+ * - Auto：日内图按 Session，1 日图按 Month，2–10 日按 Quarter，11–60 日按 Year，再大按 Decade（图的周期按相邻两根柱的最小间隔算）。
+ * Earnings / Dividends / Splits 要公司事件数据，没有。
+ */
+const ANCHORS = [
+  ['auto', '自动'],
+  ['highestHigh', '最高价最高（Highest High）'],
+  ['lowestLow', '最低价最低（Lowest Low）'],
+  ['highestVolume', '成交量最大（Highest Volume）'],
+  ['session', '时段（日）'],
+  ['week', '周'],
+  ['month', '月'],
+  ['quarter', '季'],
+  ['year', '年'],
+  ['decade', '十年'],
+  ['century', '百年'],
+] as const
+
+/** 这个时间（毫秒，UTC）所在的季、年、十年、百年从哪个月开始（自 0 年 1 月数的月序号）；日、周、月照 periodKey。 */
+function anchorKey(time: number, anchor: string): number {
+  if (anchor === 'session') return periodKey(time, 'day', 0)
+  if (anchor === 'week' || anchor === 'month') return periodKey(time, anchor, 0)
+  const date = new Date(time)
+  const year = date.getUTCFullYear()
+  if (anchor === 'quarter') return year * 4 + Math.floor(date.getUTCMonth() / 3)
+  if (anchor === 'year') return year
+  if (anchor === 'decade') return Math.floor(year / 10)
+  return Math.floor(year / 100)
+}
+
+/** Auto 按图的周期挑时段：照帮助页的分档（日内、1 日、2–10 日、11–60 日、更大）。 */
+function autoAnchor(bars: readonly Bar[]): string {
+  let span = Infinity
+  for (let index = Math.max(1, bars.length - 50); index < bars.length; index++) {
+    const step = bars[index].time - bars[index - 1].time
+    if (step > 0) span = Math.min(span, step)
+  }
+  const days = span / 86_400_000
+  if (!Number.isFinite(days) || days < 1) return 'session'
+  if (days < 2) return 'month'
+  if (days <= 10) return 'quarter'
+  if (days <= 60) return 'year'
+  return 'decade'
+}
+
+/** 锚点那根的序号：从它到最后一根合成分布。 */
+export function anchorIndex(bars: readonly Bar[], anchor: string, length: number): number {
+  const last = bars.length - 1
+  if (last < 0) return -1
+  const chosen = anchor === 'auto' ? autoAnchor(bars) : anchor
+  if (chosen === 'highestHigh' || chosen === 'lowestLow' || chosen === 'highestVolume') {
+    const first = Math.max(0, last - Math.max(1, Math.round(length)) + 1)
+    let best = last
+    for (let index = last - 1; index >= first; index--) {
+      const bar = bars[index]
+      const top = bars[best]
+      if (
+        chosen === 'highestHigh'
+          ? bar.high > top.high
+          : chosen === 'lowestLow'
+            ? bar.low < top.low
+            : bar.volume > top.volume
+      )
+        best = index
+    }
+    return best
+  }
+  const key = anchorKey(bars[last].time, chosen)
+  let index = last
+  while (index > 0 && anchorKey(bars[index - 1].time, chosen) === key) index--
+  return index
+}
+
+/** 自动锚定成交量分布：从锚点那根到最后一根一个分布，框也是这一段。 */
+export function autoAnchoredProfile(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv): StudyOutput {
+  const from = anchorIndex(bars, String(inputs.anchor), n(inputs, 'length'))
+  if (from < 0) return emptyOutput()
+  const to = bars.length - 1
+  const profile = profileOf(
+    bars,
+    from,
+    to,
+    [from, to],
+    inputs,
+    env.tick,
+    inputs.placement === 'left' ? 'left' : 'right',
+  )
+  return {
+    ...emptyOutput(),
+    plots: developingPlots(bars, [[from, to]], inputs, env.tick),
+    marks: { profiles: profile ? [profile] : [] },
+  }
+}
+
+/** 几种分布共用的参数（照 TradingView：24 行、买卖、价值区 70%、宽 30%）。 */
 const common = (rows: number): StudyInput[] => [
   {
     key: 'layout',
@@ -206,6 +371,8 @@ const common = (rows: number): StudyInput[] => [
   { key: 'valueAreaLines', label: '画价值区上下沿的线', type: 'bool', default: false },
   { key: 'extendPoc', label: 'POC 线画到图的右边', type: 'bool', default: false },
   { key: 'extendValueArea', label: '价值区的线画到图的右边', type: 'bool', default: false },
+  { key: 'developingPoc', label: '画动态 POC', type: 'bool', default: false },
+  { key: 'developingVa', label: '画动态价值区', type: 'bool', default: false },
 ]
 
 export const VOLUME_PROFILE_STUDIES: readonly StudyDef[] = [
@@ -274,5 +441,31 @@ export const VOLUME_PROFILE_STUDIES: readonly StudyDef[] = [
       },
     ],
     compute: periodProfiles,
+  },
+  {
+    id: 'volume-profile-auto-anchored',
+    title: '自动锚定成交量分布（Auto Anchored Volume Profile）',
+    short: '自动锚定分布',
+    overlay: true,
+    precision: null,
+    needs: 'trades',
+    inputs: [
+      // 帮助页没给默认值：锚点默认 Auto（帮助页列在第一个）、Length 20、画在右边（跟锚定成交量分布画图工具一样），都待核对。
+      { key: 'anchor', label: '锚点', type: 'enum', default: 'auto', options: ANCHORS },
+      { key: 'length', label: '找锚点的根数（最高、最低、最大量）', type: 'int', default: 20, min: 1, max: 5000 },
+      ...common(24),
+      {
+        key: 'placement',
+        label: '画在',
+        type: 'enum',
+        default: 'right',
+        options: [
+          ['right', '右边'],
+          ['left', '左边'],
+        ],
+        legend: false,
+      },
+    ],
+    compute: autoAnchoredProfile,
   },
 ]

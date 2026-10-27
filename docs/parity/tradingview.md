@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 162 | 17 | 105 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 50 | 55 | 32 | 2 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 165 | 18 | 101 | 81 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 52 | 53 | 32 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 11 | 3 | 18 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 50 | 18 | 17 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 21 | 13 | 3 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **371** | **143** | **194** | **116** | **2** |
+| **合计** | **826** | **376** | **142** | **190** | **116** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -278,18 +278,18 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 207 | Visible Range Volume Profile (VRVP) | 可见范围成交量分布（跟着屏幕可见区间重算；没有 Histogram Box） | 有 | 图表 › 指标库「可见范围成交量分布」（volume-profile-visible）：行数/每行跳数、买卖/总量/Delta/笔数、价值区、宽度、左右、POC、VA 线、延长 | — | https://www.tradingview.com/support/solutions/43000703076-visible-range-volume-profile/ |
-| 208 | Fixed Range Volume Profile (FRVP) | 固定区间成交量分布（两个锚点；有 Extend Right（把锚点右侧的新K线也算进去）；也是一个画图工具，见 3.5） | 没有 | 有入口：绘图「区间轮廓与 TPO」画不了 | [#679] | https://www.tradingview.com/support/solutions/43000480324-fixed-range-volume-profile-indicator/ |
+| 208 | Fixed Range Volume Profile (FRVP) | 固定区间成交量分布（两个锚点；有 Extend Right（把锚点右侧的新K线也算进去）；也是一个画图工具，见 3.5） | 有 | 做成画图工具（TradingView 现在也是画图工具，见 3.61）：绘图栏「预测 · 成交量 · 区间 › 固定范围成交量分布」点两个锚点画；输入页行布局（行数 / 每行跳动点数）、行大小、成交量（涨跌 / 总量 / Delta）、价值区成交量（默认 70%）、向右延长；样式页 POC、VAH、VAL、动态 POC、动态价值区的线 | — | https://www.tradingview.com/support/solutions/43000480324-fixed-range-volume-profile-indicator/ |
 | 209 | Session Volume Profile (SVP) | 时段成交量分布（Sessions：All / Each (pre-market, market, post-market) / Pre-market / Market / Post-market（显示延长时段时才有）） | 部分 | 图表 › 指标库「按时段成交量分布」（UTC 日，可改起点）；缺 Sessions（盘前/盘中/盘后）选项，加密用不上 | [#830] | https://www.tradingview.com/blog/en/volume-profiles-new-and-improved-31068/ |
 | 210 | Session Volume Profile HD | 高精度时段成交量分布（POC/VAH/VAL 可延长） | 部分 | 行数固定，不随缩放变细；POC、价值区线可延长到右边 | [#830] | https://www.tradingview.com/support/solutions/43000557450-session-volume-profile-hd/ |
 | 211 | Periodic Volume Profile (PVP) | 周期成交量分布（Period：倍数加 Day / Week / Month） | 部分 | 「按时段成交量分布」时段可选 M1…6 小时、日、周、月；缺倍数（如 2 日） | [#830] | https://www.tradingview.com/support/solutions/43000703071-periodic-volume-profile/ |
-| 212 | Auto Anchored Volume Profile (AAVP) | 自动锚定成交量分布（Anchor：Highest High / Lowest Low / Highest Volume，在 Length 根内找锚点） | 没有 | — | [#679] | https://www.tradingview.com/support/solutions/43000703077-auto-anchored-volume-profile/ |
+| 212 | Auto Anchored Volume Profile (AAVP) | 自动锚定成交量分布（Anchor：Highest High / Lowest Low / Highest Volume，在 Length 根内找锚点） | 部分 | 图表 › 指标库「自动锚定成交量分布」（volume-profile-auto-anchored）：锚点 Auto / 最高价最高 / 最低价最低 / 成交量最大（最近 Length 根，默认 20）/ 日 / 周 / 月 / 季 / 年 / 十年 / 百年，行数 / 每行跳数、买卖 / 总量 / Delta / 笔数、价值区、POC、VA 线、动态 POC / 价值区；缺 Earnings / Dividends / Splits（要公司事件数据） | [#679] | https://www.tradingview.com/support/solutions/43000703077-auto-anchored-volume-profile/ |
 | 213 | Volume (Up/Down, Total, Delta) | 分布显示内容（Inputs 里的 Volume：每行显示总量 / 上涨与下跌量 / 差值） | 有 | 分布参数「量」：买卖、总量、Delta、笔数 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 214 | Row size / Rows layout | 行数/行高（用户自定行数） | 有 | 分布参数「行怎么分」：按行数 / 每行几个最小价位 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 215 | Value Area Volume | 价值区百分比（默认 70%，可调） | 有 | 分布参数「价值区（%）」，默认 70 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 216 | POC | 控制点（显示/隐藏） | 有 | 分布参数「画 POC 线」 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 217 | VAH / VAL | 价值区上沿/下沿线（所有成交量分布都有） | 有 | 分布参数「画价值区上下沿的线」 | — | https://www.tradingview.com/blog/en/volume-profiles-new-and-improved-31068/ |
-| 218 | Developing POC | 动态 POC（显示盘中 POC 的移动轨迹） | 没有 | 有入口：绘图「动态 POC」画不了 | [#679] | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
-| 219 | Developing VA | 动态价值区（显示盘中价值区的变化） | 没有 | — | [#679] | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
+| 218 | Developing POC | 动态 POC（显示盘中 POC 的移动轨迹） | 有 | 成交量分布三个指标（可见范围、按时段、自动锚定）的参数「画动态 POC」：每根收完时那一截的 POC 画成红色阶梯线，分布之间不连；固定范围 / 锚定成交量分布画图工具样式页「动态 POC」 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
+| 219 | Developing VA | 动态价值区（显示盘中价值区的变化） | 有 | 同上，参数「画动态价值区」：价值区上下沿两条蓝色阶梯线；画图工具样式页「动态价值区」 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 220 | Extend POC/VAH/VAL | 延长关键线（PVP、SVP、SVP HD 可延长到与最近K线相交） | 部分 | POC、价值区线能画到图的右边；不是延到与 K 线相交即止 | [#830] | https://www.tradingview.com/blog/en/volume-profiles-new-and-improved-31068/ |
 | 221 | Values | 数字标注（在柱子上标数值） | 没有 | — | [#830] | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 222 | Width / Placement | 宽度与左右放置（Width 是占框的百分比；Placement 选左或右） | 有 | 分布参数「最长的行占框宽（%）」「画在 / 从哪边画」 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
@@ -552,8 +552,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 58 | Ghost feed | 幽灵行情（手画假设的未来K线） | 部分 | 绘图栏「预测 · 成交量 · 区间」组能画（逐点单击、双击结束）；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000748168-ghost-feed/ |
 | 59 | Sector | 扇区 | 部分 | 绘图栏「预测 · 成交量 · 区间 › 扇区」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516995-sector-drawing-tool/ |
 | 60 | Anchored VWAP | 锚定 VWAP（点一下K线作锚；可设警报） | 部分 | 绘图栏「锚定 VWAP」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+W 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/ |
-| 61 | Fixed range volume profile | 固定区间成交量分布（两个锚点；回放模式下不可用） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 固定范围成交量分布」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000707985-fixed-range-volume-profile-drawing-tool/ |
-| 62 | Anchored volume profile | 锚定成交量分布（从锚点到最新K线） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 锚定成交量分布」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000707989-anchored-volume-profile-drawing-tool/ |
+| 61 | Fixed range volume profile | 固定区间成交量分布（两个锚点；回放模式下不可用） | 有 | 绘图栏「预测 · 成交量 · 区间 › 固定范围成交量分布」：点两个锚点，两锚点之间的柱合成分布，从左锚点往右画横向柱与 POC 线；选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗输入页（行布局、行大小、成交量、价值区成交量、向右延长）与样式页（柱色、价值区色、POC / VAH / VAL / 动态 POC / 动态价值区的线、直方图框）；存进工作区 | — | https://www.tradingview.com/support/solutions/43000707985-fixed-range-volume-profile-drawing-tool/ |
+| 62 | Anchored volume profile | 锚定成交量分布（从锚点到最新K线） | 有 | 绘图栏「预测 · 成交量 · 区间 › 锚定成交量分布」：点一个锚点，从锚点到最新一根合成分布，默认从右边画；选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗输入页与样式页同固定范围（没有向右延长）；存进工作区 | — | https://www.tradingview.com/support/solutions/43000707989-anchored-volume-profile-drawing-tool/ |
 | 63 | Price range | 价格区间测量（可加文字） | 有 | 绘图栏「测量 › 价格范围」：两点落下后标出价差与百分比，可选中、拖锚点或整体移动、Delete 删、Esc 取消；样式设置另见 #840 | [#840] | https://www.tradingview.com/support/solutions/43000692906-how-to-add-text-to-range-tools/ |
 | 64 | Date range | 时间区间测量（可加文字） | 有 | 绘图栏「测量 › 日期范围」：两点落下后标出 K 线数与时长，可选中、拖锚点或整体移动、Delete 删、Esc 取消；样式设置另见 #840 | [#840] | https://www.tradingview.com/support/solutions/43000692906-how-to-add-text-to-range-tools/ |
 | 65 | Date and price range | 时间与价格区间测量 | 有 | 绘图栏「测量 › 测量」：两点落下后标出价差、百分比、K 线数与时长，可选中、拖锚点或整体移动、Delete 删、Esc 取消；按住 Shift 点图表也能临时测（见 3.101）；样式设置另见 #840 | [#687] | https://www.tradingview.com/support/solutions/43000516996-date-and-price-range-drawing-tools/ |
