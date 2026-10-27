@@ -20,6 +20,7 @@ export const HOTKEY_CATEGORIES = {
   dom: '市场深度',
   heatmap: '热力图',
   table: '表格',
+  agent: 'Agent',
   request: 'Agent 提问卡',
 } as const
 export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
@@ -27,6 +28,8 @@ export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
 /** 作用范围：哪里按这个键才算数。global 是整个窗口；其余是对应那一类面板获得焦点时。 */
 export const HOTKEY_SCOPES = {
   global: '全局',
+  /** 当前聚焦的面板（图表、表格、日志各自取自己选中的东西）；焦点在文字输入框里时不算（不打断打字）。 */
+  panel: '当前聚焦的面板',
   chart: '图表面板',
   table: '表格面板',
   watchlist: '自选面板',
@@ -73,9 +76,15 @@ export const HOTKEYS = [
   ),
   { id: 'workspace.next', name: '下一个工作区', category: 'global', scope: 'global', keys: ['Ctrl+Tab'] },
   { id: 'workspace.previous', name: '上一个工作区', category: 'global', scope: 'global', keys: ['Ctrl+Shift+Tab'] },
+  // 命令搜索（#697）：照 TradingView 的 Quick Search（Ctrl / ⌘ + K，2026-10-26 读自帮助中心 support/solutions/43000659671）。
+  { id: 'quickSearch.open', name: '命令搜索', category: 'global', scope: 'global', keys: ['Mod+K'] },
   // 打开「设置 › 快捷键」页（#698）：照 TradingView 的 Ctrl+/ 打开 Keyboard shortcuts，但不另做列表窗，直接落在我们已有的快捷键页（可搜、可改键）。
   // 图上的裸 `/`（chart.indicators）不带修饰键，两者按键事件不同，互不抢。
   { id: 'app.shortcuts', name: '快捷键列表', category: 'global', scope: 'global', keys: ['Mod+/'] },
+
+  // 问 Agent（#786）：把当前聚焦的面板里选中的东西（图表十字光标下那根、表格选中的行、日志选中的行）写成一段话放进 Agent 对话的输入框，不自动发送。
+  // 照 Cursor 的 Add to chat（Ctrl+L）、VS Code Copilot 的 Ask：选中一段，一个快捷键或右键就带进对话。Ctrl+I 是用户 2026-10-27 在 #786 里定的。
+  { id: 'agent.ask', name: '问 Agent', category: 'agent', scope: 'panel', keys: ['Mod+I'] },
 
   // 图表：视图
   // 撤销、重做（#696，照 TradingView 的 Ctrl+Z / Ctrl+Y；Ctrl+Shift+Z 是很多编辑器的重做，一并认）
@@ -117,6 +126,11 @@ export const HOTKEYS = [
   // 重置时间坐标：照 TradingView 时间轴右键菜单里的 Reset time scale（Ctrl + Alt + Q；#294 那条实测评论，2026-10-15）。
   { id: 'chart.resetTimeScale', name: '重置时间坐标', category: 'chart', scope: 'chart', keys: ['Mod+Alt+Q'] },
   { id: 'chart.goToDate', name: '转到日期', category: 'chart', scope: 'chart', keys: ['Alt+G'] },
+  // 多图之间切当前图（#706）：照 TradingView「Shift+Tab 切到上一张图」（博客 faster-and-more-convenient-hotkeys-for-working-with-charts-20914，
+  // 2020-09-23 发，2026-10-26 读）；Tab 切到下一张是对称补上的（TradingView 的 Tab 待核对）。只在焦点就在绘图区上、而且那个方向还有图时才拦
+  // （工作区画布里判断，WorkspaceCanvas.tsx），到头了或焦点在图里的按钮上，Tab 照常走浏览器的焦点顺序，不困住键盘（WCAG 2.1.2）。
+  { id: 'chart.nextChart', name: '切到下一张图', category: 'chart', scope: 'chart', keys: ['Tab'] },
+  { id: 'chart.previousChart', name: '切到上一张图', category: 'chart', scope: 'chart', keys: ['Shift+Tab'] },
   // 回放（照 TradingView 的 Bar Replay，2026-10-11 读自帮助中心 support/solutions/43000712747）：回放开着时才拦这两个键。
   { id: 'chart.replayPlay', name: '回放：播放 / 暂停', category: 'chart', scope: 'chart', keys: ['Shift+ArrowDown'] },
   { id: 'chart.replayStep', name: '回放：前进一根', category: 'chart', scope: 'chart', keys: ['Shift+ArrowRight'] },
@@ -216,6 +230,10 @@ export const HOTKEYS = [
   { id: 'dom.centerAll', name: '全部市场深度回到中间', category: 'dom', scope: 'dom', keys: ['Shift+C'] },
   { id: 'dom.clearTrades', name: '清空主动买卖', category: 'dom', scope: 'dom', keys: ['Mod+R'] },
   { id: 'dom.clearChanges', name: '清空挂单增减', category: 'dom', scope: 'dom', keys: ['Mod+Shift+R'] },
+  // ATAS 直方轮廓 R 恢复、Reset Volume Profile 热键（[KB-cols]、[KB-hotkeys]，见 docs/parity/atas-x.md）；
+  // ATAS 的 X 清空在这里是 Mod+R（dom.clearTrades），重置不撞面板里已有的键取 Alt+R。
+  { id: 'dom.restoreTrades', name: '恢复主动买卖', category: 'dom', scope: 'dom', keys: ['R'] },
+  { id: 'dom.resetProfile', name: '重置轮廓', category: 'dom', scope: 'dom', keys: ['Alt+R'] },
   { id: 'dom.autoScale', name: '价位合并：自动', category: 'dom', scope: 'dom', keys: ['Mod+A'] },
   { id: 'dom.scaleUp', name: '价位合并：加大一档', category: 'dom', scope: 'dom', keys: ['='] },
   { id: 'dom.scaleDown', name: '价位合并：减小一档', category: 'dom', scope: 'dom', keys: ['-'] },

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
+import { i18n } from '../../i18n/i18n'
+import { setDisplayZone } from '../../time/current'
 import { histogram } from '../calc'
 import { formatValue, unavailable } from '../format'
 import { autoColumns, tableData } from '../table-rows'
@@ -8,6 +12,9 @@ import { HistogramView } from './HistogramView'
 import { ReadoutView } from './ReadoutView'
 import { SparklineView } from './SparklineView'
 import { TableView } from './TableView'
+
+// 停住的说明（StaleNote）要翻文案，得有 I18nProvider。
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 describe('分析组件的画法', () => {
   it('读数：百分比按正负上色，没有值写「—」', () => {
@@ -69,6 +76,27 @@ describe('分析组件的画法', () => {
     expect(renderToStaticMarkup(<TableView columns={[]} rows={[]} reason="没有连接" />)).toContain(
       'kc-an-table-reason">没有连接',
     )
+  })
+
+  it('停住的表与读数：数是最后一次的，上面或下面写停在什么时候和原因，别的读数不受影响（决策记录 0037）', () => {
+    setDisplayZone('utc')
+    const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: '上游格式变了，5 秒后重试' }
+    const data = tableData({ fields: [], rows: [{ symbol: 'A' }], stale })
+    expect(data.stale).toEqual(stale)
+    expect(data.reason).toBeNull()
+    const table = renderToStaticMarkup(
+      <TableView columns={[{ key: 'symbol', label: 'Symbol', format: 'text' }]} rows={data.rows} stale={data.stale} />,
+    )
+    expect(table).toContain('停在 14:32 · 上游格式变了，5 秒后重试')
+    expect(table).toContain('<td>A</td>')
+    const held = renderToStaticMarkup(
+      <ReadoutView label="涨幅" value={formatValue({ stale, value: 0.0312 }, 'percent')} />,
+    )
+    expect(held).toContain('+3.12%')
+    expect(held).toContain('停在 14:32 · 上游格式变了')
+    const fresh = renderToStaticMarkup(<ReadoutView label="最新价" value={formatValue(12.5, 'price')} />)
+    expect(fresh).toContain('>12.5<')
+    expect(fresh).not.toContain('停在')
   })
 
   it('不写列：按字段说明出列（标签、单位、百分比、时间）', () => {

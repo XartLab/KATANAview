@@ -48,7 +48,7 @@ export const statusLineFields: FieldSpec[] = [
     tab: 'statusLine',
     type: 'bool',
     default: false,
-    tip: '品种名后面写「开市」。品种的交易时段规则还没有（#193），只对能确定的写：7×24 的品种（加密货币、模拟市场）且数据源连着；断开、没连上、回放里都不写',
+    tip: '周期后面写市场状态：开盘、集合竞价、午休、盘后、休市，按品种所在交易所的交易时段与休市日历算（7×24 的加密货币一直开盘）。只在数据源连着时写；断开、没连上、回放里，和交易所还没有时段规则的品种都不写',
   },
   { key: 'legendOhlc', label: '开高低收', tab: 'statusLine', type: 'bool', default: true },
   {

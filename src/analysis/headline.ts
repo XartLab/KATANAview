@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { formatValue, isUnavailable, plainText } from './format'
+import { formatValue, isStaleValue, isUnavailable, plainText, type Stale } from './format'
 
 // 结论句（Headline，#1029）：一句话，文字夹着从平台函数算出来的数。数只来自平台函数（part.value），Agent 只写句式。
 // A2UI 自带的 formatString 只能把值拼成一串字，不能给其中某个数单独上色，也不认我们的百分比、价格写法，所以这里自己做。
@@ -14,6 +14,8 @@ export type HeadlineSegment = {
   value: boolean
   tone?: 'up' | 'down' | 'accent'
   unavailable?: boolean
+  /** 这个值来自停住的表（最后一次的结果）：句子下面写停在什么时候和原因（决策记录 0037）。 */
+  stale?: Stale
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -29,7 +31,9 @@ export function headlineSegments(parts: unknown): HeadlineSegment[] {
     if (!isRecord(part) || !('value' in part)) return []
     const format = oneOf(HEADLINE_FORMATS, part.format) ?? 'number'
     const tone = oneOf(HEADLINE_TONES, part.tone)
-    const raw = part.value
+    // 停住的值是 { stale, value }：按里面的值格式化、定颜色（auto 看正负），stale 另带在片段上。
+    const stale = isStaleValue(part.value) ? part.value.stale : undefined
+    const raw = isStaleValue(part.value) ? part.value.value : part.value
     if (isUnavailable(raw)) return [{ text: raw.unavailable, value: true, unavailable: true }]
     if (format === 'text')
       return [
@@ -37,6 +41,7 @@ export function headlineSegments(parts: unknown): HeadlineSegment[] {
           text: raw === undefined || raw === null ? '—' : plainText(raw),
           value: true,
           tone: tone === 'auto' ? undefined : tone,
+          stale,
         },
       ]
     const digits = typeof part.digits === 'number' ? part.digits : undefined
@@ -46,6 +51,6 @@ export function headlineSegments(parts: unknown): HeadlineSegment[] {
     })
     const sign = typeof raw === 'number' ? Math.sign(raw) : 0
     const colour = tone === 'auto' ? (sign > 0 ? 'up' : sign < 0 ? 'down' : undefined) : tone
-    return [{ text: formatted.text, value: true, tone: colour }]
+    return [{ text: formatted.text, value: true, tone: colour, stale }]
   })
 }
