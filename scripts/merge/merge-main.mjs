@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// `pnpm merge:main`（#1346）：在当前分支上合进最新 origin/main，机械冲突自动解，真冲突列出来、停下。
+// 自动解（resolvers.mjs 里有规则与理由）：
+// - src/i18n/locales/*.po：两边条目取并集，再跑 `pnpm i18n:extract`（lingui extract --clean）去掉没人用的、排好序；
+// - docs/parity 的统计表：取 main 的；表正文的行冲突不碰；
+// - .changes/unreleased 撞名的片段：分支这一边改名，内容不动。
+// 其余冲突一律不碰：列出文件，退出码 1，合并停在进行中的状态，人解完 `git commit` 即可。
+// 用法：pnpm merge:main [ref] [--no-fetch] [--no-checks]   ref 默认 origin/main
+//   MERGE_MAIN_EXTRACT   换掉 .po 去重排序的命令（默认 pnpm i18n:extract，空串=不跑）
+//   MERGE_MAIN_CHECKS    换掉解完后的检查（默认 pnpm lint:i18n && pnpm lint:docs，空串=不跑）
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { git, gitOut, sh } from './git.mjs'
+import { freeFragmentName, mergePo, resolveParityConflicts } from './resolvers.mjs'
+
+export const DEFAULT_EXTRACT = 'pnpm i18n:extract'
+export const DEFAULT_CHECKS = 'pnpm lint:i18n && pnpm lint:docs'
+
+const PO = /^src\/i18n\/locales\/[^/]+\.po$/
+const FRAGMENT = /^\.changes\/unreleased\/[^/]+\.ya?ml$/
+const PARITY = /^docs\/parity\/[^/]+\.md$/
+
+/** `git ls-files -u` → Map<路径, Set<阶段>>（1=祖先，2=分支，3=被合进来的）。 */
+function unmergedFiles(cwd) {
+  const map = new Map()
+  for (const entry of git(cwd, ['ls-files', '-u', '-z']).out.split('\0')) {
+    const m = /^\d+ [0-9a-f]+ (\d)\t(.+)$/.exec(entry)
+    if (!m) continue
+    if (!map.has(m[2])) map.set(m[2], new Set())
+    map.get(m[2]).add(Number(m[1]))
+  }
+  return map
+}
+
+const stage = (cwd, n, file) => git(cwd, ['show', `:${n}:${file}`]).out
+
+export function isDirty(cwd) {
+  return gitOut(cwd, ['status', '--porcelain', '--untracked-files=no']) !== ''
+}
+
+/**
+ * 把 ref 合进当前分支，机械冲突自动解。
+ * @returns {{ ref: string, upToDate: boolean, committed: boolean, conflicts: string[], errors: string[],
+ *   resolved: { po: string[], parity: string[], fragments: { from: string, to: string }[] },
+ *   poConflicts: { file: string, msgid: string, ours: string, theirs: string }[] }}
+ */
+export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = () => {} }) {
+  const result = {
+    ref,
+    upToDate: false,
+    committed: false,
+    conflicts: [],
+    errors: [],
+    resolved: { po: [], parity: [], fragments: [] },
+    poConflicts: [],
+  }
+  const args = ['merge', '--no-ff', '--no-edit']
+  if (message) args.push('-m', message)
+  const merged = git(cwd, [...args, ref], { allowFail: true })
+  if (merged.status === 0) {
+    result.upToDate = /Already up to date/.test(merged.out)
+    result.committed = !result.upToDate
+    return result
+  }
+  const unmerged = unmergedFiles(cwd)
+  if (unmerged.size === 0)
+    throw new Error(`git merge ${ref} 失败，但没有冲突文件：${(merged.err || merged.out).trim()}`)
+
+  for (const [file, stages] of unmerged) {
+    const has = (...ns) => ns.every((n) => stages.has(n))
+    if (PO.test(file) && has(2, 3)) {
+      const r = mergePo(has(1) ? stage(cwd, 1, file) : '', stage(cwd, 2, file), stage(cwd, 3, file))
+      writeFileSync(join(cwd, file), r.text)
+      git(cwd, ['add', file])
+      result.resolved.po.push(file)
+      for (const c of r.conflicts) result.poConflicts.push({ file, ...c })
+    } else if (FRAGMENT.test(file) && has(2, 3) && !has(1)) {
+      const dir = file.slice(0, file.lastIndexOf('/'))
+      const taken = new Set(readdirSync(join(cwd, dir)))
+      const renamed = freeFragmentName(file.slice(dir.length + 1), taken)
+      writeFileSync(join(cwd, dir, renamed), stage(cwd, 2, file))
+      writeFileSync(join(cwd, file), stage(cwd, 3, file))
+      git(cwd, ['add', file, `${dir}/${renamed}`])
+      result.resolved.fragments.push({ from: file, to: `${dir}/${renamed}` })
+    } else if (PARITY.test(file) && has(2, 3)) {
+      const r = resolveParityConflicts(readFileSync(join(cwd, file), 'utf8'), file)
+      if (r.resolved > 0) writeFileSync(join(cwd, file), r.text)
+      if (r.remaining === 0) {
+        git(cwd, ['add', file])
+        result.resolved.parity.push(file)
+      } else result.conflicts.push(file)
+    } else result.conflicts.push(file)
+  }
+
+  if (result.conflicts.length > 0) {
+    if (result.resolved.po.length > 0) log('还有真冲突没解：.po 已取并集，`pnpm i18n:extract` 等冲突解完再跑。')
+    return result
+  }
+  if (result.resolved.po.length > 0 && extract) {
+    log(`跑 ${extract} ...`)
+    if (sh(cwd, extract) !== 0) {
+      result.errors.push(`${extract} 失败：合并停在进行中，修好后手动 git add src/i18n/locales && git commit`)
+      return result
+    }
+    git(cwd, ['add', 'src/i18n/locales'])
+  }
+  git(cwd, ['commit', '--no-edit'])
+  result.committed = true
+  return result
+}
+
+/** 打印一次合并的结果。 */
+export function describeResult(r) {
+  const lines = []
+  if (r.upToDate) lines.push(`已经包含 ${r.ref}，没有要合的。`)
+  for (const f of r.resolved.po) lines.push(`自动解 ${f}：两边条目取并集`)
+  for (const f of r.resolved.parity) lines.push(`自动解 ${f}：统计取 main 的`)
+  for (const f of r.resolved.fragments) lines.push(`自动解片段撞名：分支的片段改名为 ${f.to}`)
+  if (r.poConflicts.length > 0) {
+    lines.push('同一条文案两边译文不同，取了分支这一边（请确认）：')
+    for (const c of r.poConflicts)
+      lines.push(
+        `  ${c.file} ${c.msgid}\n    分支：${c.ours.replaceAll('\n', ' ')}\n    main：${c.theirs.replaceAll('\n', ' ')}`,
+      )
+  }
+  if (r.conflicts.length > 0) {
+    lines.push('真冲突，没有碰，请手动解：', ...r.conflicts.map((f) => `  ${f}`))
+    lines.push('解完 git add 这些文件，再 git commit。')
+  }
+  for (const e of r.errors) lines.push(e)
+  return lines.join('\n')
+}
+
+function main() {
+  const argv = process.argv.slice(2)
+  const flags = new Set(argv.filter((a) => a.startsWith('--')))
+  const ref = argv.find((a) => !a.startsWith('--')) ?? 'origin/main'
+  const cwd = process.cwd()
+  if (isDirty(cwd)) {
+    console.error('工作区有没提交的改动，先提交或还原再合。')
+    process.exit(2)
+  }
+  if (!flags.has('--no-fetch') && ref === 'origin/main') {
+    console.log('git fetch origin main ...')
+    git(cwd, ['fetch', 'origin', 'main'])
+  }
+  const r = mergeInto({
+    cwd,
+    ref,
+    extract: process.env.MERGE_MAIN_EXTRACT ?? DEFAULT_EXTRACT,
+    log: (s) => console.log(s),
+  })
+  console.log(describeResult(r))
+  if (r.conflicts.length > 0 || r.errors.length > 0) process.exit(1)
+  const checks = flags.has('--no-checks') ? '' : (process.env.MERGE_MAIN_CHECKS ?? DEFAULT_CHECKS)
+  const touched = r.resolved.po.length + r.resolved.parity.length + r.resolved.fragments.length > 0
+  if (checks && touched) {
+    console.log(`机械解过冲突，跑 ${checks} ...`)
+    if (sh(cwd, checks) !== 0) {
+      console.error('检查没过：机械解的结果有问题，已经提交的合并提交请检查。')
+      process.exit(1)
+    }
+  }
+  console.log(r.committed ? `合并完成：${gitOut(cwd, ['rev-parse', '--short', 'HEAD'])}` : '无需合并。')
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main()
