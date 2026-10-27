@@ -5,13 +5,15 @@ import { bodyHalfWidth } from './shape'
 
 export const KOI_NODES = 20
 export const RIPPLE_SPEED = 52
+/** 九鲤（风水的传统说法）：八条红白一条乌鲤，数目固定，不随屏幕大小变。 */
+export const KOI_COUNT = 9
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
 export type Box = { left: number; top: number; right: number; bottom: number }
 
 /** `ogon` is the golden koi (Yamabuki Ogon): never drawn at random, only by `goldenChance` or `spawnGolden`. */
-export type Variety = 'kohaku' | 'sanke' | 'tancho' | 'ogon'
+export type Variety = 'kohaku' | 'sanke' | 'tancho' | 'karasu' | 'ogon'
 
 const VARIETY_WEIGHTS: [Variety, number][] = [
   ['kohaku', 3],
@@ -189,6 +191,8 @@ export class World {
   private lure: { x: number; y: number; until: number } | null = null
   /** 0..1 persistent unrest set by `setUnease`: koi stay deeper, swim slower and ignore the cursor. */
   private unease = 0
+  /** Where the pond huddles while uneasy (set by `settle`). */
+  private huddle: { x: number; y: number } | null = null
 
   /** Chance that a new pond also holds a golden koi; 0 never draws from the random source. */
   goldenChance: number
@@ -225,21 +229,33 @@ export class World {
     const { width: W, height: H } = this
     const minSide = Math.min(W, H)
     const baseLength = clamp(minSide * 0.5, 170, 420)
-    const count = clamp(Math.round((W * H) / 240000), 3, 6)
-    // Wide screens also get a couple of young koi that keep to the deep water, for a sense of depth.
-    const young = W >= 1024 ? 2 : 0
-
     this.koi = []
-    for (let i = 0; i < count + young; i++) {
-      const isYoung = i >= count
-      const length = baseLength * (isYoung ? this.rand(0.32, 0.45) : this.rand(0.6, 1))
-      const depthMax = isYoung ? 0.72 : 1
-      const heading = this.rand(0, TAU)
-      const x = this.rand(W * 0.1, W * 0.9)
-      const y = this.rand(H * 0.1, H * 0.9)
-      this.koi.push(this.makeKoi(i + 1, length, depthMax, heading, x, y))
+    for (let i = 0; i < KOI_COUNT; i++) {
+      const length = baseLength * this.rand(0.55, 0.85)
+      const depthMax = 1
+      // 风水：开场整条鱼都在画面里，而且头朝里。先挑身体中点，朝向取「朝池心」偏左右各 0.9 弧度以内，
+      // 再把中点推到头和尾都进得来的地方。长身子转弯半径约四分之一身长，一头扎向边是来不及转回的。
+      const cx = this.rand(W * 0.1, W * 0.9)
+      const cy = this.rand(H * 0.1, H * 0.9)
+      const heading = Math.atan2(H / 2 - cy, W / 2 - cx) + ((this.rand(0, TAU) - Math.PI) / Math.PI) * 0.9
+      const half = (length / 2) * 1.02
+      const spanX = Math.abs(Math.cos(heading)) * half + 4
+      const spanY = Math.abs(Math.sin(heading)) * half + 4
+      const mx = spanX * 2 < W ? clamp(cx, spanX, W - spanX) : W / 2
+      const my = spanY * 2 < H ? clamp(cy, spanY, H - spanY) : H / 2
+      this.koi.push(
+        this.makeKoi(
+          i + 1,
+          length,
+          depthMax,
+          heading,
+          mx + (Math.cos(heading) * length) / 2,
+          my + (Math.sin(heading) * length) / 2,
+        ),
+      )
     }
-    // The golden koi is an extra fish, drawn after the school so the school itself is the same with or without it.
+    // 乌鲤是最后一条；金鲤出现时换掉一条红白，不加条，池里始终九条。
+    this.koi[KOI_COUNT - 1].variety = 'karasu'
     if (this.goldenChance > 0 && this.goldenRoll() < this.goldenChance) this.addGolden()
   }
 
@@ -283,6 +299,10 @@ export class World {
 
   private addGolden(avoidContent = false) {
     const { width: W, height: H } = this
+    // 换掉一条红白（不换乌鲤）：新鱼接它的编号，放到下面挑好的位置。
+    const redWhite = this.koi.filter((k) => k.variety !== 'karasu' && k.variety !== 'ogon')
+    if (redWhite.length === 0) return null
+    const replaced = redWhite[Math.floor(this.goldenRoll() * redWhite.length)]
     const length = clamp(Math.min(W, H) * 0.5, 170, 420) * this.rand(0.7, 0.9)
     // Appears broadside in the lower middle of the pond with room on both sides, so the whole fish is in view.
     const margin = clamp(length * 1.05 + 16, W * 0.2, W * 0.5)
@@ -296,12 +316,11 @@ export class World {
       ;({ x, y } = place())
     }
     const heading = (this.random() < 0.5 ? 0 : Math.PI) + this.rand(-0.5, 0.5)
-    const id = this.koi.reduce((m, k) => Math.max(m, k.id), 0) + 1
-    const fish = this.makeKoi(id, length, 1, heading, x, y)
+    const fish = this.makeKoi(replaced.id, length, 1, heading, x, y)
     fish.variety = 'ogon'
     // Up near the surface, so the gold catches the light.
     fish.depth = fish.depthTarget = this.rand(0.82, 1)
-    this.koi.push(fish)
+    this.koi[this.koi.indexOf(replaced)] = fish
     return fish
   }
 
@@ -309,6 +328,7 @@ export class World {
   spawnGolden(): boolean {
     if (this.width === 0 || this.koi.some((k) => k.variety === 'ogon')) return false
     const fish = this.addGolden(true)
+    if (!fish) return false
     this.ripples.push({ x: fish.nodes[0], y: fish.nodes[1], born: this.time, strength: 0.5 })
     return true
   }
@@ -376,14 +396,13 @@ export class World {
     this.lure = { x, y, until: this.time + seconds }
   }
 
-  /** Spook every koi within range of (x, y): they bolt away and sink into the dark. */
-  scatter(x: number, y: number) {
-    const range = 0.6 * Math.min(this.width, this.height)
+  /**
+   * 断线（风水：鱼不四散）：所有鱼沉到深处，慢慢聚向 (x, y) 附近，直到 `setUnease(0)`。
+   * 原来的 `scatter` 是让附近的鱼受惊外逃，改成了这个。
+   */
+  settle(x: number, y: number) {
+    this.huddle = { x, y }
     for (const k of this.koi) {
-      if (Math.hypot(k.nodes[0] - x, k.nodes[1] - y) > range) continue
-      k.startle = 1
-      k.fleeX = x
-      k.fleeY = y
       k.depthTarget = 0.5
       // Hold the dive for a while before the next random depth is drawn.
       k.nextDive = Math.max(k.nextDive, this.time + 8)
@@ -474,6 +493,11 @@ export class World {
   /** Persistent unrest, 0 (calm) to 1: koi cap their depth near 0.55, slow down by up to 35% and stop following the cursor. */
   setUnease(level: number) {
     this.unease = clamp(level, 0, 1)
+    if (this.unease === 0 && this.huddle) {
+      // 恢复：聚拢解散，各自重新挑深度，浮上来。
+      this.huddle = null
+      for (const k of this.koi) k.nextDive = this.time
+    }
   }
 
   step(dt: number) {
@@ -507,7 +531,7 @@ export class World {
     this.bites = this.bites.filter((b) => t - b.born < (b.size ? SPLASH_LIFE : BITE_LIFE))
   }
 
-  /** Shove each koi the front has just reached: an outward push like a fright, plus a dive. */
+  /** Turn each koi the front has just reached toward the stone and send it down; nobody is startled. */
   private stepWave(wave: Wave) {
     const r = waveRadius(wave, this.time)
     for (const k of this.koi) {
@@ -518,15 +542,12 @@ export class World {
       }
       if (near > r) continue
       wave.pushed.add(k)
-      k.startle = 1
-      k.fleeX = wave.x
-      k.fleeY = wave.y
+      // 风水：不把鱼冲散。浪过处鱼转头朝落点、往深处沉，水面合上。
       k.depthTarget = 0.5
       k.nextDive = Math.max(k.nextDive, this.time + 8)
-      k.speed = Math.max(k.speed, (12 + k.length * 0.05) * 6)
-      // Swing the head part-way round to face away from the stone at once; the body follows within its bend limit.
-      const away = Math.atan2(k.nodes[1] - wave.y, k.nodes[0] - wave.x)
-      k.heading += clamp(angleDiff(k.heading, away), -0.6, 0.6)
+      k.depth = Math.min(k.depth, 0.75)
+      const toward = Math.atan2(wave.y - k.nodes[1], wave.x - k.nodes[0])
+      k.heading += clamp(angleDiff(k.heading, toward), -0.5, 0.5)
     }
   }
 
@@ -561,6 +582,7 @@ export class World {
     let chasing = false
     let curious = false
     let lured = false
+    let huddling = false
     let closing = 0
     if (fleeing) {
       const ox = hx - k.fleeX
@@ -609,6 +631,19 @@ export class World {
       }
     }
 
+    // 断线后的聚拢：慢慢游向锚点，到了附近绕着它转，不外逃。
+    const huddle = this.huddle
+    if (huddle && unease > 0 && !food) {
+      const tx = huddle.x - hx
+      const ty = huddle.y - hy
+      const d = Math.hypot(tx, ty) || 1
+      const w = 4 * unease * clamp(d / (0.25 * Math.min(W, H)), 0.3, 1)
+      const near = clamp(d / (L * 0.9), 0, 1)
+      dx += ((tx / d) * near - (ty / d) * (1 - near)) * w
+      dy += ((ty / d) * near + (tx / d) * (1 - near)) * w
+      huddling = true
+    }
+
     for (const other of this.koi) {
       if (other === k) continue
       const ohx = other.nodes[0]
@@ -638,10 +673,18 @@ export class World {
     dx += push.x * (chasing || curious ? 0.5 : 1.8)
     dy += push.y * (chasing || curious ? 0.5 : 1.8)
 
-    // Let the body slip off-screen now and then, but always turn back.
+    // 不出画面（风水：鱼不往外游）：离边还有约一个身长就开始掉头；平时也有一股很弱的往中间回旋的力。
+    {
+      const cx = W / 2 - hx
+      const cy = H / 2 - hy
+      const cd = Math.hypot(cx, cy) || 1
+      const pull = 0.22 * clamp(cd / (Math.min(W, H) * 0.5), 0, 1.4)
+      dx += (cx / cd) * pull
+      dy += (cy / cd) * pull
+    }
     const over = Math.max(-hx, hx - W, -hy, hy - H)
-    if (over > -L * 0.25) {
-      const w = clamp((over + L * 0.25) / (L * 0.5), 0, 1) * 3.5
+    if (over > -L * 1.1) {
+      const w = clamp((over + L * 1.1) / (L * 0.5), 0, 1) * 8
       const toX = W / 2 - hx
       const toY = H / 2 - hy
       const d = Math.hypot(toX, toY) || 1
@@ -664,7 +707,7 @@ export class World {
       k.burstUntil = time + this.rand(0.7, 1.6)
       k.nextBurst = k.burstUntil + this.rand(1.2, 4)
     }
-    const bursting = fleeing || chasing || lured || time < k.burstUntil || k.leap !== null
+    const bursting = fleeing || chasing || lured || huddling || time < k.burstUntil || k.leap !== null
     k.beat += ((bursting ? 1 : 0) - k.beat) * Math.min(1, dt * 3)
     // Tail beats near the surface push small rings out behind the koi; gliding or deep koi leave none.
     if (k.beat > 0.6 && k.depth > 0.65 && time > k.nextWake) {
@@ -683,7 +726,7 @@ export class World {
         : chasing
           ? cruise * (1.9 + closing)
           : bursting
-            ? calm * (lured ? 2.4 : curious ? 1.6 : 1.35)
+            ? calm * (lured ? 2.4 : huddling ? 1.7 : curious ? 1.6 : 1.35)
             : calm * 0.45)
     k.speed += (target - k.speed) * Math.min(1, dt * (bursting ? 1.6 + k.rush * 3 : 0.35))
     k.phase += dt * (0.6 + k.beat * (2.2 + k.speed / 11))
@@ -700,6 +743,9 @@ export class World {
 
     nodes[0] += Math.cos(k.heading) * k.speed * dt
     nodes[1] += Math.sin(k.heading) * k.speed * dt
+    // 掉头来不及时的最后一道墙：头和身子的每个节点都不出画面（正常游动碰不到它）。
+    nodes[0] = clamp(nodes[0], 6, W - 6)
+    nodes[1] = clamp(nodes[1], 6, H - 6)
 
     const seg = L / (KOI_NODES - 1)
     const maxBend = 0.16
@@ -709,8 +755,8 @@ export class World {
       const py = nodes[(n - 1) * 2 + 1]
       let angle = Math.atan2(nodes[n * 2 + 1] - py, nodes[n * 2] - px)
       angle = prevAngle + clamp(angleDiff(prevAngle, angle), -maxBend, maxBend)
-      nodes[n * 2] = px + Math.cos(angle) * seg
-      nodes[n * 2 + 1] = py + Math.sin(angle) * seg
+      nodes[n * 2] = clamp(px + Math.cos(angle) * seg, 1, W - 1)
+      nodes[n * 2 + 1] = clamp(py + Math.sin(angle) * seg, 1, H - 1)
       prevAngle = angle
     }
 

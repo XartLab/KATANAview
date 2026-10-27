@@ -11,7 +11,7 @@ export const HEARTBEAT_EVERY_MS = 1600
 
 /**
  * The one-off event of entering a mood, at (x, y) in canvas space. `connected` rings once and draws the koi in to
- * circle for four seconds; `disconnected` spooks the koi near it and leaves the pond uneasy (deep, slow, deaf to the
+ * circle for four seconds; `disconnected` sinks the koi and draws them slowly in near it, leaving the pond uneasy (deep, slow, deaf to the
  * cursor) until the next mood clears it. `checking` is the heartbeat the engine's timer keeps beating; `unregistered`
  * and `absent` are plain swimming, not faults.
  */
@@ -21,7 +21,7 @@ export function enterMood(world: World, mood: PondMood, x: number, y: number) {
     world.pulse(x, y, 0.8)
     world.gather(x, y, 4)
   } else if (mood === 'disconnected') {
-    world.scatter(x, y)
+    world.settle(x, y)
     world.setUnease(1)
   }
 }

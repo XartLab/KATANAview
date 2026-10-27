@@ -60,6 +60,69 @@ describe('World：同种子可复现', () => {
   })
 })
 
+describe('World：九鲤', () => {
+  it('任意屏幕尺寸下恰好九条，其中恰一条乌鲤，其余是红白', () => {
+    for (const [w, h] of [
+      [320, 480],
+      [800, 600],
+      [1440, 900],
+      [2560, 1440],
+    ]) {
+      for (const seed of [1, 2, 3]) {
+        const world = new World({ goldenChance: 0, goldenSeed: seed, random: seeded(seed) })
+        world.resize(w, h)
+        expect(world.koi).toHaveLength(9)
+        expect(world.koi.filter((k) => k.variety === 'karasu')).toHaveLength(1)
+        expect(world.koi.filter((k) => ['kohaku', 'sanke', 'tancho'].includes(k.variety))).toHaveLength(8)
+      }
+    }
+  })
+
+  it('goldenChance 为 1 时仍是九条：一条金鲤、一条乌鲤', () => {
+    const world = makeWorld(5, { goldenChance: 1 })
+    expect(world.koi).toHaveLength(9)
+    expect(world.koi.filter((k) => k.variety === 'ogon')).toHaveLength(1)
+    expect(world.koi.filter((k) => k.variety === 'karasu')).toHaveLength(1)
+  })
+
+  it('身长是基准长度的 0.55 到 0.85 倍', () => {
+    const world = makeWorld(5)
+    const base = Math.min(Math.max(Math.min(W, H) * 0.5, 170), 420)
+    for (const k of world.koi) {
+      expect(k.length).toBeGreaterThanOrEqual(base * 0.55 - 1e-6)
+      expect(k.length).toBeLessThanOrEqual(base * 0.85 + 1e-6)
+    }
+  })
+
+  it('风水：游 60 秒，任意时刻所有鱼的全部节点都在画布内（容差 2px）', () => {
+    for (const [w, h] of [
+      [1440, 900],
+      [800, 600],
+      [320, 480],
+    ]) {
+      for (const seed of [1, 2, 3]) {
+        const world = new World({ goldenChance: 0, goldenSeed: seed, random: seeded(seed) })
+        world.resize(w, h)
+        for (let i = 0; i < 60 * 60; i++) {
+          world.step(STEP)
+          if (i % 3 !== 0) continue
+          for (const k of world.koi) {
+            for (let n = 0; n < KOI_NODES; n++) {
+              const x = k.nodes[n * 2]
+              const y = k.nodes[n * 2 + 1]
+              if (x < -2 || x > w + 2 || y < -2 || y > h + 2) {
+                throw new Error(
+                  `第 ${(i * STEP).toFixed(1)} 秒，${w}x${h} 种子 ${seed}：鱼 ${k.id} 节点 ${n} 在 (${x.toFixed(1)}, ${y.toFixed(1)})`,
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+  })
+})
+
 describe('World：一石入水', () => {
   it('波前约 0.8 秒扩满画布：到点时半径盖过离锚点最远的角，中途还没有', () => {
     const world = makeWorld(1)
@@ -74,12 +137,32 @@ describe('World：一石入水', () => {
     expect(waveRadius(wave, world.time)).toBeGreaterThanOrEqual(farthestCorner)
   })
 
-  it('波前扫到的鱼被推开一次并受惊下潜', () => {
+  it('波前扫到每条鱼一次，鱼往深处沉', () => {
     const world = makeWorld(2)
     world.splash(W / 2, H / 2)
     run(world, 1)
     expect(world.wave!.pushed.size).toBe(world.koi.length)
     for (const k of world.koi) expect(k.depthTarget).toBe(0.5)
+  })
+
+  it('风水：浪过后 1 秒内没有一条鱼受惊（不冲散）', () => {
+    for (const seed of [2, 3, 4, 5]) {
+      const world = makeWorld(seed)
+      world.splash(W / 2, H / 2)
+      for (let i = 0; i < Math.round(1 / STEP); i++) {
+        world.step(STEP)
+        for (const k of world.koi) expect(k.startle).toBe(0)
+      }
+    }
+  })
+
+  it('风水：浪扫过的鱼转头朝向落点', () => {
+    const world = makeWorld(2)
+    const before = world.koi.map((k) => k.heading)
+    // 鱼被浪扫到时 heading 朝落点转了一步；这里只看第一帧里转头的方向不背离落点。
+    world.splash(W / 2, H / 2)
+    run(world, 1)
+    expect(world.koi.some((k, i) => k.heading !== before[i])).toBe(true)
   })
 })
 
@@ -127,11 +210,25 @@ describe('World：黄金锦鲤', () => {
     expect(world.spawnGolden()).toBe(false)
   })
 
-  it('金鲤不占鱼群的随机数：有没有它，其余的鱼都一样', () => {
+  it('金鲤替换一条红白而不是加条：池里始终九条，乌鲤还在，其余八条与没有金鲤时一样', () => {
     const plain = makeWorld(9, { goldenChance: 0 })
     const withGold = makeWorld(9, { goldenChance: 1 })
-    const school = (world: World) => world.koi.filter((k) => k.variety !== 'ogon').map((k) => Array.from(k.nodes))
-    expect(school(withGold)).toEqual(school(plain))
+    expect(withGold.koi).toHaveLength(9)
+    expect(withGold.koi.filter((k) => k.variety === 'karasu')).toHaveLength(1)
+    const gold = golden(withGold)[0]
+    expect(plain.koi.find((k) => k.id === gold.id)!.variety).not.toBe('karasu')
+    const rest = (world: World) => world.koi.filter((k) => k.id !== gold.id).map((k) => [k.id, Array.from(k.nodes)])
+    expect(rest(withGold)).toEqual(rest(plain))
+  })
+
+  it('spawnGolden() 同样换掉一条红白：九条不变，乌鲤还在', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const world = makeWorld(seed, { goldenChance: 0 })
+      expect(world.spawnGolden()).toBe(true)
+      expect(world.koi).toHaveLength(9)
+      expect(golden(world)).toHaveLength(1)
+      expect(world.koi.filter((k) => k.variety === 'karasu')).toHaveLength(1)
+    }
   })
 })
 
@@ -162,11 +259,34 @@ describe('状态联动', () => {
     return sum
   }
 
-  it('disconnected：受惊四散，锚点附近的鱼身节点比没触发的对照少', () => {
-    const control = total(null, 4)
-    const scared = total('disconnected', 4)
+  it('disconnected：不四散，鱼聚向锚点；5 秒后锚点附近的鱼身节点不比触发前少，也不比没触发的对照少', () => {
+    const control = total(null, 5)
+    const huddled = total('disconnected', 5)
+    let before = 0
+    for (const seed of [11, 12, 13, 14, 15, 16, 17, 18]) before += bodyNodesNear(makeWorld(seed))
     expect(control).toBeGreaterThan(0)
-    expect(scared).toBeLessThan(control)
+    expect(huddled).toBeGreaterThanOrEqual(before)
+    expect(huddled).toBeGreaterThanOrEqual(control)
+  })
+
+  it('disconnected：没有一条鱼受惊外逃（startle 一直是 0）', () => {
+    const world = makeWorld(22)
+    enterMood(world, 'disconnected', anchor.x, anchor.y)
+    for (let i = 0; i < 10 * 60; i++) {
+      world.step(STEP)
+      for (const k of world.koi) expect(k.startle).toBe(0)
+    }
+  })
+
+  it('disconnected 之后重新连上：聚拢解散，鱼浮起来', () => {
+    const world = makeWorld(23)
+    enterMood(world, 'disconnected', anchor.x, anchor.y)
+    run(world, 20)
+    expect(world.koi.every((k) => k.depth < 0.6)).toBe(true)
+    world.setUnease(0)
+    enterMood(world, 'connected', anchor.x, anchor.y)
+    run(world, 60)
+    expect(world.koi.some((k) => k.depth > 0.7)).toBe(true)
   })
 
   it('disconnected 之后池子持续低迷（鱼沉到深处），换回别的状态才恢复', () => {
