@@ -1559,6 +1559,19 @@
   display: flex;
   gap: var(--space-3);
 }
+/* 两格在所有状态下保持连上时的宽度（地址按 127.0.0.1:65535，延迟按 9999 ms；字距 0.1em 每字都要加），状态切换时面板不跳；空态的「—」居中 */
+.kc-gate-readout .k-lcd > .v {
+  box-sizing: content-box;
+}
+.kc-gate-readout .k-lcd:nth-child(1) > .v {
+  min-width: calc(15ch + 1.5em);
+}
+.kc-gate-readout .k-lcd:nth-child(2) > .v {
+  min-width: calc(7ch + 0.7em);
+}
+.kc-gate-readout .k-lcd.is-empty > .v {
+  text-align: center;
+}
 .kc-gate-actions {
   display: flex;
   justify-content: flex-end;

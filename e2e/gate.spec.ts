@@ -109,6 +109,35 @@ test('停掉本机服务：文案变「本机服务断了」，灯变红，出�
   await expect(page.locator('.kc-gate-readout .k-lcd.is-empty')).toHaveCount(2)
 })
 
+test('读数两格在连上和断开时宽度不变，空态的「—」居中，面板不跳', async ({ page }) => {
+  await openGate(page, { service: true })
+  await expect(status(page)).toContainText('已连接本机服务', { timeout: 15_000 })
+  const measure = () =>
+    page.evaluate(() => {
+      const cells = [...document.querySelectorAll('.kc-gate-readout .k-lcd')].map(
+        (el) => el.getBoundingClientRect().width,
+      )
+      return { cells, panel: document.querySelector('#kc-gate-panel')!.getBoundingClientRect().width }
+    })
+  const connected = await measure()
+  await lanes.remove(made.get(page)!)
+  await expect(status(page)).toContainText('本机服务断了', { timeout: 15_000 })
+  await expect(page.locator('.kc-gate-readout .k-lcd.is-empty')).toHaveCount(2)
+  const broken = await measure()
+  expect(broken.cells).toEqual(connected.cells)
+  expect(broken.panel).toBe(connected.panel)
+  const dash = page.locator('.kc-gate-readout .k-lcd.is-empty').first().locator('.v')
+  const centred = await dash.evaluate((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const text = range.getBoundingClientRect()
+    const box = el.getBoundingClientRect()
+    return { left: text.left - box.left, right: box.right - text.right, align: getComputedStyle(el).textAlign }
+  })
+  expect(centred.align).toBe('center')
+  expect(Math.abs(centred.left - centred.right)).toBeLessThan(2)
+})
+
 test('回车进工作区：路由变成 /w/…，开屏页与锦鲤池画布卸载；深链接刷新直达、不经开屏页', async ({ page }) => {
   await openGate(page, { service: true })
   await expect(status(page)).toContainText('已连接本机服务', { timeout: 15_000 })
