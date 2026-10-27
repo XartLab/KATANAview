@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Quote, Trade } from '@katanaview/chart'
 import { formatTime } from '../../time/format'
+import { displayZone, setDisplayZone } from '../../time/current'
 import {
   speedLevel,
   LARGE_MULTIPLE,
@@ -166,9 +167,7 @@ describe('Tape 模型', () => {
     expect(meterRate(meter, now + MAX_SPEED_WINDOW_MS + 1, -Infinity, 60_000)).toBe(0)
   })
 
-  it('时间是本地时间到秒；数量按单位', () => {
-    const date = new Date(2026, 9, 7, 9, 5, 3, 456)
-    expect(formatTime(date.getTime())).toBe('09:05:03')
+  it('数量按单位', () => {
     expect(formatSize(row(trade('a', 0, 60_000, 0.5)), 'usd')).toBe('$30.0K')
     expect(formatSize(row(trade('a', 0, 60_000, 4)), 'usd')).toBe('$240.0K')
     expect(formatSize(row(trade('a', 0, 60_000, 40)), 'usd')).toBe('$2.40M')
@@ -177,8 +176,19 @@ describe('Tape 模型', () => {
     expect(formatSize(row(trade('a', 0, 1, 1_234)), 'base')).toBe('1,234')
   })
 
-  it('时间可带毫秒（ATAS 的「显示毫秒」）', () => {
-    expect(formatTime(new Date(2026, 9, 7, 9, 5, 3, 7).getTime(), true)).toBe('09:05:03.007')
+  it.each([
+    ['local', new Date(Date.UTC(2026, 9, 7, 1, 5, 3)).toTimeString().slice(0, 8)],
+    ['utc', '01:05:03'],
+    ['Asia/Shanghai', '09:05:03'],
+  ] as const)('时间跟全局显示时区（%s），可带毫秒（ATAS 的「显示毫秒」）', (zone, expected) => {
+    const previousZone = displayZone()
+    try {
+      setDisplayZone(zone)
+      expect(formatTime(Date.UTC(2026, 9, 7, 1, 5, 3, 456))).toBe(expected)
+      expect(formatTime(Date.UTC(2026, 9, 7, 1, 5, 3, 7), true)).toBe(`${expected}.007`)
+    } finally {
+      setDisplayZone(previousZone)
+    }
   })
 
   it('数量的写法：不缩写时整数加千分位；指定小数位时缩写与不缩写都照它', () => {
