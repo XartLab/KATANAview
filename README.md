@@ -155,7 +155,7 @@ change has to pass.
 | `pnpm test` | Run `lint:structure` and `lint:docs`, then the application, chart and market unit tests. |
 | `pnpm typecheck` | Check application and chart types. |
 | `pnpm typecheck:tsrs` | Run the same type check with tsrs (a Rust implementation); a non-blocking shadow check in CI. Builds exist only for Linux and Apple silicon macOS, not Windows or Intel Macs. |
-| `pnpm test:e2e` | Run the Playwright browser tests: the chart's, and the panel screenshots. |
+| `pnpm test:e2e` | Run the Playwright browser tests: the chart's, and the panel canvas pixel checks. |
 | `pnpm build` | Synchronize design tokens, check types and build the application. |
 
 Component files are named after the component they export (`ChartBody.tsx`); every other
@@ -167,12 +167,8 @@ Install Chromium once before the first browser-test run:
 pnpm --filter @katanaview/chart exec playwright install chromium
 ```
 
-Screenshot baselines are generated and compared inside the official Playwright image
-(`mcr.microsoft.com/playwright:v1.56.1-noble`), the same environment CI uses, because font rasterization differs between
-machines. Elsewhere, run the non-visual checks with
-`pnpm --filter @katanaview/chart e2e --ignore-snapshots --update-snapshots=none`.
-After an intentional visual change, run the **Update screenshots** workflow, review every new
-baseline on the `ci/update-screenshots` branch, and merge it with the change.
+Browser tests do not compare screenshots: what is drawn on a canvas is checked by reading its pixels
+(colours, positions, lengths), so the result does not depend on the machine.
 
 ## License
 
