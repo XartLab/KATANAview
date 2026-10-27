@@ -16,6 +16,7 @@ import type { ConsoleController } from '../workspace/store'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './AddMenu'
 import { AlertToasts } from './AlertToasts'
+import { LayoutMenu } from './LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
@@ -349,6 +350,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             ))}
           </nav>
         )}
+        <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
         <LocalServiceStatus onOpen={() => showDialog({ type: 'connections' })} />
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />

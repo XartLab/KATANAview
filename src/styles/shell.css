@@ -441,6 +441,47 @@
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);
 }
+/* 顶栏「布局」（#706）：按钮跟「新建」同一个样子；菜单照 TradingView 的 Layout setup，一行一个图数，左边图数、右边几种排法的小图标。 */
+.kc-layout-trigger {
+  margin-left: 2px;
+}
+.kc-layout-menu {
+  padding: 4px;
+}
+.kc-layout-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+}
+.kc-layout-row + .kc-layout-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.kc-layout-count {
+  flex: 0 0 18px;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-layout-item {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--ink-300);
+  cursor: pointer;
+  outline: none;
+}
+.kc-layout-item[data-highlighted] {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-100);
+}
+.kc-layout-icon rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
 .kc-pinned-tools {
   display: flex;
   align-items: center;

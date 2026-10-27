@@ -109,6 +109,7 @@ import {
   focusPane,
   groupPeers,
   importWorkspace,
+  applyLayoutPreset,
   isolatePane,
   movePane,
   loadWorkspaceState,
@@ -140,6 +141,7 @@ import {
   writeDrawings,
   receiveGlobalDrawings,
 } from './model'
+import { presetCount, type LayoutPresetId } from './split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
@@ -1575,6 +1577,17 @@ export function createConsoleController(
       update((current) => movePane(current, workspaceId, paneId, direction)),
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
+    /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */
+    applyLayoutPreset: (workspaceId: string, preset: LayoutPresetId) =>
+      update((current) =>
+        applyLayoutPreset(
+          current,
+          workspaceId,
+          preset,
+          Array.from({ length: presetCount(preset) }, () => `p-${crypto.randomUUID()}`),
+          () => newInstance('chart'),
+        ),
+      ),
     saveArchive: (): boolean => {
       if (store.state.archiveStatus === 'invalid') return false
       const saved = persistWhole()

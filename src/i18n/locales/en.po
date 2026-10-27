@@ -210,6 +210,10 @@ msgstr "{count} components, numbers from platform functions {names}"
 msgid "{count} 个组件，没有用平台函数"
 msgstr "{count} components, no platform functions"
 
+#: src/shell/LayoutMenu.tsx
+msgid "{count} 张图"
+msgstr "{count} charts"
+
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "{errors} 个错误"
 msgstr "{errors, plural, one {# error} other {# errors}}"
@@ -502,6 +506,26 @@ msgstr "Closes after 10 seconds"
 msgid "14 天"
 msgstr "14 days"
 
+#: src/shell/LayoutMenu.tsx
+msgid "2 列"
+msgstr "2 columns"
+
+#: src/shell/LayoutMenu.tsx
+msgid "2 列 × 3 行"
+msgstr "2 columns × 3 rows"
+
+#: src/shell/LayoutMenu.tsx
+msgid "2 列 × 4 行"
+msgstr "2 columns × 4 rows"
+
+#: src/shell/LayoutMenu.tsx
+msgid "2 行"
+msgstr "2 rows"
+
+#: src/shell/LayoutMenu.tsx
+msgid "2×2"
+msgstr "2×2"
+
 #: src/panels/screener/screener-model.ts
 msgid "24h 最低"
 msgstr "24h low"
@@ -518,6 +542,14 @@ msgstr "24h volume"
 msgid "24h 涨跌"
 msgstr "24h change"
 
+#: src/shell/LayoutMenu.tsx
+msgid "3 列"
+msgstr "3 columns"
+
+#: src/shell/LayoutMenu.tsx
+msgid "3 列 × 2 行"
+msgstr "3 columns × 2 rows"
+
 #: src/analysis/economic-calendar.ts
 msgid "3 天"
 msgstr "3 days"
@@ -525,6 +557,46 @@ msgstr "3 days"
 #: src/analysis/economic-calendar.ts
 msgid "3 天前"
 msgstr "3 days ago"
+
+#: src/shell/LayoutMenu.tsx
+msgid "3 行"
+msgstr "3 rows"
+
+#: src/shell/LayoutMenu.tsx
+msgid "3×3"
+msgstr "3×3"
+
+#: src/shell/LayoutMenu.tsx
+msgid "4 列"
+msgstr "4 columns"
+
+#: src/shell/LayoutMenu.tsx
+msgid "4 列 × 2 行"
+msgstr "4 columns × 2 rows"
+
+#: src/shell/LayoutMenu.tsx
+msgid "4 行"
+msgstr "4 rows"
+
+#: src/shell/LayoutMenu.tsx
+msgid "5 列"
+msgstr "5 columns"
+
+#: src/shell/LayoutMenu.tsx
+msgid "5 行"
+msgstr "5 rows"
+
+#: src/shell/LayoutMenu.tsx
+msgid "6 列"
+msgstr "6 columns"
+
+#: src/shell/LayoutMenu.tsx
+msgid "6 行"
+msgstr "6 rows"
+
+#: src/shell/LayoutMenu.tsx
+msgid "7 列"
+msgstr "7 columns"
 
 #: src/analysis/economic-calendar.ts
 msgid "7 天"
@@ -537,6 +609,22 @@ msgstr "7 days ago"
 #: src/panels/chart/symbol-info.ts
 msgid "7×24 连续交易"
 msgstr "24/7"
+
+#: src/shell/LayoutMenu.tsx
+msgid "8 列"
+msgstr "8 columns"
+
+#: src/shell/LayoutMenu.tsx
+msgid "8 行"
+msgstr "8 rows"
+
+#: src/shell/LayoutMenu.tsx
+msgid "9 列"
+msgstr "9 columns"
+
+#: src/shell/LayoutMenu.tsx
+msgid "9 行"
+msgstr "9 rows"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
@@ -683,6 +771,38 @@ msgstr "A trade is one round trip from flat back to flat; adding to or reducing 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "上"
 msgstr "Upper"
+
+#: src/shell/LayoutMenu.tsx
+msgid "上 1 下 2"
+msgstr "1 on top, 2 below"
+
+#: src/shell/LayoutMenu.tsx
+msgid "上 1 下 3"
+msgstr "1 on top, 3 below"
+
+#: src/shell/LayoutMenu.tsx
+msgid "上 1 下 4"
+msgstr "1 on top, 4 below"
+
+#: src/shell/LayoutMenu.tsx
+msgid "上 2 下 1"
+msgstr "2 on top, 1 below"
+
+#: src/shell/LayoutMenu.tsx
+msgid "上 2 下 2 行"
+msgstr "2 on top, 2 rows below"
+
+#: src/shell/LayoutMenu.tsx
+msgid "上 2 下 3"
+msgstr "2 on top, 3 below"
+
+#: src/shell/LayoutMenu.tsx
+msgid "上 2 下 4"
+msgstr "2 on top, 4 below"
+
+#: src/shell/LayoutMenu.tsx
+msgid "上 3 下 2"
+msgstr "3 on top, 2 below"
 
 #: src/ui/DateTimeInput.tsx
 msgid "上个月"
@@ -1495,6 +1615,10 @@ msgstr "Millennium"
 msgid "午休"
 msgstr "Lunch break"
 
+#: src/shell/LayoutMenu.tsx
+msgid "单图"
+msgstr "Single chart"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
 msgid "卖"
@@ -2282,6 +2406,30 @@ msgstr "Tool call"
 msgid "左"
 msgstr "Left"
 
+#: src/shell/LayoutMenu.tsx
+msgid "左 1 右 2"
+msgstr "1 on the left, 2 on the right"
+
+#: src/shell/LayoutMenu.tsx
+msgid "左 1 右 3"
+msgstr "1 on the left, 3 on the right"
+
+#: src/shell/LayoutMenu.tsx
+msgid "左 1 右 4"
+msgstr "1 on the left, 4 on the right"
+
+#: src/shell/LayoutMenu.tsx
+msgid "左 2 列 右 2"
+msgstr "2 columns, right column split in 2"
+
+#: src/shell/LayoutMenu.tsx
+msgid "左 2 右 1"
+msgstr "2 on the left, 1 on the right"
+
+#: src/shell/LayoutMenu.tsx
+msgid "左 3 右 1"
+msgstr "3 on the left, 1 on the right"
+
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "左标签"
@@ -2436,6 +2584,14 @@ msgstr "Market status: {0} (trades 24/7)"
 #: src/panels/chart/market-status.ts
 msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
 msgstr "Market status: {0} (from the exchange's sessions and holidays)"
+
+#: src/shell/LayoutMenu.tsx
+msgid "布局"
+msgstr "Layout"
+
+#: src/shell/LayoutMenu.tsx
+msgid "布局：多图排列"
+msgstr "Layout: multi-chart arrangements"
 
 #. placeholder {0}: i + 1
 #: src/panels/chart/drawing-settings/InputsTab.tsx
