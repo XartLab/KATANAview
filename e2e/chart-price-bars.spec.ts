@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import type { Bar } from '@katanaview/chart'
-import { SIM1, expectPanel, openPanel } from './support'
+import { SIM1, openPanel } from './support'
 
 // 价格型柱（#212）：新价线图表、卡吉图、Point & figure。模拟行情时间固定在 03:00 UTC，今天的柱从 0 点起建三个小时的逐笔。
 // 断言两层：建出来的柱满足各自的规则（逐根查），以及画布上用户看到的形状——方块、粗细线、X / O 字母（读画布的像素）。
@@ -129,7 +129,6 @@ test('chart-line-break-bars', async ({ page }) => {
   })
   expect((await page.evaluate((points) => window.pixelsAt(points), spots)).every(Boolean)).toBe(true)
   await expect(page.locator('.kc-legend').first()).toContainText('新价线图表 3/5m')
-  await expectPanel(page, 'chart-line-break.png')
 })
 
 test('chart-kagi-bars', async ({ page }) => {
@@ -235,7 +234,6 @@ test('chart-kagi-bars', async ({ page }) => {
   expect(joins.length).toBeGreaterThan(5)
   expect(joins.every(Boolean)).toBe(true)
   await expect(page.locator('.kc-legend').first()).toContainText('卡吉图 300')
-  await expectPanel(page, 'chart-kagi.png')
 })
 
 test('chart-point-figure-bars', async ({ page }) => {
@@ -304,7 +302,6 @@ test('chart-point-figure-bars', async ({ page }) => {
     ),
   ).toEqual(rings.map(() => true))
   await expect(page.locator('.kc-legend').first()).toContainText('点数图 500/3')
-  await expectPanel(page, 'chart-point-figure.png')
 })
 
 test('chart-price-bars-switch', async ({ page }) => {

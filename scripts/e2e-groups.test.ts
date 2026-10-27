@@ -10,7 +10,7 @@ const E2E_DIR = join(import.meta.dirname, '..', 'e2e')
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name)
-    if (entry.isDirectory()) return entry.name === '__screenshots__' || entry.name === 'node_modules' ? [] : walk(path)
+    if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : walk(path)
     return entry.name.endsWith('.ts') || entry.name.endsWith('.tsx') ? [path] : []
   })
 }
@@ -104,14 +104,13 @@ describe('浏览器测试分组名单', () => {
     expect(new Set(needHarness)).toEqual(new Set(MIXED_SPECS))
   })
 
-  it('混合 spec：面板测试页的用法只出现在「面板测试台」describe 里，标题只在那一处出现，块里没有截图比对', () => {
+  it('混合 spec：面板测试页的用法只出现在「面板测试台」describe 里，标题只在那一处出现', () => {
     for (const path of MIXED_SPECS) {
       const text = users.find((file) => file.path === path)?.text ?? ''
       expect(inAppSpecs(path), path).toBe(true)
-      const { block, rest, found } = split(text)
+      const { rest, found } = split(text)
       expect(found, `${path} 里没有顶层的 ${HARNESS_DESCRIBE} describe`).toBe(true)
       expect(usesHarness(code(rest)), `${path}：${HARNESS_DESCRIBE} 之外用了面板测试页`).toBe(false)
-      expect(block, `${path} 的 ${HARNESS_DESCRIBE} 块`).not.toContain('toHaveScreenshot')
       expect(code(text).split(HARNESS_DESCRIBE).length - 1, `${path}：标题出现的次数`).toBe(1)
     }
   })

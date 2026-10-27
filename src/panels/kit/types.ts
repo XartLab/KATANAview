@@ -3,7 +3,7 @@ import type { Drawing } from '@katanaview/chart'
 import type { ComponentType, ReactNode } from 'react'
 import type { ReplaySave } from '../../connections/replay'
 import type { LinkGroup } from '../../ui/Led'
-import type { AlertCondition } from './alerts'
+import type { AlertCondition } from '@katanaview/alerts'
 import type { MarketScope, PanelKind } from '../catalog'
 import type { AccountChoice } from './position-accounts'
 
@@ -201,7 +201,8 @@ export type PanelAction =
   | { type: 'drawings'; symbol: string; drawings: readonly Drawing[] }
   | {
       type: 'template'
-      op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'
+      /** link：只把这个面板记成在用 name（不改设置）；撤销删除模板时把原来引用它的面板接回去（#724）。 */
+      op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import' | 'link'
       name?: string
       newName?: string
       json?: string

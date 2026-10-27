@@ -43,6 +43,9 @@ not connected, not selected or not built yet.
 - **`@katanaview/market`** (`packages/market/`): instrument identities, exchange
   directories, symbol search, interval buckets and the simulated market used in development
   and tests.
+- **`@katanaview/alerts`** (`packages/alerts/`): the pure core of price alerts (alert
+  records, decoding, edit validation and trigger judging). No Node, no DOM, no browser
+  storage, so the browser and the local service can load the same code.
 - **`@katanaview/ledger`** (`packages/ledger/`): the pure core of the trade ledger
   (records, decimal arithmetic, action validation, derived positions and journal
   statistics). No DOM, no IndexedDB, no React.
@@ -51,7 +54,7 @@ not connected, not selected or not built yet.
   only on the ledger package and uses no Node or DOM APIs.
 
 Dependencies run one way: application → market → chart, and the market package only uses
-the chart's types. The ledger and execution packages sit beside that chain
+the chart's types. The alerts, ledger and execution packages sit beside that chain
 (execution → ledger). Inside the application the layers are, from the bottom up:
 
 | Layer | What it holds |
@@ -153,7 +156,7 @@ change has to pass.
 | `pnpm test` | Run `lint:structure` and `lint:docs`, then the application, chart and market unit tests. |
 | `pnpm typecheck` | Check application and chart types. |
 | `pnpm typecheck:tsrs` | Run the same type check with tsrs (a Rust implementation); a non-blocking shadow check in CI. Builds exist only for Linux and Apple silicon macOS, not Windows or Intel Macs. |
-| `pnpm test:e2e` | Run the Playwright browser tests: the chart's, and the panel screenshots. |
+| `pnpm test:e2e` | Run the Playwright browser tests: the chart's, and the panel canvas pixel checks. |
 | `pnpm build` | Synchronize design tokens, check types and build the application. |
 
 Component files are named after the component they export (`ChartBody.tsx`); every other
@@ -165,12 +168,8 @@ Install Chromium once before the first browser-test run:
 pnpm --filter @katanaview/chart exec playwright install chromium
 ```
 
-Screenshot baselines are generated and compared inside the official Playwright image
-(`mcr.microsoft.com/playwright:v1.56.1-noble`), the same environment CI uses, because font rasterization differs between
-machines. Elsewhere, run the non-visual checks with
-`pnpm --filter @katanaview/chart e2e --ignore-snapshots --update-snapshots=none`.
-After an intentional visual change, run the **Update screenshots** workflow, review every new
-baseline on the `ci/update-screenshots` branch, and merge it with the change.
+Browser tests do not compare screenshots: what is drawn on a canvas is checked by reading its pixels
+(colours, positions, lengths), so the result does not depend on the machine.
 
 ## License
 

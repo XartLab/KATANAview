@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseSymbolRef } from '@katanaview/market'
-import { useSelector } from '@tanstack/react-store'
-import { useState, type KeyboardEvent } from 'react'
-import { useDirectory, useLiveQuotes, useReplay } from '../connections/data-sources'
-import { liveSourceFor } from '../connections/sources'
 import {
-  CONDITIONS,
   MAX_ALERT_NOTE,
-  REPEATS,
-  WINDOWS,
   conditionKind,
   isPercent,
   type AlertCondition,
   type AlertRepeat,
   type PriceAlert,
-} from '../panels/kit/alerts'
+} from '@katanaview/alerts'
+import { parseSymbolRef } from '@katanaview/market'
+import { useSelector } from '@tanstack/react-store'
+import { useState, type KeyboardEvent } from 'react'
+import { useDirectory, useLiveQuotes, useReplay } from '../connections/data-sources'
+import { liveSourceFor } from '../connections/sources'
+import { CONDITIONS, REPEATS, WINDOWS } from '../panels/kit/alerts'
 import { formatDayMinute } from '../time/format'
 import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'

@@ -10,6 +10,18 @@ import { describe, expect, it } from 'vite-plus/test'
 const FORK = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository"
 const dir = join(import.meta.dirname, '..', '.github', 'workflows')
 
+// 维护者另一台机器上的 CI 服务（github-ci-fleet）会定时把每个 runs-on 包一层：开关 vars.CI_5070X_ENABLED 为 'true' 时，
+// 本仓库的 push 与非 fork 的 PR 去它的 ARC 池，否则原样走里面我们自己的表达式。它会直推 main（2026-10-27 的 9e0109aa、
+// 527ca8dd），撤了又会推回来；维护者定了服务保留、能用就行（2026-10-27）。所以只认这一种逐字的外层：它不放 fork 的 PR
+// 上自托管 runner，开关关着时行为跟没包一样。下面的检查都对剥掉外层后的表达式做；别的写法照旧算违规。
+const FLEET =
+  /^\$\{\{ vars\.CI_5070X_ENABLED == 'true' && \(\(\(github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'\) && startsWith\(github\.ref, 'refs\/heads\/'\)\) \|\| \(github\.event_name == 'pull_request' && github\.event\.pull_request\.head\.repo\.full_name == github\.repository\)\) && '(?:ci-5070x-linux|ci-5070x-docker)' \|\| \((.*)\) \}\}$/
+
+export function unwrapFleet(value: string): string {
+  const inner = FLEET.exec(value)?.[1]
+  return inner === undefined ? value : `\${{ ${inner} }}`
+}
+
 const workflows = readdirSync(dir)
   .filter((name) => /\.ya?ml$/.test(name))
   .map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }))
@@ -26,7 +38,7 @@ describe('fork 的 PR 走托管 runner', () => {
       const lines = text.split('\n').filter((line) => /^\s+runs-on:/.test(line))
       expect(lines.length).toBeGreaterThan(0)
       for (const line of lines) {
-        const value = line.replace(/^\s+runs-on:\s*/, '')
+        const value = unwrapFleet(line.replace(/^\s+runs-on:\s*/, ''))
         if (value === 'ubuntu-latest') continue
         expect(value.startsWith(`\${{ ${FORK} && 'ubuntu-latest' || `), line).toBe(true)
       }
@@ -181,7 +193,8 @@ describe('runs-on 不写死 runner 名字', () => {
   for (const { name, text } of all) {
     it(`${name} 的 runs-on 只读仓库变量`, () => {
       for (const line of text.split('\n').filter((item) => /^\s+runs-on:/.test(item))) {
-        const literals = [...line.matchAll(/'([^']*)'/g)].map((match) => match[1])
+        const value = unwrapFleet(line.replace(/^\s+runs-on:\s*/, ''))
+        const literals = [...value.matchAll(/'([^']*)'/g)].map((match) => match[1])
         expect(
           literals.filter((value) => value !== 'ubuntu-latest' && value !== 'pull_request' && !value.startsWith('"')),
           line,
@@ -189,4 +202,26 @@ describe('runs-on 不写死 runner 名字', () => {
       }
     })
   }
+})
+
+describe('CI 服务包的外层', () => {
+  const inner = `${FORK} && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')`
+  const wrapped =
+    "${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (" +
+    inner +
+    ') }}'
+
+  it('逐字的外层剥掉后是我们自己的表达式', () => {
+    expect(unwrapFleet(wrapped)).toBe(`\${{ ${inner} }}`)
+  })
+
+  it('外层放宽了 fork 条件就不认', () => {
+    expect(unwrapFleet(wrapped.replace('full_name == github.repository))', "full_name != ''))"))).toBe(
+      wrapped.replace('full_name == github.repository))', "full_name != ''))"),
+    )
+  })
+
+  it('不带外层的原样返回', () => {
+    expect(unwrapFleet(`\${{ ${inner} }}`)).toBe(`\${{ ${inner} }}`)
+  })
 })

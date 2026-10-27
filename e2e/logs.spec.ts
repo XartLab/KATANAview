@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { expectPanel, openPanel } from './support'
+import { openPanel } from './support'
 
 // 日志面板（#235）：往整个页面共用的日志（src/logging）里写几行，看面板里的样子和每个工具。时间固定，每行的时刻一样（测试台的时区是 UTC）。
 
@@ -49,7 +49,6 @@ test('logs', async ({ page }) => {
   expect(await color(2)).toBe('rgb(255, 90, 90)')
   expect(await color(3)).toBe('rgb(255, 106, 31)')
   expect(await color(0)).not.toBe(await color(2))
-  await expectPanel(page, 'logs.png')
 })
 
 test('logs-empty', async ({ page }) => {

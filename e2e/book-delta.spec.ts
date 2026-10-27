@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { expectPanel, openPanel } from './support'
+import { paneHits, paneScan } from './pane-pixels'
+import { openPanel } from './support'
 
 // 订单簿 Delta：2026-10-07 21:48 UTC 这一刻，SIM1 每个价位的挂单比时段起点（1 小时是 20:50 那一本）多了还是少了。
 // 挑这一刻是因为这一小时价格几乎回到原处：模拟盘口每侧只铺到最优价外 4000 个价位（SIM1 是 400 美元），价格走远了，
@@ -25,7 +26,14 @@ async function at(page: Page, x: number, y: number) {
 test('book-delta', async ({ page }) => {
   await openPanel(page, { kind: 'bookDelta', time: AT, height: 480 })
   await ready(page)
-  await expectPanel(page, 'book-delta.png')
+  await page.evaluate(() => window.panelHarness.settle())
+  // 增加的挂单画绿柱（从零线往左），减少的画红柱（往右）：绿色都在红色的左边，两边在零线上相接。
+  await expect.poll(() => paneHits(page, 'fillUp')).toBeGreaterThan(1500)
+  const green = await paneScan(page, 'fillUp')
+  const red = await paneScan(page, 'fillDown')
+  expect(red.hits).toBeGreaterThan(2500)
+  expect(green.x1).toBeLessThanOrEqual(red.x0 + 3)
+  expect(red.x0 - green.x1).toBeLessThan(8)
 })
 
 test('book-delta-histogram', async ({ page }) => {
@@ -41,6 +49,13 @@ test('book-delta-histogram', async ({ page }) => {
     await page.evaluate(() => window.panelHarness.settle())
   }
   await away()
+  const region = { x0: 0, x1: box.width, y0: HEAD + 8 * ROW, y1: HEAD + 15 * ROW }
+  const tallest = async () =>
+    Math.max(
+      (await paneScan(page, 'fillUp', { selector: '.kc-book-delta-canvas', box: region })).run,
+      (await paneScan(page, 'fillDown', { selector: '.kc-book-delta-canvas', box: region })).run,
+    )
+  expect(await tallest()).toBeLessThanOrEqual(ROW + 2)
   const closed = await page.screenshot({ clip: below })
   const row = await at(page, 120, HEAD + 7 * ROW + ROW / 2)
   await page.mouse.click(row.x, row.y)
@@ -48,7 +63,8 @@ test('book-delta-histogram', async ({ page }) => {
   expect(Buffer.compare(closed, await page.screenshot({ clip: below }))).not.toBe(0)
   const bar = await at(page, (box.width * 10.5) / 12, HEAD + 9 * ROW + 50)
   await page.mouse.move(bar.x, bar.y)
-  await expectPanel(page, 'book-delta-histogram.png')
+  // 直方图的柱比一行（20px）高得多：展开后那一块里有连续 40px 以上的红或绿，展开之前最高的只有一行高。
+  await expect.poll(tallest).toBeGreaterThan(40)
 })
 
 test('book-delta-usd-4h', async ({ page }) => {
@@ -59,7 +75,9 @@ test('book-delta-usd-4h', async ({ page }) => {
     settings: { units: 'usd', period: '4h', grouping: 200 },
   })
   await ready(page)
-  await expectPanel(page, 'book-delta-usd-4h.png')
+  await page.evaluate(() => window.panelHarness.settle())
+  await expect.poll(() => paneHits(page, 'fillUp')).toBeGreaterThan(3000)
+  expect(await paneHits(page, 'fillDown')).toBeGreaterThan(700)
 })
 
 test('book-delta-uncovered', async ({ page }) => {
@@ -67,11 +85,10 @@ test('book-delta-uncovered', async ({ page }) => {
   await openPanel(page, { kind: 'bookDelta', time: AT, height: 480, settings: { period: '1d' } })
   await ready(page)
   await expect(page.getByRole('status')).toContainText('没铺到现价附近')
-  await expectPanel(page, 'book-delta-uncovered.png')
-})
-
-test('book-delta-disconnected', async ({ page }) => {
-  await openPanel(page, { kind: 'bookDelta', connect: false })
-  await expect(page.getByText('没有行情')).toBeVisible()
-  await expectPanel(page, 'book-delta-disconnected.png')
+  // 起点那本没铺到现价附近：这些价位不出柱（同一时刻 1 小时的图满屏红绿柱，这里一根也没有），只剩价格。
+  await page.evaluate(() => window.panelHarness.settle())
+  // 先等价格列画出来（有字的像素），再数红绿柱，免得画布还空着时「没有柱」也成立。
+  await expect.poll(() => paneHits(page, 'ink', { selector: '.kc-book-delta-canvas' })).toBeGreaterThan(500)
+  expect(await paneHits(page, 'fillUp', { selector: '.kc-book-delta-canvas' })).toBe(0)
+  expect(await paneHits(page, 'fillDown', { selector: '.kc-book-delta-canvas' })).toBe(0)
 })

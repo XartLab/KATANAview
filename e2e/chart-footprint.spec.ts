@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { footprintColumns } from './chart-pixels'
+import { SIM1, openPanel } from './support'
 
 // 足迹（#103）：模拟行情 03:00 UTC，1 分钟柱从逐笔建（价位明细要逐笔），画成按价位排的格子。
 
@@ -20,6 +21,30 @@ async function openFootprint(page: Page, settings: Record<string, unknown> = {})
   })
 }
 
+/**
+ * 足迹格子涂的是买卖失衡的热力色（卖多偏红、买多偏绿）：每根收完的柱，格子底色里占多数的那种色要跟整根柱的买卖差对得上，
+ * 而且整张图上两种色都有。取柱中心左右各 36px、主图里的像素（底色至少 1000 个像素：没涂格子时只有十字线与现价线那零星的 30 个）。
+ */
+async function expectHeat(page: Page) {
+  await expect
+    .poll(
+      async () => {
+        const columns = await footprintColumns(page)
+        return (
+          columns.length >= 3 &&
+          columns.every((column) => Math.max(column.fillUp, column.fillDown) > 1000) &&
+          columns.every((column) =>
+            column.sell > column.buy ? column.fillDown > column.fillUp : column.fillUp > column.fillDown,
+          ) &&
+          columns.some((column) => column.fillUp > 1000) &&
+          columns.some((column) => column.fillDown > 4000)
+        )
+      },
+      { timeout: 5_000 },
+    )
+    .toBe(true)
+}
+
 test('chart-footprint', async ({ page }) => {
   // 时间柱也从逐笔建：每根都带价位明细，各行的量加起来等于柱的量；换成足迹时柱间距 80。
   await openFootprint(page)
@@ -37,12 +62,26 @@ test('chart-footprint', async ({ page }) => {
   expect(check.sums).toEqual([true, true, true, true, true])
   expect(check.spacing).toBe(80)
   await expect(page.locator('.kc-chart-badges')).toHaveCount(0)
-  await expectPanel(page, 'chart-footprint.png')
+  await expectHeat(page)
 })
 
 test('chart-footprint-delta', async ({ page }) => {
+  // 只写每个价位的 Delta，格子是实色（不涂热力）：底色涂得少，数是红字（负）与绿字（正），卖多的柱红字比绿字多。
   await openFootprint(page, { footprintContent: 'delta', footprintColors: 'solid' })
-  await expectPanel(page, 'chart-footprint-delta.png')
+  await expect
+    .poll(
+      async () => {
+        const columns = await footprintColumns(page)
+        return (
+          columns.length >= 3 &&
+          columns.every((column) => column.fillDown < 2000 && column.redText > 150) &&
+          columns.some((column) => column.greenText > 60) &&
+          columns.every((column) => (column.sell > column.buy ? column.redText > column.greenText : true))
+        )
+      },
+      { timeout: 5_000 },
+    )
+    .toBe(true)
 })
 
 test('chart-footprint-profile', async ({ page }) => {
@@ -54,7 +93,21 @@ test('chart-footprint-profile', async ({ page }) => {
     additionalMode: 'volumeProfile',
     additionalColors: 'solid',
   })
-  await expectPanel(page, 'chart-footprint-profile.png')
+  // 每根柱里：价位上的蓝色横条（量的分布）画出来了（条的像素不少于 600），格子上也有热力色。
+  await expect
+    .poll(
+      async () => {
+        const columns = await footprintColumns(page)
+        return (
+          columns.length >= 3 &&
+          columns.every((column) => column.blue > 600 && column.fillUp + column.fillDown > 800) &&
+          columns.some((column) => column.fillUp > 700) &&
+          columns.some((column) => column.fillDown > 700)
+        )
+      },
+      { timeout: 5_000 },
+    )
+    .toBe(true)
 })
 
 test('chart-footprint-weekly', async ({ page }) => {
@@ -85,5 +138,5 @@ test('chart-footprint-merge', async ({ page }) => {
     }
   })
   expect(check).toEqual({ levels: true, ohlc: true, tick: 1 })
-  await expectPanel(page, 'chart-footprint-merge.png')
+  await expectHeat(page)
 })

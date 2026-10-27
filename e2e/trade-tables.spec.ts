@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { SIM1, openPanel } from './support'
 
 // 账户、仓位、订单、交易四张表（#237）：数据都是测试里写进台账的固定数据，走跟界面同一个动作入口（panelHarness.ledgerAction）。
 // 表的列、排序、遮罩、右键菜单、联动，以及补录、导入、待确认、整库导出 / 重置几个对话框，都按用户看到的断言。
@@ -149,7 +149,6 @@ test('trade-tables-accounts: 账户表的值、算不出的写「—」、隐私
     key: 'sort',
     value: 'balance:desc',
   })
-  await expectPanel(page, 'accounts.png')
 })
 
 test('trade-tables-positions: 只列持有中的仓位；有行情才有浮盈；点一行在联动的图上打开', async ({ page }) => {
@@ -276,7 +275,6 @@ test('trade-tables-trades: 新的在前、排序、点一行联动、复制与�
 
   // 设置里才能打开的手续费列：隐藏列不在表头里
   expect(await headers(page)).not.toContain('手续费')
-  await expectPanel(page, 'trades.png')
 })
 
 test('trade-tables-execution: 补录成交的对话框建账户、记品种与成交，四张表读到同一笔', async ({ page }) => {

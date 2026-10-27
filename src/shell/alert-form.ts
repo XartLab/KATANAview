@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
-  WINDOWS,
   conditionKind,
   isPercent,
   type AlertCondition,
   type AlertRepeat,
   type AlertRule,
   type PriceAlert,
-} from '../panels/kit/alerts'
+} from '@katanaview/alerts'
+import { WINDOWS } from '../panels/kit/alerts'
 import type { ShellDialog } from '../panels/kit/types'
 
 // 建 / 改告警窗（AlertDialog）的表单逻辑：草稿怎么填、条件怎么自动选、到期怎么换成时刻、价格的步进。
