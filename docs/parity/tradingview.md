@@ -16,11 +16,11 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 52 | 53 | 32 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 11 | 3 | 18 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 52 | 18 | 15 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 55 | 18 | 12 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 21 | 13 | 3 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **378** | **142** | **188** | **116** | **2** |
+| **合计** | **826** | **381** | **142** | **185** | **116** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -677,7 +677,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 12 | Status line → Title | 标题（库：Description / Ticker / Ticker and description） | 有 | 设置 › 状态栏「标题」：代码 / 描述 / 代码加描述；描述写「基础币 / 计价币 产品类型」（我们没有品种的全名，不编） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 13 | Status line → Chart values | 显示 OHLC 等数值 | 有 | 图例：开高低收、涨跌、量；设置 › 状态栏「开高低收」「柱的涨跌」「成交量」逐项开关 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 14 | Status line → Last day change values | 显示当日涨跌（库：Trading Platform 才有） | 部分 | 设置 › 状态栏「最后一天变化值」（TradingView 的名字，2026-10-15 在 cn.tradingview.com 实测；默认关）：图例多一项「日涨跌」，现价对昨收的涨跌与百分比；昨天按 UTC 0:00 切，等 #193 的交易所日历再改 | [#870] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
-| 15 | Status line → Additional toggles | 其他开关（帮助中心只写 "Additional toggles"，具体项见 未核实） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、最后一天变化值、成交量、开市状态、买 / 卖按钮、指标名 / 指标参数 / 指标值、指标背景（带不透明度）；名字与项目照 2026-10-15 在 cn.tradingview.com 对设置的实测（#294 评论），那次读到的勾选是账户当前值不是出厂默认，所以默认值待核对（开市状态、指标背景默认关，不透明度默认 50%，滑条 0–100%）；开市状态只对 7×24 的品种在数据源连着时写「开市」（品种时段规则等 #193），图标的样子与位置待核对；买 / 卖按钮管回放交易时图例下面那一条 | [#870] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 15 | Status line → Additional toggles | 其他开关（帮助中心只写 "Additional toggles"，具体项见 未核实） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、最后一天变化值、成交量、开市状态、买 / 卖按钮、指标名 / 指标参数 / 指标值、指标背景（带不透明度）；名字与项目照 2026-10-15 在 cn.tradingview.com 对设置的实测（#294 评论），那次读到的勾选是账户当前值不是出厂默认，所以默认值待核对（开市状态、指标背景默认关，不透明度默认 50%，滑条 0–100%）；开市状态在数据源连着时按交易所时段写开盘 / 集合竞价 / 午休 / 盘后 / 休市（#700），图标的样子与位置待核对；买 / 卖按钮管回放交易时图例下面那一条 | [#870] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 16 | Status line on all charts | 布局内所有图都显示状态行 | 有 | 每个图表面板都有图例，不用开 | — | https://www.tradingview.com/support/solutions/43000665052-how-to-enable-status-line-on-all-charts-in-layout/ |
 | 17 | Scales and lines → Currency and Unit | 币种与单位显示 | 没有 | — | [#871] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 18 | Scales and lines → Scales mode | 坐标模式 | 有 | 设置 › 价格轴「价格轴」四种：常规 / 对数 / 百分比 / 以 100 为基准（比例菜单同） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -857,9 +857,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 84 | Alert lines on chart | 图上的警报线（颜色可设；可只显示生效中的） | 有 | 告警画成虚线，通道上下沿各一条，可拖改价、双击编辑（alert-lines.ts）；颜色、只画生效的在设置 › 告警（#535） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
 | 85 | Manage alerts | 警报管理器（右侧面板，含触发日志） | 有 | 告警面板：状态筛选、停止 / 恢复 / 编辑 / 删除、触发记录页 | — | https://www.tradingview.com/support/solutions/43000595311-manage-alerts/ |
 | 86 | Chart events | 图表事件（观点、分红、拆股、财报、新闻，见第 4 节 Events） | 等后端 | 没有；要事件数据 | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 87 | Symbol info dialog | 品种信息（库 action `showSymbolInfoDialog`） | 没有 | — | [#700] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
-| 88 | Market status indicator | 市场状态图标（库：状态行显示开盘/收盘等状态） | 没有 | 图上状态牌只报加载、断线，没有开收盘状态（加密 24/7） | [#700] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
-| 89 | Delayed data marker | 延迟数据标记（库：状态行显示 "Data is delayed" 和 D 图标） | 没有 | — | [#700] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
+| 87 | Symbol info dialog | 品种信息（库 action `showSymbolInfoDialog`） | 有 | 图例品种行的 i 按钮与图上右键「品种信息…」打开：代码、名称、交易所、类型、最小变动价位、合约乘数、交易时段、时区、数据源；数据源没给的写「未知」（SymbolInfoDialog.tsx、symbol-info.ts，#700） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
+| 88 | Market status indicator | 市场状态图标（库：状态行显示开盘/收盘等状态） | 有 | 设置 › 状态栏「开市状态」：图例周期后写开盘 / 集合竞价 / 午休 / 盘后 / 休市，按交易所时段与休市日历算（市场包 marketStatusOf，#700）；加密货币一直开盘；没有时段规则的交易所不写；图标样子与默认开关待核对 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
+| 89 | Delayed data marker | 延迟数据标记（库：状态行显示 "Data is delayed" 和 D 图标） | 有 | 数据源随品种声明延迟（Instrument.delaySeconds）时图例写「延迟 N 分钟」，没声明不写；没有 D 图标，直接写字（#700）；现有数据源都没声明延迟 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 90 | Change interval from status line | 在状态行改周期（库 `legend_inplace_edit`） | 有 | 图例上品种后面的周期是按钮（悬停淡底色），点开工具条同一块周期面板，锚在图例上；选一行图例与工具条按钮一起变。不挂工具条、周期按钮进了 ⋮ 时也能点；Tab 到、Enter / Space 打开、Esc 关后焦点回到它。悬停的样子没有 TradingView 的实测，待核对 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 91 | Shortcut: Alt+F / H / C | 画线快捷键（斐波回撤、水平线、十字线（Mac 用 ⌥）） | 有 | Alt+F、Alt+H、Alt+C 拿起斐波那契回撤、水平线、十字线，在图上点完画出来（e2e 断言画布像素与对象树） | — | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 
