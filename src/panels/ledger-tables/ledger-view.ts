@@ -295,6 +295,8 @@ export type TradeTableRow = {
   time: number
   fees: Fee[]
   note: string
+  /** 成交的来源（台账里的 origin：ui、agent、import、适配器来源等）。 */
+  origin: string
   /** 价格、数量写几位小数（品种精度、数量步长）；不知道是 null。 */
   places: Places
 }
@@ -313,6 +315,7 @@ export function tradeRows(trades: readonly Trade[], accounts: readonly Account[]
     time: trade.time,
     fees: trade.fees,
     note: trade.note,
+    origin: trade.origin,
     places: placesOf(trade.instrument),
   }))
 }

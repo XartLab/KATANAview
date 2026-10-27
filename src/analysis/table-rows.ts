@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetField } from '@katanaview/market/wire'
-import { isUnavailable, type ValueFormat } from './format'
+import { isUnavailable, staleOf, type Stale, type ValueFormat } from './format'
 
 // 分析组件里表格的行：从函数给的一列对象里挑、排、截；没写列时按数据集的字段说明出列（#442）。纯函数。
 
@@ -11,6 +11,12 @@ export type TableColumn = {
   format?: ValueFormat | 'text'
   digits?: number
   signed?: boolean
+  /** 文字列的取值 → 显示的字（如 high → 高）；对不上的原样写。 */
+  map?: Readonly<Record<string, string>>
+  /** 数后面接这一行的哪个字段当单位（如 unit：4.3 接 % 写成 4.3%、194 接 K 写成 194K）。 */
+  unitKey?: string
+  /** 这一格跟这一行的哪个字段比：大于它按涨色、小于它按跌色，相等或缺一个不上色（如公布值比预期）。 */
+  toneVs?: string
 }
 export type TableOrder = { sortBy?: string; descending?: boolean; absolute?: boolean; limit?: number }
 
@@ -41,7 +47,13 @@ export function tableRows(rows: unknown, { sortBy, descending, absolute, limit }
 }
 
 /** 表格要画的：行、字段说明（取表的函数给的，没有是 null）、取不到的原因（取到了是 null）。 */
-export type TableData = { rows: TableRow[]; fields: readonly DatasetField[] | null; reason: string | null }
+export type TableData = {
+  rows: TableRow[]
+  fields: readonly DatasetField[] | null
+  reason: string | null
+  /** 表是停住的（最后一次的结果）：停在什么时候和为什么（决策记录 0037）。 */
+  stale: Stale | null
+}
 
 const fieldsOf = (value: unknown): readonly DatasetField[] | null =>
   Array.isArray(value) ? (value as DatasetField[]) : null
@@ -50,14 +62,15 @@ const fieldsOf = (value: unknown): readonly DatasetField[] | null =>
  * rows 绑的值：一列对象（stats 这类），query 的结果（带 fields 与 rows），或者取不到（带原因，取表的还带字段说明）。
  */
 export function tableData(value: unknown, order: TableOrder = {}): TableData {
-  if (isUnavailable(value)) return { rows: [], fields: value.fields ?? null, reason: value.unavailable }
+  if (isUnavailable(value)) return { rows: [], fields: value.fields ?? null, reason: value.unavailable, stale: null }
   if (typeof value === 'object' && value !== null && !Array.isArray(value) && 'rows' in value)
     return {
       rows: tableRows(value.rows, order),
       fields: 'fields' in value ? fieldsOf(value.fields) : null,
       reason: null,
+      stale: staleOf(value),
     }
-  return { rows: tableRows(value, order), fields: null, reason: null }
+  return { rows: tableRows(value, order), fields: null, reason: null, stale: null }
 }
 
 /**

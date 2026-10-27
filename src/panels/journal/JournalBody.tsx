@@ -22,7 +22,7 @@ import '../../styles/journal.css'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { PendingNotice } from '../ledger-tables/PendingNotice'
 import { ExecutionsPage } from './ExecutionsPage'
 import { JournalFilterBar } from './JournalFilterBar'
@@ -339,7 +339,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
 
   const pendingCount = data.pending.length
   const hasRecords = data.accounts.length > 0 || data.trades.length > 0 || data.pending.length > 0
-  if (!hasRecords && data.playbooks.length === 0) return <NoAccounts ctx={ctx} />
+  if (!hasRecords && data.playbooks.length === 0) return <NoAccountsHint />
 
   const showCurrency = (page === 'stats' || page === 'playbooks') && groups.length > 1
   let content

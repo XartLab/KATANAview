@@ -28,6 +28,7 @@ export function ChatThread({
   busy,
   waiting = false,
   conversation,
+  panelId,
   placeholder,
   welcome,
   dock,
@@ -40,6 +41,8 @@ export function ChatThread({
   waiting?: boolean
   /** 当前会话的键，没有会话是空串。 */
   conversation: string
+  /** 这个对话面板的 id（「问 Agent」把摘要文字交给它的输入框）。 */
+  panelId: string
   placeholder: string
   welcome?: ReactNode
   dock?: ReactNode
@@ -71,7 +74,7 @@ export function ChatThread({
         )}
         <div className="kc-chat-dock">
           {dock}
-          <ChatComposer placeholder={placeholder} waiting={waiting} conversation={conversation} />
+          <ChatComposer placeholder={placeholder} waiting={waiting} conversation={conversation} panelId={panelId} />
         </div>
       </ThreadPrimitive.Root>
     </AssistantRuntimeProvider>

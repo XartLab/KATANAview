@@ -6,6 +6,7 @@ import { t } from '@lingui/core/macro'
 import {
   engineFresh,
   request,
+  stopReason,
   WireError,
   type EngineStopResult,
   type EngineView,
@@ -32,9 +33,18 @@ export type EngineStore = {
   get(): EngineState
   /** 第一个订阅者进来时开通道，最后一个走了就关。 */
   subscribe(listener: () => void): () => void
-  /** 叫引擎停。没连着引擎也发：服务回失败，结果照样记下，界面写「引擎未确认停止」。 */
-  stop(): Promise<EngineStopResult>
+  /**
+   * 叫引擎停。没连着引擎也发：服务回失败，结果照样记下，界面写「引擎未确认停止」。
+   * reason 是停止原因（#708，可不填），引擎记进它的干预日志；去掉首尾空白后是空的就不带。
+   */
+  stop(reason?: string): Promise<EngineStopResult>
 }
+
+/**
+ * 全局交易锁带停的引擎时发的停止原因（#708 定的字面值）。它进的是引擎的干预日志（k-atana #220），不是界面文案：不随界面语言变。
+ */
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文，各语言的界面发的都是这一个
+export const TRADE_LOCK_STOP_REASON = '交易锁'
 
 const INITIAL: EngineState = { view: null, stop: { status: 'idle' } }
 
@@ -106,11 +116,12 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         }
       }
     },
-    async stop() {
+    async stop(reason) {
       publish({ ...state, stop: { status: 'pending', at: now() } })
       let result: EngineStopResult
+      const trimmed = stopReason(reason)
       try {
-        const [body] = await request(link, 'engine.stop', {})
+        const [body] = await request(link, 'engine.stop', trimmed ? { reason: trimmed } : {})
         result = asStopResult(body)
       } catch (error) {
         result = { ok: false, message: error instanceof WireError ? error.message : String(error) }

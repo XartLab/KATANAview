@@ -3,7 +3,7 @@ import { I18nProvider } from '@lingui/react'
 import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
-import { installGlobalLogging } from './logging/global'
+import { attachWorkerLogging, installGlobalLogging } from './logging/global'
 import { installTruncationTitles } from './ui/truncation-title'
 import { localService } from './connections/local-service'
 import { clockMessage } from './connections/clock'
@@ -39,6 +39,7 @@ import './styles/panel.css'
 import './styles/symbol.css'
 import './styles/connections.css'
 import './styles/chat.css'
+import './styles/trace.css'
 import './styles/graphite.css'
 
 const root = document.getElementById('root')
@@ -127,6 +128,8 @@ import.meta.hot?.dispose(() => {
 })
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
+// Worker 里没人接住的异常记进日志（#748）。
+attachWorkerLogging(paintWorker, 'paint')
 // Worker 里的画家（成交带、热力图的时间……）也按显示时区写时间：先发一次现在的，之后每次变了再发。
 const sendZone = () => paintWorker.postMessage({ type: 'zone', zone: displayZone() } satisfies ZoneMessage)
 sendZone()
@@ -146,6 +149,7 @@ if (import.meta.env.DEV) Object.assign(window, { katanaPaint: paint })
 let flowWorker: Worker | null = null
 const flow = createFlowClient(() => {
   flowWorker = new Worker(new URL('./flow-worker.ts', import.meta.url), { type: 'module' })
+  attachWorkerLogging(flowWorker, 'flow')
   flowWorker.postMessage(clockMessage())
   serviceFeeds.attach(flowWorker)
   flowWorker.postMessage({ type: 'replay', replay: currentReplay() } satisfies ReplayMessage)
