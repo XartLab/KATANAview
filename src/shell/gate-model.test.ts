@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { LocalServiceState } from '../connections/local-service'
 import type { ServiceLinkState } from '../connections/service-link'
+import { activateLocale } from '../i18n/i18n'
 import { addressOf, describeGate } from './gate-model'
 
 const UP_LINK: ServiceLinkState = { status: 'up', version: '1.2.3' }
 const URL = 'http://127.0.0.1:7731'
 
 describe('开屏页：本机服务状态 → 面板怎么写、鱼演哪一出', () => {
+  // 文案走 lingui，要先定语言；这些断言写的是源语言（简体中文）。
+  beforeAll(() => activateLocale('zh-CN'))
+
   it('正在找：一句话、没有读数、鱼演检查中的心跳', () => {
     const view = describeGate({ status: 'checking' }, { status: 'idle' }, null)
     expect(view).toMatchObject({ kind: 'checking', mood: 'checking', led: 'on', title: '正在找本机服务', retry: false })
@@ -77,5 +81,15 @@ describe('开屏页：本机服务状态 → 面板怎么写、鱼演哪一出',
 
   it('地址只留 主机:端口', () => {
     expect(addressOf('http://127.0.0.1:7731/')).toBe('127.0.0.1:7731')
+  })
+})
+
+describe('开屏页文案的英文', () => {
+  beforeAll(() => activateLocale('en'))
+  afterAll(() => activateLocale('zh-CN'))
+
+  it('有英文译文，不是中文原样', () => {
+    const view = describeGate({ status: 'disconnected', message: 'x', wasConnected: true }, { status: 'idle' }, null)
+    expect(view.title).toBe('Local service disconnected')
   })
 })

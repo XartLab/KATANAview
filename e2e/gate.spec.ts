@@ -112,6 +112,7 @@ test('停掉本机服务：文案变「本机服务断了」，灯变红，出�
 test('回车进工作区：路由变成 /w/…，开屏页与锦鲤池画布卸载；深链接刷新直达、不经开屏页', async ({ page }) => {
   await openGate(page, { service: true })
   await expect(status(page)).toContainText('已连接本机服务', { timeout: 15_000 })
+  await expect(page.locator('canvas.k-koi-pond')).toHaveCount(1)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#\/w\/[^/]+$/)
   await expect(page.getByRole('region', { name: /^账户/ })).toBeVisible()
