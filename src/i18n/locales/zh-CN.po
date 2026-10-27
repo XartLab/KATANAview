@@ -104,6 +104,11 @@ msgstr "{0} 的线"
 msgid "{0} 的颜色"
 msgstr "{0} 的颜色"
 
+#. placeholder {0}: prefs.toastSeconds
+#: src/shell/AlertSettingsPage.tsx
+msgid "{0} 秒后收起"
+msgstr "{0} 秒后收起"
+
 #. placeholder {0}: output.title
 #. placeholder {1}: slot + 1
 #: src/analysis/script/study.ts
@@ -503,10 +508,6 @@ msgstr "1 天"
 msgid "10 秒"
 msgstr "10 秒"
 
-#: src/shell/AlertSettingsPage.tsx
-msgid "10 秒后收起"
-msgstr "10 秒后收起"
-
 #: src/analysis/economic-calendar.ts
 msgid "14 天"
 msgstr "14 天"
@@ -776,6 +777,10 @@ msgstr "YAML 写得不对：{detail}"
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "一个都不选是全部"
 msgstr "一个都不选是全部"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "一条提示显示几秒"
+msgstr "一条提示显示几秒"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "一直留着，点 × 或「全部关掉」才收"
@@ -1347,6 +1352,10 @@ msgstr "内容"
 msgid "内部"
 msgstr "内部"
 
+#: src/shell/AlertSettingsPage.tsx
+msgid "再来新的，最旧的一条先收起；触发记录照旧留着"
+msgstr "再来新的，最旧的一条先收起；触发记录照旧留着"
+
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
 msgstr "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
@@ -1362,6 +1371,10 @@ msgstr "最低价"
 #: src/workspace/workspace-spec.ts
 msgid "最多 {MAX_PANES} 格，这份有 {panes} 格"
 msgstr "最多 {MAX_PANES} 格，这份有 {panes} 格"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "最多同时显示"
+msgstr "最多同时显示"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
@@ -1843,6 +1856,14 @@ msgstr "台账里没有这个品种的合约规格，算不了"
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "右"
 msgstr "右"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "右上"
+msgstr "右上"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "右下"
+msgstr "右下"
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -2454,6 +2475,14 @@ msgstr "左 2 右 1"
 #: src/shell/LayoutMenu.tsx
 msgid "左 3 右 1"
 msgstr "左 3 右 1"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "左上"
+msgstr "左上"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "左下"
+msgstr "左下"
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -3068,6 +3097,14 @@ msgid "接受"
 msgstr "接受"
 
 #: src/shell/AlertSettingsPage.tsx
+msgid "提示位置"
+msgstr "提示位置"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "提示显示时长"
+msgstr "提示显示时长"
+
+#: src/shell/AlertSettingsPage.tsx
 msgid "提示自动收起"
 msgstr "提示自动收起"
 
@@ -3568,6 +3605,10 @@ msgstr "本笔成交表"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "杠杆"
 msgstr "杠杆"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "条"
+msgstr "条"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "条件"
@@ -4407,6 +4448,7 @@ msgid "科创板"
 msgstr "科创板"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
+#: src/shell/AlertSettingsPage.tsx
 msgid "秒"
 msgstr "秒"
 
@@ -4807,6 +4849,10 @@ msgstr "自动刷新：{label}"
 #: src/panels/chart/drawing-settings/TextBoxRows.tsx
 msgid "自动换行"
 msgstr "自动换行"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "自动收起关着，这项不起作用"
+msgstr "自动收起关着，这项不起作用"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
