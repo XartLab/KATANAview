@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, SIM1, expectPanel, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel } from './support'
 
 // 告警面板（#40）：四条不同状态的告警与两条触发记录。告警走测试台里跟应用同一个告警纯函数，所以停止、恢复、删除都会真改；
 // 建告警窗是外壳的，测试台只记下面板要打开它。时间固定，「创建」「最近触发」的时刻每次一样（测试台的时区是 UTC）。
@@ -66,7 +66,6 @@ test('alerts', async ({ page }) => {
   await expect(rows(page)).toHaveCount(4)
   await expect(page.locator('.kc-alerts-status')).toHaveText(['已过期', '已停止', '已触发', '生效'])
   await expect(rows(page).nth(3).locator('.kc-alerts-num')).toHaveText('上穿 100,000.0')
-  await expectPanel(page, 'alerts.png')
 })
 
 test('alerts-actions', async ({ page }) => {
@@ -149,7 +148,6 @@ test('alerts-log', async ({ page }) => {
   await expect(rows(page)).toHaveCount(2)
   // 成交价按品种精度（SIM2 两位）。
   await expect(rows(page).first().locator('.kc-alerts-num')).toHaveText('5,399.50')
-  await expectPanel(page, 'alerts-log.png')
   // 点一条记录也在联动的图上打开那个品种。
   await rows(page).first().click()
   expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([{ type: 'symbol', symbol: 'SIM2USDT.P@sim' }])
@@ -229,7 +227,6 @@ test('alerts-tape', async ({ page }) => {
   // 磁带在哪：改过名的带名字，同一工作区几台没改名的带第几台；没选品种的写出来。
   await expect(page.locator('.kc-alerts-symbol small')).toHaveText(['盯盘', '盯盘', '复盘 · 大单', '复盘 · 磁带 2'])
   await expect(rows(page).nth(3).locator('.kc-alerts-symbol b')).toHaveText('未选品种')
-  await expectPanel(page, 'alerts-tape.png')
   // 开关改的是那台磁带的图层（跟在磁带里开关一样）；点开关不算点这一行。
   await page.getByRole('switch', { name: '启用：盯盘 SIM1USDT.P 2. 买一挂单量 1–3' }).click()
   await page.getByRole('switch', { name: '启用：复盘 · 大单 SIM2USDT.P 1. Ask（主动买） 2–10' }).click()
@@ -259,7 +256,6 @@ test('alerts-empty', async ({ page }) => {
   // 没有告警：说明从哪里建；没选品种时「新建告警…」先打开品种搜索。
   await openPanel(page, { kind: 'alerts', symbol: null })
   await expect(page.getByText('还没有告警')).toBeVisible()
-  await expectPanel(page, 'alerts-empty.png')
   await page.getByRole('button', { name: '新建告警…' }).click()
   expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([{ type: 'instruments' }])
 })

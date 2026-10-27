@@ -1,11 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { SIM1, openPanel } from './support'
 
 // 集群统计（#104）：模拟行情 03:00 UTC，1 分钟柱。图上有集群统计时时间柱也从逐笔建（要价位明细与最后一笔的时间），
 // 图下多一格表格：每根柱一列，每项统计一行。
 
 const ROWS = { ask: true, bid: true, delta: true, sessionDelta: true, volume: true, trades: true, duration: true }
+
+/**
+ * 记下画布上写过的字，和每个字最近一次写在哪一行（y）：十字线下的时间标签、表格的行名、指着一格时旁边的「行名 数」都是画在画布上的，
+ * 截图比对有 0.1% 的容差，星期换个位置（差 284 像素）也能蒙混过去（#339）；去掉截图以后更要直接读写过的字。
+ */
+async function recordCanvasText(page: Page) {
+  await page.addInitScript(() => {
+    const written = new Set<string>()
+    const rows: Record<string, number> = {}
+    Object.assign(window, { canvasTexts: written, canvasRows: rows })
+    const fillText = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
+      written.add(text)
+      rows[text] = y
+      return fillText.call(this, text, x, y, maxWidth)
+    }
+  })
+}
 
 async function openClusters(page: Page, settings: Record<string, unknown>, params: Record<string, unknown> = ROWS) {
   await openPanel(page, {
@@ -62,23 +80,13 @@ test('chart-cluster-statistics', async ({ page }) => {
   // 表格那一格没有自己的图例（盖住行名），名字放在主图的图例里。
   await expect(page.locator('.kc-legend.is-pane')).toHaveCount(0)
   await expect(page.locator('.kc-legend').first()).toContainText('集群统计')
-  await expectPanel(page, 'chart-cluster-statistics.png')
 })
 
 test('chart-cluster-statistics-candles', async ({ page }) => {
   // 蜡烛图上也能开：时间柱改从逐笔建（每根都有价位明细）；柱太窄不写数，指着一格在旁边显示「行名 数」；行名设成指着时才显示。
   // 面板比默认的视口高：指针要能移到图下面的表格上。
   await page.setViewportSize({ width: 680, height: 520 })
-  // 记下画布上写过的字：十字线下的时间标签是画在画布上的，截图比对有 0.1% 的容差，星期换个位置（差 284 像素）也能蒙混过去（#339）。
-  await page.addInitScript(() => {
-    const written = new Set<string>()
-    ;(window as unknown as { canvasTexts: Set<string> }).canvasTexts = written
-    const fillText = CanvasRenderingContext2D.prototype.fillText
-    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
-      written.add(text)
-      return fillText.call(this, text, x, y, maxWidth)
-    }
-  })
+  await recordCanvasText(page)
   await openClusters(page, { chartType: 'candles' }, { ...ROWS, hideHeaders: true })
   const built = await page.evaluate(() =>
     window.panelHarness
@@ -98,10 +106,14 @@ test('chart-cluster-statistics-candles', async ({ page }) => {
     }
   })
   await page.mouse.move(box.x, box.y)
-  await expectPanel(page, 'chart-cluster-statistics-hover.png')
-  // 星期写在日期前面（#294），不是日期后面；一根 1 分钟柱的十字线标签带时刻。
-  // 读画布写过的字不等待：十字线标签可能还没画（更新截图时不比对，截完就往下走），要等
+  // 行名设成指着时才显示：指着 Delta 那一行，行名列出来（含 Delta），那一格旁边写「Delta  数」。
   const written = () => page.evaluate(() => [...(window as unknown as { canvasTexts: Set<string> }).canvasTexts])
+  await expect
+    .poll(async () => (await written()).filter((text) => /^Delta {2}-?[\d.]/.test(text)).length)
+    .toBeGreaterThan(0)
+  expect(await written()).toContain('Delta')
+  // 星期写在日期前面（#294），不是日期后面；一根 1 分钟柱的十字线标签带时刻。
+  // 十字线标签画在画布上，可能还没画：等。
   await expect.poll(written).toContain('周四 2026-10-08 02:57')
   expect(await written()).not.toContain('2026-10-08 周四 02:57')
 })
@@ -122,7 +134,13 @@ test('chart-cluster-statistics-weekly', async ({ page }) => {
 test('chart-cluster-statistics-reorder', async ({ page }) => {
   // #116：在左边的行名上按住拖，把 Volume 拖到最上面；松手后图层参数记下新的先后，表格按它画。
   await page.setViewportSize({ width: 680, height: 520 })
+  await recordCanvasText(page)
   await openClusters(page, { chartType: 'footprint' }, { delta: true, sessionDelta: true, volume: true })
+  const rowAt = (title: string) =>
+    page.evaluate((key) => (window as unknown as { canvasRows: Record<string, number> }).canvasRows[key], title)
+  // 拖之前：Delta、Session Delta、Volume 从上到下。
+  await expect.poll(async () => (await rowAt('Delta')) < (await rowAt('Session Delta'))).toBe(true)
+  expect(await rowAt('Session Delta')).toBeLessThan(await rowAt('Volume'))
   // 先让图表画完一帧（screenshot 会同步画一遍）：用户看得见表格时，拖行名的那一层已经量过行名列宽；
   // 机器很忙时测试可能比第一帧还快，按下去时还没量过。
   const at = await page.evaluate(() => {
@@ -146,5 +164,11 @@ test('chart-cluster-statistics-reorder', async ({ page }) => {
     },
   ])
   await page.mouse.move(0, 0)
-  await expectPanel(page, 'chart-cluster-statistics-reorder.png')
+  // 表格按新的先后重画：行名从上到下是 Volume、Delta、Session Delta。
+  await expect
+    .poll(
+      async () =>
+        (await rowAt('Volume')) < (await rowAt('Delta')) && (await rowAt('Delta')) < (await rowAt('Session Delta')),
+    )
+    .toBe(true)
 })

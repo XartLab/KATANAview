@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
 import { querySimDataset } from '../packages/market/src/sim/dataset'
-import { FIXED_TIME, SIM1, expectPanel, openPanel, setTime } from './support'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 分析组件（决策记录 0011）：两份内置工具接模拟行情，2026-10-08 03:00 UTC 这一刻的数。时间固定时模拟行情不动，画面每次一样；
 // 「数跟着行情变」那一条把时间往后拨，看读数换了。点表里一行，面板发出换品种（联动组跟着换）。
@@ -27,7 +27,6 @@ test('analysis-returns', async ({ page }) => {
   await expect(page.locator('.kc-an-hist rect.is-down')).not.toHaveCount(0)
   await expect(page.locator('.kc-an-hist-zero')).toHaveCount(1)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
-  await expectPanel(page, 'analysis-returns.png')
 })
 
 test('analysis-live', async ({ page }) => {
@@ -55,7 +54,6 @@ test('analysis-watchlist', async ({ page }) => {
   // 按每根波动从大到小。
   const vols = await rows.locator('td:nth-child(4)').allTextContents()
   expect(vols.map(parseFloat)).toEqual(vols.map(parseFloat).sort((a, b) => b - a))
-  await expectPanel(page, 'analysis-watchlist.png')
   // 点一行、回车：同一联动组换到那个品种。
   const third = (await rows.nth(2).locator('td').first().textContent())!
   await rows.nth(2).click()

@@ -69,7 +69,7 @@ test('对话框：选市场、交易所和榜单，打开后作为只读列表�
   ])
     await expect(dialog.getByRole('radio', { name, exact: true })).toBeVisible()
   await dialog.getByRole('radio', { name: '涨停榜', exact: true }).click()
-  await expectPanelDialog(page)
+  await expectDialogFor(page)
   await dialog.getByRole('button', { name: '打开' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.locator('.kc-hot-title b')).toHaveText('涨停榜')
@@ -100,7 +100,7 @@ test('交易所药丸：只留选中的；模拟品种的交易所是 sim，选�
 })
 
 /** 对话框里选了涨停榜（单选里只有它是选中的）。 */
-async function expectPanelDialog(page: Page) {
+async function expectDialogFor(page: Page) {
   await expect(page.getByRole('radio', { name: '涨停榜', exact: true })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('radio', { name: '涨幅榜', exact: true })).toHaveAttribute('aria-checked', 'false')
 }

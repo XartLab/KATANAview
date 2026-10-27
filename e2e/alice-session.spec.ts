@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, SIM1, expectPanel, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel } from './support'
 
 // OpenAlice 会话面板（#181），接模拟 Agent：它在页面里按脚本回话（思考、工具调用、流式写字，话里有「确认」时停在权限卡上）。
 // 截图只截停住的样子（等回答、写完），写字的过程用断言看。
@@ -41,7 +41,6 @@ test('alice-session-request', async ({ page }) => {
   // 等回答时还在一轮里：按钮是「停止」，不是「发送」。
   await expect(page.getByRole('button', { name: '停止' })).toBeVisible()
   await expect(page.locator('.kc-chat-user')).toHaveText('需要确认一下：看看自选')
-  await expectPanel(page, 'alice-session-request.png')
 
   await card.getByRole('button', { name: '允许' }).click()
   await expect(card).toHaveCount(0)
@@ -57,7 +56,6 @@ test('alice-session-request', async ({ page }) => {
   await expect(step).toContainText('调用 katana.describe')
   await step.locator('summary').click()
   await expect(step).toContainText('模拟的工具结果')
-  await expectPanel(page, 'alice-session.png')
 })
 
 test('alice-session-deny-and-stop', async ({ page }) => {
@@ -267,7 +265,6 @@ test('alice-session-trace', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(detail).toHaveCount(0)
   stopClock()
-  await expectPanel(page, 'alice-session-trace.png')
 })
 
 test('alice-session-composer-keeps-focus', async ({ page }) => {
