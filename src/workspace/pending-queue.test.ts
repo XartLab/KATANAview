@@ -51,9 +51,8 @@ async function setup() {
 
 const hidden = (controller: Awaited<ReturnType<typeof setup>>['controller'], id: string) =>
   (
-    controller.store.state.workspace.workspaces[0].layout.panes[0].widgets.find((w) => w.id === id)?.config.toolbar as
-      | { hidden?: string[] }
-      | undefined
+    controller.store.state.workspace.workspaces[0].layout.panes.flatMap((pane) => pane.widgets).find((w) => w.id === id)
+      ?.config.toolbar as { hidden?: string[] } | undefined
   )?.hidden ?? []
 
 describe('待确认：合并读', () => {

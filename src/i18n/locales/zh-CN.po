@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/watchlist/HotListBody.tsx
+msgid "、"
+msgstr "、"
+
 #: src/shell/hotkey-settings-model.ts
 msgctxt "列举"
 msgid "、"
@@ -25,6 +29,26 @@ msgstr "；"
 #: src/panels/kit/summary-text.ts
 msgid "。"
 msgstr "。"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "（没有标题）"
+msgstr "（没有标题）"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
+msgstr "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
+msgstr "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
+
+#: src/panels/chart/chart-ask.ts
+msgid "[图表] {code} {timeframe} · {span}"
+msgstr "[图表] {code} {timeframe} · {span}"
+
+#: src/panels/logs/logs-ask.ts
+msgid "[日志] {level} · {source} · {time}"
+msgstr "[日志] {level} · {source} · {time}"
 
 #. placeholder {0}: rows.length
 #. placeholder {1}: table.rows.length
@@ -73,6 +97,7 @@ msgstr "{0} 副本"
 msgid "{0} 的线"
 msgstr "{0} 的线"
 
+#. placeholder {0}: object.title
 #. placeholder {0}: output.title
 #: src/analysis/script/study.ts
 msgid "{0} 的颜色"
@@ -93,6 +118,12 @@ msgstr "{0} 项"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（不在了）"
 msgstr "{0}（不在了）"
+
+#. placeholder {0}: table.source.provider
+#. placeholder {1}: table.source.difference
+#: src/analysis/RawDataView.tsx
+msgid "{0}（备源：{1}）"
+msgstr "{0}（备源：{1}）"
 
 #. placeholder {0}: item.name
 #: src/shell/DatasetSourcesPane.tsx
@@ -179,6 +210,10 @@ msgstr "{count} 个组件，数来自平台函数 {names}"
 msgid "{count} 个组件，没有用平台函数"
 msgstr "{count} 个组件，没有用平台函数"
 
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "{errors} 个错误"
+msgstr "{errors} 个错误"
+
 #: src/connections/engine.ts
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
@@ -216,9 +251,21 @@ msgstr "{label}的日期"
 msgid "{label}的时刻"
 msgstr "{label}的时刻"
 
+#: src/panels/watchlist/HotListTable.tsx
+msgid "{n} 板"
+msgstr "{n} 板"
+
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
+
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "{name}，{state}，{duration}"
+msgstr "{name}，{state}，{duration}"
+
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "{name}，{state}，无时间"
+msgstr "{name}，{state}，无时间"
 
 #. placeholder {0}: basisText(state)
 #. placeholder {0}: state.text
@@ -271,6 +318,14 @@ msgstr "{rowName} 的颜色"
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
 
+#: src/panels/chart/chart-ask.ts
+msgid "{start} 开（{tag}）"
+msgstr "{start} 开（{tag}）"
+
+#: src/panels/kit/ask-text.ts
+msgid "{text}（{tag}）"
+msgstr "{text}（{tag}）"
+
 #: src/shell/alert-notify.ts
 msgid "{time} 成交 {last}"
 msgstr "{time} 成交 {last}"
@@ -284,9 +339,17 @@ msgstr "{time} 成交 {last} · {note}"
 msgid "{title} 的线"
 msgstr "{title} 的线"
 
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "{tools} 次工具调用"
+msgstr "{tools} 次工具调用"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "{used} 笔复盘在用"
 msgstr "{used} 笔复盘在用"
+
+#: src/panels/kit/ask-text.ts
+msgid "{value}（单位无）"
+msgstr "{value}（单位无）"
 
 #: src/panels/chart/chart-summary.ts
 msgid "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
@@ -321,6 +384,10 @@ msgid "{where}：标准数据集里没有字段 {detail}"
 msgstr "{where}：标准数据集里没有字段 {detail}"
 
 #: src/analysis/script/definition.ts
+msgid "{where}.{field} 不能写：kind 是 {kind}，这个词只用于 {want}"
+msgstr "{where}.{field} 不能写：kind 是 {kind}，这个词只用于 {want}"
+
+#: src/analysis/script/definition.ts
 msgid "{where}.{field} 要是数，或 \"@参数key\"（key 要是 inputs 里 int 或 float 的参数）"
 msgstr "{where}.{field} 要是数，或 \"@参数key\"（key 要是 inputs 里 int 或 float 的参数）"
 
@@ -332,22 +399,60 @@ msgstr "{where}.color 要是 #rrggbb 形式的颜色（如 #e85a12）"
 msgid "{where}.dashed 要是 true 或 false"
 msgstr "{where}.dashed 要是 true 或 false"
 
+#. placeholder {0}: OBJECT_EXTENDS.join(', ')
+#: src/analysis/script/definition.ts
+msgid "{where}.extend 只能是 {0}（默认 none）"
+msgstr "{where}.extend 只能是 {0}（默认 none）"
+
 #: src/analysis/script/definition.ts
 msgid "{where}.from 与 {where}.to 指向的两个输出，offset 要相同（现在是 {fromShift} 和 {toShift}）"
 msgstr "{where}.from 与 {where}.to 指向的两个输出，offset 要相同（现在是 {fromShift} 和 {toShift}）"
 
+#. placeholder {0}: OBJECT_KINDS.join(', ')
+#: src/analysis/script/definition.ts
+msgid "{where}.kind 只能是 {0}"
+msgstr "{where}.kind 只能是 {0}"
+
 #: src/analysis/script/definition.ts
 msgid "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
 msgstr "{where}.opacity 要是 0 到 1 的数（默认 {fallback}）"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.text 要是 1 到 {MAX_TEXT} 个字的文字"
+msgstr "{where}.text 要是 1 到 {MAX_TEXT} 个字的文字"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.title 要是 1 到 {MAX_TITLE} 个字的名字"
+msgstr "{where}.title 要是 1 到 {MAX_TITLE} 个字的名字"
+
+#: src/analysis/script/definition.ts
+msgid "{where}.width 要是 1 到 {MAX_OBJECT_WIDTH} 的数（默认 1）"
+msgstr "{where}.width 要是 1 到 {MAX_OBJECT_WIDTH} 的数（默认 1）"
 
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "「{0}」的新名字"
 msgstr "「{0}」的新名字"
 
+#: src/panels/watchlist/HotListBody.tsx
+msgid "「{listName}」做不出来"
+msgstr "「{listName}」做不出来"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "「{listName}」取不到"
+msgstr "「{listName}」取不到"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "「{listName}」现在没有品种"
+msgstr "「{listName}」现在没有品种"
+
 #: src/shell/hotkey-settings-model.ts
 msgid "「{name}」（{scope}）"
 msgstr "「{name}」（{scope}）"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "「{name}」要用{fields}，这个数据源没给。"
+msgstr "「{name}」要用{fields}，这个数据源没给。"
 
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "「{name}」还没有品种"
@@ -377,6 +482,10 @@ msgstr "1 位小数"
 msgid "1 分钟"
 msgstr "1 分钟"
 
+#: src/analysis/economic-calendar.ts
+msgid "1 天"
+msgstr "1 天"
+
 #: src/panels/screener/screener-menus.ts
 msgid "10 秒"
 msgstr "10 秒"
@@ -384,6 +493,10 @@ msgstr "10 秒"
 #: src/shell/AlertSettingsPage.tsx
 msgid "10 秒后收起"
 msgstr "10 秒后收起"
+
+#: src/analysis/economic-calendar.ts
+msgid "14 天"
+msgstr "14 天"
 
 #: src/panels/screener/screener-model.ts
 msgid "24h 最低"
@@ -401,6 +514,26 @@ msgstr "24h 成交额"
 msgid "24h 涨跌"
 msgstr "24h 涨跌"
 
+#: src/analysis/economic-calendar.ts
+msgid "3 天"
+msgstr "3 天"
+
+#: src/analysis/economic-calendar.ts
+msgid "3 天前"
+msgstr "3 天前"
+
+#: src/analysis/economic-calendar.ts
+msgid "7 天"
+msgstr "7 天"
+
+#: src/analysis/economic-calendar.ts
+msgid "7 天前"
+msgstr "7 天前"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "A 股"
+msgstr "A 股"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
@@ -408,6 +541,10 @@ msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 #: src/ui/Cite.tsx
 msgid "Agent 引的外部文字，不是平台数据，没有核对过。"
 msgstr "Agent 引的外部文字，不是平台数据，没有核对过。"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "Agent 往收件箱写的报告会出现在这里。"
+msgstr "Agent 往收件箱写的报告会出现在这里。"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -421,9 +558,17 @@ msgstr "Agent 给的参数："
 msgid "Agent 给的指标脚本"
 msgstr "Agent 给的指标脚本"
 
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "Agent 补录"
+msgstr "Agent 补录"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent 试穿"
 msgstr "Agent 试穿"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "ETF 热力图"
+msgstr "ETF 热力图"
 
 #: src/analysis/script/definition.ts
 msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
@@ -499,6 +644,14 @@ msgstr "token 已保存"
 msgid "Token（可选）"
 msgstr "Token（可选）"
 
+#: src/panels/external-widget/spec.tsx
+msgid "TradingView 代码"
+msgstr "TradingView 代码"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "TradingView 数据 · 只做参考"
+msgstr "TradingView 数据 · 只做参考"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "VWAP"
 msgstr "VWAP"
@@ -506,6 +659,10 @@ msgstr "VWAP"
 #: src/connections/custom-sources.ts
 msgid "YAML 写得不对：{detail}"
 msgstr "YAML 写得不对：{detail}"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "一个都不选是全部"
+msgstr "一个都不选是全部"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "一直留着，点 × 或「全部关掉」才收"
@@ -633,6 +790,10 @@ msgstr "不能下单"
 msgid "不要 token"
 msgstr "不要 token"
 
+#: src/panels/watchlist/hot-lists.ts
+msgid "不认识的榜单：{list}"
+msgstr "不认识的榜单：{list}"
+
 #: src/panels/chart/ColorPanel.tsx
 msgid "不透明度"
 msgstr "不透明度"
@@ -641,10 +802,23 @@ msgstr "不透明度"
 msgid "不透明度百分比"
 msgstr "不透明度百分比"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "个品种"
+msgstr "个品种"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/ticker-tape/spec.tsx
 msgid "中"
 msgstr "中"
+
+#: src/analysis/economic-calendar.ts
+msgctxt "重要度"
+msgid "中"
+msgstr "中"
+
+#: src/analysis/economic-calendar.ts
+msgid "中及以上"
+msgstr "中及以上"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "中点"
@@ -684,15 +858,24 @@ msgstr "买一"
 msgid "买一 {price}，量 {amount}"
 msgstr "买一 {price}，量 {amount}"
 
+#: src/panels/ledger-tables/trades-ask.ts
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "买入"
 msgstr "买入"
 
+#: src/analysis/economic-calendar.ts
+msgid "事件"
+msgstr "事件"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 msgstr "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "交易所"
+msgstr "交易所"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
@@ -701,6 +884,14 @@ msgstr "交易所止损单"
 #: src/panels/journal/TripsPage.tsx
 msgid "交易表"
 msgstr "交易表"
+
+#: src/analysis/economic-calendar.ts
+msgid "仅高"
+msgstr "仅高"
+
+#: src/analysis/economic-calendar.ts
+msgid "今天"
+msgstr "今天"
 
 #: src/panels/screener/screener-model.ts
 msgid "今日涨幅榜"
@@ -753,6 +944,7 @@ msgstr "价差 {spread}"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/watchlist/HotListTable.tsx
 msgid "价格"
 msgstr "价格"
 
@@ -812,6 +1004,11 @@ msgstr "估算，不是成交价"
 msgid "位置"
 msgstr "位置"
 
+#: src/analysis/economic-calendar.ts
+msgctxt "重要度"
+msgid "低"
+msgstr "低"
+
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "使用上偏差"
 msgstr "使用上偏差"
@@ -819,6 +1016,10 @@ msgstr "使用上偏差"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "使用下偏差"
 msgstr "使用下偏差"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "例：核对持仓"
+msgstr "例：核对持仓"
 
 #: src/panels/chart/drawing-text.ts
 msgid "便签内容"
@@ -861,6 +1062,11 @@ msgstr "值"
 msgid "偏宽"
 msgstr "偏宽"
 
+#: src/ui/StaleNote.tsx
+msgid "停在 {time} · {reason}"
+msgstr "停在 {time} · {reason}"
+
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止"
 msgstr "停止"
@@ -868,6 +1074,10 @@ msgstr "停止"
 #: src/shell/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "停止原因"
+msgstr "停止原因"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止引擎"
@@ -918,6 +1128,10 @@ msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgid "全市场行情没取到"
 msgstr "全市场行情没取到"
 
+#: src/analysis/economic-calendar.ts
+msgid "全部"
+msgstr "全部"
+
 #: src/panels/journal/trips-columns.tsx
 msgid "全部减仓、平仓的加权均价"
 msgstr "全部减仓、平仓的加权均价"
@@ -943,6 +1157,14 @@ msgstr "全部档位的颜色"
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "全部线的颜色"
 msgstr "全部线的颜色"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "公司简介"
+msgstr "公司简介"
+
+#: src/analysis/economic-calendar.ts
+msgid "公布"
+msgstr "公布"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
@@ -986,6 +1208,7 @@ msgid "最大浮盈"
 msgstr "最大浮盈"
 
 #: src/panels/screener/screener-model.ts
+#: src/panels/watchlist/hot-lists.ts
 msgid "最新价"
 msgstr "最新价"
 
@@ -1009,6 +1232,10 @@ msgstr "最高"
 msgid "最高价"
 msgstr "最高价"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "写进引擎的干预日志；不填也能停，引擎记「未填」。"
+msgstr "写进引擎的干预日志；不填也能停，引擎记「未填」。"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
 msgstr "净盈亏"
@@ -1027,13 +1254,19 @@ msgstr "出场"
 msgid "出处：{0}"
 msgstr "出处：{0}"
 
+#: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/run-center/run-center-model.ts
+#: src/workspace/PanelBoundary.tsx
 msgid "出错"
 msgstr "出错"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "分析工具（不合规）"
 msgstr "分析工具（不合规）"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "分组名"
+msgstr "分组名"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "分钟"
@@ -1117,6 +1350,10 @@ msgstr "删除行"
 msgid "刷新"
 msgstr "刷新"
 
+#: src/analysis/economic-calendar.ts
+msgid "前值"
+msgstr "前值"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "剧本"
 msgstr "剧本"
@@ -1145,6 +1382,18 @@ msgstr "加到图上"
 msgid "加到自选"
 msgstr "加到自选"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "加密市场筛选器"
+msgstr "加密市场筛选器"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "加密热力图"
+msgstr "加密热力图"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "加密货币"
+msgstr "加密货币"
+
 #: src/panels/screener/ConditionDialog.tsx
 msgid "加筛选条件"
 msgstr "加筛选条件"
@@ -1152,6 +1401,10 @@ msgstr "加筛选条件"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "加载中"
 msgstr "加载中"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "动作"
+msgstr "动作"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "动态 POC"
@@ -1168,6 +1421,10 @@ msgstr "动态价值区的线"
 #: src/panels/chart/FontIconPicker.tsx
 msgid "动物与自然"
 msgstr "动物与自然"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "北"
+msgstr "北"
 
 #: src/ui/use-badge-names.ts
 msgid "北交所"
@@ -1198,6 +1455,7 @@ msgstr "卖一"
 msgid "卖一 {price}，量 {amount}"
 msgstr "卖一 {price}，量 {amount}"
 
+#: src/panels/ledger-tables/trades-ask.ts
 #: src/panels/order-ticket/ConfirmOrder.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1213,9 +1471,25 @@ msgstr "占用"
 msgid "历史缓存上限"
 msgstr "历史缓存上限"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "原因"
+msgstr "原因"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "原因（可不填）"
+msgstr "原因（可不填）"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "原始"
 msgstr "原始"
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "原数"
+msgstr "原数"
+
+#: src/analysis/RawDataView.tsx
+msgid "参数"
+msgstr "参数"
 
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 default 要在 min 与 max 之间"
@@ -1238,8 +1512,8 @@ msgid "参数 {index} 的 default 要是整数"
 msgstr "参数 {index} 的 default 要是整数"
 
 #: src/analysis/script/definition.ts
-msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_ 开头）"
-msgstr "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_ 开头）"
+msgid "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_、obj_ 开头）"
+msgstr "参数 {index} 的 key 要是不重复的英文名（字母开头，最多 24 个字母、数字或下划线，不用 color_、fill_、level_、lband_、obj_ 开头）"
 
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 min、max、step 要是数，min 不大于 max，step 大于 0"
@@ -1266,6 +1540,10 @@ msgstr "参数（加到图上后在图层设置里调）："
 msgid "叉子线样式"
 msgstr "叉子线样式"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "双击改名"
+msgstr "双击改名"
+
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -1273,11 +1551,20 @@ msgstr "叉子线样式"
 msgid "反向"
 msgstr "反向"
 
+#. placeholder {0}: value.unavailable
+#: src/analysis/RawDataView.tsx
+msgid "取不到：{0}"
+msgstr "取不到：{0}"
+
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
 #: src/shell/CustomSourceEditor.tsx
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
+
+#: src/panels/watchlist/use-hot-data.ts
+msgid "取数失败，服务没有说原因"
+msgstr "取数失败，服务没有说原因"
 
 #: src/panels/chart/DrawingImageDialog.tsx
 #: src/panels/chart/DrawingSettingsDialog.tsx
@@ -1288,6 +1575,7 @@ msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/ConditionDialog.tsx
 #: src/panels/screener/ScreenNameDialog.tsx
+#: src/panels/watchlist/HotListsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
 msgid "取消"
@@ -1341,6 +1629,10 @@ msgstr "可用保证金"
 msgid "可见性"
 msgstr "可见性"
 
+#: src/panels/chart/chart-ask.ts
+msgid "可见范围：{range}"
+msgstr "可见范围：{range}"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
 msgstr "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
@@ -1366,6 +1658,10 @@ msgstr "右端"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
+msgstr "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
@@ -1403,6 +1699,10 @@ msgstr "名字要是 1 到 {MAX_SCREEN_NAME} 个字"
 msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
 msgstr "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
 
+#: src/panels/chart/adjust-mode.ts
+msgid "后复权时图上的价不是成交价，切回不复权或前复权再下单"
+msgstr "后复权时图上的价不是成交价，切回不复权或前复权再下单"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "向上延长"
 msgstr "向上延长"
@@ -1430,6 +1730,10 @@ msgstr "向左延长"
 msgid "向左延长线"
 msgstr "向左延长线"
 
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
+msgstr "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "告警线颜色"
 msgstr "告警线颜色"
@@ -1450,15 +1754,36 @@ msgstr "命令"
 msgid "命令搜索"
 msgstr "命令搜索"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "命令行"
+msgstr "命令行"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/screener-model.ts
+#: src/panels/watchlist/HotListTable.tsx
 msgid "品种"
 msgstr "品种"
 
 #: src/panels/kit/symbol-notes.ts
 msgid "品种代码长度 1–32"
 msgstr "品种代码长度 1–32"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "品种信息"
+msgstr "品种信息"
+
+#: src/panels/external-widget/spec.tsx
+msgid "品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
+msgstr "品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "回到自选"
+msgstr "回到自选"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "回复"
+msgstr "回复"
 
 #: src/analysis/cite-source.ts
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
@@ -1487,6 +1812,10 @@ msgstr "固定"
 #: src/panels/ticker-tape/spec.tsx
 msgid "固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）"
 msgstr "固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）"
+
+#: src/analysis/economic-calendar.ts
+msgid "国家/地区"
+msgstr "国家/地区"
 
 #: src/panels/chart/MyScripts.tsx
 msgid "图上 {count}"
@@ -1565,6 +1894,10 @@ msgstr "图表没在显示"
 msgid "图表设置 › 价格轴"
 msgstr "图表设置 › 价格轴"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。"
+msgstr "在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/TripsPage.tsx
 msgid "在图上看"
@@ -1581,6 +1914,10 @@ msgstr "坐标"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "垂直"
 msgstr "垂直"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "基本面"
+msgstr "基本面"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "基线"
@@ -1607,9 +1944,14 @@ msgid "备用来源，口径差：{difference}"
 msgstr "备用来源，口径差：{difference}"
 
 #: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/screener/screener-menus.ts
 msgid "复制"
 msgstr "复制"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "复制{label}"
+msgstr "复制{label}"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
@@ -1623,6 +1965,22 @@ msgstr "复盘笔记"
 msgctxt "外部来源的点阵标，一个字"
 msgid "外"
 msgstr "外"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "外汇交叉汇率"
+msgstr "外汇交叉汇率"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "外汇热力图"
+msgstr "外汇热力图"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "外部小组件：{name}"
+msgstr "外部小组件：{name}"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "外部小组件的数据和画面都来自 TradingView，要联网才能显示。"
+msgstr "外部小组件的数据和画面都来自 TradingView，要联网才能显示。"
 
 #: src/ui/Cite.tsx
 msgid "外部文字"
@@ -1647,6 +2005,15 @@ msgstr "多"
 msgid "大超级周期"
 msgstr "大超级周期"
 
+#: src/analysis/economic-calendar.ts
+msgid "天数"
+msgstr "天数"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "失败"
+msgstr "失败"
+
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "失败文字"
 msgstr "失败文字"
@@ -1654,6 +2021,10 @@ msgstr "失败文字"
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "失败背景"
 msgstr "失败背景"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "头条新闻"
+msgstr "头条新闻"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "套用"
@@ -1715,6 +2086,8 @@ msgstr "它可能被删掉了，或者所在的账户已归档。"
 
 #: src/panels/chart/ObjectTreeDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
 msgid "完成"
 msgstr "完成"
 
@@ -1776,6 +2149,11 @@ msgstr "对象树"
 msgid "对象树…"
 msgstr "对象树…"
 
+#: src/panels/ledger-tables/trades-ask.ts
+msgctxt "成交来源"
+msgid "导入"
+msgstr "导入"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "导出"
 msgstr "导出"
@@ -1792,6 +2170,10 @@ msgstr "小"
 msgid "小时"
 msgstr "小时"
 
+#: src/panels/external-widget/spec.tsx
+msgid "小组件"
+msgstr "小组件"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
 msgstr "就绪"
@@ -1804,9 +2186,25 @@ msgstr "层次"
 msgid "展开 {count} 行"
 msgstr "展开 {count} 行"
 
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "展开 {name}"
+msgstr "展开 {name}"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "展开分组「{name}」"
+msgstr "展开分组「{name}」"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "工作区里已经没有了"
+msgstr "工作区里已经没有了"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "工作区里没有图表"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "工具调用"
+msgstr "工具调用"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
@@ -1847,6 +2245,10 @@ msgstr "已加到图上"
 msgid "已在图上"
 msgstr "已在图上"
 
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "已复制"
+msgstr "已复制"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "已存"
 msgstr "已存"
@@ -1874,6 +2276,11 @@ msgstr "已平（缺开仓）"
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "已平的交易，一笔带多个类型时各计一次，合计会重复"
 msgstr "已平的交易，一笔带多个类型时各计一次，合计会重复"
+
+#. placeholder {0}: text.length
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "已截断，共 {0} 字；复制得到全文。"
+msgstr "已截断，共 {0} 字；复制得到全文。"
 
 #. placeholder {0}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1945,6 +2352,10 @@ msgstr "币种"
 msgid "市价"
 msgstr "市价"
 
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "市场"
+msgstr "市场"
+
 #. placeholder {0}: i + 1
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽倍数 #{0}"
@@ -1958,6 +2369,10 @@ msgstr "带宽算法"
 msgid "带宽设置"
 msgstr "带宽设置"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "干预记录"
+msgstr "干预记录"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "平"
 msgstr "平"
@@ -1969,6 +2384,10 @@ msgstr "平仓"
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "平均每笔"
 msgstr "平均每笔"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "平均涨跌"
+msgstr "平均涨跌"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "平均高低（跳数）"
@@ -1995,6 +2414,10 @@ msgstr "延长线"
 msgid "建、改名、删除你自己的错误类型。"
 msgstr "建、改名、删除你自己的错误类型。"
 
+#: src/panels/chart/chart-ask.ts
+msgid "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
+msgstr "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "开一格副图，画："
 msgstr "开一格副图，画："
@@ -2012,6 +2435,7 @@ msgid "开收柱"
 msgstr "开收柱"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/watchlist/hot-lists.ts
 msgid "开盘价"
 msgstr "开盘价"
 
@@ -2027,6 +2451,10 @@ msgstr "引擎会撤掉没成交的入场单，然后停下。已经挂在交易
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
 msgstr "引擎已确认停止（{at}）。交易所上的止损仍在。"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎未提供"
+msgstr "引擎未提供"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
@@ -2055,6 +2483,14 @@ msgstr "引擎节点停了并已退出，下面是最后一帧"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎里没有计划"
 msgstr "引擎里没有计划"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "引用的文件"
+msgstr "引用的文件"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "张（每张 {contractSize} {base}）"
+msgstr "张（每张 {contractSize} {base}）"
 
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "弧线"
@@ -2116,12 +2552,21 @@ msgstr "成交"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+#: src/panels/watchlist/hot-lists.ts
 msgid "成交量"
 msgstr "成交量"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "成交量分布"
 msgstr "成交量分布"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "成交量排行"
+msgstr "成交量排行"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "成交额"
+msgstr "成交额"
 
 #: src/panels/screener/screener-model.ts
 msgid "成交额最大"
@@ -2143,6 +2588,10 @@ msgstr "我的脚本"
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 msgstr "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 
+#: src/panels/watchlist/hot-lists.ts
+msgid "或"
+msgstr "或"
+
 #: src/panels/screener/ConditionDialog.tsx
 msgid "所有条件都满足的品种才留下；百分比按百分数填（5 表示 5%）。"
 msgstr "所有条件都满足的品种才留下；百分比按百分数填（5 表示 5%）。"
@@ -2154,6 +2603,10 @@ msgstr "所需保证金"
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "扇线"
 msgstr "扇线"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "手动录入"
+msgstr "手动录入"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "手势与笑脸"
@@ -2172,6 +2625,10 @@ msgstr "手续费"
 #: src/shell/QuickSearch.tsx
 msgid "打字搜画图工具、指标、命令、设置"
 msgstr "打字搜画图工具、指标、命令、设置"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "打开"
+msgstr "打开"
 
 #: src/ui/Cite.tsx
 msgid "打开原表"
@@ -2201,6 +2658,10 @@ msgstr "执行端：回放、模拟、实盘不混"
 msgid "找不到这笔交易"
 msgstr "找不到这笔交易"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "技术分析"
+msgstr "技术分析"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
@@ -2217,10 +2678,22 @@ msgstr "把筛出来的结果全部送进自选"
 msgid "把筛出来的结果导出成 CSV"
 msgstr "把筛出来的结果导出成 CSV"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "折叠分组「{name}」"
+msgstr "折叠分组「{name}」"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "报告"
+msgstr "报告"
+
 #: src/panels/chart/FavoritesToolbar.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "拖动"
 msgstr "拖动"
+
+#: src/analysis/RawDataView.tsx
+msgid "拿得到的时刻"
+msgstr "拿得到的时刻"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2255,6 +2728,10 @@ msgstr "指标模板满了（最多 {MAX_INDICATOR_TEMPLATES} 个），先删几
 msgid "指标脚本（不合规）"
 msgstr "指标脚本（不合规）"
 
+#: src/panels/chart/HudCard.tsx
+msgid "指标读数"
+msgstr "指标读数"
+
 #. placeholder {0}: state.frame ?? ''
 #: src/panels/journal/trip-excursion-view.ts
 msgid "按 K 线，偏宽（{0} K 线，最高最低价分不出先后）"
@@ -2268,6 +2745,10 @@ msgstr "按 K 线估算"
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
 
+#: src/analysis/economic-calendar.ts
+msgid "按日分组的经济事件：时间、国家/地区、重要度、前值、预期和公布值，公布值与预期的差上色"
+msgstr "按日分组的经济事件：时间、国家/地区、重要度、前值、预期和公布值，公布值与预期的差上色"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "按逐笔算"
 msgstr "按逐笔算"
@@ -2279,6 +2760,18 @@ msgstr "按配置接的数据源"
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "按错误类型"
 msgstr "按错误类型"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "换手榜"
+msgstr "换手榜"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "换手率"
+msgstr "换手率"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "换榜单…"
+msgstr "换榜单…"
 
 #: src/panels/screener/spec.tsx
 msgid "排序"
@@ -2316,9 +2809,17 @@ msgstr "搜索快捷键"
 msgid "搜索结果"
 msgstr "搜索结果"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "撤回放宽申请"
+msgstr "撤回放宽申请"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "收盘价"
 msgstr "收盘价"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "收紧限额"
+msgstr "收紧限额"
 
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "收藏条菜单"
@@ -2328,10 +2829,18 @@ msgstr "收藏条菜单"
 msgid "收藏的绘图工具"
 msgstr "收藏的绘图工具"
 
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "收起 {name}"
+msgstr "收起 {name}"
+
 #: src/panels/screener/ConditionDialog.tsx
 #: src/shell/CustomSourcesPane.tsx
 msgid "改"
 msgstr "改"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "改参数"
+msgstr "改参数"
 
 #. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
@@ -2360,6 +2869,10 @@ msgstr "改这个条件"
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "改这个绘图的样式、文字、坐标和按周期显示。"
 msgstr "改这个绘图的样式、文字、坐标和按周期显示。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "改配置"
+msgstr "改配置"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键"
@@ -2400,13 +2913,35 @@ msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K
 msgid "数据时刻 {0} · {1}"
 msgstr "数据时刻 {0} · {1}"
 
+#: src/analysis/RawDataView.tsx
 #: src/ui/Cite.tsx
 msgid "数据时点"
 msgstr "数据时点"
 
+#. placeholder {0}: formatTime(asOf)
+#: src/panels/watchlist/HotListBody.tsx
+msgid "数据时间 {0}（只读，跟着数据刷新）"
+msgstr "数据时间 {0}（只读，跟着数据刷新）"
+
+#: src/panels/external-widget/spec.tsx
+msgid "数据来自 TradingView，只做参考"
+msgstr "数据来自 TradingView，只做参考"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
 msgstr "数据源"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "数据源回的表是空的。"
+msgstr "数据源回的表是空的。"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "数据源还没给出交易所"
+msgstr "数据源还没给出交易所"
+
+#: src/analysis/RawDataView.tsx
+msgid "数据集回了 0 行"
+msgstr "数据集回了 0 行"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "数据集来源"
@@ -2540,23 +3075,58 @@ msgstr "旗"
 msgid "旗帜"
 msgstr "旗帜"
 
+#: src/panels/kit/ask-text.ts
+msgid "无"
+msgstr "无"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgctxt "没有快捷键"
 msgid "无"
 msgstr "无"
 
+#: src/panels/alice-session/TurnTrace.tsx
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "无时间"
+msgstr "无时间"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "日"
 msgstr "日"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "日内涨幅榜"
+msgstr "日内涨幅榜"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "日内涨跌"
+msgstr "日内涨跌"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "日内跌幅榜"
+msgstr "日内跌幅榜"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "日期/时间范围"
 msgstr "日期/时间范围"
 
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "时长"
+msgstr "时长"
+
+#: src/analysis/economic-calendar.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "时间"
 msgstr "时间"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "时间 {time} · 来源 {origin} · 账户 {account}"
+msgstr "时间 {time} · 来源 {origin} · 账户 {account}"
+
+#: src/analysis/economic-calendar.ts
+msgid "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
+msgstr "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "时间标签"
@@ -2567,8 +3137,18 @@ msgstr "时间标签"
 msgid "时间档位"
 msgstr "时间档位"
 
+#: src/analysis/economic-calendar.ts
+msgid "昨天"
+msgstr "昨天"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "昨收价"
+msgstr "昨收价"
+
+#: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
+#: src/panels/external-widget/spec.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 #: src/panels/ticker-tape/spec.tsx
 msgid "显示"
@@ -2603,6 +3183,7 @@ msgid "未运行"
 msgstr "未运行"
 
 #: src/connections/engine.ts
+#: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "未连接"
 msgstr "未连接"
 
@@ -2652,6 +3233,11 @@ msgstr "本机服务没连上：连上以后才能看和改历史缓存。"
 msgid "本机服务的回答形状不对"
 msgstr "本机服务的回答形状不对"
 
+#. placeholder {0}: data.dataset
+#: src/panels/watchlist/HotListBody.tsx
+msgid "本机服务的连接里没有数据集 {0}。"
+msgstr "本机服务的连接里没有数据集 {0}。"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "本笔成交"
 msgstr "本笔成交"
@@ -2679,6 +3265,11 @@ msgstr "条件单类型"
 #: src/panels/screener/ConditionDialog.tsx
 msgid "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
 msgstr "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
+
+#: src/analysis/RawDataView.tsx
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "来源"
+msgstr "来源"
 
 #: src/ui/Cite.tsx
 msgid "来源：{label}"
@@ -2800,6 +3391,19 @@ msgstr "档位线"
 #: src/panels/screener/screener-model.ts
 msgid "概览"
 msgstr "概览"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "榜单"
+msgstr "榜单"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "模型"
+msgstr "模型"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "模型调用"
+msgstr "模型调用"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "模式"
@@ -2964,6 +3568,10 @@ msgstr "正在写分析工具…"
 msgid "正在写指标脚本…"
 msgstr "正在写指标脚本…"
 
+#: src/panels/watchlist/HotListBody.tsx
+msgid "正在取「{listName}」…"
+msgstr "正在取「{listName}」…"
+
 #: src/panels/screener/ScreenerBody.tsx
 msgid "正在取全市场行情"
 msgstr "正在取全市场行情"
@@ -2989,6 +3597,10 @@ msgstr "正在读…"
 msgid "正在读取…"
 msgstr "正在读取…"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "正在读收件箱"
+msgstr "正在读收件箱"
+
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
 msgstr "正在载入"
@@ -3001,6 +3613,10 @@ msgstr "正在连引擎桥 {0}：引擎要先在本机跑起来"
 #: src/shell/CustomSourceEditor.tsx
 msgid "正在问本机服务…"
 msgstr "正在问本机服务…"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "步骤"
+msgstr "步骤"
 
 #: src/panels/ticker-tape/spec.tsx
 msgid "每个品种走过去的快慢；列表越长转一圈越久"
@@ -3106,6 +3722,10 @@ msgstr "没有标准数据集 {detail}"
 msgid "没有符合过滤条件的交易"
 msgstr "没有符合过滤条件的交易"
 
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "没有结果：这一轮结束时它还没回来。"
+msgstr "没有结果：这一轮结束时它还没回来。"
+
 #: src/panels/kit/screens.ts
 msgid "没有这个筛选方案"
 msgstr "没有这个筛选方案"
@@ -3118,6 +3738,10 @@ msgstr "没有这个脚本"
 msgid "没有连上的来源"
 msgstr "没有连上的来源"
 
+#: src/panels/watchlist/HotListBody.tsx
+msgid "没有连接提供「{name}」"
+msgstr "没有连接提供「{name}」"
+
 #: src/panels/screener/ScreenerBody.tsx
 msgid "没有连接提供加密全市场行情"
 msgstr "没有连接提供加密全市场行情"
@@ -3125,6 +3749,18 @@ msgstr "没有连接提供加密全市场行情"
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有错误类型"
 msgstr "没有错误类型"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+msgstr "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "没连数据源"
+msgstr "没连数据源"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "沪"
+msgstr "沪"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "波动"
@@ -3150,9 +3786,26 @@ msgstr "浮动数据窗"
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
 
+#: src/panels/watchlist/hot-lists.ts
+msgid "涨停榜"
+msgstr "涨停榜"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "涨幅榜"
+msgstr "涨幅榜"
+
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "涨跌"
 msgstr "涨跌"
+
+#: src/panels/watchlist/hot-lists.ts
+#: src/panels/watchlist/HotListTable.tsx
+msgid "涨跌幅"
+msgstr "涨跌幅"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "深"
+msgstr "深"
 
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/MyScripts.tsx
@@ -3218,6 +3871,10 @@ msgstr "滚轮看远处的档位"
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "点一下折叠或展开"
+msgstr "点一下折叠或展开"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "点数变化"
 msgstr "点数变化"
@@ -3230,6 +3887,18 @@ msgstr "点数范围"
 #: src/panels/chart/StylePopover.tsx
 msgid "点线"
 msgstr "点线"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "热门榜"
+msgstr "热门榜"
+
+#: src/panels/watchlist/HotListTable.tsx
+msgid "热门榜「{listName}」：上下键挑一行并在图上打开，Enter 打开"
+msgstr "热门榜「{listName}」：上下键挑一行并在图上打开，Enter 打开"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "热门榜用已连接的数据源。在连接窗里打开一个。"
+msgstr "热门榜用已连接的数据源。在连接窗里打开一个。"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "物品"
@@ -3266,6 +3935,10 @@ msgstr "现金"
 msgid "用途"
 msgstr "用途"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "申请放宽限额"
+msgstr "申请放宽限额"
+
 #: src/shell/QuickSearch.tsx
 msgid "画图工具"
 msgstr "画图工具"
@@ -3301,6 +3974,10 @@ msgstr "直方图框"
 msgid "直方图框的颜色"
 msgstr "直方图框的颜色"
 
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "相对开始"
+msgstr "相对开始"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "研究"
 msgstr "研究"
@@ -3333,6 +4010,14 @@ msgstr "确认删除「{0}」？"
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
 msgstr "确认后经执行网关下单；一键交易打开后不再弹这一步。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "确认放宽限额"
+msgstr "确认放宽限额"
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "视图"
+msgstr "视图"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "离开输入框时保存"
@@ -3397,6 +4082,10 @@ msgstr "符号"
 msgid "符号与旗帜"
 msgstr "符号与旗帜"
 
+#: src/panels/watchlist/HotListBody.tsx
+msgid "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
+msgstr "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
+
 #. placeholder {0}: i + 1
 #: src/panels/chart/drawing-settings/CoordinatesTab.tsx
 msgid "第 {0} 点的 K 线序号"
@@ -3428,6 +4117,10 @@ msgstr "等引擎"
 msgid "策略库"
 msgstr "策略库"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "策略恢复"
+msgstr "策略恢复"
+
 #: src/connections/engine.ts
 msgid "策略报了 {errors} 个错误"
 msgstr "策略报了 {errors} 个错误"
@@ -3435,6 +4128,10 @@ msgstr "策略报了 {errors} 个错误"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "策略错误"
 msgstr "策略错误"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "筛选器"
+msgstr "筛选器"
 
 #. placeholder {0}: known.source
 #: src/panels/screener/ScreenerBody.tsx
@@ -3560,6 +4257,14 @@ msgstr "线条颜色"
 msgid "线颜色"
 msgstr "线颜色"
 
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内平均 24h 涨跌：组里有行情的品种等权平均"
+msgstr "组内平均 24h 涨跌：组里有行情的品种等权平均"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组里 {total} 个品种"
+msgstr "组里 {total} 个品种"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "细"
 msgstr "细"
@@ -3575,6 +4280,11 @@ msgstr "终点背景"
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "终点边框"
 msgstr "终点边框"
+
+#: src/analysis/economic-calendar.ts
+#: src/panels/external-widget/external-widget-model.ts
+msgid "经济日历"
+msgstr "经济日历"
 
 #: src/shell/QuickSearch.tsx
 msgid "结果"
@@ -3646,6 +4356,10 @@ msgstr "置于顶层"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "翻转"
 msgstr "翻转"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "股票热力图"
+msgstr "股票热力图"
 
 #: src/panels/chart/drawing-settings/BackgroundRow.tsx
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
@@ -3816,6 +4530,10 @@ msgstr "角度线的颜色"
 msgid "解锁"
 msgstr "解锁"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "解除停止"
+msgstr "解除停止"
+
 #. placeholder {0}: filled(prices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0}"
@@ -3876,6 +4594,7 @@ msgid "设{label}"
 msgstr "设{label}"
 
 #: src/panels/chart/SelectedToolbar.tsx
+#: src/panels/external-widget/spec.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 #: src/panels/ticker-tape/spec.tsx
 #: src/shell/QuickSearch.tsx
@@ -3927,6 +4646,21 @@ msgstr "请用 JPG、PNG 或 WEBP 图片"
 msgid "读不出这张图片"
 msgstr "读不出这张图片"
 
+#. placeholder {0}: inbox.error
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "读不到收件箱：{0}"
+msgstr "读不到收件箱：{0}"
+
+#. placeholder {0}: inbox.error
+#. placeholder {1}: formatDateTime(inbox.updatedAt)
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "读不到收件箱：{0}。列表停在 {1}"
+msgstr "读不到收件箱：{0}。列表停在 {1}"
+
+#: src/analysis/RawDataView.tsx
+msgid "读数从哪来"
+msgstr "读数从哪来"
+
 #: src/panels/chart/chart-summary.ts
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
@@ -3955,6 +4689,10 @@ msgstr "资金费率"
 #: src/panels/screener/screener-model.ts
 msgid "资金费率为负的永续"
 msgstr "资金费率为负的永续"
+
+#: src/analysis/economic-calendar.ts
+msgid "起点（UTC 日）"
+msgstr "起点（UTC 日）"
 
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "起点文字"
@@ -3985,6 +4723,10 @@ msgstr "超级周期"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "趋势线"
 msgstr "趋势线"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "跌幅榜"
+msgstr "跌幅榜"
 
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "跑马灯：{name}"
@@ -4022,9 +4764,26 @@ msgstr "路标"
 msgid "跳数"
 msgstr "跳数"
 
+#: src/panels/watchlist/hot-lists.ts
+msgid "跳空"
+msgstr "跳空"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "跳空上涨榜"
+msgstr "跳空上涨榜"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "跳空下跌榜"
+msgstr "跳空下跌榜"
+
 #: src/panels/chart/DrawingSettingsDialog.tsx
+#: src/panels/kit/trace/TraceDetail.tsx
 msgid "输入"
 msgstr "输入"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "输出"
+msgstr "输出"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
@@ -4129,6 +4888,10 @@ msgstr "运行中"
 msgid "运行中，有错误"
 msgstr "运行中，有错误"
 
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "运行时间线"
+msgstr "运行时间线"
+
 #: src/panels/journal/JournalBody.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "返回交易列表"
@@ -4137,6 +4900,10 @@ msgstr "返回交易列表"
 #: src/shell/TrialBar.tsx
 msgid "还原"
 msgstr "还原"
+
+#: src/analysis/RawDataView.tsx
+msgid "还没取到"
+msgstr "还没取到"
 
 #: src/panels/journal/TripsPage.tsx
 msgid "还没有交易"
@@ -4147,9 +4914,17 @@ msgid "还没有回放账户"
 msgstr "还没有回放账户"
 
 #: src/panels/run-center/RunCenterBody.tsx
+msgid "还没有干预"
+msgstr "还没有干预"
+
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/tape/tape-summary.ts
 msgid "还没有成交"
 msgstr "还没有成交"
+
+#: src/panels/alice-reports/AliceReportsBody.tsx
+msgid "还没有报告"
+msgstr "还没有报告"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "还没有指标模板：在图上加好指标后在这里存。"
@@ -4183,6 +4958,18 @@ msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可
 msgid "这一笔的剧本"
 msgstr "这一笔的剧本"
 
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "这一轮"
+msgstr "这一轮"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "这一轮的时间线"
+msgstr "这一轮的时间线"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "这一轮还没有可画的步骤。"
+msgstr "这一轮还没有可画的步骤。"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 msgstr "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
@@ -4195,9 +4982,27 @@ msgstr "这个工作区里还没有图表，先开一张图再加。"
 msgid "这个格子放不下了"
 msgstr "这个格子放不下了"
 
+#. placeholder {0}: data.dataset
+#. placeholder {1}: data.source
+#: src/panels/watchlist/HotListBody.tsx
+msgid "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开它。"
+msgstr "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开它。"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"
 msgstr "这个浏览器不支持系统通知"
+
+#: src/analysis/economic-calendar.ts
+msgid "这个范围里没有符合条件的事件"
+msgstr "这个范围里没有符合条件的事件"
+
+#: src/workspace/PanelBoundary.tsx
+msgid "这个面板出错了"
+msgstr "这个面板出错了"
+
+#: src/analysis/RawDataView.tsx
+msgid "这份工具没有取数"
+msgstr "这份工具没有取数"
 
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
@@ -4206,6 +5011,10 @@ msgstr "这张单"
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "这张图上的数据源、指标和绘图。"
 msgstr "这张图上的数据源、指标和绘图。"
+
+#: src/panels/chart/adjust-mode.ts
+msgid "这张图的柱从逐笔建，没有复权"
+msgstr "这张图的柱从逐笔建，没有复权"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是盘口挂单的热度，不是成交"
@@ -4232,9 +5041,12 @@ msgstr "这笔为什么进、为什么出、哪里做得对、哪里可以改"
 msgid "进场"
 msgstr "进场"
 
+#: src/panels/alice-session/TurnTrace.tsx
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
 #: src/panels/journal/trips-view.ts
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
 msgid "进行中"
 msgstr "进行中"
 
@@ -4247,14 +5059,28 @@ msgstr "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续
 msgid "连上行情后显示跑马灯"
 msgstr "连上行情后显示跑马灯"
 
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "连不上 TradingView"
+msgstr "连不上 TradingView"
+
 #: src/connections/custom-sources.ts
 #: src/shell/CustomSourceEditor.tsx
 msgid "连不上本机服务"
 msgstr "连不上本机服务"
 
+#: src/panels/alice-reports/AliceReportsBody.tsx
 #: src/panels/screener/ScreenerBody.tsx
+#: src/panels/watchlist/HotListBody.tsx
 msgid "连接…"
 msgstr "连接…"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "连板"
+msgstr "连板"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "连板数"
+msgstr "连板数"
 
 #: src/ui/use-badge-names.ts
 msgid "退市风险警示"
@@ -4279,6 +5105,10 @@ msgstr "选{label}的日期"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "选「百分比」时，倍数 1 就是 1%。"
 msgstr "选「百分比」时，倍数 1 就是 1%。"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"
+msgstr "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"
 
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "选一张图片放到图中央。"
@@ -4331,9 +5161,21 @@ msgstr "重命名…"
 msgid "重命名筛选方案"
 msgstr "重命名筛选方案"
 
+#: src/workspace/PanelBoundary.tsx
+msgid "重新加载"
+msgstr "重新加载"
+
 #: src/panels/screener/ScreenerBody.tsx
 msgid "重置"
 msgstr "重置"
+
+#: src/analysis/economic-calendar.ts
+msgid "重要度"
+msgstr "重要度"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "重试"
+msgstr "重试"
 
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
@@ -4348,6 +5190,10 @@ msgstr "锁定的不能删"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "锁定的绘图不能删，先解锁"
 msgstr "锁定的绘图不能删，先解锁"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "错误"
+msgstr "错误"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -4371,6 +5217,10 @@ msgstr "锚定到窗格"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "镜像"
 msgstr "镜像"
+
+#: src/panels/kit/ask-agent.ts
+msgid "问 Agent"
+msgstr "问 Agent"
 
 #: src/panels/screener/ConditionDialog.tsx
 msgid "阈值"
@@ -4401,9 +5251,17 @@ msgstr "隐藏收藏条"
 msgid "非官方"
 msgstr "非官方"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "面板"
+msgstr "面板"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"
 msgstr "预估强平价"
+
+#: src/analysis/economic-calendar.ts
+msgid "预期"
+msgstr "预期"
 
 #: src/panels/screener/screener-menus.ts
 msgid "预设方案"
@@ -4442,6 +5300,15 @@ msgstr "风险金额"
 #: src/panels/chart/FontIconPicker.tsx
 msgid "食物与饮料"
 msgstr "食物与饮料"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "首次封板时间"
+msgstr "首次封板时间"
+
+#: src/analysis/economic-calendar.ts
+msgctxt "重要度"
+msgid "高"
+msgstr "高"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "高低柱"

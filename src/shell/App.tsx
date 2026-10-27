@@ -6,6 +6,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
+import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
 import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
 import type { ShellDialog } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
@@ -70,6 +71,17 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // 问 Agent（#786）：图表、交易表、日志在自己的键盘处理里已经带着选中的东西办过了（preventDefault），到这里的是焦点在别处的：
+      // 只打开对话面板。文字输入框里（包括对话输入框）不触发；对话框、菜单开着时也不触发。
+      if (
+        !event.defaultPrevented &&
+        isAskAgentKey(event) &&
+        !(event.target as Element | null)?.closest?.('[role="dialog"],[role="menu"]')
+      ) {
+        event.preventDefault()
+        askAgent(controller, showDialog, null)
+        return
+      }
       // WorkspaceTabs 卡：Mod+1–9 直达，Ctrl+Tab / Ctrl+Shift+Tab 循环（键在快捷键表里）。
       const action = matchHotkey(event, ['global'])
       if (action === null) return
@@ -297,7 +309,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             catalog={catalog}
             canCreate={state.workspaces.length < MAX_WORKSPACES}
             pinned={workspace.pinned}
-            onWidget={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
+            onWidget={(kind, settings) => controller.addWidget(workspaceId, focusedPane, kind, settings)}
             onPin={(kind) => controller.togglePinned(workspaceId, kind)}
             onCreate={() => {
               createTab()

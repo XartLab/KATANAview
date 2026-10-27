@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { PanelKind } from '../panels/catalog'
-import type { ActionResult, PanelAction, ShellDialog } from '../panels/kit/types'
+import { catalogSettings, type CatalogItem, type PanelKind } from '../panels/catalog'
+import type { ActionResult, PanelAction, Settings, ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
 
 // 命令搜索（#697）：Ctrl / ⌘ + K 打开，一个框里查画图工具、指标、命令、周期、设置项和面板，回车就做。
@@ -21,7 +21,7 @@ const KIND_ORDER: readonly QuickSearchKind[] = ['drawing', 'indicator', 'command
 export type QuickSearchRun =
   | { type: 'chart'; actions: readonly PanelAction[] }
   | { type: 'symbolSearch'; mode: 'switch' | 'compare' }
-  | { type: 'addPanel'; kind: PanelKind }
+  | { type: 'addPanel'; kind: PanelKind; settings?: Settings }
   | { type: 'dialog'; dialog: ShellDialog }
 
 export type QuickSearchEntry = {
@@ -42,7 +42,7 @@ export type QuickSearchEntry = {
 export type QuickSearchSources = {
   drawingTools: readonly { id: string; name: string; keys?: string }[]
   indicators: readonly { ref: string; name: string; en: string }[]
-  panels: readonly { kind: PanelKind; name: string }[]
+  panels: readonly CatalogItem[]
   timeframes: readonly (readonly [id: string, label: string])[]
   settingsPages: readonly { id: string; title: string; items: readonly { id: string; title: string }[] }[]
   /** 价格轴的几种坐标（图表设置 priceScale 的选项）。 */
@@ -166,11 +166,12 @@ export function quickSearchEntries(sources: QuickSearchSources): QuickSearchEntr
   }
   for (const panel of sources.panels)
     out.push({
-      id: `panel:${panel.kind}`,
+      // 内置分析工具的入口跟分析组件同一个 kind，id 带上工具才不重。
+      id: panel.tool ? `panel:${panel.kind}:${panel.tool}` : `panel:${panel.kind}`,
       kind: 'panel',
       title: panel.name,
       aliases: [panel.kind],
-      run: { type: 'addPanel', kind: panel.kind },
+      run: { type: 'addPanel', kind: panel.kind, settings: catalogSettings(panel) },
     })
   return out
 }
@@ -256,7 +257,7 @@ export type QuickSearchDeps = {
   chartId: string | null
   panelAction: (widgetId: string, action: PanelAction) => ActionResult
   /** 在聚焦的格子里新开一个面板；放不下是 null。 */
-  addPanel: (kind: PanelKind) => string | null
+  addPanel: (kind: PanelKind, settings?: Settings) => string | null
   openDialog: (dialog: ShellDialog) => void
 }
 
@@ -278,7 +279,7 @@ export function runQuickSearch(run: QuickSearchRun, deps: QuickSearchDeps): Acti
       deps.openDialog({ type: 'instruments', widgetId: deps.chartId, mode: run.mode })
       return { ok: true }
     case 'addPanel':
-      return deps.addPanel(run.kind) === null ? { ok: false, message: t`这个格子放不下了` } : { ok: true }
+      return deps.addPanel(run.kind, run.settings) === null ? { ok: false, message: t`这个格子放不下了` } : { ok: true }
     case 'dialog':
       deps.openDialog(run.dialog)
       return { ok: true }

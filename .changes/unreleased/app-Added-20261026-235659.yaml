@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A broken panel keeps its last good view.** When a panel crashes, it now stays on screen as it was, with a line on top saying when it stopped and why. When a dataset in an analysis tool cannot be fetched again, its table and readouts keep the last result and say so on themselves only; other readouts and panels carry on."
+time: 2026-10-26T23:56:59Z

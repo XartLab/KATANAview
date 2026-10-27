@@ -61,6 +61,12 @@ describe('命令搜索：条目', () => {
   it('id 不重复（「最近」按 id 存）', () => {
     expect(new Set(entries.map((entry) => entry.id)).size).toBe(entries.length)
   })
+
+  it('内置分析工具的入口新开的是分析组件加那份工具', () => {
+    const calendar = entries.find((entry) => entry.title === '经济日历')
+    expect(calendar?.id).toBe('panel:analysis:economic-calendar')
+    expect(calendar?.run).toMatchObject({ type: 'addPanel', kind: 'analysis', settings: { tool: 'economic-calendar' } })
+  })
 })
 
 describe('命令搜索：搜与排', () => {
@@ -190,7 +196,7 @@ describe('命令搜索：对哪张图、怎么做', () => {
     runQuickSearch(volume.run, value)
     expect(value.openDialog).toHaveBeenLastCalledWith({ type: 'settings', page: 'sound' })
     expect(runQuickSearch({ type: 'addPanel', kind: 'dom' }, value)).toEqual({ ok: true })
-    expect(value.addPanel).toHaveBeenCalledWith('dom')
+    expect(value.addPanel).toHaveBeenCalledWith('dom', undefined)
     expect(runQuickSearch({ type: 'addPanel', kind: 'full' }, value).ok).toBe(false)
   })
 })

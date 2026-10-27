@@ -60,6 +60,7 @@ import {
 } from '@katanaview/ledger'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
+import { postDraft } from '../panels/kit/ask-agent'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
@@ -624,6 +625,18 @@ export function createConsoleController(
     group: null,
     config: configForNewPanel(specFor(kind), store.state.templates[kind]),
   })
+
+  /** 新面板，再逐项套上初始设置（过面板自己的校验）；有一项不合法是 null。 */
+  const newInstanceWith = (kind: PanelKind, settings: Settings): PanelInstance | null => {
+    const spec = specFor(kind)
+    let instance = newInstance(kind)
+    for (const [key, value] of Object.entries(settings)) {
+      const config = setSetting(spec, instance.config, key, value)
+      if (typeof config === 'string') return null
+      instance = { ...instance, config }
+    }
+    return instance
+  }
 
   /** 当前工作区已有这种面板就切到它，没有就加到焦点窗格；返回面板 id，放不下是 null。 */
   const focusOrAddWidget = (kind: PanelKind): string | null => {
@@ -1455,9 +1468,11 @@ export function createConsoleController(
       log.info('workspace', `按规格搭好工作区：${workspaceName(workspaceId)}，${layout.panes.length} 格`)
       return { ok: true, ids }
     },
-    addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind): string | null => {
+    /** settings 是新面板的初始设置（目录里的内置分析工具入口用它设好工具）；有一项不合法就不加。 */
+    addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind, settings: Settings = {}): string | null => {
       if (!isPanelKind(kind)) return null
-      const instance = newInstance(kind)
+      const instance = newInstanceWith(kind, settings)
+      if (!instance) return null
       return update((current) => addPaneWidget(current, workspaceId, paneId, instance)) ? instance.id : null
     },
     /**
@@ -1483,10 +1498,24 @@ export function createConsoleController(
       }
       return ok()
     },
-    /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。 */
+    /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。结果的 id 是那个面板（报告格子接着改它的设置，#662）。 */
     showPanel: (kind: string): ActionResult => {
       if (!isPanelKind(kind)) return fail('没有这种面板')
-      return focusOrAddWidget(kind) === null ? fail('放不下：这个窗格的标签满了') : ok()
+      const id = focusOrAddWidget(kind)
+      return id === null ? fail('放不下：这个窗格的标签满了') : { ok: true, id }
+    },
+    /**
+     * 问 Agent（#786）：打开或聚焦对话面板（没有就加到焦点窗格）；有摘要文字时新开一个会话（面板的 session 设置清空，走 panelAction），
+     * 文字留在短暂通道里，等对话面板的输入框取走；没有文字只打开面板，不动它的会话。
+     */
+    askAgent: (text: string | null): ActionResult => {
+      const target = focusOrAddWidget('aliceSession')
+      if (target === null) return fail('放不下：这个窗格的标签满了')
+      if (text === null) return ok()
+      const reset = panelAction(target, { type: 'set', key: 'session', value: '' })
+      if (!reset.ok) return reset
+      postDraft(target, text)
+      return ok()
     },
     /**
      * 在一个面板旁边开一个新面板（对话里「放到工作区」用，#182）：切开那个面板的格子放在它右边；
@@ -1511,8 +1540,10 @@ export function createConsoleController(
       )
       return placed ? { ok: true, id: instance.id } : fail('放不下：格子与这个格子的标签都满了')
     },
-    replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind) =>
-      isPanelKind(kind) && update((current) => replacePaneWidget(current, workspaceId, paneId, newInstance(kind))),
+    replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind, settings: Settings = {}) => {
+      const instance = isPanelKind(kind) ? newInstanceWith(kind, settings) : null
+      return instance !== null && update((current) => replacePaneWidget(current, workspaceId, paneId, instance))
+    },
     selectWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>
       update((current) => selectPaneWidget(current, workspaceId, paneId, index)),
     closeWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>

@@ -140,7 +140,7 @@ export function QuickSearch({
     const result = runQuickSearch(entry.run, {
       chartId,
       panelAction: controller.panelAction,
-      addPanel: (kind) => controller.addWidget(workspace.id, workspace.layout.focusedPaneId, kind),
+      addPanel: (kind, settings) => controller.addWidget(workspace.id, workspace.layout.focusedPaneId, kind, settings),
       openDialog,
     })
     if (!result.ok) {

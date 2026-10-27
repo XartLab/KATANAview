@@ -20,6 +20,7 @@ export const HOTKEY_CATEGORIES = {
   dom: '市场深度',
   heatmap: '热力图',
   table: '表格',
+  agent: 'Agent',
   request: 'Agent 提问卡',
 } as const
 export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
@@ -27,6 +28,8 @@ export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
 /** 作用范围：哪里按这个键才算数。global 是整个窗口；其余是对应那一类面板获得焦点时。 */
 export const HOTKEY_SCOPES = {
   global: '全局',
+  /** 当前聚焦的面板（图表、表格、日志各自取自己选中的东西）；焦点在文字输入框里时不算（不打断打字）。 */
+  panel: '当前聚焦的面板',
   chart: '图表面板',
   table: '表格面板',
   watchlist: '自选面板',
@@ -78,6 +81,10 @@ export const HOTKEYS = [
   // 打开「设置 › 快捷键」页（#698）：照 TradingView 的 Ctrl+/ 打开 Keyboard shortcuts，但不另做列表窗，直接落在我们已有的快捷键页（可搜、可改键）。
   // 图上的裸 `/`（chart.indicators）不带修饰键，两者按键事件不同，互不抢。
   { id: 'app.shortcuts', name: '快捷键列表', category: 'global', scope: 'global', keys: ['Mod+/'] },
+
+  // 问 Agent（#786）：把当前聚焦的面板里选中的东西（图表十字光标下那根、表格选中的行、日志选中的行）写成一段话放进 Agent 对话的输入框，不自动发送。
+  // 照 Cursor 的 Add to chat（Ctrl+L）、VS Code Copilot 的 Ask：选中一段，一个快捷键或右键就带进对话。Ctrl+I 是用户 2026-10-27 在 #786 里定的。
+  { id: 'agent.ask', name: '问 Agent', category: 'agent', scope: 'panel', keys: ['Mod+I'] },
 
   // 图表：视图
   // 撤销、重做（#696，照 TradingView 的 Ctrl+Z / Ctrl+Y；Ctrl+Shift+Z 是很多编辑器的重做，一并认）

@@ -1,0 +1,31 @@
+{
+  "data": {
+    "asOf": "Mon, Oct 26, 2026",
+    "headers": {
+      "gmt": "Time",
+      "country": "Country",
+      "eventName": "Event",
+      "actual": "Actual",
+      "consensus": "Consensus",
+      "previous": "Previous",
+      "description": "Description"
+    },
+    "rows": [
+      {
+        "gmt": "All Day",
+        "country": "Russia",
+        "eventName": "Russia - Non Trading Day",
+        "actual": " ",
+        "consensus": " ",
+        "previous": " ",
+        "description": ""
+      }
+    ]
+  },
+  "message": null,
+  "status": {
+    "rCode": 200,
+    "bCodeMessage": null,
+    "developerMessage": null
+  }
+}

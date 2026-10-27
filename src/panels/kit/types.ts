@@ -25,6 +25,8 @@ type FieldBase = {
   /** 名称下面一行灰字：只写一句用户用得上的话（长的开发笔记放 tip，悬停才看得到）。 */
   hint?: string
   sync?: 'interval'
+  /** 只在面板品种的数据源声明了这项能力时出现（例：复权，#460）；没有就不在设置页里画它，存着的值也不生效（由面板自己按能力取）。 */
+  needs?: 'adjust'
   /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
   pref?: 'oneTap'
   /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。目前数字项与开关项认。 */
@@ -333,6 +335,11 @@ export type PanelSpec = {
   indicatorLayers?: (ref: string) => boolean
   /** 这类面板认得的绘图工具 id（面板动作 drawingTool 用它校验）；省略是没有绘图工具。 */
   drawingTools?: (id: string) => boolean
+  /**
+   * 设置项现在改了也不生效时的原因（例：图表的柱从逐笔建时「复权」没用，#460）：设置页把这一项灰掉，名称下面写原因；能改是 null。
+   * 现在只有下拉（enum）会灰，别的类型用到再接。
+   */
+  fieldBlocked?: (key: string, ctx: PanelContext) => string | null
   /** 图层的参数表；返回字符串表示这个图层没有可调参数的原因。 */
   layerInputs?: (layer: Layer) => readonly LayerInput[] | string
   /**
