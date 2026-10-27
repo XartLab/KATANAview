@@ -19,6 +19,12 @@ describe('PR 改没改界面', () => {
     expect(touchesUi(['scripts/ci/annotate.sh'])).toBe(true)
   })
 
+  it('e2e 入口与测试服务插件这类散在 scripts/ 下的文件：改了界面', () => {
+    expect(touchesUi(['scripts/e2e.mjs'])).toBe(true)
+    expect(touchesUi(['scripts/e2e-route.mjs'])).toBe(true)
+    expect(touchesUi(['scripts/service-handoff-plugin.ts'])).toBe(true)
+  })
+
   it('读不到改动列表：按改了界面算', () => {
     expect(touchesUi([])).toBe(true)
   })

@@ -6,25 +6,13 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-// 会影响浏览器里看到的东西、或影响浏览器测试本身的路径。
-const UI = [
-  /^src\//,
-  /^packages\//,
-  /^e2e\//,
-  /^public\//,
-  /^design\/tokens\.json$/,
-  /^pnpm-lock\.yaml$/,
-  /^package\.json$/,
-  /^vite\.config\.ts$/,
-  /^playwright\.config\./,
-  /^index\.html$/,
-  /^scripts\/ci\//,
-  /^\.github\/workflows\/ci\.yml$/,
-]
+// 反过来列：只有确定不影响浏览器测试的路径才算「没改界面」，其余一律算改了。
+// 列「改了界面」的路径容易漏（e2e 入口脚本、测试服务插件散在 scripts/ 下，#1387 审查），漏了就会该跑的不跑。
+const NOT_UI = [/^docs\//, /\.md$/, /^\.changes\//, /^\.claude\//, /^LICENSE$/]
 
 export function touchesUi(files) {
   if (files.length === 0) return true
-  return files.some((file) => UI.some((pattern) => pattern.test(file)))
+  return files.some((file) => !NOT_UI.some((pattern) => pattern.test(file)))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
