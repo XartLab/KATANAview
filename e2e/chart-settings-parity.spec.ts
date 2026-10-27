@@ -176,12 +176,12 @@ test('chart-status-line-indicator-parts', async ({ page }) => {
 })
 
 test('chart-status-line-market-status', async ({ page }) => {
-  // 开市状态：默认不写；打开后，7×24 的品种（模拟市场）在数据源连着时写「开市」，绿点加字；进回放（走的是历史）就不写。
+  // 开市状态：默认不写；打开后，7×24 的品种（模拟市场）在数据源连着时写「开盘」，绿点加字（#700 起按交易所时段写开盘、集合竞价、午休等，A 股见 chart-market-status.spec.ts）；进回放（走的是历史）就不写。
   await openChart(page)
   await expect(page.locator('.kc-legend-market')).toHaveCount(0)
   await change(page, { legendMarketStatus: true })
   const market = page.locator('.kc-legend-market')
-  await expect(market).toHaveText('开市')
+  await expect(market).toHaveText('开盘')
   const look = await market.evaluate((element) => {
     const box = element.getBoundingClientRect()
     return { width: box.width, height: box.height, color: getComputedStyle(element).color }
@@ -282,7 +282,7 @@ test('chart-status-line-settings-page', async ({ page }) => {
     await expect(section.getByRole('switch', { name })).toBeVisible()
   await expect(section.getByText('比昨天收盘的涨跌')).toHaveCount(0)
   await section.getByRole('switch', { name: '开市状态' }).click()
-  await expect(page.locator('.kc-legend-market')).toHaveText('开市')
+  await expect(page.locator('.kc-legend-market')).toHaveText('开盘')
 })
 
 test('chart-symbol-label-dropdown', async ({ page }) => {

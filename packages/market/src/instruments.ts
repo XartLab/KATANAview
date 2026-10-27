@@ -38,6 +38,13 @@ export type Instrument = {
   listedOn?: string
   /** 数据源按品种覆盖的规则（跟踪 20% 品种的 ETF、T+0 的基金、可转债首日等），叠在最后。 */
   rules?: RulesPatch
+  /**
+   * 合约乘数（一手 / 一张合约值多少个基础单位，照 TradingView LibrarySymbolInfo 的 pointvalue 一类，原页待核对）：数据源给得了才填，
+   * 没有就是不知道（品种信息窗写「未知」，不按品种类别猜）。
+   */
+  contractMultiplier?: number
+  /** 行情延迟多少秒（照 TradingView LibrarySymbolInfo 的 delay，原页待核对）：数据源声明是延迟行情时才填；没有就是没声明（不当成实时，也不当成延迟）。 */
+  delaySeconds?: number
 }
 
 /**

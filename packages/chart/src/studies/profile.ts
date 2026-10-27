@@ -127,6 +127,67 @@ export function valueArea(
   return { low, high }
 }
 
+/** 动态 POC 与价值区：bars[from..to] 每根收完时的 POC、价值区最高最低行（都是那一行的起价），没有成交的柱之前是 NaN。 */
+export type DevelopingLevels = { poc: Float64Array; high: Float64Array; low: Float64Array }
+
+/**
+ * 动态 POC（Developing POC）与动态价值区（Developing VA）：照 TradingView「Developing POC：显示 POC 在时段里怎么移动」
+ * 「Developing VA：显示价值区在时段里怎么变」（https://www.tradingview.com/support/solutions/43000502040-volume-profile/，
+ * 2026-10-26 读）。第 k 个是 bars[from..from+k] 合成的分布的 POC 与价值区，POC、价值区的算法跟整段分布同一套（pocIndex、valueArea），
+ * 所以最后一根的值就是整段分布的 POC 与价值区。行按整段的 group 分（不随已走的那一截重分行）：帮助页没说动态线用哪种分法，待核对。
+ * 一根一根往上加（行按价格升序插入），不每根重算整段。
+ */
+export function developingLevels(
+  bars: readonly Bar[],
+  from: number,
+  to: number,
+  tick: number,
+  group: number,
+  share: number,
+): DevelopingLevels {
+  const start = Math.max(0, from)
+  const end = Math.min(bars.length - 1, to)
+  const count = Math.max(0, end - start + 1)
+  const out: DevelopingLevels = {
+    poc: new Float64Array(count).fill(NaN),
+    high: new Float64Array(count).fill(NaN),
+    low: new Float64Array(count).fill(NaN),
+  }
+  const { stride, volume: V } = PRICE_VOLUME
+  const inverse = 1 / tick
+  const places = Math.max(0, -Math.floor(Math.log10(tick) - 1e-9)) + 2
+  const price = (key: number) => Number((key * group * tick).toFixed(places))
+  const keys: number[] = []
+  const volume: number[] = []
+  const add = (key: number, amount: number) => {
+    let lo = 0
+    let hi = keys.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (keys[mid] < key) lo = mid + 1
+      else hi = mid
+    }
+    if (keys[lo] === key) volume[lo] += amount
+    else {
+      keys.splice(lo, 0, key)
+      volume.splice(lo, 0, amount)
+    }
+  }
+  for (let index = start; index <= end; index++) {
+    const levels = bars[index].priceVolumes
+    if (levels)
+      for (let at = 0; at < levels.length; at += stride)
+        add(Math.floor(Math.round(levels[at] * inverse) / group), levels[at + V])
+    const poc = pocIndex(volume)
+    const area = valueArea(volume, share)
+    if (poc < 0 || !area) continue
+    out.poc[index - start] = price(keys[poc])
+    out.high[index - start] = price(keys[area.high])
+    out.low[index - start] = price(keys[area.low])
+  }
+  return out
+}
+
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR

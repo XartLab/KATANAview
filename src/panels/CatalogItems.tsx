@@ -2,7 +2,8 @@
 import { Menu } from '@base-ui/react/menu'
 import { Pin } from 'lucide-react'
 import type { Settings } from './kit/types'
-import { catalogSettings, type CatalogEntry, type PanelKind } from './catalog'
+import { type CatalogEntry, type PanelKind } from './catalog'
+import { catalogSettings } from './catalog-settings'
 import { isBuilt } from './registry'
 
 /** 新面板目录 → 菜单项。「+ → 新面板」、空格子「选择一个面板」、右键「替换面板」共用。 */
