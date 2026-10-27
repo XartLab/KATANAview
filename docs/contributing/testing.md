@@ -61,7 +61,7 @@
   订单簿对齐是纯状态机，`book-sync.test.ts` 用真实快照与差量回放，另外造缺口与过旧的快照；服务级的整条路见 `binance/service.test.ts`；浏览器里 `e2e/binance.spec.ts` 起服务进程指向假币安（环境变量 `KATANA_BINANCE`），共用的 e2e 服务设成 `off`，不碰外网。
   **真连接**测不了，由人在自己电脑上验证（步骤写在 PR 里）。
 - 要走完整界面（菜单、路由、跳到别的页面）：整个应用组的 webServer 起整个应用的开发服务器（根目录的 vite 配置，端口 `E2E_APP_PORT`，默认页面端口加二），不连本机服务；
-  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），并把文件加进 `e2e/app-specs.ts`（不加，`scripts/e2e-groups.test.ts` 会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 学习 › 训练场，#395）。
+  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），文件会被自动归进整个应用组（`e2e/app-specs.ts` 扫 spec 算出，不用手写名单；要在 `scripts/e2e-groups.test.ts` 的期望名单里加一行，不加会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 学习 › 训练场，#395）。
 - 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.agent` 是测试台连好的 Agent 句柄，每项资源开到最宽；`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录和待确认）；
   每个用例是全新的浏览器上下文，刷新页面验证真的存进了库里，开两个标签页验证互相通知。例子：`e2e/ledger.spec.ts`。
 - 基线跟图表包一样在 Playwright 官方镜像里生成：开 PR 后给它打上 `update-screenshots` 标签，工作流在镜像里分 4 片并行重生成基线，
@@ -72,7 +72,7 @@
 
 `pnpm test:e2e` 是 `scripts/e2e.mjs`，依次跑三组：图表包、面板、整个应用（#1171）。面板和整个应用是同一份 `playwright.config.ts`，用环境变量 `E2E_GROUP`（`panel` / `app`）选组，
 每组只起自己要的开发服务器：面板组起面板测试页的 vite 和本机服务；整个应用组起整个应用的 vite 和本机服务。两个 vite 各占约 2GB，同时起会把 6GB 内存的机器撑爆（chrome 渲染进程被杀，`page.goto: Page crashed`）。
-分组名单在 `e2e/app-specs.ts`：引用了 `APP_ORIGIN` / `APP_PORT` 的 spec 属于整个应用组，其余属于面板组；`scripts/e2e-groups.test.ts` 保证名单与实际引用一致，新写要走完整界面的 spec 时把它加进名单。
+分组名单由 `e2e/app-specs.ts` 从 spec 本身算出：直接或经共用夹具间接引用 `APP_ORIGIN` / `APP_PORT` 的 spec 属于整个应用组，其余属于面板组；`scripts/e2e-groups.test.ts` 拿算出来的结果核对一份写死的期望，新写要走完整界面的 spec 时只在期望里加一行。
 `a11y-regression`、`text-contrast` 里各有一组「面板测试台」用例要用面板测试页：它们留在面板组（面板组多一个 `dpr-1-harness` 项目只跑这两组），整个应用组跳过。
 直接 `playwright test`（不设 `E2E_GROUP`）三个服务全起，只适合临时跑一两个 spec，全量别这样跑。
 
