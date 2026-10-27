@@ -46,11 +46,12 @@ jobs:
         with:
           # PR 上检出 PR 的分支本身（不是合并提交），保证基线是在这个分支的代码上生成的。
           ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
-      # v6 的 dest 默认是 ~/setup-pnpm；改用 job 临时目录，避免容器与宿主共写 home（#1348）。
-      # 来源：https://github.com/pnpm/action-setup/blob/v6/action.yml（2026-10-27 读取）。
+      # runner.temp 会复用且可能清理失败；dest 隔离仓库、run、attempt、job 与矩阵项，避免删到前一 job 的残留（#1348）。
+      # 来源：https://github.com/pnpm/action-setup/blob/0977fd99725f1db4007ccb2928dbb4e90d06cc86/src/install-pnpm/run.ts（先 rm dest）。
+      # 上下文：https://docs.github.com/en/actions/reference/workflows-and-actions/contexts（2026-10-27 读取）。
       - uses: pnpm/action-setup@v6
         with:
-          dest: ${{ runner.temp }}/setup-pnpm
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
