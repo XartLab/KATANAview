@@ -37,6 +37,7 @@ import { goToDateEntry, NO_DATA } from './context-menu'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { DrawingSettingsDialog } from './DrawingSettingsDialog'
 import { GoToDateDialog } from './GoToDateDialog'
+import { SymbolInfoDialog } from './SymbolInfoDialog'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTreeDialog'
@@ -1479,6 +1480,7 @@ export const chartSpec: PanelSpec = {
       : (indicatorDef(layer.ref)?.name ?? layerDef(layer)?.title ?? layer.ref),
   layerColor,
   indicatorLayers: (ref) => ref !== COMPARE_REF,
+  drawingTools: (id) => ALL_DRAWING_TOOLS.some((tool) => tool.id === id),
   layerInputs: (layer) => (layer.ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(layer)),
   fieldBlocked: (key, ctx) => (key === 'adjust' ? adjustBlocked(ctx.settings, ctx.instance.config.layers) : null),
   // 颜色按这是第几个比较品种从系列色里取，取 CSS 里的值存下（设置里看到的就是图上的）。
@@ -1496,6 +1498,7 @@ export const chartSpec: PanelSpec = {
     objects: ObjectTreeDialog,
     drawingSettings: DrawingSettingsDialog,
     goToDate: GoToDateDialog,
+    symbolInfo: SymbolInfoDialog,
     replayDate: ReplayDateDialog,
     replayTemplates: ReplayTemplatesDialog,
     symbolNote: SymbolNoteDialog,

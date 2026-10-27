@@ -16,11 +16,11 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 52 | 53 | 32 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 12 | 3 | 17 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 50 | 18 | 17 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 57 | 16 | 12 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 21 | 13 | 3 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **376** | **143** | **190** | **115** | **2** |
+| **合计** | **826** | **383** | **141** | **185** | **115** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -677,7 +677,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 12 | Status line → Title | 标题（库：Description / Ticker / Ticker and description） | 有 | 设置 › 状态栏「标题」：代码 / 描述 / 代码加描述；描述写「基础币 / 计价币 产品类型」（我们没有品种的全名，不编） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 13 | Status line → Chart values | 显示 OHLC 等数值 | 有 | 图例：开高低收、涨跌、量；设置 › 状态栏「开高低收」「柱的涨跌」「成交量」逐项开关 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 14 | Status line → Last day change values | 显示当日涨跌（库：Trading Platform 才有） | 部分 | 设置 › 状态栏「最后一天变化值」（TradingView 的名字，2026-10-15 在 cn.tradingview.com 实测；默认关）：图例多一项「日涨跌」，现价对昨收的涨跌与百分比；昨天按 UTC 0:00 切，等 #193 的交易所日历再改 | [#870] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
-| 15 | Status line → Additional toggles | 其他开关（帮助中心只写 "Additional toggles"，具体项见 未核实） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、最后一天变化值、成交量、开市状态、买 / 卖按钮、指标名 / 指标参数 / 指标值、指标背景（带不透明度）；名字与项目照 2026-10-15 在 cn.tradingview.com 对设置的实测（#294 评论），那次读到的勾选是账户当前值不是出厂默认，所以默认值待核对（开市状态、指标背景默认关，不透明度默认 50%，滑条 0–100%）；开市状态只对 7×24 的品种在数据源连着时写「开市」（品种时段规则等 #193），图标的样子与位置待核对；买 / 卖按钮管回放交易时图例下面那一条 | [#870] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 15 | Status line → Additional toggles | 其他开关（帮助中心只写 "Additional toggles"，具体项见 未核实） | 部分 | 设置 › 状态栏逐项开关：开高低收、柱的涨跌、最后一天变化值、成交量、开市状态、买 / 卖按钮、指标名 / 指标参数 / 指标值、指标背景（带不透明度）；名字与项目照 2026-10-15 在 cn.tradingview.com 对设置的实测（#294 评论），那次读到的勾选是账户当前值不是出厂默认，所以默认值待核对（开市状态、指标背景默认关，不透明度默认 50%，滑条 0–100%）；开市状态在数据源连着时按交易所时段写开盘 / 集合竞价 / 午休 / 盘后 / 休市（#700），图标的样子与位置待核对；买 / 卖按钮管回放交易时图例下面那一条 | [#870] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 16 | Status line on all charts | 布局内所有图都显示状态行 | 有 | 每个图表面板都有图例，不用开 | — | https://www.tradingview.com/support/solutions/43000665052-how-to-enable-status-line-on-all-charts-in-layout/ |
 | 17 | Scales and lines → Currency and Unit | 币种与单位显示 | 没有 | — | [#871] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 18 | Scales and lines → Scales mode | 坐标模式 | 有 | 设置 › 价格轴「价格轴」四种：常规 / 对数 / 百分比 / 以 100 为基准（比例菜单同） | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
@@ -797,7 +797,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 24 | Export chart data | 导出图表数据（导出 CSV） | 有 | 图上右键菜单「导出图表数据」：已载入的全部柱 + 看得见的指标的线，时间 ISO 8601 带时区；没有导出窗，不能选 UNIX 时间戳 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 25 | Open layout / Recently used | 打开布局/最近使用 | 有 | 菜单 › 工作区 › 工作区管理：列表、最近打开、加载 | — | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 26 | Multi-chart layout (Select layout) | 多图布局（每屏最多 16 张图） | 有 | 工作区分格，一个工作区最多 16 格（model.ts MAX_PANES） | — | https://www.tradingview.com/features/ |
-| 27 | Layout grid patterns | 多图排列方式（2023 年新增 12 种（最多 9 图：一行、一列或 3×3）；后来又新增 12 种（4、5 图共 10 种，7 图 2 种，6、9、12 图各 1 种）；每个标签页超过 8 张图需要 Expert 及以上套餐） | 部分 | 自由左右 / 上下拆分、拖面板停靠；没有预设网格 | [#706] | https://www.tradingview.com/blog/en/more-chart-layout-options-52228/ |
+| 27 | Layout grid patterns | 多图排列方式（2023 年新增 12 种（最多 9 图：一行、一列或 3×3）；后来又新增 12 种（4、5 图共 10 种，7 图 2 种，6、9、12 图各 1 种）；每个标签页超过 8 张图需要 Expert 及以上套餐） | 有 | 顶栏「布局」菜单：1–9 图共 36 种预设（照 2024-06 博客截图里的菜单，含那一批新增的 1–9 图 10 种），选了就把图表那块按预设分格，空格放空图（split-tree.ts LAYOUT_PRESETS）；另外仍能自由拆分、拖面板停靠。10 图以上与 2025-05 新增的 12 种没做 | [#706] | https://www.tradingview.com/blog/en/more-chart-layout-options-52228/ |
 | 28 | Resize charts in layout | 调整各图大小 | 有 | 拖分隔条调大小，双击恢复 | — | https://www.tradingview.com/support/solutions/43000629993-i-would-like-to-resize-the-charts-of-my-layout/ |
 | 29 | Sync in layout: Symbol | 同步品种 | 有 | 联动组 A–D：同组换品种一起换（model.ts setWidgetSymbol） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
 | 30 | Sync in layout: Interval | 同步周期 | 有 | 联动组菜单「组内同步：周期」（store.ts syncPeers） | — | https://www.tradingview.com/support/solutions/43000629992-how-to-sync-the-charts-of-my-layout/ |
@@ -806,8 +806,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 33 | Sync in layout: Date range | 同步可见区间（只支持按时间的图表类型（Bars、Candles、Hollow candles、Line、Area、Baseline、Heikin Ashi）） | 有 | 同一个「组内同步：时间」开关：同组的图可见时间范围对齐；另一张图的间距到了上限放不下时尽量接近 | — | https://www.tradingview.com/blog/en/date-range-synchronization-31642/ |
 | 34 | Sync selected charts (emoji groups) | 分组同步（状态行或系列右键菜单的同步图标里选 emoji，同 emoji 的图按 Symbol/Interval 同步） | 有 | 联动组 A–D 就是分组同步（品种；周期按工作区开关） | — | https://www.tradingview.com/support/solutions/43000761094-how-to-sync-selected-charts/ |
 | 35 | Same symbol on different timeframes | 同品种多周期 | 有 | 开几个图表面板各设周期，同一联动组共享品种 | — | https://www.tradingview.com/support/solutions/43000762821-how-to-display-the-same-symbol-at-different-time-frames/ |
-| 36 | Switch active chart | 切换当前图（Shift+Tab 切到上一张图） | 部分 | 点哪格哪格成当前；没有 Shift+Tab | [#706] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
-| 37 | Quick search | 命令搜索（Ctrl/Cmd+K；查找画图工具、命令（add/insert/change/open）、设置、品种数据；有最近搜索） | 没有 | — | [#697] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
+| 36 | Switch active chart | 切换当前图（Shift+Tab 切到上一张图） | 有 | 点哪格哪格成当前；焦点在绘图区上时 Shift+Tab 切上一张、Tab 切下一张（到头不拦，WorkspaceCanvas.tsx） | [#706] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
+| 37 | Quick search | 命令搜索（Ctrl/Cmd+K；查找画图工具、命令（add/insert/change/open）、设置、品种数据；有最近搜索） | 有 | Ctrl/⌘+K 打开（快捷键表 `quickSearch.open`，可改键）：一个框搜画图工具、指标、命令（切换品种、添加比较品种、图表设置）、周期、价格轴、设置窗的各项与新开面板；中文名与英文原名都能搜，回车或点一下就做（图表的改动走 panelAction），空框列「最近」与全部命令。没有品种数据那一类（换品种走品种搜索） | [#697] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
 | 38 | Settings (gear) | 设置入口（见第 4 节） | 有 | 工具条齿轮、? 键、右键「设置…」 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 39 | Take a snapshot | 截图（相机按钮；Alt+S） | 有 | 工具条「截图」存 PNG（快捷键 Ctrl+Shift+S） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 40 | Snapshot: save image | 下载图片 | 有 | 截图直接下载 PNG（LiveChart.tsx saveScreenshot） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
@@ -830,7 +830,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 57 | Shortcut: Alt+W | 加入自选 | 没有 | Alt+W 被我们分给了绘图「锚定 VWAP」（drawings.ts），跟 TV 冲突 | [#698] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 58 | Shortcut: / | 打开指标对话框 | 有 | / 打开指标库 | — | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 | 59 | Shortcut: Ctrl+Alt+H | 隐藏全部画图 | 部分 | 我们的 Ctrl+Alt+H 是「全部隐藏」（绘图加指标），TV 只隐藏绘图 | [#698] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
-| 60 | Shortcut: Ctrl+K | 命令搜索 | 没有 | — | [#697] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
+| 60 | Shortcut: Ctrl+K | 命令搜索 | 有 | Ctrl/⌘+K 打开命令搜索，再按一次关上；在 设置 › 快捷键 的「全局」里能改键 | [#697] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
 | 61 | Shortcut: Ctrl+S | 保存布局 | 没有 | 工作区改动自动存，没有 Ctrl+S | [#884] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 62 | Shortcut: Shift+↓ / Shift+→ | 回放：播放/暂停、前进一根 | 有 | `chart.replayPlay` / `chart.replayStep`（热键表，图表范围；没开回放时不拦） | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 63 | Shortcut: Space (watchlist) | 空格切到自选列表下一个（来源原话：用空格依次查看自选里的图） | 部分 | 自选里上下键换联动图的品种；没有空格 | [#884] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
@@ -857,9 +857,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 84 | Alert lines on chart | 图上的警报线（颜色可设；可只显示生效中的） | 有 | 告警画成虚线，通道上下沿各一条，可拖改价、双击编辑（alert-lines.ts）；颜色、只画生效的在设置 › 告警（#535） | [#162] | https://www.tradingview.com/support/solutions/43000707656-how-can-i-change-the-color-of-the-alert-price-line/ |
 | 85 | Manage alerts | 警报管理器（右侧面板，含触发日志） | 有 | 告警面板：状态筛选、停止 / 恢复 / 编辑 / 删除、触发记录页 | — | https://www.tradingview.com/support/solutions/43000595311-manage-alerts/ |
 | 86 | Chart events | 图表事件（观点、分红、拆股、财报、新闻，见第 4 节 Events） | 等后端 | 没有；要事件数据 | [#173] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 87 | Symbol info dialog | 品种信息（库 action `showSymbolInfoDialog`） | 没有 | — | [#700] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
-| 88 | Market status indicator | 市场状态图标（库：状态行显示开盘/收盘等状态） | 没有 | 图上状态牌只报加载、断线，没有开收盘状态（加密 24/7） | [#700] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
-| 89 | Delayed data marker | 延迟数据标记（库：状态行显示 "Data is delayed" 和 D 图标） | 没有 | — | [#700] | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
+| 87 | Symbol info dialog | 品种信息（库 action `showSymbolInfoDialog`） | 有 | 图例品种行的 i 按钮与图上右键「品种信息…」打开：代码、名称、交易所、类型、最小变动价位、合约乘数、交易时段、时区、数据源；数据源没给的写「未知」（SymbolInfoDialog.tsx、symbol-info.ts，#700） | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Chart |
+| 88 | Market status indicator | 市场状态图标（库：状态行显示开盘/收盘等状态） | 有 | 设置 › 状态栏「开市状态」：图例周期后写开盘 / 集合竞价 / 午休 / 盘后 / 休市，按交易所时段与休市日历算（市场包 marketStatusOf，#700）；加密货币一直开盘；没有时段规则的交易所不写；图标样子与默认开关待核对 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
+| 89 | Delayed data marker | 延迟数据标记（库：状态行显示 "Data is delayed" 和 D 图标） | 有 | 数据源随品种声明延迟（Instrument.delaySeconds）时图例写「延迟 N 分钟」，没声明不写；没有 D 图标，直接写字（#700）；现有数据源都没声明延迟 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 90 | Change interval from status line | 在状态行改周期（库 `legend_inplace_edit`） | 有 | 图例上品种后面的周期是按钮（悬停淡底色），点开工具条同一块周期面板，锚在图例上；选一行图例与工具条按钮一起变。不挂工具条、周期按钮进了 ⋮ 时也能点；Tab 到、Enter / Space 打开、Esc 关后焦点回到它。悬停的样子没有 TradingView 的实测，待核对 | — | https://www.tradingview.com/charting-library-docs/latest/ui_elements/Legend |
 | 91 | Shortcut: Alt+F / H / C | 画线快捷键（斐波回撤、水平线、十字线（Mac 用 ⌥）） | 有 | Alt+F、Alt+H、Alt+C 拿起斐波那契回撤、水平线、十字线，在图上点完画出来（e2e 断言画布像素与对象树） | — | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 
@@ -966,7 +966,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 3 | Trailing stop | 移动止损单 | 没有 | — | [#843] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 4 | Order brackets | 止盈止损括号单 | 部分 | 下单面板的「出场」：止盈、止损各一个开关，按价格填，写出到了赚 / 亏多少和盈亏比 R，随入场单进 Gateway（入场成交后挂出、二选一成交）；只有回放账户；按跳数、百分比填和多级止盈没有 | [#387] | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
 | 5 | Buy/Sell buttons beside the legend | 图例旁的买卖按钮 | 有 | 图表交易条 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 6 | Orders and positions on chart | 图上订单线、持仓线、盈亏 | 有 | 图上订单线、持仓线、成交箭头：回放交易时画回放账户的，能拖、能 ✕；平时画台账里各账户的成交箭头，以及持仓线、挂单线（只读，#716） | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 6 | Orders and positions on chart | 图上订单线、持仓线、盈亏 | 有 | 图上订单线、持仓线、成交箭头 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 7 | Bid/ask price lines | 买一卖一价线 | 有 | 图表买卖价线 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 8 | DOM order placement | 在深度表里下单 | 没有 | 「市场深度」面板只看不下单 | [#899] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 9 | Broker integrations | 券商接入 | 部分 | OKX 模拟盘；A 股与期货券商排在后面（产品稿「待定」第 5 条） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |

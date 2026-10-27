@@ -12,6 +12,8 @@ import {
 } from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
 import type { DatasetProvider, DataSource } from '../connections/sources'
+import { withCalendarWindow } from './calendar-window'
+import { displayZone, subscribeDisplayZone } from '../time/current'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'
 import type { FetchRegistry } from './fetching'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
@@ -392,7 +394,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
     (args, _context, abort) => {
       const out = pending<QueryResult | Unavailable>()
       const dataset = text(args.dataset)
-      const provider = dataset ? env.dataset(dataset) : null
+      const found = dataset ? env.dataset(dataset) : null
+      const provider = found && withCalendarWindow(dataset, found, displayZone, Date.now)
       const params = (
         typeof args.params === 'object' && args.params !== null && !Array.isArray(args.params) ? args.params : {}
       ) as Record<string, unknown>
@@ -445,9 +448,19 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             again()
           })
       }
+      // 经济日历按显示时区裁范围（calendar-window.ts）：时区换了就按新的重取。
+      const unfollow =
+        provider !== found
+          ? subscribeDisplayZone(() => {
+              if (controller.signal.aborted) return
+              clearTimeout(timer)
+              load()
+            })
+          : undefined
       abort?.addEventListener(
         'abort',
         () => {
+          unfollow?.()
           clearTimeout(timer)
           controller.abort()
         },

@@ -441,6 +441,47 @@
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);
 }
+/* 顶栏「布局」（#706）：按钮跟「新建」同一个样子；菜单照 TradingView 的 Layout setup，一行一个图数，左边图数、右边几种排法的小图标。 */
+.kc-layout-trigger {
+  margin-left: 2px;
+}
+.kc-layout-menu {
+  padding: 4px;
+}
+.kc-layout-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+}
+.kc-layout-row + .kc-layout-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.kc-layout-count {
+  flex: 0 0 18px;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-layout-item {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--ink-300);
+  cursor: pointer;
+  outline: none;
+}
+.kc-layout-item[data-highlighted] {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-100);
+}
+.kc-layout-icon rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
 .kc-pinned-tools {
   display: flex;
   align-items: center;
@@ -1328,4 +1369,67 @@
   border-radius: 8px;
   color: var(--signal-amber);
   font: var(--text-micro) var(--font-sans);
+}
+/* 读过外部内容才先问的原因（#713）：试穿条与待确认卡片上，用试穿的琥珀色。 */
+.kc-external-reason {
+  color: var(--signal-amber);
+}
+.kc-trial-bar p.kc-external-reason {
+  flex: 0 1 auto;
+}
+
+/* 命令搜索（#697）：外框沿用指标库的浮层搜索（.kc-ib，照 OpenMarket）；行比指标库矮（一行一条，40 高 · 圆角 8），
+   行首是类别图标（画图工具用它在绘图栏里的图标），行尾是快捷键键帽与类别。选中行的底色跟指标库一样是 5% 白。 */
+.kc-qs .kc-ib-card {
+  max-height: min(460px, 60dvh);
+}
+.kc-qs-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.kc-qs-row[aria-selected='true'] {
+  background: rgba(255, 255, 255, 0.05);
+}
+.kc-qs-row > svg.lucide {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-300);
+}
+.kc-qs-row[aria-selected='true'] > svg.lucide {
+  color: var(--ink-100);
+}
+/* 选中行的 5% 白底上 ink-300 对比度不到 4.5:1（axe 量过），灰字提一档到 ink-200。 */
+.kc-qs-row[aria-selected='true'] :is(.kc-qs-main small, .kc-qs-kind) {
+  color: var(--ink-200);
+}
+.kc-qs-main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.kc-qs-main b {
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.kc-qs-main small {
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+}
+.kc-qs-kind {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
 }
