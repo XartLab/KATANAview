@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**My stuff: everything you have made, in one place.** A new *My stuff* item in the main menu opens a dialog with three tabs: your saved indicator scripts, your chart templates and your workspaces. From any row you can open it (a script is added to the current chart, a template is applied to the current chart, a workspace is switched to), rename it or delete it; after a delete a *Deleted · Undo* bar puts it back exactly as it was."
+time: 2026-10-26T19:17:24Z

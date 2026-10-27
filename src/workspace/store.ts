@@ -107,6 +107,7 @@ import {
   closePane,
   closePaneWidget,
   closeWorkspace,
+  restoreWorkspace,
   clonePaneWidget,
   copyPaneToWorkspace,
   decodeWorkspaceState,
@@ -1210,6 +1211,12 @@ export function createConsoleController(
       locks.release(id)
       log.info('workspace', `删除工作区：${name}`)
       return next.activeWorkspaceId
+    },
+    /** 撤销删除工作区（#724）：原样放回第 index 位；放不回（同 id 已在、满了）返回 false。 */
+    restoreWorkspace: (workspace: ConsoleWorkspace, index: number): boolean => {
+      const restored = update((current) => restoreWorkspace(current, workspace, index))
+      if (restored) log.info('workspace', `恢复工作区：${workspace.name}`)
+      return restored
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
     setMarket: (id: string, market: MarketScope) => update((current) => setWorkspaceMarket(current, id, market)),
