@@ -53,3 +53,21 @@ test('首屏有账户、运行中心、持仓与订单页签、图表，左边�
   await box(main.getByRole('region', { name: /^订单/ }))
   await expect(main.getByRole('region', { name: /^(智能磁带|市场统计|市场深度)/ })).toHaveCount(0)
 })
+
+test('首屏没有账户：账户格给补录和导入两个入口，仓位格只写一行提示、没有按钮（#1076）', async ({ page }) => {
+  await page.goto('/')
+  const main = page.getByRole('main')
+  const accounts = main.getByRole('region', { name: /^账户/ })
+  const positions = main.getByRole('region', { name: /^仓位/ })
+
+  await expect(accounts.getByRole('heading', { name: '还没有账户', exact: true })).toBeVisible()
+  // 工具条上另有「补录成交」图标按钮，所以只数空态那一块里的
+  const accountsState = accounts.locator('.kc-panel-state')
+  await expect(accountsState.getByRole('button')).toHaveCount(2)
+  await expect(accountsState.getByRole('button', { name: '补录成交…' })).toBeVisible()
+  await expect(accountsState.getByRole('button', { name: '导入 CSV…' })).toBeVisible()
+
+  const hint = positions.getByRole('heading', { name: '还没有账户，先在账户面板补录成交或导入 CSV' })
+  await expect(hint).toBeVisible()
+  await expect(positions.locator('.kc-panel-state').getByRole('button')).toHaveCount(0)
+})

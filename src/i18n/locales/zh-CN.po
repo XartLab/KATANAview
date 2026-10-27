@@ -4872,6 +4872,10 @@ msgstr "还没有模板：开始一段回放后在这里存。"
 msgid "还没有模板：给现在这段回放起个名字存下来。"
 msgstr "还没有模板：给现在这段回放起个名字存下来。"
 
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "还没有账户，先在账户面板补录成交或导入 CSV"
+msgstr "还没有账户，先在账户面板补录成交或导入 CSV"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "还没有错误类型。"
 msgstr "还没有错误类型。"
