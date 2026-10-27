@@ -14,6 +14,7 @@ export const APP_SPECS: readonly string[] = [
   'journeys/',
   'keyboard-basics.spec.ts',
   'keyboard-narrow.spec.ts',
+  'layout-presets.spec.ts',
   'main-menu.spec.ts',
   'multi-window.spec.ts',
   'quick-search.spec.ts',
