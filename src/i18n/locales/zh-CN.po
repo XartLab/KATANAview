@@ -896,6 +896,14 @@ msgstr "今日涨幅榜"
 msgid "今日跌幅榜"
 msgstr "今日跌幅榜"
 
+#: src/ui/LoadingView.tsx
+msgid "仍在加载"
+msgstr "仍在加载"
+
+#: src/ui/LoadingView.tsx
+msgid "仍在加载 · {source}"
+msgstr "仍在加载 · {source}"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始"
 msgstr "从头开始"
@@ -1158,6 +1166,10 @@ msgstr "公布"
 msgid "关闭"
 msgstr "关闭"
 
+#: src/ui/LoadingView.tsx
+msgid "内容"
+msgstr "内容"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "内部"
 msgstr "内部"
@@ -1373,7 +1385,16 @@ msgstr "加密货币"
 msgid "加筛选条件"
 msgstr "加筛选条件"
 
+#: src/ui/LoadingView.tsx
+msgid "加载 {name}"
+msgstr "加载 {name}"
+
+#: src/ui/LoadingView.tsx
+msgid "加载 {name} · {source}"
+msgstr "加载 {name} · {source}"
+
 #: src/panels/screener/ScreenerBody.tsx
+#: src/ui/LoadingView.tsx
 msgid "加载中"
 msgstr "加载中"
 
@@ -3528,6 +3549,10 @@ msgstr "正在读收件箱"
 msgid "正在载入"
 msgstr "正在载入"
 
+#: src/analysis/views/TableLoading.tsx
+msgid "正在载入表格"
+msgstr "正在载入表格"
+
 #. placeholder {0}: view.url
 #: src/connections/engine.ts
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
@@ -3604,6 +3629,10 @@ msgstr "没有内置的 A 股数据源时，写一份配置把自己的接口接
 #: src/panels/dom/dom-summary.ts
 msgid "没有卖单"
 msgstr "没有卖单"
+
+#: src/ui/LoadingView.tsx
+msgid "没有回应"
+msgstr "没有回应"
 
 #: src/connections/engine.ts
 msgid "没有回音"
@@ -3794,6 +3823,14 @@ msgstr "点数范围"
 #: src/panels/chart/StylePopover.tsx
 msgid "点线"
 msgstr "点线"
+
+#: src/ui/LoadingView.tsx
+msgid "点重试 · {source} 10 秒无回应"
+msgstr "点重试 · {source} 10 秒无回应"
+
+#: src/ui/LoadingView.tsx
+msgid "点重试 · 10 秒无回应"
+msgstr "点重试 · 10 秒无回应"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "热门榜"
@@ -5067,6 +5104,7 @@ msgid "重要度"
 msgstr "重要度"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
+#: src/ui/LoadingView.tsx
 msgid "重试"
 msgstr "重试"
 
