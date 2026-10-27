@@ -15,19 +15,19 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 14 | 13 | 7 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 41 | 41 | 215 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 42 | 41 | 214 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 12 | 27 | 30 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 24 | 6 | 16 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
 | 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 15 | 20 | 4 | 3 | 1 |
 | 9. Heatmap module（热力图模块） | 34 | 15 | 5 | 10 | 4 | 0 |
-| 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 17 | 22 | 4 | 0 |
+| 10. Alerts（告警） | 23 | 6 | 1 | 11 | 5 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 11 | 17 | 21 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **239** | **198** | **353** | **190** | **2** |
+| **合计** | **982** | **242** | **198** | **350** | **190** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -582,12 +582,12 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12 | Indicator panel transparency | 面板透明叠加（透明面板可叠到主图（8.0.15）） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#855] | [CL-15] |
 | 13 | Overlay Mode support | 叠加模式支持（指标仅作用主品种（8.0.15）） | 有 | 指标只算主品种，比较品种不参与 | — | [CL-15] |
 | 14 | Rename indicator on chart | 图上重命名（Classic 8.0.15） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#856] | [CL-15] |
-| 15 | Built-in and custom indicators share a name | 同名共存（8.0.15） | 没有 | 没有自定义指标，无从同名 | [#931] | [CL-15] |
+| 15 | Built-in and custom indicators share a name | 同名共存（8.0.15） | 没有 | 「我的脚本」与内置指标分两个页签列，同名时没有区分标记 | [#940] | [CL-15] |
 | 16 | Hide/show · Remove · Open settings · Minimize panel | 图上指标操作（图左上角指标列表） | 部分 | 图例行悬停出设置、显示隐藏、移除；没有最小化副图 | [#855] | [KB-indnav] |
 | 17 | Show Indicators List / Indicators Values on Mouse Over | 指标列表/悬停值（Visual settings → Other） | 部分 | 图例显示十字线那根的值；「隐藏指标」连指标一起藏，不能只藏列表 | [#856] | [KB-visual] |
 | 18 | Vertical scaling with Shift + mouse wheel | 指标纵向缩放（7.0.9） | 部分 | 副图价格轴上滚轮/拖动拉伸；不是 Shift+滚轮 | [#855] | [CL-709] |
 | 19 | Indicator hotkeys (priority) | 指标热键（仅当热键分配给该指标时触发（7.0.9）；8.0.13 显隐指标/面板热键） | 部分 | 只有 Ctrl+Alt+H 全部隐藏、/ 开指标窗；不能给单个指标设热键 | [#856] | [CL-709]; [CL-13] |
-| 20 | Custom Indicators category | 自定义指标分类（C# DLL；开发者授权邮箱自动下载） | 没有 | 有入口：指标窗「我的脚本」页与「构建」按钮，脚本编辑器未实装 | [#931] | [KB-custom] |
+| 20 | Custom Indicators category | 自定义指标分类（C# DLL；开发者授权邮箱自动下载） | 有 | 指标库「我的脚本」页：列出存下的脚本，加到图上、改名、删除（#714）；脚本是 AssemblyScript 不是 C# DLL | — | [KB-custom] |
 | 21 | Library management window | 自定义库开关（启用/禁用单个自定义库） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#856] | [KB-custom] |
 | 22 | Indicators per chart limit | 每图指标上限（Start 3 / Plus 6 / Pro 12 / Ultra ∞） | 没有 | 建议不做：ATAS 收费分级；我们只有每图 64 个图层的技术上限 | [#171] | [ATAS-pricing] |
 | 23 | Indicator keeps working during online outages / locked-file warning | 断线保持与文件锁提示（8.0.15） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#856] | [CL-15] |
@@ -1023,14 +1023,14 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 11 | Horizontal price alert line from context menu | 右键告警线（7.0.9；官网称 On-Chart Levels） | 有 | 图上右键「在 <价> 添加告警…」、Alt+A；告警线可拖改价、双击编辑 | — | [CL-709]; [ATAS-alerts] |
 | 12 | Widget sound alerts | 小组件声音告警（DOM Pressure 阈值、Market Pressure 压力/失衡、Price Change 阈值） | 没有 | 这三个小组件我们没有；成交与强平面板有新行提示音（另一回事） | [#864] | [KB-domp]; [KB-mp]; [KB-pc] |
 | 13 | Risk Management notifications | 风控通知（Notification Only 模式） | 等后端 | 要账户与风控 | [#933] | [KB-risk] |
-| 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 没有 | 连接、断线没有声音；订单类声音等后端 | [#744] | [KB-sound] |
+| 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 部分 | 数据源连上（断开后恢复）、数据源断开、本机服务断开有声音，10 秒内的抖动只响一次；账户连 / 断等账户接入，订单类声音在事件表里登记了、等交易接入 | [#744] | [KB-sound] |
 | 15 | Data delay notifications | 延迟告警（Warning/Critical Latency、Notification Level/Period、NTP Server） | 没有 | 没有 | [#746] | [KB-common] |
 | 16 | Channel: audio signal | 声音 | 有 | 价格告警「叮咚」、磁带提醒轻提醒；顶栏喇叭一键静音 | — | [KB-alerts] |
 | 17 | Channel: Alerts window | 告警窗口（Home → Alerts） | 有 | 告警面板（菜单 › 告警，在当前格子里打开）：列表、状态筛选、触发记录、磁带提醒汇总 | — | [KB-alerts] |
 | 18 | Channel: Telegram | Telegram | 等后端 | 要服务端推送；现在只在页面开着时判断 | [#733] | [KB-alerts]; [ATAS-alerts] |
 | 19 | Channel: Webhooks | Webhook（指标信号外发；多条件合并、时间窗内合并，7.0.10） | 等后端 | 要服务端 | [#733] | [KB-webhooks]; [CL-7010] |
 | 20 | Webhook targets: Discord / personal servers / n8n | Webhook 目标 | 等后端 | 要服务端 | [#733] | [ATAS-alerts] |
-| 21 | Desktop notifications (Show / Duration / Max. Count / Position) | 桌面通知（8.0.12 左右侧、一键清除） | 部分 | 触发时右下角页内提示框（每个标签页都弹），两条以上有「全部关掉」；可开系统通知、可关自动收起（设置 › 告警，#535）；没有时长、条数、位置设置 | [#747] | [KB-common]; [CL-12] |
+| 21 | Desktop notifications (Show / Duration / Max. Count / Position) | 桌面通知（8.0.12 左右侧、一键清除） | 有 | 触发时弹页内提示框（每个标签页都弹），两条以上有「全部关掉」；可开系统通知、可关自动收起（#535）；设置 › 告警可设显示时长（3–60 秒）、最多同时几条（1–10，超出的最旧一条先收起）、位置（右下 / 左下 / 右上 / 左上，比 ATAS 的左右多上下；#747） | [#747] | [KB-common]; [CL-12] |
 | 22 | Email alerts (discontinued) | 邮件（已停） | 没有 | 建议不做：ATAS 已停用 | [#171] | [KB-alerts] |
 | 23 | Limitation: no alerts when ATAS closed / PC asleep | 关机不触发 | 有 | 同样的限制：只在页面开着时按逐笔判断（多个标签页只一个判断）；服务端判断等后端 | — | [KB-alerts] |
 
@@ -1062,7 +1062,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 22 | Hotkeys: Screenshot category | 截图热键（Copy Image Ctrl+Shift+I、Copy Link Ctrl+K、Download Ctrl+Alt+C） | 部分 | 图表 ⌘/Ctrl+Shift+S 下载 PNG；没有复制图片、复制链接 | [#884] | [KB-hotkeys] |
 | 23 | Hotkeys: Heatmap section / Footprint modes / timeframe groups / Watchlist switching | 专区热键（8.0.13–8.0.15） | 部分 | 自选有方向键、Enter、Home/End、Delete；图表 Alt+数字切收藏周期、Alt+V/T/B/D 切足迹内容；热力图没有热键 | [#884] | [CL-15]; [CL-13] |
 | 24 | macOS Cmd key mapping | macOS 键位 | 有 | 键表里写 Mod：Mac 上是 ⌘，别处是 Ctrl——切工作区、图表截图 / 缩放 / 隐藏全部、表格复制 / 导出 / 重置列、磁带清空都一样；Ctrl+Tab 保持 Ctrl。映射有单测，没在真 Mac 上按过 | [#160] | [KB-hotkeys] |
-| 25 | Settings: Sound Settings | 声音设置（第 10 节） | 部分 | 菜单 › 设置 › 声音（设置窗口的一页，#397）：总开关、音量、试听，跟账户走；没有逐事件开关与选音 | [#744] | [KB-sound] |
+| 25 | Settings: Sound Settings | 声音设置（第 10 节） | 有 | 菜单 › 设置 › 声音（设置窗口的一页，#397）：总开关、音量、试听，跟账户走；「按事件」一节每个事件一行，开关、选音、试听（#744）；不能上传自己的声音文件（ATAS 每个事件一个 WAV，#99 定第一版不做） | — | [KB-sound] |
 | 26 | Settings: Time Zones (By Exchange / By Symbol / Set local time) | 时区（8.0.15 小数时区；X 自动检测） | 部分 | 全局显示时区（菜单 › 设置 › 时区，默认本地，可选任意 IANA 时区）；图表时间轴可单独设 跟随全局 / 交易所 / UTC / 本地（交易所取品种所在交易所的时区）；磁带、热力图、所有价格的读数、回放都按显示时区。交易时段与按交易所日历切日在 #193 的下一步 | [#917] | [KB-tz]; [CL-15]; [CL-X] |
 | 27 | Settings: Commission | 佣金（第 7 节） | 等后端 | 要成交与 PnL | [#902] | [KB-comm] |
 | 28 | Settings: Custom Modules | 自定义模块 | 没有 | 没有 | [#350] | [KB-settings] |
@@ -1089,7 +1089,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 49 | Workspace / template transfer from Classic | 从 Classic 迁移（图表设置存模板导入） | 没有 | 建议不做：没有 Classic；模板与工作区能导入导出自己的 JSON | [#171] | [ATAS-X] |
 | 50 | macOS native (Apple Silicon / Intel) | macOS 原生（Vulkan/DX11/GL4） | 有 | 浏览器应用，macOS 上能用；不是原生客户端 | — | [ATAS-X] |
 | 51 | Classic modules migrated to X | 已迁入 X 的模块（Statistics、SmartTape、All Prices、Bid/Ask Tape、Heatmap Stage 2、Drawing objects、Indicators window、Replay、Risk Management、Overlay Mode） | 部分 | 有智能磁带、所有价格、Bid/Ask Tape、热力图、指标库、回放；绘图只有入口；统计、风控等后端；没有 Overlay Mode | [#156] | [CL-X]; [CL-15] |
-| 52 | Custom indicators for X (Avalonia editors, .NET 8/10) | X 自定义指标（WPF 编辑器不转换） | 没有 | 有入口：指标库「我的脚本」（空，「构建」）、目录「脚本编辑器」是未实装卡 | [#931] | [DOCS-X]; [CL-15] |
+| 52 | Custom indicators for X (Avalonia editors, .NET 8/10) | X 自定义指标（WPF 编辑器不转换） | 部分 | 有脚本运行时与「我的脚本」（0036、#714）；写脚本只能在对话里交给 Agent，编辑器是未实装卡 | [#939] | [DOCS-X]; [CL-15] |
 | 53 | API & Webhooks / Marketplace / Become a Vendor | 开发生态（C# 自定义指标与保护策略） | 部分 | `window.katana` Agent 接口能读状态、改面板、改自选与告警；没有 Webhook、市场、开发者分发 | [#451] | [ATAS-api]; [KB-custom] |
 
 ## 12. Connectors & data（连接器与数据）
@@ -1548,10 +1548,11 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#925]: https://github.com/XartLab/KatanaConsole/issues/925
 [#926]: https://github.com/XartLab/KatanaConsole/issues/926
 [#927]: https://github.com/XartLab/KatanaConsole/issues/927
-[#931]: https://github.com/XartLab/KatanaConsole/issues/931
 [#932]: https://github.com/XartLab/KatanaConsole/issues/932
 [#933]: https://github.com/XartLab/KatanaConsole/issues/933
 [#934]: https://github.com/XartLab/KatanaConsole/issues/934
 [#935]: https://github.com/XartLab/KatanaConsole/issues/935
 [#936]: https://github.com/XartLab/KatanaConsole/issues/936
+[#939]: https://github.com/XartLab/KatanaConsole/issues/939
+[#940]: https://github.com/XartLab/KatanaConsole/issues/940
 [#157]: https://github.com/XartLab/KatanaConsole/issues/157

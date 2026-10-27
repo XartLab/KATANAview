@@ -18,7 +18,9 @@ import { isPnlUnit } from './position-pnl'
 import { pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
 import { pinTradeLines, syncTradeLines, type TradeLineEntry } from './trade-lines'
 import {
+  ALL_ACCOUNTS,
   CLOSE_SUFFIX,
+  idleTradePlan,
   dragOutLeg,
   parseTradeLine,
   planFillMarkers,
@@ -31,7 +33,7 @@ import {
 
 // 图上的交易（#253，照 TradingView Replay Trading）：这张图正在回放交易的品种上，画委托线、持仓线（标签条里写数量与浮动盈亏）、
 // 止盈止损线和成交箭头。拖委托线改价、点 ✕ 撤单 / 平仓、从持仓线上往外拖出止盈止损，都经 Execution Gateway；画只走图表包的
-// 价格线与成交箭头（可画层）。没有回放账户、或账户交易的不是这张图的品种时，不画交易线；成交箭头平时画台账里这个品种的全部成交。
+// 价格线与成交箭头（可画层）。不在回放交易里时（#716），这个品种上台账各账户的持仓、挂单画成只读线（不能拖、不能 ✕），成交画成交箭头。
 
 export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: PanelContext; symbol: string }) {
   const { host, trading, scope } = useTradeScope(ctx)
@@ -42,10 +44,6 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   const allSpecs = useLedgerRead(readSpecs)
   const positionRows = useLedgerRead(readPositions)
   const instrumentSpec = allSpecs.get(symbol)
-  const activeAccounts = useMemo(
-    () => new Set(accounts.filter((account) => account.archivedAt === null).map((account) => account.id)),
-    [accounts],
-  )
   const places = useInstrumentPlaces()(symbol)
   const settings = ctx.settings
   const positionUnit = isPnlUnit(settings.positionPnl) ? settings.positionPnl : 'money'
@@ -64,46 +62,54 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         (row) => row.accountId === scope.accountId && row.instrument === symbol && !dec(row.qty).isZero(),
       ) ?? null)
     : null
+  // 成交标记（照 TradingView 的 Trading → Executions / Execution labels，2026-10-23 读自 docs/parity/tradingview.md 设置第 47、48 行）：
+  // 回放交易的这张图画回放账户的成交；平时画台账里各账户在这个品种上的成交和只读委托线（idleTradePlan，#716），只经 ledger.queryAll 读。
+  const showFills = settings.showExecutions !== false
+  const labels = settings.showExecutionLabels !== false
+  const idle = scope
+    ? null
+    : idleTradePlan({
+        accounts,
+        orders: host.ledger.queryAll({ kind: 'orders', instrument: symbol, limit: 5000, order: 'desc' }) as Order[],
+        trades: showFills ? (host.ledger.queryAll({ kind: 'trades', instrument: symbol, limit: 5000 }) as Trade[]) : [],
+        trips: showFills ? (host.ledger.queryAll({ kind: 'trips', instrument: symbol }) as Trip[]) : [],
+        instrument: symbol,
+        account: typeof settings.tradesAccount === 'string' ? settings.tradesAccount : ALL_ACCOUNTS,
+        showFills,
+        labels,
+        withOrders: !following,
+        qtyPlaces: places.qty,
+      })
   const options = { reverseButton: settings.reverseButton !== false, qtyPlaces: places.qty }
   // 后复权时图上的坐标不是成交价：委托线、持仓线都不能拖（拖到的价差着一个复权因子，#460 审查）
   const rescaled = useRescaled(ctx)
+  // 平时：只读持仓线在前，只读委托线压在上面
   const planned: TradeLineSpec[] = scope
     ? planTradeLines(orders, heldRow && positionInput(heldRow, positionUnit, instrumentSpec, trading.last), symbol, {
         ...options,
         // 止盈止损线上写成交在那个价上的盈亏
         project: heldRow ? (price) => pnlAt(bracketUnit, heldRow, instrumentSpec, String(price)) : undefined,
       })
-    : readOnly.flatMap((row) => {
-        const line = positionLine(positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null), {
-          id: readOnlyLineId(row),
-          editable: false,
-          qtyPlaces: places.qty,
-        })
-        return line ? [line] : []
-      })
+    : [
+        ...readOnly.flatMap((row) => {
+          const line = positionLine(positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null), {
+            id: readOnlyLineId(row),
+            editable: false,
+            qtyPlaces: places.qty,
+          })
+          return line ? [line] : []
+        }),
+        ...(idle?.lines ?? []),
+      ]
   const specs = pinTradeLines(planned, rescaled)
   const position = heldRow && scope ? { qty: heldRow.qty } : null
-  // 成交标记（照 TradingView 的 Trading → Executions / Execution labels，2026-10-23 读自 docs/parity/tradingview.md 设置第 47、48 行）：
-  // 回放交易的这张图画回放账户的成交；平时画台账里全部账户（归档的除外）在这个品种上的成交，只经 ledger.queryAll 读。
-  const showFills = settings.showExecutions !== false
-  const markerTrades = !showFills
-    ? []
-    : scope
-      ? trades
-      : (host.ledger.queryAll({ kind: 'trades', instrument: symbol, limit: 5000 }) as Trade[]).filter((trade) =>
-          activeAccounts.has(trade.accountId),
-        )
-  // 作用与连线从 Trip 来（台账的分笔）：回放图只看回放账户的，平时看全部没归档的账户
-  const tripList = !showFills
-    ? []
-    : (
-        host.ledger.queryAll({
-          kind: 'trips',
-          instrument: symbol,
-          ...(scope ? { account: scope.accountId } : {}),
-        }) as Trip[]
-      ).filter((trip) => scope !== null || activeAccounts.has(trip.accountId))
-  const markers = planFillMarkers(markerTrades, symbol, places.qty, settings.showExecutionLabels !== false, tripList)
+  // 作用与连线从 Trip 来（台账的分笔）：回放图只看回放账户的
+  const tripList = idle
+    ? idle.trips
+    : showFills && scope
+      ? (host.ledger.queryAll({ kind: 'trips', instrument: symbol, account: scope.accountId }) as Trip[])
+      : []
+  const markers = idle ? idle.markers : showFills ? planFillMarkers(trades, symbol, places.qty, labels, tripList) : []
   // 聚焦的那一笔（日志「在图上看」，见 focused-trip.ts）：只在这张图还是那个品种时有效；换了品种就清
   const focusedTrip = useFocusedTrip(chartId)
   const focus = focusedTrip?.symbol === symbol ? focusedTrip.trip : null

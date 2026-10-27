@@ -134,8 +134,9 @@ axe 看不到的（画布里画的内容、读屏的真实播报、键盘走查�
 路径必须是绝对路径，相对路径会落到 `packages/service` 下面（服务进程的工作目录在那里）：
 
 ```bash
-mkdir -p .scratchpad && chmod 700 .scratchpad
-KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$PWD/.scratchpad/service.json \
+SCRATCH=<你的草稿目录的绝对路径>   # 个人草稿目录，见 AGENTS.md「开工前」
+mkdir -p $SCRATCH && chmod 700 $SCRATCH
+KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$SCRATCH/service.json \
   pnpm dev:all --port 5174 --host 127.0.0.1
 ```
 
@@ -152,7 +153,7 @@ KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$PWD/.scratc
 AB="node node_modules/agent-browser/bin/agent-browser.js"   # 找不到浏览器时加 --executable-path <chrome>
 $AB open http://localhost:5173/    # pnpm dev:all 打印的界面地址
 $AB set viewport 1440 900 2      # 第三个数是缩放
-$AB screenshot ./.scratchpad/shot.png   # 以 . 开头的路径要写 ./，不然会被当成 CSS 选择器
+$AB screenshot $SCRATCH/shot.png   # 路径写绝对路径或以 ./ 开头，不然会被当成 CSS 选择器
 $AB console                      # 未捕获异常看 errors；资源 404 只在 network requests 里
 $AB network requests
 $AB a11y                         # 内置 axe-core
@@ -165,7 +166,7 @@ $AB close
 node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --project-root . \
   --adapter-path <design-pipeline>/skill/adapters/agent-browser.cjs \
   --agent-browser node_modules/agent-browser/bin/agent-browser.js --chrome <chrome> \
-  --output-root .scratchpad/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
+  --output-root $SCRATCH/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
 ```
 
 agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（落到顶栏上）。要在某个面板上滚轮，在页面里派发：

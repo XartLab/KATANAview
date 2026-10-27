@@ -116,6 +116,8 @@ type Open = {
   search?: boolean
   /** 面板请求打开设置时真的在面板右边停靠出设置栏（默认什么也不做）。 */
   settingsDock?: boolean
+  /** 挂上外壳的告警弹出提示（默认不挂）。 */
+  toasts?: boolean
   time?: number
   group?: string
   watchlists?: unknown
@@ -150,6 +152,7 @@ export async function openPanel(
     toolbar,
     search,
     settingsDock,
+    toasts,
     time = FIXED_TIME,
     group,
     watchlists,
@@ -175,6 +178,7 @@ export async function openPanel(
   if (toolbar) params.set('toolbar', 'on')
   if (search) params.set('search', 'on')
   if (settingsDock) params.set('settingsDock', 'on')
+  if (toasts) params.set('toasts', 'on')
   if (group) params.set('group', group)
   if (peer) params.set('peer', JSON.stringify(peer))
   if (sync) params.set('sync', JSON.stringify(sync))

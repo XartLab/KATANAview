@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, type Instrument } from '@katanaview/market'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { playSound } from '../kit/alert-sound'
+import { playEvent } from '../kit/sound-events'
 import { formatQuantity } from '../kit/quantity-format'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
@@ -200,8 +200,8 @@ function FlowPane({
   const onStatus = (report: unknown) => {
     const message = report as FlowStatus | FlowSoundEvent
     if (message.type === 'status') return setStatus(message)
-    // 同一个音高 0.4 秒内只响一次（提示音那边管）；档越高音越高。
-    playSound(message.tier >= 4 ? 'tick-high' : message.tier === 3 ? 'tick-mid' : 'tick-low')
+    // 同一个音高 0.4 秒内只响一次（提示音那边管）；档越高音越高。归在设置 › 声音的「磁带提醒」下。
+    playEvent('tape', message.tier >= 4 ? 'tick-high' : message.tier === 3 ? 'tick-mid' : 'tick-low')
   }
   return (
     <section className="kc-flow-pane" style={style} aria-label={name}>

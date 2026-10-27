@@ -13,7 +13,7 @@ import { Toggle } from '../../ui/Toggle'
 import { orderedTools, resolveColumns } from './config'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
-import { isPositionLineAccount } from './position-accounts'
+import { accountChoices } from './position-accounts'
 import { usePanelSource } from './resolve-symbol'
 import {
   PANEL_OBJECT,
@@ -40,9 +40,10 @@ function AccountSelect({
 }) {
   const host = usePanelHost()
   useSelector(host.ledger.store, (state) => state.version)
-  const accounts = (
-    host.ledger.queryAll({ kind: 'accounts' }) as Pick<Account, 'id' | 'name' | 'archivedAt' | 'source'>[]
-  ).filter(isPositionLineAccount)
+  const accounts = accountChoices(
+    host.ledger.queryAll({ kind: 'accounts' }) as Pick<Account, 'id' | 'name' | 'archivedAt' | 'source'>[],
+    field.accounts ?? 'position-lines',
+  )
   const options: (readonly [string, string])[] = [
     ...field.options,
     ...accounts.map((account) => [account.id, account.name] as const),

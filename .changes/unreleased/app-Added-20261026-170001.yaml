@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Pending orders from every account show on the chart.** Outside replay trading, working orders on this symbol from accounts such as the OKX demo account are drawn as read-only order lines (no dragging and no ✕ until order changes go through the gateway), alongside the fill arrows from all accounts. A new **Fills and orders account** option on the chart's Trading settings limits the arrows and order lines to one account; the default is all accounts."
+time: 2026-10-26T17:00:00Z

@@ -7,7 +7,7 @@ type FakeNode = {
   kind: 'destination' | 'oscillator' | 'gain'
   to: FakeNode[]
   connect: (next: FakeNode) => FakeNode
-  frequency?: { value: number }
+  frequency?: { value: number; glideTo?: number; glideAt?: number }
   startedAt?: number
   gain?: { value: number; target?: number; ramps: number[] }
 }
@@ -42,7 +42,17 @@ function fakeAudio({
       })
     }
     createOscillator() {
-      const node = make('oscillator', { frequency: { value: 0 } })
+      const frequency: NonNullable<FakeNode['frequency']> & Record<string, unknown> = { value: 0 }
+      Object.assign(frequency, {
+        setValueAtTime(value: number) {
+          frequency.value = value
+        },
+        exponentialRampToValueAtTime(value: number, at: number) {
+          frequency.glideTo = value
+          frequency.glideAt = at
+        },
+      })
+      const node = make('oscillator', { frequency })
       return Object.assign(node, {
         start: (at: number) => {
           node.startedAt = at
@@ -131,6 +141,24 @@ describe('提示音', () => {
       [1319, 0],
     ])
     expect(fundamentals[0].peak).toBeCloseTo(0.12 * 0.4)
+  })
+
+  it('紧急警告是三声 E6、E6、A♯5（间隔 100 ms），泛音重一些、比告警响一点；确认是一声 C♯6 在 50 ms 内上滑到 F♯6（#744）', async () => {
+    const audio = fakeAudio()
+    const { playSound } = await import('./alert-sound')
+    playSound('urgent')
+    const urgent = audio.tones()
+    expect(urgent.filter((_, index) => index % 3 === 0).map((tone) => [tone.frequency, tone.start])).toEqual([
+      [1319, 0],
+      [1319, 0.1],
+      [932, 0.2],
+    ])
+    expect(urgent.slice(0, 3).map((tone) => tone.peak)).toEqual([0.12 * 1.2, 0.12 * 1.2 * 0.3, 0.12 * 1.2 * 0.15])
+    playSound('confirm')
+    const confirm = audio.nodes.filter((node) => node.kind === 'oscillator').slice(9)
+    expect(confirm.map((node) => Math.round(node.frequency!.value))).toEqual([1109, 2217, 3326])
+    expect([Math.round(confirm[0].frequency!.glideTo!), confirm[0].frequency!.glideAt]).toEqual([1480, 0.05])
+    expect(audio.tones()[9].peak).toBeCloseTo(0.12 * 0.4)
   })
 
   it('同一个声音 0.4 秒内只响一次，不同的声音不互相挡', async () => {

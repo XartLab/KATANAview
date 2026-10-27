@@ -19,7 +19,8 @@ import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 import { activeTool, builtInTool } from '../analysis/tools'
-import { CATALOG_ITEMS, catalogSettings } from '../panels/catalog'
+import { CATALOG_ITEMS } from '../panels/catalog'
+import { catalogSettings } from '../panels/catalog-settings'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
 vi.mock('../connections/service-sources', async (importOriginal) => {
@@ -576,6 +577,51 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.indicatorRecents).toEqual(['vwap-twap', 'cvd'])
   })
 
+  it('drawingTool：拿起的绘图工具只递给这一张图，不进存档；不认得的工具、没有绘图工具的面板返回原因（#697）', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const peer = controller.addWidget(workspaceId, 'p2', 'chart')!
+    controller.panelAction(chart, { type: 'group', group: 'A' })
+    controller.panelAction(peer, { type: 'group', group: 'A' })
+    const got: unknown[] = []
+    const peerGot: unknown[] = []
+    controller.link.subscribe(chart, (message) => got.push(message))
+    controller.link.subscribe(peer, (message) => peerGot.push(message))
+    const saved = storage.getItem(WORKSPACE_STORAGE_KEY)
+    expect(controller.panelAction(chart, { type: 'drawingTool', tool: 'trend-line' })).toEqual({ ok: true })
+    expect(controller.panelAction(chart, { type: 'drawingTool', tool: null })).toEqual({ ok: true })
+    expect(got).toEqual([
+      { type: 'drawingTool', tool: 'trend-line' },
+      { type: 'drawingTool', tool: null },
+    ])
+    expect(peerGot).toEqual([])
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(saved)
+    expect(controller.panelAction(chart, { type: 'drawingTool', tool: 'no-such-tool' })).toEqual({
+      ok: false,
+      message: '没有绘图工具 no-such-tool',
+    })
+    const tape = controller.addWidget(workspaceId, 'p1', 'smartTape')!
+    expect(controller.panelAction(tape, { type: 'drawingTool', tool: 'trend-line' }).ok).toBe(false)
+    expect(got).toHaveLength(2)
+  })
+
+  it('命令搜索的「最近」：最新的在前、不重复、最多 8 项，跟着个人偏好存（#697）', () => {
+    const { storage, controller } = setup()
+    for (let n = 0; n < 10; n++) controller.rememberQuickSearch(`command:${n}`)
+    controller.rememberQuickSearch('command:5')
+    expect(controller.store.state.prefs.quickSearchRecents).toEqual([
+      'command:5',
+      'command:9',
+      'command:8',
+      'command:7',
+      'command:6',
+      'command:4',
+      'command:3',
+      'command:2',
+    ])
+    expect(createConsoleController(storage).store.state.prefs.quickSearchRecents).toHaveLength(8)
+  })
+
   it('副图的折叠与先后走 panelAction：layer 的 collapsed、moveLayer；最大化存在设置 maximizedPane 里', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
@@ -885,6 +931,21 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.sound).toEqual({ muted: true, volume: 30 })
     storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ sound: { muted: 'yes', volume: 'loud' } }))
     expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
+  })
+
+  it('逐事件的提示音（#744）：存进个人偏好，刷新后还在；改一个事件不盖掉别的标签页刚改的另一个；不能选的音不改', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.soundEvents.sourceDown).toEqual({ on: true, sound: 'urgent' })
+    controller.setSoundEvent('sourceDown', { on: false })
+    createConsoleController(storage).setSoundEvent('priceAlert', { sound: 'tick-high' })
+    controller.setSoundEvent('sourceUp', { sound: 'alert' })
+    controller.setSoundEvent('sourceUp', { sound: 'own' })
+    const reloaded = createConsoleController(storage).store.state.prefs.soundEvents
+    expect([reloaded.sourceDown, reloaded.priceAlert, reloaded.sourceUp]).toEqual([
+      { on: false, sound: 'urgent' },
+      { on: true, sound: 'tick-high' },
+      { on: true, sound: 'alert' },
+    ])
   })
 
   it('告警设置：存进个人偏好，改一项不盖掉别的标签页刚改的另一项', () => {
