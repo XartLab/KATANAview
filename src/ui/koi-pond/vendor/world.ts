@@ -688,11 +688,12 @@ export class World {
     dy += push.y * (chasing || curious ? 0.5 : 1.8)
 
     // 鱼可以游出画面再回来（用户 2026-10-28 定，推翻 #1385 的「鱼不出画面」：九条都在画面里太挤）。
-    // 九条鱼在比画面大一圈的水里巡游，每条隔一阵换一个目标点，约六成在画面外，所以画面里同时多是三四条。
+    // 九条鱼在比画面大一圈的水里巡游，每条隔一阵换一个目标点，约一半多在画面外；画面内的目标多停一会儿（鱼从外圈游回来就要二三十秒），
+    // 长时间平均画面里能看见三四条（1440×900 实测约 3.7，2026-10-28）。
     // 鱼游得慢（横穿一屏约一分钟），所以出画面走离鱼头最近的那条边，目标点在边外 0.75 个外圈宽，在外面多待一会儿。
     const M = L * 2
     if (time > k.nextGoal) {
-      if (this.random() < 0.62) {
+      if (this.random() < 0.55) {
         const m = Math.min(hx, W - hx, hy, H - hy)
         const o = M * 0.75
         if (m === hx) {
@@ -708,11 +709,11 @@ export class World {
           k.goalX = clamp(hx + this.rand(-W, W) * 0.3, 0, W)
           k.goalY = H + o
         }
-        k.nextGoal = time + this.rand(25, 45)
+        k.nextGoal = time + this.rand(20, 35)
       } else {
         k.goalX = clamp(hx + this.rand(-W, W) * 0.35, W * 0.1, W * 0.9)
         k.goalY = clamp(hy + this.rand(-H, H) * 0.35, H * 0.1, H * 0.9)
-        k.nextGoal = time + this.rand(15, 25)
+        k.nextGoal = time + this.rand(30, 45)
       }
     }
     {

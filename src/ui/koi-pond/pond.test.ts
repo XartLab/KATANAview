@@ -147,7 +147,7 @@ describe('World：鱼可以游出画面再回来（用户 2026-10-28 定，推�
     }
   }, 60_000)
 
-  it('画面里同时可见的鱼（有节点在画面内）时间平均在 1.5 到 6 条之间：不是九条全挤在里面，也不空', () => {
+  it('画面里同时可见的鱼（有节点在画面内）时间平均在 2.5 到 5 条之间：三四条上下，不是九条全挤在里面，也不空', () => {
     for (const seed of [1, 2, 3]) {
       const world = makeWorld(seed)
       let sum = 0
@@ -159,8 +159,8 @@ describe('World：鱼可以游出画面再回来（用户 2026-10-28 定，推�
         samples++
       }
       const mean = sum / samples
-      expect(mean, `种子 ${seed}`).toBeGreaterThanOrEqual(1.5)
-      expect(mean, `种子 ${seed}`).toBeLessThanOrEqual(6)
+      expect(mean, `种子 ${seed}`).toBeGreaterThanOrEqual(2.5)
+      expect(mean, `种子 ${seed}`).toBeLessThanOrEqual(5)
     }
   }, 30_000)
 })
