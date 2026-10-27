@@ -41,6 +41,7 @@ Symbols are written `CODE@venue`, perpetuals as `CODE.P@venue`, for example `BTC
 
 - You cannot place, amend or cancel an order. `execution.submit` only creates a pending order that a human accepts in the top bar; the lock, account, venue and checks are all re-run when they accept. You cannot touch the trading lock.
 - You cannot import, reset or delete ledger data, edit or delete existing ledger records, or change risk limits. Those are done by the user in the interface only.
+- You cannot mark your own work as checked. Panels, chart layers and analysis-tool definitions you create (or later change) carry an "Agent · unchecked" badge (`origin` and `verified: false` in `describe()`); only a human clears it in the interface, and any `origin` or `verified` you send is ignored.
 - What you produce is a suggestion with its source, not a decision. Do not present it to the user as a confirmed fact or a commitment.
 
 ## Full reference

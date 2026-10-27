@@ -28,6 +28,12 @@ k.describe()
 - **读过外部内容以后，改动一律先问**（#713）：调过 `trust` 为 `external` 的数据集（新闻等）以后，这个 Agent 的改动不管权限设成什么都按「先问」走
   （改面板试穿，别的进待确认），返回的 `message` 末尾写着「读过外部内容，刷新页面以前改动一律先问」，人看到的卡片和试穿条写出读过哪些。
   按 `kind` 加 `name` 记，重连、换 `session` 都清不掉，刷新页面才清。详见 [Agent 权限](agent-permissions.md#读过外部内容以后改动一律先问)。
+- **Agent 做的东西常驻「Agent · 未核对」**（#712）：经 `addPanel`、`setWorkspace` 加的面板，经 `exec` 加的图层（`addLayer`），
+  经 `exec` 写了分析工具定义（分析组件的 `definition` 设置）的面板，在工作区存档里带 `origin: { kind: 'agent', agent, at }`（`agent` 是授权键 `kind:name`，
+  `at` 是 ISO 时刻）和 `verified: false`；面板标题栏、图表图例上显示一枚「Agent · 未核对」。这两项只由控制器按你的身份填，你在动作或规格里交的
+  `origin` / `verified` 一律不认。只有人在界面上点开标记、点「标为已核对」才把 `verified` 设为 `true`，接口里没有这个调用（`exec` 交 `{ type: 'verify' }` 返回 `ok: false`）。
+  之后你再改这个面板或图层（不管人核对过没有），它回到未核对、`at` 换成这一次。你改人做的面板的别的东西（换品种、调列宽）、改人加的图层不打标记。
+  `describe()` 与 `widget()` 里面板的 `origin`、`verified`（人做的是 `null`）和图层上的同名两项读得到。
 - 下面各调用的权限归属见 [Agent 权限](agent-permissions.md#每个调用要哪项权限)。
 
 ## 读
@@ -126,6 +132,8 @@ k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2
 换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码@交易所`，或者品种目录已经从它的数据源拉到、却没有这个代码。
 数据源没连接、目录还没到时不知道有没有，照样换上，连上以后面板显示「无此品种」或正常出数据。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`），可以带 `params`（只写与默认值不同的项，
 如 `{ type: 'addLayer', ref: 'rsi', params: { length: 21 } }`）。
+拿起绘图工具也走这个通道：`{ type: 'drawingTool', tool: 'trend-line' }`（`tool` 是绘图工具的 id，`null` 是放下），跟在绘图栏里点一样，图上开始等落点；
+拿着的工具不存档，不认得的工具返回 `ok: false`。
 副图的折叠与先后也走同一个通道：`{ type: 'layer', id, collapsed: true }` 把这个副图收成细条（`false` 展开），`{ type: 'moveLayer', id, to }` 把图层挪到第 `to` 位
 （从 0 数，超出夹到头尾；副图的先后就是图层的先后），最大化是设置 `maximizedPane`（图层 id，空是没有）：`{ type: 'set', key: 'maximizedPane', value: id }`。
 指标模板（跟账户走，存在个人偏好里）：`{ type: 'indicatorTemplate', op: 'save', name }` 把这张图上的指标与参数存成 `name`（不含比较品种、品种、画图，同名替换），

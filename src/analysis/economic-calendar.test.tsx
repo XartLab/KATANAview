@@ -4,7 +4,7 @@ import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { describeDataset, MACRO_CALENDAR, type DatasetTable } from '@katanaview/market/wire'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { setDisplayZone } from '../time/current'
 import { boundDatasets, checkDefinition } from './definition'
@@ -55,8 +55,11 @@ const ROWS = [
   row('2026-10-24T01:30:00', 'JP', 'National CPI', 'high', { previous: 2.1, forecast: 2.2, actual: null, unit: '%' }),
 ]
 
-/** 调用记录 + 按重要度筛的数据集（照服务的语义：至少到这一档）。 */
-function provider() {
+const NOW = utc('2026-10-23T14:00:00')
+const DAY = 86_400_000
+
+/** 调用记录 + 数据集：照服务的语义按 UTC 日取（起点是今天往前 back 天的 UTC 零点，取 days 天）并按重要度筛（至少到这一档）。 */
+function provider(source: readonly (typeof ROWS)[number][] = ROWS, now: number = NOW) {
   const calls: Record<string, unknown>[] = []
   const rank = ['low', 'medium', 'high']
   const env: AnalysisEnv = {
@@ -69,13 +72,17 @@ function provider() {
             spec: SPEC,
             query: async (_dataset, params) => {
               calls.push(params)
+              const start = Math.floor(now / DAY) * DAY - Number(params.back ?? 0) * DAY
+              const end = start + Number(params.days ?? 7) * DAY
               const minimum = rank.indexOf(typeof params.importance === 'string' ? params.importance : 'low')
               const table: DatasetTable = {
                 dataset: 'macro.calendar',
                 asOf: utc('2026-10-23T14:00:00'),
                 availableAt: utc('2026-10-23T14:00:00'),
                 source: { provider: 'test', fallback: false },
-                rows: ROWS.filter((item) => rank.indexOf(item.importance) >= minimum),
+                rows: source.filter(
+                  (item) => item.time >= start && item.time < end && rank.indexOf(item.importance) >= minimum,
+                ),
               }
               return table
             },
@@ -121,7 +128,15 @@ async function rowsNow(context: DataContext, rows: unknown, until: (count: numbe
   return out
 }
 
-afterEach(() => setDisplayZone('local'))
+// 「现在」固定在 2026-10-23 14:00 UTC，显示时区在每条里明说，不依赖本机 TZ。
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+  setDisplayZone('utc')
+})
+afterEach(() => {
+  vi.useRealTimers()
+  setDisplayZone('local')
+})
 
 describe('内置工具：经济日历', () => {
   it('在内置工具里，定义合规，只要数据集 macro.calendar：不要行情，不要品种或自选', () => {
@@ -138,7 +153,8 @@ describe('内置工具：经济日历', () => {
     const { env, calls } = provider()
     const { context, table } = open(env)
     const result = await rowsNow(context, (table as unknown as { rows: unknown }).rows, (count) => count > 0)
-    expect(calls[0]).toEqual({ ...CALENDAR_DEFAULTS })
+    // 显示时区是 UTC：窗口正好是 UTC 日，数字参数（#1202）。
+    expect(calls[0]).toEqual({ ...CALENDAR_DEFAULTS, back: 0, days: 7 })
     // 默认「中及以上」：不含低档，这里的表里没有低档所以四行都在。
     expect(result.rows).toHaveLength(4)
     expect(result.fields?.map((field) => field.name)).toContain('forecast')
@@ -156,7 +172,7 @@ describe('内置工具：经济日历', () => {
     surface.dataModel.set('/params/country', 'JP')
     surface.dataModel.set('/params/days', '14')
     await rowsNow(context, rows, () => false)
-    expect(calls.at(-1)).toMatchObject({ country: 'JP', days: '14', importance: 'high' })
+    expect(calls.at(-1)).toMatchObject({ country: 'JP', days: 14, importance: 'high' })
   })
 
   it('没有连接提供这个数据集：值里带原因，表头照样在', async () => {
@@ -167,6 +183,79 @@ describe('内置工具：经济日历', () => {
     subscription.unsubscribe()
     expect(data.rows).toEqual([])
     expect(data.reason).toContain('macro.calendar')
+  })
+})
+
+describe('经济日历的取数窗口（#1202）：服务按 UTC 日取，表按显示时区分日', () => {
+  const at = (time: string, event: string) => row(time, 'US', event, 'high')
+  const one = async (zone: string, rows: typeof ROWS) => {
+    setDisplayZone(zone)
+    const { env, calls } = provider(rows)
+    const { surface, context, table } = open(env)
+    surface.dataModel.set('/params/days', '1')
+    const result = await rowsNow(context, (table as unknown as { rows: unknown }).rows, () => false)
+    return { events: result.rows.map((item) => item.event), calls }
+  }
+
+  it('Asia/Shanghai：首日本地 01:00 的事件（前一个 UTC 日）出现，范围外的不出现', async () => {
+    const { events, calls } = await one('Asia/Shanghai', [
+      at('2026-10-22T15:00:00', '前一天本地 23:00'),
+      at('2026-10-22T17:00:00', '首日本地 01:00'),
+      at('2026-10-23T08:00:00', '首日本地 16:00'),
+      at('2026-10-23T17:00:00', '次日本地 01:00'),
+    ])
+    expect(events).toEqual(['首日本地 01:00', '首日本地 16:00'])
+    expect(calls.at(-1)).toMatchObject({ back: 1, days: 2 })
+  })
+
+  it('America/New_York：末日本地晚上的事件（后一个 UTC 日）出现，范围外的不出现', async () => {
+    const { events } = await one('America/New_York', [
+      at('2026-10-23T03:00:00', '前一天本地 23:00'),
+      at('2026-10-23T12:30:00', '首日本地 08:30'),
+      at('2026-10-24T02:00:00', '末日本地 22:00'),
+      at('2026-10-24T04:30:00', '次日本地 00:30'),
+    ])
+    expect(events).toEqual(['首日本地 08:30', '末日本地 22:00'])
+  })
+
+  it('Asia/Shanghai 本地 07:00、UTC 还是前一天：选「今天」出本地今天的事件，不是本地昨天的', async () => {
+    const now = utc('2026-10-22T23:00:00')
+    vi.setSystemTime(now)
+    setDisplayZone('Asia/Shanghai')
+    const { env } = provider(
+      [
+        at('2026-10-22T15:00:00', '本地昨天 23:00'),
+        at('2026-10-22T16:30:00', '本地今天 00:30'),
+        at('2026-10-23T10:00:00', '本地今天 18:00'),
+        at('2026-10-23T16:30:00', '本地明天 00:30'),
+      ],
+      now,
+    )
+    const { surface, context, table } = open(env)
+    surface.dataModel.set('/params/days', '1')
+    const result = await rowsNow(context, (table as unknown as { rows: unknown }).rows, () => false)
+    expect(result.rows.map((item) => item.event)).toEqual(['本地今天 00:30', '本地今天 18:00'])
+  })
+
+  it('显示时区是 UTC 时范围就是原来的 UTC 日；换时区按新的重取', async () => {
+    const rows = [at('2026-10-22T17:00:00', '上海首日 01:00'), at('2026-10-23T09:00:00', 'UTC 首日 09:00')]
+    expect((await one('utc', rows)).events).toEqual(['UTC 首日 09:00'])
+    const { env } = provider(rows)
+    const { context, table } = open(env)
+    const target = (table as unknown as { rows: unknown }).rows
+    expect((await rowsNow(context, target, (count) => count > 0)).rows).toHaveLength(1)
+    const subscription = context.subscribeDynamicValue<unknown>(target, () => {})
+    // 订阅一建就先等它按 UTC 取完，再换时区：否则取数排在微任务里，会直接读到新时区，测不到「换了重取」。
+    await settle()
+    expect(tableData(subscription.value).rows).toHaveLength(1)
+    setDisplayZone('Asia/Shanghai')
+    let count = 0
+    for (let waited = 0; waited < 2000 && count < 2; waited += 20) {
+      await settle()
+      count = tableData(subscription.value).rows.length
+    }
+    subscription.unsubscribe()
+    expect(count).toBe(2)
   })
 })
 

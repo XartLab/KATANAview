@@ -77,6 +77,14 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('unfinished-auction', '未完成拍卖', 'Unfinished Auction', 'clusters', '标记'),
   def('volume-profile-tpo', '按时段成交量分布', 'Volume profile & TPO', 'clusters', '叠加', 'ATAS · OpenMarket'),
   def(
+    'volume-profile-auto-anchored',
+    '自动锚定成交量分布',
+    'Auto Anchored Volume Profile',
+    'clusters',
+    '叠加',
+    'TradingView',
+  ),
+  def(
     'volume-profile-visible',
     '可见范围成交量分布',
     'Visible Range Volume Profile',

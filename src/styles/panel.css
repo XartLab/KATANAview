@@ -443,6 +443,25 @@
   margin: 0;
   color: var(--ink-200);
 }
+/* 品种信息窗（#700）：一行一个字段，交易时段一段一行；数据源没给的「未知」用次要色。 */
+.kc-symbol-info {
+  padding: var(--space-3) var(--space-4);
+}
+.kc-symbol-info-facts {
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--text-body-size);
+}
+.kc-symbol-info-row {
+  display: contents;
+}
+.kc-symbol-info-facts dd {
+  display: flex;
+  flex-direction: column;
+}
+.kc-symbol-info-facts dd.is-unknown {
+  color: var(--ink-300);
+}
 
 /* 设置栏（#352）：停靠在面板右边，替掉原来的模态设置窗。结构与尺寸照 OpenMarket 设置栏（2026-10-17 读自它的截图）：标题带下拉、一排页签、
    分组小标题、每项「名称 + 灰字说明」在左、控件在右。栏的底是 bg-400（比图表区高一级）：

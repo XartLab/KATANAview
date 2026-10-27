@@ -26,6 +26,8 @@ import { listDatasets, readDataset } from './datasets'
 // 读到的和人看到的是同一份状态，改动走界面用的同一个入口（面板走 panelAction，自选列表走 watchlistAction，品种收藏走
 // symbolFavoriteAction，价格告警走 alertAction，台账走 ledgerAction，下单走 Gateway 的待确认订单）。
 // 控制器的写入口只在这个文件的 run 里出现，只有 gate.ts 调 run（结构测试 single-gate.test.ts 钉死）。
+// 面板的三个写入口带上授权键（{ agent }，取自 ctx，不取自 Agent 交的参数）：控制器据此给 Agent 做的东西打「Agent · 未核对」（#712）。
+// 「标为已核对」不在这张表里，只给界面（结构测试 single-gate.test.ts 钉死这个目录里不出现它的名字）。
 
 /** 每次 Agent 改动（和被拒、被排队）留一条日志（来源 agent，进日志面板，#235），history() 读回自己的那些。 */
 export type AgentLogTarget =
@@ -157,6 +159,9 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
     kind: widget.kind,
     name: panelName(widget.kind),
     title: widget.title ?? null,
+    // Agent 做的面板（#712）：是谁、什么时候做或最后改的，人核对过没有；人做的两项都是 null。只读，Agent 改不了。
+    origin: widget.origin ?? null,
+    verified: widget.verified ?? null,
     built: isBuilt(widget.kind),
     status: isBuilt(widget.kind) ? (spec.status?.(widget) ?? 'disconnected') : 'unbuilt',
     symbol: widget.symbol,
@@ -209,6 +214,8 @@ function panelActionText(action: PanelAction): string {
       return `联动组改为 ${action.group ?? '（无）'}`
     case 'showRange':
       return `把图表摆到 ${action.symbol} 的一段时间`
+    case 'drawingTool':
+      return action.tool === null ? '放下绘图工具' : `拿起绘图工具 ${action.tool}`
     case 'addLayer':
       return `加图层 ${action.ref}`
     case 'layer':
@@ -370,7 +377,7 @@ export const OPS = {
       summary: `在工作区「${workspaceName(controller, target.workspaceId ?? controller.activeWorkspace().id)}」加一个 ${kind}`,
     }),
     entry: () => ({ addPanel: true, action: { type: 'addPanel' } }),
-    run: ({ controller }, kind, target = {}) => {
+    run: ({ controller, agent }, kind, target = {}) => {
       const workspace = target.workspaceId
         ? controller.store.state.workspace.workspaces.find((item) => item.id === target.workspaceId)
         : controller.activeWorkspace()
@@ -381,7 +388,15 @@ export const OPS = {
           ok: false,
           message: `没有面板 ${kind as string}；可用：${[...new Set(CATALOG_ITEMS.map((item) => item.kind))].join(', ')}`,
         }
-      const widgetId = controller.addWidget(workspace.id, target.paneId ?? workspace.layout.focusedPaneId, kind)
+      const widgetId = controller.addWidget(
+        workspace.id,
+        target.paneId ?? workspace.layout.focusedPaneId,
+        kind,
+        {},
+        {
+          agent,
+        },
+      )
       return widgetId ? { ok: true, widgetId } : { ok: false, message: '格子不存在或已满' }
     },
   }),
@@ -406,11 +421,13 @@ export const OPS = {
       return { summary: `把工作区「${workspaceName(controller, id)}」换成 Agent 交的布局` }
     },
     entry: (_spec, target = {}) => ({ workspace: target.workspaceId ?? 'active', action: { type: 'setWorkspace' } }),
-    run: ({ controller }, spec, target = {}) => {
+    run: ({ controller, agent }, spec, target = {}) => {
       const parsed = parseWorkspaceSpec(spec)
       if (!parsed.ok)
         return { ok: false, message: `工作区规格不对：${parsed.problems.join('；')}`, problems: parsed.problems }
-      return controller.setWorkspaceLayout(target.workspaceId ?? controller.activeWorkspace().id, parsed.spec)
+      return controller.setWorkspaceLayout(target.workspaceId ?? controller.activeWorkspace().id, parsed.spec, {
+        agent,
+      })
     },
   }),
   exec: write<[widgetId: string, action: PanelAction], ActionResult, 'panels'>({
@@ -426,7 +443,7 @@ export const OPS = {
     },
     mark: (widgetId) => widgetId,
     entry: (widgetId, action) => ({ widgetId, action }),
-    run: ({ controller }, widgetId, action) => controller.panelAction(widgetId, action),
+    run: ({ controller, agent }, widgetId, action) => controller.panelAction(widgetId, action, { agent }),
   }),
   /** 改自选列表：新建、改名、复制、清空、删除、加减品种、挪到别的列表、排序；新建与复制的结果带新列表的 id。 */
   watchlist: write<[action: WatchlistAction], ActionResult>({
