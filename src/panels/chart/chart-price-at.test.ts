@@ -2,7 +2,7 @@
 import type { ChartApi } from '@katanaview/chart'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { liveCharts } from './live-charts'
-import { chartPriceAt } from './LiveChart'
+import { chartPriceAt, chartPricePending } from './LiveChart'
 
 // #977：价格轴还没按第一批 K 线排好时（visiblePriceRange() 是 null），coordinateToPrice 用的是初始的 0 到 1 的范围，
 // 在 y=646 / 高 732 处算出 0.117（现场抓到的值），右键菜单把它写成「在 0.1 添加告警」。
@@ -33,5 +33,13 @@ describe('chartPriceAt（右键菜单取指针所在的价）', () => {
   it('价格轴排好了照常给价', () => {
     liveCharts.set('p1', fakeChart(true))
     expect(chartPriceAt('p1', 646)).toBe(96141.4)
+  })
+
+  it('chartPricePending：图建出来了、价轴没排好才是 true；没有图或排好了是 false', () => {
+    expect(chartPricePending('p1')).toBe(false)
+    liveCharts.set('p1', fakeChart(false))
+    expect(chartPricePending('p1')).toBe(true)
+    liveCharts.set('p1', fakeChart(true))
+    expect(chartPricePending('p1')).toBe(false)
   })
 })

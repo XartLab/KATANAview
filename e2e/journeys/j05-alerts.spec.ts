@@ -62,6 +62,7 @@ test('J05 告警', async ({ page, lane }) => {
   async function createOnChart(height: number) {
     const box = (await plot.boundingBox())!
     const item = page.getByRole('menuitem', { name: /^在 .* 添加告警…/ })
+    // 图刚连上时价格轴可能还没排好（#977）：菜单先不写价，排好后补上；断言自带等待。
     await page.mouse.click(box.x + box.width / 2, box.y + box.height * height, { button: 'right' })
     await expect(item).toHaveText(/^在 [1-9]\d,\d{3}(\.\d)? 添加告警…/)
     await item.click()
@@ -77,8 +78,6 @@ test('J05 告警', async ({ page, lane }) => {
   await test.step('1. 连上模拟行情。', async () => {
     await openAndConnect(page)
     await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/现价 \d/)
-    // 价格轴在数据到后的下一帧才排好（#977）；这之前右键，菜单里的告警项不给价。等出完这一帧再右键。
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   })
 
   let level = ''

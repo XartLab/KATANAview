@@ -101,6 +101,9 @@ export function chartPriceAt(id: string, clientY: number): number | null {
   return rounded > 0 ? rounded : null
 }
 
+/** 图建出来了、价格轴还没排好（chartPriceAt 因此给 null）：等价格轴排好再取价就有了。 */
+export const chartPricePending = (id: string): boolean => liveCharts.get(id)?.visiblePriceRange() === null
+
 /** 图上 clientX 那里那根柱的开盘时间（右键菜单「存成回放模板」的起点）；不在柱上、还没有引擎时 null。 */
 export function chartTimeAt(id: string, clientX: number): number | null {
   const chart = liveCharts.get(id)

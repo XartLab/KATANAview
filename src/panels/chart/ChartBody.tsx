@@ -19,6 +19,7 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useRef,
@@ -90,6 +91,7 @@ import {
   chartLastPrice,
   chartPrecision,
   chartPriceAt,
+  chartPricePending,
   chartTimeAt,
   chartHitAt,
   chartRegionAt,
@@ -890,6 +892,37 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     orders: [],
     line: null,
   })
+  /** 菜单里买卖两项与「下单…」：右键那一刻、和价格轴排好后补价时都用它。 */
+  const menuTradeOrders = (price: number | null, rescaled: boolean): MenuEntry[] => [
+    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id), rescaled),
+    orderTicketEntry(host, ctx, price, rescaled),
+  ]
+  /**
+   * 右键时价格轴还没按第一批 K 线排好（chartPriceAt 给 null，#977）：记下指针的 clientY，等价轴排好那一刻补上菜单里的价
+   * （告警项、买卖项），菜单还开着就看得到。
+   */
+  const [menuPricePending, setMenuPricePending] = useState<number | null>(null)
+  const settleMenuPrice = useEffectEvent((clientY: number) => {
+    const price = chartPriceAt(instance.id, clientY)
+    if (price === null) return
+    setMenuPricePending(null)
+    setMenuPrice(price)
+    const orders = menuTradeOrders(price, rescaledNow(host, ctx))
+    setMenuTrade((trade) => ({ ...trade, orders }))
+  })
+  useEffect(() => {
+    if (menuPricePending === null) return
+    const stop = liveCharts.get(instance.id)?.subscribeVisiblePriceRange(() => settleMenuPrice(menuPricePending))
+    // 订阅前价轴可能已经排好了（只在范围变化时才发）：下一个微任务补一次。
+    let active = true
+    queueMicrotask(() => {
+      if (active) settleMenuPrice(menuPricePending)
+    })
+    return () => {
+      active = false
+      stop?.()
+    }
+  }, [menuPricePending, instance.id])
   const resolved = useResolvedSymbol(instance.symbol, instance.id)
   const ready = resolved.state === 'ready' ? resolved : null
   const grid = ready?.instrument ?? null
@@ -1183,13 +1216,11 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 }
                 setMenuDrawing(drawingId)
                 const price = live ? chartPriceAt(instance.id, event.clientY) : null
+                setMenuPricePending(live && price === null && chartPricePending(instance.id) ? event.clientY : null)
                 const rescaled = rescaledNow(host, ctx)
                 setMenuRescaled(rescaled)
                 setMenuTrade({
-                  orders: [
-                    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id), rescaled),
-                    orderTicketEntry(host, ctx, price, rescaled),
-                  ],
+                  orders: menuTradeOrders(price, rescaled),
                   line: live
                     ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY))
                     : null,
