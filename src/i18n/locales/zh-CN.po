@@ -130,6 +130,11 @@ msgstr "{0}（备源：{1}）"
 msgid "{0}（没连上）"
 msgstr "{0}（没连上）"
 
+#. placeholder {0}: page.title
+#: src/shell/quick-search-model.ts
+msgid "{0}设置"
+msgstr "{0}设置"
+
 #: src/panels/tape/tape-summary.ts
 msgid "{at} {side} {cost}，量 {amount}"
 msgstr "{at} {side} {cost}，量 {amount}"
@@ -991,6 +996,10 @@ msgstr "价格的颜色"
 msgid "价格范围"
 msgstr "价格范围"
 
+#: src/shell/quick-search-model.ts
+msgid "价格轴：{label}"
+msgstr "价格轴：{label}"
+
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算"
 msgstr "估算"
@@ -1089,6 +1098,10 @@ msgstr "先写个名字"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
 msgstr "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
+
+#: src/shell/quick-search-model.ts
+msgid "先打开一张图表"
+msgstr "先打开一张图表"
 
 #: src/panels/journal/TripsPage.tsx
 msgid "先联动"
@@ -1211,6 +1224,10 @@ msgstr "最大浮盈"
 msgid "最新价"
 msgstr "最新价"
 
+#: src/shell/QuickSearch.tsx
+msgid "最近"
+msgstr "最近"
+
 #: src/panels/tape/tape-summary.ts
 msgid "最近 {count} 笔，最新的在前：{list}"
 msgstr "最近 {count} 笔，最新的在前：{list}"
@@ -1270,6 +1287,14 @@ msgstr "分钟"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "切到那张图表所在的标签页，对象就会列出来。"
 msgstr "切到那张图表所在的标签页，对象就会列出来。"
+
+#: src/shell/QuickSearch.tsx
+msgid "切换周期"
+msgstr "切换周期"
+
+#: src/shell/quick-search-model.ts
+msgid "切换品种…"
+msgstr "切换品种…"
 
 #: src/panels/screener/ColumnsTool.tsx
 msgid "列"
@@ -1425,6 +1450,10 @@ msgstr "北"
 #: src/ui/use-badge-names.ts
 msgid "北交所"
 msgstr "北交所"
+
+#: src/shell/QuickSearch.tsx
+msgid "匹配 {alias}"
+msgstr "匹配 {alias}"
 
 #: src/panels/chart/ColorPanel.tsx
 msgid "十六进制颜色"
@@ -1738,6 +1767,14 @@ msgstr "周"
 msgid "周期"
 msgstr "周期"
 
+#: src/shell/QuickSearch.tsx
+msgid "命令"
+msgstr "命令"
+
+#: src/shell/QuickSearch.tsx
+msgid "命令搜索"
+msgstr "命令搜索"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
 msgstr "命令行"
@@ -1873,6 +1910,10 @@ msgstr "图表（未选品种）"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表没在显示"
 msgstr "图表没在显示"
+
+#: src/shell/quick-search-model.ts
+msgid "图表设置 › 价格轴"
+msgstr "图表设置 › 价格轴"
 
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。"
@@ -2602,6 +2643,10 @@ msgstr "手数"
 msgid "手续费"
 msgstr "手续费"
 
+#: src/shell/QuickSearch.tsx
+msgid "打字搜画图工具、指标、命令、设置"
+msgstr "打字搜画图工具、指标、命令、设置"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "打开"
 msgstr "打开"
@@ -2610,9 +2655,21 @@ msgstr "打开"
 msgid "打开原表"
 msgstr "打开原表"
 
+#: src/shell/quick-search-model.ts
+msgid "打开图表设置"
+msgstr "打开图表设置"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "打开时浏览器会问一次能不能发通知"
 msgstr "打开时浏览器会问一次能不能发通知"
+
+#: src/shell/quick-search-model.ts
+msgid "打开设置"
+msgstr "打开设置"
+
+#: src/shell/quick-search-model.ts
+msgid "打开连接"
+msgstr "打开连接"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
@@ -2757,6 +2814,10 @@ msgstr "插入列"
 msgid "插入行"
 msgstr "插入行"
 
+#: src/shell/QuickSearch.tsx
+msgid "搜画图工具、指标、命令、设置…"
+msgstr "搜画图工具、指标、命令、设置…"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
 msgstr "搜索：动作名或键，如 截图、Alt+R"
@@ -2764,6 +2825,10 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
 msgstr "搜索快捷键"
+
+#: src/shell/QuickSearch.tsx
+msgid "搜索结果"
+msgstr "搜索结果"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "撤回放宽申请"
@@ -2838,6 +2903,10 @@ msgstr "改键"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键：{0}"
 msgstr "改键：{0}"
+
+#: src/shell/quick-search-model.ts
+msgid "放下绘图工具"
+msgstr "放下绘图工具"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
@@ -2984,6 +3053,10 @@ msgstr "新名字"
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
 msgstr "新增 {added} 行，删除 {removed} 行"
+
+#: src/shell/QuickSearch.tsx
+msgid "新开面板"
+msgstr "新开面板"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "新错误类型，如：追高"
@@ -3226,6 +3299,10 @@ msgstr "来源：{label}"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "极微"
 msgstr "极微"
+
+#: src/shell/QuickSearch.tsx
+msgid "查画图工具、指标、命令、周期、设置和面板，回车执行。"
+msgstr "查画图工具、指标、命令、周期、设置和面板，回车执行。"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "标准差"
@@ -3626,6 +3703,10 @@ msgstr "没有余额"
 msgid "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
 msgstr "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
 
+#: src/shell/QuickSearch.tsx
+msgid "没有匹配的项"
+msgstr "没有匹配的项"
+
 #: src/panels/dom/dom-summary.ts
 msgid "没有卖单"
 msgstr "没有卖单"
@@ -3761,6 +3842,10 @@ msgstr "深"
 msgid "添加"
 msgstr "添加"
 
+#: src/shell/QuickSearch.tsx
+msgid "添加指标"
+msgstr "添加指标"
+
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/CustomSourcesPane.tsx
 msgid "添加数据源"
@@ -3769,6 +3854,10 @@ msgstr "添加数据源"
 #: src/panels/chart/drawing-settings/TextTab.tsx
 msgid "添加文字"
 msgstr "添加文字"
+
+#: src/shell/quick-search-model.ts
+msgid "添加比较品种…"
+msgstr "添加比较品种…"
 
 #: src/panels/chart/ColorPanel.tsx
 msgid "添加自定义颜色"
@@ -3781,6 +3870,10 @@ msgstr "清 token"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "清空历史缓存"
 msgstr "清空历史缓存"
+
+#: src/shell/QuickSearch.tsx
+msgid "清空搜索"
+msgstr "清空搜索"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "清除"
@@ -3882,6 +3975,10 @@ msgstr "用途"
 #: src/panels/run-center/run-center-model.ts
 msgid "申请放宽限额"
 msgstr "申请放宽限额"
+
+#: src/shell/QuickSearch.tsx
+msgid "画图工具"
+msgstr "画图工具"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "界面语言"
@@ -4226,6 +4323,10 @@ msgstr "终点边框"
 msgid "经济日历"
 msgstr "经济日历"
 
+#: src/shell/QuickSearch.tsx
+msgid "结果"
+msgstr "结果"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "绘图"
 msgstr "绘图"
@@ -4533,8 +4634,14 @@ msgstr "设{label}"
 #: src/panels/external-widget/spec.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 #: src/panels/ticker-tape/spec.tsx
+#: src/shell/QuickSearch.tsx
 msgid "设置"
 msgstr "设置"
+
+#. placeholder {0}: page.title
+#: src/shell/quick-search-model.ts
+msgid "设置 › {0}"
+msgstr "设置 › {0}"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "设置页"
@@ -4911,6 +5018,10 @@ msgstr "这个品种没有行情源：连上它所在交易所的数据源才能
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "这个工作区里还没有图表，先开一张图再加。"
+
+#: src/shell/quick-search-model.ts
+msgid "这个格子放不下了"
+msgstr "这个格子放不下了"
 
 #. placeholder {0}: data.dataset
 #. placeholder {1}: data.source

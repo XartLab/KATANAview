@@ -872,6 +872,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     setGlyphPick(null)
     setArmed(next)
   }, [])
+  // 面板动作 drawingTool（命令搜索 #697、window.katana）：宿主经联动通道递来要拿起的工具，跟点绘图栏一样（不常驻）。
+  useEffect(
+    () =>
+      host.link.subscribe(instance.id, (message) => {
+        if (message.type === 'drawingTool') arm(message.tool === null ? null : { tool: message.tool, sticky: false })
+      }),
+    [host, instance.id, arm],
+  )
   /** 「改周期」小框：敲数字或逗号时打开。 */
   const typing = useIntervalInput(ctx)
   usePublishObjects(ctx)

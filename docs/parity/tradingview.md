@@ -16,11 +16,11 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 3. Drawing tools（画图工具） | 139 | 52 | 53 | 32 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 11 | 3 | 18 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
-| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 50 | 18 | 17 | 5 | 1 |
+| 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 52 | 18 | 15 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 21 | 13 | 3 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **376** | **142** | **190** | **116** | **2** |
+| **合计** | **826** | **378** | **142** | **188** | **116** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -807,7 +807,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 34 | Sync selected charts (emoji groups) | 分组同步（状态行或系列右键菜单的同步图标里选 emoji，同 emoji 的图按 Symbol/Interval 同步） | 有 | 联动组 A–D 就是分组同步（品种；周期按工作区开关） | — | https://www.tradingview.com/support/solutions/43000761094-how-to-sync-selected-charts/ |
 | 35 | Same symbol on different timeframes | 同品种多周期 | 有 | 开几个图表面板各设周期，同一联动组共享品种 | — | https://www.tradingview.com/support/solutions/43000762821-how-to-display-the-same-symbol-at-different-time-frames/ |
 | 36 | Switch active chart | 切换当前图（Shift+Tab 切到上一张图） | 部分 | 点哪格哪格成当前；没有 Shift+Tab | [#706] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
-| 37 | Quick search | 命令搜索（Ctrl/Cmd+K；查找画图工具、命令（add/insert/change/open）、设置、品种数据；有最近搜索） | 没有 | — | [#697] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
+| 37 | Quick search | 命令搜索（Ctrl/Cmd+K；查找画图工具、命令（add/insert/change/open）、设置、品种数据；有最近搜索） | 有 | Ctrl/⌘+K 打开（快捷键表 `quickSearch.open`，可改键）：一个框搜画图工具、指标、命令（切换品种、添加比较品种、图表设置）、周期、价格轴、设置窗的各项与新开面板；中文名与英文原名都能搜，回车或点一下就做（图表的改动走 panelAction），空框列「最近」与全部命令。没有品种数据那一类（换品种走品种搜索） | [#697] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
 | 38 | Settings (gear) | 设置入口（见第 4 节） | 有 | 工具条齿轮、? 键、右键「设置…」 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 39 | Take a snapshot | 截图（相机按钮；Alt+S） | 有 | 工具条「截图」存 PNG（快捷键 Ctrl+Shift+S） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
 | 40 | Snapshot: save image | 下载图片 | 有 | 截图直接下载 PNG（LiveChart.tsx saveScreenshot） | — | https://www.tradingview.com/support/solutions/43000482537-how-to-share-a-snapshot/ |
@@ -830,7 +830,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 57 | Shortcut: Alt+W | 加入自选 | 没有 | Alt+W 被我们分给了绘图「锚定 VWAP」（drawings.ts），跟 TV 冲突 | [#698] | https://www.tradingview.com/chart/TSLA/qw8dRAeQ-TradingView-Masterclass-How-To-Use-Drawing-Tools/ |
 | 58 | Shortcut: / | 打开指标对话框 | 有 | / 打开指标库 | — | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
 | 59 | Shortcut: Ctrl+Alt+H | 隐藏全部画图 | 部分 | 我们的 Ctrl+Alt+H 是「全部隐藏」（绘图加指标），TV 只隐藏绘图 | [#698] | https://www.tradingview.com/blog/en/faster-and-more-convenient-hotkeys-for-working-with-charts-20914/ |
-| 60 | Shortcut: Ctrl+K | 命令搜索 | 没有 | — | [#697] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
+| 60 | Shortcut: Ctrl+K | 命令搜索 | 有 | Ctrl/⌘+K 打开命令搜索，再按一次关上；在 设置 › 快捷键 的「全局」里能改键 | [#697] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
 | 61 | Shortcut: Ctrl+S | 保存布局 | 没有 | 工作区改动自动存，没有 Ctrl+S | [#884] | https://www.tradingview.com/support/solutions/43000746975-tradingview-layouts-a-quick-guide/ |
 | 62 | Shortcut: Shift+↓ / Shift+→ | 回放：播放/暂停、前进一根 | 有 | `chart.replayPlay` / `chart.replayStep`（热键表，图表范围；没开回放时不拦） | — | https://www.tradingview.com/support/solutions/43000712747-bar-replay-how-and-why-to-test-a-strategy-in-the-past/ |
 | 63 | Shortcut: Space (watchlist) | 空格切到自选列表下一个（来源原话：用空格依次查看自选里的图） | 部分 | 自选里上下键换联动图的品种；没有空格 | [#884] | https://www.tradingview.com/chart/DXY/j9Ua6Ks4-Keyboard-shortcuts-Analyze-create-and-study-charts-faster/ |
