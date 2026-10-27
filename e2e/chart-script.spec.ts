@@ -638,7 +638,6 @@ test('chart-script-background', async ({ page }) => {
   const sample = painted.find(({ want }) => want >= 0)!
   expect(near(sample.pixel as Rgb, sample.base as Rgb, 7), '跟底色要看得出区别').toBe(false)
   expect(near(sample.pixel as Rgb, colors[sample.want], 100), '不能是实色').toBe(false)
-  await page.screenshot({ path: '.scratchpad/1144-sessions.png' })
 })
 
 test('chart-script-background-paint', async ({ page }) => {
@@ -678,7 +677,6 @@ test('chart-script-background-paint', async ({ page }) => {
   const rows = await probe()
   expect((await matches()).length / rows.length).toBeGreaterThan(0.9)
   expect(new Set(rows.map(({ want }) => want)).size, '均线上下的两种都要见到').toBe(2)
-  await page.screenshot({ path: '.scratchpad/1144-paint.png' })
 })
 
 test('chart-script-candles', async ({ page }) => {
@@ -733,7 +731,6 @@ test('chart-script-candles', async ({ page }) => {
   // 用作开高低的隐藏槽不进图例。
   await expect(page.locator('.kc-legend.is-pane')).toContainText('Heikin Ashi')
   await expect(page.locator('.kc-legend.is-pane')).not.toContainText('HA ')
-  await page.screenshot({ path: '.scratchpad/1145-ha.png' })
 })
 
 // 跨根对象（线段、区间框）：行情是模拟行情（固定时间 03:00 UTC，500 根）。每条用例都在页面里按定义另算对象该在的位置（不读脚本的输出），
@@ -862,7 +859,6 @@ test('chart-script-rect', async ({ page }) => {
   const sample = seen.inside[0]
   expect(near(sample.pixel as Rgb, sample.base as Rgb, 7), '跟底色要看得出区别').toBe(false)
   expect(near(sample.pixel as Rgb, hexRgb(OPENING_RANGE_COLOR), 60), '不能是实色').toBe(false)
-  await page.screenshot({ path: '.scratchpad/1315-rect.png' })
 })
 
 test('chart-script-segment', async ({ page }) => {
@@ -963,7 +959,6 @@ test('chart-script-segment', async ({ page }) => {
   expect(seen.leg.hits / seen.leg.tried, '虚线有空档').toBeLessThan(0.9)
   expect(seen.extension.tried).toBeGreaterThan(5)
   expect(seen.extension.hits, '顺着线延伸到最新一根的右边').toBeGreaterThan(0)
-  await page.screenshot({ path: '.scratchpad/1315-zigzag.png' })
 })
 
 test('chart-script-remove', async ({ page }) => {
@@ -1055,5 +1050,4 @@ test('chart-script-remove', async ({ page }) => {
   expect(seen.bordered.length / seen.live.length, '活着的框上沿是实色的边').toBeGreaterThan(0.9)
   expect(seen.gone.length, '看得见的范围里要有被跌破的框').toBeGreaterThanOrEqual(10)
   expect(seen.stray.length / seen.gone.length, '被跌破的框所在处没有边').toBeLessThan(0.1)
-  await page.screenshot({ path: '.scratchpad/1315-zones.png' })
 })
