@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# PR 上新提交取消旧的；main 上不取消正在跑的，只留最新一个排队（GitHub 同组只保留一个待跑），
+# 否则合并一多 main 永远跑不完一次（2026-10-27 实测：main 几小时没跑完一个）。
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）：
 # - 门禁读 RUNS_ON：不设是 GitHub 的 ubuntu-latest；设成 ["self-hosted","katana"] 就可在 Linux 或原生 Windows 自托管 runner 上跑，不用 Docker。
