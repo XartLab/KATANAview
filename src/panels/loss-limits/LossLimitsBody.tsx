@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { AccountSection } from './AccountSection'
 import { HistoryDialog } from './HistoryDialog'
 import { LimitDialog, type LimitDialogTarget } from './LimitDialog'
@@ -23,12 +23,12 @@ type Dialog = { type: 'limit'; accountId: string; target: LimitDialogTarget } | 
 export function LossLimitsBody({ ctx }: { ctx: PanelContext }) {
   return (
     <LedgerFrame ctx={ctx}>
-      <LossLimitsContent ctx={ctx} />
+      <LossLimitsContent />
     </LedgerFrame>
   )
 }
 
-function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
+function LossLimitsContent() {
   useDisplayZone()
   const host = usePanelHost()
   const { accounts, views, now } = useRiskViews()
@@ -79,7 +79,7 @@ function LossLimitsContent({ ctx }: { ctx: PanelContext }) {
       </p>
       <div className="kc-ll-list">
         {accounts.length === 0 ? (
-          <NoAccounts ctx={ctx} />
+          <NoAccountsHint />
         ) : (
           accounts.map((account) => {
             const view = views.get(account.id)

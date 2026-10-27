@@ -18,9 +18,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 50 | 18 | 17 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 16 | 15 | 6 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 21 | 13 | 3 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **371** | **138** | **196** | **119** | **2** |
+| **合计** | **826** | **371** | **143** | **194** | **116** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -985,14 +985,14 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 1 | Ticker tape / Ticker / Single ticker | 跑马灯、行情条 | 有 | 「面板 › 跑马灯」：取一个自选列表，写代码、最新价、24 小时涨跌；滚动（Ticker tape）或固定（Ticker，列表只放一个品种就是 Single ticker）；指针停上去停住，点品种联动 | [#707] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
-| 2 | Stock heatmap / Crypto coins heatmap | 股票、加密市场热力图 | 没有 | A 股市场热图见 #466；加密的同一个组件 | #466 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
-| 3 | Forex cross rates / Forex heatmap | 外汇交叉汇率表与热力图 | 等后端 | 没有外汇数据源 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 2 | Stock heatmap / Crypto coins heatmap | 股票、加密市场热力图 | 部分 | 「外部小组件」面板嵌 TradingView 原件（股票、加密、ETF 热力图），只做参考、不联动（#727，决策记录 0040）；用我们自己数据的 A 股市场热图见 #466 | #466 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 3 | Forex cross rates / Forex heatmap | 外汇交叉汇率表与热力图 | 部分 | 「外部小组件」面板嵌 TradingView 原件，只做参考（#727）；我们自己没有外汇数据源 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 4 | Market overview / Market data / Crypto currency market | 市场概览、行情表、加密货币市场表 | 部分 | 「所有价格」与自选能看全市场；没有分 tab 的市场概览 | [#727] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 5 | Mini chart / Symbol overview | 迷你走势图 | 没有 | 自选没有迷你图列 | [#704] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
-| 6 | Symbol info / Company profile / Fundamental data | 品种信息、公司简介、基本面 | 等后端 | 要基本面数据 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
-| 7 | Economic calendar | 经济日历 | 部分 | 研究组「经济日历」工具：按日分组的事件表，可按日期范围、国家、重要度筛；数据源是纳斯达克免 Key 日历；无 TradingView 的日历小组件样式 | [#634] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
-| 8 | Technical analysis | 技术评级仪表 | 没有 | 同第 7 节「Technical indicators rating」 | [#910] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
-| 9 | Timeline | 新闻时间线 | 等后端 | 要新闻数据源 | [#636] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 6 | Symbol info / Company profile / Fundamental data | 品种信息、公司简介、基本面 | 部分 | 「外部小组件」面板嵌 TradingView 原件，用自己的 TradingView 代码、不跟面板品种联动，只做参考（#727）；我们自己的要基本面数据 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 7 | Economic calendar | 经济日历 | 部分 | 研究组「经济日历」工具：按日分组的事件表，可按日期范围、国家、重要度筛；数据源是纳斯达克免 Key 日历；无 TradingView 的日历小组件样式；另有「外部小组件」面板嵌 TradingView 原件，只做参考（#727） | [#634] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 8 | Technical analysis | 技术评级仪表 | 部分 | 「外部小组件」面板嵌 TradingView 原件，只做参考（#727）；自己算的见第 7 节「Technical indicators rating」 | [#910] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 9 | Timeline | 新闻时间线 | 部分 | 「外部小组件」面板的「头条新闻」嵌 TradingView 原件（Top Stories，iframe 版脚本仍叫 timeline），只做参考（#727）；我们自己的要新闻数据源 | [#636] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 
 ## 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对）
 
