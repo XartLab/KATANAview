@@ -108,6 +108,10 @@ export function mergeBatch({
         const notes = [
           ...r.resolved.po.map((f) => `${f} 取并集`),
           ...r.resolved.parity.map((f) => `${f} 统计取 main 的`),
+          ...r.resolved.rows.map((f) => `${f} 表格行按编号三方合并`),
+          ...r.resolved.adr.map((f) => `${f} 索引行按编号取并集`),
+          ...r.resolved.infra.map((f) => `${f} 取 main 的（PR 里这处改动被丢掉了）`),
+          ...r.notes,
           ...r.resolved.fragments.map((f) => `片段改名 ${f.to}`),
           ...r.poConflicts.map((c) => `${c.file} 同一条文案两边译文不同，取了 PR 一边：${c.msgid}`),
         ]
