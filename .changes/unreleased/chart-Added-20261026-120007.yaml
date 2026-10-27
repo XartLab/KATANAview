@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Daily Lines indicator.** Draws the previous day's high, low and close, the previous week's high and low, and today's open as named horizontal lines (PDH, PDL, PDC, PWH, PWL, DO) with their prices on the price axis. By default PDH, PDL and DO are shown; each line has its own on/off switch, colour and line style (solid, dashed, dotted), and lines can optionally stop at the first bar that touches them. Days and weeks are cut in UTC, weeks starting on Monday."
+time: 2026-10-26T12:00:07Z

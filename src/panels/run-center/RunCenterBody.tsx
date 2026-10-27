@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
 import { Trans, useLingui } from '@lingui/react/macro'
-import type { EngineSnapshot } from '@katanaview/market/wire'
+import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/engine'
 import { formatTime } from '../../time/format'
@@ -9,15 +9,19 @@ import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
+import { TextInput } from '../../ui/TextInput'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import {
   catalogRows,
   catalogStatusName,
+  interventionActionName,
+  interventionSourceName,
   lastOrderAt,
   paramText,
   planRows,
   recentFills,
+  recentInterventions,
   roleName,
   sideName,
   stateName,
@@ -27,6 +31,7 @@ import {
 // 运行中心（目录「量化」组，#409）：看外部引擎（Nautilus）的自动运行在不在干活、做了什么、做得怎么样，能叫它停。
 // 引擎在自己的专用账户上跑、自己当网关（docs/architecture/trading/engines.md）：这里只读，唯一的动作是「停止」。
 // 停止只撤引擎没成交的入场单，止损留在交易所；引擎没回执就写明「引擎未确认停止」，不让人以为全停了。
+// 停止时可以写原因（#708，可不填：停止永远能发），引擎记进它的干预日志；快照带了干预记录就列在「干预记录」表里，没带写「引擎未提供」。
 
 const DASH = '—'
 
@@ -49,7 +54,12 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
   const light = describeEngine(state, now)
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
+  const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
+  const confirmStop = () => {
+    setConfirming(false)
+    void store.stop(reason)
+  }
 
   return (
     <div className="kc-run">
@@ -71,7 +81,10 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
           variant="danger"
           size="sm"
           disabled={!running || state.stop.status === 'pending'}
-          onClick={() => setConfirming(true)}
+          onClick={() => {
+            setReason('')
+            setConfirming(true)
+          }}
         >
           {state.stop.status === 'pending' ? t`正在停…` : t`停止引擎`}
         </Button>
@@ -99,21 +112,35 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         footer={
           <>
             <Button onClick={() => setConfirming(false)}>{t`取消`}</Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                setConfirming(false)
-                void store.stop()
-              }}
-            >
+            <Button variant="danger" onClick={confirmStop}>
               {t`停止`}
             </Button>
           </>
         }
       >
-        <p className="kc-run-confirm">
-          <Trans>引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。</Trans>
-        </p>
+        <div className="kc-run-confirm">
+          <p>
+            <Trans>引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。</Trans>
+          </p>
+          <label className="kc-run-reason">
+            <span>{t`原因（可不填）`}</span>
+            <TextInput
+              aria-label={t`停止原因`}
+              placeholder={t`例：核对持仓`}
+              value={reason}
+              maxLength={ENGINE_STOP_REASON_MAX}
+              autoComplete="off"
+              onChange={(event) => setReason(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                  event.preventDefault()
+                  confirmStop()
+                }
+              }}
+            />
+          </label>
+          <p className="kc-run-reason-hint">{t`写进引擎的干预日志；不填也能停，引擎记「未填」。`}</p>
+        </div>
       </ConsoleDialog>
     </div>
   )
@@ -190,6 +217,8 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
           </ul>
         )}
       </section>
+
+      <InterventionsView snapshot={snapshot} />
 
       <section aria-label={t`持仓`}>
         <h4 className="kc-run-title">{t`持仓`}</h4>
@@ -319,6 +348,44 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
         )}
       </section>
     </div>
+  )
+}
+
+// 干预记录（#708，k-atana #220 的干预日志）：停止、解除停止、改配置这些人做的事。只显示引擎发来的；
+// 引擎没带这个字段写「引擎未提供」，面板不自己记一份（自己记的跟引擎的日志对不上就是两本账）。
+function InterventionsView({ snapshot }: { snapshot: EngineSnapshot }) {
+  const { t } = useLingui()
+  const rows = recentInterventions(snapshot)
+  return (
+    <section aria-label={t`干预记录`}>
+      <h4 className="kc-run-title">{t`干预记录`}</h4>
+      {rows === null ? (
+        <p className="kc-run-empty">{t`引擎未提供`}</p>
+      ) : rows.length === 0 ? (
+        <p className="kc-run-empty">{t`还没有干预`}</p>
+      ) : (
+        <table className="kc-run-table">
+          <thead>
+            <tr>
+              <th>{t`时间`}</th>
+              <th>{t`动作`}</th>
+              <th>{t`来源`}</th>
+              <th>{t`原因`}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={index}>
+                <td>{row.recordedAt === null ? DASH : formatTime(row.recordedAt)}</td>
+                <td>{interventionActionName(row.action)}</td>
+                <td>{interventionSourceName(row.source)}</td>
+                <td className="kc-run-reason-cell">{row.reason}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
   )
 }
 

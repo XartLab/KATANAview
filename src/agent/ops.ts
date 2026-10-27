@@ -177,10 +177,19 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
 const flattenCatalog = (
   entries: readonly CatalogEntry[],
   path: string[] = [],
-): { kind: string; name: string; path: string[]; built: boolean }[] =>
+): { kind: string; name: string; path: string[]; built: boolean; tool?: string }[] =>
   entries.flatMap((entry) =>
     entry.type === 'item'
-      ? [{ kind: entry.item.kind, name: entry.item.name, path, built: isBuilt(entry.item.kind) }]
+      ? [
+          {
+            kind: entry.item.kind,
+            name: entry.item.name,
+            path,
+            built: isBuilt(entry.item.kind),
+            // 内置分析工具的入口：kind 是 analysis，加完面板把设置 tool 设成它。
+            ...(entry.item.tool ? { tool: entry.item.tool } : {}),
+          },
+        ]
       : entry.type === 'group'
         ? flattenCatalog(entry.entries, [...path, entry.name])
         : [],
@@ -217,9 +226,14 @@ function panelActionText(action: PanelAction): string {
   }
 }
 
-/** 模板簿是整类面板共用的：这些操作改的不只是这一个面板（rename、delete 还会动所有工作区里同类面板的引用）。 */
+/**
+ * 模板簿是整类面板共用的：这些操作改的不只是这一个面板（rename、delete 还会动所有工作区里同类面板的引用）。
+ * 指标模板存在个人偏好里，存、删也一样：试穿还原只换回工作区、不换回偏好，「先问」时要进待确认；套用只改这张图，照常试穿。
+ */
 const SHARED_TEMPLATE_OPS = new Set(['save', 'add', 'delete', 'rename', 'default', 'import'])
-const isSharedTemplateAction = (action: PanelAction) => action.type === 'template' && SHARED_TEMPLATE_OPS.has(action.op)
+const isSharedTemplateAction = (action: PanelAction) =>
+  (action.type === 'template' && SHARED_TEMPLATE_OPS.has(action.op)) ||
+  (action.type === 'indicatorTemplate' && action.op !== 'apply')
 
 /** 开账户、改名、加品种、写备注：Agent 直接生效、不进批次的几种台账动作。权限是「先问」时它们也要人确认。 */
 export const LEDGER_DIRECT_ACTIONS = new Set([
@@ -365,7 +379,7 @@ export const OPS = {
         // PanelKind 就是 string，否定分支里 kind 被收窄成 never，这里按原样写出来。
         return {
           ok: false,
-          message: `没有面板 ${kind as string}；可用：${CATALOG_ITEMS.map((item) => item.kind).join(', ')}`,
+          message: `没有面板 ${kind as string}；可用：${[...new Set(CATALOG_ITEMS.map((item) => item.kind))].join(', ')}`,
         }
       const widgetId = controller.addWidget(workspace.id, target.paneId ?? workspace.layout.focusedPaneId, kind)
       return widgetId ? { ok: true, widgetId } : { ok: false, message: '格子不存在或已满' }

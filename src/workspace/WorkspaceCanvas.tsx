@@ -12,7 +12,14 @@ import type { PanelContext, PanelInstance, ShellDialog } from '../panels/kit/typ
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import { splitterTuning } from '../styles/motion'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
-import { MAX_PANES, MAX_WORKSPACES, type ConsoleWorkspace, type DockSide, type WorkspacePane } from './model'
+import {
+  drawingSyncOf,
+  MAX_PANES,
+  MAX_WORKSPACES,
+  type ConsoleWorkspace,
+  type DockSide,
+  type WorkspacePane,
+} from './model'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { clampSplitRatio, horizontalNeighbour, snapSplitRatio, type SplitNode } from './split-tree'
@@ -198,6 +205,7 @@ function ActivePanel({
   frame: Omit<Parameters<typeof PaneFrame>[0], 'toolbar' | 'children'>
 }) {
   const book = useSelector(controller.store, (state) => state.templates[widget.kind]) ?? EMPTY_BOOK
+  const history = useSelector(controller.store, (state) => state.history[widget.id])
   // 设置栏开着、又是这个面板的：看哪一页（面板状态，走 panelAction，一次只开一个，见 store 的 settings 动作）。
   const dockTarget = useSelector(controller.store, (state) =>
     state.settingsDock?.widgetId === widget.id ? state.settingsDock.target : null,
@@ -215,6 +223,8 @@ function ActivePanel({
     settings: resolveSettings(spec, widget.config.settings),
     market: workspace.market,
     sync: workspace.sync,
+    drawingSync: drawingSyncOf(workspace),
+    history: { undo: (history?.undo ?? 0) > 0, redo: (history?.redo ?? 0) > 0 },
     dispatch,
     ...settingsOpeners(dispatch),
     settingsDock: dockTarget === null ? null : { target: dockTarget },
@@ -318,7 +328,7 @@ export function WorkspaceCanvas({
     const dock = dropTarget?.paneId === id ? dropTarget.side : null
     const actions: PaneFrameActions = {
       onFocus: () => controller.focusPane(workspace.id, id),
-      onChoose: (kind) => controller.addWidget(workspace.id, id, kind),
+      onChoose: (kind, settings) => controller.addWidget(workspace.id, id, kind, settings),
       onSelectTab: (index) => controller.selectWidgetTab(workspace.id, id, index),
       onCloseTab: (index) => controller.closeWidgetTab(workspace.id, id, index),
       onMaximize: () => controller.maximizePane(workspace.id, id),
@@ -329,7 +339,7 @@ export function WorkspaceCanvas({
       onRename: (name) => {
         if (widget) controller.panelAction(widget.id, { type: 'rename', title: name })
       },
-      onReplace: (kind) => controller.replaceWidget(workspace.id, id, kind),
+      onReplace: (kind, settings) => controller.replaceWidget(workspace.id, id, kind, settings),
       onClone: () => controller.cloneWidget(workspace.id, id),
       onMove: (direction) => controller.movePane(workspace.id, id, direction),
       onOpen: (newWindow) => {

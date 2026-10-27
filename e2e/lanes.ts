@@ -11,6 +11,8 @@ export type LaneClient = {
   create(now: number, options?: { barsOnly?: boolean }): Promise<Lane>
   /** 拨车道的时钟（等这条车道上的出站帧都写出去才回）。 */
   setTime(lane: Lane, now: number): Promise<void>
+  /** 让这条车道的模拟数据集取不到（reason 是线上的原因码加一句话）；null 恢复。 */
+  setDatasetFault(lane: Lane, reason: { code: string; text: string } | null): Promise<void>
   /** 把这条车道服务里的风控存储写成这段文本（测「风控设置读不出来」）。 */
   corruptRiskStorage(lane: Lane, text: string): Promise<void>
   remove(lane: Lane): Promise<void>
@@ -33,6 +35,9 @@ export function laneClient(url: string, admin: string): LaneClient {
     },
     async setTime(lane, now) {
       await control(`/${lane.lane}/clock`, { method: 'POST', body: JSON.stringify({ now }) })
+    },
+    async setDatasetFault(lane, reason) {
+      await control(`/${lane.lane}/dataset-fault`, { method: 'POST', body: JSON.stringify(reason ?? {}) })
     },
     async corruptRiskStorage(lane, text) {
       await control(`/${lane.lane}/risk-storage`, { method: 'POST', body: JSON.stringify({ text }) })

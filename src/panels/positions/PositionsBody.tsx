@@ -8,7 +8,7 @@ import { DataTable } from '../kit/DataTable'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { sign } from '../ledger-tables/ledger-view'
 import {
@@ -211,7 +211,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   return (
     <LedgerFrame ctx={ctx}>
       {input.accounts.length === 0 ? (
-        <NoAccounts ctx={ctx} />
+        <NoAccountsHint />
       ) : tree.totals.rows === 0 ? (
         <PanelState
           title="现在没有持仓"

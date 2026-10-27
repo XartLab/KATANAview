@@ -12,6 +12,7 @@ export function Select({
   width,
   swatches,
   placeholder,
+  disabled,
 }: {
   /** null：还没选，触发器里显示 placeholder。 */
   value: string | null
@@ -22,12 +23,15 @@ export function Select({
   /** 选项 id → CSS 背景：选项前面画一条色带（例：热力图的色板）。 */
   swatches?: Readonly<Record<string, string>>
   placeholder?: string
+  /** 灰着、打不开（原因由调用方写在旁边）。 */
+  disabled?: boolean
 }) {
   const items = options.map(([id, text]) => ({ value: id, label: text }))
   return (
     <BaseSelect.Root
       items={items}
       value={value}
+      disabled={disabled}
       onValueChange={(next) => {
         if (typeof next === 'string') onValue(next)
       }}

@@ -13,10 +13,12 @@ import type { Language } from '../../i18n/locale'
 import type { Appearance } from '../../styles/appearance'
 import type { AlertPrefs } from './alert-prefs'
 import type { SoundSettings } from './alert-sound'
+import type { SymbolNotes } from './symbol-notes'
+import type { IndicatorTemplate } from './indicator-templates'
 import type { DrawingToolAction, DrawingToolPrefs } from './drawing-tools'
 import type { AlertAction, AlertBook } from './alerts'
 import type { LinkBus } from './link-bus'
-import type { ActionResult, PanelAction, PanelInstance, Settings } from './types'
+import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './targets'
 import type { Watchlist, WatchlistAction } from './watchlists'
 import type { Screen, ScreenAction } from './screens'
@@ -70,6 +72,10 @@ export type Prefs = {
   replayTemplates: ReplayTemplate[]
   /** 我的脚本（#182）：存下的指标脚本，从指标库的「我的脚本」里加到图上。 */
   scripts: SavedScript[]
+  /** 品种的私人笔记（#703）：品种（代码@交易所）→ 纯文本；改动走 setSymbolNote。 */
+  symbolNotes: SymbolNotes
+  /** 指标模板（#699）：存下的一组指标与参数，图表顶栏「指标模板」里套用到别的图；改动走 panelAction 的 indicatorTemplate。 */
+  indicatorTemplates: IndicatorTemplate[]
   /** 画图工具的个人设置（#1039）：颜色面板里加的自定义颜色。 */
   drawingTools: DrawingToolPrefs
   /** 筛选方案（#705）：筛选器的「方案」菜单里存的条件、列与排序。 */
@@ -81,6 +87,7 @@ export type HostWorkspaces = {
   workspaces: readonly {
     id: string
     name: string
+    drawingSync?: Exclude<DrawingSync, 'off'>
     layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
     replay?: ReplaySave | null
   }[]
@@ -111,12 +118,19 @@ export type PanelHost = {
   watchlistAction: (action: WatchlistAction) => ActionResult
   /** 画图工具个人设置的唯一修改入口（自定义颜色）。 */
   drawingToolsAction: (action: DrawingToolAction) => void
+  /** 品种笔记的唯一修改入口：写空白等于删掉。 */
+  setSymbolNote: (symbol: string, text: string) => ActionResult
   /** 目标组合的唯一修改入口（决策记录 0022）。 */
   targetAction: (action: TargetAction) => ActionResult
   /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
   alertAction: (action: AlertAction) => ActionResult
-  /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格。面板里「去某某面板」的链接用。 */
+  /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  /**
+   * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时新开一个会话、把这段话放进输入框（不发送），是 null 只打开面板。
+   * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。
+   */
+  askAgent: (text: string | null) => ActionResult
   /** 在 besideId 那个面板右边开一个新面板、带上设置（对话里「放到工作区」用）；结果的 id 是新面板。 */
   placePanel: (besideId: string, kind: string, settings?: Settings) => ActionResult
   /** 交易台账（只读：订阅 ledger.store 的 version，再 ledger.query / ledger.derive() 读）。 */

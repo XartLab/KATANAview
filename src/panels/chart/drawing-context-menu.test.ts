@@ -67,7 +67,7 @@ function setup(panel: string, list: Drawing[]) {
       group: null,
       config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
     },
-    sync: { interval: false, crosshair: false, time: false, drawings: false },
+    sync: { interval: false, crosshair: false, time: false },
     templates: { items: {}, defaultName: null },
     dispatch: () => ({ ok: true }),
     openPanelDialog: (name: string) => dialogs.push(name),
@@ -103,10 +103,12 @@ describe('画图那一节', () => {
       precision: 2,
       time: 1,
       loaded: true,
+      rescaled: false,
       trade: [],
       chart: { resetView: () => {} },
       copy: () => {},
       addAlert: () => {},
+      ask: () => {},
       exportData: () => {},
     }
     const without = outline(contextEntries(ctx, base))

@@ -63,6 +63,12 @@
 
 `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
 
+## 对齐表
+
+改 `docs/parity/` 只改行（状态、「我们这边」、issue 列、出处），**不要提交 `pnpm parity:fix` 算出的统计**：统计由 main 上的工作流
+[parity-stats.yml](../../.github/workflows/parity-stats.yml) 重算并提交，PR 之间就不会在统计行上冲突（#1264）。
+`pnpm parity:check` 只查行；本地想看统计用 `pnpm parity:fix`（看完别提交统计的改动）和 `pnpm parity:check:counts`。细则见[对齐表说明](../parity/README.md#怎么维护)。
+
 ## 版本
 
 语义化版本。1.0 之前公开接口还会变；破坏性的改动在 CHANGELOG 的 Changed 里标 **Breaking**。

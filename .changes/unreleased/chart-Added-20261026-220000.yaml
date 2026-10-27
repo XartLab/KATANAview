@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Cumulative Daily Volume indicator.** A new sub-pane indicator adds up the volume traded since the start of the UTC day and resets to zero at each new day, drawn as blue columns like ATAS or, if you prefer, as a line in a colour of your choice."
+time: 2026-10-26T22:00:00Z

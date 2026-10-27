@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
+import type { Adjust, Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import { tradeColumnChunks } from './trade-columns.ts'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {
@@ -13,6 +13,7 @@ import {
   hasCapability,
   isOpName,
   opAllows,
+  servesAdjusted,
   type ErrorCode,
   type HistoryCacheStatus,
   type OpName,
@@ -23,7 +24,15 @@ import {
   type SourceInfo,
 } from './protocol.ts'
 import type { ServedSource } from './source.ts'
-import { ENGINE_OPS, engineRoleAllows, isEngineOp, type EngineHost, type EngineOpName } from './engine.ts'
+import {
+  ENGINE_OPS,
+  engineRoleAllows,
+  isEngineOp,
+  stopReason,
+  type EngineHost,
+  type EngineOpInput,
+  type EngineOpName,
+} from './engine.ts'
 import {
   isTradingOp,
   roleAllows,
@@ -168,6 +177,16 @@ function method<T>(value: T | undefined, name: string): T {
   return value
 }
 
+/**
+ * 复权（#460）：none 与不写一样，不往数据源带；要前、后复权而数据源没声明支持的，当作不支持报回去，
+ * 不把不复权的柱当复权的给（数据源不认 adjust 时会静默忽略它）。
+ */
+function adjusted(info: SourceInfo, adjust: Adjust | undefined): { adjust?: Adjust } {
+  if (adjust === undefined || adjust === 'none') return {}
+  if (!servesAdjusted(info)) throw unsupported(`数据源 ${info.id} 不提供复权的 K 线`)
+  return { adjust }
+}
+
 /** 只提供表格的数据源没有 feed：要 K 线这一类就当作不支持。 */
 const feedOf = (source: ServedSource) => method(source.feed, 'K 线')
 
@@ -265,8 +284,8 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
     const directory = await method(source.directory, 'directory')()
     return { one: { instruments: directory.instruments, quotes: [...directory.quotes] } }
   },
-  'bars.get': async ({ source, signal }, { symbol, interval, start, end, limit }) => ({
-    array: await feedOf(source).getBars({ symbol, interval, start, end, limit, signal }),
+  'bars.get': async ({ source, info, signal }, { symbol, interval, start, end, limit, adjust }) => ({
+    array: await feedOf(source).getBars({ symbol, interval, start, end, limit, signal, ...adjusted(info, adjust) }),
   }),
   'trades.get': async ({ source, signal }, { symbol, start, end, limit }) => {
     const feed = feedOf(source)
@@ -309,17 +328,18 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
 const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op : never]?: StreamHandler<Op> } = {
   'quotes.subscribe': (ctx, { refs }) =>
     method(ctx.source.subscribeQuotes, 'subscribeQuotes')(refs, (quotes) => ctx.data([...quotes])),
-  'bars.subscribe': (ctx, { symbol, interval, since }) => {
+  'bars.subscribe': (ctx, { symbol, interval, since, adjust }) => {
     const feed = feedOf(ctx.source)
+    const mode = adjusted(ctx.info, adjust)
     return resumableBars(
       ctx,
       (on) =>
         feed.subscribeBars(
-          { symbol, interval },
+          { symbol, interval, ...mode },
           (bar) => on([bar]),
           (live, message) => ctx.status(live, message),
         ),
-      () => feed.getBars({ symbol, interval, start: since, limit: BARS_SINCE_MAX, signal: ctx.signal }),
+      () => feed.getBars({ symbol, interval, start: since, limit: BARS_SINCE_MAX, signal: ctx.signal, ...mode }),
       since,
     )
   },
@@ -553,7 +573,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
           return
         }
         inFlight += 1
-        host.stop().then(
+        host.stop(stopReason((params as EngineOpInput<'engine.stop'>).reason)).then(
           (result) => {
             inFlight -= 1
             if (channel.closed) return

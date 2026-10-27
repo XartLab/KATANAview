@@ -65,6 +65,11 @@ test('screener-filter-export-send', async ({ page }) => {
       .map((line) => line.split(',')[0])
       .sort(),
   ).toEqual([...want].sort())
+  // 表格自己的导出（快捷键）跟按钮是同一份：原始数值、带单位的表头。
+  const fromTable = page.waitForEvent('download')
+  await page.getByRole('grid', { name: '筛选结果' }).focus()
+  await page.keyboard.press('Control+s')
+  expect(await readFile((await (await fromTable).path())!, 'utf8')).toBe(await readFile((await file.path())!, 'utf8'))
 
   // 全部送进自选。
   await page.getByRole('button', { name: '把筛出来的结果全部送进自选' }).click()

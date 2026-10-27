@@ -29,6 +29,13 @@ export const DATASET_TRUST = {
   'cn.snapshot': { trust: 'platform', name: msg`A 股快照` },
   'cn.indices': { trust: 'platform', name: msg`指数` },
   'cn.adjustFactors': { trust: 'platform', name: msg`复权因子` },
+  // 龙虎榜的上榜原因是交易所公布的上榜类别（如「日涨幅偏离值达7%」），席位是营业部名称，都是交易所披露的数据，不是第三方写的评论。
+  'cn.dragonTiger': { trust: 'platform', name: msg`龙虎榜` },
+  'cn.dragonTigerSeats': { trust: 'platform', name: msg`龙虎榜席位` },
+  // 盘口异动的 detail 是上游逗号分隔的数（各类列不同），不是文字评论。
+  'cn.changes': { trust: 'platform', name: msg`盘口异动` },
+  'cn.boards': { trust: 'platform', name: msg`板块` },
+  'cn.breadth': { trust: 'platform', name: msg`涨跌家数` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。
