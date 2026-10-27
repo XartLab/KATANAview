@@ -174,3 +174,176 @@ export function freeFragmentName(name, taken) {
     if (!taken.has(next)) return next
   }
 }
+
+// ---- 表格行按编号三方合并（对齐表、ADR 索引）----
+
+const collator = new Intl.Collator('en', { numeric: true })
+
+/** 表格行的第一格（对齐表的编号：`1`、`W01`、`D12`）。不是表格行返回 null。 */
+function firstCell(line) {
+  if (!line.startsWith('|')) return null
+  const cell = line.split('|')[1]
+  return cell === undefined ? null : cell.trim()
+}
+
+/** ADR 索引的编号：第一格 `[0041](./0041-x.md)`。表头、分隔行不是编号，返回 null（含这些行的冲突块不碰）。 */
+function adrKey(line) {
+  const m = /^\|\s*\[(\d{4})\]/.exec(line)
+  return m ? m[1] : null
+}
+
+/** 一份文本里的表格行：键 = 所在小节的标题 + 第一格（对齐表的编号在每一节里重新编，不能只看第一格）。 */
+function scopedRows(text, keyOf) {
+  const rows = new Map()
+  const dup = new Set()
+  let heading = ''
+  let fence = false
+  for (const line of text.split('\n')) {
+    if (line.startsWith('```')) fence = !fence
+    if (fence) continue
+    if (/^#{1,6} /.test(line)) heading = line
+    const key = keyOf(line)
+    if (key === null) continue
+    const scoped = `${heading}\0${key}`
+    if (rows.has(scoped)) dup.add(scoped)
+    rows.set(scoped, line)
+  }
+  return { rows, dup }
+}
+
+const sameLine = (a, b) => a?.trimEnd() === b?.trimEnd()
+
+/**
+ * 冲突块里的表格行，按编号做三方合并（共同祖先 base、分支 ours、main theirs）。
+ * - 两边各改了不同的行都留；只有一边改过（跟 base 比）的取改过的（含删除）；
+ * - 同一行两边改得不一样（含一边删一边改、没有 base 时两边写的不同）才是真冲突：只把那一行包成冲突标记，其余照合。
+ * - 顺序：ours 的顺序为底，main 新增的行放在它在 main 里前一行的后面；前一行已经不在了，放到这一块的末尾并记进 notes。
+ *   `sort` 为 true（ADR 索引）时按编号排；否则两边各自已按编号升序时，合出来的也按编号排。
+ * 只处理整块都是表格行的冲突块；块里有别的文字、编号缺失或重复、base 里同一节有重复编号的，原样留着。
+ * @param {string} text 带冲突标记的文件内容
+ * @param {string} baseText 共同祖先的内容，没有就传空串
+ * @param {{ keyOf?: (line: string) => string | null, sort?: boolean }} [options]
+ * @returns {{ text: string, resolved: number, remaining: number, conflictKeys: string[], notes: string[] }}
+ */
+export function resolveRowConflicts(text, baseText, { keyOf = firstCell, sort = false } = {}) {
+  const base = scopedRows(baseText, keyOf)
+  const lines = text.split('\n')
+  const out = []
+  const conflictKeys = []
+  const notes = []
+  let heading = ''
+  let fence = false
+  let resolved = 0
+  let remaining = 0
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    if (!line.startsWith('<<<<<<< ')) {
+      if (line.startsWith('```')) fence = !fence
+      if (!fence && /^#{1,6} /.test(line)) heading = line
+      out.push(line)
+      continue
+    }
+    let end = i + 1
+    while (end < lines.length && !lines[end].startsWith('>>>>>>> ')) end++
+    if (end >= lines.length) {
+      out.push(...lines.slice(i))
+      remaining++
+      break
+    }
+    const raw = lines.slice(i, end + 1)
+    const mid = raw.findIndex((l) => l === '=======')
+    const baseAt = raw.findIndex((l) => l.startsWith('||||||| '))
+    const ours = raw.slice(1, baseAt >= 0 ? baseAt : mid)
+    const theirs = raw.slice(mid + 1, raw.length - 1)
+    i = end
+    const merged = mid > 0 ? mergeRowBlock({ ours, theirs, base, heading, keyOf, sort, label: raw }) : null
+    if (merged === null) {
+      out.push(...raw)
+      remaining++
+      continue
+    }
+    out.push(...merged.lines)
+    notes.push(...merged.notes)
+    if (merged.conflictKeys.length > 0) {
+      conflictKeys.push(...merged.conflictKeys)
+      remaining++
+    } else resolved++
+  }
+  return { text: out.join('\n'), resolved, remaining, conflictKeys, notes }
+}
+
+function mergeRowBlock({ ours, theirs, base, heading, keyOf, sort, label }) {
+  const index = (rows) => {
+    const map = new Map()
+    for (const row of rows) {
+      const key = keyOf(row)
+      if (key === null || map.has(key)) return null
+      map.set(key, row)
+    }
+    return map
+  }
+  const o = index(ours)
+  const t = index(theirs)
+  if (!o || !t) return null
+  const baseRow = (key) => base.rows.get(`${heading}\0${key}`)
+  for (const key of new Set([...o.keys(), ...t.keys()])) if (base.dup.has(`${heading}\0${key}`)) return null
+
+  const notes = []
+  const oKeys = [...o.keys()]
+  const tKeys = [...t.keys()]
+  const ascending = (keys) => keys.every((key, k) => k === 0 || collator.compare(keys[k - 1], key) <= 0)
+  let order = [...oKeys]
+  if (sort || (ascending(oKeys) && ascending(tKeys))) {
+    order = [...new Set([...oKeys, ...tKeys])].sort(collator.compare)
+  } else {
+    for (let k = 0; k < tKeys.length; k++) {
+      if (o.has(tKeys[k])) continue
+      // main 新增的行：放在它在 main 里前一行的后面
+      let at = 0
+      let placed = k === 0
+      for (let p = k - 1; p >= 0 && !placed; p--) {
+        const found = order.indexOf(tKeys[p])
+        if (found >= 0) {
+          at = found + 1
+          placed = true
+        }
+      }
+      if (!placed) {
+        at = order.length
+        notes.push(`${tKeys[k]}：找不到插入位置，放到了这一段表格行的末尾`)
+      }
+      order.splice(at, 0, tKeys[k])
+    }
+  }
+
+  const lines = []
+  const conflictKeys = []
+  for (const key of order) {
+    const ov = o.get(key)
+    const tv = t.get(key)
+    const bv = baseRow(key)
+    let pick
+    if (sameLine(ov, tv)) pick = ov
+    else if (sameLine(ov, bv)) pick = tv
+    else if (sameLine(tv, bv)) pick = ov
+    else {
+      conflictKeys.push(key)
+      lines.push(label[0], ...(ov === undefined ? [] : [ov]), '=======', ...(tv === undefined ? [] : [tv]))
+      lines.push(label[label.length - 1])
+      continue
+    }
+    if (pick !== undefined) lines.push(pick)
+  }
+  return { lines, conflictKeys, notes }
+}
+
+/** 对齐表（docs/parity/*.md）：表格行按第一格的编号三方合并。统计表先由 resolveParityConflicts 处理。 */
+export const resolveParityRows = (text, baseText) => resolveRowConflicts(text, baseText)
+
+/** ADR 索引（docs/architecture/adr/README.md）：表格行按编号取并集、按编号排；同一编号两边写得不一样是真冲突。 */
+export const resolveAdrIndex = (text, baseText) => resolveRowConflicts(text, baseText, { keyOf: adrKey, sort: true })
+
+// ---- .github/ 与 scripts/ci/：取 main 的 ----
+
+/** 基础设施只有一个主人（#1322）：功能 PR 不该改这两处，冲突时取 main 的。 */
+export const isInfraPath = (file) => file.startsWith('.github/') || file.startsWith('scripts/ci/')

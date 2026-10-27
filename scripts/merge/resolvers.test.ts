@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { freeFragmentName, mergePo, resolveParityConflicts } from './resolvers.mjs'
+import { freeFragmentName, isInfraPath, mergePo, resolveParityConflicts, resolveParityRows } from './resolvers.mjs'
 
 const conflict = (ours: string[], theirs: string[]) =>
   ['<<<<<<< HEAD', ...ours, '=======', ...theirs, '>>>>>>> origin/main'].join('\n')
@@ -42,5 +42,40 @@ describe('resolveParityConflicts', () => {
     const text = `## 统计\n\n<<<<<<< HEAD\n| 1 |\n||||||| base\n| 0 |\n=======\n| 2 |\n>>>>>>> origin/main\n`
     const r = resolveParityConflicts(text, 'docs/parity/atas-x.md')
     expect(r.text).toBe('## 统计\n\n| 2 |\n')
+  })
+})
+
+describe('resolveParityRows', () => {
+  const base = '## 1. 正文\n\n| # | 功能 |\n|---|---|\n| 1 | 甲 |\n| 2 | 乙 |\n'
+  it('main 新增的行放在它在 main 里前一行的后面；两边各自升序时合出来按编号排', () => {
+    const text = `## 1. 正文\n\n${conflict(['| 3 | 分支 |', '| 5 | 分支二 |'], ['| 4 | main |'])}\n`
+    const r = resolveParityRows(text, base)
+    expect(r.text).toBe('## 1. 正文\n\n| 3 | 分支 |\n| 4 | main |\n| 5 | 分支二 |\n')
+  })
+  it('各节的编号各自编：别的节里同编号的行不是这一行的祖先', () => {
+    const other = `${base}\n## 2. 其他\n\n| # | 功能 |\n|---|---|\n| 1 | 别节的甲 |\n`
+    const text = `## 2. 其他\n\n${conflict(['| 1 | 改了 |'], ['| 1 | 别的改法 |'])}\n`
+    expect(resolveParityRows(text, other).conflictKeys).toEqual(['1'])
+  })
+  it('块里夹了不是表格行的文字、或编号重复：不碰', () => {
+    const mixed = `## 1. 正文\n\n${conflict(['说明', '| 1 | 甲 |'], ['| 1 | 乙 |'])}\n`
+    expect(resolveParityRows(mixed, base)).toMatchObject({ resolved: 0, remaining: 1 })
+    const dup = `## 1. 正文\n\n${conflict(['| 1 | 甲 |', '| 1 | 丙 |'], ['| 1 | 乙 |'])}\n`
+    expect(resolveParityRows(dup, base)).toMatchObject({ resolved: 0, remaining: 1 })
+  })
+  it('一边删了一行：另一边没动就跟着删，另一边改了是冲突', () => {
+    const del = `## 1. 正文\n\n${conflict([], ['| 2 | 乙改 |'])}\n`
+    expect(resolveParityRows(del, base).conflictKeys).toEqual(['2'])
+    const gone = `## 1. 正文\n\n${conflict([], ['| 2 | 乙 |'])}\n`
+    expect(resolveParityRows(gone, base).text).toBe('## 1. 正文\n\n')
+  })
+})
+
+describe('isInfraPath', () => {
+  it('只认 .github/ 与 scripts/ci/', () => {
+    expect(isInfraPath('.github/workflows/ci.yml')).toBe(true)
+    expect(isInfraPath('scripts/ci/x.mjs')).toBe(true)
+    expect(isInfraPath('scripts/merge/x.mjs')).toBe(false)
+    expect(isInfraPath('docs/.github/x')).toBe(false)
   })
 })
