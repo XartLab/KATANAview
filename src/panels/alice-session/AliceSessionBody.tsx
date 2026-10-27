@@ -71,6 +71,7 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
       <LiveChat
         client={client}
         session={session}
+        panelId={ctx.instance.id}
         name={name}
         opening={opening?.key === key ? opening.text : null}
         onStart={start}
@@ -83,6 +84,7 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
 function LiveChat({
   client,
   session,
+  panelId,
   name,
   opening,
   onStart,
@@ -90,6 +92,7 @@ function LiveChat({
 }: {
   client: AliceClient
   session: AliceSession | null
+  panelId: string
   name: string
   opening: string | null
   /** 没有会话时，第一句话由它开出会话。 */
@@ -103,6 +106,7 @@ function LiveChat({
         items={[]}
         busy={false}
         conversation=""
+        panelId={panelId}
         placeholder={`给 ${name} 写点什么`}
         welcome={
           <div className="kc-chat-welcome">
@@ -129,7 +133,7 @@ function LiveChat({
   }
   const snapshot = live.snapshot
   const items: ChatItem[] = snapshot
-    ? chatItems(snapshot.messages, snapshot.streamingMessage)
+    ? chatItems(snapshot.messages, snapshot.streamingMessage, { busy: live.busy, agent: snapshot.agent })
     : opening
       ? [{ kind: 'user', key: 'opening', text: opening }]
       : []
@@ -139,6 +143,7 @@ function LiveChat({
       items={items}
       busy={live.busy}
       conversation={`${session.wsId}/${session.sessionId}`}
+      panelId={panelId}
       waiting={!snapshot}
       placeholder={live.busy ? `${name} 在回话…` : `接着问 ${name}`}
       dock={

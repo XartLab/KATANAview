@@ -14,6 +14,7 @@ import { peekValue, type Signal } from '@a2ui/web_core/reactivity'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { DataSource } from '../connections/sources'
 import { maxDrawdown, simpleReturns, volatility } from './calc'
+import { createFetchRegistry } from './fetching'
 import { createFunctions, type AnalysisEnv, type QueryResult } from './functions'
 import { createRawLog, type RawRecorder } from './raw-log'
 
@@ -272,6 +273,44 @@ describe('query：按数据集取表（#442）', () => {
     expect(calls[1].signal.aborted).toBe(false)
   })
 
+  it('取数时在「在取什么」登记表里报数据集名与来源连接名，取完就撤（#1234）', async () => {
+    const fetching = createFetchRegistry()
+    let finish: (table: DatasetTable) => void = () => {}
+    const env: AnalysisEnv = {
+      source: () => null,
+      link: () => {},
+      fetching,
+      dataset: (id) =>
+        id === spec.id
+          ? {
+              source: 'service:sim',
+              name: '本机服务',
+              spec,
+              query: () => new Promise<DatasetTable>((resolve) => (finish = resolve)),
+            }
+          : null,
+    }
+    run(byName(createFunctions(env), 'query'), { dataset: spec.id })
+    await settle()
+    expect(fetching.list()).toEqual([{ name: spec.name, source: '本机服务' }])
+    finish(await querySimDataset(clock, spec.id, { count: 1 }))
+    await settle()
+    expect(fetching.list()).toEqual([])
+  })
+
+  it('取失败也撤掉登记（#1234）', async () => {
+    const fetching = createFetchRegistry()
+    const env: AnalysisEnv = {
+      source: () => null,
+      link: () => {},
+      fetching,
+      dataset: () => ({ source: 'service:sim', spec, query: () => Promise.reject(new Error('超时')) }),
+    }
+    run(byName(createFunctions(env), 'query'), { dataset: spec.id })
+    await settle()
+    expect(fetching.list()).toEqual([])
+  })
+
   it('建组件时那一遍立刻中止的求值不发请求', async () => {
     const { calls, fns } = provider(() => new Promise<DatasetTable>(() => {}))
     const abort = new AbortController()
@@ -317,6 +356,59 @@ describe('query：按数据集取表（#442）', () => {
       `2026-10-10 不是交易日，${spec.refresh.kind === 'interval' ? spec.refresh.seconds : 0} 秒后重试`,
     )
     expect(peekValue(out).fields).toHaveLength(spec.fields.length)
+  })
+
+  it('取到过、这一次取不到：留着最后一次的表，另写停在什么时候和原因；取回来就清掉（决策记录 0037）', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(NOW)
+      let failing = false
+      const { fns } = provider((params) =>
+        failing
+          ? Promise.reject(new WireError('source_error', 'x', { code: 'format_changed', text: '上游格式变了' }))
+          : querySimDataset(clock, spec.id, params),
+      )
+      const abort = new AbortController()
+      const out = run<QueryResult>(byName(fns, 'query'), { dataset: spec.id, params: { count: 2 } }, abort.signal)
+      await vi.advanceTimersByTimeAsync(0)
+      const good = peekValue(out as Signal<QueryResult>)
+      expect(good.stale).toBeUndefined()
+      expect(good.rows).toHaveLength(2)
+
+      failing = true
+      await vi.advanceTimersByTimeAsync(5000)
+      const stale = peekValue(out as Signal<QueryResult>)
+      expect(stale.rows).toEqual(good.rows)
+      expect(stale.stale).toEqual({ at: NOW, reason: '上游格式变了，5 秒后重试' })
+
+      failing = false
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(peekValue(out as Signal<QueryResult>).stale).toBeUndefined()
+      abort.abort()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('field 从停住的表里取值：值照旧，带上停住的说明；没停住的原样', () => {
+    const { fns } = provider(() => new Promise<DatasetTable>(() => {}))
+    const stale = { at: NOW, reason: '上游格式变了' }
+    const rows = [{ last: 12.5 }]
+    expect(run<unknown>(byName(fns, 'field'), { table: { rows }, column: 'last' })).toBe(12.5)
+    expect(run<unknown>(byName(fns, 'field'), { table: { rows, stale }, column: 'last' })).toEqual({
+      stale,
+      value: 12.5,
+    })
+  })
+
+  it('停住的 field 当参数传给别的函数：在参数这一层拆成里面的值，不是对象', () => {
+    const linked: string[] = []
+    const fns = createFunctions({ source: () => null, link: (symbol) => linked.push(symbol), dataset: () => null })
+    const stale = { at: NOW, reason: '上游格式变了' }
+    const held = run<unknown>(byName(fns, 'field'), { table: { rows: [{ code: 'BTC' }], stale }, column: 'code' })
+    expect(held).toEqual({ stale, value: 'BTC' })
+    run(byName(fns, 'link'), { symbol: held })
+    expect(linked).toEqual(['BTC'])
   })
 
   it('没有连接提供这个数据集：值里写明', () => {

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 「+ → 新面板」目录。纯数据：菜单、替换面板、空格子选择、Agent describe 都读这一份。
-// 第一段逐字照抄 ATAS X 的新面板目录（顺序与名称不改）；分隔线以下是 OpenMarket 独有功能
+// 第一段照抄 ATAS X 的新面板目录（顺序不改；名称只有「网页」一格改叫外部小组件，#727）；分隔线以下是 OpenMarket 独有功能
 // （按它自己 Panels ▾ 的 工具 / 面板 / 终端 分组）和我们自己的功能。分隔线以下挂在哪一级仍待用户裁定。
+
+import { builtInToolSettings } from '../analysis/tools'
+import type { Settings } from './kit/types'
 
 export type MarketScope = 'all' | 'cn' | 'crypto' | 'us_futures' | 'etf' | 'forex' | 'commodity' | 'global'
 
@@ -26,6 +29,11 @@ export type CatalogItem = {
   reference: string
   /** 只在这些市场的工作区出现；省略表示所有市场。跨市场（all）工作区总是显示全部。 */
   markets?: readonly MarketScope[]
+  /**
+   * 内置分析工具的编号（analysis/tools.ts）：给了就不是一种面板，是「分析组件 + 这个工具」的快捷入口（决策记录 0030 第 2 条），
+   * kind 写 analysis；选中它加一个分析组件、设好这个工具。不能固定到工具栏（工具栏按面板种类存）。
+   */
+  tool?: string
 }
 
 export type CatalogEntry =
@@ -50,6 +58,10 @@ const om = (kind: string, name: string, reference: string, markets?: MarketScope
   item(kind, name, 'OpenMarket', reference, markets)
 const ours = (kind: string, name: string, reference: string, markets?: MarketScope[]) =>
   item(kind, name, 'KATANA', reference, markets)
+const tool = (name: string, toolId: string, reference: string): CatalogEntry => ({
+  type: 'item',
+  item: { kind: 'analysis', name, source: 'KATANA', reference, tool: toolId },
+})
 
 export const CATALOG: readonly CatalogEntry[] = [
   atas('chart', '图表'),
@@ -67,7 +79,8 @@ export const CATALOG: readonly CatalogEntry[] = [
     atas('journal', '交易日志'),
     atas('riskManager', '风险管理'),
   ]),
-  atas('web', '网页'),
+  // ATAS 的「网页」那一格做成外部小组件（#727，决策记录 0040）：嵌 TradingView 的官方小组件，只做参考。
+  atasHelp('web', '外部小组件', 'ATAS X New widget › 网页 · TradingView 小组件'),
   separator,
   group('工具', [
     om('hyperliquid', 'Hyperliquid 视图', 'OpenMarket Panels › Tools › Hyperliquid View', ['crypto']),
@@ -103,7 +116,7 @@ export const CATALOG: readonly CatalogEntry[] = [
     ours('analysis', '分析组件', 'KATANA 研究 · A2UI（决策记录 0011）'),
     ours('screener', '筛选器', 'KATANA 研究 · TradingView 加密筛选器'),
     ours('fundamentals', '基本面', 'KATANA 研究'),
-    ours('economicCalendar', '经济日历', 'KATANA 研究 · ATAS Economic Calendar'),
+    tool('经济日历', 'economic-calendar', 'KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）'),
   ]),
   group('量化', [
     ours('backtest', '回测', 'KATANA 量化 · OpenMarket Strategy Tester'),
@@ -125,9 +138,14 @@ const flatten = (entries: readonly CatalogEntry[]): CatalogItem[] =>
   )
 
 export const CATALOG_ITEMS: readonly CatalogItem[] = flatten(CATALOG)
-const BY_KIND = new Map(CATALOG_ITEMS.map((entry) => [entry.kind, entry]))
+// 工具入口跟「分析组件」同一个 kind，按 kind 找时认面板那一项。
+const BY_KIND = new Map(CATALOG_ITEMS.filter((entry) => !entry.tool).map((entry) => [entry.kind, entry]))
 
 export type PanelKind = string
+
+/** 选中目录里一项时新面板的初始设置：内置分析工具入口换成那份工具（清掉默认模板带来的定义与参数），其余没有。 */
+export const catalogSettings = (item: CatalogItem): Settings | undefined =>
+  item.tool ? builtInToolSettings(item.tool) : undefined
 
 export function catalogItem(kind: PanelKind): CatalogItem | undefined {
   return BY_KIND.get(kind)

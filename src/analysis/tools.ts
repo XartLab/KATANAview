@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { boundCalls, boundDatasets, boundKeys, parseDefinition, type AnalysisDefinition } from './definition'
+import { economicCalendarTool } from './economic-calendar'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
 // 参数从数据模型里取，由面板写（AnalysisSurface 的 data）：
@@ -713,10 +714,17 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
       '按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情',
     definition: positionCalculator,
   },
+  economicCalendarTool,
 ]
 
 export const builtInTool = (id: unknown): BuiltInTool =>
   BUILT_IN_TOOLS.find((tool) => tool.id === id) ?? BUILT_IN_TOOLS[0]
+
+/**
+ * 换成一份内置工具时写进面板的设置，按顺序套：先清掉存的定义与参数，再选工具。不清的话 activeTool 认存的定义，
+ * 旧参数也盖过新工具的默认值（新面板会从默认模板带来它们）。工具条的选择器与目录里的工具入口共用这一份。
+ */
+export const builtInToolSettings = (id: string): Record<string, string> => ({ definition: '', params: '', tool: id })
 
 /**
  * 面板现在用哪份工具：设置里存了定义（对话里 Agent 交、人点了「放到工作区」的，#182）就用它，否则用选的内置工具。

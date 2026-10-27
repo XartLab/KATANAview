@@ -3,12 +3,17 @@ import { IndicatorsSync } from '@ixjb94/indicators'
 import type { Bar } from '../model/types'
 import { ABSORPTION } from './absorption'
 import { autoFibExtension, autoFibRetracement, autoKeyLevels, FIB_EXTRA, visibleAveragePrice } from './auto-levels'
+import { BARS_PATTERN } from './bars-pattern'
+import { BARS_VOLUME_FILTER } from './bars-volume-filter'
 import { BIG_TRADES } from './big-trades'
 import { CLUSTER_STATISTICS } from './cluster-statistics'
 import { CLUSTER_STUDIES } from './clusters'
 import { divergences, lineCross, priceMaCross, signalShapes } from './crosses'
+import { CUMULATIVE_DAILY_VOLUME } from './cumulative-daily-volume'
 import { DELTA_STUDIES } from './delta'
+import { DELTA_STRENGTH } from './delta-strength'
 import { DELTA_TURNAROUND } from './delta-turnaround'
+import { DYNAMIC_LEVELS_CHANNEL } from './dynamic-levels-channel'
 import { DAILY_LINES } from './daily-lines'
 import { DYNAMIC_LEVELS } from './dynamic-levels'
 import { INITIAL_BALANCE } from './initial-balance'
@@ -35,6 +40,7 @@ import { SPEED_OF_TAPE } from './speed-of-tape'
 import { SPREAD_VOLUMES } from './spread-volumes'
 import { VOLUME_BAR_RANGE_RATIO } from './volume-bar-range-ratio'
 import { VSA_BETTER_VOLUME } from './vsa-better-volume'
+import { VSA_WSD } from './vsa-wsd'
 import {
   doubleStochastic,
   doubleStochasticBressert,
@@ -1191,13 +1197,19 @@ export const STUDIES: readonly StudyDef[] = [
     },
   },
   ...DELTA_STUDIES,
+  DELTA_STRENGTH,
   ABSORPTION,
   DELTA_TURNAROUND,
   ...CLUSTER_STUDIES,
   CLUSTER_STATISTICS,
   SPEED_OF_TAPE,
+  VSA_WSD,
+  BARS_PATTERN,
+  BARS_VOLUME_FILTER,
   BIG_TRADES,
   INITIAL_BALANCE,
+  DYNAMIC_LEVELS_CHANNEL,
+  CUMULATIVE_DAILY_VOLUME,
   DAILY_LINES,
   DYNAMIC_LEVELS,
   SPREAD_VOLUMES,
@@ -1243,6 +1255,12 @@ export function resolveInputs(def: StudyDef, given: StudyInputs = {}): StudyInpu
 export const hasSides = (bars: readonly Bar[]) =>
   bars.some((bar) => bar.priceVolumes !== undefined || bar.buyVolume !== undefined)
 
+/** 这个指标按这组参数要不要从逐笔建的柱（见 StudyDef.needs）。 */
+export function needsTrades(def: StudyDef, given?: StudyInputs): boolean {
+  const needs = typeof def.needs === 'function' ? def.needs(resolveInputs(def, given)) : def.needs
+  return needs === 'trades'
+}
+
 export function computeStudy(
   def: StudyDef,
   bars: readonly Bar[],
@@ -1250,6 +1268,6 @@ export function computeStudy(
   env: StudyEnv = { tick: 0, visible: null },
 ): StudyOutput {
   // 要主动买卖的画线指标，柱上一点都没有时不出图（表格照画：成交量、时间那几行还有）。
-  if (def.needs === 'trades' && !def.table && !hasSides(bars)) return emptyOutput()
+  if (needsTrades(def, given) && !def.table && !hasSides(bars)) return emptyOutput()
   return def.compute(bars, resolveInputs(def, given), env)
 }

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Ask the Agent about what you are looking at.** Right-click a candle on a chart, a row in the trades table or a line in the log and choose *Ask Agent* (or press Ctrl/Cmd+I on the focused panel). The chat panel opens on a fresh conversation with a short plain-text summary already in the input box: the candle under the cursor with its open, high, low, close, volume and the visible time range, the trade with its instrument, side, size, price, time and source, or the log line with its level, source and message. Numbers are written as they are, with units and the time zone; anything that is not available is written as \"none\" rather than guessed. Nothing is sent until you press Enter, and Ctrl/Cmd+I is ignored while you are typing in a text box. Without a connected Agent the menu item opens Connections › Agent."
+time: 2026-10-27T09:00:00Z

@@ -286,3 +286,148 @@ test('analysis-loading-fast', async ({ page }) => {
   await expect(page.locator('.k-loading')).toHaveCount(0)
   await expect(page.locator('.is-reveal')).toHaveCount(0)
 })
+
+// 加载态的其余规则（#1234，states.md）：500ms 骨架 + caption「加载 X · 来源」、2s「仍在加载」、10s 琥珀条加重试、点重试重新取数；写了列的先画真表头。
+// 时间用 page.clock.fastForward 拨：每个到期的定时器只响一次，正好一段一段往前走。
+const headedTool = {
+  title: 'Movers',
+  components: [
+    { id: 'root', component: 'Column', children: ['table'] },
+    {
+      id: 'table',
+      component: 'Table',
+      columns: [
+        { key: 'symbol', label: 'Symbol', format: 'text' },
+        { key: 'name', label: 'Name', format: 'text' },
+        { key: 'last', label: 'Last', format: 'price' },
+      ],
+      rows: { call: 'query', args: { dataset: 'sim.movers', params: { count: 3 } } },
+    },
+  ],
+}
+const headedPanel = { ...slowPanel, settings: { definition: JSON.stringify(headedTool) } } as const
+
+/** 同一个 CSS 值在页面里算出来的颜色（拿探针比，不写死颜色）。 */
+const computedColor = (page: Page, value: string) =>
+  page.evaluate((css) => {
+    const node = document.createElement('div')
+    node.style.background = css
+    document.body.append(node)
+    const out = getComputedStyle(node).backgroundColor
+    node.remove()
+    return out
+  }, value)
+
+test('analysis-loading-states', async ({ page }) => {
+  await page.clock.install()
+  const gate = await holdQueries(page)
+  await openPanel(page, headedPanel)
+  await expect.poll(gate.count).toBe(1)
+  const caption = page.locator('.k-loading-caption')
+  const led = caption.locator('.k-led')
+  const orange = await computedColor(page, 'var(--signal-orange)')
+
+  // 500ms：顶上一行 caption（LED on 橙、不呼吸），真表头，骨架只占行区。
+  await page.clock.fastForward(600)
+  await expect(caption).toBeVisible()
+  await expect(caption).toHaveText(/^加载 .+ · .+$/)
+  await expect(led).toHaveClass(/\bon\b/)
+  expect(await led.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(orange)
+  expect(await led.evaluate((node) => node.getAnimations().length)).toBe(0)
+  await expect(page.locator('.kc-an-table thead th')).toHaveText(['Symbol', 'Name', 'Last'])
+  await expect(page.locator('.kc-an-table tbody')).toHaveCount(0)
+  await expect(page.locator('.k-loading-line')).toHaveCount(3)
+  const source = (await caption.innerText()).split(' · ').slice(1).join(' · ')
+  const headBox = await page.locator('.kc-an-table thead').boundingBox()
+  const skeletonBox = await page.locator('.k-loading').boundingBox()
+  expect(headBox!.y + headBox!.height).toBeLessThanOrEqual(skeletonBox!.y + 1)
+
+  // 2s：caption 换成「仍在加载 · 来源」，LED 与骨架不变。
+  await page.clock.fastForward(2000)
+  await expect(caption).toHaveText(`仍在加载 · ${source}`)
+  expect(await led.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(orange)
+  expect(await led.evaluate((node) => node.getAnimations().length)).toBe(0)
+  await expect(page.locator('.k-loading-line')).toHaveCount(3)
+  await expect(page.locator('.k-loading-bar')).toHaveCount(0)
+
+  // 10s：琥珀条（LED warn、文案、重试），骨架留着、变淡。
+  await page.clock.fastForward(8000)
+  const bar = page.locator('.k-loading-bar')
+  await expect(bar).toBeVisible()
+  await expect(bar.locator('.k-loading-text')).toHaveText(`点重试 · ${source} 10 秒无回应`)
+  expect(await bar.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(
+    await computedColor(page, 'color-mix(in srgb, var(--signal-amber) 10%, transparent)'),
+  )
+  // LED 的底色有 60ms 的过渡（同一个灯从 on 换成 warn），等它走完再比。
+  const amber = await computedColor(page, 'var(--signal-amber)')
+  await expect.poll(() => bar.locator('.k-led').evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(amber)
+  await expect(bar.locator('.k-led')).toHaveClass(/\bwarn\b/)
+  await expect(page.locator('.k-loading-caption')).toHaveCount(0)
+  await expect(page.locator('.k-loading-line')).toHaveCount(3)
+  expect(await page.locator('.k-loading').evaluate((node) => getComputedStyle(node).opacity)).toBe('0.5')
+  await expect(page.locator('.kc-an-table thead th')).toHaveCount(3)
+
+  // 点重试：整块重建，query 又发出一次，回到 0ms（什么也不画），重新计时。
+  await bar.getByRole('button', { name: '重试' }).click()
+  await expect.poll(gate.count).toBe(2)
+  await expect(page.locator('.k-loading-bar')).toHaveCount(0)
+  await expect(page.locator('.k-loading')).toHaveCount(0)
+  await page.clock.fastForward(600)
+  await expect(page.locator('.k-loading-caption')).toHaveText(/^加载 /)
+
+  // 放行：表格从模糊揭示出来，骨架与 caption 都没了。
+  gate.release()
+  await expect(page.locator('.kc-an-table tbody tr')).toHaveCount(3)
+  await expect(page.locator('.k-loading')).toHaveCount(0)
+  await expect(page.locator('.k-loading-caption')).toHaveCount(0)
+})
+
+test('analysis-loading-late', async ({ page }) => {
+  // 超时转了错误态以后数据才到：照样显示，先清掉琥珀条（错误说的是慢，不是坏）。
+  await page.clock.install()
+  const gate = await holdQueries(page)
+  await openPanel(page, headedPanel)
+  await expect.poll(gate.count).toBe(1)
+  await page.clock.fastForward(600)
+  await page.clock.fastForward(2000)
+  await page.clock.fastForward(8000)
+  await expect(page.locator('.k-loading-bar')).toBeVisible()
+  gate.release()
+  await expect(page.locator('.kc-an-table tbody tr')).toHaveCount(3)
+  await expect(page.locator('.k-loading-bar')).toHaveCount(0)
+  await expect(page.locator('.k-loading')).toHaveCount(0)
+  await expect(page.locator('.k-loading-content', { has: page.locator('.kc-an-table') }).last()).toHaveClass(
+    /is-reveal/,
+  )
+})
+
+test('analysis-loading-fill', async ({ page }) => {
+  // 撑满面板主体的骨架（等分析组件的代码）：行数 = floor(行区高 / 行高)，行高是当前密度的 --row-base。
+  let release: () => void = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/AnalysisSurface/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await openPanel(page, { ...slowPanel, height: 420 })
+  const lines = page.locator('.k-loading-line')
+  await expect(lines.first()).toBeVisible()
+  const measured = await page.evaluate(() => {
+    const area = document.querySelector('.k-loading-area')!
+    return {
+      height: area.getBoundingClientRect().height,
+      row: parseFloat(getComputedStyle(area).getPropertyValue('--row-base')),
+      count: area.querySelectorAll('.k-loading-line').length,
+      pitch: (() => {
+        const [a, b] = Array.from(area.querySelectorAll('.k-loading-line')).map((node) => node.getBoundingClientRect())
+        return b.y - a.y
+      })(),
+    }
+  })
+  expect(measured.row).toBeGreaterThan(0)
+  expect(measured.count).toBeGreaterThan(3)
+  expect(measured.count).toBe(Math.floor(measured.height / measured.row))
+  expect(measured.pitch).toBeCloseTo(measured.row, 0)
+  release()
+  await expect(page.locator('.kc-an-table tbody tr')).toHaveCount(3)
+})

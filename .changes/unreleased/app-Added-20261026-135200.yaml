@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Box-select drawings.** Hold Ctrl (Cmd on Mac) and drag across empty chart space to add every drawing the box touches to the selection, instead of panning the chart; the floating edit bar then edits them all together, as on TradingView."
+time: 2026-10-26T13:52:00Z

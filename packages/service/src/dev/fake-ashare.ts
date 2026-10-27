@@ -233,7 +233,7 @@ export type FakeAshare = {
   requests: string[]
   /** 之后这一家上游的请求一律回这个状态（null 恢复）。 */
   fail(
-    upstream: 'tencent' | 'qt' | 'eastmoney' | 'emtopic' | 'emclist' | 'emulist' | 'tdx' | 'sina' | 'ths',
+    upstream: 'tencent' | 'qt' | 'eastmoney' | 'emtopic' | 'emdc' | 'emclist' | 'emulist' | 'tdx' | 'sina' | 'ths',
     status: number | null,
   ): void
   close(): Promise<void>
@@ -442,6 +442,69 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     }
   }
 
+  /**
+   * 东方财富 datacenter-web 的龙虎榜（#628；形状照 stock-sdk 的列名）：{code, message, result: {pages, count, data}}。过滤里的上榜日不是最近一个交易日的没有数据，
+   * 照上游回 code 9201、result 为 null。日榜：茅台两条上榜原因（两行）、宁德一条；席位：茅台买入榜第一是机构专用（营业部代码 0）。原因、席位名这些文字用英文占位。
+   */
+  function datacenter(query: URLSearchParams) {
+    const filter = query.get('filter') ?? ''
+    const date = /TRADE_DATE[<>]?=?'(\d{4}-\d{2}-\d{2})'/.exec(filter)?.[1] ?? ''
+    if (date !== lastDay(9 * 60 + 25) || !isTradingDay(date, 'cn'))
+      return { code: 9201, message: 'no data', success: false, result: null }
+    const stamp = `${date} 00:00:00`
+    const name = query.get('reportName')
+    const moutai = new TextDecoder('gbk').decode(Buffer.from(FAKE_SECURITIES[0].gbk, 'hex'))
+    const catl = new TextDecoder('gbk').decode(Buffer.from(FAKE_SECURITIES[7].gbk, 'hex'))
+    const daily = (code: string, label: string, reason: string, net: number) => ({
+      SECURITY_CODE: code,
+      SECUCODE: `${code}.${code.startsWith('6') ? 'SH' : 'SZ'}`,
+      SECURITY_NAME_ABBR: label,
+      TRADE_DATE: stamp,
+      EXPLANATION: reason,
+      CLOSE_PRICE: 100.5,
+      CHANGE_RATE: 10.01,
+      BILLBOARD_NET_AMT: net,
+      BILLBOARD_BUY_AMT: 3e8 + net,
+      BILLBOARD_SELL_AMT: 3e8,
+      BILLBOARD_DEAL_AMT: 6e8 + net,
+      ACCUM_AMOUNT: 2e9,
+      DEAL_NET_RATIO: 4,
+      DEAL_AMOUNT_RATIO: 30,
+      TURNOVERRATE: 12.5,
+      FREE_MARKET_CAP: 5e10,
+      D1_CLOSE_ADJCHRATE: null,
+      D2_CLOSE_ADJCHRATE: null,
+      D5_CLOSE_ADJCHRATE: 4.2,
+      D10_CLOSE_ADJCHRATE: -1.1,
+    })
+    const seat = (rank: number, label: string, code: string, buy: number, sell: number) => ({
+      SECURITY_CODE: '600519',
+      TRADE_DATE: stamp,
+      RANK: rank,
+      OPERATEDEPT_NAME: label,
+      OPERATEDEPT_CODE: code,
+      BUY_AMT_REAL: buy,
+      BUY_RATIO_TOTAL: (buy / 2e9) * 100,
+      SELL_AMT_REAL: sell,
+      SELL_RATIO_TOTAL: (sell / 2e9) * 100,
+      NET_AMT: buy - sell,
+      EXPLANATION: 'Daily rise deviation above 7%',
+    })
+    const data =
+      name === 'RPT_DAILYBILLBOARD_DETAILSNEW'
+        ? [
+            daily('300750', catl, 'Daily rise deviation above 7%', -5e7),
+            daily('600519', moutai, 'Daily rise deviation above 7%', 8e7),
+            daily('600519', moutai, 'Daily turnover rate above 20%', 8e7),
+          ]
+        : name === 'RPT_BILLBOARD_DAILYDETAILSBUY' && filter.includes('"600519"')
+          ? [seat(1, 'Institutional seat', '0', 5e7, 1e6), seat(2, 'Sample branch A', '90001', 3e7, 2e6)]
+          : name === 'RPT_BILLBOARD_DAILYDETAILSSELL' && filter.includes('"600519"')
+            ? [seat(1, 'Sample branch B', '90002', 1e6, 4e7)]
+            : []
+    return { code: 0, message: 'ok', success: true, result: { pages: 1, count: data.length, data } }
+  }
+
   const send = (response: ServerResponse, status: number, body: unknown, type = 'application/json') => {
     response.writeHead(status, { 'content-type': type })
     response.end(body instanceof Uint8Array ? body : typeof body === 'string' ? body : JSON.stringify(body))
@@ -498,6 +561,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
         'application/x-javascript',
       )
     }
+    if (upstream === 'emdc') return send(response, 200, datacenter(url.searchParams))
     if (upstream === 'ths') return send(response, 200, thsPool(url.searchParams))
     if (upstream === 'tdx') {
       const ymd = url.pathname.slice('/tdx/'.length, -'.zip'.length)
@@ -516,6 +580,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       tencentQuote: `${base}/qt/q=`,
       eastmoneyKline: `${base}/eastmoney/api/qt/stock/kline/get`,
       eastmoneyTopic: `${base}/emtopic`,
+      eastmoneyDatacenter: `${base}/emdc/api/data/v1/get`,
       eastmoneyClist: `${base}/emclist/api/qt/clist/get`,
       eastmoneyUlist: `${base}/emulist/api/qt/ulist.np/get`,
       tdxPackage: `${base}/tdx/`,
