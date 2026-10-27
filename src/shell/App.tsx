@@ -6,6 +6,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useReplay } from '../connections/data-sources'
 import { matchHotkey } from '../hotkeys/match'
+import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
 import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
 import type { ShellDialog } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
@@ -15,6 +16,7 @@ import type { ConsoleController } from '../workspace/store'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './AddMenu'
 import { AlertToasts } from './AlertToasts'
+import { LayoutMenu } from './LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
@@ -23,6 +25,7 @@ import { LocalServiceStatus } from './LocalServiceStatus'
 import { MainMenu } from './MainMenu'
 import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
+import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
 import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
@@ -45,6 +48,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
+  const [quickSearch, setQuickSearch] = useState(false)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
   const dialogOpener = useRef<HTMLElement | null>(null)
   const showDialog = (next: ShellDialog) => {
@@ -69,9 +73,30 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // 问 Agent（#786）：图表、交易表、日志在自己的键盘处理里已经带着选中的东西办过了（preventDefault），到这里的是焦点在别处的：
+      // 只打开对话面板。文字输入框里（包括对话输入框）不触发；对话框、菜单开着时也不触发。
+      if (
+        !event.defaultPrevented &&
+        isAskAgentKey(event) &&
+        !(event.target as Element | null)?.closest?.('[role="dialog"],[role="menu"]')
+      ) {
+        event.preventDefault()
+        askAgent(controller, showDialog, null)
+        return
+      }
       // WorkspaceTabs 卡：Mod+1–9 直达，Ctrl+Tab / Ctrl+Shift+Tab 循环（键在快捷键表里）。
       const action = matchHotkey(event, ['global'])
       if (action === null) return
+      if (action === 'quickSearch.open') {
+        // 命令搜索（#697）：再按一次关上（照 TradingView 的 Ctrl+K）。焦点回到打开时拿着它的控件，由弹层的 finalFocus 负责。
+        // 外壳的模态窗口（设置、连接等）开着时不开：模态窗口外的界面是惰性的（WAI-ARIA APG 的 Dialog (Modal) 模式，
+        // https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/ ，2026-10-26 读），叠上去两层抢焦点。
+        if (!quickSearch && dialog !== null) return
+        event.preventDefault()
+        if (!quickSearch) dialogOpener.current = activeOpener()
+        setQuickSearch(!quickSearch)
+        return
+      }
       if (action === 'app.shortcuts') {
         event.preventDefault()
         showDialog({ type: 'settings', page: 'hotkeys' })
@@ -293,7 +318,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             catalog={catalog}
             canCreate={state.workspaces.length < MAX_WORKSPACES}
             pinned={workspace.pinned}
-            onWidget={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
+            onWidget={(kind, settings) => controller.addWidget(workspaceId, focusedPane, kind, settings)}
             onPin={(kind) => controller.togglePinned(workspaceId, kind)}
             onCreate={() => {
               createTab()
@@ -333,6 +358,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             ))}
           </nav>
         )}
+        <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
         <LocalServiceStatus onOpen={() => showDialog({ type: 'connections' })} />
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
@@ -347,6 +373,14 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       />
       <FocusReturnContext.Provider value={() => dialogOpener.current}>
         <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={showDialog} />
+        {/* 从命令搜索打开的窗口沿用打开命令搜索时记下的入口（不改记成命令搜索的输入框，它马上就拆了）。 */}
+        <QuickSearch
+          open={quickSearch}
+          onClose={() => setQuickSearch(false)}
+          controller={controller}
+          workspace={workspace}
+          openDialog={setDialog}
+        />
       </FocusReturnContext.Provider>
       <AlertToasts controller={controller} />
       <ReplayResultDialog

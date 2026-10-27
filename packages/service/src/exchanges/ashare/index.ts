@@ -4,15 +4,24 @@
 //   品种目录：通达信盘后包（directory.ts）；K 线：腾讯，北交所与腾讯失败时用东方财富（bars.ts）；实时行情：腾讯快照（quotes.ts）。
 // 每家上游单独排队限频、单独熔断（http.ts）：东方财富串行至少 1.2 秒加抖动、腾讯至少 150 毫秒、通达信 1 秒（一天只下一个包）、新浪至少 5 秒、同花顺 1 秒加抖动。
 //   数据集（#441 的契约，跟踪票 #626）：涨停四池（pools.ts，东方财富 push2ex），和由它算出来的连板梯队、市场情绪（#631）；涨停原因 cn.limitUpReasons（reasons.ts，同花顺）；
-//   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）。
-//   按交易日取的（四池、涨停原因）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
-// 这一版不给：逐笔、盘口、回放（以后各自一票）；龙虎榜、板块、异动这些数据集各自一票（#626）。
+//   全市场快照 cn.snapshot、主要指数 cn.indices（datasets.ts，腾讯快照）；复权因子 cn.adjustFactors（factors.ts，新浪）；
+//   全市场盘口异动 cn.changes（changes.ts，东方财富 getAllStockChanges，#630）。
+//   板块行情 cn.boards 与涨跌分布 cn.breadth（boards.ts，东方财富 clist、getTopicZDFenBu、ulist.np，#629）。
+//   龙虎榜日榜 cn.dragonTiger 与席位 cn.dragonTigerSeats（dragon-tiger.ts，东方财富 datacenter-web，#628，日榜也存档）。
+//   按交易日取的（四池、涨停原因、龙虎榜日榜）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
+// 这一版不给：逐笔、盘口、回放（以后各自一票）。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
 import {
   CAPABILITY_IDS,
   CN_ADJUST_FACTORS,
+  CN_CHANGES,
+  CN_BOARDS,
+  CN_BREADTH,
   CN_DERIVED,
+  CN_DRAGON_TIGER,
+  CN_DRAGON_TIGER_DATASETS,
+  CN_DRAGON_TIGER_SEATS,
   CN_LIMIT_UP_REASONS,
   CN_POOLS,
   describeDataset,
@@ -22,10 +31,13 @@ import {
   type ServiceClock,
   type SourceInfo,
 } from '@katanaview/market/wire'
-import { withHistoryCache, type BarsRequest, type HistoryCache } from '@katanaview/market'
+import { withAdjustment, withHistoryCache, type BarsRequest, type HistoryCache } from '@katanaview/market'
 import type { SourceAdapter } from '../../sources.ts'
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
+import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
+import { changesSpec, createChanges } from './changes.ts'
+import { boardsSpecs, createBoards, EASTMONEY_CLIST_URL, EASTMONEY_ULIST_URL } from './boards.ts'
 import { startDailyArchive, type DailyJob } from './daily.ts'
 import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
 import { createPackageSource, directoryOf } from './directory.ts'
@@ -51,7 +63,13 @@ export type AshareEndpoints = {
   eastmoneyKline: string
   /** 东方财富 push2ex（涨停四池）的根地址。 */
   eastmoneyTopic: string
+  /** 东方财富 clist（板块列表）。 */
+  eastmoneyClist: string
+  /** 东方财富 ulist.np（三个综指的涨跌家数）。 */
+  eastmoneyUlist: string
   tdxPackage: string
+  /** 东方财富 datacenter-web（龙虎榜）。 */
+  eastmoneyDatacenter: string
   /** 新浪复权因子的根地址（{根}/sh600519/hfq.js）。 */
   sinaFactor: string
   /** 同花顺涨停揭秘的涨停池。 */
@@ -63,6 +81,9 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   tencentQuote: TENCENT_QUOTE_URL,
   eastmoneyKline: EASTMONEY_KLINE_URL,
   eastmoneyTopic: EASTMONEY_TOPIC_URL,
+  eastmoneyDatacenter: EASTMONEY_DATACENTER_URL,
+  eastmoneyClist: EASTMONEY_CLIST_URL,
+  eastmoneyUlist: EASTMONEY_ULIST_URL,
   tdxPackage: TDX_PACKAGE_URL,
   sinaFactor: SINA_FACTOR_URL,
   thsLimitUp: THS_LIMIT_UP_URL,
@@ -87,7 +108,9 @@ export function ashareInfo(): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const id of CAPABILITY_IDS) capabilities[id] = unsupported('A 股公开数据没有这项数据')
   capabilities.directory = { ok: true }
-  capabilities.bars = { ok: true, intervals: { list: NATIVE_INTERVALS, synthesized: [] } }
+  // 复权（#460）：腾讯、东方财富取的都是不复权价，前、后复权由新浪的后复权因子（cn.adjustFactors）在服务里按比例算。
+  // 这一版只有股票有因子（ETF 的口径不同，复权时报原因）；指数没有除权，复权了也不变。
+  capabilities.bars = { ok: true, intervals: { list: NATIVE_INTERVALS, synthesized: [] }, adjust: true }
   capabilities.quotes = { ok: true }
   capabilities.query = { ok: true }
   capabilities.trades = unsupported('A 股公开数据这一版还没接逐笔')
@@ -115,7 +138,7 @@ export function ashareInfo(): SourceInfo {
           },
         }),
       )
-      .concat(reasonsSpec(), ashareDatasetSpecs(), factorsSpec()),
+      .concat(reasonsSpec(), dragonTigerSpecs(), ashareDatasetSpecs(), factorsSpec(), changesSpec(), boardsSpecs()),
   }
 }
 
@@ -143,11 +166,23 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   const eastmoney = createEastmoney(eastmoneyProvider, endpoints.eastmoneyKline)
   const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
   const pools = createPools(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now, archive })
+  const changes = createChanges(eastmoneyProvider, { url: endpoints.eastmoneyTopic, now: options.now })
+  const boards = createBoards(eastmoneyProvider, {
+    topicUrl: endpoints.eastmoneyTopic,
+    clistUrl: endpoints.eastmoneyClist,
+    ulistUrl: endpoints.eastmoneyUlist,
+    now: options.now,
+  })
   const reasons = createLimitUpReasons({
     ths: createThs(
       createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS }),
       endpoints.thsLimitUp,
     ),
+    now: options.now,
+    archive,
+  })
+  const dragonTiger = createDragonTiger(eastmoneyProvider, {
+    url: endpoints.eastmoneyDatacenter,
     now: options.now,
     archive,
   })
@@ -158,7 +193,11 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     startDailyArchive({
       clock: options.schedule,
       archive,
-      jobs: [...poolJobs, { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) }],
+      jobs: [
+        ...poolJobs,
+        { key: CN_LIMIT_UP_REASONS.id, load: (date) => reasons.query(date) },
+        { key: CN_DRAGON_TIGER.id, load: (date) => dragonTiger.archiveDaily(date) },
+      ],
       auction: (date) => pools.query('cn.prevLimitUp', date),
       log: options.log,
     })
@@ -187,22 +226,50 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   // 分钟线腾讯只给最近 320 根，过了那个窗口再取一整块会是残缺的，缓存会把残缺的块永远存下来；周、月线的块长对不上一天，缓存本来也不收。
   const feed = { getBars: bars.getBars, subscribeBars: bars.subscribeBars }
   const cached = options.historyCache ? withHistoryCache(feed, options.historyCache, ASHARE_SOURCE_ID) : null
+  const plain = {
+    ...feed,
+    getBars: (request: BarsRequest) => (cached && request.interval === 'D' ? cached : feed).getBars(request),
+  }
+  // 复权包在最外面：里面的取数、块缓存只看到不复权的请求；周、月线的复权从复权好的日线合（adjust.ts），日线照样走缓存。
+  const adjusted = withAdjustment(plain, {
+    factors: async (symbol) =>
+      (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),
+  })
   const source = {
-    feed: {
-      ...feed,
-      getBars: (request: BarsRequest) => (cached && request.interval === 'D' ? cached : feed).getBars(request),
-    },
+    feed: adjusted,
     directory: async () => directoryOf((await packages.latest()).rows),
     subscribeQuotes: quotes.subscribe,
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
       if (isMarketDataset(dataset)) return datasets.query(dataset, params)
       if (dataset === CN_ADJUST_FACTORS.id) return factors.query(params)
-      const definition = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS].find((item) => item.id === dataset)
+      if (dataset === CN_CHANGES.id) {
+        const parsed = CN_CHANGES.params.safeParse(params)
+        if (!parsed.success)
+          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+        return withReason(() => changes.query(parsed.data.types, signal))
+      }
+      if (dataset === CN_BOARDS.id) {
+        const parsed = CN_BOARDS.params.safeParse(params)
+        if (!parsed.success)
+          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+        return withReason(() => boards.boards(parsed.data.type, signal))
+      }
+      const definition = [
+        ...CN_POOLS,
+        ...CN_DERIVED,
+        CN_LIMIT_UP_REASONS,
+        CN_BREADTH,
+        ...CN_DRAGON_TIGER_DATASETS,
+      ].find((item) => item.id === dataset)
       if (!definition) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
       const parsed = definition.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const { date } = parsed.data as { date?: string }
+      if (dataset === CN_DRAGON_TIGER.id) return withReason(() => dragonTiger.query(date, signal))
+      if (dataset === CN_DRAGON_TIGER_SEATS.id)
+        return withReason(() => dragonTiger.seats(date, (parsed.data as { symbol: string }).symbol, signal))
       if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
+      if (dataset === CN_BREADTH.id) return withReason(() => boards.breadth(date, signal))
       if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date, signal))
       if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date, signal))
       throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)

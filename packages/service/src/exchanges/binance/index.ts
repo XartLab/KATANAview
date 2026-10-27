@@ -7,8 +7,10 @@
 // 给什么、不给什么（能力声明，缺的写原因）：
 //   给：品种目录与 24 小时行情、历史与实时 K 线（周期不全的由 withResample 合成）、逐笔（归集成交）、实时盘口（快照 + 差量对齐）、
 //       永续的资金费率与持仓量（走 Quote24h，进自选的资金费率、持仓量列）；数据集 crypto.tickers（全市场 24 小时行情，筛选器用，tickers.ts）。
-//   不给：成交前后的买一卖一（归集成交里没有）、强平（币安只有实时流，没有公开的强平历史接口，这一版没做）、盘口历史与按价位汇总的成交
-//       （币安没有这两类接口，要自己记录或拿逐笔凑，不凑）。
+//       成交前后的买一卖一（#369）：实时逐笔同时订 bookTicker 拼出 before / after，历史笔与重连补来的笔不带（top-of-book.ts）。
+//       永续的强平（#369）：实时 forceOrder 流；币安没有公开的强平历史接口，从连上那一刻开始记、不回补（liquidations.ts）。
+//       现货没有强平（币安只有永续有这条流），现货品种订强平会得到「没有」的状态，不拿别的凑。
+//   不给：盘口历史与按价位汇总的成交（币安没有这两类接口，要自己记录或拿逐笔凑，不凑）。
 // 回放（#394）：按回放时钟放 REST 取到的真实历史（withHistoryReplay）：K 线全程；逐笔现货全程，永续只有最近 48 小时
 // （币安 USDⓈ-M 的 aggTrades 文档写明只能查最近 48 小时，#394 调研 2026-10-18 读，待在真接口上核对），更早的回放里没有逐笔、明说原因。
 
@@ -26,6 +28,7 @@ import type { SourceAdapter } from '../../sources.ts'
 import { createBars } from './bars.ts'
 import { createCatalog } from './catalog.ts'
 import { createDepth } from './depth.ts'
+import { createLiquidations } from './liquidations.ts'
 import { nativeIntervals } from './endpoints.ts'
 import { BINANCE_TUNING, createMarket, type MarketOptions } from './market.ts'
 import { createQuotes } from './quotes.ts'
@@ -66,8 +69,9 @@ export function binanceInfo(): SourceInfo {
   capabilities.quotes = { ok: true }
   capabilities.trades = { ok: true }
   capabilities.depth = { ok: true }
-  capabilities.tradeQuotes = unsupported('币安的归集成交里没有成交前后的买一卖一')
-  capabilities.liquidations = unsupported('币安只有实时的强平流，没有公开的强平历史接口，这一版还没做')
+  // 数据源级的声明分不出现货与永续，所以按「有就给」声明，各产品的差别写在 note 里，品种级的差别由订阅状态说明。
+  capabilities.tradeQuotes = { ok: true }
+  capabilities.liquidations = { ok: true }
   capabilities.depthHistory = unsupported('币安不提供盘口历史，要自己长期记录')
   capabilities.volumeAtPrice = unsupported('币安没有按价位汇总的成交接口，这一版不拿逐笔去凑')
   capabilities.replay = { ok: true }
@@ -76,7 +80,7 @@ export function binanceInfo(): SourceInfo {
     venues: [VENUE],
     name: '币安',
     scope: '现货与 U 本位永续',
-    note: '免 Key 的公开行情，只读；永续没有秒级 K 线，回放里永续的逐笔只有最近 48 小时',
+    note: '免 Key 的公开行情，只读；永续没有秒级 K 线，回放里永续的逐笔只有最近 48 小时；强平只有永续有且只有实时的（从连上起记，不回补，每个品种每秒最多一笔）；成交前后的买一卖一只有实时逐笔带',
     firstTime: FIRST_TIME,
     state: 'ready',
     capabilities,
@@ -105,6 +109,7 @@ export function binanceAdapter(options: MarketOptions & { historyCache?: History
   const bars = createBars(deps)
   const trades = createTrades(deps)
   const depth = createDepth(deps)
+  const liquidations = createLiquidations({ markets, known, log })
   const tickers = createTickers(markets, catalog)
   const info = binanceInfo()
 
@@ -117,6 +122,8 @@ export function binanceAdapter(options: MarketOptions & { historyCache?: History
         getTrades: trades.getTrades,
         subscribeTrades: trades.subscribeTrades,
         subscribeDepth: depth.subscribeDepth,
+        getLiquidations: liquidations.getLiquidations,
+        subscribeLiquidations: liquidations.subscribeLiquidations,
       },
       { native: (symbol) => nativeIntervals(parseRef(symbol)?.product ?? 'spot') },
     ),

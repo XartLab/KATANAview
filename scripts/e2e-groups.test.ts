@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, normalize, relative } from 'node:path'
+import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { APP_SPECS, HARNESS_DESCRIBE, MIXED_SPECS, inAppSpecs } from '../e2e/app-specs'
+import { APP_SPECS, HARNESS_DESCRIBE, MIXED_SPECS, computeSpecGroups, inAppSpecs } from '../e2e/app-specs'
 
-// 浏览器测试分组名单（e2e/app-specs.ts，#1171）与实际引用的一致：漏分组的 spec 会让面板组去连一个没起的整个应用服务器。
+// 浏览器测试分组名单（e2e/app-specs.ts，#1171）从 spec 本身算出（#1357）：新加 spec 不用改任何名单。
 const E2E_DIR = join(import.meta.dirname, '..', 'e2e')
 
 function walk(dir: string): string[] {
@@ -21,28 +21,8 @@ const files = walk(E2E_DIR).map((path) => ({
 }))
 // 定义这两个常量的文件与名单本身不算引用方。
 const users = files.filter((file) => file.path !== 'local-service-support.ts' && file.path !== 'app-specs.ts')
-const covers = (entry: string, path: string) => (entry.endsWith('/') ? path.startsWith(entry) : path === entry)
-const usesApp = (text: string) => /\bAPP_(ORIGIN|PORT)\b/.test(text)
 // 面板测试页的用法（字面）：PAGE_ORIGIN、panel.html、agents.html，或直接调 openPanel。
 const harnessLiteral = /\bPAGE_ORIGIN\b|\bopenPanel\(|panel\.html|agents\.html/
-
-// 直接引用，或经相对引入（./journeys/app 这类共用夹具）间接引用 APP_ORIGIN / APP_PORT 的文件：一直推到不再增加。
-// 只认 `from './…'` 写法的静态引入；动态 import 与 require 在 e2e/ 里没有用。
-const importsOf = (file: { path: string; text: string }) =>
-  [...file.text.matchAll(/from '(\.{1,2}\/[^']+)'/g)].flatMap((match) => {
-    const base = normalize(join(dirname(file.path), match[1])).replaceAll('\\', '/')
-    return [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`]
-  })
-const reaching = new Set(users.filter((file) => usesApp(file.text)).map((file) => file.path))
-for (let grew = true; grew;) {
-  grew = false
-  for (const file of users) {
-    if (!reaching.has(file.path) && importsOf(file).some((target) => reaching.has(target))) {
-      reaching.add(file.path)
-      grew = true
-    }
-  }
-}
 
 // 面板测试页的入口函数（间接用法）：夹具文件（非 spec、非 harness 目录）里导出的函数，函数体里字面用了面板测试页，
 // 或调用了别的入口函数；一直推到不再增加。spec 调用这些名字等于用了面板测试页（openPanel 就是其中之一）。
@@ -82,21 +62,26 @@ const usesHarness = (text: string) => {
   return callsEntry(flat) || localEntries(text).some((name) => new RegExp(`\\b${name}\\(`).test(flat))
 }
 
+// 不写死整份名单（写死就又成了每加一个 spec 都要改的热点，#1354）：查几条不变量，再挑几个哨兵。
+// 哨兵：直接引用 APP_ORIGIN 的、经 journeys/app.ts 这类夹具间接引用的、含面板测试台 describe 的，各一个；规则被改坏（比如不看间接引用）会漏掉它们。
+// 算法落地时（#1357，提交 8d537121）算出的名单与原手写名单逐项相同，`playwright test --list` 前后一致，见 PR #1363。
+const SENTINEL_APP = ['first-screen.spec.ts', 'ask-agent.spec.ts', 'journeys/']
+const SENTINEL_MIXED = ['a11y-regression.spec.ts']
+
 describe('浏览器测试分组名单', () => {
-  const referencing = [...reaching]
-
-  it('直接或经共用夹具间接引用了 APP_ORIGIN / APP_PORT 的文件都在整个应用组的名单里', () => {
-    expect(referencing.filter((path) => !inAppSpecs(path))).toEqual([])
-  })
-
-  it('名单里每一项都真的有文件引用了 APP_ORIGIN / APP_PORT', () => {
-    const unused = APP_SPECS.filter((entry) => !referencing.some((path) => covers(entry, path)))
-    expect(unused).toEqual([])
-  })
-
-  it('名单里的文件都存在', () => {
-    const missing = APP_SPECS.filter((entry) => !users.some((file) => covers(entry, file.path)))
-    expect(missing).toEqual([])
+  it('导出的名单就是算出来的、排好序、每项都在磁盘上，哨兵都在', () => {
+    const { appSpecs, mixedSpecs } = computeSpecGroups()
+    expect([...APP_SPECS]).toEqual(appSpecs)
+    expect([...MIXED_SPECS]).toEqual(mixedSpecs)
+    expect(appSpecs).toEqual([...appSpecs].sort())
+    for (const entry of appSpecs)
+      expect(
+        files.some((file) => (entry.endsWith('/') ? file.path.startsWith(entry) : file.path === entry)),
+        entry,
+      ).toBe(true)
+    for (const entry of SENTINEL_APP) expect(appSpecs, entry).toContain(entry)
+    for (const entry of SENTINEL_MIXED) expect(mixedSpecs, entry).toContain(entry)
+    for (const entry of mixedSpecs) expect(inAppSpecs(entry), entry).toBe(true)
   })
 
   // 混合 spec：把顶层的「面板测试台」describe 截出来（它在第 0 列以 `})` 收尾），块内块外分别查。

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Big Trades indicator.** Add \"Big Trades\" from the indicator library to draw large trades as bubbles on the price chart, at the price they traded, green for buyers and red for sellers, sized by volume with the volume written inside. Choose between separate (buys and sells counted apart at each price) and cumulative (both sides combined) counting, and set the minimum volume (0 picks five times the average automatically) and an optional maximum. Auto filter levels, zone lines, time filter and alerts are not included yet."
+time: 2026-10-26T07:29:00Z

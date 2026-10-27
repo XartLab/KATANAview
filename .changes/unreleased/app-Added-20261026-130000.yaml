@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**A run timeline under every Agent reply.** Each turn in the Agent chat now has a collapsible "This turn" strip. Open it to see how long the turn took, how many model and tool calls it made and how many failed, with one bar per step on a shared time axis: orange for the model writing, grey for tools, red for failures. While the Agent is still working the running bar keeps growing and a line marks the present moment. Click any bar for its duration, when it started and the raw input and output of the call (long text is cut at 2000 characters with a Copy button). A turn with a failed step opens itself.'
+time: 2026-10-26T13:00:00Z

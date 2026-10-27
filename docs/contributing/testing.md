@@ -36,6 +36,8 @@
 - `e2e/support.ts` 的 `openPanel(page, { kind, symbol, settings, columns, layers, connect, time })` 固定时间（默认 `FIXED_TIME`，要别的时刻传 `time`）后打开测试台；
   要让时间往前走（例：冻结后有新成交），再调一次 `setTime(page, t)`；
   `expectPanel(page, 名字)` 等字体到齐、重画一遍再截图。浏览器时区固定 UTC，测试台的全局显示时区也固定在 UTC（`openPanel` 的 `displayZone` 改它，页面里用 `window.panelHarness.setDisplayZone`），时间列才不随机器变；要测别的时区就传 `displayZone: 'Asia/Shanghai'`。
+  要让模拟数据集（`sim.movers`）取不到，用 `setDatasetFault(page, { code: 'format_changed', text: '…' })`（`null` 恢复）：车道的控制接口让这条车道上模拟源的 query 抛该原因，下一次重取就失败（`e2e/panel-stale-on-error.spec.ts`，决策记录 0037）。
+  测面板渲染时抛错：测试台里 `window.harnessCrash` 为真（所有面板）或面板 id 的列表（例 `['harness']`，只那个）时主体渲染抛错。
 - 要测联动组里两张图的配合（例：组内同步十字线与时间），`openPanel` 再给 `peer`（第二张图，id 是 `harness2`：`symbol`、`settings`、`group`，
   没给的跟第一张一样，`settings` 叠在第一张的设置上）与 `sync`（工作区的同步开关）；`window.panelHarness.chart(id)` 取各张图的引擎，`setSync(patch)` 在页面里改开关。
   两张图经测试台里的 `PanelHost.link` 通信，规则跟控制器一样（同组、开关开着）。例子：`e2e/chart-group-sync.spec.ts`。
@@ -59,7 +61,7 @@
   订单簿对齐是纯状态机，`book-sync.test.ts` 用真实快照与差量回放，另外造缺口与过旧的快照；服务级的整条路见 `binance/service.test.ts`；浏览器里 `e2e/binance.spec.ts` 起服务进程指向假币安（环境变量 `KATANA_BINANCE`），共用的 e2e 服务设成 `off`，不碰外网。
   **真连接**测不了，由人在自己电脑上验证（步骤写在 PR 里）。
 - 要走完整界面（菜单、路由、跳到别的页面）：整个应用组的 webServer 起整个应用的开发服务器（根目录的 vite 配置，端口 `E2E_APP_PORT`，默认页面端口加二），不连本机服务；
-  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），并把文件加进 `e2e/app-specs.ts`（不加，`scripts/e2e-groups.test.ts` 会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 学习 › 训练场，#395）。
+  spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），文件会被自动归进整个应用组（`e2e/app-specs.ts` 扫 spec 算出，不用手写名单；要在 `scripts/e2e-groups.test.ts` 的期望名单里加一行，不加会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 学习 › 训练场，#395）。
 - 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.agent` 是测试台连好的 Agent 句柄，每项资源开到最宽；`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录和待确认）；
   每个用例是全新的浏览器上下文，刷新页面验证真的存进了库里，开两个标签页验证互相通知。例子：`e2e/ledger.spec.ts`。
 - 基线跟图表包一样在 Playwright 官方镜像里生成：开 PR 后给它打上 `update-screenshots` 标签，工作流在镜像里分 4 片并行重生成基线，
@@ -70,7 +72,7 @@
 
 `pnpm test:e2e` 是 `scripts/e2e.mjs`，依次跑三组：图表包、面板、整个应用（#1171）。面板和整个应用是同一份 `playwright.config.ts`，用环境变量 `E2E_GROUP`（`panel` / `app`）选组，
 每组只起自己要的开发服务器：面板组起面板测试页的 vite 和本机服务；整个应用组起整个应用的 vite 和本机服务。两个 vite 各占约 2GB，同时起会把 6GB 内存的机器撑爆（chrome 渲染进程被杀，`page.goto: Page crashed`）。
-分组名单在 `e2e/app-specs.ts`：引用了 `APP_ORIGIN` / `APP_PORT` 的 spec 属于整个应用组，其余属于面板组；`scripts/e2e-groups.test.ts` 保证名单与实际引用一致，新写要走完整界面的 spec 时把它加进名单。
+分组名单由 `e2e/app-specs.ts` 从 spec 本身算出：直接或经共用夹具间接引用 `APP_ORIGIN` / `APP_PORT` 的 spec 属于整个应用组，其余属于面板组；`scripts/e2e-groups.test.ts` 拿算出来的结果核对一份写死的期望，新写要走完整界面的 spec 时只在期望里加一行。
 `a11y-regression`、`text-contrast` 里各有一组「面板测试台」用例要用面板测试页：它们留在面板组（面板组多一个 `dpr-1-harness` 项目只跑这两组），整个应用组跳过。
 直接 `playwright test`（不设 `E2E_GROUP`）三个服务全起，只适合临时跑一两个 spec，全量别这样跑。
 
@@ -132,8 +134,9 @@ axe 看不到的（画布里画的内容、读屏的真实播报、键盘走查�
 路径必须是绝对路径，相对路径会落到 `packages/service` 下面（服务进程的工作目录在那里）：
 
 ```bash
-mkdir -p .scratchpad && chmod 700 .scratchpad
-KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$PWD/.scratchpad/service.json \
+SCRATCH=<你的草稿目录的绝对路径>   # 个人草稿目录，见 AGENTS.md「开工前」
+mkdir -p $SCRATCH && chmod 700 $SCRATCH
+KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$SCRATCH/service.json \
   pnpm dev:all --port 5174 --host 127.0.0.1
 ```
 
@@ -150,7 +153,7 @@ KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$PWD/.scratc
 AB="node node_modules/agent-browser/bin/agent-browser.js"   # 找不到浏览器时加 --executable-path <chrome>
 $AB open http://localhost:5173/    # pnpm dev:all 打印的界面地址
 $AB set viewport 1440 900 2      # 第三个数是缩放
-$AB screenshot ./.scratchpad/shot.png   # 以 . 开头的路径要写 ./，不然会被当成 CSS 选择器
+$AB screenshot $SCRATCH/shot.png   # 路径写绝对路径或以 ./ 开头，不然会被当成 CSS 选择器
 $AB console                      # 未捕获异常看 errors；资源 404 只在 network requests 里
 $AB network requests
 $AB a11y                         # 内置 axe-core
@@ -163,7 +166,7 @@ $AB close
 node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --project-root . \
   --adapter-path <design-pipeline>/skill/adapters/agent-browser.cjs \
   --agent-browser node_modules/agent-browser/bin/agent-browser.js --chrome <chrome> \
-  --output-root .scratchpad/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
+  --output-root $SCRATCH/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
 ```
 
 agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（落到顶栏上）。要在某个面板上滚轮，在页面里派发：

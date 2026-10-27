@@ -63,6 +63,37 @@
 
 `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
 
+## 对齐表
+
+改 `docs/parity/` 只改行（状态、「我们这边」、issue 列、出处），**不要提交 `pnpm parity:fix` 算出的统计**：统计由 main 上的工作流
+[parity-stats.yml](../../.github/workflows/parity-stats.yml) 重算并提交，PR 之间就不会在统计行上冲突（#1264）。
+`pnpm parity:check` 只查行；本地想看统计用 `pnpm parity:fix`（看完别提交统计的改动）和 `pnpm parity:check:counts`。细则见[对齐表说明](../parity/README.md#怎么维护)。
+
+## 合并：整批测、机械冲突自动解
+
+main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核机器约 10 分钟）也慢。两条命令只做工具，不改合并的权限与分工（合并仍归指定的合并线程），都不推送、不改任何 PR 分支。
+
+- **`pnpm merge:main [ref]`**：在当前分支上合进最新 `origin/main`（先 `git fetch origin main`，`--no-fetch` 跳过），机械冲突自动解，剩下的真冲突列出来、停下（退出码 1，合并停在进行中，解完 `git add` 再 `git commit`）。工作区要干净。
+- **`pnpm merge:batch <PR号...>`**：从最新 main 起临时分支，按给的顺序逐个合进各 PR 的头，在合起来的结果上**只跑一次**门禁。绿了：这批都可以合，输出合出来的提交号（门禁结果照它记）。红了：前缀二分找出让它红的 PR（前面的加起来绿、加上它红，所以「各自绿、合起来红」归给后到的），去掉它再测，直到绿。有真冲突的 PR 跳过并记下。用完删临时分支，当前分支和工作区不变；报告写进系统临时目录下 `katana-merge-batch/merge-batch-<时间>.md`（命令结束时打印路径；`MERGE_BATCH_OUT` 可换），能直接贴进 PR 评论，各次门禁的日志在旁边的目录里。
+
+**自动解的**（规则在 `scripts/merge/resolvers.mjs`）：
+
+- `src/i18n/locales/*.po`：两边条目取并集，再跑 `pnpm i18n:extract` 去掉没人用的、排好序。同一条文案只有一边改过译文就取改过的那边；两边都改成不同的，取分支这一边并在输出里列出，请人确认。
+- `docs/parity/` 统计表（各份表 `## 统计` 一节、README 开头的总表）：取 main 的；README 工作包表里只有数字格不同的行也取 main 的。
+- `docs/parity/` 表格行：按第一列的编号（在所在小节里算）三方合并。两边改了不同的行都留，只有一边改过的取改过的，新增的行插在 main 里它前一行的后面（两边各自按编号升序的，合出来也按编号排）；只有两边把**同一行**改得不一样才算真冲突，那一行（只有那一行）留着冲突标记，输出里列出编号。表格外的文字、夹了文字的冲突块不碰。
+- `docs/architecture/adr/README.md` 的索引表：按编号取并集、按编号排；同一编号两边写得不一样是真冲突，只那一行留标记。
+- `.github/` 与 `scripts/ci/` 的冲突：取 main 的（main 删了的跟着删），输出列出丢掉的文件，并写「PR 里这些改动被丢掉了，要改基础设施请开 area:infra 票」。只管有冲突的文件；git 自己合得干净的改动不动。
+- `.changes/unreleased/` 撞名的片段：分支这一边的改名（时间加一秒到不撞），内容不动。
+
+解完 `merge:main` 跑 `pnpm lint:i18n` 与 `pnpm lint:docs` 确认机械部分没解坏（`--no-checks` 跳过）。
+
+**不碰的**：其余一切冲突（代码、一边删了一边改了的文件、对齐表与 ADR 索引里同一行两边改得不一样的、表格以外的文字）。拿不准宁可停下来列出，不自动解错。文本上没冲突的合并不做任何额外处理，也不跑 `i18n:extract`。
+
+`merge:batch` 的门禁默认是 `pnpm test && pnpm typecheck && pnpm build`，再加这批 PR 动到的 `e2e/**/*.spec.ts` 整份（`pnpm test:e2e <文件> --ignore-snapshots`，截图基线只在 Playwright 官方镜像里比，交给 CI）。用环境变量换：
+`MERGE_BATCH_GATE`（整串命令，环境里有 `MERGE_BATCH_PRS`、`MERGE_BATCH_E2E_FILES`）、`MERGE_BATCH_E2E_ARGS`、`MERGE_BATCH_INSTALL`（合出的结果改了 lockfile 时先跑的命令）、`MERGE_BATCH_OUT`（报告目录）。
+`merge:main` 的 `MERGE_MAIN_EXTRACT`、`MERGE_MAIN_CHECKS` 可换掉 extract 和检查命令（空串=不跑）。
+门禁在合出的结果上串行跑，2 核机器上别同时跑两个 `merge:batch`。
+
 ## 版本
 
 语义化版本。1.0 之前公开接口还会变；破坏性的改动在 CHANGELOG 的 Changed 里标 **Breaking**。

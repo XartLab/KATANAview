@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { FIXED_TIME, SIM1, expectPanel, openPanel } from './support'
 
 // OpenAlice 会话面板（#181），接模拟 Agent：它在页面里按脚本回话（思考、工具调用、流式写字，话里有「确认」时停在权限卡上）。
 // 截图只截停住的样子（等回答、写完），写字的过程用断言看。
@@ -198,6 +198,76 @@ test('alice-session-my-scripts', async ({ page }) => {
       { timeout: 30_000 },
     )
     .toBe(true)
+})
+
+/**
+ * 让页面里的时间往前走：测试台把页面的 Date.now() 定在 FIXED_TIME，模拟 Agent 打的时间戳和时间线的「现在」都读它，
+ * 不拨就全是 0 时长。每 40ms 拨一次到「定点 + 已过的真实时间」。返回停止函数。
+ */
+function runClock(page: Page): () => void {
+  const began = Date.now()
+  const timer = setInterval(() => void page.clock.setFixedTime(FIXED_TIME + (Date.now() - began)).catch(() => {}), 40)
+  return () => clearInterval(timer)
+}
+
+test('alice-session-trace', async ({ page }) => {
+  // 运行时间线（#1068）：每轮回复下方的「这一轮」。模拟 Agent 的「时间线」场景：3 次工具调用，第 2 次失败、第 3 次最慢；
+  // 有失败的步骤默认展开。进行中的条随时间变宽、画 now 线；跑完后失败条是 signal-red，点条开详情，里面有输入原文。
+  await openChat(page)
+  const stopClock = runClock(page)
+  await input(page).fill('跑一遍时间线')
+  await page.keyboard.press('Enter')
+  const trace = page.locator('.kc-chat-trace')
+  const toolRows = trace.locator('[data-trace-row][data-kind="tool"]')
+  // 第 2 次调用失败后，这一轮的时间线自己展开（人没点过时听数据的）。
+  await expect(trace).toHaveAttribute('open', '', { timeout: 10_000 })
+
+  // 第 3 次调用还在跑：条宽随时间增长（取多次，等到比第一次宽；时轴放大时中间会有一次变窄，不拿单次比较），并且画着 now 线。
+  const running = trace.locator('[data-trace-row][data-kind="tool"][data-status="running"] [data-trace-bar]')
+  await expect(running).toBeVisible({ timeout: 10_000 })
+  await expect(trace.locator('.kc-trace-now')).toHaveCount(1)
+  const widthOf = async () => (await running.boundingBox())?.width ?? 0
+  const first = await widthOf()
+  await expect.poll(widthOf, { timeout: 3000 }).toBeGreaterThan(first + 1)
+
+  // 跑完：回到可以发的状态，3 个工具行、1 个失败，now 线收掉。
+  await expect(page.getByRole('button', { name: '发送' })).toBeVisible({ timeout: 15_000 })
+  await expect(toolRows).toHaveCount(3)
+  await expect(trace.locator('.kc-trace-now')).toHaveCount(0)
+  const summary = trace.locator('.k-lcd')
+  await expect(summary.filter({ hasText: '工具调用' }).locator('.v')).toHaveText('3')
+  await expect(summary.filter({ hasText: '错误' }).locator('.v')).toHaveText('1')
+
+  // 失败条的计算颜色是 signal-red（拿 token 自己算出来比，不写死色值）。
+  const failedBar = trace.locator('[data-trace-row][data-status="failed"] [data-trace-bar]')
+  await expect(failedBar).toHaveCount(1)
+  const colors = await failedBar.evaluate((bar) => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--signal-red)'
+    document.body.append(probe)
+    const red = getComputedStyle(probe).color
+    probe.remove()
+    return { bar: getComputedStyle(bar).backgroundColor, red }
+  })
+  expect(colors.bar).toBe(colors.red)
+  expect((await failedBar.boundingBox())?.width ?? 0).toBeGreaterThan(3)
+  // 最慢的是第 3 次调用，条最宽。
+  const widths = await toolRows
+    .locator('[data-trace-bar]')
+    .evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().width))
+  expect(widths[2]).toBeGreaterThan(Math.max(widths[0], widths[1]))
+
+  // 点失败条开详情：名字、失败状态、输入原文、出错原文。
+  await failedBar.click()
+  const detail = page.getByRole('dialog', { name: 'market.history' })
+  await expect(detail).toBeVisible()
+  await expect(detail).toContainText('失败')
+  await expect(detail).toContainText('"symbol": "SIM-1"')
+  await expect(detail).toContainText('模拟的失败：数据源没有这个品种。')
+  await page.keyboard.press('Escape')
+  await expect(detail).toHaveCount(0)
+  stopClock()
+  await expectPanel(page, 'alice-session-trace.png')
 })
 
 test('alice-session-composer-keeps-focus', async ({ page }) => {

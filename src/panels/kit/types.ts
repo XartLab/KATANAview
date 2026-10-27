@@ -5,6 +5,7 @@ import type { ReplaySave } from '../../connections/replay'
 import type { LinkGroup } from '../../ui/Led'
 import type { AlertCondition } from './alerts'
 import type { MarketScope, PanelKind } from '../catalog'
+import type { AccountChoice } from './position-accounts'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
 // 设置栏、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
@@ -25,8 +26,14 @@ type FieldBase = {
   /** 名称下面一行灰字：只写一句用户用得上的话（长的开发笔记放 tip，悬停才看得到）。 */
   hint?: string
   sync?: 'interval'
+  /** 只在面板品种的数据源声明了这项能力时出现（例：复权，#460）；没有就不在设置页里画它，存着的值也不生效（由面板自己按能力取）。 */
+  needs?: 'adjust'
   /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
   pref?: 'oneTap'
+  /** 这一项的值是写的人自己写的一份定义（分析工具的定义）：Agent 写了它，面板就算 Agent 做的，带「Agent · 未核对」（#712）。 */
+  authored?: true
+  /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。目前数字项与开关项认。 */
+  disabledWhen?: (settings: Readonly<Record<string, SettingValue>>) => boolean
 }
 export type FieldSpec =
   | (FieldBase & { type: 'bool'; default: boolean })
@@ -37,8 +44,6 @@ export type FieldSpec =
       max?: number
       step?: number
       unit?: string
-      /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。 */
-      disabledWhen?: (settings: Readonly<Record<string, SettingValue>>) => boolean
     })
   | (FieldBase & {
       type: 'enum'
@@ -47,8 +52,8 @@ export type FieldSpec =
       swatches?: Readonly<Record<string, string>>
       /** 选项之外还认哪些值（例：周期，options 只列预设，任意合法的「单位 + 数字」都行）；设置页的下拉会把当前值补进去。 */
       accepts?: (value: string) => boolean
-      /** 选项后面接上台账里没归档的账户（选项的 id 是账户 id）：例「持仓账户」。options 里列固定的前几项（如「自动」）。 */
-      accounts?: true
+      /** 选项后面接上台账里的账户（选项的 id 是账户 id）：例「持仓账户」。options 里列固定的前几项（如「自动」）。列哪些见 position-accounts.ts 的 AccountChoice。 */
+      accounts?: AccountChoice
     })
   | (FieldBase & {
       type: 'multi'
@@ -101,7 +106,15 @@ export type Layer = {
   collapsed?: boolean
   params?: LayerParams
   script?: string
-}
+} & AgentMark
+
+/**
+ * 由 Agent 做的东西（#712）：面板、图层、分析工具的定义带上是哪个 Agent、什么时候做或最后改的。
+ * 只由控制器在 Agent 的写入里填（Agent 自己交的值不认）；verified 只有人在界面上点「标为已核对」才变 true，Agent 再改就回到 false。
+ */
+export type AgentOrigin = { kind: 'agent'; agent: string; at: string }
+/** 人做的没有这两项；Agent 做的两项都有。 */
+export type AgentMark = { origin?: AgentOrigin; verified?: boolean }
 
 /** 存进工作区的面板配置：设置只存与默认值不同的项。 */
 export type PanelConfig = {
@@ -136,7 +149,7 @@ export type PanelInstance = {
   dockWidth?: number
   /** 图上的绘图，按品种存（照 TradingView 布局里按品种存画图，#694）：换品种换成那个品种的，换回来还在。没画过没有这一项。 */
   drawings?: Record<string, readonly Drawing[]>
-}
+} & AgentMark
 
 /** UI 与 Agent 共用的唯一修改通道。 */
 export type PanelAction =
@@ -150,6 +163,11 @@ export type PanelAction =
    * 没进联动组的非图表面板没有对象，会失败。可见范围是视图状态，不存档。
    */
   | { type: 'showRange'; symbol: string; from: number; to: number; trip?: string }
+  /**
+   * 拿起一个绘图工具（tool 是绘图工具的 id，null 是放下），跟点绘图栏、按绘图快捷键一样（命令搜索 #697、window.katana 用）。
+   * 拿着的工具是视图状态，不存档：宿主经联动通道（link-bus 的 drawingTool）只递给这一个面板。面板认不认得这个工具由 spec.drawingTools 说。
+   */
+  | { type: 'drawingTool'; tool: string | null }
   | { type: 'column'; id: string; visible?: boolean; width?: number }
   | { type: 'moveColumn'; id: string; to: number }
   | { type: 'tool'; id: string; hidden: boolean }
@@ -327,6 +345,13 @@ export type PanelSpec = {
   layerCopy?: { show: string; remove: string }
   /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */
   indicatorLayers?: (ref: string) => boolean
+  /** 这类面板认得的绘图工具 id（面板动作 drawingTool 用它校验）；省略是没有绘图工具。 */
+  drawingTools?: (id: string) => boolean
+  /**
+   * 设置项现在改了也不生效时的原因（例：图表的柱从逐笔建时「复权」没用，#460）：设置页把这一项灰掉，名称下面写原因；能改是 null。
+   * 现在只有下拉（enum）会灰，别的类型用到再接。
+   */
+  fieldBlocked?: (key: string, ctx: PanelContext) => string | null
   /** 图层的参数表；返回字符串表示这个图层没有可调参数的原因。 */
   layerInputs?: (layer: Layer) => readonly LayerInput[] | string
   /**

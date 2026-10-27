@@ -44,7 +44,7 @@ import {
 } from '../panels/kit/config'
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings-model'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
-import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
+import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient } from '../execution/client'
 import { appFidelity, appSpecFor } from '../execution/replay-hints'
 import { serviceLink } from '../connections/service-sources'
@@ -60,9 +60,17 @@ import {
 } from '@katanaview/ledger'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
+import { postDraft } from '../panels/kit/ask-agent'
 import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
+import {
+  allowsSound,
+  decodeSoundEvents,
+  sameSoundEvents,
+  type EventChoice,
+  type SoundEventId,
+} from '../panels/kit/sound-events'
 import {
   applyDrawingToolAction,
   decodeDrawingTools,
@@ -90,7 +98,7 @@ import type {
   Settings,
   TemplateLibrary,
 } from '../panels/kit/types'
-import { specFor } from '../panels/registry'
+import { panelName, specFor } from '../panels/registry'
 import {
   activeWorkspace,
   addPaneWidget,
@@ -109,6 +117,7 @@ import {
   focusPane,
   groupPeers,
   importWorkspace,
+  applyLayoutPreset,
   isolatePane,
   movePane,
   loadWorkspaceState,
@@ -140,9 +149,11 @@ import {
   writeDrawings,
   receiveGlobalDrawings,
 } from './model'
+import { presetCount, type LayoutPresetId } from './split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
+import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
@@ -178,6 +189,8 @@ export type Trial = {
   changes: number
   /** 新加的和改过的面板（工作台上带标记）。 */
   marked: string[]
+  /** Agent 读过的外部内容（数据集编号，#713）：有就是因为它才试穿的，提示条上写出原因。 */
+  external?: string[]
 }
 
 /** 第一次打开（偏好里还没有 connections）默认连上内置的币安公开行情（#325）；用户在连接窗关掉以后存成 []，之后不再自动打开。 */
@@ -189,6 +202,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     indicatorFavorites: [],
     symbolFavorites: [],
     indicatorRecents: [],
+    quickSearchRecents: [],
     timeframeFolds: [],
     customIntervals: [],
     connections: DEFAULT_CONNECTIONS,
@@ -200,6 +214,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     alertPrefs: decodeAlertPrefs(null),
     targets: [],
     sound: decodeSoundSettings(null),
+    soundEvents: decodeSoundEvents(null),
     appearance: decodeAppearance(null),
     oneTap: false,
     displayZone: DEFAULT_DISPLAY_ZONE,
@@ -220,6 +235,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       indicatorFavorites: list(value.indicatorFavorites),
       symbolFavorites: decodeSymbolFavorites(value.symbolFavorites),
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
+      quickSearchRecents: list(value.quickSearchRecents).slice(0, MAX_QUICK_SEARCH_RECENTS),
       timeframeFolds: list(value.timeframeFolds),
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
       connections:
@@ -232,6 +248,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       alertPrefs: decodeAlertPrefs(value.alertPrefs),
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
+      soundEvents: decodeSoundEvents(value.soundEvents),
       appearance: decodeAppearance(value.appearance),
       oneTap: value.oneTap === true,
       displayZone: decodeDisplayZone(value.displayZone),
@@ -425,6 +442,12 @@ export function createConsoleController(
     log.info('agent', `${verb} Agent ${trial.agentName} 的试穿（${trial.changes} 处）`)
   }
 
+  /** 叠进同一次试穿时，读过的外部内容取并集。 */
+  const mergeExternal = (had: string[] | undefined, more: string[] | undefined) => {
+    const all = [...new Set([...(had ?? []), ...(more ?? [])])]
+    return all.length > 0 ? { external: all } : {}
+  }
+
   /** 切走了试穿中的工作区（或删了它）：试穿还原，这一次的改动里那个工作区换回试穿前。 */
   function leaveTrial(next: WorkspaceState): WorkspaceState {
     const trial = store.state.trial
@@ -442,7 +465,7 @@ export function createConsoleController(
    * 只试穿当前工作区；已有别的 Agent 或别的工作区在试穿时返回 null，调用方改走待确认。
    */
   const tryOn = (
-    who: { agent: string; agentName: string; workspaceId: string },
+    who: { agent: string; agentName: string; workspaceId: string; external?: string[] },
     run: () => ActionResult & { widgetId?: string; ids?: string[] },
     widgetId?: string,
   ): (ActionResult & { widgetId?: string; ids?: string[] }) | null => {
@@ -470,6 +493,7 @@ export function createConsoleController(
         ...trial,
         changes: trial.changes + 1,
         marked: [...trial.marked, ...marks.filter((id) => !trial.marked.includes(id))],
+        ...mergeExternal(trial.external, who.external),
       },
     }))
     return result
@@ -624,6 +648,18 @@ export function createConsoleController(
     config: configForNewPanel(specFor(kind), store.state.templates[kind]),
   })
 
+  /** 新面板，再逐项套上初始设置（过面板自己的校验）；有一项不合法是 null。 */
+  const newInstanceWith = (kind: PanelKind, settings: Settings): PanelInstance | null => {
+    const spec = specFor(kind)
+    let instance = newInstance(kind)
+    for (const [key, value] of Object.entries(settings)) {
+      const config = setSetting(spec, instance.config, key, value)
+      if (typeof config === 'string') return null
+      instance = { ...instance, config }
+    }
+    return instance
+  }
+
   /** 当前工作区已有这种面板就切到它，没有就加到焦点窗格；返回面板 id，放不下是 null。 */
   const focusOrAddWidget = (kind: PanelKind): string | null => {
     const workspace = activeWorkspace(store.state.workspace)
@@ -652,7 +688,22 @@ export function createConsoleController(
     return id
   }
 
-  /** UI 与 Agent 共用：对一个面板实例做任何修改都只走这里。 */
+  /**
+   * Agent 的写入（#712）：照常执行，成功了再比较写入前后这个工作区，给 Agent 做的面板、图层、分析工具打上「Agent · 未核对」
+   * （规则见 agent-origin.ts）。by 只由 agent/ops.ts 按 gate.ts 给的授权键传，界面的写入不带，原样执行。
+   */
+  const asAgent = <R extends { ok: boolean }>(
+    by: AgentWriter | undefined,
+    workspaceId: string | undefined,
+    run: () => R,
+  ): R => {
+    if (!by || !workspaceId) return run()
+    const before = store.state.workspace
+    const result = run()
+    if (result.ok) update((current) => markAgentWrites(before, current, workspaceId, agentOrigin(by)))
+    return result
+  }
+
   // 撤销与重做（#696，做法见 undo.ts）：每个面板一份历史，记在这里；动作改成了才记，换品种、周期不记。
   const histories = new Map<string, History>()
   const setHistory = (widgetId: string, history: History) => {
@@ -702,7 +753,8 @@ export function createConsoleController(
     return ok()
   }
 
-  const panelAction = (widgetId: string, action: PanelAction): ActionResult => {
+  /** 面板动作本体：撤销与重做在这里走历史，其余动作照常执行、改成了就记一笔撤销（#696）。 */
+  const recordedPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     if (action.type === 'undo' || action.type === 'redo') {
       const found = findWidget(store.state.workspace, widgetId)
       if (!found) return fail('面板不存在')
@@ -720,6 +772,13 @@ export function createConsoleController(
       setHistory(widgetId, record(histories.get(widgetId) ?? EMPTY_HISTORY, recorded.entry, recorded.key, Date.now()))
     return result
   }
+
+  /**
+   * UI 与 Agent 共用：对一个面板实例做任何修改都只走这里。Agent 经 window.katana 调进来时 by 是它的授权键（#712 的标记靠它）。
+   * 「标为已核对」不是面板动作：Agent 的 exec 能交任何 PanelAction，所以它是单独的 verifyAgentWork，只给界面。
+   */
+  const panelAction = (widgetId: string, action: PanelAction, by?: AgentWriter): ActionResult =>
+    asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () => recordedPanelAction(widgetId, action))
 
   const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
@@ -917,6 +976,13 @@ export function createConsoleController(
           bridge.send({ type: 'link', group: widget.group, kind: 'chart', flag: null, message })
         return ok()
       }
+      case 'drawingTool': {
+        if (!spec.drawingTools) return fail('这个面板没有绘图工具')
+        if (action.tool !== null && !spec.drawingTools(action.tool)) return fail(`没有绘图工具 ${action.tool}`)
+        // 拿着的工具是视图状态：不进存档，只递给这一个面板（不发给同组，也不过窗口）。
+        link.deliver([widgetId], { type: 'drawingTool', tool: action.tool })
+        return ok()
+      }
       case 'template': {
         const book = store.state.templates[widget.kind] ?? emptyBook()
         const outcome = applyTemplateAction(spec, book, widget.config, action)
@@ -941,6 +1007,9 @@ export function createConsoleController(
         })
         return ok(outcome.message)
       }
+      default:
+        // Agent 交来的动作只在运行时才知道是什么（例：它以为有「标为已核对」）：不认的类型照实拒绝。
+        return fail(`没有面板动作 ${String((action as { type?: unknown }).type)}`)
     }
   }
 
@@ -1062,6 +1131,31 @@ export function createConsoleController(
     return true
   }
 
+  /** 按工作区规格把整个工作区换掉（setWorkspaceLayout 的本体）。 */
+  const buildWorkspace = (workspaceId: string, spec: WorkspaceSpec): { ok: true; ids: string[] } => {
+    const layout = buildLayout(spec, newInstance)
+    update((current) => ({
+      ...current,
+      workspaces: current.workspaces.map((workspace) =>
+        workspace.id === workspaceId
+          ? {
+              ...workspace,
+              layout,
+              ...(spec.name ? { name: spec.name.trim() } : {}),
+              sync: { ...workspace.sync, ...spec.sync },
+            }
+          : workspace,
+      ),
+    }))
+    const ids = layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
+    // 开着设置栏的那个面板没了，设置栏跟着关。
+    const dock = store.state.settingsDock
+    if (dock && findWidget(store.state.workspace, dock.widgetId) === null)
+      store.setState((current) => ({ ...current, settingsDock: null }))
+    log.info('workspace', `按规格搭好工作区：${workspaceName(workspaceId)}，${layout.panes.length} 格`)
+    return { ok: true, ids }
+  }
+
   return {
     store,
     hasWorkspace,
@@ -1130,6 +1224,12 @@ export function createConsoleController(
       update((current) => reorderWorkspaces(current, sourceId, targetId)),
     setSync: (workspaceId: string, flag: keyof SyncFlags, value: boolean) =>
       update((current) => setSyncFlag(current, workspaceId, flag, value)),
+    /** 命令搜索选了一项（#697）：记进跨工作区的「最近」，最新的在前。 */
+    rememberQuickSearch: (id: string) => {
+      const prefs = freshPrefs()
+      const recents = [id, ...prefs.quickSearchRecents.filter((item) => item !== id)].slice(0, MAX_QUICK_SEARCH_RECENTS)
+      commitPrefs({ ...prefs, quickSearchRecents: recents })
+    },
     toggleIndicatorFavorite: (ref: string) => {
       const prefs = freshPrefs()
       const favorites = prefs.indicatorFavorites
@@ -1296,6 +1396,13 @@ export function createConsoleController(
       const sound = decodeSoundSettings({ ...prefs.sound, ...patch })
       if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume) commitPrefs({ ...prefs, sound })
     },
+    /** 一个事件的提示音（开关、选音，#744）：从存储现读再改，只动这一个事件（别的标签页刚改的别的事件不盖掉）。 */
+    setSoundEvent: (id: SoundEventId, patch: Partial<EventChoice>) => {
+      const prefs = freshPrefs()
+      if (patch.sound !== undefined && !allowsSound(id, patch.sound)) return
+      const soundEvents = decodeSoundEvents({ ...prefs.soundEvents, [id]: { ...prefs.soundEvents[id], ...patch } })
+      if (!sameSoundEvents(soundEvents, prefs.soundEvents)) commitPrefs({ ...prefs, soundEvents })
+    },
     /** 告警的显示与通知设置：从存储现读再改。 */
     setAlertPrefs: (patch: Partial<AlertPrefs>) => {
       const prefs = freshPrefs()
@@ -1423,34 +1530,52 @@ export function createConsoleController(
      * 按工作区规格把整个工作区换掉（#659）：分割树、每格的面板、联动组，可带名字与联动同步项。规格要先经 parseWorkspaceSpec 校验。
      * 返回新面板的 id。
      */
-    setWorkspaceLayout: (workspaceId: string, spec: WorkspaceSpec): { ok: true; ids: string[] } | ActionResult => {
+    setWorkspaceLayout: (
+      workspaceId: string,
+      spec: WorkspaceSpec,
+      by?: AgentWriter,
+    ): { ok: true; ids: string[] } | ActionResult => {
       if (!hasWorkspace(workspaceId)) return fail('工作区不存在')
-      const layout = buildLayout(spec, newInstance)
-      update((current) => ({
-        ...current,
-        workspaces: current.workspaces.map((workspace) =>
-          workspace.id === workspaceId
-            ? {
-                ...workspace,
-                layout,
-                ...(spec.name ? { name: spec.name.trim() } : {}),
-                sync: { ...workspace.sync, ...spec.sync },
-              }
-            : workspace,
-        ),
-      }))
-      const ids = layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
-      // 开着设置栏的那个面板没了，设置栏跟着关。
-      const dock = store.state.settingsDock
-      if (dock && findWidget(store.state.workspace, dock.widgetId) === null)
-        store.setState((current) => ({ ...current, settingsDock: null }))
-      log.info('workspace', `按规格搭好工作区：${workspaceName(workspaceId)}，${layout.panes.length} 格`)
-      return { ok: true, ids }
+      return asAgent(by, workspaceId, () => buildWorkspace(workspaceId, spec))
     },
-    addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind): string | null => {
+    /** settings 是新面板的初始设置（目录里的内置分析工具入口用它设好工具）；有一项不合法就不加。 */
+    addWidget: (
+      workspaceId: string,
+      paneId: PaneId,
+      kind: PanelKind,
+      settings: Settings = {},
+      by?: AgentWriter,
+    ): string | null => {
       if (!isPanelKind(kind)) return null
-      const instance = newInstance(kind)
-      return update((current) => addPaneWidget(current, workspaceId, paneId, instance)) ? instance.id : null
+      const instance = newInstanceWith(kind, settings)
+      if (!instance) return null
+      const added = asAgent(by, workspaceId, () => ({
+        ok: update((current) => addPaneWidget(current, workspaceId, paneId, instance)),
+      }))
+      return added.ok ? instance.id : null
+    },
+    /**
+     * 人在界面上点「标为已核对」（#712）：面板（layerId 不给）或它的一个图层，Agent 做的、还没核对的才变。
+     * 只给界面：不是面板动作，Agent 的操作表（agent/ops.ts）里没有它（结构测试 single-gate.test.ts 钉死）。Agent 再改就回到未核对。
+     */
+    verifyAgentWork: (widgetId: string, layerId?: string): ActionResult => {
+      const found = findWidget(store.state.workspace, widgetId)
+      if (!found) return fail('面板不存在')
+      const changed = update((current) =>
+        updateWidget(current, widgetId, (widget) => {
+          if (layerId === undefined) return verifyMark(widget)
+          const layers = widget.config.layers.map((layer) => (layer.id === layerId ? verifyMark(layer) : layer))
+          return layers.every((layer, index) => layer === widget.config.layers[index])
+            ? widget
+            : { ...widget, config: { ...widget.config, layers } }
+        }),
+      )
+      if (!changed) return fail('没有要核对的 Agent 标记')
+      log.info(
+        'agent',
+        `人核对了 Agent 做的${layerId === undefined ? '面板' : '图层'}：${found.widget.title ?? panelName(found.widget.kind)}`,
+      )
+      return ok()
     },
     /**
      * 在交易日志里打开某个账户的记录（回放交易结束弹窗的「在交易日志里打开」）：当前工作区已有交易日志就切过去，没有就新开一个；
@@ -1475,10 +1600,24 @@ export function createConsoleController(
       }
       return ok()
     },
-    /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。 */
+    /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。结果的 id 是那个面板（报告格子接着改它的设置，#662）。 */
     showPanel: (kind: string): ActionResult => {
       if (!isPanelKind(kind)) return fail('没有这种面板')
-      return focusOrAddWidget(kind) === null ? fail('放不下：这个窗格的标签满了') : ok()
+      const id = focusOrAddWidget(kind)
+      return id === null ? fail('放不下：这个窗格的标签满了') : { ok: true, id }
+    },
+    /**
+     * 问 Agent（#786）：打开或聚焦对话面板（没有就加到焦点窗格）；有摘要文字时新开一个会话（面板的 session 设置清空，走 panelAction），
+     * 文字留在短暂通道里，等对话面板的输入框取走；没有文字只打开面板，不动它的会话。
+     */
+    askAgent: (text: string | null): ActionResult => {
+      const target = focusOrAddWidget('aliceSession')
+      if (target === null) return fail('放不下：这个窗格的标签满了')
+      if (text === null) return ok()
+      const reset = panelAction(target, { type: 'set', key: 'session', value: '' })
+      if (!reset.ok) return reset
+      postDraft(target, text)
+      return ok()
     },
     /**
      * 在一个面板旁边开一个新面板（对话里「放到工作区」用，#182）：切开那个面板的格子放在它右边；
@@ -1503,8 +1642,10 @@ export function createConsoleController(
       )
       return placed ? { ok: true, id: instance.id } : fail('放不下：格子与这个格子的标签都满了')
     },
-    replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind) =>
-      isPanelKind(kind) && update((current) => replacePaneWidget(current, workspaceId, paneId, newInstance(kind))),
+    replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind, settings: Settings = {}) => {
+      const instance = isPanelKind(kind) ? newInstanceWith(kind, settings) : null
+      return instance !== null && update((current) => replacePaneWidget(current, workspaceId, paneId, instance))
+    },
     selectWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>
       update((current) => selectPaneWidget(current, workspaceId, paneId, index)),
     closeWidgetTab: (workspaceId: string, paneId: PaneId, index: number) =>
@@ -1536,6 +1677,17 @@ export function createConsoleController(
       update((current) => movePane(current, workspaceId, paneId, direction)),
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
+    /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */
+    applyLayoutPreset: (workspaceId: string, preset: LayoutPresetId) =>
+      update((current) =>
+        applyLayoutPreset(
+          current,
+          workspaceId,
+          preset,
+          Array.from({ length: presetCount(preset) }, () => `p-${crypto.randomUUID()}`),
+          () => newInstance('chart'),
+        ),
+      ),
     saveArchive: (): boolean => {
       if (store.state.archiveStatus === 'invalid') return false
       const saved = persistWhole()

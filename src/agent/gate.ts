@@ -30,7 +30,31 @@ import {
 //    「先问」：改当前工作区的面板先试穿（决策记录 0037：画出来、不进存档，人接受才存，还原回原样）；
 //    别的进待确认队列（订单、台账补录用自己的待确认），人在界面里接受后才执行；允许：执行；
 // 4. 执行和被拒、被排队都记一条来源 agent 的日志。
+// 5. 读过外部内容（#713）：读到 trust 为 external 的（新闻等，ops.ts 的 ReadTrust）就记下来，这个 Agent 之后的改动（到刷新页面为止）不管权限设成什么，
+//    一律按「先问」走（改面板试穿，别的进待确认），卡片和试穿条上写出读过哪些。拒绝照旧是拒绝。
 // 控制器的写入口只出现在 ops.ts 的 run 里，只有这里调 run。
+
+// 标记记多久（#713）：按 Agent（kind:name）记，刷新页面才清。不按对话轮次、不按 session：
+// - KATANA 这边没有轮次。对话的轮次（OpenAlice 的「两句用户的话之间算一轮」，panels/alice-session/chat-items.ts）只在 Agent 那边，
+//   经 window.katana 的调用不带它，也没有请求编号。
+// - session 是 Agent 自报的：注入的文字只要让 Agent 换个 session 重连就能清掉标记，而授权档按 kind:name 原样还在，正好是要防的绕法。
+//   换名字绕不过去：新名字的写权限默认全拒。
+// - 按句柄（一次 connect）更不行：照文档在页面里跑脚本的 Agent 常常每段脚本都重新 connect。
+// 所以宁可多问。标记只在内存里，跟着控制器走（同一页面里重连的句柄共用）。等 Agent 经本机服务的 MCP（#451）来、请求里带由 KATANA 认的轮次时再细分。
+const readsOf = new WeakMap<ConsoleController, Map<string, Set<string>>>()
+
+// 不淘汰：淘汰掉的 Agent 重连就回到直接写（Codex 在 #1268 指出）。只给登记成功的 Agent 建（登记有上限 MAX_AGENTS，
+// 删掉登记要人在「连接」里点），所以条数受人控制。
+function readsFor(controller: ConsoleController, agent: string): Set<string> {
+  let agents = readsOf.get(controller)
+  if (!agents) readsOf.set(controller, (agents = new Map()))
+  let read = agents.get(agent)
+  if (!read) agents.set(agent, (read = new Set()))
+  return read
+}
+
+/** 追加在给 Agent 的回话里：为什么这次没有直接做。 */
+const FORCED = '（读过外部内容，刷新页面以前改动一律先问）'
 
 /** 读被拒。写被拒返回 Refused，读没有地方放这个结果，所以抛。 */
 export class AgentDenied extends Error {
@@ -76,6 +100,8 @@ export function createGate(controller: ConsoleController) {
     const key = agentKey(identity)
     const since = log.lastId()
     if (!controller.registerAgent(identity)) throw new Error('已登记的 Agent 太多了，先在「连接」里删掉不用的')
+    // 这个 Agent 读过的外部内容（数据集编号）：同一个 kind:name 的句柄共用一份，换 session 不清。
+    const externalRead = readsFor(controller, key)
 
     const record = (target: AgentLogTarget, result: ActionResult, extra: { approved?: true; trial?: true } = {}) => {
       const entry = {
@@ -122,16 +148,24 @@ export function createGate(controller: ConsoleController) {
         if (!writeSpec) throw new AgentDenied(message)
         return { ok: false, code: 'denied', message } satisfies Refused
       }
-      if (!writeSpec) return run(ctx, ...args)
+      if (!writeSpec) {
+        const readSpec = spec as ReadSpec<unknown[], unknown>
+        const trust = typeof readSpec.trust === 'function' ? readSpec.trust(...args) : readSpec.trust
+        // 调用就记，不等取到：结果可能是异步的，取没取到都不让它再直接改。
+        if (trust.trust === 'external') externalRead.add(trust.source)
+        return run(ctx, ...args)
+      }
+      const external = externalRead.size > 0 ? [...externalRead] : undefined
+      const level = external && decision.level === 'allow' ? 'ask' : decision.level
 
       const execute = () => {
         return run(ctx, ...args) as { ok: boolean; message?: string; id?: string }
       }
-      if (decision.level === 'ask') {
+      if (level === 'ask') {
         const only = target.workspaces?.length === 1 && !target.crossWorkspace ? target.workspaces[0] : null
         if (resource === 'panels' && only) {
           const tried = controller.tryOn(
-            { agent: key, agentName: identity.name, workspaceId: only },
+            { agent: key, agentName: identity.name, workspaceId: only, ...(external ? { external } : {}) },
             () => execute() as ActionResult & { widgetId?: string; ids?: string[] },
             writeSpec.mark?.(...args),
           )
@@ -142,7 +176,7 @@ export function createGate(controller: ConsoleController) {
               ...tried,
               ok: true,
               status: 'trial',
-              message: '已经画在工作台上试穿，人点「接受」才存进工作区，点「还原」就回到原样',
+              message: `已经画在工作台上试穿，人点「接受」才存进工作区，点「还原」就回到原样${external ? FORCED : ''}`,
             } satisfies Tried
           }
         }
@@ -156,6 +190,7 @@ export function createGate(controller: ConsoleController) {
             summary: queued.summary,
             detail: args,
             note: queued.note,
+            ...(external ? { external } : {}),
             run: () => {
               const result = execute()
               record(writeSpec.entry(...args), outcome(result), { approved: true })
@@ -174,7 +209,7 @@ export function createGate(controller: ConsoleController) {
             ok: true,
             status: 'pending',
             id: submitted.id,
-            message: '已提交，等人在界面里确认后才会执行；用 pending() 看结果',
+            message: `已提交，等人在界面里确认后才会执行；用 pending() 看结果${external ? FORCED : ''}`,
           } satisfies Queued
         }
       }

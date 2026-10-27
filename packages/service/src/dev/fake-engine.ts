@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 假的引擎桥（测试用）：本机一个真的 WebSocket，照 k-atana engine_node 的协议 v1 推快照、收停止指令。
 // 真引擎是 Python 的 Nautilus 节点（不在这个仓库）；这里只模仿它的线上行为，帧的样子取自它的 snapshot.py。
+// 停止指令照 k-atana #220 的 bridge.py 记一条人工干预（原因去空白，没填记「panel stop (未填)」），并随之后的快照发出（interventions）：
+// 现在的真引擎只写进自己的 interventions.jsonl、快照里不带（#708）；要模仿它，推的帧里自己写 interventions: undefined。
 
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
@@ -13,6 +15,8 @@ export type FakeEngine = {
   push(frame: Frame): void
   /** 收到的指令（原样）。 */
   commands: unknown[]
+  /** 收到的停止记成的人工干预（桥上的样子，snake_case）；推快照时带上，帧里自己有 interventions 键的除外。 */
+  interventions: Frame[]
   /** 停止回执怎么回：ok、失败、或者不回（测超时）。 */
   ack: { mode: 'ok' | 'fail' | 'silent'; message?: string }
   /** 断开所有客户端（测重连）。 */
@@ -133,12 +137,15 @@ export async function startFakeEngine(): Promise<FakeEngine> {
   await new Promise<void>((resolve) => server.once('listening', () => resolve()))
   const clients = new Set<WebSocket>()
   let last: string | null = null
+  let lastFrame: Frame | null = null
   const fake: FakeEngine = {
     url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}`,
     commands: [],
+    interventions: [],
     ack: { mode: 'ok' },
     push(frame) {
-      last = JSON.stringify(frame)
+      lastFrame = frame
+      last = JSON.stringify('interventions' in frame ? frame : { ...frame, interventions: fake.interventions })
       for (const client of clients) client.send(last)
     },
     drop() {
@@ -156,8 +163,18 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     if (last) client.send(last)
     client.on('close', () => clients.delete(client))
     client.on('message', (data: Buffer) => {
-      const command = JSON.parse(data.toString('utf8')) as unknown
+      const command = JSON.parse(data.toString('utf8')) as { type?: unknown; reason?: unknown }
       fake.commands.push(command)
+      if (command.type === 'stop') {
+        const reason = typeof command.reason === 'string' ? command.reason.trim() : ''
+        fake.interventions.push({
+          recorded_at: new Date().toISOString(),
+          action: 'stop',
+          source: 'panel',
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 照抄 k-atana bridge.py 记的原文，不是界面文案
+          reason: reason || 'panel stop (未填)',
+        })
+      }
       if (fake.ack.mode === 'silent') return
       client.send(
         JSON.stringify({
@@ -168,6 +185,8 @@ export async function startFakeEngine(): Promise<FakeEngine> {
           ...(fake.ack.message ? { message: fake.ack.message } : {}),
         }),
       )
+      // 回执之后的下一帧带上这条干预（真引擎每 0.5 秒推一帧，这里不定时推，收到停止就补推一帧）。
+      if (lastFrame) fake.push(lastFrame)
     })
   })
   return fake
