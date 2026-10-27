@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Adjusted bars in the datafeed contract.** `getBars` and `subscribeBars` requests can carry `adjust` (`'none'`, `'forward'` or `'backward'`), and `attachDatafeed` takes an `adjust` option that it passes to both. The datafeed returns already adjusted prices; the chart only draws them."
+time: 2026-10-26T02:45:01Z

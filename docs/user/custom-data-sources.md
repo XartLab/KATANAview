@@ -84,6 +84,8 @@ datasets:
 | `cn.ladder` | 连板天梯 | `date` |
 | `cn.sentiment` | 市场情绪 | `date` |
 | `cn.limitUpReasons` | 涨停原因 | `date` |
+| `cn.dragonTiger` | 龙虎榜日榜 | `date` |
+| `cn.dragonTigerSeats` | 一只票的龙虎榜席位 | `date`、`symbol`（`600519@sse`） |
 | `cn.snapshot` | 全市场快照 | `venue`（`sse` / `szse` / `bse`，不写是全部） |
 | `cn.indices` | 主要指数 | 无 |
 | `cn.adjustFactors` | 复权因子 | `symbol`（`600519@sse`） |

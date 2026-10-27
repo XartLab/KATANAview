@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Delta Strength indicator.** The new Delta Strength indicator marks bars whose closing delta is close to the extreme delta reached inside the bar. A positive delta between 90% and 98% (adjustable) of the bar's highest in-bar delta gets a green dot under the low; a negative delta in the same range of the lowest in-bar delta gets a red dot above the high. The two sides can each be limited to bullish or bearish candles, and either limit can be switched off. It needs bars built from trades; bars without them get no dot."
+time: 2026-10-26T23:15:00Z
