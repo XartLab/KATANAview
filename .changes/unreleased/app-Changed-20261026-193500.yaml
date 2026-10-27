@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The replay trading equity curve is drawn against replay time.** The overview's equity curve and drawdown now place each closed trade at the moment it closed, so trades far apart sit far apart and you can see when a drawdown happened. The horizontal axis shows clock times in your display time zone, like the chart's time axis, instead of trade numbers."
+time: 2026-10-26T19:35:00Z

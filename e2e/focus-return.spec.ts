@@ -89,11 +89,9 @@ test.describe('关掉对话框后焦点回到打开它的控件', () => {
 
   // 转到日期（Alt+G / 图下方的「转到」）要有行情的图才开得了，完整界面里没有行情；它跟「补录成交」同走面板自己的对话框（ConsoleDialog + 面板宿主记下的入口），
   // 所以用不需要行情的「补录成交…」证明这一条路。
-  test('面板自己的对话框（仓位里的「补录成交…」）：Esc', async ({ page }) => {
+  test('面板自己的对话框（账户里的「补录成交…」）：Esc', async ({ page }) => {
     await openDefault(page)
-    // 默认工作区下方格子先显示智能磁带，仓位在后面的标签里（#778）。
-    await page.getByRole('tab', { name: /^仓位/ }).click()
-    const opener = page.getByRole('button', { name: '补录成交…' })
+    const opener = page.getByRole('region', { name: /^账户/ }).getByRole('button', { name: '补录成交…' })
     await tabTo(page, opener)
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: '补录成交' })
@@ -107,7 +105,7 @@ test.describe('关掉对话框后焦点回到打开它的控件', () => {
 test('用窗格头部的「关闭」关掉叠着几个面板的窗格里的当前面板，焦点落到相邻的标签（跟 Delete 一样）', async ({
   page,
 }) => {
-  // 默认工作区下方的窗格叠着几个面板（智能磁带、市场统计、仓位、订单），再叠一个，关掉最后一个后少一个标签。存档只在还没有时放。
+  // 默认工作区左下的窗格叠着仓位、订单，再叠一个，关掉最后一个后少一个标签。存档只在还没有时放。
   const state = initialWorkspaceState()
   const workspace = activeWorkspace(state)
   const pane = workspace.layout.panes.find((item) => item.widgets.some((widget) => widget.kind === 'orders'))!

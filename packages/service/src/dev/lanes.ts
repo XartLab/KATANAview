@@ -4,6 +4,7 @@
 // 控制接口只有一个管理 token 的人够得着（由 playwright.config.ts 随机生成，经环境变量交给服务与测试进程），不是运行的 token：
 //   POST   /__test/lanes              {now?, barsOnly?}   新建车道（barsOnly：模拟行情只给 K 线，能力声明如实写缺逐笔与盘口，#970），回 { lane, token, agentToken }；agentToken 是 agent 角色的凭据（0029 第 3 节，只有这里造得出）
 //   POST   /__test/lanes/<lane>/clock {now}    设车道时间；等这条车道上所有连接的出站帧都写出去才回
+//   POST   /__test/lanes/<lane>/dataset-fault {code, text}  让这条车道的模拟数据集取不到（code 是线上的原因码，如 format_changed）；不带 code 恢复（决策记录 0037 的浏览器测试用）
 //   DELETE /__test/lanes/<lane>                清理：关掉这条车道上的连接
 // 管理接口要求 Host 是 127.0.0.1:端口、没有 Origin（页面里的脚本带着 Origin，够不着），再验管理 token。
 
@@ -11,12 +12,12 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import type { Venue } from '@katanaview/execution/venues'
-import type { EngineHost } from '@katanaview/market/wire'
+import { REASON_CODES, type EngineHost, type ReasonCode } from '@katanaview/market/wire'
 import { generateToken, MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import type { DevExtension } from '../server.ts'
 import { createScope, type SourceAdapter, type SourceHub, type SourceScope } from '../sources.ts'
 import { createTrading } from '../trading/ops.ts'
-import { simAdapter, SIM_SOURCE_ID } from './sim-source.ts'
+import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
 
 type TrackedConnection = { settled(): Promise<void>; shutdown(): void }
@@ -28,6 +29,8 @@ type Lane = {
   clock: ManualClock
   scope: SourceScope
   connections: Set<TrackedConnection>
+  /** 模拟数据集现在取不取得到（POST /__test/lanes/<lane>/dataset-fault 改）。 */
+  fault: SimFault
 }
 
 /**
@@ -42,6 +45,7 @@ export type LaneTrading = {
 
 export type Lanes = DevExtension & SourceHub & { count(): number }
 
+const isReasonCode = (value: unknown): value is ReasonCode => REASON_CODES.some((code) => code === value)
 const digest = (value: string) => createHash('sha256').update(value).digest()
 const MAX_BODY = 1024
 
@@ -95,11 +99,10 @@ export function createLanes({
     const id = `lane-${++counter}`
     const clock = createManualClock(now)
     const connections = new Set<TrackedConnection>()
+    const fault: SimFault = { reason: null }
     const scope: SourceScope = {
       ...createScope(
-        barsOnly
-          ? adapters.map((adapter) => (adapter.info().id === SIM_SOURCE_ID ? simAdapter({ barsOnly }) : adapter))
-          : adapters,
+        adapters.map((adapter) => (adapter.info().id === SIM_SOURCE_ID ? simAdapter({ barsOnly, fault }) : adapter)),
         clock,
         trading
           ? (scope) =>
@@ -116,7 +119,7 @@ export function createLanes({
       connected: (connection) => void connections.add(connection),
       disconnected: (connection) => void connections.delete(connection),
     }
-    const lane: Lane = { id, token: generateToken(), agentToken: generateToken(), clock, scope, connections }
+    const lane: Lane = { id, token: generateToken(), agentToken: generateToken(), clock, scope, connections, fault }
     lanes.set(id, lane)
     byToken.set(digest(lane.token).toString('base64url'), { lane, role: 'ui' })
     byToken.set(digest(lane.agentToken).toString('base64url'), { lane, role: 'agent' })
@@ -187,6 +190,18 @@ export function createLanes({
         // 该推的数据已经在路上才回：等这条车道上每个连接排队的、在跑的都写出去。
         await Promise.all([...lane.connections].map((connection) => connection.settled()))
         reply(response, 200, { now })
+        return true
+      }
+      if (lane && request.method === 'POST' && parts.length === 4 && parts[3] === 'dataset-fault') {
+        const body = await readJson(request)
+        const code = body?.code
+        const text = body?.text
+        if (body === null || (code !== undefined && (!isReasonCode(code) || typeof text !== 'string'))) {
+          reply(response, 400, { error: 'invalid_request' })
+          return true
+        }
+        lane.fault.reason = code === undefined ? null : { code: code as ReasonCode, text: text as string }
+        reply(response, 200, { ok: true })
         return true
       }
       // 把这条车道交易库里的风控存储写坏（测「风控设置读不出来」的界面）；只许写风控那一个键

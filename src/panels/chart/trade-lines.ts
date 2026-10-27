@@ -42,6 +42,10 @@ function inputOf(spec: TradeLineSpec, colors: TradeLineColors, up: string, down:
   }
 }
 
+/** 后复权时（图上的价乘了复权因子）交易线照画、能点 ✕，但都不能拖：拖到的价不是成交价（#460）。 */
+export const pinTradeLines = (specs: readonly TradeLineSpec[], rescaled: boolean): TradeLineSpec[] =>
+  rescaled ? specs.map((spec) => ({ ...spec, draggable: false })) : [...specs]
+
 export function syncTradeLines(
   entries: Map<string, TradeLineEntry>,
   specs: readonly TradeLineSpec[],
@@ -70,6 +74,8 @@ export function syncTradeLines(
       if (now.bodyColor !== next.bodyColor) patch.bodyColor = next.bodyColor
       if (now.color !== next.color) patch.color = next.color
       if (now.tagAlign !== next.tagAlign) patch.tagAlign = next.tagAlign
+      // 能不能拖会变（后复权时都不能拖，#460）
+      if (now.draggable !== next.draggable) patch.draggable = next.draggable
       if (JSON.stringify(now.chips) !== JSON.stringify(next.chips)) patch.chips = next.chips
       if (Object.keys(patch).length > 0) existing.line.applyOptions(patch)
       continue

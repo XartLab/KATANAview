@@ -14,6 +14,7 @@ import { orderedTools, resolveColumns } from './config'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
 import { accountChoices } from './position-accounts'
+import { usePanelSource } from './resolve-symbol'
 import {
   PANEL_OBJECT,
   resetLayerParams,
@@ -76,6 +77,8 @@ export function SettingsContent({
 }
 
 function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; group: SettingsGroup }) {
+  const source = usePanelSource(ctx.instance.symbol, ctx.instance.id)
+  const fields = group.fields.filter((field) => field.needs !== 'adjust' || source?.adjust === true)
   const overridden = group.fields.some((field) => field.key in ctx.instance.config.settings)
   const reset = () => {
     if (group.resetsTab) {
@@ -95,7 +98,7 @@ function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; 
           重置
         </button>
       </div>
-      {group.fields.map((field) => (
+      {fields.map((field) => (
         <FieldRow key={field.key} ctx={ctx} field={field} />
       ))}
     </div>
@@ -269,6 +272,7 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   const value = ctx.settings[field.key]
   const overridden = field.key in ctx.instance.config.settings
   const set = (next: unknown) => ctx.dispatch({ type: 'set', key: field.key, value: next as never })
+  const blocked = ctx.spec.fieldBlocked?.(field.key, ctx) ?? null
   let control
   // 名称在上、控件占满下一行：控件宽（多选勾一排、文本框、选项名长的下拉）放不进右边那一列的。
   let stacked = false
@@ -277,7 +281,12 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       control = field.pref ? (
         <PrefToggle pref={field.pref} label={field.label} />
       ) : (
-        <Toggle checked={value === true} onChange={set} label={field.label} />
+        <Toggle
+          checked={value === true}
+          onChange={set}
+          label={field.label}
+          disabled={field.disabledWhen?.(ctx.settings)}
+        />
       )
       break
     case 'number':
@@ -310,6 +319,7 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           }
           swatches={field.swatches}
           onValue={set}
+          disabled={blocked !== null}
           width={stacked ? undefined : FIELD_SELECT_WIDTH}
         />
       )
@@ -382,7 +392,7 @@ function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
         {overridden && (
           <ResetItem onClick={() => ctx.dispatch({ type: 'set', key: field.key, value: field.default })} />
         )}
-        {field.hint && <span className="kc-field-hint">{field.hint}</span>}
+        {(blocked ?? field.hint) && <span className="kc-field-hint">{blocked ?? field.hint}</span>}
       </span>
       <span className="kc-field-control">{control}</span>
     </div>

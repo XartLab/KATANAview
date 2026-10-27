@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Hot lists in the watchlist.** The watchlist toolbar has a new Hot lists button: pick a market (China A-shares or crypto), the exchange pills (SH, SZ, BJ for A-shares) and a list, and it opens in the watchlist panel as a read-only list that refreshes with the data; clicking a row opens it on the linked chart as usual. Lists are volume ranking, top gainers, top losers, intraday gainers and losers, and gap up and gap down, plus turnover rate and limit-up for A-shares. When the data source does not provide what a list needs (for example the open price for intraday and gap lists), the panel says what is missing instead of showing zeros."
+time: 2026-10-26T02:35:00Z

@@ -7,6 +7,7 @@ import { useReplay } from '../../connections/data-sources'
 import { replayFollows } from '../../connections/replay'
 import { readAccounts, readPositions, readSpecs } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead, usePrices } from '../ledger-tables/use-ledger'
+import { useRescaled } from './adjust-mode'
 import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
 import { token } from './css-token'
 import { closeLine, dropProtection, moveLine } from './trade-actions'
@@ -15,7 +16,7 @@ import { noteResult } from './trade-note'
 import { useTradeScope } from './use-trade-scope'
 import { isPnlUnit } from './position-pnl'
 import { pnlAt, positionInput, readOnlyLineId, readOnlyRows } from './position-lines'
-import { syncTradeLines, type TradeLineEntry } from './trade-lines'
+import { pinTradeLines, syncTradeLines, type TradeLineEntry } from './trade-lines'
 import {
   ALL_ACCOUNTS,
   CLOSE_SUFFIX,
@@ -80,8 +81,10 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         qtyPlaces: places.qty,
       })
   const options = { reverseButton: settings.reverseButton !== false, qtyPlaces: places.qty }
+  // 后复权时图上的坐标不是成交价：委托线、持仓线都不能拖（拖到的价差着一个复权因子，#460 审查）
+  const rescaled = useRescaled(ctx)
   // 平时：只读持仓线在前，只读委托线压在上面
-  const specs: TradeLineSpec[] = scope
+  const planned: TradeLineSpec[] = scope
     ? planTradeLines(orders, heldRow && positionInput(heldRow, positionUnit, instrumentSpec, trading.last), symbol, {
         ...options,
         // 止盈止损线上写成交在那个价上的盈亏
@@ -98,6 +101,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         }),
         ...(idle?.lines ?? []),
       ]
+  const specs = pinTradeLines(planned, rescaled)
   const position = heldRow && scope ? { qty: heldRow.qty } : null
   // 作用与连线从 Trip 来（台账的分笔）：回放图只看回放账户的
   const tripList = idle
@@ -123,6 +127,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
         item.bodyTone,
         item.chips.map((chip) => chip.key).join(','),
         item.interactive,
+        item.draggable,
       ].join('|'),
     )
     .join(';')
@@ -149,7 +154,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   }
 
   const onDrag = useEffectEvent((chart: ChartApi, spec: TradeLineSpec, event: PriceLineDragEvent) => {
-    if (!scope) return
+    if (!scope || rescaled) return
     if (spec.target.kind === 'order') {
       if (event.phase !== 'end') return
       // 命令发给服务，等回答；没改成：线放回台账里的价（成功的话镜像里的委托一变，线自己会对上）

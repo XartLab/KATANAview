@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**A-share sector boards and market breadth.** The A-share public data source answers `cn.boards` with every Eastmoney concept or industry board ranked by change, with its index level, market cap, turnover, rising and falling counts and the leading stock. `cn.breadth` gives today's advance/decline distribution in eleven bands from limit-up to limit-down, plus the rising, unchanged and falling counts across the Shanghai, Shenzhen and Beijing exchanges. The upstream only has today's breadth, so asking for another day says so instead of returning today's numbers."
+time: 2026-10-26T10:00:00Z

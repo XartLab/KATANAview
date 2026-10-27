@@ -7,6 +7,7 @@ import {
   inferPrecision,
   previousDayClose,
   SERIES_TYPES,
+  type Adjust,
   type Bar,
   type BarTimeParts,
   type ButtonsMode,
@@ -312,7 +313,13 @@ function readLegend(
  * 一个比较的品种接到图上要的：图上怎么画（CompareView）、取哪个周期、数据源（没认出品种、没连上时 null，那时只占位不取数）。
  * source 是数据源的 id，跟周期、品种、样式一起决定要不要重接。
  */
-export type CompareFeed = CompareView & { interval: string; source: string | null; feed: Datafeed | null }
+export type CompareFeed = CompareView & {
+  interval: string
+  source: string | null
+  feed: Datafeed | null
+  /** 复权方式（跟主图一样，比较品种的数据源不支持时是 none）。 */
+  adjust: Adjust
+}
 
 type CompareEntry = { key: string; series: SeriesApi; detach: (() => void) | null }
 
@@ -472,7 +479,7 @@ export function LiveChart({
     }
     for (const [id, entry] of entries) if (!wanted.has(id)) drop(id, entry)
     for (const compare of compares) {
-      const key = [compare.symbol, compare.style, compare.interval, compare.source].join('|')
+      const key = [compare.symbol, compare.style, compare.interval, compare.source, compare.adjust].join('|')
       const options = { color: compare.color, priceScaleId: compare.priceScaleId, visible: !compare.hidden }
       const entry = entries.get(compare.id)
       if (entry?.key === key) {
@@ -485,6 +492,7 @@ export function LiveChart({
         ? attachDatafeed(api, compare.feed, {
             symbol: compare.symbol,
             interval: compare.interval,
+            adjust: compare.adjust,
             series: added,
             onStatus: (status) => {
               compareStatus.current(compare.id, status)
