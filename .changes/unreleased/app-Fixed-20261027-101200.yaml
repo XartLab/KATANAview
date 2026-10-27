@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Economic calendar no longer drops events at the edges of the range.** Events early on the first day (for example 00:00 to 08:00 in Beijing) or late on the last day (for example the evening in New York) were missing from the table because they fall on a neighbouring UTC day. The calendar now shows every event of the days you picked in your display time zone, and reloads when you change the time zone."
+time: 2026-10-27T10:12:00Z

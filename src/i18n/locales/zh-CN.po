@@ -4994,8 +4994,8 @@ msgid "资金费率为负的永续"
 msgstr "资金费率为负的永续"
 
 #: src/analysis/economic-calendar.ts
-msgid "起点（UTC 日）"
-msgstr "起点（UTC 日）"
+msgid "起点"
+msgstr "起点"
 
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "起点文字"
