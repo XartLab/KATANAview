@@ -48,7 +48,11 @@ test('training-entry', async ({ page }) => {
   expect(errors).toEqual([])
 
   await page.getByRole('link', { name: '返回工作台' }).click()
-  // 回到进来时的那个工作区（页面从 index.html 重新加载，工作区由哈希路由和本机存档接回）。
+  // 链接指向 index.html，没有哈希：先是开屏页（#1350），回车回到最近的那个工作区（页面重新加载，工作区由本机存档接回）。
+  await expect(page).toHaveURL(/\/index\.html$/)
+  // 从静态页回来，开发服务器要重新编译整个应用：开屏页出来得慢。
+  await expect(page.locator('.kc-gate')).toBeVisible({ timeout: 30_000 })
+  await page.keyboard.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/index\\.html${workspaceHash}$`))
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
 })
