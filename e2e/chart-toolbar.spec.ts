@@ -120,6 +120,8 @@ test('toolbar-volume24h: 工具条上的 24H 成交量等于图上最近 24 小�
 test('toolbar-single-overflow: 任何宽度下「»」最多一个；左右两组收起的工具在同一个菜单里，按工具条顺序排', async ({
   page,
 }) => {
+  // 七个宽度各开一次面板，每次都要等行情到图上：默认的 30 秒不够，不是哪一步卡住。
+  test.setTimeout(90_000)
   const anyMore = toolbar(page).getByRole('button', { name: /^更多/ })
   let sawBothSides = false
   for (const width of [300, 420, 600, 800, 1000, 1200, 1500]) {
