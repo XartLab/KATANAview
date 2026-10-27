@@ -336,5 +336,78 @@ describe('DOM 模型', () => {
       expect(tally.prune(1400)).toBe(true)
       expect(at(tally, 100)).toEqual([2, 0, 1])
     })
+
+    it('清空 → 恢复，最新成交回来', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy'), trade(101, 3, 'sell')])
+      const before = tally.last
+      expect(before).not.toBeNull()
+      tally.clear()
+      expect(tally.last).toBeNull()
+      tally.restore()
+      expect(tally.last).toEqual(before)
+    })
+
+    it('连清几次，恢复回来的是最近一次清空前的最新成交', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy')])
+      tally.clear()
+      tally.add([trade(102, 2, 'sell')])
+      const second = tally.last
+      tally.clear()
+      tally.restore()
+      expect(tally.last).toEqual(second)
+    })
+
+    it('连清两次中间没有新成交，恢复回来的仍是第一次清空前的最新成交', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy')])
+      const first = tally.last
+      expect(first).not.toBeNull()
+      tally.clear()
+      tally.clear()
+      tally.restore()
+      expect(tally.last).toEqual(first)
+    })
+
+    it('清空 → 新成交 → 恢复，最新成交是新的那笔', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy')])
+      tally.clear()
+      tally.add([trade(105, 2, 'sell')])
+      const fresh = tally.last
+      tally.restore()
+      expect(tally.last).toEqual(fresh)
+      expect(tally.last?.ticks).toBe(210)
+    })
+
+    it('重置 → 恢复，最新成交仍是空', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy')])
+      tally.reset()
+      tally.restore()
+      expect(tally.last).toBeNull()
+    })
+
+    it('设了保留时长：恢复点里过期的逐笔自清，恢复后什么都不剩', () => {
+      const tally = new TradeTally(0.5, 1000)
+      const saved = () => (tally as unknown as { saved: { recent: unknown[] } | null }).saved
+      tally.add([trade(100, 1, 'buy', 0), trade(100, 1, 'sell', 100)])
+      tally.clear()
+      expect(saved()?.recent).toHaveLength(2)
+      tally.prune(5000)
+      expect(saved()?.recent).toHaveLength(0)
+      tally.restore()
+      expect(tally.byTick.size).toBe(0)
+    })
+
+    it('设了保留时长：恢复点里只丢过期的，没过期的恢复后还在', () => {
+      const tally = new TradeTally(0.5, 1000)
+      tally.add([trade(100, 1, 'buy', 0), trade(100, 2, 'buy', 4500)])
+      tally.clear()
+      tally.prune(5000)
+      tally.restore()
+      expect(at(tally, 100)).toEqual([2, 0, 1])
+    })
   })
 })
