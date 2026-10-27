@@ -1,0 +1,9088 @@
+[
+ {
+  "id": "absorption",
+  "title": "吸收（Absorption）",
+  "short": "吸收",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "period",
+    "label": "比较的前几根",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 10000
+   },
+   {
+    "key": "volumeFactor",
+    "label": "成交量至少是均量的几倍",
+    "type": "float",
+    "default": 2,
+    "min": 0,
+    "max": 1000,
+    "step": 0.1
+   },
+   {
+    "key": "dominance",
+    "label": "单边占比（|Delta| ÷ 成交量）",
+    "type": "float",
+    "default": 0.6,
+    "min": 0,
+    "max": 1,
+    "step": 0.05
+   },
+   {
+    "key": "progress",
+    "label": "价格推进上限（占均振幅的倍数）",
+    "type": "float",
+    "default": 0.2,
+    "min": 0,
+    "max": 100,
+    "step": 0.05
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "adaptive-rsi-ma",
+  "title": "自适应 RSI 均线",
+  "short": "ARSI MA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "rsiLength",
+    "label": "RSI 周期",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "rsiSmooth",
+    "label": "RSI 平滑（0 不平滑）",
+    "type": "int",
+    "default": 10,
+    "min": 0,
+    "max": 500
+   },
+   {
+    "key": "priceSmooth",
+    "label": "价格平滑（0 不平滑）",
+    "type": "int",
+    "default": 10,
+    "min": 0,
+    "max": 500
+   },
+   {
+    "key": "scale",
+    "label": "缩放",
+    "type": "float",
+    "default": 0.5,
+    "min": 0.01,
+    "max": 2,
+    "step": 0.01
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "adl",
+  "title": "ADL 累积派发线",
+  "short": "ADL",
+  "overlay": false,
+  "precision": 0,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "adr",
+  "title": "平均日波幅",
+  "short": "ADR",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "lengthInput",
+    "label": "Length",
+    "type": "int",
+    "default": 14,
+    "min": -1000000000,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "adx",
+  "title": "ADX 趋向指标",
+  "short": "ADX",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "DI 长度",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "smoothing",
+    "label": "ADX 平滑",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 500
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "alma",
+  "title": "阿诺德·勒古移动平均线 ALMA",
+  "short": "ALMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "lengthInput",
+    "label": "Length",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "offsetInput",
+    "label": "Offset",
+    "type": "float",
+    "default": 0.85,
+    "min": -1000000000,
+    "max": 1000000000,
+    "step": 0.01
+   },
+   {
+    "key": "sigmaInput",
+    "label": "Sigma",
+    "type": "float",
+    "default": 6,
+    "min": -1000000000,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ama",
+  "title": "自适应均线 AMA（Kaufman）",
+  "short": "AMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "周期",
+    "type": "int",
+    "default": 15,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "fast",
+    "label": "快常数",
+    "type": "int",
+    "default": 3,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "slow",
+    "label": "慢常数",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "aroon",
+  "title": "阿隆指标 Aroon",
+  "short": "Aroon",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "aroon-oscillator",
+  "title": "阿隆震荡指标 Aroon Osc",
+  "short": "Aroon Osc",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ask-bid-volume-difference",
+  "title": "买卖量差柱（Ask/Bid Volume Difference Bars）",
+  "short": "量差柱",
+  "overlay": false,
+  "precision": null,
+  "inputs": [],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "atr",
+  "title": "平均真实波幅 ATR",
+  "short": "ATR",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "smoothing",
+    "label": "Smoothing",
+    "type": "enum",
+    "default": "RMA",
+    "options": [
+     [
+      "RMA",
+      "RMA"
+     ],
+     [
+      "SMA",
+      "SMA"
+     ],
+     [
+      "EMA",
+      "EMA"
+     ],
+     [
+      "WMA",
+      "WMA"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "auto-fib-extension",
+  "title": "自动斐波那契扩展（Auto Fib Extension）",
+  "short": "自动斐波扩展",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "depth",
+    "label": "回看深度（Depth）",
+    "type": "int",
+    "default": 10,
+    "min": 2,
+    "max": 500
+   },
+   {
+    "key": "deviation",
+    "label": "偏离倍数（Deviation）",
+    "type": "float",
+    "default": 3,
+    "min": 0,
+    "max": 100,
+    "step": 0.5
+   },
+   {
+    "key": "reverse",
+    "label": "反转（Reverse）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "extendLeft",
+    "label": "往左延长",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "showLevels",
+    "label": "写层级",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "showPrices",
+    "label": "写价格",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "level1.618",
+    "label": "画 1.618",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "level2.618",
+    "label": "画 2.618",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "level3.618",
+    "label": "画 3.618",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "level4.236",
+    "label": "画 4.236",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "auto-fib-retracement",
+  "title": "自动斐波那契回撤（Auto Fib Retracement）",
+  "short": "自动斐波回撤",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "depth",
+    "label": "回看深度（Depth）",
+    "type": "int",
+    "default": 10,
+    "min": 2,
+    "max": 500
+   },
+   {
+    "key": "deviation",
+    "label": "偏离倍数（Deviation）",
+    "type": "float",
+    "default": 3,
+    "min": 0,
+    "max": 100,
+    "step": 0.5
+   },
+   {
+    "key": "reverse",
+    "label": "反转（Reverse）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "extendLeft",
+    "label": "往左延长",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "showLevels",
+    "label": "写层级",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "showPrices",
+    "label": "写价格",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "level1.618",
+    "label": "画 1.618",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "level2.618",
+    "label": "画 2.618",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "level3.618",
+    "label": "画 3.618",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "level4.236",
+    "label": "画 4.236",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "auto-key-levels",
+  "title": "自动关键价位（Auto Key Levels）",
+  "short": "关键价位",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "pivotLength",
+    "label": "枢轴左右各几根",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "maxLevels",
+    "label": "最多几条",
+    "type": "int",
+    "default": 6,
+    "min": 1,
+    "max": 50
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "auto-trend-detector",
+  "title": "自动趋势检测",
+  "short": "Auto Trend",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "pivotLength",
+    "label": "Pivot Length",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "awesome-oscillator",
+  "title": "动量震荡指标 AO",
+  "short": "AO",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "balance-of-power",
+  "title": "多空力量平衡",
+  "short": "BOP",
+  "overlay": false,
+  "precision": 3,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "bars-pattern",
+  "title": "K 线形态（Bars Pattern）",
+  "short": "K 线形态",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "minVolumeOn",
+    "label": "最小成交量",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "minVolume",
+    "label": "最小成交量（值）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "maxVolumeOn",
+    "label": "最大成交量",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "maxVolume",
+    "label": "最大成交量（值）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "moreThanSumOn",
+    "label": "比前 N 根的量之和大（N）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "moreThanSum",
+    "label": "比前 N 根的量之和大（N）（值）",
+    "type": "int",
+    "default": 5,
+    "min": 0,
+    "max": 1000000000,
+    "legend": false
+   },
+   {
+    "key": "moreThanSmaOn",
+    "label": "比前 N 根的量均线大（N）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "moreThanSma",
+    "label": "比前 N 根的量均线大（N）（值）",
+    "type": "int",
+    "default": 5,
+    "min": 0,
+    "max": 1000000000,
+    "legend": false
+   },
+   {
+    "key": "minBuyOn",
+    "label": "最小主动买（Ask）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "minBuy",
+    "label": "最小主动买（Ask）（值）",
+    "type": "float",
+    "default": 0,
+    "min": -1000000000000,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "maxBuyOn",
+    "label": "最大主动买（Ask）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "maxBuy",
+    "label": "最大主动买（Ask）（值）",
+    "type": "float",
+    "default": 0,
+    "min": -1000000000000,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "minSellOn",
+    "label": "最小主动卖（Bid）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "minSell",
+    "label": "最小主动卖（Bid）（值）",
+    "type": "float",
+    "default": 0,
+    "min": -1000000000000,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "maxSellOn",
+    "label": "最大主动卖（Bid）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "maxSell",
+    "label": "最大主动卖（Bid）（值）",
+    "type": "float",
+    "default": 0,
+    "min": -1000000000000,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "minDeltaOn",
+    "label": "最小 Delta",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "minDelta",
+    "label": "最小 Delta（值）",
+    "type": "float",
+    "default": 0,
+    "min": -1000000000000,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "maxDeltaOn",
+    "label": "最大 Delta",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "maxDelta",
+    "label": "最大 Delta（值）",
+    "type": "float",
+    "default": 0,
+    "min": -1000000000000,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "minTradesOn",
+    "label": "最小笔数",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "minTrades",
+    "label": "最小笔数（值）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000,
+    "legend": false
+   },
+   {
+    "key": "maxTradesOn",
+    "label": "最大笔数",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "maxTrades",
+    "label": "最大笔数（值）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000,
+    "legend": false
+   },
+   {
+    "key": "direction",
+    "label": "方向",
+    "type": "enum",
+    "default": "off",
+    "options": [
+     [
+      "off",
+      "不限"
+     ],
+     [
+      "bull",
+      "阳线（收 > 开）"
+     ],
+     [
+      "bear",
+      "阴线（收 < 开）"
+     ],
+     [
+      "dodge",
+      "十字（收 = 开）"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "location",
+    "label": "最大量价位在",
+    "type": "enum",
+    "default": "off",
+    "options": [
+     [
+      "off",
+      "不限"
+     ],
+     [
+      "upper",
+      "上影线"
+     ],
+     [
+      "lower",
+      "下影线"
+     ],
+     [
+      "body",
+      "实体"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "minHeightOn",
+    "label": "最小整根高度（最小价位数）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "minHeight",
+    "label": "最小整根高度（最小价位数）（值）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "maxHeightOn",
+    "label": "最大整根高度（最小价位数）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "maxHeight",
+    "label": "最大整根高度（最小价位数）（值）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "minBodyOn",
+    "label": "最小实体高度（最小价位数）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "minBody",
+    "label": "最小实体高度（最小价位数）（值）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "maxBodyOn",
+    "label": "最大实体高度（最小价位数）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "maxBody",
+    "label": "最大实体高度（最小价位数）（值）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "minWickOn",
+    "label": "较长影线最小高度（最小价位数）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "minWick",
+    "label": "较长影线最小高度（最小价位数）（值）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "maxWickOn",
+    "label": "较长影线最大高度（最小价位数）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "maxWick",
+    "label": "较长影线最大高度（最小价位数）（值）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "color",
+    "label": "涂色",
+    "type": "color",
+    "default": "#3c86d8",
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "bars-volume-filter",
+  "title": "K 线量过滤（Bar’s Volume Filter）",
+  "short": "K 线量过滤",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "type",
+    "label": "按什么过滤",
+    "type": "enum",
+    "default": "volume",
+    "options": [
+     [
+      "volume",
+      "成交量"
+     ],
+     [
+      "ticks",
+      "笔数"
+     ],
+     [
+      "delta",
+      "Delta"
+     ],
+     [
+      "bid",
+      "主动卖（Bid）"
+     ],
+     [
+      "ask",
+      "主动买（Ask）"
+     ]
+    ]
+   },
+   {
+    "key": "minEnabled",
+    "label": "启用下限",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "min",
+    "label": "下限（量 ≥ 它才涂）",
+    "type": "float",
+    "default": 0,
+    "min": -1000000000000,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "maxEnabled",
+    "label": "启用上限",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "max",
+    "label": "上限（量 ≤ 它才涂）",
+    "type": "float",
+    "default": 100,
+    "min": -1000000000000,
+    "max": 1000000000000,
+    "legend": false
+   },
+   {
+    "key": "color",
+    "label": "过滤色",
+    "type": "color",
+    "default": "#ffa500",
+    "legend": false
+   },
+   {
+    "key": "timeFilter",
+    "label": "启用时间段（UTC）",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "startHour",
+    "label": "开始（时）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 23,
+    "legend": false
+   },
+   {
+    "key": "startMinute",
+    "label": "开始（分）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 59,
+    "legend": false
+   },
+   {
+    "key": "endHour",
+    "label": "结束（时，不含）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 23,
+    "legend": false
+   },
+   {
+    "key": "endMinute",
+    "label": "结束（分）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 59,
+    "legend": false
+   }
+  ],
+  "needs": "fn",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "bb-bandwidth",
+  "title": "布林带宽度 BBW",
+  "short": "BBW",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "mult",
+    "label": "StdDev",
+    "type": "float",
+    "default": 2,
+    "min": 0.001,
+    "max": 50
+   },
+   {
+    "key": "expansionLength",
+    "label": "Highest Expansion Length",
+    "type": "int",
+    "default": 125,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "contractionLength",
+    "label": "Lowest Contraction Length",
+    "type": "int",
+    "default": 125,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "bb-bars",
+  "title": "布林 K 线 BB Bars",
+  "short": "BB Bars",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "bb-percent-b",
+  "title": "布林带 %B",
+  "short": "BB%B",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "mult",
+    "label": "StdDev",
+    "type": "float",
+    "default": 2,
+    "min": 0.001,
+    "max": 50
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "bbtrend",
+  "title": "布林带趋势 BBT",
+  "short": "BBT",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "shortLength",
+    "label": "Short BB Length",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "longLength",
+    "label": "Long BB Length",
+    "type": "int",
+    "default": 50,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "stdDev",
+    "label": "StdDev",
+    "type": "float",
+    "default": 2,
+    "min": 0.001,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "bid-ask",
+  "title": "主买主卖量（Bid Ask）",
+  "short": "Bid Ask",
+  "overlay": false,
+  "precision": null,
+  "inputs": [],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "big-trades",
+  "title": "大单（Big Trades）",
+  "short": "大单",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "mode",
+    "label": "算法",
+    "type": "enum",
+    "default": "separate",
+    "options": [
+     [
+      "separate",
+      "分开（买卖各算一个）"
+     ],
+     [
+      "cumulative",
+      "合并（买卖合在一起）"
+     ]
+    ]
+   },
+   {
+    "key": "minVolume",
+    "label": "最小量（0 = 自动，平均量的 5 倍）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "step": 1
+   },
+   {
+    "key": "maxVolume",
+    "label": "最大量（0 = 不限）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "step": 1
+   },
+   {
+    "key": "minSize",
+    "label": "最小气泡直径",
+    "type": "int",
+    "default": 12,
+    "min": 4,
+    "max": 200,
+    "legend": false
+   },
+   {
+    "key": "maxSize",
+    "label": "最大气泡直径",
+    "type": "int",
+    "default": 40,
+    "min": 4,
+    "max": 200,
+    "legend": false
+   },
+   {
+    "key": "labels",
+    "label": "气泡里写量",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "buyColor",
+    "label": "买方颜色",
+    "type": "color",
+    "default": "#5bd36b",
+    "legend": false
+   },
+   {
+    "key": "sellColor",
+    "label": "卖方颜色",
+    "type": "color",
+    "default": "#ff5a5a",
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "bill-williams-ma",
+  "title": "比尔威廉斯均线 BWMA",
+  "short": "BWMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "block-ma",
+  "title": "分块均线",
+  "short": "BlockMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "period",
+    "label": "ATR 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "multiplier1",
+    "label": "倍数 1",
+    "type": "float",
+    "default": 1,
+    "min": 0.0001,
+    "max": 100,
+    "step": 0.1
+   },
+   {
+    "key": "multiplier2",
+    "label": "倍数 2",
+    "type": "float",
+    "default": 2,
+    "min": 0.0001,
+    "max": 100,
+    "step": 0.1
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "bollinger",
+  "title": "布林带",
+  "short": "BB",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "mult",
+    "label": "标准差倍数",
+    "type": "float",
+    "default": 2,
+    "min": 0.1,
+    "max": 10,
+    "step": 0.1
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "bull-bear-power",
+  "title": "牛熊力度 BBP",
+  "short": "BBP",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 13,
+    "min": -1000000000,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "cci",
+  "title": "CCI 顺势指标",
+  "short": "CCI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "upper",
+    "label": "超买线",
+    "type": "float",
+    "default": 100,
+    "min": -1000,
+    "max": 1000,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "middle",
+    "label": "零轴",
+    "type": "float",
+    "default": 0,
+    "min": -1000,
+    "max": 1000,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lower",
+    "label": "超卖线",
+    "type": "float",
+    "default": -100,
+    "min": -1000,
+    "max": 1000,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "chaikin-mf",
+  "title": "蔡金资金流量 CMF",
+  "short": "CMF",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "chaikin-osc",
+  "title": "蔡金震荡指标 Chaikin",
+  "short": "Chaikin",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "fast",
+    "label": "Fast Length",
+    "type": "int",
+    "default": 3,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "slow",
+    "label": "Slow Length",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "chande-kroll-stop",
+  "title": "钱德克劳止损 CKS",
+  "short": "CKS",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "atrLength",
+    "label": "ATR Length (p)",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "atrCoeff",
+    "label": "ATR Coefficient (x)",
+    "type": "int",
+    "default": 1,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "stopLength",
+    "label": "Stop Length (q)",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "chande-mo",
+  "title": "钱德动量摆动指标 CMO",
+  "short": "CMO",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "chandelier-exit",
+  "title": "吊灯止损",
+  "short": "CE",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 22,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "atrLength",
+    "label": "ATR 长度",
+    "type": "int",
+    "default": 22,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "multiplier",
+    "label": "ATR 倍数",
+    "type": "float",
+    "default": 3,
+    "min": 0.1,
+    "max": 50,
+    "step": 0.1
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "chop-zone",
+  "title": "震荡区 ChopZ",
+  "short": "ChopZ",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "choppiness",
+  "title": "震荡指数 CHOP",
+  "short": "CHOP",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "offset",
+    "label": "Offset",
+    "type": "int",
+    "default": 0,
+    "min": -500,
+    "max": 500
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "cluster-statistics",
+  "title": "集群统计（Cluster Statistics）",
+  "short": "集群统计",
+  "overlay": false,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "ask",
+    "label": "行 · Ask",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "bid",
+    "label": "行 · Bid",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "delta",
+    "label": "行 · Delta",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "deltaVolume",
+    "label": "行 · Delta/Volume",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "sessionDelta",
+    "label": "行 · Session Delta",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "sessionDeltaVolume",
+    "label": "行 · Session Delta/Volume",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "maxDelta",
+    "label": "行 · Max.Delta",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "minDelta",
+    "label": "行 · Min.Delta",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "deltaChange",
+    "label": "行 · Delta Change",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "volume",
+    "label": "行 · Volume",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "volumePerSecond",
+    "label": "行 · Volume/sec",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "sessionVolume",
+    "label": "行 · Session Volume",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "trades",
+    "label": "行 · Trades",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "height",
+    "label": "行 · Height",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "time",
+    "label": "行 · Time",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "duration",
+    "label": "行 · Duration",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "session",
+    "label": "会话值清零",
+    "type": "enum",
+    "default": "default",
+    "options": [
+     [
+      "default",
+      "每个会话（UTC 日）"
+     ],
+     [
+      "custom",
+      "自定会话开始"
+     ],
+     [
+      "none",
+      "不清零"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "sessionStart",
+    "label": "自定会话开始（UTC 时）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 23,
+    "legend": false
+   },
+   {
+    "key": "visibleProportion",
+    "label": "深浅只按看得见的柱",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "centerAlign",
+    "label": "数字居中",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "hideHeaders",
+    "label": "隐藏行名（指着时显示）",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "rowOrder",
+    "label": "行的先后",
+    "type": "order",
+    "default": "",
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": true
+ },
+ {
+  "id": "connors-rsi",
+  "title": "康纳斯 RSI CRSI",
+  "short": "CRSI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "lenrsi",
+    "label": "RSI Length",
+    "type": "int",
+    "default": 3,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "lenupdown",
+    "label": "UpDown Length",
+    "type": "int",
+    "default": 2,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "lenroc",
+    "label": "ROC Length",
+    "type": "int",
+    "default": 100,
+    "min": -1000000000,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "coppock-curve",
+  "title": "科波克曲线 Coppock",
+  "short": "Coppock",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "wmaLength",
+    "label": "WMA Length",
+    "type": "int",
+    "default": 10,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "longRocLength",
+    "label": "Long RoC Length",
+    "type": "int",
+    "default": 14,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "shortRocLength",
+    "label": "Short RoC Length",
+    "type": "int",
+    "default": 11,
+    "min": -1000000000,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "cumulative-daily-volume",
+  "title": "日内累计成交量（Cumulative Daily Volume）",
+  "short": "日内累计量",
+  "overlay": false,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "style",
+    "label": "画法",
+    "type": "enum",
+    "default": "histogram",
+    "options": [
+     [
+      "histogram",
+      "柱状"
+     ],
+     [
+      "line",
+      "线"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "color",
+    "label": "颜色",
+    "type": "color",
+    "default": "#3c86d8",
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "cvd",
+  "title": "CVD 累计 Delta",
+  "short": "CVD",
+  "overlay": false,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "mode",
+    "label": "样式",
+    "type": "enum",
+    "default": "candles",
+    "options": [
+     [
+      "candles",
+      "蜡烛"
+     ],
+     [
+      "bars",
+      "柱状"
+     ],
+     [
+      "line",
+      "线"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "session",
+    "label": "会话清零",
+    "type": "enum",
+    "default": "default",
+    "options": [
+     [
+      "default",
+      "每个会话（UTC 日）"
+     ],
+     [
+      "custom",
+      "自定会话开始"
+     ],
+     [
+      "none",
+      "不清零"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "sessionStart",
+    "label": "自定会话开始（UTC 时）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 23,
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "daily-lines",
+  "title": "日线价位（Daily Lines）",
+  "short": "DL",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "pdhOn",
+    "label": "PDH 前日价位",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "pdhColor",
+    "label": "PDH 颜色",
+    "type": "color",
+    "default": "#4f8ff7",
+    "legend": false
+   },
+   {
+    "key": "pdhStyle",
+    "label": "PDH 线型",
+    "type": "enum",
+    "default": "solid",
+    "options": [
+     [
+      "solid",
+      "实线"
+     ],
+     [
+      "dashed",
+      "虚线"
+     ],
+     [
+      "dotted",
+      "点线"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "pdlOn",
+    "label": "PDL 前日价位",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "pdlColor",
+    "label": "PDL 颜色",
+    "type": "color",
+    "default": "#ff5a5a",
+    "legend": false
+   },
+   {
+    "key": "pdlStyle",
+    "label": "PDL 线型",
+    "type": "enum",
+    "default": "solid",
+    "options": [
+     [
+      "solid",
+      "实线"
+     ],
+     [
+      "dashed",
+      "虚线"
+     ],
+     [
+      "dotted",
+      "点线"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "pdcOn",
+    "label": "PDC 前日价位",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "pdcColor",
+    "label": "PDC 颜色",
+    "type": "color",
+    "default": "#b0b8c4",
+    "legend": false
+   },
+   {
+    "key": "pdcStyle",
+    "label": "PDC 线型",
+    "type": "enum",
+    "default": "solid",
+    "options": [
+     [
+      "solid",
+      "实线"
+     ],
+     [
+      "dashed",
+      "虚线"
+     ],
+     [
+      "dotted",
+      "点线"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "pwhOn",
+    "label": "PWH 前周价位",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "pwhColor",
+    "label": "PWH 颜色",
+    "type": "color",
+    "default": "#7aa7f9",
+    "legend": false
+   },
+   {
+    "key": "pwhStyle",
+    "label": "PWH 线型",
+    "type": "enum",
+    "default": "solid",
+    "options": [
+     [
+      "solid",
+      "实线"
+     ],
+     [
+      "dashed",
+      "虚线"
+     ],
+     [
+      "dotted",
+      "点线"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "pwlOn",
+    "label": "PWL 前周价位",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "pwlColor",
+    "label": "PWL 颜色",
+    "type": "color",
+    "default": "#ff8f8f",
+    "legend": false
+   },
+   {
+    "key": "pwlStyle",
+    "label": "PWL 线型",
+    "type": "enum",
+    "default": "solid",
+    "options": [
+     [
+      "solid",
+      "实线"
+     ],
+     [
+      "dashed",
+      "虚线"
+     ],
+     [
+      "dotted",
+      "点线"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "doOn",
+    "label": "DO 前日价位",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "doColor",
+    "label": "DO 颜色",
+    "type": "color",
+    "default": "#ffd600",
+    "legend": false
+   },
+   {
+    "key": "doStyle",
+    "label": "DO 线型",
+    "type": "enum",
+    "default": "solid",
+    "options": [
+     [
+      "solid",
+      "实线"
+     ],
+     [
+      "dashed",
+      "虚线"
+     ],
+     [
+      "dotted",
+      "点线"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "tillTouch",
+    "label": "画到碰到为止",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   },
+   {
+    "key": "days",
+    "label": "只算最近几天（0 是全部）",
+    "type": "int",
+    "default": 5,
+    "min": 0,
+    "max": 1000,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "delta",
+  "title": "Delta（主动买 − 主动卖）",
+  "short": "Delta",
+  "overlay": false,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "mode",
+    "label": "样式",
+    "type": "enum",
+    "default": "candles",
+    "options": [
+     [
+      "candles",
+      "蜡烛"
+     ],
+     [
+      "highLow",
+      "高低柱"
+     ],
+     [
+      "histogram",
+      "柱状"
+     ],
+     [
+      "bars",
+      "美国线"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "minimized",
+    "label": "取绝对值",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "barsDirection",
+    "label": "K 线方向",
+    "type": "enum",
+    "default": "any",
+    "options": [
+     [
+      "any",
+      "全部"
+     ],
+     [
+      "bullish",
+      "只看阳线"
+     ],
+     [
+      "bearish",
+      "只看阴线"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "deltaType",
+    "label": "Delta 正负",
+    "type": "enum",
+    "default": "any",
+    "options": [
+     [
+      "any",
+      "全部"
+     ],
+     [
+      "positive",
+      "只看正的"
+     ],
+     [
+      "negative",
+      "只看负的"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "filter",
+    "label": "最小 |Delta|",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "divergence",
+    "label": "背离柱涂橙色",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "divergenceDots",
+    "label": "主图上标背离点",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "absorption",
+    "label": "吸收点",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "absorptionValue",
+    "label": "吸收阈值（影线长度）",
+    "type": "float",
+    "default": 250,
+    "min": 0,
+    "max": 1000000000000,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "delta-strength",
+  "title": "Delta 强度（Delta Strength）",
+  "short": "Delta 强度",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "maxEnabled",
+    "label": "启用最大值",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "max",
+    "label": "最大值（%）",
+    "type": "float",
+    "default": 98,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "minEnabled",
+    "label": "启用最小值",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "min",
+    "label": "最小值（%）",
+    "type": "float",
+    "default": 90,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "posFilter",
+    "label": "正 Delta 的 K 线方向",
+    "type": "enum",
+    "default": "all",
+    "options": [
+     [
+      "all",
+      "任意"
+     ],
+     [
+      "bull",
+      "看涨"
+     ],
+     [
+      "bear",
+      "看跌"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "negFilter",
+    "label": "负 Delta 的 K 线方向",
+    "type": "enum",
+    "default": "all",
+    "options": [
+     [
+      "all",
+      "任意"
+     ],
+     [
+      "bull",
+      "看涨"
+     ],
+     [
+      "bear",
+      "看跌"
+     ]
+    ],
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "delta-turnaround",
+  "title": "Delta 反转（Delta Turnaround）",
+  "short": "Delta 反转",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "up",
+    "label": "向上信号",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "down",
+    "label": "向下信号",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "dema",
+  "title": "双指数移动平均线 DEMA",
+  "short": "DEMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "dmi",
+  "title": "动向指标 DMI",
+  "short": "DMI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "adxSmoothing",
+    "label": "ADX Smoothing",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "diLength",
+    "label": "DI Length",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "donchian",
+  "title": "唐奇安通道 DC",
+  "short": "DC",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "offset",
+    "label": "Offset",
+    "type": "int",
+    "default": 0,
+    "min": -1000000000,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "double-stochastic",
+  "title": "双随机",
+  "short": "DS",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "smoothing",
+    "label": "EMA 平滑",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "upper",
+    "label": "超买线",
+    "type": "float",
+    "default": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lower",
+    "label": "超卖线",
+    "type": "float",
+    "default": 20,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "double-stochastic-bressert",
+  "title": "布氏双随机",
+  "short": "DSS Bressert",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "smoothing",
+    "label": "EMA 平滑",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "smooth",
+    "label": "再平滑",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "upper",
+    "label": "超买线",
+    "type": "float",
+    "default": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lower",
+    "label": "超卖线",
+    "type": "float",
+    "default": 20,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "dpo",
+  "title": "去趋势价格振荡指标 DPO",
+  "short": "DPO",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 21,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "centered",
+    "label": "Centered",
+    "type": "bool",
+    "default": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "dynamic-levels",
+  "title": "动态价位（Dynamic Levels）",
+  "short": "动态价位",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "type",
+    "label": "算法",
+    "type": "enum",
+    "default": "volume",
+    "options": [
+     [
+      "volume",
+      "成交量"
+     ],
+     [
+      "delta",
+      "Delta"
+     ],
+     [
+      "bid",
+      "Bid（主动卖）"
+     ],
+     [
+      "ask",
+      "Ask（主动买）"
+     ],
+     [
+      "ticks",
+      "笔数"
+     ]
+    ]
+   },
+   {
+    "key": "period",
+    "label": "时段",
+    "type": "enum",
+    "default": "day",
+    "options": [
+     [
+      "h1",
+      "每小时"
+     ],
+     [
+      "h4",
+      "每 4 小时"
+     ],
+     [
+      "day",
+      "每日"
+     ],
+     [
+      "week",
+      "每周"
+     ],
+     [
+      "month",
+      "每月"
+     ],
+     [
+      "all",
+      "全部"
+     ]
+    ]
+   },
+   {
+    "key": "area",
+    "label": "价值区比例（%）",
+    "type": "int",
+    "default": 70,
+    "min": 1,
+    "max": 100,
+    "legend": false
+   },
+   {
+    "key": "days",
+    "label": "只算最近几天（0 是全部）",
+    "type": "int",
+    "default": 20,
+    "min": 0,
+    "max": 1000,
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "dynamic-levels-channel",
+  "title": "动态价位通道（Dynamic Levels Channel）",
+  "short": "DLC",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "mode",
+    "label": "计算方式",
+    "type": "enum",
+    "default": "volume",
+    "options": [
+     [
+      "volume",
+      "成交量"
+     ],
+     [
+      "posDelta",
+      "正 Delta"
+     ],
+     [
+      "negDelta",
+      "负 Delta"
+     ],
+     [
+      "delta",
+      "Delta（绝对值）"
+     ]
+    ]
+   },
+   {
+    "key": "period",
+    "label": "周期（根）",
+    "type": "int",
+    "default": 40,
+    "min": 1,
+    "max": 5000
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "elder-force",
+  "title": "艾达强力指数 EFI",
+  "short": "EFI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 13,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ema",
+  "title": "EMA 指数均线",
+  "short": "EMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "envelope",
+  "title": "包络线 Env",
+  "short": "Env",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "percent",
+    "label": "Percent",
+    "type": "float",
+    "default": 10,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "exponential",
+    "label": "Exponential",
+    "type": "bool",
+    "default": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "eom",
+  "title": "简易波动指标 EOM",
+  "short": "EOM",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "divisor",
+    "label": "Divisor",
+    "type": "int",
+    "default": 10000,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "exhaustion",
+  "title": "衰竭（Exhaustion）",
+  "short": "衰竭",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "mode",
+    "label": "按什么算",
+    "type": "enum",
+    "default": "bidAndAsk",
+    "options": [
+     [
+      "bidAndAsk",
+      "Bid 与 Ask"
+     ],
+     [
+      "bid",
+      "Bid（从最低价往上）"
+     ],
+     [
+      "ask",
+      "Ask（从最高价往下）"
+     ],
+     [
+      "volume",
+      "成交量（两头）"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "amount",
+    "label": "连着几档",
+    "type": "int",
+    "default": 5,
+    "min": 2,
+    "max": 100
+   },
+   {
+    "key": "cells",
+    "label": "涂格子",
+    "type": "bool",
+    "default": true
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "fisher-transform",
+  "title": "费舍尔变换 Fisher",
+  "short": "Fisher",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "gmma",
+  "title": "顾比均线组 GMMA",
+  "short": "GMMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "short1",
+    "label": "短期 1",
+    "type": "int",
+    "default": 3,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "short2",
+    "label": "短期 2",
+    "type": "int",
+    "default": 5,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "short3",
+    "label": "短期 3",
+    "type": "int",
+    "default": 7,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "short4",
+    "label": "短期 4",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "short5",
+    "label": "短期 5",
+    "type": "int",
+    "default": 12,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "short6",
+    "label": "短期 6",
+    "type": "int",
+    "default": 15,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "long1",
+    "label": "长期 1",
+    "type": "int",
+    "default": 30,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "long2",
+    "label": "长期 2",
+    "type": "int",
+    "default": 35,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "long3",
+    "label": "长期 3",
+    "type": "int",
+    "default": 40,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "long4",
+    "label": "长期 4",
+    "type": "int",
+    "default": 45,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "long5",
+    "label": "长期 5",
+    "type": "int",
+    "default": 50,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "long6",
+    "label": "长期 6",
+    "type": "int",
+    "default": 60,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "hist-volatility",
+  "title": "历史波动率 HV",
+  "short": "HV",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "hma",
+  "title": "赫尔移动平均线 HMA",
+  "short": "HMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 9,
+    "min": 2,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ichimoku",
+  "title": "一目均衡表",
+  "short": "Ichimoku",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "conversion",
+    "label": "转换线",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "base",
+    "label": "基准线",
+    "type": "int",
+    "default": 26,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "spanB",
+    "label": "先行带 B",
+    "type": "int",
+    "default": 52,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "displacement",
+    "label": "位移",
+    "type": "int",
+    "default": 26,
+    "min": 1,
+    "max": 500
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "imbalance-ratio",
+  "title": "失衡比率（Imbalance Ratio）",
+  "short": "失衡比率",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "ratio",
+    "label": "失衡倍数（一边超过另一边几倍）",
+    "type": "int",
+    "default": 4,
+    "min": 1,
+    "max": 10000
+   },
+   {
+    "key": "volume",
+    "label": "失衡那一档至少多少量（0 不限）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "difference",
+    "label": "两边至少差多少（差不超过的不比）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "ignoreZero",
+    "label": "忽略零值",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "top",
+    "label": "显示上方数框（Delta < 0 的柱）",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "bottom",
+    "label": "显示下方数框（Delta ≥ 0 的柱）",
+    "type": "bool",
+    "default": true
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "initial-balance",
+  "title": "初始平衡 IB（Initial Balance）",
+  "short": "IB",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "periodType",
+    "label": "区间按",
+    "type": "enum",
+    "default": "minutes",
+    "options": [
+     [
+      "minutes",
+      "分钟"
+     ],
+     [
+      "bars",
+      "根数"
+     ]
+    ]
+   },
+   {
+    "key": "period",
+    "label": "区间长度",
+    "type": "int",
+    "default": 60,
+    "min": 1,
+    "max": 10000
+   },
+   {
+    "key": "session",
+    "label": "会话",
+    "type": "enum",
+    "default": "default",
+    "options": [
+     [
+      "default",
+      "每个会话（UTC 日）"
+     ],
+     [
+      "custom",
+      "自定会话开始"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "sessionStart",
+    "label": "自定会话开始（UTC 时）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 23,
+    "legend": false
+   },
+   {
+    "key": "openRange",
+    "label": "开盘区间底色",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "extensions",
+    "label": "延伸线",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "x1",
+    "label": "延伸倍数 1",
+    "type": "float",
+    "default": 1,
+    "min": 0,
+    "max": 100,
+    "step": 0.5,
+    "legend": false
+   },
+   {
+    "key": "x2",
+    "label": "延伸倍数 2",
+    "type": "float",
+    "default": 2,
+    "min": 0,
+    "max": 100,
+    "step": 0.5,
+    "legend": false
+   },
+   {
+    "key": "x3",
+    "label": "延伸倍数 3",
+    "type": "float",
+    "default": 3,
+    "min": 0,
+    "max": 100,
+    "step": 0.5,
+    "legend": false
+   },
+   {
+    "key": "days",
+    "label": "只算最近几个会话（0 是全部）",
+    "type": "int",
+    "default": 20,
+    "min": 0,
+    "max": 1000,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "kama",
+  "title": "考夫曼自适应均线 KAMA",
+  "short": "KAMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "length",
+    "label": "ER 长度",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "fast",
+    "label": "快线长度",
+    "type": "int",
+    "default": 2,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "slow",
+    "label": "慢线长度",
+    "type": "int",
+    "default": 30,
+    "min": 1,
+    "max": 500
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "kd-fast",
+  "title": "快速 KD",
+  "short": "KD Fast",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "k",
+    "label": "%K 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "d",
+    "label": "%D 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "upper",
+    "label": "超买线",
+    "type": "float",
+    "default": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lower",
+    "label": "超卖线",
+    "type": "float",
+    "default": 20,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "kd-slow",
+  "title": "慢速 KD",
+  "short": "KD Slow",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "k",
+    "label": "%K 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "d",
+    "label": "%D 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "slow",
+    "label": "慢 %D 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "upper",
+    "label": "超买线",
+    "type": "float",
+    "default": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lower",
+    "label": "超卖线",
+    "type": "float",
+    "default": 20,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "kdj",
+  "title": "KDJ",
+  "short": "KDJ",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "k",
+    "label": "%K 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "d",
+    "label": "%D 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "slow",
+    "label": "慢 %D 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "upper",
+    "label": "超买线",
+    "type": "float",
+    "default": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lower",
+    "label": "超卖线",
+    "type": "float",
+    "default": 20,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "keltner",
+  "title": "肯特纳通道 KC",
+  "short": "KC",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "mult",
+    "label": "Multiplier",
+    "type": "float",
+    "default": 2,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "useEMA",
+    "label": "Use Exponential MA",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "bandsStyle",
+    "label": "Bands Style",
+    "type": "enum",
+    "default": "Average True Range",
+    "options": [
+     [
+      "Average True Range",
+      "Average True Range"
+     ],
+     [
+      "True Range",
+      "True Range"
+     ],
+     [
+      "Range",
+      "Range"
+     ]
+    ]
+   },
+   {
+    "key": "atrLength",
+    "label": "ATR Length",
+    "type": "int",
+    "default": 10,
+    "min": -1000000000,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "klinger",
+  "title": "克林格成交量震荡指标 KVO",
+  "short": "KVO",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "kst",
+  "title": "确定性趋势指标 KST",
+  "short": "KST",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "roclen1",
+    "label": "ROC Length #1",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "roclen2",
+    "label": "ROC Length #2",
+    "type": "int",
+    "default": 15,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "roclen3",
+    "label": "ROC Length #3",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "roclen4",
+    "label": "ROC Length #4",
+    "type": "int",
+    "default": 30,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "smalen1",
+    "label": "SMA Length #1",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "smalen2",
+    "label": "SMA Length #2",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "smalen3",
+    "label": "SMA Length #3",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "smalen4",
+    "label": "SMA Length #4",
+    "type": "int",
+    "default": 15,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "siglen",
+    "label": "Signal Line Length",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "linear-regression",
+  "title": "线性回归通道",
+  "short": "LinReg",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "count",
+    "label": "根数",
+    "type": "int",
+    "default": 100,
+    "min": 2,
+    "max": 500
+   },
+   {
+    "key": "upperDeviation",
+    "label": "上轨偏差",
+    "type": "float",
+    "default": 2,
+    "min": 0,
+    "max": 20,
+    "step": 0.1
+   },
+   {
+    "key": "lowerDeviation",
+    "label": "下轨偏差",
+    "type": "float",
+    "default": 2,
+    "min": 0,
+    "max": 20,
+    "step": 0.1
+   },
+   {
+    "key": "useUpper",
+    "label": "显示上轨",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "useLower",
+    "label": "显示下轨",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "lsma",
+  "title": "最小二乘移动平均线 LSMA（线性回归曲线）",
+  "short": "LSMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 25,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "offset",
+    "label": "Offset",
+    "type": "int",
+    "default": 0,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ma-channel",
+  "title": "均线通道",
+  "short": "MA Channel",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "type",
+    "label": "均线类型",
+    "type": "enum",
+    "default": "sma",
+    "options": [
+     [
+      "sma",
+      "SMA"
+     ],
+     [
+      "ema",
+      "EMA"
+     ],
+     [
+      "wma",
+      "WMA"
+     ],
+     [
+      "rma",
+      "SMMA（Wilder）"
+     ]
+    ]
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ma-cross",
+  "title": "均线交叉 MAC",
+  "short": "MAC",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "shortLength",
+    "label": "Short MA Length",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "longLength",
+    "label": "Long MA Length",
+    "type": "int",
+    "default": 21,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ma-hamming",
+  "title": "汉明窗均线",
+  "short": "MA Hamming",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ma-multiple",
+  "title": "多重均线",
+  "short": "MA Multiple",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length1",
+    "label": "长度 1",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "length2",
+    "label": "长度 2",
+    "type": "int",
+    "default": 50,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "length3",
+    "label": "长度 3",
+    "type": "int",
+    "default": 100,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "type",
+    "label": "均线类型",
+    "type": "enum",
+    "default": "sma",
+    "options": [
+     [
+      "sma",
+      "SMA"
+     ],
+     [
+      "ema",
+      "EMA"
+     ],
+     [
+      "wma",
+      "WMA"
+     ],
+     [
+      "rma",
+      "SMMA（Wilder）"
+     ]
+    ]
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ma-price-cross",
+  "title": "价格穿均线（MovingAvg Cross）",
+  "short": "价穿均线",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "confirm",
+    "label": "确认根数",
+    "type": "int",
+    "default": 1,
+    "min": 1,
+    "max": 50
+   },
+   {
+    "key": "type",
+    "label": "均线类型",
+    "type": "enum",
+    "default": "sma",
+    "options": [
+     [
+      "sma",
+      "SMA"
+     ],
+     [
+      "ema",
+      "EMA"
+     ],
+     [
+      "wma",
+      "WMA"
+     ],
+     [
+      "rma",
+      "SMMA（Wilder）"
+     ]
+    ]
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ma-ribbon",
+  "title": "均线带 MA Ribbon",
+  "short": "MA Ribbon",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "showMa1",
+    "label": "MA #1",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "ma1Type",
+    "label": "",
+    "type": "enum",
+    "default": "SMA",
+    "options": [
+     [
+      "SMA",
+      "SMA"
+     ],
+     [
+      "EMA",
+      "EMA"
+     ],
+     [
+      "SMMA (RMA)",
+      "SMMA (RMA)"
+     ],
+     [
+      "WMA",
+      "WMA"
+     ],
+     [
+      "VWMA",
+      "VWMA"
+     ]
+    ]
+   },
+   {
+    "key": "ma1Source",
+    "label": "",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "ma1Length",
+    "label": "",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "showMa2",
+    "label": "MA #2",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "ma2Type",
+    "label": "",
+    "type": "enum",
+    "default": "SMA",
+    "options": [
+     [
+      "SMA",
+      "SMA"
+     ],
+     [
+      "EMA",
+      "EMA"
+     ],
+     [
+      "SMMA (RMA)",
+      "SMMA (RMA)"
+     ],
+     [
+      "WMA",
+      "WMA"
+     ],
+     [
+      "VWMA",
+      "VWMA"
+     ]
+    ]
+   },
+   {
+    "key": "ma2Source",
+    "label": "",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "ma2Length",
+    "label": "",
+    "type": "int",
+    "default": 50,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "showMa3",
+    "label": "MA #3",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "ma3Type",
+    "label": "",
+    "type": "enum",
+    "default": "SMA",
+    "options": [
+     [
+      "SMA",
+      "SMA"
+     ],
+     [
+      "EMA",
+      "EMA"
+     ],
+     [
+      "SMMA (RMA)",
+      "SMMA (RMA)"
+     ],
+     [
+      "WMA",
+      "WMA"
+     ],
+     [
+      "VWMA",
+      "VWMA"
+     ]
+    ]
+   },
+   {
+    "key": "ma3Source",
+    "label": "",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "ma3Length",
+    "label": "",
+    "type": "int",
+    "default": 100,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "showMa4",
+    "label": "MA #4",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "ma4Type",
+    "label": "",
+    "type": "enum",
+    "default": "SMA",
+    "options": [
+     [
+      "SMA",
+      "SMA"
+     ],
+     [
+      "EMA",
+      "EMA"
+     ],
+     [
+      "SMMA (RMA)",
+      "SMMA (RMA)"
+     ],
+     [
+      "WMA",
+      "WMA"
+     ],
+     [
+      "VWMA",
+      "VWMA"
+     ]
+    ]
+   },
+   {
+    "key": "ma4Source",
+    "label": "",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "ma4Length",
+    "label": "",
+    "type": "int",
+    "default": 200,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ma2-cross",
+  "title": "双均线交叉（MovingAvg2Line Cross）",
+  "short": "双均线交叉",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "fast",
+    "label": "快线长度",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "slow",
+    "label": "慢线长度",
+    "type": "int",
+    "default": 18,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "type",
+    "label": "均线类型",
+    "type": "enum",
+    "default": "sma",
+    "options": [
+     [
+      "sma",
+      "SMA"
+     ],
+     [
+      "ema",
+      "EMA"
+     ],
+     [
+      "wma",
+      "WMA"
+     ],
+     [
+      "rma",
+      "SMMA（Wilder）"
+     ]
+    ]
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "macd",
+  "title": "MACD",
+  "short": "MACD",
+  "overlay": false,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "fast",
+    "label": "快线",
+    "type": "int",
+    "default": 12,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "slow",
+    "label": "慢线",
+    "type": "int",
+    "default": 26,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "signal",
+    "label": "信号线",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "mass-index",
+  "title": "质量指数 MI",
+  "short": "MI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "maximum-levels",
+  "title": "最大价位（Maximum Levels）",
+  "short": "最大价位",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "period",
+    "label": "时间段",
+    "type": "enum",
+    "default": "currentDay",
+    "options": [
+     [
+      "currentDay",
+      "今天"
+     ],
+     [
+      "lastDay",
+      "昨天"
+     ],
+     [
+      "currentWeek",
+      "本周"
+     ],
+     [
+      "lastWeek",
+      "上周"
+     ],
+     [
+      "currentMonth",
+      "本月"
+     ],
+     [
+      "lastMonth",
+      "上月"
+     ],
+     [
+      "contract",
+      "全部"
+     ]
+    ]
+   },
+   {
+    "key": "type",
+    "label": "找哪一种最大",
+    "type": "enum",
+    "default": "volume",
+    "options": [
+     [
+      "volume",
+      "成交量"
+     ],
+     [
+      "bid",
+      "Bid（主动卖）"
+     ],
+     [
+      "ask",
+      "Ask（主动买）"
+     ],
+     [
+      "positiveDelta",
+      "正 Delta"
+     ],
+     [
+      "negativeDelta",
+      "负 Delta"
+     ],
+     [
+      "ticks",
+      "笔数"
+     ]
+    ]
+   },
+   {
+    "key": "length",
+    "label": "线长（像素）",
+    "type": "int",
+    "default": 300,
+    "min": 1,
+    "max": 10000,
+    "legend": false
+   },
+   {
+    "key": "lineWidth",
+    "label": "线宽",
+    "type": "int",
+    "default": 2,
+    "min": 1,
+    "max": 100,
+    "legend": false
+   },
+   {
+    "key": "showText",
+    "label": "线上写时间段",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "showValue",
+    "label": "线上写量",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "textOffset",
+    "label": "字离右边（像素）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 10000,
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "mc-ginley-dynamic",
+  "title": "麦克吉尼动态 MD",
+  "short": "MD",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "median",
+  "title": "中位数 MED",
+  "short": "MED",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "source",
+    "label": "Median Source",
+    "type": "source",
+    "default": "hl2"
+   },
+   {
+    "key": "length",
+    "label": "Median Length",
+    "type": "int",
+    "default": 3,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "atrLength",
+    "label": "ATR Length",
+    "type": "int",
+    "default": 14,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "atrMult",
+    "label": "ATR Multiplier",
+    "type": "int",
+    "default": 2,
+    "min": -1000000000,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "mfi",
+  "title": "MFI 资金流量",
+  "short": "MFI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "upper",
+    "label": "超买线",
+    "type": "float",
+    "default": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lower",
+    "label": "超卖线",
+    "type": "float",
+    "default": 20,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "momentum",
+  "title": "动量 Mom",
+  "short": "Mom",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "moon-phases",
+  "title": "月相 Moon",
+  "short": "Moon",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "moving-median",
+  "title": "移动中位数",
+  "short": "MMed",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "net-volume",
+  "title": "净成交量 Net Vol",
+  "short": "Net Vol",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "useCustomTimeframe",
+    "label": "Use custom timeframe",
+    "type": "bool",
+    "default": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "nvi",
+  "title": "负成交量指标 NVI",
+  "short": "NVI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "signalLength",
+    "label": "EMA length",
+    "type": "int",
+    "default": 255,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "obv",
+  "title": "OBV 能量潮",
+  "short": "OBV",
+  "overlay": false,
+  "precision": 0,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-abandoned-baby-bearish",
+  "title": "看跌弃婴",
+  "short": "Abandoned Baby - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-abandoned-baby-bullish",
+  "title": "看涨弃婴",
+  "short": "Abandoned Baby - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-all-patterns",
+  "title": "全部 K 线形态",
+  "short": "All Patterns",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   },
+   {
+    "key": "pattern_type",
+    "label": "Pattern Type",
+    "type": "enum",
+    "default": "Both",
+    "options": [
+     [
+      "Bullish",
+      "Bullish"
+     ],
+     [
+      "Bearish",
+      "Bearish"
+     ],
+     [
+      "Both",
+      "Both"
+     ]
+    ]
+   },
+   {
+    "key": "abandoned_baby",
+    "label": "Abandoned Baby",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "dark_cloud_cover",
+    "label": "Dark Cloud Cover",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "doji",
+    "label": "Doji",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "doji_star",
+    "label": "Doji Star",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "downside_tasuki_gap",
+    "label": "Downside Tasuki Gap",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "dragonfly_doji",
+    "label": "Dragonfly Doji",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "engulfing",
+    "label": "Engulfing",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "evening_doji_star",
+    "label": "Evening Doji Star",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "evening_star",
+    "label": "Evening Star",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "falling_three_methods",
+    "label": "Falling Three Methods",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "falling_window",
+    "label": "Falling Window",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "gravestone_doji",
+    "label": "Gravestone Doji",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "hammer",
+    "label": "Hammer",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "hanging_man",
+    "label": "Hanging Man",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "harami_cross",
+    "label": "Harami Cross",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "harami",
+    "label": "Harami",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "inverted_hammer",
+    "label": "Inverted Hammer",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "kicking",
+    "label": "Kicking",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "long_lower_shadow",
+    "label": "Long Lower Shadow",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "long_upper_shadow",
+    "label": "Long Upper Shadow",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "marubozu_black",
+    "label": "Marubozu Black",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "marubozu_white",
+    "label": "Marubozu White",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "morning_doji_star",
+    "label": "Morning Doji Star",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "morning_star",
+    "label": "Morning Star",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "on_neck",
+    "label": "On Neck",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "piercing",
+    "label": "Piercing",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "rising_three_methods",
+    "label": "Rising Three Methods",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "rising_window",
+    "label": "Rising Window",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "shooting_star",
+    "label": "Shooting Star",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "spinning_top_black",
+    "label": "Spinning Top Black",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "spinning_top_white",
+    "label": "Spinning Top White",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "three_black_crows",
+    "label": "Three Black Crows",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "three_white_soldiers",
+    "label": "Three White Soldiers",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "tri_star",
+    "label": "Tri-Star",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "tweezer_bottom",
+    "label": "Tweezer Bottom",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "tweezer_top",
+    "label": "Tweezer Top",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "upside_tasuki_gap",
+    "label": "Upside Tasuki Gap",
+    "type": "bool",
+    "default": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-dark-cloud-cover",
+  "title": "乌云盖顶",
+  "short": "Dark Cloud Cover - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-doji",
+  "title": "十字星",
+  "short": "Doji",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-doji-star-bearish",
+  "title": "看跌十字星",
+  "short": "Doji Star - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-doji-star-bullish",
+  "title": "看涨十字星",
+  "short": "Doji Star - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-downside-tasuki-gap",
+  "title": "向下跳空并列阴线",
+  "short": "Downside Tasuki Gap - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-dragonfly-doji",
+  "title": "蜻蜓十字",
+  "short": "Dragonfly Doji - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-engulfing-bearish",
+  "title": "看跌吞没",
+  "short": "Engulfing - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-engulfing-bullish",
+  "title": "看涨吞没",
+  "short": "Engulfing - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-evening-doji-star",
+  "title": "黄昏十字星",
+  "short": "Evening Doji Star - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-evening-star",
+  "title": "黄昏之星",
+  "short": "Evening Star - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-falling-three-methods",
+  "title": "下降三法",
+  "short": "Falling Three Methods - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-falling-window",
+  "title": "向下跳空缺口",
+  "short": "Falling Window - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-gravestone-doji",
+  "title": "墓碑十字",
+  "short": "Gravestone Doji - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-hammer",
+  "title": "锤子线",
+  "short": "Hammer - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-hanging-man",
+  "title": "上吊线",
+  "short": "Hanging Man - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-harami-bearish",
+  "title": "看跌孕线",
+  "short": "Harami - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-harami-bullish",
+  "title": "看涨孕线",
+  "short": "Harami - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-harami-cross-bearish",
+  "title": "看跌孕十字",
+  "short": "Harami Cross - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-harami-cross-bullish",
+  "title": "看涨孕十字",
+  "short": "Harami Cross - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-inverted-hammer",
+  "title": "倒锤子线",
+  "short": "Inverted Hammer - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-kicking-bearish",
+  "title": "看跌反冲形态",
+  "short": "Kicking - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-kicking-bullish",
+  "title": "看涨反冲形态",
+  "short": "Kicking - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-long-lower-shadow",
+  "title": "长下影线",
+  "short": "Long Lower Shadow - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-long-upper-shadow",
+  "title": "长上影线",
+  "short": "Long Upper Shadow - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-marubozu-black",
+  "title": "光头光脚阴线",
+  "short": "Marubozu Black - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-marubozu-white",
+  "title": "光头光脚阳线",
+  "short": "Marubozu White - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-morning-doji-star",
+  "title": "早晨十字星",
+  "short": "Morning Doji Star - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-morning-star",
+  "title": "启明星",
+  "short": "Morning Star - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-on-neck",
+  "title": "颈上线",
+  "short": "On Neck - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-piercing",
+  "title": "刺透形态",
+  "short": "Piercing - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-rising-three-methods",
+  "title": "上升三法",
+  "short": "Rising Three Methods - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-rising-window",
+  "title": "向上跳空缺口",
+  "short": "Rising Window - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-shooting-star",
+  "title": "射击之星",
+  "short": "Shooting Star - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-spinning-top-black",
+  "title": "黑色纺锤线",
+  "short": "Spinning Top Black",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-spinning-top-white",
+  "title": "白色纺锤线",
+  "short": "Spinning Top White",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-three-black-crows",
+  "title": "三只乌鸦",
+  "short": "Three Black Crows - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-three-white-soldiers",
+  "title": "红三兵",
+  "short": "Three White Soldiers - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-tri-star-bearish",
+  "title": "看跌三星",
+  "short": "Tri-Star - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-tri-star-bullish",
+  "title": "看涨三星",
+  "short": "Tri-Star - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-tweezer-bottom",
+  "title": "镊子底",
+  "short": "Tweezer Bottom - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-tweezer-top",
+  "title": "镊子顶",
+  "short": "Tweezer Top - Bear",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pattern-upside-tasuki-gap",
+  "title": "向上跳空并列阳线",
+  "short": "Upside Tasuki Gap - Bull",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "detect_trend_based_on",
+    "label": "Detect Trend Based On",
+    "type": "enum",
+    "default": "SMA50",
+    "options": [
+     [
+      "SMA50",
+      "SMA50"
+     ],
+     [
+      "SMA50, SMA200",
+      "SMA50, SMA200"
+     ],
+     [
+      "No detection",
+      "No detection"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pmo",
+  "title": "价格动量振荡 PMO",
+  "short": "PMO",
+  "overlay": false,
+  "precision": 3,
+  "inputs": [
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "length1",
+    "label": "长度 1",
+    "type": "int",
+    "default": 35,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "length2",
+    "label": "长度 2",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "signal",
+    "label": "信号线长度",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "price-oscillator",
+  "title": "价格振荡器 PPO",
+  "short": "PPO",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "shortLength",
+    "label": "Fast length",
+    "type": "int",
+    "default": 12,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "longLength",
+    "label": "Slow length",
+    "type": "int",
+    "default": 26,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "signalLength",
+    "label": "Signal length",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "oscMaType",
+    "label": "Oscillator MA type",
+    "type": "enum",
+    "default": "EMA",
+    "options": [
+     [
+      "EMA",
+      "EMA"
+     ],
+     [
+      "SMA",
+      "SMA"
+     ]
+    ]
+   },
+   {
+    "key": "signalMaType",
+    "label": "Signal MA type",
+    "type": "enum",
+    "default": "EMA",
+    "options": [
+     [
+      "EMA",
+      "EMA"
+     ],
+     [
+      "SMA",
+      "SMA"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "prings-special-k",
+  "title": "普林格特殊 K",
+  "short": "Special K",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "psar",
+  "title": "抛物线 SAR",
+  "short": "SAR",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "step",
+    "label": "加速因子",
+    "type": "float",
+    "default": 0.02,
+    "min": 0.001,
+    "max": 1,
+    "step": 0.001
+   },
+   {
+    "key": "max",
+    "label": "最大值",
+    "type": "float",
+    "default": 0.2,
+    "min": 0.01,
+    "max": 1,
+    "step": 0.01
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pvi",
+  "title": "正成交量指标 PVI",
+  "short": "PVI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "signalLength",
+    "label": "EMA length",
+    "type": "int",
+    "default": 255,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "pvt",
+  "title": "价量趋势 PVT",
+  "short": "PVT",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "rci",
+  "title": "等级相关指数 RCI",
+  "short": "RCI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "source",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "length",
+    "label": "RCI Length",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "maType",
+    "label": "Type",
+    "type": "enum",
+    "default": "SMA",
+    "options": [
+     [
+      "None",
+      "None"
+     ],
+     [
+      "SMA",
+      "SMA"
+     ],
+     [
+      "SMA + Bollinger Bands",
+      "SMA + Bollinger Bands"
+     ],
+     [
+      "EMA",
+      "EMA"
+     ],
+     [
+      "SMMA (RMA)",
+      "SMMA (RMA)"
+     ],
+     [
+      "WMA",
+      "WMA"
+     ],
+     [
+      "VWMA",
+      "VWMA"
+     ]
+    ]
+   },
+   {
+    "key": "maLength",
+    "label": "Length",
+    "type": "int",
+    "default": 14,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "bbMult",
+    "label": "BB StdDev",
+    "type": "float",
+    "default": 2,
+    "min": 0.001,
+    "max": 50,
+    "step": 0.5
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "rci-ribbon",
+  "title": "RCI 带 RCIR",
+  "short": "RCIR",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "source",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "shortLength",
+    "label": "Short RCI Length",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "middleLength",
+    "label": "Middle RCI Length",
+    "type": "int",
+    "default": 30,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "longLength",
+    "label": "Long RCI Length",
+    "type": "int",
+    "default": 50,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "relative-volume-at-time",
+  "title": "同期相对成交量 RelVol",
+  "short": "RelVol",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "calculationMode",
+    "label": "Calculation Mode",
+    "type": "enum",
+    "default": "Cumulative",
+    "options": [
+     [
+      "Cumulative",
+      "Cumulative"
+     ],
+     [
+      "Regular",
+      "Regular"
+     ]
+    ]
+   },
+   {
+    "key": "adjustRealtime",
+    "label": "Adjust Unconfirmed",
+    "type": "bool",
+    "default": true
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "rma",
+  "title": "平滑移动平均线 RMA",
+  "short": "RMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "len",
+    "label": "Length",
+    "type": "int",
+    "default": 7,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "roc",
+  "title": "变动率 ROC",
+  "short": "ROC",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "rsi",
+  "title": "RSI 相对强弱",
+  "short": "RSI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "upper",
+    "label": "超买线",
+    "type": "float",
+    "default": 70,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "middle",
+    "label": "中线",
+    "type": "float",
+    "default": 50,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lower",
+    "label": "超卖线",
+    "type": "float",
+    "default": 30,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "rsi-divergence",
+  "title": "RSI 背离",
+  "short": "RSI 背离",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "right",
+    "label": "枢轴右侧根数",
+    "type": "int",
+    "default": 5,
+    "min": 1,
+    "max": 50
+   },
+   {
+    "key": "left",
+    "label": "枢轴左侧根数",
+    "type": "int",
+    "default": 5,
+    "min": 1,
+    "max": 50
+   },
+   {
+    "key": "rangeUpper",
+    "label": "最多隔几根",
+    "type": "int",
+    "default": 60,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "rangeLower",
+    "label": "最少隔几根",
+    "type": "int",
+    "default": 5,
+    "min": 0,
+    "max": 500
+   },
+   {
+    "key": "regular",
+    "label": "常规背离",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   },
+   {
+    "key": "hidden",
+    "label": "隐藏背离",
+    "type": "bool",
+    "default": false,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "rvi",
+  "title": "相对活力指数 RVI",
+  "short": "RVI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "offset",
+    "label": "Offset",
+    "type": "int",
+    "default": 0,
+    "min": -500,
+    "max": 500
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "rvol",
+  "title": "相对波动率指数 RVol",
+  "short": "RVol",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "offset",
+    "label": "Offset",
+    "type": "int",
+    "default": 0,
+    "min": -500,
+    "max": 500
+   },
+   {
+    "key": "maType",
+    "label": "Type",
+    "type": "enum",
+    "default": "SMA",
+    "options": [
+     [
+      "None",
+      "None"
+     ],
+     [
+      "SMA",
+      "SMA"
+     ],
+     [
+      "SMA + Bollinger Bands",
+      "SMA + Bollinger Bands"
+     ],
+     [
+      "EMA",
+      "EMA"
+     ],
+     [
+      "SMMA (RMA)",
+      "SMMA (RMA)"
+     ],
+     [
+      "WMA",
+      "WMA"
+     ],
+     [
+      "VWMA",
+      "VWMA"
+     ]
+    ]
+   },
+   {
+    "key": "maLength",
+    "label": "Length",
+    "type": "int",
+    "default": 14,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "bbMult",
+    "label": "BB StdDev",
+    "type": "float",
+    "default": 2,
+    "min": 0.001,
+    "max": 50,
+    "step": 0.5
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "sine-wave-wma",
+  "title": "正弦加权均线",
+  "short": "SWWMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "skip-zeros-sma",
+  "title": "跳零简单均线",
+  "short": "SZMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "sma",
+  "title": "SMA 均线",
+  "short": "SMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "smi",
+  "title": "随机动量指数 SMI（含 EMA 线）",
+  "short": "SMI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "k",
+    "label": "%K 长度",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "d",
+    "label": "%D 长度",
+    "type": "int",
+    "default": 3,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "ema",
+    "label": "EMA 长度",
+    "type": "int",
+    "default": 3,
+    "min": 1,
+    "max": 500
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "smi-ergodic",
+  "title": "遍历 SMI 指标 SMII",
+  "short": "SMII",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "longLength",
+    "label": "Long Length",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "shortLength",
+    "label": "Short Length",
+    "type": "int",
+    "default": 5,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "signalLength",
+    "label": "Signal Line Length",
+    "type": "int",
+    "default": 5,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "smi-ergodic-osc",
+  "title": "遍历 SMI 振荡器 SMIO",
+  "short": "SMIO",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "longLength",
+    "label": "Long Length",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "shortLength",
+    "label": "Short Length",
+    "type": "int",
+    "default": 5,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "signalLength",
+    "label": "Signal Line Length",
+    "type": "int",
+    "default": 5,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "smma",
+  "title": "平滑移动平均线 SMMA",
+  "short": "SMMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 7,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "speed-of-tape",
+  "title": "成交速度（Speed of Tape）",
+  "short": "成交速度",
+  "overlay": false,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "type",
+    "label": "按什么算",
+    "type": "enum",
+    "default": "ticks",
+    "options": [
+     [
+      "ticks",
+      "笔数"
+     ],
+     [
+      "volume",
+      "成交量"
+     ],
+     [
+      "buys",
+      "主动买"
+     ],
+     [
+      "sells",
+      "主动卖"
+     ],
+     [
+      "delta",
+      "Delta"
+     ]
+    ]
+   },
+   {
+    "key": "sec",
+    "label": "时间窗（秒）",
+    "type": "int",
+    "default": 15,
+    "min": 1,
+    "max": 86400
+   },
+   {
+    "key": "autoFilter",
+    "label": "自动过滤线（× 1.5 的均线）",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "period",
+    "label": "自动过滤线的均线根数",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 10000,
+    "legend": false
+   },
+   {
+    "key": "trades",
+    "label": "固定过滤线（关了自动过滤时）",
+    "type": "int",
+    "default": 100,
+    "min": 1,
+    "max": 1000000000,
+    "legend": false
+   },
+   {
+    "key": "paintBars",
+    "label": "快的柱把 K 线涂黄",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "lines",
+    "label": "快的柱在主图画信号线",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "length",
+    "label": "信号线往右画几根",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 10000,
+    "legend": false
+   },
+   {
+    "key": "lineWidth",
+    "label": "信号线线宽",
+    "type": "int",
+    "default": 1,
+    "min": 1,
+    "max": 100,
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "spread-volumes",
+  "title": "价差成交量（Spread Volumes）",
+  "short": "价差成交量",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "count",
+    "label": "画最近几段",
+    "type": "int",
+    "default": 200,
+    "min": 1,
+    "max": 1000
+   },
+   {
+    "key": "width",
+    "label": "格宽（px）",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 200,
+    "legend": false
+   },
+   {
+    "key": "spacing",
+    "label": "格间距（px）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 200,
+    "legend": false
+   },
+   {
+    "key": "offset",
+    "label": "离最后一根柱（px）",
+    "type": "int",
+    "default": 1,
+    "min": 0,
+    "max": 200,
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "stacked-imbalance",
+  "title": "堆叠失衡（Stacked Imbalance）",
+  "short": "堆叠失衡",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "ratio",
+    "label": "失衡比例（%）",
+    "type": "int",
+    "default": 300,
+    "min": 100,
+    "max": 100000
+   },
+   {
+    "key": "range",
+    "label": "连着几档",
+    "type": "int",
+    "default": 3,
+    "min": 1,
+    "max": 1000
+   },
+   {
+    "key": "volume",
+    "label": "失衡那一档至少多少量（0 不限）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "ignoreZero",
+    "label": "忽略零值",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "tillTouch",
+    "label": "画到被价格碰到",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "length",
+    "label": "线往右画几根（0 是画到被碰到）",
+    "type": "int",
+    "default": 10,
+    "min": 0,
+    "max": 10000,
+    "legend": false
+   },
+   {
+    "key": "lineWidth",
+    "label": "线宽",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 100,
+    "legend": false
+   },
+   {
+    "key": "days",
+    "label": "只算最近几个会话（0 是全部）",
+    "type": "int",
+    "default": 20,
+    "min": 0,
+    "max": 1000,
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "stdev",
+  "title": "标准差 StDev",
+  "short": "StDev",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "stoch-rsi",
+  "title": "随机相对强弱指数 StochRSI",
+  "short": "StochRSI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "smoothK",
+    "label": "K",
+    "type": "int",
+    "default": 3,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "smoothD",
+    "label": "D",
+    "type": "int",
+    "default": 3,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "lengthRSI",
+    "label": "RSI Length",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "lengthStoch",
+    "label": "Stochastic Length",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "RSI Source",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "stochastic",
+  "title": "随机指标 KD",
+  "short": "Stoch",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "k",
+    "label": "%K 长度",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "smooth",
+    "label": "%K 平滑",
+    "type": "int",
+    "default": 1,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "d",
+    "label": "%D 平滑",
+    "type": "int",
+    "default": 3,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "upper",
+    "label": "超买线",
+    "type": "float",
+    "default": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lower",
+    "label": "超卖线",
+    "type": "float",
+    "default": 20,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "stochastic-dinapoli",
+  "title": "迪纳波利优选随机",
+  "short": "Stoch DiNapoli",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "k",
+    "label": "%K 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "d",
+    "label": "%D 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "slow",
+    "label": "慢 %D 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "upper",
+    "label": "超买线",
+    "type": "float",
+    "default": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lower",
+    "label": "超卖线",
+    "type": "float",
+    "default": 20,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "stochastic-momentum",
+  "title": "随机动量指数 SMI",
+  "short": "SMI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "k",
+    "label": "%K 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "d",
+    "label": "%D 周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "ema",
+    "label": "EMA 平滑",
+    "type": "int",
+    "default": 15,
+    "min": 1,
+    "max": 500
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "stochastic-percentile",
+  "title": "百分位随机",
+  "short": "Stoch %ile",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "周期",
+    "type": "int",
+    "default": 10,
+    "min": 2,
+    "max": 500
+   },
+   {
+    "key": "smoothing",
+    "label": "SMA 平滑",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "upper",
+    "label": "超买线",
+    "type": "float",
+    "default": 80,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lower",
+    "label": "超卖线",
+    "type": "float",
+    "default": 20,
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "supertrend",
+  "title": "超级趋势",
+  "short": "ST",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "atrPeriod",
+    "label": "ATR Length",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "factor",
+    "label": "Factor",
+    "type": "float",
+    "default": 3,
+    "min": 0.01,
+    "max": 1000000000,
+    "step": 0.01
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "t3",
+  "title": "T3 均线",
+  "short": "T3",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "周期",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "factor",
+    "label": "体积因子",
+    "type": "float",
+    "default": 1,
+    "min": 0,
+    "max": 10,
+    "step": 0.05
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "tema",
+  "title": "三重指数移动平均线 TEMA",
+  "short": "TEMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "trend-strength",
+  "title": "趋势强度指数 TrStr",
+  "short": "TrStr",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 14,
+    "min": 2,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "triangular-ma",
+  "title": "三角均线 TMA",
+  "short": "TMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "trix",
+  "title": "三重指数平滑 TRIX",
+  "short": "TRIX",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "length",
+    "type": "int",
+    "default": 18,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "tsi",
+  "title": "真实强度指数 TSI",
+  "short": "TSI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "longLength",
+    "label": "Long Length",
+    "type": "int",
+    "default": 25,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "shortLength",
+    "label": "Short Length",
+    "type": "int",
+    "default": 13,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "signalLength",
+    "label": "Signal Length",
+    "type": "int",
+    "default": 13,
+    "min": -1000000000,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "twap",
+  "title": "时间加权平均价 TWAP",
+  "short": "TWAP",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "ohlc4"
+   },
+   {
+    "key": "offset",
+    "label": "Offset",
+    "type": "int",
+    "default": 0,
+    "min": -1000000000,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ulcer-index",
+  "title": "溃疡指数 UI",
+  "short": "UI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "ultimate-osc",
+  "title": "终极震荡指标 UO",
+  "short": "UO",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length1",
+    "label": "Fast Length",
+    "type": "int",
+    "default": 7,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "length2",
+    "label": "Middle Length",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "length3",
+    "label": "Slow Length",
+    "type": "int",
+    "default": 28,
+    "min": 1,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "unfinished-auction",
+  "title": "未完成拍卖（Unfinished Auction）",
+  "short": "未完成拍卖",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "bidFilter",
+    "label": "最低价那档主动卖至少（0 不限）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "askFilter",
+    "label": "最高价那档主动买至少（0 不限）",
+    "type": "float",
+    "default": 0,
+    "min": 0,
+    "max": 1000000000000,
+    "step": 1,
+    "legend": false
+   },
+   {
+    "key": "lineWidth",
+    "label": "线宽",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 100,
+    "legend": false
+   },
+   {
+    "key": "days",
+    "label": "只算最近几个会话（0 是全部）",
+    "type": "int",
+    "default": 20,
+    "min": 0,
+    "max": 1000,
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "up-down-volume",
+  "title": "涨跌成交量 Up/Dn Vol",
+  "short": "Up/Dn Vol",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "useCustomTimeframe",
+    "label": "Use custom timeframe",
+    "type": "bool",
+    "default": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "visible-average-price",
+  "title": "可见区均价（Visible Average Price）",
+  "short": "可见区均价",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "width",
+    "label": "线宽",
+    "type": "int",
+    "default": 2,
+    "min": 1,
+    "max": 4,
+    "legend": false
+   },
+   {
+    "key": "priceLine",
+    "label": "价格轴上标出",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": "visible",
+  "table": false
+ },
+ {
+  "id": "volatility-stop",
+  "title": "波动率止损 VStop",
+  "short": "VStop",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 20,
+    "min": 2,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "factor",
+    "label": "Multiplier",
+    "type": "float",
+    "default": 2,
+    "min": 0.25,
+    "max": 1000000000,
+    "step": 0.25
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "volume",
+  "title": "成交量",
+  "short": "Vol",
+  "overlay": false,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "ma",
+    "label": "均线长度（0 = 不画）",
+    "type": "int",
+    "default": 20,
+    "min": 0,
+    "max": 500
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "volume-bar-range-ratio",
+  "title": "量程比（Volume Bar Range Ratio）",
+  "short": "量程比",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "volume-delta",
+  "title": "成交量差 Vol Δ",
+  "short": "Vol Δ",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "useCustomTimeframe",
+    "label": "Use custom timeframe",
+    "type": "bool",
+    "default": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "volume-osc",
+  "title": "成交量震荡指标 VO（成交量百分比振荡 PVO）",
+  "short": "VO",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "shortLength",
+    "label": "Fast length",
+    "type": "int",
+    "default": 12,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "longLength",
+    "label": "Slow length",
+    "type": "int",
+    "default": 26,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "signalLength",
+    "label": "Signal length",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "oscMaType",
+    "label": "Oscillator MA type",
+    "type": "enum",
+    "default": "EMA",
+    "options": [
+     [
+      "EMA",
+      "EMA"
+     ],
+     [
+      "SMA",
+      "SMA"
+     ]
+    ]
+   },
+   {
+    "key": "signalMaType",
+    "label": "Signal MA type",
+    "type": "enum",
+    "default": "EMA",
+    "options": [
+     [
+      "EMA",
+      "EMA"
+     ],
+     [
+      "SMA",
+      "SMA"
+     ]
+    ]
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "volume-per-trade",
+  "title": "每笔成交量（Volume Per Trade）",
+  "short": "每笔量",
+  "overlay": false,
+  "precision": null,
+  "inputs": [],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "volume-profile-auto-anchored",
+  "title": "自动锚定成交量分布（Auto Anchored Volume Profile）",
+  "short": "自动锚定分布",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "anchor",
+    "label": "锚点",
+    "type": "enum",
+    "default": "auto",
+    "options": [
+     [
+      "auto",
+      "自动"
+     ],
+     [
+      "highestHigh",
+      "最高价最高（Highest High）"
+     ],
+     [
+      "lowestLow",
+      "最低价最低（Lowest Low）"
+     ],
+     [
+      "highestVolume",
+      "成交量最大（Highest Volume）"
+     ],
+     [
+      "session",
+      "时段（日）"
+     ],
+     [
+      "week",
+      "周"
+     ],
+     [
+      "month",
+      "月"
+     ],
+     [
+      "quarter",
+      "季"
+     ],
+     [
+      "year",
+      "年"
+     ],
+     [
+      "decade",
+      "十年"
+     ],
+     [
+      "century",
+      "百年"
+     ]
+    ]
+   },
+   {
+    "key": "length",
+    "label": "找锚点的根数（最高、最低、最大量）",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 5000
+   },
+   {
+    "key": "layout",
+    "label": "行怎么分",
+    "type": "enum",
+    "default": "rows",
+    "options": [
+     [
+      "rows",
+      "按行数"
+     ],
+     [
+      "ticks",
+      "按每行几个最小价位"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "rows",
+    "label": "行数 / 每行几个最小价位",
+    "type": "int",
+    "default": 24,
+    "min": 1,
+    "max": 1000
+   },
+   {
+    "key": "volume",
+    "label": "量",
+    "type": "enum",
+    "default": "upDown",
+    "options": [
+     [
+      "upDown",
+      "买卖"
+     ],
+     [
+      "total",
+      "总量"
+     ],
+     [
+      "delta",
+      "Delta"
+     ],
+     [
+      "trades",
+      "笔数"
+     ]
+    ]
+   },
+   {
+    "key": "valueArea",
+    "label": "价值区（%）",
+    "type": "int",
+    "default": 70,
+    "min": 1,
+    "max": 100
+   },
+   {
+    "key": "width",
+    "label": "最长的行占框宽（%）",
+    "type": "int",
+    "default": 30,
+    "min": 1,
+    "max": 100,
+    "legend": false
+   },
+   {
+    "key": "poc",
+    "label": "画 POC 线",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "valueAreaLines",
+    "label": "画价值区上下沿的线",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "extendPoc",
+    "label": "POC 线画到图的右边",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "extendValueArea",
+    "label": "价值区的线画到图的右边",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "developingPoc",
+    "label": "画动态 POC",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "developingVa",
+    "label": "画动态价值区",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "placement",
+    "label": "画在",
+    "type": "enum",
+    "default": "right",
+    "options": [
+     [
+      "right",
+      "右边"
+     ],
+     [
+      "left",
+      "左边"
+     ]
+    ],
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "volume-profile-tpo",
+  "title": "成交量分布（Volume profile）",
+  "short": "成交量分布",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "period",
+    "label": "时段",
+    "type": "enum",
+    "default": "day",
+    "options": [
+     [
+      "m1",
+      "M1"
+     ],
+     [
+      "m5",
+      "M5"
+     ],
+     [
+      "m15",
+      "M15"
+     ],
+     [
+      "m30",
+      "M30"
+     ],
+     [
+      "h1",
+      "1 小时"
+     ],
+     [
+      "h2",
+      "2 小时"
+     ],
+     [
+      "h4",
+      "4 小时"
+     ],
+     [
+      "h6",
+      "6 小时"
+     ],
+     [
+      "day",
+      "日"
+     ],
+     [
+      "week",
+      "周"
+     ],
+     [
+      "month",
+      "月"
+     ]
+    ]
+   },
+   {
+    "key": "sessionStart",
+    "label": "日、周从几点开始（UTC）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 23,
+    "legend": false
+   },
+   {
+    "key": "count",
+    "label": "只画最近几个时段（0 是全部）",
+    "type": "int",
+    "default": 0,
+    "min": 0,
+    "max": 10000,
+    "legend": false
+   },
+   {
+    "key": "layout",
+    "label": "行怎么分",
+    "type": "enum",
+    "default": "rows",
+    "options": [
+     [
+      "rows",
+      "按行数"
+     ],
+     [
+      "ticks",
+      "按每行几个最小价位"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "rows",
+    "label": "行数 / 每行几个最小价位",
+    "type": "int",
+    "default": 24,
+    "min": 1,
+    "max": 1000
+   },
+   {
+    "key": "volume",
+    "label": "量",
+    "type": "enum",
+    "default": "upDown",
+    "options": [
+     [
+      "upDown",
+      "买卖"
+     ],
+     [
+      "total",
+      "总量"
+     ],
+     [
+      "delta",
+      "Delta"
+     ],
+     [
+      "trades",
+      "笔数"
+     ]
+    ]
+   },
+   {
+    "key": "valueArea",
+    "label": "价值区（%）",
+    "type": "int",
+    "default": 70,
+    "min": 1,
+    "max": 100
+   },
+   {
+    "key": "width",
+    "label": "最长的行占框宽（%）",
+    "type": "int",
+    "default": 30,
+    "min": 1,
+    "max": 100,
+    "legend": false
+   },
+   {
+    "key": "poc",
+    "label": "画 POC 线",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "valueAreaLines",
+    "label": "画价值区上下沿的线",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "extendPoc",
+    "label": "POC 线画到图的右边",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "extendValueArea",
+    "label": "价值区的线画到图的右边",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "developingPoc",
+    "label": "画动态 POC",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "developingVa",
+    "label": "画动态价值区",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "placement",
+    "label": "从时段的哪边画",
+    "type": "enum",
+    "default": "left",
+    "options": [
+     [
+      "left",
+      "左边（开始）"
+     ],
+     [
+      "right",
+      "右边（结束）"
+     ]
+    ],
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "volume-profile-visible",
+  "title": "可见范围成交量分布（Visible Range Volume Profile）",
+  "short": "可见范围分布",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "layout",
+    "label": "行怎么分",
+    "type": "enum",
+    "default": "rows",
+    "options": [
+     [
+      "rows",
+      "按行数"
+     ],
+     [
+      "ticks",
+      "按每行几个最小价位"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "rows",
+    "label": "行数 / 每行几个最小价位",
+    "type": "int",
+    "default": 24,
+    "min": 1,
+    "max": 1000
+   },
+   {
+    "key": "volume",
+    "label": "量",
+    "type": "enum",
+    "default": "upDown",
+    "options": [
+     [
+      "upDown",
+      "买卖"
+     ],
+     [
+      "total",
+      "总量"
+     ],
+     [
+      "delta",
+      "Delta"
+     ],
+     [
+      "trades",
+      "笔数"
+     ]
+    ]
+   },
+   {
+    "key": "valueArea",
+    "label": "价值区（%）",
+    "type": "int",
+    "default": 70,
+    "min": 1,
+    "max": 100
+   },
+   {
+    "key": "width",
+    "label": "最长的行占框宽（%）",
+    "type": "int",
+    "default": 30,
+    "min": 1,
+    "max": 100,
+    "legend": false
+   },
+   {
+    "key": "poc",
+    "label": "画 POC 线",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "valueAreaLines",
+    "label": "画价值区上下沿的线",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "extendPoc",
+    "label": "POC 线画到图的右边",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "extendValueArea",
+    "label": "价值区的线画到图的右边",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "developingPoc",
+    "label": "画动态 POC",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "developingVa",
+    "label": "画动态价值区",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "placement",
+    "label": "画在",
+    "type": "enum",
+    "default": "right",
+    "options": [
+     [
+      "right",
+      "右边"
+     ],
+     [
+      "left",
+      "左边"
+     ]
+    ],
+    "legend": false
+   }
+  ],
+  "needs": "trades",
+  "range": "visible",
+  "table": false
+ },
+ {
+  "id": "volume-spike",
+  "title": "成交量异动",
+  "short": "量异动",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "回看根数",
+    "type": "int",
+    "default": 20,
+    "min": 2,
+    "max": 500
+   },
+   {
+    "key": "threshold",
+    "label": "阈值（z）",
+    "type": "float",
+    "default": 2.5,
+    "min": 0.1,
+    "max": 10,
+    "step": 0.1
+   },
+   {
+    "key": "position",
+    "label": "标记位置",
+    "type": "enum",
+    "default": "above",
+    "options": [
+     [
+      "above",
+      "K 线上方"
+     ],
+     [
+      "below",
+      "K 线下方"
+     ]
+    ],
+    "legend": false
+   },
+   {
+    "key": "histogram",
+    "label": "副图画 z 柱",
+    "type": "bool",
+    "default": true,
+    "legend": false
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "vortex",
+  "title": "涡旋指标 VI",
+  "short": "VI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 14,
+    "min": 2,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "vsa-better-volume",
+  "title": "VSA 优选成交量（VSA Better Volume）",
+  "short": "VSA 优选成交量",
+  "overlay": false,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "period",
+    "label": "平均线根数",
+    "type": "int",
+    "default": 14,
+    "min": 1,
+    "max": 10000
+   },
+   {
+    "key": "lookBack",
+    "label": "回看根数",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 10000
+   },
+   {
+    "key": "blue",
+    "label": "普通",
+    "type": "color",
+    "default": "#1e90ff"
+   },
+   {
+    "key": "yellow",
+    "label": "低量",
+    "type": "color",
+    "default": "#ffa500"
+   },
+   {
+    "key": "red",
+    "label": "上涨高潮",
+    "type": "color",
+    "default": "#8b0000"
+   },
+   {
+    "key": "green",
+    "label": "高量低幅",
+    "type": "color",
+    "default": "#5bd36b"
+   },
+   {
+    "key": "magenta",
+    "label": "高潮且低幅",
+    "type": "color",
+    "default": "#8b008b"
+   },
+   {
+    "key": "white",
+    "label": "下跌高潮",
+    "type": "color",
+    "default": "#d3d3d3"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "vsa-wsd",
+  "title": "VSA WSD 柱（VSA – WSD Histogram）",
+  "short": "VSA WSD",
+  "overlay": false,
+  "precision": 1,
+  "inputs": [
+   {
+    "key": "period",
+    "label": "均线周期",
+    "type": "int",
+    "default": 100,
+    "min": 1,
+    "max": 10000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "vwap",
+  "title": "成交量加权平均价 VWAP",
+  "short": "VWAP",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "hideOnDWM",
+    "label": "Hide VWAP on 1D or Above",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "anchor",
+    "label": "Anchor Period",
+    "type": "enum",
+    "default": "Session",
+    "options": [
+     [
+      "Session",
+      "Session"
+     ],
+     [
+      "Week",
+      "Week"
+     ],
+     [
+      "Month",
+      "Month"
+     ],
+     [
+      "Quarter",
+      "Quarter"
+     ],
+     [
+      "Year",
+      "Year"
+     ],
+     [
+      "Decade",
+      "Decade"
+     ],
+     [
+      "Century",
+      "Century"
+     ],
+     [
+      "Earnings",
+      "Earnings"
+     ],
+     [
+      "Dividends",
+      "Dividends"
+     ],
+     [
+      "Splits",
+      "Splits"
+     ]
+    ]
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "hlc3"
+   },
+   {
+    "key": "offset",
+    "label": "Offset",
+    "type": "int",
+    "default": 0,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "calcMode",
+    "label": "Bands Calculation Mode",
+    "type": "enum",
+    "default": "Standard Deviation",
+    "options": [
+     [
+      "Standard Deviation",
+      "Standard Deviation"
+     ],
+     [
+      "Percentage",
+      "Percentage"
+     ]
+    ]
+   },
+   {
+    "key": "showBand1",
+    "label": "",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "key": "bandMult1",
+    "label": "Bands Multiplier #1",
+    "type": "float",
+    "default": 1,
+    "min": 0,
+    "max": 1000000000,
+    "step": 0.5
+   },
+   {
+    "key": "showBand2",
+    "label": "",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "bandMult2",
+    "label": "Bands Multiplier #2",
+    "type": "float",
+    "default": 2,
+    "min": 0,
+    "max": 1000000000,
+    "step": 0.5
+   },
+   {
+    "key": "showBand3",
+    "label": "",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "key": "bandMult3",
+    "label": "Bands Multiplier #3",
+    "type": "float",
+    "default": 3,
+    "min": 0,
+    "max": 1000000000,
+    "step": 0.5
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "vwap-twap",
+  "title": "VWAP（按日、周、月重置）",
+  "short": "VWAP",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "hlc3"
+   },
+   {
+    "key": "anchor",
+    "label": "重置周期",
+    "type": "enum",
+    "default": "day",
+    "options": [
+     [
+      "day",
+      "日"
+     ],
+     [
+      "week",
+      "周"
+     ],
+     [
+      "month",
+      "月"
+     ]
+    ]
+   },
+   {
+    "key": "band1",
+    "label": "带 1 倍数",
+    "type": "float",
+    "default": 1,
+    "min": 0,
+    "max": 10,
+    "step": 0.1
+   },
+   {
+    "key": "band2",
+    "label": "带 2 倍数",
+    "type": "float",
+    "default": 2,
+    "min": 0,
+    "max": 10,
+    "step": 0.1
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "vwma",
+  "title": "成交量加权移动平均线 VWMA",
+  "short": "VWMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 20,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "offset",
+    "label": "Offset",
+    "type": "int",
+    "default": 0,
+    "min": -500,
+    "max": 500
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "williams-alligator",
+  "title": "威廉姆斯鳄鱼 Alligator",
+  "short": "Alligator",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "jawLength",
+    "label": "Jaw Length",
+    "type": "int",
+    "default": 13,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "teethLength",
+    "label": "Teeth Length",
+    "type": "int",
+    "default": 8,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "lipsLength",
+    "label": "Lips Length",
+    "type": "int",
+    "default": 5,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "jawOffset",
+    "label": "Jaw Offset",
+    "type": "int",
+    "default": 8,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "teethOffset",
+    "label": "Teeth Offset",
+    "type": "int",
+    "default": 5,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "lipsOffset",
+    "label": "Lips Offset",
+    "type": "int",
+    "default": 3,
+    "min": -1000000000,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "williams-fractals",
+  "title": "威廉分形 Fractals",
+  "short": "Fractals",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "n",
+    "label": "Periods",
+    "type": "int",
+    "default": 2,
+    "min": 2,
+    "max": 1000000000
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "williams-r",
+  "title": "威廉指标 %R",
+  "short": "%R",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 14,
+    "min": -1000000000,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "wma",
+  "title": "加权移动平均线 WMA",
+  "short": "WMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "Length",
+    "type": "int",
+    "default": 9,
+    "min": 1,
+    "max": 1000000000
+   },
+   {
+    "key": "src",
+    "label": "Source",
+    "type": "source",
+    "default": "close"
+   },
+   {
+    "key": "offset",
+    "label": "Offset",
+    "type": "int",
+    "default": 0,
+    "min": -500,
+    "max": 500
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "woodies-cci",
+  "title": "伍迪 CCI WCCI",
+  "short": "WCCI",
+  "overlay": false,
+  "precision": 2,
+  "inputs": [
+   {
+    "key": "turboLength",
+    "label": "CCI Turbo Length",
+    "type": "int",
+    "default": 6,
+    "min": 3,
+    "max": 14
+   },
+   {
+    "key": "cciLength",
+    "label": "CCI 14 Length",
+    "type": "int",
+    "default": 14,
+    "min": 7,
+    "max": 20
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ },
+ {
+  "id": "zlema",
+  "title": "零滞后 EMA",
+  "short": "ZLEMA",
+  "overlay": true,
+  "precision": null,
+  "inputs": [
+   {
+    "key": "length",
+    "label": "长度",
+    "type": "int",
+    "default": 10,
+    "min": 1,
+    "max": 500
+   },
+   {
+    "key": "source",
+    "label": "来源",
+    "type": "source",
+    "default": "close"
+   }
+  ],
+  "needs": null,
+  "range": null,
+  "table": false
+ }
+]
