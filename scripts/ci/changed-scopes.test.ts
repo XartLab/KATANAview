@@ -5,6 +5,7 @@ import { touchesUi } from './changed-scopes.mjs'
 describe('PR 改没改界面', () => {
   it('只改文档、翻译、更新记录片段：没改界面', () => {
     expect(touchesUi(['docs/x.md', 'README.md', '.changes/unreleased/app-1.yaml'])).toBe(false)
+    expect(touchesUi(['design/katana-console/project/components/x.html'])).toBe(false)
   })
 
   it('改了面板、图表包、浏览器测试或依赖：改了界面', () => {
@@ -23,6 +24,9 @@ describe('PR 改没改界面', () => {
     expect(touchesUi(['scripts/e2e.mjs'])).toBe(true)
     expect(touchesUi(['scripts/e2e-route.mjs'])).toBe(true)
     expect(touchesUi(['scripts/service-handoff-plugin.ts'])).toBe(true)
+    expect(
+      touchesUi(['scripts/app-version-define.ts', 'tsconfig.json', 'pnpm-workspace.yaml', 'lingui.config.ts']),
+    ).toBe(true)
   })
 
   it('读不到改动列表：按改了界面算', () => {
