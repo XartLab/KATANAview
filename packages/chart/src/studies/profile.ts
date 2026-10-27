@@ -87,11 +87,15 @@ export function pocIndex(volume: ArrayLike<number>): number {
 /**
  * 价值区（照 ATAS 开源的 DynamicLevels.cs 的 GetValueArea，2026-10-09 读）：从 POC 开始，每次比上面 step 行与下面 step 行的
  * 成交量合计，加大的那边（一样大加上面；一边到头了那边算 0），加到够 share（0.7 是 70%）为止；两边都到头时停。
- * 返回最低、最高那行的下标；没成交时是 null。
+ * 返回最低、最高那行的下标；没成交时是 null。poc 给了就从那一行起算（动态价位通道的 Delta 模式 POC 不是成交量最大的行）。
  */
-export function valueArea(volume: ArrayLike<number>, share: number, step = 1): { low: number; high: number } | null {
-  const poc = pocIndex(volume)
-  if (poc < 0) return null
+export function valueArea(
+  volume: ArrayLike<number>,
+  share: number,
+  step = 1,
+  poc = pocIndex(volume),
+): { low: number; high: number } | null {
+  if (poc < 0 || poc >= volume.length) return null
   let total = 0
   for (let index = 0; index < volume.length; index++) total += volume[index]
   const target = total * share
