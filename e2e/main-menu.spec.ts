@@ -28,6 +28,7 @@ test('menu-structure: 顶层从上到下照 ATAS X 的顺序，没有单独的�
   expect(names.map((name) => name.replace('›', '').trim())).toEqual([
     '连接',
     '工作区',
+    '我的',
     '学习',
     '告警',
     '设置',

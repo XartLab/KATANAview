@@ -9,7 +9,7 @@
 // 门禁（默认全套，环境变量换掉）：
 //   MERGE_BATCH_GATE       整串 shell 命令，替换默认的 `pnpm test && pnpm typecheck && pnpm build`（+ e2e）；
 //                          环境里有 MERGE_BATCH_PRS（这次合进来的 PR 号，空格分隔）与 MERGE_BATCH_E2E_FILES
-//   MERGE_BATCH_E2E_ARGS   默认 e2e 命令的额外参数（默认 --ignore-snapshots：截图基线只在 Playwright 官方镜像里比，交给 CI）
+//   MERGE_BATCH_E2E_ARGS   默认 e2e 命令的额外参数（默认没有）
 //   MERGE_BATCH_INSTALL    合出的结果改了 lockfile 时先跑的命令（默认 pnpm install --frozen-lockfile）
 //   MERGE_BATCH_EXTRACT    合 .po 冲突后的去重排序命令，同 merge:main 的 MERGE_MAIN_EXTRACT
 //   MERGE_BATCH_OUT        报告与日志的目录（默认系统临时目录下的 katana-merge-batch）
@@ -49,7 +49,7 @@ export function mergeBatch({
   cwd,
   prs,
   gate,
-  e2eArgs = '--ignore-snapshots',
+  e2eArgs = '',
   install = DEFAULT_INSTALL,
   extract = DEFAULT_EXTRACT,
   outDir = DEFAULT_OUT,

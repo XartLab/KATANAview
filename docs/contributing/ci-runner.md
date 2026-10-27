@@ -32,6 +32,7 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 - ARC 池：`install.sh arc` 时加 `--labels katana`（不带 dind 的池）或 `--labels katana,docker`（dind 池），见 [ARC 文档](ci-runner-arc.md#给池子打能力标签)。
 - `RUNS_ON_DOCKER` 不设，浏览器测试就跟门禁一样读 `RUNS_ON`；那时没有 Docker 的机器也可能被派到浏览器测试，起容器那一步就会挂。
 - 两个变量都不设，CI 回到 GitHub 托管的 `ubuntu-latest`。
+- **PR 上跑什么（#1337）：** 草稿 PR 不跑；门禁只跑 `pnpm test:quick`，全量 `pnpm test`、`typecheck`、`build` 由合并机器人在「最新 main + PR」的合并结果上跑；浏览器测试只在改了界面时跑（`scripts/ci/changed-scopes.mjs` 定哪些路径算界面）。推到 main 照旧全跑。
 
 ## 原生 Windows 工程 runner
 
@@ -223,7 +224,7 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
   把合成的 `playwright-report` 传出来保留 7 天（下载后 `pnpm exec playwright show-report playwright-report` 打开）。
 - **必需检查只要求固定名字。** 分支保护或 ruleset 里的必需检查写 `Browser tests`（还有门禁 `Structure, docs, unit tests, types, build`），不要写分片的名字。
   以前的检查名 `Browser tests (chart and panels)` 已经没有了，设过必需检查的要换掉。
-- **在本地复现某一片。** 在 Playwright 官方镜像里（或接受截图基线对不上，加 `--ignore-snapshots`）：
+- **在本地复现某一片。** 在 Playwright 官方镜像里（浏览器测试不比截图，别处也能跑）：
 
   ```sh
   CI=1 pnpm test:e2e --shard=2/4        # 跟 CI 同一片、同样 8 个 worker；三个 blob 目录里各有 report-2.zip
@@ -231,19 +232,6 @@ Get-ScheduledTaskInfo -TaskName KatanaConsole-runner-wsl-keepalive
   ```
 
   合并几片的 blob：把各片的 `report-*.zip` 放进同一个目录（图表包与面板的重名，先改名），`pnpm exec playwright merge-reports -c scripts/ci/playwright-merge.config.ts --reporter html <目录>`。
-
-### Update screenshots 的分片
-
-`update-screenshots.yml` 同样分 4 片，分三步：
-
-1. 每片 `Regenerate shard i/4`：`pnpm test:e2e:update --shard=i/4`，只重写这一片用例里比对不过的基线（`--update-snapshots=changed`）。
-   PR 触发时紧接着用自己的新基线把这一片再跑一遍（各片合起来就是把整套再跑一遍）。
-2. 每片把自己改过 / 新增的基线文件打成一个 `baselines-<片号>.tgz` 传出（没改就不传）。
-3. `Merge the baselines and commit` 下载 4 个包，**先查有没有同一个文件出现在不止一个包里，有就报错退出**，再全部解开到工作目录，提交一次。
-   有分片没过就不提交，只摘标签并报失败。
-
-各片的基线文件不重叠，是因为每个用例只属于一片，基线路径由 `{testDir}/__screenshots__/{测试文件}/{图名}-{项目名}-{平台}` 决定（#383 调研时对图表包的配置实测：
-不分片重写 16 张，两片分别写 12 和 4 张，没有重叠，并集相同）。上面第 3 步的检查是兜底：假设哪天破了，报错而不是让后一片悄悄盖掉前一片。
 
 ## 注意
 

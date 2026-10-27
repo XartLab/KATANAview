@@ -42,8 +42,7 @@ https://github.com/JetBrains/JetBrainsMono).
   the interface, and the MIT license of the package does not grant any trademark rights. Venues without a logo in the
   package get a letter block.
 - **`public/favicon.svg`** is drawn for this project (the K/ mark).
-- There are no other image, audio or video files. The 186 PNG files under `__screenshots__` are test baselines rendered
-  from this application with simulated data.
+- There are no other image, audio or video files.
 
 ## Vendored third-party code
 

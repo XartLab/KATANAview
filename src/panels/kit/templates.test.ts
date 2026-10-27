@@ -70,6 +70,17 @@ describe('模板九动作', () => {
     expect(Object.keys(book.items)).toHaveLength(0)
   })
 
+  it('link 只把面板记成在用这个模板，设置不动；没有这个模板报错（#724 撤销删除时接回引用）', () => {
+    const { book } = act(emptyBook(), emptyConfig(), { type: 'template', op: 'add', name: '日内' })
+    const config = set(emptyConfig(), 'grid', 'both')
+    const linked = act(book, config, { type: 'template', op: 'link', name: '日内' })
+    expect(linked.book).toBe(book)
+    expect(linked.config).toEqual({ ...config, template: '日内' })
+    expect(applyTemplateAction(spec, book, config, { type: 'template', op: 'link', name: '没有' })).toBe(
+      '没有模板 没有',
+    )
+  })
+
   it('默认模板改名后仍是默认，新面板自动套用（ATAS 验收 7）', () => {
     const config = set(emptyConfig(), 'cursor', 'dot')
     let { book } = act(emptyBook(), config, { type: 'template', op: 'add', name: 'A' })

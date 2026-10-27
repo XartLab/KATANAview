@@ -1226,6 +1226,7 @@ msgid "保存"
 msgstr "保存"
 
 #: src/panels/chart/MyScripts.tsx
+#: src/shell/MyStuff.tsx
 msgid "保存名字"
 msgstr "保存名字"
 
@@ -1254,6 +1255,10 @@ msgstr "值"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "偏宽"
 msgstr "偏宽"
+
+#: src/shell/MyStuffDialog.tsx
+msgid "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
+msgstr "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
 
 #: src/ui/StaleNote.tsx
 msgid "停在 {time} · {reason}"
@@ -1498,6 +1503,10 @@ msgstr "切换周期"
 msgid "切换品种…"
 msgstr "切换品种…"
 
+#: src/shell/MyStuff.tsx
+msgid "切过去"
+msgstr "切过去"
+
 #: src/panels/screener/ColumnsTool.tsx
 msgid "列"
 msgstr "列"
@@ -1535,10 +1544,12 @@ msgstr "删除"
 msgid "删除 {0}"
 msgstr "删除 {0}"
 
+#. placeholder {0}: row.name
 #. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
 #: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/shell/MyStuff.tsx
 msgid "删除：{0}"
 msgstr "删除：{0}"
 
@@ -1591,6 +1602,10 @@ msgstr "加到哪张图"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "加到图上"
 msgstr "加到图上"
+
+#: src/shell/MyStuff.tsx
+msgid "加到当前的图上"
+msgstr "加到当前的图上"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "加到自选"
@@ -1818,6 +1833,7 @@ msgid "取消"
 msgstr "取消"
 
 #: src/panels/chart/MyScripts.tsx
+#: src/shell/MyStuff.tsx
 msgid "取消改名"
 msgstr "取消改名"
 
@@ -1931,6 +1947,10 @@ msgstr "名义价值"
 msgid "名义价值约 {0} {currency}（估算）"
 msgstr "名义价值约 {0} {currency}（估算）"
 
+#: src/shell/MyStuff.tsx
+msgid "名字"
+msgstr "名字"
+
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
 msgstr "名字不超过 {MAX_TAG_NAME} 个字"
@@ -1946,6 +1966,10 @@ msgstr "名字要是 1 到 {MAX_SCREEN_NAME} 个字"
 #: src/analysis/script/library.ts
 msgid "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
 msgstr "名字要是 1 到 {MAX_SCRIPT_NAME} 个字"
+
+#: src/shell/MyStuff.tsx
+msgid "名字要是 1 到 64 个字"
+msgstr "名字要是 1 到 64 个字"
 
 #: src/panels/chart/symbol-info.ts
 msgid "名称"
@@ -2141,8 +2165,13 @@ msgid "图片超过 2MB"
 msgstr "图片超过 2MB"
 
 #: src/analysis/views/PlotView.tsx
+#: src/shell/my-stuff.ts
 msgid "图表"
 msgstr "图表"
+
+#: src/shell/my-stuff.ts
+msgid "图表 · 新建默认"
+msgstr "图表 · 新建默认"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表 {index}"
@@ -2151,6 +2180,10 @@ msgstr "图表 {index}"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "图表（未选品种）"
 msgstr "图表（未选品种）"
+
+#: src/shell/my-stuff.ts
+msgid "图表模板"
+msgstr "图表模板"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "图表没在显示"
@@ -2304,6 +2337,10 @@ msgstr "失败背景"
 msgid "头条新闻"
 msgstr "头条新闻"
 
+#: src/shell/MyStuff.tsx
+msgid "套到当前的图上"
+msgstr "套到当前的图上"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "套用"
 msgstr "套用"
@@ -2382,6 +2419,7 @@ msgstr "它可能被删掉了，或者所在的账户已归档。"
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceRow.tsx
+#: src/shell/MyStuffDialog.tsx
 msgid "完成"
 msgstr "完成"
 
@@ -2392,6 +2430,10 @@ msgstr "官方"
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义"
 msgstr "定义"
+
+#: src/shell/my-stuff.ts
+msgid "定义不合规"
+msgstr "定义不合规"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "定义不合规，加不到图上："
@@ -2488,6 +2530,10 @@ msgstr "展开 {name}"
 msgid "展开分组「{name}」"
 msgstr "展开分组「{name}」"
 
+#: src/shell/my-stuff.ts
+msgid "工作区"
+msgstr "工作区"
+
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "工作区里已经没有了"
 msgstr "工作区里已经没有了"
@@ -2563,6 +2609,11 @@ msgstr "已保存一份（不再显示），填了就换掉"
 msgid "已停止"
 msgstr "已停止"
 
+#. placeholder {0}: removed.name
+#: src/shell/MyStuff.tsx
+msgid "已删除「{0}」"
+msgstr "已删除「{0}」"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "已加到图上"
 msgstr "已加到图上"
@@ -2603,10 +2654,25 @@ msgstr "已平（缺开仓）"
 msgid "已平的交易，一笔带多个类型时各计一次，合计会重复"
 msgstr "已平的交易，一笔带多个类型时各计一次，合计会重复"
 
+#. placeholder {0}: row.name
+#: src/shell/MyStuff.tsx
+msgid "已恢复「{0}」"
+msgstr "已恢复「{0}」"
+
 #. placeholder {0}: text.length
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "已截断，共 {0} 字；复制得到全文。"
 msgstr "已截断，共 {0} 字；复制得到全文。"
+
+#. placeholder {0}: row.name
+#: src/shell/MyStuff.tsx
+msgid "已把「{0}」加到图上"
+msgstr "已把「{0}」加到图上"
+
+#. placeholder {0}: row.name
+#: src/shell/MyStuff.tsx
+msgid "已把「{0}」套到图上"
+msgstr "已把「{0}」套到图上"
 
 #. placeholder {0}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -2616,6 +2682,10 @@ msgstr "已提交：{0}"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
 msgstr "已改"
+
+#: src/shell/MyStuff.tsx
+msgid "已改名为「{name}」"
+msgstr "已改名为「{name}」"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "已放到工作区"
@@ -2872,6 +2942,10 @@ msgstr "张（每张 {contractSize} {base}）"
 msgid "弧线"
 msgstr "弧线"
 
+#: src/shell/MyStuff.tsx
+msgid "当前工作区里没有图表，先开一张图"
+msgstr "当前工作区里没有图表，先开一张图"
+
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 msgid "影线"
 msgstr "影线"
@@ -2961,6 +3035,15 @@ msgstr "成功文字"
 msgid "成功背景"
 msgstr "成功背景"
 
+#: src/shell/MainMenu.tsx
+#: src/shell/MyStuffDialog.tsx
+msgid "我的"
+msgstr "我的"
+
+#: src/shell/MyStuff.tsx
+msgid "我的东西"
+msgstr "我的东西"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "我的脚本"
 msgstr "我的脚本"
@@ -3010,6 +3093,11 @@ msgstr "打字搜画图工具、指标、命令、设置"
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "打开"
 msgstr "打开"
+
+#. placeholder {0}: row.name
+#: src/shell/MyStuff.tsx
+msgid "打开：{0}"
+msgstr "打开：{0}"
 
 #: src/ui/Cite.tsx
 msgid "打开原表"
@@ -3105,6 +3193,14 @@ msgstr "指数"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "指标"
+
+#: src/shell/my-stuff.ts
+msgid "指标 · 副图"
+msgstr "指标 · 副图"
+
+#: src/shell/my-stuff.ts
+msgid "指标 · 叠主图"
+msgstr "指标 · 叠主图"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "指标模板"
@@ -3224,6 +3320,14 @@ msgstr "撤单"
 msgid "撤回放宽申请"
 msgstr "撤回放宽申请"
 
+#: src/shell/MyStuff.tsx
+msgid "撤销"
+msgstr "撤销"
+
+#: src/shell/MyStuff.tsx
+msgid "操作"
+msgstr "操作"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "收盘价"
 msgstr "收盘价"
@@ -3257,10 +3361,12 @@ msgstr "改"
 msgid "改参数"
 msgstr "改参数"
 
+#. placeholder {0}: row.name
 #. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
 #: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/shell/MyStuff.tsx
 msgid "改名：{0}"
 msgstr "改名：{0}"
 
@@ -3301,6 +3407,14 @@ msgstr "改键：{0}"
 #: src/shell/quick-search-model.ts
 msgid "放下绘图工具"
 msgstr "放下绘图工具"
+
+#: src/shell/MyStuff.tsx
+msgid "放不回去：工作区满了，或已经有同一个"
+msgstr "放不回去：工作区满了，或已经有同一个"
+
+#: src/shell/my-stuff.ts
+msgid "放不回去：已经有一个叫「{name}」的模板，先把它改个名"
+msgstr "放不回去：已经有一个叫「{name}」的模板，先把它改个名"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
@@ -3460,6 +3574,11 @@ msgstr "新价格坐标轴"
 #: src/panels/chart/MyScripts.tsx
 msgid "新名字"
 msgstr "新名字"
+
+#. placeholder {0}: row.name
+#: src/shell/MyStuff.tsx
+msgid "新名字：{0}"
+msgstr "新名字：{0}"
 
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
@@ -4072,6 +4191,10 @@ msgstr "正在启动"
 msgid "正在找本机服务"
 msgstr "正在找本机服务"
 
+#: src/shell/MyStuff.tsx
+msgid "正在看"
+msgstr "正在看"
+
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "正在等盘口"
@@ -4154,6 +4277,14 @@ msgstr "永续"
 msgid "没人用"
 msgstr "没人用"
 
+#: src/shell/my-stuff.ts
+msgid "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"
+msgstr "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"
+
+#: src/shell/my-stuff.ts
+msgid "没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它"
+msgstr "没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "没办成"
 msgstr "没办成"
@@ -4198,6 +4329,10 @@ msgstr "没有在回放"
 msgid "没有对得上的快捷键。"
 msgstr "没有对得上的快捷键。"
 
+#: src/shell/MyStuff.tsx
+msgid "没有工作区。"
+msgstr "没有工作区。"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有已平的交易"
 msgstr "没有已平的交易"
@@ -4229,6 +4364,10 @@ msgstr "没有符合过滤条件的交易"
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "没有结果：这一轮结束时它还没回来。"
 msgstr "没有结果：这一轮结束时它还没回来。"
+
+#: src/shell/my-stuff.ts
+msgid "没有这个模板"
+msgstr "没有这个模板"
 
 #: src/panels/kit/screens.ts
 msgid "没有这个筛选方案"
@@ -4733,6 +4872,7 @@ msgstr "箭头"
 #: src/panels/chart/symbol-info.ts
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/screener-model.ts
+#: src/shell/MyStuff.tsx
 msgid "类型"
 msgstr "类型"
 
@@ -4970,6 +5110,7 @@ msgid "胜率"
 msgstr "胜率"
 
 #: src/panels/alice-session/ScriptCard.tsx
+#: src/shell/my-stuff.ts
 msgid "脚本"
 msgstr "脚本"
 
@@ -5010,6 +5151,10 @@ msgstr "自选列表"
 #: src/panels/kit/WatchlistPicker.tsx
 msgid "自选列表：{0}"
 msgstr "自选列表：{0}"
+
+#: src/shell/my-stuff.ts
+msgid "至少要留一个工作区"
+msgstr "至少要留一个工作区"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "范围"
@@ -5506,6 +5651,14 @@ msgstr "还没有交易"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "还没有回放账户"
 msgstr "还没有回放账户"
+
+#: src/shell/MyStuff.tsx
+msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
+msgstr "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
+
+#: src/shell/MyStuff.tsx
+msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
+msgstr "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"
