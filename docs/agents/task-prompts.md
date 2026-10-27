@@ -87,15 +87,15 @@
 - 推送前在最终代码上跑一次全套：`pnpm test`、`pnpm typecheck`、`pnpm build`、动到的 e2e 文件整份；动了图表包加跑 `cd packages/chart && pnpm check && pnpm test` 与图表包的浏览器测试。
 - 全套过了以后只改了翻译、文档、更新记录片段：只重跑 `pnpm lint:i18n` / `pnpm lint:docs`；改了代码就再跑一次全套。
 - 更新记录用非交互的写法，不手写文件名：`pnpm changelog:new -i=false -j app -k Added -b "**…**"`。
-- 浏览器测试：`E2E_PORT=<自己的端口> pnpm exec playwright test <spec> --ignore-snapshots`（图表包用 `CHART_E2E_PORT`）。几个工作副本同时跑时各用各的端口；
+- 浏览器测试：`E2E_PORT=<自己的端口> pnpm exec playwright test <spec>`（图表包用 `CHART_E2E_PORT`）。几个工作副本同时跑时各用各的端口；
   测试不会复用别人起的服务器，端口被占就直接报错。长的放后台再轮询。
 - 所有工作副本共用一份 `git stash`：不许用 stash（别的副本 `stash pop` 会把你的改动弹走）。临时关掉功能做正面证明，就直接改文件再改回来。
-- 截图基线不本地生成；有新增或改变的截图，PR 里写「需要更新截图基线」并列出哪几张、为什么变（主会话给 PR 打 `update-screenshots` 标签生成）。
+- 不比截图基线：画布上画的东西用像素断言证明（读画布像素，断言看得见的颜色、位置、长度），照 `e2e/chart-volume-profile-drawing.spec.ts` 的写法。
 - 正面证明：每个新测试临时把对应功能关掉，确认会失败，再恢复；在 PR 里写明。
 
 ## 验证
-- 看得见的功能在真实页面里走一遍：`pnpm dev:all`（界面和带模拟行情的本机服务一起起；`build` + `vp preview` 连不上服务），自己的端口与交接文件（命令见[测试](../contributing/testing.md#浏览器里验证用什么)），记 PID 只杀自己的；截图看过、控制台无报错。
-- 在 PR 里写「怎么验」：从哪进、点什么、应该看到什么（给截图验收用）。
+- 看得见的功能在真实页面里走一遍：`pnpm dev:all`（界面和带模拟行情的本机服务一起起；`build` + `vp preview` 连不上服务），自己的端口与交接文件（命令见[测试](../contributing/testing.md#浏览器里验证用什么)），记 PID 只杀自己的；控制台无报错。
+- 在 PR 里写「怎么验」：从哪进、点什么、应该看到什么（给独立审用）。
 
 ## 文档与提交
 - 用户文档（docs/user/，中文）、对齐表（只改行、不提交 `pnpm parity:fix` 算出的统计，改完跑 `pnpm parity:check`）、CHANGELOG 片段（`pnpm changelog:new`，英文）。
