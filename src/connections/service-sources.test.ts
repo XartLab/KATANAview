@@ -144,6 +144,19 @@ describe('能力声明变成数据源', () => {
     expect(sources.get('service:sim')?.offline).toBeUndefined()
   })
 
+  it('复权（#460）：bars 能力里声明了 adjust 的数据源 adjust 为真；没声明、或 bars 不可用的为假（图表不出复权开关）', () => {
+    const r = rig([])
+    const sources = createServiceSources({ link: r.transport.link })
+    const adjustable = info([], { id: 'adj' })
+    adjustable.capabilities.bars = { ok: true, adjust: true }
+    const down = info([], { id: 'down' })
+    down.capabilities.bars = { ok: false, adjust: true, reason: { code: 'disconnected', text: '断了' } }
+    sources.set([adjustable, info([], { id: 'plain' }), down])
+    expect(sources.get('service:adj')?.adjust).toBe(true)
+    expect(sources.get('service:plain')?.adjust).toBe(false)
+    expect(sources.get('service:down')?.adjust).toBe(false)
+  })
+
   it('只提供表格、没有 K 线的数据源不算行情源：不进 list()，在 infos() 里，表经 query(id) 取', async () => {
     const tables = info(['bars', 'directory', 'quotes'], { id: 'tables', datasets: simDatasetSpecs() })
     const r = rig([info(), tables])

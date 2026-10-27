@@ -385,8 +385,8 @@ export const PINE_STANDARD: readonly PineEntry[] = [
   },
   {
     id: 'lsma',
-    title: '最小二乘移动平均线 LSMA',
-    en: 'Least Squares Moving Average (LSMA)',
+    title: '最小二乘移动平均线 LSMA（线性回归曲线）',
+    en: 'Least Squares Moving Average (LSMA) · Linear Regression Curve',
     short: 'LSMA',
     category: 'moving-averages',
     module: lsma,
@@ -646,8 +646,8 @@ export const PINE_STANDARD: readonly PineEntry[] = [
   },
   {
     id: 'volume-osc',
-    title: '成交量震荡指标 VO',
-    en: 'Volume Oscillator',
+    title: '成交量震荡指标 VO（成交量百分比振荡 PVO）',
+    en: 'Volume Oscillator · Percentage Volume Oscillator (PVO)',
     short: 'VO',
     category: 'volume',
     module: volumeOscillator,

@@ -263,3 +263,39 @@ test('alerts-empty', async ({ page }) => {
   await page.getByRole('button', { name: '新建告警…' }).click()
   expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([{ type: 'instruments' }])
 })
+
+test('alerts-toast-position', async ({ page }) => {
+  // 弹出提示的位置与条数（#747，设置 › 告警）：设到左上后触发一条，提示框整个落在视口左上四分之一；最多 2 条时连发 3 条只留 2 条。
+  // 测试台的时间是固定的，提示不会按时长收起，留下几条只看条数上限。
+  await openPanel(page, { kind: 'alerts', symbol: null, toasts: true })
+  // 提示框 340 宽：视口要比两倍宽，「左上四分之一」才放得下。
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const toasts = page.locator('.kc-toast')
+  await page.evaluate(() => window.panelHarness.toastPrefs({ toastPosition: 'top-left' }))
+  await page.evaluate((symbol) => window.panelHarness.fireAlert(symbol, 100_000), SIM1)
+  await expect(toasts).toHaveCount(1)
+  await expect(toasts.first()).toBeVisible()
+  // 等弹出动画走完再量（连续两次量到的一样）。
+  let last = ''
+  for (let same = 0; same < 3;) {
+    const box = JSON.stringify(await toasts.first().evaluate((node) => node.getBoundingClientRect()))
+    same = box === last ? same + 1 : 0
+    last = box
+    await page.waitForTimeout(60)
+  }
+  const box = JSON.parse(last) as DOMRect
+  const view = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+  expect(box.width).toBeGreaterThan(0)
+  expect(box.height).toBeGreaterThan(0)
+  expect(box.left).toBeGreaterThanOrEqual(0)
+  expect(box.top).toBeGreaterThanOrEqual(0)
+  expect(box.right).toBeLessThanOrEqual(view.width / 2)
+  expect(box.bottom).toBeLessThanOrEqual(view.height / 2)
+
+  await page.evaluate(() => window.panelHarness.toastPrefs({ toastMax: 2 }))
+  await page.evaluate((symbol) => window.panelHarness.fireAlert(symbol, 101_000), SIM1)
+  await page.evaluate((symbol) => window.panelHarness.fireAlert(symbol, 102_000), SIM1)
+  await expect(toasts).toHaveCount(2)
+  // 留下的是最新的两条（新的在上面）。
+  await expect(page.locator('.kc-toast-title')).toHaveText([/102,?000/, /101,?000/])
+})

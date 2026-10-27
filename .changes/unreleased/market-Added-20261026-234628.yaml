@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**A-share dragon-tiger board.** The A-share public data source answers `cn.dragonTiger` for a trading day: every stock on the day's dragon-tiger list with its listing reason (one row per reason when a stock is listed more than once), net buy, buy and sell amounts, turnover rate and the change over the following 1, 2, 5 and 10 days once those days have passed. `cn.dragonTigerSeats` gives the top five buying and selling seats of one stock on that day, with institutional seats flagged separately. Before the list is published in the evening the answer says so instead of showing an empty table, and the daily board is saved with the other daily archives."
+time: 2026-10-26T23:46:28Z

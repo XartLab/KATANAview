@@ -4,13 +4,14 @@ import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { PendingNotice } from '../ledger-tables/PendingNotice'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import {
   TABLE_LIMIT,
   readAccounts,
   readPending,
+  readSpecs,
   readTrades,
   tradeInfo,
   tradeRows,
@@ -18,6 +19,7 @@ import {
 } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { tradeColumns } from '../ledger-tables/trades-columns'
+import { tradeAskText } from '../ledger-tables/trades-ask'
 
 // 交易表（目录「表格」组的「交易」，#237）：台账里已生效的成交，默认按时间倒序。点一行：同联动组的图表换到那个品种。
 // Agent 补录的成交先是待确认，不在这张表里；表上方有一条提示，点开逐批接受或拒绝（决策记录 0014）。
@@ -26,10 +28,11 @@ const readBundle = (ledger: Parameters<typeof readAccounts>[0]) => ({
   accounts: readAccounts(ledger),
   trades: readTrades(ledger),
   pending: readPending(ledger),
+  specs: readSpecs(ledger),
 })
 
 export function TradesBody({ ctx }: { ctx: PanelContext }) {
-  const { accounts, trades, pending } = useLedgerRead(readBundle)
+  const { accounts, trades, pending, specs } = useLedgerRead(readBundle)
   const places = useInstrumentPlaces()
   const rows = useMemo(() => tradeRows(trades, accounts, places), [trades, accounts, places])
   const pendingTrades = pending.reduce((sum, entry) => sum + entry.trades.length, 0)
@@ -55,7 +58,7 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
     <LedgerFrame ctx={ctx}>
       <PendingNotice ctx={ctx} count={pendingTrades} />
       {accounts.length === 0 ? (
-        <NoAccounts ctx={ctx} />
+        <NoAccountsHint />
       ) : rows.length === 0 ? (
         <PanelState
           title="还没有成交"
@@ -83,6 +86,7 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
           isOpened={(row) => row.instrument === ctx.instance.symbol}
           menu={rowMenu}
           rowInfo={tradeInfo}
+          askText={(picked) => tradeAskText(picked, specs)}
           panelMenu={() => blankEntries(ctx)}
           foot={foot.length ? foot.join(' ') : undefined}
         />

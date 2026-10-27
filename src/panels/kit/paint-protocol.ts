@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
+import type { WorkerErrorMessage } from '../../logging/worker-errors'
 
 // 画图 Worker 的消息与接口（图表包决策记录 0006 第二轮）。照 Perspective 的 viewer-charts：画布整块交给 Worker
 // （transferControlToOffscreen），数据也在 Worker 里收，主线程只留 DOM（工具条、列头、菜单）与输入转发。
@@ -54,6 +55,8 @@ export type FromPaint =
   | { type: 'status'; id: number; status: unknown }
   | { type: 'error'; id: number; message: string }
   | { type: 'stats'; samples: PaintSamples }
+  /** Worker 里没人接住的异常（#748），主线程记进日志，见 logging/global.ts。 */
+  | WorkerErrorMessage
 
 /**
  * Worker 里唯一的 GPU 上下文（@katanaview/chart/gpu 的 GpuStage，决策记录 0006）：画家画一层，舞台画完马上拷进画家

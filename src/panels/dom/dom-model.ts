@@ -73,6 +73,18 @@ const addPlaces = (into: Places, from: Places) => {
   }
 }
 
+/** 把 from 的主动买、主动卖都加到 into 上（按最小价位存的同一档）。 */
+const addTally = (into: Tally, from: Tally) => {
+  into.buy += from.buy
+  into.sell += from.sell
+  into.buyQuote += from.buyQuote
+  into.sellQuote += from.sellQuote
+  into.buyCount += from.buyCount
+  into.sellCount += from.sellCount
+  addPlaces(into.buyPlaces, from.buyPlaces)
+  addPlaces(into.sellPlaces, from.sellPlaces)
+}
+
 /** 成交到达时盘口的买一卖一（没有那一边是 null）。 */
 export type Touch = { bid: number | null; ask: number | null }
 
@@ -82,6 +94,8 @@ export type Touch = { bid: number | null; ask: number | null }
  * 它的保留是分钟级；ATAS 的当前成交几秒就自清，这里最少 250 毫秒。
  */
 const MIN_PRUNE_STEP = 250
+
+type Recent = { trade: Trade; place: SpreadPlace | null }
 
 /** 最新一笔成交：画「最新成交」列用。 */
 export type LastTrade = { ticks: number; amount: number; quote: number; side: 'buy' | 'sell' }
@@ -94,7 +108,13 @@ export class TradeTally {
   readonly byTick = new Map<number, Tally>()
   last: LastTrade | null = null
   /** 保留窗口里的成交与它的位置，按时间先后；只在设了保留时长时记，自清后从它重建 byTick。 */
-  private readonly recent: { trade: Trade; place: SpreadPlace | null }[] = []
+  private recent: Recent[] = []
+  /**
+   * 恢复点（ATAS 直方轮廓的 X 清空、R 恢复，见 docs/parity/atas-x.md 的出处 [KB-cols]）：清空时把清掉的累计存起来，
+   * 连清几次就一直往上加，「恢复」把它加回当前的累计，「重置」连它一起丢掉。设了保留时长时存的是逐笔，恢复后照常按时间自清，
+   * 没恢复时也按同样的保留时长自清（prune），不让清掉的逐笔一直留在内存里。last 是最近一次清空前的最新成交。
+   */
+  private saved: { byTick: Map<number, Tally>; recent: Recent[]; last: LastTrade | null } | null = null
 
   constructor(
     readonly tick: number,
@@ -120,19 +140,66 @@ export class TradeTally {
     }
   }
 
-  /** 清空主动买卖（ATAS 的 Clear Current Trades）；最新成交也一起清。 */
+  /** 清空主动买卖（ATAS 的 Clear Current Trades）；最新成交也一起清。清掉的累计存进恢复点。 */
   clear(): void {
+    const saved = (this.saved ??= {
+      byTick: new Map<number, Tally>(),
+      recent: [] as Recent[],
+      last: null as LastTrade | null,
+    })
+    // 连清几次只留最近一次有成交的清空前的那个：清空后没新成交就再清，不拿 null 盖掉它。
+    if (this.last !== null) saved.last = this.last
+    for (const [ticks, entry] of this.byTick) {
+      const into = saved.byTick.get(ticks)
+      if (into) addTally(into, entry)
+      else saved.byTick.set(ticks, entry)
+    }
+    saved.recent = saved.recent.concat(this.recent)
     this.byTick.clear()
-    this.recent.length = 0
+    this.recent = []
     this.last = null
+  }
+
+  /** 恢复（ATAS 直方轮廓的 R）：把清空前的累计加回来，清空后新来的成交照留；恢复一次后恢复点就用掉了。 */
+  restore(): void {
+    const saved = this.saved
+    if (saved === null) return
+    this.saved = null
+    // 清空后有新成交就以新的为准。
+    if (this.last === null) this.last = saved.last
+    if (this.retention > 0) {
+      // 逐笔按时间合回去再重建：恢复之后自清照常按时间丢最老的。
+      this.recent = [...saved.recent, ...this.recent].sort((a, b) => a.trade.time - b.trade.time)
+      this.byTick.clear()
+      for (const { trade, place } of this.recent) this.count(trade, place)
+      return
+    }
+    for (const [ticks, entry] of saved.byTick) {
+      const into = this.byTick.get(ticks)
+      if (into) addTally(into, entry)
+      else this.byTick.set(ticks, entry)
+    }
+  }
+
+  /** 重置轮廓（ATAS 的 Reset Volume Profile 热键）：清空，并丢掉恢复点。 */
+  reset(): void {
+    this.clear()
+    this.saved = null
   }
 
   /** 按交易所时间 now 丢掉保留时长以外的成交；丢了返回 true。 */
   prune(now: number): boolean {
-    const oldest = this.recent[0]
-    if (this.retention <= 0 || oldest === undefined) return false
-    if (now - oldest.trade.time < this.retention + Math.max(this.retention / 10, MIN_PRUNE_STEP)) return false
+    if (this.retention <= 0) return false
     const keepFrom = now - this.retention
+    const slack = this.retention + Math.max(this.retention / 10, MIN_PRUNE_STEP)
+    const savedRecent = this.saved?.recent
+    if (this.saved && savedRecent?.[0] !== undefined && now - savedRecent[0].trade.time >= slack) {
+      // 恢复点里的逐笔也按同样的保留时长丢；byTick 在设了保留时长时不用，不管。
+      this.saved.recent = savedRecent.filter((entry) => entry.trade.time >= keepFrom)
+    }
+    const oldest = this.recent[0]
+    if (oldest === undefined) return false
+    if (now - oldest.trade.time < slack) return false
     let removed = 0
     while (removed < this.recent.length && this.recent[removed].trade.time < keepFrom) removed += 1
     if (removed === 0) return false

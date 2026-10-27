@@ -100,7 +100,12 @@ export type DatasetTable = {
   asOf: number
   /** 什么时候拿得到（毫秒 epoch）：复盘时不把收盘后才有的数当成盘前就有。 */
   availableAt: number
-  /** 实际用了哪个来源：主源，或者备源（写明口径差在哪）。 */
-  source: { provider: string; fallback: false } | { provider: string; fallback: true; difference: string }
+  /**
+   * 实际用了哪个来源：主源，或者备源（写明口径差在哪）。incomplete：这张表不全时写为什么（例如翻页到上限还没收全，#630），
+   * 不静默截断；全了不写。
+   */
+  source: ({ provider: string; fallback: false } | { provider: string; fallback: true; difference: string }) & {
+    incomplete?: string
+  }
   rows: DatasetRow[]
 }

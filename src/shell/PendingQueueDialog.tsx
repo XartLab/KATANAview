@@ -7,6 +7,7 @@ import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import type { ConsoleController } from '../workspace/store'
 import { usePendingItems } from './use-pending-items'
+import { ExternalReason } from './ExternalReason'
 import { formatTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 
@@ -74,6 +75,7 @@ export function PendingQueueDialog({
                   {item.agentName} · {AGENT_KIND_NAMES[item.agentKind]} · {RESOURCE_INFO[item.resource].name} ·{' '}
                   {timeText(item.submittedAt)}
                 </small>
+                <ExternalReason ids={item.external} />
                 {item.note && <small>Agent：{item.note}</small>}
                 <details>
                   <summary>看完整输入</summary>

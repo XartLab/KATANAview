@@ -36,6 +36,8 @@
 - `e2e/support.ts` 的 `openPanel(page, { kind, symbol, settings, columns, layers, connect, time })` 固定时间（默认 `FIXED_TIME`，要别的时刻传 `time`）后打开测试台；
   要让时间往前走（例：冻结后有新成交），再调一次 `setTime(page, t)`；
   `expectPanel(page, 名字)` 等字体到齐、重画一遍再截图。浏览器时区固定 UTC，测试台的全局显示时区也固定在 UTC（`openPanel` 的 `displayZone` 改它，页面里用 `window.panelHarness.setDisplayZone`），时间列才不随机器变；要测别的时区就传 `displayZone: 'Asia/Shanghai'`。
+  要让模拟数据集（`sim.movers`）取不到，用 `setDatasetFault(page, { code: 'format_changed', text: '…' })`（`null` 恢复）：车道的控制接口让这条车道上模拟源的 query 抛该原因，下一次重取就失败（`e2e/panel-stale-on-error.spec.ts`，决策记录 0037）。
+  测面板渲染时抛错：测试台里 `window.harnessCrash` 为真（所有面板）或面板 id 的列表（例 `['harness']`，只那个）时主体渲染抛错。
 - 要测联动组里两张图的配合（例：组内同步十字线与时间），`openPanel` 再给 `peer`（第二张图，id 是 `harness2`：`symbol`、`settings`、`group`，
   没给的跟第一张一样，`settings` 叠在第一张的设置上）与 `sync`（工作区的同步开关）；`window.panelHarness.chart(id)` 取各张图的引擎，`setSync(patch)` 在页面里改开关。
   两张图经测试台里的 `PanelHost.link` 通信，规则跟控制器一样（同组、开关开着）。例子：`e2e/chart-group-sync.spec.ts`。
@@ -132,8 +134,9 @@ axe 看不到的（画布里画的内容、读屏的真实播报、键盘走查�
 路径必须是绝对路径，相对路径会落到 `packages/service` 下面（服务进程的工作目录在那里）：
 
 ```bash
-mkdir -p .scratchpad && chmod 700 .scratchpad
-KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$PWD/.scratchpad/service.json \
+SCRATCH=<你的草稿目录的绝对路径>   # 个人草稿目录，见 AGENTS.md「开工前」
+mkdir -p $SCRATCH && chmod 700 $SCRATCH
+KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$SCRATCH/service.json \
   pnpm dev:all --port 5174 --host 127.0.0.1
 ```
 
@@ -150,7 +153,7 @@ KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$PWD/.scratc
 AB="node node_modules/agent-browser/bin/agent-browser.js"   # 找不到浏览器时加 --executable-path <chrome>
 $AB open http://localhost:5173/    # pnpm dev:all 打印的界面地址
 $AB set viewport 1440 900 2      # 第三个数是缩放
-$AB screenshot ./.scratchpad/shot.png   # 以 . 开头的路径要写 ./，不然会被当成 CSS 选择器
+$AB screenshot $SCRATCH/shot.png   # 路径写绝对路径或以 ./ 开头，不然会被当成 CSS 选择器
 $AB console                      # 未捕获异常看 errors；资源 404 只在 network requests 里
 $AB network requests
 $AB a11y                         # 内置 axe-core
@@ -163,7 +166,7 @@ $AB close
 node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --project-root . \
   --adapter-path <design-pipeline>/skill/adapters/agent-browser.cjs \
   --agent-browser node_modules/agent-browser/bin/agent-browser.js --chrome <chrome> \
-  --output-root .scratchpad/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
+  --output-root $SCRATCH/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
 ```
 
 agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（落到顶栏上）。要在某个面板上滚轮，在页面里派发：

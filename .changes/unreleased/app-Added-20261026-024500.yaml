@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Adjusted prices on charts.** Charts from data sources that support it now have an ADJ toggle at the right end of the bottom range bar, like TradingView's dividend adjustment: switch it on and prices before an ex-dividend or bonus-share date are scaled down so the history joins up with today's price (forward adjustment). Settings › Source has the same item with a third choice, backward adjustment, which keeps the earliest prices and scales later ones up. The choice is saved with the chart. Adjustment is proportional (each ex-rights event scales earlier prices by the same ratio) and is calculated by the local service from the source's adjustment factors; for A-share public data this works for stocks, not yet for ETFs. Sources without adjustment data show no toggle."
+time: 2026-10-26T02:45:00Z

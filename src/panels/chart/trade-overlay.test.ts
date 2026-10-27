@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import type { Order } from '@katanaview/ledger'
 import {
+  ALL_ACCOUNTS,
   dragOutLeg,
+  idleTradePlan,
   orderLineId,
   orderLines,
   parseTradeLine,
@@ -12,6 +14,7 @@ import {
   planTradeLines,
   positionLine,
   POSITION_LINE,
+  readOnlyOrderLineId,
 } from './trade-overlay'
 import { formatSignedMoney, type Trip } from '@katanaview/ledger'
 import { ordersOf, PERP, place, t, tradeEnv as env, tradesOf, disposeEnvs } from './trade-test-env'
@@ -372,5 +375,82 @@ describe('成交箭头', () => {
     expect(marker.text).toBe('买 3.000')
     expect(positionLine({ qty: '0.15306608', avgPrice: '100', pnl: null }, { qtyPlaces: 3 })!.title).toBe('多 0.153')
     expect(positionLine({ qty: '-2000', avgPrice: '100', pnl: null }, { qtyPlaces: 0 })!.title).toBe('空 2,000')
+  })
+})
+
+describe('平时的成交与挂单（#716：不只回放账户）', () => {
+  const account = (id: string, source: string, archivedAt: number | null = null) =>
+    ({ id, source, archivedAt }) as never
+  const accounts = [
+    account('manual', 'manual'),
+    account('okx', 'sim'),
+    account('replay', 'replay'),
+    account('old', 'manual', t(0)),
+  ]
+  const fill = (accountId: string, id: string, side: 'buy' | 'sell' = 'buy') =>
+    ({
+      id,
+      accountId,
+      instrument: PERP,
+      kind: 'fill',
+      side,
+      qty: '1',
+      price: '100',
+      time: t(10),
+      orderId: null,
+    }) as never
+  const order = (accountId: string, id: string) =>
+    ({
+      id,
+      accountId,
+      instrument: PERP,
+      side: 'buy',
+      type: 'limit',
+      qty: '2',
+      price: '95',
+      stopPrice: null,
+      state: 'working',
+      filledQty: '0',
+      comment: '',
+    }) as never
+  const input = {
+    accounts,
+    orders: [order('manual', 'o1'), order('okx', 'o2'), order('replay', 'o3'), order('old', 'o4')],
+    trades: [fill('manual', 'f1'), fill('okx', 'f2', 'sell'), fill('old', 'f4')],
+    trips: [],
+    instrument: PERP,
+    account: ALL_ACCOUNTS,
+    showFills: true,
+    labels: true,
+    withOrders: true,
+    qtyPlaces: null,
+  }
+
+  it('手工、模拟盘账户的成交都画箭头（归档的除外）；挂单画只读委托线：不能拖、不能 ✕，命中不到', () => {
+    const plan = idleTradePlan(input)
+    expect(plan.markers.map((marker) => [marker.id, marker.side, marker.text])).toEqual([
+      ['f1', 'buy', '买 1'],
+      ['f2', 'sell', '卖 1'],
+    ])
+    // 回放账户的委托是回放时刻的、归档账户的不画：只剩手工与模拟盘的两条
+    expect(plan.lines.map((line) => [line.id, line.title, line.body, line.price])).toEqual([
+      [readOnlyOrderLineId('manual', 'o1', 'price'), '买 限价', '2', 95],
+      [readOnlyOrderLineId('okx', 'o2', 'price'), '买 限价', '2', 95],
+    ])
+    for (const line of plan.lines) expect([line.draggable, line.interactive]).toEqual([false, false])
+    expect(parseTradeLine(plan.lines[0].id)).toBeNull()
+  })
+
+  it('「成交标记」关掉：没有箭头和连线；回放跟着这张图：不画只读委托线', () => {
+    const off = idleTradePlan({ ...input, showFills: false })
+    expect(off.markers).toEqual([])
+    expect(off.trips).toEqual([])
+    expect(idleTradePlan({ ...input, withOrders: false }).lines).toEqual([])
+  })
+
+  it('「成交与委托账户」选一个账户：只画它的成交与挂单', () => {
+    const plan = idleTradePlan({ ...input, account: 'okx' })
+    expect(plan.markers.map((marker) => marker.id)).toEqual(['f2'])
+    expect(plan.lines.map((line) => line.id)).toEqual([readOnlyOrderLineId('okx', 'o2', 'price')])
   })
 })

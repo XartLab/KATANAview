@@ -23,12 +23,16 @@ const finite = (value: number | undefined): value is number => value !== undefin
  * 最新价与 24 小时涨跌。价是图上最后一根的收盘（跟价格轴、图例同一个数，2026-10-17 评审：头上 107,740.6、轴上 107738.5 会让人不信），
  * 图还没有数据时没有价（null）。涨跌幅按 24 小时前的开盘价算：行情给的 last 与涨跌幅反推出开盘价，再拿这个收盘价去比；
  * 没有行情（或反推不出来）时只有价、没有涨跌。
+ * rescaled：图上的价跟行情不在同一个标度上（后复权，#460：图上的最后一根乘了复权因子，行情是真实成交价），
+ * 这时拿图上的价跟行情的开盘价比会差出整个因子，涨跌直接用行情的涨跌幅（同一天里两边按同一个比例调，涨跌幅不变）。
  */
-export function headerPrice(last: LastClose | null, quote: Quote24h | null): HeaderPrice | null {
+export function headerPrice(last: LastClose | null, quote: Quote24h | null, rescaled = false): HeaderPrice | null {
   if (!last || !Number.isFinite(last.close)) return null
   const open = quote && finite(quote.changePercent) ? quote.last / (1 + quote.changePercent / 100) : Number.NaN
   // 按显示的两位小数取整：浮点误差（99999.99999999999）不能把「0.00%」变成「+0.00%」。
-  const change = Number.isFinite(open) && open > 0 ? Math.round((last.close / open - 1) * 10_000) / 100 : undefined
+  let change: number | undefined
+  if (rescaled) change = quote && finite(quote.changePercent) ? Math.round(quote.changePercent * 100) / 100 : undefined
+  else change = Number.isFinite(open) && open > 0 ? Math.round((last.close / open - 1) * 10_000) / 100 : undefined
   return {
     last: formatAxisPrice(last.close, last.precision),
     change: change === undefined ? null : formatChange(change),

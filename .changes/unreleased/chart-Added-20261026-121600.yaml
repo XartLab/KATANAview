@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Developing POC, developing value area and an auto anchored volume profile.** The volume profile studies take new options to draw the developing point of control and value area as step lines, and a new `volume-profile-auto-anchored` study builds one profile from an automatically chosen anchor bar to the latest bar."
+time: 2026-10-26T12:16:00Z
