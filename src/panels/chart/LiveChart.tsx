@@ -84,10 +84,14 @@ import { formatFileStamp } from '../../time/format'
 // 非时间柱接订单流 Worker 建好的柱）。
 // 工具条（截图、重置视图）、右键菜单（导出数据）与快捷键通过 liveCharts（live-charts.ts）拿到同一个引擎实例。
 
-/** 图上 (clientX, clientY) 那里主图的价（右键菜单「在这个价添加告警」用），按图的价格精度取整；不在主图上、不是正数时是 null。 */
+/**
+ * 图上 (clientX, clientY) 那里主图的价（右键菜单「在这个价添加告警」用），按图的价格精度取整；不在主图上、不是正数时是 null。
+ * 价格轴还没按第一批 K 线排好（visiblePriceRange() 是 null，排版在下一帧）时，coordinateToPrice 用的是初始的 0 到 1 的范围，
+ * 算出来是 0.1 这种假价（#977），这时也是 null。
+ */
 export function chartPriceAt(id: string, clientY: number): number | null {
   const chart = liveCharts.get(id)
-  if (!chart) return null
+  if (!chart || chart.visiblePriceRange() === null) return null
   const main = chart.panes()[0]
   const y = clientY - chart.element.getBoundingClientRect().top
   if (!main || y < main.top || y > main.top + main.height) return null

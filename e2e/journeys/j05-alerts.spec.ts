@@ -62,16 +62,8 @@ test('J05 告警', async ({ page, lane }) => {
   async function createOnChart(height: number) {
     const box = (await plot.boundingBox())!
     const item = page.getByRole('menuitem', { name: /^在 .* 添加告警…/ })
-    // 图刚连上时价轴还没排好，右键拿到的价不对（0.1，#977）：价轴排好、菜单里的价在现价附近才算数，不行就关掉菜单再右键。#977 修好后去掉重试。
-    await expect(async () => {
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height * height, { button: 'right' })
-      try {
-        await expect(item).toHaveText(/^在 [1-9]\d,\d{3}(\.\d)? 添加告警…/, { timeout: 1000 })
-      } catch (error) {
-        await page.keyboard.press('Escape')
-        throw error
-      }
-    }).toPass({ timeout: 15_000 })
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * height, { button: 'right' })
+    await expect(item).toHaveText(/^在 [1-9]\d,\d{3}(\.\d)? 添加告警…/)
     await item.click()
     const dialog = page.getByRole('dialog', { name: '新建告警' })
     // 等现价到了再读价、再创建：现价还没到时窗里的价还不是点的那一格。
@@ -85,6 +77,8 @@ test('J05 告警', async ({ page, lane }) => {
   await test.step('1. 连上模拟行情。', async () => {
     await openAndConnect(page)
     await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/现价 \d/)
+    // 价格轴在数据到后的下一帧才排好（#977）；这之前右键，菜单里的告警项不给价。等出完这一帧再右键。
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   })
 
   let level = ''
