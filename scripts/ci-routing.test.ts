@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 
@@ -10,16 +11,17 @@ const FORK = "github.event_name == 'pull_request' && github.event.pull_request.h
 const dir = join(import.meta.dirname, '..', '.github', 'workflows')
 
 const workflows = readdirSync(dir)
-  .filter((name) => name.endsWith('.yml'))
+  .filter((name) => /\.ya?ml$/.test(name))
   .map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }))
-  .filter(({ text }) => /^\s+pull_request(_target)?:/m.test(text))
+
+const prWorkflows = workflows.filter(({ text }) => /^\s+pull_request(_target)?:/m.test(text))
 
 describe('fork 的 PR 走托管 runner', () => {
   it('有 pull_request 触发的 workflow', () => {
-    expect(workflows.map(({ name }) => name)).toContain('ci.yml')
+    expect(prWorkflows.map(({ name }) => name)).toContain('ci.yml')
   })
 
-  for (const { name, text } of workflows) {
+  for (const { name, text } of prWorkflows) {
     it(`${name} 的 runs-on 先判 fork`, () => {
       const lines = text.split('\n').filter((line) => /^\s+runs-on:/.test(line))
       expect(lines.length).toBeGreaterThan(0)
@@ -37,4 +39,100 @@ describe('fork 的 PR 走托管 runner', () => {
       }
     })
   }
+})
+
+// 复用 service 已声明的 yaml，不新增测试依赖，也不执行 service 入口；依赖被移除时这里会明确失败。
+const requireService = createRequire(new URL('../packages/service/package.json', import.meta.url))
+const { parse } = requireService('yaml') as {
+  parse(text: string): {
+    jobs?: Record<string, { steps?: { uses?: string; with?: { dest?: unknown } }[] }>
+  }
+}
+
+function pnpmSetupSteps(text: string) {
+  return Object.entries(parse(text).jobs ?? {}).flatMap(([job, { steps }]) =>
+    (steps ?? []).flatMap((step, index) =>
+      step.uses?.startsWith('pnpm/action-setup@') ? [{ job, step: index + 1, dest: step.with?.dest }] : [],
+    ),
+  )
+}
+
+describe('pnpm 安装目录属于当前 job（#1348）', () => {
+  for (const { name, text } of workflows) {
+    for (const { job, step, dest } of pnpmSetupSteps(text)) {
+      it(`${name}:${job} step ${step} 的 pnpm 安装到 runner.temp`, () => {
+        expect(dest).toBe('${{ runner.temp }}/setup-pnpm')
+      })
+    }
+  }
+
+  it('实际扫描到了 pnpm/action-setup，不能空跑通过', () => {
+    expect(workflows.flatMap(({ text }) => pnpmSetupSteps(text)).length).toBeGreaterThan(0)
+  })
+
+  it('支持具名 step、引号、注释以及 uses 前面的 with', () => {
+    const text = `jobs:
+  check:
+    steps:
+      - name: Setup pnpm
+        with:
+          dest: '\${{ runner.temp }}/setup-pnpm' # 每个 job 的临时目录
+        uses: "pnpm/action-setup@v6"
+`
+    expect(pnpmSetupSteps(text)).toEqual([{ job: 'check', step: 1, dest: '${{ runner.temp }}/setup-pnpm' }])
+  })
+
+  it('缺失 with/dest 时不能借用相邻 action 或其他配置的 dest', () => {
+    const text = `jobs:
+  check:
+    steps:
+      - uses: pnpm/action-setup@v6
+      - uses: another/action@v1
+        with:
+          dest: \${{ runner.temp }}/setup-pnpm
+      - uses: pnpm/action-setup@v6
+        env:
+          dest: \${{ runner.temp }}/setup-pnpm
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.20.0
+`
+    expect(pnpmSetupSteps(text).map(({ dest }) => dest)).toEqual([undefined, undefined, undefined])
+  })
+
+  it('flow step、带引号的键和额外空格也会检查', () => {
+    for (const steps of [
+      '[{uses: pnpm/action-setup@v6}]',
+      "\n      - 'uses': pnpm/action-setup@v6",
+      '\n      -   uses: pnpm/action-setup@v6',
+    ]) {
+      expect(pnpmSetupSteps(`jobs:\n  check:\n    steps: ${steps}`)).toEqual([
+        { job: 'check', step: 1, dest: undefined },
+      ])
+    }
+  })
+
+  it('支持行内 with 对象', () => {
+    const text = `jobs:
+  check:
+    steps:
+      - uses: pnpm/action-setup@v6
+        with: {dest: "\${{ runner.temp }}/setup-pnpm"}
+`
+    expect(pnpmSetupSteps(text)).toEqual([{ job: 'check', step: 1, dest: '${{ runner.temp }}/setup-pnpm' }])
+  })
+
+  it('忽略 run 文本和其它 action，即使它们提到 pnpm 或 dest', () => {
+    const text = `jobs:
+  check:
+    steps:
+      - run: |
+          cat <<'EOF'
+          uses: pnpm/action-setup@v6
+          EOF
+      - uses: another/action@v1
+        with: {dest: ~/setup-pnpm}
+`
+    expect(pnpmSetupSteps(text)).toEqual([])
+  })
 })

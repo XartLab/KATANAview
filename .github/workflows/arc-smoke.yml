@@ -96,7 +96,11 @@ jobs:
           node --version
           ls -d /ms-playwright/chromium-*
       - uses: actions/checkout@v7
+      # v6 的 dest 默认是 ~/setup-pnpm；改用 job 临时目录，避免容器与宿主共写 home（#1348）。
+      # 来源：https://github.com/pnpm/action-setup/blob/v6/action.yml（2026-10-27 读取）。
       - uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -119,6 +123,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v7
         with:
           node-version: 22
