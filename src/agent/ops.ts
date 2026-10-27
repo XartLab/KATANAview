@@ -18,12 +18,16 @@ import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
+import { datasetTrust } from '../connections/agent-trust'
+import { listDatasets, readDataset } from './datasets'
 
 // window.katana 的全部调用都在这张表里（决策记录 0018）：每个调用声明它属于哪项资源、是读还是写、改的是哪个工作区，
 // 以及真正执行的 run。句柄（bridge.ts）由这张表生成，每次调用经 gate.ts 的 guard 判权限；没有别的路。
 // 读到的和人看到的是同一份状态，改动走界面用的同一个入口（面板走 panelAction，自选列表走 watchlistAction，品种收藏走
 // symbolFavoriteAction，价格告警走 alertAction，台账走 ledgerAction，下单走 Gateway 的待确认订单）。
 // 控制器的写入口只在这个文件的 run 里出现，只有 gate.ts 调 run（结构测试 single-gate.test.ts 钉死）。
+// 面板的三个写入口带上授权键（{ agent }，取自 ctx，不取自 Agent 交的参数）：控制器据此给 Agent 做的东西打「Agent · 未核对」（#712）。
+// 「标为已核对」不在这张表里，只给界面（结构测试 single-gate.test.ts 钉死这个目录里不出现它的名字）。
 
 /** 每次 Agent 改动（和被拒、被排队）留一条日志（来源 agent，进日志面板，#235），history() 读回自己的那些。 */
 export type AgentLogTarget =
@@ -88,10 +92,18 @@ export type OpContext = {
   since: number
 }
 
-/** 读：同步返回数据，只有允许 / 拒绝；拒绝时抛 AgentDenied。 */
+/**
+ * 读到的东西可信吗（#713，connections/agent-trust.ts）：platform，或 external 并写明读的是哪一份（数据集编号）。
+ * gate.ts 据此记「读过外部内容」。
+ */
+export type ReadTrust = { trust: 'platform' } | { trust: 'external'; source: string }
+export const PLATFORM: ReadTrust = { trust: 'platform' }
+
+/** 读：返回数据，只有允许 / 拒绝；拒绝时抛 AgentDenied。每个读都要声明 trust（读数据集的按编号算）。 */
 export type ReadSpec<A extends unknown[], R> = {
   kind: 'read'
   resource: Resource
+  trust: ReadTrust | ((...args: A) => ReadTrust)
   run: (ctx: OpContext, ...args: A) => R
 }
 
@@ -124,11 +136,11 @@ export type WriteSpec<A extends unknown[], R> = {
 export type Spec = ReadSpec<never[], unknown> | OwnSpec<never[], unknown> | WriteSpec<never[], unknown>
 export type SpecTree = { [name: string]: Spec | SpecTree }
 
-const read = <A extends unknown[], R>(resource: Resource, run: ReadSpec<A, R>['run']): ReadSpec<A, R> => ({
-  kind: 'read',
-  resource,
-  run,
-})
+const read = <A extends unknown[], R>(
+  resource: Resource,
+  trust: ReadSpec<A, R>['trust'],
+  run: ReadSpec<A, R>['run'],
+): ReadSpec<A, R> => ({ kind: 'read', resource, trust, run })
 const own = <A extends unknown[], R>(run: OwnSpec<A, R>['run']): OwnSpec<A, R> => ({ kind: 'own', run })
 // 资源保留成字面量：句柄的类型据此知道哪些调用会回「试穿」（只有 panels）。显式写了类型参数的调用要把资源也写上。
 const write = <A extends unknown[], R, Res extends Resource = Resource>(
@@ -147,6 +159,9 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
     kind: widget.kind,
     name: panelName(widget.kind),
     title: widget.title ?? null,
+    // Agent 做的面板（#712）：是谁、什么时候做或最后改的，人核对过没有；人做的两项都是 null。只读，Agent 改不了。
+    origin: widget.origin ?? null,
+    verified: widget.verified ?? null,
     built: isBuilt(widget.kind),
     status: isBuilt(widget.kind) ? (spec.status?.(widget) ?? 'disconnected') : 'unbuilt',
     symbol: widget.symbol,
@@ -167,10 +182,19 @@ function describeWidget(controller: ConsoleController, widget: PanelInstance) {
 const flattenCatalog = (
   entries: readonly CatalogEntry[],
   path: string[] = [],
-): { kind: string; name: string; path: string[]; built: boolean }[] =>
+): { kind: string; name: string; path: string[]; built: boolean; tool?: string }[] =>
   entries.flatMap((entry) =>
     entry.type === 'item'
-      ? [{ kind: entry.item.kind, name: entry.item.name, path, built: isBuilt(entry.item.kind) }]
+      ? [
+          {
+            kind: entry.item.kind,
+            name: entry.item.name,
+            path,
+            built: isBuilt(entry.item.kind),
+            // 内置分析工具的入口：kind 是 analysis，加完面板把设置 tool 设成它。
+            ...(entry.item.tool ? { tool: entry.item.tool } : {}),
+          },
+        ]
       : entry.type === 'group'
         ? flattenCatalog(entry.entries, [...path, entry.name])
         : [],
@@ -190,6 +214,8 @@ function panelActionText(action: PanelAction): string {
       return `联动组改为 ${action.group ?? '（无）'}`
     case 'showRange':
       return `把图表摆到 ${action.symbol} 的一段时间`
+    case 'drawingTool':
+      return action.tool === null ? '放下绘图工具' : `拿起绘图工具 ${action.tool}`
     case 'addLayer':
       return `加图层 ${action.ref}`
     case 'layer':
@@ -241,7 +267,7 @@ const ledgerSummary = (action: LedgerAction): string => {
 
 export const OPS = {
   /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。范围外的工作区整个不出现。 */
-  describe: read('state', ({ controller, visible }) => {
+  describe: read('state', PLATFORM, ({ controller, visible }) => {
     const state = controller.store.state.workspace
     const active = visible(state.activeWorkspaceId) ? state.activeWorkspaceId : null
     return {
@@ -263,9 +289,9 @@ export const OPS = {
     }
   }),
   /** 新面板目录（按市场裁剪后），path 是菜单路径。 */
-  catalog: read('state', (_ctx, market: MarketScope = 'all') => flattenCatalog(catalogFor(market))),
+  catalog: read('state', PLATFORM, (_ctx, market: MarketScope = 'all') => flattenCatalog(catalogFor(market))),
   /** 某类面板可改的东西：设置字段、列、工具条。 */
-  schema: read('state', (_ctx, kind: string) => {
+  schema: read('state', PLATFORM, (_ctx, kind: string) => {
     if (!isPanelKind(kind)) return null
     const spec = specFor(kind)
     return {
@@ -282,20 +308,20 @@ export const OPS = {
       })),
     }
   }),
-  widget: read('state', ({ controller, visible }, widgetId: string) => {
+  widget: read('state', PLATFORM, ({ controller, visible }, widgetId: string) => {
     const found = findWidget(controller.store.state.workspace, widgetId)
     return found && visible(found.workspace.id) ? describeWidget(controller, found.widget) : null
   }),
   /** 自选列表（跟账户走，所有工作区共用一份）。 */
-  watchlists: read('state', ({ controller }) => structuredClone(controller.store.state.prefs.watchlists)),
+  watchlists: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.watchlists)),
   /** 收藏的资产（跟账户走，所有工作区共用一份）：资产代码，如 BTC。 */
-  symbolFavorites: read('state', ({ controller }) => [...controller.store.state.prefs.symbolFavorites]),
+  symbolFavorites: read('state', PLATFORM, ({ controller }) => [...controller.store.state.prefs.symbolFavorites]),
   /**
    * 界面的显示时区（用户在菜单 › 设置 › 时区里选的，只有界面能改）。Agent 读回的时刻一律是毫秒时间戳，不受它影响；
    * 要对上界面上写的字，按 zone（IANA 名，选了「本地」时是这台电脑的）和 offsetMinutes（现在的偏移）换算。
    * setting 是原始的选择：local、utc 或 IANA 名。图表的 timezone 设置另有「跟随全局」（global）和「交易所」（exchange）。
    */
-  displayZone: read('state', ({ controller }) => {
+  displayZone: read('state', PLATFORM, ({ controller }) => {
     const setting = controller.store.state.prefs.displayZone
     const now = Date.now()
     return {
@@ -305,7 +331,16 @@ export const OPS = {
     }
   }),
   /** 价格告警（跟账户走）与触发记录。 */
-  alerts: read('state', ({ controller }) => structuredClone(controller.store.state.prefs.alerts)),
+  alerts: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.alerts)),
+  /** 本机服务提供的数据集（#713）：编号、名字、字段、参数、trust。external 的读了以后，这个 Agent 之后的改动一律先问（到刷新页面为止）。 */
+  datasets: read('state', PLATFORM, () => listDatasets()),
+  /** 取一张数据集的表；external 的整张表包在分隔里给（content），platform 的给 rows。调用就算读过，不管取没取到。 */
+  dataset: read(
+    'state',
+    (id: string): ReadTrust =>
+      datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
+    ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
+  ),
 
   /** 这个 Agent 自己的操作记录（含被拒的、进待确认的）；日志面板里看得到所有 Agent 的。 */
   history: own(({ agent, since }) =>
@@ -342,7 +377,7 @@ export const OPS = {
       summary: `在工作区「${workspaceName(controller, target.workspaceId ?? controller.activeWorkspace().id)}」加一个 ${kind}`,
     }),
     entry: () => ({ addPanel: true, action: { type: 'addPanel' } }),
-    run: ({ controller }, kind, target = {}) => {
+    run: ({ controller, agent }, kind, target = {}) => {
       const workspace = target.workspaceId
         ? controller.store.state.workspace.workspaces.find((item) => item.id === target.workspaceId)
         : controller.activeWorkspace()
@@ -351,9 +386,17 @@ export const OPS = {
         // PanelKind 就是 string，否定分支里 kind 被收窄成 never，这里按原样写出来。
         return {
           ok: false,
-          message: `没有面板 ${kind as string}；可用：${CATALOG_ITEMS.map((item) => item.kind).join(', ')}`,
+          message: `没有面板 ${kind as string}；可用：${[...new Set(CATALOG_ITEMS.map((item) => item.kind))].join(', ')}`,
         }
-      const widgetId = controller.addWidget(workspace.id, target.paneId ?? workspace.layout.focusedPaneId, kind)
+      const widgetId = controller.addWidget(
+        workspace.id,
+        target.paneId ?? workspace.layout.focusedPaneId,
+        kind,
+        {},
+        {
+          agent,
+        },
+      )
       return widgetId ? { ok: true, widgetId } : { ok: false, message: '格子不存在或已满' }
     },
   }),
@@ -378,11 +421,13 @@ export const OPS = {
       return { summary: `把工作区「${workspaceName(controller, id)}」换成 Agent 交的布局` }
     },
     entry: (_spec, target = {}) => ({ workspace: target.workspaceId ?? 'active', action: { type: 'setWorkspace' } }),
-    run: ({ controller }, spec, target = {}) => {
+    run: ({ controller, agent }, spec, target = {}) => {
       const parsed = parseWorkspaceSpec(spec)
       if (!parsed.ok)
         return { ok: false, message: `工作区规格不对：${parsed.problems.join('；')}`, problems: parsed.problems }
-      return controller.setWorkspaceLayout(target.workspaceId ?? controller.activeWorkspace().id, parsed.spec)
+      return controller.setWorkspaceLayout(target.workspaceId ?? controller.activeWorkspace().id, parsed.spec, {
+        agent,
+      })
     },
   }),
   exec: write<[widgetId: string, action: PanelAction], ActionResult, 'panels'>({
@@ -398,7 +443,7 @@ export const OPS = {
     },
     mark: (widgetId) => widgetId,
     entry: (widgetId, action) => ({ widgetId, action }),
-    run: ({ controller }, widgetId, action) => controller.panelAction(widgetId, action),
+    run: ({ controller, agent }, widgetId, action) => controller.panelAction(widgetId, action, { agent }),
   }),
   /** 改自选列表：新建、改名、复制、清空、删除、加减品种、挪到别的列表、排序；新建与复制的结果带新列表的 id。 */
   watchlist: write<[action: WatchlistAction], ActionResult>({
@@ -427,13 +472,13 @@ export const OPS = {
    * 人工接受后才进持仓与统计。导入的整批成交不记进操作日志，只记动作类型与结果。
    */
   ledger: {
-    status: read('tradeRead', ({ controller }) => {
+    status: read('tradeRead', PLATFORM, ({ controller }) => {
       const { status, version, formatFound, exported } = controller.ledger.store.state
       return { status, version, formatFound, exported }
     }),
     /** 整库导出成带版本的 JSON 文本。台账因格式对不上锁住时也能导。导入与重置不在这里：只给人（界面）。 */
-    export: read('tradeRead', ({ controller }) => controller.ledger.exportAll()),
-    read: read('tradeRead', ({ controller }, query: LedgerQuery) => controller.ledger.query(query)),
+    export: read('tradeRead', PLATFORM, ({ controller }) => controller.ledger.exportAll()),
+    read: read('tradeRead', PLATFORM, ({ controller }, query: LedgerQuery) => controller.ledger.query(query)),
     action: write<[action: LedgerAction], LedgerResult>({
       resource: 'ledgerWrite',
       // 成交、委托、资金流水的补录自己进待确认批次；开账户、加品种、写备注是 Agent 直接生效的，「先问」档下改走通用待确认。
@@ -445,7 +490,7 @@ export const OPS = {
   },
   /** 风险限额（决策记录 0021）：Agent 只读。设、改、删限额和确认放宽只在界面上由人做。 */
   risk: {
-    status: read('tradeRead', ({ controller }) => {
+    status: read('tradeRead', PLATFORM, ({ controller }) => {
       const views = Object.values(controller.execution.store.state.risks)
       return {
         storage: controller.execution.risk.status(),
@@ -460,16 +505,21 @@ export const OPS = {
    * 下单要人接受（界面上「待确认」）才进 Gateway。Agent 不能直接下单、改单、撤单，也不能开关交易锁。
    */
   execution: {
-    status: read('tradeRead', ({ controller }) => {
+    status: read('tradeRead', PLATFORM, ({ controller }) => {
       const { locked, pending } = controller.execution.store.state
       return { locked, pending: pending.filter((item) => item.state === 'pending').length }
     }),
     /** 订单（台账里的委托，含回放账户的挂单），和订单表看到的是同一份。 */
-    orders: read('tradeRead', ({ controller }, query: { account?: string; instrument?: string; limit?: number } = {}) =>
-      controller.ledger.query({ kind: 'orders', ...query }),
+    orders: read(
+      'tradeRead',
+      PLATFORM,
+      ({ controller }, query: { account?: string; instrument?: string; limit?: number } = {}) =>
+        controller.ledger.query({ kind: 'orders', ...query }),
     ),
     /** 持仓与浮动盈亏（回放账户有最新价才有浮动盈亏）。 */
-    positions: read('tradeRead', ({ controller }, account?: string) => controller.execution.positions(account)),
+    positions: read('tradeRead', PLATFORM, ({ controller }, account?: string) =>
+      controller.execution.positions(account),
+    ),
     /** 提交一张待确认的订单（可带止盈 takeProfit、止损 stopLoss）；note 写理由，给人看。 */
     submit: write<[request: OrderRequest, note?: string], Promise<TradingResult>>({
       resource: 'orders',

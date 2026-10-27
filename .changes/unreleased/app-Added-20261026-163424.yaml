@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Give a reason when you stop the engine, and see who intervened.** The Run Center's stop dialog now has an optional reason field; the reason travels with the stop to the engine, which records it in its intervention log, and stopping still works when you leave it blank. Locking trading from the top bar stops the engine with the reason \"交易锁\" (trading lock). A new Interventions table lists the time, action, source and reason of each intervention the engine reports, newest first; when the engine does not report them, the table says so instead of showing anything made up."
+time: 2026-10-26T16:34:24Z

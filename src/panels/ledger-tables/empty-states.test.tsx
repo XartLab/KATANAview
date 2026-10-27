@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { I18nProvider } from '@lingui/react'
+import { createStore } from '@tanstack/react-store'
+import type { ReactElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { i18n } from '../../i18n/i18n'
+import { tradingEnv, type TradingEnv } from '../../execution/test-env'
+import { AccountsBody } from '../accounts/AccountsBody'
+import { JournalBody } from '../journal/JournalBody'
+import { PanelHostContext, type PanelHost, type Prefs } from '../kit/host'
+import { resolveSettings } from '../kit/config'
+import type { PanelContext } from '../kit/types'
+import { LossLimitsBody } from '../loss-limits/LossLimitsBody'
+import { OrdersBody } from '../orders/OrdersBody'
+import { PositionsBody } from '../positions/PositionsBody'
+import { RebalanceBody } from '../rebalance/RebalanceBody'
+import { RiskBoardBody } from '../risk-board/RiskBoardBody'
+import { specFor } from '../registry'
+import { TradesBody } from '../trades/TradesBody'
+
+// 台账面板的空态（#1076）：没有账户时只有账户面板放补录 / 导入入口，其余面板写一行提示、不放按钮；
+// 有账户但没有数据时各写各的。渲染成字符串，点击在 e2e 里测。
+
+vi.mock('./use-ledger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./use-ledger')>()),
+  usePrices: () => new Map<string, string>(),
+}))
+
+// 实时行情与品种目录的订阅（useSyncExternalStore，没有服务端快照）在这里用不上：测试里没有数据源
+vi.mock('../../connections/data-sources', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../connections/data-sources')>()),
+  useDirectory: () => null,
+  useLiveQuotes: () => new Map(),
+}))
+
+const envs: TradingEnv[] = []
+afterEach(() => {
+  for (const env of envs.splice(0)) env.dispose()
+})
+
+async function mount(kind: Parameters<typeof specFor>[0], body: (ctx: PanelContext) => ReactElement, account: boolean) {
+  const env = await tradingEnv({ now: () => Date.now() })
+  envs.push(env)
+  if (account) await env.openReplay({ name: '回放A', initialCash: '10000' })
+  const host = {
+    store: createStore({ prefs: { connections: [], targets: [] } as unknown as Prefs, workspace: { workspaces: [] } }),
+    ledger: env.ledger,
+    execution: env.client,
+    riskAction: env.client.risk.action,
+    showPanel: () => ({ ok: true }),
+  } as unknown as PanelHost
+  const ctx = {
+    spec: specFor(kind),
+    settings: resolveSettings(specFor(kind)!, {}),
+    instance: { config: {} },
+    dispatch: () => ({ ok: true }),
+    openPanelDialog: () => {},
+  } as unknown as PanelContext
+  return renderToStaticMarkup(
+    <I18nProvider i18n={i18n}>
+      <PanelHostContext value={host}>{body(ctx)}</PanelHostContext>
+    </I18nProvider>,
+  )
+}
+
+const NO_ACCOUNT = '还没有账户'
+const HINT = '还没有账户，先在账户面板补录成交或导入 CSV'
+
+const OTHERS = [
+  ['positions', (ctx: PanelContext) => <PositionsBody ctx={ctx} />, '现在没有持仓'],
+  ['orders', (ctx: PanelContext) => <OrdersBody ctx={ctx} />, '还没有订单'],
+  ['trades', (ctx: PanelContext) => <TradesBody ctx={ctx} />, '还没有成交'],
+  ['journal', (ctx: PanelContext) => <JournalBody ctx={ctx} />, '还没有平仓的成交'],
+  ['rebalanceDesk', (ctx: PanelContext) => <RebalanceBody ctx={ctx} />, '还没有目标组合'],
+  ['riskBoard', (ctx: PanelContext) => <RiskBoardBody ctx={ctx} />, '还没有限额'],
+  ['riskManager', (ctx: PanelContext) => <LossLimitsBody ctx={ctx} />, '这个账户还没有限额'],
+] as const
+
+describe('台账面板的空态：没有账户', () => {
+  it('账户面板：写「还没有账户」，给补录成交和导入 CSV 两个入口', async () => {
+    const html = await mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, false)
+    expect(html).toContain(NO_ACCOUNT)
+    expect(html).toContain('补录成交…')
+    expect(html).toContain('导入 CSV…')
+  })
+
+  it.each(OTHERS)('%s：只写一行提示，指到账户面板，不放按钮', async (kind, body) => {
+    const html = await mount(kind, body, false)
+    expect(html).toContain(HINT)
+    // 面板自己的工具条可以有按钮（风险管理的「触发历史」），空态那一块里没有
+    const state = html.match(/<div class="kc-panel-state"[\s\S]*?<\/div>/)?.[0] ?? ''
+    expect(state).toContain(HINT)
+    expect(state).not.toContain('<button')
+    expect(html).not.toContain('补录成交…')
+    expect(html).not.toContain('导入 CSV…')
+  })
+})
+
+describe('台账面板的空态：有账户但没有数据', () => {
+  it.each(OTHERS)('%s：各写各的，不再说「还没有账户」', async (kind, body, text) => {
+    const html = await mount(kind, body, true)
+    expect(html).toContain(text)
+    expect(html).not.toContain(NO_ACCOUNT)
+  })
+
+  it('账户面板：有账户就是表，没有空态', async () => {
+    const html = await mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, true)
+    expect(html).not.toContain(NO_ACCOUNT)
+    expect(html).toContain('回放A')
+  })
+})

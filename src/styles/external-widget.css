@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 外部小组件（#727，决策记录 0040）：头上常驻一行来源，下面是 TradingView 的 iframe，填满格子。 */
+.kc-xwidget {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-100);
+}
+.kc-xwidget-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-xwidget-source {
+  color: var(--signal-amber);
+}
+.kc-xwidget-name {
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+}
+.kc-xwidget-host {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.kc-xwidget-host .tradingview-widget-container {
+  width: 100%;
+  height: 100%;
+}
+.kc-xwidget-host iframe {
+  display: block;
+  border: 0;
+}

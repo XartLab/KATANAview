@@ -74,6 +74,13 @@ describe('数据源卡片的状态', () => {
       tone: 'warn',
       status: '已开启，本机服务没连上',
     })
+    // 本机链路好好的、服务到交易所的行情断了（#744 的 Codex 审查）：照样不写「已连接」。
+    expect(describeSourceCard(source('a', { offline: 'OKX 行情连接断开，正在重连' }), true, UP, LINK_UP)).toMatchObject(
+      {
+        tone: 'warn',
+        status: '已开启，OKX 行情连接断开，正在重连',
+      },
+    )
     expect(describeSourceCard(source('a'), true, UP, { status: 'retrying', message: '连不上本机服务' })).toMatchObject({
       tone: 'warn',
       status: '已开启，行情通道断开了，正在重连',

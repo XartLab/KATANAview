@@ -50,6 +50,23 @@ describe('transform 与 field 经 A2UI 求值', () => {
     ])
   })
 
+  it('输入表是停住的：变换出的表带着同一份 stale', async () => {
+    const { context } = surfaceWith({})
+    const stale = { at: 1_000, reason: '上游格式变了' }
+    const input = { rows: [{ last: 2 }], fields: [], stale }
+    const table = await resolve<Table & { stale?: unknown }>(context, {
+      call: 'transform',
+      args: { input, steps: [{ calculate: 'datum.last * 2', as: 'y' }] },
+    })
+    expect(table.rows).toEqual([{ last: 2, y: 4 }])
+    expect(table.stale).toEqual(stale)
+    const fresh = await resolve<Table & { stale?: unknown }>(context, {
+      call: 'transform',
+      args: { input: { rows: [{ last: 2 }], fields: [] }, steps: [] },
+    })
+    expect(fresh.stale).toBeUndefined()
+  })
+
   it('field 也能取文字（结论句里写品种名用）', async () => {
     const { context } = surfaceWith({})
     const table = {

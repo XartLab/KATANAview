@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Choose how alert toasts appear.** Settings › Alerts now has three more options: how many seconds a toast stays on screen (3–60, while auto-hide is on), how many toasts can show at once (1–10; when a new one arrives the oldest hides first, and the alert log still keeps every trigger), and which corner they appear in (bottom right, bottom left, top right or top left). The choices follow your account across workspaces and tabs."
+time: 2026-10-26T20:35:00Z

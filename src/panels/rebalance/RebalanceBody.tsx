@@ -13,7 +13,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { TARGET_MODES, type TargetMode, type TargetPortfolio } from '../kit/targets'
 import type { PanelContext } from '../kit/types'
-import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
 import { buildRebalance, specFromDirectory, tradeRules, type Rebalance, type RebalanceSummary } from './rebalance'
@@ -163,7 +163,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
   return (
     <LedgerFrame ctx={ctx}>
       {input.accounts.length === 0 ? (
-        <NoAccounts ctx={ctx} />
+        <NoAccountsHint />
       ) : !target || !result || !view ? (
         <PanelState
           title="还没有目标组合"

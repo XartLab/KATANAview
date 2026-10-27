@@ -354,9 +354,10 @@ module.exports = {
       name: 'app-analysis-below-panels',
       severity: 'error',
       comment:
-        'analysis（分析组件的目录、平台函数与渲染，决策记录 0011）只依赖 ui、styles、connections 与包；面板用它，它不知道面板、工作区、Agent、外壳。',
+        'analysis（分析组件的目录、平台函数与渲染，决策记录 0011）只依赖 ui、styles、connections、最底层的 logging 与包；面板用它，它不知道面板、工作区、Agent、外壳。' +
+        'logging 照 app-logging-is-base「谁都能往里写」：脚本 Worker 建在 analysis 里，它的异常要记进日志（#748）。',
       from: { path: '^src/analysis/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!analysis/|ui/|styles/|connections/|time/|i18n/)' },
+      to: { path: '^src/(?!analysis/|ui/|styles/|connections/|time/|i18n/|logging/)' },
     },
     {
       name: 'app-panels-below-workspace',
