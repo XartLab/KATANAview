@@ -13,7 +13,7 @@ export type GateKind = 'checking' | 'connected' | 'disconnected' | 'unregistered
 
 export type GateView = {
   kind: GateKind
-  /** 锦鲤池演的状态：断开受惊；未登记、没有服务、版本不符都不是故障，平常游。 */
+  /** 锦鲤池演的状态：断开沉底聚拢；未登记、没有服务、版本不符都不是故障，平常游。 */
   mood: PondMood
   led: LedState
   /** 状态灯旁的一句话，也是灯的读屏文字。 */

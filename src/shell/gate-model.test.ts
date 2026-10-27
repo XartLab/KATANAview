@@ -26,7 +26,7 @@ describe('开屏页：本机服务状态 → 面板怎么写、鱼演哪一出',
     expect(view.retry).toBe(false)
   })
 
-  it('中途断了：「本机服务断了」加原因，给重试与怎么再起服务，鱼受惊', () => {
+  it('中途断了：「本机服务断了」加原因，给重试与怎么再起服务，鱼沉底聚拢', () => {
     const state: LocalServiceState = { status: 'disconnected', message: '本机服务已退出', wasConnected: true }
     const view = describeGate(state, { status: 'idle' }, null)
     expect(view).toMatchObject({ kind: 'disconnected', mood: 'disconnected', led: 'danger', title: '本机服务断了' })
@@ -36,7 +36,7 @@ describe('开屏页：本机服务状态 → 面板怎么写、鱼演哪一出',
     expect(view.readout).toBeNull()
   })
 
-  it('从没连上过：同样受惊，但说「连不上」、灯是黄的', () => {
+  it('从没连上过：同样沉底聚拢，但说「连不上」、灯是黄的', () => {
     const state: LocalServiceState = { status: 'disconnected', message: '连不上本机服务', wasConnected: false }
     expect(describeGate(state, { status: 'idle' }, null)).toMatchObject({
       kind: 'disconnected',
