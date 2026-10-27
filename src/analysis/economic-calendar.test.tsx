@@ -245,6 +245,9 @@ describe('经济日历的取数窗口（#1202）：服务按 UTC 日取，表按
     const target = (table as unknown as { rows: unknown }).rows
     expect((await rowsNow(context, target, (count) => count > 0)).rows).toHaveLength(1)
     const subscription = context.subscribeDynamicValue<unknown>(target, () => {})
+    // 订阅一建就先等它按 UTC 取完，再换时区：否则取数排在微任务里，会直接读到新时区，测不到「换了重取」。
+    await settle()
+    expect(tableData(subscription.value).rows).toHaveLength(1)
     setDisplayZone('Asia/Shanghai')
     let count = 0
     for (let waited = 0; waited < 2000 && count < 2; waited += 20) {
