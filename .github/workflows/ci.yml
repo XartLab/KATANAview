@@ -52,6 +52,8 @@ jobs:
       # 算不出来时输出为空，浏览器测试按改了界面跑。
       - name: Which parts changed
         id: scopes
+        # 这一步失败不该让 DCO 显示红（看起来像签名有问题）；失败时输出为空，浏览器测试照跑。
+        continue-on-error: true
         shell: bash
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
