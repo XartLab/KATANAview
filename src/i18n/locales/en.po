@@ -135,6 +135,10 @@ msgstr "{0} (not connected)"
 msgid "{0}设置"
 msgstr "{0} settings"
 
+#: src/ui/AgentMark.tsx
+msgid "{agent} 做的或最后改的（{when}），还没人核对"
+msgstr "Made or last changed by {agent} ({when}); nobody has checked it yet"
+
 #: src/panels/tape/tape-summary.ts
 msgid "{at} {side} {cost}，量 {amount}"
 msgstr "{at} {side} {cost}, size {amount}"
@@ -630,6 +634,10 @@ msgstr "9 rows"
 msgid "A 股"
 msgstr "China A-shares"
 
+#: src/ui/AgentMark.tsx
+msgid "Agent · 未核对"
+msgstr "Agent · unchecked"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace"
@@ -641,6 +649,10 @@ msgstr "External text quoted by the agent. It is not platform data and has not b
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "Agent 往收件箱写的报告会出现在这里。"
 msgstr "Reports the agent writes to its inbox show up here."
+
+#: src/ui/AgentMark.tsx
+msgid "Agent 生成 · 未核对"
+msgstr "Made by an agent · unchecked"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -3444,6 +3456,10 @@ msgstr "Yes"
 msgid "未保存的方案"
 msgstr "Unsaved screen"
 
+#: src/ui/AgentMark.tsx
+msgid "未核对"
+msgstr "Unchecked"
+
 #: src/panels/chart/symbol-info.ts
 msgid "未知"
 msgstr "Unknown"
@@ -3556,6 +3572,10 @@ msgstr "Nano"
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、周期、设置和面板，回车执行。"
 msgstr "Find drawing tools, indicators, commands, intervals, settings and panels; press Enter to run."
+
+#: src/ui/AgentMark.tsx
+msgid "标为已核对"
+msgstr "Mark as checked"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "标准差"
@@ -5285,6 +5305,10 @@ msgstr "This instrument has no market data source: connect the data source for i
 msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
 msgstr "This symbol's code, exchange, min tick, sessions and data source."
 
+#: src/ui/AgentMark.tsx
+msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
+msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has checked it yet. Look over its parameters and the lines it draws, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "There's no chart in this workspace yet. Open a chart first."
@@ -5310,6 +5334,10 @@ msgstr "No matching events in this range"
 #: src/workspace/PanelBoundary.tsx
 msgid "这个面板出错了"
 msgstr "This panel hit an error"
+
+#: src/ui/AgentMark.tsx
+msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
+msgstr "Agent {agent} made or last changed this panel at {when}, and nobody has checked it yet. Look over its definition and the numbers it computes, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
 
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"

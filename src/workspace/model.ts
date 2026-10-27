@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
-import { emptyConfig, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
+import { emptyConfig, isAgentMark, isLayer, MAX_DRAWINGS_BYTES } from '../panels/kit/config'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import type { Drawing } from '@katanaview/chart'
 import { drawingScopeIds } from '../panels/kit/drawing-scope'
@@ -861,7 +861,8 @@ export function findWidget(
   return null
 }
 
-function mapWidgets(
+/** 改一个工作区（null 是所有工作区）里的面板：change 原样返回的不算改，没改的工作区、格子保持原来的对象。 */
+export function mapWidgets(
   state: WorkspaceState,
   workspaceId: string | null,
   change: (widget: PanelInstance) => PanelInstance,
@@ -1059,7 +1060,8 @@ function isInstance(value: unknown): value is PanelInstance {
         (widget.dockWidth as number) >= DOCK_WIDTH_MIN &&
         (widget.dockWidth as number) <= DOCK_WIDTH_MAX)) &&
     isConfig(widget.config) &&
-    (widget.drawings === undefined || isDrawingStore(widget.drawings))
+    (widget.drawings === undefined || isDrawingStore(widget.drawings)) &&
+    isAgentMark(widget)
   )
 }
 

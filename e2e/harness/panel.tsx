@@ -586,6 +586,8 @@ const host: PanelHost = {
     store.setState((state) => ({ ...state, prefs: { ...state.prefs, alerts: book } }))
     return result
   },
+  // 「Agent · 未核对」（#712）在完整界面里测（agent-verify.spec.ts）；测试台的面板不带 Agent 标记。
+  verifyAgentWork: () => ({ ok: false, message: '测试台没有 Agent 标记' }),
   // 测试台只认图层的开关与删除（告警面板、对象树面板发这个）。
   panelAction: (widgetId, action) => {
     if (action.type === 'replaySession') {

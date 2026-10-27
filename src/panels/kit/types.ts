@@ -29,6 +29,8 @@ type FieldBase = {
   needs?: 'adjust'
   /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
   pref?: 'oneTap'
+  /** 这一项的值是写的人自己写的一份定义（分析工具的定义）：Agent 写了它，面板就算 Agent 做的，带「Agent · 未核对」（#712）。 */
+  authored?: true
   /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。目前数字项与开关项认。 */
   disabledWhen?: (settings: Readonly<Record<string, SettingValue>>) => boolean
 }
@@ -103,7 +105,15 @@ export type Layer = {
   collapsed?: boolean
   params?: LayerParams
   script?: string
-}
+} & AgentMark
+
+/**
+ * 由 Agent 做的东西（#712）：面板、图层、分析工具的定义带上是哪个 Agent、什么时候做或最后改的。
+ * 只由控制器在 Agent 的写入里填（Agent 自己交的值不认）；verified 只有人在界面上点「标为已核对」才变 true，Agent 再改就回到 false。
+ */
+export type AgentOrigin = { kind: 'agent'; agent: string; at: string }
+/** 人做的没有这两项；Agent 做的两项都有。 */
+export type AgentMark = { origin?: AgentOrigin; verified?: boolean }
 
 /** 存进工作区的面板配置：设置只存与默认值不同的项。 */
 export type PanelConfig = {
@@ -138,7 +148,7 @@ export type PanelInstance = {
   dockWidth?: number
   /** 图上的绘图，按品种存（照 TradingView 布局里按品种存画图，#694）：换品种换成那个品种的，换回来还在。没画过没有这一项。 */
   drawings?: Record<string, readonly Drawing[]>
-}
+} & AgentMark
 
 /** UI 与 Agent 共用的唯一修改通道。 */
 export type PanelAction =

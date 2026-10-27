@@ -352,6 +352,9 @@ export function WorkspaceCanvas({
       },
       onCloseOthers: () => controller.closeOtherPanes(workspace.id, id),
       onCloseAll: () => controller.closeAllPanes(workspace.id, id),
+      onVerify: () => {
+        if (widget) controller.verifyAgentWork(widget.id)
+      },
     }
     const frame = {
       widgets: pane.widgets,

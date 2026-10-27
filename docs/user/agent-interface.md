@@ -25,6 +25,12 @@ k.describe()
   返回 `{ ok: true, status: 'trial', message }`（`addPanel` 另带 `widgetId`，`setWorkspace` 另带 `ids`），但不存进工作区。人在顶上的提示条点「接受」才存；
   点「还原」、切走工作区或关掉窗口，就回到试穿前。试穿没结束时同一个 Agent 再改，叠进这一次。改的不是当前工作区、牵涉所有工作区
   （共用模板簿的操作），或者另一个 Agent 正在试穿，照旧进待确认。
+- **Agent 做的东西常驻「Agent · 未核对」**（#712）：经 `addPanel`、`setWorkspace` 加的面板，经 `exec` 加的图层（`addLayer`），
+  经 `exec` 写了分析工具定义（分析组件的 `definition` 设置）的面板，在工作区存档里带 `origin: { kind: 'agent', agent, at }`（`agent` 是授权键 `kind:name`，
+  `at` 是 ISO 时刻）和 `verified: false`；面板标题栏、图表图例上显示一枚「Agent · 未核对」。这两项只由控制器按你的身份填，你在动作或规格里交的
+  `origin` / `verified` 一律不认。只有人在界面上点开标记、点「标为已核对」才把 `verified` 设为 `true`，接口里没有这个调用（`exec` 交 `{ type: 'verify' }` 返回 `ok: false`）。
+  之后你再改这个面板或图层（不管人核对过没有），它回到未核对、`at` 换成这一次。你改人做的面板的别的东西（换品种、调列宽）、改人加的图层不打标记。
+  `describe()` 与 `widget()` 里面板的 `origin`、`verified`（人做的是 `null`）和图层上的同名两项读得到。
 - 下面各调用的权限归属见 [Agent 权限](agent-permissions.md#每个调用要哪项权限)。
 
 ## 读

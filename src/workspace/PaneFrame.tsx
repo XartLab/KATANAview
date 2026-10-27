@@ -8,6 +8,7 @@ import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import type { PanelInstance, Settings } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
 import { CatalogItems } from '../panels/CatalogItems'
+import { AgentMark } from '../ui/AgentMark'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
@@ -58,6 +59,8 @@ export type PaneFrameActions = {
   onOpen: (newWindow: boolean) => void
   onCloseOthers: () => void
   onCloseAll: () => void
+  /** 人点「标为已核对」：当前面板上的「Agent · 未核对」（#712）。 */
+  onVerify: () => void
 }
 
 export function PaneFrame({
@@ -145,6 +148,9 @@ export function PaneFrame({
           {widget && <h2 className={toolbar && !widget.title ? 'kc-visually-hidden' : 'kc-pane-title'}>{title}</h2>}
           {toolbar}
           {trial && <TrialMark />}
+          {widget?.origin && widget.verified === false && (
+            <AgentMark agent={widget.origin.agent} at={widget.origin.at} what="panel" onVerify={actions.onVerify} />
+          )}
           <div className="kc-pane-actions">
             <IconButton label={maximized ? '还原' : '最大化'} onClick={actions.onMaximize} disabled={!canMaximize}>
               {maximized ? <Minimize2 /> : <Maximize2 />}

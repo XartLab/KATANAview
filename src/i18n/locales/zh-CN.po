@@ -135,6 +135,10 @@ msgstr "{0}（没连上）"
 msgid "{0}设置"
 msgstr "{0}设置"
 
+#: src/ui/AgentMark.tsx
+msgid "{agent} 做的或最后改的（{when}），还没人核对"
+msgstr "{agent} 做的或最后改的（{when}），还没人核对"
+
 #: src/panels/tape/tape-summary.ts
 msgid "{at} {side} {cost}，量 {amount}"
 msgstr "{at} {side} {cost}，量 {amount}"
@@ -630,6 +634,10 @@ msgstr "9 行"
 msgid "A 股"
 msgstr "A 股"
 
+#: src/ui/AgentMark.tsx
+msgid "Agent · 未核对"
+msgstr "Agent · 未核对"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
@@ -641,6 +649,10 @@ msgstr "Agent 引的外部文字，不是平台数据，没有核对过。"
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "Agent 往收件箱写的报告会出现在这里。"
 msgstr "Agent 往收件箱写的报告会出现在这里。"
+
+#: src/ui/AgentMark.tsx
+msgid "Agent 生成 · 未核对"
+msgstr "Agent 生成 · 未核对"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -3444,6 +3456,10 @@ msgstr "有"
 msgid "未保存的方案"
 msgstr "未保存的方案"
 
+#: src/ui/AgentMark.tsx
+msgid "未核对"
+msgstr "未核对"
+
 #: src/panels/chart/symbol-info.ts
 msgid "未知"
 msgstr "未知"
@@ -3556,6 +3572,10 @@ msgstr "极微"
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、周期、设置和面板，回车执行。"
 msgstr "查画图工具、指标、命令、周期、设置和面板，回车执行。"
+
+#: src/ui/AgentMark.tsx
+msgid "标为已核对"
+msgstr "标为已核对"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "标准差"
@@ -5285,6 +5305,10 @@ msgstr "这个品种没有行情源：连上它所在交易所的数据源才能
 msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
 msgstr "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
 
+#: src/ui/AgentMark.tsx
+msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
+msgstr "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "这个工作区里还没有图表，先开一张图再加。"
@@ -5310,6 +5334,10 @@ msgstr "这个范围里没有符合条件的事件"
 #: src/workspace/PanelBoundary.tsx
 msgid "这个面板出错了"
 msgstr "这个面板出错了"
+
+#: src/ui/AgentMark.tsx
+msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
+msgstr "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"

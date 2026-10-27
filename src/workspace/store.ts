@@ -91,7 +91,7 @@ import type {
   Settings,
   TemplateLibrary,
 } from '../panels/kit/types'
-import { specFor } from '../panels/registry'
+import { panelName, specFor } from '../panels/registry'
 import {
   activeWorkspace,
   addPaneWidget,
@@ -145,6 +145,7 @@ import { presetCount, type LayoutPresetId } from './split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
+import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
@@ -668,7 +669,22 @@ export function createConsoleController(
     return id
   }
 
-  /** UI 与 Agent 共用：对一个面板实例做任何修改都只走这里。 */
+  /**
+   * Agent 的写入（#712）：照常执行，成功了再比较写入前后这个工作区，给 Agent 做的面板、图层、分析工具打上「Agent · 未核对」
+   * （规则见 agent-origin.ts）。by 只由 agent/ops.ts 按 gate.ts 给的授权键传，界面的写入不带，原样执行。
+   */
+  const asAgent = <R extends { ok: boolean }>(
+    by: AgentWriter | undefined,
+    workspaceId: string | undefined,
+    run: () => R,
+  ): R => {
+    if (!by || !workspaceId) return run()
+    const before = store.state.workspace
+    const result = run()
+    if (result.ok) update((current) => markAgentWrites(before, current, workspaceId, agentOrigin(by)))
+    return result
+  }
+
   // 撤销与重做（#696，做法见 undo.ts）：每个面板一份历史，记在这里；动作改成了才记，换品种、周期不记。
   const histories = new Map<string, History>()
   const setHistory = (widgetId: string, history: History) => {
@@ -718,7 +734,8 @@ export function createConsoleController(
     return ok()
   }
 
-  const panelAction = (widgetId: string, action: PanelAction): ActionResult => {
+  /** 面板动作本体：撤销与重做在这里走历史，其余动作照常执行、改成了就记一笔撤销（#696）。 */
+  const recordedPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     if (action.type === 'undo' || action.type === 'redo') {
       const found = findWidget(store.state.workspace, widgetId)
       if (!found) return fail('面板不存在')
@@ -736,6 +753,13 @@ export function createConsoleController(
       setHistory(widgetId, record(histories.get(widgetId) ?? EMPTY_HISTORY, recorded.entry, recorded.key, Date.now()))
     return result
   }
+
+  /**
+   * UI 与 Agent 共用：对一个面板实例做任何修改都只走这里。Agent 经 window.katana 调进来时 by 是它的授权键（#712 的标记靠它）。
+   * 「标为已核对」不是面板动作：Agent 的 exec 能交任何 PanelAction，所以它是单独的 verifyAgentWork，只给界面。
+   */
+  const panelAction = (widgetId: string, action: PanelAction, by?: AgentWriter): ActionResult =>
+    asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () => recordedPanelAction(widgetId, action))
 
   const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
@@ -964,6 +988,9 @@ export function createConsoleController(
         })
         return ok(outcome.message)
       }
+      default:
+        // Agent 交来的动作只在运行时才知道是什么（例：它以为有「标为已核对」）：不认的类型照实拒绝。
+        return fail(`没有面板动作 ${String((action as { type?: unknown }).type)}`)
     }
   }
 
@@ -1083,6 +1110,31 @@ export function createConsoleController(
     for (const other of locks.held()) if (other !== id) locks.release(other)
     update((current) => selectWorkspace(current, id))
     return true
+  }
+
+  /** 按工作区规格把整个工作区换掉（setWorkspaceLayout 的本体）。 */
+  const buildWorkspace = (workspaceId: string, spec: WorkspaceSpec): { ok: true; ids: string[] } => {
+    const layout = buildLayout(spec, newInstance)
+    update((current) => ({
+      ...current,
+      workspaces: current.workspaces.map((workspace) =>
+        workspace.id === workspaceId
+          ? {
+              ...workspace,
+              layout,
+              ...(spec.name ? { name: spec.name.trim() } : {}),
+              sync: { ...workspace.sync, ...spec.sync },
+            }
+          : workspace,
+      ),
+    }))
+    const ids = layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
+    // 开着设置栏的那个面板没了，设置栏跟着关。
+    const dock = store.state.settingsDock
+    if (dock && findWidget(store.state.workspace, dock.widgetId) === null)
+      store.setState((current) => ({ ...current, settingsDock: null }))
+    log.info('workspace', `按规格搭好工作区：${workspaceName(workspaceId)}，${layout.panes.length} 格`)
+    return { ok: true, ids }
   }
 
   return {
@@ -1446,36 +1498,52 @@ export function createConsoleController(
      * 按工作区规格把整个工作区换掉（#659）：分割树、每格的面板、联动组，可带名字与联动同步项。规格要先经 parseWorkspaceSpec 校验。
      * 返回新面板的 id。
      */
-    setWorkspaceLayout: (workspaceId: string, spec: WorkspaceSpec): { ok: true; ids: string[] } | ActionResult => {
+    setWorkspaceLayout: (
+      workspaceId: string,
+      spec: WorkspaceSpec,
+      by?: AgentWriter,
+    ): { ok: true; ids: string[] } | ActionResult => {
       if (!hasWorkspace(workspaceId)) return fail('工作区不存在')
-      const layout = buildLayout(spec, newInstance)
-      update((current) => ({
-        ...current,
-        workspaces: current.workspaces.map((workspace) =>
-          workspace.id === workspaceId
-            ? {
-                ...workspace,
-                layout,
-                ...(spec.name ? { name: spec.name.trim() } : {}),
-                sync: { ...workspace.sync, ...spec.sync },
-              }
-            : workspace,
-        ),
-      }))
-      const ids = layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id))
-      // 开着设置栏的那个面板没了，设置栏跟着关。
-      const dock = store.state.settingsDock
-      if (dock && findWidget(store.state.workspace, dock.widgetId) === null)
-        store.setState((current) => ({ ...current, settingsDock: null }))
-      log.info('workspace', `按规格搭好工作区：${workspaceName(workspaceId)}，${layout.panes.length} 格`)
-      return { ok: true, ids }
+      return asAgent(by, workspaceId, () => buildWorkspace(workspaceId, spec))
     },
     /** settings 是新面板的初始设置（目录里的内置分析工具入口用它设好工具）；有一项不合法就不加。 */
-    addWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind, settings: Settings = {}): string | null => {
+    addWidget: (
+      workspaceId: string,
+      paneId: PaneId,
+      kind: PanelKind,
+      settings: Settings = {},
+      by?: AgentWriter,
+    ): string | null => {
       if (!isPanelKind(kind)) return null
       const instance = newInstanceWith(kind, settings)
       if (!instance) return null
-      return update((current) => addPaneWidget(current, workspaceId, paneId, instance)) ? instance.id : null
+      const added = asAgent(by, workspaceId, () => ({
+        ok: update((current) => addPaneWidget(current, workspaceId, paneId, instance)),
+      }))
+      return added.ok ? instance.id : null
+    },
+    /**
+     * 人在界面上点「标为已核对」（#712）：面板（layerId 不给）或它的一个图层，Agent 做的、还没核对的才变。
+     * 只给界面：不是面板动作，Agent 的操作表（agent/ops.ts）里没有它（结构测试 single-gate.test.ts 钉死）。Agent 再改就回到未核对。
+     */
+    verifyAgentWork: (widgetId: string, layerId?: string): ActionResult => {
+      const found = findWidget(store.state.workspace, widgetId)
+      if (!found) return fail('面板不存在')
+      const changed = update((current) =>
+        updateWidget(current, widgetId, (widget) => {
+          if (layerId === undefined) return verifyMark(widget)
+          const layers = widget.config.layers.map((layer) => (layer.id === layerId ? verifyMark(layer) : layer))
+          return layers.every((layer, index) => layer === widget.config.layers[index])
+            ? widget
+            : { ...widget, config: { ...widget.config, layers } }
+        }),
+      )
+      if (!changed) return fail('没有要核对的 Agent 标记')
+      log.info(
+        'agent',
+        `人核对了 Agent 做的${layerId === undefined ? '面板' : '图层'}：${found.widget.title ?? panelName(found.widget.kind)}`,
+      )
+      return ok()
     },
     /**
      * 在交易日志里打开某个账户的记录（回放交易结束弹窗的「在交易日志里打开」）：当前工作区已有交易日志就切过去，没有就新开一个；

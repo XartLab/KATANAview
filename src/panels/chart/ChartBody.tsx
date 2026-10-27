@@ -47,6 +47,7 @@ import { sourceFor } from '../../connections/sources'
 import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
+import { AgentMark } from '../../ui/AgentMark'
 import { askAgent } from '../kit/ask-agent'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
@@ -548,6 +549,20 @@ const ownPane = (layer: Layer) => {
 }
 
 /** 图例行悬停出的三个按钮：设置、显示 / 隐藏、移除。 */
+/** Agent 加的或改过的图层（#712）：名字后面一枚「Agent · 未核对」，人点「标为已核对」才消失（只有界面能点，Agent 的接口里没有）。 */
+function LayerAgentMark({ ctx, layer }: { ctx: PanelContext; layer: Layer }) {
+  const host = usePanelHost()
+  if (!layer.origin || layer.verified !== false) return null
+  return (
+    <AgentMark
+      agent={layer.origin.agent}
+      at={layer.origin.at}
+      what="layer"
+      onVerify={() => host.verifyAgentWork(ctx.instance.id, layer.id)}
+    />
+  )
+}
+
 function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Layer; settings: string }) {
   return (
     <span className="kc-legend-actions">
@@ -606,6 +621,7 @@ function CompareRow({
   return (
     <div className={`kc-legend-row is-compare${layer.hidden ? ' is-hidden' : ''}`}>
       <b style={{ color }}>{ref.code}</b>
+      <LayerAgentMark ctx={ctx} layer={layer} />
       {ref.venue && (
         <span className="kc-legend-mark" title={ref.venue.name}>
           <VenueLogo venue={ref.venue} size={14} />
@@ -673,6 +689,7 @@ function LayerRow({
       <span title={indicatorDef(layer.ref)?.name}>
         {layerTitle(layer, { name: items.indicatorTitle, args: items.indicatorArgs })}
       </span>
+      <LayerAgentMark ctx={ctx} layer={layer} />
       {values && <LegendValues>{values}</LegendValues>}
       <LayerActions ctx={ctx} layer={layer} settings="指标设置" />
     </div>
