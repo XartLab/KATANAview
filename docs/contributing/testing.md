@@ -16,14 +16,14 @@
   纯逻辑的单测直接调 `@katanaview/market/sim` 的纯函数（`createSimFeed`、`loadSimDirectory`，时钟可注入）；
   要经「数据源」这一层的单测（解析品种、回放、告警监视……）用 `src/connections/test-service.ts`：它用 `@katanaview/market/wire` 的内存传输把一个服务端和前端的链路接起来，
   数据源清单来自 sim 包的纯函数，全局的服务数据源单例用 `vi.mock('../connections/service-sources', …)` 换成接在这条链路上的实例（例：`src/workspace/store.test.ts`）。
-  不要再起一套进程内的假 Datafeed。面板的浏览器测试一律经本机服务的测试车道收行情（下面「面板的截图对比」）。
+  不要再起一套进程内的假 Datafeed。面板的浏览器测试一律经本机服务的测试车道收行情（下面「面板的浏览器测试」）。
   图表包自己的浏览器测试仍用它录下的 K 线（见图表的测试）。
 - **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`pnpm dev:all` 起界面和本机服务，打开它打印的界面地址，
-  连上「模拟行情」、选品种、看图；`build` + `vp preview` 的页面连不上服务，见下），看过截图、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
+  连上「模拟行情」、选品种、看图；`build` + `vp preview` 的页面连不上服务，见下），看过截图（给自己看的，不进仓库）、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
 
-## 面板的截图对比
+## 面板的浏览器测试
 
-画在画布上的面板（磁带、所有价格……）在 `e2e/` 里做截图对比（Playwright，`pnpm test:e2e` 跟图表包的一起跑，没有路径参数时参数原样交给两套配置，见下面「分片」）：
+画在画布上的面板（磁带、所有价格……）在 `e2e/` 里读画布像素断言（Playwright，`pnpm test:e2e` 跟图表包的一起跑，没有路径参数时参数原样交给两套配置，见下面「分片」）：
 
 - 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
   （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间。
@@ -32,10 +32,10 @@
   把服务的地址和车道的 token 放进页面的 `window.katanaDiscover`，测试台的连接是 `service:sim`，健康检查、换票据、WebSocket 都是真的；`openPanel` 等链路连上、数据源清单到了才返回。
   **拨时间用 `setTime(page, t)`（`e2e/support.ts`）**，不要直接 `page.clock.setFixedTime`：它先拨服务这条车道的时钟（等该推的帧写出去才返回），再拨浏览器的 `Date.now()`
   （告警的创建时间、回放的墙钟对齐读的是浏览器的）。`connect: false` 不建车道、不接行情（测试台的 `connect=off`）。
-  截图基线在 PR3 换车道时没变，因为车道的数据和当时进程内的模拟行情逐项相等；进程内那套在 PR5 删了，现在车道就是唯一的来源。
+  进程内的模拟行情在 PR5 删了，现在车道就是唯一的来源。
 - `e2e/support.ts` 的 `openPanel(page, { kind, symbol, settings, columns, layers, connect, time })` 固定时间（默认 `FIXED_TIME`，要别的时刻传 `time`）后打开测试台；
   要让时间往前走（例：冻结后有新成交），再调一次 `setTime(page, t)`；
-  `expectPanel(page, 名字)` 等字体到齐、重画一遍再截图。浏览器时区固定 UTC，测试台的全局显示时区也固定在 UTC（`openPanel` 的 `displayZone` 改它，页面里用 `window.panelHarness.setDisplayZone`），时间列才不随机器变；要测别的时区就传 `displayZone: 'Asia/Shanghai'`。
+  读像素前先 `await page.evaluate(() => window.panelHarness.settle())` 等字体到齐、重画一遍。浏览器时区固定 UTC，测试台的全局显示时区也固定在 UTC（`openPanel` 的 `displayZone` 改它，页面里用 `window.panelHarness.setDisplayZone`），时间列才不随机器变；要测别的时区就传 `displayZone: 'Asia/Shanghai'`。
   要让模拟数据集（`sim.movers`）取不到，用 `setDatasetFault(page, { code: 'format_changed', text: '…' })`（`null` 恢复）：车道的控制接口让这条车道上模拟源的 query 抛该原因，下一次重取就失败（`e2e/panel-stale-on-error.spec.ts`，决策记录 0037）。
   测面板渲染时抛错：测试台里 `window.harnessCrash` 为真（所有面板）或面板 id 的列表（例 `['harness']`，只那个）时主体渲染抛错。
 - 要测联动组里两张图的配合（例：组内同步十字线与时间），`openPanel` 再给 `peer`（第二张图，id 是 `harness2`：`symbol`、`settings`、`group`，
@@ -64,9 +64,15 @@
   spec 里 `test.use({ baseURL: APP_ORIGIN })`（`e2e/local-service-support.ts`），文件会被自动归进整个应用组（`e2e/app-specs.ts` 扫 spec 算出，不用手写名单；要在 `scripts/e2e-groups.test.ts` 的期望名单里加一行，不加会红），只在 `dpr-1` 里跑一遍，没有截图。例子：`e2e/training.spec.ts`（菜单 › 学习 › 训练场，#395）。
 - 要测没有界面的东西（交易台账）：`e2e/harness/ledger.html` 挂真的 IndexedDB、BroadcastChannel 和 `window.katana`（`window.agent` 是测试台连好的 Agent 句柄，每项资源开到最宽；`window.ledgerHarness.controller` 扮演「人」去接受 Agent 的补录和待确认）；
   每个用例是全新的浏览器上下文，刷新页面验证真的存进了库里，开两个标签页验证互相通知。例子：`e2e/ledger.spec.ts`。
-- 基线跟图表包一样在 Playwright 官方镜像里生成：开 PR 后给它打上 `update-screenshots` 标签，工作流在镜像里分 4 片并行重生成基线，
-  合到一起推回 PR 的分支（每片用自己的新基线把自己那份用例再跑一遍，合起来就是把整套再跑一遍），最后自己摘掉标签。合并前逐张看过新基线，在 PR 里贴新旧对比。
-  不在 PR 上的分支，在 Actions 里手动跑 Update screenshots，它把新基线推到 `ci/update-screenshots`。分片与合并的做法见 [CI 的自托管 runner](ci-runner.md#update-screenshots-的分片)。
+- **不比截图，读像素**（用户 2026-10-28 定：截图基线让 CI 太慢、带宽不够；审 diff 看画法）。画在画布上的东西要断言用户看得见的：颜色、位置、长度，不断言「元素在」「画布非空」。
+  - 图表上的画法（足迹、TPO、成交量剖面……）：`chart.screenshot()` 拿到画布，用 `priceToCoordinate` / `logicalToCoordinate` 算出该落在哪，读那里的像素；
+    共用的件在 `e2e/chart-pixels.ts`（`scan` 数符合颜色的像素与它们围成的框，`footprintColumns` 按柱数足迹的涂色，`imbalanceBoxes`、`bodyTones` 等）。
+  - 画在画布上的面板（磁带、所有价格、订单簿 Delta、统计小图）：画布在离屏线程里，页面读不到它的像素（`getContext` 会抛错），所以先截下这块画布再解码：`e2e/pane-pixels.ts`
+    的 `paneScan(page, 规则, { selector, box })` 数符合规则的像素（个数、框、重心、连着的最长一段），`paneChange` 比较指针悬停前后哪些像素变了。
+  - 颜色用明确的通道差，不比整张图（例：涨 `g − r > 50 && g − b > 30`；半透明的底色块门槛更低）；个数留合理的比例阈值（取观察值的一半上下），别设成刚好等于现在的值。
+  - 空态与读数写在 DOM 里的（「没有行情」、状态行、表格单元格）直接断言文字，不用像素。
+  - 每条像素断言都要过「正面证明」：临时把对应的画法关掉（改产品代码让它不画，或把颜色改掉），确认这条会红，再恢复；PR 里写下是怎么关的。
+  - 看自己的眼睛：边改边看画面，用 `page.screenshot({ path })` 存到自己的草稿目录（不进仓库、不比对）。
 
 ### 分片
 
@@ -83,7 +89,6 @@ CI=1 pnpm test:e2e --shard=2/4   # 第 2 片，8 个 worker，blob-report/ 与 b
 pnpm test:e2e --shard=2/4 --workers=2   # 核数少的机器降并行度；不设 CI 就只在终端出报告
 ```
 
-截图基线只在 Playwright 官方镜像里对得上：别处复现，截图比对会差几个百分点的像素，要排除它加 `--ignore-snapshots`。
 想只跑某个 spec 或目录，直接把路径写在命令里：`pnpm test:e2e e2e/chart-drawings.spec.ts`（`e2e/` 下属于面板）、`pnpm test:e2e packages/chart/e2e/drawings.spec.ts`（`packages/chart/` 下属于图表包，脚本会改成相对 `packages/chart` 的路径）。
 有路径时只跑它所属的那一组（`e2e/` 下的路径按 `e2e/app-specs.ts` 分到面板组或整个应用组；`a11y-regression`、`text-contrast` 和整个 `e2e` 目录两组都跑），几边的路径都给就各跑各的；`--grep`、`--workers`、`--list` 这些其余参数交给要跑的每一套（分派规则在 `scripts/e2e-route.mjs`）。
 路径要写成仓库根目录起的 `e2e/…` 或 `packages/chart/…`，只写文件名片段（如 `chart-drawings`）不算路径，仍然每组都跑。
@@ -147,7 +152,7 @@ KATANA_SERVICE_ORIGINS=http://127.0.0.1:5174 KATANA_SERVICE_HANDOFF=$SCRATCH/ser
 | 边改边看：打开、点、看结构、截图、跟改之前比 | [agent-browser](https://github.com/vercel-labs/agent-browser)（开发依赖） |
 | 交付的证据：截图、DOM、控制台与未捕获异常、网络、axe、Web Vitals、trace，带哈希回执 | design-pipeline `evidence capture` + agent-browser 适配器 |
 | 为什么慢、哪儿泄漏 | [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp)（`npx chrome-devtools`，不装进项目） |
-| 图表的尺寸、交互、截图基线 | `@playwright/test`，见 [图表的测试](../../packages/chart/docs/contributing/testing.md) |
+| 图表的尺寸、交互、像素断言 | `@playwright/test`，见 [图表的测试](../../packages/chart/docs/contributing/testing.md) |
 
 ```bash
 AB="node node_modules/agent-browser/bin/agent-browser.js"   # 找不到浏览器时加 --executable-path <chrome>

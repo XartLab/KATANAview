@@ -23,6 +23,7 @@ import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { MainMenu } from './MainMenu'
+import { removeWorkspaceFromMine } from './my-stuff'
 import { PendingQueue } from './PendingQueue'
 import { QuickSearch } from './QuickSearch'
 import { TrialBar } from './TrialBar'
@@ -134,11 +135,17 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     if (id) go(id)
     return id
   }
-  const closeTab = (id: string) => {
+  const closeTab = (id: string): boolean => {
     const next = controller.removeWorkspace(id)
     if (next && id === workspaceId)
       void navigate({ to: '/w/$workspaceId', params: { workspaceId: next }, replace: true })
+    return next !== null
   }
+  // 「我的」里删工作区（#724）：删正在看的这个时先切走（要拿得到那个工作区的锁）再删，见 my-stuff.ts。
+  const removeFromMine = (id: string) =>
+    removeWorkspaceFromMine(controller, id, workspaceId, (target) =>
+      navigate({ to: '/w/$workspaceId', params: { workspaceId: target } }),
+    )
   const cloneTab = (sourceId: string) => {
     const id = controller.cloneWorkspaceTab(`ws-${crypto.randomUUID()}`, sourceId)
     if (id) go(id)
@@ -162,6 +169,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           archiveStatus={archiveStatus}
           onCreate={createTab}
           onLoad={go}
+          onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
           onOpenPanel={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
