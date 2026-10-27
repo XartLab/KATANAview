@@ -13,11 +13,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）：
-# - 门禁读 RUNS_ON：不设是 GitHub 的 ubuntu-latest；设成 ["self-hosted","katana"] 就可在 Linux 或原生 Windows 自托管 runner 上跑，不用 Docker。
-# - 浏览器测试要在 Playwright 镜像（容器）里跑，读 RUNS_ON_DOCKER，只派给装了 Docker、打了 docker 标签的那台；不设就跟门禁一样读 RUNS_ON。
-# - CI_5070X_ENABLED=true 时全部发给专用 ARC 池（ARC 池只认池名当标签）：门禁、汇总浏览器报告走 ci-5070x-linux，浏览器分片走 ci-5070x-docker。
-#   PR 也发：2026-10-22 修好 runner 组后，探针 PR #505 的 ci-5070x-linux 任务十几秒就接，ci-5070x-docker 的 4 片全过、没再失联。
+# 在哪跑由仓库变量定（装法见 docs/contributing/ci-runner.md）。只按能力标签派活，不写死某台机器或某个 ARC 池的名字：
+# GitHub 只把任务派给标签全部对上的 runner，写死名字就等于只认那一台，它离线任务就一直排队、别人接不了。
+# - 门禁读 RUNS_ON：不设是 GitHub 的 ubuntu-latest；设成 ["katana"] 就派给任一带 katana 标签的自托管 runner（Linux、原生 Windows、ARC 池都行）。
+# - 浏览器测试要在 Playwright 镜像（容器）里跑，读 RUNS_ON_DOCKER（["katana","docker"]），派给任一带这两个标签、能起容器的 Linux runner；
+#   不设就跟门禁一样读 RUNS_ON。ARC 池用 install.sh 的 --labels 打同样的标签（ARC 0.14 起一个池可以有多个标签）。
 # - fork 来的 PR 一律走 GitHub 托管的 ubuntu-latest、装包走 npm 官方源，不读上面任何变量：自托管 runner 会执行 PR 里的代码，
 #   不让外部代码上自己的机器（#767）。scripts/ci-routing.test.ts 检查每个 runs-on 与装包源都先过这道判断。
 jobs:
@@ -56,14 +56,32 @@ jobs:
     # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
     # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
     env:
-      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
+      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || (vars.RUNS_ON && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     steps:
-      # 全部历史都拉下来：密钥扫描要扫每个提交，只拉最新一个就漏了历史里的（#769）。
+      # 历史都拉下来：密钥扫描要扫范围内的每个提交，只拉最新一个就漏了（#769）；PR 的范围起点 origin/<base> 也要在。
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # 密钥扫描：钉版本的 gitleaks 扫当前检出（HEAD）的全部 git 历史，规则与放行见 .gitleaks.toml。
-      - run: bash scripts/ci/annotate.sh bash scripts/ci/gitleaks.sh
+      # 密钥扫描，第一道（门禁，#1226）：只扫这次要合进来的提交，别人未合分支里的东西不让无关的 PR 和 main 变红（#1222）。
+      # 全分支的扫描是另一道：secret-scan.yml 每天一次，有命中就开 issue，不拦合并。范围经 GITLEAKS_LOG_OPTS 交给 scripts/ci/gitleaks.sh。
+      # - PR：origin/<base>..HEAD。HEAD 是 GitHub 合出来的合并提交，两点号排除了 base 上已有的一切，剩下的就是 PR 带来的提交。
+      # - 推到 main：<推送前>..<推送后>；首次推送（before 全 0）或推送前的提交在克隆里找不到（强推）时退回全部历史。
+      # - 手动触发：全部历史。
+      # 分支名与提交号经环境变量传，不拼进脚本（GitHub 的脚本注入加固写法）。
+      - name: Secret scan (commits being merged)
+        shell: bash
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+            export GITLEAKS_LOG_OPTS="origin/${BASE_REF}..HEAD"
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            export GITLEAKS_LOG_OPTS="${BEFORE}..${GITHUB_SHA}"
+          fi
+          echo "GITLEAKS_LOG_OPTS=${GITLEAKS_LOG_OPTS:-（空：全部历史）}"
+          bash scripts/ci/annotate.sh bash scripts/ci/gitleaks.sh
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -94,7 +112,7 @@ jobs:
         shardIndex: [1, 2, 3, 4]
         shardTotal: [4]
     env:
-      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
+      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     # 截图基线在 Playwright 官方镜像里生成与比对：字体光栅化随系统库变，换台机器就会差几个百分点的像素。
     # 镜像版本跟 @playwright/test 的版本一致，升级时一起改（还有 update-screenshots.yml）。
     container:
@@ -132,7 +150,7 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
     env:
-      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.CI_5070X_ENABLED == 'true' || vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
+      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
       PLAYWRIGHT_HTML_OPEN: never
     steps:
       - uses: actions/checkout@v7
