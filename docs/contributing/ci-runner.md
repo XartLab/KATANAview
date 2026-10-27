@@ -32,6 +32,7 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 - ARC 池：`install.sh arc` 时加 `--labels katana`（不带 dind 的池）或 `--labels katana,docker`（dind 池），见 [ARC 文档](ci-runner-arc.md#给池子打能力标签)。
 - `RUNS_ON_DOCKER` 不设，浏览器测试就跟门禁一样读 `RUNS_ON`；那时没有 Docker 的机器也可能被派到浏览器测试，起容器那一步就会挂。
 - 两个变量都不设，CI 回到 GitHub 托管的 `ubuntu-latest`。
+- **PR 上跑什么（#1337）：** 草稿 PR 不跑；门禁只跑 `pnpm test:quick`，全量 `pnpm test`、`typecheck`、`build` 由合并机器人在「最新 main + PR」的合并结果上跑；浏览器测试只在改了界面时跑（`scripts/ci/changed-scopes.mjs` 定哪些路径算界面）。推到 main 照旧全跑。
 
 ## 原生 Windows 工程 runner
 
