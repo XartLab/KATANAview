@@ -12,6 +12,7 @@ msgid "、"
 msgstr "、"
 
 #: src/shell/hotkey-settings-model.ts
+#: src/shell/use-external-reason.ts
 msgctxt "列举"
 msgid "、"
 msgstr "、"
@@ -633,6 +634,10 @@ msgstr "9 行"
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
 msgstr "A 股"
+
+#: src/connections/agent-trust.ts
+msgid "A 股快照"
+msgstr "A 股快照"
 
 #: src/ui/AgentMark.tsx
 msgid "Agent · 未核对"
@@ -1561,6 +1566,10 @@ msgstr "加密市场筛选器"
 msgid "加密热力图"
 msgstr "加密热力图"
 
+#: src/connections/agent-trust.ts
+msgid "加密行情"
+msgstr "加密行情"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
 msgstr "加密货币"
@@ -2160,6 +2169,10 @@ msgstr "复制"
 msgid "复制{label}"
 msgstr "复制{label}"
 
+#: src/connections/agent-trust.ts
+msgid "复权因子"
+msgstr "复权因子"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
 msgstr "复盘"
@@ -2587,6 +2600,10 @@ msgstr "市价"
 msgid "市场"
 msgstr "市场"
 
+#: src/connections/agent-trust.ts
+msgid "市场情绪"
+msgstr "市场情绪"
+
 #. placeholder {0}: marketStatusName(status)
 #: src/panels/chart/market-status.ts
 msgid "市场状态：{0}（7×24 交易）"
@@ -2977,6 +2994,10 @@ msgstr "挂单"
 msgid "挂单 {working}"
 msgstr "挂单 {working}"
 
+#: src/connections/agent-trust.ts
+msgid "指数"
+msgstr "指数"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "指标"
@@ -3319,6 +3340,10 @@ msgstr "新错误类型，如：追高"
 msgid "新错误类型的名字"
 msgstr "新错误类型的名字"
 
+#: src/connections/agent-trust.ts
+msgid "新闻"
+msgstr "新闻"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -3422,6 +3447,10 @@ msgstr "昨天"
 #: src/panels/watchlist/hot-lists.ts
 msgid "昨收价"
 msgstr "昨收价"
+
+#: src/connections/agent-trust.ts
+msgid "昨日涨停"
+msgstr "昨日涨停"
 
 #: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
@@ -3569,6 +3598,10 @@ msgstr "来源：{label}"
 msgid "极微"
 msgstr "极微"
 
+#: src/connections/agent-trust.ts
+msgid "板块"
+msgstr "板块"
+
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、周期、设置和面板，回车执行。"
 msgstr "查画图工具、指标、命令、周期、设置和面板，回车执行。"
@@ -3706,6 +3739,10 @@ msgstr "模式"
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "模拟撮合（实时行情）"
+
+#: src/connections/agent-trust.ts
+msgid "模拟涨跌榜"
+msgstr "模拟涨跌榜"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
@@ -4092,9 +4129,17 @@ msgstr "浮动数据窗"
 msgid "浮动盈亏"
 msgstr "浮动盈亏"
 
+#: src/connections/agent-trust.ts
+msgid "涨停原因"
+msgstr "涨停原因"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "涨停榜"
 msgstr "涨停榜"
+
+#: src/connections/agent-trust.ts
+msgid "涨停池"
+msgstr "涨停池"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "涨幅榜"
@@ -4103,6 +4148,10 @@ msgstr "涨幅榜"
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "涨跌"
 msgstr "涨跌"
+
+#: src/connections/agent-trust.ts
+msgid "涨跌家数"
+msgstr "涨跌家数"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/HotListTable.tsx
@@ -4176,6 +4225,10 @@ msgstr "滚轮看远处的档位"
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
+
+#: src/connections/agent-trust.ts
+msgid "炸板池"
+msgstr "炸板池"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "点一下折叠或展开"
@@ -4279,6 +4332,10 @@ msgstr "皮尔逊 R"
 #: src/panels/journal/trips-columns.tsx
 msgid "盈亏减同币种手续费（{0}）"
 msgstr "盈亏减同币种手续费（{0}）"
+
+#: src/connections/agent-trust.ts
+msgid "盘口异动"
+msgstr "盘口异动"
 
 #: src/panels/chart/market-status.ts
 msgid "盘后"
@@ -4988,6 +5045,10 @@ msgstr "读数从哪来"
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 
+#: src/shell/use-external-reason.ts
+msgid "读过外部内容：{names}"
+msgstr "读过外部内容：{names}"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"
@@ -5046,6 +5107,10 @@ msgstr "超级周期"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "趋势线"
 msgstr "趋势线"
+
+#: src/connections/agent-trust.ts
+msgid "跌停池"
+msgstr "跌停池"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "跌幅榜"
@@ -5421,6 +5486,10 @@ msgstr "连板"
 msgid "连板数"
 msgstr "连板数"
 
+#: src/connections/agent-trust.ts
+msgid "连板梯队"
+msgstr "连板梯队"
+
 #: src/panels/chart/symbol-info.ts
 msgid "连续竞价"
 msgstr "连续竞价"
@@ -5665,3 +5734,11 @@ msgstr "高低柱"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "默认"
 msgstr "默认"
+
+#: src/connections/agent-trust.ts
+msgid "龙虎榜"
+msgstr "龙虎榜"
+
+#: src/connections/agent-trust.ts
+msgid "龙虎榜席位"
+msgstr "龙虎榜席位"

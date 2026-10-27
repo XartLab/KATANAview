@@ -1370,6 +1370,13 @@
   color: var(--signal-amber);
   font: var(--text-micro) var(--font-sans);
 }
+/* 读过外部内容才先问的原因（#713）：试穿条与待确认卡片上，用试穿的琥珀色。 */
+.kc-external-reason {
+  color: var(--signal-amber);
+}
+.kc-trial-bar p.kc-external-reason {
+  flex: 0 1 auto;
+}
 
 /* 命令搜索（#697）：外框沿用指标库的浮层搜索（.kc-ib，照 OpenMarket）；行比指标库矮（一行一条，40 高 · 圆角 8），
    行首是类别图标（画图工具用它在绘图栏里的图标），行尾是快捷键键帽与类别。选中行的底色跟指标库一样是 5% 白。 */

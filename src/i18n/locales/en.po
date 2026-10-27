@@ -12,6 +12,7 @@ msgid "、"
 msgstr ", "
 
 #: src/shell/hotkey-settings-model.ts
+#: src/shell/use-external-reason.ts
 msgctxt "列举"
 msgid "、"
 msgstr ", "
@@ -633,6 +634,10 @@ msgstr "9 rows"
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
 msgstr "China A-shares"
+
+#: src/connections/agent-trust.ts
+msgid "A 股快照"
+msgstr "A-share snapshot"
 
 #: src/ui/AgentMark.tsx
 msgid "Agent · 未核对"
@@ -1561,6 +1566,10 @@ msgstr "Crypto market screener"
 msgid "加密热力图"
 msgstr "Crypto heatmap"
 
+#: src/connections/agent-trust.ts
+msgid "加密行情"
+msgstr "Crypto tickers"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
 msgstr "Crypto"
@@ -2160,6 +2169,10 @@ msgstr "Copy"
 msgid "复制{label}"
 msgstr "Copy {label}"
 
+#: src/connections/agent-trust.ts
+msgid "复权因子"
+msgstr "Adjustment factors"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
 msgstr "Review"
@@ -2587,6 +2600,10 @@ msgstr "Market"
 msgid "市场"
 msgstr "Market"
 
+#: src/connections/agent-trust.ts
+msgid "市场情绪"
+msgstr "Market sentiment"
+
 #. placeholder {0}: marketStatusName(status)
 #: src/panels/chart/market-status.ts
 msgid "市场状态：{0}（7×24 交易）"
@@ -2977,6 +2994,10 @@ msgstr "Working orders"
 msgid "挂单 {working}"
 msgstr "{working} working"
 
+#: src/connections/agent-trust.ts
+msgid "指数"
+msgstr "Indices"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "指标"
 msgstr "Indicators"
@@ -3319,6 +3340,10 @@ msgstr "New mistake type, e.g. Chasing"
 msgid "新错误类型的名字"
 msgstr "New mistake type name"
 
+#: src/connections/agent-trust.ts
+msgid "新闻"
+msgstr "News"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/order-ticket/DirectionPicker.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -3422,6 +3447,10 @@ msgstr "Yesterday"
 #: src/panels/watchlist/hot-lists.ts
 msgid "昨收价"
 msgstr "previous close"
+
+#: src/connections/agent-trust.ts
+msgid "昨日涨停"
+msgstr "Previous limit-ups"
 
 #: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
@@ -3569,6 +3598,10 @@ msgstr "Source: {label}"
 msgid "极微"
 msgstr "Nano"
 
+#: src/connections/agent-trust.ts
+msgid "板块"
+msgstr "Sector boards"
+
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、周期、设置和面板，回车执行。"
 msgstr "Find drawing tools, indicators, commands, intervals, settings and panels; press Enter to run."
@@ -3706,6 +3739,10 @@ msgstr "Mode"
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "Simulated fills (live data)"
+
+#: src/connections/agent-trust.ts
+msgid "模拟涨跌榜"
+msgstr "Simulated movers"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
@@ -4092,9 +4129,17 @@ msgstr "Floating data window"
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
+#: src/connections/agent-trust.ts
+msgid "涨停原因"
+msgstr "Limit-up reasons"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "涨停榜"
 msgstr "Limit-up"
+
+#: src/connections/agent-trust.ts
+msgid "涨停池"
+msgstr "Limit-up pool"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "涨幅榜"
@@ -4103,6 +4148,10 @@ msgstr "Top gainers"
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "涨跌"
 msgstr "Change"
+
+#: src/connections/agent-trust.ts
+msgid "涨跌家数"
+msgstr "Market breadth"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/HotListTable.tsx
@@ -4176,6 +4225,10 @@ msgstr "Scroll the wheel to see distant levels"
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
+
+#: src/connections/agent-trust.ts
+msgid "炸板池"
+msgstr "Broken limit-up pool"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "点一下折叠或展开"
@@ -4279,6 +4332,10 @@ msgstr "Pearson's R"
 #: src/panels/journal/trips-columns.tsx
 msgid "盈亏减同币种手续费（{0}）"
 msgstr "P&L minus fees in the same currency ({0})"
+
+#: src/connections/agent-trust.ts
+msgid "盘口异动"
+msgstr "Market changes"
 
 #: src/panels/chart/market-status.ts
 msgid "盘后"
@@ -4988,6 +5045,10 @@ msgstr "Where the readings come from"
 msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
 msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, Page Up and Page Down jump; Escape leaves"
 
+#: src/shell/use-external-reason.ts
+msgid "读过外部内容：{names}"
+msgstr "Read external content: {names}"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"
@@ -5046,6 +5107,10 @@ msgstr "Supercycle"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "趋势线"
 msgstr "Trend line"
+
+#: src/connections/agent-trust.ts
+msgid "跌停池"
+msgstr "Limit-down pool"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "跌幅榜"
@@ -5421,6 +5486,10 @@ msgstr "Streak"
 msgid "连板数"
 msgstr "limit-up streak"
 
+#: src/connections/agent-trust.ts
+msgid "连板梯队"
+msgstr "Limit-up ladder"
+
 #: src/panels/chart/symbol-info.ts
 msgid "连续竞价"
 msgstr "Continuous trading"
@@ -5665,3 +5734,11 @@ msgstr "High-low bars"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "默认"
 msgstr "Default"
+
+#: src/connections/agent-trust.ts
+msgid "龙虎榜"
+msgstr "Dragon-tiger board"
+
+#: src/connections/agent-trust.ts
+msgid "龙虎榜席位"
+msgstr "Dragon-tiger seats"

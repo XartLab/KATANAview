@@ -7,6 +7,7 @@
 /** 整个应用组：引用了 APP_ORIGIN / APP_PORT 的 spec，含经 journeys/app.ts 这类共用夹具间接引用的（流程测试目录，和 shortcuts-hotkey）。 */
 export const APP_SPECS: readonly string[] = [
   'a11y-regression.spec.ts',
+  'agent-external.spec.ts',
   'agent-trial.spec.ts',
   'agent-verify.spec.ts',
   'ask-agent.spec.ts',
