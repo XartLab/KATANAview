@@ -89,9 +89,9 @@ test.describe('关掉对话框后焦点回到打开它的控件', () => {
 
   // 转到日期（Alt+G / 图下方的「转到」）要有行情的图才开得了，完整界面里没有行情；它跟「补录成交」同走面板自己的对话框（ConsoleDialog + 面板宿主记下的入口），
   // 所以用不需要行情的「补录成交…」证明这一条路。
-  test('面板自己的对话框（仓位里的「补录成交…」）：Esc', async ({ page }) => {
+  test('面板自己的对话框（账户里的「补录成交…」）：Esc', async ({ page }) => {
     await openDefault(page)
-    const opener = page.getByRole('region', { name: /^仓位/ }).getByRole('button', { name: '补录成交…' })
+    const opener = page.getByRole('region', { name: /^账户/ }).getByRole('button', { name: '补录成交…' })
     await tabTo(page, opener)
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: '补录成交' })

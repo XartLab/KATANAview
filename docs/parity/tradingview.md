@@ -12,7 +12,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 159 | 18 | 107 | 81 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 165 | 18 | 101 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 52 | 53 | 32 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 11 | 3 | 18 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
@@ -20,7 +20,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 21 | 13 | 3 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **370** | **142** | **196** | **116** | **2** |
+| **合计** | **826** | **376** | **142** | **190** | **116** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -86,7 +86,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 25 | Chaikin Oscillator | 蔡金振荡（量价） | 有 | 搬自 lightweight-charts-indicators（id `chaikin-osc`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 26 | Chande Kroll Stop | 钱德-克罗尔止损（止损线） | 有 | 搬自 lightweight-charts-indicators（id `chande-kroll-stop`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 27 | Chande Momentum Oscillator (CMO) | 钱德动量振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `chande-mo`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 28 | Chandelier Exit | 吊灯止损（基于 ATR 的离场线） | 没有 | 库有 ce | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 28 | Chandelier Exit | 吊灯止损（基于 ATR 的离场线） | 有 | 图表 › 指标库「吊灯止损」（id `chandelier-exit`）：多头离场线 = 最高价 − ATR × 倍数，空头离场线 = 最低价 + ATR × 倍数，蓝、橙两条；长度 / ATR 长度 / ATR 倍数默认 22 / 22 / 3（页面没写默认值，取经典值，待核对）；没有「周期」输入。2026-10-26 读自该指标页 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 29 | Chop Zone | 震荡区着色（趋势/震荡） | 有 | 搬自 lightweight-charts-indicators（id `chop-zone`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 30 | Choppiness Index (CHOP) | 震荡指数（趋势/震荡） | 有 | 搬自 lightweight-charts-indicators（id `choppiness`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 31 | Commodity Channel Index (CCI) | 顺势指标 CCI（动量） | 部分 | 图表 › 指标库「CCI 顺势指标」：只有长度；缺来源、平滑均线 | [#674] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -107,12 +107,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 46 | Historical Volatility | 历史波动率（波动） | 有 | 搬自 lightweight-charts-indicators（id `hist-volatility`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 47 | Hull Moving Average | 赫尔均线 HMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `hma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 48 | Ichimoku Cloud | 一目均衡表（趋势） | 有 | 图表 › 指标库「一目均衡表」：转换线、基准线、先行带 B、位移（默认 9/26/52/26） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 49 | Kaufman's Adaptive Moving Average (KAMA) | 考夫曼自适应均线（均线） | 没有 | 库有 kama | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 49 | Kaufman's Adaptive Moving Average (KAMA) | 考夫曼自适应均线（均线） | 有 | 图表 › 指标库「考夫曼自适应均线 KAMA」（id `kama`）：来源、ER 长度、快线长度、慢线长度，默认 10 / 2 / 30（页面没写默认值，取 Kaufman 经典值，待核对）；公式同页面（SC = (ER × (快 SC − 慢 SC) + 慢 SC)²）。ATAS 默认值的另一个在 `ama` | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 50 | Keltner Channels (KC) | 肯特纳通道（通道） | 有 | 搬自 lightweight-charts-indicators（id `keltner`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 51 | Klinger Oscillator | 克林格成交量振荡（量价） | 有 | 搬自 lightweight-charts-indicators（id `klinger`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 52 | Know Sure Thing (KST) | 确然指标 KST（动量） | 有 | 搬自 lightweight-charts-indicators（id `kst`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 53 | Least Squares Moving Average | 最小二乘均线 LSMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `lsma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 54 | Linear Regression | 线性回归（回归） | 没有 | 库有 linreg | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 54 | Linear Regression | 线性回归（回归） | 有 | 图表 › 指标库「线性回归通道」（id `linear-regression`）：根数（默认 100）、上下轨偏差（默认 2）、显示上轨 / 下轨、来源；只在最近「根数」根上画回归线与上下轨，轨 = 回归线 ± 偏差 × 残差标准差（除以根数，页面没写分母，待核对）。回归曲线逐根滚动的是 `lsma`（搜「Linear Regression Curve」也找得到） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 55 | MA Cross | 均线交叉（两条均线加交叉标记） | 有 | 搬自 lightweight-charts-indicators（id `ma-cross`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 56 | Mass Index | 梅斯线（波动/反转） | 有 | 搬自 lightweight-charts-indicators（id `mass-index`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 57 | McGinley Dynamic | 麦金利动态均线（均线） | 有 | 搬自 lightweight-charts-indicators（id `mc-ginley-dynamic`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -131,12 +131,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 70 | On Balance Volume (OBV) | 能量潮（量价） | 有 | 图表 › 指标库「OBV 能量潮」 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 71 | Parabolic SAR (SAR) | 抛物线转向（趋势/止损） | 部分 | 图表 › 指标库「抛物线 SAR」：加速因子、最大值；Start 与 Increment 合成一个 | [#674] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 72 | Percentage Price Oscillator (PPO) | 价格百分比振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `price-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 73 | Percentage Volume Oscillator (PVO) | 成交量百分比振荡（成交量） | 没有 | 库有 vosc | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 73 | Percentage Volume Oscillator (PVO) | 成交量百分比振荡（成交量） | 有 | 图表 › 指标库「成交量震荡指标 VO」：搬自 lightweight-charts-indicators（id `volume-osc`），它就是 PVO（快慢均线之差占慢线的百分比，另有信号线与柱），搜「Percentage Volume Oscillator」也找得到 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 74 | Performance | 绩效（涨跌幅表现） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 75 | Pivot Points High Low | 高低点枢轴（摆动高低点标注） | 没有 | — | [#676] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 76 | Pivot Points Standard | 标准枢轴点（有多种算法（Traditional、Fibonacci、Woodie、Classic、DM、Camarilla 等，算法名见 未核实）） | 没有 | 有入口：指标库「枢轴点」（pivots，CATALOG_ONLY） | [#676] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 77 | Positive Volume Index (PVI) | 正量指标（量价） | 有 | 搬自 lightweight-charts-indicators（id `pvi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 78 | Price Momentum Oscillator (PMO) | 价格动量振荡（动量） | 没有 | — | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 78 | Price Momentum Oscillator (PMO) | 价格动量振荡（动量） | 有 | 图表 › 指标库「价格动量振荡 PMO」（id `pmo`）：一根 ROC 做 2/长度 1 平滑、×10、再做 2/长度 2 平滑，信号线是 PMO 的 EMA；长度 1 / 长度 2 / 信号线默认 35 / 20 / 10（页面没写默认值，取 Swenlin 经典值，待核对）；平滑以第一个 ROC 起算。2026-10-26 读自该指标页 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 79 | Price Volume Trend (PVT) | 量价趋势（量价） | 有 | 搬自 lightweight-charts-indicators（id `pvt`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 80 | Pring's Special K | 普林格特殊K（动量） | 有 | 搬自 lightweight-charts-indicators（id `prings-special-k`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 81 | Rank Correlation Index (RCI) | 等级相关指数（动量） | 有 | 搬自 lightweight-charts-indicators（id `rci`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -159,7 +159,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 98 | SMI Ergodic Oscillator | SMI 遍历振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `smi-ergodic-osc`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 99 | Smoothed Moving Average | 平滑均线 SMMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `smma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 100 | Stochastic (STOCH) | 随机指标 KD（动量） | 有 | 图表 › 指标库「随机指标 KD」：%K 长度、%K 平滑、%D 平滑 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 101 | Stochastic Momentum Index (SMI) | 随机动量指数（动量） | 没有 | 库有 smi | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 101 | Stochastic Momentum Index (SMI) | 随机动量指数（动量） | 有 | 图表 › 指标库「随机动量指数 SMI（含 EMA 线）」（id `smi`）：%K 长度 / %D 长度 / EMA 长度默认 10 / 3 / 3，画 SMI 与它的 EMA 两条线和 ±40、0 参考线，公式同页面（200 × emaEma(相对区间) / emaEma(高低区间)）。ATAS 取法（只画平滑后的一条，默认 10 / 10 / 15）的另一个在 `stochastic-momentum` | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 102 | Stochastic RSI (STOCH RSI) | 随机 RSI（动量） | 有 | 搬自 lightweight-charts-indicators（id `stoch-rsi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 103 | Supertrend | 超级趋势（趋势/止损） | 有 | 搬自 lightweight-charts-indicators（id `supertrend`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 104 | Technical Ratings | 技术评级（汇总多个均线和振荡指标的买卖评级） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
