@@ -11,8 +11,8 @@ const INTERACTIVE = "a, button, input, textarea, select, label, [role='button'],
 const AVOID_TARGETS = '[data-koi-avoid]'
 // Re-measure the content boxes this often, in frames, to follow layout shifts and entrance animations.
 const MEASURE_EVERY_FRAMES = 30
-// Content boxes closer than this merge, so koi aren't squeezed into the slot between them.
-const MERGE_GAP_PX = 160
+// Content boxes closer than this merge; 12px keeps each text line its own box so koi can swim between lines (用户 2026-10-28 定).
+const MERGE_GAP_PX = 12
 
 function mergeNearby(boxes: Box[]) {
   const merged: Box[] = []

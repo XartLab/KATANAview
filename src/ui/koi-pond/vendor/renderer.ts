@@ -32,7 +32,7 @@ const SHADOW_SHIFT = 0.14
 const LEAP_FLARE = 1.2
 
 // How visible a koi stays while it swims under page content.
-const DIM_UNDER_CONTENT = 0.15
+const DIM_UNDER_CONTENT = 0.25
 
 /**
  * Every colour and strength the pond is drawn with. Pass your own to `KoiRenderer.setPalette` to restyle it.
