@@ -561,6 +561,10 @@ msgstr "Agent 补录"
 msgid "Agent 试穿"
 msgstr "Agent 试穿"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "ETF 热力图"
+msgstr "ETF 热力图"
+
 #: src/analysis/script/definition.ts
 msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 msgstr "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
@@ -634,6 +638,14 @@ msgstr "token 已保存"
 #: src/shell/CustomSourceEditor.tsx
 msgid "Token（可选）"
 msgstr "Token（可选）"
+
+#: src/panels/external-widget/spec.tsx
+msgid "TradingView 代码"
+msgstr "TradingView 代码"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "TradingView 数据 · 只做参考"
+msgstr "TradingView 数据 · 只做参考"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "VWAP"
@@ -1133,6 +1145,10 @@ msgstr "全部档位的颜色"
 msgid "全部线的颜色"
 msgstr "全部线的颜色"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "公司简介"
+msgstr "公司简介"
+
 #: src/analysis/economic-calendar.ts
 msgid "公布"
 msgstr "公布"
@@ -1340,6 +1356,14 @@ msgstr "加到图上"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "加到自选"
 msgstr "加到自选"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "加密市场筛选器"
+msgstr "加密市场筛选器"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "加密热力图"
+msgstr "加密热力图"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
@@ -1708,6 +1732,14 @@ msgstr "品种"
 msgid "品种代码长度 1–32"
 msgstr "品种代码长度 1–32"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "品种信息"
+msgstr "品种信息"
+
+#: src/panels/external-widget/spec.tsx
+msgid "品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
+msgstr "品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
 msgstr "回到自选"
@@ -1842,6 +1874,10 @@ msgstr "坐标"
 msgid "垂直"
 msgstr "垂直"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "基本面"
+msgstr "基本面"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "基线"
 msgstr "基线"
@@ -1889,6 +1925,22 @@ msgctxt "外部来源的点阵标，一个字"
 msgid "外"
 msgstr "外"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "外汇交叉汇率"
+msgstr "外汇交叉汇率"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "外汇热力图"
+msgstr "外汇热力图"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "外部小组件：{name}"
+msgstr "外部小组件：{name}"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "外部小组件的数据和画面都来自 TradingView，要联网才能显示。"
+msgstr "外部小组件的数据和画面都来自 TradingView，要联网才能显示。"
+
 #: src/ui/Cite.tsx
 msgid "外部文字"
 msgstr "外部文字"
@@ -1928,6 +1980,10 @@ msgstr "失败文字"
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "失败背景"
 msgstr "失败背景"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "头条新闻"
+msgstr "头条新闻"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "套用"
@@ -2072,6 +2128,10 @@ msgstr "小"
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "小时"
 msgstr "小时"
+
+#: src/panels/external-widget/spec.tsx
+msgid "小组件"
+msgstr "小组件"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
@@ -2541,6 +2601,10 @@ msgstr "执行端：回放、模拟、实盘不混"
 msgid "找不到这笔交易"
 msgstr "找不到这笔交易"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "技术分析"
+msgstr "技术分析"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
 msgstr "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
@@ -2790,6 +2854,10 @@ msgstr "数据时点"
 msgid "数据时间 {0}（只读，跟着数据刷新）"
 msgstr "数据时间 {0}（只读，跟着数据刷新）"
 
+#: src/panels/external-widget/spec.tsx
+msgid "数据来自 TradingView，只做参考"
+msgstr "数据来自 TradingView，只做参考"
+
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
 msgstr "数据源"
@@ -3007,6 +3075,7 @@ msgstr "昨收价"
 #: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
+#: src/panels/external-widget/spec.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 #: src/panels/ticker-tape/spec.tsx
 msgid "显示"
@@ -3963,6 +4032,10 @@ msgstr "策略报了 {errors} 个错误"
 msgid "策略错误"
 msgstr "策略错误"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "筛选器"
+msgstr "筛选器"
+
 #. placeholder {0}: known.source
 #: src/panels/screener/ScreenerBody.tsx
 msgid "筛选器要的数据集 {SCREENER_DATASET} 由「{0}」提供，在连接窗里打开它。"
@@ -4112,6 +4185,7 @@ msgid "终点边框"
 msgstr "终点边框"
 
 #: src/analysis/economic-calendar.ts
+#: src/panels/external-widget/external-widget-model.ts
 msgid "经济日历"
 msgstr "经济日历"
 
@@ -4181,6 +4255,10 @@ msgstr "置于顶层"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "翻转"
 msgstr "翻转"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "股票热力图"
+msgstr "股票热力图"
 
 #: src/panels/chart/drawing-settings/BackgroundRow.tsx
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
@@ -4415,6 +4493,7 @@ msgid "设{label}"
 msgstr "设{label}"
 
 #: src/panels/chart/SelectedToolbar.tsx
+#: src/panels/external-widget/spec.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 #: src/panels/ticker-tape/spec.tsx
 msgid "设置"
@@ -4873,6 +4952,10 @@ msgstr "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续
 msgid "连上行情后显示跑马灯"
 msgstr "连上行情后显示跑马灯"
 
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "连不上 TradingView"
+msgstr "连不上 TradingView"
+
 #: src/connections/custom-sources.ts
 #: src/shell/CustomSourceEditor.tsx
 msgid "连不上本机服务"
@@ -4982,6 +5065,10 @@ msgstr "重置"
 #: src/analysis/economic-calendar.ts
 msgid "重要度"
 msgstr "重要度"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "重试"
+msgstr "重试"
 
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
