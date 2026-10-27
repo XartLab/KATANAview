@@ -80,25 +80,47 @@ export function drawOrderFlow(ctx: Ctx, frame: Frame, extent: { from: number; to
   }
   if (large.length === 0) return
   large.sort((a, b) => bars[a].volume - bars[b].volume)
-  ctx.font = scaleFont(options.font, dpr)
+  setBubbleStyle(ctx, frame)
+  for (const index of large) {
+    const text = formatVolume(bars[index].volume)
+    const size = Math.max(ctx.measureText(text).width, fontSize(options.font) * dpr) + flow.size * dpr
+    drawBubble(ctx, {
+      cx: x(index),
+      cy: y(index),
+      size,
+      square: flow.shape === 'rectangles',
+      fill: color(bars[index]),
+      text,
+    })
+  }
+}
+
+/**
+ * 一个大圆（或方块）：填色、描一圈背景色，里面写量。Order Flow 图型与指标「大单」（studies/big-trades.ts）共用这一个画法。
+ * 坐标与 size 是设备像素；调用前 ctx 的字体、对齐、描边色、线宽由调用方设好（setBubbleStyle）。
+ */
+export function drawBubble(
+  ctx: Ctx,
+  bubble: { cx: number; cy: number; size: number; square: boolean; fill: string; text?: string },
+) {
+  const { cx, cy, size } = bubble
+  ctx.fillStyle = bubble.fill
+  ctx.beginPath()
+  if (bubble.square) ctx.rect(Math.round(cx - size / 2), Math.round(cy - size / 2), Math.round(size), Math.round(size))
+  else ctx.arc(cx, cy, size / 2, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+  if (!bubble.text) return
+  ctx.fillStyle = TEXT
+  ctx.fillText(bubble.text, cx, cy)
+}
+
+/** 画大圆前设好字体、对齐、描边（背景色一圈）。 */
+export function setBubbleStyle(ctx: Ctx, frame: Frame) {
+  const { dpr } = frame.layout
+  ctx.font = scaleFont(frame.options.font, dpr)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.lineWidth = Math.max(1, Math.round(dpr))
-  ctx.strokeStyle = colors.background
-  const height = fontSize(options.font) * dpr
-  for (const index of large) {
-    const text = formatVolume(bars[index].volume)
-    const size = Math.max(ctx.measureText(text).width, height) + flow.size * dpr
-    const cx = x(index)
-    const cy = y(index)
-    ctx.fillStyle = color(bars[index])
-    ctx.beginPath()
-    if (flow.shape === 'rectangles')
-      ctx.rect(Math.round(cx - size / 2), Math.round(cy - size / 2), Math.round(size), Math.round(size))
-    else ctx.arc(cx, cy, size / 2, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-    ctx.fillStyle = TEXT
-    ctx.fillText(text, cx, cy)
-  }
+  ctx.strokeStyle = frame.options.colors.background
 }

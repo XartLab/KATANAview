@@ -616,7 +616,6 @@ test.describe('回放交易面板与下单面板', () => {
         return { scroll: setup.scrollWidth - setup.clientWidth, out: out.length }
       })
       expect(overflow).toEqual({ scroll: 0, out: 0 })
-      await page.locator('#pane').screenshot({ path: `.scratchpad/rt-narrow-${width}.png` })
     })
   }
 })

@@ -8,3 +8,10 @@
 - `futures-ws-routes.json`：U 本位 WebSocket 按路径分流的发现：kline / aggTrade / markPrice 走 `/market`，depth / bookTicker 走 `/public`
 
 测试里在这些样本之上做的改动（造缺口、改序号、改成数组形状）都在测试代码里写明，样本文件本身不改。
+
+#369 新增：
+
+- `spot-book-ticker.json`：2026-10-26 在 `data-stream.binance.vision` 上**实录**的现货 bookTicker + aggTrade 50 帧，按到达顺序，未改动。现货 bookTicker 没有时间字段。
+- `futures-force-order.json`：永续 forceOrder、`!forceOrder@arr`、全市场 `!bookTicker` 的样本，**不是实录**：字段读自币安文档（2026-10-25），示例数值照文档示例，
+  数组形状、未知字段、缺字段的几条是为测解析容错而构造的（文件里写明）。云端连不上 fapi.binance.com（HTTP 451），没能在真接口上抓。
+  永续 bookTicker 的**实录**样本在 `futures-ws-routes.json`（2026-10-17）。

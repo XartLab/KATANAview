@@ -85,6 +85,13 @@ describe('图表什么时候从逐笔建柱', () => {
     expect(chartRule(time, [layer('cluster-statistics')])).toEqual({ type: 'time', ms: 5 * 60_000 })
     expect(chartRule({ ...time, timeframe: 'W' }, [layer('cluster-statistics')])).toBeNull()
   })
+
+  it('要不要逐笔随参数变的指标按图层参数判：K 线量过滤按成交量不用逐笔，按 Delta 要', () => {
+    const time = { chartType: 'candles', timeframe: '5' }
+    expect(tradesFor(time, [layer('bars-volume-filter')])).toBeNull()
+    expect(chartRule(time, [layer('bars-volume-filter')])).toBeNull()
+    expect(tradesFor(time, [{ ...layer('bars-volume-filter'), params: { type: 'delta' } }])).toBe('K 线量过滤')
+  })
 })
 
 describe('价格步长（价位合并）', () => {

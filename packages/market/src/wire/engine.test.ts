@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { createReplayRegistry } from './clock.ts'
-import { engineFresh, engineSnapshotSchema, ENGINE_STALE_MS, type EngineHost, type EngineView } from './engine.ts'
+import {
+  engineFresh,
+  engineSnapshotSchema,
+  ENGINE_STALE_MS,
+  ENGINE_STOP_REASON_MAX,
+  type EngineHost,
+  type EngineView,
+} from './engine.ts'
 import type { ServerFrame } from './protocol.ts'
 import { createChannelServer } from './serve.ts'
 import { manualClock, START } from './test-support.ts'
@@ -25,7 +32,8 @@ function setup(role: Role, engine?: EngineHost) {
     protocolError: () => {},
     ...(engine ? { engine } : {}),
   })
-  const open = (id: string, op: string) => server.receive(JSON.stringify({ type: 'open', id, op, params: {} }))
+  const open = (id: string, op: string, params: Record<string, unknown> = {}) =>
+    server.receive(JSON.stringify({ type: 'open', id, op, params }))
   return { frames, open }
 }
 
@@ -71,6 +79,27 @@ describe('engine.watch / engine.stop', () => {
       { type: 'data', id: 's', body: { ok: false, message: '引擎没有连上' } },
       { type: 'done', id: 's' },
     ])
+  })
+
+  it('stop 把人填的原因去掉首尾空白交给引擎；空的、只有空白的当没填', async () => {
+    const reasons: (string | undefined)[] = []
+    const { frames, open } = setup('ui', {
+      watch: () => () => {},
+      stop: async (reason) => {
+        reasons.push(reason)
+        return { ok: true }
+      },
+    })
+    open('a', 'engine.stop', { reason: ' 核对持仓 ' })
+    open('b', 'engine.stop', { reason: '  ' })
+    open('c', 'engine.stop')
+    open('d', 'engine.stop', { reason: 'x'.repeat(ENGINE_STOP_REASON_MAX + 1) })
+    open('e', 'engine.stop', { why: '多出来的键' })
+    await flush()
+    expect(reasons).toEqual(['核对持仓', undefined, undefined])
+    expect(frames.filter((frame) => frame.type === 'error').map((frame) => frame.type === 'error' && frame.id)).toEqual(
+      ['d', 'e'],
+    )
   })
 })
 
@@ -182,6 +211,45 @@ describe('桥的帧', () => {
     const old = engineSnapshotSchema.parse({ ...base, strategies: [strategy] })
     expect(old.catalog).toEqual([])
     expect(old.strategies[0]).toMatchObject({ catalogId: null, catalogVersion: null })
+  })
+
+  it('人工干预记录（#708）：带了换成驼峰、ISO 时间换成毫秒；不带是 null（引擎未提供），读不出的时间是 null', () => {
+    const base = {
+      v: 1,
+      type: 'snapshot',
+      engine: { node: 'katana-engine', exec: 'okx-demo', venue: 'OKX', state: 'running', ts: START },
+      account: { account_id: null, balances: [] },
+      strategies: [],
+      orders: [],
+      fills: [],
+      positions: [],
+    }
+    expect(engineSnapshotSchema.parse(base).interventions).toBeNull()
+    expect(engineSnapshotSchema.parse({ ...base, interventions: [] }).interventions).toEqual([])
+    const parsed = engineSnapshotSchema.parse({
+      ...base,
+      interventions: [
+        {
+          recorded_at: '2026-10-25T01:02:03.456789+00:00',
+          action: 'stop',
+          source: 'panel',
+          reason: '核对持仓',
+          before: { stop_requested: false },
+          after: { stop_requested: true },
+          outcome: 'requested',
+        },
+        { recorded_at: START, action: 'resume', source: 'cli', reason: '已核对' },
+        { recorded_at: 'yesterday', action: 'stop', source: 'panel', reason: 'panel stop (未填)' },
+      ],
+    })
+    expect(parsed.interventions).toEqual([
+      { recordedAt: Date.UTC(2026, 9, 25, 1, 2, 3, 456), action: 'stop', source: 'panel', reason: '核对持仓' },
+      { recordedAt: START, action: 'resume', source: 'cli', reason: '已核对' },
+      { recordedAt: null, action: 'stop', source: 'panel', reason: 'panel stop (未填)' },
+    ])
+    expect(
+      engineSnapshotSchema.safeParse({ ...base, interventions: [{ recorded_at: START, action: 'stop' }] }).success,
+    ).toBe(false)
   })
 
   it('连着、而且最近收到过一帧才算活着', () => {

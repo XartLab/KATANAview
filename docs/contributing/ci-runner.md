@@ -18,6 +18,7 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 全部对上的 runner（[GitHub 文档：Choosing the runner for a job](https://docs.github.com/en/actions/writing-workflows/choosing-where-your-workflow-runs/choosing-the-runner-for-a-job)，2026-10-26 读）。
 写死一个名字就等于只认那一台：它离线，任务就一直排队，别的在线 runner 也接不了（2026-10-26 一个专用池离线，main 与几个 PR 的 CI 全卡在排队上）。
 所以同一种能力的 runner 打同样的标签，哪台在线哪台接。
+维护者某台机器上的 enrollment 服务（`github-ci-fleet.timer`）会定时改写各仓库工作流的 `runs-on`；本仓库要列为 opt-out，否则它会把写死的池名改回来（2026-10-26 直推过一次，fca73ee1）。
 
 | job | 要不要 Docker | 读哪个仓库变量 | 派给谁 |
 |---|---|---|---|

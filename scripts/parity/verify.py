@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""核对 docs/parity 的各项计数与表里的实际行是否一致：各文件统计表、README 的文件行与工作包行、每行合计。有不符时退出码 1。用法：verify.py <仓库根目录>"""
+"""核对 docs/parity。默认只查表里的行（列数、状态取值、issue 列、出处），不查统计：统计由 main 上的工作流（parity-stats.yml）重算，PR 不维护，见 #1264。
+加 --counts 才再查各项计数与表里的实际行是否一致：各文件统计表、README 的文件行与工作包行、每行合计。有问题时退出码 1。
+用法：verify.py <仓库根目录> [--counts]"""
 import re, sys, collections
-root = sys.argv[1]
+args = [a for a in sys.argv[1:] if a != '--counts']
+root = args[0]
+counts = '--counts' in sys.argv[1:]
 STATUS = ['有', '部分', '没有', '等后端', '不做']
 files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP'}
 def rows(f):
@@ -16,8 +20,28 @@ def rows(f):
             mm = re.search(r'\[#(\d+)\]', cols[5])
             out.append((sec, cols[3], mm.group(1) if mm else '—'))
     return out
+def row_problems(f):
+    """只看行本身：状态取值、issue 列、出处列。表头、分隔线和统计表不是功能行，跳过。"""
+    out = []
+    sec = None
+    for n, line in enumerate(open(f'{root}/docs/parity/{f}.md', encoding='utf-8').read().split('\n'), 1):
+        m = re.match(r'^#{2,3} (.*)', line)
+        if m: sec = m.group(1).strip()
+        if sec == '统计' or not line.startswith('| '): continue
+        cols = [x.strip() for x in re.split(r'(?<!\\)\|', line.strip())[1:-1]]
+        if len(cols) != 7 or cols[0] == '#' or set(cols[0]) <= set('-'): continue
+        if cols[3] not in STATUS: out.append((n, '状态取值不对：' + cols[3]))
+        if not (cols[5] == '—' or re.fullmatch(r'(\[?#\d+\]?[、，, ]*)+', cols[5])): out.append((n, 'issue 列不对：' + cols[5]))
+        if not cols[6]: out.append((n, '出处为空'))
+    return out
 bad = 0
+for f in files:
+    for n, why in row_problems(f):
+        bad += 1; print('ROW', f'{f}.md:{n}', why)
 allrows = {}
+if not counts:
+    print('rows problems:', bad)
+    sys.exit(1 if bad else 0)
 for f, tag in files.items():
     r = rows(f); allrows[tag] = r
     c = collections.Counter(x[1] for x in r)
@@ -61,5 +85,5 @@ for f in files:
     for line in re.search(r'## 统计\n\n(.*?)\n\n', text, re.S).group(1).split('\n')[2:]:
         n = [int(x.strip().strip('*')) for x in line.strip().strip('|').split('|')[1:]]
         if n[0] != sum(n[1:]): bad += 1; print('SUM MISMATCH', f, line[:40])
-print('mismatches:', bad)
+print('mismatches (rows + counts):', bad)
 sys.exit(1 if bad else 0)

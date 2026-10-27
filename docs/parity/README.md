@@ -6,11 +6,11 @@
 
 | 文件 | 参照 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|---|
-| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 234 | 193 | 362 | 191 | 2 |
-| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互）与图表之外的平台（筛选器、自选、告警、布局、交易、策略测试、小组件） | 826 | 328 | 162 | 213 | 121 | 2 |
-| [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 423 | 69 | 102 | 109 | 104 | 39 |
+| [ATAS X 对齐表](atas-x.md) | ATAS X 8.0.15（模块、图表、指标逐个、绘图、Smart DOM、成交带、交易、回放与统计、热力图、告警、工作区、连接器） | 982 | 240 | 199 | 351 | 190 | 2 |
+| [TradingView 对齐表](tradingview.md) | TradingView 网页版图表（图型、内置指标与形态与策略、画图工具、图表设置、坐标轴、工具栏与交互）与图表之外的平台（筛选器、自选、告警、布局、交易、策略测试、小组件） | 826 | 383 | 140 | 185 | 116 | 2 |
+| [OpenMarket 对齐表](openmarket.md) | OpenMarket（面板、图表、工作区、告警、交易、数据、方案、wrun 脚本、期权） | 558 | 96 | 116 | 195 | 108 | 43 |
 | [TSP 对齐表](tsp.md) | TSP（tick-stock-panel，A 股本地工作台：看板、自选、选股、回测、因子、监控推送、异动、梯队与板块、财务、复盘、模拟盘、数据源、开放接口） | 239 | 9 | 47 | 123 | 60 | 0 |
-| **合计** | | **2470** | **640** | **504** | **807** | **476** | **43** |
+| **合计** | | **2605** | **728** | **502** | **854** | **474** | **47** |
 
 跟踪单：[#154](https://github.com/XartLab/KatanaConsole/issues/154)。
 
@@ -55,9 +55,9 @@
 | [#168](https://github.com/XartLab/KatanaConsole/issues/168) | K 线形态与图表形态识别 | 0 | 0 | 0 | 0 | 0 | 往后 |
 | [#169](https://github.com/XartLab/KatanaConsole/issues/169) | 脚本、策略与回测 | 22 | 0 | 0 | 0 | 22 | 并进 #176 |
 | [#170](https://github.com/XartLab/KatanaConsole/issues/170) | 参照未核实的项：先核实再定 | 47 | 14 | 17 | 16 | 0 | 做到时核实 |
-| [#171](https://github.com/XartLab/KatanaConsole/issues/171) | 建议不做（待定） | 125 | 32 | 10 | 39 | 44 | 等用户定 |
+| [#171](https://github.com/XartLab/KatanaConsole/issues/171) | 建议不做（待定） | 138 | 32 | 11 | 51 | 44 | 等用户定 |
 | [#172](https://github.com/XartLab/KatanaConsole/issues/172) | 等后端：交易、账户与交易统计 | 14 | 4 | 0 | 2 | 8 | 等后端 |
-| [#173](https://github.com/XartLab/KatanaConsole/issues/173) | 等后端：数据产品（期权、MBO、新闻、链上、外部数据） | 200 | 49 | 75 | 76 | 0 | 等后端 |
+| [#173](https://github.com/XartLab/KatanaConsole/issues/173) | 等后端：数据产品（期权、MBO、新闻、链上、外部数据） | 203 | 49 | 74 | 80 | 0 | 等后端 |
 | [#441](https://github.com/XartLab/KatanaConsole/issues/441) | 本机服务：数据集契约与 query.get | 5 | 0 | 0 | 0 | 5 | 数据面板线 |
 | [#442](https://github.com/XartLab/KatanaConsole/issues/442) | 分析组件：query 函数、取不到写原因 | 3 | 0 | 0 | 0 | 3 | 数据面板线 |
 | [#443](https://github.com/XartLab/KatanaConsole/issues/443) | 分析组件：视图目录补组件 | 9 | 0 | 0 | 0 | 9 | 数据面板线 |
@@ -68,13 +68,13 @@
 | [#448](https://github.com/XartLab/KatanaConsole/issues/448) | A 股看板六个内置工具 | 23 | 0 | 0 | 0 | 23 | 数据面板线 |
 | [#450](https://github.com/XartLab/KatanaConsole/issues/450) | 用一份配置接一个源、按数据集选源 | 6 | 0 | 0 | 0 | 6 | 数据面板线 |
 | [#451](https://github.com/XartLab/KatanaConsole/issues/451) | 本机服务对外开放（先写决策记录） | 10 | 1 | 0 | 4 | 5 | 先写决策记录 |
-| [#586](https://github.com/XartLab/KatanaConsole/issues/586) | 图表引擎：区间框与线段 | 2 | 0 | 0 | 2 | 0 | 图上原语，先做 |
-| [#587](https://github.com/XartLab/KatanaConsole/issues/587) | 图表引擎：形状标记与文字标签 | 1 | 0 | 0 | 1 | 0 | 图上原语，先做 |
-| [#588](https://github.com/XartLab/KatanaConsole/issues/588) | 图表引擎：按根涂背景 | 1 | 0 | 0 | 1 | 0 | 图上原语，先做 |
-| [#589](https://github.com/XartLab/KatanaConsole/issues/589) | 图表：指标的 HUD 读数卡 | 1 | 0 | 0 | 1 | 0 | 图上原语，先做 |
+| [#586](https://github.com/XartLab/KatanaConsole/issues/586) | 图表引擎：区间框与线段 | 0 | 0 | 0 | 0 | 0 | 图上原语，先做 |
+| [#587](https://github.com/XartLab/KatanaConsole/issues/587) | 图表引擎：形状标记与文字标签 | 0 | 0 | 0 | 0 | 0 | 图上原语，先做 |
+| [#588](https://github.com/XartLab/KatanaConsole/issues/588) | 图表引擎：按根涂背景 | 0 | 0 | 0 | 0 | 0 | 图上原语，先做 |
+| [#589](https://github.com/XartLab/KatanaConsole/issues/589) | 图表：指标的 HUD 读数卡 | 0 | 0 | 0 | 0 | 0 | 图上原语，先做 |
 | [#590](https://github.com/XartLab/KatanaConsole/issues/590) | 指标：日线价位 | 3 | 2 | 0 | 1 | 0 | 现有数据可做 |
-| [#591](https://github.com/XartLab/KatanaConsole/issues/591) | 指标：成交量异动 | 1 | 0 | 0 | 1 | 0 | 现有数据可做 |
-| [#592](https://github.com/XartLab/KatanaConsole/issues/592) | 指标：VWAP 重置周期与标准差带 | 2 | 1 | 0 | 1 | 0 | 现有数据可做 |
+| [#591](https://github.com/XartLab/KatanaConsole/issues/591) | 指标：成交量异动 | 0 | 0 | 0 | 0 | 0 | 现有数据可做 |
+| [#592](https://github.com/XartLab/KatanaConsole/issues/592) | 指标：VWAP 重置周期与标准差带 | 0 | 0 | 0 | 0 | 0 | 现有数据可做 |
 | [#593](https://github.com/XartLab/KatanaConsole/issues/593) | 指标：交易时段框 | 3 | 1 | 1 | 1 | 0 | 等 #586、#587 |
 | [#594](https://github.com/XartLab/KatanaConsole/issues/594) | 指标：市场 HUD 与时段 HUD | 2 | 0 | 0 | 2 | 0 | 等 #589 |
 
@@ -86,9 +86,12 @@
 
 ## 怎么维护
 
+- **PR 只改行，不提交统计。** 统计（本文件的总表与工作包行、各份表开头的计数与合计）由 main 上的工作流 [parity-stats.yml](../../.github/workflows/parity-stats.yml)
+  在每次改了 `docs/parity/**` 的推送后重算并提交（`docs: 对齐表统计重算`，#1264）。不要把 `pnpm parity:fix` 算出的统计提交进 PR：并行的 PR 会在统计行上冲突。
 - 做完一项：在同一个 PR 里把对应行改成「有」（或「部分」并写还缺什么），「issue」列改成「—」。一个工作包的行都不再是部分 / 没有，就关掉它。
 - 定了不做：状态写「不做」，「我们这边」写理由，记进 [decisions.md](../decisions.md)。
 - 参照出了新功能：按原表格式加行，标状态、归工作包。重新调研整份表时，在各文件开头改调研日期与版本。
 - 表格很长，查某个工作包就在文件里搜它的 issue 号（如 `#156`）。
-- 改了行以后重算计数：`pnpm parity:fix` 重写各文件的统计表、本文件的文件行与工作包行；`pnpm parity:check` 核对，有不符时失败
-  （要 Python 3）。合并分支后可以用 `python3 scripts/parity/lost.py <分支>` 查分支改过的行有没有在合并里丢掉。
+- 本地想看统计：`pnpm parity:fix` 重写各文件的统计表、本文件的文件行与工作包行（要 Python 3）；看完把统计的改动丢掉，只提交行的改动（`git add -p`）。
+  `pnpm parity:check` 在 PR 里只核对行（列数、状态取值、issue 列、出处），统计过期不会失败；`pnpm parity:check:counts` 才核对统计与行是否一致。
+  合并分支后可以用 `python3 scripts/parity/lost.py <分支>` 查分支改过的行有没有在合并里丢掉。

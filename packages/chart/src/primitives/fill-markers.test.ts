@@ -38,6 +38,8 @@ const bars: Bar[] = Array.from({ length: 6 }, (_, k) => ({
 
 function frame(primitive: ChartPrimitive): Frame {
   const options = mergeOptions(DEFAULT_OPTIONS, {
+    // 时间轴按 UTC 写：默认的本机时区下，非 UTC 的机器在 0 点那根写出「08:00」这类时刻，混进标签条文字的断言（UTC 下是日期数字，被滤掉）。
+    timeZone: 'utc',
     maxima: 'off',
     lastPrice: { ...DEFAULT_OPTIONS.lastPrice, line: false, label: 'off' },
   })

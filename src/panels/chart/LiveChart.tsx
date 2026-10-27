@@ -7,6 +7,7 @@ import {
   inferPrecision,
   previousDayClose,
   SERIES_TYPES,
+  type Adjust,
   type Bar,
   type BarTimeParts,
   type ButtonsMode,
@@ -83,10 +84,14 @@ import { formatFileStamp } from '../../time/format'
 // 非时间柱接订单流 Worker 建好的柱）。
 // 工具条（截图、重置视图）、右键菜单（导出数据）与快捷键通过 liveCharts（live-charts.ts）拿到同一个引擎实例。
 
-/** 图上 (clientX, clientY) 那里主图的价（右键菜单「在这个价添加告警」用），按图的价格精度取整；不在主图上、不是正数时是 null。 */
+/**
+ * 图上 (clientX, clientY) 那里主图的价（右键菜单「在这个价添加告警」用），按图的价格精度取整；不在主图上、不是正数时是 null。
+ * 价格轴还没按第一批 K 线排好（visiblePriceRange() 是 null，排版在下一帧）时，coordinateToPrice 用的是初始的 0 到 1 的范围，
+ * 算出来是 0.1 这种假价（#977），这时也是 null。
+ */
 export function chartPriceAt(id: string, clientY: number): number | null {
   const chart = liveCharts.get(id)
-  if (!chart) return null
+  if (!chart || chart.visiblePriceRange() === null) return null
   const main = chart.panes()[0]
   const y = clientY - chart.element.getBoundingClientRect().top
   if (!main || y < main.top || y > main.top + main.height) return null
@@ -95,6 +100,9 @@ export function chartPriceAt(id: string, clientY: number): number | null {
   const rounded = Number(price.toFixed(chart.options().precision ?? inferPrecision(chart.mainSeries().bars())))
   return rounded > 0 ? rounded : null
 }
+
+/** 图建出来了、价格轴还没排好（chartPriceAt 因此给 null）：等价格轴排好再取价就有了。 */
+export const chartPricePending = (id: string): boolean => liveCharts.get(id)?.visiblePriceRange() === null
 
 /** 图上 clientX 那里那根柱的开盘时间（右键菜单「存成回放模板」的起点）；不在柱上、还没有引擎时 null。 */
 export function chartTimeAt(id: string, clientX: number): number | null {
@@ -312,7 +320,13 @@ function readLegend(
  * 一个比较的品种接到图上要的：图上怎么画（CompareView）、取哪个周期、数据源（没认出品种、没连上时 null，那时只占位不取数）。
  * source 是数据源的 id，跟周期、品种、样式一起决定要不要重接。
  */
-export type CompareFeed = CompareView & { interval: string; source: string | null; feed: Datafeed | null }
+export type CompareFeed = CompareView & {
+  interval: string
+  source: string | null
+  feed: Datafeed | null
+  /** 复权方式（跟主图一样，比较品种的数据源不支持时是 none）。 */
+  adjust: Adjust
+}
 
 type CompareEntry = { key: string; series: SeriesApi; detach: (() => void) | null }
 
@@ -472,7 +486,7 @@ export function LiveChart({
     }
     for (const [id, entry] of entries) if (!wanted.has(id)) drop(id, entry)
     for (const compare of compares) {
-      const key = [compare.symbol, compare.style, compare.interval, compare.source].join('|')
+      const key = [compare.symbol, compare.style, compare.interval, compare.source, compare.adjust].join('|')
       const options = { color: compare.color, priceScaleId: compare.priceScaleId, visible: !compare.hidden }
       const entry = entries.get(compare.id)
       if (entry?.key === key) {
@@ -485,6 +499,7 @@ export function LiveChart({
         ? attachDatafeed(api, compare.feed, {
             symbol: compare.symbol,
             interval: compare.interval,
+            adjust: compare.adjust,
             series: added,
             onStatus: (status) => {
               compareStatus.current(compare.id, status)

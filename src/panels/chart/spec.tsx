@@ -37,6 +37,7 @@ import { goToDateEntry, NO_DATA } from './context-menu'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { DrawingSettingsDialog } from './DrawingSettingsDialog'
 import { GoToDateDialog } from './GoToDateDialog'
+import { SymbolInfoDialog } from './SymbolInfoDialog'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTreeDialog'
@@ -99,6 +100,7 @@ import { barStyleFields, lastPriceFields, lineChartFields, prevCloseFields } fro
 import { statusLineFields } from './status-line'
 import { timeAxisFields } from './time-axis'
 import { layerColor, layerDef, layerInputs } from './studies'
+import { adjustBlocked } from './adjust-mode'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 import { PRICE_SIDES, scaleEntries } from './price-scale'
 
@@ -109,6 +111,12 @@ import { PRICE_SIDES, scaleEntries } from './price-scale'
 /** 图上有几个指标（比较的品种不算）。 */
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
 
+/** 复权的三种（#460，值同图表包的 Adjust）。 */
+const ADJUST_OPTIONS = [
+  ['none', '不复权'],
+  ['forward', '前复权'],
+  ['backward', '后复权'],
+] as const
 /** 截图菜单（照 TradingView 顶栏相机按钮的菜单：Download image、Copy image）：下载 PNG，或把同一张图复制进剪贴板。 */
 const screenshotEntries = (ctx: PanelContext): MenuEntry[] => [
   {
@@ -222,6 +230,17 @@ const fields: FieldSpec[] = [
     default: '1',
     options: PRICE_MERGE,
     tip: '照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上',
+  },
+  {
+    key: 'adjust',
+    label: '复权',
+    hint: '前复权：最新价不变；后复权：最早的价不变',
+    tab: 'source',
+    type: 'enum',
+    default: 'none',
+    options: ADJUST_OPTIONS,
+    needs: 'adjust',
+    tip: '照 TradingView 底栏的「调整股息」（ADJ）：除权除息前的价按比例调，跟之后的接得上；由数据源按复权因子算好，只对时间柱有效。数据源不支持复权时不出这一项',
   },
   {
     key: 'favoriteTimeframes',
@@ -1450,7 +1469,9 @@ export const chartSpec: PanelSpec = {
       : (indicatorDef(layer.ref)?.name ?? layerDef(layer)?.title ?? layer.ref),
   layerColor,
   indicatorLayers: (ref) => ref !== COMPARE_REF,
+  drawingTools: (id) => ALL_DRAWING_TOOLS.some((tool) => tool.id === id),
   layerInputs: (layer) => (layer.ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(layer)),
+  fieldBlocked: (key, ctx) => (key === 'adjust' ? adjustBlocked(ctx.settings, ctx.instance.config.layers) : null),
   // 颜色按这是第几个比较品种从系列色里取，取 CSS 里的值存下（设置里看到的就是图上的）。
   compare: (symbol, scale, config) => {
     const color = getComputedStyle(document.documentElement)
@@ -1466,6 +1487,7 @@ export const chartSpec: PanelSpec = {
     objects: ObjectTreeDialog,
     drawingSettings: DrawingSettingsDialog,
     goToDate: GoToDateDialog,
+    symbolInfo: SymbolInfoDialog,
     replayDate: ReplayDateDialog,
     replayTemplates: ReplayTemplatesDialog,
     symbolNote: SymbolNoteDialog,

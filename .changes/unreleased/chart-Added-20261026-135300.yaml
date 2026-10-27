@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Box-select drawings.** With Ctrl (Cmd on Mac) held, dragging on empty space in the drawing layer draws a selection box and adds every drawing it touches to the selection, instead of panning the chart."
+time: 2026-10-26T13:53:00Z
