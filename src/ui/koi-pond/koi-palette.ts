@@ -53,6 +53,8 @@ export function paletteFrom(t: PondTokens): Palette {
     white: copy(t.ink100),
     red: copy(t.orange),
     black: mix(t.bg100, t.ink300, 0.5),
+    // 乌鲤：墨黑。比池底（bg-100）和黑斑（bg-100 与 ink-300 对半）都暗得多，但比池底亮一点点，不然在深色池里只剩字符、看不出身子。
+    karasu: mix(t.bg100, t.ink300, 0.38),
     fin: copy(t.ink200),
     eye: copy(t.bg000),
     water: copy(t.ink100),

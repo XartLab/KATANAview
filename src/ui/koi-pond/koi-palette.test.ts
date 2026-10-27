@@ -49,9 +49,17 @@ describe('锦鲤池配色', () => {
 
   it('白、红、黑是互不相同的数组对象（渲染器按引用认斑纹）', () => {
     for (const palette of [console_, graphite]) {
-      expect(new Set([palette.white, palette.red, palette.black]).size).toBe(3)
+      expect(new Set([palette.white, palette.red, palette.black, palette.karasu]).size).toBe(4)
       expect(palette.hi).toHaveLength(6)
       expect(palette.gold).toHaveLength(6)
+    }
+  })
+
+  it('乌鲤的黑比普通的黑斑暗得多、远比鱼身白暗：两个主题都是', () => {
+    const luma = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    for (const palette of [console_, graphite]) {
+      expect(luma(palette.karasu)).toBeLessThan(luma(palette.black) * 0.85)
+      expect(luma(palette.karasu)).toBeLessThan(luma(palette.white) * 0.35)
     }
   })
 

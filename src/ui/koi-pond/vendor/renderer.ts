@@ -44,6 +44,8 @@ export interface Palette {
   white: Rgb
   red: Rgb
   black: Rgb
+  /** The black koi (karasu): one dark colour all over, darker than the page so it reads as a black fish. */
+  karasu: Rgb
   fin: Rgb
   eye: Rgb
   water: Rgb
@@ -436,6 +438,8 @@ export class KoiRenderer {
   private skin(k: Koi, s: number, v: number, across: number, length: number): Rgb {
     const p = this.palette
     const vn = v / length
+    // 乌鲤通身一色，连腹边和尾柄也不留白。
+    if (k.variety === 'karasu') return p.karasu
     // Belly edges and the tail stalk stay white on every variety, which frames the markings.
     if (across > 0.9 || s > 0.74) return p.white
     // Ragged edges, so patches read as painted markings rather than ellipses.
@@ -692,7 +696,8 @@ export class KoiRenderer {
             } else {
               const jitter = (key >>> 4) % 3
               glyph = TILE_GLYPHS[clamp(Math.round((1 - lum) * 4) + jitter, 0, TILE_GLYPHS.length - 1)]
-              rgb = shade(tile, palette.ink)
+              // 乌鲤的皮比池底还暗，蚀刻的字符反过来向鳍的颜色提亮，不然看不见。
+              rgb = skin === palette.karasu ? mix(tile, palette.fin, 0.6) : shade(tile, palette.ink)
               // White skin is etched lightly so the red and black patches carry the pattern.
               if (skin === palette.white) alpha *= 0.6
               // Scales glint on a staggered clock.
