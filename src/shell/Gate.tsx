@@ -26,18 +26,20 @@ export function Gate({ onEnter, monitor }: { onEnter: () => void | Promise<void>
   const view = describeGate(service, link, source.endpoint()?.url ?? null)
   const [entering, setEntering] = useState(false)
 
-  const enter = useEffectEvent(() => {
+  const enter = () => {
     if (entering) return
     setEntering(true)
     void Promise.resolve(onEnter()).finally(() => setEntering(false))
-  })
+  }
+  // useEffectEvent 只能在 effect 里调用，不能当 onClick 传给按钮：按钮用上面的普通函数。
+  const enterByKey = useEffectEvent(enter)
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== ENTER_KEY || event.defaultPrevented || event.isComposing) return
       // 焦点在按钮、链接、输入框上时回车是它们自己的事（按钮的回车就是点击）。
       if (event.target instanceof Element && event.target.closest(INTERACTIVE)) return
       event.preventDefault()
-      enter()
+      enterByKey()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
