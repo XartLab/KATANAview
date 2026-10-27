@@ -245,6 +245,22 @@ export function closeWorkspace(state: WorkspaceState, id: string): WorkspaceStat
   return { ...state, activeWorkspaceId, workspaces }
 }
 
+/**
+ * 撤销删除（#724「我的」的「已删除 · 撤销」）：把刚删掉的工作区原样（同一个 id、名字、面板）放回第 index 位，不切过去。
+ * 已经有同 id 的、满了的不放。
+ */
+export function restoreWorkspace(state: WorkspaceState, workspace: ConsoleWorkspace, index: number): WorkspaceState {
+  if (
+    !validId(workspace.id) ||
+    state.workspaces.some((item) => item.id === workspace.id) ||
+    state.workspaces.length >= MAX_WORKSPACES
+  )
+    return state
+  const workspaces = [...state.workspaces]
+  workspaces.splice(Math.max(0, Math.min(index, workspaces.length)), 0, structuredClone(workspace))
+  return { ...state, workspaces }
+}
+
 export function reorderWorkspaces(state: WorkspaceState, sourceId: string, targetId: string): WorkspaceState {
   const from = state.workspaces.findIndex((item) => item.id === sourceId)
   const to = state.workspaces.findIndex((item) => item.id === targetId)

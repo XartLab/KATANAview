@@ -86,6 +86,10 @@ export function applyTemplateAction(
         message: name ? `新建面板将默认套用 ${name}` : '已取消默认模板',
       }
     }
+    case 'link': {
+      if (!name || !book.items[name]) return `没有模板 ${name ?? ''}`.trim()
+      return { book, config: { ...config, template: name }, message: `已关联模板 ${name}` }
+    }
     case 'reset':
       return { book, config: emptyConfig(), message: '已恢复出厂设置' }
     case 'import': {
