@@ -171,7 +171,7 @@ export type FootprintColumn = {
   /** 看得见的价位里买量大于卖量的行数、卖量大于买量的行数。 */
   buyRows: number
   sellRows: number
-  /** 涨色底（偏绿）、跌色底（偏红）、红字、绿字、蓝（柱状分布）的像素数。 */
+  /** 涨色底（偏绿）、跌色底（偏红）、红字、绿字、蓝（柱状分布）的像素数（CSS 像素的面积，不随缩放变）。 */
   fillUp: number
   fillDown: number
   redText: number
@@ -229,6 +229,11 @@ export function footprintColumns(page: Page, half = 36): Promise<FootprintColumn
         if (b - r > 40 && b > g) column.blue++
       }
       out.push(column)
+    }
+    // 像素数换成 CSS 像素的面积：1.75 倍屏上同一块区域的设备像素是 1 倍的 3 倍多，阈值不随缩放变。
+    for (const column of out) {
+      for (const key of ['fillUp', 'fillDown', 'redText', 'greenText', 'blue'] as const)
+        column[key] = Math.round(column[key] / (scale * scale))
     }
     return out
   }, half)
