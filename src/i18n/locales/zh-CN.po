@@ -353,6 +353,10 @@ msgstr "{time} 成交 {last} · {note}"
 msgid "{title} 的线"
 msgstr "{title} 的线"
 
+#: src/shell/SoundSettingsPage.tsx
+msgid "{title}的声音"
+msgstr "{title}的声音"
+
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "{tools} 次工具调用"
 msgstr "{tools} 次工具调用"
@@ -880,6 +884,11 @@ msgstr "下个月"
 msgid "下偏差"
 msgstr "下偏差"
 
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "下单"
+msgstr "下单"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
 msgstr "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
@@ -1126,6 +1135,14 @@ msgstr "价格便签"
 #: src/panels/chart/drawing-settings/CoordinatesTab.tsx
 msgid "价格偏移"
 msgstr "价格偏移"
+
+#: src/panels/kit/sound-events.ts
+msgid "价格告警"
+msgstr "价格告警"
+
+#: src/panels/kit/sound-events.ts
+msgid "价格告警触发时"
+msgstr "价格告警触发时"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "价格来源"
@@ -1961,6 +1978,10 @@ msgstr "向左延长线"
 msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
 msgstr "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
 
+#: src/panels/kit/sound-events.ts
+msgid "告警"
+msgstr "告警"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "告警线颜色"
 msgstr "告警线颜色"
@@ -2281,6 +2302,22 @@ msgstr "套用「{0}」"
 msgid "始终显示统计"
 msgstr "始终显示统计"
 
+#: src/panels/kit/sound-events.ts
+msgid "委托发出时"
+msgstr "委托发出时"
+
+#: src/panels/kit/sound-events.ts
+msgid "委托成交时"
+msgstr "委托成交时"
+
+#: src/panels/kit/sound-events.ts
+msgid "委托撤掉时"
+msgstr "委托撤掉时"
+
+#: src/panels/kit/sound-events.ts
+msgid "委托被拒时"
+msgstr "委托被拒时"
+
 #: src/panels/chart/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/FontSizePopover.tsx
 msgid "字号"
@@ -2600,6 +2637,10 @@ msgstr "已经有叫「{trimmed}」的错误类型"
 msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
 msgstr "已经有这个 id 的数据源，要改请在列表里点「改」"
 
+#: src/panels/kit/sound-events.ts
+msgid "已连接的数据源断开或出错时"
+msgstr "已连接的数据源断开或出错时"
+
 #: src/panels/chart/chart-summary.ts
 msgid "已退出读数模式"
 msgstr "已退出读数模式"
@@ -2861,6 +2902,11 @@ msgstr "慢"
 msgid "成交"
 msgstr "成交"
 
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "成交"
+msgstr "成交"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 #: src/panels/watchlist/hot-lists.ts
@@ -2997,6 +3043,11 @@ msgstr "折叠分组「{name}」"
 msgid "报告"
 msgstr "报告"
 
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "拒单"
+msgstr "拒单"
+
 #: src/panels/chart/FavoritesToolbar.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "拖动"
@@ -3059,6 +3110,14 @@ msgstr "按 K 线估算"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
+
+#: src/shell/SoundSettingsPage.tsx
+msgid "按事件"
+msgstr "按事件"
+
+#: src/panels/kit/sound-events.ts
+msgid "按提醒自己的音高"
+msgstr "按提醒自己的音高"
 
 #: src/analysis/economic-calendar.ts
 msgid "按日分组的经济事件：时间、国家/地区、重要度、前值、预期和公布值，公布值与预期的差上色"
@@ -3131,6 +3190,11 @@ msgstr "搜索快捷键"
 #: src/shell/QuickSearch.tsx
 msgid "搜索结果"
 msgstr "搜索结果"
+
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "撤单"
+msgstr "撤单"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "撤回放宽申请"
@@ -3263,9 +3327,17 @@ msgstr "数据源"
 msgid "数据源回的表是空的。"
 msgstr "数据源回的表是空的。"
 
+#: src/panels/kit/sound-events.ts
+msgid "数据源断开"
+msgstr "数据源断开"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "数据源还没给出交易所"
 msgstr "数据源还没给出交易所"
+
+#: src/panels/kit/sound-events.ts
+msgid "数据源连上"
+msgstr "数据源连上"
 
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "数据源里没有这个品种。"
@@ -3352,6 +3424,10 @@ msgstr "斐波那契档位按对数坐标算"
 #: src/panels/chart/drawing-settings/FontStyleToggles.tsx
 msgid "斜体"
 msgstr "斜体"
+
+#: src/panels/kit/sound-events.ts
+msgid "断开过的数据源恢复时（第一次连上不响）"
+msgstr "断开过的数据源恢复时（第一次连上不响）"
 
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
@@ -3563,6 +3639,10 @@ msgstr "本机服务不认这个界面（服务重启过？）"
 #: src/connections/custom-sources.ts
 msgid "本机服务回了 {0}"
 msgstr "本机服务回了 {0}"
+
+#: src/panels/kit/sound-events.ts
+msgid "本机服务断开"
+msgstr "本机服务断开"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没有回应"
@@ -4407,6 +4487,10 @@ msgstr "研究"
 msgid "确定"
 msgstr "确定"
 
+#: src/panels/kit/sound-events.ts
+msgid "确认"
+msgstr "确认"
+
 #. placeholder {0}: sideName(side)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "确认{0} {code}"
@@ -4434,6 +4518,14 @@ msgstr "确认后经执行网关下单；一键交易打开后不再弹这一步
 #: src/panels/run-center/run-center-model.ts
 msgid "确认放宽限额"
 msgstr "确认放宽限额"
+
+#: src/panels/kit/sound-events.ts
+msgid "磁带、成交与强平的提醒命中时"
+msgstr "磁带、成交与强平的提醒命中时"
+
+#: src/panels/kit/sound-events.ts
+msgid "磁带提醒"
+msgstr "磁带提醒"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "视图"
@@ -4628,6 +4720,10 @@ msgstr "级别"
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 msgid "紧凑统计模式"
 msgstr "紧凑统计模式"
+
+#: src/panels/kit/sound-events.ts
+msgid "紧急警告"
+msgstr "紧急警告"
 
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
@@ -5052,6 +5148,14 @@ msgstr "试取的数据集"
 msgid "试取结果"
 msgstr "试取结果"
 
+#: src/shell/SoundSettingsPage.tsx
+msgid "试听"
+msgstr "试听"
+
+#: src/shell/SoundSettingsPage.tsx
+msgid "试听{title}"
+msgstr "试听{title}"
+
 #: src/workspace/TrialMark.tsx
 msgid "试穿"
 msgstr "试穿"
@@ -5209,6 +5313,18 @@ msgstr "跳空上涨榜"
 #: src/panels/watchlist/hot-lists.ts
 msgid "跳空下跌榜"
 msgstr "跳空下跌榜"
+
+#: src/panels/kit/sound-events.ts
+msgid "轻提醒 · 中音"
+msgstr "轻提醒 · 中音"
+
+#: src/panels/kit/sound-events.ts
+msgid "轻提醒 · 低音"
+msgstr "轻提醒 · 低音"
+
+#: src/panels/kit/sound-events.ts
+msgid "轻提醒 · 高音"
+msgstr "轻提醒 · 高音"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 #: src/panels/kit/trace/TraceDetail.tsx
@@ -5535,6 +5651,10 @@ msgstr "连板数"
 #: src/connections/agent-trust.ts
 msgid "连板梯队"
 msgstr "连板梯队"
+
+#: src/panels/kit/sound-events.ts
+msgid "连着的本机服务断开时"
+msgstr "连着的本机服务断开时"
 
 #: src/panels/chart/symbol-info.ts
 msgid "连续竞价"

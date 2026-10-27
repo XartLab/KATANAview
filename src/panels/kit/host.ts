@@ -13,6 +13,7 @@ import type { Language } from '../../i18n/locale'
 import type { Appearance } from '../../styles/appearance'
 import type { AlertPrefs } from './alert-prefs'
 import type { SoundSettings } from './alert-sound'
+import type { SoundEventPrefs } from './sound-events'
 import type { SymbolNotes } from './symbol-notes'
 import type { IndicatorTemplate } from './indicator-templates'
 import type { DrawingToolAction, DrawingToolPrefs } from './drawing-tools'
@@ -62,6 +63,8 @@ export type Prefs = {
   /** 目标组合（Plans 层，决策记录 0022）：再平衡台读写，Cockpit 以后也读。 */
   targets: TargetPortfolio[]
   sound: SoundSettings
+  /** 逐事件的提示音（#744，设置 › 声音）：每个事件开不开、响哪个音；总开关与音量在 sound 里，压过这里。 */
+  soundEvents: SoundEventPrefs
   /** 主题与减少透明度（#370）：画在画布上的面板读 CSS 变量，主题变了要重读（styles/appearance.ts 的 useThemeRevision）。 */
   appearance: Appearance
   /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */

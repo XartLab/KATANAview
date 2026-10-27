@@ -65,6 +65,13 @@ import { collectPending, createProposals, type PendingItem } from './proposals'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alert-sound'
 import {
+  allowsSound,
+  decodeSoundEvents,
+  sameSoundEvents,
+  type EventChoice,
+  type SoundEventId,
+} from '../panels/kit/sound-events'
+import {
   applyDrawingToolAction,
   decodeDrawingTools,
   EMPTY_DRAWING_TOOLS,
@@ -206,6 +213,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     alertPrefs: decodeAlertPrefs(null),
     targets: [],
     sound: decodeSoundSettings(null),
+    soundEvents: decodeSoundEvents(null),
     appearance: decodeAppearance(null),
     oneTap: false,
     displayZone: DEFAULT_DISPLAY_ZONE,
@@ -239,6 +247,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       alertPrefs: decodeAlertPrefs(value.alertPrefs),
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
+      soundEvents: decodeSoundEvents(value.soundEvents),
       appearance: decodeAppearance(value.appearance),
       oneTap: value.oneTap === true,
       displayZone: decodeDisplayZone(value.displayZone),
@@ -1379,6 +1388,13 @@ export function createConsoleController(
       const prefs = freshPrefs()
       const sound = decodeSoundSettings({ ...prefs.sound, ...patch })
       if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume) commitPrefs({ ...prefs, sound })
+    },
+    /** 一个事件的提示音（开关、选音，#744）：从存储现读再改，只动这一个事件（别的标签页刚改的别的事件不盖掉）。 */
+    setSoundEvent: (id: SoundEventId, patch: Partial<EventChoice>) => {
+      const prefs = freshPrefs()
+      if (patch.sound !== undefined && !allowsSound(id, patch.sound)) return
+      const soundEvents = decodeSoundEvents({ ...prefs.soundEvents, [id]: { ...prefs.soundEvents[id], ...patch } })
+      if (!sameSoundEvents(soundEvents, prefs.soundEvents)) commitPrefs({ ...prefs, soundEvents })
     },
     /** 告警的显示与通知设置：从存储现读再改。 */
     setAlertPrefs: (patch: Partial<AlertPrefs>) => {

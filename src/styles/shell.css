@@ -1326,6 +1326,23 @@
   font: var(--text-caption) var(--font-sans);
   line-height: 1;
 }
+/* 「设置 › 声音 › 按事件」（#744）：一节小标题，下面每个事件一行，控件靠右：选音、试听、开关。 */
+.kc-sound-events {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-sound-events-title {
+  margin: 4px 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
+}
+.kc-sound-event-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .kc-alert-symbol {
   display: inline-flex;
   align-items: center;

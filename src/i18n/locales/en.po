@@ -353,6 +353,10 @@ msgstr "{time} filled at {last} · {note}"
 msgid "{title} 的线"
 msgstr "{title} line"
 
+#: src/shell/SoundSettingsPage.tsx
+msgid "{title}的声音"
+msgstr "{title} sound"
+
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "{tools} 次工具调用"
 msgstr "{tools, plural, one {# tool call} other {# tool calls}}"
@@ -880,6 +884,11 @@ msgstr "Next month"
 msgid "下偏差"
 msgstr "Lower deviation"
 
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "下单"
+msgstr "Order placed"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
 msgstr "Orders are only available in replay trading: start a replay on a chart, then start it in the Replay trading panel."
@@ -1126,6 +1135,14 @@ msgstr "Price note"
 #: src/panels/chart/drawing-settings/CoordinatesTab.tsx
 msgid "价格偏移"
 msgstr "Price offset"
+
+#: src/panels/kit/sound-events.ts
+msgid "价格告警"
+msgstr "Price alert"
+
+#: src/panels/kit/sound-events.ts
+msgid "价格告警触发时"
+msgstr "When a price alert fires"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "价格来源"
@@ -1961,6 +1978,10 @@ msgstr "Extend line left"
 msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
 msgstr "Includes model generation time: this agent timestamps a message when it starts being written."
 
+#: src/panels/kit/sound-events.ts
+msgid "告警"
+msgstr "Alert"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "告警线颜色"
 msgstr "Alert line color"
@@ -2281,6 +2302,22 @@ msgstr "Apply “{0}”"
 msgid "始终显示统计"
 msgstr "Always show stats"
 
+#: src/panels/kit/sound-events.ts
+msgid "委托发出时"
+msgstr "When an order is placed"
+
+#: src/panels/kit/sound-events.ts
+msgid "委托成交时"
+msgstr "When an order is filled"
+
+#: src/panels/kit/sound-events.ts
+msgid "委托撤掉时"
+msgstr "When an order is cancelled"
+
+#: src/panels/kit/sound-events.ts
+msgid "委托被拒时"
+msgstr "When an order is rejected"
+
 #: src/panels/chart/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/FontSizePopover.tsx
 msgid "字号"
@@ -2600,6 +2637,10 @@ msgstr "There is already a mistake type named “{trimmed}”"
 msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
 msgstr "A data source with this id already exists; use Edit in the list to change it"
 
+#: src/panels/kit/sound-events.ts
+msgid "已连接的数据源断开或出错时"
+msgstr "When a connected data source disconnects or fails"
+
 #: src/panels/chart/chart-summary.ts
 msgid "已退出读数模式"
 msgstr "Left readout mode"
@@ -2861,6 +2902,11 @@ msgstr "Slow"
 msgid "成交"
 msgstr "Fills"
 
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "成交"
+msgstr "Order filled"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 #: src/panels/watchlist/hot-lists.ts
@@ -2997,6 +3043,11 @@ msgstr "Collapse section “{name}”"
 msgid "报告"
 msgstr "Reports"
 
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "拒单"
+msgstr "Order rejected"
+
 #: src/panels/chart/FavoritesToolbar.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "拖动"
@@ -3059,6 +3110,14 @@ msgstr "Estimated from bars"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "Press the new keys (Esc cancels, Backspace clears)"
+
+#: src/shell/SoundSettingsPage.tsx
+msgid "按事件"
+msgstr "Per event"
+
+#: src/panels/kit/sound-events.ts
+msgid "按提醒自己的音高"
+msgstr "The reminder's own pitch"
 
 #: src/analysis/economic-calendar.ts
 msgid "按日分组的经济事件：时间、国家/地区、重要度、前值、预期和公布值，公布值与预期的差上色"
@@ -3131,6 +3190,11 @@ msgstr "Search shortcuts"
 #: src/shell/QuickSearch.tsx
 msgid "搜索结果"
 msgstr "Search results"
+
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "撤单"
+msgstr "Order cancelled"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "撤回放宽申请"
@@ -3263,9 +3327,17 @@ msgstr "Data source"
 msgid "数据源回的表是空的。"
 msgstr "The data source returned an empty table."
 
+#: src/panels/kit/sound-events.ts
+msgid "数据源断开"
+msgstr "Data source disconnected"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "数据源还没给出交易所"
 msgstr "The data source has not listed any exchanges yet"
+
+#: src/panels/kit/sound-events.ts
+msgid "数据源连上"
+msgstr "Data source connected"
 
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "数据源里没有这个品种。"
@@ -3352,6 +3424,10 @@ msgstr "Fibonacci levels on log scale"
 #: src/panels/chart/drawing-settings/FontStyleToggles.tsx
 msgid "斜体"
 msgstr "Italic"
+
+#: src/panels/kit/sound-events.ts
+msgid "断开过的数据源恢复时（第一次连上不响）"
+msgstr "When a disconnected data source comes back (silent on the first connection)"
 
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
@@ -3563,6 +3639,10 @@ msgstr "The local service does not accept this window (was it restarted?)"
 #: src/connections/custom-sources.ts
 msgid "本机服务回了 {0}"
 msgstr "The local service answered {0}"
+
+#: src/panels/kit/sound-events.ts
+msgid "本机服务断开"
+msgstr "Local service disconnected"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没有回应"
@@ -4407,6 +4487,10 @@ msgstr "Research"
 msgid "确定"
 msgstr "OK"
 
+#: src/panels/kit/sound-events.ts
+msgid "确认"
+msgstr "Confirm"
+
 #. placeholder {0}: sideName(side)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "确认{0} {code}"
@@ -4434,6 +4518,14 @@ msgstr "Confirming sends the order through the execution gateway. With one-tap t
 #: src/panels/run-center/run-center-model.ts
 msgid "确认放宽限额"
 msgstr "Limits loosen confirmed"
+
+#: src/panels/kit/sound-events.ts
+msgid "磁带、成交与强平的提醒命中时"
+msgstr "When a tape, trades or liquidations reminder matches"
+
+#: src/panels/kit/sound-events.ts
+msgid "磁带提醒"
+msgstr "Tape reminder"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "视图"
@@ -4628,6 +4720,10 @@ msgstr "Degree"
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 msgid "紧凑统计模式"
 msgstr "Compact stats mode"
+
+#: src/panels/kit/sound-events.ts
+msgid "紧急警告"
+msgstr "Urgent warning"
 
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
@@ -5052,6 +5148,14 @@ msgstr "Dataset to try"
 msgid "试取结果"
 msgstr "Try result"
 
+#: src/shell/SoundSettingsPage.tsx
+msgid "试听"
+msgstr "Preview"
+
+#: src/shell/SoundSettingsPage.tsx
+msgid "试听{title}"
+msgstr "Preview {title}"
+
 #: src/workspace/TrialMark.tsx
 msgid "试穿"
 msgstr "Preview"
@@ -5209,6 +5313,18 @@ msgstr "Gap up"
 #: src/panels/watchlist/hot-lists.ts
 msgid "跳空下跌榜"
 msgstr "Gap down"
+
+#: src/panels/kit/sound-events.ts
+msgid "轻提醒 · 中音"
+msgstr "Light reminder · mid"
+
+#: src/panels/kit/sound-events.ts
+msgid "轻提醒 · 低音"
+msgstr "Light reminder · low"
+
+#: src/panels/kit/sound-events.ts
+msgid "轻提醒 · 高音"
+msgstr "Light reminder · high"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 #: src/panels/kit/trace/TraceDetail.tsx
@@ -5535,6 +5651,10 @@ msgstr "limit-up streak"
 #: src/connections/agent-trust.ts
 msgid "连板梯队"
 msgstr "Limit-up ladder"
+
+#: src/panels/kit/sound-events.ts
+msgid "连着的本机服务断开时"
+msgstr "When the connected local service disconnects"
 
 #: src/panels/chart/symbol-info.ts
 msgid "连续竞价"

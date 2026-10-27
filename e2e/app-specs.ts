@@ -22,6 +22,7 @@ export const APP_SPECS: readonly string[] = [
   'quick-search.spec.ts',
   'screen-reader.spec.ts',
   'shortcuts-hotkey.spec.ts',
+  'sound-events.spec.ts',
   'text-contrast.spec.ts',
   'text-spacing.spec.ts',
   'training.spec.ts',
