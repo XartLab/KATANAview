@@ -8,6 +8,7 @@ import '../styles/analysis.css'
 import { Segmented } from '../ui/Segmented'
 import { wireCites } from './cite-wiring'
 import { checkDefinition, type AnalysisDefinition } from './definition'
+import { createFetchRegistry } from './fetching'
 import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { RawDataView } from './RawDataView'
@@ -95,7 +96,8 @@ export function AnalysisSurface({
     if (!check.ok) return
     const log = createRawLog()
     const processor = new MessageProcessor<ReactComponentImplementation>(
-      [createKatanaCatalog({ ...env, record: log.record })],
+      // 「在取什么」的登记表一个 surface 一张（#1234）：query 登记、表格的加载态读，surface 重建时跟着丢。
+      [createKatanaCatalog({ ...env, record: log.record, fetching: createFetchRegistry() })],
       undefined,
       {
         version: 'v1.0',

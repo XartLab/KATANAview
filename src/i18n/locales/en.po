@@ -130,6 +130,11 @@ msgstr "{0} (fallback: {1})"
 msgid "{0}（没连上）"
 msgstr "{0} (not connected)"
 
+#. placeholder {0}: page.title
+#: src/shell/quick-search-model.ts
+msgid "{0}设置"
+msgstr "{0} settings"
+
 #: src/panels/tape/tape-summary.ts
 msgid "{at} {side} {cost}，量 {amount}"
 msgstr "{at} {side} {cost}, size {amount}"
@@ -569,6 +574,10 @@ msgstr "Added by Agent"
 msgid "Agent 试穿"
 msgstr "Agent preview"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "ETF 热力图"
+msgstr "ETF heatmap"
+
 #: src/analysis/script/definition.ts
 msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 msgstr "fills[{index}].{field} must be the index of an output in outputs whose kind is one of {kinds}"
@@ -642,6 +651,14 @@ msgstr "Token saved"
 #: src/shell/CustomSourceEditor.tsx
 msgid "Token（可选）"
 msgstr "Token (optional)"
+
+#: src/panels/external-widget/spec.tsx
+msgid "TradingView 代码"
+msgstr "TradingView symbol"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "TradingView 数据 · 只做参考"
+msgstr "TradingView data · For reference only"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "VWAP"
@@ -897,6 +914,14 @@ msgstr "Top gainers"
 msgid "今日跌幅榜"
 msgstr "Top losers"
 
+#: src/ui/LoadingView.tsx
+msgid "仍在加载"
+msgstr "Still loading"
+
+#: src/ui/LoadingView.tsx
+msgid "仍在加载 · {source}"
+msgstr "Still loading · {source}"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始"
 msgstr "Start from the beginning"
@@ -987,6 +1012,10 @@ msgstr "Price color"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "价格范围"
 msgstr "Price range"
+
+#: src/shell/quick-search-model.ts
+msgid "价格轴：{label}"
+msgstr "Price scale: {label}"
 
 #: src/panels/chart/market-status.ts
 #: src/panels/chart/symbol-info.ts
@@ -1092,6 +1121,10 @@ msgstr "Enter a name first"
 msgid "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
 msgstr "Set the starting balance and commission in the Replay trading panel, then click Start replay trading."
 
+#: src/shell/quick-search-model.ts
+msgid "先打开一张图表"
+msgstr "Open a chart first"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "先联动"
 msgstr "Link first"
@@ -1155,6 +1188,10 @@ msgstr "All levels color"
 msgid "全部线的颜色"
 msgstr "All lines color"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "公司简介"
+msgstr "Company profile"
+
 #: src/analysis/economic-calendar.ts
 msgid "公布"
 msgstr "Actual"
@@ -1164,6 +1201,10 @@ msgstr "Actual"
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "关闭"
 msgstr "Close"
+
+#: src/ui/LoadingView.tsx
+msgid "内容"
+msgstr "content"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "内部"
@@ -1209,6 +1250,10 @@ msgstr "Min tick"
 #: src/panels/watchlist/hot-lists.ts
 msgid "最新价"
 msgstr "Last"
+
+#: src/shell/QuickSearch.tsx
+msgid "最近"
+msgstr "Recent"
 
 #: src/panels/tape/tape-summary.ts
 msgid "最近 {count} 笔，最新的在前：{list}"
@@ -1269,6 +1314,14 @@ msgstr "Minutes"
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "切到那张图表所在的标签页，对象就会列出来。"
 msgstr "Switch to the tab that holds that chart and its objects will be listed."
+
+#: src/shell/QuickSearch.tsx
+msgid "切换周期"
+msgstr "Change interval"
+
+#: src/shell/quick-search-model.ts
+msgid "切换品种…"
+msgstr "Change symbol…"
 
 #: src/panels/screener/ColumnsTool.tsx
 msgid "列"
@@ -1368,6 +1421,14 @@ msgstr "Add to chart"
 msgid "加到自选"
 msgstr "Add to watchlist"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "加密市场筛选器"
+msgstr "Crypto market screener"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "加密热力图"
+msgstr "Crypto heatmap"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
 msgstr "Crypto"
@@ -1376,7 +1437,16 @@ msgstr "Crypto"
 msgid "加筛选条件"
 msgstr "Add filter"
 
+#: src/ui/LoadingView.tsx
+msgid "加载 {name}"
+msgstr "Loading {name}"
+
+#: src/ui/LoadingView.tsx
+msgid "加载 {name} · {source}"
+msgstr "Loading {name} · {source}"
+
 #: src/panels/screener/ScreenerBody.tsx
+#: src/ui/LoadingView.tsx
 msgid "加载中"
 msgstr "Loading"
 
@@ -1407,6 +1477,10 @@ msgstr "BJ"
 #: src/ui/use-badge-names.ts
 msgid "北交所"
 msgstr "Beijing Stock Exchange"
+
+#: src/shell/QuickSearch.tsx
+msgid "匹配 {alias}"
+msgstr "Matches {alias}"
 
 #: src/panels/chart/ColorPanel.tsx
 msgid "十六进制颜色"
@@ -1733,6 +1807,14 @@ msgstr "Weeks"
 msgid "周期"
 msgstr "Interval"
 
+#: src/shell/QuickSearch.tsx
+msgid "命令"
+msgstr "Commands"
+
+#: src/shell/QuickSearch.tsx
+msgid "命令搜索"
+msgstr "Quick search"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
 msgstr "Command line"
@@ -1749,8 +1831,13 @@ msgid "品种代码长度 1–32"
 msgstr "Symbol must be 1–32 characters"
 
 #: src/panels/chart/SymbolInfoDialog.tsx
+#: src/panels/external-widget/external-widget-model.ts
 msgid "品种信息"
 msgstr "Symbol info"
+
+#: src/panels/external-widget/spec.tsx
+msgid "品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
+msgstr "Used by Symbol info, Company profile, Fundamentals and Technical analysis; write it as EXCHANGE:SYMBOL"
 
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种的数据源未连接，连上后显示品种信息。"
@@ -1874,6 +1961,10 @@ msgstr "Chart (no symbol)"
 msgid "图表没在显示"
 msgstr "Chart is not shown"
 
+#: src/shell/quick-search-model.ts
+msgid "图表设置 › 价格轴"
+msgstr "Chart settings › Price scale"
+
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。"
 msgstr "Turn on OpenAlice in Connections to see the reports in its inbox here."
@@ -1894,6 +1985,10 @@ msgstr "Coordinates"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "垂直"
 msgstr "Vertical"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "基本面"
+msgstr "Fundamentals"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "基线"
@@ -1942,6 +2037,22 @@ msgctxt "外部来源的点阵标，一个字"
 msgid "外"
 msgstr "EXT"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "外汇交叉汇率"
+msgstr "Forex cross rates"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "外汇热力图"
+msgstr "Forex heatmap"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "外部小组件：{name}"
+msgstr "External widget: {name}"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "外部小组件的数据和画面都来自 TradingView，要联网才能显示。"
+msgstr "External widgets load their data and display from TradingView and need an internet connection."
+
 #: src/ui/Cite.tsx
 msgid "外部文字"
 msgstr "External text"
@@ -1981,6 +2092,10 @@ msgstr "Failure text"
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "失败背景"
 msgstr "Failure background"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "头条新闻"
+msgstr "Top stories"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "套用"
@@ -2125,6 +2240,10 @@ msgstr "Small"
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "小时"
 msgstr "Hours"
+
+#: src/panels/external-widget/spec.tsx
+msgid "小组件"
+msgstr "Widget"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "就绪"
@@ -2600,6 +2719,10 @@ msgstr "Lots"
 msgid "手续费"
 msgstr "Fee"
 
+#: src/shell/QuickSearch.tsx
+msgid "打字搜画图工具、指标、命令、设置"
+msgstr "Type to search drawing tools, indicators, commands and settings"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "打开"
 msgstr "Open"
@@ -2608,9 +2731,21 @@ msgstr "Open"
 msgid "打开原表"
 msgstr "Open source table"
 
+#: src/shell/quick-search-model.ts
+msgid "打开图表设置"
+msgstr "Open chart settings"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "打开时浏览器会问一次能不能发通知"
 msgstr "The browser asks once for permission when you turn this on"
+
+#: src/shell/quick-search-model.ts
+msgid "打开设置"
+msgstr "Open settings"
+
+#: src/shell/quick-search-model.ts
+msgid "打开连接"
+msgstr "Open connections"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
@@ -2619,6 +2754,10 @@ msgstr "Execution: replay, simulated and live are never mixed"
 #: src/panels/journal/JournalBody.tsx
 msgid "找不到这笔交易"
 msgstr "Trade not found"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "技术分析"
+msgstr "Technical analysis"
 
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
@@ -2751,6 +2890,10 @@ msgstr "Insert column"
 msgid "插入行"
 msgstr "Insert row"
 
+#: src/shell/QuickSearch.tsx
+msgid "搜画图工具、指标、命令、设置…"
+msgstr "Search drawing tools, indicators, commands, settings…"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索：动作名或键，如 截图、Alt+R"
 msgstr "Search: action or key, e.g. screenshot, Alt+R"
@@ -2758,6 +2901,10 @@ msgstr "Search: action or key, e.g. screenshot, Alt+R"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
 msgstr "Search shortcuts"
+
+#: src/shell/QuickSearch.tsx
+msgid "搜索结果"
+msgstr "Search results"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "撤回放宽申请"
@@ -2837,6 +2984,10 @@ msgstr "Change"
 msgid "改键：{0}"
 msgstr "Change: {0}"
 
+#: src/shell/quick-search-model.ts
+msgid "放下绘图工具"
+msgstr "Cancel drawing tool"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
 msgstr "Add to workspace"
@@ -2872,6 +3023,10 @@ msgstr "As of"
 #: src/panels/watchlist/HotListBody.tsx
 msgid "数据时间 {0}（只读，跟着数据刷新）"
 msgstr "Data as of {0} (read-only, refreshes with the data)"
+
+#: src/panels/external-widget/spec.tsx
+msgid "数据来自 TradingView，只做参考"
+msgstr "Data from TradingView, for reference only"
 
 #: src/panels/chart/symbol-info.ts
 #: src/panels/kit/ObjectTreeList.tsx
@@ -2983,6 +3138,10 @@ msgstr "New name"
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
 msgstr "{added} lines added, {removed} removed"
+
+#: src/shell/QuickSearch.tsx
+msgid "新开面板"
+msgstr "Open panel"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "新错误类型，如：追高"
@@ -3099,6 +3258,7 @@ msgstr "previous close"
 #: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
+#: src/panels/external-widget/spec.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 #: src/panels/ticker-tape/spec.tsx
 msgid "显示"
@@ -3236,6 +3396,10 @@ msgstr "Source: {label}"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "极微"
 msgstr "Nano"
+
+#: src/shell/QuickSearch.tsx
+msgid "查画图工具、指标、命令、周期、设置和面板，回车执行。"
+msgstr "Find drawing tools, indicators, commands, intervals, settings and panels; press Enter to run."
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "标准差"
@@ -3563,6 +3727,10 @@ msgstr "Reading the inbox"
 msgid "正在载入"
 msgstr "Loading"
 
+#: src/analysis/views/TableLoading.tsx
+msgid "正在载入表格"
+msgstr "Loading table"
+
 #. placeholder {0}: view.url
 #: src/connections/engine.ts
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
@@ -3636,9 +3804,17 @@ msgstr "No balances"
 msgid "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
 msgstr "When no built-in A-share source fits, write a config to connect your own API: map it to the standard datasets, and once saved it works like a built-in source."
 
+#: src/shell/QuickSearch.tsx
+msgid "没有匹配的项"
+msgstr "No matches"
+
 #: src/panels/dom/dom-summary.ts
 msgid "没有卖单"
 msgstr "No asks"
+
+#: src/ui/LoadingView.tsx
+msgid "没有回应"
+msgstr "No response"
 
 #: src/connections/engine.ts
 msgid "没有回音"
@@ -3767,6 +3943,10 @@ msgstr "SZ"
 msgid "添加"
 msgstr "Add"
 
+#: src/shell/QuickSearch.tsx
+msgid "添加指标"
+msgstr "Add indicator"
+
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/CustomSourcesPane.tsx
 msgid "添加数据源"
@@ -3775,6 +3955,10 @@ msgstr "Add data source"
 #: src/panels/chart/drawing-settings/TextTab.tsx
 msgid "添加文字"
 msgstr "Add text"
+
+#: src/shell/quick-search-model.ts
+msgid "添加比较品种…"
+msgstr "Add compare symbol…"
 
 #: src/panels/chart/ColorPanel.tsx
 msgid "添加自定义颜色"
@@ -3787,6 +3971,10 @@ msgstr "Clear token"
 #: src/shell/ReplaySettingsPage.tsx
 msgid "清空历史缓存"
 msgstr "Clear history cache"
+
+#: src/shell/QuickSearch.tsx
+msgid "清空搜索"
+msgstr "Clear search"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "清除"
@@ -3829,6 +4017,14 @@ msgstr "Point range"
 #: src/panels/chart/StylePopover.tsx
 msgid "点线"
 msgstr "Dotted"
+
+#: src/ui/LoadingView.tsx
+msgid "点重试 · {source} 10 秒无回应"
+msgstr "Retry · {source} gave no response in 10 s"
+
+#: src/ui/LoadingView.tsx
+msgid "点重试 · 10 秒无回应"
+msgstr "Retry · no response in 10 s"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "热门榜"
@@ -3880,6 +4076,10 @@ msgstr "Role"
 #: src/panels/run-center/run-center-model.ts
 msgid "申请放宽限额"
 msgstr "Loosen limits requested"
+
+#: src/shell/QuickSearch.tsx
+msgid "画图工具"
+msgstr "Drawing tool"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "界面语言"
@@ -4075,6 +4275,10 @@ msgstr "The strategy reported {errors} errors"
 msgid "策略错误"
 msgstr "Strategy errors"
 
+#: src/panels/external-widget/external-widget-model.ts
+msgid "筛选器"
+msgstr "Screener"
+
 #. placeholder {0}: known.source
 #: src/panels/screener/ScreenerBody.tsx
 msgid "筛选器要的数据集 {SCREENER_DATASET} 由「{0}」提供，在连接窗里打开它。"
@@ -4225,8 +4429,13 @@ msgid "终点边框"
 msgstr "End border"
 
 #: src/analysis/economic-calendar.ts
+#: src/panels/external-widget/external-widget-model.ts
 msgid "经济日历"
 msgstr "Economic calendar"
+
+#: src/shell/QuickSearch.tsx
+msgid "结果"
+msgstr "Results"
 
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "绘图"
@@ -4294,6 +4503,10 @@ msgstr "Bring to front"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "翻转"
 msgstr "Flip"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "股票热力图"
+msgstr "Stock heatmap"
 
 #: src/panels/chart/drawing-settings/BackgroundRow.tsx
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
@@ -4528,10 +4741,17 @@ msgid "设{label}"
 msgstr "Set {label}"
 
 #: src/panels/chart/SelectedToolbar.tsx
+#: src/panels/external-widget/spec.tsx
 #: src/panels/kit/ObjectTreeList.tsx
 #: src/panels/ticker-tape/spec.tsx
+#: src/shell/QuickSearch.tsx
 msgid "设置"
 msgstr "Settings"
+
+#. placeholder {0}: page.title
+#: src/shell/quick-search-model.ts
+msgid "设置 › {0}"
+msgstr "Settings › {0}"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "设置页"
@@ -4869,6 +5089,10 @@ msgstr "No templates yet. Start a replay, then save it here."
 msgid "还没有模板：给现在这段回放起个名字存下来。"
 msgstr "No templates yet. Name the current replay to save it."
 
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "还没有账户，先在账户面板补录成交或导入 CSV"
+msgstr "No accounts yet. Add a trade or import a CSV from the Accounts panel."
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "还没有错误类型。"
 msgstr "No mistake types yet."
@@ -4908,6 +5132,10 @@ msgstr "This symbol's code, exchange, min tick, sessions and data source."
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "There's no chart in this workspace yet. Open a chart first."
+
+#: src/shell/quick-search-model.ts
+msgid "这个格子放不下了"
+msgstr "This cell is full"
 
 #. placeholder {0}: data.dataset
 #. placeholder {1}: data.source
@@ -4985,6 +5213,10 @@ msgstr "Open: only the part already closed counts ({0}, P&L minus fees in the sa
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "连上行情后显示跑马灯"
 msgstr "Connect market data to show the ticker tape"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "连不上 TradingView"
+msgstr "Can't reach TradingView"
 
 #: src/connections/custom-sources.ts
 #: src/shell/CustomSourceEditor.tsx
@@ -5099,6 +5331,11 @@ msgstr "Reset"
 #: src/analysis/economic-calendar.ts
 msgid "重要度"
 msgstr "Importance"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+#: src/ui/LoadingView.tsx
+msgid "重试"
+msgstr "Retry"
 
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx

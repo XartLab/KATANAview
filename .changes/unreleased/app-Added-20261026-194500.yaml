@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**External widgets panel.** The Web Pages slot in the new-panel menu is now an external widgets panel that embeds an official TradingView widget for reference: stock, crypto or ETF heatmaps, forex cross rates or heatmap, the screener, the crypto market screener, the economic calendar, top stories, symbol info, company profile, fundamentals or technical analysis. Pick one in the panel settings. A line at the top always says the data comes from TradingView and is for reference only; the panel does not link to other panels or feed alerts. It needs an internet connection; when TradingView cannot be reached the panel says so and offers a retry.'
+time: 2026-10-26T19:45:00.000000+00:00

@@ -15,7 +15,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 |---|---|---|---|---|---|---|
 | 1. Modules / widgets（模块与小组件） | 42 | 8 | 14 | 13 | 7 | 0 |
 | 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 41 | 41 | 215 | 34 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 42 | 41 | 214 | 34 | 0 |
 | 4. Drawing objects（绘图对象） | 69 | 12 | 27 | 30 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 73 | 24 | 6 | 16 | 27 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
@@ -23,11 +23,11 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 15 | 20 | 4 | 3 | 1 |
 | 9. Heatmap module（热力图模块） | 34 | 15 | 5 | 10 | 4 | 0 |
 | 10. Alerts（告警） | 23 | 5 | 1 | 12 | 5 | 0 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 17 | 22 | 4 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 10 | 18 | 21 | 4 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **239** | **198** | **353** | **190** | **2** |
+| **合计** | **982** | **240** | **199** | **351** | **190** | **2** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -60,7 +60,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 25 | Orders | 委托表（主窗口改撤 Limit/Stop；可排序状态） | 部分 | 目录「表格 › 订单」：状态、账户、品种、方向、时间、限价 / 触发价、数量、备注，终态灰显；委托只有 Agent 补录与导入的终态记录，没有挂单，撤单置灰 | [#902] | [KB-tradingmain]; [CL-12] |
 | 26 | Trades | 成交表（7.0.10/8.0.12 重设计） | 部分 | 目录「表格 › 交易」：账户、品种、方向、数量、价格、时间（手续费、备注列在设置里打开），点一行联动的图换品种；补录成交、导入 CSV、Agent 补录的待确认、整库导出 / 导入 / 重置；没有券商成交 | [#902] | [CL-7010]; [CL-12] |
 | 27 | Trading Activity | 交易活动表（选择性撤单/平仓或一键全清（8.0.12）） | 等后端 | 目录里没有；撤单与平仓要下单通道 | [#901] | [CL-12] |
-| 28 | Web Pages | 网页模块（平台内看 Quick Start、博客、YouTube（8.0.12）） | 没有 | 有入口：目录「网页」是未实装卡 | [#918] | [CL-12] |
+| 28 | Web Pages | 网页模块（平台内看 Quick Start、博客、YouTube（8.0.12）） | 没有 | 这一格做成了「外部小组件」（嵌 TradingView 小组件，#727）；不能打开任意网页 | [#918] | [CL-12] |
 | 29 | Learn (Learning Center) | 学习中心（Quick Start、Trading 书籍、Templates gallery；8.0.12 独立窗口） | 部分 | 菜单 › 学习 › 快速上手（外链到仓库的上手文档）、训练场（demo，#395，src/shell/MainMenu.tsx）；没有学习中心窗口、书籍、模板库 | [#918] | [KB-mainwin]; [CL-12]; [CL-13] |
 | 30 | Instruments Manager | 合约管理器（Favorites/All/Info 三页（第 11 节）） | 部分 | 品种搜索（src/shell/SymbolSearch.tsx）：搜索、收藏、交易所/计价货币/产品类型筛选；没有 Info 页与连续合约 | [#885] | [KB-instr] |
 | 31 | Chart Strategies | 图表策略（运行用户 C# 策略；无出厂策略） | 没有 | 没有跑策略的功能；目录「回测」是未实装卡 | [#637] | [KB-strat] |
@@ -582,12 +582,12 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12 | Indicator panel transparency | 面板透明叠加（透明面板可叠到主图（8.0.15）） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#855] | [CL-15] |
 | 13 | Overlay Mode support | 叠加模式支持（指标仅作用主品种（8.0.15）） | 有 | 指标只算主品种，比较品种不参与 | — | [CL-15] |
 | 14 | Rename indicator on chart | 图上重命名（Classic 8.0.15） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#856] | [CL-15] |
-| 15 | Built-in and custom indicators share a name | 同名共存（8.0.15） | 没有 | 没有自定义指标，无从同名 | [#931] | [CL-15] |
+| 15 | Built-in and custom indicators share a name | 同名共存（8.0.15） | 没有 | 「我的脚本」与内置指标分两个页签列，同名时没有区分标记 | [#940] | [CL-15] |
 | 16 | Hide/show · Remove · Open settings · Minimize panel | 图上指标操作（图左上角指标列表） | 部分 | 图例行悬停出设置、显示隐藏、移除；没有最小化副图 | [#855] | [KB-indnav] |
 | 17 | Show Indicators List / Indicators Values on Mouse Over | 指标列表/悬停值（Visual settings → Other） | 部分 | 图例显示十字线那根的值；「隐藏指标」连指标一起藏，不能只藏列表 | [#856] | [KB-visual] |
 | 18 | Vertical scaling with Shift + mouse wheel | 指标纵向缩放（7.0.9） | 部分 | 副图价格轴上滚轮/拖动拉伸；不是 Shift+滚轮 | [#855] | [CL-709] |
 | 19 | Indicator hotkeys (priority) | 指标热键（仅当热键分配给该指标时触发（7.0.9）；8.0.13 显隐指标/面板热键） | 部分 | 只有 Ctrl+Alt+H 全部隐藏、/ 开指标窗；不能给单个指标设热键 | [#856] | [CL-709]; [CL-13] |
-| 20 | Custom Indicators category | 自定义指标分类（C# DLL；开发者授权邮箱自动下载） | 没有 | 有入口：指标窗「我的脚本」页与「构建」按钮，脚本编辑器未实装 | [#931] | [KB-custom] |
+| 20 | Custom Indicators category | 自定义指标分类（C# DLL；开发者授权邮箱自动下载） | 有 | 指标库「我的脚本」页：列出存下的脚本，加到图上、改名、删除（#714）；脚本是 AssemblyScript 不是 C# DLL | — | [KB-custom] |
 | 21 | Library management window | 自定义库开关（启用/禁用单个自定义库） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#856] | [KB-custom] |
 | 22 | Indicators per chart limit | 每图指标上限（Start 3 / Plus 6 / Pro 12 / Ultra ∞） | 没有 | 建议不做：ATAS 收费分级；我们只有每图 64 个图层的技术上限 | [#171] | [ATAS-pricing] |
 | 23 | Indicator keeps working during online outages / locked-file warning | 断线保持与文件锁提示（8.0.15） | 没有 | 代码里没有（图表设置、工具条、指标库都没有这项） | [#856] | [CL-15] |
@@ -1089,7 +1089,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 49 | Workspace / template transfer from Classic | 从 Classic 迁移（图表设置存模板导入） | 没有 | 建议不做：没有 Classic；模板与工作区能导入导出自己的 JSON | [#171] | [ATAS-X] |
 | 50 | macOS native (Apple Silicon / Intel) | macOS 原生（Vulkan/DX11/GL4） | 有 | 浏览器应用，macOS 上能用；不是原生客户端 | — | [ATAS-X] |
 | 51 | Classic modules migrated to X | 已迁入 X 的模块（Statistics、SmartTape、All Prices、Bid/Ask Tape、Heatmap Stage 2、Drawing objects、Indicators window、Replay、Risk Management、Overlay Mode） | 部分 | 有智能磁带、所有价格、Bid/Ask Tape、热力图、指标库、回放；绘图只有入口；统计、风控等后端；没有 Overlay Mode | [#156] | [CL-X]; [CL-15] |
-| 52 | Custom indicators for X (Avalonia editors, .NET 8/10) | X 自定义指标（WPF 编辑器不转换） | 没有 | 有入口：指标库「我的脚本」（空，「构建」）、目录「脚本编辑器」是未实装卡 | [#931] | [DOCS-X]; [CL-15] |
+| 52 | Custom indicators for X (Avalonia editors, .NET 8/10) | X 自定义指标（WPF 编辑器不转换） | 部分 | 有脚本运行时与「我的脚本」（0036、#714）；写脚本只能在对话里交给 Agent，编辑器是未实装卡 | [#939] | [DOCS-X]; [CL-15] |
 | 53 | API & Webhooks / Marketplace / Become a Vendor | 开发生态（C# 自定义指标与保护策略） | 部分 | `window.katana` Agent 接口能读状态、改面板、改自选与告警；没有 Webhook、市场、开发者分发 | [#451] | [ATAS-api]; [KB-custom] |
 
 ## 12. Connectors & data（连接器与数据）
@@ -1146,7 +1146,7 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | ATAS X "New widget" 对话框的原样清单 | 官方无文字文档，视频与帖文抓取被拦 | 部分 | 「+」与空格子「选择一个面板」按 ATAS X 新面板列了 15 个：图表、市场深度、智能磁带、Bid/Ask Tape、所有价格、Heatmap、市场回放已实装；复制交易、账户、仓位、订单、交易、交易日志、风险管理、网页是未实装卡 | [#170] | 第 1 节按 Home tab、Market News、Widgets 菜单与 changelog 合成 |
+| 1 | ATAS X "New widget" 对话框的原样清单 | 官方无文字文档，视频与帖文抓取被拦 | 部分 | 「+」与空格子「选择一个面板」按 ATAS X 新面板列了 15 个：图表、市场深度、智能磁带、Bid/Ask Tape、所有价格、Heatmap、市场回放已实装；复制交易、账户、仓位、订单、交易、交易日志、风险管理是未实装卡；「网页」一格做成了外部小组件（#727） | [#170] | 第 1 节按 Home tab、Market News、Widgets 菜单与 changelog 合成 |
 | 2 | Heatmap VWAP 指标（`HeatmapVwapIndicator`） | docs.atas.net 未获授权，开源仓与 changelog 只有 5 个 | 没有 | 有入口：指标库「VWAP 热力」（`heat-vwap`）只有目录 | [#170] | 前次报告 |
 | 3 | Order Flow Rhythm、RTIndicator、Trades Track 的功能与参数 | KB 正文动态加载，只拿到标题 | 没有 | 指标库里没有 | [#170] | KB 订单流文件夹列表 |
 | 4 | AD indicator（72000659578）、Bionic Candle（72000606744）、Trading Panel（72000642455，归在指标目录） | 只拿到标题与 ID | 部分 | ADL 累积派发线（`adl`）有算法；Bionic Candle 没有；Trading Panel 等后端 | [#170] | KB 经典指标文件夹 |
@@ -1548,10 +1548,11 @@ feedback.atas.net changelog 与 RSS 在 Beta 8.0.15（2026-09-04）之后只有�
 [#925]: https://github.com/XartLab/KatanaConsole/issues/925
 [#926]: https://github.com/XartLab/KatanaConsole/issues/926
 [#927]: https://github.com/XartLab/KatanaConsole/issues/927
-[#931]: https://github.com/XartLab/KatanaConsole/issues/931
 [#932]: https://github.com/XartLab/KatanaConsole/issues/932
 [#933]: https://github.com/XartLab/KatanaConsole/issues/933
 [#934]: https://github.com/XartLab/KatanaConsole/issues/934
 [#935]: https://github.com/XartLab/KatanaConsole/issues/935
 [#936]: https://github.com/XartLab/KatanaConsole/issues/936
+[#939]: https://github.com/XartLab/KatanaConsole/issues/939
+[#940]: https://github.com/XartLab/KatanaConsole/issues/940
 [#157]: https://github.com/XartLab/KatanaConsole/issues/157

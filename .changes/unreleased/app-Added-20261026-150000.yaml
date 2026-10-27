@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Quick search with Ctrl+K.** Press Ctrl+K (⌘K on macOS) to open a search box that finds drawing tools, indicators, commands, timeframes, settings and panels by their Chinese or English names. Arrow keys pick a row and Enter or a click runs it: a drawing tool is picked up on the current chart, an indicator is added to it, a timeframe or price scale is switched, a settings item opens its page and a panel opens in the cell you are working in. Commands include switching symbol, adding a compare symbol and opening chart settings. With an empty box it lists your recent picks and all commands, and pressing Ctrl+K again closes it. The shortcut can be changed under Settings › Hotkeys."
+time: 2026-10-26T15:00:00Z
