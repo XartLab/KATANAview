@@ -27,6 +27,8 @@ import type { ConsoleController } from './store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
 export const MAIN_ID = 'kc-main'
+/** 主区比这窄（CSS 像素）时只显示聚焦的格子，上面换成格子标签页。 */
+export const NARROW_WIDTH = 768
 const GAP = splitterTuning.gapPx
 const EMPTY_BOOK = emptyBook()
 const NO_MARKS: readonly string[] = []
@@ -282,7 +284,7 @@ export function WorkspaceCanvas({
   const pointerDrag = useRef<PointerDrag | null>(null)
   const suppressClick = useRef(false)
   const [dropTarget, setDropTarget] = useState<{ paneId: string; side: DockSide } | null>(null)
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768)
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < NARROW_WIDTH)
   const mainRef = useRef<HTMLElement>(null)
   const workspaceCount = useSelector(controller.store, (state) => state.workspace.workspaces.length)
   // 试穿中 Agent 新加或改过的面板（决策记录 0037）：所在的格子带标记。
@@ -293,7 +295,7 @@ export function WorkspaceCanvas({
   useEffect(() => {
     const element = mainRef.current
     if (!element) return
-    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < 768))
+    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < NARROW_WIDTH))
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
