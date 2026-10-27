@@ -102,7 +102,9 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let helloTimer: ReturnType<typeof setTimeout> | undefined
   let heartbeat: ReturnType<typeof setInterval> | undefined
-  let lastFrame = 0
+  // 上一帧以来过了几次心跳。按心跳次数算静默，不按 Date.now()：墙上时钟会跳（系统校时、睡眠，测试里拨时间），
+  // 一跳就把活着的连接当成死了。
+  let silentBeats = 0
   const parked: Parked[] = []
   const listeners = new Set<() => void>()
 
@@ -225,7 +227,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
 
     opened.onmessage = ({ data }) => {
       if (mine !== generation || typeof data !== 'string') return
-      lastFrame = Date.now()
+      silentBeats = 0
       if (greeted) return core.receive(data)
       const frame = parseServerFrame(data)
       if (frame?.type !== 'hello') return
@@ -245,10 +247,11 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
       failures = 0
       core.up()
       setState({ status: 'up', version: frame.version })
-      lastFrame = Date.now()
+      silentBeats = 0
       heartbeat = setInterval(() => {
         if (mine !== generation) return
-        if (Date.now() - lastFrame > SILENCE_MS) {
+        silentBeats += 1
+        if (silentBeats * HEARTBEAT_MS > SILENCE_MS) {
           drop()
           retry('本机服务没有回应')
         } else opened.send('{"type":"ping"}')
