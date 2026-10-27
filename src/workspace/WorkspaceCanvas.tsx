@@ -330,7 +330,7 @@ export function WorkspaceCanvas({
     const dock = dropTarget?.paneId === id ? dropTarget.side : null
     const actions: PaneFrameActions = {
       onFocus: () => controller.focusPane(workspace.id, id),
-      onChoose: (kind) => controller.addWidget(workspace.id, id, kind),
+      onChoose: (kind, settings) => controller.addWidget(workspace.id, id, kind, settings),
       onSelectTab: (index) => controller.selectWidgetTab(workspace.id, id, index),
       onCloseTab: (index) => controller.closeWidgetTab(workspace.id, id, index),
       onMaximize: () => controller.maximizePane(workspace.id, id),
@@ -341,7 +341,7 @@ export function WorkspaceCanvas({
       onRename: (name) => {
         if (widget) controller.panelAction(widget.id, { type: 'rename', title: name })
       },
-      onReplace: (kind) => controller.replaceWidget(workspace.id, id, kind),
+      onReplace: (kind, settings) => controller.replaceWidget(workspace.id, id, kind, settings),
       onClone: () => controller.cloneWidget(workspace.id, id),
       onMove: (direction) => controller.movePane(workspace.id, id, direction),
       onOpen: (newWindow) => {

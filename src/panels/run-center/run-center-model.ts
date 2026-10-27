@@ -5,6 +5,7 @@ import { t } from '@lingui/core/macro'
 import type {
   EngineCatalogEntry,
   EngineFill,
+  EngineIntervention,
   EngineOrder,
   EngineSnapshot,
   EngineStrategy,
@@ -172,4 +173,50 @@ export function catalogStatusName(status: string): string {
 /** 默认参数照「键 = 值」写，值是字符串就原样写，其余按 JSON 写。 */
 export function paramText(value: unknown): string {
   return typeof value === 'string' ? value : JSON.stringify(value)
+}
+
+/**
+ * 人工干预记录（#708），最近的在前；引擎没带这个字段是 null（界面写「引擎未提供」，不在面板一侧自己造）。
+ * 引擎按发生顺序追加（干预日志只追加），所以倒过来就是最近的在前；时间读不出的也不丢。
+ */
+export function recentInterventions(snapshot: EngineSnapshot, limit = 50): EngineIntervention[] | null {
+  return snapshot.interventions === null ? null : snapshot.interventions.slice(-limit).reverse()
+}
+
+/** 干预的动作（k-atana engine_node/interventions.py 的 action）；认不得的原样写。 */
+export function interventionActionName(action: string): string {
+  switch (action) {
+    case 'stop':
+      return t`停止`
+    case 'resume':
+      return t`解除停止`
+    case 'strategy_resumed':
+      return t`策略恢复`
+    case 'config_change':
+      return t`改配置`
+    case 'params_change':
+      return t`改参数`
+    case 'limits_tightened':
+      return t`收紧限额`
+    case 'limits_loosen_requested':
+      return t`申请放宽限额`
+    case 'limits_confirmed':
+      return t`确认放宽限额`
+    case 'limits_request_withdrawn':
+      return t`撤回放宽申请`
+    default:
+      return action
+  }
+}
+
+/** 干预从哪来（panel 面板、cli 本机命令行）；认不得的原样写。 */
+export function interventionSourceName(source: string): string {
+  switch (source) {
+    case 'panel':
+      return t`面板`
+    case 'cli':
+      return t`命令行`
+    default:
+      return source
+  }
 }

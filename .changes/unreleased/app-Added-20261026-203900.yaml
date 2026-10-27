@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Errors inside background workers now show up in the log.** When something goes wrong while the market depth, tape, heatmap, order-flow bars or indicator scripts are being worked out in the background, the error is now recorded in the Logs panel under its own Worker source, with its details, instead of only in the browser console."
+time: 2026-10-26T20:39:00Z

@@ -60,20 +60,20 @@ describe('套用多图排列预设', () => {
     expect(layout.focusedPaneId).toBe('p1')
   })
 
-  it('首屏默认工作区选 2×2：只把图表那块分成四格，自选、盘口、下方的标签原样留着', () => {
+  it('首屏默认工作区选 2×2：只把图表那块分成四格，账户、运行中心、持仓与订单原样留着', () => {
     const base = withLayout(defaultLayout())
     const before = layoutOf(base)
-    const chartId = before.panes[0].widgets[0].id
+    const chartPane = before.panes.find((pane) => pane.id === 'p4')!
     const layout = layoutOf(apply(base, '4-grid'))
-    expect(splitLeaves(layout.tree)).toEqual(['p1', 'n1', 'n2', 'n3', 'p2', 'p3', 'p4'])
-    // 原来那张图还在第一格（同一个面板实例），后三格是新的空图。
-    expect(layout.panes.find((pane) => pane.id === 'p1')!.widgets.map((item) => item.id)).toEqual([chartId])
+    expect(splitLeaves(layout.tree)).toEqual(['p1', 'p2', 'p3', 'p4', 'n1', 'n2', 'n3'])
+    // 原来那张图还在第一格（同一个面板实例），同格的自选标签跟着它；后三格是新的空图。
+    expect(layout.panes.find((pane) => pane.id === 'p4')!.widgets).toEqual(chartPane.widgets)
     for (const id of ['n1', 'n2', 'n3'])
       expect(layout.panes.find((pane) => pane.id === id)!.widgets.map((item) => item.kind)).toEqual(['chart'])
-    for (const id of ['p2', 'p3', 'p4'])
+    for (const id of ['p1', 'p2', 'p3'])
       expect(layout.panes.find((pane) => pane.id === id)).toEqual(before.panes.find((pane) => pane.id === id))
     // 外面的分割（图表块占的比例）不变。
-    expect(layout.tree.kind === 'split' && layout.tree.ratio).toBe(0.7)
+    expect(layout.tree.kind === 'split' && layout.tree.ratio).toBe(0.38)
   })
 
   it('已有的图按阅读顺序一张一格填进去；格子沿用图原来的窗格 id', () => {
@@ -172,11 +172,11 @@ describe('Tab / Shift+Tab 切当前图的顺序', () => {
   const layout = layoutOf(apply(withLayout(defaultLayout()), '4-grid'))
 
   it('按阅读顺序：下一张、上一张；到头了是 null（不绕回，Tab 留给浏览器）', () => {
-    expect(chartNeighbour(layout, 'p1', 'next')).toBe('n1')
+    expect(chartNeighbour(layout, 'p4', 'next')).toBe('n1')
     expect(chartNeighbour(layout, 'n1', 'next')).toBe('n2')
     expect(chartNeighbour(layout, 'n3', 'previous')).toBe('n2')
-    expect(chartNeighbour(layout, 'n1', 'previous')).toBe('p1')
-    expect(chartNeighbour(layout, 'p1', 'previous')).toBeNull()
+    expect(chartNeighbour(layout, 'n1', 'previous')).toBe('p4')
+    expect(chartNeighbour(layout, 'p4', 'previous')).toBeNull()
     expect(chartNeighbour(layout, 'n3', 'next')).toBeNull()
   })
 
@@ -190,7 +190,7 @@ describe('Tab / Shift+Tab 切当前图的顺序', () => {
           : pane,
       ),
     }
-    expect(chartNeighbour(hidden, 'p1', 'next')).toBe('n2')
-    expect(chartNeighbour(hidden, 'n2', 'previous')).toBe('p1')
+    expect(chartNeighbour(hidden, 'p4', 'next')).toBe('n2')
+    expect(chartNeighbour(hidden, 'n2', 'previous')).toBe('p4')
   })
 })

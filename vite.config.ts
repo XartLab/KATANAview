@@ -21,6 +21,8 @@ const ISOLATED = [
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
   'src/shell/DatasetSourcesPane.test.tsx',
+  // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
+  'src/panels/ledger-tables/empty-states.test.tsx',
 ]
 
 export default defineConfig({

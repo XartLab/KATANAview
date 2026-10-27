@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 一个产品（现货，或 U 本位永续）在币安的连接：一个 REST 客户端（自己的限频器，限制按 IP 与基址算）和它的 WebSocket 连接。
-// 现货所有流在一条连接里；U 本位按路径分流（/market：K 线、逐笔、标记价、精简行情；/public：盘口），所以是两条。连接用到才建，没人订就不连。
+// 现货所有流在一条连接里；U 本位按路径分流（/market：K 线、逐笔、标记价、精简行情、强平；/public：盘口、买一卖一），所以是两条。连接用到才建，没人订就不连。
 
 import type { BackoffOptions } from '../backoff.ts'
 import { BINANCE_ENDPOINTS, type BinanceEndpoints } from './endpoints.ts'

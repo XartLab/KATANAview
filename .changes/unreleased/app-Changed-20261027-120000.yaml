@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The first screen is now built around your account.** A new workspace opens with accounts (net value, today's P&L), the run center, and positions and orders on the left, and the chart on the right with the watchlist as a tab behind it. Everything is linked in group A. The smart tape, market stats and depth panels are no longer on the first screen; add them from the New menu. Saved workspaces open as they were."
+time: 2026-10-27T12:00:00Z
