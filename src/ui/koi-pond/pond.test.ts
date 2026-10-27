@@ -93,34 +93,76 @@ describe('World：九鲤', () => {
       expect(k.length).toBeLessThanOrEqual(base * 0.85 + 1e-6)
     }
   })
+})
 
-  it('风水：游 60 秒，任意时刻所有鱼的全部节点都在画布内（容差 2px）', () => {
-    for (const [w, h] of [
-      [1440, 900],
-      [800, 600],
-      [320, 480],
-    ]) {
-      for (const seed of [1, 2, 3]) {
-        const world = new World({ goldenChance: 0, goldenSeed: seed, random: seeded(seed) })
-        world.resize(w, h)
-        for (let i = 0; i < 60 * 60; i++) {
-          world.step(STEP)
-          if (i % 3 !== 0) continue
-          for (const k of world.koi) {
-            for (let n = 0; n < KOI_NODES; n++) {
-              const x = k.nodes[n * 2]
-              const y = k.nodes[n * 2 + 1]
-              if (x < -2 || x > w + 2 || y < -2 || y > h + 2) {
-                throw new Error(
-                  `第 ${(i * STEP).toFixed(1)} 秒，${w}x${h} 种子 ${seed}：鱼 ${k.id} 节点 ${n} 在 (${x.toFixed(1)}, ${y.toFixed(1)})`,
-                )
-              }
-            }
+describe('World：鱼可以游出画面再回来（用户 2026-10-28 定，推翻 #1385 的「不出画面」）', () => {
+  // 外圈宽 M = 2 个身长；鱼头在画面内指 [0,W]×[0,H]。
+  const headInside = (k: { nodes: Float32Array }, w: number, h: number) =>
+    k.nodes[0] >= 0 && k.nodes[0] <= w && k.nodes[1] >= 0 && k.nodes[1] <= h
+
+  const visible = (k: { nodes: Float32Array }) => {
+    for (let n = 0; n < KOI_NODES; n++) {
+      const x = k.nodes[n * 2]
+      const y = k.nodes[n * 2 + 1]
+      if (x >= 0 && x <= W && y >= 0 && y <= H) return true
+    }
+    return false
+  }
+
+  it('开场奇数号鱼在画面外、偶数号在画面内', () => {
+    for (const seed of [1, 2, 3]) {
+      const world = makeWorld(seed)
+      world.koi.forEach((k, i) => expect(headInside(k, W, H), `种子 ${seed} 鱼 ${i}`).toBe(i % 2 === 0))
+    }
+  })
+
+  it('游 20 分钟：九条鱼都出过画面，也都回到过画面内；任意时刻鱼头不超出外圈', () => {
+    for (const seed of [1, 2, 3]) {
+      const world = makeWorld(seed)
+      const wentOut = new Set<number>()
+      const cameBack = new Set<number>()
+      const left = new Set<number>()
+      for (let i = 0; i < 1200 * 60; i++) {
+        world.step(STEP)
+        if (i % 3 !== 0) continue
+        for (const k of world.koi) {
+          const M = k.length * 2
+          const x = k.nodes[0]
+          const y = k.nodes[1]
+          if (x < -M - 1 || x > W + M + 1 || y < -M - 1 || y > H + M + 1) {
+            throw new Error(
+              `第 ${(i * STEP).toFixed(1)} 秒，种子 ${seed}：鱼 ${k.id} 头在 (${x.toFixed(1)}, ${y.toFixed(1)})`,
+            )
+          }
+          if (!headInside(k, W, H)) {
+            wentOut.add(k.id)
+            left.add(k.id)
+          } else if (left.has(k.id)) {
+            cameBack.add(k.id)
           }
         }
       }
+      expect(wentOut.size, `种子 ${seed} 出过画面的鱼`).toBe(9)
+      expect(cameBack.size, `种子 ${seed} 出去又回来的鱼`).toBe(9)
     }
-  })
+  }, 60_000)
+
+  it('画面里同时可见的鱼（有节点在画面内）时间平均在 1.5 到 6 条之间：不是九条全挤在里面，也不空', () => {
+    for (const seed of [1, 2, 3]) {
+      const world = makeWorld(seed)
+      let sum = 0
+      let samples = 0
+      for (let i = 0; i < 600 * 60; i++) {
+        world.step(STEP)
+        if (i % 30 !== 0) continue
+        sum += world.koi.filter((k) => visible(k)).length
+        samples++
+      }
+      const mean = sum / samples
+      expect(mean, `种子 ${seed}`).toBeGreaterThanOrEqual(1.5)
+      expect(mean, `种子 ${seed}`).toBeLessThanOrEqual(6)
+    }
+  }, 30_000)
 })
 
 describe('World：一石入水', () => {
@@ -139,10 +181,15 @@ describe('World：一石入水', () => {
 
   it('波前扫到每条鱼一次，鱼往深处沉', () => {
     const world = makeWorld(2)
+    // 波只在画布里扩：画面外的鱼它扫不到，所以只要求开场头在画面内的鱼都被扫到、都往深处沉。
+    const inside = world.koi.filter((k) => k.nodes[0] >= 0 && k.nodes[0] <= W && k.nodes[1] >= 0 && k.nodes[1] <= H)
+    expect(inside.length).toBeGreaterThan(0)
     world.splash(W / 2, H / 2)
     run(world, 1)
-    expect(world.wave!.pushed.size).toBe(world.koi.length)
-    for (const k of world.koi) expect(k.depthTarget).toBe(0.5)
+    for (const k of inside) {
+      expect(world.wave!.pushed.has(k)).toBe(true)
+      expect(k.depthTarget).toBe(0.5)
+    }
   })
 
   it('风水：浪过后 1 秒内没有一条鱼受惊（不冲散）', () => {

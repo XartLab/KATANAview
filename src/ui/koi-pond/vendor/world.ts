@@ -69,6 +69,10 @@ export interface Koi {
   beat: number
   burstUntil: number
   nextBurst: number
+  /** 当前巡游的目标点（可在画面外）与换下一个目标的时刻。 */
+  goalX: number
+  goalY: number
+  nextGoal: number
   /** Phase of the pectoral fins, which scull gently while the koi coasts or hovers. */
   finPhase: number
   /** 1 right after a fright, fading as the koi calms down. */
@@ -233,8 +237,15 @@ export class World {
     for (let i = 0; i < KOI_COUNT; i++) {
       const length = baseLength * this.rand(0.55, 0.85)
       const depthMax = 1
-      // 风水：开场整条鱼都在画面里，而且头朝里。先挑身体中点，朝向取「朝池心」偏左右各 0.9 弧度以内，
-      // 再把中点推到头和尾都进得来的地方。长身子转弯半径约四分之一身长，一头扎向边是来不及转回的。
+      // 开场一半在画面外（奇数号鱼，左或右，头朝池心游进来），画面里不挤（用户 2026-10-28 定）；其余整条鱼都在画面里、头朝池心。
+      // 画面内的先挑身体中点，朝向取「朝池心」偏左右各 0.9 弧度以内，再把中点推到头和尾都进得来的地方。
+      if (i % 2 === 1) {
+        const x = this.random() < 0.5 ? -length * 0.9 : W + length * 0.9
+        const y = this.rand(H * 0.1, H * 0.9)
+        const heading = Math.atan2(H / 2 - y, W / 2 - x) + ((this.rand(0, TAU) - Math.PI) / Math.PI) * 0.4
+        this.koi.push(this.makeKoi(i + 1, length, depthMax, heading, x, y))
+        continue
+      }
       const cx = this.rand(W * 0.1, W * 0.9)
       const cy = this.rand(H * 0.1, H * 0.9)
       const heading = Math.atan2(H / 2 - cy, W / 2 - cx) + ((this.rand(0, TAU) - Math.PI) / Math.PI) * 0.9
@@ -288,6 +299,9 @@ export class World {
       food: null,
       burstUntil: 0,
       nextBurst: this.rand(0, 3),
+      goalX: x,
+      goalY: y,
+      nextGoal: this.rand(0, 10),
       finPhase: this.rand(0, TAU),
       startle: 0,
       fleeX: 0,
@@ -673,18 +687,46 @@ export class World {
     dx += push.x * (chasing || curious ? 0.5 : 1.8)
     dy += push.y * (chasing || curious ? 0.5 : 1.8)
 
-    // 不出画面（风水：鱼不往外游）：离边还有约一个身长就开始掉头；平时也有一股很弱的往中间回旋的力。
-    {
-      const cx = W / 2 - hx
-      const cy = H / 2 - hy
-      const cd = Math.hypot(cx, cy) || 1
-      const pull = 0.22 * clamp(cd / (Math.min(W, H) * 0.5), 0, 1.4)
-      dx += (cx / cd) * pull
-      dy += (cy / cd) * pull
+    // 鱼可以游出画面再回来（用户 2026-10-28 定，推翻 #1385 的「鱼不出画面」：九条都在画面里太挤）。
+    // 九条鱼在比画面大一圈的水里巡游，每条隔一阵换一个目标点，约六成在画面外，所以画面里同时多是三四条。
+    // 鱼游得慢（横穿一屏约一分钟），所以出画面走离鱼头最近的那条边，目标点在边外 0.75 个外圈宽，在外面多待一会儿。
+    const M = L * 2
+    if (time > k.nextGoal) {
+      if (this.random() < 0.62) {
+        const m = Math.min(hx, W - hx, hy, H - hy)
+        const o = M * 0.75
+        if (m === hx) {
+          k.goalX = -o
+          k.goalY = clamp(hy + this.rand(-H, H) * 0.3, 0, H)
+        } else if (m === W - hx) {
+          k.goalX = W + o
+          k.goalY = clamp(hy + this.rand(-H, H) * 0.3, 0, H)
+        } else if (m === hy) {
+          k.goalX = clamp(hx + this.rand(-W, W) * 0.3, 0, W)
+          k.goalY = -o
+        } else {
+          k.goalX = clamp(hx + this.rand(-W, W) * 0.3, 0, W)
+          k.goalY = H + o
+        }
+        k.nextGoal = time + this.rand(25, 45)
+      } else {
+        k.goalX = clamp(hx + this.rand(-W, W) * 0.35, W * 0.1, W * 0.9)
+        k.goalY = clamp(hy + this.rand(-H, H) * 0.35, H * 0.1, H * 0.9)
+        k.nextGoal = time + this.rand(15, 25)
+      }
     }
-    const over = Math.max(-hx, hx - W, -hy, hy - H)
-    if (over > -L * 1.1) {
-      const w = clamp((over + L * 1.1) / (L * 0.5), 0, 1) * 8
+    {
+      const gx = k.goalX - hx
+      const gy = k.goalY - hy
+      const gd = Math.hypot(gx, gy) || 1
+      const pull = 0.6 * clamp(gd / (L * 2), 0.2, 1)
+      dx += (gx / gd) * pull
+      dy += (gy / gd) * pull
+    }
+    // 外圈的软边：出了画面最多再游到外圈边上，然后掉头回来。
+    const over = Math.max(-M - hx, hx - W - M, -M - hy, hy - H - M)
+    if (over > -L * 0.8) {
+      const w = clamp((over + L * 0.8) / (L * 0.6), 0, 1) * 5
       const toX = W / 2 - hx
       const toY = H / 2 - hy
       const d = Math.hypot(toX, toY) || 1
@@ -743,9 +785,9 @@ export class World {
 
     nodes[0] += Math.cos(k.heading) * k.speed * dt
     nodes[1] += Math.sin(k.heading) * k.speed * dt
-    // 掉头来不及时的最后一道墙：头和身子的每个节点都不出画面（正常游动碰不到它）。
-    nodes[0] = clamp(nodes[0], 6, W - 6)
-    nodes[1] = clamp(nodes[1], 6, H - 6)
+    // 掉头来不及时的最后一道墙：头和身子的每个节点都不出外圈 [-M, W+M]（正常游动碰不到它）。
+    nodes[0] = clamp(nodes[0], -M, W + M)
+    nodes[1] = clamp(nodes[1], -M, H + M)
 
     const seg = L / (KOI_NODES - 1)
     const maxBend = 0.16
@@ -755,8 +797,8 @@ export class World {
       const py = nodes[(n - 1) * 2 + 1]
       let angle = Math.atan2(nodes[n * 2 + 1] - py, nodes[n * 2] - px)
       angle = prevAngle + clamp(angleDiff(prevAngle, angle), -maxBend, maxBend)
-      nodes[n * 2] = clamp(px + Math.cos(angle) * seg, 1, W - 1)
-      nodes[n * 2 + 1] = clamp(py + Math.sin(angle) * seg, 1, H - 1)
+      nodes[n * 2] = clamp(px + Math.cos(angle) * seg, -M, W + M)
+      nodes[n * 2 + 1] = clamp(py + Math.sin(angle) * seg, -M, H + M)
       prevAngle = angle
     }
 
