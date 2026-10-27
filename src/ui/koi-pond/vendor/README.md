@@ -37,8 +37,7 @@
 `spawnGolden()`、`splash()`）。配色在 `../koi-palette.ts`：从 CSS 变量读，`useThemeRevision()` 变了就重读，画布不重建（docs/design/themes.md）。
 页面里要鱼避开的内容写 `data-koi-avoid`，鱼不去理的控件写 `data-koi-ignore`。
 
-这张票（#1349）里还没有页面用它，所以 `knip.json` 把 `src/ui/koi-pond/**` 排除出死代码检查；
-**#1350 接入开屏页后删掉这条排除**（连同这一段）。
+开屏页（`src/shell/Gate.tsx`，#1350）在用它：`mood` 跟本机服务的连接状态走，`leaps` 开着。
 
 ## 升级
 

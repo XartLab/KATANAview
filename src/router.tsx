@@ -7,10 +7,10 @@ import {
   Link,
   notFound,
   Outlet,
-  redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
 import { App } from './shell/App'
+import { Gate } from './shell/Gate'
 import { WorkspaceInUse } from './shell/WorkspaceInUse'
 import { PanelHostContext } from './panels/kit/host'
 import type { ConsoleController } from './workspace/store'
@@ -30,11 +30,15 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
   const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
-    // 直接打开应用：看最近用过、没被别的窗口占着的工作区（多开窗口时第二个窗口不会撞上第一个窗口的）；放不下新的、全被占着时落到最近的那个，
-    // 由工作区路由说「已在另一个窗口打开」。
-    beforeLoad: async () => {
-      const id = (await controller.freeWorkspaceId()) ?? controller.store.state.workspace.activeWorkspaceId
-      throw redirect({ to: '/w/$workspaceId', params: { workspaceId: id }, replace: true })
+    // 直接打开应用先见开屏页（#1350）：本机服务的状态与修复办法，回车进工作区。进哪个：最近用过、没被别的窗口占着的（多开窗口时第二个窗口
+    // 不会撞上第一个窗口的）；放不下新的、全被占着时落到最近的那个，由工作区路由说「已在另一个窗口打开」。深链接 /w/$workspaceId 不经过这里。
+    component: function IndexRoute() {
+      const navigate = indexRoute.useNavigate()
+      const enter = async () => {
+        const id = (await controller.freeWorkspaceId()) ?? controller.store.state.workspace.activeWorkspaceId
+        await navigate({ to: '/w/$workspaceId', params: { workspaceId: id }, replace: true })
+      }
+      return <Gate onEnter={enter} />
     },
   })
   const workspaceRoute = createRoute({
