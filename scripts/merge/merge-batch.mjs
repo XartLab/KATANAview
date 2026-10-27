@@ -12,8 +12,9 @@
 //   MERGE_BATCH_E2E_ARGS   默认 e2e 命令的额外参数（默认 --ignore-snapshots：截图基线只在 Playwright 官方镜像里比，交给 CI）
 //   MERGE_BATCH_INSTALL    合出的结果改了 lockfile 时先跑的命令（默认 pnpm install --frozen-lockfile）
 //   MERGE_BATCH_EXTRACT    合 .po 冲突后的去重排序命令，同 merge:main 的 MERGE_MAIN_EXTRACT
-//   MERGE_BATCH_OUT        报告与日志的目录（默认仓库根的草稿目录）
+//   MERGE_BATCH_OUT        报告与日志的目录（默认系统临时目录下的 katana-merge-batch）
 import { closeSync, existsSync, mkdirSync, openSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { git, gitOut, sh } from './git.mjs'
@@ -21,8 +22,8 @@ import { DEFAULT_EXTRACT, isDirty, mergeInto } from './merge-main.mjs'
 
 const DEFAULT_GATE = 'pnpm test && pnpm typecheck && pnpm build'
 const DEFAULT_INSTALL = 'pnpm install --frozen-lockfile'
-// 草稿目录（AGENTS.md「开工前」）：工具的报告落这里，只属于使用者自己，已在 .gitignore 里。check-scratchpad.mjs 豁免本文件。
-const SCRATCH_DIR = '.scratchpad'
+// 报告与日志默认写进系统临时目录：仓库里的代码不引用草稿目录（AGENTS.md「开工前」），想放草稿目录就设 MERGE_BATCH_OUT。
+const DEFAULT_OUT = join(tmpdir(), 'katana-merge-batch')
 
 const stamp = (d) =>
   d
@@ -51,7 +52,7 @@ export function mergeBatch({
   e2eArgs = '--ignore-snapshots',
   install = DEFAULT_INSTALL,
   extract = DEFAULT_EXTRACT,
-  outDir = join(cwd, SCRATCH_DIR),
+  outDir = DEFAULT_OUT,
   now = new Date(),
   log = () => {},
 }) {
