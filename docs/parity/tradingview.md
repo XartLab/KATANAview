@@ -14,13 +14,13 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
 | 2. Built-in indicators（内置指标、形态、策略） | 365 | 165 | 18 | 101 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 52 | 53 | 32 | 2 | 0 |
-| 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 11 | 3 | 18 | 0 |
+| 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 12 | 3 | 17 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 57 | 16 | 12 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 21 | 13 | 3 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **383** | **140** | **185** | **116** | **2** |
+| **合计** | **826** | **383** | **141** | **185** | **115** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -707,9 +707,9 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 42 | Trading → Notifications | 交易通知（只拒单 / 全部事件） | 等后端 | 要账户事件 | [#844] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 43 | Trading → Positions | 持仓线（盈亏显示为金额 / ticks / 百分比） | 部分 | 持仓线贴右侧价格轴，持仓、括号单（止盈止损线）的盈亏各有一个「金额 / 跳数 / 百分比」选项；回放账户与手工、导入账户（只读）都画；百分比的口径（按开仓均价）、跳数的小数位待核对；没有券商账户 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 44 | Trading → Reverse button | 悬停显示反手按钮 | 部分 | 设置 › 交易的「反手按钮」，持仓线左边的 ⇅（常显，TradingView 的悬停才显示待核对），受一键交易管；只对回放账户 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 45 | Trading → Orders | 挂单线 | 等后端 | 要订单 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 45 | Trading → Orders | 挂单线 | 部分 | 主图画这个品种的挂单线（标签条写方向、单型与数量，止损限价两条）：回放交易时是回放账户的，能拖动改价、点 ✕ 撤单；平时画模拟盘这类适配器账户的挂单，只读（不能拖、没有 ✕，改单等网关接通，#716），设置 › 交易「成交与委托账户」可只看一个账户；没有单独的显示开关 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 46 | Trading → Brackets profit & loss | 止盈止损盈亏显示（金额 / ticks / 百分比） | 等后端 | 要订单 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
-| 47 | Trading → Executions | 成交标记（卖红、买蓝箭头） | 有 | 设置 › 交易「成交标记」（默认开）：主图画台账里这个品种全部账户的成交，买入蓝色向上、卖出红色向下的箭头；回放交易时这张图画回放账户的 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
+| 47 | Trading → Executions | 成交标记（卖红、买蓝箭头） | 有 | 设置 › 交易「成交标记」（默认开）：主图画台账里这个品种全部账户（手工、导入、模拟盘、回放……，归档的除外）的成交，买入蓝色向上、卖出红色向下的箭头；「成交与委托账户」可只看一个账户（默认全部账户，#716）；回放交易时这张图画回放账户的 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 48 | Trading → Execution labels | 成交标签 | 有 | 设置 › 交易「成交标签」（默认开）：箭头旁写「数量 @ 价」 | — | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 49 | Trading → Extended price line | 持仓/挂单线横贯全图 | 等后端 | 要订单与持仓 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
 | 50 | Trading → Orders and positions alignment | 订单标签位置（右 / 左 / 中） | 等后端 | 要订单与持仓 | [#841] | https://www.tradingview.com/support/solutions/43000748166-how-to-configure-your-supercharts/ |
