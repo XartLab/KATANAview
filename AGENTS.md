@@ -213,6 +213,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 - **用 issue 和 PR 干活。** 每件事先开 issue（目标、参考出处、要定的决定与建议、验收标准），每个改动走 PR（`Closes #N`），
   CI 全绿才合、用 squash 合并；改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
+- **合进 main：** 分支落后 main 时用 `pnpm merge:main`（`.po`、统计表、片段撞名自动解，真冲突列出来），一批 PR 要合时用 `pnpm merge:batch <PR号...>` 整批只测一次门禁，见 [工作流程 · 合并](docs/contributing/workflow.md#合并整批测机械冲突自动解)。
 - **一次提交只做一件事。** 提交说明里要用「和」连起两件事，就拆开。
 - `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
 - 只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
