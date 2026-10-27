@@ -359,6 +359,17 @@ describe('DOM 模型', () => {
       expect(tally.last).toEqual(second)
     })
 
+    it('连清两次中间没有新成交，恢复回来的仍是第一次清空前的最新成交', () => {
+      const tally = new TradeTally(0.5)
+      tally.add([trade(100, 1, 'buy')])
+      const first = tally.last
+      expect(first).not.toBeNull()
+      tally.clear()
+      tally.clear()
+      tally.restore()
+      expect(tally.last).toEqual(first)
+    })
+
     it('清空 → 新成交 → 恢复，最新成交是新的那笔', () => {
       const tally = new TradeTally(0.5)
       tally.add([trade(100, 1, 'buy')])
