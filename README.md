@@ -69,7 +69,8 @@ the `PanelHost` interface and `ctx.dispatch`. These rules are checked on every t
 
 ## Quick start
 
-You need Node.js 22.13 or later and pnpm 11.20.0 (pinned by the project). No network
+Use the Node.js Current version pinned in `.node-version` (26.12.1 at this update)
+and pnpm 12.15.0 (pinned by the project). No network
 access to a market is needed.
 
 ```bash

@@ -2,8 +2,8 @@
 
 ## 需要
 
-- Node.js 22.13 或更高（LTS）。
-- pnpm 11.20.0（`package.json` 的 `packageManager` 固定了版本）。
+- Node.js 使用 `.node-version` 固定的 Current 版（本次核对为 26.12.1），不是 Latest LTS。
+- pnpm 12.15.0（`package.json` 的 `packageManager` 固定了版本）。
 - 浏览器测试要 Chromium：`pnpm exec playwright install chromium`（只装一次）。
 
 ## 装依赖

@@ -53,7 +53,7 @@ jobs:
           dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .node-version
       # 同 ci.yml：不拉那 183 MB 的 pnpm store 缓存，装包走 npmmirror。
       - run: pnpm install --frozen-lockfile
       # --reporter 盖掉配置里 CI 才有的 blob 报告：这里不合并报告，不用写。

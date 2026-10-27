@@ -36,7 +36,7 @@ jobs:
       # 自托管 runner 上不一定装了 Node（实测 node: command not found）
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .node-version
       # 起点取目标分支现在的头与 PR 头的分叉点，不用事件里的 base.sha：PR 合过 main 以后，base.sha 还是开 PR 时的旧底，
       # 旧底..头 会把合进来的 main 提交（不是这个 PR 写的，有的没签）也算进来，误报红（#650）。
       # 分支名经环境变量传，不拼进脚本（GitHub 的脚本注入加固写法）。
@@ -89,7 +89,7 @@ jobs:
           dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .node-version
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
       # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
@@ -128,7 +128,7 @@ jobs:
           dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .node-version
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
       - run: pnpm install --frozen-lockfile
@@ -165,7 +165,7 @@ jobs:
           dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@v8
         with:

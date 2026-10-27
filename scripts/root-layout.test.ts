@@ -31,6 +31,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   '.github': 'GitHub 工作流与模板',
   '.claude': 'Claude Code 项目技能',
   // 工具配置
+  '.node-version': '开发与 CI 共用的 Node Current 固定版本',
   '.dependency-cruiser.cjs': '依赖方向规则',
   '.dependency-cruiser-known-violations.json': '依赖方向的已知违规（只减不增）',
   '.ls-lint.yml': '文件命名规则',

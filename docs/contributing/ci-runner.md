@@ -27,7 +27,7 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 
 - 变量里不写 `self-hosted`、`linux`：这两个是普通 runner 自动带的标签，ARC 池没有，写上就把 ARC 池排除在外。`docker` 标签只打在能起容器的 Linux runner 上，
   所以不写 `linux` 也不会派到 Windows。
-- 不装 Docker 的机器（只帮着跑门禁）：自定义标签只打 `katana`，要有 Node 22、npm、pnpm（`pnpm/action-setup` 按项目版本安装）、能连上 npm 源；Windows 还要有 Git for Windows 的 Bash。
+- 不装 Docker 的机器（只帮着跑门禁）：自定义标签只打 `katana`，要能运行 `.node-version` 固定的 Node Current 版、npm、pnpm（`pnpm/action-setup` 按项目版本安装）、能连上 npm 源；Windows 还要有 Git for Windows 的 Bash。
 - 装了 Docker 的机器：标签加一个 `docker`。在 Runners 页点进这台 runner，在 Labels 里加；或者重新注册时 `--labels katana,docker`。
 - ARC 池：`install.sh arc` 时加 `--labels katana`（不带 dind 的池）或 `--labels katana,docker`（dind 池），见 [ARC 文档](ci-runner-arc.md#给池子打能力标签)。
 - `RUNS_ON_DOCKER` 不设，浏览器测试就跟门禁一样读 `RUNS_ON`；那时没有 Docker 的机器也可能被派到浏览器测试，起容器那一步就会挂。

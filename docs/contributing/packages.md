@@ -60,7 +60,7 @@ Changesets 对 `private` 包默认不改版本、不打 tag，需要时用 `priv
 | `exports` | 见下节。必须有，必须带 `"./package.json"` | [TT] [VT] [ND] |
 | `sideEffects` | `false`，前提是任何模块在被导入时都不做注册、不改全局；有例外就列文件。chart、market 已核对：源码里没有顶层调用、注册、改全局或样式引入，所以都写了 `false`；以后加了有副作用的模块要改这一项 | [TT] [TQ] [PL] |
 | `files` | 白名单，见下节 | [NP] [PL] |
-| `engines` | `{ "node": ">=22.13" }`，跟 [环境](setup.md) 里的最低 Node 版本一致。浏览器库也写，因为 `market` 在 Node 里跑（本机服务），而且 CI、测试都在 Node 22 上 | [VT] [SK] [TT] |
+| `engines` | `{ "node": ">=22.13" }` 是发布包的最低兼容范围，不是开发工具链的选版。开发与 CI 使用 [环境](setup.md) 中 `.node-version` 固定的 Current 版；包的最低兼容范围单独验收，不因升级工具链就自动提高 | [VT] [SK] [TT] |
 | `publishConfig` | `access: "public"`（作用域包第一次发布默认私有）；`exports` 覆盖见下节。provenance 不写在这里，见「版本与发布」 | [LW] [PN] |
 | `dependencies` / `peerDependencies` | 见「依赖声明」 | [TT] [CS] |
 | `scripts` | 至少 `typecheck`、`test`；`pack:check` 跑 publint 与 attw（chart、market 已有，脚本在 `packages/chart/scripts/check-pack.mjs`） | [TQ] |
@@ -164,7 +164,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
   `ignore` 列出 `@katanaview/service`、`@katanaview/desktop`、`@katanaview/ledger`、`@katanaview/execution`；`privatePackages` 的取舍留到第 4 项（应用本体版本和桌面安装包要不要也走 Changesets）[TT] [SK] [CS]。
 - **发给 npm 的方式：** GitHub Actions 里用 npm 可信发布（OIDC，`id-token: write`），不存 npm token；可信发布会自动给公开仓库的公开包带 provenance，
   所以不在 `package.json` 里写。npm 要 ≥ 11.5.2 才支持可信发布（Vite 的工作流里注明）。TanStack 另外在 `.npmrc` 里写 `provenance=true`；
-  pnpm 的 `provenance` 设置写在 `pnpm-workspace.yaml`，我们的 pnpm 是 11.20.0，pnpm.io 文档是最新版，第 4 项落地时要在 11.20.0 上验证 [VT] [SK] [CS] [TT] [PN]。
+  pnpm 的 `provenance` 设置写在 `pnpm-workspace.yaml`，项目工具链现固定 pnpm 12.15.0；可信发布尚未在此版本的发布权限环境验收，第 4 项落地时单独验证 [VT] [SK] [CS] [TT] [PN]。
 - **发布工作流的安全做法**（照 Vite、SvelteKit、Changesets 的工作流）：发布任务单独成 job，权限最小（`contents: write`、`id-token: write`），
   `persist-credentials: false`，发布时不开 pnpm 缓存（防缓存投毒），限定 `github.repository` 防止 fork 里跑，发布前跑完整测试（TanStack）[VT] [SK] [CS] [TT]。
 - **CHANGELOG：** 已改由 changie 从片段生成（2026-10-22，见 [工作流程 · CHANGELOG](workflow.md#changelog)），Keep a Changelog 格式不变；Changesets 只剩版本号与发布，第 4 项再定要不要用。
