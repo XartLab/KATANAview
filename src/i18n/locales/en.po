@@ -4838,8 +4838,8 @@ msgid "资金费率为负的永续"
 msgstr "Perpetuals with negative funding"
 
 #: src/analysis/economic-calendar.ts
-msgid "起点（UTC 日）"
-msgstr "Start (UTC day)"
+msgid "起点"
+msgstr "Start"
 
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "起点文字"

@@ -34,7 +34,7 @@ function definition(): AnalysisDefinition {
       {
         id: 'back',
         component: 'Select',
-        label: t`起点（UTC 日）`,
+        label: t`起点`,
         value: { path: '/params/back' },
         options: options([
           ['0', t`今天`],
