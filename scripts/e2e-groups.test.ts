@@ -4,8 +4,7 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { APP_SPECS, HARNESS_DESCRIBE, MIXED_SPECS, computeSpecGroups, inAppSpecs } from '../e2e/app-specs'
 
-// 浏览器测试分组名单（e2e/app-specs.ts，#1171）从 spec 本身算出（#1357）：算出来的结果与下面写死的期望（算法落地时的手写名单）一致，
-// 规则被改坏（比如不看间接引用）会红；新加 spec 引用了 APP_ORIGIN / APP_PORT 时，把它加进期望，漏分组的 spec 会让面板组去连一个没起的整个应用服务器。
+// 浏览器测试分组名单（e2e/app-specs.ts，#1171）从 spec 本身算出（#1357）：新加 spec 不用改任何名单。
 const E2E_DIR = join(import.meta.dirname, '..', 'e2e')
 
 function walk(dir: string): string[] {
@@ -63,44 +62,26 @@ const usesHarness = (text: string) => {
   return callsEntry(flat) || localEntries(text).some((name) => new RegExp(`\\b${name}\\(`).test(flat))
 }
 
-const EXPECTED_APP_SPECS = [
-  'a11y-regression.spec.ts',
-  'agent-external.spec.ts',
-  'agent-trial.spec.ts',
-  'agent-verify.spec.ts',
-  'ask-agent.spec.ts',
-  'first-screen.spec.ts',
-  'focus-return.spec.ts',
-  'journeys/',
-  'keyboard-basics.spec.ts',
-  'keyboard-narrow.spec.ts',
-  'layout-presets.spec.ts',
-  'main-menu.spec.ts',
-  'multi-window.spec.ts',
-  'quick-search.spec.ts',
-  'screen-reader.spec.ts',
-  'shortcuts-hotkey.spec.ts',
-  'sound-events.spec.ts',
-  'text-contrast.spec.ts',
-  'text-spacing.spec.ts',
-  'training.spec.ts',
-  'watchlist-notes.spec.ts',
-]
-const EXPECTED_MIXED_SPECS = [
-  'a11y-regression.spec.ts',
-  'keyboard-narrow.spec.ts',
-  'screen-reader.spec.ts',
-  'text-contrast.spec.ts',
-]
+// 不写死整份名单（写死就又成了每加一个 spec 都要改的热点，#1354）：查几条不变量，再挑几个哨兵。
+// 哨兵：直接引用 APP_ORIGIN 的、经 journeys/app.ts 这类夹具间接引用的、含面板测试台 describe 的，各一个；规则被改坏（比如不看间接引用）会漏掉它们。
+// 算法落地时（#1357，提交 8d537121）算出的名单与原手写名单逐项相同，`playwright test --list` 前后一致，见 PR #1363。
+const SENTINEL_APP = ['first-screen.spec.ts', 'ask-agent.spec.ts', 'journeys/']
+const SENTINEL_MIXED = ['a11y-regression.spec.ts']
 
 describe('浏览器测试分组名单', () => {
-  it('算出来的整个应用组名单与写死的期望一致', () => {
-    expect([...APP_SPECS]).toEqual(EXPECTED_APP_SPECS)
-    expect(computeSpecGroups().appSpecs).toEqual(EXPECTED_APP_SPECS)
-  })
-
-  it('算出来的混合 spec 名单与写死的期望一致', () => {
-    expect([...MIXED_SPECS]).toEqual(EXPECTED_MIXED_SPECS)
+  it('导出的名单就是算出来的、排好序、每项都在磁盘上，哨兵都在', () => {
+    const { appSpecs, mixedSpecs } = computeSpecGroups()
+    expect([...APP_SPECS]).toEqual(appSpecs)
+    expect([...MIXED_SPECS]).toEqual(mixedSpecs)
+    expect(appSpecs).toEqual([...appSpecs].sort())
+    for (const entry of appSpecs)
+      expect(
+        files.some((file) => (entry.endsWith('/') ? file.path.startsWith(entry) : file.path === entry)),
+        entry,
+      ).toBe(true)
+    for (const entry of SENTINEL_APP) expect(appSpecs, entry).toContain(entry)
+    for (const entry of SENTINEL_MIXED) expect(mixedSpecs, entry).toContain(entry)
+    for (const entry of mixedSpecs) expect(inAppSpecs(entry), entry).toBe(true)
   })
 
   // 混合 spec：把顶层的「面板测试台」describe 截出来（它在第 0 列以 `})` 收尾），块内块外分别查。
