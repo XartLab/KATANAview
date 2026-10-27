@@ -7,7 +7,7 @@ import type { DataSource } from '../connections/source-types'
 import { AccountsPane } from './AccountsPane'
 import { DataSourcesPane } from './DataSourcesPane'
 
-const UP: LocalServiceState = { status: 'connected', version: '0.1.0' }
+const UP: LocalServiceState = { status: 'connected', version: '0.1.0', latencyMs: 5 }
 
 const card = (id: string, on = false): SourceCardView =>
   describeSourceCard(

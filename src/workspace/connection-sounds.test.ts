@@ -91,7 +91,7 @@ function fakeConnections() {
     listeners.add(listener)
     return () => listeners.delete(listener)
   }
-  let service: LocalServiceState = { status: 'connected', version: '0.1.0' }
+  let service: LocalServiceState = { status: 'connected', version: '0.1.0', latencyMs: 5 }
   let link: ServiceLinkState = { status: 'up', version: '0.1.0' }
   const source: DataSource = {
     id: 'service:binance',
