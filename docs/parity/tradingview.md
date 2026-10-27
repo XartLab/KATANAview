@@ -884,7 +884,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 15 | Seasonals | 季节性视图（把多年走势叠在一起看） | 没有 | — | [#910] | https://www.tradingview.com/support/solutions/43000745201/ |
 | 16 | Technical indicators rating | 技术评级视图 | 没有 | — | [#910] | https://www.tradingview.com/support/solutions/43000614331/ |
 | 17 | Fundamental Graphs | 基本面图表（100+ 财务指标多品种对比（独立产品，图表外）） | 没有 | 建议不做：图表外的独立产品，要基本面数据 | [#171] | https://www.tradingview.com/features/ |
-| 18 | Pine Editor | Pine 编辑器（只记存在） | 没有 | 有入口：指标库「构建」→「脚本编辑器」未实装；建议不做 Pine 本身（自定义脚本另行设计） | [#931] | https://www.tradingview.com/support/solutions/43000763320/ |
+| 18 | Pine Editor | Pine 编辑器（只记存在） | 没有 | 有脚本运行时（0036，AssemblyScript）与「我的脚本」，编辑器是未实装卡；不做 Pine 本身 | [#939] | https://www.tradingview.com/support/solutions/43000763320/ |
 | 19 | Strategy Tester | 策略回测面板（在历史数据上测策略，图上标交易） | 没有 | — | [#637] | https://www.tradingview.com/features/ |
 | 20 | Multi-timeframe analysis | 多周期分析（指标 Timeframe 输入、Multi-Time Period Charts 指标） | 没有 | 指标没有 Timeframe 输入；可开几张不同周期的图并排 | [#858] | https://www.tradingview.com/support/solutions/43000591555-leveraging-multi-timeframe-analysis/ |
 | 21 | Dark / light theme | 深色/浅色主题（可在命令搜索里切换；库：内置深浅两套） | 没有 | 只有深色主题 | [#875] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
@@ -904,7 +904,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 1 | Crypto coins / CEX screener | 加密币与中心化交易所筛选器 | 部分 | 目录「研究 › 筛选器」：币安现货与 U 本位永续（USDT 计价）的 24 小时行情，字段有最新价、涨跌、最高最低、成交额、资金费率；没有市值、技术指标与评级列，OKX 还没接 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 2 | Stock / ETF / Bond screener | 股票、ETF、债券筛选器（含基本面字段） | 等后端 | 要基本面与全市场快照（A 股见 #462） | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 3 | DEX screener | 链上交易所筛选器 | 等后端 | 要链上数据 | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
-| 4 | Pine Screener | 用自定义脚本指标筛选 | 没有 | 没有脚本运行时 | [#931] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 4 | Pine Screener | 用自定义脚本指标筛选 | 没有 | 有脚本运行时（0036），没有拿脚本筛选多品种；建议不做（先做单图上的脚本） | [#171] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 5 | Screens menu | 筛选方案：保存、复制、重命名、最近 5 个、预设方案 | 部分 | 工具条左边的方案菜单：保存、另存为、重命名、复制、删除、四个预设方案，方案跟账户走；没有「最近 5 个」 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 6 | Filter panel | 顶部筛选条：常用方案、加筛选条件、手动阈值、重置 | 有 | 筛选条：条件是一枚枚标签（字段 + 比较 + 阈值），点开改、× 删，「重置」清空；常用方案在方案菜单的「预设方案」里 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 7 | Column sets | 列组合、加列、移列、按列排序 | 有 | 工具条「列」：概览、表现、全部列三组预设和逐列显隐；列的顺序与宽度在设置里调，点表头排序；列与排序随方案存 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
@@ -1121,6 +1121,6 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#921]: https://github.com/XartLab/KatanaConsole/issues/921
 [#922]: https://github.com/XartLab/KatanaConsole/issues/922
 [#930]: https://github.com/XartLab/KatanaConsole/issues/930
-[#931]: https://github.com/XartLab/KatanaConsole/issues/931
 [#932]: https://github.com/XartLab/KatanaConsole/issues/932
 [#936]: https://github.com/XartLab/KatanaConsole/issues/936
+[#939]: https://github.com/XartLab/KatanaConsole/issues/939
