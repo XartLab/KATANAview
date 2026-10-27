@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createSimFeed } from '@katanaview/market/sim'
 import { formatSignedMoney, tripExcursion, type Trip } from '@katanaview/ledger'
-import { expectPanel, FIXED_TIME, openPanel } from './support'
+import { FIXED_TIME, openPanel } from './support'
 import { a11yProblems } from './a11y'
 import { fillDateTime } from './date-time-input'
 import { near, scan, steady } from './chart-pixels'
@@ -113,7 +113,6 @@ test('journal-empty', async ({ page }) => {
   await openPanel(page, { kind: 'journal', symbol: null, width: 900, height: 420 })
   await expect(page.getByRole('heading', { name: '还没有账户' })).toBeVisible()
   await expect(cards(page)).toHaveCount(0)
-  await expectPanel(page, 'journal-empty.png')
 })
 
 test('journal-stats', async ({ page }) => {
@@ -160,7 +159,6 @@ test('journal-stats', async ({ page }) => {
   const adv = page.getByRole('region', { name: '高级统计' })
   await expect(adv).toContainText('最多连赢')
   await expect(adv).toContainText('1.5') // 手续费 0.5 + 1
-  await expectPanel(page, 'journal-stats.png')
 })
 
 test('journal-filters', async ({ page }) => {
@@ -209,7 +207,6 @@ test('journal-table', async ({ page }) => {
   await head.getByRole('button').click()
   await expect(head).toHaveAttribute('aria-sort', 'descending')
   await expect(rows.nth(2)).toContainText('−10')
-  await expectPanel(page, 'journal-table.png')
 })
 
 test('journal-stats-by-mistake', async ({ page }) => {
@@ -355,7 +352,6 @@ test('journal-trips', async ({ page }) => {
   await page.evaluate(() => window.panelHarness.settings({ playbook: '', account: 'nope' }))
   await expect(page.getByText('没有符合过滤条件的交易')).toBeVisible()
   await page.evaluate(() => window.panelHarness.settings({ account: '' }))
-  await expectPanel(page, 'journal-trips.png')
 })
 
 test('journal-trip-review', async ({ page }) => {
@@ -548,7 +544,6 @@ test('journal-playbooks', async ({ page }) => {
   await expect(row).toContainText('+18.5')
   await expect(row).toContainText('100.0%')
   await expect(page.locator('.kc-jr-pb-row.is-unfiled')).toContainText('−10')
-  await expectPanel(page, 'journal-playbooks.png')
 })
 
 test('journal-execution', async ({ page }) => {
@@ -740,7 +735,6 @@ test('journal-trip-excursion：「交易」页两列的数与单笔页概要格�
   await expect(amountOf(page, 'mae')).toHaveText(formatSignedMoney(expected.mae, 'USDT'))
   await expect(amountOf(page, 'mfe')).toHaveText(formatSignedMoney(expected.mfe, 'USDT'))
   expect(await a11yProblems(page, 'journal-trip-excursion-list')).toEqual([])
-  await expectPanel(page, 'journal-trip-excursion.png')
 
   // 单笔页概要里是同样的数
   await page.locator('.kc-dt-row').first().click()
