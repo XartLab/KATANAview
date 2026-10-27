@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { displayZone, setDisplayZone } from '../../time/current'
 import type { PriceAlert } from '../kit/alerts'
 import type { Layer, LayerParams, PanelInstance } from '../kit/types'
 import {
@@ -51,8 +52,21 @@ describe('告警面板的写法', () => {
     expect(symbolCode('SIM1USDT.P@sim')).toBe('SIM1USDT.P')
     expect(timeText(null)).toBe('—')
     expect(expiryText(alert('a'))).toBe('不过期')
-    // 时刻按本地时间写（跟 time-format 一样）。
-    expect(expiryText(alert('a', { expiresAt: new Date(2026, 9, 9, 3, 5).getTime() }))).toBe('10月9日 03:05')
+  })
+
+  it.each([
+    ['utc', '10月8日 19:05'],
+    ['Asia/Shanghai', '10月9日 03:05'],
+  ] as const)('到期与触发时刻按显示时区 %s 写，不依赖测试机器时区', (zone, expected) => {
+    const previousZone = displayZone()
+    try {
+      setDisplayZone(zone)
+      const time = Date.UTC(2026, 9, 8, 19, 5)
+      expect(expiryText(alert('a', { expiresAt: time }))).toBe(expected)
+      expect(timeText(time)).toBe(expected)
+    } finally {
+      setDisplayZone(previousZone)
+    }
   })
 })
 
