@@ -1,13 +1,14 @@
 # 加一个指标
 
-指标在 `src/studies/registry.ts` 的 `STUDIES` 里登记，引擎负责重算、分窗格、自动缩放、价格轴标签与读数，不用改别处。
+指标的定义写在 `src/studies/` 下各自的模块里，在 `registry.ts` 的 `STUDIES` 里登记，引擎负责重算、分窗格、自动缩放、价格轴标签与读数，不用改别处。
 
 ## 步骤
 
 1. **先查**：TradingView 里这个指标的算法与默认参数，写进注释的出处。`@ixjb94/indicators` 有且算法跟 TradingView 一致就用它，
    没有或不一致才自己写。
-2. **先写测试**：在 `src/studies/registry.test.ts` 用一段已知结果的数据断言输出（可以对照 TradingView 上同一段行情的读数）。
-3. **登记**：往 `STUDIES` 里加一个 `StudyDef`：
+2. **先写测试**：在模块旁的单测（或 `src/studies/registry.test.ts`）用一段已知结果的数据断言输出（可以对照 TradingView 上同一段行情的读数）。
+3. **登记**：在 `src/studies/` 里新建一个短横线小写的模块（同族的放进已有的族模块，如 `moving-average-studies.ts`），导出一个 `StudyDef`（或一族 `readonly StudyDef[]`），
+   共用的小工具（`int`、`line`、`out`、色板）从 `study-kit.ts` 引；再在 `registry.ts` 里加一行 import 和 `STUDIES` 里的一行（一项一行、按名字的字母序，import 按模块路径排，`registry-order.test.ts` 查）。`StudyDef` 的字段：
    - `id`：注册表里的名字，宿主用它（`{ type: 'my-study' }`）。
    - `title` / `short`：完整名与图例上的短名。
    - `overlay`：`true` 画在主图（跟价格同一个轴），`false` 自己一格副图。
@@ -18,7 +19,7 @@
    - `compute(bars, inputs, env)`：`env.tick` 是图表的最小价位，`env.visible` 是看得见的序号范围（只给 `range: 'visible'` 的）。
      返回 `StudyOutput`：`plots`（线 / 阶梯 / 柱 / 圆点 / 蜡烛，值与 K 线一一对齐，不够一个周期的位置填 `null`）、
      `bands`（两条线之间填色）、`levels`（水平参考线）、`levelBands`（水平区间）、`table`（画成表格）、`marks`（画在主图上的标注）、`hud`（贴在主图角上的读数卡，按根给，宿主用 DOM 画）。
-4. **颜色**用 `STUDY_COLORS` 系列色板。
+4. **颜色**用 `study-kit.ts` 里的系列色板（`ORANGE`、`BLUE`……）。
 5. **宿主**：KatanaConsole 的指标目录在 `src/panels/chart/indicators.ts`，给它加上中文名与分类才会出现在指标对话框里。
 6. 更新 [接口参考](../user/api-reference.md#指标) 的指标清单，在 KatanaConsole 根目录用 `pnpm changelog:new` 记一条 CHANGELOG 片段（项目选 `chart`）。
 

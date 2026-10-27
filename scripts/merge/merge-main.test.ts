@@ -145,4 +145,130 @@ describe('merge:main 机械冲突', () => {
     expect(read(dir, 'src/i18n/locales/en.po')).toContain('# extracted')
     expect(run(dir, 'status', '--porcelain')).toBe('')
   })
+
+  it('对齐表相邻的行各改一行、各在末尾加一行：按编号合，都留着', () => {
+    const table = (rows: string[]) =>
+      `# 对齐表\n\n## 1. 正文\n\n| # | 功能 | 状态 |\n|---|---|---|\n${rows.join('\n')}\n\n## 2. 其他\n\n| # | 功能 | 状态 |\n|---|---|---|\n| 1 | 另一节的一 | 有 |\n`
+    initRepo(dir, { 'docs/parity/tv.md': table(['| 1 | 甲 | 没有 |', '| 2 | 乙 | 没有 |', '| 3 | 丙 | 没有 |']) })
+    run(dir, 'switch', '-q', '-c', 'feature')
+    write(
+      dir,
+      'docs/parity/tv.md',
+      table(['| 1 | 甲 | 没有 |', '| 2 | 乙 | 有 |', '| 3 | 丙 | 没有 |', '| 5 | 分支新增 | 有 |']),
+    )
+    commitAll(dir, 'feature')
+    run(dir, 'switch', '-q', 'main')
+    write(
+      dir,
+      'docs/parity/tv.md',
+      table(['| 1 | 甲 | 部分 |', '| 2 | 乙 | 没有 |', '| 3 | 丙 | 有 |', '| 4 | main 新增 | 有 |']),
+    )
+    commitAll(dir, 'main')
+    run(dir, 'switch', '-q', 'feature')
+
+    const r = mergeInto({ cwd: dir, ref: 'main', extract: '' })
+    expect(r.conflicts).toEqual([])
+    expect(r.resolved.rows).toEqual(['docs/parity/tv.md'])
+    expect(read(dir, 'docs/parity/tv.md')).toBe(
+      table([
+        '| 1 | 甲 | 部分 |',
+        '| 2 | 乙 | 有 |',
+        '| 3 | 丙 | 有 |',
+        '| 4 | main 新增 | 有 |',
+        '| 5 | 分支新增 | 有 |',
+      ]),
+    )
+    expect(r.committed).toBe(true)
+  })
+
+  it('对齐表同一行两边改得不一样：只有这一行留标记并列出编号，别的行照合', () => {
+    const table = (rows: string[]) => `## 1. 正文\n\n| # | 功能 | 状态 |\n|---|---|---|\n${rows.join('\n')}\n`
+    initRepo(dir, { 'docs/parity/tv.md': table(['| W01 | 甲 | 没有 |', '| W02 | 乙 | 没有 |']) })
+    run(dir, 'switch', '-q', '-c', 'feature')
+    write(dir, 'docs/parity/tv.md', table(['| W01 | 甲 | 有 |', '| W02 | 乙 | 部分 |']))
+    commitAll(dir, 'feature')
+    run(dir, 'switch', '-q', 'main')
+    write(dir, 'docs/parity/tv.md', table(['| W01 | 甲 | 部分 |', '| W02 | 乙 | 没有 |']))
+    commitAll(dir, 'main')
+    run(dir, 'switch', '-q', 'feature')
+
+    const r = mergeInto({ cwd: dir, ref: 'main', extract: '' })
+    expect(r.committed).toBe(false)
+    expect(r.conflicts).toEqual(['docs/parity/tv.md'])
+    expect(r.rowConflicts).toEqual([{ file: 'docs/parity/tv.md', keys: ['W01'] }])
+    const text = read(dir, 'docs/parity/tv.md')
+    expect(text).toContain('| W02 | 乙 | 部分 |')
+    expect(text).toMatch(/<<<<<<< [^\n]*\n\| W01 \| 甲 \| 有 \|\n=======\n\| W01 \| 甲 \| 部分 \|\n>>>>>>> /)
+    expect(describeResult(r)).toContain('W01')
+  })
+
+  it('ADR 索引：两边各加一个编号，按编号并集排序；同一编号写得不同才冲突', () => {
+    const index = (rows: string[]) =>
+      `# 架构决策记录\n\n## 索引\n\n| # | 标题 | 状态 |\n|---|---|---|\n${rows.join('\n')}\n`
+    const row = (n: string, title: string) => `| [${n}](./${n}-x.md) | ${title} | 已采纳 |`
+    const baseRows = [row('0001', '甲'), row('0002', '乙')]
+    initRepo(dir, { 'docs/architecture/adr/README.md': index(baseRows) })
+    run(dir, 'switch', '-q', '-c', 'feature')
+    write(dir, 'docs/architecture/adr/README.md', index([...baseRows, row('0041', '分支'), row('0042', '分支二')]))
+    commitAll(dir, 'feature')
+    run(dir, 'switch', '-q', 'main')
+    write(dir, 'docs/architecture/adr/README.md', index([...baseRows, row('0040', 'main'), row('0041', '主线的')]))
+    commitAll(dir, 'main')
+    run(dir, 'switch', '-q', 'feature')
+
+    const r = mergeInto({ cwd: dir, ref: 'main', extract: '' })
+    expect(r.rowConflicts).toEqual([{ file: 'docs/architecture/adr/README.md', keys: ['0041'] }])
+    const text = read(dir, 'docs/architecture/adr/README.md')
+    const order = [...text.matchAll(/^(?:\| \[(\d{4})\]|<<<<<<<|>>>>>>>)/gm)].map((m) => m[1] ?? m[0])
+    expect(order).toEqual(['0001', '0002', '0040', '<<<<<<<', '0041', '0041', '>>>>>>>', '0042'])
+
+    // 编号不撞：全部解掉
+    run(dir, 'merge', '--abort')
+    write(dir, 'docs/architecture/adr/README.md', index([...baseRows, row('0041', '分支')]))
+    commitAll(dir, 'feature renumbered')
+    run(dir, 'switch', '-q', 'main')
+    write(dir, 'docs/architecture/adr/README.md', index([...baseRows, row('0040', 'main')]))
+    commitAll(dir, 'main again')
+    run(dir, 'switch', '-q', 'feature')
+    const again = mergeInto({ cwd: dir, ref: 'main', extract: '' })
+    expect(again.conflicts).toEqual([])
+    expect(again.resolved.adr).toEqual(['docs/architecture/adr/README.md'])
+    expect(read(dir, 'docs/architecture/adr/README.md')).toBe(
+      index([...baseRows, row('0040', 'main'), row('0041', '分支')]),
+    )
+  })
+
+  it('.github/ 与 scripts/ci/ 的冲突取 main 的，main 删了的跟着删，输出列出丢掉的文件', () => {
+    initRepo(dir, {
+      '.github/workflows/ci.yml': 'name: ci\nrun: a\n',
+      'scripts/ci/gate.mjs': 'export const g = 1\n',
+      'scripts/ci/old.mjs': 'export const old = 1\n',
+      'src/code.ts': 'export const x = 1\n',
+    })
+    run(dir, 'switch', '-q', '-c', 'feature')
+    write(dir, '.github/workflows/ci.yml', 'name: ci\nrun: from-branch\n')
+    write(dir, 'scripts/ci/gate.mjs', 'export const g = 2\n')
+    write(dir, 'scripts/ci/old.mjs', 'export const old = 2\n')
+    write(dir, 'src/code.ts', 'export const x = 5\n')
+    commitAll(dir, 'feature')
+    run(dir, 'switch', '-q', 'main')
+    write(dir, '.github/workflows/ci.yml', 'name: ci\nrun: from-main\n')
+    write(dir, 'scripts/ci/gate.mjs', 'export const g = 3\n')
+    run(dir, 'rm', '-q', 'scripts/ci/old.mjs')
+    commitAll(dir, 'main')
+    run(dir, 'switch', '-q', 'feature')
+
+    const r = mergeInto({ cwd: dir, ref: 'main', extract: '' })
+    expect(r.conflicts).toEqual([])
+    expect(r.committed).toBe(true)
+    expect(read(dir, '.github/workflows/ci.yml')).toBe('name: ci\nrun: from-main\n')
+    expect(read(dir, 'scripts/ci/gate.mjs')).toBe('export const g = 3\n')
+    expect(existsSync(join(dir, 'scripts/ci/old.mjs'))).toBe(false)
+    expect(read(dir, 'src/code.ts')).toBe('export const x = 5\n') // 别的文件不受影响
+    expect(r.resolved.infra.sort()).toEqual(['.github/workflows/ci.yml', 'scripts/ci/gate.mjs', 'scripts/ci/old.mjs'])
+    const text = describeResult(r)
+    expect(text).toContain('.github/workflows/ci.yml')
+    expect(text).toContain('area:infra')
+    expect(run(dir, 'status', '--porcelain')).toBe('')
+  })
 })

@@ -136,3 +136,23 @@ describe('pnpm 安装目录属于当前 job（#1348）', () => {
     expect(pnpmSetupSteps(text)).toEqual([])
   })
 })
+
+// 只按能力标签派活（docs/contributing/ci-runner.md「runner 路由」）：runs-on 里除了 fork 判断用的 'ubuntu-latest'，
+// 不许再出现写死的 runner 或 ARC 池名字。写死一个名字，那台离线任务就只能排队，别的在线 runner 接不了（2026-10-26）。
+describe('runs-on 不写死 runner 名字', () => {
+  // arc-smoke.yml 本来就是对某一个 ARC 池的冒烟测试，按池名找它是对的。
+  const all = readdirSync(dir)
+    .filter((name) => name.endsWith('.yml') && name !== 'arc-smoke.yml')
+    .map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }))
+  for (const { name, text } of all) {
+    it(`${name} 的 runs-on 只读仓库变量`, () => {
+      for (const line of text.split('\n').filter((item) => /^\s+runs-on:/.test(item))) {
+        const literals = [...line.matchAll(/'([^']*)'/g)].map((match) => match[1])
+        expect(
+          literals.filter((value) => value !== 'ubuntu-latest' && value !== 'pull_request' && !value.startsWith('"')),
+          line,
+        ).toEqual([])
+      }
+    })
+  }
+})

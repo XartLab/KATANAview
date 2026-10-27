@@ -80,11 +80,14 @@ main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核�
 
 - `src/i18n/locales/*.po`：两边条目取并集，再跑 `pnpm i18n:extract` 去掉没人用的、排好序。同一条文案只有一边改过译文就取改过的那边；两边都改成不同的，取分支这一边并在输出里列出，请人确认。
 - `docs/parity/` 统计表（各份表 `## 统计` 一节、README 开头的总表）：取 main 的；README 工作包表里只有数字格不同的行也取 main 的。
+- `docs/parity/` 表格行：按第一列的编号（在所在小节里算）三方合并。两边改了不同的行都留，只有一边改过的取改过的，新增的行插在 main 里它前一行的后面（两边各自按编号升序的，合出来也按编号排）；只有两边把**同一行**改得不一样才算真冲突，那一行（只有那一行）留着冲突标记，输出里列出编号。表格外的文字、夹了文字的冲突块不碰。
+- `docs/architecture/adr/README.md` 的索引表：按编号取并集、按编号排；同一编号两边写得不一样是真冲突，只那一行留标记。
+- `.github/` 与 `scripts/ci/` 的冲突：取 main 的（main 删了的跟着删），输出列出丢掉的文件，并写「PR 里这些改动被丢掉了，要改基础设施请开 area:infra 票」。只管有冲突的文件；git 自己合得干净的改动不动。
 - `.changes/unreleased/` 撞名的片段：分支这一边的改名（时间加一秒到不撞），内容不动。
 
 解完 `merge:main` 跑 `pnpm lint:i18n` 与 `pnpm lint:docs` 确认机械部分没解坏（`--no-checks` 跳过）。
 
-**不碰的**：其余一切冲突（代码、对齐表正文的行、一边删了一边改了的文件、`.github/` 与 `scripts/ci/`）。拿不准宁可停下来列出，不自动解错。文本上没冲突的合并不做任何额外处理，也不跑 `i18n:extract`。
+**不碰的**：其余一切冲突（代码、一边删了一边改了的文件、对齐表与 ADR 索引里同一行两边改得不一样的、表格以外的文字）。拿不准宁可停下来列出，不自动解错。文本上没冲突的合并不做任何额外处理，也不跑 `i18n:extract`。
 
 `merge:batch` 的门禁默认是 `pnpm test && pnpm typecheck && pnpm build`，再加这批 PR 动到的 `e2e/**/*.spec.ts` 整份（`pnpm test:e2e <文件> --ignore-snapshots`，截图基线只在 Playwright 官方镜像里比，交给 CI）。用环境变量换：
 `MERGE_BATCH_GATE`（整串命令，环境里有 `MERGE_BATCH_PRS`、`MERGE_BATCH_E2E_FILES`）、`MERGE_BATCH_E2E_ARGS`、`MERGE_BATCH_INSTALL`（合出的结果改了 lockfile 时先跑的命令）、`MERGE_BATCH_OUT`（报告目录）。
