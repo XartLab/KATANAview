@@ -29,6 +29,7 @@ export function TableView({
   rowLabel,
   groupBy,
   empty,
+  headOnly,
 }: {
   columns: readonly TableColumn[]
   rows: readonly TableRow[]
@@ -39,6 +40,8 @@ export function TableView({
   rowLabel?: (row: TableRow) => string
   groupBy?: string
   empty?: string
+  /** 只画表头：加载态先画真表头，骨架占它下面的行区（#1234）。 */
+  headOnly?: boolean
 }) {
   const zone = useDisplayZone()
   if (columns.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
@@ -59,65 +62,68 @@ export function TableView({
             ))}
           </tr>
         </thead>
-        <tbody>
-          {rows.length === 0 && (
-            <tr className={reason ? 'is-empty is-unavailable' : 'is-empty'}>
-              <td colSpan={columns.length}>{reason ?? (empty || '—')}</td>
-            </tr>
-          )}
-          {rows.map((row, i) => {
-            const stamp = groupBy ? row[groupBy] : undefined
-            const day = typeof stamp === 'number' && Number.isFinite(stamp) ? formatDate(stamp, zone) : null
-            const before = groupBy ? rows[i - 1]?.[groupBy] : undefined
-            const previousDay = typeof before === 'number' && Number.isFinite(before) ? formatDate(before, zone) : null
-            return (
-              <Fragment key={i}>
-                {day !== null && day !== previousDay && (
-                  <tr className="kc-an-table-group">
-                    <th scope="colgroup" colSpan={columns.length}>
-                      {day}
-                    </th>
-                  </tr>
-                )}
-                <tr
-                  className={onRow ? 'is-link' : undefined}
-                  tabIndex={onRow ? 0 : undefined}
-                  aria-label={onRow && rowLabel ? rowLabel(row) : undefined}
-                  onClick={onRow ? () => onRow(row) : undefined}
-                  onKeyDown={
-                    onRow
-                      ? (event) => {
-                          if (event.key === 'Enter') onRow(row)
-                        }
-                      : undefined
-                  }
-                >
-                  {columns.map((column) => {
-                    const value = row[column.key]
-                    if (!column.format || column.format === 'text') {
-                      const text = plainText(value)
+        {!headOnly && (
+          <tbody>
+            {rows.length === 0 && (
+              <tr className={reason ? 'is-empty is-unavailable' : 'is-empty'}>
+                <td colSpan={columns.length}>{reason ?? (empty || '—')}</td>
+              </tr>
+            )}
+            {rows.map((row, i) => {
+              const stamp = groupBy ? row[groupBy] : undefined
+              const day = typeof stamp === 'number' && Number.isFinite(stamp) ? formatDate(stamp, zone) : null
+              const before = groupBy ? rows[i - 1]?.[groupBy] : undefined
+              const previousDay =
+                typeof before === 'number' && Number.isFinite(before) ? formatDate(before, zone) : null
+              return (
+                <Fragment key={i}>
+                  {day !== null && day !== previousDay && (
+                    <tr className="kc-an-table-group">
+                      <th scope="colgroup" colSpan={columns.length}>
+                        {day}
+                      </th>
+                    </tr>
+                  )}
+                  <tr
+                    className={onRow ? 'is-link' : undefined}
+                    tabIndex={onRow ? 0 : undefined}
+                    aria-label={onRow && rowLabel ? rowLabel(row) : undefined}
+                    onClick={onRow ? () => onRow(row) : undefined}
+                    onKeyDown={
+                      onRow
+                        ? (event) => {
+                            if (event.key === 'Enter') onRow(row)
+                          }
+                        : undefined
+                    }
+                  >
+                    {columns.map((column) => {
+                      const value = row[column.key]
+                      if (!column.format || column.format === 'text') {
+                        const text = plainText(value)
+                        return (
+                          <td key={column.key}>
+                            {value === undefined || value === null ? '—' : (column.map?.[text] ?? text)}
+                          </td>
+                        )
+                      }
+                      const cell = formatValue(value, column.format, { digits: column.digits, signed: column.signed })
+                      const unit = column.unitKey ? row[column.unitKey] : undefined
+                      const text =
+                        typeof value === 'number' && typeof unit === 'string' ? `${cell.text}${unit}` : cell.text
+                      const tone = column.toneVs ? toneAgainst(value, row[column.toneVs]) : cell.tone
                       return (
-                        <td key={column.key}>
-                          {value === undefined || value === null ? '—' : (column.map?.[text] ?? text)}
+                        <td key={column.key} className={`is-num${tone ? ` is-${tone}` : ''}`}>
+                          {text}
                         </td>
                       )
-                    }
-                    const cell = formatValue(value, column.format, { digits: column.digits, signed: column.signed })
-                    const unit = column.unitKey ? row[column.unitKey] : undefined
-                    const text =
-                      typeof value === 'number' && typeof unit === 'string' ? `${cell.text}${unit}` : cell.text
-                    const tone = column.toneVs ? toneAgainst(value, row[column.toneVs]) : cell.tone
-                    return (
-                      <td key={column.key} className={`is-num${tone ? ` is-${tone}` : ''}`}>
-                        {text}
-                      </td>
-                    )
-                  })}
-                </tr>
-              </Fragment>
-            )
-          })}
-        </tbody>
+                    })}
+                  </tr>
+                </Fragment>
+              )
+            })}
+          </tbody>
+        )}
       </table>
     </div>
   )
