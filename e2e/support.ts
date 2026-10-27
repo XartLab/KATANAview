@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import type { ConnectedAgent } from '../src/agent/bridge'
 import type { PanelHarness, ServiceHarness } from './harness/panel'
 import { laneClient, type Lane } from './lanes'
@@ -15,7 +15,7 @@ declare global {
   }
 }
 
-/** 截图用的固定时刻：2026-10-08 03:00 UTC，当天开盘后三小时。模拟行情是时间的纯函数，同一时刻每次都一样。 */
+/** 固定时刻：2026-10-08 03:00 UTC，当天开盘后三小时。模拟行情是时间的纯函数，同一时刻每次都一样。 */
 export const FIXED_TIME = Date.UTC(2026, 9, 8, 3)
 
 export const SIM1 = 'SIM1USDT.P@sim'
@@ -202,12 +202,6 @@ export async function openPanel(
   await page.waitForFunction(() => window.panelHarness !== undefined)
   // 链路连上、数据源清单和品种目录到了再还给测试：面板这时才取得到数据、回放账户才认得品种（经服务要几十毫秒）。
   if (connect) await page.waitForFunction(() => window.serviceHarness?.ready() === true, undefined, { timeout: 20_000 })
-}
-
-/** 截面板：先等字体到齐、重画一遍。 */
-export async function expectPanel(page: Page, name: string) {
-  await page.evaluate(() => window.panelHarness.settle())
-  await expect(page.locator('#pane')).toHaveScreenshot(name)
 }
 
 /**

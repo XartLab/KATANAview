@@ -127,7 +127,5 @@ ignore:
   - '**/blob-report'
   - '**/.vitest'
   - '**/release'
-  - packages/chart/e2e/__screenshots__
-  - e2e/__screenshots__
   - .claude/skills/codebase-design/DEEPENING.md
   - .claude/skills/codebase-design/DESIGN-IT-TWICE.md
