@@ -11,7 +11,12 @@ import { fileURLToPath } from 'node:url'
 
 const SCANNED = /^(?:e2e|src|scripts|docs|packages)\//
 const EXEMPT_NAMES = ['.gitignore', 'AGENTS.md']
-export const EXEMPT_FILES = ['scripts/check-scratchpad.mjs', 'scripts/check-scratchpad.test.ts']
+// merge-batch.mjs 把报告写进草稿目录（#1346），是仓库里唯一把它当输出位置的脚本。
+export const EXEMPT_FILES = [
+  'scripts/check-scratchpad.mjs',
+  'scripts/check-scratchpad.test.ts',
+  'scripts/merge/merge-batch.mjs',
+]
 const PATTERN = /\.scratchpad/
 
 /** 一段文本里引用草稿目录的行号（从 1 开始）。 */

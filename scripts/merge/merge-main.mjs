@@ -64,7 +64,8 @@ export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = 
     return result
   }
   const unmerged = unmergedFiles(cwd)
-  if (unmerged.size === 0) throw new Error(`git merge ${ref} 失败，但没有冲突文件：${(merged.err || merged.out).trim()}`)
+  if (unmerged.size === 0)
+    throw new Error(`git merge ${ref} 失败，但没有冲突文件：${(merged.err || merged.out).trim()}`)
 
   for (const [file, stages] of unmerged) {
     const has = (...ns) => ns.every((n) => stages.has(n))
@@ -118,7 +119,10 @@ export function describeResult(r) {
   for (const f of r.resolved.fragments) lines.push(`自动解片段撞名：分支的片段改名为 ${f.to}`)
   if (r.poConflicts.length > 0) {
     lines.push('同一条文案两边译文不同，取了分支这一边（请确认）：')
-    for (const c of r.poConflicts) lines.push(`  ${c.file} ${c.msgid}\n    分支：${c.ours.replaceAll('\n', ' ')}\n    main：${c.theirs.replaceAll('\n', ' ')}`)
+    for (const c of r.poConflicts)
+      lines.push(
+        `  ${c.file} ${c.msgid}\n    分支：${c.ours.replaceAll('\n', ' ')}\n    main：${c.theirs.replaceAll('\n', ' ')}`,
+      )
   }
   if (r.conflicts.length > 0) {
     lines.push('真冲突，没有碰，请手动解：', ...r.conflicts.map((f) => `  ${f}`))

@@ -28,14 +28,26 @@ function scenario(opts: { realConflict: boolean; parityRowConflict?: boolean }) 
     'src/code.ts': 'export const x = 1\n',
   })
   run(dir, 'switch', '-q', '-c', 'feature')
-  write(dir, 'src/i18n/locales/en.po', po(['甲', 'A'], ['乙', 'B'], ['分支新增', 'branch only'], ['同名', 'from branch']))
-  write(dir, 'docs/parity/atas-x.md', opts.parityRowConflict ? stats(10).replace('| 甲 | 有 |', '| 甲 | 部分 |') : stats(10))
+  write(
+    dir,
+    'src/i18n/locales/en.po',
+    po(['甲', 'A'], ['乙', 'B'], ['分支新增', 'branch only'], ['同名', 'from branch']),
+  )
+  write(
+    dir,
+    'docs/parity/atas-x.md',
+    opts.parityRowConflict ? stats(10).replace('| 甲 | 有 |', '| 甲 | 部分 |') : stats(10),
+  )
   write(dir, FRAG, fragment('branch fragment'))
   if (opts.realConflict) write(dir, 'src/code.ts', 'export const x = 2\n')
   commitAll(dir, 'feature')
   run(dir, 'switch', '-q', 'main')
   write(dir, 'src/i18n/locales/en.po', po(['甲', 'A'], ['乙', 'B'], ['main 新增', 'main only'], ['同名', 'from main']))
-  write(dir, 'docs/parity/atas-x.md', stats(12).replace('| 甲 | 有 |', opts.parityRowConflict ? '| 甲 | 没有 |' : '| 甲 | 有 |'))
+  write(
+    dir,
+    'docs/parity/atas-x.md',
+    stats(12).replace('| 甲 | 有 |', opts.parityRowConflict ? '| 甲 | 没有 |' : '| 甲 | 有 |'),
+  )
   write(dir, FRAG, fragment('main fragment'))
   if (opts.realConflict) write(dir, 'src/code.ts', 'export const x = 3\n')
   commitAll(dir, 'main moves')

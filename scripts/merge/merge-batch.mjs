@@ -24,7 +24,12 @@ const DEFAULT_INSTALL = 'pnpm install --frozen-lockfile'
 // 草稿目录（AGENTS.md「开工前」）：工具的报告落这里，只属于使用者自己，已在 .gitignore 里。check-scratchpad.mjs 豁免本文件。
 const SCRATCH_DIR = '.scratchpad'
 
-const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, '').replace('T', '-')
+const stamp = (d) =>
+  d
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d+Z$/, '')
+    .replace('T', '-')
 const fmtSec = (s) => (s >= 60 ? `${Math.floor(s / 60)} 分 ${Math.round(s % 60)} 秒` : `${s.toFixed(1)} 秒`)
 
 /**
@@ -61,7 +66,9 @@ export function mergeBatch({
   const logDir = join(outDir, `merge-batch-${id}-logs`)
   const t0 = Date.now()
   const startedAt = now.toISOString()
-  log(`当前分支 ${orig}；中途被打断的话：git merge --abort; git switch ${orig === 'HEAD' ? origSha : orig}; git branch -D ${tmp}`)
+  log(
+    `当前分支 ${orig}；中途被打断的话：git merge --abort; git switch ${orig === 'HEAD' ? origSha : orig}; git branch -D ${tmp}`,
+  )
 
   const state = {
     prs,
@@ -108,7 +115,8 @@ export function mergeBatch({
           git(cwd, ['reset', '-q', '--hard', 'HEAD'])
           const entry = { pr: n, files: r.conflicts, reason: r.errors.join('；') || undefined }
           if (record) state.skipped.push(entry)
-          else if (!state.skipped.some((s) => s.pr === n)) state.skipped.push({ ...entry, reason: `${entry.reason ?? ''}（只在子集里冲突）` })
+          else if (!state.skipped.some((s) => s.pr === n))
+            state.skipped.push({ ...entry, reason: `${entry.reason ?? ''}（只在子集里冲突）` })
           log(`PR #${n} 有真冲突，跳过：${r.conflicts.join('、') || entry.reason}`)
           continue
         }
@@ -130,16 +138,17 @@ export function mergeBatch({
       if (effKey !== key && cache.has(effKey)) return cache.get(effKey)
       const sha = gitOut(cwd, ['rev-parse', 'HEAD'])
       if (
-        git(cwd, ['diff', '--quiet', installedAt, 'HEAD', '--', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'], { allowFail: true })
-          .status !== 0 &&
+        git(cwd, ['diff', '--quiet', installedAt, 'HEAD', '--', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'], {
+          allowFail: true,
+        }).status !== 0 &&
         install
       ) {
         log(`lockfile 变了，跑 ${install} ...`)
         if (sh(cwd, install) !== 0) throw new Error(`${install} 失败`)
         installedAt = sha
       }
-      const e2e = git(cwd, ['diff', '--name-only', state.base, 'HEAD']).out
-        .split('\n')
+      const e2e = git(cwd, ['diff', '--name-only', state.base, 'HEAD'])
+        .out.split('\n')
         .filter((f) => /^e2e\/.+\.spec\.ts$/.test(f) && existsSync(join(cwd, f)))
       const command =
         gate ??
@@ -148,7 +157,9 @@ export function mergeBatch({
       const n = state.runs.length + 1
       mkdirSync(logDir, { recursive: true })
       const logFile = join(logDir, `gate-${n}.log`)
-      log(`第 ${n} 次门禁：${effective.map((p) => `#${p}`).join(' ')}（${effective.length} 个 PR，HEAD ${sha.slice(0, 8)}）...`)
+      log(
+        `第 ${n} 次门禁：${effective.map((p) => `#${p}`).join(' ')}（${effective.length} 个 PR，HEAD ${sha.slice(0, 8)}）...`,
+      )
       const t = Date.now()
       const fd = openSync(logFile, 'w')
       let status
@@ -193,14 +204,18 @@ export function mergeBatch({
     }
   } finally {
     git(cwd, ['merge', '--abort'], { allowFail: true })
-    git(cwd, ['switch', '-q', '-f', orig === 'HEAD' ? '--detach' : orig, ...(orig === 'HEAD' ? [origSha] : [])], { allowFail: true })
+    git(cwd, ['switch', '-q', '-f', orig === 'HEAD' ? '--detach' : orig, ...(orig === 'HEAD' ? [origSha] : [])], {
+      allowFail: true,
+    })
     git(cwd, ['branch', '-q', '-D', tmp], { allowFail: true })
     for (const ref of git(cwd, ['for-each-ref', '--format=%(refname)', refBase]).out.split('\n').filter(Boolean))
       git(cwd, ['update-ref', '-d', ref], { allowFail: true })
     if (
       installedAt !== origSha &&
       install &&
-      git(cwd, ['diff', '--quiet', installedAt, 'HEAD', '--', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'], { allowFail: true }).status !== 0
+      git(cwd, ['diff', '--quiet', installedAt, 'HEAD', '--', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'], {
+        allowFail: true,
+      }).status !== 0
     ) {
       log(`切回 ${orig}，lockfile 不同，跑 ${install} 把依赖还原 ...`)
       sh(cwd, install)
@@ -212,14 +227,21 @@ export function mergeBatch({
   mkdirSync(outDir, { recursive: true })
   const reportFile = join(outDir, `merge-batch-${id}.md`)
   writeFileSync(reportFile, report)
-  return { ...state, reportFile, report, ok: state.culprits.length === 0 && state.skipped.length === 0 && state.green.length > 0 }
+  return {
+    ...state,
+    reportFile,
+    report,
+    ok: state.culprits.length === 0 && state.skipped.length === 0 && state.green.length > 0,
+  }
 }
 
 /** 能直接贴进 PR 评论的 Markdown。 */
 export function renderReport(s, { id, startedAt, orig }) {
   const pr = (n) => `#${n}`
   const lines = [`## merge:batch ${id}`, '']
-  lines.push(`- 基于 main \`${s.base.slice(0, 10)}\`，在 \`${orig}\` 所在的工作副本里跑；开始 ${startedAt}，共 ${fmtSec(s.seconds)}`)
+  lines.push(
+    `- 基于 main \`${s.base.slice(0, 10)}\`，在 \`${orig}\` 所在的工作副本里跑；开始 ${startedAt}，共 ${fmtSec(s.seconds)}`,
+  )
   lines.push(`- 给的 PR（合并顺序）：${s.prs.map(pr).join(' ')}`)
   lines.push(`- 门禁：\`${s.gateText || '（没有跑）'}\``, '')
   if (s.green.length > 0) {
@@ -229,7 +251,8 @@ export function renderReport(s, { id, startedAt, orig }) {
   if (s.culprits.length > 0) lines.push('', `**让门禁变红：${s.culprits.map(pr).join(' ')}**（日志见下表）`)
   if (s.skipped.length > 0) {
     lines.push('', '**真冲突，没有进这次测试：**')
-    for (const k of s.skipped) lines.push(`- ${pr(k.pr)}：${k.files.length > 0 ? k.files.map((f) => `\`${f}\``).join('、') : k.reason}`)
+    for (const k of s.skipped)
+      lines.push(`- ${pr(k.pr)}：${k.files.length > 0 ? k.files.map((f) => `\`${f}\``).join('、') : k.reason}`)
   }
   if (s.mechanical.length > 0) {
     lines.push('', '**机械解掉的冲突：**')

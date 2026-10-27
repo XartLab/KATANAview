@@ -17,7 +17,7 @@ function poKey(block) {
     if (/^(?:msgctxt|msgid|msgid_plural)(?:\s|$)/.test(line)) {
       lines.push(line)
       inKey = true
-    } else if (/^msgstr/.test(line)) inKey = false
+    } else if (line.startsWith('msgstr')) inKey = false
     else if (inKey && line.startsWith('"')) lines.push(line)
   }
   return lines.join('\n')
