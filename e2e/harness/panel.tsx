@@ -392,6 +392,7 @@ const store = createStore({
     indicatorFavorites: [] as string[],
     symbolFavorites: [] as string[],
     indicatorRecents: [] as string[],
+    quickSearchRecents: [] as string[],
     timeframeFolds: [] as string[],
     customIntervals: [] as string[],
     connections,

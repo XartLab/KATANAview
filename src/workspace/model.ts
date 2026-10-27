@@ -10,11 +10,16 @@ import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
   addSplitLeaf,
   createAccountHomeTree,
-  createTemplateTree,
+  createPresetTree,
+  isLayoutPreset,
+  presetCount,
   removeSplitLeaf,
+  replaceSplitLeaf,
   replaceSplitRatio,
   horizontalNeighbour,
+  splitLeaves,
   swapSplitLeaves,
+  type LayoutPresetId,
   type SplitNode,
 } from './split-tree'
 
@@ -65,7 +70,7 @@ export function emptyLayout(): WorkspaceLayout {
       { id: 'p1', widgets: [], activeWidgetIndex: -1 },
       { id: 'p2', widgets: [], activeWidgetIndex: -1 },
     ],
-    tree: createTemplateTree('2x1', ['p1', 'p2'])!,
+    tree: createPresetTree('2-cols', ['p1', 'p2'])!,
     focusedPaneId: 'p1',
     maximizedPaneId: null,
   }
@@ -735,6 +740,110 @@ export function togglePaneMaximize(state: WorkspaceState, workspaceId: string, p
       ? { ...layout, focusedPaneId: paneId, maximizedPaneId: layout.maximizedPaneId === paneId ? null : paneId }
       : layout,
   )
+}
+
+/**
+ * 套用多图排列预设（#706，预设见 split-tree.ts 的 LAYOUT_PRESETS）：图表所在的那块按预设重新分格，别的面板不动。
+ * - 图表的那块：阅读顺序第一张图所在的窗格（工作区里没有图就用焦点窗格），整块换成预设的格子；
+ * - 已有的图按阅读顺序（窗格的先后、同一格里标签的先后）一张一格填进去，原来只放着图的窗格（和空窗格）收掉；
+ * - 格子比图多：多的格子放新的空图（没选品种，显示图表的空态，不放样本品种，决策记录 0009），由 newChart 造；
+ * - 图比格子多：多出来的图不删，当标签放进最后一格；那块原来跟图同格的非图表面板也不删，当标签留在第一格；
+ * - 非图表面板所在的其他窗格原样留着（只是拿走了里面的图）。
+ * 格子 id：第一格沿用那块原来的窗格 id；第 i 格优先沿用第 i 张图原来那个要收掉的窗格 id（再套一次同一个预设时图不换窗格），
+ * 不够的从 newPaneIds 里按顺序取。窗格或标签超过上限、newPaneIds 不够或不合法时原样返回（不套用，不丢东西）。
+ * 焦点落在原来焦点窗格里那张图所在的格子，没有就落在第一格；最大化取消。
+ */
+export function applyLayoutPreset(
+  state: WorkspaceState,
+  workspaceId: string,
+  preset: LayoutPresetId,
+  newPaneIds: readonly PaneId[],
+  newChart: () => PanelInstance,
+): WorkspaceState {
+  if (!isLayoutPreset(preset)) return state
+  return updateLayout(state, workspaceId, (layout) => {
+    const count = presetCount(preset)
+    const byId = new Map(layout.panes.map((pane) => [pane.id, pane]))
+    const order = splitLeaves(layout.tree).map((id) => byId.get(id)!)
+    const charts = order.flatMap((pane) =>
+      pane.widgets.filter((widget) => widget.kind === 'chart').map((widget) => ({ paneId: pane.id, widget })),
+    )
+    const anchorId = charts[0]?.paneId ?? layout.focusedPaneId
+    const anchor = byId.get(anchorId)
+    if (!anchor) return layout
+    // 拿走图以后：图表那块原来的窗格让给格子；空了的窗格收掉；还有非图表面板的窗格留着。
+    const rest = (pane: WorkspacePane) => pane.widgets.filter((widget) => widget.kind !== 'chart')
+    const kept = order.filter((pane) => pane.id !== anchorId && rest(pane).length > 0)
+    const removed = order.filter((pane) => pane.id !== anchorId && rest(pane).length === 0).map((pane) => pane.id)
+    if (kept.length + count > MAX_PANES) return layout
+
+    const fresh = [...newPaneIds]
+    const used = new Set<PaneId>([anchorId, ...kept.map((pane) => pane.id)])
+    const cellIds: PaneId[] = [anchorId]
+    for (let index = 1; index < count; index += 1) {
+      const own = charts[index]?.paneId
+      let id = own !== undefined && removed.includes(own) && !used.has(own) ? own : undefined
+      while (id === undefined && fresh.length > 0) {
+        const next = fresh.shift()!
+        if (validId(next) && !used.has(next) && !byId.has(next)) id = next
+      }
+      if (id === undefined) return layout
+      used.add(id)
+      cellIds.push(id)
+    }
+    const cells = cellIds.map((_, index) => [charts[index]?.widget ?? newChart()])
+    cells[0].push(...rest(anchor))
+    cells[count - 1].push(...charts.slice(count).map((item) => item.widget))
+    if (cells.some((widgets) => widgets.length > MAX_WIDGETS_PER_PANE)) return layout
+    const tree = createPresetTree(preset, cellIds)
+    if (!tree) return layout
+
+    const focused = byId.get(layout.focusedPaneId)
+    const focusedWidget = focused?.widgets[focused.activeWidgetIndex]
+    // 焦点跟着原来的当前图走，哪怕它是图多出来、被收进末格当标签的那张（那一格就把它设成当前标签）；
+    // 焦点原来在留下来的非图表窗格上就留在那里。
+    const focusedCell = cells.findIndex((widgets) => focusedWidget !== undefined && widgets.includes(focusedWidget))
+    const panes: WorkspacePane[] = [
+      ...cellIds.map((id, index) => ({
+        id,
+        widgets: cells[index],
+        activeWidgetIndex: index === focusedCell ? cells[index].indexOf(focusedWidget!) : 0,
+      })),
+      ...kept.map((pane) => {
+        const widgets = rest(pane)
+        const active = pane.widgets[pane.activeWidgetIndex]
+        const activeWidgetIndex = Math.max(0, widgets.indexOf(active))
+        return { ...pane, widgets, activeWidgetIndex }
+      }),
+    ]
+    const nextTree = replaceSplitLeaf(
+      removed.reduce((current, id) => removeSplitLeaf(current, id), layout.tree),
+      anchorId,
+      tree,
+    )
+    const keptFocus = kept.some((pane) => pane.id === layout.focusedPaneId) && focusedCell < 0
+    return {
+      panes,
+      tree: nextTree,
+      focusedPaneId: keptFocus ? layout.focusedPaneId : cellIds[Math.max(0, focusedCell)],
+      maximizedPaneId: null,
+    }
+  })
+}
+
+/**
+ * Tab / Shift+Tab 切当前图（#706）：从 paneId 那一格往后 / 往前找下一张看得见的图（格子的当前标签是图表），按阅读顺序，不绕回；
+ * 没有（已经是最后一张 / 第一张，或这一格不是图）返回 null，键留给浏览器走焦点（不困住键盘，WCAG 2.1.2）。
+ */
+export function chartNeighbour(layout: WorkspaceLayout, paneId: PaneId, direction: 'next' | 'previous'): PaneId | null {
+  const byId = new Map(layout.panes.map((pane) => [pane.id, pane]))
+  const charts = splitLeaves(layout.tree).filter((id) => {
+    const pane = byId.get(id)
+    return pane?.widgets[pane.activeWidgetIndex]?.kind === 'chart'
+  })
+  const index = charts.indexOf(paneId)
+  if (index < 0) return null
+  return charts[index + (direction === 'next' ? 1 : -1)] ?? null
 }
 
 // ---- 面板实例 ----

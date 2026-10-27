@@ -3,6 +3,7 @@
 OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 KatanaConsole：面板、图表、工作区、告警、交易、数据、方案门槛、其他、wrun 脚本、期权套件，以及 wrun 示例库的 89 个图上输出（第 11 节，2026-10-23 加）。
 
 - 来源：openmarket.xyz 的 /learn、/wrun、/docs、博客与条款，约 90 页，调研于 2026-10-09；本机直连被出网策略拒绝，全部经 WebFetch 读取，是转述不是原文，UI 名称按转述里的引文保留。
+- 第 9 节 2026-10-24 重写：wrun 文档 178 页原文逐页读过（这次本机能直接下载原文，不再是转述），细到每个 API、参数与交互一行；截图存在项目文件 `katana-reorg/parity-screens/ref/wrun/`。
 - 应用本体是 JS 外壳读不到，所以「Panels」菜单的分组与完整面板名单没能从页面证实；末尾「未证实 / 旧版条目」一节不计入主表，状态照样标了。
 - 文档自身有两处矛盾（Free 方案的多图数、Plus 与推荐等级的门槛），见方案门槛一节。
 - 状态口径见 [对齐表说明](README.md#状态怎么定)；「issue」列是这一行归属的工作包，「—」表示已经有了。
@@ -21,11 +22,11 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 6. Data（数据与 API） | 22 | 0 | 2 | 5 | 9 | 6 |
 | 7. Pricing tiers / plan gating（方案与功能门槛） | 21 | 3 | 0 | 0 | 1 | 17 |
 | 8. Other（AI、社交、社区、移动端、账号） | 20 | 0 | 4 | 8 | 1 | 7 |
-| 9. Scripting：wrun（编辑器、语言、策略回测） | 25 | 0 | 0 | 25 | 0 | 0 |
+| 9. Scripting：wrun（编辑器、语言、策略回测） | 160 | 19 | 16 | 117 | 4 | 4 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
-| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 10 | 11 | 24 | 52 | 3 |
+| 11. wrun 示例库（Cookbook）与图上输出 | 100 | 12 | 10 | 23 | 52 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 5 | 6 | 4 | 2 |
-| **合计** | **423** | **75** | **101** | **104** | **104** | **39** |
+| **合计** | **558** | **96** | **116** | **195** | **108** | **43** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -44,7 +45,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P09 | Heatmap（顶栏按钮） | 图表上的订单簿热力图开关（顶栏 Heatmap 按钮；Indicators 旁的开关） | 没有 | 有入口：图表「覆盖层 › 订单簿热力」与 Alt+Shift+H 只切 `heatmapLayer`，没有代码读它，图上不画；独立 Heatmap 面板另有（见 C23） | [#838] | https://openmarket.xyz/learn/order-flow ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
 | P10 | Narratives / Markets（终端标签） | 终端里的两个标签（内容文档未写） | 没有 | 无对应面板 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P11 | Objects panel | 图上对象列表（列出全部画线；显示/隐藏、锁定、改名、复制） | 部分 | 目录「对象树」面板（`panels/object-tree/`，#633）常驻列出同组那张图的数据源、比较品种、指标、绘图；指标与比较品种可隐藏、移除，绘图可隐藏、锁定、移除，点名字在图上选中；图表里的「对象树」对话框用同一份列表（`kit/ObjectTreeList.tsx`）。没有改名、复制 | [#886] | https://openmarket.xyz/learn/charting/drawing-tools |
-| P12 | Editor | wrun 脚本编辑器面板（工具条代码图标；Panels 菜单；需登录且邮箱已验证） | 没有 | 有入口：目录「脚本编辑器」、指标库「构建」按钮，都打开未实装卡 | [#931] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| P12 | Editor | wrun 脚本编辑器面板（工具条代码图标；Panels 菜单；需登录且邮箱已验证） | 没有 | 有入口：目录「脚本编辑器」、指标库「构建」按钮，都打开未实装卡 | [#939] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | P13 | Strategy Tester | 策略回测面板（停靠在图表下方） | 没有 | 有入口：目录「量化 › 回测」未实装卡 | [#637] | https://openmarket.xyz/wrun/strategies/overview |
 | P14 | Alerts panel / Alerts 标签 | 告警管理面板（集中管理、编辑、查看生效告警；终端 Alerts 标签；侧栏 Alert on > Indicators） | 有 | 告警面板（`panels/alerts/`）：状态、条件、到期、触发时间，停止 / 恢复 / 编辑 / 删除，按状态筛，另有触发记录页与智能磁带提醒页；指标告警见 A07（没有） | — | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/wrun/functions/alerts |
 | P15 | In-app chat（含 clans） | 应用内聊天（V3 起讨论行情、建 clan；页脚右下 chat） | 不做 | 无。用户 2026-10-26 定不做：要账户与服务端，开源单机场景用处小；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/blog/v3-launch ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
@@ -192,9 +193,9 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C32 | Institutional Metrics（类别） | 内置指标 6/8（CME OI、聚合 OI、ETF 溢价与持仓、mNAV、Ethena） | 等后端 | 差机构与链上数据 | [#173] | https://openmarket.xyz/learn/indicators |
 | C33 | Volume Footprints（类别） | 内置指标 7/8（Volume Footprint、SVP、VRVP、三个聚合版；TPO） | 部分 | 足迹（图型）、按时段成交量分布（≈SVP）、可见范围成交量分布、TPO（图型）有；三个聚合版等后端 | [#898] | https://openmarket.xyz/learn/indicators |
 | C34 | Technical（类别） | 内置指标 8/8（16 个 RSI…Bar Statistics；wrun 写、源码可见；首页称 80+） | 部分 | 14 个有算法（RSI、BB、MACD、Volume、EMA、SMA、Ichimoku、Stochastic、CCI、MFI、OBV、ADL、ADX、PSAR）；Volume Bubbles、Bar Statistics 只有入口（`CATALOG_ONLY`）；源码不可见 | [#827] | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/ |
-| C35 | Community scripts | 社区脚本（作者与使用次数；Public / Protected；Add、Fork、Build；重脚本占多名额） | 没有 | 无脚本，无社区 | [#931] | https://openmarket.xyz/learn/indicators |
+| C35 | Community scripts | 社区脚本（作者与使用次数；Public / Protected；Add、Fork、Build；重脚本占多名额） | 没有 | 有脚本（0036），没有社区；建议不做：没有注册表与账户，分享走导出文件（#963） | [#171] | https://openmarket.xyz/learn/indicators |
 | C36 | Indicators 对话框标签 | 指标来源标签（Official `@om-core`、Community、Mine、Shared with you） | 部分 | 指标库有「内置 / 我的脚本」两个来源（`IndicatorDialog.tsx`），「我的脚本」是空态；没有 Community、Shared with you | [#780] | https://openmarket.xyz/wrun/functions/publishing |
-| C37 | Converted scripts | Pine 移植脚本（供学习 wrun） | 没有 | 无 | [#931] | https://openmarket.xyz/learn/indicators |
+| C37 | Converted scripts | Pine 移植脚本（供学习 wrun） | 没有 | 建议不做：不做 Pine 前端（0036），学习用模板列表（#941） | [#171] | https://openmarket.xyz/learn/indicators |
 | C38 | Suites | 指标套装（≤8 个连设置与交易所一键加载；10 个官方套装；作者可发布） | 部分 | 指标库「发现 › 常用组合」6 套，一键全部添加（默认参数）（`indicators.ts` PRESETS）；不带设置与交易所，不能自建或发布 | [#699] | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/blog/suites-launch |
 | C39 | Favorites / recents / My Scripts | 收藏（随账号同步）、本设备最近 20 个、我的脚本（私有需 Plus） | 部分 | 收藏星、最近使用（存 20 个、显示 12 个）有，跨工作区与标签页同步但只在本机（`workspace/store.ts` prefs）；「我的脚本」空 | [#780] | https://openmarket.xyz/learn/indicators |
 | C40 | 库导航 | 排序过滤搜索（kScore/Name/Recent；收藏/官方/社区/自己；缩写搜索 "rsi" "vrvp"；Shift+点加到所有图） | 部分 | 分类 chip、只看收藏、中英文名与 id 搜索（"rsi" 中，"vrvp" 不中）（`searchIndicators`）；没有排序方式、Shift+点加到所有图 | [#780] | https://openmarket.xyz/learn/indicators |
@@ -228,7 +229,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C68 | Hyperliquid address overlay | Hyperliquid 地址叠加（成交、强平、挂单、充提；仅 Plus） | 等后端 | 有入口：目录「Hyperliquid 视图」未实装；差 Hyperliquid 地址数据 | [#638] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | C69 | Top Callers / My List | 喊单追踪（图上追踪 X 账号喊单；仅 Plus） | 不做 | 用户 2026-10-25 定不做：开源项目不做喊单这类参照产品自己社区与账户生态的功能；目录里的「喊单」占位已删（#1005） | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | C70 | 历史回看 | 图表回看深度（Plus 更长；到头提示升级） | 有 | 往左翻页补历史（`attachDatafeed`）；不分级 | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| C71 | Convert a Pine script | Pine 转换（从模板起、用话描述、或转换 Pine 脚本写指标） | 没有 | 无脚本引擎：目录「脚本编辑器」是未实装卡（P12）；无 Pine 解析；移植脚本见 C37 | [#931] | https://openmarket.xyz/download |
+| C71 | Convert a Pine script | Pine 转换（从模板起、用话描述、或转换 Pine 脚本写指标） | 没有 | 有脚本运行时（0036），编辑器见 P12；无 Pine 解析，建议不做：不做 Pine 前端（0036，见 S25）；移植脚本见 C37 | [#171] | https://openmarket.xyz/download |
 
 ---
 
@@ -273,12 +274,12 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | A06 | Watchlist Add alert… | 从自选建告警（行上铃铛与数量，触发时高亮） | 有 | 见 P35 | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | A07 | Indicator alerts：入口 | 指标告警（图例铃铛、右键、侧栏 Alert on > Indicators；指标须先发布） | 没有 | 只有价格告警 | [#743] | https://openmarket.xyz/wrun/functions/alerts ；https://openmarket.xyz/learn/faq/alerts/alerts-on-indicators-and-scripts |
 | A08 | 输出条件 | 指标输出上的条件（Crossing、Channel、Moving 各类） | 没有 | 无 | [#743] | https://openmarket.xyz/wrun/functions/alerts |
-| A09 | 脚本声明信号 `alert()` | 脚本内声明告警（每指标 ≤64 个；字段长度限制） | 没有 | 无脚本 | [#931] | https://openmarket.xyz/wrun/functions/alerts |
+| A09 | 脚本声明信号 `alert()` | 脚本内声明告警（每指标 ≤64 个；字段长度限制） | 没有 | 有脚本（0036），没有声明告警 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
 | A10 | 消息占位符 | 告警文本模板（`{{symbol}}` 等；文本优先级；去掉 `@everyone`/`@here`） | 没有 | 只有自由文本备注 | [#701] | https://openmarket.xyz/wrun/functions/alerts |
 | A11 | Fire 频率 | 触发频率（When it turns true / Every bar while true；未收线可触发） | 没有 | 指标告警没有；价格告警有「一次 / 每次」并逐笔判断 | [#701] | https://openmarket.xyz/wrun/functions/alerts |
 | A12 | 指标告警的限制 | 运行条件（周期白名单；最多 600 根；支持的数据；CME 只有价格告警） | 没有 | 无指标告警 | [#743] | https://openmarket.xyz/wrun/functions/alerts |
 | A13 | Strategy alerts | 策略告警（下单、开平仓、持仓、权益） | 没有 | 无策略 | [#932] | https://openmarket.xyz/wrun/functions/alerts |
-| A14 | Odds / script alerts | 赔率与脚本告警（价格、预测市场赔率、自定义脚本；可分享） | 没有 | 无；赔率还差预测市场数据 | [#931] | https://openmarket.xyz/ |
+| A14 | Odds / script alerts | 赔率与脚本告警（价格、预测市场赔率、自定义脚本；可分享） | 没有 | 脚本告警见 #964；赔率还差预测市场数据 | [#964] | https://openmarket.xyz/ |
 | A15 | Sound Alerts（T&L） | 成交强平声音提醒（见 P78） | 有 | 见 P78 | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
 | A16 | Notifications | 平台通知（重要更新经邮件或应用内通知） | 没有 | 无平台通知；邮件要后端与账户 | [#733] | https://openmarket.xyz/privacy |
 | A17 | Saved destinations / Message presets | 推送目的地与消息预设（Webhook 是 HTTPS 端点；Discord、Telegram、JSON 三种预设；最多 10 个目的地、10 个消息预设） | 没有 | 无 Webhook、无预设（全仓无 webhook）；只有应用内弹窗与提示音（A03） | [#733] | https://openmarket.xyz/learn/faq/alerts/alerts-on-phone-discord-telegram |
@@ -374,7 +375,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | X05 | In-app chat / clans | 聊天与群组（V3） | 不做 | 无。用户 2026-10-26 定不做：要账户与服务端（同 P15）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/blog/v3-launch |
 | X06 | Top Callers / My List | 喊单追踪（见 C69） | 不做 | 见 C69 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | X07 | Hub | 社区中心（网站，不在图表应用内；Overview + kScript Hub） | 不做 | 无。用户 2026-10-26 定不做：社区站点不在应用范围；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/core/hub/overview |
-| X08 | kScript Hub | 社区脚本库（Gallery 四类、Suites、Featured、My Indicators 与 kScore） | 没有 | 无脚本 | [#931] | https://openmarket.xyz/learn/core/hub/k-script-hub |
+| X08 | kScript Hub | 社区脚本库（Gallery 四类、Suites、Featured、My Indicators 与 kScore） | 没有 | 建议不做：没有注册表与账户 | [#171] | https://openmarket.xyz/learn/core/hub/k-script-hub |
 | X09 | Academy | 学院（订单簿、足迹、TPO、价格行为等模块；阅读时长；投稿；点赞分享） | 没有 | 有入口：菜单 › 学习 › 训练场（demo，#395）；学院本身没有 | [#918] | https://openmarket.xyz/learn/core/academy |
 | X10 | Referrals | 推荐（Referral Badge、等级与进度；永久归属） | 不做 | 用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/referrals/overview |
 | X11 | Leaderboards | 排行榜（analytics leaderboards；Polymarket 排行） | 不做 | 用户 2026-10-26 定不做：要账户与服务端；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/privacy ；https://openmarket.xyz/api |
@@ -383,42 +384,232 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | X14 | Sign Up | 注册（邮箱 + 用户名 + 密码、Google、X） | 不做 | 无账号。用户 2026-10-26 定不做：开源本地优先；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/how-to-sign-up |
 | X15 | Connect X account | 关联 X 账号 | 不做 | 用户 2026-10-26 定不做：无账号体系；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/privacy |
 | X16 | Status / Discord / Feedback | 支持渠道（状态页、Discord、反馈站） | 部分 | GitHub Issues 与安全通告（README、CONTRIBUTING、SECURITY）；没有状态页、Discord、反馈站 | [#918] | https://openmarket.xyz/learn ；https://openmarket.xyz/docs |
-| X17 | wrun Sharing（社区分发） | 指标分发给社群（Who can use it、邀请、Access keys、Discord/Whop 等，仅标题） | 没有 | 无脚本 | [#931] | https://openmarket.xyz/wrun/llms.txt |
+| X17 | wrun Sharing（社区分发） | 指标分发给社群（Who can use it、邀请、Access keys、Discord/Whop 等，仅标题） | 没有 | 建议不做：没有注册表与账户，分享走导出文件（#963） | [#171] | https://openmarket.xyz/wrun/llms.txt |
 | X18 | Voice control | 语音控制（按住 ⌥ Space 说话，松手执行；页面只有这一句） | 没有 | 无语音输入（全仓无 SpeechRecognition） | [#170] | https://openmarket.xyz/download |
 | X19 | Agent 设告警 | 对话里让 Agent 设告警（例句「1h 收在 84,500 上方时提醒我」，Agent 显示 Watching BTC） | 部分 | 外部 Agent 经 `window.katana`（`src/agent/bridge.ts`）能建价格告警（见 X02）；没有内置对话面板（X01）；告警条件只有上穿 / 下穿（A02），没有按周期收盘 | [#797] | https://openmarket.xyz/download |
 | X20 | Pulse（New pairs / Final stretch / Migrated） | Solana 新币追踪（从第一笔成交到迁移；Dev、top 10、snipers、bundlers、insiders；三个泳道实时更新；Autopilot 按规则自动操作） | 等后端 | 差链上 DEX 数据（同 D02）；Autopilot 会自动下单，要走 Execution Gateway 与交易锁，做之前先定 | [#173] | https://openmarket.xyz/download |
 
 ---
 
-## 9. Scripting：wrun（编辑器、语言、策略回测）
+## 9. Scripting：wrun（编辑器、语言、函数库、数据、设置、图上输出、告警、策略、发布）
+
+2026-10-24 重写：逐页读了 wrun 文档原文（https://openmarket.xyz/wrun/llms.txt 列的 178 页）与 107 张截图（存在项目文件 `katana-reorg/parity-screens/ref/wrun/`），从「一个功能一行」细到「一个 API、参数或交互一行」。
+我们这边的脚本运行时已经有了（决策记录 0036：AssemblyScript 编译成 WASM、逐根 `onBar`、声明是一份 JSON；Agent 在对话里交脚本、「我的脚本」能存能加）；
+怎么在它上面补齐 wrun 写在规格 [#938] 里，缺口拆成 #939–#967。第 11 节是 wrun 示例库的逐个对照，不重复。
+
+- 实现方式与 wrun 不同、但用户能做同样的事的，记「有」并写差别（例：wrun 把 `param`、`output` 写在源码里，我们写在声明 JSON 里，按序号读写，#938 定了不改）。
+- 回测撮合在浏览器里跑的那一套记「不做」：产品稿定了不建回测引擎，回测显示现成引擎的结果（`docs/product/README.md`「不建量化引擎」），显示部分归 [#637]。
+- 发布到注册表、社群分发、云端运行归 [#171]（建议不做：本机单人产品，分享走导出文件 [#963]，告警在本机服务跑 [#728]）。
+
+### 9.1 编辑器
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| S01 | wrun | 脚本语言（TS 语法编译成 WASM；`onBar()` 逐根；写指标、告警、策略） | 没有 | 无用户脚本语言；指标只有内置（引擎 `packages/chart/src/studies/`） | [#931] | https://openmarket.xyz/wrun ；https://openmarket.xyz/wrun/getting-started/the-editor |
-| S02 | Editor（打开） | 编辑器入口（工具条 Editor、Panels 菜单、Indicators 的 Build、super search；须登录；仅桌面；可调宽） | 没有 | 有入口：目录「脚本编辑器」、指标库「构建」按钮，都是未实装卡 | [#931] | https://openmarket.xyz/wrun/getting-started/the-editor ；https://openmarket.xyz/learn/core/k-script |
-| S03 | Explorer | 文件区（New indicator、Templates；列自己的指标；新建改名复制删除；多标签） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/getting-started/the-editor ；https://openmarket.xyz/learn/core/k-script |
-| S04 | 工具条 | 编辑器工具条（Run on Browser/Cloud；自动保存；Publish、People；Docs、F12；Run/Backtest；Indicator/Strategy） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/getting-started/the-editor ；https://openmarket.xyz/learn/core/k-script |
-| S05 | Templates | 模板（分组 Starters、On price、Order flow 等；Blank） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S06 | Console | 控制台（分阶段报错可跳行；提示符命令；`str_debug()`） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S07 | 运行限制 | 超时与市场限制（编译 15 秒、运行 20 秒；CME 暂停；Cloud 条件） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S08 | What you can read | 可读数据（见 D07–D11；其他市场 K 线、多周期、缺失值策略） | 没有 | 无脚本；数据面见 D07–D11 | [#931] | https://openmarket.xyz/wrun/core-concepts/what-you-can-read |
-| S09 | TA library | 技术函数库（`./sdk/ta` 52 类；`ta-plus`） | 没有 | 引擎内有 SMA、EMA、RSI、MACD、Stochastic、CCI、MFI、OBV、ADX、PSAR、Ichimoku、BB、VWAP 等算法，但不对用户开放成库 | [#931] | https://openmarket.xyz/wrun/functions/ta-library |
-| S10 | Kits | 领域工具包（Order flow、Options、Levels、Market structure、Sessions 等） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/llms.txt |
-| S11 | Presentation | 图上输出（线、形状、方框、卡片 HUD、图例、标签；叠图或停靠价格轴） | 没有 | 无脚本；引擎有给开发者的可画层与 marks（`packages/chart` primitives），用户用不到 | [#931] | https://openmarket.xyz/wrun ；https://openmarket.xyz/wrun/llms.txt |
-| S12 | Settings dialog | 脚本设置对话框（设置种类、分页、预设、样式页等） | 没有 | 无脚本；内置指标有统一设置页（`kit/SettingsContent.tsx`） | [#931] | https://openmarket.xyz/wrun/llms.txt |
-| S13 | Core concepts | 语言概念（执行模型、命名流、重绘、多周期、多来源、类型、集合等） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/llms.txt |
-| S14 | Strategies | 策略（`strategy({...})` 资金、数量、佣金、滑点、成交模型、资金费；下单、平仓；N+1 开盘成交） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/strategies/overview |
-| S15 | 成本与永续 | 回测成本模型（佣金、滑点、maker/taker；逐仓、强平、资金费） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/strategies/overview |
-| S16 | Strategy Tester：Overview | 回测概览（净利、胜率、PF、最大回撤、Sharpe、笔数；权益曲线；Buy & hold；永续 Margin、Funding） | 没有 | 有入口：目录「回测」未实装 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S17 | Strategy Tester：Performance | 绩效（Returns、Risk、Trades、Long vs short、P&L 分布、连胜连亏） | 没有 | 同上 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S18 | Strategy Tester：Trades | 交易明细（Closed trades、Open trades、Pending orders） | 没有 | 同上 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S19 | 图上回测标记 | 成交标记（Chevron/Bubble/Badge；止损止盈轨；>150 笔计数药丸；标签菜单） | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S20 | Compare / Run details | 多策略对比与运行详情（归一化权益、对比表、相关；周期、深度、耗时等） | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S21 | Publishing | 发布（可见范围；Protected/Compiled/Open source；版本号；What changed；Cover） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/functions/publishing |
-| S22 | 发布元数据 / kScore / Fork | 发布信息与评分（缩略图、分类、富文本；kScore；开源才可 fork） | 没有 | 无 | [#931] | https://openmarket.xyz/learn/core/k-script ；https://openmarket.xyz/wrun/functions/publishing |
-| S23 | Write it with AI | 用 AI 写 wrun（Copy for LLM → 贴给助手 → 贴回 Run 循环） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/getting-started/write-with-ai |
-| S24 | Cookbook | 示例库（约 50 个示例；2026-10-23 首页列 89 个） | 没有 | 没有示例库；89 个示例逐个对照见第 11 节 | [#931] | https://openmarket.xyz/wrun/llms.txt |
-| S25 | 参考与 FAQ | 参考文档（Quick reference、Limits、版本；FAQ；wrun vs Pine） | 没有 | 无 | [#931] | https://openmarket.xyz/wrun/llms.txt |
+| S01 | Editor（打开） | 编辑器入口（图表工具条 Editor、Panels 菜单、指标窗的 Build） | 没有 | 有入口：目录「脚本编辑器」、指标库「构建」，都打开未实装卡 | [#939] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S02 | Explorer | 文件区（左栏列自己的脚本；已发布的带包图标） | 部分 | 「我的脚本」只在指标库里（加、改名、删除，#714），编辑器里没有文件区 | [#940] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S03 | New / rename / duplicate / delete | 新建、改名、复制、删除脚本 | 部分 | 指标库里能改名、删除；不能新建、复制 | [#940] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S04 | Tabs | 多标签（每个脚本一个标签） | 没有 | 无 | [#940] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S05 | Autosave / Save now | 停手约 1.2 秒自动存、存盘图标立即存；第一次存成草稿 | 没有 | 无（对话里的脚本卡要点「存到我的脚本」） | [#940] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S06 | New indicator 列表 | 新建时的模板列表（搜索；Starters、On price、Order flow 等分组；Blank indicator；每张卡两行说明） | 没有 | 无 | [#941] | https://openmarket.xyz/wrun/getting-started/the-editor ；截图 editor-templates.png |
+| S07 | Templates 图标 | 任何标签上再打开模板列表（没动过的标签就地填，否则开新标签） | 没有 | 无 | [#941] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S08 | `//@lang=wrun-ts`、一文件一指标 | 语言标记行；一个文件是一个指标，不能多文件 | 有 | 一份脚本定义（声明 JSON + 源码）是一个指标，不需要标记行（0036） | — | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S09 | Background compile | 边打字边编译，问题画波浪线 | 没有 | 无 | [#942] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S10 | Completion / signature help | 名字补全与参数提示（另有悬停类型、F12 跳定义） | 没有 | 无；悬停类型与 F12 不做（#938 第 4 条） | [#967] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S11 | Docs 按钮 | 工具条 Docs：按光标处的名字打开对应文档页 | 没有 | 无，也没有给用户的脚本文档 | [#946] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S12 | Run（编译） | 在浏览器 Worker 里编译，编译结果缓存 | 部分 | 编译与运行在专用 Worker、按源码缓存（0036）；编辑器没有「运行」按钮 | [#939] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S13 | Run again replaces | 再运行替换这个标签上次加的那个图层 | 没有 | 无（对话里每次「加到图上」都新加一层） | [#939] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S14 | 放在哪一格 | overlay 输出画主图、lower 画副图；主图指标带 lower 输出时再开一格副图 | 部分 | 声明的 overlay 二选一，一个脚本不能主图、副图都画 | [#938] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S15 | Live refresh | 实时那根最多约每秒刷新一次，中间的合并，最后一次一定落地 | 没有 | 实时那根每跳一次整段重算 | [#947] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S16 | Run on：Browser / Cloud | 运行位置切换：浏览器或 OpenMarket 服务器（只限 Protected 发布的） | 没有 | 建议不做：本机产品，脚本只在本机跑 | [#171] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S17 | Settings rerun | 改设置不重编译，只按已编译的模块重跑 | 有 | 图层设置改参数只重跑，改颜色不重跑（#656） | — | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S18 | Console：分阶段 | 控制台按阶段报错（declarations、lint、metadata、compile、validate、compute），一次只显示最前一个 | 没有 | 只有图例上一行错误原因 | [#942] | https://openmarket.xyz/wrun/getting-started/the-editor ；截图 editor-console-error.png |
+| S19 | Status bar / Open Problems | 状态栏行列号、错误与警告计数，点计数打开控制台；「Cannot run: N error(s)」 | 没有 | 无 | [#942] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S20 | 全空输出警告、Could not load | 某输出整段为空时警告；数据源取不到时图例「Could not load」+ Retry | 部分 | 图例写脚本错误；没有全空警告 | [#942] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S21 | `str_debug()` | debug 输出：按根打到控制台，前面带那根的时间 | 没有 | 无 | [#943] | https://openmarket.xyz/wrun/faq/debugging |
+| S22 | Console prompt | 控制台提示符：rows、params、outputs、输出名、`名[-n]`、`last N 名`、`at 时间 名`、/help | 没有 | 无 | [#944] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S23 | Copy for LLM | 一次复制：规则简介、API 清单、带行号源码、问题、最近一次运行 | 部分 | 对话里 Agent 直接交脚本卡（#655，说明随第一句附上）；编辑器没有复制给外部 AI | [#945] | https://openmarket.xyz/wrun/getting-started/write-with-ai |
+| S24 | Paste back | AI 改完贴回编辑器运行 | 部分 | 对话里的脚本卡点「加到图上」；编辑器里没有 | [#945] | https://openmarket.xyz/wrun/getting-started/write-with-ai |
+| S25 | Convert from Pine | 从 TradingView Pine 脚本移植 | 没有 | 建议不做：0036 定了要 Pine 时另写一个编译到同一接口的前端，现在不排 | [#171] | https://openmarket.xyz/wrun/getting-started/wrun-vs-pine |
+| S26 | 编译、运行时限 | 编译 15 秒、运行 20 秒，超时停止 | 有 | 运行 2 秒超时整个 Worker 重建（0036）；编译不单独限时 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
+
+### 9.2 执行模型与语言
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| S27 | `onStart()` / `onBar()` | 两个钩子：开跑前一次、每根一次（最早一根先） | 有 | `onStart()`、`onBar(time, open, high, low, close, volume)`（0036） | — | https://openmarket.xyz/wrun/core-concepts/execution-model |
+| S28 | Module state | 状态放在模块级变量里，根与根之间保留 | 有 | 同（0036） | — | https://openmarket.xyz/wrun/core-concepts/execution-model |
+| S29 | param / input / output 声明 | 声明写在源码顶层，按名字生成 `p_x()`、`in_x()`、`out_x()` | 有 | 声明是一份 JSON，按序号 `input(i)`、`out(i, v)` 读写（#938 第 1 条定了不改） | — | https://openmarket.xyz/wrun/reference/declarations |
+| S30 | `bar.isLast()` / `bar.count()` / bar index | 是不是最新一根、总根数、第几根 | 没有 | 无 | [#948] | https://openmarket.xyz/wrun/core-concepts/core-variables |
+| S31 | Warm-up NaN | 热身期写 NaN；没写的输出这一根不画 | 有 | 没写的槽是空值、不画（0036） | — | https://openmarket.xyz/wrun/core-concepts/execution-model |
+| S32 | History `x[n]` | 往前第 n 根的值（History 类代替 Pine 的 `x[n]`） | 没有 | 脚本只能自己存 | [#955] | https://openmarket.xyz/wrun/functions/stats-history-lists |
+| S33 | No lookahead | 只看得到当根和以前，构造上不前视 | 有 | 只递当根（0036） | — | https://openmarket.xyz/wrun/core-concepts/repainting |
+| S34 | Forming bar snapshot | 实时那根从上一根收线后的快照重放，不重绘 | 没有 | 每次整段重算（0036 留了接口） | [#947] | https://openmarket.xyz/wrun/core-concepts/repainting |
+| S35 | Per-bar proof / pan-back | 往回平移只重算新加载的根（证明脚本是逐根的才这样做） | 没有 | 整段重算（10 万根 19 ms，0036） | [#938] | https://openmarket.xyz/wrun/core-concepts/per-bar-scripts |
+| S36 | Types、classes、functions、lambdas、collections | 语言：类型、自定义类、函数、无捕获的 lambda、Map / List、排序 | 有 | AssemblyScript 本身就有（0036 同一门语言） | — | https://openmarket.xyz/wrun/core-concepts/type-system |
+| S37 | Memory 4 MiB | 模块内存上限 4 MiB | 有 | 64 页 = 4 MiB（0036） | — | https://openmarket.xyz/wrun/reference/limits |
+| S38 | Multi-timeframe | 读高周期：`interval` 钉、`view`（confirmed、forming、is_new_period）、`offset`、`bars`，高周期按收线折叠 | 没有 | 无 | [#858] | https://openmarket.xyz/wrun/core-concepts/multi-timeframe |
+| S39 | Multi-symbol / multi-venue | 读别的品种、别的交易所（`symbol` + `exchange` 钉） | 没有 | 无 | [#854] | https://openmarket.xyz/wrun/core-concepts/multi-source |
+| S40 | `missing`：carry / nan / zero | 某根没有读数时怎么填 | 没有 | 无（现在只读本品种 K 线，不缺） | [#938] | https://openmarket.xyz/wrun/core-concepts/na-and-scalar-types |
+| S41 | Clock / time source | 时钟：时、分、星期、换日、换周、换月；交易日与盘前盘后 | 没有 | 只有 `time`，要自己算 | [#938] | https://openmarket.xyz/wrun/core-concepts/time-and-sessions |
+
+### 9.3 函数库
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| S42 | Averages | 均线：Sma、Ema、Rma、Wma、Hma、Vwma（另有 Alma、Swma、Linreg） | 没有 | 引擎有这些算法，脚本用不到；Alma、Swma、Linreg 不在第一批 | [#955] | https://openmarket.xyz/wrun/functions/moving-averages |
+| S43 | Statistics and series | 统计：Sum、Stdev、Zscore、Change、Highest、Lowest（另有 Median、Percentile、Variance、Mom、Roc、Cum、Fixnan、Correlation） | 没有 | 同上 | [#955] | https://openmarket.xyz/wrun/functions/ta-library |
+| S44 | Oscillators | 振荡：Rsi、Macd、Stoch、Cci、Wpr、Mfi、Obv（另有 Cmo、Tsi） | 没有 | 同上 | [#956] | https://openmarket.xyz/wrun/functions/oscillators |
+| S45 | Ranges and bands | 区间与带：Tr、Atr、Bb、Keltner、Donchian | 没有 | 同上 | [#956] | https://openmarket.xyz/wrun/functions/trend-indicators |
+| S46 | Events | 事件：Cross、Rising、Falling、PivotHigh、PivotLow、BarsSince、ValueWhen | 没有 | 同上 | [#957] | https://openmarket.xyz/wrun/functions/series-functions |
+| S47 | Trend systems | 趋势：Adx、Psar、Supertrend（另有 Ichimoku、Vwap） | 没有 | 同上 | [#957] | https://openmarket.xyz/wrun/functions/trend-indicators |
+| S48 | `./sdk/ta-plus` | 另 26 类（Dev、PercentRank、Bbw、AccDist、Dema、Tema、Zlema、Trix、Aroon、Choppiness、Kama 等） | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/functions/extra-indicators |
+| S49 | `./sdk/stats` | 数组统计（sum、mean、stdev、slope、correlation、percentile 等） | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/functions/stats-history-lists |
+| S50 | `./sdk/fmt` | 文字拼接（价格、百分比、带符号、K/M 缩写、时间、时长） | 没有 | 无 | [#954] | https://openmarket.xyz/wrun/functions/text-formatting |
+| S51 | `./sdk/clock` | Clock、Session、BarTimes | 没有 | 无（时段判断见 S83） | [#938] | https://openmarket.xyz/wrun/functions/time-and-sessions-kit |
+| S52 | `./sdk/resample`、`./sdk/candles` | 从本周期 K 线拼高周期、按日 / 周 / 月取周期 K 线 | 没有 | 无 | [#858] | https://openmarket.xyz/wrun/functions/higher-timeframe-kit |
+| S53 | `./sdk/color` | 颜色：常用色、fromHex、alpha、mix、lighten、darken、ColorScale | 没有 | 无 | [#950] | https://openmarket.xyz/wrun/functions/colors-kit |
+| S54 | `./sdk/orderflow` | 订单流：delta、Cvd、VolumeProfile（POC、VAH、VAL）、BookImbalance、Absorption、LiquidationBurst | 没有 | 无；先给主动买卖量 | [#953] | https://openmarket.xyz/wrun/functions/order-flow-kit |
+| S55 | `./sdk/levels` | 价位：前日 / 周 / 月高低、时段高低、枢轴点、整数关口、聚类支撑阻力 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/functions/levels-kit |
+| S56 | `./sdk/structure` | 结构：摆动点、BOS / CHoCH、FVG、订单块、背离、K 线形态 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/functions/market-structure-kit |
+| S57 | Options kit | 期权链、行权价、定价与 GEX 等 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/functions/options-kit |
+| S58 | Math | 数学函数 | 有 | AssemblyScript 的 `Math` | — | https://openmarket.xyz/wrun/functions/math-functions |
+
+### 9.4 脚本能读的数据
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| S59 | `ohlcv` | 本品种 K 线（开高低收量） | 有 | `onBar` 的参数（0036） | — | https://openmarket.xyz/wrun/core-concepts/data-sources |
+| S60 | `trades`（side） | 每根主动买入量、主动卖出量 | 没有 | 引擎有（内置订单流指标用），脚本拿不到 | [#953] | https://openmarket.xyz/wrun/reference/quick-reference |
+| S61 | `funding`、`oi`、`long_short_ratio` | 资金费率、持仓量、多空比 | 没有 | 本机服务的衍生品数据集在做（#891），脚本侧另接 | [#938] | https://openmarket.xyz/wrun/core-concepts/what-you-can-read |
+| S62 | `liquidations` | 每根强平额（可分多空） | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/core-concepts/what-you-can-read |
+| S63 | `time`（trade_date、session） | 交易日、盘前 / 盘中 / 盘后 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/reference/quick-reference |
+| S64 | `volume_profile` cells | 每根按价位的买卖量 | 没有 | 引擎足迹有价位明细，脚本拿不到 | [#938] | https://openmarket.xyz/wrun/core-concepts/data-sources |
+| S65 | `book` cells | 盘口快照（每档价、量、方向） | 没有 | 引擎的盘口给指标在做（#862），脚本侧另接 | [#862] | https://openmarket.xyz/wrun/core-concepts/data-sources |
+| S66 | `intrabar`、`candles` 流 | 一根里的低周期 K 线；任意周期的 K 线流（含持仓量、价位分布流） | 没有 | 无 | [#858] | https://openmarket.xyz/wrun/core-concepts/multi-timeframe |
+| S67 | `trade_volume_by_size`、`tape` | 按单笔金额分档的成交；大单逐笔 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/core-concepts/data-sources |
+| S68 | 期权与波动率源 | implied_volatility、skew、DVOL、options_oi / volume、options_chain 等 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/core-concepts/data-sources |
+| S69 | ETF、链上、宏观、预测市场源 | etf_flow / holdings / premium、ethena、bitfinex_funding、treasury、token_supply、economic、odds | 等后端 | 差这些数据 | [#173] | https://openmarket.xyz/wrun/reference/quick-reference |
+| S70 | `series`（已发布的 feed） | 读别人发布到注册表的数据序列 | 没有 | 建议不做：没有注册表 | [#171] | https://openmarket.xyz/wrun/core-concepts/feeds-as-inputs |
+
+### 9.5 设置窗
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| S71 | `param.int` / `param.number` | 整数、小数（min、max、step） | 有 | 脚本参数 int、float（#656） | — | https://openmarket.xyz/wrun/settings/kinds |
+| S72 | `param.bool` | 开关 | 有 | 同上 | — | https://openmarket.xyz/wrun/settings/kinds |
+| S73 | `param.choice` | 下拉菜单，读到序号 | 有 | 脚本参数 enum | — | https://openmarket.xyz/wrun/settings/kinds |
+| S74 | `param.color` | 颜色参数 | 部分 | 内置指标有；脚本只能改每条输出的颜色，不能声明颜色参数 | [#958] | https://openmarket.xyz/wrun/settings/kinds |
+| S75 | `param.source` | 来源（收盘、开、高、低、hl2、hlc3、ohlc4、hlcc4） | 部分 | 内置指标有；脚本没有 | [#958] | https://openmarket.xyz/wrun/settings/kinds |
+| S76 | `param.time` + Pick | 日期时间，「点选」后下一次点图表填那根的时间 | 没有 | 无 | [#958] | https://openmarket.xyz/wrun/settings/picks-and-lanes |
+| S77 | `param.price` + Pick | 价格，「点选」后下一次点图表填那点的价格 | 没有 | 无 | [#958] | https://openmarket.xyz/wrun/settings/picks-and-lanes |
+| S78 | `param.text` / `text_area` | 一行或多行文字 | 没有 | 无 | [#958] | https://openmarket.xyz/wrun/settings/kinds |
+| S79 | `param.range` | 一条滑块两个柄 | 没有 | 无 | [#959] | https://openmarket.xyz/wrun/settings/kinds |
+| S80 | `param.multi` | 多选：四项以内芯片，多了是多选下拉；读到位掩码 | 没有 | 无 | [#959] | https://openmarket.xyz/wrun/settings/kinds |
+| S81 | `param.list` | 可编辑的一列数字，「添加」 | 没有 | 无 | [#959] | https://openmarket.xyz/wrun/settings/kinds |
+| S82 | `param.timeframe` / `param.symbol` | 周期、品种参数（钉住某个输入） | 没有 | 无 | [#858] | https://openmarket.xyz/wrun/settings/picks-and-lanes |
+| S83 | `param.session` | 交易时段：24 小时条、起止、时区（42 个） | 没有 | 无 | [#960] | https://openmarket.xyz/wrun/settings/sessions-and-units |
+| S84 | `unit` 单位菜单 | 数字旁的单位：价格、跳、%、ATR | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/settings/sessions-and-units |
+| S85 | Options：label、hint、row、when、hide、slider、confirm | 参数的标签、提示图标、同一行、联动变灰 / 隐藏、滑块、改前确认 | 部分 | 有标签、min、max、step | [#961] | https://openmarket.xyz/wrun/settings/options |
+| S86 | `page(...)` | 设置窗左栏分页，图表自己的页排在后面 | 没有 | 一页平铺 | [#961] | https://openmarket.xyz/wrun/settings/layout ；截图 wrun-dialog.svg |
+| S87 | `section(...)` | 分节：标题带开关、默认折叠并写项数 | 没有 | 无 | [#828] | https://openmarket.xyz/wrun/settings/layout ；截图 wrun-dialog-bands.svg |
+| S88 | `divider()` / `note()` | 分隔线、说明文字 | 没有 | 无 | [#961] | https://openmarket.xyz/wrun/settings/layout ；截图 wrun-layout-divider-note.svg |
+| S89 | Changed dot + reset | 跟默认不同的项前面打点，旁边按钮恢复这一项 | 部分 | 有整组恢复默认；没有逐项的点与恢复 | [#961] | https://openmarket.xyz/wrun/settings/overview ；截图 wrun-layout-changed-reset.svg |
+| S90 | Filter box | 超过 12 项时出过滤框，跨页筛 | 没有 | 无 | [#828] | https://openmarket.xyz/wrun/settings/overview |
+| S91 | `presets(...)` | 预设条：Default + 自带几组，一点全填，改了显示 Custom | 没有 | 无 | [#962] | https://openmarket.xyz/wrun/settings/presets |
+| S92 | Style page | 样式页：每条输出 可见、线宽、线型、颜色、不透明度 | 部分 | 脚本能改每条输出的颜色；其余没有 | [#828] | https://openmarket.xyz/wrun/settings/style-page |
+| S93 | `"@param"` 绑定 | 把输出、带、框的颜色或线型绑到一个参数，一处改多处跟 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/settings/style-page |
+| S94 | Look / Position / Show 行 | 样式页上每张 HUD 卡的外观、位置、显示 | 没有 | 引擎的 HUD 卡（`StudyOutput.hud`）没有外观与位置设置 | [#966] | https://openmarket.xyz/wrun/settings/style-page |
+| S95 | Visibility（按周期） | 只在某些周期上显示这个指标 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S96 | Price marker | 价格轴上的最新值标签开关 | 没有 | 无 | [#828] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S97 | 128 个设置上限 | 设置项上限 | 有 | 脚本参数上限 16（0036） | — | https://openmarket.xyz/wrun/settings/picks-and-lanes |
+
+### 9.6 图上输出
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| S98 | `plot: line` | 线 | 有 | 输出 line、step | — | https://openmarket.xyz/wrun/presentation/plotting |
+| S99 | `plot: histogram` / `bar` | 柱 | 有 | 输出 histogram、columns | — | https://openmarket.xyz/wrun/presentation/plotting |
+| S100 | `plot: scatter` | 点 | 有 | 输出 circles、marker | — | https://openmarket.xyz/wrun/presentation/plotting |
+| S101 | `plot: area` | 面积（填到 0） | 没有 | 无 | [#949] | https://openmarket.xyz/wrun/presentation/plotting |
+| S102 | `plot: candle` | 四个输出画一组蜡烛 | 没有 | 引擎有蜡烛画法，脚本用不到 | [#949] | https://openmarket.xyz/wrun/presentation/plotting |
+| S103 | `plot: none` | 只算不画（给带、告警当数据） | 没有 | 无 | [#949] | https://openmarket.xyz/wrun/presentation/plotting |
+| S104 | width、line_style、opacity | 线宽、线型（实、虚、点）、不透明度 | 没有 | 只有颜色 | [#949] | https://openmarket.xyz/wrun/presentation/styling |
+| S105 | glow、corner、width_by | 发光、圆角、按根变线宽 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/presentation/styling |
+| S106 | `color_by` + `colors` | 每根换色 | 没有 | 引擎有每根颜色，脚本用不到 | [#950] | https://openmarket.xyz/wrun/functions/colors-kit |
+| S107 | displacement_bars | 输出往左右平移几根 | 没有 | 引擎有（一目均衡表用），脚本用不到 | [#938] | https://openmarket.xyz/wrun/reference/declarations |
+| S108 | visible、visible_by | 输出默认隐藏、按条件显示 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/reference/declarations |
+| S109 | `pane(...)` | 最多 4 个副图：标题、高度、坐标（线性 / 对数）、倒置、上下限、格式 | 没有 | 一个脚本一格 | [#938] | https://openmarket.xyz/wrun/presentation/plotting |
+| S110 | `range(...)` | 两条输出之间的带（渐变、边线、平滑） | 没有 | 引擎有带，脚本用不到 | [#952] | https://openmarket.xyz/wrun/reference/quick-reference |
+| S111 | `fill(...)` | 两条线之间填色（按根不透明度、画在 K 线后） | 没有 | 同上 | [#952] | https://openmarket.xyz/wrun/presentation/drawing-objects |
+| S112 | 水平线与水平区间 | 固定值的线（30 / 70）与两线之间底色 | 没有 | 引擎有，脚本用不到 | [#952] | https://openmarket.xyz/wrun/presentation/plotting |
+| S113 | `render.shape` | 形状标记（9 种），位置：绝对价、K 线上、K 线下、顶、底 | 没有 | 引擎有（#596），脚本用不到 | [#951] | https://openmarket.xyz/wrun/reference/quick-reference |
+| S114 | `render.bgcolor` | 按根涂底色 | 没有 | 引擎有（#596），脚本用不到 | [#951] | https://openmarket.xyz/wrun/presentation/plotting |
+| S115 | `render.barcolor` | 按根给 K 线涂色 | 没有 | 引擎有，脚本用不到 | [#951] | https://openmarket.xyz/wrun/presentation/plotting |
+| S116 | `render.text` / `render.label` | 按根写字的标签（8 种样式：plain、price_label、pill、callout、badge、box、knockout、emblem） | 没有 | 引擎有带尖角的文字框，脚本用不到 | [#954] | https://openmarket.xyz/wrun/presentation/labels-and-tooltips ；截图 wrun-label-styles.svg |
+| S117 | Corner label / `render.table` | 贴角的固定文字、定位在九个锚点的表格 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/presentation/plotting |
+| S118 | `render.stats_row` | 图表头上的一排统计读数 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/reference/quick-reference |
+| S119 | `box(...)` / `segment(...)` | 每根的框与线段（跨多根，偏移 −500..500） | 没有 | 引擎已有跨根的框与线段（`MarkRect`、`MarkSegment`），脚本用不到 | [#965] | https://openmarket.xyz/wrun/presentation/drawing-objects |
+| S120 | `draw.*` 与 handles | 运行期画图对象（线、框、折线、标签），能改、能删；HandleRing 保留最近 N 个 | 没有 | 无 | [#965] | https://openmarket.xyz/wrun/presentation/drawing-objects |
+| S121 | `legend({ title })` / `render.legend` | 图例标题、每项文字与按根着色的值 | 部分 | 图例有脚本标题与每条输出的值 | [#857] | https://openmarket.xyz/wrun/presentation/legend |
+| S122 | `render.hud` | HUD 读数卡：九个锚点、一或两列、八种格子（value、spark、gauge、pill、rows、meter、chips、rings） | 部分 | 引擎有 `StudyOutput.hud`：四个角、卡头、几格「名称 + 值 + 状态色」（#589），只有 value 一种格子；脚本用不到 | [#966] | https://openmarket.xyz/wrun/presentation/hud-and-hover-cards ；截图 wrun-hud.svg |
+| S123 | HUD looks | HUD 的 12 种外观（default、glass、terminal、cockpit 等）与表面、字、边框的单项 | 没有 | 引擎的 HUD 卡只有一种外观 | [#966] | https://openmarket.xyz/wrun/presentation/hud-and-hover-cards |
+| S124 | HUD move / collapse / hide | 拖动卡片吸附到九个位置、折叠成芯片、关掉，跟图表存 | 没有 | 引擎的 HUD 卡位置由指标定，不能拖、折叠、关 | [#966] | https://openmarket.xyz/wrun/presentation/hud-and-hover-cards |
+| S125 | Hover cards | 指针停在线、图例、HUD 格、标签上弹出卡片（同一套格子） | 没有 | 无 | [#857] | https://openmarket.xyz/wrun/presentation/hud-and-hover-cards ；截图 wrun-hover-card.svg |
+| S126 | tooltip 模板、badges | 标签与输出的提示文字模板（`{{name:format}}`）、小徽标 | 没有 | 无 | [#857] | https://openmarket.xyz/wrun/presentation/labels-and-tooltips |
+| S127 | `draw.card` / `feed` / `meter` / `ladder` | 卡片、滚动消息、进度条、价格轴旁的梯子 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/presentation/cards-frames-panels |
+| S128 | `panel.*` | 时间轴之外的面板：bars、line、scatter、histogram、pie、heatmap、table、tiles | 没有 | 无 | [#889] | https://openmarket.xyz/wrun/presentation/cards-frames-panels |
+| S129 | `plot.levels` | 停靠在价格轴旁的剖面（POC、标签） | 没有 | 引擎有可见范围成交量分布的剖面，脚本用不到 | [#938] | https://openmarket.xyz/wrun/presentation/cards-frames-panels |
+| S130 | `plot.heatmap` / `footprint` / `tpo` / `profile` | 价格画布：热力、足迹、TPO 字母、锚定时段的剖面 | 没有 | 引擎有足迹、TPO、热力（作为图型或面板），脚本不能输出 | [#938] | https://openmarket.xyz/wrun/presentation/price-canvases |
+| S131 | `plot.matrix` | 行权价矩阵 | 等后端 | 差期权数据 | [#173] | https://openmarket.xyz/wrun/presentation/price-canvases |
+| S132 | `plot.marks` / `spans` / `rays` | 成交标记、价格区间条、射线（按时间锚定） | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/presentation/marks-spans-rays |
+| S133 | Theme tokens | 颜色写 theme.up、theme.down、theme.text 等，跟图表主题走 | 没有 | 脚本颜色只收 #rrggbb | [#938] | https://openmarket.xyz/wrun/presentation/styling |
+| S134 | `format` 词 | 读数格式：price、%、si、int、usd、auto，小数位、带符号、单位 | 没有 | 按指标精度写 | [#938] | https://openmarket.xyz/wrun/reference/quick-reference |
+
+### 9.7 告警
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| S135 | Alert on output | 从图上对指标的某个输出设告警（图例铃铛、右键、侧栏） | 没有 | 无指标告警 | [#743] | https://openmarket.xyz/wrun/functions/alerts |
+| S136 | `alert(...)` 声明信号 | 文件里声明命名信号，告警对话框里直接选 | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
+| S137 | every_bar | 默认只在收线时判断，every_bar 才在实时根判断 | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
+| S138 | message / text slot | 通知文字（固定或脚本写的动态文字） | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
+| S139 | Sounds on the chart | 图上触发时的提示音 | 没有 | 无 | [#744] | https://openmarket.xyz/wrun/functions/alerts |
+| S140 | Cloud evaluation | 告警在云端判断，关了页面也响 | 没有 | 判断放进本机服务（已定，#728） | [#728] | https://openmarket.xyz/wrun/functions/alerts |
+
+### 9.8 策略与回测器
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| S141 | `strategy({...})` | 策略声明：本金、币种、佣金、滑点、默认数量、加仓上限、成交模型、现货 / 永续 | 不做 | 产品稿：不建回测引擎，回测用现成引擎、工作台只显示结果（`docs/product/README.md`） | — | https://openmarket.xyz/wrun/strategies/writing-strategies |
+| S142 | Order API | 下单：long / short / exit（止盈止损、追踪、OCO）、closeAll；读持仓与权益 | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/writing-strategies |
+| S143 | Fill simulation | 成交模拟：下一根开盘成交、一根内先碰哪个（悲观模型） | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/fill-simulation |
+| S144 | Perps mode | 永续：逐仓保证金、强平、maker / taker、资金费 | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/perps |
+| S145 | Tester dock / strip | 回测器停靠图表下方；折叠时一条：名字、权益迷你图、Net、Win、DD、Trades | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-overview.png |
+| S146 | Overview | 概览：净利、胜率、盈亏比、最大回撤、Sharpe、笔数；权益曲线 + DD 条 + Buy & hold | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S147 | Performance | 绩效：Returns、Risk、Trades 三组，多空对比，盈亏分布与连胜连亏 | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-performance.png |
+| S148 | Trades | 交易：已平（Exit via、± fill 徽标、可排序、累计）、未平、挂单 | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-trades.png |
+| S149 | On the chart | 图上成交标记（Chevron / Bubble / Badge、止损止盈轨、超过 150 笔聚成计数） | 部分 | 回放里有成交箭头（#716、#719 在改） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S150 | Run details / Compare | 运行详情（周期、根数、成交精度、耗时）；多策略对比（归一权益、对比表、合并列、相关） | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S151 | Stats reference | 每个统计数的精确公式（收益、交易、风险、成本、永续、多空、模拟质量） | 没有 | 指标口径以引擎结果包为准，前端不重算（#637） | [#637] | https://openmarket.xyz/wrun/strategies/stats-reference |
+
+### 9.9 发布与分享
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| S152 | Publish Indicator | 发布：名字、可见范围（Everyone、Invite only、Just me）、代码（Protected、Compiled、Open source）、版本 | 没有 | 建议不做：没有注册表与账户；分享走导出文件 | [#171] | https://openmarket.xyz/wrun/functions/publishing ；截图 publish-dialog.png |
+| S153 | New version / What changed | 发新版本（Patch、Minor、Major）与一句改动说明 | 没有 | 建议不做：同上 | [#171] | https://openmarket.xyz/wrun/functions/publishing |
+| S154 | Invite / People / Access keys | 邀请、名单、邀请链接、访问密钥与 API | 没有 | 建议不做：同上 | [#171] | https://openmarket.xyz/wrun/sharing/overview |
+| S155 | Discord / Whop / Stripe / Patreon / Telegram | 按付费社群自动授权 | 没有 | 建议不做：同上 | [#171] | https://openmarket.xyz/wrun/sharing/recipes |
+| S156 | 分享给别人 | 把脚本交给别人用 | 没有 | 无；做成导出 / 导入文件 | [#963] | https://openmarket.xyz/wrun/sharing/overview |
+| S157 | Reuse and libraries | 脚本之间复用代码 | 没有 | 无 | [#938] | https://openmarket.xyz/wrun/functions/publishing |
+
+### 9.10 文档与示例
+
+| # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| S158 | Docs | 用户文档：入门、执行模型、速查、上限、常见错误、FAQ、wrun vs Pine | 没有 | 只有给 Agent 的说明（`agent-guide.ts`） | [#946] | https://openmarket.xyz/wrun/llms.txt |
+| S159 | llms.txt | 给 LLM 的整套文档索引 | 部分 | 给 Agent 的说明随对话第一句附上 | [#946] | https://openmarket.xyz/wrun/llms.txt |
+| S160 | Cookbook | 示例库（89 个，逐个对照见第 11 节） | 没有 | 无；模板列表先放 7 个 | [#941] | https://openmarket.xyz/wrun/cookbook/overview |
 
 ---
 
@@ -456,10 +647,10 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | R01 | output: line / histogram | 每根一个值的线与柱（叠主图或副图） | 有 | 指标 Plot 的 line、step、histogram、columns、circles、candles、bars（`packages/chart/src/studies/types.ts`） | — | https://openmarket.xyz/wrun/llms-full.txt |
-| R02 | render.shape | 按条件在某根上画形状标记 | 部分 | 只有圆点、方块（`MarkDot`）；没有箭头、三角、文字，位置要调用方给价格 | [#587] | https://openmarket.xyz/wrun/llms-full.txt |
+| R02 | render.shape | 按条件在某根上画形状标记 | 有 | 引擎的 `MarkShape`：三角、箭头、圆、方、菱形、叉、带尖角的文字框，画在高点上、低点下或某价（#596、#621）；脚本用它见 S113 | — | https://openmarket.xyz/wrun/llms-full.txt |
 | R03 | box() | 区间框（时间 × 价格的矩形，可填色、写字） | 有 | `StudyMarks.rects`（`MarkRect`）：跨根的框，填色、描边、框里写字，可画到右边 | — | https://openmarket.xyz/wrun/llms-full.txt |
 | R04 | segment() / handles.line | 线段与可更新的画线对象（两点直线、延伸） | 有 | `StudyMarks.segments`（`MarkSegment`）：两点直线，可虚线、向右延伸；指标每次重算整组输出 | — | https://openmarket.xyz/wrun/llms-full.txt |
-| R05 | 背景色（示例库多处用） | 按根给主图涂底色 | 没有 | 只能给 K 线涂色（`barColors`） | [#588] | https://openmarket.xyz/wrun/cookbook/overview |
+| R05 | 背景色（示例库多处用） | 按根给主图涂底色 | 有 | `StudyOutput.backgrounds` 按根涂整格高的底色（#596）；脚本用它见 S114 | — | https://openmarket.xyz/wrun/cookbook/overview |
 | R06 | render.hud / tile.value | 贴角的 HUD 读数卡（几格名称 + 值） | 有 | 指标按根给 `StudyOutput.hud`（锚点、卡头、几格名称 + 值 + 涨跌 / 状态色），经 `studyReadout` 跟图例读同一根；应用在图例层用 DOM 画在主图四角（`ChartHud.tsx`、`HudCard.tsx`，LCD 读数窗） | — | https://openmarket.xyz/wrun/llms-full.txt |
 | R07 | Legend（每根着色的文字） | 图例写每个输出的名字、值与按根着色的字 | 部分 | 图例写每条线的名字与值，值的颜色跟着十字线那一根变（每根着色的线，如 BOP 柱按正负），悬停卡、数据窗口同；还缺按根变化的文字：指标输出只有数、没有文字槽（要改引擎的指标输出契约与脚本运行时） | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
 | R08 | Hover card | 指针停在线、图例或 HUD 格上弹出说明卡 | 部分 | 指针停在指标的线上（主图 12px 内取最近的一条，副图里任意处）或图例的指标行上弹出悬停卡：指标名、各条线在这一根的值，指着的那条加粗，卡边是它在这一根的颜色；还缺 HUD 格上的卡（HUD 卡已有，悬停卡还没接上）、脚本自定义卡片内容（`hover(handle, [block.*])`、`hint`、`badges`）、文字标注与标签上的卡（`render.text` / `render.label`） | [#157] | https://openmarket.xyz/wrun/llms-full.txt |
@@ -748,9 +939,6 @@ API 文档：
 [#464]: https://github.com/XartLab/KatanaConsole/issues/464
 [#468]: https://github.com/XartLab/KatanaConsole/issues/468
 [#586]: https://github.com/XartLab/KatanaConsole/issues/586
-[#587]: https://github.com/XartLab/KatanaConsole/issues/587
-[#588]: https://github.com/XartLab/KatanaConsole/issues/588
-[#589]: https://github.com/XartLab/KatanaConsole/issues/589
 [#590]: https://github.com/XartLab/KatanaConsole/issues/590
 [#591]: https://github.com/XartLab/KatanaConsole/issues/591
 [#593]: https://github.com/XartLab/KatanaConsole/issues/593
@@ -819,6 +1007,40 @@ API 文档：
 [#924]: https://github.com/XartLab/KatanaConsole/issues/924
 [#928]: https://github.com/XartLab/KatanaConsole/issues/928
 [#929]: https://github.com/XartLab/KatanaConsole/issues/929
-[#931]: https://github.com/XartLab/KatanaConsole/issues/931
 [#932]: https://github.com/XartLab/KatanaConsole/issues/932
 [#935]: https://github.com/XartLab/KatanaConsole/issues/935
+[#728]: https://github.com/XartLab/KatanaConsole/issues/728
+[#744]: https://github.com/XartLab/KatanaConsole/issues/744
+[#854]: https://github.com/XartLab/KatanaConsole/issues/854
+[#858]: https://github.com/XartLab/KatanaConsole/issues/858
+[#862]: https://github.com/XartLab/KatanaConsole/issues/862
+[#938]: https://github.com/XartLab/KatanaConsole/issues/938
+[#939]: https://github.com/XartLab/KatanaConsole/issues/939
+[#940]: https://github.com/XartLab/KatanaConsole/issues/940
+[#941]: https://github.com/XartLab/KatanaConsole/issues/941
+[#942]: https://github.com/XartLab/KatanaConsole/issues/942
+[#943]: https://github.com/XartLab/KatanaConsole/issues/943
+[#944]: https://github.com/XartLab/KatanaConsole/issues/944
+[#945]: https://github.com/XartLab/KatanaConsole/issues/945
+[#946]: https://github.com/XartLab/KatanaConsole/issues/946
+[#947]: https://github.com/XartLab/KatanaConsole/issues/947
+[#948]: https://github.com/XartLab/KatanaConsole/issues/948
+[#949]: https://github.com/XartLab/KatanaConsole/issues/949
+[#950]: https://github.com/XartLab/KatanaConsole/issues/950
+[#951]: https://github.com/XartLab/KatanaConsole/issues/951
+[#952]: https://github.com/XartLab/KatanaConsole/issues/952
+[#953]: https://github.com/XartLab/KatanaConsole/issues/953
+[#954]: https://github.com/XartLab/KatanaConsole/issues/954
+[#955]: https://github.com/XartLab/KatanaConsole/issues/955
+[#956]: https://github.com/XartLab/KatanaConsole/issues/956
+[#957]: https://github.com/XartLab/KatanaConsole/issues/957
+[#958]: https://github.com/XartLab/KatanaConsole/issues/958
+[#959]: https://github.com/XartLab/KatanaConsole/issues/959
+[#960]: https://github.com/XartLab/KatanaConsole/issues/960
+[#961]: https://github.com/XartLab/KatanaConsole/issues/961
+[#962]: https://github.com/XartLab/KatanaConsole/issues/962
+[#963]: https://github.com/XartLab/KatanaConsole/issues/963
+[#964]: https://github.com/XartLab/KatanaConsole/issues/964
+[#965]: https://github.com/XartLab/KatanaConsole/issues/965
+[#966]: https://github.com/XartLab/KatanaConsole/issues/966
+[#967]: https://github.com/XartLab/KatanaConsole/issues/967

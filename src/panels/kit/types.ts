@@ -162,6 +162,11 @@ export type PanelAction =
    * 没进联动组的非图表面板没有对象，会失败。可见范围是视图状态，不存档。
    */
   | { type: 'showRange'; symbol: string; from: number; to: number; trip?: string }
+  /**
+   * 拿起一个绘图工具（tool 是绘图工具的 id，null 是放下），跟点绘图栏、按绘图快捷键一样（命令搜索 #697、window.katana 用）。
+   * 拿着的工具是视图状态，不存档：宿主经联动通道（link-bus 的 drawingTool）只递给这一个面板。面板认不认得这个工具由 spec.drawingTools 说。
+   */
+  | { type: 'drawingTool'; tool: string | null }
   | { type: 'column'; id: string; visible?: boolean; width?: number }
   | { type: 'moveColumn'; id: string; to: number }
   | { type: 'tool'; id: string; hidden: boolean }
@@ -338,6 +343,8 @@ export type PanelSpec = {
   layerCopy?: { show: string; remove: string }
   /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */
   indicatorLayers?: (ref: string) => boolean
+  /** 这类面板认得的绘图工具 id（面板动作 drawingTool 用它校验）；省略是没有绘图工具。 */
+  drawingTools?: (id: string) => boolean
   /**
    * 设置项现在改了也不生效时的原因（例：图表的柱从逐笔建时「复权」没用，#460）：设置页把这一项灰掉，名称下面写原因；能改是 null。
    * 现在只有下拉（enum）会灰，别的类型用到再接。

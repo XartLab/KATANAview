@@ -44,7 +44,7 @@ import {
 } from '../panels/kit/config'
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings-model'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
-import { MAX_CUSTOM_INTERVALS, type Prefs } from '../panels/kit/host'
+import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient } from '../execution/client'
 import { appFidelity, appSpecFor } from '../execution/replay-hints'
 import { serviceLink } from '../connections/service-sources'
@@ -109,6 +109,7 @@ import {
   focusPane,
   groupPeers,
   importWorkspace,
+  applyLayoutPreset,
   isolatePane,
   movePane,
   loadWorkspaceState,
@@ -140,6 +141,7 @@ import {
   writeDrawings,
   receiveGlobalDrawings,
 } from './model'
+import { presetCount, type LayoutPresetId } from './split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
@@ -190,6 +192,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     indicatorFavorites: [],
     symbolFavorites: [],
     indicatorRecents: [],
+    quickSearchRecents: [],
     timeframeFolds: [],
     customIntervals: [],
     connections: DEFAULT_CONNECTIONS,
@@ -221,6 +224,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       indicatorFavorites: list(value.indicatorFavorites),
       symbolFavorites: decodeSymbolFavorites(value.symbolFavorites),
       indicatorRecents: list(value.indicatorRecents).slice(0, 20),
+      quickSearchRecents: list(value.quickSearchRecents).slice(0, MAX_QUICK_SEARCH_RECENTS),
       timeframeFolds: list(value.timeframeFolds),
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
       connections:
@@ -953,6 +957,13 @@ export function createConsoleController(
           bridge.send({ type: 'link', group: widget.group, kind: 'chart', flag: null, message })
         return ok()
       }
+      case 'drawingTool': {
+        if (!spec.drawingTools) return fail('这个面板没有绘图工具')
+        if (action.tool !== null && !spec.drawingTools(action.tool)) return fail(`没有绘图工具 ${action.tool}`)
+        // 拿着的工具是视图状态：不进存档，只递给这一个面板（不发给同组，也不过窗口）。
+        link.deliver([widgetId], { type: 'drawingTool', tool: action.tool })
+        return ok()
+      }
       case 'template': {
         const book = store.state.templates[widget.kind] ?? emptyBook()
         const outcome = applyTemplateAction(spec, book, widget.config, action)
@@ -1188,6 +1199,12 @@ export function createConsoleController(
       update((current) => reorderWorkspaces(current, sourceId, targetId)),
     setSync: (workspaceId: string, flag: keyof SyncFlags, value: boolean) =>
       update((current) => setSyncFlag(current, workspaceId, flag, value)),
+    /** 命令搜索选了一项（#697）：记进跨工作区的「最近」，最新的在前。 */
+    rememberQuickSearch: (id: string) => {
+      const prefs = freshPrefs()
+      const recents = [id, ...prefs.quickSearchRecents.filter((item) => item !== id)].slice(0, MAX_QUICK_SEARCH_RECENTS)
+      commitPrefs({ ...prefs, quickSearchRecents: recents })
+    },
     toggleIndicatorFavorite: (ref: string) => {
       const prefs = freshPrefs()
       const favorites = prefs.indicatorFavorites
@@ -1628,6 +1645,17 @@ export function createConsoleController(
       update((current) => movePane(current, workspaceId, paneId, direction)),
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
+    /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */
+    applyLayoutPreset: (workspaceId: string, preset: LayoutPresetId) =>
+      update((current) =>
+        applyLayoutPreset(
+          current,
+          workspaceId,
+          preset,
+          Array.from({ length: presetCount(preset) }, () => `p-${crypto.randomUUID()}`),
+          () => newInstance('chart'),
+        ),
+      ),
     saveArchive: (): boolean => {
       if (store.state.archiveStatus === 'invalid') return false
       const saved = persistWhole()
