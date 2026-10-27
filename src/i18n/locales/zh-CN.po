@@ -2169,6 +2169,10 @@ msgstr "在「连接」里打开 OpenAlice，这里就显示它收件箱里的�
 msgid "在图上看"
 msgstr "在图上看"
 
+#: src/shell/Gate.tsx
+msgid "在终端里运行："
+msgstr "在终端里运行："
+
 #: src/panels/screener/ScreenerBody.tsx
 msgid "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"
 msgstr "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"

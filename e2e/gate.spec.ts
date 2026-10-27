@@ -106,6 +106,8 @@ test('停掉本机服务：文案变「本机服务断了」，灯变红，出�
   await expect(status(page)).toContainText('本机服务断了', { timeout: 15_000 })
   expect(await ledColor(page)).toBe(await tokenColor(page, '--signal-red'))
   await expect(page.getByRole('button', { name: '重试' })).toBeVisible()
+  await expect(page.locator('.kc-gate-command')).toHaveText('katana-console')
+  await expect(page.getByText('在终端里运行：')).toBeVisible()
   await expect(page.locator('.kc-gate-readout .k-lcd.is-empty')).toHaveCount(2)
 })
 

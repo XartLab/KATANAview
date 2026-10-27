@@ -66,7 +66,12 @@ export function Gate({ onEnter, monitor }: { onEnter: () => void | Promise<void>
           </span>
         </p>
         {view.detail !== null && <p className="kc-gate-detail">{view.detail}</p>}
-        {view.command !== null && <code className="kc-gate-command">{view.command}</code>}
+        {view.command !== null && (
+          <>
+            <p className="kc-gate-detail">{t`在终端里运行：`}</p>
+            <code className="kc-gate-command">{view.command}</code>
+          </>
+        )}
         <div className="kc-gate-readout">
           <Lcd label={t`地址`} value={readout && readout.address !== '' ? readout.address : null} />
           <Lcd label={t`延迟`} value={readout?.latencyMs == null ? null : `${Math.round(readout.latencyMs)} ms`} />

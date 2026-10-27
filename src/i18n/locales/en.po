@@ -2169,6 +2169,10 @@ msgstr "Turn on OpenAlice in Connections to see the reports in its inbox here."
 msgid "在图上看"
 msgstr "View on chart"
 
+#: src/shell/Gate.tsx
+msgid "在终端里运行："
+msgstr "Run in a terminal:"
+
 #: src/panels/screener/ScreenerBody.tsx
 msgid "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"
 msgstr "Turn on a connection that provides {SCREENER_DATASET} (Binance) in Connections."
