@@ -19,7 +19,8 @@ import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 import { activeTool, builtInTool } from '../analysis/tools'
-import { CATALOG_ITEMS, catalogSettings } from '../panels/catalog'
+import { CATALOG_ITEMS } from '../panels/catalog'
+import { catalogSettings } from '../panels/catalog-settings'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
 vi.mock('../connections/service-sources', async (importOriginal) => {
