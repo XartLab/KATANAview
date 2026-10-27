@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { catalogSettings, type CatalogItem, type PanelKind } from '../panels/catalog'
+import type { CatalogItem, PanelKind } from '../panels/catalog'
+import { catalogSettings } from '../panels/catalog-settings'
 import type { ActionResult, PanelAction, Settings, ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
 
