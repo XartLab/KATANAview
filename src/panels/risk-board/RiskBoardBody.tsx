@@ -6,7 +6,7 @@ import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { useRiskViews } from '../ledger-tables/use-risk-views'
 import { RiskCellBox } from './RiskCellBox'
 import { riskBoard } from './risk-board-model'
@@ -17,19 +17,19 @@ import { riskBoard } from './risk-board-model'
 export function RiskBoardBody({ ctx }: { ctx: PanelContext }) {
   return (
     <LedgerFrame ctx={ctx}>
-      <RiskBoardContent ctx={ctx} />
+      <RiskBoardContent />
     </LedgerFrame>
   )
 }
 
-function RiskBoardContent({ ctx }: { ctx: PanelContext }) {
+function RiskBoardContent() {
   const host = usePanelHost()
   const { accounts, views, codes } = useRiskViews()
   const globalLock = useSelector(host.execution.store, (state) => state.locked)
   useSelector(host.execution.store, (state) => state.version)
   const unreadable = host.execution.risk.status() === 'unreadable'
   const board = useMemo(() => riskBoard(accounts, views, codes), [accounts, views, codes])
-  if (accounts.length === 0) return <NoAccounts ctx={ctx} />
+  if (accounts.length === 0) return <NoAccountsHint />
   return (
     <div className="kc-rb">
       {unreadable && (

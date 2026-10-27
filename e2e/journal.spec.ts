@@ -552,13 +552,17 @@ test('journal-playbooks', async ({ page }) => {
 })
 
 test('journal-execution', async ({ page }) => {
-  await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'executions' }, width: 1100, height: 520 })
+  await openPanel(page, {
+    kind: 'journal',
+    symbol: null,
+    settings: { page: 'executions' },
+    width: 1100,
+    height: 520,
+    toolbar: true,
+  })
   await page.waitForFunction(() => window.panelHarness.ledger.store.state.status === 'ready')
-  // 空台账：从空态的按钮补录（跟交易表共用同一个对话框），新账户 + 新品种；买 1 @ 100，补录并继续，再卖 1 @ 110
-  await page
-    .getByRole('button', { name: /^补录成交/ })
-    .first()
-    .click()
+  // 空台账：没有账户时空态不放按钮（#1076），从工具条的「补录成交」补录（跟交易表共用同一个对话框），新账户 + 新品种；买 1 @ 100，补录并继续，再卖 1 @ 110
+  await page.getByRole('button', { name: '补录成交', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '补录成交' })
   await expect(dialog).toBeVisible()
   // 缺东西时说清缺什么，不写进台账

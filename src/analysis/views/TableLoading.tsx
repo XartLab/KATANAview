@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { useSyncExternalStore, type ReactNode } from 'react'
+import { Loading } from '../../ui/Loading'
+import type { FetchRegistry } from '../fetching'
+import type { TableColumn } from '../table-rows'
+import { TableView } from './TableView'
+
+const none = () => () => {}
+const noEntries: ReturnType<FetchRegistry['list']> = []
+
+/**
+ * 表格等数据的那一段（#1234）：caption 写「加载 <数据集名> · <来源>」，名字与来源从 query 登记的「在取什么」里读（取到了就撤，所以只在等的时候有）；
+ * 写了列的先画真表头。一个 surface 里同时有几个 query 在取时读最先登记的那一个。
+ */
+export function TableLoading({
+  pending,
+  columns,
+  fetching,
+  onRetry,
+  children,
+}: {
+  pending: boolean
+  columns?: readonly TableColumn[]
+  fetching?: FetchRegistry
+  onRetry?: () => void
+  children: ReactNode
+}) {
+  const { t } = useLingui()
+  const entries = useSyncExternalStore(fetching ? fetching.subscribe : none, () => fetching?.list() ?? noEntries)
+  const current = entries[0]
+  return (
+    <Loading
+      pending={pending}
+      label={t`正在载入表格`}
+      what={current?.name}
+      source={current?.source}
+      header={columns && <TableView columns={columns} rows={[]} headOnly />}
+      onRetry={onRetry}
+    >
+      {children}
+    </Loading>
+  )
+}

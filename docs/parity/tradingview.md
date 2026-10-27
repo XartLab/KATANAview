@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 26 | 16 | 9 | 1 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 365 | 156 | 17 | 111 | 81 | 0 |
-| 3. Drawing tools（画图工具） | 139 | 50 | 55 | 32 | 2 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 365 | 165 | 18 | 101 | 81 | 0 |
+| 3. Drawing tools（画图工具） | 139 | 52 | 53 | 32 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 11 | 3 | 18 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 52 | 18 | 15 | 5 | 1 |
 | 7. Other chart experience（其他） | 25 | 14 | 3 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 62 | 24 | 21 | 13 | 3 | 1 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 3 | 3 | 12 | 2 | 0 |
-| **合计** | **826** | **367** | **143** | **198** | **116** | **2** |
+| **合计** | **826** | **378** | **142** | **188** | **116** | **2** |
 
 ## 1. Chart types（图表类型）
 
@@ -86,7 +86,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 25 | Chaikin Oscillator | 蔡金振荡（量价） | 有 | 搬自 lightweight-charts-indicators（id `chaikin-osc`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 26 | Chande Kroll Stop | 钱德-克罗尔止损（止损线） | 有 | 搬自 lightweight-charts-indicators（id `chande-kroll-stop`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 27 | Chande Momentum Oscillator (CMO) | 钱德动量振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `chande-mo`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 28 | Chandelier Exit | 吊灯止损（基于 ATR 的离场线） | 没有 | 库有 ce | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 28 | Chandelier Exit | 吊灯止损（基于 ATR 的离场线） | 有 | 图表 › 指标库「吊灯止损」（id `chandelier-exit`）：多头离场线 = 最高价 − ATR × 倍数，空头离场线 = 最低价 + ATR × 倍数，蓝、橙两条；长度 / ATR 长度 / ATR 倍数默认 22 / 22 / 3（页面没写默认值，取经典值，待核对）；没有「周期」输入。2026-10-26 读自该指标页 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 29 | Chop Zone | 震荡区着色（趋势/震荡） | 有 | 搬自 lightweight-charts-indicators（id `chop-zone`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 30 | Choppiness Index (CHOP) | 震荡指数（趋势/震荡） | 有 | 搬自 lightweight-charts-indicators（id `choppiness`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 31 | Commodity Channel Index (CCI) | 顺势指标 CCI（动量） | 部分 | 图表 › 指标库「CCI 顺势指标」：只有长度；缺来源、平滑均线 | [#674] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -107,12 +107,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 46 | Historical Volatility | 历史波动率（波动） | 有 | 搬自 lightweight-charts-indicators（id `hist-volatility`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 47 | Hull Moving Average | 赫尔均线 HMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `hma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 48 | Ichimoku Cloud | 一目均衡表（趋势） | 有 | 图表 › 指标库「一目均衡表」：转换线、基准线、先行带 B、位移（默认 9/26/52/26） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 49 | Kaufman's Adaptive Moving Average (KAMA) | 考夫曼自适应均线（均线） | 没有 | 库有 kama | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 49 | Kaufman's Adaptive Moving Average (KAMA) | 考夫曼自适应均线（均线） | 有 | 图表 › 指标库「考夫曼自适应均线 KAMA」（id `kama`）：来源、ER 长度、快线长度、慢线长度，默认 10 / 2 / 30（页面没写默认值，取 Kaufman 经典值，待核对）；公式同页面（SC = (ER × (快 SC − 慢 SC) + 慢 SC)²）。ATAS 默认值的另一个在 `ama` | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 50 | Keltner Channels (KC) | 肯特纳通道（通道） | 有 | 搬自 lightweight-charts-indicators（id `keltner`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 51 | Klinger Oscillator | 克林格成交量振荡（量价） | 有 | 搬自 lightweight-charts-indicators（id `klinger`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 52 | Know Sure Thing (KST) | 确然指标 KST（动量） | 有 | 搬自 lightweight-charts-indicators（id `kst`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 53 | Least Squares Moving Average | 最小二乘均线 LSMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `lsma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 54 | Linear Regression | 线性回归（回归） | 没有 | 库有 linreg | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 54 | Linear Regression | 线性回归（回归） | 有 | 图表 › 指标库「线性回归通道」（id `linear-regression`）：根数（默认 100）、上下轨偏差（默认 2）、显示上轨 / 下轨、来源；只在最近「根数」根上画回归线与上下轨，轨 = 回归线 ± 偏差 × 残差标准差（除以根数，页面没写分母，待核对）。回归曲线逐根滚动的是 `lsma`（搜「Linear Regression Curve」也找得到） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 55 | MA Cross | 均线交叉（两条均线加交叉标记） | 有 | 搬自 lightweight-charts-indicators（id `ma-cross`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 56 | Mass Index | 梅斯线（波动/反转） | 有 | 搬自 lightweight-charts-indicators（id `mass-index`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 57 | McGinley Dynamic | 麦金利动态均线（均线） | 有 | 搬自 lightweight-charts-indicators（id `mc-ginley-dynamic`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -131,12 +131,12 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 70 | On Balance Volume (OBV) | 能量潮（量价） | 有 | 图表 › 指标库「OBV 能量潮」 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 71 | Parabolic SAR (SAR) | 抛物线转向（趋势/止损） | 部分 | 图表 › 指标库「抛物线 SAR」：加速因子、最大值；Start 与 Increment 合成一个 | [#674] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 72 | Percentage Price Oscillator (PPO) | 价格百分比振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `price-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 73 | Percentage Volume Oscillator (PVO) | 成交量百分比振荡（成交量） | 没有 | 库有 vosc | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 73 | Percentage Volume Oscillator (PVO) | 成交量百分比振荡（成交量） | 有 | 图表 › 指标库「成交量震荡指标 VO」：搬自 lightweight-charts-indicators（id `volume-osc`），它就是 PVO（快慢均线之差占慢线的百分比，另有信号线与柱），搜「Percentage Volume Oscillator」也找得到 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 74 | Performance | 绩效（涨跌幅表现） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 75 | Pivot Points High Low | 高低点枢轴（摆动高低点标注） | 没有 | — | [#676] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 76 | Pivot Points Standard | 标准枢轴点（有多种算法（Traditional、Fibonacci、Woodie、Classic、DM、Camarilla 等，算法名见 未核实）） | 没有 | 有入口：指标库「枢轴点」（pivots，CATALOG_ONLY） | [#676] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 77 | Positive Volume Index (PVI) | 正量指标（量价） | 有 | 搬自 lightweight-charts-indicators（id `pvi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 78 | Price Momentum Oscillator (PMO) | 价格动量振荡（动量） | 没有 | — | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 78 | Price Momentum Oscillator (PMO) | 价格动量振荡（动量） | 有 | 图表 › 指标库「价格动量振荡 PMO」（id `pmo`）：一根 ROC 做 2/长度 1 平滑、×10、再做 2/长度 2 平滑，信号线是 PMO 的 EMA；长度 1 / 长度 2 / 信号线默认 35 / 20 / 10（页面没写默认值，取 Swenlin 经典值，待核对）；平滑以第一个 ROC 起算。2026-10-26 读自该指标页 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 79 | Price Volume Trend (PVT) | 量价趋势（量价） | 有 | 搬自 lightweight-charts-indicators（id `pvt`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 80 | Pring's Special K | 普林格特殊K（动量） | 有 | 搬自 lightweight-charts-indicators（id `prings-special-k`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 81 | Rank Correlation Index (RCI) | 等级相关指数（动量） | 有 | 搬自 lightweight-charts-indicators（id `rci`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -159,7 +159,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 98 | SMI Ergodic Oscillator | SMI 遍历振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `smi-ergodic-osc`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 99 | Smoothed Moving Average | 平滑均线 SMMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `smma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 100 | Stochastic (STOCH) | 随机指标 KD（动量） | 有 | 图表 › 指标库「随机指标 KD」：%K 长度、%K 平滑、%D 平滑 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 101 | Stochastic Momentum Index (SMI) | 随机动量指数（动量） | 没有 | 库有 smi | [#673] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 101 | Stochastic Momentum Index (SMI) | 随机动量指数（动量） | 有 | 图表 › 指标库「随机动量指数 SMI（含 EMA 线）」（id `smi`）：%K 长度 / %D 长度 / EMA 长度默认 10 / 3 / 3，画 SMI 与它的 EMA 两条线和 ±40、0 参考线，公式同页面（200 × emaEma(相对区间) / emaEma(高低区间)）。ATAS 取法（只画平滑后的一条，默认 10 / 10 / 15）的另一个在 `stochastic-momentum` | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 102 | Stochastic RSI (STOCH RSI) | 随机 RSI（动量） | 有 | 搬自 lightweight-charts-indicators（id `stoch-rsi`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 103 | Supertrend | 超级趋势（趋势/止损） | 有 | 搬自 lightweight-charts-indicators（id `supertrend`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 104 | Technical Ratings | 技术评级（汇总多个均线和振荡指标的买卖评级） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -278,18 +278,18 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | 207 | Visible Range Volume Profile (VRVP) | 可见范围成交量分布（跟着屏幕可见区间重算；没有 Histogram Box） | 有 | 图表 › 指标库「可见范围成交量分布」（volume-profile-visible）：行数/每行跳数、买卖/总量/Delta/笔数、价值区、宽度、左右、POC、VA 线、延长 | — | https://www.tradingview.com/support/solutions/43000703076-visible-range-volume-profile/ |
-| 208 | Fixed Range Volume Profile (FRVP) | 固定区间成交量分布（两个锚点；有 Extend Right（把锚点右侧的新K线也算进去）；也是一个画图工具，见 3.5） | 没有 | 有入口：绘图「区间轮廓与 TPO」画不了 | [#679] | https://www.tradingview.com/support/solutions/43000480324-fixed-range-volume-profile-indicator/ |
+| 208 | Fixed Range Volume Profile (FRVP) | 固定区间成交量分布（两个锚点；有 Extend Right（把锚点右侧的新K线也算进去）；也是一个画图工具，见 3.5） | 有 | 做成画图工具（TradingView 现在也是画图工具，见 3.61）：绘图栏「预测 · 成交量 · 区间 › 固定范围成交量分布」点两个锚点画；输入页行布局（行数 / 每行跳动点数）、行大小、成交量（涨跌 / 总量 / Delta）、价值区成交量（默认 70%）、向右延长；样式页 POC、VAH、VAL、动态 POC、动态价值区的线 | — | https://www.tradingview.com/support/solutions/43000480324-fixed-range-volume-profile-indicator/ |
 | 209 | Session Volume Profile (SVP) | 时段成交量分布（Sessions：All / Each (pre-market, market, post-market) / Pre-market / Market / Post-market（显示延长时段时才有）） | 部分 | 图表 › 指标库「按时段成交量分布」（UTC 日，可改起点）；缺 Sessions（盘前/盘中/盘后）选项，加密用不上 | [#830] | https://www.tradingview.com/blog/en/volume-profiles-new-and-improved-31068/ |
 | 210 | Session Volume Profile HD | 高精度时段成交量分布（POC/VAH/VAL 可延长） | 部分 | 行数固定，不随缩放变细；POC、价值区线可延长到右边 | [#830] | https://www.tradingview.com/support/solutions/43000557450-session-volume-profile-hd/ |
 | 211 | Periodic Volume Profile (PVP) | 周期成交量分布（Period：倍数加 Day / Week / Month） | 部分 | 「按时段成交量分布」时段可选 M1…6 小时、日、周、月；缺倍数（如 2 日） | [#830] | https://www.tradingview.com/support/solutions/43000703071-periodic-volume-profile/ |
-| 212 | Auto Anchored Volume Profile (AAVP) | 自动锚定成交量分布（Anchor：Highest High / Lowest Low / Highest Volume，在 Length 根内找锚点） | 没有 | — | [#679] | https://www.tradingview.com/support/solutions/43000703077-auto-anchored-volume-profile/ |
+| 212 | Auto Anchored Volume Profile (AAVP) | 自动锚定成交量分布（Anchor：Highest High / Lowest Low / Highest Volume，在 Length 根内找锚点） | 部分 | 图表 › 指标库「自动锚定成交量分布」（volume-profile-auto-anchored）：锚点 Auto / 最高价最高 / 最低价最低 / 成交量最大（最近 Length 根，默认 20）/ 日 / 周 / 月 / 季 / 年 / 十年 / 百年，行数 / 每行跳数、买卖 / 总量 / Delta / 笔数、价值区、POC、VA 线、动态 POC / 价值区；缺 Earnings / Dividends / Splits（要公司事件数据） | [#679] | https://www.tradingview.com/support/solutions/43000703077-auto-anchored-volume-profile/ |
 | 213 | Volume (Up/Down, Total, Delta) | 分布显示内容（Inputs 里的 Volume：每行显示总量 / 上涨与下跌量 / 差值） | 有 | 分布参数「量」：买卖、总量、Delta、笔数 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 214 | Row size / Rows layout | 行数/行高（用户自定行数） | 有 | 分布参数「行怎么分」：按行数 / 每行几个最小价位 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 215 | Value Area Volume | 价值区百分比（默认 70%，可调） | 有 | 分布参数「价值区（%）」，默认 70 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 216 | POC | 控制点（显示/隐藏） | 有 | 分布参数「画 POC 线」 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 217 | VAH / VAL | 价值区上沿/下沿线（所有成交量分布都有） | 有 | 分布参数「画价值区上下沿的线」 | — | https://www.tradingview.com/blog/en/volume-profiles-new-and-improved-31068/ |
-| 218 | Developing POC | 动态 POC（显示盘中 POC 的移动轨迹） | 没有 | 有入口：绘图「动态 POC」画不了 | [#679] | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
-| 219 | Developing VA | 动态价值区（显示盘中价值区的变化） | 没有 | — | [#679] | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
+| 218 | Developing POC | 动态 POC（显示盘中 POC 的移动轨迹） | 有 | 成交量分布三个指标（可见范围、按时段、自动锚定）的参数「画动态 POC」：每根收完时那一截的 POC 画成红色阶梯线，分布之间不连；固定范围 / 锚定成交量分布画图工具样式页「动态 POC」 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
+| 219 | Developing VA | 动态价值区（显示盘中价值区的变化） | 有 | 同上，参数「画动态价值区」：价值区上下沿两条蓝色阶梯线；画图工具样式页「动态价值区」 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 220 | Extend POC/VAH/VAL | 延长关键线（PVP、SVP、SVP HD 可延长到与最近K线相交） | 部分 | POC、价值区线能画到图的右边；不是延到与 K 线相交即止 | [#830] | https://www.tradingview.com/blog/en/volume-profiles-new-and-improved-31068/ |
 | 221 | Values | 数字标注（在柱子上标数值） | 没有 | — | [#830] | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
 | 222 | Width / Placement | 宽度与左右放置（Width 是占框的百分比；Placement 选左或右） | 有 | 分布参数「最长的行占框宽（%）」「画在 / 从哪边画」 | — | https://www.tradingview.com/support/solutions/43000502040-volume-profile/ |
@@ -552,8 +552,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 58 | Ghost feed | 幽灵行情（手画假设的未来K线） | 部分 | 绘图栏「预测 · 成交量 · 区间」组能画（逐点单击、双击结束）；还没有样式设置、磁吸、Shift 约束 | — | https://www.tradingview.com/support/solutions/43000748168-ghost-feed/ |
 | 59 | Sector | 扇区 | 部分 | 绘图栏「预测 · 成交量 · 区间 › 扇区」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000516995-sector-drawing-tool/ |
 | 60 | Anchored VWAP | 锚定 VWAP（点一下K线作锚；可设警报） | 部分 | 绘图栏「锚定 VWAP」能画：单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；Alt+W 同；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000669764-anchored-vwap-drawing-tool/ |
-| 61 | Fixed range volume profile | 固定区间成交量分布（两个锚点；回放模式下不可用） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 固定范围成交量分布」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000707985-fixed-range-volume-profile-drawing-tool/ |
-| 62 | Anchored volume profile | 锚定成交量分布（从锚点到最新K线） | 部分 | 绘图栏「预测 · 成交量 · 区间 › 锚定成交量分布」能画：按点数单击落点、预览、选中、拖锚点或整体移动、Delete 删、Esc 取消；还没有样式设置、存进工作区、磁吸、Shift 约束 | [#840] | https://www.tradingview.com/support/solutions/43000707989-anchored-volume-profile-drawing-tool/ |
+| 61 | Fixed range volume profile | 固定区间成交量分布（两个锚点；回放模式下不可用） | 有 | 绘图栏「预测 · 成交量 · 区间 › 固定范围成交量分布」：点两个锚点，两锚点之间的柱合成分布，从左锚点往右画横向柱与 POC 线；选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗输入页（行布局、行大小、成交量、价值区成交量、向右延长）与样式页（柱色、价值区色、POC / VAH / VAL / 动态 POC / 动态价值区的线、直方图框）；存进工作区 | — | https://www.tradingview.com/support/solutions/43000707985-fixed-range-volume-profile-drawing-tool/ |
+| 62 | Anchored volume profile | 锚定成交量分布（从锚点到最新K线） | 有 | 绘图栏「预测 · 成交量 · 区间 › 锚定成交量分布」：点一个锚点，从锚点到最新一根合成分布，默认从右边画；选中、拖锚点或整体移动、Delete 删、Esc 取消；设置窗输入页与样式页同固定范围（没有向右延长）；存进工作区 | — | https://www.tradingview.com/support/solutions/43000707989-anchored-volume-profile-drawing-tool/ |
 | 63 | Price range | 价格区间测量（可加文字） | 有 | 绘图栏「测量 › 价格范围」：两点落下后标出价差与百分比，可选中、拖锚点或整体移动、Delete 删、Esc 取消；样式设置另见 #840 | [#840] | https://www.tradingview.com/support/solutions/43000692906-how-to-add-text-to-range-tools/ |
 | 64 | Date range | 时间区间测量（可加文字） | 有 | 绘图栏「测量 › 日期范围」：两点落下后标出 K 线数与时长，可选中、拖锚点或整体移动、Delete 删、Esc 取消；样式设置另见 #840 | [#840] | https://www.tradingview.com/support/solutions/43000692906-how-to-add-text-to-range-tools/ |
 | 65 | Date and price range | 时间与价格区间测量 | 有 | 绘图栏「测量 › 测量」：两点落下后标出价差、百分比、K 线数与时长，可选中、拖锚点或整体移动、Delete 删、Esc 取消；按住 Shift 点图表也能临时测（见 3.101）；样式设置另见 #840 | [#687] | https://www.tradingview.com/support/solutions/43000516996-date-and-price-range-drawing-tools/ |
@@ -884,7 +884,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 15 | Seasonals | 季节性视图（把多年走势叠在一起看） | 没有 | — | [#910] | https://www.tradingview.com/support/solutions/43000745201/ |
 | 16 | Technical indicators rating | 技术评级视图 | 没有 | — | [#910] | https://www.tradingview.com/support/solutions/43000614331/ |
 | 17 | Fundamental Graphs | 基本面图表（100+ 财务指标多品种对比（独立产品，图表外）） | 没有 | 建议不做：图表外的独立产品，要基本面数据 | [#171] | https://www.tradingview.com/features/ |
-| 18 | Pine Editor | Pine 编辑器（只记存在） | 没有 | 有入口：指标库「构建」→「脚本编辑器」未实装；建议不做 Pine 本身（自定义脚本另行设计） | [#931] | https://www.tradingview.com/support/solutions/43000763320/ |
+| 18 | Pine Editor | Pine 编辑器（只记存在） | 没有 | 有脚本运行时（0036，AssemblyScript）与「我的脚本」，编辑器是未实装卡；不做 Pine 本身 | [#939] | https://www.tradingview.com/support/solutions/43000763320/ |
 | 19 | Strategy Tester | 策略回测面板（在历史数据上测策略，图上标交易） | 没有 | — | [#637] | https://www.tradingview.com/features/ |
 | 20 | Multi-timeframe analysis | 多周期分析（指标 Timeframe 输入、Multi-Time Period Charts 指标） | 没有 | 指标没有 Timeframe 输入；可开几张不同周期的图并排 | [#858] | https://www.tradingview.com/support/solutions/43000591555-leveraging-multi-timeframe-analysis/ |
 | 21 | Dark / light theme | 深色/浅色主题（可在命令搜索里切换；库：内置深浅两套） | 没有 | 只有深色主题 | [#875] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |
@@ -904,7 +904,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 1 | Crypto coins / CEX screener | 加密币与中心化交易所筛选器 | 部分 | 目录「研究 › 筛选器」：币安现货与 U 本位永续（USDT 计价）的 24 小时行情，字段有最新价、涨跌、最高最低、成交额、资金费率；没有市值、技术指标与评级列，OKX 还没接 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 2 | Stock / ETF / Bond screener | 股票、ETF、债券筛选器（含基本面字段） | 等后端 | 要基本面与全市场快照（A 股见 #462） | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 3 | DEX screener | 链上交易所筛选器 | 等后端 | 要链上数据 | #173 | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
-| 4 | Pine Screener | 用自定义脚本指标筛选 | 没有 | 没有脚本运行时 | [#931] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
+| 4 | Pine Screener | 用自定义脚本指标筛选 | 没有 | 有脚本运行时（0036），没有拿脚本筛选多品种；建议不做（先做单图上的脚本） | [#171] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 5 | Screens menu | 筛选方案：保存、复制、重命名、最近 5 个、预设方案 | 部分 | 工具条左边的方案菜单：保存、另存为、重命名、复制、删除、四个预设方案，方案跟账户走；没有「最近 5 个」 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 6 | Filter panel | 顶部筛选条：常用方案、加筛选条件、手动阈值、重置 | 有 | 筛选条：条件是一枚枚标签（字段 + 比较 + 阈值），点开改、× 删，「重置」清空；常用方案在方案菜单的「预设方案」里 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
 | 7 | Column sets | 列组合、加列、移列、按列排序 | 有 | 工具条「列」：概览、表现、全部列三组预设和逐列显隐；列的顺序与宽度在设置里调，点表头排序；列与排序随方案存 | [#705] | https://www.tradingview.com/support/solutions/43000718885-tradingview-screeners-walkthrough/ |
@@ -1121,6 +1121,6 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 [#921]: https://github.com/XartLab/KatanaConsole/issues/921
 [#922]: https://github.com/XartLab/KatanaConsole/issues/922
 [#930]: https://github.com/XartLab/KatanaConsole/issues/930
-[#931]: https://github.com/XartLab/KatanaConsole/issues/931
 [#932]: https://github.com/XartLab/KatanaConsole/issues/932
 [#936]: https://github.com/XartLab/KatanaConsole/issues/936
+[#939]: https://github.com/XartLab/KatanaConsole/issues/939
