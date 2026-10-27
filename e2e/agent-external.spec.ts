@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { emptyWorkspaceState, serializeWorkspaceState } from '../src/workspace/model'
+import { openApp } from './enter-app'
 
 // 读过外部内容，改动一律先问（#713）在完整界面里：Agent 的「改面板」「改自选」都设成「允许」，它读了新闻，
 // 再加面板 → 不是直接加进存档，而是试穿，试穿条写着「读过外部内容：新闻」；改自选 → 进待确认，卡片上写同一句。
@@ -44,7 +45,7 @@ const savedKinds = (page: Page) =>
 
 async function open(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/')
+  await openApp(page)
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
 }
 

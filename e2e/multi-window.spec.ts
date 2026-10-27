@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
+import { enterApp } from './enter-app'
 import { emptyWorkspaceState, serializeWorkspaceState } from '../src/workspace/model'
 
 // 多窗口第 1 步（#399，决策记录 0028）：一个窗口看一个工作区，窗口之间不互相覆盖，联动跨窗口。
@@ -49,6 +50,8 @@ async function openWindow(context: BrowserContext, url = '/', { deaf = false } =
   page.on('pageerror', (error) => pageErrors.push(error.message))
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(url)
+  // 根路径先是开屏页：进最近没被别的窗口占着的工作区。
+  if (url === '/') await enterApp(page)
   await page.bringToFront()
   // 界面（或「已在另一个窗口打开」）出来以后才算开好：工作区的锁在这之前已经拿过了（或被拦下了）。
   await expect(page.getByRole('button', { name: '打开菜单' }).or(page.getByRole('alert'))).toBeVisible()

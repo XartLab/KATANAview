@@ -4,6 +4,7 @@ import { a11yProblems } from './a11y'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, PAGE_ORIGIN, SERVICE_URL } from './local-service-support'
 import { FIXED_TIME, SIM1, openPanel } from './support'
+import { openApp } from './enter-app'
 
 // 主要场景的无障碍回归（#475，审计 #470）：走完整界面，连上测试车道的模拟行情，在每个场景里对整页跑 axe（e2e/a11y.ts）。
 // 新违规让用例失败；#470 里还没修的已知项列在 e2e/a11y.ts 的 KNOWN，每条写票号。没有截图，只断言 axe 的结果。
@@ -29,7 +30,7 @@ async function openWorkspace(page: Page) {
     })
   }, lane.endpoint)
   await page.clock.setFixedTime(FIXED_TIME)
-  await page.goto('/')
+  await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
   await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
   // 图表画上了数据再扫。

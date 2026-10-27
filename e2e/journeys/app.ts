@@ -5,6 +5,7 @@ import { expect, test as base, type Page } from '@playwright/test'
 import { laneClient, type Lane } from '../lanes'
 import { APP_ORIGIN, SERVICE_URL } from '../local-service-support'
 import { FIXED_TIME } from '../support'
+import { openApp } from '../enter-app'
 
 const lanes = laneClient(SERVICE_URL, process.env.KATANA_TEST_ADMIN_TOKEN ?? '')
 
@@ -75,7 +76,7 @@ export async function addPanelBelowAccounts(page: Page, name: string) {
 
 /** 打开应用，用首屏的「连接模拟行情」连上，等到图表认出品种。 */
 export async function openAndConnect(page: Page) {
-  await page.goto('/')
+  await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
   await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
 }
