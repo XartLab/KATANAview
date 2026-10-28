@@ -10,6 +10,7 @@ import {
   timeWeight,
 } from './time-ticks'
 import { DATE_FORMAT_IDS, DEFAULT_TIME_FORMAT } from './types'
+import { zonedParts } from './zone'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 
@@ -20,6 +21,71 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
     expect(w('2026-09-30T23:00', '2026-10-01T00:00')).toBeGreaterThan(w('2026-10-05T23:00', '2026-10-06T00:00'))
     expect(w('2026-10-05T23:00', '2026-10-06T00:00')).toBeGreaterThan(w('2026-10-06T11:00', '2026-10-06T12:00'))
     expect(w('2026-10-06T11:00', '2026-10-06T12:00')).toBeGreaterThan(w('2026-10-06T12:05', '2026-10-06T12:10'))
+  })
+
+  // 参照：逐项比年月日时分的写法（拆成整数除法之前的实现）。分值取 timeWeight 的实际输出对照，所以只在这里列出规则：
+  // 年不同 > 月不同 > 日不同 > 小时不同（0/12 点、6 的倍数、3 的倍数、其余）> 分钟不同（30、15、5 的倍数、其余）> 秒。
+  const reference = (previous: number | null, time: number, zone: string) => {
+    const now = zonedParts(time, zone)
+    const before = zonedParts(previous ?? time - 1, zone)
+    if (now.year !== before.year) return 'year'
+    if (now.month !== before.month) return 'month'
+    if (now.day !== before.day) return 'day'
+    if (now.hour !== before.hour)
+      return `hour${now.hour % 12 === 0 ? 12 : now.hour % 6 === 0 ? 6 : now.hour % 3 === 0 ? 3 : 1}`
+    if (now.minute !== before.minute)
+      return `minute${now.minute % 30 === 0 ? 30 : now.minute % 15 === 0 ? 15 : now.minute % 5 === 0 ? 5 : 1}`
+    return 'second'
+  }
+  const NAMES: Record<number, string> = {
+    70: 'year',
+    60: 'month',
+    50: 'day',
+    36: 'hour12',
+    34: 'hour6',
+    32: 'hour3',
+    30: 'hour1',
+    26: 'minute30',
+    24: 'minute15',
+    22: 'minute5',
+    20: 'minute1',
+    10: 'second',
+  }
+
+  it('跟逐项比年月日时分的写法分级一致：各时区、跨年跨月跨夏令时、1 秒到 1 小时的周期', () => {
+    for (const zone of ['utc', 'Asia/Shanghai', 'America/New_York', 'Pacific/Kiritimati', 'local']) {
+      for (const [start, step] of [
+        [utc('2025-12-31T22:00'), 1000],
+        [utc('2026-03-07T00:00'), 60_000],
+        [utc('2026-03-08T05:00'), 5 * 60_000],
+        [utc('2026-11-01T03:00'), 60_000],
+        [utc('2026-02-27T00:00'), 3_600_000],
+        [utc('1969-12-31T22:00'), 60_000],
+      ]) {
+        const times = Array.from({ length: 3000 }, (_, i) => start + i * step)
+        const marks = new TimeMarks()
+        marks.sync(
+          times.map((time) => ({ time })),
+          zone,
+        )
+        for (let i = 0; i < times.length; i++) {
+          const expected = reference(i > 0 ? times[i - 1] : null, times[i], zone)
+          expect(NAMES[timeWeight(i > 0 ? times[i - 1] : null, times[i], zone)]).toBe(expected)
+        }
+        // TimeMarks 一路带着上一根的墙上时间算：整段一次算与分两段（后一段是末尾新增）算，挑出的刻度要一样。
+        const chunked = new TimeMarks()
+        chunked.sync(
+          times.slice(0, 1700).map((time) => ({ time })),
+          zone,
+        )
+        chunked.sync(
+          times.map((time) => ({ time })),
+          zone,
+        )
+        expect(chunked.ticks(0, times.length - 1, 7)).toEqual(marks.ticks(0, times.length - 1, 7))
+        expect(marks.ticks(0, times.length - 1, 7).length).toBeGreaterThan(10)
+      }
+    }
   })
 
   const marksOf = (times: number[]) => {

@@ -4,7 +4,7 @@
 
 import { DEFAULT_TIME_FORMAT, type DateFormat, type HourFormat, type TimeFormat } from './types'
 import { isDayBars } from './session'
-import { zonedParts, type TimeZoneMode } from './zone'
+import { zonedParts, zoneOffsetMs, type TimeZoneMode } from './zone'
 
 export type { TimeZoneMode }
 
@@ -25,27 +25,45 @@ const enum Weight {
   Year = 70,
 }
 
-/** 当前这根相对上一根跨过的最高时间边界。 */
-export function timeWeight(previous: number | null, time: number, zone: TimeZoneMode): number {
-  const now = parts(time, zone)
-  // 不知道上一根时，拿「前一毫秒」比：整点开盘的算整点，零点开盘的算跨日。
-  const before = parts(previous ?? time - 1, zone)
-  if (now.year !== before.year) return Weight.Year
-  if (now.month !== before.month) return Weight.Month
-  if (now.day !== before.day) return Weight.Day
-  if (now.hour !== before.hour) {
-    if (now.hour % 12 === 0) return Weight.Hour12
-    if (now.hour % 6 === 0) return Weight.Hour6
-    if (now.hour % 3 === 0) return Weight.Hour3
+const MINUTE_MS = 60_000
+const HOUR_MS = 60 * MINUTE_MS
+const DAY_MS = 24 * HOUR_MS
+
+/** 墙上时间（时刻加上时区偏移，当 UTC 数用）：同一天、同一小时这类比较用整数除法，不必每根都拆成年月日时分秒。 */
+const wallTime = (time: number, zone: TimeZoneMode) => time + zoneOffsetMs(time, zone)
+
+/** 两个墙上时间之间跨过的最高时间边界；跟逐项比年月日时分的结果一致，只在跨日时才拆年月日。 */
+function weightBetween(before: number, now: number): number {
+  if (Math.floor(now / DAY_MS) !== Math.floor(before / DAY_MS)) {
+    const a = new Date(now)
+    const b = new Date(before)
+    if (a.getUTCFullYear() !== b.getUTCFullYear()) return Weight.Year
+    if (a.getUTCMonth() !== b.getUTCMonth()) return Weight.Month
+    return Weight.Day
+  }
+  const hours = Math.floor(now / HOUR_MS)
+  if (hours !== Math.floor(before / HOUR_MS)) {
+    const hour = ((hours % 24) + 24) % 24
+    if (hour % 12 === 0) return Weight.Hour12
+    if (hour % 6 === 0) return Weight.Hour6
+    if (hour % 3 === 0) return Weight.Hour3
     return Weight.Hour
   }
-  if (now.minute !== before.minute) {
-    if (now.minute % 30 === 0) return Weight.Minute30
-    if (now.minute % 15 === 0) return Weight.Minute15
-    if (now.minute % 5 === 0) return Weight.Minute5
+  const minutes = Math.floor(now / MINUTE_MS)
+  if (minutes !== Math.floor(before / MINUTE_MS)) {
+    const minute = ((minutes % 60) + 60) % 60
+    if (minute % 30 === 0) return Weight.Minute30
+    if (minute % 15 === 0) return Weight.Minute15
+    if (minute % 5 === 0) return Weight.Minute5
     return Weight.Minute
   }
   return Weight.Second
+}
+
+/** 当前这根相对上一根跨过的最高时间边界。 */
+export function timeWeight(previous: number | null, time: number, zone: TimeZoneMode): number {
+  // 不知道上一根时，拿「前一毫秒」比：整点开盘的算整点，零点开盘的算跨日。
+  return weightBetween(wallTime(previous ?? time - 1, zone), wallTime(time, zone))
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -100,9 +118,14 @@ export class TimeMarks {
     }
     const weights = new Uint8Array(bars.length)
     if (appended) weights.set(this.weights)
+    // 每根的墙上时间只算一次，下一根拿它当「上一根」。
+    let before = from > 0 ? wallTime(bars[from - 1].time, zone) : 0
     for (let index = from; index < bars.length; index++) {
-      weights[index] = timeWeight(index > 0 ? bars[index - 1].time : null, bars[index].time, zone)
-      this.times.push(bars[index].time)
+      const { time } = bars[index]
+      const now = wallTime(time, zone)
+      weights[index] = index > 0 ? weightBetween(before, now) : timeWeight(null, time, zone)
+      before = now
+      this.times.push(time)
     }
     this.weights = weights
     this.picked = null
