@@ -5,6 +5,11 @@
 //   --profile-only 只录 profile，不跑指标轮次。
 //   --shot=目录 量完以后给每档截一张图，核对布局与可见根数。
 //   --profile  每档另跑一轮录 CPU profile（CDP Profiler，1 ms 采样），按函数自耗时排序；profile 的轮次不进指标表（采样本身有开销）。
+//   --calls    每档另跑一轮数函数被调了几次（CDP 精确覆盖率 callCount，每秒几次）；覆盖率会拖慢执行，只看次数，不看这一轮的耗时。
+//   --trace    每档另跑一轮录 Chrome 时间线（devtools.timeline），按事件类型算主线程每秒花几毫秒（样式重算、布局、绘制、GC，以及脚本里同步触发的布局）；
+//              CPU profile 里的 (program) 就是这些没有 JS 的原生时间。
+//   --profile-only 同时跳过指标轮次，--profile、--calls 可以一起开（各自一轮）。
+//   BENCH_NODE_ENV=production 让开发服务器用 React 的生产版（作数的数字都要开）；不开就是开发版，只能拿来对照。
 // 端口：BENCH_PORT 起连续三个——本机服务 +1、应用开发服务器 +2（+0 留着不用，跟 e2e 的 E2E_PORT 约定对齐）。被占就换一组。
 // 起的进程各占一个进程组，结束时只杀自己起的。结果写到 scripts/bench/results/<日期>-<名字>.json。
 // 量法（照 #1411、#1412、#1414）：
@@ -40,6 +45,8 @@ const warmup = Number(args.warmup ?? 6)
 const rounds = Number(args.rounds ?? 1)
 const label = args.label ?? 'run'
 const profile = args.profile === 'true'
+const calls = args.calls === 'true'
+const trace = args.trace === 'true'
 const base = Number(process.env.BENCH_PORT ?? 5440)
 const servicePort = base + 1
 const appPort = base + 2
@@ -88,14 +95,19 @@ const stop = () => {
 process.on('exit', stop)
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1))
 
-start('pnpm', ['dev:service'], {
-  KATANA_SERVICE_PORT: String(servicePort),
-  KATANA_SERVICE_ORIGINS: `http://127.0.0.1:${appPort}`,
-  KATANA_SERVICE_HANDOFF: handoff,
-  KATANA_BINANCE: 'off',
-  KATANA_ASHARE: 'off',
-  KATANA_MACRO: 'off',
-}, openSync(serviceLog, 'a'))
+start(
+  'pnpm',
+  ['dev:service'],
+  {
+    KATANA_SERVICE_PORT: String(servicePort),
+    KATANA_SERVICE_ORIGINS: `http://127.0.0.1:${appPort}`,
+    KATANA_SERVICE_HANDOFF: handoff,
+    KATANA_BINANCE: 'off',
+    KATANA_ASHARE: 'off',
+    KATANA_MACRO: 'off',
+  },
+  openSync(serviceLog, 'a'),
+)
 // BENCH_NODE_ENV=production：开发服务器用 React 的生产版与生产的 JSX（开发版每个元素都带校验与组件栈，profile 里会盖过真正的开销）。
 // 源码仍是未打包、未压缩的模块，所以仍不等于打包产物；打包产物连不上本机服务（见 testing.md），量不了。
 start('pnpm', ['exec', 'vp', 'dev', '--host', '127.0.0.1', '--port', String(appPort), '--strictPort'], {
@@ -150,7 +162,9 @@ function installCollector() {
   window.WebSocket = class extends NativeWebSocket {
     constructor(...args) {
       super(...args)
-      this.addEventListener('close', (event) => closes.push({ code: event.code, reason: event.reason, at: performance.now() }))
+      this.addEventListener('close', (event) =>
+        closes.push({ code: event.code, reason: event.reason, at: performance.now() }),
+      )
     }
   }
   window.__bench = {
@@ -177,6 +191,108 @@ async function waitLoad() {
   if (loadavg()[0] > maxLoad) console.warn(`负载 ${loadavg()[0].toFixed(2)} 一直高于 ${maxLoad}，数字不能比`)
 }
 
+/** 总耗时（含子调用）按函数合并，同一个函数在调用链上重复出现只算最外层那次（递归不重复计）。 */
+function totalTimes(cpu) {
+  const byId = new Map(cpu.nodes.map((node) => [node.id, node]))
+  const self = new Map()
+  cpu.samples.forEach((id, index) => self.set(id, (self.get(id) ?? 0) + (cpu.timeDeltas[index] ?? 0)))
+  const keyOf = ({ callFrame }) =>
+    `${callFrame.functionName || '(anonymous)'}\t${callFrame.url.replace(/^https?:\/\/[^/]+/, '')}\t${callFrame.lineNumber + 1}`
+  const out = new Map()
+  const walk = (node, active) => {
+    const key = keyOf(node)
+    const outer = !active.has(key)
+    if (outer) active.add(key)
+    let total = (self.get(node.id) ?? 0) / 1000
+    for (const child of node.children ?? []) total += walk(byId.get(child), active)
+    if (outer) {
+      active.delete(key)
+      out.set(key, (out.get(key) ?? 0) + total)
+    }
+    return total
+  }
+  walk(cpu.nodes[0], new Set())
+  return out
+}
+
+/** 精确覆盖率的次数换成跟 profile 同样的 key（函数名 + 文件 + 转换后行号）。 */
+async function callCounts(cdp, coverage) {
+  await cdp.send('Debugger.enable')
+  const out = new Map()
+  const snippets = new Map()
+  for (const script of coverage) {
+    const url = script.url.replace(/^https?:\/\/[^/]+/, '')
+    if (!url) continue
+    const wanted = script.functions.filter((fn) => fn.ranges[0].count >= 20)
+    if (!wanted.length) continue
+    const { scriptSource } = await cdp.send('Debugger.getScriptSource', { scriptId: script.scriptId })
+    for (const fn of wanted) {
+      const line = scriptSource.slice(0, fn.ranges[0].startOffset).split('\n').length
+      const key = `${fn.functionName || '(anonymous)'}\t${url}\t${line}`
+      out.set(key, (out.get(key) ?? 0) + fn.ranges[0].count)
+      // 转换后的行号跟源码行号对不上（类型、导入被剥掉），留一段转换后的源码好认。
+      if (/^\/(src|packages)\//.test(url))
+        snippets.set(key, scriptSource.slice(fn.ranges[0].startOffset).split('\n')[0].trim().slice(0, 100))
+    }
+  }
+  return { counts: out, snippets }
+}
+
+/**
+ * 时间线事件按名字算主线程自耗时（扣掉子事件）；样式重算与布局若落在脚本调用里面（祖先里有 FunctionCall / EvaluateScript / 定时器 / 回调），
+ * 另记为「同步触发」：脚本读了 offsetWidth 之类，浏览器被迫立刻算。
+ */
+function traceSummary(buffer, seconds) {
+  const { traceEvents } = JSON.parse(buffer.toString())
+  const mainThreads = new Set(
+    traceEvents
+      .filter((e) => e.name === 'thread_name' && e.args?.name === 'CrRendererMain')
+      .map((e) => `${e.pid}:${e.tid}`),
+  )
+  const events = traceEvents
+    .filter((e) => e.ph === 'X' && mainThreads.has(`${e.pid}:${e.tid}`))
+    .sort((a, b) => a.ts - b.ts || b.dur - a.dur)
+  const self = new Map()
+  const forced = new Map()
+  const SCRIPT = new Set([
+    'FunctionCall',
+    'EvaluateScript',
+    'v8.callFunction',
+    'TimerFire',
+    'FireAnimationFrame',
+    'V8.Execute',
+  ])
+  const stack = []
+  const add = (map, name, us) => map.set(name, (map.get(name) ?? 0) + us)
+  for (const event of events) {
+    while (stack.length && stack[stack.length - 1].end <= event.ts) stack.pop()
+    const parent = stack[stack.length - 1]
+    if (parent) parent.child += event.dur
+    const node = {
+      name: event.name,
+      end: event.ts + event.dur,
+      child: 0,
+      inScript: Boolean(parent?.inScript) || SCRIPT.has(event.name),
+    }
+    stack.push(node)
+    event.node = node
+  }
+  for (const event of events) {
+    const own = event.dur - event.node.child
+    add(self, event.name, own)
+    if (event.node.inScript && (event.name === 'Layout' || event.name === 'UpdateLayoutTree'))
+      add(forced, event.name, own)
+  }
+  const perSecond = (map) =>
+    Object.fromEntries(
+      [...map]
+        .filter(([, us]) => us / 1000 / seconds >= 0.5)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, us]) => [name, +(us / 1000 / seconds).toFixed(1)]),
+    )
+  return { selfMsPerSecond: perSecond(self), forcedMsPerSecond: perSecond(forced) }
+}
+
 /** 自耗时按函数合并：key 是 函数名 + 文件 + 行号（开发服务器里的转换后行号）。 */
 function selfTimes(cpu) {
   const byId = new Map(cpu.nodes.map((node) => [node.id, node]))
@@ -191,7 +307,7 @@ function selfTimes(cpu) {
   return out
 }
 
-async function run(browser, scenario, dpr, withProfile) {
+async function run(browser, scenario, dpr, withProfile, withCalls = false, withTrace = false) {
   await waitLoad()
   const loadBefore = loadavg()[0]
   const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: dpr })
@@ -237,11 +353,13 @@ async function run(browser, scenario, dpr, withProfile) {
       const made = katana.setWorkspace({ layout })
       if (!made.ok) return { error: made }
       const failures = []
-      const check = (result, what) => result.ok === true && result.status === undefined ? 0 : failures.push([what, result])
+      const check = (result, what) =>
+        result.ok === true && result.status === undefined ? 0 : failures.push([what, result])
       made.ids.forEach((id, index) => {
         check(katana.exec(id, { type: 'set', key: 'barType', value: 'time' }), 'barType')
         check(katana.exec(id, { type: 'set', key: 'timeframe', value: 'M1' }), 'timeframe')
-        if (index < footprint) check(katana.exec(id, { type: 'set', key: 'chartType', value: 'footprint' }), 'footprint')
+        if (index < footprint)
+          check(katana.exec(id, { type: 'set', key: 'chartType', value: 'footprint' }), 'footprint')
       })
       // 等数据到，再把每张图摆到最近 visible 分钟（1 分钟周期 = visible 根）。
       await new Promise((resolve) => setTimeout(resolve, 4000))
@@ -267,17 +385,37 @@ async function run(browser, scenario, dpr, withProfile) {
   const panelText = () =>
     page.evaluate(() => [...document.querySelectorAll('.kc-panel')].map((panel) => panel.textContent ?? ''))
   const textBefore = await panelText()
+  // 页面结构：节点数、画布数、各自带合成层提示（will-change / transform 非默认）的元素数，解释合成层级的原生开销随面板数怎么长。
+  const dom = await page.evaluate(() => {
+    const all = [...document.querySelectorAll('*')]
+    const style = (el) => getComputedStyle(el)
+    return {
+      nodes: all.length,
+      canvases: document.querySelectorAll('canvas').length,
+      willChange: all.filter((el) => style(el).willChange !== 'auto').length,
+      transformed: all.filter((el) => style(el).transform !== 'none').length,
+    }
+  })
   if (withProfile) {
     await cdp.send('Profiler.enable')
     await cdp.send('Profiler.setSamplingInterval', { interval: 1000 })
     await cdp.send('Profiler.start')
   }
+  if (withCalls) {
+    await cdp.send('Profiler.enable')
+    await cdp.send('Profiler.startPreciseCoverage', { callCount: true, detailed: false })
+  }
+  if (withTrace) await browser.startTracing(page, { categories: ['devtools.timeline'] })
   const before = await cdpMetrics(cdp)
   await page.evaluate(() => window.__bench.begin())
   const t0 = Date.now()
   let heapPeak = before.heap
   // 行情链路断了（页面主线程被占满，心跳超时）就不是在量「实时刷新」：每 5 秒看一次顶栏的连接状态，记下断开的时刻。
-  const linkUp = () => page.getByText('已连接本机服务').isVisible({ timeout: 20_000 }).catch(() => false)
+  const linkUp = () =>
+    page
+      .getByText('已连接本机服务')
+      .isVisible({ timeout: 20_000 })
+      .catch(() => false)
   let droppedAt = null
   let linkText = ''
   while (Date.now() - t0 < seconds * 1000) {
@@ -295,6 +433,9 @@ async function run(browser, scenario, dpr, withProfile) {
   const textAfter = await panelText()
   const wsCloses = await page.evaluate(() => window.__bench.closes)
   const cpu = withProfile ? (await cdp.send('Profiler.stop')).profile : null
+  const traced = withTrace ? traceSummary(await browser.stopTracing(), elapsed) : null
+  const coverage = withCalls ? (await cdp.send('Profiler.takePreciseCoverage')).result : null
+  const callTable = coverage ? await callCounts(cdp, coverage) : null
   const panelsText = textBefore.length
   const changed = textAfter.filter((text, index) => text !== textBefore[index]).length
   const loadAfter = loadavg()[0]
@@ -309,6 +450,7 @@ async function run(browser, scenario, dpr, withProfile) {
     loadBefore,
     loadAfter,
     errors: errors.slice(0, 5),
+    dom,
     frames: frames.length,
     p50: percentile(frames, 0.5),
     p95: percentile(frames, 0.95),
@@ -328,12 +470,24 @@ async function run(browser, scenario, dpr, withProfile) {
     linkText,
     linkUpAtEnd,
     wsCloses,
-    ...(cpu ? { profile: Object.fromEntries(selfTimes(cpu)), profileMs: (cpu.endTime - cpu.startTime) / 1000 } : {}),
+    ...(cpu
+      ? {
+          profile: Object.fromEntries(selfTimes(cpu)),
+          profileTotal: Object.fromEntries(totalTimes(cpu)),
+          profileMs: (cpu.endTime - cpu.startTime) / 1000,
+        }
+      : {}),
+    ...(traced ? { trace: traced } : {}),
+    ...(callTable
+      ? { calls: Object.fromEntries(callTable.counts), snippets: Object.fromEntries(callTable.snippets) }
+      : {}),
   }
 }
 
 const results = []
 const profiles = []
+const callRuns = []
+const traceRuns = []
 try {
   const browser = await chromium.launch()
   for (let round = 0; round < (args['profile-only'] ? 0 : rounds); round++)
@@ -350,7 +504,27 @@ try {
       for (const scenario of scenarios) {
         const result = await run(browser, scenario, dpr, true)
         profiles.push(result)
-        console.log(`profile ${scenario.token} dpr${dpr}：${result.profileMs.toFixed(0)} ms，负载 ${result.loadBefore.toFixed(2)}→${result.loadAfter.toFixed(2)}`)
+        console.log(
+          `profile ${scenario.token} dpr${dpr}：${result.profileMs.toFixed(0)} ms，负载 ${result.loadBefore.toFixed(2)}→${result.loadAfter.toFixed(2)}`,
+        )
+      }
+  if (calls)
+    for (const dpr of dprs)
+      for (const scenario of scenarios) {
+        const result = await run(browser, scenario, dpr, false, true)
+        callRuns.push(result)
+        console.log(
+          `calls ${scenario.token} dpr${dpr}：负载 ${result.loadBefore.toFixed(2)}→${result.loadAfter.toFixed(2)}`,
+        )
+      }
+  if (trace)
+    for (const dpr of dprs)
+      for (const scenario of scenarios) {
+        const result = await run(browser, scenario, dpr, false, false, true)
+        traceRuns.push(result)
+        console.log(
+          `trace ${scenario.token} dpr${dpr}：${JSON.stringify(result.trace.selfMsPerSecond)} 同步触发 ${JSON.stringify(result.trace.forcedMsPerSecond)}`,
+        )
       }
   await browser.close()
 
@@ -388,14 +562,19 @@ try {
         const row = { 函数: key }
         for (const s of scenarios) {
           const p = at(s.token)
-          row[`${s.token} ms/s`] = p ? +(((p.profile[key] ?? 0) / p.seconds)).toFixed(1) : 0
+          row[`${s.token} ms/s`] = p ? +((p.profile[key] ?? 0) / p.seconds).toFixed(1) : 0
         }
         return row
       })
       const big = scenarios[scenarios.length - 1].token
       const growth = (row) => row[`${big} ms/s`] - (row[`${scenarios[0].token} ms/s`] ?? 0)
       console.log(`\nprofile DPR ${dpr}：自耗时（ms/秒）涨得最快的函数`)
-      console.table(rows.filter((row) => !row.函数.startsWith('(')).sort((a, b) => growth(b) - growth(a)).slice(0, 25))
+      console.table(
+        rows
+          .filter((row) => !row.函数.startsWith('('))
+          .sort((a, b) => growth(b) - growth(a))
+          .slice(0, 25),
+      )
     }
   }
 
@@ -403,13 +582,39 @@ try {
   mkdirSync(dir, { recursive: true })
   const slim = (p) => {
     if (!p.profile) return p
-    const top = Object.entries(p.profile).sort((a, b) => b[1] - a[1]).slice(0, 300)
-    return { ...p, profile: Object.fromEntries(top) }
+    const top = Object.entries(p.profile)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 300)
+    const topTotal = Object.entries(p.profileTotal)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 400)
+    return { ...p, profile: Object.fromEntries(top), profileTotal: Object.fromEntries(topTotal) }
   }
+  const slimCalls = (r) => ({
+    ...r,
+    calls: Object.fromEntries(
+      Object.entries(r.calls)
+        .sort((a, b) => b[1] - a[1])
+        .filter(([key], index) => index < 600 || key in r.snippets),
+    ),
+  })
   const file = join(dir, `${new Date().toISOString().slice(0, 10)}-${label}.json`)
   writeFileSync(
     file,
-    JSON.stringify({ args, visibleBars: VISIBLE_BARS, symbols: SYMBOLS, results, profiles: profiles.map(slim), table }, null, 1),
+    JSON.stringify(
+      {
+        args,
+        visibleBars: VISIBLE_BARS,
+        symbols: SYMBOLS,
+        results,
+        profiles: profiles.map(slim),
+        callRuns: callRuns.map(slimCalls),
+        traceRuns,
+        table,
+      },
+      null,
+      1,
+    ),
   )
   console.log(`结果写到 ${file}\n本机服务的日志：${serviceLog}`)
 } finally {
