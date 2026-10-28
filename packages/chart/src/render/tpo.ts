@@ -49,7 +49,7 @@ type Memo = { key: string; first: Bar | undefined; length: number; last: Bar | u
 // 以前每来一笔整段数据重算，10 万根时每笔 20 ms）。
 const memo = new WeakMap<readonly Bar[], Memo>()
 
-function profilesOf(frame: Frame, tick: number, group: number): TpoProfile[] {
+export function profilesOf(frame: Frame, tick: number, group: number): TpoProfile[] {
   const { tpo, intervalMs } = frame.options
   const key = JSON.stringify([tick, group, tpo, intervalMs])
   const kept = memo.get(frame.bars)

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 import * as tpoModel from '../model/tpo'
 import { PriceScale } from '../model/price-scale'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type TpoOptions } from '../model/types'
 import type { Frame } from './frame'
-import { drawTpo, tpoColor } from './tpo'
+import { drawTpo, profilesOf, tpoColor } from './tpo'
 
 type Call = { op: string; args: unknown[]; fill?: unknown }
 function recorder() {
@@ -23,11 +23,6 @@ function recorder() {
   }) as unknown as CanvasRenderingContext2D
   return { ctx, calls }
 }
-
-vi.mock('../model/tpo', async (original) => {
-  const actual = await original<typeof import('../model/tpo')>()
-  return { ...actual, tpoProfiles: vi.fn(actual.tpoProfiles) }
-})
 
 const DAY = Date.UTC(2026, 9, 8)
 const MIN = 60_000
@@ -160,33 +155,33 @@ describe('TPO 的画法', () => {
     const live: Bar[] = []
     for (let d = 0; d < 5; d++)
       for (let k = 0; k < 3; k++) live.push({ ...bar(k * 30, 99 + d, 103 + d + k), time: DAY + d * day + k * 30 * MIN })
-    const spy = vi.mocked(tpoModel.tpoProfiles)
     const letters = (f: Frame) => {
       const { ctx, calls } = recorder()
       drawTpo(ctx, f, { from: 0, to: f.bars.length - 1 })
       return calls.filter((call) => call.op === 'fillText').map((call) => [call.args[0], call.args[1], call.args[2]])
     }
-    const starts = () => spy.mock.calls.map((call) => call[5] ?? 0)
     const sized = (data: Bar[]) => ({ ...frame({}, data), bars: data })
-    letters(sized(live))
-    spy.mockClear()
-    // 改最后一根（原地）
+    const before = profilesOf(sized(live), 1, 1)
+    expect(before.length).toBe(5)
+    // 改最后一根（原地）：前四个时段还是原来那几个对象，最后一个是新算的
     live[14] = { ...live[14], high: 110 }
-    const edited = letters(sized(live))
-    expect(starts()).toEqual([12])
-    expect(edited).toEqual(letters(sized([...live])))
+    const edited = profilesOf(sized(live), 1, 1)
+    expect(edited.slice(0, 4).every((profile, k) => profile === before[k])).toBe(true)
+    expect(edited[4]).not.toBe(before[4])
+    expect(edited).toEqual(tpoModel.tpoProfiles([...live], 1, 1, DEFAULT_OPTIONS.tpo, 30 * MIN))
+    expect(letters(sized(live))).toEqual(letters(sized([...live])))
     // 追加到最后一天
-    spy.mockClear()
     live.push({ ...bar(90, 100, 108), time: DAY + 4 * day + 90 * MIN })
-    const appended = letters(sized(live))
-    expect(starts()).toEqual([12])
-    expect(appended).toEqual(letters(sized([...live])))
-    // 追加新的一天：从原来最后一个时段起算（它和新的一天都重算），再前面的沿用
-    spy.mockClear()
+    const appended = profilesOf(sized(live), 1, 1)
+    expect(appended.slice(0, 4).every((profile, k) => profile === before[k])).toBe(true)
+    expect(appended).toEqual(tpoModel.tpoProfiles([...live], 1, 1, DEFAULT_OPTIONS.tpo, 30 * MIN))
+    // 追加新的一天：从原来最后一个时段起算，再前面的沿用
     live.push({ ...bar(0, 100, 101), time: DAY + 5 * day })
-    const next = letters(sized(live))
-    expect(starts()).toEqual([12])
-    expect(next).toEqual(letters(sized([...live])))
+    const next = profilesOf(sized(live), 1, 1)
+    expect(next.length).toBe(6)
+    expect(next.slice(0, 4).every((profile, k) => profile === before[k])).toBe(true)
+    expect(next).toEqual(tpoModel.tpoProfiles([...live], 1, 1, DEFAULT_OPTIONS.tpo, 30 * MIN))
+    expect(letters(sized(live))).toEqual(letters(sized([...live])))
   })
 
   it('只画看得见的块：时段里有几百块、画面只看十几块时，画的字母就是画面里的那些（合并与拆开都一样）', () => {
