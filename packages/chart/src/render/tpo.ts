@@ -37,17 +37,20 @@ export function tpoColor(block: number, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`
 }
 
-type Memo = { key: string; profiles: TpoProfile[] }
-// 按 K 线数组记住算过的轮廓：数据变了数组就是新的；行高、选项变了重算。
+type Memo = { key: string; length: number; last: Bar | undefined; profiles: TpoProfile[] }
+// 按 K 线数组记住算过的轮廓。实时更新是原地改数组（数组身份不变，#1407），所以还要对根数和最后一根的对象：
+// 追加一根根数变，改最后一根对象就是新的；行高、选项变了也重算。
 const memo = new WeakMap<readonly Bar[], Memo>()
 
 function profilesOf(frame: Frame, tick: number, group: number): TpoProfile[] {
   const { tpo, intervalMs } = frame.options
   const key = JSON.stringify([tick, group, tpo, intervalMs])
   const kept = memo.get(frame.bars)
-  if (kept?.key === key) return kept.profiles
+  const length = frame.bars.length
+  const last = frame.bars[length - 1]
+  if (kept?.key === key && kept.length === length && kept.last === last) return kept.profiles
   const profiles = tpoProfiles(frame.bars, tick, group, tpo, intervalMs)
-  memo.set(frame.bars, { key, profiles })
+  memo.set(frame.bars, { key, length, last, profiles })
   return profiles
 }
 

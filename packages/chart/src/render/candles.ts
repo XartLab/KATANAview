@@ -8,6 +8,7 @@ import {
   type Box,
   type CandleShape,
 } from './candle-geometry'
+import { candleDetail, drawCandlesLod } from './candles-lod'
 import { px, type Ctx } from './canvas'
 import { barUp, barWidth, type Frame } from './frame'
 
@@ -32,6 +33,8 @@ export function drawCandles(
   const { dpr } = frame.layout
   const colors = frame.options.colors
   const spacing = frame.time.barSpacing
+  const detail = candleDetail(spacing)
+  if (detail !== 'full') return drawCandlesLod(ctx, frame, extent, detail, hollow, paint)
   const full = barWidth(frame)
   const wick = wickWidth(dpr)
   const radius = candleRadius(spacing, dpr)
