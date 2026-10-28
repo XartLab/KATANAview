@@ -2,7 +2,7 @@
 import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
 import { setDisplayZone } from '../../time/current'
 import { histogram } from '../calc'
@@ -15,6 +15,9 @@ import { TableView } from './TableView'
 
 // 停住的说明（StaleNote）要翻文案，得有 I18nProvider。
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
+
+// 显示时区是全局的，shared project 里各文件共用一个环境：用完要还原，否则带红后面读「全局显示时区」的测试（#1388）。
+afterEach(() => setDisplayZone('local'))
 
 describe('分析组件的画法', () => {
   it('读数：百分比按正负上色，没有值写「—」', () => {

@@ -39,7 +39,8 @@ async function addIndicator(page: Page, query: string) {
 
 /** 对象树里列出的条目（文字）。 */
 async function objectTree(page: Page) {
-  await chart(page).getByRole('button', { name: '对象树', exact: true }).click()
+  // 工具条窄了「对象树」会收进「更多工具」，走用户的真实路径。
+  await clickChartTool(page, '对象树')
   const tree = page.getByRole('dialog', { name: '对象树' })
   await expect(tree).toBeVisible()
   const text = await tree.innerText()

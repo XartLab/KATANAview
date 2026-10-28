@@ -36,17 +36,22 @@ const cramped = (page: Page) =>
     for (const el of document.querySelectorAll<HTMLElement>('[role="dialog"] *')) {
       const style = getComputedStyle(el)
       if (style.display === 'none' || style.visibility === 'hidden') continue
-      const own = [...el.childNodes]
-        .filter((node) => node.nodeType === Node.TEXT_NODE)
+      const texts = [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE)
+      const own = texts
         .map((node) => node.textContent ?? '')
         .join('')
         .trim()
       if (own.length < 4) continue
       const rect = el.getBoundingClientRect()
       if (rect.width === 0 || rect.width === 1) continue
-      const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.3
-      const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
-      const lines = Math.round((rect.height - padding) / lineHeight)
+      // 行数数文字自己的行框（每折一行多一个框），不拿元素高度除行高：定高、行高等于字号的按钮会被算成两行。
+      const tops = new Set<number>()
+      for (const node of texts) {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        for (const box of range.getClientRects()) if (box.width > 0) tops.add(Math.round(box.top))
+      }
+      const lines = tops.size
       if (lines >= 1 && own.length / lines < 3) out.push({ text: own, lines, width: Math.round(rect.width) })
     }
     return out
