@@ -36,7 +36,7 @@ const bar = (minute: number, low: number, high: number): Bar => ({
 // 30 分钟柱、一根一块：A 99–103，B 102–104，01:00 缺了，D 103。
 const bars = [bar(0, 99, 103), bar(30, 102, 104), bar(90, 103, 103)]
 
-function frame(tpo: Partial<TpoOptions> = {}): Frame {
+function frame(tpo: Partial<TpoOptions> = {}, data: Bar[] = bars): Frame {
   const options = mergeOptions(DEFAULT_OPTIONS, {
     seriesType: 'tpo',
     intervalMs: 30 * MIN,
@@ -46,12 +46,12 @@ function frame(tpo: Partial<TpoOptions> = {}): Frame {
   })
   const time = new TimeScale(options.timeScale)
   time.setWidth(400)
-  time.setCount(bars.length)
+  time.setCount(data.length)
   const price = new PriceScale(options.priceScale)
   price.setHeight(200)
   price.autoFit(97, 106, 103)
   return {
-    bars,
+    bars: data,
     time,
     price,
     options,
@@ -124,5 +124,25 @@ describe('TPO 的画法', () => {
     drawTpo(blocks.ctx, frame({ display: 'blocks' }), extent)
     expect(blocks.calls.filter((call) => call.op === 'fillText')).toEqual([])
     expect(blocks.calls.filter((call) => call.op === 'fillRect').length).toBe(1 + 9 + 1)
+  })
+
+  it('实时更新原地改了数组（改最后一根、追加一根）以后，轮廓跟着变，不沿用旧的（#1407）', () => {
+    const live = [...bars]
+    const letters = (f: Frame, to: number) => {
+      const { ctx, calls } = recorder()
+      drawTpo(ctx, f, { from: 0, to })
+      return calls.filter((call) => call.op === 'fillText').map((call) => [call.args[0], call.args[2]])
+    }
+    const first = letters(frame({}, live), 2)
+    // 改最后一根：D 从 103 变成 105–106，多出来的价位要有字母
+    live[2] = bar(90, 105, 106)
+    const edited = frame({}, live)
+    expect(letters(edited, 2)).not.toEqual(first)
+    expect(letters(edited, 2)).toEqual(letters(frame({}, [...live]), 2))
+    // 追加一根：E 在 108
+    live.push(bar(120, 108, 108))
+    const appended = frame({}, live)
+    expect(letters(appended, 3)).toEqual(letters(frame({}, [...live]), 3))
+    expect(letters(appended, 3).length).toBeGreaterThan(letters(edited, 2).length)
   })
 })
