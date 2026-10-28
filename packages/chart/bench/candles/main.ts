@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createChart } from '../../src'
-import { liveTicks, makeBars, STEP } from './data'
+import { HEAT_FRAMES, setupHeatmap } from './heatmap'
+import { liveOrderFlow, liveTicks, makeBars, makeOrderFlowBars, STEP, TICK } from './data'
 
 // K 线缩放与实时更新基准（KatanaConsole #1407）：数据 1 万 / 10 万 / 100 万根，量缩放与实时更新每帧的成本。
 // 场景与量法照 2026-10-28 的 Vela 对比基准（一次性实验，不在仓库里）：画布 1600×900；缩放 100 根 → min(总数, 3000) → 100 根，
@@ -32,7 +33,8 @@ window.cancelAnimationFrame = (id) => {
   nativeCancel(id)
 }
 
-const FRAMES = 300
+/** 每个场景多少帧；热力图每帧是软件 WebGL，一帧几百毫秒，少量几帧就够看趋势（见 heatmap.ts）。 */
+let FRAMES = 300
 const ZOOM_CLAMP = 3000
 const DROP_MS = 1000 / 60
 const nextFrame = () => new Promise<number>((resolve) => nativeRaf(resolve))
@@ -114,68 +116,133 @@ export type Row = {
   interval: { p50: number; p95: number; over20: number }
 }
 
-async function runSize(size: number, scenarios: string[]) {
+/** 图型：candles 是 #1407 的 K 线；footprint、tpo 带价位明细（模拟逐笔，见 data.ts），量的是同样的三个场景。 */
+export type Kind = 'candles' | 'footprint' | 'tpo' | 'heatmap'
+type Scenario = 'zoom' | 'live' | 'pan'
+
+/** 每种图型看多少根：平移与实时更新看 view 根；缩放从 low 根到 min(总数, high) 根再回来。足迹每根要有格子和数字、TPO 要有字母，所以看得少。 */
+const VIEWS: Record<Kind, { view: number; low: number; high: number }> = {
+  candles: { view: 200, low: 100, high: ZOOM_CLAMP },
+  footprint: { view: 40, low: 20, high: 300 },
+  tpo: { view: 100, low: 50, high: ZOOM_CLAMP },
+  heatmap: { view: 200, low: 100, high: ZOOM_CLAMP },
+}
+
+type Plan = { view: number; step: (i: number) => void; pace?: number }
+let session: {
+  size: number
+  dispose: () => void
+  /** 热力图：layer.update 累计耗时（ms）；别的图型没有。 */
+  updateMs?: () => number
+  show: (visible: number) => void
+  plans: Record<Scenario, Plan>
+} | null = null
+
+async function setup(size: number, kind: Kind) {
+  teardown()
   const stage = document.getElementById('stage')!
-  stage.replaceChildren()
-  const bars = makeBars(size)
+  FRAMES = kind === 'heatmap' ? HEAT_FRAMES : 300
+  if (kind === 'heatmap') {
+    const heat = await setupHeatmap(stage, size)
+    const { view, low, high } = VIEWS.heatmap
+    const zoomSeq = zoomSequence(low, Math.min(size, high))
+    session = {
+      size,
+      dispose: () => heat.dispose(),
+      show: heat.show,
+      updateMs: heat.updateMs,
+      plans: {
+        pan: { view, step: heat.step.pan },
+        zoom: { view: low, step: (i) => heat.step.zoom(zoomSeq[i]) },
+        live: { view, step: heat.step.live, pace: 16 },
+      },
+    }
+    return
+  }
+  const orderFlow = kind !== 'candles'
+  const bars = orderFlow ? makeOrderFlowBars(size) : makeBars(size)
   const chart = createChart(stage, {
     intervalMs: STEP,
     timeZone: 'utc',
     grid: 'both',
     precision: 2,
+    seriesType: kind === 'candles' ? 'candles' : kind,
+    footprint: orderFlow ? { tickSize: TICK } : undefined,
     volume: { visible: false },
     maxima: 'off',
     lastPrice: { pulse: false, momentum: false, countdown: false },
     buttons: { navigation: 'hidden', pane: 'hidden' },
   })
   const series = chart.mainSeries()
-  const began = performance.now()
   series.setData(bars.slice())
   const show = (visible: number) => {
     const to = size + 4.5
     chart.setVisibleLogicalRange({ from: to - visible, to })
   }
-  show(200)
-  await settle()
-  const firstMs = performance.now() - began
-  const rows: Row[] = []
-  const pan = () => chart.scrollBars(-3)
-  const peakVisible = Math.min(size, ZOOM_CLAMP)
-  const zoomSeq = Array.from({ length: FRAMES }, (_, i) => {
-    const t = i < FRAMES / 2 ? i / (FRAMES / 2 - 1) : (FRAMES - 1 - i) / (FRAMES / 2 - 1)
-    return Math.round(Math.exp(Math.log(100) + (Math.log(peakVisible) - Math.log(100)) * t))
-  })
-  const ticks = liveTicks(bars[bars.length - 1], FRAMES)
-  const plans: Record<string, { view: number; step: (i: number) => void; pace?: number }> = {
-    pan: { view: 200, step: pan },
-    zoom: { view: 100, step: (i) => show(zoomSeq[i]) },
-    live: { view: 200, step: (i) => series.update({ ...ticks[i] }), pace: 16 },
+  const { view, low, high } = VIEWS[kind]
+  const peakVisible = Math.min(size, high)
+  const zoomSeq = zoomSequence(low, peakVisible)
+  const last = bars[bars.length - 1]
+  const ticks = orderFlow ? liveOrderFlow(last, FRAMES) : liveTicks(last, FRAMES)
+  session = {
+    size,
+    dispose: () => chart.remove(),
+    show,
+    plans: {
+      pan: { view, step: () => chart.scrollBars(-3) },
+      zoom: { view: low, step: (i) => show(zoomSeq[i]) },
+      live: { view, step: (i) => series.update({ ...ticks[i] }), pace: 16 },
+    },
   }
-  for (const name of ['pan', 'zoom', 'live'] as const) {
-    if (!scenarios.includes(name)) continue
-    const plan = plans[name]
-    show(plan.view)
-    await settle()
-    const interval = await frameInterval(plan.step)
-    show(plan.view)
-    await settle()
-    const js = await jsTime(plan.step, plan.pace)
-    rows.push({ size, scenario: name, js, interval })
-  }
-  chart.remove()
-  stage.replaceChildren()
-  return { size, firstMs, rows }
 }
 
-export type Run = { size: number; firstMs: number; rows: Row[] }
+/** 缩放的视野序列：low 根到 peak 根再回来，共 FRAMES 帧，按对数等比。 */
+function zoomSequence(low: number, peak: number) {
+  return Array.from({ length: FRAMES }, (_, i) => {
+    const t = i < FRAMES / 2 ? i / (FRAMES / 2 - 1) : (FRAMES - 1 - i) / (FRAMES / 2 - 1)
+    return Math.round(Math.exp(Math.log(low) + (Math.log(peak) - Math.log(low)) * t))
+  })
+}
+
+function teardown() {
+  if (!session) return
+  session.dispose()
+  document.getElementById('stage')!.replaceChildren()
+  session = null
+}
+
+/** 一个场景的一个量法：interval 连续驱动量帧间隔，js 一帧一个动作量 JS 时间。每次先回到场景的起始视野。 */
+async function phase(scenario: Scenario, kind: 'interval' | 'js') {
+  if (!session) throw new Error('先 setup')
+  const plan = session.plans[scenario]
+  session.show(plan.view)
+  await settle()
+  if (kind === 'interval') return { ...(await frameInterval(plan.step)), frames: FRAMES }
+  const before = session.updateMs?.() ?? 0
+  const stats = await jsTime(plan.step, plan.pace)
+  const update = session.updateMs ? (session.updateMs() - before) / FRAMES : undefined
+  return { ...stats, frames: FRAMES, update }
+}
 
 const bench = {
-  async run(options: { sizes?: number[]; scenarios?: string[] } = {}) {
+  setup,
+  phase,
+  teardown,
+  /** 控制台里一把跑完（run.mjs 不走这条，它要在两个量法之间取 CDP 的数）。 */
+  async run(options: { sizes?: number[]; scenarios?: Scenario[]; kind?: Kind } = {}) {
     const status = document.getElementById('status')!
-    const out: Run[] = []
+    const out: { size: number; rows: Row[] }[] = []
     for (const size of options.sizes ?? [10_000, 100_000, 1_000_000]) {
       status.textContent = `跑 ${size} 根…`
-      out.push(await runSize(size, options.scenarios ?? ['pan', 'zoom', 'live']))
+      await setup(size, options.kind ?? 'candles')
+      const rows: Row[] = []
+      for (const scenario of options.scenarios ?? (['pan', 'zoom', 'live'] as const)) {
+        const interval = (await phase(scenario, 'interval')) as Row['interval']
+        const js = (await phase(scenario, 'js')) as Stat
+        rows.push({ size, scenario, js, interval })
+      }
+      teardown()
+      out.push({ size, rows })
     }
     status.textContent = '完成'
     return out

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import * as tpoModel from '../model/tpo'
 import { PriceScale } from '../model/price-scale'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type TpoOptions } from '../model/types'
 import type { Frame } from './frame'
-import { drawTpo, tpoColor } from './tpo'
+import { drawTpo, profilesOf, tpoColor } from './tpo'
 
 type Call = { op: string; args: unknown[]; fill?: unknown }
 function recorder() {
@@ -146,5 +147,71 @@ describe('TPO 的画法', () => {
     const afterAppend = letters(appended, 3)
     expect(afterAppend).toEqual(letters(frame({}, [...live]), 3))
     expect(afterAppend).not.toEqual(afterEdit)
+  })
+
+  it('实时更新只重算最后一个时段：前面的时段沿用，结果跟整段重算的一样（#1410）', () => {
+    const day = 86_400_000
+    // 5 天，每天 3 根 30 分钟柱
+    const live: Bar[] = []
+    for (let d = 0; d < 5; d++)
+      for (let k = 0; k < 3; k++) live.push({ ...bar(k * 30, 99 + d, 103 + d + k), time: DAY + d * day + k * 30 * MIN })
+    const letters = (f: Frame) => {
+      const { ctx, calls } = recorder()
+      drawTpo(ctx, f, { from: 0, to: f.bars.length - 1 })
+      return calls.filter((call) => call.op === 'fillText').map((call) => [call.args[0], call.args[1], call.args[2]])
+    }
+    const sized = (data: Bar[]) => ({ ...frame({}, data), bars: data })
+    const before = profilesOf(sized(live), 1, 1)
+    expect(before.length).toBe(5)
+    // 改最后一根（原地）：前四个时段还是原来那几个对象，最后一个是新算的
+    live[14] = { ...live[14], high: 110 }
+    const edited = profilesOf(sized(live), 1, 1)
+    expect(edited.slice(0, 4).every((profile, k) => profile === before[k])).toBe(true)
+    expect(edited[4]).not.toBe(before[4])
+    expect(edited).toEqual(tpoModel.tpoProfiles([...live], 1, 1, DEFAULT_OPTIONS.tpo, 30 * MIN))
+    expect(letters(sized(live))).toEqual(letters(sized([...live])))
+    // 追加到最后一天
+    live.push({ ...bar(90, 100, 108), time: DAY + 4 * day + 90 * MIN })
+    const appended = profilesOf(sized(live), 1, 1)
+    expect(appended.slice(0, 4).every((profile, k) => profile === before[k])).toBe(true)
+    expect(appended).toEqual(tpoModel.tpoProfiles([...live], 1, 1, DEFAULT_OPTIONS.tpo, 30 * MIN))
+    // 追加新的一天：从原来最后一个时段起算，再前面的沿用
+    live.push({ ...bar(0, 100, 101), time: DAY + 5 * day })
+    const next = profilesOf(sized(live), 1, 1)
+    expect(next.length).toBe(6)
+    expect(next.slice(0, 4).every((profile, k) => profile === before[k])).toBe(true)
+    expect(next).toEqual(tpoModel.tpoProfiles([...live], 1, 1, DEFAULT_OPTIONS.tpo, 30 * MIN))
+    expect(letters(sized(live))).toEqual(letters(sized([...live])))
+  })
+
+  it('只画看得见的块：时段里有几百块、画面只看十几块时，画的字母就是画面里的那些（合并与拆开都一样）', () => {
+    // 一天 400 根 1 分钟柱，每根一块
+    const data = Array.from({ length: 400 }, (_, k) => ({
+      ...bar(k, 99 + (k % 3), 101 + (k % 3)),
+      time: DAY + k * MIN,
+    }))
+    for (const split of [false, true]) {
+      const draw = (paneWidth: number, bars: Bar[], wide = false) => {
+        const f = frame({ split }, bars)
+        f.options.intervalMs = MIN
+        f.time.setWidth(400)
+        f.time.setCount(bars.length)
+        f.time.scrollBars(-300)
+        f.layout.paneWidth = paneWidth
+        const { ctx, calls } = recorder()
+        drawTpo(ctx, f, wide ? { from: 0, to: bars.length - 1 } : f.time.visibleRange())
+        return calls.filter((call) => call.op === 'fillText')
+      }
+      const culled = draw(400, data)
+      // 对照：把画面宽度报成一千万、看得见的范围报成整段，剔除就不起作用，画出整个时段；再挑出落在画面里的
+      const everything = draw(10_000_000, data, true).filter(
+        (call) => (call.args[1] as number) > -10 && (call.args[1] as number) < 410,
+      )
+      expect(culled.length).toBeGreaterThan(10)
+      expect(culled.length).toBeLessThan(draw(10_000_000, data, true).length / 4)
+      expect(culled.filter((call) => (call.args[1] as number) > -10 && (call.args[1] as number) < 410)).toEqual(
+        everything,
+      )
+    }
   })
 })
