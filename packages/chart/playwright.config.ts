@@ -10,6 +10,7 @@ import { defineConfig } from '@playwright/test'
 // - bars-volume-filter：K 线量过滤涂色的像素，1 倍与 1.75 倍跑；
 // - heatmap：热力图 GPU 层读像素核对颜色，也只在 1.75 倍跑；
 // - drawings：绘图层的按住画、双击结束、Shift 约束，按真实鼠标键盘和画布像素断言，也只在 1.75 倍跑；
+// - candles-lod：密集 K 线（每根约 0.5 px）按像素列合并，读画布像素断言每列的上下沿与颜色，在 1 倍和 1.75 倍跑；
 // - bars-pattern：K 线形态涂色，按画布像素断言实体中心的颜色，在 1 倍和 1.75 倍跑。
 // - vsa-wsd：VSA WSD 柱副图按画布像素断言柱高与各色，也只在 1.75 倍跑。
 const DPRS = [1, 1.25, 1.5, 1.75, 2]
@@ -41,6 +42,7 @@ export default defineConfig({
       ...(VISUAL_DPRS.has(dpr) ? [/visual\.spec\.ts/] : []),
       ...(dpr === 1 || dpr === 1.75 ? [/bars-pattern\.spec\.ts/] : []),
       ...(dpr === 1 || dpr === 1.75 ? [/bars-volume-filter\.spec\.ts/] : []),
+      ...(dpr === 1 || dpr === 1.75 ? [/candles-lod\.spec\.ts/] : []),
       ...(dpr === 1.75
         ? [
             /interaction\.spec\.ts/,
