@@ -125,12 +125,15 @@
   color: var(--ink-100);
   font: var(--text-title) var(--font-sans);
   line-height: 1;
+  /* font 简写会把 font-variant-numeric 重置，等宽数字要写在简写之后，价格每笔变动才不会改宽度（#1418） */
+  font-variant-numeric: tabular-nums;
 }
 .kc-quote-change {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .kc-quote-change.is-up,
 .kc-stat-value.is-up {
