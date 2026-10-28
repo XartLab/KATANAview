@@ -34,6 +34,13 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 - 两个变量都不设，CI 回到 GitHub 托管的 `ubuntu-latest`。
 - **PR 上跑什么（#1337）：** 草稿 PR 不跑；门禁只跑 `pnpm test:quick`，全量 `pnpm test`、`typecheck`、`build` 由合并机器人在「最新 main + PR」的合并结果上跑；浏览器测试只在改了界面时跑（`scripts/ci/changed-scopes.mjs` 定哪些路径算界面）。推到 main 照旧全跑。
 
+**pnpm 安装目录。** `runner.temp` 是 runner 复用的临时根，开始和结束时尝试清空；没有删除权限的文件会留下，不能把它的固定子目录当作每个 job 独有。
+容器把同一个临时根挂进内部，留下的不同用户文件可能使后续宿主 job 的 `pnpm/action-setup` 在递归删除 `dest` 时失败。
+各安装步骤使用同级的 `setup-pnpm-<repository_id>-<run_id>-<run_attempt>-<job>-<matrix_index>`，非矩阵索引为 0；不能退回固定子目录，也不能只用重跑不变的 run id。
+字段仅用 GitHub 提供的执行身份，不包含分支名或用户输入。来源：[上下文与清理权限说明](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)、
+[action 的删除逻辑](https://github.com/pnpm/action-setup/blob/0977fd99725f1db4007ccb2928dbb4e90d06cc86/src/install-pnpm/run.ts)（2026-10-27 读，#1348）。
+旧残留的运维清理由基础设施 owner 另行处理；工作流不改主机权限、不递归删除共享临时根。
+
 ## 原生 Windows 工程 runner
 
 2026-10-22 接入维护者的 Windows runner（名字不写进仓库），只分担工程门禁。本机专属目录为

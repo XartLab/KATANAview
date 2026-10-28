@@ -4,7 +4,7 @@ import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../i18n/i18n'
 import { setDisplayZone } from '../time/current'
 import { unavailable } from './format'
@@ -84,6 +84,9 @@ describe('结论句：把算出来的数填进句式', () => {
     ).toContain('is-down">−2.00%')
   })
 })
+
+// 显示时区是全局的，shared project 里各文件共用一个环境：用完要还原（#1388）。
+afterEach(() => setDisplayZone('local'))
 
 describe('结论句里停住的值', () => {
   const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: '上游格式变了' }

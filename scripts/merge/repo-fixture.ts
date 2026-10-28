@@ -42,9 +42,16 @@ export function removeDir(dir: string) {
   rmSync(dir, { recursive: true, force: true })
 }
 
+// 被测工具自己启动的 git 不经过 run 的 ENV；身份只落到临时仓库，不能依赖或修改宿主的全局配置。
+function setTestIdentity(dir: string) {
+  run(dir, 'config', '--local', 'user.name', ENV.GIT_AUTHOR_NAME)
+  run(dir, 'config', '--local', 'user.email', ENV.GIT_AUTHOR_EMAIL)
+}
+
 export function initRepo(dir: string, files: Record<string, string>) {
   mkdirSync(dir, { recursive: true })
   run(dir, 'init', '-q', '-b', 'main')
+  setTestIdentity(dir)
   for (const [file, text] of Object.entries(files)) write(dir, file, text)
   commitAll(dir, 'base')
 }
@@ -55,6 +62,7 @@ export function initOriginAndClone(root: string, files: Record<string, string>) 
   const work = join(root, 'work')
   initRepo(origin, files)
   run(root, 'clone', '-q', origin, work)
+  setTestIdentity(work)
   return { origin, work }
 }
 
