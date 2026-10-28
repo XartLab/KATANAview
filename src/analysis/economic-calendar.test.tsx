@@ -61,6 +61,7 @@ const DAY = 86_400_000
 /** 调用记录 + 数据集：照服务的语义按 UTC 日取（起点是今天往前 back 天的 UTC 零点，取 days 天）并按重要度筛（至少到这一档）。 */
 function provider(source: readonly (typeof ROWS)[number][] = ROWS, now: number = NOW) {
   const calls: Record<string, unknown>[] = []
+  let done = 0
   const rank = ['low', 'medium', 'high']
   const env: AnalysisEnv = {
     source: () => null,
@@ -84,12 +85,15 @@ function provider(source: readonly (typeof ROWS)[number][] = ROWS, now: number =
                   (item) => item.time >= start && item.time < end && rank.indexOf(item.importance) >= minimum,
                 ),
               }
+              done += 1
               return table
             },
           }
         : null,
   }
-  return { env, calls }
+  /** 已发出还没返回的取数条数：为 0 才算取完。 */
+  const pending = () => calls.length - done
+  return { env, calls, pending }
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
@@ -161,7 +165,7 @@ describe('内置工具：经济日历', () => {
   })
 
   it('改重要度：参数变了先重取，行数跟着变', async () => {
-    const { env, calls } = provider()
+    const { env, calls, pending } = provider()
     const { surface, context, table } = open(env)
     const rows = (table as unknown as { rows: unknown }).rows
     expect((await rowsNow(context, rows, (count) => count > 0)).rows).toHaveLength(4)
@@ -171,7 +175,7 @@ describe('内置工具：经济日历', () => {
     expect(calls.at(-1)).toMatchObject({ importance: 'high' })
     surface.dataModel.set('/params/country', 'JP')
     surface.dataModel.set('/params/days', '14')
-    await rowsNow(context, rows, () => false)
+    await rowsNow(context, rows, () => calls.at(-1)?.days === 14 && pending() === 0)
     expect(calls.at(-1)).toMatchObject({ country: 'JP', days: 14, importance: 'high' })
   })
 
@@ -190,10 +194,12 @@ describe('经济日历的取数窗口（#1202）：服务按 UTC 日取，表按
   const at = (time: string, event: string) => row(time, 'US', event, 'high')
   const one = async (zone: string, rows: typeof ROWS) => {
     setDisplayZone(zone)
-    const { env, calls } = provider(rows)
+    const { env, calls, pending } = provider(rows)
     const { surface, context, table } = open(env)
     surface.dataModel.set('/params/days', '1')
-    const result = await rowsNow(context, (table as unknown as { rows: unknown }).rows, () => false)
+    // 等到取数窗口按新的天数（默认是 7，这里无论哪个时区都不会再是 7）发出并返回，不干等到上限。
+    const fetched = () => calls.length > 0 && pending() === 0 && calls.at(-1)!.days !== 7
+    const result = await rowsNow(context, (table as unknown as { rows: unknown }).rows, fetched)
     return { events: result.rows.map((item) => item.event), calls }
   }
 
@@ -222,7 +228,7 @@ describe('经济日历的取数窗口（#1202）：服务按 UTC 日取，表按
     const now = utc('2026-10-22T23:00:00')
     vi.setSystemTime(now)
     setDisplayZone('Asia/Shanghai')
-    const { env } = provider(
+    const { env, calls, pending } = provider(
       [
         at('2026-10-22T15:00:00', '本地昨天 23:00'),
         at('2026-10-22T16:30:00', '本地今天 00:30'),
@@ -233,7 +239,8 @@ describe('经济日历的取数窗口（#1202）：服务按 UTC 日取，表按
     )
     const { surface, context, table } = open(env)
     surface.dataModel.set('/params/days', '1')
-    const result = await rowsNow(context, (table as unknown as { rows: unknown }).rows, () => false)
+    const fetched = () => calls.length > 0 && pending() === 0 && calls.at(-1)!.days !== 7
+    const result = await rowsNow(context, (table as unknown as { rows: unknown }).rows, fetched)
     expect(result.rows.map((item) => item.event)).toEqual(['本地今天 00:30', '本地今天 18:00'])
   })
 
