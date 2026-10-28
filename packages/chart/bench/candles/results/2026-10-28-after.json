@@ -1,15 +1,7 @@
 {
   "rounds": 3,
-  "sizes": [
-    10000,
-    100000,
-    1000000
-  ],
-  "scenarios": [
-    "pan",
-    "zoom",
-    "live"
-  ],
+  "sizes": [10000, 100000, 1000000],
+  "scenarios": ["pan", "zoom", "live"],
   "table": [
     {
       "场景": "pan",
