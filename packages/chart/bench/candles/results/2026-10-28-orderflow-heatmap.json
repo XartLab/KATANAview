@@ -1,21 +1,9 @@
 {
   "rounds": 2,
-  "kinds": [
-    "heatmap"
-  ],
-  "dprs": [
-    1,
-    2
-  ],
-  "sizes": [
-    10000,
-    100000
-  ],
-  "scenarios": [
-    "pan",
-    "zoom",
-    "live"
-  ],
+  "kinds": ["heatmap"],
+  "dprs": [1, 2],
+  "sizes": [10000, 100000],
+  "scenarios": ["pan", "zoom", "live"],
   "table": [
     {
       "图型": "heatmap",
