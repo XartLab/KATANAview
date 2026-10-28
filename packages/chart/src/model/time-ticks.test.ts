@@ -264,3 +264,115 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
     })
   })
 })
+
+describe('时间刻度只算可见范围附近（#1407），结果跟对整段数据算的一样', () => {
+  /** 对照：#1407 之前的做法，对整段数据按级别从高到低、同级从左到右，离已挑的不到 distance 根就跳过。 */
+  function wholeRun(times: number[], distance: number, zone: 'utc' = 'utc') {
+    const weights = times.map((time, index) => timeWeight(index > 0 ? times[index - 1] : null, time, zone))
+    const taken = new Uint8Array(times.length)
+    const free = (index: number) => {
+      for (let k = Math.max(0, index - distance + 1); k < Math.min(times.length, index + distance); k++)
+        if (taken[k]) return false
+      return true
+    }
+    for (const level of [...new Set(weights)].sort((a, b) => b - a))
+      for (let index = 0; index < times.length; index++) if (weights[index] === level && free(index)) taken[index] = 1
+    return taken
+  }
+
+  /** 固定种子的随机数（mulberry32），数据可复现。 */
+  const random = (seed: number) => () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), seed | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+
+  /** 间隔固定、偶尔缺一段（休市）的时间序列。 */
+  function series(count: number, step: number, seed: number) {
+    const next = random(seed)
+    const times: number[] = []
+    let time = utc('2026-01-01T00:00')
+    for (let index = 0; index < count; index++) {
+      times.push(time)
+      time += step * (next() < 0.02 ? 1 + Math.floor(next() * 300) : 1)
+    }
+    return times
+  }
+
+  const cases = [
+    { name: '1 秒', step: 1_000 },
+    { name: '1 分钟', step: 60_000 },
+    { name: '15 分钟', step: 900_000 },
+    { name: '1 日', step: 86_400_000 },
+  ]
+  for (const { name, step } of cases) {
+    it(`${name}的柱：各种间距、各个窗口，冷算的每个可见窗口，刻度等于整段算出来的那一部分`, () => {
+      const times = series(6000, step, step)
+      const fresh = () => {
+        const marks = new TimeMarks()
+        marks.sync(
+          times.map((time) => ({ time })),
+          'utc',
+        )
+        return marks
+      }
+      for (const distance of [1, 2, 3, 7, 40, 200, 1500]) {
+        const whole = wholeRun(times, distance)
+        // 每个窗口用一个新的 TimeMarks（冷算，不借上一次缓存的一段），窗口的头尾落在柱列的各种位置。
+        for (const [from, width] of [
+          [0, 100],
+          [37, 100],
+          [150, 400],
+          [1003, 3000],
+          [2901, 100],
+          [3333, 77],
+          [5900, 500],
+          [-40, 100],
+        ]) {
+          const got = fresh()
+            .ticks(from, from + width, distance)
+            .map((tick) => tick.index)
+          const want: number[] = []
+          for (let index = Math.max(0, from); index <= Math.min(times.length - 1, from + width); index++)
+            if (whole[index]) want.push(index)
+          expect(got, `${name} 间距 ${distance} 窗口 ${from}+${width}`).toEqual(want)
+        }
+      }
+    })
+  }
+
+  it('一格格平移时可见窗口里的刻度不会因为重算而换（不闪）', () => {
+    const times = series(4000, 60_000, 3)
+    const marks = new TimeMarks()
+    marks.sync(
+      times.map((time) => ({ time })),
+      'utc',
+    )
+    const whole = wholeRun(times, 9)
+    for (let from = 0; from < 3500; from += 13) {
+      const got = marks.ticks(from, from + 200, 9).map((tick) => tick.index)
+      const want: number[] = []
+      for (let index = from; index <= from + 200; index++) if (whole[index]) want.push(index)
+      expect(got).toEqual(want)
+    }
+  })
+
+  it('末尾新增一根后，挑选照新的数据重来（不沿用旧的一段）', () => {
+    const times = series(3000, 60_000, 5)
+    const marks = new TimeMarks()
+    marks.sync(
+      times.map((time) => ({ time })),
+      'utc',
+    )
+    marks.ticks(2800, 3000, 20)
+    const grown = [...times, times[times.length - 1] + 60_000]
+    marks.sync(
+      grown.map((time) => ({ time })),
+      'utc',
+    )
+    const whole = wholeRun(grown, 20)
+    const got = marks.ticks(2800, 3001, 20).map((tick) => tick.index)
+    expect(got).toEqual(Array.from({ length: 202 }, (_, k) => 2800 + k).filter((index) => whole[index]))
+  })
+})

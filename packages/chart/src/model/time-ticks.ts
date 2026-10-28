@@ -72,15 +72,20 @@ export type TimeTick = { index: number; time: number; label: string }
 
 /**
  * 时间轴刻度挑选，照 TradingView / lightweight-charts 的 TickMarks：每根 K 线的级别只在数据变时算一次（末尾新增只补算新的）；
- * 挑刻度对整段数据做，只跟「至少隔几根」有关：按级别从高到低、同级从左到右，离已挑的不到 distance 根就跳过。
+ * 挑刻度的规则对整段数据定义，只跟「至少隔几根」有关：按级别从高到低、同级从左到右，离已挑的不到 distance 根就跳过。
  * 平移只是从挑好的里取可见的那段，不会因为左右边进出 K 线而换刻度；缩放到「隔几根」变了才重挑。
+ *
+ * 只算可见范围附近，结果跟对整段数据算的一模一样（#1407：每次缩放对 100 万根整段重挑，一帧 100 多毫秒）。做法：
+ * 一根级别严格高于它左右 distance - 1 根以内所有柱的，一定被挑中（谁也不比它先挑、也不挡它），并且把它两边隔开：
+ * 它右边隔 distance 根以外的柱，被不被挑只看它右边；左边同理。所以从这样的「锚」到另一个锚之间单独算，结果与整段算的相同；
+ * 找不到锚就取到数据的头或尾（那里本来就没有更外面的柱）。算出的一段多留可见宽度的余量，平移出这一段才重算。
  */
 export class TimeMarks {
   private times: number[] = []
   private zone: TimeZoneMode = 'local'
   private hours: HourFormat = '24'
   private weights = new Uint8Array(0)
-  private picked: { distance: number; indices: Int32Array } | null = null
+  private picked: { distance: number; from: number; to: number; indices: Int32Array } | null = null
 
   /** hours：时刻刻度写 24 小时还是 12 小时（只改标签，刻度的挑选不受影响）。 */
   sync(bars: readonly { time: number }[], zone: TimeZoneMode, hours: HourFormat = '24') {
@@ -110,9 +115,13 @@ export class TimeMarks {
 
   /** 第 from 到 to 根里的刻度；distance：两个刻度至少隔几根。 */
   ticks(from: number, to: number, distance: number): TimeTick[] {
-    const indices = this.pick(Math.max(1, Math.ceil(distance)))
+    const count = this.weights.length
+    const first = Math.max(0, from)
+    const last = Math.min(count - 1, to)
+    if (last < first) return []
+    const indices = this.pick(Math.max(1, Math.ceil(distance)), first, last)
     const out: TimeTick[] = []
-    for (let k = lowerBound(indices, from); k < indices.length && indices[k] <= to; k++) {
+    for (let k = lowerBound(indices, first); k < indices.length && indices[k] <= last; k++) {
       const index = indices[k]
       out.push({
         index,
@@ -123,22 +132,65 @@ export class TimeMarks {
     return out
   }
 
-  private pick(distance: number): Int32Array {
-    if (this.picked?.distance === distance) return this.picked.indices
-    const count = this.weights.length
-    const levels = [...new Set(this.weights)].sort((a, b) => b - a)
-    const taken = new Uint8Array(count)
-    const free = (index: number) => {
-      for (let k = Math.max(0, index - distance + 1); k < Math.min(count, index + distance); k++)
-        if (taken[k]) return false
-      return true
-    }
-    for (const level of levels)
-      for (let index = 0; index < count; index++) if (this.weights[index] === level && free(index)) taken[index] = 1
-    const indices: number[] = []
-    for (let index = 0; index < count; index++) if (taken[index]) indices.push(index)
-    this.picked = { distance, indices: Int32Array.from(indices) }
+  /** 覆盖 first 到 last 的一段里挑中的序号（升序）；上次算的一段够用就直接用。 */
+  private pick(distance: number, first: number, last: number): Int32Array {
+    const cached = this.picked
+    if (cached && cached.distance === distance && cached.from <= first && cached.to >= last) return cached.indices
+    const margin = last - first + 1
+    const from = this.anchor(Math.max(0, first - margin), distance, -1)
+    const to = this.anchor(Math.min(this.weights.length - 1, last + margin), distance, 1)
+    this.picked = { distance, from, to, indices: this.pickRange(from, to, distance) }
     return this.picked.indices
+  }
+
+  /**
+   * 从 start 起往 side 方向（-1 往左，1 往右）找最近的锚：级别严格高于左右 distance - 1 根以内所有柱的那根。
+   * 先在一段里找级别最高的几根（只有它们可能是锚），都不是就把段加倍；找不到就停在数据的头或尾。
+   */
+  private anchor(start: number, distance: number, side: -1 | 1): number {
+    const { weights } = this
+    const edge = side < 0 ? 0 : weights.length - 1
+    for (let reach = Math.max(64, 4 * distance); ; reach *= 2) {
+      const end = side < 0 ? Math.max(0, start - reach) : Math.min(weights.length - 1, start + reach)
+      let top = 0
+      for (let index = Math.min(start, end); index <= Math.max(start, end); index++) top = Math.max(top, weights[index])
+      for (let step = 0; step <= Math.abs(end - start); step++) {
+        const index = start + side * step
+        if (weights[index] === top && this.isAnchor(index, distance)) return index
+      }
+      if (end === edge) return edge
+    }
+  }
+
+  private isAnchor(index: number, distance: number): boolean {
+    const { weights } = this
+    const level = weights[index]
+    const last = Math.min(weights.length - 1, index + distance - 1)
+    for (let near = Math.max(0, index - distance + 1); near <= last; near++)
+      if (near !== index && weights[near] >= level) return false
+    return true
+  }
+
+  /** 对 from 到 to 这一段做挑选（from、to 是锚或数据的头尾）：级别从高到低、同级从左到右，挑中一根就挡住它前后 distance 根以内的。 */
+  private pickRange(from: number, to: number, distance: number): Int32Array {
+    const { weights } = this
+    const byLevel = new Map<number, number[]>()
+    for (let index = from; index <= to; index++) {
+      const list = byLevel.get(weights[index])
+      if (list) list.push(index)
+      else byLevel.set(weights[index], [index])
+    }
+    const blocked = new Uint8Array(to - from + 1)
+    const taken: number[] = []
+    for (const level of [...byLevel.keys()].sort((a, b) => b - a)) {
+      for (const index of byLevel.get(level)!) {
+        if (blocked[index - from]) continue
+        taken.push(index)
+        const end = Math.min(to, index + distance - 1)
+        for (let near = Math.max(from, index - distance + 1); near <= end; near++) blocked[near - from] = 1
+      }
+    }
+    return Int32Array.from(taken.sort((a, b) => a - b))
   }
 }
 
