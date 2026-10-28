@@ -21,7 +21,8 @@ async function shot(page: Page): Promise<Shot> {
   }
   const flows = [await span('主动买'), await span('主动卖')]
   const price = await span('价格')
-  const png = (await rows.screenshot()).toString('base64')
+  // 截图按 CSS 像素出（scale: 'css'）：下面按列头的 CSS 坐标数像素，高缩放（dpr 1.75）下设备像素的图会错位到别的列。
+  const png = (await rows.screenshot({ scale: 'css' })).toString('base64')
   return page.evaluate(
     async ({ data, flows, price }) => {
       const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())

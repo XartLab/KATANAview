@@ -67,3 +67,13 @@ test('tooltip-disabled: 禁用的按钮也出提示，说明为什么点不了�
   await expect(tip(page)).toBeVisible({ timeout: 1_000 })
   await expect(tip(page)).toContainText('没有图表数据')
 })
+
+test('tooltip-after-enable: 先禁用、后来才可点的按钮悬停也出提示（回放：服务的数据源清单到了才可点）', async ({
+  page,
+}) => {
+  await openPanel(page, { kind: 'chart', symbol: SIM1, width: 1600, height: 400, toolbar: true })
+  const button = page.locator('.kc-tool[aria-label="回放"]')
+  await expect(button).toBeEnabled()
+  await button.hover()
+  await expectShown(tip(page), '回放：从过去的某一刻重放行情', [])
+})
