@@ -28,18 +28,25 @@ const LOWER: [number[], number[]] = [
   [255, 138, 101],
 ]
 
-/** 第 block 块的颜色：A–Z 从蓝渐变到青，a–z 从紫渐变到橙。 */
+const colors = new Map<number, string[]>()
+/** 第 block 块的颜色：A–Z 从蓝渐变到青，a–z 从紫渐变到橙。同一个不透明度的 52 种颜色只拼一次（每帧几千块，不再每块拼一个字符串）。 */
 export function tpoColor(block: number, alpha: number): string {
   const at = ((block % 52) + 52) % 52
+  let list = colors.get(alpha)
+  if (!list) colors.set(alpha, (list = new Array<string>(52)))
+  const kept = list[at]
+  if (kept !== undefined) return kept
   const [from, to] = at < 26 ? UPPER : LOWER
   const t = (at % 26) / 25
   const [r, g, b] = from.map((value, k) => Math.round(value + (to[k] - value) * t))
-  return `rgba(${r},${g},${b},${alpha})`
+  return (list[at] = `rgba(${r},${g},${b},${alpha})`)
 }
 
-type Memo = { key: string; length: number; last: Bar | undefined; profiles: TpoProfile[] }
-// 按 K 线数组记住算过的轮廓。实时更新是原地改数组（数组身份不变，#1407），所以还要对根数和最后一根的对象：
+type Memo = { key: string; first: Bar | undefined; length: number; last: Bar | undefined; profiles: TpoProfile[] }
+// 按 K 线数组记住算过的轮廓。实时更新是原地改数组（数组身份不变，#1407），所以还要对第一根、根数和最后一根的对象：
 // 追加一根根数变，改最后一根对象就是新的；行高、选项变了也重算。
+// 实时更新只会动最后一根（改它或追加一根），所以前面的时段不用重算：只从最后一个时段的第一根起重算那一段（#1410，
+// 以前每来一笔整段数据重算，10 万根时每笔 20 ms）。
 const memo = new WeakMap<readonly Bar[], Memo>()
 
 function profilesOf(frame: Frame, tick: number, group: number): TpoProfile[] {
@@ -47,11 +54,29 @@ function profilesOf(frame: Frame, tick: number, group: number): TpoProfile[] {
   const key = JSON.stringify([tick, group, tpo, intervalMs])
   const kept = memo.get(frame.bars)
   const length = frame.bars.length
+  const first = frame.bars[0]
   const last = frame.bars[length - 1]
-  if (kept?.key === key && kept.length === length && kept.last === last) return kept.profiles
-  const profiles = tpoProfiles(frame.bars, tick, group, tpo, intervalMs)
-  memo.set(frame.bars, { key, length, last, profiles })
+  const same = kept?.key === key && kept.first === first
+  if (same && kept.length === length && kept.last === last) return kept.profiles
+  const tail = same && kept.length <= length ? kept.profiles[kept.profiles.length - 1]?.from : undefined
+  const profiles =
+    tail === undefined
+      ? tpoProfiles(frame.bars, tick, group, tpo, intervalMs)
+      : [...kept!.profiles.slice(0, -1), ...tpoProfiles(frame.bars, tick, group, tpo, intervalMs, tail)]
+  memo.set(frame.bars, { key, first, length, last, profiles })
   return profiles
+}
+
+/** blocks（块号升序）里第一个满足 test 的下标（test 对升序的块单调：先假后真）；都不满足是 blocks.length。 */
+function firstWhere(blocks: readonly number[], test: (at: number) => boolean): number {
+  let low = 0
+  let high = blocks.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (test(middle)) high = middle
+    else low = middle + 1
+  }
+  return low
 }
 
 export function drawTpo(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
@@ -92,8 +117,20 @@ export function drawTpo(ctx: Ctx, frame: Frame, extent: { from: number; to: numb
     ctx.fillRect(px(left, dpr), Math.round(center(profile.poc) - line / 2), px(right, dpr) - px(left, dpr), line)
     for (const { key, blocks } of profile.rows) {
       const [top, height] = row(key)
+      if (top + height < 0 || top > frame.layout.paneHeight * dpr) continue
       const inside = key >= profile.valueArea.low && key <= profile.valueArea.high
-      blocks.forEach((block, k) => {
+      // 只画看得见的块（两边多留一块）：一个时段能有上千块，画出画面外的白费。块按块号升序，序号和位置都单调。
+      let lo: number
+      let hi: number
+      if (tpo.split) {
+        lo = firstWhere(blocks, (at) => profile.barOf.get(blocks[at])! >= extent.from - 1)
+        hi = firstWhere(blocks, (at) => profile.barOf.get(blocks[at])! > extent.to + 1)
+      } else {
+        lo = Math.max(0, Math.floor((0 - left) / spacing) - 1)
+        hi = Math.min(blocks.length, Math.ceil((frame.layout.paneWidth - left) / spacing) + 2)
+      }
+      for (let k = lo; k < hi; k++) {
+        const block = blocks[k]
         const x = tpo.split ? time.xOf(profile.barOf.get(block)!) - spacing / 2 : left + k * spacing
         const x0 = px(x, dpr)
         if (letters) {
@@ -103,7 +140,7 @@ export function drawTpo(ctx: Ctx, frame: Frame, extent: { from: number; to: numb
           ctx.fillStyle = tpoColor(block, inside ? BLOCK : OUTSIDE)
           ctx.fillRect(x0, top, cell, height)
         }
-      })
+      }
     }
     const ib = profile.initialBalance
     if (ib) {

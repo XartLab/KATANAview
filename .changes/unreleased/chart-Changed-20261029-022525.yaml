@@ -1,0 +1,4 @@
+project: chart
+kind: Changed
+body: '**TPO charts stay smooth on long histories.** Panning, zooming and live updates on the TPO chart no longer slow down as the day profiles grow or as more history is loaded: only the letters on screen are drawn, and a live tick only recomputes the profile of the current period.'
+time: 2026-10-29T02:25:25.854565862+08:00
