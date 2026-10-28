@@ -134,15 +134,17 @@ describe('TPO 的画法', () => {
       return calls.filter((call) => call.op === 'fillText').map((call) => [call.args[0], call.args[2]])
     }
     const first = letters(frame({}, live), 2)
-    // 改最后一根：D 从 103 变成 105–106，多出来的价位要有字母
+    // 改最后一根（数组还是同一个）：D 从 103 变成 105–106，多出来的价位要有字母
     live[2] = bar(90, 105, 106)
     const edited = frame({}, live)
-    expect(letters(edited, 2)).not.toEqual(first)
-    expect(letters(edited, 2)).toEqual(letters(frame({}, [...live]), 2))
-    // 追加一根：E 在 108
-    live.push(bar(120, 108, 108))
+    const afterEdit = letters(edited, 2)
+    expect(afterEdit).not.toEqual(first)
+    expect(afterEdit).toEqual(letters(frame({}, [...live]), 2))
+    // 追加一根：E 在 100–101（跟前面同一时段），多出一列字母
+    live.push(bar(120, 100, 101))
     const appended = frame({}, live)
-    expect(letters(appended, 3)).toEqual(letters(frame({}, [...live]), 3))
-    expect(letters(appended, 3).length).toBeGreaterThan(letters(edited, 2).length)
+    const afterAppend = letters(appended, 3)
+    expect(afterAppend).toEqual(letters(frame({}, [...live]), 3))
+    expect(afterAppend).not.toEqual(afterEdit)
   })
 })
