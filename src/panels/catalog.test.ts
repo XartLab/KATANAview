@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { BUILT_IN_TOOLS } from '../analysis/tools'
-import { CATALOG, CATALOG_ITEMS, catalogFor, type CatalogEntry } from './catalog'
+import { CATALOG, CATALOG_ITEMS, catalogFor, catalogItem, type CatalogEntry } from './catalog'
 
 const names = (entries: readonly CatalogEntry[]): string[] =>
   entries.flatMap((entry) =>
@@ -13,7 +13,8 @@ const names = (entries: readonly CatalogEntry[]): string[] =>
   )
 
 describe('新面板目录', () => {
-  it('第一段逐字照抄 ATAS X 的目录与顺序', () => {
+  // 「网页」那一格做成了外部小组件（#727，决策记录 0040），名字随之改；顺序不变。
+  it('第一段照抄 ATAS X 的目录与顺序', () => {
     const atas = CATALOG.slice(
       0,
       CATALOG.findIndex((entry) => entry.type === 'separator'),
@@ -33,14 +34,23 @@ describe('新面板目录', () => {
       '交易',
       '交易日志',
       '风险管理',
-      '网页',
+      '外部小组件',
     ])
   })
 
-  it('ATAS 15 + OpenMarket 14 + 我们 18 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 19 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 14, 14])
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(41)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 19])
+    // 内置分析工具的入口（经济日历）跟分析组件同一个 kind，靠 tool 区分。
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(46)
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(40)
+  })
+
+  it('经济日历是分析组件加内置工具的入口，不是一种面板；按 kind 找到的还是分析组件', () => {
+    const entry = CATALOG_ITEMS.find((item) => item.name === '经济日历')
+    expect(entry).toMatchObject({ kind: 'analysis', tool: 'economic-calendar' })
+    expect(CATALOG_ITEMS.some((item) => item.kind === 'economicCalendar')).toBe(false)
+    expect(catalogItem('analysis')?.name).toBe('分析组件')
   })
 
   it('A 股工作区隐藏强平类与加密专属入口', () => {
@@ -67,12 +77,9 @@ describe('新面板目录', () => {
     }
   })
 
-  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id，市场取值合法', () => {
+  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id', () => {
     const tools = CATALOG_ITEMS.filter((item) => item.tool)
     expect(tools.map((item) => item.tool)).toEqual(BUILT_IN_TOOLS.map((tool) => tool.id))
     for (const item of tools) expect(item.kind).toBe('analysis')
-    for (const tool of BUILT_IN_TOOLS)
-      for (const market of tool.markets ?? [])
-        expect(['all', 'cn', 'crypto', 'us_futures', 'etf', 'forex', 'commodity', 'global']).toContain(market)
   })
 })

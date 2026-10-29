@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, BarsRequest, Datafeed, Trade, TradesRequest } from '@katanaview/chart/datafeed'
 import { frameMs } from './frames'
+import { createSharedRequests } from './shared-request'
 
 // 历史行情的块缓存（#394 的 PR 5）：把一个能按时间取历史的数据源（交易所 REST）包一层，取过的历史按「块」存下来，
 // 同一段第二次读不再发请求。放在 withHistoryReplay 里面（先缓存、再按回放时钟截），所以两个交易所共用，缓存里没有交易所的特例。
@@ -92,8 +93,6 @@ function lowerBound<T extends { time: number }>(rows: readonly T[], time: number
   return low
 }
 
-type InFlight = { promise: Promise<readonly (Bar | Trade)[]>; abort: AbortController; waiters: number }
-
 export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCache {
   const { store, log } = options
   const wall = options.wall ?? (() => Date.now())
@@ -125,52 +124,8 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
     }
   }
 
-  const inflight = new Map<string, InFlight>()
-
   /** 同一块同时要，只发一个；每个请求各自能放弃，全放弃了才真的中止。 */
-  function shared(
-    key: string,
-    run: (signal: AbortSignal) => Promise<readonly (Bar | Trade)[]>,
-    signal: AbortSignal,
-  ): Promise<readonly (Bar | Trade)[]> {
-    signal.throwIfAborted()
-    let entry = inflight.get(key)
-    if (!entry) {
-      const abort = new AbortController()
-      const created: InFlight = {
-        abort,
-        waiters: 0,
-        promise: run(abort.signal).finally(() => {
-          if (inflight.get(key) === created) inflight.delete(key)
-        }),
-      }
-      created.promise.catch(() => {})
-      inflight.set(key, (entry = created))
-    }
-    const joined = entry
-    joined.waiters += 1
-    return new Promise((resolve, reject) => {
-      const onAbort = () => {
-        joined.waiters -= 1
-        if (joined.waiters === 0) {
-          if (inflight.get(key) === joined) inflight.delete(key)
-          joined.abort.abort()
-        }
-        reject(signal.reason)
-      }
-      signal.addEventListener('abort', onAbort, { once: true })
-      joined.promise.then(
-        (rows) => {
-          signal.removeEventListener('abort', onAbort)
-          resolve(rows)
-        },
-        (error: unknown) => {
-          signal.removeEventListener('abort', onAbort)
-          reject(error)
-        },
-      )
-    })
-  }
+  const shared = createSharedRequests<readonly (Bar | Trade)[]>()
 
   /** 一个已经过完的块：热缓存 → 存储 → 数据源（取全后存）。 */
   async function chunk<T extends Bar | Trade>(
@@ -308,6 +263,8 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
   function wrap(feed: Datafeed, source: string): Datafeed {
     async function getBars(request: BarsRequest): Promise<Bar[]> {
       const { symbol, interval, start, end, limit, signal } = request
+      // 块缓存只存不复权的柱：复权的请求不进缓存，原样问数据源（复权由外面的 withAdjustment 从不复权的算，那一层的底柱照样走缓存）。
+      if (request.adjust && request.adjust !== 'none') return feed.getBars(request)
       const shape = end === undefined || !(limit > 0) ? null : barsSpan(interval)
       if (end === undefined || !shape) return feed.getBars(request)
       return read<Bar>({

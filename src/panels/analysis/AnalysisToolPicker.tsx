@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { activeTool, BUILT_IN_TOOLS, type MyTool } from '../../analysis/tools'
+import { activeTool, BUILT_IN_TOOLS, builtInToolSettings, type MyTool } from '../../analysis/tools'
 import { usePanelHost, type PanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -27,10 +27,9 @@ export function AnalysisToolPicker({ ctx }: { ctx: PanelContext }) {
   )
 }
 
-/** 选上一份工具：清掉 Agent 的定义；我的工具还带上它存的周期与根数。 */
+/** 选上一份工具：清掉 Agent 的定义与存的参数（builtInToolSettings）；我的工具还带上它存的周期与根数。 */
 const choose = (ctx: PanelContext, id: string, own?: MyTool) => {
-  ctx.dispatch({ type: 'set', key: 'definition', value: '' })
-  ctx.dispatch({ type: 'set', key: 'tool', value: id })
+  for (const [key, value] of Object.entries(builtInToolSettings(id))) ctx.dispatch({ type: 'set', key, value })
   if (own) {
     ctx.dispatch({ type: 'set', key: 'interval', value: own.interval })
     ctx.dispatch({ type: 'set', key: 'count', value: own.count })

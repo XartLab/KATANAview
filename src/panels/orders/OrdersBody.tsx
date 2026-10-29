@@ -4,7 +4,7 @@ import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
+import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { orderRows, readAccounts, readOrders, TABLE_LIMIT } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
@@ -25,7 +25,7 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
   return (
     <LedgerFrame ctx={ctx}>
       {accounts.length === 0 ? (
-        <NoAccounts ctx={ctx} />
+        <NoAccountsHint />
       ) : rows.length === 0 ? (
         <PanelState
           title="还没有订单"

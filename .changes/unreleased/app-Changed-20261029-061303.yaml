@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Smoother live updates with many charts open.** Incoming quotes now refresh only the legend readouts instead of redrawing the whole chart panel, so workspaces with many charts stay responsive.'
+time: 2026-10-29T06:13:03.717554084+08:00

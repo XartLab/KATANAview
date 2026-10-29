@@ -23,6 +23,8 @@ describe('katana 目录', () => {
       'correlation',
       'last',
       'change',
+      'transform',
+      'field',
       'link',
     ])
   })

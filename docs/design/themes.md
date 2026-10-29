@@ -66,8 +66,8 @@ Paper（浅色）还没做。切换在「设置 › 外观」，跟账户走（�
 | signal-green（pnl-up、div-pos、link-c） | #5bd36b | #3fd6a0 | 8.98 | 9.95 |
 | signal-red（pnl-down、div-neg） | #ff5a5a | #ff4d70 | 5.61 | 5.74 |
 | signal-blue（link-b、trade-between） | #4fa3ff | #5aa9ff | 6.56 | 7.50 |
-| div-neg-200 / div-neg-100 | #3b8a48 / #2a4a30 | #2e8b68 / #1f4639 | — | — |
-| div-pos-200 / div-pos-100 | #b84646 / #5a2b2b | #b8465a / #572a35 | — | — |
+| div-neg-200 / div-neg-100 | #b84646 / #5a2b2b | #b8465a / #572a35 | — | — |
+| div-pos-200 / div-pos-100 | #3b8a48 / #2a4a30 | #2e8b68 / #1f4639 | — | — |
 | va | #2a2521 | #1a1a1a | — | — |
 | chart-grid | #221f1b | #181818 | — | — |
 | lcd-bg · lcd-fg | #0b0b09 · #ede6d6 | #000000 · #ffffff | 1.15 · 13.82 | 1.14 · 18.42 |
@@ -155,4 +155,4 @@ main 上工具条还没有按用途分的组（#358 在做）：#358 合并后�
 
 1. 在 `design/tokens.json` 的 `color.themes` 里加主题，给每个主题化的 token 一个值（`scripts/sync-tokens.mjs` 缺值会报错，不静默）。
 2. 改 token 值，不改组件；要新增「哪个元素用玻璃」或「哪里放松排版」，在 `src/styles/graphite.css` 加选择器。
-3. 跑 `pnpm exec playwright test e2e/theme.spec.ts --ignore-snapshots`：切换、玻璃、减少透明度、圆角与排版、Console 不变。
+3. 跑 `pnpm exec playwright test e2e/theme.spec.ts`：切换、玻璃、减少透明度、圆角与排版、Console 不变。

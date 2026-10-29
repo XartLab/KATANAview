@@ -26,7 +26,7 @@ import {
 } from '../specs'
 import { tvTextLayout } from '../kinds/tv-text'
 import { fibCoeffText, fibLevelLabel } from '../kinds/fib-labels'
-import { trendFibTimeLevels } from '../kinds/fib-time'
+import { fibTimeZoneLevels, trendFibTimeLevels } from '../kinds/fib-time'
 import { extendRay, speedFanGeometry } from '../kinds/speed-fan'
 import { spiralSamples } from '../kinds/hit-tests'
 import type { Scene, SceneItem } from './types'
@@ -471,10 +471,18 @@ export function sceneTrendBasedFibTime(
   return items
 }
 
-/** Fib time zone (TV): vertical level lines at p0 + coeff·(p1 − p0) in x,
- *  labels (level number, 12px, 2px from the line, pane top / middle /
- *  bottom, horizontal side inverted), a Middle label cuts the line. */
-export function sceneFibTimeZone(pts: Pt[], selected: boolean, h: number, s: DrawingStyle): Scene {
+/** Fib time zone (TV): vertical level lines at bar(p0) + coeff · (bar(p1) −
+ *  bar(p0)) (kinds/fib-time.ts), labels (level number, 12px, 2px from the
+ *  line, pane top / middle / bottom, horizontal side inverted), a Middle
+ *  label cuts the line. */
+export function sceneFibTimeZone(
+  d: Drawing,
+  pts: Pt[],
+  selected: boolean,
+  h: number,
+  s: DrawingStyle,
+  coords: Coords | null,
+): Scene {
   const [a, b] = pts
   const vert = s.vertLabelsAlign ?? 'bottom'
   const horzS = s.horzLabelsAlign ?? 'right'
@@ -491,20 +499,18 @@ export function sceneFibTimeZone(pts: Pt[], selected: boolean, h: number, s: Dra
           horz,
           offsetX: 2,
         })
-  const unit = b.x - a.x
-  const levels = activeLevels(s, FIB_TIMEZONE_LEVEL_DEFAULTS)
+  const levels = fibTimeZoneLevels(d, pts, coords, activeLevels(s, FIB_TIMEZONE_LEVEL_DEFAULTS))
   const fillO = levelFillOpacity(s)
   // anchor connector (TV trendline: #808080 dashed 1px)
   const items: SceneItem[] = [{ t: 'line', a, b, stroke: '#808080', strokeWidth: 1, dash: '6 4' }]
   if (fillO > 0) {
     levels.slice(1).forEach((hi, i) => {
-      const x0 = a.x + unit * levels[i].coeff
-      const x1 = a.x + unit * hi.coeff
+      const x0 = levels[i].x
       items.push({
         t: 'rect',
-        x: Math.min(x0, x1),
+        x: Math.min(x0, hi.x),
         y: 0,
-        w: Math.max(1, Math.abs(x1 - x0)),
+        w: Math.max(1, Math.abs(hi.x - x0)),
         h,
         fill: hi.color,
         fillOpacity: fillO,
@@ -514,13 +520,12 @@ export function sceneFibTimeZone(pts: Pt[], selected: boolean, h: number, s: Dra
     })
   }
   levels.forEach((lvl, i) => {
-    const x = a.x + unit * lvl.coeff
-    const label = labelAt(x, lvl.coeff)
+    const label = labelAt(lvl.x, lvl.coeff)
     items.push(
       ...vLevelItems(
         `l${i}`,
         lvl,
-        x,
+        lvl.x,
         h,
         s,
         label,

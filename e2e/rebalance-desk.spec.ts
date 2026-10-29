@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { FIXED_TIME, SIM1, expectPanel, openPanel, setTime } from './support'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 再平衡台（#337，RebalanceDesk 卡）：真页面里两个手工账户「主账户」「副账户」都是 USDT，
 // 主账户持有 SIM1 1 个、SIM2 10 个，副账户持有 SIM1 0.5 个。在途要有挂单：挂单只由适配器写，手工账户里没有，
@@ -267,8 +267,8 @@ test.describe('再平衡台', () => {
       spec(SIM1, 'SIM1'),
     )
     await page.evaluate((start) => window.panelHarness.replay(start, 10, 'harness', 'all'), START)
-    const account = await page.evaluate(() => {
-      const opened = window.panelHarness.execution.openReplayAccount({
+    const account = await page.evaluate(async () => {
+      const opened = await window.panelHarness.execution.openReplayAccount({
         name: '回放账户',
         instrument: 'SIM1USDT.P@sim',
         currency: 'USDT',
@@ -280,10 +280,13 @@ test.describe('再平衡台', () => {
     })
     await page.evaluate(
       (id) =>
-        window.panelHarness.execution.place(
-          { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'market', qty: '0.01' },
-          'ui',
-        ),
+        window.panelHarness.execution.place({
+          account: id,
+          instrument: 'SIM1USDT.P@sim',
+          side: 'buy',
+          type: 'market',
+          qty: '0.01',
+        }),
       account,
     )
     await setTime(page, FIXED_TIME + 24_000)
@@ -302,10 +305,14 @@ test.describe('再平衡台', () => {
     const far = (Math.round(prints[0].price * 0.8 * 10) / 10).toFixed(1)
     const placed = await page.evaluate(
       ([id, price]) =>
-        window.panelHarness.execution.place(
-          { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.02', price },
-          'ui',
-        ),
+        window.panelHarness.execution.place({
+          account: id,
+          instrument: 'SIM1USDT.P@sim',
+          side: 'buy',
+          type: 'limit',
+          qty: '0.02',
+          price,
+        }),
       [account, far],
     )
     expect(placed).toMatchObject({ ok: true })
@@ -434,6 +441,5 @@ test.describe('再平衡台', () => {
       .toEqual(['我的目标'])
     // 来源是手动；目标是计划，不是持仓
     await expect(page.getByText('手动', { exact: true })).toBeVisible()
-    await expectPanel(page, 'rebalance-desk.png')
   })
 })

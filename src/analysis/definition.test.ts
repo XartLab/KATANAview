@@ -81,3 +81,108 @@ describe('定义绑到哪些顶层数据', () => {
     ]).toEqual(['a'])
   })
 })
+
+describe('定义里的 transform', () => {
+  const tool = (steps: unknown[]) => ({
+    title: 't',
+    components: [
+      {
+        id: 'root',
+        component: 'Table',
+        rows: {
+          call: 'transform',
+          args: { input: { call: 'stats', args: { symbols: ['A@sim'], interval: 'H1', count: 20 } }, steps },
+        },
+      },
+    ],
+  })
+  it('合规的步骤放行', () => {
+    expect(checkDefinition(tool([{ calculate: 'datum.last * 2', as: 'y' }])).ok).toBe(true)
+  })
+  it('白名单外的步骤与表达式函数被拒，原因带路径', () => {
+    const lookup = checkDefinition(tool([{ lookup: 'k' }]))
+    expect(lookup.ok).toBe(false)
+    expect(!lookup.ok && lookup.problems[0]).toContain('/components/0/rows/args/steps/0')
+    const fn = checkDefinition(tool([{ calculate: 'data("x")', as: 'y' }]))
+    expect(!fn.ok && fn.problems[0]).toContain('data')
+  })
+})
+
+describe('定义里的 Plot 与输入控件', () => {
+  const spec = { data: { name: 'rows' }, mark: 'point', encoding: { x: { field: 'a', type: 'quantitative' } } }
+  const plot = (over: Record<string, unknown> = {}) => ({
+    title: 't',
+    components: [
+      {
+        id: 'root',
+        component: 'Plot',
+        spec,
+        data: { rows: { call: 'stats', args: { symbols: ['A@sim'], interval: 'H1', count: 20 } } },
+        ...over,
+      },
+    ],
+  })
+  const problems = (definition: unknown) => {
+    const check = checkDefinition(definition)
+    return check.ok ? [] : check.problems
+  }
+
+  it('合规的 Plot 放行', () => {
+    expect(checkDefinition(plot()).ok).toBe(true)
+  })
+
+  it('规格里写死数据（data.values）被拒，路径写到哪一处', () => {
+    const found = problems(plot({ spec: { ...spec, data: { values: [{ a: 1 }] } } }))
+    expect(found.join('\n')).toContain('/components/0/spec/data/values')
+  })
+
+  it('data.url、datasets、image 标记、href 都被拒', () => {
+    expect(problems(plot({ spec: { ...spec, data: { name: 'rows', url: 'x.csv' } } })).length).toBeGreaterThan(0)
+    expect(problems(plot({ spec: { ...spec, datasets: {} } })).join()).toContain('datasets')
+    expect(problems(plot({ spec: { ...spec, mark: 'image' } })).join()).toContain('image')
+    expect(problems(plot({ spec: { ...spec, encoding: { href: { field: 'u' } } } })).join()).toContain('href')
+  })
+
+  it('Plot 的 data 要来自平台函数，规格用到的名字都要有对应', () => {
+    expect(problems(plot({ data: { rows: [{ a: 1 }] } })).join()).toContain('data/rows')
+    expect(problems(plot({ data: { other: { call: 'stats', args: {} } } })).join()).toContain('"rows"')
+    expect(problems(plot({ data: undefined })).join()).toContain('/components/0/data')
+  })
+
+  it('params 只认 { path: "/params" }', () => {
+    expect(checkDefinition(plot({ params: { path: '/params' } })).ok).toBe(true)
+    expect(problems(plot({ params: { path: '/symbol' } })).join()).toContain('/params')
+  })
+
+  const input = (over: Record<string, unknown>, dataModel: unknown = { params: { k: 1 } }) => ({
+    title: 't',
+    dataModel,
+    components: [{ id: 'root', component: 'NumberInput', label: 'k', value: { path: '/params/k' }, ...over }],
+  })
+  it('输入控件的值要绑在 /params/<名字> 上，且 dataModel.params 里有默认值', () => {
+    expect(checkDefinition(input({})).ok).toBe(true)
+    expect(problems(input({ value: { path: '/symbol' } })).join()).toContain('/params/名字')
+    expect(problems(input({}, {})).join()).toContain('dataModel.params.k')
+  })
+
+  it('Select 的默认值要是某个选项', () => {
+    const select = (value: string) => ({
+      title: 't',
+      dataModel: { params: { p: value } },
+      components: [
+        {
+          id: 'root',
+          component: 'Select',
+          label: 'p',
+          value: { path: '/params/p' },
+          options: [
+            { value: 'a', label: 'A' },
+            { value: 'b', label: 'B' },
+          ],
+        },
+      ],
+    })
+    expect(checkDefinition(select('a')).ok).toBe(true)
+    expect(problems(select('z')).join()).toContain('options')
+  })
+})

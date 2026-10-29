@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart/datafeed'
+import type { AdjustFactor } from '../adjust'
 import type { Quote24h } from '../instruments'
 import { parseFrame, type Frame } from '../frames'
 import { boardOf, flagsOf } from '../rules'
@@ -17,7 +18,15 @@ import {
   type SimInstrument,
   type SimSpec,
 } from './minute'
-import { clampBar, dayReference, hasBarsIn, hasSessions, isBarMinute, latestOpenedDay } from './ashare'
+import {
+  clampBar,
+  dayReference,
+  hasBarsIn,
+  hasSessions,
+  isBarMinute,
+  latestOpenedDay,
+  simAdjustFactors,
+} from './ashare'
 import { minuteExtremes, minuteNodes } from './path'
 import { secondTrades } from './trades'
 
@@ -97,6 +106,9 @@ const ashareInstrument = (
   sim,
 })
 
+/** 模拟深主板（004998）的除权除息日（#460）：一个普通的周一交易日，早于浏览器测试常用的时刻（2026-10），日线图默认就看得到它前后。 */
+export const SIM_EX_RIGHTS_DATE = '2026-06-15'
+
 /** 代码写明是模拟的；价位与精度各不相同，用来看不同量级下的显示。最小价位是精度的最后一位（0.1、0.01…）。 */
 export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
   simInstrument('SIM1', 'perp', 1, 0.00001, { price: 60000, volatility: 0.55, volume: 100, trades: 30, seed: 0x51a1 }),
@@ -119,6 +131,8 @@ export const SIM_INSTRUMENTS: readonly SimInstrument[] = [
     volume: 50_000,
     trades: 6,
     seed: 0x51b2,
+    // 一次除权除息（10 送 3 派 5），给复权开关看（#460）：除权日之前的不复权价比路径高一截，前复权后跟路径接上。
+    exRights: { date: SIM_EX_RIGHTS_DATE, bonus: 0.3, cash: 0.5 },
   }),
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 品种名是行情数据（照交易所的中文简称），不是界面文案
   ashareInstrument('szse', '309790', '模拟创业板', {
@@ -159,6 +173,12 @@ export const SIM_VENUES: readonly string[] = ['sim', 'sse', 'szse', 'bse']
 
 export const simInstrumentByRef = (ref: string): SimInstrument | undefined =>
   SIM_INSTRUMENTS.find((item) => item.ref === ref)
+
+/** 模拟品种的后复权因子（#460）：只有带除权事件的模拟 A 股有，别的（含不认得的代码）是空表。 */
+export function simFactors(ref: string): AdjustFactor[] {
+  const instrument = simInstrumentByRef(ref)
+  return instrument ? simAdjustFactors(instrument) : []
+}
 
 /** 模拟市场的预设周期（开发环境的周期面板）；别的合法周期（M7、S45、D2…）也能取，都从秒、分钟路径合出来。 */
 const PRESET_FRAMES = [
@@ -404,11 +424,26 @@ export function simLiveBar(instrument: SimInstrument, timeframe: string, now: nu
 /** 24 小时行情：最新价、24 小时涨跌、24 小时成交额。 */
 export function simQuote(instrument: SimInstrument, now: number): Quote24h | null {
   if (hasSessions(instrument)) return sessionQuote(instrument, now)
+  const day = simTicker24h(instrument, now)
+  return day && { last: day.last, changePercent: day.changePercent, quoteVolume: day.quoteVolume }
+}
+
+/**
+ * 加密品种的 24 小时摘要（#705 筛选器的 crypto.tickers）：跟 simQuote 同一根 24 小时的合并 K 线，多给最高价、最低价。
+ * 有交易时段的（模拟 A 股）不给：它们不在加密的全市场行情里。
+ */
+export function simTicker24h(
+  instrument: SimInstrument,
+  now: number,
+): { last: number; changePercent: number; high: number; low: number; quoteVolume: number } | null {
+  if (hasSessions(instrument)) return null
   const day = rangeBar(instrument, Math.floor((now - DAY) / MINUTE) * MINUTE, now + 1, now)
   if (!day) return null
   return {
     last: day.close,
     changePercent: ((day.close - day.open) / day.open) * 100,
+    high: day.high,
+    low: day.low,
     quoteVolume: (day.volume * (day.open + day.close)) / 2,
   }
 }

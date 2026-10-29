@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { zoneOffsetMs, zonedParts } from '@katanaview/chart'
 import { displayZone } from './current'
-import type { DisplayZone } from './zone'
+import { localZoneName, type DisplayZone } from './zone'
 
 // 唯一的时间格式化入口：面板、对话框、日志、台账表格、导出文件里把毫秒时间戳写成人看的字，一律经这里，按全局显示时区
 // （zone 省略时取 displayZone()）；图表自己的时区（chartZone）由调用方传 zone。不许再有面板自己用 Date 的 getHours /
@@ -75,5 +75,5 @@ export function formatFileStamp(time: number, zone: DisplayZone = displayZone())
  * Agent 才知道界面上写的是哪个钟）。
  */
 export function agentTime(time: number, zone: DisplayZone = displayZone()): { time: number; zone: string } {
-  return { time, zone: zone === 'local' ? new Intl.DateTimeFormat().resolvedOptions().timeZone : zone }
+  return { time, zone: zone === 'local' ? localZoneName() : zone }
 }

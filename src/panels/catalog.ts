@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 「+ → 新面板」目录。纯数据：菜单、替换面板、空格子选择、Agent describe 都读这一份。
-// 第一段逐字照抄 ATAS X 的新面板目录（顺序与名称不改）；分隔线以下是 OpenMarket 独有功能
+// 第一段照抄 ATAS X 的新面板目录（顺序不改；名称只有「网页」一格改叫外部小组件，#727）；分隔线以下是 OpenMarket 独有功能
 // （按它自己 Panels ▾ 的 工具 / 面板 / 终端 分组）和我们自己的功能。分隔线以下挂在哪一级仍待用户裁定。
 // 分析组件的内置工具也列在这里（#445，决策记录 0030 第 2 条）：选中就加一个设好工具的分析组件。工具项的 kind 是 'analysis'，
 // 靠 tool（工具 id）和面板种类那一项区分；它不能固定到顶栏（固定记的是面板种类，会和「分析组件」那一项撞在一起）。
-
-import { BUILT_IN_TOOLS, type BuiltInTool } from '../analysis/tools'
 
 export type MarketScope = 'all' | 'cn' | 'crypto' | 'us_futures' | 'etf' | 'forex' | 'commodity' | 'global'
 
@@ -30,7 +28,10 @@ export type CatalogItem = {
   reference: string
   /** 只在这些市场的工作区出现；省略表示所有市场。跨市场（all）工作区总是显示全部。 */
   markets?: readonly MarketScope[]
-  /** 内置分析工具的 id：选中这一项时加一个 kind 面板，并把它的 tool 设置设成这个 id。 */
+  /**
+   * 内置分析工具的编号（analysis/tools.ts）：给了就不是一种面板，是「分析组件 + 这个工具」的快捷入口（决策记录 0030 第 2 条），
+   * kind 写 analysis；选中它加一个分析组件、设好这个工具。不能固定到工具栏（工具栏按面板种类存）。
+   */
   tool?: string
 }
 
@@ -49,24 +50,6 @@ const item = (
 const group = (name: string, entries: CatalogEntry[]): CatalogEntry => ({ type: 'group', name, entries })
 const separator: CatalogEntry = { type: 'separator' }
 
-const toolItem = (tool: BuiltInTool): CatalogEntry => ({
-  type: 'item',
-  item: {
-    kind: 'analysis',
-    name: tool.name,
-    source: 'KATANA',
-    reference: `KATANA 分析工具 · ${tool.description}`,
-    tool: tool.id,
-    ...(tool.markets ? { markets: tool.markets as readonly MarketScope[] } : {}),
-  },
-})
-
-/** 一组内置工具在目录里的分组：这一组没有工具时不出现（「A 股」的六个工具由 #448 加进来）。 */
-export const toolCatalogGroup = (name: string, tools: readonly BuiltInTool[] = BUILT_IN_TOOLS): CatalogEntry[] => {
-  const inGroup = tools.filter((tool) => tool.group === name)
-  return inGroup.length ? [group(name, inGroup.map(toolItem))] : []
-}
-
 const atas = (kind: string, name: string) => item(kind, name, 'ATAS X', `ATAS X New widget › ${name}`)
 // ATAS 把它放在菜单 › 帮助里；我们没有浮动窗口，做成普通面板，目录里挂在「工具」组，菜单 › 帮助 › 日志 也打开它（#235）。
 const atasHelp = (kind: string, name: string, reference: string) => item(kind, name, 'ATAS X', reference)
@@ -74,6 +57,10 @@ const om = (kind: string, name: string, reference: string, markets?: MarketScope
   item(kind, name, 'OpenMarket', reference, markets)
 const ours = (kind: string, name: string, reference: string, markets?: MarketScope[]) =>
   item(kind, name, 'KATANA', reference, markets)
+const tool = (name: string, toolId: string, reference: string): CatalogEntry => ({
+  type: 'item',
+  item: { kind: 'analysis', name, source: 'KATANA', reference, tool: toolId },
+})
 
 export const CATALOG: readonly CatalogEntry[] = [
   atas('chart', '图表'),
@@ -91,16 +78,16 @@ export const CATALOG: readonly CatalogEntry[] = [
     atas('journal', '交易日志'),
     atas('riskManager', '风险管理'),
   ]),
-  atas('web', '网页'),
+  // ATAS 的「网页」那一格做成外部小组件（#727，决策记录 0040）：嵌 TradingView 的官方小组件，只做参考。
+  atasHelp('web', '外部小组件', 'ATAS X New widget › 网页 · TradingView 小组件'),
   separator,
   group('工具', [
     om('hyperliquid', 'Hyperliquid 视图', 'OpenMarket Panels › Tools › Hyperliquid View', ['crypto']),
-    om('calls', '喊单', 'OpenMarket Panels › Tools › Calls'),
-    om('goLive', '直播', 'OpenMarket Panels › Tools › Go live'),
     atasHelp('logs', '日志', 'ATAS X Menu › Help › Logs'),
   ]),
   group('面板', [
     om('watchlist', '自选', 'OpenMarket Panels › Watchlist'),
+    ours('tickerTape', '跑马灯', 'KATANA · TradingView Ticker Tape 小组件'),
     om('objects', '对象树', 'OpenMarket Panels › Objects'),
     om('news', '新闻', 'OpenMarket Panels › News'),
     om('editor', '脚本编辑器', 'OpenMarket Panels › Editor'),
@@ -115,14 +102,20 @@ export const CATALOG: readonly CatalogEntry[] = [
     om('marketStats', '市场统计', 'OpenMarket Market Stats'),
   ]),
   separator,
-  ...toolCatalogGroup('A 股'),
-  ...toolCatalogGroup('分析工具'),
+  // 内置分析工具直接列在目录里（#445）；A 股的六个占位种类删了，六个工具由 #448 加进来（那时再开「A 股」一组）。
+  group('分析工具', [
+    tool('收益与波动', 'returns-volatility', 'KATANA 内置分析工具 · 联动品种的最新价、涨跌、波动、最大回撤'),
+    tool('自选的波动与回撤', 'watchlist-risk', 'KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波动、最大回撤'),
+    tool('强弱象限', 'watchlist-scatter', 'KATANA 内置分析工具 · 自选列表里每个品种的区间涨跌对每根波动'),
+    tool('收益分布：当前在哪', 'return-histogram', 'KATANA 内置分析工具 · 联动品种每根收益的分布'),
+    tool('仓位计算器', 'position-calculator', 'KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位'),
+  ]),
   group('组合', [ours('rebalanceDesk', '再平衡台', 'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）')]),
   group('研究', [
     ours('analysis', '分析组件', 'KATANA 研究 · A2UI（决策记录 0011）'),
-    ours('screener', '选股', 'KATANA 研究'),
+    ours('screener', '筛选器', 'KATANA 研究 · TradingView 加密筛选器'),
     ours('fundamentals', '基本面', 'KATANA 研究'),
-    ours('economicCalendar', '经济日历', 'KATANA 研究 · ATAS Economic Calendar'),
+    tool('经济日历', 'economic-calendar', 'KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）'),
   ]),
   group('量化', [
     ours('backtest', '回测', 'KATANA 量化 · OpenMarket Strategy Tester'),
@@ -133,6 +126,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   ]),
   group('OpenAlice', [
     ours('aliceSession', '会话', 'OpenAlice'),
+    ours('aliceReports', 'Agent 报告', 'OpenAlice · 收件箱（#662）'),
     ours('decisionQueue', '决策队列', 'OpenAlice · 人工接受后才生效'),
   ]),
 ]
@@ -143,7 +137,7 @@ const flatten = (entries: readonly CatalogEntry[]): CatalogItem[] =>
   )
 
 export const CATALOG_ITEMS: readonly CatalogItem[] = flatten(CATALOG)
-/** 面板种类 → 它的目录项；工具项不算（它们的 kind 是 'analysis'，和「分析组件」那一项同名）。 */
+// 工具入口跟「分析组件」同一个 kind，按 kind 找时认面板那一项。
 const BY_KIND = new Map(CATALOG_ITEMS.filter((entry) => !entry.tool).map((entry) => [entry.kind, entry]))
 
 export type PanelKind = string

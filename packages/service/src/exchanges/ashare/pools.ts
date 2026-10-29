@@ -173,9 +173,9 @@ export function parsePool(pool: PoolId, date: string, payload: unknown): PoolRes
   }
 }
 
-/** 取不到的原因（#441）：文字一份，同时放在消息和原因里。 */
+/** 取不到的原因（#441）：文字一份，同时放在消息和原因里。source_unsupported 是上游本来就没有（涨跌分布只有当天，boards.ts）。 */
 export class PoolUnavailableError extends WireError {
-  constructor(code: 'not_ready' | 'non_trading_day', text: string) {
+  constructor(code: 'not_ready' | 'non_trading_day' | 'source_unsupported', text: string) {
     super('source_error', text, { code, text })
   }
 }

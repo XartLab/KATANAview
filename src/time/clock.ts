@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { zonedParts, zonedWallToTime } from '@katanaview/chart'
 import type { Clock } from '@katanaview/ledger'
-import { displayZone } from './current'
 import type { DisplayZone } from './zone'
 
 // 交易日志按「一天」「一小时」「星期几」分组时用的时钟，跟全局显示时区走（决策记录 0023）。
@@ -24,10 +23,4 @@ export function zonedClock(zone: DisplayZone): Clock {
     clocks.set(zone, clock)
   }
   return clock
-}
-
-/** 跟着全局显示时区的时钟：每次取都按当时的显示时区算（偏好在网关造好之后才读进来，之后还会改），交给网关的风控切「今天」。 */
-export const displayClock: Clock = {
-  parts: (time) => zonedClock(displayZone()).parts(time),
-  midnight: (year, month, day) => zonedClock(displayZone()).midnight(year, month, day),
 }

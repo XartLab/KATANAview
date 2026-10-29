@@ -27,21 +27,25 @@ export type TpoProfile = {
   initialBalance: { low: number; high: number } | null
 }
 
-/** 全部柱的 TPO 轮廓。tick 是最小价位，group 是几个最小价位一行，intervalMs 是周期（不是时间柱时 null）。 */
+/**
+ * 全部柱的 TPO 轮廓。tick 是最小价位，group 是几个最小价位一行，intervalMs 是周期（不是时间柱时 null）。
+ * start：从第几根起算（必须是某个时段的第一根，给了就只返回那一根起的轮廓）；实时更新只重算最后一个时段时用，见 render/tpo.ts。
+ */
 export function tpoProfiles(
   bars: readonly Bar[],
   tick: number,
   group: number,
   options: TpoOptions,
   intervalMs: number | null,
+  start = 0,
 ): TpoProfile[] {
   const profiles: TpoProfile[] = []
   const rowOf = (price: number) => Math.floor(Math.round(price / tick) / group)
   const key = (bar: Bar) => periodKey(bar.time, options.period, options.sessionStart)
-  let from = 0
-  for (let index = 1; index <= bars.length; index++) {
+  let from = start
+  for (let index = start + 1; index <= bars.length; index++) {
     if (index < bars.length && key(bars[index]) === key(bars[from])) continue
-    const start = periodStart(bars[from].time, options.period, options.sessionStart)
+    const periodBegin = periodStart(bars[from].time, options.period, options.sessionStart)
     const rows = new Map<number, number[]>()
     const barOf = new Map<number, number>()
     let first = Infinity
@@ -49,7 +53,7 @@ export function tpoProfiles(
     let ibHigh = -Infinity
     for (let at = from; at < index; at++) {
       const bar = bars[at]
-      const block = intervalMs ? Math.floor((bar.time - start) / intervalMs) : at - from
+      const block = intervalMs ? Math.floor((bar.time - periodBegin) / intervalMs) : at - from
       barOf.set(block, at)
       first = Math.min(first, block)
       const low = rowOf(bar.low)

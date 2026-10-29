@@ -19,16 +19,34 @@ export type BarUpdate = { kind: 'append' | 'update' | 'ignored'; bars: Bar[] }
 /** 实时更新的做法：append 新开一根，replace 改最后一根；不给时按时间认（时间柱：同一时间改最后一根，更晚的新开一根）。 */
 export type UpdateKind = 'append' | 'replace'
 
-/** 实时更新。比最后一根早的忽略（序列保持按时间升序）；replace 时还没有柱就新开一根。 */
-export function applyBarUpdate(current: readonly Bar[], next: Bar, kind?: UpdateKind): BarUpdate {
+/** 这次更新是新开一根、改最后一根还是忽略；序列的拷贝与原地两种做法共用它。 */
+function classifyUpdate(current: readonly Bar[], next: Bar, kind?: UpdateKind): BarUpdate['kind'] {
   const last = current[current.length - 1]
-  if (!last) return { kind: 'append', bars: [next] }
+  if (!last) return 'append'
   const replace = kind === undefined ? next.time === last.time : kind === 'replace'
   const before = replace ? current[current.length - 2] : last
-  if (before && next.time < before.time) return { kind: 'ignored', bars: current as Bar[] }
-  return replace
-    ? { kind: 'update', bars: [...current.slice(0, -1), next] }
-    : { kind: 'append', bars: [...current, next] }
+  if (before && next.time < before.time) return 'ignored'
+  return replace ? 'update' : 'append'
+}
+
+/** 实时更新。比最后一根早的忽略（序列保持按时间升序）；replace 时还没有柱就新开一根。返回新序列，不动传进来的。 */
+export function applyBarUpdate(current: readonly Bar[], next: Bar, kind?: UpdateKind): BarUpdate {
+  const result = classifyUpdate(current, next, kind)
+  if (result === 'ignored') return { kind: result, bars: current as Bar[] }
+  return result === 'update'
+    ? { kind: result, bars: [...current.slice(0, -1), next] }
+    : { kind: result, bars: [...current, next] }
+}
+
+/**
+ * 同样的规则，但改的是传进来的这个数组：每次实时更新只动最后一格，不随总根数拷贝整段序列
+ * （100 万根时每次拷贝约 10ms，#1407）。只给图表自己持有的序列用；对外的 bars() 本来就是只读的活数组。
+ */
+export function updateBarsInPlace(bars: Bar[], next: Bar, kind?: UpdateKind): BarUpdate['kind'] {
+  const result = classifyUpdate(bars, next, kind)
+  if (result === 'update') bars[bars.length - 1] = next
+  else if (result === 'append') bars.push(next)
+  return result
 }
 
 export function heikinAshi(bars: readonly Bar[]): Bar[] {

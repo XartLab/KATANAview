@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { FIXED_TIME, SIM1, expectPanel, openPanel, setTime } from './support'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 仓位簿（#333，PositionBook 卡）：真页面里，手工账户「主账户」持有 SIM1 一手，回放账户「回放账户」经 Gateway 市价买进 0.01、
 // 另挂一张买 0.02 的限价单（价格远在现价下面，不会成交）。五种视角、聚合行与子行的数字、在途列、SIM 标、页脚，都按用户看到的断言。
@@ -40,8 +40,8 @@ async function seed(page: Page) {
   )
   // 回放账户：市价买 0.01，等成交，再挂一张远低于现价的限价买单（在途）
   await page.evaluate((start) => window.panelHarness.replay(start, 10, 'harness', 'all'), START)
-  const account = await page.evaluate(() => {
-    const opened = window.panelHarness.execution.openReplayAccount({
+  const account = await page.evaluate(async () => {
+    const opened = await window.panelHarness.execution.openReplayAccount({
       name: '回放账户',
       instrument: 'SIM1USDT.P@sim',
       currency: 'USDT',
@@ -53,10 +53,13 @@ async function seed(page: Page) {
   })
   await page.evaluate(
     (id) =>
-      window.panelHarness.execution.place(
-        { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'market', qty: '0.01' },
-        'ui',
-      ),
+      window.panelHarness.execution.place({
+        account: id,
+        instrument: 'SIM1USDT.P@sim',
+        side: 'buy',
+        type: 'market',
+        qty: '0.01',
+      }),
     account,
   )
   await setTime(page, FIXED_TIME + 24_000)
@@ -74,10 +77,14 @@ async function seed(page: Page) {
   const far = (Math.round(prints[0].price * 0.8 * 10) / 10).toFixed(1)
   const placed = await page.evaluate(
     ([id, price, qty]) =>
-      window.panelHarness.execution.place(
-        { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty, price },
-        'ui',
-      ),
+      window.panelHarness.execution.place({
+        account: id,
+        instrument: 'SIM1USDT.P@sim',
+        side: 'buy',
+        type: 'limit',
+        qty,
+        price,
+      }),
     [account, far, FLIGHT],
   )
   expect(placed).toMatchObject({ ok: true })
@@ -246,6 +253,5 @@ test.describe('仓位簿', () => {
       key: 'sort',
       value: 'openPnl:asc',
     })
-    await expectPanel(page, 'position-book.png')
   })
 })

@@ -3,7 +3,8 @@ import type { Readable } from '@tanstack/react-store'
 import type { AgentPermissions } from '../../connections/agent-permissions'
 import type { AgentPref } from '../../connections/agents'
 import type { ReplaySave, ReplayTemplate } from '../../connections/replay'
-import type { ExecutionGateway, RiskAction, RiskActionResult } from '@katanaview/execution'
+import type { RiskActionInput, RiskResult } from '@katanaview/market/wire'
+import type { ExecutionClient } from '../../execution/client'
 import type { LedgerAction, LedgerResult, Ledger } from '@katanaview/ledger'
 import type { HotkeyBindings } from '../../hotkeys/bindings'
 import type { DisplayZone } from '../../time/zone'
@@ -12,11 +13,16 @@ import type { Language } from '../../i18n/locale'
 import type { Appearance } from '../../styles/appearance'
 import type { AlertPrefs } from './alert-prefs'
 import type { SoundSettings } from './alert-sound'
-import type { AlertAction, AlertBook } from './alerts'
+import type { SoundEventPrefs } from './sound-events'
+import type { SymbolNotes } from './symbol-notes'
+import type { IndicatorTemplate } from './indicator-templates'
+import type { DrawingToolAction, DrawingToolPrefs } from './drawing-tools'
+import type { AlertAction, AlertBook } from '@katanaview/alerts'
 import type { LinkBus } from './link-bus'
-import type { ActionResult, PanelAction, PanelInstance, Settings } from './types'
+import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './targets'
 import type { Watchlist, WatchlistAction } from './watchlists'
+import type { Screen, ScreenAction } from './screens'
 import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 import type { MyTool, MyToolAction } from '../../analysis/tools'
 
@@ -27,6 +33,8 @@ import type { MyTool, MyToolAction } from '../../analysis/tools'
 
 /** 个人偏好里最多存多少个自定义的周期。 */
 export const MAX_CUSTOM_INTERVALS = 60
+/** 命令搜索的「最近」最多记几项（照 TradingView Quick Search 的 Recent search）。 */
+export const MAX_QUICK_SEARCH_RECENTS = 8
 
 /**
  * 跨工作区、跟账户走的个人数据：指标收藏与最近使用、品种收藏、图表周期面板里折叠的节与自定义的周期、开着的数据源连接、Agent 连接、自选列表、
@@ -37,6 +45,8 @@ export type Prefs = {
   /** 收藏的资产（品种搜索里加星的，资产代码如 BTC）。 */
   symbolFavorites: string[]
   indicatorRecents: string[]
+  /** 命令搜索里最近选过的几项（条目 id，最新的在前，最多 MAX_QUICK_SEARCH_RECENTS 个；#697）。 */
+  quickSearchRecents: string[]
   /** 周期面板里折叠着的节（节的 id）。 */
   timeframeFolds: string[]
   /** 用户自定义的非时间柱周期（周期的存法，见 chart/timeframes.ts）。 */
@@ -54,6 +64,8 @@ export type Prefs = {
   /** 目标组合（Plans 层，决策记录 0022）：再平衡台读写，Cockpit 以后也读。 */
   targets: TargetPortfolio[]
   sound: SoundSettings
+  /** 逐事件的提示音（#744，设置 › 声音）：每个事件开不开、响哪个音；总开关与音量在 sound 里，压过这里。 */
+  soundEvents: SoundEventPrefs
   /** 主题与减少透明度（#370）：画在画布上的面板读 CSS 变量，主题变了要重读（styles/appearance.ts 的 useThemeRevision）。 */
   appearance: Appearance
   /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
@@ -70,6 +82,14 @@ export type Prefs = {
   scripts: SavedScript[]
   /** 我的工具（#445）：从内置分析工具复制出来、改了参数的那些；分析组件的工具条上选。 */
   myTools: MyTool[]
+  /** 品种的私人笔记（#703）：品种（代码@交易所）→ 纯文本；改动走 setSymbolNote。 */
+  symbolNotes: SymbolNotes
+  /** 指标模板（#699）：存下的一组指标与参数，图表顶栏「指标模板」里套用到别的图；改动走 panelAction 的 indicatorTemplate。 */
+  indicatorTemplates: IndicatorTemplate[]
+  /** 画图工具的个人设置（#1039）：颜色面板里加的自定义颜色。 */
+  drawingTools: DrawingToolPrefs
+  /** 筛选方案（#705）：筛选器的「方案」菜单里存的条件、列与排序。 */
+  screens: Screen[]
 }
 
 /** 面板看得到的工作区：每个工作区里有哪些面板、存着的回放会话（只读；会话的修改走 panelAction 的 replaySession）。 */
@@ -77,6 +97,7 @@ export type HostWorkspaces = {
   workspaces: readonly {
     id: string
     name: string
+    drawingSync?: Exclude<DrawingSync, 'off'>
     layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
     replay?: ReplaySave | null
   }[]
@@ -92,6 +113,8 @@ export type PanelHost = {
   scriptLibraryAction: (action: ScriptLibraryAction) => ActionResult
   /** 我的工具的唯一修改入口：复制、改名、改参数、删；复制的结果 id 是新工具。 */
   myToolAction: (action: MyToolAction) => ActionResult
+  /** 筛选方案的唯一修改入口：另存为、保存、改名、复制、删；另存为与复制的结果 id 是新的那份。 */
+  screenAction: (action: ScreenAction) => ActionResult
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
   setOneTap: (on: boolean) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */
@@ -105,12 +128,21 @@ export type PanelHost = {
   removeCustomInterval: (key: string) => void
   /** 自选列表的唯一修改入口，Agent 的 window.katana.watchlist 也走它。 */
   watchlistAction: (action: WatchlistAction) => ActionResult
+  /** 画图工具个人设置的唯一修改入口（自定义颜色）。 */
+  drawingToolsAction: (action: DrawingToolAction) => void
+  /** 品种笔记的唯一修改入口：写空白等于删掉。 */
+  setSymbolNote: (symbol: string, text: string) => ActionResult
   /** 目标组合的唯一修改入口（决策记录 0022）。 */
   targetAction: (action: TargetAction) => ActionResult
   /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
   alertAction: (action: AlertAction) => ActionResult
-  /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格。面板里「去某某面板」的链接用。 */
+  /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  /**
+   * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时新开一个会话、把这段话放进输入框（不发送），是 null 只打开面板。
+   * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。
+   */
+  askAgent: (text: string | null) => ActionResult
   /** 在 besideId 那个面板右边开一个新面板、带上设置（对话里「放到工作区」用）；结果的 id 是新面板。 */
   placePanel: (besideId: string, kind: string, settings?: Settings) => ActionResult
   /** 交易台账（只读：订阅 ledger.store 的 version，再 ledger.query / ledger.derive() 读）。 */
@@ -118,14 +150,16 @@ export type PanelHost = {
   /** 交易台账的唯一修改入口，Agent 的 window.katana.ledger 也走它（决策记录 0014）。导入器传 origin: 'import'。 */
   ledgerAction: (action: LedgerAction, origin?: 'ui' | 'import') => LedgerResult
   /**
-   * Execution Gateway（决策记录 0006、0016）：唯一能下单、改单、撤单、平仓的地方。面板下单只经它，不直连场所、不写台账的订单与成交；
-   * 读（持仓、订单）走 ledger，状态（交易锁、结束弹窗）订阅 execution.store。
+   * 执行客户端（决策记录 0006、0029）：面板下单、改单、撤单、平仓只经它把「意图」发给本机服务里的网关，命令都返回 Promise（等结果期间按钮要置灰）；
+   * 不直连场所、不写台账的订单与成交。读（持仓、委托、成交）走 ledger（本机记录与服务拥有的镜像一起），状态（交易锁、待确认、结束弹窗、风控读数）订阅 execution.store。
    */
-  execution: ExecutionGateway
-  /** 风险限额的唯一修改入口（决策记录 0021）：设、删限额，确认或取消待生效的放宽；Agent 不能走它，只能读 risk.status。 */
-  riskAction: (action: RiskAction) => RiskActionResult
+  execution: ExecutionClient
+  /** 风险限额的唯一修改入口（决策记录 0021）：设、删限额，确认或取消待生效的放宽，发给服务里的风控；Agent 不能走它，只能读 risk.status。 */
+  riskAction: (action: RiskActionInput) => Promise<RiskResult>
   /** 改另一个面板（告警面板开关磁带提醒用）：跟 ctx.dispatch、Agent 的 exec 是同一个入口。 */
   panelAction: (widgetId: string, action: PanelAction) => ActionResult
+  /** 人点「标为已核对」（#712）：Agent 做的面板，或它的一个图层（给 layerId）。只给界面，Agent 的接口里没有这个动作。 */
+  verifyAgentWork: (widgetId: string, layerId?: string) => ActionResult
   /** 联动组内的短暂通道：同步十字线与可见时间范围（视图状态，不入存档，不走 panelAction；见 link-bus.ts）。 */
   link: LinkBus
 }

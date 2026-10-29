@@ -28,7 +28,11 @@ import {
   roleAllows,
   WireError,
   type LedgerWatchItem,
+  type MarginEstimateResult,
+  type MarginSettingResult,
+  type RiskProbeResult,
   type RiskResult,
+  type RiskView,
   type RiskWatchItem,
   type TradingCall,
   type TradingEventName,
@@ -51,6 +55,8 @@ export type TradingOptions = {
   replayVenues: readonly string[]
   /** 包一层场所（测试里换成间谍）；产品入口不传。 */
   decorateVenue?: (venue: Venue) => Venue
+  /** 只给测试车道：开一个把库里某个键直接写坏的口子（Trading.corruptKey），模拟「库里的内容坏了」；产品入口不传。 */
+  testing?: boolean
   log?: (message: string, error?: unknown) => void
 }
 
@@ -60,6 +66,8 @@ export type Trading = {
   ready: Promise<void>
   status(): StoreStatus
   close(): void
+  /** 测试车道才有（TradingOptions.testing）：把库里的一个键直接改成这段文本，下一次读到的就是它。 */
+  corruptKey?(key: string, text: string): void
 }
 
 /** 交易锁是谁在什么时候设的：网关的锁只存开关，这两样存在旁边的键里（trading.watch 推给界面）。 */
@@ -181,7 +189,6 @@ export function createTrading(options: TradingOptions): Trading {
       specFor: (instrument) => specs.get(instrument) ?? null,
       wallNow: now,
       riskPollMs: 0,
-      lockMode: 'reduce-only',
       decorateVenue: decorate,
       transaction: (run) => store.transaction(run),
       inflight: {
@@ -342,6 +349,8 @@ export function createTrading(options: TradingOptions): Trading {
         locked: { locked: true, at: null, by: null },
         pending: [],
         ended: null,
+        replay: { account: null, paused: [] },
+        risk: 'ok',
         unverified: [],
         venues: [],
         storage,
@@ -353,6 +362,11 @@ export function createTrading(options: TradingOptions): Trading {
       locked: { locked, ...lockMeta() },
       pending: structuredClone(built.store.state.pending),
       ended: built.store.state.ended,
+      replay: {
+        account: built.replayAccount()?.id ?? null,
+        paused: built.pausedReplayAccounts().map((item) => item.id),
+      },
+      risk: built.risk.status(),
       unverified,
       venues: built.venues().map((item) => ({ ...item, state: 'ready' as const })),
       storage,
@@ -423,7 +437,7 @@ export function createTrading(options: TradingOptions): Trading {
     return { ok: true }
   }
 
-  type WriteOp = Exclude<TradingRequestOp, 'order.check' | 'risk.probe'>
+  type WriteOp = Exclude<TradingRequestOp, 'order.check' | 'risk.probe' | 'margin.setting' | 'margin.estimate'>
   /** 写命令：参数的形状是 op 表里 zod 校验过的那个，查表执行（不在这里按角色分支）。 */
   const writes: { [Op in WriteOp]: (p: TradingOpParams<Op>) => unknown } = {
     'order.place': (p) => gate().place(p.request, 'ui'),
@@ -451,12 +465,16 @@ export function createTrading(options: TradingOptions): Trading {
     'account.replay.resume': (p) => gate().resumeReplayAccount(p.account),
     'account.replay.finish': (p) => gate().finishReplayAccount(p.account),
     'account.replay.delete': (p) => gate().deleteReplayRecord(p.account),
+    'account.replay.dismiss': () => {
+      gate().dismissEnded()
+      return { ok: true } satisfies TradingResult
+    },
     'pending.submit': (p) =>
       p.request
         ? gate().submitPending(p.request, p.note, p.agent)
         : gate().submitPendingMargin(p.margin as MarginChange, p.note, p.agent),
     'pending.accept': (p) => gate().acceptPending(p.id),
-    'pending.reject': (p) => gate().rejectPending(p.id),
+    'pending.reject': (p) => gate().rejectPending(p.id, p.reason),
     'lock.set': (p) => setLock(p.locked),
     'risk.action': (p) => asRisk(gate().risk.action(p.action as RiskAction)),
     'risk.reset': () => {
@@ -489,7 +507,24 @@ export function createTrading(options: TradingOptions): Trading {
       const down = unavailable()
       if (down) return down
       const status = gate().risk.probe(account, { ...limit, lossThreshold: limit.lossThreshold ?? null })
-      return status === null ? reject('account', '没有这个账户') : { ok: true, status }
+      const answer: RiskProbeResult | TradingResult =
+        status === null ? reject('account', '没有这个账户') : { ok: true, status }
+      return answer
+    }
+    if (op === 'margin.setting') {
+      const { account, instrument } = rawParams as TradingOpParams<'margin.setting'>
+      const answer: MarginSettingResult | TradingResult = unavailable() ?? {
+        ok: true,
+        setting: gate().margin.setting(account, instrument),
+      }
+      return answer
+    }
+    if (op === 'margin.estimate') {
+      const down = unavailable()
+      if (down) return down
+      const estimate = gate().margin.estimate((rawParams as TradingOpParams<'margin.estimate'>).request)
+      const answer: MarginEstimateResult | TradingResult = 'ok' in estimate ? estimate : { ok: true, estimate }
+      return answer
     }
     const handler = writes[op] as (p: unknown) => unknown
     return runWrite(op, rawParams as Params, () => handler(rawParams))
@@ -594,8 +629,27 @@ export function createTrading(options: TradingOptions): Trading {
       const items: RiskWatchItem[] = []
       for (const account of ledger.queryAll({ kind: 'accounts' }) as { id: string; archivedAt: number | null }[]) {
         if (account.archivedAt !== null) continue
-        const view = built.risk.view(account.id)
-        if (view === null) continue
+        const full = built.risk.view(account.id)
+        if (full === null) continue
+        const view: RiskView = {
+          accountId: full.accountId,
+          enforced: full.enforced,
+          limits: full.limits,
+          evaluation: {
+            statuses: full.evaluation.statuses,
+            incomplete: full.evaluation.incomplete,
+            today: {
+              pnl: full.evaluation.pnl.total.toFixed(),
+              tradeCount: full.evaluation.tradeCount,
+              missingPrices: full.evaluation.pnl.missingPrices,
+              otherCurrency: full.evaluation.pnl.otherCurrency,
+            },
+          },
+          lock: full.lock,
+          pending: full.pending,
+          history: full.history,
+          status: full.status,
+        }
         const text = JSON.stringify(view)
         if (sent.get(account.id) === text) continue
         sent.set(account.id, text)
@@ -635,6 +689,7 @@ export function createTrading(options: TradingOptions): Trading {
     host: { request: request as TradingHost['request'], stream },
     ready,
     status: () => storageStatus(),
+    ...(options.testing ? { corruptKey: (key: string, text: string) => store.kv.setItem(key, text) } : {}),
     close() {
       if (closed) return
       closed = true

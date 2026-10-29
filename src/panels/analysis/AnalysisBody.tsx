@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
+import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { AnalysisEnv } from '../../analysis/functions'
+import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { activeTool } from '../../analysis/tools'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
+import { LoadingBoundary } from '../../ui/LoadingBoundary'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
@@ -20,12 +22,25 @@ const AnalysisSurface = lazy(() =>
   import('../../analysis/AnalysisSurface').then((module) => ({ default: module.AnalysisSurface })),
 )
 
+const parseParams = (text: unknown): Record<string, unknown> => {
+  try {
+    const value: unknown = JSON.parse(typeof text === 'string' && text ? text : '{}')
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {}
+  } catch {
+    return {}
+  }
+}
+
 export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const mine = useSelector(host.store, (state) => state.prefs.myTools)
+  // 加载超过 10 秒点「重试」：attempt 加一，surface 换 key 整块重建，所有函数重新求值、query 重新发出，旧请求随卸载中止（照全部价格、图表的重试写法）。
+  const [attempt, setAttempt] = useState(0)
   const replay = useReplay()
   const service = useServiceSources()
   const tool = useMemo(
@@ -50,10 +65,23 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
         dispatch.current({ type: 'symbol', symbol })
       },
       dataset: (id) => datasetProvider(id, connections, choices),
+      retry: () => setAttempt((value) => value + 1),
+      // 来源角标的「打开原表」（#1069）：在这个面板旁边开一个只含这张表的分析组件面板，定义由我们生成、不经 Agent。
+      openTable: (dataset, params) =>
+        host.placePanel(ctx.instance.id, 'analysis', {
+          definition: JSON.stringify(
+            sourceTableDefinition(knownDataset(dataset)?.spec.name ?? dataset, dataset, params),
+          ),
+        }),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, choices, service],
+    [connections, choices, service, host, ctx.instance.id],
   )
+  // 输入控件的值：存在设置里的 JSON，建工具时读一次（AnalysisSurface 里和定义的默认值合并）；用户改了写回设置。
+  const saved = useMemo(() => parseParams(ctx.settings.params), [ctx.settings.params])
+  const saveParams = (params: Record<string, unknown>) => {
+    dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })
+  }
   const data = useMemo(
     () => ({
       symbol: ctx.instance.symbol,
@@ -107,7 +135,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       </PanelState>
     )
   }
-  const needsFeed = keys.has('symbol') || keys.has('watchlist') || tool.datasets.size === 0
+  const needsFeed = keys.has('symbol') || keys.has('watchlist') || tool.feed
   if (needsFeed && !anyConnected(connections)) {
     return (
       <PanelState
@@ -136,8 +164,21 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   return (
-    <Suspense fallback={<PanelState tag="加载中" title="正在载入分析组件" />}>
-      <AnalysisSurface key={replay?.session ?? ''} definition={tool.definition} env={env} data={data} />
-    </Suspense>
+    <LoadingBoundary
+      key={attempt}
+      label="正在载入分析组件"
+      what="分析组件"
+      fill
+      onRetry={() => setAttempt((value) => value + 1)}
+    >
+      <AnalysisSurface
+        key={replay?.session ?? ''}
+        definition={tool.definition}
+        env={env}
+        data={data}
+        params={saved}
+        onParams={saveParams}
+      />
+    </LoadingBoundary>
   )
 }

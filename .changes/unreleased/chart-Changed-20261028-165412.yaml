@@ -1,0 +1,4 @@
+project: chart
+kind: Changed
+body: '**Smoother zoom and live updates on long histories, and a simpler look for dense candles.** Zooming, and live updates to the latest bar, no longer slow down as the chart holds more bars: a chart with a million bars now zooms and updates as smoothly as one with ten thousand. When candles get narrower than 3 px only their wicks are drawn, and below 1 px each pixel column is merged into a single line from its highest to its lowest price, so a zoomed-out chart stays crisp and fast.'
+time: 2026-10-28T16:54:12.948663541+08:00

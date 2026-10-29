@@ -26,7 +26,9 @@ const textOf = (message: AppendMessage): string =>
 export function ChatThread({
   items,
   busy,
-  disabled = false,
+  waiting = false,
+  conversation,
+  panelId,
   placeholder,
   welcome,
   dock,
@@ -35,7 +37,12 @@ export function ChatThread({
 }: {
   items: readonly ChatItem[]
   busy: boolean
-  disabled?: boolean
+  /** 会话还在打开：输入框照常聚焦、能打字，只是发不出去。 */
+  waiting?: boolean
+  /** 当前会话的键，没有会话是空串。 */
+  conversation: string
+  /** 这个对话面板的 id（「问 Agent」把摘要文字交给它的输入框）。 */
+  panelId: string
   placeholder: string
   welcome?: ReactNode
   dock?: ReactNode
@@ -46,7 +53,6 @@ export function ChatThread({
     messages: items,
     convertMessage: toThreadMessage,
     isRunning: busy,
-    isDisabled: disabled,
     onNew: async (message) => {
       const text = textOf(message)
       // 原因由上面的错误条写。
@@ -68,7 +74,7 @@ export function ChatThread({
         )}
         <div className="kc-chat-dock">
           {dock}
-          <ChatComposer placeholder={placeholder} />
+          <ChatComposer placeholder={placeholder} waiting={waiting} conversation={conversation} panelId={panelId} />
         </div>
       </ThreadPrimitive.Root>
     </AssistantRuntimeProvider>

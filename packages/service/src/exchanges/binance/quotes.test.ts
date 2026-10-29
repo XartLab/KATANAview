@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { Quote24h } from '@katanaview/market'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { createQuotes } from './quotes.ts'
@@ -102,26 +102,44 @@ describe('24 小时行情', () => {
 
   it('多个订阅者共用一个持仓量轮询：同一个永续不会因为订阅者多而被重复请求；全退订后停', async () => {
     fake = await sampleExchange()
-    const quotes = createQuotes(marketsOn(fake), { pollMs: 100 })
-    const stops = [
-      quotes.subscribe(['BTCUSDT.P@binance'], () => {}),
-      quotes.subscribe(['BTCUSDT.P@binance'], () => {}),
-      quotes.subscribe(['BTCUSDT.P@binance', 'ETHUSDT.P@binance'], () => {}),
-    ]
-    const countOf = (symbol: string) =>
-      fake.requests.filter((request) => request.path === '/fapi/v1/openInterest' && request.query.symbol === symbol)
-        .length
-    await wait(30)
-    expect(countOf('BTCUSDT')).toBe(1)
-    expect(countOf('ETHUSDT')).toBe(1)
-    await wait(260) // 约 2 到 3 个轮询周期：每周期每个品种一次，不是每个订阅者一次
-    expect(countOf('BTCUSDT')).toBeLessThanOrEqual(5)
-    expect(countOf('BTCUSDT')).toBeGreaterThanOrEqual(3)
-    stops.forEach((stop) => stop())
-    await wait(30)
-    const settled = fake.count('perp', '/fapi/v1/openInterest')
-    await wait(250)
-    expect(fake.count('perp', '/fapi/v1/openInterest')).toBe(settled)
+    const markets = marketsOn(fake)
+    const get = vi.spyOn(markets.perp.rest, 'get')
+    // 只控制轮询周期；本地 HTTP、超时与 readiness 检查仍用真实时钟。
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const timersBefore = vi.getTimerCount()
+    const stops: (() => void)[] = []
+    try {
+      const quotes = createQuotes(markets, { pollMs: 100 })
+      for (const refs of [['BTCUSDT.P@binance'], ['BTCUSDT.P@binance'], ['BTCUSDT.P@binance', 'ETHUSDT.P@binance']])
+        stops.push(quotes.subscribe(refs, () => {}))
+      const countOf = (symbol: string) =>
+        fake.requests.filter((request) => request.path === '/fapi/v1/openInterest' && request.query.symbol === symbol)
+          .length
+      const interestCall = (index: number) => get.mock.calls[index][0] === '/fapi/v1/openInterest'
+      const settledRound = async (count: number) => {
+        await until(() => countOf('BTCUSDT') >= count && countOf('ETHUSDT') >= count)
+        // 服务器收到请求不等于客户端已经读完响应；等这些真实请求完成再推进下一轮。
+        await Promise.all(get.mock.results.filter((_, index) => interestCall(index)).map((result) => result.value))
+        expect(countOf('BTCUSDT')).toBe(count)
+        expect(countOf('ETHUSDT')).toBe(count)
+      }
+      await settledRound(1)
+      for (let count = 2; count <= 4; count++) {
+        await vi.advanceTimersByTimeAsync(100)
+        await settledRound(count)
+      }
+      stops.splice(0).forEach((stop) => stop())
+      expect(vi.getTimerCount()).toBe(timersBefore)
+      const settled = fake.count('perp', '/fapi/v1/openInterest')
+      const attempted = get.mock.calls.filter((_, index) => interestCall(index)).length
+      await vi.advanceTimersByTimeAsync(300)
+      expect(fake.count('perp', '/fapi/v1/openInterest')).toBe(settled)
+      expect(get.mock.calls.filter((_, index) => interestCall(index))).toHaveLength(attempted)
+    } finally {
+      stops.splice(0).forEach((stop) => stop())
+      get.mockRestore()
+      vi.useRealTimers()
+    }
   })
 
   it('持仓量轮询碰到限频就收手，不继续顶着发', async () => {

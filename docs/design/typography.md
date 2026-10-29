@@ -27,6 +27,8 @@
 | `caption` | 400 / 11 / 16 | — | 说明：注脚、提示、单位、次要信息、小标签与徽标的文字（ink-300） | OpenMarket 11 / 16；Apple Subheadline 11pt；汉字最小 11px（readability） |
 | `micro` | 600 / 10 / 12 | +0.06em | 极小标签：分组小标题、徽标、快捷键方块、计数。大写拉丁与短汉字，不放长句 | OpenMarket 极小标签 9px / 600 / +0.06em；汉字不低于 10px |
 | `lcd` | 500 / 16 / 20 | +0.1em | LCD 读数的数字（`font-lcd`） | 组件卡 `lcd-md` |
+| `num-sm` | 400 / 10 / 12 | — | 图表的小数字（`font-mono`）：坐标轴刻度、图上直接标的数值 | dataviz.md §3；组件卡轴字 9px，汉字混排不低于 10px 取 10 |
+| `display-dense` | 700 / 36 / 32 | −0.01em | 密排大字（`font-display`）：一个面板里唯一的签名大数（分析组件的「可开数量」） | signature.md（设计稿 800，随应用打包的 Barlow Condensed 只有 600 / 700，取 700） |
 | `tag` | 500 / 9 / 12 | +0.12em | 点阵标签（`font-dot`）：LCD 标题、型号、账户牌，≤ 8 个大写字母 | 组件卡 `tag`；pixel.md §3 |
 | `tag-md` | 500 / 12 / 16 | +0.08em | 点阵标签大档：面板状态牌、账户短码、风险看板名称；汉字回退方舟像素 12，取整数倍 | 组件卡 `tag-cn`；pixel.md §2 |
 
@@ -66,8 +68,8 @@
 | --- | --- | --- | --- | --- |
 | `font-sans` | 界面文字：标题、正文、按钮与控件文字、表头、说明 | Inter（拉丁），汉字回退苹方 / 微软雅黑 / Noto Sans SC | `src/` 全部 | 随应用打包；数字靠 `tabular-nums` 对齐 |
 | `font-mono` | 等宽：要按位对齐的数字列、代码、日志与对话里的命令 | JetBrains Mono，汉字回退 Maple Mono NF CN / 更纱 | `src/` 全部 | 随应用打包 |
-| `font-display` | 压缩标题：品牌标记与将来的大屏标题；不给正文 | Barlow Condensed，汉字回退得意黑 | `src/styles/shell.css` | 现在只有顶栏的 K/ 标记 |
-| `font-lcd` | LCD 读数：回放时刻、延迟、百分比这类硬件读数的数字 | DM Mono | `src/ui/ui.css`、`src/styles/equity-curve.css`（权益曲线提示窗里的数） | 在用 |
+| `font-display` | 压缩标题：品牌标记、密排大字与将来的大屏标题；不给正文 | Barlow Condensed，汉字回退得意黑 | `src/styles/shell.css`、`src/styles/analysis.css` | 顶栏的 K/ 标记，和分析组件的密排大字 |
+| `font-lcd` | LCD 读数：回放时刻、延迟、百分比这类硬件读数的数字 | DM Mono | `src/ui/ui.css`、`src/styles/analysis.css`（分析组件的读数与悬停窗）、`src/styles/equity-curve.css`（权益曲线提示窗里的数） | 在用 |
 | `font-dot` | 点阵标签：型号、状态牌、账户短码这类固定位置的短词 | Doto，汉字回退方舟像素 12 | `src/ui/ui.css`、`src/styles/panel.css`、`src/styles/risk-board.css` | 在用；**字体文件还没随应用打包，现在回退到等宽字体** |
 | `font-seg` | 七段数码管：纯数值硬件读数的可选样式；不放金额 | DSEG7 Classic | `src/ui/ui.css` | **预留**：没有组件在用，用户还没定回放控制条要不要换七段；字体未打包 |
 | `font-led` | LED 点阵字：顶栏时钟这类「活的」读数 | Sixtyfour | `src/ui/ui.css`、`src/styles/shell.css` | **预留**：顶栏市场时钟还没做；字体未打包 |

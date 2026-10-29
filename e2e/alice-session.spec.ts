@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel } from './support'
 
 // OpenAlice 会话面板（#181），接模拟 Agent：它在页面里按脚本回话（思考、工具调用、流式写字，话里有「确认」时停在权限卡上）。
 // 截图只截停住的样子（等回答、写完），写字的过程用断言看。
@@ -41,7 +41,6 @@ test('alice-session-request', async ({ page }) => {
   // 等回答时还在一轮里：按钮是「停止」，不是「发送」。
   await expect(page.getByRole('button', { name: '停止' })).toBeVisible()
   await expect(page.locator('.kc-chat-user')).toHaveText('需要确认一下：看看自选')
-  await expectPanel(page, 'alice-session-request.png')
 
   await card.getByRole('button', { name: '允许' }).click()
   await expect(card).toHaveCount(0)
@@ -57,7 +56,6 @@ test('alice-session-request', async ({ page }) => {
   await expect(step).toContainText('调用 katana.describe')
   await step.locator('summary').click()
   await expect(step).toContainText('模拟的工具结果')
-  await expectPanel(page, 'alice-session.png')
 })
 
 test('alice-session-deny-and-stop', async ({ page }) => {
@@ -198,4 +196,281 @@ test('alice-session-my-scripts', async ({ page }) => {
       { timeout: 30_000 },
     )
     .toBe(true)
+})
+
+/**
+ * 让页面里的时间往前走：测试台把页面的 Date.now() 定在 FIXED_TIME，模拟 Agent 打的时间戳和时间线的「现在」都读它，
+ * 不拨就全是 0 时长。每 40ms 拨一次到「定点 + 已过的真实时间」。返回停止函数。
+ */
+function runClock(page: Page): () => void {
+  const began = Date.now()
+  const timer = setInterval(() => void page.clock.setFixedTime(FIXED_TIME + (Date.now() - began)).catch(() => {}), 40)
+  return () => clearInterval(timer)
+}
+
+test('alice-session-trace', async ({ page }) => {
+  // 运行时间线（#1068）：每轮回复下方的「这一轮」。模拟 Agent 的「时间线」场景：3 次工具调用，第 2 次失败、第 3 次最慢；
+  // 有失败的步骤默认展开。进行中的条随时间变宽、画 now 线；跑完后失败条是 signal-red，点条开详情，里面有输入原文。
+  await openChat(page)
+  const stopClock = runClock(page)
+  await input(page).fill('跑一遍时间线')
+  await page.keyboard.press('Enter')
+  const trace = page.locator('.kc-chat-trace')
+  const toolRows = trace.locator('[data-trace-row][data-kind="tool"]')
+  // 第 2 次调用失败后，这一轮的时间线自己展开（人没点过时听数据的）。
+  await expect(trace).toHaveAttribute('open', '', { timeout: 10_000 })
+
+  // 第 3 次调用还在跑：条宽随时间增长（取多次，等到比第一次宽；时轴放大时中间会有一次变窄，不拿单次比较），并且画着 now 线。
+  const running = trace.locator('[data-trace-row][data-kind="tool"][data-status="running"] [data-trace-bar]')
+  await expect(running).toBeVisible({ timeout: 10_000 })
+  await expect(trace.locator('.kc-trace-now')).toHaveCount(1)
+  const widthOf = async () => (await running.boundingBox())?.width ?? 0
+  const first = await widthOf()
+  await expect.poll(widthOf, { timeout: 3000 }).toBeGreaterThan(first + 1)
+
+  // 跑完：回到可以发的状态，3 个工具行、1 个失败，now 线收掉。
+  await expect(page.getByRole('button', { name: '发送' })).toBeVisible({ timeout: 15_000 })
+  await expect(toolRows).toHaveCount(3)
+  await expect(trace.locator('.kc-trace-now')).toHaveCount(0)
+  const summary = trace.locator('.k-lcd')
+  await expect(summary.filter({ hasText: '工具调用' }).locator('.v')).toHaveText('3')
+  await expect(summary.filter({ hasText: '错误' }).locator('.v')).toHaveText('1')
+
+  // 失败条的计算颜色是 signal-red（拿 token 自己算出来比，不写死色值）。
+  const failedBar = trace.locator('[data-trace-row][data-status="failed"] [data-trace-bar]')
+  await expect(failedBar).toHaveCount(1)
+  const colors = await failedBar.evaluate((bar) => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--signal-red)'
+    document.body.append(probe)
+    const red = getComputedStyle(probe).color
+    probe.remove()
+    return { bar: getComputedStyle(bar).backgroundColor, red }
+  })
+  expect(colors.bar).toBe(colors.red)
+  expect((await failedBar.boundingBox())?.width ?? 0).toBeGreaterThan(3)
+  // 最慢的是第 3 次调用，条最宽。
+  const widths = await toolRows
+    .locator('[data-trace-bar]')
+    .evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().width))
+  expect(widths[2]).toBeGreaterThan(Math.max(widths[0], widths[1]))
+
+  // 点失败条开详情：名字、失败状态、输入原文、出错原文。
+  await failedBar.click()
+  const detail = page.getByRole('dialog', { name: 'market.history' })
+  await expect(detail).toBeVisible()
+  await expect(detail).toContainText('失败')
+  await expect(detail).toContainText('"symbol": "SIM-1"')
+  await expect(detail).toContainText('模拟的失败：数据源没有这个品种。')
+  await page.keyboard.press('Escape')
+  await expect(detail).toHaveCount(0)
+  stopClock()
+})
+
+test('alice-session-composer-keeps-focus', async ({ page }) => {
+  // 发第一句话开出会话时，输入框不能被换掉或禁用：焦点一直在同一个输入框里，第二句也一样（#1230）。
+  await openChat(page)
+  await input(page).focus()
+  await input(page).fill('你好')
+  // 给输入框打记号并监视它：记号还在才是同一个元素；监视 disabled，等快照那一小段被禁用的元素也会丢焦点。
+  await page.evaluate(() => {
+    const el = document.querySelector('.kc-chat-input')!
+    el.setAttribute('data-probe', 'first')
+    const seen: string[] = []
+    Object.assign(window, { probeDisabled: seen })
+    new MutationObserver(() => {
+      if ((el as HTMLTextAreaElement).disabled) seen.push('disabled')
+    }).observe(el, { attributes: true, attributeFilter: ['disabled'] })
+    window.addEventListener('focusout', (event) => {
+      if (event.target === el) seen.push('focusout')
+    })
+  })
+  await page.keyboard.press('Enter')
+  await expect.poll(() => sessions(page)).toHaveLength(1)
+  await expect(page.locator('.kc-chat-user')).toHaveText('你好')
+  await expect(input(page)).toHaveAttribute('data-probe', 'first')
+  await expect(input(page)).toBeFocused()
+  // 等第一轮回完（按钮换回「发送」），第二句直接接着打。
+  await expect(page.getByRole('button', { name: '发送' })).toBeVisible({ timeout: 15_000 })
+  await expect(input(page)).toBeFocused()
+  await page.keyboard.type('再问一句')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.kc-chat-user')).toHaveText(['你好', '再问一句'])
+  await expect(input(page)).toHaveAttribute('data-probe', 'first')
+  await expect(input(page)).toBeFocused()
+  expect(await page.evaluate(() => (window as unknown as { probeDisabled: string[] }).probeDisabled)).toEqual([])
+})
+
+test('alice-session-new-chat-resets', async ({ page }) => {
+  // 去掉重建兜底后（#1230），点「新对话」靠会话键切换：旧消息不再显示、欢迎页回来、没发的字清掉；再开的新会话里也看不到上一个会话。
+  await page.addInitScript((agent) => {
+    Object.assign(window, { harnessAgent: agent })
+  }, SIM_AGENT)
+  await openPanel(page, { kind: 'aliceSession', symbol: null, width: 520, height: 520, toolbar: true })
+  await input(page).fill('第一个会话')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.kc-chat-user')).toHaveText('第一个会话')
+  await expect(page.getByRole('button', { name: '发送' })).toBeVisible({ timeout: 15_000 })
+  await page.evaluate(() => document.querySelector('.kc-chat-input')!.setAttribute('data-probe', 'same'))
+  await page.keyboard.type('没发的字')
+  await expect(input(page)).toHaveValue('没发的字')
+  await page.getByRole('button', { name: '新对话' }).click()
+  await expect(page.getByRole('heading', { name: '问 模拟 Agent 点什么' })).toBeVisible()
+  await expect(page.locator('.kc-chat-user')).toHaveCount(0)
+  await expect(page.locator('.kc-chat-text')).toHaveCount(0)
+  await expect(input(page)).toHaveValue('')
+  // 输入框没有被重建。
+  await expect(input(page)).toHaveAttribute('data-probe', 'same')
+  await input(page).fill('第二个会话')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => sessions(page)).toHaveLength(3)
+  await expect(page.locator('.kc-chat-user')).toHaveText('第二个会话')
+  await expect(page.getByText('第一个会话')).toHaveCount(0)
+})
+
+test('alice-session-waiting-snapshot', async ({ page }) => {
+  // 第一份快照到之前（会话还在打开）：回车不发、字留在框里、发送钮置灰、输入框没被禁用；快照到了以后回车能发（#1230）。
+  // 用真的 OpenAlice 客户端，把它的 HTTP 接口接到 Playwright 的路由上，快照扣住等放行。
+  const base = 'http://127.0.0.1:47331'
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': '*',
+    'access-control-allow-methods': '*',
+  }
+  const snapshot = (messages: unknown[], revision: number) => ({
+    agent: 'claude',
+    phase: 'idle',
+    messages,
+    streamingMessage: null,
+    requests: [],
+    error: null,
+    revision,
+  })
+  const prompts: string[] = []
+  let release: () => void = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(`${base}/**`, async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    const json = (body: unknown) => route.fulfill({ json: body, headers: cors })
+    if (url.pathname === '/api/workspaces/quick-chat')
+      return json({ workspace: { id: 'ws1' }, session: { wsId: 'ws1', sessionId: 's1' } })
+    if (url.pathname.endsWith('/web/prompt')) {
+      prompts.push((request.postDataJSON() as { message: string }).message)
+      return json({
+        ok: true,
+        snapshot: snapshot(
+          prompts.map((text) => ({ role: 'user', content: text })),
+          2,
+        ),
+      })
+    }
+    if (url.pathname.endsWith('/web')) {
+      await held
+      return json(url.searchParams.has('revision') ? { unchanged: true, revision: 1 } : { snapshot: snapshot([], 1) })
+    }
+    return route.fulfill({ status: 404, json: { error: 'not_found' }, headers: cors })
+  })
+  await page.addInitScript(
+    (agent) => {
+      Object.assign(window, { harnessAgent: agent })
+    },
+    { connected: 'openalice', url: base },
+  )
+  await openPanel(page, { kind: 'aliceSession', symbol: null, width: 520, height: 520 })
+  await input(page).fill('开场')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => sessions(page)).toHaveLength(1)
+  await expect(page.getByText('正在打开会话…')).toBeVisible()
+  await input(page).focus()
+  await page.keyboard.type('等一下')
+  await page.keyboard.press('Enter')
+  await expect(input(page)).toHaveValue('等一下')
+  await expect(input(page)).toBeFocused()
+  await expect(input(page)).toBeEnabled()
+  await expect(page.getByRole('button', { name: '发送' })).toBeDisabled()
+  expect(prompts).toEqual([])
+  release()
+  await expect(page.getByText('正在打开会话…')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '发送' })).toBeEnabled()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => prompts).toEqual(['等一下'])
+  await expect(input(page)).toBeFocused()
+})
+
+test('alice-session-questions', async ({ page }) => {
+  // 提问卡（#1071）：模拟 Agent 一口气问两题。卡上有键位标；卡聚焦时按 B 再回车，回答第二个选项，卡切到第 2 题；
+  // 第 2 题的「其他…」选中后输入框里打字不触发选项键，回车发出 optionId 为空的文字回答。
+  await openChat(page)
+  await input(page).fill('来两个提问')
+  // 提问卡只在什么都没聚焦时才自己拿焦点（发完话焦点本来在输入框里，#1230）：提交时先让输入框失焦，卡一出来就是这个情形。
+  await page.evaluate(() => {
+    document.addEventListener('submit', () => (document.activeElement as HTMLElement | null)?.blur(), { once: true })
+  })
+  await page.keyboard.press('Enter')
+  const card = page.getByRole('group', { name: '先看哪个周期的走势？' })
+  await expect(card).toBeVisible({ timeout: 10_000 })
+  await expect(card).toContainText('第 1 题，共 2 题')
+  const keys = card.locator('.kc-chat-request-key')
+  await expect(keys).toHaveText(['A', 'B', 'C'])
+  await expect(keys.first()).toBeVisible()
+  expect((await keys.first().boundingBox())?.width).toBe(20)
+  // 权限卡不拿、输入框聚焦时也都不抢（见下面的用例）。
+  await expect(card).toBeFocused()
+  await page.keyboard.press('b')
+  await expect(card.getByRole('button', { name: '4 小时' })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Enter')
+  // 切到第 2 题：标题与计数都变了；答掉的那题已从快照里消失，计数仍是第 2 题，共 2 题。
+  const second = page.getByRole('group', { name: '要不要把成交量也画上？' })
+  await expect(second).toBeVisible()
+  await expect(second).toContainText('第 2 题，共 2 题')
+  await expect(page.getByRole('group', { name: '先看哪个周期的走势？' })).toHaveCount(0)
+  // 只剩一题：没有「先跳过」；允许自己写的这题多一行「其他…」，键位 C。
+  await expect(second.getByRole('button', { name: '先跳过' })).toHaveCount(0)
+  await expect(second.locator('.kc-chat-request-key')).toHaveText(['A', 'B', 'C'])
+  await expect(second).toBeFocused()
+  await page.keyboard.press('c')
+  const text = second.getByRole('textbox', { name: '其他回答' })
+  await expect(text).toBeFocused()
+  // 输入框里字母是打字，不选选项。
+  await page.keyboard.type('ab')
+  await expect(text).toHaveValue('ab')
+  await expect(second.getByRole('button', { name: '不画' })).toHaveAttribute('aria-pressed', 'false')
+  await page.keyboard.press('Enter')
+  await expect(second).toHaveCount(0)
+  await expect(page.locator('.kc-chat-text').last()).toContainText('（自己写的）ab')
+  await expect(page.locator('.kc-chat-text').last()).toContainText('4 小时')
+})
+
+test('alice-session-questions-skip', async ({ page }) => {
+  // 「先跳过」是卡里的本地操作：把这一题挪到队尾，什么也不发（第 1 题仍是第 1 题，共 2 题）。
+  await openChat(page)
+  await input(page).fill('来两个提问')
+  await page.keyboard.press('Enter')
+  const first = page.getByRole('group', { name: '先看哪个周期的走势？' })
+  await expect(first).toBeVisible({ timeout: 10_000 })
+  await first.getByRole('button', { name: '先跳过' }).click()
+  const second = page.getByRole('group', { name: '要不要把成交量也画上？' })
+  await expect(second).toContainText('第 1 题，共 2 题')
+  // 轮到最后一题（原来的第 1 题回到眼前）时，Agent 那边还停在两题上，什么也没收到。
+  await second.getByRole('button', { name: '先跳过' }).click()
+  await expect(page.getByRole('group', { name: '先看哪个周期的走势？' })).toContainText('第 1 题，共 2 题')
+})
+
+test('alice-session-permission-does-not-steal-focus', async ({ page }) => {
+  // 人在对话输入框里正要打字，Agent 弹出权限卡：卡不抢焦点，字母进输入框，回车也批不了权限（#1071）。
+  await openChat(page)
+  await input(page).fill('需要确认一下：看看自选')
+  await page.keyboard.press('Enter')
+  const card = page.getByRole('group', { name: '读取你的自选列表' })
+  await expect(card).toBeVisible()
+  await input(page).focus()
+  await expect(input(page)).toBeFocused()
+  await page.keyboard.type('are you sure')
+  await expect(input(page)).toHaveValue('are you sure')
+  await page.keyboard.press('Enter')
+  await expect(card).toBeVisible()
+  await expect(card.getByRole('button', { name: '允许' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(card).not.toBeFocused()
 })

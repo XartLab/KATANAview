@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Keyboard shortcuts at a keystroke.** Press Ctrl+/ (⌘/ on macOS) anywhere to open Settings on the Hotkeys page, which lists every shortcut by category, is searchable and lets you rebind them. The bare / on a focused chart still opens the indicator picker. The drawing shortcuts Alt+H (horizontal line), Alt+C (cross line), Alt+F (Fibonacci retracement) and Alt+Shift+R (rectangle) pick up their tool and draw on the chart."
+time: 2026-10-26T21:00:00Z
