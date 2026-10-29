@@ -14,7 +14,7 @@
   拉伸改的是被锁的比例，双击重新贴合再锁。
   **时间轴**：拖动缩放，双击复位时间坐标（`resetTimeScale`，价格轴不动）。**分隔线**：拖动调窗格高度，双击复位。
 - **时间刻度**照 TradingView / lightweight-charts：每根按跨过的时间边界分级（年 > 月 > 日 > 整点 > 分钟 > 秒），
-  对整段数据从高级别到低级别、同级从左到右挑，两个刻度至少隔 90px；平移只取可见段，缩放到「至少隔几根」变了才重挑。
+  对整段数据定义：从高级别到低级别、同级从左到右挑，两个刻度至少隔 90px；实际只算可见范围加两边各一个可见宽度（两头取「锚」：级别严格高于左右隔几根以内所有柱的那根，一定被挑中并把两边隔开，所以结果与对整段算的逐根相同，#1407）；平移只取可见段，缩放到「至少隔几根」变了才重挑。
 - **回到最新**照 TradingView：最新一根滚出视野时主图右下角淡入圆形按钮（离价格轴、时间轴各 12px），点了平滑滚回。
 - **导航按钮与窗格按钮**（照 TradingView 的 Canvas › Buttons，`src/view/nav-buttons.ts`、`pane-buttons.ts`，图形与成组的底在 `button-kit.ts`）：
   按钮是图表根元素里的 DOM，不是画布，键盘、读屏、测试都认得；颜色走 `ChartColors`。选项 `buttons.navigation` / `buttons.pane` 定显示：
@@ -37,7 +37,7 @@
   （照 lightweight-charts 5.2.1 的 `Magnet` / `MagnetOHLC`，2026-10-10 读自它的 `src/model/magnet.ts`）；画着开高低收的图型候选是四个价，
   高低柱是高低，`hlcArea` 是高低收，线与面积只有收盘价（吸到看不见的价没有意义）。`weak` 只在最近的候选离指针不到 10px 时吸，`strong` 一律吸
   （弱 / 强的分法照 TradingView 的磁吸："Strong magnet" 无论多远，"Weak magnet" 靠近才吸，2026-10-10 读自帮助中心
-  "Drawing points don't snap to OHLC values correctly"；那页没给距离，10px 是我们自己定的，常量 `WEAK_SNAP_PX`，不可调）。画图的点的弱磁吸另有范围，默认 50px，由绘图层 `setMagnet(mode, radius?)` 的第二个参数改，不影响十字线。
+  "Drawing points don't snap to OHLC values correctly"；那页没给距离，10px 是我们自己定的，常量 `WEAK_SNAP_PX`，不可调）。画图的点的弱磁吸另有范围，默认 50px，由绘图层 `setMagnet(mode, radius?)` 的第二个参数改，不影响十字线。绘图层 `setSnapToIndicators(true)` 后，落点的候选再加上主图叠加指标在那根的值（`PrimitiveScope.overlayValues`），仍按离指针的像素距离取最近的。
   那页讲的是绘图的点，把同一套规则用在十字线上是我们的取舍。吸附在 view 里把十字线的 y 换成吸附后的位置，再交给 `drawOverlay` 与事件，
   所以画出来的横线、价格标签和事件里的 `price`、`y` 是同一个价；存着的仍是指针的 y，价格轴动、最新一根变时每帧按新的位置重算。
   宿主用 `setCrosshair` 摆的不吸，副图里不吸。

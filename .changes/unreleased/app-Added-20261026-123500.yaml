@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Regression trend, flat top/bottom and disjoint channel drawings.** The channel group of the drawing toolbar now has three more tools. Regression trend fits a least-squares line through the closing prices between its two points and draws bands two standard deviations above and below it (the multipliers and the source price can be changed in its settings), with the band filled and Pearson's R shown; moving either point refits it. Flat top/bottom draws a sloped line with a horizontal one, and disjoint channel draws a line with its mirror image, both with a filled background, optional end prices and line extensions."
+time: 2026-10-26T12:35:00Z

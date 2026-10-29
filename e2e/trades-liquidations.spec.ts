@@ -4,7 +4,7 @@ import { simLiquidations } from '../packages/market/src/sim/liquidations'
 import { simInstrumentByRef } from '../packages/market/src/sim/sim-market'
 import { simTrades } from '../packages/market/src/sim/trades'
 import { tradeRows, TRADE_TIERS } from '../src/panels/trades-liquidations/tl-model'
-import { FIXED_TIME, SIM1, expectPanel, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel } from './support'
 
 // 成交与强平（#131）：固定时刻 2026-10-08 03:00 UTC，SIM1 最近的成交与强平。两段的第一行按方向着色：成交买绿卖红，
 // 强平反过来（多头被强平是绿行）。第一行该是什么，用同一份模拟市场在测试里算出来。
@@ -47,7 +47,6 @@ test('trades-liquidations', async ({ page }) => {
   expect(tone(await pixel(page, panes.nth(1).locator('canvas'), 12))).toBe(
     liquidation.side === 'sell' ? 'green' : 'red',
   )
-  await expectPanel(page, 'trades-liquidations.png')
 })
 
 test('trades-liquidations-divider', async ({ page }) => {

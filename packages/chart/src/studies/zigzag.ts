@@ -16,7 +16,7 @@ import {
 // 的枢轴之间连线；同方向更远的新枢轴替换上一个点。标签：高点上方绿字、低点下方红字，可写反转价、价格变化与累计成交量。
 // 算法不自己写：用搬来的 lightweight-charts-indicators 的 Zig Zag（./pine/vendor/standard/zigzag.ts，MIT，底下是 oakscriptjs 的
 // ZigZag 库，照 TradingView 的 ZigZag library v7 / v8），这里只把它的画图对象（line.new、label.new）译成我们的输出：
-// - 连线：线段的端点都在 K 线上，每条腿照原样出一段斜线段（marks.segments），画的时候两端各自按价格轴换算再连直线；不按价格逐根插值
+// - 连线：线段的端点都在 K 线上，每条腿照原样出一段线段（marks.segments），画的时候两端各自按价格轴换算再连直线；不按价格逐根插值
 //   成一条线（对数轴上逐根换算的插值是弯的：端点 100 与 400，插值中点 250，屏幕上直线的中点是 200）。第一个枢轴之前空着。
 // - 标签：画在端点那根的高点之上 / 低点之下，不要底色（Pine 的 label.style_none）。上游把成交量另起一行，我们的标签只写一行，
 //   用空格接在后面。上游没有品种信息，价格按固定最小价位 0.01 写两位（0.00123 写成 0.00）；我们按品种的最小价位（env.tick）实际的
@@ -71,7 +71,7 @@ export function zigzag(bars: readonly Bar[], inputs: StudyInputs, env: StudyEnv)
     const to = line.time2
     // 上游给第一个枢轴的那条线长度是 0（起点终点同一根），画不出东西，不要。
     if (from === to) continue
-    segments.push({ from, fromPrice: line.price1, to, toPrice: line.price2, color, width: 2 })
+    segments.push({ from: { index: from, price: line.price1 }, to: { index: to, price: line.price2 }, color, width: 2 })
   }
   const digits = env.tick > 0 ? decimalPlaces(env.tick) : 2
   const shapes: MarkShape[] = []

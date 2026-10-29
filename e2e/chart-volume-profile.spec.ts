@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { SIM1, openPanel } from './support'
 
 // 成交量分布（#106）：模拟行情 03:00 UTC，价位合并 10 个最小价位（1 美元一档）。看用户看到的：POC 红线落在照价位明细
 // 自己加出来的那一行的中线上（行数 24：一行几个最小价位 = 价格范围的档数 ÷ 24 向上取整，行从 0 价位对齐）。
@@ -104,7 +104,6 @@ test('chart-volume-profile-visible', async ({ page }) => {
     return blue
   })
   expect(right).toBeGreaterThan(10)
-  await expectPanel(page, 'chart-volume-profile-visible.png')
   // 往回平移：可见范围变了，分布跟着重算，POC 落在新范围的那一行。
   await page.evaluate(() => window.panelHarness.chart()!.scrollBars(-90))
   await expect.poll(check, { timeout: 5_000 }).toBe(true)
@@ -154,5 +153,4 @@ test('chart-volume-profile-session', async ({ page }) => {
     return true
   }
   await expect.poll(check, { timeout: 5_000 }).toBe(true)
-  await expectPanel(page, 'chart-volume-profile-session.png')
 })

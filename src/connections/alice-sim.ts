@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
   AliceClient,
+  AliceReport,
   AliceContentPart,
   AliceMessage,
   AlicePhase,
@@ -12,6 +13,7 @@ import { AliceMissing, withoutBrief } from './alice'
 
 // 模拟 Agent：在内存里照 OpenAlice 的 Web 对话接口回话，只给开发服务器里用（打包出来的构建里没有，决策记录 0009）。
 // 回话按脚本走，用来把对话面板的每种样子走一遍：思考、工具调用与结果、流式写字、要人回答的权限卡、停止。
+// 话里提到「报告」时，答完往收件箱放一份报告（#662），来源是这个会话，报告格子点「回复」回到这里。
 // 话里写明是模拟的，不编行情数字。话里提到「工具」时交一份分析工具（#182）、提到「散点」时交一个带 Plot 的（#1026）：数都由平台函数现算，定义里没有数字。
 
 /** 排一个以后的回调，返回取消函数；测试里换成手动拨的。 */
@@ -148,6 +150,42 @@ const SCRIPT_REPLY = [
   '```',
 ]
 
+// 运行时间线（#1068）：问「时间线」时走一轮有间隔的：3 次工具调用，第 2 次失败，第 3 次最慢。
+// 时间戳照 OpenAlice 的语义打（2026-10-26 读自其 transcript-builder.ts，只照行为）：assistant 消息取这一条最后一次更新的时刻，
+// 也就是它发出最后一个 toolCall 的时刻；toolResult 取结果到达的时刻。先提交带 toolCall 的 assistant 消息，隔一段再补 toolResult，
+// 让「进行中」看得见。一步 SIM_STEP_MS，下面的等待按步数数。
+const TIMELINE_REPLY = [
+  '这是**模拟 Agent** 的「时间线」场景：这一轮调了 3 次工具，第 2 次失败，第 3 次最慢。',
+  '',
+  '点对话里这一轮下面的「这一轮」展开时间线，看每一步花了多久。',
+]
+
+type TimelineCall = {
+  name: string
+  args: unknown
+  /** 提交 toolCall 之后等几步再回结果。 */
+  wait: number
+  result: string
+  failed?: boolean
+}
+
+const TIMELINE_CALLS: readonly TimelineCall[] = [
+  {
+    name: 'katana.describe',
+    args: { what: 'workspace' },
+    wait: 3,
+    result: '模拟的工具结果：工作区里有图表与自选面板。',
+  },
+  {
+    name: 'market.history',
+    args: { symbol: 'SIM-1', interval: '1h', count: 200 },
+    wait: 7,
+    result: '模拟的失败：数据源没有这个品种。',
+    failed: true,
+  },
+  { name: 'analysis.stats', args: { symbols: ['SIM-1', 'SIM-2'], count: 200 }, wait: 20, result: '模拟的统计结果。' },
+]
+
 // 来源脚注（#1069）：问「来源」时回一段带脚注的话——一条模拟数据集、一条不存在的数据集（不画并报原因）、一条外部来源。话里没有行情数字。
 const CITE_REPLY = [
   '这是**模拟 Agent** 按脚本写的一段带来源脚注的话：涨跌排行取自模拟数据集[^dataset:sim.movers]，[^dataset:cn.notReal]写错了数据集 id（不会画角标），另有一条外部消息[^external:某财经早报]。',
@@ -185,6 +223,18 @@ const RANK_REPLY = [
   '```',
 ]
 
+// 报告（#662）：对话里先回一句，答完往模拟收件箱放一份 Markdown 报告。
+const REPORT_REPLY = ['这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「Agent 报告」面板里看。']
+
+const REPORT_BODY = [
+  '# 模拟复盘报告',
+  '',
+  '这是**模拟 Agent** 按脚本写的报告，只在开发与测试里有，用来把报告格子走一遍；里面没有行情数字。',
+  '',
+  '- 第一条：报告的正文是 Markdown；',
+  '- 第二条：点「回复」回到写这份报告的会话。',
+].join('\n')
+
 const chunks = (text: string, size = 12): string[] => {
   const out: string[] = []
   for (let i = 0; i < text.length; i += size) out.push(text.slice(0, i + size))
@@ -206,6 +256,8 @@ type State = {
 
 export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClient {
   const sessions = new Map<string, State>()
+  /** 模拟的收件箱，新的在前。 */
+  const reports: AliceReport[] = []
   let nextId = 0
 
   const snapshot = (state: State): AliceSnapshot => ({
@@ -238,22 +290,64 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     })
   }
 
-  const turn = (state: State, prompt: string) => {
+  const timelineSteps = (state: State, thinking: AliceContentPart): (() => void)[] => {
+    const steps: (() => void)[] = []
+    const turnId = state.revision
+    TIMELINE_CALLS.forEach((item, index) => {
+      const id = `tl-${turnId}-${index + 1}`
+      // 第 1 次调用前模型先想了一会儿；之后每次调用前写一小段。
+      steps.push(() => {
+        state.streaming = {
+          role: 'assistant',
+          content: index === 0 ? [thinking] : [{ type: 'text', text: '接着查。' }],
+        }
+      })
+      steps.push(() => {
+        state.streaming = null
+        state.messages.push({
+          role: 'assistant',
+          content: [
+            ...(index === 0 ? [thinking] : []),
+            { type: 'toolCall', id, name: item.name, arguments: item.args },
+          ],
+          timestamp: Date.now(),
+        })
+      })
+      for (let i = 1; i < item.wait; i++) steps.push(() => {})
+      steps.push(() => {
+        state.messages.push({
+          role: 'toolResult',
+          toolCallId: id,
+          toolName: item.name,
+          content: item.result,
+          isError: item.failed === true,
+          timestamp: Date.now(),
+        })
+      })
+    })
+    return steps
+  }
+
+  const turn = (state: State, session: AliceSession, prompt: string) => {
     const at = Date.now()
     // 按用户自己写的那部分走脚本：第一句话后面附的说明里也有「工具」「指标」这些字。
     const said = withoutBrief(prompt)
     const reply = (
-      said.includes('指标')
-        ? SCRIPT_REPLY
-        : said.includes('散点')
-          ? PLOT_REPLY
-          : said.includes('工具')
-            ? TOOL_REPLY
-            : said.includes('排行')
-              ? RANK_REPLY
-              : said.includes('来源')
-                ? CITE_REPLY
-                : REPLY
+      said.includes('时间线')
+        ? TIMELINE_REPLY
+        : said.includes('指标')
+          ? SCRIPT_REPLY
+          : said.includes('散点')
+            ? PLOT_REPLY
+            : said.includes('工具')
+              ? TOOL_REPLY
+              : said.includes('排行')
+                ? RANK_REPLY
+                : said.includes('来源')
+                  ? CITE_REPLY
+                  : said.includes('报告')
+                    ? REPORT_REPLY
+                    : REPLY
     ).join('\n')
     state.messages.push({ role: 'user', content: prompt, timestamp: at })
     state.phase = 'working'
@@ -265,23 +359,26 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
       name: 'katana.describe',
       arguments: { what: 'workspace' },
     }
-    const steps: (() => void)[] = [
-      () => {
-        state.streaming = { role: 'assistant', content: [thinking] }
-      },
-      () => {
-        state.streaming = null
-        state.messages.push({ role: 'assistant', content: [thinking, call], timestamp: at })
-        state.messages.push({
-          role: 'toolResult',
-          toolCallId: (call as { id: string }).id,
-          toolName: 'katana.describe',
-          content: '模拟的工具结果：工作区里有图表与自选面板。',
-          isError: false,
-          timestamp: at,
-        })
-      },
-    ]
+    const timeline = said.includes('时间线')
+    const steps: (() => void)[] = timeline
+      ? timelineSteps(state, thinking)
+      : [
+          () => {
+            state.streaming = { role: 'assistant', content: [thinking] }
+          },
+          () => {
+            state.streaming = null
+            state.messages.push({ role: 'assistant', content: [thinking, call], timestamp: at })
+            state.messages.push({
+              role: 'toolResult',
+              toolCallId: (call as { id: string }).id,
+              toolName: 'katana.describe',
+              content: '模拟的工具结果：工作区里有图表与自选面板。',
+              isError: false,
+              timestamp: at,
+            })
+          },
+        ]
     if (said.includes('确认')) {
       steps.push(() => {
         state.phase = 'awaiting-input'
@@ -329,6 +426,15 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
         timestamp: Date.now(),
       })
       state.phase = 'idle'
+      if (said.includes('报告'))
+        reports.unshift({
+          id: `sim-report-${reports.length + 1}`,
+          ts: Date.now(),
+          workspaceId: session.wsId,
+          workspaceLabel: '模拟',
+          body: REPORT_BODY,
+          origin: { kind: 'interactive', sessionId: session.sessionId, runId: null },
+        })
     })
     state.pending = steps
     next(state)
@@ -351,8 +457,9 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
         resume: null,
       }
       sessions.set(sessionId, state)
-      turn(state, prompt)
-      return { wsId: 'sim', sessionId }
+      const session = { wsId: 'sim', sessionId }
+      turn(state, session, prompt)
+      return session
     },
     async read(session, revision) {
       const state = get(session)
@@ -364,7 +471,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
     async prompt(session, message) {
       const state = get(session)
       if (state.phase !== 'idle') throw new Error('上一轮还没完')
-      turn(state, message)
+      turn(state, session, message)
       return snapshot(state)
     },
     async abort(session) {
@@ -389,6 +496,16 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
       state.resume(optionId === 'allow')
       bump(state)
       return snapshot(state)
+    },
+    async inbox(options = {}) {
+      // 照 OpenAlice：before 那一条找不到时是空的一页。
+      const start = options.before ? reports.findIndex((report) => report.id === options.before) + 1 : 0
+      if (options.before && start === 0) return { reports: [], hasMore: false }
+      const end = start + (options.limit ?? 100)
+      return { reports: reports.slice(start, end), hasMore: end < reports.length }
+    },
+    async reportFiles() {
+      return []
     },
   }
 }

@@ -1,15 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { AlertRule, AlertStatus, AlertTrigger, PriceAlert } from '@katanaview/alerts'
 import { parseSymbolRef } from '@katanaview/market'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alert-sound'
-import {
-  describeRule,
-  repeatName,
-  type AlertRule,
-  type AlertStatus,
-  type AlertTrigger,
-  type PriceAlert,
-} from '../kit/alerts'
+import { describeRule, repeatName } from '../kit/alerts'
 import { tableCsv } from '../kit/data-table-model'
 import type { HostWorkspaces } from '../kit/host'
 import { formatDate, formatDayMinute, formatIso } from '../../time/format'

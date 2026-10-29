@@ -127,6 +127,8 @@ export function useDrawings(
     const primitive = drawingLayer({
       onChange: (drawings) => drawingsChanged(id, drawings),
       onToolDone: () => done(),
+      // 框选松手没有单击事件：编辑条靠这条知道选中变了。
+      onSelect: () => selectionChanged(id),
       timeZone: () => timeZone(),
       onTextEdit: (drawing, at, created) => openText(drawing, at, created),
       onTableEdit: (drawing, cell, box) => openTable(drawing, cell, box),
@@ -190,6 +192,10 @@ export function useDrawings(
   useEffect(() => {
     layer.current?.setMagnet(magnet === 'weak' || magnet === 'strong' ? magnet : 'off', radius)
   }, [api, symbol, magnet, radius])
+  const snapToIndicators = ctx.settings.snapToIndicators === true
+  useEffect(() => {
+    layer.current?.setSnapToIndicators(snapToIndicators)
+  }, [api, symbol, snapToIndicators])
   // 按周期显示：绘图自己的「可见性」矩阵对着图表现在的周期判。
   const interval = drawingInterval(ctx.settings)
   useEffect(() => {

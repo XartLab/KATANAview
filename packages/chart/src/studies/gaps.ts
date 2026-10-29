@@ -88,7 +88,14 @@ export function gapsStudy(bars: readonly Bar[], inputs: StudyInputs): StudyOutpu
     max: Number(inputs.max),
   })
   const rects: MarkRect[] = gaps.flatMap((gap) =>
-    gap.pieces.map((piece) => ({ ...piece, color: String(gap.up ? inputs.upColor : inputs.downColor) })),
+    gap.pieces.map((piece) => ({
+      from: piece.from,
+      to: piece.to,
+      top: piece.high,
+      bottom: piece.low,
+      fill: String(gap.up ? inputs.upColor : inputs.downColor),
+      below: true,
+    })),
   )
   return rects.length > 0 ? { ...emptyOutput(), marks: { rects } } : emptyOutput()
 }

@@ -61,8 +61,8 @@ describe('缺口（照 TradingView Gaps）', () => {
     const def = studyDef('gaps')!
     const rects = def.compute(BARS, resolveInputs(def, {}), { tick: 0.01, visible: null }).marks!.rects!
     expect(rects).toEqual([
-      { from: 1, to: 4, low: 11, high: 14, color: '#08998140' },
-      { from: 5, to: null, low: 9, high: 10.5, color: '#f2364540' },
+      { from: 1, to: 4, bottom: 11, top: 14, fill: '#08998140', below: true },
+      { from: 5, to: null, bottom: 9, top: 10.5, fill: '#f2364540', below: true },
     ])
   })
 

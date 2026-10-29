@@ -12,6 +12,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT_WHITELIST: Record<string, string> = {
   // 约定俗成该在根的文档与法律文件
   'README.md': '项目入口说明',
+  'README.zh-CN.md': '项目入口说明的简体中文版（#1419）',
   LICENSE: '许可证正文（AGPL-3.0）',
   NOTICE: '版权与归属声明',
   'CHANGELOG.md': '版本记录（changie 合成）',

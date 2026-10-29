@@ -145,8 +145,36 @@
   font-family: var(--font-mono);
 }
 .kc-run-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 0;
   padding: 12px 16px;
+}
+.kc-run-confirm p {
+  margin: 0;
+}
+/* 停止原因（#708）：标签在左、文本框占满剩下的宽；下面一行灰字说明可不填。 */
+.kc-run-reason {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-200);
+}
+.kc-run-reason span {
+  flex: none;
+}
+.kc-run-reason .k-in {
+  flex: 1;
+  min-width: 0;
+}
+.kc-run-confirm .kc-run-reason-hint {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-run-table .kc-run-reason-cell {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 /* 策略库（k-atana #197）：一行一个策略，点开看参数、出处、代码目录。状态色：模拟盘蓝、实盘红（真钱）、退役划掉。 */
 .kc-run-catalog {

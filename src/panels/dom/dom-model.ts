@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DepthLevel, DepthUpdate, OrderBook, Trade } from '@katanaview/chart'
+import type { DepthLevel, DepthUpdate, OrderBook, Quote, Trade } from '@katanaview/chart'
 import { askBucket, bidBucket, groupSide } from '../kit/grouping'
 
 // 市场深度（DOM）的模型：把盘口与逐笔按价位合并成一行一行，纯函数，画法只管把行画出来。
@@ -18,9 +18,75 @@ export type FlowMode = 'volume' | 'count'
 /** 挂单增减列看哪一种（照 ATAS 7.0.10 的 Depth changes：Pulling And Stacking / Stacking / Pulling）。 */
 export type ChangeMode = 'both' | 'stacking' | 'pulling'
 
-type Tally = { buy: number; sell: number; buyQuote: number; sellQuote: number; buyCount: number; sellCount: number }
+/**
+ * 成交价在成交那一刻的买一卖一里落在哪（ATAS Smart DOM 的 Intraspread / Above ask / Below bid，见 docs/parity/atas-x.md 的出处 [KB-cols]）：
+ * inside 严格在买一卖一之间，above 高于卖一，below 低于买一；正好打在买一或卖一上、或缺了要比的那一边，是 null。
+ */
+export type SpreadPlace = 'inside' | 'above' | 'below'
 
-const emptyTally = (): Tally => ({ buy: 0, sell: 0, buyQuote: 0, sellQuote: 0, buyCount: 0, sellCount: 0 })
+export const SPREAD_PLACES: readonly SpreadPlace[] = ['inside', 'above', 'below']
+
+export function spreadPlace(price: number, bid: number | null, ask: number | null): SpreadPlace | null {
+  if (ask !== null && price > ask) return 'above'
+  if (bid !== null && price < bid) return 'below'
+  if (bid !== null && ask !== null && price > bid && price < ask) return 'inside'
+  return null
+}
+
+type Flow = { amount: number; quote: number; count: number }
+type Places = Record<SpreadPlace, Flow>
+
+type Tally = {
+  buy: number
+  sell: number
+  buyQuote: number
+  sellQuote: number
+  buyCount: number
+  sellCount: number
+  /** 主动买、主动卖里按成交价位置分的量（价差内 / 穿卖一 / 穿买一列）。 */
+  buyPlaces: Places
+  sellPlaces: Places
+}
+
+const emptyPlaces = (): Places => ({
+  inside: { amount: 0, quote: 0, count: 0 },
+  above: { amount: 0, quote: 0, count: 0 },
+  below: { amount: 0, quote: 0, count: 0 },
+})
+
+const emptyTally = (): Tally => ({
+  buy: 0,
+  sell: 0,
+  buyQuote: 0,
+  sellQuote: 0,
+  buyCount: 0,
+  sellCount: 0,
+  buyPlaces: emptyPlaces(),
+  sellPlaces: emptyPlaces(),
+})
+
+const addPlaces = (into: Places, from: Places) => {
+  for (const place of SPREAD_PLACES) {
+    into[place].amount += from[place].amount
+    into[place].quote += from[place].quote
+    into[place].count += from[place].count
+  }
+}
+
+/** 把 from 的主动买、主动卖都加到 into 上（按最小价位存的同一档）。 */
+const addTally = (into: Tally, from: Tally) => {
+  into.buy += from.buy
+  into.sell += from.sell
+  into.buyQuote += from.buyQuote
+  into.sellQuote += from.sellQuote
+  into.buyCount += from.buyCount
+  into.sellCount += from.sellCount
+  addPlaces(into.buyPlaces, from.buyPlaces)
+  addPlaces(into.sellPlaces, from.sellPlaces)
+}
+
+/** 成交到达时盘口的买一卖一（没有那一边是 null）。 */
+export type Touch = { bid: number | null; ask: number | null }
 
 /**
  * 自清的最短间隔。照 flowsurface 的 TradeStore::maybe_cleanup（GPL-3.0，2026-10-22 读自其源码 data/src/panel/ladder.rs）：
@@ -28,6 +94,8 @@ const emptyTally = (): Tally => ({ buy: 0, sell: 0, buyQuote: 0, sellQuote: 0, b
  * 它的保留是分钟级；ATAS 的当前成交几秒就自清，这里最少 250 毫秒。
  */
 const MIN_PRUNE_STEP = 250
+
+type Recent = { trade: Trade; place: SpreadPlace | null }
 
 /** 最新一笔成交：画「最新成交」列用。 */
 export type LastTrade = { ticks: number; amount: number; quote: number; side: 'buy' | 'sell' }
@@ -39,19 +107,30 @@ export type LastTrade = { ticks: number; amount: number; quote: number; side: 'b
 export class TradeTally {
   readonly byTick = new Map<number, Tally>()
   last: LastTrade | null = null
-  /** 保留窗口里的成交，按时间先后；只在设了保留时长时记，自清后从它重建 byTick。 */
-  private readonly recent: Trade[] = []
+  /** 保留窗口里的成交与它的位置，按时间先后；只在设了保留时长时记，自清后从它重建 byTick。 */
+  private recent: Recent[] = []
+  /**
+   * 恢复点（ATAS 直方轮廓的 X 清空、R 恢复，见 docs/parity/atas-x.md 的出处 [KB-cols]）：清空时把清掉的累计存起来，
+   * 连清几次就一直往上加，「恢复」把它加回当前的累计，「重置」连它一起丢掉。设了保留时长时存的是逐笔，恢复后照常按时间自清，
+   * 没恢复时也按同样的保留时长自清（prune），不让清掉的逐笔一直留在内存里。last 是最近一次清空前的最新成交。
+   */
+  private saved: { byTick: Map<number, Tally>; recent: Recent[]; last: LastTrade | null } | null = null
 
   constructor(
     readonly tick: number,
     readonly retention = 0,
   ) {}
 
-  add(trades: readonly Trade[]): void {
+  /**
+   * touch 是这批成交到达时盘口的买一卖一。数据源给了成交前的买一卖一（trade.before，撮合顺序里算好的）就用它，
+   * 没给（交易所的逐笔一般不带）就用 touch：盘口与逐笔是两条流，到达先后不保证跟撮合一样，扫单时会差一两笔。
+   */
+  add(trades: readonly Trade[], touch: Touch = { bid: null, ask: null }): void {
     for (const trade of trades) {
       if (trade.side === 'unknown') continue
-      this.count(trade)
-      if (this.retention > 0) this.recent.push(trade)
+      const place = placeOf(trade.price, trade.before, touch)
+      this.count(trade, place)
+      if (this.retention > 0) this.recent.push({ trade, place })
       this.last = {
         ticks: Math.round(trade.price / this.tick),
         amount: trade.amount,
@@ -61,29 +140,76 @@ export class TradeTally {
     }
   }
 
-  /** 清空主动买卖（ATAS 的 Clear Current Trades）；最新成交也一起清。 */
+  /** 清空主动买卖（ATAS 的 Clear Current Trades）；最新成交也一起清。清掉的累计存进恢复点。 */
   clear(): void {
+    const saved = (this.saved ??= {
+      byTick: new Map<number, Tally>(),
+      recent: [] as Recent[],
+      last: null as LastTrade | null,
+    })
+    // 连清几次只留最近一次有成交的清空前的那个：清空后没新成交就再清，不拿 null 盖掉它。
+    if (this.last !== null) saved.last = this.last
+    for (const [ticks, entry] of this.byTick) {
+      const into = saved.byTick.get(ticks)
+      if (into) addTally(into, entry)
+      else saved.byTick.set(ticks, entry)
+    }
+    saved.recent = saved.recent.concat(this.recent)
     this.byTick.clear()
-    this.recent.length = 0
+    this.recent = []
     this.last = null
+  }
+
+  /** 恢复（ATAS 直方轮廓的 R）：把清空前的累计加回来，清空后新来的成交照留；恢复一次后恢复点就用掉了。 */
+  restore(): void {
+    const saved = this.saved
+    if (saved === null) return
+    this.saved = null
+    // 清空后有新成交就以新的为准。
+    if (this.last === null) this.last = saved.last
+    if (this.retention > 0) {
+      // 逐笔按时间合回去再重建：恢复之后自清照常按时间丢最老的。
+      this.recent = [...saved.recent, ...this.recent].sort((a, b) => a.trade.time - b.trade.time)
+      this.byTick.clear()
+      for (const { trade, place } of this.recent) this.count(trade, place)
+      return
+    }
+    for (const [ticks, entry] of saved.byTick) {
+      const into = this.byTick.get(ticks)
+      if (into) addTally(into, entry)
+      else this.byTick.set(ticks, entry)
+    }
+  }
+
+  /** 重置轮廓（ATAS 的 Reset Volume Profile 热键）：清空，并丢掉恢复点。 */
+  reset(): void {
+    this.clear()
+    this.saved = null
   }
 
   /** 按交易所时间 now 丢掉保留时长以外的成交；丢了返回 true。 */
   prune(now: number): boolean {
-    const oldest = this.recent[0]
-    if (this.retention <= 0 || oldest === undefined) return false
-    if (now - oldest.time < this.retention + Math.max(this.retention / 10, MIN_PRUNE_STEP)) return false
+    if (this.retention <= 0) return false
     const keepFrom = now - this.retention
+    const slack = this.retention + Math.max(this.retention / 10, MIN_PRUNE_STEP)
+    const savedRecent = this.saved?.recent
+    if (this.saved && savedRecent?.[0] !== undefined && now - savedRecent[0].trade.time >= slack) {
+      // 恢复点里的逐笔也按同样的保留时长丢；byTick 在设了保留时长时不用，不管。
+      this.saved.recent = savedRecent.filter((entry) => entry.trade.time >= keepFrom)
+    }
+    const oldest = this.recent[0]
+    if (oldest === undefined) return false
+    if (now - oldest.trade.time < slack) return false
     let removed = 0
-    while (removed < this.recent.length && this.recent[removed].time < keepFrom) removed += 1
+    while (removed < this.recent.length && this.recent[removed].trade.time < keepFrom) removed += 1
     if (removed === 0) return false
     this.recent.splice(0, removed)
     this.byTick.clear()
-    for (const trade of this.recent) this.count(trade)
+    for (const { trade, place } of this.recent) this.count(trade, place)
     return true
   }
 
-  private count(trade: Trade): void {
+  private count(trade: Trade, place: SpreadPlace | null): void {
     const ticks = Math.round(trade.price / this.tick)
     let entry = this.byTick.get(ticks)
     if (!entry) this.byTick.set(ticks, (entry = emptyTally()))
@@ -96,6 +222,11 @@ export class TradeTally {
       entry.sellQuote += trade.amount * trade.price
       entry.sellCount += 1
     }
+    if (place === null) return
+    const flow = (trade.side === 'buy' ? entry.buyPlaces : entry.sellPlaces)[place]
+    flow.amount += trade.amount
+    flow.quote += trade.amount * trade.price
+    flow.count += 1
   }
 
   /** 按档位合并：主动买往上归、主动卖往下归。 */
@@ -112,17 +243,22 @@ export class TradeTally {
         target.buy += entry.buy
         target.buyQuote += entry.buyQuote
         target.buyCount += entry.buyCount
+        addPlaces(target.buyPlaces, entry.buyPlaces)
       }
       if (entry.sellCount > 0) {
         const target = slot(bidBucket(ticks, step))
         target.sell += entry.sell
         target.sellQuote += entry.sellQuote
         target.sellCount += entry.sellCount
+        addPlaces(target.sellPlaces, entry.sellPlaces)
       }
     }
     return out
   }
 }
+
+const placeOf = (price: number, before: Quote | undefined, touch: Touch) =>
+  before ? spreadPlace(price, before.bid, before.ask) : spreadPlace(price, touch.bid, touch.ask)
 
 type Change = { stack: number; pull: number; stackQuote: number; pullQuote: number }
 
@@ -195,6 +331,10 @@ export type DomRow = {
   buys: number | null
   sells: number | null
   volume: number | null
+  /** 价差内 / 穿卖一 / 穿买一的成交（主动买往上归、主动卖往下归，同主动买卖列）；按 flow 是量或笔数。 */
+  inside: number | null
+  above: number | null
+  below: number | null
   /** (Buys − Sells) / (Buys + Sells)，-1 到 1，按成交量算；没有成交是 null。 */
   delta: number | null
   /** 最新一笔成交落在这一档时它的量与方向。 */
@@ -259,6 +399,12 @@ export function domRows({
     }
     const buys = measure('buy')
     const sells = measure('sell')
+    const placed = (place: SpreadPlace) => {
+      if (!traded) return null
+      const both = [traded.buyPlaces[place], traded.sellPlaces[place]]
+      const sum = both.reduce((total, f) => total + (flow === 'count' ? f.count : usd ? f.quote : f.amount), 0)
+      return sum > 0 ? sum : null
+    }
     const change = changed?.get(index)
     rows.push({
       index,
@@ -268,6 +414,9 @@ export function domRows({
       buys: buys > 0 ? buys : null,
       sells: sells > 0 ? sells : null,
       volume: buys + sells > 0 ? buys + sells : null,
+      inside: placed('inside'),
+      above: placed('above'),
+      below: placed('below'),
       delta: traded && traded.buy + traded.sell > 0 ? (traded.buy - traded.sell) / (traded.buy + traded.sell) : null,
       last: last && lastIndex === index ? { amount: usd ? last.quote : last.amount, side: last.side } : null,
       change: change === undefined || change === 0 ? null : change,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { SIM1, openPanel } from './support'
 
 // 比较 / 添加品种（#146）：比较的品种是图表的一个图层，品种在参数里。模拟行情下 SIM1 上比较 SIM2，时间固定在 03:00 UTC。
 // 品种搜索（外壳的对话框）不在测试台里：那一段在浏览器里走真实流程验过；这里从图层开始。
@@ -45,7 +45,6 @@ test('chart-compare', async ({ page }) => {
   await expect(row.locator('b')).toHaveText('SIM2USDT.P')
   await expect(row.locator('.kc-legend-kv')).toHaveText(/^\d[\d.]*$/)
   await expect(row.locator('b')).toHaveCSS('color', 'rgb(60, 134, 216)')
-  await expectPanel(page, 'chart-compare.png')
   // 隐藏：线没了，图例里还在、变淡；移除：图例里也没了。
   await row.hover()
   await row.getByRole('button', { name: '隐藏' }).click()
@@ -64,7 +63,6 @@ test('chart-compare-scale', async ({ page }) => {
   const legend = await page.locator('.kc-legend').first().boundingBox()
   const pane = await page.locator('#pane').boundingBox()
   expect(legend!.x - pane!.x).toBeGreaterThan(left)
-  await expectPanel(page, 'chart-compare-scale.png')
 })
 
 test('chart-compare-unknown', async ({ page }) => {

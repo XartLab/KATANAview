@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**VWAP resets by day, week or month and draws standard deviation bands.** The VWAP study now has a *Reset period* input (day, week starting Monday 00:00 UTC, or month) and two band multipliers (1 and 2 by default). Each band is drawn as an upper and lower line around the VWAP at that many volume-weighted standard deviations, with a light fill between them; set a multiplier to 0 to hide its band."
+time: 2026-10-26T07:00:00Z

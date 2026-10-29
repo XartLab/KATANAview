@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Agent reports panel.** A new OpenAlice › Agent reports panel shows the reports in OpenAlice's inbox right in the workspace, using the agent you already connected for chat. Reports are listed newest first with their title, time and workspace; the selected one is rendered as Markdown, with the files it references listed underneath. A report written during a conversation has a Reply button that opens the chat panel on that conversation. The panel is read-only; if OpenAlice can't be reached it keeps the last list and says how old it is."
+time: 2026-10-26T11:20:00Z

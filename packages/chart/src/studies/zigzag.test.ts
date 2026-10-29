@@ -26,9 +26,9 @@ describe('之字转向 ZigZag', () => {
     // 每条腿是两个端点之间的一段直线（画的时候两端各自按价格轴换算，对数轴上也是直的），不按价格逐根插值成线
     expect(output.plots).toEqual([])
     expect(output.marks!.segments!).toEqual([
-      { from: 5, fromPrice: 121, to: 10, toPrice: 99, color: '#2962ff', width: 2 },
-      { from: 10, fromPrice: 99, to: 15, toPrice: 121, color: '#2962ff', width: 2 },
-      { from: 15, fromPrice: 121, to: 17, toPrice: 115, color: '#2962ff', width: 2 },
+      { from: { index: 5, price: 121 }, to: { index: 10, price: 99 }, color: '#2962ff', width: 2 },
+      { from: { index: 10, price: 99 }, to: { index: 15, price: 121 }, color: '#2962ff', width: 2 },
+      { from: { index: 15, price: 121 }, to: { index: 17, price: 115 }, color: '#2962ff', width: 2 },
     ])
   })
 
@@ -72,7 +72,7 @@ describe('之字转向 ZigZag', () => {
     const def = studyDef('zigzag')!
     const same = bars.map((bar) => ({ ...bar, time: 0 }))
     const output = def.compute(same, resolveInputs(def, { depth: 4 }), { tick: 0.01, visible: null })
-    expect(output.marks!.segments!.map((segment) => [segment.from, segment.to])).toEqual([
+    expect(output.marks!.segments!.map((segment) => [segment.from.index, segment.to.index])).toEqual([
       [5, 10],
       [10, 15],
       [15, 17],
