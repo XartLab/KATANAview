@@ -1,49 +1,51 @@
 ---
 name: blast-radius
-description: "Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because of by running real code instead of writing it up. Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust."
+description: "在发布前评估改动影响范围、询问某修改可能破坏什么，或审查看似很小却不放心的差异时使用。追踪普通符号搜索看不到的依赖，并运行真实代码证明安全性所依赖的一两个关键事实。"
 ---
 
-# Blast radius
+# 检查改动的影响范围
 
-Find what a change breaks somewhere else, before it ships. Use for "blast radius of X", "what could this break", or reviewing a small diff you don't trust yet.
+找出改动可能在其他位置破坏什么，并在发布前验证。配合[代码如何工作](../how/SKILL.md)与[代码为什么这样设计](../why/SKILL.md)：前者解释行为，后者解释历史与理由，本技能追踪由此产生的其他影响。
 
-Companion to `how` and `why`. `how` tells you what the code does. `why` tells you why it's shaped that way. Blast radius tells you what it breaks somewhere else.
+列出直接调用方只是起点。重点是普通符号搜索难以揭示的破坏路径。
 
-Listing the callers is not the job. The agent can grep those in a second. The job is the breakage grep won't show you.
+## 证明关键事实
 
-## Don't trust your own writeup
+一篇听起来合理的分析无法证明它是真的。找出整个安全结论所依赖的一两个事实，尽可能用运行真实代码来证明。最终交付应同时包含分析与证据。
 
-A blast-radius writeup that sounds right is worthless. It reads as convincing whether or not it's true. So don't hand back the writeup. Find the one or two facts the whole thing depends on and prove them by running code.
+### 证据阶梯
 
-### How sure are you
+对每个安全性依赖的事实，在成本合理的范围内尽量推进到更直接的一层，并明确停在哪一层：
 
-For each fact the change's safety depends on, get it as far down this list as is cheap, and say where it stopped.
+1. **仅作断言。** 自述本身不能作为证明。
+2. **定位源码。** 指向真实的 `file:line`，或所使用库的真实源码。
+3. **逐步排除失败路径。** 沿调用与状态变化证明坏情况无法到达。
+4. **实际运行代码。** 脚本或测试调用真实实现；如果假设错误，检查会明确失败。
+5. **在运行中的应用复现。** 直接观察应用中的真实行为。
 
-1. You said so. Worthless on its own.
-2. You pointed at the line. A real `file:line`, or the library's own source.
-3. You showed the bad case can't happen. You walked the failure step by step and it doesn't reach.
-4. You ran it. A script or test that calls the real code and fails loud if you're wrong.
-5. You reproduced it in the running app.
+第 4 层往往只需要一个小脚本：导入应用实际使用的同版本库，调用所担心的确切函数。无法执行时，保留已有证据并标明“未证明”，不能把源码推导写成运行通过。
 
-Step 4 is usually one small script that imports the same library the app ships and calls the exact function you're worried about.
+## 步骤
 
-## Steps
+1. **读懂变化。** 阅读差异以及新增、改变、删除的符号，指出行为现在如何不同，包括 diff 没有直接表述的变化。按 [why](../why/SKILL.md) 的历史追踪方法读取相关 PR 和提交。
+2. **找到安全性成立的关键事实。** 例如“这个调用只移除已经失效的缓存条目，没有其他副作用”。如果这一事实成立，可能一次排除多条风险路径。优先验证它，不把精力耗在很长的假设清单上。
+3. **追到符号搜索之外。** 阅读被调用库的源码，核对锁定版本与本地补丁。厘清微任务、卸载与清理等时序，以及不同框架（如 Solid 与 React）的行为差异。跟踪 API 返回的 JSON、数据库列、线格式、另一种语言对同一字节的读取、功能开关和数层下游调用。
+4. **用证据描述风险。** 说明真实触发条件、发生可能性和后果成本；没有概率数据时使用有依据的定性判断，不编造概率。保留已确认风险，将已排除项单独列出。按 [why](../why/SKILL.md) 的证据规则引用真实 `file:line`；搜索未找到结果也可记录，但须写清搜索范围。不得编造调用方或 API。
+5. **运行证明。** 针对关键事实写出调用真实代码的脚本或测试，实际运行，保留输入、命令或操作、输出和失败条件。优先选择能捕捉真实缺陷的最小检查。
+6. **大范围改动增加独立视角。** 可用时按 [arena](../arena/SKILL.md) 让多个独立执行者回答同一个问题，再核对和合并证据。宿主确实支持不同模型时可利用不同模型；若只有同模型或单代理，说明实际审阅方式，采用独立的检查角度或顺序复核，不能声称做过多模型审查。
 
-1. Read the change. The diff, the symbols it adds, changes, and deletes, and what it now does differently, including the part the diff doesn't spell out. Use `why` step 2 to pull the PR and commits.
-2. Find the one fact it's safe because of. Most changes that look risky are safe because of a single fact, like "this call only drops already-dead cache entries and does nothing else". Find that fact. If it holds, most risky cases are cleared at once. Spend your time here, not on a long list of maybes.
-3. Look where grep stops. Read the source of the library you call, and check its pinned version and any local patch. Work out when things run: microtasks, unmount and teardown, Solid versus React. Follow what a symbol search misses: the JSON an API returns, a DB column, a wire format, another language reading the same bytes, a feature flag, code three hops downstream.
-4. Be honest about each risk. Give it a real chance of happening and a real cost if it does. Keep the risks you confirmed. List the ones you checked and cleared separately. Same rules as `why`. Cite a real `file:line`, a search that finds nothing is still an answer, and never make up a caller or an API.
-5. Prove the one fact. Write a script or test that runs the real code, run it, and paste what happened.
-6. For a big or wide change, run it as an `arena`. Ask more than one model the same question and merge the answers. Different models catch different real bugs.
+## 交付内容
 
-## What to hand back
+- **行为变化：** 改了什么，哪些影响并不明显。
+- **安全性依赖的关键事实：** 写清事实、到达的证据层级和证明；尚未证明就明确标记。
+- **风险：** 每项写出破坏路径、源码位置、触发可能性、影响程度和验证方式。重要风险附实际证据。
+- **已排除项：** 检查了什么，为什么可以排除。
+- **合并前检查：** 最便宜且能抓住真实问题的测试或复现步骤，包含本次编写的检查脚本及其运行状态。
 
-- **What it does.** What changed, including the part that isn't obvious.
-- **The one fact it's safe because of.** State it, say which step you got it to, and show the proof. If you couldn't prove it, write unproven.
-- **Risks.** Each names how it breaks, the `file:line`, how likely and how bad, and how to check. Paste the proof for the ones that matter.
-- **Cleared.** What you checked and why it's fine.
-- **Before you merge.** The cheapest test or repro that catches the real bug, including the script you wrote.
+按[简洁表达](../unslop/SKILL.md)整理输出，引用真实代码。对外公开前去除私有信息；技能本身不授予发布、合并或发送外部消息的权限。
 
-Write it through `unslop`, cite real code, and strip anything private before it goes anywhere public.
+最终答复必须让关键安全事实的“已证明”或“未证明”状态清楚可见。
 
-**Reply:** the writeup above, with the one safety fact either proven or marked unproven.
+## 来源
+
+依据 [cursor/plugins pstack 的 blast-radius](https://github.com/cursor/plugins/blob/ab69380dd50ee47d426b35cb8369cffdddafc218/pstack/skills/blast-radius/SKILL.md) 适配，固定版本 `ab69380dd50ee47d426b35cb8369cffdddafc218`。本文记录上游方法及跨宿主适配，不表示已在当前项目执行或验证。
