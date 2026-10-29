@@ -9,8 +9,10 @@ import { matchHotkey } from '../hotkeys/match'
 import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
 import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
 import type { ShellDialog } from '../panels/kit/types'
-import { panelName } from '../panels/registry'
+import { MENU_CATALOG, panelName } from '../panels/registry'
 import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
+import { CloseConfirmDialog } from '../workspace/CloseConfirmDialog'
+import { useCloseConfirm } from '../workspace/use-close-confirm'
 import { MAX_WORKSPACES } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
@@ -31,10 +33,10 @@ import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
-// 不给工作区就是「新窗口」：直接开应用，落到最近用过、没被别的窗口占着的工作区，都占着就新建一个（决策记录 0028：同一工作区只在一个窗口打开）。
+// 不给工作区就是「新窗口」：直接开应用（带 ?enter，不过开屏页，#1350），落到最近用过、没被别的窗口占着的工作区，都占着就新建一个（决策记录 0028：同一工作区只在一个窗口打开）。
 const openWindow = (id?: string) =>
   window.open(
-    id ? workspaceUrl(id) : `${window.location.origin}${window.location.pathname}`,
+    id ? workspaceUrl(id) : `${window.location.origin}${window.location.pathname}#/?enter=true`,
     '_blank',
     'noopener,width=1280,height=800',
   )
@@ -48,6 +50,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState('')
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
+  // 关工作区标签时，里面有改过的面板先问一次（#750），不一个一个问。
+  const closing = useCloseConfirm(controller)
   const [quickSearch, setQuickSearch] = useState(false)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
   const dialogOpener = useRef<HTMLElement | null>(null)
@@ -129,17 +133,19 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         工作区不存在
       </div>
     )
-  const catalog = catalogFor(workspace.market)
+  const catalog = catalogFor(workspace.market, MENU_CATALOG)
   const createTab = () => {
     const id = controller.createWorkspace(`ws-${crypto.randomUUID()}`)
     if (id) go(id)
     return id
   }
-  const closeTab = (id: string): boolean => {
-    const next = controller.removeWorkspace(id)
-    if (next && id === workspaceId)
-      void navigate({ to: '/w/$workspaceId', params: { workspaceId: next }, replace: true })
-    return next !== null
+  const closeTab = (id: string) => {
+    const widgets = state.workspaces.find((item) => item.id === id)?.layout.panes.flatMap((pane) => pane.widgets) ?? []
+    closing.request('workspace', widgets, () => {
+      const next = controller.removeWorkspace(id)
+      if (next && id === workspaceId)
+        void navigate({ to: '/w/$workspaceId', params: { workspaceId: next }, replace: true })
+    })
   }
   // 「我的」里删工作区（#724）：删正在看的这个时先切走（要拿得到那个工作区的锁）再删，见 my-stuff.ts。
   const removeFromMine = (id: string) =>
@@ -382,6 +388,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           openDialog={setDialog}
         />
       </FocusReturnContext.Provider>
+      <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
       <AlertToasts controller={controller} />
       <ReplayResultDialog
         execution={controller.execution}

@@ -2,6 +2,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { emptyWorkspaceState, serializeWorkspaceState } from '../src/workspace/model'
+import { openApp } from './enter-app'
 
 // 「Agent 生成 · 未核对」（#712）在完整界面里：Agent 经 window.katana 加的分析工具面板、图表上的图层带一枚常驻的「Agent · 未核对」；
 // 人点开它、点「标为已核对」才消失，存档里跟着变，刷新后保持。断言用户看到的（算出来的可见性与尺寸）与存档里的。
@@ -30,7 +31,7 @@ test.beforeEach(async ({ context }) => {
 
 async function open(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/')
+  await openApp(page)
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
 }
 

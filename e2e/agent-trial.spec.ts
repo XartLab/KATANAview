@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { emptyWorkspaceState, serializeWorkspaceState } from '../src/workspace/model'
+import { openApp } from './enter-app'
 
 // 试穿（#658，决策记录 0037）在完整界面里：Agent 的「改面板」是「先问」时，它加的格子立刻画出来、带「试穿」标记，
 // 顶上一条「接受 / 还原」；存档里没有。还原就没了、刷新也没有；接受才存，刷新后还在。断言用户看到的与存档里的。
@@ -37,7 +38,7 @@ const savedKinds = (page: Page) =>
 
 async function open(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.goto('/')
+  await openApp(page)
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
 }
 

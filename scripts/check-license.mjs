@@ -23,8 +23,16 @@ const HTML_EXTENSIONS = new Set(['.html'])
 // 脚本每次重写的生成文件：头会被冲掉，不要求。
 const GENERATED = new Set(['src/styles/tokens.css'])
 
+// 从 XartLab/Agentskills 整目录复制来的 Agent 技能：许可证在每个技能目录的 LICENSE 里，文件按哈希核对（.agentskills），不加头。
+const SKILL_COPIES = '.claude/skills/'
+
 // 搬进来的第三方源码：目录 → 它的许可证（来历见目录里的 README.md）。
-export const VENDORED = [['packages/chart/src/studies/pine/vendor/', 'MIT']]
+// 锦鲤池的上游没有许可证文件，用户 2026-10-27 定「注明出处直接用」：标识是自定义的 LicenseRef-，
+// 目录里放的不是许可证全文而是授权说明（authorization.md）。脚本只按目录认标识，对目录里放什么没有要求。
+export const VENDORED = [
+  ['packages/chart/src/studies/pine/vendor/', 'MIT'],
+  ['src/ui/koi-pond/vendor/', 'LicenseRef-KoiPond-Attribution'],
+]
 
 /** 这个文件头上该写哪个许可证。 */
 export const licenseOf = (path) => VENDORED.find(([dir]) => path.startsWith(dir))?.[1] ?? LICENSE_ID
@@ -65,7 +73,14 @@ function sourceFiles() {
   })
   return output
     .split('\0')
-    .filter((file) => file !== '' && headerFor(file) !== null && !GENERATED.has(file) && existsSync(file))
+    .filter(
+      (file) =>
+        file !== '' &&
+        headerFor(file) !== null &&
+        !GENERATED.has(file) &&
+        !file.startsWith(SKILL_COPIES) &&
+        existsSync(file),
+    )
 }
 
 export function check(root = '.') {

@@ -2,6 +2,7 @@
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { log } from '../logging/log'
+import { sourceShortName } from './connection-view'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
 import { serviceSources } from './service-sources'
 import { activeSources, liveSourceFor, sourceFor, type DataSource } from './sources'
@@ -23,19 +24,33 @@ export const anyConnected = (connections: readonly string[]): boolean => activeS
 /** 这个线程里现在的回放（变了重新渲染）。 */
 export const useReplay = (): Replay | null => useSyncExternalStore(subscribeReplay, currentReplay)
 
+/** 品种目录没取到的一个数据源（决策记录 0037：一个源坏了只坏它自己，别的源照常能搜）。 */
+export type DirectoryFailure = {
+  /** 数据源 id。 */
+  source: string
+  /** 数据源给人看的名字（不带「（本机服务）」，搜索窗里那一行写它）。 */
+  name: string
+  message: string
+}
+
 export type DirectoryState = {
+  /** error 只在每个数据源都没取到时；部分没取到是 ready，没取到的列在 failures 里。 */
   status: 'idle' | 'loading' | 'ready' | 'error'
   refreshing: boolean
   instruments: Instrument[]
   quotes: Map<string, Quote24h>
   byRef: Map<string, Instrument>
-  /** 这份目录是从哪些数据源拉的（数据源 id）；拉失败时还是上次拉到的那些。 */
+  /** 这份目录是从哪些数据源拉的（数据源 id，含没取到的）；拉失败时还是上次拉到的那些。 */
   sources: readonly string[]
-  message?: string
+  /** 没取到、手里也没有上次结果的数据源（按 sources 的顺序）。 */
+  failures: readonly DirectoryFailure[]
   loadedAt: number
 }
 
-// 品种目录全局只拉一份（所有供数的数据源合在一起，回放开着时含回放），一分钟内重复打开不重拉；拉失败保留上次的结果。
+type DirectoryPart = Awaited<ReturnType<DataSource['directory']>>
+
+// 品种目录全局只拉一份（所有供数的数据源合在一起，回放开着时含回放），一分钟内重复打开不重拉。
+// 逐源取（Promise.allSettled）：一个源没取到不拖垮别的源；它上次取到过就留着上次的，没有才记进 failures。
 let directory: DirectoryState = {
   status: 'idle',
   refreshing: false,
@@ -43,8 +58,11 @@ let directory: DirectoryState = {
   quotes: new Map(),
   byRef: new Map(),
   sources: [],
+  failures: [],
   loadedAt: 0,
 }
+/** 每个数据源上次取到的那份（合成 directory 用；只重试一个源时别的源原样留着）。 */
+let parts = new Map<string, DirectoryPart>()
 const listeners = new Set<() => void>()
 const publish = (next: DirectoryState) => {
   directory = next
@@ -57,47 +75,81 @@ const subscribe = (listener: () => void) => {
   }
 }
 
-export function loadDirectory(connections: readonly string[], force = false) {
+const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/** 按 ids 的顺序把各源的那份合成目录；一份都没有、全是失败时是 error。 */
+function compose(ids: readonly string[], failures: readonly DirectoryFailure[]): DirectoryState {
+  const present = ids.flatMap((id) => parts.get(id) ?? [])
+  const instruments = present.flatMap((part) => part.instruments)
+  return {
+    status: present.length === 0 && failures.length > 0 ? 'error' : 'ready',
+    refreshing: false,
+    instruments,
+    quotes: new Map(present.flatMap((part) => [...part.quotes])),
+    byRef: new Map(instruments.map((item) => [item.ref, item])),
+    sources: ids,
+    failures,
+    loadedAt: Date.now(),
+  }
+}
+
+/**
+ * 拉品种目录。only 给了只重拉这一个数据源（搜索窗里没取到的那一行的「重试」），别的源用手里那份；
+ * 现在的目录不是从这一组数据源拉的（连接变了）时，only 不算，整份重拉。
+ */
+export function loadDirectory(connections: readonly string[], force = false, only?: string) {
   const sources = activeSources(connections)
   const ids = sources.map((source) => source.id)
   const same = ids.join(',') === directory.sources.join(',')
   if (directory.status === 'loading' || directory.refreshing) return
   if (!force && same && directory.status === 'ready' && Date.now() - directory.loadedAt < 60_000) return
+  const single = only !== undefined && same && ids.includes(only)
+  const targets = single ? sources.filter((source) => source.id === only) : sources
+  // 连接变了：别的源上次的那份不再留（只在同一组数据源里，没取到时才用上次的结果）。
+  if (!same) parts = new Map()
   const hadData = directory.instruments.length > 0 && same
-  publish({ ...directory, status: hadData ? 'ready' : 'loading', refreshing: hadData, message: undefined })
-  Promise.all(sources.map((source) => source.directory()))
-    .then((parts) => {
-      const instruments = parts.flatMap((part) => part.instruments)
-      const quotes = new Map(parts.flatMap((part) => [...part.quotes]))
-      publish({
-        status: 'ready',
-        refreshing: false,
-        instruments,
-        quotes,
-        byRef: new Map(instruments.map((item) => [item.ref, item])),
-        sources: ids,
-        loadedAt: Date.now(),
-      })
+  publish({ ...directory, status: hadData ? 'ready' : 'loading', refreshing: hadData })
+  void Promise.allSettled(targets.map((source) => source.directory())).then((results) => {
+    const failed = new Map<string, DirectoryFailure>()
+    results.forEach((result, index) => {
+      const source = targets[index]
+      if (result.status === 'fulfilled') {
+        parts.set(source.id, result.value)
+        return
+      }
+      const message = reasonOf(result.reason)
+      log.error('connections.data', `品种目录拉取失败（${source.id}）：${message}`)
+      // 上次取到过就留着上次的（旧目录比没有强），不算没取到。
+      if (!parts.has(source.id)) failed.set(source.id, { source: source.id, name: sourceShortName(source), message })
     })
-    .catch((error: unknown) => {
-      const message = error instanceof Error ? error.message : String(error)
-      log.error('connections.data', `品种目录拉取失败（${ids.join('、') || '无数据源'}）：${message}`)
-      publish({ ...directory, status: hadData ? 'ready' : 'error', refreshing: false, message })
-    })
+    // 只重拉一个源时，别的源上次没取到的照旧记着。
+    const kept = single ? directory.failures.filter((item) => item.source !== only) : []
+    const failures = ids.flatMap((id) => failed.get(id) ?? kept.find((item) => item.source === id) ?? [])
+    publish(compose(ids, failures))
+  })
 }
+
+/** 现在的品种目录（不订阅；组件用 useDirectory）。 */
+export const currentDirectory = (): DirectoryState => directory
 
 /** 现在拉到的品种目录里的这个品种（回放场所按它定合约规格与默认数量）；目录还没到、没有这个品种时是 undefined。 */
 export const knownInstrument = (ref: string): Instrument | undefined => directory.byRef.get(ref)
 
 /**
  * 在目录里找品种：有就返回它；目录已经从这个品种的数据源拉到了、却没有这个代码时返回 'missing'（代码写错、已下架）；
- * 还不知道（目录没到、拉失败、拉的不是这个数据源）时返回 null。
+ * 还不知道（目录没到、这个数据源没取到、拉的不是这个数据源）时返回 null。
  */
 export function lookupInstrument(state: DirectoryState, ref: string, source: string): Instrument | 'missing' | null {
   const instrument = state.byRef.get(ref)
   if (instrument) return instrument
-  return state.status === 'ready' && state.sources.includes(source) ? 'missing' : null
+  return state.status === 'ready' && state.sources.includes(source) && !directoryFailure(state, source)
+    ? 'missing'
+    : null
 }
+
+/** 这个数据源的品种目录没取到时的那一条（原因在里面），取到了是 undefined。 */
+export const directoryFailure = (state: DirectoryState, source: string): DirectoryFailure | undefined =>
+  state.failures.find((item) => item.source === source)
 
 /**
  * 面板的「换品种」动作用：认不得这个品种时给原因，其余返回 null。认不得是交易所不认识（代码不是「代码@交易所」），
@@ -111,7 +163,7 @@ export function unknownSymbol(ref: string, connections: readonly string[]): stri
 
 /** 连上时返回目录（自动拉取），没连返回 null。 */
 export function useDirectory(connections: readonly string[]): DirectoryState | null {
-  const state = useSyncExternalStore(subscribe, () => directory)
+  const state = useSyncExternalStore(subscribe, currentDirectory)
   const replay = useReplay()
   const service = useServiceSources()
   const connected = anyConnected(connections)

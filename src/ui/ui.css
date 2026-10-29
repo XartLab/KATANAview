@@ -1717,3 +1717,11 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
+
+/* KoiPond 锦鲤池：画布铺满父级，指针事件由窗口上的监听收，画布自己不拦（点水投食、鼠标引鱼都不挡下面的控件）。 */
+.k-koi-pond {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

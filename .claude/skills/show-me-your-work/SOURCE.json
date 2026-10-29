@@ -1,0 +1,9 @@
+{
+  "upstream_repository": "cursor/plugins",
+  "upstream_commit": "ab69380dd50ee47d426b35cb8369cffdddafc218",
+  "source_path": "pstack/skills/show-me-your-work/SKILL.md",
+  "source_blob": "ada1bba1e51356de0e0d4da1d13ba5a56ba9c7cb",
+  "adapted_by": "XartLab/Agentskills",
+  "license": "MIT",
+  "note": "Portable adaptation. See SKILL.md and references for execution limits; source provenance is not a runtime validation claim."
+}

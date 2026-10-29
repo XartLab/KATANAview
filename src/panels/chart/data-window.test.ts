@@ -109,7 +109,7 @@ describe('数据窗口里的指标', () => {
   it('每个指标一节，各条线各一行，带线的颜色；副图里的指标也在', () => {
     const model = dataWindowModel(input())
     const boll = model.sections.find((section) => section.id === 'b1')!
-    expect(boll.title).toBe('BB 20 2 收盘')
+    expect(boll.title).toBe('BB 20 2 收盘 SMA')
     expect(boll.rows.map((row) => [row.label, row.text, row.color])).toEqual([
       ['上轨', '110.25', '#3c86d8'],
       ['中轨', '105.00', '#ffc03a'],

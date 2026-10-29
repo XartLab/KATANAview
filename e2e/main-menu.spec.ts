@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
+import { openApp } from './enter-app'
 
 // 主菜单（#397）：整个应用里「菜单」的结构（工作区 ›、告警、设置 ›、帮助 ›、关于、版本信息块）、设置窗口（左栏分页 + 搜索）、关于窗口。
 // 走的是完整界面（playwright.config.ts 的第三个 webServer），不是面板测试台；没有截图，只断言用户看到的。
@@ -17,7 +18,7 @@ const openMenu = async (page: Page) => {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   await expect(page).toHaveURL(/#\/w\//)
 })
 
@@ -228,4 +229,20 @@ test('settings-replay: 设置 › 回放 有历史缓存的上限与清空；没
   await expect(dialog.getByRole('spinbutton', { name: '历史缓存上限' })).toBeVisible()
   await expect(dialog.getByRole('status')).toHaveText('本机服务没连上：连上以后才能看和改历史缓存。')
   await expect(dialog.getByRole('button', { name: '清空历史缓存' })).toBeDisabled()
+})
+
+test('new-panel-unbuilt: 开发构建的「新建 › 新面板」照旧列出未实装的面板并标「未实装」，已实装的不标（#722）', async ({
+  page,
+}) => {
+  // 正式构建不列未实装的面板，由 catalog.test.ts 的 visibleCatalog 单测保证；e2e 跑的是开发服务器，只验开发模式。
+  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('menuitem', { name: /^新面板/ }).click()
+  const catalog = page.getByRole('menu', { name: '新面板' })
+  const unbuilt = catalog.getByRole('menuitem', { name: /^复制交易/ })
+  await expect(unbuilt).toBeVisible()
+  await expect(unbuilt.locator('.k-pop-hint')).toHaveText('未实装')
+  await expect(unbuilt.locator('.k-pop-hint')).toBeVisible()
+  const built = catalog.getByRole('menuitem', { name: /^市场深度/ })
+  await expect(built).toBeVisible()
+  await expect(built).toHaveText('市场深度')
 })

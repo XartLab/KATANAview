@@ -6,9 +6,11 @@
 // Journal / Executions 列（#232 实测）、TradingView Broker API 的 Order / Position / Execution、币安 userTrades、OKX fills、
 // Bybit execution、A 股券商对账单、Beancount 的批次与记账方法。
 
+// 4：加了意图（intents）、策略版本（strategyVersions）、账户快照（accountSnapshots）、对账记录（reconcileRuns）四类记录，
+// 委托多了三个可选字段 by / intentId / clientId，批次的 ids 多了四组（#429，决策记录 0014、调研 #428 第 3 节）；
 // 3：加了标签（tags，现在只有错误类型）和交易复盘（tripReviews）两类记录（#390，决策记录 0027）；
 // 2：加了剧本（playbooks）这一类记录（#238）。比当前版本旧的库按「格式对不上」处理（只读，先导出），不迁移。
-export const LEDGER_FORMAT = 3
+export const LEDGER_FORMAT = 4
 
 export type AccountSource = 'manual' | 'import' | 'sim' | 'replay' | 'live'
 export const ACCOUNT_SOURCES: readonly AccountSource[] = ['manual', 'import', 'sim', 'replay', 'live']
@@ -131,6 +133,14 @@ export type OrderType = 'market' | 'limit' | 'stop' | 'stop_limit'
 export type OrderState = 'working' | 'partial' | 'filled' | 'canceled' | 'rejected' | 'expired'
 export const TERMINAL_ORDER_STATES: readonly OrderState[] = ['filled', 'canceled', 'rejected', 'expired']
 
+/**
+ * 谁做的这个下单决定（#429，#435 的口径；和 Origin 分开：Origin 说记录怎么进台账，by 说谁做的决定）：
+ * human 人在界面上下的；assistant_approved AI 助手提的单、经人确认；strategy 下单策略自动下的（带策略编号和版本）；
+ * external 台账不知道是谁下的（交易所 App、别的程序，对账时发现）。导入的成交没有意图，by 留空，不默认算人。
+ */
+export type IntentBy = 'human' | 'assistant_approved' | 'strategy' | 'external'
+export const INTENT_BYS: readonly IntentBy[] = ['human', 'assistant_approved', 'strategy', 'external']
+
 export type Order = Meta & {
   id: string
   accountId: string
@@ -148,6 +158,13 @@ export type Order = Meta & {
   endedAt: number | null
   exchangeOrderId: string | null
   comment: string
+  /**
+   * 谁决定下的这张单、指向哪条意图、发给交易所的客户端委托号（= 意图 id）。三个都是可选字段：旧来源（手工、导入、网关
+   * 写意图之前下的）没有，读成「不可知」（provenance.ts），不猜。
+   */
+  by?: IntentBy | null
+  intentId?: string | null
+  clientId?: string | null
   batchId: string
   origin: Origin
 }
@@ -213,6 +230,159 @@ export type TripReview = Meta & {
   updatedAt: number
 }
 
+/** 意图的结局：放行、拒绝、待确认后被批准 / 被拒 / 过期、发出后没有回话待核实。被拒、过期的也要记，复盘常要回答「为什么没下」。 */
+export type IntentVerdict = 'allowed' | 'rejected' | 'approved' | 'declined' | 'expired' | 'unverified'
+export const INTENT_VERDICTS: readonly IntentVerdict[] = [
+  'allowed',
+  'rejected',
+  'approved',
+  'declined',
+  'expired',
+  'unverified',
+]
+
+/** 决定那一刻取的行情快照。没有盘口就记 null（滑点显示「不可计算」，不用成交价冒充）；bid、ask 缺一个也是不完整，记 null。 */
+export type Arrival = {
+  time: number
+  bid: string | null
+  ask: string | null
+  last: string | null
+  /** 行情从哪来（'mark'、'book' 这类，由写入方定）。 */
+  source: string
+}
+
+/** 下单计划：理由、入场、止损、目标、初始风险。初始风险缺，R 倍数显示「不可计算」。 */
+export type IntentPlan = {
+  reason: string
+  entry: string | null
+  stop: string | null
+  target: string | null
+  initialRisk: string | null
+}
+
+/** 下单请求原样。 */
+export type IntentRequest = {
+  side: Side
+  type: OrderType
+  qty: string
+  price: string | null
+  stopPrice: string | null
+  reduceOnly: boolean
+}
+
+/**
+ * 一次下单决定（#429，调研 #428 第 3.2 节）。永久，被拒的也记。id 同时是发给交易所的 clOrdId（大小写字母数字，最长 32 位，待核对）。
+ * 人工单没有策略：strategyVersionId 是 null（明写「无策略」）。
+ */
+export type Intent = Meta & {
+  id: string
+  accountId: string
+  instrument: string
+  /** 决定的时刻。 */
+  time: number
+  by: IntentBy
+  /** assistant_approved：是哪个助手提的（授权键 kind:name，决策记录 0018）。 */
+  agent: string | null
+  /** assistant_approved：批准的人和时间。 */
+  approvedBy: string | null
+  approvedAt: number | null
+  /** strategy：策略编号（稳定的名字）和它的版本（指向 StrategyVersion）。 */
+  strategyId: string | null
+  strategyVersionId: string | null
+  verdict: IntentVerdict
+  /** 命中的风控规则。 */
+  rulesHit: string[]
+  request: IntentRequest
+  arrival: Arrival | null
+  plan: IntentPlan | null
+  batchId: string
+  origin: Origin
+}
+
+/**
+ * 策略版本（#429）：代码加配置的指纹变了就是新版本。首次见到新指纹时自动登记，parentId 指向同一 strategyId 的上一个版本。
+ * 参数是可读的键值，参数差按键比，不拿哈希当解释。accountId 是首次见到它的账户（批次要挂账户）。
+ */
+export type StrategyVersion = Meta & {
+  id: string
+  accountId: string
+  strategyId: string
+  engine: string
+  fingerprint: string
+  params: Record<string, string>
+  parentId: string | null
+  firstSeenAt: number
+  batchId: string
+  origin: Origin
+}
+
+/** 账户快照的来源：交易所报的数，还是台账算出来的。 */
+export type SnapshotSource = 'exchange' | 'derived'
+export const SNAPSHOT_SOURCES: readonly SnapshotSource[] = ['exchange', 'derived']
+/** 为什么记这一条：定时、成交、账单、出入金、日切（日初净值取日切那一条）。 */
+export type SnapshotReason = 'timer' | 'fill' | 'bill' | 'cashflow' | 'day_roll'
+export const SNAPSHOT_REASONS: readonly SnapshotReason[] = ['timer', 'fill', 'bill', 'cashflow', 'day_roll']
+
+/** 账户快照（#429）：某一刻的净值。实盘的历史浮盈事后补不回来，所以要尽早开始记。wallet、unrealized 交易所没报就是 null。 */
+export type AccountSnapshot = Meta & {
+  id: string
+  accountId: string
+  time: number
+  equity: string
+  wallet: string | null
+  unrealized: string | null
+  /** 计价币。 */
+  currency: string
+  source: SnapshotSource
+  reason: SnapshotReason
+  batchId: string
+  origin: Origin
+}
+
+/** 对账的层：成交、账单、余额（调研 #428 第 4.2 节）。 */
+export type ReconcileLayer = 'trades' | 'bills' | 'balance'
+export const RECONCILE_LAYERS: readonly ReconcileLayer[] = ['trades', 'bills', 'balance']
+/** ok 全对上；diff 有差异；incomplete 窗口超出交易所保留期，没法说对没对上（不记 ok）。 */
+export type ReconcileStatus = 'ok' | 'diff' | 'incomplete'
+export const RECONCILE_STATUSES: readonly ReconcileStatus[] = ['ok', 'diff', 'incomplete']
+export type ReconcileDiffKind = 'missing' | 'extra' | 'qty' | 'price' | 'fee' | 'currency'
+export const RECONCILE_DIFF_KINDS: readonly ReconcileDiffKind[] = [
+  'missing',
+  'extra',
+  'qty',
+  'price',
+  'fee',
+  'currency',
+]
+/** 一条差异：种类、我们这边的 id、交易所那边的 id、哪个字段、两边的值。 */
+export type ReconcileDiff = {
+  kind: ReconcileDiffKind
+  ourId: string | null
+  theirId: string | null
+  field: string | null
+  ours: string | null
+  theirs: string | null
+}
+
+/** 对账记录（#429）：永久，「对过账」本身也要能查。 */
+export type ReconcileRun = Meta & {
+  id: string
+  accountId: string
+  from: number
+  to: number
+  layer: ReconcileLayer
+  status: ReconcileStatus
+  /** 各类计数：我们这边几条、交易所那边几条、对上几条。 */
+  counts: { ours: number; theirs: number; matched: number }
+  diffs: ReconcileDiff[]
+  /** 对账发生的时刻。 */
+  at: number
+  /** 调的交易所接口名。 */
+  endpoint: string
+  batchId: string
+  origin: Origin
+}
+
 export type BatchState = 'applied' | 'pending' | 'rejected' | 'undone'
 export type FileMeta = { name: string; rows: number; profile: string; timeZone: string }
 
@@ -229,7 +399,15 @@ export type Batch = Meta & {
   added: number
   skipped: number
   file: FileMeta | null
-  ids: { trades: string[]; orders: string[]; cashflows: string[] }
+  ids: {
+    trades: string[]
+    orders: string[]
+    cashflows: string[]
+    intents: string[]
+    strategyVersions: string[]
+    accountSnapshots: string[]
+    reconcileRuns: string[]
+  }
 }
 
 export type RecordKind =
@@ -242,6 +420,10 @@ export type RecordKind =
   | 'playbooks'
   | 'tags'
   | 'tripReviews'
+  | 'intents'
+  | 'strategyVersions'
+  | 'accountSnapshots'
+  | 'reconcileRuns'
 export type LedgerRecords = {
   accounts: Account[]
   instruments: InstrumentSpec[]
@@ -252,6 +434,10 @@ export type LedgerRecords = {
   playbooks: Playbook[]
   tags: Tag[]
   tripReviews: TripReview[]
+  intents: Intent[]
+  strategyVersions: StrategyVersion[]
+  accountSnapshots: AccountSnapshot[]
+  reconcileRuns: ReconcileRun[]
 }
 /** 一次写入要落的记录（全是 put；删除是带 deletedAt 的 put）。 */
 export type Changes = Partial<LedgerRecords>
@@ -265,6 +451,10 @@ export const RECORD_KINDS: readonly RecordKind[] = [
   'playbooks',
   'tags',
   'tripReviews',
+  'intents',
+  'strategyVersions',
+  'accountSnapshots',
+  'reconcileRuns',
 ]
 
 export const emptyRecords = (): LedgerRecords => ({
@@ -277,4 +467,8 @@ export const emptyRecords = (): LedgerRecords => ({
   playbooks: [],
   tags: [],
   tripReviews: [],
+  intents: [],
+  strategyVersions: [],
+  accountSnapshots: [],
+  reconcileRuns: [],
 })

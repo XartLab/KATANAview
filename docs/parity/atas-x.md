@@ -306,7 +306,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 32 | Bill Williams Moving Average | 比尔威廉斯均线 | 有 | 指标 bill-williams-ma：单线 SMMA，r = (1−1/n)·上一根 + 价格/n，第一根取价格（ATAS 第一根为 0、慢慢爬升），默认周期 10（鳄鱼线是另一行，归 #827） | — | [`Technical/BWMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BWMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602334) |
 | 33 | Bionic Candle | 仿生 K 线（KB 列表可见，内容未核） | 没有 | 指标库里没有 | [#852] | [KB](https://help.atas.net/en/support/solutions/articles/72000606744) |
 | 34 | Block Moving Average | 分块均线 | 有 | 指标 block-ma：ATR 定箱高（默认周期 10，倍数 1 与 2），价格破箱才移动，画两条箱中线（阶梯线）并把两个箱的范围淡淡填出来（ATAS 不画箱顶箱底）；ATR 的平滑法（我们用 Wilder）待核对 | — | [`Technical/BlockMA.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BlockMA.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602335) |
-| 35 | Bollinger Bands | 布林带 | 部分 | 指标 bollinger：长度、倍数、来源、带填充；缺 Shift 位移、告警 | [#674] | [`Technical/BollingerBands.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BollingerBands.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602339) |
+| 35 | Bollinger Bands | 布林带 | 部分 | 指标 bollinger：长度、倍数、来源、带填充、位移、中轨均线类型；缺告警 | [#674] | [`Technical/BollingerBands.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BollingerBands.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602339) |
 | 36 | Bollinger Bands: Bandwidth | 布林带宽 | 没有 | 指标库里没有 | [#827] | [`Technical/BollingerBandsBandwidth.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BollingerBandsBandwidth.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602340) |
 | 37 | Bollinger Bands: Percentage | 布林 %B | 没有 | 指标库里没有 | [#827] | [`Technical/BollingerBandsPercent.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BollingerBandsPercent.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602336) |
 | 38 | Bollinger Squeeze | 布林挤压 | 没有 | 指标库里没有 | [#853] | [`Technical/BollingerSqueeze.cs`](https://github.com/AtasPlatform/Indicators/blob/Develop/Technical/BollingerSqueeze.cs) · [KB](https://help.atas.net/en/support/solutions/articles/72000602337) |
@@ -700,7 +700,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 14 | Buy Current Trades | 当前买成交（Self-cleaning，2.5s 例外；7.0.9 直方显示） | 有 | 主动买列：设「成交保留」后只算最近那么多秒，旧的按交易所时间自清（照 flowsurface 的 TradeStore 自清算法）；也可随时清空（热键 / 右键 / 工具条） | [#164] | [KB-cols]; [CL-709] |
 | 15 | Sell Current Sales | 当前卖成交（同上） | 有 | 主动卖列，同上 | [#164] | [KB-cols] |
 | 16 | Depth changes | 挂单增减（Pulling And Stacking / Stacking / Pulling，7.0.10） | 有 | 「挂单增减」列（默认隐藏）：每档从打开或清空起加了多少、撤了多少，三种模式（增减都算 / 只看加单 / 只看撤单）；整本不算，被成交吃掉的也算撤 | [#164] | [KB-cols]; [CL-7010] |
-| 17 | Combined Changes + Trades | 变化+成交合并（每价位盘口变化与成交并列，7.0.10） | 没有 | 没有 | [#737] | [CL-7010] |
+| 17 | Combined Changes + Trades | 变化+成交合并（每价位盘口变化与成交并列，7.0.10） | 有 | 「增减与成交」列（默认隐藏）：左边是挂单净增减（沿用挂单增减的三种模式，减少里扣掉同价位 1 秒内的成交，只算撤单），右边是这一价的成交量；Ctrl/Cmd+Shift+R 一起清空 | [#737] | [CL-7010] |
 | 18 | Notes | 笔记列 | 没有 | 没有 | [#879] | [KB-cols] |
 | 19 | Liquidity map | 流动性地图（最近挂单、价差、成交历史） | 没有 | DOM 里没有；热力图是单独面板 | [#879] | [KB-cols]; [ATAS-domupd] |
 | 20 | Order Flow | 订单流列（可交互缩放 + 新网格） | 没有 | DOM 里没有；图表有 Order Flow 图型 | [#879] | [KB-cols]; [CL-7010] |
@@ -750,7 +750,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 64 | Hotkey: Center All Smart DOM Windows | 热键：全部居中 | 有 | 热键 Shift+C，右键「全部回到中间」 | [#164] | [KB-hotkeys] |
 | 65 | Hotkey: Clear Current Trades | 热键：清当前成交 | 有 | 热键 Ctrl/Cmd+R 清空主动买卖与最新成交 | [#164] | [KB-hotkeys] |
 | 66 | Hotkey: Clear Bid/Ask Current Trades | 热键：清买卖成交 | 有 | 同 65：我们的「当前成交」就是主动买 / 主动卖两列，一个动作清 | [#164] | [KB-hotkeys] |
-| 67 | Hotkey: Clear Depth Changes | 热键：清挂单变化 | 有 | 热键 Ctrl/Cmd+Shift+R 清空挂单增减 | [#164] | [KB-hotkeys] |
+| 67 | Hotkey: Clear Depth Changes | 热键：清挂单变化 | 有 | 热键 Ctrl/Cmd+Shift+R 清空挂单增减与增减与成交 | [#164] | [KB-hotkeys] |
 | 68 | Hotkey: Reset Volume Profile | 热键：重置轮廓 | 有 | 热键 Alt+R（右键菜单也有）：清空主动买卖并丢掉恢复点，之后按 R 恢复不回来 | [#738] | [KB-hotkeys] |
 | 69 | Hotkey: Apply Auto Scale | 热键：自动档距（Ctrl/Cmd+A） | 有 | 热键 Ctrl/Cmd+A：价位合并回到自动 | [#164] | [KB-hotkeys] |
 | 70 | Hotkey: Change Scale / Large Scale Change | 热键：改档距（Ctrl；Shift+Ctrl） | 有 | Ctrl/Cmd+滚轮换一档，再按 Shift 一次换三档 | [#164] | [KB-hotkeys] |
@@ -1072,7 +1072,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 32 | Common Settings: Rendering (Direct2D / GDI / OpenGLSkia, threads, debug, hidden windows) | 渲染设置（7.0.9 多线程 Skia） | 没有 | 建议不做：浏览器里没有这些后端，我们固定用 Worker + Canvas / WebGL2 | [#171] | [KB-common]; [CL-709] |
 | 33 | Common Settings: Strategies storage days | 策略保留天数 | 等后端 | 策略要下单通道 | [#932] | [KB-common] |
 | 34 | Common Settings: Database backups | 数据库备份（Backup Period、Maximum Store Backups） | 没有 | 没有自动备份；工作区能手动导出 JSON | [#751] | [KB-common] |
-| 35 | Common Settings: Closing Modules (Don't Ask Again / Today) | 关闭确认 | 没有 | 关面板不确认 | [#750] | [KB-common] |
+| 35 | Common Settings: Closing Modules (Don't Ask Again / Today) | 关闭确认 | 有 | 关改过的面板（设置、指标、画图）先问，可勾「不再询问」选以后都不问或今天不再问；原样的直接关；关闭其他、关闭所有、关工作区标签只问一次；Agent 关面板不问；设置 › 通用里重新打开（`close-confirm.ts`、`CloseConfirmDialog.tsx`） | — | [KB-common] |
 | 36 | Clear Cache / Open Settings Folder | 清缓存/设置目录 | 没有 | 只有存档损坏时工作区管理里出「重置存档」 | [#917] | [KB-common] |
 | 37 | Dialog keep-alive time | 对话框驻留（8.0.12） | 没有 | 没有 | [#917] | [CL-12] |
 | 38 | Platform language | 界面语言（Profile → Language；8.0.15 加意/日/韩/葡/印地语） | 没有 | 只有中文界面 | [#382] | [KB-lang]; [CL-15] |

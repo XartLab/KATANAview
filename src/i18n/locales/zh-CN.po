@@ -120,6 +120,12 @@ msgstr "{0} 调色板 {1} 的颜色"
 msgid "{0} 项"
 msgstr "{0} 项"
 
+#. placeholder {0}: failure.name
+#. placeholder {1}: failure.message
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "{0}：品种目录没取到（{1}）"
+msgstr "{0}：品种目录没取到（{1}）"
+
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（不在了）"
@@ -923,6 +929,18 @@ msgstr "下轨"
 msgid "下轨 #{0}"
 msgstr "下轨 #{0}"
 
+#: src/shell/gate-model.ts
+msgid "下载并启动 KATANA 本机服务后，这里会自动连上。没有它也能进工作台，只是没有行情。"
+msgstr "下载并启动 KATANA 本机服务后，这里会自动连上。没有它也能进工作台，只是没有行情。"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "不再询问"
+msgstr "不再询问"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "不再询问的期限"
+msgstr "不再询问的期限"
+
 #: src/panels/screener/screener-menus.ts
 msgid "不刷新"
 msgstr "不刷新"
@@ -1057,6 +1075,14 @@ msgstr "仅高"
 msgid "今天"
 msgstr "今天"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "今天不再问"
+msgstr "今天不再问"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "今天不再问，明天起照常问"
+msgstr "今天不再问，明天起照常问"
+
 #: src/panels/screener/screener-model.ts
 msgid "今日涨幅榜"
 msgstr "今日涨幅榜"
@@ -1099,6 +1125,10 @@ msgstr "代码"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "代码：<0>{0}</0>"
 msgstr "代码：<0>{0}</0>"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "以后都不问"
+msgstr "以后都不问"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "价值区上涨"
@@ -1361,11 +1391,32 @@ msgstr "公司简介"
 msgid "公布"
 msgstr "公布"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关掉以后，面板的设置、指标与画图都没了。"
+msgstr "关掉以后，面板的设置、指标与画图都没了。"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/chart/SymbolInfoDialog.tsx
+#: src/workspace/CloseConfirmDialog.tsx
 msgid "关闭"
 msgstr "关闭"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关闭工作区"
+msgstr "关闭工作区"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "关闭改过设置、加了指标或画了图的面板前先问一声"
+msgstr "关闭改过设置、加了指标或画了图的面板前先问一声"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关闭面板"
+msgstr "关闭面板"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "关闭面板前确认"
+msgstr "关闭面板前确认"
 
 #: src/ui/LoadingView.tsx
 msgid "内容"
@@ -1382,6 +1433,10 @@ msgstr "再来新的，最旧的一条先收起；触发记录照旧留着"
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
 msgstr "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
+
+#: src/shell/gate-model.ts
+msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
+msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
@@ -1833,6 +1888,7 @@ msgstr "取数失败，服务没有说原因"
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/workspace/CloseConfirmDialog.tsx
 msgid "取消"
 msgstr "取消"
 
@@ -2208,9 +2264,17 @@ msgstr "在「连接」里打开 OpenAlice，这里就显示它收件箱里的�
 msgid "在图上看"
 msgstr "在图上看"
 
+#: src/shell/Gate.tsx
+msgid "在终端里运行："
+msgstr "在终端里运行："
+
 #: src/panels/screener/ScreenerBody.tsx
 msgid "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"
 msgstr "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"
+
+#: src/shell/Gate.tsx
+msgid "地址"
+msgstr "地址"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "坐标"
@@ -2721,6 +2785,10 @@ msgstr "已经有叫「{trimmed}」的错误类型"
 msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
 msgstr "已经有这个 id 的数据源，要改请在列表里点「改」"
 
+#: src/shell/gate-model.ts
+msgid "已连接本机服务"
+msgstr "已连接本机服务"
+
 #: src/panels/kit/sound-events.ts
 msgid "已连接的数据源断开或出错时"
 msgstr "已连接的数据源断开或出错时"
@@ -2820,6 +2888,10 @@ msgstr "平均高低跳数"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "底板颜色"
 msgstr "底板颜色"
+
+#: src/shell/Gate.tsx
+msgid "延迟"
+msgstr "延迟"
 
 #: src/panels/chart/market-status.ts
 msgid "延迟 {minutes} 分钟"
@@ -3735,6 +3807,10 @@ msgstr "月"
 msgid "有"
 msgstr "有"
 
+#: src/shell/gate-model.ts
+msgid "服务和界面的版本对不上"
+msgstr "服务和界面的版本对不上"
+
 #: src/panels/screener/ScreensTool.tsx
 msgid "未保存的方案"
 msgstr "未保存的方案"
@@ -3780,6 +3856,10 @@ msgstr "本机服务不认这个界面（服务重启过？）"
 #: src/connections/custom-sources.ts
 msgid "本机服务回了 {0}"
 msgstr "本机服务回了 {0}"
+
+#: src/shell/gate-model.ts
+msgid "本机服务断了"
+msgstr "本机服务断了"
 
 #: src/panels/kit/sound-events.ts
 msgid "本机服务断开"
@@ -4181,6 +4261,10 @@ msgstr "正在取行情…"
 msgid "正在启动"
 msgstr "正在启动"
 
+#: src/shell/gate-model.ts
+msgid "正在找本机服务"
+msgstr "正在找本机服务"
+
 #: src/shell/MyStuff.tsx
 msgid "正在看"
 msgstr "正在看"
@@ -4339,6 +4423,10 @@ msgstr "没有持仓"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "没有挂单"
+
+#: src/shell/gate-model.ts
+msgid "没有本机服务"
+msgstr "没有本机服务"
 
 #: src/connections/custom-sources.ts
 msgid "没有标准数据集 {detail}"
@@ -4520,6 +4608,10 @@ msgstr "炸板池"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "点一下折叠或展开"
 msgstr "点一下折叠或展开"
+
+#: src/shell/Gate.tsx
+msgid "点一下水面，喂鱼"
+msgstr "点一下水面，喂鱼"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "点数变化"
@@ -5201,6 +5293,10 @@ msgstr "表格行列"
 msgid "表现"
 msgstr "表现"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
@@ -5716,6 +5812,10 @@ msgstr "这个品种的代码、交易所、最小变动价位、交易时段与
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "这个工作区里还没有图表，先开一张图再加。"
@@ -5734,6 +5834,10 @@ msgstr "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开�
 msgid "这个浏览器不支持系统通知"
 msgstr "这个浏览器不支持系统通知"
 
+#: src/shell/gate-model.ts
+msgid "这个浏览器还没登记"
+msgstr "这个浏览器还没登记"
+
 #: src/analysis/economic-calendar.ts
 msgid "这个范围里没有符合条件的事件"
 msgstr "这个范围里没有符合条件的事件"
@@ -5741,6 +5845,10 @@ msgstr "这个范围里没有符合条件的事件"
 #: src/workspace/PanelBoundary.tsx
 msgid "这个面板出错了"
 msgstr "这个面板出错了"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "这个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "这个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 
 #: src/ui/AgentMark.tsx
 msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
@@ -5783,6 +5891,10 @@ msgstr "这种绘图没有文字选项。"
 msgid "这笔为什么进、为什么出、哪里做得对、哪里可以改"
 msgstr "这笔为什么进、为什么出、哪里做得对、哪里可以改"
 
+#: src/shell/Gate.tsx
+msgid "进入工作台"
+msgstr "进入工作台"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "进场"
 msgstr "进场"
@@ -5811,6 +5923,7 @@ msgstr "连不上 TradingView"
 
 #: src/connections/custom-sources.ts
 #: src/shell/CustomSourceEditor.tsx
+#: src/shell/gate-model.ts
 msgid "连不上本机服务"
 msgstr "连不上本机服务"
 
@@ -5880,6 +5993,10 @@ msgstr "选定的来源取不到"
 msgid "选择图片"
 msgstr "选择图片"
 
+#: src/shell/GeneralSettingsPage.tsx
+msgid "选过不再询问，现在直接关"
+msgstr "选过不再询问，现在直接关"
+
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/chart/DrawingImageDialog.tsx
@@ -5932,9 +6049,16 @@ msgid "重要度"
 msgstr "重要度"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
+#: src/panels/kit/DirectoryFailures.tsx
+#: src/shell/Gate.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"
 msgstr "重试"
+
+#. placeholder {0}: failure.name
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "重试{0}"
+msgstr "重试{0}"
 
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx

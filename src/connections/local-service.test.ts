@@ -111,6 +111,7 @@ describe('状态监视器', () => {
   /** 一个可控的服务：up 为真时健康检查通过；endpoint 为 null 时找不到服务。 */
   function rig(initial: { up: boolean; endpoint: ServiceEndpoint | null }) {
     const world = { ...initial, discovers: 0, health: 0 }
+    let tick = 0
     const monitor = createLocalServiceMonitor({
       discover: async () => {
         world.discovers++
@@ -124,6 +125,8 @@ describe('状态监视器', () => {
       available: () => true,
       watch: () => () => {},
       intervalMs: 1000,
+      // 每次读一下加 5 毫秒：一次健康检查前后各读一次，延迟恰好是 5。
+      now: () => (tick += 5),
     })
     const seen: LocalServiceState[] = []
     const stop = monitor.subscribe(() => seen.push(monitor.get()))
@@ -134,7 +137,7 @@ describe('状态监视器', () => {
     const { monitor, stop } = rig({ up: true, endpoint: ENDPOINT })
     expect(monitor.get()).toEqual({ status: 'checking' })
     await vi.advanceTimersByTimeAsync(0)
-    expect(monitor.get()).toEqual({ status: 'connected', version: '1.2.3' })
+    expect(monitor.get()).toEqual({ status: 'connected', version: '1.2.3', latencyMs: 5 })
     stop()
   })
 
@@ -159,7 +162,7 @@ describe('状态监视器', () => {
     expect(monitor.get()).toEqual({ status: 'absent' })
     world.endpoint = ENDPOINT
     await vi.advanceTimersByTimeAsync(1000)
-    expect(monitor.get()).toEqual({ status: 'connected', version: '1.2.3' })
+    expect(monitor.get()).toEqual({ status: 'connected', version: '1.2.3', latencyMs: 5 })
     stop()
   })
 
@@ -184,7 +187,7 @@ describe('状态监视器', () => {
     world.up = true
     await vi.advanceTimersByTimeAsync(1000)
     expect(world.discovers).toBeGreaterThan(before)
-    expect(monitor.get()).toEqual({ status: 'connected', version: '1.2.3' })
+    expect(monitor.get()).toEqual({ status: 'connected', version: '1.2.3', latencyMs: 5 })
     stop()
   })
 
@@ -206,6 +209,32 @@ describe('状态监视器', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(describeLocalService(monitor.get())).toMatchObject({ led: 'warn', label: '连不上本机服务' })
     stop()
+  })
+
+  it('同源要地址回 401：断开，带 unregistered 标记（不靠 message 的字）；别的出错没有这个标记', async () => {
+    const unregistered = createLocalServiceMonitor({
+      discover: () =>
+        discoverEndpoint(
+          async () =>
+            new Response('{"error":"no_session"}', { status: 401, headers: { 'content-type': 'application/json' } }),
+        ),
+      available: () => true,
+      watch: () => () => {},
+    })
+    const stopA = unregistered.subscribe(() => {})
+    await vi.advanceTimersByTimeAsync(0)
+    expect(unregistered.get()).toMatchObject({ status: 'disconnected', wasConnected: false, unregistered: true })
+    stopA()
+    const plain = createLocalServiceMonitor({
+      discover: () => Promise.reject(new Error('这个浏览器还没登记：和 401 一样的字，但不是 401')),
+      available: () => true,
+      watch: () => () => {},
+    })
+    const stopB = plain.subscribe(() => {})
+    await vi.advanceTimersByTimeAsync(0)
+    expect(plain.get()).toMatchObject({ status: 'disconnected' })
+    expect(plain.get()).not.toHaveProperty('unregistered')
+    stopB()
   })
 
   it('找服务本身出错（开发服务器回 500）：断开并带原因，不抛出去', async () => {
@@ -269,7 +298,7 @@ describe('状态监视器', () => {
 
 describe('状态的文字', () => {
   it('四种状态各说各的，灯的颜色跟着真实状态', () => {
-    expect(describeLocalService({ status: 'connected', version: '0.1.0' })).toEqual({
+    expect(describeLocalService({ status: 'connected', version: '0.1.0', latencyMs: 5 })).toEqual({
       led: 'ok',
       label: '已连接本机服务',
       detail: '版本 0.1.0',

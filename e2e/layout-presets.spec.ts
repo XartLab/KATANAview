@@ -2,6 +2,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { emptyWorkspaceState, serializeWorkspaceState } from '../src/workspace/model'
+import { openApp } from './enter-app'
 
 // 多图排列预设与 Tab / Shift+Tab 切当前图（#706）：走完整界面（playwright.config.ts 的第三个 webServer），没有截图。
 // 宽 1600：焦点窗格的角标在 1200 像素以上才画（shell.css 的 .kc-pane-brackets）。
@@ -48,7 +49,7 @@ async function focusPlot(slot: Locator) {
 }
 
 test('布局菜单选「2×2」：画布上是四张大小差不多的图表', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   await expect(slots(page)).toHaveCount(2)
   await choosePreset(page, '2×2')
   await expect(slots(page)).toHaveCount(4)
@@ -69,7 +70,7 @@ test('布局菜单选「2×2」：画布上是四张大小差不多的图表', a
 })
 
 test('Shift+Tab 把当前图切到上一张，Tab 切到下一张；角标跟着走', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   await choosePreset(page, '2×2')
   const all = slots(page)
   await expect(all).toHaveCount(4)
@@ -93,7 +94,7 @@ test('Shift+Tab 把当前图切到上一张，Tab 切到下一张；角标跟着
 })
 
 test('到头了不拦：最后一张图上按 Tab、第一张图上按 Shift+Tab，焦点照常离开绘图区，不切图', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   await choosePreset(page, '2×2')
   const all = slots(page)
   await expect(all).toHaveCount(4)

@@ -237,6 +237,11 @@
 .kc-ss-options button span {
   flex: 1;
 }
+.kc-ss-options .kc-ss-hint {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  font-style: normal;
+}
 .kc-ss-options .kc-ss-check {
   color: var(--ink-100);
 }
@@ -1010,6 +1015,25 @@
   font-size: var(--text-caption-size);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* 品种目录里没取到的数据源（#717）：搜索窗与快速下拉的结果上面，每个源一行，琥珀色跟列表下的提示一致；原因长时折行，不截断。 */
+.kc-dir-failures {
+  flex: none;
+  padding: 8px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--signal-amber);
+  font-size: var(--text-caption-size);
+}
+.kc-dir-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+}
+.kc-qs .kc-dir-failures {
+  padding: 4px 12px;
+  border-bottom: 0;
 }
 .kc-ss-note {
   margin: 0 12px 12px;

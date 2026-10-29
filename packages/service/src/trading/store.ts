@@ -6,7 +6,7 @@
 // 表（PR2 定稿，schema 版本 1）：
 //   meta(key, value)                 schema 版本、台账格式版本、台账的 rev
 //   kv(key, value)                   全局交易锁、交易锁的谁与何时、风控存储（限额、待生效的放宽、越限锁、触发历史，整份 JSON，格式版本在里面）
-//   ledger_<kind>(key, rev, deleted_at, json)   台账九类记录各一张表，带 rev 与墓碑（同 0014 的形状）；rev 上有索引，读增量用
+//   ledger_<kind>(key, rev, deleted_at, json)   台账十三类记录各一张表，带 rev 与墓碑（同 0014 的形状）；rev 上有索引，读增量用
 //   pending(id, seq, state, submitted_at, json)  待确认订单队列
 //   inflight(order_id, account_id, venue, sent_at, status)  在途订单：sending 发出去还没回话，unverified 重启后确认没有回话（待核实）
 //   intents(cid, op, params, state, result, created_at)     cid 去重表，留 24 小时；state 是 started（事务 1 提交了，结果还没写）或 done

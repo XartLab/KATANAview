@@ -68,6 +68,11 @@ export type Prefs = {
   soundEvents: SoundEventPrefs
   /** 主题与减少透明度（#370）：画在画布上的面板读 CSS 变量，主题变了要重读（styles/appearance.ts 的 useThemeRevision）。 */
   appearance: Appearance
+  /**
+   * 关闭改过的面板前确认（#750，设置 › 通用）：null 是每次都问；'forever' 是选了「不再询问」；'YYYY-MM-DD'（本机日期）是那天选了「今天不再问」。
+   * 怎么判在 workspace/close-confirm.ts。
+   */
+  closeMute: string | null
   /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
   oneTap: boolean
   /** 显示时区（用户 2026-10-17 定的，默认本地）：所有面板、图表的时间都按它写；图表可以单独改（设置 › 时间轴 › 时区）。见 0023。 */

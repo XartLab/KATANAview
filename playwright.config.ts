@@ -70,6 +70,7 @@ const dpr1Only = [
   '**/okx-account.spec.ts',
   '**/run-center.spec.ts',
   '**/binance.spec.ts',
+  '**/directory-partial-failure.spec.ts',
   '**/ashare.spec.ts',
   '**/economic-calendar.spec.ts',
   '**/training.spec.ts',
