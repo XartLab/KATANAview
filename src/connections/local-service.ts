@@ -22,6 +22,14 @@ export const ENDPOINT_PATH = '/__katana/service'
 
 export type ServiceEndpoint = { url: string; token: string }
 
+/** 同源要服务地址时回了 401：这个浏览器还没登记（见 LocalServiceState 的 unregistered）。 */
+export class UnregisteredError extends Error {
+  constructor() {
+    super('这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次')
+    this.name = 'UnregisteredError'
+  }
+}
+
 /** 桌面外壳的预加载脚本放在 window 上的桥（packages/desktop/src/preload.ts）。 */
 export type DesktopBridge = {
   /** 本次启动的服务地址与 token；服务没在跑是 null。 */
@@ -40,9 +48,14 @@ export type LocalServiceState =
   /** 没有办法找到本机服务（浏览器里没起服务，或正式构建的浏览器）：空态，不是错误。 */
   | { status: 'absent' }
   | { status: 'checking' }
-  | { status: 'connected'; version: string }
-  /** 找到过或连上过、现在连不上。wasConnected：这个页面里连上过（服务是中途断的）。 */
-  | { status: 'disconnected'; message: string; wasConnected: boolean }
+  /** latencyMs：最近一次健康检查从发出到收到的毫秒数（开屏页的延迟读数，#1350）。 */
+  | { status: 'connected'; version: string; latencyMs: number }
+  /**
+   * 找到过或连上过、现在连不上。wasConnected：这个页面里连上过（服务是中途断的）。
+   * unregistered：服务认得出这个浏览器没登记（同源要地址时回 401，网页版还没用登录链接换过会话 cookie）：
+   * 不是故障，界面该告诉用户去开登录链接；靠这个标记认，不靠解析 message 的字。
+   */
+  | { status: 'disconnected'; message: string; wasConnected: boolean; unregistered?: true }
 
 const LOOPBACK = /^http:\/\/127\.0\.0\.1:\d{1,5}$/
 
@@ -65,7 +78,7 @@ export async function discoverEndpoint(fetchImpl: typeof fetch = (input, init) =
   const reply = await fetchImpl(ENDPOINT_PATH, { cache: 'no-store' })
   // 别处托管的页面（静态托管、vp preview）：没有这条路径，或者单页回退回了 index.html。
   if (reply.status === 404 || !(reply.headers.get('content-type') ?? '').includes('application/json')) return null
-  if (reply.status === 401) throw new Error('这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次')
+  if (reply.status === 401) throw new UnregisteredError()
   if (!reply.ok) throw new Error(`没有拿到本机服务的地址（${reply.status}）`)
   return validateEndpoint(await reply.json())
 }
@@ -128,6 +141,8 @@ export type MonitorOptions = {
   timeoutMs?: number
   /** 外壳通知「服务换了」的订阅；返回取消函数。 */
   watch?: (listener: () => void) => () => void
+  /** 量延迟用的时钟（毫秒），测试注入；默认 performance.now。 */
+  now?: () => number
 }
 
 export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalServiceMonitor {
@@ -136,6 +151,7 @@ export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalSe
   const intervalMs = options.intervalMs ?? 3000
   const timeoutMs = options.timeoutMs ?? 2000
   const watch = options.watch ?? ((listener) => bridge()?.onServiceChanged(listener) ?? (() => {}))
+  const now = options.now ?? (() => performance.now())
 
   const listeners = new Set<() => void>()
   let state: LocalServiceState = { status: 'checking' }
@@ -159,7 +175,8 @@ export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalSe
     else if (next.status === 'disconnected') log.warn('connections.service', next.message)
   }
 
-  const fail = (message: string) => publish({ status: 'disconnected', message, wasConnected })
+  const fail = (message: string, unregistered = false) =>
+    publish({ status: 'disconnected', message, wasConnected, ...(unregistered ? { unregistered: true as const } : {}) })
 
   const tick = async () => {
     const mine = generation
@@ -175,12 +192,14 @@ export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalSe
         else publish({ status: 'absent' })
         return
       }
+      const started = now()
       const health = await checkHealth(endpoint, options.fetchImpl, controller.signal)
+      const latencyMs = now() - started
       if (mine !== generation) return
       if (health.ok) {
         wasConnected = true
         healthy = endpoint
-        publish({ status: 'connected', version: health.version })
+        publish({ status: 'connected', version: health.version, latencyMs })
       } else {
         // 连不上：地址与 token 可能已经变了（服务重启），下一轮重新找。
         endpoint = null
@@ -191,7 +210,7 @@ export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalSe
       if (mine !== generation) return
       endpoint = null
       healthy = null
-      fail(error instanceof Error ? error.message : '找本机服务时出错')
+      fail(error instanceof Error ? error.message : '找本机服务时出错', error instanceof UnregisteredError)
     } finally {
       clearTimeout(timeout)
     }

@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 import { FIXED_TIME } from './support'
+import { openApp } from './enter-app'
 
 // 窄屏（#476，来自 #470 的 P-08、P-09）：320 像素宽（WCAG 1.4.10 回流，放大到 400% 时 1280 像素的屏就是这个宽）下，
 // 「连接」窗口不横向滚动，表格改上下堆叠，没有一个字一行的单元格。走完整界面，没有截图，只断言用户看到的版式。
@@ -116,7 +117,7 @@ test.describe('narrow-chart', () => {
       })
     }, lane.endpoint)
     await page.clock.setFixedTime(FIXED_TIME)
-    await page.goto('/')
+    await openApp(page)
     await page.getByRole('button', { name: '连接模拟行情' }).click()
     const legend = page.locator('.kc-legend').first()
     const values = legend.locator('.kc-legend-vals').first()
@@ -152,7 +153,7 @@ test.describe('number-spinbutton', () => {
   test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
 
   test('number-spinbutton: ↑ 值加一步、↓ 减一步，valuenow 跟着变，到下限不越界', async ({ page }) => {
-    await page.goto('/')
+    await openApp(page)
     await page.getByRole('button', { name: '打开菜单' }).click()
     await page.getByRole('menuitem', { name: '设置' }).click()
     await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '回放' }).click()

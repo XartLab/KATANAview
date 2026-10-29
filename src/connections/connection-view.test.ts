@@ -26,7 +26,7 @@ const source = (id: string, patch: Partial<DataSource> = {}): DataSource =>
     ...patch,
   }) as DataSource
 
-const UP: LocalServiceState = { status: 'connected', version: '0.1.0' }
+const UP: LocalServiceState = { status: 'connected', version: '0.1.0', latencyMs: 5 }
 const LINK_UP: ServiceLinkState = { status: 'up', version: '0.1.0' }
 
 describe('数据源卡片的状态', () => {

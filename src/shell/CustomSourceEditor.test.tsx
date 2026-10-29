@@ -66,7 +66,9 @@ describe('按配置接的数据源', () => {
 
   it('那一节：连上本机服务才显示，带「添加数据源」', () => {
     expect(render(<CustomSourcesPane monitor={monitor({ status: 'absent' })} client={client} />)).toBe('')
-    const out = render(<CustomSourcesPane monitor={monitor({ status: 'connected', version: '1' })} client={client} />)
+    const out = render(
+      <CustomSourcesPane monitor={monitor({ status: 'connected', version: '1', latencyMs: 5 })} client={client} />,
+    )
     expect(out).toContain('aria-label="按配置接的数据源"')
     expect(out).toContain('添加数据源')
   })

@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import type { LocalServiceState } from '../connections/local-service'
+import type { ServiceLinkState } from '../connections/service-link'
+import type { LedState } from '../ui/Led'
+import type { PondMood } from '../ui/koi-pond/KoiPond'
+
+// 开屏页（#1350，规格 #1328）：本机服务状态 → 面板上写什么、有什么动作、锦鲤池演哪一出。纯函数，不碰 React 与 DOM，单测直接测。
+// 状态取 useLocalService() 与行情链路，不另造；「浏览器没登记」靠连接层给的 unregistered 标记认，不靠解析 message 字符串。
+// 参照（2026-10-27 读，规格里的表）：ATAS 授权窗口（选启动工作区）、Quantower 连接管理器（状态灯 + 延迟读数）。
+
+export type GateKind = 'checking' | 'connected' | 'disconnected' | 'unregistered' | 'absent' | 'incompatible'
+
+export type GateView = {
+  kind: GateKind
+  /** 锦鲤池演的状态：断开沉底聚拢；未登记、没有服务、版本不符都不是故障，平常游。 */
+  mood: PondMood
+  led: LedState
+  /** 状态灯旁的一句话，也是灯的读屏文字。 */
+  title: string
+  /** 一两句补充：断开的原因、怎么修。 */
+  detail: string | null
+  /** 修复办法里要敲的话；没有就是 null。 */
+  command: string | null
+  /** 给不给「重试」。 */
+  retry: boolean
+  /** 连上了才有的两格读数：地址与延迟；没连上是 null（空态，不画假数据，决策记录 0005）。 */
+  readout: { address: string; latencyMs: number | null } | null
+}
+
+/** 回车进入工作区在任何状态下都可以：没有本机服务时界面照样能进，只是没有数据源（决策记录 0005）。 */
+export const ENTER_KEY = 'Enter'
+
+/** http://127.0.0.1:7731 → 127.0.0.1:7731。 */
+export const addressOf = (url: string): string => url.replace(/^https?:\/\//, '').replace(/\/+$/, '')
+
+export function describeGate(service: LocalServiceState, link: ServiceLinkState, endpointUrl: string | null): GateView {
+  const none = { command: null, retry: false, readout: null, detail: null } as const
+  switch (service.status) {
+    case 'checking':
+      return { ...none, kind: 'checking', mood: 'checking', led: 'on', title: t`正在找本机服务` }
+    case 'absent':
+      return {
+        ...none,
+        kind: 'absent',
+        mood: 'absent',
+        led: 'off',
+        title: t`没有本机服务`,
+        detail: t`下载并启动 KATANA 本机服务后，这里会自动连上。没有它也能进工作台，只是没有行情。`,
+      }
+    case 'disconnected':
+      if (service.unregistered)
+        return {
+          ...none,
+          kind: 'unregistered',
+          mood: 'unregistered',
+          led: 'warn',
+          title: t`这个浏览器还没登记`,
+          detail: t`再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。`,
+          command: 'katana-console',
+        }
+      return {
+        ...none,
+        kind: 'disconnected',
+        mood: 'disconnected',
+        led: service.wasConnected ? 'danger' : 'warn',
+        title: service.wasConnected ? t`本机服务断了` : t`连不上本机服务`,
+        detail: service.message,
+        command: 'katana-console',
+        retry: true,
+      }
+    case 'connected': {
+      const readout = {
+        address: endpointUrl === null ? '' : addressOf(endpointUrl),
+        latencyMs: service.latencyMs,
+      }
+      // 本机服务连上了，但行情通道说版本对不上：界面和服务要更新到同一版，不是故障，鱼照常游。
+      if (link.status === 'incompatible')
+        return {
+          ...none,
+          kind: 'incompatible',
+          mood: 'absent',
+          led: 'danger',
+          title: t`服务和界面的版本对不上`,
+          detail: link.message,
+          readout,
+        }
+      return { ...none, kind: 'connected', mood: 'connected', led: 'ok', title: t`已连接本机服务`, readout }
+    }
+  }
+}

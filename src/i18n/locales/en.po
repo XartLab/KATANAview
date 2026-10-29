@@ -929,6 +929,10 @@ msgstr "Lower band"
 msgid "下轨 #{0}"
 msgstr "Lower band #{0}"
 
+#: src/shell/gate-model.ts
+msgid "下载并启动 KATANA 本机服务后，这里会自动连上。没有它也能进工作台，只是没有行情。"
+msgstr "Download and start the KATANA local service and this page connects on its own. You can still enter the workspace without it, just with no market data."
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "不再询问"
 msgstr "Don't ask again"
@@ -1428,6 +1432,10 @@ msgstr "When a new one arrives, the oldest hides first; the trigger log keeps ev
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
 msgstr "Press Replace again to overwrite the template \"{trimmed}\"."
+
+#: src/shell/gate-model.ts
+msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
+msgstr "Run the KATANA program once more. It opens a new sign-in link (also printed in the terminal); open the app again with that link."
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
@@ -2242,9 +2250,17 @@ msgstr "Turn on OpenAlice in Connections to see the reports in its inbox here."
 msgid "在图上看"
 msgstr "View on chart"
 
+#: src/shell/Gate.tsx
+msgid "在终端里运行："
+msgstr "Run in a terminal:"
+
 #: src/panels/screener/ScreenerBody.tsx
 msgid "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"
 msgstr "Turn on a connection that provides {SCREENER_DATASET} (Binance) in Connections."
+
+#: src/shell/Gate.tsx
+msgid "地址"
+msgstr "Address"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "坐标"
@@ -2755,6 +2771,10 @@ msgstr "There is already a mistake type named “{trimmed}”"
 msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
 msgstr "A data source with this id already exists; use Edit in the list to change it"
 
+#: src/shell/gate-model.ts
+msgid "已连接本机服务"
+msgstr "Local service connected"
+
 #: src/panels/kit/sound-events.ts
 msgid "已连接的数据源断开或出错时"
 msgstr "When a connected data source disconnects or fails"
@@ -2854,6 +2874,10 @@ msgstr "Average high-low ticks"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "底板颜色"
 msgstr "Base color"
+
+#: src/shell/Gate.tsx
+msgid "延迟"
+msgstr "Latency"
 
 #: src/panels/chart/market-status.ts
 msgid "延迟 {minutes} 分钟"
@@ -3761,6 +3785,10 @@ msgstr "Months"
 msgid "有"
 msgstr "Yes"
 
+#: src/shell/gate-model.ts
+msgid "服务和界面的版本对不上"
+msgstr "Service and app versions do not match"
+
 #: src/panels/screener/ScreensTool.tsx
 msgid "未保存的方案"
 msgstr "Unsaved screen"
@@ -3806,6 +3834,10 @@ msgstr "The local service does not accept this window (was it restarted?)"
 #: src/connections/custom-sources.ts
 msgid "本机服务回了 {0}"
 msgstr "The local service answered {0}"
+
+#: src/shell/gate-model.ts
+msgid "本机服务断了"
+msgstr "Local service disconnected"
 
 #: src/panels/kit/sound-events.ts
 msgid "本机服务断开"
@@ -4203,6 +4235,10 @@ msgstr "Loading market data…"
 msgid "正在启动"
 msgstr "Starting"
 
+#: src/shell/gate-model.ts
+msgid "正在找本机服务"
+msgstr "Looking for the local service"
+
 #: src/shell/MyStuff.tsx
 msgid "正在看"
 msgstr "Current"
@@ -4360,6 +4396,10 @@ msgstr "No positions"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "No working orders"
+
+#: src/shell/gate-model.ts
+msgid "没有本机服务"
+msgstr "No local service"
 
 #: src/connections/custom-sources.ts
 msgid "没有标准数据集 {detail}"
@@ -4541,6 +4581,10 @@ msgstr "Broken limit-up pool"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "点一下折叠或展开"
 msgstr "Click to collapse or expand"
+
+#: src/shell/Gate.tsx
+msgid "点一下水面，喂鱼"
+msgstr "Click the water to feed the koi"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "点数变化"
@@ -5763,6 +5807,10 @@ msgstr "This list needs the dataset {0}, provided by \"{1}\". Turn it on in the 
 msgid "这个浏览器不支持系统通知"
 msgstr "This browser does not support system notifications"
 
+#: src/shell/gate-model.ts
+msgid "这个浏览器还没登记"
+msgstr "This browser is not registered yet"
+
 #: src/analysis/economic-calendar.ts
 msgid "这个范围里没有符合条件的事件"
 msgstr "No matching events in this range"
@@ -5816,6 +5864,10 @@ msgstr "This kind of drawing has no text options."
 msgid "这笔为什么进、为什么出、哪里做得对、哪里可以改"
 msgstr "Why you entered, why you exited, what went right, what to improve"
 
+#: src/shell/Gate.tsx
+msgid "进入工作台"
+msgstr "Enter workspace"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "进场"
 msgstr "Entry"
@@ -5844,6 +5896,7 @@ msgstr "Can't reach TradingView"
 
 #: src/connections/custom-sources.ts
 #: src/shell/CustomSourceEditor.tsx
+#: src/shell/gate-model.ts
 msgid "连不上本机服务"
 msgstr "Cannot reach the local service"
 
@@ -5970,6 +6023,7 @@ msgstr "Importance"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
 #: src/panels/kit/DirectoryFailures.tsx
+#: src/shell/Gate.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"
 msgstr "Retry"

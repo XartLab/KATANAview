@@ -15,7 +15,7 @@ const fixed = (state: LocalServiceState): LocalServiceMonitor => ({
   subscribe: () => () => {},
   refresh: () => {},
 })
-const CONNECTED: LocalServiceState = { status: 'connected', version: '0.1.0' }
+const CONNECTED: LocalServiceState = { status: 'connected', version: '0.1.0', latencyMs: 5 }
 
 const okxInfo = (patch: SourceInfo['capabilities'] = {}): SourceInfo => {
   const capabilities: SourceInfo['capabilities'] = {}
