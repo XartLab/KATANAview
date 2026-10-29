@@ -34,6 +34,7 @@
   "packages/chart/src/studies/obv.ts",
   "packages/chart/src/studies/order-flow.ts",
   "packages/chart/src/studies/pine/catalog.ts",
+  "packages/chart/src/studies/pivot-studies.ts",
   "packages/chart/src/studies/psar.ts",
   "packages/chart/src/studies/rsi.ts",
   "packages/chart/src/studies/speed-of-tape.ts",

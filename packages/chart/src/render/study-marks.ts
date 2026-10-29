@@ -11,10 +11,12 @@ import { drawBubble, setBubbleStyle } from './order-flow'
 // - 数框：跟足迹的行对齐（画成足迹时几个最小价位并一行，不然一行一个最小价位），可以往上下挪几行；宽是柱间距减 2px，什么图型都画。
 //   框里的字照 ATAS 失衡比率的 GetFittingFont：放不下就缩小，小到 6px 还放不下就不写。
 // - 固定像素的格（照 ATAS Spread Volumes）：从最后一根柱往左一格一格排，宽与最小高按 CSS 像素，跟柱距、时间无关。
-// - 水平线：从起点那根的中线画到终点那根的中线，没有终点画到图的右边；线宽按 CSS 像素。
+// - 水平线：从起点那根的中线画到终点那根的中线，没有终点画到图的右边；线宽按 CSS 像素。有字时字写在线上方、用线的颜色，
+//   贴着起点左对齐或贴着终点右对齐（照 TradingView 枢轴点的标签）。
 // - 区间框（Pine 的 box.new、OpenMarket wrun 的 box()）：从起点那根的左沿到终点那根的右沿（没有终点到图的右边），先填色再描边，
 //   框里的字跟数框一样放不下就缩小、小到 6px 不写。
 // - 线段（Pine 的 line.new、OpenMarket wrun 的 segment()）：两根的中线、各自价格处之间的直线，可以从右边那个点顺着延伸到图的右边。
+// - below 的区间框（照 TradingView 缺口指标）：画在 K 线下面（drawRects，主图层在画 K 线之前调），别的区间框在这里画在 K 线上面。
 // - 贴着右边的水平线（照 ATAS MaxLevels）：从图的右边往左画定长，字在线上方右对齐。
 // - 气泡（大单）：圆，直径由指标定，画法跟 Order Flow 图型的大圆共用（render/order-flow.ts 的 drawBubble）。
 // - 点：圆点或方块，可以往上下挪几个像素（ATAS 的背离点在 K 线高低外 10px）。
@@ -27,6 +29,8 @@ const FOOTPRINT_GAP = 2
 /** 框里的字最小几 px（再小看不清，不写）；贴边线的字离图的右边几 px。 */
 const MIN_TEXT = 6
 const EDGE_TEXT_INSET = 4
+/** 水平线上的字离线端几 px。 */
+const LINE_TEXT_INSET = 2
 /** 区间框的字左右对齐时离框边几 px。 */
 const RECT_TEXT_INSET = 4
 /** 形状边长、离 K 线高低点的距离、同一根同一边相邻两个之间的缝、标签的左右内边距与尖角高（CSS 像素）。 */
@@ -53,6 +57,7 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
   const stacks = new Map<string, number>()
   for (const marks of list) {
     for (const rect of marks.rects ?? []) {
+      if (rect.below) continue
       const end = rect.to ?? Infinity
       if (rect.from > extent.to + 1 || end < extent.from - 1) continue
       drawRect(ctx, frame, rect)
@@ -113,16 +118,25 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       const x0 = px(time.xOf(line.from), dpr)
       const x1 = line.to === null ? px(paneWidth, dpr) : px(time.xOf(line.to), dpr)
       const thick = Math.max(1, Math.round(line.width * dpr))
-      ctx.fillStyle = line.color
       const top = Math.round(y(line.price) - thick / 2)
-      if (!line.dash) {
-        ctx.fillRect(x0, top, Math.max(1, x1 - x0), thick)
-        continue
+      ctx.fillStyle = line.color
+      if (!line.dash) ctx.fillRect(x0, top, Math.max(1, x1 - x0), thick)
+      else {
+        // 虚线：划长 6 倍线宽、点线 1 倍线宽，缝都是 3 倍线宽（至少 2px）。
+        const dash = line.dash === 'dashed' ? thick * 6 : thick
+        const step = dash + Math.max(thick * 3, 2 * dpr)
+        for (let at = x0; at < x1; at += step) ctx.fillRect(at, top, Math.max(1, Math.min(dash, x1 - at)), thick)
       }
-      // 虚线：划长 6 倍线宽、点线 1 倍线宽，缝都是 3 倍线宽（至少 2px）。
-      const dash = line.dash === 'dashed' ? thick * 6 : thick
-      const step = dash + Math.max(thick * 3, 2 * dpr)
-      for (let at = x0; at < x1; at += step) ctx.fillRect(at, top, Math.max(1, Math.min(dash, x1 - at)), thick)
+      if (!line.text) continue
+      const right = line.textSide === 'right'
+      ctx.font = scaleFont(frame.options.font, dpr)
+      ctx.textAlign = right ? 'right' : 'left'
+      ctx.textBaseline = 'bottom'
+      ctx.fillText(
+        line.text,
+        right ? x1 - px(LINE_TEXT_INSET, dpr) : x0 + px(LINE_TEXT_INSET, dpr),
+        top - Math.round(dpr),
+      )
     }
     for (const segment of marks.segments ?? []) drawSegment(ctx, frame, segment, extent)
     for (const edge of marks.edges ?? []) {
@@ -241,6 +255,15 @@ function drawSegment(ctx: Ctx, frame: Frame, segment: MarkSegment, extent: { fro
   ctx.lineTo(x1, y1)
   ctx.stroke()
   ctx.setLineDash([])
+}
+
+/** below 的区间框（marks.rects）：画在 K 线下面，跟看得见的那段没有交集的不画。 */
+export function drawRects(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], extent: { from: number; to: number }) {
+  for (const marks of list)
+    for (const rect of marks.rects ?? []) {
+      if (!rect.below || rect.from > extent.to + 1 || (rect.to !== null && rect.to < extent.from - 1)) continue
+      drawRect(ctx, frame, rect)
+    }
 }
 
 function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string, number>) {
