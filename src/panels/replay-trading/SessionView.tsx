@@ -59,15 +59,16 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const meta = report.meta
   const tables = metricTables(report)
   const position = trading.position
-  const run = (result: { ok: boolean; message?: string }) => setProblem(result.ok ? null : (result.message ?? '没做成'))
+  const run = (pending: Promise<{ ok: boolean; message?: string }>) =>
+    void pending.then((result) => setProblem(result.ok ? null : (result.message ?? '没做成')))
   // 平仓、反手和图上、仓位簿共用「一键交易」开关：关着（默认）先弹同一个确认框
   const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
   const confirmed = (action: 'close' | 'reverse') => {
     if (oneTap || !position)
       return run(
         action === 'close'
-          ? host.execution.close(account.id, meta.instrument, 'ui')
-          : host.execution.reverse(account.id, meta.instrument, 'ui'),
+          ? host.execution.close(account.id, meta.instrument)
+          : host.execution.reverse(account.id, meta.instrument),
       )
     ctx.openPanelDialog('close', {
       action,
@@ -123,14 +124,14 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
           size="sm"
           disabled={working === 0}
           title="撤掉这个品种所有没成交的委托"
-          onClick={() => run(host.execution.cancelAll(account.id, meta.instrument, 'ui'))}
+          onClick={() => run(host.execution.cancelAll(account.id, meta.instrument))}
         >
           撤销挂单
         </Button>
         <ConfirmButton
           label="结束回放交易"
           confirmLabel="确认结束？"
-          onConfirm={() => host.execution.finishReplayAccount(account.id)}
+          onConfirm={() => run(host.execution.finishReplayAccount(account.id))}
         />
       </div>
       {problem && (

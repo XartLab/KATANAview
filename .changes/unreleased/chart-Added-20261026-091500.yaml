@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Spread Volumes indicator.** Adds ATAS's Spread Volumes Indicator to the indicator library. Trades are grouped by the best bid and ask in force just before them, starting a new group whenever either changes; each group shows the aggressive buy volume at the ask (green) and the aggressive sell volume at the bid (red) in a 20-pixel cell, newest at the last bar and older groups going left in order (the cells follow trade order, not time). Cells are at least 14 pixels tall so the numbers stay readable when zoomed out; cell width, spacing and offset are adjustable. Trades inside the spread are left out. It needs tick-built bars whose trades carry the quote before them, and works on history as well as live. Tick-built bars now carry these groups as `spreads`, read with `SPREAD`."
+time: 2026-10-26T09:15:00Z

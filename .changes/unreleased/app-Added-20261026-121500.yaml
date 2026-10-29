@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Developing POC, developing value area and an auto anchored volume profile.** The volume profile indicators can now trace how the point of control and the value area moved bar by bar, as step lines that restart with each profile. A new Auto Anchored Volume Profile indicator builds one profile from an anchor to the latest bar, with the anchor at the highest high, lowest low or highest volume of the last bars, or at the start of the current day, week, month, quarter, year, decade or century."
+time: 2026-10-26T12:15:00Z

@@ -13,6 +13,7 @@ import {
   type Since,
 } from './protocol.ts'
 import type { EngineOpInput, EngineOpName } from './engine.ts'
+import type { TradingOpInput, TradingOpName } from './trading.ts'
 
 // 前端一侧的链路：把「开一条通道」变成线上的帧。这里只有传输无关的核心（帧的编解码与通道的登记）；
 // 真正的 WebSocket、换票据、退避重连在前端的 service-link（PR3），测试用内存通道（memory-link.ts）。
@@ -29,13 +30,15 @@ export type ChannelHandlers = {
 
 export type Channel = { close(): void }
 
-/** 链路上能开的 op：基础表加外部引擎这一族（engine.ts）。交易这一族界面还没接（决策记录 0029 PR3）。 */
-export type LinkOpName = OpName | EngineOpName
+/** 链路上能开的 op：基础表加外部引擎（engine.ts）与交易（trading.ts，决策记录 0029）这两族。 */
+export type LinkOpName = OpName | EngineOpName | TradingOpName
 export type LinkOpInput<Op extends LinkOpName> = Op extends OpName
   ? OpInput<Op>
   : Op extends EngineOpName
     ? EngineOpInput<Op>
-    : never
+    : Op extends TradingOpName
+      ? TradingOpInput<Op>
+      : never
 
 export type LinkState = 'up' | 'down'
 

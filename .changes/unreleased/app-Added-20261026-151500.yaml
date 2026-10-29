@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Market status, delayed-data marker and symbol info on charts.** With Market status turned on in Settings › Status line, the chart legend now says whether the market is open, in a call auction, on its lunch break, in after-hours trading or closed, worked out from the exchange's own trading hours and holidays in the exchange's time zone: A-shares follow the Shanghai and Shenzhen sessions, and crypto is always open. When a data source says its quotes are delayed, the legend shows how long, for example \"Delayed 15 min\"; when it says nothing, nothing is shown. The new Symbol info window, opened from the i button on the legend's symbol row or from Symbol info… in the chart's right-click menu, lists the symbol, name, exchange, type, minimum tick, point value, trading sessions, time zone and data source; anything the data source does not provide is shown as unknown."
+time: 2026-10-26T15:15:00Z

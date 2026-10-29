@@ -1,6 +1,10 @@
 # 0036 — 指标脚本编译成 WASM，按根推进，只碰得到递进去的数
 
 **状态：** 已采纳 · **来源：** 用户 2026-10-23 定（#319 的运行时；要求：高性能、简单、高效）
+**修订：** 声明里的输出词按 [#1139](https://github.com/XartLab/KatanaConsole/issues/1139) 分批扩（隐藏槽、填充、水平线、按根着色、标记形状与文字、背景、K 线涂色、K 线输出）；第一步：声明的校验与给 Agent 的说明读同一张词表。WASM 接口（`out` / `input`）与 Worker 协议不变。
+**修订 2026-10-27（[#1314](https://github.com/XartLab/KatanaConsole/issues/1314) / [#1315](https://github.com/XartLab/KatanaConsole/issues/1315)，用户 2026-10-26 定：先扩图上的声明）：** 导入从 2 个变 6 个，加 `seg`、`rect`、`stop`、`remove`，让脚本逐根推进时建、改、收尾、删跨根的对象（线段、区间框）；
+宿主记对象表（`kind` 是声明 `objects` 的序号，`id` 脚本自取，同一个 `(kind, id)` 再调是改；`ago` 是往回几根；越界、种类不对、价格非有限数的调用直接忽略；每个 `kind` 最多同时 500 个，超了删最早建的），
+每次运行开始时清空、跑完随 `result` 交回。其余不变：对象的样子仍由声明定，数据变了仍整段重算，合法的模块只导入 `katana` 下这六个名字。
 
 ## 背景
 
@@ -25,7 +29,7 @@
 
 - **运行时的核心是一个 WASM 接口，不是一门语言。** 脚本编译成 WASM 模块：
   - 导出 `onBar(time, open, high, low, close, volume)`，宿主从最早一根起逐根调；可选导出 `onStart()`，在第一根之前调一次。模块里的变量就是状态。
-  - 只能导入 `katana.out(slot, value)`（往第 slot 个输出槽写这一根的值）和 `katana.input(i)`（读第 i 个参数的值）；AssemblyScript 自带的 `env.abort` 用 `--use abort=` 关掉。模块要别的导入一律不实例化。
+  - 只能导入 `katana.out(slot, value)`（往第 slot 个输出槽写这一根的值）和 `katana.input(i)`（读第 i 个参数的值），以及上面修订加的画对象的四个（`seg`、`rect`、`stop`、`remove`）；AssemblyScript 自带的 `env.abort` 用 `--use abort=` 关掉。模块要别的导入一律不实例化。
   - 一根上没写的槽是空值，不画。
 - **画什么由声明决定，代码只写数。** 脚本连同一份 JSON 声明交来：标题、叠在主图还是副图、每个输出槽画成什么（线、阶梯、柱、圆点、价格处的标记）与颜色。
   声明先校验，校验不过不编译。画仍走图表引擎自己的画法与皮肤；区间框、形状、底色、HUD 等 #586–#589 做完再加进声明。

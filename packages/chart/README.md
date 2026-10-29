@@ -156,14 +156,11 @@ pnpm install
 pnpm check         # format and lint (Vite+: Oxfmt, Oxlint)
 pnpm test          # unit tests (Vitest)
 pnpm typecheck
-pnpm e2e           # browser tests (Playwright): canvas sizing, screenshots, interaction, API
-pnpm e2e:update    # regenerate screenshot baselines after an intentional visual change
+pnpm e2e           # browser tests (Playwright): canvas sizing, canvas pixel checks, interaction, API
 ```
 
-Install Chromium once with `pnpm exec playwright install chromium`. Screenshot baselines are
-generated and compared inside the official Playwright image (`mcr.microsoft.com/playwright:v1.56.1-noble`), the
-same environment CI uses, because font rasterization differs between machines. Elsewhere, run
-`pnpm e2e --ignore-snapshots --update-snapshots=none` for the non-visual checks.
+Install Chromium once with `pnpm exec playwright install chromium`. Browser tests do not compare
+screenshots; drawn output is checked by reading canvas pixels.
 
 Browser tests replay recorded BTCUSDT one-minute bars from Binance. They exist for tests
 only; the chart never falls back to sample data.

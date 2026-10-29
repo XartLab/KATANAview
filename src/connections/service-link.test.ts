@@ -352,6 +352,15 @@ describe('心跳', () => {
     expect(t.socket().closed).toBeNull()
   })
 
+  it('墙上时钟往前跳（系统校时、睡眠醒来）不算静默：连接还在帧就没断', async () => {
+    const t = await connected()
+    vi.setSystemTime(Date.now() + 60 * 60_000)
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_MS)
+    expect(t.socket().closed).toBeNull()
+    expect(t.socket().sent).toEqual(['{"type":"ping"}'])
+    expect(t.service.state()).toMatchObject({ status: 'up' })
+  })
+
   it(`超过 ${SILENCE_MS / 1000} 秒什么帧也没收到：关掉重连`, async () => {
     const t = await connected()
     const socket = t.socket()

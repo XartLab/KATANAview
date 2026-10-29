@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
-import type { PositionView } from '@katanaview/execution'
 import { dec, type Dec, type Account } from '@katanaview/ledger'
+import type { PositionView } from '../../execution/client'
 import type { PanelHost } from './host'
 
 // 面板读交易状态的公共钩子（#253）：现在这一段回放对应的回放账户、它的持仓与回放到的最新价。
-// 订阅 Gateway 的 store（回放开始 / 停止、开账户、挂单变化）和台账的 version（成交），最新价没有通知，回放中每 250ms 读一次。
+// 订阅执行客户端的 store（回放账户、锁、连接状态）和台账的 version（成交），最新价另有 quoteVersion，服务推一次变一次。
 
 export type TradingState = {
   /** 这一段回放里交易的品种：发起回放的那张图现在的品种；没在回放是 null。回放账户已经开了的话以账户记着的为准。 */
@@ -21,6 +20,8 @@ export type TradingState = {
   /** 回放到的最新价；还没有逐笔是 null。 */
   last: string | null
   locked: boolean
+  /** 跟本机服务连着（没连着不能下单）。 */
+  connected: boolean
 }
 
 export function useTrading(host: PanelHost): TradingState {
@@ -28,6 +29,8 @@ export function useTrading(host: PanelHost): TradingState {
   useSelector(execution.store, (state) => state.version)
   useSelector(ledger.store, (state) => state.version)
   const locked = useSelector(execution.store, (state) => state.locked)
+  const connected = useSelector(execution.store, (state) => state.connected)
+  useSelector(execution.store, (state) => state.quoteVersion)
   const replay = useReplay()
   const owned = useSelector(host.store, (state) => {
     if (!replay) return null
@@ -37,14 +40,6 @@ export function useTrading(host: PanelHost): TradingState {
     return null
   })
   const account = execution.replayAccount() ?? null
-  // 最新价没有通知：回放中、有账户时定时读。
-  const [, setTick] = useState(0)
-  const active = account !== null
-  useEffect(() => {
-    if (!active) return
-    const timer = setInterval(() => setTick((value) => value + 1), 250)
-    return () => clearInterval(timer)
-  }, [active])
   const instrument = account?.replay?.instrument ?? null
   const position =
     account && instrument
@@ -57,6 +52,7 @@ export function useTrading(host: PanelHost): TradingState {
     position,
     last: account && instrument ? execution.quote(account.id, instrument) : null,
     locked,
+    connected,
   }
 }
 

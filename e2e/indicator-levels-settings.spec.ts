@@ -24,7 +24,8 @@ const strength = (page: Page, value: number) =>
   page.evaluate((price) => {
     const chart = window.panelHarness.chart()!
     const pane = chart.panes().find((item) => item.id !== 'main')!
-    const y = Math.round(chart.priceToCoordinate(price, pane.id)! + pane.top)
+    // 不先取整 CSS 坐标：dpr 1.75 下先取整再乘缩放会落到线的上一行设备像素（CCI 的 150 就这样只数到 8 个点）。
+    const y = chart.priceToCoordinate(price, pane.id)! + pane.top
     const canvas = chart.screenshot()
     const scale = canvas.width / chart.element.clientWidth
     const width = Math.floor(canvas.width * 0.6)

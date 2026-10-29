@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
-import { mountRisk, PERP, START } from '../loss-limits/risk-test-env'
+import { mountRisk, PERP, START, disposeEnvs } from '../loss-limits/risk-test-env'
 import { RiskBoardBody } from './RiskBoardBody'
 import { riskBoardSpec } from './spec'
 import { CATALOG_ITEMS } from '../catalog'
 import { isBuilt, specFor } from '../registry'
+
+afterEach(disposeEnvs)
 
 // 风险看板的结构：格子、三档的类名与文字、使用度条（role=meter）、估算标、底行的交易锁与账户锁。点击在 e2e/risk-board.spec.ts 里测。
 
@@ -36,9 +38,9 @@ describe('风险看板', () => {
 
   it('越限：整格 is-breached，条满格，写「越限 120%」与动作；底行写账户被限额锁住', async () => {
     const env = await mount()
-    env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
-    env.loseTo(94)
-    env.gateway.risk.sync(env.account)
+    await env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
+    await env.loseTo(94)
+    await env.evaluate()
     const out = env.html()
     expect(out).toContain('kc-rb-cell is-breached')
     expect(out).toContain('日亏限额')
@@ -59,11 +61,12 @@ describe('风险看板', () => {
 
   it('同一个数只在一处：格子里的当前值，底行不重复写（锁的原因里不带数）', async () => {
     const env = await mount()
-    env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
-    env.loseTo(94)
-    env.gateway.risk.sync(env.account)
+    await env.set({ kind: 'dailyLoss', value: '50', action: 'reduceOnly' })
+    await env.loseTo(94)
+    await env.evaluate()
     // 锁住之后价又掉了：格子读的是现在这一次评估，底行不拿锁住那一刻的数来比
     env.fake.feed(PERP, [rawPrint(START + 30, 90, 1)])
+    await env.evaluate()
     const out = env.html()
     const cell = /<span class="v">([^<]*)<\/span>/.exec(out)?.[1]
     expect(cell).toBe('100.00 USDT')
@@ -74,8 +77,8 @@ describe('风险看板', () => {
 
   it('接近：is-near，写「接近 80%」；交易锁没锁时 LED 是灭的、写「未锁」', async () => {
     const env = await mount()
-    env.set({ kind: 'dailyLoss', value: '50', action: 'lock' })
-    env.loseTo(96)
+    await env.set({ kind: 'dailyLoss', value: '50', action: 'lock' })
+    await env.loseTo(96)
     const out = env.html()
     expect(out).toContain('kc-rb-cell is-near')
     expect(out).toContain('接近 80%')
@@ -83,18 +86,19 @@ describe('风险看板', () => {
     expect(out).not.toContain('账户被限额锁住')
   })
 
-  it('全局交易锁锁上：底行写「已锁定，连平仓和撤单也拦」（和限额锁不是一回事）', async () => {
+  it('全局交易锁锁上：底行写「已锁定，只许减仓」（和限额锁不是一回事）', async () => {
     const env = await mount()
-    env.set({ kind: 'maxTrades', value: '5', action: 'reduceOnly' })
-    env.gateway.setLocked(true)
+    await env.set({ kind: 'maxTrades', value: '5', action: 'reduceOnly' })
+    await env.execution.setLocked(true)
+    await env.settle()
     const out = env.html()
     expect(out).toContain('交易锁已锁')
-    expect(out).toContain('已锁定，连平仓和撤单也拦')
+    expect(out).toContain('已锁定，只许减仓')
   })
 
   it('Top-1 集中度只有一个品种：写「不适用」的原因，不画条', async () => {
     const env = await mount()
-    env.set({ kind: 'topConcentration', value: '60', action: 'reduceOnly' })
+    await env.set({ kind: 'topConcentration', value: '60', action: 'reduceOnly' })
     const out = env.html()
     expect(out).toContain('持仓不到两个品种，暂不适用')
     // 不适用只写一次，也不带越限动作

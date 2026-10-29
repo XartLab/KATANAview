@@ -16,10 +16,13 @@ const ISOLATED = [
     'src/panels/risk-board',
   ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
+  'src/analysis/script/study-rerun.test.ts',
   'src/workspace/alert-monitor.test.ts',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
   'src/shell/DatasetSourcesPane.test.tsx',
+  // 台账面板的空态单测 vi.mock 了数据源的订阅（#1076），共用 worker 里 mock 不生效。
+  'src/panels/ledger-tables/empty-states.test.tsx',
 ]
 
 export default defineConfig({

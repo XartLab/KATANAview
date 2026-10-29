@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Quote24h } from '../instruments'
 import type { Datafeed } from '@katanaview/chart/datafeed'
+import { withAdjustment } from '../adjust'
 import {
   createSimFeed,
   loadSimDirectory,
+  simFactors,
   querySimDataset,
   simDatasetSpecs,
   subscribeSimQuotes,
@@ -22,6 +24,8 @@ import type { ServedSource } from './source.ts'
 export const START = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
 export const SIM1 = 'SIM1USDT.P@sim'
 export const SIM2 = 'SIM2USDT.P@sim'
+/** 有一次除权除息的模拟 A 股（模拟深主板，#460）。 */
+export const SIM_EX_RIGHTS = '004998@sim'
 
 export type ManualClock = SimClock & ServiceClock & { advance(ms: number): void; active(): number }
 
@@ -47,10 +51,10 @@ export function manualClock(start: number): ManualClock {
 /** 有 K 线的数据源（夹具里的模拟市场都是）。 */
 export type MarketSource = ServedSource & { feed: Datafeed }
 
-/** 模拟市场当数据源：目录、报价、Datafeed、数据集都在这个时钟上。 */
+/** 模拟市场当数据源：目录、报价、Datafeed、数据集都在这个时钟上。K 线照服务里的做法套上复权（因子来自模拟的除权事件）。 */
 export function simSource(clock: ServiceClock): MarketSource {
   return {
-    feed: createSimFeed(clock),
+    feed: withAdjustment(createSimFeed(clock), { factors: async (symbol) => simFactors(symbol) }),
     directory: async () => loadSimDirectory(clock),
     subscribeQuotes: (refs, on) => subscribeSimQuotes(refs, on, clock),
     query: (dataset, params) => querySimDataset(clock, dataset, params),
@@ -74,8 +78,11 @@ export function withPrevClose(source: MarketSource, prevClose: number): MarketSo
 /** 账户、下单不是行情的一部分：模拟源默认没有，要测账户的用例自己声明（options.account）。 */
 const ACCOUNT_IDS: readonly CapabilityId[] = ['account', 'trading']
 
-/** 所有行情能力都有的数据源声明；without 里的去掉（写上原因）。account 为真时再加上账户（只读，没有下单）。 */
-export function sourceInfo(without: readonly CapabilityId[] = [], account = false): SourceInfo {
+/**
+ * 所有行情能力都有的数据源声明；without 里的去掉（写上原因）。account 为真时再加上账户（只读，没有下单）。
+ * K 线声明能复权；adjust 为假时不声明（测「不支持复权的数据源」）。
+ */
+export function sourceInfo(without: readonly CapabilityId[] = [], account = false, adjust = true): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const id of CAPABILITY_IDS) {
     if (ACCOUNT_IDS.includes(id)) {
@@ -87,7 +94,9 @@ export function sourceInfo(without: readonly CapabilityId[] = [], account = fals
     }
     capabilities[id] = without.includes(id)
       ? { ok: false, reason: { code: 'source_unsupported', text: `模拟源没有 ${id}` } }
-      : { ok: true }
+      : id === 'bars' && adjust
+        ? { ok: true, adjust: true }
+        : { ok: true }
   }
   return {
     id: 'sim',
@@ -116,10 +125,17 @@ export type Harness = {
 }
 
 export function createHarness(
-  options: { without?: readonly CapabilityId[]; keepReplays?: number; account?: AccountFeed; prevClose?: number } = {},
+  options: {
+    without?: readonly CapabilityId[]
+    keepReplays?: number
+    account?: AccountFeed
+    prevClose?: number
+    /** 为假时数据源不声明复权。 */
+    adjust?: boolean
+  } = {},
 ): Harness {
   const clock = manualClock(START)
-  const info = sourceInfo(options.without, options.account !== undefined)
+  const info = sourceInfo(options.without, options.account !== undefined, options.adjust ?? true)
   const replays = createReplayRegistry(clock, options.keepReplays)
   const sim = (at: ServiceClock): MarketSource =>
     options.prevClose === undefined ? simSource(at) : withPrevClose(simSource(at), options.prevClose)
