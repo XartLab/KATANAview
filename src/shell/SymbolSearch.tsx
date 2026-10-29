@@ -47,6 +47,7 @@ import { AssetIcon, assetName } from '../ui/AssetIcon'
 import type { DirectoryState } from '../connections/data-sources'
 import { VenueLogo } from '../ui/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
+import { DirectoryFailures } from '../panels/kit/DirectoryFailures'
 import { MenuEntries } from '../panels/kit/MenuEntries'
 import type { ShellDialog } from '../panels/kit/types'
 import { Button } from '../ui/Button'
@@ -110,7 +111,8 @@ export function SymbolSearch({
   canCompare: boolean
   /** compare：选了「图表对比」的哪一项（null 是「无」，换品种）。 */
   onPick: (ref: string, compare: 'percent' | 'scale' | 'pane' | null) => string | void
-  onRetry: () => void
+  /** 重拉品种目录；给了 source 只重拉这一个数据源（没取到的那一行的「重试」）。 */
+  onRetry: (source?: string) => void
 }) {
   const returnFocus = useFinalFocus()
   const [query, setQuery] = useState('')
@@ -233,6 +235,7 @@ export function SymbolSearch({
               </button>
             </nav>
           </header>
+          {directory?.status === 'ready' && <DirectoryFailures failures={directory.failures} onRetry={onRetry} />}
           <div className="kc-ss-body">
             <aside className="kc-ss-rail" aria-label="筛选">
               <section>
@@ -574,8 +577,12 @@ function AssetList({
     )
   if (directory.status === 'error')
     return (
-      <PanelState tag="出错" title="品种目录没取到" actions={<Button onClick={onRetry}>重试</Button>}>
-        <p>{directory.message}</p>
+      <PanelState tag="出错" title="品种目录没取到" actions={<Button onClick={() => onRetry()}>重试</Button>}>
+        {directory.failures.map((failure) => (
+          <p key={failure.source}>
+            {failure.name}：{failure.message}
+          </p>
+        ))}
       </PanelState>
     )
   if (rows.length === 0 && favoritesOnly)

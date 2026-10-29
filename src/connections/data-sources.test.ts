@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Instrument, Quote24h } from '@katanaview/market'
+import { loadSimDirectory } from '@katanaview/market/sim'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import type { DataSource } from './source-types'
+
+// 品种目录逐源取（#717，决策记录 0037「一格坏了只坏一格」）：一个数据源出错，只少它自己的品种，别的源照常合进目录；
+// 每个源都没取到才是 error。已连接的数据源换成两个只有 directory 的假源（目录本身是逐源合并，跟数据源怎么连无关）。
+
+type Part = { instruments: Instrument[]; quotes: Map<string, Quote24h> }
+const answers = new Map<string, () => Promise<Part>>()
+const fake = (id: string, name: string) => ({ id, name, directory: () => answers.get(id)!() }) as unknown as DataSource
+const SOURCES = [fake('service:binance', '币安（本机服务）'), fake('service:sim', '模拟行情')]
+
+vi.mock('./sources', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./sources')>()
+  return { ...actual, activeSources: () => SOURCES }
+})
+
+// 目录是模块里的单例（还记着各源上次取到的那份）：每个用例重新载入一份，互不带。
+let module: typeof import('./data-sources')
+beforeEach(async () => {
+  vi.resetModules()
+  module = await import('./data-sources')
+})
+const CONNECTIONS = ['service:binance', 'service:sim']
+const sim = loadSimDirectory({ now: () => Date.UTC(2026, 0, 5, 3) })
+const binance: Part = {
+  instruments: [{ ...sim.instruments[0], ref: 'BTCUSDT@binance' }],
+  quotes: new Map(),
+}
+
+/** 拉一次目录（only 给了只重拉这一个源），等它发布出 ready / error。 */
+async function load(only?: string) {
+  module.loadDirectory(CONNECTIONS, true, only)
+  for (let index = 0; index < 50; index++) {
+    const state = module.currentDirectory()
+    if (state.status !== 'loading' && !state.refreshing) return state
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+  throw new Error('目录一直没拉完')
+}
+
+afterEach(() => answers.clear())
+
+describe('品种目录逐源取（#717）', () => {
+  it('两个源一个抛错：目录里有另一个源的品种，状态是 ready，失败的源连原因记在状态里', async () => {
+    answers.set('service:binance', () => Promise.reject(new Error('币安不允许这个网络所在的地区访问（HTTP 451）')))
+    answers.set('service:sim', () => Promise.resolve(sim))
+    const state = await load()
+    expect(state.status).toBe('ready')
+    expect(state.instruments.length).toBe(sim.instruments.length)
+    expect(state.byRef.has(sim.instruments[0].ref)).toBe(true)
+    expect(state.failures).toEqual([
+      { source: 'service:binance', name: '币安', message: '币安不允许这个网络所在的地区访问（HTTP 451）' },
+    ])
+    // 没取到的源里的品种是「不知道」，不是「数据源里没有」。
+    expect(module.lookupInstrument(state, 'BTCUSDT@binance', 'service:binance')).toBeNull()
+    expect(module.lookupInstrument(state, 'NOPE@sim', 'service:sim')).toBe('missing')
+  })
+
+  it('两个都抛错：状态是 error，两个源的原因都在', async () => {
+    answers.set('service:binance', () => Promise.reject(new Error('HTTP 451')))
+    answers.set('service:sim', () => Promise.reject(new Error('超时')))
+    const state = await load()
+    expect(state.status).toBe('error')
+    expect(state.instruments).toEqual([])
+    expect(state.failures.map((item) => [item.source, item.message])).toEqual([
+      ['service:binance', 'HTTP 451'],
+      ['service:sim', '超时'],
+    ])
+  })
+
+  it('重试只重拉没取到的那一个源：别的源不再请求，取到了就合进目录、那一行消失', async () => {
+    answers.set('service:binance', () => Promise.reject(new Error('HTTP 451')))
+    answers.set('service:sim', () => Promise.resolve(sim))
+    await load()
+    const simCalls = vi.fn(() => Promise.resolve(sim))
+    answers.set('service:sim', simCalls)
+    answers.set('service:binance', () => Promise.resolve(binance))
+    const state = await load('service:binance')
+    expect(simCalls).not.toHaveBeenCalled()
+    expect(state.status).toBe('ready')
+    expect(state.failures).toEqual([])
+    expect(state.byRef.has('BTCUSDT@binance')).toBe(true)
+    expect(state.byRef.has(sim.instruments[0].ref)).toBe(true)
+  })
+
+  it('取到过的源这次没取到：留着上次的那份，不算没取到', async () => {
+    answers.set('service:binance', () => Promise.resolve(binance))
+    answers.set('service:sim', () => Promise.resolve(sim))
+    await load()
+    answers.set('service:binance', () => Promise.reject(new Error('HTTP 503')))
+    const state = await load()
+    expect(state.failures).toEqual([])
+    expect(state.byRef.has('BTCUSDT@binance')).toBe(true)
+  })
+})

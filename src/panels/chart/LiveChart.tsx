@@ -559,7 +559,7 @@ export function LiveChart({
 
   // 绘图层要先于回放线挂上（都是引擎的可画层，先后决定叠放），所以 useDrawings 留在这里、排在功能钩子前面。
   const edits = useDrawings(api, ctx, symbol, zone, armed, onToolDone)
-  useChartFeatures({ api, ctx, symbol, legend, legendShift })
+  useChartFeatures({ api, ctx, symbol, replay, legend, legendShift })
 
   return (
     <>

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: '**Baseline price and symmetric auto-scale.** The new `baselinePrice` option draws the baseline chart''s dividing line at a price you choose instead of the middle of the pane, and `priceScale.centerOn` makes auto-scale keep the price axis symmetric around a price. Both default to `null`, so existing charts look the same.'
+time: 2026-10-26T06:30:01.000000000Z

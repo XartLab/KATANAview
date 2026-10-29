@@ -38,13 +38,14 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
+  const mine = useSelector(host.store, (state) => state.prefs.myTools)
   // 加载超过 10 秒点「重试」：attempt 加一，surface 换 key 整块重建，所有函数重新求值、query 重新发出，旧请求随卸载中止（照全部价格、图表的重试写法）。
   const [attempt, setAttempt] = useState(0)
   const replay = useReplay()
   const service = useServiceSources()
   const tool = useMemo(
-    () => activeTool(ctx.settings.tool, ctx.settings.definition),
-    [ctx.settings.tool, ctx.settings.definition],
+    () => activeTool(ctx.settings.tool, ctx.settings.definition, mine),
+    [ctx.settings.tool, ctx.settings.definition, mine],
   )
   const keys = tool.keys
   const list = resolveWatchlist(lists, ctx.settings.list)

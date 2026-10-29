@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
+import { openApp } from './enter-app'
 
 // 训练场 demo 的入口（#395）：整个应用里「菜单 › 学习 › 训练场」打开独立的静态页，页内能开始一轮，「返回工作台」回到原来的工作区。
 // 走的是完整界面（playwright.config.ts 的第三个 webServer），不是面板测试台；没有截图，只断言用户看到的。
@@ -17,7 +18,7 @@ test('training-entry', async ({ page }) => {
     if (response.status() >= 400) errors.push(`HTTP ${response.status()} ${response.url()}`)
   })
 
-  await page.goto('/')
+  await openApp(page)
   await expect(page).toHaveURL(/#\/w\//)
   const workspaceHash = new URL(page.url()).hash
 
@@ -47,7 +48,11 @@ test('training-entry', async ({ page }) => {
   expect(errors).toEqual([])
 
   await page.getByRole('link', { name: '返回工作台' }).click()
-  // 回到进来时的那个工作区（页面从 index.html 重新加载，工作区由哈希路由和本机存档接回）。
+  // 链接指向 index.html，没有哈希：先是开屏页（#1350），回车回到最近的那个工作区（页面重新加载，工作区由本机存档接回）。
+  await expect(page).toHaveURL(/\/index\.html$/)
+  // 从静态页回来，开发服务器要重新编译整个应用：开屏页出来得慢。
+  await expect(page.locator('.kc-gate')).toBeVisible({ timeout: 30_000 })
+  await page.keyboard.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/index\\.html${workspaceHash}$`))
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
 })

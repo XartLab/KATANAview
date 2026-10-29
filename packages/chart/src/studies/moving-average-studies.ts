@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '../model/types'
 import {
   adaptiveRsi,
   blockBox,
@@ -6,39 +7,43 @@ import {
   hammingWeighted,
   kaufman,
   movingMedian,
-  rma,
   sineWeighted,
+  movingAverage,
   skipZerosSma,
-  sma,
   smma,
   source,
   t3,
   trima,
-  wma,
   zlema,
 } from './moving-averages'
+import { maType, offsetInput, smoothing, smoothingInputs, volumes } from './ma-inputs'
 import { AMBER, BLUE, CYAN, float, GREEN, int, line, n, ORANGE, out, PINK, safe, src, ta, VIOLET } from './study-kit'
-import type { Plot, Series, Source, StudyDef, StudyInput } from './types'
+import type { Plot, Series, Source, StudyDef } from './types'
 
 // 均线家族（#846）。算法在 moving-averages.ts；取法与默认参数照 ATAS Technical/*.cs（2026-10-24 读），TradingView 的三个照文档，对不上的在对齐表标「待核对」。
-const MA_TYPES = [
-  ['sma', 'SMA'],
-  ['ema', 'EMA'],
-  ['wma', 'WMA'],
-  ['rma', 'SMMA（Wilder）'],
-] as const
-export const maType: StudyInput = { key: 'type', label: '均线类型', type: 'enum', default: 'sma', options: MA_TYPES }
+// 均线类型的下拉与平滑参数在 ma-inputs.ts。
 
-export function byType(type: unknown, values: number[], length: number): Series {
-  switch (type) {
-    case 'ema':
-      return ema(values, length)
-    case 'wma':
-      return wma(values, length)
-    case 'rma':
-      return rma(values, length)
-    default:
-      return sma(values, length)
+/** 均线主线加平滑（SMA、EMA 指标）：TradingView 的 Length、Source、Offset 加 Smoothing 组。 */
+function maStudy(
+  id: string,
+  title: string,
+  short: string,
+  color: string,
+  compute: (bars: readonly Bar[], values: number[], length: number) => Series,
+): StudyDef {
+  return {
+    id,
+    title,
+    short,
+    overlay: true,
+    precision: null,
+    inputs: [int('length', '长度', 20), src(), offsetInput, ...smoothingInputs],
+    compute: (bars, inputs) => {
+      const offset = n(inputs, 'offset')
+      const values = compute(bars, source(bars, inputs.source as Source), n(inputs, 'length'))
+      const smooth = smoothing(values, bars, inputs, `${short} 均线`, offset)
+      return out([line(id, short, values, color, { offset }), ...smooth.plots], { bands: smooth.bands })
+    },
   }
 }
 
@@ -66,34 +71,11 @@ function simpleMa(
 const GUPPY_SHORT = [3, 5, 7, 10, 12, 15]
 const GUPPY_LONG = [30, 35, 40, 45, 50, 60]
 
-const SMA: StudyDef = {
-  id: 'sma',
-  title: 'SMA 均线',
-  short: 'SMA',
-  overlay: true,
-  precision: null,
-  inputs: [int('length', '长度', 20), src()],
-  compute: (bars, inputs) =>
-    out([
-      line(
-        'sma',
-        'SMA',
-        safe(() => ta.sma(source(bars, inputs.source as Source), n(inputs, 'length')), bars.length),
-        ORANGE,
-      ),
-    ]),
-}
+const SMA = maStudy('sma', 'SMA 均线', 'SMA', ORANGE, (bars, values, length) =>
+  safe(() => ta.sma(values, length), bars.length),
+)
 
-const EMA: StudyDef = {
-  id: 'ema',
-  title: 'EMA 指数均线',
-  short: 'EMA',
-  overlay: true,
-  precision: null,
-  inputs: [int('length', '长度', 20), src()],
-  compute: (bars, inputs) =>
-    out([line('ema', 'EMA', ema(source(bars, inputs.source as Source), n(inputs, 'length')), BLUE)]),
-}
+const EMA = maStudy('ema', 'EMA 指数均线', 'EMA', BLUE, (_, values, length) => ema(values, length))
 
 export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
   SMA,
@@ -245,9 +227,24 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
       const length = n(inputs, 'length')
       return out(
         [
-          line('upper', '上轨（最高价均线）', byType(inputs.type, source(bars, 'high'), length), CYAN),
-          line('basis', '中线', byType(inputs.type, source(bars, inputs.source as Source), length), ORANGE),
-          line('lower', '下轨（最低价均线）', byType(inputs.type, source(bars, 'low'), length), CYAN),
+          line(
+            'upper',
+            '上轨（最高价均线）',
+            movingAverage(inputs.type, source(bars, 'high'), length, volumes(bars)),
+            CYAN,
+          ),
+          line(
+            'basis',
+            '中线',
+            movingAverage(inputs.type, source(bars, inputs.source as Source), length, volumes(bars)),
+            ORANGE,
+          ),
+          line(
+            'lower',
+            '下轨（最低价均线）',
+            movingAverage(inputs.type, source(bars, 'low'), length, volumes(bars)),
+            CYAN,
+          ),
         ],
         { bands: [{ upper: 'upper', lower: 'lower', color: 'rgba(31,163,187,0.08)' }] },
       )
@@ -269,7 +266,7 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
           line(
             `ma${k}`,
             `均线 ${n(inputs, `length${k}`)}`,
-            byType(inputs.type, values, n(inputs, `length${k}`)),
+            movingAverage(inputs.type, values, n(inputs, `length${k}`), volumes(bars)),
             colors[k - 1],
           ),
         ),

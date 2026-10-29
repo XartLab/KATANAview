@@ -33,10 +33,10 @@ import { SoundToggle } from './SoundToggle'
 import { TradeLockToggle } from './TradeLockToggle'
 
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
-// 不给工作区就是「新窗口」：直接开应用，落到最近用过、没被别的窗口占着的工作区，都占着就新建一个（决策记录 0028：同一工作区只在一个窗口打开）。
+// 不给工作区就是「新窗口」：直接开应用（带 ?enter，不过开屏页，#1350），落到最近用过、没被别的窗口占着的工作区，都占着就新建一个（决策记录 0028：同一工作区只在一个窗口打开）。
 const openWindow = (id?: string) =>
   window.open(
-    id ? workspaceUrl(id) : `${window.location.origin}${window.location.pathname}`,
+    id ? workspaceUrl(id) : `${window.location.origin}${window.location.pathname}#/?enter=true`,
     '_blank',
     'noopener,width=1280,height=800',
   )

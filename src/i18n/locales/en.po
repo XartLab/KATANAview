@@ -120,6 +120,12 @@ msgstr "{0} palette color {1}"
 msgid "{0} 项"
 msgstr "{0} items"
 
+#. placeholder {0}: failure.name
+#. placeholder {1}: failure.message
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "{0}：品种目录没取到（{1}）"
+msgstr "{0}: symbol list unavailable ({1})"
+
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（不在了）"
@@ -923,6 +929,10 @@ msgstr "Lower band"
 msgid "下轨 #{0}"
 msgstr "Lower band #{0}"
 
+#: src/shell/gate-model.ts
+msgid "下载并启动 KATANA 本机服务后，这里会自动连上。没有它也能进工作台，只是没有行情。"
+msgstr "Download and start the KATANA local service and this page connects on its own. You can still enter the workspace without it, just with no market data."
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "不再询问"
 msgstr "Don't ask again"
@@ -1234,6 +1244,7 @@ msgstr "e.g. checking positions"
 msgid "便签内容"
 msgstr "Add text"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/screener/screener-menus.ts
@@ -1423,6 +1434,10 @@ msgstr "When a new one arrives, the oldest hides first; the trigger log keeps ev
 msgid "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
 msgstr "Press Replace again to overwrite the template \"{trimmed}\"."
 
+#: src/shell/gate-model.ts
+msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
+msgstr "Run the KATANA program once more. It opens a new sign-in link (also printed in the terminal); open the app again with that link."
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
 msgstr "Low"
@@ -1553,6 +1568,11 @@ msgstr "Column sets"
 msgid "创业板"
 msgstr "ChiNext"
 
+#. placeholder {0}: tool.name
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删掉「{0}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。"
+msgstr "Delete \"{0}\"? Analysis widgets using it will stop at \"This custom tool has been deleted\"; pick another one on the tool bar."
+
 #. placeholder {0}: conditionText(condition)
 #: src/panels/screener/ScreenerBody.tsx
 msgid "删掉条件 {0}"
@@ -1562,6 +1582,7 @@ msgstr "Remove filter {0}"
 msgid "删掉这个条件"
 msgstr "Remove filter"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
@@ -1595,6 +1616,10 @@ msgstr "Delete “{0}”"
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "删除列"
 msgstr "Delete column"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删除我的工具"
+msgstr "Delete custom tool"
 
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "删除模板"
@@ -1850,6 +1875,7 @@ msgstr "Got {0} rows; the first {1} are below (in standard columns)"
 msgid "取数失败，服务没有说原因"
 msgstr "Loading failed and the service gave no reason"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/DrawingImageDialog.tsx
 #: src/panels/chart/DrawingSettingsDialog.tsx
 #: src/panels/chart/TemplateNameDialog.tsx
@@ -1981,6 +2007,7 @@ msgstr "Trade value"
 msgid "名义价值约 {0} {currency}（估算）"
 msgstr "Trade value about {0} {currency} (estimate)"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/shell/MyStuff.tsx
 msgid "名字"
 msgstr "Name"
@@ -2056,6 +2083,7 @@ msgstr "Alert line color"
 msgid "周"
 msgstr "Weeks"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "周期"
 msgstr "Interval"
@@ -2236,9 +2264,17 @@ msgstr "Turn on OpenAlice in Connections to see the reports in its inbox here."
 msgid "在图上看"
 msgstr "View on chart"
 
+#: src/shell/Gate.tsx
+msgid "在终端里运行："
+msgstr "Run in a terminal:"
+
 #: src/panels/screener/ScreenerBody.tsx
 msgid "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"
 msgstr "Turn on a connection that provides {SCREENER_DATASET} (Binance) in Connections."
+
+#: src/shell/Gate.tsx
+msgid "地址"
+msgstr "Address"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "坐标"
@@ -2749,6 +2785,10 @@ msgstr "There is already a mistake type named “{trimmed}”"
 msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
 msgstr "A data source with this id already exists; use Edit in the list to change it"
 
+#: src/shell/gate-model.ts
+msgid "已连接本机服务"
+msgstr "Local service connected"
+
 #: src/panels/kit/sound-events.ts
 msgid "已连接的数据源断开或出错时"
 msgstr "When a connected data source disconnects or fails"
@@ -2848,6 +2888,10 @@ msgstr "Average high-low ticks"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "底板颜色"
 msgstr "Base color"
+
+#: src/shell/Gate.tsx
+msgid "延迟"
+msgstr "Latency"
 
 #: src/panels/chart/market-status.ts
 msgid "延迟 {minutes} 分钟"
@@ -3061,6 +3105,10 @@ msgstr "My stuff"
 #: src/shell/MyStuff.tsx
 msgid "我的东西"
 msgstr "My stuff"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
+msgstr "Custom tools are stored in your personal preferences. They follow your account and belong to no workspace."
 
 #: src/panels/chart/MyScripts.tsx
 msgid "我的脚本"
@@ -3387,6 +3435,10 @@ msgstr "Parameters changed"
 #: src/shell/MyStuff.tsx
 msgid "改名：{0}"
 msgstr "Rename: {0}"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "改名与参数"
+msgstr "Rename and parameters"
 
 #. placeholder {0}: editing.name
 #: src/shell/CustomSourceEditor.tsx
@@ -3755,6 +3807,10 @@ msgstr "Months"
 msgid "有"
 msgstr "Yes"
 
+#: src/shell/gate-model.ts
+msgid "服务和界面的版本对不上"
+msgstr "Service and app versions do not match"
+
 #: src/panels/screener/ScreensTool.tsx
 msgid "未保存的方案"
 msgstr "Unsaved screen"
@@ -3800,6 +3856,10 @@ msgstr "The local service does not accept this window (was it restarted?)"
 #: src/connections/custom-sources.ts
 msgid "本机服务回了 {0}"
 msgstr "The local service answered {0}"
+
+#: src/shell/gate-model.ts
+msgid "本机服务断了"
+msgstr "Local service disconnected"
 
 #: src/panels/kit/sound-events.ts
 msgid "本机服务断开"
@@ -3956,6 +4016,10 @@ msgstr "Marker color"
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "样式"
 msgstr "Style"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "根数"
+msgstr "Bars"
 
 #: src/panels/chart/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
@@ -4197,6 +4261,10 @@ msgstr "Loading market data…"
 msgid "正在启动"
 msgstr "Starting"
 
+#: src/shell/gate-model.ts
+msgid "正在找本机服务"
+msgstr "Looking for the local service"
+
 #: src/shell/MyStuff.tsx
 msgid "正在看"
 msgstr "Current"
@@ -4295,6 +4363,7 @@ msgstr "Not deleted: this workspace is open in another window. Close it there fi
 msgid "没办成"
 msgstr "That did not work"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "没存上"
 msgstr "Couldn't save"
@@ -4354,6 +4423,10 @@ msgstr "No positions"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "No working orders"
+
+#: src/shell/gate-model.ts
+msgid "没有本机服务"
+msgstr "No local service"
 
 #: src/connections/custom-sources.ts
 msgid "没有标准数据集 {detail}"
@@ -4535,6 +4608,10 @@ msgstr "Broken limit-up pool"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "点一下折叠或展开"
 msgstr "Click to collapse or expand"
+
+#: src/shell/Gate.tsx
+msgid "点一下水面，喂鱼"
+msgstr "Click the water to feed the koi"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "点数变化"
@@ -5757,6 +5834,10 @@ msgstr "This list needs the dataset {0}, provided by \"{1}\". Turn it on in the 
 msgid "这个浏览器不支持系统通知"
 msgstr "This browser does not support system notifications"
 
+#: src/shell/gate-model.ts
+msgid "这个浏览器还没登记"
+msgstr "This browser is not registered yet"
+
 #: src/analysis/economic-calendar.ts
 msgid "这个范围里没有符合条件的事件"
 msgstr "No matching events in this range"
@@ -5810,6 +5891,10 @@ msgstr "This kind of drawing has no text options."
 msgid "这笔为什么进、为什么出、哪里做得对、哪里可以改"
 msgstr "Why you entered, why you exited, what went right, what to improve"
 
+#: src/shell/Gate.tsx
+msgid "进入工作台"
+msgstr "Enter workspace"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "进场"
 msgstr "Entry"
@@ -5838,6 +5923,7 @@ msgstr "Can't reach TradingView"
 
 #: src/connections/custom-sources.ts
 #: src/shell/CustomSourceEditor.tsx
+#: src/shell/gate-model.ts
 msgid "连不上本机服务"
 msgstr "Cannot reach the local service"
 
@@ -5963,9 +6049,16 @@ msgid "重要度"
 msgstr "Importance"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
+#: src/panels/kit/DirectoryFailures.tsx
+#: src/shell/Gate.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"
 msgstr "Retry"
+
+#. placeholder {0}: failure.name
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "重试{0}"
+msgstr "Retry {0}"
 
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx

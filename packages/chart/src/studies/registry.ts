@@ -27,6 +27,7 @@ import { MFI } from './mfi'
 import { MOVING_AVERAGE_STUDIES } from './moving-average-studies'
 import { OBV } from './obv'
 import { PINE_STUDIES } from './pine'
+import { PIVOT_STUDIES } from './pivot-studies'
 import { PSAR } from './psar'
 import { RSI } from './rsi'
 import { SPEED_OF_TAPE } from './speed-of-tape'
@@ -73,6 +74,7 @@ export const STUDIES: readonly StudyDef[] = [
   ...MOVING_AVERAGE_STUDIES,
   OBV,
   ...PINE_STUDIES,
+  ...PIVOT_STUDIES,
   PSAR,
   RSI,
   SPEED_OF_TAPE,

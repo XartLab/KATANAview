@@ -2,7 +2,13 @@
 import type { Datafeed } from '@katanaview/chart'
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
-import { lookupInstrument, useDirectory, useServiceSources, type DirectoryState } from '../../connections/data-sources'
+import {
+  directoryFailure,
+  lookupInstrument,
+  useDirectory,
+  useServiceSources,
+  type DirectoryState,
+} from '../../connections/data-sources'
 import { sourceFor, type DataSource } from '../../connections/sources'
 import { usePanelHost } from './host'
 
@@ -18,8 +24,8 @@ export type ResolvedSymbol =
   | { state: 'offline'; symbol: string }
   /** 品种目录还在取。 */
   | { state: 'loading'; symbol: string }
-  /** 品种目录没取到。 */
-  | { state: 'failed'; symbol: string; message: string }
+  /** 这个品种的数据源的品种目录没取到（别的数据源取没取到不管，决策记录 0037）。 */
+  | { state: 'failed'; symbol: string; source: string; message: string }
   /** 数据源里没有这个品种（交易所不认识，或目录里没有这个代码）。 */
   | { state: 'unknown'; symbol: string }
   | {
@@ -51,7 +57,8 @@ export function resolveSymbol(
       instrument: found,
       quote: directory.quotes.get(symbol) ?? null,
     }
-  if (directory.status === 'error') return { state: 'failed', symbol, message: directory.message ?? '' }
+  const failure = directoryFailure(directory, source.id)
+  if (failure) return { state: 'failed', symbol, source: source.id, message: failure.message }
   return { state: 'loading', symbol }
 }
 

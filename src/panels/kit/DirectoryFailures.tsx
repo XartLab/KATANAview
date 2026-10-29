@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import type { DirectoryFailure } from '../../connections/data-sources'
+import { Button } from '../../ui/Button'
+
+// 品种目录里没取到的数据源（#717，决策记录 0037「一格坏了只坏一格」）：别的源照常能搜，没取到的每个一行
+// 「币安：品种目录没取到（原因）· 重试」，重试只重拉这一个源。品种搜索窗与工具条的快速下拉都放在结果上面。
+
+export function DirectoryFailures({
+  failures,
+  onRetry,
+}: {
+  failures: readonly DirectoryFailure[]
+  onRetry: (source: string) => void
+}) {
+  const { t } = useLingui()
+  if (failures.length === 0) return null
+  return (
+    <div className="kc-dir-failures" role="status">
+      {failures.map((failure) => (
+        <p key={failure.source} className="kc-dir-failure">
+          <span>{t`${failure.name}：品种目录没取到（${failure.message}）`}</span>
+          <span aria-hidden="true">·</span>
+          <Button variant="link" size="sm" aria-label={t`重试${failure.name}`} onClick={() => onRetry(failure.source)}>
+            {t`重试`}
+          </Button>
+        </p>
+      ))}
+    </div>
+  )
+}

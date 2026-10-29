@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Four more built-in studies, and labelled lines and shaded zones for your own.** The registry gains `pivots` (Pivot Points Standard with six algorithms), `pivots-high-low`, `zigzag` and `gaps`. Study marks can now put a `text` label on a horizontal line (at its left or right end, set with `textSide`) and draw shaded price zones with `rects`, drawn under the candles."
+time: 2026-10-26T12:06:00Z

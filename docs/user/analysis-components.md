@@ -23,6 +23,10 @@
 | 经济日历 | 按日分组的经济事件：时间、国家/地区、重要度、前值、预期、公布值，四个下拉选起点、天数、国家、重要度；公布值比预期高写涨色、低写跌色。要本机服务的数据集 `macro.calendar`，不要行情，见[经济日历](economic-calendar.md)。「+ 新面板 › 研究 › 经济日历」直接加一个设好这个工具的分析组件 |
 | 仓位计算器 | 账户权益、风险比例、入场价、止损价四个输入，算出仓位数量、风险金额、名义价值、止损距离和 1R / 2R / 3R 目标价（入场价高于止损价按做多，反之做空）；名义价值超过权益时出「杠杆」警示；一根价位条把止损、入场和三个目标价画在同一条轴上。不需要行情，输入的值跟着面板存，刷新后还在 |
 
+内置工具也直接列在「+ 新面板」目录里（分析工具组），选中就加一个设好工具的分析组件；A 股的六个占位面板已经删了，等对应的内置工具再列进来。
+工具条的工具菜单分「内置」和「我的」：内置工具能「复制为我的工具」；我的工具能改名、改周期与根数及数据模型里的参数、删除。
+我的工具存在个人偏好里，跟账户走，不属于哪个工作区；删掉后用着它的面板停在「这份我的工具已经删了」，在工具条上换一份即可。
+
 设置里能改周期（默认 1 小时）和根数（默认 200，20–2000）。工具要的数据没有时面板停在空态，写明缺什么：
 要品种或自选列表的工具看有没有行情连接；用 `query` 取数据集的工具看有没有连接提供那个数据集（写出数据集的名字和提供它的连接）；
 工具要的品种没选、自选列表是空的也一样。
@@ -74,7 +78,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `/count` | 设置里的根数 |
 | `/params/<名字>` | 工具自己的输入控件的值：定义的 `dataModel.params` 给默认值，用户改了存进面板设置 |
 
-渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、读数 / 表格 / 走势 / 分布显示的数不是平台函数调用（写死或绑到数据模型）、没有根、引用了不存在的子组件、`id` 重复、任何地方出现网址、超过 64 000 个字符或 200 个组件。
+渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、读数 / 表格 / 分组列表 / 分段条 / 进度条 / 走势 / 分布显示的数不是平台函数调用（写死或绑到数据模型）、筛选药丸的 `value` 没有绑到路径、没有根、引用了不存在的子组件、`id` 重复、任何地方出现网址、超过 64 000 个字符或 200 个组件。
 
 ## 组件
 
@@ -85,8 +89,17 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `Headline` | `parts`、`cite`（可选） | 结论句：一句话放在工具最上面。`parts` 是一列，文字是句式，`{ "value": 平台函数的调用, "format": "percent" / "price" / "number" / "text", "tone": "auto" / "up" / "down" / "accent" }` 是算出来的数（`auto` 按正负上色，可再写 `digits`、`signed`）；值没到写「—」；`cite` 见下面「来源角标」 |
 | `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`）、`cite`（可选） | 读数；`lg` 只给最要紧的那个数 |
 | `Table` | `columns`（可选；`key`、`label`、`format`、`digits`、`signed`、`map`、`unitKey`、`toneVs`）、`rows`、`link`、`sortBy`、`descending`、`absolute`、`limit`、`groupBy`、`empty` | 一个对象一行；给了 `link`（哪个字段是品种）就能点行联动；`absolute` 按绝对值排。`rows` 绑 `query` 的结果时可以不写 `columns`，按字段说明出列（见下）。`groupBy` 是毫秒时间戳字段：行先按它排好，每到新的一天（显示时区）插一行日期。列的 `map` 把文字取值换成显示的字（`high` → 高），`unitKey` 把这一行的另一个字段接在数后面当单位，`toneVs` 让这一格跟这一行的另一个字段比（大涨色、小跌色）。`empty` 是没有行也没有原因时表身写的话 |
+| `GroupedList` | 跟 `Table` 一样的列与行，加 `groupBy`、`groupLabel`、`progress`（`label`、`done`、`total`）、`mutedField`、`mutedValues`、`mutedLabel` | 分组列表，见下 |
+| `FilterPills` | `label`、`value`（绑路径）、`options`（`label`、`value`），或 `rows` 加 `field`；`multiple` | 筛选药丸，见下 |
+| `SegmentBar` | `label`、`rows`、`segments`（`label`、`field`、`tone`） | 分段条，见下 |
+| `Gauge` | `label`、`value`、`min`（默认 0）、`max`（默认 1）、`format`、`digits`、`level`、`note` | 进度条加一句解释，见下 |
 | `Sparkline` | `values`、`label` | 一列数从旧到新，按头尾涨跌上色 |
-| `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label` | 等宽分组；`signed` 时按正负上色并标出 0 |
+| `Histogram` | `values`、`bins`（默认 30）、`signed`、`format`、`label`；或 `rows`、`buckets`（`label`、`field`、`tone`）、`summary` | 等宽分组，`signed` 时按正负上色并标出 0；给 `rows` 与 `buckets` 时画分好档的分布柱，见下 |
+| `BarList` | `rows`、`nameField`、`valueField`、`detailed`、`upField`、`downField`、`membersField`、`members`、`link`、`sortBy`、`descending`、`limit` | 居中条列表，见下 |
+| `Feed` | `rows`、`timeField`、`nameField`、`typeField`、`valueField`、`format`、`keyField`、`link`、`limit` | 时间流，见下 |
+| `Series` | `label`、`rows`、`xField`、`series`（`field`、`label`、`kind`）、`format` | 序列图，见下 |
+| `Treemap` | `rows`、`nameField`、`sizes`、`colors`、`groups`（各是 `label`、`field`）、`limit`、`link` | 市场热图，见下 |
+| `Waterfall` | `label`、`rows`、`start`（`label`、`field`）、`steps`、`end`、`format` | 瀑布，见下 |
 | `Badge` | `text`、`tone`（`neutral` / `up` / `down` / `warn`） | 小牌子；意思写在字里，颜色只是辅助 |
 | `Button` | `label`、`action` | `functionCall` 调本地函数（如 `link`），`event` 把一句话交给 Agent |
 | `Plot` | `spec`、`data`、`params`（可选）、`label`（可选） | 图形语法视图，见下面「图、变换与输入控件」 |
@@ -96,6 +109,42 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 数字的写法（`format`）：`price` 价格（照大小给位数）、`percent` 百分比（值是小数，0.025 写成 +2.50%，默认带正负号并上色）、
 `number` 一般数字（默认两位小数）、`compact` 紧凑（1.2K、3.4M）、`auto` 照大小挑（一百万以上紧凑写，以下按价格写）、
 `time` 毫秒时间戳（按显示时区写成时分秒），`clock` 同上但只写时分。波动这类不分正负的数写 `"signed": false`。
+
+**单元格的数据项。** 列可以写 `item`：`readout` 读数（默认）；`badge` 徽标，颜色按 `tones`（值 → `neutral` / `up` / `down` / `warn`）查；
+`bar` 进度条，从 0 填到 `max`（默认 1）；`centerBar` 以 0 为中线的正负条（照 TradingView「板块表现」），正的往右、负的往左，长度按这一列绝对值最大的数。
+条画在数的左边，数照样写出来。表格与分组列表都可以写 `filterField` 和 `filterValues`：只留那个字段的值在 `filterValues` 里的行，
+`filterValues` 绑到筛选药丸写的路径，空的不筛。
+
+**分组列表（`GroupedList`）。** 照 TradingView 自选的分组标题行：按 `groupBy` 分组，组按值从大到小；标题行写「组名 · 个数」，
+组名用 `groupLabel` 模板（`{value}` 换成分组的值，如 `"{value}板"`）；`progress` 在标题行右边写一个进度，取组里第一行的两个字段
+（如「晋级 8/33」）。点标题行折叠。`mutedField` 是 `mutedValues` 里的值的行放到组尾、淡一些，前面一行小标题写 `mutedLabel`（如「没接上」）。
+
+**筛选药丸（`FilterPills`）。** 一排圆角小按钮，选中的白底。`value` 必须绑到数据模型的一个路径（如 `{ "path": "/status" }`，初值写在 `dataModel` 里），
+别的组件的 `filterValues` 绑同一个路径就跟着筛。默认单选，再点一下选中的回到全部；`multiple` 多选。药丸可以写死在 `options` 里，
+也可以从数据取（`rows` 加 `field`，每个不同的值一个，按出现次数从多到少）。
+
+**分段条（`SegmentBar`）。** 照 TradingView「市场广度」：取 `rows` 的第一行，每段一个字段，按家数比例画一条横条，下面写「段名 家数 · 占比」。
+
+**进度条（`Gauge`）。** 照 TradingView 的进度条和长桥的「情绪」：名字、数、档位词（`level`），一条从 `min` 到 `max` 的进度条，
+下面一句 `note` 说明这个数怎么来的。取表里的一个数用平台函数 `field`。
+
+**分好档的分布柱（`Histogram` 的 `rows` 写法）。** 照长桥「涨跌分布」：取 `rows` 的第一行，每档一个字段，柱顶标家数、柱下写档名；
+下面一行按颜色把各档加起来（`summary`，默认「下跌 · 平 · 上涨」）；`rows` 是 `query` 的结果时右上角写数据时间（`asOf`）。
+
+**居中条列表（`BarList`）。** 照 TradingView「板块表现」：每行名称、以中线为零的正负条、涨跌幅，默认按涨跌幅从大到小。
+`detailed` 是长桥「热门板块」的列表模式：再画一条涨跌家数比例条（`upField`、`downField`）和前几只成分股（`membersField`，一列 `{ name, changePercent }`）。
+
+**时间流（`Feed`）。** 照长桥「市场异动」：一行时间、名字、异动类型、数值，新的在上面；之后新来的一条短暂高亮（按 `keyField` 认，不给按时刻加名字认）。
+
+**序列图（`Series`）。** 按 `xField`（日子或毫秒时刻）画一条或几条同单位的线（`kind: "line"`）或柱（`"bar"`），只有一个纵轴；
+不同单位分开画，不做双纵轴。最多 6 条，颜色用系列色。
+
+**市场热图（`Treemap`）。** 照 TradingView 股票市场热图：工具条上「大小来自」「颜色来自」「分组」三个下拉（选项由 `sizes`、`colors`、`groups` 给，
+另有「一样大」「不分组」）；一格一只票，颜色按涨跌分七档，`limit` 是色例两端（默认 ±3%）；点板块名下钻到那个板块，「返回全部」回来；底部色例。
+排布用 d3-hierarchy 的 squarify。跟订单簿的热力图不是一个东西。
+
+**瀑布（`Waterfall`）。** 从起点（`start`）经若干加减（`steps`，正的加、负的减）到终点（`end`，数是起点加各项），取 `rows` 的第一行；
+加的用涨色、减的用跌色，柱顶写数，柱下写名字。
 
 **表格自动出列。** `Table` 不写 `columns`、`rows` 绑 `query` 的结果时，按数据集的字段说明出列：表头是字段的名字，有单位的带在括号里
 （`Price (CNY)`）；百分比按 `percent` 写，名字里带 change 的（涨跌幅）带正负号并上色，换手、振幅这类不带；时间按 `time` 写；其余数按 `auto` 写。

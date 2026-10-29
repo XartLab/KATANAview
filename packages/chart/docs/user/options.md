@@ -17,6 +17,7 @@
 | `priceScale.side` | `'right'` | 主价格轴在哪一边（`right` / `left`）。序列的 `priceScaleId` 指的是边：跟它同一边的共用主价格轴，另一边的是副价格轴。 |
 | `priceScale.lockRatio` | `false` | 锁定价格与 K 线比例：缩放时间轴时价格范围按每根 K 线的宽度反比伸缩、中心不动，图形的纵横比不变；锁定时不再自动缩放，竖直拖图只平移，拖价格轴拉伸改的就是被锁的比例，双击价格轴、`resetView()` 重新贴合再锁。 |
 | `priceScale.mainOnly` | `false` | 只按主图缩放：主图价格轴的范围只看主序列的 K 线，不算进主图指标、共用主价格轴的序列和可画层给的范围。 |
+| `priceScale.centerOn` | `null` | 自动缩放围绕这个价对称：价格轴上下离它一样远，它在轴正中（可见范围偏在一侧时取离它更远的那边）。`null` 照可见范围的最高最低贴合。只在常规坐标下起作用，只管主图价格轴，手动缩放后不起作用、回到自动再对称。 |
 | `timeScale.barSpacing` | `8` | 每根的间距（CSS 像素）。 |
 | `timeScale.minBarSpacing` / `maxBarSpacing` | `0.5` / `60` | 缩放的上下限。 |
 | `timeScale.rightOffset` | `5` | 最新一根右边空几根。 |
@@ -30,6 +31,7 @@
 | `lineOpacity` | `1` | 线类图的线、标记、面积的不透明度 0–1（照 TradingView 线类图的透明度）；面积渐变顶端的 28% 再乘它。 |
 | `candleDirection` | `'openClose'` | 涨跌怎么判（照 ATAS 的 Candle Direction Mode）：`openClose` 收盘不低于开盘算涨；`prevClose` 收盘不低于上一根收盘算涨（第一根用开盘）。蜡烛、美国线、高低柱、成交量柱和现价色按它；空心蜡烛本来就按上一根收盘。只管主序列，对比品种与指标的蜡烛不受影响。 |
 | `ohlcBars` | `{ width: null, openTick: true, closeTick: true }` | 美国线（照 ATAS 的 Bar Width、Show Open/Close）：`width` 线宽（CSS 像素，`null` 是默认细线），`openTick` / `closeTick` 开盘、收盘短横各自的开关。只管主序列。 |
+| `baselinePrice` | `null` | 基线图的基准价（涨色、跌色的分界线）：宿主给。`null` 是基准固定在窗格正中；给了就按价格轴画在这个价上，随价格轴平移缩放，落在窗格外时夹在边上。 |
 | `lineWidth` | `2` | 线类图（`line`、`lineMarkers`、`step`、`area` 的线）的线宽，CSS 像素，按缩放放大；`lineMarkers` 的标记不小于线宽。颜色是 `colors.lineSeries`。基线图、HLC 面积的线不受它管。 |
 | `volume.visible` / `volume.height` | `true` / `0.2` | 主图底部的成交量，占主图高的比例。 |
 | `lastPrice.line` / `lastPrice.label` | `true` / `'both'` | 现价线与价格轴上的现价标签（`off` / `label` / `line` / `both`）。 |

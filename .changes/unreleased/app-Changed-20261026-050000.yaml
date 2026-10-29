@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Built-in analysis tools are listed in the New panel catalogue.** Picking one adds an analysis widget already set to that tool. The six placeholder A-share panels (limit-up ladder, dragon-tiger list, sector rotation, sentiment cycle, intraday moves, call auction) are gone from the catalogue until their tools arrive. The tool menu now has Built-in and Mine sections: copy a built-in tool into your own, rename it, change its interval, bar count and parameters, or delete it. Your tools are kept in personal preferences and follow your account."
+time: 2026-10-26T05:00:00Z

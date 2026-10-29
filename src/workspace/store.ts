@@ -158,6 +158,7 @@ import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import { differs, EMPTY_HISTORY, entryFor, record, restoredSettings, step, type History, type UndoEntry } from './undo'
 import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
+import { applyMyToolAction, decodeMyTools, type MyToolAction } from '../analysis/tools'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
@@ -226,6 +227,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     replayTemplates: [],
     indicatorTemplates: [],
     scripts: [],
+    myTools: [],
     drawingTools: EMPTY_DRAWING_TOOLS,
     symbolNotes: {},
     screens: [],
@@ -261,6 +263,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
       scripts: decodeSavedScripts(value.scripts),
+      myTools: decodeMyTools(value.myTools),
       drawingTools: decodeDrawingTools(value.drawingTools),
       symbolNotes: decodeSymbolNotes(value.symbolNotes),
       screens: decodeScreens(value.screens),
@@ -1264,6 +1267,14 @@ export function createConsoleController(
       if (!result.ok) return fail(result.message)
       commitPrefs({ ...prefs, scripts: result.list })
       return result.id ? { ok: true, id: result.id } : ok()
+    },
+    /** 我的工具（#445）的唯一修改入口：复制自内置工具或另一份我的工具、改名、改参数、删；复制的结果 id 是新工具。 */
+    myToolAction: (action: MyToolAction): ActionResult => {
+      const prefs = freshPrefs()
+      const outcome = applyMyToolAction(prefs.myTools, action, () => crypto.randomUUID().replace(/-/g, '').slice(0, 10))
+      if (!outcome.result.ok) return fail(outcome.result.message)
+      if (outcome.list !== prefs.myTools) commitPrefs({ ...prefs, myTools: outcome.list })
+      return outcome.result.id ? { ok: true, id: outcome.result.id, message: outcome.result.message } : ok()
     },
     screenAction: (action: ScreenAction): ActionResult => {
       const prefs = freshPrefs()

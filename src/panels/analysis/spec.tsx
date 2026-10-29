@@ -1,19 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MAX_DEFINITION_CHARS } from '../../analysis/definition'
-import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
-import { TIMEFRAMES } from '../kit/timeframe-presets'
+import { activeTool, BUILT_IN_TOOLS, isMyToolId } from '../../analysis/tools'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { PanelSpec } from '../kit/types'
 import { AnalysisBody } from './AnalysisBody'
 import { AnalysisListPicker } from './AnalysisListPicker'
 import { AnalysisToolPicker, toolEntries } from './AnalysisToolPicker'
+import { INTERVALS } from './intervals'
+import { MyToolDialog } from './MyToolDialog'
 
 // 分析组件（#176、决策记录 0011）：KATANA 自有，参照对象里没有。一个面板放一份分析工具（A2UI 定义），
 // 数都由平台函数按联动组的品种、自选列表、周期与根数现算；点表里一行，同一联动组的面板换到那个品种。
-// 工具是内置的一份，或对话里 Agent 交、人点了「放到工作区」的那份（定义存在 definition 设置里，跟着工作区存）；「我的工具」在 #182。
-
-/** 周期：分钟到月（秒线一根太短，算不出有意义的收益分布）。 */
-const INTERVALS = TIMEFRAMES.filter(([id]) => !id.startsWith('S'))
+// 工具是内置的一份，或对话里 Agent 交、人点了「放到工作区」的那份（定义存在 definition 设置里，跟着工作区存），
+// 或「我的工具」（#445：从内置工具复制出来改了参数的，存在个人偏好里，设置里只记它的 id）。
 
 export const analysisSpec: PanelSpec = {
   kind: 'analysis',
@@ -26,6 +25,8 @@ export const analysisSpec: PanelSpec = {
       type: 'enum',
       default: BUILT_IN_TOOLS[0].id,
       options: BUILT_IN_TOOLS.map((tool) => [tool.id, tool.name] as const),
+      // 「我的工具」的 id（my-…）：清单在个人偏好里，设置校验这一层拿不到，只认写法；对不上清单的 id 面板照实说「已经删了」。
+      accepts: isMyToolId,
     },
     {
       key: 'interval',
@@ -85,6 +86,7 @@ export const analysisSpec: PanelSpec = {
     },
   ],
   Body: AnalysisBody,
+  dialogs: { myTool: MyToolDialog },
   status: (instance) =>
     activeTool(instance.config.settings.tool, instance.config.settings.definition).keys.has('symbol') &&
     instance.symbol === null

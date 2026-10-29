@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**More moving-average types and options on the built-in studies.** Moving averages can now be WMA, VWMA, HMA, SMMA (RMA), DEMA, TEMA or LSMA as well as SMA and EMA. Bollinger Bands take a basis MA type and an offset, MACD takes an MA type for its oscillator and signal lines, RSI, CCI, SMA and EMA take a Smoothing setting that adds a moving average (optionally with Bollinger Bands) of the indicator, SMA and EMA take an offset, and CCI takes a source."
+time: 2026-10-26T12:05:00Z
