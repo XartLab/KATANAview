@@ -46,11 +46,14 @@ export function FeedView({
     }
     const added = now.filter((key) => !seen.current!.has(key))
     for (const key of added) seen.current.add(key)
-    if (added.length === 0) return
-    setFresh(new Set(added))
+    if (added.length > 0) setFresh(new Set(added))
+  }, [keys])
+  // 撤高亮的计时挂在高亮本身上，不挂在行上：行只换了顺序、截掉旧的（没有新来的）时，计时照走，高亮不会卡住。
+  useEffect(() => {
+    if (fresh.size === 0) return
     const timer = setTimeout(() => setFresh(new Set()), FRESH_MS)
     return () => clearTimeout(timer)
-  }, [keys])
+  }, [fresh])
   if (rows.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
   const sorted = [...rows].sort((a, b) => Number(b[fields.time] ?? 0) - Number(a[fields.time] ?? 0))
   return (

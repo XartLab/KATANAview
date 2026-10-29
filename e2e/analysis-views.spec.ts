@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { openPanel } from './support'
+import { openPanel, setTime } from './support'
 
 // 分析组件的盘面视图（#443）：第一批分组列表、筛选药丸、分段条、进度条、表格单元格的数据项；
 // 第二批居中条列表、分好档的分布柱、时间流、序列图；第三批市场热图、瀑布。
@@ -259,4 +259,45 @@ test('analysis-views-structure', async ({ page }) => {
   await expect(cells).toHaveCount(2)
   await toGraphite(page)
   await expect(cells).toHaveCount(2)
+})
+
+// 时间流中途来新的一条（#443）：模拟盘口异动按时刻放出，2026-09-30（交易日）北京时间 10:20 有四条；拨到 10:41，
+// 下一次重取（30 秒一次）后 10:40:30 那条冲高回落出现在最上面、高亮，1.5 秒后高亮撤掉。第一次画出来的四条不高亮。
+const changes = { call: 'query', args: { dataset: 'cn.changes' } }
+const feed = {
+  title: 'Feed',
+  components: [
+    {
+      id: 'root',
+      component: 'Feed',
+      rows: changes,
+      timeField: 'time',
+      nameField: 'name',
+      typeField: 'type',
+      valueField: 'changePercent',
+    },
+  ],
+}
+
+test('analysis-views-feed-fresh', async ({ page }) => {
+  test.setTimeout(75_000)
+  const at = (hhmm: string) => Date.parse(`2026-09-30T${hhmm}:00+08:00`)
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: null,
+    width: 560,
+    height: 360,
+    time: at('10:20'),
+    settings: { definition: JSON.stringify(feed) },
+  })
+  const items = page.locator('.kc-an-feed > li')
+  await expect(items).toHaveCount(4)
+  await expect(page.locator('.kc-an-feed > li.is-new')).toHaveCount(0)
+  await setTime(page, at('10:41'))
+  // 异动 30 秒重取一次：等它到点（时间固定住，计时照真实时间走）。
+  await expect(items).toHaveCount(5, { timeout: 40_000 })
+  await expect(items.first()).toHaveClass(/is-new/)
+  await expect(items.first()).toContainText('high_dive')
+  await expect(page.locator('.kc-an-feed > li.is-new')).toHaveCount(1)
+  await expect(page.locator('.kc-an-feed > li.is-new')).toHaveCount(0, { timeout: 5_000 })
 })
