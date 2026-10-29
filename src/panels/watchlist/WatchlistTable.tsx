@@ -28,6 +28,7 @@ import {
   FLAG_COLORS,
   FLAG_NAMES,
   flagOf,
+  watchlistGroups,
   watchlistSections,
   type FlagColor,
   type Watchlist,
@@ -58,6 +59,7 @@ import {
   type SummaryStat,
   type WatchRow,
 } from '../kit/watchlist-model'
+import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
 // ↑↓ 移一行并在图上打开、Home / End 到头到尾、Enter 打开、Delete / Backspace 移除、Esc 清掉选择；Shift / Ctrl 点选多行，
@@ -65,6 +67,8 @@ import {
 // 语义是 ARIA grid：焦点停在表上，aria-activedescendant 指着键盘所在的那一行。
 // 分组（#468，照 TradingView 自选的 section）：标题行插在组前，折叠的组只剩标题行；品种拖到别的行或标题行上换位置、进出分组
 // （HTML 拖放，跟工作区标签一样），右键菜单里也能「移到分组」，键盘用户不靠拖。落点怎么算在 kit/watchlist-model.ts 的 dropPlace。
+// 手动排顺序的键盘与菜单（#704，算法在 watchlist-order.ts）：Alt+↑↓ 挪选中的行，行菜单里也有上移、下移（不靠拖也能排）；
+// 按列排序、搜索筛选、合并行时挡住并说为什么，筛选、合并时行也不能拖。改顺序走列表的 place 动作。
 
 const DASH_HINT: Record<ColumnId, string> = {
   symbol: '',
@@ -156,12 +160,14 @@ type Props = {
   onAdd: () => void
   /** 改列表的结果说一句（复制、挪到别的列表放不下这种失败不能悄悄地）。 */
   onMessage: (message: string, bad: boolean) => void
+  /** 搜索或筛选开着：看到的不是整张列表，不能手动排顺序。 */
+  filtered: boolean
 }
 
 /** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
 const DRAG_TYPE = 'application/x-katana-watchlist'
 
-export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage }: Props) {
+export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage, filtered }: Props) {
   const host = usePanelHost()
   const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
   const id = useId()
@@ -209,6 +215,10 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const label = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
   const cursor = selection.cursor !== null && order.includes(selection.cursor) ? selection.cursor : null
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
+  // 手动排顺序挡不挡：列表按列排着、合并行、搜索筛选开着时不能用键盘与菜单排；拖行在按列排着时只换分组（dropPlace），所以不看排序。
+  const aggregated = ctx.settings.rowMode === 'aggregated'
+  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated })
+  const canDrag = !filtered && !aggregated
 
   // 换列表时选择清掉：父组件按列表给这张表换 key，状态从头来。
   // 面板外换了品种，键盘也挪到那一行：跟上一次的品种比，在渲染时调整。
@@ -221,10 +231,12 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const scrollTo = useEffectEvent((ref: string) =>
     document.getElementById(rowId(ref))?.scrollIntoView({ block: 'nearest' }),
   )
-  // 只在键盘所在的行变了时滚过去：行情每秒重画，不能每次都把用户滚开的表拉回来。
+  // 只在键盘所在的行变了时滚过去：行情每秒重画，不能每次都把用户滚开的表拉回来。手动顺序里键盘那一行被挪了位置（Alt+↑↓）也跟过去；
+  // 按列排序时行情会把行换来换去，不跟。
+  const cursorAt = block === null && cursor !== null ? order.indexOf(cursor) : -1
   useEffect(() => {
     if (cursor !== null) scrollTo(cursor)
-  }, [cursor])
+  }, [cursor, cursorAt])
 
   const open = (ref: string) => {
     if (ref !== opened) ctx.dispatch({ type: 'symbol', symbol: ref })
@@ -276,6 +288,37 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       `已挪到「${name}」：${expand(refs).length} 个`,
     )
 
+  /** Alt+↑ / Alt+↓、行菜单的上移下移：选中的行（没有选择是键盘所在的那一行）一起挪一格，选择和键盘留在它们上面。 */
+  const nudge = (direction: 'up' | 'down', refs: readonly string[] = targets()) => {
+    if (refs.length === 0) return
+    if (block) {
+      onMessage(orderBlockText(block), true)
+      return
+    }
+    const picked = new Set(expand(refs))
+    const step = stepPlace(watchlistGroups(list), picked, direction)
+    if (!step) {
+      onMessage(direction === 'up' ? '已经在最上面' : '已经在最下面', false)
+      return
+    }
+    // 目标分组折叠着，挪进去行就看不见了，键盘也跟丢。
+    const folded = groups.find((group) => (group.section?.id ?? null) === step.section)?.section?.collapsed
+    if (folded) {
+      onMessage('目标分组折叠着：先展开再挪', true)
+      return
+    }
+    const name = refs.length > 1 ? `${refs.length} 个品种` : (rows.find((row) => row.ref === refs[0])?.code ?? refs[0])
+    act(
+      {
+        type: 'place',
+        list: list.id,
+        symbols: [...picked],
+        section: step.section,
+        ...(step.before === undefined ? {} : { before: step.before }),
+      },
+      `已把 ${name} 挪到第 ${step.position} 位`,
+    )
+  }
   /** 拖起的品种：按住的行在选择里就拖整个选择，不然只拖这一行。 */
   const onDragStart = (event: DragEvent<HTMLElement>, ref: string) => {
     const picked = selection.selected.has(ref) ? order.filter((item) => selection.selected.has(item)) : [ref]
@@ -333,8 +376,14 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     // 列头的按钮上按 Enter 是排序，不是打开。
-    if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.target !== event.currentTarget) return
     const action = matchHotkey(event, ['watchlist'])
+    if (action === 'watchlist.moveUp' || action === 'watchlist.moveDown') {
+      event.preventDefault()
+      nudge(action === 'watchlist.moveUp' ? 'up' : 'down')
+      return
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey) return
     const step = ({ ArrowUp: 'up', ArrowDown: 'down', Home: 'first', End: 'last' } as const)[
       event.key as 'ArrowUp' | 'ArrowDown' | 'Home' | 'End'
     ]
@@ -359,6 +408,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       const target = (cursor !== null ? document.getElementById(rowId(cursor)) : null) ?? event.currentTarget
       const box = target.getBoundingClientRect()
       keyboardMenu.current = true
+      // 这是按键处理里，不在渲染里：React Compiler 在这个组件里把它当成渲染时调用（加了 Alt+↑↓ 之后才报，误报）。
+      // oxlint-disable-next-line react/purity
       menuKeyAt.current = performance.now()
       target.dispatchEvent(
         new globalThis.MouseEvent('contextmenu', {
@@ -469,6 +520,21 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       label: '在上面加分组',
       disabled: refs.length !== 1,
       onSelect: () => addSection(expand(refs)[0]),
+    },
+    // 不靠拖也能排顺序（WCAG 2.5.7 拖动动作要有单指针的替代）；挡住时点了说为什么。
+    {
+      type: 'item',
+      label: '上移一行',
+      keys: hotkeyKeys('watchlist.moveUp'),
+      disabled: block === null && stepPlace(watchlistGroups(list), new Set(expand(refs)), 'up') === null,
+      onSelect: () => nudge('up', refs),
+    },
+    {
+      type: 'item',
+      label: '下移一行',
+      keys: hotkeyKeys('watchlist.moveDown'),
+      disabled: block === null && stepPlace(watchlistGroups(list), new Set(expand(refs)), 'down') === null,
+      onSelect: () => nudge('down', refs),
     },
     {
       type: 'item',
@@ -591,7 +657,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
         aria-rowindex={index}
         aria-selected={selected}
         className={classes}
-        draggable
+        draggable={canDrag}
         onClick={(event) => onRowClick(event, row.ref)}
         onDragStart={(event) => onDragStart(event, row.ref)}
         onDragEnd={endDrag}
@@ -704,7 +770,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
             role="grid"
             aria-multiselectable="true"
             aria-rowcount={rowCount}
-            aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，Shift 或 Ctrl 点选多行，右键或 ${hotkeyText('watchlist.contextMenu')} 打开菜单`}
+            aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，${hotkeyText('watchlist.moveUp')} 或 ${hotkeyText('watchlist.moveDown')} 上下挪，Shift 或 Ctrl 点选多行，右键或 ${hotkeyText('watchlist.contextMenu')} 打开菜单`}
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
           />
         }

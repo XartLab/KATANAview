@@ -741,6 +741,7 @@ function Legend({
   right,
   folded,
   compares,
+  paneIds,
   marketStatus,
   rootRef,
 }: {
@@ -754,6 +755,8 @@ function Legend({
   right: number
   folded: boolean
   compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> }
+  /** 图上现有的窗格 id：比较品种放进了新面板的，图例贴在那个面板左上角，不在这里写。 */
+  paneIds: ReadonlySet<string>
   /** 图例根节点：主体量它占的矩形告诉引擎（见 legend-box.ts）。 */
   rootRef: (element: HTMLDivElement | null) => void
 }) {
@@ -842,7 +845,7 @@ function Legend({
       {!folded && items.tradeButtons && <ChartTradeBar ctx={ctx} />}
       {!folded &&
         instance.config.layers
-          .filter(isCompare)
+          .filter((layer) => isCompare(layer) && !(live && paneIds.has(layer.id)))
           .map((layer) => (
             <CompareRow
               key={layer.id}
@@ -871,23 +874,39 @@ function PaneLegends({
   ctx,
   panes,
   values,
+  compares,
+  hideIndicators,
 }: {
   ctx: PanelContext
   panes: readonly PaneInfo[]
   values: LegendValues | null
+  compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> }
+  hideIndicators: boolean
 }) {
   const readouts = new Map(values?.studies.map((item) => [item.id, item]))
   return panes.slice(1).map((pane) => {
     const layer = ctx.instance.config.layers.find((item) => item.id === pane.id)
+    if (!layer) return null
+    // 比较品种放进新面板（#153）：它的图例行贴在那个面板左上角，跟指标的副图一样。
+    const row = isCompare(layer) ? (
+      <CompareRow
+        ctx={ctx}
+        layer={layer}
+        value={values?.compares[layer.id]}
+        note={compares.notes.get(layer.id)}
+        color={compares.colors.get(layer.id)}
+      />
+    ) : ownPane(layer) && !hideIndicators ? (
+      <LayerRow ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live />
+    ) : null
     return (
-      layer &&
-      ownPane(layer) && (
+      row && (
         <div
           key={pane.id}
           className={`kc-legend is-pane${pane.collapsed ? ' is-folded' : ''}`}
           style={{ top: pane.top + 4, ...legendStyle(pane.left, pane.right) }}
         >
-          <LayerRow ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live />
+          {row}
         </div>
       )
     )
@@ -1073,6 +1092,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   }
   const readout = useReadoutMode(instance.id, instance.symbol, live, legendStore.seen)
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
+  const paneIds = useMemo(() => new Set(panes.map((pane) => pane.id)), [panes])
   const compareInfo = {
     colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
     notes: compareNotes(compares.notes, compareStatus),
@@ -1326,9 +1346,18 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                       rootRef={setLegendRoot}
                       folded={panes[0]?.collapsed === true}
                       compares={compareInfo}
+                      paneIds={paneIds}
                       marketStatus={marketStatus}
                     />
-                    {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={values} />}
+                    {live && (
+                      <PaneLegends
+                        ctx={ctx}
+                        panes={panes}
+                        values={values}
+                        compares={compareInfo}
+                        hideIndicators={hideIndicators}
+                      />
+                    )}
                     {live && !hideIndicators && (
                       <ChartHud studies={values?.studies} pane={panes[0]} last={panes.length === 1} />
                     )}

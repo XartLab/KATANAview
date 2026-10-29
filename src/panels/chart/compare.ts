@@ -9,17 +9,18 @@ import type { Layer, LayerInput, LayerParams, PanelAction } from '../kit/types'
 export const COMPARE_REF = 'compare'
 
 /**
- * 品种搜索左栏「图表对比」照 OpenMarket 的四个选项：相同百分比坐标轴（放主图价格轴，价格轴切成百分比）、新价格坐标轴；
- * 「新面板」引擎的副图只给指标用，还没做。
+ * 品种搜索左栏「图表对比」照 OpenMarket 的四个选项：相同百分比坐标轴（放主图价格轴，价格轴切成百分比）、新价格坐标轴、
+ * 新面板（主图下面新开一个副图，#153）。
  */
-export type CompareScale = 'percent' | 'scale'
+export type CompareScale = 'percent' | 'scale' | 'pane'
 /**
- * 图层存的是放在哪条价格轴上（照 TradingView 比较品种设置里的「Move to」）：主图价格轴、新价格坐标轴。
+ * 图层存的是放在哪（照 TradingView 比较品种设置里的「Move to」）：主图价格轴、新价格坐标轴、新面板（主图下面的新副图）。
  * 价格轴是不是百分比是主图的设置，不归比较品种管。
  */
 export const COMPARE_AXES = [
   ['main', '主图价格轴'],
   ['new', '新价格坐标轴'],
+  ['pane', '新面板'],
 ] as const
 export const COMPARE_STYLES = [
   ['line', '线'],
@@ -68,6 +69,7 @@ export function compareActions(symbol: string, scale: CompareScale, color: strin
   const params: LayerParams = { symbol }
   if (color.toLowerCase() !== DEFAULT_COLOR) params.color = color
   if (scale === 'scale') params.axis = 'new'
+  if (scale === 'pane') params.axis = 'pane'
   const add: PanelAction = { type: 'addLayer', ref: COMPARE_REF, params }
   return scale === 'percent' ? [add, { type: 'set', key: 'priceScale', value: 'percent' }] : [add]
 }
@@ -82,6 +84,8 @@ export type CompareView = {
   style: AddedSeriesType
   color: string
   priceScaleId: string
+  /** 放进的副图（窗格 id，就是图层 id）；画在主图上是 null。 */
+  pane: string | null
   hidden: boolean
 }
 
@@ -110,6 +114,7 @@ export function compareViews(layers: readonly Layer[], side: ScaleSide = 'right'
         style,
         color: typeof params.color === 'string' && HEX.test(params.color) ? params.color : DEFAULT_COLOR,
         priceScaleId,
+        pane: params.axis === 'pane' ? layer.id : null,
         hidden: layer.hidden,
       },
     ]

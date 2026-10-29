@@ -38,7 +38,17 @@ const readout = (id: string, hud: StudyHud | null): StudyReadout => ({
   hud,
 })
 
-const pane: PaneInfo = { id: 'main', top: 0, height: 300, left: 0, right: 60, collapsed: false, maximized: false }
+const pane: PaneInfo = {
+  id: 'main',
+  top: 0,
+  height: 300,
+  left: 0,
+  right: 60,
+  collapsed: false,
+  maximized: false,
+  up: false,
+  down: false,
+}
 
 describe('HUD 读数卡', () => {
   it('卡头 + 一格一个 LCD 读数窗：标签、值，颜色走 tone 类不写色值；空值写「—」', () => {

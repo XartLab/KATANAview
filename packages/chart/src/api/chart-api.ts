@@ -59,6 +59,7 @@ export type ChartApi = {
   /**
    * 加一个序列（照 lightweight-charts 的 addSeries）：画在主图上、主序列之上。priceScaleId 默认 'right'，跟主序列共用主图价格轴；
    * 主图价格轴是百分比坐标时各序列按自己可见的第一个值算百分比（照 TradingView 的「比较」）。给别的 id 就放在叠加轴上。
+   * 给 `pane`（窗格 id）就放进主图下面新开的副图（同 id 的序列共用一格，价格轴自己缩放，折叠、最大化、拖高度跟指标的副图一样），拿掉最后一个序列副图跟着收掉。
    */
   addSeries(type: AddedSeriesType, options?: Partial<SeriesOptions>): SeriesApi
   applyOptions(patch: DeepPartial<ChartOptions>): void

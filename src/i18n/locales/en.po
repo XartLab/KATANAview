@@ -1252,6 +1252,7 @@ msgstr "e.g. checking positions"
 msgid "便签内容"
 msgstr "Add text"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/screener/screener-menus.ts
@@ -1580,6 +1581,11 @@ msgstr "Column sets"
 msgid "创业板"
 msgstr "ChiNext"
 
+#. placeholder {0}: tool.name
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删掉「{0}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。"
+msgstr "Delete \"{0}\"? Analysis widgets using it will stop at \"This custom tool has been deleted\"; pick another one on the tool bar."
+
 #. placeholder {0}: conditionText(condition)
 #: src/panels/screener/ScreenerBody.tsx
 msgid "删掉条件 {0}"
@@ -1589,6 +1595,7 @@ msgstr "Remove filter {0}"
 msgid "删掉这个条件"
 msgstr "Remove filter"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
@@ -1622,6 +1629,10 @@ msgstr "Delete “{0}”"
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "删除列"
 msgstr "Delete column"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删除我的工具"
+msgstr "Delete custom tool"
 
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "删除模板"
@@ -1877,6 +1888,7 @@ msgstr "Got {0} rows; the first {1} are below (in standard columns)"
 msgid "取数失败，服务没有说原因"
 msgstr "Loading failed and the service gave no reason"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/DrawingImageDialog.tsx
 #: src/panels/chart/DrawingSettingsDialog.tsx
 #: src/panels/chart/TemplateNameDialog.tsx
@@ -1976,6 +1988,10 @@ msgstr "Right label"
 msgid "右端"
 msgstr "Right end"
 
+#: src/panels/watchlist/watchlist-order.ts
+msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
+msgstr "Manual order is off while rows are aggregated: switch Row mode back to Normal in settings"
+
 #: src/panels/chart/symbol-info.ts
 msgid "合约乘数"
 msgstr "Point value"
@@ -2008,6 +2024,7 @@ msgstr "Trade value"
 msgid "名义价值约 {0} {currency}（估算）"
 msgstr "Trade value about {0} {currency} (estimate)"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/shell/MyStuff.tsx
 msgid "名字"
 msgstr "Name"
@@ -2083,6 +2100,7 @@ msgstr "Alert line color"
 msgid "周"
 msgstr "Weeks"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "周期"
 msgstr "Interval"
@@ -3105,6 +3123,10 @@ msgstr "My stuff"
 msgid "我的东西"
 msgstr "My stuff"
 
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
+msgstr "Custom tools are stored in your personal preferences. They follow your account and belong to no workspace."
+
 #: src/panels/chart/MyScripts.tsx
 msgid "我的脚本"
 msgstr "My scripts"
@@ -3296,6 +3318,10 @@ msgstr "Press the new keys (Esc cancels, Backspace clears)"
 msgid "按事件"
 msgstr "Per event"
 
+#: src/panels/watchlist/watchlist-order.ts
+msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
+msgstr "Manual order is off while sorted by a column: click the column header until it returns to the added order"
+
 #: src/panels/kit/sound-events.ts
 msgid "按提醒自己的音高"
 msgstr "The reminder's own pitch"
@@ -3368,6 +3394,10 @@ msgstr "Search: action or key, e.g. screenshot, Alt+R"
 msgid "搜索快捷键"
 msgstr "Search shortcuts"
 
+#: src/panels/watchlist/watchlist-order.ts
+msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
+msgstr "Manual order is off while a search or filter is active: clear the search and filters first"
+
 #: src/shell/QuickSearch.tsx
 msgid "搜索结果"
 msgstr "Search results"
@@ -3430,6 +3460,10 @@ msgstr "Parameters changed"
 #: src/shell/MyStuff.tsx
 msgid "改名：{0}"
 msgstr "Rename: {0}"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "改名与参数"
+msgstr "Rename and parameters"
 
 #. placeholder {0}: editing.name
 #: src/shell/CustomSourceEditor.tsx
@@ -4012,6 +4046,10 @@ msgstr "Marker color"
 msgid "样式"
 msgstr "Style"
 
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "根数"
+msgstr "Bars"
+
 #: src/panels/chart/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "档位"
@@ -4354,6 +4392,7 @@ msgstr "Not deleted: this workspace is open in another window. Close it there fi
 msgid "没办成"
 msgstr "That did not work"
 
+#: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "没存上"
 msgstr "Couldn't save"

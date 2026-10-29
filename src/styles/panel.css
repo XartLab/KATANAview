@@ -1533,10 +1533,10 @@
   text-align: right;
 }
 .kc-dw-row dd.is-up {
-  color: var(--signal-green);
+  color: var(--pnl-up);
 }
 .kc-dw-row dd.is-down {
-  color: var(--signal-red);
+  color: var(--pnl-down);
 }
 .kc-dw-section {
   margin-top: var(--space-1);

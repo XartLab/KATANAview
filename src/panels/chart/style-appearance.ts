@@ -2,6 +2,7 @@
 import type { AxisLabelMode, ChartColors, ChartOptions } from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'
 import { clamped, colorOrNull, LINE_STYLES } from './canvas-appearance'
+import { LIMIT_LINE_PARTS } from './limit-lines'
 
 // 设置 › 样式的线类图颜色与线宽、设置 › 价格轴的最新价颜色与线型。
 // 照 TradingView 的 Chart settings（2026-10-10 读自
@@ -94,6 +95,16 @@ export const lineChartFields: FieldSpec[] = [
     max: 100,
     unit: '%',
     tip: `${LINE_TYPES}的线、面积、标记的不透明度，100% 是不透明（照 TradingView 线类图的「透明度」）`,
+  },
+  {
+    key: 'baselineAtPrevClose',
+    label: '昨收为基准',
+    hint: '基线图的基准线画在行情里交易所给的昨收上，价格轴围绕它上下对称（A 股的分时）',
+    tab: 'style',
+    type: 'bool',
+    default: false,
+    requires: 'priceLimit',
+    tip: '昨收是行情里交易所给的那个价（除权日是除权参考价），不从 K 线推；行情没给昨收时回到基线在窗格正中。只在基线图下起作用',
   },
   {
     key: 'baselineUpColor',
@@ -276,6 +287,33 @@ export const prevCloseFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: '前一天收盘的线和价格轴标签的颜色；留空用主题的次要文字色',
+  },
+]
+
+/**
+ * 设置 › 价格轴：涨跌停价线（#458，limit-lines.ts）。形状同「前一天收盘」：值（价格轴标签）、线形图（横线）多选，加一个颜色。
+ * 只在品种的交易规则设了涨跌幅时显示（requires）。颜色留空：涨停线用涨色、跌停线用跌色。
+ */
+export const limitLineFields: FieldSpec[] = [
+  {
+    key: 'limitLines',
+    label: '涨跌停价',
+    tab: 'priceAxis',
+    type: 'multi',
+    default: [],
+    options: LIMIT_LINE_PARTS,
+    dropdown: { empty: '隐藏' },
+    requires: 'priceLimit',
+    tip: '涨停价和跌停价：值是价格轴上的标签，线形图是横线，都不选就是隐藏。价按交易规则的涨跌幅乘行情里交易所给的昨收算（除权日是除权参考价），取整到最小变动价位；新股不设涨跌幅的那几天不画',
+  },
+  {
+    key: 'limitLinesColor',
+    label: '涨跌停价颜色',
+    tab: 'priceAxis',
+    type: 'color',
+    default: '',
+    requires: 'priceLimit',
+    tip: '涨停线、跌停线和价格轴标签的颜色；留空涨停用涨色、跌停用跌色',
   },
 ]
 

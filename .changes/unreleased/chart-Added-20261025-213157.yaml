@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: '**Series can live in their own pane.** `addSeries` accepts a `pane` option: series with the same pane id share a new pane below the main chart, with its own auto-scaled price axis and the same height, collapse and maximize controls as indicator panes.'
+time: 2026-10-25T21:31:57.635294316+08:00

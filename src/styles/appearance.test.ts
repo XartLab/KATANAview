@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import { applyAppearance } from './appearance'
 
@@ -88,13 +88,70 @@ describe('applyAppearance', () => {
 
   it('主题写到 data-theme；设置里的开关或系统的偏好，任一开着就 data-transparency=reduced', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'graphite', reduceTransparency: false }, false)
+    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: false }, false)
     expect(root.dataset.theme).toBe('graphite')
     expect(root.dataset.transparency).toBeUndefined()
-    applyAppearance(root, { theme: 'graphite', reduceTransparency: true }, false)
+    applyAppearance(root, { theme: 'graphite', updown: 'intl', reduceTransparency: true }, false)
     expect(root.dataset.transparency).toBe('reduced')
-    applyAppearance(root, { theme: 'console', reduceTransparency: false }, true)
+    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false }, true)
     expect(root.dataset.theme).toBe('console')
     expect(root.dataset.transparency).toBe('reduced')
+  })
+
+  it('涨跌颜色写到 data-updown', () => {
+    const root = fakeRoot()
+    applyAppearance(root, { theme: 'console', updown: 'cn', reduceTransparency: false }, false)
+    expect(root.dataset.updown).toBe('cn')
+    applyAppearance(root, { theme: 'console', updown: 'intl', reduceTransparency: false }, false)
+    expect(root.dataset.updown).toBe('intl')
+  })
+})
+
+describe('红涨绿跌的 token（src/styles/tokens.css 由 sync-tokens 生成）', () => {
+  const css = readFileSync('src/styles/tokens.css', 'utf8')
+  const block = (selector: string) => {
+    const start = css.indexOf(`${selector} {`)
+    expect(start, `${selector} 这一块不在 tokens.css 里`).toBeGreaterThan(-1)
+    return css.slice(start, css.indexOf('}', start))
+  }
+
+  it("data-updown='cn' 把 pnl-up / pnl-down 对调，Graphite 下也一样", () => {
+    for (const selector of [":root[data-updown='cn']", ":root[data-theme='graphite'][data-updown='cn']"]) {
+      const body = block(selector)
+      expect(body).toContain('--pnl-up: var(--signal-red);')
+      expect(body).toContain('--pnl-down: var(--signal-green);')
+    }
+  })
+
+  it('面积版和发散色阶的深浅档跟着对调，每个主题用自己的色值', () => {
+    expect(block(":root[data-updown='cn']")).toContain(`--pnl-up-area: ${value('pnl-down-area', 'console')};`)
+    expect(block(":root[data-updown='cn']")).toContain(`--div-pos-200: ${value('div-neg-200', 'console')};`)
+    expect(block(":root[data-theme='graphite'][data-updown='cn']")).toContain(
+      `--div-pos-200: ${value('div-neg-200', 'graphite')};`,
+    )
+  })
+
+  it('表示错误、危险的 signal-red 不跟着换', () => {
+    for (const selector of [":root[data-updown='cn']", ":root[data-theme='graphite'][data-updown='cn']"]) {
+      expect(block(selector)).not.toMatch(/--signal-(red|green):/)
+    }
+  })
+})
+
+describe('涨跌色不写死绿红', () => {
+  const files = [...readdirSync('src/styles'), ...readdirSync('src/ui')]
+    .filter((name) => name.endsWith('.css') && name !== 'tokens.css')
+    .map((name) => (readdirSync('src/ui').includes(name) ? `src/ui/${name}` : `src/styles/${name}`))
+
+  it('表示涨跌、买卖方向的规则（is-up、is-down、is-buy、is-sell、k-flash-up/down）读 --pnl-*，不直接读 --signal-green / --signal-red', () => {
+    const offenders: string[] = []
+    for (const file of files) {
+      const source = readFileSync(file, 'utf8')
+      for (const [, selector, body] of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const direction = /\.is-(up|down|buy|sell)\b|k-flash-(up|down)|^\s*(0%|100%)/.test(selector!)
+        if (direction && /var\(--signal-(green|red)\)/.test(body!)) offenders.push(`${file}: ${selector!.trim()}`)
+      }
+    }
+    expect(offenders).toEqual([])
   })
 })

@@ -1234,13 +1234,13 @@
 @keyframes k-flash-up {
   0%,
   100% {
-    color: var(--signal-green);
+    color: var(--pnl-up);
   }
 }
 @keyframes k-flash-down {
   0%,
   100% {
-    color: var(--signal-red);
+    color: var(--pnl-down);
   }
 }
 @keyframes k-roll-in-up {

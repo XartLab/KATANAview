@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Compare symbols in a new pane.** In the symbol search, the Chart compare option "New pane" now works: the chosen symbol opens in its own pane below the main chart, sharing the time axis but with its own price axis. Its legend sits in the pane''s top-left corner, the pane can be collapsed, maximized and resized like an indicator pane, and removing the compared symbol closes the pane.'
+time: 2026-10-25T21:31:56.632527665+08:00

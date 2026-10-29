@@ -137,7 +137,7 @@ const wheelMode = (value: unknown): WheelMode => (value === 'scroll' || value ==
 const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
 /**
- * 面板设置 → 引擎选项。涨跌色留空时用主题色（加密货币：绿涨红跌）。title 是品种水印要写的字（品种与周期），
+ * 面板设置 → 引擎选项。涨跌色留空时用主题色（--pnl-up、--pnl-down，跟着「设置 › 外观 › 涨跌颜色」走）。title 是品种水印要写的字（品种与周期），
  * name 是价格轴上最新价那一行写的品种名（品种代码；设置 › 商品代码勾了「名称」才用；标签关着时图表包画一块只写名字的标签）。
  * zone 是时间轴与十字线用的时区（chartZoneOf 解析出来的）。
  */
@@ -149,8 +149,8 @@ export function chartOptions(
   name = '',
   zone: DisplayZone = 'local',
 ): DeepPartial<ChartOptions> {
-  const up = token('--signal-green', '#5bd36b')
-  const down = token('--signal-red', '#ff5a5a')
+  const up = token('--pnl-up', '#5bd36b')
+  const down = token('--pnl-down', '#ff5a5a')
   const upBody = pick(settings.upBody, up)
   const downBody = pick(settings.downBody, down)
   const lastPrice = lastPriceShown(settings)
@@ -473,7 +473,12 @@ export function LiveChart({
     for (const [id, entry] of entries) if (!wanted.has(id)) drop(id, entry)
     for (const compare of compares) {
       const key = [compare.symbol, compare.style, compare.interval, compare.source, compare.adjust].join('|')
-      const options = { color: compare.color, priceScaleId: compare.priceScaleId, visible: !compare.hidden }
+      const options = {
+        color: compare.color,
+        priceScaleId: compare.priceScaleId,
+        pane: compare.pane,
+        visible: !compare.hidden,
+      }
       const entry = entries.get(compare.id)
       if (entry?.key === key) {
         entry.series.applyOptions(options)
@@ -554,7 +559,7 @@ export function LiveChart({
 
   // 绘图层要先于回放线挂上（都是引擎的可画层，先后决定叠放），所以 useDrawings 留在这里、排在功能钩子前面。
   const edits = useDrawings(api, ctx, symbol, zone, armed, onToolDone)
-  useChartFeatures({ api, ctx, symbol, legend, legendShift })
+  useChartFeatures({ api, ctx, symbol, replay, legend, legendShift })
 
   return (
     <>

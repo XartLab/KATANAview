@@ -26,3 +26,10 @@ condition = 'AND'
 targetRules = ['generic-api-key']
 paths = ['''^packages/service/src/exchanges/ashare/[^/]+\.ts$''']
 regexes = ['''^bd1d9ddb04089700cf9c27f6f7426281$''', '''^7eea3edcaed734bea9cbfc24409ed989$''']
+
+[[allowlists]]
+description = '绘图工具图标的节点 key（lucide 的 IconNode 写法，<文件名>-<序号>），不是密钥（#721）'
+condition = 'AND'
+targetRules = ['generic-api-key']
+paths = ['''^src/panels/chart/tool-icons/[A-Za-z]+\.tsx$''']
+regexes = ['''^[a-z]+(-[a-z]+)*-\d+$''']

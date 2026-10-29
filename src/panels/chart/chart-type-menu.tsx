@@ -2,6 +2,7 @@
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { ChartTypeIcon } from './ChartTypeIcon'
+import { applyIntradayPreset } from './intraday-preset'
 import {
   CHART_TYPE_GROUPS,
   CHART_TYPE_HOTKEYS,
@@ -63,8 +64,13 @@ export const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => {
       ? { type: 'submenu', ...common, entries: footprintEntries(ctx) }
       : { type: 'item', ...common }
   }
-  return CHART_TYPE_GROUPS.flatMap((ids, index): MenuEntry[] => [
-    ...(index ? [{ type: 'separator' } as const] : []),
-    ...ids.map(row),
-  ])
+  return [
+    ...CHART_TYPE_GROUPS.flatMap((ids, index): MenuEntry[] => [
+      ...(index ? [{ type: 'separator' } as const] : []),
+      ...ids.map(row),
+    ]),
+    // 分时预设（#459）：不是图型，是一组设置的快捷入口（基线图、昨收为基准、区间 1 天、均价线），放在图型的最后。
+    { type: 'separator' },
+    { type: 'item', label: '分时（昨收为基准）', onSelect: () => applyIntradayPreset(ctx) },
+  ]
 }

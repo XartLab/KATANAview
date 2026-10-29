@@ -17,6 +17,7 @@
 | `priceScale.side` | `'right'` | 主价格轴在哪一边（`right` / `left`）。序列的 `priceScaleId` 指的是边：跟它同一边的共用主价格轴，另一边的是副价格轴。 |
 | `priceScale.lockRatio` | `false` | 锁定价格与 K 线比例：缩放时间轴时价格范围按每根 K 线的宽度反比伸缩、中心不动，图形的纵横比不变；锁定时不再自动缩放，竖直拖图只平移，拖价格轴拉伸改的就是被锁的比例，双击价格轴、`resetView()` 重新贴合再锁。 |
 | `priceScale.mainOnly` | `false` | 只按主图缩放：主图价格轴的范围只看主序列的 K 线，不算进主图指标、共用主价格轴的序列和可画层给的范围。 |
+| `priceScale.centerOn` | `null` | 自动缩放围绕这个价对称：价格轴上下离它一样远，它在轴正中（可见范围偏在一侧时取离它更远的那边）。`null` 照可见范围的最高最低贴合。只在常规坐标下起作用，只管主图价格轴，手动缩放后不起作用、回到自动再对称。 |
 | `timeScale.barSpacing` | `8` | 每根的间距（CSS 像素）。 |
 | `timeScale.minBarSpacing` / `maxBarSpacing` | `0.5` / `60` | 缩放的上下限。 |
 | `timeScale.rightOffset` | `5` | 最新一根右边空几根。 |
@@ -30,6 +31,7 @@
 | `lineOpacity` | `1` | 线类图的线、标记、面积的不透明度 0–1（照 TradingView 线类图的透明度）；面积渐变顶端的 28% 再乘它。 |
 | `candleDirection` | `'openClose'` | 涨跌怎么判（照 ATAS 的 Candle Direction Mode）：`openClose` 收盘不低于开盘算涨；`prevClose` 收盘不低于上一根收盘算涨（第一根用开盘）。蜡烛、美国线、高低柱、成交量柱和现价色按它；空心蜡烛本来就按上一根收盘。只管主序列，对比品种与指标的蜡烛不受影响。 |
 | `ohlcBars` | `{ width: null, openTick: true, closeTick: true }` | 美国线（照 ATAS 的 Bar Width、Show Open/Close）：`width` 线宽（CSS 像素，`null` 是默认细线），`openTick` / `closeTick` 开盘、收盘短横各自的开关。只管主序列。 |
+| `baselinePrice` | `null` | 基线图的基准价（涨色、跌色的分界线）：宿主给。`null` 是基准固定在窗格正中；给了就按价格轴画在这个价上，随价格轴平移缩放，落在窗格外时夹在边上。 |
 | `lineWidth` | `2` | 线类图（`line`、`lineMarkers`、`step`、`area` 的线）的线宽，CSS 像素，按缩放放大；`lineMarkers` 的标记不小于线宽。颜色是 `colors.lineSeries`。基线图、HLC 面积的线不受它管。 |
 | `volume.visible` / `volume.height` | `true` / `0.2` | 主图底部的成交量，占主图高的比例。 |
 | `lastPrice.line` / `lastPrice.label` | `true` / `'both'` | 现价线与价格轴上的现价标签（`off` / `label` / `line` / `both`）。 |
@@ -51,7 +53,7 @@
 | `intervalMs` | `null` | 周期毫秒，算倒计时用；1 秒周期时实时 K 线做补间。`null` 是没有固定周期（非时间柱）：不显示倒计时，十字线的时间带秒。 |
 | `dayBars` | `false` | 柱是日线以上的周期。日、周这些定长周期给了 `intervalMs`（≥ 一天）就知道，不用再给；月线、年线没有定长，`intervalMs` 是 `null`，要靠它说明，不然会被当成非时间柱。`true` 时：时间轴与十字线只写日期、不跟 `timeZone`（柱的时间戳是交易日的 UTC 0 点），不画时段分隔线，没有昨收。 |
 | `buttons.navigation` | `'hover'` | 图下方居中的导航按钮（缩小、放大、向左滚、向右滚、重置视图；照 TradingView 的 Canvas › Buttons）：`always` 一直显示、`hover` 指针在图上才出现、`hidden` 不在 DOM 里。放大缩小一次 1.25 倍，滚一次滚可见宽度的四分之一。 |
-| `buttons.pane` | `'hover'` | 每个副图右上角的窗格按钮（上移、下移、折叠 / 展开、最大化 / 还原）：`always`、`hover`（只出现指针所在那一格的）、`hidden`。主图没有窗格按钮。折叠与最大化的接口见 [接口参考](api-reference.md#指标)。 |
+| `buttons.pane` | `'hover'` | 每个副图右上角的窗格按钮（折叠 / 展开、最大化 / 还原，指标副图还可上移、下移）：`always`、`hover`（只出现指针所在那一格的）、`hidden`。主图没有窗格按钮。折叠与最大化的接口见 [接口参考](api-reference.md#指标)。 |
 | `timeFormat` | `{ dateFormat: 'yyyy-mm-dd', weekday: true, hours: '24' }` | 时间怎么写：`dateFormat` 是 `DATE_FORMAT_IDS` 里的 18 种之一（照 TradingView 的 Date format 下拉：`q-yy` Q3 '97、`q-yyyy`、`d-mon-yy` 29 9月 '97、`mon-yy`、`mon-d-yyyy` 9月 29, 1997、`mon-yyyy`、`mon-d`、`d-mon`、`yyyy-mm-dd`、`yy-mm-dd`、`yy/mm/dd`、`yyyy/mm/dd`、`dd-mm-yyyy`、`dd-mm-yy`、`dd/mm/yy`、`dd/mm/yyyy`、`mm/dd/yy`、`mm/dd/yyyy`；季度和只有月份的写法不写几号），`weekday` 管十字线与数据窗口的时间带不带星期（写在日期前面，如 `周四 2026-10-15 14:30`），`hours` 是 `'24'` 或 `'12'`（时间轴刻度也按它）。 |
 | `timeZone` | `'local'` | 时间刻度与十字线时间：`local` / `utc`。 |
 | `font` | `11px "Inter Variable", Inter, …` | 坐标轴与标签的字体；网页字体载完会重画并重算坐标轴宽度。 |
@@ -64,8 +66,9 @@
 |---|---|---|
 | `color` | `'#4fa3ff'` | 线、面积的颜色，也是价格轴上最新值标签的底色。 |
 | `up` / `down` | `null` / `null` | 蜡烛、美国线的涨跌色；`null` 用图的涨跌色。标签按最后一根的涨跌上色。 |
-| `priceScaleId` | `'right'` | `'left'` / `'right'` 是边：跟主价格轴（`priceScale.side`）同一边的共用主图价格轴，另一边的是副价格轴（有序列放上去才画，自己缩放）；别的 id 是叠加轴（不画坐标轴、自己缩放、上下各留 10%）。 |
-| `lastValueVisible` | `true` | 在它的价格轴（主价格轴或副价格轴）上标出最新值。叠加轴上的不标。 |
+| `pane` | `null` | `null`、空字符串或 `'main'` 画在主图；其他 id 在主图下面新开副图，同 id 的序列共用一格，id 不得与指标实例 id 重复。共用时间轴，副图用自己的常规价格轴独立缩放，忽略 `priceScaleId` 和主图的百分比 / 以 100 为基准坐标；可拖高度、折叠、最大化，不能上下换位。最后一个序列移走或移除时收掉这格。 |
+| `priceScaleId` | `'right'` | 只用于主图上的序列；`'left'` / `'right'` 是边：跟主价格轴（`priceScale.side`）同一边的共用主图价格轴，另一边的是副价格轴（有序列放上去才画，自己缩放）；别的 id 是叠加轴（不画坐标轴、自己缩放、上下各留 10%）。 |
+| `lastValueVisible` | `true` | 在序列所在窗格的价格轴上标出最新值。主图的叠加轴上不标。 |
 | `visible` | `true` | 关了不画、不算进自动缩放、不标最新值，数据照收。 |
 | `precision` | `null` | 价格小数位；`null` 从数据推断。 |
 

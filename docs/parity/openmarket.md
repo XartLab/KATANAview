@@ -67,7 +67,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P26 | Group chip | 分组方式（按 section、asset type、venue、market type、crypto sector） | 没有 | 只有筛选 chip，没有分组显示 | [#468] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P27 | Σ summary row | 汇总行（循环 Min、Max、Avg、Median） | 有 | 自选表尾的 Σ 行，点左边的字循环 Min / Max / Avg / Median，对 24h 涨跌、成交额、持仓量、资金费率汇总（价格不汇总）；设置里可关（`WatchlistTable.tsx`、`watchlist-model.ts` summarize） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P28 | Row mode | 行模式（Normal / Aggregated 同币多市场合一行） | 有 | 设置「行模式」：合并时同币多市场合成一行（行情取成交额最大的市场，成交额与持仓量相加，品种名后标 ×N；删除、复制、移动对背后全部品种生效）（`aggregateRows`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P29 | 排序 / Manual order | 排序与手动顺序（点列头排序、再点反向、每列表记住；Manual order 拖行或 Alt+Up/Down） | 部分 | 点列头排序、再点反向、第三下回到加入顺序，按列表记住（`watchlist-model.ts`、watchlist `sort` 动作）；不能拖行或 Alt+Up/Down 手动排 | [#704] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P29 | 排序 / Manual order | 排序与手动顺序（点列头排序、再点反向、每列表记住；Manual order 拖行或 Alt+Up/Down） | 有 | 点列头排序、再点反向、第三下回到加入顺序，按列表记住（`watchlist-model.ts`、watchlist `sort` 动作）；拖行（落点见 `dropPlace`，分组内外都能拖）和 Alt+Up/Down、行菜单上移下移（`watchlist-order.ts`）手动排，都走 watchlist `place` 动作；搜索筛选、合并行时不能拖，键盘与菜单在按列排序、搜索筛选、合并行时挡住并写原因；没有拖行用的握把 | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P30 | Table settings | 表格设置（列分组并可重排；Compact/Comfortable；Reset columns；colour rules；Logo；Hotbar；列表排序；+N） | 部分 | 齿轮里开关列、改宽、排顺序，行距宽松 / 紧凑（面板 kit 列设置 + `density`）；另有 Logo 开关、汇总行开关、行样式；缺列分组、Reset columns、颜色规则、Hotbar、+N（窄时横向滚动） | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P31 | 搜索与过滤 | 过滤条（名称搜索；Asset class、Exchanges、Market type、Favourites only；窄时收进 Filters） | 部分 | 名称搜索框 + 资产类、交易所、市场类型三个筛选 chip（`watchlist-filters.ts`），窄时进 ⋮ 菜单；缺 Favourites only；资产类分法不同（无 TradFi / Predictions） | [#839] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P32 | Flags | 旗标（7 色、跟随品种出现在所有列表、可命名） | 没有 | 无 | [#703] | https://openmarket.xyz/learn/core/terminal/watchlist |
@@ -76,7 +76,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P35 | Add alert… | 从行建告警（打开告警表单；有告警的行显示铃铛与数量，触发时高亮） | 有 | 行菜单「添加告警…」，铃铛与条数，触发后行亮 3 秒（`WatchlistTable.tsx`） | — | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P36 | Import / Export（TradingView） | 导入导出（粘贴或拖入 .txt、预览、保留分组、列未匹配、超 250 拆分；导出 .txt 或 .csv） | 没有 | 无（`ListsDialog.tsx` 注明放第二版） | [#703] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P37 | 与图表同步 / Chart N / Open in Chart | 点行切图（点行或 Enter 切当前图；多图时 Chart N 标签；Open in Chart 选其他图） | 部分 | 与图表同一联动组时，点行、Enter、上下键在图上打开（`WatchlistTable.tsx` open）；没有 Chart N 标签与 Open in Chart（靠联动组决定开到哪张） | [#888] | https://openmarket.xyz/learn/core/terminal/watchlist |
-| P38 | 键盘快捷键 | 列表快捷键（Up/Down、Home/End、Enter、Space、Delete/Backspace、Alt+Enter、Alt+Up/Down、Menu/Shift+F10、Escape） | 部分 | 有 Up/Down、Home/End、Enter、Delete/Backspace、菜单键 / Shift+F10、Escape 清选择；缺 Space 收藏、Alt+Enter 旗标、Alt+Up/Down 重排、Escape 隐藏面板 | [#888] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| P38 | 键盘快捷键 | 列表快捷键（Up/Down、Home/End、Enter、Space、Delete/Backspace、Alt+Enter、Alt+Up/Down、Menu/Shift+F10、Escape） | 部分 | 有 Up/Down、Home/End、Enter、Delete/Backspace、菜单键 / Shift+F10、Escape 清选择；有 Alt+Up/Down 重排（#704）；缺 Space 收藏、Alt+Enter 旗标、Escape 隐藏面板 | [#888] | https://openmarket.xyz/learn/core/terminal/watchlist |
 | P39 | 延迟与锁定数据 | 数据延迟标识（CME 默认延迟 10m 标签；未接受条款显示锁；经济序列 30 分钟刷新） | 等后端 | 差 CME 与经济数据源；行情接口没有延迟 / 授权状态字段 | [#173] | https://openmarket.xyz/learn/core/terminal/watchlist |
 
 ### 1.3 News
@@ -210,7 +210,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C49 | Arrows（17） | 画线组 7/9（箭头标记与风格化箭头） | 部分 | 17 个里 7 个能画：箭头、箭头标记、上 / 下 / 左 / 右箭头标记（「标记」组）、旗帜标记（「标签 · 高亮」组）；Momentum、Flow、Emphasis、Whisper、Subtle、Divergence、Journey、Fork、3 Paths、Burj 10 个风格化箭头没有 | [#690] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C50 | Text, Notes and Labels（10） | 画线组 8/9（文本、便签、标注、价格标签、图片等） | 部分 | 10 个里 9 个能画：文本、便签、标注气泡、价格标签、价格便签、路标、评论、图片（「文本」组与「标签 · 高亮」组）；锚定文本 = 文本在编辑条「更多 › 锚定到窗格」；锚定便签没有（锚定只对文字、图钉、表格）；我们多出图钉、表格 | [#689] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C51 | Emoji（2） | 画线组 9/9（Emoji 与 Icon 标签） | 有 | 「图标与表情」组：图标、表情、贴图三个工具，都画引擎的 font-icon，差在选字形的那一页（#1041） | — | https://openmarket.xyz/learn/charting/drawing-tools |
-| C52 | 启用工具 / 锁定工具 | 选工具方式（组按钮、长按展开、super search；双击锁定直到 Esc、右键或换工具） | 部分 | 组按钮悬停展开、单击用上次的、双击常驻直到 Esc、Esc 取消都在（`ChartBody.tsx` GroupButton），选中后能在图上画；没有 Ctrl/Cmd+J super search 找工具 | [#697] | https://openmarket.xyz/learn/charting/drawing-tools ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
+| C52 | 启用工具 / 锁定工具 | 选工具方式（组按钮、长按展开、super search；双击锁定直到 Esc、右键或换工具） | 部分 | 组按钮悬停展开、单击用上次的、双击常驻直到 Esc、Esc 取消都在（`ChartBody.tsx` GroupButton），每个工具一个自己的图标，组按钮显示当前工具的图标（#721），选中后能在图上画；没有 Ctrl/Cmd+J super search 找工具 | [#697] | https://openmarket.xyz/learn/charting/drawing-tools ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
 | C53 | 编辑操作 | 画线编辑（Shift 吸附角度；方向键微移；多选；Ctrl+拖复制；全部可撤销） | 部分 | Shift 约束角度（`interact/shift.ts`）、多选（#693）、Ctrl+拖动克隆（`interact/drag.ts`）、撤销重做（#696）都有；方向键微移没有 | [#691] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C54 | Magnet | 磁吸（off / weak / strong；Ctrl/Cmd 临时反转；跨图与刷新保持） | 部分 | 绘图栏磁吸三档菜单（设置 › 绘图「磁吸」，每张图各存一份、随工作区存档，刷新后保持，跨图不同步）：十字线、绘图落点和拖锚点吸到开高低收；弱的范围可调（「磁吸范围」，只管绘图）；Ctrl/Cmd 临时反转，Shift 临时关 | [#156] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C55 | Favorites strip | 常用工具条（浮层点星加入；可拖动；侧栏开关；满了滚动；右键隐藏） | 有 | 工具菜单点星加入，收藏条浮在图上、拖手拖动并记住位置、右键菜单隐藏、绘图栏开关（`FavoritesToolbar.tsx`）；满了滚动待核对；绘图栏本身改大小、横竖放见 #912 | — | https://openmarket.xyz/learn/charting/drawing-tools |
@@ -794,7 +794,7 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | U07 | Liquidations 全市场矩形树图 | 强平树图（Total/Long/Short，1h–1w；现行没有） | 等后端 | 差全市场强平数据 | [#170] | https://www.kiyotaka.ai/user-guides/core/liquidations.md |
 | U08 | 旧图表界面元素 | 旧图表元素（Go To Date、Go To Latest、Screenshot 分享、延迟监测与时区、Tour、Release Notes、Chat、8 图；现行未写） | 部分 | 截图（下载 PNG，无分享链接）、回到最新（引擎按钮、Alt+Shift+→）、时区设置有；转到日期有（日期 + 时刻、自定义区间、Alt+G，另有图下方区间快捷键）；没有延迟监测、导览、更新说明、聊天；多图最多 16 格 | [#170] | https://docs.kiyotaka.ai/user-guides/core/chart |
 | U09 | 完整周期列表（5/15/30 秒、月、季、半年、年） | 完整周期（只有 iq.wiki；现行图表页说完整列表不在本页） | 部分 | 有 1 秒、1 月、3 月、1 年及分钟到周（`shared.ts` TIMEFRAMES）；没有 5/15/30 秒与半年 | [#170] | https://iq.wiki/wiki/openmarket ；https://openmarket.xyz/learn/charting |
-| U10 | Compare（多品种叠加对比） | 多品种对比（只有 findmymoat 提到） | 有 | 叠加品种：相同百分比坐标轴 / 新价格坐标轴，覆盖层菜单「叠加品种…」（`chart/compare.ts`；Shift+C 已改切蜡烛）；「新面板」置灰 | — | https://www.findmymoat.com/tools/openmarket |
+| U10 | Compare（多品种叠加对比） | 多品种对比（只有 findmymoat 提到） | 有 | 叠加品种：相同百分比坐标轴 / 新价格坐标轴 / 新面板（主图下新开副图），覆盖层菜单「叠加品种…」（`chart/compare.ts`；Shift+C 已改切蜡烛） | — | https://www.findmymoat.com/tools/openmarket |
 | U11 | Bar replay | K 线回放（任何来源都没找到） | 有 | 图表回放（照 TradingView 的 Bar Replay）：图表工具条的回放按钮、图上点起点、选日期、随机 K 线、播放 / 前进一根 / 速度 / 回放周期；只能回放模拟市场 | — | — |
 | U12 | Main 之外的图表设置页（坐标轴、十字线、水印、时区、会话分隔、倒计时等） | 其余图表设置页（主题页明说没覆盖） | 部分 | 价格轴、时间轴（时区）、倒计时、鼠标样式、十字线外观、水印（设置 › 画布）有；时段分隔线只有入口；没有市场时段、事件 | [#170] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | U13 | Telegram 告警投递 | Telegram 投递（只在首页营销文案） | 没有 | 见 A03，要后端 | [#170] | https://openmarket.xyz/ |
@@ -963,7 +963,6 @@ API 文档：
 [#699]: https://github.com/XartLab/KatanaConsole/issues/699
 [#701]: https://github.com/XartLab/KatanaConsole/issues/701
 [#703]: https://github.com/XartLab/KatanaConsole/issues/703
-[#704]: https://github.com/XartLab/KatanaConsole/issues/704
 [#706]: https://github.com/XartLab/KatanaConsole/issues/706
 [#726]: https://github.com/XartLab/KatanaConsole/issues/726
 [#733]: https://github.com/XartLab/KatanaConsole/issues/733

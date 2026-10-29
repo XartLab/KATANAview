@@ -17,6 +17,8 @@ export type PriceScaleOptions = {
   autoScale: boolean
   marginTop: number
   marginBottom: number
+  /** 自动缩放围绕这个价对称（ChartOptions.priceScale.centerOn）；不写、null 是照可见范围贴合。 */
+  centerOn?: number | null
 }
 
 const TINY = 1e-12
@@ -43,6 +45,7 @@ export class PriceScale {
   autoScale: boolean
   marginTop: number
   marginBottom: number
+  centerOn: number | null = null
   /**
    * 宿主给的价格写法（ChartOptions.priceFormatter）：常规与对数坐标下，刻度、十字线价格标签、现价标签都用它写；
    * null 按品种精度写。百分比与以 100 为基准是相对坐标，不用它。
@@ -62,6 +65,7 @@ export class PriceScale {
     this.autoScale = options.autoScale
     this.marginTop = options.marginTop
     this.marginBottom = options.marginBottom
+    this.centerOn = options.centerOn ?? null
   }
 
   setOptions(options: Partial<PriceScaleOptions>) {
@@ -74,6 +78,7 @@ export class PriceScale {
     if (options.autoScale !== undefined) this.autoScale = options.autoScale
     if (options.marginTop !== undefined) this.marginTop = options.marginTop
     if (options.marginBottom !== undefined) this.marginBottom = options.marginBottom
+    if (options.centerOn !== undefined) this.centerOn = options.centerOn
   }
 
   setHeight(height: number) {
@@ -114,6 +119,12 @@ export class PriceScale {
     let a = this.toT(Math.min(low, high))
     let b = this.toT(Math.max(low, high))
     if (!Number.isFinite(a) || !Number.isFinite(b)) return
+    // 围绕基准价对称：只在常规坐标下（对数、百分比的「正中」不是同一个意思）；上下取离基准价更远的那一边，边距照旧。
+    if (this.centerOn !== null && this.mode === 'normal' && Number.isFinite(this.centerOn)) {
+      const reach = Math.max(Math.abs(this.centerOn - a), Math.abs(b - this.centerOn))
+      a = this.centerOn - reach
+      b = this.centerOn + reach
+    }
     if (b - a < TINY) {
       const pad = this.mode === 'log' ? 0.005 : Math.abs(a) * 0.005 || 1
       a -= pad

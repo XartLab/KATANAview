@@ -193,16 +193,16 @@ export function placeValueLabels(
         color: readableOn(background),
       })
     }
-    for (const series of frame.series ?? []) {
-      if (series.label?.axis !== 'primary') continue
-      const background = withAlpha(series.label.background, 1)
-      labels.push({
-        y: series.price.yOf(series.label.price),
-        lines: [series.label.text],
-        background,
-        color: readableOn(background),
-      })
-    }
+  }
+  for (const series of frame.series ?? []) {
+    if (series.label?.axis !== 'primary' || (series.pane ?? 'main') !== pane.id) continue
+    const background = withAlpha(series.label.background, 1)
+    labels.push({
+      y: series.price.yOf(series.label.price),
+      lines: [series.label.text],
+      background,
+      color: readableOn(background),
+    })
   }
   if (pane.main && hasLabel(frame.options.lastPrice.label)) labels.push(lastPriceLabel(frame))
   else if (pane.main && frame.options.lastPrice.name) labels.push(lastNameLabel(frame))

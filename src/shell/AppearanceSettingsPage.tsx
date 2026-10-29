@@ -2,15 +2,20 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { LOCALES, LOCALE_NAMES, decodeLanguage } from '../i18n/locale'
-import { THEMES, isTheme } from '../styles/appearance'
+import { THEMES, isTheme, isUpDown } from '../styles/appearance'
 import { Segmented } from '../ui/Segmented'
 import { Toggle } from '../ui/Toggle'
 import type { SettingsPageProps } from './settings-types'
 
-// 「设置 › 外观」（#370、#371、#382）：主题、界面语言与减少透明度。TradingView 的网页版把 Light / Dark 开关放在左上角按钮的下拉菜单里
+// 「设置 › 外观」（#370、#371、#382、#456）：主题、涨跌颜色、界面语言与减少透明度。TradingView 的网页版把 Light / Dark 开关放在左上角按钮的下拉菜单里
 // （2026-10-17 读自 https://in.tradingview.com/support/solutions/43000478062 ）；OpenMarket 的界面里没有主题入口（2026-10-17 实测）。
 // 我们多一个「减少透明度」，所以和声音、时区一样是设置窗口的一页（原来是「菜单 › 外观」一个小对话框，内容与行为不变）。
 // 跟账户走，所有工作区和标签页共用；切换只换根节点上的 data-theme，不重排、不重建画布。设置项的 id 在 settings-pages.ts 的登记表里。
+const UPDOWN_OPTIONS = [
+  ['intl', '绿涨红跌'],
+  ['cn', '红涨绿跌'],
+] as const
+
 export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) {
   const { t } = useLingui()
   const appearance = useSelector(controller.store, (state) => state.prefs.appearance)
@@ -31,6 +36,25 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             options={THEMES}
             onValue={(theme) => {
               if (isTheme(theme)) controller.setAppearance({ theme })
+            }}
+          />
+        </div>
+      )}
+      {show('updown') && (
+        <div className="kc-appearance-row">
+          <div className="kc-appearance-text">
+            <span className="kc-appearance-title">涨跌颜色</span>
+            <span className="kc-appearance-hint">
+              绿涨红跌（默认）或红涨绿跌（A
+              股、东方财富、同花顺的习惯）。所有面板和图表一起换，逐笔成交与盘口里的主动买、买盘跟着涨的颜色走；错误提示的红不变。
+            </span>
+          </div>
+          <Segmented
+            label="涨跌颜色"
+            value={appearance.updown}
+            options={UPDOWN_OPTIONS}
+            onValue={(updown) => {
+              if (isUpDown(updown)) controller.setAppearance({ updown })
             }}
           />
         </div>
