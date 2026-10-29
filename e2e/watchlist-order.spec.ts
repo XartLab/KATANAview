@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { a11yProblems } from './a11y'
+import { openApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
 import { openPanel } from './support'
 
@@ -148,7 +149,7 @@ test.describe('完整界面', () => {
       if (localStorage.getItem('katana.console.prefs.v1') === null)
         localStorage.setItem('katana.console.prefs.v1', JSON.stringify({ watchlists }))
     }, lists())
-    await page.goto('/')
+    await openApp(page)
     // 默认工作区里自选是图表那一格后面的页签（#492 以账户为中心，首屏不显示它）：先点开。
     await showWatchlist(page)
     await expect(rows(page)).toHaveCount(4)
