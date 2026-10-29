@@ -5,6 +5,7 @@ import { useLegendBox } from './legend-box'
 import { useAlertLines } from './use-alert-lines'
 import { useGroupSync } from './use-group-sync'
 import { useLimitLines } from './use-limit-lines'
+import { usePrevCloseBase } from './use-prev-close-base'
 import { useReplayClock } from './use-replay-clock'
 import { useReplayLine } from './use-replay-line'
 import { useSettingsOnDoubleClick } from './use-settings-on-double-click'
@@ -21,6 +22,7 @@ export function useChartFeatures(env: ChartFeatureEnv) {
   useGroupSync(env)
   useLegendBox(env)
   useLimitLines(env)
+  usePrevCloseBase(env)
   useReplayClock(env)
   useReplayLine(env)
   useSettingsOnDoubleClick(env)

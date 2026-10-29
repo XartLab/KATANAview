@@ -277,3 +277,42 @@ describe('普通坐标的价格写法', () => {
     expect(scale.format(107272, 1)).toBe('107272.0')
   })
 })
+
+describe('价格轴：围绕基准价对称（centerOn）', () => {
+  it('可见范围偏在基准价一侧时，上下取离它更远的那边，基准价在轴正中', () => {
+    const scale = make({ centerOn: 100 })
+    scale.autoFit(98, 108, 100)
+    expect(scale.yOf(100)).toBeCloseTo(250)
+    // 最远的一边（108）落在上边距处，对称的 92 落在下边距处。
+    expect(scale.yOf(108)).toBeCloseTo(50)
+    expect(scale.yOf(92)).toBeCloseTo(450)
+  })
+
+  it('没给（null）时照可见范围贴合，跟加这个选项之前一样', () => {
+    const scale = make()
+    scale.autoFit(98, 108, 100)
+    expect(scale.yOf(108)).toBeCloseTo(50)
+    expect(scale.yOf(98)).toBeCloseTo(450)
+    expect(scale.yOf(100)).not.toBeCloseTo(250)
+  })
+
+  it('可见范围只有一个价、就在基准价上时也不除零', () => {
+    const scale = make({ centerOn: 100 })
+    scale.autoFit(100, 100, 100)
+    expect(Number.isFinite(scale.yOf(100))).toBe(true)
+    expect(scale.yOf(100)).toBeCloseTo(250)
+  })
+
+  it('只在常规坐标下对称；改选项后再贴合就生效，改回 null 又回到贴合', () => {
+    const log = make({ mode: 'log', centerOn: 100 })
+    log.autoFit(98, 108, 100)
+    expect(log.yOf(98)).toBeCloseTo(450)
+    const scale = make()
+    scale.setOptions({ centerOn: 100 })
+    scale.autoFit(98, 108, 100)
+    expect(scale.yOf(100)).toBeCloseTo(250)
+    scale.setOptions({ centerOn: null })
+    scale.autoFit(98, 108, 100)
+    expect(scale.yOf(98)).toBeCloseTo(450)
+  })
+})

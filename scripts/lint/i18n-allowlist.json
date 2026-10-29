@@ -216,6 +216,7 @@
   "src/panels/chart/trade-menu.ts",
   "src/panels/chart/trade-overlay.ts",
   "src/panels/chart/trade-qty.ts",
+  "src/panels/chart/use-prev-close-base.ts",
   "src/panels/chart/volume-24h.ts",
   "src/panels/dom/DomBody.tsx",
   "src/panels/dom/spec.tsx",
