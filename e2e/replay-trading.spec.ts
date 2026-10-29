@@ -117,6 +117,8 @@ test.describe('回放交易面板与下单面板', () => {
     await expect(ticket.getByRole('heading', { name: '还没有回放账户' })).toBeVisible()
     expect(await accountsOf(page)).toEqual([])
     await pane.getByRole('button', { name: '开始回放交易' }).click()
+    // 开账户经 Gateway 是异步的：等面板换成账户概览（用户看到开好了）再查台账，点完立刻查会早于账户落账。
+    await expect(pane.getByRole('button', { name: '概览', exact: true })).toBeVisible()
     const accounts = await accountsOf(page)
     expect(accounts).toHaveLength(1)
     expect(accounts[0]).toMatchObject({
@@ -616,7 +618,6 @@ test.describe('回放交易面板与下单面板', () => {
         return { scroll: setup.scrollWidth - setup.clientWidth, out: out.length }
       })
       expect(overflow).toEqual({ scroll: 0, out: 0 })
-      await page.locator('#pane').screenshot({ path: `.scratchpad/rt-narrow-${width}.png` })
     })
   }
 })

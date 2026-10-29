@@ -112,7 +112,7 @@ const fields: FieldSpec[] = [
       ['stacking', '只看加单'],
       ['pulling', '只看撤单'],
     ],
-    tip: '「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单，被成交吃掉的也算撤；「增减与成交」列只算撤单，右边写这一价的成交量。右边的成交量跟着「清空挂单增减」一起清，不随成交保留自清，也不随「清空成交」清',
+    tip: '「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单，被成交吃掉的也算撤；「增减与成交」列只算撤单，右边写这一价的成交量。右边的成交量跟着「清空挂单增减」一起清，不随成交保留自清，也不随「清空成交」「恢复轮廓」「重置轮廓」变',
   },
   { key: 'abbreviate', label: '数字缩写', tab: 'display', type: 'bool', default: true, tip: '大数写成 K / M / B' },
   {
@@ -170,6 +170,10 @@ const columns: ColumnSpec[] = [
   { id: 'volume', label: '成交量', width: 100, visible: false },
   { id: 'last', label: '最新成交', width: 100, visible: false },
   { id: 'changes', label: '挂单增减', width: 100, visible: false },
+  // 成交价在买一卖一里的位置（ATAS Smart DOM 的 Intraspread / Above ask / Below bid，#736）
+  { id: 'inside', label: '价差内', width: 100, visible: false },
+  { id: 'above', label: '穿卖一', width: 100, visible: false },
+  { id: 'below', label: '穿买一', width: 100, visible: false },
   { id: 'combined', label: '增减与成交', width: 140, visible: false },
 ]
 

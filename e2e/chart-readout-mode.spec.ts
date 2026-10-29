@@ -89,16 +89,18 @@ test('Enter 进入读数模式，← 按 k 次读到倒数第 k+1 根的开高�
     await page.keyboard.press('ArrowLeft')
     const bar = await expectReads(page, k + 1)
     // 数据窗口读的是同一根：日期时间、收盘、涨跌。
-    const rows = await page.evaluate(() =>
-      Object.fromEntries(
-        [...document.querySelectorAll('.kc-data-window .kc-dw-body > .kc-dw-rows .kc-dw-row')].map((row) => [
-          row.querySelector('dt')!.textContent!,
-          row.querySelector('dd')!.textContent!,
-        ]),
-      ),
-    )
-    expect(rows['收盘']).toBe(bar.close)
-    expect(rows['涨跌']).toBe(bar.change)
+    // 读出区是按键同步写的；数据窗口跟着图例读数按帧更新，晚一帧，所以等它。
+    const rows = () =>
+      page.evaluate(() =>
+        Object.fromEntries(
+          [...document.querySelectorAll('.kc-data-window .kc-dw-body > .kc-dw-rows .kc-dw-row')].map((row) => [
+            row.querySelector('dt')!.textContent!,
+            row.querySelector('dd')!.textContent!,
+          ]),
+        ),
+      )
+    await expect.poll(async () => (await rows())['收盘']).toBe(bar.close)
+    expect((await rows())['涨跌']).toBe(bar.change)
   }
   await page.keyboard.press('ArrowRight')
   await expectReads(page, 4)

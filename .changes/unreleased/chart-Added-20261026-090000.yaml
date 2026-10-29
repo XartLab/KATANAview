@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Dynamic Levels Channel indicator.** A new order-flow indicator for the main chart: for every bar it takes the footprint of the previous 40 bars (adjustable), finds the point of control and the 70% value area, and draws VAH and VAL as lines with a shaded channel between them, plus a cyan POC line. The point of control can be chosen by volume, by the largest positive delta, the largest negative delta or the largest absolute delta. Alerts and signal arrows are not included yet."
+time: 2026-10-26T09:00:00Z

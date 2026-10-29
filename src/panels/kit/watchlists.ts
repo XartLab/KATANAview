@@ -4,17 +4,23 @@ import type { ActionResult } from './types'
 // 自选列表（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：跟账户走，所有工作区共用一份（#39 决定 2）；
 // 面板只记自己显示哪个列表。每个账户最多 50 个列表、每个列表最多 250 个品种（OpenMarket 的上限）；
 // 最后一个列表删不掉，所以账户里总有一个。排序按列表各自记住（照 OpenMarket），列的 id 由自选面板定，这里只存。
-// 条目是带类型的对象：第二版的分区是另一种条目，存档格式不用改（#39 决定 1）。
+// 条目是带类型的对象：分组（#468）是另一种条目，存档格式不用改（#39 决定 1）。
+// 分组照 TradingView 自选的「添加板块」（section，2026-10-26 读自其帮助文章 Mastering the TradingView watchlists）：
+// 一个分组就是列表里的一条标题行，它下面到下一条标题行之前的品种都属于它；第一条标题行之前的品种不属于任何分组。
+// 新加的品种照它落在列表最底下（也就是最后一个分组里），拖进别的分组整理。折叠也存在分组上，跟着列表走。
 // 列表的任何修改都是一个 WatchlistAction：界面经 PanelHost、Agent 经 window.katana，都走控制器的同一个入口。
 
 export const MAX_WATCHLISTS = 50
 export const MAX_WATCHLIST_SYMBOLS = 250
 export const MAX_WATCHLIST_NAME = 64
+/** 每个列表最多几个分组（我们定的：TradingView 没写上限，50 个已经比一屏多得多）。 */
+export const MAX_WATCHLIST_SECTIONS = 50
 /** 品种代码的长度上限，跟面板换品种的校验一样。 */
 /** 列表里一项品种（`代码@交易所`）的最长字数。 */
 export const MAX_REF = 32
 
-export type WatchlistItem = { type: 'symbol'; ref: string }
+export type WatchlistSection = { type: 'section'; id: string; name: string; collapsed: boolean }
+export type WatchlistItem = { type: 'symbol'; ref: string } | WatchlistSection
 export type WatchlistSort = { column: string; descending: boolean }
 
 /**
@@ -51,7 +57,7 @@ export type WatchlistAction =
   | { type: 'create'; name?: string }
   | { type: 'rename'; list: string; name: string }
   | { type: 'duplicate'; list: string }
-  /** 清空：品种都去掉（第二版的分区留着，照 OpenMarket）。 */
+  /** 清空：品种都去掉（分组留着，照 OpenMarket）。 */
   | { type: 'clear'; list: string }
   | { type: 'delete'; list: string }
   | { type: 'add'; list: string; symbols: string[] }
@@ -59,6 +65,17 @@ export type WatchlistAction =
   | { type: 'move'; from: string; to: string; symbols: string[] }
   /** null：不排序，按加进来的顺序。 */
   | { type: 'sort'; list: string; sort: WatchlistSort | null }
+  /** 加分组：before 给了就插在这个品种上面（右键某一行「在上面加分组」），没给放在列表最底下。结果带新分组的 id。 */
+  | { type: 'addSection'; list: string; name?: string; before?: string }
+  | { type: 'renameSection'; list: string; section: string; name: string }
+  /** 删分组：withSymbols 为 true 时连它下面的品种一起删（TradingView 的删法）；否则只删标题行，品种归到上一个分组。 */
+  | { type: 'removeSection'; list: string; section: string; withSymbols?: boolean }
+  | { type: 'collapseSection'; list: string; section: string; collapsed: boolean }
+  /**
+   * 拖动品种：挪进 section 这个分组（null 是不属于任何分组的那一段，在列表最上面），插在 before 这个品种前面；
+   * before 不给或不在那个分组里就放在分组末尾。几个品种按列表里原来的先后一起挪。
+   */
+  | { type: 'place'; list: string; symbols: string[]; section: string | null; before?: string }
   /** 收藏 / 取消收藏一个列表。 */
   | { type: 'favorite'; list: string; on: boolean }
   /** 给品种打旗（color 是 null 时摘旗）：先从所有旗标列表里摘掉，再加进这种颜色的列表（没有就建）。 */
@@ -74,6 +91,19 @@ export const resolveWatchlist = (lists: readonly Watchlist[], id: unknown): Watc
 export const watchlistSymbols = (list: Watchlist): string[] =>
   list.items.flatMap((item) => (item.type === 'symbol' ? [item.ref] : []))
 
+export const watchlistSections = (list: Watchlist): WatchlistSection[] =>
+  list.items.filter((item): item is WatchlistSection => item.type === 'section')
+
+/** 列表按分组切开：第一段是不属于任何分组的品种（section 为 null，可能是空的），后面每个分组一段。 */
+export type WatchlistGroup = { section: WatchlistSection | null; refs: string[] }
+export function watchlistGroups(list: Watchlist): WatchlistGroup[] {
+  const groups: WatchlistGroup[] = [{ section: null, refs: [] }]
+  for (const item of list.items) {
+    if (item.type === 'section') groups.push({ section: item, refs: [] })
+    else groups[groups.length - 1].refs.push(item.ref)
+  }
+  return groups
+}
 /** 品种打着哪种旗；没打是 null。 */
 export const flagOf = (lists: readonly Watchlist[], ref: string): FlagColor | null =>
   lists.find((list) => list.flag && watchlistSymbols(list).includes(ref))?.flag ?? null
@@ -101,8 +131,21 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
     )
       continue
     const refs = new Set<string>()
+    const sections = new Set<string>()
     const items: WatchlistItem[] = []
-    for (const item of Array.isArray(entry.items) ? (entry.items as Partial<WatchlistItem>[]) : []) {
+    for (const item of Array.isArray(entry.items) ? (entry.items as Record<string, unknown>[]) : []) {
+      if (item?.type === 'section') {
+        if (
+          !isText(item.id, 64) ||
+          sections.has(item.id) ||
+          !isText(item.name, MAX_WATCHLIST_NAME) ||
+          sections.size >= MAX_WATCHLIST_SECTIONS
+        )
+          continue
+        sections.add(item.id)
+        items.push({ type: 'section', id: item.id, name: item.name.trim(), collapsed: item.collapsed === true })
+        continue
+      }
       if (
         item?.type !== 'symbol' ||
         !isText(item.ref, MAX_REF) ||
@@ -139,13 +182,52 @@ const fail = (message: string): ActionResult => ({ ok: false, message })
 
 export type WatchlistOutcome = { lists: Watchlist[]; result: ActionResult }
 
-/** 没给名字的新列表叫「列表 N」，N 取没用过的最小数。 */
-function nextName(lists: readonly Watchlist[]): string {
-  const names = new Set(lists.map((list) => list.name))
-  let n = lists.length + 1
-  while (names.has(`列表 ${n}`)) n += 1
-  return `列表 ${n}`
+/** 没给名字的新列表叫「列表 N」、新分组叫「分组 N」，N 从个数加一起取没用过的最小数。 */
+function nextName(names: readonly string[], prefix: string): string {
+  const taken = new Set(names)
+  let n = names.length + 1
+  while (taken.has(`${prefix} ${n}`)) n += 1
+  return `${prefix} ${n}`
 }
+
+function checkName(raw: string): string | ActionResult {
+  const name = raw.trim()
+  if (!name) return fail('名字不能为空')
+  if (name.length > MAX_WATCHLIST_NAME) return fail(`名字最多 ${MAX_WATCHLIST_NAME} 字`)
+  return name
+}
+
+/** 拖动：把 symbols 挪进 section，插在 before 前面（不在那个分组里就放末尾）。没有要挪的或位置没变时返回原条目。 */
+function placeSymbols(
+  items: readonly WatchlistItem[],
+  symbols: readonly string[],
+  section: string | null,
+  before: string | undefined,
+): WatchlistItem[] {
+  const moving = new Set(symbols)
+  // 锚点自己也在拖的品种里（放回自己上半、多选放进选区里）：往后找第一个不拖的品种当锚点，遇到标题行就是放分组末尾，
+  // 不然整批会被挪到分组末尾，原地放下也会打乱顺序。
+  if (before !== undefined && moving.has(before)) {
+    const from = items.findIndex((item) => item.type === 'symbol' && item.ref === before)
+    const next = items.slice(from + 1).find((item) => item.type === 'section' || !moving.has(item.ref))
+    before = next?.type === 'symbol' ? next.ref : undefined
+  }
+  const picked = items.filter((item) => item.type === 'symbol' && moving.has(item.ref))
+  const rest = items.filter((item) => item.type !== 'symbol' || !moving.has(item.ref))
+  // 目标分组在剩下的条目里从哪到哪：起点是标题行后面（null 是最前面），终点是下一条标题行。
+  const start = section === null ? 0 : rest.findIndex((item) => item.type === 'section' && item.id === section) + 1
+  let end = rest.findIndex((item, index) => index >= start && item.type === 'section')
+  if (end < 0) end = rest.length
+  const anchor =
+    before === undefined
+      ? -1
+      : rest.findIndex((item, index) => index >= start && index < end && item.type === 'symbol' && item.ref === before)
+  const at = anchor < 0 ? end : anchor
+  return [...rest.slice(0, at), ...picked, ...rest.slice(at)]
+}
+
+const sameItems = (a: readonly WatchlistItem[], b: readonly WatchlistItem[]) =>
+  a.length === b.length && a.every((item, index) => item === b[index])
 
 function cleanSymbols(symbols: readonly string[]): string[] | string {
   const out: string[] = []
@@ -204,7 +286,12 @@ export function applyWatchlistAction(
   switch (action.type) {
     case 'create': {
       if (lists.length >= MAX_WATCHLISTS) return same(fail(`最多 ${MAX_WATCHLISTS} 个列表`))
-      const name = action.name?.trim() || nextName(lists)
+      const name =
+        action.name?.trim() ||
+        nextName(
+          lists.map((list) => list.name),
+          '列表',
+        )
       if (name.length > MAX_WATCHLIST_NAME) return same(fail(`名字最多 ${MAX_WATCHLIST_NAME} 字`))
       const id = newId()
       return { lists: [...lists, { id, name, items: [], sort: null }], result: ok(`已新建「${name}」`, id) }
@@ -212,10 +299,9 @@ export function applyWatchlistAction(
     case 'rename': {
       const list = find(action.list)
       if (!list) return same(fail('列表不存在'))
-      const name = action.name.trim()
-      if (!name) return same(fail('名字不能为空'))
       if (list.flag) return same(fail('旗标列表的名字跟着颜色，不能改'))
-      if (name.length > MAX_WATCHLIST_NAME) return same(fail(`名字最多 ${MAX_WATCHLIST_NAME} 字`))
+      const name = checkName(action.name)
+      if (typeof name !== 'string') return same(name)
       return name === list.name ? same(ok()) : replace(list.id, { ...list, name })
     }
     case 'duplicate': {
@@ -311,6 +397,64 @@ export function applyWatchlistAction(
           ? list.sort === null
           : list.sort?.column === sort.column && list.sort.descending === sort.descending
       return unchanged ? same(ok()) : replace(list.id, { ...list, sort })
+    }
+    case 'addSection': {
+      const list = find(action.list)
+      if (!list) return same(fail('列表不存在'))
+      const sections = watchlistSections(list)
+      if (sections.length >= MAX_WATCHLIST_SECTIONS) return same(fail(`一个列表最多 ${MAX_WATCHLIST_SECTIONS} 个分组`))
+      const name =
+        action.name === undefined || !action.name.trim()
+          ? nextName(
+              sections.map((section) => section.name),
+              '分组',
+            )
+          : checkName(action.name)
+      if (typeof name !== 'string') return same(name)
+      let id = newId()
+      while (sections.some((section) => section.id === id)) id = newId()
+      const header: WatchlistSection = { type: 'section', id, name, collapsed: false }
+      const at =
+        action.before === undefined
+          ? -1
+          : list.items.findIndex((item) => item.type === 'symbol' && item.ref === action.before)
+      if (action.before !== undefined && at < 0) return same(fail('品种不在列表里'))
+      const items = at < 0 ? [...list.items, header] : [...list.items.slice(0, at), header, ...list.items.slice(at)]
+      return replace(list.id, { ...list, items }, ok(`已加分组「${name}」`, id))
+    }
+    case 'renameSection':
+    case 'removeSection':
+    case 'collapseSection': {
+      const list = find(action.list)
+      if (!list) return same(fail('列表不存在'))
+      const index = list.items.findIndex((item) => item.type === 'section' && item.id === action.section)
+      if (index < 0) return same(fail('分组不存在'))
+      const section = list.items[index] as WatchlistSection
+      const swap = (next: WatchlistSection) =>
+        replace(list.id, { ...list, items: list.items.map((item, at) => (at === index ? next : item)) })
+      if (action.type === 'renameSection') {
+        const name = checkName(action.name)
+        if (typeof name !== 'string') return same(name)
+        return name === section.name ? same(ok()) : swap({ ...section, name })
+      }
+      if (action.type === 'collapseSection')
+        return section.collapsed === action.collapsed ? same(ok()) : swap({ ...section, collapsed: action.collapsed })
+      let end = list.items.findIndex((item, at) => at > index && item.type === 'section')
+      if (end < 0) end = list.items.length
+      const items = action.withSymbols
+        ? [...list.items.slice(0, index), ...list.items.slice(end)]
+        : list.items.filter((_, at) => at !== index)
+      return replace(list.id, { ...list, items })
+    }
+    case 'place': {
+      const list = find(action.list)
+      if (!list) return same(fail('列表不存在'))
+      if (action.section !== null && !watchlistSections(list).some((section) => section.id === action.section))
+        return same(fail('分组不存在'))
+      const symbols = cleanSymbols(action.symbols)
+      if (typeof symbols === 'string') return same(fail(symbols))
+      const items = placeSymbols(list.items, symbols, action.section, action.before)
+      return sameItems(items, list.items) ? same(ok()) : replace(list.id, { ...list, items })
     }
     case 'favorite': {
       const list = find(action.list)

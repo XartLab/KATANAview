@@ -5,9 +5,10 @@ import { Menu } from '@base-ui/react/menu'
 import { Maximize2, Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
-import type { PanelInstance } from '../panels/kit/types'
+import type { PanelInstance, Settings } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
 import { CatalogItems } from '../panels/CatalogItems'
+import { AgentMark } from '../ui/AgentMark'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
@@ -46,18 +47,20 @@ function focusTabAfter(from: HTMLElement, next: number) {
 
 export type PaneFrameActions = {
   onFocus: () => void
-  onChoose: (kind: PanelKind) => void
+  onChoose: (kind: PanelKind, settings?: Settings) => void
   onSelectTab: (index: number) => void
   onCloseTab: (index: number) => void
   onMaximize: () => void
   onClose: () => void
   onRename: (name: string) => void
-  onReplace: (kind: PanelKind) => void
+  onReplace: (kind: PanelKind, settings?: Settings) => void
   onClone: () => void
   onMove: (direction: 'left' | 'right') => void
   onOpen: (newWindow: boolean) => void
   onCloseOthers: () => void
   onCloseAll: () => void
+  /** 人点「标为已核对」：当前面板上的「Agent · 未核对」（#712）。 */
+  onVerify: () => void
 }
 
 export function PaneFrame({
@@ -145,6 +148,9 @@ export function PaneFrame({
           {widget && <h2 className={toolbar && !widget.title ? 'kc-visually-hidden' : 'kc-pane-title'}>{title}</h2>}
           {toolbar}
           {trial && <TrialMark />}
+          {widget?.origin && widget.verified === false && (
+            <AgentMark agent={widget.origin.agent} at={widget.origin.at} what="panel" onVerify={actions.onVerify} />
+          )}
           <div className="kc-pane-actions">
             <IconButton label={maximized ? '还原' : '最大化'} onClick={actions.onMaximize} disabled={!canMaximize}>
               {maximized ? <Minimize2 /> : <Maximize2 />}

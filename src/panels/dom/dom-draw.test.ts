@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { DOM_COLUMN_IDS, drawDom, layoutDomColumns, rampColor, type DomPalette } from './dom-draw'
+import { DOM_COLUMN_IDS, LAST_MARK_WIDTH, drawDom, layoutDomColumns, rampColor, type DomPalette } from './dom-draw'
 import type { DomRow } from './dom-model'
 
 /** 记下画了什么的假画布：只记矩形和文字。 */
@@ -57,6 +57,9 @@ const row = (index: number, patch: Partial<DomRow>): DomRow => ({
   last: null,
   change: null,
   combined: null,
+  inside: null,
+  above: null,
+  below: null,
   best: false,
   ...patch,
 })
@@ -232,5 +235,13 @@ describe('DOM 画法', () => {
   it('色阶插值', () => {
     expect(rampColor(['#000000', '#ffffff'], 0.5)).toBe('rgba(128, 128, 128, 1)')
     expect(rampColor(['#000000', '#ff0000', '#ffffff'], 0.25, 0.8)).toBe('rgba(128, 0, 0, 0.8)')
+  })
+
+  it('价格列：最新成交那一档左边画一条按买卖着色的竖条，别的行没有（#738）', () => {
+    const { g, rects } = recorder()
+    const price = layoutDomColumns([{ id: 'price', visible: true, width: 100 }], 100)
+    drawDom(g, [row(2, { last: { amount: 1, side: 'sell' } }), row(1, {})], price, { ...base, width: 100 })
+    const marks = rects.filter((rect) => rect.x === 1 && rect.w === LAST_MARK_WIDTH)
+    expect(marks).toEqual([{ x: 1, y: 1, w: LAST_MARK_WIDTH, h: 18, fill: palette.sells, alpha: 1 }])
   })
 })

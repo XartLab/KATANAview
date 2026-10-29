@@ -60,6 +60,56 @@ async function columnSpans(page: Page) {
   return { changes: await span('changes'), volume: await span('volume'), combined: await span('combined') }
 }
 
+/**
+ * 数「增减与成交」列左、右半格里画了多少个墨点像素（跟底色差得远的）：文字断言只证明调了 fillText，这里证明画布上真有东西。
+ * 截图按 CSS 像素出，和列头的 CSS 坐标对齐；买一上下横穿所有列的线不算。
+ */
+async function combinedInk(page: Page, span: { left: number; right: number }) {
+  const rows = page.locator('.kc-dom-rows')
+  const png = (await rows.screenshot({ scale: 'css' })).toString('base64')
+  return page.evaluate(
+    async ({ data, span }) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+      const g = canvas.getContext('2d')!
+      g.drawImage(bitmap, 0, 0)
+      const { data: pixels, width, height } = g.getImageData(0, 0, bitmap.width, bitmap.height)
+      const tally = new Map<number, number>()
+      for (let i = 0; i < pixels.length; i += 4) {
+        const key = (pixels[i]! << 16) | (pixels[i + 1]! << 8) | pixels[i + 2]!
+        tally.set(key, (tally.get(key) ?? 0) + 1)
+      }
+      const common = [...tally].reduce((a, b) => (b[1] > a[1] ? b : a))[0]
+      const back = [(common >> 16) & 255, (common >> 8) & 255, common & 255]
+      const far = (x: number, y: number) => {
+        const i = (y * width + x) * 4
+        return (
+          Math.abs(pixels[i]! - back[0]!) + Math.abs(pixels[i + 1]! - back[1]!) + Math.abs(pixels[i + 2]! - back[2]!) >
+          60
+        )
+      }
+      const lines = new Set<number>()
+      for (let y = 0; y < height; y += 1) {
+        let count = 0
+        for (let x = 0; x < width; x += 1) if (far(x, y)) count += 1
+        if (count > width * 0.8) lines.add(y)
+      }
+      const mid = (span.left + span.right) / 2
+      let left = 0
+      let right = 0
+      for (let y = 0; y < height; y += 1)
+        if (!lines.has(y))
+          for (let x = Math.ceil(span.left) + 3; x < Math.min(width, Math.floor(span.right) - 3); x += 1)
+            if (far(x, y)) {
+              if (x < mid) left += 1
+              else right += 1
+            }
+      return { left, right }
+    },
+    { data: png, span },
+  )
+}
+
 test('增减与成交列：成交量跟成交量列对得上，被吃掉的不算撤，清空后归零', async ({ page }) => {
   await openPanel(page, {
     kind: 'dom',
@@ -123,6 +173,10 @@ test('增减与成交列：成交量跟成交量列对得上，被吃掉的不�
       right.value + left.error + changes.error + right.error,
     )
   }
+  // 画布上真画出来了：左半格（挂单增减）和右半格（成交量）都有墨点。
+  const drawn = await combinedInk(page, spans.combined)
+  expect(drawn.left, JSON.stringify(drawn)).toBeGreaterThan(0)
+  expect(drawn.right, JSON.stringify(drawn)).toBeGreaterThan(0)
   // 清空挂单增减（Ctrl/Cmd+Shift+R）也清这一列。
   await page.locator('.kc-dom').focus()
   await page.keyboard.press('ControlOrMeta+Shift+KeyR')
@@ -131,6 +185,8 @@ test('增减与成交列：成交量跟成交量列对得上，被吃掉的不�
     rows.filter((row) => row.left !== undefined || row.right !== undefined),
     JSON.stringify(rows),
   ).toEqual([])
+  // 画布上这一列也空了。
+  expect(await combinedInk(page, spans.combined)).toEqual({ left: 0, right: 0 })
   // 成交量列不归它清。
   expect(rows.some((row) => row.volume !== undefined && row.volume !== '-')).toBe(true)
 })

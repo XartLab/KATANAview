@@ -18,6 +18,9 @@ import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type F
 /** 行高（CSS 像素）。 */
 export const ROW_HEIGHT = 20
 
+/** 价格列里最新成交标记（左边竖条）的宽（CSS 像素）。 */
+export const LAST_MARK_WIDTH = 3
+
 export type DomColumnId =
   | 'bids'
   | 'buys'
@@ -29,6 +32,9 @@ export type DomColumnId =
   | 'last'
   | 'changes'
   | 'combined'
+  | 'inside'
+  | 'above'
+  | 'below'
 export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
   'bids',
   'buys',
@@ -40,6 +46,9 @@ export const DOM_COLUMN_IDS: readonly DomColumnId[] = [
   'last',
   'changes',
   'combined',
+  'inside',
+  'above',
+  'below',
 ]
 
 /** 成交列（主动买、主动卖、成交量）画什么：直方加数字、只画直方、只写数字（ATAS 直方轮廓的 histogram / numbers）。 */
@@ -271,7 +280,31 @@ export function drawDom(
             )
           break
         }
+        case 'inside':
+        case 'above':
+        case 'below': {
+          // 只写数字：穿卖一按主动买的颜色、穿买一按主动卖的颜色，价差内用正文色。
+          const value = row[column.id]
+          if (value !== null)
+            barredText(
+              g,
+              formatAmount(value, flowFormat),
+              x + span / 2,
+              mid,
+              'center',
+              column.id === 'above' ? palette.buys : column.id === 'below' ? palette.sells : palette.text,
+              font,
+              below,
+              null,
+            )
+          break
+        }
         case 'price':
+          // 最新成交那一档：左边一条按买卖着色的竖条（ATAS 价格列的最新成交标记，[KB-cols]）。
+          if (row.last) {
+            g.fillStyle = row.last.side === 'buy' ? palette.buys : palette.sells
+            g.fillRect(x + 1, y + 1, LAST_MARK_WIDTH, rowHeight - 2)
+          }
           text(
             g,
             row.price.toFixed(decimals),

@@ -97,6 +97,9 @@ const row = (index: number, patch: Partial<DomRow>): DomRow => ({
   last: null,
   change: null,
   combined: null,
+  inside: null,
+  above: null,
+  below: null,
   best: false,
   ...patch,
 })

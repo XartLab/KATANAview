@@ -104,7 +104,7 @@ xvfb-run -a pnpm desktop:smoke        # 没有显示器的机器用 xvfb；有�
 
 `scripts/smoke.mjs` 验证：界面显示「已连接本机服务」、来源是 `katana://app`；外壳里的真服务没有 token 回 401、Host 不对与 Origin 不对回 403；界面里的 Worker 换票据、带 Origin `katana://app` 连上 WebSocket 收到 `hello`，同一张票据第二次用被拒（#324）；再开一个实例会退出；
 杀掉服务进程后界面显示「本机服务已断开」、外壳弹出重启提示（有 ImageMagick 的 `import` 时截全屏）；选「重启本机服务」后界面重新连上、端口与 token 都是新的；
-正常退出时服务一起走，外壳被强杀时服务也不留下。截图写在 `.scratchpad/desktop-smoke/`。它不进 CI（要 Electron 二进制和显示）。
+正常退出时服务一起走，外壳被强杀时服务也不留下。截图默认写在系统临时目录的 `katana-desktop-smoke/`（`--out <目录>` 可改）。它不进 CI（要 Electron 二进制和显示）。
 不打包也能跑：`pnpm --filter @katanaview/desktop build:main && pnpm --filter @katanaview/desktop smoke --unpackaged`（要先有 `dist/web` 才看得到界面，没有就先 `pnpm desktop:build`）。
 
 CI 里跑的：服务的单测与「起真服务进程从外面打请求」的测试（`packages/service/src/standalone.test.ts`）、外壳的单测（监管、路径解析、窗口策略）、

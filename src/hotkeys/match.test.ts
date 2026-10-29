@@ -17,6 +17,24 @@ const event = (init: Partial<KeyEventLike>): KeyEventLike => ({
 const letter = (value: string, init: Partial<KeyEventLike> = {}) =>
   event({ key: value, code: `Key${value.toUpperCase()}`, ...init })
 
+describe('问 Agent（#786）：macOS 是 ⌘I，别处是 Ctrl+I', () => {
+  it('Mac 上 ⌘I 才算，Ctrl+I 不算；别处反过来', () => {
+    expect(matchHotkey(letter('i', { metaKey: true }), ['panel'], 'mac')).toBe('agent.ask')
+    expect(matchHotkey(letter('i', { ctrlKey: true }), ['panel'], 'mac')).toBeNull()
+    for (const platform of ['windows', 'linux'] as const) {
+      expect(matchHotkey(letter('i', { ctrlKey: true }), ['panel'], platform)).toBe('agent.ask')
+      expect(matchHotkey(letter('i', { metaKey: true }), ['panel'], platform)).toBeNull()
+    }
+  })
+
+  it('范围是 panel：只查图表或表格的范围时不认它', () => {
+    expect(matchHotkey(letter('i', { ctrlKey: true }), ['chart'], 'linux')).toBeNull()
+    expect(matchHotkey(letter('i', { ctrlKey: true }), ['chart', 'panel'], 'linux')).toBe('agent.ask')
+    expect(hotkeyText('agent.ask', 'mac')).toBe('⌘ I')
+    expect(hotkeyText('agent.ask', 'linux')).toBe('Ctrl+I')
+  })
+})
+
 describe('Mod：macOS 是 ⌘，别处是 Ctrl', () => {
   it('截图 Mod+Shift+S：Mac 上按 ⌘⇧S 才算，Ctrl+Shift+S 不算', () => {
     expect(matchHotkey(letter('S', { metaKey: true, shiftKey: true }), ['chart'], 'mac')).toBe('chart.screenshot')

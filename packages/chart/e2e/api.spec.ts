@@ -749,3 +749,19 @@ test('十字线停着不动、倒计时关着：「离现在多久」也每秒�
   expect(result.before).toBe('5 分钟前')
   expect(result.after).toBe('15 分钟前')
 })
+
+test('第一帧画完就停：刻度一出现就到位，之后不再预约逐帧重画（不为它白画 180ms 的淡入）', async ({ page }) => {
+  const requested = await page.evaluate(async () => {
+    // 挂图、喂数据、画完三帧之后，静止的图不该再有任何帧请求（脉冲、倒计时、动量都关着）。
+    let count = 0
+    const original = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (callback) => {
+      count++
+      return original(callback)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    window.requestAnimationFrame = original
+    return count
+  })
+  expect(requested).toBe(0)
+})

@@ -19,7 +19,7 @@ ESM only, with type declarations. Zod 3 is a regular dependency.
 
 | Import | What it holds |
 | --- | --- |
-| `@katanaview/market` | The venue and instrument catalog, symbol queries and ranking, interval buckets, resampling and the frame types shared by data sources. |
+| `@katanaview/market` | The venue and instrument catalog, symbol queries and ranking, trading rules and sessions, market status (`marketStatusOf`: open, auction, lunch break, after-hours, closed), interval buckets, resampling and the frame types shared by data sources. |
 | `@katanaview/market/wire` | The wire protocol between an application and a local market-data service: Zod message schemas, the link and the remote datafeed client, the channel server that serves a data source, an in-memory transport and the service clock. Types, validation and pure functions only: no Node, no DOM. |
 | `@katanaview/market/sim` | A simulated market (paths, order books, trades, liquidations, volume at price). **For development and tests only**: the application never mixes it into a production build, and it is not market data. |
 
