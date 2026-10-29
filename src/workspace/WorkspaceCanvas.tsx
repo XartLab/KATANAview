@@ -24,6 +24,8 @@ import {
 } from './model'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
+import { CloseConfirmDialog } from './CloseConfirmDialog'
+import { useCloseConfirm } from './use-close-confirm'
 import { clampSplitRatio, horizontalNeighbour, snapSplitRatio, type SplitNode } from './split-tree'
 import type { ConsoleController } from './store'
 
@@ -284,6 +286,8 @@ export function WorkspaceCanvas({
   openDialog: (dialog: ShellDialog) => void
 }) {
   const pointerDrag = useRef<PointerDrag | null>(null)
+  // 关改过的面板先问一声（#750）；关闭其他、关闭所有只问一次。
+  const closing = useCloseConfirm(controller)
   const suppressClick = useRef(false)
   const [dropTarget, setDropTarget] = useState<{ paneId: string; side: DockSide } | null>(null)
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < NARROW_WIDTH)
@@ -334,12 +338,23 @@ export function WorkspaceCanvas({
       onFocus: () => controller.focusPane(workspace.id, id),
       onChoose: (kind, settings) => controller.addWidget(workspace.id, id, kind, settings),
       onSelectTab: (index) => controller.selectWidgetTab(workspace.id, id, index),
-      onCloseTab: (index) => controller.closeWidgetTab(workspace.id, id, index),
+      onCloseTab: (index, focusAfter) =>
+        closing.request(
+          'panels',
+          pane.widgets.slice(index, index + 1),
+          () => controller.closeWidgetTab(workspace.id, id, index),
+          focusAfter,
+        ),
       onMaximize: () => controller.maximizePane(workspace.id, id),
-      onClose: () =>
+      onClose: (focusAfter) =>
         pane.widgets.length > 1
-          ? controller.closeWidgetTab(workspace.id, id, pane.activeWidgetIndex)
-          : controller.closePane(workspace.id, id),
+          ? closing.request(
+              'panels',
+              pane.widgets.slice(pane.activeWidgetIndex, pane.activeWidgetIndex + 1),
+              () => controller.closeWidgetTab(workspace.id, id, pane.activeWidgetIndex),
+              focusAfter,
+            )
+          : closing.request('panels', pane.widgets, () => controller.closePane(workspace.id, id)),
       onRename: (name) => {
         if (widget) controller.panelAction(widget.id, { type: 'rename', title: name })
       },
@@ -350,8 +365,18 @@ export function WorkspaceCanvas({
         const nextId = `ws-${crypto.randomUUID()}`
         if (controller.copyWidgetToWorkspace(workspace.id, id, nextId)) onOpenWorkspace(nextId, newWindow)
       },
-      onCloseOthers: () => controller.closeOtherPanes(workspace.id, id),
-      onCloseAll: () => controller.closeAllPanes(workspace.id, id),
+      onCloseOthers: () =>
+        closing.request(
+          'panels',
+          layout.panes.filter((item) => item.id !== id).flatMap((item) => item.widgets),
+          () => controller.closeOtherPanes(workspace.id, id),
+        ),
+      onCloseAll: () =>
+        closing.request(
+          'panels',
+          layout.panes.flatMap((item) => item.widgets),
+          () => controller.closeAllPanes(workspace.id, id),
+        ),
       onVerify: () => {
         if (widget) controller.verifyAgentWork(widget.id)
       },
@@ -527,6 +552,7 @@ export function WorkspaceCanvas({
           />
         )}
       </div>
+      <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
     </main>
   )
 }
