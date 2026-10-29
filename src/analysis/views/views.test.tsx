@@ -79,6 +79,20 @@ describe('分析组件的画法', () => {
     expect(renderToStaticMarkup(<TableView columns={columns} rows={[]} />)).toContain('class="is-empty"')
   })
 
+  it('列声明了 channel 的格子是按钮，读屏名说写哪个通道；没给 pick 时照常是字（#444）', () => {
+    const columns = [
+      { key: 'name', label: 'Name', format: 'text' as const },
+      { key: 'theme', label: 'Theme', format: 'text' as const, channel: 'sector' as const },
+    ]
+    const rows = [{ name: 'A', theme: 'Robots' }, { name: 'B' }]
+    const pick = { onPick: () => {}, label: (channel: string, value: string) => `${channel} ${value}` }
+    const html = renderToStaticMarkup(<TableView columns={columns} rows={rows} pick={pick} />)
+    expect(html).toContain('<button type="button" class="kc-an-cell-link" aria-label="sector Robots">Robots</button>')
+    // 没有值的格子不是按钮。
+    expect(html.match(/kc-an-cell-link/g)).toHaveLength(1)
+    expect(renderToStaticMarkup(<TableView columns={columns} rows={rows} />)).not.toContain('kc-an-cell-link')
+  })
+
   it('取不到时读数与表格写原因，不写「—」（#442）', () => {
     const reason = unavailable('上游超时，60 秒后重试')
     const readout = renderToStaticMarkup(<ReadoutView label="涨停数" value={formatValue(reason, 'number')} />)

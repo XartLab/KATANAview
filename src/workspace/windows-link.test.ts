@@ -144,3 +144,78 @@ describe('联动组跨窗口', () => {
     expect(got).toEqual([])
   })
 })
+
+// 板块、交易日两个通道（#444、决策记录 0030 第 5 条）：分析组件的这两个设置改了，同组的分析组件跟着改。
+describe('联动组的板块与交易日', () => {
+  const settingOf = (window: TestWindow, id: string, key: string) =>
+    window.controller.store.state.workspace.workspaces
+      .flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets))
+      .find((widget) => widget.id === id)!.config.settings[key]
+
+  async function boards() {
+    const env = createWindowsEnv()
+    const w1 = env.openWindow()
+    const first = w1.controller.store.state.workspace.activeWorkspaceId
+    await w1.controller.claimWorkspace(first)
+    const board = (pane: string, group: 'A' | 'B' | null) => {
+      const id = w1.controller.addWidget(first, pane, 'analysis')!
+      w1.controller.panelAction(id, { type: 'group', group })
+      return id
+    }
+    return { env, w1, first, board }
+  }
+
+  it('同一窗口：一个改板块，同组的另一个跟着改；不同组的不跟', async () => {
+    const { w1, board } = await boards()
+    const a = board('p1', 'A')
+    const b = board('p1', 'A')
+    const other = board('p1', 'B')
+    expect(w1.controller.panelAction(a, { type: 'set', key: 'sector', value: '机器人' })).toEqual({ ok: true })
+    expect(settingOf(w1, b, 'sector')).toBe('机器人')
+    expect(settingOf(w1, other, 'sector')).toBeUndefined()
+    w1.controller.panelAction(b, { type: 'set', key: 'tradeDate', value: '2026-09-30' })
+    expect(settingOf(w1, a, 'tradeDate')).toBe('2026-09-30')
+  })
+
+  it('板块、交易日跟周期一样不进撤销：撤销别的设置不把后来同步来的板块换掉，同组不分叉', async () => {
+    const { w1, board } = await boards()
+    const a = board('p1', 'A')
+    const b = board('p1', 'A')
+    w1.controller.panelAction(a, { type: 'set', key: 'count', value: 400 })
+    w1.controller.panelAction(b, { type: 'set', key: 'sector', value: '机器人' })
+    expect(settingOf(w1, a, 'sector')).toBe('机器人')
+    expect(w1.controller.panelAction(a, { type: 'undo' })).toEqual({ ok: true })
+    expect(settingOf(w1, a, 'count')).toBeUndefined()
+    expect(settingOf(w1, a, 'sector')).toBe('机器人')
+    expect(settingOf(w1, b, 'sector')).toBe('机器人')
+  })
+
+  it('两个通道默认开着；关掉工作区的「组内同步：板块」就不跟，交易日照跟', async () => {
+    const { w1, first, board } = await boards()
+    const a = board('p1', 'A')
+    const b = board('p1', 'A')
+    w1.controller.setSync(first, 'sector', false)
+    w1.controller.panelAction(a, { type: 'set', key: 'sector', value: '机器人' })
+    expect(settingOf(w1, b, 'sector')).toBeUndefined()
+    w1.controller.panelAction(a, { type: 'set', key: 'tradeDate', value: '2026-09-30' })
+    expect(settingOf(w1, b, 'tradeDate')).toBe('2026-09-30')
+  })
+
+  it('跨窗口：经桥消息，另一边同组的分析组件也跟', async () => {
+    const { env, w1, board } = await boards()
+    const a = board('p1', 'A')
+    w1.controller.createWorkspace('ws-2')
+    await env.flush()
+    const w2 = env.openWindow()
+    await w2.controller.claimWorkspace('ws-2')
+    const b = w2.controller.addWidget('ws-2', 'p1', 'analysis')!
+    w2.controller.panelAction(b, { type: 'group', group: 'A' })
+    await env.flush()
+    w1.controller.panelAction(a, { type: 'set', key: 'sector', value: '机器人' })
+    expect(settingOf(w2, b, 'sector')).toBe('机器人')
+    // 另一边关了板块同步：不收。
+    w2.controller.setSync('ws-2', 'sector', false)
+    w1.controller.panelAction(a, { type: 'set', key: 'sector', value: '算力' })
+    expect(settingOf(w2, b, 'sector')).toBe('机器人')
+  })
+})

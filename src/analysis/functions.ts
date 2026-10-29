@@ -31,12 +31,16 @@ import { checkSteps } from './transform-steps'
 // - 参数用 A2UI 的动态类型：可以写字面量、数据路径（{ path: '/symbol' }）或别的函数调用。计算函数的输入都是可选的：
 //   上游取数的函数还没到时传进来的是 undefined，A2UI 会拿解析后的参数再校验一遍，必填的会报错。
 
+/** 联动组的通道（#444）：品种是面板实例上的，同组所有面板都跟；板块、交易日是带同步的设置，同组的分析组件跟。 */
+export const LINK_CHANNELS = ['symbol', 'sector', 'tradeDate'] as const
+export type LinkChannel = (typeof LINK_CHANNELS)[number]
+
 /** 平台函数从宿主拿的东西：品种由哪个数据源供数、联动。面板把它接到连接与联动组上，测试接 sim 包的纯函数模拟市场。 */
 export type AnalysisEnv = {
   /** 品种现在由哪个数据源供数；没连接是 null。 */
   source: (symbol: string) => DataSource | null
-  /** 联动：同组的面板换到这个品种。只在用户点了之后调（requiresUserActivation）。 */
-  link: (symbol: string) => void
+  /** 联动：把联动组的一个通道（品种、板块、交易日）写成这个值。只在用户点了之后调（requiresUserActivation）。 */
+  link: (channel: LinkChannel, value: string) => void
   /** 现在由哪个连接提供这个数据集（#442）；没有是 null。 */
   dataset: (id: string) => DatasetProvider | null
   /** 取数的函数把上游原样给的值记下来，给工具的「原数」一栏（raw-log.ts，决策记录 0037，#660）；不给就不记。 */
@@ -388,7 +392,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       name: 'query',
       returnType: 'object',
       description:
-        '按数据集取一张表（本机服务登记的，如 cn.limitUp 涨停池），给 Table 的 rows 用：带字段说明 fields、数据描述的时刻 asOf、拿得到的时刻 availableAt、实际来源 source 和行 rows。params 照数据集的参数写（如 { "date": "2026-10-22" }），不写是默认的。定时刷新的数据集按它声明的秒数重取。单位是 % 的列换成小数（3.66% 是 0.0366）。',
+        '按数据集取一张表（本机服务登记的，如 cn.limitUp 涨停池），给 Table 的 rows 用：带字段说明 fields、数据描述的时刻 asOf、拿得到的时刻 availableAt、实际来源 source 和行 rows。params 照数据集的参数写（如 { "date": "2026-10-22" }，或绑面板的交易日 { "date": { "path": "/tradeDate" } }），不写或 null 是默认的。定时刷新的数据集按它声明的秒数重取。单位是 % 的列换成小数（3.66% 是 0.0366）。',
       schema: z.object({ dataset: DynamicStringSchema, params: DynamicValueSchema.optional() }),
     },
     (args, _context, abort) => {
@@ -396,9 +400,12 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const dataset = text(args.dataset)
       const found = dataset ? env.dataset(dataset) : null
       const provider = found && withCalendarWindow(dataset, found, displayZone, Date.now)
-      const params = (
-        typeof args.params === 'object' && args.params !== null && !Array.isArray(args.params) ? args.params : {}
-      ) as Record<string, unknown>
+      // 值是 null 的参数当没写：交易日绑 /tradeDate，没选时是 null，数据集按它的默认（最近一个交易日）取。
+      const params = Object.fromEntries(
+        Object.entries(
+          typeof args.params === 'object' && args.params !== null && !Array.isArray(args.params) ? args.params : {},
+        ).filter(([, value]) => value !== null),
+      )
       if (!provider) {
         if (dataset) {
           const reason = unavailable(`没有连接提供数据集 ${dataset}`)
@@ -552,14 +559,21 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
     {
       name: 'link',
       returnType: 'void',
-      description: '让同一联动组的面板换到这个品种（按钮、表格行的动作用）。',
-      schema: z.object({ symbol: DynamicStringSchema }),
+      description:
+        '让同一联动组换到这个品种、板块或交易日（按钮、表格行的动作用）：symbol 换品种，sector 换板块，tradeDate 换交易日（YYYY-MM-DD）；给几个换几个。',
+      schema: z.object({
+        symbol: DynamicStringSchema.optional(),
+        sector: DynamicStringSchema.optional(),
+        tradeDate: DynamicStringSchema.optional(),
+      }),
       allowedCallers: 'rendererOnly',
       requiresUserActivation: true,
     },
     (args) => {
-      const symbol = text(args.symbol)
-      if (symbol) env.link(symbol)
+      for (const channel of LINK_CHANNELS) {
+        const value = text(args[channel])
+        if (value) env.link(channel, value)
+      }
     },
   )
 

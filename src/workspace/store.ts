@@ -737,9 +737,10 @@ export function createConsoleController(
       history: Object.fromEntries(Object.entries(current.history).filter(([id]) => alive.has(id))),
     }))
   })
-  const intervalKeys = (kind: PanelKind) =>
+  // 带同步通道的设置（周期、板块、交易日）不进单个面板的撤销：撤销只换回这一个面板，同组别的面板不跟，会分叉。
+  const syncedKeys = (kind: PanelKind) =>
     specFor(kind)
-      .fields.filter((field) => field.sync === 'interval')
+      .fields.filter((field) => field.sync !== undefined)
       .map((field) => field.key)
 
   /** 把记下的那一部分换回这个面板（画图走 drawings 动作，开着同步时同品种的图一起换，全局同步也告诉别的窗口）。 */
@@ -773,7 +774,7 @@ export function createConsoleController(
     }
     const before = findWidget(store.state.workspace, widgetId)?.widget
     const result = applyPanelAction(widgetId, action)
-    const recorded = before && result.ok ? entryFor(action, before, intervalKeys(before.kind)) : null
+    const recorded = before && result.ok ? entryFor(action, before, syncedKeys(before.kind)) : null
     const after = recorded && findWidget(store.state.workspace, widgetId)?.widget
     if (recorded && after && differs(recorded.entry, after))
       setHistory(widgetId, record(histories.get(widgetId) ?? EMPTY_HISTORY, recorded.entry, recorded.key, Date.now()))
@@ -802,9 +803,9 @@ export function createConsoleController(
       case 'set': {
         const next = setSetting(spec, widget.config, action.key, action.value)
         if (typeof next === 'string') return fail(next)
-        const field = spec.fields.find((item) => item.key === action.key)
-        const syncPeers =
-          field?.sync === 'interval' && found.workspace.sync.interval ? groupPeers(store.state.workspace, widgetId) : []
+        const channel = spec.fields.find((item) => item.key === action.key)?.sync
+        const synced = channel !== undefined && found.workspace.sync[channel]
+        const syncPeers = synced ? groupPeers(store.state.workspace, widgetId) : []
         update((current) => {
           let state = updateWidget(current, widgetId, (item) => ({ ...item, config: next }))
           for (const peer of syncPeers) {
@@ -814,8 +815,8 @@ export function createConsoleController(
           }
           return state
         })
-        // 同一联动组在别的窗口里的同类面板也跟着换周期（要两边的工作区都开了「同步周期」）。
-        if (field?.sync === 'interval' && found.workspace.sync.interval && widget.group !== null)
+        // 同一联动组在别的窗口里的同类面板也跟着换（要两边的工作区都开了这个通道的同步）。
+        if (synced && widget.group !== null)
           broadcast(found.workspace.id, {
             type: 'interval',
             group: widget.group,
@@ -1072,9 +1073,10 @@ export function createConsoleController(
       return
     }
     const spec = specFor(message.kind)
-    if (spec.fields.find((field) => field.key === message.key)?.sync !== 'interval') return
+    const channel = spec.fields.find((field) => field.key === message.key)?.sync
+    if (channel === undefined) return
     const targets = mine
-      .filter((workspace) => workspace.sync.interval)
+      .filter((workspace) => workspace.sync[channel])
       .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
       .filter((widget) => widget.group === message.group && widget.kind === message.kind)
     update((current) => {

@@ -213,7 +213,13 @@ const panels: PanelInit[] = [
       ]
     : []),
 ]
-const SYNC_OFF: Record<SyncFlag, boolean> = { interval: false, crosshair: false, time: false }
+const SYNC_OFF: Record<SyncFlag, boolean> = {
+  interval: false,
+  sector: false,
+  tradeDate: false,
+  crosshair: false,
+  time: false,
+}
 // 画图跟同步方式（#694）：并排的图放进一个小工作区，存画图、换同步方式走应用的 writeDrawings / setDrawingSync，
 // 每张图读自己那一份（跟应用的控制器一样）。
 const drawingLayout = emptyLayout()
@@ -883,6 +889,12 @@ function Harness({ init }: { init: PanelInit }) {
         message,
       )
     }
+    // 带同步通道的设置（周期、板块、交易日）：跟应用的控制器一样，同组同种类的另一个面板跟着改，要这个通道的开关开着。
+    const channel = action.type === 'set' ? spec.fields.find((field) => field.key === action.key)?.sync : undefined
+    if (channel && syncStore.state[channel] && init.group !== null)
+      for (const other of panels)
+        if (other.id !== init.id && other.group === init.group && other.kind === init.kind)
+          appliers.get(other.id)?.(action)
     // 清除筛选这类「这一页恢复默认」：跟应用的控制器一样走 kit 的 resetTab。
     if (action.type === 'resetTab')
       setState((current) => {

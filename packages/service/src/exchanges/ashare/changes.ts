@@ -24,7 +24,7 @@
 // 这里只取出价格、涨跌幅（比例 × 100 换成 %），成交量类再取成交量与成交额；不明的数不猜，原文放在 detail 里。
 // 上游只给 HHMMSS，没有日期：当作最近一个已开盘（09:15 起）的交易日的，这条规则待核对（周末、开盘前上游回的是哪天还没实测）。
 
-import { isTradingDay } from '@katanaview/market'
+import { isTradingDay, previousTradingDay } from '@katanaview/market'
 import {
   CN_CHANGE_TYPES,
   CN_CHANGES,
@@ -36,7 +36,7 @@ import {
 } from '@katanaview/market/wire'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
-import { closeOf, EASTMONEY_TOPIC_URL, previousTradingDay, sealTime, stockRef } from './pools.ts'
+import { closeOf, EASTMONEY_TOPIC_URL, sealTime, stockRef } from './pools.ts'
 
 /** 东方财富网页里写死的公开令牌（同 pools.ts），不是账户凭据。 */
 const EM_PUSH_TOKEN = '7eea3edcaed734bea9cbfc24409ed989'
@@ -100,7 +100,7 @@ export function sessionDate(at: number): string {
   const today = beijingDate(at)
   const local = new Date(at + BEIJING)
   if (isTradingDay(today, 'cn') && local.getUTCHours() * 60 + local.getUTCMinutes() >= SESSION_OPEN) return today
-  return previousTradingDay(today)
+  return previousTradingDay(today, 'cn')
 }
 
 /** 一页的响应 → 上游说的总数 tc 与这一页的行。rc 不是 0、形状不对、类型码没请求过都抛 UpstreamError。 */

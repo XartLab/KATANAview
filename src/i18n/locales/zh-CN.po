@@ -1059,6 +1059,14 @@ msgstr "交易所"
 msgid "交易所止损单"
 msgstr "交易所止损单"
 
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "交易日"
+msgstr "交易日"
+
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "交易日回到最近一个"
+msgstr "交易日回到最近一个"
+
 #: src/panels/chart/symbol-info.ts
 msgid "交易时段"
 msgstr "交易时段"
@@ -1354,6 +1362,7 @@ msgid "全市场行情没取到"
 msgstr "全市场行情没取到"
 
 #: src/analysis/economic-calendar.ts
+#: src/panels/analysis/SectorTool.tsx
 msgid "全部"
 msgstr "全部"
 
@@ -1490,6 +1499,10 @@ msgstr "最近 {count} 笔，最新的在前：{list}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
 msgstr "最近下单 {lastText}"
+
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "最近交易日"
+msgstr "最近交易日"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
@@ -3956,6 +3969,10 @@ msgstr "极微"
 msgid "板块"
 msgstr "板块"
 
+#: src/panels/analysis/SectorTool.tsx
+msgid "板块：在表里点一个题材换，同组的分析组件一起换"
+msgstr "板块：在表里点一个题材换，同组的分析组件一起换"
+
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、周期、设置和面板，回车执行。"
 msgstr "查画图工具、指标、命令、周期、设置和面板，回车执行。"
@@ -4597,6 +4614,10 @@ msgstr "清除"
 msgid "清除：{0}"
 msgstr "清除：{0}"
 
+#: src/panels/analysis/SectorTool.tsx
+msgid "清除板块"
+msgstr "清除板块"
+
 #: src/panels/ticker-tape/spec.tsx
 msgid "滚动"
 msgstr "滚动"
@@ -5145,6 +5166,10 @@ msgstr "置于顶层"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "翻转"
 msgstr "翻转"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "联动板块"
+msgstr "联动板块"
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "股票热力图"

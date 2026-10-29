@@ -15,6 +15,8 @@ import type { MenuEntry, PanelContext, SyncFlag, ToolSpec } from './types'
 
 const SYNC_FLAGS: readonly (readonly [SyncFlag, string])[] = [
   ['interval', '周期'],
+  ['sector', '板块'],
+  ['tradeDate', '交易日'],
   ['crosshair', '十字线'],
   ['time', '时间'],
 ]

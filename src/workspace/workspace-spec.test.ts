@@ -45,6 +45,11 @@ describe('工作区规格', () => {
     expect(parseWorkspaceSpec(DESK)).toEqual({ ok: true, spec: DESK })
   })
 
+  it('同步开关认联动组的全部通道，板块与交易日也在内（#444）', () => {
+    const spec = { ...DESK, sync: { sector: false, tradeDate: true } }
+    expect(parseWorkspaceSpec(spec)).toEqual({ ok: true, spec })
+  })
+
   it('不对的每一处都列出来，带位置', () => {
     const parsed = parseWorkspaceSpec({
       name: '',

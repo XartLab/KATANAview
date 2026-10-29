@@ -5,7 +5,7 @@ import { CN_POOLS, WireError, type ServiceClock } from '@katanaview/market/wire'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { UpstreamError } from '../http.ts'
 import { ashareAdapter, ashareInfo } from './index.ts'
-import { parsePool, previousTradingDay, sealTime, stockRef } from './pools.ts'
+import { parsePool, sealTime, stockRef, tradeDate } from './pools.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 /** 2026-10-22（周四）北京时间 20:00。 */
@@ -99,13 +99,20 @@ describe('解析', () => {
     }
   })
 
+  it('不写日子取最近一个有数据的交易日：周末、节假日落到上一个交易日，交易日 09:25 前也是上一个；写了的照核对', () => {
+    expect(tradeDate(undefined, utc('2026-10-24T04:00:00'))).toBe('2026-10-23')
+    expect(tradeDate(undefined, utc('2026-10-07T04:00:00'))).toBe('2026-09-30')
+    expect(tradeDate(undefined, utc('2026-10-22T01:00:00'))).toBe('2026-10-21')
+    expect(tradeDate(undefined, utc('2026-10-22T01:30:00'))).toBe('2026-10-22')
+    expect(() => tradeDate('2026-10-24', utc('2026-10-24T04:00:00'))).toThrow('不是交易日')
+  })
+
   it('跌停池的连续跌停与开板次数；昨日涨停的封板时刻落在上一个交易日（国庆后第一天落到节前）', () => {
     const down = parsePool('cn.limitDown', '2026-10-22', {
       rc: 0,
       data: { qdate: 20261022, pool: [{ ...ZT_ROW, c: '000004', days: 2, oc: 1, lbt: 140_501 }] },
     })
     expect(down.kind === 'rows' && down.rows[0]).toMatchObject({ symbol: '000004@szse', streak: 2, opens: 1 })
-    expect(previousTradingDay('2026-10-08')).toBe('2026-09-30')
     const prev = parsePool('cn.prevLimitUp', '2026-10-08', {
       rc: 0,
       data: { qdate: 20261008, pool: [{ ...ZT_ROW, c: '920992', ylbc: 1, yfbt: 145_701 }] },
@@ -215,9 +222,11 @@ describe('连接器', () => {
     expect(reason?.text).toContain('20260918')
   })
 
-  it('周末、还没到的日子、当天 09:25 之前：不发请求，直接说原因', async () => {
+  it('写了周末、还没到的日子、当天 09:25 之前：不发请求，直接说原因', async () => {
     const early = stubbed({ rc: 0, data: { qdate: 20261022, pool: [] } }, utc('2026-10-22T01:20:00'))
-    expect((await reasonOf(early.source.query!('cn.limitUp', {}, signal))).reason?.code).toBe('not_ready')
+    expect((await reasonOf(early.source.query!('cn.limitUp', { date: '2026-10-22' }, signal))).reason?.code).toBe(
+      'not_ready',
+    )
     expect((await reasonOf(early.source.query!('cn.limitUp', { date: '2026-10-23' }, signal))).reason?.code).toBe(
       'not_ready',
     )

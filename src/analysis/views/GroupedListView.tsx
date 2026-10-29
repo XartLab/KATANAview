@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 import { groupTitle, type RowGroup } from '../groups'
-import { columnScale, type TableColumn, type TableRow } from '../table-rows'
+import { columnScale, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 import { TableHeadView } from './TableHeadView'
 import { TableRowView } from './TableRowView'
 
@@ -26,6 +26,7 @@ export function GroupedListView({
   reason,
   onRow,
   rowLabel,
+  pick,
 }: {
   columns: readonly TableColumn[]
   groups: readonly RowGroup[]
@@ -36,6 +37,8 @@ export function GroupedListView({
   reason?: string | null
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
+  /** 列声明了 channel 的格子点了写通道。 */
+  pick?: CellPick
 }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   if (columns.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
@@ -89,7 +92,15 @@ export function GroupedListView({
               </tr>
               {open &&
                 group.rows.map((row, i) => (
-                  <TableRowView key={i} columns={columns} row={row} scales={scales} onRow={onRow} rowLabel={rowLabel} />
+                  <TableRowView
+                    key={i}
+                    columns={columns}
+                    row={row}
+                    scales={scales}
+                    onRow={onRow}
+                    rowLabel={rowLabel}
+                    pick={pick}
+                  />
                 ))}
               {open && group.muted.length > 0 && mutedLabel && (
                 <tr className="kc-an-subgroup">
@@ -108,6 +119,7 @@ export function GroupedListView({
                     muted
                     onRow={onRow}
                     rowLabel={rowLabel}
+                    pick={pick}
                   />
                 ))}
             </tbody>

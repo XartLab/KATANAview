@@ -2,8 +2,10 @@
 import { MAX_DEFINITION_CHARS } from '../../analysis/definition'
 import { activeTool, BUILT_IN_TOOLS, isMyToolId } from '../../analysis/tools'
 import { groupTool, symbolTool } from '../kit/common-tools'
-import type { PanelSpec } from '../kit/types'
+import type { PanelContext, PanelSpec } from '../kit/types'
 import { AnalysisBody } from './AnalysisBody'
+import { SectorTool } from './SectorTool'
+import { TradeDateTool } from './TradeDateTool'
 import { AnalysisListPicker } from './AnalysisListPicker'
 import { AnalysisToolPicker, toolEntries } from './AnalysisToolPicker'
 import { INTERVALS } from './intervals'
@@ -13,6 +15,10 @@ import { MyToolDialog } from './MyToolDialog'
 // 数都由平台函数按联动组的品种、自选列表、周期与根数现算；点表里一行，同一联动组的面板换到那个品种。
 // 工具是内置的一份，或对话里 Agent 交、人点了「放到工作区」的那份（定义存在 definition 设置里，跟着工作区存），
 // 或「我的工具」（#445：从内置工具复制出来改了参数的，存在个人偏好里，设置里只记它的 id）。
+
+/** 工具的定义里有没有用到数据模型的这一项（/sector、/tradeDate）：用到了工具条上才有它的选择。 */
+const binds = (key: string) => (ctx: PanelContext) =>
+  activeTool(ctx.settings.tool, ctx.settings.definition).keys.has(key)
 
 export const analysisSpec: PanelSpec = {
   kind: 'analysis',
@@ -63,6 +69,10 @@ export const analysisSpec: PanelSpec = {
     { key: 'params', label: '工具参数', tab: 'view', type: 'text', default: '', maxLength: 4000 },
     // 自选列表的选择在工具条上（工具按自选算时才出现），设置页里不列。
     { key: 'list', label: '自选列表', tab: 'view', type: 'text', default: '', maxLength: 64 },
+    // 联动组的两个通道（#444、决策记录 0030 第 5 条）：同组的分析组件一起换，受工作区的「组内同步：板块 / 交易日」管。
+    // 宿主写进数据模型的 /sector、/tradeDate；空串是没选（板块不筛，交易日按数据集默认的最近一个交易日）。工具条上改，设置页里不列。
+    { key: 'sector', label: '板块', tab: 'view', type: 'text', default: '', maxLength: 64, sync: 'sector' },
+    { key: 'tradeDate', label: '交易日', tab: 'view', type: 'text', default: '', maxLength: 10, sync: 'tradeDate' },
   ],
   tools: [
     groupTool,
@@ -83,6 +93,34 @@ export const analysisSpec: PanelSpec = {
       keep: true,
       render: (ctx) => <AnalysisListPicker ctx={ctx} />,
       menu: () => ({ type: 'item', label: '自选列表：放宽面板后在工具条上选', disabled: true, onSelect: () => {} }),
+    },
+    {
+      id: 'tradeDate',
+      label: '交易日',
+      side: 'left',
+      keep: true,
+      available: binds('tradeDate'),
+      render: (ctx) => <TradeDateTool ctx={ctx} />,
+      menu: (ctx) => ({
+        type: 'item',
+        label: '交易日回到最近一个',
+        disabled: !ctx.settings.tradeDate,
+        onSelect: () => ctx.dispatch({ type: 'set', key: 'tradeDate', value: '' }),
+      }),
+    },
+    {
+      id: 'sector',
+      label: '板块',
+      side: 'left',
+      keep: true,
+      available: binds('sector'),
+      render: (ctx) => <SectorTool ctx={ctx} />,
+      menu: (ctx) => ({
+        type: 'item',
+        label: '清除板块',
+        disabled: !ctx.settings.sector,
+        onSelect: () => ctx.dispatch({ type: 'set', key: 'sector', value: '' }),
+      }),
     },
   ],
   Body: AnalysisBody,

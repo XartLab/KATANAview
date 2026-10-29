@@ -237,6 +237,23 @@ describe('控制台状态', () => {
     expect(decodeWorkspaceState(storage.data.get(WORKSPACE_STORAGE_KEY)!)!.workspaces[0].replay).toBeUndefined()
   })
 
+  it('同步开关：每个通道都要写、都是布尔；少一项、不是布尔的整份不收（存档格式变了直接换）', () => {
+    const { storage, controller, workspaceId } = setup()
+    controller.addWidget(workspaceId, 'p1', 'chart')
+    const raw = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
+    expect(decodeWorkspaceState(JSON.stringify(raw))!.workspaces[0].sync).toEqual({
+      interval: false,
+      sector: true,
+      tradeDate: true,
+      crosshair: false,
+      time: false,
+    })
+    delete raw.workspaces[0].sync.tradeDate
+    expect(decodeWorkspaceState(JSON.stringify(raw))).toBeNull()
+    raw.workspaces[0].sync = []
+    expect(decodeWorkspaceState(JSON.stringify(raw))).toBeNull()
+  })
+
   it('联动组：同组面板共用品种，加入组时继承组内品种', () => {
     const { controller, workspaceId } = setup()
     const a = controller.addWidget(workspaceId, 'p1', 'chart')!

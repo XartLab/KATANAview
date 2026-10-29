@@ -88,6 +88,14 @@ export function isTradingDay(date: string, calendar?: string): boolean {
   return !closed?.includes(date)
 }
 
+/** 上一个交易日（'YYYY-MM-DD'），按 calendar 的休市日历。 */
+export function previousTradingDay(date: string, calendar?: string): string {
+  let at = Date.parse(`${date}T00:00:00Z`)
+  do at -= DAY
+  while (!isTradingDay(new Date(at).toISOString().slice(0, 10), calendar))
+  return new Date(at).toISOString().slice(0, 10)
+}
+
 /** 从 from 到 to（都含）一共几个交易日。 */
 function tradingDaysBetween(from: string, to: string, calendar?: string): number {
   let count = 0

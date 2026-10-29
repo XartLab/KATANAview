@@ -28,6 +28,16 @@ export type TableColumn = {
   unitKey?: string
   /** 这一格跟这一行的哪个字段比：大于它按涨色、小于它按跌色，相等或缺一个不上色（如公布值比预期）。 */
   toneVs?: string
+  /** 点这一格把它的值写进联动组的哪个通道（#444）：题材列写板块。只用在文字与徽标列上。 */
+  channel?: CellChannel
+}
+/** 一格能写的联动通道：品种走行的 link，这里是板块与交易日。 */
+export const CELL_CHANNELS = ['sector', 'tradeDate'] as const
+export type CellChannel = (typeof CELL_CHANNELS)[number]
+/** 点了一格：通道与那一格的值。 */
+export type CellPick = {
+  onPick: (channel: CellChannel, value: string) => void
+  label: (channel: CellChannel, value: string) => string
 }
 export type TableOrder = { sortBy?: string; descending?: boolean; absolute?: boolean; limit?: number }
 

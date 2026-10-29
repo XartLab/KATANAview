@@ -46,7 +46,7 @@ function manualClock() {
   }
 }
 
-function simEnv(clock: SimClock, link: (symbol: string) => void = () => {}): AnalysisEnv {
+function simEnv(clock: SimClock, link: AnalysisEnv['link'] = () => {}): AnalysisEnv {
   const feed = createSimFeed(clock)
   const source = {
     id: 'sim',
@@ -206,7 +206,14 @@ describe('计算与联动', () => {
     expect(linkFn.requiresUserActivation).toBe(true)
     expect(linkFn.allowedCallers).toBe('rendererOnly')
     run(linkFn, { symbol: SIM1.ref })
-    expect(link).toHaveBeenCalledWith(SIM1.ref)
+    expect(link).toHaveBeenCalledWith('symbol', SIM1.ref)
+    // 板块、交易日走各自的通道；给几个写几个，空的不写。
+    link.mockClear()
+    run(linkFn, { sector: '机器人', tradeDate: '2026-09-30', symbol: '' })
+    expect(link.mock.calls).toEqual([
+      ['sector', '机器人'],
+      ['tradeDate', '2026-09-30'],
+    ])
   })
 })
 
@@ -256,6 +263,13 @@ describe('query：按数据集取表（#442）', () => {
     expect(result.rows).toHaveLength(2)
     expect(result.rows[0].changePercent).toBeCloseTo((table.rows[0].changePercent as number) / 100, 12)
     expect(result.rows[0].symbol).toBe(table.rows[0].symbol)
+  })
+
+  it('null 的参数当没写：没选交易日（/tradeDate 是 null）时按数据集默认取；空串照传', async () => {
+    const { calls, fns } = provider(() => new Promise<DatasetTable>(() => {}))
+    run(byName(fns, 'query'), { dataset: spec.id, params: { date: null, count: 1 } })
+    await settle()
+    expect(calls[0].params).toEqual({ count: 1 })
   })
 
   it('参数变了：A2UI 中止旧的一次、拿新参数再调，旧请求的信号跟着中止', async () => {
@@ -403,7 +417,11 @@ describe('query：按数据集取表（#442）', () => {
 
   it('停住的 field 当参数传给别的函数：在参数这一层拆成里面的值，不是对象', () => {
     const linked: string[] = []
-    const fns = createFunctions({ source: () => null, link: (symbol) => linked.push(symbol), dataset: () => null })
+    const fns = createFunctions({
+      source: () => null,
+      link: (_channel, value) => linked.push(value),
+      dataset: () => null,
+    })
     const stale = { at: NOW, reason: '上游格式变了' }
     const held = run<unknown>(byName(fns, 'field'), { table: { rows: [{ code: 'BTC' }], stale }, column: 'code' })
     expect(held).toEqual({ stale, value: 'BTC' })

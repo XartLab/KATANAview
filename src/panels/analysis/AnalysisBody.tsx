@@ -12,8 +12,9 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+import { TRADE_DATE } from './trade-date'
 
-// 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、自选列表、周期与根数现算。
+// 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、板块、交易日、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
 // 工具要的数据没有时停在空态，不画样本数据（决策记录 0005）：要品种或自选列表的看有没有行情连接，
 // 取数据集的（query）看有没有连接提供那个数据集（#442），缺哪个写哪个。
@@ -61,8 +62,13 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const env = useMemo<AnalysisEnv>(
     () => ({
       source: (symbol) => sourceFor(symbol, connections),
-      link: (symbol) => {
-        dispatch.current({ type: 'symbol', symbol })
+      // 品种是面板实例上的；板块、交易日是带同步的设置（spec.tsx），都走 dispatch：照常存档、进 Agent 日志；跟周期一样不进撤销（同组会分叉）。
+      link: (channel, value) => {
+        // 交易日只认 YYYY-MM-DD：别的写法（2026/10/29、带时刻的）写进去，工具条认不出、取数也会失败，不写。
+        if (channel === 'tradeDate' && !TRADE_DATE.test(value)) return
+        dispatch.current(
+          channel === 'symbol' ? { type: 'symbol', symbol: value } : { type: 'set', key: channel, value },
+        )
       },
       dataset: (id) => datasetProvider(id, connections, choices),
       retry: () => setAttempt((value) => value + 1),
@@ -88,8 +94,18 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       watchlist: symbols,
       interval: String(ctx.settings.interval),
       count: Number(ctx.settings.count),
+      sector: String(ctx.settings.sector),
+      // 没选交易日写 null：query 的参数里丢掉它，数据集按默认（最近一个交易日）取。
+      tradeDate: ctx.settings.tradeDate ? String(ctx.settings.tradeDate) : null,
     }),
-    [ctx.instance.symbol, symbols, ctx.settings.interval, ctx.settings.count],
+    [
+      ctx.instance.symbol,
+      symbols,
+      ctx.settings.interval,
+      ctx.settings.count,
+      ctx.settings.sector,
+      ctx.settings.tradeDate,
+    ],
   )
 
   if (!tool.definition) {

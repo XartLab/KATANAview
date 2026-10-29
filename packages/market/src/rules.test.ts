@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Instrument } from './instruments'
-import { badgesOf, boardOf, flagsOf, isTradingDay, limitPrices, rulesFor, sellableQty, sessionOf } from './rules'
+import {
+  badgesOf,
+  boardOf,
+  flagsOf,
+  isTradingDay,
+  limitPrices,
+  previousTradingDay,
+  rulesFor,
+  sellableQty,
+  sessionOf,
+} from './rules'
 
 // 金样例的出处见 rules-cn.ts 各表旁的条号（深交所《交易规则（2026年修订）》为主，#454 调研笔记 2026-10-21 读）。
 
@@ -127,6 +137,8 @@ describe('交易时段（深 2.3.2、3.3.1、3.6.x）', () => {
     expect(phase(MAOTAI, '2026-10-07', '10:00')?.phase).toBe('closed')
     expect(isTradingDay('2026-10-08', 'cn')).toBe(true)
     expect(isTradingDay('2026-10-07', 'cn')).toBe(false)
+    expect(previousTradingDay('2026-10-08', 'cn')).toBe('2026-09-30')
+    expect(previousTradingDay('2026-10-26', 'cn')).toBe('2026-10-23')
   })
 })
 
