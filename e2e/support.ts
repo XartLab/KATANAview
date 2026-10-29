@@ -133,7 +133,7 @@ type Open = {
   /** 全局显示时区（默认 UTC，固定住，不靠机器或浏览器的时区）：'Asia/Shanghai'、'local'、'utc'……运行中用 panelHarness.setDisplayZone 改。 */
   displayZone?: string
   /** 联动组内的同步开关（工作区级）：初始值，运行中用 window.panelHarness.setSync 改。 */
-  sync?: { interval?: boolean; crosshair?: boolean; time?: boolean }
+  sync?: { interval?: boolean; sector?: boolean; tradeDate?: boolean; crosshair?: boolean; time?: boolean }
 }
 
 /** 固定时间（默认 FIXED_TIME）后打开测试台，挂一个面板。 */

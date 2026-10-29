@@ -1059,6 +1059,14 @@ msgstr "Exchanges"
 msgid "交易所止损单"
 msgstr "Stop at exchange"
 
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "交易日"
+msgstr "Trade date"
+
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "交易日回到最近一个"
+msgstr "Back to the latest trade date"
+
 #: src/panels/chart/symbol-info.ts
 msgid "交易时段"
 msgstr "Session"
@@ -1353,6 +1361,7 @@ msgid "全市场行情没取到"
 msgstr "Market tickers unavailable"
 
 #: src/analysis/economic-calendar.ts
+#: src/panels/analysis/SectorTool.tsx
 msgid "全部"
 msgstr "All"
 
@@ -1478,9 +1487,10 @@ msgstr "Min tick"
 msgid "最新价"
 msgstr "Last"
 
+#: src/panels/analysis/TradeDateTool.tsx
 #: src/shell/QuickSearch.tsx
 msgid "最近"
-msgstr "Recent"
+msgstr "Latest"
 
 #: src/panels/tape/tape-summary.ts
 msgid "最近 {count} 笔，最新的在前：{list}"
@@ -3919,8 +3929,13 @@ msgid "极微"
 msgstr "Nano"
 
 #: src/connections/agent-trust.ts
+#: src/panels/analysis/SectorTool.tsx
 msgid "板块"
-msgstr "Sector boards"
+msgstr "Sector"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "板块：在表里点一个题材换，同组的分析组件一起换"
+msgstr "Sector: click a theme in a table to switch it for the whole group"
 
 #: src/shell/QuickSearch.tsx
 msgid "查画图工具、指标、命令、周期、设置和面板，回车执行。"
@@ -4557,6 +4572,10 @@ msgstr "Clear"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "清除：{0}"
 msgstr "Clear: {0}"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "清除板块"
+msgstr "Clear sector"
 
 #: src/panels/ticker-tape/spec.tsx
 msgid "滚动"

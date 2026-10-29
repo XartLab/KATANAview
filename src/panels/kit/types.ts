@@ -25,7 +25,7 @@ type FieldBase = {
   tip?: string
   /** 名称下面一行灰字：只写一句用户用得上的话（长的开发笔记放 tip，悬停才看得到）。 */
   hint?: string
-  sync?: 'interval'
+  sync?: SyncChannel
   /** 只在面板品种的数据源声明了这项能力时出现（例：复权，#460）；没有就不在设置页里画它，存着的值也不生效（由面板自己按能力取）。 */
   needs?: 'adjust'
   /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
@@ -129,8 +129,13 @@ export type TemplateSnapshot = Omit<PanelConfig, 'template'>
 export type TemplateBook = { items: Record<string, TemplateSnapshot>; defaultName: string | null }
 export type TemplateLibrary = Record<string, TemplateBook>
 
+/**
+ * 设置字段的同步通道（决策记录 0030 第 5 条）：带 sync 的字段改了，同组同种类的面板跟着改，各通道受工作区的同名开关管。
+ * interval 是周期；sector、tradeDate 是 A 股复盘看板的板块与交易日。
+ */
+export type SyncChannel = 'interval' | 'sector' | 'tradeDate'
 /** 联动组内除品种外还同步什么（OpenMarket Sync）；工作区级开关。 */
-export type SyncFlag = 'interval' | 'crosshair' | 'time'
+export type SyncFlag = SyncChannel | 'crosshair' | 'time'
 
 /**
  * 画图同步（照 TradingView 绘图栏的 Sync drawings，#694）：off 是画图只属于这张图；layout 是同一布局（工作区）里同品种的图共用；

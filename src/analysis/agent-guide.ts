@@ -126,7 +126,8 @@ export function analysisGuide(): string {
     '- 组件平铺、按 id 引用，id 为 root 的是根；只能用下面的组件与函数。',
     '- 属性写字面量、数据路径 { "path": "/symbol" } 或函数调用 { "call": "…", "args": { … } }，函数调用可以套函数调用。',
     '- 显示的数只来自函数，不许写死数字；不写网址；没有下单、改账户的动作。',
-    '- 面板会写这几项数据：/symbol 联动组的品种，/watchlist 选中的自选列表的品种，/interval 周期（如 H1），/count 根数。',
+    '- 面板会写这几项数据：/symbol 联动组的品种，/watchlist 选中的自选列表的品种，/interval 周期（如 H1），/count 根数，' +
+      '/sector 联动组的板块、/tradeDate 交易日（空串是没选；query 的 date 绑它）。',
     '- 比例一律是小数（0.025 是 2.5%）。一次只交一个代码块，代码块外用一两句话说明它看什么。',
     '- 画图用 Plot：spec 是 Vega-Lite 的子集，data 只写 { "name": "…" }，名字在 Plot 的 data 里映射到函数的输出（closes 的一列数会转成 { i, value } 行）；不许写死数据、image、href、config。',
     '- 先写一句结论 Headline（放最上面），图要有参照物、直接标注。涨跌色：算一列 up/down 文字，color 的 scale 写 { domain: ["up","down"], range: "tone" }；悬停看一行用 tooltip。',

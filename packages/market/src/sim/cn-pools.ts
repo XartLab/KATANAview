@@ -43,6 +43,14 @@ function previousDay(date: string): string {
   return new Date(time).toISOString().slice(0, 10)
 }
 
+/** 模拟的行业：两只票一个行业，联动板块（#444）的测试要能点出一个题材。 */
+const INDUSTRY: Readonly<Record<string, string>> = {
+  '605990': 'Robotics',
+  '309790': 'Semiconductors',
+  '689990': 'Robotics',
+  '004997': 'Semiconductors',
+}
+
 function common(code: string, changePercent: number): DatasetRow {
   const instrument = byCode(code)
   const price = instrument.sim.price
@@ -55,7 +63,7 @@ function common(code: string, changePercent: number): DatasetRow {
     floatMarketCap: Math.round(price * 1e9),
     marketCap: Math.round(price * 2e9),
     turnoverRate: 3.5,
-    industry: null,
+    industry: INDUSTRY[code] ?? null,
   }
 }
 

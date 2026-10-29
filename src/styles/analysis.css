@@ -1249,3 +1249,55 @@
 .kc-an-raw-label {
   color: var(--ink-300);
 }
+
+/* 点一格写联动通道（#444）：题材这类格子是按钮，照 TradingView 表格里能点的符号，平时就是字，悬停下划线、换主文字色 */
+.kc-an-cell-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-an-cell-link:hover {
+  color: var(--ink-100);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.kc-an-cell-link:focus-visible {
+  outline: 1px solid var(--signal-orange);
+  outline-offset: 2px;
+}
+
+/* 工具条上的板块、交易日（#444）：小标签 + 值，有值时后面一个清除的叉 */
+.kc-tool-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  padding: 0 8px;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-tool-channel-label,
+.kc-tool-channel-hint {
+  color: var(--ink-300);
+}
+.kc-tool-channel-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-tool-channel-clear:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-100);
+}

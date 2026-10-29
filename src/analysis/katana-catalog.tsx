@@ -17,14 +17,16 @@ import { histogram } from './calc'
 import { citedFrom } from './cite-source'
 import { formatValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
 import { headlineSegments } from './headline'
-import { createFunctions, type AnalysisEnv } from './functions'
+import { createFunctions, LINK_CHANNELS, type AnalysisEnv, type LinkChannel } from './functions'
 import { groupRows } from './groups'
 import {
   autoColumns,
   BADGE_TONES,
+  CELL_CHANNELS,
   CELL_ITEMS,
   filterRows,
   tableData,
+  type CellPick,
   type TableData,
   type TableRow,
 } from './table-rows'
@@ -153,8 +155,11 @@ const ColumnSchema = z
     map: z.record(z.string(), z.string()).optional().describe('文字列取值 → 显示的字，如 { "high": "高" }'),
     unitKey: z.string().optional().describe('数后接这一行哪个字段当单位（4.3 接 % 写成 4.3%）'),
     toneVs: z.string().optional().describe('跟这一行哪个字段比：大涨色、小跌色（公布值比预期）'),
+    channel: z.enum(CELL_CHANNELS).optional().describe('点这一格把值写进联动通道（题材列写 sector）'),
   })
   .strict()
+
+const linkAs = z.enum(LINK_CHANNELS).optional().describe('link 写进哪个联动通道，默认 symbol')
 
 /** 表格与分组列表共用的属性：列、行、联动、排序、筛选。 */
 const tableProps = {
@@ -164,7 +169,8 @@ const tableProps = {
     .optional()
     .describe('列；绑 query 的结果时可以不写，按数据集的字段说明出列（表头、单位、百分比）'),
   rows: DynamicValueSchema.describe('一列对象，一个对象一行；用平台函数给（如 stats，或 query 取的表）'),
-  link: z.string().optional().describe('哪个字段是品种：给了就能点行，同一联动组的面板换到那个品种'),
+  link: z.string().optional().describe('点一行联动的字段：同一联动组换到那一行的这个值'),
+  linkAs,
   sortBy: z.string().optional().describe('按哪个字段排'),
   descending: z.boolean().optional().describe('从大到小'),
   absolute: z.boolean().optional().describe('按绝对值排（找最极端的）'),
@@ -323,6 +329,7 @@ const BarListApi = {
         .describe('列表模式：成分股的字段，一列 { name, changePercent }（小数），按给的顺序取前几只'),
       members: z.number().int().min(1).max(8).optional().describe('列表模式：写几只成分股，默认 4'),
       link: z.string().optional().describe('点一行联动的字段（品种或板块）'),
+      linkAs,
       sortBy: z.string().optional().describe('按哪个字段排；默认按 valueField 从大到小'),
       descending: z.boolean().optional(),
       limit: z.number().int().min(1).max(200).optional().describe('只留前几行'),
@@ -342,6 +349,7 @@ const FeedApi = {
       format: format.optional().describe('数值的写法，默认 auto'),
       keyField: z.string().optional().describe('认一条的字段；不给按时刻加名字认（新来的短暂高亮）'),
       link: z.string().optional().describe('点一行联动的字段'),
+      linkAs,
       limit: z.number().int().min(1).max(200).optional().describe('只留最新的几条'),
     })
     .strict(),
@@ -385,6 +393,7 @@ const TreemapApi = {
       groups: z.array(choice).max(4).optional().describe('「分组」的选项（板块、行业），第一项默认；另有「不分组」'),
       limit: z.number().positive().optional().describe('色例两端是多少（小数），默认 0.03（±3%）'),
       link: z.string().optional().describe('点一格联动的字段'),
+      linkAs,
     })
     .strict(),
 } satisfies ComponentApi
@@ -568,16 +577,28 @@ function membersOf(value: unknown, count: number) {
   })
 }
 
+/** 点了能联动的行或格子的读屏名：写的是哪个通道、换成什么。 */
+const channelLabel = (channel: LinkChannel, value: string) =>
+  channel === 'symbol'
+    ? `在联动组里换到 ${value}`
+    : channel === 'sector'
+      ? `联动组的板块换到 ${value}`
+      : `联动组的交易日换到 ${value}`
+
 /** 一个分析组件用一份目录：平台函数接到这个面板的数据源与联动组上。 */
 export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImplementation> {
-  /** 给了 link 字段的行能点：同一联动组的面板换到那一行的这个字段。 */
-  const linkTo = (field: string | undefined) =>
+  /** 给了 link 字段的行能点：同一联动组的这个通道（默认品种）换到那一行的这个字段。 */
+  const linkTo = (field: string | undefined, channel: LinkChannel = 'symbol') =>
     field
       ? (row: TableRow) => {
-          const symbol = row[field]
-          if (typeof symbol === 'string' && symbol) env.link(symbol)
+          const value = row[field]
+          if (typeof value === 'string' && value) env.link(channel, value)
         }
       : undefined
+  const linkLabel = (field: string | undefined, channel: LinkChannel = 'symbol') =>
+    field ? (row: TableRow) => channelLabel(channel, plainText(row[field])) : undefined
+  /** 列声明了 channel 的格子：点了写那个通道。 */
+  const pick: CellPick = { onPick: (channel, value) => env.link(channel, value), label: channelLabel }
   const components: ReactComponentImplementation[] = [
     createComponentImplementation(ColumnApi, ({ props, buildChild }) => (
       <StackView direction="column" gap={props.gap}>
@@ -625,8 +646,9 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             groupBy={props.groupBy}
             empty={props.empty === undefined ? undefined : plainText(props.empty)}
             stale={data.stale}
-            onRow={linkTo(link)}
-            rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
+            onRow={linkTo(link, props.linkAs)}
+            rowLabel={linkLabel(link, props.linkAs)}
+            pick={pick}
           />
         </TableLoading>
       )
@@ -646,8 +668,9 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           progress={props.progress}
           mutedLabel={props.mutedLabel}
           reason={data.reason}
-          onRow={linkTo(link)}
-          rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
+          onRow={linkTo(link, props.linkAs)}
+          rowLabel={linkLabel(link, props.linkAs)}
+          pick={pick}
         />
       )
     }),
@@ -760,8 +783,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           }))}
           detailed={props.detailed}
           reason={data.reason}
-          onRow={linkTo(link)}
-          rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
+          onRow={linkTo(link, props.linkAs)}
+          rowLabel={linkLabel(link, props.linkAs)}
         />
       )
     }),
@@ -780,8 +803,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           }}
           format={props.format}
           reason={data.reason}
-          onRow={linkTo(link)}
-          rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
+          onRow={linkTo(link, props.linkAs)}
+          rowLabel={linkLabel(link, props.linkAs)}
         />
       )
     }),
@@ -818,7 +841,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           labels={TREEMAP_LABELS}
           limit={props.limit}
           reason={data.reason}
-          onRow={linkTo(props.link)}
+          onRow={linkTo(props.link, props.linkAs)}
         />
       )
     }),

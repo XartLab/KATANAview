@@ -43,7 +43,14 @@ export type WorkspaceLayout = {
 }
 /** 联动组内除品种以外还同步什么（OpenMarket 的 Sync 五项；品种总是同步）。 */
 export type SyncFlags = Record<SyncFlag, boolean>
-export const DEFAULT_SYNC: SyncFlags = { interval: false, crosshair: false, time: false }
+// 板块与交易日默认开：它们只给同组的复盘看板用，放进同一个联动组就是要它们一起换（周期照 OpenMarket 默认关）。
+export const DEFAULT_SYNC: SyncFlags = {
+  interval: false,
+  sector: true,
+  tradeDate: true,
+  crosshair: false,
+  time: false,
+}
 export type ConsoleWorkspace = {
   id: string
   name: string
@@ -1172,9 +1179,12 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
     ids.add(item.id)
     if (item.openedAt !== undefined && (typeof item.openedAt !== 'number' || !Number.isFinite(item.openedAt)))
       return null
-    const sync = item.sync as Partial<SyncFlags> | undefined
-    if (!sync || !(['interval', 'crosshair', 'time'] as const).every((flag) => typeof sync[flag] === 'boolean'))
-      return null
+    // 同步开关：写了的要是布尔；没写的读成默认（新加的通道，旧存档里没有这一项）。
+    const raw = item.sync as Partial<Record<SyncFlag, unknown>> | undefined
+    if (!raw || typeof raw !== 'object') return null
+    const flags = Object.keys(DEFAULT_SYNC) as SyncFlag[]
+    if (!flags.every((flag) => raw[flag] === undefined || typeof raw[flag] === 'boolean')) return null
+    const sync = Object.fromEntries(flags.map((flag) => [flag, raw[flag] ?? DEFAULT_SYNC[flag]])) as SyncFlags
     if (item.drawingSync !== undefined && item.drawingSync !== 'layout' && item.drawingSync !== 'global') return null
     // 会话读不出来（形状不对）就当没有，不拦整个存档。
     const replay = decodeReplaySave(item.replay)
@@ -1184,7 +1194,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
       market: item.market as MarketScope,
       layout,
       pinned: [...item.pinned],
-      sync: { interval: sync.interval, crosshair: sync.crosshair, time: sync.time } as SyncFlags,
+      sync,
       ...(item.drawingSync !== undefined ? { drawingSync: item.drawingSync as 'layout' | 'global' } : {}),
       ...(item.openedAt !== undefined ? { openedAt: item.openedAt } : {}),
       ...(replay ? { replay } : {}),

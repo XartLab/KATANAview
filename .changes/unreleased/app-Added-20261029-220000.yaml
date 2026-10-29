@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Sector and trade-date linking for analysis components.** Link groups now carry a sector and a trade date besides the instrument and interval. Click a theme in an analysis table and every analysis component in the same group switches to that sector; pick a trade date on the toolbar and the group's review boards load that day together. Both follow the group's new \"组内同步：板块 / 交易日\" switches, which are on by default, and also reach the same group in other windows. Tools bind them as `/sector` and `/tradeDate`; table columns can declare `channel`, and row links can say `linkAs`."
+time: 2026-10-29T22:00:00Z

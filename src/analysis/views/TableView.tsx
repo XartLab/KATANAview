@@ -4,7 +4,7 @@ import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { StaleNote } from '../../ui/StaleNote'
 import type { Stale } from '../format'
-import { columnScale, type TableColumn, type TableRow } from '../table-rows'
+import { columnScale, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 import { TableHeadView } from './TableHeadView'
 import { TableRowView } from './TableRowView'
 
@@ -25,6 +25,7 @@ export function TableView({
   groupBy,
   empty,
   headOnly,
+  pick,
 }: {
   columns: readonly TableColumn[]
   rows: readonly TableRow[]
@@ -37,6 +38,8 @@ export function TableView({
   empty?: string
   /** 只画表头：加载态先画真表头，骨架占它下面的行区（#1234）。 */
   headOnly?: boolean
+  /** 列声明了 channel 的格子点了写通道。 */
+  pick?: CellPick
 }) {
   const zone = useDisplayZone()
   if (columns.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
@@ -72,7 +75,14 @@ export function TableView({
                       </th>
                     </tr>
                   )}
-                  <TableRowView columns={columns} row={row} scales={scales} onRow={onRow} rowLabel={rowLabel} />
+                  <TableRowView
+                    columns={columns}
+                    row={row}
+                    scales={scales}
+                    onRow={onRow}
+                    rowLabel={rowLabel}
+                    pick={pick}
+                  />
                 </Fragment>
               )
             })}

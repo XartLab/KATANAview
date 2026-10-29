@@ -12,7 +12,7 @@
 
 ## 在面板里用
 
-「+ 新面板 › 研究 › 分析组件」。工具条上从左到右：联动组、品种、工具（选哪一份），按自选算的工具还有自选列表。
+「+ 新面板 › 研究 › 分析组件」。工具条上从左到右：联动组、品种、工具（选哪一份），按自选算的工具还有自选列表，用到交易日、板块的工具还有交易日选择和当前板块（点 × 清掉）。
 
 | 工具 | 看什么 |
 |---|---|
@@ -73,6 +73,8 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `/interval` | 设置里的周期（`M5`、`H1`、`D` 这样的写法） |
 | `/count` | 设置里的根数 |
 | `/params/<名字>` | 工具自己的输入控件的值：定义的 `dataModel.params` 给默认值，用户改了存进面板设置 |
+| `/sector` | 联动组的板块（没选是空串）：在表里点一个题材时写进来，同组的分析组件一起换 |
+| `/tradeDate` | 联动组的交易日（`YYYY-MM-DD`，没选是 `null`）：工具条上选；`query` 的 `date` 绑它（`{ "path": "/tradeDate" }`），没选按数据集默认的最近一个交易日取 |
 
 渲染之前先校验，不合规的整份不画、列出原因：目录外的组件、读数 / 表格 / 分组列表 / 分段条 / 进度条 / 走势 / 分布显示的数不是平台函数调用（写死或绑到数据模型）、筛选药丸的 `value` 没有绑到路径、没有根、引用了不存在的子组件、`id` 重复、任何地方出现网址、超过 64 000 个字符或 200 个组件。
 
@@ -84,7 +86,7 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `Text` | `text`、`variant`（`title` / `body` / `note`） | 小标题、正文、说明与出处 |
 | `Headline` | `parts`、`cite`（可选） | 结论句：一句话放在工具最上面。`parts` 是一列，文字是句式，`{ "value": 平台函数的调用, "format": "percent" / "price" / "number" / "text", "tone": "auto" / "up" / "down" / "accent" }` 是算出来的数（`auto` 按正负上色，可再写 `digits`、`signed`）；值没到写「—」；`cite` 见下面「来源角标」 |
 | `Readout` | `label`、`value`、`format`、`digits`、`signed`、`size`（`sm` / `lg`）、`cite`（可选） | 读数；`lg` 只给最要紧的那个数 |
-| `Table` | `columns`（可选；`key`、`label`、`format`、`digits`、`signed`、`map`、`unitKey`、`toneVs`）、`rows`、`link`、`sortBy`、`descending`、`absolute`、`limit`、`groupBy`、`empty` | 一个对象一行；给了 `link`（哪个字段是品种）就能点行联动；`absolute` 按绝对值排。`rows` 绑 `query` 的结果时可以不写 `columns`，按字段说明出列（见下）。`groupBy` 是毫秒时间戳字段：行先按它排好，每到新的一天（显示时区）插一行日期。列的 `map` 把文字取值换成显示的字（`high` → 高），`unitKey` 把这一行的另一个字段接在数后面当单位，`toneVs` 让这一格跟这一行的另一个字段比（大涨色、小跌色）。`empty` 是没有行也没有原因时表身写的话 |
+| `Table` | `columns`（可选；`key`、`label`、`format`、`digits`、`signed`、`map`、`unitKey`、`toneVs`、`channel`）、`rows`、`link`、`linkAs`、`sortBy`、`descending`、`absolute`、`limit`、`groupBy`、`empty` | 一个对象一行；给了 `link`（哪个字段）就能点行联动，`linkAs` 说 `link` 那个字段写进哪个通道（`symbol` 品种，默认；`sector` 板块；`tradeDate` 交易日）；列写了 `channel`（`sector` 或 `tradeDate`）的格子单独能点，点了把这一格的值写进那个通道，例如题材列写板块；`absolute` 按绝对值排。`rows` 绑 `query` 的结果时可以不写 `columns`，按字段说明出列（见下）。`groupBy` 是毫秒时间戳字段：行先按它排好，每到新的一天（显示时区）插一行日期。列的 `map` 把文字取值换成显示的字（`high` → 高），`unitKey` 把这一行的另一个字段接在数后面当单位，`toneVs` 让这一格跟这一行的另一个字段比（大涨色、小跌色）。`empty` 是没有行也没有原因时表身写的话 |
 | `GroupedList` | 跟 `Table` 一样的列与行，加 `groupBy`、`groupLabel`、`progress`（`label`、`done`、`total`）、`mutedField`、`mutedValues`、`mutedLabel` | 分组列表，见下 |
 | `FilterPills` | `label`、`value`（绑路径）、`options`（`label`、`value`），或 `rows` 加 `field`；`multiple` | 筛选药丸，见下 |
 | `SegmentBar` | `label`、`rows`、`segments`（`label`、`field`、`tone`） | 分段条，见下 |
@@ -145,6 +147,8 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 **表格自动出列。** `Table` 不写 `columns`、`rows` 绑 `query` 的结果时，按数据集的字段说明出列：表头是字段的名字，有单位的带在括号里
 （`Price (CNY)`）；百分比按 `percent` 写，名字里带 change 的（涨跌幅）带正负号并上色，换手、振幅这类不带；时间按 `time` 写；其余数按 `auto` 写。
 取不到时表头照样在，表身一行写原因。
+
+`BarList`、`Feed`、`Treemap` 也认 `link` 加 `linkAs`：板块列表点一行换板块，就写 `"link": "name", "linkAs": "sector"`。
 
 ## 来源角标
 
@@ -217,6 +221,6 @@ Agent 交的只是建议：不点就不会生效，组件里也没有下单动�
 | `last` / `change` | `values` | 最后一个数 / 从第一个到最后一个的涨跌 |
 | `transform` | `input`、`steps`、`params`（可选） | 表进表出的变换，见下面「图、变换与输入控件」；结果是 `{ fields, rows }` |
 | `field` | `table`、`column`、`row`（可选，从 0 起，负数从末尾数，默认 0） | 从一张表里取一个值（数或文字），给 `Readout`、`Headline` 用 |
-| `link` | `symbol` | 同一联动组的面板换到这个品种；只在用户点了以后调 |
+| `link` | `symbol`、`sector`、`tradeDate`（都可选） | 同一联动组换到这个品种、板块或交易日，给几个换几个；只在用户点了以后调 |
 
 纯计算（收益、标准差、波动、回撤、相关、分组）不碰网络、时钟、存储，金样例在 `src/analysis/calc.vectors.json`。

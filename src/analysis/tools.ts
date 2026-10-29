@@ -8,6 +8,7 @@ import { economicCalendarTool } from './economic-calendar'
 // - /watchlist：面板选的自选列表里的品种
 // - /interval、/count：面板设置里的周期与根数
 // - /params/<名字>：工具自己的输入控件的值（决策记录 0039）；默认值写在定义的 dataModel.params 里，改过的值跟着面板设置存
+// - /sector、/tradeDate：联动组的板块与交易日（#444）；没选时板块是空串、交易日是 null
 
 export type BuiltInTool = { id: string; name: string; description: string; definition: AnalysisDefinition }
 
