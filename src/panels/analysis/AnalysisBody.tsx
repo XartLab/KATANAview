@@ -12,6 +12,7 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
+import { TRADE_DATE } from './trade-date'
 
 // 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、板块、交易日、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
@@ -62,6 +63,8 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       source: (symbol) => sourceFor(symbol, connections),
       // 品种是面板实例上的；板块、交易日是带同步的设置（spec.tsx），都走 dispatch：照常存档、可撤销、进 Agent 日志。
       link: (channel, value) => {
+        // 交易日只认 YYYY-MM-DD：别的写法（2026/10/29、带时刻的）写进去，工具条认不出、取数也会失败，不写。
+        if (channel === 'tradeDate' && !TRADE_DATE.test(value)) return
         dispatch.current(
           channel === 'symbol' ? { type: 'symbol', symbol: value } : { type: 'set', key: channel, value },
         )

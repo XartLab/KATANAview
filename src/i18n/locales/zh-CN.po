@@ -1487,7 +1487,6 @@ msgstr "最小变动价位"
 msgid "最新价"
 msgstr "最新价"
 
-#: src/panels/analysis/TradeDateTool.tsx
 #: src/shell/QuickSearch.tsx
 msgid "最近"
 msgstr "最近"
@@ -1499,6 +1498,10 @@ msgstr "最近 {count} 笔，最新的在前：{list}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
 msgstr "最近下单 {lastText}"
+
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "最近交易日"
+msgstr "最近交易日"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
@@ -3929,7 +3932,6 @@ msgid "极微"
 msgstr "极微"
 
 #: src/connections/agent-trust.ts
-#: src/panels/analysis/SectorTool.tsx
 msgid "板块"
 msgstr "板块"
 
@@ -5125,6 +5127,10 @@ msgstr "置于顶层"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "翻转"
 msgstr "翻转"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "联动板块"
+msgstr "联动板块"
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "股票热力图"

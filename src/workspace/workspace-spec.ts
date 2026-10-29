@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { isPanelKind, type PanelKind } from '../panels/catalog'
 import type { PanelInstance } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
-import { MAX_PANES, type SyncFlags, type WorkspaceLayout, type WorkspacePane } from './model'
+import { DEFAULT_SYNC, MAX_PANES, type SyncFlags, type WorkspaceLayout, type WorkspacePane } from './model'
 import type { SplitNode } from './split-tree'
 
 // 工作区规格（#659，决策记录 0037）：Agent 一次交出整个工作区，分割树、每格放什么、哪几格同一联动组。
@@ -19,7 +19,7 @@ export type WorkspaceSpec = { name?: string; layout: LayoutSpec; sync?: Partial<
 const MAX_TABS = 8
 const MAX_NAME = 64
 const MAX_SYMBOL = 64
-const SYNC_FLAGS = ['interval', 'crosshair', 'time'] as const
+const SYNC_FLAGS = Object.keys(DEFAULT_SYNC)
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -36,7 +36,7 @@ export function parseWorkspaceSpec(
     if (!isRecord(raw.sync)) problems.push(t`sync 要是对象，键是 ${SYNC_FLAGS.join('、')}`)
     else
       for (const [key, value] of Object.entries(raw.sync))
-        if (!(SYNC_FLAGS as readonly string[]).includes(key) || typeof value !== 'boolean')
+        if (!SYNC_FLAGS.includes(key) || typeof value !== 'boolean')
           problems.push(t`sync.${key} 不认识，或者不是 true / false`)
   }
   let panes = 0

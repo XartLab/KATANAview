@@ -1487,10 +1487,9 @@ msgstr "Min tick"
 msgid "最新价"
 msgstr "Last"
 
-#: src/panels/analysis/TradeDateTool.tsx
 #: src/shell/QuickSearch.tsx
 msgid "最近"
-msgstr "Latest"
+msgstr "Recent"
 
 #: src/panels/tape/tape-summary.ts
 msgid "最近 {count} 笔，最新的在前：{list}"
@@ -1499,6 +1498,10 @@ msgstr "Last {count} trades, newest first: {list}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
 msgstr "Last order {lastText}"
+
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "最近交易日"
+msgstr "Latest"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
@@ -3929,9 +3932,8 @@ msgid "极微"
 msgstr "Nano"
 
 #: src/connections/agent-trust.ts
-#: src/panels/analysis/SectorTool.tsx
 msgid "板块"
-msgstr "Sector"
+msgstr "Sector boards"
 
 #: src/panels/analysis/SectorTool.tsx
 msgid "板块：在表里点一个题材换，同组的分析组件一起换"
@@ -5125,6 +5127,10 @@ msgstr "Bring to front"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "翻转"
 msgstr "Flip"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "联动板块"
+msgstr "Sector"
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "股票热力图"

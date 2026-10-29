@@ -11,7 +11,7 @@ export function SectorTool({ ctx }: { ctx: PanelContext }) {
   const value = String(ctx.settings.sector)
   return (
     <span className="kc-tool-channel" title={t`板块：在表里点一个题材换，同组的分析组件一起换`}>
-      <span className="kc-tool-channel-label">{t`板块`}</span>
+      <span className="kc-tool-channel-label">{t`联动板块`}</span>
       <b>{value || t`全部`}</b>
       {value ? (
         <button
