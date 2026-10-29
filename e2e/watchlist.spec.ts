@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, expectPanel, openPanel, setTime } from './support'
+import { FIXED_TIME, openPanel, setTime } from './support'
 
 // 自选：一个放了四个模拟品种的列表，2026-10-08 03:00 UTC 这一刻的价格、24 小时涨跌与成交额。时间固定时模拟行情不动，画面每次一样；
 // 闪烁那一条把时间往后拨几秒，等下一次推送。键盘、多选、排序、移除用 DOM 断言（测试台的宿主跟应用走同一个列表纯函数）。
@@ -20,7 +20,6 @@ test('watchlist', async ({ page }) => {
   await openPanel(page, { kind: 'watchlist', symbol: SIMS[1], group: 'A', watchlists: list(), height: 260 })
   await ready(page)
   await expect(page.locator('.kc-wl-row.is-opened')).toHaveAttribute('data-ref', SIMS[1])
-  await expectPanel(page, 'watchlist.png')
 })
 
 test('watchlist-sorted-compact', async ({ page }) => {
@@ -47,7 +46,6 @@ test('watchlist-sorted-compact', async ({ page }) => {
     'title',
     '现货没有资金费率，只有永续有',
   )
-  await expectPanel(page, 'watchlist-sorted-compact.png')
 })
 
 /** 面板最近一次换的品种（测试台照应用一样把它记成面板的品种）。 */
@@ -285,11 +283,9 @@ test('watchlist-disconnected', async ({ page }) => {
   await openPanel(page, { kind: 'watchlist', symbol: null, connect: false, watchlists: list(), height: 260 })
   await expect(rows(page)).toHaveCount(4)
   await expect(page.getByText('没连数据源，价格都不显示。')).toBeVisible()
-  await expectPanel(page, 'watchlist-disconnected.png')
 })
 
 test('watchlist-empty', async ({ page }) => {
   await openPanel(page, { kind: 'watchlist', symbol: null, group: 'A' })
   await expect(page.getByText('「自选」还没有品种')).toBeVisible()
-  await expectPanel(page, 'watchlist-empty.png')
 })

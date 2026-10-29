@@ -69,7 +69,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   - **主会话做：** 设计、审代码、合并。
   - **子代理做：**
     - 写代码、修 bug、调研派 **Sonnet**；
-    - 对齐表计数、文档同步、简单的合并冲突这类机械活派 **Haiku**。
+    - 文档同步、简单的合并冲突这类机械活派 **Haiku**。
   - **只有人能做：** 改产品方向、推翻已记下的决定、动交易底线、删数据。
 - **描述（Description）。**
   - 每件事先写成 issue（目标、参考出处、要定的、验收）。
@@ -78,7 +78,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - **判断（Discernment）。** 不信顺利的路径，包括子代理的报告：
   - **产出：** 门禁全过，每个功能有正面证明。
   - **过程：** 看 diff，不只看报告。子代理说「验证过」的，主会话至少抽查一项。
-  - **截图验收：** 看得见的功能，PR 里贴前后截图（或与参考产品并排的截图），由一个没写这份代码的 Claude 审过截图与 diff 再合，不等用户点（见 [工作流程](docs/contributing/workflow.md#截图验收)）。
+  - **独立审：** 看得见的功能，由一个没写这份代码的 Claude 审 diff 与断言用户所见的浏览器测试再合，不等用户点；不贴截图（2026-10-28 用户定，见 [工作流程](docs/contributing/workflow.md#独立审)）。
 - **尽责（Diligence）。**
   - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
   - 出处与读取日期写进注释，读不到的标「待核对」，不编。
@@ -95,11 +95,19 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   文档链接检查、死代码检查（knip：没人用的文件、导出、依赖）、全部单测。结构检查失败是真的设计违规，不是格式小事。
 - `pnpm typecheck`：类型对得上。
 - `pnpm build`：还能打包。
-- `pnpm test:e2e`：动了图表或画布上画的面板时跑（图表包的浏览器测试 + `e2e/` 的面板截图）。
-  截图基线在 Playwright 官方镜像（`mcr.microsoft.com/playwright:v1.56.1-noble`）里生成与比对，跟 CI 一样；别的机器上字体光栅化不同，只跑非截图项（`--ignore-snapshots`），截图交给 CI。
+- `pnpm test:e2e`：动了图表或画布上画的面板时跑（图表包的浏览器测试 + `e2e/` 的面板测试）。
+  不比截图基线（2026-10-28 用户定）：画布上画的东西用像素断言证明（读画布像素，断言看得见的颜色、位置、长度），哪台机器上跑结果都一样。
 
 开发中改一点跑一点用 `pnpm test:quick`（约一分钟内）：只查相对 `origin/main` 的改动文件的 `vp check`、便宜的结构检查、与改动相关的单测（`vitest related`），
 不跑 knip、文档链接、许可证、内部名、国际化、包打包。它不能代替门禁：**推送前跑一次全量 `pnpm test`**，CI 也跑全量。
+
+**分三档跑，别每改一点都跑全套（用户 2026-10-26 定）。** 2 核机器上全套约 10 分钟（单测 3.4 分钟、一个 e2e 文件按两种缩放约 5 分钟，其余合计约 2 分钟），#1139 第一批每张票跑了两三遍，门禁吃掉三个多小时。
+
+1. **边改边跑**：只跑改到的那块的单测（`pnpm exec vp test run <目录>`，几秒）与这次加的那一条浏览器测试、只跑 `dpr-1`（`--project dpr-1 -g '<用例>'`，约半分钟）；或 `pnpm test:quick`。
+2. **推送前跑一次全套**：上面四项门禁，加上动到的 e2e 文件整份（两种缩放）。在最终的代码上跑过才算数。
+3. **全套过了以后只改了文案**（翻译 `.po`、文档、更新记录片段、PR 正文）：只重跑管它的那一项（`pnpm lint:i18n`、`pnpm lint:docs`），不重跑全套。改了代码（含测试）就回到第 2 档。
+
+PR 里写清每档在哪个提交上跑的。
 
 CI 跑同样的几项。少过一项都不算完成。
 
@@ -112,7 +120,7 @@ CI 跑同样的几项。少过一项都不算完成。
 - **单测**测纯逻辑与契约：面板契约、工作区模型、控制器、Agent 接口、市场包解析；组件用 `react-dom/server` 渲染成字符串测结构。
 - **一次性脚本**放 `.scratchpad/`，做实验、抓输出。
 - **看得见的、要交互的，在浏览器里验**：`pnpm dev:all` 起界面和本机服务，用 agent-browser 走一遍真实流程
-  （开连接、选品种、看图、拖动、缩放），截图看过、控制台与网络没有报错、axe 没有新违规；交付的证据用 design-pipeline 的
+  （开连接、选品种、看图、拖动、缩放），断言用户看到的、控制台与网络没有报错、axe 没有新违规；交付的证据用 design-pipeline 的
   `evidence capture` 采。不自己写验证脚本，工具缺的能力回 design-pipeline 补。命令见 [测试](docs/contributing/testing.md)。
 
 两条最管用的规矩：
@@ -147,7 +155,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 **分层与依赖（`.dependency-cruiser.cjs`，违反即门禁红）。**
 
-- 包之间：应用 → `@katanaview/market` → `@katanaview/chart`；市场包只用图表包的类型；包外只从包的出口引入。台账与网关的纯核心在 `@katanaview/execution` → `@katanaview/ledger`（决策记录 0029），不带 Node 与 DOM（`scripts/execution-purity.test.ts` 扫）。
+- 包之间：应用 → `@katanaview/market` → `@katanaview/chart`；市场包只用图表包的类型；包外只从包的出口引入。台账与网关的纯核心在 `@katanaview/execution` → `@katanaview/ledger`（决策记录 0029），不带 Node 与 DOM（`scripts/execution-purity.test.ts` 扫）；价格告警的纯核心在 `@katanaview/alerts`（决策记录 0041），同样不带 Node 与 DOM。
 - 应用内从下到上：`styles`、`logging`（日志的写入接口，谁都能写）→ `ui`、`connections` → `ledger`（交易台账，决策记录 0014）→ `analysis` → `panels`（`kit` 在具体面板之下）→ `workspace` → `agent` → `shell` →
   `router` / `main`，只许往下依赖。
 - 面板跟宿主只经 `panels/kit/host.ts` 的 `PanelHost` 与 `ctx.dispatch` 打交道。
@@ -182,6 +190,10 @@ CI 跑同样的几项。少过一项都不算完成。
 检查文档还对不对；对不上就在同一个提交里改，改不了的告诉用户哪里过时了。架构上的决定加一条决策记录；用户确认的决定记进
 [decisions.md](docs/decisions.md)。`pnpm lint:docs` 检查文档里的链接与锚点。
 
+**对齐表（`docs/parity/`）只改行，不提交统计。** `pnpm parity:fix` 算出的统计（README 的总表与工作包行、各份表开头的计数）由 main 上的工作流
+`parity-stats.yml` 重算并提交；PR 里带统计会在并行的 PR 之间冲突（#1264）。`pnpm parity:check` 在 PR 里只查行，统计过期不会红；
+`pnpm parity:check:counts` 才查统计，给本地看。
+
 ## CHANGELOG
 
 `CHANGELOG.md`（图表在 `packages/chart/CHANGELOG.md`）写给**用产品的人**，不写给读 diff 的开发者。用户能感觉到的改动，
@@ -201,10 +213,13 @@ CI 跑同样的几项。少过一项都不算完成。
 
 - **用 issue 和 PR 干活。** 每件事先开 issue（目标、参考出处、要定的决定与建议、验收标准），每个改动走 PR（`Closes #N`），
   CI 全绿才合、用 squash 合并；改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
+- **合进 main：** 分支落后 main 时用 `pnpm merge:main`（`.po`、统计表、片段撞名自动解，真冲突列出来），一批 PR 要合时用 `pnpm merge:batch <PR号...>` 整批只测一次门禁，见 [工作流程 · 合并](docs/contributing/workflow.md#合并整批测机械冲突自动解)。
 - **一次提交只做一件事。** 提交说明里要用「和」连起两件事，就拆开。
 - `feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。
 - 只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
 - 推送前门禁全过；图表仓库的同步见 [工作流程](docs/contributing/workflow.md)，不强推。
+- **基础设施只有一个主人（2026-10-26 用户定，《人月神话》的概念完整性）。** CI 工作流（`.github/`）、runner 与它所在机器上的服务（`scripts/ci-runner/`）、仓库变量与 secrets、分支保护规则集（如有），只由一个 Claude 线程改，当前是项目线程「按人月神话改分工流程」（换人就改这一句）。别的线程、Codex、机器上的定时服务要动这些，开票贴 `area:infra` 交给它，不自己改。
+  main 只经 PR 合入，谁都不直推、不强推（`parity-stats.yml` 推统计除外）。GitHub 的分支保护对私有仓库要付费套餐（2026-10-26 实测 403「Upgrade to GitHub Pro」），用户同日定不付费：拦不住就靠发现。k-atana #1001 落地后合并机器人每轮查 main 上没走 PR 的提交并开 `area:infra` 票；落地前没有自动检测，全靠自觉。来由：10-26 几个线程和一台 CI 机器上的定时服务 各自改 CI 路由、改变量，还直推了 main（fca73ee1），互相覆盖，CI 排队几个小时。
 - **一票一个 worktree，可以并行。** 一台机器可以同时做几张没人认领、互不冲突（不改同一批文件、互相不卡）的票，每张票一个 worktree：
   `git fetch origin && git worktree add ../KatanaConsole-wt/<票号> -b agent/<票号>-<短名> origin/main`，进去 `pnpm install`。
   `node_modules`、`.scratchpad/`、构建产物每个 worktree 各一份（pnpm 的全局内容仓库本来就是共享的，不用另配）；门禁在各自 worktree 里跑，一票一个 PR。
@@ -227,7 +242,9 @@ CI 跑同样的几项。少过一项都不算完成。
 
 1. **谁做**: Claude 线程写规格、拆票; Codex 只领子票实现, 不调这两个技能。单票能说清的小改动不写规格, 直接开票。
 2. **规格** (`to-spec`): 设计先对齐 (要拷问用 `grilling`), 再写成**父 issue**。设计决定写死在「实现决定」里; 跨多个功能、长期有效的决定另写 ADR。父 issue 不贴 `ready-for-agent` (它不是活), 贴进对应的跟踪 issue 下。
+   **看得见的规格先对参照图（用户 2026-10-26 定）**: 规格里每一种画法 (图上输出的词、预设、视图) 都附参照与金样例应有的样子, 派活之前主会话拿它对一遍, 一眼能看出的问题不留到代码写完。参照按这个次序取: 仓库里已有的同类内置实现 (金样例要跟它画得一样, 能比数就比数); 没有的用参照产品的帮助页或源码说明 (出处与读取日期写上, 读不到的标「待核对」)。金样例写清: 用什么数据、画在哪 (主图 / 副图)、哪里是什么颜色或透明度、标记指着哪一根。来由: #1139 第一批里 `offset` (标签画在确认那一根) 与背景透明度 (不透明盖住整张图) 都是规格漏了, 看截图才发现, 各返工一轮。
 3. **小票** (`to-tickets`): 竖切, 一张约半天、一个新上下文能做完; 发成父 issue 的子 issue, 用原生阻塞关系 (blocked by)。每张的验收标准里**写死判定命令** （照 `gh`、`pnpm` 的一条命令，能机器判对错）。没有阻塞的贴 `ready-for-agent`, 有未合阻塞的贴 `blocked`, 阻塞合了再换回。
+   **只能串行的票合成一批（用户 2026-10-26 定）**: 几张票改同一批文件、只能一张接一张做时, 不拆成一串叠起来的 PR: 交给同一个 worker, 一个分支从 main 起、一张票一个提交、整批一个 PR (正文逐张写 `Closes #<票号>`), 门禁照上面三档跑, 主会话整批审一次。互不相干的票照旧一票一个 worktree 并行。来由: #1139 第一批 7 张叠成 7 个 PR, 每个 worker 重读一遍上下文、各跑几遍全套门禁, squash 合并后还要逐层重建分支, 一批做了一个晚上。
 4. **不问人**: 两个技能里「跟用户确认接缝」「让用户审拆分」的步骤由线程自己定, 写进规格; 只有改产品方向才找 Curry。
 
 ### Issue tracker

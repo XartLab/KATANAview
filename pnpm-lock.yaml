@@ -43,6 +43,9 @@ importers:
       '@internationalized/date':
         specifier: 3.12.4
         version: 3.12.4
+      '@katanaview/alerts':
+        specifier: workspace:*
+        version: link:packages/alerts
       '@katanaview/chart':
         specifier: workspace:*
         version: link:packages/chart
@@ -91,6 +94,9 @@ importers:
       d3-shape:
         specifier: 3.2.0
         version: 3.2.0
+      diff:
+        specifier: 9.0.0
+        version: 9.0.0
       idb:
         specifier: 8.0.3
         version: 8.0.3
@@ -206,6 +212,8 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.1.0(@arethetypeswrong/core@0.18.5)(@types/node@24.19.2)(@vitest/ui@5.0.3(vitest@5.0.3))(jiti@2.7.0)(playwright@1.56.1)(publint@0.3.25)(typescript@7.0.2)(yaml@2.9.1)
+
+  packages/alerts: {}
 
   packages/chart:
     dependencies:
@@ -3362,6 +3370,10 @@ packages:
 
   devlop@1.1.0:
     resolution: {integrity: sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA==}
+
+  diff@9.0.0:
+    resolution: {integrity: sha512-svtcdpS8CgJyqAjEQIXdb3OjhFVVYjzGAPO8WGCmRbrml64SPw/jJD4GoE98aR7r25A0XcgrK3F02yw9R/vhQw==}
+    engines: {node: '>=0.3.1'}
 
   dir-compare@4.2.0:
     resolution: {integrity: sha512-2xMCmOoMrdQIPHdsTawECdNPwlVFB9zGcz3kuhmBO6U3oU+UQjsue0i8ayLKpgBcm+hcXPMVSGUN9d+pvJ6+VQ==}
@@ -8349,6 +8361,8 @@ snapshots:
   devlop@1.1.0:
     dependencies:
       dequal: 2.0.3
+
+  diff@9.0.0: {}
 
   dir-compare@4.2.0:
     dependencies:

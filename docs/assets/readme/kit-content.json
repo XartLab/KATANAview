@@ -1,0 +1,53 @@
+{
+  "cards": [
+    {
+      "n": "01",
+      "key": "workspace",
+      "tag": "WORKSPACES",
+      "title": "Linked workspaces",
+      "line": "Chart, depth, tape and heatmap side by side, linked by instrument.",
+      "shot": "shot-workspace.webp",
+      "crop": [0, 0, 1280, 720]
+    },
+    {
+      "n": "02",
+      "key": "chart",
+      "tag": "CHARTS",
+      "title": "Charts with studies",
+      "line": "Volume profile, VWAP bands and the initial-balance range on the chart.",
+      "shot": "shot-chart.webp",
+      "crop": [0, 0, 1280, 720]
+    },
+    {
+      "n": "03",
+      "key": "orderflow",
+      "tag": "ORDER FLOW",
+      "title": "Order-flow panels",
+      "line": "Depth of market, smart tape and heatmap, live.",
+      "shot": "shot-workspace.webp",
+      "crop": [490, 30, 1280, 500]
+    },
+    {
+      "n": "04",
+      "key": "replay",
+      "tag": "REPLAY",
+      "title": "Replay trading",
+      "line": "Replay history and trade it on a virtual 100,000 USDT account.",
+      "shot": "shot-trading.webp",
+      "crop": [887, 372, 1280, 618]
+    },
+    {
+      "n": "05",
+      "key": "analysis",
+      "tag": "ANALYSIS",
+      "title": "Analysis components",
+      "line": "Returns, volatility and drawdown at a glance.",
+      "shot": "shot-analysis.webp",
+      "crop": [0, 30, 640, 420]
+    }
+  ],
+  "strips": [
+    { "key": "quickstart", "tag": "RUN IT", "file": "art-4.jpg", "h": 190 },
+    { "key": "status", "tag": "STATUS", "file": "art-3.jpg", "h": 190 }
+  ]
+}

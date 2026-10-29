@@ -6,7 +6,7 @@ import { openPanel } from './support'
 // 读屏会读错或被刷屏的几处（#472，来自 #470 的审计）。断言浏览器算出来的无障碍结构：有没有内容在变的实时区域、
 // 控件的名字与状态、选项里有没有套可交互元素、数值的读法；不看颜色，不拍截图。
 
-test.describe('面板', () => {
+test.describe('面板测试台', () => {
   test.use({ viewport: { width: 1000, height: 640 } })
 
   test('成交带：速率与买入占比不是实时区域，页面上没有内容在变的 status / live；聚焦成交带时作为描述读出', async ({

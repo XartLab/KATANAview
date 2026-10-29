@@ -53,6 +53,9 @@ export const COMPONENT_NAMES: readonly string[] = [
 // 分析组件不取任何外部地址，数据只走平台函数。
 const URL = /https?:\/\/|\/\/[^\s/]*\.[a-z]/i
 
+/** 文字里有没有网址（同一条正则）：定义整份查一遍；对话脚注的外部来源标题也用它挡掉。 */
+export const hasUrl = (text: string): boolean => URL.test(text)
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -102,10 +105,35 @@ function checkCalls(value: unknown, pointer: string): string[] {
   if (Array.isArray(value)) return value.flatMap((item, i) => checkCalls(item, `${pointer}/${i}`))
   if (!isObject(value)) return []
   const problems: string[] = []
+  if (value.call === 'field' && isObject(value.args) && 'cite' in value.args)
+    problems.push(`${pointer}/args/cite：由平台填，不用写；要来源角标在 Readout、Headline 上写 "cite": true`)
   if (value.call === 'transform' && isObject(value.args) && Array.isArray(value.args.steps))
     problems.push(...checkSteps(value.args.steps, `${pointer}/args/steps`))
   for (const key of Object.keys(value)) problems.push(...checkCalls(value[key], `${pointer}/${key}`))
   return problems
+}
+
+/** 一棵值里调了哪些平台函数（名字集合）。 */
+function calledIn(value: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) for (const item of value) calledIn(item, out)
+  else if (isObject(value)) {
+    if (typeof value.call === 'string') out.add(value.call)
+    for (const key of Object.keys(value)) calledIn(value[key], out)
+  }
+  return out
+}
+
+/**
+ * Readout、Headline 的 cite（#1069）：只能写 true，角标由平台从产出这个数的那一次 query 取；
+ * 所以值里要有 query 取的表和 field 取数，否则没有来源可写。
+ */
+function checkCite(item: AnalysisComponent, pointer: string): string[] {
+  if (item.cite === undefined) return []
+  if (item.cite !== true) return [`${pointer}/cite：只写 true，来源由平台从产出这个数的 query 取，不用自己写`]
+  const called = calledIn(item.component === 'Headline' ? item.parts : item.value)
+  return called.has('query') && called.has('field')
+    ? []
+    : [`${pointer}/cite：值要用 field 从 query 取的表里取数，才有来源可写`]
 }
 
 const PARAM_PATH = /^\/params\/([A-Za-z_$][\w$]*)$/
@@ -200,6 +228,8 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     if (typeof item.component !== 'string' || !names.includes(item.component))
       problems.push(`组件 ${item.id} 的类型不在目录里：${String(item.component)}`)
     if (item.component === 'Headline') problems.push(...checkHeadline(item as AnalysisComponent, `/components/${i}`))
+    if (item.component === 'Readout' || item.component === 'Headline')
+      problems.push(...checkCite(item as AnalysisComponent, `/components/${i}`))
     if (item.component === 'Plot') problems.push(...checkPlot(item as AnalysisComponent, `/components/${i}`))
     if (item.component === 'NumberInput' || item.component === 'Select')
       problems.push(...checkInput(item as AnalysisComponent, value.dataModel))

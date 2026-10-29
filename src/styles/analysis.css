@@ -107,6 +107,21 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* 来源角标（#1069）：读数格里数的下面一行；药丸自己的皮肤在 ui.css（.k-cite），贴左不加外边距。 */
+.kc-an-readout-cite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+.kc-an-readout-cite .k-cite {
+  margin-inline: 0;
+}
+.kc-an-cite-problem {
+  color: var(--signal-red);
+  font: var(--text-caption) var(--font-sans);
+}
 /* 密排大字（signature.md display-dense）：一个工具里最要紧的那个数，唯一的签名元素；字重 700（随应用打包的 Barlow Condensed 只有 600 / 700）。 */
 .kc-an-readout.is-lg .kc-an-readout-value {
   font: var(--text-display-dense) var(--font-display);
@@ -226,6 +241,12 @@
 }
 .kc-an-table td.is-down {
   color: var(--pnl-down);
+}
+.kc-an-table tr.kc-an-table-group th {
+  height: 24px;
+  border-bottom: 0;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-200);
 }
 .kc-an-table tr.is-empty td {
   color: var(--ink-300);
@@ -1144,4 +1165,87 @@
   color: var(--lcd-fg);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* 停住的表与读数（决策记录 0037）：数还是最后一次的，上面一行「停在 14:32 · 原因」；读数里换行、不撑宽。 */
+.kc-an .kc-stale-note.is-inline {
+  padding: 2px 0;
+  white-space: normal;
+}
+.kc-an-readout .kc-stale-note.is-inline {
+  max-width: 24ch;
+}
+/* 「视图 / 原数」切换（决策记录 0037，#660）：靠右，不挤读数。视图那层只是个壳（display: contents），不改原来的排版；切到原数时藏起来不卸。 */
+.kc-an-bar {
+  display: flex;
+  justify-content: flex-end;
+  flex: none;
+}
+.kc-an-view {
+  display: contents;
+}
+.kc-an-view[hidden] {
+  display: none;
+}
+.kc-an-raw {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.kc-an-raw-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-an-raw-title {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.kc-an-raw-meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-raw-meta dt {
+  color: var(--ink-300);
+}
+.kc-an-raw-meta dd {
+  margin: 0;
+  color: var(--ink-200);
+  overflow-wrap: anywhere;
+}
+.kc-an-raw-note,
+.kc-an-raw-reason {
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+  color: var(--ink-300);
+}
+.kc-an-raw-reason {
+  color: var(--signal-amber, var(--ink-200));
+}
+.kc-an-raw-bindings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-raw-bindings code {
+  display: block;
+  color: var(--ink-200);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.kc-an-raw-label {
+  color: var(--ink-300);
 }

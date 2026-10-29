@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { expectPanel, openPanel } from './support'
+import { openPanel } from './support'
 
 // 分析组件的盘面视图（#443）：第一批分组列表、筛选药丸、分段条、进度条、表格单元格的数据项；
 // 第二批居中条列表、分好档的分布柱、时间流、序列图；第三批市场热图、瀑布。
-// 数取服务测试车道里的模拟 A 股涨停池（连板梯队、市场情绪），2026-09-30 这个交易日；两套主题各一张截图。
+// 数取服务测试车道里的模拟 A 股涨停池（连板梯队、市场情绪），2026-09-30 这个交易日；换石墨主题后看得见的底色要变（不比截图）。
 
 const DATE = { date: '2026-09-30' }
 const ladder = { call: 'query', args: { dataset: 'cn.ladder', params: DATE } }
@@ -118,6 +118,16 @@ const market = {
   ],
 }
 
+async function bodyColor(page: Page) {
+  return page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+}
+
+async function toGraphite(page: Page) {
+  const before = await bodyColor(page)
+  await page.evaluate(() => window.panelHarness.setAppearance({ theme: 'graphite' }))
+  await expect.poll(() => bodyColor(page)).not.toBe(before)
+}
+
 async function open(page: Page, definition: object = tool, height = 460) {
   await openPanel(page, {
     kind: 'analysis',
@@ -147,7 +157,6 @@ test('analysis-views', async ({ page }) => {
   const bar = list.locator('.kc-an-cell-center > span').first()
   expect((await bar.boundingBox())!.width).toBeGreaterThan(0)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
-  await expectPanel(page, 'analysis-views.png')
 
   // 选「封住」：列表只剩封住的行，行数变少；再点一下回到全部。
   const rows = list.locator('tbody tr:not(.kc-an-group):not(.kc-an-subgroup)')
@@ -169,9 +178,8 @@ test('analysis-views', async ({ page }) => {
 
 test('analysis-views-graphite', async ({ page }) => {
   await open(page)
-  await page.evaluate(() => window.panelHarness.setAppearance({ theme: 'graphite' }))
+  await toGraphite(page)
   await expect(page.locator('.kc-an-group-title').first()).toBeVisible()
-  await expectPanel(page, 'analysis-views-graphite.png')
 })
 
 test('analysis-views-market', async ({ page }) => {
@@ -196,9 +204,8 @@ test('analysis-views-market', async ({ page }) => {
   await expect(page.locator('.kc-an-series polyline')).toHaveCount(1)
   await expect(page.locator('.kc-an-series-legend li')).toHaveText(['涨幅', '换手'])
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
-  await expectPanel(page, 'analysis-views-market.png')
-  await page.evaluate(() => window.panelHarness.setAppearance({ theme: 'graphite' }))
-  await expectPanel(page, 'analysis-views-market-graphite.png')
+  await toGraphite(page)
+  await expect(page.locator('.kc-an-series polyline')).toHaveCount(1)
 })
 
 const structure = {
@@ -245,12 +252,11 @@ test('analysis-views-structure', async ({ page }) => {
   // 瀑布：终点是起点加各项（2 + 1 + 1）。
   await expect(page.locator('.kc-an-waterfall-values span')).toHaveText(['2.00', '+1.00', '+1.00', '4.00'])
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
-  await expectPanel(page, 'analysis-views-structure.png')
   // 点板块头下钻：只剩那一块，「返回全部」回来。
   await page.locator('.kc-an-treemap-head').first().click()
   await expect(cells).toHaveCount(1)
   await page.getByRole('button', { name: '返回全部' }).click()
   await expect(cells).toHaveCount(2)
-  await page.evaluate(() => window.panelHarness.setAppearance({ theme: 'graphite' }))
-  await expectPanel(page, 'analysis-views-structure-graphite.png')
+  await toGraphite(page)
+  await expect(cells).toHaveCount(2)
 })

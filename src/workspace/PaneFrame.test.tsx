@@ -19,6 +19,7 @@ const actions: PaneFrameActions = {
   onOpen: noop,
   onCloseOthers: noop,
   onCloseAll: noop,
+  onVerify: noop,
 }
 
 function emptyPane(position: number) {

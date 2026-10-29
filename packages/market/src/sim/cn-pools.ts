@@ -157,6 +157,18 @@ function rows(dataset: string, date: string): DatasetRow[] {
   }
 }
 
+/** 模拟源的交易日核对（龙虎榜的模拟也用）：不写是今天；还没到、09:25 前的今天抛 not_ready，不是交易日抛 non_trading_day。 */
+export function simTradeDate(now: number, requested: string | undefined): string {
+  const local = new Date(now + BEIJING)
+  const today = local.toISOString().slice(0, 10)
+  const date = requested ?? today
+  if (date > today || (date === today && local.getUTCHours() * 60 + local.getUTCMinutes() < 9 * 60 + 25))
+    throw new WireError('source_error', `${date} 的数据还没出`, { code: 'not_ready', text: `${date} 的数据还没出` })
+  if (!isTradingDay(date, 'cn'))
+    throw new WireError('source_error', `${date} 不是交易日`, { code: 'non_trading_day', text: `${date} 不是交易日` })
+  return date
+}
+
 /** 取一个模拟池；参数不对抛 invalid_request。 */
 export async function querySimCnPool(
   clock: Pick<SimClock, 'now'>,
@@ -168,13 +180,7 @@ export async function querySimCnPool(
   const parsed = definition.params.safeParse(params)
   if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
   const now = clock.now()
-  const local = new Date(now + BEIJING)
-  const today = local.toISOString().slice(0, 10)
-  const date = (parsed.data as { date?: string }).date ?? today
-  if (date > today || (date === today && local.getUTCHours() * 60 + local.getUTCMinutes() < 9 * 60 + 25))
-    throw new WireError('source_error', `${date} 的数据还没出`, { code: 'not_ready', text: `${date} 的数据还没出` })
-  if (!isTradingDay(date, 'cn'))
-    throw new WireError('source_error', `${date} 不是交易日`, { code: 'non_trading_day', text: `${date} 不是交易日` })
+  const date = simTradeDate(now, (parsed.data as { date?: string }).date)
   const asOf = Math.min(now, at(date, 15, 0))
   const pools = {
     limitUp: rows('cn.limitUp', date),

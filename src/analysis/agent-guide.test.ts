@@ -12,7 +12,7 @@ describe('给 Agent 看的分析工具说明', () => {
     const catalog = createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null })
     for (const name of COMPONENT_NAMES) expect(guide).toContain(`- ${name}：`)
     for (const name of catalog.functions.keys()) expect(guide).toContain(`- ${name}(`)
-    expect(guide).toContain('format?（price|percent|number|compact|auto|time；')
+    expect(guide).toContain('format?（price|percent|number|compact|auto|time|clock；')
     expect(guide).toContain('value（数；数，必须来自平台函数，不许写死）')
     expect(guide).toContain('children（子组件 id 清单；')
     // 协议的英文样板不进来。
@@ -25,9 +25,16 @@ describe('给 Agent 看的分析工具说明', () => {
     for (const tool of tools) expect(tool.kind === 'tool' && tool.check.ok).toBe(true)
   })
 
+  it('写明来源角标与脚注的写法（#1069）', () => {
+    expect(guide).toContain('"cite": true')
+    expect(guide).toContain('[^dataset:数据集id]')
+    expect(guide).toContain('[^external:来源标题]')
+    expect(guide).toContain('cite?（值；写 true：数旁带来源角标')
+  })
+
   // 预算随目录长：#443 的盘面视图（分组列表、药丸、分段条、进度条、居中条列表、分布柱、时间流、序列图、热图、瀑布）
-  // 与 #1033 的 Plot、transform、输入控件合到一起，实测 10360 字，放到 11000。
+  // 与 #1033 的 Plot、transform、输入控件、#1069 的来源角标合到一起，实测 10820 字，放到 11500。
   it('够短：每个新对话都附一次', () => {
-    expect(guide.length).toBeLessThan(11000)
+    expect(guide.length).toBeLessThan(11500)
   })
 })

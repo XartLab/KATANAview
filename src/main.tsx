@@ -3,13 +3,12 @@ import { I18nProvider } from '@lingui/react'
 import { RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
-import { installGlobalLogging } from './logging/global'
+import { attachWorkerLogging, installGlobalLogging } from './logging/global'
 import { installTruncationTitles } from './ui/truncation-title'
 import { localService } from './connections/local-service'
 import { clockMessage } from './connections/clock'
 import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
 import { startServiceFeeds } from './connections/service-feeds'
-import { TRADE_LOCK_KEY } from '@katanaview/execution'
 import { createBrowserLedger } from './ledger/browser'
 import { createLinkBridge, openLinkChannel } from './panels/kit/link-bridge'
 import { createFlowClient, FlowContext } from './panels/kit/flow-client'
@@ -17,13 +16,14 @@ import { createPaintClient, PaintContext } from './panels/kit/paint-client'
 import { createConsoleRouter } from './router'
 import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/current'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
-import { playSound } from './panels/kit/alert-sound'
+import { playEvent } from './panels/kit/sound-events'
 import { startAlertMonitor } from './workspace/alert-monitor'
 import { notifyDesktop } from './shell/alert-notify'
 import { followAppearance } from './workspace/follow-appearance'
 import { followDisplayZone } from './workspace/follow-display-zone'
 import { followHotkeys } from './workspace/follow-hotkeys'
 import { followSoundSettings } from './workspace/follow-sound'
+import { followConnectionSounds } from './workspace/connection-sounds'
 import { i18n } from './i18n/i18n'
 import { followLanguage } from './workspace/follow-language'
 import { createWindowLocks } from './workspace/window-locks'
@@ -40,6 +40,7 @@ import './styles/panel.css'
 import './styles/symbol.css'
 import './styles/connections.css'
 import './styles/chat.css'
+import './styles/trace.css'
 import './styles/graphite.css'
 
 const root = document.getElementById('root')
@@ -74,7 +75,6 @@ const syncWindow = (event: StorageEvent) => {
   if (event.key === WORKSPACE_STORAGE_KEY) controller.receiveArchive(event.newValue)
   if (event.key === TEMPLATE_STORAGE_KEY) controller.receiveTemplates()
   if (event.key === PREFS_STORAGE_KEY) controller.receivePrefs()
-  if (event.key === TRADE_LOCK_KEY) controller.execution.refreshLock()
 }
 window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))
@@ -107,7 +107,7 @@ const releaseAlerts = new AbortController()
 const watchAlerts = () =>
   startAlertMonitor(controller, {
     onFire: (fired) => {
-      playSound('alert')
+      playEvent('priceAlert')
       notifyDesktop(controller, fired)
     },
   })
@@ -129,6 +129,8 @@ import.meta.hot?.dispose(() => {
 })
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
+// Worker 里没人接住的异常记进日志（#748）。
+attachWorkerLogging(paintWorker, 'paint')
 // Worker 里的画家（成交带、热力图的时间……）也按显示时区写时间：先发一次现在的，之后每次变了再发。
 const sendZone = () => paintWorker.postMessage({ type: 'zone', zone: displayZone() } satisfies ZoneMessage)
 sendZone()
@@ -137,6 +139,9 @@ import.meta.hot?.dispose(stopZoneToWorker)
 // 本机服务的行情链路（#324）：主线程自己连服务、watch 数据源清单，并把地址和清单发给两个 Worker，它们各连各的。
 // 行情都经服务：连接窗里的「（本机服务）」数据源不开，就没有任何面板取数。
 const serviceFeeds = startServiceFeeds(localService)
+// 连接、断线的提示音（#744）：数据源与本机服务从已连接变成断开时响断开音，恢复时响连接音，10 秒内的抖动只响一次。
+const stopConnectionSounds = followConnectionSounds(controller)
+import.meta.hot?.dispose(stopConnectionSounds)
 // Worker 的「现在」跟页面一致（#979）：先于地址与清单发，数据源一建好取数的窗口就对。
 paintWorker.postMessage(clockMessage())
 serviceFeeds.attach(paintWorker)
@@ -148,6 +153,7 @@ if (import.meta.env.DEV) Object.assign(window, { katanaPaint: paint })
 let flowWorker: Worker | null = null
 const flow = createFlowClient(() => {
   flowWorker = new Worker(new URL('./flow-worker.ts', import.meta.url), { type: 'module' })
+  attachWorkerLogging(flowWorker, 'flow')
   flowWorker.postMessage(clockMessage())
   serviceFeeds.attach(flowWorker)
   flowWorker.postMessage({ type: 'replay', replay: currentReplay() } satisfies ReplayMessage)

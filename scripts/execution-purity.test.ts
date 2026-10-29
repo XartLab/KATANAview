@@ -4,9 +4,9 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 
-// 台账包与执行包（packages/ledger、packages/execution，决策记录 0029）要在浏览器和本机服务的 Node 进程里加载同一份代码，
-// 单测也不用起服务：不碰 DOM，不碰浏览器存储，也不碰 Node。依赖规则（ledger-execution-no-node-builtins、ledger-standalone、
-// execution-standalone）管 import；这里扫依赖规则看不见的全局变量，再把外部依赖钉死成各包 package.json 里写的那几个。
+// 台账包与执行包（packages/ledger、packages/execution，决策记录 0029）和告警包（packages/alerts，决策记录 0041）
+// 要在浏览器和本机服务的 Node 进程里加载同一份代码，单测也不用起服务：不碰 DOM，不碰浏览器存储，也不碰 Node。
+// 依赖规则（ledger-execution-no-node-builtins、alerts-no-node-builtins、ledger-standalone、execution-standalone、alerts-standalone）管 import；这里扫依赖规则看不见的全局变量，再把外部依赖钉死成各包 package.json 里写的那几个。
 // 测试文件可以用 Node 与 DOM 的东西（例：读文件做结构检查），不扫。
 
 const REPO = fileURLToPath(new URL('../', import.meta.url))
@@ -18,9 +18,11 @@ const FORBIDDEN_GLOBALS =
 // typeof window、window[…]、window.<DayWindow 以外的成员>。
 const WINDOW_GLOBAL = /\btypeof\s+window\b|(?<![.\w'"])window\s*\[|(?<![.\w'"])window\.(?!(?:start|end|key)\b)\w+/
 
+// minFiles：「有源文件可扫」的下限，防止目录搬走后扫了个空。
 const PACKAGES = [
-  { name: 'ledger', allowed: ['@tanstack/store', 'bignumber.js'] },
-  { name: 'execution', allowed: ['@katanaview/ledger', '@katanaview/ledger/testing', '@tanstack/store'] },
+  { name: 'ledger', allowed: ['@tanstack/store', 'bignumber.js'], minFiles: 6 },
+  { name: 'execution', allowed: ['@katanaview/ledger', '@katanaview/ledger/testing', '@tanstack/store'], minFiles: 6 },
+  { name: 'alerts', allowed: [], minFiles: 5 },
 ] as const
 
 function walk(dir: string): string[] {
@@ -64,11 +66,11 @@ const sourcesOf = (name: string) =>
     .filter((path) => path.endsWith('.ts') && !path.endsWith('.test.ts'))
     .map((path) => ({ file: relative(REPO, path).replaceAll('\\', '/'), text: readFileSync(path, 'utf8') }))
 
-describe.each(PACKAGES)('$name 包不带 Node、DOM 与浏览器存储', ({ name, allowed }) => {
+describe.each(PACKAGES)('$name 包不带 Node、DOM 与浏览器存储', ({ name, allowed, minFiles }) => {
   const sources = sourcesOf(name)
 
   it('有源文件可扫', () => {
-    expect(sources.length).toBeGreaterThan(5)
+    expect(sources.length).toBeGreaterThanOrEqual(minFiles)
   })
 
   it.each(sources)('$file：没有 DOM / Node 的全局变量，没有 node: 引入，外部依赖都在白名单里', ({ text }) => {
@@ -77,9 +79,9 @@ describe.each(PACKAGES)('$name 包不带 Node、DOM 与浏览器存储', ({ name
 
   it('package.json 的依赖就是白名单里的外部包（工作区内的包除外）', () => {
     const manifest = JSON.parse(readFileSync(join(REPO, 'packages', name, 'package.json'), 'utf8')) as {
-      dependencies: Record<string, string>
+      dependencies?: Record<string, string>
     }
-    const declared = Object.keys(manifest.dependencies).sort()
+    const declared = Object.keys(manifest.dependencies ?? {}).sort()
     expect(declared).toEqual(allowed.filter((item) => !item.endsWith('/testing')).sort())
   })
 })

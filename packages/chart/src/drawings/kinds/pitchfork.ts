@@ -7,6 +7,17 @@
  */
 import type { Pt } from '../shared'
 
+// TradingView 帮助中心的出处页（2026-10-26 读）：三种都是先在两个极值点之间画一条趋势线、第三点落在第二点上方或下方，
+// 中线两侧默认各两组层级线、最多 9 组，有 Extend Lines、Median、Use one color、Background（开关加不透明度）、Style 四选一。
+//   Pitchfork（Original）https://www.tradingview.com/support/solutions/43000518141-pitchfork-drawing-tool/
+//   Schiff https://www.tradingview.com/support/solutions/43000518140-schiff-pitchfork-drawing-tool/
+//   Modified Schiff https://www.tradingview.com/support/solutions/43000791609-modified-schiff-pitchfork-drawing-tool/
+//     「its median line originates from a point that is exactly halfway between Point A and Point B」
+//   Inside https://www.tradingview.com/support/solutions/43000518146-inside-pitchfork-drawing-tool/
+// 待核对：Schiff 页与 Inside 页对起点写的是同一句「located at 1/2 the vertical distance and 1/2 the horizontal
+// distance」，照字面跟 Modified Schiff 重合，帮助页之间自相矛盾。下面的起点沿用搬来的实现（照 TV 桌面版的 bundle）：
+// Schiff 只取价格的一半、时间留在 P0；Inside 从 mid(P1,P2) 起。要在 TradingView 里实际画一下核对。
+
 /** Pitchfork family geometry (TV): pivot and median direction per variant.
  *  Original: median from P0 through mid(P1,P2). Schiff: median base
  *  (P0.x, (P0.y + P1.y) / 2). Modified Schiff: base mid(P0, P1). Inside:

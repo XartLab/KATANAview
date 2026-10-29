@@ -156,6 +156,7 @@
   height: 30px;
   border-bottom-color: var(--g-hairline-color);
 }
-:root[data-theme='graphite'] .kc-wl-col button {
+:root[data-theme='graphite'] .kc-wl-col button,
+:root[data-theme='graphite'] .kc-wl-col > span {
   font-weight: 600;
 }
