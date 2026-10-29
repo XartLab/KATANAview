@@ -196,7 +196,7 @@ export type VwapSeries = { line: Pt[]; bands: VwapBand[] }
 /** Cumulative VWAP and σ per bar from the anchor bar forward, in data space.
  *  Cached per bars array (one per pane, so a drawing shown on several panes
  *  doesn't thrash) and per drawing; recomputed only when the bars (length or
- *  the forming last bar), the anchor or the source change, so a pan/zoom frame
+ *  the forming last bar: every field of it, since the array is updated in place), the anchor or the source change, so a pan/zoom frame
  *  only projects the visible slice instead of rescanning every bar. Entries
  *  go with their bars array. */
 type VwapData = { start: number; vwap: Float64Array; sd: Float64Array }
@@ -204,7 +204,7 @@ const vwapCache = new WeakMap<OHLC[], Map<string, { key: string; data: VwapData 
 
 function vwapData(d: Drawing, bars: OHLC[], anchorSec: number, src: VwapSource): VwapData {
   const last = bars[bars.length - 1]
-  const key = `${anchorSec}|${src}|${bars.length}|${last ? `${timeToSec(last.time)}:${last.close}:${last.volume}` : ''}`
+  const key = `${anchorSec}|${src}|${bars.length}|${last ? `${timeToSec(last.time)}:${last.open}:${last.high}:${last.low}:${last.close}:${last.volume}` : ''}`
   let perBars = vwapCache.get(bars)
   if (!perBars) {
     perBars = new Map()

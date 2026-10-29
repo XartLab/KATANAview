@@ -1,0 +1,4 @@
+project: chart
+kind: Changed
+body: "**Charts open faster.** A new chart finishes its first frame sooner, and the time axis labels on long histories (hundreds of thousands of bars) are prepared several times faster."
+time: 2026-10-28T16:41:16.415929873+08:00

@@ -31,7 +31,7 @@ function caught(error: Error, withFrozen: boolean) {
 }
 
 afterEach(async () => {
-  setDisplayZone('utc')
+  setDisplayZone('local')
   await activateLocale('zh-CN')
 })
 
@@ -158,6 +158,7 @@ describe('面板错误边界', () => {
   })
 
   it('英文界面写英文', async () => {
+    setDisplayZone('utc')
     await activateLocale('en')
     const html = caught(new Error('x'), true)
     expect(html).toContain('Stopped at 14:32 · x')

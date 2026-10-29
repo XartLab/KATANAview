@@ -52,7 +52,6 @@ import { askAgent } from '../kit/ask-agent'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PanelState } from '../kit/PanelState'
-import { useThrottledText } from '../kit/use-throttled-text'
 import { resolveSymbol, useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
@@ -133,14 +132,16 @@ import { currentReplay } from '../../connections/replay'
 import { stepForward, togglePlay } from './replay-session'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
-import { chartSummary } from './chart-summary'
 import { useReadoutMode } from './use-readout-mode'
 import { useMarketStatus } from './use-market-status'
 import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from './market-status'
 import type { ReadoutMove } from './readout-mode'
 import { indicatorBackground, legendItems, legendTitle } from './status-line'
 import { layerDef, studySpecs } from './studies'
+import { LegendFeed } from './LegendFeed'
 import { LegendInterval } from './LegendInterval'
+import { ChartSummary } from './ChartSummary'
+import { createLegendStore } from './legend-store'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle, valuesTooltipEntry } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
 import { timeAxisEntries } from './time-axis-menu'
@@ -988,25 +989,21 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const resolved = useResolvedSymbol(instance.symbol, instance.id)
   const ready = resolved.state === 'ready' ? resolved : null
   const grid = ready?.instrument ?? null
-  const [legend, setLegend] = useState<LegendValues | null>(null)
+  const [legendStore] = useState(createLegendStore)
   const [status, setStatus] = useState<ChartStatus | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [panes, setPanes] = useState<readonly PaneInfo[]>([])
-  // 读屏摘要用最新一根：十字线停在历史上时保留上一次的最新一根，没连接（values 是 null）时清掉。
-  const [latestBar, setLatestBar] = useState<LegendValues | null>(null)
-  /** 读数模式拿十字线那一根的读数用：onLegend 同步写，十字线事件是同步发的。 */
-  const legendSeen = useRef<LegendValues | null>(null)
-  const onLegend = useCallback(
-    (values: LegendValues | null) => {
-      setLegend(values)
-      legendSeen.current = values
-      if (values === null || values.latest) setLatestBar(values)
-      noteLastClose(instance.id, values)
-    },
-    [instance.id],
-  )
-  // 图卸掉时清掉它的最后收盘价（工具条上的最新价读它）。
-  useEffect(() => () => noteLastClose(instance.id, null), [instance.id])
+  // 读数不进 ChartBody 的状态（每笔行情都会变，#1417）：进 legendStore，按帧合并，只有显示读数的组件订阅它。
+  // 读数模式拿十字线那一根的读数用 legendStore.seen()：十字线事件是同步发的，seen 同步写。
+  const onLegend = legendStore.push
+  // 工具条上的最新价读最后收盘价：跟着屏幕上显示的读数走，图卸掉时清掉。
+  useEffect(() => {
+    const unbind = legendStore.bind((values) => noteLastClose(instance.id, values))
+    return () => {
+      unbind()
+      noteLastClose(instance.id, null)
+    }
+  }, [legendStore, instance.id])
   const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
@@ -1042,10 +1039,6 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const live = connect !== null
   const plotName = instance.symbol ? parseSymbolRef(instance.symbol) : null
   const summaryId = useId()
-  const summary = useThrottledText(
-    plotName ? chartSummary(plotName.code, timeframeLabel(ctx), latestBar, live) : '',
-    1000,
-  )
   // 市场状态只在能确定的时候算：数据源连着（status.live）、不在回放里（回放走的是历史）；时刻用数据源的时钟（测试车道拨的时间也走它）。
   const statusClock =
     live && ready?.source.replay !== true && status?.state === 'ready' && status.live
@@ -1059,7 +1052,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
    * 菜单项仍写一段全是「无」的摘要，快捷键只打开对话面板。
    */
   const askSummary = (pointed: boolean): string | null => {
-    const values = legendSeen.current
+    const values = legendStore.seen()
     if (pointed && (values === null || values.latest)) return null
     const api = chart()
     const options = api?.options()
@@ -1076,7 +1069,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       zone,
     })
   }
-  const readout = useReadoutMode(instance.id, instance.symbol, live, legendSeen)
+  const readout = useReadoutMode(instance.id, instance.symbol, live, legendStore.seen)
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
   const compareInfo = {
     colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
@@ -1287,9 +1280,13 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 })
               }}
             >
-              <span className="kc-visually-hidden" id={summaryId}>
-                {summary}
-              </span>
+              <ChartSummary
+                id={summaryId}
+                store={legendStore}
+                code={plotName?.code ?? null}
+                timeframe={timeframeLabel(ctx)}
+                live={live}
+              />
               {/* 读数模式的读出（#474）：只在用户按键后写；每秒变的行情摘要不放在这里（那个走 aria-describedby）。 */}
               <span className="kc-visually-hidden" role="status">
                 {readout.text}
@@ -1314,32 +1311,38 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   onToolDone={toolDone}
                 />
               )}
-              <Legend
-                ctx={ctx}
-                instrument={grid}
-                values={live ? legend : null}
-                live={live}
-                left={panes[0]?.left ?? 0}
-                right={panes[0]?.right ?? 0}
-                rootRef={setLegendRoot}
-                folded={panes[0]?.collapsed === true}
-                compares={compareInfo}
-                marketStatus={marketStatus}
-              />
-              {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
-              {live && !hideIndicators && (
-                <ChartHud studies={legend?.studies} pane={panes[0]} last={panes.length === 1} />
-              )}
-              <ChartHover
-                ctx={ctx}
-                plot={plotRoot}
-                values={live ? legend : null}
-                live={live}
-                panes={panes}
-                compares={compareInfo}
-                armed={armed !== null}
-                code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
-              />
+              <LegendFeed store={legendStore} live={live}>
+                {(values) => (
+                  <>
+                    <Legend
+                      ctx={ctx}
+                      instrument={grid}
+                      values={values}
+                      live={live}
+                      left={panes[0]?.left ?? 0}
+                      right={panes[0]?.right ?? 0}
+                      rootRef={setLegendRoot}
+                      folded={panes[0]?.collapsed === true}
+                      compares={compareInfo}
+                      marketStatus={marketStatus}
+                    />
+                    {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={values} />}
+                    {live && !hideIndicators && (
+                      <ChartHud studies={values?.studies} pane={panes[0]} last={panes.length === 1} />
+                    )}
+                    <ChartHover
+                      ctx={ctx}
+                      plot={plotRoot}
+                      values={values}
+                      live={live}
+                      panes={panes}
+                      compares={compareInfo}
+                      armed={armed !== null}
+                      code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
+                    />
+                  </>
+                )}
+              </LegendFeed>
               <FavoritesToolbar ctx={ctx} armed={armed} onArm={arm} />
               {glyphPick && (
                 <FontIconPicker
@@ -1445,7 +1448,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           )}
         </div>
         {settings.showDataWindow === true && (
-          <DataWindow ctx={ctx} values={live ? legend : null} live={live} compares={compareInfo} />
+          <LegendFeed store={legendStore} live={live}>
+            {(values) => <DataWindow ctx={ctx} values={values} live={live} compares={compareInfo} />}
+          </LegendFeed>
         )}
       </div>
       {/* 小框放在 .kc-chart 外面：对话框里的按键不会冒泡回图上的 onKeyDown（React 事件会穿过 Portal）。 */}

@@ -4,6 +4,7 @@ import { clockText } from '../chart/replay'
 import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
 import type { HostWorkspaces } from '../kit/host'
 import { formatDateTime } from '../../time/format'
+import { displayZone, setDisplayZone } from '../../time/current'
 import { accountNameOf } from './replay-form'
 import { replayZoneOf } from './replay-zone'
 
@@ -41,9 +42,19 @@ describe('时刻的写法', () => {
     }
   })
 
-  it('交易日志的写法不传时区跟全局显示时区（默认本地）', () => {
-    expect(formatDateTimeOrDash(T)).toBe(localText(T))
-    expect(formatDateTimeOrDash(null)).toBe('—')
+  it.each([
+    ['local', localText(T)],
+    ['utc', '2026-01-05 10:30:15'],
+    ['Asia/Shanghai', '2026-01-05 18:30:15'],
+  ] as const)('交易日志的写法不传时区跟全局显示时区（%s）', (zone, expected) => {
+    const previousZone = displayZone()
+    try {
+      setDisplayZone(zone)
+      expect(formatDateTimeOrDash(T)).toBe(expected)
+      expect(formatDateTimeOrDash(null)).toBe('—')
+    } finally {
+      setDisplayZone(previousZone)
+    }
   })
 })
 

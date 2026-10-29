@@ -27,6 +27,8 @@
 
 - 测试台 `e2e/harness/panel.tsx` 照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟画图 Worker 用同一张表
   （`src/painters.ts`）、同一个宿主与调度器，只是跑在页面这个线程里：`page.clock` 管得到这里的时间。
+- 测试台的开发服务器（`e2e/vite.config.ts`）不给浏览器发 source map（一页少传约 40 MB，指标脚本的编译器那一个文件从 123 MB 降到 13.6 MB，#1401）：测试读画布像素和界面，用不到。
+  要在浏览器里调试，起测试前设 `E2E_SOURCEMAPS=1`。
 - **行情经本机服务的测试车道**（#324）：`playwright.config.ts` 的第二个 webServer 起服务的开发 / 测试入口（模拟市场 + 车道的控制接口，端口 `E2E_SERVICE_PORT`，默认页面端口加一），
   一个服务进程跑完整个 e2e，两个缩放项目、所有 worker 共用；管理 token 由配置随机生成，经环境变量交给服务与测试进程。`openPanel` 给每个页面建一条车道（`e2e/lanes.ts`：自己的 token、手动拨的时钟，页面一关就清理），
   把服务的地址和车道的 token 放进页面的 `window.katanaDiscover`，测试台的连接是 `service:sim`，健康检查、换票据、WebSocket 都是真的；`openPanel` 等链路连上、数据源清单到了才返回。
@@ -272,3 +274,22 @@ A 是 Worker 里直接跑模拟行情（进程内），B 是 Worker 经本机服
 也就是说这是「等帧」的量，不是 WebSocket 的开销（推送延迟本身见上一节，p95 约 2.5–4ms）。相对 100ms / 250ms 的推送节拍这一帧看不出来，但**验收时写的「p95 持平」没有做到**，留给用户定。
 主线程忙着（每 100ms 忙 30ms）对两边都没有影响，跟之前一致：行情在 Worker 里收。另一个现象：经服务时市场深度 15 秒里的样本数更多（约 220–290 对 150），
 原因没有查，可能是进程内的盘口更新对得齐帧、经服务时同样的更新分散在更多帧里各画一次。
+
+## 多面板工作区的基准
+
+整个应用连本机服务的模拟行情，工作区里开 1、4、12 个图表面板（12fp 是 12 个里 4 个足迹图）同时刷新实时行情，量主线程（#1409）。脚本 `scripts/bench/workspace.mjs`，用法写在文件头：
+
+```
+# 指标：帧间隔 p50 / p95、超过 20 ms 的帧、long-animation-frame、TaskDuration；作数的数字必须开生产版 React
+BENCH_NODE_ENV=production pnpm bench:workspace --panels=1,4,12,12fp --dprs=1,2 --seconds=60
+# 定位：CPU profile（函数自耗时与总耗时）、函数每秒调用次数、Chrome 时间线（样式、布局、合成、GC）；各自一轮，不进指标表
+BENCH_NODE_ENV=production pnpm bench:workspace --panels=1,4,12,12fp --dprs=1 --seconds=30 --profile --calls --profile-only
+BENCH_NODE_ENV=production pnpm bench:workspace --panels=1,4,12,12fp --dprs=1 --seconds=20 --trace --profile-only
+```
+
+- `BENCH_NODE_ENV=production` 只让开发服务器用 React 的生产版与生产的 JSX；源码仍是未打包的模块。不开这个开关，React 调试版的开销盖过真正的开销，数字只能对照。打包产物连不上本机服务，量不了。
+- 端口：`BENCH_PORT` 起连续三个（默认 5440），被占就换。每轮开跑前等 `uptime` 的 1 分钟值不高于 `BENCH_MAX_LOAD`（默认 2），前后各记一次。
+  跑的时候负载会被基准自己顶高（2 核上 12 面板时 Chrome 加服务加开发服务器，跑完常到 3.5 以上），所以看「开跑前」那一个。
+- 结果写到 `scripts/bench/results/<日期>-<名字>.json`。同一档两次跑的 p95 能差一个档位（12 面板 DPR 1：33 对 50 ms），只跑一次的数字当量级读。
+- `--calls` 用精确覆盖率数调用次数，会拖慢执行：只看次数，耗时看 `--profile` 那一轮；两轮的次数 ÷ 耗时才是每次多少毫秒。
+- profile 与覆盖率里的行号是开发服务器转换后的行号（类型、导入被剥掉），跟源码行号对不上，结果里的 `snippets` 留了转换后那一行的开头用来认。

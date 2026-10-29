@@ -23,8 +23,11 @@ export function parseDisplayZone(value: unknown): DisplayZone | null {
 /** 存档里读出来的值 → 显示时区；不认识的回默认（旧存档里没有这一项也走这里，不写迁移）。 */
 export const decodeDisplayZone = (value: unknown): DisplayZone => parseDisplayZone(value) ?? DEFAULT_DISPLAY_ZONE
 
+// 格式器只建一次：绘图层每次读时区都问一遍，每次新建一个会随面板数线性变慢（#1418）。进程里系统时区改了要刷新页面才跟上。
+let localFormatter: Intl.DateTimeFormat | undefined
+
 /** 这台电脑的 IANA 时区名（'本地'指的就是它）。 */
-export const localZoneName = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone
+export const localZoneName = (): string => (localFormatter ??= new Intl.DateTimeFormat()).resolvedOptions().timeZone
 
 /** 浏览器认的全部 IANA 时区名（Intl.supportedValuesOf）；老浏览器没有这个函数时是空的，只剩本地和 UTC 两项。 */
 export function ianaZones(): string[] {

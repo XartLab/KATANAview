@@ -18,21 +18,22 @@
 - **每个改动走 PR。** 从 `main` 拉分支（`feat/…`、`fix/…`、`docs/…`、`chore/…`），PR 照模板写背景、改了什么、怎么验证的，
   正文写 `Closes #N`。一个 PR 只做一件事。
 - **CI 全绿才合，用 squash 合并。** 合并后的提交说明照提交规范（前缀 + 中文主题）。CI 跑不了的时候（例如 Actions 因账单被挡），
-  按本地门禁合并：跟 CI 同样的几项都过（截图比对除外），CI 恢复后在 `main` 上跑一次「Update screenshots」更新截图基线。有意改了外观的 PR 打 `update-screenshots` 标签生成新基线（见 [测试](testing.md)）。
+  按本地门禁合并：跟 CI 同样的几项都过，在 PR 里写明。
   CI 可以改到自托管 runner 上跑，见 [在自托管 runner 上跑 CI](ci-runner.md)。
 - **只有改产品方向、推翻已记下的决定才等用户。** 外观与取舍由主会话（Claude）定，写进 issue / PR；门禁全绿就合（2026-10-24 用户：「我也不会看，你直接合并就行」）。
-- **看得见的功能走截图验收**（见下）。
+- **看得见的功能走独立审**（见下）。
 - **issue 与 PR 用中文写**（团队的工作记录）；问题与合并请求模板的标题保持英文，给外部贡献者用。
 - **图表的开发也在 KatanaConsole 开 issue 和 PR**（源头在这里）；合进 `main` 后再把图表历史同步到 KatanaViewChart。
 - 用 `gh` 时只走 REST 接口（`gh api repos/<owner>/<repo>/issues`、`…/pulls`、`…/pulls/<n>/merge`），会话里没有 GraphQL。
 
-## 截图验收
+## 独立审
 
-用户看得见、要上手用的改动（新面板、新交互、外观变化）：门禁全过以后、合并之前，用截图证明它对，不等用户点（2026-10-24 用户定）。
+用户看得见、要上手用的改动（新面板、新交互、外观变化）：门禁全过以后、合并之前，由没写这份代码的 Claude 审过再合，不等用户点（2026-10-24 用户定）。
+不贴截图、不比截图基线（2026-10-28 用户定：带宽不够、CI 太慢，审代码就行）。
 
-1. **截图。** `pnpm dev:all` 起界面和带模拟行情的本机服务，用 agent-browser 走一遍真实流程，截改动前后的图；对齐参考产品的，再贴一张与参考产品并排的图（参考图写出处与读取日期）。
+1. **断言用户所见。** 浏览器测试断言用户真正看到的：算出来的可见性与颜色、非零尺寸、真实点击后的变化；画在画布上的用像素断言（见 [测试](testing.md)）。
 2. **写清怎么验。** 在 PR 里写一段「怎么验」：从哪进、点什么、应该看到什么，和浏览器测试走的是同一条路。
-3. **独立审。** 由一个没写这份代码的 Claude 对照截图、组件卡 / 参考产品与 diff 审一遍，在 PR 里留结论；审过、门禁全绿就合。审出不对就回到 issue 里对齐，不在 PR 里连改几版。
+3. **独立审。** 由一个没写这份代码的 Claude 对照 diff、组件卡 / 参考产品与这些断言审一遍，在 PR 里留结论；审过、门禁全绿就合。审出不对就回到 issue 里对齐，不在 PR 里连改几版。
 
 纯内部的改动（重构、测试、文档、CI）不用这一步。
 
@@ -89,7 +90,7 @@ main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核�
 
 **不碰的**：其余一切冲突（代码、一边删了一边改了的文件、对齐表与 ADR 索引里同一行两边改得不一样的、表格以外的文字）。拿不准宁可停下来列出，不自动解错。文本上没冲突的合并不做任何额外处理，也不跑 `i18n:extract`。
 
-`merge:batch` 的门禁默认是 `pnpm test && pnpm typecheck && pnpm build`，再加这批 PR 动到的 `e2e/**/*.spec.ts` 整份（`pnpm test:e2e <文件> --ignore-snapshots`，截图基线只在 Playwright 官方镜像里比，交给 CI）。用环境变量换：
+`merge:batch` 的门禁默认是 `pnpm test && pnpm typecheck && pnpm build`，再加这批 PR 动到的 `e2e/**/*.spec.ts` 整份（`pnpm test:e2e <文件>`）。用环境变量换：
 `MERGE_BATCH_GATE`（整串命令，环境里有 `MERGE_BATCH_PRS`、`MERGE_BATCH_E2E_FILES`）、`MERGE_BATCH_E2E_ARGS`、`MERGE_BATCH_INSTALL`（合出的结果改了 lockfile 时先跑的命令）、`MERGE_BATCH_OUT`（报告目录）。
 `merge:main` 的 `MERGE_MAIN_EXTRACT`、`MERGE_MAIN_CHECKS` 可换掉 extract 和检查命令（空串=不跑）。
 门禁在合出的结果上串行跑，2 核机器上别同时跑两个 `merge:batch`。
