@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '../model/types'
+import { barDelta } from './order-flow'
+import { emptyOutput, type MarkShape, type StudyDef, type StudyInputs, type StudyOutput } from './types'
+
+// 吸收（Absorption）。判据是我们自己定的，没有搬 ATAS 的算法：
+//   - ATAS 帮助文章（https://help.atas.net/en/support/solutions/articles/72000641183-absorption，2026-10-26 读）只有一句
+//     「在指标设置窗口里添加」，设置一节显示「Loading...」，正文没有加载出来，所以拿不到它的参数与条件，不假装照它。
+//   - 含义来自票 #606 与 OpenMarket 的 Absorption 用法（docs/parity/openmarket.md W17：「大量单边成交没推动价格的 K 线，
+//     被吸收那边打点」，读自 https://openmarket.xyz/wrun/cookbook/overview）：某处主动成交很大、价格却没有穿过去。
+// 判据（按柱，第 0 根不判，因为没有前面的柱可比）。设前 period 根（不够按已有的）的平均成交量为 V、平均振幅（高 − 低）为 R：
+//   1. 量大：这一根成交量 ≥ volumeFactor × V；
+//   2. 单边：|Delta| ÷ 成交量 ≥ dominance，主动方向 dir = Delta 的符号（主动买 +1、主动卖 −1）；
+//   3. 价格没走出去：dir × (收 − 开) ≤ progress × R（主动那边几乎没推动价格，反向走了更算）。
+// 三条都满足就是吸收：主动买被吸收（对手的挂单接住了，偏空）在这一根的最高价上方打点，用跌色；
+// 主动卖被吸收（偏多）在最低价下方打点，用涨色。点打在被吸收那边的极值上，价格就是那一根的高 / 低。
+// 限制：只看一根柱整体的买卖量与涨跌，没有按价位找「具体哪一档」被吸收（那要逐档的吸收量与挂单量，柱上没有挂单数据）；
+// 柱上没有主动买卖（数据源没给逐笔也没给主动买入量）时不出点。Delta 指标里的「吸收点」是另一个判据，互不影响。
+
+const COLORS = { up: '#5bd36b', down: '#ff5a5a' }
+
+const n = (inputs: StudyInputs, key: string) => Number(inputs[key]) || 0
+
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+
+export function absorption(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
+  const period = Math.max(1, Math.floor(n(inputs, 'period')))
+  const volumeFactor = n(inputs, 'volumeFactor')
+  const dominance = n(inputs, 'dominance')
+  const progress = n(inputs, 'progress')
+  const shapes: MarkShape[] = []
+  for (let index = 1; index < bars.length; index++) {
+    const bar = bars[index]
+    const delta = barDelta(bar)
+    if (delta === null || delta === 0 || bar.volume <= 0) continue
+    const before = bars.slice(Math.max(0, index - period), index)
+    if (bar.volume < volumeFactor * mean(before.map((item) => item.volume))) continue
+    if (Math.abs(delta) / bar.volume < dominance) continue
+    const dir = delta > 0 ? 1 : -1
+    if (dir * (bar.close - bar.open) > progress * mean(before.map((item) => item.high - item.low))) continue
+    shapes.push(
+      dir > 0
+        ? { index, position: 'above', shape: 'circle', color: COLORS.down }
+        : { index, position: 'below', shape: 'circle', color: COLORS.up },
+    )
+  }
+  return { ...emptyOutput(), marks: { shapes } }
+}
+
+export const ABSORPTION: StudyDef = {
+  id: 'absorption',
+  title: '吸收（Absorption）',
+  short: '吸收',
+  overlay: true,
+  precision: null,
+  needs: 'trades',
+  inputs: [
+    { key: 'period', label: '比较的前几根', type: 'int', default: 20, min: 1, max: 10_000 },
+    { key: 'volumeFactor', label: '成交量至少是均量的几倍', type: 'float', default: 2, min: 0, max: 1000, step: 0.1 },
+    {
+      key: 'dominance',
+      label: '单边占比（|Delta| ÷ 成交量）',
+      type: 'float',
+      default: 0.6,
+      min: 0,
+      max: 1,
+      step: 0.05,
+    },
+    {
+      key: 'progress',
+      label: '价格推进上限（占均振幅的倍数）',
+      type: 'float',
+      default: 0.2,
+      min: 0,
+      max: 100,
+      step: 0.05,
+    },
+  ],
+  compute: absorption,
+}

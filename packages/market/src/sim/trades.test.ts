@@ -93,10 +93,12 @@ describe('模拟逐笔', () => {
     }
   })
 
-  it('有大单：SIM1 两小时里有几十笔 20 万美元以上的成交，但只占极少数', () => {
-    const trades = simTrades(SIM1, { start: NOW - 120 * MIN, limit: Infinity, now: NOW })
+  it('有大单：SIM1 一小时里有十几笔以上 20 万美元的成交，但只占极少数', () => {
+    // 窗口从两小时缩到一小时（逐笔是整段现算的，约 1.2 秒降到 0.6 秒）；下限 20 按比例减半成 10。
+    // 时间固定所以数是定值，2026-10-28 实测：一小时 24 笔 / 177214 笔（占比 1.4e-4），两小时 68 笔（2.0e-4）；占比上限 0.001 不动。
+    const trades = simTrades(SIM1, { start: NOW - 60 * MIN, limit: Infinity, now: NOW })
     const whales = trades.filter((trade) => trade.price * trade.amount >= 200_000).length
-    expect(whales).toBeGreaterThan(20)
+    expect(whales).toBeGreaterThan(10)
     expect(whales / trades.length).toBeLessThan(0.001)
   })
 

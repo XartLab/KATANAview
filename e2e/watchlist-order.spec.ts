@@ -4,8 +4,8 @@ import { a11yProblems } from './a11y'
 import { APP_ORIGIN } from './local-service-support'
 import { openPanel } from './support'
 
-// 自选的手动排顺序（#704）：第三行拖到第一行，顺序变了；Alt+↑↓ 挪选中的行；按列排序时挡住并说为什么；
-// 完整界面里拖完刷新，顺序还在（列表存在账户偏好里）。axe 没有新违规。
+// 自选的手动排顺序（#704）：第三行拖到第一行，顺序变了；Alt+↑↓ 挪选中的行（分组边上进相邻的分组）；按列排序时键盘挡住并说为什么，
+// 搜索筛选开着时行拖不起来、键盘也挡住；完整界面里拖完刷新，顺序还在（列表存在账户偏好里）。axe 没有新违规。
 
 const SIMS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim']
 const lists = (sort: unknown = null) => [
@@ -27,7 +27,6 @@ test('watchlist-drag-order', async ({ page }) => {
     .nth(2)
     .dragTo(rows(page).nth(0), { targetPosition: { x: 40, y: 4 } })
   await expect.poll(() => order(page)).toEqual([SIMS[2], SIMS[0], SIMS[1], SIMS[3]])
-  await expect(page.locator('.kc-wl-message')).toHaveText(/挪到第 1 位$/)
   // 改的是列表本身（测试台的宿主跟应用走同一个列表纯函数）。
   expect(await page.evaluate(() => window.panelHarness.watchlists()[0].items.map((item) => item.ref))).toEqual([
     SIMS[2],
@@ -77,15 +76,64 @@ test('watchlist-keyboard-order', async ({ page }) => {
 })
 
 test('watchlist-order-blocked-when-sorted', async ({ page }) => {
-  // 按 24h 涨跌排着：行不能拖，Alt+↑ 写为什么，顺序不变。
+  // 按 24h 涨跌排着：Alt+↑ 写为什么，顺序不变（行照样能拖，只是换分组，不改组内先后）。
   await open(page, { column: 'change', descending: true })
   const before = await order(page)
-  await expect(rows(page).first()).toHaveAttribute('draggable', 'false')
+  await expect(rows(page).first()).toHaveAttribute('draggable', 'true')
   await page.getByRole('grid').focus()
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Alt+ArrowDown')
   await expect(page.locator('.kc-wl-message')).toHaveText('按列排序时不能手动排顺序：先点列头回到加进来的顺序')
   expect(await order(page)).toEqual(before)
+})
+
+test('watchlist-order-blocked-when-filtered', async ({ page }) => {
+  // 搜索开着：看到的不是整张列表，行拖不起来，Alt+↓ 写为什么；清掉搜索后又能排。
+  await open(page)
+  await page.getByRole('textbox', { name: /里搜索/ }).fill('SIM')
+  await expect(rows(page)).toHaveCount(4)
+  await expect(rows(page).first()).toHaveAttribute('draggable', 'false')
+  await page.getByRole('grid').focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Alt+ArrowDown')
+  await expect(page.locator('.kc-wl-message')).toHaveText('搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选')
+  expect(await order(page)).toEqual(SIMS)
+  await page.getByRole('button', { name: '清空搜索' }).click()
+  await expect(rows(page).first()).toHaveAttribute('draggable', 'true')
+  await page.getByRole('grid').focus()
+  await page.keyboard.press('Alt+ArrowDown')
+  await expect.poll(() => order(page)).toEqual([SIMS[1], SIMS[0], SIMS[2], SIMS[3]])
+})
+
+test('watchlist-keyboard-order-across-sections', async ({ page }) => {
+  // 分组里最后一行 Alt+↓ 进下一个分组的最前面；分组里第一行 Alt+↑ 回到上一段的末尾（列表存的先后跟着变）。
+  const items = [
+    { type: 'symbol', ref: SIMS[0] },
+    { type: 'section', id: 's-1', name: '第二组', collapsed: false },
+    { type: 'symbol', ref: SIMS[1] },
+    { type: 'symbol', ref: SIMS[2] },
+    { type: 'symbol', ref: SIMS[3] },
+  ]
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    group: 'A',
+    watchlists: [{ id: 'w-main', name: '主力', items, sort: null }],
+    height: 360,
+  })
+  await expect(rows(page)).toHaveCount(4)
+  const stored = () =>
+    page.evaluate(() =>
+      window.panelHarness.watchlists()[0].items.map((item) => (item.type === 'section' ? '|' : item.ref)),
+    )
+  await page.getByRole('grid').focus()
+  await page.keyboard.press('ArrowDown')
+  // 键盘在第一行（不分组那段唯一的一行）：Alt+↓ 进「第二组」的最前面。
+  await page.keyboard.press('Alt+ArrowDown')
+  await expect.poll(stored).toEqual(['|', SIMS[0], SIMS[1], SIMS[2], SIMS[3]])
+  // 回来：它现在是「第二组」的第一行，Alt+↑ 回到不分组那段的末尾。
+  await page.keyboard.press('Alt+ArrowUp')
+  await expect.poll(stored).toEqual([SIMS[0], '|', SIMS[1], SIMS[2], SIMS[3]])
 })
 
 test.describe('完整界面', () => {

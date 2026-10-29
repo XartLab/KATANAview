@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
+import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
 import { activeTool } from '../../analysis/tools'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { datasetCandidates, datasetProvider, knownDataset, sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
+import { LoadingBoundary } from '../../ui/LoadingBoundary'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
@@ -37,6 +38,8 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
+  // 加载超过 10 秒点「重试」：attempt 加一，surface 换 key 整块重建，所有函数重新求值、query 重新发出，旧请求随卸载中止（照全部价格、图表的重试写法）。
+  const [attempt, setAttempt] = useState(0)
   const replay = useReplay()
   const service = useServiceSources()
   const tool = useMemo(
@@ -61,6 +64,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
         dispatch.current({ type: 'symbol', symbol })
       },
       dataset: (id) => datasetProvider(id, connections, choices),
+      retry: () => setAttempt((value) => value + 1),
       // 来源角标的「打开原表」（#1069）：在这个面板旁边开一个只含这张表的分析组件面板，定义由我们生成、不经 Agent。
       openTable: (dataset, params) =>
         host.placePanel(ctx.instance.id, 'analysis', {
@@ -159,7 +163,13 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   return (
-    <Suspense fallback={<PanelState tag="加载中" title="正在载入分析组件" />}>
+    <LoadingBoundary
+      key={attempt}
+      label="正在载入分析组件"
+      what="分析组件"
+      fill
+      onRetry={() => setAttempt((value) => value + 1)}
+    >
       <AnalysisSurface
         key={replay?.session ?? ''}
         definition={tool.definition}
@@ -168,6 +178,6 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
         params={saved}
         onParams={saveParams}
       />
-    </Suspense>
+    </LoadingBoundary>
   )
 }

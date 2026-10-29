@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import {
   attachDatafeed,
   createChart,
@@ -6,12 +7,12 @@ import {
   inferPrecision,
   previousDayClose,
   SERIES_TYPES,
+  type Adjust,
   type Bar,
   type BarTimeParts,
   type ButtonsMode,
   type WheelMode,
   type ChartApi,
-  type ChartMouseEvent,
   type ChartOptions,
   type ChartRegion,
   type Datafeed,
@@ -24,18 +25,14 @@ import {
   type StudySpec,
 } from '@katanaview/chart'
 import { frameMs, parseSymbolRef } from '@katanaview/market'
-import { useSelector } from '@tanstack/react-store'
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { useReplay } from '../../connections/data-sources'
-import { currentReplay, replayFollows, replayTime } from '../../connections/replay'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { currentReplay } from '../../connections/replay'
 import { useThemeRevision } from '../../styles/appearance'
 import type { DisplayZone } from '../../time/zone'
 import { downloadText } from '../kit/download'
-import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { alertLineKey, alertOfLine, syncAlertLines, type AlertLine } from './alert-lines'
 import { bidAskShown, highLowColor, highLowShown, studyLabelsShown } from './axis-values'
-import { useBidAsk } from './bid-ask'
+import { useChartFeatures } from './features'
 import { canvasOptions, colorOrNull, withOpacity } from './canvas-appearance'
 import { token } from './css-token'
 import { chartCsv } from './chart-data-csv'
@@ -43,9 +40,6 @@ import { useChartZone } from '../kit/chart-zone'
 import type { CompareView } from './compare'
 import { paneChangeActions, storedPaneLayout } from './pane-layout'
 import { priceScaleOptions, syncAutoScale } from './price-scale'
-import { replayLine, scissorsCursor, type ReplayLine } from './replay-line'
-import { useReplayMode } from './replay-mode'
-import { beginReplay } from './replay-session'
 import {
   crosshairOptions,
   effectiveChartType,
@@ -63,17 +57,14 @@ import type { ChartStatus } from './trade-feed'
 import { TradeOverlay } from './TradeOverlay'
 import { TradePlus } from './TradePlus'
 import { isDaily } from './go-to-date'
-import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './go-to'
-import { useLegendBox } from './legend-box'
+import { pinLeftEdge, rememberLeftEdge, setViewNote, takeLeftEdge } from './go-to'
+import { copyImage } from './copy-price'
 import { liveCharts } from './live-charts'
-import { useShowRange } from './use-show-range'
-import { HIT_PIXELS, hitsBar, hitsLastPriceLine } from './settings-hit'
 import { DrawingImageDialog } from './DrawingImageDialog'
 import { DrawingTableEdit } from './DrawingTableEdit'
 import { DrawingTextEdit } from './DrawingTextEdit'
 import { textHint } from './drawing-text'
 import { useDrawings, type ArmedDrawing } from './use-drawings'
-import { useGroupSync } from './use-group-sync'
 import { volume24h, type Volume24h } from './volume-24h'
 import { formatFileStamp } from '../../time/format'
 
@@ -81,10 +72,14 @@ import { formatFileStamp } from '../../time/format'
 // 非时间柱接订单流 Worker 建好的柱）。
 // 工具条（截图、重置视图）、右键菜单（导出数据）与快捷键通过 liveCharts（live-charts.ts）拿到同一个引擎实例。
 
-/** 图上 (clientX, clientY) 那里主图的价（右键菜单「在这个价添加告警」用），按图的价格精度取整；不在主图上、不是正数时是 null。 */
+/**
+ * 图上 (clientX, clientY) 那里主图的价（右键菜单「在这个价添加告警」用），按图的价格精度取整；不在主图上、不是正数时是 null。
+ * 价格轴还没按第一批 K 线排好（visiblePriceRange() 是 null，排版在下一帧）时，coordinateToPrice 用的是初始的 0 到 1 的范围，
+ * 算出来是 0.1 这种假价（#977），这时也是 null。
+ */
 export function chartPriceAt(id: string, clientY: number): number | null {
   const chart = liveCharts.get(id)
-  if (!chart) return null
+  if (!chart || chart.visiblePriceRange() === null) return null
   const main = chart.panes()[0]
   const y = clientY - chart.element.getBoundingClientRect().top
   if (!main || y < main.top || y > main.top + main.height) return null
@@ -93,6 +88,9 @@ export function chartPriceAt(id: string, clientY: number): number | null {
   const rounded = Number(price.toFixed(chart.options().precision ?? inferPrecision(chart.mainSeries().bars())))
   return rounded > 0 ? rounded : null
 }
+
+/** 图建出来了、价格轴还没排好（chartPriceAt 因此给 null）：等价格轴排好再取价就有了。 */
+export const chartPricePending = (id: string): boolean => liveCharts.get(id)?.visiblePriceRange() === null
 
 /** 图上 clientX 那里那根柱的开盘时间（右键菜单「存成回放模板」的起点）；不在柱上、还没有引擎时 null。 */
 export function chartTimeAt(id: string, clientX: number): number | null {
@@ -310,7 +308,13 @@ function readLegend(
  * 一个比较的品种接到图上要的：图上怎么画（CompareView）、取哪个周期、数据源（没认出品种、没连上时 null，那时只占位不取数）。
  * source 是数据源的 id，跟周期、品种、样式一起决定要不要重接。
  */
-export type CompareFeed = CompareView & { interval: string; source: string | null; feed: Datafeed | null }
+export type CompareFeed = CompareView & {
+  interval: string
+  source: string | null
+  feed: Datafeed | null
+  /** 复权方式（跟主图一样，比较品种的数据源不支持时是 none）。 */
+  adjust: Adjust
+}
 
 type CompareEntry = { key: string; series: SeriesApi; detach: (() => void) | null }
 
@@ -379,8 +383,6 @@ export function LiveChart({
     // 引擎只建一次；设置变化走下面的 applyOptions。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
-
-  useLegendBox(api, legend, legendShift)
 
   // 换主题（#370）：颜色是从 CSS 变量读出来交给引擎的，变量变了重读一遍、applyOptions；引擎与画布元素不重建。
   const themeRevision = useThemeRevision()
@@ -470,7 +472,7 @@ export function LiveChart({
     }
     for (const [id, entry] of entries) if (!wanted.has(id)) drop(id, entry)
     for (const compare of compares) {
-      const key = [compare.symbol, compare.style, compare.interval, compare.source].join('|')
+      const key = [compare.symbol, compare.style, compare.interval, compare.source, compare.adjust].join('|')
       const options = { color: compare.color, priceScaleId: compare.priceScaleId, visible: !compare.hidden }
       const entry = entries.get(compare.id)
       if (entry?.key === key) {
@@ -483,6 +485,7 @@ export function LiveChart({
         ? attachDatafeed(api, compare.feed, {
             symbol: compare.symbol,
             interval: compare.interval,
+            adjust: compare.adjust,
             series: added,
             onStatus: (status) => {
               compareStatus.current(compare.id, status)
@@ -549,14 +552,9 @@ export function LiveChart({
     return api.subscribeAutoScale((on) => syncAutoScale(latest.current, on))
   }, [api])
 
-  useAlertLines(api, symbol, ctx.openDialog)
+  // 绘图层要先于回放线挂上（都是引擎的可画层，先后决定叠放），所以 useDrawings 留在这里、排在功能钩子前面。
   const edits = useDrawings(api, ctx, symbol, zone, armed, onToolDone)
-  useSettingsOnDoubleClick(api, ctx)
-  useReplayLine(api, ctx)
-  useReplayClock(api, ctx.instance.id)
-  useBidAsk(api, bidAskShown(ctx.settings), symbol)
-  useGroupSync(api, ctx)
-  useShowRange(ctx)
+  useChartFeatures({ api, ctx, symbol, legend, legendShift })
 
   return (
     <>
@@ -592,130 +590,6 @@ export function LiveChart({
   )
 }
 
-/**
- * 回放时这张图的「现在」是回放时刻，不是真实时钟：十字线时间标签下面的「5 天 8 小时前」以它为基准（回放里写「3 年前」就错了）。
- * 回放时刻随墙上时间一步步走（replayTime），所以交给引擎一个函数，每帧现算，不在这里按秒刷新。没在回放（或不跟这段回放）时还给墙上时间。
- */
-function useReplayClock(api: ChartApi | null, id: string) {
-  const replay = useReplay()
-  const mine = replayFollows(replay, id) ? replay : null
-  useEffect(() => {
-    api?.setNow(mine ? () => replayTime(mine, Date.now()) : null)
-  }, [api, mine])
-}
-
-/**
- * 回放的蓝色竖线与剪刀（replay-line.ts）：选起点时线跟着鼠标、点一根 K 线就从那里开始；回放开着时起点那一根上有一条线
- * （跟着回放走的图都有）。
- */
-function useReplayLine(api: ChartApi | null, ctx: PanelContext) {
-  const host = usePanelHost()
-  const mode = useReplayMode()
-  const replay = useReplay()
-  const id = ctx.instance.id
-  const picking = mode?.owner === id && mode.pick
-  const start = replayFollows(replay, id) ? replay.start : null
-  const line = useRef<ReplayLine | null>(null)
-  const pick = useEffectEvent((time: number) => beginReplay(ctx, host, time))
-  useEffect(() => {
-    if (!api) return
-    const color = () => token('--signal-blue', '#4fa3ff')
-    const primitive = replayLine(color, () => scissorsCursor(color()))
-    line.current = primitive
-    const detach = api.attachPrimitive(primitive)
-    const stop = api.subscribeCrosshair((event) => {
-      if (!event.external) primitive.hover(event.index)
-    })
-    return () => {
-      stop()
-      detach()
-      line.current = null
-    }
-  }, [api])
-  useEffect(() => {
-    line.current?.set({ start, picking })
-  }, [api, start, picking])
-  useEffect(() => {
-    if (!api || !picking) return
-    return api.subscribeClick((event) => {
-      if (event.time !== null) pick(event.time)
-    })
-  }, [api, picking])
-}
-
-/**
- * 双击主图的 K 线（线类图是那条线）或现价线打开设置，落在「样式」页（settings-hit.ts）。双击在可画层上（告警线、交易线）、
- * 副图里、K 线之外的空白处都不开。现价线没画出来（设置里关了）时不算。
- */
-function useSettingsOnDoubleClick(api: ChartApi | null, ctx: PanelContext) {
-  const open = useEffectEvent((chart: ChartApi, event: ChartMouseEvent) => {
-    const main = chart.panes()[0]
-    if (event.hovered !== null || event.price === null || !main || event.pane !== main.id) return
-    const { settings, openSettings } = ctx
-    const y = event.y - main.top
-    const above = chart.coordinateToPrice(y - HIT_PIXELS, main.id)
-    const below = chart.coordinateToPrice(y + HIT_PIXELS, main.id)
-    if (above === null || below === null) return
-    const tolerance = Math.abs(above - below) / 2
-    const lastBar = chart.mainSeries().bars().at(-1)
-    const lastLine = lastPriceShown(settings).line
-    if (
-      (event.bar && hitsBar(event.bar, event.price, chart.options().seriesType, tolerance)) ||
-      (lastLine && lastBar && hitsLastPriceLine(event.price, lastBar.close, tolerance))
-    )
-      openSettings('style')
-  })
-  useEffect(() => {
-    if (!api) return
-    return api.subscribeDblClick((event) => open(api, event))
-  }, [api])
-}
-
-/** 图上的告警线（alert-lines.ts）：跟着这个品种的告警与「设置 › 告警」走；拖着松手存新价，双击打开编辑窗。 */
-function useAlertLines(api: ChartApi | null, symbol: string, openDialog: PanelContext['openDialog']) {
-  const host = usePanelHost()
-  const alerts = useSelector(host.store, (state) => state.prefs.alerts.alerts)
-  const prefs = useSelector(host.store, (state) => state.prefs.alertPrefs)
-  const theme = useThemeRevision()
-  const lines = useRef(new Map<string, AlertLine>())
-  const mine = alerts.filter((alert) => alert.symbol === symbol && (!prefs.onlyActive || alert.status === 'active'))
-  // 线只在告警的价、条件、状态、颜色变了（或换了图、换了主题）时重画；画的时候读最新的告警与回调。
-  const signature = `${theme}|${prefs.lineColor}|${mine.map((alert) => `${alert.id}:${alert.price}:${alert.upper}:${alert.condition}:${alert.status}`).join(',')}`
-  const sync = useEffectEvent((chart: ChartApi) => {
-    const colors = {
-      active: prefs.lineColor ?? token('--signal-amber', '#ffc03a'),
-      inactive: token('--ink-300', '#8f887a'),
-    }
-    syncAlertLines(lines.current, mine, chart, colors, (id, price, edge) => {
-      const result = host.alertAction({ type: 'edit', id, patch: edge === 'upper' ? { upper: price } : { price } })
-      if (result.ok) return
-      // 没存上（例：已经过了到期时间、上沿拖到了下沿下面）：线放回告警原来的价，打开编辑窗，在那里能看到为什么、改了再存。
-      const alert = host.store.get().prefs.alerts.alerts.find((item) => item.id === id)
-      const back = edge === 'upper' ? alert?.upper : alert?.price
-      if (back != null) lines.current.get(alertLineKey(id, edge))?.line.applyOptions({ price: back })
-      openDialog(edge === 'upper' ? { type: 'alert', id } : { type: 'alert', id, price })
-    })
-  })
-  useEffect(() => {
-    if (api) sync(api)
-  }, [api, signature])
-  useEffect(() => {
-    if (!api) return
-    return api.subscribeDblClick((event) => {
-      const id = alertOfLine(event.hovered)
-      if (id) openDialog({ type: 'alert', id })
-    })
-  }, [api, openDialog])
-  // 图表一起拆掉时线不用一条条摘（引擎已经没了），只退订。
-  useEffect(
-    () => () => {
-      for (const entry of lines.current.values()) entry.stop()
-      lines.current.clear()
-    },
-    [api],
-  )
-}
-
 /** 导出的文件名（截图、导出数据共用）：品种、周期、导出的时刻。 */
 const exportName = (ctx: PanelContext, extension: string) =>
   `${(ctx.instance.symbol ?? 'chart').replace(/[@/]/g, '_')}-${String(ctx.settings.timeframe)}-${formatFileStamp(Date.now())}.${extension}`
@@ -728,6 +602,17 @@ export function saveScreenshot(ctx: PanelContext) {
   link.href = chart.screenshot().toDataURL('image/png')
   link.download = exportName(ctx, 'png')
   link.click()
+}
+
+/** 截图菜单的「复制图片」（照 TradingView 的 Copy image）：同一张 PNG 写进剪贴板，成没成都在图上提示一句。 */
+export function copyScreenshot(ctx: PanelContext) {
+  const chart = liveCharts.get(ctx.instance.id)
+  if (!chart) return
+  const id = ctx.instance.id
+  chart.screenshot().toBlob((blob) => {
+    if (!blob) return setViewNote(id, t`图片没复制：截图生成失败`)
+    void copyImage(blob).then((result) => setViewNote(id, result.ok ? t`图片已复制到剪贴板` : result.message))
+  }, 'image/png')
 }
 
 /**

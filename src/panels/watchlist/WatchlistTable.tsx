@@ -2,7 +2,7 @@
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
-import { Bell } from 'lucide-react'
+import { Bell, Flag, StickyNote } from 'lucide-react'
 import type { BaseUIEvent } from '@base-ui/react/types'
 import { productName, venueById } from '@katanaview/market'
 import {
@@ -19,13 +19,24 @@ import {
 import { AssetIcon } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { VenueLogo } from '../../ui/VenueLogo'
+import { WatchlistSectionRow } from './WatchlistSectionRow'
 import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import type { Watchlist } from '../kit/watchlists'
+import {
+  FLAG_COLORS,
+  FLAG_NAMES,
+  flagOf,
+  watchlistGroups,
+  watchlistSections,
+  type FlagColor,
+  type Watchlist,
+  type WatchlistAction,
+} from '../kit/watchlists'
 import {
   EMPTY_SELECTION,
+  dropPlace,
   MARKET_LETTER,
   clickSelection,
   cursorAfterRemove,
@@ -42,21 +53,22 @@ import {
   SUMMARY_LABEL,
   SUMMARY_STATS,
   type ColumnId,
+  type DropOver,
+  type RowGroup,
   type Selection,
   type SummaryStat,
   type WatchRow,
 } from '../kit/watchlist-model'
-import { dropPlacement, orderBlock, orderBlockText, stepPlacement, type Placement } from './watchlist-order'
+import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
 // ↑↓ 移一行并在图上打开、Home / End 到头到尾、Enter 打开、Delete / Backspace 移除、Esc 清掉选择；Shift / Ctrl 点选多行，
 // 右键菜单对整个选择生效。「在图上打开」是换联动组里的品种（跟换品种走同一条 ctx.dispatch）。价格变了闪一下：涨绿、跌红。
 // 语义是 ARIA grid：焦点停在表上，aria-activedescendant 指着键盘所在的那一行。
-// 手动排顺序（#704，算法在 watchlist-order.ts）：行能拖（HTML 拖放，跟工作区标签一样），Alt+↑↓ 挪选中的行，行菜单里也有上移、下移
-// （不靠拖也能排）；按列排序、搜索筛选、合并行时挡住并说为什么。改顺序走列表的 place 动作。
-
-/** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
-const DRAG_TYPE = 'application/x-katana-watchlist'
+// 分组（#468，照 TradingView 自选的 section）：标题行插在组前，折叠的组只剩标题行；品种拖到别的行或标题行上换位置、进出分组
+// （HTML 拖放，跟工作区标签一样），右键菜单里也能「移到分组」，键盘用户不靠拖。落点怎么算在 kit/watchlist-model.ts 的 dropPlace。
+// 手动排顺序的键盘与菜单（#704，算法在 watchlist-order.ts）：Alt+↑↓ 挪选中的行，行菜单里也有上移、下移（不靠拖也能排）；
+// 按列排序、搜索筛选、合并行时挡住并说为什么，筛选、合并时行也不能拖。改顺序走列表的 place 动作。
 
 const DASH_HINT: Record<ColumnId, string> = {
   symbol: '',
@@ -142,8 +154,8 @@ type Props = {
   ctx: PanelContext
   list: Watchlist
   lists: readonly Watchlist[]
-  /** 筛选、排序之后要显示的行。 */
-  rows: readonly WatchRow[]
+  /** 按分组切开、筛选排序之后要显示的行（WatchlistBody 用 groupRows 算）。 */
+  groups: readonly RowGroup[]
   tableRef: RefObject<HTMLDivElement | null>
   onAdd: () => void
   /** 改列表的结果说一句（复制、挪到别的列表放不下这种失败不能悄悄地）。 */
@@ -152,16 +164,28 @@ type Props = {
   filtered: boolean
 }
 
-export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMessage, filtered }: Props) {
+/** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
+const DRAG_TYPE = 'application/x-katana-watchlist'
+
+export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage, filtered }: Props) {
   const host = usePanelHost()
+  const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
   const id = useId()
-  const order = rows.map((row) => row.ref)
+  /** 全部显示出来的行（折叠的组也算）：汇总、闪烁用它。 */
+  const rows = groups.flatMap((group) => group.rows)
+  /** 看得见的行（折叠的组不算）：键盘、多选按这个顺序走。 */
+  const order = groups.flatMap((group) => (group.section?.collapsed ? [] : group.rows.map((row) => row.ref)))
   const opened = ctx.instance.symbol
   const [selection, setSelection] = useState<Selection>(() => ({
     ...EMPTY_SELECTION,
     cursor: opened !== null && order.includes(opened) ? opened : null,
   }))
-  const [menuOn, setMenuOn] = useState<'rows' | 'panel'>('panel')
+  const [menuOn, setMenuOn] = useState<'rows' | 'panel' | { section: string }>('panel')
+  /** 正在改名的分组。 */
+  const [editing, setEditing] = useState<string | null>(null)
+  /** 拖动中的品种与指针所在的落点（画横线用）。 */
+  const [dragging, setDragging] = useState<string[] | null>(null)
+  const [over, setOver] = useState<DropOver | null>(null)
   const { flashes, done } = usePriceFlash(rows)
   const alertBook = useSelector(host.store, (state) => state.prefs.alerts)
   // 照 OpenMarket：有生效告警的行带铃铛和条数；告警刚触发的那一行亮一下。
@@ -191,8 +215,10 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   const label = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
   const cursor = selection.cursor !== null && order.includes(selection.cursor) ? selection.cursor : null
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
-  // 手动排顺序挡不挡：列表按列排着、合并行、搜索筛选开着时不能排。
-  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated: ctx.settings.rowMode === 'aggregated' })
+  // 手动排顺序挡不挡：列表按列排着、合并行、搜索筛选开着时不能用键盘与菜单排；拖行在按列排着时只换分组（dropPlace），所以不看排序。
+  const aggregated = ctx.settings.rowMode === 'aggregated'
+  const block = orderBlock({ sorted: list.sort !== null, filtered, aggregated })
+  const canDrag = !filtered && !aggregated
 
   // 换列表时选择清掉：父组件按列表给这张表换 key，状态从头来。
   // 面板外换了品种，键盘也挪到那一行：跟上一次的品种比，在渲染时调整。
@@ -240,21 +266,28 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
     if (!result.ok) onMessage(result.message, true)
     else onMessage(result.message ?? `已${copy ? '复制' : '挪'}到「${to.name}」：${all.length} 个`, false)
   }
-  /** 拖动中的品种与指针所在的落点（画横线用）。 */
-  const [dragging, setDragging] = useState<readonly string[] | null>(null)
-  const [over, setOver] = useState<{ ref: string; half: 'before' | 'after' } | null>(null)
-  const codeOf = (ref: string) => rows.find((row) => row.ref === ref)?.code ?? ref
-  /** 照算好的落点改列表；说一句挪到第几位（读屏经状态行听到，照 APG 的实时区域）。 */
-  const place = (refs: readonly string[], placement: Placement) => {
-    const result = host.watchlistAction({ type: 'place', list: list.id, symbols: [...refs], before: placement.before })
-    if (!result.ok) {
-      onMessage(result.message, true)
-      return
-    }
-    const position = placement.order.indexOf(refs[0]) + 1
-    const name = refs.length > 1 ? `${codeOf(refs[0])} 等 ${refs.length} 个` : codeOf(refs[0])
-    onMessage(`已把 ${name} 挪到第 ${position} 位`, false)
+  const sortBy = (column: ColumnId) => {
+    const result = host.watchlistAction({ type: 'sort', list: list.id, sort: nextSort(list.sort, column) })
+    if (!result.ok) onMessage(result.message, true)
   }
+  /** 改列表、失败了说一句；done 是成功时说的话（不给就不说）。 */
+  const act = (action: WatchlistAction, done?: string) => {
+    const result = host.watchlistAction(action)
+    if (!result.ok) onMessage(result.message, true)
+    else if (done) onMessage(done, false)
+    return result
+  }
+  /** 加分组后马上进改名（照 TradingView：新分组的名字直接可改）。 */
+  const addSection = (before?: string) => {
+    const result = act({ type: 'addSection', list: list.id, ...(before === undefined ? {} : { before }) })
+    if (result.ok && result.id) setEditing(result.id)
+  }
+  const placeInto = (section: string | null, refs: readonly string[], name: string) =>
+    act(
+      { type: 'place', list: list.id, symbols: expand(refs), section },
+      `已挪到「${name}」：${expand(refs).length} 个`,
+    )
+
   /** Alt+↑ / Alt+↓、行菜单的上移下移：选中的行（没有选择是键盘所在的那一行）一起挪一格，选择和键盘留在它们上面。 */
   const nudge = (direction: 'up' | 'down', refs: readonly string[] = targets()) => {
     if (refs.length === 0) return
@@ -262,51 +295,83 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
       onMessage(orderBlockText(block), true)
       return
     }
-    const placement = stepPlacement(order, new Set(refs), direction)
-    if (!placement) {
+    const picked = new Set(expand(refs))
+    const step = stepPlace(watchlistGroups(list), picked, direction)
+    if (!step) {
       onMessage(direction === 'up' ? '已经在最上面' : '已经在最下面', false)
       return
     }
-    place(
-      order.filter((ref) => refs.includes(ref)),
-      placement,
+    // 目标分组折叠着，挪进去行就看不见了，键盘也跟丢。
+    const folded = groups.find((group) => (group.section?.id ?? null) === step.section)?.section?.collapsed
+    if (folded) {
+      onMessage('目标分组折叠着：先展开再挪', true)
+      return
+    }
+    const name = refs.length > 1 ? `${refs.length} 个品种` : (rows.find((row) => row.ref === refs[0])?.code ?? refs[0])
+    act(
+      {
+        type: 'place',
+        list: list.id,
+        symbols: [...picked],
+        section: step.section,
+        ...(step.before === undefined ? {} : { before: step.before }),
+      },
+      `已把 ${name} 挪到第 ${step.position} 位`,
     )
   }
   /** 拖起的品种：按住的行在选择里就拖整个选择，不然只拖这一行。 */
   const onDragStart = (event: DragEvent<HTMLElement>, ref: string) => {
-    const refs = selection.selected.has(ref) ? order.filter((item) => selection.selected.has(item)) : [ref]
-    event.dataTransfer.setData(DRAG_TYPE, JSON.stringify(refs))
+    const picked = selection.selected.has(ref) ? order.filter((item) => selection.selected.has(item)) : [ref]
+    const refs = expand(picked)
     event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData(DRAG_TYPE, JSON.stringify(refs))
     setDragging(refs)
   }
   const endDrag = () => {
     setDragging(null)
     setOver(null)
   }
-  /** 指针在这一行的上半是放在它前面，下半是放在它后面。 */
-  const halfOf = (event: DragEvent<HTMLElement>): 'before' | 'after' => {
+  /**
+   * 指针在行的上半还是下半；标题行只有最上面四分之一算「上半」（落到上一个分组末尾），其余都算进这个分组：
+   * 拖到标题行上就是进这个组（照 TradingView），拖出分组要贴着标题行的上沿。
+   */
+  const overOf = (event: DragEvent<HTMLElement>, target: { ref: string } | { section: string }): DropOver => {
     const box = event.currentTarget.getBoundingClientRect()
-    return event.clientY < box.top + box.height / 2 ? 'before' : 'after'
+    const edge = 'section' in target ? box.height / 4 : box.height / 2
+    return { ...target, after: event.clientY > box.top + edge }
   }
-  const onDragOver = (event: DragEvent<HTMLElement>, ref: string) => {
+  const onDragOver = (event: DragEvent<HTMLElement>, target: { ref: string } | { section: string }) => {
     if (dragging === null || !event.dataTransfer.types.includes(DRAG_TYPE)) return
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
-    const half = halfOf(event)
-    if (over?.ref !== ref || over.half !== half) setOver({ ref, half })
+    const next = overOf(event, target)
+    if (
+      over === null ||
+      over.after !== next.after ||
+      ('ref' in over ? over.ref : over.section) !== ('ref' in next ? next.ref : next.section)
+    )
+      setOver(next)
   }
-  const onDrop = (event: DragEvent<HTMLElement>, ref: string) => {
+  const onDrop = (event: DragEvent<HTMLElement>, target: { ref: string } | { section: string }) => {
     if (!event.dataTransfer.types.includes(DRAG_TYPE)) return
     event.preventDefault()
     const refs = dragging ?? (JSON.parse(event.dataTransfer.getData(DRAG_TYPE)) as string[])
     endDrag()
-    const placement = dropPlacement(order, refs, ref, halfOf(event))
-    if (placement) place(refs, placement)
+    const place = dropPlace(list, groups, overOf(event, target))
+    if (place) act({ type: 'place', list: list.id, symbols: refs, ...place })
   }
-
-  const sortBy = (column: ColumnId) => {
-    const result = host.watchlistAction({ type: 'sort', list: list.id, sort: nextSort(list.sort, column) })
-    if (!result.ok) onMessage(result.message, true)
+  /** 横线画在哪一行：落点在某行下半时画在它的下边。 */
+  const dropMark = (target: { ref: string } | { section: string }): 'before' | 'after' | null => {
+    if (over === null) return null
+    // 按列排序时落在行上只是进那一组（dropPlace），横线画在那一组的标题行下边，不画在行与行之间。
+    if (list.sort && 'ref' in over) {
+      if ('ref' in target) return null
+      const group = groups.find((item) => item.rows.some((row) => row.ref === over.ref))
+      return group?.section?.id === target.section ? 'after' : null
+    }
+    const same =
+      'ref' in target ? 'ref' in over && over.ref === target.ref : 'section' in over && over.section === target.section
+    return same ? (over.after ? 'after' : 'before') : null
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -384,6 +449,11 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
     }
     const fromKeyboard = keyboardMenu.current
     keyboardMenu.current = false
+    const section = (event.target as HTMLElement).closest<HTMLElement>('.kc-wl-section')?.dataset.section
+    if (section !== undefined) {
+      setMenuOn({ section })
+      return
+    }
     const ref = (event.target as HTMLElement).closest<HTMLElement>('.kc-wl-row')?.dataset.ref
     if (ref !== undefined) {
       setMenuOn('rows')
@@ -392,6 +462,15 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
   }
 
   const others = lists.filter((item) => item.id !== list.id)
+  const sections = watchlistSections(list)
+  const flagged = (refs: readonly string[]) => {
+    const flags = new Set(refs.map((ref) => flagOf(lists, ref)))
+    return flags.size === 1 ? [...flags][0] : null
+  }
+  const flag = (refs: readonly string[], color: FlagColor | null) => {
+    const result = host.watchlistAction({ type: 'flag', symbols: [...refs], color })
+    if (!result.ok) onMessage(result.message, true)
+  }
   const rowEntries = (refs: readonly string[]): MenuEntry[] => [
     {
       type: 'item',
@@ -423,19 +502,38 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
           }))
         : [{ type: 'item', label: '没有别的列表', disabled: true, onSelect: () => {} }],
     },
+    {
+      type: 'submenu',
+      label: '移到分组',
+      entries: [
+        { type: 'item', label: '不分组', onSelect: () => placeInto(null, refs, '不分组') },
+        ...(sections.length ? [{ type: 'separator' } as const] : []),
+        ...sections.map((section): MenuEntry => ({
+          type: 'item',
+          label: section.name,
+          onSelect: () => placeInto(section.id, refs, section.name),
+        })),
+      ],
+    },
+    {
+      type: 'item',
+      label: '在上面加分组',
+      disabled: refs.length !== 1,
+      onSelect: () => addSection(expand(refs)[0]),
+    },
     // 不靠拖也能排顺序（WCAG 2.5.7 拖动动作要有单指针的替代）；挡住时点了说为什么。
     {
       type: 'item',
       label: '上移一行',
       keys: hotkeyKeys('watchlist.moveUp'),
-      disabled: block === null && stepPlacement(order, new Set(refs), 'up') === null,
+      disabled: block === null && stepPlace(watchlistGroups(list), new Set(expand(refs)), 'up') === null,
       onSelect: () => nudge('up', refs),
     },
     {
       type: 'item',
       label: '下移一行',
       keys: hotkeyKeys('watchlist.moveDown'),
-      disabled: block === null && stepPlacement(order, new Set(refs), 'down') === null,
+      disabled: block === null && stepPlace(watchlistGroups(list), new Set(expand(refs)), 'down') === null,
       onSelect: () => nudge('down', refs),
     },
     {
@@ -443,6 +541,33 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
       label: refs.length > 1 ? `从列表移除 ${refs.length} 个` : '从列表移除',
       keys: hotkeyKeys('watchlist.remove'),
       onSelect: () => remove(refs),
+    },
+    // 照 TradingView 自选的 Flag symbol：一个品种一种颜色，每种颜色自成一张列表（kit/watchlists.ts 的 flag 动作）。
+    {
+      type: 'submenu',
+      label: '旗标',
+      entries: [
+        ...FLAG_COLORS.map((color): MenuEntry => ({
+          type: 'item',
+          label: FLAG_NAMES[color],
+          icon: <Flag className={`kc-flag-icon is-flag-${color}`} aria-hidden="true" />,
+          checked: flagged(refs) === color,
+          onSelect: () => flag(refs, color),
+        })),
+        { type: 'separator' },
+        {
+          type: 'item',
+          label: '摘掉旗标',
+          disabled: refs.every((ref) => flagOf(lists, ref) === null),
+          onSelect: () => flag(refs, null),
+        },
+      ],
+    },
+    {
+      type: 'item',
+      label: '笔记…',
+      disabled: refs.length !== 1,
+      onSelect: () => ctx.openPanelDialog('symbolNote', { symbol: refs[0] }),
     },
     { type: 'separator' },
     // 照 OpenMarket：在这个品种上建告警，填好现价，不管图上开着什么。
@@ -453,8 +578,41 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
       onSelect: () => ctx.openDialog({ type: 'alert', symbol: refs[0] }),
     },
   ]
+  const sectionEntries = (sectionId: string): MenuEntry[] => {
+    const group = groups.find((item) => item.section?.id === sectionId)
+    const section = sections.find((item) => item.id === sectionId)
+    if (!section) return panelEntries
+    const count = group?.total ?? 0
+    return [
+      {
+        type: 'item',
+        label: section.collapsed ? '展开' : '折叠',
+        onSelect: () =>
+          act({ type: 'collapseSection', list: list.id, section: section.id, collapsed: !section.collapsed }),
+      },
+      { type: 'item', label: '改名', onSelect: () => setEditing(section.id) },
+      { type: 'separator' },
+      {
+        type: 'item',
+        label: '删除分组（品种留下）',
+        onSelect: () =>
+          act({ type: 'removeSection', list: list.id, section: section.id }, `已删分组「${section.name}」`),
+      },
+      {
+        type: 'item',
+        label: count ? `删除分组和其中 ${count} 个品种` : '删除分组和其中品种',
+        disabled: count === 0,
+        onSelect: () =>
+          act(
+            { type: 'removeSection', list: list.id, section: section.id, withSymbols: true },
+            `已删分组「${section.name}」和其中 ${count} 个品种`,
+          ),
+      },
+    ]
+  }
   const panelEntries: MenuEntry[] = [
     { type: 'item', label: '添加品种…', onSelect: onAdd },
+    { type: 'item', label: '添加分组', onSelect: () => addSection() },
     { type: 'item', label: '管理列表…', onSelect: () => ctx.openPanelDialog('lists') },
     { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
   ]
@@ -463,6 +621,144 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
     .map((column) => `minmax(${column.id === 'symbol' ? 140 : column.id === 'price' ? 88 : 76}px, ${column.width}fr)`)
     .join(' ')
   const selectedCount = order.filter((ref) => selection.selected.has(ref)).length
+  // 行号（aria-rowindex）：列头是 1，标题行和品种行接着往下数，折叠的组只数标题行。
+  let rowIndex = 1
+  const rowCount =
+    1 +
+    groups.reduce(
+      (sum, group) => sum + (group.section ? 1 : 0) + (group.section?.collapsed ? 0 : group.rows.length),
+      0,
+    ) +
+    (showSummary ? 1 : 0)
+
+  const renderRow = (row: WatchRow, index: number) => {
+    const selected = selection.selected.has(row.ref)
+    const venue = row.venue ? venueById(row.venue) : undefined
+    const flash = flashes.get(row.ref)
+    const classes = [
+      'kc-wl-row',
+      selected ? 'is-selected' : '',
+      row.ref === cursor ? 'is-cursor' : '',
+      row.ref === opened ? 'is-opened' : '',
+      fired.has(row.ref) ? 'is-fired' : '',
+      dragging?.includes(row.ref) ? 'is-dragging' : '',
+      dropMark({ ref: row.ref }) ? `is-drop-${dropMark({ ref: row.ref })}` : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+    const bells = armed.get(row.ref) ?? 0
+    const rowFlag = flagOf(lists, row.ref)
+    return (
+      <div
+        key={row.ref}
+        id={rowId(row.ref)}
+        data-ref={row.ref}
+        role="row"
+        aria-rowindex={index}
+        aria-selected={selected}
+        className={classes}
+        draggable={canDrag}
+        onClick={(event) => onRowClick(event, row.ref)}
+        onDragStart={(event) => onDragStart(event, row.ref)}
+        onDragEnd={endDrag}
+        onDragOver={(event) => onDragOver(event, { ref: row.ref })}
+        onDrop={(event) => onDrop(event, { ref: row.ref })}
+      >
+        {columns.map((column) => {
+          const columnId = column.id as ColumnId
+          if (columnId === 'symbol') {
+            const details = [
+              row.code,
+              venue?.name ?? row.venue,
+              row.product ? productName(row.product) : null,
+              row.quote ? `计价 ${row.quote}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+            return (
+              <div key={column.id} role="gridcell" className="kc-wl-symbol" title={details}>
+                {showLogo && (
+                  <span className="kc-wl-logo">
+                    {row.base ? (
+                      <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
+                    ) : (
+                      <span className="kc-wl-logo-blank" />
+                    )}
+                    {venue && (
+                      <span className="kc-wl-venue-mark">
+                        <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
+                      </span>
+                    )}
+                  </span>
+                )}
+                <span className="kc-wl-name">
+                  <span className="kc-wl-pair">
+                    <span className="kc-wl-pair-text">
+                      {row.base && row.quote ? (
+                        <>
+                          <b>{row.base}</b>
+                          {row.quote}
+                        </>
+                      ) : (
+                        <b>{row.code}</b>
+                      )}
+                      <Badges instrument={row} />
+                      {row.members && (
+                        <i className="kc-wl-merged" title={`合并了 ${row.members.length} 个市场`}>
+                          ×{row.members.length}
+                        </i>
+                      )}
+                    </span>
+                    {row.product && (
+                      <>
+                        <i className="kc-wl-type" aria-hidden="true">
+                          {MARKET_LETTER[row.product]}
+                        </i>
+                        <span className="kc-visually-hidden">{productName(row.product)}</span>
+                      </>
+                    )}
+                    {rowFlag && (
+                      <span className={`kc-wl-flag is-flag-${rowFlag}`} title={FLAG_NAMES[rowFlag]}>
+                        <Flag aria-hidden="true" />
+                        <span className="kc-visually-hidden">{FLAG_NAMES[rowFlag]}</span>
+                      </span>
+                    )}
+                    {notes[row.ref] !== undefined && (
+                      <span className="kc-wl-note" title={notes[row.ref]}>
+                        <StickyNote aria-hidden="true" />
+                        <span className="kc-visually-hidden">有笔记</span>
+                      </span>
+                    )}
+                    {bells > 0 && (
+                      <span className="kc-wl-bell" title={`${bells} 条告警生效中`}>
+                        <Bell aria-hidden="true" />
+                        {bells}
+                        <span className="kc-visually-hidden"> 条告警</span>
+                      </span>
+                    )}
+                  </span>
+                  {comfortable && <small>{venue?.name ?? row.venue ?? ''}</small>}
+                </span>
+              </div>
+            )
+          }
+          const { text, tone, title } = cell(row, columnId)
+          const flashClass = columnId === 'price' && flash ? ` is-flash-${flash.up ? 'up' : 'down'}` : ''
+          return (
+            <div key={column.id} role="gridcell" className={`kc-wl-num${tone ? ` is-${tone}` : ''}`} title={title}>
+              <span
+                key={columnId === 'price' ? flash?.seq : undefined}
+                className={`kc-wl-value${flashClass}`}
+                onAnimationEnd={flash ? () => done(row.ref) : undefined}
+              >
+                {text}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
 
   return (
     <ContextMenu.Root>
@@ -473,7 +769,7 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
             tabIndex={0}
             role="grid"
             aria-multiselectable="true"
-            aria-rowcount={rows.length + 1 + (showSummary ? 1 : 0)}
+            aria-rowcount={rowCount}
             aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，${hotkeyText('watchlist.moveUp')} 或 ${hotkeyText('watchlist.moveDown')} 上下挪，Shift 或 Ctrl 点选多行，右键或 ${hotkeyText('watchlist.contextMenu')} 打开菜单`}
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
           />
@@ -514,132 +810,45 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
             )
           })}
         </div>
-        {rows.map((row, index) => {
-          const selected = selection.selected.has(row.ref)
-          const venue = row.venue ? venueById(row.venue) : undefined
-          const flash = flashes.get(row.ref)
-          const classes = [
-            'kc-wl-row',
-            selected ? 'is-selected' : '',
-            row.ref === cursor ? 'is-cursor' : '',
-            row.ref === opened ? 'is-opened' : '',
-            fired.has(row.ref) ? 'is-fired' : '',
-            dragging?.includes(row.ref) ? 'is-dragging' : '',
-            over?.ref === row.ref ? `is-drop-${over.half}` : '',
-          ]
-            .filter(Boolean)
-            .join(' ')
-          const bells = armed.get(row.ref) ?? 0
-          return (
-            <div
-              key={row.ref}
-              id={rowId(row.ref)}
-              data-ref={row.ref}
-              role="row"
-              aria-rowindex={index + 2}
-              aria-selected={selected}
-              className={classes}
-              onClick={(event) => onRowClick(event, row.ref)}
-              draggable={block === null}
-              onDragStart={(event) => onDragStart(event, row.ref)}
-              onDragEnd={endDrag}
-              onDragOver={(event) => onDragOver(event, row.ref)}
-              onDragLeave={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null) && over?.ref === row.ref)
-                  setOver(null)
-              }}
-              onDrop={(event) => onDrop(event, row.ref)}
-            >
-              {columns.map((column) => {
-                const columnId = column.id as ColumnId
-                if (columnId === 'symbol') {
-                  const details = [
-                    row.code,
-                    venue?.name ?? row.venue,
-                    row.product ? productName(row.product) : null,
-                    row.quote ? `计价 ${row.quote}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')
-                  return (
-                    <div key={column.id} role="gridcell" className="kc-wl-symbol" title={details}>
-                      {showLogo && (
-                        <span className="kc-wl-logo">
-                          {row.base ? (
-                            <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
-                          ) : (
-                            <span className="kc-wl-logo-blank" />
-                          )}
-                          {venue && (
-                            <span className="kc-wl-venue-mark">
-                              <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
-                            </span>
-                          )}
-                        </span>
-                      )}
-                      <span className="kc-wl-name">
-                        <span className="kc-wl-pair">
-                          <span className="kc-wl-pair-text">
-                            {row.base && row.quote ? (
-                              <>
-                                <b>{row.base}</b>
-                                {row.quote}
-                              </>
-                            ) : (
-                              <b>{row.code}</b>
-                            )}
-                            <Badges instrument={row} />
-                            {row.members && (
-                              <i className="kc-wl-merged" title={`合并了 ${row.members.length} 个市场`}>
-                                ×{row.members.length}
-                              </i>
-                            )}
-                          </span>
-                          {row.product && (
-                            <>
-                              <i className="kc-wl-type" aria-hidden="true">
-                                {MARKET_LETTER[row.product]}
-                              </i>
-                              <span className="kc-visually-hidden">{productName(row.product)}</span>
-                            </>
-                          )}
-                          {bells > 0 && (
-                            <span className="kc-wl-bell" title={`${bells} 条告警生效中`}>
-                              <Bell aria-hidden="true" />
-                              {bells}
-                              <span className="kc-visually-hidden"> 条告警</span>
-                            </span>
-                          )}
-                        </span>
-                        {comfortable && <small>{venue?.name ?? row.venue ?? ''}</small>}
-                      </span>
-                    </div>
-                  )
+        {groups.map((group) => [
+          group.section && (
+            <WatchlistSectionRow
+              key={`section-${group.section.id}`}
+              section={group.section}
+              total={group.total}
+              average={group.average}
+              rowIndex={++rowIndex}
+              columns={columns.map((column) => column.id)}
+              editing={editing === group.section.id}
+              drop={dropMark({ section: group.section.id })}
+              onToggle={() =>
+                group.section &&
+                act({
+                  type: 'collapseSection',
+                  list: list.id,
+                  section: group.section.id,
+                  collapsed: !group.section.collapsed,
+                })
+              }
+              onStartEdit={() => group.section && setEditing(group.section.id)}
+              onRename={(name) => {
+                if (!group.section) return false
+                const ok = act({ type: 'renameSection', list: list.id, section: group.section.id, name }).ok
+                if (ok) {
+                  setEditing(null)
+                  tableRef.current?.focus()
                 }
-                const { text, tone, title } = cell(row, columnId)
-                const flashClass = columnId === 'price' && flash ? ` is-flash-${flash.up ? 'up' : 'down'}` : ''
-                return (
-                  <div
-                    key={column.id}
-                    role="gridcell"
-                    className={`kc-wl-num${tone ? ` is-${tone}` : ''}`}
-                    title={title}
-                  >
-                    <span
-                      key={columnId === 'price' ? flash?.seq : undefined}
-                      className={`kc-wl-value${flashClass}`}
-                      onAnimationEnd={flash ? () => done(row.ref) : undefined}
-                    >
-                      {text}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          )
-        })}
+                return ok
+              }}
+              onCancelEdit={() => setEditing(null)}
+              onDragOver={(event) => group.section && onDragOver(event, { section: group.section.id })}
+              onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
+            />
+          ),
+          ...(group.section?.collapsed ? [] : group.rows).map((row) => renderRow(row, ++rowIndex)),
+        ])}
         {showSummary && (
-          <div role="row" aria-rowindex={rows.length + 2} className="kc-wl-sum">
+          <div role="row" aria-rowindex={rowCount} className="kc-wl-sum">
             {columns.map((column) => {
               const columnId = column.id as ColumnId
               if (columnId === 'symbol')
@@ -678,8 +887,19 @@ export function WatchlistTable({ ctx, list, lists, rows, tableRef, onAdd, onMess
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={menuOn === 'rows' ? '自选行菜单' : '自选菜单'}>
-            <MenuEntries entries={menuOn === 'rows' && targets().length ? rowEntries(targets()) : panelEntries} />
+          <ContextMenu.Popup
+            className="k-pop"
+            aria-label={menuOn === 'rows' ? '自选行菜单' : typeof menuOn === 'object' ? '自选分组菜单' : '自选菜单'}
+          >
+            <MenuEntries
+              entries={
+                typeof menuOn === 'object'
+                  ? sectionEntries(menuOn.section)
+                  : menuOn === 'rows' && targets().length
+                    ? rowEntries(targets())
+                    : panelEntries
+              }
+            />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>

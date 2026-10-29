@@ -1,11 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
-import { ChevronLeft, ChevronRight, Eraser, Eye, Lock, Magnet, PenLine, Settings2, Star, X } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Eraser,
+  Eye,
+  Info,
+  Link,
+  Lock,
+  Magnet,
+  PenLine,
+  Settings2,
+  Star,
+  StickyNote,
+  X,
+} from 'lucide-react'
 import {
   Fragment,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useRef,
@@ -17,6 +32,7 @@ import {
 } from 'react'
 import {
   attachDatafeed,
+  type Adjust,
   DRAWING_HIT,
   type Datafeed,
   type FeedStatus,
@@ -31,15 +47,17 @@ import { sourceFor } from '../../connections/sources'
 import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
+import { AgentMark } from '../../ui/AgentMark'
+import { askAgent } from '../kit/ask-agent'
 import { useFlow } from '../kit/flow-client'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PanelState } from '../kit/PanelState'
-import { useThrottledText } from '../kit/use-throttled-text'
 import { resolveSymbol, useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
+import { Tooltip } from '../../ui/Tooltip'
 import {
   ALL_DRAWING_TOOLS,
   CURSOR_GROUP,
@@ -52,6 +70,9 @@ import {
 import { FavoritesToolbar } from './FavoritesToolbar'
 import { FontIconPicker } from './FontIconPicker'
 import { ChartHover } from './ChartHover'
+import { ChartHud } from './ChartHud'
+import { HudStack } from './HudStack'
+import { useHudClearance } from './use-hud-inset'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './ChartAccountStrip'
@@ -63,7 +84,7 @@ import { useChartZone } from '../kit/chart-zone'
 import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
-import { parseSymbolRef, tradesRoundTheClock, type Instrument } from '@katanaview/market'
+import { parseSymbolRef, tradesRoundTheClock, type Instrument, type MarketStatus } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
 import {
@@ -71,6 +92,7 @@ import {
   chartLastPrice,
   chartPrecision,
   chartPriceAt,
+  chartPricePending,
   chartTimeAt,
   chartHitAt,
   chartRegionAt,
@@ -98,21 +120,28 @@ import {
 import { SelectedToolbar } from './SelectedToolbar'
 import { useLiveDrawings, usePublishObjects } from './use-publish-objects'
 import { liveCharts } from './live-charts'
+import { chartAskText, volumeUnitOf } from './chart-ask'
+import { ZoomBox } from './ZoomBox'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './RangeBar'
+import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './adjust-mode'
 import { ReplayBar } from './ReplayBar'
 import { ReplayStatus, useFollowsReplay } from './ReplayStatus'
 import { currentReplay } from '../../connections/replay'
 import { stepForward, togglePlay } from './replay-session'
 import { chartRule, CHART_TYPES, labelOf, orderFlowWindow, priceStep, tradesFor, type PriceGrid } from './shared'
 import { barReadout, compareText, layerTitle, layerValues } from './readout'
-import { chartSummary } from './chart-summary'
 import { useReadoutMode } from './use-readout-mode'
+import { useMarketStatus } from './use-market-status'
+import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from './market-status'
 import type { ReadoutMove } from './readout-mode'
 import { indicatorBackground, legendItems, legendTitle } from './status-line'
 import { layerDef, studySpecs } from './studies'
+import { LegendFeed } from './LegendFeed'
 import { LegendInterval } from './LegendInterval'
+import { ChartSummary } from './ChartSummary'
+import { createLegendStore } from './legend-store'
 import { chooseTimeframe, hideEntries, set, timeframeLabel, toggle, valuesTooltipEntry } from './shared'
 import { priceAxisEntries, priceScaleSide, secondaryAxisEntries } from './price-scale'
 import { timeAxisEntries } from './time-axis-menu'
@@ -160,28 +189,30 @@ function GroupButton({
           setOpen(next)
         }}
       >
-        <Menu.Trigger
-          openOnHover
-          delay={250}
-          className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
-          aria-label={`${group.name}：${current.name}`}
-          title={`${current.name}${current.hotkey ? `（${current.hotkey}）` : ''} · 单击使用，双击常驻，悬停展开`}
-          onPointerLeave={() => {
-            pickedByClick.current = false
-          }}
-          onClick={(event) => {
-            event.preventDefault()
-            if (current.id in GLYPH_TOOLS) {
-              pickedByClick.current = true
-              setOpen(false)
-            }
-            onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
-          }}
-          onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
-        >
-          <ToolIcon id={current.id} />
-          {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
-        </Menu.Trigger>
+        {/* 提示（#720）：当前工具的名字与快捷键；悬停先展开的组菜单（每行也有名字与键）开着时不出，键盘移到这里时出 */}
+        <Tooltip side="right" label={current.name} hotkey={current.action} disabled={open}>
+          <Menu.Trigger
+            openOnHover
+            delay={250}
+            className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
+            aria-label={`${group.name}：${current.name}`}
+            onPointerLeave={() => {
+              pickedByClick.current = false
+            }}
+            onClick={(event) => {
+              event.preventDefault()
+              if (current.id in GLYPH_TOOLS) {
+                pickedByClick.current = true
+                setOpen(false)
+              }
+              onArm(active && !armed?.sticky ? null : { tool: current.id, sticky: false })
+            }}
+            onDoubleClick={() => onArm({ tool: current.id, sticky: true })}
+          >
+            <ToolIcon id={current.id} />
+            {group.tools.length > 1 && <span className="kc-rail-corner" aria-hidden="true" />}
+          </Menu.Trigger>
+        </Tooltip>
         <Menu.Portal>
           <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={4}>
             <Menu.Popup className="k-pop" aria-label={group.name}>
@@ -232,17 +263,18 @@ function GroupButton({
         </Menu.Portal>
       </Menu.Root>
       {group.tools.length > 1 && (
-        <button
-          type="button"
-          className="kc-rail-expand"
-          aria-label={`展开${group.name}`}
-          title={`展开${group.name}`}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={() => setOpen(true)}
-        >
-          <ChevronRight />
-        </button>
+        <Tooltip side="right" label={`展开${group.name}`} disabled={open}>
+          <button
+            type="button"
+            className="kc-rail-expand"
+            aria-label={`展开${group.name}`}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            <ChevronRight />
+          </button>
+        </Tooltip>
       )}
     </div>
   )
@@ -259,11 +291,14 @@ function RailMenu({
   entries: MenuEntry[]
   pressed?: boolean
 }) {
+  const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label} title={label}>
-        {icon}
-      </Menu.Trigger>
+    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+      <Tooltip side="right" label={label} disabled={open}>
+        <Menu.Trigger className={`kc-rail-tool${pressed ? ' is-on' : ''}`} aria-label={label}>
+          {icon}
+        </Menu.Trigger>
+      </Tooltip>
       <Menu.Portal>
         <Menu.Positioner className="kc-menu-positioner" side="right" align="end" sideOffset={4}>
           <Menu.Popup className="k-pop" aria-label={label}>
@@ -276,6 +311,8 @@ function RailMenu({
 }
 
 /** 左轨自上而下照 OpenMarket：光标 · 各绘图组 · 测量 · 磁吸 · 保持绘图 · 锁 · 隐藏 · 清除 · 收藏条 · 收起。 */
+const DRAWING_SYNC_LABELS = { off: '不同步', layout: '布局内同步', global: '全局同步' } as const
+
 function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; onArm: (armed: Armed) => void }) {
   const [lastUsed, setLastUsed] = useState<Record<string, string>>({})
   const { settings } = ctx
@@ -284,15 +321,16 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
   const removable = drawings.filter((d) => d.locked !== true).length
   if (settings.railCollapsed === true) {
     return (
-      <button
-        type="button"
-        className="kc-rail-restore"
-        aria-label="展开绘图栏"
-        title="展开绘图栏"
-        onClick={() => set(ctx, 'railCollapsed', false)}
-      >
-        <ChevronRight />
-      </button>
+      <Tooltip side="right" label="展开绘图栏">
+        <button
+          type="button"
+          className="kc-rail-restore"
+          aria-label="展开绘图栏"
+          onClick={() => set(ctx, 'railCollapsed', false)}
+        >
+          <ChevronRight />
+        </button>
+      </Tooltip>
     )
   }
   const group = (item: DrawingGroup) => (
@@ -345,31 +383,45 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
           onSelect: () => set(ctx, 'magnet', id),
         }))}
       />
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.keepDrawing === true ? ' is-on' : ''}`}
-        aria-pressed={settings.keepDrawing === true}
-        aria-label="保持绘图模式"
-        title="保持绘图模式"
-        onClick={() => toggle(ctx, 'keepDrawing')}
-      >
-        <PenLine />
-      </button>
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.lockDrawings === true ? ' is-on' : ''}`}
-        aria-pressed={settings.lockDrawings === true}
-        aria-label="锁定全部绘图"
-        title="锁定全部绘图"
-        onClick={() => toggle(ctx, 'lockDrawings')}
-      >
-        <Lock />
-      </button>
+      <Tooltip side="right" label="保持绘图模式">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.keepDrawing === true ? ' is-on' : ''}`}
+          aria-pressed={settings.keepDrawing === true}
+          aria-label="保持绘图模式"
+          onClick={() => toggle(ctx, 'keepDrawing')}
+        >
+          <PenLine />
+        </button>
+      </Tooltip>
+      <Tooltip side="right" label="锁定全部绘图">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.lockDrawings === true ? ' is-on' : ''}`}
+          aria-pressed={settings.lockDrawings === true}
+          aria-label="锁定全部绘图"
+          onClick={() => toggle(ctx, 'lockDrawings')}
+        >
+          <Lock />
+        </button>
+      </Tooltip>
       <RailMenu
         label="隐藏"
         icon={<Eye />}
         pressed={settings.hideDrawings === true || settings.hideIndicators === true}
         entries={hideEntries(ctx)}
+      />
+      {/* 同步绘图（照 TradingView 绘图栏 Sync drawings 的三项，#694）：跟着工作区，同一布局的图一起变 */}
+      <RailMenu
+        label={`同步绘图：${DRAWING_SYNC_LABELS[ctx.drawingSync]}`}
+        icon={<Link />}
+        pressed={ctx.drawingSync !== 'off'}
+        entries={(['off', 'layout', 'global'] as const).map((mode): MenuEntry => ({
+          type: 'item',
+          label: DRAWING_SYNC_LABELS[mode],
+          checked: ctx.drawingSync === mode,
+          onSelect: () => ctx.dispatch({ type: 'drawingSync', mode }),
+        }))}
       />
       <RailMenu
         label="清除"
@@ -391,35 +443,39 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
           },
         ]}
       />
-      <button
-        type="button"
-        className={`kc-rail-tool${settings.showFavoritesStrip === true ? ' is-on' : ''}`}
-        aria-pressed={settings.showFavoritesStrip === true}
-        aria-label="收藏条"
-        title="收藏条（在工具菜单里点星收藏）"
-        onClick={() => toggle(ctx, 'showFavoritesStrip')}
-      >
-        <Star />
-      </button>
-      <button
-        type="button"
-        className="kc-rail-tool"
-        aria-label="收起绘图栏"
-        title="收起绘图栏"
-        onClick={() => set(ctx, 'railCollapsed', true)}
-      >
-        <ChevronLeft />
-      </button>
+      <Tooltip side="right" label="收藏条（在工具菜单里点星收藏）">
+        <button
+          type="button"
+          className={`kc-rail-tool${settings.showFavoritesStrip === true ? ' is-on' : ''}`}
+          aria-pressed={settings.showFavoritesStrip === true}
+          aria-label="收藏条"
+          onClick={() => toggle(ctx, 'showFavoritesStrip')}
+        >
+          <Star />
+        </button>
+      </Tooltip>
+      <Tooltip side="right" label="收起绘图栏">
+        <button
+          type="button"
+          className="kc-rail-tool"
+          aria-label="收起绘图栏"
+          onClick={() => set(ctx, 'railCollapsed', true)}
+        >
+          <ChevronLeft />
+        </button>
+      </Tooltip>
     </nav>
   )
 }
 
 /**
  * 图例品种：标题（代码、描述或两者，设置 › 状态栏）+ 交易所 logo（照 OpenMarket csb__venue，悬停显示交易所，点开品种搜索；
- * 状态栏里能关）。
+ * 状态栏里能关）+ 品种笔记的按钮（#703：写了笔记的一直显示，悬停是全文；没写的悬停图例才出来，不占图例的地方）。
  */
 function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Instrument | null }) {
+  const host = usePanelHost()
   const symbol = ctx.instance.symbol
+  const note = useSelector(host.store, (state) => (symbol ? state.prefs.symbolNotes[symbol] : undefined))
   if (!symbol) return <b>未选品种</b>
   const ref = parseSymbolRef(symbol)
   const items = legendItems(ctx.settings)
@@ -438,20 +494,50 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
           <VenueLogo venue={ref.venue} size={14} />
         </button>
       )}
+      <button
+        type="button"
+        className={`kc-legend-notebtn${note === undefined ? '' : ' has-note'}`}
+        title={note ?? '写笔记'}
+        aria-label={note === undefined ? '写笔记' : '笔记'}
+        onClick={() => ctx.openPanelDialog('symbolNote', { symbol })}
+      >
+        <StickyNote />
+      </button>
     </>
   )
 }
 
 /**
- * 图例里的开市状态：圆点加「开市」。TradingView 的开市状态是品种名后面的一个小图标，悬停写状态（2026-10-15 在 cn.tradingview.com 看到，
- * 图标的具体样子与位置待核对），这里用 StatusLED 的绿点加文字，放在周期后面。open 由图表主体算：数据源连着、不在回放里、品种确定 7×24。
+ * 图例里的市场状态（#700）：StatusLED 加「开盘 / 集合竞价 / 午休 / 盘后 / 休市」，放在周期后面。照 TradingView 状态行品种名后的市场状态小标
+ * （2026-10-15 在 cn.tradingview.com 看到，悬停写状态；图标的具体样子与位置待核对）。状态由市场包按交易所日历与时段算（marketStatusOf），
+ * 只在数据源连着、不在回放里时算；不知道（交易所没有规则、又不是 7×24）时不写。
  */
-function LegendMarketStatus({ open }: { open: boolean }) {
-  if (!open) return null
+function LegendMarketStatus({ status, instrument }: { status: MarketStatus | null; instrument: Instrument | null }) {
+  if (status === null || instrument === null) return null
+  const name = marketStatusName(status)
   return (
-    <span className="kc-legend-market" title="市场开市中（7×24 交易）">
-      <Led state="ok" label="开市" />
-      开市
+    <span
+      className={`kc-legend-market is-${status}`}
+      title={marketStatusTitle(status, tradesRoundTheClock(instrument))}
+      data-market-status={status}
+    >
+      <Led state={MARKET_STATUS_LED[status]} label={name} />
+      {name}
+    </span>
+  )
+}
+
+/**
+ * 延迟行情的标记（#700）：数据源随品种声明了延迟（Instrument.delaySeconds）时写「延迟 N 分钟」，没声明什么也不写。
+ * 照 TradingView 状态行的延迟数据标记（「D」图标、悬停写 Data is delayed，库文档 Legend 页，按对齐表 6.89 的转述，待核对）；我们直接写字。
+ * 跟市场状态不同，它不受「开市状态」开关管：看的是不是实时的数，不能藏。
+ */
+function LegendDelay({ instrument, live }: { instrument: Instrument | null; live: boolean }) {
+  const text = live && instrument ? quoteDelayText(instrument.delaySeconds) : null
+  if (text === null) return null
+  return (
+    <span className="kc-legend-delay" title={text}>
+      {text}
     </span>
   )
 }
@@ -464,6 +550,20 @@ const ownPane = (layer: Layer) => {
 }
 
 /** 图例行悬停出的三个按钮：设置、显示 / 隐藏、移除。 */
+/** Agent 加的或改过的图层（#712）：名字后面一枚「Agent · 未核对」，人点「标为已核对」才消失（只有界面能点，Agent 的接口里没有）。 */
+function LayerAgentMark({ ctx, layer }: { ctx: PanelContext; layer: Layer }) {
+  const host = usePanelHost()
+  if (!layer.origin || layer.verified !== false) return null
+  return (
+    <AgentMark
+      agent={layer.origin.agent}
+      at={layer.origin.at}
+      what="layer"
+      onVerify={() => host.verifyAgentWork(ctx.instance.id, layer.id)}
+    />
+  )
+}
+
 function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Layer; settings: string }) {
   return (
     <span className="kc-legend-actions">
@@ -522,6 +622,7 @@ function CompareRow({
   return (
     <div className={`kc-legend-row is-compare${layer.hidden ? ' is-hidden' : ''}`}>
       <b style={{ color }}>{ref.code}</b>
+      <LayerAgentMark ctx={ctx} layer={layer} />
       {ref.venue && (
         <span className="kc-legend-mark" title={ref.venue.name}>
           <VenueLogo venue={ref.venue} size={14} />
@@ -589,6 +690,7 @@ function LayerRow({
       <span title={indicatorDef(layer.ref)?.name}>
         {layerTitle(layer, { name: items.indicatorTitle, args: items.indicatorArgs })}
       </span>
+      <LayerAgentMark ctx={ctx} layer={layer} />
       {values && <LegendValues>{values}</LegendValues>}
       <LayerActions ctx={ctx} layer={layer} settings="指标设置" />
     </div>
@@ -637,15 +739,15 @@ function Legend({
   right,
   folded,
   compares,
-  marketOpen,
+  marketStatus,
   rootRef,
 }: {
   ctx: PanelContext
   instrument: Instrument | null
   values: LegendValues | null
   live: boolean
-  /** 品种现在确定在开市（数据源连着、不在回放里、品种 7×24）：开市状态只在这时写。 */
-  marketOpen: boolean
+  /** 品种现在的市场状态（数据源连着、不在回放里时按交易所时段算；不知道是 null）：开市状态开着才写。 */
+  marketStatus: MarketStatus | null
   left: number
   right: number
   folded: boolean
@@ -681,7 +783,8 @@ function Legend({
       <div className="kc-legend-row is-symbol">
         <LegendSymbol ctx={ctx} instrument={instrument} />
         <LegendInterval ctx={ctx} />
-        {items.marketStatus && <LegendMarketStatus open={marketOpen} />}
+        {items.marketStatus && <LegendMarketStatus status={marketStatus} instrument={instrument} />}
+        <LegendDelay instrument={instrument} live={live} />
         {/* 没选品种就只有「未选品种 · 5m」：没有数可读，不摆一排「开— 高— 低— 收—」（#352 评审）。 */}
         {instance.symbol !== null && (
           <LegendValues>
@@ -711,6 +814,18 @@ function Legend({
         )}
         {/* 照 OpenMarket 的品种图例齿轮：悬停出现，点开这张图的设置（单图配色在「样式」页）。 */}
         <span className="kc-legend-actions">
+          {/* 品种信息（#700）：照 TradingView 图例上品种行的「Symbol info」（悬停出的更多菜单里，位置待核对），这里跟齿轮并排放一个 i。 */}
+          {instance.symbol !== null && (
+            <button
+              type="button"
+              className="k-icon-btn"
+              aria-label="品种信息"
+              title="品种信息"
+              onClick={() => ctx.openPanelDialog('symbolInfo')}
+            >
+              <Info />
+            </button>
+          )}
           <button
             type="button"
             className="k-icon-btn"
@@ -743,6 +858,8 @@ function Legend({
           .map((layer) => (
             <LayerRow key={layer.id} ctx={ctx} layer={layer} readout={readouts.get(layer.id)} live={live} />
           ))}
+      {/* 左上角的 HUD 卡排在图例下面（#589）：图例多一行它就往下让，量图例的矩形时也把它算进去。 */}
+      {!folded && settings.hideIndicators !== true && <HudStack studies={values?.studies} anchor="top-left" />}
     </div>
   )
 }
@@ -812,6 +929,14 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     setGlyphPick(null)
     setArmed(next)
   }, [])
+  // 面板动作 drawingTool（命令搜索 #697、window.katana）：宿主经联动通道递来要拿起的工具，跟点绘图栏一样（不常驻）。
+  useEffect(
+    () =>
+      host.link.subscribe(instance.id, (message) => {
+        if (message.type === 'drawingTool') arm(message.tool === null ? null : { tool: message.tool, sticky: false })
+      }),
+    [host, instance.id, arm],
+  )
   /** 「改周期」小框：敲数字或逗号时打开。 */
   const typing = useIntervalInput(ctx)
   usePublishObjects(ctx)
@@ -820,6 +945,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   /** 右键落在主图的价格轴上时是哪条（主价格轴、副价格轴），落在时间轴上是 time；都不是时 null，弹图表菜单。 */
   const [axisMenu, setAxisMenu] = useState<'primary' | 'secondary' | 'time' | null>(null)
   const [menuLoaded, setMenuLoaded] = useState(false)
+  /** 右键那一刻的「问 Agent」摘要（鼠标下那根 K 线）：菜单项点下去时放进对话输入框。 */
+  const [menuAsk, setMenuAsk] = useState<string | null>(null)
+  const [menuRescaled, setMenuRescaled] = useState(false)
   /** 右键落在哪个绘图上（没落在绘图上是 null）：图表菜单最前面多出画图那一节。 */
   const [menuDrawing, setMenuDrawing] = useState<string | null>(null)
   /** 右键那一刻的交易菜单（读一次台账）：买卖两项与「下单…」，和右键点在交易线上时的线菜单（不在线上是 null）。 */
@@ -827,43 +955,81 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     orders: [],
     line: null,
   })
+  /** 菜单里买卖两项与「下单…」：右键那一刻、和价格轴排好后补价时都用它。 */
+  const menuTradeOrders = (price: number | null, rescaled: boolean): MenuEntry[] => [
+    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id), rescaled),
+    orderTicketEntry(host, ctx, price, rescaled),
+  ]
+  /**
+   * 右键时价格轴还没按第一批 K 线排好（chartPriceAt 给 null，#977）：记下指针的 clientY，等价轴排好那一刻补上菜单里的价
+   * （告警项、买卖项），菜单还开着就看得到。
+   */
+  const [menuPricePending, setMenuPricePending] = useState<number | null>(null)
+  const settleMenuPrice = useEffectEvent((clientY: number) => {
+    const price = chartPriceAt(instance.id, clientY)
+    if (price === null) return
+    setMenuPricePending(null)
+    setMenuPrice(price)
+    const orders = menuTradeOrders(price, rescaledNow(host, ctx))
+    setMenuTrade((trade) => ({ ...trade, orders }))
+  })
+  useEffect(() => {
+    if (menuPricePending === null) return
+    const stop = liveCharts.get(instance.id)?.subscribeVisiblePriceRange(() => settleMenuPrice(menuPricePending))
+    // 订阅前价轴可能已经排好了（只在范围变化时才发）：下一个微任务补一次。
+    let active = true
+    queueMicrotask(() => {
+      if (active) settleMenuPrice(menuPricePending)
+    })
+    return () => {
+      active = false
+      stop?.()
+    }
+  }, [menuPricePending, instance.id])
   const resolved = useResolvedSymbol(instance.symbol, instance.id)
   const ready = resolved.state === 'ready' ? resolved : null
   const grid = ready?.instrument ?? null
-  const [legend, setLegend] = useState<LegendValues | null>(null)
+  const [legendStore] = useState(createLegendStore)
   const [status, setStatus] = useState<ChartStatus | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [panes, setPanes] = useState<readonly PaneInfo[]>([])
-  // 读屏摘要用最新一根：十字线停在历史上时保留上一次的最新一根，没连接（values 是 null）时清掉。
-  const [latestBar, setLatestBar] = useState<LegendValues | null>(null)
-  /** 读数模式拿十字线那一根的读数用：onLegend 同步写，十字线事件是同步发的。 */
-  const legendSeen = useRef<LegendValues | null>(null)
-  const onLegend = useCallback(
-    (values: LegendValues | null) => {
-      setLegend(values)
-      legendSeen.current = values
-      if (values === null || values.latest) setLatestBar(values)
-      noteLastClose(instance.id, values)
-    },
-    [instance.id],
-  )
-  // 图卸掉时清掉它的最后收盘价（工具条上的最新价读它）。
-  useEffect(() => () => noteLastClose(instance.id, null), [instance.id])
+  // 读数不进 ChartBody 的状态（每笔行情都会变，#1417）：进 legendStore，按帧合并，只有显示读数的组件订阅它。
+  // 读数模式拿十字线那一根的读数用 legendStore.seen()：十字线事件是同步发的，seen 同步写。
+  const onLegend = legendStore.push
+  // 工具条上的最新价读最后收盘价：跟着屏幕上显示的读数走，图卸掉时清掉。
+  useEffect(() => {
+    const unbind = legendStore.bind((values) => noteLastClose(instance.id, values))
+    return () => {
+      unbind()
+      noteLastClose(instance.id, null)
+    }
+  }, [legendStore, instance.id])
   const onStatus = useCallback((next: ChartStatus) => setStatus(next), [])
   const onPanes = useCallback((next: readonly PaneInfo[]) => setPanes(next), [])
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
+  // 绘图工具提示在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
+  const [armedNote, setArmedNote] = useState<HTMLDivElement | null>(null)
+  useHudClearance(armedNote, 'armed')
   /** 绘图区：浮动数据窗与悬停卡相对它摆、在它上面听指针（ChartHover）。 */
   const [plotRoot, setPlotRoot] = useState<HTMLDivElement | null>(null)
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
   const timeBars = settings.barType === 'time'
-  const connect = useChartConnect(ctx, ready?.source.id ?? null, ready?.feed ?? null, grid)
+  const connect = useChartConnect(
+    ctx,
+    ready?.source.id ?? null,
+    ready?.feed ?? null,
+    grid,
+    effectiveAdjust(settings, ready?.source ?? null, layers),
+  )
   const compares = useCompares(
     instance.id,
     layers,
     timeBars ? String(settings.timeframe) : 'M1',
     priceScaleSide(settings),
+    // 主图的柱从逐笔建时比较的品种也不复权，跟灰掉的开关一致
+    adjustBlocked(settings, layers) === null ? adjustSetting(settings) : 'none',
   )
   const [compareStatus, setCompareStatus] = useState<ReadonlyMap<string, FeedStatus>>(new Map())
   const onCompareStatus = useCallback(
@@ -873,20 +1039,37 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const live = connect !== null
   const plotName = instance.symbol ? parseSymbolRef(instance.symbol) : null
   const summaryId = useId()
-  const summary = useThrottledText(
-    plotName ? chartSummary(plotName.code, timeframeLabel(ctx), latestBar, live) : '',
-    1000,
-  )
-  // 开市状态只写能确定的：数据源连着（status.live）、不在回放里（回放走的是历史）、品种全天候交易（品种规则还没有，见 tradesRoundTheClock）。
-  const marketOpen =
-    live &&
-    ready?.source.replay !== true &&
-    status?.state === 'ready' &&
-    status.live &&
-    grid !== null &&
-    tradesRoundTheClock(grid)
+  // 市场状态只在能确定的时候算：数据源连着（status.live）、不在回放里（回放走的是历史）；时刻用数据源的时钟（测试车道拨的时间也走它）。
+  const statusClock =
+    live && ready?.source.replay !== true && status?.state === 'ready' && status.live
+      ? (ready?.source.now ?? null)
+      : null
+  const marketStatus = useMarketStatus(grid, statusClock)
   const chart = () => liveCharts.get(instance.id)
-  const readout = useReadoutMode(instance.id, instance.symbol, live, legendSeen)
+  const zone = useChartZone(ctx)
+  /**
+   * 「问 Agent」的摘要：十字光标下那根 K 线（读数模式里是读数指着的那根）和可见范围。十字光标不在柱上（图例跟着最新一根）是 null：什么都没指，
+   * 菜单项仍写一段全是「无」的摘要，快捷键只打开对话面板。
+   */
+  const askSummary = (pointed: boolean): string | null => {
+    const values = legendStore.seen()
+    if (pointed && (values === null || values.latest)) return null
+    const api = chart()
+    const options = api?.options()
+    const bar = values !== null && !values.latest ? values.bar : null
+    return chartAskText({
+      code: plotName?.code ?? null,
+      timeframe: timeframeLabel(ctx),
+      bar,
+      intervalMs: options?.intervalMs ?? null,
+      dayBars: options?.dayBars ?? false,
+      precision: values?.precision ?? null,
+      volumeUnit: volumeUnitOf(grid),
+      visible: api?.visibleTimeRange() ?? null,
+      zone,
+    })
+  }
+  const readout = useReadoutMode(instance.id, instance.symbol, live, legendStore.seen)
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
   const compareInfo = {
     colors: new Map(compares.feeds.map((feed) => [feed.id, feed.color])),
@@ -901,7 +1084,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
     // 小框开着、焦点还没落进输入框时到的键，接在框里的字后面（见 use-interval-input.ts）。
     if (typing.open) return typing.earlyKey(event)
-    const action = matchHotkey(event, ['chart'])
+    const action = matchHotkey(event, ['chart', 'panel'])
     const run = (task: () => void) => {
       event.preventDefault()
       task()
@@ -932,6 +1115,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     const readoutMove = READOUT_KEYS[action]
     if (readoutMove && readout.on) return run(() => readout.move(readoutMove))
     switch (action) {
+      case 'agent.ask':
+        return run(() => askAgent(host, ctx.openDialog, live ? askSummary(true) : null))
       case 'chart.readout.toggle':
         // 只在绘图区自己聚焦时：绘图栏、图例上的按钮按 Enter 是点按钮。
         return (event.target as HTMLElement).classList.contains('kc-chart-plot') ? needsLive(readout.toggle) : undefined
@@ -973,7 +1158,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       case 'chart.invertScale':
         return run(() => toggle(ctx, 'invertScale'))
       case 'chart.addAlert':
-        return run(() => addAlert(ctx, chartLastPrice(instance.id)))
+        // 后复权时图上的收盘乘了复权因子，不拿它当告警价（对话框里自己填）
+        return run(() => addAlert(ctx, rescaledNow(host, ctx) ? null : chartLastPrice(instance.id)))
       case 'chart.objects':
         return run(() => ctx.openPanelDialog('objects'))
       case 'chart.heatmapLayer':
@@ -1013,6 +1199,13 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
         return
       case 'chart.cloneDrawing':
         if (cloneDrawings(instance.id)) event.preventDefault()
+        return
+      // 撤销、重做：有可撤的才拦，没有就留给浏览器
+      case 'chart.undo':
+        if (ctx.history.undo) run(() => ctx.dispatch({ type: 'undo' }))
+        return
+      case 'chart.redo':
+        if (ctx.history.redo) run(() => ctx.dispatch({ type: 'redo' }))
         return
     }
   }
@@ -1065,6 +1258,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                       : null,
                 )
                 setMenuLoaded(live && chartBarCount(instance.id) > 0)
+                setMenuAsk(live ? askSummary(false) : null)
                 // 右键点在绘图上：没选中它就先选中它（点在选中的一个上则整个选中一起动）。
                 const hit = live ? chartHitAt(instance.id, event.clientX, event.clientY) : null
                 const drawingId =
@@ -1075,20 +1269,24 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 }
                 setMenuDrawing(drawingId)
                 const price = live ? chartPriceAt(instance.id, event.clientY) : null
+                setMenuPricePending(live && price === null && chartPricePending(instance.id) ? event.clientY : null)
+                const rescaled = rescaledNow(host, ctx)
+                setMenuRescaled(rescaled)
                 setMenuTrade({
-                  orders: [
-                    ...tradeOrderEntries(host, ctx, price, chartLastPrice(instance.id)),
-                    orderTicketEntry(host, ctx, price),
-                  ],
+                  orders: menuTradeOrders(price, rescaled),
                   line: live
                     ? tradeLineEntries(host, ctx, chartHitAt(instance.id, event.clientX, event.clientY))
                     : null,
                 })
               }}
             >
-              <span className="kc-visually-hidden" id={summaryId}>
-                {summary}
-              </span>
+              <ChartSummary
+                id={summaryId}
+                store={legendStore}
+                code={plotName?.code ?? null}
+                timeframe={timeframeLabel(ctx)}
+                live={live}
+              />
               {/* 读数模式的读出（#474）：只在用户按键后写；每秒变的行情摘要不放在这里（那个走 aria-describedby）。 */}
               <span className="kc-visually-hidden" role="status">
                 {readout.text}
@@ -1113,29 +1311,38 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   onToolDone={toolDone}
                 />
               )}
-              <Legend
-                ctx={ctx}
-                instrument={grid}
-                values={live ? legend : null}
-                live={live}
-                left={panes[0]?.left ?? 0}
-                right={panes[0]?.right ?? 0}
-                rootRef={setLegendRoot}
-                folded={panes[0]?.collapsed === true}
-                compares={compareInfo}
-                marketOpen={marketOpen}
-              />
-              {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={legend} />}
-              <ChartHover
-                ctx={ctx}
-                plot={plotRoot}
-                values={live ? legend : null}
-                live={live}
-                panes={panes}
-                compares={compareInfo}
-                armed={armed !== null}
-                code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
-              />
+              <LegendFeed store={legendStore} live={live}>
+                {(values) => (
+                  <>
+                    <Legend
+                      ctx={ctx}
+                      instrument={grid}
+                      values={values}
+                      live={live}
+                      left={panes[0]?.left ?? 0}
+                      right={panes[0]?.right ?? 0}
+                      rootRef={setLegendRoot}
+                      folded={panes[0]?.collapsed === true}
+                      compares={compareInfo}
+                      marketStatus={marketStatus}
+                    />
+                    {live && !hideIndicators && <PaneLegends ctx={ctx} panes={panes} values={values} />}
+                    {live && !hideIndicators && (
+                      <ChartHud studies={values?.studies} pane={panes[0]} last={panes.length === 1} />
+                    )}
+                    <ChartHover
+                      ctx={ctx}
+                      plot={plotRoot}
+                      values={values}
+                      live={live}
+                      panes={panes}
+                      compares={compareInfo}
+                      armed={armed !== null}
+                      code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
+                    />
+                  </>
+                )}
+              </LegendFeed>
               <FavoritesToolbar ctx={ctx} armed={armed} onArm={arm} />
               {glyphPick && (
                 <FontIconPicker
@@ -1145,6 +1352,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 />
               )}
               {live && <SelectedToolbar ctx={ctx} armed={armed !== null} />}
+              {live && armed?.tool === 'zoom-in' && panes[0] && (
+                <ZoomBox panel={instance.id} pane={panes[0]} onDone={toolDone} />
+              )}
               {resolved.state !== 'ready' ? (
                 <SymbolState
                   ctx={ctx}
@@ -1177,11 +1387,17 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               ) : null}
               {live && <ChartBadges ctx={ctx} status={status} />}
               {armedName && (
-                <div className="kc-chart-armed" role="status">
+                <div className="kc-chart-armed" role="status" ref={setArmedNote}>
                   {armedName}
                   {armed?.sticky ? ' · 常驻' : ''} ·{' '}
-                  {!armedTool?.kind ? '还画不了' : live ? placementHint(armedTool.kind) : '有图表数据后可绘制'} · Esc
-                  取消
+                  {armed?.tool === 'zoom-in'
+                    ? '按住拖一个框放大'
+                    : !armedTool?.kind
+                      ? '还画不了'
+                      : live
+                        ? placementHint(armedTool.kind)
+                        : '有图表数据后可绘制'}{' '}
+                  · Esc 取消
                 </div>
               )}
               {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
@@ -1206,10 +1422,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                                 time: menuTime,
                                 precision: chartPrecision(instance.id),
                                 loaded: menuLoaded,
+                                rescaled: menuRescaled,
                                 trade: menuTrade.orders,
                                 chart: chart() ?? null,
                                 copy: (text) => copyToClipboard(ctx, text),
                                 addAlert: (price) => addAlert(ctx, price),
+                                ask: () => askAgent(host, ctx.openDialog, menuAsk),
                                 exportData: () => exportChartData(ctx),
                                 drawing: clickedDrawing,
                               }))
@@ -1220,7 +1438,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             </ContextMenu.Portal>
           </ContextMenu.Root>
           {live && grid && <ReplayBar ctx={ctx} />}
-          {live && grid && <RangeBar ctx={ctx} />}
+          {live && grid && <RangeBar ctx={ctx} adjustable={ready?.source.adjust === true} />}
           {!live && (
             <>
               <div className="kc-chart-price-axis" aria-hidden="true" />
@@ -1230,7 +1448,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           )}
         </div>
         {settings.showDataWindow === true && (
-          <DataWindow ctx={ctx} values={live ? legend : null} live={live} compares={compareInfo} />
+          <LegendFeed store={legendStore} live={live}>
+            {(values) => <DataWindow ctx={ctx} values={values} live={live} compares={compareInfo} />}
+          </LegendFeed>
         )}
       </div>
       {/* 小框放在 .kc-chart 外面：对话框里的按键不会冒泡回图上的 onKeyDown（React 事件会穿过 Portal）。 */}
@@ -1242,6 +1462,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 /** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
 function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
   const { settings } = ctx
+  // 状态牌在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  useHudClearance(root, 'badges')
   const viewNote = useViewNote(ctx.instance.id)
   const replaying = useFollowsReplay(ctx.instance.id)
   const zone = useChartZone(ctx)
@@ -1262,7 +1485,7 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
     )
   if (notes.length === 0 && !replaying) return null
   return (
-    <div className="kc-chart-badges" role="status">
+    <div className="kc-chart-badges" role="status" ref={setRoot}>
       <ReplayStatus panelId={ctx.instance.id} zone={zone} />
       {notes.map((note) => (
         <span key={note}>{note}</span>
@@ -1297,6 +1520,7 @@ function useCompares(
   layers: readonly Layer[],
   interval: string,
   side: ScaleSide,
+  adjust: Adjust,
 ): { feeds: CompareFeed[]; notes: ReadonlyMap<string, string> } {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
@@ -1308,12 +1532,19 @@ function useCompares(
       const resolved = resolveSymbol(view.symbol, sourceFor(view.symbol, connections, panelId), directory)
       const note = compareNote(resolved)
       if (note) notes.set(view.id, note)
+      // 比较的品种跟主图同一种复权（它的数据源支持的话），百分比坐标下才比得齐。
       return resolved.state === 'ready'
-        ? { ...view, interval, source: resolved.source.id, feed: resolved.feed }
-        : { ...view, interval, source: null, feed: null }
+        ? {
+            ...view,
+            interval,
+            source: resolved.source.id,
+            feed: resolved.feed,
+            adjust: resolved.source.adjust === true ? adjust : 'none',
+          }
+        : { ...view, interval, source: null, feed: null, adjust: 'none' }
     })
     return { feeds, notes }
-  }, [views, connections, directory, interval, panelId])
+  }, [views, connections, directory, interval, panelId, adjust])
 }
 
 /**
@@ -1325,6 +1556,7 @@ function useChartConnect(
   source: string | null,
   feed: Datafeed | null,
   grid: PriceGrid | null,
+  adjust: Adjust,
 ): ChartConnect | null {
   const flow = useFlow()
   const { settings, instance } = ctx
@@ -1345,7 +1577,7 @@ function useChartConnect(
     if (!rule)
       return (chart, onStatus) =>
         connectChart(id, interval!, symbol, onStatus, (report) =>
-          attachDatafeed(chart, feed, { symbol, interval: interval!, onStatus: report }),
+          attachDatafeed(chart, feed, { symbol, interval: interval!, adjust, onStatus: report }),
         )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since }
@@ -1354,5 +1586,5 @@ function useChartConnect(
       connectChart(id, frame, symbol, onStatus, (report) => ({ detach: attachTradeBars(chart, flow, init, report) }))
     // rule 每次渲染是新对象，按内容比。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, symbol, feed, source, interval, ruleKey, flow, tick, days, since])
+  }, [id, symbol, feed, source, interval, adjust, ruleKey, flow, tick, days, since])
 }

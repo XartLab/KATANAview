@@ -31,6 +31,8 @@ import { parseDec } from '@katanaview/ledger'
 import { resolveColumns } from './config'
 import { downloadText } from './download'
 import { MenuEntries } from './MenuEntries'
+import { askAgent, askAgentEntry, isAskAgentKey } from './ask-agent'
+import { usePanelHost } from './host'
 import {
   EMPTY_SELECTION,
   clickSelection,
@@ -69,6 +71,9 @@ export type DataColumn<Row extends object> = {
   title?: (row: Row) => string | undefined
   /** 代替文字的内容（状态灯、置灰的入口）；复制与导出仍用 text。 */
   render?: (row: Row) => ReactNode
+  /** 导出 CSV 用的格与表头（原始数值、带单位的表头，方便表格软件再算）；省略时导出屏幕上的字与列名。复制仍是屏幕上的字。 */
+  csv?: (row: Row) => string
+  csvHeader?: () => string
 }
 
 const features = tableFeatures({
@@ -127,6 +132,11 @@ type Props<Row extends object> = {
   panelMenu?: () => MenuEntry[]
   /** 右键菜单底部的灰字（交易表的 Id、Exec id）。 */
   rowInfo?: (row: Row) => string
+  /**
+   * 「问 Agent」（#786）：给了它，行的右键菜单多一项「问 Agent」，表获得焦点时按快捷键（Ctrl+I）也一样；
+   * 它把选中的行写成摘要文字（没有可写的返回 null，只打开对话面板）。
+   */
+  askText?: (rows: Row[]) => string | null
   /** 导出的文件名（不含扩展名）。 */
   exportName: string
   /** 表下面的一行说明。 */
@@ -172,12 +182,14 @@ export function DataTable<Row extends object>({
   menuTail,
   panelMenu,
   rowInfo,
+  askText,
   exportName,
   foot,
   presorted,
   rowTree,
 }: Props<Row>) {
   useDisplayZone()
+  const host = usePanelHost()
   const id = useId()
   const { sort, resolved } = useTableConfig(ctx, columns, defaultSort, columnSpecs, sortKey)
   const byId = useMemo(() => new Map(columns.map((column) => [column.id, column])), [columns])
@@ -287,7 +299,14 @@ export function DataTable<Row extends object>({
     void navigator.clipboard?.writeText(tableTsv(header, lines(target))).catch(() => {})
   }
   const save = () => {
-    downloadText(tableCsv(header, lines(modelRows.map((row) => row.original))), `${exportName}.csv`)
+    const csvHeader = visibleColumns.map((column) => byId.get(column.id)?.csvHeader?.() ?? labelOf(column.id))
+    const csvLines = modelRows.map(({ original }) =>
+      visibleColumns.map((column) => {
+        const spec = byId.get(column.id)
+        return (spec?.csv ?? spec?.text)?.(original) ?? ''
+      }),
+    )
+    downloadText(tableCsv(csvHeader, csvLines), `${exportName}.csv`)
   }
   const resetColumns = () => {
     const all = ctx.spec.columns ?? []
@@ -299,8 +318,14 @@ export function DataTable<Row extends object>({
   }
 
   const open = (row: Row) => onOpen?.(row)
+  const ask = (target: Row[]) => askAgent(host, ctx.openDialog, askText?.(target) ?? null)
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget) return
+    if (askText && isAskAgentKey(event)) {
+      event.preventDefault()
+      ask(targetRows())
+      return
+    }
     const action = matchHotkey(event, ['table'])
     if (action === 'table.copy') copy()
     else if (action === 'table.save') save()
@@ -382,7 +407,7 @@ export function DataTable<Row extends object>({
       return [...standard(false), ...(extra.length ? [{ type: 'separator' } as const, ...extra] : [])]
     }
     const target = targetRows()
-    const extra = menu?.(target) ?? []
+    const extra = [...(menu?.(target) ?? []), ...(askText ? [askAgentEntry(() => ask(target))] : [])]
     const info = target.length === 1 ? rowInfo?.(target[0]) : undefined
     const body: MenuEntry[] = extrasFirst
       ? withTail([...extra, ...(extra.length ? [{ type: 'separator' } as const] : []), ...standard(true)])

@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Market status and delayed quotes.** `marketStatusOf(instrument, time)` tells whether an instrument is open, in a call auction, on its lunch break, in after-hours trading or closed at a given moment, from its exchange's sessions and holiday calendar; crypto is always open, and an instrument whose exchange has no session rules gives `null` instead of a guess. Data sources can now declare `delaySeconds` and `contractMultiplier` on an instrument (a delay in seconds and how many units one contract is worth); when they are missing, applications show them as unknown."
+time: 2026-10-26T15:00:00Z

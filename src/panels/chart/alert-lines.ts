@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineInput } from '@katanaview/chart'
-import { conditionKind, type AlertCondition, type PriceAlert } from '../kit/alerts'
+import { conditionKind, type AlertCondition, type PriceAlert } from '@katanaview/alerts'
 
 // 图上的告警线（#40，照 TradingView）：这个品种的告警各一条虚线，通道类上沿下沿各一条（#535），上涨下跌没有线（不是一个价位）；
 // 价格轴上写「告警 ↑」这类，生效的能上下拖着改价，松手时交给 onMoved 存（走 alertAction 的 edit）。

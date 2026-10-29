@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Reorder watchlist rows from the keyboard.** Select rows and press Alt+Up or Alt+Down to move them one place, or use Move up and Move down in the row menu (a row at the edge of a section moves into the next one). The order is saved with the list. It is off while the list is sorted by a column, filtered, searched or showing aggregated rows, and the watchlist tells you how to turn it back on; rows cannot be dragged while filtered or aggregated either."
+time: 2026-10-26T15:35:00Z

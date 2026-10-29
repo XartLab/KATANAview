@@ -262,7 +262,9 @@ describe('成交箭头', () => {
     const rects = (calls: Call[]) => calls.filter((call) => call.op === 'fillRect' && tints.includes(String(call.fill)))
     const near = (a: number, b: number) => Math.abs(a - b) < 1e-6
     /** 去掉坐标轴上的刻度字，只剩标签条的字。 */
-    const labels = (calls: Call[]) => texts(calls).filter((text) => !/^[\d.]+$/.test(String(text)))
+    // 时刻刻度随时区变（东八区下会多出「08:00」），
+    // 漏掉「:」测试就只在 UTC 机器上过（2026-10-26 在非 UTC 的 runner 上挂过）。
+    const labels = (calls: Call[]) => texts(calls).filter((text) => !/^[\d.:]+$/.test(String(text)))
 
     it('进出场之间一个淡色矩形：横向进场到出场所在的柱（两头各多半根柱宽），纵向进场价到出场价，赚淡涨色', () => {
       const markers = fillMarkersPrimitive()

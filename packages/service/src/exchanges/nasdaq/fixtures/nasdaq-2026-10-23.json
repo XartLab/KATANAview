@@ -1,0 +1,175 @@
+{
+  "data": {
+    "asOf": "Mon, Oct 26, 2026",
+    "headers": {
+      "gmt": "Time",
+      "country": "Country",
+      "eventName": "Event",
+      "actual": "Actual",
+      "consensus": "Consensus",
+      "previous": "Previous",
+      "description": "Description"
+    },
+    "rows": [
+      {
+        "gmt": "24H",
+        "country": "United Kingdom",
+        "eventName": "Car Registration",
+        "actual": "12.0%",
+        "consensus": " ",
+        "previous": "13.7%",
+        "description": "The car registrations published by the European Automobile M"
+      },
+      {
+        "gmt": "24H",
+        "country": "United Kingdom",
+        "eventName": "Car Registration",
+        "actual": "272.0%",
+        "consensus": " ",
+        "previous": "-39.8%",
+        "description": "The car registrations published by the European Automobile M"
+      },
+      {
+        "gmt": "03:30",
+        "country": "Switzerland",
+        "eventName": "SNB Monetary Policy Assessment",
+        "actual": "&nbsp;",
+        "consensus": " ",
+        "previous": "&nbsp;",
+        "description": ""
+      },
+      {
+        "gmt": "04:30",
+        "country": "Hong Kong",
+        "eventName": "CPI",
+        "actual": "0.30%",
+        "consensus": " ",
+        "previous": "0.10%",
+        "description": "The Consumer Price Index (CPI) measures the change in the pr"
+      },
+      {
+        "gmt": "04:30",
+        "country": "Hong Kong",
+        "eventName": "CPI",
+        "actual": "1.90%",
+        "consensus": "1.80%",
+        "previous": "1.90%",
+        "description": "The Consumer Price Index (CPI) measures the change in the pr"
+      },
+      {
+        "gmt": "04:30",
+        "country": "Hong Kong",
+        "eventName": "Unemployment Rate",
+        "actual": "3.9%",
+        "consensus": " ",
+        "previous": "3.8%",
+        "description": "The unemployment rate measures the percentage of the total w"
+      },
+      {
+        "gmt": "08:00",
+        "country": "Brazil",
+        "eventName": "Federal Tax Revenue",
+        "actual": "239.38B",
+        "consensus": " ",
+        "previous": "235.57B",
+        "description": "Revenue is the amount of money that is brought into a compan"
+      },
+      {
+        "gmt": "08:30",
+        "country": "United States",
+        "eventName": "Continuing Jobless Claims",
+        "actual": "1,728K",
+        "consensus": "1,720K",
+        "previous": "1,703K",
+        "description": "Continuing Jobless Claims measures the number of unemployed "
+      },
+      {
+        "gmt": "08:30",
+        "country": "United States",
+        "eventName": "Initial Jobless Claims",
+        "actual": "194K",
+        "consensus": "200K",
+        "previous": "200K",
+        "description": "Initial Jobless Claims measures the number of individuals wh"
+      },
+      {
+        "gmt": "08:30",
+        "country": "Canada",
+        "eventName": "IPPI",
+        "actual": "2.0%",
+        "consensus": "0.9%",
+        "previous": "1.2%",
+        "description": "The Industrial Product Price Index (IPPI) measures the chang"
+      },
+      {
+        "gmt": "08:30",
+        "country": "Canada",
+        "eventName": "IPPI",
+        "actual": "14.5%",
+        "consensus": " ",
+        "previous": "13.2%",
+        "description": "The Industrial Product Price Index (IPPI) measures the chang"
+      },
+      {
+        "gmt": "10:00",
+        "country": "United States",
+        "eventName": "US Leading Index",
+        "actual": "0.0%",
+        "consensus": "-0.1%",
+        "previous": "-0.1%",
+        "description": "The composite economic indexes are the key elements in an an"
+      },
+      {
+        "gmt": "10:00",
+        "country": "Euro Zone",
+        "eventName": "Consumer Confidence",
+        "actual": "-17.9",
+        "consensus": "-17.0",
+        "previous": "-16.8",
+        "description": "Consumer Confidence measures the level of consumer confidenc"
+      },
+      {
+        "gmt": "16:30",
+        "country": "United States",
+        "eventName": "Fed's Balance Sheet",
+        "actual": "6,754B",
+        "consensus": " ",
+        "previous": "6,756B",
+        "description": "The Fed balance sheet is a statement listing the assets and "
+      },
+      {
+        "gmt": "16:30",
+        "country": "United States",
+        "eventName": "Reserve Balances with Federal Reserve Banks",
+        "actual": "2.969T",
+        "consensus": " ",
+        "previous": "3.030T",
+        "description": "Reserve Balances with Federal Reserve Banks is the amount of"
+      },
+      {
+        "gmt": "19:30",
+        "country": "Japan",
+        "eventName": "National Core CPI",
+        "actual": "2.1%",
+        "consensus": "2.1%",
+        "previous": "1.7%",
+        "description": "The National Core Consumer Price Index (CPI) measures the ch"
+      },
+      {
+        "gmt": "20:30",
+        "country": "Japan",
+        "eventName": "S&P Global Manufacturing PMI",
+        "actual": "53.3",
+        "consensus": "54.5",
+        "previous": "54.1",
+        "description": "The Manufacturing Purchasing Managers&#039; Index (PMI) meas"
+      }
+    ]
+  },
+  "message": null,
+  "status": {
+    "rCode": 200,
+    "bCodeMessage": null,
+    "developerMessage": null
+  }
+}

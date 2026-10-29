@@ -65,8 +65,9 @@ const PLATFORMS = ['mac', 'windows', 'linux'] as const
 const sameHotkey = (a: string, b: string) =>
   PLATFORMS.some((platform) => areHotkeysEqual(a as Hotkey, b as Hotkey, platform))
 
-/** 两个范围会不会同时生效：同一范围，或者有一个是全局（全局的监听挂在整个窗口上）。 */
-const overlaps = (a: HotkeyDef, b: HotkeyDef) => a.scope === b.scope || a.scope === 'global' || b.scope === 'global'
+/** 两个范围会不会同时生效：同一范围，或者有一个是全局（全局的监听挂在整个窗口上）；panel（当前聚焦的面板）在每一类面板里都起作用，也算。 */
+const overlaps = (a: HotkeyDef, b: HotkeyDef) =>
+  a.scope === b.scope || a.scope === 'global' || b.scope === 'global' || a.scope === 'panel' || b.scope === 'panel'
 
 /** 把 id 改成 keys 会跟哪些动作撞（按现在的键算，不含它自己）。设置窗口改键前查它，撞了不保存。 */
 export function hotkeyConflicts(

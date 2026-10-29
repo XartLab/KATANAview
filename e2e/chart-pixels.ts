@@ -164,3 +164,153 @@ export function scan(page: Page, canvas: 0 | 1, box: Box | null, match: Match): 
 }
 export const count = async (page: Page, canvas: 0 | 1, box: Box | null, match: Match) =>
   (await scan(page, canvas, box, match)).hits
+
+/** 足迹每根收完、整根在图里的柱：柱列（中心左右各 half 像素、主图里去掉顶上的图例）的涂色，和这根柱各价位的买卖差的正负个数。 */
+export type FootprintColumn = {
+  index: number
+  /** 看得见的价位里买量大于卖量的行数、卖量大于买量的行数。 */
+  buyRows: number
+  sellRows: number
+  /** 涨色底（偏绿）、跌色底（偏红）、红字、绿字、蓝（柱状分布）的像素数（CSS 像素的面积，不随缩放变）。 */
+  fillUp: number
+  fillDown: number
+  redText: number
+  greenText: number
+  blue: number
+  /** 整根柱（不只看得见的价位）的主动买量、主动卖量。 */
+  buy: number
+  sell: number
+}
+
+export function footprintColumns(page: Page, half = 36): Promise<FootprintColumn[]> {
+  return page.evaluate((half) => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    const range = chart.visibleLogicalRange()!
+    const canvas = chart.screenshot()
+    const ctx = canvas.getContext('2d')!
+    const scale = canvas.width / chart.element.clientWidth
+    const pane = chart.panes()[0]
+    const top = 24
+    const right = chart.element.clientWidth - 70
+    const out = []
+    for (
+      let index = Math.max(0, Math.ceil(range.from));
+      index <= Math.min(bars.length - 2, Math.floor(range.to));
+      index++
+    ) {
+      const x = chart.logicalToCoordinate(index)
+      if (x - half < 44 || x + half > right) continue
+      const rows = bars[index].priceVolumes!
+      let buyRows = 0
+      let sellRows = 0
+      for (let at = 0; at < rows.length; at += 5) {
+        const y = chart.priceToCoordinate(rows[at])!
+        if (y < top + 8 || y > pane.height - 8) continue
+        if (rows[at + 3] > rows[at + 4]) buyRows++
+        else if (rows[at + 3] < rows[at + 4]) sellRows++
+      }
+      const x0 = Math.round((x - half) * scale)
+      const y0 = Math.round(top * scale)
+      const data = ctx.getImageData(x0, y0, Math.round(2 * half * scale), Math.round((pane.height - top) * scale)).data
+      let buy = 0
+      let sell = 0
+      for (let at = 0; at < rows.length; at += 5) {
+        buy += rows[at + 3]
+        sell += rows[at + 4]
+      }
+      const column = { index, buyRows, sellRows, fillUp: 0, fillDown: 0, redText: 0, greenText: 0, blue: 0, buy, sell }
+      for (let at = 0; at < data.length; at += 4) {
+        const [r, g, b] = [data[at], data[at + 1], data[at + 2]]
+        if (g - r > 15 && g - b > 8) column.fillUp++
+        if (r - g > 15 && r - b > 8) column.fillDown++
+        if (r > 180 && g < 120 && b > 60 && Math.abs(g - b) < 35) column.redText++
+        if (g > 150 && r < 130 && g - b > 30) column.greenText++
+        if (b - r > 40 && b > g) column.blue++
+      }
+      out.push(column)
+    }
+    // 像素数换成 CSS 像素的面积：1.75 倍屏上同一块区域的设备像素是 1 倍的 3 倍多，阈值不随缩放变。
+    for (const column of out) {
+      for (const key of ['fillUp', 'fillDown', 'redText', 'greenText', 'blue'] as const)
+        column[key] = Math.round(column[key] / (scale * scale))
+    }
+    return out
+  }, half)
+}
+
+/**
+ * 失衡比率的数框：每根看得见的、收完的柱，Delta ≥ 0 的在最低价下面、Delta < 0 的在最高价上面有一个实色的数框（绿 #5bd36b / 红 #ff5a5a），
+ * 取数框左边、字写不到的地方。返回查了几根，有一根不对时 -1。
+ */
+export const imbalanceBoxes = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    const range = chart.visibleLogicalRange()!
+    const canvas = chart.screenshot()
+    const ctx = canvas.getContext('2d')!
+    const scale = canvas.width / chart.element.clientWidth
+    const main = chart.panes()[0]
+    const spacing = chart.options().timeScale.barSpacing
+    const is = (x: number, y: number, [r, g, b]: number[]) => {
+      const [pr, pg, pb] = ctx.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data
+      return Math.abs(pr - r) <= 2 && Math.abs(pg - g) <= 2 && Math.abs(pb - b) <= 2
+    }
+    let checked = 0
+    for (
+      let index = Math.max(0, Math.ceil(range.from));
+      index <= Math.min(bars.length - 2, Math.floor(range.to));
+      index++
+    ) {
+      const bar = bars[index]
+      const x = chart.logicalToCoordinate(index) - spacing / 2 + 4
+      let delta = 0
+      for (let at = 0; at < bar.priceVolumes!.length; at += 5)
+        delta += bar.priceVolumes![at + 3] - bar.priceVolumes![at + 4]
+      const up = delta >= 0
+      const edge = chart.priceToCoordinate(up ? bar.low : bar.high)!
+      if (x < 0 || edge - 80 < 0 || edge + 80 > main.height) continue
+      let found = false
+      for (let dy = 0; dy <= 80 && !found; dy++)
+        found = is(x, edge + (up ? dy : -dy), up ? [91, 211, 107] : [255, 90, 90])
+      if (!found) return -1
+      checked++
+    }
+    return checked
+  })
+
+/**
+ * 蜡烛 / 砖的实体：每根看得见的、收完的柱（实体不到 4px 的跳过），实体中心的颜色跟涨跌对得上（涨偏绿、跌偏红）。
+ * 返回查了几根，有一根不对时 -1。
+ */
+export const bodyTones = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    const range = chart.visibleLogicalRange()!
+    const canvas = chart.screenshot()
+    const ctx = canvas.getContext('2d')!
+    const scale = canvas.width / chart.element.clientWidth
+    let checked = 0
+    for (
+      let index = Math.max(0, Math.ceil(range.from));
+      index <= Math.min(bars.length - 2, Math.floor(range.to));
+      index++
+    ) {
+      const bar = bars[index]
+      const top = chart.priceToCoordinate(Math.max(bar.open, bar.close))!
+      const bottom = chart.priceToCoordinate(Math.min(bar.open, bar.close))!
+      // 左上角的图例压在图上，取不到实体的颜色：中心在它下面（y > 60）的才查。
+      if (bottom - top < 4 || (top + bottom) / 2 < 60) continue
+      const [r, g] = ctx.getImageData(
+        Math.round(chart.logicalToCoordinate(index) * scale),
+        Math.round(((top + bottom) / 2) * scale),
+        1,
+        1,
+      ).data
+      if (bar.close > bar.open ? !(g - r > 60) : !(r - g > 60)) return -1
+      checked++
+    }
+    return checked
+  })

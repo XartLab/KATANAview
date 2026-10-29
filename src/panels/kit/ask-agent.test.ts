@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
+import type { PanelHost } from './host'
+import { askAgent, askAgentEntry, draftFor, isAskAgentKey, isTextEntry, postDraft, takeDraft } from './ask-agent'
+import type { ShellDialog } from './types'
+
+// 「问 Agent」（#786）：快捷键只在不打字时触发；没连 Agent 时打开连接里的 Agent 一栏，不报错；摘要文字的短暂通道。
+
+const key = (target: unknown, init: Partial<KeyboardEvent> = {}) =>
+  ({
+    key: 'i',
+    code: 'KeyI',
+    shiftKey: false,
+    altKey: false,
+    ctrlKey: true,
+    metaKey: false,
+    target,
+    ...init,
+  }) as unknown as Parameters<typeof isAskAgentKey>[0]
+const node = (tagName: string, extra: Record<string, unknown> = {}) => ({ tagName, ...extra }) as unknown as EventTarget
+
+beforeAll(() => activateLocale('zh-CN'))
+afterAll(() => activateLocale('zh-CN'))
+
+describe('Ctrl+I 在文字输入框里不触发', () => {
+  it('图表、表格、页面本身上按 Ctrl+I 是「问 Agent」', () => {
+    expect(isAskAgentKey(key(node('DIV')))).toBe(true)
+    expect(isAskAgentKey(key(node('CANVAS')))).toBe(true)
+    expect(isAskAgentKey(key(null))).toBe(true)
+  })
+
+  it('输入框、文本域（对话输入框本身是文本域）、下拉、可编辑区域里不触发，不打断打字', () => {
+    expect(isAskAgentKey(key(node('TEXTAREA')))).toBe(false)
+    expect(isAskAgentKey(key(node('INPUT')))).toBe(false)
+    expect(isAskAgentKey(key(node('SELECT')))).toBe(false)
+    expect(isAskAgentKey(key(node('DIV', { isContentEditable: true })))).toBe(false)
+    expect(isAskAgentKey(key(node('SPAN', { closest: () => ({}) })))).toBe(false)
+    expect(isTextEntry(node('BUTTON', { closest: () => null }))).toBe(false)
+  })
+
+  it('只认表里的键：没按 Ctrl、按了别的字母都不是；macOS 上是 ⌘I', () => {
+    expect(isAskAgentKey(key(node('DIV'), { ctrlKey: false }))).toBe(false)
+    expect(isAskAgentKey(key(node('DIV'), { key: 'k', code: 'KeyK' }))).toBe(false)
+    expect(isAskAgentKey(key(node('DIV'), { ctrlKey: true, shiftKey: true }))).toBe(false)
+  })
+})
+
+function hostOf(connected: 'sim' | 'openalice' | null) {
+  const asked: (string | null)[] = []
+  const host = {
+    store: { get: () => ({ prefs: { agent: { connected, url: 'http://127.0.0.1:47331' } } }) },
+    askAgent: (text: string | null) => {
+      asked.push(text)
+      return { ok: true } as const
+    },
+  } as unknown as Pick<PanelHost, 'store' | 'askAgent'>
+  return { host, asked }
+}
+
+describe('菜单项', () => {
+  it('三处右键菜单用同一个名字与键，点了调用给的动作', () => {
+    let called = 0
+    const entry = askAgentEntry(() => (called += 1))
+    expect(entry).toMatchObject({ type: 'item', label: '问 Agent', keys: 'Mod+I' })
+    if (entry.type === 'item') entry.onSelect()
+    expect(called).toBe(1)
+  })
+})
+
+describe('askAgent', () => {
+  it('连着 Agent：交给宿主，原样带上摘要文字（null 是只打开对话面板）', () => {
+    const { host, asked } = hostOf('sim')
+    const dialogs: ShellDialog[] = []
+    expect(askAgent(host, (dialog) => dialogs.push(dialog), '[图表] x').ok).toBe(true)
+    askAgent(host, (dialog) => dialogs.push(dialog), null)
+    expect(asked).toEqual(['[图表] x', null])
+    expect(dialogs).toEqual([])
+  })
+
+  it('没连 Agent：打开连接窗的 Agent 一栏，不交给宿主、不报错', () => {
+    const { host, asked } = hostOf(null)
+    const dialogs: ShellDialog[] = []
+    expect(askAgent(host, (dialog) => dialogs.push(dialog), '[图表] x')).toEqual({ ok: true })
+    expect(dialogs).toEqual([{ type: 'connections', page: 'agent' }])
+    expect(asked).toEqual([])
+  })
+})
+
+describe('摘要文字的短暂通道', () => {
+  it('留给哪个面板就只有它读得到；取走后没有了', () => {
+    postDraft('w1', 'a')
+    expect(draftFor('w1')?.text).toBe('a')
+    expect(draftFor('w2')).toBeNull()
+    takeDraft('w1', draftFor('w1')!.id)
+    expect(draftFor('w1')).toBeNull()
+  })
+
+  it('同一段文字再问一次是新的一份；拿着旧 id 来取不会取走新的', () => {
+    postDraft('w1', 'a')
+    const first = draftFor('w1')!
+    postDraft('w1', 'a')
+    const second = draftFor('w1')!
+    expect(second.id).not.toBe(first.id)
+    takeDraft('w1', first.id)
+    expect(draftFor('w1')).toEqual(second)
+    takeDraft('w1', second.id)
+    expect(draftFor('w1')).toBeNull()
+  })
+})

@@ -470,12 +470,21 @@ test('再按一次回放按钮就是退出；别的图在回放时按钮置灰�
   await expect(bar(page)).toHaveCount(0)
   await expect(replayButton(page)).toHaveAttribute('aria-pressed', 'false')
 
+  // 为什么点不了写在悬停提示里（#720 起图标按钮不用原生 title，禁用的也出提示）。换图型后工具条会重排（足迹多出自己的设置），
+  // 悬停要落在重排完的位置上：没落对就移开重来。
+  const tip = page.locator('.k-tip')
+  const expectReason = (reason: string) =>
+    expect(async () => {
+      await page.mouse.move(0, 0)
+      await replayButton(page).hover({ force: true })
+      await expect(tip).toContainText(reason, { timeout: 1_000 })
+    }).toPass({ timeout: 10_000 })
   await page.evaluate(() => window.panelHarness.settings({ chartType: 'footprint' }))
   await expect(replayButton(page)).toBeDisabled()
-  await expect(replayButton(page)).toHaveAttribute('title', '回放（成交量轨迹图型不支持回放）')
+  await expectReason('成交量轨迹图型不支持回放')
   await page.evaluate(() => window.panelHarness.settings({ chartType: 'candles', barType: 'renko' }))
   await expect(replayButton(page)).toBeDisabled()
-  await expect(replayButton(page)).toHaveAttribute('title', '回放（砖形图柱不支持回放）')
+  await expectReason('砖形图柱不支持回放')
 })
 
 test('全部图表时磁带也跟着回放时刻走', async ({ page }) => {

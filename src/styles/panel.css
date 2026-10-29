@@ -125,12 +125,15 @@
   color: var(--ink-100);
   font: var(--text-title) var(--font-sans);
   line-height: 1;
+  /* font 简写会把 font-variant-numeric 重置，等宽数字要写在简写之后，价格每笔变动才不会改宽度（#1418） */
+  font-variant-numeric: tabular-nums;
 }
 .kc-quote-change {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .kc-quote-change.is-up,
 .kc-stat-value.is-up {
@@ -442,6 +445,25 @@
 .kc-facts dd {
   margin: 0;
   color: var(--ink-200);
+}
+/* 品种信息窗（#700）：一行一个字段，交易时段一段一行；数据源没给的「未知」用次要色。 */
+.kc-symbol-info {
+  padding: var(--space-3) var(--space-4);
+}
+.kc-symbol-info-facts {
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--text-body-size);
+}
+.kc-symbol-info-row {
+  display: contents;
+}
+.kc-symbol-info-facts dd {
+  display: flex;
+  flex-direction: column;
+}
+.kc-symbol-info-facts dd.is-unknown {
+  color: var(--ink-300);
 }
 
 /* 设置栏（#352）：停靠在面板右边，替掉原来的模态设置窗。结构与尺寸照 OpenMarket 设置栏（2026-10-17 读自它的截图）：标题带下拉、一排页签、
@@ -1246,6 +1268,80 @@
   color: var(--ink-300);
   pointer-events: none;
 }
+/* 指标的 HUD 读数卡（#589，照 OpenMarket wrun 的 render.hud 锚点）：卡头是点阵小标签，一格一个 LCD 读数窗（组件卡 LCDReadout），
+   一行最多 4 格。左上角的卡排在图例的列里（.kc-legend > .kc-hud-stack），另外三个角在盖住主图的一层里（ChartHud 按主图的位置摆）。
+   不接指针：十字线、拖图照常穿过它。 */
+.kc-hud-layer {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+.kc-hud-stack {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: calc(100% - 16px);
+  pointer-events: none;
+}
+/* 右上角还有状态牌（.kc-chart-badges）与绘图提示（.kc-chart-armed）时排到它们下面：两者的底边（相对绘图区）由
+   use-hud-inset.ts 写进 --hud-clear-*，减去这一层的顶边（--hud-layer-top）就是这一层里的位置。 */
+.kc-hud-stack.is-top-right {
+  top: max(
+    var(--space-1),
+    calc(var(--hud-clear-badges, 0px) - var(--hud-layer-top, 0px)),
+    calc(var(--hud-clear-armed, 0px) - var(--hud-layer-top, 0px))
+  );
+  right: var(--space-2);
+  align-items: flex-end;
+}
+.kc-hud-stack.is-bottom-left {
+  bottom: var(--space-2);
+  left: var(--space-2);
+  align-items: flex-start;
+}
+.kc-hud-stack.is-bottom-right {
+  bottom: var(--space-2);
+  right: var(--space-2);
+  align-items: flex-end;
+}
+/* 主图下面就是时间轴时，底边上有导航按钮与「回到最新」按钮（26px 高，离底 4px），底下两角让开它们。 */
+.kc-hud-layer.is-last .kc-hud-stack.is-bottom-left,
+.kc-hud-layer.is-last .kc-hud-stack.is-bottom-right {
+  bottom: calc(var(--space-2) + 32px);
+}
+.kc-legend > .kc-hud-stack {
+  position: static;
+  align-self: flex-start;
+  align-items: flex-start;
+  margin-top: var(--space-1);
+}
+.kc-hud {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: 100%;
+}
+.kc-hud-title {
+  padding: 2px 6px;
+  background: var(--lcd-bg);
+  border: var(--hairline);
+  font-family: var(--font-dot);
+  font-size: var(--text-tag-size);
+  line-height: 14px;
+  color: var(--ink-200);
+  white-space: nowrap;
+}
+.kc-hud-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--hud-cols, 1), auto);
+  gap: 2px;
+}
+/* 主图例在右上角的 HUD 卡左边截住（ChartHud 把卡的宽写进绘图区的 --hud-inset）；副图图例不受它管。 */
+.kc-legend:not(.is-pane) {
+  max-width: calc(100% - 16px - var(--legend-inset, 0px) - var(--hud-inset, 0px));
+}
 .kc-legend-row {
   display: flex;
   align-items: center;
@@ -1304,6 +1400,35 @@
   margin-right: 2px;
   font-style: normal;
   color: var(--ink-300);
+}
+/* 图例上的品种笔记按钮（#703）：写了笔记的一直显示，没写的悬停这一行才出来（同指标行的按钮），不占图例的地方。 */
+.kc-legend-notebtn {
+  display: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-300);
+  cursor: pointer;
+}
+.kc-legend-notebtn svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-legend-notebtn.has-note {
+  color: var(--signal-amber);
+}
+.kc-legend-row:hover .kc-legend-notebtn,
+.kc-legend-notebtn.has-note,
+.kc-legend-notebtn:focus-visible {
+  display: inline-grid;
+}
+.kc-legend-notebtn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-100);
 }
 .kc-legend-actions {
   display: none;
@@ -3073,18 +3198,94 @@ button.kc-object-name:hover {
 .kc-wl-row:hover {
   background: rgba(255, 255, 255, 0.035);
 }
-/* 拖着排顺序（#704）：拖起的行变淡，落点那一行的上沿或下沿一条横线（指针在那一行的上半是放在前面，下半是放在后面）。 */
+.kc-wl-row.is-selected {
+  background: rgba(255, 255, 255, 0.075);
+}
+/* 分组标题行（#468，照 TradingView 自选的 section）：比品种行矮，组名加粗、灰一档，后面跟个数，组内平均涨跌靠右跟数值列对齐。 */
+.kc-wl-section {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  height: var(--row-base);
+  cursor: pointer;
+  user-select: none;
+}
+.kc-wl-section:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.kc-wl-section-cell,
+.kc-wl-section-num {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-wl-section-num {
+  justify-content: flex-end;
+  padding: 0 var(--space-2);
+}
+.kc-wl-section > :last-child {
+  padding-right: var(--inset-x);
+}
+.kc-wl-section-cell {
+  gap: var(--space-1);
+  padding: 0 var(--space-2) 0 var(--inset-x);
+}
+.kc-wl-section-caret {
+  display: inline-flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.kc-wl-section-caret svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-wl-section-name {
+  overflow: hidden;
+  color: var(--ink-200);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-wl-section-input {
+  min-width: 0;
+  max-width: 200px;
+}
+.kc-wl-section-count {
+  flex: none;
+  margin-left: var(--space-1);
+  color: var(--ink-300);
+}
+.kc-wl-section-avg {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.kc-wl-section-avg.is-up {
+  color: var(--pnl-up);
+}
+.kc-wl-section-avg.is-down {
+  color: var(--pnl-down);
+}
+/* 只剩品种一列时平均涨跌靠右。 */
+.kc-wl-section-cell > .kc-wl-section-avg {
+  margin-left: auto;
+}
+/* 拖品种：被拖的行变淡，落点画一道强调色横线（照 TradingView 拖自选行）。 */
 .kc-wl-row.is-dragging {
   opacity: 0.5;
 }
-.kc-wl-row.is-drop-before {
+.kc-wl-row.is-drop-before,
+.kc-wl-section.is-drop-before {
   box-shadow: inset 0 2px 0 var(--signal-orange);
 }
-.kc-wl-row.is-drop-after {
+.kc-wl-row.is-drop-after,
+.kc-wl-section.is-drop-after {
   box-shadow: inset 0 -2px 0 var(--signal-orange);
-}
-.kc-wl-row.is-selected {
-  background: rgba(255, 255, 255, 0.075);
 }
 /* 正开在图上的那一行：左边一道强调色；表有键盘焦点时，键盘所在的那一行描一圈。 */
 .kc-wl-row.is-opened {
@@ -3213,6 +3414,133 @@ button.kc-object-name:hover {
     background: transparent;
   }
 }
+/* 热门榜（#464）：面板顶上的一条（榜单名、市场与交易所、换榜单 / 回到自选），表沿用自选的 kc-wl-*。 */
+.kc-hot-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-hot-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.kc-hot-title b {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+}
+.kc-hot-title small {
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+}
+.kc-hot-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.kc-wl-col > span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  line-height: 1;
+  white-space: nowrap;
+}
+.kc-wl-col.is-end > span {
+  justify-content: flex-end;
+}
+.kc-wl-head > :first-child > span {
+  padding-left: var(--inset-x);
+}
+.kc-wl-head > :last-child > span {
+  padding-right: var(--inset-x);
+}
+.kc-hot-rank {
+  flex: none;
+  min-width: 18px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-hot-venue {
+  display: inline-flex;
+  flex: none;
+}
+/* 热门榜对话框：市场下拉、交易所药丸、榜单单选。 */
+.kc-hot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+  padding: 12px 16px;
+}
+.kc-hot-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kc-hot-row > .k-label {
+  flex: none;
+  min-width: 56px;
+}
+.kc-hot-row.is-top {
+  align-items: flex-start;
+}
+.kc-hot-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-hot-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kc-hot-pill {
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--line-200);
+  border-radius: 13px;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
+.kc-hot-pill:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.kc-hot-pill[aria-pressed='true'] {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-hot-dialog .kc-tm-row {
+  min-height: 34px;
+}
+.kc-hot-dialog .kc-tm-main {
+  height: 34px;
+}
+.kc-hot-hint {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
 .kc-tool.kc-wl-list-tool b {
   color: var(--ink-100);
   font-weight: 600;
@@ -3232,6 +3560,47 @@ button.kc-object-name:hover {
 .kc-wl-bell svg {
   width: 11px;
   height: 11px;
+}
+.kc-wl-flag,
+.kc-wl-note {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: 6px;
+  color: var(--ink-300);
+}
+.kc-wl-flag svg,
+.kc-wl-note svg,
+.kc-flag-icon {
+  width: 11px;
+  height: 11px;
+}
+/* 旗标颜色（#703）：七色用分类色（series，CVD 下相邻可分），红旗用信号红。 */
+.is-flag-red {
+  color: var(--signal-red);
+}
+.is-flag-blue {
+  color: var(--series-2);
+}
+.is-flag-green {
+  color: var(--series-3);
+}
+.is-flag-orange {
+  color: var(--series-1);
+}
+.is-flag-purple {
+  color: var(--series-4);
+}
+.is-flag-cyan {
+  color: var(--series-6);
+}
+.is-flag-pink {
+  color: var(--series-7);
+}
+.kc-note-text {
+  width: 100%;
+  min-height: 160px;
+  resize: vertical;
 }
 /* 告警刚触发的那一行亮一下（照 OpenMarket「a row lights up when one of its alerts fires」）。 */
 .kc-wl-row.is-fired {
@@ -3468,6 +3837,9 @@ button.kc-object-name:hover {
 }
 .kc-logs-row:hover {
   background: rgba(255, 255, 255, 0.035);
+}
+.kc-logs-row.is-selected {
+  background: rgba(255, 255, 255, 0.075);
 }
 .kc-logs-row > span {
   min-width: 0;
@@ -3810,6 +4182,88 @@ button.kc-object-name:hover {
   border-top: 1px solid var(--line-100);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
+}
+
+/* 筛选器（#705）：上面一条筛选条（条件标签、加条件、重置，右边结果数、导出、送进自选），一行数据时刻与来源，下面是数据表。
+   条件标签照 TradingView 筛选条的 pill：点字改、× 删。 */
+.kc-scr {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-scr-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: 6px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-scr-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-300);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-scr-chip button {
+  height: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-scr-chip-text {
+  padding: 0 4px 0 12px;
+}
+.kc-scr-chip-x {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px 0 2px;
+  color: var(--ink-300);
+}
+.kc-scr-chip button:hover {
+  color: var(--ink-100);
+}
+.kc-scr-chip button:focus-visible {
+  border-radius: var(--radius-pill);
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.kc-scr-count {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-scr-spacer {
+  flex: 1;
+}
+.kc-scr-meta {
+  flex: none;
+  margin: 0;
+  padding: 2px var(--inset-x);
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-scr-meta.is-warn {
+  color: var(--signal-amber);
+}
+.kc-scr-meta .is-bad {
+  color: var(--signal-red);
+}
+/* 条件一行：字段、比较、阈值（照 TradingView 筛选条的阈值弹窗）。 */
+.kc-scr-cond {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 /* 仓位簿（PositionBook 卡，#333）：视角条、分组行 / 子行、在途的虚线纹理、权重点阵条、PAPER / SIM / 估算 的点阵标。
@@ -4468,7 +4922,60 @@ button.kc-object-name:hover {
   color: var(--signal-orange);
   background: rgba(255, 255, 255, 0.05);
 }
+/* 框选放大（ZoomBox）：盖住主图窗格，十字光标；拖出的框是半透明的选区色，竖着占满窗格。 */
+.kc-zoom-box {
+  position: absolute;
+  cursor: crosshair;
+  touch-action: none;
+}
+.kc-zoom-box-area {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--signal-blue) 18%, transparent);
+  border-left: 1px solid var(--signal-blue);
+  border-right: 1px solid var(--signal-blue);
+}
 
+/* 一格坏了只坏一格（决策记录 0037）：最后一次好的画面照旧在，顶上一条「停在 14:32 · 原因」。画面是出错前的一份拷贝，不能点、不读屏。 */
+.kc-stale {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.kc-stale-frame {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  filter: saturate(0.6);
+}
+.kc-stale-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-stale > .kc-stale-note {
+  flex: none;
+  background: var(--bg-400);
+  border-bottom: var(--warn-edge);
+}
+.kc-stale-note-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* 错误边界的包装层不占盒子：面板的根节点照旧是格子里的直接子项。 */
+.kc-boundary {
+  display: contents;
+}
 /* Agent 提问卡的方形键位标（#1071）：点阵字体的短标签，其余提问卡的皮肤在 chat.css。 */
 .kc-chat-request-key {
   display: inline-grid;
@@ -4484,4 +4991,14 @@ button.kc-object-name:hover {
   line-height: 1;
   letter-spacing: 0;
   text-transform: uppercase;
+}
+/* 自选的管理列表窗多一个「导入」按钮，排在同一行。 */
+.kc-tm-new.kc-wl-new {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+/* 收藏了的列表（#703）：星填实，用告警的琥珀色；名字后面也一直画一颗。 */
+.kc-wl-fav,
+.kc-tm-actions svg.is-on {
+  color: var(--signal-amber);
+  fill: currentColor;
 }
