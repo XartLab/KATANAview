@@ -43,6 +43,7 @@ async function startProcess(extraEnv: Record<string, string> = {}): Promise<{ po
       KATANA_SERVICE_ORIGINS: ORIGIN,
       KATANA_BINANCE: 'off',
       KATANA_ASHARE: 'off',
+      KATANA_MACRO: 'off',
       ...extraEnv,
     },
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],

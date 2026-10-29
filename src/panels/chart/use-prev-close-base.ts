@@ -6,15 +6,15 @@ import { useLiveQuotes } from '../../connections/data-sources'
 import { useThemeRevision } from '../../styles/appearance'
 import { usePanelHost } from '../kit/host'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
-import type { PanelContext } from '../kit/types'
 import { token } from './css-token'
+import type { ChartFeatureEnv } from './feature-env'
 
 /**
  * 分时（intraday-preset.ts）：基线图勾了「昨收为基准」时，基准线画在行情里交易所给的昨收上（Quote24h.prevClose，不从 K 线推）、
  * 价格轴围绕它对称（图表包的 baselinePrice 与 priceScale.centerOn），价格轴上另写一块「昨收」标签。
  * 实时行情的报价没到时先用品种目录里的那份。行情没给昨收、回放里（回放的行情不是今天的）、没勾，回到基线在窗格正中、照可见范围贴合。
  */
-export function usePrevCloseBase(api: ChartApi | null, ctx: PanelContext, symbol: string, replay: boolean) {
+export function usePrevCloseBase({ api, ctx, symbol, replay }: ChartFeatureEnv) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => state.prefs.connections)
   const resolved = useResolvedSymbol(symbol, ctx.instance.id)

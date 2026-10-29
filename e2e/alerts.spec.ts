@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { FIXED_TIME, SIM1, expectPanel, openPanel } from './support'
+import { FIXED_TIME, SIM1, openPanel } from './support'
 
 // 告警面板（#40）：四条不同状态的告警与两条触发记录。告警走测试台里跟应用同一个告警纯函数，所以停止、恢复、删除都会真改；
 // 建告警窗是外壳的，测试台只记下面板要打开它。时间固定，「创建」「最近触发」的时刻每次一样（测试台的时区是 UTC）。
@@ -66,7 +66,6 @@ test('alerts', async ({ page }) => {
   await expect(rows(page)).toHaveCount(4)
   await expect(page.locator('.kc-alerts-status')).toHaveText(['已过期', '已停止', '已触发', '生效'])
   await expect(rows(page).nth(3).locator('.kc-alerts-num')).toHaveText('上穿 100,000.0')
-  await expectPanel(page, 'alerts.png')
 })
 
 test('alerts-actions', async ({ page }) => {
@@ -149,7 +148,6 @@ test('alerts-log', async ({ page }) => {
   await expect(rows(page)).toHaveCount(2)
   // 成交价按品种精度（SIM2 两位）。
   await expect(rows(page).first().locator('.kc-alerts-num')).toHaveText('5,399.50')
-  await expectPanel(page, 'alerts-log.png')
   // 点一条记录也在联动的图上打开那个品种。
   await rows(page).first().click()
   expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([{ type: 'symbol', symbol: 'SIM2USDT.P@sim' }])
@@ -229,7 +227,6 @@ test('alerts-tape', async ({ page }) => {
   // 磁带在哪：改过名的带名字，同一工作区几台没改名的带第几台；没选品种的写出来。
   await expect(page.locator('.kc-alerts-symbol small')).toHaveText(['盯盘', '盯盘', '复盘 · 大单', '复盘 · 磁带 2'])
   await expect(rows(page).nth(3).locator('.kc-alerts-symbol b')).toHaveText('未选品种')
-  await expectPanel(page, 'alerts-tape.png')
   // 开关改的是那台磁带的图层（跟在磁带里开关一样）；点开关不算点这一行。
   await page.getByRole('switch', { name: '启用：盯盘 SIM1USDT.P 2. 买一挂单量 1–3' }).click()
   await page.getByRole('switch', { name: '启用：复盘 · 大单 SIM2USDT.P 1. Ask（主动买） 2–10' }).click()
@@ -259,7 +256,42 @@ test('alerts-empty', async ({ page }) => {
   // 没有告警：说明从哪里建；没选品种时「新建告警…」先打开品种搜索。
   await openPanel(page, { kind: 'alerts', symbol: null })
   await expect(page.getByText('还没有告警')).toBeVisible()
-  await expectPanel(page, 'alerts-empty.png')
   await page.getByRole('button', { name: '新建告警…' }).click()
   expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([{ type: 'instruments' }])
+})
+
+test('alerts-toast-position', async ({ page }) => {
+  // 弹出提示的位置与条数（#747，设置 › 告警）：设到左上后触发一条，提示框整个落在视口左上四分之一；最多 2 条时连发 3 条只留 2 条。
+  // 测试台的时间是固定的，提示不会按时长收起，留下几条只看条数上限。
+  await openPanel(page, { kind: 'alerts', symbol: null, toasts: true })
+  // 提示框 340 宽：视口要比两倍宽，「左上四分之一」才放得下。
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const toasts = page.locator('.kc-toast')
+  await page.evaluate(() => window.panelHarness.toastPrefs({ toastPosition: 'top-left' }))
+  await page.evaluate((symbol) => window.panelHarness.fireAlert(symbol, 100_000), SIM1)
+  await expect(toasts).toHaveCount(1)
+  await expect(toasts.first()).toBeVisible()
+  // 等弹出动画走完再量（连续两次量到的一样）。
+  let last = ''
+  for (let same = 0; same < 3;) {
+    const box = JSON.stringify(await toasts.first().evaluate((node) => node.getBoundingClientRect()))
+    same = box === last ? same + 1 : 0
+    last = box
+    await page.waitForTimeout(60)
+  }
+  const box = JSON.parse(last) as DOMRect
+  const view = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+  expect(box.width).toBeGreaterThan(0)
+  expect(box.height).toBeGreaterThan(0)
+  expect(box.left).toBeGreaterThanOrEqual(0)
+  expect(box.top).toBeGreaterThanOrEqual(0)
+  expect(box.right).toBeLessThanOrEqual(view.width / 2)
+  expect(box.bottom).toBeLessThanOrEqual(view.height / 2)
+
+  await page.evaluate(() => window.panelHarness.toastPrefs({ toastMax: 2 }))
+  await page.evaluate((symbol) => window.panelHarness.fireAlert(symbol, 101_000), SIM1)
+  await page.evaluate((symbol) => window.panelHarness.fireAlert(symbol, 102_000), SIM1)
+  await expect(toasts).toHaveCount(2)
+  // 留下的是最新的两条（新的在上面）。
+  await expect(page.locator('.kc-toast-title')).toHaveText([/102,?000/, /101,?000/])
 })

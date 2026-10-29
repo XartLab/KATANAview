@@ -14,8 +14,10 @@ import {
   formatSignedMoney,
   tripEntryCost,
   type InstrumentSpec,
+  type Account,
 } from '@katanaview/ledger'
 import { typeName } from '../kit/order-ticket-model'
+import { isPositionLineAccount } from '../kit/position-accounts'
 import type { PnlText } from './position-pnl'
 
 // 回放交易在图上的样子（#253，照 TradingView Replay Trading 的图上交易：委托线、持仓线、止盈止损、成交箭头）。
@@ -33,6 +35,9 @@ export type OrderField = 'price' | 'stopPrice'
 export type TradeTarget = { kind: 'position' } | { kind: 'order'; orderId: string; field: OrderField }
 
 export const orderLineId = (orderId: string, field: OrderField) => `${TRADE_LINE}order:${orderId}:${field}`
+/** 只读委托线的 id（#716）：跟只读持仓线一样带 `ro:`，parseTradeLine 不认它，点不中、拖不动。 */
+export const readOnlyOrderLineId = (accountId: string, orderId: string, field: OrderField) =>
+  `${TRADE_LINE}ro:order:${accountId}:${orderId}:${field}`
 
 /** 命中的 id → 哪条线、是不是点在 ✕ 或 ⇅ 上；不是交易线是 null。 */
 export function parseTradeLine(id: string | null): { target: TradeTarget; close: boolean; reverse: boolean } | null {
@@ -98,6 +103,8 @@ export function orderLines(
   /** 止盈止损要成交的价上的盈亏文字（按设置的单位）；没给或算不出，标签里还是写数量。 */
   project?: (price: number) => PnlText | null,
   qtyPlaces: number | null = null,
+  /** 能拖、能 ✕（回放账户）；false 只画（别的账户，改单要等网关接通，#716）。 */
+  editable = true,
 ): TradeLineSpec[] {
   const out: TradeLineSpec[] = []
   for (const order of orders) {
@@ -108,7 +115,7 @@ export function orderLines(
       if (price === null) return
       const projected = exit ? (project?.(price) ?? null) : null
       out.push({
-        id: orderLineId(order.id, field),
+        id: editable ? orderLineId(order.id, field) : readOnlyOrderLineId(order.accountId, order.id, field),
         target: { kind: 'order', orderId: order.id, field },
         price,
         tone: tone(order.side),
@@ -117,10 +124,10 @@ export function orderLines(
         bodyTone: projected && projected.text !== '—' ? projected.tone : null,
         protection: exit?.protection === true,
         leg: exit?.leg ?? null,
-        draggable: true,
+        draggable: editable,
         align: 'left',
         chips: [],
-        interactive: true,
+        interactive: editable,
       })
     }
     const side = sideName(order.side)
@@ -337,6 +344,58 @@ export function planFillMarkers(
       },
     ]
   })
+}
+
+/** 设置「成交与委托账户」的「全部账户」。 */
+export const ALL_ACCOUNTS = 'all'
+
+export type IdleTradeInput = {
+  accounts: readonly Pick<Account, 'id' | 'archivedAt' | 'source'>[]
+  /** 台账里这个品种的委托、成交、Trip（各账户都在里面，这里按账户筛）。 */
+  orders: readonly Order[]
+  trades: readonly Trade[]
+  trips: readonly Trip[]
+  instrument: string
+  /** 设置「成交与委托账户」：ALL_ACCOUNTS 或一个账户 id。 */
+  account: string
+  /** 设置「成交标记」「成交标签」。 */
+  showFills: boolean
+  labels: boolean
+  /** 画不画只读委托线：回放跟着这张图时不画（同持仓线，回放时刻与实时的委托混着画对不上）。 */
+  withOrders: boolean
+  qtyPlaces: number | null
+}
+
+/**
+ * 平时（这张图不在回放交易里）图上的交易（#716）：台账里这个品种的成交画成交箭头、挂着的委托画只读委托线（不能拖、不能 ✕：
+ * 非回放账户改单要等网关接通），不只回放账户的。成交看全部没归档的账户；委托只看手工、导入、模拟盘这类账户（回放账户的委托是回放时刻的，
+ * 不在平时的图上画，见 position-lines.ts）。设置「成交与委托账户」指定了一个就只看它；「成交标记」关了没有箭头与连线，委托线照画
+ * （TradingView 的 Executions 与 Orders 是两个开关，2026-10-26 读自 docs/parity/tradingview.md 第 4 节 45、47 行）。
+ */
+export function idleTradePlan(input: IdleTradeInput) {
+  const picked = (id: string) => input.account === ALL_ACCOUNTS || input.account === id
+  const active = new Set(input.accounts.filter((a) => a.archivedAt === null && picked(a.id)).map((a) => a.id))
+  const lined = new Set(input.accounts.filter((a) => isPositionLineAccount(a) && picked(a.id)).map((a) => a.id))
+  const lines = input.withOrders
+    ? orderLines(
+        input.orders.filter((order) => lined.has(order.accountId)),
+        input.instrument,
+        undefined,
+        input.qtyPlaces,
+        false,
+      )
+    : []
+  const trips = input.showFills ? input.trips.filter((trip) => active.has(trip.accountId)) : []
+  const markers = input.showFills
+    ? planFillMarkers(
+        input.trades.filter((trade) => active.has(trade.accountId)),
+        input.instrument,
+        input.qtyPlaces,
+        input.labels,
+        trips,
+      )
+    : []
+  return { lines, markers, trips }
 }
 
 /** 画线给 Gateway 的价格字符串：数字 → 十进制字符串（不带科学计数）。 */

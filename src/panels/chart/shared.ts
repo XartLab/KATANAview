@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  needsTrades,
   type ChartOptions,
   type DeepPartial,
   type FootprintColors,
@@ -95,7 +96,10 @@ const DAY = 86_400_000
 export function tradesFor(settings: Settings, layers: readonly Layer[]): string | null {
   if (settings.chartType === 'footprint') return '足迹'
   if (settings.chartType === 'orderFlow') return 'Order Flow'
-  const layer = layers.find((item) => layerDef(item)?.needs === 'trades')
+  const layer = layers.find((item) => {
+    const def = layerDef(item)
+    return def !== undefined && needsTrades(def, item.params)
+  })
   return layer ? layerDef(layer)!.short : null
 }
 
@@ -409,9 +413,14 @@ export const CURSORS = [
   ['arrow', '箭头'],
 ] as const
 
+/** 弱磁吸的范围（屏幕像素，设置 › 绘图的「磁吸范围」）：不是 10–100 之间的数就回到默认 50。 */
+export function magnetRadius(settings: Record<string, unknown>): number {
+  const value = settings.magnetRadius
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(10, value)) : 50
+}
 /**
  * 光标与磁吸设置 → 引擎的十字线选项（照 TradingView 的 Cursors 与 Magnets）：十字线画线；圆点、箭头都不画线，指针各是点和系统箭头。
- * 磁吸（绘图栏 / 设置 › 绘图的 magnet）关 / 弱 / 强同时管十字线吸附（引擎只在画着十字线时吸）。
+ * 磁吸（绘图栏 / 设置 › 绘图的 magnet）关 / 弱 / 强同时管十字线吸附（引擎只在画着十字线时吸）。「磁吸范围」不管十字线（它的弱吸附固定 10px），只管画图的落点。
  */
 export function crosshairOptions(settings: Record<string, unknown>): Pick<ChartOptions['crosshair'], 'mode' | 'snap'> {
   return {

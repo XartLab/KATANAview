@@ -5,15 +5,17 @@ import { Menu } from '@base-ui/react/menu'
 import { Maximize2, Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
-import type { PanelInstance } from '../panels/kit/types'
+import type { PanelInstance, Settings } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
 import { CatalogItems } from '../panels/CatalogItems'
+import { AgentMark } from '../ui/AgentMark'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { TextInput } from '../ui/TextInput'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { tabKeyAction } from './pane-tabs'
 import { TrialMark } from './TrialMark'
+import type { CloseFocus } from './use-close-confirm'
 
 // 格子外壳照 ATAS X：一行薄头（工具条或标题 + 最大化 + 关闭），头部右键是窗口操作菜单，
 // 空格子是「设置您的工作区」引导，格子内多于一个面板时底部出现 Tab 条。
@@ -41,23 +43,41 @@ export function widgetLabel(widget: PanelInstance): string {
  */
 function focusTabAfter(from: HTMLElement, next: number) {
   const host = from.closest('section')?.parentElement
-  requestAnimationFrame(() => host?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus())
+  requestAnimationFrame(() => tabIn(host, next)?.focus())
+}
+
+const tabIn = (host: Element | null | undefined, index: number) =>
+  host?.querySelectorAll<HTMLElement>('[role="tab"]')[index] ?? null
+
+/**
+ * 改过的面板先弹确认框（#750）：确认关了，焦点落到关掉以后的相邻标签（跟当场关一样）；取消了回到按下去的那个控件。
+ * 外层容器在按下去时就记下（关掉以后格子重建，from 已经不在页面上了）。
+ */
+function focusAfterClose(from: HTMLElement, next: number): CloseFocus {
+  const host = from.closest('section')?.parentElement
+  return (closed) => (closed ? tabIn(host, next) : from.isConnected ? from : null)
 }
 
 export type PaneFrameActions = {
   onFocus: () => void
-  onChoose: (kind: PanelKind) => void
+  onChoose: (kind: PanelKind, settings?: Settings) => void
   onSelectTab: (index: number) => void
-  onCloseTab: (index: number) => void
+  /**
+   * 关面板的两个入口返回是不是当场关了：改过的面板先弹确认框（#750），这时是 false，焦点不挪，
+   * 等确认框关上以后按 focusAfter 落（给了的话）。
+   */
+  onCloseTab: (index: number, focusAfter?: CloseFocus) => boolean
   onMaximize: () => void
-  onClose: () => void
+  onClose: (focusAfter?: CloseFocus) => boolean
   onRename: (name: string) => void
-  onReplace: (kind: PanelKind) => void
+  onReplace: (kind: PanelKind, settings?: Settings) => void
   onClone: () => void
   onMove: (direction: 'left' | 'right') => void
   onOpen: (newWindow: boolean) => void
   onCloseOthers: () => void
   onCloseAll: () => void
+  /** 人点「标为已核对」：当前面板上的「Agent · 未核对」（#712）。 */
+  onVerify: () => void
 }
 
 export function PaneFrame({
@@ -115,14 +135,14 @@ export function PaneFrame({
     event.preventDefault()
     const next = action.type === 'select' ? action.index : Math.min(action.index, widgets.length - 2)
     if (action.type === 'select') actions.onSelectTab(action.index)
-    else actions.onCloseTab(action.index)
+    else if (!actions.onCloseTab(action.index, focusAfterClose(event.currentTarget, next))) return
     focusTabAfter(event.currentTarget, next)
   }
   // 头部的「关闭」：格子里有几个标签时关掉当前这个，焦点跟 Delete 一样落到相邻的标签；只剩一个面板时整格关掉，没有标签可落。
   const onHeaderClose = (event: MouseEvent<HTMLButtonElement>) => {
     const next = Math.min(activeWidgetIndex, widgets.length - 2)
-    actions.onClose()
-    if (widgets.length > 1) focusTabAfter(event.currentTarget, next)
+    const closed = actions.onClose(widgets.length > 1 ? focusAfterClose(event.currentTarget, next) : undefined)
+    if (closed && widgets.length > 1) focusTabAfter(event.currentTarget, next)
   }
   const tabbed = widgets.length > 1
 
@@ -145,6 +165,9 @@ export function PaneFrame({
           {widget && <h2 className={toolbar && !widget.title ? 'kc-visually-hidden' : 'kc-pane-title'}>{title}</h2>}
           {toolbar}
           {trial && <TrialMark />}
+          {widget?.origin && widget.verified === false && (
+            <AgentMark agent={widget.origin.agent} at={widget.origin.at} what="panel" onVerify={actions.onVerify} />
+          )}
           <div className="kc-pane-actions">
             <IconButton label={maximized ? '还原' : '最大化'} onClick={actions.onMaximize} disabled={!canMaximize}>
               {maximized ? <Minimize2 /> : <Maximize2 />}
@@ -196,7 +219,7 @@ export function PaneFrame({
                 在新标签页中打开
               </ContextMenu.Item>
               <ContextMenu.Separator className="k-pop-sep" />
-              <ContextMenu.Item className="k-pop-item" onClick={actions.onClose} disabled={!canClose}>
+              <ContextMenu.Item className="k-pop-item" onClick={() => actions.onClose()} disabled={!canClose}>
                 关闭
               </ContextMenu.Item>
               <ContextMenu.Item className="k-pop-item" onClick={actions.onCloseOthers} disabled={!hasOtherPanes}>

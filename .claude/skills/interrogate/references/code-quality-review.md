@@ -1,5 +1,7 @@
 # Code Quality Review
 
+This is a read-only review lens. Describe concrete structural problems and proposed changes; do not edit the code. Tie presumptive blockers to the actual task, evidence, and maintenance cost, rather than treating a line count or stylistic preference alone as a proven defect.
+
 Each reviewer applies this code-quality lens in addition to the rubric. It is a strict standard focused on implementation quality, maintainability, abstraction quality, and codebase health.
 
 Above all, be ambitious about code structure. Do not merely identify local cleanup. Actively search for "code judo" moves, restructurings that preserve behavior while making the implementation dramatically simpler, smaller, more direct, and more elegant.
@@ -10,8 +12,8 @@ Start from this baseline:
 
 > Perform a deep code quality audit of the current branch's changes.
 > Rethink how to structure / implement the changes to meaningfully improve code quality without impacting behavior.
-> Work to improve abstractions, modularity, reduce Spaghetti code, improve succinctness and legibility.
-> Be ambitious, if there is a clear path to improving the implementation that involves restructuring some of the codebase, go for it.
+> Identify concrete improvements to abstractions, modularity, branching, succinctness and legibility, with evidence.
+> Be ambitious, if there is a clear path to improving the implementation that involves restructuring some of the codebase, explain it and its tradeoffs.
 > Be extremely thorough and rigorous. Measure twice, cut once.
 
 ## Dimensions

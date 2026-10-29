@@ -11,12 +11,14 @@ import {
 import { lazy, Suspense, type ReactNode } from 'react'
 import { z } from 'zod'
 import { histogram } from './calc'
+import { citedFrom } from './cite-source'
 import { formatValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
 import { headlineSegments } from './headline'
 import { createFunctions, type AnalysisEnv } from './functions'
 import { autoColumns, tableData } from './table-rows'
 import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
+import { CiteView } from './views/CiteView'
 import { ButtonView } from './views/ButtonView'
 import { HeadlineView } from './views/HeadlineView'
 import { HistogramView } from './views/HistogramView'
@@ -26,6 +28,7 @@ import { SelectView } from './views/SelectView'
 import { ReadoutView } from './views/ReadoutView'
 import { SparklineView } from './views/SparklineView'
 import { StackView } from './views/StackView'
+import { TableLoading } from './views/TableLoading'
 import { TableView } from './views/TableView'
 import { TextView } from './views/TextView'
 
@@ -40,7 +43,7 @@ export const CATALOG_ID = 'katanaview/analysis/v0'
 const format = z
   .enum(VALUE_FORMATS)
   .describe(
-    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒',
+    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒、clock 时分',
   )
 
 const ColumnApi = {
@@ -73,6 +76,9 @@ const TextApi = {
     .strict(),
 } satisfies ComponentApi
 
+/** 来源角标：Agent 只写 true；渲染前由平台接到 field 调用上（cite-wiring.ts），所以这里按动态值收（接线后是 /cite/* 路径的清单）。 */
+const CITE = DynamicValueSchema.describe('写 true：数旁带来源角标（值用 field 从 query 取的表里取数）')
+
 const HeadlineApi = {
   name: 'Headline',
   schema: z
@@ -80,6 +86,7 @@ const HeadlineApi = {
       parts: DynamicValueSchema.describe(
         '结论句，一列：文字或 { "value": 平台函数的调用, "format": "percent|price|number|text", "tone"?: "auto|up|down|accent" }；auto 按正负上色',
       ),
+      cite: CITE.optional(),
     })
     .strict(),
 } satisfies ComponentApi
@@ -94,6 +101,7 @@ const ReadoutApi = {
       digits: z.number().int().min(0).max(8).optional().describe('小数位'),
       signed: z.boolean().optional().describe('带正负号并按正负上色；百分比默认带，波动这类不分正负的数写 false'),
       size: z.enum(['sm', 'lg']).optional().describe('lg 只给组件里最要紧的那个数'),
+      cite: CITE.optional(),
     })
     .strict(),
 } satisfies ComponentApi
@@ -114,6 +122,9 @@ const TableApi = {
                 .describe('数字的写法；text 原样写'),
               digits: z.number().int().min(0).max(8).optional(),
               signed: z.boolean().optional().describe('带正负号并按正负上色；百分比默认带'),
+              map: z.record(z.string(), z.string()).optional().describe('文字列取值 → 显示的字，如 { "high": "高" }'),
+              unitKey: z.string().optional().describe('数后接这一行哪个字段当单位（4.3 接 % 写成 4.3%）'),
+              toneVs: z.string().optional().describe('跟这一行哪个字段比：大涨色、小跌色（公布值比预期）'),
             })
             .strict(),
         )
@@ -126,6 +137,8 @@ const TableApi = {
       descending: z.boolean().optional().describe('从大到小'),
       absolute: z.boolean().optional().describe('按绝对值排（找最极端的）'),
       limit: z.number().int().min(1).max(200).optional().describe('只留前几行'),
+      groupBy: z.string().optional().describe('毫秒时间戳字段：按它排好，每到新一天插一行日期'),
+      empty: DynamicStringSchema.optional().describe('没有行时表身写的话'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -280,33 +293,49 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       <TextView text={plainText(props.text)} variant={props.variant} />
     )),
     createComponentImplementation(HeadlineApi, ({ props }) => (
-      <HeadlineView segments={headlineSegments(props.parts)} />
+      <HeadlineView
+        segments={headlineSegments(props.parts)}
+        cite={<CiteView sources={citedFrom(props.cite)} openTable={env.openTable} />}
+      />
     )),
     createComponentImplementation(ReadoutApi, ({ props }) => (
       <ReadoutView
         label={plainText(props.label)}
         size={props.size}
         value={formatValue(props.value, props.format, { digits: props.digits, signed: props.signed })}
+        cite={<CiteView sources={citedFrom(props.cite)} openTable={env.openTable} />}
       />
     )),
     createComponentImplementation(TableApi, ({ props }) => {
       const link = props.link
       const data = tableData(props.rows, props)
       return (
-        <TableView
-          columns={props.columns ?? autoColumns(data.fields ?? [])}
-          rows={data.rows}
-          reason={data.reason}
-          onRow={
-            link
-              ? (row) => {
-                  const symbol = row[link]
-                  if (typeof symbol === 'string' && symbol) env.link(symbol)
-                }
-              : undefined
-          }
-          rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
-        />
+        // rows 绑的函数还没回来（query 在取数）：500ms 后才出骨架，出过的表格到了从模糊揭示；写了列的先画真表头，骨架只占行区；
+        // 2s 说仍在加载，10s 转琥珀条加重试（ui/Loading，#1234）。
+        <TableLoading
+          pending={props.rows === undefined}
+          columns={props.columns}
+          fetching={env.fetching}
+          onRetry={env.retry}
+        >
+          <TableView
+            columns={props.columns ?? autoColumns(data.fields ?? [])}
+            rows={data.rows}
+            reason={data.reason}
+            groupBy={props.groupBy}
+            empty={props.empty === undefined ? undefined : plainText(props.empty)}
+            stale={data.stale}
+            onRow={
+              link
+                ? (row) => {
+                    const symbol = row[link]
+                    if (typeof symbol === 'string' && symbol) env.link(symbol)
+                  }
+                : undefined
+            }
+            rowLabel={link ? (row) => `在联动组里换到 ${plainText(row[link])}` : undefined}
+          />
+        </TableLoading>
       )
     }),
     createComponentImplementation(SparklineApi, ({ props }) => (

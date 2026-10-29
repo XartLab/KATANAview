@@ -14,6 +14,9 @@ export const CANDLE = {
   radiusRatio: 0.1,
   maxRadius: 6,
   wickOverlap: 1,
+  /** 每根的间距（CSS 像素）窄于它时只画影线；窄于 columnsBelow 时按像素列合并（见 candles-lod.ts）。 */
+  wicksBelow: 3,
+  columnsBelow: 1,
 } as const
 
 /** 实体宽的 CSS 像素：间距 × 比例再减 1px，至少 1px。 */

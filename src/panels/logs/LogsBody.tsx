@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ContextMenu } from '@base-ui/react/context-menu'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { LEVEL_NAMES, log, sourceLabel, type LogEntry, type LogLevel } from '../../logging/log'
 import { Button } from '../../ui/Button'
 import { formatTime } from '../../time/format'
+import { askAgent, askAgentEntry, isAskAgentKey } from '../kit/ask-agent'
+import { usePanelHost } from '../kit/host'
+import { MenuEntries } from '../kit/MenuEntries'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { logAskText } from './logs-ask'
 import { ROW_HEIGHT, addedAbove, visibleRows } from './logs-view'
 import { useDisplayZone } from '../../time/use-display-zone'
 
@@ -41,11 +46,25 @@ export function LogsBody({ ctx }: { ctx: PanelContext }) {
       </PanelState>
     )
 
-  return <LogList rows={rows} autoScroll={autoScroll} />
+  return <LogList ctx={ctx} rows={rows} autoScroll={autoScroll} />
 }
 
-function LogList({ rows, autoScroll }: { rows: readonly LogEntry[]; autoScroll: boolean }) {
+function LogList({ ctx, rows, autoScroll }: { ctx: PanelContext; rows: readonly LogEntry[]; autoScroll: boolean }) {
   useDisplayZone()
+  const host = usePanelHost()
+  // 选中的一行（点一下选中，再点取消不做；「问 Agent」取它）。右键落在哪一行就选哪一行。
+  const [selected, setSelected] = useState<number | null>(null)
+  const selectedRow = rows.find((row) => row.id === selected) ?? null
+  const ask = (row: LogEntry | null) => askAgent(host, ctx.openDialog, logAskText(row))
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget || !isAskAgentKey(event)) return
+    event.preventDefault()
+    ask(selectedRow)
+  }
+  const rowAt = (event: { target: EventTarget }): number | null => {
+    const key = (event.target as HTMLElement).closest<HTMLElement>('[data-log]')?.dataset.log
+    return key === undefined ? null : Number(key)
+  }
   const scroller = useRef<HTMLDivElement>(null)
   const newest = useRef<number | null>(null)
   // initialRect：没量到滚动区之前（第一帧、服务端渲染）按 20 行高估，量到以后以真实高度为准。
@@ -73,41 +92,64 @@ function LogList({ rows, autoScroll }: { rows: readonly LogEntry[]; autoScroll: 
   }, [rows, autoScroll])
 
   return (
-    <div className="kc-logs" role="table" aria-label="日志" aria-rowcount={rows.length + 1}>
-      <div className="kc-logs-head" role="row" aria-rowindex={1}>
-        <span role="columnheader">时间</span>
-        <span role="columnheader">来源</span>
-        <span role="columnheader">消息</span>
-      </div>
-      <div ref={scroller} className="kc-logs-scroll" role="rowgroup">
-        <div className="kc-logs-rows" style={{ height: virtualizer.getTotalSize() }}>
-          {virtualizer.getVirtualItems().map((item) => {
-            const row = rows[item.index]
-            return (
-              <div
-                key={row.id}
-                role="row"
-                aria-rowindex={item.index + 2}
-                className={`kc-logs-row is-${row.level}`}
-                data-level={row.level}
-                title={row.message}
-                style={{ top: item.start, height: ROW_HEIGHT }}
-              >
-                <span role="cell" className="kc-logs-time">
-                  {formatTime(row.at, true)}
-                </span>
-                <span role="cell" className="kc-logs-source">
-                  {sourceLabel(row.source)}
-                </span>
-                <span role="cell" className="kc-logs-message">
-                  <span className="kc-visually-hidden">{LEVEL_NAMES[row.level as LogLevel]}：</span>
-                  {row.message}
-                </span>
-              </div>
-            )
-          })}
+    <ContextMenu.Root>
+      <ContextMenu.Trigger
+        render={<div role="table" tabIndex={0} aria-label="日志" aria-rowcount={rows.length + 1} />}
+        className="kc-logs"
+        onKeyDown={onKeyDown}
+        onContextMenu={(event) => {
+          const id = rowAt(event)
+          if (id !== null) setSelected(id)
+        }}
+        onClick={(event) => {
+          const id = rowAt(event)
+          if (id !== null) setSelected(id)
+        }}
+      >
+        <div className="kc-logs-head" role="row" aria-rowindex={1}>
+          <span role="columnheader">时间</span>
+          <span role="columnheader">来源</span>
+          <span role="columnheader">消息</span>
         </div>
-      </div>
-    </div>
+        <div ref={scroller} className="kc-logs-scroll" role="rowgroup">
+          <div className="kc-logs-rows" style={{ height: virtualizer.getTotalSize() }}>
+            {virtualizer.getVirtualItems().map((item) => {
+              const row = rows[item.index]
+              return (
+                <div
+                  key={row.id}
+                  role="row"
+                  aria-rowindex={item.index + 2}
+                  className={`kc-logs-row is-${row.level}${row.id === selectedRow?.id ? ' is-selected' : ''}`}
+                  data-level={row.level}
+                  data-log={row.id}
+                  aria-selected={row.id === selectedRow?.id}
+                  title={row.message}
+                  style={{ top: item.start, height: ROW_HEIGHT }}
+                >
+                  <span role="cell" className="kc-logs-time">
+                    {formatTime(row.at, true)}
+                  </span>
+                  <span role="cell" className="kc-logs-source">
+                    {sourceLabel(row.source)}
+                  </span>
+                  <span role="cell" className="kc-logs-message">
+                    <span className="kc-visually-hidden">{LEVEL_NAMES[row.level as LogLevel]}：</span>
+                    {row.message}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner className="kc-menu-positioner">
+          <ContextMenu.Popup className="k-pop" aria-label="日志菜单">
+            <MenuEntries entries={[askAgentEntry(() => ask(selectedRow))]} />
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
   )
 }

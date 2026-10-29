@@ -19,6 +19,16 @@ export type PriceVolumes = Float64Array
 /** 价位明细里第 i 行的五个数从 i × stride 起：价位、成交量、笔数、主动买量、主动卖量。 */
 export const PRICE_VOLUME = { stride: 5, price: 0, volume: 1, trades: 2, buyVolume: 3, sellVolume: 4 } as const
 
+/**
+ * 一根柱里按成交前的买一卖一分的段（照 ATAS Spread Volumes 的 PreviousBid / PreviousAsk，2026-10-26 读）：每段四个数平铺，
+ * 成交前的买一价、卖一价、这段里的主动卖量（打在买一上）、主动买量（打在卖一上）。按成交先后排，买一或卖一一变就开新段，
+ * 每根柱从新段开始。没带成交前报价的成交、方向不明的、价格在买一卖一中间的不算。
+ */
+export type Spreads = Float64Array
+
+/** 价差分段里第 i 段的四个数从 i × stride 起。 */
+export const SPREAD = { stride: 4, bid: 0, ask: 1, sellVolume: 2, buyVolume: 3 } as const
+
 /** 价位明细展开成对象（读起来方便；画图、算指标直接按 PRICE_VOLUME 读数组）。 */
 export function priceVolumeRows(rows: PriceVolumes): PriceVolume[] {
   const out: PriceVolume[] = []
@@ -49,6 +59,8 @@ export type Bar = {
   volume: number
   buyVolume?: number
   priceVolumes?: PriceVolumes
+  /** 按成交前买一卖一分的段（见 Spreads）；只有逐笔建、成交带报价的柱才有。 */
+  spreads?: Spreads
   maxDelta?: number
   minDelta?: number
   lastTime?: number

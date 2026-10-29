@@ -9,6 +9,7 @@ import { lastPriceColor, panesOf, tickCandidates, type Frame, type PaneView, typ
 import { drawAddedSeries } from './added-series'
 import { drawMain } from './main-layer'
 import { drawOverlay } from './overlay-layer'
+import { primitiveScope } from './primitive-layer'
 import { tickHidden } from './axes'
 import { PILL, placeLabels, studyLabelName } from './price-labels'
 import type { StudyOutput } from '../studies/types'
@@ -859,6 +860,48 @@ describe('窗格', () => {
     base.price.setHeight(200)
     return { ...base, panes }
   }
+
+  it('可画层的 overlayValues：主图叠加指标的线、阶梯、圆点在那一根的值，跳过空值、NaN、隐藏的和柱状图；副图那格是空', () => {
+    const plot = (
+      key: string,
+      kind: 'line' | 'step' | 'circles' | 'histogram',
+      values: (number | null)[],
+      offset = 0,
+    ) => ({
+      key,
+      title: key,
+      kind,
+      values,
+      color: '#fff',
+      offset,
+    })
+    const output: StudyOutput = {
+      plots: [
+        plot('ma', 'line', [10, 11, Number.NaN, 13]),
+        plot('up', 'step', [20, null, 22, 23]),
+        plot('dot', 'circles', [30, 31, 32, 33], 1),
+        plot('vol', 'histogram', [40, 41, 42, 43]),
+      ],
+      bands: [],
+      levels: [],
+      levelBands: [],
+    }
+    const view = withPanes()
+    const main = (visible: boolean): Frame => ({
+      ...view,
+      panes: [{ ...view.panes![0], studies: [{ id: 'bundle', name: 'x', output, visible }] }, view.panes![1]],
+    })
+    const { ctx } = recorder()
+    const at = (frame: Frame, pane: number, index: number) =>
+      primitiveScope(ctx, frame, frame.panes![pane]).overlayValues(index)
+    expect(at(main(true), 0, 1)).toEqual([11, 30])
+    expect(at(main(true), 0, 2)).toEqual([22, 31])
+    expect(at(main(true), 0, 0)).toEqual([10, 20])
+    expect(at(main(true), 0, 9)).toEqual([])
+    expect(at(main(false), 0, 1)).toEqual([])
+    const sub = { ...view, panes: [view.panes![0], { ...view.panes![1], studies: main(true).panes![0].studies }] }
+    expect(at(sub, 1, 1)).toEqual([])
+  })
 
   it('副图在自己那格画：平移到格顶，画区间底色、水平线、线，价格轴上有最新值标签', () => {
     const { ctx, calls } = recorder()

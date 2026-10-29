@@ -3,13 +3,18 @@
 // 新建车道（自己的 token、手动拨的时钟）、拨时间、清理。在测试进程里跑（Node，没有 Origin），要管理 token。
 
 export type Endpoint = { url: string; token: string }
-export type Lane = { lane: string; token: string; endpoint: Endpoint }
+/** agentToken：agent 角色的凭据（只有测试车道造得出，0029 第 3 节）。 */
+export type Lane = { lane: string; token: string; agentToken: string; endpoint: Endpoint }
 
 export type LaneClient = {
   /** barsOnly：这条车道的模拟行情只给 K 线（没有逐笔、盘口、盘口历史，能力声明如实写缺）。 */
   create(now: number, options?: { barsOnly?: boolean }): Promise<Lane>
   /** 拨车道的时钟（等这条车道上的出站帧都写出去才回）。 */
   setTime(lane: Lane, now: number): Promise<void>
+  /** 让这条车道的模拟数据集取不到（reason 是线上的原因码加一句话）；null 恢复。 */
+  setDatasetFault(lane: Lane, reason: { code: string; text: string } | null): Promise<void>
+  /** 把这条车道服务里的风控存储写成这段文本（测「风控设置读不出来」）。 */
+  corruptRiskStorage(lane: Lane, text: string): Promise<void>
   remove(lane: Lane): Promise<void>
 }
 
@@ -26,10 +31,16 @@ export function laneClient(url: string, admin: string): LaneClient {
     async create(now, options = {}) {
       const made = await control('', { method: 'POST', body: JSON.stringify({ now, ...options }) })
       const token = String(made.token)
-      return { lane: String(made.lane), token, endpoint: { url, token } }
+      return { lane: String(made.lane), token, agentToken: String(made.agentToken), endpoint: { url, token } }
     },
     async setTime(lane, now) {
       await control(`/${lane.lane}/clock`, { method: 'POST', body: JSON.stringify({ now }) })
+    },
+    async setDatasetFault(lane, reason) {
+      await control(`/${lane.lane}/dataset-fault`, { method: 'POST', body: JSON.stringify(reason ?? {}) })
+    },
+    async corruptRiskStorage(lane, text) {
+      await control(`/${lane.lane}/risk-storage`, { method: 'POST', body: JSON.stringify({ text }) })
     },
     async remove(lane) {
       await control(`/${lane.lane}`, { method: 'DELETE' })

@@ -99,6 +99,8 @@ export function sourceById(id: string): DataSource | null {
 export type DatasetProvider = {
   /** 数据源 id（service:<id>）。 */
   source: string
+  /** 连接的显示名（「本机服务」这样的），加载态的 caption 写它。 */
+  name?: string
   spec: DatasetSpec
   query: NonNullable<ServedSource['query']>
 }
@@ -143,7 +145,7 @@ export function datasetProvider(
   const found = datasetCandidates(dataset, connections).find((item) => (chosen ? item.source === chosen : item.usable))
   if (!found?.usable) return null
   const query = serviceSources.query(found.source)
-  return query ? { source: found.source, spec: found.spec, query } : null
+  return query ? { source: found.source, name: found.name, spec: found.spec, query } : null
 }
 
 /** 服务报过的这个数据集的说明（不管连没连上）：空态里写缺的是哪个数据集、哪个连接提供它。 */

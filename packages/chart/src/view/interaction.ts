@@ -39,6 +39,8 @@ export type InteractionHost = {
   wheelPanned(): void
   click(event: ChartMouseEvent): void
   dblClick(event: ChartMouseEvent): void
+  /** 鼠标中键在绘图区里点了一下（按下和松手没挪过 CLICK_SLOP）；坐标轴上不发。 */
+  middleClick(event: ChartMouseEvent): void
 }
 
 /**
@@ -241,6 +243,13 @@ export function attachInteraction(host: InteractionHost): Interaction {
       overlay.style.cursor = 'grabbing'
       return
     }
+    if (event.button === 1) {
+      // 中键：只记按下的位置，松手（auxclick）时没挪过才算单击；不进拖动，也不让浏览器开自动滚动。
+      const at = local(event)
+      press = { x: at.x, y: at.y, moved: false }
+      event.preventDefault()
+      return
+    }
     if (event.button !== 0) return
     const point = local(event)
     press = { x: point.x, y: point.y, moved: false }
@@ -331,6 +340,14 @@ export function attachInteraction(host: InteractionHost): Interaction {
     const point = local(event)
     const info = mouseEvent(point.x, point.y)
     if (info) host.click(info)
+  })
+
+  // 中键松手浏览器发 auxclick（button 1），不发 click；按下的位置在 pointerdown 里记下。
+  overlay.addEventListener('auxclick', (event) => {
+    if (event.button !== 1 || press?.moved) return
+    const point = local(event)
+    const info = mouseEvent(point.x, point.y)
+    if (info) host.middleClick(info)
   })
 
   overlay.addEventListener('dblclick', (event) => {

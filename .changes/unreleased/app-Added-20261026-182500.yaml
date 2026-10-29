@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Icon buttons show a styled tooltip with the shortcut.** Hovering a toolbar or drawing-bar icon for half a second (or focusing it with the keyboard) shows its name and, when it has one, its keyboard shortcut as keycaps, and reflects any shortcut you have rebound. It replaces the slow, unstyled browser tooltip."
+time: 2026-10-26T18:25:00Z

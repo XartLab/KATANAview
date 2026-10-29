@@ -16,7 +16,10 @@
 #
 # 选项（也可以用同名环境变量，选项优先）：
 #   --repo-url URL            必填。runner 注册到哪：https://github.com/<owner>/<repo>
-#   --scale-set-name NAME     scale set 名，也就是工作流 runs-on 写的值（默认 katana-arc，最长 45 字符）
+#   --scale-set-name NAME     scale set 名（默认 katana-arc，最长 45 字符）；不给 --labels 时它是工作流 runs-on 唯一能写的值
+#   --labels A,B              scale set 另外带的标签，逗号分隔（ARC 0.14 起支持），例如 katana,docker。CI 按标签派活，池子打上与
+#                             其他 runner 相同的能力标签，任务就不认死某个池（ci.yml 开头的说明）。标签只在 scale set 第一次建时
+#                             写进 GitHub，改标签要先 helm uninstall 这个 scale set 再装（docs/contributing/ci-runner-arc.md）
 #   --min-runners N           常驻空闲 runner 数（默认 0）
 #   --max-runners N           同时最多几个 runner pod（默认 2）
 #   认证（二选一）：
@@ -81,6 +84,7 @@ HELM_BIN_DIR="/usr/local/bin"
 GITHUB_CONFIG_URL="${GITHUB_CONFIG_URL:-}"
 GITHUB_API_URL="${GITHUB_API_URL:-https://api.github.com}"   # 自检调的 API 地址；自测时指向本地桩
 ARC_SCALE_SET_NAME="${ARC_SCALE_SET_NAME:-katana-arc}"
+ARC_SCALE_SET_LABELS="${ARC_SCALE_SET_LABELS:-}"
 ARC_MIN_RUNNERS="${ARC_MIN_RUNNERS:-0}"
 ARC_MAX_RUNNERS="${ARC_MAX_RUNNERS:-2}"
 GITHUB_APP_ID="${GITHUB_APP_ID:-}"
@@ -267,6 +271,8 @@ validate_inputs() {
     || check_fail "--repo-url 要写成 https://github.com/<owner>/<repo>（现在是「${GITHUB_CONFIG_URL}」）"
   [[ "$ARC_SCALE_SET_NAME" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] && [ "${#ARC_SCALE_SET_NAME}" -le 45 ] \
     || check_fail "--scale-set-name 只能是小写字母、数字、连字符，最长 45 个字符（现在是「${ARC_SCALE_SET_NAME}」）"
+  [ -z "$ARC_SCALE_SET_LABELS" ] || [[ "$ARC_SCALE_SET_LABELS" =~ ^[a-z0-9][-a-z0-9]*(,[a-z0-9][-a-z0-9]*)*$ ]] \
+    || check_fail "--labels 要写成逗号分隔的小写字母、数字、连字符，不带空格（现在是「${ARC_SCALE_SET_LABELS}」）"
   [[ "$ARC_MIN_RUNNERS" =~ ^[0-9]+$ && "$ARC_MAX_RUNNERS" =~ ^[0-9]+$ ]] \
     || check_fail "--min-runners / --max-runners 要是非负整数"
   if [[ "$ARC_MIN_RUNNERS" =~ ^[0-9]+$ && "$ARC_MAX_RUNNERS" =~ ^[0-9]+$ ]] && [ "$ARC_MIN_RUNNERS" -gt "$ARC_MAX_RUNNERS" ]; then
@@ -627,6 +633,8 @@ scale_set_values_args() {
   printf -- '--set\ngithubConfigSecret=%s\n' "$ARC_SECRET_NAME"
   printf -- '--set\nminRunners=%s\n' "$ARC_MIN_RUNNERS"
   printf -- '--set\nmaxRunners=%s\n' "$ARC_MAX_RUNNERS"
+  # chart 的 scaleSetLabels 是列表；helm --set 的列表写法是 {a,b}。
+  if [ -n "$ARC_SCALE_SET_LABELS" ]; then printf -- '--set\nscaleSetLabels={%s}\n' "$ARC_SCALE_SET_LABELS"; fi
 }
 
 prepull_images() {
@@ -682,10 +690,15 @@ cmd_arc() {
   ok "controller 就绪：$(run_kubectl -n "$ARC_NAMESPACE_SYSTEM" get deploy -o jsonpath='{.items[0].metadata.name}')"
 
   step "安装 runner scale set（helm release ${ARC_SCALE_SET_NAME}，命名空间 ${ARC_NAMESPACE_RUNNERS}）"
+  # controller 只在 GitHub 上还没有这个 scale set 时写标签（autoscalingrunnerset_controller.go 的 createRunnerScaleSet，
+  # 0.14.2 读），已经装过的 helm upgrade 改不了 GitHub 上的标签。
+  if [ -n "$ARC_SCALE_SET_LABELS" ] && run_helm status "$ARC_SCALE_SET_NAME" -n "$ARC_NAMESPACE_RUNNERS" >/dev/null 2>&1; then
+    warn "scale set ${ARC_SCALE_SET_NAME} 已经装过：--labels 不会改到 GitHub 上。要换标签先 helm uninstall ${ARC_SCALE_SET_NAME} -n ${ARC_NAMESPACE_RUNNERS} --wait 再重跑"
+  fi
   run_helm upgrade --install "$ARC_SCALE_SET_NAME" "$(chart_ref scale-set)" \
     --namespace "$ARC_NAMESPACE_RUNNERS" "${args[@]}" >/dev/null
   run_kubectl -n "$ARC_NAMESPACE_RUNNERS" get autoscalingrunnersets.actions.github.com "$ARC_SCALE_SET_NAME" >/dev/null
-  ok "AutoscalingRunnerSet ${ARC_SCALE_SET_NAME} 已建（min=${ARC_MIN_RUNNERS} max=${ARC_MAX_RUNNERS}）"
+  ok "AutoscalingRunnerSet ${ARC_SCALE_SET_NAME} 已建（min=${ARC_MIN_RUNNERS} max=${ARC_MAX_RUNNERS} 标签=${ARC_SCALE_SET_LABELS:-无}）"
 }
 
 # ----------------------------------------------------------------------------------------------
@@ -798,6 +811,7 @@ parse_args() {
     case "$1" in
       --repo-url) GITHUB_CONFIG_URL=${2:?--repo-url 缺值}; shift 2 ;;
       --scale-set-name) ARC_SCALE_SET_NAME=${2:?--scale-set-name 缺值}; shift 2 ;;
+      --labels) ARC_SCALE_SET_LABELS=${2:?--labels 缺值}; shift 2 ;;
       --min-runners) ARC_MIN_RUNNERS=${2:?--min-runners 缺值}; shift 2 ;;
       --max-runners) ARC_MAX_RUNNERS=${2:?--max-runners 缺值}; shift 2 ;;
       --app-id) GITHUB_APP_ID=${2:?--app-id 缺值}; shift 2 ;;

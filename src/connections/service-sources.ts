@@ -17,6 +17,7 @@ import {
   createRemoteSource,
   endReplay,
   hasCapability,
+  servesAdjusted,
   servesBars,
   setReplay,
   sourceInfoSchema,
@@ -44,6 +45,18 @@ function missingOf(info: SourceInfo): Partial<Record<CapabilityId, string>> {
     if (capability && !capability.ok) missing[id] = capability.reason?.text ?? '服务没有说原因'
   }
   return missing
+}
+
+// 账户与交易有自己的通道与提示（#405），这里只看行情类能力。
+const NOT_MARKET: readonly CapabilityId[] = ['account', 'trading']
+
+/** 服务到交易所的行情连接断了没有：行情类能力里有一项报 disconnected 就是断了，返回服务给的原因。 */
+function offlineOf(info: SourceInfo): string | undefined {
+  for (const id of Object.keys(info.capabilities) as CapabilityId[]) {
+    const capability = info.capabilities[id]
+    if (!NOT_MARKET.includes(id) && capability?.reason?.code === 'disconnected') return capability.reason.text
+  }
+  return undefined
 }
 
 /** 服务的回放时钟参数：前端的 Replay 里服务用得上的那几项（服务端的校验是严格的，多一个字段就拒）。 */
@@ -99,6 +112,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
 
   const build = (info: SourceInfo, options: RemoteOptions = {}, extra: Partial<DataSource> = {}): DataSource => {
     const remote = remoteFor(info, options) as ServedSource & { feed: Datafeed }
+    const offline = offlineOf(info)
     return {
       id: `${SERVICE_PREFIX}${info.id}`,
       venues: info.venues,
@@ -116,6 +130,8 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
       directory: remote.directory ?? (() => Promise.reject(new Error(missingOf(info).directory ?? NO_DIRECTORY))),
       subscribeQuotes: remote.subscribeQuotes ?? (() => () => {}),
       missing: missingOf(info),
+      ...(offline === undefined ? {} : { offline }),
+      adjust: servesAdjusted(info),
       ...(info.replayHistory ? { replayHistory: info.replayHistory } : {}),
       ...extra,
     }
@@ -146,12 +162,12 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
     for (const listener of listeners) listener()
   }
 
-  // 回放同步。
-  const backed = new Set<number>()
+  // 回放同步：页面上的每一段回放都同步给服务，不只是用服务取数的那几段——回放账户的撮合与风控的日界线都按服务里这一段的时钟走（决策记录 0029），
+  // 没有图表取数的回放（只开着账户面板）也要有。服务只留最近几段，不会攒。
   let sent: { session: number; rev: number } | null = null
   const syncReplay = () => {
     const replay = currentReplay()
-    const wanted = replay && backed.has(replay.session) ? replay : null
+    const wanted = replay
     if (sent && sent.session !== wanted?.session) {
       const ended = sent.session
       sent = null
@@ -211,7 +227,6 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
         replays.set(key, source)
       }
       // 这一段回放用服务做，先把它的时钟同步过去（排在后面所有请求的前面）。
-      backed.add(session)
       syncReplay()
       return source
     },

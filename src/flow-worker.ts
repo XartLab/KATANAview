@@ -3,6 +3,7 @@ import { applyClockMessage, type ClockMessage } from './connections/clock'
 import { setReplay, type ReplayMessage } from './connections/replay'
 import { applyServiceMessage, type ServiceMessage } from './connections/service-feeds'
 import { sourceById } from './connections/sources'
+import { reportWorkerErrors } from './logging/worker-errors'
 import { createFlowHost } from './panels/kit/flow-host'
 import type { FromFlow, ToFlow } from './panels/kit/flow-protocol'
 
@@ -14,6 +15,7 @@ type Scope = {
   onmessage: ((event: MessageEvent<ToFlow | ReplayMessage | ServiceMessage | ClockMessage>) => void) | null
 }
 const scope = self as unknown as Scope
+reportWorkerErrors('flow')
 
 const host = createFlowHost({
   source: (id) => {

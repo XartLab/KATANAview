@@ -8,22 +8,43 @@ import type { Coords, OHLC } from '../drawings/coords'
 import type { Bar } from '../model/types'
 import type { PrimitiveScope } from './primitive'
 
+const toOhlc = (bar: Bar): OHLC => ({
+  time: bar.time / 1000,
+  open: bar.open,
+  high: bar.high,
+  low: bar.low,
+  close: bar.close,
+  volume: bar.volume,
+})
+const sameBar = (ohlc: OHLC, bar: Bar) =>
+  ohlc.time === bar.time / 1000 &&
+  ohlc.open === bar.open &&
+  ohlc.high === bar.high &&
+  ohlc.low === bar.low &&
+  ohlc.close === bar.close &&
+  ohlc.volume === bar.volume
+
 const ohlcCache = new WeakMap<readonly Bar[], OHLC[]>()
 
-/** 引擎的 K 线换成绘图核心的 OHLC（秒）；同一个数组只换一次。 */
+/**
+ * 引擎的 K 线换成绘图核心的 OHLC（秒）。实时更新是原地改 K 线数组（数组身份不变，#1407），所以不能只按数组认：
+ * 每次先对一下最后一根，追加的补上、最后一根变了的换成新对象，每次 O(1)，不随总根数涨；根数变少、或最后一根的时间不对（换了数据）就整段重换。
+ * 返回的数组身份不变，按它记缓存的地方（锚定 VWAP）要把最后一根的内容放进缓存键。
+ */
 function ohlcOf(bars: readonly Bar[]): OHLC[] {
   let out = ohlcCache.get(bars)
-  if (!out) {
-    out = bars.map((bar) => ({
-      time: bar.time / 1000,
-      open: bar.open,
-      high: bar.high,
-      low: bar.low,
-      close: bar.close,
-      volume: bar.volume,
-    }))
-    ohlcCache.set(bars, out)
+  if (
+    out &&
+    out.length <= bars.length &&
+    (out.length === 0 || out[out.length - 1].time === bars[out.length - 1].time / 1000)
+  ) {
+    if (out.length > 0 && !sameBar(out[out.length - 1], bars[out.length - 1]))
+      out[out.length - 1] = toOhlc(bars[out.length - 1])
+    for (let index = out.length; index < bars.length; index++) out.push(toOhlc(bars[index]))
+    return out
   }
+  out = bars.map(toOhlc)
+  ohlcCache.set(bars, out)
   return out
 }
 
@@ -95,7 +116,10 @@ export function scopeCoords(scope: PrimitiveScope, timeZone: string): Coords {
       const to = timeOfIndex(raw, scope.visible.to)
       return from === null || to === null ? null : { from, to }
     },
-    indicatorValuesAt: () => [],
+    indicatorValuesAt(time) {
+      const logical = logicalOfTime(raw, time)
+      return logical === null ? [] : scope.overlayValues(Math.round(logical))
+    },
     pipSize: () => 10 ** -scope.precision,
     timeAxis: () => ({ height: 0, width: scope.width, fontSize: 11, fontFamily: scope.options.font }),
     timeInfo: () => ({ timeZone, intraday: barInterval(raw) < 86400 }),
