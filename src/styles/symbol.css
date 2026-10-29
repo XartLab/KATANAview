@@ -237,6 +237,11 @@
 .kc-ss-options button span {
   flex: 1;
 }
+.kc-ss-options .kc-ss-hint {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  font-style: normal;
+}
 .kc-ss-options .kc-ss-check {
   color: var(--ink-100);
 }

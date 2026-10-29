@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Menus only list what works.** The new-panel menu no longer lists panels that are not available yet, the drawing toolbar no longer offers tools that cannot draw anything, and symbol search only shows saved views (such as Hyperliquid, CME, US or Hong Kong stocks) that a connected data source has symbols for. Workspaces that already hold a panel which is not available yet still open and show it as before."
+time: 2026-10-26T18:35:00Z

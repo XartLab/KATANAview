@@ -81,6 +81,7 @@ import { decodeAppearance, sameAppearance, type Appearance } from '../styles/app
 import { DEFAULT_LANGUAGE, decodeLanguage, type Language } from '../i18n/locale'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
+import { decodeCloseMute, type CloseMute } from './close-confirm'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { applyAlertAction, decodeAlerts, recordAlerts, type AlertAction } from '@katanaview/alerts'
 import { describeRule } from '../panels/kit/alerts'
@@ -218,6 +219,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     soundEvents: decodeSoundEvents(null),
     appearance: decodeAppearance(null),
     oneTap: false,
+    closeMute: null,
     displayZone: DEFAULT_DISPLAY_ZONE,
     hotkeys: {},
     language: DEFAULT_LANGUAGE,
@@ -252,6 +254,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       soundEvents: decodeSoundEvents(value.soundEvents),
       appearance: decodeAppearance(value.appearance),
       oneTap: value.oneTap === true,
+      closeMute: decodeCloseMute(value.closeMute),
       displayZone: decodeDisplayZone(value.displayZone),
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
@@ -1366,6 +1369,11 @@ export function createConsoleController(
     setOneTap: (on: boolean) => {
       const prefs = freshPrefs()
       if (prefs.oneTap !== on) commitPrefs({ ...prefs, oneTap: on })
+    },
+    /** 关闭改过的面板前确认（#750）：mute 是对话框里选的「不再询问 / 今天不再问」存下的值，null 是重新打开（设置 › 通用）。 */
+    setCloseMute: (mute: CloseMute) => {
+      const prefs = freshPrefs()
+      if (prefs.closeMute !== mute) commitPrefs({ ...prefs, closeMute: mute })
     },
     /** 显示时区（全局一个，所有面板与图表共用，图表可单独改）：从存储现读再改；不认识的名字不改。 */
     setDisplayZone: (zone: DisplayZone) => {

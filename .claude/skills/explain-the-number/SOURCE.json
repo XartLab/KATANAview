@@ -1,0 +1,9 @@
+{
+  "upstream_repository": "cursor/plugins",
+  "upstream_commit": "ab69380dd50ee47d426b35cb8369cffdddafc218",
+  "source_path": "pstack/skills/principle-explain-the-number/SKILL.md",
+  "source_blob": "1e180c14aefe49a3b2a515320398e08c3ebeb57d",
+  "adapted_by": "XartLab/Agentskills",
+  "license": "MIT",
+  "note": "Portable adaptation. See SKILL.md and references for execution limits; source provenance is not a runtime validation claim."
+}
