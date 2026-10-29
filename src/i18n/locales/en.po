@@ -120,6 +120,12 @@ msgstr "{0} palette color {1}"
 msgid "{0} 项"
 msgstr "{0} items"
 
+#. placeholder {0}: failure.name
+#. placeholder {1}: failure.message
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "{0}：品种目录没取到（{1}）"
+msgstr "{0}: symbol list unavailable ({1})"
+
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（不在了）"
@@ -927,6 +933,14 @@ msgstr "Lower band #{0}"
 msgid "下载并启动 KATANA 本机服务后，这里会自动连上。没有它也能进工作台，只是没有行情。"
 msgstr "Download and start the KATANA local service and this page connects on its own. You can still enter the workspace without it, just with no market data."
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "不再询问"
+msgstr "Don't ask again"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "不再询问的期限"
+msgstr "How long not to ask"
+
 #: src/panels/screener/screener-menus.ts
 msgid "不刷新"
 msgstr "Off"
@@ -1061,6 +1075,14 @@ msgstr "High only"
 msgid "今天"
 msgstr "Today"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "今天不再问"
+msgstr "Not today"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "今天不再问，明天起照常问"
+msgstr "Not asking today; asks again from tomorrow"
+
 #: src/panels/screener/screener-model.ts
 msgid "今日涨幅榜"
 msgstr "Top gainers"
@@ -1103,6 +1125,10 @@ msgstr "Symbol"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "代码：<0>{0}</0>"
 msgstr "Code: <0>{0}</0>"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "以后都不问"
+msgstr "Never ask"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "价值区上涨"
@@ -1364,11 +1390,32 @@ msgstr "Company profile"
 msgid "公布"
 msgstr "Actual"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关掉以后，面板的设置、指标与画图都没了。"
+msgstr "Closing discards the panel's settings, indicators and drawings."
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/chart/SymbolInfoDialog.tsx
+#: src/workspace/CloseConfirmDialog.tsx
 msgid "关闭"
 msgstr "Close"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关闭工作区"
+msgstr "Close workspace"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "关闭改过设置、加了指标或画了图的面板前先问一声"
+msgstr "Ask before closing a panel with changed settings, indicators or drawings"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "关闭面板"
+msgstr "Close panel"
+
+#: src/shell/GeneralSettingsPage.tsx
+msgid "关闭面板前确认"
+msgstr "Confirm before closing panels"
 
 #: src/ui/LoadingView.tsx
 msgid "内容"
@@ -1829,6 +1876,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/panels/watchlist/HotListsDialog.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/workspace/CloseConfirmDialog.tsx
 msgid "取消"
 msgstr "Cancel"
 
@@ -5218,6 +5266,10 @@ msgstr "Table rows and columns"
 msgid "表现"
 msgstr "Performance"
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "{count} of the panels being closed have changed settings, indicators or drawings. Closing them discards these changes."
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
@@ -5733,6 +5785,10 @@ msgstr "This symbol's code, exchange, min tick, sessions and data source."
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has checked it yet. Look over its parameters and the lines it draws, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
 
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "{count} panels in this workspace have changed settings, indicators or drawings. Closing it discards these changes."
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "There's no chart in this workspace yet. Open a chart first."
@@ -5762,6 +5818,10 @@ msgstr "No matching events in this range"
 #: src/workspace/PanelBoundary.tsx
 msgid "这个面板出错了"
 msgstr "This panel hit an error"
+
+#: src/workspace/CloseConfirmDialog.tsx
+msgid "这个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
+msgstr "This panel has changed settings, indicators or drawings. Closing it discards these changes."
 
 #: src/ui/AgentMark.tsx
 msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
@@ -5906,6 +5966,10 @@ msgstr "The chosen source can't serve it"
 msgid "选择图片"
 msgstr "Choose image"
 
+#: src/shell/GeneralSettingsPage.tsx
+msgid "选过不再询问，现在直接关"
+msgstr "Don't ask again was chosen; panels close right away"
+
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/chart/DrawingImageDialog.tsx
@@ -5958,10 +6022,16 @@ msgid "重要度"
 msgstr "Importance"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
+#: src/panels/kit/DirectoryFailures.tsx
 #: src/shell/Gate.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"
 msgstr "Retry"
+
+#. placeholder {0}: failure.name
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "重试{0}"
+msgstr "Retry {0}"
 
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx

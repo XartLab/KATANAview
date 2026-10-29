@@ -412,6 +412,7 @@ const store = createStore({
     soundEvents: DEFAULT_SOUND_EVENTS,
     appearance: DEFAULT_APPEARANCE,
     oneTap: false,
+    closeMute: null,
     displayZone: initialZone,
     hotkeys: {},
     language: 'zh-CN' as const,
@@ -976,7 +977,7 @@ function Search({
       }}
       onConnect={() => {}}
       onFormula={() => {}}
-      onRetry={() => loadDirectory(connections, true)}
+      onRetry={(source) => loadDirectory(connections, true, source)}
       onFavorite={(base) => {
         const next = applySymbolFavoriteAction(store.state.prefs.symbolFavorites, { type: 'toggle', base })
         setPrefs({ symbolFavorites: [...next.favorites] })

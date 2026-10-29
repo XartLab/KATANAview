@@ -21,6 +21,7 @@ function directory(patch: Partial<DirectoryState> = {}): DirectoryState {
     quotes,
     byRef: new Map(instruments.map((item) => [item.ref, item])),
     sources: ['service:sim'],
+    failures: [],
     loadedAt: 0,
     ...patch,
   }
@@ -35,11 +36,22 @@ describe('面板的品种解析（先认品种，再取数据）', () => {
       state: 'loading',
       symbol: SIM1,
     })
-    expect(resolveSymbol(SIM1, sim, directory({ ...empty, status: 'error', message: '超时' }))).toEqual({
-      state: 'failed',
-      symbol: SIM1,
-      message: '超时',
-    })
+    const failures = [{ source: 'service:sim', name: '模拟行情', message: '超时' }]
+    expect(
+      resolveSymbol(SIM1, sim, directory({ ...empty, status: 'error', sources: ['service:sim'], failures })),
+    ).toEqual({ state: 'failed', symbol: SIM1, source: 'service:sim', message: '超时' })
+  })
+
+  it('一个数据源没取到只坏它自己的品种（决策记录 0037）：目录 ready 也说没取到，不说认不得；别的源没取到不影响', () => {
+    const empty = { instruments: [], quotes: new Map(), byRef: new Map() }
+    const failures = [{ source: 'service:sim', name: '模拟行情', message: 'HTTP 451' }]
+    expect(
+      resolveSymbol(SIM1, sim, directory({ ...empty, sources: ['service:other', 'service:sim'], failures })),
+    ).toEqual({ state: 'failed', symbol: SIM1, source: 'service:sim', message: 'HTTP 451' })
+    const other = [{ source: 'service:other', name: '别的源', message: 'HTTP 451' }]
+    expect(
+      resolveSymbol(SIM1, sim, directory({ sources: ['service:other', 'service:sim'], failures: other })).state,
+    ).toBe('ready')
   })
 
   it('认得：给出数据源、品种信息与 24 小时行情', () => {

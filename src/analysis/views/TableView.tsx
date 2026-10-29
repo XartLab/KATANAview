@@ -3,15 +3,10 @@ import { Fragment } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { StaleNote } from '../../ui/StaleNote'
-import { formatValue, plainText, type Stale } from '../format'
-import type { TableColumn, TableRow } from '../table-rows'
-
-/** toneVs：这一格比同一行的另一个数大是涨色、小是跌色，相等、缺一个或不是数不上色。 */
-function toneAgainst(value: unknown, other: unknown): 'up' | 'down' | undefined {
-  if (typeof value !== 'number' || typeof other !== 'number' || !Number.isFinite(value) || !Number.isFinite(other))
-    return undefined
-  return value > other ? 'up' : value < other ? 'down' : undefined
-}
+import type { Stale } from '../format'
+import { columnScale, type TableColumn, type TableRow } from '../table-rows'
+import { TableHeadView } from './TableHeadView'
+import { TableRowView } from './TableRowView'
 
 /**
  * 表格：一行一个对象，列按 columns 取、按格式写。给了 onRow 的行能点（也能用回车）：分析组件里用来联动品种。
@@ -45,23 +40,16 @@ export function TableView({
 }) {
   const zone = useDisplayZone()
   if (columns.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
+  const scales = new Map(
+    columns
+      .filter((column) => column.item === 'centerBar')
+      .map((column) => [column.key, columnScale(rows, column.key)]),
+  )
   return (
     <div className="kc-an-table-wrap">
       {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
       <table className="kc-an-table">
-        <thead>
-          <tr>
-            {columns.map((column) => (
-              <th
-                key={column.key}
-                scope="col"
-                className={column.format && column.format !== 'text' ? 'is-num' : undefined}
-              >
-                {column.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        <TableHeadView columns={columns} />
         {!headOnly && (
           <tbody>
             {rows.length === 0 && (
@@ -84,41 +72,7 @@ export function TableView({
                       </th>
                     </tr>
                   )}
-                  <tr
-                    className={onRow ? 'is-link' : undefined}
-                    tabIndex={onRow ? 0 : undefined}
-                    aria-label={onRow && rowLabel ? rowLabel(row) : undefined}
-                    onClick={onRow ? () => onRow(row) : undefined}
-                    onKeyDown={
-                      onRow
-                        ? (event) => {
-                            if (event.key === 'Enter') onRow(row)
-                          }
-                        : undefined
-                    }
-                  >
-                    {columns.map((column) => {
-                      const value = row[column.key]
-                      if (!column.format || column.format === 'text') {
-                        const text = plainText(value)
-                        return (
-                          <td key={column.key}>
-                            {value === undefined || value === null ? '—' : (column.map?.[text] ?? text)}
-                          </td>
-                        )
-                      }
-                      const cell = formatValue(value, column.format, { digits: column.digits, signed: column.signed })
-                      const unit = column.unitKey ? row[column.unitKey] : undefined
-                      const text =
-                        typeof value === 'number' && typeof unit === 'string' ? `${cell.text}${unit}` : cell.text
-                      const tone = column.toneVs ? toneAgainst(value, row[column.toneVs]) : cell.tone
-                      return (
-                        <td key={column.key} className={`is-num${tone ? ` is-${tone}` : ''}`}>
-                          {text}
-                        </td>
-                      )
-                    })}
-                  </tr>
+                  <TableRowView columns={columns} row={row} scales={scales} onRow={onRow} rowLabel={rowLabel} />
                 </Fragment>
               )
             })}

@@ -185,9 +185,9 @@ test('chart-data-window: 加一个指标后多出它的值（副图的、多条�
   await openChart(page, {}, { layers: [{ id: 'b1', ref: 'bollinger', hidden: false }] })
   // 开始只有布林带一节，三条线；它的值就是图例里那一行写的。
   await expect(page.locator('.kc-dw-section')).toHaveCount(1)
-  const boll = page.locator('.kc-dw-section[aria-label="BB 20 2 收盘"]')
+  const boll = page.locator('.kc-dw-section[aria-label="BB 20 2 收盘 SMA"]')
   await expect(boll.locator('dt')).toHaveText(['上轨', '中轨', '下轨'])
-  const legendBoll = page.locator('.kc-legend-row', { hasText: 'BB 20 2 收盘' }).locator('.kc-legend-kv')
+  const legendBoll = page.locator('.kc-legend-row', { hasText: 'BB 20 2 收盘 SMA' }).locator('.kc-legend-kv')
   const values = await boll.locator('dd').allTextContents()
   expect(values).toEqual(await legendBoll.allTextContents())
   for (const value of values) expect(value).toMatch(/^\d+\.\d+$/)
@@ -250,7 +250,7 @@ test('chart-data-window: 没连接时每一项是「—」，不放样本数', a
   expect(Object.values(win).every((text) => text === '—')).toBe(true)
   expect(Object.keys(win)).toEqual(['日期', '时间', '开盘', '最高', '最低', '收盘', '涨跌', '成交量'])
   await expect(page.locator('.kc-dw-tag')).toHaveCount(0)
-  await expect(page.locator('.kc-dw-section[aria-label="BB 20 2 收盘"] .kc-dw-note')).toHaveText('—')
+  await expect(page.locator('.kc-dw-section[aria-label="BB 20 2 收盘 SMA"] .kc-dw-note')).toHaveText('—')
 })
 
 /** 数据窗口顶上那组里每一行的值有没有被截掉：写出来的字比盒子宽（scrollWidth > clientWidth）就是被省略号截了。 */

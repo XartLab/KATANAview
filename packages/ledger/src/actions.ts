@@ -4,11 +4,20 @@ import { isMultiple, normalize, parseDec } from './num.ts'
 import {
   ACCOUNT_SOURCES,
   INSTRUMENT_KINDS,
+  INTENT_BYS,
+  INTENT_VERDICTS,
   MARGIN_MODES,
+  RECONCILE_DIFF_KINDS,
+  RECONCILE_LAYERS,
+  RECONCILE_STATUSES,
+  SNAPSHOT_REASONS,
+  SNAPSHOT_SOURCES,
   TERMINAL_ORDER_STATES,
   TAG_GROUPS,
   type Account,
+  type AccountSnapshot,
   type AccountSource,
+  type Arrival,
   type Batch,
   type CashflowKind,
   type Cashflow,
@@ -19,6 +28,11 @@ import {
   type FileMeta,
   type InstrumentKind,
   type InstrumentSpec,
+  type Intent,
+  type IntentBy,
+  type IntentPlan,
+  type IntentRequest,
+  type IntentVerdict,
   type Order,
   type OrderState,
   type OrderType,
@@ -28,8 +42,15 @@ import {
   type PositionSide,
   type MarginMode,
   type MarginSetting,
+  type ReconcileDiff,
+  type ReconcileLayer,
+  type ReconcileRun,
+  type ReconcileStatus,
   type ReplayMeta,
   type Side,
+  type SnapshotReason,
+  type SnapshotSource,
+  type StrategyVersion,
   type Tag,
   type TagGroup,
   type Trade,
@@ -93,6 +114,10 @@ export type OrderInput = {
   endedAt?: number | null
   exchangeOrderId?: string | null
   comment?: string
+  /** 谁决定的、指向哪条意图、发给交易所的客户端委托号（#429）；没有就不写，读成「不可知」。 */
+  by?: IntentBy | null
+  intentId?: string | null
+  clientId?: string | null
 }
 
 /** 委托的改动（只由适配器写：挂单的状态是场所的状态）。已结束的委托不能再改。 */
@@ -128,6 +153,67 @@ export type InstrumentInput = {
   qtyStep?: string
   allowShort?: boolean
 }
+
+export type IntentInput = {
+  instrument: string
+  /** 决定的时刻，UTC 毫秒。 */
+  time: number
+  by: IntentBy
+  agent?: string | null
+  approvedBy?: string | null
+  approvedAt?: number | null
+  strategyId?: string | null
+  strategyVersionId?: string | null
+  verdict: IntentVerdict
+  rulesHit?: string[]
+  request: IntentRequest
+  arrival?: Arrival | null
+  plan?: IntentPlan | null
+}
+
+/** 意图事后只能补结局和证据：批准、过期、核实后的 verdict，批准人，补记的到达价和计划。谁决定、请求原样、时刻不能改。 */
+export type IntentPatch = Partial<
+  Pick<Intent, 'verdict' | 'rulesHit' | 'approvedBy' | 'approvedAt' | 'arrival' | 'plan' | 'strategyVersionId'>
+>
+
+export type StrategyVersionInput = {
+  strategyId: string
+  engine: string
+  fingerprint: string
+  params?: Record<string, string>
+  parentId?: string | null
+  firstSeenAt: number
+}
+
+/** 代码和参数共同决定版本身份，登记后冻结；只可更正引擎显示名。 */
+export type StrategyVersionPatch = Partial<Pick<StrategyVersion, 'engine'>>
+
+export type AccountSnapshotInput = {
+  time: number
+  equity: string
+  wallet?: string | null
+  unrealized?: string | null
+  currency: string
+  source: SnapshotSource
+  reason: SnapshotReason
+}
+
+export type AccountSnapshotPatch = Partial<
+  Pick<AccountSnapshot, 'equity' | 'wallet' | 'unrealized' | 'currency' | 'source' | 'reason'>
+>
+
+export type ReconcileRunInput = {
+  from: number
+  to: number
+  layer: ReconcileLayer
+  status: ReconcileStatus
+  counts: { ours: number; theirs: number; matched: number }
+  diffs?: ReconcileDiff[]
+  at: number
+  endpoint: string
+}
+
+export type ReconcileRunPatch = Partial<Pick<ReconcileRun, 'status' | 'counts' | 'diffs'>>
 
 export type LedgerAction =
   | {
@@ -190,6 +276,22 @@ export type LedgerAction =
   | { type: 'order.delete'; ids: string[] }
   | { type: 'cashflow.add'; account: string; cashflows: CashflowInput[] }
   | { type: 'cashflow.delete'; ids: string[] }
+  /**
+   * 意图、策略版本、账户快照、对账记录（#429）：由适配器写（网关、服务里的定时作业），挂在一个批次上，撤销批次时一起去掉；
+   * 手工、导入账户只接受界面与导入来源，规则同成交（writeDenied）。Agent 不写这四类。
+   */
+  | { type: 'intent.add'; account: string; intents: IntentInput[] }
+  | { type: 'intent.update'; updates: { id: string; patch: IntentPatch }[] }
+  | { type: 'intent.delete'; ids: string[] }
+  | { type: 'strategyVersion.add'; account: string; versions: StrategyVersionInput[] }
+  | { type: 'strategyVersion.update'; updates: { id: string; patch: StrategyVersionPatch }[] }
+  | { type: 'strategyVersion.delete'; ids: string[] }
+  | { type: 'snapshot.add'; account: string; snapshots: AccountSnapshotInput[] }
+  | { type: 'snapshot.update'; updates: { id: string; patch: AccountSnapshotPatch }[] }
+  | { type: 'snapshot.delete'; ids: string[] }
+  | { type: 'reconcile.add'; account: string; runs: ReconcileRunInput[] }
+  | { type: 'reconcile.update'; updates: { id: string; patch: ReconcileRunPatch }[] }
+  | { type: 'reconcile.delete'; ids: string[] }
   | {
       type: 'import.commit'
       account: string
@@ -417,6 +519,16 @@ function specFrom(input: unknown, existing: InstrumentSpec | undefined, where: s
   }
 }
 
+const emptyBatchIds = (): Batch['ids'] => ({
+  trades: [],
+  orders: [],
+  cashflows: [],
+  intents: [],
+  strategyVersions: [],
+  accountSnapshots: [],
+  reconcileRuns: [],
+})
+
 function newBatch(
   ctx: ActionContext,
   actionType: string,
@@ -445,6 +557,12 @@ function newBatch(
 }
 
 const dead = <T extends { deletedAt: number | null }>(record: T, now: number): T => ({ ...record, deletedAt: now })
+/** 批次名下还活着的记录，写成墓碑。 */
+const removeAll = <T extends { deletedAt: number | null }>(map: Map<string, T>, ids: string[], now: number): T[] =>
+  ids.flatMap((id) => {
+    const record = map.get(id)
+    return record ? [dead(record, now)] : []
+  })
 
 function addTrades(
   data: LedgerData,
@@ -534,7 +652,7 @@ function addTrades(
     ctx,
     action.type,
     account.id,
-    { trades: ids, orders: [], cashflows: [] },
+    { ...emptyBatchIds(), trades: ids },
     trades.length,
     skipped,
     action.file ?? null,
@@ -588,7 +706,19 @@ function parseOrder(
   const exchangeOrderId = optText(input.exchangeOrderId, MAX_ID)
   if (comment === undefined || tif === undefined || exchangeOrderId === undefined)
     return `${where}：comment、tif、exchangeOrderId 要是字符串`
+  const by = input.by === undefined || input.by === null ? null : (input.by as IntentBy)
+  if (by !== null && !INTENT_BYS.includes(by)) return `${where}：by 是 ${INTENT_BYS.join('、')}`
+  const intentId = input.intentId === undefined || input.intentId === null ? null : text(input.intentId, MAX_ID)
+  const clientId = input.clientId === undefined || input.clientId === null ? null : text(input.clientId, MAX_ID)
+  if (intentId === null && input.intentId !== undefined && input.intentId !== null)
+    return `${where}：intentId 要是不超过 ${MAX_ID} 字的字符串`
+  if (clientId === null && input.clientId !== undefined && input.clientId !== null)
+    return `${where}：clientId 要是不超过 ${MAX_ID} 字的字符串`
+  if (intentId !== null && !data.intents.has(intentId)) return `${where}：没有这条意图（${intentId}），先 intent.add`
   return {
+    ...(by !== null ? { by } : {}),
+    ...(intentId !== null ? { intentId } : {}),
+    ...(clientId !== null ? { clientId } : {}),
     instrument,
     side: input.side,
     type: input.type as OrderType,
@@ -669,7 +799,7 @@ function addSimple<K extends 'orders' | 'cashflows'>(
       records.push({ ...parsed, ...base, id: `c-${ctx.newId()}` })
     }
   }
-  const ids = { trades: [], orders: [] as string[], cashflows: [] as string[] }
+  const ids = emptyBatchIds()
   ids[kind].push(...records.map((record) => record.id))
   const batchRecord = newBatch(ctx, actionType, accountId, ids, records.length, 0, null)
   batchRecord.id = batch
@@ -793,13 +923,31 @@ function batchAction(
   const cashflows = batch.ids.cashflows.flatMap((id) =>
     data.cashflows.get(id) ? [dead(data.cashflows.get(id)!, ctx.now)] : [],
   )
+  const intents = removeAll(data.intents, batch.ids.intents, ctx.now)
+  const strategyVersions = removeAll(data.strategyVersions, batch.ids.strategyVersions, ctx.now)
+  const accountSnapshots = removeAll(data.accountSnapshots, batch.ids.accountSnapshots, ctx.now)
+  const reconcileRuns = removeAll(data.reconcileRuns, batch.ids.reconcileRuns, ctx.now)
   const state = type === 'batch.undo' ? 'undone' : 'rejected'
+  const removed =
+    trades.length +
+    orders.length +
+    cashflows.length +
+    intents.length +
+    strategyVersions.length +
+    accountSnapshots.length +
+    reconcileRuns.length
   return done(
-    { trades, orders, cashflows, batches: [{ ...batch, state }] },
     {
-      batchId,
-      message: `${state === 'undone' ? '已撤销' : '已拒绝'}，${trades.length + orders.length + cashflows.length} 条记录去掉`,
+      trades,
+      orders,
+      cashflows,
+      intents,
+      strategyVersions,
+      accountSnapshots,
+      reconcileRuns,
+      batches: [{ ...batch, state }],
     },
+    { batchId, message: `${state === 'undone' ? '已撤销' : '已拒绝'}，${removed} 条记录去掉` },
   )
 }
 
@@ -895,6 +1043,434 @@ function tagAction(
     deletedAt: null,
   }
   return done({ tags: [tag] }, { id: tag.id, message: `${existing ? '已改' : '已建'}标签「${name}」` })
+}
+
+// ---- 意图、策略版本、账户快照、对账记录（#429） ----
+// 四类记录的写入形状一样：add 一批（挂一个批次，撤销批次时一起去掉）、update 补证据、delete 软删。
+// 谁能写同成交：live / sim / replay 账户只由适配器写，手工、导入账户由界面、导入器写。Agent 一概不写：这四类是系统自己记的事实
+// （谁决定、净值、对过账），不是 Agent 补录的账。
+
+type ProvKind = 'intents' | 'strategyVersions' | 'accountSnapshots' | 'reconcileRuns'
+type ProvRecord = Intent | StrategyVersion | AccountSnapshot | ReconcileRun
+type ProvBase = 'accountId' | 'batchId' | 'origin' | 'rev' | 'deletedAt'
+
+const PROV_LABEL: Record<ProvKind, string> = {
+  intents: '意图',
+  strategyVersions: '策略版本',
+  accountSnapshots: '账户快照',
+  reconcileRuns: '对账记录',
+}
+/** 意图 id 同时是发给交易所的客户端委托号（OKX clOrdId：大小写字母数字，最长 32 位，读自账单接口的说明，下单页待核对）。 */
+const INTENT_ID = /^[A-Za-z0-9]{1,32}$/
+const MAX_STRATEGY_ID = 48
+const MAX_PARAMS = 100
+const MAX_RULES = 50
+const MAX_DIFFS = 10_000
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+
+const optDecimal = (value: unknown): string | null | undefined =>
+  value === undefined || value === null ? null : (normalize(value) ?? undefined)
+
+function arrivalFrom(value: unknown, now: number): Arrival | null | string {
+  if (value === undefined || value === null) return null
+  if (!isRecord(value)) return 'arrival 要是对象或 null'
+  const bid = optDecimal(value.bid)
+  const ask = optDecimal(value.ask)
+  const last = optDecimal(value.last)
+  const source = text(value.source, 32)
+  if (!isTime(value.time) || value.time > now + FUTURE_SKEW) return 'arrival.time 要是 UTC 毫秒，不在未来'
+  if (bid === undefined || ask === undefined || last === undefined || !source)
+    return 'arrival 的 bid、ask、last 是十进制字符串或 null，source 非空'
+  if ((bid === null) !== (ask === null)) return 'arrival 的买一卖一要么都有，要么都没有'
+  for (const price of [bid, ask, last]) if (price !== null && !parseDec(price)!.gt(0)) return 'arrival 的价格要大于 0'
+  return { time: value.time, bid, ask, last, source }
+}
+
+function planFrom(value: unknown): IntentPlan | null | string {
+  if (value === undefined || value === null) return null
+  if (!isRecord(value)) return 'plan 要是对象或 null'
+  const reason = typeof value.reason === 'string' && value.reason.length <= MAX_NOTE ? value.reason : null
+  const entry = optDecimal(value.entry)
+  const stop = optDecimal(value.stop)
+  const target = optDecimal(value.target)
+  const initialRisk = optDecimal(value.initialRisk)
+  if (reason === null) return `plan.reason 要是不超过 ${MAX_NOTE} 字的字符串`
+  if (entry === undefined || stop === undefined || target === undefined || initialRisk === undefined)
+    return 'plan 的 entry、stop、target、initialRisk 是十进制字符串或 null'
+  if (initialRisk !== null && !parseDec(initialRisk)!.gt(0))
+    return 'plan.initialRisk 要大于 0（缺就写 null，R 倍数显示不可计算）'
+  return { reason, entry, stop, target, initialRisk }
+}
+
+function requestFrom(value: unknown): IntentRequest | string {
+  if (!isRecord(value)) return 'request 要是对象'
+  if (value.side !== 'buy' && value.side !== 'sell') return 'request.side 是 buy 或 sell'
+  if (!['market', 'limit', 'stop', 'stop_limit'].includes(value.type as string)) return 'request.type 不合法'
+  const qty = normalize(value.qty)
+  const price = optDecimal(value.price)
+  const stopPrice = optDecimal(value.stopPrice)
+  if (qty === null || !parseDec(qty)!.gt(0)) return 'request.qty 要大于 0'
+  if (price === undefined || stopPrice === undefined) return 'request.price、stopPrice 是十进制字符串或 null'
+  if (typeof value.reduceOnly !== 'boolean') return 'request.reduceOnly 要是布尔值'
+  return { side: value.side, type: value.type as OrderType, qty, price, stopPrice, reduceOnly: value.reduceOnly }
+}
+
+type IntentFields = Omit<Intent, 'id' | ProvBase>
+
+/** 谁决定、批准、策略这几组字段互相对得上。 */
+function intentConsistency(fields: IntentFields, data: LedgerData): string | null {
+  if (!INTENT_BYS.includes(fields.by)) return `by 是 ${INTENT_BYS.join('、')}`
+  if (!INTENT_VERDICTS.includes(fields.verdict)) return `verdict 是 ${INTENT_VERDICTS.join('、')}`
+  const assistant = fields.by === 'assistant_approved'
+  if (assistant && !fields.agent) return 'assistant_approved 的意图要写是哪个助手提的（agent）'
+  if (!assistant && (fields.agent || fields.approvedBy || fields.approvedAt !== null))
+    return 'agent、approvedBy、approvedAt 只属于 assistant_approved'
+  if ((fields.approvedBy === null) !== (fields.approvedAt === null)) return '批准人和批准时间要么都写，要么都不写'
+  if (fields.verdict === 'approved' && (!assistant || fields.approvedBy === null))
+    return 'verdict 是 approved 的意图要是 assistant_approved，并写批准人和时间'
+  if (fields.by === 'strategy') {
+    if (!fields.strategyId) return 'strategy 的意图要写策略编号（strategyId）'
+    if (fields.strategyVersionId !== null) {
+      const version = data.strategyVersions.get(fields.strategyVersionId)
+      if (!version) return `没有这个策略版本（${fields.strategyVersionId}），先 strategyVersion.add`
+      if (version.strategyId !== fields.strategyId) return '策略版本不属于这个策略编号'
+    }
+  } else if (fields.strategyId !== null || fields.strategyVersionId !== null)
+    return '策略编号和版本只属于 strategy 的意图（人工单明写没有策略）'
+  return null
+}
+
+function intentFrom(
+  input: unknown,
+  where: string,
+  data: LedgerData,
+  now: number,
+): (IntentFields & { id: string | null }) | string {
+  if (!isRecord(input)) return `${where}：不是对象`
+  const id = input.id === undefined || input.id === null ? null : text(input.id, 32)
+  if (
+    (input.id !== undefined && input.id !== null && (id === null || !INTENT_ID.test(id))) ||
+    (id && data.usedIntentIds.has(id))
+  )
+    return `${where}：id 要是 1 到 32 位字母数字（它同时是发给交易所的客户端委托号），而且没用过`
+  const instrument = text(input.instrument, MAX_ID)
+  if (!instrument) return `${where}：instrument 要有品种`
+  if (!isTime(input.time) || input.time > now + FUTURE_SKEW) return `${where}：time 是 UTC 毫秒，不在未来`
+  const request = requestFrom(input.request)
+  if (typeof request === 'string') return `${where}：${request}`
+  const arrival = arrivalFrom(input.arrival, now)
+  if (typeof arrival === 'string') return `${where}：${arrival}`
+  const plan = planFrom(input.plan)
+  if (typeof plan === 'string') return `${where}：${plan}`
+  const rules = input.rulesHit === undefined ? [] : input.rulesHit
+  if (
+    !Array.isArray(rules) ||
+    rules.length > MAX_RULES ||
+    rules.some((rule) => typeof rule !== 'string' || rule.length === 0 || rule.length > MAX_ID)
+  )
+    return `${where}：rulesHit 要是不超过 ${MAX_RULES} 条规则名的数组`
+  const approvedAt = input.approvedAt === undefined || input.approvedAt === null ? null : input.approvedAt
+  if (approvedAt !== null && !isTime(approvedAt)) return `${where}：approvedAt 要是 UTC 毫秒或 null`
+  const fields: IntentFields = {
+    instrument,
+    time: input.time,
+    by: input.by as IntentBy,
+    agent: input.agent === undefined || input.agent === null ? null : text(input.agent, MAX_ID),
+    approvedBy: input.approvedBy === undefined || input.approvedBy === null ? null : text(input.approvedBy, MAX_NAME),
+    approvedAt,
+    strategyId:
+      input.strategyId === undefined || input.strategyId === null ? null : text(input.strategyId, MAX_STRATEGY_ID),
+    strategyVersionId:
+      input.strategyVersionId === undefined || input.strategyVersionId === null
+        ? null
+        : text(input.strategyVersionId, MAX_ID),
+    verdict: input.verdict as IntentVerdict,
+    rulesHit: rules as string[],
+    request,
+    arrival,
+    plan,
+  }
+  for (const key of ['agent', 'approvedBy', 'strategyId', 'strategyVersionId'] as const) {
+    const given = input[key]
+    if (given !== undefined && given !== null && fields[key] === null) return `${where}：${key} 要是非空字符串`
+  }
+  const bad = intentConsistency(fields, data)
+  return bad ? `${where}：${bad}` : { ...fields, id }
+}
+
+function versionFrom(
+  input: unknown,
+  where: string,
+  now: number,
+  versionOf: (id: string) => StrategyVersion | undefined,
+): (Omit<StrategyVersion, ProvBase> & { id: string }) | string {
+  if (!isRecord(input)) return `${where}：不是对象`
+  const strategyId = text(input.strategyId, MAX_STRATEGY_ID)
+  const engine = text(input.engine, 32)
+  const fingerprint = text(input.fingerprint, 128)
+  if (!strategyId || !engine || !fingerprint) return `${where}：strategyId、engine、fingerprint 要非空`
+  if (!isTime(input.firstSeenAt) || input.firstSeenAt > now + FUTURE_SKEW)
+    return `${where}：firstSeenAt 是 UTC 毫秒，不在未来`
+  const params = paramsFrom(input.params)
+  if (typeof params === 'string') return `${where}：${params}`
+  const parentId = input.parentId === undefined || input.parentId === null ? null : text(input.parentId, MAX_ID)
+  if (parentId === null && input.parentId !== undefined && input.parentId !== null)
+    return `${where}：parentId 要是字符串或 null`
+  if (parentId !== null) {
+    const parent = versionOf(parentId)
+    if (!parent) return `${where}：没有上一个版本（${parentId}）`
+    if (parent.strategyId !== strategyId) return `${where}：上一个版本不是同一个策略编号`
+  }
+  // id = 策略编号 + 指纹缩写（调研 #428 第 3.2 节）：同一份代码加配置只有一个版本，再登记一次会撞上
+  return {
+    id: `${strategyId}@${fingerprint.slice(0, 12)}`,
+    strategyId,
+    engine,
+    fingerprint,
+    params,
+    parentId,
+    firstSeenAt: input.firstSeenAt,
+  }
+}
+
+function paramsFrom(value: unknown): Record<string, string> | string {
+  if (value === undefined || value === null) return {}
+  if (!isRecord(value)) return 'params 要是键值对象'
+  const entries = Object.entries(value)
+  if (entries.length > MAX_PARAMS) return `params 最多 ${MAX_PARAMS} 项`
+  const out: Record<string, string> = {}
+  for (const [key, item] of entries) {
+    if (key.length === 0 || key.length > MAX_NAME || typeof item !== 'string' || item.length > MAX_NOTE)
+      return `params 的键不超过 ${MAX_NAME} 字，值是不超过 ${MAX_NOTE} 字的字符串`
+    out[key] = item
+  }
+  return out
+}
+
+type SnapshotFields = Omit<AccountSnapshot, 'id' | ProvBase>
+
+function snapshotFrom(input: unknown, where: string, now: number): SnapshotFields | string {
+  if (!isRecord(input)) return `${where}：不是对象`
+  if (!isTime(input.time) || input.time > now + FUTURE_SKEW) return `${where}：time 是 UTC 毫秒，不在未来`
+  const equity = normalize(input.equity)
+  const wallet = optDecimal(input.wallet)
+  const unrealized = optDecimal(input.unrealized)
+  const currency = text(input.currency, 16)
+  if (equity === null || wallet === undefined || unrealized === undefined || !currency)
+    return `${where}：equity 是十进制字符串，wallet、unrealized 是十进制字符串或 null，currency 非空`
+  if (!SNAPSHOT_SOURCES.includes(input.source as SnapshotSource))
+    return `${where}：source 是 ${SNAPSHOT_SOURCES.join('、')}`
+  if (!SNAPSHOT_REASONS.includes(input.reason as SnapshotReason))
+    return `${where}：reason 是 ${SNAPSHOT_REASONS.join('、')}`
+  return {
+    time: input.time,
+    equity,
+    wallet,
+    unrealized,
+    currency,
+    source: input.source as SnapshotSource,
+    reason: input.reason as SnapshotReason,
+  }
+}
+
+type RunFields = Omit<ReconcileRun, 'id' | ProvBase>
+
+function runFrom(input: unknown, where: string, now: number): RunFields | string {
+  if (!isRecord(input)) return `${where}：不是对象`
+  if (!isTime(input.from) || !isTime(input.to) || input.from > input.to)
+    return `${where}：from、to 是 UTC 毫秒，from 不晚于 to`
+  if (!isTime(input.at) || input.at > now + FUTURE_SKEW) return `${where}：at 是 UTC 毫秒，不在未来`
+  const endpoint = text(input.endpoint, 128)
+  if (!endpoint) return `${where}：endpoint 要写调的接口名`
+  if (!RECONCILE_LAYERS.includes(input.layer as ReconcileLayer))
+    return `${where}：layer 是 ${RECONCILE_LAYERS.join('、')}`
+  const run: RunFields = {
+    from: input.from,
+    to: input.to,
+    layer: input.layer as ReconcileLayer,
+    status: input.status as ReconcileStatus,
+    counts: input.counts as RunFields['counts'],
+    diffs: (input.diffs === undefined ? [] : input.diffs) as ReconcileDiff[],
+    at: input.at,
+    endpoint,
+  }
+  const bad = runConsistency(run)
+  return bad ? `${where}：${bad}` : run
+}
+
+export function runConsistency(run: RunFields): string | null {
+  if (!RECONCILE_STATUSES.includes(run.status)) return `status 是 ${RECONCILE_STATUSES.join('、')}`
+  const counts = run.counts
+  if (!isRecord(counts) || !isCount(counts.ours) || !isCount(counts.theirs) || !isCount(counts.matched))
+    return 'counts 要有 ours、theirs、matched 三个非负整数'
+  if (counts.matched > Math.min(counts.ours, counts.theirs)) return 'matched 不能比任何一边的条数多'
+  if (!Array.isArray(run.diffs) || run.diffs.length > MAX_DIFFS) return `diffs 要是不超过 ${MAX_DIFFS} 条的数组`
+  for (const diff of run.diffs) {
+    if (!isRecord(diff) || !RECONCILE_DIFF_KINDS.includes(diff.kind))
+      return `差异的 kind 是 ${RECONCILE_DIFF_KINDS.join('、')}`
+    for (const key of ['ourId', 'theirId', 'field', 'ours', 'theirs'] as const)
+      if (diff[key] !== null && (typeof diff[key] !== 'string' || (diff[key] as string).length > MAX_NOTE))
+        return `差异的 ${key} 要是字符串或 null`
+  }
+  // 窗口超出保留期时记 incomplete，不记 ok：ok 必须真的对上，diff 必须有差异可查
+  if (run.status === 'ok' && run.diffs.length > 0) return 'status 是 ok 就不该有差异'
+  if (run.status === 'diff' && run.diffs.length === 0) return 'status 是 diff 要列出差异'
+  return null
+}
+
+function addProvenance(
+  data: LedgerData,
+  kind: ProvKind,
+  accountId: string,
+  list: unknown,
+  ctx: ActionContext,
+  actionType: string,
+): { changes: Changes; result: LedgerResult } {
+  if (ctx.origin === 'agent') return fail(`${PROV_LABEL[kind]}由网关、服务里的作业和界面记，Agent 不写`)
+  const account = data.accounts.get(accountId)
+  if (!account) return fail('没有这个账户')
+  const denied = writeDenied(account, ctx.origin)
+  if (denied) return fail(denied)
+  if (!Array.isArray(list) || list.length === 0) return fail('没有记录')
+  if (list.length > MAX_ROWS || data[kind].size + list.length > MAX_ROWS)
+    return fail(`最多 ${MAX_ROWS} 条${PROV_LABEL[kind]}`)
+  const batch = `b-${ctx.newId()}`
+  const base = { accountId, batchId: batch, origin: ctx.origin, rev: 0, deletedAt: null }
+  const records: ProvRecord[] = []
+  const versions = new Map<string, StrategyVersion>()
+  for (let index = 0; index < list.length; index += 1) {
+    const where = `第 ${index + 1} 条`
+    if (kind === 'intents') {
+      const parsed = intentFrom(list[index], where, data, ctx.now)
+      if (typeof parsed === 'string') return fail(parsed)
+      const id = parsed.id ?? `i${ctx.newId().replace(/[^A-Za-z0-9]/g, '')}`.slice(0, 32)
+      if (data.usedIntentIds.has(id)) return fail(`${where}：意图 id ${id} 没用过才可新增`)
+      if (records.some((record) => record.id === id)) return fail(`${where}：意图 id ${id} 在这一批里重复`)
+      records.push({ ...parsed, ...base, id })
+    } else if (kind === 'strategyVersions') {
+      const parsed = versionFrom(list[index], where, ctx.now, (id) => versions.get(id) ?? data.strategyVersions.get(id))
+      if (typeof parsed === 'string') return fail(parsed)
+      if (data.strategyVersions.has(parsed.id) || versions.has(parsed.id))
+        return fail(`${where}：策略版本 ${parsed.id} 已经登记过（同一份代码加配置只有一个版本）`)
+      const record = { ...parsed, ...base }
+      versions.set(record.id, record)
+      records.push(record)
+    } else if (kind === 'accountSnapshots') {
+      const parsed = snapshotFrom(list[index], where, ctx.now)
+      if (typeof parsed === 'string') return fail(parsed)
+      records.push({ ...parsed, ...base, id: `s-${ctx.newId()}` })
+    } else {
+      const parsed = runFrom(list[index], where, ctx.now)
+      if (typeof parsed === 'string') return fail(parsed)
+      records.push({ ...parsed, ...base, id: `r-${ctx.newId()}` })
+    }
+  }
+  const ids = emptyBatchIds()
+  ids[kind].push(...records.map((record) => record.id))
+  const batchRecord = newBatch(ctx, actionType, accountId, ids, records.length, 0, null)
+  batchRecord.id = batch
+  return done({ [kind]: records, batches: [batchRecord] } as Changes, {
+    batchId: batch,
+    ids: records.map((record) => record.id),
+    ...(records.length === 1 ? { id: records[0].id } : {}),
+    added: records.length,
+    message: `${batchRecord.state === 'pending' ? '待确认：' : ''}新增 ${records.length} 条${PROV_LABEL[kind]}`,
+  })
+}
+
+function updateProvenance(
+  data: LedgerData,
+  kind: ProvKind,
+  updates: unknown,
+  ctx: ActionContext,
+): { changes: Changes; result: LedgerResult } {
+  if (ctx.origin === 'agent') return fail(`${PROV_LABEL[kind]}由网关、服务里的作业和界面记，Agent 不改`)
+  if (!Array.isArray(updates) || updates.length === 0 || updates.length > MAX_ROWS) return fail('没有指定要改的记录')
+  const touched = new Map<string, ProvRecord>()
+  for (const entry of updates as unknown[]) {
+    if (!isRecord(entry) || typeof entry.id !== 'string' || !isRecord(entry.patch)) return fail('更新要有 id 与 patch')
+    const record = touched.get(entry.id) ?? (data[kind] as Map<string, ProvRecord>).get(entry.id)
+    if (!record) return fail(`没有这条${PROV_LABEL[kind]}：${entry.id}`)
+    const account = data.accounts.get(record.accountId)
+    if (!account) return fail('记录所属的账户不存在')
+    const denied = writeDenied(account, ctx.origin)
+    if (denied) return fail(denied)
+    const patch = entry.patch
+    const allowed: Record<ProvKind, readonly string[]> = {
+      intents: ['verdict', 'rulesHit', 'approvedBy', 'approvedAt', 'arrival', 'plan', 'strategyVersionId'],
+      strategyVersions: ['engine'],
+      accountSnapshots: ['equity', 'wallet', 'unrealized', 'currency', 'source', 'reason'],
+      reconcileRuns: ['status', 'counts', 'diffs'],
+    }
+    const stray = Object.keys(patch).find((key) => !allowed[kind].includes(key))
+    if (stray) return fail(`${PROV_LABEL[kind]}的 ${stray} 不能改（可改：${allowed[kind].join('、')}）`)
+    const next = patchProvenance(data, kind, record, patch, ctx.now)
+    if (typeof next === 'string') return fail(next)
+    touched.set(next.id, next)
+  }
+  return done({ [kind]: [...touched.values()] } as Changes, { message: `更新 ${touched.size} 条${PROV_LABEL[kind]}` })
+}
+
+/** 把补丁合进记录，再整条过一遍和新增同样的校验。 */
+function patchProvenance(
+  data: LedgerData,
+  kind: ProvKind,
+  record: ProvRecord,
+  patch: Record<string, unknown>,
+  now: number,
+): ProvRecord | string {
+  const merged = { ...record, ...patch }
+  const keep = {
+    id: record.id,
+    accountId: record.accountId,
+    batchId: record.batchId,
+    origin: record.origin,
+    rev: record.rev,
+    deletedAt: null,
+  }
+  if (kind === 'intents') {
+    const intent = record as Intent
+    const parsed = intentFrom({ ...intent, ...patch, id: null }, '意图', data, Math.max(now, intent.time))
+    if (typeof parsed === 'string') return parsed
+    return { ...parsed, ...keep }
+  }
+  if (kind === 'strategyVersions') {
+    const engine = patch.engine === undefined ? (record as StrategyVersion).engine : text(patch.engine, 32)
+    if (!engine) return 'engine 要非空'
+    return { ...(merged as StrategyVersion), ...keep, engine }
+  }
+  if (kind === 'accountSnapshots') {
+    const s = record as AccountSnapshot
+    const parsed = snapshotFrom({ ...s, ...patch }, '快照', Math.max(now, s.time))
+    if (typeof parsed === 'string') return parsed
+    return { ...s, ...parsed, ...keep }
+  }
+  const run = { ...(record as ReconcileRun), ...patch } as ReconcileRun
+  const bad = runConsistency(run)
+  return bad ?? { ...run, ...keep }
+}
+
+function deleteProvenance(
+  data: LedgerData,
+  kind: ProvKind,
+  ids: unknown,
+  ctx: ActionContext,
+): { changes: Changes; result: LedgerResult } {
+  if (ctx.origin === 'agent') return fail(`${PROV_LABEL[kind]}由网关、服务里的作业和界面记，Agent 不删`)
+  if (!Array.isArray(ids) || ids.length === 0 || ids.some((id) => typeof id !== 'string'))
+    return fail('没有指定要删的记录')
+  const removed: ProvRecord[] = []
+  for (const id of ids as string[]) {
+    const record = (data[kind] as Map<string, ProvRecord>).get(id)
+    if (!record) return fail(`没有这条${PROV_LABEL[kind]}：${id}`)
+    const account = data.accounts.get(record.accountId)
+    if (!account) return fail('记录所属的账户不存在')
+    const denied = writeDenied(account, ctx.origin)
+    if (denied) return fail(denied)
+    removed.push(dead(record, ctx.now))
+  }
+  return done({ [kind]: removed } as Changes, { message: `删除 ${removed.length} 条${PROV_LABEL[kind]}` })
 }
 
 function reviewAction(
@@ -1063,7 +1639,23 @@ export function applyLedgerAction(
       const cashflows = [...data.cashflows.values()].filter((c) => c.accountId === account.id)
       const batches = [...data.batches.values()].filter((b) => b.accountId === account.id)
       const reviews = [...data.tripReviews.values()].filter((r) => r.accountId === account.id)
-      if (trades.length + orders.length + cashflows.length > 0 && !action.withRecords)
+      const ofAccount = <T extends { accountId: string }>(map: Map<string, T>) =>
+        [...map.values()].filter((r) => r.accountId === account.id)
+      const intents = ofAccount(data.intents)
+      const strategyVersions = ofAccount(data.strategyVersions)
+      const accountSnapshots = ofAccount(data.accountSnapshots)
+      const reconcileRuns = ofAccount(data.reconcileRuns)
+      if (
+        trades.length +
+          orders.length +
+          cashflows.length +
+          intents.length +
+          strategyVersions.length +
+          accountSnapshots.length +
+          reconcileRuns.length >
+          0 &&
+        !action.withRecords
+      )
         return fail('账户里还有记录；确认连记录一起删，要带 withRecords: true')
       return done(
         {
@@ -1073,6 +1665,10 @@ export function applyLedgerAction(
           cashflows: cashflows.map((c) => dead(c, ctx.now)),
           batches: batches.map((b) => dead(b, ctx.now)),
           tripReviews: reviews.map((r) => dead(r, ctx.now)),
+          intents: intents.map((r) => dead(r, ctx.now)),
+          strategyVersions: strategyVersions.map((r) => dead(r, ctx.now)),
+          accountSnapshots: accountSnapshots.map((r) => dead(r, ctx.now)),
+          reconcileRuns: reconcileRuns.map((r) => dead(r, ctx.now)),
         },
         { message: `已删账户「${account.name}」` },
       )
@@ -1152,6 +1748,30 @@ export function applyLedgerAction(
       return addSimple(data, 'cashflows', action.account, action.cashflows, ctx, action.type)
     case 'cashflow.delete':
       return deleteSimple(data, 'cashflows', action.ids, ctx)
+    case 'intent.add':
+      return addProvenance(data, 'intents', action.account, action.intents, ctx, action.type)
+    case 'intent.update':
+      return updateProvenance(data, 'intents', action.updates, ctx)
+    case 'intent.delete':
+      return deleteProvenance(data, 'intents', action.ids, ctx)
+    case 'strategyVersion.add':
+      return addProvenance(data, 'strategyVersions', action.account, action.versions, ctx, action.type)
+    case 'strategyVersion.update':
+      return updateProvenance(data, 'strategyVersions', action.updates, ctx)
+    case 'strategyVersion.delete':
+      return deleteProvenance(data, 'strategyVersions', action.ids, ctx)
+    case 'snapshot.add':
+      return addProvenance(data, 'accountSnapshots', action.account, action.snapshots, ctx, action.type)
+    case 'snapshot.update':
+      return updateProvenance(data, 'accountSnapshots', action.updates, ctx)
+    case 'snapshot.delete':
+      return deleteProvenance(data, 'accountSnapshots', action.ids, ctx)
+    case 'reconcile.add':
+      return addProvenance(data, 'reconcileRuns', action.account, action.runs, ctx, action.type)
+    case 'reconcile.update':
+      return updateProvenance(data, 'reconcileRuns', action.updates, ctx)
+    case 'reconcile.delete':
+      return deleteProvenance(data, 'reconcileRuns', action.ids, ctx)
     case 'batch.undo':
     case 'batch.accept':
     case 'batch.reject':

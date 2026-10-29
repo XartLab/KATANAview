@@ -23,7 +23,6 @@ import {
   CATEGORIES,
   PRODUCTS,
   QUOTES,
-  SAVED_VIEWS,
   activeView,
   applyView,
   categoryName,
@@ -48,11 +47,13 @@ import { AssetIcon, assetName } from '../ui/AssetIcon'
 import type { DirectoryState } from '../connections/data-sources'
 import { VenueLogo } from '../ui/VenueLogo'
 import { PanelState } from '../panels/kit/PanelState'
+import { DirectoryFailures } from '../panels/kit/DirectoryFailures'
 import { MenuEntries } from '../panels/kit/MenuEntries'
 import type { ShellDialog } from '../panels/kit/types'
 import { Button } from '../ui/Button'
 import { useFinalFocus } from '../ui/focus-return'
 import { Led } from '../ui/Led'
+import { visibleViews } from './saved-views'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
@@ -110,7 +111,8 @@ export function SymbolSearch({
   canCompare: boolean
   /** compare：选了「图表对比」的哪一项（null 是「无」，换品种）。 */
   onPick: (ref: string, compare: 'percent' | 'scale' | null) => string | void
-  onRetry: () => void
+  /** 重拉品种目录；给了 source 只重拉这一个数据源（没取到的那一行的「重试」）。 */
+  onRetry: (source?: string) => void
 }) {
   const returnFocus = useFinalFocus()
   const [query, setQuery] = useState('')
@@ -160,6 +162,8 @@ export function SymbolSearch({
   }
   const chips = queryChips(parsed)
   const view = activeView(filter)
+  // 正式构建只列已连数据源撑得起的视图（#722）。
+  const views = visibleViews(import.meta.env.PROD, directory?.instruments ?? [])
   const setCategory = (category: Category) =>
     setFilter((value) => ({
       ...value,
@@ -231,12 +235,13 @@ export function SymbolSearch({
               </button>
             </nav>
           </header>
+          {directory?.status === 'ready' && <DirectoryFailures failures={directory.failures} onRetry={onRetry} />}
           <div className="kc-ss-body">
             <aside className="kc-ss-rail" aria-label="筛选">
               <section>
                 <div className="kc-ss-eyebrow">已保存视图</div>
                 <div className="kc-ss-options" role="radiogroup" aria-label="已保存视图">
-                  {SAVED_VIEWS.map((item) => {
+                  {views.map(({ view: item, backed }) => {
                     const Icon = VIEW_ICONS[item.id] ?? LayoutGrid
                     return (
                       <button
@@ -248,6 +253,7 @@ export function SymbolSearch({
                       >
                         <Icon />
                         <span>{item.name}</span>
+                        {!backed && <em className="kc-ss-hint">无数据源</em>}
                         {view === item.id && <Check className="kc-ss-check" />}
                       </button>
                     )
@@ -573,8 +579,12 @@ function AssetList({
     )
   if (directory.status === 'error')
     return (
-      <PanelState tag="出错" title="品种目录没取到" actions={<Button onClick={onRetry}>重试</Button>}>
-        <p>{directory.message}</p>
+      <PanelState tag="出错" title="品种目录没取到" actions={<Button onClick={() => onRetry()}>重试</Button>}>
+        {directory.failures.map((failure) => (
+          <p key={failure.source}>
+            {failure.name}：{failure.message}
+          </p>
+        ))}
       </PanelState>
     )
   if (rows.length === 0 && favoritesOnly)

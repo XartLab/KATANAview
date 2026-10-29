@@ -131,5 +131,7 @@ ignore:
   - '**/blob-report'
   - '**/.vitest'
   - '**/release'
+  # Agentskills 技能的上游出处记录，文件名由技能库定（大写 SOURCE.json），不改名
+  - '.claude/skills/*/SOURCE.json'
   - .claude/skills/codebase-design/DEEPENING.md
   - .claude/skills/codebase-design/DESIGN-IT-TWICE.md

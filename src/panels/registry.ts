@@ -7,7 +7,7 @@ import { analysisSpec } from './analysis/spec'
 import { allPricesSpec } from './all-prices/spec'
 import { bidAskSpec } from './bid-ask-tape/spec'
 import { bookDeltaSpec } from './book-delta/spec'
-import { catalogItem, type PanelKind } from './catalog'
+import { catalogItem, visibleCatalog, type CatalogEntry, type PanelKind } from './catalog'
 import { chartSpec } from './chart/spec'
 import { domSpec } from './dom/spec'
 import { externalWidgetSpec } from './external-widget/spec'
@@ -92,3 +92,6 @@ export function specFor(kind: PanelKind): PanelSpec {
 export function panelName(kind: PanelKind): string {
   return catalogItem(kind)?.name ?? kind
 }
+
+/** 「+ › 新面板」、替换面板、空格子选择用的目录：正式构建不列未实装的面板（#722）。 */
+export const MENU_CATALOG: readonly CatalogEntry[] = visibleCatalog(import.meta.env.PROD, isBuilt)
