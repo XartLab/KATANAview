@@ -7,3 +7,14 @@ import type { Account } from '@katanaview/ledger'
  */
 export const isPositionLineAccount = (account: Pick<Account, 'archivedAt' | 'source'>): boolean =>
   account.archivedAt === null && account.source !== 'replay'
+
+/** 设置窗的账户下拉列哪些账户：持仓线只认非回放账户；成交与委托账户（#716）还认没归档的回放账户，因为平时图上照样画它们的成交。 */
+export type AccountChoice = 'position-lines' | 'unarchived'
+
+export const accountChoices = <T extends Pick<Account, 'archivedAt' | 'source'>>(
+  accounts: readonly T[],
+  choice: AccountChoice,
+): T[] =>
+  accounts.filter((account) =>
+    choice === 'position-lines' ? isPositionLineAccount(account) : account.archivedAt === null,
+  )

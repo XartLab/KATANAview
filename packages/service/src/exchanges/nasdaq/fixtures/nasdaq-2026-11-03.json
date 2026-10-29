@@ -1,0 +1,49 @@
+{
+  "data": {
+    "asOf": "Mon, Oct 26, 2026",
+    "headers": {
+      "gmt": "Time",
+      "country": "Country",
+      "eventName": "Event",
+      "actual": "Actual",
+      "consensus": "Consensus",
+      "previous": "Previous",
+      "description": "Description"
+    },
+    "rows": [
+      {
+        "gmt": "05:00",
+        "country": "Euro Zone",
+        "eventName": "HCOB Eurozone Manufacturing PMI",
+        "actual": "&nbsp;",
+        "consensus": " ",
+        "previous": "52.4",
+        "description": "The Manufacturing Purchasing Managers&#039; Index (PMI) meas"
+      },
+      {
+        "gmt": "11:00",
+        "country": "United States",
+        "eventName": "Construction Spending",
+        "actual": "&nbsp;",
+        "consensus": " ",
+        "previous": "0.9%",
+        "description": "The Construction Spending index measures the change in the t"
+      },
+      {
+        "gmt": "11:00",
+        "country": "United States",
+        "eventName": "ISM Manufacturing PMI",
+        "actual": "&nbsp;",
+        "consensus": " ",
+        "previous": "54.5",
+        "description": "The Institute of Supply Management (ISM) Manufacturing Purch"
+      }
+    ]
+  },
+  "message": null,
+  "status": {
+    "rCode": 200,
+    "bCodeMessage": null,
+    "developerMessage": null
+  }
+}

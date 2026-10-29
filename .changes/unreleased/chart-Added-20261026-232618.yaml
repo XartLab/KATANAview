@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**VSA WSD Histogram study.** The new `vsa-wsd` study, following ATAS, draws three histograms in its own pane in ticks per bar: the full high-to-low range (blue), the upper wick (green) and the lower wick (red, below zero), plus a gold line that is an EMA of the range (`period`, default 100). Dots on top of the range bar mark bars narrower than the previous one: green when the close is above the previous bar's open, red when below, grey otherwise."
+time: 2026-10-26T23:26:18Z

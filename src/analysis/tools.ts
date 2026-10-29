@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { boundCalls, boundDatasets, boundKeys, parseDefinition, type AnalysisDefinition } from './definition'
+import { economicCalendarTool } from './economic-calendar'
 
 // 内置的分析工具：分析组件面板里直接能选的几份定义。跟 Agent 给的一样只用目录里的组件与函数，数都由平台函数现算。
 // 参数从数据模型里取，由面板写（AnalysisSurface 的 data）：
@@ -117,6 +118,8 @@ const watchlistRisk: AnalysisDefinition = {
 const TONES = ['up', 'down', 'accent', 'muted']
 /** 按字段的值（up / down / accent / muted）着色，不画图例。 */
 const tone = (field: string) => ({ field, type: 'nominal', scale: { domain: TONES, range: 'tone' }, legend: null })
+/** 低饱和版（config.range.soft）：大面积的柱与面用，涨跌取 200 档。 */
+const softTone = (field: string) => ({ field, type: 'nominal', scale: { domain: TONES, range: 'soft' }, legend: null })
 /** 把数据收成一行：只画一次的标注用。 */
 const once = { aggregate: [{ op: 'count', as: 'n' }] }
 /** x = 0 的竖线（一行数据就够，不然每行画一条叠在一起）。 */
@@ -233,7 +236,17 @@ const watchlistScatter: AnalysisDefinition = {
           // 四个角写象限名，浅色小字。
           corner('left', '弱势高波动', '弱势低波动'),
           corner('right', '强势高波动', '强势低波动'),
-          // 点：涨绿跌红；联动组当前的品种画大一圈、描强调色边。
+          // 联动组当前的品种：强调色光晕（Canvas 里没有 box-shadow，用大一圈的淡色点近似 --glow-orange）。
+          {
+            transform: [{ filter: 'datum.focused === 1' }, { calculate: "'accent'", as: 'hue' }],
+            mark: { type: 'point', filled: true, size: 900, opacity: 0.2, strokeWidth: 0 },
+            encoding: {
+              x: { field: 'change', type: 'quantitative' },
+              y: { field: 'volatility', type: 'quantitative' },
+              color: tone('hue'),
+            },
+          },
+          // 点：涨绿跌红，9px；联动组当前的品种画大一圈、描强调色边。
           {
             mark: { type: 'point', filled: true },
             encoding: {
@@ -252,7 +265,7 @@ const watchlistScatter: AnalysisDefinition = {
               color: tone('side'),
               stroke: tone('ring'),
               strokeWidth: { condition: { test: 'datum.focused === 1', value: 2.5 }, value: 0 },
-              size: { condition: { test: 'datum.focused === 1', value: 200 }, value: 64 },
+              size: { condition: { test: 'datum.focused === 1', value: 260 }, value: 81 },
               tooltip: [
                 { field: 'symbol', type: 'nominal', title: '品种' },
                 fmt('last', '最新价', ',.6~g'),
@@ -323,6 +336,10 @@ const rets = {
       { calculate: 'datum.mean + datum.sd', as: 'hi' },
       { bin: { maxbins: 30 }, field: 'ret', as: 'bin' },
       { calculate: "datum.bin >= 0 ? 'up' : 'down'", as: 'side' },
+      // 最近收盘那一根所在的格：全饱和，只给这一格（极值）；其余格是点阵低饱和。
+      { calculate: 'datum.isLatest === 1 ? datum.bin : null', as: 'latestBin' },
+      { window: [{ op: 'max', field: 'latestBin', as: 'hotBin' }], frame: [null, null] },
+      { calculate: 'datum.bin === datum.hotBin ? 1 : 0', as: 'hot' },
     ],
   },
 }
@@ -330,6 +347,29 @@ const rets = {
 const latest = (column: string) => ({ call: 'field', args: { table: rets, column, row: -1 } })
 const onlyLatest = { filter: 'datum.isLatest === 1' }
 const sigmaEdges = { fold: ['lo', 'hi'], as: ['edge', 'at'] }
+
+/** 分布的柱：binned 的 x、按格数个数；soft 的用规格给的点阵填充，否则按语义色全饱和。 */
+const bar = (test: string, mark: Record<string, unknown>, soft: boolean) => ({
+  transform: [{ filter: test }],
+  mark: { type: 'bar', ...mark },
+  encoding: {
+    x: {
+      field: 'bin',
+      type: 'quantitative',
+      bin: { binned: true },
+      axis: { title: '每根收益', format: '.1~%', tickCount: 6 },
+    },
+    x2: { field: 'bin_end' },
+    // stack: null：带颜色编码的柱默认进堆叠组，Vega-Lite 给组加了裁剪，二值化的柱 x 反着写会被整个裁掉
+    y: { aggregate: 'count', type: 'quantitative', stack: null, axis: { title: '根数', tickMinStep: 1 } },
+    ...(soft ? {} : { color: tone('side') }),
+    tooltip: [
+      fmt('bin', '收益从', '+.2%'),
+      fmt('bin_end', '到', '+.2%'),
+      { aggregate: 'count', type: 'quantitative', title: '根数' },
+    ],
+  },
+})
 
 const returnHistogram: AnalysisDefinition = {
   title: '收益分布：当前在哪',
@@ -371,30 +411,15 @@ const returnHistogram: AnalysisDefinition = {
         height: 240,
         padding: { left: 8, right: 16, top: 34, bottom: 8 },
         layer: [
-          {
-            mark: { type: 'bar' },
-            encoding: {
-              x: {
-                field: 'bin',
-                type: 'quantitative',
-                bin: { binned: true },
-                axis: { title: '每根收益', format: '.1~%', tickCount: 6 },
-              },
-              x2: { field: 'bin_end' },
-              y: { aggregate: 'count', type: 'quantitative', axis: { title: '根数', tickMinStep: 1 } },
-              color: tone('side'),
-              tooltip: [
-                fmt('bin', '收益从', '+.2%'),
-                fmt('bin_end', '到', '+.2%'),
-                { aggregate: 'count', type: 'quantitative', title: '根数' },
-              ],
-            },
-          },
+          // 柱：点阵低饱和（dotUp / dotDown，plot-dots.ts），涨跌分两层；最近收盘那一格是全饱和实色（语义色 tone）。
+          bar("datum.hot === 0 && datum.side === 'up'", { fill: { expr: 'dotUp' } }, true),
+          bar("datum.hot === 0 && datum.side === 'down'", { fill: { expr: 'dotDown' } }, true),
+          bar('datum.hot === 1', {}, false),
           // 0 线；均值左右各一条 ±1σ 虚线，线上方写 ±1σ
           zeroLine,
           {
             transform: [onlyLatest, sigmaEdges],
-            mark: { type: 'rule', strokeDash: [4, 3], opacity: 0.7 },
+            mark: { type: 'rule', opacity: 0.7 },
             encoding: { x: { field: 'at', type: 'quantitative' } },
           },
           {
@@ -405,7 +430,7 @@ const returnHistogram: AnalysisDefinition = {
           // 最近收盘一根：强调色竖线（画在最上层，跟 0 线重合也看得见），上方写「最近收盘」和它的收益
           {
             transform: [onlyLatest, { calculate: "'accent'", as: 'hue' }],
-            mark: { type: 'rule', strokeWidth: 3 },
+            mark: { type: 'rule', strokeWidth: 2, strokeDash: [] },
             encoding: { x: { field: 'ret', type: 'quantitative' }, color: tone('hue') },
           },
           {
@@ -495,7 +520,8 @@ const levels = [
 const BAR_Y = 48
 const segment = (hue: 'down' | 'up', from: string, to: string, first: boolean) => ({
   transform: [{ calculate: `'${hue}'`, as: 'hue' }],
-  mark: { type: 'rule', strokeWidth: 6, strokeCap: 'round', opacity: 0.85 },
+  // 一段价位条是「面」：10px 粗、4 实 2 空的点阵（同 Meter 的填充条），低饱和的涨跌色；全饱和只给下面的价位点。
+  mark: { type: 'rule', strokeWidth: 10, strokeCap: 'butt', strokeDash: [4, 2] },
   encoding: {
     x: {
       field: from,
@@ -505,7 +531,7 @@ const segment = (hue: 'down' | 'up', from: string, to: string, first: boolean) =
     },
     x2: { field: to },
     y: { value: BAR_Y },
-    color: tone('hue'),
+    color: softTone('hue'),
   },
 })
 const atLevel = (mark: Record<string, unknown>, encoding: Record<string, unknown>) => ({
@@ -563,6 +589,7 @@ const positionCalculator: AnalysisDefinition = {
       id: 'size',
       component: 'Readout',
       label: '仓位数量',
+      size: 'lg',
       format: 'number',
       digits: 4,
       signed: false,
@@ -607,9 +634,21 @@ const positionCalculator: AnalysisDefinition = {
         data: { name: 'levels' },
         height: 96,
         padding: { left: 24, right: 24, top: 4, bottom: 4 },
+        // 条用低饱和色阶、点与字用全饱和：两个色阶各用各的
+        resolve: { scale: { color: 'independent' } },
         layer: [
           segment('down', 'stop', 'entry', true),
           segment('up', 'entry', 'r3', false),
+          // 入场价的光晕
+          {
+            transform: [...levels, { filter: "datum.level === 'entry'" }],
+            mark: { type: 'point', filled: true, size: 800, opacity: 0.2, strokeWidth: 0 },
+            encoding: {
+              x: { field: 'price', type: 'quantitative', axis: null },
+              y: { value: BAR_Y },
+              color: tone('hue'),
+            },
+          },
           atLevel(
             { type: 'point', filled: true, size: 110 },
             {
@@ -675,10 +714,17 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
       '按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情',
     definition: positionCalculator,
   },
+  economicCalendarTool,
 ]
 
 export const builtInTool = (id: unknown): BuiltInTool =>
   BUILT_IN_TOOLS.find((tool) => tool.id === id) ?? BUILT_IN_TOOLS[0]
+
+/**
+ * 换成一份内置工具时写进面板的设置，按顺序套：先清掉存的定义与参数，再选工具。不清的话 activeTool 认存的定义，
+ * 旧参数也盖过新工具的默认值（新面板会从默认模板带来它们）。工具条的选择器与目录里的工具入口共用这一份。
+ */
+export const builtInToolSettings = (id: string): Record<string, string> => ({ definition: '', params: '', tool: id })
 
 /**
  * 面板现在用哪份工具：设置里存了定义（对话里 Agent 交、人点了「放到工作区」的，#182）就用它，否则用选的内置工具。

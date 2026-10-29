@@ -66,6 +66,17 @@ describe('TPO（照 TradingView 的 TPO 图型）', () => {
     expect(run({ period: 'week' }, bars).length).toBe(1)
   })
 
+  it('给了 start 只算那一根起的时段，结果跟整段算出来的后半逐项相同（实时更新只重算最后一个时段，#1410）', () => {
+    const day = 86_400_000
+    const bars = [...BARS, bar(0, 100, 101, DAY + day), bar(30, 99, 102, DAY + day), bar(0, 98, 104, DAY + 2 * day)]
+    const all = run({}, bars)
+    expect(all.map((profile) => profile.from)).toEqual([0, 3, 5])
+    for (const profile of all) {
+      const tail = tpoProfiles(bars, 1, 1, DEFAULT_TPO, 30 * MIN, profile.from)
+      expect(tail).toEqual(all.slice(all.indexOf(profile)))
+    }
+  })
+
   it('POC 并列时取离轮廓中间最近的，再一样取高的（照 ATAS UpdateTpoPoc）', () => {
     const row = (key: number, count: number) => ({ key, blocks: Array.from({ length: count }, (_, k) => k) })
     expect(tpoPoc([row(1, 2), row(2, 1), row(3, 2), row(4, 1), row(5, 1)])).toBe(3)

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Loading tables now say what they are waiting for.** While a table in an analysis component waits for data, a caption at the top reads "Loading <dataset> · <source>", and the real column headers are drawn first with the placeholder rows under them. After 2 seconds it changes to "Still loading · <source>", and after 10 seconds it turns into an amber bar with a Retry button. Data that arrives late still replaces the bar, and Retry fetches everything in the panel again. Placeholder rows now fill the visible height of the panel when it is waiting for its code to load.'
+time: 2026-10-27T06:39:54.634587228+08:00

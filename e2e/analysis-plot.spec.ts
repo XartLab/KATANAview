@@ -49,6 +49,27 @@ const near = (page: Page, token: string) =>
     return { count, x: count ? sx / count : 0, y: count ? sy / count : 0, ratio: canvas.width / canvas.clientWidth }
   }, token)
 
+/** 画布上接近某个主题色的像素，横向铺开多宽（CSS 像素）：全饱和的极值只在一根柱上，所以窄。 */
+const spread = (page: Page, token: string) =>
+  page.evaluate((name) => {
+    const probe = document.createElement('span')
+    probe.style.color = `var(${name})`
+    document.body.append(probe)
+    const [r, g, b] = getComputedStyle(probe).color.match(/\d+/g)!.map(Number)
+    probe.remove()
+    const canvas = document.querySelector<HTMLCanvasElement>('.kc-an-plot canvas')!
+    const { data, width } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+    let min = Infinity
+    let max = -Infinity
+    for (let i = 0; i < data.length; i += 4)
+      if (Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < 24) {
+        const x = (i / 4) % width
+        min = Math.min(min, x)
+        max = Math.max(max, x)
+      }
+    return max < min ? 0 : (max - min + 1) / (canvas.width / canvas.clientWidth)
+  }, token)
+
 const headline = (page: Page) => page.locator('.kc-an-headline').innerText()
 const readouts = (page: Page) => page.locator('.kc-an-readout-value').allTextContents()
 const saved = (page: Page) =>
@@ -85,7 +106,6 @@ test('analysis-scatter：自选里每个品种一个点，画布上有橙色的�
   await expect(page.locator('.kc-an-tip')).toContainText('SIM')
   await page.mouse.move(canvasBox.x + 2, canvasBox.y + 2)
   await expect(page.locator('.kc-an-tip')).toHaveCount(0)
-  await page.screenshot({ path: '.scratchpad/after-scatter.png' })
   const box = await page.locator('.kc-an-plot canvas').boundingBox()
   expect(box!.width).toBeGreaterThan(300)
   expect(box!.height).toBeGreaterThan(200)
@@ -101,18 +121,22 @@ test('analysis-histogram：切周期后直方图变了；选的周期写回面�
     settings: { tool: 'return-histogram' },
   })
   await expect.poll(() => headline(page)).toMatch(/^最近收盘一根 [+−]?\d+\.\d{2}%，高于近 \d+ 根里的 \d+%$/)
-  // 柱子按正负分成涨、跌两色，最近收盘一根是橙色线
-  await expect.poll(async () => (await near(page, '--div-pos'))?.count ?? 0).toBeGreaterThan(500)
-  await expect.poll(async () => (await near(page, '--div-neg'))?.count ?? 0).toBeGreaterThan(500)
+  // 柱子按正负分成涨、跌两色，大面积是低饱和的点阵（200 档）；全饱和的涨跌色只给最近收盘那一根柱：
+  // 它的像素有、但只铺在一根柱那么宽（< 40px）的地方，其余几十根柱全是低饱和
+  await expect.poll(async () => (await near(page, '--div-pos-200'))?.count ?? 0).toBeGreaterThan(300)
+  await expect.poll(async () => (await near(page, '--div-neg-200'))?.count ?? 0).toBeGreaterThan(300)
+  await expect
+    .poll(async () => ((await near(page, '--div-pos'))?.count ?? 0) + ((await near(page, '--div-neg'))?.count ?? 0))
+    .toBeGreaterThan(60)
+  expect(Math.max(await spread(page, '--div-pos'), await spread(page, '--div-neg'))).toBeLessThan(40)
   await expect.poll(async () => (await pixels(page))?.accent ?? 0).toBeGreaterThan(20)
   await expect(page.locator('.kc-an-readout-value')).toHaveCount(3)
   expect(await readouts(page)).not.toContain('—')
-  await page.screenshot({ path: '.scratchpad/after-hist.png' })
   const before = await pixels(page)
   await page.getByRole('combobox', { name: '周期' }).click()
   await page.getByRole('option', { name: '日线' }).click()
   await expect.poll(async () => (await pixels(page))?.hash).not.toBe(before!.hash)
-  expect((await near(page, '--div-pos'))!.count).toBeGreaterThan(500)
+  expect((await near(page, '--div-pos-200'))!.count).toBeGreaterThan(300)
   await expect.poll(async () => (await saved(page)).at(-1)).toContain('"interval":"D"')
 })
 
@@ -128,11 +152,12 @@ test('analysis-position：改输入后读数变；存下的值盖在默认值上
   // 没有连接也能用：不需要行情。权益 10000、风险 1%、入场 100、止损 90（存下的）：风险 100，每份亏 10，10 份。
   await expect.poll(() => headline(page)).toBe('可开 10.0000，名义 1000.00，占权益 10.0%')
   expect(await readouts(page)).toEqual(['10.0000', '100.00', '1000.00', '10.00%', '110', '120', '130'])
-  // 价位条：五个价位同一根轴，亏的一段跌色、赚的一段涨色
+  // 价位条：五个价位同一根轴，亏的一段、赚的一段是低饱和的点阵条（200 档），价位点是全饱和的涨跌色
+  await expect.poll(async () => (await near(page, '--div-pos-200'))?.count ?? 0).toBeGreaterThan(40)
+  await expect.poll(async () => (await near(page, '--div-neg-200'))?.count ?? 0).toBeGreaterThan(20)
   await expect.poll(async () => (await near(page, '--div-pos'))?.count ?? 0).toBeGreaterThan(40)
   await expect.poll(async () => (await near(page, '--div-neg'))?.count ?? 0).toBeGreaterThan(20)
   await expect(page.locator('.kc-an-badge')).toHaveCount(0)
-  await page.screenshot({ path: '.scratchpad/after-position.png' })
   const equity = page.getByRole('spinbutton', { name: '账户权益' })
   await equity.fill('20000')
   await expect.poll(() => headline(page)).toBe('可开 20.0000，名义 2000.00，占权益 10.0%')

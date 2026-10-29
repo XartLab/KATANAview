@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { accountsSpec } from './accounts/spec'
 import { alertsSpec } from './alerts/spec'
+import { aliceReportsSpec } from './alice-reports/spec'
 import { aliceSessionSpec } from './alice-session/spec'
 import { analysisSpec } from './analysis/spec'
 import { allPricesSpec } from './all-prices/spec'
 import { bidAskSpec } from './bid-ask-tape/spec'
 import { bookDeltaSpec } from './book-delta/spec'
-import { catalogItem, type PanelKind } from './catalog'
+import { catalogItem, visibleCatalog, type CatalogEntry, type PanelKind } from './catalog'
 import { chartSpec } from './chart/spec'
 import { domSpec } from './dom/spec'
+import { externalWidgetSpec } from './external-widget/spec'
 import { heatmapSpec } from './heatmap/spec'
 import { journalSpec } from './journal/spec'
 import { liquidityStatsSpec } from './liquidity-stats/spec'
@@ -23,7 +25,9 @@ import { rebalanceSpec } from './rebalance/spec'
 import { replayTradingSpec } from './replay-trading/spec'
 import { riskBoardSpec } from './risk-board/spec'
 import { runCenterSpec } from './run-center/spec'
+import { screenerSpec } from './screener/spec'
 import { tapeSpec } from './tape/spec'
+import { tickerTapeSpec } from './ticker-tape/spec'
 import { tradesSpec } from './trades/spec'
 import { tradesLiquidationsSpec } from './trades-liquidations/spec'
 import { volumeStatsSpec } from './volume-stats/spec'
@@ -45,11 +49,14 @@ const BUILT: readonly PanelSpec[] = [
   liquidityStatsSpec,
   marketStatsSpec,
   watchlistSpec,
+  tickerTapeSpec,
   alertsSpec,
   logsSpec,
   journalSpec,
   analysisSpec,
+  screenerSpec,
   aliceSessionSpec,
+  aliceReportsSpec,
   accountsSpec,
   positionsSpec,
   rebalanceSpec,
@@ -61,6 +68,7 @@ const BUILT: readonly PanelSpec[] = [
   riskBoardSpec,
   runCenterSpec,
   objectTreeSpec,
+  externalWidgetSpec,
 ]
 const BY_KIND = new Map(BUILT.map((spec) => [spec.kind, spec]))
 
@@ -84,3 +92,6 @@ export function specFor(kind: PanelKind): PanelSpec {
 export function panelName(kind: PanelKind): string {
   return catalogItem(kind)?.name ?? kind
 }
+
+/** 「+ › 新面板」、替换面板、空格子选择用的目录：正式构建不列未实装的面板（#722）。 */
+export const MENU_CATALOG: readonly CatalogEntry[] = visibleCatalog(import.meta.env.PROD, isBuilt)

@@ -6,7 +6,7 @@ import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPa
 import type { Frame } from './frame'
 import { barPaint, cellsByBar, drawMarks, edgeLabels } from './study-marks'
 
-type Call = { op: string; args: number[]; fill?: unknown; font?: unknown; align?: unknown }
+type Call = { op: string; args: number[]; fill?: unknown; stroke?: unknown; font?: unknown; align?: unknown }
 /** 记录型画布：量字宽按字号的 0.6 倍一个字。 */
 function recorder() {
   const calls: Call[] = []
@@ -19,7 +19,14 @@ function recorder() {
           width: text.length * 0.6 * Number(String(target.font).match(/(\d+(?:\.\d+)?)px/)![1]),
         })
       return (...args: number[]) =>
-        calls.push({ op: key, args, fill: target.fillStyle, font: target.font, align: target.textAlign })
+        calls.push({
+          op: key,
+          args,
+          fill: target.fillStyle,
+          stroke: target.strokeStyle,
+          font: target.font,
+          align: target.textAlign,
+        })
     },
     set(target, key: string, value) {
       target[key] = value
@@ -175,6 +182,31 @@ describe('主图标注（指标的 marks）', () => {
     expect(Number(String(write(120, '3x1')!.font).match(/^(\d+)px/)![1])).toBeLessThan(10)
   })
 
+  it('固定像素的格（照 ATAS Spread Volumes）：从最后一根柱往左按格宽排；一档不到最小高时卖一往上、买一往下撑，挨着不重叠', () => {
+    const { ctx, calls } = recorder()
+    const f = frame()
+    const shape = { width: 20, gap: 2, offset: 1, minHeight: 14 }
+    const slots = [
+      { ...shape, slot: 0, price: 101, color: 'buy', grow: 'up' as const, value: 12_345 },
+      { ...shape, slot: 0, price: 100, color: 'sell', grow: 'down' as const, value: 0.5 },
+      { ...shape, slot: 2, price: 100, color: 'far', grow: 'down' as const, value: 1 },
+      { ...shape, slot: 50, price: 100, color: 'gone', grow: 'down' as const, value: 1 },
+    ]
+    drawMarks(ctx, f, [{ slots }], extent)
+    const rects = calls.filter((call) => call.op === 'fillRect')
+    const last = f.time.xOf(3)
+    // 一个最小价位约 10px，不到 14px：卖一那格的下沿是 100.5 那条线，往上撑 14px；买一那格从同一条线往下撑。
+    const edge = Math.round(f.price.yOf(100.5))
+    expect(f.price.yOf(100) - f.price.yOf(101)).toBeLessThan(14)
+    expect(rects.map((rect) => [rect.fill, ...rect.args])).toEqual([
+      ['buy', Math.round(last - 1), edge - 14, 20, 14],
+      ['sell', Math.round(last - 1), edge, 20, 14],
+      ['far', Math.round(last - 1 - 2 * 22), edge, 20, 14],
+    ])
+    // 字按成交量的写法缩写，写在格子正中。
+    expect(calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).toEqual(['12.3K', '0.5', '1'])
+  })
+
   it('贴着右边的水平线：从右边往左画定长，字在线上方右对齐；要价格轴标签的交给价格轴', () => {
     const { ctx, calls } = recorder()
     const f = frame()
@@ -212,5 +244,83 @@ describe('主图标注（指标的 marks）', () => {
     // 三角在标签外面（更高）。
     const moves = calls.filter((call) => call.op === 'moveTo' && call.fill === 'blue')
     expect(Math.max(...moves.map((call) => call.args[1]))).toBeLessThan(be.args[2])
+  })
+
+  it('区间框：从起点那根的左沿到终点那根的右沿、价格上下边之间，先填色再描边；没有终点画到右边；看不见的不画', () => {
+    const { ctx, calls } = recorder()
+    const f = frame()
+    const rects = [
+      { from: 1, to: 2, top: 104, bottom: 98, fill: 'zone', border: 'edge', borderWidth: 2, dashed: true },
+      { from: 2, to: null, top: 100, bottom: 102, fill: 'open' },
+      { from: 40, to: 50, top: 100, bottom: 102, fill: 'x' },
+    ]
+    drawMarks(ctx, f, [{ rects }], extent)
+    const fills = calls.filter((call) => call.op === 'fillRect')
+    expect(fills.map((call) => call.fill)).toEqual(['zone', 'open'])
+    const left = Math.round(f.time.xOf(1) - 10)
+    const top = Math.round(f.price.yOf(104))
+    const height = Math.round(f.price.yOf(98)) - top
+    expect(fills[0].args).toEqual([left, top, Math.round(f.time.xOf(2) + 10) - left, height])
+    // 描边画在框里面（线宽 2，往里收 1），虚线按线宽放大。
+    const stroke = calls.find((call) => call.op === 'strokeRect')!
+    expect(stroke.stroke).toBe('edge')
+    expect(stroke.args).toEqual([left + 1, top + 1, fills[0].args[2] - 2, height - 2])
+    expect(calls.find((call) => call.op === 'setLineDash')!.args[0]).toEqual([4, 6])
+    // 上下边给反了也一样；没有终点到图的右边。
+    expect(fills[1].args[1]).toBe(Math.round(f.price.yOf(102)))
+    expect(fills[1].args[0] + fills[1].args[2]).toBe(400)
+  })
+
+  it('区间框里的字按对齐方式写，竖直居中；放不下就缩小，小到 6px 还放不下就不写', () => {
+    const write = (rect: { from: number; to: number; text: string; textAlign?: 'left' | 'center' | 'right' }) => {
+      const { ctx, calls } = recorder()
+      const f = frame()
+      drawMarks(ctx, f, [{ rects: [{ top: 104, bottom: 96, fill: 'c', textColor: 'ink', ...rect }] }], extent)
+      return { f, text: calls.find((call) => call.op === 'fillText') }
+    }
+    // 第 0 到第 3 根：框宽 80，留边各 4px；「亚盘」宽 2 × 6.6 = 13.2，照原样写
+    const { f, text } = write({ from: 0, to: 3, text: '亚盘', textAlign: 'left' })
+    const left = Math.round(f.time.xOf(0) - 10)
+    expect([text!.args[1], text!.align, text!.fill]).toEqual([left + 4, 'left', 'ink'])
+    expect(text!.font).toMatch(/^11px/)
+    expect(text!.args[2]).toBe((Math.round(f.price.yOf(104)) + Math.round(f.price.yOf(96))) / 2)
+    expect(write({ from: 0, to: 3, text: '亚盘', textAlign: 'right' }).text!.args[1]).toBe(
+      Math.round(f.time.xOf(3) + 10) - 4,
+    )
+    // 一根宽 20 − 8 留边 = 12：「供给区间」宽 26.4 缩到 5px，不写
+    expect(write({ from: 1, to: 1, text: '供给区间' }).text).toBeUndefined()
+  })
+
+  it('线段：两根的中线、各自价格处之间的直线，点的先后不论；向右延伸到图的右边；看不见的不画', () => {
+    const { ctx, calls } = recorder()
+    const f = frame()
+    const segments = [
+      { from: { index: 1, price: 98 }, to: { index: 2, price: 102 }, color: 'up', width: 2, dashed: true },
+      {
+        from: { index: 2, price: 100 },
+        to: { index: 1, price: 99 },
+        color: 'right',
+        width: 1,
+        extend: 'right' as const,
+      },
+      { from: { index: 40, price: 98 }, to: { index: 50, price: 102 }, color: 'x', width: 1 },
+    ]
+    drawMarks(ctx, f, [{ segments }], extent)
+    const strokes = calls.filter((call) => call.op === 'stroke')
+    expect(strokes.map((call) => call.stroke)).toEqual(['up', 'right'])
+    const moves = calls.filter((call) => call.op === 'moveTo').map((call) => call.args)
+    const lines = calls.filter((call) => call.op === 'lineTo').map((call) => call.args)
+    expect([moves[0], lines[0]]).toEqual([
+      [f.time.xOf(1), f.price.yOf(98)],
+      [f.time.xOf(2), f.price.yOf(102)],
+    ])
+    expect(calls.find((call) => call.op === 'setLineDash')!.args[0]).toEqual([4, 6])
+    // 延伸：从右边那个点（第 2 根、100）顺着斜率画到 x = 400。
+    const x1 = f.time.xOf(1)
+    const x2 = f.time.xOf(2)
+    const slope = (f.price.yOf(100) - f.price.yOf(99)) / (x2 - x1)
+    expect(moves[1]).toEqual([x1, f.price.yOf(99)])
+    expect(lines[1][0]).toBe(400)
+    expect(lines[1][1]).toBeCloseTo(f.price.yOf(100) + slope * (400 - x2))
   })
 })

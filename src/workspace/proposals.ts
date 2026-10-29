@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
 import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent-permissions'
-import type { MarginChange, PendingExecution, PendingOrder } from '@katanaview/execution'
+import type { MarginChangeInput as MarginChange, PendingExecution, PendingOrder } from '@katanaview/market/wire'
 import type { Batch } from '@katanaview/ledger'
 import { log } from '../logging/log'
 import type { ActionResult } from '../panels/kit/types'
@@ -31,6 +31,8 @@ export type PendingItem = {
   detail: unknown
   /** Agent 写的理由。 */
   note: string
+  /** Agent 读过的外部内容（数据集编号，#713）：有就是因为它才进待确认的，卡片上写出原因。 */
+  external?: string[]
   submittedAt: number
   state: 'pending' | 'accepted' | 'rejected'
   /** 接受后的结果，或拒绝的原因。 */
@@ -47,6 +49,7 @@ type Proposal = {
   summary: string
   detail: unknown
   note: string
+  external?: string[]
   submittedAt: number
   state: PendingItem['state']
   outcome: string
@@ -62,6 +65,8 @@ export type ProposalInput = {
   summary: string
   detail: unknown
   note?: string
+  /** Agent 读过的外部内容（#713）。 */
+  external?: string[]
   /** 人接受时执行：返回执行的结果。 */
   run: () => ActionResult
 }
@@ -92,6 +97,7 @@ export function createProposals(options: { now?: () => number; newId?: () => str
       summary: input.summary,
       detail: structuredClone(input.detail),
       note: input.note ?? '',
+      ...(input.external?.length ? { external: [...input.external] } : {}),
       submittedAt: now(),
       state: 'pending',
       outcome: '',
@@ -199,6 +205,7 @@ export function collectPending(
       summary: item.summary,
       detail: item.detail,
       note: item.note,
+      ...(item.external ? { external: item.external } : {}),
       submittedAt: item.submittedAt,
       state: item.state,
       outcome: item.outcome,
@@ -213,7 +220,7 @@ export function collectPending(
       detail: item.kind === 'margin' ? item.change : item.request,
       note: item.note,
       submittedAt: item.submittedAt,
-      // expired 只有服务里的网关会产生（前端的网关不设时限）；PR3 前端切到服务时在队列里单独显示
+      // expired（入队 1 小时没人处理，决策记录 0029 第 6 节）在待确认里当作已拒绝，原因写在 outcome 里
       state: item.state === 'expired' ? 'rejected' : item.state,
       outcome: item.outcome,
       decidedAt: null,

@@ -56,9 +56,9 @@
     "build": "vp pack",
     "pack:check": "node scripts/check-pack.mjs",
     "e2e": "playwright test",
-    "e2e:update": "playwright test --update-snapshots=changed",
     "bench:gpu": "vp dev --config bench/gpu-heatmap/vite.config.ts",
-    "bench:gpu:build": "vp build --config bench/gpu-heatmap/vite.config.ts"
+    "bench:gpu:build": "vp build --config bench/gpu-heatmap/vite.config.ts",
+    "bench:candles": "node bench/candles/run.mjs"
   },
   "dependencies": {
     "@ixjb94/indicators": "^1.2.6",

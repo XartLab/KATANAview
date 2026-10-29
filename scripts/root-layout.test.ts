@@ -12,6 +12,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT_WHITELIST: Record<string, string> = {
   // 约定俗成该在根的文档与法律文件
   'README.md': '项目入口说明',
+  'README.zh-CN.md': '项目入口说明的简体中文版（#1419）',
   LICENSE: '许可证正文（AGPL-3.0）',
   NOTICE: '版权与归属声明',
   'CHANGELOG.md': '版本记录（changie 合成）',
@@ -30,6 +31,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   '.gitleaks.toml': '密钥扫描规则与测试假密钥放行',
   '.github': 'GitHub 工作流与模板',
   '.claude': 'Claude Code 项目技能',
+  '.agents': 'pstack 技能显式读的角色表（pstack-models.md）',
   // 工具配置
   '.dependency-cruiser.cjs': '依赖方向规则',
   '.dependency-cruiser-known-violations.json': '依赖方向的已知违规（只减不增）',

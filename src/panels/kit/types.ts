@@ -3,8 +3,9 @@ import type { Drawing } from '@katanaview/chart'
 import type { ComponentType, ReactNode } from 'react'
 import type { ReplaySave } from '../../connections/replay'
 import type { LinkGroup } from '../../ui/Led'
-import type { AlertCondition } from './alerts'
+import type { AlertCondition } from '@katanaview/alerts'
 import type { MarketScope, PanelKind } from '../catalog'
+import type { AccountChoice } from './position-accounts'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
 // 设置栏、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
@@ -25,14 +26,27 @@ type FieldBase = {
   /** 名称下面一行灰字：只写一句用户用得上的话（长的开发笔记放 tip，悬停才看得到）。 */
   hint?: string
   sync?: 'interval'
+  /** 只在面板品种的数据源声明了这项能力时出现（例：复权，#460）；没有就不在设置页里画它，存着的值也不生效（由面板自己按能力取）。 */
+  needs?: 'adjust'
   /** 全局设置：值存在个人偏好里（所有面板共用一个），不存进这个面板的配置；Agent 改不了。设置页照常画它。 */
   pref?: 'oneTap'
+  /** 这一项的值是写的人自己写的一份定义（分析工具的定义）：Agent 写了它，面板就算 Agent 做的，带「Agent · 未核对」（#712）。 */
+  authored?: true
+  /** 这一项现在不起作用时返回 true：设置页把它灰掉（值保留，Agent 照样能改）。例：磁吸范围只在磁吸选「弱」时生效。目前数字项与开关项认。 */
+  disabledWhen?: (settings: Readonly<Record<string, SettingValue>>) => boolean
   /** 这一项只在当前品种满足条件时显示（设置里的值照样存、Agent 照样能改）：priceLimit 是品种的交易规则设了涨跌幅（A 股），加密货币等没有。 */
   requires?: 'priceLimit'
 }
 export type FieldSpec =
   | (FieldBase & { type: 'bool'; default: boolean })
-  | (FieldBase & { type: 'number'; default: number; min?: number; max?: number; step?: number; unit?: string })
+  | (FieldBase & {
+      type: 'number'
+      default: number
+      min?: number
+      max?: number
+      step?: number
+      unit?: string
+    })
   | (FieldBase & {
       type: 'enum'
       default: string
@@ -40,8 +54,8 @@ export type FieldSpec =
       swatches?: Readonly<Record<string, string>>
       /** 选项之外还认哪些值（例：周期，options 只列预设，任意合法的「单位 + 数字」都行）；设置页的下拉会把当前值补进去。 */
       accepts?: (value: string) => boolean
-      /** 选项后面接上台账里没归档的账户（选项的 id 是账户 id）：例「持仓账户」。options 里列固定的前几项（如「自动」）。 */
-      accounts?: true
+      /** 选项后面接上台账里的账户（选项的 id 是账户 id）：例「持仓账户」。options 里列固定的前几项（如「自动」）。列哪些见 position-accounts.ts 的 AccountChoice。 */
+      accounts?: AccountChoice
     })
   | (FieldBase & {
       type: 'multi'
@@ -94,7 +108,15 @@ export type Layer = {
   collapsed?: boolean
   params?: LayerParams
   script?: string
-}
+} & AgentMark
+
+/**
+ * 由 Agent 做的东西（#712）：面板、图层、分析工具的定义带上是哪个 Agent、什么时候做或最后改的。
+ * 只由控制器在 Agent 的写入里填（Agent 自己交的值不认）；verified 只有人在界面上点「标为已核对」才变 true，Agent 再改就回到 false。
+ */
+export type AgentOrigin = { kind: 'agent'; agent: string; at: string }
+/** 人做的没有这两项；Agent 做的两项都有。 */
+export type AgentMark = { origin?: AgentOrigin; verified?: boolean }
 
 /** 存进工作区的面板配置：设置只存与默认值不同的项。 */
 export type PanelConfig = {
@@ -110,7 +132,13 @@ export type TemplateBook = { items: Record<string, TemplateSnapshot>; defaultNam
 export type TemplateLibrary = Record<string, TemplateBook>
 
 /** 联动组内除品种外还同步什么（OpenMarket Sync）；工作区级开关。 */
-export type SyncFlag = 'interval' | 'crosshair' | 'time' | 'drawings'
+export type SyncFlag = 'interval' | 'crosshair' | 'time'
+
+/**
+ * 画图同步（照 TradingView 绘图栏的 Sync drawings，#694）：off 是画图只属于这张图；layout 是同一布局（工作区）里同品种的图共用；
+ * global 是所有开了全局同步的布局里同品种的图共用。跟联动组无关（TradingView 也不看组）。
+ */
+export type DrawingSync = 'off' | 'layout' | 'global'
 
 export type PanelInstance = {
   id: string
@@ -123,7 +151,7 @@ export type PanelInstance = {
   dockWidth?: number
   /** 图上的绘图，按品种存（照 TradingView 布局里按品种存画图，#694）：换品种换成那个品种的，换回来还在。没画过没有这一项。 */
   drawings?: Record<string, readonly Drawing[]>
-}
+} & AgentMark
 
 /** UI 与 Agent 共用的唯一修改通道。 */
 export type PanelAction =
@@ -137,6 +165,11 @@ export type PanelAction =
    * 没进联动组的非图表面板没有对象，会失败。可见范围是视图状态，不存档。
    */
   | { type: 'showRange'; symbol: string; from: number; to: number; trip?: string }
+  /**
+   * 拿起一个绘图工具（tool 是绘图工具的 id，null 是放下），跟点绘图栏、按绘图快捷键一样（命令搜索 #697、window.katana 用）。
+   * 拿着的工具是视图状态，不存档：宿主经联动通道（link-bus 的 drawingTool）只递给这一个面板。面板认不认得这个工具由 spec.drawingTools 说。
+   */
+  | { type: 'drawingTool'; tool: string | null }
   | { type: 'column'; id: string; visible?: boolean; width?: number }
   | { type: 'moveColumn'; id: string; to: number }
   | { type: 'tool'; id: string; hidden: boolean }
@@ -149,7 +182,14 @@ export type PanelAction =
   /** 图层挪到第 to 位（从 0 数；超出夹到头 / 尾）：副图的先后就是图层的先后。 */
   | { type: 'moveLayer'; id: string; to: number }
   | { type: 'clearLayers' }
+  /** 指标模板（#699，存在个人偏好里）：save 把这张图上的指标存成 name，apply 用 name 换掉这张图的指标，delete 删掉 name。 */
+  | { type: 'indicatorTemplate'; op: 'save' | 'apply' | 'delete'; name: string }
   | { type: 'sync'; flag: SyncFlag; value: boolean }
+  /** 当前工作区的画图同步方式（开同步时把范围内同品种的图的画图合到一起）。 */
+  | { type: 'drawingSync'; mode: DrawingSync }
+  /** 撤销 / 重做这个面板的上一步（画图、指标、设置的改动；换品种、周期不进历史，#696）。 */
+  | { type: 'undo' }
+  | { type: 'redo' }
   /** 行情回放的会话（跟着工作区存，#251）：退出回放时存下，null 是清掉（继续了、跳回实时了、开了新的一段）。 */
   | { type: 'replaySession'; session: ReplaySave | null }
   /**
@@ -163,7 +203,8 @@ export type PanelAction =
   | { type: 'drawings'; symbol: string; drawings: readonly Drawing[] }
   | {
       type: 'template'
-      op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import'
+      /** link：只把这个面板记成在用 name（不改设置）；撤销删除模板时把原来引用它的面板接回去（#724）。 */
+      op: 'load' | 'save' | 'add' | 'delete' | 'rename' | 'default' | 'reset' | 'import' | 'link'
       name?: string
       newName?: string
       json?: string
@@ -181,6 +222,10 @@ export type PanelContext = {
   market: MarketScope
   /** 当前工作区的联动同步开关。 */
   sync: Record<SyncFlag, boolean>
+  /** 当前工作区的画图同步方式。 */
+  drawingSync: DrawingSync
+  /** 这个面板能不能撤销、重做（#696）。 */
+  history: { undo: boolean; redo: boolean }
   dispatch: (action: PanelAction) => ActionResult
   /** 打开设置栏（已经开着就切到那一页，不会关）：可指定一页（页签 id / 图层 id）。右键菜单、图例的双击这类「去改某一项」用它。 */
   openSettings: (target?: string) => void
@@ -302,6 +347,13 @@ export type PanelSpec = {
   layerCopy?: { show: string; remove: string }
   /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */
   indicatorLayers?: (ref: string) => boolean
+  /** 这类面板认得的绘图工具 id（面板动作 drawingTool 用它校验）；省略是没有绘图工具。 */
+  drawingTools?: (id: string) => boolean
+  /**
+   * 设置项现在改了也不生效时的原因（例：图表的柱从逐笔建时「复权」没用，#460）：设置页把这一项灰掉，名称下面写原因；能改是 null。
+   * 现在只有下拉（enum）会灰，别的类型用到再接。
+   */
+  fieldBlocked?: (key: string, ctx: PanelContext) => string | null
   /** 图层的参数表；返回字符串表示这个图层没有可调参数的原因。 */
   layerInputs?: (layer: Layer) => readonly LayerInput[] | string
   /**

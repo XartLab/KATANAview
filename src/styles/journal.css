@@ -196,10 +196,10 @@
   opacity: 0.4;
 }
 .kc-jr-cal-day.has-up {
-  background: var(--div-neg-100);
+  background: var(--div-pos-100);
 }
 .kc-jr-cal-day.has-down {
-  background: var(--div-pos-100);
+  background: var(--div-neg-100);
 }
 
 /* 高级统计 */

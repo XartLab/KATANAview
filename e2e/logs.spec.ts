@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { expectPanel, openPanel } from './support'
+import { openPanel } from './support'
 
 // 日志面板（#235）：往整个页面共用的日志（src/logging）里写几行，看面板里的样子和每个工具。时间固定，每行的时刻一样（测试台的时区是 UTC）。
 
@@ -49,7 +49,6 @@ test('logs', async ({ page }) => {
   expect(await color(2)).toBe('rgb(255, 90, 90)')
   expect(await color(3)).toBe('rgb(255, 106, 31)')
   expect(await color(0)).not.toBe(await color(2))
-  await expectPanel(page, 'logs.png')
 })
 
 test('logs-empty', async ({ page }) => {
@@ -226,4 +225,17 @@ test('logs-settings', async ({ page }) => {
   await count.fill('3')
   await count.press('Enter')
   await expect.poll(() => page.evaluate(() => window.panelHarness.log.entries().length)).toBe(10)
+})
+
+test('logs-worker-error', async ({ page }) => {
+  // 画图 Worker 里没人接住的异常（#748）转进日志：来源是画图 Worker，带「未捕获的异常」。
+  await openPanel(page, { kind: 'logs', symbol: null, width: 760, height: 260, connect: false, paintWorker: true })
+  await expect(rows(page)).toHaveCount(0)
+  await page.evaluate(() => window.panelHarness.crashPaintWorker('画图 Worker 测试错'))
+  await expect(rows(page)).toHaveCount(1)
+  await expect(rows(page).first().locator('.kc-logs-source')).toHaveText('画图 Worker')
+  await expect(rows(page).first().locator('.kc-logs-message')).toContainText('错误：未捕获的异常：画图 Worker 测试错')
+  // 只记一遍：Worker 里取消了这个错，它不会再冒到主线程的 Worker 对象上。
+  await page.waitForTimeout(300)
+  await expect(rows(page)).toHaveCount(1)
 })

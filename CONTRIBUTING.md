@@ -49,14 +49,15 @@ pnpm build
 pnpm test:e2e      # browser tests: the chart, and panel screenshots, if either changed
 ```
 
-CI also scans the whole git history for secrets with a pinned [gitleaks](https://github.com/gitleaks/gitleaks)
-(rules and the allowlist for fake test keys are in `.gitleaks.toml`). Run the same scan locally with
-`bash scripts/ci/gitleaks.sh`; it downloads the pinned release and checks its sha256 first.
+CI scans for secrets with a pinned [gitleaks](https://github.com/gitleaks/gitleaks) (rules and the allowlist for fake
+test keys are in `.gitleaks.toml`), in two passes. The merge gate scans only the commits a pull request (or a push to
+`main`) brings in, so a leak on someone else's unmerged branch never blocks your PR. A separate daily workflow scans every
+branch and tag and opens a `security` issue (without the secret values) if it finds anything. Run the full-history scan
+locally with `bash scripts/ci/gitleaks.sh`; it downloads the pinned release and checks its sha256 first. To scan only a
+range, set `GITLEAKS_LOG_OPTS`, for example `GITLEAKS_LOG_OPTS=origin/main..HEAD bash scripts/ci/gitleaks.sh`.
 
-Screenshot baselines are generated and compared inside the official Playwright image
-(`mcr.microsoft.com/playwright:v1.56.1-noble`), the same environment CI uses, because font rasterization differs between
-machines. After an intentional visual change, run the **Update screenshots** workflow, review
-every new baseline on the `ci/update-screenshots` branch, and merge it with your change.
+Browser tests do not compare screenshots. Anything drawn on a canvas is checked by reading its pixels, so a new
+drawing needs an assertion on the colours and positions it produces (see `docs/contributing/testing.md`).
 
 ## Code style
 
