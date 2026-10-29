@@ -95,6 +95,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         tableRef={table}
         onAdd={addSymbols}
         onMessage={(next, bad) => setSaid({ list: list.id, text: next, bad })}
+        filtered={filtered}
       />
     )
   }

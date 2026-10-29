@@ -1975,6 +1975,10 @@ msgstr "右标签"
 msgid "右端"
 msgstr "右端"
 
+#: src/panels/watchlist/watchlist-order.ts
+msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
+msgstr "合并行时不能手动排顺序：先在设置里把行模式换回普通"
+
 #: src/panels/chart/symbol-info.ts
 msgid "合约乘数"
 msgstr "合约乘数"
@@ -3301,6 +3305,10 @@ msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
 msgid "按事件"
 msgstr "按事件"
 
+#: src/panels/watchlist/watchlist-order.ts
+msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
+msgstr "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
+
 #: src/panels/kit/sound-events.ts
 msgid "按提醒自己的音高"
 msgstr "按提醒自己的音高"
@@ -3372,6 +3380,10 @@ msgstr "搜索：动作名或键，如 截图、Alt+R"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
 msgstr "搜索快捷键"
+
+#: src/panels/watchlist/watchlist-order.ts
+msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
+msgstr "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
 
 #: src/shell/QuickSearch.tsx
 msgid "搜索结果"

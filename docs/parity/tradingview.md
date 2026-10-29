@@ -919,7 +919,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Multiple watchlists | 多个自选列表、新建、复制、改名、清空 | 有 | 自选 › 列表菜单「新建列表」「管理列表」 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 2 | Sortable metric columns | 可排序的指标列（现价、涨跌、涨跌幅、成交量） | 有 | 自选表点列头排序 | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
-| 3 | Drag-and-drop sorting | 拖动排序 | 有 | 表格行能拖着换位置、进出分组（选了几行就一起拖）；点列头排序时组内按排序显示，拖动只改所在分组 | [#704] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
+| 3 | Drag-and-drop sorting | 拖动排序 | 有 | 表格行能拖着换位置、进出分组（选了几行就一起拖）；点列头排序时组内按排序显示，拖动只改所在分组；键盘 Alt+↑ / Alt+↓、行菜单「上移一行」「下移一行」也能排（按列排序、搜索筛选、合并行时不能排，写明怎么办） | [#704] | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 4 | Sections | 分组（分隔行，可改名、移动、删除） | 部分 | 列表名菜单、右键「添加分组」插分组标题行；标题行写组名、个数、组内平均涨跌，点它折叠，双击改名，右键删除（可留下品种或连品种删）；品种拖进拖出或右键「移到分组」；分组跟着列表存。标题行本身还不能拖着换位置 | #468 | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 5 | Columns and display options | 选列、显示 logo / 代码 / 名称、表格与标准行切换 | 有 | 有列与 logo 开关；设置「行样式」切表格 / 标准行（标准行无列头，只留品种、价格、涨跌） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |
 | 6 | Favorites | 收藏列表 | 有 | 列表选择器和管理列表窗里点星收藏，收藏的列表在切换时排在最前（kit/watchlists.ts favorite） | — | https://www.tradingview.com/support/solutions/43000745825-mastering-the-tradingview-watchlists/ |

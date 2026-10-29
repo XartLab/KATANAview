@@ -221,6 +221,15 @@ export const HOTKEYS = [
     scope: 'watchlist',
     keys: ['Shift+F10', 'ContextMenu'],
   },
+  // 手动排顺序（#704）：照 OpenMarket 自选的 Alt+Up / Alt+Down 与 WAI-ARIA APG 的 Rearrangeable Listbox（2026-10-26 读）。
+  { id: 'watchlist.moveUp', name: '所选上移一行', category: 'watchlist', scope: 'watchlist', keys: ['Alt+ArrowUp'] },
+  {
+    id: 'watchlist.moveDown',
+    name: '所选下移一行',
+    category: 'watchlist',
+    scope: 'watchlist',
+    keys: ['Alt+ArrowDown'],
+  },
 
   // 磁带（智能磁带、Bid/Ask Tape）
   { id: 'tape.clear', name: '清空成交', category: 'tape', scope: 'tape', keys: ['Mod+R'] },
