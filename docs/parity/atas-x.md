@@ -700,7 +700,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 14 | Buy Current Trades | 当前买成交（Self-cleaning，2.5s 例外；7.0.9 直方显示） | 有 | 主动买列：设「成交保留」后只算最近那么多秒，旧的按交易所时间自清（照 flowsurface 的 TradeStore 自清算法）；也可随时清空（热键 / 右键 / 工具条） | [#164] | [KB-cols]; [CL-709] |
 | 15 | Sell Current Sales | 当前卖成交（同上） | 有 | 主动卖列，同上 | [#164] | [KB-cols] |
 | 16 | Depth changes | 挂单增减（Pulling And Stacking / Stacking / Pulling，7.0.10） | 有 | 「挂单增减」列（默认隐藏）：每档从打开或清空起加了多少、撤了多少，三种模式（增减都算 / 只看加单 / 只看撤单）；整本不算，被成交吃掉的也算撤 | [#164] | [KB-cols]; [CL-7010] |
-| 17 | Combined Changes + Trades | 变化+成交合并（每价位盘口变化与成交并列，7.0.10） | 没有 | 没有 | [#737] | [CL-7010] |
+| 17 | Combined Changes + Trades | 变化+成交合并（每价位盘口变化与成交并列，7.0.10） | 有 | 「增减与成交」列（默认隐藏）：左边是挂单净增减（沿用挂单增减的三种模式，减少里扣掉同价位 1 秒内的成交，只算撤单），右边是这一价的成交量；Ctrl/Cmd+Shift+R 一起清空 | [#737] | [CL-7010] |
 | 18 | Notes | 笔记列 | 没有 | 没有 | [#879] | [KB-cols] |
 | 19 | Liquidity map | 流动性地图（最近挂单、价差、成交历史） | 没有 | DOM 里没有；热力图是单独面板 | [#879] | [KB-cols]; [ATAS-domupd] |
 | 20 | Order Flow | 订单流列（可交互缩放 + 新网格） | 没有 | DOM 里没有；图表有 Order Flow 图型 | [#879] | [KB-cols]; [CL-7010] |
@@ -750,7 +750,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 64 | Hotkey: Center All Smart DOM Windows | 热键：全部居中 | 有 | 热键 Shift+C，右键「全部回到中间」 | [#164] | [KB-hotkeys] |
 | 65 | Hotkey: Clear Current Trades | 热键：清当前成交 | 有 | 热键 Ctrl/Cmd+R 清空主动买卖与最新成交 | [#164] | [KB-hotkeys] |
 | 66 | Hotkey: Clear Bid/Ask Current Trades | 热键：清买卖成交 | 有 | 同 65：我们的「当前成交」就是主动买 / 主动卖两列，一个动作清 | [#164] | [KB-hotkeys] |
-| 67 | Hotkey: Clear Depth Changes | 热键：清挂单变化 | 有 | 热键 Ctrl/Cmd+Shift+R 清空挂单增减 | [#164] | [KB-hotkeys] |
+| 67 | Hotkey: Clear Depth Changes | 热键：清挂单变化 | 有 | 热键 Ctrl/Cmd+Shift+R 清空挂单增减与增减与成交 | [#164] | [KB-hotkeys] |
 | 68 | Hotkey: Reset Volume Profile | 热键：重置轮廓 | 有 | 热键 Alt+R（右键菜单也有）：清空主动买卖并丢掉恢复点，之后按 R 恢复不回来 | [#738] | [KB-hotkeys] |
 | 69 | Hotkey: Apply Auto Scale | 热键：自动档距（Ctrl/Cmd+A） | 有 | 热键 Ctrl/Cmd+A：价位合并回到自动 | [#164] | [KB-hotkeys] |
 | 70 | Hotkey: Change Scale / Large Scale Change | 热键：改档距（Ctrl；Shift+Ctrl） | 有 | Ctrl/Cmd+滚轮换一档，再按 Shift 一次换三档 | [#164] | [KB-hotkeys] |
