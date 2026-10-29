@@ -69,7 +69,9 @@ const exited = (process: ChildProcess) =>
     process.exitCode !== null ? resolve(process.exitCode) : process.once('exit', resolve),
   )
 
-describe('独立起的本机服务进程', () => {
+// 每条要起一到两个真的 node 进程（空闲机器上约 1.2 秒一个，机器忙时翻几倍），默认 5 秒不够；
+// 起进程已经是等「已启动」输出就走，没有干等，所以只放宽超时，不改断言（#1403）。
+describe('独立起的本机服务进程', { timeout: 60_000 }, () => {
   it('交接文件里的地址与 token 能过健康检查', async () => {
     const { port, handoff } = await startProcess()
     expect(handoff.url).toBe(`http://127.0.0.1:${port}`)

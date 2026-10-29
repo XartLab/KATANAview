@@ -42,7 +42,9 @@ const batch = (prs: number[]) =>
   })
 const runs = () => (existsSync(gateLog) ? readFileSync(gateLog, 'utf8').trim().split('\n') : [])
 
-describe('merge:batch', () => {
+// 每条要 git init 若干仓库并起 node 当假门禁（二分那条一共起 5 次），空闲机器上最慢的一条 3.4 秒，机器忙时超过默认 5 秒；
+// 都是同步起子进程，没有干等，只放宽超时，不改断言（#1403）。
+describe('merge:batch', { timeout: 60_000 }, () => {
   it('全绿：只跑一次门禁，全部可合，报出合出来的提交', () => {
     addPr(origin, 1, { 'p1.txt': '1\n' })
     addPr(origin, 2, { 'p2.txt': '2\n' })
