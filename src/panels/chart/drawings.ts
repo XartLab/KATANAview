@@ -2,70 +2,118 @@
 // 工具的分组、组内小节与顺序搬自 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT）src/data/drawing-toolbar.ts，
 // 取自 28b5ede（2026-10-22）；图标换成 lucide，名字用中文（工具 id 沿用 OpenTrader 的，已有的保持原 id）。
 import {
-  Activity,
+  Anchor,
+  ArrowBigDown,
+  ArrowBigLeft,
+  ArrowBigRight,
+  ArrowBigUp,
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
   AudioWaveform,
   Brush,
   CalendarRange,
+  ChartBarStacked,
   ChartCandlestick,
+  ChartLine,
   ChartNoAxesGantt,
+  ChartScatter,
+  ChartSpline,
   Circle,
-  CircleDashed,
   CircleDot,
   Clock,
-  Compass,
   Crosshair,
+  Diamond,
+  Dot,
+  Ellipse,
   Fan,
   Flag,
-  GitBranch,
   Ghost,
-  GitFork,
   Grid3x3,
   Highlighter,
   Hourglass,
   Image as ImageIcon,
   Info,
   LayoutGrid,
+  LineSquiggle,
   Minus,
   MessageCircle,
   MessageSquare,
   MousePointer2,
-  MoveHorizontal,
+  Move,
   MoveUpRight,
-  Orbit,
+  MoveVertical,
+  NotepadText,
   PieChart,
   Pentagon,
   Pin,
   Plus,
   Radar,
+  Rainbow,
+  RectangleEllipsis,
+  RectangleHorizontal,
+  RectangleVertical,
   Route,
-  Rows3,
   Ruler,
   SeparatorVertical,
-  Smile,
   Shapes,
   Shell,
   Signpost,
   Slash,
+  Smile,
+  Spline,
   Square,
+  SquareSquare,
+  Sticker,
   StickyNote,
   StretchHorizontal,
   Table,
   Tag,
+  Target,
   Timer,
   Triangle,
   TrendingUp,
   Type,
   Waves,
-  Waypoints,
   type LucideIcon,
   ZoomIn,
 } from 'lucide-react'
 import { findOverlaySpec, type DrawingKind } from '@katanaview/chart'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
+import { AbcdPattern } from './tool-icons/AbcdPattern'
+import { AnchoredVolumeProfile } from './tool-icons/AnchoredVolumeProfile'
+import { Arc } from './tool-icons/Arc'
+import { ArrowMarker } from './tool-icons/ArrowMarker'
+import { CyclicLines } from './tool-icons/CyclicLines'
+import { CypherPattern } from './tool-icons/CypherPattern'
+import { DisjointChannel } from './tool-icons/DisjointChannel'
+import { ElliottCorrection } from './tool-icons/ElliottCorrection'
+import { ElliottDoubleCombo } from './tool-icons/ElliottDoubleCombo'
+import { ElliottTriangle } from './tool-icons/ElliottTriangle'
+import { ElliottTripleCombo } from './tool-icons/ElliottTripleCombo'
+import { FibChannel } from './tool-icons/FibChannel'
+import { FibExtension } from './tool-icons/FibExtension'
+import { FibRetracement } from './tool-icons/FibRetracement'
+import { GannFan } from './tool-icons/GannFan'
+import { GannSquare } from './tool-icons/GannSquare'
+import { HeadAndShoulders } from './tool-icons/HeadAndShoulders'
+import { InsidePitchfork } from './tool-icons/InsidePitchfork'
+import { ModifiedSchiffPitchfork } from './tool-icons/ModifiedSchiffPitchfork'
+import { ParallelChannel } from './tool-icons/ParallelChannel'
+import { Pitchfan } from './tool-icons/Pitchfan'
+import { Pitchfork } from './tool-icons/Pitchfork'
+import { PositionForecast } from './tool-icons/PositionForecast'
+import { PriceMarkLeft } from './tool-icons/PriceMarkLeft'
+import { PriceMarkRight } from './tool-icons/PriceMarkRight'
+import { Ray } from './tool-icons/Ray'
+import { RegressionTrend } from './tool-icons/RegressionTrend'
+import { RotatedRectangle } from './tool-icons/RotatedRectangle'
+import { SchiffPitchfork } from './tool-icons/SchiffPitchfork'
+import { ThreeDrives } from './tool-icons/ThreeDrives'
+import { TrendAngle } from './tool-icons/TrendAngle'
+import { TrianglePattern } from './tool-icons/TrianglePattern'
+import { XabcdPattern } from './tool-icons/XabcdPattern'
 
 // 绘图工具：清单用 ATAS 的绘图对象（atas.md §2.3），分组按 OpenMarket 左轨的组、组内小节与顺序照 TradingView（经 OpenTrader 的清单）；
 // OpenMarket 多出来的工具（区间轮廓与 TPO 等）还画不了，留在原处。
@@ -82,7 +130,8 @@ export type DrawingTool = {
   /** 快捷键表里的动作（有快捷键的工具才有），提示框按它现读键。 */
   action?: HotkeyId
   section?: string
-  icon?: LucideIcon
+  /** 每个工具一个自己的图标（#721），不许跟别的工具共用；必填，新加的工具缺了图标类型检查就报错。 */
+  icon: LucideIcon
 }
 
 /** 有快捷键的工具：键每次现读（用户可以在设置 › 快捷键里改，#239），不在载入时抄一份。 */
@@ -91,7 +140,7 @@ const keyed = (
   name: string,
   kind: DrawingKind | undefined,
   action: HotkeyId,
-  icon?: LucideIcon,
+  icon: LucideIcon,
 ): DrawingTool => ({
   id,
   name,
@@ -111,98 +160,96 @@ const section = (title: string, rows: readonly (Row | DrawingTool)[]): DrawingTo
     const [id, name, kind, icon] = row as Row
     return { id, name, kind, icon, section: title }
   })
-export type DrawingGroup = { id: string; name: string; icon: LucideIcon; tools: readonly DrawingTool[] }
+export type DrawingGroup = { id: string; name: string; tools: readonly DrawingTool[] }
 
 export const CURSOR_GROUP: DrawingGroup = {
   id: 'cursor',
   name: '光标',
-  icon: Crosshair,
   tools: [
-    { id: 'crosshair', name: '十字线' },
-    { id: 'dot', name: '圆点' },
-    { id: 'arrow', name: '箭头' },
+    { id: 'crosshair', name: '十字线', icon: Crosshair },
+    { id: 'dot', name: '圆点', icon: Dot },
+    { id: 'arrow', name: '箭头', icon: MousePointer2 },
   ],
 }
 
+// 图标（#721）：每个工具一个，不跟别的工具共用（drawings.test.ts 查）。lucide 里有意思对得上的直接用，对不上的自己画在
+// tool-icons/（照 TradingView、OpenMarket 每个工具一个图标的做法，图形自己画，不取它们的图标文件）。
 export const DRAWING_GROUPS: readonly DrawingGroup[] = [
   {
     id: 'lines',
     name: '线条 · 通道',
-    icon: TrendingUp,
     tools: [
       ...section('线条', [
         ['trend-line', '趋势线', 'trend-line', TrendingUp],
-        ['ray', '射线', 'ray', MoveUpRight],
+        ['ray', '射线', 'ray', Ray],
         ['info-line', '信息线', 'info-line', Info],
         ['extended-line', '延长线', 'extended-line', Slash],
-        ['trend-angle', '趋势角', 'trend-angle', Compass],
+        ['trend-angle', '趋势角', 'trend-angle', TrendAngle],
         keyed('horizontal-line', '水平线', 'horizontal-line', 'chart.draw.horizontal-line', Minus),
         keyed('horizontal-ray', '水平射线', 'horizontal-ray', 'chart.draw.horizontal-ray', ArrowRight),
         ['vertical-line', '垂直线', 'vertical-line', SeparatorVertical],
         keyed('cross-line', '十字线', 'cross-line', 'chart.draw.cross-line', Plus),
       ]),
       ...section('通道', [
-        ['channel', '通道', 'parallel-channel', Rows3],
-        ['regression-trend', '回归趋势', 'regression-trend', Activity],
+        ['channel', '通道', 'parallel-channel', ParallelChannel],
+        ['regression-trend', '回归趋势', 'regression-trend', RegressionTrend],
         ['flat-top-bottom', '平顶 / 平底', 'flat-top-bottom', StretchHorizontal],
-        ['disjoint-channel', '不相交通道', 'disjoint-channel', Waypoints],
+        ['disjoint-channel', '不相交通道', 'disjoint-channel', DisjointChannel],
       ]),
       ...section('干草叉', [
-        ['pitchfork', '干草叉', 'pitchfork', GitFork],
-        ['schiff-pitchfork', 'Schiff 干草叉', 'schiff-pitchfork', GitFork],
-        ['modified-schiff-pitchfork', '修正 Schiff 干草叉', 'modified-schiff-pitchfork', GitFork],
-        ['inside-pitchfork', '内部干草叉', 'inside-pitchfork', GitFork],
+        ['pitchfork', '干草叉', 'pitchfork', Pitchfork],
+        ['schiff-pitchfork', 'Schiff 干草叉', 'schiff-pitchfork', SchiffPitchfork],
+        ['modified-schiff-pitchfork', '修正 Schiff 干草叉', 'modified-schiff-pitchfork', ModifiedSchiffPitchfork],
+        ['inside-pitchfork', '内部干草叉', 'inside-pitchfork', InsidePitchfork],
       ]),
     ],
   },
   {
     id: 'fib',
     name: '斐波那契',
-    icon: ChartNoAxesGantt,
     tools: [
       ...section('斐波那契', [
-        keyed('fib-retracement', '斐波那契回撤', 'fib-retracement', 'chart.draw.fib-retracement', ChartNoAxesGantt),
-        ['fib-extension', '斐波那契扩展', 'trend-based-fib-extension', ChartNoAxesGantt],
-        ['fib-channel', '斐波那契通道', 'fib-channel', Rows3],
+        keyed('fib-retracement', '斐波那契回撤', 'fib-retracement', 'chart.draw.fib-retracement', FibRetracement),
+        ['fib-extension', '斐波那契扩展', 'trend-based-fib-extension', FibExtension],
+        ['fib-channel', '斐波那契通道', 'fib-channel', FibChannel],
         ['fib-time-zone', '斐波那契时间周期', 'fib-time-zone', Clock],
         ['fib-fan', '斐波那契扇形', 'fib-speed-resistance-fan', Fan],
         ['trend-based-fib-time', '趋势斐波那契时间', 'trend-based-fib-time', Hourglass],
-        ['fib-circles', '斐波那契圆', 'fib-circles', CircleDashed],
+        ['fib-circles', '斐波那契圆', 'fib-circles', Target],
         ['fib-spiral', '斐波那契螺旋', 'fib-spiral', Shell],
-        ['fib-speed-resistance-arcs', '斐波那契速度阻力弧', 'fib-speed-resistance-arcs', Orbit],
+        ['fib-speed-resistance-arcs', '斐波那契速度阻力弧', 'fib-speed-resistance-arcs', Rainbow],
         ['fib-wedge', '斐波那契楔形', 'fib-wedge', Radar],
-        ['pitchfan', '干草叉扇形', 'pitchfan', Fan],
+        ['pitchfan', '干草叉扇形', 'pitchfan', Pitchfan],
       ]),
       ...section('江恩', [
         ['gann-box', '江恩箱', 'gann-box', Grid3x3],
         ['gann-square-fixed', '固定江恩方格', 'gann-square-fixed', LayoutGrid],
-        ['gann-square', '江恩方格', 'gann-square', LayoutGrid],
-        ['gann-fan', '江恩扇形', 'gann-fan', Fan],
+        ['gann-square', '江恩方格', 'gann-square', GannSquare],
+        ['gann-fan', '江恩扇形', 'gann-fan', GannFan],
       ]),
     ],
   },
   {
     id: 'patterns',
     name: '形态 · 艾略特',
-    icon: Waves,
     tools: [
       ...section('图表形态', [
-        ['xabcd-pattern', 'XABCD 形态', 'xabcd-pattern', GitBranch],
-        ['cypher-pattern', 'Cypher 形态', 'cypher-pattern', GitBranch],
-        ['head-and-shoulders', '头肩形态', 'head-and-shoulders', Waves],
-        ['abcd-pattern', 'ABCD 形态', 'abcd-pattern', GitBranch],
-        ['triangle-pattern', '三角形态', 'triangle-pattern', Triangle],
-        ['three-drives-pattern', '三驱动形态', 'three-drives-pattern', Waves],
+        ['xabcd-pattern', 'XABCD 形态', 'xabcd-pattern', XabcdPattern],
+        ['cypher-pattern', 'Cypher 形态', 'cypher-pattern', CypherPattern],
+        ['head-and-shoulders', '头肩形态', 'head-and-shoulders', HeadAndShoulders],
+        ['abcd-pattern', 'ABCD 形态', 'abcd-pattern', AbcdPattern],
+        ['triangle-pattern', '三角形态', 'triangle-pattern', TrianglePattern],
+        ['three-drives-pattern', '三驱动形态', 'three-drives-pattern', ThreeDrives],
       ]),
       ...section('艾略特波浪', [
         ['elliott-wave', '艾略特波浪', 'elliott-impulse', Waves],
-        ['elliott-correction', '艾略特修正浪', 'elliott-correction', Waves],
-        ['elliott-triangle', '艾略特三角浪', 'elliott-triangle', Waves],
-        ['elliott-double-combo', '艾略特双重组合浪', 'elliott-double-combo', Waves],
-        ['elliott-triple-combo', '艾略特三重组合浪', 'elliott-triple-combo', Waves],
+        ['elliott-correction', '艾略特修正浪', 'elliott-correction', ElliottCorrection],
+        ['elliott-triangle', '艾略特三角浪', 'elliott-triangle', ElliottTriangle],
+        ['elliott-double-combo', '艾略特双重组合浪', 'elliott-double-combo', ElliottDoubleCombo],
+        ['elliott-triple-combo', '艾略特三重组合浪', 'elliott-triple-combo', ElliottTripleCombo],
       ]),
       ...section('周期', [
-        ['cyclic-lines', '循环线', 'cyclic-lines', SeparatorVertical],
+        ['cyclic-lines', '循环线', 'cyclic-lines', CyclicLines],
         ['time-cycles', '时间周期', 'time-cycles', Timer],
         ['sine-line', '正弦线', 'sine-line', AudioWaveform],
       ]),
@@ -211,91 +258,86 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
   {
     id: 'forecast',
     name: '预测 · 成交量 · 区间',
-    icon: ArrowUpRight,
     tools: [
       ...section('预测', [
         ['long-position', '多头仓位', 'long-position', ArrowUpRight],
         ['short-position', '空头仓位', 'short-position', ArrowDownRight],
-        ['position-forecast', '仓位预测', 'position-forecast', ArrowUpRight],
+        ['position-forecast', '仓位预测', 'position-forecast', PositionForecast],
         ['bar-pattern', 'K 线形态', 'bar-pattern', ChartCandlestick],
         ['ghost-feed', 'Ghost feed', 'ghost-feed', Ghost],
         ['sector', '扇区', 'sector', PieChart],
       ]),
       ...section('成交量', [
-        keyed('anchored-vwap', '锚定 VWAP', 'anchored-vwap', 'chart.draw.anchored-vwap', Activity),
+        keyed('anchored-vwap', '锚定 VWAP', 'anchored-vwap', 'chart.draw.anchored-vwap', Anchor),
         ['fixed-range-volume-profile', '固定范围成交量分布', 'fixed-range-volume-profile', ChartNoAxesGantt],
-        ['anchored-volume-profile', '锚定成交量分布', 'anchored-volume-profile', ChartNoAxesGantt],
-        { id: 'market-profile', name: '区间轮廓与 TPO' },
-        { id: 'dynamic-poc', name: '动态 POC' },
-        { id: 'cvd-correlation', name: 'CVD 相关性' },
-        { id: 'zigzag-tpo', name: 'ZigZag TPO 与轮廓' },
+        ['anchored-volume-profile', '锚定成交量分布', 'anchored-volume-profile', AnchoredVolumeProfile],
+        { id: 'market-profile', name: '区间轮廓与 TPO', icon: ChartBarStacked },
+        { id: 'dynamic-poc', name: '动态 POC', icon: ChartSpline },
+        { id: 'cvd-correlation', name: 'CVD 相关性', icon: ChartScatter },
+        { id: 'zigzag-tpo', name: 'ZigZag TPO 与轮廓', icon: ChartLine },
       ]),
     ],
   },
   {
     id: 'shapes',
     name: '形状',
-    icon: Shapes,
     tools: [
       ...section('画笔', [
         ['brush', '画笔', 'brush', Brush],
         ['highlighter', '荧光笔', 'highlighter', Highlighter],
       ]),
       ...section('箭头', [
-        ['arrow-marker', '箭头标记', 'arrow-marker', MoveUpRight],
+        ['arrow-marker', '箭头标记', 'arrow-marker', ArrowMarker],
         ['arrow-line', '箭头', 'arrow', MoveUpRight],
       ]),
       ...section('形状', [
         keyed('rectangle', '矩形', 'rectangle', 'chart.draw.rectangle', Square),
-        ['rotated-rectangle', '旋转矩形', 'rotated-rectangle', Square],
+        ['rotated-rectangle', '旋转矩形', 'rotated-rectangle', RotatedRectangle],
         ['path', '路径', 'path', Route],
         ['circle', '圆', 'circle', Circle],
-        ['ellipse', '椭圆', 'ellipse', Circle],
+        ['ellipse', '椭圆', 'ellipse', Ellipse],
         ['polyline', '折线', 'polyline', Pentagon],
         ['triangle', '三角形', 'triangle', Triangle],
-        ['arc', '弧', 'arc', Orbit],
-        ['curve', '曲线', 'curve', Waypoints],
-        ['double-curve', '双曲线', 'double-curve', Waypoints],
+        ['arc', '弧', 'arc', Arc],
+        ['curve', '曲线', 'curve', Spline],
+        ['double-curve', '双曲线', 'double-curve', LineSquiggle],
       ]),
     ],
   },
   {
     id: 'markers',
     name: '标记',
-    icon: CircleDot,
     tools: [
-      { id: 'marker-dot', name: '圆点标记', kind: 'marker-dot' },
-      { id: 'marker-diamond', name: '菱形标记', kind: 'marker-diamond' },
-      { id: 'marker-square', name: '方块标记', kind: 'marker-square' },
-      { id: 'marker-arrow-up', name: '上箭头标记', kind: 'arrow-mark-up' },
-      { id: 'marker-arrow-down', name: '下箭头标记', kind: 'arrow-mark-down' },
-      { id: 'marker-arrow-left', name: '左箭头标记', kind: 'arrow-mark-left' },
-      { id: 'marker-arrow-right', name: '右箭头标记', kind: 'arrow-mark-right' },
+      { id: 'marker-dot', name: '圆点标记', kind: 'marker-dot', icon: CircleDot },
+      { id: 'marker-diamond', name: '菱形标记', kind: 'marker-diamond', icon: Diamond },
+      { id: 'marker-square', name: '方块标记', kind: 'marker-square', icon: SquareSquare },
+      { id: 'marker-arrow-up', name: '上箭头标记', kind: 'arrow-mark-up', icon: ArrowBigUp },
+      { id: 'marker-arrow-down', name: '下箭头标记', kind: 'arrow-mark-down', icon: ArrowBigDown },
+      { id: 'marker-arrow-left', name: '左箭头标记', kind: 'arrow-mark-left', icon: ArrowBigLeft },
+      { id: 'marker-arrow-right', name: '右箭头标记', kind: 'arrow-mark-right', icon: ArrowBigRight },
     ],
   },
   {
     id: 'labels',
     name: '标签 · 高亮',
-    icon: Tag,
     tools: [
-      { id: 'marker-label', name: '标签', kind: 'marker-label' },
-      { id: 'marker-price-right', name: '右侧价格签', kind: 'marker-price-right' },
-      { id: 'marker-price-left', name: '左侧价格签', kind: 'marker-price-left' },
+      { id: 'marker-label', name: '标签', kind: 'marker-label', icon: RectangleEllipsis },
+      { id: 'marker-price-right', name: '右侧价格签', kind: 'marker-price-right', icon: PriceMarkRight },
+      { id: 'marker-price-left', name: '左侧价格签', kind: 'marker-price-left', icon: PriceMarkLeft },
       { id: 'price-label', name: '价格标签', kind: 'price-label', icon: Tag },
       { id: 'flag-mark', name: '旗帜标记', kind: 'flag-mark', icon: Flag },
-      { id: 'highlight-y', name: '价格带高亮', kind: 'highlight-y' },
-      { id: 'highlight-x', name: '时间带高亮', kind: 'highlight-x' },
+      { id: 'highlight-y', name: '价格带高亮', kind: 'highlight-y', icon: RectangleHorizontal },
+      { id: 'highlight-x', name: '时间带高亮', kind: 'highlight-x', icon: RectangleVertical },
     ],
   },
   {
     id: 'text',
     name: '文本',
-    icon: Type,
     tools: [
       ...section('文字与便签', [
         ['text', '文本', 'text', Type],
         ['note', '便签', 'note', StickyNote],
-        ['price-note', '价格便签', 'price-note', Tag],
+        ['price-note', '价格便签', 'price-note', NotepadText],
         ['pin', '图钉', 'pin', Pin],
         ['table', '表格', 'table', Table],
         ['callout', '标注气泡', 'callout', MessageSquare],
@@ -309,11 +351,10 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
   {
     id: 'glyphs',
     name: '图标与表情',
-    icon: Smile,
     tools: [
-      { id: 'icon', name: '图标', kind: 'font-icon' },
-      { id: 'emoji', name: '表情', kind: 'font-icon' },
-      { id: 'sticker', name: '贴图', kind: 'font-icon' },
+      { id: 'icon', name: '图标', kind: 'font-icon', icon: Shapes },
+      { id: 'emoji', name: '表情', kind: 'font-icon', icon: Smile },
+      { id: 'sticker', name: '贴图', kind: 'font-icon', icon: Sticker },
     ],
   },
 ]
@@ -321,12 +362,11 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
 export const MEASURE_GROUP: DrawingGroup = {
   id: 'measure',
   name: '测量',
-  icon: Ruler,
   tools: [
-    { id: 'ruler', name: '标尺' },
-    { id: 'price-range', name: '价格范围', kind: 'price-range', icon: MoveHorizontal },
+    { id: 'ruler', name: '标尺', icon: Ruler },
+    { id: 'price-range', name: '价格范围', kind: 'price-range', icon: MoveVertical },
     { id: 'date-range', name: '日期范围', kind: 'date-range', icon: CalendarRange },
-    { id: 'measure', name: '测量', kind: 'date-and-price-range' },
+    { id: 'measure', name: '测量', kind: 'date-and-price-range', icon: Move },
     // 框选放大（#687，照 TradingView 绘图栏的 Zoom In）：不是绘图，拿着它时图表盖一层 ZoomBox。
     { id: 'zoom-in', name: '框选放大', icon: ZoomIn },
   ],
@@ -350,14 +390,9 @@ export function visibleTools(
   })
 }
 
-export const toolIcon = (toolId: string): LucideIcon => {
-  if (toolId === 'arrow') return MousePointer2
-  for (const group of [...DRAWING_GROUPS, MEASURE_GROUP, CURSOR_GROUP]) {
-    const tool = group.tools.find((item) => item.id === toolId)
-    if (tool) return tool.icon ?? group.icon
-  }
-  return TrendingUp
-}
+/** 工具的图标；不认识的 id（例如设置里存着已经删掉的光标）画十字线。 */
+export const toolIcon = (toolId: string): LucideIcon =>
+  [...CURSOR_GROUP.tools, ...ALL_DRAWING_TOOLS].find((tool) => tool.id === toolId)?.icon ?? Crosshair
 
 /** 要先挑字形才能画的工具（选字形的面板先打开哪一页）。 */
 export const GLYPH_TOOLS: Readonly<Record<string, 'emoji' | 'sticker' | 'icon'>> = {
