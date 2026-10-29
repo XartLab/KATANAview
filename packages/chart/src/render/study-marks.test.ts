@@ -4,7 +4,7 @@ import { PriceScale } from '../model/price-scale'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial } from '../model/types'
 import type { Frame } from './frame'
-import { barPaint, cellsByBar, drawMarks, edgeLabels } from './study-marks'
+import { barPaint, cellsByBar, drawMarks, drawRects, edgeLabels } from './study-marks'
 
 type Call = { op: string; args: number[]; fill?: unknown; stroke?: unknown; font?: unknown; align?: unknown }
 /** 记录型画布：量字宽按字号的 0.6 倍一个字。 */
@@ -147,6 +147,80 @@ describe('主图标注（指标的 marks）', () => {
       4,
     ])
     expect(lines[1].args[0] + lines[1].args[2]).toBe(400)
+  })
+
+  it('水平线上的字：写在线上方、用线的颜色，贴着起点左对齐或贴着终点右对齐', () => {
+    const { ctx, calls } = recorder()
+    const f = frame()
+    drawMarks(
+      ctx,
+      f,
+      [
+        {
+          lines: [
+            { from: 1, to: 2, price: 102, color: 'orange', width: 1, text: 'P (102)' },
+            { from: 1, to: 2, price: 98, color: 'blue', width: 1, text: 'S1', textSide: 'right' },
+          ],
+        },
+      ],
+      extent,
+    )
+    const [p, s1] = calls.filter((call) => call.op === 'fillText')
+    expect([p.args[0], p.args[1], p.align, p.fill]).toEqual([
+      'P (102)',
+      Math.round(f.time.xOf(1)) + 2,
+      'left',
+      'orange',
+    ])
+    expect(p.args[2]).toBeLessThan(f.price.yOf(102))
+    expect([s1.args[0], s1.args[1], s1.align, s1.fill]).toEqual(['S1', Math.round(f.time.xOf(2)) - 2, 'right', 'blue'])
+  })
+
+  it('below 的区间框：drawRects 画在 K 线下面，drawMarks 不再画；上下边按价格轴', () => {
+    const { ctx, calls } = recorder()
+    const f = frame()
+    const marks = [
+      {
+        rects: [
+          { from: 1, to: 2, bottom: 98, top: 102, fill: 'green', below: true },
+          { from: 2, to: null, bottom: 100, top: 104, fill: 'red', below: true },
+        ],
+      },
+    ]
+    drawRects(ctx, f, marks, extent)
+    const [a, b] = calls.filter((call) => call.op === 'fillRect')
+    const half = f.time.barSpacing / 2
+    const x1 = Math.round(f.time.xOf(1) - half)
+    const x2 = Math.round(f.time.xOf(2) + half)
+    const top = Math.round(f.price.yOf(102))
+    expect(a.args).toEqual([x1, top, x2 - x1, Math.round(f.price.yOf(98)) - top])
+    expect([a.fill, b.fill]).toEqual(['green', 'red'])
+    expect(b.args[0] + b.args[2]).toBe(400)
+    const again = recorder()
+    drawMarks(again.ctx, f, marks, extent)
+    expect(again.calls.filter((call) => call.op === 'fillRect')).toEqual([])
+  })
+
+  it('线段：两端各自按价格轴换算后连直线，对数轴上也是直的', () => {
+    const { ctx, calls } = recorder()
+    const f = frame({ priceScale: { mode: 'log' } })
+    f.price.autoFit(90, 410, 100)
+    drawMarks(
+      ctx,
+      f,
+      [{ segments: [{ from: { index: 0, price: 100 }, to: { index: 2, price: 400 }, color: 'blue', width: 2 }] }],
+      extent,
+    )
+    const path = calls.filter((call) => ['moveTo', 'lineTo', 'stroke'].includes(call.op))
+    const y = (price: number) => f.price.yOf(price)
+    expect(path.map((call) => [call.op, ...call.args])).toEqual([
+      ['moveTo', f.time.xOf(0), y(100)],
+      ['lineTo', f.time.xOf(2), y(400)],
+      ['stroke'],
+    ])
+    // 屏幕上的直线：100 到 400 这一段画面上的中点是 200（对数轴上等比的中点），不是按价格插值的 250
+    expect((y(100) + y(400)) / 2).toBeCloseTo(y(200), 6)
+    expect(Math.abs((y(100) + y(400)) / 2 - y(250))).toBeGreaterThan(5)
   })
 
   it('点：在那根的中线、价格处再挪几个像素；K 线涂色后挂的盖前面的', () => {

@@ -4,6 +4,7 @@ import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 import { FIXED_TIME } from './support'
 import { findClippedText, hoverHasFullText, injectTextSpacing } from './text-spacing'
+import { openApp } from './enter-app'
 
 // 文字间距（#572，来自 #470 的 P-10，WCAG 1.4.12）：加大行高、字距、词距后，被省略号或行数截掉的文字要有全文途径（悬停提示）。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1440, height: 900 } })
@@ -27,7 +28,7 @@ async function openWorkspace(page: Page) {
     })
   }, lane.endpoint)
   await page.clock.setFixedTime(FIXED_TIME)
-  await page.goto('/')
+  await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
   await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
   // 默认工作区（账户首屏，#492）里自选是图表后面的页签，不在首屏：这里等账户和运行中心画上。

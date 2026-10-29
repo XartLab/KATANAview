@@ -24,6 +24,7 @@ import type { TargetAction, TargetPortfolio } from './targets'
 import type { Watchlist, WatchlistAction } from './watchlists'
 import type { Screen, ScreenAction } from './screens'
 import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
+import type { MyTool, MyToolAction } from '../../analysis/tools'
 
 // 面板向宿主（工作区）要的东西只有这些：读跨工作区的个人偏好、切换指标收藏、改自选列表与告警；告警面板还要看见并开关
 // 各磁带面板的提醒；同组的图之间同步十字线与可见时间范围走 link 这条短暂通道。面板实例本身的修改仍只走 ctx.dispatch，
@@ -84,6 +85,8 @@ export type Prefs = {
   replayTemplates: ReplayTemplate[]
   /** 我的脚本（#182）：存下的指标脚本，从指标库的「我的脚本」里加到图上。 */
   scripts: SavedScript[]
+  /** 我的工具（#445）：从内置分析工具复制出来、改了参数的那些；分析组件的工具条上选。 */
+  myTools: MyTool[]
   /** 品种的私人笔记（#703）：品种（代码@交易所）→ 纯文本；改动走 setSymbolNote。 */
   symbolNotes: SymbolNotes
   /** 指标模板（#699）：存下的一组指标与参数，图表顶栏「指标模板」里套用到别的图；改动走 panelAction 的 indicatorTemplate。 */
@@ -113,6 +116,8 @@ export type PanelHost = {
   removeReplayTemplate: (name: string) => void
   /** 我的脚本的唯一修改入口：存（同一份脚本不重复存）、改名、删；存的结果 id 是那份脚本。 */
   scriptLibraryAction: (action: ScriptLibraryAction) => ActionResult
+  /** 我的工具的唯一修改入口：复制、改名、改参数、删；复制的结果 id 是新工具。 */
+  myToolAction: (action: MyToolAction) => ActionResult
   /** 筛选方案的唯一修改入口：另存为、保存、改名、复制、删；另存为与复制的结果 id 是新的那份。 */
   screenAction: (action: ScreenAction) => ActionResult
   /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */

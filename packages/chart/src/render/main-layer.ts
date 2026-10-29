@@ -6,7 +6,7 @@ import { hasLine, lastColor, panesOf, scoped, tickCandidates, visibleExtent, typ
 import { labelBand, paintValueLabels, placeSecondaryLabels, placeValueLabels } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
 import { drawSeries, drawVolume } from './series'
-import { drawMarks, edgeLabels } from './study-marks'
+import { drawMarks, drawRects, edgeLabels } from './study-marks'
 import { drawProfiles } from './study-profiles'
 import { drawStudy, drawStudyBackground } from './study-plots'
 import { drawWatermark } from './watermark'
@@ -55,6 +55,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     drawPrimitives(ctx, frame, pane, 'bottom')
     for (const study of pane.studies) if (study.visible) drawStudyBackground(ctx, view, study.output)
     if (pane.main) drawProfiles(ctx, view, marks, extent)
+    if (pane.main) drawRects(ctx, view, marks, extent)
     if (pane.main) {
       if (options.volume.visible && options.seriesType !== 'volumeBars') drawVolume(ctx, view, extent)
       drawSeries(ctx, view, extent, marks)

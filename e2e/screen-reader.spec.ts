@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { openPanel } from './support'
+import { openApp } from './enter-app'
 
 // 读屏会读错或被刷屏的几处（#472，来自 #470 的审计）。断言浏览器算出来的无障碍结构：有没有内容在变的实时区域、
 // 控件的名字与状态、选项里有没有套可交互元素、数值的读法；不看颜色，不拍截图。
@@ -71,7 +72,7 @@ test.describe('完整界面', () => {
   test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/')
+    await openApp(page)
     await expect(page).toHaveURL(/#\/w\//)
   })
 

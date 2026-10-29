@@ -32,7 +32,9 @@ describe('给 Agent 看的分析工具说明', () => {
     expect(guide).toContain('cite?（值；写 true：数旁带来源角标')
   })
 
+  // 预算随目录长：#443 的盘面视图（分组列表、药丸、分段条、进度条、居中条列表、分布柱、时间流、序列图、热图、瀑布）
+  // 与 #1033 的 Plot、transform、输入控件、#1069 的来源角标合到一起，实测 10820 字，放到 11500。
   it('够短：每个新对话都附一次', () => {
-    expect(guide.length).toBeLessThan(8000)
+    expect(guide.length).toBeLessThan(11500)
   })
 })

@@ -109,9 +109,10 @@
 | `movePane(id, delta)` | 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾什么也不做。副图的顺序就是 `setStudies` 里副图指标的先后，宿主存下 `PaneChange` 的 `move` 后下次 `setStudies` 照这个顺序给。 |
 | `STUDIES` / `studyDef(id)` / `resolveInputs(def, inputs)` / `computeStudy(def, bars, inputs)` | 指标注册表与计算。 |
 
-内置 32 个：SMA、EMA、布林带、VWAP（按日、周、月重置，可带标准差带）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
+内置 36 个：SMA、EMA、布林带、VWAP（按日、周、月重置，可带标准差带）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、
 ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CVD、Bid Ask、买卖量差柱、每笔成交量、堆叠失衡、未完成拍卖、衰竭、失衡比率、最大价位、
-成交速度、日内累计成交量、集群统计，以及成交量分布（可见范围、按时段）。计算用 MIT 的 `@ixjb94/indicators`，
+成交速度、日内累计成交量、集群统计，以及成交量分布（可见范围、按时段）；照 TradingView 的标准枢轴点（`pivots`，六种算法）、高低点枢轴（`pivots-high-low`）、
+之字转向（`zigzag`）、缺口（`gaps`）。计算用 MIT 的 `@ixjb94/indicators`，
 它没有或算法跟 TradingView 不一致的自己写；订单流那几个照 ATAS 开源的源码（`AtasPlatform/Indicators`）。
 
 参数有五种：整数 / 小数（`int` / `float`，带范围）、来源（`source`）、开关（`bool`）、选项（`enum`，`options` 是 `[值, 名字]`），
@@ -123,10 +124,10 @@ ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CV
 指标的输出：线（`line`、`step`）、柱（`histogram` 从 0 画、`columns` 窄柱）、圆点（`circles`）、蜡烛与美国线（`candles`、`bars`，
 开高低在 `ohlc`、收在 `values`，照主图的蜡烛画法；某根给了 `colors` 时整根用它，否则按收 ≥ 开用涨跌色），以及两线之间的填色、
 水平线与区间。线给了 `colors` 时每一段按终点那根的颜色画。`marks` 是画在主图上的标注（不管指标在哪一格）：水平线
-（`lines`，从第 `from` 根画到第 `to` 根，`to` 是 null 画到右边）、贴着右边的水平线（`edges`，从图的右边往左画 `length` 像素，
+（`lines`，从第 `from` 根画到第 `to` 根，`to` 是 null 画到右边；给了 `text` 时字用线色写在线上方，`textSide` 定贴着起点还是终点）、贴着右边的水平线（`edges`，从图的右边往左画 `length` 像素，
 线上可以写字与量，`axis` 时价格轴上标价）、价位格子（`cells`，涂在足迹的格子底色之上、数字之下，只在画成足迹时画，`side` 只涂左半或右半）、
 数框（`boxes`，实色的一格，可往上下挪几行、中间写字，什么图型都画）、区间框（`rects`，从第 `from` 根到第 `to` 根、价格 `top` 到 `bottom` 的矩形，
-`to` 是 null 画到右边，可填色 `fill`、描边 `border`（`borderWidth`、`dashed`）、框里写字 `text`（`textAlign` 左中右，放不下不写））、
+`to` 是 null 画到右边，`below` 时画在 K 线下面，可填色 `fill`、描边 `border`（`borderWidth`、`dashed`）、框里写字 `text`（`textAlign` 左中右，放不下不写））、
 线段（`segments`，两个（序号, 价格）点之间的直线，`width` 线宽、`dashed` 虚线，`extend: 'right'` 延伸到图的右边）、固定像素的格（`slots`，从最后一根柱往左按格宽排，位置只按先后、不对应时间，一档不够高时撑到最小高，中间写按成交量缩写的数；照 ATAS Spread Volumes）、点（`dots`，可往上下挪几个像素）、成交量分布（`profiles`，
 一个框里按行画横条，见下）、K 线涂色（`barColors`，照 ATAS 的 PaintBars）。
 

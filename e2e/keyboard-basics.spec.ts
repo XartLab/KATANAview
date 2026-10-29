@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { emptyWorkspaceState, serializeWorkspaceState } from '../src/workspace/model'
+import { openApp } from './enter-app'
 
 // 键盘基础（#476）：跳到主内容、分割条键盘恢复默认、页面标题带工作区名。走完整界面（playwright.config.ts 的第三个 webServer），没有截图。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
@@ -20,7 +21,7 @@ test.beforeEach(async ({ context }) => {
 })
 
 test('Tab 第一下出现「跳到主内容」，回车后焦点到主区域', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   const main = page.getByRole('main')
   await expect(main).toBeVisible()
   await page.keyboard.press('Tab')
@@ -38,7 +39,7 @@ test('Tab 第一下出现「跳到主内容」，回车后焦点到主区域', a
 })
 
 test('分割条拖动后，聚焦按 Enter 恢复默认位置（等价于双击）', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   const splitter = page.getByRole('separator').first()
   await expect(splitter).toBeVisible()
   const start = (await splitter.boundingBox())!
@@ -54,7 +55,7 @@ test('分割条拖动后，聚焦按 Enter 恢复默认位置（等价于双击�
 })
 
 test('页面标题带当前工作区名，切工作区和改名后跟着变', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   const tabs = page.getByRole('navigation', { name: '工作区' })
   const firstTab = tabs.locator('a.kc-tab').first()
   await expect(firstTab).toBeVisible()
@@ -80,7 +81,7 @@ test('页面标题带当前工作区名，切工作区和改名后跟着变', as
 })
 
 test('窗格菜单「移到右边 / 左边」：窗格真的换了位置，到头的方向置灰', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   const first = page.getByRole('region', { name: /窗格 1/ })
   const second = page.getByRole('region', { name: /窗格 2/ })
   await expect(first).toBeVisible()
@@ -101,7 +102,7 @@ test('窗格菜单「移到右边 / 左边」：窗格真的换了位置，到�
 })
 
 test('没聚焦时「跳到主内容」在屏外', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   await expect(page.getByRole('main')).toBeVisible()
   const box = await page.getByRole('link', { name: '跳到主内容' }).boundingBox()
   expect(box!.y + box!.height).toBeLessThanOrEqual(0)

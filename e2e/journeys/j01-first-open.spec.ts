@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { chart, expect, test, showChart } from './app'
+import { openApp } from '../enter-app'
 
 // J01 第一次打开到看见行情（docs/product/journeys.md）：参考 OpenMarket、TradingView 一打开就有数据，ATAS 的连接窗口。
 // 全新浏览器打开，首屏就摆着连接入口，一键连上模拟行情，默认工作区（账户首屏，#492）里自选有内置列表，再从菜单进训练场。
@@ -11,7 +12,7 @@ test('J01 第一次打开到看见行情', async ({ page, lane }) => {
   const main = page.getByRole('main')
 
   await test.step('1. 用全新的浏览器打开，首屏就看得到「连接」入口，不用进菜单找。', async () => {
-    await page.goto('/')
+    await openApp(page)
     // 不开任何菜单：入口就在图表格子中间。
     await expect(chart(page).getByRole('button', { name: '连接模拟行情' })).toBeVisible()
     await expect(chart(page).getByRole('button', { name: '全部连接…' })).toBeVisible()
@@ -56,7 +57,7 @@ test.describe('数据源只有 K 线', () => {
     const main = page.getByRole('main')
 
     await test.step('连上这个数据源，图表画出 K 线。', async () => {
-      await page.goto('/')
+      await openApp(page)
       await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
       await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT\.P/ })).toBeVisible({ timeout: 20_000 })
       await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价 \d/)

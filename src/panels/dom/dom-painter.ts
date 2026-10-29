@@ -60,7 +60,7 @@ export const DOM_CLEAR_TRADES = 'clear-trades'
 export const DOM_RESTORE_TRADES = 'restore-trades'
 /** 重置轮廓：清空主动买卖并丢掉恢复点（ATAS 的 Reset Volume Profile）。 */
 export const DOM_RESET_PROFILE = 'reset-profile'
-/** 清空挂单增减（ATAS 的 Clear Depth Changes）。 */
+/** 清空挂单增减（ATAS 的 Clear Depth Changes）；增减与成交列也一起清。 */
 export const DOM_CLEAR_CHANGES = 'clear-changes'
 
 export function createDomPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
@@ -95,6 +95,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   )
   const stopTrades = env.feed.subscribeTrades!({ symbol: env.symbol }, (trades) => {
     tally.add(trades, { bid: book.bestBid(), ask: book.bestAsk() })
+    changes.trade(trades)
     for (const trade of trades) now = Math.max(now, trade.time)
     env.invalidate()
   })

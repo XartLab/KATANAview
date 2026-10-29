@@ -55,7 +55,12 @@ const subscribe = (listener: () => void) => {
 }
 
 /** 主题、涨跌颜色或透明度变过几次：读 CSS 变量画画的组件把它放进依赖，变了就重读。 */
-export const useThemeRevision = (): number => useSyncExternalStore(subscribe, () => revision)
+export const useThemeRevision = (): number =>
+  useSyncExternalStore(
+    subscribe,
+    () => revision,
+    () => 0,
+  )
 
 /**
  * 套到根节点：data-theme 是主题；data-updown 是涨跌颜色（intl / cn）；data-transparency="reduced" 让玻璃变实色（tokens.json 里各 token 的 reduced 值）。

@@ -29,7 +29,10 @@ const tool = (id: string) => chartSpec.tools!.find((item) => item.id === id)!
 const menuOf = (id: string, ctx: PanelContext) => tool(id).menu!(ctx) as Extract<MenuEntry, { type: 'submenu' }>
 type Item = Extract<MenuEntry, { type: 'item' }>
 type Submenu = Extract<MenuEntry, { type: 'submenu' }>
-const rows = (entries: MenuEntry[]) => entries.filter((entry): entry is Item | Submenu => entry.type !== 'separator')
+const PRESET = '分时（昨收为基准）'
+/** 图型的行（不含最后那一项分时预设，它不是图型：没有收藏星、图标，见 intraday-preset.ts）。 */
+const rows = (entries: MenuEntry[]) =>
+  entries.filter((entry): entry is Item | Submenu => entry.type !== 'separator' && entry.label !== PRESET)
 
 describe('图型表', () => {
   it('分组摊平就是 CHART_TYPES 的顺序，每个图型恰好在一组里', () => {
@@ -58,6 +61,23 @@ describe('图型下拉', () => {
       ['成交量轨迹', '时间价格机会（TPO）', 'Order Flow'],
       ['Heikin Ashi'],
       ['隐藏'],
+      [PRESET],
+    ])
+  })
+
+  it('最后一项「分时」是一组设置的快捷入口：基线图、昨收为基准、关倒计时、加 VWAP 均价线，再摆区间 1 天', () => {
+    const { ctx, actions } = fakeCtx()
+    Object.assign(ctx, { instance: { id: 'p1', symbol: null, config: { layers: [] } } })
+    const entry = menuOf('chartType', ctx).entries.find(
+      (item): item is Item => item.type === 'item' && item.label === PRESET,
+    )!
+    entry.onSelect!()
+    expect(actions.slice(0, 5)).toEqual([
+      { type: 'set', key: 'barType', value: 'time' },
+      { type: 'set', key: 'chartType', value: 'baseline' },
+      { type: 'set', key: 'baselineAtPrevClose', value: true },
+      { type: 'set', key: 'axisCountdown', value: 'off' },
+      { type: 'addLayer', ref: 'vwap-twap' },
     ])
   })
 

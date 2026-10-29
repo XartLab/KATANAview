@@ -17,7 +17,7 @@ const chip = (state: LocalServiceState) =>
 // 弹出层的内容在 connections/connection-view.test.ts 里按状态逐一测，浏览器里的真弹出层在 e2e/connections.spec.ts。
 describe('顶栏的本机服务状态', () => {
   it('连上了：绿灯，写「已连接本机服务」', () => {
-    const html = chip({ status: 'connected', version: '0.1.0' })
+    const html = chip({ status: 'connected', version: '0.1.0', latencyMs: 5 })
     expect(html).toContain('aria-label="已连接本机服务"')
     expect(html).toContain('k-led ok')
     expect(html).toContain('<span>已连接本机服务</span>')

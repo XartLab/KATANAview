@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { divergences, lineCross, priceMaCross, signalShapes } from './crosses'
-import { byType, maType } from './moving-average-studies'
-import { source } from './moving-averages'
+import { maType, volumes } from './ma-inputs'
+import { movingAverage, source } from './moving-averages'
 import { BLUE, DOWN, int, line, MUTED, n, ORANGE, out, safe, src, ta, UP, VIOLET } from './study-kit'
 import type { Source, StudyDef } from './types'
 
@@ -15,7 +15,7 @@ const MA_PRICE_CROSS: StudyDef = {
   inputs: [int('length', '长度', 9), int('confirm', '确认根数', 1, 1, 50), maType, src()],
   compute: (bars, inputs) => {
     const prices = source(bars, inputs.source as Source)
-    const ma = byType(inputs.type, prices, n(inputs, 'length'))
+    const ma = movingAverage(inputs.type, prices, n(inputs, 'length'), volumes(bars))
     const signals = priceMaCross(prices, ma, n(inputs, 'confirm'))
     return out([line('ma', 'MA', ma, ORANGE)], {
       marks: {
@@ -37,8 +37,8 @@ const MA2_CROSS: StudyDef = {
   inputs: [int('fast', '快线长度', 9), int('slow', '慢线长度', 18), maType, src()],
   compute: (bars, inputs) => {
     const prices = source(bars, inputs.source as Source)
-    const fast = byType(inputs.type, prices, n(inputs, 'fast'))
-    const slow = byType(inputs.type, prices, n(inputs, 'slow'))
+    const fast = movingAverage(inputs.type, prices, n(inputs, 'fast'), volumes(bars))
+    const slow = movingAverage(inputs.type, prices, n(inputs, 'slow'), volumes(bars))
     return out([line('fast', '快线', fast, ORANGE), line('slow', '慢线', slow, BLUE)], {
       marks: {
         shapes: signalShapes(lineCross(fast, slow), (signal) => ({

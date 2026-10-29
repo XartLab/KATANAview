@@ -4,6 +4,7 @@ import { lowContrast } from './contrast'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, PAGE_ORIGIN, SERVICE_URL } from './local-service-support'
 import { FIXED_TIME, SIM1, openPanel } from './support'
+import { openApp } from './enter-app'
 
 // 文字对比度 ≥ 4.5:1（#473，WCAG 1.4.3，来自 #470 的 P-01 到 P-04）：默认工作区（含图表图例）、主菜单与新建菜单、
 // 品种选择器、下单面板、分析组件，Console 与 Graphite 各量一遍。按 WCAG 公式在真实渲染的颜色上量（e2e/contrast.ts 的 lowContrast），
@@ -44,7 +45,7 @@ test.describe('完整界面', () => {
       })
     }, lane.endpoint)
     await page.clock.setFixedTime(FIXED_TIME)
-    await page.goto('/')
+    await openApp(page)
     await page.getByRole('button', { name: '连接模拟行情' }).click()
     await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
     // 默认工作区（账户首屏，#492）里自选是图表后面的页签，不在首屏：这里等账户和运行中心画上。

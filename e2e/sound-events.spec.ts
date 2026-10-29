@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
+import { openApp } from './enter-app'
 
 // 按事件的提示音（#744）：整个应用里「设置 › 声音」有「按事件」一节，每个事件一行（开关、选音、试听）；
 // 订单类事件等交易接入，不出行。关掉「数据源断开」以后刷新页面仍是关的（存进个人偏好）。不听声音，只看界面。
@@ -17,7 +18,7 @@ async function openSoundPage(page: Page) {
 }
 
 test('sound-events: 设置 › 声音 里每个事件一行；关掉「数据源断开」，刷新后仍是关的', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   await expect(page).toHaveURL(/#\/w\//)
   let events = await openSoundPage(page)
 

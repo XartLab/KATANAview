@@ -232,10 +232,10 @@ test('floating-data-window: 指针停在主图指标的线上弹出悬停卡，�
   await expect(card(page)).toBeVisible()
   const box = await visibleBox(page, '.kc-hover-card')
   expect(box.left).toBeGreaterThan(middle.x)
-  await expect(card(page).locator('.kc-hover-card-title')).toHaveText('BB 20 2 收盘')
+  await expect(card(page).locator('.kc-hover-card-title')).toHaveText('BB 20 2 收盘 SMA')
   await expect(card(page).locator('dt')).toHaveText(['上轨', '中轨', '下轨'])
   // 值跟图例里那一行（同一根）一样；指着的中轨加粗。
-  const legend = page.locator('.kc-legend-row', { hasText: 'BB 20 2 收盘' }).locator('.kc-legend-kv')
+  const legend = page.locator('.kc-legend-row', { hasText: 'BB 20 2 收盘 SMA' }).locator('.kc-legend-kv')
   expect(await card(page).locator('dd').allTextContents()).toEqual(await legend.allTextContents())
   await expect(card(page).locator('.kc-hover-card-row.is-focus dt')).toHaveText('中轨')
   // 卡边的颜色就是中轨的颜色（图例里中轨的字色）。
@@ -253,7 +253,7 @@ test('floating-data-window: 指针停在主图指标的线上弹出悬停卡，�
 
 test('floating-data-window: 指针停在图例的指标行上，行下方弹出同一张卡', async ({ page }) => {
   await openChart(page, {}, { layers: [{ id: 'b1', ref: 'bollinger', hidden: false }] })
-  const row = page.locator('.kc-legend-row', { hasText: 'BB 20 2 收盘' })
+  const row = page.locator('.kc-legend-row', { hasText: 'BB 20 2 收盘 SMA' })
   const lower = row.locator('.kc-legend-kv').nth(2)
   await lower.hover()
   await expect(card(page)).toBeVisible()

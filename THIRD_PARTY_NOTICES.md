@@ -5,7 +5,8 @@ third-party material that ships in this repository or in the built application, 
 It was compiled on 2026-10-17 from the files in this repository and from `pnpm licenses list --prod` (production
 dependencies only); regenerate the dependency part when dependencies change.
 
-All licenses below are permissive and can be combined with AGPL-3.0-only. (Apache-2.0 and the MIT, ISC, BSD and OFL
+All licenses below are permissive and can be combined with AGPL-3.0-only, with one exception: the koi pond under
+`src/ui/koi-pond/vendor/` (see "Vendored third-party code"), whose upstream has no license file. (Apache-2.0 and the MIT, ISC, BSD and OFL
 licenses are on the Free Software Foundation's list of free licenses. The list was not re-read from gnu.org when this
 file was compiled, so treat the compatibility statement as the maintainers' reading, not legal advice.)
 
@@ -59,6 +60,17 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   `6d6e7ec`), MIT License, Copyright (c) 2025 Odyssée. Each file keeps an `SPDX-License-Identifier: MIT` header and
   names its upstream path; the license text is in [`LICENSE`](packages/chart/src/studies/pine/vendor/LICENSE) in that
   directory, and what was changed is listed in its [README](packages/chart/src/studies/pine/vendor/README.md).
+- **`src/ui/koi-pond/vendor/`** holds the character-art koi pond (fish simulation, renderer and engine) from the
+  `src/app/components/koi-pond/` directory of the maintainer's fork
+  [2233admin/portfolio](https://github.com/2233admin/portfolio) (branch `feat/gate-moods`, commit `3d8c838`), which is
+  based on [Dao-Ho/Design-Portfolio](https://github.com/Dao-Ho/Design-Portfolio) by Dao Ho (the koi pond on daoho.dev;
+  base commit `7fe372a`). **The upstream repository has no license file.** The maintainer decided on 2026-10-27 to use
+  it with attribution; the author is reported by the maintainer to have approved the use, with no written record. This
+  is not a license grant: the files carry `SPDX-License-Identifier: LicenseRef-KoiPond-Attribution` and the upstream
+  path, and [`authorization.md`](src/ui/koi-pond/vendor/authorization.md) in that directory records the facts and the
+  decision. Authorship credit and the link must stay. Until the author adds a license (or grants one in writing), this
+  is the one item in this file that is not under a permissive license; remove the directory if the author asks. What
+  was changed is listed in its [README](src/ui/koi-pond/vendor/README.md).
 - **Drawing tools core** in [`packages/chart/src/drawings/`](packages/chart/src/drawings) is copied from
   [lightweight-charts-drawing](https://github.com/deepentropy/lightweight-charts-drawing) 0.6.2 (commit `0291d9c`,
   MIT License, Copyright (c) 2026 deepentropy): the drawing model, TradingView factory styles, hit tests, placement and
@@ -164,7 +176,7 @@ Production dependencies of the application and the packages (`pnpm licenses list
 | --- | ---: | --- |
 | MIT | 167 | |
 | BSD-3-Clause | 8 | `diff`, `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim`, `secure-json-parse` |
-| ISC | 5 | `d3-path`, `d3-shape`, `idb`, `lucide-react`, `zod-to-json-schema` |
+| ISC | 6 | `d3-hierarchy`, `d3-path`, `d3-shape`, `idb`, `lucide-react`, `zod-to-json-schema` |
 | Apache-2.0 | 11 | `@a2ui/react`, `@a2ui/web_core`, `@a2ui/markdown-it`, `react-aria-components`, `react-aria`, `react-stately`, `@internationalized/date`, `@internationalized/number`, `@internationalized/string`, `@react-types/shared`, `@swc/helpers` |
 | OFL-1.1 | 2 | `@fontsource-variable/inter`, `@fontsource/jetbrains-mono` |
 | 0BSD | 1 | `tslib` |
