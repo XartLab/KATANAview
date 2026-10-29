@@ -7,6 +7,8 @@ export type ChartFeatureEnv = {
   api: ChartApi | null
   ctx: PanelContext
   symbol: string
+  /** 回放里的图（行情不是今天的）。 */
+  replay: boolean
   /** 主图例的根节点（useLegendBox 量它占的矩形）。 */
   legend: HTMLElement | null
   /** 左价格轴的宽：它挪动图例的位置，变了重量。 */

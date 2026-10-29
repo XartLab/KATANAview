@@ -196,6 +196,7 @@
   "src/panels/chart/header-quote.ts",
   "src/panels/chart/indicators.ts",
   "src/panels/chart/interval-input.ts",
+  "src/panels/chart/limit-lines.ts",
   "src/panels/chart/position-pnl.ts",
   "src/panels/chart/price-scale.ts",
   "src/panels/chart/readout.ts",
