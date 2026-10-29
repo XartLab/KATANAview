@@ -237,21 +237,20 @@ describe('控制台状态', () => {
     expect(decodeWorkspaceState(storage.data.get(WORKSPACE_STORAGE_KEY)!)!.workspaces[0].replay).toBeUndefined()
   })
 
-  it('同步开关：存档里没有的通道（板块、交易日是后加的）读成默认；写了不是布尔的整份不收', () => {
+  it('同步开关：每个通道都要写、都是布尔；少一项、不是布尔的整份不收（存档格式变了直接换）', () => {
     const { storage, controller, workspaceId } = setup()
     controller.addWidget(workspaceId, 'p1', 'chart')
     const raw = JSON.parse(storage.data.get(WORKSPACE_STORAGE_KEY)!)
-    delete raw.workspaces[0].sync.sector
-    delete raw.workspaces[0].sync.tradeDate
-    raw.workspaces[0].sync.interval = true
     expect(decodeWorkspaceState(JSON.stringify(raw))!.workspaces[0].sync).toEqual({
-      interval: true,
+      interval: false,
       sector: true,
       tradeDate: true,
       crosshair: false,
       time: false,
     })
-    raw.workspaces[0].sync.sector = 'yes'
+    delete raw.workspaces[0].sync.tradeDate
+    expect(decodeWorkspaceState(JSON.stringify(raw))).toBeNull()
+    raw.workspaces[0].sync = []
     expect(decodeWorkspaceState(JSON.stringify(raw))).toBeNull()
   })
 

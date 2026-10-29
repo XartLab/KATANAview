@@ -11,7 +11,7 @@ import type { Layer, PanelAction, PanelInstance, Settings } from '../panels/kit/
 // 这里每一项记的是「改之前的那一部分」（快照，不是命令）：设置、图层、某个品种的画图三种，撤销时把眼下那一部分存进重做，再换回去。
 // 连着改同一个设置（拖滑块、拖颜色）一秒内算一步，留最早的「改之前」，免得拖一下要撤几十次。
 
-/** 一步可撤销的改动：改之前那一部分的样子。settings 的 keep 是不进历史的键（周期），换回时留眼下的值。 */
+/** 一步可撤销的改动：改之前那一部分的样子。settings 的 keep 是不进历史的键（带同步通道的设置：周期、板块、交易日），换回时留眼下的值。 */
 export type UndoEntry =
   | { type: 'settings'; settings: Settings; keep: readonly string[] }
   | { type: 'layers'; layers: readonly Layer[] }
@@ -24,7 +24,7 @@ export const EMPTY_HISTORY: History = { undo: [], redo: [], last: null }
 const LIMIT = 100
 const MERGE_MS = 1000
 
-/** 这个动作进不进历史；进的话记改之前的哪一部分、按什么键合并（空串不合并）。keep 是不进历史的设置键（周期）。 */
+/** 这个动作进不进历史；进的话记改之前的哪一部分、按什么键合并（空串不合并）。keep 是不进历史的设置键（带同步通道的周期、板块、交易日）。 */
 export function entryFor(
   action: PanelAction,
   before: PanelInstance,
@@ -113,7 +113,7 @@ export function step(
   }
 }
 
-/** 换回设置时：keep 里的键（周期）留眼下的值，其余换成记下的。 */
+/** 换回设置时：keep 里的键（带同步通道的周期、板块、交易日）留眼下的值，其余换成记下的。 */
 export function restoredSettings(entry: Extract<UndoEntry, { type: 'settings' }>, now: Settings): Settings {
   const next: Settings = { ...entry.settings }
   for (const key of entry.keep) {

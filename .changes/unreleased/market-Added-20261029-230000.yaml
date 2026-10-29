@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Previous trading day.** `previousTradingDay(date, calendar)` returns the trading day before a date, skipping weekends and the calendar's holidays. The simulated A-share pools now default to the latest trading day that has data, so opening on a weekend shows the last session."
+time: 2026-10-29T23:00:00Z

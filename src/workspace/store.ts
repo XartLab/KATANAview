@@ -734,9 +734,10 @@ export function createConsoleController(
       history: Object.fromEntries(Object.entries(current.history).filter(([id]) => alive.has(id))),
     }))
   })
-  const intervalKeys = (kind: PanelKind) =>
+  // 带同步通道的设置（周期、板块、交易日）不进单个面板的撤销：撤销只换回这一个面板，同组别的面板不跟，会分叉。
+  const syncedKeys = (kind: PanelKind) =>
     specFor(kind)
-      .fields.filter((field) => field.sync === 'interval')
+      .fields.filter((field) => field.sync !== undefined)
       .map((field) => field.key)
 
   /** 把记下的那一部分换回这个面板（画图走 drawings 动作，开着同步时同品种的图一起换，全局同步也告诉别的窗口）。 */
@@ -770,7 +771,7 @@ export function createConsoleController(
     }
     const before = findWidget(store.state.workspace, widgetId)?.widget
     const result = applyPanelAction(widgetId, action)
-    const recorded = before && result.ok ? entryFor(action, before, intervalKeys(before.kind)) : null
+    const recorded = before && result.ok ? entryFor(action, before, syncedKeys(before.kind)) : null
     const after = recorded && findWidget(store.state.workspace, widgetId)?.widget
     if (recorded && after && differs(recorded.entry, after))
       setHistory(widgetId, record(histories.get(widgetId) ?? EMPTY_HISTORY, recorded.entry, recorded.key, Date.now()))

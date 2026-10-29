@@ -1179,12 +1179,12 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
     ids.add(item.id)
     if (item.openedAt !== undefined && (typeof item.openedAt !== 'number' || !Number.isFinite(item.openedAt)))
       return null
-    // 同步开关：写了的要是布尔；没写的读成默认（新加的通道，旧存档里没有这一项）。
+    // 同步开关：每个通道都要写、都是布尔（存档格式变了直接换，不补旧存档缺的项）。
     const raw = item.sync as Partial<Record<SyncFlag, unknown>> | undefined
-    if (!raw || typeof raw !== 'object') return null
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
     const flags = Object.keys(DEFAULT_SYNC) as SyncFlag[]
-    if (!flags.every((flag) => raw[flag] === undefined || typeof raw[flag] === 'boolean')) return null
-    const sync = Object.fromEntries(flags.map((flag) => [flag, raw[flag] ?? DEFAULT_SYNC[flag]])) as SyncFlags
+    if (!flags.every((flag) => typeof raw[flag] === 'boolean')) return null
+    const sync = Object.fromEntries(flags.map((flag) => [flag, raw[flag]])) as SyncFlags
     if (item.drawingSync !== undefined && item.drawingSync !== 'layout' && item.drawingSync !== 'global') return null
     // 会话读不出来（形状不对）就当没有，不拦整个存档。
     const replay = decodeReplaySave(item.replay)

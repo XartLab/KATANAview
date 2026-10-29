@@ -20,7 +20,14 @@
 //   - pool 是空数组才是空表。
 // 时间是整数 HHMMSS（92500 = 09:25:00，北京时间）；价格 × 1000（p、tp），金额是元。请求走东方财富那一个请求口（串行、限频、熔断，http.ts）。
 
-import { boardOf, cnLadderRows, cnSentimentRow, isTradingDay, type CnPools } from '@katanaview/market'
+import {
+  boardOf,
+  cnLadderRows,
+  cnSentimentRow,
+  isTradingDay,
+  previousTradingDay,
+  type CnPools,
+} from '@katanaview/market'
 import { WireError, type DatasetRow, type DatasetTable } from '@katanaview/market/wire'
 import { createArchive, type Archive } from './archive.ts'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
@@ -81,14 +88,6 @@ export function stockRef(code: string): string | null {
   return venue ? refOf({ venue, code }) : null
 }
 
-/** 上一个交易日（'YYYY-MM-DD'），按市场包的 A 股休市日历。 */
-export function previousTradingDay(date: string): string {
-  let at = Date.parse(`${date}T00:00:00Z`)
-  do at -= 86_400_000
-  while (!isTradingDay(new Date(at).toISOString().slice(0, 10), 'cn'))
-  return new Date(at).toISOString().slice(0, 10)
-}
-
 /** 「近 days 天 ct 次涨停」：stock-sdk 拼成 'days/ct' 字符串，这里拆成两列。 */
 const stat = (value: unknown) => {
   const record = value && typeof value === 'object' ? (value as { days?: unknown; ct?: unknown }) : {}
@@ -145,7 +144,7 @@ function toRow(pool: PoolId, date: string, item: Record<string, unknown>): Datas
         ...common,
         limitPrice: thousandth(item.ztp),
         prevStreak: num(item.ylbc),
-        prevSealedAt: sealTime(previousTradingDay(date), item.yfbt),
+        prevSealedAt: sealTime(previousTradingDay(date, 'cn'), item.yfbt),
         amplitude: num(item.zf),
         speed: num(item.zs),
         ...stat(item.zttj),
@@ -181,16 +180,18 @@ export class PoolUnavailableError extends WireError {
 }
 
 /**
- * 按交易日取的数据（涨停四池、涨停原因）先核对日子：不写是北京时间今天；还没到、09:25 之前的今天回 not_ready，
+ * 按交易日取的数据（涨停四池、涨停原因、龙虎榜）先核对日子：不写是最近一个有数据的交易日（今天是交易日且过了 09:25 是今天，
+ * 否则是上一个交易日，周末、节假日打开也有数）；写了的还没到、09:25 之前的今天回 not_ready，
  * 不是交易日回 non_trading_day（不能说成「没有涨停」）。
  */
 export function tradeDate(requested: string | undefined, at: number): string {
   const today = beijingDate(at)
-  const date = requested ?? today
+  const local = new Date(at + BEIJING)
+  const opened = local.getUTCHours() * 60 + local.getUTCMinutes() >= POOLS_OPEN
+  const date = requested ?? (isTradingDay(today, 'cn') && opened ? today : previousTradingDay(today, 'cn'))
   if (date > today) throw new PoolUnavailableError('not_ready', `${date} 还没到，没有这一天的数据`)
   if (!isTradingDay(date, 'cn')) throw new PoolUnavailableError('non_trading_day', `${date} 不是交易日`)
-  const local = new Date(at + BEIJING)
-  if (date === today && local.getUTCHours() * 60 + local.getUTCMinutes() < POOLS_OPEN)
+  if (date === today && !opened)
     throw new PoolUnavailableError('not_ready', '09:25 集合竞价出结果之前，当天的池子还没有数据')
   return date
 }

@@ -54,12 +54,15 @@ describe('模拟涨停四池（#627）', () => {
     })
   })
 
-  it('收盘后的表描述那天 15:00；周末是 non_trading_day，明天和当天 09:25 前是 not_ready', async () => {
+  it('收盘后的表描述那天 15:00；写了周末是 non_trading_day，明天和当天 09:25 前是 not_ready；不写取最近一个有数据的交易日', async () => {
     expect((await querySimCnPool(clock, 'cn.limitUp', {})).asOf).toBe(utc('2026-10-22T07:00:00'))
     expect(await reasonOf(querySimCnPool(clock, 'cn.limitUp', { date: '2026-10-18' }))).toBe('non_trading_day')
     expect(await reasonOf(querySimCnPool(clock, 'cn.limitUp', { date: '2026-10-23' }))).toBe('not_ready')
     const morning = { now: () => utc('2026-10-22T01:00:00') }
-    expect(await reasonOf(querySimCnPool(morning, 'cn.broken', {}))).toBe('not_ready')
+    expect(await reasonOf(querySimCnPool(morning, 'cn.broken', { date: '2026-10-22' }))).toBe('not_ready')
+    expect((await querySimCnPool(morning, 'cn.broken', {})).asOf).toBe(utc('2026-10-21T07:00:00'))
+    const saturday = { now: () => utc('2026-10-24T04:00:00') }
+    expect((await querySimCnPool(saturday, 'cn.limitUp', {})).asOf).toBe(utc('2026-10-23T07:00:00'))
     expect(await reasonOf(querySimCnPool(clock, 'cn.limitUp', { date: 'x' }))).toBe('invalid_request')
   })
 })

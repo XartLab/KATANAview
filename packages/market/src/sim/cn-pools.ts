@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS } from './sim-market'
-import { isTradingDay } from '../rules'
+import { isTradingDay, previousTradingDay } from '../rules'
 import { cnLadderRows, cnSentimentRow } from '../cn-pools-derived'
 import { CN_DERIVED } from '../wire/cn/derived'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '../wire/cn/pools'
@@ -165,12 +165,16 @@ function rows(dataset: string, date: string): DatasetRow[] {
   }
 }
 
-/** 模拟源的交易日核对（龙虎榜的模拟也用）：不写是今天；还没到、09:25 前的今天抛 not_ready，不是交易日抛 non_trading_day。 */
+/**
+ * 模拟源的交易日核对（龙虎榜的模拟也用），照服务的 tradeDate：不写是最近一个有数据的交易日（今天是交易日且过了 09:25 是今天，否则是上一个交易日）；
+ * 写了的还没到、09:25 前的今天抛 not_ready，不是交易日抛 non_trading_day。
+ */
 export function simTradeDate(now: number, requested: string | undefined): string {
   const local = new Date(now + BEIJING)
   const today = local.toISOString().slice(0, 10)
-  const date = requested ?? today
-  if (date > today || (date === today && local.getUTCHours() * 60 + local.getUTCMinutes() < 9 * 60 + 25))
+  const opened = local.getUTCHours() * 60 + local.getUTCMinutes() >= 9 * 60 + 25
+  const date = requested ?? (isTradingDay(today, 'cn') && opened ? today : previousTradingDay(today, 'cn'))
+  if (date > today || (date === today && !opened))
     throw new WireError('source_error', `${date} 的数据还没出`, { code: 'not_ready', text: `${date} 的数据还没出` })
   if (!isTradingDay(date, 'cn'))
     throw new WireError('source_error', `${date} 不是交易日`, { code: 'non_trading_day', text: `${date} 不是交易日` })

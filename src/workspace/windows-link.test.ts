@@ -177,6 +177,19 @@ describe('联动组的板块与交易日', () => {
     expect(settingOf(w1, a, 'tradeDate')).toBe('2026-09-30')
   })
 
+  it('板块、交易日跟周期一样不进撤销：撤销别的设置不把后来同步来的板块换掉，同组不分叉', async () => {
+    const { w1, board } = await boards()
+    const a = board('p1', 'A')
+    const b = board('p1', 'A')
+    w1.controller.panelAction(a, { type: 'set', key: 'count', value: 400 })
+    w1.controller.panelAction(b, { type: 'set', key: 'sector', value: '机器人' })
+    expect(settingOf(w1, a, 'sector')).toBe('机器人')
+    expect(w1.controller.panelAction(a, { type: 'undo' })).toEqual({ ok: true })
+    expect(settingOf(w1, a, 'count')).toBeUndefined()
+    expect(settingOf(w1, a, 'sector')).toBe('机器人')
+    expect(settingOf(w1, b, 'sector')).toBe('机器人')
+  })
+
   it('两个通道默认开着；关掉工作区的「组内同步：板块」就不跟，交易日照跟', async () => {
     const { w1, first, board } = await boards()
     const a = board('p1', 'A')
