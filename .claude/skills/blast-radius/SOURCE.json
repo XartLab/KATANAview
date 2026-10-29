@@ -1,0 +1,9 @@
+{
+  "upstream_repository": "cursor/plugins",
+  "upstream_commit": "ab69380dd50ee47d426b35cb8369cffdddafc218",
+  "source_path": "pstack/skills/blast-radius/SKILL.md",
+  "source_blob": "b296cce0d746260a53c16e3671cb05bacfe82daf",
+  "adapted_by": "XartLab/Agentskills",
+  "license": "MIT",
+  "note": "Portable adaptation. See SKILL.md and references for execution limits; source provenance is not a runtime validation claim."
+}

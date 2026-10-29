@@ -13,7 +13,13 @@ const values = (patch: Partial<LegendValues> = {}): LegendValues => ({
   dayClose: 102,
   precision: 2,
   studies: [
-    { id: 'r1', pane: 'r1', missing: null, values: [{ key: 'rsi', title: 'RSI', color: '#9a6fe0', text: '55.12' }] },
+    {
+      id: 'r1',
+      pane: 'r1',
+      missing: null,
+      hud: null,
+      values: [{ key: 'rsi', title: 'RSI', color: '#9a6fe0', text: '55.12' }],
+    },
   ],
   compares: {},
   latest: false,

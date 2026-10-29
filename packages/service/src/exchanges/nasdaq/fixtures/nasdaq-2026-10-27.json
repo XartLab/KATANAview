@@ -1,0 +1,85 @@
+{
+  "data": {
+    "asOf": "Mon, Oct 26, 2026",
+    "headers": {
+      "gmt": "Time",
+      "country": "Country",
+      "eventName": "Event",
+      "actual": "Actual",
+      "consensus": "Consensus",
+      "previous": "Previous",
+      "description": "Description"
+    },
+    "rows": [
+      {
+        "gmt": "05:00",
+        "country": "Germany",
+        "eventName": "German Ifo Business Climate Index",
+        "actual": "&nbsp;",
+        "consensus": "90.0",
+        "previous": "89.9",
+        "description": "The German Ifo Business Climate Index rates the current Germ"
+      },
+      {
+        "gmt": "08:30",
+        "country": "United States",
+        "eventName": "Chicago Fed National Activity",
+        "actual": "&nbsp;",
+        "consensus": " ",
+        "previous": "-0.04",
+        "description": "A monthly report by the Chicago Federal Reserve Bank that tr"
+      },
+      {
+        "gmt": "09:00",
+        "country": "France",
+        "eventName": "French 3-Month BTF Auction",
+        "actual": "&nbsp;",
+        "consensus": " ",
+        "previous": "2.750%",
+        "description": "The figures displayed in the calendar represent the average "
+      },
+      {
+        "gmt": "13:00",
+        "country": "United States",
+        "eventName": "2-Year Note Auction",
+        "actual": "&nbsp;",
+        "consensus": " ",
+        "previous": "4.787%",
+        "description": "The figures displayed in the calendar represent the yield on"
+      },
+      {
+        "gmt": "19:00",
+        "country": "South Korea",
+        "eventName": "GDP",
+        "actual": "&nbsp;",
+        "consensus": "0.7%",
+        "previous": "0.6%",
+        "description": "Gross Domestic Product (GDP) measures the annualized change "
+      },
+      {
+        "gmt": "19:00",
+        "country": "South Korea",
+        "eventName": "GDP",
+        "actual": "&nbsp;",
+        "consensus": "3.0%",
+        "previous": "3.7%",
+        "description": "Gross Domestic Product (GDP) measures the annualized change "
+      },
+      {
+        "gmt": "All Day",
+        "country": "New Zealand",
+        "eventName": "New Zealand - Labor Day",
+        "actual": " ",
+        "consensus": " ",
+        "previous": " ",
+        "description": ""
+      }
+    ]
+  },
+  "message": null,
+  "status": {
+    "rCode": 200,
+    "bCodeMessage": null,
+    "developerMessage": null
+  }
+}

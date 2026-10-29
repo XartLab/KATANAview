@@ -23,6 +23,9 @@ const HTML_EXTENSIONS = new Set(['.html'])
 // 脚本每次重写的生成文件：头会被冲掉，不要求。
 const GENERATED = new Set(['src/styles/tokens.css'])
 
+// 从 XartLab/Agentskills 整目录复制来的 Agent 技能：许可证在每个技能目录的 LICENSE 里，文件按哈希核对（.agentskills），不加头。
+const SKILL_COPIES = '.claude/skills/'
+
 // 搬进来的第三方源码：目录 → 它的许可证（来历见目录里的 README.md）。
 export const VENDORED = [['packages/chart/src/studies/pine/vendor/', 'MIT']]
 
@@ -65,7 +68,14 @@ function sourceFiles() {
   })
   return output
     .split('\0')
-    .filter((file) => file !== '' && headerFor(file) !== null && !GENERATED.has(file) && existsSync(file))
+    .filter(
+      (file) =>
+        file !== '' &&
+        headerFor(file) !== null &&
+        !GENERATED.has(file) &&
+        !file.startsWith(SKILL_COPIES) &&
+        existsSync(file),
+    )
 }
 
 export function check(root = '.') {

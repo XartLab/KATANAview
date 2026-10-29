@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Empty ledger panels say what is actually missing.** With no account yet, only the Accounts panel offers the Add trade and Import CSV buttons; Positions, Orders, Trades and the other ledger panels show a single line pointing to the Accounts panel instead of repeating the same message. Once an account exists, each panel says what it has none of, such as no positions or no orders.'
+time: 2026-10-27T06:48:12.918478495+08:00

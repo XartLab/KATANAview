@@ -27,6 +27,7 @@ test('menu-structure: 顶层从上到下照 ATAS X 的顺序，没有单独的�
   expect(names.map((name) => name.replace('›', '').trim())).toEqual([
     '连接',
     '工作区',
+    '我的',
     '学习',
     '告警',
     '设置',
@@ -96,13 +97,17 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
   // 声音页的三项都在：提示音开关、音量、试听。
   await expect(dialog.getByRole('switch', { name: '提示音' })).toBeVisible()
   await expect(dialog.getByRole('slider', { name: '音量' })).toBeVisible()
-  // 试听按钮在声音页里找：左栏另有一页也叫「告警」。
-  await expect(dialog.getByRole('region', { name: '声音' }).getByRole('button', { name: '告警' })).toBeVisible()
+  // 试听按钮在声音页里找：左栏另有一页也叫「告警」；按事件那一节有「试听价格告警」，名字要全等。
+  await expect(
+    dialog.getByRole('region', { name: '声音' }).getByRole('button', { name: '告警', exact: true }),
+  ).toBeVisible()
 
   await dialog.getByRole('textbox', { name: '搜索设置' }).fill('音量')
   await expect(dialog.getByRole('slider', { name: '音量' })).toBeVisible()
   await expect(dialog.getByRole('switch', { name: '提示音' })).toHaveCount(0)
-  await expect(dialog.getByRole('region', { name: '声音' }).getByRole('button', { name: '告警' })).toHaveCount(0)
+  await expect(
+    dialog.getByRole('region', { name: '声音' }).getByRole('button', { name: '告警', exact: true }),
+  ).toHaveCount(0)
   // 命中的页在左栏标出来。
   await expect(nav.getByRole('button', { name: '声音' })).toHaveAttribute('data-hit', 'true')
 
@@ -223,4 +228,20 @@ test('settings-replay: 设置 › 回放 有历史缓存的上限与清空；没
   await expect(dialog.getByRole('spinbutton', { name: '历史缓存上限' })).toBeVisible()
   await expect(dialog.getByRole('status')).toHaveText('本机服务没连上：连上以后才能看和改历史缓存。')
   await expect(dialog.getByRole('button', { name: '清空历史缓存' })).toBeDisabled()
+})
+
+test('new-panel-unbuilt: 开发构建的「新建 › 新面板」照旧列出未实装的面板并标「未实装」，已实装的不标（#722）', async ({
+  page,
+}) => {
+  // 正式构建不列未实装的面板，由 catalog.test.ts 的 visibleCatalog 单测保证；e2e 跑的是开发服务器，只验开发模式。
+  await page.getByRole('button', { name: '新建' }).click()
+  await page.getByRole('menuitem', { name: /^新面板/ }).click()
+  const catalog = page.getByRole('menu', { name: '新面板' })
+  const unbuilt = catalog.getByRole('menuitem', { name: /^复制交易/ })
+  await expect(unbuilt).toBeVisible()
+  await expect(unbuilt.locator('.k-pop-hint')).toHaveText('未实装')
+  await expect(unbuilt.locator('.k-pop-hint')).toBeVisible()
+  const built = catalog.getByRole('menuitem', { name: /^市场深度/ })
+  await expect(built).toBeVisible()
+  await expect(built).toHaveText('市场深度')
 })

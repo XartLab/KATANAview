@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Restoring the depth profile also brings back the last-trade marker.** Pressing R after clearing the market depth profile now restores the latest trade marker in the price column along with the totals. With a retention time set, trades kept for restoring are now dropped on the same schedule instead of piling up.'
+time: 2026-10-27T09:41:17.984711562+08:00

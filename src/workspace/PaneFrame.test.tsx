@@ -5,13 +5,14 @@ import type { PanelInstance } from '../panels/kit/types'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 
 const noop = () => {}
+const closed = () => true
 const actions: PaneFrameActions = {
   onFocus: noop,
   onChoose: noop,
   onSelectTab: noop,
-  onCloseTab: noop,
+  onCloseTab: closed,
   onMaximize: noop,
-  onClose: noop,
+  onClose: closed,
   onRename: noop,
   onReplace: noop,
   onClone: noop,
@@ -19,6 +20,7 @@ const actions: PaneFrameActions = {
   onOpen: noop,
   onCloseOthers: noop,
   onCloseAll: noop,
+  onVerify: noop,
 }
 
 function emptyPane(position: number) {

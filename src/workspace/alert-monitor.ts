@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createWatch, dueAlerts, findTriggers, type AlertTrigger, type Tick, type Watch } from '@katanaview/alerts'
 import { serviceSources } from '../connections/service-sources'
 import { liveSourceFor } from '../connections/sources'
-import { createWatch, dueAlerts, findTriggers, type AlertTrigger, type Tick, type Watch } from '../panels/kit/alerts'
 import type { ConsoleController } from './store'
 
-// 价格告警的判定（#40 决定 1：这一轮只在前端、页面开着时判断，ATAS 也是关了就不触发）：盯着生效告警的品种，
+// 价格告警的判定（现在仍在前端、页面开着时判断，ATAS 也是关了就不触发；决策记录 0041 修订了 #40 决定 1，判定将来搬进本机服务，
+// 判定的纯核心已在两边共用的 @katanaview/alerts）：盯着生效告警的品种，
 // 数据源有逐笔就按逐笔（每一笔都看，影线也不漏，跟 TradingView 的价格告警按每个 tick 判断一样），没有就按 24 小时行情的推送。
 // 每秒查一次到期。触发与到期经 controller.recordAlerts 记进个人偏好；弹出提示在外壳（AlertToasts，每个标签页都弹），
 // 提示音与系统通知由这里的 onFire 发（带这一下新记的触发记录）：开着几个标签页时只有一个在判断（main.tsx 用 Web Locks 选出来），

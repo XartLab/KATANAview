@@ -8,13 +8,13 @@ import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
-import { aggregateRows, filterRows, sortRows, watchRow, type RowFilter } from '../kit/watchlist-model'
+import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/watchlists'
+import { groupRows, watchRow, type RowFilter } from '../kit/watchlist-model'
 import { WatchlistTable } from './WatchlistTable'
 
 // 自选主体：列表里的品种拼上品种目录（名字、类型、精度）与实时 24 小时行情，按筛选与排序显示成表（WatchlistTable）。
 // 列表不要连接也能看能改：数据源没连时价格都是「—」，上面一行说明。搜索框照 OpenMarket 在品种列上面，只筛这个面板看到的行，
-// 不存。没联动时点一行打不开图，下面一行说明。
+// 不存。没联动时点一行打不开图，下面一行说明。列表有分组（#468）时按组显示，排序在组内排。
 
 export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
@@ -31,7 +31,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const message = said?.list === list.id ? said : null
   const table = useRef<HTMLDivElement>(null)
 
-  const rows = refs.map((ref) => {
+  const rowOf = (ref: string) => {
     // 数据源断开了，留着的旧价不算。
     const connected = sourceFor(ref, connections) !== null
     return watchRow(
@@ -39,15 +39,16 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
       directory?.byRef.get(ref),
       connected ? (live.get(ref) ?? directory?.quotes.get(ref) ?? null) : null,
     )
-  })
+  }
   const filter: RowFilter = {
     text,
     assetClass: String(ctx.settings.assetClass ?? 'all'),
     venue: String(ctx.settings.venue ?? 'all'),
     product: String(ctx.settings.product ?? 'all'),
   }
-  const matched = filterRows(rows, filter)
-  const shown = sortRows(ctx.settings.rowMode === 'aggregated' ? aggregateRows(matched) : matched, list.sort)
+  const groups = groupRows(list, rowOf, filter, ctx.settings.rowMode === 'aggregated')
+  const shown = groups.reduce((sum, group) => sum + group.rows.length, 0)
+  const sectioned = watchlistSections(list).length > 0
   const filtered =
     text.trim() !== '' || filter.assetClass !== 'all' || filter.venue !== 'all' || filter.product !== 'all'
   const clearFilters = () => {
@@ -68,16 +69,16 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   }
 
   let content
-  if (refs.length === 0 && !anyOn) {
+  if (refs.length === 0 && !sectioned && !anyOn) {
     // 没连数据源也就没处搜品种：写一句状态，不放按钮。连上第一个数据源时会用它的主要品种填上（store 的 seedEmptyWatchlist）。
     content = <PanelState title="连上行情后放入主要品种" />
-  } else if (refs.length === 0) {
+  } else if (refs.length === 0 && !sectioned) {
     content = (
       <PanelState title={`「${list.name}」还没有品种`} actions={<Button onClick={addSymbols}>添加品种…</Button>}>
         <p>在品种搜索里点一下加一个，可以连着加几个。</p>
       </PanelState>
     )
-  } else if (shown.length === 0) {
+  } else if (shown === 0 && filtered) {
     content = (
       <PanelState title="没有匹配的品种" actions={<Button onClick={clearFilters}>清除筛选</Button>}>
         <p>列表里有 {refs.length} 个品种，都被搜索或筛选挡住了。</p>
@@ -90,7 +91,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         ctx={ctx}
         list={list}
         lists={lists}
-        rows={shown}
+        groups={groups}
         tableRef={table}
         onAdd={addSymbols}
         onMessage={(next, bad) => setSaid({ list: list.id, text: next, bad })}
@@ -134,7 +135,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         {message?.text ?? ''}
       </p>
       <span className="kc-visually-hidden" role="status">
-        {filtered && shown.length > 0 ? `显示 ${shown.length} / ${refs.length} 个品种` : ''}
+        {filtered && shown > 0 ? `显示 ${shown} / ${refs.length} 个品种` : ''}
       </span>
     </div>
   )

@@ -11,6 +11,7 @@ import {
   placementHint,
   toolIcon,
   type DrawingTool,
+  visibleTools,
 } from './drawings'
 
 // 绘图栏的清单（#1037）：每个有 kind 的工具都是引擎里有的种类，id 不重复，一个 kind 只出现一次，
@@ -106,5 +107,21 @@ describe('绘图工具的图标', () => {
     }
     expect(clashes((tool) => tool.icon)).toEqual([])
     expect(clashes((tool) => drawn(tool.id))).toEqual([])
+  })
+})
+
+describe('绘图栏列哪些工具（#722）', () => {
+  it('正式构建每个工具都有 kind，不留空组；画得了的一个不少', () => {
+    const prod = visibleTools(true)
+    const tools = prod.flatMap((group) => group.tools)
+    for (const tool of tools) expect(tool.kind, tool.id).toBeDefined()
+    for (const group of prod) expect(group.tools.length, group.id).toBeGreaterThan(0)
+    expect(tools.map((tool) => tool.id)).toEqual(withKind.map((tool) => tool.id))
+  })
+
+  it('开发构建照旧全列，含没有 kind 的工具（菜单里标「未实装」）', () => {
+    const dev = visibleTools(false)
+    expect(dev.map((group) => group.id)).toEqual([...DRAWING_GROUPS, MEASURE_GROUP].map((group) => group.id))
+    expect(dev.flatMap((group) => group.tools).some((tool) => !tool.kind)).toBe(true)
   })
 })

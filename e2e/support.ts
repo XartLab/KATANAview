@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import type { ConnectedAgent } from '../src/agent/bridge'
 import type { PanelHarness, ServiceHarness } from './harness/panel'
 import { laneClient, type Lane } from './lanes'
@@ -15,7 +15,7 @@ declare global {
   }
 }
 
-/** 截图用的固定时刻：2026-10-08 03:00 UTC，当天开盘后三小时。模拟行情是时间的纯函数，同一时刻每次都一样。 */
+/** 固定时刻：2026-10-08 03:00 UTC，当天开盘后三小时。模拟行情是时间的纯函数，同一时刻每次都一样。 */
 export const FIXED_TIME = Date.UTC(2026, 9, 8, 3)
 
 export const SIM1 = 'SIM1USDT.P@sim'
@@ -78,6 +78,13 @@ export async function setTime(page: Page, time: number) {
   await page.clock.setFixedTime(time)
 }
 
+/** 让这个页面的车道上的模拟数据集取不到（例：{ code: 'format_changed', text: '…' }），null 恢复；之后下一次重取就失败 / 恢复。 */
+export async function setDatasetFault(page: Page, reason: { code: string; text: string } | null) {
+  const lane = laneOf.get(page)
+  if (!lane) throw new Error('这个页面没有车道（connect=false）')
+  await lanes.setDatasetFault(lane, reason)
+}
+
 /** 把这个页面的车道里服务的风控存储写成这段文本（服务那头的库坏了；下一次评估读到就是「读不出来」）。 */
 export async function corruptRiskStorage(page: Page, text: string) {
   const lane = laneOf.get(page)
@@ -109,6 +116,8 @@ type Open = {
   search?: boolean
   /** 面板请求打开设置时真的在面板右边停靠出设置栏（默认什么也不做）。 */
   settingsDock?: boolean
+  /** 挂上外壳的告警弹出提示（默认不挂）。 */
+  toasts?: boolean
   time?: number
   group?: string
   watchlists?: unknown
@@ -117,6 +126,8 @@ type Open = {
   workspaces?: { id: string; name: string; widgets: unknown[] }[]
   /** 第二个面板（面板 id harness2，画在 #pane2，联动组内同步用）：没给的跟第一个一样（设置是在第一个上叠加）。 */
   peer?: { kind?: string; symbol?: string | null; settings?: Record<string, unknown>; group?: string | null }
+  /** 画家跑在真的画图 Worker 里（默认跑在页面里，时间由 page.clock 管）。 */
+  paintWorker?: boolean
   /** 台账存进真的 IndexedDB（默认只放内存）：测刷新后记录还在。 */
   persistLedger?: boolean
   /** 全局显示时区（默认 UTC，固定住，不靠机器或浏览器的时区）：'Asia/Shanghai'、'local'、'utc'……运行中用 panelHarness.setDisplayZone 改。 */
@@ -141,6 +152,7 @@ export async function openPanel(
     toolbar,
     search,
     settingsDock,
+    toasts,
     time = FIXED_TIME,
     group,
     watchlists,
@@ -150,6 +162,7 @@ export async function openPanel(
     sync,
     displayZone,
     persistLedger,
+    paintWorker,
   }: Open,
 ) {
   if (connect && !laneOf.has(page)) await openLane(page, time)
@@ -165,11 +178,13 @@ export async function openPanel(
   if (toolbar) params.set('toolbar', 'on')
   if (search) params.set('search', 'on')
   if (settingsDock) params.set('settingsDock', 'on')
+  if (toasts) params.set('toasts', 'on')
   if (group) params.set('group', group)
   if (peer) params.set('peer', JSON.stringify(peer))
   if (sync) params.set('sync', JSON.stringify(sync))
   if (displayZone) params.set('displayZone', displayZone)
   if (persistLedger) params.set('ledger', 'idb')
+  if (paintWorker) params.set('paint', 'worker')
   // 列表可能很长（250 个品种），不放进地址：页面加载前放到 window 上。
   if (watchlists)
     await page.addInitScript((lists) => {
@@ -187,12 +202,6 @@ export async function openPanel(
   await page.waitForFunction(() => window.panelHarness !== undefined)
   // 链路连上、数据源清单和品种目录到了再还给测试：面板这时才取得到数据、回放账户才认得品种（经服务要几十毫秒）。
   if (connect) await page.waitForFunction(() => window.serviceHarness?.ready() === true, undefined, { timeout: 20_000 })
-}
-
-/** 截面板：先等字体到齐、重画一遍。 */
-export async function expectPanel(page: Page, name: string) {
-  await page.evaluate(() => window.panelHarness.settle())
-  await expect(page.locator('#pane')).toHaveScreenshot(name)
 }
 
 /**

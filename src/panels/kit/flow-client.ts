@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createContext, useContext } from 'react'
+import type { WorkerErrorMessage } from '../../logging/worker-errors'
 import type { FlowOpen, FromFlow, ToFlow } from './flow-protocol'
 import type { SeriesEvent } from './trade-series'
 
@@ -9,7 +10,7 @@ import type { SeriesEvent } from './trade-series'
 /** Worker 满足的那一点接口（测试台用页面里的假端口）。 */
 export type FlowPort = {
   postMessage(message: ToFlow): void
-  addEventListener(type: 'message', listener: (event: MessageEvent<FromFlow>) => void): void
+  addEventListener(type: 'message', listener: (event: MessageEvent<FromFlow | WorkerErrorMessage>) => void): void
 }
 
 export type FlowClient = {
@@ -25,7 +26,10 @@ export function createFlowClient(connect: () => FlowPort): FlowClient {
     open(init, onEvent) {
       if (!port) {
         port = connect()
-        port.addEventListener('message', ({ data }) => listeners.get(data.id)?.(data.event))
+        port.addEventListener('message', ({ data }) => {
+          // Worker 里的异常（worker-error）由 logging/global.ts 记，这里不管。
+          if ('event' in data) listeners.get(data.id)?.(data.event)
+        })
       }
       const id = next++
       listeners.set(id, onEvent)
