@@ -61,10 +61,9 @@ import { Tooltip } from '../../ui/Tooltip'
 import {
   ALL_DRAWING_TOOLS,
   CURSOR_GROUP,
-  DRAWING_GROUPS,
   GLYPH_TOOLS,
-  MEASURE_GROUP,
   placementHint,
+  visibleTools,
   type DrawingGroup,
 } from './drawings'
 import { FavoritesToolbar } from './FavoritesToolbar'
@@ -153,6 +152,9 @@ import { attachTradeBars, type ChartStatus } from './trade-feed'
 
 type Armed = { tool: string; sticky: boolean; glyph?: string } | null
 
+/** 绘图栏上的组：正式构建不列还画不了的工具（#722）。 */
+const RAIL_GROUPS = visibleTools(import.meta.env.PROD)
+
 /**
  * 组按钮照 OpenMarket：悬停展开、单击用这一组上次用的工具、双击常驻；展开菜单每行显示快捷键和收藏星。
  * 有子菜单的组平时只在右下角留一个小三角；鼠标移到这一格上，按钮右边淡入一个展开箭头（TradingView 左栏的做法，用户 2026-10-17 描述；
@@ -237,6 +239,7 @@ function GroupButton({
                           <ToolIcon id={tool.id} />
                           {tool.name}
                         </span>
+                        {!tool.kind && <span className="k-pop-hint">未实装</span>}
                         {tool.hotkey && <Keys combo={tool.hotkey} />}
                       </Menu.Item>
                       <Menu.CheckboxItem
@@ -365,8 +368,7 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
         ]}
       />
       <span className="kc-rail-sep" />
-      {DRAWING_GROUPS.map(group)}
-      {group(MEASURE_GROUP)}
+      {RAIL_GROUPS.map(group)}
       <span className="kc-rail-spacer" />
       <RailMenu
         label={`磁吸：${magnet === 'off' ? '关' : magnet === 'weak' ? '弱' : '强'}`}

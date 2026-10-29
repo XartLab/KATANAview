@@ -9,7 +9,7 @@ import { matchHotkey } from '../hotkeys/match'
 import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
 import { catalogFor, MARKET_SCOPES } from '../panels/catalog'
 import type { ShellDialog } from '../panels/kit/types'
-import { panelName } from '../panels/registry'
+import { MENU_CATALOG, panelName } from '../panels/registry'
 import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/use-close-confirm'
@@ -133,7 +133,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         工作区不存在
       </div>
     )
-  const catalog = catalogFor(workspace.market)
+  const catalog = catalogFor(workspace.market, MENU_CATALOG)
   const createTab = () => {
     const id = controller.createWorkspace(`ws-${crypto.randomUUID()}`)
     if (id) go(id)

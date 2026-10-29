@@ -152,17 +152,34 @@ export function availableIn(entry: CatalogItem, market: MarketScope): boolean {
   return market === 'all' || !entry.markets || entry.markets.includes(market)
 }
 
-/** 按工作区市场裁掉不适用的入口；空分组与多余分隔线一并去掉。 */
-export function catalogFor(market: MarketScope, entries: readonly CatalogEntry[] = CATALOG): CatalogEntry[] {
+/** 留下 keep 认的条目；空分组与多余分隔线一并去掉。 */
+function pruneCatalog(entries: readonly CatalogEntry[], keep: (item: CatalogItem) => boolean): CatalogEntry[] {
   const kept: CatalogEntry[] = []
   for (const entry of entries) {
     if (entry.type === 'item') {
-      if (availableIn(entry.item, market)) kept.push(entry)
+      if (keep(entry.item)) kept.push(entry)
     } else if (entry.type === 'group') {
-      const children = catalogFor(market, entry.entries)
+      const children = pruneCatalog(entry.entries, keep)
       if (children.length) kept.push({ ...entry, entries: children })
     } else if (kept.length && kept[kept.length - 1].type !== 'separator') kept.push(entry)
   }
   while (kept.length && kept[kept.length - 1].type === 'separator') kept.pop()
   return kept
+}
+
+/** 按工作区市场裁掉不适用的入口；空分组与多余分隔线一并去掉。 */
+export function catalogFor(market: MarketScope, entries: readonly CatalogEntry[] = CATALOG): CatalogEntry[] {
+  return pruneCatalog(entries, (item) => availableIn(item, market))
+}
+
+/**
+ * 菜单里列哪些面板（#722，产品稿「路线」：点了没反应的入口先藏起来）：正式构建只列已实装的；开发构建全列，未实装的由菜单标「未实装」。
+ * isBuilt 由调用方给（registry 的 isBuilt）：目录是纯数据，不反过来引用面板实现。工作区存档里的未实装面板不受影响，照旧显示未实装卡。
+ */
+export function visibleCatalog(
+  isProd: boolean,
+  isBuilt: (kind: PanelKind) => boolean,
+  entries: readonly CatalogEntry[] = CATALOG,
+): CatalogEntry[] {
+  return isProd ? pruneCatalog(entries, (item) => isBuilt(item.kind)) : [...entries]
 }
