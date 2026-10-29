@@ -72,7 +72,9 @@ export function createPaneButtons(root: HTMLElement, actions: PaneButtonActions)
     return row
   }
 
-  function describe(row: Row, pane: PaneInfo, first: boolean, last: boolean) {
+  function describe(row: Row, pane: PaneInfo) {
+    const first = !pane.up
+    const last = !pane.down
     const shape = `${first}:${last}:${pane.collapsed}:${pane.maximized}`
     if (shape === row.shape) return
     row.shape = shape
@@ -110,13 +112,13 @@ export function createPaneButtons(root: HTMLElement, actions: PaneButtonActions)
           row.group.remove()
           rows.delete(id)
         }
-      subs.forEach((pane, index) => {
+      subs.forEach((pane) => {
         let row = rows.get(pane.id)
         if (!row) {
           row = build(pane.id)
           rows.set(pane.id, row)
         }
-        describe(row, pane, index === 0, index === subs.length - 1)
+        describe(row, pane)
         row.group.style.top = `${pane.top + INSET.top}px`
         row.group.style.left = `calc(100% - ${axisWidth + INSET.right}px)`
         showGroup(row.group, mode === 'always' || hover === pane.id)

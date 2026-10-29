@@ -7,7 +7,7 @@
 - **CSS 像素**：公开接口、选项、事件里的 x / y 都是 CSS 像素。可画层画的时候用设备像素（乘 `scope.dpr`），见 [可画层](primitives.md)。
 - **逻辑序号**：第 i 根 K 线的中心在序号 i，占 [i − 0.5, i + 0.5)；可以带小数、小于 0、超出数据（右边的未来区域）。
 - **x** 相对绘图区左边（价格轴在左边时是那一列的右边，照 lightweight-charts 的坐标相对窗格；左边没有价格轴时就是图表左边）；**y** 相对所在窗格的顶边。
-  主图窗格的 id 是 `main`，副图的 id 是指标实例的 id。宿主在图上摆 DOM 时，x 加上 `panes()` 里的 `left`，右边别伸进 `right` 那一列价格轴。
+  主图窗格的 id 是 `main`，副图的 id 是指标实例的 id 或序列选项 `pane` 指定的 id，两类 id 不得重复。宿主在图上摆 DOM 时，x 加上 `panes()` 里的 `left`，右边别伸进 `right` 那一列价格轴。
 - **时间**：K 线的开盘时间，Unix 毫秒。柱按序号认，不按时间去重：非时间柱几根可以同一时间开（一张单扫出几根），是几根柱。
 
 ## 创建与数据
@@ -39,7 +39,7 @@
 
 | 接口 | 说明 |
 |---|---|
-| `addSeries(type, options?)` | 加一个序列，返回 `SeriesApi`。`type`：`line`、`area`、`candles`、`bars`（`ADDED_SERIES_TYPES`）。画在主图上、主序列之上，按加的先后。选项见 [选项](options.md#加上的序列)。 |
+| `addSeries(type, options?)` | 加一个序列，返回 `SeriesApi`。`type`：`line`、`area`、`candles`、`bars`（`ADDED_SERIES_TYPES`）。默认画在主图上、主序列之上；`options.pane` 可指定独立副图，同一格里的序列按加的先后画。选项见 [选项](options.md#加上的序列)。 |
 
 `SeriesApi` 有上面那四个数据接口，外加：
 
@@ -49,7 +49,8 @@
 | `barAt(index)` | 主序列第 `index` 根那里这个序列的 K 线（对齐后的，几根并成的那根；原价，不是百分比）；没对上是 `null`。图例读十字线那一根用。 |
 | `remove()` | 从图上拿掉；拿掉以后句柄再调不做事。 |
 
-- 价格轴：`priceScaleId` 的 `'left'` / `'right'` 指的是边，不是哪条轴。跟主价格轴（`priceScale.side`，默认 `'right'`）同一边的，
+- 窗格：`pane` 默认 `null`（空字符串或 `'main'` 也算主图）；其他 id 新开副图，同 id 的序列共用一格，最后一个序列移走或移除时这格收掉。序列的 `applyOptions({ pane: id })` 可换格。副图共用主图时间轴，用自己的常规价格轴独立缩放，忽略 `priceScaleId` 及主图的百分比 / 以 100 为基准坐标；可拖高度、折叠与最大化，不能上下换位。
+- 主图价格轴：`priceScaleId` 的 `'left'` / `'right'` 指的是边，不是哪条轴。跟主价格轴（`priceScale.side`，默认 `'right'`）同一边的，
   跟主序列共用主图价格轴，自动缩放一起算，价格轴上标出最新值（序列的颜色）；另一边的放在副价格轴上：有序列放在上面时那一边才画一列
   价格轴（照 TradingView 把序列移到另一侧刻度），常规坐标、自己缩放，上下边距跟主图价格轴一样，有刻度与最新值标签，
   能拖、能滚轮拉伸，双击回自动。主价格轴换了边，谁共用主轴、谁在副轴跟着换。给别的 id 是叠加轴：
@@ -90,7 +91,7 @@
 | `setCrosshair({ time, price })` / `setCrosshair(null)` | 宿主摆一条十字线：`time` 是某一根的开盘时间（竖线），`price` 不为 null 时再画价格横线（在主图里才画）；null 摘掉；没有这一根就不画。摆上去就是这张图现在的十字线，光标在图上也让位；指针在这张图上一动（移动、拖、滚轮、动到坐标轴上）就摘掉它，不会等光标走了再露出来。滚动、缩放、补历史、数据更新不摘：它按时间记，仍对着原来那根柱，事件里的序号跟着变。摆一条、摘一条的用法照 lightweight-charts 的 `setCrosshairPosition` / `clearCrosshairPosition`，指针优先的规则是我们自己定的。 |
 | `subscribeClick(listener)` / `subscribeDblClick(listener)` / `subscribeMiddleClick(listener)` | `{ x, y, logical, index, time, bar, pane, price, hovered }`；`hovered` 是命中的可画层给的 id。拖过 3px 的松手不算单击；坐标轴上不发。`subscribeMiddleClick` 是鼠标中键点一下（图表不因中键平移、不开浏览器的自动滚动），宿主用它做「中键删画图」这类事。 |
 | `setNow(source)` | 这张图的「现在」：十字线时间标签下面那行小字（「5 天 8 小时前」）和最新价标签的倒计时拿它当基准。`source` 是返回毫秒 epoch 的函数（每帧调用一次，要便宜）；省略或 `null` 是墙上时间。回放时宿主给回放时刻，不然回放里写的是离真实时钟多久 |
-| `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height, left, right, collapsed, maximized }`，给宿主摆图例。`left` 是绘图区左边离图表左边多远（左边那列价格轴的宽，左边没有价格轴是 0），`right` 是右边那列价格轴的宽（没有是 0），图例写在两者之间；`collapsed` 是这格收成了细条（高 `COLLAPSED_HEIGHT`，28px），`maximized` 是这格被最大化了。 |
+| `subscribePanes(listener)` / `panes()` | 各窗格的位置 `{ id, top, height, left, right, collapsed, maximized, up, down }`，给宿主摆图例。`left` 是绘图区左边离图表左边多远（左边那列价格轴的宽，左边没有价格轴是 0），`right` 是右边那列价格轴的宽（没有是 0），图例写在两者之间；`collapsed` 是这格收成了细条（高 `COLLAPSED_HEIGHT`，28px），`maximized` 是这格被最大化了。`up` / `down` 是能否上移 / 下移一格：指标副图按头尾位置给值，主图和序列副图都为 `false`。 |
 | `subscribePaneChanges(listener)` | 在图上点窗格按钮（或调 `movePane`）改了窗格时收到 `PaneChange`：`{ type: 'move', id, over }` 是副图 `id` 跟相邻的 `over` 换了位，`{ type: 'layout', layout }` 是新的折叠与最大化。宿主据此存下来；它自己 `setStudies`、`setPaneLayout` 放进来的不发。 |
 | `regionAt(x, y)` | 图表里一个点（CSS 像素，x 相对图表左边、y 相对图表顶边）落在哪：`{ kind: 'plot' \| 'time' \| 'separator' \| 'corner' }`，或价格轴 `{ kind: 'price', side, pane, secondary }`（哪一边、哪一格；`secondary` 为真是副价格轴）。收成细条的格上没有价格轴，算 `corner`。宿主按它决定价格轴上右键弹什么菜单。 |
 
@@ -105,8 +106,8 @@
 | `studyReadout(index)` | 某一根上各指标的读数（图例用），`index` 为 null 读最新一根；每项还带那一根的 HUD 读数卡 `hud`（见下面的指标输出）。 |
 | `studyData()` | 图上看得见的指标（`visible: false` 的不算）每条线在每根 K 线上的原值，给导出数据用：每个指标 `{ id, pane, precision, plots: [{ key, title, values }] }`，`values` 按主序列的 K 线序号对齐（长度等于 K 线数），没有值是 null；平移过的线（一目均衡表的迟行线、先行带）跟图例读数一样，对到它显示的那根上。不做图例副图上的 K / M / B 缩写；`precision` 是图例写这个指标的小数位。 |
 | `subscribeStudyInputs(listener)` | 在图上直接改了指标参数（拖表格副图的行名排序）时收到 `{ id, inputs }`：宿主把 `inputs` 并进 `id` 那个指标的参数，再 `setStudies`。引擎不自己改参数。 |
-| `paneLayout()` / `setPaneLayout({ collapsed, maximized })` | 副图的折叠与最大化（照 TradingView 的窗格按钮），按副图指标的 id。`collapsed` 的格收成 28px 的细条：不画内容、刻度、价格标签、十字线，价格轴与它两边的分隔线不再响应，宿主的图例还能贴在细条上；`maximized` 的格占满，其余格（含主图）都收成细条，还原后各格自己的折叠还在。主图自己不能折叠。id 不认识的先留着，指标建出来就生效。`setPaneLayout` 不发 `subscribePaneChanges`，放进来的跟图上一样时什么也不变（宿主可以每次渲染都把存着的整份放进来）。 |
-| `movePane(id, delta)` | 副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾什么也不做。副图的顺序就是 `setStudies` 里副图指标的先后，宿主存下 `PaneChange` 的 `move` 后下次 `setStudies` 照这个顺序给。 |
+| `paneLayout()` / `setPaneLayout({ collapsed, maximized })` | 副图的折叠与最大化（照 TradingView 的窗格按钮），按副图的 id（指标实例 id 或序列的 `pane`）。`collapsed` 的格收成 28px 的细条：不画内容、刻度、价格标签、十字线，价格轴与它两边的分隔线不再响应，宿主的图例还能贴在细条上；`maximized` 的格占满，其余格（含主图）都收成细条，还原后各格自己的折叠还在。主图自己不能折叠。id 不认识的先留着，指标或序列的副图建出来就生效。`setPaneLayout` 不发 `subscribePaneChanges`，放进来的跟图上一样时什么也不变（宿主可以每次渲染都把存着的整份放进来）。 |
+| `movePane(id, delta)` | 指标副图上移（-1）/ 下移（1）一格，跟点按钮一样；已经在头 / 尾、主图或序列副图都不移动。副图的顺序就是 `setStudies` 里副图指标的先后，宿主存下 `PaneChange` 的 `move` 后下次 `setStudies` 照这个顺序给。 |
 | `STUDIES` / `studyDef(id)` / `resolveInputs(def, inputs)` / `computeStudy(def, bars, inputs)` | 指标注册表与计算。 |
 
 内置 36 个：SMA、EMA、布林带、VWAP（按日、周、月重置，可带标准差带）、一目均衡表、抛物线 SAR、RSI、MACD、随机指标 KD、CCI、MFI、OBV、ADL、

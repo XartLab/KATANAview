@@ -52,6 +52,8 @@ export type PaneView = {
  */
 export type SeriesView = {
   id: string
+  /** 画在哪一格副图（窗格 id）；null 是主图。 */
+  pane?: string | null
   type: AddedSeriesType
   price: PriceScale
   color: string

@@ -59,8 +59,12 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     if (pane.main) {
       if (options.volume.visible && options.seriesType !== 'volumeBars') drawVolume(ctx, view, extent)
       drawSeries(ctx, view, extent, marks)
-      drawAddedSeries(ctx, view, frame.series ?? [])
     }
+    drawAddedSeries(
+      ctx,
+      view,
+      (frame.series ?? []).filter((series) => (series.pane ?? 'main') === pane.id),
+    )
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
     if (pane.main) drawMarks(ctx, view, marks, extent)
     if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label))

@@ -23,6 +23,13 @@ export type SeriesOptions = {
    * 有序列放上去才画）；别的 id：叠加轴（不画坐标轴、自己缩放）。几个序列给同一个 id 就共用。
    */
   priceScaleId: string
+  /**
+   * 画在哪一格：null 是主图；给了一个 id，就放进以这个 id 命名的副图（主图下面新开的一格，跟指标的副图一样共用高度、分隔条、
+   * 折叠与最大化按钮），同一个 id 的序列共用一格。副图有自己的价格轴、自己缩放，priceScaleId 在那里不起作用，
+   * 也不吃主图价格轴的百分比坐标。照 TradingView 比较品种的「Move to → New pane below」；lightweight-charts 的 addSeries
+   * 按窗格序号（paneIndex）放，我们的窗格按 id 认（指标的副图也是），所以这里给 id。id 别跟指标实例的 id 重。
+   */
+  pane: string | null
   /** 价格轴上标出最新值（照 lightweight-charts 的 lastValueVisible）。叠加轴没有坐标轴，不标。 */
   lastValueVisible: boolean
   /** 关了不画、不算进自动缩放、不标最新值（数据照收）。 */
@@ -36,10 +43,15 @@ export const DEFAULT_SERIES_OPTIONS: SeriesOptions = {
   up: null,
   down: null,
   priceScaleId: 'right',
+  pane: null,
   lastValueVisible: true,
   visible: true,
   precision: null,
 }
+
+/** 序列放进的副图的 id；画在主图上是 null（'main' 也算主图）。 */
+export const seriesPaneId = (options: Pick<SeriesOptions, 'pane'>): string | null =>
+  options.pane && options.pane !== 'main' ? options.pane : null
 
 /**
  * 把序列的 K 线对到主序列上：返回跟主序列一样长的数组，第 i 项是落在主序列第 i 根里的那些并成的一根，没有是 null。
