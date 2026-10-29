@@ -2,6 +2,8 @@
 // 「+ → 新面板」目录。纯数据：菜单、替换面板、空格子选择、Agent describe 都读这一份。
 // 第一段照抄 ATAS X 的新面板目录（顺序不改；名称只有「网页」一格改叫外部小组件，#727）；分隔线以下是 OpenMarket 独有功能
 // （按它自己 Panels ▾ 的 工具 / 面板 / 终端 分组）和我们自己的功能。分隔线以下挂在哪一级仍待用户裁定。
+// 分析组件的内置工具也列在这里（#445，决策记录 0030 第 2 条）：选中就加一个设好工具的分析组件。工具项的 kind 是 'analysis'，
+// 靠 tool（工具 id）和面板种类那一项区分；它不能固定到顶栏（固定记的是面板种类，会和「分析组件」那一项撞在一起）。
 
 export type MarketScope = 'all' | 'cn' | 'crypto' | 'us_futures' | 'etf' | 'forex' | 'commodity' | 'global'
 
@@ -100,13 +102,13 @@ export const CATALOG: readonly CatalogEntry[] = [
     om('marketStats', '市场统计', 'OpenMarket Market Stats'),
   ]),
   separator,
-  group('A 股', [
-    ours('cnLimitLadder', '涨停梯队', 'KATANA A 股盯盘', ['cn']),
-    ours('cnDragonTiger', '龙虎榜', 'KATANA A 股复盘', ['cn']),
-    ours('cnSectorRotation', '板块轮动', 'KATANA A 股研究', ['cn']),
-    ours('cnSentiment', '情绪周期', 'KATANA A 股研究', ['cn']),
-    ours('cnIntradayMoves', '盘中异动', 'KATANA A 股盯盘', ['cn']),
-    ours('cnAuction', '集合竞价', 'KATANA A 股盯盘', ['cn']),
+  // 内置分析工具直接列在目录里（#445）；A 股的六个占位种类删了，六个工具由 #448 加进来（那时再开「A 股」一组）。
+  group('分析工具', [
+    tool('收益与波动', 'returns-volatility', 'KATANA 内置分析工具 · 联动品种的最新价、涨跌、波动、最大回撤'),
+    tool('自选的波动与回撤', 'watchlist-risk', 'KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波动、最大回撤'),
+    tool('强弱象限', 'watchlist-scatter', 'KATANA 内置分析工具 · 自选列表里每个品种的区间涨跌对每根波动'),
+    tool('收益分布：当前在哪', 'return-histogram', 'KATANA 内置分析工具 · 联动品种每根收益的分布'),
+    tool('仓位计算器', 'position-calculator', 'KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位'),
   ]),
   group('组合', [ours('rebalanceDesk', '再平衡台', 'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）')]),
   group('研究', [

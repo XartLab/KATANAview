@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { BUILT_IN_TOOLS } from '../analysis/tools'
 import {
   CATALOG,
   CATALOG_ITEMS,
@@ -51,12 +52,12 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 20 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 19 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 20])
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 19])
     // 内置分析工具的入口（经济日历）跟分析组件同一个 kind，靠 tool 区分。
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(47)
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(46)
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(46)
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(40)
   })
 
   it('经济日历是分析组件加内置工具的入口，不是一种面板；按 kind 找到的还是分析组件', () => {
@@ -70,7 +71,7 @@ describe('新面板目录', () => {
     const cn = names(catalogFor('cn'))
     expect(cn).not.toContain('成交与强平')
     expect(cn).not.toContain('Hyperliquid 视图')
-    expect(cn).toContain('涨停梯队')
+    expect(cn).not.toContain('涨停梯队')
   })
 
   it('加密工作区隐藏 A 股分组，跨市场显示全部', () => {
@@ -88,6 +89,12 @@ describe('新面板目录', () => {
         if (entry.type === 'separator') expect(entries[index + 1]?.type).not.toBe('separator')
       })
     }
+  })
+
+  it('内置工具列在目录里：每份一项，kind 是 analysis，带工具 id', () => {
+    const tools = CATALOG_ITEMS.filter((item) => item.tool)
+    expect(tools.map((item) => item.tool)).toEqual(BUILT_IN_TOOLS.map((tool) => tool.id))
+    for (const item of tools) expect(item.kind).toBe('analysis')
   })
 
   it('正式构建只列已实装的面板，裁剪后不留空分组和多余分隔线（#722）', () => {
