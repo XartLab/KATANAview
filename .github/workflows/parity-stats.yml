@@ -34,7 +34,7 @@ jobs:
   recount:
     name: Recount parity tables and push
     # 在哪跑照 secret-scan.yml / ci.yml（装法见 docs/contributing/ci-runner.md）。只在 main 的推送与手动触发上跑，没有 pull_request，不会跑 fork 的代码。
-    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && 'ci-5070x-linux' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
       # 取 main 现在的头，不是触发这次的那个提交：排队期间 main 可能已经前进，统计要按最新的行算。

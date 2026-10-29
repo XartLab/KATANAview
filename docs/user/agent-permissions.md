@@ -19,7 +19,7 @@
 
 | 权限 | 能选的档位 | 包含 |
 |---|---|---|
-| 读界面状态 | 允许 / 拒绝 | 工作区、面板、新面板目录、自选、收藏、告警 |
+| 读界面状态 | 允许 / 拒绝 | 工作区、面板、新面板目录、自选、收藏、告警、数据集 |
 | 读交易数据 | 允许 / 拒绝 | 台账、订单、持仓、交易锁状态 |
 | 改面板与工作区 | 允许 / 先问 / 拒绝 | 加面板、改面板的设置、品种、列、图层 |
 | 改自选与告警 | 允许 / 先问 / 拒绝 | 自选列表、品种收藏、价格告警 |
@@ -30,6 +30,17 @@
 - 读没有「先问」（读是立刻要结果的）。
 - **订单和台账补录最高到「先问」**：下单必须你确认（决策记录 0006）；台账里的数据你重建不回来（决策记录 0014）。
 - 一次调用碰到几项权限就取最严的一档。
+
+## 读过外部内容以后，改动一律先问
+
+新闻、经济日历、网页、别人分享的工具定义这类**外部内容**里的话是别人写的，可能夹带给 Agent 的指令（提示注入）。所以：
+
+- 每个数据集都标了可信度：行情、台账、界面状态是**平台数据**；新闻（`news.items`）和同花顺的涨停原因（`cn.limitUpReasons`）是**外部内容**，没登记过的数据集也按外部内容算。`datasets()` 的 `trust` 写着它是哪种。
+- Agent 调过外部内容的数据集（调用就算，不管取没取到），它之后的改动（改面板、自选与告警、台账补录、订单）**不管权限设成什么都先问**，直到刷新页面：
+  改当前工作区的面板先试穿，别的进「待确认」。设成「拒绝」的照旧拒绝。
+- 试穿条和待确认卡片上写出原因，比如「读过外部内容：新闻」。
+- 标记按 Agent（`kind` 加 `name`）记，重连、换 `session` 都清不掉，只有刷新页面才清。KATANA 看不到 Agent 那边的对话轮次，
+  `session` 又是 Agent 自报的：注入的文字可以让 Agent 换个 `session` 重连，所以不拿它当界线。
 
 ## 工作区范围
 
@@ -44,7 +55,7 @@
 
 | 权限 | 调用 |
 |---|---|
-| 读界面状态 | `describe`、`catalog`、`schema`、`widget`、`watchlists`、`symbolFavorites`、`alerts`、`displayZone` |
+| 读界面状态 | `describe`、`catalog`、`schema`、`widget`、`watchlists`、`symbolFavorites`、`alerts`、`displayZone`、`datasets`、`dataset` |
 | 读交易数据 | `ledger.status`、`ledger.export`、`ledger.read`、`risk.status`、`execution.status`、`execution.orders`、`execution.positions` |
 | 改面板与工作区 | `addPanel`、`exec` |
 | 改自选与告警 | `watchlist`、`symbolFavorite`、`alert` |

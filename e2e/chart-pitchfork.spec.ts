@@ -61,8 +61,8 @@ const remember = (page: Page) =>
       .getImageData(0, 0, Math.round(area.x1 * scale), Math.round(area.y1 * scale)).data
   }, AREA)
 
-/** 这次画图新出现的、接近某色的不透明像素（CSS 像素坐标）。 */
-const drawn = (page: Page, rgb: number[]) =>
+/** 这次画图新出现的、接近某色的不透明像素（CSS 像素坐标）；rgb 给 null 是任何颜色、跟之前差得明显（某一通道差 24 以上）的像素。 */
+const drawn = (page: Page, rgb: number[] | null) =>
   page.evaluate(
     ({ area, rgb }) => {
       const canvas = document.querySelectorAll<HTMLCanvasElement>('#pane .kc-live-chart canvas')[0]
@@ -73,7 +73,9 @@ const drawn = (page: Page, rgb: number[]) =>
       const out: [number, number][] = []
       for (let at = 0; at < now.length; at += 4) {
         const same = now[at] === before[at] && now[at + 1] === before[at + 1] && now[at + 2] === before[at + 2]
-        const near = [0, 1, 2].every((c) => Math.abs(now[at + c] - rgb[c]) <= 8) && now[at + 3] === 255
+        const near = rgb
+          ? [0, 1, 2].every((c) => Math.abs(now[at + c] - rgb[c]) <= 8) && now[at + 3] === 255
+          : [0, 1, 2].some((c) => Math.abs(now[at + c] - before[at + c]) >= 24)
         if (!same && near) out.push([((at / 4) % width) / scale, Math.floor(at / 4 / width) / scale])
       }
       return out
@@ -95,7 +97,7 @@ function runsAt(points: [number, number][], x: number): number[] {
   return runs.map((run) => (run[0] + run[run.length - 1]) / 2)
 }
 
-/** 中线的起点：画柄那一列（±6 像素）以外最左边的红像素。 */
+/** 中线的起点：画柄那一列（±6 像素）以外最左边的红像素；叉子扇的各条射线都从 P0 出发，起点附近几条线叠在一起，中线那一条的红色被邻线盖住，改取所有射线最左的点（apex）。 */
 function medianStart(points: [number, number][]) {
   const off = points.filter(([x]) => Math.abs(x - P1.x) > 6)
   const left = Math.min(...off.map(([x]) => x))
@@ -133,7 +135,7 @@ for (const tool of TOOLS) {
       '下边线',
     ).toHaveLength(1)
     // 中线从这种工具自己的起点画起（落点吸到 K 线中心，横向留几像素的余量）。
-    const start = medianStart(median)
+    const start = medianStart(tool.kind === 'pitchfan' ? await drawn(page, null) : median)
     const expected = tool.kind === 'inside-pitchfork' ? { x: tool.start.x + 6, y: tool.start.y } : tool.start
     expect(Math.abs(start.x - expected.x), `中线起点 x ${start.x}`).toBeLessThan(12)
     expect(Math.abs(start.y - expected.y), `中线起点 y ${start.y}`).toBeLessThan(12)

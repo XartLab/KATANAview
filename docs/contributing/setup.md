@@ -24,12 +24,10 @@
 | `pnpm exec vp check --fix` | 按 `vite.config.ts` 的 `fmt` 格式化，能自动修的代码检查提示一并修掉。 |
 | `pnpm typecheck` | 应用与图表的类型检查。 |
 | `pnpm typecheck:tsrs` | 同样的类型检查换 tsrs（Rust 实现）跑，CI 里当不拦合并的影子检查（#532）；只有 Linux 与 Apple 芯片 macOS 的版本，Windows 与 Intel Mac 跑不了。 |
-| `pnpm test:e2e` | 浏览器测试：图表的，加上面板的截图对比（`e2e/`）。 |
+| `pnpm test:e2e` | 浏览器测试：图表的，加上面板的画布像素断言（`e2e/`）。 |
 | `pnpm build` | 同步设计 token、类型检查、构建应用。 |
 
-截图基线在 Playwright 官方镜像（`mcr.microsoft.com/playwright:v1.56.1-noble`）里生成与比对，CI 也在这个镜像里跑；别的机器上跑
-`pnpm --filter @katanaview/chart e2e --ignore-snapshots --update-snapshots=none`，跳过截图断言（不算视觉验证）。
-有意改了外观时触发 Update screenshots 工作流，见 [图表的环境](../../packages/chart/docs/contributing/setup.md)。
+浏览器测试不比截图：画在画布上的东西读像素断言（做法见 [测试 · 面板的浏览器测试](testing.md#面板的浏览器测试)），在哪台机器上跑结果都一样。
 
 ## 工具链
 

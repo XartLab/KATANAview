@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from '@playwright/test'
-import { expectPanel, openPanel, setTime } from './support'
+import { paneHits, paneScan } from './pane-pixels'
+import { openPanel, setTime } from './support'
 
 // 逐笔成交带：固定时刻最近的 500 笔模拟成交，看行的画法（价格按方向上色，打在价差里、扫穿的另上色；强度条、大单加粗、
 // 右对齐的数量与时间）。
@@ -9,13 +10,16 @@ test('tape', async ({ page }) => {
   await openPanel(page, { kind: 'smartTape' })
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
   await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
-  await expectPanel(page, 'tape.png')
+  await page.evaluate(() => window.panelHarness.settle())
+  // 价格按方向上色（买绿卖红），打在价差里的是蓝。
+  await expect.poll(() => paneHits(page, 'up')).toBeGreaterThan(1000)
+  expect(await paneHits(page, 'down')).toBeGreaterThan(300)
+  expect(await paneHits(page, 'blue')).toBeGreaterThan(100)
 })
 
 test('tape-disconnected', async ({ page }) => {
   await openPanel(page, { kind: 'smartTape', connect: false })
   await expect(page.getByText('没有行情')).toBeVisible()
-  await expectPanel(page, 'tape-disconnected.png')
 })
 
 // 第二批（#36）：2026-10-08 03:03:00 UTC 这一刻，看得见的十几笔里有打在价差里的、扫穿的，还有同一毫秒拆开的单。
@@ -42,7 +46,13 @@ test('tape-level1', async ({ page }) => {
     ],
   })
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
-  await expectPanel(page, 'tape-level1.png')
+  await page.evaluate(() => window.panelHarness.settle())
+  // 价差外的价格是琥珀、价差内的是蓝；量不小于 0.1 个币的那笔整行铺底色（宽过半张表）。
+  await expect.poll(() => paneHits(page, 'amber')).toBeGreaterThan(100)
+  expect(await paneHits(page, 'blue')).toBeGreaterThan(60)
+  const fill = await paneScan(page, 'fillAmber')
+  expect(fill.hits).toBeGreaterThan(700)
+  expect(fill.x1 - fill.x0).toBeGreaterThan(400)
 })
 
 test('tape-cumulative', async ({ page }) => {
@@ -62,7 +72,10 @@ test('tape-cumulative', async ({ page }) => {
     ],
   })
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
-  await expectPanel(page, 'tape-cumulative.png')
+  await page.evaluate(() => window.panelHarness.settle())
+  await expect.poll(() => paneHits(page, 'up')).toBeGreaterThan(800)
+  expect(await paneHits(page, 'down')).toBeGreaterThan(600)
+  // 合成几笔的逻辑在 tape-painter.test.ts；这里只证明累计模式下带着六列的表照样画出了买卖两色的价格。
 })
 
 test('tape-freeze-and-clear', async ({ page }) => {
@@ -114,7 +127,14 @@ test('tape-alerts', async ({ page }) => {
   })
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
   await expect(page.locator('.kc-strength')).toContainText('买 ')
-  await expectPanel(page, 'tape-alerts.png')
+  await page.evaluate(() => window.panelHarness.settle())
+  // 合成后不小于 0.1 个币的整行铺琥珀（宽过半张表）；买一挂单量不小于 1 个币的只铺数量那一格（蓝，窄）。
+  const amber = await paneScan(page, 'fillAmber')
+  await expect.poll(async () => (await paneScan(page, 'fillAmber')).hits).toBeGreaterThan(20_000)
+  expect(amber.x1 - amber.x0).toBeGreaterThan(400)
+  // 蓝底在数量那一格（x 150–350）里，价格那一列（x 0–150）里几乎没有。
+  expect(await paneHits(page, 'fillBlue', { box: { x0: 150, x1: 350, y0: 0, y1: 400 } })).toBeGreaterThan(3000)
+  expect(await paneHits(page, 'fillBlue', { box: { x0: 0, x1: 150, y0: 0, y1: 400 } })).toBeLessThan(400)
 })
 
 test('tape-alert-sound', async ({ page }) => {

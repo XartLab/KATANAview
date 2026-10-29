@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChartApi, LegendBox } from '@katanaview/chart'
+import type { LegendBox } from '@katanaview/chart'
 import { useEffect } from 'react'
+import type { ChartFeatureEnv } from './feature-env'
 
 // 图例是盖在图上的 DOM，引擎看不到；量好它占的矩形告诉引擎，图上的标注（极值）才不压在它上面（#218）。
 
@@ -12,7 +13,7 @@ const same = (a: LegendBox | null, b: LegendBox) =>
  * shift 是左价格轴的宽（它挪动图例的位置但不改大小），变了也重量。
  * 不经 React 的状态：读数随十字线变，图例宽度跟着变，进状态就是整个图表面板每动一下多渲染一遍（拖慢第一帧与十字线）。
  */
-export function useLegendBox(api: ChartApi | null, element: HTMLElement | null, shift: number): void {
+export function useLegendBox({ api, legend: element, legendShift: shift }: ChartFeatureEnv): void {
   useEffect(() => {
     if (!api || !element) return
     let last: LegendBox | null = null

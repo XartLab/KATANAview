@@ -11,5 +11,5 @@
    - 自己读 `scope.options` 决定画不画；需要开关就在 `model/types.ts` 的 `ChartOptions` 与 `DEFAULT_OPTIONS` 里加选项。
    - 会动的：`layer: 'top'`，实现 `animating(now)`；动效常数放 `motion/motion.ts`。
 3. **挂上**：加进 `src/primitives/builtins.ts` 的 `builtinPrimitives()`。
-4. **测试**：`src/primitives/builtins.test.ts` 用记录型画布断言；外观有变的加截图场景。
+4. **测试**：`src/primitives/builtins.test.ts` 用记录型画布断言；外观有变的在 `e2e/visual.spec.ts` 加读画布像素的断言。
 5. 更新 [选项](../user/options.md)，在 KatanaConsole 根目录用 `pnpm changelog:new` 记一条 CHANGELOG 片段（项目选 `chart`）。

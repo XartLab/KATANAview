@@ -292,6 +292,8 @@ describe('数据集', () => {
       'cn.ladder',
       'cn.sentiment',
       'cn.limitUpReasons',
+      'cn.dragonTiger',
+      'cn.dragonTigerSeats',
       'cn.snapshot',
       'cn.indices',
       'cn.adjustFactors',

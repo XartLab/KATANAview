@@ -30,8 +30,10 @@ export function Tooltip({
 }) {
   // 禁用的按钮收不到指针事件（浏览器不派发），提示改挂在外面包的一层上，告诉人为什么点不了（例：没选品种时的「转到日期」）。
   const inert = (children.props as { disabled?: boolean }).disabled === true
+  // 按钮在可点与禁用之间切换时触发元素跟着换（按钮自己 ↔ 外面那层 span）：Base UI 的悬停只认第一次挂上的那个元素，
+  // 换了以后悬停不再开提示（回放按钮先禁用、数据源到了才可点，悬停就一直不出提示）。按 inert 换 key，换元素时整个重挂。
   return (
-    <BaseTooltip.Root disabled={disabled}>
+    <BaseTooltip.Root key={inert ? 'inert' : 'live'} disabled={disabled}>
       <BaseTooltip.Trigger
         delay={DELAY_MS}
         render={inert ? <span className="k-tip-trigger">{children}</span> : children}

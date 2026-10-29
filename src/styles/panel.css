@@ -125,12 +125,15 @@
   color: var(--ink-100);
   font: var(--text-title) var(--font-sans);
   line-height: 1;
+  /* font 简写会把 font-variant-numeric 重置，等宽数字要写在简写之后，价格每笔变动才不会改宽度（#1418） */
+  font-variant-numeric: tabular-nums;
 }
 .kc-quote-change {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .kc-quote-change.is-up,
 .kc-stat-value.is-up {
@@ -442,6 +445,25 @@
 .kc-facts dd {
   margin: 0;
   color: var(--ink-200);
+}
+/* 品种信息窗（#700）：一行一个字段，交易时段一段一行；数据源没给的「未知」用次要色。 */
+.kc-symbol-info {
+  padding: var(--space-3) var(--space-4);
+}
+.kc-symbol-info-facts {
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--text-body-size);
+}
+.kc-symbol-info-row {
+  display: contents;
+}
+.kc-symbol-info-facts dd {
+  display: flex;
+  flex-direction: column;
+}
+.kc-symbol-info-facts dd.is-unknown {
+  color: var(--ink-300);
 }
 
 /* 设置栏（#352）：停靠在面板右边，替掉原来的模态设置窗。结构与尺寸照 OpenMarket 设置栏（2026-10-17 读自它的截图）：标题带下拉、一排页签、
@@ -3816,6 +3838,9 @@ button.kc-object-name:hover {
 .kc-logs-row:hover {
   background: rgba(255, 255, 255, 0.035);
 }
+.kc-logs-row.is-selected {
+  background: rgba(255, 255, 255, 0.075);
+}
 .kc-logs-row > span {
   min-width: 0;
   padding: 0 8px;
@@ -4897,7 +4922,60 @@ button.kc-object-name:hover {
   color: var(--signal-orange);
   background: rgba(255, 255, 255, 0.05);
 }
+/* 框选放大（ZoomBox）：盖住主图窗格，十字光标；拖出的框是半透明的选区色，竖着占满窗格。 */
+.kc-zoom-box {
+  position: absolute;
+  cursor: crosshair;
+  touch-action: none;
+}
+.kc-zoom-box-area {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--signal-blue) 18%, transparent);
+  border-left: 1px solid var(--signal-blue);
+  border-right: 1px solid var(--signal-blue);
+}
 
+/* 一格坏了只坏一格（决策记录 0037）：最后一次好的画面照旧在，顶上一条「停在 14:32 · 原因」。画面是出错前的一份拷贝，不能点、不读屏。 */
+.kc-stale {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.kc-stale-frame {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  filter: saturate(0.6);
+}
+.kc-stale-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-stale > .kc-stale-note {
+  flex: none;
+  background: var(--bg-400);
+  border-bottom: var(--warn-edge);
+}
+.kc-stale-note-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* 错误边界的包装层不占盒子：面板的根节点照旧是格子里的直接子项。 */
+.kc-boundary {
+  display: contents;
+}
 /* Agent 提问卡的方形键位标（#1071）：点阵字体的短标签，其余提问卡的皮肤在 chat.css。 */
 .kc-chat-request-key {
   display: inline-grid;

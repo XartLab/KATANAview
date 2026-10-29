@@ -35,12 +35,18 @@ export { expect }
 /** 默认工作区里的第一张图表。 */
 export const chart = (page: Page) => page.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
 
-/** 点图表工具条上的按钮；工具条窄了把它收进「更多工具」时，走真实路径：打开「更多工具」菜单，点里面同名的一项。 */
+/**
+ * 点图表工具条上的按钮；工具条窄了把它收进「更多工具」时，走真实路径：打开「更多工具」菜单，点里面同名的一项。
+ * 刚打开或刚刷新时工具条要量一次宽度才决定收哪些：量完之前看到的按钮可能马上收走，点不到就按量完以后的样子重来。
+ */
 export async function clickChartTool(page: Page, name: string | RegExp) {
-  const direct = chart(page).getByRole('button', { name })
-  if (await direct.isVisible()) return direct.click()
-  await chart(page).getByRole('button', { name: '更多工具' }).click()
-  await page.getByRole('menuitem', { name }).click()
+  await expect(async () => {
+    const direct = chart(page).getByRole('button', { name })
+    if (await direct.isVisible()) return await direct.click({ timeout: 2_000 })
+    const menu = page.getByRole('menu', { name: '更多工具' })
+    if (!(await menu.isVisible())) await chart(page).getByRole('button', { name: '更多工具' }).click({ timeout: 2_000 })
+    await menu.getByRole('menuitem', { name }).click({ timeout: 2_000 })
+  }).toPass({ timeout: 15_000 })
 }
 
 /** 图表那一格的页签条里的第一个页签（页签名是品种，不叫「图表」）：自选在前台时点它回到图表。 */

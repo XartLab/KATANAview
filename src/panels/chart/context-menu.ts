@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { hotkeyKeys } from '../../hotkeys/match'
+import { askAgentEntry } from '../kit/ask-agent'
 import { templateEntries } from '../kit/TemplatesDialog'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { chartTypeEntries } from './chart-type-menu'
@@ -13,7 +14,7 @@ import { choice, CURSORS, toggle, valuesTooltipEntry } from './shared'
 // 菜单原文记在 #221）：图型（ATAS Mode）、鼠标（Mouse）、转到日期（Go to date）、克隆图表（Clone）、导出图表数据（Export）。
 // 从上到下分九组，组间一条分隔线，空的组整组不出现：
 // （右键落在绘图上时最前面多一节画图的项，见 drawing-context-menu.ts）
-// 重置视图 ｜ 复制价格 ｜ 告警与交易 ｜ 锁定纵向光标 ｜ 图型 · 鼠标 · 转到日期 ｜ 对象树 · 模板 ｜ 删除 ｜ 克隆 · 导出 ｜ 设置。
+// 重置视图 ｜ 复制价格 ｜ 告警与交易 ｜ 问 Agent（#786） ｜ 锁定纵向光标 ｜ 图型 · 鼠标 · 转到日期 ｜ 对象树 · 模板 ｜ 删除 ｜ 克隆 · 导出 ｜ 设置。
 // 要碰图表实例、剪贴板的动作由 ChartBody 经 env 传进来，这里只排菜单（单测不用起图表）。
 
 export const NO_DATA = '没有图表数据'
@@ -36,6 +37,8 @@ export type ContextEnv = {
   chart: { resetView: () => void } | null
   copy: (text: string) => void
   addAlert: (price: number | null) => void
+  /** 问 Agent：把鼠标下那根 K 线与可见范围写成摘要放进对话输入框（右键那一刻的现场已由 ChartBody 记下）。 */
+  ask: () => void
   exportData: () => void
   /** 右键落在绘图上：菜单最上面多出画图那一节（复制、克隆、层次、锁定、隐藏、删除、设置），再接图表自己的项。 */
   drawing?: DrawingMenuEnv
@@ -123,6 +126,7 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
       },
       ...env.trade,
     ],
+    [askAgentEntry(env.ask)],
     [
       {
         type: 'item',
@@ -145,6 +149,13 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
       },
     ],
     [
+      // 品种信息（#700）：照 TradingView 图上右键菜单与图例的 Symbol info（入口位置待核对）。
+      {
+        type: 'item',
+        label: '品种信息…',
+        disabled: ctx.instance.symbol === null,
+        onSelect: () => ctx.openPanelDialog('symbolInfo'),
+      },
       {
         type: 'item',
         label: '对象树…',

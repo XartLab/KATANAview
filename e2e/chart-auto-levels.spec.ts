@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
+import { steady } from './chart-pixels'
 import { SIM1, openPanel } from './support'
 
 // 自动画线（#677）：模拟行情的 1 分钟蜡烛图。看用户看到的：
@@ -67,9 +68,13 @@ test('chart-visible-average-price', async ({ page }) => {
       return { average, y, orange }
     })
   await expect.poll(async () => (await sample()).orange, { timeout: 5_000 }).toBe(true)
+  // 价格轴的范围会随图稳下来（开图与平移后有一段过渡）：线的位置 y 要等画布不再变了才读，
+  // 不然「原来的 y」读在过渡中间，跟平移后的 y 只差几个像素。
+  await steady(page)
   const before = await sample()
   await page.evaluate(() => window.panelHarness.chart()!.scrollBars(-60))
   await expect.poll(async () => (await sample()).average, { timeout: 5_000 }).not.toBe(before.average)
+  await steady(page)
   await expect.poll(async () => (await sample()).orange, { timeout: 5_000 }).toBe(true)
   // 新的均价离原来的线够远（不是原来那条线碰巧在采样的地方）
   expect(Math.abs((await sample()).y - before.y)).toBeGreaterThan(6)

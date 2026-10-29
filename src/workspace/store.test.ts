@@ -14,9 +14,13 @@ import {
   WORKSPACE_STORAGE_KEY,
   type StoragePort,
 } from './model'
+import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+import { activeTool, builtInTool } from '../analysis/tools'
+import { CATALOG_ITEMS } from '../panels/catalog'
+import { catalogSettings } from '../panels/catalog-settings'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
 vi.mock('../connections/service-sources', async (importOriginal) => {
@@ -63,6 +67,42 @@ describe('控制台状态', () => {
     const decoded = decodeWorkspaceState(raw)!
     expect(decoded.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({ timeframe: 'H1' })
     expect(serializeWorkspaceState(decoded)).toBe(raw)
+  })
+
+  it('带初始设置新建 / 替换面板（目录里的内置分析工具入口，如经济日历）：设置过面板自己的校验，有一项不合法就不加', () => {
+    const { controller, workspaceId } = setup()
+    const widgets = () => controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+    const id = controller.addWidget(workspaceId, 'p1', 'analysis', { tool: 'economic-calendar' })!
+    expect(widgets().find((widget) => widget.id === id)?.config.settings).toMatchObject({ tool: 'economic-calendar' })
+    expect(controller.addWidget(workspaceId, 'p2', 'analysis', { tool: 'nothing' })).toBeNull()
+    expect(widgets()).toHaveLength(1)
+    expect(controller.replaceWidget(workspaceId, 'p1', 'analysis', { tool: 'watchlist-risk' })).toBe(true)
+    expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-risk' })
+    expect(controller.replaceWidget(workspaceId, 'p1', 'analysis', { tool: 'nothing' })).toBe(false)
+    expect(widgets()[0].config.settings).toMatchObject({ tool: 'watchlist-risk' })
+  })
+
+  it('目录里的内置工具入口不被默认模板带来的自定义工具与参数盖住（经济日历）', () => {
+    const { controller, workspaceId } = setup()
+    const widget = (id: string) =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .find((item) => item.id === id)!
+    const a = controller.addWidget(workspaceId, 'p1', 'analysis')!
+    const custom = JSON.stringify({ ...builtInTool('watchlist-risk').definition, title: '我的工具' })
+    expect(controller.panelAction(a, { type: 'set', key: 'definition', value: custom })).toEqual({ ok: true })
+    expect(controller.panelAction(a, { type: 'set', key: 'params', value: '{"equity":5}' })).toEqual({ ok: true })
+    controller.panelAction(a, { type: 'template', op: 'add', name: '我的' })
+    controller.panelAction(a, { type: 'template', op: 'default', name: '我的' })
+    const entry = CATALOG_ITEMS.find((item) => item.tool === 'economic-calendar')!
+    const b = controller.addWidget(workspaceId, 'p2', entry.kind, catalogSettings(entry))!
+    const { settings } = widget(b).config
+    expect(activeTool(settings.tool, settings.definition).name).toBe(builtInTool('economic-calendar').name)
+    expect(settings.params ?? '').toBe('')
+    expect(controller.replaceWidget(workspaceId, 'p1', entry.kind, catalogSettings(entry))).toBe(true)
+    const replaced = controller.activeWorkspace().layout.panes[0].widgets[0].config.settings
+    expect(activeTool(replaced.tool, replaced.definition).name).toBe(builtInTool('economic-calendar').name)
   })
 
   it('在交易日志里打开：没有就新开，已有就切过去；过滤清成只看这个账户', () => {
@@ -123,6 +163,46 @@ describe('控制台状态', () => {
     expect(controller.showPanel('riskManager')).toEqual({ ok: true, id: risk[0].id })
     expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
     expect(controller.showPanel('nope')).toEqual({ ok: false, message: '没有这种面板' })
+  })
+
+  it('问 Agent（#786）：没有对话面板就加一个；有文字时新开会话并把文字留给它；没有文字只打开、不动会话', () => {
+    const { controller, workspaceId } = setup()
+    const chats = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .filter((widget) => widget.kind === 'aliceSession')
+
+    expect(controller.askAgent('[图表] x')).toEqual({ ok: true })
+    expect(chats()).toHaveLength(1)
+    const chat = chats()[0].id
+    expect(draftFor(chat)?.text).toBe('[图表] x')
+
+    // 对话面板里已经有一个会话：再问，会话键清空（新开会话），新文字替换没取走的旧文字，不再加面板。
+    controller.panelAction(chat, {
+      type: 'set',
+      key: 'session',
+      value: '{"agent":"sim","wsId":"sim","sessionId":"sim-1"}',
+    })
+    expect(controller.askAgent('[交易] y')).toEqual({ ok: true })
+    expect(chats()).toHaveLength(1)
+    expect(chats()[0].config.settings.session ?? '').toBe('')
+    expect(draftFor(chat)?.text).toBe('[交易] y')
+
+    // 没有文字：只打开（已有就切过去），会话和输入框的草稿都不动。
+    controller.panelAction(chat, {
+      type: 'set',
+      key: 'session',
+      value: '{"agent":"sim","wsId":"sim","sessionId":"sim-2"}',
+    })
+    takeDraft(chat, draftFor(chat)!.id)
+    controller.addWidget(workspaceId, 'p1', 'logs')
+    expect(controller.askAgent(null)).toEqual({ ok: true })
+    expect(chats()).toHaveLength(1)
+    expect(chats()[0].config.settings.session).toContain('sim-2')
+    expect(draftFor(chat)).toBeNull()
+    const pane = controller.activeWorkspace().layout.panes.find((item) => item.widgets.some((w) => w.id === chat))!
+    expect(pane.widgets[pane.activeWidgetIndex].id).toBe(chat)
   })
 
   it('拒绝未知面板类型与损坏存档', () => {
@@ -497,6 +577,51 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.indicatorRecents).toEqual(['vwap-twap', 'cvd'])
   })
 
+  it('drawingTool：拿起的绘图工具只递给这一张图，不进存档；不认得的工具、没有绘图工具的面板返回原因（#697）', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const peer = controller.addWidget(workspaceId, 'p2', 'chart')!
+    controller.panelAction(chart, { type: 'group', group: 'A' })
+    controller.panelAction(peer, { type: 'group', group: 'A' })
+    const got: unknown[] = []
+    const peerGot: unknown[] = []
+    controller.link.subscribe(chart, (message) => got.push(message))
+    controller.link.subscribe(peer, (message) => peerGot.push(message))
+    const saved = storage.getItem(WORKSPACE_STORAGE_KEY)
+    expect(controller.panelAction(chart, { type: 'drawingTool', tool: 'trend-line' })).toEqual({ ok: true })
+    expect(controller.panelAction(chart, { type: 'drawingTool', tool: null })).toEqual({ ok: true })
+    expect(got).toEqual([
+      { type: 'drawingTool', tool: 'trend-line' },
+      { type: 'drawingTool', tool: null },
+    ])
+    expect(peerGot).toEqual([])
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(saved)
+    expect(controller.panelAction(chart, { type: 'drawingTool', tool: 'no-such-tool' })).toEqual({
+      ok: false,
+      message: '没有绘图工具 no-such-tool',
+    })
+    const tape = controller.addWidget(workspaceId, 'p1', 'smartTape')!
+    expect(controller.panelAction(tape, { type: 'drawingTool', tool: 'trend-line' }).ok).toBe(false)
+    expect(got).toHaveLength(2)
+  })
+
+  it('命令搜索的「最近」：最新的在前、不重复、最多 8 项，跟着个人偏好存（#697）', () => {
+    const { storage, controller } = setup()
+    for (let n = 0; n < 10; n++) controller.rememberQuickSearch(`command:${n}`)
+    controller.rememberQuickSearch('command:5')
+    expect(controller.store.state.prefs.quickSearchRecents).toEqual([
+      'command:5',
+      'command:9',
+      'command:8',
+      'command:7',
+      'command:6',
+      'command:4',
+      'command:3',
+      'command:2',
+    ])
+    expect(createConsoleController(storage).store.state.prefs.quickSearchRecents).toHaveLength(8)
+  })
+
   it('副图的折叠与先后走 panelAction：layer 的 collapsed、moveLayer；最大化存在设置 maximizedPane 里', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
@@ -806,6 +931,21 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.sound).toEqual({ muted: true, volume: 30 })
     storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ sound: { muted: 'yes', volume: 'loud' } }))
     expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
+  })
+
+  it('逐事件的提示音（#744）：存进个人偏好，刷新后还在；改一个事件不盖掉别的标签页刚改的另一个；不能选的音不改', () => {
+    const { storage, controller } = setup()
+    expect(controller.store.state.prefs.soundEvents.sourceDown).toEqual({ on: true, sound: 'urgent' })
+    controller.setSoundEvent('sourceDown', { on: false })
+    createConsoleController(storage).setSoundEvent('priceAlert', { sound: 'tick-high' })
+    controller.setSoundEvent('sourceUp', { sound: 'alert' })
+    controller.setSoundEvent('sourceUp', { sound: 'own' })
+    const reloaded = createConsoleController(storage).store.state.prefs.soundEvents
+    expect([reloaded.sourceDown, reloaded.priceAlert, reloaded.sourceUp]).toEqual([
+      { on: false, sound: 'urgent' },
+      { on: true, sound: 'tick-high' },
+      { on: true, sound: 'alert' },
+    ])
   })
 
   it('告警设置：存进个人偏好，改一项不盖掉别的标签页刚改的另一项', () => {
