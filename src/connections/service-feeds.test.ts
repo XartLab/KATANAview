@@ -69,7 +69,7 @@ describe('主线程把地址和清单交给 Worker', () => {
     feeds.attach(worker)
     expect(worker.received).toEqual([{ type: 'service', endpoint: null, sources: [] }])
 
-    world.become({ status: 'connected', version: '1' }, A)
+    world.become({ status: 'connected', version: '1', latencyMs: 5 }, A)
     expect(serviceLink.endpoint()).toEqual(A)
     expect(worker.received.at(-1)).toEqual({ type: 'service', endpoint: A, sources: [] })
 
@@ -84,14 +84,14 @@ describe('主线程把地址和清单交给 Worker', () => {
     feeds = startServiceFeeds(world.monitor)
     const worker = target()
     feeds.attach(worker)
-    world.become({ status: 'connected', version: '1' }, A)
+    world.become({ status: 'connected', version: '1', latencyMs: 5 }, A)
     serviceSources.set([info()])
     expect(worker.received.at(-1)).toMatchObject({ endpoint: A, sources: [{ id: 'sim' }] })
 
     world.become({ status: 'disconnected', message: '连不上本机服务', wasConnected: true })
     // 暂时连不上：地址留着，链路自己按退避重连，不清地址。
     expect(serviceLink.endpoint()).toEqual(A)
-    world.become({ status: 'connected', version: '1' }, B)
+    world.become({ status: 'connected', version: '1', latencyMs: 5 }, B)
     expect(serviceLink.endpoint()).toEqual(B)
     expect(worker.received.at(-1)).toMatchObject({ endpoint: B, sources: [{ id: 'sim' }] })
   })
@@ -101,7 +101,7 @@ describe('主线程把地址和清单交给 Worker', () => {
     feeds = startServiceFeeds(world.monitor)
     const worker = target()
     feeds.attach(worker)
-    world.become({ status: 'connected', version: '1' }, A)
+    world.become({ status: 'connected', version: '1', latencyMs: 5 }, A)
     world.become({ status: 'absent' })
     expect(serviceLink.endpoint()).toBeNull()
     expect(worker.received.at(-1)).toMatchObject({ endpoint: null })
@@ -115,7 +115,7 @@ describe('主线程把地址和清单交给 Worker', () => {
     feeds.stop()
     feeds = null
     const count = worker.received.length
-    world.become({ status: 'connected', version: '1' }, A)
+    world.become({ status: 'connected', version: '1', latencyMs: 5 }, A)
     serviceSources.set([info()])
     expect(worker.received).toHaveLength(count)
     expect(world.listeners.size).toBe(0)

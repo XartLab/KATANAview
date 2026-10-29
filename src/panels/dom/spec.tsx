@@ -11,7 +11,7 @@ import { DomBody, domViews } from './DomBody'
 
 // 市场深度（DOM）：功能照 OpenMarket 的 Order Book DOM（六列、单位、价位合并、灵敏度、主题、回到中间、Link）。
 // ATAS Smart DOM 补上的（2026-10-22 照其知识库的列、设置与热键）：成交自清、清空、笔数模式、直方 / 数字、成交量、最新成交、
-// 挂单增减三种模式、中心线、自动回中、数字缩写与小数位、档距热键。挂单笔数、价差内成交、在梯子上下单以后再加；下单要先有 Execution Gateway。
+// 挂单增减三种模式、增减与成交、中心线、自动回中、数字缩写与小数位、档距热键。挂单笔数、价差内成交、在梯子上下单以后再加；下单要先有 Execution Gateway。
 
 const UNITS = [
   ['usd', '$'],
@@ -112,7 +112,7 @@ const fields: FieldSpec[] = [
       ['stacking', '只看加单'],
       ['pulling', '只看撤单'],
     ],
-    tip: '「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单；被成交吃掉的也算撤',
+    tip: '「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单，被成交吃掉的也算撤；「增减与成交」列只算撤单，右边写这一价的成交量。右边的成交量跟着「清空挂单增减」一起清，不随成交保留自清，也不随「清空成交」「恢复轮廓」「重置轮廓」变',
   },
   { key: 'abbreviate', label: '数字缩写', tab: 'display', type: 'bool', default: true, tip: '大数写成 K / M / B' },
   {
@@ -174,6 +174,7 @@ const columns: ColumnSpec[] = [
   { id: 'inside', label: '价差内', width: 100, visible: false },
   { id: 'above', label: '穿卖一', width: 100, visible: false },
   { id: 'below', label: '穿买一', width: 100, visible: false },
+  { id: 'combined', label: '增减与成交', width: 140, visible: false },
 ]
 
 const center = (id: string) => domViews.get(id)?.center()

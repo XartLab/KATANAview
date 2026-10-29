@@ -307,6 +307,765 @@
   font: var(--text-caption) var(--font-sans);
 }
 
+/* 单元格里的条（#443）：进度条从左往右填；居中条照 TradingView「板块表现」，中线是 0，正的往右（涨色）、负的往左（跌色）。
+   条画在数的左边，数照样写出来，颜色只是辅助。 */
+.kc-an-table td.is-bar {
+  white-space: nowrap;
+}
+/* 数占固定宽度、靠右，条在它左边对齐成一列（不跟着数的长短挪）。 */
+.kc-an-cell-num {
+  display: inline-block;
+  min-width: 7ch;
+  text-align: right;
+}
+.kc-an-cell-bar,
+.kc-an-cell-center {
+  position: relative;
+  display: inline-block;
+  width: 56px;
+  height: 4px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  vertical-align: middle;
+  overflow: hidden;
+}
+.kc-an-cell-bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: var(--ink-200);
+}
+.kc-an-cell-center::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+  width: 1px;
+  background: var(--line-200);
+}
+.kc-an-cell-center > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.kc-an-cell-center > .is-pos {
+  left: 50%;
+  background: var(--pnl-up);
+}
+.kc-an-cell-center > .is-neg {
+  right: 50%;
+  background: var(--pnl-down);
+}
+
+/* 分组列表（#443）：照 TradingView 自选的分组标题行。 */
+.kc-an-grouped tr.kc-an-group th {
+  height: 28px;
+  padding: 0;
+  border-bottom: 1px solid var(--line-100);
+  background: rgba(255, 255, 255, 0.03);
+  text-align: left;
+}
+.kc-an-group button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  color: var(--ink-100);
+  background: transparent;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-an-group button:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.kc-an-group button:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+.kc-an-group-chevron {
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid var(--ink-300);
+  transform: rotate(90deg);
+  transition: transform 0.16s var(--ease-snappy);
+}
+.kc-an-group button[aria-expanded='false'] .kc-an-group-chevron {
+  transform: none;
+}
+.kc-an-group-title {
+  font-weight: 600;
+}
+.kc-an-group-count {
+  color: var(--ink-300);
+}
+.kc-an-group-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--ink-300);
+}
+.kc-an-group-progress .kc-an-cell-bar {
+  margin-right: 0;
+}
+.kc-an-table tr.is-muted td {
+  opacity: 0.5;
+}
+.kc-an-table tr.kc-an-subgroup td {
+  height: 22px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 筛选药丸（#443）：照 TradingView 与长桥，圆角小按钮，选中的白底黑字。 */
+.kc-an-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kc-an-pill {
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--ink-200);
+  background: rgba(255, 255, 255, 0.06);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.kc-an-pill:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.kc-an-pill[aria-pressed='true'] {
+  color: var(--bg-000);
+  background: var(--ink-100);
+}
+.kc-an-pill:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* 分段条（#443）：照 TradingView「市场广度」，一条按比例分段的横条，段间留 2px，下面一行段名、家数与占比。 */
+.kc-an-segbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+.kc-an-segbar-track {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+.kc-an-segbar-track > span {
+  min-width: 2px;
+  border-radius: 3px;
+  background: var(--ink-300);
+}
+.kc-an-segbar-track > .is-up {
+  background: var(--pnl-up);
+}
+.kc-an-segbar-track > .is-down {
+  background: var(--pnl-down);
+}
+.kc-an-segbar-track > .is-warn {
+  background: var(--signal-amber);
+}
+.kc-an-segbar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-segbar-legend li {
+  display: inline-flex;
+  gap: 6px;
+  color: var(--ink-100);
+}
+.kc-an-segbar-legend .kc-an-segbar-name {
+  color: var(--ink-300);
+}
+.kc-an-segbar-legend .is-up .kc-an-segbar-value {
+  color: var(--pnl-up);
+}
+.kc-an-segbar-legend .is-down .kc-an-segbar-value {
+  color: var(--pnl-down);
+}
+.kc-an-segbar-legend .is-warn .kc-an-segbar-value {
+  color: var(--signal-amber);
+}
+
+/* 进度条加一句解释（#443）：照 TradingView 的进度条与长桥的「情绪」。 */
+.kc-an-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+.kc-an-gauge-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.kc-an-gauge-value {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-gauge-value.is-unavailable {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-an-gauge-track {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.kc-an-gauge-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: var(--signal-orange);
+}
+.kc-an-gauge-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+}
+
+/* 居中条列表（#443）：照 TradingView「板块表现」，一行名称、以中线为零的正负条、涨跌幅；列表模式照长桥「热门板块」再加一行。 */
+.kc-an-barlist {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-barlist > li {
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-an-barlist-row {
+  display: grid;
+  grid-template-columns: minmax(64px, 1fr) minmax(80px, 2fr) 8ch;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 8px;
+}
+.kc-an-barlist-row.is-link {
+  cursor: pointer;
+}
+.kc-an-barlist-row.is-link:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.kc-an-barlist-row.is-link:focus-visible {
+  outline: 1px solid var(--line-200);
+  outline-offset: -1px;
+}
+.kc-an-barlist-name {
+  overflow: hidden;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-barlist-track {
+  position: relative;
+  height: 6px;
+}
+.kc-an-barlist-track::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 50%;
+  width: 1px;
+  background: var(--line-200);
+}
+.kc-an-barlist-track > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+}
+.kc-an-barlist-track > .is-pos {
+  left: 50%;
+  background: var(--pnl-up);
+}
+.kc-an-barlist-track > .is-neg {
+  right: 50%;
+  background: var(--pnl-down);
+}
+.kc-an-barlist-value {
+  color: var(--ink-100);
+  text-align: right;
+}
+.kc-an-barlist-value.is-up,
+.kc-an-barlist .is-up {
+  color: var(--pnl-up);
+}
+.kc-an-barlist-value.is-down,
+.kc-an-barlist .is-down {
+  color: var(--pnl-down);
+}
+.kc-an-barlist-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 0 8px 6px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-barlist-breadth {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kc-an-barlist-ratio {
+  display: inline-flex;
+  gap: 2px;
+  width: 64px;
+  height: 4px;
+}
+.kc-an-barlist-ratio > span {
+  border-radius: 2px;
+}
+.kc-an-barlist-ratio > .is-up {
+  background: var(--pnl-up);
+}
+.kc-an-barlist-ratio > .is-down {
+  background: var(--pnl-down);
+}
+.kc-an-barlist-member {
+  color: var(--ink-200);
+  white-space: nowrap;
+}
+
+/* 分好档的分布柱（#443）：照长桥「涨跌分布」，柱顶家数、柱下档名，下面一行按颜色汇总，右上角数据时间。 */
+.kc-an-buckets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+.kc-an-buckets-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kc-an-buckets-time {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-buckets-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.kc-an-bucket {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-an-bucket-count {
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-bucket-bar {
+  width: 100%;
+  min-height: 1px;
+  border-radius: 2px 2px 0 0;
+  background: var(--ink-300);
+}
+.kc-an-bucket.is-up .kc-an-bucket-bar {
+  background: var(--pnl-up);
+}
+.kc-an-bucket.is-down .kc-an-bucket-bar {
+  background: var(--pnl-down);
+}
+.kc-an-bucket.is-warn .kc-an-bucket-bar {
+  background: var(--signal-amber);
+}
+.kc-an-bucket-label {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-buckets-summary {
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-buckets-summary .is-up {
+  color: var(--pnl-up);
+}
+.kc-an-buckets-summary .is-down {
+  color: var(--pnl-down);
+}
+
+/* 时间流（#443）：照长桥「市场异动」，一行时间、名字、类型、数值；新来的一条短暂高亮。形式接近成交流面板。 */
+.kc-an-feed {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-feed > li {
+  display: grid;
+  grid-template-columns: 8ch minmax(64px, 1fr) minmax(48px, auto) 9ch;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-an-feed > li.is-link {
+  cursor: pointer;
+}
+.kc-an-feed > li.is-link:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.kc-an-feed > li.is-new {
+  animation: kc-an-feed-new 1.5s var(--ease-snappy);
+}
+@keyframes kc-an-feed-new {
+  from {
+    background: color-mix(in srgb, var(--signal-orange) 18%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+.kc-an-feed-time {
+  color: var(--ink-300);
+}
+.kc-an-feed-name {
+  overflow: hidden;
+  color: var(--ink-100);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-feed-type {
+  color: var(--ink-200);
+  white-space: nowrap;
+}
+.kc-an-feed-value {
+  color: var(--ink-100);
+  text-align: right;
+}
+.kc-an-feed-value.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-feed-value.is-down {
+  color: var(--pnl-down);
+}
+
+/* 序列图（#443）：一个纵轴，线或柱用系列色。 */
+.kc-an-series-plot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 120px auto;
+  gap: 4px 6px;
+}
+.kc-an-series-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-an-series svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.kc-an-series polyline {
+  fill: none;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.kc-an-series-zero {
+  stroke: var(--line-200);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.kc-an-series-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-series-legend li::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  vertical-align: baseline;
+}
+.kc-an-series .is-s1 {
+  color: var(--series-1);
+  fill: var(--series-1);
+  stroke: var(--series-1);
+}
+.kc-an-series polyline.is-s1 {
+  fill: none;
+}
+.kc-an-series-legend .is-s1::before {
+  background: var(--series-1);
+}
+.kc-an-series .is-s2 {
+  color: var(--series-2);
+  fill: var(--series-2);
+  stroke: var(--series-2);
+}
+.kc-an-series polyline.is-s2 {
+  fill: none;
+}
+.kc-an-series-legend .is-s2::before {
+  background: var(--series-2);
+}
+.kc-an-series .is-s3 {
+  color: var(--series-3);
+  fill: var(--series-3);
+  stroke: var(--series-3);
+}
+.kc-an-series polyline.is-s3 {
+  fill: none;
+}
+.kc-an-series-legend .is-s3::before {
+  background: var(--series-3);
+}
+.kc-an-series .is-s4 {
+  color: var(--series-4);
+  fill: var(--series-4);
+  stroke: var(--series-4);
+}
+.kc-an-series polyline.is-s4 {
+  fill: none;
+}
+.kc-an-series-legend .is-s4::before {
+  background: var(--series-4);
+}
+.kc-an-series .is-s5 {
+  color: var(--series-5);
+  fill: var(--series-5);
+  stroke: var(--series-5);
+}
+.kc-an-series polyline.is-s5 {
+  fill: none;
+}
+.kc-an-series-legend .is-s5::before {
+  background: var(--series-5);
+}
+.kc-an-series .is-s6 {
+  color: var(--series-6);
+  fill: var(--series-6);
+  stroke: var(--series-6);
+}
+.kc-an-series polyline.is-s6 {
+  fill: none;
+}
+.kc-an-series-legend .is-s6::before {
+  background: var(--series-6);
+}
+
+/* 市场热图（#443）：照 TradingView 股票市场热图，工具条三个下拉，格子按涨跌七档上色（跟涨跌配色走），板块头可点下钻，底部色例。 */
+.kc-an-treemap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+.kc-an-treemap-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.kc-an-treemap-plot {
+  position: relative;
+  height: 320px;
+  overflow: hidden;
+}
+.kc-an-treemap-head {
+  position: absolute;
+  z-index: 1;
+  height: 16px;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 0;
+  color: var(--ink-200);
+  background: transparent;
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-an-treemap-head:hover {
+  color: var(--ink-100);
+  text-decoration: underline;
+}
+.kc-an-treemap-cell {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+  text-align: center;
+}
+.kc-an-treemap-cell.is-link {
+  cursor: pointer;
+}
+.kc-an-treemap-cell.is-link:hover {
+  outline: 1px solid var(--ink-100);
+  outline-offset: -1px;
+}
+.kc-an-treemap-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-treemap-legend {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-an-treemap-legend li {
+  flex: 1 1 0;
+  height: 16px;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  text-align: center;
+}
+.kc-an-treemap .is-step-3 {
+  background: color-mix(in srgb, var(--pnl-down) 100%, var(--bg-000));
+}
+.kc-an-treemap .is-step-2 {
+  background: color-mix(in srgb, var(--pnl-down) 70%, var(--bg-000));
+}
+.kc-an-treemap .is-step-1 {
+  background: color-mix(in srgb, var(--pnl-down) 42%, var(--bg-000));
+}
+.kc-an-treemap .is-step0,
+.kc-an-treemap .is-stepna {
+  background: color-mix(in srgb, var(--ink-300) 30%, var(--bg-000));
+}
+.kc-an-treemap .is-step1 {
+  background: color-mix(in srgb, var(--pnl-up) 42%, var(--bg-000));
+}
+.kc-an-treemap .is-step2 {
+  background: color-mix(in srgb, var(--pnl-up) 70%, var(--bg-000));
+}
+.kc-an-treemap .is-step3 {
+  background: color-mix(in srgb, var(--pnl-up) 100%, var(--bg-000));
+}
+
+/* 瀑布（#443）：加的涨色、减的跌色，起点终点中性色，柱顶写数，柱下写名字。 */
+.kc-an-waterfall svg {
+  width: 100%;
+  height: 140px;
+}
+.kc-an-waterfall .is-total rect {
+  fill: var(--ink-300);
+}
+.kc-an-waterfall .is-up rect {
+  fill: var(--pnl-up);
+}
+.kc-an-waterfall .is-down rect {
+  fill: var(--pnl-down);
+}
+.kc-an-waterfall-link {
+  stroke: var(--line-200);
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.kc-an-waterfall-values,
+.kc-an-waterfall-labels {
+  display: flex;
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-waterfall-values > span,
+.kc-an-waterfall-labels > span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-waterfall-values .is-total {
+  color: var(--ink-100);
+}
+.kc-an-waterfall-values .is-up {
+  color: var(--pnl-up);
+}
+.kc-an-waterfall-values .is-down {
+  color: var(--pnl-down);
+}
+.kc-an-waterfall-labels {
+  color: var(--ink-300);
+}
 /* 输入控件（NumberInput、Select）：名字在上，控件是 src/ui 的件。横排时跟读数一样留列距（.kc-an-stack.is-row）。 */
 .kc-an-field {
   display: flex;

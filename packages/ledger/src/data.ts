@@ -2,12 +2,16 @@
 import type {
   Account,
   Batch,
+  AccountSnapshot,
   Cashflow,
   Changes,
   InstrumentSpec,
+  Intent,
   LedgerRecords,
   Order,
   Playbook,
+  ReconcileRun,
+  StrategyVersion,
   Tag,
   Trade,
   TripReview,
@@ -26,6 +30,12 @@ export type LedgerData = {
   playbooks: Map<string, Playbook>
   tags: Map<string, Tag>
   tripReviews: Map<string, TripReview>
+  intents: Map<string, Intent>
+  /** 客户端委托号不可复用；从意图和保留的批次重建，删除与撤销不释放。 */
+  usedIntentIds: Set<string>
+  strategyVersions: Map<string, StrategyVersion>
+  accountSnapshots: Map<string, AccountSnapshot>
+  reconcileRuns: Map<string, ReconcileRun>
   /** `账户\0去重键` → 成交 id */
   dedupe: Map<string, string>
   /** `账户\0品种` → 成交 id 们（未排序，含还没被接受的待确认批次） */
@@ -48,6 +58,11 @@ export const emptyData = (): LedgerData => ({
   playbooks: new Map(),
   tags: new Map(),
   tripReviews: new Map(),
+  intents: new Map(),
+  usedIntentIds: new Set(),
+  strategyVersions: new Map(),
+  accountSnapshots: new Map(),
+  reconcileRuns: new Map(),
   dedupe: new Map(),
   groups: new Map(),
   stamps: new Map(),
@@ -122,7 +137,25 @@ export function applyChanges(data: LedgerData, changes: Changes) {
     putOther(data.tripReviews, record.id, record)
     data.rev = Math.max(data.rev, record.rev)
   }
+  for (const record of changes.intents ?? []) {
+    data.usedIntentIds.add(record.id)
+    putOther(data.intents, record.id, record)
+    data.rev = Math.max(data.rev, record.rev)
+  }
+  for (const record of changes.strategyVersions ?? []) {
+    putOther(data.strategyVersions, record.id, record)
+    data.rev = Math.max(data.rev, record.rev)
+  }
+  for (const record of changes.accountSnapshots ?? []) {
+    putOther(data.accountSnapshots, record.id, record)
+    data.rev = Math.max(data.rev, record.rev)
+  }
+  for (const record of changes.reconcileRuns ?? []) {
+    putOther(data.reconcileRuns, record.id, record)
+    data.rev = Math.max(data.rev, record.rev)
+  }
   for (const record of changes.batches ?? []) {
+    for (const id of record.ids.intents) data.usedIntentIds.add(id)
     putOther(data.batches, record.id, record)
     data.rev = Math.max(data.rev, record.rev)
     // 批次的状态变了（待确认→已接受、被撤销），它名下成交所在的分组都要重算

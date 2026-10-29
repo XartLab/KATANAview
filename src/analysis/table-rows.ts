@@ -5,12 +5,23 @@ import { isUnavailable, staleOf, type Stale, type ValueFormat } from './format'
 // 分析组件里表格的行：从函数给的一列对象里挑、排、截；没写列时按数据集的字段说明出列（#442）。纯函数。
 
 export type TableRow = Record<string, unknown>
+/** 单元格怎么画（#443）：读数（默认）、徽标（颜色按值查 tones）、进度条（0 到 max）、居中条（以 0 为中线的正负条）。 */
+export const CELL_ITEMS = ['readout', 'badge', 'bar', 'centerBar'] as const
+export type CellItem = (typeof CELL_ITEMS)[number]
+export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const
+export type BadgeTone = (typeof BADGE_TONES)[number]
+
 export type TableColumn = {
   key: string
   label: string
   format?: ValueFormat | 'text'
   digits?: number
   signed?: boolean
+  item?: CellItem
+  /** 徽标：值 → 颜色；没列的值是 neutral。 */
+  tones?: Readonly<Record<string, BadgeTone>>
+  /** 进度条的满格；不给是 1。 */
+  max?: number
   /** 文字列的取值 → 显示的字（如 high → 高）；对不上的原样写。 */
   map?: Readonly<Record<string, string>>
   /** 数后面接这一行的哪个字段当单位（如 unit：4.3 接 % 写成 4.3%、194 接 K 写成 194K）。 */
@@ -85,4 +96,20 @@ export function autoColumns(fields: readonly DatasetField[]): TableColumn[] {
       return { key: field.name, label: field.label, format: 'percent', signed: /change/i.test(field.name) }
     return { key: field.name, label: field.unit ? `${field.label} (${field.unit})` : field.label, format: 'auto' }
   })
+}
+
+/** 只留 field 的值在 values 里的行（筛选药丸选中的）；values 是空的或没给不筛。 */
+export function filterRows(rows: readonly TableRow[], field: string | undefined, values: unknown): TableRow[] {
+  if (!field || !Array.isArray(values) || values.length === 0) return [...rows]
+  return rows.filter((row) => values.includes(row[field]))
+}
+
+/** 居中条的刻度：这一列绝对值最大的数（全是 0 或没有数时是 1）。 */
+export function columnScale(rows: readonly TableRow[], key: string): number {
+  let max = 0
+  for (const row of rows) {
+    const value = row[key]
+    if (typeof value === 'number' && Number.isFinite(value)) max = Math.max(max, Math.abs(value))
+  }
+  return max || 1
 }

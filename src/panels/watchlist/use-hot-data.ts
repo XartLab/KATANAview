@@ -105,7 +105,8 @@ export function useHotData(selection: HotSelection): HotData {
 
   if (crypto) {
     if (directory === null) return { status: 'no-connection' }
-    if (directory.status === 'error') return { status: 'error', reason: directory.message ?? reasonText(null) }
+    if (directory.status === 'error')
+      return { status: 'error', reason: directory.failures[0]?.message ?? reasonText(null) }
     if (directory.status !== 'ready') return { status: 'loading' }
     return { status: 'ready', rows: rowsFromDirectory(directory.instruments, directory.quotes, live), asOf: null }
   }

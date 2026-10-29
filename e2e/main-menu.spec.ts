@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
+import { openApp } from './enter-app'
 
 // 主菜单（#397）：整个应用里「菜单」的结构（工作区 ›、告警、设置 ›、帮助 ›、关于、版本信息块）、设置窗口（左栏分页 + 搜索）、关于窗口。
 // 走的是完整界面（playwright.config.ts 的第三个 webServer），不是面板测试台；没有截图，只断言用户看到的。
@@ -17,7 +18,7 @@ const openMenu = async (page: Page) => {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   await expect(page).toHaveURL(/#\/w\//)
 })
 

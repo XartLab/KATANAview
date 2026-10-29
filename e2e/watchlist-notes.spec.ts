@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
+import { openApp } from './enter-app'
 
 // 品种笔记（#703，对齐表 TradingView 8.11）在完整界面里：默认工作区的自选里放一个品种，右键「笔记…」写一段，
 // 行上出现笔记标记；刷新页面后再打开，还是那段字（存在个人偏好里，跟账户走）。
@@ -32,7 +33,7 @@ async function openNote(page: Page) {
 }
 
 test('watchlist-symbol-note', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   await showWatchlist(page)
   await expect(row(page)).toBeVisible()
   await expect(row(page).locator('.kc-wl-note')).toHaveCount(0)

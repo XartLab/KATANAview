@@ -107,7 +107,7 @@ export function SymbolState({
         <PanelState
           tag="出错"
           title="品种目录没取到"
-          actions={<Button onClick={() => loadDirectory(connections, true)}>重试</Button>}
+          actions={<Button onClick={() => loadDirectory(connections, true, resolved.source)}>重试</Button>}
         >
           <p>{resolved.message}</p>
         </PanelState>

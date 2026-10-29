@@ -120,6 +120,12 @@ msgstr "{0} 调色板 {1} 的颜色"
 msgid "{0} 项"
 msgstr "{0} 项"
 
+#. placeholder {0}: failure.name
+#. placeholder {1}: failure.message
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "{0}：品种目录没取到（{1}）"
+msgstr "{0}：品种目录没取到（{1}）"
+
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（不在了）"
@@ -923,6 +929,10 @@ msgstr "下轨"
 msgid "下轨 #{0}"
 msgstr "下轨 #{0}"
 
+#: src/shell/gate-model.ts
+msgid "下载并启动 KATANA 本机服务后，这里会自动连上。没有它也能进工作台，只是没有行情。"
+msgstr "下载并启动 KATANA 本机服务后，这里会自动连上。没有它也能进工作台，只是没有行情。"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "不再询问"
 msgstr "不再询问"
@@ -1422,6 +1432,10 @@ msgstr "再来新的，最旧的一条先收起；触发记录照旧留着"
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
 msgstr "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
+
+#: src/shell/gate-model.ts
+msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
+msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
@@ -2240,9 +2254,17 @@ msgstr "在「连接」里打开 OpenAlice，这里就显示它收件箱里的�
 msgid "在图上看"
 msgstr "在图上看"
 
+#: src/shell/Gate.tsx
+msgid "在终端里运行："
+msgstr "在终端里运行："
+
 #: src/panels/screener/ScreenerBody.tsx
 msgid "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"
 msgstr "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"
+
+#: src/shell/Gate.tsx
+msgid "地址"
+msgstr "地址"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "坐标"
@@ -2753,6 +2775,10 @@ msgstr "已经有叫「{trimmed}」的错误类型"
 msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
 msgstr "已经有这个 id 的数据源，要改请在列表里点「改」"
 
+#: src/shell/gate-model.ts
+msgid "已连接本机服务"
+msgstr "已连接本机服务"
+
 #: src/panels/kit/sound-events.ts
 msgid "已连接的数据源断开或出错时"
 msgstr "已连接的数据源断开或出错时"
@@ -2852,6 +2878,10 @@ msgstr "平均高低跳数"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "底板颜色"
 msgstr "底板颜色"
+
+#: src/shell/Gate.tsx
+msgid "延迟"
+msgstr "延迟"
 
 #: src/panels/chart/market-status.ts
 msgid "延迟 {minutes} 分钟"
@@ -3767,6 +3797,10 @@ msgstr "月"
 msgid "有"
 msgstr "有"
 
+#: src/shell/gate-model.ts
+msgid "服务和界面的版本对不上"
+msgstr "服务和界面的版本对不上"
+
 #: src/panels/screener/ScreensTool.tsx
 msgid "未保存的方案"
 msgstr "未保存的方案"
@@ -3812,6 +3846,10 @@ msgstr "本机服务不认这个界面（服务重启过？）"
 #: src/connections/custom-sources.ts
 msgid "本机服务回了 {0}"
 msgstr "本机服务回了 {0}"
+
+#: src/shell/gate-model.ts
+msgid "本机服务断了"
+msgstr "本机服务断了"
 
 #: src/panels/kit/sound-events.ts
 msgid "本机服务断开"
@@ -4209,6 +4247,10 @@ msgstr "正在取行情…"
 msgid "正在启动"
 msgstr "正在启动"
 
+#: src/shell/gate-model.ts
+msgid "正在找本机服务"
+msgstr "正在找本机服务"
+
 #: src/shell/MyStuff.tsx
 msgid "正在看"
 msgstr "正在看"
@@ -4366,6 +4408,10 @@ msgstr "没有持仓"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "没有挂单"
+
+#: src/shell/gate-model.ts
+msgid "没有本机服务"
+msgstr "没有本机服务"
 
 #: src/connections/custom-sources.ts
 msgid "没有标准数据集 {detail}"
@@ -4547,6 +4593,10 @@ msgstr "炸板池"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "点一下折叠或展开"
 msgstr "点一下折叠或展开"
+
+#: src/shell/Gate.tsx
+msgid "点一下水面，喂鱼"
+msgstr "点一下水面，喂鱼"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "点数变化"
@@ -5769,6 +5819,10 @@ msgstr "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开�
 msgid "这个浏览器不支持系统通知"
 msgstr "这个浏览器不支持系统通知"
 
+#: src/shell/gate-model.ts
+msgid "这个浏览器还没登记"
+msgstr "这个浏览器还没登记"
+
 #: src/analysis/economic-calendar.ts
 msgid "这个范围里没有符合条件的事件"
 msgstr "这个范围里没有符合条件的事件"
@@ -5822,6 +5876,10 @@ msgstr "这种绘图没有文字选项。"
 msgid "这笔为什么进、为什么出、哪里做得对、哪里可以改"
 msgstr "这笔为什么进、为什么出、哪里做得对、哪里可以改"
 
+#: src/shell/Gate.tsx
+msgid "进入工作台"
+msgstr "进入工作台"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "进场"
 msgstr "进场"
@@ -5850,6 +5908,7 @@ msgstr "连不上 TradingView"
 
 #: src/connections/custom-sources.ts
 #: src/shell/CustomSourceEditor.tsx
+#: src/shell/gate-model.ts
 msgid "连不上本机服务"
 msgstr "连不上本机服务"
 
@@ -5975,9 +6034,16 @@ msgid "重要度"
 msgstr "重要度"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
+#: src/panels/kit/DirectoryFailures.tsx
+#: src/shell/Gate.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"
 msgstr "重试"
+
+#. placeholder {0}: failure.name
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "重试{0}"
+msgstr "重试{0}"
 
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
