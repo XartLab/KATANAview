@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
+import { openApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
 
 // 「我的」（#724）在完整界面里：个人偏好里存一个指标脚本、模板簿里存一个图表模板，菜单 › 我的 两项都在；
@@ -49,8 +50,7 @@ async function openMine(page: Page) {
 const chart = (page: Page) => page.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
 
 test('my-stuff', async ({ page }) => {
-  await page.goto('/')
-  await expect(page).toHaveURL(/#\/w\//)
+  await openApp(page)
   const dialog = await openMine(page)
 
   // 脚本：个人偏好里的那一份。
@@ -109,8 +109,7 @@ test('my-stuff', async ({ page }) => {
 
 // 删正在看的那个工作区：先切到旁边那个再删，「我的」开着、「撤销」还在，撤销后它原样回来（Codex 审查 #1288）。
 test('my-stuff-current-workspace', async ({ page }) => {
-  await page.goto('/')
-  await expect(page).toHaveURL(/#\/w\//)
+  await openApp(page)
   await page.getByRole('button', { name: '新建' }).click()
   await page.getByRole('menuitem', { name: '新标签' }).click()
   const tabs = page.getByRole('navigation', { name: '工作区' }).getByRole('link')

@@ -86,14 +86,19 @@ export type StudyTable = {
   order?: string
 }
 
-/** 水平线（照 ATAS 的 LineTillTouch）：从第 from 根的中线画到第 to 根的中线；to 是 null 时画到图的右边（还没被价格碰到）。width 是 CSS 像素。 */
-/** dash：虚线（短划）、点线；不给是实线。 */
+/**
+ * 水平线（照 ATAS 的 LineTillTouch）：从第 from 根的中线画到第 to 根的中线；to 是 null 时画到图的右边（还没被价格碰到）。width 是 CSS 像素。
+ * text 写在线的上方、用线的颜色（照 TradingView 枢轴点的「P (价格)」标签）：textSide 是 left（默认）贴着起点左对齐，right 贴着终点右对齐。
+ * dash：虚线（短划）、点线；不给是实线。
+ */
 export type MarkLine = {
   from: number
   to: number | null
   price: number
   color: string
   width: number
+  text?: string
+  textSide?: 'left' | 'right'
   dash?: 'dashed' | 'dotted'
 }
 /**
@@ -215,6 +220,8 @@ export type MarkRect = {
   text?: string
   textColor?: string
   textAlign?: 'left' | 'center' | 'right'
+  /** 画在 K 线下面（照 TradingView 缺口指标的底色区域）；不给是画在 K 线上面。 */
+  below?: boolean
 }
 /**
  * 线段（照 Pine 的 line.new；OpenMarket wrun 的 segment()）：第 from.index 根的中线、from.price 处到第 to.index 根的中线、to.price 处的直线。

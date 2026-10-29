@@ -4,6 +4,7 @@ import { a11yProblems } from './a11y'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 import { FIXED_TIME } from './support'
+import { openApp } from './enter-app'
 
 // 命令搜索（#697）：Ctrl / ⌘ + K 打开，打「布林」回车，图例里出现布林带；打「趋势线」回车，图上拿起趋势线（图下的状态条写着它）。
 // 走完整界面（命令搜索挂在外壳上），连上测试车道的模拟行情，跟无障碍回归（a11y-regression.spec.ts）同一个起法。没有截图。
@@ -29,7 +30,7 @@ async function openWorkspace(page: Page) {
     })
   }, lane.endpoint)
   await page.clock.setFixedTime(FIXED_TIME)
-  await page.goto('/')
+  await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
   await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
   await page.evaluate(() => document.fonts.ready)

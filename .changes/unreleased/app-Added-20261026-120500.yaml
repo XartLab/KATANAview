@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Pivot Points Standard, Pivot Points High Low, Zig Zag and Gaps now draw on the chart.** Pivot Points Standard draws P and the R/S levels over each day (or week, month, quarter, year, or an automatic choice by chart interval) from the previous period's high, low and close, with the Traditional, Fibonacci, Woodie, Classic, DM and Camarilla algorithms, labels with prices, and a switch for each level. Pivot Points High Low labels swing highs and lows with their price. Zig Zag connects reversals that move at least the chosen percentage, with reversal price, change and volume labels. Gaps shades price gaps green or red until price fills them, optionally closing them only partly."
+time: 2026-10-26T12:05:00Z

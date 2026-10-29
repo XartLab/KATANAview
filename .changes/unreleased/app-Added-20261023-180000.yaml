@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Grouped lists, filter pills, segment bars and gauges in analysis components.** Tools can now group rows under collapsible headers with a count and an optional progress (for example a limit-up ladder by board count, with the stocks that didn't make it shown faded at the end of each group), filter a list with a row of pills, show a market-breadth style bar split by count with each part's share, and show a progress bar with a level word and a one-line explanation. Table cells can also be drawn as badges, progress bars, or bars centred on zero."
+time: 2026-10-23T18:00:00Z

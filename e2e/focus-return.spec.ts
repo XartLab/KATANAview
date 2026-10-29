@@ -8,6 +8,7 @@ import {
   serializeWorkspaceState,
   WORKSPACE_STORAGE_KEY,
 } from '../src/workspace/model'
+import { openApp } from './enter-app'
 
 // 焦点回位与焦点环（#471，审计 #470 的 O-01 到 O-04）：走完整界面，没有截图。
 // 一律用真实按键：Tab 走到目标、回车或空格打开、Esc 关；不用 .focus() 把焦点塞过去
@@ -60,7 +61,7 @@ async function reachInToolbar(page: Page, target: Locator) {
 }
 
 async function openDefault(page: Page) {
-  await page.goto('/')
+  await openApp(page)
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
 }
 

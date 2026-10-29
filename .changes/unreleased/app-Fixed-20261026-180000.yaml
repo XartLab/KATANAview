@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**One data source failing no longer empties symbol search.** When one connected source can't deliver its symbol list (for example Binance refusing the network's region), symbol search still lists and finds the symbols of every other source. A line at the top names the source that failed and why, with a Retry button that asks only that source again. Charts on other sources' symbols keep working; only the failed source's symbols say their list is unavailable."
+time: 2026-10-26T18:00:00Z

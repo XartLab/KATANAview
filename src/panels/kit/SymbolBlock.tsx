@@ -20,11 +20,12 @@ import {
 import { AssetIcon, assetName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { useBadges } from '../../ui/use-badge-names'
-import { useDirectory } from '../../connections/data-sources'
+import { loadDirectory, useDirectory } from '../../connections/data-sources'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
+import { DirectoryFailures } from './DirectoryFailures'
 import type { PanelContext } from './types'
 
 // 工具条品种块照 OpenMarket tb-symbol：上行交易所、下行代码。点击开完整搜索；悬停弹快速下拉（quick-symbol-search-dropdown）：
@@ -206,6 +207,12 @@ function QuickSymbolSearch({
           </button>
         ))}
       </nav>
+      {directory?.status === 'ready' && (
+        <DirectoryFailures
+          failures={directory.failures}
+          onRetry={(source) => loadDirectory(connections, true, source)}
+        />
+      )}
       <div className="kc-qs-results">
         {!directory ? (
           <PanelState
@@ -220,7 +227,11 @@ function QuickSymbolSearch({
           </PanelState>
         ) : directory.status === 'error' ? (
           <PanelState tag="出错" title="品种目录没取到">
-            <p>{directory.message}</p>
+            {directory.failures.map((failure) => (
+              <p key={failure.source}>
+                {failure.name}：{failure.message}
+              </p>
+            ))}
           </PanelState>
         ) : directory.status !== 'ready' ? (
           <PanelState tag="加载中" title="正在取品种目录" />

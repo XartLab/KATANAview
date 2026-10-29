@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { activeTool, BUILT_IN_TOOLS } from './tools'
+import { activeTool, applyMyToolAction, BUILT_IN_TOOLS, decodeMyTools, type MyTool } from './tools'
 
 const custom = {
   title: '我的读数',
@@ -31,5 +31,48 @@ describe('面板现在用哪份工具', () => {
     const tool = activeTool('returns-volatility', '{"title":"x","components":[]}')
     expect(tool.definition).toBeNull()
     expect(tool.problems).toEqual(['没有组件（components）'])
+  })
+})
+
+describe('我的工具', () => {
+  const ids = (() => {
+    let n = 0
+    return () => `abc${(n += 1)}`
+  })()
+  const builtIn = BUILT_IN_TOOLS[0]
+
+  it('复制内置工具：新 id、重名自动加序号、周期根数用默认值', () => {
+    const first = applyMyToolAction([], { type: 'copy', from: builtIn.id }, ids)
+    expect(first.result.ok).toBe(true)
+    expect(first.list).toHaveLength(1)
+    expect(first.list[0]).toMatchObject({ name: `${builtIn.name} 的副本`, interval: 'H1', count: 200 })
+    expect(first.list[0].id).toMatch(/^my-/)
+    const second = applyMyToolAction(first.list, { type: 'copy', from: builtIn.id }, ids)
+    expect(second.list[1].name).toBe(`${builtIn.name} 的副本 2`)
+  })
+
+  it('改名、改参数、删除；坏输入原样返回同一个数组', () => {
+    const { list } = applyMyToolAction([], { type: 'copy', from: builtIn.id, name: '甲' }, ids)
+    const id = list[0].id
+    expect(applyMyToolAction(list, { type: 'rename', id, name: '乙' }, ids).list[0].name).toBe('乙')
+    expect(applyMyToolAction(list, { type: 'params', id, count: 50, interval: 'D1' }, ids).list[0]).toMatchObject({
+      count: 50,
+      interval: 'D1',
+    })
+    const bad = applyMyToolAction(list, { type: 'params', id, count: 1 }, ids)
+    expect(bad.result.ok).toBe(false)
+    expect(bad.list).toBe(list)
+    expect(applyMyToolAction(list, { type: 'params', id, model: { symbol: 'X' } }, ids).result.ok).toBe(false)
+    expect(applyMyToolAction(list, { type: 'copy', from: id, name: '甲' }, ids).result.ok).toBe(false)
+    expect(applyMyToolAction(list, { type: 'delete', id }, ids).list).toEqual([])
+  })
+
+  it('读出来的偏好：坏项和重复 id 丢掉', () => {
+    const { list } = applyMyToolAction([], { type: 'copy', from: builtIn.id, name: '甲' }, ids)
+    const good: MyTool = list[0]
+    expect(decodeMyTools([good, good, { ...good, id: 'bad id' }, null, { ...good, id: 'my-x', count: 1 }])).toEqual([
+      good,
+    ])
+    expect(decodeMyTools('x')).toEqual([])
   })
 })

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
+import { openApp } from './enter-app'
 
 // 首屏以账户为中心（#492，产品稿「首屏」）：全新浏览器打开，不连任何数据源，左边账户、运行中心、持仓与订单页签，右边图表。
 // 断言的是用户看到的：可见、尺寸非零、左右位置，没有往存储里预先塞工作区。
@@ -16,7 +17,7 @@ async function box(locator: Locator) {
 }
 
 test('首屏有账户、运行中心、持仓与订单页签、图表，左边账户右边图表', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   const main = page.getByRole('main')
   const accounts = main.getByRole('region', { name: /^账户/ })
   const runCenter = main.getByRole('region', { name: /^运行中心/ })
@@ -55,7 +56,7 @@ test('首屏有账户、运行中心、持仓与订单页签、图表，左边�
 })
 
 test('首屏没有账户：账户格给补录和导入两个入口，仓位格只写一行提示、没有按钮（#1076）', async ({ page }) => {
-  await page.goto('/')
+  await openApp(page)
   const main = page.getByRole('main')
   const accounts = main.getByRole('region', { name: /^账户/ })
   const positions = main.getByRole('region', { name: /^仓位/ })

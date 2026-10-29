@@ -49,6 +49,9 @@ describe('图层与指标引擎', () => {
       ['upper', 'number'],
       ['middle', 'number'],
       ['lower', 'number'],
+      ['smoothing', 'enum'],
+      ['smoothingLength', 'number'],
+      ['smoothingMult', 'number'],
     ])
     expect(layerInputs({ id: 'l', ref: 'tape-patterns', hidden: false })).toBe('要逐笔成交，下一步做')
   })

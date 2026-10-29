@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { decimalPlaces } from '../studies/decimals'
 import type { Bar } from './types'
 
 // K 线序列的纯操作：整理、往左补历史、实时更新、Heikin Ashi、精度推断。序列一律按时间升序。
@@ -68,18 +69,18 @@ export function heikinAshi(bars: readonly Bar[]): Bar[] {
   return out
 }
 
-const decimals = (value: number) => {
-  for (let places = 0; places < 8; places++)
-    if (Math.abs(Math.round(value * 10 ** places) - value * 10 ** places) < 1e-7) return places
-  return 8
-}
-
 export function inferPrecision(bars: readonly Bar[], sample = 200): number {
   if (bars.length === 0) return 2
   let places = 0
   for (let index = Math.max(0, bars.length - sample); index < bars.length; index++) {
     const item = bars[index]
-    places = Math.max(places, decimals(item.open), decimals(item.high), decimals(item.low), decimals(item.close))
+    places = Math.max(
+      places,
+      decimalPlaces(item.open),
+      decimalPlaces(item.high),
+      decimalPlaces(item.low),
+      decimalPlaces(item.close),
+    )
   }
   return places
 }

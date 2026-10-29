@@ -42,4 +42,12 @@ describe('源码头', () => {
     expect(hasHeader('// SPDX-License-Identifier: MIT\nx', 'MIT')).toBe(true)
     expect(hasHeader('// SPDX-License-Identifier: MIT\nx')).toBe(false)
   })
+
+  it('锦鲤池搬来的文件认自定义的 LicenseRef 标识，同目录外的自写文件仍是 AGPL', () => {
+    expect(licenseOf('src/ui/koi-pond/vendor/world.ts')).toBe('LicenseRef-KoiPond-Attribution')
+    expect(licenseOf('src/ui/koi-pond/KoiPond.tsx')).toBe('AGPL-3.0-only')
+    expect(
+      hasHeader('// SPDX-License-Identifier: LicenseRef-KoiPond-Attribution\nx', 'LicenseRef-KoiPond-Attribution'),
+    ).toBe(true)
+  })
 })

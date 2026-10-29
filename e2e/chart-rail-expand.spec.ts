@@ -78,3 +78,40 @@ test('键盘焦点（Tab 到的、:focus-visible）在组按钮上时展开箭�
   // 有小三角（有子菜单）的才有展开箭头，一一对应。
   await expect(page.locator('.kc-rail-expand')).toHaveCount(await page.locator('.kc-rail-corner').count())
 })
+
+// 每个工具一个自己的图标（#721）：浮层里趋势线和水平线的图标画的不一样；选了水平线，组按钮的图标换成水平线的。
+test('浮层里每个工具有自己的图标，组按钮显示当前选中工具的图标', async ({ page }) => {
+  await openChart(page)
+  const rail = group(page)
+  const button = rail.locator(`button[aria-label^="${GROUP}"]`)
+  const shape = (scope: ReturnType<Page['locator']>) =>
+    scope
+      .locator('svg')
+      .first()
+      .evaluate((svg) => svg.innerHTML)
+  const before = await shape(button)
+
+  // 照上一条用例用键盘走到组按钮再点展开箭头：不经过按钮本身，悬停展开不插手。
+  await page.mouse.move(400, 200)
+  await button.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await rail.getByRole('button', { name: `展开${GROUP}` }).click()
+  const menu = page.getByRole('menu', { name: GROUP })
+  await expect(menu).toBeVisible()
+  const trend = menu.getByRole('menuitem', { name: /^趋势线/ })
+  const horizontal = menu.getByRole('menuitem', { name: /^水平线/ })
+  const trendShape = await shape(trend)
+  const horizontalShape = await shape(horizontal)
+  // 图标真画出来了（有大小），两行画的不一样。
+  expect((await horizontal.locator('svg').boundingBox())!.width).toBeGreaterThan(0)
+  expect(horizontalShape).not.toBe(trendShape)
+  // 组按钮平时是这一组第一个工具（趋势线）的图标。
+  expect(before).toBe(trendShape)
+
+  await horizontal.click()
+  await expect(menu).toHaveCount(0)
+  await expect(button).toHaveAttribute('aria-label', `${GROUP}：水平线`)
+  expect(await shape(button)).toBe(horizontalShape)
+  expect(await shape(button)).not.toBe(before)
+})
