@@ -61,6 +61,7 @@ import {
   Waves,
   Waypoints,
   type LucideIcon,
+  ZoomIn,
 } from 'lucide-react'
 import { findOverlaySpec, type DrawingKind } from '@katanaview/chart'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
@@ -326,12 +327,29 @@ export const MEASURE_GROUP: DrawingGroup = {
     { id: 'price-range', name: '价格范围', kind: 'price-range', icon: MoveHorizontal },
     { id: 'date-range', name: '日期范围', kind: 'date-range', icon: CalendarRange },
     { id: 'measure', name: '测量', kind: 'date-and-price-range' },
+    // 框选放大（#687，照 TradingView 绘图栏的 Zoom In）：不是绘图，拿着它时图表盖一层 ZoomBox。
+    { id: 'zoom-in', name: '框选放大', icon: ZoomIn },
   ],
 }
 
 export const ALL_DRAWING_TOOLS: readonly DrawingTool[] = [...DRAWING_GROUPS, MEASURE_GROUP].flatMap(
   (group) => group.tools,
 )
+/**
+ * 绘图栏列哪些工具（#722，产品稿「路线」：点了没反应的入口先藏起来）：正式构建不列没有 kind 的（还画不了的）工具，
+ * 一个工具都不剩的组整组不列；开发构建全列，没有 kind 的在菜单里标「未实装」。
+ */
+export function visibleTools(
+  isProd: boolean,
+  groups: readonly DrawingGroup[] = [...DRAWING_GROUPS, MEASURE_GROUP],
+): DrawingGroup[] {
+  if (!isProd) return [...groups]
+  return groups.flatMap((group) => {
+    const tools = group.tools.filter((tool) => tool.kind)
+    return tools.length ? [{ ...group, tools }] : []
+  })
+}
+
 export const toolIcon = (toolId: string): LucideIcon => {
   if (toolId === 'arrow') return MousePointer2
   for (const group of [...DRAWING_GROUPS, MEASURE_GROUP, CURSOR_GROUP]) {

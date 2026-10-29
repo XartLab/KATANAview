@@ -20,7 +20,8 @@ async function inkByColumn(page: Page, names: readonly string[]): Promise<Record
       return { name, left: head.x - box.x, right: head.x - box.x + head.width }
     }),
   )
-  const png = (await rows.screenshot()).toString('base64')
+  // 截图按 CSS 像素出（scale: 'css'）：下面按列头的 CSS 坐标数像素，高缩放（dpr 1.75）下设备像素的图会错位到别的列。
+  const png = (await rows.screenshot({ scale: 'css' })).toString('base64')
   return page.evaluate(
     async ({ data, spans }) => {
       const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())

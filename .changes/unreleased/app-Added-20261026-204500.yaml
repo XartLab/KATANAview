@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Sounds per event, and a warning when a connection drops.** Settings › Sound now has a Per event section, like ATAS Sound Settings: price alert, tape reminder, data source connected, data source disconnected and local service disconnected each get their own on/off switch, a choice of sound and a Preview button. When a connected data source drops or fails you now hear an urgent warning, and a short confirm tone when it comes back; if a connection flaps several times within 10 seconds you hear it only once. Two new sounds join the set for this, Urgent warning and Confirm. The mute button in the top bar still silences everything, and your choices follow your account like the other sound settings."
+time: 2026-10-26T20:45:00Z

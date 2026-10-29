@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { CATALOG, CATALOG_ITEMS, catalogFor, type CatalogEntry } from './catalog'
+import {
+  CATALOG,
+  CATALOG_ITEMS,
+  catalogFor,
+  catalogItem,
+  visibleCatalog,
+  type CatalogEntry,
+  type CatalogItem,
+} from './catalog'
+import { isBuilt } from './registry'
 
 const names = (entries: readonly CatalogEntry[]): string[] =>
   entries.flatMap((entry) =>
@@ -11,8 +20,14 @@ const names = (entries: readonly CatalogEntry[]): string[] =>
         : ['—'],
   )
 
+const items = (entries: readonly CatalogEntry[]): CatalogItem[] =>
+  entries.flatMap((entry) =>
+    entry.type === 'item' ? [entry.item] : entry.type === 'group' ? items(entry.entries) : [],
+  )
+
 describe('新面板目录', () => {
-  it('第一段逐字照抄 ATAS X 的目录与顺序', () => {
+  // 「网页」那一格做成了外部小组件（#727，决策记录 0040），名字随之改；顺序不变。
+  it('第一段照抄 ATAS X 的目录与顺序', () => {
     const atas = CATALOG.slice(
       0,
       CATALOG.findIndex((entry) => entry.type === 'separator'),
@@ -32,14 +47,23 @@ describe('新面板目录', () => {
       '交易',
       '交易日志',
       '风险管理',
-      '网页',
+      '外部小组件',
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 19 个入口，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 20 个入口，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 19])
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 20])
+    // 内置分析工具的入口（经济日历）跟分析组件同一个 kind，靠 tool 区分。
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(47)
     expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(46)
+  })
+
+  it('经济日历是分析组件加内置工具的入口，不是一种面板；按 kind 找到的还是分析组件', () => {
+    const entry = CATALOG_ITEMS.find((item) => item.name === '经济日历')
+    expect(entry).toMatchObject({ kind: 'analysis', tool: 'economic-calendar' })
+    expect(CATALOG_ITEMS.some((item) => item.kind === 'economicCalendar')).toBe(false)
+    expect(catalogItem('analysis')?.name).toBe('分析组件')
   })
 
   it('A 股工作区隐藏强平类与加密专属入口', () => {
@@ -64,5 +88,24 @@ describe('新面板目录', () => {
         if (entry.type === 'separator') expect(entries[index + 1]?.type).not.toBe('separator')
       })
     }
+  })
+
+  it('正式构建只列已实装的面板，裁剪后不留空分组和多余分隔线（#722）', () => {
+    const prod = visibleCatalog(true, isBuilt)
+    expect(items(prod).length).toBeGreaterThan(0)
+    for (const item of items(prod)) expect(isBuilt(item.kind), item.kind).toBe(true)
+    expect(prod[0].type).not.toBe('separator')
+    expect(prod[prod.length - 1].type).not.toBe('separator')
+    const emptyGroups = (entries: readonly CatalogEntry[]): string[] =>
+      entries.flatMap((entry) =>
+        entry.type === 'group' ? (entry.entries.length ? emptyGroups(entry.entries) : [entry.name]) : [],
+      )
+    expect(emptyGroups(prod)).toEqual([])
+  })
+
+  it('开发构建照旧全列，含未实装的面板（菜单里标「未实装」）', () => {
+    const dev = visibleCatalog(false, isBuilt)
+    expect(names(dev)).toEqual(names(CATALOG))
+    expect(items(dev).some((item) => !isBuilt(item.kind))).toBe(true)
   })
 })

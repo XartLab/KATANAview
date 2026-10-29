@@ -56,10 +56,8 @@ branch and tag and opens a `security` issue (without the secret values) if it fi
 locally with `bash scripts/ci/gitleaks.sh`; it downloads the pinned release and checks its sha256 first. To scan only a
 range, set `GITLEAKS_LOG_OPTS`, for example `GITLEAKS_LOG_OPTS=origin/main..HEAD bash scripts/ci/gitleaks.sh`.
 
-Screenshot baselines are generated and compared inside the official Playwright image
-(`mcr.microsoft.com/playwright:v1.56.1-noble`), the same environment CI uses, because font rasterization differs between
-machines. After an intentional visual change, run the **Update screenshots** workflow, review
-every new baseline on the `ci/update-screenshots` branch, and merge it with your change.
+Browser tests do not compare screenshots. Anything drawn on a canvas is checked by reading its pixels, so a new
+drawing needs an assertion on the colours and positions it produces (see `docs/contributing/testing.md`).
 
 ## Code style
 

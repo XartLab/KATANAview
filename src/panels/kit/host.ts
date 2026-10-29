@@ -13,10 +13,11 @@ import type { Language } from '../../i18n/locale'
 import type { Appearance } from '../../styles/appearance'
 import type { AlertPrefs } from './alert-prefs'
 import type { SoundSettings } from './alert-sound'
+import type { SoundEventPrefs } from './sound-events'
 import type { SymbolNotes } from './symbol-notes'
 import type { IndicatorTemplate } from './indicator-templates'
 import type { DrawingToolAction, DrawingToolPrefs } from './drawing-tools'
-import type { AlertAction, AlertBook } from './alerts'
+import type { AlertAction, AlertBook } from '@katanaview/alerts'
 import type { LinkBus } from './link-bus'
 import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './targets'
@@ -31,6 +32,8 @@ import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/lib
 
 /** 个人偏好里最多存多少个自定义的周期。 */
 export const MAX_CUSTOM_INTERVALS = 60
+/** 命令搜索的「最近」最多记几项（照 TradingView Quick Search 的 Recent search）。 */
+export const MAX_QUICK_SEARCH_RECENTS = 8
 
 /**
  * 跨工作区、跟账户走的个人数据：指标收藏与最近使用、品种收藏、图表周期面板里折叠的节与自定义的周期、开着的数据源连接、Agent 连接、自选列表、
@@ -41,6 +44,8 @@ export type Prefs = {
   /** 收藏的资产（品种搜索里加星的，资产代码如 BTC）。 */
   symbolFavorites: string[]
   indicatorRecents: string[]
+  /** 命令搜索里最近选过的几项（条目 id，最新的在前，最多 MAX_QUICK_SEARCH_RECENTS 个；#697）。 */
+  quickSearchRecents: string[]
   /** 周期面板里折叠着的节（节的 id）。 */
   timeframeFolds: string[]
   /** 用户自定义的非时间柱周期（周期的存法，见 chart/timeframes.ts）。 */
@@ -58,8 +63,15 @@ export type Prefs = {
   /** 目标组合（Plans 层，决策记录 0022）：再平衡台读写，Cockpit 以后也读。 */
   targets: TargetPortfolio[]
   sound: SoundSettings
+  /** 逐事件的提示音（#744，设置 › 声音）：每个事件开不开、响哪个音；总开关与音量在 sound 里，压过这里。 */
+  soundEvents: SoundEventPrefs
   /** 主题与减少透明度（#370）：画在画布上的面板读 CSS 变量，主题变了要重读（styles/appearance.ts 的 useThemeRevision）。 */
   appearance: Appearance
+  /**
+   * 关闭改过的面板前确认（#750，设置 › 通用）：null 是每次都问；'forever' 是选了「不再询问」；'YYYY-MM-DD'（本机日期）是那天选了「今天不再问」。
+   * 怎么判在 workspace/close-confirm.ts。
+   */
+  closeMute: string | null
   /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
   oneTap: boolean
   /** 显示时区（用户 2026-10-17 定的，默认本地）：所有面板、图表的时间都按它写；图表可以单独改（设置 › 时间轴 › 时区）。见 0023。 */
@@ -124,8 +136,13 @@ export type PanelHost = {
   targetAction: (action: TargetAction) => ActionResult
   /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
   alertAction: (action: AlertAction) => ActionResult
-  /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格。面板里「去某某面板」的链接用。 */
+  /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  /**
+   * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时新开一个会话、把这段话放进输入框（不发送），是 null 只打开面板。
+   * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。
+   */
+  askAgent: (text: string | null) => ActionResult
   /** 在 besideId 那个面板右边开一个新面板、带上设置（对话里「放到工作区」用）；结果的 id 是新面板。 */
   placePanel: (besideId: string, kind: string, settings?: Settings) => ActionResult
   /** 交易台账（只读：订阅 ledger.store 的 version，再 ledger.query / ledger.derive() 读）。 */
@@ -141,6 +158,8 @@ export type PanelHost = {
   riskAction: (action: RiskActionInput) => Promise<RiskResult>
   /** 改另一个面板（告警面板开关磁带提醒用）：跟 ctx.dispatch、Agent 的 exec 是同一个入口。 */
   panelAction: (widgetId: string, action: PanelAction) => ActionResult
+  /** 人点「标为已核对」（#712）：Agent 做的面板，或它的一个图层（给 layerId）。只给界面，Agent 的接口里没有这个动作。 */
+  verifyAgentWork: (widgetId: string, layerId?: string) => ActionResult
   /** 联动组内的短暂通道：同步十字线与可见时间范围（视图状态，不入存档，不走 panelAction；见 link-bus.ts）。 */
   link: LinkBus
 }

@@ -153,6 +153,29 @@ bash install.sh verify
 - GitHub 仓库 **Settings › Actions › Runners** 里能看到 scale set `katana-arc`。
 - 在发行版里看 pod：`k3s kubectl -n arc-systems get pods`（controller 和 listener）。
 
+## 给池子打能力标签
+
+不给 `--labels` 时，scale set 只有一个标签，就是它的名字，工作流只能写这个名字来找它，它离线任务就只能排队。正式接 CI 的池子要打上
+与其他 runner 相同的能力标签（[ci-runner.md 的 runner 路由](ci-runner.md#runner-路由哪种-job-去哪台)），哪台在线哪台接：
+
+| 池子 | `--labels` | 接什么 |
+|---|---|---|
+| 不带 dind 的池 | `katana` | 工程门禁 |
+| dind 池 | `katana,docker` | 门禁、浏览器分片、报告汇总、截图更新 |
+
+ARC 0.14.0 起一个 scale set 可以有多个标签（[GitHub changelog 2026-03-19](https://github.blog/changelog/2026-03-19-actions-runner-controller-release-0-14-0/)；
+[Use ARC in a workflow](https://docs.github.com/en/actions/how-tos/manage-runners/use-actions-runner-controller/use-arc-in-a-workflow)，2026-10-26 读）。
+脚本把它传给 chart 的 `scaleSetLabels`。ARC runner 不带 `self-hosted`、`linux` 这类默认标签（API 里它们的 labels 是空的），所以仓库变量里不写这两个。
+
+**标签只在 scale set 第一次建时写进 GitHub**（0.14.2 的 `autoscalingrunnerset_controller.go`：GitHub 上已有同名 scale set 就不再改），
+`helm upgrade` 改不了已有池子的标签。给已经装好的池子换标签，先卸掉这个 scale set 再装，controller 和 k3s 不动：
+
+```bash
+KUBECONFIG=/etc/rancher/k3s/k3s.yaml helm uninstall <scale-set-name> -n arc-runners --wait
+bash install.sh arc "${A[@]}" --scale-set-name <scale-set-name> --labels katana,docker
+bash install.sh verify
+```
+
 ## 第四步：验证
 
 [`arc-smoke.yml`](../../.github/workflows/arc-smoke.yml) 只能手动触发，要先在默认分支上才能触发（GitHub 的规则：手动触发的

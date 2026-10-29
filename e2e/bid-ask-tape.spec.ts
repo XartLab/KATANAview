@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from '@playwright/test'
-import { expectPanel, openPanel, setTime } from './support'
+import { paneHits } from './pane-pixels'
+import { openPanel, setTime } from './support'
 
 // Bid/Ask Tape：固定时刻最近的 2000 笔模拟成交按买一卖一切段。2026-10-08 03:03:01 UTC 这一刻，看得见的十几行里
 // 有打在价差里的、有高于卖一和低于买一的扫穿，买、卖、价差内、价差外四种颜色都在画面里。
@@ -11,13 +12,17 @@ test('bid-ask-tape', async ({ page }) => {
   await openPanel(page, { kind: 'bidAskTape', time: AT, width: 640 })
   await expect(page.locator('.kc-canvas-table-status')).toContainText(' 段')
   await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
-  await expectPanel(page, 'bid-ask-tape.png')
+  await page.evaluate(() => window.panelHarness.settle())
+  // 四种颜色：买（绿）、卖（红）、价差内（蓝）、高于卖一的扫穿（琥珀）。
+  await expect.poll(() => paneHits(page, 'up')).toBeGreaterThan(800)
+  expect(await paneHits(page, 'down')).toBeGreaterThan(300)
+  expect(await paneHits(page, 'blue')).toBeGreaterThan(50)
+  expect(await paneHits(page, 'amber')).toBeGreaterThan(50)
 })
 
 test('bid-ask-tape-disconnected', async ({ page }) => {
   await openPanel(page, { kind: 'bidAskTape', connect: false })
   await expect(page.getByText('没有行情')).toBeVisible()
-  await expectPanel(page, 'bid-ask-tape-disconnected.png')
 })
 
 test('bid-ask-tape-freeze-and-clear', async ({ page }) => {

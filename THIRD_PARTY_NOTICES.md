@@ -41,8 +41,7 @@ https://github.com/JetBrains/JetBrainsMono).
   the interface, and the MIT license of the package does not grant any trademark rights. Venues without a logo in the
   package get a letter block.
 - **`public/favicon.svg`** is drawn for this project (the K/ mark).
-- There are no other image, audio or video files. The 186 PNG files under `__screenshots__` are test baselines rendered
-  from this application with simulated data.
+- There are no other image, audio or video files.
 
 ## Vendored third-party code
 
@@ -51,8 +50,9 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
 
 | Skills | Source | Copyright | License text |
 | --- | --- | --- | --- |
-| `grilling`, `codebase-design`, `diagnosing-bugs` | https://github.com/mattpocock/skills | Copyright (c) 2026 Matt Pocock | MIT, [`LICENSE-mattpocock-skills.txt`](.claude/skills/LICENSE-mattpocock-skills.txt) |
+| `grilling`, `codebase-design`, `diagnosing-bugs`, `to-spec`, `to-tickets` | https://github.com/mattpocock/skills | Copyright (c) 2026 Matt Pocock | MIT, [`LICENSE-mattpocock-skills.txt`](.claude/skills/LICENSE-mattpocock-skills.txt) |
 | `verification-before-completion`, `receiving-code-review` | https://github.com/obra/superpowers | Copyright (c) 2025 Jesse Vincent | MIT, [`LICENSE-superpowers.txt`](.claude/skills/LICENSE-superpowers.txt) |
+| `arena`, `attack-the-premise`, `benchmark-checklist`, `blast-radius`, `build-the-lever`, `encode-lessons-in-structure`, `explain-the-number`, `fix-root-causes`, `how`, `interrogate`, `laziness-protocol`, `prove-it-works`, `redesign-from-first-principles`, `separate-before-serializing-shared-state`, `show-me-your-work`, `unslop`, `why` | https://github.com/cursor/plugins (`pstack/`, commit `ab69380`), adapted by [XartLab/Agentskills](https://github.com/XartLab/Agentskills) | Copyright (c) 2026 Lauren Tan | MIT, `LICENSE` in each skill directory (upstream path in its `SOURCE.json`) |
 
 - **`packages/chart/src/studies/pine/vendor/`** holds the TradingView built-in indicators and candlestick patterns of
   [lightweight-charts-indicators](https://github.com/deepentropy/lightweight-charts-indicators) v0.10.0 (commit
@@ -109,11 +109,47 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   (`src/providers/eastmoney/topicData.ts`, ISC License, Copyright (c) 2025 chengzuopeng). The file header
   (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency: its
   request layer turns upstream errors into empty tables, which our data contract does not allow.
+- **A-share dragon-tiger board** in
+  [`packages/service/src/exchanges/ashare/dragon-tiger.ts`](packages/service/src/exchanges/ashare/dragon-tiger.ts) adapts the
+  Eastmoney datacenter-web report names, columns, filter and sort parameters, paging and row field mapping of
+  [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 (`src/providers/eastmoney/dragonTiger.ts` and
+  `datacenter.ts`, ISC License, Copyright (c) 2025 chengzuopeng; read 2026-10-26). The file header
+  (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency: it treats a
+  response without `result` as an empty table, which our data contract does not allow. The split of the board into
+  all / institution / hot-money-seat views and the separate flag for institutional seats follow
+  [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) `backend/app/services/dragon_tiger.py` (MIT License,
+  Copyright (c) 2026 tick-stock-panel contributors; read 2026-10-26); no code or column names were taken from it, because
+  it reads a different upstream.
+- **A-share stock changes** in
+  [`packages/service/src/exchanges/ashare/changes.ts`](packages/service/src/exchanges/ashare/changes.ts) adapt the
+  Eastmoney change-type codes, request parameters, paging and row field mapping of
+  [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 (`src/providers/eastmoney/topicData.ts`
+  `getStockChanges`, ISC License, Copyright (c) 2025 chengzuopeng; read 2026-10-26). The file header
+  (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency, for the
+  same reason as above.
+- **A-share sector boards** in
+  [`packages/service/src/exchanges/ashare/boards.ts`](packages/service/src/exchanges/ashare/boards.ts) adapt the Eastmoney
+  board-list query parameters, field list, row field mapping and paging of
+  [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 (`src/providers/eastmoney/boardCommon.ts` `fetchBoardList`
+  and `utils.ts` `fetchPaginatedData`, ISC License, Copyright (c) 2025 chengzuopeng; read 2026-10-26). The file header
+  (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency, for the
+  same reason as above.
 - **Sentiment score** in [`packages/market/src/emotion-score.ts`](packages/market/src/emotion-score.ts) is ported to
   TypeScript from [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) `backend/app/services/emotion_score.py`
   (MIT License, Copyright (c) 2026 tick-stock-panel contributors; read 2026-10-23): dimensions, terms, ranges, weights,
   level thresholds and rounding. The file header (`SPDX-License-Identifier: AGPL-3.0-only AND MIT`) carries the full MIT
   notice.
+
+- **Nasdaq economic calendar** in
+  [`packages/service/src/exchanges/nasdaq/calendar.ts`](packages/service/src/exchanges/nasdaq/calendar.ts) is ported to
+  TypeScript from [OpenBB](https://github.com/OpenBB-finance/OpenBB) (Apache License 2.0, Copyright (c) 2021-2026
+  OpenBB Inc.; read 2026-10-26 on the `develop` branch, commit `7df7d0c`):
+  `openbb_platform/providers/nasdaq/openbb_nasdaq/models/economic_calendar.py` (one request per day, the row fields,
+  the handling of `&nbsp;` and of rows without a time) and `openbb_platform/providers/nasdaq/openbb_nasdaq/utils/helpers.py`
+  (request headers, the `rCode` check). The file header (`SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0`) names
+  the upstream paths and states the changes; the license text is in
+  [`LICENSE-openbb.txt`](packages/service/src/exchanges/nasdaq/LICENSE-openbb.txt) next to it. OpenBB ships no NOTICE
+  file. OpenBB is not a dependency.
 
 There is no other vendored third-party source. The repository does not contain the TradingView Charting Library or its
 licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the

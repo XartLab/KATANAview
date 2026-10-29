@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import { resolveSettings } from '../kit/config'
 import type { Layer, MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { chartTypeEntries } from './chart-type-menu'
@@ -8,6 +9,8 @@ import { contextEntries, goToDateEntry, mouseEntries, type ContextEnv } from './
 import { chartSpec } from './spec'
 
 // 图上右键菜单（#224）：菜单项的顺序与分组、各项的动作、没有的项不出现。
+
+beforeAll(() => activateLocale('zh-CN'))
 
 type Item = Extract<MenuEntry, { type: 'item' }>
 const trade: MenuEntry[] = [
@@ -69,10 +72,12 @@ const env = (over: Partial<ContextEnv> = {}): ContextEnv => ({
   precision: 2,
   time: 1_700_000_000_000,
   loaded: true,
+  rescaled: false,
   trade,
   chart: { resetView: () => {} },
   copy: () => {},
   addAlert: () => {},
+  ask: () => {},
   exportData: () => {},
   ...over,
 })
@@ -91,8 +96,10 @@ const sub = (entries: readonly MenuEntry[], label: string): MenuEntry[] => {
   return found.entries
 }
 
+beforeAll(() => activateLocale('zh-CN'))
+
 describe('菜单的顺序与分组', () => {
-  it('从上到下：重置 ｜ 复制价格 ｜ 告警与交易 ｜ 锁定纵向光标 ｜ 图型 鼠标 转到日期 ｜ 对象树 模板 ｜ 删除 ｜ 克隆 导出 ｜ 设置', () => {
+  it('从上到下：重置 ｜ 复制价格 ｜ 告警与交易 ｜ 问 Agent ｜ 锁定纵向光标 ｜ 图型 鼠标 转到日期 ｜ 品种信息 对象树 模板 ｜ 删除 ｜ 克隆 导出 ｜ 设置', () => {
     const { ctx } = setup({ layers: [indicator('a'), indicator('b'), compare] })
     expect(outline(contextEntries(ctx, env()))).toEqual([
       '重置图表视图',
@@ -104,6 +111,8 @@ describe('菜单的顺序与分组', () => {
       '卖出 1 @ 100.5 止损',
       '在 100.5 下单…',
       '——',
+      '问 Agent',
+      '——',
       '锁定纵向光标',
       '——',
       '图型',
@@ -111,6 +120,7 @@ describe('菜单的顺序与分组', () => {
       '转到日期…',
       '存成回放模板…',
       '——',
+      '品种信息…',
       '对象树…',
       '模板',
       '——',
@@ -137,6 +147,16 @@ describe('菜单的顺序与分组', () => {
     for (const gone of ['添加指标…', '数据窗口', '隐藏', '比例', '交易', '删除']) expect(labels).not.toContain(gone)
   })
 
+  it('「问 Agent」（#786）：点了调用 ask，键是表里的 Ctrl/Cmd+I；没有图表数据时照样在', () => {
+    let asked = 0
+    const entries = contextEntries(setup().ctx, env({ ask: () => (asked += 1), loaded: false, price: null }))
+    const item = find(entries, '问 Agent')
+    expect(item.keys).toBe('Mod+I')
+    expect(item.disabled).toBeUndefined()
+    item.onSelect()
+    expect(asked).toBe(1)
+  })
+
   it('快捷键照表标在项上', () => {
     const entries = contextEntries(setup().ctx, env())
     expect(find(entries, '重置图表视图').keys).toBe('Alt+R')
@@ -144,6 +164,15 @@ describe('菜单的顺序与分组', () => {
     expect(find(entries, '转到日期…').keys).toBe('Alt+G')
     expect(find(entries, '对象树…').keys).toBe('Alt+Shift+O')
     expect(find(entries, '设置…').keys).toBe('?')
+  })
+})
+
+describe('品种信息', () => {
+  it('打开品种信息窗；没选品种时灰掉', () => {
+    const { ctx, dialogs } = setup()
+    find(contextEntries(ctx, env()), '品种信息…').onSelect()
+    expect(dialogs).toEqual(['symbolInfo'])
+    expect(find(contextEntries(setup({ symbol: null }).ctx, env()), '品种信息…').disabled).toBe(true)
   })
 })
 
@@ -183,6 +212,14 @@ describe('告警与交易', () => {
     expect(prices).toEqual([100.5])
     const none = contextEntries(setup({ symbol: null }).ctx, env())
     expect(find(none, '在 100.5 添加告警…').disabled).toBe(true)
+  })
+
+  it('后复权（图上的价乘了复权因子）：在指针价加告警灰着，写原因（#460）', () => {
+    expect(find(contextEntries(setup().ctx, env()), '在 100.5 添加告警…')).toMatchObject({ disabled: false })
+    expect(find(contextEntries(setup().ctx, env({ rescaled: true })), '在 100.5 添加告警…')).toMatchObject({
+      disabled: true,
+      hint: '后复权时图上的价不是成交价，切回不复权或前复权再下单',
+    })
   })
 
   it('买卖项原样放在告警后面（它们的写法与动作在 trade-menu.ts）', () => {

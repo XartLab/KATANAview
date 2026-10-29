@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { I18nProvider } from '@lingui/react'
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { i18n } from '../i18n/i18n'
+import { setDisplayZone } from '../time/current'
 import { unavailable } from './format'
 import { headlineSegments } from './headline'
 import { checkDefinition } from './definition'
@@ -79,6 +82,28 @@ describe('结论句：把算出来的数填进句式', () => {
         <HeadlineView segments={headlineSegments([{ value: -0.02, format: 'percent', tone: 'auto' }])} />,
       ),
     ).toContain('is-down">−2.00%')
+  })
+})
+
+// 显示时区是全局的，shared project 里各文件共用一个环境：用完要还原（#1388）。
+afterEach(() => setDisplayZone('local'))
+
+describe('结论句里停住的值', () => {
+  const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: '上游格式变了' }
+  it('值照旧格式化、auto 照里面的数定颜色，片段带着 stale；句子下面写停在什么时候', () => {
+    setDisplayZone('utc')
+    const segments = headlineSegments(['涨 ', { value: { stale, value: 0.02 }, format: 'percent', tone: 'auto' }])
+    expect(segments[1]).toMatchObject({ text: '+2.00%', tone: 'up', stale })
+    const html = renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        <HeadlineView segments={segments} />
+      </I18nProvider>,
+    )
+    expect(html).toContain('is-up">+2.00%')
+    expect(html).toContain('停在 14:32 · 上游格式变了')
+  })
+  it('没停住的没有说明', () => {
+    expect(headlineSegments([{ value: 1 }])[0].stale).toBeUndefined()
   })
 })
 

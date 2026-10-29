@@ -125,6 +125,8 @@ test.describe('仓位簿的平仓', () => {
     await page.keyboard.press('Escape')
     await closeBtn(rows(page).nth(2)).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
+    // 不弹确认，直接提交：等用户看到的提交回执再查台账（下单是异步的，点完立刻查会早于委托落账）。
+    await expect(page.getByRole('status').filter({ hasText: '平仓单已提交' })).toBeVisible()
     expect(await sells(page)).toMatchObject([{ accountId: account, qty: '0.01' }])
   })
 

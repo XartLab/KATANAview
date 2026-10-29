@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { SIM1, openPanel } from './support'
 
 // TPO 图型（#106）：模拟行情 03:00 UTC，30 分钟柱一根一块，价位合并 10（1 美元一档）、每行 25 档。今天（UTC 日）的轮廓从 0 点那根起往右排。
 // 在页面里照 ATAS 的规矩自己算 POC：每根柱在它高低之间的每一行记一个 TPO，最多的那行；并列取离轮廓中间最近的，再一样取高的。
@@ -108,7 +108,6 @@ test('chart-tpo', async ({ page }) => {
   expect(await lettered(page, profile.price, xs[0])).toBe(true)
   expect(await lettered(page, profile.price, xs[0] + (count - 1) * spacing)).toBe(true)
   expect(await lettered(page, profile.price, xs[0] + (count + 1) * spacing)).toBe(false)
-  await expectPanel(page, 'chart-tpo.png')
 })
 
 test('chart-tpo-split', async ({ page }) => {
@@ -131,5 +130,4 @@ test('chart-tpo-split', async ({ page }) => {
   )
   await expect.poll(() => lettered(page, top.price, own), { timeout: 5_000 }).toBe(true)
   expect(await lettered(page, top.price, first)).toBe(false)
-  await expectPanel(page, 'chart-tpo-split.png')
 })

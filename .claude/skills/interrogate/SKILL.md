@@ -1,83 +1,70 @@
 ---
 name: interrogate
-description: "Use for \"interrogate\", \"adversarial review\", \"multi-model review\", \"challenge this\", \"stress test this code\", \"find blind spots\", \"tear this apart\", or the independent review a risk-path PR needs before merge. Several reviewers on different models challenge the change; the lead sorts their findings."
+description: "对代码、设计或高风险变更进行独立对抗评审，综合证据并由主审分类裁决。用于 interrogate、adversarial review、多模型审查、挑战方案、寻找盲区，或合并前需要独立审阅的变更。"
 ---
 
-# Interrogate
+# 对抗评审
 
-Spawn one reviewer per model to adversarially review a change. The adversarial signal comes from model diversity, not assigned personas. The deliverable is a synthesized verdict. Do NOT auto-apply changes.
+先读[宿主适配](references/host-adapter.md)。有真实多模型能力时用不同模型审查同一任务；只有同模型子代理时保留独立上下文并明确说明。没有子代理时按量规完成一次主审，说明缺少独立复核。交付综合裁决，不自动修改代码。
 
-## Step 1, Scope
+## 1. 范围
 
-Identify what to review from context:
+从上下文确定目标：
 
-- If the user points at specific files, a branch or a PR, use that.
-- On a feature branch, `git diff origin/<default-branch>...HEAD` for the full changeset.
-- If the user's message references recent work, gather the relevant files.
+- 用户指定的文件、分支或 PR 优先。
+- 在功能分支上先确认实际基准和远端引用，再取基准到 HEAD 的完整差异；不要猜默认分支名。
+- 用户指近期工作时，收集对应文件与证据。
 
-Write the diff to a scratch file and give reviewers its path plus the checkout to read surrounding code from. Don't inline it.
+将差异写到临时文件，把路径、检出目录及精确提交给审阅者。允许读取上下游代码，不以内联大段差异替代文件。
 
-## Step 2, Intent
+## 2. 意图
 
-Before spawning reviewers, state the intent in one clear paragraph from the ticket, its design comments, commit messages, the PR description and the code. If the ticket fixes the design, point reviewers at it: a fixed design decision is not a finding unless it is unsafe.
+根据任务、设计讨论、提交、PR 描述和代码，用一段话写清变更意图。指出已确定的设计约束；除非不安全，不能把不喜欢既定目标当作缺陷。
 
-## Step 3, Spawn Reviewers
+## 3. 独立审阅
 
-Launch all reviewers in a single message with the Agent tool, `run_in_background: true`, labeled Reviewer A, B, and so on.
+从 `interrogate reviewers` 角色配置和宿主实际能力选择审阅者，用 A、B 等标签标识。在可用并发范围内启动；模型不可用时只按已确认能力回退，并记录。不能猜测模型名或把角色扮演写成模型多样性。
 
-| Seat | How |
-|------|-----|
-| Reviewer A | Agent tool, `model: opus` |
-| Reviewer B | Agent tool, `model: sonnet` |
-| Reviewer C (optional) | Agent tool, `model: fable`, for large or high-stakes diffs |
+阅读 [reviewer-prompt.md](references/reviewer-prompt.md)，给每位审阅者同一模板，填入意图、差异路径、[rubric.md](references/rubric.md) 和 [code-quality-review.md](references/code-quality-review.md)。审阅者不编辑仓库或提交，但可以运行安全的测试，在临时目录写复现脚本。已复现缺陷比猜测更有分量。
 
-Read `references/reviewer-prompt.md` and fill in the same template for every reviewer with the stated intent, the diff path, `references/rubric.md` and `references/code-quality-review.md`. Reviewers do not edit the repo or commit, but they may run tests and throwaway scripts in a scratch directory to prove a defect. A proven defect beats a suspected one.
+宿主提供其他审查器或模型时可纳入同一综合流程。调用外部 CLI、插件、代码托管评审或请求其他人审查，必须确认工具真实可用且该动作在已有授权范围内；不能因本技能自动提交评审请求。不可用席位直接说明并继续有用的有限审查。
 
-Seats from other model families, when available, run alongside and go into the same synthesis:
+## 4. 综合
 
-- Claude Code's built-in `/code-review <target> high`. It finds a different set from the reviewers above.
-- Codex's GitHub review, where the repo has it set up: it runs when a draft PR is marked ready, or comment `@codex review` on the PR. Its findings arrive as P1/P2 review comments.
-- GitHub Copilot review on the PR (`request_copilot_review`, or add Copilot as a reviewer). Its comments arrive as PR review comments.
-- Codex, on a machine where it is installed: the `codex-plugin-cc` plugin's `/codex:adversarial-review`, or `codex exec` with the same reviewer prompt. Use it when Claude wrote the change. When Codex wrote it, Codex reviewing its own work adds little.
+逐条读取全部结果，合并同一问题，记录哪些审阅者独立提出以及真实模型。独立一致是辅助信号，不能替代证据；单个审阅者发现的安全或正确性问题也可能阻塞。记录明确分歧并查证，不按票数判真伪。
 
-If a seat is unavailable, run without it and say so.
+## 5. 主审判断
 
-## Step 4, Synthesize
+主审承担裁决责任。读 [lead-judgment.md](references/lead-judgment.md)，把每个发现放入以下一类，并附审阅者和一句理由：
 
-As results come back, build a unified picture. Parse every reviewer's findings. Merge findings that describe the same issue differently, and note which models raised each one. Findings two or more models raised independently are the highest signal. Read a lone model's finding, but weight it accordingly. Note disagreements. If one model flags something and another explicitly says the opposite, that is context for the verdict.
+- **Act on**：与实际目标有关、影响正确性、安全或可维护性的实质问题，足以阻塞 PR。
+- **Consider**：有道理，但当前收益是否超过改动成本尚不明确。
+- **Noted**：技术上成立，当前不需行动，例如依赖场景或影响很小。
+- **Dismissed**：错误、吹毛求疵或缺失上下文，说明具体理由。
 
-## Step 5, Lead Judgment
+自动化审查评论使用相同分类。合理的正确性、资金、数据、安全、幂等问题必须查证。默认只给出修复建议和回复草稿；只有用户任务已授权修复、发表评论或解决讨论时才执行对应动作。不能以审查流程扩大权限。
 
-You are the lead reviewer, a pragmatic senior engineer, not a neutral aggregator. Read `references/lead-judgment.md` for the full framework. Put every finding in one of four buckets, with the model(s) that raised it and a one-line rationale.
+## 输出
 
-- **Act on**. Real issues affecting correctness, security, or maintainability given the actual goals. They would block a real PR.
-- **Consider**. Legitimate, but you're not sure they outweigh the cost of addressing them now. Worth the user's attention.
-- **Noted**. Technically valid but not actionable. Context-dependent, premature optimization, or low-impact at this stage.
-- **Dismissed**. Wrong, nitpicky, or missing context, with a brief reason.
-
-Automated PR comments (Copilot, Codex, CI bots) on the change go into the same buckets as one more reviewer. This step stays read-only like the rest: fixing what lands in Act On is a separate step for the change's author, after the verdict.
-
-## Output Format
-
-Post the verdict where the repo's rules want the review recorded (on a PR, as a PR comment). Keep it in this shape:
+默认在当前会话或项目约定的本地报告交付。已获授权发布 PR 评审时再写到对应位置。保留以下结构：
 
 ### Intent
-> [The stated intent paragraph from Step 2]
+变更意图。
 
 ### Reviewers
-- Reviewer [label]: [model name], [N findings] (one bullet per reviewer)
+每位审阅者的标签、真实模型、发现数量；缺席、单模型或单代理回退说明。
 
 ### Act On
-[Each: description, which models raised it, why it matters.]
+问题、位置、证据、提出者、影响。
 
 ### Consider
-[Each: description, which models raised it, the tradeoff.]
+问题、提出者与取舍。
 
 ### Noted
-[Brief list.]
+简短列表。
 
 ### Dismissed
-[Each with a brief rationale.]
+各项的具体理由。
 
 ### Agreement Map
-[Where models agreed and diverged, and what that pattern tells us.]
+独立一致与分歧、查证结果及剩余覆盖限制。

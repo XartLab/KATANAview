@@ -35,6 +35,19 @@ describe('我的脚本', () => {
     expect(removed.ok && removed.list).toEqual([])
   })
 
+  it('撤销删除：同一个 id 放回原来的位置；已经在的不重复放', () => {
+    const list = [
+      { id: 'a', name: 'EMA', script: script('EMA') },
+      { id: 'b', name: 'RSI', script: script('RSI') },
+    ]
+    const removed = applyScriptLibraryAction(list, { type: 'remove', id: 'a' }, newId)
+    if (!removed.ok) throw new Error('删不掉')
+    const restored = applyScriptLibraryAction(removed.list, { type: 'restore', saved: list[0], index: 0 }, newId)
+    expect(restored).toEqual({ ok: true, list, id: 'a' })
+    const twice = applyScriptLibraryAction(list, { type: 'restore', saved: list[0], index: 1 }, newId)
+    expect(twice.ok && twice.list).toEqual(list)
+  })
+
   it('不合规的脚本不存，满了不存', () => {
     expect(applyScriptLibraryAction([], { type: 'save', name: 'x', script: '{}' }, newId).ok).toBe(false)
     const full = Array.from({ length: MAX_SAVED_SCRIPTS }, (_, index) => ({

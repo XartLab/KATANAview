@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Moving-average crossover markers and RSI divergence.** Three indicators from TradingView's built-ins are now available under Technical indicators. Price crosses MA draws a moving average (SMA 9 by default) and an arrow on the bar where price closes on the other side of it for the chosen number of bars. Two-line MA cross draws a fast and a slow average (9 and 18) with an arrow on every golden and death cross; both let you pick SMA, EMA, WMA or Wilder averages. RSI divergence shows RSI in its own pane and labels regular bullish and bearish divergences on the price chart (hidden divergences can be switched on), with TradingView's pivot lookback and range settings."
+time: 2026-10-26T12:00:02Z

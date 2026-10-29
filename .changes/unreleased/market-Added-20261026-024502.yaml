@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Proportional price adjustment.** `withAdjustment` wraps a datafeed so that forward- and backward-adjusted bar requests are answered from unadjusted bars and cumulative backward adjustment factors; weekly and monthly bars are built from adjusted daily bars. `adjustBars`, `factorAt` and `exRightsRatio` expose the same arithmetic."
+time: 2026-10-26T02:45:02Z

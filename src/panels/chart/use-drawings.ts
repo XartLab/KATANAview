@@ -127,6 +127,8 @@ export function useDrawings(
     const primitive = drawingLayer({
       onChange: (drawings) => drawingsChanged(id, drawings),
       onToolDone: () => done(),
+      // 框选松手没有单击事件：编辑条靠这条知道选中变了。
+      onSelect: () => selectionChanged(id),
       timeZone: () => timeZone(),
       onTextEdit: (drawing, at, created) => openText(drawing, at, created),
       onTableEdit: (drawing, cell, box) => openTable(drawing, cell, box),

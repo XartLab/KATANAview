@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { FIXED_TIME, SIM1, expectPanel, openPanel, setTime } from './support'
+import { FIXED_TIME, SIM1, openPanel, setTime } from './support'
 
 // 仓位簿（#333，PositionBook 卡）：真页面里，手工账户「主账户」持有 SIM1 一手，回放账户「回放账户」经 Gateway 市价买进 0.01、
 // 另挂一张买 0.02 的限价单（价格远在现价下面，不会成交）。五种视角、聚合行与子行的数字、在途列、SIM 标、页脚，都按用户看到的断言。
@@ -253,6 +253,5 @@ test.describe('仓位簿', () => {
       key: 'sort',
       value: 'openPnl:asc',
     })
-    await expectPanel(page, 'position-book.png')
   })
 })

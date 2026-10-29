@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { I18n, MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+
+// Agent 读到的东西可信吗（#713）：数据集与 Agent 的读调用都标一个 trust。
+// - platform：平台自己的数据（行情、台账、界面状态），里面没有别人写给 Agent 看的话；
+// - external：外部文字（新闻、经济日历、网页、用户导入或别人分享的工具定义），里面的话可能夹带指令（prompt injection）。
+// 读过 external 的 Agent，之后的改动一律先问（agent/gate.ts）。判定由 KATANA 自己定，不信数据源的自报：
+// 下面这张表按数据集编号登记；表里没有的（新接的、自定义的）一律按 external 算，宁可多问一次。
+// 纯数据与纯函数，不碰存储、不碰界面；名字给待确认卡片与试穿条写原因用。
+
+export type Trust = 'external' | 'platform'
+
+export type DatasetTrust = { trust: Trust; name: MessageDescriptor }
+
+/**
+ * 认得的数据集（编号见 @katanaview/market 的标准定义）。新加一个标准数据集要在这里登记一项，
+ * agent-trust.test.ts 对着全部标准定义查，漏了就红；没登记的照 external 处理。
+ */
+export const DATASET_TRUST = {
+  'cn.limitUp': { trust: 'platform', name: msg`涨停池` },
+  'cn.broken': { trust: 'platform', name: msg`炸板池` },
+  'cn.limitDown': { trust: 'platform', name: msg`跌停池` },
+  'cn.prevLimitUp': { trust: 'platform', name: msg`昨日涨停` },
+  // 涨停原因是同花顺写的自由文本（ths.ts 把 reason_type 原样放进 reasons），不是平台算出来的：算外部内容（Codex 在 #1268 指出）。
+  'cn.limitUpReasons': { trust: 'external', name: msg`涨停原因` },
+  'cn.ladder': { trust: 'platform', name: msg`连板梯队` },
+  'cn.sentiment': { trust: 'platform', name: msg`市场情绪` },
+  'cn.snapshot': { trust: 'platform', name: msg`A 股快照` },
+  'cn.indices': { trust: 'platform', name: msg`指数` },
+  'cn.adjustFactors': { trust: 'platform', name: msg`复权因子` },
+  // 龙虎榜的上榜原因是交易所公布的上榜类别（如「日涨幅偏离值达7%」），席位是营业部名称，都是交易所披露的数据，不是第三方写的评论。
+  'cn.dragonTiger': { trust: 'platform', name: msg`龙虎榜` },
+  'cn.dragonTigerSeats': { trust: 'platform', name: msg`龙虎榜席位` },
+  // 盘口异动的 detail 是上游逗号分隔的数（各类列不同），不是文字评论。
+  'cn.changes': { trust: 'platform', name: msg`盘口异动` },
+  'cn.boards': { trust: 'platform', name: msg`板块` },
+  'cn.breadth': { trust: 'platform', name: msg`涨跌家数` },
+  'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
+  'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
+  // 新闻（#636）：数据集编号照那张票定的 news.items。
+  'news.items': { trust: 'external', name: msg`新闻` },
+} as const satisfies Record<string, DatasetTrust>
+
+const known = (id: string): DatasetTrust | undefined =>
+  Object.hasOwn(DATASET_TRUST, id) ? DATASET_TRUST[id as keyof typeof DATASET_TRUST] : undefined
+
+/** 这个数据集可信吗：没登记的按 external。 */
+export const datasetTrust = (id: string): Trust => known(id)?.trust ?? 'external'
+
+/** 写原因用的名字：登记过的用登记的名字，没登记的用数据源报的名字（fallback），再没有就是编号。 */
+export const externalSourceName = (i18n: I18n, id: string, fallback?: string): string => {
+  const entry = known(id)
+  return entry ? i18n._(entry.name) : (fallback ?? id)
+}
