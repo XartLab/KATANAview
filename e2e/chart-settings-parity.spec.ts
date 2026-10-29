@@ -388,10 +388,11 @@ test('chart-prev-close-dropdown', async ({ page }) => {
   expect(await page.evaluate(() => window.panelHarness.chart()!.options().lastPrice.format)).toBe('priceAndPercent')
 })
 
-test('chart-axis-values-dropdowns', async ({ page }) => {
-  // 走真实的设置栏：价格轴页里「指标和财务数据」「高点和低点」「Bid 和 Ask」都是多选下拉。指标和财务数据默认「值」，
-  // 勾「名称」价格轴上的指标标签前多写指标名、只留名称是一块只写名字的标签、都不选没有指标标签；
-  // 高点和低点、Bid 和 Ask 默认「隐藏」，「值」是价格轴标签、「线形图」是横线；旧的「最高 / 最低」「买一 / 卖一」下拉不在了。
+// 价格轴页里「指标和财务数据」「高点和低点」「Bid 和 Ask」都是多选下拉。原来一条 chart-axis-values-dropdowns 里点了几十次设置
+// （单 worker 安静跑 15.8 秒），按下拉拆成三条，各自开页（#1401）。每条的操作与断言不变，只是把共用的开页收进 openAxisValues。
+// 指标和财务数据默认「值」，勾「名称」价格轴上的指标标签前多写指标名、只留名称是一块只写名字的标签、都不选没有指标标签；
+// 高点和低点、Bid 和 Ask 默认「隐藏」，「值」是价格轴标签、「线形图」是横线；旧的「最高 / 最低」「买一 / 卖一」下拉不在了。
+async function openAxisValues(page: Page) {
   await spyText(page)
   await openPanel(page, {
     kind: 'chart',
@@ -407,13 +408,18 @@ test('chart-axis-values-dropdowns', async ({ page }) => {
   await page.locator('.kc-tool[aria-label="设置"]').click()
   await openSettingsTab(page, '价格轴')
   const section = page.locator('.kc-dock [data-section="priceAxis"]')
+  const item = (name: string) => page.getByRole('option', { name, exact: true })
+  const engine = () => page.evaluate(() => window.panelHarness.chart()!.options())
+  return { section, item, engine }
+}
+
+test('chart-axis-values-dropdowns', async ({ page }) => {
+  const { section, item, engine } = await openAxisValues(page)
   await expect(section.getByText('最高 / 最低', { exact: true })).toHaveCount(0)
   await expect(section.getByText('买一 / 卖一', { exact: true })).toHaveCount(0)
-  const item = (name: string) => page.getByRole('option', { name, exact: true })
   const rsi = (await page.evaluate(() => window.panelHarness.chart()!.studyData())).find((study) => study.id === 'rsi')!
   const values = rsi.plots[0].values.filter((value): value is number => value !== null)
   const value = values.at(-1)!.toFixed(rsi.precision)
-  const engine = () => page.evaluate(() => window.panelHarness.chart()!.options())
   const texts = () =>
     drawn(
       page,
@@ -458,46 +464,38 @@ test('chart-axis-values-dropdowns', async ({ page }) => {
   expect(none).not.toContain(value)
   await page.keyboard.press('Escape')
   await expect(item('名称')).toHaveCount(0)
+})
 
-  // 高点和低点、Bid 和 Ask：默认隐藏，值 / 线形图各自能开。
-  for (const [name, key, parts] of [
-    [
-      '高点和低点',
-      'highLow',
-      [
-        ['值', 'label'],
-        ['线形图', 'line'],
-      ],
-    ],
-    [
-      'Bid 和 Ask',
-      'bidAsk',
-      [
-        ['值', 'label'],
-        ['线形图', 'line'],
-      ],
-    ],
-  ] as const) {
+// 高点和低点、Bid 和 Ask：默认隐藏，值 / 线形图各自能开。
+for (const [name, key] of [
+  ['高点和低点', 'highLow'],
+  ['Bid 和 Ask', 'bidAsk'],
+] as const) {
+  test(`chart-axis-values-dropdowns：${name}`, async ({ page }) => {
+    const { section, item, engine } = await openAxisValues(page)
     const trigger = section.getByRole('combobox', { name })
     await trigger.scrollIntoViewIfNeeded()
     await expect(trigger).toHaveText('隐藏')
     expect((await engine())[key]).toBe('off')
     await trigger.click()
-    await item(parts[0][0]).click()
+    await item('值').click()
     await expect(trigger).toHaveText('值')
     expect((await engine())[key]).toBe('label')
-    await item(parts[1][0]).click()
+    await item('线形图').click()
     await expect(trigger).toHaveText('值、线形图')
     expect((await engine())[key]).toBe('both')
-    await item(parts[0][0]).click()
+    await item('值').click()
     expect((await engine())[key]).toBe('line')
-    await item(parts[1][0]).click()
+    await item('线形图').click()
     await expect(trigger).toHaveText('隐藏')
     expect((await engine())[key]).toBe('off')
     await page.keyboard.press('Escape')
     await expect(item('值')).toHaveCount(0)
-  }
+  })
+}
 
+test('chart-axis-values-dropdowns：高点和低点的标签与颜色项', async ({ page }) => {
+  const { section, item } = await openAxisValues(page)
   // 高点和低点勾「值」：价格轴上有「最高」「最低」两块标签；颜色项改一个色，两块标签都换成它。
   await section.getByRole('combobox', { name: '高点和低点' }).click()
   await item('值').click()
