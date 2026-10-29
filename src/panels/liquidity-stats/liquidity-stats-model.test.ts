@@ -51,7 +51,6 @@ describe('流动性统计的模型', () => {
     const feed = createSimFeed({ now: () => NOW, every: () => () => {} })
     const { group, depth } = bandGrouping(60_000, 0.1)
     const start = LAST - WINDOW * BUCKET_MS
-    const begun = performance.now()
     const books = await feed.getDepthHistory!({
       symbol,
       start,
@@ -61,11 +60,8 @@ describe('流动性统计的模型', () => {
       depth,
       signal: new AbortController().signal,
     })
-    const took = performance.now() - begun
     expect(books).toHaveLength(WINDOW * 30 + 11)
     expect(books.every((book) => bandSides(book.bids, book.asks) !== null)).toBe(true)
-    // 留个底：开发机上约 2 秒（模拟盘口每本要算整本）。
-    expect(took).toBeLessThan(15_000)
     let update: DepthUpdate | null = null
     feed.subscribeDepth!({ symbol }, (next) => {
       update = next
@@ -74,5 +70,6 @@ describe('流动性统计的模型', () => {
     const past = bandSides(books.at(-1)!.bids, books.at(-1)!.asks)!
     expect(Math.abs(past.bid / live.bid - 1)).toBeLessThan(0.002)
     expect(Math.abs(past.ask / live.ask - 1)).toBeLessThan(0.002)
-  }, 30_000)
+    // 模拟盘口每本要算整本，1451 本在空闲机器上约 2 秒、机器忙时可到十几秒；只设超时，不断言耗时（#1403）。
+  }, 120_000)
 })
