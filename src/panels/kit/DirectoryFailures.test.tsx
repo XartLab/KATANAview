@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { I18nProvider } from '@lingui/react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vite-plus/test'
+import { activateLocale, i18n } from '../../i18n/i18n'
+import { DirectoryFailures } from './DirectoryFailures'
+
+// 品种目录没取到的数据源那几行（#717）：每个源一行「名字：品种目录没取到（原因）· 重试」，没有失败时什么都不画。
+const render = (failures: Parameters<typeof DirectoryFailures>[0]['failures']) =>
+  renderToStaticMarkup(
+    <I18nProvider i18n={i18n}>
+      <DirectoryFailures failures={failures} onRetry={() => {}} />
+    </I18nProvider>,
+  )
+const BINANCE = { source: 'service:binance', name: '币安', message: 'HTTP 451' }
+
+describe('DirectoryFailures', () => {
+  it('没有失败的源：什么都不画', () => {
+    expect(render([])).toBe('')
+  })
+
+  it('每个没取到的源一行，带原因和只重试它的按钮', () => {
+    const html = render([BINANCE, { source: 'service:okx', name: 'OKX', message: '超时' }])
+    expect(html.match(/kc-dir-failure"/g)).toHaveLength(2)
+    expect(html).toContain('币安：品种目录没取到（HTTP 451）')
+    expect(html).toContain('aria-label="重试币安"')
+    expect(html).toContain('OKX：品种目录没取到（超时）')
+  })
+
+  it('切到英文说英文', async () => {
+    try {
+      await activateLocale('en')
+      const html = render([BINANCE])
+      expect(html).toContain('币安: symbol list unavailable (HTTP 451)')
+      expect(html).toContain('aria-label="Retry 币安"')
+      expect(html).toContain('>Retry<')
+    } finally {
+      await activateLocale('zh-CN')
+    }
+  })
+})

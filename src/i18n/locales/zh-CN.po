@@ -120,6 +120,12 @@ msgstr "{0} 调色板 {1} 的颜色"
 msgid "{0} 项"
 msgstr "{0} 项"
 
+#. placeholder {0}: failure.name
+#. placeholder {1}: failure.message
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "{0}：品种目录没取到（{1}）"
+msgstr "{0}：品种目录没取到（{1}）"
+
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（不在了）"
@@ -5963,9 +5969,15 @@ msgid "重要度"
 msgstr "重要度"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
+#: src/panels/kit/DirectoryFailures.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"
 msgstr "重试"
+
+#. placeholder {0}: failure.name
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "重试{0}"
+msgstr "重试{0}"
 
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx

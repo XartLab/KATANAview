@@ -77,7 +77,7 @@ export function ShellDialogs({
             reference: 'OpenMarket 公式（÷ − + × 组合品种）· TradingView 价差图',
           })
         }
-        onRetry={() => loadDirectory(connections, true)}
+        onRetry={(source) => loadDirectory(connections, true, source)}
         onPick={(ref, scale) => {
           if (adding) return toggle(adding, ref)
           if (target && compare && scale) {
