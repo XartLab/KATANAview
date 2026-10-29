@@ -119,10 +119,13 @@ function maximaBox(page: Page, shift: number) {
   }, shift)
 }
 
-test('最高价标注不压在图例上：压到的话挪到图例下面', async ({ page }) => {
-  let near = 0
-  let clipped = 0
-  for (const width of [640, 420, 900]) {
+// 原来一条用例里 openChart 三次（三种宽度）、各轮询 4 个滚动位置，单 worker 安静跑 9 到 18 秒；按宽度拆成三条，每条的轮询与断言不变（#1401）。
+// 「至少有一张图」的前提（最高价离图顶很近、引线被图例剪掉）原来是跨三个宽度合计的；拆开后每条各自要有：
+// 行情是固定时间的模拟，2026-10-30 实测三种宽度都满足（near 都有，被剪的引线各 6 条），所以逐条断言只会更严。
+for (const width of [640, 420, 900]) {
+  test(`最高价标注不压在图例上：压到的话挪到图例下面（宽 ${width}）`, async ({ page }) => {
+    let near = 0
+    let clipped = 0
     await openChart(page, width)
     for (const shift of [0, -20, -40, -60]) {
       // 图例的矩形经 React 量好再告诉引擎，晚一两帧才重画，所以等标注框和图例对上；点在图外时标注也不画，没有框就不比。
@@ -148,9 +151,9 @@ test('最高价标注不压在图例上：压到的话挪到图例下面', async
         )
         .toBe(0)
     }
-  }
-  // 前提：这几张图里至少有一张，最高价离图顶很近（不挪的话就压在图例上）。
-  expect(near).toBeGreaterThan(0)
-  // 点在图例底下时引线被图例的矩形剪掉，不从字上穿过去。
-  expect(clipped).toBeGreaterThan(0)
-})
+    // 前提：这张图里最高价离图顶很近（不挪的话就压在图例上）。
+    expect(near).toBeGreaterThan(0)
+    // 点在图例底下时引线被图例的矩形剪掉，不从字上穿过去。
+    expect(clipped).toBeGreaterThan(0)
+  })
+}

@@ -118,6 +118,10 @@ async function draw(page: Page, kind: string) {
   return { median: await drawn(page, MEDIAN), side: await drawn(page, SIDE) }
 }
 
+/** 这种工具的中线起点应该落在哪（内部叉子线的起点在 P1、P2 中点，横向吸到 K 线中心，留 6 像素）。 */
+const expectedStart = (tool: (typeof TOOLS)[number]) =>
+  tool.kind === 'inside-pitchfork' ? { x: tool.start.x + 6, y: tool.start.y } : tool.start
+
 for (const tool of TOOLS) {
   test(`chart-pitchfork-${tool.kind}`, async ({ page }) => {
     await openChart(page, { showDrawingRail: true })
@@ -136,30 +140,23 @@ for (const tool of TOOLS) {
     ).toHaveLength(1)
     // 中线从这种工具自己的起点画起（落点吸到 K 线中心，横向留几像素的余量）。
     const start = medianStart(tool.kind === 'pitchfan' ? await drawn(page, null) : median)
-    const expected = tool.kind === 'inside-pitchfork' ? { x: tool.start.x + 6, y: tool.start.y } : tool.start
+    const expected = expectedStart(tool)
     expect(Math.abs(start.x - expected.x), `中线起点 x ${start.x}`).toBeLessThan(12)
     expect(Math.abs(start.y - expected.y), `中线起点 y ${start.y}`).toBeLessThan(12)
-  })
-}
-
-test('chart-pitchfork-median-starts-differ', async ({ page }) => {
-  // 四种叉子线依次画在同一张图上（每种量完点中线选中、Delete 删掉），中线起点两两相距 30 像素以上。
-  await openChart(page, { showDrawingRail: true })
-  const starts: { x: number; y: number }[] = []
-  for (const tool of TOOLS.filter((item) => item.kind !== 'pitchfan')) {
-    const { median } = await draw(page, tool.kind)
-    starts.push(medianStart(median))
-    await plotClick(page, { x: COLUMN, y: runsAt(median, COLUMN)[0] })
+    if (tool.kind === 'pitchfan') return
+    // 四种叉子线（不含扇形）的中线起点两两相距 30 像素以上。原来一条用例把四种依次画在同一张图上、量完删掉再画下一种
+    // （chart-pitchfork-median-starts-differ，单 worker 安静跑 19 秒），现在每种各量自己：实测起点与另外三种的预期起点比。
+    // 实测与自己的预期差不到 12 像素（上面），预期两两相距 75 像素以上，所以实测之间必然离得开，并且不依赖其他用例（#1401）。
+    for (const other of TOOLS.filter((item) => item.kind !== 'pitchfan' && item.kind !== tool.kind)) {
+      const there = expectedStart(other)
+      expect(Math.hypot(start.x - there.x, start.y - there.y), `${tool.kind} 与 ${other.kind}`).toBeGreaterThan(30)
+    }
+    // 点中线选中、Delete 删掉：整条叉子线都没了。
+    await plotClick(page, { x: COLUMN, y: mid[0] })
     await page.locator('.kc-chart-plot').focus()
     await page.keyboard.press('Delete')
     await page.mouse.move(0, 0)
     await steady(page)
     expect(await drawn(page, MEDIAN), `${tool.kind} 删掉了`).toHaveLength(0)
-  }
-  for (let i = 0; i < starts.length; i++)
-    for (let j = i + 1; j < starts.length; j++)
-      expect(
-        Math.hypot(starts[i].x - starts[j].x, starts[i].y - starts[j].y),
-        `${TOOLS[i].kind} 与 ${TOOLS[j].kind}`,
-      ).toBeGreaterThan(30)
-})
+  })
+}

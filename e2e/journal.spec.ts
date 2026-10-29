@@ -141,24 +141,45 @@ test('journal-stats', async ({ page }) => {
   await expect(page.locator('.kc-jr-cal-day strong')).toHaveCount(0)
   await page.getByRole('button', { name: '本月' }).click()
   await expect(page.locator('.kc-jr-month')).toHaveText('2026 年 10 月')
-  // 按品种、按小时、按星期是图表包的类目柱图：悬停时横轴标签写类目名，价格轴标签写这根柱的值
-  // 按品种：BTC 净 +8.5；成交额 100 + 110 + 100 + 90 + 200 + 190 = 790，占比 100%
-  await expect(page.getByRole('img', { name: '按品种盈亏' })).toBeVisible()
-  expect(await hoverReadouts(page, '按品种盈亏')).toContainEqual(['BTCUSDT', '8.50'])
-  expect(await hoverReadouts(page, '按品种成交额占比')).toContainEqual(['BTCUSDT', '100.0%'])
-  // 按星期：周一 +9.5、周二 −10、周三 +9（本地时区 UTC）；按小时：11 点 +9.5、12 点 +9、15 点 −10
-  const weekday = await hoverReadouts(page, '按星期')
-  expect(weekday).toContainEqual(['周一', '9.50'])
-  expect(weekday).toContainEqual(['周二', '-10.00'])
-  expect(weekday).toContainEqual(['周三', '9.00'])
-  const hours = await hoverReadouts(page, '按小时')
-  expect(hours).toContainEqual(['11', '9.50'])
-  expect(hours).toContainEqual(['12', '9.00'])
-  expect(hours).toContainEqual(['15', '-10.00'])
   // 高级统计
   const adv = page.getByRole('region', { name: '高级统计' })
   await expect(adv).toContainText('最多连赢')
   await expect(adv).toContainText('1.5') // 手续费 0.5 + 1
+})
+
+// 下面三张类目柱图原来和卡片、日历挤在 journal-stats 一条里（鼠标 5 张图 × 80 步，单 worker 安静跑 15 秒），
+// 按图拆成三条，每条各自开页、各自 seed，步数不变（#1401）。
+// 按品种、按小时、按星期是图表包的类目柱图：悬停时横轴标签写类目名，价格轴标签写这根柱的值
+test('journal-stats-by-symbol', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, width: 1000, height: 1100 })
+  await seed(page)
+  await expect(cardText(page, '净盈亏')).toContainText('+8.5')
+  // 按品种：BTC 净 +8.5；成交额 100 + 110 + 100 + 90 + 200 + 190 = 790，占比 100%
+  await expect(page.getByRole('img', { name: '按品种盈亏' })).toBeVisible()
+  expect(await hoverReadouts(page, '按品种盈亏')).toContainEqual(['BTCUSDT', '8.50'])
+  expect(await hoverReadouts(page, '按品种成交额占比')).toContainEqual(['BTCUSDT', '100.0%'])
+})
+
+test('journal-stats-by-weekday', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, width: 1000, height: 1100 })
+  await seed(page)
+  await expect(cardText(page, '净盈亏')).toContainText('+8.5')
+  // 按星期：周一 +9.5、周二 −10、周三 +9（本地时区 UTC）
+  const weekday = await hoverReadouts(page, '按星期')
+  expect(weekday).toContainEqual(['周一', '9.50'])
+  expect(weekday).toContainEqual(['周二', '-10.00'])
+  expect(weekday).toContainEqual(['周三', '9.00'])
+})
+
+test('journal-stats-by-hour', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, width: 1000, height: 1100 })
+  await seed(page)
+  await expect(cardText(page, '净盈亏')).toContainText('+8.5')
+  // 按小时：11 点 +9.5、12 点 +9、15 点 −10
+  const hours = await hoverReadouts(page, '按小时')
+  expect(hours).toContainEqual(['11', '9.50'])
+  expect(hours).toContainEqual(['12', '9.00'])
+  expect(hours).toContainEqual(['15', '-10.00'])
 })
 
 test('journal-filters', async ({ page }) => {
@@ -354,16 +375,10 @@ test('journal-trips', async ({ page }) => {
   await page.evaluate(() => window.panelHarness.settings({ account: '' }))
 })
 
+// 原来 journal-trip-review 一条走到底（单 worker 安静跑 9 秒以上）：开详情、笔记长度、建错误类型、选剧本、刷新。
+// 拆成两条：这条管笔记长度的限制；下一条（-tags）从开详情起，走错误类型、剧本、返回、刷新，各自开页，断言不变（#1401）。
 test('journal-trip-review', async ({ page }) => {
-  // 台账放真的 IndexedDB：写完刷新页面，复盘还在
-  await openPanel(page, {
-    kind: 'journal',
-    symbol: null,
-    settings: { page: 'trips' },
-    width: 1500,
-    height: 760,
-    persistLedger: true,
-  })
+  await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'trips' }, width: 1500, height: 760 })
   await seed(page)
   await page.evaluate(() => window.panelHarness.ledgerAction({ type: 'playbook.create', name: '突破' }))
   const rows = page.locator('.kc-dt-row')
@@ -402,6 +417,43 @@ test('journal-trip-review', async ({ page }) => {
   await expect
     .poll(() => page.evaluate(() => window.panelHarness.ledger.queryAll({ kind: 'tripReviews' }).length))
     .toBe(1)
+})
+
+test('journal-trip-review-tags', async ({ page }) => {
+  // 台账放真的 IndexedDB：写完刷新页面，复盘还在
+  await openPanel(page, {
+    kind: 'journal',
+    symbol: null,
+    settings: { page: 'trips' },
+    width: 1500,
+    height: 760,
+    persistLedger: true,
+  })
+  await seed(page)
+  await page.evaluate(() => window.panelHarness.ledgerAction({ type: 'playbook.create', name: '突破' }))
+  const rows = page.locator('.kc-dt-row')
+  await expect(rows).toHaveCount(3)
+  // 默认进场新的在前：空头（10-07）、多头亏（10-06）、多头盈（10-05）
+  const target = rows.filter({ hasText: '2026-10-05' })
+  const listNet = (await target.locator('[data-col="trips-net"]').innerText()).trim()
+  expect(listNet).toBe('+9.50')
+
+  // 键盘进：焦点在表上，↓ 三下挑到第三行，Enter 打开
+  await page.getByRole('grid', { name: /^交易表/ }).focus()
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  const heading = page.getByRole('heading', { level: 3, name: /BTCUSDT/ })
+  await expect(heading).toBeVisible()
+  await expect(heading).toBeFocused()
+  await expect(rows).toHaveCount(2) // 现在看到的是本笔的两笔成交
+  // 单笔页的净盈亏就是「交易」页那一行
+  await expect(page.locator('.kc-jr-trip-sum').getByText(listNet, { exact: true })).toBeVisible()
+  const summary = page.locator('dl.kc-jr-trip-sum')
+  await expect(summary).toContainText('2026-10-05 10:00:00 @ 100.00')
+  await expect(summary).toContainText('2026-10-05 11:00:00 @ 110.00')
+  await expect(summary).toContainText('1 小时')
+  await expect(summary).toContainText('0.5 USDT')
+  const note = page.getByRole('textbox', { name: '复盘笔记' })
   await note.fill('没等回踩就追进去了')
   await note.blur()
   await expect(page.getByText('已保存')).toBeVisible()
@@ -466,9 +518,47 @@ test('journal-trip-review', async ({ page }) => {
   await rows.filter({ hasText: '2026-10-05' }).click()
   await expect(page.getByRole('textbox', { name: '复盘笔记' })).toHaveValue('没等回踩就追进去了')
   await expect(page.getByRole('checkbox', { name: '没设止损' })).toBeChecked()
+})
+
+// 删错误类型原来接在 journal-trip-review 最后（那一条单 worker 安静跑 9 秒，前面的建类型、写复盘、刷新都要先走一遍）；
+// 拆出来后，前提（两个错误类型、一份挂着剧本和两个类型的复盘）用台账动作直接放好，建类型与写复盘那几步仍在 journal-trip-review 里走界面（#1401）。
+test('journal-trip-review-delete-tag', async ({ page }) => {
+  await openPanel(page, { kind: 'journal', symbol: null, settings: { page: 'trips' }, width: 1500, height: 760 })
+  await seed(page)
+  const ids = await page.evaluate(async () => {
+    const act = window.panelHarness.ledgerAction
+    const playbook = (await act({ type: 'playbook.create', name: '突破' })) as { id: string }
+    const chase = (await act({ type: 'tag.create', name: '追高' })) as { id: string }
+    const noStop = (await act({ type: 'tag.create', name: '没设止损' })) as { id: string }
+    const trips = window.panelHarness.ledger.queryAll({ kind: 'trips' }) as {
+      id: string
+      accountId: string
+      openTime: number
+    }[]
+    const trip = trips.find((item) => item.openTime === Date.UTC(2026, 9, 5, 10))!
+    await act({
+      type: 'review.set',
+      id: trip.id,
+      account: trip.accountId,
+      patch: { note: '没等回踩就追进去了', playbookId: playbook.id, tagIds: [chase.id, noStop.id] },
+    })
+    return trip.id
+  })
+  const rows = page.locator('.kc-dt-row')
+  await expect(rows).toHaveCount(3)
+  const row = rows.filter({ hasText: '2026-10-05' })
+  await expect(row).toContainText('追高, 没设止损')
+  await row.click()
+  await expect(page.getByRole('checkbox', { name: '没设止损' })).toBeChecked()
+  const review = () =>
+    page.evaluate(
+      () => window.panelHarness.ledger.queryAll({ kind: 'tripReviews' }) as { id: string; tagIds: string[] }[],
+    )
+  expect((await review())[0]).toMatchObject({ id: ids })
 
   // 删错误类型：确认后清单里没了，复盘里不再带它，列表那一行的错误类型列跟着变
   await page.getByRole('button', { name: '管理错误类型…' }).click()
+  const dialog = page.getByRole('dialog', { name: '错误类型' })
   await dialog.getByRole('button', { name: '删除：追高' }).click()
   await dialog.getByRole('button', { name: '确认删除「追高」？' }).click()
   await expect(dialog.getByRole('listitem')).toHaveCount(1)
@@ -476,7 +566,6 @@ test('journal-trip-review', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: '追高' })).toHaveCount(0)
   expect((await review())[0].tagIds).toHaveLength(1)
   await page.getByRole('button', { name: '返回交易列表' }).click()
-  const row = rows.filter({ hasText: '2026-10-05' })
   await expect(row).toContainText('没设止损')
   await expect(row).not.toContainText('追高')
 })
