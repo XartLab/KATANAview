@@ -220,7 +220,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 |---|---|
 | `meta` | schema 版本、台账格式版本 |
 | `kv` | 交易锁及其元数据、风控状态（一个 JSON 块） |
-| `ledger_<种类>` | 台账七类记录，带 `rev` 与墓碑，同 0014 的形状 |
+| `ledger_<种类>` | 台账十三类记录（格式 4），带 `rev` 与墓碑，同 0014 的形状 |
 | `pending` | 待确认订单 |
 | `inflight` | 在途订单：已落盘、已发给场所、还没收到回话 |
 | `intents` | `cid` 登记与结果 |
