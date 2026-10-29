@@ -128,6 +128,7 @@ import '../../src/styles/chat.css'
 import '../../src/styles/trace.css'
 import '../../src/styles/graphite.css'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
+import { applyMyToolAction, type MyTool } from '../../src/analysis/tools'
 import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
 
 // 面板的截图测试台：照应用一样挂一个面板的主体（列头、空态这些 DOM 都在），画家跟 Worker 里的是同一张表（src/painters.ts）、
@@ -419,6 +420,7 @@ const store = createStore({
     replayTemplates: [] as ReplayTemplate[],
     indicatorTemplates: [] as IndicatorTemplate[],
     scripts: [] as SavedScript[],
+    myTools: [] as MyTool[],
     drawingTools: EMPTY_DRAWING_TOOLS,
     symbolNotes: {} as SymbolNotes,
     screens: [] as Screen[],
@@ -519,6 +521,12 @@ const host: PanelHost = {
     if (!result.ok) return result
     setPrefs({ scripts: result.list })
     return result.id ? { ok: true, id: result.id } : { ok: true }
+  },
+  myToolAction: (action) => {
+    const outcome = applyMyToolAction(store.state.prefs.myTools, action, () => String(++savedScripts).padStart(5, '0'))
+    if (!outcome.result.ok) return outcome.result
+    setPrefs({ myTools: outcome.list })
+    return outcome.result
   },
   screenAction: (action) => {
     const result = applyScreenAction(store.state.prefs.screens, action, () => `scr-${++savedScreens}`)

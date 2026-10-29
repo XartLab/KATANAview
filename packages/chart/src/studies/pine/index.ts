@@ -21,9 +21,10 @@ const OURS = new Set([
   'bop', // balance-of-power
   'stoch', // stochastic
   'parabolic-sar', // psar
+  'zigzag', // 用它的算法、我们自己画（../zigzag.ts）
 ])
 // 只用画图对象（line.new、label.new）出图的，等图表的画图层能画这些再接；自动关键价位改由 ../auto-levels.ts 画成水平线（#677）。
-const DRAWINGS_ONLY = new Set(['zigzag', 'auto-key-levels'])
+const DRAWINGS_ONLY = new Set(['auto-key-levels'])
 
 /** 指标目录里给前端看的：中文名、英文原名（搜索别名）、是指标还是 K 线形态。 */
 export type PineInfo = { id: string; title: string; en: string; kind: 'indicator' | 'pattern' }

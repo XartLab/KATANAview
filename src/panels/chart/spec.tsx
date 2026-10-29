@@ -96,7 +96,7 @@ import { PNL_UNITS } from './position-pnl'
 import { copyScreenshot, saveScreenshot } from './LiveChart'
 import { IndicatorTemplatesDialog } from './IndicatorTemplatesDialog'
 import { bidAskFields, highLowFields, studyLabelFields } from './axis-values'
-import { barStyleFields, lastPriceFields, lineChartFields, prevCloseFields } from './style-appearance'
+import { barStyleFields, lastPriceFields, limitLineFields, lineChartFields, prevCloseFields } from './style-appearance'
 import { statusLineFields } from './status-line'
 import { timeAxisFields } from './time-axis'
 import { layerColor, layerDef, layerInputs } from './studies'
@@ -487,6 +487,8 @@ const fields: FieldSpec[] = [
   ...highLowFields,
   ...bidAskFields,
   { key: 'axisCountdown', label: '倒计时', tab: 'priceAxis', type: 'enum', default: 'label', options: AXIS_LABEL },
+  // 涨跌停价线（A 股等有涨跌幅的品种才显示，字段在 style-appearance.ts，画法在 limit-lines.ts）。
+  ...limitLineFields,
   {
     key: 'plusButton',
     label: '加号按钮',

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Intraday (分时) preset.** The chart type menu now ends with an "Intraday" entry that switches the chart to the baseline type with the exchange previous close as the baseline, a price axis symmetric around it, a 1-day range of 1-minute bars, a VWAP average line and no countdown. For A-share instruments there is also a "Previous close as baseline" setting under Style, so you can turn it on or off by hand. The lunch break stays collapsed because the data has no bars in it. The VWAP is the typical-price (high + low + close) / 3 weighted by volume, reset each day.'
+time: 2026-10-26T06:30:02.000000000Z

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
+import { useState } from 'react'
 import type { Account } from '@katanaview/ledger'
+import { rulesFor } from '@katanaview/market'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { IconButton } from '../../ui/IconButton'
@@ -14,7 +16,7 @@ import { orderedTools, resolveColumns } from './config'
 import { usePanelHost } from './host'
 import { PanelState } from './PanelState'
 import { accountChoices } from './position-accounts'
-import { usePanelSource } from './resolve-symbol'
+import { usePanelSource, useResolvedSymbol } from './resolve-symbol'
 import {
   PANEL_OBJECT,
   resetLayerParams,
@@ -268,7 +270,21 @@ function PrefToggle({ pref, label }: { pref: 'oneTap'; label: string }) {
   return <Toggle checked={on} onChange={(next) => host.setOneTap(next)} label={label} />
 }
 
-function FieldRow({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
+/** 字段有显示条件（FieldBase.requires）时才查品种：品种目录没到、认不得品种都当不满足。没条件的字段不挂这个钩子（不碰品种目录）。 */
+function ConditionalFieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
+  const resolved = useResolvedSymbol(props.ctx.instance.symbol)
+  // 规则随日期变（新股前几天不设涨跌幅、风险警示换幅度）：打开设置时取一次就够。
+  const [openedAt] = useState(() => Date.now())
+  if (resolved.state !== 'ready') return null
+  const rules = rulesFor(resolved.instrument, openedAt)
+  return rules !== null && rules.priceLimitPercent !== null ? <FieldRowBody {...props} /> : null
+}
+
+function FieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
+  return props.field.requires ? <ConditionalFieldRow {...props} /> : <FieldRowBody {...props} />
+}
+
+function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   const value = ctx.settings[field.key]
   const overridden = field.key in ctx.instance.config.settings
   const set = (next: unknown) => ctx.dispatch({ type: 'set', key: field.key, value: next as never })

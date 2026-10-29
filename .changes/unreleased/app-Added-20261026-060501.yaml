@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Limit-up and limit-down price lines.** For A-share instruments, Settings > Price axis now has a Limit up/down price option (value, line, or both, with its own color). The chart marks the limit-up and limit-down prices computed from the exchange previous close and the board''s price-limit rule, rounded to the tick size; instruments without limits, such as crypto, do not show the option.'
+time: 2026-10-26T06:05:01.000000000Z

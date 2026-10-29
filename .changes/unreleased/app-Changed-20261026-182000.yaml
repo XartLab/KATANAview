@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Every drawing tool has its own icon.** In the drawing toolbar's menus and the favorites bar, each tool now shows an icon of its own, so tools in the same group (the pitchforks, the Elliott waves, the chart patterns and others) no longer look alike. A group's button shows the icon of the tool it will use next, so after you pick a tool from the menu the button changes to that tool's icon."
+time: 2026-10-26T18:20:00Z

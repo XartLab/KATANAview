@@ -102,6 +102,7 @@ describe('线类图与最新价设置页', () => {
       'lineChartColor',
       'lineChartWidth',
       'lineChartOpacity',
+      'baselineAtPrevClose',
       'baselineUpColor',
       'baselineDownColor',
     ])
