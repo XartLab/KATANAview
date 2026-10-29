@@ -30,6 +30,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   '.gitleaks.toml': '密钥扫描规则与测试假密钥放行',
   '.github': 'GitHub 工作流与模板',
   '.claude': 'Claude Code 项目技能',
+  '.agents': 'pstack 技能显式读的角色表（pstack-models.md）',
   // 工具配置
   '.dependency-cruiser.cjs': '依赖方向规则',
   '.dependency-cruiser-known-violations.json': '依赖方向的已知违规（只减不增）',
