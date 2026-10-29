@@ -30,12 +30,11 @@ test.describe('面板测试台', () => {
       .dragTo(rows(page).nth(0), { targetPosition: { x: 40, y: 4 } })
     await expect.poll(() => order(page)).toEqual([SIMS[2], SIMS[0], SIMS[1], SIMS[3]])
     // 改的是列表本身（测试台的宿主跟应用走同一个列表纯函数）。
-    expect(await page.evaluate(() => window.panelHarness.watchlists()[0].items.map((item) => item.ref))).toEqual([
-      SIMS[2],
-      SIMS[0],
-      SIMS[1],
-      SIMS[3],
-    ])
+    expect(
+      await page.evaluate(() =>
+        window.panelHarness.watchlists()[0].items.map((item) => (item.type === 'section' ? '|' : item.ref)),
+      ),
+    ).toEqual([SIMS[2], SIMS[0], SIMS[1], SIMS[3]])
     // 拖到最后一行的下半：放到最后。
     await rows(page)
       .nth(0)
