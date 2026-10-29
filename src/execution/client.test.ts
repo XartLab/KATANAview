@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { rawPrint } from '@katanaview/execution/testing'
+import type { Order, Trade } from '@katanaview/ledger'
+import { PERP, START, tradingEnv, type TradingEnv } from './test-env'
+
+let env: TradingEnv
+afterEach(() => env?.dispose())
+
+const orders = () => env.ledger.queryAll({ kind: 'orders' }) as Order[]
+const trades = () => env.ledger.queryAll({ kind: 'trades' }) as Trade[]
+
+describe('执行客户端：命令经线路到服务，结果和台账镜像回到前端', () => {
+  it('下单：服务里的网关接下，委托和成交经 ledger.watch 进前端台账的镜像', async () => {
+    env = await tradingEnv()
+    const account = await env.openReplay({ initialCash: '10000' })
+    env.fake.feed(PERP, [rawPrint(START + 1, 100, 1)])
+    const placed = await env.client.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '2' })
+    expect(placed).toMatchObject({ ok: true })
+    env.fake.feed(PERP, [rawPrint(START + 10, 100, 5)])
+    await env.settle()
+    expect(orders()).toHaveLength(1)
+    expect(trades().map((trade) => trade.qty)).toEqual(['2'])
+    expect(env.client.positions(account)[0]).toMatchObject({ instrument: PERP, qty: '2' })
+    // 镜像是只读的：前端台账不能改这个账户的记录
+    expect(env.ledger.action({ type: 'account.delete', account, withRecords: true }, 'ui')).toMatchObject({ ok: false })
+  })
+
+  it('交易锁在服务里：锁上以后开仓被拒（code locked），平仓放行；锁状态经 trading.watch 回到 store', async () => {
+    env = await tradingEnv()
+    const account = await env.openReplay({ initialCash: '10000' })
+    env.fake.feed(PERP, [rawPrint(START + 1, 100, 1)])
+    await env.client.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' })
+    env.fake.feed(PERP, [rawPrint(START + 10, 100, 5)])
+    await env.settle()
+    expect(await env.client.setLocked(true)).toMatchObject({ ok: true })
+    await env.settle()
+    expect(env.client.store.state).toMatchObject({ locked: true, connected: true, lockedBy: 'ui' })
+    expect(await env.client.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' })).toMatchObject({
+      ok: false,
+      code: 'locked',
+    })
+    expect(await env.client.close(account, PERP)).toMatchObject({ ok: true })
+  })
+
+  it('链路没连上：命令不发出去，回「未连接本机服务」，台账不变', async () => {
+    env = await tradingEnv()
+    const account = await env.openReplay({ initialCash: '10000' })
+    env.wire.drop()
+    await env.settle()
+    expect(env.client.store.state.connected).toBe(false)
+    const before = orders().length
+    expect(
+      await env.client.place({ account, instrument: PERP, side: 'buy', type: 'limit', qty: '1', price: '90' }),
+    ).toEqual({
+      ok: false,
+      code: 'venue',
+      message: '未连接本机服务，不能下单',
+    })
+    env.wire.connect()
+    await env.settle()
+    expect(orders().length).toBe(before)
+    expect(env.client.store.state.connected).toBe(true)
+  })
+
+  it('账户自己的行情：回放账户的最新价经 account.quote.watch 推来，非回放账户是 undefined', async () => {
+    env = await tradingEnv()
+    const account = await env.openReplay({ initialCash: '10000' })
+    env.fake.feed(PERP, [rawPrint(START + 1, 123, 1)])
+    await env.settle()
+    expect(env.client.quote(account, PERP)).toBe('123')
+    expect(env.client.ownQuote(account, PERP)).toBe('123')
+    expect(env.client.ownQuote('不存在的账户', PERP)).toBeUndefined()
+  })
+
+  it('服务换了一份库（epoch 变了）：镜像清空重来，不留旧记录', async () => {
+    env = await tradingEnv()
+    await env.openReplay({ initialCash: '10000' })
+    expect(env.ledger.queryAll({ kind: 'accounts' })).toHaveLength(1)
+    await env.restartService()
+    expect(env.ledger.queryAll({ kind: 'accounts' })).toHaveLength(0)
+    expect(env.client.store.state.connected).toBe(true)
+  })
+
+  it('删除回放记录：服务删了，镜像里也没了', async () => {
+    env = await tradingEnv()
+    const account = await env.openReplay({ initialCash: '10000' })
+    expect(await env.client.deleteReplayRecord(account)).toMatchObject({ ok: true })
+    await env.settle()
+    expect(env.ledger.queryAll({ kind: 'accounts' })).toHaveLength(0)
+  })
+})

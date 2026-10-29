@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // KATANA 的提示音（#99，用户 2026-10-08 定）：音色沿用原来的「叮咚」，按告警声的心理学与人机工程学分级，
-// 规格与依据见 docs/design/sound.md。这一轮用到两级：轻提醒（磁带提醒，低 / 中 / 高三个音高）与告警（价格告警）；
-// 紧急警告、确认 · 恢复的规格写在文档里，有地方用时再加。
+// 规格与依据见 docs/design/sound.md。四级都接上了：轻提醒（磁带提醒，低 / 中 / 高三个音高）、告警（价格告警）、
+// 紧急警告（数据源、本机服务断开，#744）、确认 · 恢复（数据源恢复，#744）。哪个事件响哪个音在 sound-events.ts 里，用户可以改。
 // 用 Web Audio 现合成，不带音频文件。浏览器不让出声（页面还没交互过、没有音频设备）时就不响，不报错；
 // 声音从来不是唯一的提示，提示框、行高亮照旧。
 
@@ -12,10 +12,30 @@ export const PITCHES: readonly (readonly [Pitch, string])[] = [
   ['mid', '中音'],
   ['high', '高音'],
 ]
-export type Sound = 'alert' | `tick-${Pitch}`
+export type Sound = 'alert' | 'urgent' | 'confirm' | `tick-${Pitch}`
 
-/** 每个声音：几个音符（相对开头的延迟秒、频率 Hz）、相对告警的振幅、每个音符多长（秒）。 */
-const VOICES: Record<Sound, { notes: readonly (readonly [number, number])[]; amp: number; decay: number }> = {
+/** 基音加两层很弱的泛音：在风扇、键盘声里更容易听清，音色仍是叮咚。 */
+const PARTIALS = [
+  [1, 1],
+  [2, 0.18],
+  [3, 0.06],
+] as const
+
+type Voice = {
+  /** 几个音符：相对开头的延迟秒、频率 Hz。 */
+  notes: readonly (readonly [number, number])[]
+  /** 相对告警的振幅。 */
+  amp: number
+  /** 每个音符多长（秒）。 */
+  decay: number
+  /** 泛音（倍频、相对基音的振幅）；没写用叮咚的那两层。 */
+  partials?: readonly (readonly [number, number])[]
+  /** 上滑：多少秒内滑到基音的几倍。 */
+  glide?: { ratio: number; seconds: number }
+}
+
+/** 每个声音的规格，照 docs/design/sound.md 的四级表。 */
+const VOICES: Record<Sound, Voice> = {
   // 轻提醒：一声，最短最轻（比告警低约 9 dB）。最常响，所以不能吵。
   'tick-low': { notes: [[0, 880]], amp: 0.4, decay: 0.16 },
   'tick-mid': { notes: [[0, 1108.73]], amp: 0.4, decay: 0.16 },
@@ -29,13 +49,24 @@ const VOICES: Record<Sound, { notes: readonly (readonly [number, number])[]; amp
     amp: 1,
     decay: 0.25,
   },
+  // 紧急警告：三声，间隔 100 ms，E6、E6、A♯5，最后落一个三全音，听起来是「出问题了」；泛音重一些，只比告警响一点（约 +2 dB）。
+  urgent: {
+    notes: [
+      [0, 1318.51],
+      [0.1, 1318.51],
+      [0.2, 932.33],
+    ],
+    amp: 1.2,
+    decay: 0.09,
+    partials: [
+      [1, 1],
+      [2, 0.3],
+      [3, 0.15],
+    ],
+  },
+  // 确认 · 恢复：一声 C♯6 在 50 ms 内上滑到 F♯6（纯四度），听起来是「好了」；比告警轻（约 −8 dB）。
+  confirm: { notes: [[0, 1108.73]], amp: 0.4, decay: 0.15, glide: { ratio: 1479.98 / 1108.73, seconds: 0.05 } },
 }
-/** 基音加两层很弱的泛音：在风扇、键盘声里更容易听清，音色仍是叮咚。 */
-const PARTIALS = [
-  [1, 1],
-  [2, 0.18],
-  [3, 0.06],
-] as const
 /** 告警在默认音量下每个音符的峰值，跟原来的叮咚一样响。 */
 const LEVEL = 0.12
 /** 同一个声音最快多久响一次：一阵密集的提醒别连成一片（不管来自哪个面板）。 */
@@ -108,13 +139,17 @@ function schedule(audio: AudioContext, sound: Sound) {
     output.gain.value = volumeGain(settings.volume)
     output.connect(audio.destination)
   }
-  const { notes, amp, decay } = VOICES[sound]
+  const { notes, amp, decay, partials = PARTIALS, glide } = VOICES[sound]
   for (const [delay, frequency] of notes) {
     const start = audio.currentTime + delay
-    for (const [ratio, level] of PARTIALS) {
+    for (const [ratio, level] of partials) {
       const oscillator = audio.createOscillator()
       const gain = audio.createGain()
       oscillator.frequency.value = frequency * ratio
+      if (glide) {
+        oscillator.frequency.setValueAtTime(frequency * ratio, start)
+        oscillator.frequency.exponentialRampToValueAtTime(frequency * ratio * glide.ratio, start + glide.seconds)
+      }
       // 起音 10 ms 指数升（不是瞬间炸开，不吓人），再指数落。
       gain.gain.setValueAtTime(0.0001, start)
       gain.gain.exponentialRampToValueAtTime(LEVEL * amp * level, start + 0.01)

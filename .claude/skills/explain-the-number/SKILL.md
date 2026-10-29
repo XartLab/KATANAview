@@ -1,16 +1,22 @@
 ---
 name: explain-the-number
-description: "Apply before you trust, report, or act on a number you measured: a speedup, a regression, a throughput, a latency, or an eval result. Find what limits it, and rule out that it measured something other than the work you think."
+description: "在信任、报告或根据实测数字行动前使用，包括速度提升、性能回退、吞吐、延迟和评估结果。找出限制结果的因素，并用证据排除错误、漏做工作、缓存、未调优和噪声等解释。"
 ---
 
-# Explain the Number
+# 解释测量数字
 
-- **Ask "why not double?"** Name the resource or code path that bounds the result, such as a core, a lock, the disk, the network, or the load generator itself. Get it from a profile or from system counters taken during a run, then map it to source. A guess from reading the code is not a limiter. If you cannot say why the number is not twice as good, you do not know what you measured.
-- **List what else the number could be measuring, and rule out each one with evidence.** The usual suspects are errors, skipped or cached work, code that never ran, an untuned side (one left on default settings), noise, and a piece too small to matter end to end.
-- **Keep the evidence with the number.** Put the run count, the spread, and the limiter in the notes or a linked artifact.
+## 做法
 
-For a performance number, run the full procedure with the `benchmark-checklist` skill. For an eval result, ask the same of the trials: did every run do the task, does the gap hold across trials and models, and does the scenario matter.
+- **追问“为什么没有好一倍？”** 指明限制结果的资源或代码路径，例如单个核心、锁、磁盘、网络，或压测生成器本身。证据应来自运行时性能剖析或系统计数器，并能映射回源码。仅靠阅读代码猜测不算确定瓶颈。不能解释限制因素，就尚未弄清所测对象。
+- **列出其他可能解释，逐项用证据排除。** 常见因素有错误响应、被跳过或被缓存的工作、根本没有执行的代码、停留在默认配置而未调优的某一侧、运行噪声，以及对端到端体验影响极小的局部优化。
+- **让证据跟随数字。** 在记录或可链接的证据文件中保留运行次数、结果分布或范围、限制因素和对应证据。
 
-You skipped this when the evidence behind a number has no run count, no spread, or no named limiter, or when the time saved is larger than the time the changed piece took.
+性能数字按[基准测量核查](../benchmark-checklist/SKILL.md)完成全套流程。评估结果也要追问：每次试验是否实际执行了任务，差异能否跨试验重复，是否在可用的不同模型上成立，以及所选场景是否有意义。宿主无法提供多模型时，说明已覆盖的模型范围，不声称已完成跨模型验证。
 
-Distinct from **Prove It Works**, which checks that an output is real.
+以下情况说明核查未完成：数字没有运行次数、没有离散程度、没有明确限制因素，或声称节省的时间超过被修改部分原本消耗的时间。明确这些缺口，避免根据尚未解释的差异作决定。
+
+[证明结果有效](../prove-it-works/SKILL.md)检查产物本身是否真实有效；本技能解释测量值为何出现、支持多大范围的结论。
+
+## 来源
+
+依据 [cursor/plugins pstack 的 principle-explain-the-number](https://github.com/cursor/plugins/blob/ab69380dd50ee47d426b35cb8369cffdddafc218/pstack/skills/principle-explain-the-number/SKILL.md) 适配，固定版本 `ab69380dd50ee47d426b35cb8369cffdddafc218`。本文记录上游方法及跨宿主适配，不表示已在当前项目执行或验证。

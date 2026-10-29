@@ -11,7 +11,7 @@
 //   6. 正常退出时服务一起走；外壳被强杀时服务也不留下。
 // 用法：node scripts/smoke.mjs [可执行文件]   默认 release/linux-unpacked/katana-console；
 //       node scripts/smoke.mjs --unpackaged   用 node_modules 里的 electron 跑 dist/main.cjs
-// 截图写到 --out <目录>（默认仓库根的 .scratchpad/desktop-smoke）。以 root 跑时自动加 --no-sandbox（容器里验证用）。
+// 截图写到 --out <目录>（默认系统临时目录下的 katana-desktop-smoke）。以 root 跑时自动加 --no-sandbox（容器里验证用）。
 import { spawn, spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { request } from 'node:http'
@@ -25,9 +25,7 @@ const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
 const unpackaged = argv.includes('--unpackaged')
 const outIndex = argv.indexOf('--out')
-const outDir = resolve(
-  outIndex >= 0 ? argv[outIndex + 1] : join(packageRoot, '..', '..', '.scratchpad', 'desktop-smoke'),
-)
+const outDir = resolve(outIndex >= 0 ? argv[outIndex + 1] : join(tmpdir(), 'katana-desktop-smoke'))
 const given = argv.find((arg, index) => !arg.startsWith('--') && argv[index - 1] !== '--out')
 const executable = unpackaged
   ? createRequire(import.meta.url)('electron')

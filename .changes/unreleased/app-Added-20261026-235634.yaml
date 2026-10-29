@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Economic calendar.** A new Economic calendar tool (Add widget > Research) lists upcoming and recent macro releases grouped by day, with time, country, event, importance, previous, forecast and actual values. Pick the date range, country and minimum importance; actual values are colored against the forecast. Data comes from the free Nasdaq calendar through the local service, and the tool says so when that source isn't connected."
+time: 2026-10-26T23:56:34Z

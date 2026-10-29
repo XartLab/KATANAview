@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { applyBarUpdate, heikinAshi, indexOfTime, inferPrecision, normalizeBars, prependBars } from './bars'
+import {
+  applyBarUpdate,
+  heikinAshi,
+  indexOfTime,
+  inferPrecision,
+  normalizeBars,
+  prependBars,
+  updateBarsInPlace,
+} from './bars'
 import type { Bar } from './types'
 
 const bar = (time: number, close: number, extra: Partial<Bar> = {}): Bar => ({
@@ -23,6 +31,30 @@ describe('K 线序列', () => {
         [3, 3],
       ],
     )
+  })
+
+  it('原地更新：跟拷贝版同一套规则（种类和结果一样），改的是传进来的那个数组，不拷贝', () => {
+    const cases: [number, number, 'append' | 'replace' | undefined][] = [
+      [2, 20, undefined],
+      [3, 3, undefined],
+      [1, 9, undefined],
+      [2, 3, 'append'],
+      [3, 4, 'replace'],
+      [1, 5, 'append'],
+      [0, 5, 'replace'],
+      [1, 5, 'replace'],
+    ]
+    for (const [time, close, kind] of cases) {
+      const copied = applyBarUpdate([bar(1, 1), bar(2, 2)], bar(time, close), kind)
+      const target = [bar(1, 1), bar(2, 2)]
+      const same = target
+      expect(updateBarsInPlace(target, bar(time, close), kind)).toBe(copied.kind)
+      expect(target).toBe(same)
+      expect(target.map((item) => [item.time, item.close])).toEqual(copied.bars.map((item) => [item.time, item.close]))
+    }
+    const empty: ReturnType<typeof bar>[] = []
+    expect(updateBarsInPlace(empty, bar(1, 1), 'replace')).toBe('append')
+    expect(empty).toHaveLength(1)
   })
 
   it('往左补历史：只接比现有第一根更早的，返回补了几根', () => {

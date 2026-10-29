@@ -48,7 +48,18 @@ export const analysisSpec: PanelSpec = {
       tip: '取最近多少根 K 线来算',
     },
     // Agent 给的工具的定义（JSON，见 analysis/definition.ts）；有它就不用 tool 选的内置工具。设置页里不列，工具条上换成内置工具时清掉。
-    { key: 'definition', label: '工具定义', tab: 'view', type: 'text', default: '', maxLength: MAX_DEFINITION_CHARS },
+    // authored：Agent 经 window.katana 写了它，这个面板带「Agent · 未核对」（#712）。
+    {
+      key: 'definition',
+      label: '工具定义',
+      tab: 'view',
+      type: 'text',
+      default: '',
+      maxLength: MAX_DEFINITION_CHARS,
+      authored: true,
+    },
+    // 工具里输入控件的值（JSON：{ "名字": 值 }，决策记录 0039）：用户改了就存，换工具时清掉；设置页里不列。
+    { key: 'params', label: '工具参数', tab: 'view', type: 'text', default: '', maxLength: 4000 },
     // 自选列表的选择在工具条上（工具按自选算时才出现），设置页里不列。
     { key: 'list', label: '自选列表', tab: 'view', type: 'text', default: '', maxLength: 64 },
   ],

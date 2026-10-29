@@ -7,6 +7,7 @@ import {
   chooseChartType,
   effectiveChartType,
   crosshairOptions,
+  magnetRadius,
   footprintOptions,
   orderFlowOptions,
   orderFlowWindow,
@@ -83,6 +84,13 @@ describe('图表什么时候从逐笔建柱', () => {
     expect(tradesFor(time, [{ ...layer('cluster-statistics'), hidden: true }])).toBe('集群统计')
     expect(chartRule(time, [layer('cluster-statistics')])).toEqual({ type: 'time', ms: 5 * 60_000 })
     expect(chartRule({ ...time, timeframe: 'W' }, [layer('cluster-statistics')])).toBeNull()
+  })
+
+  it('要不要逐笔随参数变的指标按图层参数判：K 线量过滤按成交量不用逐笔，按 Delta 要', () => {
+    const time = { chartType: 'candles', timeframe: '5' }
+    expect(tradesFor(time, [layer('bars-volume-filter')])).toBeNull()
+    expect(chartRule(time, [layer('bars-volume-filter')])).toBeNull()
+    expect(tradesFor(time, [{ ...layer('bars-volume-filter'), params: { type: 'delta' } }])).toBe('K 线量过滤')
   })
 })
 
@@ -188,5 +196,14 @@ describe('光标与磁吸 → 十字线选项', () => {
     expect(crosshairOptions({ magnet: 'strong' }).snap).toBe('strong')
     expect(crosshairOptions({ magnet: 'always' }).snap).toBe('off')
     expect(crosshairOptions({ magnet: true }).snap).toBe('off')
+  })
+
+  it('磁吸范围越界夹进 10–100，不是数回到默认 50；十字线选项不带它', () => {
+    expect(crosshairOptions({ magnet: 'weak', magnetRadius: 20 })).not.toHaveProperty('snapRadius')
+    expect(magnetRadius({ magnetRadius: 60 })).toBe(60)
+    expect(magnetRadius({ magnetRadius: 3 })).toBe(10)
+    expect(magnetRadius({ magnetRadius: 500 })).toBe(100)
+    expect(magnetRadius({ magnetRadius: 'wide' })).toBe(50)
+    expect(magnetRadius({})).toBe(50)
   })
 })

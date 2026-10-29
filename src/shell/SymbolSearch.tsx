@@ -23,7 +23,6 @@ import {
   CATEGORIES,
   PRODUCTS,
   QUOTES,
-  SAVED_VIEWS,
   activeView,
   applyView,
   categoryName,
@@ -53,6 +52,7 @@ import type { ShellDialog } from '../panels/kit/types'
 import { Button } from '../ui/Button'
 import { useFinalFocus } from '../ui/focus-return'
 import { Led } from '../ui/Led'
+import { visibleViews } from './saved-views'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。
@@ -160,6 +160,8 @@ export function SymbolSearch({
   }
   const chips = queryChips(parsed)
   const view = activeView(filter)
+  // 正式构建只列已连数据源撑得起的视图（#722）。
+  const views = visibleViews(import.meta.env.PROD, directory?.instruments ?? [])
   const setCategory = (category: Category) =>
     setFilter((value) => ({
       ...value,
@@ -236,7 +238,7 @@ export function SymbolSearch({
               <section>
                 <div className="kc-ss-eyebrow">已保存视图</div>
                 <div className="kc-ss-options" role="radiogroup" aria-label="已保存视图">
-                  {SAVED_VIEWS.map((item) => {
+                  {views.map(({ view: item, backed }) => {
                     const Icon = VIEW_ICONS[item.id] ?? LayoutGrid
                     return (
                       <button
@@ -248,6 +250,7 @@ export function SymbolSearch({
                       >
                         <Icon />
                         <span>{item.name}</span>
+                        {!backed && <em className="kc-ss-hint">无数据源</em>}
                         {view === item.id && <Check className="kc-ss-check" />}
                       </button>
                     )

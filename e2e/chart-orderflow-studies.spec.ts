@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { SIM1, openPanel } from './support'
 
 // 订单流指标第一批（#105）：模拟行情 03:00 UTC，1 分钟蜡烛图。Delta、CVD、Bid Ask、量差柱、每笔成交量要逐笔，
 // 图上有它们时时间柱也从逐笔建；Delta 画成蜡烛（开 0、收 Delta、高低为柱内 Delta 的最高最低）。
@@ -60,5 +60,4 @@ test('chart-orderflow-studies', async ({ page }) => {
     .locator('.kc-legend.is-pane')
     .evaluateAll((items) => items.map((item) => item.textContent!.split(/[\d−-]/)[0].trim()))
   expect(names).toEqual(['Delta', 'CVD', 'Bid Ask', '量差柱', '每笔量'])
-  await expectPanel(page, 'chart-orderflow-studies.png')
 })

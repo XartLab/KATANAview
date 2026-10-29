@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import type { AlertTrigger } from '@katanaview/alerts'
 import { parseSymbolRef } from '@katanaview/market'
-import { describeRule, type AlertTrigger } from '../panels/kit/alerts'
+import { describeRule } from '../panels/kit/alerts'
 import { formatTime } from '../time/format'
 import type { ConsoleController } from '../workspace/store'
 

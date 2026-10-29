@@ -41,6 +41,16 @@ describe('图表头的价格', () => {
     expect(headerPrice({ close: 100_000, precision: 1 }, quote())).toMatchObject({ change: '0.00%', tone: null })
   })
 
+  it('后复权（#460）：图上的价乘了复权因子，涨跌用行情的涨跌幅，不拿复权价跟真实开盘价比', () => {
+    // 图上 220000（真实 110000 乘因子 2），行情 +10%：不是 220000 / 100000 − 1 = +120%。
+    expect(headerPrice({ close: 220_000, precision: 1 }, quote(), true)).toEqual({
+      last: '220000.0',
+      change: '+10.00%',
+      tone: 'up',
+    })
+    expect(headerPrice({ close: 220_000, precision: 1 }, null, true)).toMatchObject({ change: null })
+  })
+
   it('图还没有数据没有价；有价没有行情只有价、没有涨跌', () => {
     expect(headerPrice(null, quote())).toBeNull()
     expect(headerPrice({ close: Number.NaN, precision: 2 }, quote())).toBeNull()

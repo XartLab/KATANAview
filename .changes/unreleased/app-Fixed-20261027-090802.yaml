@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Right-click price right after connecting.** Right-clicking the chart immediately after the market data connects no longer offers "Add alert at 0.1". Until the price axis has settled on the first bars the menu leaves the price out of the alert item and greys out the order items, then fills in the price under the pointer as soon as the axis is ready.'
+time: 2026-10-27T09:08:02.522026547+08:00

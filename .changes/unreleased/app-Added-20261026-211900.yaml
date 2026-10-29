@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Closing a changed panel asks first.** Closing a panel whose settings you changed, or a chart with indicators or drawings, now shows a confirmation with Close and Cancel; panels left as they were still close straight away. Closing other panels, closing all panels or closing a workspace tab asks once and says how many changed panels will go. Tick *Don't ask again* and choose *Never ask* or *Not today* to skip the question; turn it back on in Settings › General › Confirm before closing panels. Panels closed by an agent through `window.katana` never ask."
+time: 2026-10-26T21:19:00Z

@@ -237,6 +237,11 @@
 .kc-ss-options button span {
   flex: 1;
 }
+.kc-ss-options .kc-ss-hint {
+  color: var(--ink-300);
+  font: var(--text-micro) var(--font-sans);
+  font-style: normal;
+}
 .kc-ss-options .kc-ss-check {
   color: var(--ink-100);
 }
@@ -952,6 +957,9 @@
 .kc-ss-asset[aria-selected='true'] {
   background: rgba(255, 255, 255, 0.06);
 }
+.kc-ss-asset[aria-selected='true'] .kc-ss-asset-main span {
+  color: var(--ink-200);
+}
 .kc-ss-asset-main {
   display: flex;
   flex-direction: column;
@@ -1354,6 +1362,108 @@
   position: absolute;
   inset: 0;
 }
+/* 图上的行内编辑框（文字类图形、表格单元格，#1038）：盖在图上，只有框自己接指针。 */
+.kc-drawing-edits {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.kc-drawing-text-edit {
+  position: absolute;
+  z-index: 6;
+  min-width: 96px;
+  max-width: min(360px, 90%);
+  margin: 0;
+  padding: 4px 6px;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  background: var(--bg-300);
+  border: 1px solid var(--signal-blue);
+  border-radius: 4px;
+  color: var(--ink-100);
+  caret-color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  line-height: 16px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
+}
+.kc-drawing-text-edit::placeholder {
+  color: var(--ink-300);
+}
+/* 表格单元格编辑框（#1038）：盖在活动格上，底色用表格自己的，字号颜色对齐由组件按表格样式内联；上方一条行列小按钮。 */
+.kc-table-cell-edit {
+  position: absolute;
+  z-index: 6;
+  margin: 0;
+  box-sizing: border-box;
+  border: 0;
+  outline: 2px solid var(--signal-blue);
+  outline-offset: -2px;
+  resize: none;
+  overflow: hidden;
+  font-family: inherit;
+  line-height: 1.3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+.kc-table-ops {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  gap: 4px;
+  padding: 2px;
+  background: var(--bg-300);
+  border: var(--hairline);
+  border-radius: 6px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
+}
+/* 图片对话框（#1038）：一块点选或拖入文件的区域，下面一条透明度滑块。 */
+.kc-image-dialog {
+  gap: 12px;
+}
+.kc-image-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  cursor: pointer;
+  transition: border-color 0.12s;
+}
+.kc-image-drop:hover,
+.kc-image-drop.is-over {
+  border-color: var(--signal-blue);
+}
+.kc-image-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-300);
+}
+.kc-image-hint strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-image-preview {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.kc-image-opacity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .kc-chart-main.is-live {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;
@@ -1469,6 +1579,16 @@
     display: flex;
   }
 }
+/* 有 ADJ 开关时（#460）一排要多约 39px：2026-10-26 在云端的无头 Chromium 里量，九个区间加「转到」加 ADJ 是 407px（同一台机器上不带 ADJ 是 366px，
+   比上面 346px 宽，字体不同），按 Inter 折算约 385px，阈值同样留一成余量取 425px。 */
+@container (max-width: 425px) {
+  .kc-range-bar.has-adj .kc-range-presets {
+    display: none;
+  }
+  .kc-range-bar.has-adj .kc-range-select {
+    display: flex;
+  }
+}
 .kc-range-btn {
   display: inline-flex;
   flex: none;
@@ -1506,6 +1626,15 @@
 .kc-range-btn svg.lucide {
   width: 13px;
   height: 13px;
+}
+/* ADJ（复权开关，#460）：靠最右，照 TradingView 底栏的 adj；开着时字用强调色。 */
+.kc-range-adj {
+  margin-left: auto;
+  letter-spacing: 0.02em;
+}
+.kc-range-btn[aria-pressed='true'],
+.kc-range-btn[aria-pressed='true']:hover:not(:disabled) {
+  color: var(--signal-orange);
 }
 .kc-range-sep {
   flex: none;
@@ -1601,12 +1730,25 @@
 .kc-legend.is-pane {
   left: var(--space-2);
 }
-/* 开市状态（设置 › 状态栏）：绿点加字，跟在周期后面。 */
+/* 市场状态（设置 › 状态栏，#700）：灯加字，跟在周期后面。开盘绿；集合竞价、午休、盘后琥珀；休市灰。 */
 .kc-legend-market {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   color: var(--signal-green);
+}
+.kc-legend-market.is-auction,
+.kc-legend-market.is-break,
+.kc-legend-market.is-post {
+  color: var(--signal-amber);
+}
+.kc-legend-market.is-closed {
+  color: var(--ink-300);
+}
+/* 延迟行情（#700）：数据源声明了延迟才有，琥珀色的字，跟在市场状态后面。 */
+.kc-legend-delay {
+  color: var(--signal-amber);
+  white-space: nowrap;
 }
 /* 指标背景（设置 › 状态栏）：图例行底下垫一层图表底色（透明度在行上内联），行收成内容那么宽，不拉满整个图例；
    左边外扩一个内边距，字还停在没有背景时的位置。 */

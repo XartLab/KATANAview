@@ -1,20 +1,23 @@
 ---
 name: attack-the-premise
-description: "Apply when two or more fixes that share one premise have failed the same gate. Write the premise down and test it directly before you write another fix that assumes it."
+description: "当两个或更多基于同一前提的修复都未通过同一检查时使用。先写清共同前提，并直接检验它，再决定是否继续沿该前提修复。"
 ---
 
-# Attack the Premise
+# 检验共同前提
 
-When two or more fixes that share one premise have failed the same gate, suspect the premise, not the fixes.
+当两个或更多修复依赖同一前提，却都未通过同一检查时，先怀疑前提。每次失败都是针对所依赖判断的新证据；继续沿未经检验的前提尝试，会把时间用在证据已指向其他原因的地方。
 
-**Why:** Each failed fix is evidence against the belief it assumed. A third fix on the same premise spends effort where the evidence already says the cause is not.
+## 做法
 
-**Pattern:**
-- **Write the premise down.** The premise is the one sentence that every failed fix assumed.
-- **Test the premise before the next fix.** Find an observation that would come out differently if the premise were false, and make it. Look at how the failures are distributed, not only at how large they are. Make the check rerunnable per **Build the Lever**.
-- **Follow the evidence.** If it contradicts the premise, the cause is elsewhere. Look for what the failures have in common that the premise did not predict. If it confirms the premise, ask the next "why" per **Fix Root Causes**. The earlier fixes may have treated a consequence instead of the cause.
-- **Remove the condition instead of compensating for it**, per the **Laziness Protocol**. If the evidence shows that one part always lands on the losing side, change what puts it there. A mechanism that cleans up after it leaves the cause in place and adds work on every run.
+- **写下前提。** 用一句话说清所有失败修复共同假定的事实。
+- **先检验，再修复。** 找到一个在前提为假时会呈现不同结果的观察，并实际完成它。检查失败的分布，而不只是失败幅度。按[构建可复跑工具](../build-the-lever/SKILL.md)把检查做成可重复执行的证据。
+- **跟随证据。** 如果证据反驳前提，寻找失败共同拥有、但原前提无法预测的特征。如果证据支持前提，按[修复根因](../fix-root-causes/SKILL.md)继续追问为什么；此前修复可能只处理了后果。
+- **移除条件，减少补偿。** 按[最小改动原则](../laziness-protocol/SKILL.md)，若证据显示某部分总是落入不利状态，就改变产生该状态的条件。每次运行后再清理，会保留原因并增加持续成本。
 
-**Stop:** Do not start the next fix before the premise is written down and tested.
+**停止条件：共同前提尚未写清并经过检验时，不开始下一次依赖该前提的修复。** 如果缺少执行条件，记录待检验事实及阻碍，不能把推断写成验证结果。
 
-This principle is distinct from **Redesign from First Principles**, which rebuilds a design around a new requirement. It questions a fact the current design assumes.
+本技能检验现有设计所依赖的事实。[从第一原则重新设计](../redesign-from-first-principles/SKILL.md)则针对新需求重新考虑设计。
+
+## 来源
+
+依据 [cursor/plugins pstack 的 principle-attack-the-premise](https://github.com/cursor/plugins/blob/ab69380dd50ee47d426b35cb8369cffdddafc218/pstack/skills/principle-attack-the-premise/SKILL.md) 适配，固定版本 `ab69380dd50ee47d426b35cb8369cffdddafc218`。本文记录上游方法及跨宿主适配，不表示已在当前项目执行或验证。

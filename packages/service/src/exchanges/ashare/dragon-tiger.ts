@@ -1,0 +1,314 @@
+// SPDX-License-Identifier: AGPL-3.0-only AND ISC
+//
+// 照搬部分（报表名、列、过滤与排序写法、行的字段对应）出自 stock-sdk，原许可证如下：
+//   ISC License
+//   Copyright (c) 2025 chengzuopeng
+//   Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby
+//   granted, provided that the above copyright notice and this permission notice appear in all copies.
+//   THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL
+//   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+//   INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+//   ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE
+//   OF THIS SOFTWARE.
+//
+// 东方财富龙虎榜（#628）：日榜 cn.dragonTiger 与一只票的席位 cn.dragonTigerSeats，换成 market wire/cn/dragon-tiger.ts 的标准数据集。
+// 报表 RPT_DAILYBILLBOARD_DETAILSNEW、RPT_BILLBOARD_DAILYDETAILSBUY / SELL 的列、过滤、排序与行的字段对应，
+// 以及 datacenter-web 的分页请求，照搬 stock-sdk（chengzuopeng/stock-sdk 2.4.6，src/providers/eastmoney/dragonTiger.ts 的
+// getDragonTigerDetail、getDragonTigerStockSeatDetail 与 datacenter.ts 的 fetchDatacenter，ISC License，2026-10-26 读），不装它：
+// 它把没有 result 的响应当空表（datacenter.ts 的 fetchPage 返回 null），也不看 code。这里分清：
+//   - code=9201：上游说没有数据，空表；
+//   - code 是别的非 0 值：失败（参与熔断，原因传到前端）；
+//   - 没有 result、result.data 不是数组：格式变了，失败；
+//   - 日榜里有一行的上榜日不是请求的那天：上游拿别的日子顶上，失败（不冒充）。
+// 列的次序和席位字段另外参照 TSP（shy3130/tick-stock-panel，MIT，backend/app/services/dragon_tiger.py，2026-10-26 读）：它取的是另一家上游
+// （fuyao），没有东方财富的列名，只借了它「三榜：全部 / 机构 / 游资席位」的分法和机构席位单独标出的做法。
+// 金额是元，百分比是「3.66 表示 3.66%」；机构专用席位的营业部代码是 "0"（#447 调研笔记第 3 节）。请求走东方财富那一个请求口（串行、限频、熔断，http.ts）。
+
+import {
+  describeDataset,
+  WireError,
+  type DatasetRow,
+  type DatasetSpec,
+  type DatasetTable,
+} from '@katanaview/market/wire'
+import { CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS } from '@katanaview/market/wire'
+import { decodeJson, UpstreamError, type Provider } from '../http.ts'
+import { createArchive, type Archive } from './archive.ts'
+import { beijingDate } from './periods.ts'
+import { closeOf, PoolUnavailableError, stockRef, tradeDate } from './pools.ts'
+
+export const EASTMONEY_DATACENTER_URL = 'https://datacenter-web.eastmoney.com/api/data/v1/get'
+
+/** datacenter-web 说「没有数据」的码（#447 调研笔记第 3 节）。 */
+const NO_DATA = 9201
+const BEIJING = 8 * 3_600_000
+// 上游给机构专用席位的名字（调研笔记第 3 节）；用码点拼，源码里不放中文字面量（决策记录 0034）。
+const INSTITUTION_NAME = String.fromCodePoint(0x673a, 0x6784, 0x4e13, 0x7528)
+/** 一次最多翻几页（日榜通常一页；死循环的安全阀）。 */
+const MAX_PAGES = 20
+/**
+ * 当天的龙虎榜几点出，两家文档都没写（待核对，#447）；在这之前的空表不当成「今天没人上榜」，回 not_ready。
+ * 自定的保守值：北京时间 18:00（收盘后的龙虎榜通常傍晚才齐）。
+ */
+const PUBLISHED_AFTER = 18 * 60
+
+const DAILY_COLUMNS =
+  'SECURITY_CODE,SECUCODE,SECURITY_NAME_ABBR,TRADE_DATE,EXPLAIN,CLOSE_PRICE,CHANGE_RATE,BILLBOARD_NET_AMT,BILLBOARD_BUY_AMT,BILLBOARD_SELL_AMT,BILLBOARD_DEAL_AMT,ACCUM_AMOUNT,DEAL_NET_RATIO,DEAL_AMOUNT_RATIO,TURNOVERRATE,FREE_MARKET_CAP,EXPLANATION,D1_CLOSE_ADJCHRATE,D2_CLOSE_ADJCHRATE,D5_CLOSE_ADJCHRATE,D10_CLOSE_ADJCHRATE'
+
+export const dragonTigerSpecs = (): DatasetSpec[] =>
+  [CN_DRAGON_TIGER, CN_DRAGON_TIGER_SEATS].map((definition) =>
+    describeDataset(definition, {
+      refresh: { kind: 'interval', seconds: 300 },
+      origin: {
+        provider: 'eastmoney',
+        official: false,
+        note: 'Eastmoney datacenter-web public data (not an official API); published after the close, the time is not documented',
+      },
+    }),
+  )
+
+const changed = (report: string) =>
+  new UpstreamError(`东方财富龙虎榜 ${report} 的格式不对，接口可能变了`, 'format_changed')
+
+const num = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === '' || value === '-') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+/** 第一个有值的列（上游同一个意思有两种列名，stock-sdk 也是这样 ?? 过去的）。 */
+const pick = (item: Record<string, unknown>, ...keys: string[]): number | null => {
+  for (const key of keys) {
+    const value = num(item[key])
+    if (value !== null) return value
+  }
+  return null
+}
+
+const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null)
+
+const plain = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : '')
+
+/** '2026-10-22 00:00:00' → '2026-10-22'（stock-sdk 的 parseDcDate）。 */
+const dcDate = (value: unknown): string => {
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(plain(value))
+  return match ? match[1] : plain(value)
+}
+
+/** 一页的结果：行和总页数；code=9201 是空页。 */
+export type DatacenterPage = { rows: Record<string, unknown>[]; pages: number }
+
+/** 一页 datacenter-web 响应 → 行。code=9201 是空；别的非 0 码、没有 result 都抛 UpstreamError。 */
+export function parseDatacenter(report: string, payload: unknown): DatacenterPage {
+  const body = payload as { code?: unknown; message?: unknown; result?: unknown } | null
+  if (!body || typeof body !== 'object') throw changed(report)
+  const code = num(body.code)
+  if (code === NO_DATA) return { rows: [], pages: 0 }
+  if (code === null) throw changed(report)
+  if (code !== 0)
+    throw new UpstreamError(
+      `东方财富龙虎榜 ${report} 回了错误码 ${code}：${JSON.stringify(typeof body.message === 'string' ? body.message : '')}`,
+    )
+  const result = body.result as { pages?: unknown; data?: unknown } | null | undefined
+  if (!result || typeof result !== 'object' || !Array.isArray(result.data)) throw changed(report)
+  if (result.data.some((item) => !item || typeof item !== 'object')) throw changed(report)
+  return { rows: result.data as Record<string, unknown>[], pages: num(result.pages) ?? 1 }
+}
+
+/** 日榜一行。同股几条上榜原因就是几行；上榜日不是请求的那天抛 format_changed。 */
+export function dailyRow(date: string, item: Record<string, unknown>): DatasetRow {
+  const symbol = stockRef(typeof item.SECURITY_CODE === 'string' ? item.SECURITY_CODE : '')
+  if (!symbol) throw changed('RPT_DAILYBILLBOARD_DETAILSNEW')
+  const day = dcDate(item.TRADE_DATE)
+  if (day !== date)
+    throw new UpstreamError(`东方财富龙虎榜回了 ${day} 的行，请求的是 ${date}，不拿别的日子冒充`, 'format_changed')
+  return {
+    symbol,
+    name: text(item.SECURITY_NAME_ABBR) ?? '',
+    reason: text(item.EXPLANATION) ?? text(item.EXPLAIN),
+    price: num(item.CLOSE_PRICE),
+    changePercent: num(item.CHANGE_RATE),
+    netBuyAmount: num(item.BILLBOARD_NET_AMT),
+    buyAmount: num(item.BILLBOARD_BUY_AMT),
+    sellAmount: num(item.BILLBOARD_SELL_AMT),
+    dealAmount: num(item.BILLBOARD_DEAL_AMT),
+    amount: num(item.ACCUM_AMOUNT),
+    netBuyRatio: num(item.DEAL_NET_RATIO),
+    dealRatio: num(item.DEAL_AMOUNT_RATIO),
+    turnoverRate: num(item.TURNOVERRATE),
+    floatMarketCap: num(item.FREE_MARKET_CAP),
+    change1d: num(item.D1_CLOSE_ADJCHRATE),
+    change2d: num(item.D2_CLOSE_ADJCHRATE),
+    change5d: num(item.D5_CLOSE_ADJCHRATE),
+    change10d: num(item.D10_CLOSE_ADJCHRATE),
+  }
+}
+
+/** 席位一行。机构专用：营业部代码是 "0"，或者名字就叫机构专用。 */
+export function seatRow(
+  date: string,
+  symbol: string,
+  side: 'buy' | 'sell',
+  index: number,
+  item: Record<string, unknown>,
+): DatasetRow {
+  // 席位行带上榜日的话也核对，对不上就是上游拿别的日子顶上。
+  if (item.TRADE_DATE !== undefined && dcDate(item.TRADE_DATE) !== date)
+    throw new UpstreamError(
+      `东方财富龙虎榜席位回了 ${dcDate(item.TRADE_DATE)} 的行，请求的是 ${date}，不拿别的日子冒充`,
+      'format_changed',
+    )
+  const seat = text(item.OPERATEDEPT_NAME) ?? ''
+  const code = plain(item.OPERATEDEPT_CODE)
+  return {
+    symbol,
+    side,
+    rank: num(item.RANK) ?? index + 1,
+    seat,
+    seatCode: code === '' ? null : code,
+    institution: code === '0' || seat === INSTITUTION_NAME,
+    // 列名两套：stock-sdk 用的 *_REAL / *_RATIO_TOTAL，调研笔记（akshare）里的 BUY / SELL / NET / TOTAL_BUYRIO。
+    buyAmount: pick(item, 'BUY_AMT_REAL', 'BUY_AMT', 'BUY'),
+    buyRatio: pick(item, 'BUY_RATIO_TOTAL', 'BUY_AMT_RATIO', 'TOTAL_BUYRIO'),
+    sellAmount: pick(item, 'SELL_AMT_REAL', 'SELL_AMT', 'SELL'),
+    sellRatio: pick(item, 'SELL_RATIO_TOTAL', 'SELL_AMT_RATIO', 'TOTAL_SELLRIO'),
+    netAmount: pick(item, 'NET_AMT', 'NET'),
+    reason: text(item.EXPLANATION) ?? text(item.EXPLAIN),
+  }
+}
+
+export type DragonTigerOptions = { url?: string; now?: () => number; archive?: Archive }
+
+export function createDragonTiger(provider: Provider, options: DragonTigerOptions = {}) {
+  const base = options.url ?? EASTMONEY_DATACENTER_URL
+  const now = options.now ?? Date.now
+  const archive = options.archive ?? createArchive({ now })
+
+  /** 一张报表翻完所有页（请求口本来就串行）。 */
+  async function report(
+    name: string,
+    query: Record<string, string>,
+    pageSize: number,
+    signal?: AbortSignal,
+  ): Promise<Record<string, unknown>[]> {
+    const rows: Record<string, unknown>[] = []
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const params = new URLSearchParams({
+        reportName: name,
+        columns: query.columns ?? 'ALL',
+        pageSize: String(pageSize),
+        pageNumber: String(page),
+        source: 'WEB',
+        client: 'WEB',
+        ...query,
+      })
+      const result = await provider.request(
+        `${base}?${params.toString()}`,
+        (body) => parseDatacenter(name, decodeJson(body)),
+        {
+          signal,
+          headers: { Referer: 'https://data.eastmoney.com/stock/tradedetail.html' },
+        },
+      )
+      rows.push(...result.rows)
+      if (page >= result.pages) return rows
+    }
+    throw new UpstreamError(`东方财富龙虎榜 ${name} 超过 ${MAX_PAGES} 页还没翻完，接口可能变了`, 'format_changed')
+  }
+
+  /** 空表在当天傍晚之前不算数：龙虎榜还没出。 */
+  function notPublished(date: string): boolean {
+    const at = now()
+    const local = new Date(at + BEIJING)
+    return date === beijingDate(at) && local.getUTCHours() * 60 + local.getUTCMinutes() < PUBLISHED_AFTER
+  }
+
+  async function loadDaily(date: string, signal?: AbortSignal): Promise<DatasetTable> {
+    const at = now()
+    const raw = await report(
+      'RPT_DAILYBILLBOARD_DETAILSNEW',
+      {
+        columns: DAILY_COLUMNS,
+        sortColumns: 'SECURITY_CODE,TRADE_DATE',
+        sortTypes: '1,-1',
+        filter: `(TRADE_DATE<='${date}')(TRADE_DATE>='${date}')`,
+      },
+      5000,
+      signal,
+    )
+    if (raw.length === 0 && notPublished(date))
+      throw new PoolUnavailableError('not_ready', `${date} 的龙虎榜还没公布（北京时间 18:00 前不当成没人上榜）`)
+    const asOf = Math.min(at, closeOf(date))
+    return {
+      dataset: CN_DRAGON_TIGER.id,
+      asOf,
+      availableAt: at,
+      source: { provider: 'eastmoney', fallback: false },
+      rows: raw.map((item) => dailyRow(date, item)),
+    }
+  }
+
+  async function loadSeats(date: string, symbol: string, signal?: AbortSignal): Promise<DatasetTable> {
+    const at = now()
+    const code = symbol.slice(0, 6)
+    const filter = `(SECURITY_CODE="${code}")(TRADE_DATE='${date}')`
+    const buy = await report(
+      'RPT_BILLBOARD_DAILYDETAILSBUY',
+      { sortColumns: 'BUY_AMT_REAL', sortTypes: '-1', filter },
+      100,
+      signal,
+    )
+    const sell = await report(
+      'RPT_BILLBOARD_DAILYDETAILSSELL',
+      { sortColumns: 'SELL_AMT_REAL', sortTypes: '-1', filter },
+      100,
+      signal,
+    )
+    if (buy.length + sell.length === 0 && notPublished(date))
+      throw new PoolUnavailableError('not_ready', `${date} 的龙虎榜还没公布（北京时间 18:00 前不当成没人上榜）`)
+    const asOf = Math.min(at, closeOf(date))
+    return {
+      dataset: CN_DRAGON_TIGER_SEATS.id,
+      asOf,
+      availableAt: at,
+      source: { provider: 'eastmoney', fallback: false },
+      rows: [
+        ...buy.map((item, index) => seatRow(date, symbol, 'buy', index, item)),
+        ...sell.map((item, index) => seatRow(date, symbol, 'sell', index, item)),
+      ],
+    }
+  }
+
+  /**
+   * 存档里的日榜：上榜后 1 / 2 / 5 / 10 日涨幅是事后才有的值，存档不冻结取数那一刻的半截值，这四列存成 null（存档是上榜日口径）。
+   */
+  const archived = (table: DatasetTable): DatasetTable => ({
+    ...table,
+    rows: table.rows.map((row) => ({ ...row, change1d: null, change2d: null, change5d: null, change10d: null })),
+  })
+
+  return {
+    /**
+     * 某个交易日（不写是北京时间今天）的龙虎榜日榜。参数已由调用方核对过。
+     * 当天 18:00 前不走存档：沪深的行陆续补齐，15:05 之后存档会把半张表永久冻住；空表仍是 not_ready，有行就照返回、不存。
+     */
+    async query(requested: string | undefined, signal?: AbortSignal): Promise<DatasetTable> {
+      const date = tradeDate(requested, now())
+      if (notPublished(date)) return loadDaily(date, signal)
+      return archive.through(CN_DRAGON_TIGER.id, date, async () => archived(await loadDaily(date, signal)))
+    },
+    /** 每日存档任务用：当天 18:00 前直接 not_ready（任务 30 分钟后重试），不取、不存。 */
+    async archiveDaily(date: string): Promise<DatasetTable> {
+      if (notPublished(date))
+        throw new PoolUnavailableError('not_ready', `${date} 的龙虎榜还没公布（北京时间 18:00 前不存档）`)
+      return archive.through(CN_DRAGON_TIGER.id, date, async () => archived(await loadDaily(date)))
+    },
+    /** 一只票某个交易日的席位。symbol 是 600519@sse 这种写法，参数已核对过。 */
+    async seats(requested: string | undefined, symbol: string, signal?: AbortSignal): Promise<DatasetTable> {
+      const date = tradeDate(requested, now())
+      if (stockRef(symbol.slice(0, 6)) !== symbol)
+        throw new WireError('invalid_request', `参数不对：${symbol} 不是 A 股股票`)
+      return loadSeats(date, symbol, signal)
+    },
+  }
+}

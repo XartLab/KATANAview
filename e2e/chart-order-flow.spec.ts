@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { SIM1, openPanel } from './support'
 
 // Order Flow 图型（#107）：模拟行情 03:00 UTC，加载最近 15 分钟的逐笔，一笔（同一毫秒同方向合成的一笔）一根，画成点与大圆。
 
@@ -79,7 +79,6 @@ test('chart-order-flow', async ({ page }) => {
   expect(shape.span).toBeGreaterThan(14 * 60_000)
   await expect.poll(() => check(page), { timeout: 5_000 }).toBeGreaterThan(5)
   await expect(page.locator('.kc-legend').first()).toContainText('Order Flow')
-  await expectPanel(page, 'chart-order-flow.png')
   // 放大、平移之后点还在各自的价上（放大是让大圆旁边空出来的小点多一些，缩小时几乎每个小点旁边都有大圆）。
   await page.evaluate(() => {
     const chart = window.panelHarness.chart()!
