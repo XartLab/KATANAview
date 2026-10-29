@@ -31,8 +31,17 @@ export const COMPONENT_NAMES: readonly string[] = [
   'Headline',
   'Readout',
   'Table',
+  'GroupedList',
+  'FilterPills',
+  'SegmentBar',
+  'Gauge',
   'Sparkline',
   'Histogram',
+  'BarList',
+  'Feed',
+  'Series',
+  'Treemap',
+  'Waterfall',
   'Badge',
   'Plot',
   'NumberInput',
@@ -68,8 +77,20 @@ function strings(value: unknown, out: string[] = []): string[] {
 const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Readout: ['value'],
   Table: ['rows'],
+  GroupedList: ['rows'],
+  SegmentBar: ['rows'],
+  Gauge: ['value'],
+  BarList: ['rows'],
+  Feed: ['rows'],
+  Series: ['rows'],
+  Treemap: ['rows'],
+  Waterfall: ['rows'],
   Sparkline: ['values'],
-  Histogram: ['values'],
+}
+
+/** 两个里给一个就行的显示数据的属性：分布可以画一列数（values），也可以画分好档的表（rows）。 */
+const EITHER_PROPS: Readonly<Record<string, readonly string[]>> = {
+  Histogram: ['values', 'rows'],
 }
 
 /** 定义里用到的子组件 id：Column、Row 的 children（静态写的 id 清单）。 */
@@ -216,6 +237,20 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
       const given = item[prop]
       if (!isObject(given) || typeof given.call !== 'string')
         problems.push(`组件 ${item.id} 的 ${prop} 要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
+    }
+    const either = EITHER_PROPS[String(item.component)]
+    if (either) {
+      const given = either.filter((prop) => item[prop] !== undefined)
+      if (
+        given.length !== 1 ||
+        !given.every((prop) => isObject(item[prop]) && typeof (item[prop] as Record<string, unknown>).call === 'string')
+      )
+        problems.push(`组件 ${item.id} 的 ${either.join(' 或 ')} 要给一个，并且来自平台函数（{ "call": … }）`)
+    }
+    if (item.component === 'FilterPills') {
+      const bound = item.value
+      if (!isObject(bound) || typeof bound.path !== 'string')
+        problems.push(`组件 ${item.id} 的 value 要绑到数据模型的路径（{ "path": "/…" }），别的组件按它筛`)
     }
   }
   if (components?.length && !ids.has('root')) problems.push('没有根组件（id 为 root 的那个）')
