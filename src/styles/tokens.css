@@ -215,3 +215,23 @@
   --glass-highlight: rgba(255,255,255,0.06);
   --glass-blur: none;
 }
+:root[data-updown='cn'] {
+  --pnl-up: var(--signal-red);
+  --pnl-down: var(--signal-green);
+  --pnl-up-area: #cf4e5c;
+  --pnl-down-area: #69aa77;
+  --div-neg-100: #2a4a30;
+  --div-pos-100: #5a2b2b;
+  --div-neg-200: #3b8a48;
+  --div-pos-200: #b84646;
+}
+:root[data-theme='graphite'][data-updown='cn'] {
+  --pnl-up: var(--signal-red);
+  --pnl-down: var(--signal-green);
+  --pnl-up-area: #cf4e5c;
+  --pnl-down-area: #69aa77;
+  --div-neg-100: #1f4639;
+  --div-pos-100: #572a35;
+  --div-neg-200: #2e8b68;
+  --div-pos-200: #b8465a;
+}

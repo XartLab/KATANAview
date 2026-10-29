@@ -43,6 +43,18 @@ function springEasing({ stiffness, damping, mass }) {
 /** 已实装、要出样式块的主题（Console 在 :root，不在这里）。 */
 const THEMES = ['graphite']
 
+/**
+ * 「红涨绿跌」（#456、决策记录 0019）：data-updown="cn" 时互换的 token 对。每个主题各出一块（-100/-200 档是写死的色值，两个主题不一样），
+ * 内容是把一对的值对调；引用型的（pnl-up → signal-green）对调后仍是引用，Graphite 的绿红跟着 Graphite 走。
+ * 表示错误、危险的 signal-red 不在里面。
+ */
+const UPDOWN_SWAPS = [
+  ['pnl-up', 'pnl-down'],
+  ['pnl-up-area', 'pnl-down-area'],
+  ['div-neg-100', 'div-pos-100'],
+  ['div-neg-200', 'div-pos-200'],
+]
+
 const groups = [tokens.color, tokens.spacing, tokens.radius, tokens.shadow, tokens.border]
 const lines = []
 const themed = Object.fromEntries(THEMES.map((theme) => [theme, { values: [], reduced: [] }]))
@@ -59,6 +71,19 @@ for (const group of groups) {
       const reduced = token.reduced?.[theme]
       if (reduced !== undefined) themed[theme].reduced.push(`  --${token.name}: ${cssValue(reduced)};`)
     }
+  }
+}
+const colorValue = (name, theme) => {
+  const token = tokens.color.tokens.find((item) => item.name === name)
+  if (!token) throw new Error(`design/tokens.json：UPDOWN_SWAPS 里的 ${name} 不存在`)
+  return cssValue(token.value[theme])
+}
+const updown = Object.fromEntries(['console', ...THEMES].map((theme) => [theme, []]))
+for (const theme of Object.keys(updown)) {
+  for (const [a, b] of UPDOWN_SWAPS) {
+    const [va, vb] = [colorValue(a, theme), colorValue(b, theme)]
+    if (va === vb) continue
+    updown[theme].push(`  --${a}: ${vb};`, `  --${b}: ${va};`)
   }
 }
 // 文字样式表：--text-<档> 是 font 简写的前三项（字重 字号/行高），组件写 font: var(--text-档) var(--font-角色)；
@@ -79,6 +104,10 @@ for (const theme of THEMES) {
   if (themed[theme].reduced.length)
     blocks.push(`:root[data-theme='${theme}'][data-transparency='reduced'] {\n${themed[theme].reduced.join('\n')}\n}`)
 }
+// 涨跌约定块放在主题块之后：选择器的权重相同，后写的赢。
+blocks.push(`:root[data-updown='cn'] {\n${updown.console.join('\n')}\n}`)
+for (const theme of THEMES)
+  blocks.push(`:root[data-theme='${theme}'][data-updown='cn'] {\n${updown[theme].join('\n')}\n}`)
 const generated = `/* Generated from design/tokens.json + src/styles/motion.tokens.json by scripts/sync-tokens.mjs. Do not edit. */\n${blocks.join('\n')}\n`
 let current = ''
 try {

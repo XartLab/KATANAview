@@ -30,21 +30,23 @@ describe('外观跟着个人偏好走', () => {
     const stop = followAppearance(controller, root, media, (_root, appearance, os) => applied.push([appearance, os]))
     controller.setAppearance({ theme: 'graphite' })
     controller.setAppearance({ reduceTransparency: true })
+    controller.setAppearance({ updown: 'cn' })
     controller.setConnection('service:sim', true)
     createConsoleController(storage).setAppearance({ theme: 'console' })
     controller.receivePrefs()
     media.matches = true
     listener?.()
     expect(applied).toEqual([
-      [{ theme: 'console', reduceTransparency: false }, false],
-      [{ theme: 'graphite', reduceTransparency: false }, false],
-      [{ theme: 'graphite', reduceTransparency: true }, false],
-      [{ theme: 'console', reduceTransparency: true }, false],
-      [{ theme: 'console', reduceTransparency: true }, true],
+      [{ theme: 'console', updown: 'intl', reduceTransparency: false }, false],
+      [{ theme: 'graphite', updown: 'intl', reduceTransparency: false }, false],
+      [{ theme: 'graphite', updown: 'intl', reduceTransparency: true }, false],
+      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true }, false],
+      [{ theme: 'console', updown: 'cn', reduceTransparency: true }, false],
+      [{ theme: 'console', updown: 'cn', reduceTransparency: true }, true],
     ])
     stop()
     controller.setAppearance({ theme: 'graphite' })
-    expect(applied).toHaveLength(5)
+    expect(applied).toHaveLength(6)
     expect(listener).toBeUndefined()
   })
 
@@ -52,10 +54,24 @@ describe('外观跟着个人偏好走', () => {
     const storage = memory()
     storage.setItem(
       'katana.console.prefs.v1',
-      JSON.stringify({ appearance: { theme: 'neon', reduceTransparency: 'yes' } }),
+      JSON.stringify({ appearance: { theme: 'neon', updown: 'jp', reduceTransparency: 'yes' } }),
     )
     expect(createConsoleController(storage).store.state.prefs.appearance).toEqual({
       theme: 'console',
+      updown: 'intl',
+      reduceTransparency: false,
+    })
+  })
+
+  it('涨跌颜色存进个人偏好，重开（新控制器读同一份存储）还在；老存档没有这一项就是绿涨红跌', () => {
+    const storage = memory()
+    createConsoleController(storage).setAppearance({ updown: 'cn' })
+    expect(createConsoleController(storage).store.state.prefs.appearance.updown).toBe('cn')
+    const old = memory()
+    old.setItem('katana.console.prefs.v1', JSON.stringify({ appearance: { theme: 'graphite' } }))
+    expect(createConsoleController(old).store.state.prefs.appearance).toEqual({
+      theme: 'graphite',
+      updown: 'intl',
       reduceTransparency: false,
     })
   })

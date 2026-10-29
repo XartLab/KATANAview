@@ -312,13 +312,13 @@
   font-weight: 600;
 }
 .kc-ot-side.is-sell[aria-pressed='true'] {
-  border-color: var(--signal-red);
-  background: color-mix(in srgb, var(--signal-red) 14%, transparent);
+  border-color: var(--pnl-down);
+  background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
   color: var(--ink-100);
 }
 .kc-ot-side.is-buy[aria-pressed='true'] {
-  border-color: var(--signal-green);
-  background: color-mix(in srgb, var(--signal-green) 14%, transparent);
+  border-color: var(--pnl-up);
+  background: color-mix(in srgb, var(--pnl-up) 14%, transparent);
   color: var(--ink-100);
 }
 .kc-ot-side:hover {
@@ -431,10 +431,10 @@
   font: var(--text-caption) var(--font-sans);
 }
 .kc-ot .is-up {
-  color: var(--signal-green);
+  color: var(--pnl-up);
 }
 .kc-ot .is-down {
-  color: var(--signal-red);
+  color: var(--pnl-down);
 }
 .kc-ot-locked {
   color: var(--signal-red);
@@ -451,10 +451,10 @@
 }
 /* 提交钮跟方向同色（TradingView 的提交钮也是买绿卖红）；悬停只提亮，不换成按钮皮肤的白色悬停底；锁着时是按钮皮肤的禁用态 */
 .k-btn.kc-ot-submit.is-buy {
-  --ot-side: var(--signal-green);
+  --ot-side: var(--pnl-up);
 }
 .k-btn.kc-ot-submit.is-sell {
-  --ot-side: var(--signal-red);
+  --ot-side: var(--pnl-down);
 }
 .k-btn.kc-ot-submit:hover:not(:disabled) {
   background: var(--ot-side);
@@ -497,12 +497,12 @@
   outline: none;
 }
 .kc-trade-btn.is-buy {
-  border-color: var(--signal-green);
-  color: var(--signal-green);
+  border-color: var(--pnl-up);
+  color: var(--pnl-up);
 }
 .kc-trade-btn.is-sell {
-  border-color: var(--signal-red);
-  color: var(--signal-red);
+  border-color: var(--pnl-down);
+  color: var(--pnl-down);
 }
 .kc-trade-btn:hover:not(:disabled) {
   filter: brightness(1.25);
