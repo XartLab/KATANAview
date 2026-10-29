@@ -3,9 +3,12 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronsRight } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import type { HotkeyId } from '../../hotkeys/hotkey-table'
+import { Tooltip } from '../../ui/Tooltip'
 import { useRovingToolbar } from '../../ui/use-roving-toolbar'
 import { orderedTools } from './config'
 import { MenuEntries } from './MenuEntries'
+import { watchToolbar, type ToolbarWatch } from './toolbar-watch'
 import { SEP_WIDTH, foldTools, overflowEntries, separatorIds } from './toolbar-fit'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
@@ -31,8 +34,19 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const [foldedKey, setFoldedKey] = useState('')
   const folded = new Set(foldedKey ? foldedKey.split(',') : [])
   const measureRef = useRef(() => {})
+  const watchRef = useRef<ToolbarWatch | undefined>(undefined)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const watch = watchToolbar(element, () => measureRef.current())
+    watchRef.current = watch
+    return () => {
+      watch.stop()
+      watchRef.current = undefined
+    }
+  }, [])
 
-  // 每次渲染后重算（工具增删、改名都会改变宽度），尺寸变化、内容变化（行情块来了数据）时也重算。
+  // 每次渲染后重算（工具增删、改名都会改变宽度），容器或工具槽的尺寸变了（toolbar-watch.ts）也重算。
   // 量法用这一次渲染的工具，在提交之后换上，不在渲染里写 ref。收起来的工具只是藏起来不拆掉，所以也量得到。
   useLayoutEffect(() => {
     measureRef.current = () => {
@@ -62,20 +76,9 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
       setFoldedKey((current) => (current === key ? current : key))
     }
     measureRef.current()
+    // 行情块有了数据（或没了）、读数变宽，是工具槽自己的尺寸变了，工具条本身没变大小：槽也盯着。
+    watchRef.current?.track([...(ref.current?.querySelectorAll('[data-tool]') ?? [])])
   })
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const observer = new ResizeObserver(() => measureRef.current())
-    observer.observe(element)
-    // 行情块有了数据（或没了）宽度才变，工具条本身没变大小，ResizeObserver 不会来。
-    const mutations = new MutationObserver(() => measureRef.current())
-    mutations.observe(element, { childList: true, subtree: true, characterData: true })
-    return () => {
-      observer.disconnect()
-      mutations.disconnect()
-    }
-  }, [])
 
   // 一条工具条一个「»」：左右两组收起来的工具按显示顺序排在一个菜单里。
   const overflow = overflowEntries(
@@ -154,15 +157,14 @@ function MoreMenu({
   className?: string
   children: ReactNode
 }) {
+  const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger
-        className={`kc-tool kc-tool-more${className ? ` ${className}` : ''}`}
-        aria-label={label}
-        title={label}
-      >
-        {children}
-      </Menu.Trigger>
+    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
+      <Tooltip label={label} disabled={open}>
+        <Menu.Trigger className={`kc-tool kc-tool-more${className ? ` ${className}` : ''}`} aria-label={label}>
+          {children}
+        </Menu.Trigger>
+      </Tooltip>
       <Menu.Portal>
         <Menu.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={2}>
           <Menu.Popup className="k-pop" aria-label={label}>
@@ -174,7 +176,10 @@ function MoreMenu({
   )
 }
 
-/** 工具条上的普通按钮（图标或文字）。pressed 用于开关类工具（绘制对象、交易面板、DOM Trader）。 */
+/**
+ * 工具条上的普通按钮（图标或文字）。pressed 用于开关类工具（绘制对象、交易面板、DOM Trader）。
+ * 悬停出提示（#720）：title 给了用它（比名字多一句说明），否则用 label；hotkey 给了带上快捷键。
+ */
 export function ToolButton({
   label,
   onClick,
@@ -182,25 +187,28 @@ export function ToolButton({
   disabled,
   children,
   title,
+  hotkey,
 }: {
   label: string
   onClick: () => void
   pressed?: boolean
   disabled?: boolean
   title?: string
+  hotkey?: HotkeyId
   children: ReactNode
 }) {
   return (
-    <button
-      type="button"
-      className={`kc-tool${pressed ? ' is-on' : ''}`}
-      aria-label={label}
-      title={title ?? label}
-      aria-pressed={pressed}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {children}
-    </button>
+    <Tooltip label={title ?? label} hotkey={hotkey}>
+      <button
+        type="button"
+        className={`kc-tool${pressed ? ' is-on' : ''}`}
+        aria-label={label}
+        aria-pressed={pressed}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        {children}
+      </button>
+    </Tooltip>
   )
 }

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Six more TradingView indicators in the indicator library.** Chandelier Exit, Kaufman's Adaptive Moving Average (KAMA), Linear Regression channel, Price Momentum Oscillator (PMO) and Stochastic Momentum Index (SMI, with its EMA line and ±40 levels) can be found by their TradingView names and added to the chart, with TradingView's input names. Searching for Percentage Volume Oscillator now finds the existing Volume Oscillator, which is the same indicator, and searching for Linear Regression Curve finds LSMA."
+time: 2026-10-27T00:06:37Z

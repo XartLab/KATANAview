@@ -6,7 +6,7 @@
 // - 指向 spec 文件或目录的路径参数（以 `e2e/` 或 `packages/chart/` 开头，可带 `./`，可带 `:行号`）按归属只给对应那一套：
 //   `e2e/…` 属于面板的两组之一（见上）；`packages/chart/…` 属于图表包，并改写成相对 `packages/chart` 的（Playwright 在那个目录里跑）。
 // - 两边的路径都有，各跑各的；没有路径参数，两套都跑，参数原样（CI 的 --shard 靠这条）。
-// - 其余参数（--shard、--grep、--workers、--update-snapshots……）照旧交给要跑的每一套。
+// - 其余参数（--shard、--grep、--workers……）照旧交给要跑的每一套。
 // - 路径只认上面两个前缀的写法；`--grep e2e/x` 这种空格分开的选项值也会被当成路径，要这样写请用 `--grep=e2e/x`。
 import { APP_SPECS, MIXED_SPECS, inAppSpecs } from '../e2e/app-specs.ts'
 

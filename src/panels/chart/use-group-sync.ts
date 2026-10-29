@@ -2,7 +2,7 @@
 import type { ChartApi } from '@katanaview/chart'
 import { useEffect, useEffectEvent } from 'react'
 import { usePanelHost } from '../kit/host'
-import type { PanelContext } from '../kit/types'
+import type { ChartFeatureEnv } from './feature-env'
 import { barContaining, rangeToTimes, timesToRange } from './group-sync'
 import { crosshairOptions } from './shared'
 
@@ -27,7 +27,7 @@ function plotWidth(chart: ChartApi): number {
   return chart.element.clientWidth - (main ? main.left + main.right : 0)
 }
 
-export function useGroupSync(chart: ChartApi | null, ctx: PanelContext) {
+export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
   const host = usePanelHost()
   const id = ctx.instance.id
   const linked = ctx.instance.group !== null

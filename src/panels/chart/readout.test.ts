@@ -96,6 +96,7 @@ const bollinger: StudyReadout = {
   id: 'bollinger',
   pane: 'main',
   missing: null,
+  hud: null,
   values: [
     { key: 'upper', title: '上轨', color: '#3c86d8', text: '110.25' },
     { key: 'basis', title: '中轨', color: '#ffc03a', text: '105.00' },
@@ -106,7 +107,7 @@ const bollinger: StudyReadout = {
 describe('指标读数', () => {
   it('名字照 TradingView：短名加参数；引擎还不能算的用注册表里的名字', () => {
     expect(layerTitle(layer('rsi', { params: { length: 21 } }))).toBe('RSI 21 收盘')
-    expect(layerTitle(layer('absorption'))).toBe('吸收')
+    expect(layerTitle(layer('tape-patterns'))).toBe('逐笔形态')
   })
 
   it('名字和参数能分别关掉（设置 › 状态栏）；都关了是空串；还不能算的指标没有参数，只剩名字', () => {
@@ -114,8 +115,8 @@ describe('指标读数', () => {
     expect(layerTitle(rsi, { name: true, args: false })).toBe('RSI')
     expect(layerTitle(rsi, { name: false, args: true })).toBe('21 收盘')
     expect(layerTitle(rsi, { name: false, args: false })).toBe('')
-    expect(layerTitle(layer('absorption'), { name: true, args: false })).toBe('吸收')
-    expect(layerTitle(layer('absorption'), { name: false, args: true })).toBe('')
+    expect(layerTitle(layer('tape-patterns'), { name: true, args: false })).toBe('逐笔形态')
+    expect(layerTitle(layer('tape-patterns'), { name: false, args: true })).toBe('')
   })
 
   it('一个指标的每条线各有标题、颜色和排好格式的值', () => {
@@ -124,7 +125,7 @@ describe('指标读数', () => {
   })
 
   it('还不能算的写原因；隐藏的不写值；没连接或这一根没有值是「—」', () => {
-    expect(layerValues(layer('absorption'), undefined, true)).toEqual({ kind: 'note', text: '要逐笔成交，下一步做' })
+    expect(layerValues(layer('tape-patterns'), undefined, true)).toEqual({ kind: 'note', text: '要逐笔成交，下一步做' })
     expect(layerValues(layer('bollinger', { hidden: true }), bollinger, true)).toEqual({ kind: 'hidden' })
     expect(layerValues(layer('bollinger'), bollinger, false)).toEqual({ kind: 'empty' })
     expect(layerValues(layer('bollinger'), undefined, true)).toEqual({ kind: 'empty' })

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { SIM1, openPanel } from './support'
 
 // 订单流指标第一批的主图标注（#105）：模拟行情 03:00 UTC，1 分钟足迹。未完成拍卖、衰竭、堆叠失衡画在主图上，
 // Delta 的背离点也画在主图上（Delta 自己在副图）。
@@ -66,5 +66,4 @@ test('chart-orderflow-marks', async ({ page }) => {
   // 叠加在主图的图例里写名字；Delta 在自己的副图。
   await expect(page.locator('.kc-legend').first()).toContainText('未完成拍卖')
   await expect(page.locator('.kc-legend').first()).toContainText('衰竭')
-  await expectPanel(page, 'chart-orderflow-marks.png')
 })

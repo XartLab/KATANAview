@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { CompileResult } from './analysis/script/engine'
 import type { FromScript, ToScript } from './analysis/script/protocol'
+import { reportWorkerErrors } from './logging/worker-errors'
 
 // 指标脚本 Worker 的入口（决策记录 0036）：编译（按源码缓存）、跑一遍、交回每个槽一列。
 // 主线程在 analysis/script/client.ts 里第一次用到脚本时建它，跑超时就整个结束重建。
@@ -12,6 +13,7 @@ type Scope = {
   onmessage: ((event: MessageEvent<ToScript>) => void) | null
 }
 const scope = self as unknown as Scope
+reportWorkerErrors('script')
 
 const engine = import('./analysis/script/engine')
 const compiled = new Map<string, Promise<CompileResult>>()
@@ -30,9 +32,9 @@ scope.onmessage = async ({ data }) => {
   }
   scope.postMessage({ type: 'started', id: data.id })
   try {
-    const outputs = runScript(module.module, data.bars, data.slots, data.inputs)
+    const { outputs, objects } = runScript(module.module, data.bars, data.slots, data.inputs, data.objectKinds)
     scope.postMessage(
-      { type: 'result', id: data.id, outputs },
+      { type: 'result', id: data.id, outputs, objects },
       outputs.map((column) => column.buffer),
     )
   } catch (error) {

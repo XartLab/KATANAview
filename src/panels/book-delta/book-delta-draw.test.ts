@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { displayZone, setDisplayZone } from '../../time/current'
 import { BUCKETS, type DeltaRow } from './book-delta-model'
 import {
   CHART_HEIGHT,
@@ -139,39 +140,48 @@ describe('订单簿 Delta 的画法', () => {
     expect(flashing.paths()).toBe(2)
   })
 
-  it('点开的那一行下面插直方图，后面的行往下推；指针移到哪一格就在柱边写数', () => {
-    const values = [0, 3, -6, ...Array<number>(BUCKETS - 3).fill(0)]
-    const starts = Array.from({ length: BUCKETS }, (_, i) => new Date(2026, 9, 8, 9, 5 * i).getTime())
-    const layout = layoutLadder(rows, 102, 400)
-    expect(layout.chart).toEqual({ y: HEAD_HEIGHT + 2 * ROW_HEIGHT, index: 102 })
-    expect(layout.rows.map((entry) => entry.y)).toEqual([
-      HEAD_HEIGHT,
-      HEAD_HEIGHT + ROW_HEIGHT,
-      HEAD_HEIGHT + 2 * ROW_HEIGHT + CHART_HEIGHT,
-      HEAD_HEIGHT + 3 * ROW_HEIGHT + CHART_HEIGHT,
-    ])
-    const slot = WIDTH / BUCKETS
-    const { g, rects, texts } = recorder()
-    drawBookDelta(g, layout, {
-      ...base,
-      height: 400,
-      selected: 102,
-      chart: { values, starts },
-      hover: { x: slot * 2.5, y: layout.chart!.y + 50 },
-    })
-    const top = layout.chart!.y + 12
-    const zero = (top + layout.chart!.y + CHART_HEIGHT - 26) / 2
-    const up = rects.find((rect) => rect.fill === '#0f0' && rect.x === slot + slot / 4)!
-    const down = rects.find((rect) => rect.fill === '#f00' && rect.x === 2 * slot + slot / 4)!
-    expect(up.y + up.h).toBeCloseTo(zero)
-    expect(down.y).toBeCloseTo(zero)
-    expect(down.h).toBeCloseTo(2 * up.h)
-    const labels = texts.filter((text) => text.font === '10px sans-serif').map((text) => text.text)
-    expect(labels).toHaveLength(BUCKETS)
-    expect(labels.slice(0, 2)).toEqual(['09:00', '09:05'])
-    expect(labels.at(-1)).toBe('现在')
-    expect(texts.some((text) => text.text === '-6.00' && text.align === 'center')).toBe(true)
-    expect(texts.some((text) => text.text === '+3.00')).toBe(false)
+  it.each([
+    ['utc', ['01:00', '01:05']],
+    ['Asia/Shanghai', ['09:00', '09:05']],
+  ] as const)('点开的那一行下面插直方图，后面的行往下推；指针移到哪一格就在柱边写数（%s）', (zone, expected) => {
+    const previousZone = displayZone()
+    try {
+      setDisplayZone(zone)
+      const values = [0, 3, -6, ...Array<number>(BUCKETS - 3).fill(0)]
+      const starts = Array.from({ length: BUCKETS }, (_, i) => Date.UTC(2026, 9, 8, 1, 5 * i))
+      const layout = layoutLadder(rows, 102, 400)
+      expect(layout.chart).toEqual({ y: HEAD_HEIGHT + 2 * ROW_HEIGHT, index: 102 })
+      expect(layout.rows.map((entry) => entry.y)).toEqual([
+        HEAD_HEIGHT,
+        HEAD_HEIGHT + ROW_HEIGHT,
+        HEAD_HEIGHT + 2 * ROW_HEIGHT + CHART_HEIGHT,
+        HEAD_HEIGHT + 3 * ROW_HEIGHT + CHART_HEIGHT,
+      ])
+      const slot = WIDTH / BUCKETS
+      const { g, rects, texts } = recorder()
+      drawBookDelta(g, layout, {
+        ...base,
+        height: 400,
+        selected: 102,
+        chart: { values, starts },
+        hover: { x: slot * 2.5, y: layout.chart!.y + 50 },
+      })
+      const top = layout.chart!.y + 12
+      const zero = (top + layout.chart!.y + CHART_HEIGHT - 26) / 2
+      const up = rects.find((rect) => rect.fill === '#0f0' && rect.x === slot + slot / 4)!
+      const down = rects.find((rect) => rect.fill === '#f00' && rect.x === 2 * slot + slot / 4)!
+      expect(up.y + up.h).toBeCloseTo(zero)
+      expect(down.y).toBeCloseTo(zero)
+      expect(down.h).toBeCloseTo(2 * up.h)
+      const labels = texts.filter((text) => text.font === '10px sans-serif').map((text) => text.text)
+      expect(labels).toHaveLength(BUCKETS)
+      expect(labels.slice(0, 2)).toEqual(expected)
+      expect(labels.at(-1)).toBe('现在')
+      expect(texts.some((text) => text.text === '-6.00' && text.align === 'center')).toBe(true)
+      expect(texts.some((text) => text.text === '+3.00')).toBe(false)
+    } finally {
+      setDisplayZone(previousZone)
+    }
   })
 
   it('指针落在哪：某一行、直方图的某一格，或者都不是', () => {

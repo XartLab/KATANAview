@@ -5,7 +5,7 @@ import { t } from '@lingui/core/macro'
 import { useId, useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
-import { playSound } from '../kit/alert-sound'
+import { playEvent } from '../kit/sound-events'
 import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
 import { MenuEntries } from '../kit/MenuEntries'
 import { PaintSurface } from '../kit/PaintSurface'
@@ -93,8 +93,8 @@ function TapeList({
   const onReport = (report: unknown) => {
     const message = report as TapeStatus | TapeAlertEvent
     if (message.type === 'status') return setStatus(message)
-    // 同一个音高 0.4 秒内只响一次（提示音那边管），一阵密集成交不会连成一片。
-    playSound(`tick-${message.tone}`)
+    // 同一个音高 0.4 秒内只响一次（提示音那边管），一阵密集成交不会连成一片。设置 › 声音里「磁带提醒」关了不响、选了别的音就响那个。
+    playEvent('tape', `tick-${message.tone}`)
   }
   // 右键菜单照 ATAS Smart Tape 的 Freeze、Reset（我们叫清空）、Clone Window、Settings。
   const entries: MenuEntry[] = [

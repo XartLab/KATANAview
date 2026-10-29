@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEFAULT_VISIBILITY } from '../drawings/types'
 import { cacheImage, setImageReader } from '../drawings/kinds/images'
 import { tableCells } from '../drawings/kinds/table'
@@ -46,6 +46,9 @@ const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({
   volume: 1,
 }))
 
+// 主图上叠加的一条「均线」：每一根都是 200（K 线的开高低收在 90–110 之间，价格 200 的位置是 y=300）。
+let overlay: number[] = []
+
 function scope(ctx: CanvasRenderingContext2D): PrimitiveScope {
   return {
     ctx,
@@ -64,6 +67,7 @@ function scope(ctx: CanvasRenderingContext2D): PrimitiveScope {
     priceAt: (y) => 500 - y,
     column: (index) => index * 10,
     format: (value) => value.toFixed(2),
+    overlayValues: () => overlay,
     legend: null,
   }
 }
@@ -313,6 +317,81 @@ describe('按住画', () => {
   })
 })
 
+describe('Shift 点击测量（#687）', () => {
+  // 读数框量字宽要画布；单测里没有 DOM，给一个量不了字的 document（同下面图片那一节）
+  beforeEach(() => vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) }))
+  afterEach(() => vi.unstubAllGlobals())
+
+  const texts = (calls: Call[]) => calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
+
+  it('没拿工具时按住 Shift 单击开始量，再点一下结束：读数画在图上，不存进图形，下一次单击收掉', () => {
+    const { layer, changes, paint, done } = setup()
+    const empty = texts(paint())
+    layer.setModifiers({ shift: true })
+    expect(layer.click({ x: 100, y: 400 })).toBe(true)
+    expect(layer.tool()).toBe('date-and-price-range')
+    layer.setModifiers({ shift: false })
+    layer.click({ x: 300, y: 380 })
+    expect(layer.tool()).toBeNull()
+    expect(done()).toBe(1)
+    // 价格 100 → 120：价差 20.00（+20%），20 根
+    const shown = texts(paint())
+    expect(shown.length).toBeGreaterThan(empty.length)
+    expect(shown.join(' ')).toContain('20.00')
+    expect(layer.drawings()).toEqual([])
+    expect(changes.every((drawings) => drawings.length === 0)).toBe(true)
+    expect(layer.selection()).toEqual([])
+
+    expect(layer.click({ x: 500, y: 200 })).toBe(true)
+    expect(texts(paint())).toEqual(empty)
+  })
+
+  it('不按 Shift 单击空白什么也不开；Esc 也能收掉量好的', () => {
+    const { layer, paint } = setup()
+    expect(layer.click({ x: 100, y: 400 })).toBe(false)
+    expect(layer.tool()).toBeNull()
+    const empty = paint().filter((call) => call.op === 'fillText').length
+    layer.setModifiers({ shift: true })
+    layer.click({ x: 100, y: 400 })
+    layer.setModifiers({ shift: false })
+    layer.click({ x: 300, y: 380 })
+    expect(layer.cancel()).toBe(true)
+    expect(paint().filter((call) => call.op === 'fillText').length).toBe(empty)
+  })
+
+  it('量到一半按 Esc：放下测量，之后单击照常选中图形（#1228 审查）', () => {
+    const { layer, done } = setup()
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 300 })
+    const doneBefore = done()
+    layer.select(null)
+    layer.setModifiers({ shift: true })
+    layer.click({ x: 150, y: 450 })
+    layer.setModifiers({ shift: false })
+    expect(layer.tool()).toBe('date-and-price-range')
+    expect(layer.cancel()).toBe(true)
+    expect(layer.tool()).toBeNull()
+    expect(done()).toBe(doneBefore)
+    layer.click({ x: 200, y: 300 })
+    expect(layer.selection()).toEqual([layer.drawings()[0].id])
+    expect(layer.drawings()).toHaveLength(1)
+  })
+
+  it('Shift 单击在图形上仍是加选，不开测量', () => {
+    const { layer, paint } = setup()
+    layer.setTool('trend-line')
+    layer.click({ x: 100, y: 300 })
+    layer.click({ x: 300, y: 300 })
+    paint()
+    layer.select(null)
+    layer.setModifiers({ shift: true })
+    layer.click({ x: 200, y: 300 })
+    expect(layer.tool()).toBeNull()
+    expect(layer.selection()).toEqual([layer.drawings()[0].id])
+  })
+})
+
 describe('Shift 与 Ctrl', () => {
   const angleOf = (a: { x: number; y: number }, b: { x: number; y: number }) =>
     (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
@@ -411,6 +490,50 @@ describe('磁吸', () => {
     expect(priceNear('off')).toBe(140)
   })
 
+  it('弱磁吸的范围可调：半径 20 时离最高价 30px 不吸、15px 吸；半径 60 时 30px 也吸；强不看半径', () => {
+    // 落点（x=100）的价格 = 500 - y；最高价 110 在 y=390。
+    const priceAt = (y: number, mode: 'weak' | 'strong', radius?: number) => {
+      const { layer } = setup()
+      layer.setMagnet(mode, radius)
+      layer.setTool('horizontal-line')
+      layer.click({ x: 100, y })
+      return layer.drawings()[0].points[0].price
+    }
+    expect(priceAt(360, 'weak', 20)).toBe(140)
+    expect(priceAt(375, 'weak', 20)).toBe(110)
+    expect(priceAt(360, 'weak', 60)).toBe(110)
+    expect(priceAt(360, 'weak')).toBe(110)
+    expect(priceAt(250, 'weak', 60)).toBe(250)
+    expect(priceAt(250, 'strong', 20)).toBe(110)
+    // 不合法的半径回到默认 50。
+    expect(priceAt(360, 'weak', Number.NaN)).toBe(110)
+    expect(priceAt(360, 'weak', -5)).toBe(110)
+  })
+
+  it('吸附到指标：开了才把主图叠加指标的值算进候选；离均线更近就吸均线，离开高低收更近仍吸开高低收；磁吸关着不起作用', () => {
+    overlay = [200]
+    try {
+      // 落点价格 p 在 y = 500 - p；均线在 200（y=300），最高价 110（y=390）。
+      const priceAt = (y: number, mode: 'off' | 'weak' | 'strong', on: boolean) => {
+        const { layer } = setup()
+        layer.setMagnet(mode)
+        layer.setSnapToIndicators(on)
+        layer.setTool('horizontal-line')
+        layer.click({ x: 100, y })
+        return layer.drawings()[0].points[0].price
+      }
+      expect(priceAt(310, 'strong', true)).toBe(200)
+      expect(priceAt(310, 'strong', false)).toBe(110)
+      expect(priceAt(380, 'strong', true)).toBe(110)
+      // 弱磁吸：离均线 10px 在范围内才吸。
+      expect(priceAt(310, 'weak', true)).toBe(200)
+      expect(priceAt(250, 'weak', true)).toBe(250)
+      expect(priceAt(310, 'off', true)).toBe(190)
+    } finally {
+      overlay = []
+    }
+  })
+
   it('Ctrl 反转：关时变强', () => {
     expect(priceAfterClick('off', { ctrl: true })).toBe(110)
     expect(priceAfterClick('strong', { ctrl: true })).toBe(250)
@@ -489,6 +612,56 @@ describe('多选', () => {
     layer.select([low.id, high.id])
     layer.click({ x: 300, y: 200 })
     expect(layer.selection()).toEqual([high.id])
+  })
+
+  it('Ctrl 在空白处拖框：框住的加进选中，不按 Ctrl 空白处没有拖（照旧平移）', () => {
+    const { layer } = twoLines()
+    const [low, high] = layer.drawings()
+    expect(layer.hitTest!(100, 250)).toBeNull()
+    layer.setModifiers({ ctrl: true })
+    // 只框住下面那条（y = 300）。
+    const first = layer.hitTest!(50, 250)
+    expect(first?.cursor).toBe('crosshair')
+    first!.drag!.move(150, 320)
+    first!.drag!.end()
+    expect(layer.selection()).toEqual([low.id])
+    // 再框住两条：加进选中，不重复。
+    const second = layer.hitTest!(50, 180)
+    second!.drag!.move(150, 320)
+    second!.drag!.end()
+    expect(layer.selection()).toEqual([low.id, high.id])
+    // Esc 取消的框不改选中。
+    layer.select(null)
+    const third = layer.hitTest!(50, 180)
+    third!.drag!.move(150, 320)
+    third!.drag!.cancel()
+    expect(layer.selection()).toEqual([])
+  })
+
+  it('原有的选中按开始拖时的算：悬停之后、按下之前清掉的选中不会被框选加回来', () => {
+    const { layer } = twoLines()
+    const [low, high] = layer.drawings()
+    layer.select([high.id])
+    layer.setModifiers({ ctrl: true })
+    const hit = layer.hitTest!(50, 250) // 悬停时就拿到了拖动
+    layer.select(null) // 按下之前 Esc 清掉选中
+    hit!.drag!.move(150, 320)
+    hit!.drag!.end()
+    expect(layer.selection()).toEqual([low.id])
+  })
+
+  it('框选框拖动中画出来，松手就不画了', () => {
+    const env = twoLines()
+    env.layer.setModifiers({ ctrl: true })
+    const hit = env.layer.hitTest!(50, 180)
+    hit!.drag!.move(150, 320)
+    const during = recorder()
+    env.layer.draw!(scope(during.ctx))
+    expect(during.calls.some((c) => c.op === 'strokeRect')).toBe(true)
+    hit!.drag!.end()
+    const after = recorder()
+    env.layer.draw!(scope(after.ctx))
+    expect(after.calls.some((c) => c.op === 'strokeRect')).toBe(false)
   })
 
   it('多选整体拖：每个都跟着挪；Esc 全部放回', () => {

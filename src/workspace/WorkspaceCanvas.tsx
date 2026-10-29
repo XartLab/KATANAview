@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { isHotkey } from '../hotkeys/match'
 import { catalogFor } from '../panels/catalog'
 import { resolveSettings } from '../panels/kit/config'
 import { DockLayout } from '../panels/kit/DockLayout'
@@ -13,6 +14,7 @@ import { isBuilt, MENU_CATALOG, panelName, specFor } from '../panels/registry'
 import { splitterTuning } from '../styles/motion'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import {
+  chartNeighbour,
   drawingSyncOf,
   MAX_PANES,
   MAX_WORKSPACES,
@@ -27,6 +29,8 @@ import type { ConsoleController } from './store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
 export const MAIN_ID = 'kc-main'
+/** 主区比这窄（CSS 像素）时只显示聚焦的格子，上面换成格子标签页。 */
+export const NARROW_WIDTH = 768
 const GAP = splitterTuning.gapPx
 const EMPTY_BOOK = emptyBook()
 const NO_MARKS: readonly string[] = []
@@ -282,7 +286,7 @@ export function WorkspaceCanvas({
   const pointerDrag = useRef<PointerDrag | null>(null)
   const suppressClick = useRef(false)
   const [dropTarget, setDropTarget] = useState<{ paneId: string; side: DockSide } | null>(null)
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768)
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < NARROW_WIDTH)
   const mainRef = useRef<HTMLElement>(null)
   const workspaceCount = useSelector(controller.store, (state) => state.workspace.workspaces.length)
   // 试穿中 Agent 新加或改过的面板（决策记录 0037）：所在的格子带标记。
@@ -293,7 +297,7 @@ export function WorkspaceCanvas({
   useEffect(() => {
     const element = mainRef.current
     if (!element) return
-    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < 768))
+    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < NARROW_WIDTH))
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
@@ -328,7 +332,7 @@ export function WorkspaceCanvas({
     const dock = dropTarget?.paneId === id ? dropTarget.side : null
     const actions: PaneFrameActions = {
       onFocus: () => controller.focusPane(workspace.id, id),
-      onChoose: (kind) => controller.addWidget(workspace.id, id, kind),
+      onChoose: (kind, settings) => controller.addWidget(workspace.id, id, kind, settings),
       onSelectTab: (index) => controller.selectWidgetTab(workspace.id, id, index),
       onCloseTab: (index) => controller.closeWidgetTab(workspace.id, id, index),
       onMaximize: () => controller.maximizePane(workspace.id, id),
@@ -339,7 +343,7 @@ export function WorkspaceCanvas({
       onRename: (name) => {
         if (widget) controller.panelAction(widget.id, { type: 'rename', title: name })
       },
-      onReplace: (kind) => controller.replaceWidget(workspace.id, id, kind),
+      onReplace: (kind, settings) => controller.replaceWidget(workspace.id, id, kind, settings),
       onClone: () => controller.cloneWidget(workspace.id, id),
       onMove: (direction) => controller.movePane(workspace.id, id, direction),
       onOpen: (newWindow) => {
@@ -348,6 +352,9 @@ export function WorkspaceCanvas({
       },
       onCloseOthers: () => controller.closeOtherPanes(workspace.id, id),
       onCloseAll: () => controller.closeAllPanes(workspace.id, id),
+      onVerify: () => {
+        if (widget) controller.verifyAgentWork(widget.id)
+      },
     }
     const frame = {
       widgets: pane.widgets,
@@ -467,10 +474,32 @@ export function WorkspaceCanvas({
     )
   }
 
+  /**
+   * Tab / Shift+Tab 在图之间切当前图（#706，键在快捷键表的 chart.nextChart / chart.previousChart）：只在焦点就在某张图的绘图区上
+   * （不是图里的按钮、输入框）、只看得见多格（没最大化、不是窄屏单格）、而且那个方向还有图时才拦，切过去的那格成焦点窗格（角标跟着走），
+   * 焦点落到它的绘图区。其余情况一律不拦，Tab 照常走浏览器的焦点顺序，键盘不会被困在图里（WCAG 2.1.2）。
+   */
+  const onChartTab = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.defaultPrevented || visiblePaneId !== null) return
+    const direction = isHotkey(event, 'chart.nextChart')
+      ? 'next'
+      : isHotkey(event, 'chart.previousChart')
+        ? 'previous'
+        : null
+    const plot = event.target as HTMLElement
+    if (direction === null || !plot.classList.contains('kc-chart-plot')) return
+    const paneId = plot.closest<HTMLElement>('[data-pane-id]')?.dataset.paneId
+    const target = paneId ? chartNeighbour(layout, paneId, direction) : null
+    if (target === null) return
+    event.preventDefault()
+    controller.focusPane(workspace.id, target)
+    mainRef.current?.querySelector<HTMLElement>(`[data-pane-id="${target}"] .kc-chart-plot`)?.focus()
+  }
+
   const paneLabel = (pane: WorkspacePane) =>
     pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : '空白区域'
   return (
-    <main ref={mainRef} id={MAIN_ID} tabIndex={-1} className="kc-main">
+    <main ref={mainRef} id={MAIN_ID} tabIndex={-1} className="kc-main" onKeyDown={onChartTab}>
       {narrow && layout.panes.length > 1 && (
         <nav className="kc-mobile-pane-tabs" aria-label="工作区区域">
           {layout.panes.map((pane) => (

@@ -1,14 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetField } from '@katanaview/market/wire'
-import { formatTime } from '../time/format'
+import { formatHourMinute, formatTime } from '../time/format'
 
 // 分析组件里数字的写法。比例一律是小数（平台函数的约定），按「百分比」显示时才乘 100。
 // 没有值（还没到、算不出来）写「—」，不写 0；取不到（#442）照原样写原因。
 
-export const VALUE_FORMATS = ['price', 'percent', 'number', 'compact', 'auto', 'time'] as const
+export const VALUE_FORMATS = ['price', 'percent', 'number', 'compact', 'auto', 'time', 'clock'] as const
 export type ValueFormat = (typeof VALUE_FORMATS)[number]
 
-export type Formatted = { text: string; tone?: 'up' | 'down'; unavailable?: boolean }
+export type Formatted = { text: string; tone?: 'up' | 'down'; unavailable?: boolean; stale?: Stale }
+
+/**
+ * 停住的值（决策记录 0037）：数据集这一次取不到，但之前取到过——函数把最后一次的结果留着，带上最后一次好的时刻 at 和这次取不到的原因。
+ * 表格在表上面写「停在 14:32 · 原因」，读数只在这一个读数上写；没停住的照常。
+ */
+export type Stale = { at: number; reason: string }
+/** field 从停住的表里取出的值：值还是最后一次的，另带停住的说明。 */
+export type StaleValue = { stale: Stale; value: unknown }
+/** 取表函数的结果（query）带着的停住说明；没有或形状不对是 null。 */
+export const staleOf = (table: unknown): Stale | null => {
+  const stale = (table as { stale?: Partial<Stale> } | null | undefined)?.stale
+  return stale && typeof stale.at === 'number' && typeof stale.reason === 'string' ? (stale as Stale) : null
+}
+export const isStaleValue = (value: unknown): value is StaleValue =>
+  typeof value === 'object' && value !== null && 'stale' in value && 'value' in value
 
 /**
  * 取不到的值（#442）：平台函数把原因放进值里（例如上游超时、非交易日、没有连接），读数与表格照原样显示原因，不写「—」。
@@ -45,16 +60,19 @@ function compact(value: number): string {
 
 /**
  * tone：百分比默认按正负上色（涨绿跌红）；signed 让别的格式也带正负号与颜色。
- * auto 照大小挑：一百万以上紧凑写（1.2M），以下按价格写；time 是毫秒时间戳，按显示时区写成时分秒。
+ * auto 照大小挑：一百万以上紧凑写（1.2M），以下按价格写；time 是毫秒时间戳，按显示时区写成时分秒，clock 只写时分。
  */
 export function formatValue(
   value: unknown,
   format: ValueFormat = 'number',
   { digits, signed: withSign }: { digits?: number; signed?: boolean } = {},
 ): Formatted {
+  if (isStaleValue(value))
+    return { ...formatValue(value.value, format, { digits, signed: withSign }), stale: value.stale }
   if (isUnavailable(value)) return { text: value.unavailable, unavailable: true }
   if (typeof value !== 'number' || !Number.isFinite(value)) return { text: DASH }
   if (format === 'time') return { text: formatTime(value) }
+  if (format === 'clock') return { text: formatHourMinute(value) }
   const kind = format === 'auto' ? (Math.abs(value) >= 1e6 ? 'compact' : 'price') : format
   const sign = withSign ?? kind === 'percent'
   const size = Math.abs(value)
@@ -73,6 +91,7 @@ export function formatValue(
 /** 当文字写：字符串原样，数与布尔转成字，对象写成 JSON（不出现 [object Object]），没有值是空串。 */
 export function plainText(value: unknown): string {
   if (value === undefined || value === null) return ''
+  if (isStaleValue(value)) return plainText(value.value)
   if (isUnavailable(value)) return value.unavailable
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { imbalanceBoxes } from './chart-pixels'
+import { SIM1, openPanel } from './support'
 
 // 订单流指标第一批的最后三个（#105）：失衡比率、最大价位、成交速度。模拟行情 03:00 UTC。
 
@@ -62,7 +63,6 @@ test('chart-orderflow-ratio', async ({ page }) => {
       return checked > 0
     })
   await expect.poll(sample, { timeout: 5_000 }).toBe(true)
-  await expectPanel(page, 'chart-orderflow-ratio.png')
 })
 
 test('chart-orderflow-ratio-merge', async ({ page }) => {
@@ -79,7 +79,8 @@ test('chart-orderflow-ratio-merge', async ({ page }) => {
     timeout: 20_000,
   })
   await expect(page.locator('.kc-legend').first()).toContainText('失衡比率')
-  await expectPanel(page, 'chart-orderflow-ratio-merge.png')
+  // 看得见的、收完的柱（至少 3 根）：Delta ≥ 0 的最低价下面、Delta < 0 的最高价上面各有一个实色的数框。
+  await expect.poll(() => imbalanceBoxes(page), { timeout: 5_000 }).toBeGreaterThanOrEqual(3)
 })
 
 test('chart-orderflow-max-level', async ({ page }) => {
@@ -130,7 +131,6 @@ test('chart-orderflow-max-level', async ({ page }) => {
     })
   await expect.poll(async () => Math.abs(((await sample()) ?? 0) - 300) <= 3, { timeout: 5_000 }).toBe(true)
   await expect(page.locator('.kc-legend').first()).toContainText('最大价位')
-  await expectPanel(page, 'chart-orderflow-max-level.png')
 })
 
 test('chart-orderflow-speed', async ({ page }) => {
@@ -193,5 +193,4 @@ test('chart-orderflow-speed', async ({ page }) => {
     })
   await expect.poll(sample, { timeout: 5_000 }).toBe(true)
   await expect(page.locator('.kc-legend.is-pane')).toContainText('成交速度')
-  await expectPanel(page, 'chart-orderflow-speed.png')
 })

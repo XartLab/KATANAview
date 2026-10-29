@@ -19,9 +19,20 @@ export type ChatBlock =
     }
   | { kind: 'data'; json: string }
 
+/** 一轮的运行时间线要用的原料（#1068）：这一轮的消息（前面带上它前一条，model span 从那一条的时间算起）与几个标记。 */
+export type ChatTrace = {
+  messages: AliceMessage[]
+  /** 最后一条 assistant 消息还在写。 */
+  streaming: boolean
+  /** 这一轮还没结束：Agent 在忙，而且这是最后一轮。 */
+  running: boolean
+  /** Pi 会话：时间戳语义待核对，推 span 时走保守做法。 */
+  pi: boolean
+}
+
 export type ChatItem =
   | { kind: 'user'; key: string; text: string }
-  | { kind: 'assistant'; key: string; blocks: ChatBlock[]; streaming: boolean }
+  | { kind: 'assistant'; key: string; blocks: ChatBlock[]; streaming: boolean; trace: ChatTrace }
   | { kind: 'notice'; key: string; text: string }
   | { kind: 'unknown'; key: string; json: string }
 
@@ -71,7 +82,18 @@ function blocksOf(content: readonly AliceContentPart[]): ChatBlock[] {
   })
 }
 
-export function chatItems(messages: readonly AliceMessage[], streaming: AliceMessage | null): ChatItem[] {
+export type ChatItemsOptions = {
+  /** Agent 在忙（快照的 phase）：最后一轮才算没结束。 */
+  busy?: boolean
+  /** 快照里的 agent 名；'pi' 走时间戳的保守做法。 */
+  agent?: string
+}
+
+export function chatItems(
+  messages: readonly AliceMessage[],
+  streaming: AliceMessage | null,
+  { busy = false, agent }: ChatItemsOptions = {},
+): ChatItem[] {
   const items: ChatItem[] = []
   let turn: Extract<ChatItem, { kind: 'assistant' }> | null = null
   const all = streaming ? [...messages, streaming] : messages
@@ -80,12 +102,23 @@ export function chatItems(messages: readonly AliceMessage[], streaming: AliceMes
     const live = streaming !== null && index === all.length - 1
     if (message.role === 'assistant' || message.role === 'toolResult') {
       if (!turn) {
-        turn = { kind: 'assistant', key, blocks: [], streaming: false }
+        const lead = index > 0 ? [all[index - 1]] : []
+        turn = {
+          kind: 'assistant',
+          key,
+          blocks: [],
+          streaming: false,
+          trace: { messages: lead, streaming: false, running: false, pi: agent === 'pi' },
+        }
         items.push(turn)
       }
+      turn.trace.messages.push(message)
       if (message.role === 'assistant') {
         turn.blocks.push(...blocksOf(message.content))
-        if (live) turn.streaming = true
+        if (live) {
+          turn.streaming = true
+          turn.trace.streaming = true
+        }
         return
       }
       const call = turn.blocks.find(
@@ -112,5 +145,7 @@ export function chatItems(messages: readonly AliceMessage[], streaming: AliceMes
     else if (message.role === 'notice') items.push({ kind: 'notice', key, text: message.text })
     else items.push({ kind: 'unknown', key, json: json(message.value) })
   })
+  const last = items.at(-1)
+  if (busy && last?.kind === 'assistant') last.trace.running = true
   return items
 }

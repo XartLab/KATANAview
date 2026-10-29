@@ -57,6 +57,7 @@ function scope(): { scope: PrimitiveScope; calls: { op: string; args: unknown[] 
       priceAt: () => 0,
       column: () => 200,
       format: String,
+      overlayValues: () => [],
       legend: null,
     },
   }
