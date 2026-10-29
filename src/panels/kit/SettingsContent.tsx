@@ -270,19 +270,18 @@ function PrefToggle({ pref, label }: { pref: 'oneTap'; label: string }) {
   return <Toggle checked={on} onChange={(next) => host.setOneTap(next)} label={label} />
 }
 
-/** 字段有显示条件（FieldBase.requires）时看当前品种满不满足；品种目录没到、认不得品种都当不满足。 */
-function useFieldAvailable(ctx: PanelContext, field: FieldSpec): boolean {
-  const resolved = useResolvedSymbol(field.requires ? ctx.instance.symbol : null)
+/** 字段有显示条件（FieldBase.requires）时才查品种：品种目录没到、认不得品种都当不满足。没条件的字段不挂这个钩子（不碰品种目录）。 */
+function ConditionalFieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
+  const resolved = useResolvedSymbol(props.ctx.instance.symbol)
   // 规则随日期变（新股前几天不设涨跌幅、风险警示换幅度）：打开设置时取一次就够。
   const [openedAt] = useState(() => Date.now())
-  if (!field.requires) return true
-  if (resolved.state !== 'ready') return false
+  if (resolved.state !== 'ready') return null
   const rules = rulesFor(resolved.instrument, openedAt)
-  return rules !== null && rules.priceLimitPercent !== null
+  return rules !== null && rules.priceLimitPercent !== null ? <FieldRowBody {...props} /> : null
 }
 
 function FieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
-  return useFieldAvailable(props.ctx, props.field) ? <FieldRowBody {...props} /> : null
+  return props.field.requires ? <ConditionalFieldRow {...props} /> : <FieldRowBody {...props} />
 }
 
 function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
