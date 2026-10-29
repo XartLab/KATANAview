@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { toThreadMessage } from './chat-messages'
 
+const TRACE = { messages: [], streaming: true, running: true, pi: false }
+
 describe('对话条目转成 assistant-ui 的消息', () => {
   it('Agent 的一轮：思考、工具调用（带结果与摘要）、数据、话；正在写的标 running', () => {
     expect(
@@ -9,6 +11,7 @@ describe('对话条目转成 assistant-ui 的消息', () => {
         kind: 'assistant',
         key: 'm1',
         streaming: true,
+        trace: TRACE,
         blocks: [
           { kind: 'thinking', text: '想' },
           { kind: 'tool', id: 't1', name: 'katana.x', summary: 'A', input: '{}', result: '好', failed: false },
@@ -21,6 +24,8 @@ describe('对话条目转成 assistant-ui 的消息', () => {
       id: 'm1',
       role: 'assistant',
       status: { type: 'running' },
+      // 这一轮的时间线原料原样带过去，ChatTurn 从 metadata.custom 读。
+      metadata: { custom: { trace: TRACE } },
       content: [
         { type: 'reasoning', text: '想' },
         {

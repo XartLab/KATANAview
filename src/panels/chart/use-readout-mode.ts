@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState, type RefObject } from 'react'
+import { useState } from 'react'
 import { readoutBar, readoutEntered, readoutExited } from './chart-summary'
 import type { LegendValues } from './LiveChart'
 import { liveCharts } from './live-charts'
@@ -7,7 +7,7 @@ import { indexAtOrBefore, readoutStart, readoutStep, type ReadoutMove } from './
 
 // 图表的键盘读数模式（#474）。模式只是这张图的瞬时状态，不进面板配置、不存档。
 // 十字线走图表包的 setCrosshair（宿主摆的十字线，图例和数据窗口照常跟着读那一根），读出的数从图例读数（LegendValues）来：
-// setCrosshair 同步发十字线事件，ChartBody 的 onLegend 把读数写进 seen，这里直接拿，不另算一套。
+// setCrosshair 同步发十字线事件，图例读数 store 把读数同步记进 seen，这里直接拿，不另算一套。
 // 读出文字只在用户按键后写一次，行情推送不碰它。
 
 export type ReadoutMode = {
@@ -21,12 +21,12 @@ export type ReadoutMode = {
   exit: (announce?: boolean) => void
 }
 
-/** seen：ChartBody 的 onLegend 写进去的最新图例读数。 */
+/** seen：读图例读数 store 里最近一次推进来的读数（legend-store.ts 的 seen，同步）。 */
 export function useReadoutMode(
   id: string,
   symbol: string | null,
   live: boolean,
-  seen: RefObject<LegendValues | null>,
+  seen: () => LegendValues | null,
 ): ReadoutMode {
   /** time：十字线所在那一根的开盘时间（柱补历史时序号会变，按时间记）。 */
   const [mode, setMode] = useState<{ symbol: string | null; time: number } | null>(null)
@@ -64,7 +64,7 @@ export function useReadoutMode(
     chart.setCrosshair({ time: bar.time, price: bar.close })
     setMode({ symbol, time: bar.time })
     if (entering) return setText(readoutEntered())
-    const values = seen.current
+    const values = seen()
     // setCrosshair 同步发事件，读数就是这一根的；对不上（极端：事件没发）就不写，不拿旧的冒充。
     if (!values || values.bar.time !== bar.time) return
     const edge = !step.blocked ? null : step.index === 0 ? 'first' : step.index === bars.length - 1 ? 'last' : null

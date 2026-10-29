@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { SoundSettings } from '../panels/kit/alert-sound'
+import type { SoundEventPrefs } from '../panels/kit/sound-events'
 import type { StoragePort } from './model'
 import { followSoundSettings } from './follow-sound'
 import { createConsoleController } from './store'
@@ -33,5 +34,19 @@ describe('提示音跟着个人偏好走', () => {
     stop()
     controller.setSound({ muted: false })
     expect(applied).toHaveLength(3)
+  })
+
+  it('逐事件的开关与选音也跟着走（#744）：先套一次，改了再套，总音量变了不重复套事件', () => {
+    const controller = createConsoleController(memory())
+    const applied: SoundEventPrefs[] = []
+    const stop = followSoundSettings(
+      controller,
+      () => {},
+      (events) => applied.push(events),
+    )
+    controller.setSoundEvent('sourceDown', { on: false })
+    controller.setSound({ volume: 30 })
+    expect(applied.map((events) => events.sourceDown.on)).toEqual([true, false])
+    stop()
   })
 })

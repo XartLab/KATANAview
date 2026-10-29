@@ -62,6 +62,14 @@ export function resolveSymbol(
   return { state: 'loading', symbol }
 }
 
+/** 面板当前品种的数据源（只认连接，不取品种目录）；没选品种、没连上是 null。看数据源声明了什么能力（如复权）用它。 */
+export function usePanelSource(symbol: string | null, panelId?: string): DataSource | null {
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  useServiceSources()
+  return symbol ? sourceFor(symbol, connections, panelId) : null
+}
+
 /**
  * 面板当前品种的数据源与品种信息；连上了、目录没到时自动去取。
  * panelId：图表传自己的 id，单图回放时才只有发起的那张图换成回放的数据源；别的面板不传，只在全部图表的回放里跟着走。

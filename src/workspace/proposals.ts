@@ -31,6 +31,8 @@ export type PendingItem = {
   detail: unknown
   /** Agent 写的理由。 */
   note: string
+  /** Agent 读过的外部内容（数据集编号，#713）：有就是因为它才进待确认的，卡片上写出原因。 */
+  external?: string[]
   submittedAt: number
   state: 'pending' | 'accepted' | 'rejected'
   /** 接受后的结果，或拒绝的原因。 */
@@ -47,6 +49,7 @@ type Proposal = {
   summary: string
   detail: unknown
   note: string
+  external?: string[]
   submittedAt: number
   state: PendingItem['state']
   outcome: string
@@ -62,6 +65,8 @@ export type ProposalInput = {
   summary: string
   detail: unknown
   note?: string
+  /** Agent 读过的外部内容（#713）。 */
+  external?: string[]
   /** 人接受时执行：返回执行的结果。 */
   run: () => ActionResult
 }
@@ -92,6 +97,7 @@ export function createProposals(options: { now?: () => number; newId?: () => str
       summary: input.summary,
       detail: structuredClone(input.detail),
       note: input.note ?? '',
+      ...(input.external?.length ? { external: [...input.external] } : {}),
       submittedAt: now(),
       state: 'pending',
       outcome: '',
@@ -199,6 +205,7 @@ export function collectPending(
       summary: item.summary,
       detail: item.detail,
       note: item.note,
+      ...(item.external ? { external: item.external } : {}),
       submittedAt: item.submittedAt,
       state: item.state,
       outcome: item.outcome,

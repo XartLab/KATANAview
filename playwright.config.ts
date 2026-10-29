@@ -46,6 +46,7 @@ const serviceServer = {
     // 共用服务不连外网的币安（#325）：币安的用例自己起服务、指向本机的假币安。
     KATANA_BINANCE: 'off',
     KATANA_ASHARE: 'off',
+    KATANA_MACRO: 'off',
   },
 }
 // 整个应用的开发服务器（根目录的 vite 配置）：只给要走完整界面的用例用（训练场入口，e2e/training.spec.ts）。
@@ -62,17 +63,20 @@ const servers =
       ? [serviceServer, appServer]
       : [panelServer, serviceServer, appServer]
 
-// 本机服务的测试没有截图、不分缩放，而且各自起服务进程（local-service 共用一个交接文件）：只在 dpr-1 里跑一遍。
+// 本机服务的测试不分缩放，而且各自起服务进程（local-service 共用一个交接文件）：只在 dpr-1 里跑一遍。
 const dpr1Only = [
   '**/local-service.spec.ts',
   '**/service-feed.spec.ts',
   '**/okx-account.spec.ts',
+  '**/run-center.spec.ts',
   '**/binance.spec.ts',
   '**/directory-partial-failure.spec.ts',
   '**/ashare.spec.ts',
+  '**/economic-calendar.spec.ts',
   '**/training.spec.ts',
   '**/multi-window.spec.ts',
   '**/a11y-regression.spec.ts',
+  '**/quick-search.spec.ts',
   '**/journeys/**',
 ]
 const appGlobs = toGlobs(APP_SPECS.filter((entry) => !MIXED_SPECS.includes(entry)))
@@ -81,7 +85,7 @@ const harnessTitle = new RegExp(HARNESS_DESCRIBE)
 
 // 1 倍与用户屏幕的 1.75 倍：非整数缩放下画布对不齐像素会发糊，是踩过的坑。
 // 面板组：不含整个应用组的 spec，加上混合 spec 里「面板测试台」describe 的用例（另开 harness 项目）；
-// 整个应用组：名单里的 spec，混合 spec 里同一个 describe 用 grepInvert 跳过（app-mixed 项目）。这些项目没有截图，项目名不进基线路径。
+// 整个应用组：名单里的 spec，混合 spec 里同一个 describe 用 grepInvert 跳过（app-mixed 项目）。。
 const projects = [1, 1.75].flatMap((dpr): NonNullable<PlaywrightTestConfig['projects']> => {
   const use = { deviceScaleFactor: dpr }
   const ignore = dpr === 1 ? [] : dpr1Only
@@ -101,21 +105,18 @@ const projects = [1, 1.75].flatMap((dpr): NonNullable<PlaywrightTestConfig['proj
   return [{ name, use, testIgnore: ignore }]
 })
 
-// 面板的浏览器测试（e2e/）：面板主体挂在测试台里（e2e/harness/panel.tsx），模拟行情的时间用 page.clock 固定，截图对比。
-// 图表包自己的浏览器测试在 packages/chart（它要能单独成仓库）。基线跟图表包一样在 Playwright 官方镜像里生成与比对：
-// 字体光栅化随系统库变；时区固定 UTC，时间列才不随机器变。
+// 面板的浏览器测试（e2e/）：面板主体挂在测试台里（e2e/harness/panel.tsx），模拟行情的时间用 page.clock 固定，读画布像素断言（不比截图）。
+// 图表包自己的浏览器测试在 packages/chart（它要能单独成仓库）。时区固定 UTC，时间列才不随机器变。
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  // CI 上另加 GitHub 报告器（失败直接变成注释，不用下载日志也能看到哪张图差了多少）和 blob 报告：
+  // CI 上另加 GitHub 报告器（失败直接变成注释，不用下载日志也能看到哪条断言挂了）和 blob 报告：
   // 每个分片写一个 blob，汇总任务用 `playwright merge-reports` 合成一份 HTML 报告（做法见 docs/contributing/ci-runner.md）。
-  // blob 里比对不过的图这类附件只在失败时才有（trace、视频、截图都没开）；成功的一片两套加起来约 0.4 MB（#383 实测），自托管 runner 出境很慢，上传要小。
+  // blob 里的附件只在失败时才有（trace、视频、截图都没开）；成功的一片两套加起来约 0.4 MB（#383 实测），自托管 runner 出境很慢，上传要小。
   reporter: process.env.CI ? [['list'], ['github'], ['blob']] : [['list']],
   // CI 上并行数写死：Playwright 默认按核数取一半，同一份套件在不同核数的机器上负载不一样，偶发的画面不稳（等不到画完就读像素）
   // 也就跟着机器变。取 8：#383 调研里 8 个 worker 的机器跑得不比 16 个 worker 的慢（不同机器的旁证，没做同机对照）。本地不设，按核数。
   workers: process.env.CI ? 8 : undefined,
-  snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: 'disabled' } },
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     viewport: { width: 680, height: 360 },

@@ -241,8 +241,9 @@ export class Fader<T> {
     return out
   }
 
+  /** 有没有在淡的：一出现就到位的（instant）从头到尾是满的，不算，免得它白白续上一段时间的逐帧重画。 */
   active(now: number) {
-    for (const item of this.items.values()) if (now - item.start < this.duration) return true
+    for (const item of this.items.values()) if (item.from !== item.to && now - item.start < this.duration) return true
     return false
   }
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { hotkeyKeys, hotkeyText } from '../../hotkeys/match'
+import { hotkeyKeys } from '../../hotkeys/match'
 import {
   CalendarDays,
   Camera,
@@ -28,6 +28,7 @@ import { ToolButton } from '../kit/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { Segmented } from '../../ui/Segmented'
+import { Tooltip } from '../../ui/Tooltip'
 import { ChartBody } from './ChartBody'
 import { canvasFields, gridFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
@@ -36,6 +37,7 @@ import { goToDateEntry, NO_DATA } from './context-menu'
 import { ALL_DRAWING_TOOLS } from './drawings'
 import { DrawingSettingsDialog } from './DrawingSettingsDialog'
 import { GoToDateDialog } from './GoToDateDialog'
+import { SymbolInfoDialog } from './SymbolInfoDialog'
 import { IndicatorDialog } from './IndicatorDialog'
 import { indicatorDef } from './indicators'
 import { ObjectTreeDialog } from './ObjectTreeDialog'
@@ -98,6 +100,7 @@ import { barStyleFields, lastPriceFields, lineChartFields, prevCloseFields } fro
 import { statusLineFields } from './status-line'
 import { timeAxisFields } from './time-axis'
 import { layerColor, layerDef, layerInputs } from './studies'
+import { adjustBlocked } from './adjust-mode'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './compare'
 import { PRICE_SIDES, scaleEntries } from './price-scale'
 
@@ -108,6 +111,12 @@ import { PRICE_SIDES, scaleEntries } from './price-scale'
 /** 图上有几个指标（比较的品种不算）。 */
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
 
+/** 复权的三种（#460，值同图表包的 Adjust）。 */
+const ADJUST_OPTIONS = [
+  ['none', '不复权'],
+  ['forward', '前复权'],
+  ['backward', '后复权'],
+] as const
 /** 截图菜单（照 TradingView 顶栏相机按钮的菜单：Download image、Copy image）：下载 PNG，或把同一张图复制进剪贴板。 */
 const screenshotEntries = (ctx: PanelContext): MenuEntry[] => [
   {
@@ -221,6 +230,17 @@ const fields: FieldSpec[] = [
     default: '1',
     options: PRICE_MERGE,
     tip: '照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上',
+  },
+  {
+    key: 'adjust',
+    label: '复权',
+    hint: '前复权：最新价不变；后复权：最早的价不变',
+    tab: 'source',
+    type: 'enum',
+    default: 'none',
+    options: ADJUST_OPTIONS,
+    needs: 'adjust',
+    tip: '照 TradingView 底栏的「调整股息」（ADJ）：除权除息前的价按比例调，跟之后的接得上；由数据源按复权因子算好，只对时间柱有效。数据源不支持复权时不出这一项',
   },
   {
     key: 'favoriteTimeframes',
@@ -782,7 +802,7 @@ const fields: FieldSpec[] = [
     type: 'enum',
     default: 'auto',
     options: [['auto', '自动']],
-    accounts: true,
+    accounts: 'position-lines',
     accepts: (value) => value.length > 0 && value.length <= 80,
     tip: '同一个品种有好几个账户持仓时，图上画哪个账户的持仓线。自动：回放交易中画回放账户，平时画有这个品种持仓的第一个账户。',
   },
@@ -809,6 +829,17 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: '成交箭头旁写「数量 @ 价」（照 TradingView 的 Trading → Execution labels）。关了「成交标记」时没有箭头，也就没有标签。',
+  },
+  {
+    key: 'tradesAccount',
+    label: '成交与委托账户',
+    tab: 'trading',
+    type: 'enum',
+    default: 'all',
+    options: [['all', '全部账户']],
+    accounts: 'unarchived',
+    accepts: (value) => value.length > 0 && value.length <= 80,
+    tip: '平时图上画哪些账户的成交箭头和挂单（挂单只读，不能拖、不能撤）：全部账户，或只看一个。回放交易中只画回放账户的，不看这一项。',
   },
   {
     key: 'positionPnl',
@@ -842,7 +873,30 @@ const fields: FieldSpec[] = [
       ['weak', '弱'],
       ['strong', '强'],
     ],
-    tip: '十字线的横线吸到指着那根柱的开高低收（弱：10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时有效；绘图的点还不能吸',
+    tip: '十字线的横线吸到指着那根柱的开高低收（弱：十字线 10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时十字线才吸；画图的落点和拖锚点也吸（弱的范围见「磁吸范围」）',
+  },
+  {
+    key: 'magnetRadius',
+    label: '磁吸范围',
+    hint: '只影响画图落点的吸附，十字线不变',
+    tab: 'drawing',
+    type: 'number',
+    default: 50,
+    min: 10,
+    max: 100,
+    unit: 'px',
+    disabledWhen: (settings) => settings.magnet !== 'weak',
+    tip: '弱磁吸的吸附范围（屏幕像素）：画图时落点和拖锚点离最近的开高低收不到这个距离才吸。只影响画图时的落点吸附，十字线不变（它的弱吸附固定 10px）。磁吸选「关」或「强」时不起作用',
+  },
+  {
+    key: 'snapToIndicators',
+    label: '吸附到指标',
+    hint: '画图落点也吸到主图上的均线、布林带等；十字线不变',
+    tab: 'drawing',
+    type: 'bool',
+    default: false,
+    disabledWhen: (settings) => settings.magnet !== 'weak' && settings.magnet !== 'strong',
+    tip: '磁吸开着时，画图的落点和拖锚点除了吸开高低收，也吸主图上叠加的指标（均线、布林带上中下轨、VWAP 等）在那根 K 线的值，取离指针最近的一个（弱磁吸仍受「磁吸范围」限制）。副图里的指标不算。只影响画图时的落点，十字线不变。磁吸选「关」时不起作用',
   },
   { key: 'keepDrawing', label: '保持绘图模式', tab: 'drawing', type: 'bool', default: false },
   { key: 'lockDrawings', label: '锁定全部绘图', tab: 'drawing', type: 'bool', default: false },
@@ -1060,14 +1114,11 @@ const tools: ToolSpec[] = [
     cluster: 'analyze',
     fold: 2,
     render: (ctx) => (
-      <button
-        type="button"
-        className="kc-tool kc-tool-text"
-        title="指标（/）"
-        onClick={() => ctx.openPanelDialog('indicators')}
-      >
-        指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
-      </button>
+      <Tooltip label="指标" hotkey="chart.indicators">
+        <button type="button" className="kc-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
+          指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
+        </button>
+      </Tooltip>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -1148,7 +1199,7 @@ const tools: ToolSpec[] = [
       <>
         <ToolButton
           label="撤销"
-          title={`撤销 ${hotkeyText('chart.undo')}`}
+          hotkey="chart.undo"
           disabled={!ctx.history.undo}
           onClick={() => ctx.dispatch({ type: 'undo' })}
         >
@@ -1156,7 +1207,7 @@ const tools: ToolSpec[] = [
         </ToolButton>
         <ToolButton
           label="重做"
-          title={`重做 ${hotkeyText('chart.redo')}`}
+          hotkey="chart.redo"
           disabled={!ctx.history.redo}
           onClick={() => ctx.dispatch({ type: 'redo' })}
         >
@@ -1210,11 +1261,7 @@ const tools: ToolSpec[] = [
     cluster: 'view',
     fold: 5,
     render: (ctx) => (
-      <ToolButton
-        label="对象树"
-        title={`对象树（${hotkeyText('chart.objects')}）`}
-        onClick={() => ctx.openPanelDialog('objects')}
-      >
+      <ToolButton label="对象树" hotkey="chart.objects" onClick={() => ctx.openPanelDialog('objects')}>
         <ListTree />
       </ToolButton>
     ),
@@ -1374,7 +1421,8 @@ const tools: ToolSpec[] = [
     render: (ctx) => (
       <ToolButton
         label="转到日期"
-        title={ctx.instance.symbol ? `转到日期 ${hotkeyText('chart.goToDate')}` : `转到日期（${NO_DATA}）`}
+        title={ctx.instance.symbol ? undefined : `转到日期（${NO_DATA}）`}
+        hotkey="chart.goToDate"
         disabled={ctx.instance.symbol === null}
         onClick={() => ctx.openPanelDialog('goToDate')}
       >
@@ -1390,7 +1438,7 @@ const tools: ToolSpec[] = [
     cluster: 'settings',
     fold: 2,
     render: (ctx) => (
-      <ToolButton label="设置" title="设置（?）" onClick={() => ctx.toggleSettings()}>
+      <ToolButton label="设置" hotkey="chart.settings" onClick={() => ctx.toggleSettings()}>
         <Settings />
       </ToolButton>
     ),
@@ -1432,7 +1480,9 @@ export const chartSpec: PanelSpec = {
       : (indicatorDef(layer.ref)?.name ?? layerDef(layer)?.title ?? layer.ref),
   layerColor,
   indicatorLayers: (ref) => ref !== COMPARE_REF,
+  drawingTools: (id) => ALL_DRAWING_TOOLS.some((tool) => tool.id === id),
   layerInputs: (layer) => (layer.ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(layer)),
+  fieldBlocked: (key, ctx) => (key === 'adjust' ? adjustBlocked(ctx.settings, ctx.instance.config.layers) : null),
   // 颜色按这是第几个比较品种从系列色里取，取 CSS 里的值存下（设置里看到的就是图上的）。
   compare: (symbol, scale, config) => {
     const color = getComputedStyle(document.documentElement)
@@ -1448,6 +1498,7 @@ export const chartSpec: PanelSpec = {
     objects: ObjectTreeDialog,
     drawingSettings: DrawingSettingsDialog,
     goToDate: GoToDateDialog,
+    symbolInfo: SymbolInfoDialog,
     replayDate: ReplayDateDialog,
     replayTemplates: ReplayTemplatesDialog,
     symbolNote: SymbolNoteDialog,

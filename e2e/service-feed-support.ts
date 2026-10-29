@@ -43,6 +43,7 @@ export async function startService(extraEnv: Record<string, string> = {}): Promi
         // 币安不连外网：默认不装配（#325）；要测币安的用例自己给指向本机假交易所的配置。
         KATANA_BINANCE: 'off',
         KATANA_ASHARE: 'off',
+        KATANA_MACRO: 'off',
         ...extraEnv,
       },
       stdio: ['ignore', 'pipe', 'pipe'],

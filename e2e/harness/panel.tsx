@@ -91,24 +91,28 @@ import type {
   ShellDialog,
   SyncFlag,
 } from '../../src/panels/kit/types'
-import { decodeAlertPrefs } from '../../src/panels/kit/alert-prefs'
+import { decodeAlertPrefs, type AlertPrefs } from '../../src/panels/kit/alert-prefs'
 import { DEFAULT_SOUND } from '../../src/panels/kit/alert-sound'
+import { DEFAULT_SOUND_EVENTS } from '../../src/panels/kit/sound-events'
 import { applyAppearance, DEFAULT_APPEARANCE, decodeAppearance, type Appearance } from '../../src/styles/appearance'
 import { setDisplayZone } from '../../src/time/current'
 import { decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../../src/time/zone'
-import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '../../src/panels/kit/alerts'
+import { applyAlertAction, decodeAlerts, type AlertAction, type AlertBook } from '@katanaview/alerts'
 import { applyTargetAction, type TargetAction, type TargetPortfolio } from '../../src/panels/kit/targets'
 import { liveCharts } from '../../src/panels/chart/live-charts'
 import { applySymbolFavoriteAction } from '../../src/panels/kit/symbol-favorites'
 import { applyWatchlistAction, decodeWatchlists, type Watchlist } from '../../src/panels/kit/watchlists'
 import { knownInstrument, loadDirectory, useDirectory } from '../../src/connections/data-sources'
 import { SymbolSearch } from '../../src/shell/SymbolSearch'
+import { AlertToasts } from '../../src/shell/AlertToasts'
 import { DockLayout } from '../../src/panels/kit/DockLayout'
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../../src/panels/kit/settings-model'
 import { settingsOpeners } from '../../src/panels/kit/settings-opener'
 import type { LinkGroup } from '../../src/ui/Led'
 import { panelName, specFor } from '../../src/panels/registry'
+import { attachWorkerLogging } from '../../src/logging/global'
 import { log, type LogStore } from '../../src/logging/log'
+import { isWorkerError } from '../../src/logging/worker-errors'
 import { PAINTERS } from '../../src/painters'
 import { PanelBoundary } from '../../src/workspace/PanelBoundary'
 import '@fontsource-variable/inter'
@@ -121,6 +125,7 @@ import '../../src/styles/shell.css'
 import '../../src/styles/panel.css'
 import '../../src/styles/symbol.css'
 import '../../src/styles/chat.css'
+import '../../src/styles/trace.css'
 import '../../src/styles/graphite.css'
 import { applyScriptLibraryAction, type SavedScript } from '../../src/analysis/script/library'
 import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
@@ -138,8 +143,10 @@ import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
 // 宿主看得到的别的工作区与面板（告警面板汇总磁带提醒用）从 window.harnessWorkspaces 读，不给就是空的。
 // linked=off：服务连着、数据源一个都没连；search=on：面板请求打开品种搜索（ctx.openDialog）时真的挂出品种搜索对话框（收藏跟应用一样走 applySymbolFavoriteAction，只在页面里，不存），
 // 选品种照应用一样换面板的品种；不开时只把请求记下来。
+// toasts=on：挂上外壳的告警弹出提示（AlertToasts，跟应用里同一个组件），读写的是测试台里扮演 Agent 的那个控制器的告警与告警设置
+// （panelHarness.toastPrefs 改设置、fireAlert 建一条告警并记一次触发）。
 // settingsDock=on：面板请求打开设置（ctx.openSettings / toggleSettings）时真的在面板右边停靠出设置栏（跟应用里同一个组件 DockLayout），不开时什么也不做。
-// 主体照应用一样包在错误边界里；window.harnessCrash 为真时主体渲染时抛错（测错误边界）。
+// 主体照应用一样包在错误边界里；window.harnessCrash 为真（或是面板 id 的列表）时主体渲染时抛错（测错误边界）。
 // 联动组内同步（十字线、时间）要两张图：peer 是第二个面板的覆盖项（JSON：symbol、settings、group），面板 id 是 harness2，
 // 画在 #pane2；sync 是同步开关的初始值（JSON，例：{"crosshair":true}），运行中用 panelHarness.setSync 改。
 // 两个面板之间走宿主的 link 通道（跟应用同一份 createLinkBus），谁跟谁一组、开关开没开在这里定。
@@ -165,6 +172,7 @@ const group = (params.get('group') ?? null) as LinkGroup | null
 const showToolbar = params.get('toolbar') === 'on'
 const showSearch = params.get('search') === 'on'
 const showSettings = params.get('settingsDock') === 'on'
+const showToasts = params.get('toasts') === 'on'
 // 显示时区固定：不给就是 UTC（不靠机器或浏览器的时区，截图里的时间才不随机器变）；displayZone=Asia/Shanghai 这样的地址参数改它，
 // 运行中用 panelHarness.setDisplayZone。
 const initialZone: DisplayZone = params.has('displayZone') ? decodeDisplayZone(params.get('displayZone')) : 'utc'
@@ -275,9 +283,14 @@ const paintWorker =
   params.get('paint') === 'worker'
     ? new Worker(new URL('../../src/paint-worker.ts', import.meta.url), { type: 'module' })
     : null
-/** 画图 Worker 里没接住的错（经服务收行情断线重连时不该有）。 */
+/** 画图 Worker 里没接住的错（经服务收行情断线重连时不该有）：Worker 发回的 worker-error，和 Worker 对象上的 error。 */
 const workerErrors: string[] = []
 if (paintWorker) {
+  // 跟应用一样记进日志（#748）。
+  attachWorkerLogging(paintWorker, 'paint', log)
+  paintWorker.addEventListener('message', ({ data }: MessageEvent<unknown>) => {
+    if (isWorkerError(data)) workerErrors.push(data.message)
+  })
   paintWorker.addEventListener('error', (event) => workerErrors.push(event.message))
   paintWorker.addEventListener('messageerror', () => workerErrors.push('messageerror'))
   serviceFeeds?.attach(paintWorker)
@@ -384,6 +397,7 @@ const store = createStore({
     indicatorFavorites: [] as string[],
     symbolFavorites: [] as string[],
     indicatorRecents: [] as string[],
+    quickSearchRecents: [] as string[],
     timeframeFolds: [] as string[],
     customIntervals: [] as string[],
     connections,
@@ -395,6 +409,7 @@ const store = createStore({
     alertPrefs: decodeAlertPrefs((window as { harnessAlertPrefs?: unknown }).harnessAlertPrefs),
     targets: [] as TargetPortfolio[],
     sound: DEFAULT_SOUND,
+    soundEvents: DEFAULT_SOUND_EVENTS,
     appearance: DEFAULT_APPEARANCE,
     oneTap: false,
     displayZone: initialZone,
@@ -467,14 +482,20 @@ log.clear()
 const openedJournal: string[] = []
 const shownPanels: string[] = []
 const placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[] = []
+const askedAgent: (string | null)[] = []
 const host: PanelHost = {
   store,
   ledger,
   execution,
   ledgerAction: (action, origin = 'ui') => ledger.action(action, origin),
   riskAction: (action) => execution.risk.action(action),
+  // 第二个面板正好是这种时把它当成「已有的那个」（报告格子点「回复」接着改对话面板的会话，#662）。
   showPanel: (kind) => {
     shownPanels.push(kind)
+    return panels[1]?.kind === kind ? { ok: true, id: panels[1].id } : { ok: true }
+  },
+  askAgent: (text) => {
+    askedAgent.push(text)
     return { ok: true }
   },
   placePanel: (beside, kind, settings = {}) => {
@@ -571,6 +592,8 @@ const host: PanelHost = {
     store.setState((state) => ({ ...state, prefs: { ...state.prefs, alerts: book } }))
     return result
   },
+  // 「Agent · 未核对」（#712）在完整界面里测（agent-verify.spec.ts）；测试台的面板不带 Agent 标记。
+  verifyAgentWork: () => ({ ok: false, message: '测试台没有 Agent 标记' }),
   // 测试台只认图层的开关与删除（告警面板、对象树面板发这个）。
   panelAction: (widgetId, action) => {
     if (action.type === 'replaySession') {
@@ -896,7 +919,7 @@ function Harness({ init }: { init: PanelInit }) {
   const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
   const body = (
     <PanelBoundary resetKey={state}>
-      <Crash>
+      <Crash id={init.id}>
         <Body ctx={ctx} />
       </Crash>
     </PanelBoundary>
@@ -963,9 +986,10 @@ function Search({
   )
 }
 
-/** 测面板出错用：window.harnessCrash 为真时，面板主体渲染时抛错（错误边界接住，只这个面板显示错误）。 */
-function Crash({ children }: { children: ReactNode }) {
-  if ((window as { harnessCrash?: boolean }).harnessCrash) throw new Error('测试台让面板抛的错')
+/** 测面板出错用：window.harnessCrash 为真（所有面板）或是面板 id 的列表（只这几个）时，面板主体渲染时抛错（错误边界接住，只这个面板显示错误）。 */
+function Crash({ id, children }: { id: string; children: ReactNode }) {
+  const crash = (window as { harnessCrash?: boolean | string[] }).harnessCrash
+  if (crash === true || (Array.isArray(crash) && crash.includes(id))) throw new Error('测试台让面板抛的错')
   return children
 }
 
@@ -975,6 +999,7 @@ createRoot(document.getElementById('root')!).render(
     <PaintContext value={paintClient}>
       <FlowContext value={createFlowClient(() => flowPort)}>
         <PanelHostContext value={host}>
+          {showToasts && <AlertToasts controller={agentController} />}
           <ReplayResultDialog
             execution={execution}
             ledger={ledger}
@@ -1065,6 +1090,8 @@ export type PanelHarness = {
   openedJournal: string[]
   /** 面板里点「去某某面板」链接时请求打开的面板种类（应用里由控制器的 showPanel 做，测试台只记下）。 */
   shownPanels: string[]
+  /** 「问 Agent」交给宿主的摘要文字（应用里由控制器的 askAgent 打开对话面板、放进输入框，测试台只记下；null 是只打开对话面板）。 */
+  askedAgent: (string | null)[]
   /** 对话里点「放到工作区」请求开的面板（应用里由控制器的 placePanel 做，测试台只记下）。 */
   placedPanels: { beside: string; kind: string; settings: Record<string, unknown> }[]
   /** 执行客户端（人的入口，命令都发给服务）：开回放账户、接受待确认订单、开关交易锁、下单，都返回 Promise。Agent 走 window.katana.execution。 */
@@ -1073,6 +1100,8 @@ export type PanelHarness = {
   setAppearance(patch: Partial<Appearance>): void
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => void
+  /** 开发用：让画图 Worker 抛一个没人接的错（打开时要 paintWorker: true）。 */
+  crashPaintWorker(message: string): void
   /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
   setDisplayZone: (zone: string) => void
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
@@ -1087,6 +1116,10 @@ export type PanelHarness = {
   scripts(): SavedScript[]
   screens(): Screen[]
   watchlists(): Watchlist[]
+  /** 改弹出提示用的告警设置（toasts=on）。 */
+  toastPrefs(patch: Partial<AlertPrefs>): void
+  /** 在 symbol 上建一条告警并记一次触发，弹一条提示（toasts=on）。 */
+  fireAlert(symbol: string, price: number): void
 }
 
 const harness: PanelHarness = {
@@ -1141,6 +1174,7 @@ const harness: PanelHarness = {
   },
   openedJournal,
   shownPanels,
+  askedAgent,
   placedPanels,
   execution,
   setAppearance(patch) {
@@ -1150,6 +1184,8 @@ const harness: PanelHarness = {
   },
   /** 一键交易的全局开关（界面上在图表设置 › 交易里）。 */
   setOneTap: (on: boolean) => host.setOneTap(on),
+  // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。
+  crashPaintWorker: (message: string) => paintWorker?.postMessage({ type: 'crash', message }),
   setDisplayZone: (zone: string) => host.setDisplayZone(zone),
   simTrades: (symbol, start, end) =>
     createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({
@@ -1172,6 +1208,13 @@ const harness: PanelHarness = {
   scripts: () => store.state.prefs.scripts,
   screens: () => store.state.prefs.screens,
   watchlists: () => store.state.prefs.watchlists,
+  toastPrefs: (patch) => agentController.setAlertPrefs(patch),
+  fireAlert(symbol, price) {
+    const before = new Set(agentController.store.state.prefs.alerts.alerts.map((item) => item.id))
+    agentController.alertAction({ type: 'create', symbol, condition: 'above', price })
+    const created = agentController.store.state.prefs.alerts.alerts.find((item) => !before.has(item.id))
+    if (created) agentController.recordAlerts([{ id: created.id, at: Date.now(), last: price + 1 }], [])
+  },
   async settle() {
     await document.fonts.ready
     paintHost.invalidateAll()

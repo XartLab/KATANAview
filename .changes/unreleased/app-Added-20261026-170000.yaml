@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Work done by an agent stays marked until you check it.** Panels, chart layers and analysis tools that a connected agent creates now carry a small \"Agent · unchecked\" badge in the panel title bar or the chart legend, even after you accept them, so weeks later you can still tell an agent's definition from a built-in one. Click the badge to see which agent made it and when, and choose *Mark as checked* once you have looked it over; the badge stays gone after a reload. Only you can clear it, an agent cannot mark its own work as checked, and if the agent changes the panel or layer again the badge comes back."
+time: 2026-10-26T17:00:00Z

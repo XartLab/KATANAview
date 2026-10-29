@@ -35,6 +35,15 @@ describe('引擎桥的客户端', () => {
     expect(view.snapshot?.orders[1]).toMatchObject({ role: 'stop', orderType: 'STOP_MARKET', triggerPrice: '68931' })
     expect(view.snapshot?.positions[0]).toMatchObject({ positionSide: 'LONG', avgPxOpen: '67221' })
     expect(view.receivedAt).toBeTypeOf('number')
+    // 假引擎跟将来的真引擎一样带干预记录（还没有就是空数组），跟「引擎没带」（null）分得开。
+    expect(view.snapshot?.interventions).toEqual([])
+  })
+
+  it('引擎不带干预记录时是 null（界面写「引擎未提供」），不当成「没有」', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame({ interventions: undefined }))
+    await until(() => views.some((view) => view.snapshot !== null))
+    expect(views.at(-1)?.snapshot?.interventions).toBeNull()
   })
 
   it('形状不对的帧不覆盖上一帧，写明原因', async () => {
@@ -65,6 +74,26 @@ describe('引擎桥的客户端', () => {
 
     fake.ack = { mode: 'fail', message: '节点没响应' }
     await expect(bridge!.stop()).resolves.toEqual({ ok: false, message: '节点没响应' })
+  })
+
+  it('停止原因去掉首尾空白后照 k-atana 桥的格式带上；空的、全是空白的不带 reason 键', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.snapshot !== null && views.at(-1)?.link === 'connected')
+    await expect(bridge!.stop('  核对持仓 ')).resolves.toEqual({ ok: true })
+    await expect(bridge!.stop('   ')).resolves.toEqual({ ok: true })
+    await expect(bridge!.stop('')).resolves.toEqual({ ok: true })
+    expect(fake.commands).toEqual([{ type: 'stop', reason: '核对持仓' }, { type: 'stop' }, { type: 'stop' }])
+    // 假引擎照真引擎记干预，随下一帧发来；桥换成驼峰。
+    await until(() => (views.at(-1)?.snapshot?.interventions?.length ?? 0) === 3)
+    expect(
+      views.at(-1)?.snapshot?.interventions?.map(({ action, source, reason }) => ({ action, source, reason })),
+    ).toEqual([
+      { action: 'stop', source: 'panel', reason: '核对持仓' },
+      { action: 'stop', source: 'panel', reason: 'panel stop (未填)' },
+      { action: 'stop', source: 'panel', reason: 'panel stop (未填)' },
+    ])
+    expect(views.at(-1)?.snapshot?.interventions?.[0]?.recordedAt).toBeTypeOf('number')
   })
 
   it('停止：桥不回执就超时失败，桥不在就直接失败', async () => {

@@ -1,0 +1,21 @@
+{
+  "name": "@katanaview/alerts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KATANAview 价格告警的纯核心：告警的格式、编解码、增删改校验与判定。不碰 DOM、浏览器存储、Node，浏览器与本机服务加载同一份（决策记录 0041）。",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vp test run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
