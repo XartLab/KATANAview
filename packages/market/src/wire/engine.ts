@@ -16,12 +16,25 @@ export const ENGINE_BRIDGE_URL = 'ws://127.0.0.1:47710'
 export const ENGINE_STALE_MS = 3000
 
 const UI: readonly Role[] = ['ui']
+/** 停止原因最多多少个字符（界面的输入框按它限长）。 */
+export const ENGINE_STOP_REASON_MAX = 500
+
+/** 停止原因去掉首尾空白；空的不发（引擎一侧照「没填」记）。 */
+export function stopReason(reason: string | undefined): string | undefined {
+  const trimmed = reason?.trim()
+  return trimmed ? trimmed : undefined
+}
 
 export const ENGINE_OPS = {
   // 引擎的现状：先推一次，之后每收到桥的一帧、或服务和桥的连接变了就推。只读。
   'engine.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
   // 叫引擎停：只撤未成交的入场单，止损留在交易所（引擎一侧的约定）。回答是桥的回执，桥不在就是失败。
-  'engine.stop': { kind: 'request', roles: UI, params: z.object({}).strict() },
+  // reason 是人填的停止原因（#708，可不填：停止永远能发）；引擎记进它的干预日志，没填它记「panel stop (未填)」。
+  'engine.stop': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ reason: z.string().max(ENGINE_STOP_REASON_MAX).optional() }).strict(),
+  },
 } as const
 
 export type EngineOpName = keyof typeof ENGINE_OPS
@@ -183,6 +196,21 @@ const catalogEntrySchema = z
     path: c.path,
   }))
 
+// 人工干预记录（#708，k-atana #220 的干预日志 interventions.jsonl 的一行）：停止、恢复、改配置这些人做的事，谁做的、为什么。
+// 现在的引擎只把它写进自己的 JSONL、快照里不带；带了才显示，不带界面写「引擎未提供」，不在面板一侧自己造。
+// recorded_at 引擎写 ISO 8601（datetime.isoformat()），也收 UTC 毫秒；读不出的时间是 null。action、source 是引擎的词，不收窄成枚举。
+const interventionSchema = z
+  .object({
+    recorded_at: z.union([ms, z.string().max(64)]),
+    action: name,
+    source: name,
+    reason: z.string().max(2000),
+  })
+  .transform((i) => {
+    const at = typeof i.recorded_at === 'number' ? i.recorded_at : Date.parse(i.recorded_at)
+    return { recordedAt: Number.isFinite(at) ? at : null, action: i.action, source: i.source, reason: i.reason }
+  })
+
 /** 引擎桥的一帧快照（校验过、换成驼峰）。 */
 export const engineSnapshotSchema = z
   .object({
@@ -208,6 +236,7 @@ export const engineSnapshotSchema = z
     orders: z.array(orderSchema).max(5000),
     fills: z.array(fillSchema).max(5000),
     positions: z.array(positionSchema).max(1000),
+    interventions: z.array(interventionSchema).max(1000).optional(),
   })
   .transform((s) => ({
     engine: {
@@ -226,6 +255,8 @@ export const engineSnapshotSchema = z
     orders: s.orders,
     fills: s.fills,
     positions: s.positions,
+    /** 人工干预记录；引擎没带这个字段是 null（界面写「引擎未提供」），带了空数组是「还没有」。 */
+    interventions: s.interventions ?? null,
   }))
 
 export type EngineSnapshot = z.output<typeof engineSnapshotSchema>
@@ -234,6 +265,7 @@ export type EngineFill = EngineSnapshot['fills'][number]
 export type EnginePosition = EngineSnapshot['positions'][number]
 export type EngineStrategy = EngineSnapshot['strategies'][number]
 export type EngineCatalogEntry = EngineSnapshot['catalog'][number]
+export type EngineIntervention = NonNullable<EngineSnapshot['interventions']>[number]
 
 /** 桥对停止的回执。 */
 export const engineAckSchema = z.object({
@@ -264,7 +296,8 @@ export type EngineStopResult = { ok: true } | { ok: false; message: string }
 /** 引擎这一族 op 在服务一侧的处理（ChannelServer 调它；实现在 packages/service/src/engines/）。 */
 export type EngineHost = {
   watch(push: (view: EngineView) => void): () => void
-  stop(): Promise<EngineStopResult>
+  /** reason：人填的停止原因（已去空白，空的是 undefined）。 */
+  stop(reason?: string): Promise<EngineStopResult>
 }
 
 /** 桥还活着吗：连着，而且最近 ENGINE_STALE_MS 内收到过一帧。 */

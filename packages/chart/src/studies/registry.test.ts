@@ -108,6 +108,53 @@ describe('算法', () => {
     expect(plot('vwap-twap', 'vwap', data)).toEqual([10, 15, 50])
   })
 
+  it('VWAP 按周重置从周一 00:00 UTC 起，按月重置从每月 1 日起', () => {
+    const at = (iso: string, close: number): Bar => ({
+      time: Date.parse(iso),
+      open: close,
+      high: close,
+      low: close,
+      close,
+      volume: 1,
+    })
+    // 2026-10-25 是周日，10-26 是周一；10-31 → 11-01 跨月。
+    const data = [
+      at('2026-10-24T12:00:00Z', 10),
+      at('2026-10-25T23:59:00Z', 20),
+      at('2026-10-26T00:00:00Z', 40),
+      at('2026-10-31T12:00:00Z', 60),
+      at('2026-11-01T00:00:00Z', 100),
+    ]
+    expect(plot('vwap-twap', 'vwap', data, { anchor: 'day' })).toEqual([10, 20, 40, 60, 100])
+    expect(plot('vwap-twap', 'vwap', data, { anchor: 'week' })).toEqual([10, 15, 40, 50, 200 / 3])
+    expect(plot('vwap-twap', 'vwap', data, { anchor: 'month' })).toEqual([10, 15, 70 / 3, 32.5, 100])
+  })
+
+  it('VWAP 标准差带按成交量加权，与手算一致；倍数 0 的带不出线', () => {
+    const data: Bar[] = [
+      { time: 0, open: 10, high: 10, low: 10, close: 10, volume: 1 },
+      { time: 60_000, open: 20, high: 20, low: 20, close: 20, volume: 3 },
+    ]
+    // VWAP = (10·1 + 20·3) / 4 = 17.5；方差 = (100·1 + 400·3) / 4 − 17.5² = 325 − 306.25 = 18.75。
+    const sd = Math.sqrt(18.75)
+    const output = computeStudy(studyDef('vwap-twap')!, data, { source: 'close', band1: 1, band2: 2 })
+    const values = (key: string) => output.plots.find((item) => item.key === key)!.values
+    expect(values('vwap')).toEqual([10, 17.5])
+    expect(values('upper1')[1]).toBeCloseTo(17.5 + sd)
+    expect(values('lower1')[1]).toBeCloseTo(17.5 - sd)
+    expect(values('upper2')[1]).toBeCloseTo(17.5 + 2 * sd)
+    expect(values('lower2')[1]).toBeCloseTo(17.5 - 2 * sd)
+    expect(values('upper1')[0]).toBe(10) // 只有一根时没有离散
+    expect(output.bands.map((band) => band.upper)).toEqual(['upper1', 'upper2'])
+
+    const off = computeStudy(studyDef('vwap-twap')!, data, { source: 'close', band1: 0, band2: 2 })
+    expect(off.plots.map((item) => item.key)).toEqual(['vwap', 'upper2', 'lower2'])
+    expect(off.bands.map((band) => band.upper)).toEqual(['upper2'])
+    const none = computeStudy(studyDef('vwap-twap')!, data, { band1: 0, band2: 0 })
+    expect(none.plots.map((item) => item.key)).toEqual(['vwap'])
+    expect(none.bands).toEqual([])
+  })
+
   it('一目均衡表：先行带往未来画，迟行线往过去画', () => {
     const output = computeStudy(studyDef('ichimoku')!, bars(ramp))
     expect(output.plots.find((item) => item.key === 'spanA')!.offset).toBe(25)

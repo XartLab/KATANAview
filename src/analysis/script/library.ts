@@ -12,6 +12,8 @@ export type ScriptLibraryAction =
   | { type: 'save'; name: string; script: string }
   | { type: 'rename'; id: string; name: string }
   | { type: 'remove'; id: string }
+  /** 撤销删除（#724「我的」的「已删除 · 撤销」）：把删掉的那份原样（同一个 id）放回第 index 位。 */
+  | { type: 'restore'; saved: SavedScript; index: number }
 
 export type ScriptLibraryResult = { ok: true; list: SavedScript[]; id?: string } | { ok: false; message: string }
 
@@ -44,6 +46,16 @@ export function applyScriptLibraryAction(
   if (action.type === 'remove') {
     if (!list.some((item) => item.id === action.id)) return { ok: false, message: t`没有这个脚本` }
     return { ok: true, list: list.filter((item) => item.id !== action.id) }
+  }
+  if (action.type === 'restore') {
+    const [saved] = decodeSavedScripts([action.saved])
+    if (!saved) return { ok: false, message: t`没有这个脚本` }
+    if (list.some((item) => item.id === saved.id)) return { ok: true, list: [...list], id: saved.id }
+    if (list.length >= MAX_SAVED_SCRIPTS)
+      return { ok: false, message: t`我的脚本满了（最多 ${MAX_SAVED_SCRIPTS} 个），先删几个` }
+    const next = [...list]
+    next.splice(Math.max(0, Math.min(action.index, list.length)), 0, saved)
+    return { ok: true, list: next, id: saved.id }
   }
   if (!isName(action.name)) return { ok: false, message: t`名字要是 1 到 ${MAX_SCRIPT_NAME} 个字` }
   const name = action.name.trim()

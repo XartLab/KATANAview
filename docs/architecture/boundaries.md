@@ -28,6 +28,7 @@
 | `chart-standalone` / `market-not-app` / `market-chart-types-only` | 包之间只许 应用 → 市场包 → 图表包，市场包只用图表包的类型；图表包不依赖应用、市场包、台账包与执行包。 |
 | `market-wire-pure` / `market-wire-no-node-builtins` | 线上约定（`packages/market/src/wire`，前端与本机服务共用，出口 `@katanaview/market/wire`）只依赖自己、品种的类型、图表包的类型和 zod，不引入 Node 内置模块与市场包别的目录（模拟市场等）；Node / DOM 的全局变量由 `scripts/market-wire-purity.test.ts` 扫。 |
 | `ledger-standalone` / `execution-standalone` | 台账包（`packages/ledger`，决策记录 0029）是最底下的一层：不依赖应用、图表包、市场包、执行包、服务与外壳；执行包（`packages/execution`）只依赖台账包，市场包只许用 `@katanaview/market/wire`，不依赖应用、图表包、服务与外壳。依赖方向是 执行包 → 台账包。 |
+| `alerts-standalone` / `alerts-no-node-builtins` | 告警包（`packages/alerts`，决策记录 0041）跟台账包一样在最底下：不依赖应用、图表包、市场包、台账包、执行包、服务与外壳，源码（测试除外）不引入 Node 内置模块；全局变量与外部依赖同样由 `scripts/execution-purity.test.ts` 扫。 |
 | `ledger-execution-no-node-builtins` | 台账包与执行包的源码（测试除外）不引入 Node 内置模块；DOM / 浏览器存储 / Node 的全局变量与白名单之外的外部依赖由 `scripts/execution-purity.test.ts` 扫。 |
 | `frontend-not-service` | 前端（应用、图表包、市场包、台账包、执行包）不引入 `packages/service`（本机服务）与 `packages/desktop`（桌面外壳，决策记录 0020）：服务的代码带着 `node:http` 与 Electron；前端只经 `src/connections/local-service.ts` 用 HTTP 跟服务说话。 |
 | `service-standalone` / `desktop-standalone` | 服务不依赖应用、图表包与外壳（只经市场包的出口用市场包，线上约定走 `@katanaview/market/wire`）；外壳只经服务包的出口用服务的消息约定，不依赖应用与前端的包。 |

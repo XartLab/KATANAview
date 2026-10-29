@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, expectPanel, openPanel } from './support'
+import { bodyTones } from './chart-pixels'
+import { SIM1, openPanel } from './support'
 
 // 非时间柱（#102）：模拟行情下从逐笔建 ATAS 的几种柱。时间固定在 03:00 UTC，今天的柱从 0 点建起，三个小时的逐笔；
 // 测试台里订单流的宿主跑在页面这个线程（跟画图的宿主一样），时间由 page.clock 管，所以柱每次都一样。
@@ -40,7 +41,8 @@ test('chart-tick-bars', async ({ page }) => {
   expect(bars.every((bar, index) => index === 0 || bar.time >= bars[index - 1].time)).toBe(true)
   await expect(page.locator('.kc-chart').getByText('Tick 500', { exact: true })).toBeVisible()
   await expect(page.getByText('未实装')).toHaveCount(0)
-  await expectPanel(page, 'chart-tick.png')
+  // 画出来的柱：实体中心的颜色跟涨跌对得上（至少 10 根）。
+  await expect.poll(() => bodyTones(page), { timeout: 5_000 }).toBeGreaterThanOrEqual(10)
 })
 
 test('chart-renko-bars', async ({ page }) => {
@@ -49,7 +51,7 @@ test('chart-renko-bars', async ({ page }) => {
   const bars = await summary(page)
   expect(bars.length).toBeGreaterThan(20)
   expect(bars.slice(0, -1).every((bar) => Math.abs(Math.abs(bar.close - bar.open) - 30) < 1e-6)).toBe(true)
-  await expectPanel(page, 'chart-renko.png')
+  await expect.poll(() => bodyTones(page), { timeout: 5_000 }).toBeGreaterThanOrEqual(5)
 })
 
 test('chart-bars-too-dense', async ({ page }) => {

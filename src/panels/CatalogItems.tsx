@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Menu } from '@base-ui/react/menu'
 import { Pin } from 'lucide-react'
-import type { CatalogEntry, PanelKind } from './catalog'
+import type { Settings } from './kit/types'
+import { type CatalogEntry, type PanelKind } from './catalog'
+import { catalogSettings } from './catalog-settings'
 import { isBuilt } from './registry'
 
 /** 新面板目录 → 菜单项。「+ → 新面板」、空格子「选择一个面板」、右键「替换面板」共用。 */
@@ -12,7 +14,8 @@ export function CatalogItems({
   onPin,
 }: {
   entries: readonly CatalogEntry[]
-  onPick: (kind: PanelKind) => void
+  /** 选中一项：面板种类，和（内置分析工具入口才有的）初始设置。 */
+  onPick: (kind: PanelKind, settings?: Settings) => void
   pinned?: readonly PanelKind[]
   onPin?: (kind: PanelKind) => void
 }) {
@@ -39,12 +42,12 @@ export function CatalogItems({
         const { item } = entry
         const isPinned = pinned?.includes(item.kind) ?? false
         return (
-          <div className="kc-tool-menu-row" key={item.kind}>
-            <Menu.Item className="k-pop-item" onClick={() => onPick(item.kind)}>
+          <div className="kc-tool-menu-row" key={item.tool ? `${item.kind}:${item.tool}` : item.kind}>
+            <Menu.Item className="k-pop-item" onClick={() => onPick(item.kind, catalogSettings(item))}>
               <span className="k-pop-label">{item.name}</span>
               {!isBuilt(item.kind) && <span className="k-pop-hint">未实装</span>}
             </Menu.Item>
-            {onPin && (
+            {onPin && !item.tool && (
               <Menu.CheckboxItem
                 className="kc-pin-item"
                 checked={isPinned}

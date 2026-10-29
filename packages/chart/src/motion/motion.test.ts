@@ -74,6 +74,23 @@ describe('动效基本件', () => {
     expect(fader.active(150)).toBe(false)
   })
 
+  it('刻度一出现就到位（第一次显示、换品种）时不算在淡：不为它续逐帧重画', () => {
+    const fader = new Fader<number>(100)
+    fader.sync([['a', 1]], 0, true)
+    expect(fader.active(0)).toBe(false)
+    expect(fader.active(50)).toBe(false)
+    // 之后新出现的那个照常淡入，淡完停；先到位的那个全程不动。
+    fader.sync(
+      [
+        ['a', 1],
+        ['b', 2],
+      ],
+      10,
+    )
+    expect(fader.active(60)).toBe(true)
+    expect(fader.active(110)).toBe(false)
+  })
+
   it('逐帧追赶按 60 帧折算：两帧 8ms 等于一帧 16.67ms', () => {
     expect(chase(0, 1, 0.18, 16.67)).toBeCloseTo(0.18)
     expect(chase(chase(0, 1, 0.18, 8.335), 1, 0.18, 8.335)).toBeCloseTo(0.18)

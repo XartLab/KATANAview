@@ -528,6 +528,43 @@ describe('逐笔建柱：价位明细', () => {
   )
 })
 
+describe('逐笔建柱：价差分段（照 ATAS Spread Volumes）', () => {
+  const quoted = (price: number, amount: number, side: Trade['side'], bid: number, ask: number): Trade => ({
+    ...trade(0, price, amount, side),
+    before: { bid, bidSize: 1, ask, askSize: 1 },
+  })
+
+  it('按成交前的买一卖一分段：主动买记在卖一、主动卖记在买一，报价一变开新段；没报价、方向不明、价在中间的不算', () => {
+    const [bar] = build({ type: 'tick', trades: 10 }, [
+      quoted(101, 2, 'buy', 100, 101),
+      quoted(100, 3, 'sell', 100, 101),
+      quoted(101, 1, 'buy', 100, 101),
+      trade(0, 101, 9, 'buy'),
+      quoted(101, 9, 'unknown', 100, 101),
+      quoted(101, 9, 'buy', 100, 102),
+      quoted(102, 4, 'buy', 101, 102),
+      quoted(100, 5, 'sell', 100, 101),
+    ])
+    // 报价 [100, 102] 的那笔价在中间，整笔不算，也不开段；下一笔 [101, 102] 开第二段。
+    expect([...bar.spreads!]).toEqual([100, 101, 3, 3, 101, 102, 0, 4, 100, 101, 5, 0])
+  })
+
+  it('每根柱从新段开始；一段都没有的柱没有这一项', () => {
+    const bars = build({ type: 'tick', trades: 2 }, [
+      quoted(101, 1, 'buy', 100, 101),
+      quoted(101, 1, 'buy', 100, 101),
+      quoted(101, 2, 'buy', 100, 101),
+      trade(0, 101, 1, 'buy'),
+      trade(0, 101, 1, 'buy'),
+    ])
+    expect(bars.map((bar) => (bar.spreads ? [...bar.spreads] : null))).toEqual([
+      [100, 101, 0, 2],
+      [100, 101, 0, 2],
+      null,
+    ])
+  })
+})
+
 describe('逐笔建柱：历史与实时一致', () => {
   it.each(RULES)('$type：一次加完与一笔一笔、一批一批地加，建出的柱一样；返回的序号之前的柱不变', (rule) => {
     const trades = stream(11)

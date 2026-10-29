@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Volume spike indicator.** A new built-in `volume-spike` study scores each bar's volume against the previous bars (20 by default) as a z-score. Bars at or above the threshold (2.5 by default) get a dot above or below the candle labelled with how many standard deviations they are, and an optional sub-pane histogram highlights the same bars against a dashed threshold line."
+time: 2026-10-26T06:00:00Z

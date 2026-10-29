@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// pnpm test:e2e / test:e2e:update：图表包、面板组、整个应用组依次各跑一遍（#1171）。
+// pnpm test:e2e：图表包、面板组、整个应用组依次各跑一遍（#1171）。
 // 面板的两组是同一份 playwright.config.ts，用 E2E_GROUP 选组，每组只起自己要的开发服务器：同时起两个 vite 近 4GB，
 // 云端机器的内存上限 6.1GB 装不下（分组名单与原因见 e2e/app-specs.ts）。
-// 没有路径参数时，命令行参数原样交给每一组（--shard=2/4、--update-snapshots=changed、--grep、--workers……）。
+// 没有路径参数时，命令行参数原样交给每一组（--shard=2/4、--grep、--workers……）。
 // 参数里有指向 spec 文件或目录的路径时（`e2e/…` 属于面板，`packages/chart/…` 属于图表包），按路径只跑对应那一套，
 // 其余参数交给要跑的每一套（#1074；规则与路径的写法见 e2e-route.mjs）。
 // 为什么不是 `a && b`：package.json 里的 && 链只会把多出来的参数交给最后一个命令，--shard 就只分到了面板；

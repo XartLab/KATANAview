@@ -19,8 +19,9 @@ describe('指标注册表', () => {
   it('数据需求：已有计算实现的不差数据（CVD 用 K 线自带的主动买入量），其余订单流要逐笔，盘口要 L2，持仓量单列', () => {
     expect(requirementOf(indicatorDef('rsi')!)).toBeNull()
     expect(requirementOf(indicatorDef('cvd')!)).toBeNull()
+    expect(requirementOf(indicatorDef('vsa-wsd')!)).toBeNull()
     expect(requirementOf(indicatorDef('dom-power')!)).toBe('L2')
-    expect(requirementOf(indicatorDef('absorption')!)).toBe('逐笔')
+    expect(requirementOf(indicatorDef('tape-patterns')!)).toBe('逐笔')
     expect(requirementOf(indicatorDef('open-interest')!)).toBe('持仓量')
   })
 })
@@ -30,7 +31,7 @@ describe('图层与指标引擎', () => {
     expect(
       studySpecs([
         { id: 'a', ref: 'rsi', hidden: false, params: { length: 21 } },
-        { id: 'b', ref: 'absorption', hidden: false },
+        { id: 'b', ref: 'tape-patterns', hidden: false },
         { id: 'c', ref: 'ema', hidden: true },
       ]),
     ).toEqual([
@@ -52,7 +53,7 @@ describe('图层与指标引擎', () => {
       ['smoothingLength', 'number'],
       ['smoothingMult', 'number'],
     ])
-    expect(layerInputs({ id: 'l', ref: 'absorption', hidden: false })).toBe('要逐笔成交，下一步做')
+    expect(layerInputs({ id: 'l', ref: 'tape-patterns', hidden: false })).toBe('要逐笔成交，下一步做')
   })
 
   it('图例名照 TradingView：短名 + 参数；样式、过滤、会话一类标了不进图例的不写', () => {

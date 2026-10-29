@@ -2,8 +2,18 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { DrawingKind } from '@katanaview/chart'
 import { OVERLAY_SPECS } from '../packages/chart/src/drawings/specs'
+import { computeStudy, studyDef } from '../packages/chart/src/studies/registry'
 import { DRAWING_GROUPS, MEASURE_GROUP } from '../src/panels/chart/drawings'
-import { change, expectSame, near, openChart, remember as rememberCanvas, scan, steady } from './chart-pixels'
+import {
+  change,
+  expectSame,
+  near,
+  openChart,
+  remember as rememberCanvas,
+  scan,
+  type Scan,
+  steady,
+} from './chart-pixels'
 import { SIM1, openPanel } from './support'
 
 // 绘图工具（#156）：绘图栏拿起工具，在图上单击落点画出来；选中后 Delete 删掉，Esc 放下工具。
@@ -1165,6 +1175,20 @@ const lastBarX = (page: Page) =>
     return chart.timeToCoordinate(bars[bars.length - 1].time)
   })
 
+const barWidth = (page: Page) =>
+  page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    return chart.timeToCoordinate(bars[bars.length - 1].time)! - chart.timeToCoordinate(bars[bars.length - 2].time)!
+  })
+
+/** 字的像素包围盒左上角与基准的位移不超过 1px；同时要有字的像素。 */
+function expectTextAt(actual: Scan, expected: Scan) {
+  expect(actual.hits).toBeGreaterThan(20)
+  expect(Math.abs(actual.x0 - expected.x0)).toBeLessThanOrEqual(1)
+  expect(Math.abs(actual.y0 - expected.y0)).toBeLessThanOrEqual(1)
+}
+
 async function rightClickText(page: Page, at: { x0: number; y0: number; x1: number; y1: number }) {
   const box = (await page.locator('.kc-live-chart').boundingBox())!
   const x = box.x + (at.x0 + at.x1) / 2
@@ -1199,13 +1223,14 @@ test('chart-drawing-anchor-to-pane', async ({ page }) => {
   await expect(entry).toHaveAttribute('aria-checked', 'false')
   await entry.click()
   await plotClick(page, 540, 330)
-  expect(await scan(page, 0, TEXT_AREA, BLUE)).toEqual(before)
+  expectTextAt(await scan(page, 0, TEXT_AREA, BLUE), before)
 
-  // 横向拖动图表：K 线真的挪了，字的像素逐个一样。
+  // 横向拖动图表：K 线真的挪了，字没动。比位置（像素包围盒的左上角位移不超过 1px），
+  // 不比像素个数：整张图重画后字落在亚像素位置，抗锯齿会差一两个像素（#1282）。
   const barBefore = await lastBarX(page)
   const barAfter = await dragPlot(page, -120)
   expect(Math.abs(barAfter! - barBefore!)).toBeGreaterThan(60)
-  expect(await scan(page, 0, TEXT_AREA, BLUE)).toEqual(before)
+  expectTextAt(await scan(page, 0, TEXT_AREA, BLUE), before)
 
   // 再开右键菜单：这一项是勾着的；取消锚定后再拖，字跟着 K 线走开。
   await rightClickText(page, before)
@@ -1216,13 +1241,19 @@ test('chart-drawing-anchor-to-pane', async ({ page }) => {
   await menu.getByRole('menuitemcheckbox', { name: '锚定到窗格', exact: true }).click()
   await plotClick(page, 540, 330)
   // 取消锚定落回最近的 K 线（TradingView 的 setPoint：落在屏幕点上或左边的那根），所以最多挪一根 K 线的宽。
-  const row = { x0: 0, y0: 180, x1: 600, y1: 230 }
+  // 框的高度放宽：不锚定时字挂在价格上，拖动后价格轴自动缩放，字会上下挪。
+  const row = { x0: 0, y0: 100, x1: 600, y1: 360 }
   const back = await scan(page, 0, row, BLUE)
-  expect(Math.abs(back.x0 - before.x0)).toBeLessThanOrEqual(12)
-  await dragPlot(page, 120)
+  expect(back.hits).toBeGreaterThan(20)
+  expect(Math.abs(back.x0 - before.x0)).toBeLessThanOrEqual(await barWidth(page))
+  // 再拖：包围盒跟着 K 线走开，位移等于 K 线的位移，误差小于一根 K 线的宽。
+  const barFrom = await lastBarX(page)
+  const barTo = await dragPlot(page, 120)
+  const barShift = barTo! - barFrom!
+  expect(barShift).toBeGreaterThan(60)
   const moved = await scan(page, 0, row, BLUE)
   expect(moved.hits).toBeGreaterThan(20)
-  expect(moved.x0 - back.x0).toBeGreaterThan(60)
+  expect(Math.abs(moved.x0 - back.x0 - barShift)).toBeLessThan(await barWidth(page))
 })
 
 test('chart-drawing-anchor-more-menu-and-trend-line', async ({ page }) => {
@@ -1256,4 +1287,123 @@ test('chart-drawing-anchor-not-offered-on-trend-line', async ({ page }) => {
   const menu = page.getByRole('menu', { name: '图表菜单' })
   await expect(menu.getByRole('menuitem', { name: '绘图设置…', exact: true })).toBeVisible()
   await expect(menu.getByRole('menuitemcheckbox', { name: '锚定到窗格' })).toHaveCount(0)
+})
+
+// 弱磁吸的吸附范围（#840）：设置 › 绘图「磁吸范围」。水平线单击一下就落在一个价上，横线画在哪一行像素上就是落点吸没吸：
+// 离最近的开高低收 30px 处落点，范围 20 时横线画在指针那一行，改成 60 后同一处落点吸到那个价位的一行。
+test('chart-drawing-magnet-radius', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true, magnet: 'weak', magnetRadius: 20 })
+  // 从右数第 20 根：它最高价（或最低价）的纵坐标，指针放在离它 30px 处，这一根的开高低收没有更近的。
+  const spot = await page.evaluate(() => {
+    const chart = window.panelHarness.chart()!
+    const bars = chart.mainSeries().bars()
+    const bar = bars[bars.length - 20]
+    return {
+      x: chart.timeToCoordinate(bar.time)!,
+      high: chart.priceToCoordinate(bar.high)!,
+      low: chart.priceToCoordinate(bar.low)!,
+    }
+  })
+  const aimed = spot.high - 30 > 4 ? spot.high - 30 : spot.low + 30
+  const level = spot.high - 30 > 4 ? spot.high : spot.low
+  const row = (y: number) => ({ x0: 0, y0: Math.round(y) - 3, x1: 560, y1: Math.round(y) + 3 })
+  const drop = async () => {
+    await page.locator('.kc-chart-plot').focus()
+    await page.keyboard.press('Alt+KeyH')
+    await plotClick(page, spot.x, aimed)
+  }
+
+  await drop()
+  expect((await scan(page, 0, row(aimed), BLUE)).hits, '范围 20：横线在指针那一行').toBeGreaterThan(300)
+  expect((await scan(page, 0, row(level), BLUE)).hits, '范围 20：没吸到价位那一行').toBe(0)
+
+  await change(page, { magnetRadius: 60 })
+  await drop()
+  expect((await scan(page, 0, row(level), BLUE)).hits, '范围 60：吸到价位那一行').toBeGreaterThan(300)
+})
+
+// 吸附到指标（#691）：图上加 SMA，磁吸强，设置「吸附到指标」开着时趋势线的两个端点落在均线上（价位等于该根的 SMA），
+// 关掉后同一处落点吸到那根的开高低收。点选在 SMA 的纵坐标上，要求这一根的开高低收离它至少 8px，所以吸到谁一看价位就分得出。
+test('chart-drawing-snap-indicators', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    settings: { showDrawingRail: true, magnet: 'strong', snapToIndicators: true },
+    layers: [{ id: 'sma', ref: 'sma', hidden: false }],
+    width: 640,
+    height: 400,
+  })
+  await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 60, undefined, {
+    timeout: 20_000,
+  })
+  await page.evaluate(() => window.panelHarness.settle())
+  await steady(page)
+
+  const bars = await page.evaluate(() => window.panelHarness.chart()!.mainSeries().bars())
+  const sma = computeStudy(studyDef('sma')!, bars).plots[0].values
+  const range = await page.evaluate(() => window.panelHarness.chart()!.visibleLogicalRange()!)
+  const spots = await page.evaluate(
+    ({ values, from, to }) => {
+      const chart = window.panelHarness.chart()!
+      const all = chart.mainSeries().bars()
+      const found: { index: number; x: number; y: number; sma: number; nearest: number }[] = []
+      for (let index = Math.ceil(from) + 4; index <= Math.floor(to) - 4; index++) {
+        const value = values[index]
+        const bar = all[index]
+        if (value == null || !bar) continue
+        const y = chart.priceToCoordinate(value)
+        const x = chart.timeToCoordinate(bar.time)
+        const ys = [bar.open, bar.high, bar.low, bar.close].map((price) => chart.priceToCoordinate(price)!)
+        const gap = Math.min(...ys.map((other) => Math.abs(other - y!)))
+        if (x == null || y == null || y < 10 || gap < 8) continue
+        const prices = [bar.open, bar.high, bar.low, bar.close]
+        const nearest = prices[ys.findIndex((other) => Math.abs(other - y) === gap)]
+        found.push({ index, x, y, sma: value, nearest })
+      }
+      return found
+    },
+    { values: sma, from: range.from, to: range.to },
+  )
+  // 两个相隔 60px 以上的落点。
+  const first = spots[0]
+  const second = spots.find((spot) => spot.x - first.x > 60)
+  expect(first && second, '可见范围里要有两根离均线 8px 以上的柱').toBeTruthy()
+
+  const draw = async () => {
+    await page.getByRole('button', { name: '线条 · 通道：趋势线', exact: true }).hover()
+    await page.getByRole('menuitem', { name: '趋势线', exact: true }).click()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await plotClick(page, first.x, first.y)
+    await plotClick(page, second!.x, second!.y)
+    await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+    const line = (await saved(page)).at(-1)!
+    return (line.points as { price: number }[]).map((point) => point.price)
+  }
+
+  // 开：端点就是那根的 SMA（误差远小于一个最小价位）。
+  const on = await draw()
+  expect(Math.abs(on[0] - first.sma), '开：第一个端点 = SMA').toBeLessThan(1e-6)
+  expect(Math.abs(on[1] - second!.sma), '开：第二个端点 = SMA').toBeLessThan(1e-6)
+
+  // 关：同一处落点吸到那根离指针最近的开高低收，不是 SMA。
+  await change(page, { snapToIndicators: false })
+  const off = await draw()
+  expect(Math.abs(off[0] - first.nearest), '关：第一个端点 = 最近的开高低收').toBeLessThan(1e-6)
+  expect(Math.abs(off[1] - second!.nearest), '关：第二个端点 = 最近的开高低收').toBeLessThan(1e-6)
+  expect(Math.abs(off[0] - first.sma)).toBeGreaterThan(1e-6)
+})
+
+// 趋势角的角度读数（#840）：线的起点右边写着屏幕上的角度（「度」号结尾），读数的位置在角度弧外面，线本身够不着。
+test('chart-drawing-trend-angle-reading', async ({ page }) => {
+  await openChart(page, { showDrawingRail: true })
+  // 起点 (150, 250)：读数从起点右边 50（弧半径）+ 9 处起写，一行字高；线在那里已经高出起点 24px 以上。
+  const reading = { x0: 206, y0: 242, x1: 270, y1: 258 }
+  expect((await scan(page, 0, reading, BLUE)).hits).toBe(0)
+  await page.getByRole('button', { name: '线条 · 通道：趋势线', exact: true }).hover()
+  await page.getByRole('menuitem', { name: '趋势角', exact: true }).click()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await plotClick(page, 150, 250)
+  await plotClick(page, 450, 120)
+  await expect(page.locator('.kc-chart-armed')).toHaveCount(0)
+  expect((await scan(page, 0, reading, BLUE)).hits, '角度读数的字').toBeGreaterThan(5)
 })

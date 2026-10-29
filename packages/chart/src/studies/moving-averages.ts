@@ -149,7 +149,7 @@ const lsma = (values: readonly (number | null)[], length: number) =>
     return meanY + slope * (length - 1 - meanX)
   })
 
-/** 均线类型的 id（rma 是 TradingView 的「SMMA (RMA)」）。界面上的名字与各指标可选的子集在 registry.ts。 */
+/** 均线类型的 id（rma 是 TradingView 的「SMMA (RMA)」）。界面上的名字与各指标可选的子集在 ma-inputs.ts。 */
 export type MaType = 'sma' | 'ema' | 'rma' | 'wma' | 'vwma' | 'hma' | 'dema' | 'tema' | 'lsma'
 
 /**

@@ -4,6 +4,7 @@
 // packages/chart/.dependency-cruiser.cjs（它要能单独成仓库）。
 // 台账与执行网关的纯核心在 @katanaview/ledger 与 @katanaview/execution（决策记录 0029）：execution → ledger，两个包都不带 Node 与 DOM，
 // 浏览器里的存储（IndexedDB、BroadcastChannel）和接数据源的回放来源留在应用里。
+// 价格告警的纯核心（格式、编解码、增删改校验、判定）在 @katanaview/alerts（决策记录 0041）：跟台账包一样是最底下的一层，不带 Node 与 DOM。
 // 本机服务（@katanaview/service）与桌面外壳（@katanaview/desktop）在这条链之外（决策记录 0020）：它们跑在 Node / Electron 里，
 // 前端（src 与图表、市场包）不引入它们，前端只经 src/connections 下的客户端用 HTTP 跟服务说话。
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -22,7 +23,7 @@ module.exports = {
       severity: 'error',
       comment: '图表包要能单独成仓库：不依赖应用，也不依赖市场包。',
       from: { path: '^packages/chart/' },
-      to: { path: '^(src|packages/(market|ledger|execution))/' },
+      to: { path: '^(src|packages/(market|alerts|ledger|execution))/' },
     },
     {
       name: 'market-not-app',
@@ -66,6 +67,14 @@ module.exports = {
       to: { path: '^(src|packages/(chart|market|execution|service|desktop))/' },
     },
     {
+      name: 'alerts-standalone',
+      severity: 'error',
+      comment:
+        '告警包（packages/alerts，决策记录 0041）是最底下的一层：不依赖应用、图表包、市场包、台账包、执行包、本机服务与桌面外壳。前端与（将来的）服务用它，它不知道他们。',
+      from: { path: '^packages/alerts/' },
+      to: { path: '^(src|packages/(chart|market|ledger|execution|service|desktop))/' },
+    },
+    {
       name: 'execution-standalone',
       severity: 'error',
       comment:
@@ -83,11 +92,20 @@ module.exports = {
       to: { dependencyTypes: ['core'] },
     },
     {
+      name: 'alerts-no-node-builtins',
+      severity: 'error',
+      comment:
+        '告警包不引入 Node 内置模块（node:*）：浏览器与本机服务的 Node 进程加载同一份判定代码（决策记录 0041）。测试文件可以。' +
+        '（DOM / Node 的全局变量依赖规则看不见，由 scripts/execution-purity.test.ts 扫描。）',
+      from: { path: '^packages/alerts/src/', pathNot: '\\.test\\.ts$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
       name: 'frontend-not-service',
       severity: 'error',
       comment:
         '本机服务与桌面外壳不进前端的依赖图（决策记录 0020）：前端（应用、图表包、市场包）不引入 packages/service 与 packages/desktop，只经 src/connections/local-service.ts 用 HTTP 跟服务说话，响应形状在那里自己校验。服务的代码带着 node:http 与 Electron，进了前端就进了浏览器的包。',
-      from: { path: '^(src|packages/(chart|market|ledger|execution))/' },
+      from: { path: '^(src|packages/(chart|market|alerts|ledger|execution))/' },
       to: { path: '^packages/(service|desktop)/' },
     },
     {
@@ -159,13 +177,13 @@ module.exports = {
       comment:
         '桌面外壳只经服务包的出口用服务（消息约定与解析），不依赖应用与前端的包：界面是打包进去的静态文件，不是代码依赖。',
       from: { path: '^packages/desktop/' },
-      to: { path: '^(src|packages/(chart|market|ledger|execution))/' },
+      to: { path: '^(src|packages/(chart|market|alerts|ledger|execution))/' },
     },
     {
       name: 'app-uses-package-entry',
       severity: 'error',
       comment:
-        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing）引入，不许伸手进包的内部文件。',
+        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim、@katanaview/alerts、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing）引入，不许伸手进包的内部文件。',
       from: { path: '^src/' },
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$)',
@@ -336,9 +354,10 @@ module.exports = {
       name: 'app-analysis-below-panels',
       severity: 'error',
       comment:
-        'analysis（分析组件的目录、平台函数与渲染，决策记录 0011）只依赖 ui、styles、connections 与包；面板用它，它不知道面板、工作区、Agent、外壳。',
+        'analysis（分析组件的目录、平台函数与渲染，决策记录 0011）只依赖 ui、styles、connections、最底层的 logging 与包；面板用它，它不知道面板、工作区、Agent、外壳。' +
+        'logging 照 app-logging-is-base「谁都能往里写」：脚本 Worker 建在 analysis 里，它的异常要记进日志（#748）。',
       from: { path: '^src/analysis/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!analysis/|ui/|styles/|connections/|time/|i18n/)' },
+      to: { path: '^src/(?!analysis/|ui/|styles/|connections/|time/|i18n/|logging/)' },
     },
     {
       name: 'app-panels-below-workspace',

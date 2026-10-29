@@ -120,6 +120,8 @@ test('toolbar-volume24h: 工具条上的 24H 成交量等于图上最近 24 小�
 test('toolbar-single-overflow: 任何宽度下「»」最多一个；左右两组收起的工具在同一个菜单里，按工具条顺序排', async ({
   page,
 }) => {
+  // 七个宽度各开一次面板，每次都要等行情到图上：默认的 30 秒不够，不是哪一步卡住。
+  test.setTimeout(90_000)
   const anyMore = toolbar(page).getByRole('button', { name: /^更多/ })
   let sawBothSides = false
   for (const width of [300, 420, 600, 800, 1000, 1200, 1500]) {
@@ -132,11 +134,10 @@ test('toolbar-single-overflow: 任何宽度下「»」最多一个；左右两�
     expect(more!.x + more!.width, `宽 ${width}：» 在 ⋮ 的左边`).toBeLessThanOrEqual(panel!.x + 1)
     await chevron(page).click()
     // evaluateAll 不等待：菜单项画出来之前读会读到空表
-    await expect(page.getByRole('menu', { name: '更多工具' }).getByRole('menuitem').first()).toBeVisible()
-    const names = await page
-      .getByRole('menu', { name: '更多工具' })
-      .getByRole('menuitem')
-      .evaluateAll((items) => items.map((item) => item.textContent ?? ''))
+    // 开关类工具（盘口交易…）在菜单里是 menuitemcheckbox，跟普通项一起数
+    const items = page.getByRole('menu', { name: '更多工具' }).locator('[role="menuitem"], [role="menuitemcheckbox"]')
+    await expect(items.first()).toBeVisible()
+    const names = await items.evaluateAll((items) => items.map((item) => item.textContent ?? ''))
     const left = names.findIndex((name) => name.startsWith('图表模板') || name.startsWith('盘口交易'))
     const right = names.findIndex((name) => name.startsWith('链接价格轴') || name.startsWith('截图'))
     if (left >= 0 && right >= 0) {
