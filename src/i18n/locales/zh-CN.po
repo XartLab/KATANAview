@@ -263,10 +263,15 @@ msgstr "{head}：{0}"
 msgid "{id} 的来源"
 msgstr "{id} 的来源"
 
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "{id} 的额度"
+msgstr "{id} 的额度"
+
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "{label} · 价格"
 msgstr "{label} · 价格"
 
+#: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}：{from} → {to}"
@@ -1119,6 +1124,11 @@ msgstr "买入"
 msgid "事件"
 msgstr "事件"
 
+#: src/panels/run-center/InstanceBudgetForm.tsx
+#: src/panels/run-center/InstancesView.tsx
+msgid "事后守：碰线时暂停，不在下单前拦"
+msgstr "事后守：碰线时暂停，不在下单前拦"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 msgstr "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
@@ -1201,6 +1211,10 @@ msgstr "从文件导入"
 #: src/panels/journal/trips-columns.tsx
 msgid "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
 msgstr "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
+msgstr "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
 
 #: src/panels/chart/symbol-info.ts
 msgid "代码"
@@ -1354,6 +1368,10 @@ msgstr "保存绘图模板"
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "保存绘图模板…"
 msgstr "保存绘图模板…"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "保存额度"
+msgstr "保存额度"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "保证金模式与杠杆（改杠杆在下一版）"
@@ -1557,6 +1575,10 @@ msgstr "最多 {MAX_PANES} 格，这份有 {panes} 格"
 msgid "最多同时显示"
 msgstr "最多同时显示"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "最大仓位"
+msgstr "最大仓位"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
 msgstr "最大挂单在 {level}（买单），量 {size}"
@@ -1613,6 +1635,10 @@ msgstr "写进引擎的干预日志；不填也能停，引擎记「未填」。
 #: src/panels/run-center/InstancesView.tsx
 msgid "写进引擎的干预日志；不填也能发。"
 msgstr "写进引擎的干预日志；不填也能发。"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "冷却已到：可以确认放宽，7 天内不确认就作废"
+msgstr "冷却已到：可以确认放宽，7 天内不确认就作废"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
@@ -1868,6 +1894,10 @@ msgid "单图"
 msgstr "单图"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "单笔名义上限"
+msgstr "单笔名义上限"
+
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
 msgid "卖"
 msgstr "卖"
@@ -2010,6 +2040,7 @@ msgstr "取数失败，服务没有说原因"
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/kit/SymbolNoteDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
+#: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2279,6 +2310,10 @@ msgstr "回复"
 #: src/analysis/cite-source.ts
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
 msgstr "回复里的脚注不带时点与参数，原表按默认参数打开。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线"
+msgstr "回撤线"
 
 #: src/connections/engine.ts
 msgid "回放（本地价格，模拟撮合）"
@@ -3223,6 +3258,11 @@ msgstr "张（每张 {contractSize} {base}）"
 msgid "弧线"
 msgstr "弧线"
 
+#. placeholder {0}: budget.drawdown
+#: src/panels/run-center/InstancesView.tsx
+msgid "当前回撤 {0}"
+msgstr "当前回撤 {0}"
+
 #: src/shell/MyStuff.tsx
 msgid "当前工作区里没有图表，先开一张图"
 msgstr "当前工作区里没有图表，先开一张图"
@@ -3738,6 +3778,36 @@ msgstr "放不回去：已经有一个叫「{name}」的模板，先把它改个
 msgid "放到工作区"
 msgstr "放到工作区"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "放宽冷却已到，等你确认"
+msgstr "放宽冷却已到，等你确认"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "放宽已提交：{minutes} 分钟后生效，旧额度继续管用"
+msgstr "放宽已提交：{minutes} 分钟后生效，旧额度继续管用"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "放宽已生效"
+msgstr "放宽已生效"
+
+#. placeholder {0}: minutesUntil(budget.pending.confirmableAt, now)
+#: src/panels/run-center/InstancesView.tsx
+msgid "放宽待生效：{0} 分钟后生效"
+msgstr "放宽待生效：{0} 分钟后生效"
+
+#. placeholder {0}: minutesUntil(pending.confirmableAt, now)
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "放宽待生效：{0} 分钟后生效，到时还要再确认一次；旧额度继续管用"
+msgstr "放宽待生效：{0} 分钟后生效，到时还要再确认一次；旧额度继续管用"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "放宽要冷却 24 小时：期间旧额度继续管用，到点后还要再确认一次才换，7 天内不确认就作废。"
+msgstr "放宽要冷却 24 小时：期间旧额度继续管用，到点后还要再确认一次才换，7 天内不确认就作废。"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "放宽额度"
+msgstr "放宽额度"
+
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
 msgstr "数值"
@@ -4080,6 +4150,7 @@ msgid "服务和界面的版本对不上"
 msgstr "服务和界面的版本对不上"
 
 #: src/connections/connection-state.ts
+#: src/connections/engine.ts
 msgid "服务没有说原因"
 msgstr "服务没有说原因"
 
@@ -4094,6 +4165,10 @@ msgstr "未核对"
 #: src/panels/chart/symbol-info.ts
 msgid "未知"
 msgstr "未知"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "未设额度"
+msgstr "未设额度"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "未运行"
@@ -4530,6 +4605,7 @@ msgstr "止盈跳数"
 msgid "止盈金额"
 msgstr "止盈金额"
 
+#: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "正在保存…"
 msgstr "正在保存…"
@@ -5118,6 +5194,14 @@ msgstr "确认删除「{0}」？"
 msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
 msgstr "确认后经执行网关下单；一键交易打开后不再弹这一步。"
 
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "确认放宽"
+msgstr "确认放宽"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "确认放宽实例的额度"
+msgstr "确认放宽实例的额度"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "确认放宽限额"
 msgstr "确认放宽限额"
@@ -5672,6 +5756,10 @@ msgstr "要勾选或不勾"
 #: src/panels/run-center/run-center-model.ts
 msgid "要填一个数"
 msgstr "要填一个数"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "要填大于 0 的数"
+msgstr "要填大于 0 的数"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "要是数"
@@ -6589,9 +6677,29 @@ msgstr "预设方案"
 msgid "颜色"
 msgstr "颜色"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "额度"
+msgstr "额度"
+
+#. placeholder {0}: instance.id
+#: src/panels/run-center/InstancesView.tsx
+msgid "额度 {0}"
+msgstr "额度 {0}"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "额度已生效"
+msgstr "额度已生效"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "风控暂停"
 msgstr "风控暂停"
+
+#. placeholder {0}: budgets[id].riskPaused.drawdown
+#. placeholder {1}: budgets[id].riskPaused.line
+#. placeholder {2}: budgets[id].drawdown ?? '—'
+#: src/panels/run-center/InstancesView.tsx
+msgid "风控暂停：回撤 {0} 碰到了线 {1}；当前回撤 {2}。"
+msgstr "风控暂停：回撤 {0} 碰到了线 {1}；当前回撤 {2}。"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "风险"

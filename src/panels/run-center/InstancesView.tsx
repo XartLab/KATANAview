@@ -1,14 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ENGINE_STOP_REASON_MAX, type EngineInstanceCommand, type EngineSnapshot } from '@katanaview/market/wire'
+import {
+  ENGINE_STOP_REASON_MAX,
+  type EngineBudgetState,
+  type EngineInstanceCommand,
+  type EngineSnapshot,
+} from '@katanaview/market/wire'
 import { Fragment, useState } from 'react'
 import type { EngineStore } from '../../connections/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
+import { InstanceBudgetForm } from './InstanceBudgetForm'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import {
+  budgetSummary,
+  effectiveState,
   instanceActionName,
   instanceActions,
   instanceCommandHint,
@@ -16,6 +24,7 @@ import {
   instanceRows,
   instanceStateName,
   isLiveExec,
+  minutesUntil,
   type InstanceRow,
 } from './run-center-model'
 
@@ -29,16 +38,21 @@ export function InstancesView({
   snapshot,
   store,
   locked,
+  budgets,
+  now,
 }: {
   snapshot: EngineSnapshot
   store: EngineStore
+  /** 服务存的各实例额度、回撤和风控暂停（engine.watch 的 view.budgets）。 */
+  budgets: Record<string, EngineBudgetState>
+  now: number
   /** 全局交易锁锁着：恢复是加风险的，锁着时不让恢复。 */
   locked: boolean
 }) {
   const { t } = useLingui()
   const rows = instanceRows(snapshot)
   const live = isLiveExec(snapshot.engine.exec)
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen] = useState<{ id: string; kind: 'params' | 'budget' } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -57,13 +71,16 @@ export function InstancesView({
               <th>{t`账户`}</th>
               <th>{t`品种`}</th>
               <th>{t`状态`}</th>
+              <th>{t`额度`}</th>
               <th>{t`操作`}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => {
               const { instance } = row
-              const stateText = instanceStateName(instance.state)
+              const budget = budgets[instance.id]
+              const state = effectiveState(instance, budget)
+              const stateText = instanceStateName(state)
               return (
                 <Fragment key={instance.id}>
                   <tr data-instance={instance.id}>
@@ -78,13 +95,25 @@ export function InstancesView({
                     <td>{instance.symbols.join(' / ')}</td>
                     <td>
                       <span className="kc-run-instance-state">
-                        <Led state={instanceLed(instance.state)} label={t`状态：${stateText}`} />
+                        <Led state={instanceLed(state)} label={t`状态：${stateText}`} />
                         {stateText}
                       </span>
                     </td>
+                    <td className="kc-run-budget-cell">
+                      <div>{budgetSummary(budget?.budget ?? null)}</div>
+                      {budget?.drawdown != null && <div>{t`当前回撤 ${budget.drawdown}`}</div>}
+                      {budget?.pending && (
+                        <div className="kc-run-note-inline is-warn">
+                          {now < budget.pending.confirmableAt
+                            ? t`放宽待生效：${minutesUntil(budget.pending.confirmableAt, now)} 分钟后生效`
+                            : t`放宽冷却已到，等你确认`}
+                        </div>
+                      )}
+                      <div className="kc-run-budget-hint">{t`事后守：碰线时暂停，不在下单前拦`}</div>
+                    </td>
                     <td>
                       <span className="kc-run-actions">
-                        {instanceActions(instance.state).map((command) => {
+                        {instanceActions(state).map((command) => {
                           const blocked = command === 'resume' && locked
                           const name = instanceActionName(command)
                           return (
@@ -106,20 +135,55 @@ export function InstancesView({
                         })}
                         <Button
                           size="sm"
-                          aria-expanded={open === instance.id}
+                          aria-expanded={open?.id === instance.id && open.kind === 'params'}
                           aria-label={t`参数 ${instance.id}`}
-                          onClick={() => setOpen(open === instance.id ? null : instance.id)}
+                          onClick={() =>
+                            setOpen(
+                              open?.id === instance.id && open.kind === 'params'
+                                ? null
+                                : { id: instance.id, kind: 'params' },
+                            )
+                          }
                         >
                           {t`参数`}
+                        </Button>
+                        <Button
+                          size="sm"
+                          aria-expanded={open?.id === instance.id && open.kind === 'budget'}
+                          aria-label={t`额度 ${instance.id}`}
+                          onClick={() =>
+                            setOpen(
+                              open?.id === instance.id && open.kind === 'budget'
+                                ? null
+                                : { id: instance.id, kind: 'budget' },
+                            )
+                          }
+                        >
+                          {t`额度`}
                         </Button>
                       </span>
                     </td>
                   </tr>
-                  {open === instance.id && (
+                  {open?.id === instance.id && (
                     <tr className="kc-run-params-row">
-                      <td colSpan={5}>
-                        {/* 参数一变（保存成功后引擎发回新的）表单换新的草稿 */}
-                        <InstanceParamsForm key={JSON.stringify(instance.params)} row={row} live={live} store={store} />
+                      <td colSpan={6}>
+                        {open.kind === 'params' ? (
+                          /* 参数一变（保存成功后引擎发回新的）表单换新的草稿 */
+                          <InstanceParamsForm
+                            key={JSON.stringify(instance.params)}
+                            row={row}
+                            live={live}
+                            store={store}
+                          />
+                        ) : (
+                          <InstanceBudgetForm
+                            key={JSON.stringify(budget?.budget ?? null)}
+                            row={row}
+                            state={budget}
+                            now={now}
+                            store={store}
+                          />
+                        )}
                       </td>
                     </tr>
                   )}
@@ -137,6 +201,7 @@ export function InstancesView({
       <CommandDialog
         dialog={dialog}
         live={live}
+        budgets={budgets}
         onClose={() => setDialog(null)}
         onSend={async (command, id, reason) => {
           setDialog(null)
@@ -155,11 +220,13 @@ export function InstancesView({
 function CommandDialog({
   dialog,
   live,
+  budgets,
   onClose,
   onSend,
 }: {
   dialog: Dialog | null
   live: boolean
+  budgets: Record<string, EngineBudgetState>
   onClose: () => void
   onSend: (command: EngineInstanceCommand, id: string, reason: string) => void
 }) {
@@ -203,6 +270,11 @@ function CommandDialog({
             <Trans>
               账户 {account}（{mode}）：恢复后策略会按规则重新下单。
             </Trans>
+          </p>
+        )}
+        {command === 'resume' && budgets[id]?.riskPaused && (
+          <p className="kc-run-warn">
+            {t`风控暂停：回撤 ${budgets[id].riskPaused.drawdown} 碰到了线 ${budgets[id].riskPaused.line}；当前回撤 ${budgets[id].drawdown ?? '—'}。`}
           </p>
         )}
         <label className="kc-run-reason">

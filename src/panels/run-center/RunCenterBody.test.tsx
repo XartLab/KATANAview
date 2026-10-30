@@ -107,6 +107,8 @@ const fixed = (state: EngineState): EngineStore => ({
   retry: () => {},
   instance: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
+  setBudget: async () => ({ ok: true, effect: 'applied' }),
+  confirmBudget: async () => ({ ok: true, effect: 'applied' }),
 })
 
 const render = (state: EngineState) =>

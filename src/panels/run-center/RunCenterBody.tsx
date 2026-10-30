@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire'
+import { ENGINE_STOP_REASON_MAX, type EngineBudgetState, type EngineSnapshot } from '@katanaview/market/wire'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/engine'
@@ -110,7 +110,7 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         </details>
       )}
       {snapshot ? (
-        <SnapshotView snapshot={snapshot} store={store} locked={locked} />
+        <SnapshotView snapshot={snapshot} store={store} locked={locked} budgets={state.view?.budgets ?? {}} now={now} />
       ) : (
         <NoEngine store={store} off={state.view?.link === 'off'} raw={light.raw} />
       )}
@@ -199,7 +199,19 @@ function StopLine({ state }: { state: ReturnType<EngineStore['get']>['stop'] }) 
   )
 }
 
-function SnapshotView({ snapshot, store, locked }: { snapshot: EngineSnapshot; store: EngineStore; locked: boolean }) {
+function SnapshotView({
+  snapshot,
+  store,
+  locked,
+  budgets,
+  now,
+}: {
+  snapshot: EngineSnapshot
+  store: EngineStore
+  locked: boolean
+  budgets: Record<string, EngineBudgetState>
+  now: number
+}) {
   const { t } = useLingui()
   const plans = planRows(snapshot)
   const orders = workingOrders(snapshot)
@@ -208,7 +220,7 @@ function SnapshotView({ snapshot, store, locked }: { snapshot: EngineSnapshot; s
   const lastText = last === null ? DASH : formatTime(last)
   return (
     <div className="kc-run-body">
-      <InstancesView snapshot={snapshot} store={store} locked={locked} />
+      <InstancesView snapshot={snapshot} store={store} locked={locked} budgets={budgets} now={now} />
 
       <CatalogView snapshot={snapshot} />
 

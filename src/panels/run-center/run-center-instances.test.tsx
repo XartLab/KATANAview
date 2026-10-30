@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineInstance, EngineSnapshot, ParamsSchema } from '@katanaview/market/wire'
+import type { EngineBudgetState, EngineInstance, EngineSnapshot, ParamsSchema } from '@katanaview/market/wire'
 import { I18nProvider } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { renderToString } from 'react-dom/server'
@@ -11,13 +11,17 @@ import type { PanelContext } from '../kit/types'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import { RunCenterBody } from './RunCenterBody'
 import {
+  budgetSummary,
   changedParams,
+  effectiveState,
   initialDraft,
   instanceActions,
   instanceLed,
   instanceRows,
   instanceStateName,
+  minutesUntil,
   paramErrors,
+  parseBudgetDraft,
 } from './run-center-model'
 
 // 运行中心的实例列表与参数表单（#1478）：状态文字、只给当下合法的按钮、交易锁锁着时恢复是灰的、表单照 schema 生成且不在暂停时只读。
@@ -71,9 +75,9 @@ const snapshot = (instances: EngineInstance[], exec = 'sandbox'): EngineSnapshot
   interventions: null,
 })
 
-const store = (snap: EngineSnapshot): EngineStore => ({
+const store = (snap: EngineSnapshot, budgets: Record<string, EngineBudgetState> = {}): EngineStore => ({
   get: () => ({
-    view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: snap, receivedAt: Date.now(), budgets: {} },
+    view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: snap, receivedAt: Date.now(), budgets },
     stop: { status: 'idle' },
   }),
   subscribe: () => () => {},
@@ -81,15 +85,17 @@ const store = (snap: EngineSnapshot): EngineStore => ({
   retry: () => {},
   instance: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
+  setBudget: async () => ({ ok: true, effect: 'applied' }),
+  confirmBudget: async () => ({ ok: true, effect: 'applied' }),
 })
 
 const host = (locked: boolean) => ({ execution: { store: createStore({ locked }) } }) as unknown as PanelHost
 
-const render = (snap: EngineSnapshot, locked = false) =>
+const render = (snap: EngineSnapshot, locked = false, budgets: Record<string, EngineBudgetState> = {}) =>
   renderToString(
     <I18nProvider i18n={i18n}>
       <PanelHostContext.Provider value={host(locked)}>
-        <RunCenterBody ctx={{} as PanelContext} store={store(snap)} />
+        <RunCenterBody ctx={{} as PanelContext} store={store(snap, budgets)} />
       </PanelHostContext.Provider>
     </I18nProvider>,
   )
@@ -143,9 +149,9 @@ describe('实例列表', () => {
         instance({ id: 'c', state: 'stopped' }),
       ]),
     )
-    expect(buttons(html, 'a')).toEqual(['暂停', '只停开仓', '停止', '参数'])
-    expect(buttons(html, 'b')).toEqual(['恢复', '停止', '参数'])
-    expect(buttons(html, 'c')).toEqual(['参数'])
+    expect(buttons(html, 'a')).toEqual(['暂停', '只停开仓', '停止', '参数', '额度'])
+    expect(buttons(html, 'b')).toEqual(['恢复', '停止', '参数', '额度'])
+    expect(buttons(html, 'c')).toEqual(['参数', '额度'])
   })
 
   it('交易锁锁着：恢复灰着，悬停说明写「交易锁锁着」；没锁时可点', () => {
@@ -224,5 +230,67 @@ describe('参数表单', () => {
       risk: '要是文字',
       leverage: '这个策略没有这项参数',
     })
+  })
+})
+
+const LINE = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+const state = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
+  budget: LINE,
+  pending: null,
+  drawdown: '12',
+  riskPaused: null,
+  ...patch,
+})
+
+describe('实例的额度（#1479）', () => {
+  it('每行写额度摘要、当前回撤，旁边一直写「事后守：碰线时暂停，不在下单前拦」；没设过写未设额度', () => {
+    const html = render(snapshot([instance({}), instance({ id: 'trend-eth' })]), false, { 'trend-btc': state({}) })
+    expect(html).toContain('仓位 1 · 单笔 1000 · 回撤线 100')
+    expect(html).toContain('当前回撤 12')
+    expect(html).toContain('未设额度')
+    expect(html.match(/事后守：碰线时暂停，不在下单前拦/g)).toHaveLength(2)
+  })
+
+  it('服务记了风控暂停的实例：状态显示「风控暂停」，只给恢复和停止', () => {
+    const html = render(snapshot([instance({ state: 'paused' })]), false, {
+      'trend-btc': state({ riskPaused: { at: 1, drawdown: '120', line: '100' } }),
+    })
+    expect(html).toContain('>风控暂停<')
+    expect(html).not.toContain('>暂停<')
+    expect(buttons(html, 'trend-btc').filter((name) => name !== '参数' && name !== '额度')).toEqual(['恢复', '停止'])
+    // 没有风控记录的 paused 还是「暂停」
+    expect(render(snapshot([instance({ state: 'paused' })]), false, { 'trend-btc': state({}) })).toContain('>暂停<')
+    // 风控记录只在引擎说 paused 时算（引擎已经 running 就不算）
+    expect(
+      effectiveState(instance({ state: 'running' }), state({ riskPaused: { at: 1, drawdown: '1', line: '1' } })),
+    ).toBe('running')
+  })
+
+  it('放宽待生效：行里写「X 分钟后生效」；冷却到了写等你确认', () => {
+    const at = Date.now()
+    const waiting = state({
+      pending: { budget: { ...LINE, maxPosition: '2' }, confirmableAt: at + 90 * 60_000, expiresAt: at + 1e9 },
+    })
+    expect(render(snapshot([instance({})]), false, { 'trend-btc': waiting })).toMatch(
+      /放宽待生效：(89|90|91) 分钟后生效/,
+    )
+    const ready = state({
+      pending: { budget: { ...LINE, maxPosition: '2' }, confirmableAt: at - 1000, expiresAt: at + 1e9 },
+    })
+    expect(render(snapshot([instance({})]), false, { 'trend-btc': ready })).toContain('放宽冷却已到')
+  })
+
+  it('草稿转额度：三项要大于 0 的数；摘要和分钟数', () => {
+    expect(parseBudgetDraft({ maxPosition: ' 1 ', maxOrderNotional: '1000', drawdownStop: '100' })).toEqual({
+      ok: true,
+      budget: LINE,
+    })
+    expect(parseBudgetDraft({ maxPosition: '0', maxOrderNotional: 'x', drawdownStop: '100' })).toEqual({
+      ok: false,
+      errors: { maxPosition: '要填大于 0 的数', maxOrderNotional: '要填大于 0 的数' },
+    })
+    expect(budgetSummary(null)).toBe('未设额度')
+    expect(minutesUntil(61_000, 0)).toBe(2)
+    expect(minutesUntil(0, 5000)).toBe(1)
   })
 })

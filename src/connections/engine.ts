@@ -10,7 +10,9 @@ import {
   stopReason,
   WireError,
   type EngineInstanceCommand,
+  type EngineBudgetResult,
   type EngineSetParamsResult,
+  type InstanceBudget,
   type EngineStopResult,
   type EngineView,
   type Link,
@@ -50,6 +52,10 @@ export type EngineStore = {
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
   /** 改参数。服务先查「在暂停」与参数 schema，不过就不转发，回 `error`（not_paused / invalid_params）和说明。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
+  /** 改实例的额度（#1479）：收紧立刻生效，放宽进冷却（结果里带可确认和作废的时刻）。额度由服务存和校验。 */
+  setBudget(id: string, budget: InstanceBudget): Promise<EngineBudgetResult>
+  /** 确认冷却到了的放宽（0021 的第二次确认）；服务查冷却与作废。 */
+  confirmBudget(id: string): Promise<EngineBudgetResult>
 }
 
 const INITIAL: EngineState = { view: null, stop: { status: 'idle' } }
@@ -72,6 +78,24 @@ const asSetParamsResult = (body: unknown): EngineSetParamsResult => {
   if (value && (value.error === 'not_paused' || value.error === 'invalid_params'))
     return { ok: false, error: value.error, message }
   return { ok: false, message }
+}
+
+const asBudgetResult = (body: unknown): EngineBudgetResult => {
+  const value = body as {
+    ok?: unknown
+    message?: unknown
+    effect?: unknown
+    confirmableAt?: unknown
+    expiresAt?: unknown
+  }
+  if (value && value.ok === true) {
+    const timed =
+      typeof value.confirmableAt === 'number' && typeof value.expiresAt === 'number'
+        ? { confirmableAt: value.confirmableAt, expiresAt: value.expiresAt }
+        : {}
+    return { ok: true, effect: value.effect === 'pending' ? 'pending' : 'applied', ...timed }
+  }
+  return { ok: false, message: value && typeof value.message === 'string' ? value.message : t`服务没有说原因` }
 }
 
 const failure = (error: unknown) => ({
@@ -161,6 +185,22 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       try {
         const [body] = await request(link, 'engine.instance.setParams', { id, params })
         return asSetParamsResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async setBudget(id, budget) {
+      try {
+        const [body] = await request(link, 'engine.instance.setBudget', { id, budget })
+        return asBudgetResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async confirmBudget(id) {
+      try {
+        const [body] = await request(link, 'engine.instance.confirmBudget', { id })
+        return asBudgetResult(body)
       } catch (error) {
         return failure(error)
       }

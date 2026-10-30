@@ -3,7 +3,10 @@
 
 import { t } from '@lingui/core/macro'
 import type { LedState } from '../../ui/Led'
+import { BUDGET_FIELDS, instanceBudgetSchema } from '@katanaview/market/wire'
 import type {
+  EngineBudgetState,
+  InstanceBudget,
   EngineCatalogEntry,
   EngineInstance,
   EngineInstanceCommand,
@@ -389,4 +392,58 @@ export function instanceCommandHint(command: EngineInstanceCommand, id: string):
     case 'stop':
       return t`实例 ${id} 停下来，之后不能从这里恢复。`
   }
+}
+
+// ---- 实例的额度（#1479，ADR 0042 第 2、3 条）：额度由服务存和校验；这里只管显示的算法 ----
+
+type BudgetField = (typeof BUDGET_FIELDS)[number]
+
+export function budgetFieldName(field: BudgetField): string {
+  switch (field) {
+    case 'maxPosition':
+      return t`最大仓位`
+    case 'maxOrderNotional':
+      return t`单笔名义上限`
+    case 'drawdownStop':
+      return t`回撤线`
+  }
+}
+
+/**
+ * 界面显示的状态：服务因为回撤碰线把实例暂停了（budgets[id].riskPaused），引擎那边只是 paused，这里显示成「风控暂停」；
+ * 恢复或停止以后服务清掉记录，自然变回引擎说的状态。
+ */
+export function effectiveState(instance: EngineInstance, budget: EngineBudgetState | undefined): EngineInstanceState {
+  return instance.state === 'paused' && budget?.riskPaused ? 'risk_paused' : instance.state
+}
+
+export type BudgetDraft = Record<BudgetField, string>
+
+export const budgetDraftOf = (budget: InstanceBudget | null): BudgetDraft => ({
+  maxPosition: budget?.maxPosition ?? '',
+  maxOrderNotional: budget?.maxOrderNotional ?? '',
+  drawdownStop: budget?.drawdownStop ?? '',
+})
+
+/** 草稿转成额度；不合格的字段按字段给出一句话（服务也会校验，这里先挡一道省一次往返）。 */
+export function parseBudgetDraft(
+  draft: BudgetDraft,
+): { ok: true; budget: InstanceBudget } | { ok: false; errors: Partial<Record<BudgetField, string>> } {
+  const trimmed = Object.fromEntries(BUDGET_FIELDS.map((field) => [field, draft[field].trim()]))
+  const parsed = instanceBudgetSchema.safeParse(trimmed)
+  if (parsed.success) return { ok: true, budget: parsed.data }
+  const errors: Partial<Record<BudgetField, string>> = {}
+  for (const field of BUDGET_FIELDS)
+    if (!instanceBudgetSchema.shape[field].safeParse(trimmed[field]).success) errors[field] = t`要填大于 0 的数`
+  return { ok: false, errors }
+}
+
+/** 还有几分钟冷却到点（至少 1）。 */
+export const minutesUntil = (at: number, now: number): number => Math.max(1, Math.ceil((at - now) / 60_000))
+
+/** 额度的一行摘要（列表里用）：没设过写「未设」。 */
+export function budgetSummary(budget: InstanceBudget | null): string {
+  if (!budget) return t`未设额度`
+  const { maxPosition, maxOrderNotional, drawdownStop } = budget
+  return t`仓位 ${maxPosition} · 单笔 ${maxOrderNotional} · 回撤线 ${drawdownStop}`
 }

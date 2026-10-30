@@ -263,10 +263,15 @@ msgstr "{head}: {0}"
 msgid "{id} 的来源"
 msgstr "Source for {id}"
 
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "{id} 的额度"
+msgstr "Budget of {id}"
+
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "{label} · 价格"
 msgstr "{label} · Price"
 
+#: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}: {from} → {to}"
@@ -1119,6 +1124,11 @@ msgstr "Buy"
 msgid "事件"
 msgstr "Event"
 
+#: src/panels/run-center/InstanceBudgetForm.tsx
+#: src/panels/run-center/InstancesView.tsx
+msgid "事后守：碰线时暂停，不在下单前拦"
+msgstr "Guards after the fact: pauses when a line is hit; does not block before an order"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 msgstr "Trading is locked: opening, adding and reversing are rejected and you can only reduce. Unlock it in the top bar first."
@@ -1201,6 +1211,10 @@ msgstr "Import from file"
 #: src/panels/journal/trips-columns.tsx
 msgid "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
 msgstr "Started from an opening position: the entry price comes from the statement, not from a real fill."
+
+#: src/panels/run-center/run-center-model.ts
+msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
+msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line {drawdownStop}"
 
 #: src/panels/chart/symbol-info.ts
 msgid "代码"
@@ -1354,6 +1368,10 @@ msgstr "Save drawing template"
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "保存绘图模板…"
 msgstr "Save drawing template…"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "保存额度"
+msgstr "Save budget"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "保证金模式与杠杆（改杠杆在下一版）"
@@ -1557,6 +1575,10 @@ msgstr "At most {MAX_PANES} panes; this layout has {panes}"
 msgid "最多同时显示"
 msgstr "Max toasts at once"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "最大仓位"
+msgstr "Max position"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
 msgstr "Largest resting order at {level} (bid), size {size}"
@@ -1613,6 +1635,10 @@ msgstr "Written to the engine's intervention log. You can stop without one; the 
 #: src/panels/run-center/InstancesView.tsx
 msgid "写进引擎的干预日志；不填也能发。"
 msgstr "Recorded in the engine's intervention log; you can send without one."
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "冷却已到：可以确认放宽，7 天内不确认就作废"
+msgstr "Cooldown is over: you can confirm the loosening; it expires if not confirmed within 7 days"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
@@ -1868,6 +1894,10 @@ msgid "单图"
 msgstr "Single chart"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "单笔名义上限"
+msgstr "Max notional per order"
+
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
 msgid "卖"
 msgstr "Sell"
@@ -2010,6 +2040,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/kit/SymbolNoteDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
+#: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2279,6 +2310,10 @@ msgstr "Reply"
 #: src/analysis/cite-source.ts
 msgid "回复里的脚注不带时点与参数，原表按默认参数打开。"
 msgstr "A footnote in a reply carries no as-of time or parameters, so the source table opens with the dataset's default parameters."
+
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线"
+msgstr "Drawdown line"
 
 #: src/connections/engine.ts
 msgid "回放（本地价格，模拟撮合）"
@@ -3223,6 +3258,11 @@ msgstr "contracts ({contractSize} {base} each)"
 msgid "弧线"
 msgstr "Arc"
 
+#. placeholder {0}: budget.drawdown
+#: src/panels/run-center/InstancesView.tsx
+msgid "当前回撤 {0}"
+msgstr "Drawdown now {0}"
+
 #: src/shell/MyStuff.tsx
 msgid "当前工作区里没有图表，先开一张图"
 msgstr "No chart in this workspace. Open a chart first"
@@ -3738,6 +3778,36 @@ msgstr "Cannot restore: a template named \"{name}\" already exists. Rename it fi
 msgid "放到工作区"
 msgstr "Add to workspace"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "放宽冷却已到，等你确认"
+msgstr "Loosening cooldown is over; waiting for your confirmation"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "放宽已提交：{minutes} 分钟后生效，旧额度继续管用"
+msgstr "Loosening submitted: takes effect in {minutes} minutes; the old budget stays in force"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "放宽已生效"
+msgstr "Loosening is in effect"
+
+#. placeholder {0}: minutesUntil(budget.pending.confirmableAt, now)
+#: src/panels/run-center/InstancesView.tsx
+msgid "放宽待生效：{0} 分钟后生效"
+msgstr "Loosening pending: takes effect in {0} minutes"
+
+#. placeholder {0}: minutesUntil(pending.confirmableAt, now)
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "放宽待生效：{0} 分钟后生效，到时还要再确认一次；旧额度继续管用"
+msgstr "Loosening pending: takes effect in {0} minutes after one more confirmation; the old budget stays in force"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "放宽要冷却 24 小时：期间旧额度继续管用，到点后还要再确认一次才换，7 天内不确认就作废。"
+msgstr "Loosening has a 24-hour cooldown: the old budget stays in force, you confirm once more when it ends, and it expires if not confirmed within 7 days."
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "放宽额度"
+msgstr "Loosen budget"
+
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
 msgstr "Value"
@@ -4080,6 +4150,7 @@ msgid "服务和界面的版本对不上"
 msgstr "Service and app versions do not match"
 
 #: src/connections/connection-state.ts
+#: src/connections/engine.ts
 msgid "服务没有说原因"
 msgstr "The service gave no reason"
 
@@ -4094,6 +4165,10 @@ msgstr "Unchecked"
 #: src/panels/chart/symbol-info.ts
 msgid "未知"
 msgstr "Unknown"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "未设额度"
+msgstr "No budget set"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "未运行"
@@ -4530,6 +4605,7 @@ msgstr "Target ticks"
 msgid "止盈金额"
 msgstr "Target amount"
 
+#: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "正在保存…"
 msgstr "Saving…"
@@ -5118,6 +5194,14 @@ msgstr "Delete “{0}”?"
 msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
 msgstr "Confirming sends the order through the execution gateway. With one-tap trading on, this step is skipped."
 
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "确认放宽"
+msgstr "Confirm loosening"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "确认放宽实例的额度"
+msgstr "Confirm loosening the instance budget"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "确认放宽限额"
 msgstr "Limits loosen confirmed"
@@ -5672,6 +5756,10 @@ msgstr "Must be on or off"
 #: src/panels/run-center/run-center-model.ts
 msgid "要填一个数"
 msgstr "Enter a number"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "要填大于 0 的数"
+msgstr "Enter a number greater than 0"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "要是数"
@@ -6589,9 +6677,29 @@ msgstr "Popular screens"
 msgid "颜色"
 msgstr "Color"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "额度"
+msgstr "Budget"
+
+#. placeholder {0}: instance.id
+#: src/panels/run-center/InstancesView.tsx
+msgid "额度 {0}"
+msgstr "Budget {0}"
+
+#: src/panels/run-center/InstanceBudgetForm.tsx
+msgid "额度已生效"
+msgstr "Budget is in effect"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "风控暂停"
 msgstr "Risk paused"
+
+#. placeholder {0}: budgets[id].riskPaused.drawdown
+#. placeholder {1}: budgets[id].riskPaused.line
+#. placeholder {2}: budgets[id].drawdown ?? '—'
+#: src/panels/run-center/InstancesView.tsx
+msgid "风控暂停：回撤 {0} 碰到了线 {1}；当前回撤 {2}。"
+msgstr "Risk paused: drawdown {0} hit the line {1}; drawdown now {2}."
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "风险"

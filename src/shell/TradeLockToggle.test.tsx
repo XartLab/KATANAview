@@ -69,6 +69,8 @@ describe('顶栏的交易锁', () => {
       retry: () => {},
       instance: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
+      setBudget: async () => ({ ok: true, effect: 'applied' }),
+      confirmBudget: async () => ({ ok: true, effect: 'applied' }),
     })
     const render = (lockStop?: { at: number; ok: boolean; message?: string }) =>
       renderToStaticMarkup(<TradeLockToggle controller={controller} engine={engine(lockStop)} />)

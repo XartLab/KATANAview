@@ -318,3 +318,20 @@
 .kc-run-warn {
   color: var(--signal-amber);
 }
+
+/* 实例的额度（#1479）：列表里一格写摘要、当前回撤、待生效的放宽和「事后守」说明；展开的表单下面是待生效的放宽条。 */
+.kc-run-budget-cell {
+  min-width: 220px;
+  font-size: var(--text-caption-size);
+}
+.kc-run-budget-hint {
+  color: var(--ink-300);
+}
+.kc-run-pending {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--ink-200);
+  font-size: var(--text-caption-size);
+}
