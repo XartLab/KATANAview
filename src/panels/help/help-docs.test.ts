@@ -51,8 +51,9 @@ describe('随应用打包的用户文档', () => {
   })
 
   it('指到开发者文档、仓库文件的相对链接只留文字', () => {
-    const html = renderDoc('见[决策记录](../architecture/adr/0011.md)与[说明](../../THIRD_PARTY_NOTICES.md)。', (href) =>
-      resolveHelpLink('getting-started', href),
+    const html = renderDoc(
+      '见[决策记录](../architecture/adr/0011.md)与[说明](../../THIRD_PARTY_NOTICES.md)。',
+      (href) => resolveHelpLink('getting-started', href),
     )
     expect(html).toBe('<p>见决策记录与说明。</p>\n')
   })

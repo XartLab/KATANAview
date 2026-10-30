@@ -52,14 +52,14 @@ describe('帮助面板的契约', () => {
     ])
   })
 
-  it('界面文案跟着语言：英文下是 Help 的说法', () => {
+  it('界面文案跟着语言：英文下是 Help 的说法', async () => {
     const { ctx } = fakeCtx({ doc: 'nope' })
     try {
-      activateLocale('en')
+      await activateLocale('en')
       expect(renderToStaticMarkup(<HelpBody ctx={ctx} />)).toContain('Back to contents')
       expect(helpSpec.tools![0].label).toBe('Contents')
     } finally {
-      activateLocale('zh-CN')
+      await activateLocale('zh-CN')
     }
   })
 

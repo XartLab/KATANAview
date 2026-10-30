@@ -93,7 +93,7 @@ test('links: 文档里指到别的文档的链接在面板里跳，带锚点的�
   await helpPanel(page).locator('.kc-help-directory').getByRole('button', { name: 'Agent 接口' }).click()
   await expect(doc.getByRole('heading', { level: 1, name: 'Agent 接口' })).toBeVisible()
   await doc.locator('a[data-target="help:agent-permissions#读过外部内容以后改动一律先问"]').click()
-  const section = doc.getByRole('heading', { name: '读过外部内容以后改动一律先问' })
+  const section = doc.getByRole('heading', { name: '读过外部内容以后，改动一律先问' })
   await expect(section).toBeVisible()
   await expect
     .poll(async () => {
