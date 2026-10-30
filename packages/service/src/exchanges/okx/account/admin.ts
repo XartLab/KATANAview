@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AdminReply, ConnectionAdmin } from '../../../credential-admin.ts'
 import { parseRecord } from './credentials.ts'
-import { ConfigureError, type OkxAccountManager } from './manager.ts'
+import { ConfigureError, NOT_CONNECTABLE, type OkxAccountManager } from './manager.ts'
 
 // OKX 连接的管理接口接到管理器上（HTTP 的部分在 credential-admin.ts 的 routeConnections）。回答里只有元数据、现状和一句原因，没有请求体里的任何内容。
 
@@ -29,6 +29,21 @@ export function createOkxConnectionAdmin(manager: OkxAccountManager): Connection
     async delete(id) {
       await manager.clear(id)
       return { status: 200, body: all() }
+    },
+    connect(id) {
+      const row = manager.connect(id)
+      if (row) return { status: 200, body: row }
+      const known = manager.connections().find((item) => item.id === id)
+      return known
+        ? {
+            status: 409,
+            body: { error: 'not_connectable', message: NOT_CONNECTABLE },
+          }
+        : { status: 404, body: { error: 'not_found' } }
+    },
+    disconnect(id) {
+      const row = manager.disconnect(id)
+      return row ? { status: 200, body: row } : { status: 404, body: { error: 'not_found' } }
     },
     async validate(body) {
       const parsed = parseRecord(body)
