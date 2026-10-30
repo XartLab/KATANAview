@@ -82,13 +82,9 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
       await until(() => sent.length === 1)
       const ready = sent[0] as { port: number }
       const headers = goodHeaders(ready.port, 'katana://app', token)
-      const reply = await send({ port: ready.port, path: '/credentials/okx', headers })
+      const reply = await send({ port: ready.port, path: '/connections', headers })
       expect(reply.status).toBe(200)
-      expect(JSON.parse(reply.body)).toMatchObject({
-        vault: { state: 'ready' },
-        configured: false,
-        link: 'not_configured',
-      })
+      expect(JSON.parse(reply.body)).toEqual({ vault: { state: 'ready' }, connections: [] })
       expect(reply.body).not.toContain(masterKey)
       emit({ type: 'shutdown' })
       await until(() => exits.length === 1)
@@ -107,14 +103,20 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
       await until(() => sent.length === 1)
       const ready = sent[0] as { port: number }
       const headers = { ...goodHeaders(ready.port, 'katana://app', token), 'content-type': 'application/json' }
-      const status = await send({ port: ready.port, path: '/credentials/okx', headers })
-      expect(JSON.parse(status.body)).toMatchObject({ vault: { state: 'unavailable' }, configured: false })
+      const status = await send({ port: ready.port, path: '/connections', headers })
+      expect(JSON.parse(status.body)).toMatchObject({ vault: { state: 'unavailable' }, connections: [] })
       const put = await send({
         port: ready.port,
-        path: '/credentials/okx',
+        path: '/connections/demo-main',
         method: 'PUT',
         headers,
-        body: JSON.stringify({ apiKey: 'abcd-1234', apiSecret: 'SECRETSECRET01', passphrase: 'Pass-9999' }),
+        body: JSON.stringify({
+          provider: 'okx',
+          env: 'demo',
+          apiKey: 'abcd-1234',
+          apiSecret: 'SECRETSECRET01',
+          passphrase: 'Pass-9999',
+        }),
       })
       expect(put.status).toBe(409)
       expect(put.body).not.toContain('SECRETSECRET01')
