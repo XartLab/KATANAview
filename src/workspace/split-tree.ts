@@ -13,14 +13,13 @@ const split = (axis: 'row' | 'column', first: SplitNode, second: SplitNode, rati
 })
 
 /**
- * 首屏默认工作区的分割（账户首屏，#492）：左 38、右 62（图表要宽）；左列从上到下是账户、运行中心、持仓与订单，高度约 1:1.2:1.4（账户行少），右边整列是图表。
- * 比例是我们按 1600×900 窗口摊出来的，不是从参照产品量的；待用户验收后调。
- * ids 依次是：账户、运行中心、持仓与订单、图表。
+ * 首屏默认工作区的分割（行情首屏，决策记录 2026-10-30）：左 62 右 38，图表占左边整列；右列上下分，上面自选、下面一格放页签（盘口深度等），
+ * 高度约 0.32:0.68（下面要放得下盘口梯）。比例是我们按 1600×900 窗口摊出来的，不是从参照产品量的；待用户验收后调。
+ * ids 依次是：图表、自选、页签那一格。
  */
-export function createAccountHomeTree(ids: readonly [string, string, string, string]): SplitNode {
-  const [accounts, run, book, chart] = ids.map(pane) as [SplitNode, SplitNode, SplitNode, SplitNode]
-  const left = split('column', accounts, split('column', run, book, 1.2 / 2.6), 1 / 3.6)
-  return split('row', left, chart, 0.38)
+export function createMarketHomeTree(ids: readonly [string, string, string]): SplitNode {
+  const [chart, watchlist, tabs] = ids.map(pane) as [SplitNode, SplitNode, SplitNode]
+  return split('row', chart, split('column', watchlist, tabs, 0.32), 0.62)
 }
 
 /**

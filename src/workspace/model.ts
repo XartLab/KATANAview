@@ -9,7 +9,7 @@ import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panel
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
   addSplitLeaf,
-  createAccountHomeTree,
+  createMarketHomeTree,
   createPresetTree,
   isLayoutPreset,
   presetCount,
@@ -84,11 +84,10 @@ export function emptyLayout(): WorkspaceLayout {
 }
 
 /**
- * 首屏默认工作区（新用户第一次打开、存档坏了重来时用）：以账户为中心（产品稿「首屏」，#492）。左列从上到下是账户（净值、当日盈亏）、
- * 运行中心（正在运行的下单策略和它们的单；下单策略面板出来后换成那个面板）、持仓与订单（同一格两个页签，持仓在前）；
- * 右边是图表，自选作为同一格里图表后面的页签（图表在前）。账户、运行中心、持仓、订单不要行情连接也有内容或各自的空态。
+ * 首屏默认工作区（新用户第一次打开、存档坏了重来时用）：以行情为主，没连交易账户也有东西可看（决策记录 2026-10-30，推翻 #492）。
+ * 左边图表（约 62%）；右上自选；右下一格做成页签：市场深度、持仓、订单、账户，默认停在市场深度。运行中心不进首屏，用户从目录里加。
  * 六个面板同在联动组 A，品种都是空的：没有连接时不放样本品种（决策记录 0009），连接后图表空态的一键按钮会选好第一个品种。
- * 磁带、市场统计、盘口不放首屏，用户从目录加。
+ * 默认值只管新建；已经存过的工作区不动、不迁移。
  */
 export function defaultLayout(): WorkspaceLayout {
   const widget = (kind: PanelKind): PanelInstance => ({
@@ -100,13 +99,16 @@ export function defaultLayout(): WorkspaceLayout {
   })
   return {
     panes: [
-      { id: 'p1', widgets: [widget('accounts')], activeWidgetIndex: 0 },
-      { id: 'p2', widgets: [widget('runCenter')], activeWidgetIndex: 0 },
-      { id: 'p3', widgets: [widget('positions'), widget('orders')], activeWidgetIndex: 0 },
-      { id: 'p4', widgets: [widget('chart'), widget('watchlist')], activeWidgetIndex: 0 },
+      { id: 'p1', widgets: [widget('chart')], activeWidgetIndex: 0 },
+      { id: 'p2', widgets: [widget('watchlist')], activeWidgetIndex: 0 },
+      {
+        id: 'p3',
+        widgets: [widget('dom'), widget('positions'), widget('orders'), widget('accounts')],
+        activeWidgetIndex: 0,
+      },
     ],
-    tree: createAccountHomeTree(['p1', 'p2', 'p3', 'p4']),
-    focusedPaneId: 'p4',
+    tree: createMarketHomeTree(['p1', 'p2', 'p3']),
+    focusedPaneId: 'p1',
     maximizedPaneId: null,
   }
 }

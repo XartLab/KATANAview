@@ -1347,37 +1347,30 @@ describe('首屏默认工作区', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  it('新用户第一次打开：左边账户、运行中心、持仓与订单（持仓在前），右边图表带自选页签（图表在前），不是两个空格子', () => {
+  it('新用户第一次打开：左边图表，右上自选，右下一格页签（市场深度、持仓、订单、账户），默认停在市场深度；运行中心不在首屏', () => {
     const { layout } = fresh().activeWorkspace()
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
-      ['accounts'],
-      ['runCenter'],
-      ['positions', 'orders'],
-      ['chart', 'watchlist'],
+      ['chart'],
+      ['watchlist'],
+      ['dom', 'positions', 'orders', 'accounts'],
     ])
-    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0, 0])
-    expect(layout.focusedPaneId).toBe('p4')
+    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0])
+    expect(layout.focusedPaneId).toBe('p1')
     expect(layout.maximizedPaneId).toBeNull()
+    expect(layout.panes.flatMap((pane) => pane.widgets).some((widget) => widget.kind === 'runCenter')).toBe(false)
   })
 
-  it('分割树的叶子与格子一一对上；左右约 38:62，左列三格高度约 1:1.2:1.4，右边整列是图表', () => {
+  it('分割树的叶子与格子一一对上；左右约 62:38，左边整列是图表，右列上自选下页签', () => {
     const { layout } = fresh().activeWorkspace()
     expect(leaves(layout.tree).sort()).toEqual(layout.panes.map((pane) => pane.id).sort())
     const root = layout.tree
     if (root.kind !== 'split') throw new Error('根应是分割')
     expect(root.axis).toBe('row')
-    expect(root.ratio).toBeCloseTo(0.38, 3)
-    expect(root.children[1]).toEqual({ kind: 'pane', instanceId: 'p4' })
-    const left = root.children[0]
-    if (left.kind !== 'split' || left.axis !== 'column') throw new Error('左列应是上下分割')
-    expect(left.children[0]).toEqual({ kind: 'pane', instanceId: 'p1' })
-    const lower = left.children[1]
-    if (lower.kind !== 'split' || lower.axis !== 'column') throw new Error('左下应是上下分割')
-    expect(lower.children.map((child) => (child.kind === 'pane' ? child.instanceId : ''))).toEqual(['p2', 'p3'])
-    // 账户:运行中心:持仓订单 = 1:1.2:1.4。
-    const total = 1 + 1.2 + 1.4
-    expect(left.ratio).toBeCloseTo(1 / total, 3)
-    expect(lower.ratio).toBeCloseTo(1.2 / (1.2 + 1.4), 3)
+    expect(root.ratio).toBeCloseTo(0.62, 3)
+    expect(root.children[0]).toEqual({ kind: 'pane', instanceId: 'p1' })
+    const right = root.children[1]
+    if (right.kind !== 'split' || right.axis !== 'column') throw new Error('右列应是上下分割')
+    expect(right.children.map((child) => (child.kind === 'pane' ? child.instanceId : ''))).toEqual(['p2', 'p3'])
   })
 
   it('六个面板都在联动组 A、都没有品种（没连接不放样本品种）：在自选里点一个品种，大家一起看它', () => {
@@ -1396,7 +1389,7 @@ describe('首屏默认工作区', () => {
     const controller = createConsoleController(storage)
     const raw = storage.data.get(WORKSPACE_STORAGE_KEY)
     expect(raw).toBeUndefined()
-    const widget = controller.activeWorkspace().layout.panes[3].widgets[0]
+    const widget = controller.activeWorkspace().layout.panes[0].widgets[0]
     expect(widget.kind).toBe('chart')
     controller.panelAction(widget.id, { type: 'set', key: 'timeframe', value: 'H1' })
     const saved = storage.data.get(WORKSPACE_STORAGE_KEY)!
