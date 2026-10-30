@@ -67,7 +67,6 @@ const servers =
 const dpr1Only = [
   '**/local-service.spec.ts',
   '**/service-feed.spec.ts',
-  '**/okx-account.spec.ts',
   '**/run-center.spec.ts',
   '**/binance.spec.ts',
   '**/directory-partial-failure.spec.ts',

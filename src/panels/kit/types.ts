@@ -249,7 +249,7 @@ export type PanelContext = {
 }
 
 /** 「连接」窗的三块。 */
-export type ConnectionsPage = 'sources' | 'accounts' | 'agent'
+export type ConnectionsPage = 'connections' | 'agent'
 
 /** 面板向外壳请求的对话框：连接、品种、未实装功能说明、建告警。 */
 export type ShellDialog =

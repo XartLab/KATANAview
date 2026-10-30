@@ -61,6 +61,8 @@
   list-style: none;
 }
 .kc-conn-card,
+.kc-conn-row,
+.kc-conn-form,
 .kc-agent-row,
 .kc-chat-agent {
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -184,6 +186,153 @@
   color: var(--ink-300);
   font: var(--text-body) var(--font-sans);
   text-align: center;
+}
+
+/* 连接列表（#1458）：一行一个连接，行内是标识、名称与环境牌、三盏灯、自动连接、操作；放不下就折行，不横向滚动。
+   说明和错误写在行下面，不弹单独的对话框。颜色取 token，实盘牌用警示色。 */
+.kc-conn-list,
+.kc-conn-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.kc-conn-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-conn-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.kc-conn-list-head .k-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-conn-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.kc-conn-row.is-on {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.kc-conn-row.is-closed {
+  opacity: 0.85;
+}
+.kc-conn-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.kc-conn-row-id {
+  display: flex;
+  flex: 1 1 180px;
+  align-items: center;
+  min-width: 0;
+  gap: var(--space-3);
+}
+.kc-conn-row-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--space-1);
+}
+.kc-conn-row-name b {
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-conn-row-name small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-conn-env {
+  padding: 0 var(--space-1);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  color: var(--ink-200);
+}
+.kc-conn-env[data-env='live'] {
+  color: var(--signal-amber);
+}
+.kc-conn-lamps {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.kc-conn-lamp {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-conn-lamp > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.kc-conn-lamp b {
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+.kc-conn-lamp small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-conn-lamp small[data-tone='warn'] {
+  color: var(--signal-amber);
+}
+.kc-conn-lamp small[data-tone='danger'] {
+  color: var(--signal-red);
+}
+.kc-conn-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.kc-conn-confirm {
+  color: var(--signal-amber);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-conn-note {
+  margin: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-conn-note[data-tone='warn'] {
+  color: var(--signal-amber);
+}
+.kc-conn-note[data-tone='danger'] {
+  color: var(--signal-red);
+}
+.kc-conn-form {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+}
+.kc-conn-form > label {
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-conn-form-wide {
+  grid-column: 1 / -1;
+}
+@media (max-width: 600px) {
+  .kc-conn-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* 没有内容时：一小段说明，不放灰着的按钮。 */
