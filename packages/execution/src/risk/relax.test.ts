@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { isLoosening } from './relax.ts'
-import { LIMIT_KINDS, type Limit } from './types.ts'
+import { isLoosening, relaxPhase, relaxWindow } from './relax.ts'
+import { COOLDOWN_MS, LIMIT_KINDS, PENDING_TTL_MS, type Limit } from './types.ts'
 
 // 什么算放宽（决策记录 0021）：每个字段更大 = 更宽（日盈上限调高也是放宽：更晚才锁住自己），动作变弱、删除是放宽，新增不是。
 
@@ -57,5 +57,17 @@ describe('isLoosening', () => {
 
   it('数字比较不看写法：100 和 100.0 一样', () => {
     expect(isLoosening(base({ value: '100' }), base({ value: '100.0' }))).toBe(false)
+  })
+})
+
+describe('放宽的时间窗（限额与实例额度共用）', () => {
+  it('冷却中、可确认、已作废三段，边界在 confirmableAt 与 expiresAt', () => {
+    const window = relaxWindow(1000)
+    expect(window).toEqual({ confirmableAt: 1000 + COOLDOWN_MS, expiresAt: 1000 + PENDING_TTL_MS })
+    expect(relaxPhase(window, 1000)).toBe('cooling')
+    expect(relaxPhase(window, window.confirmableAt - 1)).toBe('cooling')
+    expect(relaxPhase(window, window.confirmableAt)).toBe('confirmable')
+    expect(relaxPhase(window, window.expiresAt - 1)).toBe('confirmable')
+    expect(relaxPhase(window, window.expiresAt)).toBe('expired')
   })
 })

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec } from '@katanaview/ledger'
-import type { Limit, LimitAction } from './types.ts'
+import { COOLDOWN_MS, PENDING_TTL_MS, type Limit, type LimitAction } from './types.ts'
 
 // 什么算「放宽」（决策记录 0021）：让交易更自由的任何改动。放宽要冷却，收紧和新增立即生效（照 RTS 12D：降低立即实施，调高要冷却）。
 // 每个字段定好方向，只有「更大 = 更宽」一种：判不出方向的字段不存在，所以不会漏判。
@@ -32,4 +32,18 @@ export function sameLimit(a: Limit, b: Limit): boolean {
     a.action === b.action &&
     dec(a.lossThreshold ?? '0').eq(dec(b.lossThreshold ?? '0'))
   )
+}
+
+/** 一条放宽的时间窗：冷却到 confirmableAt 才能确认，expiresAt 过了作废（限额和实例额度共用这一处，决策记录 0021、0042）。 */
+export type RelaxWindow = { confirmableAt: number; expiresAt: number }
+
+export const relaxWindow = (now: number): RelaxWindow => ({
+  confirmableAt: now + COOLDOWN_MS,
+  expiresAt: now + PENDING_TTL_MS,
+})
+
+/** 待生效的放宽眼下处在哪一段：冷却中、可以确认、已作废。 */
+export function relaxPhase(window: RelaxWindow, now: number): 'cooling' | 'confirmable' | 'expired' {
+  if (window.expiresAt <= now) return 'expired'
+  return now < window.confirmableAt ? 'cooling' : 'confirmable'
 }
