@@ -182,7 +182,9 @@ test('version-block: 版本信息块是不可点的灰字：版本号、构建�
   expect(await block.evaluate((node) => getComputedStyle(node).cursor)).toBe('default')
 })
 
-test('help-menu: 帮助里有日志、帮助文档（应用里打开，不是外链）与两个外链，外链是新标签里打开的 https 链接', async ({ page }) => {
+test('help-menu: 帮助里有日志、帮助文档（应用里打开，不是外链）与两个外链，外链是新标签里打开的 https 链接', async ({
+  page,
+}) => {
   await openMenu(page)
   await page.getByRole('menuitem', { name: '帮助' }).click()
   const help = page.getByRole('menu', { name: '帮助' })
