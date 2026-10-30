@@ -38,6 +38,7 @@ const SNAPSHOT: EngineSnapshot = {
   orders: [],
   fills: [],
   positions: [],
+  instances: [],
   interventions: null,
 }
 
@@ -50,6 +51,8 @@ function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
       return () => {}
     },
     stop,
+    instance: async () => ({ ok: true }),
+    setParams: async () => ({ ok: true }),
   }
   const transport = createMemoryTransport((io) => {
     const clock = { now: () => T0, every: () => () => {} }

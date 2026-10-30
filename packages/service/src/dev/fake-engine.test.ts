@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import type { EngineInstanceCommand, EngineInstanceState } from '@katanaview/market/wire'
+import { WebSocket } from 'ws'
+import { bridgeFrame, defaultInstances, startFakeEngine, type FakeEngine } from './fake-engine.ts'
+
+// 假引擎的实例状态迁移（ADR 0042 第 2、3 条）：每条合法迁移一条断言，非法迁移回失败且状态不变。
+// 期望表在这里独立写一份，不引用假引擎自己的表，免得两边一起错。
+
+let fake: FakeEngine
+afterEach(async () => {
+  await fake.close()
+})
+
+type Ack = { cmd: string; id?: string; ok: boolean; message?: string }
+
+async function send(command: Record<string, unknown>): Promise<Ack> {
+  const socket = new WebSocket(fake.url)
+  const ack = new Promise<Ack>((resolve) =>
+    socket.on('message', (data: Buffer) => {
+      const frame = JSON.parse(data.toString('utf8')) as { type: string } & Ack
+      if (frame.type === 'ack') resolve(frame)
+    }),
+  )
+  await new Promise((resolve) => socket.once('open', resolve))
+  socket.send(JSON.stringify(command))
+  const result = await ack
+  socket.close()
+  return result
+}
+
+const STATES: EngineInstanceState[] = ['running', 'paused', 'entries_stopped', 'risk_paused', 'stopped', 'error']
+
+// null = 非法迁移
+const EXPECTED: Record<EngineInstanceCommand, Record<EngineInstanceState, EngineInstanceState | null>> = {
+  pause: { running: 'paused', paused: null, entries_stopped: 'paused', risk_paused: null, stopped: null, error: null },
+  stop_entries: {
+    running: 'entries_stopped',
+    paused: null,
+    entries_stopped: null,
+    risk_paused: null,
+    stopped: null,
+    error: null,
+  },
+  resume: {
+    running: null,
+    paused: 'running',
+    entries_stopped: 'running',
+    risk_paused: 'running',
+    stopped: null,
+    error: null,
+  },
+  stop: {
+    running: 'stopped',
+    paused: 'stopped',
+    entries_stopped: 'stopped',
+    risk_paused: 'stopped',
+    stopped: null,
+    error: 'stopped',
+  },
+}
+
+describe('假引擎的实例', () => {
+  it('默认带两个实例，随快照发出', async () => {
+    fake = await startFakeEngine()
+    expect(fake.instances).toEqual(defaultInstances())
+    expect(fake.instances).toHaveLength(2)
+    expect(bridgeFrame().instances).toEqual(defaultInstances())
+  })
+
+  for (const [command, table] of Object.entries(EXPECTED) as [EngineInstanceCommand, (typeof EXPECTED)['pause']][])
+    for (const from of STATES)
+      it(`${command} 从 ${from}：${table[from] ?? '非法，回失败、状态不变'}`, async () => {
+        fake = await startFakeEngine()
+        fake.instances[0]!.state = from
+        const ack = await send({ type: `instance.${command}`, id: 'trend-btc', reason: '测' })
+        expect(ack).toMatchObject({ cmd: `instance.${command}`, id: 'trend-btc', ok: table[from] !== null })
+        expect(fake.instances[0]!.state).toBe(table[from] ?? from)
+        if (table[from] === null) expect(ack.message).toContain(from)
+        // 成功的记一条干预，失败的不记
+        expect(fake.interventions).toHaveLength(table[from] === null ? 0 : 1)
+      })
+
+  it('干预日志：原因去空白，没填记「未填」', async () => {
+    fake = await startFakeEngine()
+    await send({ type: 'instance.pause', id: 'trend-btc', reason: ' 核对 ' })
+    await send({ type: 'instance.resume', id: 'trend-btc' })
+    expect(fake.interventions).toMatchObject([
+      { action: 'instance.pause', source: 'panel', instance: 'trend-btc', reason: '核对', after: { state: 'paused' } },
+      { action: 'instance.resume', reason: 'panel instance.resume (未填)', before: { state: 'paused' } },
+    ])
+  })
+
+  it('不认识的实例回失败', async () => {
+    fake = await startFakeEngine()
+    expect(await send({ type: 'instance.pause', id: 'nope' })).toMatchObject({ ok: false })
+  })
+
+  it('set_params：只在 paused 下改；越界、不认识的键、running 下都回失败；成功记前后', async () => {
+    fake = await startFakeEngine()
+    fake.push(bridgeFrame())
+    expect(await send({ type: 'instance.set_params', id: 'trend-btc', params: { entry_period: 30 } })).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('not paused'),
+    })
+    expect(await send({ type: 'instance.set_params', id: 'trend-eth', params: { entry_period: 1 } })).toMatchObject({
+      ok: false,
+    })
+    expect(await send({ type: 'instance.set_params', id: 'trend-eth', params: { leverage: 2 } })).toMatchObject({
+      ok: false,
+    })
+    expect(fake.interventions).toEqual([])
+    expect(await send({ type: 'instance.set_params', id: 'trend-eth', params: { entry_period: 30 } })).toMatchObject({
+      ok: true,
+    })
+    expect(fake.instances[1]!.params).toEqual({ risk: '30', entry_period: 30, atr_period: 20 })
+    expect(fake.interventions).toMatchObject([
+      {
+        action: 'instance.set_params',
+        before: { params: { entry_period: 55 } },
+        after: { params: { entry_period: 30 } },
+      },
+    ])
+  })
+
+  it('整台 stop 不变：照旧回执、记干预，不动实例', async () => {
+    fake = await startFakeEngine()
+    expect(await send({ type: 'stop', reason: '核对持仓' })).toMatchObject({ cmd: 'stop', ok: true })
+    expect(fake.instances.map((item) => item.state)).toEqual(['running', 'paused'])
+    expect(fake.interventions).toMatchObject([{ action: 'stop', reason: '核对持仓' }])
+  })
+})

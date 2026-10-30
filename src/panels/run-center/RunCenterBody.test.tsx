@@ -74,6 +74,7 @@ const SNAPSHOT: EngineSnapshot = {
       tsOpened: NOW - 5000,
     },
   ],
+  instances: [],
   interventions: null,
 }
 
@@ -243,6 +244,7 @@ describe('运行中心', () => {
       summary: '收盘突破前 N 根通道入场',
       sources: ['Curtis Faith, Way of the Turtle'],
       params: { risk: '30', entry_period: 20 },
+      paramsSchema: { type: 'object' as const, properties: {} },
       path: `backend/app/execution/strategies/${id}`,
     })
     const snapshot = {
