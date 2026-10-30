@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Instance budget operations.** The wire module now exports the budget shape, the loosening check and the drawdown helpers, the `engine.instance.setBudget` and `engine.instance.confirmBudget` operations (UI role only), per-instance budget state in the engine view, and the engine stop receipt after a trade lock. **Breaking:** `EngineHost` gains `setBudget`, `confirmBudget` and `tradeLocked`, and `EngineView` gains `budgets`."
+time: 2026-10-31T13:05:01Z

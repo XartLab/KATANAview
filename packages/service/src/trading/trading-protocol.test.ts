@@ -29,6 +29,31 @@ describe('锁上以后直接往服务发命令也被拒（0029 验收 1）', () 
   })
 })
 
+describe('锁上时叫外部引擎停（#1479，0042 第 4 条）', () => {
+  it('从没锁到锁上叫一次引擎（tradeLocked）；已经锁着再锁、解锁都不叫；再锁上又叫一次', async () => {
+    let calls = 0
+    const engine = {
+      watch: () => () => {},
+      stop: async () => ({ ok: true as const }),
+      instance: async () => ({ ok: true as const }),
+      setParams: async () => ({ ok: true as const }),
+      setBudget: async () => ({ ok: true as const, effect: 'applied' as const }),
+      confirmBudget: async () => ({ ok: true as const, effect: 'applied' as const }),
+      tradeLocked: async () => void (calls += 1),
+    }
+    const { port } = await start({ engine })
+    const t = await trader(port)
+    await t.lock(true)
+    expect(calls).toBe(1)
+    await t.lock(true)
+    expect(calls).toBe(1)
+    await t.lock(false)
+    expect(calls).toBe(1)
+    await t.lock(true)
+    expect(calls).toBe(2)
+  })
+})
+
 describe('锁着时只许减仓：第 4 节的表，每行一条断言', () => {
   it('开仓、加仓、反手被拒；减仓、平仓放行', async () => {
     const { port } = await start()

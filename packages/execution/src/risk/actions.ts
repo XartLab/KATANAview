@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { normalize, parseDec } from '@katanaview/ledger'
-import { sameLimit, isLoosening } from './relax.ts'
+import { isLoosening, relaxPhase, relaxWindow, sameLimit } from './relax.ts'
 import {
-  COOLDOWN_MS,
   keyOf,
   LIMIT_INFO,
   LIMIT_KINDS,
   limitKey,
-  PENDING_TTL_MS,
   type Limit,
   type LimitAction,
   type LimitKind,
@@ -145,8 +143,7 @@ export function applyRiskAction(
         kind: target.kind,
         proposed: limit,
         createdAt: wall,
-        confirmableAt: wall + COOLDOWN_MS,
-        expiresAt: wall + PENDING_TTL_MS,
+        ...relaxWindow(wall),
       }
       return {
         ok: true,
@@ -169,8 +166,9 @@ export function applyRiskAction(
     case 'pending.confirm': {
       const found = input.pending.find((item) => item.id === action.id)
       if (!found) return fail('unknown', '没有这条待生效的放宽')
-      if (found.expiresAt <= wall) return fail('expired', '这条放宽已经作废，重新设一次')
-      if (wall < found.confirmableAt) return fail('cooldown', '冷却还没到')
+      const phase = relaxPhase(found, wall)
+      if (phase === 'expired') return fail('expired', '这条放宽已经作废，重新设一次')
+      if (phase === 'cooling') return fail('cooldown', '冷却还没到')
       return { ok: true, data: applyNow(data, found.key, found.proposed), effect: 'applied', message: '放宽已生效' }
     }
     default:

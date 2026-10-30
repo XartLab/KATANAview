@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Instance budgets and drawdown stop in the Run Center.** Each instance row now shows its budget (max position, max notional per order, drawdown line) and its current drawdown, and you can edit the three values from the row. Tightening a budget takes effect at once; loosening asks for confirmation, then waits a 24-hour cooldown with the old budget still in force, and you confirm it once more when the cooldown ends (it expires after 7 days). When an instance's drawdown reaches its line, the local service pauses it and the row shows \"Risk paused\"; resuming asks you to confirm and shows the drawdown and the line. The guard works after the fact: it pauses on a hit and does not block orders beforehand, and the Run Center says so. Locking trading now also pauses every running instance, and the lock badge reads the engine's stop receipt from the service."
+time: 2026-10-31T13:05:00Z

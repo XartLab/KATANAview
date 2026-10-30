@@ -20,9 +20,12 @@ import {
   type GatewayResult,
   type MarginChange,
   type PendingExecution,
+  relaxPhase,
+  relaxWindow,
   type RiskAction,
 } from '@katanaview/execution'
 import type { Venue } from '@katanaview/execution/venues'
+import type { RelaxRules } from '@katanaview/market/wire'
 import { createLedger, type InstrumentInput, type Ledger } from '@katanaview/ledger'
 import {
   roleAllows,
@@ -46,6 +49,10 @@ import {
 } from '@katanaview/market/wire'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
+
+/** 放宽的冷却时长（0021 的 COOLDOWN_MS）。服务里只有这个文件能引入 execution，别处（实例额度的放宽，#1479）从这里拿，不另写一个数。 */
+/** 放宽的时间窗规则（0021 的那一份，实例额度共用；桥不能自己引 execution，由入口传进去）。 */
+export const RELAX_RULES: RelaxRules = { span: relaxWindow, phase: relaxPhase }
 
 export type TradingOptions = {
   scope: ReplayScope
@@ -428,7 +435,12 @@ export function createTrading(options: TradingOptions): Trading {
 
   function setLock(locked: boolean): TradingResult {
     const built = gate()
+    const wasLocked = built.isLocked()
     built.setLocked(locked)
+    // 外部引擎不经我们的网关：锁上时它的实例也要暂停、整台也停（#1479，ADR 0042 第 4 条）。解锁不恢复。
+    // 只在从没锁到锁上这一下发：已经锁着时重复点锁不再发（每次锁恰好一次 stop）。
+    if (locked && !wasLocked)
+      void scope.engine?.tradeLocked().catch((error: unknown) => log('trade lock could not reach the engine', error))
     try {
       store.kv.setItem(LOCK_META_KEY, JSON.stringify({ at: now(), by: 'ui' }))
     } catch {

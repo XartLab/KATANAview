@@ -5,6 +5,7 @@
 // 服务不拉起引擎：引擎闭源、面板开源，两边只认线上的帧（形状与校验在 @katanaview/market/wire 的 engine.ts）。
 // 只读：桥推来的快照原样（校验、换成驼峰后）转给界面；能发的是整台 stop（可带人填的原因，#708）和实例的暂停、只停开仓、恢复、停止、改参数（#1475，ADR 0042）；回执带回界面，桥不在或超时就是失败、写明原因。
 
+import { join } from 'node:path'
 import {
   checkSetParams,
   ENGINE_BRIDGE_URL,
@@ -16,14 +17,23 @@ import {
   type EngineSetParamsResult,
   type EngineStopResult,
   type EngineView,
+  type RelaxRules,
 } from '@katanaview/market/wire'
 import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/reconnecting-socket.ts'
+import { createBudgetFileStorage, createInstanceBudgets, type BudgetStorage } from './instance-budgets.ts'
 
 export type EngineBridgeOptions = {
   /** 桥的地址；只认本机（127.0.0.1 / localhost / [::1]）。 */
   url?: string
   /** 等停止回执最多多久，毫秒。 */
   stopTimeoutMs?: number
+  /**
+   * 放宽额度的冷却与作废规则。不在这里写默认：0021 的那一份在 execution 里（relaxWindow、relaxPhase），而服务里只有 trading/ops.ts 能引入 execution，
+   * 所以由入口从 ops.ts 的 RELAX_RULES 传进来，只有一个出处。
+   */
+  relax: RelaxRules
+  /** 额度的存档；不给就只在内存里（测试）。 */
+  budgetStorage?: BudgetStorage
   now?: () => number
   log?: (message: string, error?: unknown) => void
 }
@@ -49,13 +59,24 @@ export function engineUrlFromEnv(env: Record<string, string | undefined>): strin
 /** 按环境变量造桥的客户端（正式与开发入口共用）；关掉时返回空对象。 */
 export function engineFromEnv(
   env: Record<string, string | undefined>,
-  log?: EngineBridgeOptions['log'],
+  log: EngineBridgeOptions['log'],
+  /** 额度存在数据目录下的 engine-budgets.json；没有数据目录就只在内存里。 */
+  budgets: { dataDir: string | undefined; relax: RelaxRules },
 ): { engine?: EngineBridge } {
   const url = engineUrlFromEnv(env)
-  return url ? { engine: createEngineBridge({ url, log }) } : {}
+  if (!url) return {}
+  const budgetStorage = budgets.dataDir
+    ? createBudgetFileStorage(join(budgets.dataDir, 'engine-budgets.json'))
+    : undefined
+  return { engine: createEngineBridge({ url, log, relax: budgets.relax, budgetStorage }) }
 }
 
-export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBridge {
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（同界面一侧的 TRADE_LOCK_STOP_REASON），不是界面文案
+const TRADE_LOCK_REASON = '交易锁'
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（#1479：回撤碰线服务替人暂停），不是界面文案
+const DRAWDOWN_REASON = '回撤到线'
+
+export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   const url = options.url ?? ENGINE_BRIDGE_URL
   const parsed = new URL(url)
   if (parsed.protocol !== 'ws:' || !LOCAL_HOSTS.has(parsed.hostname))
@@ -63,12 +84,19 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
   const now = options.now ?? Date.now
   const stopTimeoutMs = options.stopTimeoutMs ?? 5000
   const listeners = new Set<(view: EngineView) => void>()
-  let view: EngineView = { link: 'connecting', url, snapshot: null, receivedAt: null }
+  const budgets = createInstanceBudgets({
+    storage: options.budgetStorage,
+    now,
+    relax: options.relax,
+    log: options.log,
+  })
+  let view: EngineView = { link: 'connecting', url, snapshot: null, receivedAt: null, budgets: budgets.states() }
   // 等回执的：键是 `指令` 或 `指令|实例 id`（回执带同样的 cmd 和 id）。
   let waiting: { key: string; resolve: (result: EngineStopResult) => void }[] = []
 
-  const publish = (next: EngineView) => {
-    view = next
+  let lockStop: EngineView['lockStop']
+  const publish = (next: Omit<EngineView, 'budgets' | 'lockStop'>) => {
+    view = { ...next, budgets: budgets.states(), ...(lockStop ? { lockStop } : {}) }
     for (const listener of listeners) listener(view)
   }
   const settle = (result: EngineStopResult, key?: string) => {
@@ -151,7 +179,18 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
             message: `engine bridge snapshot has the wrong shape (protocol version mismatch?): ${detail(snapshot.error)}`,
           })
         }
+        // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停（过不了就撤销记录，下一帧再试）。
+        const { pauses } = budgets.observe(snapshot.data)
         publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
+        for (const { id, drawdown, line } of pauses) {
+          options.log?.(`instance ${id} hit its drawdown line (${drawdown} >= ${line}); pausing it`)
+          void send({ type: 'instance.pause', id, reason: DRAWDOWN_REASON }, 'pause').then((result) => {
+            if (result.ok) return
+            options.log?.(`could not pause instance ${id} at its drawdown line: ${result.message}`)
+            budgets.pauseFailed(id)
+            publish(view)
+          })
+        }
       },
       close: (info) => {
         settle({ ok: false, message: 'lost the connection to the engine before the command was acknowledged' })
@@ -182,7 +221,43 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
     },
     instance(command, id, reason) {
       const trimmed = stopReason(reason)
-      return send({ type: `instance.${command}`, id, ...(trimmed ? { reason: trimmed } : {}) }, command)
+      return send({ type: `instance.${command}`, id, ...(trimmed ? { reason: trimmed } : {}) }, command).then(
+        (result) => {
+          // 恢复了或停了：风控暂停的记录清掉，回撤从这一刻重新量。
+          if (result.ok && (command === 'resume' || command === 'stop')) {
+            budgets.released(id)
+            publish(view)
+          }
+          return result
+        },
+      )
+    },
+    async setBudget(id, budget) {
+      if (!view.snapshot?.instances.some((item) => item.id === id))
+        return { ok: false, message: `no instance "${id}" in the latest frame from the engine` }
+      const result = budgets.set(id, budget)
+      publish(view)
+      return result
+    },
+    async confirmBudget(id) {
+      const result = budgets.confirm(id)
+      publish(view)
+      return result
+    },
+    async tradeLocked() {
+      const trading = (view.snapshot?.instances ?? []).filter(
+        (item) => item.state === 'running' || item.state === 'entries_stopped',
+      )
+      lockStop = undefined
+      publish(view)
+      const [, stopped] = await Promise.all([
+        Promise.allSettled(
+          trading.map((item) => send({ type: 'instance.pause', id: item.id, reason: TRADE_LOCK_REASON }, 'pause')),
+        ),
+        send({ type: 'stop', reason: TRADE_LOCK_REASON }, 'stop'),
+      ])
+      lockStop = stopped.ok ? { at: now(), ok: true } : { at: now(), ok: false, message: stopped.message }
+      publish(view)
     },
     async setParams(id, params): Promise<EngineSetParamsResult> {
       // 两道检查都在转发之前，拿最后一帧：不在 paused、参数不合 schema 都不发给引擎。

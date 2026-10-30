@@ -1,0 +1,296 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { EngineBudgetState, EngineInstance, EngineSnapshot, ParamsSchema } from '@katanaview/market/wire'
+import { I18nProvider } from '@lingui/react'
+import { createStore } from '@tanstack/react-store'
+import { renderToString } from 'react-dom/server'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import type { EngineStore } from '../../connections/engine'
+import { activateLocale, i18n } from '../../i18n/i18n'
+import { PanelHostContext, type PanelHost } from '../kit/host'
+import type { PanelContext } from '../kit/types'
+import { InstanceParamsForm } from './InstanceParamsForm'
+import { RunCenterBody } from './RunCenterBody'
+import {
+  budgetSummary,
+  changedParams,
+  effectiveState,
+  initialDraft,
+  instanceActions,
+  instanceLed,
+  instanceRows,
+  instanceStateName,
+  minutesUntil,
+  paramErrors,
+  parseBudgetDraft,
+} from './run-center-model'
+
+// 运行中心的实例列表与参数表单（#1478）：状态文字、只给当下合法的按钮、交易锁锁着时恢复是灰的、表单照 schema 生成且不在暂停时只读。
+// 点击后的整条路径（经假引擎的暂停 → 改参数 → 恢复 → 只停开仓 → 停止）在 e2e/run-center.spec.ts。
+
+beforeAll(() => activateLocale('zh-CN'))
+
+const SCHEMA: ParamsSchema = {
+  type: 'object',
+  properties: {
+    risk: { type: 'string', title: '每笔风险', default: '30' },
+    entry_period: { type: 'integer', title: '入场周期', minimum: 2, maximum: 200, description: '突破前多少根' },
+    mode: { type: 'string', enum: ['fast', 'slow'], title: '模式' },
+    flip: { type: 'boolean', title: '反向' },
+  },
+}
+
+const instance = (patch: Partial<EngineInstance>): EngineInstance => ({
+  id: 'trend-btc',
+  catalogId: 'trend_donchian',
+  catalogVersion: '1.0.0',
+  account: 'OKX-001',
+  symbols: ['BTC-USDT-SWAP.OKX'],
+  params: { risk: '30', entry_period: 20, mode: 'fast', flip: false },
+  state: 'running',
+  ...patch,
+})
+
+const snapshot = (instances: EngineInstance[], exec = 'sandbox'): EngineSnapshot => ({
+  engine: { node: 'katana-engine', exec, venue: 'OKX', state: 'running', halted: null, ts: Date.now() },
+  account: { accountId: 'OKX-001', balances: [] },
+  strategies: [],
+  catalog: [
+    {
+      id: 'trend_donchian',
+      name: '唐奇安突破',
+      version: '1.0.0',
+      status: 'research',
+      markets: ['crypto'],
+      summary: '',
+      sources: [],
+      params: {},
+      paramsSchema: SCHEMA,
+      path: 'p',
+    },
+  ],
+  instances,
+  orders: [],
+  fills: [],
+  positions: [],
+  interventions: null,
+})
+
+const store = (snap: EngineSnapshot, budgets: Record<string, EngineBudgetState> = {}): EngineStore => ({
+  get: () => ({
+    view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: snap, receivedAt: Date.now(), budgets },
+    stop: { status: 'idle' },
+  }),
+  subscribe: () => () => {},
+  stop: async () => ({ ok: true }),
+  retry: () => {},
+  instance: async () => ({ ok: true }),
+  setParams: async () => ({ ok: true }),
+  setBudget: async () => ({ ok: true, effect: 'applied' }),
+  confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+})
+
+const host = (locked: boolean) => ({ execution: { store: createStore({ locked }) } }) as unknown as PanelHost
+
+const render = (snap: EngineSnapshot, locked = false, budgets: Record<string, EngineBudgetState> = {}) =>
+  renderToString(
+    <I18nProvider i18n={i18n}>
+      <PanelHostContext.Provider value={host(locked)}>
+        <RunCenterBody ctx={{} as PanelContext} store={store(snap, budgets)} />
+      </PanelHostContext.Provider>
+    </I18nProvider>,
+  )
+
+/** 实例那一行里的按钮名字（aria-label 是「动作 实例号」）。 */
+const buttons = (html: string, id: string): string[] =>
+  [...html.matchAll(new RegExp(`aria-label="([^"]+) ${id}"`, 'g'))].map((match) => match[1]!)
+
+describe('实例列表', () => {
+  it('一行一个实例：策略名加版本、账户带模拟牌、品种、状态文字', () => {
+    const html = render(
+      snapshot([instance({}), instance({ id: 'trend-eth', state: 'risk_paused', symbols: ['ETH-USDT-SWAP.OKX'] })]),
+    )
+    expect(html).toContain('2 个实例')
+    expect(html).toContain('唐奇安突破')
+    expect(html).toContain('OKX-001')
+    expect(html).toContain('ETH-USDT-SWAP.OKX')
+    expect(html).toContain('>运行<')
+    expect(html).toContain('>风控暂停<')
+    expect(html).toContain('>模拟<')
+    expect(html).not.toContain('>实盘<')
+  })
+
+  it('执行端是实盘时账户旁边写「实盘」', () => {
+    expect(render(snapshot([instance({})], 'okx-live'))).toContain('>实盘<')
+  })
+
+  it('状态文字和灯：六个状态各一个说法', () => {
+    expect(
+      (['running', 'paused', 'entries_stopped', 'risk_paused', 'stopped', 'error'] as const).map(instanceStateName),
+    ).toEqual(['运行', '暂停', '只停开仓', '风控暂停', '已停', '出错'])
+    expect((['running', 'paused', 'stopped', 'error'] as const).map(instanceLed)).toEqual([
+      'ok',
+      'warn',
+      'off',
+      'danger',
+    ])
+  })
+
+  it('按钮只给当下合法的那几个（迁移表）', () => {
+    expect(instanceActions('running')).toEqual(['pause', 'stop_entries', 'stop'])
+    expect(instanceActions('paused')).toEqual(['resume', 'stop'])
+    expect(instanceActions('entries_stopped')).toEqual(['pause', 'resume', 'stop'])
+    expect(instanceActions('risk_paused')).toEqual(['resume', 'stop'])
+    expect(instanceActions('stopped')).toEqual([])
+    expect(instanceActions('error')).toEqual(['stop'])
+    const html = render(
+      snapshot([
+        instance({ id: 'a', state: 'running' }),
+        instance({ id: 'b', state: 'paused' }),
+        instance({ id: 'c', state: 'stopped' }),
+      ]),
+    )
+    expect(buttons(html, 'a')).toEqual(['暂停', '只停开仓', '停止', '参数', '额度'])
+    expect(buttons(html, 'b')).toEqual(['恢复', '停止', '参数', '额度'])
+    expect(buttons(html, 'c')).toEqual(['参数', '额度'])
+  })
+
+  it('交易锁锁着：恢复灰着，悬停说明写「交易锁锁着」；没锁时可点', () => {
+    const snap = snapshot([instance({ id: 'b', state: 'paused' })])
+    const locked = render(snap, true)
+    const resume = /<span title="交易锁锁着"><button[^>]*aria-label="恢复 b"[^>]*>/.exec(locked)
+    expect(resume?.[0]).toContain('disabled')
+    const free = /<button[^>]*aria-label="恢复 b"[^>]*>/.exec(render(snap, false))
+    expect(free?.[0]).not.toContain('disabled')
+    expect(render(snap, false)).not.toContain('交易锁锁着')
+    // 暂停、停止这些减风险的，锁着也照样能发
+    const stop = /<button[^>]*aria-label="停止 b"[^>]*>/.exec(locked)
+    expect(stop?.[0]).not.toContain('disabled')
+  })
+
+  it('引擎里没有实例：写明', () => {
+    expect(render(snapshot([]))).toContain('引擎里没有实例')
+  })
+
+  it('实例经 catalogId 加版本对上策略库条目；对不上用编号', () => {
+    const rows = instanceRows(snapshot([instance({}), instance({ id: 'x', catalogVersion: '9.9.9' })]))
+    expect(rows.map((row) => [row.name, row.schema !== null])).toEqual([
+      ['唐奇安突破', true],
+      ['trend_donchian', false],
+    ])
+  })
+})
+
+describe('参数表单', () => {
+  const formOf = (state: EngineInstance['state'], live = false) => {
+    const snap = snapshot([instance({ state })], live ? 'okx-live' : 'sandbox')
+    return renderToString(
+      <I18nProvider i18n={i18n}>
+        <InstanceParamsForm row={instanceRows(snap)[0]!} live={live} store={store(snap)} />
+      </I18nProvider>,
+    )
+  }
+
+  it('照 schema 生成：标签用 title、悬停用 description、数字框写上下限、下拉、勾选', () => {
+    const html = formOf('paused')
+    expect(html).toContain('每笔风险')
+    expect(html).toContain('title="突破前多少根"')
+    expect(html).toContain('2 – 200')
+    expect(html).toContain('aria-label="入场周期"')
+    expect(html).toContain('value="20"')
+    expect(html).toContain('aria-label="模式"')
+    expect(html).toContain('反向')
+    expect(html).toContain('保存参数')
+  })
+
+  it('暂停时可改；不在暂停时只读，写明「暂停后才能改」', () => {
+    expect(formOf('paused')).not.toContain('暂停后才能改')
+    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(formOf('paused'))?.[0]).not.toContain('disabled')
+    const running = formOf('running')
+    expect(running).toContain('暂停后才能改')
+    expect(/<input[^>]*aria-label="入场周期"[^>]*>/.exec(running)?.[0]).toContain('disabled')
+    expect(/<button[^>]*type="submit"[^>]*>/.exec(running)?.[0]).toContain('disabled')
+  })
+
+  it('没改的不发，改了的才进 changedParams；不是数的当场报错', () => {
+    const params = { risk: '30', entry_period: 20, mode: 'fast', flip: false }
+    const draft = initialDraft(SCHEMA, params)
+    expect(changedParams(SCHEMA, params, draft)).toEqual({ values: {}, errors: {} })
+    expect(changedParams(SCHEMA, params, { ...draft, entry_period: '300', flip: true })).toEqual({
+      values: { entry_period: 300, flip: true },
+      errors: {},
+    })
+    expect(changedParams(SCHEMA, params, { ...draft, entry_period: 'abc' }).errors).toEqual({
+      entry_period: '要填一个数',
+    })
+  })
+
+  it('服务的拒绝原因拆回每个字段，翻成界面的话', () => {
+    expect(paramErrors('entry_period: must be <= 200; risk: must be a string; leverage: unknown parameter')).toEqual({
+      entry_period: '不能大于 200',
+      risk: '要是文字',
+      leverage: '这个策略没有这项参数',
+    })
+  })
+})
+
+const LINE = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+const state = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
+  budget: LINE,
+  pending: null,
+  drawdown: '12',
+  riskPaused: null,
+  ...patch,
+})
+
+describe('实例的额度（#1479）', () => {
+  it('每行写额度摘要、当前回撤，旁边一直写「事后守：碰线时暂停，不在下单前拦」；没设过写未设额度', () => {
+    const html = render(snapshot([instance({}), instance({ id: 'trend-eth' })]), false, { 'trend-btc': state({}) })
+    expect(html).toContain('仓位 1 · 单笔 1000 · 回撤线 100')
+    expect(html).toContain('当前回撤 12')
+    expect(html).toContain('未设额度')
+    expect(html.match(/事后守：碰线时暂停，不在下单前拦/g)).toHaveLength(2)
+  })
+
+  it('服务记了风控暂停的实例：状态显示「风控暂停」，只给恢复和停止', () => {
+    const html = render(snapshot([instance({ state: 'paused' })]), false, {
+      'trend-btc': state({ riskPaused: { at: 1, drawdown: '120', line: '100' } }),
+    })
+    expect(html).toContain('>风控暂停<')
+    expect(html).not.toContain('>暂停<')
+    expect(buttons(html, 'trend-btc').filter((name) => name !== '参数' && name !== '额度')).toEqual(['恢复', '停止'])
+    // 没有风控记录的 paused 还是「暂停」
+    expect(render(snapshot([instance({ state: 'paused' })]), false, { 'trend-btc': state({}) })).toContain('>暂停<')
+    // 风控记录只在引擎说 paused 时算（引擎已经 running 就不算）
+    expect(
+      effectiveState(instance({ state: 'running' }), state({ riskPaused: { at: 1, drawdown: '1', line: '1' } })),
+    ).toBe('running')
+  })
+
+  it('放宽待生效：行里写「X 分钟后生效」；冷却到了写等你确认', () => {
+    const at = Date.now()
+    const waiting = state({
+      pending: { budget: { ...LINE, maxPosition: '2' }, confirmableAt: at + 90 * 60_000, expiresAt: at + 1e9 },
+    })
+    expect(render(snapshot([instance({})]), false, { 'trend-btc': waiting })).toMatch(
+      /放宽待生效：(89|90|91) 分钟后生效/,
+    )
+    const ready = state({
+      pending: { budget: { ...LINE, maxPosition: '2' }, confirmableAt: at - 1000, expiresAt: at + 1e9 },
+    })
+    expect(render(snapshot([instance({})]), false, { 'trend-btc': ready })).toContain('放宽冷却已到')
+  })
+
+  it('草稿转额度：三项要大于 0 的数；摘要和分钟数', () => {
+    expect(parseBudgetDraft({ maxPosition: ' 1 ', maxOrderNotional: '1000', drawdownStop: '100' })).toEqual({
+      ok: true,
+      budget: LINE,
+    })
+    expect(parseBudgetDraft({ maxPosition: '0', maxOrderNotional: 'x', drawdownStop: '100' })).toEqual({
+      ok: false,
+      errors: { maxPosition: '要填大于 0 的数', maxOrderNotional: '要填大于 0 的数' },
+    })
+    expect(budgetSummary(null)).toBe('未设额度')
+    expect(minutesUntil(61_000, 0)).toBe(2)
+    expect(minutesUntil(0, 5000)).toBe(1)
+  })
+})

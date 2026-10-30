@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { ENGINE_STOP_REASON_MAX, type EngineBudgetState, type EngineSnapshot } from '@katanaview/market/wire'
+import { createStore, useSelector } from '@tanstack/react-store'
+import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/engine'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -10,8 +11,10 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
+import { PanelHostContext } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { InstancesView } from './InstancesView'
 import {
   catalogRows,
   catalogStatusName,
@@ -29,11 +32,20 @@ import {
 } from './run-center-model'
 
 // 运行中心（目录「量化」组，#409）：看外部引擎（Nautilus）的自动运行在不在干活、做了什么、做得怎么样，能叫它停。
-// 引擎在自己的专用账户上跑、自己当网关（docs/architecture/trading/engines.md）：这里只读，唯一的动作是「停止」。
+// 引擎在自己的专用账户上跑、自己当网关（docs/architecture/trading/engines.md）：计划、持仓、挂单、成交只读；能做的是整台「停止」和按实例的暂停、只停开仓、恢复、停止、改参数（实例列表，#1478）。
 // 停止只撤引擎没成交的入场单，止损留在交易所；引擎没回执就写明「引擎未确认停止」，不让人以为全停了。
 // 停止时可以写原因（#708，可不填：停止永远能发），引擎记进它的干预日志；快照带了干预记录就列在「干预记录」表里，没带写「引擎未提供」。
 
 const DASH = '—'
+
+const NO_LOCK = createStore({ locked: false })
+
+/** 全局交易锁锁着没有（宿主的执行客户端读到的）；没有宿主（单测里只渲染面板本身）当没锁。 */
+function useTradeLocked(): boolean {
+  const host = useContext(PanelHostContext)
+  const locked = useSelector(host ? host.execution.store : NO_LOCK, (state) => state.locked)
+  return locked
+}
 
 /** 每秒重画一次：桥不推帧时也要把「没有回音」显示出来。 */
 function useNow(): number {
@@ -52,6 +64,7 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
   // 时间按显示时区写：时区变了要重画（子组件跟着这一层重画）。
   useDisplayZone()
   const light = describeEngine(state, now)
+  const locked = useTradeLocked()
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
   const [reason, setReason] = useState('')
@@ -97,7 +110,7 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         </details>
       )}
       {snapshot ? (
-        <SnapshotView snapshot={snapshot} />
+        <SnapshotView snapshot={snapshot} store={store} locked={locked} budgets={state.view?.budgets ?? {}} now={now} />
       ) : (
         <NoEngine store={store} off={state.view?.link === 'off'} raw={light.raw} />
       )}
@@ -186,7 +199,19 @@ function StopLine({ state }: { state: ReturnType<EngineStore['get']>['stop'] }) 
   )
 }
 
-function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
+function SnapshotView({
+  snapshot,
+  store,
+  locked,
+  budgets,
+  now,
+}: {
+  snapshot: EngineSnapshot
+  store: EngineStore
+  locked: boolean
+  budgets: Record<string, EngineBudgetState>
+  now: number
+}) {
   const { t } = useLingui()
   const plans = planRows(snapshot)
   const orders = workingOrders(snapshot)
@@ -195,6 +220,8 @@ function SnapshotView({ snapshot }: { snapshot: EngineSnapshot }) {
   const lastText = last === null ? DASH : formatTime(last)
   return (
     <div className="kc-run-body">
+      <InstancesView snapshot={snapshot} store={store} locked={locked} budgets={budgets} now={now} />
+
       <CatalogView snapshot={snapshot} />
 
       <section aria-label={t`计划`}>

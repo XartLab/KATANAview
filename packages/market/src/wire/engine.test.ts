@@ -24,7 +24,13 @@ const PARAMS_SCHEMA = {
   properties: { risk: { type: 'string' }, entry_period: { type: 'integer', minimum: 2, maximum: 200 } },
 }
 
-const VIEW: EngineView = { link: 'connecting', url: 'ws://127.0.0.1:47710', snapshot: null, receivedAt: null }
+const VIEW: EngineView = {
+  link: 'connecting',
+  url: 'ws://127.0.0.1:47710',
+  snapshot: null,
+  receivedAt: null,
+  budgets: {},
+}
 
 function setup(role: Role, engine?: EngineHost) {
   const clock = manualClock(START)
@@ -45,7 +51,10 @@ function setup(role: Role, engine?: EngineHost) {
   return { frames, open }
 }
 
-const noInstance: Pick<EngineHost, 'instance' | 'setParams'> = {
+const noInstance: Pick<EngineHost, 'instance' | 'setParams' | 'setBudget' | 'confirmBudget' | 'tradeLocked'> = {
+  setBudget: async () => ({ ok: true, effect: 'applied' }),
+  confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+  tradeLocked: async () => {},
   instance: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
 }
@@ -275,9 +284,11 @@ describe('桥的帧', () => {
 
   it('连着、而且最近收到过一帧才算活着', () => {
     const at = 1_000_000
-    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at }, at + ENGINE_STALE_MS)).toBe(true)
-    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at }, at + ENGINE_STALE_MS + 1)).toBe(false)
-    expect(engineFresh({ ...VIEW, link: 'connecting', receivedAt: at }, at)).toBe(false)
+    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at, budgets: {} }, at + ENGINE_STALE_MS)).toBe(true)
+    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at, budgets: {} }, at + ENGINE_STALE_MS + 1)).toBe(
+      false,
+    )
+    expect(engineFresh({ ...VIEW, link: 'connecting', receivedAt: at, budgets: {} }, at)).toBe(false)
   })
 })
 
@@ -376,6 +387,9 @@ describe('实例的 op', () => {
       watch: () => () => {},
       stop: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
+      setBudget: async () => ({ ok: true, effect: 'applied' }),
+      confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+      tradeLocked: async () => {},
       instance: async (...args) => {
         calls.push(args)
         return { ok: true }
@@ -422,6 +436,50 @@ describe('实例的 op', () => {
     })
     expect(frames.filter((frame) => frame.type === 'error').map((frame) => frame.type === 'error' && frame.id)).toEqual(
       ['b', 'c'],
+    )
+  })
+})
+
+describe('额度的 op（#1479）', () => {
+  const BUDGET = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+  const ops = ['engine.instance.setBudget', 'engine.instance.confirmBudget'] as const
+
+  it('只给 ui：agent 一律 forbidden', () => {
+    for (const op of ops) expect(ENGINE_OPS[op].roles).toEqual(['ui'])
+    const { frames, open } = setup('agent', { watch: () => () => {}, stop: async () => ({ ok: true }), ...noInstance })
+    open('a', 'engine.instance.setBudget', { id: 'i-1', budget: BUDGET })
+    open('b', 'engine.instance.confirmBudget', { id: 'i-1' })
+    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(['forbidden', 'forbidden'])
+  })
+
+  it('ui：形状对的转给宿主；额度多键、负数、缺项、confirm 带多余参数都拒', async () => {
+    const calls: unknown[] = []
+    const { frames, open } = setup('ui', {
+      ...noInstance,
+      watch: () => () => {},
+      stop: async () => ({ ok: true }),
+      setBudget: async (id, budget) => {
+        calls.push(['set', id, budget])
+        return { ok: true, effect: 'applied' }
+      },
+      confirmBudget: async (id) => {
+        calls.push(['confirm', id])
+        return { ok: true, effect: 'applied' }
+      },
+    })
+    open('a', 'engine.instance.setBudget', { id: 'i-1', budget: BUDGET })
+    open('b', 'engine.instance.setBudget', { id: 'i-1', budget: { ...BUDGET, extra: '1' } })
+    open('c', 'engine.instance.setBudget', { id: 'i-1', budget: { ...BUDGET, drawdownStop: '-1' } })
+    open('d', 'engine.instance.setBudget', { id: 'i-1', budget: { maxPosition: '1' } })
+    open('e', 'engine.instance.confirmBudget', { id: 'i-1' })
+    open('f', 'engine.instance.confirmBudget', { id: 'i-1', budget: BUDGET })
+    await flush()
+    expect(calls).toEqual([
+      ['set', 'i-1', BUDGET],
+      ['confirm', 'i-1'],
+    ])
+    expect(frames.filter((frame) => frame.type === 'error').map((frame) => frame.type === 'error' && frame.id)).toEqual(
+      ['b', 'c', 'd', 'f'],
     )
   })
 })
