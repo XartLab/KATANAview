@@ -3,8 +3,9 @@ import { expect, test, type Locator } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { openApp } from './enter-app'
 
-// 首屏以账户为中心（#492，产品稿「首屏」）：全新浏览器打开，不连任何数据源，左边账户、运行中心、持仓与订单页签，右边图表。
-// 断言的是用户看到的：可见、尺寸非零、左右位置，没有往存储里预先塞工作区。
+// 首屏以行情为主（#1452，用户 2026-10-30 定，推翻 #492 的账户首屏）：全新浏览器打开，不连任何数据源，左边图表，右上自选，右下一格页签
+// （市场深度、仓位、订单、账户，停在市场深度），运行中心不在首屏。没连交易账户时，账户和下单面板的空态给出下一步。
+// 断言的是用户看到的：可见、尺寸非零、左右上下位置、点了以后打开的对话框，没有往存储里预先塞工作区。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
 
 async function box(locator: Locator) {
@@ -16,59 +17,78 @@ async function box(locator: Locator) {
   return rect!
 }
 
-test('首屏有账户、运行中心、持仓与订单页签、图表，左边账户右边图表', async ({ page }) => {
+test('首屏有图表、自选、市场深度，账户在页签里；图表在左占大头，自选在右上，市场深度在右下', async ({ page }) => {
   await openApp(page)
   const main = page.getByRole('main')
-  const accounts = main.getByRole('region', { name: /^账户/ })
-  const runCenter = main.getByRole('region', { name: /^运行中心/ })
-  const positions = main.getByRole('region', { name: /^仓位/ })
   const chart = main.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
+  const watchlist = main.getByRole('region', { name: /^自选/ })
+  const depth = main.getByRole('region', { name: /^市场深度/ })
 
-  const [a, r, p, c] = [await box(accounts), await box(runCenter), await box(positions), await box(chart)]
-  // 左列从上到下：账户、运行中心、持仓；图表在右边，左边约 38%、图表约 62%。
-  expect(a.y).toBeLessThan(r.y)
-  expect(r.y).toBeLessThan(p.y)
-  expect(c.x).toBeGreaterThan(a.x + a.width - 2)
-  expect(c.x).toBeGreaterThan(r.x + r.width - 2)
-  expect(c.x).toBeGreaterThan(p.x + p.width - 2)
-  expect(c.width).toBeGreaterThan(a.width * 1.4)
+  const [c, w, d] = [await box(chart), await box(watchlist), await box(depth)]
+  // 图表在左边（约 62%），自选和市场深度在右边一列，自选在上、市场深度在下。
+  expect(w.x).toBeGreaterThan(c.x + c.width - 2)
+  expect(d.x).toBeGreaterThan(c.x + c.width - 2)
+  expect(w.y).toBeLessThan(d.y)
+  expect(c.width).toBeGreaterThan(w.width * 1.4)
+  expect(c.width / (c.width + w.width)).toBeGreaterThan(0.55)
+  expect(c.width / (c.width + w.width)).toBeLessThan(0.7)
 
-  // 持仓与订单是同一格的两个页签，持仓在前；自选是图表那一格的后一个页签。
-  const bookTabs = positions.getByRole('tab')
-  await expect(bookTabs).toHaveCount(2)
-  await expect(bookTabs.nth(0)).toHaveText(/^仓位/)
-  await expect(bookTabs.nth(1)).toHaveText(/^订单/)
-  await expect(bookTabs.nth(0)).toHaveAttribute('aria-selected', 'true')
-  const chartTabs = main.getByRole('region', { name: /^图表/ }).getByRole('tab')
-  await expect(chartTabs).toHaveCount(2)
-  await expect(chartTabs.nth(1)).toHaveText(/^自选/)
-  await expect(chartTabs.nth(0)).toHaveAttribute('aria-selected', 'true')
+  // 右下一格的页签：市场深度、仓位、订单、账户，默认停在市场深度；运行中心不在首屏。
+  const tabs = main.getByRole('tablist', { name: '格子内的面板' }).getByRole('tab')
+  await expect(tabs).toHaveText([/^市场深度/, /^仓位/, /^订单/, /^账户/])
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
+  await expect(main.getByRole('region', { name: /^运行中心/ })).toHaveCount(0)
 
-  // 六个面板都在联动组 A：图表工具条上的联动组按钮写着「联动组 A」；账户、持仓、运行中心也各有联动组 A 的按钮（运行中心不联动，不带该按钮）。
-  for (const region of [accounts, positions, chart]) {
+  // 都在联动组 A：工具条上的联动组按钮写着「联动组 A」。
+  for (const region of [chart, watchlist, depth])
     await expect(region.getByRole('button', { name: '联动组 A' }).first()).toBeVisible()
-  }
 
-  // 点订单页签，订单面板出现；磁带、市场统计、盘口不在首屏。
-  await bookTabs.nth(1).click()
-  await box(main.getByRole('region', { name: /^订单/ }))
-  await expect(main.getByRole('region', { name: /^(智能磁带|市场统计|市场深度)/ })).toHaveCount(0)
+  // 点账户页签，账户面板出来；市场深度退到后面。
+  await tabs.nth(3).click()
+  await box(main.getByRole('region', { name: /^账户/ }))
+  await expect(depth).toBeHidden()
 })
 
-test('首屏没有账户：账户格给补录和导入两个入口，仓位格只写一行提示、没有按钮（#1076）', async ({ page }) => {
+test('没连交易账户：账户空态主按钮「连接交易账户」打开连接窗的交易账户页，次按钮「用回放练习」，补录成交降成小链接', async ({
+  page,
+}) => {
   await openApp(page)
   const main = page.getByRole('main')
+  await main.getByRole('tab', { name: /^账户/ }).click()
   const accounts = main.getByRole('region', { name: /^账户/ })
-  const positions = main.getByRole('region', { name: /^仓位/ })
 
-  await expect(accounts.getByRole('heading', { name: '还没有账户', exact: true })).toBeVisible()
-  // 工具条上另有「补录成交」图标按钮，所以只数空态那一块里的
-  const accountsState = accounts.locator('.kc-panel-state')
-  await expect(accountsState.getByRole('button')).toHaveCount(2)
-  await expect(accountsState.getByRole('button', { name: '补录成交…' })).toBeVisible()
-  await expect(accountsState.getByRole('button', { name: '导入 CSV…' })).toBeVisible()
+  await expect(accounts.getByRole('heading', { name: '还没有连接交易账户', exact: true })).toBeVisible()
+  // 工具条上另有「补录成交」图标按钮，所以只看空态那一块里的
+  const state = accounts.locator('.kc-panel-state')
+  await expect(state.getByRole('button')).toHaveCount(4)
+  await expect(state.getByRole('button', { name: '用回放练习' })).toBeVisible()
+  await expect(state.locator('.kc-panel-state-links').getByRole('button', { name: '补录成交…' })).toBeVisible()
+  await expect(state.locator('.kc-panel-state-links').getByRole('button', { name: '导入 CSV…' })).toBeVisible()
+  // 补录成交、导入 CSV 是小链接，不是主按钮：主按钮只有「连接交易账户」一个
+  await expect(state.locator('.k-btn.pri')).toHaveText('连接交易账户')
 
-  const hint = positions.getByRole('heading', { name: '还没有账户，先在账户面板补录成交或导入 CSV' })
-  await expect(hint).toBeVisible()
-  await expect(positions.locator('.kc-panel-state').getByRole('button')).toHaveCount(0)
+  await state.getByRole('button', { name: '连接交易账户' }).click()
+  const dialog = page.getByRole('dialog', { name: '连接' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: '交易账户' })).toHaveAttribute('aria-current', 'true')
+  await expect(dialog.getByRole('region', { name: '交易账户' })).toBeVisible()
+})
+
+test('下单面板没在回放：空态给「连接交易账户」和「开始回放」两个按钮，连接按钮打开交易账户页', async ({ page }) => {
+  await openApp(page)
+  const main = page.getByRole('main')
+  // 下单面板从目录里加（首屏不带）：新建 › 新面板 › 终端 › 下单面板，开在聚焦的格子里。
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+  await page.getByRole('menuitem', { name: /^终端/ }).hover()
+  await page.getByRole('menuitem', { name: '下单面板', exact: true }).click()
+  const ticket = main.getByRole('region', { name: /^下单面板/ })
+  await expect(ticket.getByRole('heading', { name: '没有在回放' })).toBeVisible()
+  const state = ticket.locator('.kc-panel-state')
+  await expect(state.getByRole('button', { name: '连接交易账户' })).toBeVisible()
+  await expect(state.getByRole('button', { name: '开始回放' })).toBeVisible()
+
+  await state.getByRole('button', { name: '连接交易账户' }).click()
+  const dialog = page.getByRole('dialog', { name: '连接' })
+  await expect(dialog.getByRole('button', { name: '交易账户' })).toHaveAttribute('aria-current', 'true')
 })

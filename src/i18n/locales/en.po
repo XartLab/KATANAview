@@ -1353,6 +1353,14 @@ msgstr "Enter a name first"
 msgid "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
 msgstr "Set the starting balance and commission in the Replay trading panel, then click Start replay trading."
 
+#: src/panels/kit/start-replay.ts
+msgid "先在图表里选好品种，再开始回放"
+msgstr "Pick a symbol on the chart first, then start the replay"
+
+#: src/connections/engine.ts
+msgid "先在本机启动引擎，本机服务会自己连上它"
+msgstr "Start the engine on this machine; the local service will connect to it by itself"
+
 #: src/shell/quick-search-model.ts
 msgid "先打开一张图表"
 msgstr "Open a chart first"
@@ -2608,6 +2616,10 @@ msgctxt "成交来源"
 msgid "导入"
 msgstr "Imported"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "导入 CSV…"
+msgstr "Import CSV…"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "导出"
 msgstr "Export"
@@ -3007,6 +3019,10 @@ msgstr "Open/closed P&L"
 msgid "开仓均价"
 msgstr "Avg open price"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "开始回放"
+msgstr "Start replay"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "开收柱"
 msgstr "Open-close bars"
@@ -3048,6 +3064,11 @@ msgstr "The engine did not confirm the stop ({at}): {message}. It may still be r
 #: src/connections/engine.ts
 msgid "引擎桥断了，下面是最后一帧"
 msgstr "The engine bridge is down; showing the last update"
+
+#: src/connections/engine.ts
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎没在运行"
+msgstr "Engine is not running"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
@@ -3215,6 +3236,10 @@ msgstr "Fan lines"
 msgid "手动录入"
 msgstr "Entered manually"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "手动记录："
+msgstr "Manual entry:"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "手势与笑脸"
 msgstr "Gestures & smileys"
@@ -3245,6 +3270,10 @@ msgstr "Open: {0}"
 #: src/ui/Cite.tsx
 msgid "打开原表"
 msgstr "Open source table"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "打开回放交易"
+msgstr "Open Replay Trading"
 
 #: src/shell/quick-search-model.ts
 msgid "打开图表设置"
@@ -4818,6 +4847,10 @@ msgstr "Spot"
 msgid "现金"
 msgstr "Cash"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "用回放练习"
+msgstr "Practice with replay"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
 msgstr "Role"
@@ -5429,6 +5462,10 @@ msgstr "Market data channel disconnected: {0}"
 msgid "行数"
 msgstr "Number of rows"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "补录成交…"
+msgstr "Add trade…"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"
 msgstr "Emoji"
@@ -5587,6 +5624,10 @@ msgstr "Preview"
 #: src/shell/TrialBar.tsx
 msgid "试穿中"
 msgstr "Previewing"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "详情"
+msgstr "Details"
 
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "请先选一张图片"
@@ -5926,8 +5967,12 @@ msgid "还没有模板：给现在这段回放起个名字存下来。"
 msgstr "No templates yet. Name the current replay to save it."
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "还没有账户，先在账户面板补录成交或导入 CSV"
-msgstr "No accounts yet. Add a trade or import a CSV from the Accounts panel."
+msgid "还没有账户，先在账户面板连接交易账户或补录成交"
+msgstr "No accounts yet. Connect a trading account or add a trade from the Accounts panel."
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "还没有连接交易账户"
+msgstr "No trading account connected"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "还没有错误类型。"
@@ -6070,6 +6115,10 @@ msgstr "Open"
 msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 msgstr "Open: only the part already closed counts ({0}, P&L minus fees in the same currency)"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "连上交易账户后，持仓、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+msgstr "Once a trading account is connected, positions, orders and trades come from it. The connection window states for each account whether it is read-only or can trade."
+
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "连上行情后显示跑马灯"
 msgstr "Connect market data to show the ticker tape"
@@ -6090,6 +6139,11 @@ msgstr "Cannot reach the local service"
 #: src/panels/watchlist/HotListBody.tsx
 msgid "连接…"
 msgstr "Connections…"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "连接交易账户"
+msgstr "Connect trading account"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板"
@@ -6212,6 +6266,7 @@ msgstr "Importance"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
 #: src/panels/kit/DirectoryFailures.tsx
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/Gate.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"

@@ -1353,6 +1353,14 @@ msgstr "先写个名字"
 msgid "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
 msgstr "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
 
+#: src/panels/kit/start-replay.ts
+msgid "先在图表里选好品种，再开始回放"
+msgstr "先在图表里选好品种，再开始回放"
+
+#: src/connections/engine.ts
+msgid "先在本机启动引擎，本机服务会自己连上它"
+msgstr "先在本机启动引擎，本机服务会自己连上它"
+
 #: src/shell/quick-search-model.ts
 msgid "先打开一张图表"
 msgstr "先打开一张图表"
@@ -2608,6 +2616,10 @@ msgctxt "成交来源"
 msgid "导入"
 msgstr "导入"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "导入 CSV…"
+msgstr "导入 CSV…"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "导出"
 msgstr "导出"
@@ -3007,6 +3019,10 @@ msgstr "开仓/平仓盈亏"
 msgid "开仓均价"
 msgstr "开仓均价"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "开始回放"
+msgstr "开始回放"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "开收柱"
 msgstr "开收柱"
@@ -3048,6 +3064,11 @@ msgstr "引擎未确认停止（{at}）：{message}。它可能还在跑，到�
 #: src/connections/engine.ts
 msgid "引擎桥断了，下面是最后一帧"
 msgstr "引擎桥断了，下面是最后一帧"
+
+#: src/connections/engine.ts
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎没在运行"
+msgstr "引擎没在运行"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
@@ -3215,6 +3236,10 @@ msgstr "扇线"
 msgid "手动录入"
 msgstr "手动录入"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "手动记录："
+msgstr "手动记录："
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "手势与笑脸"
 msgstr "手势与笑脸"
@@ -3245,6 +3270,10 @@ msgstr "打开：{0}"
 #: src/ui/Cite.tsx
 msgid "打开原表"
 msgstr "打开原表"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "打开回放交易"
+msgstr "打开回放交易"
 
 #: src/shell/quick-search-model.ts
 msgid "打开图表设置"
@@ -4818,6 +4847,10 @@ msgstr "现货"
 msgid "现金"
 msgstr "现金"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "用回放练习"
+msgstr "用回放练习"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
 msgstr "用途"
@@ -5429,6 +5462,10 @@ msgstr "行情通道断开了：{0}"
 msgid "行数"
 msgstr "行数"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "补录成交…"
+msgstr "补录成交…"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"
 msgstr "表情"
@@ -5587,6 +5624,10 @@ msgstr "试穿"
 #: src/shell/TrialBar.tsx
 msgid "试穿中"
 msgstr "试穿中"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "详情"
+msgstr "详情"
 
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "请先选一张图片"
@@ -5926,8 +5967,12 @@ msgid "还没有模板：给现在这段回放起个名字存下来。"
 msgstr "还没有模板：给现在这段回放起个名字存下来。"
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "还没有账户，先在账户面板补录成交或导入 CSV"
-msgstr "还没有账户，先在账户面板补录成交或导入 CSV"
+msgid "还没有账户，先在账户面板连接交易账户或补录成交"
+msgstr "还没有账户，先在账户面板连接交易账户或补录成交"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "还没有连接交易账户"
+msgstr "还没有连接交易账户"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "还没有错误类型。"
@@ -6070,6 +6115,10 @@ msgstr "进行中"
 msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 msgstr "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "连上交易账户后，持仓、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+msgstr "连上交易账户后，持仓、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "连上行情后显示跑马灯"
 msgstr "连上行情后显示跑马灯"
@@ -6090,6 +6139,11 @@ msgstr "连不上本机服务"
 #: src/panels/watchlist/HotListBody.tsx
 msgid "连接…"
 msgstr "连接…"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "连接交易账户"
+msgstr "连接交易账户"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板"
@@ -6212,6 +6266,7 @@ msgstr "重要度"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
 #: src/panels/kit/DirectoryFailures.tsx
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/Gate.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"

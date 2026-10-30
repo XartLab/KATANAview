@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 import { FIXED_TIME } from '../support'
-import { chart, expect, openAndConnect, setTime, test, showChart } from './app'
+import { chart, expect, openAndConnect, setTime, test } from './app'
 
 // J05 告警（docs/product/journeys.md）：参考 TradingView 告警。连上模拟行情，在图上右键某个价位设价格告警，
 // 在下方格子里开告警中心；把时间往前拨到价格穿过那个价位，响铃、弹出提示、告警中心里记一条；再改告警的价位、删掉它。
@@ -86,11 +86,9 @@ test('J05 告警', async ({ page, lane }) => {
     level = await createOnChart(0.85)
     // 图上多了一条告警线，自选里这个品种挂了一个铃。
     await expect.poll(() => picture(page)).not.toBe(before)
-    await page.getByRole('tab', { name: /^自选/ }).click()
     await expect(watchlistBell).toBeVisible()
-    await showChart(page)
-    // 在左边的运行中心那一格里开告警中心：菜单 › 告警，开在刚点过的那一格里。
-    await page.getByRole('region', { name: /^运行中心/ }).click({ position: { x: 300, y: 60 } })
+    // 在右下的市场深度那一格里开告警中心：菜单 › 告警，开在刚点过的那一格里。
+    await page.getByRole('tab', { name: /^市场深度/ }).click()
     await page.getByRole('button', { name: '打开菜单' }).click()
     await page.getByRole('menuitem', { name: '告警' }).click()
     await expect(rows.filter({ hasText: 'SIM1USDT.P' })).toContainText(['生效'])
