@@ -15,6 +15,7 @@ import {
   WORKSPACE_STORAGE_KEY,
   type StoragePort,
 } from './model'
+import { revealCount } from '../panels/help/help-reveal'
 import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
@@ -191,6 +192,40 @@ describe('控制台状态', () => {
     })
     expect(controller.openHelp('help:nope')).toEqual({ ok: false, message: '没有这篇帮助文档：nope' })
     expect(helps()).toHaveLength(1)
+  })
+
+  it('帮助翻页不进撤销历史（#1462）：翻了几篇，撤销没东西可撤，也不留重做；面板里别的改动照常进', () => {
+    const { controller } = setup()
+    const first = controller.openHelp('help:getting-started')
+    if (!first.ok || !first.id) throw new Error('没开成')
+    const id = first.id
+    controller.openHelp('help:screener#筛选')
+    controller.panelAction(id, { type: 'set', key: 'doc', value: 'risk-limits' })
+    expect(controller.panelAction(id, { type: 'undo' })).toEqual({ ok: false, message: '没有可撤销的' })
+    expect(controller.store.state.history[id] ?? { undo: 0, redo: 0 }).toEqual({ undo: 0, redo: 0 })
+    expect(controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)).toContainEqual(
+      expect.objectContaining({
+        id,
+        config: expect.objectContaining({ settings: { doc: 'risk-limits', anchor: '筛选' } }),
+      }),
+    )
+    // 对照：普通设置照常进历史（同一个入口，只有标了不进历史的键被排除）。
+    const logs = controller.addWidget(controller.activeWorkspace().id, 'p1', 'logs')!
+    controller.panelAction(logs, { type: 'set', key: 'autoScroll', value: false })
+    expect(controller.panelAction(logs, { type: 'undo' }).ok).toBe(true)
+  })
+
+  it('打开帮助每次都发一次「重新定位」信号，哪怕地址没变；信号不进存档', () => {
+    const { storage, controller } = setup()
+    const opened = controller.openHelp('help:getting-started#主菜单')
+    if (!opened.ok || !opened.id) throw new Error('没开成')
+    const before = revealCount(opened.id)
+    expect(before).toBeGreaterThan(0)
+    controller.openHelp('help:getting-started#主菜单')
+    expect(revealCount(opened.id)).toBe(before + 1)
+    controller.openHelp('help:getting-started#主菜单')
+    expect(revealCount(opened.id)).toBe(before + 2)
+    expect(JSON.stringify([...storage.data.values()])).not.toMatch(/reveal/i)
   })
 
   it('问 Agent（#786）：没有对话面板就加一个；有文字时新开会话并把文字留给它；没有文字只打开、不动会话', () => {

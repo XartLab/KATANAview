@@ -6,6 +6,7 @@ import { Markdown } from '../../ui/Markdown'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { parseHelpAddress, type HelpTarget } from './help-address'
+import { postReveal, useReveal } from './help-reveal'
 import { HELP_DOCS, helpTitle, isHelpDoc, loadHelpDoc, resolveHelpLink } from './help-docs'
 
 // 帮助（#1462）：docs/user/ 的用户文档随应用打包，在这里只读地渲染（现在只有中文）。状态是 { doc, anchor }（设置里的 doc、anchor），
@@ -46,7 +47,7 @@ function Directory({ navigate }: { navigate: Navigate }) {
   )
 }
 
-function Doc({ doc, anchor, navigate }: { doc: string; anchor: string; navigate: Navigate }) {
+function Doc({ doc, anchor, reveal, navigate }: { doc: string; anchor: string; reveal: number; navigate: Navigate }) {
   const [state, setState] = useState<{ text: string } | { failed: true } | null>(null)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -73,7 +74,7 @@ function Doc({ doc, anchor, navigate }: { doc: string; anchor: string; navigate:
       ? [...scroller.querySelectorAll<HTMLElement>('[data-anchor]')].find((h) => h.dataset.anchor === anchor)
       : null
     scroller.scrollTop = heading ? heading.offsetTop : 0
-  }, [loaded, anchor])
+  }, [loaded, anchor, reveal])
   if (state !== null && 'failed' in state) return <FailedDoc navigate={navigate} />
   return (
     <div className="kc-help-doc" ref={root}>
@@ -101,16 +102,18 @@ function FailedDoc({ navigate }: { navigate: Navigate }) {
 export function HelpBody({ ctx }: { ctx: PanelContext }) {
   const doc = String(ctx.settings.doc ?? '')
   const anchor = String(ctx.settings.anchor ?? '')
+  const reveal = useReveal(ctx.instance.id)
   // 先清锚点再换文档：换文档那一步渲染时锚点已经是新的。
   const navigate: Navigate = (target) => {
     ctx.dispatch({ type: 'set', key: 'anchor', value: target.anchor })
     ctx.dispatch({ type: 'set', key: 'doc', value: target.doc })
+    postReveal(ctx.instance.id)
   }
   const body =
     doc === '' ? (
       <Directory navigate={navigate} />
     ) : isHelpDoc(doc) ? (
-      <Doc key={doc} doc={doc} anchor={anchor} navigate={navigate} />
+      <Doc key={doc} doc={doc} anchor={anchor} reveal={reveal} navigate={navigate} />
     ) : (
       <FailedDoc navigate={navigate} />
     )

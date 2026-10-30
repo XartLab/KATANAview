@@ -116,3 +116,15 @@ test('unbundled-links: 指到开发者文档的相对链接不留死链，只留
   // 面板里没有一个链接指到仓库里的 .md（打不开的死链）。
   expect(await doc.locator('a[href*=".md"]').count()).toBe(0)
 })
+
+test('reveal: 滚走以后再点菜单「快速上手」，回到那一篇的开头；带锚点的地址回到那一节', async ({ page }) => {
+  await openFromMenu(page, '学习', '快速上手')
+  await expect(helpPanel(page).getByRole('heading', { level: 1, name: '上手' })).toBeVisible()
+  await scroller(page).evaluate((node) => {
+    node.scrollTop = node.scrollHeight
+  })
+  await expect.poll(() => scroller(page).evaluate((node) => node.scrollTop)).toBeGreaterThan(500)
+  await openFromMenu(page, '学习', '快速上手')
+  await expect.poll(() => scroller(page).evaluate((node) => node.scrollTop)).toBe(0)
+  await expect(page.getByRole('tab', { name: /^帮助/ })).toHaveCount(1)
+})

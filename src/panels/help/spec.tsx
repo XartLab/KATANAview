@@ -10,8 +10,8 @@ import { HelpBody } from './HelpBody'
 // 工作区里已有帮助面板就复用它（controller.openHelp），不开第二个。状态只有 doc、anchor 两项，不在设置页里出现。
 
 const fields = (): FieldSpec[] => [
-  { key: 'doc', label: t`文档`, tab: 'view', type: 'text', default: '', maxLength: 64 },
-  { key: 'anchor', label: t`章节`, tab: 'view', type: 'text', default: '', maxLength: 200 },
+  { key: 'doc', label: t`文档`, tab: 'view', type: 'text', default: '', maxLength: 64, noHistory: true },
+  { key: 'anchor', label: t`章节`, tab: 'view', type: 'text', default: '', maxLength: 200, noHistory: true },
 ]
 
 const tools = (): ToolSpec[] => [

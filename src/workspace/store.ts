@@ -68,6 +68,7 @@ import {
 } from '@katanaview/ledger'
 import { parseHelpAddress } from '../panels/help/help-address'
 import { isHelpDoc } from '../panels/help/help-docs'
+import { postReveal } from '../panels/help/help-reveal'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { postDraft } from '../panels/kit/ask-agent'
@@ -749,9 +750,10 @@ export function createConsoleController(
     }))
   })
   // 带同步通道的设置（周期、板块、交易日）不进单个面板的撤销：撤销只换回这一个面板，同组别的面板不跟，会分叉。
+  // 标了 noHistory 的（帮助面板翻到哪一篇）也不进：它是浏览位置，不是编辑。
   const syncedKeys = (kind: PanelKind) =>
     specFor(kind)
-      .fields.filter((field) => field.sync !== undefined)
+      .fields.filter((field) => field.sync !== undefined || field.noHistory === true)
       .map((field) => field.key)
 
   /** 把记下的那一部分换回这个面板（画图走 drawings 动作，开着同步时同品种的图一起换，全局同步也告诉别的窗口）。 */
@@ -1666,6 +1668,7 @@ export function createConsoleController(
         const result = panelAction(id, { type: 'set', key, value })
         if (!result.ok) return result
       }
+      postReveal(id)
       return { ok: true, id }
     },
     /**

@@ -16,6 +16,7 @@ const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18
 const fakeCtx = (settings: Record<string, string> = {}) => {
   const actions: PanelAction[] = []
   const ctx = {
+    instance: { id: 'help-1' },
     settings: resolveSettings(helpSpec, settings),
     dispatch: (action: PanelAction) => {
       actions.push(action)
