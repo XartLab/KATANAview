@@ -187,10 +187,13 @@ async function main() {
     dataDir,
     relax: RELAX_RULES,
   })
+  const mainScope = createScope(mainAdapters, systemClock, mainTrading, engine)
+  // 引擎的下单意图只进主范围的网关（#1490）：测试车道共用同一个引擎桥，但不接单
+  if (mainScope.trading) engine?.attachOrders?.(mainScope.trading.engineOrders)
   const lanes = adminToken
     ? createLanes({
         adapters,
-        main: createScope(mainAdapters, systemClock, mainTrading, engine),
+        main: mainScope,
         adminToken,
         trading: { replayVenues, decorateVenue },
         engine,

@@ -89,6 +89,10 @@ export type FakeEngine = {
   protocol: 1 | 2
   /** 停止回执怎么回：ok、失败、或者不回（测超时）。 */
   ack: { mode: 'ok' | 'fail' | 'silent'; message?: string }
+  /** 引擎发一个下单帧（order.submit / amend / cancel）给本机服务（#1490）。 */
+  send(frame: Frame): void
+  /** 服务回的 order.ack / order.reject（原样）。 */
+  orderReplies: Frame[]
   /** 断开所有客户端（测重连）。 */
   drop(): void
   close(): Promise<void>
@@ -270,6 +274,10 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     instances: defaultInstances(),
     protocol: 2,
     ack: { mode: 'ok' },
+    orderReplies: [],
+    send(frame) {
+      for (const client of clients) client.send(JSON.stringify(frame))
+    },
     push(frame) {
       if (Array.isArray(frame.instances)) fake.instances = structuredClone(frame.instances as FakeInstance[])
       emit(frame)
@@ -290,6 +298,10 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     client.on('close', () => clients.delete(client))
     client.on('message', (data: Buffer) => {
       const command = JSON.parse(data.toString('utf8')) as { type?: unknown; reason?: unknown; id?: unknown }
+      if (command.type === 'order.ack' || command.type === 'order.reject') {
+        fake.orderReplies.push(command as Frame)
+        return
+      }
       fake.commands.push(command)
       const isInstance = typeof command.type === 'string' && command.type.startsWith('instance.')
       // v1 的引擎不认实例指令：不改状态也不回执。
