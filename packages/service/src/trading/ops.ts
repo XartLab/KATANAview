@@ -15,6 +15,7 @@
 // 锁或风控的内容读不出来——库还在，网关按「锁着」处理：减仓放行、增加敞口的拒。两种情况 trading.watch 的 storage 都写明原因。
 
 import {
+  createEngineFeed,
   createGateway,
   type ExecutionGateway,
   type GatewayResult,
@@ -128,6 +129,17 @@ export function createTrading(options: TradingOptions): Trading {
 
   const notify = () => {
     for (const listener of listeners) listener()
+    scanFeed()
+  }
+  // 引擎下的单有变化就推给引擎（#1493）：网关准备好之前、库不可用时不读台账
+  const feed = createEngineFeed({ book: () => (gateway ? gateway.engineBook() : []), now })
+  function scanFeed() {
+    if (gateway === null || closed || store.status().state !== 'ok') return
+    try {
+      feed.scan()
+    } catch (error) {
+      log('给引擎推订单更新出错', error)
+    }
   }
   const emit = (event: TradingEventName, data: Record<string, unknown>) => {
     seq += 1
@@ -735,6 +747,8 @@ export function createTrading(options: TradingOptions): Trading {
         gateway !== null && account !== undefined && gateway.venues().some((item) => item.source === account.source)
       )
     },
+    watch: (listener) => feed.watch(listener),
+    backlog: (since) => feed.backlog(since),
     handle(intent: EngineOrderIntent, instance): EngineOrderReply {
       const refuse = (check: EngineOrderCheck, reason: string): EngineOrderReply => ({
         v: intent.v,

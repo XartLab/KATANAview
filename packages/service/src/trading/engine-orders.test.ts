@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { EngineOrderInstance, EngineOrderReply, EngineOrderSubmit } from '@katanaview/market/wire'
+import type {
+  EngineOrderFeedItem,
+  EngineOrderInstance,
+  EngineOrderReply,
+  EngineOrderSubmit,
+} from '@katanaview/market/wire'
 import { simAdapter } from '../dev/sim-source.ts'
 import { createManualClock } from '../dev/manual-clock.ts'
 import { createScope } from '../sources.ts'
@@ -39,6 +44,7 @@ async function setup() {
     CALL,
   )) as { ok: boolean; id: string }
   expect(opened.ok).toBe(true)
+  const accountId = opened.id
   const instance = (patch: Partial<EngineOrderInstance> = {}): EngineOrderInstance => ({
     id: 'trend-btc',
     account: 'SIM-A',
@@ -63,7 +69,7 @@ async function setup() {
     expect(reply.type).toBe('order.reject')
     return reply as Extract<EngineOrderReply, { type: 'order.reject' }>
   }
-  return { orders: trading.engineOrders, instance, submit, reject }
+  return { accountId, orders: trading.engineOrders, instance, submit, reject }
 }
 
 describe('引擎下单进网关', () => {
@@ -123,5 +129,30 @@ describe('引擎下单进网关', () => {
     expect(reply.reason).toContain('#407')
     expect(orders.gated('OKX-001')).toBe(false)
     expect(orders.gated('SIM-A')).toBe(true)
+  })
+
+  it('收下的引擎单有更新就推给订了的桥；人下的单不推（#1493）', async () => {
+    const { orders, instance, submit, accountId } = await setup()
+    const got: EngineOrderFeedItem[] = []
+    orders.watch((items) => got.push(...items))
+    const intent = submit()
+    const reply = orders.handle(intent, instance())
+    expect(reply).toMatchObject({ type: 'order.ack' })
+    expect(got).toMatchObject([
+      { type: 'order.update', client_order_id: intent.client_order_id, status: 'ACCEPTED', filled_qty: '0' },
+    ])
+    // 人下的单
+    await trading!.host.request(
+      'order.place',
+      {
+        cid: 'ui-1',
+        request: { account: accountId, instrument: SIM1, side: 'buy', type: 'limit', qty: '0.5', price: '100' },
+      },
+      CALL,
+    )
+    expect(got).toHaveLength(1)
+    // 补发
+    expect(orders.backlog(0)).toEqual(got)
+    expect(orders.backlog(got[0]!.ts)).toEqual([])
   })
 })
