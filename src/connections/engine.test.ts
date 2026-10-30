@@ -44,8 +44,10 @@ const SNAPSHOT: EngineSnapshot = {
 
 function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
   let push: (view: EngineView) => void = () => {}
+  let watches = 0
   const host: EngineHost = {
     watch(on) {
+      watches += 1
       push = on
       on({ link: 'connecting', url: 'ws://127.0.0.1:47710', snapshot: null, receivedAt: null })
       return () => {}
@@ -69,7 +71,7 @@ function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
   })
   transport.connect()
   const store = createEngineStore(transport.link, () => T0)
-  return { transport, store, push: (view: EngineView) => push(view) }
+  return { transport, store, push: (view: EngineView) => push(view), watches: () => watches }
 }
 
 describe('createEngineStore', () => {
@@ -82,6 +84,23 @@ describe('createEngineStore', () => {
     push({ link: 'connected', url: 'ws://127.0.0.1:47710', snapshot: SNAPSHOT, receivedAt: T0 })
     await transport.flush()
     expect(store.get().view?.snapshot?.strategies[0]?.stopPrice).toBe('68400.0')
+    stop()
+  })
+
+  it('重试：关掉订阅再开一遍，向服务重新要一份引擎视图；没人看时什么也不做', async () => {
+    const { transport, store, push, watches } = setup()
+    store.retry()
+    await transport.flush()
+    expect(watches()).toBe(0)
+    const stop = store.subscribe(() => {})
+    await transport.flush()
+    expect(watches()).toBe(1)
+    store.retry()
+    await transport.flush()
+    expect(watches()).toBe(2)
+    push({ link: 'connected', url: 'ws://127.0.0.1:47710', snapshot: SNAPSHOT, receivedAt: T0 })
+    await transport.flush()
+    expect(store.get().view?.snapshot).not.toBeNull()
     stop()
   })
 
@@ -152,6 +171,14 @@ describe('describeEngine', () => {
     expect(at(null).text).toBe('未连接')
     expect(at(view({ link: 'off' })).text).toBe('未配置')
     expect(at(view({ link: 'connecting', snapshot: null, receivedAt: null })).led).toBe('warn')
+    // 桥连不上：说人话，原始报错放 raw，不进 detail。
+    const refused = 'cannot reach the engine: connect ECONNREFUSED 127.0.0.1:47710'
+    expect(at(view({ link: 'connecting', snapshot: null, receivedAt: null, message: refused }))).toEqual({
+      led: 'warn',
+      text: '引擎没在运行',
+      detail: '先在本机启动引擎，本机服务会自己连上它',
+      raw: refused,
+    })
     expect(at(view({}))).toMatchObject({ led: 'ok', text: '运行中' })
     expect(at(view({}), T0 + 10_000)).toMatchObject({ led: 'warn', text: '没有回音' })
     // 引擎还在 v1：不是通用的「等引擎」，明说协议不匹配和要升到哪一版

@@ -28,9 +28,10 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
     await fillDateTime(dialog, '回放起点的时刻', '12:34')
     await dialog.getByRole('button', { name: '从这里开始' }).click()
     await expect(replayBar(page).locator('.kc-replay-state [role="status"]')).toHaveText('已暂停')
-    await page.getByRole('region', { name: /^运行中心/ }).click({ position: { x: 20, y: 10 } })
+    // 点在格子上让它成为聚焦的格子（工具条上的按钮会抢点击，所以直接发按下事件）。
+    await page.getByRole('region', { name: /^自选/ }).dispatchEvent('pointerdown')
     await addPanel(page, '终端', '下单面板')
-    await page.getByRole('region', { name: /^账户/ }).click({ position: { x: 20, y: 10 } })
+    await page.getByRole('tab', { name: /^市场深度/ }).click()
     await addPanel(page, '量化', '回放交易')
     await replayDesk().getByRole('button', { name: '开始回放交易' }).click()
     await ticket().getByLabel('数量', { exact: true }).fill('0.01')

@@ -38,6 +38,8 @@ export type EngineStore = {
    * reason 是停止原因（#708，可不填），引擎记进它的干预日志；去掉首尾空白后是空的就不带。
    */
   stop(reason?: string): Promise<EngineStopResult>
+  /** 重试：关掉再重开对服务的订阅，立刻拿一份服务眼下的引擎视图（服务自己按退避重连引擎桥，这里不替它连）。 */
+  retry(): void
 }
 
 /**
@@ -116,6 +118,14 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         }
       }
     },
+    retry() {
+      if (listeners.size === 0) return
+      const old = channel
+      channel = null
+      old?.close()
+      link.wake?.()
+      open()
+    },
     async stop(reason) {
       publish({ ...state, stop: { status: 'pending', at: now() } })
       let result: EngineStopResult
@@ -145,7 +155,13 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
 
 // ---- 给界面读的 ----
 
-export type EngineLight = { led: 'off' | 'ok' | 'warn' | 'danger'; text: string; detail: string }
+export type EngineLight = {
+  led: 'off' | 'ok' | 'warn' | 'danger'
+  text: string
+  detail: string
+  /** 服务给的原始说明（英文，如 `cannot reach the engine: connect ECONNREFUSED …`）：不直接给人看，面板放进可展开的「详情」。 */
+  raw?: string
+}
 
 /** 引擎这盏灯：服务没有引擎 / 正在连 / 连着且新鲜 / 帧停了（过时）/ 引擎自己停了。 */
 export function describeEngine(state: EngineState, at: number): EngineLight {
@@ -161,8 +177,17 @@ export function describeEngine(state: EngineState, at: number): EngineLight {
       detail: t`引擎用的是桥协议 v${theirs}，需要升级到 v${required}（停止仍然有效）`,
     }
   }
-  if (!view.snapshot)
+  if (!view.snapshot) {
+    // 桥连不上（服务正按退避重连）：说人话「引擎没在运行」，原始报错留给「详情」。
+    if (view.link === 'connecting' && view.message)
+      return {
+        led: 'warn',
+        text: t`引擎没在运行`,
+        detail: t`先在本机启动引擎，本机服务会自己连上它`,
+        raw: view.message,
+      }
     return { led: 'warn', text: t`等引擎`, detail: view.message ?? t`正在连引擎桥 ${view.url}：引擎要先在本机跑起来` }
+  }
   const fresh = engineFresh(view, at)
   // 引擎自己停了：桥跟着关是正常的，不算「没有回音」。
   if (view.snapshot.engine.state !== 'running') {
@@ -176,7 +201,13 @@ export function describeEngine(state: EngineState, at: number): EngineLight {
       detail: fresh ? t`引擎节点停了` : t`引擎节点停了并已退出，下面是最后一帧`,
     }
   }
-  if (!fresh) return { led: 'warn', text: t`没有回音`, detail: view.message ?? t`引擎桥断了，下面是最后一帧` }
+  if (!fresh)
+    return {
+      led: 'warn',
+      text: t`没有回音`,
+      detail: t`引擎桥断了，下面是最后一帧`,
+      ...(view.message ? { raw: view.message } : {}),
+    }
   const errors = view.snapshot.strategies.reduce((sum, strategy) => sum + strategy.errors.length, 0)
   const where = `${view.snapshot.engine.node} · ${view.snapshot.engine.venue}`
   return errors > 0

@@ -13,7 +13,6 @@ const lists = (sort: unknown = null) => [
   { id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort },
 ]
 const rows = (page: Page) => page.locator('.kc-wl-row')
-const showWatchlist = (page: Page) => page.getByRole('tab', { name: /^自选/ }).click()
 const order = (page: Page) => rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))
 
 test.describe('面板测试台', () => {
@@ -150,11 +149,9 @@ test.describe('完整界面', () => {
         localStorage.setItem('katana.console.prefs.v1', JSON.stringify({ watchlists }))
     }, lists())
     await openApp(page)
-    // 默认工作区里自选是图表那一格后面的页签（#492 以账户为中心，首屏不显示它）：先点开。
-    await showWatchlist(page)
     await expect(rows(page)).toHaveCount(4)
     expect(await order(page)).toEqual(SIMS)
-    // 自选那一格很矮，四行放不下：先把它最大化。
+    // 自选那一格不高，先把它最大化再拖。
     await page
       .locator('.kc-pane', { has: page.locator('.kc-wl') })
       .getByRole('button', { name: '最大化' })
@@ -164,7 +161,6 @@ test.describe('完整界面', () => {
       .dragTo(rows(page).nth(0), { targetPosition: { x: 40, y: 4 } })
     await expect.poll(() => order(page)).toEqual([SIMS[2], SIMS[0], SIMS[1], SIMS[3]])
     await page.reload()
-    await showWatchlist(page)
     await expect(rows(page)).toHaveCount(4)
     expect(await order(page)).toEqual([SIMS[2], SIMS[0], SIMS[1], SIMS[3]])
   })

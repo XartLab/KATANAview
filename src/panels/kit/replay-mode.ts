@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import type { ReplayPeer, ReplayScope } from '../../connections/replay'
 
-// 回放模式（#251）：图表工具条的回放按钮按下后，这张图底部出控制条的那段时间。它是界面状态，不入存档、不发给 Worker
+// 回放模式（#251；放在 kit 里，别的面板的「开始回放」也要进它，#1452）：图表工具条的回放按钮按下后，这张图底部出控制条的那段时间。它是界面状态，不入存档、不发给 Worker
 // （回放时钟本身在 connections/replay.ts，模式比它宽：还没选起点时有模式、没有回放）。同一时间只有一张图在回放模式里。
 
 export type ReplayMode = {
@@ -19,6 +19,9 @@ export type ReplayMode = {
   peers: ReplayPeer[]
 }
 
+/** 回放速度的默认值：每秒几步。 */
+export const DEFAULT_SPEED = 1
+
 let current: ReplayMode | null = null
 const listeners = new Set<() => void>()
 
@@ -28,6 +31,11 @@ export function setMode(next: ReplayMode | null): void {
   if (next === current) return
   current = next
   for (const listener of listeners) listener()
+}
+
+/** 这张图（owner）进回放模式、先选起点：图表工具条的回放钮和别的面板的「开始回放」入口都走这里。 */
+export function enterReplayMode(owner: string): void {
+  setMode({ owner, scope: 'single', step: 'auto', speed: DEFAULT_SPEED, pick: true, peers: [] })
 }
 
 /** 改模式里的几项；没有模式时什么也不做。 */

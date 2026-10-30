@@ -199,6 +199,16 @@ describe('引擎桥的客户端', () => {
     expect(views.at(-1)?.protocolMismatch).toBeUndefined()
   })
 
+  it('v1 的引擎掉线后，不再标版本不匹配（界面回到「引擎没在运行」）', async () => {
+    const views = await setup()
+    fake.protocol = 1
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.protocolMismatch !== undefined)
+    fake.drop()
+    await until(() => views.at(-1)?.link === 'connecting')
+    expect(views.at(-1)?.protocolMismatch).toBeUndefined()
+  })
+
   it('v1 的引擎：停止照样发出去并收到回执；没有回执照样写明失败（锁的牌子靠这个）', async () => {
     const views = await setup(200)
     fake.protocol = 1

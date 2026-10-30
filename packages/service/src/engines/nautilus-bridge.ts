@@ -155,8 +155,10 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
       },
       close: (info) => {
         settle({ ok: false, message: 'lost the connection to the engine before the command was acknowledged' })
+        // 连接断了：引擎没在跑，之前的版本不匹配不再成立（重连后新来的帧会重新判断）。
         publish({
           ...view,
+          protocolMismatch: undefined,
           link: 'connecting',
           message: info.error
             ? `cannot reach the engine: ${info.error}`

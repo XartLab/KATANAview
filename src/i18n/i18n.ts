@@ -18,7 +18,7 @@ export const catalogs = createCatalogs(i18n, sourceMessages, {
 /** 切到某种语言（overrides 是个人偏好里这种语言改过的条目）：没加载过的内置目录先加载，四层合并后再切；<html lang> 跟着改（读屏与浏览器的断字、字体回退按它）。不重载页面。 */
 export async function activateLocale(locale: Locale, overrides: Overrides = {}): Promise<void> {
   await catalogs.activate(locale, overrides)
-  if (typeof document !== 'undefined') document.documentElement.lang = locale
+  if (typeof document !== 'undefined') document.documentElement.lang = i18n.locale
 }
 
 export { i18n }
