@@ -134,11 +134,11 @@ test('toolbar-single-overflow: 任何宽度下「»」最多一个；左右两�
     expect(more!.x + more!.width, `宽 ${width}：» 在 ⋮ 的左边`).toBeLessThanOrEqual(panel!.x + 1)
     await chevron(page).click()
     // evaluateAll 不等待：菜单项画出来之前读会读到空表
-    // 开关类工具（盘口交易…）在菜单里是 menuitemcheckbox，跟普通项一起数
+    // 开关类工具（交易面板…）在菜单里是 menuitemcheckbox，跟普通项一起数
     const items = page.getByRole('menu', { name: '更多工具' }).locator('[role="menuitem"], [role="menuitemcheckbox"]')
     await expect(items.first()).toBeVisible()
     const names = await items.evaluateAll((items) => items.map((item) => item.textContent ?? ''))
-    const left = names.findIndex((name) => name.startsWith('图表模板') || name.startsWith('盘口交易'))
+    const left = names.findIndex((name) => name.startsWith('图表模板'))
     const right = names.findIndex((name) => name.startsWith('链接价格轴') || name.startsWith('截图'))
     if (left >= 0 && right >= 0) {
       sawBothSides = true
