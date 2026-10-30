@@ -11,6 +11,7 @@ import type { HotkeyBindings } from '../../hotkeys/bindings'
 import type { DisplayZone } from '../../time/zone'
 import { createContext, useContext } from 'react'
 import type { Language } from '../../i18n/locale'
+import type { TranslationOverrides } from '../../i18n/overrides'
 import type { Appearance } from '../../styles/appearance'
 import type { AlertPrefs } from './alert-prefs'
 import type { SoundSettings } from './alert-sound'
@@ -83,6 +84,8 @@ export type Prefs = {
   hotkeys: HotkeyBindings
   /** 界面语言（#382，决策记录 0034）：跟随系统（默认）或固定一种；实际用哪种由 i18n/locale.ts 的 resolveLocale 定。 */
   language: Language
+  /** 用户改过的译文（#1461，规格 #1460）：语言 → 改过的条目，只记改过的几条，其余照内置译文。分层与回退见 i18n/layers.ts。 */
+  translations: TranslationOverrides
   /** 回放模板（#163）：存下的回放设置，从回放控制条的「模板」里从头再开。 */
   replayTemplates: ReplayTemplate[]
   /** 我的脚本（#182）：存下的指标脚本，从指标库的「我的脚本」里加到图上。 */

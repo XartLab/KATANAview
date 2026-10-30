@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { LOCALES, LOCALE_NAMES, decodeLanguage } from '../i18n/locale'
+import { catalogs } from '../i18n/i18n'
+import { decodeLanguage } from '../i18n/locale'
 import { THEMES, isTheme, isUpDown } from '../styles/appearance'
 import { Segmented } from '../ui/Segmented'
 import { Toggle } from '../ui/Toggle'
@@ -68,7 +69,7 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
           <Segmented
             label={t`界面语言`}
             value={language}
-            options={[['system', t`跟随系统`], ...LOCALES.map((locale) => [locale, LOCALE_NAMES[locale]] as const)]}
+            options={[['system', t`跟随系统`], ...catalogs.locales().map(({ tag, name }) => [tag, name] as const)]}
             onValue={(value) => controller.setLanguage(decodeLanguage(value))}
           />
         </div>

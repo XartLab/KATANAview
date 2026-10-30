@@ -1026,6 +1026,28 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.hotkeys).toEqual({})
   })
 
+  it('用户改过的译文：只存改过的几条（跨标签页现读）、删到空去掉那种语言、存档里没有这一项就是空（不写迁移）', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.translations).toEqual({})
+    controller.setTranslation('en', 'study.rsi.title', 'Relative Strength Index')
+    controller.setTranslation('en', 'abc123', 'Custom')
+    controller.setTranslation('ja', 'abc123', 'カスタム')
+    expect(createConsoleController(storage).store.state.prefs.translations).toEqual({
+      en: { 'study.rsi.title': 'Relative Strength Index', abc123: 'Custom' },
+      ja: { abc123: 'カスタム' },
+    })
+    controller.setTranslation('ja', 'abc123', null)
+    controller.setTranslation('en', 'abc123', '')
+    expect(createConsoleController(storage).store.state.prefs.translations).toEqual({
+      en: { 'study.rsi.title': 'Relative Strength Index' },
+    })
+    controller.setTranslation('bad tag', 'x', 'y')
+    expect(Object.keys(createConsoleController(storage).store.state.prefs.translations)).toEqual(['en'])
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ language: 'en' }))
+    expect(createConsoleController(storage).store.state.prefs.translations).toEqual({})
+  })
+
   it('设置栏「恢复本节默认」只清这一节的覆盖项', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!

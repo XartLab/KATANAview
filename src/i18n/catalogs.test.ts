@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { setupI18n, type Messages } from '@lingui/core'
+import { describe, expect, it } from 'vite-plus/test'
+import { createCatalogs } from './catalogs'
+import type { CatalogProblem } from './layers'
+
+// 内置目录用手写的小目录代替 .po（形状同构建时的编译结果），全局的 i18n 实例不碰。
+const source: Messages = {
+  你好: '你好',
+  再见: '再见',
+  保存: '保存',
+  '共 {n} 项': ['共 ', ['n'], ' 项'],
+}
+const en: Messages = {
+  你好: 'Hello',
+  再见: '', // 留空 = 缺译
+  '共 {n} 项': [['n'], ' items'],
+  'pack.demo.hi': 'builtin hi',
+}
+
+function setup() {
+  const i18n = setupI18n()
+  const reported: CatalogProblem[] = []
+  let enLoads = 0
+  const catalogs = createCatalogs(
+    i18n,
+    source,
+    {
+      'zh-CN': { name: '简体中文', load: () => Promise.resolve(source) },
+      en: {
+        name: 'English',
+        load: () => {
+          enLoads += 1
+          return Promise.resolve(en)
+        },
+      },
+    },
+    (problem) => reported.push(problem),
+  )
+  return { i18n, catalogs, reported, enLoads: () => enLoads }
+}
+
+const text = (i18n: ReturnType<typeof setup>['i18n'], id: string, values?: Record<string, unknown>) =>
+  i18n._(id, values)
+
+describe('四层合并', () => {
+  it('优先级：用户覆盖 > 扩展包 > 内置语言 > zh-CN 源文，每条取最高那层的', async () => {
+    const { i18n, catalogs } = setup()
+    catalogs.registerPack('demo', 'en', { 'pack.demo.hi': 'pack hi', 'pack.demo.bye': 'pack bye' })
+    await catalogs.activate('en', { 'pack.demo.bye': 'user bye', 你好: 'user hello' })
+    expect(text(i18n, 'pack.demo.bye')).toBe('user bye') // 用户 > 扩展包
+    expect(text(i18n, 'pack.demo.hi')).toBe('pack hi') // 扩展包 > 内置（内置里也有同 id）
+    expect(text(i18n, '你好')).toBe('user hello') // 用户 > 内置
+    expect(catalogs.originOf('pack.demo.bye')).toBe('user')
+    expect(catalogs.originOf('pack.demo.hi')).toBe('pack')
+    expect(catalogs.originOf('共 {n} 项')).toBe('builtin')
+    expect(catalogs.originOf('保存')).toBe('source')
+  })
+
+  it('用户只改一条，其余照常显示内置的译文', async () => {
+    const { i18n, catalogs } = setup()
+    await catalogs.activate('en', { 你好: 'Howdy' })
+    expect(text(i18n, '你好')).toBe('Howdy')
+    expect(text(i18n, '共 {n} 项', { n: 3 })).toBe('3 items')
+    await catalogs.activate('en', {})
+    expect(text(i18n, '你好')).toBe('Hello')
+  })
+
+  it('缺译逐条回退：内置缺或留空的落到源文，哪层都没有的显示 id 本身', async () => {
+    const { i18n, catalogs } = setup()
+    await catalogs.activate('en')
+    expect(text(i18n, '再见')).toBe('再见') // 内置留空 → 源文
+    expect(text(i18n, '保存')).toBe('保存') // 内置没有 → 源文
+    expect(text(i18n, '你好')).toBe('Hello') // 有的照常
+    expect(text(i18n, '谁也没有')).toBe('谁也没有')
+    expect(catalogs.originOf('谁也没有')).toBeNull()
+  })
+
+  it('用户层留空的条目不盖住下一层', async () => {
+    const { i18n, catalogs } = setup()
+    await catalogs.activate('en', { 你好: '' })
+    expect(text(i18n, '你好')).toBe('Hello')
+  })
+
+  it('用户的译文可以带占位符', async () => {
+    const { i18n, catalogs } = setup()
+    await catalogs.activate('en', { '共 {n} 项': 'Total: {n}' })
+    expect(text(i18n, '共 {n} 项', { n: 7 })).toBe('Total: 7')
+  })
+
+  it('用户层的译文用了不支持的写法：这条不收并报告，显示下一层的', async () => {
+    const { i18n, catalogs, reported } = setup()
+    await catalogs.activate('en', { 你好: '{n, plural, one {a} other {b}}', 保存: '{ok' })
+    expect(text(i18n, '你好')).toBe('Hello')
+    expect(catalogs.problems().map((problem) => problem.id)).toEqual(['你好', '保存'])
+    expect(reported.map((problem) => problem.layer)).toEqual(['user', 'user'])
+  })
+
+  it('源语言也能被用户改（id 是中文原文）', async () => {
+    const { i18n, catalogs } = setup()
+    await catalogs.activate('zh-CN', { 保存: '存盘' })
+    expect(text(i18n, '保存')).toBe('存盘')
+    expect(text(i18n, '你好')).toBe('你好')
+  })
+
+  it('内置目录只加载一次；加载期间又切了别的语言，以后一次为准', async () => {
+    const { i18n, catalogs, enLoads } = setup()
+    const slow = catalogs.activate('en')
+    const later = catalogs.activate('zh-CN')
+    await Promise.all([slow, later])
+    expect(i18n.locale).toBe('zh-CN')
+    await catalogs.activate('en')
+    await catalogs.activate('en')
+    expect(enLoads()).toBe(1)
+  })
+})
+
+describe('语言清单', () => {
+  it('新加一种语言后出现在清单里，删了就没了；内置的标签不能占', async () => {
+    const { i18n, catalogs } = setup()
+    expect(catalogs.locales().map(({ tag }) => tag)).toEqual(['zh-CN', 'en'])
+    catalogs.registerUserLocale('ja', '日本語', { 你好: 'こんにちは' })
+    expect(catalogs.locales()).toContainEqual({ tag: 'ja', name: '日本語', kind: 'user' })
+    await catalogs.activate('ja')
+    expect(text(i18n, '你好')).toBe('こんにちは')
+    expect(text(i18n, '保存')).toBe('保存') // 新语言没译的落到源文
+    expect(() => catalogs.registerUserLocale('en', 'My English', {})).toThrow()
+    expect(() => catalogs.registerUserLocale('not a tag', 'x', {})).toThrow()
+    catalogs.removeUserLocale('ja')
+    expect(catalogs.locales().map(({ tag }) => tag)).toEqual(['zh-CN', 'en'])
+  })
+
+  it('当前语言的用户语言目录变了，立刻合并重套；同一种语言上偏好里改的几条优先', async () => {
+    const { i18n, catalogs } = setup()
+    catalogs.registerUserLocale('ja', '日本語', { 你好: 'こんにちは', 再见: 'さようなら' })
+    await catalogs.activate('ja', { 再见: 'じゃあね' })
+    expect(text(i18n, '再见')).toBe('じゃあね')
+    catalogs.registerUserLocale('ja', '日本語', { 你好: 'やあ' })
+    expect(text(i18n, '你好')).toBe('やあ')
+  })
+})
+
+describe('扩展包层', () => {
+  it('id 不带 pack.<名>. 前缀的条目拒收并报错，带前缀的照收', async () => {
+    const { i18n, catalogs, reported } = setup()
+    const rejected = catalogs.registerPack('demo', 'en', {
+      'pack.demo.ok': 'fine',
+      你好: 'hijack', // 想盖内置的
+      'pack.other.x': 'hijack', // 想冒充别的包
+    })
+    expect(rejected.map((entry) => entry.id)).toEqual(['你好', 'pack.other.x'])
+    expect(reported.map((problem) => problem.id)).toEqual(['你好', 'pack.other.x'])
+    await catalogs.activate('en')
+    expect(text(i18n, 'pack.demo.ok')).toBe('fine')
+    expect(text(i18n, '你好')).toBe('Hello')
+    expect(text(i18n, 'pack.other.x')).toBe('pack.other.x')
+  })
+
+  it('包名写法不对整包拒收', () => {
+    const { catalogs } = setup()
+    expect(() => catalogs.registerPack('Bad Name', 'en', {})).toThrow()
+    expect(() => catalogs.registerPack('a.b', 'en', {})).toThrow()
+  })
+
+  it('其它语言缺的包条目，落到包自己的源语言文案，不显示裸 id', async () => {
+    const { i18n, catalogs } = setup()
+    catalogs.registerPack('demo', 'zh-CN', { 'pack.demo.a': '甲', 'pack.demo.b': '乙' })
+    catalogs.registerPack('demo', 'en', { 'pack.demo.a': 'A' })
+    await catalogs.activate('en')
+    expect(text(i18n, 'pack.demo.a')).toBe('A')
+    expect(text(i18n, 'pack.demo.b')).toBe('乙')
+  })
+
+  it('包卸载后它的条目消失，当前语言立刻重套', async () => {
+    const { i18n, catalogs } = setup()
+    await catalogs.activate('en')
+    catalogs.registerPack('demo', 'en', { 'pack.demo.ok': 'fine' })
+    expect(text(i18n, 'pack.demo.ok')).toBe('fine')
+    catalogs.removePack('demo')
+    expect(text(i18n, 'pack.demo.ok')).toBe('pack.demo.ok')
+  })
+})

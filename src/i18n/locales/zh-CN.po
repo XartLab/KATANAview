@@ -963,6 +963,10 @@ msgstr "不可用"
 msgid "不延长"
 msgstr "不延长"
 
+#: src/i18n/compile.ts
+msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
+msgstr "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
+
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/script/definition.ts
 msgid "不是合法的 JSON：{0}"
@@ -2409,6 +2413,10 @@ msgstr "外部来源：{label}"
 msgid "多"
 msgstr "多"
 
+#: src/i18n/compile.ts
+msgid "多了一个右花括号"
+msgstr "多了一个右花括号"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "大超级周期"
 msgstr "大超级周期"
@@ -3240,6 +3248,10 @@ msgstr "打开连接"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "执行端：回放、模拟、实盘不混"
+
+#: src/i18n/catalogs.ts
+msgid "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
+msgstr "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "找不到这笔交易"
