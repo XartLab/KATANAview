@@ -113,7 +113,7 @@ describe('decide', () => {
     expect(decide(grant({ panels: 'allow' }), { resources: ['panels'], workspaces: ['ws-b'] }).level).toBe('allow')
   })
 
-  it('范围只管有工作区的资源：自选告警没有工作区，不受范围限制', () => {
+  it('范围只管有工作区的资源：自选提醒没有工作区，不受范围限制', () => {
     const scoped = grant({ watch: 'allow' }, ['ws-a'])
     expect(decide(scoped, { resources: ['watch'], workspaces: ['ws-b'] }).level).toBe('allow')
     expect(decide(grant({ watch: 'allow' }, []), { resources: ['watch'] }).level).toBe('allow')

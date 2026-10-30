@@ -73,7 +73,7 @@ test('chart-context-menu: 从上到下的项与分组（指标有两个、没有
     '——',
     '复制价格 ‹价›',
     '——',
-    '在 ‹价› 添加告警…',
+    '在 ‹价› 添加提醒…',
     '卖出 1 @ ‹价› 限价',
     '买入 1 @ ‹价› 止损',
     '在 ‹价› 下单…',
@@ -119,7 +119,7 @@ test('chart-context-menu: 菜单里所有带价的项写同一个价（千分位
   const copy = names.find((name) => name.startsWith('复制价格 '))
   const price = copy?.replace(/^复制价格 /, '')
   expect(price).toMatch(/^\d[\d,]*\.\d+$|^\d[\d,]*$/)
-  const withPrice = names.filter((name) => /^(在 \S+ (添加告警|下单)…|(买入|卖出) \d+ @ \S+ (限价|止损))/.test(name))
+  const withPrice = names.filter((name) => /^(在 \S+ (添加提醒|下单)…|(买入|卖出) \d+ @ \S+ (限价|止损))/.test(name))
   expect(withPrice).toHaveLength(4)
   for (const name of withPrice) expect(name, name).toContain(` ${price}`)
 })

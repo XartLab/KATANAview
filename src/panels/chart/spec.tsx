@@ -492,7 +492,7 @@ const fields: FieldSpec[] = [
   {
     key: 'plusButton',
     label: '加号按钮',
-    hint: '鼠标在图上时，价格轴边上那一价的「+」：在这一价加告警，回放交易时也能挂单',
+    hint: '鼠标在图上时，价格轴边上那一价的「+」：在这一价加提醒，回放交易时也能挂单',
     tab: 'priceAxis',
     type: 'bool',
     default: true,

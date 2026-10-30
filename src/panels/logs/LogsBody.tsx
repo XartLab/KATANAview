@@ -33,7 +33,7 @@ export function LogsBody({ ctx }: { ctx: PanelContext }) {
   if (entries.length === 0)
     return (
       <PanelState title="还没有日志">
-        <p>软件里发生的事记在这里：连接、告警、工作区、Agent 动作和出错。只存在内存里，关掉页面就没了，要留就导出。</p>
+        <p>软件里发生的事记在这里：连接、提醒、工作区、Agent 动作和出错。只存在内存里，关掉页面就没了，要留就导出。</p>
       </PanelState>
     )
   if (rows.length === 0)

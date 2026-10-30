@@ -156,7 +156,7 @@ describe('账户通道整条线', () => {
     expect(watch.state().config).toMatchObject({ positionMode: 'net_mode', demo: true })
 
     fake.account.placeOrder({ ordId: 'EXT1', instId: 'BTC-USDT', tag: '' })
-    await until(() => watch.state().alerts.length === 1, '外部下单告警')
+    await until(() => watch.state().alerts.length === 1, '外部下单提醒')
     expect(watch.state().alerts[0]).toMatchObject({ kind: 'external_order', orderId: 'EXT1' })
 
     // 线上两个方向的所有帧、服务的日志、HTTP 回答里都没有密钥各段

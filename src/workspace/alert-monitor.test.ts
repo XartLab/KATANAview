@@ -44,7 +44,7 @@ async function tradesAhead(ms = 20_000, from = NOW) {
 const nextTrades = () => tradesAhead()
 const prices = (trades: readonly { price: number }[]) => trades.map((trade) => trade.price)
 
-describe('告警的判定', () => {
+describe('提醒的判定', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
@@ -53,7 +53,7 @@ describe('告警的判定', () => {
     vi.useRealTimers()
   })
 
-  it('按逐笔判断：价格碰到告警价的那一笔触发，记下那一笔的价与时刻；一次的触发后停下', async () => {
+  it('按逐笔判断：价格碰到提醒价的那一笔触发，记下那一笔的价与时刻；一次的触发后停下', async () => {
     const trades = await nextTrades()
     const high = Math.max(...trades.map((trade) => trade.price))
     const first = trades.find((trade) => trade.price === high)!
@@ -105,7 +105,7 @@ describe('告警的判定', () => {
     stop()
   })
 
-  it('一批里有告警生效之前的成交（后台标签页的定时器被放慢）：生效前穿过的不触发', async () => {
+  it('一批里有提醒生效之前的成交（后台标签页的定时器被放慢）：生效前穿过的不触发', async () => {
     const controller = createConsoleController(memory())
     controller.setConnection('service:sim', true)
     let fires = 0

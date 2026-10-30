@@ -95,7 +95,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   ]),
   group('终端', [
     om('orderTicket', '下单面板', 'OpenMarket Trade 面板'),
-    om('alerts', '告警', 'OpenMarket Terminal › Alerts'),
+    om('alerts', '提醒', 'OpenMarket Terminal › Alerts'),
     om('bookDelta', '订单簿 Delta', 'OpenMarket Orderbook › Delta'),
     om('tradesLiquidations', '成交与强平', 'OpenMarket Trade & Liquidations', ['crypto']),
     om('volumeStats', '成交量统计', 'OpenMarket Volume Stats'),

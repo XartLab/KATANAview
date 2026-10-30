@@ -6,7 +6,7 @@ const pages = [
   {
     id: 'sound',
     items: [
-      { id: 'master', title: '提示音', description: '告警触发时响的总开关' },
+      { id: 'master', title: '提示音', description: '提醒触发时响的总开关' },
       { id: 'volume', title: '音量', description: '提示音的大小' },
     ],
   },
@@ -23,8 +23,8 @@ describe('设置窗口的搜索', () => {
   })
 
   it('多个词都出现才算命中', () => {
-    expect(matchesSetting(pages[0].items[0], '告警 开关')).toBe(true)
-    expect(matchesSetting(pages[0].items[0], '告警 时区')).toBe(false)
+    expect(matchesSetting(pages[0].items[0], '提醒 开关')).toBe(true)
+    expect(matchesSetting(pages[0].items[0], '提醒 时区')).toBe(false)
   })
 
   it('按页给出命中的项，没命中的页不出现', () => {

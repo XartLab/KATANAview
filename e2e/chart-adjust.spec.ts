@@ -142,7 +142,7 @@ async function contextItems(page: Page) {
   await page.mouse.click(box.x + 300, box.y + 200, { button: 'right' })
   const menu = page.getByRole('menu', { name: '图表菜单' })
   await expect(menu).toBeVisible()
-  const alert = menu.getByRole('menuitem', { name: /^在 \S+ 添加告警…/ })
+  const alert = menu.getByRole('menuitem', { name: /^在 \S+ 添加提醒…/ })
   const ticket = menu.getByRole('menuitem', { name: /^在 \S+ 下单…/ })
   return { menu, alert, ticket }
 }
@@ -152,12 +152,12 @@ async function plusAlert(page: Page) {
   const box = (await page.locator('.kc-live-chart').boundingBox())!
   await page.mouse.move(box.x + 300, box.y + 140)
   await page.mouse.move(box.x + 300, box.y + 150, { steps: 3 })
-  const plus = page.getByRole('button', { name: /^在 .+ 加告警$/ })
+  const plus = page.getByRole('button', { name: /^在 .+ 加提醒$/ })
   await expect(plus).toBeVisible()
   await plus.click()
-  const menu = page.getByRole('menu', { name: /^在 .+ 加告警$/ })
+  const menu = page.getByRole('menu', { name: /^在 .+ 加提醒$/ })
   await expect(menu).toBeVisible()
-  return { menu, alert: menu.getByRole('menuitem', { name: /^在 \S+ 添加告警…/ }) }
+  return { menu, alert: menu.getByRole('menuitem', { name: /^在 \S+ 添加提醒…/ }) }
 }
 
 test('chart-adjust-backward-price-entries', async ({ page }) => {

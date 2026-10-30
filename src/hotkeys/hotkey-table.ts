@@ -149,7 +149,7 @@ export const HOTKEYS = [
   { id: 'chart.priceScalePercent', name: '价格轴：百分比', category: 'chart', scope: 'chart', keys: ['Alt+P'] },
   { id: 'chart.priceScaleLog', name: '价格轴：对数', category: 'chart', scope: 'chart', keys: ['Alt+L'] },
   { id: 'chart.invertScale', name: '价格轴：反转', category: 'chart', scope: 'chart', keys: ['Alt+I'] },
-  { id: 'chart.addAlert', name: '在现价添加告警', category: 'chart', scope: 'chart', keys: ['Alt+A'] },
+  { id: 'chart.addAlert', name: '在现价添加提醒', category: 'chart', scope: 'chart', keys: ['Alt+A'] },
   { id: 'chart.heatmapLayer', name: '订单簿热力', category: 'chart', scope: 'chart', keys: ['Alt+Shift+H'] },
   { id: 'chart.hideAll', name: '隐藏全部绘图和指标', category: 'chart', scope: 'chart', keys: ['Mod+Alt+H'] },
   { id: 'chart.objects', name: '对象树', category: 'chart', scope: 'chart', keys: ['Alt+Shift+O'] },

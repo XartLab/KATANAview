@@ -25,7 +25,7 @@ test('price-axis-plus-alert', async ({ page }) => {
   await openChart(page)
   const price = await hover(page, 150)
   const text = String(price)
-  const plus = page.getByRole('button', { name: /^在 .+ 加告警$/ })
+  const plus = page.getByRole('button', { name: /^在 .+ 加提醒$/ })
   await expect(plus).toBeVisible()
   await expect(plus).toHaveText('+')
   // 「+」贴在价格轴左边、跟指针同一高度。
@@ -35,11 +35,11 @@ test('price-axis-plus-alert', async ({ page }) => {
   expect(box.x).toBeGreaterThan(chart.x + chart.width / 2)
 
   await plus.click()
-  const menu = page.getByRole('menu', { name: /^在 .+ 加告警$/ })
+  const menu = page.getByRole('menu', { name: /^在 .+ 加提醒$/ })
   await expect(menu).toBeVisible()
   // 不在回放交易：只有告警一项，没有下单项。
   await expect(menu.getByRole('menuitem')).toHaveCount(1)
-  await menu.getByRole('menuitem', { name: `在 ${text} 添加告警…` }).click()
+  await menu.getByRole('menuitem', { name: `在 ${text} 添加提醒…` }).click()
   await expect
     .poll(() => page.evaluate(() => window.panelHarness.dialogs))
     .toEqual([{ type: 'alert', symbol: SIM1, price }])
@@ -52,5 +52,5 @@ test('price-axis-plus-off', async ({ page }) => {
   await page.evaluate(async () => {
     for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
   })
-  await expect(page.getByRole('button', { name: /^在 .+ 加告警$/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^在 .+ 加提醒$/ })).toHaveCount(0)
 })

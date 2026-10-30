@@ -125,7 +125,7 @@ test('alerts-filter', async ({ page }) => {
   await openPanel(page, { kind: 'alerts', symbol: null, alerts: BOOK, settings: { status: 'active' } })
   await expect(rows(page)).toHaveCount(1)
   await expect(rows(page).first().locator('.kc-alerts-open')).toHaveText('SIM1USDT.P')
-  await expect(page.getByRole('button', { name: '告警 1 / 4' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '提醒 1 / 4' })).toBeVisible()
 })
 
 test('alerts-filter-empty', async ({ page }) => {
@@ -136,8 +136,8 @@ test('alerts-filter-empty', async ({ page }) => {
     alerts: { alerts: BOOK.alerts.slice(0, 3), log: [] },
     settings: { status: 'expired' },
   })
-  await expect(page.getByText('没有「已过期」的告警')).toBeVisible()
-  await expect(page.getByText('一共 3 条告警，都被状态筛选挡住了。')).toBeVisible()
+  await expect(page.getByText('没有「已过期」的提醒')).toBeVisible()
+  await expect(page.getByText('一共 3 条提醒，都被状态筛选挡住了。')).toBeVisible()
   await page.getByRole('button', { name: '看全部' }).click()
   await expect(rows(page)).toHaveCount(3)
 })
@@ -255,8 +255,8 @@ test('alerts-tape-empty', async ({ page }) => {
 test('alerts-empty', async ({ page }) => {
   // 没有告警：说明从哪里建；没选品种时「新建告警…」先打开品种搜索。
   await openPanel(page, { kind: 'alerts', symbol: null })
-  await expect(page.getByText('还没有告警')).toBeVisible()
-  await page.getByRole('button', { name: '新建告警…' }).click()
+  await expect(page.getByText('还没有提醒')).toBeVisible()
+  await page.getByRole('button', { name: '新建提醒…' }).click()
   expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([{ type: 'instruments' }])
 })
 

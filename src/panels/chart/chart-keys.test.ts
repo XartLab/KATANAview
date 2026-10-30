@@ -108,7 +108,7 @@ describe('不是这些键的，不当图型键处理', () => {
     expect(chartModeKey(press('Alt+Shift+R'))).toBeNull()
   })
 
-  it('已有的 Alt 键不被抢：重置视图、价格轴、告警、其余画线键', () => {
+  it('已有的 Alt 键不被抢：重置视图、价格轴、提醒、其余画线键', () => {
     for (const combo of ['Alt+R', 'Alt+P', 'Alt+L', 'Alt+I', 'Alt+A', 'Alt+H', 'Alt+J', 'Alt+C', 'Alt+F', 'Alt+W'])
       expect(chartModeKey(press(combo)), combo).toBeNull()
   })

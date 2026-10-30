@@ -11,7 +11,7 @@ const rule = (patch: Partial<AlertRule>): AlertRule => ({
   ...patch,
 })
 
-describe('价格告警的中文名', () => {
+describe('价格提醒的中文名', () => {
   it('条件的写法', () => {
     const plain = (value: number) => value.toFixed(1)
     expect(describeRule(rule({ condition: 'cross' }), plain)).toBe('穿越 100.0')

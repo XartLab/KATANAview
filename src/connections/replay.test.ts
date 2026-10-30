@@ -217,7 +217,7 @@ describe('回放的数据源', () => {
   const open = (patch: Partial<ReplayStart>): Replay => startReplay(init(patch), WALL)
   const ids = (sources: readonly { id: string }[]) => sources.map((source) => source.id)
 
-  it('全部图表：接管模拟市场（实时的没连也算），关了回到实时；价格告警用的实时数据源不受影响', () => {
+  it('全部图表：接管模拟市场（实时的没连也算），关了回到实时；价格提醒用的实时数据源不受影响', () => {
     expect(sourceFor(SIM1, ['service:sim'])?.id).toBe('service:sim')
     expect(sourceFor(SIM1, [])).toBeNull()
     let changed = 0

@@ -259,14 +259,14 @@ test('watchlist-alerts', async ({ page }) => {
     },
   })
   await ready(page)
-  await expect(rows(page).nth(0).locator('.kc-wl-bell')).toHaveText('2 条告警')
+  await expect(rows(page).nth(0).locator('.kc-wl-bell')).toHaveText('2 条提醒')
   await expect(page.locator('.kc-wl-bell')).toHaveCount(1)
   // 亮一下是真的在放动画（不只是有个 class）。
   await expect(page.locator('.kc-wl-row.is-fired')).toHaveAttribute('data-ref', SIMS[2])
   await expect(page.locator('.kc-wl-row.is-fired')).toHaveCSS('animation-name', 'kc-wl-fired')
   await expect(rows(page).nth(0)).toHaveCSS('animation-name', 'none')
   await rows(page).nth(1).click({ button: 'right' })
-  await page.getByRole('menuitem', { name: '添加告警…' }).click()
+  await page.getByRole('menuitem', { name: '添加提醒…' }).click()
   expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([{ type: 'alert', symbol: SIMS[1] }])
 })
 

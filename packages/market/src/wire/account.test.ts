@@ -160,7 +160,7 @@ describe('applyAccountEvent', () => {
     expect(state.fills.at(-1)?.tradeId).toBe(`m${FILLS_KEEP + 4}`)
   })
 
-  it('告警：同一编号只留一次，最多 ALERTS_KEEP 条', () => {
+  it('提醒：同一编号只留一次，最多 ALERTS_KEEP 条', () => {
     const alert = (n: number) => ({
       id: `external:${n}`,
       kind: 'external_order' as const,

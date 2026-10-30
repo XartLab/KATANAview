@@ -90,13 +90,13 @@ describe('日志面板的工具', () => {
   })
 
   it('搜索框：输入改 query；⋮ 菜单里的清空在没有搜索词时置灰', () => {
-    const { ctx, actions } = fakeCtx({ query: '告警' })
+    const { ctx, actions } = fakeCtx({ query: '提醒' })
     expect(entry(tool('search').menu!(ctx)).disabled).toBe(false)
     entry(tool('search').menu!(ctx)).onSelect()
     expect(actions).toEqual([{ type: 'set', key: 'query', value: '' }])
     expect(entry(tool('search').menu!(fakeCtx().ctx)).disabled).toBe(true)
     const html = renderToStaticMarkup(<>{tool('search').render(ctx)}</>)
-    expect(html).toContain('value="告警"')
+    expect(html).toContain('value="提醒"')
     expect(html).toContain('aria-label="搜索消息"')
   })
 

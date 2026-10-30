@@ -54,7 +54,7 @@ test.describe('面板测试台', () => {
     await expect(first.getByRole('gridcell').nth(1).locator('button, a, input')).toHaveCount(0)
   })
 
-  test('告警窗：价格填 0 时输入框 aria-invalid，并写一句错误', async ({ page }) => {
+  test('提醒窗：价格填 0 时输入框 aria-invalid，并写一句错误', async ({ page }) => {
     await page.goto('/agents.html?alert=SIM1USDT.P@sim')
     const dialog = page.getByRole('dialog')
     const price = dialog.getByRole('spinbutton', { name: '价格' })

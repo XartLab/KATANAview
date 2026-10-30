@@ -1328,12 +1328,12 @@ msgid "价格偏移"
 msgstr "价格偏移"
 
 #: src/panels/kit/sound-events.ts
-msgid "价格告警"
-msgstr "价格告警"
+msgid "价格提醒"
+msgstr "价格提醒"
 
 #: src/panels/kit/sound-events.ts
-msgid "价格告警触发时"
-msgstr "价格告警触发时"
+msgid "价格提醒触发时"
+msgstr "价格提醒触发时"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "价格来源"
@@ -2184,8 +2184,8 @@ msgid "只用 OKX 模拟交易（Demo Trading）的 API，权限选「只读」�
 msgstr "只用 OKX 模拟交易（Demo Trading）的 API，权限选「只读」。密钥由本机服务加密保存在这台电脑上，界面不留存、也不会再显示；实盘密钥会被 OKX 拒绝。"
 
 #: src/shell/AlertSettingsPage.tsx
-msgid "只画生效的告警"
-msgstr "只画生效的告警"
+msgid "只画生效的提醒"
+msgstr "只画生效的提醒"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
@@ -2359,14 +2359,6 @@ msgstr "含模型生成时间：这个 Agent 的时间戳是消息开始写的�
 #: src/shell/ConnectionForm.tsx
 msgid "启动时自动连接"
 msgstr "启动时自动连接"
-
-#: src/panels/kit/sound-events.ts
-msgid "告警"
-msgstr "告警"
-
-#: src/shell/AlertSettingsPage.tsx
-msgid "告警线颜色"
-msgstr "告警线颜色"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "周"
@@ -3817,6 +3809,14 @@ msgstr "提示显示时长"
 #: src/shell/AlertSettingsPage.tsx
 msgid "提示自动收起"
 msgstr "提示自动收起"
+
+#: src/panels/kit/sound-events.ts
+msgid "提醒"
+msgstr "提醒"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "提醒线颜色"
+msgstr "提醒线颜色"
 
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "插入列"

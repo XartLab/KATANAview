@@ -32,7 +32,7 @@ const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
   ...patch,
 })
 
-describe('告警面板的写法', () => {
+describe('提醒面板的写法', () => {
   it('按状态筛，新建的在前', () => {
     const alerts = [
       alert('a', { createdAt: 1 }),
@@ -70,7 +70,7 @@ describe('告警面板的写法', () => {
   })
 })
 
-describe('Smart Tape 提醒进告警列表', () => {
+describe('Smart Tape 提醒进提醒列表', () => {
   const widget = (
     id: string,
     kind: PanelInstance['kind'],

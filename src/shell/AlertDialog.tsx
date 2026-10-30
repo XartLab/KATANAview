@@ -64,7 +64,7 @@ export function AlertDialog({
     const editing = target.id ? (alerts.find((alert) => alert.id === target.id) ?? null) : null
     setShown({ target, editing })
     setDraft(initialDraft(target, editing))
-    setMessage(target.id && !editing ? '这条告警已经删了' : null)
+    setMessage(target.id && !editing ? '这条提醒已经删了' : null)
   }
 
   const editingId = shown?.target.id ?? null
@@ -137,14 +137,14 @@ export function AlertDialog({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title={editing ? '编辑告警' : '新建告警'}
+      title={editing ? '编辑提醒' : '新建提醒'}
       width={460}
-      description="价格告警：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；只在页面开着时判断。"
+      description="价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；只在页面开着时判断。"
       footer={
         <>
           <Button onClick={onClose}>取消</Button>
           <Button variant="primary" disabled={gone} onClick={save}>
-            {editing ? '保存' : '创建告警'}
+            {editing ? '保存' : '创建提醒'}
           </Button>
         </>
       }
@@ -281,7 +281,7 @@ export function AlertDialog({
           />
         </label>
         <p className={`kc-alert-message${message || gone || priceProblem ? ' is-bad' : ''}`} role="status">
-          {gone ? '这条告警已经删了' : (message ?? priceProblem ?? '')}
+          {gone ? '这条提醒已经删了' : (message ?? priceProblem ?? '')}
         </p>
       </div>
     </ConsoleDialog>
