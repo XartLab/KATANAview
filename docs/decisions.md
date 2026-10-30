@@ -1537,3 +1537,10 @@
 - **告警出站 webhook**：先不做，等机器人安全模型落地再议。
 - **i18n 止血**：`scripts/lint/i18n-allowlist.json` 只许减不许增。
 - 来由：2026-10-30 四份调研（面板复核、连接设计、i18n 与功能介绍、Blender）；结论与出处见对应 issue。
+
+## 2026-10-30 · Nautilus 的单改成经 KATANA 执行网关下（用户定）
+
+- 用户在 ADR 0042 的提问里选了「改：经网关下单」。推翻 #411 和 2026-10-20 定的「Nautilus 用专用账户、自己当那个账户的网关」。
+- 以后 Nautilus 节点由 k-atana 写一个 ExecutionClient，把 KATANA 网关当作场所。下单、改单、撤单都交给本机服务，先过 0021 账户限额、实例额度、交易锁，再发往交易所。额度和交易锁从此在下单前拦。
+- ExecutionClient 落地前的过渡期，专用账户模式照旧，界面要标明额度是「事后守」。
+- 见 [ADR 0042](architecture/adr/0042-bot-instances-budgets-and-control-ops.md)。
