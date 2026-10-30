@@ -834,10 +834,6 @@ msgstr "overlay must be true or false"
 msgid "precision 要是 0 到 {MAX_PRECISION} 的整数"
 msgstr "precision must be an integer from 0 to {MAX_PRECISION}"
 
-#: src/panels/chart/drawing-settings/settings-labels.ts
-msgid "Schiff"
-msgstr "Schiff"
-
 #: src/panels/kit/sound-events.ts
 msgid "Smart Tape 提醒"
 msgstr "Smart Tape alert"
@@ -2098,10 +2094,6 @@ msgstr "Inputs (adjust them in the layer settings once it's on the chart):"
 msgid "参数已保存"
 msgstr "Parameters saved"
 
-#: src/panels/chart/drawing-settings/StyleRow.tsx
-msgid "叉子线样式"
-msgstr "Pitchfork style"
-
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "双击改名"
 msgstr "Double-click to rename"
@@ -3237,6 +3229,10 @@ msgstr "Layout"
 msgid "布局：多图排列"
 msgstr "Layout: multi-chart arrangements"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "希夫"
+msgstr "Schiff"
+
 #. placeholder {0}: i + 1
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽倍数 #{0}"
@@ -3253,6 +3249,10 @@ msgstr "Bandwidth settings"
 #: src/panels/help/HelpBody.tsx
 msgid "帮助文档"
 msgstr "Help"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "干草叉样式"
+msgstr "Pitchfork style"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "干预记录"
@@ -3924,7 +3924,7 @@ msgid "改筛选条件"
 msgstr "Edit filter"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
-msgid "改良 Schiff"
+msgid "改良希夫"
 msgstr "Modified Schiff"
 
 #: src/panels/screener/ScreenerBody.tsx

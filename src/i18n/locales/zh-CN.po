@@ -834,10 +834,6 @@ msgstr "overlay 要是 true 或 false"
 msgid "precision 要是 0 到 {MAX_PRECISION} 的整数"
 msgstr "precision 要是 0 到 {MAX_PRECISION} 的整数"
 
-#: src/panels/chart/drawing-settings/settings-labels.ts
-msgid "Schiff"
-msgstr "Schiff"
-
 #: src/panels/kit/sound-events.ts
 msgid "Smart Tape 提醒"
 msgstr "Smart Tape 提醒"
@@ -2098,10 +2094,6 @@ msgstr "参数（加到图上后在图层设置里调）："
 msgid "参数已保存"
 msgstr "参数已保存"
 
-#: src/panels/chart/drawing-settings/StyleRow.tsx
-msgid "叉子线样式"
-msgstr "叉子线样式"
-
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "双击改名"
 msgstr "双击改名"
@@ -3237,6 +3229,10 @@ msgstr "布局"
 msgid "布局：多图排列"
 msgstr "布局：多图排列"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "希夫"
+msgstr "希夫"
+
 #. placeholder {0}: i + 1
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽倍数 #{0}"
@@ -3253,6 +3249,10 @@ msgstr "带宽设置"
 #: src/panels/help/HelpBody.tsx
 msgid "帮助文档"
 msgstr "帮助文档"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "干草叉样式"
+msgstr "干草叉样式"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "干预记录"
@@ -3924,8 +3924,8 @@ msgid "改筛选条件"
 msgstr "改筛选条件"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
-msgid "改良 Schiff"
-msgstr "改良 Schiff"
+msgid "改良希夫"
+msgstr "改良希夫"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "改这个条件"

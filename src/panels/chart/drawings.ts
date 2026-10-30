@@ -198,8 +198,8 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
       ]),
       ...section('干草叉', [
         ['pitchfork', '干草叉', 'pitchfork', Pitchfork],
-        ['schiff-pitchfork', 'Schiff 干草叉', 'schiff-pitchfork', SchiffPitchfork],
-        ['modified-schiff-pitchfork', '修正 Schiff 干草叉', 'modified-schiff-pitchfork', ModifiedSchiffPitchfork],
+        ['schiff-pitchfork', '希夫干草叉', 'schiff-pitchfork', SchiffPitchfork],
+        ['modified-schiff-pitchfork', '改良希夫干草叉', 'modified-schiff-pitchfork', ModifiedSchiffPitchfork],
         ['inside-pitchfork', '内部干草叉', 'inside-pitchfork', InsidePitchfork],
       ]),
     ],
@@ -219,7 +219,7 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
         ['fib-spiral', '斐波那契螺旋', 'fib-spiral', Shell],
         ['fib-speed-resistance-arcs', '斐波那契速度阻力弧', 'fib-speed-resistance-arcs', Rainbow],
         ['fib-wedge', '斐波那契楔形', 'fib-wedge', Radar],
-        ['pitchfan', '干草叉扇形', 'pitchfan', Pitchfan],
+        ['pitchfan', 'Pitchfan', 'pitchfan', Pitchfan],
       ]),
       ...section('江恩', [
         ['gann-box', '江恩箱', 'gann-box', Grid3x3],
