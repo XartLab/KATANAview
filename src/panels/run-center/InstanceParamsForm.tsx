@@ -39,6 +39,13 @@ export function InstanceParamsForm({ row, live, store }: { row: InstanceRow; liv
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const [confirming, setConfirming] = useState<Record<string, number | string | boolean> | null>(null)
   const [busy, setBusy] = useState(false)
+  // 引擎发回新的参数（保存成功、或别处改了）：草稿换成新值，但提示（「参数已保存」）留着，所以不靠换 key 重建整张表单。
+  const paramsKey = JSON.stringify(instance.params)
+  const [seen, setSeen] = useState(paramsKey)
+  if (seen !== paramsKey) {
+    setSeen(paramsKey)
+    if (schema) setDraft(initialDraft(schema, instance.params))
+  }
   if (!schema) return <p className="kc-run-empty">{t`这个实例对应的策略库条目没有参数说明，改不了参数。`}</p>
   const editable = instance.state === 'paused'
   const entries = Object.entries(schema.properties)
