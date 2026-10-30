@@ -44,7 +44,7 @@ const SAVED = {
 describe('按配置接的数据源', () => {
   it('新加：空的配置框，token 是空的密码框；试取与保存在没写配置时是灰的', () => {
     const out = render(<CustomSourceEditor client={client} editing={null} onSaved={() => {}} onCancel={() => {}} />)
-    expect(out).toContain('aria-label="添加数据源"')
+    expect(out).toContain('aria-label="添加自定义数据源"')
     expect(out).toMatch(/<textarea[^>]*id="custom-source-config"[^>]*><\/textarea>/)
     expect(out).toMatch(
       /<input[^>]*type="password"[^>]*id="custom-source-token"|<input[^>]*id="custom-source-token"[^>]*type="password"/,
@@ -64,12 +64,12 @@ describe('按配置接的数据源', () => {
     expect(out).toContain('已保存一份（不再显示），填了就换掉')
   })
 
-  it('那一节：连上本机服务才显示，带「添加数据源」', () => {
+  it('那一节：连上本机服务才显示，带「添加自定义数据源」', () => {
     expect(render(<CustomSourcesPane monitor={monitor({ status: 'absent' })} client={client} />)).toBe('')
     const out = render(
       <CustomSourcesPane monitor={monitor({ status: 'connected', version: '1', latencyMs: 5 })} client={client} />,
     )
     expect(out).toContain('aria-label="按配置接的数据源"')
-    expect(out).toContain('添加数据源')
+    expect(out).toContain('添加自定义数据源')
   })
 })

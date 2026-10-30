@@ -95,7 +95,7 @@ export function CustomSourceEditor({
   }
 
   return (
-    <section className="kc-custom-editor" aria-label={editing ? t`改数据源 ${editing.name}` : t`添加数据源`}>
+    <section className="kc-custom-editor" aria-label={editing ? t`改数据源 ${editing.name}` : t`添加自定义数据源`}>
       <div className="kc-custom-editor-head">
         <label htmlFor="custom-source-config">{t`配置（YAML）`}</label>
         <Button size="sm" disabled={busy} onClick={() => fileInput.current?.click()}>
