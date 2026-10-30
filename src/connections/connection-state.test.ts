@@ -142,4 +142,41 @@ describe('连接的状态机', () => {
     )
     expect(channels.account.status).toMatchObject({ kind: 'error', category: 'auth' })
   })
+
+  it('服务里没有这个连接的密钥 / 读不出来：账户与下单是「未配置」带原因，行情照常', () => {
+    const none = describeConnection(on(), context({ server: null }))
+    expect(kinds(none)).toEqual(['connected', 'unconfigured', 'unconfigured'])
+    expect(none.account.detail).toContain('没有这个连接的密钥')
+    const bad = describeConnection(
+      on(),
+      context({
+        server: { id: 'c1', stored: 'unreadable', active: false, link: 'idle', reason: '读不出来', warnings: [] },
+      }),
+    )
+    expect(bad.account.detail).toBe('读不出来')
+  })
+
+  it('账户通道接在别的连接上：这个连接的账户与下单不借用数据源的能力声明', () => {
+    const channels = describeConnection(
+      on(),
+      context({
+        server: {
+          id: 'c1',
+          stored: 'ok',
+          active: false,
+          link: 'idle',
+          reason: '账户通道接在另一个连接上',
+          warnings: [],
+        },
+      }),
+    )
+    expect(kinds(channels)).toEqual(['connected', 'unavailable', 'unavailable'])
+    expect(channels.account.led).toBe('off')
+  })
+
+  it('实盘要密钥的连接灰着，三条通道都写开放条件，连着也一样', () => {
+    const channels = describeConnection(on({ env: 'live', on: true }), context())
+    expect(kinds(channels)).toEqual(['unavailable', 'unavailable', 'unavailable'])
+    expect(channels.trading.detail).toContain('实盘账户还没开放')
+  })
 })

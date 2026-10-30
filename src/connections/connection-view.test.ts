@@ -1,14 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import {
-  ACCOUNTS_UNAVAILABLE,
-  agentInvite,
-  connectedCount,
-  describeServiceStatus,
-  describeSourceCard,
-  matchCards,
-  SEARCH_FROM,
-} from './connection-view'
+import { agentInvite, describeServiceStatus, describeSourceCard } from './connection-view'
 import type { LocalServiceState } from './local-service'
 import type { ServiceLinkState } from './service-link'
 import type { DataSource, SourceState } from './source-types'
@@ -34,17 +26,13 @@ describe('数据源卡片的状态', () => {
     const failure = { category: 'region' as const, text: '币安不允许这个网络所在的地区访问（HTTP 451）' }
     const view = describeSourceCard(source('binance', { failure }), true, UP, LINK_UP)
     expect(view).toMatchObject({ tone: 'danger', status: '出错：币安不允许这个网络所在的地区访问（HTTP 451）' })
-    expect(connectedCount([view])).toBe(0)
     expect(describeSourceCard(source('binance'), true, UP, LINK_UP)).toMatchObject({ tone: 'ok', status: '已连接' })
   })
 
-  it('一个源声明几个交易所：详情里「交易所」一行用「、」连着写，搜任何一个都找得到', () => {
+  it('一个源声明几个交易所：详情里「交易所」一行用「、」连着写', () => {
     const view = describeSourceCard(source('cn', { venues: ['sse', 'szse', 'bse'] }), false, UP, LINK_UP)
     expect(view.venues).toEqual(['sse', 'szse', 'bse'])
     expect(view.facts[0]).toEqual({ label: '交易所', value: '上交所、深交所、北交所' })
-    expect(matchCards([view], '北交所')).toHaveLength(1)
-    expect(matchCards([view], 'szse')).toHaveLength(1)
-    expect(matchCards([view], 'binance')).toHaveLength(0)
   })
 
   it('没连：未连接，主操作是「连接」；名字去掉服务拼上的「（本机服务）」，来源写进详情', () => {
@@ -113,45 +101,7 @@ describe('数据源卡片的状态', () => {
   })
 })
 
-describe('「已连接」的数', () => {
-  it('回归（#380）：数的就是写着「已连接」的卡，不是存下来的 id，也不含有问题的', () => {
-    const list = [source('a'), source('b'), source('c'), source('d', { state: 'unavailable' })]
-    // 存下来的连接里有 b、d，还有服务现在没报的 gone。
-    const saved = ['service:b', 'service:d', 'service:gone']
-    const cards = list.map((item) => describeSourceCard(item, saved.includes(item.id), UP, LINK_UP))
-    expect(cards.filter((card) => card.status === '已连接')).toHaveLength(1)
-    expect(connectedCount(cards)).toBe(1)
-  })
-
-  it('一个都没连是 0；全连上是总数', () => {
-    const list = [source('a'), source('b')]
-    expect(connectedCount(list.map((item) => describeSourceCard(item, false, UP, LINK_UP)))).toBe(0)
-    expect(connectedCount(list.map((item) => describeSourceCard(item, true, UP, LINK_UP)))).toBe(2)
-  })
-})
-
-describe('搜索', () => {
-  const cards = ['binance', 'okx', 'sim'].map((id) => describeSourceCard(source(id), false, UP, LINK_UP))
-
-  it('按名字、交易所、说明找，不分大小写，多个词都要含', () => {
-    expect(matchCards(cards, 'BIN').map((card) => card.id)).toEqual(['service:binance'])
-    expect(matchCards(cards, 'okx 说明').map((card) => card.id)).toEqual(['service:okx'])
-    expect(matchCards(cards, 'binance okx')).toEqual([])
-    expect(matchCards(cards, '  ')).toHaveLength(3)
-  })
-
-  it('一屏放不下才出搜索', () => {
-    expect(SEARCH_FROM).toBeGreaterThan(4)
-  })
-})
-
-describe('交易账户一块与给 Agent 的那句话', () => {
-  it('账户没开放时写原因和现在能做什么，用户的话', () => {
-    expect(ACCOUNTS_UNAVAILABLE.title).toBe('实盘账户还没开放')
-    expect(ACCOUNTS_UNAVAILABLE.body).toContain('回放交易')
-    expect(`${ACCOUNTS_UNAVAILABLE.title}${ACCOUNTS_UNAVAILABLE.body}`).not.toMatch(/Execution Gateway|交易锁|window\./)
-  })
-
+describe('给 Agent 的那句话', () => {
   it('给 Agent 的那句只指路：读页面地址下的 llms.txt，不夹接口调用', () => {
     expect(agentInvite('http://127.0.0.1:5173')).toBe(
       'Read http://127.0.0.1:5173/llms.txt and connect yourself to KATANA',

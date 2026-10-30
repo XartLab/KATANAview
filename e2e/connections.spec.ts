@@ -3,9 +3,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { laneClient, type Lane } from './lanes'
 import { SERVICE_URL } from './local-service-support'
 
-// 「连接」窗（#380）在真页面里：三块导航、数据源的卡片网格（状态、连接 / 断开、详情、搜索）、交易账户的说明、Agent 的一句话与等待、
+// 「连接」窗（#380，#1458）在真页面里：两块导航、免 Key 连接的添加与连接 / 断开（有 Key 的连接见 connection-list.spec.ts）、Agent 的一句话与等待、
 // 顶栏本机服务的弹出层。服务是测试车道（真服务进程、真健康检查、真 WebSocket），经 window.katanaDesktop 这个桥交给页面的找服务。
-// 两个回归：「行情通道」竖排（弹出层里那一行文字单行、宽度够）；标题的「N 个已连接」跟写着「已连接」的卡一样多。
+// 一个回归：「行情通道」竖排（弹出层里那一行文字单行、宽度够）。
 
 test.use({ viewport: { width: 1000, height: 760 } })
 
@@ -36,17 +36,14 @@ const withoutService = (page: Page) =>
 
 const dialog = (page: Page) => page.getByRole('dialog')
 const chip = (page: Page) => page.locator('.kc-service-status')
-const connectedCards = (page: Page) => page.locator('.kc-conn-card .kc-conn-status', { hasText: /^已连接$/ })
 
-test('三块导航：行情数据源、交易账户、Agent，点一下换一块，标题跟着换', async ({ page }) => {
+test('两块导航：连接、Agent，点一下换一块，标题跟着换', async ({ page }) => {
   await withoutService(page)
   await page.goto('/agents.html?connections')
   const nav = dialog(page).getByRole('navigation', { name: '连接分类' })
-  await expect(nav.getByRole('button')).toHaveText(['行情数据源', '交易账户', 'Agent'])
-  await expect(nav.getByRole('button', { name: '行情数据源' })).toHaveAttribute('aria-current', 'true')
-  await expect(dialog(page).getByRole('heading', { name: '行情数据源' })).toBeVisible()
-  await nav.getByRole('button', { name: '交易账户' }).click()
-  await expect(dialog(page).getByRole('heading', { name: '交易账户' })).toBeVisible()
+  await expect(nav.getByRole('button')).toHaveText(['连接', 'Agent'])
+  await expect(nav.getByRole('button', { name: '连接' })).toHaveAttribute('aria-current', 'true')
+  await expect(dialog(page).locator('h3.kc-conn-title')).toHaveText('连接')
   await nav.getByRole('button', { name: 'Agent', exact: true }).click()
   await expect(dialog(page).getByRole('heading', { name: 'Agent', exact: true })).toBeVisible()
   // 窗口里没有表格，也没有开发者术语。
@@ -55,104 +52,53 @@ test('三块导航：行情数据源、交易账户、Agent，点一下换一块
   expect(text).not.toMatch(/Execution Gateway|协议版本|正式构建|pnpm/)
 })
 
-test('没有本机服务：数据源一块写为什么，没有灰着的按钮', async ({ page }) => {
+test('全新安装自带一行币安公开行情；没有本机服务时灯照实说，点连接 / 断开真的改了偏好', async ({ page }) => {
   await withoutService(page)
-  await page.goto('/agents.html?connections&page=sources')
-  const empty = dialog(page).locator('.kc-conn-empty')
-  await expect(empty).toContainText('还没有行情数据源')
-  await expect(empty).toContainText('请用桌面版打开 KATANA')
-  await expect(empty.getByRole('button')).toHaveCount(0)
-  await expect(dialog(page).locator('.k-dlg-meta')).toHaveCount(0)
-})
-
-test('交易账户：有 OKX 模拟盘一节；实盘账户没开放，写原因和现在能做什么，没有按钮', async ({ page }) => {
-  await withoutService(page)
-  await page.goto('/agents.html?connections&page=accounts')
-  await expect(dialog(page).getByRole('table', { name: 'OKX 模拟盘状态' })).toBeVisible()
-  const empty = dialog(page).locator('.kc-conn-empty')
-  await expect(empty).toContainText('实盘账户还没开放')
-  await expect(empty).toContainText('回放交易')
-  await expect(empty.getByRole('button')).toHaveCount(0)
-})
-
-test('服务给的数据源是卡片：状态一行、连接 / 断开、详情；标题的计数跟「已连接」的卡一样多', async ({ page }) => {
-  await withService(page)
-  await page.goto('/agents.html?connections&page=sources&service')
-  const card = dialog(page).getByRole('listitem', { name: '模拟行情' })
-  await expect(card).toBeVisible()
-  // 模拟行情的头像是一个图标（跟 Agent 行的图标同一套），不是一个「模」字。
-  await expect(card.locator('.kc-conn-mark svg.lucide-flask-conical')).toBeVisible()
-  await expect(card.locator('.kc-conn-mark')).toHaveText('')
-  await expect(card.locator('.kc-conn-status')).toHaveText('未连接')
-  // 标题的计数：一个都没连是 0，跟写着「已连接」的卡一样多（回归：原来写 0，下面却亮着一片已连接）。
-  const meta = dialog(page).locator('.k-dlg-meta')
-  await expect(meta).toHaveText('0 个已连接')
-  await expect(connectedCards(page)).toHaveCount(0)
-
-  // 开关的名字固定，开 / 关只在 aria-checked 上（#472 U-04）。
-  const toggle = card.getByRole('switch', { name: '模拟行情', exact: true })
-  await expect(toggle).toHaveAttribute('aria-checked', 'false')
-  await toggle.click()
-  await expect(toggle).toHaveAttribute('aria-checked', 'true')
-  await expect(card.locator('.kc-conn-status')).toHaveText('已连接')
-  await expect(meta).toHaveText('1 个已连接')
-  await expect(connectedCards(page)).toHaveCount(1)
-  // 同一件事的另一面：连接动作真的改了偏好，不只是文字变了。偏好里还有默认开着的币安（main 的默认），这个服务没报它，所以不算进计数。
+  await page.goto('/agents.html?connections&page=connections')
+  const row = dialog(page).getByRole('listitem', { name: '币安 公开行情', exact: true })
+  await expect(row).toBeVisible()
+  // 默认是连着的（公开行情默认自动连接），但没有本机服务：行情不是「已连接」。
+  await expect(row.getByRole('img', { name: /^行情：/ })).not.toHaveAttribute('aria-label', '行情：已连接')
+  await expect(row).toContainText('没有找到本机服务')
+  await row.getByRole('button', { name: '断开 币安 公开行情' }).click()
+  await expect(row.getByRole('img', { name: '行情：已断开（手动）' })).toBeVisible()
   expect(
     await page.evaluate(() =>
-      window.agentsHarness.controller.store.state.prefs.connections
-        .filter((item) => item.on)
-        .map((item) => item.provider),
+      window.agentsHarness.controller.store.state.prefs.connections.map((c) => [c.id, c.on, c.manual]),
     ),
-  ).toContain('sim')
-
-  // 详情收在卡片里：点开才有说明、范围、来源。
-  const more = card.getByRole('button', { name: '详情' })
-  await expect(more).toHaveAttribute('aria-expanded', 'false')
-  await expect(card.getByText('本机服务', { exact: true })).toHaveCount(0)
-  await more.click()
-  await expect(more).toHaveAttribute('aria-expanded', 'true')
-  await expect(card.locator('.kc-conn-facts')).toContainText('开发与测试')
-  await expect(card.locator('.kc-conn-facts')).toContainText('本机服务')
-
-  await toggle.click()
-  await expect(toggle).toHaveAttribute('aria-checked', 'false')
-  await expect(card.locator('.kc-conn-status')).toHaveText('未连接')
-  await expect(meta).toHaveText('0 个已连接')
+  ).toEqual([['binance-public', false, true]])
+  await row.getByRole('button', { name: '连接 币安 公开行情' }).click()
+  await expect(row.getByRole('button', { name: '断开 币安 公开行情' })).toBeVisible()
 })
 
-test('卡片多了顶部出搜索，按名字找；找不到写一句；少了没有搜索', async ({ page }) => {
-  await withoutService(page)
-  await page.goto('/agents.html?connections&page=sources')
-  // 测试台的模块在 load 之后才求值完：先等它挂上，再往里塞数据源。
+test('服务给的数据源能加成免 Key 的连接：添加 → 默认断开 → 连接，行情灯变绿，账户和下单写「没有账户」', async ({
+  page,
+}) => {
+  await withService(page)
+  await page.goto('/agents.html?connections&page=connections&service')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
-  const infos = ['binance', 'okx', 'bybit', 'coinbase', 'gate', 'bitstamp', 'upbit', 'hyperliquid'].map((venue) => ({
-    id: venue,
-    venues: [venue],
-    name: venue.toUpperCase(),
-    scope: '加密货币',
-    note: `${venue} 的公开行情`,
-    firstTime: 0,
-    state: 'ready',
-    // 声明了 K 线才算行情源、出卡片（只提供表格的数据源不算，#441）。
-    capabilities: { bars: { ok: true } },
-  }))
-  await page.evaluate((list) => window.agentsHarness.serviceSources.set(list as never), infos.slice(0, 4))
-  await expect(dialog(page).locator('.kc-conn-card')).toHaveCount(4)
-  await expect(dialog(page).getByRole('textbox', { name: '搜索数据源' })).toHaveCount(0)
-
-  await page.evaluate((list) => window.agentsHarness.serviceSources.set(list as never), infos)
-  await expect(dialog(page).locator('.kc-conn-card')).toHaveCount(8)
-  const search = dialog(page).getByRole('textbox', { name: '搜索数据源' })
-  await search.fill('okx')
-  await expect(dialog(page).locator('.kc-conn-card')).toHaveCount(1)
-  await expect(dialog(page).getByRole('listitem', { name: 'OKX' })).toBeVisible()
-  await search.fill('不存在的')
-  await expect(dialog(page).getByText('没有匹配「不存在的」的数据源')).toBeVisible()
-  await search.fill('')
-  await expect(dialog(page).locator('.kc-conn-card')).toHaveCount(8)
-  // logo：币安、OKX 用交易所 logo（图），不是字母块。
-  await expect(dialog(page).getByRole('listitem', { name: 'BINANCE' }).locator('svg').first()).toBeVisible()
+  await page.evaluate(() => window.agentsHarness.controller.connectionAction({ type: 'remove', id: 'binance-public' }))
+  await expect(dialog(page).getByText('还没有连接')).toBeVisible()
+  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
+  const form = dialog(page).getByRole('form', { name: '添加连接' })
+  await form.getByRole('combobox', { name: '提供方' }).click()
+  await page.getByRole('option', { name: '模拟行情' }).click()
+  // 免 Key 的提供方没有密钥框。
+  await expect(form.getByLabel('API Key', { exact: true })).toHaveCount(0)
+  await form.getByRole('button', { name: '保存' }).click()
+  const row = dialog(page).getByRole('listitem', { name: '模拟行情 公开行情', exact: true })
+  await expect(row.getByRole('img', { name: '行情：未连接' })).toBeVisible()
+  await row.getByRole('button', { name: '连接 模拟行情 公开行情' }).click()
+  await expect(row.getByRole('img', { name: '行情：已连接' })).toBeVisible()
+  await expect(row.getByRole('img', { name: '账户：不可用' })).toBeVisible()
+  await expect(row).toContainText('公开行情，没有账户')
+  await row.getByRole('button', { name: '测试 模拟行情 公开行情' }).click()
+  await expect(row.getByRole('status').filter({ hasText: '测试通过' })).toBeVisible()
+  expect(
+    await page.evaluate(() =>
+      window.agentsHarness.controller.store.state.prefs.connections.filter((c) => c.on).map((c) => c.provider),
+    ),
+  ).toEqual(['sim'])
 })
 
 test('顶栏的本机服务弹出层：状态、版本、行情通道；「行情通道」是单行、宽度够（回归：原来竖排成一字一行）', async ({
