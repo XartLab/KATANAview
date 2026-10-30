@@ -17,6 +17,7 @@ const ORIGIN = 'katana://app'
 const TOKEN = generateToken()
 /** agent 角色的 token（#424）：正式入口里 agent 的 token 由宿主发，这里经开发扩展的 resolveToken 认出来。 */
 const AGENT_TOKEN = generateToken()
+const DEMO_BODY = { provider: 'okx', env: 'demo', ...FAKE_CREDENTIALS }
 const SECRETS = Object.values(FAKE_CREDENTIALS)
 
 let fake: FakeOkx | null = null
@@ -47,7 +48,7 @@ async function start() {
     allowedOrigins: [ORIGIN],
     version: '1',
     hub: live.hub,
-    credentials: live.credentials,
+    ...(live.connections ? { connections: live.connections } : {}),
     dev: {
       resolveToken: (token) => (token === AGENT_TOKEN ? { principal: MAIN_PRINCIPAL, role: 'agent' } : null),
       route: async () => false,
@@ -66,7 +67,7 @@ async function start() {
   const http = (method: string, body?: unknown, token = TOKEN) =>
     send({
       port,
-      path: '/credentials/okx',
+      path: '/connections/demo-main',
       method,
       headers: {
         ...goodHeaders(port, ORIGIN, token),
@@ -128,7 +129,7 @@ describe('账户通道整条线', () => {
 
   it('填了密钥：清单里 account 变 ok，重订 account.watch 拿到快照，之后的推送是增量；全程没有密钥', async () => {
     const { core, http, raw, logged, fake } = await start()
-    const put = await http('PUT', FAKE_CREDENTIALS)
+    const put = await http('PUT', DEMO_BODY)
     expect(put.status).toBe(200)
 
     const lists: { sources: { id: string; capabilities: Record<string, { ok: boolean }> }[] }[] = []
@@ -171,7 +172,7 @@ describe('账户通道整条线', () => {
 
   it('清除密钥后账户通道的订阅者收到掉线状态，清单里 account 回到 not_configured', async () => {
     const { core, http } = await start()
-    await http('PUT', FAKE_CREDENTIALS)
+    await http('PUT', DEMO_BODY)
     const watch = watchAccount(core)
     // 此时账户可能还在连：等到有快照
     await until(() => watch.state().syncedAt !== null || watch.errors.length > 0, '快照或被拒')
@@ -185,7 +186,7 @@ describe('账户通道整条线', () => {
 describe('只给 ui 角色（#424）', () => {
   it('agent 角色订 account.watch 回 forbidden，先于参数；ui 角色照常拿到快照', async () => {
     const { port, core, http } = await start()
-    expect((await http('PUT', FAKE_CREDENTIALS)).status).toBe(200)
+    expect((await http('PUT', DEMO_BODY)).status).toBe(200)
     const agent = await connectLink(port, ORIGIN, AGENT_TOKEN)
     const denied = watchAccount(agent.core)
     await until(() => denied.errors.length === 1, 'agent 被拒')
@@ -213,14 +214,14 @@ describe('只给 ui 角色（#424）', () => {
     await until(() => watch.state().syncedAt !== null, 'ui 拿到快照')
   })
 
-  it('agent 角色读、填、删 /credentials/okx 都回 403 forbidden，密钥不变；ui 角色照常', async () => {
+  it('agent 角色读、填、删 /connections/<id> 都回 403 forbidden，密钥不变；ui 角色照常', async () => {
     const { http } = await start()
     for (const method of ['GET', 'PUT', 'DELETE']) {
-      const reply = await http(method, method === 'PUT' ? FAKE_CREDENTIALS : undefined, AGENT_TOKEN)
+      const reply = await http(method, method === 'PUT' ? DEMO_BODY : undefined, AGENT_TOKEN)
       expect(reply.status, method).toBe(403)
       expect(JSON.parse(reply.body)).toEqual({ error: 'forbidden' })
     }
-    expect((await http('PUT', FAKE_CREDENTIALS)).status).toBe(200)
+    expect((await http('PUT', DEMO_BODY)).status).toBe(200)
     expect((await http('DELETE', undefined, AGENT_TOKEN)).status).toBe(403)
     expect((JSON.parse((await http('GET')).body) as { link: string }).link).not.toBe('not_configured')
   })

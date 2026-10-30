@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import type { PriceAlert } from '@katanaview/alerts'
 import { useSelector } from '@tanstack/react-store'
 import { Download, Pause, Pencil, Play, Trash2 } from 'lucide-react'
@@ -41,7 +42,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   useDisplayZone()
   const host = usePanelHost()
   const book = useSelector(host.store, (state) => state.prefs.alerts)
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const workspaces = useSelector(host.store, (state) => state.workspace)
   const directory = useDirectory(connections)
   const [page, setPage] = useState<Page>('alerts')

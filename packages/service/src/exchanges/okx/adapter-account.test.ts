@@ -43,7 +43,7 @@ describe('没有账户这一路（没给保险箱）', () => {
       expect(info.capabilities.trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
       expect(scope.resolve('okx', scope.clock)!.account).toBeUndefined()
       expect(bare.account).toBeNull()
-      expect(bare.credentials).toEqual([])
+      expect(bare.connections).toBeUndefined()
     } finally {
       bare.close()
     }
@@ -67,7 +67,7 @@ describe('账户状态 → 能力键', () => {
     const { live, info, fake, scope } = await start()
     const seen: boolean[] = []
     const stop = scope.sources.subscribe(() => seen.push(hasCapability(info(), 'account')))
-    await live.account!.configure(FAKE_CREDENTIALS)
+    await live.account!.configure('demo-main', { provider: 'okx', env: 'demo', credentials: FAKE_CREDENTIALS })
     await until(() => hasCapability(info(), 'account'), '账户连上')
     expect(info().capabilities.trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
     expect(seen).toContain(true)
@@ -77,7 +77,11 @@ describe('账户状态 → 能力键', () => {
 
   it('密钥被拒：account not_configured（原因里说被拒），行情不受影响', async () => {
     const vault = createMemoryVault()
-    vault.write('okx-demo', { ...FAKE_CREDENTIALS, apiSecret: 'WRONGSECRET0123456789ABCDEF012345' })
+    vault.write('conn-demo-main', {
+      provider: 'okx',
+      env: 'demo',
+      credentials: { ...FAKE_CREDENTIALS, apiSecret: 'WRONGSECRET0123456789ABCDEF012345' },
+    })
     const { info, source } = await start(vault)
     await until(() => (info().capabilities.account?.reason?.text ?? '').includes('拒绝'), '被拒')
     expect(info().capabilities.account).toMatchObject({ ok: false, reason: { code: 'not_configured' } })
@@ -86,7 +90,9 @@ describe('账户状态 → 能力键', () => {
   })
 
   it('保险箱用不了：账户 not_configured，原因里有保险箱的话', async () => {
-    const { info } = await start(Object.assign(createUnavailableVault('没有系统钥匙串'), { names: () => [] }))
+    const { info } = await start(
+      Object.assign(createUnavailableVault('没有系统钥匙串'), { names: () => [] as string[] }),
+    )
     expect(info().capabilities.account?.reason?.text).toContain('没有系统钥匙串')
   })
 })
@@ -94,7 +100,7 @@ describe('账户状态 → 能力键', () => {
 describe('账户通道', () => {
   it('数据源上的 account：先 snapshot，之后增量，折出来的状态和账户一致', async () => {
     const vault = createMemoryVault()
-    vault.write('okx-demo', FAKE_CREDENTIALS)
+    vault.write('conn-demo-main', { provider: 'okx', env: 'demo', credentials: FAKE_CREDENTIALS })
     const { info, source, fake } = await start(vault)
     await until(() => hasCapability(info(), 'account'), '账户连上')
     let state: AccountState = emptyAccountState()

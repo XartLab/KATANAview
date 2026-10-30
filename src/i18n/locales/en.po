@@ -275,6 +275,15 @@ msgstr "{label} time"
 msgid "{n} 板"
 msgstr "{n}x limit-up"
 
+#. placeholder {0}: envName(env)
+#: src/connections/connection.ts
+msgid "{name} {0}"
+msgstr "{name} {0}"
+
+#: src/connections/connection.ts
+msgid "{name} 公开行情"
+msgstr "{name} public market data"
+
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} must be a list of at most {max} items, each an object"
@@ -955,10 +964,18 @@ msgstr "How long not to ask"
 msgid "不刷新"
 msgstr "Off"
 
+#: src/connections/connection-state.ts
+msgid "不可用"
+msgstr "Unavailable"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "不延长"
 msgstr "Don't extend"
+
+#: src/i18n/compile.ts
+msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
+msgstr "Unsupported placeholder \"{written}\"; only a name or a number inside curly braces is allowed"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/script/definition.ts
@@ -1415,6 +1432,10 @@ msgstr "Company profile"
 msgid "公布"
 msgstr "Actual"
 
+#: src/connections/connection-state.ts
+msgid "公开行情，没有账户"
+msgstr "Public market data, no account"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "关掉以后，面板的设置、指标与画图都没了。"
 msgstr "Closing discards the panel's settings, indicators and drawings."
@@ -1564,6 +1585,7 @@ msgstr "Exit"
 msgid "出处：{0}"
 msgstr "Sources: {0}"
 
+#: src/connections/connection-state.ts
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/workspace/PanelBoundary.tsx
@@ -2446,6 +2468,10 @@ msgstr "External source: {label}"
 msgid "多"
 msgstr "Long"
 
+#: src/i18n/compile.ts
+msgid "多了一个右花括号"
+msgstr "Unmatched closing curly brace"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "大超级周期"
 msgstr "Grand supercycle"
@@ -2594,6 +2620,7 @@ msgstr "The definition must be an object"
 msgid "实时盘口未连接"
 msgstr "Live order book not connected"
 
+#: src/connections/connection.ts
 #: src/panels/run-center/run-center-model.ts
 msgid "实盘"
 msgstr "Live"
@@ -2830,6 +2857,10 @@ msgstr "Renamed to \"{name}\""
 msgid "已放到工作区"
 msgstr "Added to workspace"
 
+#: src/connections/connection-state.ts
+msgid "已断开（手动）"
+msgstr "Disconnected (manual)"
+
 #: src/panels/chart/chart-summary.ts
 msgid "已是最新一根"
 msgstr "Already at the latest bar"
@@ -2862,6 +2893,14 @@ msgstr "There is already a mistake type named “{trimmed}”"
 msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
 msgstr "A data source with this id already exists; use Edit in the list to change it"
 
+#: src/connections/connection-state.ts
+msgid "已连接"
+msgstr "Connected"
+
+#: src/connections/connection-state.ts
+msgid "已连接，数据可能过期"
+msgstr "Connected, data may be stale"
+
 #: src/shell/gate-model.ts
 msgid "已连接本机服务"
 msgstr "Local service connected"
@@ -2885,6 +2924,10 @@ msgstr "Disposed"
 #: src/panels/chart/hover-card.ts
 msgid "已隐藏"
 msgstr "Hidden"
+
+#: src/connections/connection.ts
+msgid "币安"
+msgstr "Binance"
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/screener-model.ts
@@ -3265,6 +3308,10 @@ msgstr "Open connections"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "Execution: replay, simulated and live are never mixed"
+
+#: src/i18n/catalogs.ts
+msgid "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
+msgstr "Entry ids of pack \"{name}\" must start with {prefix}"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "找不到这笔交易"
@@ -3728,6 +3775,10 @@ msgstr "Fibonacci levels on log scale"
 msgid "斜体"
 msgstr "Italic"
 
+#: src/connections/connection-state.ts
+msgid "断开，正在重连"
+msgstr "Disconnected, reconnecting"
+
 #: src/panels/kit/sound-events.ts
 msgid "断开过的数据源恢复时（第一次连上不响）"
 msgstr "When a disconnected data source comes back (silent on the first connection)"
@@ -3911,6 +3962,10 @@ msgstr "Yes"
 msgid "服务和界面的版本对不上"
 msgstr "Service and app versions do not match"
 
+#: src/connections/connection-state.ts
+msgid "服务没有说原因"
+msgstr "The service gave no reason"
+
 #: src/panels/screener/ScreensTool.tsx
 msgid "未保存的方案"
 msgstr "Unsaved screen"
@@ -3927,6 +3982,7 @@ msgstr "Unknown"
 msgid "未运行"
 msgstr "Not running"
 
+#: src/connections/connection-state.ts
 #: src/connections/engine.ts
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "未连接"
@@ -3944,6 +4000,7 @@ msgstr "No symbol"
 msgid "未选品种。"
 msgstr "No symbol selected."
 
+#: src/connections/connection-state.ts
 #: src/connections/engine.ts
 msgid "未配置"
 msgstr "Not configured"
@@ -3956,6 +4013,10 @@ msgstr "The local service does not accept this window (was it restarted?)"
 #: src/connections/custom-sources.ts
 msgid "本机服务回了 {0}"
 msgstr "The local service answered {0}"
+
+#: src/connections/connection-vault.ts
+msgid "本机服务回了 {status}"
+msgstr "Local service replied {status}"
 
 #: src/shell/gate-model.ts
 msgid "本机服务断了"
@@ -3973,6 +4034,10 @@ msgstr "The local service didn't respond"
 msgid "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
 msgstr "The local service has no data folder, so history is only cached in memory and is lost on restart; the limit and clearing don't apply."
 
+#: src/connections/connection-state.ts
+msgid "本机服务没有这个数据源"
+msgstr "The local service does not have this data source"
+
 #: src/connections/engine.ts
 msgid "本机服务没有连上"
 msgstr "The local service is not connected"
@@ -3981,6 +4046,11 @@ msgstr "The local service is not connected"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "本机服务没有配外部引擎"
 msgstr "The local service has no external engine configured"
+
+#. placeholder {0}: service.message
+#: src/connections/connection-state.ts
+msgid "本机服务没连上：{0}"
+msgstr "Local service not connected: {0}"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改历史缓存。"
@@ -4194,6 +4264,7 @@ msgstr "Simulated fills (live data)"
 msgid "模拟涨跌榜"
 msgstr "Simulated movers"
 
+#: src/connections/connection.ts
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
 msgstr "Paper"
@@ -4407,9 +4478,17 @@ msgstr "Loading table"
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
 msgstr "Connecting to the engine bridge {0}: start the engine on this machine first"
 
+#: src/connections/connection-state.ts
+msgid "正在连接本机服务…"
+msgstr "Connecting to the local service…"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "正在问本机服务…"
 msgstr "Asking the local service…"
+
+#: src/connections/connection-state.ts
+msgid "正在验证"
+msgstr "Verifying"
 
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"
@@ -4519,6 +4598,10 @@ msgstr "No closed trades"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有引擎的数据"
 msgstr "No engine data"
+
+#: src/connections/connection-state.ts
+msgid "没有找到本机服务：请用桌面版打开 KATANA"
+msgstr "Local service not found: open KATANA with the desktop app"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有持仓"
@@ -5391,6 +5474,11 @@ msgstr "Market data could not be loaded ({0}). Fill prices are not used as a sub
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "The data source has no data for the time this trade was held (outside its history range). Fill prices are not used as a substitute."
 
+#. placeholder {0}: link.message
+#: src/connections/connection-state.ts
+msgid "行情通道断开了：{0}"
+msgstr "Market data channel disconnected: {0}"
+
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "行数"
 msgstr "Number of rows"
@@ -6048,6 +6136,7 @@ msgstr "Connect market data to show the ticker tape"
 msgid "连不上 TradingView"
 msgstr "Can't reach TradingView"
 
+#: src/connections/connection-vault.ts
 #: src/connections/custom-sources.ts
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts

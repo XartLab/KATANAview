@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Download, Plus, X } from 'lucide-react'
@@ -51,7 +52,7 @@ export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   useDisplayZone()
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const service = useServiceSources()

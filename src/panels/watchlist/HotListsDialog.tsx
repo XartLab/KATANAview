@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useLingui } from '@lingui/react/macro'
 import { venueById } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
@@ -33,7 +34,7 @@ export function HotListsDialog({ ctx, open, onClose }: { ctx: PanelContext; open
 function HotListsPicker({ ctx, onClose }: { ctx: PanelContext; onClose: () => void }) {
   const { t, i18n } = useLingui()
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
   const [draft, setDraft] = useState<Draft>(
     () => parseHot(ctx.settings.hot, ctx.settings.hotVenues) ?? { market: 'cn', list: 'gain', venues: [] },

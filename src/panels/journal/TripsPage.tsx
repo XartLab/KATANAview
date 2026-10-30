@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useLingui, Trans } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
@@ -54,7 +55,7 @@ export function TripsPage({
   const host = usePanelHost()
   const specs = useLedgerRead(readSpecs)
   const tripById = useMemo(() => new Map(trips.map((trip) => [trip.id, trip])), [trips])
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
   // 最大浮盈 / 最大浮亏：每个格子挂上来才取行情（ExcursionCell）；这里只在缓存里落进新结果时重建列，让复制、导出和排序看到它
   const fetched = useSyncExternalStore(tripPriceLoader.subscribeAny, tripPriceLoader.version)

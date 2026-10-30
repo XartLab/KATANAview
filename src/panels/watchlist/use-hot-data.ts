@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { t } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useState } from 'react'
@@ -48,7 +49,7 @@ type Loaded = { key: string; rows: HotRow[]; asOf: number | null } | { key: stri
 
 export function useHotData(selection: HotSelection): HotData {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const service = useServiceSources()
   const dataset = datasetOf(selection.market, selection.list)

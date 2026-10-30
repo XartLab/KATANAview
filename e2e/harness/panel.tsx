@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { newConnection, openSourceIds, withSourceOn, type Connection } from '../../src/connections/connection'
 import { createStore, useSelector } from '@tanstack/react-store'
 import type { ChartApi } from '@katanaview/chart'
 import { GpuStage } from '@katanaview/chart/gpu'
@@ -407,7 +408,13 @@ const store = createStore({
     quickSearchRecents: [] as string[],
     timeframeFolds: [] as string[],
     customIntervals: [] as string[],
-    connections,
+    connections: connections.reduce(
+      (list, id) =>
+        withSourceOn(list, id, true, () =>
+          newConnection({ id: id.slice('service:'.length), provider: id.slice('service:'.length) }),
+        ),
+      [] as Connection[],
+    ),
     datasetSources: {} as Record<string, string>,
     agent: decodeAgentPref((window as { harnessAgent?: unknown }).harnessAgent),
     agentPermissions: EMPTY_PERMISSIONS,
@@ -423,6 +430,7 @@ const store = createStore({
     displayZone: initialZone,
     hotkeys: {},
     language: 'zh-CN' as const,
+    translations: {},
     replayTemplates: [] as ReplayTemplate[],
     indicatorTemplates: [] as IndicatorTemplate[],
     scripts: [] as SavedScript[],
@@ -546,8 +554,12 @@ const host: PanelHost = {
   // 连接照应用一样改偏好里的连接（只在页面里，不存）。
   setConnection: (id, on) => {
     const { connections } = store.state.prefs
-    if (connections.includes(id) !== on)
-      setPrefs({ connections: on ? [...connections, id] : connections.filter((item) => item !== id) })
+    if (openSourceIds(connections).includes(id) !== on)
+      setPrefs({
+        connections: withSourceOn(connections, id, on, () =>
+          newConnection({ id: id.slice('service:'.length), provider: id.slice('service:'.length) }),
+        ),
+      })
   },
   setDisplayZone: (zone) => {
     const next = parseDisplayZone(zone)
@@ -1154,8 +1166,11 @@ const harness: PanelHarness = {
   setSync: (patch) => syncStore.setState((state) => ({ ...state, ...patch })),
   panelSymbol: (symbol, id = 'harness') => appliers.get(id)?.({ type: 'symbol', symbol }),
   setConnection: (id, on) => {
-    const current = store.state.prefs.connections.filter((item) => item !== id)
-    setPrefs({ connections: on ? [...current, id] : current })
+    setPrefs({
+      connections: withSourceOn(store.state.prefs.connections, id, on, () =>
+        newConnection({ id: id.slice('service:'.length), provider: id.slice('service:'.length) }),
+      ),
+    })
   },
   symbolFavorites: () => store.state.prefs.symbolFavorites,
   alerts: () => store.state.prefs.alerts,

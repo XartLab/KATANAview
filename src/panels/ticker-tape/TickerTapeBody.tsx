@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from 'react'
@@ -51,7 +52,7 @@ function TapeGroup({
 export function TickerTapeBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const list = resolveWatchlist(lists, ctx.settings.list)
   const refs = watchlistSymbols(list)

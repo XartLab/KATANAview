@@ -7,7 +7,7 @@
 
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
-import type { CredentialAdmin } from './credential-admin.ts'
+import type { ConnectionAdmin, CredentialAdmin } from './credential-admin.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
@@ -32,6 +32,7 @@ export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
   credentials: () => readonly CredentialAdmin[]
+  connections: ConnectionAdmin | undefined
   dataSources: DataSourceAdmin
 }
 
@@ -72,7 +73,8 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
   return {
     sources,
     historyControl,
-    credentials: () => [...sources.credentials, ...tokens.admins(custom)],
+    credentials: () => tokens.admins(custom),
+    connections: sources.connections,
     dataSources: createDataSourceAdmin(custom, tokens),
   }
 }

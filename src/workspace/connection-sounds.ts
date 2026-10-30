@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../connections/connection'
 import { describeSourceCard } from '../connections/connection-view'
 import { localService, type LocalServiceMonitor } from '../connections/local-service'
 import type { ServiceLinkState } from '../connections/service-link'
@@ -141,7 +142,7 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
     const servicePhase: Phase =
       state.status === 'connected' ? 'up' : state.status === 'disconnected' ? 'down' : 'between'
     const items = gate.observe(SERVICE_KEY, servicePhase, at)
-    const opened = controller.store.state.prefs.connections
+    const opened = openSourceIds(controller.store.state.prefs.connections)
     const linkState = link.state()
     for (const source of sources.list())
       items.push(...gate.observe(source.id, sourcePhase(source, opened.includes(source.id), monitor, linkState), at))
@@ -150,10 +151,10 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
   }
 
   // 偏好里只看开着的数据源变了没有（别的偏好、工作区变了不用重算）。
-  let connections = controller.store.state.prefs.connections
+  let connections = openSourceIds(controller.store.state.prefs.connections)
   const prefs = controller.store.subscribe(() => {
-    if (controller.store.state.prefs.connections === connections) return
-    connections = controller.store.state.prefs.connections
+    if (openSourceIds(controller.store.state.prefs.connections) === connections) return
+    connections = openSourceIds(controller.store.state.prefs.connections)
     check()
   })
   const stops = [monitor.subscribe(check), link.subscribe(check), sources.subscribe(check), () => prefs.unsubscribe()]

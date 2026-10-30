@@ -20,7 +20,7 @@ const asText = (error: unknown) =>
 describe('私有 REST', () => {
   it('签名、口令、模拟盘请求头都对：六个读接口都读得到', async () => {
     const okx = await start()
-    const rest = createOkxPrivateRest({ credentials: FAKE_CREDENTIALS, baseUrl: okx.url })
+    const rest = createOkxPrivateRest({ env: 'demo', credentials: FAKE_CREDENTIALS, baseUrl: okx.url })
     okx.account.placeOrder({ ordId: 'O1', instId: 'BTC-USDT' }, { push: false })
     okx.account.fill('O1', { tradeId: 'T1', px: '59000', sz: '1' }, { push: false })
     okx.account.placeOrder({ ordId: 'O2', instId: 'BTC-USDT' }, { push: false })
@@ -44,7 +44,7 @@ describe('私有 REST', () => {
     it(`${label}：被拒，错误码是 ${code}，归为密钥被拒，错误里没有密钥`, async () => {
       const okx = await start()
       const credentials = { ...FAKE_CREDENTIALS, ...patch }
-      const rest = createOkxPrivateRest({ credentials, baseUrl: okx.url })
+      const rest = createOkxPrivateRest({ env: 'demo', credentials, baseUrl: okx.url })
       const error = await rest.config().catch((caught: unknown) => caught)
       expect(error).toBeInstanceOf(OkxApiError)
       expect(error).toMatchObject({ code, kind: 'auth' })
@@ -59,6 +59,7 @@ describe('私有 REST', () => {
     const { port } = closed.address() as AddressInfo
     await new Promise((resolve) => closed.close(resolve))
     const rest = createOkxPrivateRest({
+      env: 'demo',
       credentials: FAKE_CREDENTIALS,
       baseUrl: `http://127.0.0.1:${port}`,
       timeoutMs: 500,
@@ -76,6 +77,7 @@ describe('私有 REST', () => {
     const { port } = silent.address() as AddressInfo
     try {
       const rest = createOkxPrivateRest({
+        env: 'demo',
         credentials: FAKE_CREDENTIALS,
         baseUrl: `http://127.0.0.1:${port}`,
         timeoutMs: 100,
@@ -91,7 +93,7 @@ describe('私有 REST', () => {
 
   it('请求没有带模拟盘标记的话假 OKX 回环境不符（说明我们发的请求头里确实有它）', async () => {
     const okx = await start()
-    const rest = createOkxPrivateRest({ credentials: FAKE_CREDENTIALS, baseUrl: okx.url })
+    const rest = createOkxPrivateRest({ env: 'demo', credentials: FAKE_CREDENTIALS, baseUrl: okx.url })
     await rest.config()
     const bare = await fetch(`${okx.url}/api/v5/account/config`)
     expect(await bare.json()).toMatchObject({ code: '50101' })
@@ -99,7 +101,7 @@ describe('私有 REST', () => {
 
   it('假 OKX 不收写请求：我们没有发过一个', async () => {
     const okx = await start()
-    const rest = createOkxPrivateRest({ credentials: FAKE_CREDENTIALS, baseUrl: okx.url })
+    const rest = createOkxPrivateRest({ env: 'demo', credentials: FAKE_CREDENTIALS, baseUrl: okx.url })
     await Promise.all([rest.config(), rest.balance(), rest.positions(), rest.pendingOrders()])
     expect(okx.requests.every((item) => item.method === 'GET')).toBe(true)
     const write = await fetch(`${okx.url}/api/v5/trade/order`, { method: 'POST', body: '{}' })

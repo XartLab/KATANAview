@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import type { Overrides } from '../i18n/catalogs'
 import type { Locale } from '../i18n/locale'
 import { followLanguage } from './follow-language'
 import type { StoragePort } from './model'
@@ -38,5 +39,34 @@ describe('界面语言跟着个人偏好走', () => {
     stop()
     controller.setLanguage('zh-CN')
     expect(applied).toHaveLength(3)
+  })
+
+  it('用户改的译文变了就在当前语言上重套；改的是别的语言、或内容没变不重套；清单里没有的固定语言回中文', async () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    const applied: [Locale, Overrides][] = []
+    const { ready, stop } = followLanguage(
+      controller,
+      async (locale, overrides) => {
+        applied.push([locale, overrides])
+      },
+      () => ['en-US'],
+      () => ['zh-CN', 'en', 'ja'],
+    )
+    await ready
+    controller.setTranslation('en', 'a', 'x')
+    controller.setTranslation('ja', 'a', 'y') // 别的语言
+    controller.setTranslation('en', 'a', 'x') // 没变
+    controller.setTranslation('en', 'b', 'z')
+    controller.setLanguage('ja')
+    controller.setLanguage('ko') // 写法合格但清单里没有
+    expect(applied).toEqual([
+      ['en', {}],
+      ['en', { a: 'x' }],
+      ['en', { a: 'x', b: 'z' }],
+      ['ja', { a: 'y' }],
+      ['zh-CN', {}],
+    ])
+    stop()
   })
 })

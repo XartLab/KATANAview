@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useDirectory } from '../connections/data-sources'
 import { PanelState } from '../panels/kit/PanelState'
@@ -30,7 +31,7 @@ export function ShellDialogs({
   const close = (open: boolean) => {
     if (!open) onClose()
   }
-  const connections = useSelector(controller.store, (state) => state.prefs.connections)
+  const connections = useSelector(controller.store, (state) => openSourceIds(state.prefs.connections))
   const agent = useSelector(controller.store, (state) => state.prefs.agent)
   const directory = useDirectory(dialog?.type === 'instruments' ? connections : [])
   const instruments = dialog?.type === 'instruments' ? dialog : null
