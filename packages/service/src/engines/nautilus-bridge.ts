@@ -94,8 +94,9 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   // 等回执的：键是 `指令` 或 `指令|实例 id`（回执带同样的 cmd 和 id）。
   let waiting: { key: string; resolve: (result: EngineStopResult) => void }[] = []
 
-  const publish = (next: Omit<EngineView, 'budgets'>) => {
-    view = { ...next, budgets: budgets.states() }
+  let lockStop: EngineView['lockStop']
+  const publish = (next: Omit<EngineView, 'budgets' | 'lockStop'>) => {
+    view = { ...next, budgets: budgets.states(), ...(lockStop ? { lockStop } : {}) }
     for (const listener of listeners) listener(view)
   }
   const settle = (result: EngineStopResult, key?: string) => {
@@ -247,10 +248,16 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       const trading = (view.snapshot?.instances ?? []).filter(
         (item) => item.state === 'running' || item.state === 'entries_stopped',
       )
-      await Promise.allSettled([
-        ...trading.map((item) => send({ type: 'instance.pause', id: item.id, reason: TRADE_LOCK_REASON }, 'pause')),
+      lockStop = undefined
+      publish(view)
+      const [, stopped] = await Promise.all([
+        Promise.allSettled(
+          trading.map((item) => send({ type: 'instance.pause', id: item.id, reason: TRADE_LOCK_REASON }, 'pause')),
+        ),
         send({ type: 'stop', reason: TRADE_LOCK_REASON }, 'stop'),
       ])
+      lockStop = stopped.ok ? { at: now(), ok: true } : { at: now(), ok: false, message: stopped.message }
+      publish(view)
     },
     async setParams(id, params): Promise<EngineSetParamsResult> {
       // 两道检查都在转发之前，拿最后一帧：不在 paused、参数不合 schema 都不发给引擎。

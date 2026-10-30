@@ -390,6 +390,11 @@ export type EngineView = {
   snapshot: EngineSnapshot | null
   /** 每个实例的额度、待生效的放宽、眼下的回撤、风控暂停（服务存和算的，不是引擎发来的）；按实例 id。 */
   budgets: Record<string, EngineBudgetState>
+  /**
+   * 交易锁锁上时服务叫引擎整台停止的回执（ADR 0042 第 4 条；发停止的只有服务，0029）：ok 是引擎确认了；失败时 message 是原因。
+   * 界面据此在锁牌子上写「引擎未确认停止」。没有（从没锁过、本机服务没配引擎）时不带；下一次锁上时先清掉再重发。
+   */
+  lockStop?: { at: number; ok: boolean; message?: string }
   /** 收到最近一帧的时刻（服务的墙钟）。 */
   receivedAt: number | null
 }

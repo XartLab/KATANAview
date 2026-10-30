@@ -232,13 +232,25 @@ describe('交易锁', () => {
     expect(
       sent.filter((command) => command.type === 'instance.pause').every((command) => command.reason === LOCK_REASON),
     ).toBe(true)
+    // 每次锁恰好一次整台 stop（发的只有服务一处）
     expect(sent.filter((command) => command.type === 'stop')).toEqual([{ type: 'stop', reason: LOCK_REASON }])
+    expect(latest().lockStop).toMatchObject({ ok: true })
     expect(fake.instances.map((item) => [item.id, item.state])).toEqual([
       ['trend-btc', 'paused'],
       ['trend-eth', 'paused'],
       ['trend-sol', 'paused'],
       ['trend-old', 'stopped'],
     ])
+  })
+
+  it('引擎不回执：lockStop 记失败和原因（顶栏牌子写「引擎未确认停止」）；下一次锁上先清掉', async () => {
+    const { latest } = await setup({ stopTimeoutMs: 100 })
+    fake.ack = { mode: 'silent' }
+    await bridge!.tradeLocked()
+    expect(latest().lockStop).toMatchObject({ ok: false, message: expect.any(String) })
+    fake.ack = { mode: 'ok' }
+    await bridge!.tradeLocked()
+    expect(latest().lockStop).toMatchObject({ ok: true })
   })
 
   it('桥不在：不抛错', async () => {

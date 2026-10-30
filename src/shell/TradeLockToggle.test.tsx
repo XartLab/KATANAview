@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { EngineState, EngineStore } from '../connections/engine'
+import type { EngineStore } from '../connections/engine'
 import { tradingEnv, type TradingEnv } from '../execution/test-env'
 import type { StoragePort } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
@@ -54,22 +55,31 @@ describe('顶栏的交易锁', () => {
     expect(html).toContain('本机服务没连上')
   })
 
-  it('锁着而引擎没确认停止：牌子上写「引擎未确认停止」；确认了或没按过就不写', async () => {
+  it('锁着而服务报引擎没确认停止：牌子上写「引擎未确认停止」；确认了、没回执或没锁就不写', async () => {
     const { controller, env } = await setup()
     await controller.execution.setLocked(true)
     await env.settle()
-    const engine = (stop: EngineState['stop']): EngineStore => ({
-      get: () => ({ view: null, stop }),
+    const engine = (lockStop?: { at: number; ok: boolean; message?: string }): EngineStore => ({
+      get: () => ({
+        view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: null, receivedAt: null, budgets: {}, lockStop },
+        stop: { status: 'idle' },
+      }),
       subscribe: () => () => {},
       stop: async () => ({ ok: true }),
       retry: () => {},
       instance: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
     })
-    const render = (stop: EngineState['stop']) =>
-      renderToStaticMarkup(<TradeLockToggle controller={controller} engine={engine(stop)} />)
-    expect(render({ status: 'failed', at: 0, message: '引擎桥没有连上' })).toContain('引擎未确认停止')
-    expect(render({ status: 'ok', at: 0 })).not.toContain('引擎未确认停止')
-    expect(render({ status: 'idle' })).not.toContain('引擎未确认停止')
+    const render = (lockStop?: { at: number; ok: boolean; message?: string }) =>
+      renderToStaticMarkup(<TradeLockToggle controller={controller} engine={engine(lockStop)} />)
+    expect(render({ at: 0, ok: false, message: '引擎桥没有连上' })).toContain('引擎未确认停止')
+    expect(render({ at: 0, ok: true })).not.toContain('引擎未确认停止')
+    expect(render()).not.toContain('引擎未确认停止')
+  })
+
+  it('点锁只锁，不再自己叫引擎停：停止只由服务发（0029、0042 第 4 条），前端再发就是两次 stop', () => {
+    // 这里没有 DOM 环境点按钮，所以扫源码；服务一侧「每次锁恰好一次 stop」在 nautilus-bridge-budgets.test.ts 与 e2e/run-center.spec.ts 里证。
+    const source = readFileSync(new URL('./TradeLockToggle.tsx', import.meta.url), 'utf8')
+    expect(source).not.toMatch(/\.stop\(/)
   })
 })

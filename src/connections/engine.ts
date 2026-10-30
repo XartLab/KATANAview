@@ -52,12 +52,6 @@ export type EngineStore = {
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
 }
 
-/**
- * 全局交易锁带停的引擎时发的停止原因（#708 定的字面值）。它进的是引擎的干预日志（k-atana #220），不是界面文案：不随界面语言变。
- */
-// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文，各语言的界面发的都是这一个
-export const TRADE_LOCK_STOP_REASON = '交易锁'
-
 const INITIAL: EngineState = { view: null, stop: { status: 'idle' } }
 
 const asStopResult = (body: unknown): EngineStopResult => {
