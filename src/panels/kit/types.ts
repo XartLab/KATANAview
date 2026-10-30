@@ -46,6 +46,8 @@ export type FieldSpec =
       max?: number
       step?: number
       unit?: string
+      /** 这个值表示「自动」（内部哨兵，例：-1、0）：设置里写「自动」，不显示这个数。 */
+      auto?: number
     })
   | (FieldBase & {
       type: 'enum'

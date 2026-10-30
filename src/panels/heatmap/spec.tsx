@@ -74,9 +74,10 @@ const fields: FieldSpec[] = [
     tab: 'heat',
     type: 'number',
     default: 0,
+    auto: 0,
     min: 0,
     max: 1_000_000_000,
-    tip: '最小变动价位的倍数；0 = 按价格自动选。工具条上按档位选更方便',
+    tip: '最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
   },
   { key: 'bubbles', label: '显示气泡（Bubbles）', tab: 'bubbles', type: 'bool', default: true },
   {

@@ -93,11 +93,14 @@ describe('图表工具条（#352）', () => {
     expect(chartSpec.fields.some((field) => field.key === 'orderQty')).toBe(true)
   })
 
-  it('中英文混排统一：「DOM Trader」「Group」改成中文；Footprint 这类专有名词留着', () => {
+  it('中英文混排统一：「Group」改成中文；Footprint 这类专有名词留着', () => {
     const labels = tools.map((tool) => tool.label)
-    expect(labels).toContain('盘口交易')
     expect(labels.join('|')).not.toMatch(/DOM Trader|Group/)
-    expect(chartSpec.fields.find((field) => field.key === 'domTrader')?.label).toBe('盘口交易')
+  })
+
+  it('没有读者的开关不放：盘口交易开关与按钮都删了，等盘口下单真做时再加回来（#1453）', () => {
+    expect(tools.map((tool) => tool.id)).not.toContain('domTrader')
+    expect(chartSpec.fields.map((field) => field.key)).not.toContain('domTrader')
   })
 
   it('每个工具都归了用途分组，且同一分组在各自一侧连在一起（分隔线才不会把一组切成两段）', () => {
@@ -125,7 +128,7 @@ describe('图表工具条（#352）', () => {
   it('周期、图型、指标这几个最常用的最后收，品种与联动组不收', () => {
     const fold = (id: string) => tools.find((tool) => tool.id === id)!.fold!
     for (const id of ['quickTimeframes', 'timeframe', 'chartType', 'indicators', 'settings'])
-      for (const rare of ['footprintSettings', 'domTrader', 'linkPriceAxis', 'templates'])
+      for (const rare of ['footprintSettings', 'linkPriceAxis', 'templates'])
         expect(fold(id), `${id} 应比 ${rare} 晚收`).toBeLessThan(fold(rare))
     expect(tools.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'symbol'])
   })
