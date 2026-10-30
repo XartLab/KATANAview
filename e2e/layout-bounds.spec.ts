@@ -18,7 +18,10 @@ test('连接窗：左栏的标题「连接」整个在窗内，左边不贴着�
       const nav = dlg.querySelector('nav[aria-label="连接分类"]')
       const title = [...dlg.querySelectorAll('h2')].find((h) => h.textContent === '连接') ?? null
       const first = nav!.querySelector('button span')
-      const [d, n, t, f] = [rect(dlg), rect(nav), rect(title), rect(first)]
+      // 标题自己的方框连着内边距，量字占的那一块（用户看到的是字离边框多远）。
+      const text = document.createRange()
+      text.selectNodeContents(title!)
+      const [d, n, t, f] = [rect(dlg), rect(nav), text.getBoundingClientRect(), rect(first)]
       return {
         d: { x: d.x, y: d.y, w: d.width },
         n: { x: n.x, r: n.right },
