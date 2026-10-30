@@ -42,9 +42,13 @@ pnpm dev:all
 
 <p align="center">
   <img src="docs/assets/readme/card-01-workspace.jpg" alt="联动工作区：图表、深度、磁带和热力图并排，按品种联动。" width="430">
+    
   <img src="docs/assets/readme/card-02-chart.jpg" alt="带指标的图表：成交量分布、VWAP 带和初始平衡区间。" width="430">
+  
   <img src="docs/assets/readme/card-03-orderflow.jpg" alt="订单流面板：市场深度、智能磁带和热力图，实时更新。" width="430">
+  
   <img src="docs/assets/readme/card-04-replay.jpg" alt="回放交易：回放历史，在 100,000 USDT 的虚拟账户上交易。" width="430">
+  
   <img src="docs/assets/readme/card-05-analysis.jpg" alt="分析组件：收益、波动与回撤一眼看清。" width="430">
 </p>
 
@@ -85,7 +89,5 @@ pnpm dev:all
 ## 许可证
 
 AGPL-3.0-only，另有一条署名附加条款：见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
-
-<sub>头图与插画由 GPT 图像生成；角色 Kurumi 是 KATANA 看板娘。截图与录屏来自运行中的应用，数据是内置模拟行情。</sub>
 
 <!-- markdownlint-enable no-inline-html -->
