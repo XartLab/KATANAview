@@ -132,7 +132,12 @@ export function tickCandidates(frame: Frame): {
   const marks = frame.marks ?? new TimeMarks()
   // 日线及以上柱的时间戳是交易日的 UTC 0 点，刻度写那一天的日期，不跟显示时区（同十字线，见 crosshairTimeParts）。
   const { timeZone } = frame.options
-  marks.sync(frame.bars, isDayBars(frame.options) ? 'utc' : timeZone, frame.options.timeFormat.hours)
+  marks.sync(
+    frame.bars,
+    isDayBars(frame.options) ? 'utc' : timeZone,
+    frame.options.timeFormat.hours,
+    frame.options.localization.locale,
+  )
   const { timeFormatter } = frame.options
   const time = marks
     .ticks(extent.from, extent.to, TIME_LABEL_DISTANCE / frame.time.barSpacing)

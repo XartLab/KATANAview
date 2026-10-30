@@ -162,7 +162,7 @@ function drawShifted(
     frame,
     x,
     timeFormatter ? timeFormatter(bar.time) : formatBarTime(bar.time, options),
-    timeFormatter ? '' : formatRelativeTime(frame.now - bar.time),
+    timeFormatter ? '' : formatRelativeTime(frame.now - bar.time, options.localization.locale),
     tag,
   )
 }

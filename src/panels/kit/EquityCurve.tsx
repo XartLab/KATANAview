@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TimeMarks, type TimeZoneMode } from '@katanaview/chart'
 import { useEffect, useId, useRef, useState } from 'react'
+import { intlLocale } from '../../i18n/intl-locale'
 import { DotMatrix } from '../../ui/DotMatrix'
 import '../../styles/equity-curve.css'
 
@@ -63,7 +64,7 @@ export function timeTicks(
   for (let time = Math.ceil(start / step) * step; time <= end; time += step) samples.push({ time })
   if (samples.length === 0) return []
   const marks = new TimeMarks()
-  marks.sync(samples, zone)
+  marks.sync(samples, zone, '24', intlLocale())
   const pixelsPerSample = (plot * step) / span
   return marks.ticks(0, samples.length - 1, TICK_GAP / pixelsPerSample).map(({ time, label }) => ({ time, label }))
 }

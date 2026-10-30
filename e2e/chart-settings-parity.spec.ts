@@ -508,6 +508,22 @@ test('chart-axis-values-dropdowns：高点和低点的标签与颜色项', async
     (seen) => seen.includes('最高'),
   )
   expect(labels).toEqual(expect.arrayContaining(['最高', '最低']))
+  // 切到英文：价格轴上的名字当场换成 High / Low（画布上的字，不是 DOM），切回来又是中文。
+  const named = async (locale: 'zh-CN' | 'en', want: string) =>
+    drawn(
+      page,
+      () => page.evaluate((next) => window.panelHarness.setLanguage(next), locale),
+      () =>
+        page.waitForFunction(
+          (tag) => window.panelHarness.chart()!.options().localization.locale === tag,
+          locale === 'en' ? 'en-US' : 'zh-CN',
+        ),
+      (seen) => seen.includes(want),
+    )
+  const english = await named('en', 'High')
+  expect(english).toEqual(expect.arrayContaining(['High', 'Low']))
+  expect(english).not.toContain('最高')
+  expect(await named('zh-CN', '最高')).toEqual(expect.arrayContaining(['最高', '最低']))
   await expect(section.getByText('高点和低点颜色')).toBeVisible()
   await expect(section.getByText('Bid 颜色')).toBeVisible()
   await expect(section.getByText('Ask 颜色')).toBeVisible()
@@ -802,13 +818,22 @@ test('chart-double-click-opens-settings', async ({ page }) => {
   await openWithSettingsDock(page)
   const dialog = page.locator('.kc-dock')
   const style = page.locator('.kc-dock [data-section="style"]')
+  // 双击没开设置栏时，失败信息里带上可见范围和柱数：视口挪了（新柱、滚动）还是点歪了，一眼能分清。
+  const why = (where: string, spot: unknown) =>
+    page.evaluate(
+      (info) => {
+        const chart = window.panelHarness.chart()!
+        return `${info.where}：双击 ${JSON.stringify(info.spot)}，可见范围 ${JSON.stringify(chart.visibleLogicalRange())}，柱数 ${chart.mainSeries().bars().length}`
+      },
+      { where, spot },
+    )
   // 空白处（图顶上没有 K 线的地方）双击：不开。
   const spot = await spots(page, 10)
   await page.mouse.dblclick(spot.bodyX, spot.emptyY)
   await expect(dialog).toHaveCount(0)
   // 双击 K 线：开。
   await page.mouse.dblclick(spot.bodyX, spot.bodyY)
-  await expect(dialog).toBeVisible()
+  await expect(dialog, await why('双击 K 线', spot)).toBeVisible()
   await expect(style).toBeVisible()
   await expect(page.getByRole('tab', { name: '样式', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('.kc-dock [data-section="pane"]')).toHaveCount(0)
@@ -817,7 +842,7 @@ test('chart-double-click-opens-settings', async ({ page }) => {
   // 双击现价线（最新一根右边的留白里，线贯穿整张图）：开。
   const now = await spots(page, 0)
   await page.mouse.dblclick(now.lastLineX, now.lastLineY)
-  await expect(dialog).toBeVisible()
+  await expect(dialog, await why('双击现价线', now)).toBeVisible()
   await expect(style).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)

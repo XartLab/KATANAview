@@ -80,7 +80,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     },
     applyOptions(patch) {
       const { restyled } = model.applyOptions(patch)
-      view.optionsChanged(restyled, Boolean(patch.colors))
+      view.optionsChanged(restyled, Boolean(patch.colors), Boolean(patch.localization))
     },
     options: () => model.options,
     subscribeCrosshair: view.subscribeCrosshair,

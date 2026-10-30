@@ -7,6 +7,7 @@ import {
   type DateFormat,
   type HourFormat,
 } from '@katanaview/chart'
+import { intlLocale } from '../../i18n/intl-locale'
 import type { FieldSpec } from '../kit/types'
 
 // 设置 › 时间轴：时间标签带星期、日期格式、小时制。
@@ -17,12 +18,20 @@ import type { FieldSpec } from '../kit/types'
 // 小时制还管时间轴上时分刻度的写法。默认值就是加这些设置之前图上的写法（周四 2026-10-15 14:30，24 小时）。
 // 设置 → 引擎选项的映射放在这里（纯函数，不碰 DOM，好测）。
 
-/** 各日期格式的下拉写法：拿 TradingView 下拉用的那个例子（1997-09-29，周一）当例子，用引擎写日期的函数生成，下拉里看到的就是图上会写的（不带星期，星期由开关管）。 */
+/**
+ * 各日期格式的下拉写法：拿 TradingView 下拉用的那个例子（1997-09-29，周一）当例子，用引擎写日期的函数生成、按当前界面语言写月份名
+ * （不带星期，星期由开关管），所以下拉里看到的就是图上会写的，中文界面是 9月 29, 1997，英文是 Sep 29, 1997。按语言缓存。
+ */
 const EXAMPLE = [1997, 8, 29] as const
-export const DATE_FORMATS: readonly (readonly [DateFormat, string])[] = DATE_FORMAT_IDS.map((id) => [
-  id,
-  formatDate(...EXAMPLE, id),
-])
+const formatsByLocale = new Map<string, readonly (readonly [DateFormat, string])[]>()
+export function dateFormatOptions(locale: string): readonly (readonly [DateFormat, string])[] {
+  let options = formatsByLocale.get(locale)
+  if (!options) {
+    options = DATE_FORMAT_IDS.map((id) => [id, formatDate(...EXAMPLE, id, locale)] as const)
+    formatsByLocale.set(locale, options)
+  }
+  return options
+}
 export const HOUR_FORMATS = [
   ['24', '24 小时'],
   ['12', '12 小时'],
@@ -43,7 +52,10 @@ export const timeAxisFields: FieldSpec[] = [
     tab: 'timeAxis',
     type: 'enum',
     default: DEFAULT_TIME_FORMAT.dateFormat,
-    options: DATE_FORMATS,
+    // 取值时才按当时的界面语言生成：设置页每次渲染读一遍，切语言后下拉跟着变。
+    get options() {
+      return dateFormatOptions(intlLocale())
+    },
     tip: '十字线的时间标签与数据窗口里日期的写法（下拉里是 1997 年 9 月 29 日的写法，照 TradingView）；季度、只有月份的格式不写几号',
   },
   {
@@ -71,7 +83,11 @@ const oneOf = <T extends string>(options: readonly (readonly [T, string])[], val
 /** 设置 → 引擎的时间写法选项；认不得的值回到默认。 */
 export function timeFormatOptions(settings: Record<string, unknown>): ChartOptions['timeFormat'] {
   return {
-    dateFormat: oneOf(DATE_FORMATS, settings.dateFormat, DEFAULT_TIME_FORMAT.dateFormat),
+    dateFormat: oneOf(
+      DATE_FORMAT_IDS.map((id) => [id, id] as const),
+      settings.dateFormat,
+      DEFAULT_TIME_FORMAT.dateFormat,
+    ),
     weekday: settings.timeWeekday !== false,
     hours: oneOf(HOUR_FORMATS, settings.hourFormat, DEFAULT_TIME_FORMAT.hours),
   }

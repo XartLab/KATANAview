@@ -90,9 +90,21 @@ describe('买一卖一（照 TradingView 的 Bid and Ask lines / labels）', () 
     expect(strokes(calls, ask)).toHaveLength(1)
     expect(Math.abs(rowOf(calls, bid) - view.price.yOf(99.5))).toBeLessThanOrEqual(1)
     expect(Math.abs(rowOf(calls, ask) - view.price.yOf(100.5))).toBeLessThanOrEqual(1)
-    expect(texts(calls)).toEqual(expect.arrayContaining(['买一', '卖一', '99.50', '100.50']))
+    expect(texts(calls)).toEqual(expect.arrayContaining(['Bid', 'Ask', '99.50', '100.50']))
     const fills = calls.filter((call) => call.op === 'fill').map((call) => call.fill)
     expect(fills).toEqual(expect.arrayContaining([bid, ask]))
+  })
+
+  it('名字来自 localization.labels：给了就用它，返回 undefined 的回到英文默认', () => {
+    const quote = bidAskPrimitive()
+    quote.setBidAsk({ bid: 99.5, ask: 100.5 })
+    const { ctx, calls } = recorder()
+    drawMain(
+      ctx,
+      frame([quote.primitive], { localization: { labels: (id) => (id === 'line.bid' ? '买一' : undefined) } }),
+    )
+    expect(texts(calls)).toEqual(expect.arrayContaining(['买一', 'Ask']))
+    expect(texts(calls)).not.toContain('Bid')
   })
 
   it('没有报价不画：没给、给 null、两侧都不是正数，都是没有线也没有标签，更不拿现价顶', () => {
@@ -115,8 +127,8 @@ describe('买一卖一（照 TradingView 的 Bid and Ask lines / labels）', () 
       const calls = idle(view)
       expect(strokes(calls, bid), JSON.stringify(empty)).toHaveLength(0)
       expect(strokes(calls, ask), JSON.stringify(empty)).toHaveLength(0)
-      expect(texts(calls)).not.toContain('买一')
-      expect(texts(calls)).not.toContain('卖一')
+      expect(texts(calls)).not.toContain('Bid')
+      expect(texts(calls)).not.toContain('Ask')
       expect(quote.bidAsk()).toBeNull()
     }
   })
@@ -128,8 +140,8 @@ describe('买一卖一（照 TradingView 的 Bid and Ask lines / labels）', () 
     drawMain(ctx, frame([quote.primitive]))
     expect(strokes(calls, bid)).toHaveLength(1)
     expect(strokes(calls, ask)).toHaveLength(0)
-    expect(texts(calls)).toContain('买一')
-    expect(texts(calls)).not.toContain('卖一')
+    expect(texts(calls)).toContain('Bid')
+    expect(texts(calls)).not.toContain('Ask')
     expect(quote.bidAsk()).toEqual({ bid: 99.5, ask: null })
   })
 
@@ -139,7 +151,7 @@ describe('买一卖一（照 TradingView 的 Bid and Ask lines / labels）', () 
     const drawn = (bidAsk: 'off' | 'label' | 'line' | 'both') => {
       const { ctx, calls } = recorder()
       drawMain(ctx, frame([quote.primitive], { bidAsk }))
-      return { lines: strokes(calls, bid).length + strokes(calls, ask).length, labels: texts(calls).includes('买一') }
+      return { lines: strokes(calls, bid).length + strokes(calls, ask).length, labels: texts(calls).includes('Bid') }
     }
     expect(drawn('off')).toEqual({ lines: 0, labels: false })
     expect(drawn('label')).toEqual({ lines: 0, labels: true })
