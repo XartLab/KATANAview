@@ -34,14 +34,19 @@ export type RejectCode =
   | 'unknown'
   | 'ledger'
   | 'risk'
+  /** 引擎来的单没有实例编号、实例不存在，或实例的状态不许这张单（#1490）。 */
+  | 'instance'
+  /** 超过实例额度：最大仓位或单笔名义（#1490）。 */
+  | 'budget'
   /** 保证金不够（开仓、降杠杆），或算不出（缺最新价）；决策记录 0026。 */
   | 'margin'
 
 export type GatewayResult =
   | { ok: true; message?: string; id?: string; ids?: string[] }
-  | { ok: false; message: string; code: RejectCode }
+  | { ok: false; message: string; code: RejectCode; rule?: string }
 
-export const reject = (code: RejectCode, message: string): GatewayResult => ({ ok: false, code, message })
+export const reject = (code: RejectCode, message: string, rule?: string): GatewayResult =>
+  rule === undefined ? { ok: false, code, message } : { ok: false, code, message, rule }
 
 // ---- 回放的数据来源 ----
 

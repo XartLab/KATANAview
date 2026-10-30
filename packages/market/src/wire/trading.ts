@@ -30,6 +30,8 @@ export const REJECT_CODES = [
   'ledger',
   'risk',
   'margin',
+  'instance',
+  'budget',
 ] as const
 export type RejectCode = (typeof REJECT_CODES)[number]
 

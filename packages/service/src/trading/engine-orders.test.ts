@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import type { EngineOrderInstance, EngineOrderReply, EngineOrderSubmit } from '@katanaview/market/wire'
+import { simAdapter } from '../dev/sim-source.ts'
+import { createManualClock } from '../dev/manual-clock.ts'
+import { createScope } from '../sources.ts'
+import { createTrading, type Trading } from './ops.ts'
+import { SIM1, T0 } from './test-support.ts'
+
+// 引擎的下单意图进网关（#1490）：不经 WebSocket，直接对着交易模块的 engineOrders 口；回放账户在内存库里，真的网关、真的台账。
+
+let trading: Trading | undefined
+afterEach(() => {
+  trading?.close()
+  trading = undefined
+})
+
+const CALL = { role: 'ui' as const, signal: new AbortController().signal }
+
+async function setup() {
+  const clock = createManualClock(T0)
+  const scope = createScope([simAdapter()], clock, (s) =>
+    createTrading({ scope: s, path: ':memory:', replayVenues: ['sim'], testing: true }),
+  )
+  trading = scope.trading!
+  await trading.ready
+  scope.replays.set({
+    session: 1,
+    rev: 1,
+    step: 1000,
+    speed: 1,
+    playing: false,
+    wall: T0 + 86_400_000,
+    time: T0 - 55_000,
+  })
+  const opened = (await trading.host.request(
+    'account.replay.open',
+    { cid: 'open', input: { name: 'SIM-A', currency: 'USDT', instrument: SIM1, initialCash: '100000' } },
+    CALL,
+  )) as { ok: boolean; id: string }
+  expect(opened.ok).toBe(true)
+  const instance = (patch: Partial<EngineOrderInstance> = {}): EngineOrderInstance => ({
+    id: 'trend-btc',
+    account: 'SIM-A',
+    state: 'running',
+    limits: { maxPosition: '1', maxOrderNotional: '1000000' },
+    ...patch,
+  })
+  const submit = (patch: Partial<EngineOrderSubmit> = {}): EngineOrderSubmit => ({
+    v: 2,
+    type: 'order.submit',
+    instance_id: 'trend-btc',
+    client_order_id: `c-${Math.random().toString(36).slice(2)}`,
+    instrument: SIM1,
+    side: 'buy',
+    order_type: 'limit',
+    price: '100',
+    qty: '0.5',
+    reduce_only: false,
+    ...patch,
+  })
+  const reject = (reply: EngineOrderReply) => {
+    expect(reply.type).toBe('order.reject')
+    return reply as Extract<EngineOrderReply, { type: 'order.reject' }>
+  }
+  return { orders: trading.engineOrders, instance, submit, reject }
+}
+
+describe('引擎下单进网关', () => {
+  it('合规的单收下，回 ack 带委托号', async () => {
+    const { orders, instance, submit } = await setup()
+    const reply = orders.handle(submit(), instance())
+    expect(reply, JSON.stringify(reply)).toMatchObject({ type: 'order.ack' })
+  })
+
+  it('市价单拿不到最新价时算不出名义价值：拒，不放行', async () => {
+    const { orders, instance, submit, reject } = await setup()
+    const reply = reject(orders.handle(submit({ order_type: 'market', price: undefined }), instance()))
+    expect(reply.check).toBe('max_order_notional')
+  })
+
+  it('服务不认得这个实例：拒，check 是 instance', async () => {
+    const { orders, submit, reject } = await setup()
+    expect(reject(orders.handle(submit(), null)).check).toBe('instance')
+  })
+
+  it('超过实例的最大仓位：拒，check 是 max_position，理由里有限额', async () => {
+    const { orders, instance, submit, reject } = await setup()
+    const reply = reject(orders.handle(submit({ qty: '2' }), instance()))
+    expect(reply.check).toBe('max_position')
+    expect(reply.reason).toContain('最大仓位')
+  })
+
+  it('超过单笔名义上限：拒，check 是 max_order_notional', async () => {
+    const { orders, instance, submit, reject } = await setup()
+    const reply = reject(orders.handle(submit(), instance({ limits: { maxPosition: '10', maxOrderNotional: '1' } })))
+    expect(reply.check).toBe('max_order_notional')
+  })
+
+  it('风控暂停的实例只许减仓：开仓被拒，check 是 instance_state', async () => {
+    const { orders, instance, submit, reject } = await setup()
+    expect(reject(orders.handle(submit(), instance({ state: 'risk_paused' }))).check).toBe('instance_state')
+  })
+
+  it('交易锁上时开仓被拒，check 是 lock', async () => {
+    const { orders, instance, submit, reject } = await setup()
+    await trading!.host.request('lock.set', { cid: 'lock', locked: true }, CALL)
+    expect(reject(orders.handle(submit(), instance())).check).toBe('lock')
+  })
+
+  it('同一个 client_order_id 重发回同一个委托号，不重复下单', async () => {
+    const { orders, instance, submit } = await setup()
+    const intent = submit()
+    const first = orders.handle(intent, instance())
+    const second = orders.handle(intent, instance())
+    expect(second).toEqual(first)
+  })
+
+  it('账户没有场所（OKX 实盘）：拒，理由指向 #407；gated 也说不经网关', async () => {
+    const { orders, instance, submit, reject } = await setup()
+    const reply = reject(orders.handle(submit(), instance({ account: 'OKX-001' })))
+    expect(reply.check).toBe('venue')
+    expect(reply.reason).toContain('#407')
+    expect(orders.gated('OKX-001')).toBe(false)
+    expect(orders.gated('SIM-A')).toBe(true)
+  })
+})

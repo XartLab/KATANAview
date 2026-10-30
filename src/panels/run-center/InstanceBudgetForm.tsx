@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
-import { BUDGET_FIELDS, isLooseningBudget, type EngineBudgetState, type InstanceBudget } from '@katanaview/market/wire'
+import {
+  BUDGET_FIELDS,
+  isLooseningBudget,
+  type EngineBudgetState,
+  type EngineGuardMode,
+  type InstanceBudget,
+} from '@katanaview/market/wire'
 import { useState } from 'react'
 import type { EngineStore } from '../../connections/engine'
 import { Button } from '../../ui/Button'
@@ -9,6 +15,7 @@ import { TextInput } from '../../ui/TextInput'
 import {
   budgetDraftOf,
   budgetFieldName,
+  guardHint,
   minutesUntil,
   parseBudgetDraft,
   type BudgetDraft,
@@ -23,11 +30,14 @@ export function InstanceBudgetForm({
   state,
   now,
   store,
+  guard,
 }: {
   row: InstanceRow
   state: EngineBudgetState | undefined
   now: number
   store: EngineStore
+  /** 这个实例的账户怎么守额度（view.accountGuards）。 */
+  guard: EngineGuardMode | undefined
 }) {
   const { t } = useLingui()
   const id = row.instance.id
@@ -106,7 +116,7 @@ export function InstanceBudgetForm({
           )
         })}
       </div>
-      <p className="kc-run-note-inline">{t`事后守：碰线时暂停，不在下单前拦`}</p>
+      <p className="kc-run-note-inline">{guardHint(guard)}</p>
       {pending && (
         <div className="kc-run-pending" role="status">
           <span>

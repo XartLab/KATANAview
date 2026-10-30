@@ -995,6 +995,10 @@ msgctxt "提示音事件"
 msgid "下单"
 msgstr "下单"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "下单前拦：超额的单进不了网关"
+msgstr "下单前拦：超额的单进不了网关"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
 msgstr "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
@@ -1182,8 +1186,7 @@ msgstr "买入"
 msgid "事件"
 msgstr "事件"
 
-#: src/panels/run-center/InstanceBudgetForm.tsx
-#: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/run-center-model.ts
 msgid "事后守：碰线时暂停，不在下单前拦"
 msgstr "事后守：碰线时暂停，不在下单前拦"
 
@@ -1215,6 +1218,10 @@ msgstr "交易时段"
 #: src/panels/journal/TripsPage.tsx
 msgid "交易表"
 msgstr "交易表"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "交易锁"
+msgstr "交易锁"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "交易锁锁着"
@@ -1432,6 +1439,10 @@ msgstr "保存绘图模板…"
 msgid "保存额度"
 msgstr "保存额度"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "保证金"
+msgstr "保证金"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "保证金模式与杠杆（改杠杆在下一版）"
 msgstr "保证金模式与杠杆（改杠杆在下一版）"
@@ -1602,6 +1613,10 @@ msgstr "关闭面板"
 msgid "关闭面板前确认"
 msgstr "关闭面板前确认"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "其他"
+msgstr "其他"
+
 #: src/ui/LoadingView.tsx
 msgid "内容"
 msgstr "内容"
@@ -1680,6 +1695,11 @@ msgstr "最新价"
 #: src/shell/QuickSearch.tsx
 msgid "最近"
 msgstr "最近"
+
+#. placeholder {0}: rejects.length
+#: src/panels/run-center/RejectedOrders.tsx
+msgid "最近 {0} 条"
+msgstr "最近 {0} 条"
 
 #: src/panels/tape/tape-summary.ts
 msgid "最近 {count} 笔，最新的在前：{list}"
@@ -2018,6 +2038,7 @@ msgid "历史缓存上限"
 msgstr "历史缓存上限"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因"
 msgstr "原因"
@@ -2170,6 +2191,10 @@ msgstr "另存为筛选方案"
 #: src/panels/run-center/run-center-model.ts
 msgid "只停开仓"
 msgstr "只停开仓"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "只减仓"
+msgstr "只减仓"
 
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
@@ -2584,6 +2609,10 @@ msgstr "在途委托"
 msgid "地址"
 msgstr "地址"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "场所"
+msgstr "场所"
+
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "坐标"
 msgstr "坐标"
@@ -2834,6 +2863,8 @@ msgid "定义要是一个对象"
 msgstr "定义要是一个对象"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RejectedOrders.tsx
+#: src/panels/run-center/run-center-model.ts
 msgid "实例"
 msgstr "实例"
 
@@ -2852,6 +2883,10 @@ msgstr "实例 {id} 停下来，之后不能从这里恢复。"
 #: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 恢复运行。"
 msgstr "实例 {id} 恢复运行。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "实例状态"
+msgstr "实例状态"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
@@ -3253,6 +3288,10 @@ msgstr "带宽算法"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽设置"
 msgstr "带宽设置"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "帧格式"
+msgstr "帧格式"
 
 #: src/panels/help/HelpBody.tsx
 msgid "帮助文档"
@@ -3678,6 +3717,10 @@ msgstr "拒单"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "拖动"
 msgstr "拖动"
+
+#: src/panels/run-center/RejectedOrders.tsx
+msgid "拦在"
+msgstr "拦在"
 
 #: src/analysis/RawDataView.tsx
 msgid "拿得到的时刻"
@@ -4271,6 +4314,7 @@ msgid "时长"
 msgstr "时长"
 
 #: src/analysis/economic-calendar.ts
+#: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "时间"
 msgstr "时间"
@@ -6068,6 +6112,10 @@ msgstr "表格行列"
 msgid "表现"
 msgstr "表现"
 
+#: src/panels/run-center/RejectedOrders.tsx
+msgid "被拒的下单"
+msgstr "被拒的下单"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
@@ -6305,6 +6353,10 @@ msgstr "账户通道一次只接一个连接"
 #: src/connections/connection-state.ts
 msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
 msgstr "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "账户限制"
+msgstr "账户限制"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "货币"

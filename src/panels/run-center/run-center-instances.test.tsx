@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineBudgetState, EngineInstance, EngineSnapshot, ParamsSchema } from '@katanaview/market/wire'
+import type {
+  EngineBudgetState,
+  EngineInstance,
+  EngineSnapshot,
+  EngineView,
+  ParamsSchema,
+} from '@katanaview/market/wire'
 import { I18nProvider } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { renderToString } from 'react-dom/server'
@@ -75,9 +81,13 @@ const snapshot = (instances: EngineInstance[], exec = 'sandbox'): EngineSnapshot
   interventions: null,
 })
 
-const store = (snap: EngineSnapshot, budgets: Record<string, EngineBudgetState> = {}): EngineStore => ({
+const store = (
+  snap: EngineSnapshot,
+  budgets: Record<string, EngineBudgetState> = {},
+  extra: Partial<EngineView> = {},
+): EngineStore => ({
   get: () => ({
-    view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: snap, receivedAt: Date.now(), budgets },
+    view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: snap, receivedAt: Date.now(), budgets, ...extra },
     stop: { status: 'idle' },
   }),
   subscribe: () => () => {},
@@ -91,11 +101,16 @@ const store = (snap: EngineSnapshot, budgets: Record<string, EngineBudgetState> 
 
 const host = (locked: boolean) => ({ execution: { store: createStore({ locked }) } }) as unknown as PanelHost
 
-const render = (snap: EngineSnapshot, locked = false, budgets: Record<string, EngineBudgetState> = {}) =>
+const render = (
+  snap: EngineSnapshot,
+  locked = false,
+  budgets: Record<string, EngineBudgetState> = {},
+  extra: Partial<EngineView> = {},
+) =>
   renderToString(
     <I18nProvider i18n={i18n}>
       <PanelHostContext.Provider value={host(locked)}>
-        <RunCenterBody ctx={{} as PanelContext} store={store(snap, budgets)} />
+        <RunCenterBody ctx={{} as PanelContext} store={store(snap, budgets, extra)} />
       </PanelHostContext.Provider>
     </I18nProvider>,
   )
@@ -249,6 +264,25 @@ describe('实例的额度（#1479）', () => {
     expect(html).toContain('当前回撤 12')
     expect(html).toContain('未设额度')
     expect(html.match(/事后守：碰线时暂停，不在下单前拦/g)).toHaveLength(2)
+  })
+
+  it('账户经网关的写「下单前拦」，账户专用的写「事后守」；被拒的引擎单列出拦在哪一道和原因', () => {
+    const html = render(
+      snapshot([instance({})]),
+      false,
+      {},
+      {
+        accountGuards: { 'OKX-001': 'before' },
+        orderRejects: [
+          { at: 1, instance: 'trend-btc', clientOrderId: 'c-1', check: 'max_position', reason: '超过实例的最大仓位 1' },
+        ],
+      },
+    )
+    expect(html).toContain('下单前拦：超额的单进不了网关')
+    expect(html).not.toContain('事后守')
+    expect(html).toContain('被拒的下单')
+    expect(html).toContain('超过实例的最大仓位 1')
+    expect(render(snapshot([instance({})]))).not.toContain('被拒的下单')
   })
 
   it('服务记了风控暂停的实例：状态显示「风控暂停」，只给恢复和停止', () => {
