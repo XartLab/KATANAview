@@ -4,14 +4,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { datasetName } from './dataset-names'
 
-const builtIn = Object.values(wire).filter(
-  (value): value is { id: string; name: string } =>
-    typeof value === 'object' &&
-    value !== null &&
-    'id' in value &&
-    'name' in value &&
-    String(value.id).startsWith('cn.'),
-)
+type Named = { id: string; name: string }
+const isDataset = (value: unknown): value is Named =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as Named).id === 'string' &&
+  (value as Named).id.startsWith('cn.')
+const builtIn = (Object.values(wire) as unknown[]).filter(isDataset)
 
 describe('内置 A 股数据集的界面名（#1453）', () => {
   beforeAll(() => activateLocale('zh-CN'))
