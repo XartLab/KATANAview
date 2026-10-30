@@ -2,8 +2,14 @@
 // 运行中心（#409）的纯逻辑：把引擎桥的一帧快照拆成界面要的几张表。不碰 React。
 
 import { t } from '@lingui/core/macro'
+import type { LedState } from '../../ui/Led'
 import type {
   EngineCatalogEntry,
+  EngineInstance,
+  EngineInstanceCommand,
+  EngineInstanceState,
+  ParamProperty,
+  ParamsSchema,
   EngineFill,
   EngineIntervention,
   EngineOrder,
@@ -218,5 +224,169 @@ export function interventionSourceName(source: string): string {
       return t`命令行`
     default:
       return source
+  }
+}
+
+// ---- 实例（#1478，ADR 0042）：一行一个实例，按钮只给当下合法的，参数表单照 params_schema 生成 ----
+
+/** 实例的状态名：运行、暂停、只停开仓、风控暂停、已停、出错（英文照 Freqtrade、ATAS：Running、Paused、Entries stopped、Risk paused、Stopped、Error）。 */
+export function instanceStateName(state: EngineInstanceState): string {
+  switch (state) {
+    case 'running':
+      return t`运行`
+    case 'paused':
+      return t`暂停`
+    case 'entries_stopped':
+      return t`只停开仓`
+    case 'risk_paused':
+      return t`风控暂停`
+    case 'stopped':
+      return t`已停`
+    case 'error':
+      return t`出错`
+  }
+}
+
+export const instanceLed = (state: EngineInstanceState): LedState =>
+  state === 'running'
+    ? 'ok'
+    : state === 'paused' || state === 'entries_stopped'
+      ? 'warn'
+      : state === 'stopped'
+        ? 'off'
+        : 'danger'
+
+/**
+ * 每个状态下能发哪些指令（docs/architecture/trading/engines.md 桥 v2 的迁移表，界面只给合法的；
+ * 引擎自己也会拒非法迁移）。风控暂停只由服务切进去，指令切不进，但能从它恢复或停止。
+ */
+const LEGAL: Record<EngineInstanceCommand, readonly EngineInstanceState[]> = {
+  pause: ['running', 'entries_stopped'],
+  stop_entries: ['running'],
+  resume: ['paused', 'entries_stopped', 'risk_paused'],
+  stop: ['running', 'paused', 'entries_stopped', 'risk_paused', 'error'],
+}
+const ORDER: readonly EngineInstanceCommand[] = ['pause', 'stop_entries', 'resume', 'stop']
+
+export const instanceActions = (state: EngineInstanceState): EngineInstanceCommand[] =>
+  ORDER.filter((command) => LEGAL[command].includes(state))
+
+export function instanceActionName(command: EngineInstanceCommand): string {
+  switch (command) {
+    case 'pause':
+      return t`暂停`
+    case 'stop_entries':
+      return t`只停开仓`
+    case 'resume':
+      return t`恢复`
+    case 'stop':
+      return t`停止`
+  }
+}
+
+export type InstanceRow = {
+  instance: EngineInstance
+  /** 策略库条目的名字和版本；库里找不到（版本对不上）就用编号。 */
+  name: string
+  version: string
+  /** 这个实例那一版条目的参数 schema；找不到是 null（表单写明没有）。 */
+  schema: ParamsSchema | null
+}
+
+export function instanceRows(snapshot: EngineSnapshot): InstanceRow[] {
+  return snapshot.instances.map((instance) => {
+    const entry = snapshot.catalog.find(
+      (item) => item.id === instance.catalogId && item.version === instance.catalogVersion,
+    )
+    return {
+      instance,
+      name: entry?.name ?? instance.catalogId,
+      version: instance.catalogVersion,
+      schema: entry?.paramsSchema ?? null,
+    }
+  })
+}
+
+/** 引擎的执行端是实盘（真钱）；回放、模拟撮合、交易所模拟盘都不是。 */
+export const isLiveExec = (exec: string): boolean => exec === 'okx-live'
+
+/** 表单里一个属性的草稿：数字、字符串用文本（原样给人改），勾选用布尔。 */
+export type ParamDraft = string | boolean
+
+export function initialDraft(schema: ParamsSchema, params: Record<string, unknown>): Record<string, ParamDraft> {
+  const draft: Record<string, ParamDraft> = {}
+  for (const [key, property] of Object.entries(schema.properties)) {
+    const value = params[key] ?? property.default
+    draft[key] = property.type === 'boolean' ? value === true : value === undefined ? '' : paramText(value)
+  }
+  return draft
+}
+
+/** 把一个草稿换成要发的值；换不成（空、不是数字）返回错误文字。 */
+export function draftValue(
+  property: ParamProperty,
+  draft: ParamDraft,
+): { ok: true; value: number | string | boolean } | { ok: false; message: string } {
+  if (property.type === 'boolean') return { ok: true, value: draft === true }
+  const text = typeof draft === 'string' ? draft.trim() : ''
+  if (property.type === 'string') return { ok: true, value: typeof draft === 'string' ? draft : '' }
+  if (text === '' || !Number.isFinite(Number(text))) return { ok: false, message: t`要填一个数` }
+  return { ok: true, value: Number(text) }
+}
+
+/** 草稿里跟现在的参数不一样的那几项（没改的不发）。 */
+export function changedParams(
+  schema: ParamsSchema,
+  params: Record<string, unknown>,
+  draft: Record<string, ParamDraft>,
+): { values: Record<string, number | string | boolean>; errors: Record<string, string> } {
+  const values: Record<string, number | string | boolean> = {}
+  const errors: Record<string, string> = {}
+  for (const [key, property] of Object.entries(schema.properties)) {
+    const current = initialDraft(schema, params)[key]
+    if (draft[key] === current) continue
+    const parsed = draftValue(property, draft[key] ?? '')
+    if (parsed.ok) values[key] = parsed.value
+    else errors[key] = parsed.message
+  }
+  return { values, errors }
+}
+
+/** 服务的拒绝原因（英文，`键: 说明; 键: 说明`）拆回每个字段一条，翻成界面的话；认不得的原样写。 */
+export function paramErrors(message: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const part of message.split('; ')) {
+    const at = part.indexOf(': ')
+    if (at <= 0) continue
+    out[part.slice(0, at)] = paramErrorText(part.slice(at + 2))
+  }
+  return out
+}
+
+function paramErrorText(text: string): string {
+  const least = /^must be >= (.+)$/.exec(text)
+  if (least) return t`不能小于 ${least[1]}`
+  const most = /^must be <= (.+)$/.exec(text)
+  if (most) return t`不能大于 ${most[1]}`
+  if (text === 'must be an integer') return t`要是整数`
+  if (text === 'must be a finite number') return t`要是数`
+  if (text === 'must be a string') return t`要是文字`
+  if (text === 'must be a boolean') return t`要勾选或不勾`
+  if (text === 'unknown parameter') return t`这个策略没有这项参数`
+  if (text.startsWith('must be one of')) return t`不在可选项里`
+  return text
+}
+
+/** 指令对话框里的一句话：这个指令会让实例怎样。 */
+export function instanceCommandHint(command: EngineInstanceCommand, id: string): string {
+  switch (command) {
+    case 'pause':
+      return t`实例 ${id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。`
+    case 'stop_entries':
+      return t`实例 ${id} 不再开新仓，已有的持仓按策略的规则走完。`
+    case 'resume':
+      return t`实例 ${id} 恢复运行。`
+    case 'stop':
+      return t`实例 ${id} 停下来，之后不能从这里恢复。`
   }
 }

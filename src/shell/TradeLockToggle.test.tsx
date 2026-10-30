@@ -63,6 +63,8 @@ describe('顶栏的交易锁', () => {
       subscribe: () => () => {},
       stop: async () => ({ ok: true }),
       retry: () => {},
+      instance: async () => ({ ok: true }),
+      setParams: async () => ({ ok: true }),
     })
     const render = (stop: EngineState['stop']) =>
       renderToStaticMarkup(<TradeLockToggle controller={controller} engine={engine(stop)} />)

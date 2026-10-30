@@ -74,6 +74,11 @@ msgid "{0} 个品种送进了「{name}」"
 msgstr "{0} 个品种送进了「{name}」"
 
 #. placeholder {0}: rows.length
+#: src/panels/run-center/InstancesView.tsx
+msgid "{0} 个实例"
+msgstr "{0} 个实例"
+
+#. placeholder {0}: rows.length
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "{0} 个策略"
 msgstr "{0} 个策略"
@@ -92,6 +97,17 @@ msgstr "{0} 位小数"
 #: src/panels/kit/screens.ts
 msgid "{0} 副本"
 msgstr "{0} 副本"
+
+#. placeholder {0}: instance.id
+#. placeholder {1}: instance.account
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
+msgstr "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
+
+#. placeholder {0}: instance.id
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "{0} 的参数"
+msgstr "{0} 的参数"
 
 #. placeholder {0}: title(line, i)
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
@@ -251,6 +267,10 @@ msgstr "{id} 的来源"
 msgid "{label} · 价格"
 msgstr "{label} · 价格"
 
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "{label}：{from} → {to}"
+msgstr "{label}：{from} → {to}"
+
 #: src/panels/order-ticket/StepField.tsx
 msgid "{label}减一格"
 msgstr "{label}减一格"
@@ -276,9 +296,15 @@ msgid "{n} 板"
 msgstr "{n} 板"
 
 #. placeholder {0}: envName(env)
+#. placeholder {0}: instance.id
 #: src/connections/connection.ts
+#: src/panels/run-center/InstancesView.tsx
 msgid "{name} {0}"
 msgstr "{name} {0}"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "{name} {id} 没成功：{message}"
+msgstr "{name} {id} 没成功：{message}"
 
 #: src/connections/connection.ts
 msgid "{name} 公开行情"
@@ -326,6 +352,10 @@ msgstr "{name}：涨跌幅 {0}%"
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "{name}：起"
 msgstr "{name}：起"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "{name}实例"
+msgstr "{name}实例"
 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "{percent} 偏宽"
@@ -970,6 +1000,10 @@ msgstr "不刷新"
 msgid "不可用"
 msgstr "不可用"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "不在可选项里"
+msgstr "不在可选项里"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "不延长"
@@ -991,6 +1025,16 @@ msgstr "不生效的也画，颜色淡、不能拖"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "不能下单"
 msgstr "不能下单"
+
+#. placeholder {0}: most[1]
+#: src/panels/run-center/run-center-model.ts
+msgid "不能大于 {0}"
+msgstr "不能大于 {0}"
+
+#. placeholder {0}: least[1]
+#: src/panels/run-center/run-center-model.ts
+msgid "不能小于 {0}"
+msgstr "不能小于 {0}"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "不要 token"
@@ -1103,6 +1147,10 @@ msgstr "交易时段"
 #: src/panels/journal/TripsPage.tsx
 msgid "交易表"
 msgstr "交易表"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "交易锁锁着"
+msgstr "交易锁锁着"
 
 #: src/analysis/economic-calendar.ts
 msgid "仅高"
@@ -1273,6 +1321,7 @@ msgstr "使用上偏差"
 msgid "使用下偏差"
 msgstr "使用下偏差"
 
+#: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "例：核对持仓"
 msgstr "例：核对持仓"
@@ -1288,6 +1337,10 @@ msgstr "便签内容"
 #: src/shell/CustomSourceEditor.tsx
 msgid "保存"
 msgstr "保存"
+
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "保存参数"
+msgstr "保存参数"
 
 #: src/panels/chart/MyScripts.tsx
 #: src/shell/MyStuff.tsx
@@ -1556,6 +1609,10 @@ msgstr "最高价"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "写进引擎的干预日志；不填也能停，引擎记「未填」。"
 msgstr "写进引擎的干预日志；不填也能停，引擎记「未填」。"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "写进引擎的干预日志；不填也能发。"
+msgstr "写进引擎的干预日志；不填也能发。"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
@@ -1839,10 +1896,12 @@ msgstr "占用"
 msgid "历史缓存上限"
 msgstr "历史缓存上限"
 
+#: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因"
 msgstr "原因"
 
+#: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因（可不填）"
 msgstr "原因（可不填）"
@@ -1856,8 +1915,14 @@ msgid "原数"
 msgstr "原数"
 
 #: src/analysis/RawDataView.tsx
+#: src/panels/run-center/InstancesView.tsx
 msgid "参数"
 msgstr "参数"
+
+#. placeholder {0}: instance.id
+#: src/panels/run-center/InstancesView.tsx
+msgid "参数 {0}"
+msgstr "参数 {0}"
 
 #: src/analysis/script/definition.ts
 msgid "参数 {index} 的 default 要在 min 与 max 之间"
@@ -1904,6 +1969,10 @@ msgstr "参数 {index} 的 type 只能是 {0}"
 msgid "参数（加到图上后在图层设置里调）："
 msgstr "参数（加到图上后在图层设置里调）："
 
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "参数已保存"
+msgstr "参数已保存"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "叉子线样式"
 msgstr "叉子线样式"
@@ -1941,6 +2010,8 @@ msgstr "取数失败，服务没有说原因"
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/kit/SymbolNoteDialog.tsx
 #: src/panels/order-ticket/ConfirmOrder.tsx
+#: src/panels/run-center/InstanceParamsForm.tsx
+#: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/ConditionDialog.tsx
 #: src/panels/screener/ScreenNameDialog.tsx
@@ -1971,6 +2042,10 @@ msgstr "另存为…"
 #: src/panels/screener/ScreenNameDialog.tsx
 msgid "另存为筛选方案"
 msgstr "另存为筛选方案"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "只停开仓"
+msgstr "只停开仓"
 
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
@@ -2164,6 +2239,7 @@ msgid "命令行"
 msgstr "命令行"
 
 #: src/panels/journal/TripReviewPage.tsx
+#: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/screener-model.ts
 #: src/panels/watchlist/HotListTable.tsx
@@ -2584,15 +2660,40 @@ msgstr "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
 msgid "定义要是一个对象"
 msgstr "定义要是一个对象"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "实例"
+msgstr "实例"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "实例 {id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。"
+msgstr "实例 {id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "实例 {id} 不再开新仓，已有的持仓按策略的规则走完。"
+msgstr "实例 {id} 不再开新仓，已有的持仓按策略的规则走完。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "实例 {id} 停下来，之后不能从这里恢复。"
+msgstr "实例 {id} 停下来，之后不能从这里恢复。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "实例 {id} 恢复运行。"
+msgstr "实例 {id} 恢复运行。"
+
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "实时盘口未连接"
 msgstr "实时盘口未连接"
 
 #: src/connections/connection.ts
+#: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "实盘"
 msgstr "实盘"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "实盘，真钱"
+msgstr "实盘，真钱"
 
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
@@ -2606,6 +2707,10 @@ msgstr "宽度"
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "宽度（占框的 %）"
 msgstr "宽度（占框的 %）"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "对实例 {id} 发出{name}"
+msgstr "对实例 {id} 发出{name}"
 
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "对象树"
@@ -2737,6 +2842,10 @@ msgstr "已保存"
 #: src/shell/CustomSourceEditor.tsx
 msgid "已保存一份（不再显示），填了就换掉"
 msgstr "已保存一份（不再显示），填了就换掉"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "已停"
+msgstr "已停"
 
 #: src/connections/engine.ts
 #: src/panels/run-center/run-center-model.ts
@@ -3094,6 +3203,10 @@ msgstr "引擎节点停了"
 msgid "引擎节点停了并已退出，下面是最后一帧"
 msgstr "引擎节点停了并已退出，下面是最后一帧"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "引擎里没有实例"
+msgstr "引擎里没有实例"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎里没有计划"
 msgstr "引擎里没有计划"
@@ -3141,6 +3254,10 @@ msgstr "总量"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "总额"
 msgstr "总额"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "恢复"
+msgstr "恢复"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "恢复默认"
@@ -3516,6 +3633,7 @@ msgstr "撤回放宽申请"
 msgid "撤销"
 msgstr "撤销"
 
+#: src/panels/run-center/InstancesView.tsx
 #: src/shell/MyStuff.tsx
 msgid "操作"
 msgstr "操作"
@@ -3565,6 +3683,10 @@ msgstr "改名：{0}"
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "改名与参数"
 msgstr "改名与参数"
+
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "改实盘参数"
+msgstr "改实盘参数"
 
 #. placeholder {0}: editing.name
 #: src/shell/CustomSourceEditor.tsx
@@ -3929,6 +4051,14 @@ msgstr "显示"
 msgid "普通"
 msgstr "普通"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "暂停"
+msgstr "暂停"
+
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "暂停后才能改"
+msgstr "暂停后才能改"
+
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "更多"
 msgstr "更多"
@@ -4248,6 +4378,10 @@ msgstr "模型调用"
 msgid "模式"
 msgstr "模式"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "模拟"
+msgstr "模拟"
+
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
 msgstr "模拟撮合（实时行情）"
@@ -4395,6 +4529,10 @@ msgstr "止盈跳数"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "止盈金额"
 msgstr "止盈金额"
+
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "正在保存…"
+msgstr "正在保存…"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "正在停"
@@ -4837,9 +4975,14 @@ msgid "物品"
 msgstr "物品"
 
 #: src/panels/journal/TripReviewPage.tsx
+#: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "状态"
 msgstr "状态"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "状态：{stateText}"
+msgstr "状态：{stateText}"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "现价 {now}"
@@ -4947,6 +5090,14 @@ msgstr "确认"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "确认{0} {code}"
 msgstr "确认{0} {code}"
+
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "确认修改"
+msgstr "确认修改"
+
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "确认修改实盘实例的参数"
+msgstr "确认修改实盘实例的参数"
 
 #: src/panels/chart/MyScripts.tsx
 #: src/shell/CustomSourcesPane.tsx
@@ -5077,6 +5228,10 @@ msgstr "等信号"
 #: src/connections/engine.ts
 msgid "等引擎"
 msgstr "等引擎"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "策略"
+msgstr "策略"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "策略库"
@@ -5510,6 +5665,26 @@ msgstr "表现"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "要勾选或不勾"
+msgstr "要勾选或不勾"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "要填一个数"
+msgstr "要填一个数"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "要是数"
+msgstr "要是数"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "要是整数"
+msgstr "要是整数"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "要是文字"
+msgstr "要是文字"
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
@@ -5685,9 +5860,14 @@ msgid "读过外部内容：{names}"
 msgstr "读过外部内容：{names}"
 
 #: src/panels/journal/TripReviewPage.tsx
+#: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "账户"
 msgstr "账户"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "账户 {account}（{mode}）：恢复后策略会按规则重新下单。"
+msgstr "账户 {account}（{mode}）：恢复后策略会按规则重新下单。"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "账户规模"
@@ -5915,6 +6095,10 @@ msgstr "边框的线"
 msgid "边框颜色"
 msgstr "边框颜色"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "运行"
+msgstr "运行"
+
 #: src/connections/engine.ts
 #: src/panels/run-center/run-center-model.ts
 msgid "运行中"
@@ -6034,6 +6218,10 @@ msgstr "这个品种的代码、交易所、最小变动价位、交易时段与
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "这个实例对应的策略库条目没有参数说明，改不了参数。"
+msgstr "这个实例对应的策略库条目没有参数说明，改不了参数。"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
@@ -6059,6 +6247,10 @@ msgstr "这个浏览器不支持系统通知"
 #: src/shell/gate-model.ts
 msgid "这个浏览器还没登记"
 msgstr "这个浏览器还没登记"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "这个策略没有这项参数"
+msgstr "这个策略没有这项参数"
 
 #: src/analysis/economic-calendar.ts
 msgid "这个范围里没有符合条件的事件"
@@ -6396,6 +6588,10 @@ msgstr "预设方案"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "颜色"
 msgstr "颜色"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "风控暂停"
+msgstr "风控暂停"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "风险"

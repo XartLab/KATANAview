@@ -257,3 +257,64 @@
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
 }
+
+/* 实例列表与参数表单（#1478） */
+.kc-run-instances td {
+  vertical-align: top;
+}
+.kc-run-instance-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kc-run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kc-run-params-row > td {
+  padding: 8px 0 12px;
+  background: var(--panel-100);
+}
+.kc-run-params {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px;
+}
+.kc-run-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px 16px;
+}
+.kc-run-field label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-run-range {
+  margin-left: 6px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+  font-style: normal;
+}
+.kc-run-field-error {
+  margin: 2px 0 0;
+  color: var(--signal-red);
+  font-size: var(--text-caption-size);
+}
+.kc-run-params-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kc-run-note-inline {
+  margin: 0;
+  color: var(--ink-300);
+}
+.kc-run-note-inline.is-warn {
+  color: var(--signal-amber);
+}
+.kc-run-warn {
+  color: var(--signal-amber);
+}

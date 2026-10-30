@@ -105,6 +105,8 @@ const fixed = (state: EngineState): EngineStore => ({
   subscribe: () => () => {},
   stop: async () => ({ ok: true }),
   retry: () => {},
+  instance: async () => ({ ok: true }),
+  setParams: async () => ({ ok: true }),
 })
 
 const render = (state: EngineState) =>

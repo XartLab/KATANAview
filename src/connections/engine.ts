@@ -4,10 +4,13 @@
 
 import { t } from '@lingui/core/macro'
 import {
+  ENGINE_INSTANCE_OPS,
   engineFresh,
   request,
   stopReason,
   WireError,
+  type EngineInstanceCommand,
+  type EngineSetParamsResult,
   type EngineStopResult,
   type EngineView,
   type Link,
@@ -40,6 +43,13 @@ export type EngineStore = {
   stop(reason?: string): Promise<EngineStopResult>
   /** 重试：关掉再重开对服务的订阅，立刻拿一份服务眼下的引擎视图（服务自己按退避重连引擎桥，这里不替它连）。 */
   retry(): void
+  /**
+   * 实例的暂停、只停开仓、恢复、停止（#1478，ADR 0042）。结果不记进 stop 的状态（那条只管整台停止和交易锁的牌子）：调用方自己读返回值。
+   * reason 同 stop：去空白，空的不带。
+   */
+  instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
+  /** 改参数。服务先查「在暂停」与参数 schema，不过就不转发，回 `error`（not_paused / invalid_params）和说明。 */
+  setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
 }
 
 /**
@@ -56,6 +66,24 @@ const asStopResult = (body: unknown): EngineStopResult => {
   const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
   return { ok: false, message }
 }
+
+const INSTANCE_OP = Object.fromEntries(
+  Object.entries(ENGINE_INSTANCE_OPS).map(([op, command]) => [command, op]),
+) as Record<EngineInstanceCommand, keyof typeof ENGINE_INSTANCE_OPS>
+
+const asSetParamsResult = (body: unknown): EngineSetParamsResult => {
+  const value = body as { ok?: unknown; message?: unknown; error?: unknown } | null
+  if (value && value.ok === true) return { ok: true }
+  const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
+  if (value && (value.error === 'not_paused' || value.error === 'invalid_params'))
+    return { ok: false, error: value.error, message }
+  return { ok: false, message }
+}
+
+const failure = (error: unknown) => ({
+  ok: false as const,
+  message: error instanceof WireError ? error.message : String(error),
+})
 
 export function createEngineStore(link: Link, now: () => number = Date.now): EngineStore {
   let state: EngineState = INITIAL
@@ -125,6 +153,23 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       old?.close()
       link.wake?.()
       open()
+    },
+    async instance(command, id, reason) {
+      const trimmed = stopReason(reason)
+      try {
+        const [body] = await request(link, INSTANCE_OP[command], trimmed ? { id, reason: trimmed } : { id })
+        return asStopResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async setParams(id, params) {
+      try {
+        const [body] = await request(link, 'engine.instance.setParams', { id, params })
+        return asSetParamsResult(body)
+      } catch (error) {
+        return failure(error)
+      }
     },
     async stop(reason) {
       publish({ ...state, stop: { status: 'pending', at: now() } })

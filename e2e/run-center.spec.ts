@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { spawn, type ChildProcess } from 'node:child_process'
-import { rm } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
@@ -20,12 +20,15 @@ const HANDOFF = join(tmpdir(), `katana-e2e-engine-${PORT}`, 'service.json')
 
 let fake: FakeEngine | null = null
 let service: ChildProcess | null = null
+let dataDir: string | null = null
 
 async function startAll(running = true): Promise<{ fake: FakeEngine; handoff: Handoff }> {
   const engine = await startFakeEngine()
   fake = engine
   // 引擎没在运行：端口刚开过、随即关上，服务连过去得到 ECONNREFUSED（跟真的没起引擎一样）。
   if (!running) await engine.close()
+  // 交易模块要数据目录（交易锁在服务里）：实例的「恢复」在锁着时灰掉，要能锁。
+  dataDir = await mkdtemp(join(tmpdir(), 'katana-e2e-engine-data-'))
   const spawned = spawn(
     process.execPath,
     ['--no-warnings', '--experimental-strip-types', 'packages/service/src/standalone.ts'],
@@ -35,6 +38,7 @@ async function startAll(running = true): Promise<{ fake: FakeEngine; handoff: Ha
         KATANA_SERVICE_HANDOFF: HANDOFF,
         KATANA_SERVICE_ORIGINS: PAGE_ORIGIN,
         KATANA_ENGINE_URL: engine.url,
+        KATANA_DATA_DIR: dataDir,
         KATANA_BINANCE: 'off',
         KATANA_ASHARE: 'off',
       },
@@ -62,6 +66,8 @@ test.afterEach(async () => {
   await fake?.close()
   fake = null
   await rm(HANDOFF, { force: true })
+  if (dataDir) await rm(dataDir, { recursive: true, force: true })
+  dataDir = null
 })
 
 /** 测试台里挂运行中心，经这个服务（运行的 token）连：引擎在服务外面，不按车道分。 */
@@ -145,5 +151,105 @@ test('引擎没在运行：写「引擎没在运行」和怎么启动、给「�
   // 重试：再向服务要一次，仍是这个状态，没有报错。
   await page.getByRole('button', { name: '重试' }).click()
   await expect(page.getByRole('heading', { name: '引擎没在运行' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+// ---- 实例（#1478） ----
+
+const row = (page: Page, id: string) => page.locator(`tr[data-instance="${id}"]`)
+/** 这一行当下能点的按钮（名字是「动作 实例号」的前一半）。 */
+const enabledButtons = async (page: Page, id: string) => {
+  const buttons = row(page, id).getByRole('button')
+  const names: string[] = []
+  for (const button of await buttons.all())
+    if (await button.isEnabled()) names.push(((await button.getAttribute('aria-label')) ?? '').replace(` ${id}`, ''))
+  return names
+}
+const stateOf = (page: Page, id: string) => row(page, id).locator('td').nth(3)
+
+async function send(page: Page, id: string, action: string, reason?: string) {
+  await row(page, id)
+    .getByRole('button', { name: `${action} ${id}` })
+    .click()
+  const dialog = page.getByRole('dialog', { name: `${action}实例` })
+  await expect(dialog).toBeVisible()
+  if (reason !== undefined) await dialog.getByRole('textbox', { name: '原因' }).fill(reason)
+  await dialog.getByRole('button', { name: action, exact: true }).click()
+  await expect(dialog).toBeHidden()
+}
+
+test('实例：暂停 → 改参数（越界看到错误、改对）→ 恢复（要确认）→ 只停开仓 → 停止；交易锁锁着时恢复是灰的', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const { fake, handoff } = await startAll()
+  fake.push(bridgeFrame())
+  await open(page, handoff)
+
+  // 列表：每个实例一行，状态用中文，按钮只给当下合法的
+  await expect(row(page, 'trend-btc')).toContainText('Donchian breakout trend')
+  await expect(row(page, 'trend-btc')).toContainText('OKX-001')
+  await expect(row(page, 'trend-btc')).toContainText('模拟')
+  await expect(stateOf(page, 'trend-btc')).toHaveText('运行')
+  expect(await enabledButtons(page, 'trend-btc')).toEqual(['暂停', '只停开仓', '停止', '参数'])
+  await expect(stateOf(page, 'trend-eth')).toHaveText('暂停')
+  expect(await enabledButtons(page, 'trend-eth')).toEqual(['恢复', '停止', '参数'])
+
+  // 暂停：弹原因框（可不填），发出去，状态变暂停
+  await send(page, 'trend-btc', '暂停', ' 核对持仓 ')
+  await expect(stateOf(page, 'trend-btc')).toHaveText('暂停')
+  expect(fake.commands.at(-1)).toEqual({ type: 'instance.pause', id: 'trend-btc', reason: '核对持仓' })
+  expect(await enabledButtons(page, 'trend-btc')).toEqual(['恢复', '停止', '参数'])
+
+  // 参数：在行内展开，暂停时能改。越界：服务拒收，错误写在字段下面，引擎没收到
+  await row(page, 'trend-btc').getByRole('button', { name: '参数 trend-btc' }).click()
+  const form = page.getByRole('form', { name: 'trend-btc 的参数' })
+  await expect(form).toBeVisible()
+  const period = form.getByRole('textbox', { name: '入场周期' })
+  await expect(period).toBeEnabled()
+  await expect(period).toHaveValue('20')
+  await period.fill('999')
+  await form.getByRole('button', { name: '保存参数' }).click()
+  await expect(form.getByRole('alert')).toHaveText('不能大于 200')
+  expect(fake.commands.some((command) => (command as { type: string }).type === 'instance.set_params')).toBe(false)
+  // 改对：保存，引擎收到，表单显示引擎发回的新值
+  await period.fill('30')
+  await expect(form.getByRole('alert')).toHaveCount(0)
+  await form.getByRole('button', { name: '保存参数' }).click()
+  await expect(form.getByRole('status')).toHaveText('参数已保存')
+  expect(fake.commands.at(-1)).toEqual({ type: 'instance.set_params', id: 'trend-btc', params: { entry_period: 30 } })
+  expect(fake.instances[0]!.params).toMatchObject({ entry_period: 30 })
+
+  // 交易锁锁着：恢复灰着，悬停写「交易锁锁着」；停止这类减风险的照样可点
+  await page.evaluate(() => window.panelHarness.execution.setLocked(true))
+  await expect(row(page, 'trend-btc').getByRole('button', { name: '恢复 trend-btc' })).toBeDisabled()
+  await expect(row(page, 'trend-btc').locator('span[title="交易锁锁着"]')).toBeVisible()
+  expect(await enabledButtons(page, 'trend-btc')).toEqual(['停止', '参数'])
+  await page.evaluate(() => window.panelHarness.execution.setLocked(false))
+  await expect(row(page, 'trend-btc').getByRole('button', { name: '恢复 trend-btc' })).toBeEnabled()
+
+  // 恢复：要确认，框里写明账户和是否实盘
+  await row(page, 'trend-btc').getByRole('button', { name: '恢复 trend-btc' }).click()
+  const confirm = page.getByRole('dialog', { name: '恢复实例' })
+  await expect(confirm).toContainText('OKX-001')
+  await expect(confirm).toContainText('模拟')
+  await confirm.getByRole('button', { name: '恢复', exact: true }).click()
+  await expect(stateOf(page, 'trend-btc')).toHaveText('运行')
+  expect(fake.commands.at(-1)).toEqual({ type: 'instance.resume', id: 'trend-btc' })
+  // 运行中表单只读
+  await expect(period).toBeDisabled()
+  await expect(form).toContainText('暂停后才能改')
+
+  // 只停开仓
+  await send(page, 'trend-btc', '只停开仓')
+  await expect(stateOf(page, 'trend-btc')).toHaveText('只停开仓')
+  expect(await enabledButtons(page, 'trend-btc')).toEqual(['暂停', '恢复', '停止', '参数'])
+
+  // 停止：之后只剩「参数」
+  await send(page, 'trend-btc', '停止', '收工')
+  await expect(stateOf(page, 'trend-btc')).toHaveText('已停')
+  expect(fake.commands.at(-1)).toEqual({ type: 'instance.stop', id: 'trend-btc', reason: '收工' })
+  expect(await enabledButtons(page, 'trend-btc')).toEqual(['参数'])
   expect(errors).toEqual([])
 })

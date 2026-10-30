@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Instances in the Run center.** Each strategy instance the engine runs is now a row with its strategy and version, account (marked live or simulated), symbols and state (Running, Paused, Entries stopped, Risk paused, Stopped, Error). Pause, stop entries and stop take an optional reason; Resume asks for confirmation and is greyed while the trade lock is on. The Parameters button opens a form built from the strategy''s parameter schema, editable only while the instance is paused, with server errors shown under the field.'
+time: 2026-10-31T03:59:10.921887135+08:00
