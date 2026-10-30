@@ -64,10 +64,10 @@ async function start() {
     raw.push(String(data))
     return (originalSend as (...args: unknown[]) => void)(data, ...rest)
   }) as typeof ws.send
-  const http = (method: string, body?: unknown, token = TOKEN) =>
+  const call = (method: string, body?: unknown, token = TOKEN, path = '/connections/demo-main') =>
     send({
       port,
-      path: '/connections/demo-main',
+      path,
       method,
       headers: {
         ...goodHeaders(port, ORIGIN, token),
@@ -75,6 +75,12 @@ async function start() {
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
+  // 扮界面：存好密钥（PUT）就点「连接」；存密钥本身不开账户通道（#1484）。
+  const http = async (method: string, body?: unknown, token = TOKEN) => {
+    const reply = await call(method, body, token)
+    if (method === 'PUT' && reply.status === 200) await call('POST', undefined, token, '/connections/demo-main/connect')
+    return reply
+  }
   return { port, ws, core, raw, logged, http, fake, live }
 }
 

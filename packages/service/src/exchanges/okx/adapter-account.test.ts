@@ -28,6 +28,8 @@ async function start(vault = createMemoryVault()) {
     account: { baseUrl: fake.url, wsUrl: fake.wsUrl },
     vault,
   })
+  // 扮界面：保险箱里已有的 demo-main 点了「连接」（存密钥不等于连接，#1484）。
+  live.account?.connect('demo-main')
   const scope = live.hub.scope(MAIN_PRINCIPAL)!
   const info = () => scope.sources.list().find((item) => item.id === 'okx')!
   return { fake, live, scope, info, source: scope.resolve('okx', scope.clock)! }
@@ -68,6 +70,7 @@ describe('账户状态 → 能力键', () => {
     const seen: boolean[] = []
     const stop = scope.sources.subscribe(() => seen.push(hasCapability(info(), 'account')))
     await live.account!.configure('demo-main', { provider: 'okx', env: 'demo', credentials: FAKE_CREDENTIALS })
+    live.account!.connect('demo-main')
     await until(() => hasCapability(info(), 'account'), '账户连上')
     expect(info().capabilities.trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
     expect(seen).toContain(true)

@@ -335,7 +335,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 **这一版没有任何下单代码**：`exchanges/okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
 假 OKX 也只认 GET（写请求回 405 并记下，测试断言它从没收到过）。
 
-**三种连接状态**：界面上是三盏各自独立的灯（连接窗里每个连接一行，`ConnectionRow`，状态由 `src/connections/connection-state.ts` 的 `describeConnection` 算），一盏变了不连累另外两盏。账户通道一次只接一个连接（id 排最前的模拟盘连接），其余连接的账户与下单灯写「不可用」和原因。
+**三种连接状态**：界面上是三盏各自独立的灯（连接窗里每个连接一行，`ConnectionRow`，状态由 `src/connections/connection-state.ts` 的 `describeConnection` 算），一盏变了不连累另外两盏。账户通道一次只接一个连接：先点「连接」的模拟盘连接拿到（服务按收到的先后排队，不看 id），其余连上的写「不可用」和被谁占着（`heldBy`），占着的断开或删掉后才轮到下一个。
 
 | 灯 | 来自 | 绿 | 灰 / 黄 / 红 |
 |---|---|---|---|
@@ -355,7 +355,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 - 钥匙串用不了（Linux 上没装或没解锁 libsecret / kwallet，落到 `basic_text` 也算）：保险箱「不可用」，保存密钥回 409、界面写原因，**不退回明文**。
 - 不经外壳单独起的服务（`pnpm dev:service`）没有主密钥：开发入口用内存里的保险箱，服务一停就没了。
 
-**密钥怎么交给服务**：HTTP `/connections`（`credential-admin.ts`，每个连接一个保险箱名 `conn-<id>`：列、查、PUT 存（先向 OKX 验一次，验不过不存）、DELETE、POST `/connections/validate` 只验不存；错误类见该文件头注释），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer），另外只给 `ui` 角色，`agent` 角色一律 403；PUT / DELETE 有 CORS 预检。
+**密钥怎么交给服务**：HTTP `/connections`（`credential-admin.ts`，每个连接一个保险箱名 `conn-<id>`：列、查、PUT 存（先向 OKX 验一次，验不过不存）、DELETE、POST `/connections/validate` 只验不存、POST `/connections/<id>/connect` 与 `/disconnect` 连上与断开账户通道（#1484：断开后不再用这个连接的密钥向交易所发请求，保险箱不动；存密钥本身不开通道；谁连着只记在服务内存里，界面在服务连上时按偏好重新告诉它，`src/workspace/account-channel.ts`）；错误类见该文件头注释），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer），另外只给 `ui` 角色，`agent` 角色一律 403；PUT / DELETE 有 CORS 预检。
 
 | 方法 | 做什么 | 状态码 |
 |---|---|---|

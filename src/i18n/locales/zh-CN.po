@@ -6348,6 +6348,10 @@ msgstr "账户规模"
 msgid "账户通道一次只接一个连接"
 msgstr "账户通道一次只接一个连接"
 
+#: src/connections/connection-state.ts
+msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
+msgstr "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
 msgstr "账户限制"

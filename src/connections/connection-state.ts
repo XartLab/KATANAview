@@ -65,6 +65,8 @@ export type ConnectionContext = {
    * 账户通道一次只接一个连接，其余的 link 是 idle，原因在行里。
    */
   server?: ServerConnection | null
+  /** 占着账户通道的那个连接的名字（server.heldBy 对应的连接）；查不到是 undefined。 */
+  holderName?: string | undefined
 }
 
 /** 实盘账户还没开放（产品稿「待定」第 7 条）：要密钥的实盘连接能验、能存，但不能连。给人看的开放条件。 */
@@ -198,8 +200,18 @@ export function describeConnection(connection: Connection, context: ConnectionCo
   })
   if (server === null) return notMine(t`服务里没有这个连接的密钥：打开设置，重新填一次`)
   if (server?.stored === 'unreadable') return notMine(server.reason ?? t`服务里存的密钥读不出来：打开设置，重新填一次`)
+  // 界面说要连、服务还没收到（点的瞬间、服务刚重启）：照实说在连，不画绿灯也不画不可用。
+  if (server && !server.connected)
+    return {
+      market: channel(market),
+      account: channel({ kind: 'verifying' }),
+      trading: channel({ kind: 'verifying' }),
+    }
   if (server && !server.active) {
-    const reason = server.reason ?? t`账户通道一次只接一个连接`
+    const holder = context.holderName
+    const reason = holder
+      ? t`账户通道现在被「${holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。`
+      : (server.reason ?? t`账户通道一次只接一个连接`)
     return {
       market: channel(market),
       account: channel({ kind: 'unavailable', reason }),

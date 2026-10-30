@@ -150,28 +150,46 @@ describe('连接的状态机', () => {
     const bad = describeConnection(
       on(),
       context({
-        server: { id: 'c1', stored: 'unreadable', active: false, link: 'idle', reason: '读不出来', warnings: [] },
+        server: {
+          id: 'c1',
+          stored: 'unreadable',
+          active: false,
+          connected: false,
+          link: 'idle',
+          reason: '读不出来',
+          warnings: [],
+        },
       }),
     )
     expect(bad.account.detail).toBe('读不出来')
   })
 
-  it('账户通道接在别的连接上：这个连接的账户与下单不借用数据源的能力声明', () => {
+  it('账户通道接在别的连接上：这个连接的账户与下单不借用数据源的能力声明，写明被哪个连接占着', () => {
+    const server = {
+      id: 'c1',
+      stored: 'ok' as const,
+      active: false,
+      connected: true,
+      heldBy: 'c0',
+      link: 'idle',
+      reason: '账户通道接在另一个连接上',
+      warnings: [],
+    }
+    const channels = describeConnection(on(), context({ server, holderName: 'OKX 主账户' }))
+    expect(kinds(channels)).toEqual(['connected', 'unavailable', 'unavailable'])
+    expect(channels.account.led).toBe('off')
+    expect(channels.account.detail).toContain('OKX 主账户')
+    expect(channels.account.detail).toContain('占着')
+  })
+
+  it('界面说要连、服务还没收到：账户与下单是「正在连接」，不画绿灯也不画不可用', () => {
     const channels = describeConnection(
       on(),
       context({
-        server: {
-          id: 'c1',
-          stored: 'ok',
-          active: false,
-          link: 'idle',
-          reason: '账户通道接在另一个连接上',
-          warnings: [],
-        },
+        server: { id: 'c1', stored: 'ok', active: false, connected: false, link: 'idle', warnings: [] },
       }),
     )
-    expect(kinds(channels)).toEqual(['connected', 'unavailable', 'unavailable'])
-    expect(channels.account.led).toBe('off')
+    expect(kinds(channels)).toEqual(['connected', 'verifying', 'verifying'])
   })
 
   it('实盘要密钥的连接灰着，三条通道都写开放条件，连着也一样', () => {
