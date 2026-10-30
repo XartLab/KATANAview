@@ -176,13 +176,7 @@ export function InstancesView({
                             store={store}
                           />
                         ) : (
-                          <InstanceBudgetForm
-                            key={JSON.stringify(budget?.budget ?? null)}
-                            row={row}
-                            state={budget}
-                            now={now}
-                            store={store}
-                          />
+                          <InstanceBudgetForm row={row} state={budget} now={now} store={store} />
                         )}
                       </td>
                     </tr>

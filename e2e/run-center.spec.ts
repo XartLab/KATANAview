@@ -192,15 +192,15 @@ test('实例：暂停 → 改参数（越界看到错误、改对）→ 恢复�
   await expect(row(page, 'trend-btc')).toContainText('OKX-001')
   await expect(row(page, 'trend-btc')).toContainText('模拟')
   await expect(stateOf(page, 'trend-btc')).toHaveText('运行')
-  expect(await enabledButtons(page, 'trend-btc')).toEqual(['暂停', '只停开仓', '停止', '参数'])
+  expect(await enabledButtons(page, 'trend-btc')).toEqual(['暂停', '只停开仓', '停止', '参数', '额度'])
   await expect(stateOf(page, 'trend-eth')).toHaveText('暂停')
-  expect(await enabledButtons(page, 'trend-eth')).toEqual(['恢复', '停止', '参数'])
+  expect(await enabledButtons(page, 'trend-eth')).toEqual(['恢复', '停止', '参数', '额度'])
 
   // 暂停：弹原因框（可不填），发出去，状态变暂停
   await send(page, 'trend-btc', '暂停', ' 核对持仓 ')
   await expect(stateOf(page, 'trend-btc')).toHaveText('暂停')
   expect(fake.commands.at(-1)).toEqual({ type: 'instance.pause', id: 'trend-btc', reason: '核对持仓' })
-  expect(await enabledButtons(page, 'trend-btc')).toEqual(['恢复', '停止', '参数'])
+  expect(await enabledButtons(page, 'trend-btc')).toEqual(['恢复', '停止', '参数', '额度'])
 
   // 参数：在行内展开，暂停时能改。越界：服务拒收，错误写在字段下面，引擎没收到
   await row(page, 'trend-btc').getByRole('button', { name: '参数 trend-btc' }).click()
@@ -225,9 +225,14 @@ test('实例：暂停 → 改参数（越界看到错误、改对）→ 恢复�
   await page.evaluate(() => window.panelHarness.execution.setLocked(true))
   await expect(row(page, 'trend-btc').getByRole('button', { name: '恢复 trend-btc' })).toBeDisabled()
   await expect(row(page, 'trend-btc').locator('span[title="交易锁锁着"]')).toBeVisible()
-  expect(await enabledButtons(page, 'trend-btc')).toEqual(['停止', '参数'])
+  expect(await enabledButtons(page, 'trend-btc')).toEqual(['停止', '参数', '额度'])
+  // 锁的停止只由服务发（0029）：这一次锁引擎收到整台 stop（原因「交易锁」）恰好一次；实例都已暂停，没有多余的 pause
+  await expect
+    .poll(() => fake.commands.filter((c) => (c as { type: string }).type === 'stop'))
+    .toEqual([{ type: 'stop', reason: '交易锁' }])
   await page.evaluate(() => window.panelHarness.execution.setLocked(false))
   await expect(row(page, 'trend-btc').getByRole('button', { name: '恢复 trend-btc' })).toBeEnabled()
+  expect(fake.commands.filter((c) => (c as { type: string }).type === 'stop')).toHaveLength(1)
 
   // 恢复：要确认，框里写明账户和是否实盘
   await row(page, 'trend-btc').getByRole('button', { name: '恢复 trend-btc' }).click()
@@ -244,12 +249,107 @@ test('实例：暂停 → 改参数（越界看到错误、改对）→ 恢复�
   // 只停开仓
   await send(page, 'trend-btc', '只停开仓')
   await expect(stateOf(page, 'trend-btc')).toHaveText('只停开仓')
-  expect(await enabledButtons(page, 'trend-btc')).toEqual(['暂停', '恢复', '停止', '参数'])
+  expect(await enabledButtons(page, 'trend-btc')).toEqual(['暂停', '恢复', '停止', '参数', '额度'])
 
   // 停止：之后只剩「参数」
   await send(page, 'trend-btc', '停止', '收工')
   await expect(stateOf(page, 'trend-btc')).toHaveText('已停')
   expect(fake.commands.at(-1)).toEqual({ type: 'instance.stop', id: 'trend-btc', reason: '收工' })
-  expect(await enabledButtons(page, 'trend-btc')).toEqual(['参数'])
+  expect(await enabledButtons(page, 'trend-btc')).toEqual(['参数', '额度'])
+  expect(errors).toEqual([])
+})
+
+/** trend-btc 名下一笔持仓、浮动盈亏 pnl 的一帧（服务按持仓的 strategy_id 算实例的盈亏）。 */
+const lossFrame = (pnl: string) =>
+  bridgeFrame({
+    positions: [
+      {
+        instrument_id: 'BTC-USDT-SWAP.OKX',
+        strategy_id: 'trend-btc',
+        position_side: 'LONG',
+        quantity: '1',
+        avg_px_open: '67000',
+        realized_pnl: '0',
+        unrealized_pnl: pnl,
+        ts_opened: 1_790_000_000_000,
+      },
+    ],
+  })
+
+test('额度：设额度、收紧立刻生效、放宽确认后进冷却写「X 分钟后生效」；回撤碰线 → 风控暂停，恢复的确认框写回撤；交易锁暂停全部实例', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const { fake, handoff } = await startAll()
+  fake.push(bridgeFrame())
+  await open(page, handoff)
+
+  const btc = row(page, 'trend-btc')
+  await expect(btc).toContainText('未设额度')
+  // 「事后守」的说明一直在额度旁边
+  await expect(btc).toContainText('事后守：碰线时暂停，不在下单前拦')
+
+  await btc.getByRole('button', { name: '额度 trend-btc' }).click()
+  const form = page.getByRole('form', { name: 'trend-btc 的额度' })
+  const fill = async (position: string, notional: string, line: string) => {
+    await form.getByRole('textbox', { name: '最大仓位' }).fill(position)
+    await form.getByRole('textbox', { name: '单笔名义上限' }).fill(notional)
+    await form.getByRole('textbox', { name: '回撤线' }).fill(line)
+    await form.getByRole('button', { name: '保存额度' }).click()
+  }
+  // 第一次设：立刻生效
+  await fill('1', '1000', '100')
+  await expect(form.getByRole('status')).toHaveText('额度已生效')
+  await expect(btc).toContainText('仓位 1 · 单笔 1000 · 回撤线 100')
+  // 收紧：立刻生效，没有确认框
+  await fill('1', '1000', '50')
+  await expect(btc).toContainText('回撤线 50')
+  await expect(page.getByRole('dialog', { name: '放宽额度' })).toHaveCount(0)
+  // 不合格的输入：写在字段下面，不发给服务
+  await fill('0', '1000', '50')
+  await expect(form.getByRole('alert')).toHaveText('要填大于 0 的数')
+  // 放宽：先确认，然后进冷却，旧额度继续管用
+  await fill('1', '1000', '80')
+  const loosen = page.getByRole('dialog', { name: '放宽额度' })
+  await expect(loosen).toContainText('回撤线：50 → 80')
+  await loosen.getByRole('button', { name: '确认放宽' }).click()
+  await expect(form.getByRole('status').first()).toContainText(/放宽已提交：\d+ 分钟后生效/)
+  await expect(btc).toContainText(/放宽待生效：\d+ 分钟后生效/)
+  await expect(btc).toContainText('回撤线 50')
+  await expect(form.getByRole('button', { name: '确认放宽' })).toBeDisabled()
+  // 再收紧：待生效的放宽作废
+  await fill('1', '1000', '40')
+  await expect(btc).not.toContainText('放宽待生效')
+  await expect(btc).toContainText('回撤线 40')
+
+  // 引擎推一笔亏损：先有高点，再回落到线以下 → 服务叫引擎暂停（原因「回撤到线」），行上写风控暂停
+  fake.push(lossFrame('0'))
+  await expect(btc).toContainText('当前回撤 0')
+  fake.push(lossFrame('-45'))
+  await expect(stateOf(page, 'trend-btc')).toHaveText('风控暂停')
+  expect(fake.commands.filter((c) => (c as { type: string }).type === 'instance.pause')).toEqual([
+    { type: 'instance.pause', id: 'trend-btc', reason: '回撤到线' },
+  ])
+  expect(await enabledButtons(page, 'trend-btc')).toEqual(['恢复', '停止', '参数', '额度'])
+  // 恢复前的确认框写明当前回撤和线
+  await btc.getByRole('button', { name: '恢复 trend-btc' }).click()
+  const confirm = page.getByRole('dialog', { name: '恢复实例' })
+  await expect(confirm).toContainText('回撤 45')
+  await expect(confirm).toContainText('线 40')
+  await confirm.getByRole('button', { name: '恢复', exact: true }).click()
+  await expect(stateOf(page, 'trend-btc')).toHaveText('运行')
+
+  // 交易锁：每个还在交易的实例被暂停（原因「交易锁」），整台 stop 恰好一次；解锁不恢复
+  await page.evaluate(() => window.panelHarness.execution.setLocked(true))
+  await expect(stateOf(page, 'trend-btc')).toHaveText('暂停')
+  const sent = () => fake.commands as { type: string; id?: string; reason?: string }[]
+  expect(sent().filter((c) => c.type === 'instance.pause' && c.reason === '交易锁')).toEqual([
+    { type: 'instance.pause', id: 'trend-btc', reason: '交易锁' },
+  ])
+  expect(sent().filter((c) => c.type === 'stop')).toEqual([{ type: 'stop', reason: '交易锁' }])
+  await page.evaluate(() => window.panelHarness.execution.setLocked(false))
+  await expect(stateOf(page, 'trend-btc')).toHaveText('暂停')
+  expect(sent().filter((c) => c.type === 'stop')).toHaveLength(1)
   expect(errors).toEqual([])
 })
