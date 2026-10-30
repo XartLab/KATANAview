@@ -36,7 +36,7 @@ import {
 } from '../sources.ts'
 import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/admin.ts'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
-import { createTrading } from '../trading/ops.ts'
+import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
@@ -183,7 +183,10 @@ async function main() {
     ? (scope) => createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues, decorateVenue })
     : undefined
   // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
-  const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''))
+  const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), {
+    dataDir,
+    relax: RELAX_RULES,
+  })
   const lanes = adminToken
     ? createLanes({
         adapters,

@@ -4,10 +4,15 @@
 
 import { t } from '@lingui/core/macro'
 import {
+  ENGINE_INSTANCE_OPS,
   engineFresh,
   request,
   stopReason,
   WireError,
+  type EngineInstanceCommand,
+  type EngineBudgetResult,
+  type EngineSetParamsResult,
+  type InstanceBudget,
   type EngineStopResult,
   type EngineView,
   type Link,
@@ -40,13 +45,18 @@ export type EngineStore = {
   stop(reason?: string): Promise<EngineStopResult>
   /** 重试：关掉再重开对服务的订阅，立刻拿一份服务眼下的引擎视图（服务自己按退避重连引擎桥，这里不替它连）。 */
   retry(): void
+  /**
+   * 实例的暂停、只停开仓、恢复、停止（#1478，ADR 0042）。结果不记进 stop 的状态（那条只管整台停止和交易锁的牌子）：调用方自己读返回值。
+   * reason 同 stop：去空白，空的不带。
+   */
+  instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
+  /** 改参数。服务先查「在暂停」与参数 schema，不过就不转发，回 `error`（not_paused / invalid_params）和说明。 */
+  setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
+  /** 改实例的额度（#1479）：收紧立刻生效，放宽进冷却（结果里带可确认和作废的时刻）。额度由服务存和校验。 */
+  setBudget(id: string, budget: InstanceBudget): Promise<EngineBudgetResult>
+  /** 确认冷却到了的放宽（0021 的第二次确认）；服务查冷却与作废。 */
+  confirmBudget(id: string): Promise<EngineBudgetResult>
 }
-
-/**
- * 全局交易锁带停的引擎时发的停止原因（#708 定的字面值）。它进的是引擎的干预日志（k-atana #220），不是界面文案：不随界面语言变。
- */
-// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文，各语言的界面发的都是这一个
-export const TRADE_LOCK_STOP_REASON = '交易锁'
 
 const INITIAL: EngineState = { view: null, stop: { status: 'idle' } }
 
@@ -56,6 +66,42 @@ const asStopResult = (body: unknown): EngineStopResult => {
   const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
   return { ok: false, message }
 }
+
+const INSTANCE_OP = Object.fromEntries(
+  Object.entries(ENGINE_INSTANCE_OPS).map(([op, command]) => [command, op]),
+) as Record<EngineInstanceCommand, keyof typeof ENGINE_INSTANCE_OPS>
+
+const asSetParamsResult = (body: unknown): EngineSetParamsResult => {
+  const value = body as { ok?: unknown; message?: unknown; error?: unknown } | null
+  if (value && value.ok === true) return { ok: true }
+  const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
+  if (value && (value.error === 'not_paused' || value.error === 'invalid_params'))
+    return { ok: false, error: value.error, message }
+  return { ok: false, message }
+}
+
+const asBudgetResult = (body: unknown): EngineBudgetResult => {
+  const value = body as {
+    ok?: unknown
+    message?: unknown
+    effect?: unknown
+    confirmableAt?: unknown
+    expiresAt?: unknown
+  }
+  if (value && value.ok === true) {
+    const timed =
+      typeof value.confirmableAt === 'number' && typeof value.expiresAt === 'number'
+        ? { confirmableAt: value.confirmableAt, expiresAt: value.expiresAt }
+        : {}
+    return { ok: true, effect: value.effect === 'pending' ? 'pending' : 'applied', ...timed }
+  }
+  return { ok: false, message: value && typeof value.message === 'string' ? value.message : t`服务没有说原因` }
+}
+
+const failure = (error: unknown) => ({
+  ok: false as const,
+  message: error instanceof WireError ? error.message : String(error),
+})
 
 export function createEngineStore(link: Link, now: () => number = Date.now): EngineStore {
   let state: EngineState = INITIAL
@@ -125,6 +171,39 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       old?.close()
       link.wake?.()
       open()
+    },
+    async instance(command, id, reason) {
+      const trimmed = stopReason(reason)
+      try {
+        const [body] = await request(link, INSTANCE_OP[command], trimmed ? { id, reason: trimmed } : { id })
+        return asStopResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async setParams(id, params) {
+      try {
+        const [body] = await request(link, 'engine.instance.setParams', { id, params })
+        return asSetParamsResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async setBudget(id, budget) {
+      try {
+        const [body] = await request(link, 'engine.instance.setBudget', { id, budget })
+        return asBudgetResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async confirmBudget(id) {
+      try {
+        const [body] = await request(link, 'engine.instance.confirmBudget', { id })
+        return asBudgetResult(body)
+      } catch (error) {
+        return failure(error)
+      }
     },
     async stop(reason) {
       publish({ ...state, stop: { status: 'pending', at: now() } })
