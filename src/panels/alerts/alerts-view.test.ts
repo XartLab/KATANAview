@@ -70,7 +70,7 @@ describe('告警面板的写法', () => {
   })
 })
 
-describe('Smart Tape 提醒 进告警列表', () => {
+describe('Smart Tape 提醒进告警列表', () => {
   const widget = (
     id: string,
     kind: PanelInstance['kind'],

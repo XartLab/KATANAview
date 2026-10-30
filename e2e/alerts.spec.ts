@@ -249,7 +249,7 @@ test('alerts-tape-empty', async ({ page }) => {
   await openPanel(page, { kind: 'alerts', symbol: null })
   await page.getByRole('button', { name: 'Smart Tape 提醒 0' }).click()
   await expect(page.getByText('还没有 Smart Tape 提醒')).toBeVisible()
-  await expect(page.getByText('Smart Tape 提醒 在它的磁带面板开着时才看', { exact: false })).toBeVisible()
+  await expect(page.getByText('Smart Tape 提醒在它的磁带面板开着时才看', { exact: false })).toBeVisible()
 })
 
 test('alerts-empty', async ({ page }) => {

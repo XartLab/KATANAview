@@ -311,7 +311,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       </p>
       <p className="kc-alerts-note">
         {page === 'tape'
-          ? 'Smart Tape 提醒 在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。'
+          ? 'Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。'
           : '只在页面开着时判断；关了页面不触发。'}
         {ctx.instance.group === null && '没联动：给告警面板和图表选同一个联动组，点一行就在那张图上打开。'}
       </p>
