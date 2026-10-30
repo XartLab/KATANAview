@@ -6,6 +6,9 @@ import {
   engineSnapshotSchema,
   ENGINE_STALE_MS,
   ENGINE_STOP_REASON_MAX,
+  checkSetParams,
+  ENGINE_INSTANCE_OPS,
+  ENGINE_OPS,
   type EngineHost,
   type EngineView,
 } from './engine.ts'
@@ -15,6 +18,11 @@ import { manualClock, START } from './test-support.ts'
 import type { Role } from './trading.ts'
 
 // 引擎这一族 op（#409）：只给 ui、没配引擎回 unavailable、watch 推现状、stop 带回执；以及桥的帧怎么校验。
+
+const PARAMS_SCHEMA = {
+  type: 'object',
+  properties: { risk: { type: 'string' }, entry_period: { type: 'integer', minimum: 2, maximum: 200 } },
+}
 
 const VIEW: EngineView = { link: 'connecting', url: 'ws://127.0.0.1:47710', snapshot: null, receivedAt: null }
 
@@ -37,11 +45,16 @@ function setup(role: Role, engine?: EngineHost) {
   return { frames, open }
 }
 
+const noInstance: Pick<EngineHost, 'instance' | 'setParams'> = {
+  instance: async () => ({ ok: true }),
+  setParams: async () => ({ ok: true }),
+}
+
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('engine.watch / engine.stop', () => {
   it('agent 角色调不了（停引擎、看引擎账户都只给界面）', () => {
-    const { frames, open } = setup('agent', { watch: () => () => {}, stop: async () => ({ ok: true }) })
+    const { frames, open } = setup('agent', { watch: () => () => {}, stop: async () => ({ ok: true }), ...noInstance })
     open('a', 'engine.watch')
     open('b', 'engine.stop')
     expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(['forbidden', 'forbidden'])
@@ -57,6 +70,7 @@ describe('engine.watch / engine.stop', () => {
     let push: (view: EngineView) => void = () => {}
     let stops = 0
     const { frames, open } = setup('ui', {
+      ...noInstance,
       watch(on) {
         push = on
         on(VIEW)
@@ -84,6 +98,7 @@ describe('engine.watch / engine.stop', () => {
   it('stop 把人填的原因去掉首尾空白交给引擎；空的、只有空白的当没填', async () => {
     const reasons: (string | undefined)[] = []
     const { frames, open } = setup('ui', {
+      ...noInstance,
       watch: () => () => {},
       stop: async (reason) => {
         reasons.push(reason)
@@ -105,7 +120,7 @@ describe('engine.watch / engine.stop', () => {
 
 describe('桥的帧', () => {
   it('版本不对的帧不收', () => {
-    expect(engineSnapshotSchema.safeParse({ v: 2, type: 'snapshot' }).success).toBe(false)
+    expect(engineSnapshotSchema.safeParse({ v: 1, type: 'snapshot' }).success).toBe(false)
   })
 
   it('等信号的策略（没有计划、空仓）也收', () => {
@@ -122,7 +137,7 @@ describe('桥的帧', () => {
       errors: [],
     }
     const frame = {
-      v: 1,
+      v: 2,
       type: 'snapshot',
       engine: { node: 'katana-engine', exec: 'okx-demo', venue: 'OKX', state: 'running', ts: START },
       account: { account_id: null, balances: [] },
@@ -130,6 +145,7 @@ describe('桥的帧', () => {
       orders: [],
       fills: [],
       positions: [],
+      instances: [],
     }
     const parsed = engineSnapshotSchema.parse(frame)
     expect(parsed.strategies[0]).toMatchObject({ planId: null, side: 'flat' })
@@ -140,7 +156,7 @@ describe('桥的帧', () => {
 
   it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {
     const frame = {
-      v: 1,
+      v: 2,
       type: 'snapshot',
       engine: { node: 'katana-engine', exec: 'okx-demo', venue: 'OKX', state: 'stopped', ts: START },
       account: { account_id: null, balances: [] },
@@ -148,6 +164,7 @@ describe('桥的帧', () => {
       orders: [],
       fills: [],
       positions: [],
+      instances: [],
     }
     expect(engineSnapshotSchema.parse(frame).engine.halted).toBeNull()
     const halted = { ...frame, engine: { ...frame.engine, halted: '面板发来停止 (2026-10-22T23:00:00+00:00)' } }
@@ -156,13 +173,14 @@ describe('桥的帧', () => {
 
   it('策略库（k-atana #197）：收整个库，运行中的策略带编号和版本；老引擎不带这两样也收', () => {
     const base = {
-      v: 1,
+      v: 2,
       type: 'snapshot',
       engine: { node: 'katana-engine', exec: 'sandbox', venue: 'OKX', state: 'running', ts: START },
       account: { account_id: null, balances: [] },
       orders: [],
       fills: [],
       positions: [],
+      instances: [],
     }
     const strategy = {
       strategy_id: 'Trend-trend_donchian',
@@ -187,6 +205,7 @@ describe('桥的帧', () => {
       summary: '收盘突破前 N 根通道入场',
       sources: ['Way of the Turtle'],
       params: { risk: '30', entry_period: 20 },
+      params_schema: PARAMS_SCHEMA,
       path: 'backend/app/execution/strategies/trend_donchian',
     }
     const parsed = engineSnapshotSchema.parse({
@@ -205,6 +224,7 @@ describe('桥的帧', () => {
         summary: '收盘突破前 N 根通道入场',
         sources: ['Way of the Turtle'],
         params: { risk: '30', entry_period: 20 },
+        paramsSchema: PARAMS_SCHEMA,
         path: 'backend/app/execution/strategies/trend_donchian',
       },
     ])
@@ -215,7 +235,7 @@ describe('桥的帧', () => {
 
   it('人工干预记录（#708）：带了换成驼峰、ISO 时间换成毫秒；不带是 null（引擎未提供），读不出的时间是 null', () => {
     const base = {
-      v: 1,
+      v: 2,
       type: 'snapshot',
       engine: { node: 'katana-engine', exec: 'okx-demo', venue: 'OKX', state: 'running', ts: START },
       account: { account_id: null, balances: [] },
@@ -223,6 +243,7 @@ describe('桥的帧', () => {
       orders: [],
       fills: [],
       positions: [],
+      instances: [],
     }
     expect(engineSnapshotSchema.parse(base).interventions).toBeNull()
     expect(engineSnapshotSchema.parse({ ...base, interventions: [] }).interventions).toEqual([])
@@ -257,5 +278,178 @@ describe('桥的帧', () => {
     expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at }, at + ENGINE_STALE_MS)).toBe(true)
     expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at }, at + ENGINE_STALE_MS + 1)).toBe(false)
     expect(engineFresh({ ...VIEW, link: 'connecting', receivedAt: at }, at)).toBe(false)
+  })
+})
+
+// ---- 实例（#1475，ADR 0042） ----
+
+const INSTANCE_FRAME = {
+  v: 2,
+  type: 'snapshot',
+  engine: { node: 'katana-engine', exec: 'sandbox', venue: 'OKX', state: 'running', ts: START },
+  account: { account_id: null, balances: [] },
+  strategies: [],
+  catalog: [
+    {
+      id: 'trend_donchian',
+      name: 'Donchian',
+      version: '1.0.0',
+      status: 'research',
+      markets: ['crypto'],
+      summary: 's',
+      sources: [],
+      params: { risk: '30' },
+      params_schema: PARAMS_SCHEMA,
+      path: 'p',
+    },
+  ],
+  instances: [
+    {
+      id: 'i-1',
+      catalog_id: 'trend_donchian',
+      catalog_version: '1.0.0',
+      account: 'OKX-001',
+      symbols: ['BTC-USDT-SWAP.OKX'],
+      params: { risk: '30', entry_period: 20 },
+      state: 'paused',
+    },
+  ],
+  orders: [],
+  fills: [],
+  positions: [],
+}
+
+describe('桥 v2 的帧：实例与参数 schema', () => {
+  it('实例换成驼峰；状态只认六个；instances 必带', () => {
+    const parsed = engineSnapshotSchema.parse(INSTANCE_FRAME)
+    expect(parsed.instances).toEqual([
+      {
+        id: 'i-1',
+        catalogId: 'trend_donchian',
+        catalogVersion: '1.0.0',
+        account: 'OKX-001',
+        symbols: ['BTC-USDT-SWAP.OKX'],
+        params: { risk: '30', entry_period: 20 },
+        state: 'paused',
+      },
+    ])
+    for (const state of ['running', 'paused', 'entries_stopped', 'risk_paused', 'stopped', 'error'])
+      expect(
+        engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, instances: [{ ...INSTANCE_FRAME.instances[0], state }] })
+          .success,
+      ).toBe(true)
+    const bad = { ...INSTANCE_FRAME.instances[0], state: 'entries-stopped' }
+    expect(engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, instances: [bad] }).success).toBe(false)
+    expect(engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, instances: undefined }).success).toBe(false)
+  })
+
+  it('策略库条目的 params_schema 不在子集里：整帧不收，错误写明键', () => {
+    const entry = {
+      ...INSTANCE_FRAME.catalog[0],
+      params_schema: { type: 'object', properties: { x: { type: 'string', pattern: 'a' } } },
+    }
+    const result = engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, catalog: [entry] })
+    expect(result.success).toBe(false)
+    expect(JSON.stringify(result.error?.issues)).toContain('properties.x: unsupported key \\"pattern\\"')
+    expect(
+      engineSnapshotSchema.safeParse({ ...INSTANCE_FRAME, catalog: [{ ...entry, params_schema: undefined }] }).success,
+    ).toBe(false)
+  })
+})
+
+describe('实例的 op', () => {
+  it('五个 op 只给 ui；每个都是 request', () => {
+    const ops = Object.keys(ENGINE_INSTANCE_OPS).concat('engine.instance.setParams') as (keyof typeof ENGINE_OPS)[]
+    expect(ops).toHaveLength(5)
+    for (const op of ops) {
+      expect(ENGINE_OPS[op].kind).toBe('request')
+      expect(ENGINE_OPS[op].roles).toEqual(['ui'])
+    }
+    const { frames, open } = setup('agent', { watch: () => () => {}, stop: async () => ({ ok: true }), ...noInstance })
+    for (const [index, op] of ops.entries()) open(`a${index}`, op, { id: 'i-1', params: {} })
+    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(5).fill('forbidden'))
+  })
+
+  it('pause / stopEntries / resume / stop：原因去空白，指令名对得上；参数 .strict()', async () => {
+    const calls: unknown[] = []
+    const { frames, open } = setup('ui', {
+      watch: () => () => {},
+      stop: async () => ({ ok: true }),
+      setParams: async () => ({ ok: true }),
+      instance: async (...args) => {
+        calls.push(args)
+        return { ok: true }
+      },
+    })
+    open('a', 'engine.instance.pause', { id: 'i-1', reason: ' 核对 ' })
+    open('b', 'engine.instance.stopEntries', { id: 'i-1' })
+    open('c', 'engine.instance.resume', { id: 'i-2', reason: '  ' })
+    open('d', 'engine.instance.stop', { id: 'i-3', reason: '收盘' })
+    open('e', 'engine.instance.pause', { id: 'i-1', extra: 1 })
+    open('f', 'engine.instance.pause', {})
+    open('g', 'engine.instance.pause', { id: '' })
+    open('h', 'engine.instance.stop', { id: 'i-1', reason: 'x'.repeat(ENGINE_STOP_REASON_MAX + 1) })
+    await flush()
+    expect(calls).toEqual([
+      ['pause', 'i-1', '核对'],
+      ['stop_entries', 'i-1', undefined],
+      ['resume', 'i-2', undefined],
+      ['stop', 'i-3', '收盘'],
+    ])
+    expect(frames.filter((frame) => frame.type === 'error').map((frame) => frame.type === 'error' && frame.id)).toEqual(
+      ['e', 'f', 'g', 'h'],
+    )
+  })
+
+  it('setParams：带 id 和 params，其余键拒收，结果原样带回', async () => {
+    const calls: unknown[] = []
+    const { frames, open } = setup('ui', {
+      ...noInstance,
+      watch: () => () => {},
+      stop: async () => ({ ok: true }),
+      setParams: async (id, params) => {
+        calls.push([id, params])
+        return { ok: false, error: 'not_paused', message: 'running' }
+      },
+    })
+    open('a', 'engine.instance.setParams', { id: 'i-1', params: { risk: '10' } })
+    open('b', 'engine.instance.setParams', { id: 'i-1' })
+    open('c', 'engine.instance.setParams', { id: 'i-1', params: {}, reason: 'x' })
+    await flush()
+    expect(calls).toEqual([['i-1', { risk: '10' }]])
+    expect(frames.find((frame) => frame.type === 'data')).toMatchObject({
+      body: { ok: false, error: 'not_paused', message: 'running' },
+    })
+    expect(frames.filter((frame) => frame.type === 'error').map((frame) => frame.type === 'error' && frame.id)).toEqual(
+      ['b', 'c'],
+    )
+  })
+})
+
+describe('checkSetParams', () => {
+  const snapshot = (state: string) =>
+    engineSnapshotSchema.parse({
+      ...INSTANCE_FRAME,
+      instances: [{ ...INSTANCE_FRAME.instances[0], state }],
+    })
+
+  it('paused 且参数合法：放行', () => {
+    expect(checkSetParams(snapshot('paused'), 'i-1', { entry_period: 30 })).toBeNull()
+  })
+
+  it('不在 paused、实例不存在、还没有帧：not_paused', () => {
+    for (const state of ['running', 'entries_stopped', 'risk_paused', 'stopped', 'error'])
+      expect(checkSetParams(snapshot(state), 'i-1', {})).toMatchObject({ ok: false, error: 'not_paused' })
+    expect(checkSetParams(snapshot('paused'), 'nope', {})).toMatchObject({ error: 'not_paused' })
+    expect(checkSetParams(null, 'i-1', {})).toMatchObject({ error: 'not_paused' })
+  })
+
+  it('参数不符合 schema：invalid_params，写明哪个键', () => {
+    expect(checkSetParams(snapshot('paused'), 'i-1', { entry_period: 1000 })).toEqual({
+      ok: false,
+      error: 'invalid_params',
+      message: 'entry_period: must be <= 200',
+    })
+    expect(checkSetParams(snapshot('paused'), 'i-1', { leverage: 3 })).toMatchObject({ error: 'invalid_params' })
   })
 })
