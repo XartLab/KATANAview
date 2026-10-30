@@ -767,7 +767,7 @@ export function createTrading(options: TradingOptions): Trading {
           qty: intent.qty,
           ...(intent.price === undefined ? {} : { price: intent.price }),
           ...(intent.stop_price === undefined ? {} : { stopPrice: intent.stop_price }),
-          comment: `engine:${instance.id}`,
+          comment: `引擎 ${instance.id}`,
         }
         outcome = runWrite('engine.order', { cid }, () => gate().place(request, 'engine', call))
       } else {
