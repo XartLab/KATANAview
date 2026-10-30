@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { applyConnectionAction } from '../../src/connections/connection-actions'
 import { newConnection, openSourceIds, withSourceOn, type Connection } from '../../src/connections/connection'
 import { createStore, useSelector } from '@tanstack/react-store'
 import type { ChartApi } from '@katanaview/chart'
@@ -561,6 +562,11 @@ const host: PanelHost = {
           newConnection({ id: id.slice('service:'.length), provider: id.slice('service:'.length) }),
         ),
       })
+  },
+  connectionAction: (action) => {
+    const result = applyConnectionAction(store.state.prefs.connections, action)
+    if (result.ok) setPrefs({ connections: result.connections })
+    return result.ok ? { ok: true } : { ok: false, message: result.message }
   },
   setDisplayZone: (zone) => {
     const next = parseDisplayZone(zone)

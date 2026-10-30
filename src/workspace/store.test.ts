@@ -15,6 +15,7 @@ import {
   WORKSPACE_STORAGE_KEY,
   type StoragePort,
 } from './model'
+import { revealCount } from '../panels/help/help-reveal'
 import { draftFor, takeDraft } from '../panels/kit/ask-agent'
 import { MAX_CUSTOM_INTERVALS } from '../panels/kit/host'
 import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
@@ -164,6 +165,67 @@ describe('控制台状态', () => {
     expect(controller.showPanel('riskManager')).toEqual({ ok: true, id: risk[0].id })
     expect(widgets().filter((widget) => widget.kind === 'riskManager')).toHaveLength(1)
     expect(controller.showPanel('nope')).toEqual({ ok: false, message: '没有这种面板' })
+  })
+
+  it('打开帮助（#1462）：没有帮助面板就加一个，已有就复用；文档与锚点写进它的设置；地址不对、没有这篇文档就失败', () => {
+    const { controller } = setup()
+    const helps = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .filter((widget) => widget.kind === 'help')
+    const first = controller.openHelp('help:getting-started#主菜单')
+    expect(first.ok).toBe(true)
+    expect(helps()).toHaveLength(1)
+    expect(helps()[0].config.settings).toMatchObject({ doc: 'getting-started', anchor: '主菜单' })
+    // 再开另一篇：还是同一个面板，设置换掉；不带锚点就清掉上一次的。
+    expect(controller.openHelp('help:screener')).toEqual({ ok: true, id: helps()[0].id })
+    expect(helps()).toHaveLength(1)
+    expect(helps()[0].config.settings.doc).toBe('screener')
+    expect(helps()[0].config.settings.anchor ?? '').toBe('')
+    // 目录页
+    expect(controller.openHelp('help:').ok).toBe(true)
+    expect(helps()[0].config.settings.doc ?? '').toBe('')
+    expect(controller.openHelp('https://github.com/XartLab/KatanaConsole')).toEqual({
+      ok: false,
+      message: '帮助地址不对：https://github.com/XartLab/KatanaConsole',
+    })
+    expect(controller.openHelp('help:nope')).toEqual({ ok: false, message: '没有这篇帮助文档：nope' })
+    expect(helps()).toHaveLength(1)
+  })
+
+  it('帮助翻页不进撤销历史（#1462）：翻了几篇，撤销没东西可撤，也不留重做；面板里别的改动照常进', () => {
+    const { controller } = setup()
+    const first = controller.openHelp('help:getting-started')
+    if (!first.ok || !first.id) throw new Error('没开成')
+    const id = first.id
+    controller.openHelp('help:screener#筛选')
+    controller.panelAction(id, { type: 'set', key: 'doc', value: 'risk-limits' })
+    expect(controller.panelAction(id, { type: 'undo' })).toEqual({ ok: false, message: '没有可撤销的' })
+    expect(controller.store.state.history[id] ?? { undo: 0, redo: 0 }).toEqual({ undo: 0, redo: 0 })
+    expect(controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)).toContainEqual(
+      expect.objectContaining({
+        id,
+        config: expect.objectContaining({ settings: { doc: 'risk-limits', anchor: '筛选' } }),
+      }),
+    )
+    // 对照：普通设置照常进历史（同一个入口，只有标了不进历史的键被排除）。
+    const logs = controller.addWidget(controller.activeWorkspace().id, 'p1', 'logs')!
+    controller.panelAction(logs, { type: 'set', key: 'autoScroll', value: false })
+    expect(controller.panelAction(logs, { type: 'undo' }).ok).toBe(true)
+  })
+
+  it('打开帮助每次都发一次「重新定位」信号，哪怕地址没变；信号不进存档', () => {
+    const { storage, controller } = setup()
+    const opened = controller.openHelp('help:getting-started#主菜单')
+    if (!opened.ok || !opened.id) throw new Error('没开成')
+    const before = revealCount(opened.id)
+    expect(before).toBeGreaterThan(0)
+    controller.openHelp('help:getting-started#主菜单')
+    expect(revealCount(opened.id)).toBe(before + 1)
+    controller.openHelp('help:getting-started#主菜单')
+    expect(revealCount(opened.id)).toBe(before + 2)
+    expect(JSON.stringify([...storage.data.values()])).not.toMatch(/reveal/i)
   })
 
   it('问 Agent（#786）：没有对话面板就加一个；有文字时新开会话并把文字留给它；没有文字只打开、不动会话', () => {
@@ -757,6 +819,27 @@ describe('控制台状态', () => {
     expect(openSourceIds(createConsoleController(storage).store.state.prefs.connections)).toEqual(['service:sim'])
     controller.setConnection('service:sim', false)
     expect(openSourceIds(controller.store.state.prefs.connections)).toEqual([])
+  })
+
+  it('已保存的自动连接行：之后改别的偏好，不会把它重新算成已连接', () => {
+    const { controller } = setup()
+    controller.connectionAction({
+      type: 'add',
+      connection: {
+        id: 'cabc',
+        name: 'OKX 模拟盘',
+        provider: 'okx',
+        env: 'demo',
+        autoConnect: true,
+        fields: {},
+        on: false,
+        manual: false,
+      },
+    })
+    const before = controller.store.state.prefs.connections.find((c) => c.id === 'cabc')
+    expect(before?.on).toBe(false)
+    controller.setOneTap(true)
+    expect(controller.store.state.prefs.connections.find((c) => c.id === 'cabc')?.on).toBe(false)
   })
 
   // #325：内置的币安公开行情默认开着；用户关掉以后存下来，刷新不会再自己打开。

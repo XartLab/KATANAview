@@ -71,11 +71,11 @@ export function providerName(provider: string): string {
   }
 }
 
-const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : t`实盘`)
+export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : t`实盘`)
 
 /** 新连接的默认名字：提供方 + 环境；免 key 的公开行情写「公开行情」。 */
-export function defaultName(provider: string, env: ConnectionEnv): string {
-  const name = providerName(provider)
+export function defaultName(provider: string, env: ConnectionEnv, label?: string): string {
+  const name = label ?? providerName(provider)
   return needsSecrets(provider) ? t`${name} ${envName(env)}` : t`${name} 公开行情`
 }
 

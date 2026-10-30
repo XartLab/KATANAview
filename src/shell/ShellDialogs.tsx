@@ -57,7 +57,6 @@ export function ShellDialogs({
         onOpenChange={close}
         page={dialog?.type === 'connections' ? dialog.page : undefined}
         connections={connections}
-        onToggle={(id, on) => controller.setConnection(id, on)}
         agent={agent}
         onAgent={(next) => controller.setAgent(next)}
         controller={controller}

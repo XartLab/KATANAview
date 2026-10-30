@@ -3,6 +3,7 @@ import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
 import type { Capability, CapabilityId, SourceInfo } from '@katanaview/market/wire'
 import { needsSecrets, type Connection } from './connection'
+import type { ServerConnection } from './connection-vault'
 import type { LocalServiceState } from './local-service'
 import type { ServiceLinkState } from './service-link'
 import { classifyFailure, type FailureCategory, type SourceFailure } from './source-health'
@@ -59,7 +60,19 @@ export type ConnectionContext = {
   verifying?: boolean
   /** 账户通道现在连着、数据是新的（okx-account 的 live）。 */
   accountLive?: boolean
+  /**
+   * 服务里这个连接的现状（GET /connections 的一行）。undefined 是还没问到；null 是问到了、服务里没有这个连接（没存过密钥）。
+   * 账户通道一次只接一个连接，其余的 link 是 idle，原因在行里。
+   */
+  server?: ServerConnection | null
 }
+
+/** 实盘账户还没开放（产品稿「待定」第 7 条）：要密钥的实盘连接能验、能存，但不能连。给人看的开放条件。 */
+export const isLiveClosed = (connection: Pick<Connection, 'provider' | 'env'>): boolean =>
+  connection.env === 'live' && needsSecrets(connection.provider)
+
+export const liveClosedReason = (): string =>
+  t`实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。`
 
 const channel = (status: ChannelStatus, detail = ''): Channel => {
   switch (status.kind) {
@@ -125,6 +138,7 @@ function missing(capability: Capability): ChannelStatus {
  * - 行情请求失败（context.failure，比如币安 451）只改行情通道：能力声明可用、请求却不行，不能写「已连接」。
  */
 export function describeConnection(connection: Connection, context: ConnectionContext): ConnectionChannels {
+  if (isLiveClosed(connection)) return all({ kind: 'unavailable', reason: liveClosedReason() })
   if (!connection.on) return all(connection.manual ? { kind: 'manual' } : { kind: 'idle' })
   const { service, link, info } = context
   if (context.verifying) return all({ kind: 'verifying' })
@@ -171,6 +185,25 @@ export function describeConnection(connection: Connection, context: ConnectionCo
       market: channel(market),
       account: channel({ kind: 'unavailable', reason: none }),
       trading: channel({ kind: 'unavailable', reason: none }),
+    }
+  }
+
+  // 服务里这个连接的现状：没存过密钥、读不出来、或账户通道接在别的连接上时，账户与下单两条通道照实说，不借用数据源的能力声明
+  // （那是账户通道接着的那个连接的）。
+  const { server } = context
+  const notMine = (reason: string): ConnectionChannels => ({
+    market: channel(market),
+    account: channel({ kind: 'unconfigured', reason }),
+    trading: channel({ kind: 'unconfigured', reason }),
+  })
+  if (server === null) return notMine(t`服务里没有这个连接的密钥：打开设置，重新填一次`)
+  if (server?.stored === 'unreadable') return notMine(server.reason ?? t`服务里存的密钥读不出来：打开设置，重新填一次`)
+  if (server && !server.active) {
+    const reason = server.reason ?? t`账户通道一次只接一个连接`
+    return {
+      market: channel(market),
+      account: channel({ kind: 'unavailable', reason }),
+      trading: channel({ kind: 'unavailable', reason }),
     }
   }
 

@@ -335,7 +335,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 **这一版没有任何下单代码**：`exchanges/okx/account/no-orders.test.ts` 读源码守着（不许出现下单、撤单、改单、改持仓模式、改杠杆的名字与写方法，调 `okx-api` 的方法必须在账户读接口的白名单里），
 假 OKX 也只认 GET（写请求回 405 并记下，测试断言它从没收到过）。
 
-**三种连接状态**：界面上是三盏各自独立的灯（连接窗「交易账户」一块里的「OKX 模拟盘」一节，`OkxAccountConnections`），一盏变了不连累另外两盏。
+**三种连接状态**：界面上是三盏各自独立的灯（连接窗里每个连接一行，`ConnectionRow`，状态由 `src/connections/connection-state.ts` 的 `describeConnection` 算），一盏变了不连累另外两盏。账户通道一次只接一个连接（id 排最前的模拟盘连接），其余连接的账户与下单灯写「不可用」和原因。
 
 | 灯 | 来自 | 绿 | 灰 / 黄 / 红 |
 |---|---|---|---|
@@ -363,11 +363,11 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 | `PUT` | 填 / 换。请求体 JSON `{ apiKey, apiSecret, passphrase }`：先校验格式，再用这组密钥向 OKX 读一次账户配置，通过才加密存盘、开始连接。回现状 | 400 格式不对；409 保险箱不可用；413 请求体超过 4 KiB；415 不是 JSON；422 OKX 拒绝 |
 | `DELETE` | 删掉并断开，账户回到「未配置」，行情不受影响。回现状 | 200 |
 
-任何错误回答里都没有请求体的内容。界面只在点「保存并连接」时发这一次 PUT，成功就清空输入框；界面不存密钥、不回显，也没有读回来的接口。
+任何错误回答里都没有请求体的内容。界面只在点添加 / 设置表单的「保存」时发这一次 PUT（`src/connections/connection-vault.ts`），成功就清空输入框；界面不存密钥、不回显，也没有读回来的接口。
 
 **密钥不外露**：okx-api 的 WebSocket 登录失败时自己会把 `apiKey` 打进日志，所以服务只用我们的日志函数，它先过一道脱敏（`createRedactingLogger`）；REST 出错时 axios 的错误里带请求头，
 所以先整理成 `OkxApiError`（只留 OKX 的错误码与文案）再往外抛。`account-service.test.ts` 经真的 HTTP 与 WebSocket 填一组特别好认的密钥，扫线上所有帧（两个方向）、服务的控制台输出、HTTP 回答；
-`e2e/okx-account.spec.ts` 在浏览器里再扫页面文字、本地存储、帧、控制台、其余请求。
+`e2e/connection-list.spec.ts` 在浏览器里再扫页面文字、本地存储、帧、控制台、其余请求。
 
 **接入流程**（`exchanges/okx/account/manager.ts`）：
 1. 私有 WebSocket 登录，订 `account`、`positions`、`orders` 三个频道（okx-api 管登录、心跳、断线重连与重订）；成交没有单独的频道，从 `orders` 推送里带的成交号与成交字段派生；

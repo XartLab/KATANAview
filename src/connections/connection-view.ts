@@ -81,36 +81,6 @@ export function describeSourceCard(
   return { ...base, tone: 'ok', status: '已连接' }
 }
 
-/** 窗口里「已连接」的数据源数：就是写着「已连接」的那几张卡。存下来的、服务现在没报的数据源 id 不算。 */
-export const connectedCount = (cards: readonly SourceCardView[]): number =>
-  cards.filter((card) => card.tone === 'ok').length
-
-/** 卡片多到一屏放不下才出搜索（一屏大约 8 张，窗口高度 560、两列）。 */
-export const SEARCH_FROM = 8
-
-/** 搜索：名字、交易所、说明、范围里含这几个词（空格分开，都要含，不分大小写）。 */
-export function matchCards(cards: readonly SourceCardView[], query: string): SourceCardView[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  if (words.length === 0) return [...cards]
-  return cards.filter((card) => {
-    const text = [
-      card.name,
-      ...card.venues,
-      ...card.venues.map((id) => venueById(id)?.name ?? id),
-      ...card.facts.map((fact) => fact.value),
-    ]
-      .join(' ')
-      .toLowerCase()
-    return words.every((word) => text.includes(word))
-  })
-}
-
-/** 交易账户一块里实盘账户那段写什么（现在只有 OKX 模拟盘能连，实盘没有；有了种类，用同一种卡片列出来）。 */
-export const ACCOUNTS_UNAVAILABLE = {
-  title: '实盘账户还没开放',
-  body: '现在还不能连接券商或交易所的实盘账户（上面的 OKX 模拟盘只读，不能下单）。想练手，可以用图表上的回放交易：在回放的行情里下单，成交记进交易日志，不动真钱。',
-}
-
 /** Agent 读的说明文件在界面同一个来源的根路径：应用自己提供（public/llms.txt），怎么连、能做什么都写在那里。 */
 export const AGENT_GUIDE_PATH = '/llms.txt'
 

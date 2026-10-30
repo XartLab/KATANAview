@@ -8,6 +8,8 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/watchlist/HotListBody.tsx
+#: src/shell/AccountSummary.tsx
+#: src/shell/ConnectionRow.tsx
 msgid "、"
 msgstr ", "
 
@@ -63,6 +65,11 @@ msgstr "{0} / {1} symbols"
 msgid "{0} / {1} 字"
 msgstr "{0} / {1} characters"
 
+#. placeholder {0}: state.positions.length
+#: src/shell/AccountSummary.tsx
+msgid "{0} 个"
+msgstr "{0}"
+
 #. placeholder {0}: check.definition.inputs.length
 #: src/panels/chart/MyScripts.tsx
 msgid "{0} 个参数"
@@ -104,6 +111,11 @@ msgstr "{0} copy"
 msgid "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
 msgstr "{0} runs on live account {1}; the changed parameters will trade real money from the next bar:"
 
+#. placeholder {0}: open.length
+#: src/shell/AccountSummary.tsx
+msgid "{0} 张"
+msgstr "{0}"
+
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "{0} 的参数"
@@ -125,22 +137,44 @@ msgstr "{0} color"
 msgid "{0} 秒后收起"
 msgstr "Closes after {0} seconds"
 
+#. placeholder {0}: state.fills.length
+#: src/shell/AccountSummary.tsx
+msgid "{0} 笔"
+msgstr "{0}"
+
 #. placeholder {0}: output.title
 #. placeholder {1}: slot + 1
 #: src/analysis/script/study.ts
 msgid "{0} 调色板 {1} 的颜色"
 msgstr "{0} palette color {1}"
 
+#. placeholder {0}: connection.name
+#: src/shell/ConnectionList.tsx
+msgid "{0} 账户"
+msgstr "{0} account"
+
 #. placeholder {0}: rows.length
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "{0} 项"
 msgstr "{0} items"
+
+#. placeholder {0}: channelName(id)
+#. placeholder {1}: channels[id].text
+#: src/shell/ConnectionRow.tsx
+msgid "{0}：{1}"
+msgstr "{0}: {1}"
 
 #. placeholder {0}: failure.name
 #. placeholder {1}: failure.message
 #: src/panels/kit/DirectoryFailures.tsx
 msgid "{0}：品种目录没取到（{1}）"
 msgstr "{0}: symbol list unavailable ({1})"
+
+#. placeholder {0}: state.config.positionModeName
+#. placeholder {1}: state.config.positionMode
+#: src/shell/AccountSummary.tsx
+msgid "{0}（{1}）"
+msgstr "{0} ({1})"
 
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/DatasetSourcesPane.tsx
@@ -424,6 +458,7 @@ msgid "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delt
 msgstr "{when}, open {open}, high {high}, low {low}, close {close}, change {delta}"
 
 #: src/connections/custom-sources.ts
+#: src/shell/ConnectionRow.tsx
 msgid "{where}：{detail}"
 msgstr "{where}: {detail}"
 
@@ -705,6 +740,10 @@ msgstr "A-share snapshot"
 #: src/connections/dataset-names.ts
 msgid "A 股行情快照"
 msgstr "A-share market snapshot"
+
+#: src/shell/ConnectionsDialog.tsx
+msgid "Agent"
+msgstr "Agent"
 
 #: src/ui/AgentMark.tsx
 msgid "Agent · 未核对"
@@ -1008,6 +1047,10 @@ msgstr "Unavailable"
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "Not one of the allowed options"
+
+#: src/shell/ConnectionForm.tsx
+msgid "不填就不更换"
+msgstr "Leave blank to keep the current one"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
@@ -1348,6 +1391,7 @@ msgstr "Add text"
 #: src/panels/chart/TemplateNameDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/screener/screener-menus.ts
+#: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "保存"
 msgstr "Save"
@@ -1530,6 +1574,10 @@ msgstr "Close workspace"
 #: src/shell/GeneralSettingsPage.tsx
 msgid "关闭改过设置、加了指标或画了图的面板前先问一声"
 msgstr "Ask before closing a panel with changed settings, indicators or drawings"
+
+#: src/shell/ConnectionsDialog.tsx
+msgid "关闭连接"
+msgstr "Close Connections"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "关闭面板"
@@ -1736,6 +1784,10 @@ msgstr "Delete"
 msgid "删除 {0}"
 msgstr "Delete {0}"
 
+#: src/shell/ConnectionRow.tsx
+msgid "删除 {name}"
+msgstr "Delete {name}"
+
 #. placeholder {0}: row.name
 #. placeholder {0}: saved.name
 #. placeholder {0}: tag.name
@@ -1750,6 +1802,10 @@ msgstr "Delete: {0}"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
 msgstr "Delete “{0}”"
+
+#: src/shell/ConnectionRow.tsx
+msgid "删除「{name}」？保存的密钥也会一起删掉。"
+msgstr "Delete \"{name}\"? The saved API key is deleted too."
 
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "删除列"
@@ -2047,6 +2103,8 @@ msgstr "Loading failed and the service gave no reason"
 #: src/panels/screener/ConditionDialog.tsx
 #: src/panels/screener/ScreenNameDialog.tsx
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/shell/ConnectionForm.tsx
+#: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
@@ -2081,6 +2139,10 @@ msgstr "Stop entries"
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
 msgstr "A private note only you can see. It follows your account across workspaces. Clear it and save to delete it."
+
+#: src/shell/ConnectionForm.tsx
+msgid "只用 OKX 模拟交易（Demo Trading）的 API，权限选「只读」。密钥由本机服务加密保存在这台电脑上，界面不留存、也不会再显示；实盘密钥会被 OKX 拒绝。"
+msgstr "Use OKX Demo Trading API keys only, with read-only permission. The local service stores the key encrypted on this computer; the app does not keep it and never shows it again. OKX rejects live keys."
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "只画生效的告警"
@@ -2205,6 +2267,11 @@ msgstr "Name must be 1 to 64 characters"
 msgid "名称"
 msgstr "Description"
 
+#: src/shell/ConnectionForm.tsx
+msgctxt "连接名称"
+msgid "名称"
+msgstr "Name"
+
 #: src/panels/chart/adjust-mode.ts
 msgid "后复权时图上的价不是成交价，切回不复权或前复权再下单"
 msgstr "Back-adjusted chart prices aren't traded prices. Switch to no adjustment or forward adjustment to place orders"
@@ -2239,6 +2306,10 @@ msgstr "Extend line left"
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
 msgstr "Includes model generation time: this agent timestamps a message when it starts being written."
+
+#: src/shell/ConnectionForm.tsx
+msgid "启动时自动连接"
+msgstr "Connect automatically on startup"
 
 #: src/panels/kit/sound-events.ts
 msgid "告警"
@@ -2298,6 +2369,10 @@ msgstr "This symbol's data source is not connected. Connect it to see the symbol
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种目录没有取到：{0}"
 msgstr "Could not load the symbol directory: {0}"
+
+#: src/panels/help/HelpBody.tsx
+msgid "回到目录"
+msgstr "Back to contents"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
@@ -2446,6 +2521,10 @@ msgstr "Run in a terminal:"
 msgid "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"
 msgstr "Turn on a connection that provides {SCREENER_DATASET} (Binance) in Connections."
 
+#: src/shell/AccountSummary.tsx
+msgid "在途委托"
+msgstr "Open orders"
+
 #: src/shell/Gate.tsx
 msgid "地址"
 msgstr "Address"
@@ -2520,6 +2599,10 @@ msgstr "Forex cross rates"
 #: src/panels/external-widget/external-widget-model.ts
 msgid "外汇热力图"
 msgstr "Forex heatmap"
+
+#: src/shell/AccountSummary.tsx
+msgid "外部下单"
+msgstr "External orders"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
 msgid "外部小组件：{name}"
@@ -2730,6 +2813,14 @@ msgstr "Live"
 msgid "实盘，真钱"
 msgstr "live, real money"
 
+#: src/shell/ConnectionForm.tsx
+msgid "实盘账户还没开放。"
+msgstr "Live accounts are not open yet."
+
+#: src/connections/connection-state.ts
+msgid "实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。"
+msgstr "Live accounts are not open yet. Once they are, orders will also have to pass the global trading lock and the execution gateway. For now only demo accounts can connect; to practice, use replay trading on the chart."
+
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
 msgid "实线"
@@ -2742,6 +2833,10 @@ msgstr "Width"
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "宽度（占框的 %）"
 msgstr "Width (% of box)"
+
+#: src/shell/ConnectionForm.tsx
+msgid "密钥保险箱用不了，不能保存：{reason}"
+msgstr "The key vault is unavailable, so the key cannot be saved: {reason}"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "对实例 {id} 发出{name}"
@@ -3005,6 +3100,10 @@ msgstr "There is already a mistake type named “{trimmed}”"
 msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
 msgstr "A data source with this id already exists; use Edit in the list to change it"
 
+#: src/connections/connection-actions.ts
+msgid "已经有这个连接了"
+msgstr "This connection already exists"
+
 #: src/connections/connection-state.ts
 msgid "已连接"
 msgstr "Connected"
@@ -3043,6 +3142,7 @@ msgstr "Binance"
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/screener-model.ts
+#: src/shell/AccountSummary.tsx
 msgid "币种"
 msgstr "Currency"
 
@@ -3093,6 +3193,10 @@ msgstr "Bandwidth algorithm"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽设置"
 msgstr "Bandwidth settings"
+
+#: src/panels/help/HelpBody.tsx
+msgid "帮助文档"
+msgstr "Help"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "干预记录"
@@ -3286,6 +3390,10 @@ msgstr "Fast"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "快捷键"
 msgstr "Shortcuts"
+
+#: src/shell/AccountSummary.tsx
+msgid "总权益（美元）"
+msgstr "Total equity (USD)"
 
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "总量"
@@ -3512,12 +3620,17 @@ msgstr "Available at"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/shell/AccountSummary.tsx
 msgid "持仓"
 msgstr "Positions"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "持仓时长"
 msgstr "Holding time"
+
+#: src/shell/AccountSummary.tsx
+msgid "持仓模式"
+msgstr "Position mode"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"
@@ -3619,6 +3732,10 @@ msgstr "Sort"
 #: src/shell/TrialBar.tsx
 msgid "接受"
 msgstr "Accept"
+
+#: src/shell/ConnectionForm.tsx
+msgid "提供方"
+msgstr "Provider"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "提示位置"
@@ -3947,6 +4064,10 @@ msgstr "Text color"
 msgid "文案 id"
 msgstr "Message IDs"
 
+#: src/panels/help/spec.tsx
+msgid "文档"
+msgstr "Document"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "斐波那契档位按对数坐标算"
 msgstr "Fibonacci levels on log scale"
@@ -3954,6 +4075,14 @@ msgstr "Fibonacci levels on log scale"
 #: src/panels/chart/drawing-settings/FontStyleToggles.tsx
 msgid "斜体"
 msgstr "Italic"
+
+#: src/shell/ConnectionRow.tsx
+msgid "断开"
+msgstr "Disconnect"
+
+#: src/shell/ConnectionRow.tsx
+msgid "断开 {name}"
+msgstr "Disconnect {name}"
 
 #: src/connections/connection-state.ts
 msgid "断开，正在重连"
@@ -4027,6 +4156,7 @@ msgid "旗帜"
 msgstr "Flags"
 
 #: src/panels/kit/ask-text.ts
+#: src/shell/AccountSummary.tsx
 msgid "无"
 msgstr "none"
 
@@ -4154,6 +4284,14 @@ msgstr "Service and app versions do not match"
 msgid "服务没有说原因"
 msgstr "The service gave no reason"
 
+#: src/connections/connection-state.ts
+msgid "服务里存的密钥读不出来：打开设置，重新填一次"
+msgstr "The saved key cannot be read: open Settings and enter it again"
+
+#: src/connections/connection-state.ts
+msgid "服务里没有这个连接的密钥：打开设置，重新填一次"
+msgstr "The service has no key for this connection: open Settings and enter it again"
+
 #: src/panels/screener/ScreensTool.tsx
 msgid "未保存的方案"
 msgstr "Unsaved screen"
@@ -4197,6 +4335,7 @@ msgstr "No symbol selected."
 msgid "未配置"
 msgstr "Not configured"
 
+#: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "本机服务不认这个界面（服务重启过？）"
 msgstr "The local service does not accept this window (was it restarted?)"
@@ -4229,6 +4368,10 @@ msgstr "The local service has no data folder, so history is only cached in memor
 #: src/connections/connection-state.ts
 msgid "本机服务没有这个数据源"
 msgstr "The local service does not have this data source"
+
+#: src/shell/ConnectionList.tsx
+msgid "本机服务没有这个数据源，测不了。"
+msgstr "The local service has no such data source, so the test cannot run."
 
 #: src/connections/engine.ts
 msgid "本机服务没有连上"
@@ -4646,6 +4789,10 @@ msgstr "Starting"
 msgid "正在找本机服务"
 msgstr "Looking for the local service"
 
+#: src/shell/ConnectionRow.tsx
+msgid "正在测试…"
+msgstr "Testing…"
+
 #: src/shell/MyStuff.tsx
 msgid "正在看"
 msgstr "Current"
@@ -4670,6 +4817,10 @@ msgstr "Loading the symbol directory…"
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "正在读收件箱"
 msgstr "Reading the inbox"
+
+#: src/panels/help/HelpBody.tsx
+msgid "正在读文档目录…"
+msgstr "Loading contents…"
 
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
@@ -4696,6 +4847,10 @@ msgstr "Asking the local service…"
 msgid "正在验证"
 msgstr "Verifying"
 
+#: src/shell/ConnectionForm.tsx
+msgid "正在验证…"
+msgstr "Verifying…"
+
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"
 msgstr "Step"
@@ -4703,6 +4858,10 @@ msgstr "Step"
 #: src/panels/ticker-tape/spec.tsx
 msgid "每个品种走过去的快慢；列表越长转一圈越久"
 msgstr "How fast each symbol passes; a longer list takes longer to go round"
+
+#: src/shell/ConnectionList.tsx
+msgid "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
+msgstr "A connection can serve both market data and a trading account. Saved connections start disconnected; click Connect to use one."
 
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "每行跳动点数"
@@ -4765,9 +4924,17 @@ msgstr "No bids"
 msgid "没有余额"
 msgstr "No balances"
 
+#: src/shell/ConnectionForm.tsx
+msgid "没有保存成功"
+msgstr "Could not save"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
 msgstr "When no built-in A-share source fits, write a config to connect your own API: map it to the standard datasets, and once saved it works like a built-in source."
+
+#: src/shell/ConnectionList.tsx
+msgid "没有删掉"
+msgstr "Could not delete"
 
 #: src/shell/QuickSearch.tsx
 msgid "没有匹配的项"
@@ -4845,6 +5012,14 @@ msgstr "No such screen"
 msgid "没有这个脚本"
 msgstr "No such script"
 
+#: src/connections/connection-actions.ts
+msgid "没有这个连接"
+msgstr "No such connection"
+
+#: src/panels/help/HelpBody.tsx
+msgid "没有这篇文档"
+msgstr "Document not found"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
 msgstr "No connected source"
@@ -4884,6 +5059,22 @@ msgstr "Wave"
 #: src/panels/chart/FontIconPicker.tsx
 msgid "活动"
 msgstr "Activities"
+
+#: src/shell/ConnectionRow.tsx
+msgid "测试"
+msgstr "Test"
+
+#: src/shell/ConnectionRow.tsx
+msgid "测试 {name}"
+msgstr "Test {name}"
+
+#: src/shell/ConnectionList.tsx
+msgid "测试没通过：{reason}"
+msgstr "Test failed: {reason}"
+
+#: src/shell/ConnectionList.tsx
+msgid "测试通过：行情请求成功。"
+msgstr "Test passed: the market data request succeeded."
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "浏览器拒绝了通知：在浏览器的网站设置里允许以后再开"
@@ -4935,17 +5126,13 @@ msgstr "SZ"
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/MyScripts.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
+#: src/shell/ConnectionList.tsx
 msgid "添加"
 msgstr "Add"
 
 #: src/shell/QuickSearch.tsx
 msgid "添加指标"
 msgstr "Add indicator"
-
-#: src/shell/CustomSourceEditor.tsx
-#: src/shell/CustomSourcesPane.tsx
-msgid "添加数据源"
-msgstr "Add data source"
 
 #: src/panels/chart/drawing-settings/TextTab.tsx
 msgid "添加文字"
@@ -4955,9 +5142,18 @@ msgstr "Add text"
 msgid "添加比较品种…"
 msgstr "Add compare symbol…"
 
+#: src/shell/CustomSourceEditor.tsx
+#: src/shell/CustomSourcesPane.tsx
+msgid "添加自定义数据源"
+msgstr "Add custom data source"
+
 #: src/panels/chart/ColorPanel.tsx
 msgid "添加自定义颜色"
 msgstr "Add custom color"
+
+#: src/shell/ConnectionForm.tsx
+msgid "添加连接"
+msgstr "Add connection"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "清 token"
@@ -5004,6 +5200,10 @@ msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, doub
 #: src/connections/dataset-names.ts
 msgid "炸板池"
 msgstr "Broken limit-up pool"
+
+#: src/shell/ConnectionList.tsx
+msgid "点「添加」，选一个提供方，填好 API Key 保存，再在列表里点「连接」。"
+msgstr "Click Add, pick a provider, enter the API key and save, then click Connect in the list."
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "点一下折叠或展开"
@@ -5053,12 +5253,17 @@ msgstr "Objects"
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/shell/ConnectionRow.tsx
 msgid "状态"
 msgstr "Status"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "状态：{stateText}"
 msgstr "State: {stateText}"
+
+#: src/shell/ConnectionForm.tsx
+msgid "环境"
+msgstr "Environment"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "现价 {now}"
@@ -5073,6 +5278,10 @@ msgstr "Last price {price}"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "现在用：{0}"
 msgstr "Using: {0}"
+
+#: src/shell/AccountSummary.tsx
+msgid "现状"
+msgstr "Status"
 
 #: src/panels/screener/screener-model.ts
 msgid "现货"
@@ -5137,6 +5346,10 @@ msgstr "Post-market"
 msgid "盘后固定价格交易"
 msgstr "After-hours fixed-price trading"
 
+#: src/panels/help/spec.tsx
+msgid "目录"
+msgstr "Contents"
+
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "直方图框"
 msgstr "Histogram box"
@@ -5176,6 +5389,7 @@ msgid "确认修改实盘实例的参数"
 msgstr "Confirm changing a live instance's parameters"
 
 #: src/panels/chart/MyScripts.tsx
+#: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourcesPane.tsx
 msgid "确认删除"
 msgstr "Confirm delete"
@@ -5365,6 +5579,10 @@ msgstr "Filters"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "筛选结果"
 msgstr "Screener results"
+
+#: src/shell/ConnectionsDialog.tsx
+msgid "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
+msgstr "Manage connections (market data and trading accounts) and the agents connected to the app. Changes apply immediately."
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "管理错误类型…"
@@ -5559,6 +5777,14 @@ msgstr "Grid"
 msgid "网格的线"
 msgstr "Grid line"
 
+#: src/shell/ConnectionList.tsx
+msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA；没有 Key 的公开行情不受影响。"
+msgstr "The web version cannot store API keys: keys are handed to the local service, which stores them encrypted. Open KATANA in the desktop app. Public market data without a key is not affected."
+
+#: src/shell/ConnectionForm.tsx
+msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。"
+msgstr "The web version cannot store API keys: keys are handed to the local service, which stores them encrypted. Open KATANA in the desktop app."
+
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "置于底层"
 msgstr "Send to back"
@@ -5625,6 +5851,10 @@ msgstr "Background color 2"
 msgid "胜率"
 msgstr "Win rate"
 
+#: src/connections/connection-list.ts
+msgid "能否下单"
+msgstr "Can trade"
+
 #: src/panels/alice-session/ScriptCard.tsx
 #: src/shell/my-stuff.ts
 msgid "脚本"
@@ -5656,6 +5886,10 @@ msgstr "Has no effect while auto-hide is off"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
 msgstr "Automated runs are executed by the k-atana engine node: run <0>python scripts/katana.py engine --plan plan.json</0> on this machine (<1>--exec replay</1> replays a price path without connecting to an exchange), and the local service connects to its bridge on its own."
+
+#: src/shell/ConnectionRow.tsx
+msgid "自动连接"
+msgstr "Auto-Connect"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "自然"
@@ -5702,6 +5936,10 @@ msgstr "Row size"
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "行布局"
 msgstr "Row layout"
+
+#: src/connections/connection-list.ts
+msgid "行情"
+msgstr "Market data"
 
 #. placeholder {0}: prices.message ?? ''
 #: src/panels/journal/trip-excursion-view.ts
@@ -5872,6 +6110,15 @@ msgstr "Settings"
 msgid "设置 › {0}"
 msgstr "Settings › {0}"
 
+#. placeholder {0}: editing.name
+#: src/shell/ConnectionForm.tsx
+msgid "设置 {0}"
+msgstr "Settings: {0}"
+
+#: src/shell/ConnectionRow.tsx
+msgid "设置 {name}"
+msgstr "Settings: {name}"
+
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "设置页"
 msgstr "Settings pages"
@@ -5947,6 +6194,7 @@ msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, P
 msgid "读过外部内容：{names}"
 msgstr "Read external content: {names}"
 
+#: src/connections/connection-list.ts
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -5957,9 +6205,17 @@ msgstr "Account"
 msgid "账户 {account}（{mode}）：恢复后策略会按规则重新下单。"
 msgstr "Account {account} ({mode}): after resuming, the strategy places orders again by its rules."
 
+#: src/shell/ConnectionRow.tsx
+msgid "账户概览"
+msgstr "Account overview"
+
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "账户规模"
 msgstr "Account size"
+
+#: src/connections/connection-state.ts
+msgid "账户通道一次只接一个连接"
+msgstr "The account channel serves one connection at a time"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "货币"
@@ -6200,6 +6456,10 @@ msgstr "Running with errors"
 msgid "运行时间线"
 msgstr "Run timeline"
 
+#: src/shell/AccountSummary.tsx
+msgid "近期成交"
+msgstr "Recent fills"
+
 #: src/panels/journal/JournalBody.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "返回交易列表"
@@ -6262,6 +6522,10 @@ msgstr "No templates yet. Name the current replay to save it."
 msgid "还没有账户，先在账户面板连接交易账户或补录成交"
 msgstr "No accounts yet. Connect a trading account or add a trade from the Accounts panel."
 
+#: src/shell/ConnectionList.tsx
+msgid "还没有连接"
+msgstr "No connections yet"
+
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "还没有连接交易账户"
 msgstr "No trading account connected"
@@ -6305,6 +6569,10 @@ msgstr "This symbol's code, exchange, min tick, sessions and data source."
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has checked it yet. Look over its parameters and the lines it draws, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
+
+#: src/panels/help/HelpBody.tsx
+msgid "这个地址指的文档没有随应用打包。"
+msgstr "The document this link points to is not bundled with the app."
 
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "这个实例对应的策略库条目没有参数说明，改不了参数。"
@@ -6429,10 +6697,32 @@ msgstr "Can't reach TradingView"
 
 #: src/connections/connection-vault.ts
 #: src/connections/custom-sources.ts
+#: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts
 msgid "连不上本机服务"
 msgstr "Cannot reach the local service"
+
+#: src/shell/ConnectionList.tsx
+msgid "连不上本机服务，保存的密钥删不掉，所以连接先留着。"
+msgstr "Cannot reach the local service, so the saved key cannot be deleted. The connection is kept for now."
+
+#: src/shell/ConnectionList.tsx
+msgid "连不上本机服务，测不了：请用桌面版打开 KATANA。"
+msgstr "Cannot reach the local service, so the test cannot run. Open KATANA in the desktop app."
+
+#: src/shell/ConnectionsDialog.tsx
+msgid "连接"
+msgstr "Connections"
+
+#: src/shell/ConnectionRow.tsx
+msgctxt "连接按钮"
+msgid "连接"
+msgstr "Connect"
+
+#: src/shell/ConnectionRow.tsx
+msgid "连接 {name}"
+msgstr "Connect {name}"
 
 #: src/panels/alice-reports/AliceReportsBody.tsx
 #: src/panels/screener/ScreenerBody.tsx
@@ -6444,6 +6734,22 @@ msgstr "Connections…"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "连接交易账户"
 msgstr "Connect trading account"
+
+#: src/shell/ConnectionsDialog.tsx
+msgid "连接分类"
+msgstr "Connection categories"
+
+#: src/shell/ConnectionList.tsx
+msgid "连接列表"
+msgstr "Connection list"
+
+#: src/connections/connection-actions.ts
+msgid "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
+msgstr "Too many connections (at most {MAX_CONNECTIONS}): delete some first"
+
+#: src/connections/connection-actions.ts
+msgid "连接要有名字"
+msgstr "A connection needs a name"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板"
@@ -6658,6 +6964,14 @@ msgstr "Unofficial"
 #: src/panels/run-center/run-center-model.ts
 msgid "面板"
 msgstr "Panel"
+
+#: src/panels/help/spec.tsx
+msgid "章节"
+msgstr "Section"
+
+#: src/shell/AccountSummary.tsx
+msgid "项目"
+msgstr "Item"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"

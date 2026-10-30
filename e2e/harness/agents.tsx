@@ -26,7 +26,7 @@ import '../../src/styles/symbol.css'
 import '../../src/styles/connections.css'
 import '../../src/styles/graphite.css'
 
-// Agent 与连接窗的浏览器测试页：真的「连接」窗（加 ?connections 才打开，&page=sources|accounts|agent 选先开哪一块）、顶栏的本机服务状态
+// Agent 与连接窗的浏览器测试页：真的「连接」窗（加 ?connections 才打开，&page=connections|agent 选先开哪一块）、顶栏的本机服务状态
 // 与「待确认」入口、真的控制器和 window.katana。工作区存档与偏好放内存；窗口一直开着，测试直接点里面的控件。
 // 加 ?service 才找本机服务、接行情链路（跟应用一样 startServiceFeeds；找服务的桥由测试放进 window.katanaDesktop，交出测试车道的地址），
 // 不加就是没有服务；window.agentsHarness.serviceSources 能直接塞数据源清单（多张卡、搜索用）。

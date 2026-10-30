@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Connections is now a list, like ATAS.** The Connections window shows one row per connection with its provider, name, a demo/live tag, three lights (market data, account, can trade), Auto-Connect, and Test, Settings, Delete and Connect/Disconnect. Add takes one screen: provider, environment, name and API key; the local service checks the key with the exchange before saving and shows any problem (wrong key, clock out of sync, IP not allowed, missing permission, wrong environment) right in the form. Saved connections start disconnected, and Disconnect keeps the key. A feed that is reachable but failing (for example Binance answering 451) now shows a red market light with the reason instead of Connected. Live accounts are not open yet, so live rows are greyed out and explain why. The web version says it cannot store API keys."
+time: 2026-10-30T21:10:00Z
