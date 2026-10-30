@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: '**Engine bridge protocol v2 types.** The wire module now exports engine instances, strategy parameter schemas with a parameter checker, and instance control operations (pause, stop entries, resume, stop, set parameters). Engine snapshots must now carry `instances`, and strategy catalog entries `params_schema`; bridge v1 frames are no longer accepted. **Breaking:** `EngineHost` gains `instance` and `setParams`.'
+time: 2026-10-31T00:22:19.935129272+08:00
