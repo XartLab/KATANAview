@@ -104,6 +104,7 @@ import { panelName, specFor } from '../panels/registry'
 import {
   activeWorkspace,
   addPaneWidget,
+  inheritedLink,
   placeWidgetBeside,
   addWorkspace,
   closePane,
@@ -1569,8 +1570,10 @@ export function createConsoleController(
       by?: AgentWriter,
     ): string | null => {
       if (!isPanelKind(kind)) return null
-      const instance = newInstanceWith(kind, settings)
-      if (!instance) return null
+      const base = newInstanceWith(kind, settings)
+      if (!base) return null
+      // 新面板跟着这一格当前页签的联动组走，取组眼下的品种（没有联动组就保持不联动、品种为空）。
+      const instance = { ...base, ...inheritedLink(store.state.workspace, workspaceId, paneId) }
       const added = asAgent(by, workspaceId, () => ({
         ok: update((current) => addPaneWidget(current, workspaceId, paneId, instance)),
       }))

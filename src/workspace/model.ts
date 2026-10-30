@@ -438,6 +438,29 @@ export function addPaneWidget(
 }
 
 /**
+ * 新开的面板加进 paneId 那一格时的联动：跟那一格当前页签的联动组走，并取这个组眼下的品种（照 TradingView：同一布局里新开的面板跟着当前品种；
+ * 照 ATAS：新窗口加进已有的联动组就跟组里的品种，Linked Windows）。那一格当前页签没在联动组里、或工作区里没有这个组，就不联动、品种为空（不画假数据）。
+ * 组的品种以那个页签自己的为准；它没有品种时取同组里第一个有品种的面板。
+ */
+export function inheritedLink(
+  state: WorkspaceState,
+  workspaceId: string,
+  paneId: PaneId,
+): Pick<PanelInstance, 'group' | 'symbol'> {
+  const none = { group: null, symbol: null }
+  const layout = state.workspaces.find((item) => item.id === workspaceId)?.layout
+  const pane = layout?.panes.find((item) => item.id === paneId)
+  const active = pane?.widgets[pane.activeWidgetIndex]
+  if (!layout || !active || active.group === null) return none
+  const symbol =
+    active.symbol ??
+    layout.panes.flatMap((item) => item.widgets).find((item) => item.group === active.group && item.symbol !== null)
+      ?.symbol ??
+    null
+  return { group: active.group, symbol }
+}
+
+/**
  * 把一个新面板放在某个格子右边（切开那一格，新格子只放它）；格子已经到上限时退一步，放进那一格当新标签。都放不下就原样返回。
  */
 export function placeWidgetBeside(

@@ -1408,6 +1408,42 @@ describe('首屏默认工作区', () => {
   })
 })
 
+describe('新开的面板继承联动组的品种', () => {
+  const fresh = () => createConsoleController(memory())
+  const workspaceId = (controller: ReturnType<typeof fresh>) => controller.activeWorkspace().id
+  const widgetOf = (controller: ReturnType<typeof fresh>, id: string | null) =>
+    controller
+      .activeWorkspace()
+      .layout.panes.flatMap((pane) => pane.widgets)
+      .find((widget) => widget.id === id)!
+
+  it('当前页签在联动组 A、组里已有品种：新开的磁带进组 A、拿到那个品种', () => {
+    const controller = fresh()
+    const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
+    controller.panelAction(chart.id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+    const added = widgetOf(controller, controller.addWidget(workspaceId(controller), 'p1', 'smartTape'))
+    expect(added.group).toBe('A')
+    expect(added.symbol).toBe('SIM1USDT.P@sim')
+  })
+
+  it('联动组里没有品种：进组但品种仍为空（不画假数据）', () => {
+    const controller = fresh()
+    const added = widgetOf(controller, controller.addWidget(workspaceId(controller), 'p1', 'smartTape'))
+    expect(added.group).toBe('A')
+    expect(added.symbol).toBeNull()
+  })
+
+  it('当前页签不在联动组里：新面板不联动、品种为空', () => {
+    const controller = fresh()
+    const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
+    controller.panelAction(chart.id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+    controller.panelAction(chart.id, { type: 'group', group: null })
+    const added = widgetOf(controller, controller.addWidget(workspaceId(controller), 'p1', 'smartTape'))
+    expect(added.group).toBeNull()
+    expect(added.symbol).toBeNull()
+  })
+})
+
 describe('连上第一个数据源时填自选', () => {
   const watchlistRefs = (controller: ReturnType<typeof createConsoleController>) =>
     watchlistSymbols(controller.store.state.prefs.watchlists[0])
