@@ -12,7 +12,7 @@
 // 这里不是对抗本机恶意程序的安全边界（它能读服务的内存）；防的是密钥落成明文：磁盘、备份、日志、截图里都没有。
 
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { VaultInit } from '../protocol.ts'
 
@@ -33,6 +33,8 @@ export type SecretVault = {
   /** 保险箱不可用时抛 VaultError，不写任何东西。 */
   write(name: string, value: unknown): void
   remove(name: string): void
+  /** 现存的名字（只有名字，不碰内容）；用不了的保险箱是空的。 */
+  list(): string[]
 }
 
 export class VaultError extends Error {
@@ -92,6 +94,7 @@ export function createUnavailableVault(reason: string): SecretVault {
       throw new VaultError(reason)
     },
     remove() {},
+    list: () => [],
   }
 }
 
@@ -141,6 +144,17 @@ export function createFileVault(options: { directory: string; masterKey: Buffer 
     },
     remove(name) {
       rmSync(fileOf(name), { force: true })
+    },
+    list() {
+      try {
+        return readdirSync(directory)
+          .filter((file) => file.endsWith('.enc.json'))
+          .map((file) => file.slice(0, -'.enc.json'.length))
+          .filter((name) => NAME.test(name))
+          .sort()
+      } catch {
+        return []
+      }
     },
   }
 }
