@@ -155,6 +155,9 @@ test('按钮的名字跟界面语言：中文下是「图表导航」「折叠�
   await expect(page.getByRole('toolbar', { name: '图表导航' })).toHaveCount(1)
   await expect(page.getByRole('button', { name: '放大' })).toHaveAttribute('title', '放大')
   await page.evaluate(() => Object.assign(window, { keptChart: window.panelHarness.chart() }))
+  const range = () => page.evaluate(() => window.panelHarness.chart()!.visibleLogicalRange())
+  const before = await range()
+  expect(before).not.toBeNull()
   await page.evaluate(() => window.panelHarness.setLanguage('en'))
   await expect(page.locator(pane('l1')).getByRole('button', { name: 'Collapse pane' })).toHaveCount(1)
   await expect(page.getByRole('toolbar', { name: 'Chart navigation' })).toHaveCount(1)
@@ -165,4 +168,6 @@ test('按钮的名字跟界面语言：中文下是「图表导航」「折叠�
   ).toBe(true)
   await page.evaluate(() => window.panelHarness.setLanguage('zh-CN'))
   await expect(page.locator(pane('l1')).getByRole('button', { name: '折叠窗格' })).toHaveCount(1)
+  // 切语言不能动用户的视口：可见范围前后一模一样。
+  expect(await range()).toEqual(before)
 })
