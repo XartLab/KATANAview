@@ -168,13 +168,7 @@ export function InstancesView({
                     <tr className="kc-run-params-row">
                       <td colSpan={6}>
                         {open.kind === 'params' ? (
-                          /* 参数一变（保存成功后引擎发回新的）表单换新的草稿 */
-                          <InstanceParamsForm
-                            key={JSON.stringify(instance.params)}
-                            row={row}
-                            live={live}
-                            store={store}
-                          />
+                          <InstanceParamsForm row={row} live={live} store={store} />
                         ) : (
                           <InstanceBudgetForm row={row} state={budget} now={now} store={store} />
                         )}
