@@ -90,17 +90,16 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         </Button>
       </header>
       <StopLine state={state.stop} />
+      {snapshot && light.raw && (
+        <details className="kc-run-details">
+          <summary>{t`详情`}</summary>
+          <pre>{light.raw}</pre>
+        </details>
+      )}
       {snapshot ? (
         <SnapshotView snapshot={snapshot} />
       ) : (
-        <PanelState tag="ENGINE" title={state.view?.link === 'off' ? t`本机服务没有配外部引擎` : t`没有引擎的数据`}>
-          <p>
-            <Trans>
-              自动运行由 k-atana 的引擎节点执行：在本机跑 <code>python scripts/katana.py engine --plan plan.json</code>
-              （<code>--exec replay</code> 回放一段价格，不连交易所），本机服务会自己连上它的桥。
-            </Trans>
-          </p>
-        </PanelState>
+        <NoEngine store={store} off={state.view?.link === 'off'} raw={light.raw} />
       )}
       <ConsoleDialog
         open={confirming}
@@ -143,6 +142,28 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         </div>
       </ConsoleDialog>
     </div>
+  )
+}
+
+/** 没有引擎的数据：服务没配引擎、本机服务没连上、或引擎桥连不上（引擎没在运行）。原始报错放进可展开的「详情」，不直接甩给人看。 */
+function NoEngine({ store, off, raw }: { store: EngineStore; off: boolean; raw: string | undefined }) {
+  const { t } = useLingui()
+  const title = off ? t`本机服务没有配外部引擎` : raw ? t`引擎没在运行` : t`没有引擎的数据`
+  return (
+    <PanelState tag="ENGINE" title={title} actions={!off && <Button onClick={() => store.retry()}>{t`重试`}</Button>}>
+      <p>
+        <Trans>
+          自动运行由 k-atana 的引擎节点执行：在本机跑 <code>python scripts/katana.py engine --plan plan.json</code>（
+          <code>--exec replay</code> 回放一段价格，不连交易所），本机服务会自己连上它的桥。
+        </Trans>
+      </p>
+      {raw && (
+        <details className="kc-run-details">
+          <summary>{t`详情`}</summary>
+          <pre>{raw}</pre>
+        </details>
+      )}
+    </PanelState>
   )
 }
 
