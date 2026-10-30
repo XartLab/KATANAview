@@ -4,6 +4,7 @@
 //   交易这一族 op 的前端接线是 PR3，这里先只为测试；
 // - 起服务（测试车道，每条车道一个交易模块）、造车道、开好回放账户的交易员。
 
+import type { EngineHost } from '@katanaview/market/wire'
 import { createVenueSpy } from '@katanaview/execution/testing'
 import { WebSocket } from 'ws'
 import { generateToken } from '../access.ts'
@@ -121,12 +122,13 @@ export const spy = createVenueSpy()
 const running: Service[] = []
 const clients: TradingClient[] = []
 
-export async function start(options: { dataDir?: string } = {}) {
+export async function start(options: { dataDir?: string; engine?: EngineHost } = {}) {
   const adapters = [simAdapter()]
   const lanes = createLanes({
     adapters,
     main: createScope(adapters, systemClock),
     adminToken: ADMIN,
+    engine: options.engine,
     trading: { replayVenues: ['sim'], decorateVenue: spy.decorate, dataDir: options.dataDir },
   })
   const service = createService({ token: TOKEN, allowedOrigins: [ORIGIN], version: '1.0.0', hub: lanes, dev: lanes })

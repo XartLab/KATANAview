@@ -435,9 +435,11 @@ export function createTrading(options: TradingOptions): Trading {
 
   function setLock(locked: boolean): TradingResult {
     const built = gate()
+    const wasLocked = built.isLocked()
     built.setLocked(locked)
     // 外部引擎不经我们的网关：锁上时它的实例也要暂停、整台也停（#1479，ADR 0042 第 4 条）。解锁不恢复。
-    if (locked)
+    // 只在从没锁到锁上这一下发：已经锁着时重复点锁不再发（每次锁恰好一次 stop）。
+    if (locked && !wasLocked)
       void scope.engine?.tradeLocked().catch((error: unknown) => log('trade lock could not reach the engine', error))
     try {
       store.kv.setItem(LOCK_META_KEY, JSON.stringify({ at: now(), by: 'ui' }))
