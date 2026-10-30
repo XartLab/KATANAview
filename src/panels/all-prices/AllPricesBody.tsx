@@ -45,14 +45,19 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
     return (
-      <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它各价位的成交" offline="所有价格不显示任何成交" />
+      <SymbolState
+        ctx={ctx}
+        resolved={resolved}
+        idle="选择一个品种看它各价位的成交"
+        offline="All Prices 不显示任何成交"
+      />
     )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.getVolumeAtPrice) {
     const why = missingReason(source, 'volumeAtPrice')
     return (
       <PanelState tag="不支持" title="这个数据源不提供按价位汇总的成交">
-        <p>所有价格要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。</p>
+        <p>All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -171,7 +176,9 @@ function AllPricesTable({
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
-        render={<div tabIndex={0} role="group" aria-label={`${symbol} 所有价格：方向键、翻页键上下翻，右键打开菜单`} />}
+        render={
+          <div tabIndex={0} role="group" aria-label={`${symbol} All Prices：方向键、翻页键上下翻，右键打开菜单`} />
+        }
         className="kc-canvas-table"
         style={tableStyle(appearance)}
         onKeyDown={onKeyDown}
@@ -215,7 +222,7 @@ function AllPricesTable({
           }}
           className="kc-canvas-table-rows"
           canvasClassName="kc-canvas-table-canvas"
-          label={`${symbol} 所有价格：滚轮上下翻`}
+          label={`${symbol} All Prices：滚轮上下翻`}
         >
           {status.state === 'loading' && <PanelState tag="加载中" title="正在汇总这段时间的成交" />}
           {status.state === 'empty' && (
@@ -247,7 +254,7 @@ function AllPricesTable({
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label="所有价格菜单">
+          <ContextMenu.Popup className="k-pop" aria-label="All Prices 菜单">
             <MenuEntries entries={entries} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>

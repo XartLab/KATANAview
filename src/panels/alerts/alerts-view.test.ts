@@ -70,7 +70,7 @@ describe('告警面板的写法', () => {
   })
 })
 
-describe('磁带提醒进告警列表', () => {
+describe('Smart Tape 提醒 进告警列表', () => {
   const widget = (
     id: string,
     kind: PanelInstance['kind'],
@@ -86,7 +86,7 @@ describe('磁带提醒进告警列表', () => {
   })
   const layer = (id: string, params: LayerParams, hidden = false): Layer => ({ id, ref: 'alert', hidden, params })
 
-  it('列出各工作区智能磁带的每条提醒（关着的也在），按先后；别的面板、别的图层不算', () => {
+  it('列出各工作区 Smart Tape 的每条提醒（关着的也在），按先后；别的面板、别的图层不算', () => {
     const rows = tapeAlertRows({
       workspaces: [
         {

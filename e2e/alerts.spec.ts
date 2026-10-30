@@ -218,7 +218,7 @@ test('alerts-tape', async ({ page }) => {
     width: 760,
     height: 220,
   })
-  await page.getByRole('button', { name: '磁带提醒 4' }).click()
+  await page.getByRole('button', { name: 'Smart Tape 提醒 4' }).click()
   await expect(rows(page)).toHaveCount(4)
   const switches = page.getByRole('switch')
   await expect(switches).toHaveCount(4)
@@ -247,9 +247,9 @@ test('alerts-tape', async ({ page }) => {
 
 test('alerts-tape-empty', async ({ page }) => {
   await openPanel(page, { kind: 'alerts', symbol: null })
-  await page.getByRole('button', { name: '磁带提醒 0' }).click()
-  await expect(page.getByText('还没有磁带提醒')).toBeVisible()
-  await expect(page.getByText('磁带提醒在它的磁带面板开着时才看', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Smart Tape 提醒 0' }).click()
+  await expect(page.getByText('还没有 Smart Tape 提醒')).toBeVisible()
+  await expect(page.getByText('Smart Tape 提醒 在它的磁带面板开着时才看', { exact: false })).toBeVisible()
 })
 
 test('alerts-empty', async ({ page }) => {

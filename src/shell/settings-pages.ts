@@ -27,13 +27,13 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     id: 'sound',
     title: '声音',
     items: [
-      { id: 'master', title: '提示音', description: '告警、磁带提醒触发时响的总开关，关了画面上的提示照旧' },
+      { id: 'master', title: '提示音', description: '告警、Smart Tape 提醒 触发时响的总开关，关了画面上的提示照旧' },
       { id: 'volume', title: '音量', description: '提示音的大小' },
       { id: 'preview', title: '试听', description: '试听告警与各档轻提醒' },
       {
         id: 'events',
         title: '按事件',
-        description: '价格告警、磁带提醒、数据源连上与断开、本机服务断开：每个单独开关、选音、试听',
+        description: '价格告警、Smart Tape 提醒、数据源连上与断开、本机服务断开：每个单独开关、选音、试听',
       },
     ],
     Page: SoundSettingsPage,

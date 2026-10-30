@@ -838,6 +838,10 @@ msgstr "precision must be an integer from 0 to {MAX_PRECISION}"
 msgid "Schiff"
 msgstr "Schiff"
 
+#: src/panels/kit/sound-events.ts
+msgid "Smart Tape 提醒"
+msgstr "Smart Tape alert"
+
 #: src/analysis/script/definition.ts
 msgid "source 要是脚本的源码"
 msgstr "source must be the script source code"
@@ -5498,10 +5502,6 @@ msgstr "Limits loosen confirmed"
 #: src/panels/kit/sound-events.ts
 msgid "磁带、成交与强平的提醒命中时"
 msgstr "When a tape, trades or liquidations reminder matches"
-
-#: src/panels/kit/sound-events.ts
-msgid "磁带提醒"
-msgstr "Tape reminder"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "视图"

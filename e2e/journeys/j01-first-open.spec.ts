@@ -40,7 +40,7 @@ test('J01 第一次打开到看见行情', async ({ page, lane }) => {
     await tabs.getByRole('tab', { name: /^账户/ }).click()
     await expect(main.getByRole('region', { name: /^账户/ })).toBeVisible()
     // 运行中心、磁带、市场统计不在首屏，用户从目录里加。
-    await expect(main.getByRole('region', { name: /^(运行中心|智能磁带|市场统计)/ })).toHaveCount(0)
+    await expect(main.getByRole('region', { name: /^(运行中心|Smart Tape|市场统计)/ })).toHaveCount(0)
   })
 
   await test.step('4. 能主动进训练场，页面标着「合成行情」。', async () => {
@@ -59,8 +59,8 @@ test('J01 新开的面板跟着联动组看同一个品种', async ({ page, lane
   // 从「新建 › 新面板」开一个磁带：不用再选品种、也不用再手动接联动组，直接是图表在看的那个品种。
   await page.getByRole('button', { name: '新建' }).click()
   await page.getByRole('menuitem', { name: '新面板' }).click()
-  await page.getByRole('menuitem', { name: '智能磁带', exact: true }).click()
-  const tape = page.getByRole('main').getByRole('region', { name: /^智能磁带 SIM1USDT\.P/ })
+  await page.getByRole('menuitem', { name: 'Smart Tape', exact: true }).click()
+  const tape = page.getByRole('main').getByRole('region', { name: /^Smart Tape SIM1USDT\.P/ })
   await expect(tape).toBeVisible()
   await expect(tape.getByRole('button', { name: '联动组 A' })).toBeVisible()
   await expect(tape).not.toContainText('选择品种')
@@ -109,9 +109,9 @@ test.describe('数据源只有 K 线', () => {
     await test.step('热力图写「不支持」和缺什么。', async () => {
       await page.getByRole('button', { name: '新建' }).click()
       await page.getByRole('menuitem', { name: '新面板' }).click()
-      await page.getByRole('menuitem', { name: 'Heatmap', exact: true }).click()
+      await page.getByRole('menuitem', { name: '热力图', exact: true }).click()
       // 新开的热力图跟着当前页签（图表）进联动组 A，直接看同一个品种，不用再手动接。
-      const heatmap = main.getByRole('region', { name: /^Heatmap SIM1USDT\.P/ })
+      const heatmap = main.getByRole('region', { name: /^热力图 SIM1USDT\.P/ })
       await expect(heatmap).toContainText('不支持')
       await expect(heatmap).toContainText('这个数据源不提供盘口')
       await expect(heatmap).toContainText('服务说：这个模拟数据源只提供 K 线')

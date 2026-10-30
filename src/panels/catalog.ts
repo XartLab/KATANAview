@@ -65,10 +65,10 @@ const tool = (name: string, toolId: string, reference: string): CatalogEntry => 
 export const CATALOG: readonly CatalogEntry[] = [
   atas('chart', '图表'),
   atas('dom', '市场深度'),
-  atas('smartTape', '智能磁带'),
+  atas('smartTape', 'Smart Tape'),
   atas('bidAskTape', 'Bid/Ask Tape'),
-  atas('allPrices', '所有价格'),
-  atas('heatmap', 'Heatmap'),
+  atas('allPrices', 'All Prices'),
+  atas('heatmap', '热力图'),
   atas('copyTrading', '复制交易'),
   group('表格', [
     atas('accounts', '账户'),

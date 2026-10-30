@@ -38,7 +38,7 @@ export type SoundEvent = {
 
 export const SOUND_EVENTS: readonly SoundEvent[] = [
   { id: 'priceAlert', title: msg`价格告警`, hint: msg`价格告警触发时`, sound: 'alert' },
-  { id: 'tape', title: msg`磁带提醒`, hint: msg`磁带、成交与强平的提醒命中时`, sound: 'own', own: true },
+  { id: 'tape', title: msg`Smart Tape 提醒`, hint: msg`磁带、成交与强平的提醒命中时`, sound: 'own', own: true },
   {
     id: 'sourceUp',
     title: msg`数据源连上`,

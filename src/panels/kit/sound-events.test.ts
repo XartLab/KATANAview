@@ -13,7 +13,7 @@ import {
 // 按事件分的提示音（#744）：事件表、存储读回来的解码、实际响哪个音。
 
 describe('按事件分的提示音', () => {
-  it('事件表：设置里出行的是价格告警、磁带提醒、数据源连上与断开、本机服务断开；订单类登记了但等交易接入', () => {
+  it('事件表：设置里出行的是价格告警、Smart Tape 提醒、数据源连上与断开、本机服务断开；订单类登记了但等交易接入', () => {
     expect(SOUND_EVENTS.filter((event) => !event.pending).map((event) => event.id)).toEqual([
       'priceAlert',
       'tape',
@@ -32,7 +32,7 @@ describe('按事件分的提示音', () => {
     expect(eventOn('sourceDown', DEFAULT_SOUND_EVENTS)).toBe(true)
   })
 
-  it('默认都开着，断线是紧急警告、恢复是确认；坏值与认不出的项用默认，「按自己的」只给磁带提醒', () => {
+  it('默认都开着，断线是紧急警告、恢复是确认；坏值与认不出的项用默认，「按自己的」只给 Smart Tape 提醒', () => {
     expect(DEFAULT_SOUND_EVENTS.sourceDown).toEqual({ on: true, sound: 'urgent' })
     expect(DEFAULT_SOUND_EVENTS.sourceUp).toEqual({ on: true, sound: 'confirm' })
     const decoded = decodeSoundEvents({

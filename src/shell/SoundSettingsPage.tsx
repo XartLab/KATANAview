@@ -29,7 +29,10 @@ export function SoundSettingsPage({ controller, show }: SettingsPageProps) {
       {show('master') && (
         <div className="kc-alert-row">
           <span className="kc-alert-label">
-            提示音<small>{off ? '关着：告警、磁带提醒都不响，画面上的提示照旧' : '告警、磁带提醒触发时响'}</small>
+            提示音
+            <small>
+              {off ? '关着：告警、Smart Tape 提醒 都不响，画面上的提示照旧' : '告警、Smart Tape 提醒 触发时响'}
+            </small>
           </span>
           <Toggle
             checked={!off}

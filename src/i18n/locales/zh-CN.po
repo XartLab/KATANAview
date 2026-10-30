@@ -838,6 +838,10 @@ msgstr "precision 要是 0 到 {MAX_PRECISION} 的整数"
 msgid "Schiff"
 msgstr "Schiff"
 
+#: src/panels/kit/sound-events.ts
+msgid "Smart Tape 提醒"
+msgstr "Smart Tape 提醒"
+
 #: src/analysis/script/definition.ts
 msgid "source 要是脚本的源码"
 msgstr "source 要是脚本的源码"
@@ -5498,10 +5502,6 @@ msgstr "确认放宽限额"
 #: src/panels/kit/sound-events.ts
 msgid "磁带、成交与强平的提醒命中时"
 msgstr "磁带、成交与强平的提醒命中时"
-
-#: src/panels/kit/sound-events.ts
-msgid "磁带提醒"
-msgstr "磁带提醒"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "视图"

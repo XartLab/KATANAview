@@ -22,7 +22,7 @@ test('sound-events: 设置 › 声音 里每个事件一行；关掉「数据源
   await expect(page).toHaveURL(/#\/w\//)
   let events = await openSoundPage(page)
 
-  const names = ['价格告警', '磁带提醒', '数据源连上', '数据源断开', '本机服务断开']
+  const names = ['价格告警', 'Smart Tape 提醒', '数据源连上', '数据源断开', '本机服务断开']
   for (const name of names) {
     const toggle = events.getByRole('switch', { name, exact: true })
     await expect(toggle).toBeVisible()
@@ -35,7 +35,7 @@ test('sound-events: 设置 › 声音 里每个事件一行；关掉「数据源
   // 默认的音：断开是紧急警告，恢复是确认，磁带提醒按每条提醒自己的音高。
   await expect(events.getByRole('combobox', { name: '数据源断开的声音' })).toHaveText('紧急警告')
   await expect(events.getByRole('combobox', { name: '数据源连上的声音' })).toHaveText('确认')
-  await expect(events.getByRole('combobox', { name: '磁带提醒的声音' })).toHaveText('按提醒自己的音高')
+  await expect(events.getByRole('combobox', { name: 'Smart Tape 提醒 的声音' })).toHaveText('按提醒自己的音高')
 
   // 关掉「数据源断开」：开关拨到关，这一行的试听跟着不能点。
   const off = events.getByRole('switch', { name: '数据源断开', exact: true })

@@ -113,11 +113,11 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   } else if (page === 'tape') {
     content =
       tapeRows.length === 0 ? (
-        <PanelState title="还没有磁带提醒">
-          <p>在智能磁带工具条的「提醒」里添加，这里统一开关。</p>
+        <PanelState title="还没有 Smart Tape 提醒">
+          <p>在 Smart Tape 工具条的「提醒」里添加，这里统一开关。</p>
         </PanelState>
       ) : (
-        <div className="kc-alerts-table is-tape" role="table" aria-label="磁带提醒">
+        <div className="kc-alerts-table is-tape" role="table" aria-label="Smart Tape 提醒">
           <div role="row" className="kc-alerts-head">
             <span role="columnheader">开关</span>
             <span role="columnheader">磁带</span>
@@ -288,7 +288,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
               'alerts',
               filter === 'all' ? `告警 ${book.alerts.length}` : `告警 ${shown.length} / ${book.alerts.length}`,
             ],
-            ['tape', `磁带提醒 ${tapeRows.length}`],
+            ['tape', `Smart Tape 提醒 ${tapeRows.length}`],
             ['log', `触发记录 ${book.log.length}`],
           ]}
           onValue={(next) => setPage(next as Page)}
@@ -311,7 +311,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       </p>
       <p className="kc-alerts-note">
         {page === 'tape'
-          ? '磁带提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。'
+          ? 'Smart Tape 提醒 在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。'
           : '只在页面开着时判断；关了页面不触发。'}
         {ctx.instance.group === null && '没联动：给告警面板和图表选同一个联动组，点一行就在那张图上打开。'}
       </p>

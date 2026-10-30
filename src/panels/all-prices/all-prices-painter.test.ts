@@ -114,7 +114,7 @@ const settle = async () => {
   await Promise.resolve()
 }
 
-describe('所有价格的画家（Worker 里那一半）', () => {
+describe('All Prices 的画家（Worker 里那一半）', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
