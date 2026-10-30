@@ -7,6 +7,7 @@ import {
   type InstanceBudget,
 } from './engine-budget.ts'
 import { checkParams, parseParamsSchema, type ParamsSchema } from './engine-params.ts'
+import type { EngineGuardMode, EngineOrderGateway, EngineOrderRejectRecord } from './engine-orders.ts'
 import type { Role } from './trading.ts'
 
 // 外部引擎（Nautilus）这一族 op 与引擎桥的帧（#409；形状见 docs/architecture/trading/engines.md「桥」）。
@@ -395,6 +396,10 @@ export type EngineView = {
    * 界面据此在锁牌子上写「引擎未确认停止」。没有（从没锁过、本机服务没配引擎）时不带；下一次锁上时先清掉再重发。
    */
   lockStop?: { at: number; ok: boolean; message?: string }
+  /** 被网关拒了的引擎单，最近的在前，最多 50 条（#1490）；从没拒过不带。 */
+  orderRejects?: EngineOrderRejectRecord[]
+  /** 每个账户的额度和回撤线是下单前拦（账户的下单经网关）还是事后守（专用账户模式）；按引擎说的账户名（#1490）。 */
+  accountGuards?: Record<string, EngineGuardMode>
   /** 收到最近一帧的时刻（服务的墙钟）。 */
   receivedAt: number | null
 }
@@ -450,6 +455,8 @@ export type EngineHost = {
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
   /** 改参数：服务先检查（checkSetParams），不过不转发。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
+  /** 桥收到引擎的下单意图时交给谁（入口接线时装上，#1490）；没装就回拒。 */
+  attachOrders?(gateway: EngineOrderGateway): void
   /** 改额度：服务自己存和校验，不经引擎。 */
   setBudget(id: string, budget: InstanceBudget): Promise<EngineBudgetResult>
   /** 确认待生效的放宽（冷却到了才行）。 */

@@ -101,3 +101,15 @@ export type EngineOrderInstance = {
   state: string
   limits: InstanceOrderLimits | null
 }
+
+/** 被拒的引擎单的记录（服务留最近几十条，运行中心列出来）：at 是服务的墙钟。 */
+export type EngineOrderRejectRecord = {
+  at: number
+  instance: string
+  clientOrderId: string
+  check: EngineOrderCheck
+  reason: string
+}
+
+/** 引擎单的拦截发生在下单前（经网关）还是事后（专用账户模式，服务只能看快照）。 */
+export type EngineGuardMode = 'before' | 'after'

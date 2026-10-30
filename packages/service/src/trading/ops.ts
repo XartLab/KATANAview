@@ -25,7 +25,14 @@ import {
   type RiskAction,
 } from '@katanaview/execution'
 import type { Venue } from '@katanaview/execution/venues'
-import type { RelaxRules } from '@katanaview/market/wire'
+import {
+  ENGINE_ORDER_CHECKS,
+  type EngineOrderCheck,
+  type EngineOrderGateway,
+  type EngineOrderIntent,
+  type EngineOrderReply,
+  type RelaxRules,
+} from '@katanaview/market/wire'
 import { createLedger, type InstrumentInput, type Ledger } from '@katanaview/ledger'
 import {
   roleAllows,
@@ -69,6 +76,8 @@ export type TradingOptions = {
 
 export type Trading = {
   host: TradingHost
+  /** 引擎的下单意图经这里进网关（#1490）：桥收到 order.submit / amend / cancel 帧时调它。 */
+  engineOrders: EngineOrderGateway
   /** 启动完成（品种目录读进来、台账加载好、崩溃恢复做完）。 */
   ready: Promise<void>
   status(): StoreStatus
@@ -697,8 +706,101 @@ export function createTrading(options: TradingOptions): Trading {
     }
   }
 
+  // ---- 引擎的下单意图（#1490，ADR 0042 第 1 条） ----
+
+  /** 引擎说的账户名对应台账里的账户（按编号或名字找）；找不到是 undefined。 */
+  const accountFor = (label: string) =>
+    (
+      ledger.queryAll({ kind: 'accounts' }) as { id: string; name: string; source: string; archivedAt: number | null }[]
+    ).find((item) => item.id === label || item.name === label)
+
+  const CODE_CHECK: Record<string, EngineOrderCheck> = {
+    locked: 'lock',
+    risk: 'account_limit',
+    venue: 'venue',
+    margin: 'margin',
+    invalid: 'invalid',
+    instance: 'instance',
+    account: 'venue',
+  }
+  const checkOf = (failure: { code: string; rule?: string }): EngineOrderCheck =>
+    (ENGINE_ORDER_CHECKS as readonly string[]).includes(failure.rule ?? '')
+      ? (failure.rule as EngineOrderCheck)
+      : (CODE_CHECK[failure.code] ?? 'unknown')
+
+  const engineOrders: EngineOrderGateway = {
+    gated: (label) => {
+      const account = accountFor(label)
+      return (
+        gateway !== null && account !== undefined && gateway.venues().some((item) => item.source === account.source)
+      )
+    },
+    handle(intent: EngineOrderIntent, instance): EngineOrderReply {
+      const refuse = (check: EngineOrderCheck, reason: string): EngineOrderReply => ({
+        v: intent.v,
+        type: 'order.reject',
+        client_order_id: intent.client_order_id,
+        reason,
+        check,
+      })
+      if (!instance) return refuse('instance', '服务的最近一帧里没有这个实例')
+      if (gateway === null || unavailable()) return refuse('unknown', '服务的下单网关还没准备好')
+      const account = accountFor(instance.account)
+      // 账户在台账里没有，或它的来源没有场所（OKX 实盘等，场所归 #407）：一律拒，不假装能下
+      if (!account || !gateway.venues().some((item) => item.source === account.source))
+        return refuse('venue', `这个账户的场所还没接（#407）：账户 ${instance.account} 的引擎单暂时不能下`)
+      const call = {
+        instance: instance.id,
+        state: instance.state,
+        limits: instance.limits,
+        clientOrderId: intent.client_order_id,
+        ...(intent.type === 'order.submit' ? { reduceOnly: intent.reduce_only } : {}),
+      }
+      const cid = `engine|${intent.type}|${instance.id}|${intent.client_order_id}|${stable(intent)}`
+      let outcome: unknown
+      if (intent.type === 'order.submit') {
+        const request = {
+          account: account.id,
+          instrument: intent.instrument,
+          side: intent.side,
+          type: intent.order_type,
+          qty: intent.qty,
+          ...(intent.price === undefined ? {} : { price: intent.price }),
+          ...(intent.stop_price === undefined ? {} : { stopPrice: intent.stop_price }),
+          comment: `engine:${instance.id}`,
+        }
+        outcome = runWrite('engine.order', { cid }, () => gate().place(request, 'engine', call))
+      } else {
+        const orderId = gate().engineOrderId(account.id, instance.id, intent.client_order_id)
+        if (orderId === null) return refuse('unknown', '这个实例名下没有这个委托号的单')
+        outcome =
+          intent.type === 'order.amend'
+            ? runWrite('engine.order', { cid }, () =>
+                gate().amend(
+                  orderId,
+                  {
+                    ...(intent.qty === undefined ? {} : { qty: intent.qty }),
+                    ...(intent.price === undefined ? {} : { price: intent.price }),
+                    ...(intent.stop_price === undefined ? {} : { stopPrice: intent.stop_price }),
+                  },
+                  'engine',
+                  call,
+                ),
+              )
+            : runWrite('engine.order', { cid }, () => gate().cancel(orderId, 'engine', call))
+        if ((outcome as { ok?: boolean }).ok === true)
+          return { v: intent.v, type: 'order.ack', client_order_id: intent.client_order_id, venue_order_id: orderId }
+      }
+      const result = outcome as { ok?: boolean; id?: string; code?: string; message?: string; rule?: string }
+      if (result.ok === true && result.id)
+        return { v: intent.v, type: 'order.ack', client_order_id: intent.client_order_id, venue_order_id: result.id }
+      return refuse(checkOf({ code: result.code ?? 'unknown', rule: result.rule }), result.message ?? '网关没有说原因')
+    },
+  }
+
   return {
     host: { request: request as TradingHost['request'], stream },
+    engineOrders,
     ready,
     status: () => storageStatus(),
     ...(options.testing ? { corruptKey: (key: string, text: string) => store.kv.setItem(key, text) } : {}),

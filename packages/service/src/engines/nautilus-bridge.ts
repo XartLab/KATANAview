@@ -10,12 +10,20 @@ import {
   checkSetParams,
   ENGINE_BRIDGE_URL,
   ENGINE_BRIDGE_VERSION,
+  ENGINE_ORDER_FRAMES,
   engineAckSchema,
+  engineOrderAmendSchema,
+  engineOrderCancelSchema,
+  engineOrderSubmitSchema,
   engineSnapshotSchema,
   stopReason,
   type EngineHost,
   type EngineSetParamsResult,
   type EngineStopResult,
+  type EngineOrderGateway,
+  type EngineOrderInstance,
+  type EngineOrderIntent,
+  type EngineOrderRejectRecord,
   type EngineView,
   type RelaxRules,
 } from '@katanaview/market/wire'
@@ -95,8 +103,24 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   let waiting: { key: string; resolve: (result: EngineStopResult) => void }[] = []
 
   let lockStop: EngineView['lockStop']
-  const publish = (next: Omit<EngineView, 'budgets' | 'lockStop'>) => {
-    view = { ...next, budgets: budgets.states(), ...(lockStop ? { lockStop } : {}) }
+  // 引擎的下单意图交给网关（#1490）：入口接线时装上；被拒的留最近 50 条给运行中心看
+  let orders: EngineOrderGateway | null = null
+  let rejects: EngineOrderRejectRecord[] = []
+  const guards = (next: Pick<EngineView, 'snapshot'>): EngineView['accountGuards'] => {
+    if (!orders || !next.snapshot) return undefined
+    const out: Record<string, 'before' | 'after'> = {}
+    for (const item of next.snapshot.instances) out[item.account] = orders.gated(item.account) ? 'before' : 'after'
+    return out
+  }
+  const publish = (next: Omit<EngineView, 'budgets' | 'lockStop' | 'orderRejects' | 'accountGuards'>) => {
+    const accountGuards = guards(next)
+    view = {
+      ...next,
+      budgets: budgets.states(),
+      ...(lockStop ? { lockStop } : {}),
+      ...(rejects.length > 0 ? { orderRejects: rejects } : {}),
+      ...(accountGuards ? { accountGuards } : {}),
+    }
     for (const listener of listeners) listener(view)
   }
   const settle = (result: EngineStopResult, key?: string) => {
@@ -132,6 +156,69 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     })
   }
 
+  /** 引擎发来的下单意图：校验形状 → 查实例（用服务自己的快照和额度，不信帧里自报的）→ 交给网关 → 回 ack 或 reject。 */
+  function handleOrderFrame(frame: unknown) {
+    const type = (frame as { type: string }).type
+    const parsed =
+      type === 'order.submit'
+        ? engineOrderSubmitSchema.safeParse(frame)
+        : type === 'order.amend'
+          ? engineOrderAmendSchema.safeParse(frame)
+          : engineOrderCancelSchema.safeParse(frame)
+    const claimed = (frame as { client_order_id?: unknown } | null)?.client_order_id
+    if (!parsed.success) {
+      options.log?.(`engine order frame has the wrong shape: ${detail(parsed.error)}`)
+      if (typeof claimed === 'string' && claimed.length > 0 && claimed.length <= 64)
+        socket.send(
+          JSON.stringify({
+            v: ENGINE_BRIDGE_VERSION,
+            type: 'order.reject',
+            client_order_id: claimed,
+            reason: `the order frame has the wrong shape: ${detail(parsed.error)}`,
+            check: 'invalid',
+          }),
+        )
+      return
+    }
+    const intent: EngineOrderIntent = parsed.data
+    const found = view.snapshot?.instances.find((item) => item.id === intent.instance_id)
+    const state = view.budgets[intent.instance_id]
+    const instance: EngineOrderInstance | null = found
+      ? {
+          id: found.id,
+          account: found.account,
+          // 引擎只知道 paused；服务记了回撤暂停的，对网关说 risk_paused
+          state: found.state === 'paused' && state?.riskPaused ? 'risk_paused' : found.state,
+          limits: state?.budget
+            ? { maxPosition: state.budget.maxPosition, maxOrderNotional: state.budget.maxOrderNotional }
+            : null,
+        }
+      : null
+    const reply = orders
+      ? orders.handle(intent, instance)
+      : ({
+          v: intent.v,
+          type: 'order.reject',
+          client_order_id: intent.client_order_id,
+          reason: 'the local service has no order gateway attached',
+          check: 'unknown',
+        } as const)
+    socket.send(JSON.stringify(reply))
+    if (reply.type === 'order.reject') {
+      rejects = [
+        {
+          at: now(),
+          instance: intent.instance_id,
+          clientOrderId: reply.client_order_id,
+          check: reply.check,
+          reason: reply.reason,
+        },
+        ...rejects,
+      ].slice(0, 50)
+      publish(view)
+    }
+  }
+
   const socket: ReconnectingSocket = createReconnectingSocket(
     {
       url: () => url,
@@ -161,6 +248,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
             )
           return
         }
+        if (typeof type === 'string' && (ENGINE_ORDER_FRAMES as readonly string[]).includes(type))
+          return handleOrderFrame(frame)
         if (type === 'error') return options.log?.(`engine bridge replied with an error: ${text.slice(0, 200)}`)
         const version = (frame as { v?: unknown } | null)?.v
         if (typeof version === 'number' && version !== ENGINE_BRIDGE_VERSION) {
@@ -238,6 +327,10 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       const result = budgets.set(id, budget)
       publish(view)
       return result
+    },
+    attachOrders(gateway) {
+      orders = gateway
+      publish(view)
     },
     async confirmBudget(id) {
       const result = budgets.confirm(id)
