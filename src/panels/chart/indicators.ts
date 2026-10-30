@@ -75,7 +75,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('maximum-levels', '最大量价位', 'Maximum Levels', 'clusters', '叠加'),
   def('stacked-imbalance', '堆叠失衡', 'Stacked Imbalance', 'clusters', 'flow'),
   def('unfinished-auction', '未完成拍卖', 'Unfinished Auction', 'clusters', '标记'),
-  def('volume-profile-tpo', '按时段成交量分布', 'Volume profile & TPO', 'clusters', '叠加', 'ATAS · OpenMarket'),
+  def('volume-profile-tpo', '成交量分布与 TPO', 'Volume profile & TPO', 'clusters', '叠加', 'ATAS · OpenMarket'),
   def(
     'volume-profile-auto-anchored',
     '自动锚定成交量分布',
