@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { setupI18n, type Messages } from '@lingui/core'
 import { describe, expect, it } from 'vite-plus/test'
-import { createCatalogs, type Catalogs } from './catalogs'
+import { createCatalogs } from './catalogs'
 import type { CatalogProblem } from './layers'
 
 // 内置目录用手写的小目录代替 .po（形状同构建时的编译结果），全局的 i18n 实例不碰。
@@ -180,5 +180,3 @@ describe('扩展包层', () => {
     expect(text(i18n, 'pack.demo.ok')).toBe('pack.demo.ok')
   })
 })
-
-export type { Catalogs }
