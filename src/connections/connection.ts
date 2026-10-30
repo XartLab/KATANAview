@@ -121,9 +121,6 @@ export function newConnection(input: {
   }
 }
 
-/** 随机的连接 id（小写字母开头，保险箱的名字由它拼出来）。 */
-export const randomConnectionId = (): string => `c${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`
-
 /** 全新安装时有的连接：币安公开行情（免 key，默认连），数据源要在图表里有数据的话得有一个连着。 */
 export function defaultConnections(): Connection[] {
   const connection = newConnection({ id: 'binance-public', provider: 'binance' })
