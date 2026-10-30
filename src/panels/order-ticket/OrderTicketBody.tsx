@@ -19,6 +19,7 @@ import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { startReplayFromPanel } from '../kit/start-replay'
 import type { PanelContext } from '../kit/types'
 import { useTrading, type TradingState } from '../kit/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
@@ -68,7 +69,22 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   const instrument = account?.replay?.instrument ?? null
   if (!account || !instrument)
     return (
-      <PanelState tag={t`不能下单`} title={trading.replaying ? t`还没有回放账户` : t`没有在回放`}>
+      <PanelState
+        tag={t`不能下单`}
+        title={trading.replaying ? t`还没有回放账户` : t`没有在回放`}
+        actions={
+          <>
+            <Button variant="primary" onClick={() => ctx.openDialog({ type: 'connections', page: 'accounts' })}>
+              {t`连接交易账户`}
+            </Button>
+            {trading.replaying ? (
+              <Button onClick={() => host.showPanel('replayTrading')}>{t`打开回放交易`}</Button>
+            ) : (
+              <Button onClick={() => startReplayFromPanel(host, ctx.workspaceId)}>{t`开始回放`}</Button>
+            )}
+          </>
+        }
+      >
         <p>
           {trading.replaying
             ? t`先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。`

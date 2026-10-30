@@ -5,7 +5,7 @@ import { useServiceSources } from '../../connections/data-sources'
 import { usePanelHost } from '../kit/host'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { PanelContext } from '../kit/types'
-import { useReplayMode } from './replay-mode'
+import { useReplayMode } from '../kit/replay-mode'
 import { enterReplay, exitReplay, replayProblem } from './replay-session'
 
 // 工具条上的回放按钮（#251，照 TradingView 图表顶部的 Bar Replay 按钮）：按下进回放模式，图底部出控制条、先选起点；再按一次退出（保存会话）。

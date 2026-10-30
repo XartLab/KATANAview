@@ -428,8 +428,19 @@
 }
 .kc-panel-state-actions {
   display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-1);
+}
+.kc-panel-state-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--ink-300);
+  font-size: var(--text-data-size);
 }
 .kc-facts {
   display: grid;
