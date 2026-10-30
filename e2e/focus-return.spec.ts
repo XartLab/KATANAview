@@ -92,6 +92,8 @@ test.describe('关掉对话框后焦点回到打开它的控件', () => {
   // 所以用不需要行情的「补录成交…」证明这一条路。
   test('面板自己的对话框（账户里的「补录成交…」）：Esc', async ({ page }) => {
     await openDefault(page)
+    // 账户在右下那一格的页签里，先点开。
+    await page.getByRole('tab', { name: /^账户/ }).click()
     const opener = page.getByRole('region', { name: /^账户/ }).getByRole('button', { name: '补录成交…' })
     await tabTo(page, opener)
     await page.keyboard.press('Enter')

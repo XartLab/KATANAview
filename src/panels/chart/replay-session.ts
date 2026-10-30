@@ -21,13 +21,11 @@ import { resolveSettings } from '../kit/config'
 import type { HostWorkspaces, PanelHost } from '../kit/host'
 import type { PanelContext, Settings } from '../kit/types'
 import { autoStep, autoStepAll, randomStart, replayBlocker, startAt, stepChoices } from './replay'
-import { currentMode, patchMode, setMode, type ReplayMode } from './replay-mode'
+import { currentMode, DEFAULT_SPEED, enterReplayMode, patchMode, setMode, type ReplayMode } from '../kit/replay-mode'
 import { currentInterval, intervalKey, intervalSettings, parseInterval, chooseInterval } from './timeframes'
 
 // 回放的操作（#251）：进入、选起点、播放、前进一根、改速度与回放周期、跳回实时、退出与继续。界面（ReplayBar、工具条、快捷键）都调这里。
 // 回放时钟（connections/replay.ts）是全局的，这里只是按图表的设置把它摆好；会话存进工作区走 ctx.dispatch 的 replaySession。
-
-export const DEFAULT_SPEED = 1
 
 /** 这张图现在能不能进回放：没有品种、图型不支持、数据源不能回放时给原因。 */
 export function replayProblem(ctx: PanelContext, connections: readonly string[]): string | null {
@@ -79,7 +77,7 @@ export const stepFor = (mode: ReplayMode, ctx: PanelContext, host: PanelHost): n
 
 /** 按下回放按钮：这张图进回放模式，先选起点。已经在回放模式里再按就是退出。 */
 export function enterReplay(ctx: PanelContext): void {
-  setMode({ owner: ctx.instance.id, scope: 'single', step: 'auto', speed: DEFAULT_SPEED, pick: true, peers: [] })
+  enterReplayMode(ctx.instance.id)
 }
 
 /** 回放当下的样子存成会话（退出时存进工作区）。 */

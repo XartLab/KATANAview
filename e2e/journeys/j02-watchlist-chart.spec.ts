@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
-import { chart, expect, openAndConnect, test, showChart } from './app'
+import { chart, expect, openAndConnect, test } from './app'
 
 // J02 自选与看图（docs/product/journeys.md）：参考 TradingView 自选。从全新浏览器起，经首屏连上模拟行情，
 // 搜一个品种加进自选，点自选里的一行让图表换过去，换周期、换图型，再叠一个对比品种。
@@ -24,8 +24,7 @@ test('J02 自选与看图', async ({ page, lane }) => {
 
   await test.step('1. 连上模拟行情', async () => {
     await openAndConnect(page)
-    // 默认工作区里自选是图表同一格后面的页签（#492）。
-    await page.getByRole('tab', { name: /^自选/ }).click()
+    // 默认工作区里自选就在右上（#1452），不用点页签。
     await expect(rows.filter({ hasText: 'SIM2USDT' })).toBeVisible()
   })
 
@@ -42,9 +41,8 @@ test('J02 自选与看图', async ({ page, lane }) => {
     await expect(rows.filter({ hasText: '920999' })).toBeVisible()
   })
 
-  await test.step('3. 点自选里的一行，回到图表页签，图表换到这个品种', async () => {
+  await test.step('3. 点自选里的一行，图表换到这个品种', async () => {
     await rows.filter({ hasText: 'SIM2USDT' }).click()
-    await showChart(page)
     await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT.P@sim' })).toBeVisible()
   })
 

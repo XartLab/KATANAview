@@ -74,7 +74,7 @@ import { ReplayDateDialog } from './ReplayDateDialog'
 import { ReplayTemplatesDialog } from './ReplayTemplatesDialog'
 import { SymbolNoteDialog } from '../kit/SymbolNoteDialog'
 import { replayBlocker } from './replay'
-import { currentMode } from './replay-mode'
+import { currentMode } from '../kit/replay-mode'
 import { enterReplay, exitReplay } from './replay-session'
 import { ChartPrice } from './ChartPrice'
 import { ChartStats } from './ChartStats'
@@ -795,7 +795,6 @@ const fields: FieldSpec[] = [
     tip: '图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量（1，外汇 1000，照 TradingView）',
   },
   { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },
-  { key: 'domTrader', label: '盘口交易', tab: 'trading', type: 'bool', default: false },
   ONE_TAP_FIELD,
   {
     key: 'positionAccount',
@@ -1342,29 +1341,6 @@ const tools: ToolSpec[] = [
       label: '交易面板',
       checked: ctx.settings.showTradingPanel === true,
       onSelect: () => toggle(ctx, 'showTradingPanel'),
-    }),
-  },
-  {
-    id: 'domTrader',
-    label: '盘口交易',
-    side: 'left',
-    cluster: 'trade',
-    fold: 7,
-    render: (ctx) => (
-      <button
-        type="button"
-        className={`kc-tool kc-tool-text${ctx.settings.domTrader === true ? ' is-on' : ''}`}
-        aria-pressed={ctx.settings.domTrader === true}
-        onClick={() => toggle(ctx, 'domTrader')}
-      >
-        盘口交易
-      </button>
-    ),
-    menu: (ctx) => ({
-      type: 'item',
-      label: '盘口交易',
-      checked: ctx.settings.domTrader === true,
-      onSelect: () => toggle(ctx, 'domTrader'),
     }),
   },
   {

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Inspect mode for translators.** Turn it on in Settings > Appearance and the interface language list gains a "Message IDs" option. Pick it and every piece of text shows the ID of its message instead (⟦#ab12cd⟧ for generated IDs, ⟦study.rsi.title⟧ for named ones, with variable positions kept), so you can tell exactly which message a string comes from. Switch back to any language to restore the normal text. Scripts can look a message up with `lookup(idOrText)` on the `i18n` group of `window.katana`, which returns its source text, current translation and which layer the translation came from.'
+time: 2026-10-30T20:20:25.222988889+08:00

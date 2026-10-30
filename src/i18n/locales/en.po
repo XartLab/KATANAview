@@ -690,9 +690,21 @@ msgstr "9 rows"
 msgid "A 股"
 msgstr "China A-shares"
 
+#: src/connections/dataset-names.ts
+msgid "A 股主要指数"
+msgstr "A-share major indices"
+
+#: src/connections/dataset-names.ts
+msgid "A 股复权因子"
+msgstr "A-share adjustment factors"
+
 #: src/connections/agent-trust.ts
 msgid "A 股快照"
 msgstr "A-share snapshot"
+
+#: src/connections/dataset-names.ts
+msgid "A 股行情快照"
+msgstr "A-share market snapshot"
 
 #: src/shell/ConnectionsDialog.tsx
 msgid "Agent"
@@ -1384,6 +1396,14 @@ msgstr "Enter a name first"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
 msgstr "Set the starting balance and commission in the Replay trading panel, then click Start replay trading."
+
+#: src/panels/kit/start-replay.ts
+msgid "先在图表里选好品种，再开始回放"
+msgstr "Pick a symbol on the chart first, then start the replay"
+
+#: src/connections/engine.ts
+msgid "先在本机启动引擎，本机服务会自己连上它"
+msgstr "Start the engine on this machine; the local service will connect to it by itself"
 
 #: src/shell/quick-search-model.ts
 msgid "先打开一张图表"
@@ -2687,6 +2707,10 @@ msgctxt "成交来源"
 msgid "导入"
 msgstr "Imported"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "导入 CSV…"
+msgstr "Import CSV…"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "导出"
 msgstr "Export"
@@ -2978,7 +3002,12 @@ msgstr "Market"
 msgid "市场"
 msgstr "Market"
 
+#: src/connections/dataset-names.ts
+msgid "市场宽度"
+msgstr "Market breadth"
+
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "市场情绪"
 msgstr "Market sentiment"
 
@@ -3086,6 +3115,10 @@ msgstr "Open/closed P&L"
 msgid "开仓均价"
 msgstr "Avg open price"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "开始回放"
+msgstr "Start replay"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "开收柱"
 msgstr "Open-close bars"
@@ -3127,6 +3160,11 @@ msgstr "The engine did not confirm the stop ({at}): {message}. It may still be r
 #: src/connections/engine.ts
 msgid "引擎桥断了，下面是最后一帧"
 msgstr "The engine bridge is down; showing the last update"
+
+#: src/connections/engine.ts
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎没在运行"
+msgstr "Engine is not running"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
@@ -3298,6 +3336,10 @@ msgstr "Fan lines"
 msgid "手动录入"
 msgstr "Entered manually"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "手动记录："
+msgstr "Manual entry:"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "手势与笑脸"
 msgstr "Gestures & smileys"
@@ -3328,6 +3370,10 @@ msgstr "Open: {0}"
 #: src/ui/Cite.tsx
 msgid "打开原表"
 msgstr "Open source table"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "打开回放交易"
+msgstr "Open Replay Trading"
 
 #: src/shell/quick-search-model.ts
 msgid "打开图表设置"
@@ -3806,6 +3852,10 @@ msgstr "Text horizontal alignment"
 msgid "文字颜色"
 msgstr "Text color"
 
+#: src/i18n/catalogs.ts
+msgid "文案 id"
+msgstr "Message IDs"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "斐波那契档位按对数坐标算"
 msgstr "Fibonacci levels on log scale"
@@ -3971,6 +4021,10 @@ msgstr "previous close"
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
 msgstr "Previous limit-ups"
+
+#: src/connections/dataset-names.ts
+msgid "昨日涨停今日表现"
+msgstr "Previous limit-ups today"
 
 #: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
@@ -4167,6 +4221,7 @@ msgid "极微"
 msgstr "Nano"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "板块"
 msgstr "Sector boards"
 
@@ -4290,6 +4345,10 @@ msgstr "Level format"
 #: src/panels/chart/drawing-settings/LevelGridRows.tsx
 msgid "档位线"
 msgstr "Level lines"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "检查模式"
+msgstr "Inspect mode"
 
 #: src/panels/screener/screener-model.ts
 msgid "概览"
@@ -4788,6 +4847,7 @@ msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "涨停原因"
 msgstr "Limit-up reasons"
 
@@ -4796,6 +4856,7 @@ msgid "涨停榜"
 msgstr "Limit-up"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "涨停池"
 msgstr "Limit-up pool"
 
@@ -4894,6 +4955,7 @@ msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双�
 msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "炸板池"
 msgstr "Broken limit-up pool"
 
@@ -4982,6 +5044,10 @@ msgstr "Spot"
 msgid "现金"
 msgstr "Cash"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "用回放练习"
+msgstr "Practice with replay"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
 msgstr "Role"
@@ -5016,6 +5082,10 @@ msgstr "Pearson's R"
 #: src/panels/journal/trips-columns.tsx
 msgid "盈亏减同币种手续费（{0}）"
 msgstr "P&L minus fees in the same currency ({0})"
+
+#: src/connections/dataset-names.ts
+msgid "盘中异动"
+msgstr "Market changes"
 
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
@@ -5393,6 +5463,10 @@ msgstr "Drawing edit bar"
 msgid "绘图设置…"
 msgstr "Drawing settings…"
 
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
+msgstr "For translators: turns on a \"Message IDs\" option in the interface language list. Pick it and every piece of text shows the ID of its message (⟦#ab12cd⟧ or ⟦study.rsi.title⟧), so you can tell which message each string comes from."
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/kit/indicator-templates.ts
 msgid "给模板起个名字"
@@ -5516,6 +5590,8 @@ msgid "脚本"
 msgstr "Script"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/kit/GroupingTool.tsx
+#: src/panels/kit/SettingsContent.tsx
 #: src/shell/DatasetSourcesPane.tsx
 msgid "自动"
 msgstr "Auto"
@@ -5611,6 +5687,10 @@ msgstr "Market data channel disconnected: {0}"
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "行数"
 msgstr "Number of rows"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "补录成交…"
+msgstr "Add trade…"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"
@@ -5780,6 +5860,10 @@ msgstr "Preview"
 msgid "试穿中"
 msgstr "Previewing"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "详情"
+msgstr "Details"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "请先选一张图片"
 msgstr "Choose an image first"
@@ -5884,6 +5968,7 @@ msgid "趋势线"
 msgstr "Trend line"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "跌停池"
 msgstr "Limit-down pool"
 
@@ -6130,12 +6215,16 @@ msgid "还没有模板：给现在这段回放起个名字存下来。"
 msgstr "No templates yet. Name the current replay to save it."
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "还没有账户，先在账户面板补录成交或导入 CSV"
-msgstr "No accounts yet. Add a trade or import a CSV from the Accounts panel."
+msgid "还没有账户，先在账户面板连接交易账户或补录成交"
+msgstr "No accounts yet. Connect a trading account or add a trade from the Accounts panel."
 
 #: src/shell/ConnectionList.tsx
 msgid "还没有连接"
 msgstr "No connections yet"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "还没有连接交易账户"
+msgstr "No trading account connected"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "还没有错误类型。"
@@ -6278,6 +6367,10 @@ msgstr "Open"
 msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 msgstr "Open: only the part already closed counts ({0}, P&L minus fees in the same currency)"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "连上交易账户后，持仓、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+msgstr "Once a trading account is connected, positions, orders and trades come from it. The connection window states for each account whether it is read-only or can trade."
+
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "连上行情后显示跑马灯"
 msgstr "Connect market data to show the ticker tape"
@@ -6321,6 +6414,11 @@ msgstr "Connect {name}"
 msgid "连接…"
 msgstr "Connections…"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "连接交易账户"
+msgstr "Connect trading account"
+
 #: src/shell/ConnectionsDialog.tsx
 msgid "连接分类"
 msgstr "Connection categories"
@@ -6340,6 +6438,10 @@ msgstr "A connection needs a name"
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板"
 msgstr "Streak"
+
+#: src/connections/dataset-names.ts
+msgid "连板天梯"
+msgstr "Limit-up ladder"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板数"
@@ -6454,6 +6556,7 @@ msgstr "Importance"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
 #: src/panels/kit/DirectoryFailures.tsx
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/Gate.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"
@@ -6614,9 +6717,11 @@ msgid "默认"
 msgstr "Default"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "龙虎榜"
 msgstr "Dragon-tiger board"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "龙虎榜席位"
 msgstr "Dragon-tiger seats"

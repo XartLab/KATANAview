@@ -177,7 +177,7 @@ function MoreMenu({
 }
 
 /**
- * 工具条上的普通按钮（图标或文字）。pressed 用于开关类工具（绘制对象、交易面板、DOM Trader）。
+ * 工具条上的普通按钮（图标或文字）。pressed 用于开关类工具（绘制对象、交易面板）。
  * 悬停出提示（#720）：title 给了用它（比名字多一句说明），否则用 label；hotkey 给了带上快捷键。
  */
 export function ToolButton({

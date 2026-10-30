@@ -21,9 +21,11 @@ const HANDOFF = join(tmpdir(), `katana-e2e-engine-${PORT}`, 'service.json')
 let fake: FakeEngine | null = null
 let service: ChildProcess | null = null
 
-async function startAll(): Promise<{ fake: FakeEngine; handoff: Handoff }> {
+async function startAll(running = true): Promise<{ fake: FakeEngine; handoff: Handoff }> {
   const engine = await startFakeEngine()
   fake = engine
+  // 引擎没在运行：端口刚开过、随即关上，服务连过去得到 ECONNREFUSED（跟真的没起引擎一样）。
+  if (!running) await engine.close()
   const spawned = spawn(
     process.execPath,
     ['--no-warnings', '--experimental-strip-types', 'packages/service/src/standalone.ts'],
@@ -122,4 +124,26 @@ test('引擎不带干预记录：表写「引擎未提供」；停了以后也�
   expect(fake.commands).toEqual([{ type: 'stop', reason: '收盘前减仓' }])
   await expect(interventions(page)).toContainText('引擎未提供')
   await expect(interventions(page).locator('tbody tr')).toHaveCount(0)
+})
+
+test('引擎没在运行：写「引擎没在运行」和怎么启动、给「重试」，原始报错折在「详情」里，展开才看得到', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const { handoff } = await startAll(false)
+  await open(page, handoff)
+
+  await expect(page.getByRole('heading', { name: '引擎没在运行' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('python scripts/katana.py engine')).toBeVisible()
+  await expect(page.getByRole('button', { name: '重试' })).toBeVisible()
+  // 原始报错默认折着：用户看不到 ECONNREFUSED。
+  await expect(page.getByText(/ECONNREFUSED/)).toBeHidden()
+  await page.getByText('详情', { exact: true }).click()
+  await expect(page.getByText(/cannot reach the engine: .*ECONNREFUSED/)).toBeVisible()
+
+  // 重试：再向服务要一次，仍是这个状态，没有报错。
+  await page.getByRole('button', { name: '重试' }).click()
+  await expect(page.getByRole('heading', { name: '引擎没在运行' })).toBeVisible()
+  expect(errors).toEqual([])
 })

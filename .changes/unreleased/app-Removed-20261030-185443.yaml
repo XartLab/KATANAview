@@ -1,0 +1,4 @@
+project: app
+kind: Removed
+body: '**Removed the non-functional DOM trading toggle.** The chart''s "DOM trading" setting and toolbar button did nothing when clicked, so they are gone until order entry from the depth ladder is actually built.'
+time: 2026-10-30T18:54:43.330137202+08:00

@@ -103,6 +103,7 @@ const fixed = (state: EngineState): EngineStore => ({
   get: () => state,
   subscribe: () => () => {},
   stop: async () => ({ ok: true }),
+  retry: () => {},
 })
 
 const render = (state: EngineState) =>
@@ -132,6 +133,20 @@ describe('运行中心', () => {
     expect(html).toContain('katana.py engine')
     expect(html).not.toContain('kc-run-plan')
     expect(html).toMatch(/<button[^>]*disabled[^>]*>停止引擎/)
+  })
+
+  it('引擎桥连不上：写「引擎没在运行」、给「重试」，原始报错只在折起的「详情」里，不进灯旁的说明', () => {
+    const raw = 'cannot reach the engine: connect ECONNREFUSED 127.0.0.1:47710'
+    const html = render({
+      view: { link: 'connecting', url: 'ws://127.0.0.1:47710', snapshot: null, receivedAt: null, message: raw },
+      stop: { status: 'idle' },
+    })
+    expect(html).toContain('引擎没在运行')
+    expect(html).toMatch(/<button[^>]*>重试<\/button>/)
+    expect(html).toContain('katana.py engine')
+    expect(html).toMatch(/<details[^>]*><summary>详情<\/summary><pre>cannot reach the engine: connect ECONNREFUSED/)
+    // 灯旁的说明不带原始报错。
+    expect(html).not.toMatch(/kc-run-detail">[^<]*ECONNREFUSED/)
   })
 
   it('连着引擎：计划卡写止损和已上移的距离，标明执行端，挂单只列没完结的', () => {

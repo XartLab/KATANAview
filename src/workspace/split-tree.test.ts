@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   clampSplitRatio,
-  createAccountHomeTree,
+  createMarketHomeTree,
   createPresetTree,
   horizontalNeighbour,
   LAYOUT_PRESETS,
@@ -12,22 +12,20 @@ import {
   type LayoutPresetId,
 } from './split-tree'
 
-// 默认版面：row(column(accounts, column(run, book)), chart)。
-const tree = createAccountHomeTree(['accounts', 'run', 'book', 'chart'])
+// 默认版面：row(chart, column(watch, tabs))。
+const tree = createMarketHomeTree(['chart', 'watch', 'tabs'])
 
 describe('水平邻居（窗格「移到左 / 右」）', () => {
-  it('左列里上中下三格的右邻居都是图表，图表的左邻居是左列最上面的账户', () => {
-    expect(horizontalNeighbour(tree, 'accounts', 'right')).toBe('chart')
-    expect(horizontalNeighbour(tree, 'run', 'right')).toBe('chart')
-    expect(horizontalNeighbour(tree, 'book', 'right')).toBe('chart')
-    expect(horizontalNeighbour(tree, 'chart', 'left')).toBe('accounts')
+  it('图表的右邻居是右列最上面的自选，右列两格的左邻居都是图表', () => {
+    expect(horizontalNeighbour(tree, 'chart', 'right')).toBe('watch')
+    expect(horizontalNeighbour(tree, 'watch', 'left')).toBe('chart')
+    expect(horizontalNeighbour(tree, 'tabs', 'left')).toBe('chart')
   })
 
   it('那一侧没有窗格（最左、最右、不存在）返回 null', () => {
-    expect(horizontalNeighbour(tree, 'accounts', 'left')).toBeNull()
-    expect(horizontalNeighbour(tree, 'run', 'left')).toBeNull()
-    expect(horizontalNeighbour(tree, 'book', 'left')).toBeNull()
-    expect(horizontalNeighbour(tree, 'chart', 'right')).toBeNull()
+    expect(horizontalNeighbour(tree, 'chart', 'left')).toBeNull()
+    expect(horizontalNeighbour(tree, 'watch', 'right')).toBeNull()
+    expect(horizontalNeighbour(tree, 'tabs', 'right')).toBeNull()
     expect(horizontalNeighbour(tree, 'nope', 'right')).toBeNull()
   })
 })
@@ -118,8 +116,8 @@ describe('多图排列预设的分格树', () => {
   it('把一个窗格换成一棵子树：它原来的位置整块给子树，别的分支不动', () => {
     const grid = createPresetTree('4-grid', ['g1', 'g2', 'g3', 'g4'])!
     const next = replaceSplitLeaf(tree, 'chart', grid)
-    expect(splitLeaves(next)).toEqual(['accounts', 'run', 'book', 'g1', 'g2', 'g3', 'g4'])
-    expect(next.kind === 'split' && next.ratio).toBe(0.38)
+    expect(splitLeaves(next)).toEqual(['g1', 'g2', 'g3', 'g4', 'watch', 'tabs'])
+    expect(next.kind === 'split' && next.ratio).toBe(0.62)
     expect(replaceSplitLeaf(tree, 'nope', grid)).toBe(tree)
   })
 })

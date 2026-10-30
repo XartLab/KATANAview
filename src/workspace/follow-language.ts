@@ -18,7 +18,8 @@ export function followLanguage(
   controller: ConsoleController,
   apply: (locale: Locale, overrides: Overrides) => Promise<void> = activateLocale,
   languages: () => readonly string[] = systemLanguages,
-  available: () => readonly Locale[] = () => catalogs.locales().map(({ tag }) => tag),
+  available: () => readonly Locale[] = () =>
+    catalogs.locales(controller.store.state.prefs.inspect).map(({ tag }) => tag),
 ): { ready: Promise<void>; stop: () => void } {
   let current: Locale | null = null
   let currentOverrides: Overrides | undefined
