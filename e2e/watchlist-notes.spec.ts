@@ -24,7 +24,6 @@ test.beforeEach(async ({ context }) => {
 })
 
 const row = (page: Page) => page.locator(`.kc-wl-row[data-ref="${SIM1}"]`)
-const showWatchlist = (page: Page) => page.getByRole('tab', { name: /^自选/ }).click()
 
 async function openNote(page: Page) {
   await row(page).click({ button: 'right' })
@@ -34,7 +33,6 @@ async function openNote(page: Page) {
 
 test('watchlist-symbol-note', async ({ page }) => {
   await openApp(page)
-  await showWatchlist(page)
   await expect(row(page)).toBeVisible()
   await expect(row(page).locator('.kc-wl-note')).toHaveCount(0)
   const dialog = await openNote(page)
@@ -44,7 +42,6 @@ test('watchlist-symbol-note', async ({ page }) => {
   await expect(row(page).locator('.kc-wl-note')).toBeVisible()
 
   await page.reload()
-  await showWatchlist(page)
   await expect(row(page).locator('.kc-wl-note')).toBeVisible()
   const again = await openNote(page)
   await expect(again.getByRole('textbox', { name: '笔记内容' })).toHaveValue('等回踩 96000 再加')

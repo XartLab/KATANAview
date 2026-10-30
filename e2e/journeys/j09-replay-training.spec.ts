@@ -44,9 +44,9 @@ test('J09 回放与训练', async ({ page, lane }) => {
   })
 
   await test.step('2. 在回放图上下单，成交只进回放账户', async () => {
-    await page.getByRole('region', { name: /^运行中心/ }).click({ position: { x: 20, y: 10 } })
+    await page.getByRole('region', { name: /^自选/ }).click({ position: { x: 20, y: 10 } })
     await addPanel(page, '终端', '下单面板')
-    await page.getByRole('region', { name: /^账户/ }).click({ position: { x: 20, y: 10 } })
+    await page.getByRole('tab', { name: /^市场深度/ }).click()
     await addPanel(page, '量化', '回放交易')
     await replayDesk().getByRole('button', { name: '开始回放交易' }).click()
     await expect(replayDesk()).toContainText('初始资金')
@@ -104,4 +104,20 @@ test('J09 回放与训练', async ({ page, lane }) => {
     await expect(page.getByText('等级分').first()).toBeVisible()
     await expect(page.getByRole('button', { name: '再来一轮' })).toBeVisible()
   })
+})
+
+test('J09 下单面板空态的「开始回放」：切到图表、进回放选起点，不用自己去找回放钮', async ({ page, lane }) => {
+  void lane
+  await openAndConnect(page)
+  // 下单面板加在自选那一格（首屏不带），没在回放时空态给「开始回放」。
+  await page.getByRole('region', { name: /^自选/ }).click({ position: { x: 20, y: 10 } })
+  await addPanel(page, '终端', '下单面板')
+  const ticket = page.getByRole('region', { name: /^下单面板/ })
+  await expect(ticket.getByRole('heading', { name: '没有在回放' })).toBeVisible()
+  await expect(replayBar(page)).toHaveCount(0)
+
+  await ticket.getByRole('button', { name: '开始回放' }).click()
+  // 回放条出现在图表上，等着点一根 K 线作为起点。
+  await expect(replayBar(page)).toBeVisible()
+  await expect(replayBar(page)).toContainText('选择起点')
 })

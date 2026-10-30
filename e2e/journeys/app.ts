@@ -50,18 +50,12 @@ export async function clickChartTool(page: Page, name: string | RegExp) {
   }).toPass({ timeout: 15_000 })
 }
 
-/** 图表那一格的页签条里的第一个页签（页签名是品种，不叫「图表」）：自选在前台时点它回到图表。 */
-export const showChart = (page: Page) =>
-  page
-    .getByRole('tablist')
-    .filter({ has: page.getByRole('tab', { name: /^自选/ }) })
-    .getByRole('tab')
-    .first()
-    .click()
-
-/** 把面板加到账户那一格里，拖到那一格的下边缘分成独立的一格，再接进联动组 A（新开的面板默认不联动）。 */
-export async function addPanelBelowAccounts(page: Page, name: string) {
-  await page.getByRole('region', { name: /^账户/ }).click()
+/**
+ * 把面板加到市场深度那一格里，拖到那一格的下边缘分成独立的一格。
+ * 新开的面板跟着那一格当前页签的联动组走（首屏是联动组 A，品种跟着组），所以不用再手动接进联动组。
+ */
+export async function addPanelBelowDepth(page: Page, name: string) {
+  await page.getByRole('tab', { name: /^市场深度/ }).click()
   await page.getByRole('button', { name: '新建' }).click()
   await page.getByRole('menuitem', { name: '新面板' }).hover()
   await page.getByRole('menuitem', { name, exact: true }).click()
@@ -74,10 +68,6 @@ export async function addPanelBelowAccounts(page: Page, name: string) {
   await page.mouse.move(from.x + 40, from.y - 30, { steps: 5 })
   await page.mouse.move(cell.x + cell.width / 2, cell.y + cell.height - 20, { steps: 10 })
   await page.mouse.up()
-  const region = page.getByRole('region', { name: new RegExp(`^${name}`) })
-  await region.getByRole('button', { name: '不联动' }).click()
-  await page.getByRole('menu').getByText('联动组 A', { exact: true }).click()
-  await page.keyboard.press('Escape')
 }
 
 /** 打开应用，用首屏的「连接模拟行情」连上，等到图表认出品种。 */

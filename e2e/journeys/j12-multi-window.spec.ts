@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
-import { chart, expect, openAndConnect, test, showChart } from './app'
+import { chart, expect, openAndConnect, test } from './app'
 
 // J12 多屏与恢复（docs/product/journeys.md，产品稿场景 8）：参考 ATAS、OpenMarket 的工作区。从全新浏览器起，
 // 把图表从格子头部的窗口菜单开进新窗口（同一个浏览器里的第二个窗口：共用存储、锁和广播通道），在原窗口的自选里换品种，
@@ -35,9 +35,7 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
     expect(workspaceOf(popup)).not.toBe(workspaceOf(page))
 
     await page.bringToFront()
-    await page.getByRole('tab', { name: /^自选/ }).click()
     await rows.filter({ hasText: 'SIM2USDT' }).click()
-    await showChart(page)
     await expect(symbolOf(page)).toHaveAccessibleName(/SIM2USDT\.P/)
     await popup.bringToFront()
     await expect(symbolOf(popup)).toHaveAccessibleName(/SIM2USDT\.P/)
@@ -68,8 +66,8 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
     await page.bringToFront()
     expect(workspaceOf(page)).toBe(main)
     await expect(symbolOf(page)).toHaveAccessibleName(/SIM2USDT\.P/, { timeout: 20_000 })
-    await expect(page.getByRole('region', { name: /^账户/ })).toBeVisible()
-    await expect(page.getByRole('region', { name: /^运行中心/ })).toBeVisible()
+    await expect(page.getByRole('region', { name: /^自选/ })).toBeVisible()
+    await expect(page.getByRole('region', { name: /^市场深度/ })).toBeVisible()
     await popupOf().bringToFront()
     expect(workspaceOf(popupOf())).toBe(second)
     await expect(symbolOf(popupOf())).toHaveAccessibleName(/SIM2USDT\.P/, { timeout: 20_000 })
