@@ -1300,45 +1300,10 @@
   grid-template-columns: 48px minmax(0, 1.3fr) minmax(0, 2fr);
 }
 
-/* ── 连接窗 · OKX 模拟盘（#405）：三盏灯一张表，下面是密钥表单，连上后是账户概览 ── */
-.kc-okx {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.kc-okx-light-name {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.kc-okx-light-name b {
-  font-weight: 600;
-}
-.kc-okx-light-name small {
-  color: var(--ink-300);
-  font-size: var(--text-caption-size);
-}
-.kc-okx-lights [role='columnheader'] svg {
-  width: 12px;
-  height: 12px;
-  vertical-align: -1px;
-}
+/* ── 连接窗 · 账户概览与行内提示（#405，#1458 改成连接列表后只剩这些还在用） ── */
 .kc-okx-account .kc-table-row {
   grid-template-columns: 48px minmax(0, 1fr) minmax(0, 2fr);
   min-height: 30px;
-}
-.kc-okx-keys {
-  display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
-  gap: 8px 12px;
-  align-items: center;
-  margin: 2px 12px 0;
-}
-.kc-okx-keys label {
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
-  font-weight: 400;
 }
 .kc-okx-actions {
   grid-column: 1 / -1;
@@ -1346,8 +1311,7 @@
   align-items: center;
   gap: 8px;
 }
-.kc-okx-note,
-.kc-okx-help {
+.kc-okx-note {
   grid-column: 1 / -1;
   margin: 0;
 }

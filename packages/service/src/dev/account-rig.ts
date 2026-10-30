@@ -32,12 +32,21 @@ export type AccountWatch = {
 }
 
 export async function createAccountRig(
-  options: { vault?: SecretVault & { names(): string[] }; credentials?: OkxCredentials | null; fake?: FakeOkx } = {},
+  options: {
+    vault?: SecretVault & { names(): string[] }
+    credentials?: OkxCredentials | null
+    fake?: FakeOkx
+    /**
+     * 默认 true：夹具扮「界面存好就点连接」——存密钥（configure）和 start 时已有的 demo-main 都顺手连上，多数测试关心的是连上以后的事。
+     * 测「存了不等于连接、先连先得、断开」这些的传 false，自己调 connect / disconnect。
+     */
+    autoConnect?: boolean
+  } = {},
 ): Promise<AccountRig> {
   const fake = options.fake ?? (await startFakeOkx())
   const vault = options.vault ?? createMemoryVault()
   const logs: string[] = []
-  const manager = createOkxAccountManager({
+  const base = createOkxAccountManager({
     vault,
     makeRest: (credentials, env) => createOkxPrivateRest({ credentials, env, baseUrl: fake.url, timeoutMs: 2000 }),
     makeStream: (credentials) =>
@@ -45,6 +54,21 @@ export async function createAccountRig(
     retryMs: () => 20,
     log: (message) => logs.push(message),
   })
+  const autoConnect = options.autoConnect ?? true
+  const manager: OkxAccountManager = autoConnect
+    ? {
+        ...base,
+        start() {
+          base.start()
+          base.connect(RIG_CONNECTION)
+        },
+        async configure(id, record) {
+          const saved = await base.configure(id, record)
+          base.connect(id)
+          return saved
+        },
+      }
+    : base
   if (options.credentials !== null && options.credentials !== undefined) {
     // 直接放进保险箱，模拟「上次填过」：一个叫 demo-main 的模拟盘连接
     vault.write(vaultNameOf(RIG_CONNECTION), { provider: 'okx', env: 'demo', credentials: options.credentials })

@@ -36,8 +36,10 @@ import type { OkxPrivateStream } from './stream.ts'
 import type { OkxPrivatePush } from './types.ts'
 
 // OKX 账户的接入管理（#405，只读）：把保险箱里的模拟盘密钥、REST、私有 WebSocket 接成一个「账户数据源」。
-// 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；账户通道一次只接一个连接——模拟盘的连接里 id 排最前的那个，
-// 增删之后重新挑（多账户并行接入是以后的事）。实盘连接只存、只验，不开账户通道（实盘账户什么时候开放还没定，#1455）。
+// 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；账户通道一次只接一个连接（多账户并行接入是以后的事）。
+// 接哪个由用户点的「连接」「断开」定（#1484）：服务按先后记着用户连上的模拟盘连接（wanted，只在内存里，界面在服务连上时按偏好重新告诉它），
+// 先连上的那个接账户通道，断开或删掉以后才轮到下一个；存密钥不等于连接，保险箱里的密钥断开时原样留着。
+// 实盘连接只存、只验，不开账户通道（实盘账户什么时候开放还没定，#1455）。
 //
 // 一次会话 = 一组密钥 + 一个 REST 客户端 + 一个私有 WebSocket。流程：
 //   1. WebSocket 登录并订上 account / positions / orders 三个频道（okx-api 管登录、心跳、断线重连与重订）；
@@ -143,6 +145,10 @@ export type ConnectionStatus = {
   active: boolean
   link: AccountLink | 'idle'
   reason?: string
+  /** 用户有没有把它连上（界面点了「连接」）。连上了但账户通道在别的连接手里时，active 是 false、heldBy 是占着的那个。 */
+  connected: boolean
+  /** 账户通道现在被哪个连接占着（连上了但没轮到的那些才有）。 */
+  heldBy?: string
   /** 只有接着的那个读得到。 */
   config: AccountState['config']
   warnings: string[]
@@ -163,6 +169,13 @@ export type OkxAccountManager = {
   validate(record: ConnectionRecord): Promise<Verdict>
   /** 验证，过了才存进 conn-<id>，然后重新挑账户通道的连接。没过抛 ConfigureError，什么也不存。 */
   configure(id: string, record: ConnectionRecord): Promise<{ connection: ConnectionStatus; warnings: string[] }>
+  /**
+   * 把这个连接连上：排在已经连上的后面；账户通道空着就接它。不动保险箱。
+   * 没存过、读不出来、不是模拟盘的返回 null（实盘只存不连）。
+   */
+  connect(id: string): ConnectionStatus | null
+  /** 断开：账户通道不再用它的密钥发任何请求，保险箱里的密钥原样留着；通道让给下一个连上的。没连过也算成功。 */
+  disconnect(id: string): ConnectionStatus | null
   /** 删掉这个连接的密钥；它正是账户通道接着的，就断开，再挑下一个。没存过也算成功。 */
   clear(id: string): Promise<void>
   close(): void
@@ -186,6 +199,7 @@ const REASON_LIMIT = 300
 
 const clip = (text: string) => (text.length > REASON_LIMIT ? `${text.slice(0, REASON_LIMIT)}…` : text)
 
+export const NOT_CONNECTABLE = '这个连接现在不能连：实盘账户暂未开放，或存的密钥读不出来'
 const NOT_CONFIGURED = '还没填 OKX 模拟盘密钥'
 const TRADING_READ_ONLY = '这一版账户只读，下单要等执行网关接上'
 
@@ -347,10 +361,16 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
   // ---- 读全量（对账） ----
 
-  async function loadFills(rest: OkxPrivateRest, known: ReadonlySet<string>): Promise<AccountFill[]> {
+  async function loadFills(
+    rest: OkxPrivateRest,
+    known: ReadonlySet<string>,
+    alive: () => boolean,
+  ): Promise<AccountFill[]> {
     const found: AccountFill[] = []
     let after: string | undefined
     for (let page = 0; page < FILL_PAGES; page += 1) {
+      // 断开（会话换代）以后不再翻页：不再拿这个连接的密钥发请求。
+      if (!alive()) break
       const rows = await rest.fills({ limit: FILL_PAGE, ...(after === undefined ? {} : { after }) })
       if (rows.length === 0) break
       let fresh = 0
@@ -368,7 +388,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     return found
   }
 
-  async function loadSnapshot(rest: OkxPrivateRest, previous: AccountState): Promise<AccountState> {
+  async function loadSnapshot(
+    rest: OkxPrivateRest,
+    previous: AccountState,
+    alive: () => boolean,
+  ): Promise<AccountState> {
     const [configRows, balanceRows, positionRows, pending, spot, swap] = await Promise.all([
       rest.config(),
       rest.balance(),
@@ -381,7 +405,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     if (!config) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
     const balance = toBalances(balanceRows[0] ?? { totalEq: '', uTime: '', details: [] })
     const knownFills = new Set(previous.fills.map((item) => item.id))
-    const fills = await loadFills(rest, knownFills)
+    if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
+    const fills = await loadFills(rest, knownFills, alive)
 
     // 在途的以 orders-pending 为准（同一张委托在 history 里不会是在途）；其余近期委托来自 history。
     const orderRows = new Map<string, AccountOrder>()
@@ -461,7 +486,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       try {
         do {
           again = false
-          const snapshot = await loadSnapshot(rest, state)
+          const snapshot = await loadSnapshot(rest, state, alive)
           if (!alive()) return
           // 读的这段时间里到的推送，按更新时间合进去（旧的丢掉）。
           let next = snapshot
@@ -528,10 +553,21 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   const NO_DEMO = '还没有模拟盘连接'
   const LIVE_NOT_OPEN = '实盘账户暂未开放：这个连接的密钥已存好，账户通道只接模拟盘，实盘什么时候开放见产品稿「待定」'
   const NOT_ACTIVE = '密钥已存好，账户通道现在接着另一个模拟盘连接（一次只接一个）'
+  const NOT_OPENED = '账户通道还没打开：在连接列表里点「连接」'
 
-  /** 模拟盘连接里 id 排最前的那个；没有是 null。 */
-  const pickActive = (): string | null =>
-    store.list().find((item) => item.state === 'ok' && item.env === 'demo')?.id ?? null
+  /** 用户连上的模拟盘连接，先连的在前（只在内存里）。 */
+  let wanted: string[] = []
+
+  /** 连上的模拟盘连接里最早的那个；没有是 null。 */
+  const pickActive = (): string | null => {
+    const usable = new Set(
+      store
+        .list()
+        .filter((item) => item.state === 'ok' && item.env === 'demo')
+        .map((item) => item.id),
+    )
+    return wanted.find((id) => usable.has(id)) ?? null
+  }
 
   /** 重新挑账户通道接哪个连接；挑中的就是 force 指的那个（密钥刚换）时重连。 */
   function reselect(force?: string, first = false) {
@@ -548,7 +584,9 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           ? broken.message
           : stored.some((item) => item.state === 'ok' && item.env === 'live')
             ? LIVE_NOT_OPEN
-            : NOT_CONFIGURED,
+            : stored.some((item) => item.state === 'ok')
+              ? NOT_OPENED
+              : NOT_CONFIGURED,
       )
       return
     }
@@ -578,24 +616,30 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         id: item.id,
         stored: 'unreadable',
         active: false,
+        connected: false,
         link: 'idle',
         reason: item.message,
         config: null,
         warnings: [],
       }
     const active = item.id === activeId
+    const connected = wanted.includes(item.id)
     return {
       id: item.id,
       provider: item.provider,
       env: item.env,
       stored: 'ok',
       active,
+      connected,
+      ...(connected && !active && activeId !== null ? { heldBy: activeId } : {}),
       link: active ? link : 'idle',
       ...(active
         ? link === 'live'
           ? {}
           : { reason: reason ?? NOT_CONFIGURED }
-        : { reason: item.env === 'live' ? LIVE_NOT_OPEN : NOT_ACTIVE }),
+        : {
+            reason: item.env === 'live' ? LIVE_NOT_OPEN : connected ? NOT_ACTIVE : NOT_OPENED,
+          }),
       config: active ? state.config : null,
       warnings: active ? permissionWarnings(state.config?.permissions ?? []) : [],
     }
@@ -664,16 +708,31 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         } catch (error) {
           throw new ConfigureError('vault_unavailable', error instanceof VaultError ? error.message : '保险箱写入失败')
         }
-        reselect(id)
+        // 换密钥：它正连着的话，用新密钥重连；没连的只是存下，不打开通道。
+        reselect(wanted.includes(id) ? id : undefined)
         const row = store.list().find((item) => item.id === id)
         return {
           connection: rowOf(row ?? { id, state: 'unreadable', message: '保存后读不出来' }),
           warnings: verdict.warnings,
         }
       }),
+    connect(id) {
+      const item = store.list().find((entry) => entry.id === id)
+      if (!item || item.state !== 'ok' || item.env !== 'demo') return null
+      if (!wanted.includes(id)) wanted = [...wanted, id]
+      reselect()
+      return rowOf(store.list().find((entry) => entry.id === id) ?? item)
+    },
+    disconnect(id) {
+      wanted = wanted.filter((entry) => entry !== id)
+      reselect()
+      const item = store.list().find((entry) => entry.id === id)
+      return item ? rowOf(item) : null
+    },
     clear: (id) =>
       serial(async () => {
         store.remove(id)
+        wanted = wanted.filter((entry) => entry !== id)
         reselect()
       }),
     close() {
