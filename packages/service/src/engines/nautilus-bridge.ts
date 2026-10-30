@@ -17,6 +17,7 @@ import {
   type EngineSetParamsResult,
   type EngineStopResult,
   type EngineView,
+  type RelaxRules,
 } from '@katanaview/market/wire'
 import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/reconnecting-socket.ts'
 import { createBudgetFileStorage, createInstanceBudgets, type BudgetStorage } from './instance-budgets.ts'
@@ -27,10 +28,10 @@ export type EngineBridgeOptions = {
   /** 等停止回执最多多久，毫秒。 */
   stopTimeoutMs?: number
   /**
-   * 放宽额度的冷却时长（毫秒）。不在这里写默认：0021 的冷却在 execution 里（COOLDOWN_MS），而服务里只有 trading/ops.ts 能引入 execution，
-   * 所以由入口从 ops.ts 的 RELAX_COOLDOWN_MS 传进来，只有一个出处。
+   * 放宽额度的冷却与作废规则。不在这里写默认：0021 的那一份在 execution 里（relaxWindow、relaxPhase），而服务里只有 trading/ops.ts 能引入 execution，
+   * 所以由入口从 ops.ts 的 RELAX_RULES 传进来，只有一个出处。
    */
-  cooldownMs: number
+  relax: RelaxRules
   /** 额度的存档；不给就只在内存里（测试）。 */
   budgetStorage?: BudgetStorage
   now?: () => number
@@ -60,14 +61,14 @@ export function engineFromEnv(
   env: Record<string, string | undefined>,
   log: EngineBridgeOptions['log'],
   /** 额度存在数据目录下的 engine-budgets.json；没有数据目录就只在内存里。 */
-  budgets: { dataDir: string | undefined; cooldownMs: number },
+  budgets: { dataDir: string | undefined; relax: RelaxRules },
 ): { engine?: EngineBridge } {
   const url = engineUrlFromEnv(env)
   if (!url) return {}
   const budgetStorage = budgets.dataDir
     ? createBudgetFileStorage(join(budgets.dataDir, 'engine-budgets.json'))
     : undefined
-  return { engine: createEngineBridge({ url, log, cooldownMs: budgets.cooldownMs, budgetStorage }) }
+  return { engine: createEngineBridge({ url, log, relax: budgets.relax, budgetStorage }) }
 }
 
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（同界面一侧的 TRADE_LOCK_STOP_REASON），不是界面文案
@@ -86,7 +87,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   const budgets = createInstanceBudgets({
     storage: options.budgetStorage,
     now,
-    cooldownMs: options.cooldownMs,
+    relax: options.relax,
     log: options.log,
   })
   let view: EngineView = { link: 'connecting', url, snapshot: null, receivedAt: null, budgets: budgets.states() }
@@ -234,6 +235,11 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       if (!view.snapshot?.instances.some((item) => item.id === id))
         return { ok: false, message: `no instance "${id}" in the latest frame from the engine` }
       const result = budgets.set(id, budget)
+      publish(view)
+      return result
+    },
+    async confirmBudget(id) {
+      const result = budgets.confirm(id)
       publish(view)
       return result
     },

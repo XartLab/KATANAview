@@ -19,7 +19,7 @@ import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createServiceHistoryCache } from './history-store.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { systemClock } from './sources.ts'
-import { createTrading, RELAX_COOLDOWN_MS } from './trading/ops.ts'
+import { createTrading, RELAX_RULES } from './trading/ops.ts'
 
 export type ProductionOptions = {
   vault: SecretVault
@@ -59,7 +59,7 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
       nasdaqAdapter(),
     ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
-    ...engineFromEnv(process.env, log, { dataDir, cooldownMs: RELAX_COOLDOWN_MS }),
+    ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
     trading: dataDir
       ? (scope) =>
           createTrading({

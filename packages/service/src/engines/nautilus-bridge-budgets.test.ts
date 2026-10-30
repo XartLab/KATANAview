@@ -6,13 +6,15 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineView, InstanceBudget } from '@katanaview/market/wire'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
+import { RELAX_RULES } from '../trading/ops.ts'
 import { createBudgetFileStorage } from './instance-budgets.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 // 实例的额度与回撤线、交易锁（#1479，ADR 0042 第 2、3、4 条）：对着假引擎桥（真的本机 WebSocket）验证。
 // 冷却的时长是传进来的（真入口传 execution 里 0021 的 COOLDOWN_MS）；这里用一个能认的数，时钟手拨。
 
-const COOLDOWN = 24 * 3600_000
+const COOLDOWN = 24 * 3600_000 // 0021 的 COOLDOWN_MS
+const TTL = 7 * COOLDOWN // 0021 的 PENDING_TTL_MS
 const BUDGET: InstanceBudget = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
 const DRAWDOWN_REASON = '回撤到线'
 const LOCK_REASON = '交易锁'
@@ -34,7 +36,7 @@ async function setup(options: { path?: string; stopTimeoutMs?: number } = {}) {
   bridge = createEngineBridge({
     url: fake.url,
     stopTimeoutMs: options.stopTimeoutMs ?? 2000,
-    cooldownMs: COOLDOWN,
+    relax: RELAX_RULES,
     now: () => clock.now,
     ...(options.path ? { budgetStorage: createBudgetFileStorage(options.path) } : {}),
   })
@@ -63,7 +65,7 @@ const lossFrame = (pnl: string) =>
   })
 
 describe('额度：收紧立刻生效，放宽进冷却', () => {
-  it('第一次设立刻生效；收紧立刻生效；放宽进待生效，旧额度继续管用，到点才换', async () => {
+  it('第一次设立刻生效；收紧立刻生效；放宽进待生效，旧额度继续管用，冷却后要确认，过 7 天作废', async () => {
     const { clock, latest } = await setup()
     await expect(bridge!.setBudget('trend-btc', BUDGET)).resolves.toEqual({ ok: true, effect: 'applied' })
     expect(latest().budgets['trend-btc']).toMatchObject({ budget: BUDGET, pending: null })
@@ -75,21 +77,39 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
     expect(latest().budgets['trend-btc']?.budget?.drawdownStop).toBe('50')
 
     const loosen = { ...BUDGET, drawdownStop: '80' }
+    const at = clock.now
     await expect(bridge!.setBudget('trend-btc', loosen)).resolves.toEqual({
       ok: true,
       effect: 'pending',
-      effectiveAt: clock.now + COOLDOWN,
+      confirmableAt: at + COOLDOWN,
+      expiresAt: at + TTL,
     })
     expect(latest().budgets['trend-btc']).toMatchObject({
       budget: { drawdownStop: '50' },
-      pending: { budget: loosen, effectiveAt: clock.now + COOLDOWN },
+      pending: { budget: loosen, confirmableAt: at + COOLDOWN, expiresAt: at + TTL },
     })
-    // 冷却没到：旧的管用；到点：新的换上
-    clock.now += COOLDOWN - 1
+    // 冷却没到：确认被拒，旧的管用
+    clock.now = at + COOLDOWN - 1
+    expect(await bridge!.confirmBudget('trend-btc')).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('cooldown'),
+    })
+    // 到点不自动换，要确认
+    clock.now = at + COOLDOWN
     fake.push(bridgeFrame())
-    await until(() => latest().receivedAt !== null && latest().budgets['trend-btc']?.pending !== null)
+    await until(() => latest().receivedAt !== null)
     expect(latest().budgets['trend-btc']?.budget?.drawdownStop).toBe('50')
-    clock.now += 1
+    await expect(bridge!.confirmBudget('trend-btc')).resolves.toEqual({ ok: true, effect: 'applied' })
+    expect(latest().budgets['trend-btc']).toMatchObject({ budget: loosen, pending: null })
+
+    // 过期作废：再放宽一次，7 天不确认
+    const again = clock.now
+    await bridge!.setBudget('trend-btc', { ...loosen, maxPosition: '9' })
+    clock.now = again + TTL
+    expect(await bridge!.confirmBudget('trend-btc')).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('expired'),
+    })
     fake.push(bridgeFrame())
     await until(() => latest().budgets['trend-btc']?.pending === null)
     expect(latest().budgets['trend-btc']?.budget).toEqual(loosen)

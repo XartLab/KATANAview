@@ -36,7 +36,7 @@ import {
 } from '../sources.ts'
 import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/admin.ts'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
-import { createTrading, RELAX_COOLDOWN_MS } from '../trading/ops.ts'
+import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
@@ -185,7 +185,7 @@ async function main() {
   // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
   const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), {
     dataDir,
-    cooldownMs: RELAX_COOLDOWN_MS,
+    relax: RELAX_RULES,
   })
   const lanes = adminToken
     ? createLanes({

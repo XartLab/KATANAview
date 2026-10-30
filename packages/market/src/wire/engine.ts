@@ -58,6 +58,8 @@ export const ENGINE_OPS = {
     roles: UI,
     params: z.object({ id: instanceId, budget: instanceBudgetSchema }).strict(),
   },
+  // 确认冷却到了的放宽（0021 的第二次确认）：服务检查冷却与作废。
+  'engine.instance.confirmBudget': { kind: 'request', roles: UI, params: z.object({ id: instanceId }).strict() },
   'engine.instance.setParams': {
     kind: 'request',
     roles: UI,
@@ -445,6 +447,8 @@ export type EngineHost = {
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
   /** 改额度：服务自己存和校验，不经引擎。 */
   setBudget(id: string, budget: InstanceBudget): Promise<EngineBudgetResult>
+  /** 确认待生效的放宽（冷却到了才行）。 */
+  confirmBudget(id: string): Promise<EngineBudgetResult>
   /**
    * 全局交易锁锁上了（交易模块调）：对每个还在交易的实例发 instance.pause，原因写「交易锁」，再发整台 stop（#708 的行为照旧）。
    * 解锁不恢复。发不出去的不抛错（引擎不在时界面那边的「引擎未确认停止」牌子照旧说明）。

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineView } from '@katanaview/market/wire'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
+import { RELAX_RULES } from '../trading/ops.ts'
 import { until } from '../dev/binance-test-support.ts'
 import { createEngineBridge, engineUrlFromEnv, type EngineBridge } from './nautilus-bridge.ts'
 
@@ -17,7 +18,7 @@ afterEach(async () => {
 
 async function setup(stopTimeoutMs = 2000) {
   fake = await startFakeEngine()
-  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs, cooldownMs: 86_400_000 })
+  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs, relax: RELAX_RULES })
   const views: EngineView[] = []
   bridge.watch((view) => views.push(view))
   return views
@@ -224,7 +225,7 @@ describe('引擎桥的客户端', () => {
   })
 
   it('只连本机；环境变量能改地址或关掉', () => {
-    expect(() => createEngineBridge({ url: 'ws://10.0.0.2:47710', cooldownMs: 1 })).toThrow('只连本机')
+    expect(() => createEngineBridge({ url: 'ws://10.0.0.2:47710', relax: RELAX_RULES })).toThrow('只连本机')
     expect(engineUrlFromEnv({})).toBe('ws://127.0.0.1:47710')
     expect(engineUrlFromEnv({ KATANA_ENGINE_URL: 'ws://127.0.0.1:5000' })).toBe('ws://127.0.0.1:5000')
     expect(engineUrlFromEnv({ KATANA_ENGINE_URL: 'off' })).toBeNull()

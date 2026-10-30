@@ -577,21 +577,23 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         const run =
           engine === 'engine.stop'
             ? host.stop(stopReason((params as EngineOpInput<'engine.stop'>).reason))
-            : engine === 'engine.instance.setBudget'
-              ? host.setBudget(
-                  (params as EngineOpInput<'engine.instance.setBudget'>).id,
-                  (params as EngineOpInput<'engine.instance.setBudget'>).budget,
-                )
-              : engine === 'engine.instance.setParams'
-                ? host.setParams(
-                    (params as EngineOpInput<'engine.instance.setParams'>).id,
-                    (params as EngineOpInput<'engine.instance.setParams'>).params,
+            : engine === 'engine.instance.confirmBudget'
+              ? host.confirmBudget((params as EngineOpInput<'engine.instance.confirmBudget'>).id)
+              : engine === 'engine.instance.setBudget'
+                ? host.setBudget(
+                    (params as EngineOpInput<'engine.instance.setBudget'>).id,
+                    (params as EngineOpInput<'engine.instance.setBudget'>).budget,
                   )
-                : host.instance(
-                    ENGINE_INSTANCE_OPS[engine],
-                    (params as EngineOpInput<'engine.instance.pause'>).id,
-                    stopReason((params as EngineOpInput<'engine.instance.pause'>).reason),
-                  )
+                : engine === 'engine.instance.setParams'
+                  ? host.setParams(
+                      (params as EngineOpInput<'engine.instance.setParams'>).id,
+                      (params as EngineOpInput<'engine.instance.setParams'>).params,
+                    )
+                  : host.instance(
+                      ENGINE_INSTANCE_OPS[engine],
+                      (params as EngineOpInput<'engine.instance.pause'>).id,
+                      stopReason((params as EngineOpInput<'engine.instance.pause'>).reason),
+                    )
         run.then(
           (result) => {
             inFlight -= 1

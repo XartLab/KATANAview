@@ -20,9 +20,12 @@ import {
   type GatewayResult,
   type MarginChange,
   type PendingExecution,
+  relaxPhase,
+  relaxWindow,
   type RiskAction,
 } from '@katanaview/execution'
 import type { Venue } from '@katanaview/execution/venues'
+import type { RelaxRules } from '@katanaview/market/wire'
 import { createLedger, type InstrumentInput, type Ledger } from '@katanaview/ledger'
 import {
   roleAllows,
@@ -48,7 +51,8 @@ import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } 
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
 
 /** 放宽的冷却时长（0021 的 COOLDOWN_MS）。服务里只有这个文件能引入 execution，别处（实例额度的放宽，#1479）从这里拿，不另写一个数。 */
-export { COOLDOWN_MS as RELAX_COOLDOWN_MS } from '@katanaview/execution'
+/** 放宽的时间窗规则（0021 的那一份，实例额度共用；桥不能自己引 execution，由入口传进去）。 */
+export const RELAX_RULES: RelaxRules = { window: relaxWindow, phase: relaxPhase }
 
 export type TradingOptions = {
   scope: ReplayScope

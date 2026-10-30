@@ -3,9 +3,9 @@ import { z } from 'zod'
 
 // 下单策略实例的额度（#1479，ADR 0042 第 2、3 条）：最大仓位、单笔名义上限、回撤线，由本机服务存和校验，前端和引擎都不能自己改。
 // 这里是纯函数（界面和服务共用，不碰 Node 与 DOM）：额度的形状、放宽的判定、改额度的结果（收紧立刻生效，放宽进冷却）、回撤的算法。
-// 放宽与冷却照 0021（packages/execution/src/risk/relax.ts、actions.ts）：任何一项调高就是放宽（更大 = 更宽），放宽要冷却，收紧和新增立即生效，
-// 收紧时待生效的放宽作废，同一条再放宽时旧的作废、冷却重新计时。冷却的时长不在这里写：用 execution 里的 COOLDOWN_MS，由服务传进来（只有一个出处）。
-// 和 0021 的两处不同（#1479 的 PR 里写了）：冷却到点后自动生效，不再要求第二次确认；没有「7 天不确认就作废」，因为不需要确认。
+// 放宽与冷却完全照 0021（packages/execution/src/risk/relax.ts、actions.ts）：任何一项调高就是放宽（更大 = 更宽），收紧和新增立即生效；
+// 放宽进待生效，旧额度继续管用，冷却后要用户再确认一次才换，过期作废；收紧时待生效的放宽作废，同一条再放宽时旧的作废、冷却重新计时。
+// 冷却与作废的时间窗不在这里写：用 execution 的 relaxWindow、relaxPhase（0021 的那一份），由服务传进来（RelaxRules），只有一个出处。
 
 const DECIMAL = /^(0|[1-9]\d{0,17})(\.\d{1,18})?$/
 
@@ -75,44 +75,59 @@ export function isLooseningBudget(old: InstanceBudget | null, next: InstanceBudg
 
 // ---- 改额度 ----
 
-/** 待生效的放宽：旧额度继续管用，到 effectiveAt 才换。 */
-export type PendingBudget = { budget: InstanceBudget; createdAt: number; effectiveAt: number }
+/** 放宽的时间窗规则（execution 的 relaxWindow 与 relaxPhase，由服务传进来）。 */
+export type RelaxRules = {
+  window(now: number): { confirmableAt: number; expiresAt: number }
+  phase(window: { confirmableAt: number; expiresAt: number }, now: number): 'cooling' | 'confirmable' | 'expired'
+}
+
+/** 待生效的放宽：旧额度继续管用，到 confirmableAt 用户再确认一次才换；expiresAt 过了作废。 */
+export type PendingBudget = { budget: InstanceBudget; createdAt: number; confirmableAt: number; expiresAt: number }
 export type BudgetRecord = { budget: InstanceBudget | null; pending: PendingBudget | null }
 export const EMPTY_BUDGET: BudgetRecord = { budget: null, pending: null }
 
 export type BudgetChange =
-  | { ok: true; record: BudgetRecord; effect: 'applied' | 'pending'; effectiveAt?: number }
+  | { ok: true; record: BudgetRecord; effect: 'applied' | 'pending'; pending?: PendingBudget }
   | { ok: false; message: string }
 
-/** 到点的放宽换上去（读之前先过一遍；服务每收到一帧也过一遍）。 */
-export function settleBudget(record: BudgetRecord, now: number): BudgetRecord {
+/** 过期的放宽作废（读之前先过一遍；服务每收到一帧也过一遍）。 */
+export function settleBudget(record: BudgetRecord, now: number, rules: RelaxRules): BudgetRecord {
   const { pending } = record
-  return pending && now >= pending.effectiveAt ? { budget: pending.budget, pending: null } : record
+  return pending && rules.phase(pending, now) === 'expired' ? { budget: record.budget, pending: null } : record
 }
 
 /**
- * 改额度：新增和收紧立刻生效（待生效的放宽作废）；放宽进待生效，冷却 cooldownMs 后自动生效（旧额度继续管用）；
- * 和现在一样的不算改动（只是顺手取消待生效的放宽的话，也要有变化才行，所以直接拒）。
+ * 改额度：新增和收紧立刻生效（待生效的放宽作废）；放宽进待生效，旧额度继续管用，冷却后再确认一次才换（照 0021）；
+ * 和现在一样的直接拒。
  */
 export function applyBudgetChange(
   input: BudgetRecord,
   next: InstanceBudget,
   now: number,
-  cooldownMs: number,
+  rules: RelaxRules,
 ): BudgetChange {
-  const record = settleBudget(input, now)
+  const record = settleBudget(input, now, rules)
   const { budget } = record
   if (budget === null) return { ok: true, record: { budget: next, pending: null }, effect: 'applied' }
   if (sameBudget(budget, next))
     return { ok: false, message: 'the budget is the same as the current one; nothing to change' }
   if (!isLooseningBudget(budget, next)) return { ok: true, record: { budget: next, pending: null }, effect: 'applied' }
-  const effectiveAt = now + cooldownMs
-  return {
-    ok: true,
-    record: { budget, pending: { budget: next, createdAt: now, effectiveAt } },
-    effect: 'pending',
-    effectiveAt,
-  }
+  const pending: PendingBudget = { budget: next, createdAt: now, ...rules.window(now) }
+  return { ok: true, record: { budget, pending }, effect: 'pending', pending }
+}
+
+/** 确认待生效的放宽：冷却没到、已作废、没有待生效的都拒。 */
+export function confirmBudgetChange(
+  input: BudgetRecord,
+  now: number,
+  rules: RelaxRules,
+): { ok: true; record: BudgetRecord } | { ok: false; message: string } {
+  const { pending } = input
+  if (!pending) return { ok: false, message: 'there is no pending loosening (it may have expired)' }
+  const phase = rules.phase(pending, now)
+  if (phase === 'expired') return { ok: false, message: 'the pending loosening has expired; set it again' }
+  if (phase === 'cooling') return { ok: false, message: 'the cooldown has not ended yet' }
+  return { ok: true, record: { budget: pending.budget, pending: null } }
 }
 
 // ---- 回撤 ----
@@ -149,7 +164,7 @@ export type EngineBudgetState = {
   /** 生效的额度；没设过是 null。 */
   budget: InstanceBudget | null
   /** 待生效的放宽（冷却中）。 */
-  pending: { budget: InstanceBudget; effectiveAt: number } | null
+  pending: { budget: InstanceBudget; confirmableAt: number; expiresAt: number } | null
   /** 眼下的回撤；还没算过是 null。 */
   drawdown: string | null
   /** 服务因为回撤碰线把它暂停了（要人手动恢复）；没有是 null。 */
@@ -158,5 +173,5 @@ export type EngineBudgetState = {
 
 /** 改额度的结果。 */
 export type EngineBudgetResult =
-  | { ok: true; effect: 'applied' | 'pending'; effectiveAt?: number }
+  | { ok: true; effect: 'applied' | 'pending'; confirmableAt?: number; expiresAt?: number }
   | { ok: false; message: string }

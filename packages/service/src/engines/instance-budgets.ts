@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 实例的额度与回撤线（#1479，ADR 0042 第 2、3 条）：额度由服务存、服务校验，界面和引擎都只能经 engine.instance.setBudget 改。
 // 过渡期是「事后守」（Nautilus 还没经网关下单，ADR 0042 第 1 条）：服务按引擎快照算每个实例的回撤，碰线就叫引擎暂停并记风控暂停，不在下单前拦。
-// 纯逻辑（改额度的结果、回撤的算法）在 @katanaview/market/wire 的 engine-budget.ts；冷却的时长用 @katanaview/execution 的 COOLDOWN_MS（0021 的那一个，传进来）。
+// 纯逻辑（改额度的结果、回撤的算法）在 @katanaview/market/wire 的 engine-budget.ts；冷却与作废用 @katanaview/execution 的 relaxWindow、relaxPhase（0021 的那一份，传进来）。
 // 存档是数据目录下的一个 JSON 文件（原子写：先写临时文件再改名）；读不出来不覆盖原文件，改额度一律拒绝，直到人处理（同风险限额的 unreadable）。
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -9,6 +9,7 @@ import { dirname } from 'node:path'
 import {
   applyBudgetChange,
   compareDecimal,
+  confirmBudgetChange,
   EMPTY_BUDGET,
   instanceBudgetSchema,
   instancePnl,
@@ -20,6 +21,7 @@ import {
   type EngineBudgetState,
   type EngineSnapshot,
   type InstanceBudget,
+  type RelaxRules,
 } from '@katanaview/market/wire'
 
 const FORMAT = 1
@@ -60,8 +62,10 @@ export function parseBudgetData(text: string): BudgetData | null {
     if (pending !== null) {
       const proposed = isRecord(pending) ? budgetOf(pending.budget) : null
       if (!isRecord(pending) || !proposed) return null
-      if (typeof pending.createdAt !== 'number' || typeof pending.effectiveAt !== 'number') return null
-      waiting = { budget: proposed, createdAt: pending.createdAt, effectiveAt: pending.effectiveAt }
+      const { createdAt, confirmableAt, expiresAt } = pending
+      if (typeof createdAt !== 'number' || typeof confirmableAt !== 'number' || typeof expiresAt !== 'number')
+        return null
+      waiting = { budget: proposed, createdAt, confirmableAt, expiresAt }
     }
     let risk: Risk | null = null
     if (value.riskPaused !== null) {
@@ -104,6 +108,8 @@ export type InstanceBudgets = {
   /** 每个有额度记录的实例的状态（界面用）；传入眼下的墙钟，到点的放宽先换上。 */
   states(): Record<string, EngineBudgetState>
   set(id: string, budget: InstanceBudget): EngineBudgetResult
+  /** 确认冷却到了的放宽（0021 的第二次确认）。 */
+  confirm(id: string): EngineBudgetResult
   /**
    * 引擎来了一帧：到点的放宽换上，算每个实例的回撤，碰线的记风控暂停并返回（调用方去叫引擎暂停）。
    * 只在实例运行或只停开仓、而且有额度、还没记风控暂停时才算碰线。
@@ -118,12 +124,12 @@ export type InstanceBudgets = {
 export function createInstanceBudgets({
   storage,
   now,
-  cooldownMs,
+  relax,
   log,
 }: {
   storage?: BudgetStorage
   now: () => number
-  cooldownMs: number
+  relax: RelaxRules
   log?: (message: string, error?: unknown) => void
 }): InstanceBudgets {
   const loaded = storage?.load() ?? { ok: true as const, data: null }
@@ -156,10 +162,16 @@ export function createInstanceBudgets({
       const ids = new Set([...instances.keys(), ...drawdowns.keys()])
       for (const id of ids) {
         const { record: raw, riskPaused } = entry(id)
-        const record = settleBudget(raw, at)
+        const record = settleBudget(raw, at, relax)
         out[id] = {
           budget: record.budget,
-          pending: record.pending ? { budget: record.pending.budget, effectiveAt: record.pending.effectiveAt } : null,
+          pending: record.pending
+            ? {
+                budget: record.pending.budget,
+                confirmableAt: record.pending.confirmableAt,
+                expiresAt: record.pending.expiresAt,
+              }
+            : null,
           drawdown: drawdowns.get(id) ?? null,
           riskPaused,
         }
@@ -170,15 +182,25 @@ export function createInstanceBudgets({
       if (unreadable !== null)
         return { ok: false, message: `the budget store is unreadable, nothing was changed: ${unreadable}` }
       const stored = entry(id)
-      const result = applyBudgetChange(stored.record, budget, now(), cooldownMs)
+      const result = applyBudgetChange(stored.record, budget, now(), relax)
       if (!result.ok) return result
       instances.set(id, { ...stored, record: result.record })
       save()
       return {
         ok: true,
         effect: result.effect,
-        ...(result.effectiveAt === undefined ? {} : { effectiveAt: result.effectiveAt }),
+        ...(result.pending ? { confirmableAt: result.pending.confirmableAt, expiresAt: result.pending.expiresAt } : {}),
       }
+    },
+    confirm(id) {
+      if (unreadable !== null)
+        return { ok: false, message: `the budget store is unreadable, nothing was changed: ${unreadable}` }
+      const stored = entry(id)
+      const result = confirmBudgetChange(stored.record, now(), relax)
+      if (!result.ok) return result
+      instances.set(id, { ...stored, record: result.record })
+      save()
+      return { ok: true, effect: 'applied' }
     },
     observe(snapshot) {
       const at = now()
@@ -186,7 +208,7 @@ export function createInstanceBudgets({
       let changed = false
       for (const instance of snapshot.instances) {
         const stored = entry(instance.id)
-        const settled = settleBudget(stored.record, at)
+        const settled = settleBudget(stored.record, at, relax)
         if (settled !== stored.record) {
           instances.set(instance.id, { ...stored, record: settled })
           changed = true
