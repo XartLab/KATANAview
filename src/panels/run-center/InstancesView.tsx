@@ -10,17 +10,16 @@ import {
 } from '@katanaview/market/wire'
 import { Fragment, useState } from 'react'
 import type { EngineStore } from '../../connections/engine'
-import { formatTime } from '../../time/format'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { InstanceBudgetForm } from './InstanceBudgetForm'
 import { InstanceParamsForm } from './InstanceParamsForm'
+import { RejectedOrders } from './RejectedOrders'
 import {
   budgetSummary,
   guardHint,
-  orderCheckName,
   effectiveState,
   instanceActionName,
   instanceActions,
@@ -198,33 +197,7 @@ export function InstancesView({
           </tbody>
         </table>
       )}
-      {rejects.length > 0 && (
-        <div aria-label={t`被拒的下单`}>
-          <h4 className="kc-run-title">
-            {t`被拒的下单`} <span>{t`最近 ${rejects.length} 条`}</span>
-          </h4>
-          <table className="kc-run-table">
-            <thead>
-              <tr>
-                <th>{t`时间`}</th>
-                <th>{t`实例`}</th>
-                <th>{t`拦在`}</th>
-                <th>{t`原因`}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rejects.map((reject) => (
-                <tr key={`${reject.at}-${reject.clientOrderId}`}>
-                  <td>{formatTime(reject.at)}</td>
-                  <td>{reject.instance}</td>
-                  <td>{orderCheckName(reject.check)}</td>
-                  <td>{reject.reason}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <RejectedOrders rejects={rejects} />
       {notice && (
         <p className="kc-run-note is-warn" role="alert">
           {notice}

@@ -1697,7 +1697,7 @@ msgid "最近"
 msgstr "Recent"
 
 #. placeholder {0}: rejects.length
-#: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RejectedOrders.tsx
 msgid "最近 {0} 条"
 msgstr "Latest {0}"
 
@@ -2038,6 +2038,7 @@ msgid "历史缓存上限"
 msgstr "History cache limit"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因"
 msgstr "Reason"
@@ -2862,6 +2863,7 @@ msgid "定义要是一个对象"
 msgstr "The definition must be an object"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "实例"
 msgstr "Instances"
@@ -3716,7 +3718,7 @@ msgstr "Order rejected"
 msgid "拖动"
 msgstr "Drag"
 
-#: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RejectedOrders.tsx
 msgid "拦在"
 msgstr "Stopped at"
 
@@ -4312,7 +4314,7 @@ msgid "时长"
 msgstr "Duration"
 
 #: src/analysis/economic-calendar.ts
-#: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "时间"
 msgstr "Time"
@@ -6110,7 +6112,7 @@ msgstr "Table rows and columns"
 msgid "表现"
 msgstr "Performance"
 
-#: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RejectedOrders.tsx
 msgid "被拒的下单"
 msgstr "Rejected orders"
 
