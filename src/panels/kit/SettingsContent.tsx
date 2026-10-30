@@ -2,6 +2,7 @@
 import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
+import { useLingui } from '@lingui/react/macro'
 import type { Account } from '@katanaview/ledger'
 import { rulesFor } from '@katanaview/market'
 import { Button } from '../../ui/Button'
@@ -285,6 +286,7 @@ function FieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
 }
 
 function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
+  const { t } = useLingui()
   const value = ctx.settings[field.key]
   const overridden = field.key in ctx.instance.config.settings
   const set = (next: unknown) => ctx.dispatch({ type: 'set', key: field.key, value: next as never })
@@ -317,6 +319,9 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           step={field.step}
           width={FIELD_NUMBER_WIDTH}
           disabled={field.disabledWhen?.(ctx.settings)}
+          autoValue={field.auto}
+          // 英文「Auto」：TradingView 设置里「自动」一律写 Auto（待核对：ATAS 的 Smart DOM 设置页没读到同类项）
+          autoText={field.auto === undefined ? undefined : t`自动`}
         />
       )
       break

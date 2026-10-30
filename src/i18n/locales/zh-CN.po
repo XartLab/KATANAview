@@ -5227,6 +5227,8 @@ msgid "脚本"
 msgstr "脚本"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/kit/GroupingTool.tsx
+#: src/panels/kit/SettingsContent.tsx
 #: src/shell/DatasetSourcesPane.tsx
 msgid "自动"
 msgstr "自动"
