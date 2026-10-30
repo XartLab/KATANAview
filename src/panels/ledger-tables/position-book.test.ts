@@ -169,7 +169,7 @@ describe('账户 / 策略 / 资产类别视角', () => {
     classOf: (instrument) => (instrument === STOCK ? 'stocks' : 'crypto'),
   })
 
-  it('账户：聚合行写持仓数与品种数，不加总量（不同品种的数量加不得）；盈亏、市值求和', () => {
+  it('账户：聚合行写仓位数与品种数，不加总量（不同品种的数量加不得）；盈亏、市值求和', () => {
     const rows = flat(input, 'account', false)
     expect(texts(rows)).toEqual(['A 主账户 ×2 品种', 'B 副账户 ×1 品种'])
     expect(rows[0]).toMatchObject({
@@ -181,7 +181,7 @@ describe('账户 / 策略 / 资产类别视角', () => {
       openPnl: [{ currency: 'USDT', amount: '14' }],
       mv: [{ currency: 'USDT', amount: '134' }],
     })
-    expect(sizeText(rows[0])).toBe('2 持仓')
+    expect(sizeText(rows[0])).toBe('2 仓位')
     const children = flat(input, 'account')
     expect(texts(children).slice(1, 3)).toEqual(['BTCUSDT.P Binance', 'ETHUSDT.P Binance'])
   })
@@ -250,7 +250,7 @@ describe('在途', () => {
     ).toBe('2')
   })
 
-  it('在途单独一列，不和持仓相加；有仓位的行带在途，聚合行把账户的在途加起来', () => {
+  it('在途单独一列，不和仓位相加；有仓位的行带在途，聚合行把账户的在途加起来', () => {
     const input = base({
       positions: [position('a1', BTC, '3', '100'), position('a2', BTC, '1', '100')],
       liveOrders: [order('a1', BTC, 'buy', '2'), order('a2', BTC, 'sell', '1')],
@@ -263,7 +263,7 @@ describe('在途', () => {
     expect(sizeText(first)).toBe('3')
   })
 
-  it('只有在途、还没有仓位的品种也有一行：持仓 0，价格与盈亏是空的', () => {
+  it('只有在途、还没有仓位的品种也有一行：仓位 0，价格与盈亏是空的', () => {
     const input = base({ liveOrders: [order('a2', ETH, 'buy', '5')] })
     const leaves = bookLeaves(input)
     expect(leaves).toHaveLength(1)
@@ -287,7 +287,7 @@ describe('在途', () => {
 })
 
 describe('可卖量', () => {
-  it('没有交收规则时等于持仓，只写一个数', () => {
+  it('没有交收规则时等于仓位，只写一个数', () => {
     const [row] = flat(base({ positions: [position('a1', STOCK, '4800', '231.4')] }), 'symbol').slice(1)
     expect(row.avail).toBe('4800')
     expect(sizeText(row)).toBe('4,800')
@@ -481,7 +481,7 @@ describe('列', () => {
     ])
   })
 
-  it('平仓钮的文字：有持仓的叶行和分组行写「平仓」，没有持仓（只有在途）的行为空；行底下的仓位带着账户与品种', () => {
+  it('平仓钮的文字：有仓位的叶行和分组行写「平仓」，没有仓位（只有在途）的行为空；行底下的仓位带着账户与品种', () => {
     const [head, leaf] = flat(base({ positions: [position('a1', BTC, '-2', '100')] }), 'symbol')
     const column = positionColumns.find((item) => item.id === 'close')!
     expect([column.text(head), column.text(leaf)]).toEqual(['平仓', '平仓'])
@@ -504,7 +504,7 @@ describe('列', () => {
 })
 
 describe('读真台账', () => {
-  it('两个账户的成交经台账算出持仓，再聚合：数量、均价、盈亏与手算一致', async () => {
+  it('两个账户的成交经台账算出仓位，再聚合：数量、均价、盈亏与手算一致', async () => {
     let counter = 0
     const ledger = createLedger({
       open: () => Promise.resolve(createMemoryPort()),

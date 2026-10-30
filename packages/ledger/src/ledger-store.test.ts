@@ -32,7 +32,7 @@ const add = (ledger: Ledger, account: string, trades: unknown[], origin: 'ui' | 
   ledger.action({ type: 'trade.add', account, trades: trades as TradeInput[] }, origin)
 
 describe('台账：账户与成交', () => {
-  it('补录成交后能读到持仓、配对和账户汇总', async () => {
+  it('补录成交后能读到仓位、配对和账户汇总', async () => {
     const { ledger, id } = await setup()
     ledger.action(
       {
@@ -296,7 +296,7 @@ describe('台账：账户与成交', () => {
     expect(writer({ type: 'order.update', updates: [{ id: first, patch: { state: 'canceled' } }] }).ok).toBe(false)
   })
 
-  it('改持仓模式、删账户、改记账方法的规矩', async () => {
+  it('改仓位模式、删账户、改记账方法的规矩', async () => {
     const { ledger, id } = await setup()
     add(ledger, id, [trade(1, 'buy', '1', '100')])
     expect(ledger.action({ type: 'account.update', account: id, patch: { positionMode: 'hedge' } }, 'ui').ok).toBe(
@@ -311,7 +311,7 @@ describe('台账：账户与成交', () => {
 })
 
 describe('台账：待确认批次（Agent 补录）', () => {
-  it('Agent 的补录进待确认批次，接受前不进持仓与统计；接受后才算', async () => {
+  it('Agent 的补录进待确认批次，接受前不进仓位与统计；接受后才算', async () => {
     const { ledger, id } = await setup()
     const result = add(ledger, id, [trade(1, 'buy', '1', '100'), trade(2, 'sell', '1', '110')], 'agent')
     expect(result).toMatchObject({ ok: true, added: 2, message: expect.stringContaining('待确认') })
@@ -635,7 +635,7 @@ describe('台账：镜像（服务拥有的记录，决策记录 0029 第 2 节�
     return { server, writer, account: made.id, changes }
   }
 
-  it('镜像的记录和本地的一视同仁：query、持仓、配对都读得到；不落盘，不动本地的 rev', async () => {
+  it('镜像的记录和本地的一视同仁：query、仓位、配对都读得到；不落盘，不动本地的 rev', async () => {
     const port = createMemoryPort()
     const { ledger, id: manual } = await setup({}, port)
     await ledger.flush()

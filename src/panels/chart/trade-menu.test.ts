@@ -157,7 +157,7 @@ describe('线上的右键菜单', () => {
     expect(ordersOf(ledger)[0].state).toBe('canceled')
   })
 
-  it('持仓线：平仓、反手，有止盈止损再各加一项「取消止盈 / 止损」', async () => {
+  it('仓位线：平仓、反手，有止盈止损再各加一项「取消止盈 / 止损」', async () => {
     const { ledger, gateway, fake, host, ctx, account, settle } = await menuEnv()
     const scope = { accountId: account, instrument: PERP }
     await placeMarket(gateway, scope, 'buy', '1')

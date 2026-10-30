@@ -36,7 +36,7 @@ describe('下单数量', () => {
 })
 
 describe('下单', () => {
-  it('市价单按最新价成交，台账里一笔成交、一个持仓', async () => {
+  it('市价单按最新价成交，台账里一笔成交、一个仓位', async () => {
     const { ledger, gateway, scope } = await longOne()
     expect(tradesOf(ledger)).toHaveLength(1)
     expect(gateway.positions(scope.accountId)[0]).toMatchObject({ qty: '1', avgPrice: '100' })
@@ -86,7 +86,7 @@ describe('拖线改价', () => {
     expect(live(ordersOf(ledger))[0]).toMatchObject({ stopPrice: '104', price: '107' })
   })
 
-  it('持仓上的保护单改价走 setProtection：放到现价错的一边会被拒，台账不变', async () => {
+  it('仓位上的保护单改价走 setProtection：放到现价错的一边会被拒，台账不变', async () => {
     const { ledger, gateway, scope, settle } = await longOne()
     expect((await dropProtection(gateway, scope, '1', 100, 110)).ok).toBe(true)
     await settle()
@@ -103,7 +103,7 @@ describe('拖线改价', () => {
     expect(live(ordersOf(ledger))[0].price).toBe('115')
   })
 
-  it('持仓线本身不能改价', async () => {
+  it('仓位线本身不能改价', async () => {
     const { ledger, gateway, scope } = await longOne()
     const position = gateway.positions(scope.accountId)[0]
     const line = planTradeLines(ordersOf(ledger), heldOf(position), PERP)[0]
@@ -112,7 +112,7 @@ describe('拖线改价', () => {
 })
 
 describe('✕', () => {
-  it('委托线的 ✕ 撤这张委托；持仓线的 ✕ 平仓', async () => {
+  it('委托线的 ✕ 撤这张委托；仓位线的 ✕ 平仓', async () => {
     const { ledger, gateway, fake, scope, settle } = await longOne()
     await placeAt(gateway, scope, 'buy', 'limit', '2', 95)
     await settle()
@@ -127,7 +127,7 @@ describe('✕', () => {
   })
 })
 
-describe('从持仓线拖出止盈止损', () => {
+describe('从仓位线拖出止盈止损', () => {
   it('多头：拖到均价上方是止盈，下方是止损，各一张保护单', async () => {
     const { ledger, gateway, scope, settle } = await longOne()
     expect((await dropProtection(gateway, scope, '1', 100, 110)).ok).toBe(true)

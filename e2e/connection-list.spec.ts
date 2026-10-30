@@ -339,7 +339,7 @@ test('密钥带交易权限：存得下来，行里提醒；设置里可以改�
   expect(await serviceConnections(page, handoff)).toHaveLength(1)
 })
 
-test('账户概览与外部下单；持仓模式认不得时只有「能否下单」那盏灯出错，账户照常连着', async ({ page }) => {
+test('账户概览与外部下单；仓位模式认不得时只有「能否下单」那盏灯出错，账户照常连着', async ({ page }) => {
   const { handoff } = await startAll()
   await open(page, handoff)
   const row = await addOkx(page)
@@ -347,7 +347,7 @@ test('账户概览与外部下单；持仓模式认不得时只有「能否下�
   await row.getByRole('button', { name: '账户概览' }).click()
   const summary = row.getByRole('table', { name: 'OKX 模拟盘 账户' })
   await expect(summary).toContainText('USDT、BTC')
-  await expect(summary).toContainText('净持仓（net_mode）')
+  await expect(summary).toContainText('净仓位（net_mode）')
 
   fake!.account.placeOrder({
     ordId: 'EXT-1',

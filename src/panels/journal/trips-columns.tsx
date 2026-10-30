@@ -64,9 +64,9 @@ export function tripsColumns(input: {
       text: (row) => accountName(row.accountId),
       title: (row) =>
         row.missingOpen
-          ? t`缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。`
+          ? t`缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。`
           : row.fromOpening
-            ? t`从期初持仓开始：开仓价是对账单给的，不是真实成交。`
+            ? t`从期初仓位开始：开仓价是对账单给的，不是真实成交。`
             : undefined,
     },
     { id: 'trips-instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },

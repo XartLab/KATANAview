@@ -131,7 +131,7 @@ export const NO_TRADE_TEXT: Record<NoTrade, string> = {
   within: '阈值内 · 不交易',
   lessThanLot: '不足一手',
   noAvail: '没有可卖量',
-  noBase: '没有基数 · 持仓市值为 0，换成目标数量',
+  noBase: '没有基数 · 仓位市值为 0，换成目标数量',
 }
 
 export type TradePart = { text: string; warn?: boolean }

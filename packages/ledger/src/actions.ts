@@ -1578,7 +1578,7 @@ export function applyLedgerAction(
         ctx.origin === 'agent' &&
         (action.patch.costMethod || action.patch.positionMode || action.patch.archived !== undefined)
       )
-        return fail('Agent 不能改记账方法、持仓模式或归档；请在界面上改')
+        return fail('Agent 不能改记账方法、仓位模式或归档；请在界面上改')
       const next: Account = { ...account }
       const patch = action.patch
       if (patch.name !== undefined) {
@@ -1597,7 +1597,7 @@ export function applyLedgerAction(
           patch.positionMode !== account.positionMode &&
           [...data.trades.values()].some((t) => t.accountId === account.id)
         )
-          return fail('已经有成交的账户不能改持仓模式')
+          return fail('已经有成交的账户不能改仓位模式')
         next.positionMode = patch.positionMode
       }
       if (patch.archived !== undefined) next.archivedAt = patch.archived ? ctx.now : null

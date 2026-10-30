@@ -36,7 +36,7 @@ export const RESOURCE_INFO: Record<Resource, ResourceInfo> = {
     name: '读交易数据',
     levels: ['deny', 'allow'],
     scoped: false,
-    note: '台账、订单、持仓、交易锁状态',
+    note: '台账、订单、仓位、交易锁状态',
   },
   panels: {
     name: '改面板与工作区',

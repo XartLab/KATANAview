@@ -124,7 +124,7 @@ describe('MAE / MFE：中途加仓、减仓按当时的持仓量算', () => {
     expect(result?.mae).not.toBe('-12')
   })
 
-  it('K 线跨过加仓的那一刻：加仓前后两段持仓都算（偏宽）', () => {
+  it('K 线跨过加仓的那一刻：加仓前后两段仓位都算（偏宽）', () => {
     const trip = first([
       fill('f1', 'buy', '1', '100', 0),
       fill('f2', 'buy', '1', '100', 0.5),
@@ -161,7 +161,7 @@ describe('MAE / MFE：其他合约与进行中', () => {
     expect(tripExcursion(trip, future, [tick(1, '3990')])?.mae).toBe('-3000')
   })
 
-  it('进行中的一笔：到最后一个行情点为止，持仓还在', () => {
+  it('进行中的一笔：到最后一个行情点为止，仓位还在', () => {
     const trip = first([fill('f1', 'buy', '1', '100', 0)])
     expect(trip.status).toBe('open')
     const result = tripExcursion(trip, PERP, [tick(1, '90'), tick(2, '120'), tick(900, '95')])

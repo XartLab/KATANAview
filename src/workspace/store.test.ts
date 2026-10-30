@@ -1470,7 +1470,7 @@ describe('首屏默认工作区', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  it('新用户第一次打开：左边图表，右上自选，右下一格页签（市场深度、持仓、订单、账户），默认停在市场深度；运行中心不在首屏', () => {
+  it('新用户第一次打开：左边图表，右上自选，右下一格页签（市场深度、仓位、订单、账户），默认停在市场深度；运行中心不在首屏', () => {
     const { layout } = fresh().activeWorkspace()
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['chart'],

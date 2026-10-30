@@ -17,7 +17,7 @@ export function NoAccounts({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   return (
     <PanelState title={t`还没有连接交易账户`}>
-      <p>{t`连上交易账户后，持仓、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。`}</p>
+      <p>{t`连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。`}</p>
       <div className="kc-panel-state-actions">
         <Button variant="primary" onClick={() => ctx.openDialog({ type: 'connections', page: 'connections' })}>
           {t`连接交易账户`}

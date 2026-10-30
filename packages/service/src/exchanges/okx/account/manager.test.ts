@@ -82,7 +82,7 @@ describe('没有密钥', () => {
 })
 
 describe('连上模拟盘账户', () => {
-  it('验签通过，读到配置、余额、持仓、委托，三个能力键各说各的', async () => {
+  it('验签通过，读到配置、余额、仓位、委托，三个能力键各说各的', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.fake.account.setPosition({ posId: 'P1', instId: 'BTC-USDT-SWAP', pos: '2' }, { push: false })
     rig.fake.account.placeOrder(
@@ -114,7 +114,7 @@ describe('连上模拟盘账户', () => {
     expect(rig.fake.account.counts.loginRejected).toBe(0)
   })
 
-  it('推送变成增量：余额、持仓、委托、成交实时更新', async () => {
+  it('推送变成增量：余额、仓位、委托、成交实时更新', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     const watch = rig.watch()
     rig.manager.start()
@@ -340,15 +340,15 @@ describe('外部下单', () => {
   })
 })
 
-describe('持仓模式', () => {
-  it('双向持仓是支持的模式：账户连着、显示是双向持仓，trading 的原因仍只是「只读」，不报持仓模式的问题（假 OKX 没有任何写请求，配置原样）', async () => {
+describe('仓位模式', () => {
+  it('双向仓位是支持的模式：账户连着、显示是双向仓位，trading 的原因仍只是「只读」，不报仓位模式的问题（假 OKX 没有任何写请求，配置原样）', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.fake.account.setConfig({ posMode: 'long_short_mode' })
     const watch = rig.watch()
     rig.manager.start()
     await live(rig)
 
-    expect(watch.state().config).toMatchObject({ positionMode: 'long_short_mode', positionModeName: '双向持仓' })
+    expect(watch.state().config).toMatchObject({ positionMode: 'long_short_mode', positionModeName: '双向仓位' })
     const capabilities = rig.manager.capabilities()
     expect(capabilities.account).toEqual({ ok: true })
     expect(capabilities.trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
@@ -360,7 +360,7 @@ describe('持仓模式', () => {
     expect(rig.fake.requests.some((request) => /position-mode|set-leverage/.test(request.path))).toBe(false)
   })
 
-  it('净持仓同样支持：trading 的原因只是「只读，等执行网关」', async () => {
+  it('净仓位同样支持：trading 的原因只是「只读，等执行网关」', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.manager.start()
     await live(rig)
@@ -369,7 +369,7 @@ describe('持仓模式', () => {
     expect(trading.ok ? '' : (trading.reason?.text ?? '')).toContain('只读')
   })
 
-  it('读到认不得的持仓模式：账户照常连着，在 trading 能力里写原因，不替用户改', async () => {
+  it('读到认不得的仓位模式：账户照常连着，在 trading 能力里写原因，不替用户改', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.fake.account.setConfig({ posMode: 'hedge_mode' })
     const watch = rig.watch()

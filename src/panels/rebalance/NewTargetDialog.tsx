@@ -24,7 +24,7 @@ export function NewTargetDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
         if (!next) onClose()
       }}
       title="新建目标组合"
-      description="手填目标权重或目标数量；选好范围内的账户。目标组合是计划，不是当前持仓。"
+      description="手填目标权重或目标数量；选好范围内的账户。目标组合是计划，不是当前仓位。"
       width={520}
       className="kc-lt-dialog"
     >

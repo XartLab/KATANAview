@@ -59,7 +59,7 @@ const spec = (orderId: string, patch: Partial<TradeLineSpec> = {}): TradeLineSpe
 })
 
 describe('图上的交易线', () => {
-  it('每条计划一条带标签条与 ✕ 的线；委托线虚线能拖，持仓线实线、只能往外拖', () => {
+  it('每条计划一条带标签条与 ✕ 的线；委托线虚线能拖，仓位线实线、只能往外拖', () => {
     const { chart, created } = fakeChart()
     const entries = new Map<string, TradeLineEntry>()
     syncTradeLines(
@@ -104,7 +104,7 @@ describe('图上的交易线', () => {
     expect(created[0]).toMatchObject({ tagAlign: 'left', chips: [] })
   })
 
-  it('只读的线（手工 / 导入账户的持仓）：没有 id、不能拖、没有 ✕，只画', () => {
+  it('只读的线（手工 / 导入账户的仓位）：没有 id、不能拖、没有 ✕，只画', () => {
     const { chart, created } = fakeChart()
     syncTradeLines(
       new Map(),

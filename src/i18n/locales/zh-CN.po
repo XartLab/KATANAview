@@ -1267,12 +1267,22 @@ msgstr "从文件导入"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
-msgid "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
-msgstr "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
+msgid "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
+msgstr "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/run-center/RunCenterBody.tsx
+#: src/shell/AccountSummary.tsx
+msgid "仓位"
+msgstr "仓位"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
 msgstr "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
+
+#: src/shell/AccountSummary.tsx
+msgid "仓位模式"
+msgstr "仓位模式"
 
 #: src/panels/chart/symbol-info.ts
 msgid "代码"
@@ -1395,8 +1405,8 @@ msgstr "使用下偏差"
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "例：核对持仓"
-msgstr "例：核对持仓"
+msgid "例：核对仓位"
+msgstr "例：核对仓位"
 
 #: src/panels/chart/drawing-text.ts
 msgid "便签内容"
@@ -2830,8 +2840,8 @@ msgid "实例 {id} 不再下新单，撤掉没成交的入场单；止损和止�
 msgstr "实例 {id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "实例 {id} 不再开新仓，已有的持仓按策略的规则走完。"
-msgstr "实例 {id} 不再开新仓，已有的持仓按策略的规则走完。"
+msgid "实例 {id} 不再开新仓，已有的仓位按策略的规则走完。"
+msgstr "实例 {id} 不再开新仓，已有的仓位按策略的规则走完。"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 停下来，之后不能从这里恢复。"
@@ -3354,8 +3364,8 @@ msgid "引擎：{0}"
 msgstr "引擎：{0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。"
-msgstr "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。"
+msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
+msgstr "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
@@ -3679,19 +3689,9 @@ msgstr "拖动"
 msgid "拿得到的时刻"
 msgstr "拿得到的时刻"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-#: src/panels/run-center/RunCenterBody.tsx
-#: src/shell/AccountSummary.tsx
-msgid "持仓"
-msgstr "持仓"
-
 #: src/panels/journal/TripReviewPage.tsx
 msgid "持仓时长"
 msgstr "持仓时长"
-
-#: src/shell/AccountSummary.tsx
-msgid "持仓模式"
-msgstr "持仓模式"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"
@@ -4500,8 +4500,8 @@ msgid "条件"
 msgstr "条件"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "条件单不带止盈止损（照 TradingView）；成交后从图上持仓线拖出来。"
-msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上持仓线拖出来。"
+msgid "条件单不带止盈止损（照 TradingView）；成交后从图上仓位线拖出来。"
+msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上仓位线拖出来。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单类型"
@@ -5000,6 +5000,10 @@ msgid "没有买单"
 msgstr "没有买单"
 
 #: src/panels/run-center/RunCenterBody.tsx
+msgid "没有仓位"
+msgstr "没有仓位"
+
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "没有余额"
 
@@ -5054,10 +5058,6 @@ msgstr "没有引擎的数据"
 #: src/connections/connection-state.ts
 msgid "没有找到本机服务：请用桌面版打开 KATANA"
 msgstr "没有找到本机服务：请用桌面版打开 KATANA"
-
-#: src/panels/run-center/RunCenterBody.tsx
-msgid "没有持仓"
-msgstr "没有持仓"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
@@ -5847,12 +5847,12 @@ msgid "缺 token"
 msgstr "缺 token"
 
 #: src/panels/journal/TripReviewPage.tsx
-msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。"
-msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。"
+msgid "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。"
+msgstr "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。"
 
 #: src/panels/journal/trips-columns.tsx
-msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
-msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
+msgid "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
+msgstr "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "网格"
@@ -6778,8 +6778,8 @@ msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续�
 msgstr "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
-msgid "连上交易账户后，持仓、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
-msgstr "连上交易账户后，持仓、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+msgid "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+msgstr "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
 
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "连上行情后显示跑马灯"

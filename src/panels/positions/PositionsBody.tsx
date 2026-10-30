@@ -181,7 +181,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
       }
     }
     // 照 2026-10-17 TradingView Paper Trading 仓位行右键：持仓操作在前（平仓、反手；保护持仓等止盈止损做好再加）
-    return [entry('close', many ? `平仓 ${legs.length} 个持仓` : '平仓'), ...(many ? [] : [entry('reverse', '反手')])]
+    return [entry('close', many ? `平仓 ${legs.length} 个仓位` : '平仓'), ...(many ? [] : [entry('reverse', '反手')])]
   }
   const rowMenu = (picked: BookRow[]): MenuEntry[] => {
     const one = picked.length === 1 ? picked[0] : null
@@ -214,14 +214,14 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         <NoAccountsHint />
       ) : tree.totals.rows === 0 ? (
         <PanelState
-          title="现在没有持仓"
+          title="现在没有仓位"
           actions={
             <Button variant="primary" onClick={() => ctx.openPanelDialog('execution')}>
               补录成交…
             </Button>
           }
         >
-          <p>持仓从成交算出来：买入多于卖出是多头，反过来是空头，平完就从这里消失（已平的成交在交易表里）。</p>
+          <p>仓位从成交算出来：买入多于卖出是多头，反过来是空头，平完就从这里消失（已平的成交在交易表里）。</p>
         </PanelState>
       ) : (
         <>

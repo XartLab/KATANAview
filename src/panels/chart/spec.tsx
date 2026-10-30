@@ -798,14 +798,14 @@ const fields: FieldSpec[] = [
   ONE_TAP_FIELD,
   {
     key: 'positionAccount',
-    label: '持仓账户',
+    label: '仓位账户',
     tab: 'trading',
     type: 'enum',
     default: 'auto',
     options: [['auto', '自动']],
     accounts: 'position-lines',
     accepts: (value) => value.length > 0 && value.length <= 80,
-    tip: '同一个品种有好几个账户持仓时，图上画哪个账户的持仓线。自动：回放交易中画回放账户，平时画有这个品种持仓的第一个账户。',
+    tip: '同一个品种有好几个账户持仓时，图上画哪个账户的仓位线。自动：回放交易中画回放账户，平时画有这个品种仓位的第一个账户。',
   },
   {
     key: 'reverseButton',
@@ -813,7 +813,7 @@ const fields: FieldSpec[] = [
     tab: 'trading',
     type: 'bool',
     default: true,
-    tip: '持仓线左边的 ⇅，点一下反手；一键交易关着时先弹确认。',
+    tip: '仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。',
   },
   {
     key: 'showExecutions',
@@ -844,12 +844,12 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'positionPnl',
-    label: '持仓盈亏显示',
+    label: '仓位盈亏显示',
     tab: 'trading',
     type: 'enum',
     default: 'money',
     options: PNL_UNITS,
-    tip: '持仓线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。',
+    tip: '仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。',
   },
   {
     key: 'bracketPnl',

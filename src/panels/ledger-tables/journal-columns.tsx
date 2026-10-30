@@ -87,9 +87,9 @@ const netOf = (row: JournalRow): string | null => resultOf(row)?.net.toFixed() ?
 
 export const flagTitle = (row: JournalRow): string | undefined =>
   row.flags.includes('missingOpen')
-    ? '缺开仓数据：平仓的数量比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏，也不进统计。补上缺的开仓成交就会配上。'
+    ? '缺开仓数据：平仓的数量比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏，也不进统计。补上缺的开仓成交就会配上。'
     : row.flags.includes('averaged')
-      ? '均价法：开仓价是持仓均价，开仓时间是这一轮第一次开仓的时间。'
+      ? '均价法：开仓价是仓位均价，开仓时间是这一轮第一次开仓的时间。'
       : undefined
 
 /** 日志表的列。备注、剧本两格能直接改（trade.annotate），所以列里要带 act 和剧本列表：它们变了才重新建。 */

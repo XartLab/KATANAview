@@ -304,7 +304,7 @@ describe('概览', () => {
 })
 
 describe('交易分析的读数行（组件卡 TradeStats）', () => {
-  it('六格：笔数、胜率、盈亏比、期望、平均持仓、最大单笔亏损；只有期望与最大亏损用涨跌色；样本少于 30 笔标「样本少」', async () => {
+  it('六格：笔数、胜率、盈亏比、期望、平均仓位、最大单笔亏损；只有期望与最大亏损用涨跌色；样本少于 30 笔标「样本少」', async () => {
     const { report } = await build()
     const cards = analysisCards(report)
     expect(cards.map((card) => card.tag)).toEqual([

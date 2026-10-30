@@ -132,13 +132,13 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
       >
         <div className="kc-run-confirm">
           <p>
-            <Trans>引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。</Trans>
+            <Trans>引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。</Trans>
           </p>
           <label className="kc-run-reason">
             <span>{t`原因（可不填）`}</span>
             <TextInput
               aria-label={t`停止原因`}
-              placeholder={t`例：核对持仓`}
+              placeholder={t`例：核对仓位`}
               value={reason}
               maxLength={ENGINE_STOP_REASON_MAX}
               autoComplete="off"
@@ -268,10 +268,10 @@ function SnapshotView({
 
       <InterventionsView snapshot={snapshot} />
 
-      <section aria-label={t`持仓`}>
-        <h4 className="kc-run-title">{t`持仓`}</h4>
+      <section aria-label={t`仓位`}>
+        <h4 className="kc-run-title">{t`仓位`}</h4>
         {snapshot.positions.length === 0 ? (
-          <p className="kc-run-empty">{t`没有持仓`}</p>
+          <p className="kc-run-empty">{t`没有仓位`}</p>
         ) : (
           <table className="kc-run-table">
             <thead>

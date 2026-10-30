@@ -69,14 +69,14 @@ describe('一条仓位去哪', () => {
     expect(route('nobody')).toMatchObject({ route: 'blocked', reason: '没有这个账户' })
   })
 
-  it('方向和持仓相反；空头平仓是买；反手的数量是持仓的两倍', () => {
+  it('方向和仓位相反；空头平仓是买；反手的数量是仓位的两倍', () => {
     expect(planLeg(leg('replay', '-2.5'), 'close', accounts, live)).toMatchObject({ side: 'buy', qty: '2.5' })
     expect(planLeg(leg('replay', '2.5'), 'reverse', accounts, live)).toMatchObject({ side: 'sell', qty: '5' })
   })
 
   it('对冲账户的分腿、数量为 0 的不平', () => {
     expect(planLeg(leg('replay', '1', { leg: 'long' }), 'close', accounts, live)).toMatchObject({ route: 'blocked' })
-    expect(planLeg(leg('replay', '0'), 'close', accounts, live)).toMatchObject({ route: 'blocked', reason: '没有持仓' })
+    expect(planLeg(leg('replay', '0'), 'close', accounts, live)).toMatchObject({ route: 'blocked', reason: '没有仓位' })
   })
 
   it('选了分组行又选了它下面的子行：同一条只算一次', () => {
@@ -128,7 +128,7 @@ describe('交给服务里的网关', () => {
     return { execution: env.client, settle: env.settle, id, orders }
   }
 
-  it('平仓：撤这个品种的挂单、市价卖出持仓那么多；账户不是活着的回放账户就不下', async () => {
+  it('平仓：撤这个品种的挂单、市价卖出仓位那么多；账户不是活着的回放账户就不下', async () => {
     const { execution, id, orders, settle } = await setup()
     await execution.place({ account: id, instrument: BTC, side: 'sell', type: 'limit', qty: '1', price: '120' })
     const real = new Map([[id, account(id, 'replay')]])
@@ -170,13 +170,13 @@ describe('交给服务里的网关', () => {
 })
 
 describe('部分平仓的数量', () => {
-  it('必须是正数且小于持仓；等于或大于持仓是全平，不算部分', () => {
+  it('必须是正数且小于仓位；等于或大于仓位是全平，不算部分', () => {
     expect(partialError('1', '0.4')).toBeNull()
     expect(partialError('-1', '0.999')).toBeNull()
     expect(partialError('1', '')).toMatch(/正数/)
     expect(partialError('1', 'abc')).toMatch(/正数/)
     expect(partialError('1', '0')).toMatch(/大于 0/)
-    expect(partialError('1', '1')).toMatch(/小于持仓/)
-    expect(partialError('-1', '2')).toMatch(/小于持仓/)
+    expect(partialError('1', '1')).toMatch(/小于仓位/)
+    expect(partialError('-1', '2')).toMatch(/小于仓位/)
   })
 })

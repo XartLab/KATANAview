@@ -106,8 +106,8 @@ describe('成交', () => {
   })
 })
 
-describe('持仓与余额', () => {
-  it('净持仓的方向看 pos 的正负，双向持仓看 posSide；大小取绝对值', () => {
+describe('仓位与余额', () => {
+  it('净仓位的方向看 pos 的正负，双向仓位看 posSide；大小取绝对值', () => {
     const base = {
       posId: 'p',
       instId: 'BTC-USDT-SWAP',
@@ -168,29 +168,29 @@ describe('持仓与余额', () => {
   })
 })
 
-describe('账户配置与持仓模式', () => {
+describe('账户配置与仓位模式', () => {
   const config = (posMode: string) => toConfig({ uid: '1', acctLv: '2', posMode, perm: 'read_only,trade' })!
 
-  it('读出层级、持仓模式、权限，标明是模拟盘', () => {
+  it('读出层级、仓位模式、权限，标明是模拟盘', () => {
     expect(config('net_mode')).toMatchObject({
       level: '2',
       levelName: '单币种保证金模式',
       positionMode: 'net_mode',
-      positionModeName: '净持仓',
+      positionModeName: '净仓位',
       permissions: ['read_only', 'trade'],
       demo: true,
     })
     expect(toConfig({ uid: '', acctLv: '2', posMode: 'net_mode', perm: '' })).toBeNull()
   })
 
-  it('净持仓和双向持仓都是支持的模式：都没有问题，只是显示当前是哪种', () => {
+  it('净仓位和双向仓位都是支持的模式：都没有问题，只是显示当前是哪种', () => {
     expect([...SUPPORTED_POSITION_MODES].sort()).toEqual(['long_short_mode', 'net_mode'])
     expect(positionModeProblem(config('net_mode'))).toBeNull()
     expect(positionModeProblem(config('long_short_mode'))).toBeNull()
-    expect(config('long_short_mode')).toMatchObject({ positionMode: 'long_short_mode', positionModeName: '双向持仓' })
+    expect(config('long_short_mode')).toMatchObject({ positionMode: 'long_short_mode', positionModeName: '双向仓位' })
   })
 
-  it('认不得的持仓模式才算问题：说清楚读到什么、认哪两种、程序不会替你改', () => {
+  it('认不得的仓位模式才算问题：说清楚读到什么、认哪两种、程序不会替你改', () => {
     const text = positionModeProblem(config('hedge_mode'))
     expect(text).toContain('hedge_mode')
     expect(text).toContain('net_mode')
