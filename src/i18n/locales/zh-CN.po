@@ -4831,11 +4831,6 @@ msgstr "添加"
 msgid "添加指标"
 msgstr "添加指标"
 
-#: src/shell/CustomSourceEditor.tsx
-#: src/shell/CustomSourcesPane.tsx
-msgid "添加数据源"
-msgstr "添加数据源"
-
 #: src/panels/chart/drawing-settings/TextTab.tsx
 msgid "添加文字"
 msgstr "添加文字"
@@ -4843,6 +4838,11 @@ msgstr "添加文字"
 #: src/shell/quick-search-model.ts
 msgid "添加比较品种…"
 msgstr "添加比较品种…"
+
+#: src/shell/CustomSourceEditor.tsx
+#: src/shell/CustomSourcesPane.tsx
+msgid "添加自定义数据源"
+msgstr "添加自定义数据源"
 
 #: src/panels/chart/ColorPanel.tsx
 msgid "添加自定义颜色"
