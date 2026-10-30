@@ -206,7 +206,7 @@ test('实例：暂停 → 改参数（越界看到错误、改对）→ 恢复�
   await row(page, 'trend-btc').getByRole('button', { name: '参数 trend-btc' }).click()
   const form = page.getByRole('form', { name: 'trend-btc 的参数' })
   await expect(form).toBeVisible()
-  const period = form.getByRole('textbox', { name: '入场周期' })
+  const period = form.getByRole('textbox', { name: 'Entry period' })
   await expect(period).toBeEnabled()
   await expect(period).toHaveValue('20')
   await period.fill('999')
@@ -351,5 +351,32 @@ test('额度：设额度、收紧立刻生效、放宽确认后进冷却写「X 
   await page.evaluate(() => window.panelHarness.execution.setLocked(false))
   await expect(stateOf(page, 'trend-btc')).toHaveText('暂停')
   expect(sent().filter((c) => c.type === 'stop')).toHaveLength(1)
+  expect(errors).toEqual([])
+})
+
+test('实盘实例：改参数先弹确认框列出改动；恢复的框写明「实盘，真钱」', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const { fake, handoff } = await startAll()
+  const frame = bridgeFrame()
+  fake.push({ ...frame, engine: { ...(frame.engine as object), exec: 'okx-live' } })
+  await open(page, handoff)
+  await expect(row(page, 'trend-eth')).toContainText('实盘')
+
+  // trend-eth 在暂停：改参数要先确认，确认前引擎收不到
+  await row(page, 'trend-eth').getByRole('button', { name: '参数 trend-eth' }).click()
+  const form = page.getByRole('form', { name: 'trend-eth 的参数' })
+  await form.getByRole('textbox', { name: 'Entry period' }).fill('25')
+  await form.getByRole('button', { name: '保存参数' }).click()
+  const confirm = page.getByRole('dialog', { name: '改实盘参数' })
+  await expect(confirm).toContainText('Entry period')
+  await expect(confirm).toContainText('→ 25')
+  expect(fake.commands.some((command) => (command as { type: string }).type === 'instance.set_params')).toBe(false)
+  await confirm.getByRole('button', { name: '确认修改' }).click()
+  await expect(form.getByRole('status')).toHaveText('参数已保存')
+  expect(fake.commands.at(-1)).toMatchObject({ type: 'instance.set_params', id: 'trend-eth' })
+
+  await row(page, 'trend-eth').getByRole('button', { name: '恢复 trend-eth' }).click()
+  await expect(page.getByRole('dialog', { name: '恢复实例' })).toContainText('实盘，真钱')
   expect(errors).toEqual([])
 })
