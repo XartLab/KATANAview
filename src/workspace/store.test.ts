@@ -1507,7 +1507,7 @@ describe('首屏默认工作区', () => {
     expect(after.map((widget) => widget.symbol)).toEqual(Array(6).fill('SIM1USDT.P@sim'))
   })
 
-  it('存档可往返解码；存档读回来就是用户自己的版面，不再套默认', () => {
+  it('存档可往返解码；存档读回来就是用户自己的布局，不再套默认', () => {
     const storage = memory()
     const controller = createConsoleController(storage)
     const raw = storage.data.get(WORKSPACE_STORAGE_KEY)
@@ -1523,7 +1523,7 @@ describe('首屏默认工作区', () => {
     expect(reloaded.panes.find((pane) => pane.id === 'p1')!.widgets).toEqual([])
   })
 
-  it('新标签仍是两个空格子（默认版面只给首屏）', () => {
+  it('新标签仍是两个空格子（默认布局只给首屏）', () => {
     const controller = fresh()
     const id = controller.createWorkspace('tab-2')!
     const layout = controller.store.state.workspace.workspaces.find((item) => item.id === id)!.layout
