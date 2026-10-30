@@ -11,6 +11,7 @@ import type { ServiceEndpoint } from './local-service'
 //   PUT /connections/<id>        {provider, env, apiKey, apiSecret, passphrase} → 服务先验一次，没过什么也不存：422 {error, message}
 //   POST /connections/validate   同上，只验不存 → {ok: true, permissions, warnings} 或 {ok: false, error, message}
 //   DELETE /connections/<id>     删密钥
+//   GET    /connections          全部连接：保险箱状态加每个连接的元数据与现状（没有任何密钥片段）
 // 保险箱的名字服务按 conn-<id> 起，前端不传名字，传连接 id。
 
 export const VAULT_ERRORS = [
@@ -34,7 +35,25 @@ export type VaultResult<T> = ({ ok: true } & T) | VaultFailure
 
 export type VaultWarnings = { warnings: string[] }
 
+/** 服务报的一个连接的现状（GET /connections 的一行）；没有密钥的任何片段。 */
+export type ServerConnection = {
+  id: string
+  /** 存过但读不出来是 'unreadable'。 */
+  stored: 'ok' | 'unreadable'
+  /** 账户通道是不是接在这一个上；没接的 link 是 idle。 */
+  active: boolean
+  link: string
+  reason?: string
+  /** 带交易或提现权限这类要提醒的话。 */
+  warnings: string[]
+}
+
+export type VaultState = { state: 'ready' } | { state: 'unavailable'; reason: string }
+export type ConnectionRows = { vault: VaultState; rows: ServerConnection[] }
+
 export type ConnectionVault = {
+  /** 全部连接的现状（含保险箱用不用得了）。 */
+  list(): Promise<VaultResult<ConnectionRows>>
   /** 只验不存。 */
   validate(
     connection: Connection,
@@ -67,12 +86,42 @@ const asClass = (value: unknown, fallback: VaultErrorClass): VaultErrorClass =>
     ? (value as VaultErrorClass)
     : fallback
 
+const CONNECTIONS = '/connections'
+
+function parseRow(value: unknown): ServerConnection | null {
+  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.link !== 'string') return null
+  if (value.stored !== 'ok' && value.stored !== 'unreadable') return null
+  return {
+    id: value.id,
+    stored: value.stored,
+    active: value.active === true,
+    link: value.link,
+    ...(typeof value.reason === 'string' ? { reason: value.reason } : {}),
+    warnings: strings(value.warnings),
+  }
+}
+
+/** 服务的回答形状自己校验（服务的包不进前端的依赖图）；形状不对返回 null。 */
+export function parseRows(json: unknown): ConnectionRows | null {
+  if (!isRecord(json) || !isRecord(json.vault) || !Array.isArray(json.connections)) return null
+  const { vault } = json
+  const state: VaultState | null =
+    vault.state === 'ready'
+      ? { state: 'ready' }
+      : vault.state === 'unavailable' && typeof vault.reason === 'string'
+        ? { state: 'unavailable', reason: vault.reason }
+        : null
+  if (!state) return null
+  const rows = json.connections.map(parseRow)
+  return rows.every((row) => row !== null) ? { vault: state, rows } : null
+}
+
 export function createConnectionVault(
   endpoint: ServiceEndpoint,
   fetchImpl: typeof fetch = (input, init) => fetch(input, init),
 ): ConnectionVault {
   async function call(
-    method: 'PUT' | 'POST' | 'DELETE',
+    method: 'GET' | 'PUT' | 'POST' | 'DELETE',
     path: string,
     body?: unknown,
   ): Promise<{ status: number; json: unknown } | VaultFailure> {
@@ -112,6 +161,12 @@ export function createConnectionVault(
   })
 
   return {
+    async list() {
+      const reply = await call('GET', CONNECTIONS)
+      if ('ok' in reply) return reply
+      const parsed = reply.status === 200 ? parseRows(reply.json) : null
+      return parsed ? { ok: true, ...parsed } : failure(reply.status, reply.json)
+    },
     async validate(connection, secrets) {
       const reply = await call('POST', '/connections/validate', payload(connection, secrets))
       if ('ok' in reply) return reply

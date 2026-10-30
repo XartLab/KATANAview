@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import '../i18n/i18n'
+import { providerName, SECRET_FIELDS, type SecretField } from './connection'
+import type { ChannelId } from './connection-state'
+
+// 连接窗里「添加」表单和列表用的纯函数（#1458）。
+
+export type ProviderChoice = { id: string; name: string }
+
+/** 添加表单里能选的提供方：已知的（OKX、币安）加本机服务报的其他数据源（免 key 的公开行情），去重，已知的在前。 */
+export function providerChoices(extra: readonly ProviderChoice[]): ProviderChoice[] {
+  const known = ['okx', 'binance'].map((id) => ({ id, name: providerName(id) }))
+  const seen = new Set(known.map((item) => item.id))
+  return [...known, ...extra.filter((item) => !seen.has(item.id) && seen.add(item.id))]
+}
+
+/** 通道的名字（灯旁边的字，也是灯的读屏名字的前半）。 */
+export function channelName(id: ChannelId): string {
+  switch (id) {
+    case 'market':
+      return t`行情`
+    case 'account':
+      return t`账户`
+    case 'trading':
+      return t`能否下单`
+  }
+}
+
+/** 密钥字段的标签（Passphrase 是 OKX 的叫法）。 */
+export function secretLabel(field: SecretField): string {
+  switch (field) {
+    case 'apiKey':
+      return 'API Key'
+    case 'apiSecret':
+      return 'Secret'
+    case 'passphrase':
+      return 'Passphrase'
+  }
+}
+
+export type SecretDraft = Record<SecretField, string>
+export const EMPTY_SECRETS: SecretDraft = { apiKey: '', apiSecret: '', passphrase: '' }
+
+/** 要填的字段有没有都填了（只看这个提供方要的字段）。 */
+export const secretsComplete = (fields: readonly SecretField[], draft: SecretDraft): boolean =>
+  fields.every((field) => draft[field].trim() !== '')
+
+/** 一个字段都没填（设置里「不更换密钥」）。 */
+export const secretsEmpty = (draft: SecretDraft): boolean => SECRET_FIELDS.every((field) => draft[field] === '')

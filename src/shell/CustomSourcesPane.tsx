@@ -14,7 +14,7 @@ import { CustomSourceEditor } from './CustomSourceEditor'
 import { useLocalService } from './LocalServiceStatus'
 
 // 「连接 › 行情数据源」下面的「按配置接的数据源」（#450）：用户自己写配置接进来的 A 股数据源，一行一个（名字、供哪些标准数据集、token 存没存），
-// 能改、导出配置、删、清 token；「添加数据源」打开编辑器（CustomSourceEditor）。这类连接只供表格（数据集），不是行情源，
+// 能改、导出配置、删、清 token；「添加自定义数据源」打开编辑器（CustomSourceEditor）。这类连接只供表格（数据集），不是行情源，
 // 所以不进上面的卡片网格、也不用「连接」开关（#441）：存好就能用。
 // 配置与 token 都在本机服务那边，没连上服务这一节不显示（上面的卡片网格已经说了为什么）。
 
@@ -91,7 +91,7 @@ export function CustomSourcesPane({
         {editing === null && (
           <Button size="sm" onClick={() => setEditing({ mode: 'new' })}>
             <Plus aria-hidden="true" />
-            {t`添加数据源`}
+            {t`添加自定义数据源`}
           </Button>
         )}
       </header>

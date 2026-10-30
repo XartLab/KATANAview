@@ -70,4 +70,19 @@ describe('连接的保险箱调用', () => {
     expect(await deleteConnection(vault, okx)).toMatchObject({ ok: false, error: 'unauthorized' })
     expect(fetchImpl.mock.calls[0]![1]?.method).toBe('DELETE')
   })
+
+  it('列表：GET /connections，只认形状对的回答，没有密钥字段', async () => {
+    const body = {
+      vault: { state: 'ready' },
+      connections: [{ id: 'c1', stored: 'ok', active: true, link: 'live', warnings: ['有交易权限'], config: null }],
+    }
+    const vault = createConnectionVault(endpoint, (() => reply(200, body)) as unknown as typeof fetch)
+    expect(await vault.list()).toEqual({
+      ok: true,
+      vault: { state: 'ready' },
+      rows: [{ id: 'c1', stored: 'ok', active: true, link: 'live', warnings: ['有交易权限'] }],
+    })
+    const odd = createConnectionVault(endpoint, (() => reply(200, { vault: 1 })) as unknown as typeof fetch)
+    expect(await odd.list()).toMatchObject({ ok: false })
+  })
 })

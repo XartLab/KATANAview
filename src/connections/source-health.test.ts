@@ -12,6 +12,14 @@ describe('请求失败的记录', () => {
     expect(classifyFailure('奇怪的事').category).toBe('other')
   })
 
+  it('403 只有带防火墙 / WAF / CloudFront 字样才算地区限制，其余（权限不够、角色被拒）归认证', () => {
+    expect(classifyFailure(new Error('HTTP 403: Request blocked by CloudFront')).category).toBe('region')
+    expect(classifyFailure(new Error('403 Forbidden (AWS WAF)')).category).toBe('region')
+    expect(classifyFailure(new Error('这把密钥的权限不够（HTTP 403）')).category).toBe('auth')
+    expect(classifyFailure(new Error('本机服务回了 403')).category).toBe('auth')
+    expect(classifyFailure(new Error('HTTP 403 forbidden')).category).toBe('auth')
+  })
+
   it('失败记下，成功清掉；内容不变不重复通知', () => {
     const health = createSourceHealth()
     const listener = vi.fn()

@@ -2,6 +2,7 @@
 import type { Readable } from '@tanstack/react-store'
 import type { AgentPermissions } from '../../connections/agent-permissions'
 import type { Connection } from '../../connections/connection'
+import type { ConnectionAction } from '../../connections/connection-actions'
 import type { AgentPref } from '../../connections/agents'
 import type { ReplaySave, ReplayTemplate } from '../../connections/replay'
 import type { RiskActionInput, RiskResult } from '@katanaview/market/wire'
@@ -131,6 +132,8 @@ export type PanelHost = {
   setOneTap: (on: boolean) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */
   setConnection: (id: string, on: boolean) => void
+  /** 连接列表的唯一修改入口（添加、设置、连接 / 断开、删除）；密钥不经这里，只经本机服务的保险箱接口。 */
+  connectionAction: (action: ConnectionAction) => ActionResult
   /** 改显示时区（全局唯一，只有界面能改，Agent 改不了）。 */
   setDisplayZone: (zone: DisplayZone) => void
   /** 折叠 / 展开周期面板的一节（记在个人偏好里）。 */

@@ -74,7 +74,7 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
         title={trading.replaying ? t`还没有回放账户` : t`没有在回放`}
         actions={
           <>
-            <Button variant="primary" onClick={() => ctx.openDialog({ type: 'connections', page: 'accounts' })}>
+            <Button variant="primary" onClick={() => ctx.openDialog({ type: 'connections', page: 'connections' })}>
               {t`连接交易账户`}
             </Button>
             {trading.replaying ? (
