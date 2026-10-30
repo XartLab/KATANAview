@@ -69,7 +69,7 @@ test.describe('面板测试台', () => {
       await page.goto(`/agents.html?connections&page=${query}&service`)
       const dialog = page.getByRole('dialog')
       await expect(dialog).toBeVisible()
-      await expect(dialog.getByRole('heading', { name, exact: true })).toBeVisible()
+      await expect(dialog.locator('h3.kc-conn-title', { hasText: name })).toBeVisible()
       if (query === 'connections') await expect(dialog.getByRole('list').getByRole('listitem').first()).toBeVisible()
       // 窗口不比视口宽，页面没有横向滚动条；内容区里也没有横向溢出。
       const box = await dialog.boundingBox()
