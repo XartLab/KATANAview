@@ -6,7 +6,7 @@
 // 不碰 React 与 DOM，每个线程一份（只有主线程报）。
 
 export const FAILURE_CATEGORIES = ['region', 'auth', 'rate_limit', 'network', 'other'] as const
-/** region 地区限制 / 防火墙（HTTP 451、403）；auth 密钥或权限不对；rate_limit 限频或被封；network 连不上；other 其他。 */
+/** region 地区限制 / 防火墙（HTTP 451，或带 WAF / CloudFront 字样的 403）；auth 密钥或权限不对（其余的 403 也归这里）；rate_limit 限频或被封；network 连不上；other 其他。 */
 export type FailureCategory = (typeof FAILURE_CATEGORIES)[number]
 
 export type SourceFailure = {
@@ -15,24 +15,27 @@ export type SourceFailure = {
   text: string
 }
 
-const REGION = /\b(451|403)\b|地区|防火墙/
+// 403 不都是地区限制：OKX 权限不够、本机服务拒绝 agent 角色也回 403。只有 451、写了防火墙 / WAF / CloudFront 的 403 才算地区，其余 403 归认证。
+const REGION = /\b451\b|地区|防火墙/
+const WAF_403 = (text: string) => /\b403\b/.test(text) && /\b(waf|cloudfront)\b/i.test(text)
 const RATE = /\b(429|418)\b|限频|封了/
-const AUTH = /\b401\b|密钥|签名|权限|api.?key|unauthori[sz]ed/i
+const AUTH = /\b(401|403)\b|密钥|签名|权限|api.?key|unauthori[sz]ed/i
 const NETWORK = /连不上|超时|断开|timeout|disconnected|network/i
 
 /** 把一个请求错误归类。WireError 带 reason.code 时先看它；其余看文字（服务把交易所的 HTTP 状态写在文字里）。 */
 export function classifyFailure(error: unknown): SourceFailure {
   const text = error instanceof Error ? error.message : String(error)
   const reason = (error as { reason?: { code?: string } } | null)?.reason
-  const category: FailureCategory = REGION.test(text)
-    ? 'region'
-    : RATE.test(text)
-      ? 'rate_limit'
-      : AUTH.test(text)
-        ? 'auth'
-        : reason?.code === 'disconnected' || reason?.code === 'timeout' || NETWORK.test(text)
-          ? 'network'
-          : 'other'
+  const category: FailureCategory =
+    REGION.test(text) || WAF_403(text)
+      ? 'region'
+      : RATE.test(text)
+        ? 'rate_limit'
+        : AUTH.test(text)
+          ? 'auth'
+          : reason?.code === 'disconnected' || reason?.code === 'timeout' || NETWORK.test(text)
+            ? 'network'
+            : 'other'
   return { category, text }
 }
 
