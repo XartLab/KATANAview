@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { Search, X } from 'lucide-react'
 import { useRef, useState, type KeyboardEvent } from 'react'
@@ -18,7 +19,7 @@ import { WatchlistTable } from './WatchlistTable'
 
 export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const list = resolveWatchlist(lists, ctx.settings.list)
   const refs = watchlistSymbols(list)

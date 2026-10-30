@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useDirectory } from '../../connections/data-sources'
@@ -44,7 +45,7 @@ export function usePositionBookInput(extra: readonly string[] = []): BookInput {
   const prices = usePrices(instruments)
   const ownQuote = useOwnQuote()
   const places = useInstrumentPlaces()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
   return useMemo(
     () => ({

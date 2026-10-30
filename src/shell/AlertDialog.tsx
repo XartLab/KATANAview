@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../connections/connection'
 import {
   MAX_ALERT_NOTE,
   conditionKind,
@@ -50,7 +51,7 @@ export function AlertDialog({
   onClose: () => void
 }) {
   useDisplayZone()
-  const connections = useSelector(controller.store, (state) => state.prefs.connections)
+  const connections = useSelector(controller.store, (state) => openSourceIds(state.prefs.connections))
   const alerts = useSelector(controller.store, (state) => state.prefs.alerts.alerts)
   // 关窗时内容留到动画播完（跟别的对话框一样）：记着最后一次打开的目标与那时的告警。
   const [shown, setShown] = useState<{ target: AlertTarget; editing: PriceAlert | null } | null>(null)

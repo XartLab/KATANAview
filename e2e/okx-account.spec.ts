@@ -79,12 +79,12 @@ function watch(page: Page) {
   })
   page.on('console', (message) => consoles.push(message.text()))
   page.on('request', (request) => {
-    const isKeyUpload = request.method() === 'PUT' && request.url().endsWith('/credentials/okx')
+    const isKeyUpload = request.method() === 'PUT' && request.url().endsWith('/connections/demo-main')
     // 交密钥的那一次 PUT 的请求体里本来就有密钥；其余请求的地址和请求体里都不该有。
     requests.push(request.url(), isKeyUpload ? '' : (request.postData() ?? ''))
   })
   page.on('response', (response) => {
-    if (response.url().includes('/credentials/'))
+    if (response.url().includes('/connections'))
       void response.text().then(
         (body) => replies.push(body),
         () => {},

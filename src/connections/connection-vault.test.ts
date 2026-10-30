@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it, vi } from 'vite-plus/test'
+import { newConnection } from './connection'
+import { createConnectionVault, deleteConnection, saveConnection } from './connection-vault'
+
+const endpoint = { url: 'http://127.0.0.1:1', token: 'tok' }
+const secrets = { apiKey: 'KEY-123', apiSecret: 'SECRET-456', passphrase: 'PASS-789' }
+const okx = newConnection({ id: 'c1', provider: 'okx', env: 'demo' })
+
+const reply = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status }))
+
+describe('连接的保险箱调用', () => {
+  it('保存：PUT /connections/<id>，请求体带提供方、环境和三段密钥，Authorization 是服务的 token', async () => {
+    const fetchImpl = vi.fn((_url: string, _init?: RequestInit) =>
+      reply(200, { connection: {}, warnings: ['key 有交易权限'] }),
+    )
+    const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
+    expect(await vault.save(okx, secrets)).toEqual({ ok: true, warnings: ['key 有交易权限'] })
+    const [url, init] = fetchImpl.mock.calls[0]!
+    expect(url).toBe('http://127.0.0.1:1/connections/c1')
+    expect(init?.method).toBe('PUT')
+    expect(JSON.parse(init?.body as string)).toEqual({ provider: 'okx', env: 'demo', ...secrets })
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer tok')
+  })
+
+  it('验不过不存：服务回 422 的分类和原因原样给表单，连接不返回', async () => {
+    const vault = createConnectionVault(endpoint, (() =>
+      reply(422, { error: 'permission', message: '这把 key 没有读取权限' })) as unknown as typeof fetch)
+    const outcome = await saveConnection(vault, okx, secrets)
+    expect(outcome).toEqual({ ok: false, error: 'permission', message: '这把 key 没有读取权限' })
+  })
+
+  it('保存成功的连接默认是断开的；验证期间 onVerifying 为真，结束为假（出错也是）', async () => {
+    const seen: boolean[] = []
+    const ok = createConnectionVault(endpoint, (() => reply(200, { warnings: [] })) as unknown as typeof fetch)
+    const outcome = await saveConnection(ok, { ...okx, on: true }, secrets, (v) => seen.push(v))
+    expect(outcome).toMatchObject({ ok: true, connection: { on: false, manual: false } })
+    const bad = createConnectionVault(endpoint, (() =>
+      reply(409, { message: '保险箱用不了' })) as unknown as typeof fetch)
+    await saveConnection(bad, okx, secrets, (v) => seen.push(v))
+    expect(seen).toEqual([true, false, true, false])
+  })
+
+  it('免 key 的连接不碰服务', async () => {
+    const fetchImpl = vi.fn()
+    const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
+    const open = newConnection({ id: 'binance-public', provider: 'binance' })
+    expect(await saveConnection(vault, open, { apiKey: '', apiSecret: '', passphrase: '' })).toMatchObject({ ok: true })
+    expect(await deleteConnection(vault, open)).toEqual({ ok: true })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('只验不存：POST /connections/validate；失败的分类原样带回', async () => {
+    const vault = createConnectionVault(endpoint, (() =>
+      reply(200, { ok: false, error: 'clock_skew', message: '本机时间对不上' })) as unknown as typeof fetch)
+    expect(await vault.validate(okx, secrets)).toEqual({ ok: false, error: 'clock_skew', message: '本机时间对不上' })
+  })
+
+  it('连不上服务是 network；错误里没有密钥', async () => {
+    const vault = createConnectionVault(endpoint, (() =>
+      Promise.reject(new Error('boom KEY-123'))) as unknown as typeof fetch)
+    const result = await vault.save(okx, secrets)
+    expect(result).toMatchObject({ ok: false, error: 'network' })
+    expect(JSON.stringify(result)).not.toContain('KEY-123')
+  })
+
+  it('删除：DELETE /connections/<id>，失败时连接留着（删除返回失败）', async () => {
+    const fetchImpl = vi.fn((_url: string, _init?: RequestInit) => reply(401, { error: 'unauthorized', message: 'no' }))
+    const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
+    expect(await deleteConnection(vault, okx)).toMatchObject({ ok: false, error: 'unauthorized' })
+    expect(fetchImpl.mock.calls[0]![1]?.method).toBe('DELETE')
+  })
+})

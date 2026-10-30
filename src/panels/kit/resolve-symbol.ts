@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import type { Datafeed } from '@katanaview/chart'
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
@@ -65,7 +66,7 @@ export function resolveSymbol(
 /** 面板当前品种的数据源（只认连接，不取品种目录）；没选品种、没连上是 null。看数据源声明了什么能力（如复权）用它。 */
 export function usePanelSource(symbol: string | null, panelId?: string): DataSource | null {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   useServiceSources()
   return symbol ? sourceFor(symbol, connections, panelId) : null
 }
@@ -76,7 +77,7 @@ export function usePanelSource(symbol: string | null, panelId?: string): DataSou
  */
 export function useResolvedSymbol(symbol: string | null, panelId?: string): ResolvedSymbol {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   useServiceSources()
   const source = symbol ? sourceFor(symbol, connections, panelId) : null
   return resolveSymbol(symbol, source, useDirectory(source ? connections : []))

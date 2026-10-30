@@ -5,6 +5,7 @@ import { log } from '../logging/log'
 import { sourceShortName } from './connection-view'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
 import { serviceSources } from './service-sources'
+import { sourceHealth } from './source-health'
 import { activeSources, liveSourceFor, sourceFor, type DataSource } from './sources'
 
 // 主线程上的数据源与品种目录（React 用）。数据源清单本身在 sources.ts，画图 Worker 也读它。
@@ -75,6 +76,9 @@ const subscribe = (listener: () => void) => {
   }
 }
 
+/** 数据源 id 去掉 service: 前缀（health 按服务里的 id 记）。 */
+const rawId = (id: string) => id.replace(/^service:/, '')
+
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /** 按 ids 的顺序把各源的那份合成目录；一份都没有、全是失败时是 error。 */
@@ -115,10 +119,12 @@ export function loadDirectory(connections: readonly string[], force = false, onl
       const source = targets[index]
       if (result.status === 'fulfilled') {
         parts.set(source.id, result.value)
+        sourceHealth.ok(rawId(source.id))
         return
       }
       const message = reasonOf(result.reason)
       log.error('connections.data', `品种目录拉取失败（${source.id}）：${message}`)
+      sourceHealth.fail(rawId(source.id), result.reason)
       // 上次取到过就留着上次的（旧目录比没有强），不算没取到。
       if (!parts.has(source.id)) failed.set(source.id, { source: source.id, name: sourceShortName(source), message })
     })
