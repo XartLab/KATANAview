@@ -34,6 +34,14 @@ type PushOptions = { push?: boolean }
 export type FakeAccount = {
   /** 假 OKX 现在认可的密钥（可以换，模拟用户在 OKX 网页端重建了密钥）。 */
   credentials: OkxCredentials
+  /** 假 OKX 是哪个环境的：demo（默认，只收带模拟盘请求头的）或 live（只收不带的）。请求的环境不对回 50101。 */
+  environment: 'demo' | 'live'
+  /** 假 OKX 的时钟比本机快多少毫秒（可负）；超过 30 秒请求就过期，回 50102（WebSocket 登录回 60006）。 */
+  clockSkewMs: number
+  /** false：这台机器的 IP 不在这把密钥的白名单里，回 50110。 */
+  ipAllowed: boolean
+  /** true：这把密钥没有读账户配置的权限，回 50030（权限不够）。 */
+  denyPermission: boolean
   /** 验签结果的计数：REST 通过 / 被拒、WebSocket 登录通过 / 被拒。 */
   counts: { restOk: number; restRejected: number; loginOk: number; loginRejected: number }
   /** 改账户配置（比如把持仓模式改成 long_short_mode）。 */
@@ -71,6 +79,10 @@ const same = (a: string, b: string) => {
 
 export function createFakeAccount(hooks: FakeAccountHooks) {
   let credentials = FAKE_CREDENTIALS
+  let environment: 'demo' | 'live' = 'demo'
+  let clockSkewMs = 0
+  let ipAllowed = true
+  let denyPermission = false
   const counts = { restOk: 0, restRejected: 0, loginOk: 0, loginRejected: 0 }
   let clock = Date.UTC(2026, 9, 20, 12, 0, 0)
   const tick = () => (clock += 1000)
@@ -104,17 +116,24 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
 
   // ---- 验签 ----
 
-  const withinWindow = (millis: number) => Math.abs(millis - Date.now()) < 30_000
+  const withinWindow = (millis: number) => Math.abs(millis - (Date.now() + clockSkewMs)) < 30_000
 
-  function verifyRest(method: string, url: string, headers: IncomingHttpHeaders): Verdict {
+  function verifyRest(method: string, url: string, headers: IncomingHttpHeaders, path: string): Verdict {
     const header = (name: string) => {
       const value = headers[name]
       return typeof value === 'string' ? value : ''
     }
-    if (header('x-simulated-trading') !== '1')
+    if ((header('x-simulated-trading') === '1') !== (environment === 'demo'))
       return { ok: false, status: 401, code: '50101', msg: 'APIKey does not match current environment.' }
     if (!same(header('ok-access-key'), credentials.apiKey))
       return { ok: false, status: 401, code: '50111', msg: 'Invalid OK-ACCESS-KEY' }
+    if (!ipAllowed)
+      return {
+        ok: false,
+        status: 401,
+        code: '50110',
+        msg: "Your IP 203.0.113.9 is not included in your API key's IP whitelist.",
+      }
     const stamp = header('ok-access-timestamp')
     if (!withinWindow(Date.parse(stamp)))
       return { ok: false, status: 401, code: '50102', msg: 'Timestamp request expired' }
@@ -122,6 +141,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       return { ok: false, status: 401, code: '50105', msg: 'Request header "OK-ACCESS-PASSPHRASE" incorrect.' }
     if (!same(header('ok-access-sign'), sign(credentials.apiSecret, stamp + method + url)))
       return { ok: false, status: 401, code: '50113', msg: 'Invalid Sign' }
+    if (denyPermission && path === '/api/v5/account/config')
+      return { ok: false, status: 403, code: '50030', msg: 'No permission to use this API' }
     return { ok: true }
   }
 
@@ -151,7 +172,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     if (!url.pathname.startsWith('/api/v5/account/') && !url.pathname.startsWith('/api/v5/trade/')) return null
     // 只收 GET：任何写请求都是服务里出了不该有的代码。
     if (method !== 'GET') return { status: 405, text: body('50405', 'fake okx 是只读的，不收写请求') }
-    const verdict = verifyRest(method, requestUrl, headers)
+    const verdict = verifyRest(method, requestUrl, headers, url.pathname)
     if (!verdict.ok) {
       counts.restRejected += 1
       return { status: verdict.status, text: body(verdict.code, verdict.msg) }
@@ -203,6 +224,30 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     },
     set credentials(next: OkxCredentials) {
       credentials = next
+    },
+    get environment() {
+      return environment
+    },
+    set environment(next: 'demo' | 'live') {
+      environment = next
+    },
+    get clockSkewMs() {
+      return clockSkewMs
+    },
+    set clockSkewMs(next: number) {
+      clockSkewMs = next
+    },
+    get ipAllowed() {
+      return ipAllowed
+    },
+    set ipAllowed(next: boolean) {
+      ipAllowed = next
+    },
+    get denyPermission() {
+      return denyPermission
+    },
+    set denyPermission(next: boolean) {
+      denyPermission = next
     },
     counts,
     setConfig(patch) {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { HistoryCache } from '@katanaview/market'
-import type { CredentialAdmin } from '../../credential-admin.ts'
+import type { ConnectionAdmin } from '../../credential-admin.ts'
 import type { SecretVault } from '../../secrets/vault.ts'
 import type { EngineBridge } from '../../engines/nautilus-bridge.ts'
 import {
@@ -11,7 +11,7 @@ import {
   type SourceHub,
   type TradingFactory,
 } from '../../sources.ts'
-import { createOkxCredentialAdmin } from './account/admin.ts'
+import { createOkxConnectionAdmin } from './account/admin.ts'
 import { createOkxAccountManager, type OkxAccountManager } from './account/manager.ts'
 import { createOkxPrivateRest } from './account/rest.ts'
 import { createOkxPrivateStream } from './account/stream.ts'
@@ -21,15 +21,15 @@ import { createOkxStream, type OkxStreamOptions } from './stream.ts'
 
 // 正式运行用的 OKX 数据源：真的 okx-api 实现的 OkxRest / OkxStream 连 OKX 官方（不给地址就是 www.okx.com），公开行情，不需要密钥。
 // 适配器是惰性的：造出来不联网，第一次有人用才连。外壳里的服务进程（child.ts）装配它；开发入口 dev/run.ts 按环境变量选真的还是假 OKX。
-// 账户（只读，#405）：给了保险箱才有这一路——保险箱里有密钥就连（模拟盘），没有就是「还没配置」，行情不受影响；密钥的填、删走 credentials 的 HTTP 接口。
+// 账户（只读，#405）：给了保险箱才有这一路——保险箱里有密钥就连（模拟盘），没有就是「还没配置」，行情不受影响；密钥的存、删、验走 /connections 的 HTTP 接口。
 
 export type LiveSources = {
   adapter: OkxAdapter
   hub: SourceHub
   /** 账户管理器；没给保险箱是 null。 */
   account: OkxAccountManager | null
-  /** 给 createService 的密钥配置接口；没有账户这一路是空的。 */
-  credentials: readonly CredentialAdmin[]
+  /** 给 createService 的交易所连接管理接口；没有账户这一路（没给保险箱）是 undefined。 */
+  connections: ConnectionAdmin | undefined
   close(): void
 }
 
@@ -56,7 +56,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
   const account = options.vault
     ? createOkxAccountManager({
         vault: options.vault,
-        makeRest: (credentials) => createOkxPrivateRest({ credentials, baseUrl: options.account?.baseUrl }),
+        makeRest: (credentials, env) => createOkxPrivateRest({ credentials, env, baseUrl: options.account?.baseUrl }),
         makeStream: (credentials) => createOkxPrivateStream({ credentials, wsUrl: options.account?.wsUrl }),
       })
     : null
@@ -75,7 +75,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
       options.engine,
     ),
     account,
-    credentials: account ? [createOkxCredentialAdmin(account)] : [],
+    connections: account ? createOkxConnectionAdmin(account) : undefined,
     close: () => adapter.close(),
   }
 }

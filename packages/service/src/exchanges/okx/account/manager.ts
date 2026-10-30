@@ -14,7 +14,13 @@ import {
   type Capability,
 } from '@katanaview/market/wire'
 import { VaultError, type SecretVault, type VaultStatus } from '../../../secrets/vault.ts'
-import { createCredentialStore, type OkxCredentials } from './credentials.ts'
+import {
+  createConnectionStore,
+  redact,
+  type ConnectionEnv,
+  type ConnectionRecord,
+  type OkxCredentials,
+} from './credentials.ts'
 import {
   externalOrderMessage,
   positionModeProblem,
@@ -25,11 +31,13 @@ import {
   toOrder,
   toPosition,
 } from './mapping.ts'
-import { OkxApiError, type OkxPrivateRest } from './rest.ts'
+import { OkxApiError, type OkxFailureCategory, type OkxPrivateRest } from './rest.ts'
 import type { OkxPrivateStream } from './stream.ts'
 import type { OkxPrivatePush } from './types.ts'
 
 // OKX 账户的接入管理（#405，只读）：把保险箱里的模拟盘密钥、REST、私有 WebSocket 接成一个「账户数据源」。
+// 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；账户通道一次只接一个连接——模拟盘的连接里 id 排最前的那个，
+// 增删之后重新挑（多账户并行接入是以后的事）。实盘连接只存、只验，不开账户通道（实盘账户什么时候开放还没定，#1455）。
 //
 // 一次会话 = 一组密钥 + 一个 REST 客户端 + 一个私有 WebSocket。流程：
 //   1. WebSocket 登录并订上 account / positions / orders 三个频道（okx-api 管登录、心跳、断线重连与重订）；
@@ -58,7 +66,9 @@ export type AccountLink =
 
 export type AccountStatus = {
   vault: VaultStatus
-  /** 保险箱里有没有一份密钥（不论连得上连不上）。 */
+  /** 账户通道现在接在哪个连接上；没有是 null。 */
+  connection: string | null
+  /** 保险箱里有没有连接的密钥（不论连得上连不上）。 */
   configured: boolean
   link: AccountLink
   /** 给人看的原因（连不上、被拒、没配置）。不含密钥。 */
@@ -67,14 +77,75 @@ export type AccountStatus = {
   config: AccountState['config']
 }
 
-/** 配置密钥失败：vault_unavailable 保险箱用不了；rejected OKX 明确拒绝了这把密钥（没有保存）。 */
+/**
+ * 验证 / 保存失败的类（HTTP 回答里的 error 字段）。invalid（格式不对）由 HTTP 层先拦；unauthorized（服务不认调用方的 token）在 access.ts。
+ * rejected 被拒但说不出更细的原因；permission、clock_skew、ip_not_allowed、env_mismatch 是 #1456 新分的四类；
+ * vault_unavailable 保险箱用不了；network 没拿到 OKX 的响应；other 其余（限频、OKX 没返回账户配置……）。
+ * 验证没过一律不保存。
+ */
+export type ConnectionFailure = OkxFailureCategory | 'vault_unavailable'
+
+/** 验证没过或保险箱用不了，没有保存。 */
 export class ConfigureError extends Error {
-  readonly code: 'vault_unavailable' | 'rejected'
-  constructor(code: 'vault_unavailable' | 'rejected', message: string) {
+  readonly code: ConnectionFailure
+  constructor(code: ConnectionFailure, message: string) {
     super(message)
     this.name = 'ConfigureError'
     this.code = code
   }
+}
+
+/**
+ * 每一类失败给人看的话。OKX 的错误码与含义来自记忆里的文档错误码表、文案是我们自己写的，**待核对**：
+ * 假 OKX 能复现每一类，实机上 OKX 真的回哪个码、什么文案，要用真密钥对着官方文档再看一遍。
+ */
+export function describeFailure(error: OkxApiError, env: ConnectionEnv): string {
+  switch (error.category) {
+    case 'rejected':
+      return `OKX 拒绝了这把密钥：${error.message}`
+    case 'permission':
+      return `这把密钥的权限不够：${error.message}。到 OKX 的 API 管理里给它「读取」权限`
+    case 'clock_skew':
+      return `本机时间和 OKX 对不上（请求的时间戳已过期）：请校准系统时间后再试。${error.message}`
+    case 'ip_not_allowed':
+      return `这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理里把它加上，或换一把没有绑 IP 的密钥。${error.message}`
+    case 'env_mismatch':
+      return env === 'demo'
+        ? `这把密钥和「模拟」环境不符，它可能是实盘密钥：把环境改成「实盘」，或到 OKX 的模拟盘页面新建一把。${error.message}`
+        : `这把密钥和「实盘」环境不符，它可能是模拟盘密钥：把环境改成「模拟」，或到 OKX 新建一把实盘密钥。${error.message}`
+    case 'network':
+      return `${error.message}，没有保存；检查网络后再试`
+    case 'other':
+      return `OKX 没有通过验证：${error.message}`
+  }
+}
+
+/** 验证的结果。permissions 是 OKX 报的这把密钥的权限，warnings 在带交易或提现权限时有话说（本程序只读，别给多余的权限）。 */
+export type Verdict =
+  | { ok: true; permissions: string[]; warnings: string[] }
+  | { ok: false; error: ConnectionFailure; message: string }
+
+const PERMISSION_WARNING =
+  '这把密钥带有交易或提现权限：KATANA 现在只读，建议到 OKX 的 API 管理里改成只读，防止泄露后被拿去下单或提币'
+
+export function permissionWarnings(permissions: readonly string[]): string[] {
+  return permissions.some((item) => item === 'trade' || item === 'withdraw') ? [PERMISSION_WARNING] : []
+}
+
+/** 列表里的一行：元数据加现状，没有密钥的任何片段。 */
+export type ConnectionStatus = {
+  id: string
+  /** 存过但读不出来时没有这两项。 */
+  provider?: 'okx'
+  env?: ConnectionEnv
+  stored: 'ok' | 'unreadable'
+  /** 账户通道是不是接在这一个上；没接的那些 link 是 idle，原因写在 reason。 */
+  active: boolean
+  link: AccountLink | 'idle'
+  reason?: string
+  /** 只有接着的那个读得到。 */
+  config: AccountState['config']
+  warnings: string[]
 }
 
 export type OkxAccountManager = {
@@ -84,18 +155,22 @@ export type OkxAccountManager = {
   watch(listener: () => void): () => void
   feed: AccountFeed
   status(): AccountStatus
-  /** 开始：有已存的密钥就连。只调一次。 */
+  /** 开始：有已存的模拟盘连接就连。只调一次。 */
   start(): void
-  /** 校验并保存密钥，然后（重新）连接。OKX 明确拒绝时抛 ConfigureError 且不保存；网络等原因验不了先保存，连上后再说。 */
-  configure(credentials: OkxCredentials): Promise<AccountStatus>
-  /** 删掉已存的密钥并断开。 */
-  clear(): Promise<AccountStatus>
+  /** 所有连接（只有元数据与现状，按 id 排）。 */
+  connections(): ConnectionStatus[]
+  /** 向 OKX 发一次只读请求验这组密钥，不落盘、不影响正在跑的账户通道。 */
+  validate(record: ConnectionRecord): Promise<Verdict>
+  /** 验证，过了才存进 conn-<id>，然后重新挑账户通道的连接。没过抛 ConfigureError，什么也不存。 */
+  configure(id: string, record: ConnectionRecord): Promise<{ connection: ConnectionStatus; warnings: string[] }>
+  /** 删掉这个连接的密钥；它正是账户通道接着的，就断开，再挑下一个。没存过也算成功。 */
+  clear(id: string): Promise<void>
   close(): void
 }
 
 export type OkxAccountManagerOptions = {
   vault: SecretVault
-  makeRest(credentials: OkxCredentials): OkxPrivateRest
+  makeRest(credentials: OkxCredentials, env: ConnectionEnv): OkxPrivateRest
   makeStream(credentials: OkxCredentials): OkxPrivateStream
   now?: () => number
   /** 读全量失败后第几次重试等多久，毫秒。 */
@@ -119,11 +194,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   const now = options.now ?? (() => Date.now())
   const retryMs = options.retryMs ?? ((failures) => Math.min(1000 * 2 ** failures, 30_000))
   const log = options.log ?? ((message) => console.error(`[okx-account] ${message}`))
-  const store = createCredentialStore(vault)
+  const store = createConnectionStore(vault)
 
   let link: AccountLink = 'not_configured'
   let reason: string | undefined = NOT_CONFIGURED
-  let configured = false
+  let activeId: string | null = null
   let state: AccountState = emptyAccountState()
   let started = false
   let closed = false
@@ -345,7 +420,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   function startSession(credentials: OkxCredentials) {
     const id = ++generation
     const alive = () => id === generation && !closed
-    const rest = options.makeRest(credentials)
+    const rest = options.makeRest(credentials, 'demo')
     const stream = options.makeStream(credentials)
     let loading = false
     let again = false
@@ -450,26 +525,95 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
   // ---- 对外 ----
 
+  const NO_DEMO = '还没有模拟盘连接'
+  const LIVE_NOT_OPEN = '实盘账户暂未开放：这个连接的密钥已存好，账户通道只接模拟盘，实盘什么时候开放见产品稿「待定」'
+  const NOT_ACTIVE = '密钥已存好，账户通道现在接着另一个模拟盘连接（一次只接一个）'
+
+  /** 模拟盘连接里 id 排最前的那个；没有是 null。 */
+  const pickActive = (): string | null =>
+    store.list().find((item) => item.state === 'ok' && item.env === 'demo')?.id ?? null
+
+  /** 重新挑账户通道接哪个连接；挑中的就是 force 指的那个（密钥刚换）时重连。 */
+  function reselect(force?: string, first = false) {
+    const next = pickActive()
+    if (!first && next === activeId && next !== force) return
+    endSession()
+    activeId = next
+    if (next === null) {
+      const stored = store.list()
+      const broken = stored.find((item) => item.state === 'unreadable')
+      setLink(
+        'not_configured',
+        broken?.state === 'unreadable'
+          ? broken.message
+          : stored.some((item) => item.state === 'ok' && item.env === 'live')
+            ? LIVE_NOT_OPEN
+            : NOT_CONFIGURED,
+      )
+      return
+    }
+    const loaded = store.load(next)
+    if (loaded.state === 'ok') startSession(loaded.record.credentials)
+    else setLink('not_configured', loaded.state === 'none' ? NO_DEMO : loaded.message)
+  }
+
   function initialize() {
-    const loaded = store.load()
-    configured = loaded.state === 'ok'
-    if (loaded.state === 'ok') return startSession(loaded.credentials)
-    const why =
-      loaded.state === 'none'
-        ? NOT_CONFIGURED
-        : loaded.state === 'unreadable'
-          ? loaded.message
-          : `密钥保险箱用不了：${loaded.message}`
-    setLink('not_configured', why)
+    const health = vault.status()
+    if (health.state !== 'ready') return setLink('not_configured', `密钥保险箱用不了：${health.reason}`)
+    reselect(undefined, true)
   }
 
   const status = (): AccountStatus => ({
     vault: vault.status(),
-    configured,
+    connection: activeId,
+    configured: store.list().length > 0,
     link,
     ...(link === 'live' ? {} : { reason: reason ?? NOT_CONFIGURED }),
     config: state.config,
   })
+
+  function rowOf(item: ReturnType<typeof store.list>[number]): ConnectionStatus {
+    if (item.state === 'unreadable')
+      return {
+        id: item.id,
+        stored: 'unreadable',
+        active: false,
+        link: 'idle',
+        reason: item.message,
+        config: null,
+        warnings: [],
+      }
+    const active = item.id === activeId
+    return {
+      id: item.id,
+      provider: item.provider,
+      env: item.env,
+      stored: 'ok',
+      active,
+      link: active ? link : 'idle',
+      ...(active
+        ? link === 'live'
+          ? {}
+          : { reason: reason ?? NOT_CONFIGURED }
+        : { reason: item.env === 'live' ? LIVE_NOT_OPEN : NOT_ACTIVE }),
+      config: active ? state.config : null,
+      warnings: active ? permissionWarnings(state.config?.permissions ?? []) : [],
+    }
+  }
+
+  async function verify(record: ConnectionRecord): Promise<Verdict> {
+    const { credentials } = record
+    try {
+      const rows = await options.makeRest(credentials, record.env).config()
+      const config = rows[0] ? toConfig(rows[0]) : null
+      if (!config) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
+      return { ok: true, permissions: config.permissions, warnings: permissionWarnings(config.permissions) }
+    } catch (error) {
+      // 不是我们造的 OkxApiError（rest.ts 已经把别的都换成它了）就当 other；文案再过一遍脱敏。
+      const failure = error instanceof OkxApiError ? error : new OkxApiError('unknown', 'OKX 请求失败', 'other')
+      return { ok: false, error: failure.category, message: redact(describeFailure(failure, record.env), credentials) }
+    }
+  }
 
   /** 一次只做一件配置（填、删），免得两个请求交叉。 */
   const serial = <T>(task: () => Promise<T>): Promise<T> => {
@@ -505,35 +649,32 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       started = true
       initialize()
     },
-    configure: (credentials) =>
+    connections: () => store.list().map(rowOf),
+    validate: verify,
+    configure: (id, record) =>
       serial(async () => {
         if (closed) throw new Error('服务正在关闭')
         const health = vault.status()
         if (health.state !== 'ready') throw new ConfigureError('vault_unavailable', health.reason)
-        // 先用这把密钥读一次账户配置：OKX 明确拒绝（无效、环境不符、口令错……）就别存；网络等原因验不了，先存，连上后自动再试。
+        // 先向 OKX 验一次：没过（被拒、权限不够、时间不对、IP 不在白名单、环境不符、连不上……）就别存。
+        const verdict = await verify(record)
+        if (!verdict.ok) throw new ConfigureError(verdict.error, verdict.message)
         try {
-          const rows = await options.makeRest(credentials).config()
-          if (!rows[0] || !toConfig(rows[0])) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
-        } catch (error) {
-          if (error instanceof OkxApiError && error.kind === 'auth') throw new ConfigureError('rejected', error.message)
-        }
-        try {
-          store.save(credentials)
+          store.save(id, record)
         } catch (error) {
           throw new ConfigureError('vault_unavailable', error instanceof VaultError ? error.message : '保险箱写入失败')
         }
-        configured = true
-        endSession()
-        startSession(credentials)
-        return status()
+        reselect(id)
+        const row = store.list().find((item) => item.id === id)
+        return {
+          connection: rowOf(row ?? { id, state: 'unreadable', message: '保存后读不出来' }),
+          warnings: verdict.warnings,
+        }
       }),
-    clear: () =>
+    clear: (id) =>
       serial(async () => {
-        endSession()
-        store.remove()
-        configured = false
-        setLink('not_configured', NOT_CONFIGURED)
-        return status()
+        store.remove(id)
+        reselect()
       }),
     close() {
       if (closed) return

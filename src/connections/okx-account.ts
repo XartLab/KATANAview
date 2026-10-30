@@ -16,7 +16,12 @@ import type { ServiceEndpoint } from './local-service'
 import type { ServiceSources } from './service-sources'
 
 export const OKX_SERVICE_SOURCE = 'service:okx'
-const CREDENTIALS_PATH = '/credentials/okx'
+/**
+ * 现在只有一个模拟盘连接，用固定的连接 id；本机服务的保险箱名是 conn-demo-main（#1456）。
+ * 连接列表与多连接的界面（#1458）接上之后，这个固定 id 就不要了。
+ */
+const CONNECTION_ID = 'demo-main'
+const CONNECTIONS_PATH = '/connections'
 
 // ---- 三盏灯 ----
 
@@ -182,6 +187,18 @@ export function parseCredentialStatus(body: unknown): CredentialStatus | null {
   }
 }
 
+/** 服务回的错误类：被拒的细分（权限、时间、IP、环境）在这一版界面里都当「被拒」，原因在 message 里。 */
+const SERVICE_ERRORS: Record<string, CredentialFailure['error']> = {
+  invalid: 'invalid',
+  rejected: 'rejected',
+  permission: 'rejected',
+  clock_skew: 'rejected',
+  ip_not_allowed: 'rejected',
+  env_mismatch: 'rejected',
+  vault_unavailable: 'vault_unavailable',
+  network: 'rejected',
+}
+
 const FAILURES: Record<number, CredentialFailure['error']> = {
   400: 'invalid',
   413: 'invalid',
@@ -190,6 +207,31 @@ const FAILURES: Record<number, CredentialFailure['error']> = {
   403: 'unauthorized',
   409: 'vault_unavailable',
   422: 'rejected',
+}
+
+const NOT_CONFIGURED = '还没填 OKX 模拟盘密钥'
+
+/** 服务回的一个连接 → 这一版界面用的状态；vault 由调用方给（列表和删除的回答带着，保存成功说明保险箱是好的）。 */
+function toStatus(vault: CredentialStatus['vault'], row: unknown): CredentialStatus | null {
+  if (row === undefined)
+    return { vault, configured: false, link: 'not_configured', reason: NOT_CONFIGURED, config: null }
+  if (!isRecord(row) || typeof row.link !== 'string') return null
+  const parsed = parseCredentialStatus({
+    vault,
+    configured: true,
+    link: row.link,
+    reason: row.reason,
+    config: row.config,
+  })
+  return parsed
+}
+
+function parseVault(value: unknown): CredentialStatus['vault'] | null {
+  if (!isRecord(value)) return null
+  if (value.state === 'ready') return { state: 'ready' }
+  return value.state === 'unavailable' && typeof value.reason === 'string'
+    ? { state: 'unavailable', reason: value.reason }
+    : null
 }
 
 export type OkxCredentialsClient = {
@@ -203,10 +245,14 @@ export function okxCredentialsClient(
   endpoint: ServiceEndpoint,
   fetchImpl: typeof fetch = (input, init) => fetch(input, init),
 ): OkxCredentialsClient {
-  async function call(method: 'GET' | 'PUT' | 'DELETE', body?: unknown): Promise<CredentialResult> {
+  async function call(
+    method: 'GET' | 'PUT' | 'DELETE',
+    path: string,
+    body?: unknown,
+  ): Promise<{ ok: true; json: unknown } | CredentialFailure> {
     let reply: Response
     try {
-      reply = await fetchImpl(`${endpoint.url}${CREDENTIALS_PATH}`, {
+      reply = await fetchImpl(`${endpoint.url}${path}`, {
         method,
         headers: {
           Authorization: `Bearer ${endpoint.token}`,
@@ -224,18 +270,44 @@ export function okxCredentialsClient(
     } catch {
       // 不是 JSON：下面按状态码处理
     }
-    if (reply.ok) {
-      const status = parseCredentialStatus(json)
-      return status ? { ok: true, status } : { ok: false, error: 'other', message: '本机服务的回答形状不对' }
-    }
+    if (reply.ok) return { ok: true, json }
     // 服务的错误回答是 { error, message }，message 只讲哪一项不对，不含填的内容。
     const message = isRecord(json) && typeof json.message === 'string' ? json.message : `本机服务回了 ${reply.status}`
-    return { ok: false, error: FAILURES[reply.status] ?? 'other', message }
+    const named = isRecord(json) && typeof json.error === 'string' ? SERVICE_ERRORS[json.error] : undefined
+    return { ok: false, error: named ?? FAILURES[reply.status] ?? 'other', message }
+  }
+  const shape: CredentialResult = { ok: false, error: 'other', message: '本机服务的回答形状不对' }
+  /** 列表（GET /connections、DELETE 的回答）里挑出这一个连接。 */
+  const fromList = (json: unknown): CredentialResult => {
+    if (!isRecord(json) || !Array.isArray(json.connections)) return shape
+    const vault = parseVault(json.vault)
+    if (!vault) return shape
+    const status = toStatus(
+      vault,
+      json.connections.find((item) => isRecord(item) && item.id === CONNECTION_ID),
+    )
+    return status ? { ok: true, status } : shape
   }
   return {
-    status: () => call('GET'),
-    save: (credentials) => call('PUT', credentials),
-    clear: () => call('DELETE'),
+    async status() {
+      const reply = await call('GET', CONNECTIONS_PATH)
+      return reply.ok ? fromList(reply.json) : reply
+    },
+    async save(credentials) {
+      const reply = await call('PUT', `${CONNECTIONS_PATH}/${CONNECTION_ID}`, {
+        provider: 'okx',
+        env: 'demo',
+        ...credentials,
+      })
+      if (!reply.ok) return reply
+      const row = isRecord(reply.json) ? reply.json.connection : undefined
+      const status = row === undefined ? null : toStatus({ state: 'ready' }, row)
+      return status ? { ok: true, status } : shape
+    },
+    async clear() {
+      const reply = await call('DELETE', `${CONNECTIONS_PATH}/${CONNECTION_ID}`)
+      return reply.ok ? fromList(reply.json) : reply
+    },
   }
 }
 
