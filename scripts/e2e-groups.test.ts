@@ -115,3 +115,12 @@ describe('浏览器测试分组名单', () => {
     }
   })
 })
+
+// 流程测试只起整个应用的服务（#1446）：不设 E2E_GROUP 会连面板测试台的 vite 也起，两个 worker 开 Chrome 时撞上云端机器 6.1GB 的内存上限，浏览器被 OOM 杀掉。
+describe('pnpm test:journeys', () => {
+  it('只起整个应用组的开发服务器', () => {
+    const script = readFileSync(join(import.meta.dirname, 'journeys.mjs'), 'utf8')
+    expect(script).toMatch(/E2E_GROUP:\s*'app'/)
+    expect(inAppSpecs('journeys/j01-first-open.spec.ts')).toBe(true)
+  })
+})
