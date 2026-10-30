@@ -10,8 +10,8 @@
 }
 /* 左栏顶上的窗标题：左边与下面的按钮文字对齐（按钮外边距 6 + 内边距 8），不贴着窗的边框 */
 .kc-conn .kc-settings-owner {
-  margin: 0;
-  padding: 10px 14px 8px;
+  margin: 0 2px;
+  padding: var(--space-3) var(--space-3) var(--space-2);
   color: var(--ink-200);
   font: var(--text-title) var(--font-sans);
   line-height: 1.2;
