@@ -10,6 +10,7 @@ import {
   serializeWorkspaceState,
   WORKSPACE_STORAGE_KEY,
 } from '../src/workspace/model'
+import { enterApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
 
 // 关闭改过的面板前确认（#750，对齐表第 11 节第 35 行，照 ATAS Closing Modules 的 Don't Ask Again / Today）：走完整界面，没有截图。
@@ -39,6 +40,8 @@ async function seed(page: Page, second: PanelInstance) {
     [WORKSPACE_STORAGE_KEY, raw] as const,
   )
   await page.goto('/')
+  // 根路径先是开屏页（#1350），点「进入工作台」才到工作区；这几条用例在 #1350 之后一直过不去（origin/main 上同样失败）。
+  await enterApp(page)
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
 }
 
@@ -154,6 +157,8 @@ test('叠着几个标签的格子里，改过的面板按 Delete：取消后焦�
     [WORKSPACE_STORAGE_KEY, raw] as const,
   )
   await page.goto('/')
+  // 根路径先是开屏页（#1350），点「进入工作台」才到工作区；这几条用例在 #1350 之后一直过不去（origin/main 上同样失败）。
+  await enterApp(page)
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
   const section = page.locator('.kc-pane', { has: page.getByRole('tab', { name: /订单/ }) })
   const tabs = section.getByRole('tab')
