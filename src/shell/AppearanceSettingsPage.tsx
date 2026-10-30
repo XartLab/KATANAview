@@ -21,6 +21,7 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
   const { t } = useLingui()
   const appearance = useSelector(controller.store, (state) => state.prefs.appearance)
   const language = useSelector(controller.store, (state) => state.prefs.language)
+  const inspect = useSelector(controller.store, (state) => state.prefs.inspect)
   return (
     <div className="kc-settings-rows">
       {show('theme') && (
@@ -69,9 +70,23 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
           <Segmented
             label={t`界面语言`}
             value={language}
-            options={[['system', t`跟随系统`], ...catalogs.locales().map(({ tag, name }) => [tag, name] as const)]}
+            options={[
+              ['system', t`跟随系统`],
+              ...catalogs.locales(inspect).map(({ tag, name }) => [tag, name] as const),
+            ]}
             onValue={(value) => controller.setLanguage(decodeLanguage(value))}
           />
+        </div>
+      )}
+      {show('inspect') && (
+        <div className="kc-appearance-row">
+          <div className="kc-appearance-text">
+            <span className="kc-appearance-title">{t`检查模式`}</span>
+            <span className="kc-appearance-hint">
+              {t`给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。`}
+            </span>
+          </div>
+          <Toggle checked={inspect} label={t`检查模式`} onChange={(next) => controller.setInspect(next)} />
         </div>
       )}
       {show('transparency') && (

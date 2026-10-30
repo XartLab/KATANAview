@@ -86,6 +86,8 @@ export type Prefs = {
   language: Language
   /** 用户改过的译文（#1461，规格 #1460）：语言 → 改过的条目，只记改过的几条，其余照内置译文。分层与回退见 i18n/layers.ts。 */
   translations: TranslationOverrides
+  /** 检查模式（#1469，设置 › 外观）：开着时语言清单里有伪语言「文案 id」（i18n/inspect.ts），每条文案显示成它的 id。默认关。 */
+  inspect: boolean
   /** 回放模板（#163）：存下的回放设置，从回放控制条的「模板」里从头再开。 */
   replayTemplates: ReplayTemplate[]
   /** 我的脚本（#182）：存下的指标脚本，从指标库的「我的脚本」里加到图上。 */

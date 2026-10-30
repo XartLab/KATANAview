@@ -1048,6 +1048,23 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.translations).toEqual({})
   })
 
+  it('检查模式：默认关，存档跨标签页现读；关掉时正用着 x-ids 的回「跟随系统」；存档里没有这一项就是关（不写迁移）', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.inspect).toBe(false)
+    controller.setInspect(true)
+    controller.setLanguage('x-ids')
+    expect(createConsoleController(storage).store.state.prefs).toMatchObject({ inspect: true, language: 'x-ids' })
+    controller.setInspect(false)
+    expect(createConsoleController(storage).store.state.prefs).toMatchObject({ inspect: false, language: 'system' })
+    controller.setLanguage('en')
+    controller.setInspect(true)
+    controller.setInspect(false)
+    expect(controller.store.state.prefs.language).toBe('en') // 用的不是 x-ids 就不动
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ language: 'en' }))
+    expect(createConsoleController(storage).store.state.prefs.inspect).toBe(false)
+  })
+
   it('设置栏「恢复本节默认」只清这一节的覆盖项', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!

@@ -27,3 +27,25 @@ test('language-switch: 设置 › 外观里切到 English 当场变英文，不�
   await expect(html).toHaveAttribute('lang', 'zh-CN')
   await expect(dialog.getByText('界面语言', { exact: true })).toBeVisible()
 })
+
+// 检查模式（#1469）：设置 › 外观里打开，语言里多一个「文案 id」；选它每段文字显示成 ⟦#哈希⟧，切回中文恢复原样。
+// 主菜单里的字（走整个应用）在 e2e/language-inspect.spec.ts；这里在设置页本身断言。
+test('inspect-mode: 打开检查模式才有「文案 id」，选它设置页的字变成 ⟦#哈希⟧，切回中文恢复', async ({ page }) => {
+  await page.goto('/agents.html?appearance')
+  const dialog = page.getByRole('dialog', { name: '设置' })
+  await expect(dialog).toBeVisible()
+  const languages = dialog.getByRole('group', { name: '界面语言' })
+  await expect(languages.getByRole('button', { name: 'English' })).toBeVisible()
+  await expect(languages.getByRole('button', { name: '文案 id' })).toHaveCount(0) // 关着的时候没有
+
+  await dialog.getByRole('switch', { name: '检查模式' }).click()
+  await languages.getByRole('button', { name: '文案 id' }).click()
+  await expect(dialog.getByText('界面语言', { exact: true })).toHaveCount(0)
+  const label = dialog.getByText(/^⟦#[A-Za-z0-9_-]{6}⟧$/).first()
+  await expect(label).toBeVisible()
+  expect((await label.boundingBox())?.width ?? 0).toBeGreaterThan(20)
+
+  await dialog.getByRole('button', { name: '简体中文' }).click()
+  await expect(dialog.getByText('界面语言', { exact: true })).toBeVisible()
+  await expect(dialog.getByText(/^⟦#/)).toHaveCount(0)
+})

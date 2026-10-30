@@ -7,6 +7,12 @@ export const BUILTIN_LOCALES = ['zh-CN', 'en'] as const
 /** 源语言：所有层都缺译时落到它（代码里的中文原文）。 */
 export const SOURCE_LOCALE = 'zh-CN'
 
+/**
+ * 伪语言「文案 id」（检查模式，#1469）：不是真语言，只在检查模式开着时出现在语言清单里；选中后每条文案显示成它的 id（inspect.ts）。
+ * 标签写成 x-ids：不合 isLocaleTag（Intl 不认），所以它进不了用户语言、译文覆盖、扩展包，也不会被交给 Lingui 当语言用。
+ */
+export const INSPECT_LOCALE = 'x-ids'
+
 /** 一种语言的标签（BCP 47 的写法，如 zh-CN、en、pt-BR、ja）；内置的和用户加的都是它。 */
 export type Locale = string
 
@@ -29,7 +35,9 @@ export function isLocaleTag(value: unknown): boolean {
 
 /** 存档里读出来的值 → 偏好；写法不合格的回默认（旧存档里没有这一项也走这里，不写迁移）。认不认得这种语言在 resolveLocale 里按目录定。 */
 export const decodeLanguage = (value: unknown): Language =>
-  typeof value === 'string' && (value === 'system' || isLocaleTag(value)) ? value : DEFAULT_LANGUAGE
+  typeof value === 'string' && (value === 'system' || value === INSPECT_LOCALE || isLocaleTag(value))
+    ? value
+    : DEFAULT_LANGUAGE
 
 /**
  * 偏好 → 实际语言。available 是现有的语言清单（内置加用户加的）。固定了语言：清单里有就用它，没有（用户删了那套语言）回中文。

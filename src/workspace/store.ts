@@ -86,7 +86,7 @@ import {
   type DrawingToolAction,
 } from '../panels/kit/drawing-tools'
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
-import { DEFAULT_LANGUAGE, decodeLanguage, type Language, type Locale } from '../i18n/locale'
+import { DEFAULT_LANGUAGE, INSPECT_LOCALE, decodeLanguage, type Language, type Locale } from '../i18n/locale'
 import { decodeTranslationOverrides, setOverride } from '../i18n/overrides'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
@@ -233,6 +233,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     hotkeys: {},
     language: DEFAULT_LANGUAGE,
     translations: {},
+    inspect: false,
     replayTemplates: [],
     indicatorTemplates: [],
     scripts: [],
@@ -269,6 +270,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
       translations: decodeTranslationOverrides(value.translations),
+      inspect: value.inspect === true,
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
       scripts: decodeSavedScripts(value.scripts),
@@ -1420,6 +1422,13 @@ export function createConsoleController(
       if (decodeLanguage(language) !== language) return
       const prefs = freshPrefs()
       if (prefs.language !== language) commitPrefs({ ...prefs, language })
+    },
+    /** 检查模式（#1469，设置 › 外观）：开了语言清单里多一个伪语言「文案 id」；关的时候正用着它就回「跟随系统」。从存储现读再改。 */
+    setInspect: (inspect: boolean) => {
+      const prefs = freshPrefs()
+      if (prefs.inspect === inspect) return
+      const language = !inspect && prefs.language === INSPECT_LOCALE ? DEFAULT_LANGUAGE : prefs.language
+      commitPrefs({ ...prefs, inspect, language })
     },
     /** 改一条译文（#1461）：locale 这种语言下 id 的译文改成 text；null 是删掉这条覆盖（恢复内置的译文）。从存储现读再改。 */
     setTranslation: (locale: Locale, id: string, text: string | null) => {

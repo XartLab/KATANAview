@@ -4,6 +4,7 @@ import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { summarizeDenials } from '../connections/agent-denials'
 import { activateLocale } from '../i18n/i18n'
+import { messageId } from '../i18n/message-id'
 import { log } from '../logging/log'
 import {
   emptyWorkspaceState,
@@ -62,6 +63,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   symbolFavorites: { args: [] },
   alerts: { args: [] },
   displayZone: { args: [] },
+  'i18n.lookup': { args: ['界面语言'] },
   datasets: { args: [] },
   dataset: { args: ['sim.movers'] },
   history: { args: [] },
@@ -656,6 +658,24 @@ describe('改了从下一次调用起生效', () => {
     expect(
       kindOf(await agent.execution.submit({ account: 'x', instrument: 'y', side: 'buy', type: 'market', qty: '1' })),
     ).toBe('ran')
+  })
+})
+
+describe('i18n.lookup（检查模式，#1469）', () => {
+  it('默认档（只读界面状态）就能查：传 id、传源文都回 { id, source, translation, origin }，找不到是 null；被收回读权限就拒', async () => {
+    const { connect } = await setup()
+    const id = await messageId('不延长')
+    await activateLocale('en')
+    try {
+      const agent = connect('a')
+      const expected = { id, source: '不延长', translation: "Don't extend", origin: 'builtin' }
+      expect(await agent.i18n.lookup(id)).toEqual(expected)
+      expect(await agent.i18n.lookup('不延长')).toEqual(expected)
+      expect(await agent.i18n.lookup('这句话谁也没有')).toBeNull()
+      expect(() => connect('b', { state: 'deny' }).i18n.lookup(id)).toThrow(AgentDenied)
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 })
 

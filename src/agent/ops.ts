@@ -4,6 +4,7 @@ import type { DeniedFields } from '../connections/agent-denials'
 import type { TradingResult } from '@katanaview/market/wire'
 import type { OrderRequest } from '../execution/client'
 import type { LedgerAction, LedgerResult, LedgerQuery } from '@katanaview/ledger'
+import { catalogs } from '../i18n/i18n'
 import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
@@ -332,6 +333,17 @@ export const OPS = {
   }),
   /** 价格告警（跟账户走）与触发记录。 */
   alerts: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.alerts)),
+  i18n: {
+    /**
+     * 查一条界面文案（#1469，检查模式的对外一半）：传 id 或 zh-CN 源文，返回 `{ id, source, translation, origin }`，找不到是 null。
+     * origin 是当前语言下这条译文来自哪一层：user / pack / builtin / source。伪语言「文案 id」开着时查的也是真语言的译文。
+     */
+    lookup: read('state', PLATFORM, (_ctx, idOrText: string, context?: string) =>
+      typeof idOrText === 'string' && idOrText !== ''
+        ? catalogs.lookup(idOrText, typeof context === 'string' ? context : undefined)
+        : Promise.resolve(null),
+    ),
+  },
   /** 本机服务提供的数据集（#713）：编号、名字、字段、参数、trust。external 的读了以后，这个 Agent 之后的改动一律先问（到刷新页面为止）。 */
   datasets: read('state', PLATFORM, () => listDatasets()),
   /** 取一张数据集的表；external 的整张表包在分隔里给（content），platform 的给 rows。调用就算读过，不管取没取到。 */
