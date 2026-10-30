@@ -67,6 +67,8 @@ test('reuse: 再点一次不开第二个帮助面板，换到新的那篇', asyn
   await openFromMenu(page, '帮助', '帮助文档')
   await expect(helpPanel(page).locator('.kc-help-directory')).toBeVisible()
   await expect(helpPanel(page)).toHaveCount(1)
+  // 窗格上帮助只有一个标签（新开一个会多出一个标签，只是看不见它的面板）。
+  await expect(page.getByRole('tab', { name: /^帮助/ })).toHaveCount(1)
 })
 
 test('links: 文档里指到别的文档的链接在面板里跳，带锚点的滚到那一节；指到没打包文档的只留文字；外链新标签打开', async ({
