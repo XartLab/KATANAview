@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 帮助面板（#1462）：用户文档的阅读视图。正文的 Markdown 基础样式是 chat.css 的 .k-md，这里只放文档需要的：更大的标题、更舒服的行距、窄栏。颜色只走 token。 */
+
+.kc-help {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-help-doc,
+.kc-help-directory {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 12px var(--inset-x) 24px;
+  overflow-y: auto;
+}
+.kc-help-doc .k-md {
+  max-width: 760px;
+  line-height: 1.7;
+}
+.kc-help-doc .k-md h1 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+.kc-help-doc .k-md h2 {
+  margin: 24px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line-100);
+  font-size: 16px;
+}
+.kc-help-doc .k-md h3 {
+  margin: 16px 0 6px;
+  font-size: 14px;
+}
+.kc-help-doc .k-md a {
+  cursor: pointer;
+}
+.kc-help-directory h1 {
+  margin: 0 0 12px;
+  color: var(--ink-100);
+  font-size: 20px;
+  font-weight: 600;
+}
+.kc-help-directory ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 480px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-help-directory button,
+.kc-help-link {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--signal-blue);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-help-directory button {
+  width: 100%;
+}
+.kc-help-directory button:hover,
+.kc-help-link:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.kc-help-note {
+  color: var(--ink-300);
+}

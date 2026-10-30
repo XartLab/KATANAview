@@ -2168,6 +2168,10 @@ msgstr "品种的数据源未连接，连上后显示品种信息。"
 msgid "品种目录没有取到：{0}"
 msgstr "品种目录没有取到：{0}"
 
+#: src/panels/help/HelpBody.tsx
+msgid "回到目录"
+msgstr "回到目录"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
 msgstr "回到自选"
@@ -2916,6 +2920,10 @@ msgstr "带宽算法"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽设置"
 msgstr "带宽设置"
+
+#: src/panels/help/HelpBody.tsx
+msgid "帮助文档"
+msgstr "帮助文档"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "干预记录"
@@ -3697,6 +3705,10 @@ msgstr "文字的水平对齐"
 msgid "文字颜色"
 msgstr "文字颜色"
 
+#: src/panels/help/spec.tsx
+msgid "文档"
+msgstr "文档"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "斐波那契档位按对数坐标算"
 msgstr "斐波那契档位按对数坐标算"
@@ -4390,6 +4402,10 @@ msgstr "正在读取品种目录…"
 msgid "正在读收件箱"
 msgstr "正在读收件箱"
 
+#: src/panels/help/HelpBody.tsx
+msgid "正在读文档目录…"
+msgstr "正在读文档目录…"
+
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
 msgstr "正在载入"
@@ -4563,6 +4579,10 @@ msgstr "没有这个筛选方案"
 #: src/analysis/script/library.ts
 msgid "没有这个脚本"
 msgstr "没有这个脚本"
+
+#: src/panels/help/HelpBody.tsx
+msgid "没有这篇文档"
+msgstr "没有这篇文档"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
@@ -4839,6 +4859,10 @@ msgstr "盘后"
 #: src/panels/chart/symbol-info.ts
 msgid "盘后固定价格交易"
 msgstr "盘后固定价格交易"
+
+#: src/panels/help/spec.tsx
+msgid "目录"
+msgstr "目录"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "直方图框"
@@ -5937,6 +5961,10 @@ msgstr "这个品种的代码、交易所、最小变动价位、交易时段与
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 
+#: src/panels/help/HelpBody.tsx
+msgid "这个地址指的文档没有随应用打包。"
+msgstr "这个地址指的文档没有随应用打包。"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
@@ -6267,6 +6295,10 @@ msgstr "非官方"
 #: src/panels/run-center/run-center-model.ts
 msgid "面板"
 msgstr "面板"
+
+#: src/panels/help/spec.tsx
+msgid "章节"
+msgstr "章节"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"

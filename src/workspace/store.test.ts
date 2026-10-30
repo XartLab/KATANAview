@@ -166,6 +166,33 @@ describe('控制台状态', () => {
     expect(controller.showPanel('nope')).toEqual({ ok: false, message: '没有这种面板' })
   })
 
+  it('打开帮助（#1462）：没有帮助面板就加一个，已有就复用；文档与锚点写进它的设置；地址不对、没有这篇文档就失败', () => {
+    const { controller } = setup()
+    const helps = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .filter((widget) => widget.kind === 'help')
+    const first = controller.openHelp('help:getting-started#主菜单')
+    expect(first.ok).toBe(true)
+    expect(helps()).toHaveLength(1)
+    expect(helps()[0].config.settings).toMatchObject({ doc: 'getting-started', anchor: '主菜单' })
+    // 再开另一篇：还是同一个面板，设置换掉；不带锚点就清掉上一次的。
+    expect(controller.openHelp('help:screener')).toEqual({ ok: true, id: helps()[0].id })
+    expect(helps()).toHaveLength(1)
+    expect(helps()[0].config.settings.doc).toBe('screener')
+    expect(helps()[0].config.settings.anchor ?? '').toBe('')
+    // 目录页
+    expect(controller.openHelp('help:').ok).toBe(true)
+    expect(helps()[0].config.settings.doc ?? '').toBe('')
+    expect(controller.openHelp('https://github.com/XartLab/KatanaConsole')).toEqual({
+      ok: false,
+      message: '帮助地址不对：https://github.com/XartLab/KatanaConsole',
+    })
+    expect(controller.openHelp('help:nope')).toEqual({ ok: false, message: '没有这篇帮助文档：nope' })
+    expect(helps()).toHaveLength(1)
+  })
+
   it('问 Agent（#786）：没有对话面板就加一个；有文字时新开会话并把文字留给它；没有文字只打开、不动会话', () => {
     const { controller, workspaceId } = setup()
     const chats = () =>

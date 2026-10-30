@@ -15,8 +15,6 @@ const REPO = 'https://github.com/XartLab/KatanaConsole'
 export const SOURCE_URL = REPO
 /** 仓库里的文档，读主分支上的最新版。 */
 export const docUrl = (path: string): string => `${REPO}/blob/main/${path}`
-export const QUICK_START_URL = docUrl('docs/user/getting-started.md')
-/** 帮助文档给用的人看：用户文档目录（docs/user），不是开发者的阅读路线 docs/index.md。 */
-export const HELP_URL = `${REPO}/tree/main/docs/user`
+// 快速上手与帮助文档不在这里：用户文档随应用打包，在应用里的帮助面板看（#1462，panels/help）。
 export const CHANGELOG_URL = docUrl('CHANGELOG.md')
 export const NEW_ISSUE_URL = `${REPO}/issues/new`

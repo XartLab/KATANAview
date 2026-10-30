@@ -182,13 +182,14 @@ test('version-block: 版本信息块是不可点的灰字：版本号、构建�
   expect(await block.evaluate((node) => getComputedStyle(node).cursor)).toBe('default')
 })
 
-test('help-menu: 帮助里有日志与三个外链，外链是新标签里打开的 https 链接', async ({ page }) => {
+test('help-menu: 帮助里有日志、帮助文档（应用里打开，不是外链）与两个外链，外链是新标签里打开的 https 链接', async ({ page }) => {
   await openMenu(page)
   await page.getByRole('menuitem', { name: '帮助' }).click()
   const help = page.getByRole('menu', { name: '帮助' })
   await expect(help.getByRole('menuitem', { name: '日志' })).toBeVisible()
+  // 帮助文档随应用打包（#1462）：菜单项不是链接，没有 href。
+  await expect(help.getByRole('menuitem', { name: '帮助文档' })).not.toHaveAttribute('href', /.+/)
   for (const [name, tail] of [
-    ['帮助文档', '/tree/main/docs/user'],
     ['新功能', '/blob/main/CHANGELOG.md'],
     ['反馈问题', '/issues/new'],
   ] as const) {
@@ -200,13 +201,12 @@ test('help-menu: 帮助里有日志与三个外链，外链是新标签里打开
   await expect(page.getByRole('region', { name: /^日志（窗格/ })).toBeVisible()
 })
 
-test('learn-menu: 学习里有快速上手（外链）与训练场', async ({ page }) => {
+test('learn-menu: 学习里有快速上手（应用里打开，不是外链）与训练场', async ({ page }) => {
   await openMenu(page)
   await page.getByRole('menuitem', { name: '学习' }).click()
   const learn = page.getByRole('menu', { name: '学习' })
   const quick = learn.getByRole('menuitem', { name: '快速上手' })
-  await expect(quick).toHaveAttribute('href', `${REPO}/blob/main/docs/user/getting-started.md`)
-  await expect(quick).toHaveAttribute('target', '_blank')
+  await expect(quick).not.toHaveAttribute('href', /.+/)
   await expect(learn.getByRole('menuitem', { name: '训练场 · 看盘快问（demo）' })).toBeVisible()
 })
 

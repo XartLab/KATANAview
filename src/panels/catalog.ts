@@ -84,6 +84,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   group('工具', [
     om('hyperliquid', 'Hyperliquid 视图', 'OpenMarket Panels › Tools › Hyperliquid View', ['crypto']),
     atasHelp('logs', '日志', 'ATAS X Menu › Help › Logs'),
+    ours('help', '帮助', 'KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）'),
   ]),
   group('面板', [
     om('watchlist', '自选', 'OpenMarket Panels › Watchlist'),
