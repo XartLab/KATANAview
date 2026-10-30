@@ -30,7 +30,7 @@ pnpm dev                  # 终端 2：开发服务器；界面顶栏显示「�
 - 服务没起时界面显示「未连接本机服务」，其余功能照旧。
 - 默认只有模拟行情。`KATANA_OKX=live pnpm dev:service` 再装一个 OKX 数据源，连 OKX 官方的公开行情（现货 + 永续，不需要密钥）；
   `KATANA_OKX=fake pnpm dev:service` 连本地的假 OKX（离线、数据是构造的，用来看整条链路）；别的值直接退出。桌面版（`child.ts`）固定只有 OKX。
-- 带 OKX 的开发入口（`live` 和 `fake`）有一个**内存里**的密钥保险箱，服务一停填的密钥就没了。离线看账户：`KATANA_OKX=fake pnpm dev:service`，在连接窗的「OKX 模拟盘」一节填假 OKX 认的那一组
+- 带 OKX 的开发入口（`live` 和 `fake`）有一个**内存里**的密钥保险箱，服务一停填的密钥就没了。离线看账户：`KATANA_OKX=fake pnpm dev:service`，在连接窗的「添加」里选 OKX、填假 OKX 认的那一组
   （`packages/service/src/dev/fake-okx-account.ts` 的 `FAKE_CREDENTIALS`：Key `FAKEKEY-aaaa-bbbb-cccc-0123456789`、Secret `FAKESECRET0123456789ABCDEF01234567`、口令 `FakePass-Demo-9`），
   账户就连上了，数据是假 OKX 构造的；填别的会被拒。
 
@@ -51,13 +51,13 @@ CI 和云端沙箱连不上 okx.com，假 OKX 只能证明「我们按这套规�
 1. 在 OKX 网页端切到模拟交易，创建模拟盘 API（权限只读，记下口令），模拟盘里留一点余额。
 2. 起服务：桌面版 `pnpm desktop:dev`（密钥加密存在用户数据目录的 `secrets/` 下；Linux 要先装好并解锁 libsecret 或 kwallet，否则界面会说保险箱用不了、不保存），
    或 `KATANA_OKX=live pnpm dev:all`（密钥只在内存里，服务停了就没了）。
-3. 打开「菜单 › 连接」，看「OKX 模拟盘」一节：行情绿灯，账户灰灯「未配置」，能否下单灰灯「不能下单」（账户只读）。
-4. 填 Key、Secret、口令，点「保存并连接」：账户灯应在几秒内变绿；下面的账户概览应和 OKX 网页端模拟盘的总权益、币种、持仓一致。输入框应已清空。
-5. 填一把错的密钥（或实盘密钥）：应提示 OKX 拒绝，账户仍是灰灯「未配置」；OKX 返回的错误码与文案是否和 `dev/fake-okx-account.ts` 里写的一致（那里来自记忆，待核对），记在 PR 里。
+3. 打开「菜单 › 连接」，点「添加」，提供方选 OKX（环境只有模拟盘）。
+4. 填 Key、Secret、Passphrase，点「保存」：服务先向 OKX 验一次，通过才存；列表多一行「OKX 模拟盘」，三盏灯都是灰的「未连接」（存好的连接默认断开）。点「连接」：行情、账户灯应在几秒内变绿，能否下单灰着（账户只读）；展开「账户概览」应和 OKX 网页端模拟盘的总权益、币种、持仓一致。保存成功后输入框应已清空。
+5. 再添加一个填错密钥（或实盘密钥）的连接：应在表单里提示 OKX 拒绝，列表不多一行；OKX 返回的错误码与文案是否和 `dev/fake-okx-account.ts` 里写的一致（那里来自记忆，待核对），记在 PR 里。
 6. 在 OKX 网页端模拟盘挂一张远离市价的限价单：几秒内应弹「外部下单」提示，概览的「在途委托」加一；撤掉后在途委托减一。再用市价单成交一笔：「近期成交」加一、持仓变化。
 7. 持仓模式：概览的「持仓模式」应和 OKX 网页端模拟账户的设置一致（净持仓或双向持仓，两种都支持，「能否下单」都不会因此变黄）。在网页端切换一次（要空仓），重新连接（删掉密钥再填，或重启服务）后，概览应显示另一种；程序不会去改它。
-8. 断线：关 Wi-Fi 几秒再恢复。行情、账户、能否下单三盏灯应先变黄再恢复；恢复后「近期成交」的笔数和 OKX 网页端一致，没有重复也没有缺（断线期间可以在网页端成交一笔再恢复，看它是否补上）。
-9. 点「删除密钥」：账户灯回到「未配置」，行情灯不受影响，概览消失。
+8. 断线：关 Wi-Fi 几秒再恢复。行情、账户两盏灯应先变黄再恢复；恢复后「近期成交」的笔数和 OKX 网页端一致，没有重复也没有缺（断线期间可以在网页端成交一笔再恢复，看它是否补上）。
+9. 点这一行的「删除」并确认：行消失，服务里这个连接的密钥一起删掉（GET /connections 里没有了）。「断开」只关灯，不删密钥。
 10. 不外露：搜服务的终端输出和界面「日志」面板里没有 Key、Secret、口令；桌面版再看用户数据目录 `secrets/conn-<连接 id>.enc.json` 是密文（`grep` 不到你的 Key）。
 
 ## 打包
@@ -108,7 +108,7 @@ xvfb-run -a pnpm desktop:smoke        # 没有显示器的机器用 xvfb；有�
 不打包也能跑：`pnpm --filter @katanaview/desktop build:main && pnpm --filter @katanaview/desktop smoke --unpackaged`（要先有 `dist/web` 才看得到界面，没有就先 `pnpm desktop:build`）。
 
 CI 里跑的：服务的单测与「起真服务进程从外面打请求」的测试（`packages/service/src/standalone.test.ts`）、外壳的单测（监管、路径解析、窗口策略）、
-浏览器测试 `e2e/local-service.spec.ts`（真服务进程 + 真开发服务器 + 真页面）、`e2e/okx-account.spec.ts`（真服务进程连测试进程里的假 OKX，填密钥、三盏灯、外部下单提示、密钥不外露）、外壳三个入口能打包（`pnpm --filter @katanaview/desktop build`）。Electron 打包本身不进 CI（太重）。
+浏览器测试 `e2e/local-service.spec.ts`（真服务进程 + 真开发服务器 + 真页面）、`e2e/connection-list.spec.ts`（真服务进程连测试进程里的假 OKX，添加连接、三盏灯、账户概览与外部下单、密钥不外露）、外壳三个入口能打包（`pnpm --filter @katanaview/desktop build`）。Electron 打包本身不进 CI（太重）。
 
 ## 踩过的坑
 
