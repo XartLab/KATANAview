@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createConnectionVault, type ConnectionRows, type VaultFailure } from '../connections/connection-vault'
 import { localService } from '../connections/local-service'
+import { onAccountChannelSettled } from '../workspace/account-channel'
 import { useLocalService } from './LocalServiceStatus'
 import { useServiceSourceInfos } from './use-okx-account'
 
@@ -39,6 +40,9 @@ export function useConnectionRows(): ServerRows {
   useEffect(() => {
     if (connected) void refresh()
   }, [connected, infos, refresh])
+
+  // 「连接」「断开」告诉服务的操作做完了：服务里谁连着、谁占着账户通道变了，重新问一次。
+  useEffect(() => onAccountChannelSettled(() => void refresh()), [refresh])
 
   // 服务没连上时上次问到的不算数。
   return connected ? { ...state, refresh } : { rows: null, failure: null, refresh }

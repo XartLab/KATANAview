@@ -5949,6 +5949,10 @@ msgstr "Account size"
 msgid "账户通道一次只接一个连接"
 msgstr "The account channel serves one connection at a time"
 
+#: src/connections/connection-state.ts
+msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
+msgstr "The account channel is held by \"{holder}\": only one connection at a time, first connected wins. This one gets it after that connection disconnects."
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "货币"
 msgstr "Currency"

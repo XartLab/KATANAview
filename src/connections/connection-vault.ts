@@ -10,6 +10,7 @@ import type { ServiceEndpoint } from './local-service'
 // 线上的接口形状是 #1456 定的（packages/service/src/credential-admin.ts 的注释，服务的包不进前端依赖图，响应的形状在这里自己校验）：
 //   PUT /connections/<id>        {provider, env, apiKey, apiSecret, passphrase} → 服务先验一次，没过什么也不存：422 {error, message}
 //   POST /connections/validate   同上，只验不存 → {ok: true, permissions, warnings} 或 {ok: false, error, message}
+//   POST   /connections/<id>/connect | /disconnect   连上 / 断开账户通道（#1484），不动密钥
 //   DELETE /connections/<id>     删密钥
 //   GET    /connections          全部连接：保险箱状态加每个连接的元数据与现状（没有任何密钥片段）
 // 保险箱的名字服务按 conn-<id> 起，前端不传名字，传连接 id。
@@ -42,6 +43,10 @@ export type ServerConnection = {
   stored: 'ok' | 'unreadable'
   /** 账户通道是不是接在这一个上；没接的 link 是 idle。 */
   active: boolean
+  /** 服务有没有把它连上（界面点了「连接」告诉服务的；服务重启就清零，界面按偏好重新告诉）。 */
+  connected: boolean
+  /** 连上了但账户通道在别的连接手里时，占着的那个连接 id（一次只接一个，先连先得）。 */
+  heldBy?: string
   link: string
   reason?: string
   /** 带交易或提现权限这类要提醒的话。 */
@@ -61,6 +66,9 @@ export type ConnectionVault = {
   ): Promise<VaultResult<VaultWarnings & { permissions: string[] }>>
   /** 存：服务先验，验不过不存。 */
   save(connection: Connection, secrets: SecretInput): Promise<VaultResult<VaultWarnings>>
+  /** 连上 / 断开账户通道（#1484）：不动保险箱里的密钥。 */
+  connect(connection: Pick<Connection, 'id'>): Promise<VaultResult<object>>
+  disconnect(connection: Pick<Connection, 'id'>): Promise<VaultResult<object>>
   /** 删这个连接的密钥（没存过也算成功）。 */
   remove(connection: Pick<Connection, 'id'>): Promise<VaultResult<object>>
 }
@@ -95,6 +103,8 @@ function parseRow(value: unknown): ServerConnection | null {
     id: value.id,
     stored: value.stored,
     active: value.active === true,
+    connected: value.connected === true,
+    ...(typeof value.heldBy === 'string' ? { heldBy: value.heldBy } : {}),
     link: value.link,
     ...(typeof value.reason === 'string' ? { reason: value.reason } : {}),
     warnings: strings(value.warnings),
@@ -181,6 +191,16 @@ export function createConnectionVault(
       if ('ok' in reply) return reply
       if (reply.status !== 200 || !isRecord(reply.json)) return failure(reply.status, reply.json)
       return { ok: true, warnings: strings(reply.json.warnings) }
+    },
+    async connect(connection) {
+      const reply = await call('POST', `/connections/${encodeURIComponent(connection.id)}/connect`)
+      if ('ok' in reply) return reply
+      return reply.status === 200 ? { ok: true } : failure(reply.status, reply.json)
+    },
+    async disconnect(connection) {
+      const reply = await call('POST', `/connections/${encodeURIComponent(connection.id)}/disconnect`)
+      if ('ok' in reply) return reply
+      return reply.status === 200 ? { ok: true } : failure(reply.status, reply.json)
     },
     async remove(connection) {
       const reply = await call('DELETE', `/connections/${encodeURIComponent(connection.id)}`)
