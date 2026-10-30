@@ -85,6 +85,8 @@ export type FakeEngine = {
    * ack.mode 为 fail 时指令照样失败不改状态，silent 不回也不改。
    */
   instances: FakeInstance[]
+  /** 引擎说哪一版桥协议：1 推没有 instances / params_schema 的 v1 帧、回执带 v:1（测未升级的引擎）；默认 2。 */
+  protocol: 1 | 2
   /** 停止回执怎么回：ok、失败、或者不回（测超时）。 */
   ack: { mode: 'ok' | 'fail' | 'silent'; message?: string }
   /** 断开所有客户端（测重连）。 */
@@ -202,6 +204,13 @@ export function bridgeFrame(overrides: Frame = {}): Frame {
   }
 }
 
+/** v2 的帧退回 v1 的样子：版本号 1，没有 instances，策略库条目没有 params_schema。 */
+function toV1(frame: Frame): Frame {
+  const { instances: _instances, ...rest } = frame
+  const catalog = (frame.catalog as Frame[] | undefined)?.map(({ params_schema: _schema, ...entry }) => entry)
+  return { ...rest, v: 1, ...(catalog ? { catalog } : {}) }
+}
+
 export async function startFakeEngine(): Promise<FakeEngine> {
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
   await new Promise<void>((resolve) => server.once('listening', () => resolve()))
@@ -210,7 +219,8 @@ export async function startFakeEngine(): Promise<FakeEngine> {
   let lastFrame: Frame | null = null
   const emit = (frame: Frame) => {
     lastFrame = frame
-    const withInstances = 'instances' in frame ? { ...frame, instances: fake.instances } : frame
+    const v2 = 'instances' in frame ? { ...frame, instances: fake.instances } : frame
+    const withInstances = fake.protocol === 1 ? toV1(v2) : v2
     last = JSON.stringify(
       'interventions' in withInstances ? withInstances : { ...withInstances, interventions: fake.interventions },
     )
@@ -258,6 +268,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     commands: [],
     interventions: [],
     instances: defaultInstances(),
+    protocol: 2,
     ack: { mode: 'ok' },
     push(frame) {
       if (Array.isArray(frame.instances)) fake.instances = structuredClone(frame.instances as FakeInstance[])
@@ -281,6 +292,8 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       const command = JSON.parse(data.toString('utf8')) as { type?: unknown; reason?: unknown; id?: unknown }
       fake.commands.push(command)
       const isInstance = typeof command.type === 'string' && command.type.startsWith('instance.')
+      // v1 的引擎不认实例指令：不改状态也不回执。
+      if (isInstance && fake.protocol === 1) return
       let outcome: { ok: boolean; message?: string } | null = null
       if (isInstance && fake.ack.mode === 'ok') outcome = applyInstance(command)
       if (command.type === 'stop') {
@@ -298,7 +311,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       const message = outcome?.message ?? fake.ack.message
       client.send(
         JSON.stringify({
-          v: 2,
+          v: fake.protocol,
           type: 'ack',
           cmd: isInstance ? command.type : 'stop',
           ...(isInstance ? { id: command.id } : {}),

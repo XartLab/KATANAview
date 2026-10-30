@@ -1794,6 +1794,10 @@ msgstr "Millennium"
 msgid "午休"
 msgstr "Lunch break"
 
+#: src/connections/engine.ts
+msgid "协议不匹配"
+msgstr "Protocol mismatch"
+
 #: src/shell/LayoutMenu.tsx
 msgid "单图"
 msgstr "Single chart"
@@ -3056,6 +3060,10 @@ msgstr "The engine sent no strategy library (needs an engine from k-atana #197 o
 #: src/connections/engine.ts
 msgid "引擎没有说原因"
 msgstr "The engine gave no reason"
+
+#: src/connections/engine.ts
+msgid "引擎用的是桥协议 v{theirs}，需要升级到 v{required}（停止仍然有效）"
+msgstr "The engine speaks bridge protocol v{theirs}; upgrade it to v{required} (stop still works)"
 
 #: src/connections/engine.ts
 msgid "引擎节点停了"

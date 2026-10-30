@@ -152,6 +152,15 @@ export function describeEngine(state: EngineState, at: number): EngineLight {
   const { view } = state
   if (!view) return { led: 'off', text: t`未连接`, detail: state.message ?? t`本机服务没有连上` }
   if (view.link === 'off') return { led: 'off', text: t`未配置`, detail: view.message ?? t`本机服务没有配外部引擎` }
+  // 引擎还在说旧版桥协议：读不了它的帧，但停止照常发得出去；写明要升级，不写成通用的错误或空视图。
+  if (view.protocolMismatch) {
+    const { engine: theirs, required } = view.protocolMismatch
+    return {
+      led: 'danger',
+      text: t`协议不匹配`,
+      detail: t`引擎用的是桥协议 v${theirs}，需要升级到 v${required}（停止仍然有效）`,
+    }
+  }
   if (!view.snapshot)
     return { led: 'warn', text: t`等引擎`, detail: view.message ?? t`正在连引擎桥 ${view.url}：引擎要先在本机跑起来` }
   const fresh = engineFresh(view, at)

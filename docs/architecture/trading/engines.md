@@ -73,7 +73,9 @@
 - **线协议 op（只给 `ui`，参数 `.strict()`）：** `engine.instance.pause`、`engine.instance.stopEntries`、`engine.instance.resume`、`engine.instance.stop`（`{id, reason?}`），`engine.instance.setParams`（`{id, params}`）。
   `setParams` 转发前服务做两道检查，拿最后一帧：实例要在 `paused`；`params` 要符合该实例那份策略库条目（`catalog_id` + `catalog_version`）的 `params_schema`。
   不过就不转发、直接回 `{ ok: false, error: 'not_paused' | 'invalid_params', message }`（找不到实例或还没有帧也算 `not_paused`）。引擎的失败回执仍是 `{ ok: false, message }`。
-- **假引擎（`packages/service/src/dev/fake-engine.ts`）：** 默认两个实例（`trend-btc` 运行、`trend-eth` 暂停），按下面的迁移表改状态并记干预日志，非法迁移回失败；`set_params` 只在 `paused` 下改并按 schema 校验。
+- **还在说 v1 的引擎（滚动升级期）：** 帧不读（不做兼容），但桥照连、**停止照发、回执照收**（回执不查版本）：全局交易锁仍能停引擎，没回执时顶栏照写「引擎未确认停止」。
+  视图带 `protocolMismatch: { engine, required }`，运行中心写「协议不匹配：引擎用的是桥协议 v1，需要升级到 v2（停止仍然有效）」，不显示成通用错误或空视图。收到合格的 v2 帧后清掉。
+- **假引擎（`packages/service/src/dev/fake-engine.ts`）：** `protocol = 1` 时推 v1 帧（测未升级的引擎）。默认两个实例（`trend-btc` 运行、`trend-eth` 暂停），按下面的迁移表改状态并记干预日志，非法迁移回失败；`set_params` 只在 `paused` 下改并按 schema 校验。
 
 | 指令 | 能从哪些状态 | 之后 |
 |---|---|---|

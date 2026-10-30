@@ -50,11 +50,10 @@ describe('引擎桥的客户端', () => {
     const views = await setup()
     fake.push(bridgeFrame())
     await until(() => views.some((view) => view.snapshot !== null))
-    fake.push({ v: 1, type: 'snapshot' })
+    fake.push({ v: 2, type: 'snapshot' })
     await until(() => views.at(-1)?.message !== undefined)
     expect(views.at(-1)?.snapshot?.strategies[0]?.planId).toBe('demo')
     expect(views.at(-1)?.message).toContain('wrong shape')
-    expect(views.at(-1)?.message).toContain('expected 2')
   })
 
   it('桥断了标成正在重连、保留最后一帧，桥回来自己接上', async () => {
@@ -181,6 +180,37 @@ describe('引擎桥的客户端', () => {
     await expect(bridge!.setParams('trend-eth', { entry_period: 30 })).resolves.toEqual({ ok: true })
     expect(fake.commands).toEqual([{ type: 'instance.set_params', id: 'trend-eth', params: { entry_period: 30 } }])
     await until(() => views.at(-1)?.snapshot?.instances[1]?.params.entry_period === 30)
+  })
+
+  // 还没升级的真引擎（k-atana#1233 之前）说 v1：帧不读，但停止一定发得出去、回执一定收得到（交易锁靠它）。
+  it('v1 的引擎：明说协议不匹配，不读帧也不当成通用错误', async () => {
+    const views = await setup()
+    fake.protocol = 1
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.protocolMismatch !== undefined)
+    const view = views.at(-1)!
+    expect(view.protocolMismatch).toEqual({ engine: 1, required: 2 })
+    expect(view.message).toBe('the engine speaks bridge protocol v1; v2 is required, upgrade the engine')
+    expect(view.snapshot).toBeNull()
+    // 升级后的帧一到，不匹配的标记就清掉
+    fake.protocol = 2
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.snapshot !== null)
+    expect(views.at(-1)?.protocolMismatch).toBeUndefined()
+  })
+
+  it('v1 的引擎：停止照样发出去并收到回执；没有回执照样写明失败（锁的牌子靠这个）', async () => {
+    const views = await setup(200)
+    fake.protocol = 1
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.protocolMismatch !== undefined)
+    await expect(bridge!.stop('交易锁')).resolves.toEqual({ ok: true })
+    expect(fake.commands).toEqual([{ type: 'stop', reason: '交易锁' }])
+    fake.ack = { mode: 'fail', message: '节点没响应' }
+    await expect(bridge!.stop()).resolves.toEqual({ ok: false, message: '节点没响应' })
+    fake.ack = { mode: 'silent' }
+    const silent = await bridge!.stop()
+    expect(silent).toMatchObject({ ok: false, message: expect.stringContaining('acknowledgement') })
   })
 
   it('只连本机；环境变量能改地址或关掉', () => {

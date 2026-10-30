@@ -8,6 +8,7 @@
 import {
   checkSetParams,
   ENGINE_BRIDGE_URL,
+  ENGINE_BRIDGE_VERSION,
   engineAckSchema,
   engineSnapshotSchema,
   stopReason,
@@ -133,6 +134,15 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
           return
         }
         if (type === 'error') return options.log?.(`engine bridge replied with an error: ${text.slice(0, 200)}`)
+        const version = (frame as { v?: unknown } | null)?.v
+        if (typeof version === 'number' && version !== ENGINE_BRIDGE_VERSION) {
+          // 版本不对不读帧（不做 v1 兼容）；但连接和停止照常，明确告诉界面要升级。
+          return publish({
+            ...view,
+            message: `the engine speaks bridge protocol v${version}; v${ENGINE_BRIDGE_VERSION} is required, upgrade the engine`,
+            protocolMismatch: { engine: version, required: ENGINE_BRIDGE_VERSION },
+          })
+        }
         const snapshot = engineSnapshotSchema.safeParse(frame)
         if (!snapshot.success) {
           options.log?.('engine bridge snapshot has the wrong shape', snapshot.error)

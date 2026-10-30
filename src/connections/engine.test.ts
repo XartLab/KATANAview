@@ -154,6 +154,11 @@ describe('describeEngine', () => {
     expect(at(view({ link: 'connecting', snapshot: null, receivedAt: null })).led).toBe('warn')
     expect(at(view({}))).toMatchObject({ led: 'ok', text: '运行中' })
     expect(at(view({}), T0 + 10_000)).toMatchObject({ led: 'warn', text: '没有回音' })
+    // 引擎还在 v1：不是通用的「等引擎」，明说协议不匹配和要升到哪一版
+    const mismatch = at({ ...view({}), snapshot: null, protocolMismatch: { engine: 1, required: 2 } })
+    expect(mismatch).toMatchObject({ led: 'danger', text: '协议不匹配' })
+    expect(mismatch.detail).toContain('v1')
+    expect(mismatch.detail).toContain('v2')
     const stopped = { ...SNAPSHOT, engine: { ...SNAPSHOT.engine, state: 'stopped' } }
     expect(at(view({ snapshot: stopped })).text).toBe('已停止')
     // 引擎停了以后桥跟着关：仍说「已停止」，不说「没有回音」。

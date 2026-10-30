@@ -344,8 +344,9 @@ export type EngineInstance = EngineSnapshot['instances'][number]
 export type EngineIntervention = NonNullable<EngineSnapshot['interventions']>[number]
 
 /** 桥对指令的回执；实例的指令把 id 原样带回（服务按 cmd 加 id 对回执）。 */
+// 回执不查版本：停止是安全路径，v1 的引擎回的 {v:1, cmd:'stop'} 也要收，不然交易锁会误报「引擎未确认停止」。
 export const engineAckSchema = z.object({
-  v: z.literal(ENGINE_BRIDGE_VERSION),
+  v: z.number().int(),
   type: z.literal('ack'),
   cmd: z.enum([
     'stop',
@@ -369,6 +370,8 @@ export type EngineView = {
   url: string
   /** 连不上、帧不对时的原因。 */
   message?: string
+  /** 引擎的帧不是我们要的桥协议版本（例如还在 v1）：界面写明要升级，不当成通用的「帧不对」。收到合格的帧后清掉。 */
+  protocolMismatch?: { engine: number; required: number }
   /** 最近一帧；从没收到过是 null。断线后保留最后一帧，界面按 receivedAt 标「过时」。 */
   snapshot: EngineSnapshot | null
   /** 收到最近一帧的时刻（服务的墙钟）。 */
