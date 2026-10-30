@@ -60,15 +60,15 @@ test('toolbar-context-menu: 在工具条上右键打开「自定义工具条…�
   ).toBeVisible()
 })
 
-test('toolbar-footprint-tool: 成交量轨迹设置只在图型是 Footprint 时出现，工具条与「»」里都一样', async ({ page }) => {
+test('toolbar-footprint-tool: 足迹图设置只在图型是 Footprint 时出现，工具条与「»」里都一样', async ({ page }) => {
   await openChart(page, {}, 420)
-  await expect(toolbar(page).getByRole('button', { name: '成交量轨迹设置' })).toHaveCount(0)
+  await expect(toolbar(page).getByRole('button', { name: '足迹图设置' })).toHaveCount(0)
   await chevron(page).click()
-  await expect(page.getByRole('menuitem', { name: '成交量轨迹设置' })).toHaveCount(0)
+  await expect(page.getByRole('menuitem', { name: '足迹图设置' })).toHaveCount(0)
   await page.keyboard.press('Escape')
 
   await openChart(page, { chartType: 'footprint' })
-  await expect(toolbar(page).getByRole('button', { name: '成交量轨迹设置' })).toBeVisible()
+  await expect(toolbar(page).getByRole('button', { name: '足迹图设置' })).toBeVisible()
 })
 
 test('toolbar-interval: 当前周期在收藏里时下拉只画 ▾，不在收藏里才写周期名；名字照 TradingView 写 5m', async ({

@@ -1060,18 +1060,18 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'footprintSettings',
-    label: '成交量轨迹设置',
+    label: '足迹图设置',
     side: 'left',
     // 只有图型是 Footprint 时才有用，别的图型下不占工具条也不进 ⋮（评审：K 线图的 ⋮ 里不该有它）。
     available: (ctx) => ctx.settings.chartType === 'footprint',
     cluster: 'chart',
     fold: 6,
     render: (ctx) => (
-      <ToolButton label="成交量轨迹设置" onClick={() => ctx.toggleSettings('footprint')}>
+      <ToolButton label="足迹图设置" onClick={() => ctx.toggleSettings('footprint')}>
         <Grid3x3 />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '成交量轨迹设置', onSelect: () => ctx.toggleSettings('footprint') }),
+    menu: (ctx) => ({ type: 'item', label: '足迹图设置', onSelect: () => ctx.toggleSettings('footprint') }),
   },
   {
     id: 'price',

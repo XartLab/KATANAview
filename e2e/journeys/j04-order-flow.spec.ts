@@ -53,8 +53,8 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
 
     // 图表切成足迹（图型菜单里叫「成交量轨迹」）。
     await chart(page).getByRole('button', { name: '图表类型：蜡烛' }).click()
-    await page.getByRole('menu').getByText('成交量轨迹', { exact: false }).first().click()
-    await expect(chart(page).getByRole('button', { name: /^图表类型：成交量轨迹/ })).toBeVisible()
+    await page.getByRole('menu').getByText('足迹图', { exact: false }).first().click()
+    await expect(chart(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
 
     // 四块看的是同一个品种，工具条上的联动组都是 A。
     await expect(chart(page).getByRole('button', { name: '品种：SIM1USDT.P@sim' })).toBeVisible()
@@ -71,7 +71,7 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
     const withNumbers = await plot(page)
     await page.keyboard.press('Escape')
     await chart(page).getByRole('button', { name: '设置', exact: true }).click()
-    await openSettingsTab(page, '成交量轨迹')
+    await openSettingsTab(page, '足迹图')
     const imbalance = page.getByRole('switch', { name: '失衡高亮' })
     await expect(imbalance).toBeChecked()
     await imbalance.click()
@@ -93,6 +93,6 @@ test('J04 订单流盯盘', async ({ page, lane }) => {
     await expect(depth('SIM2USDT.P')).toBeVisible()
     await expect(tape('SIM2USDT.P')).toBeVisible()
     await expect(heatmap('SIM2USDT.P')).toBeVisible()
-    await expect(chart(page).getByRole('button', { name: /^图表类型：成交量轨迹/ })).toBeVisible()
+    await expect(chart(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
   })
 })

@@ -481,7 +481,7 @@ test('再按一次回放按钮就是退出；别的图在回放时按钮置灰�
     }).toPass({ timeout: 10_000 })
   await page.evaluate(() => window.panelHarness.settings({ chartType: 'footprint' }))
   await expect(replayButton(page)).toBeDisabled()
-  await expectReason('成交量轨迹图型不支持回放')
+  await expectReason('足迹图不支持回放')
   await page.evaluate(() => window.panelHarness.settings({ chartType: 'candles', barType: 'renko' }))
   await expect(replayButton(page)).toBeDisabled()
   await expectReason('砖形图柱不支持回放')

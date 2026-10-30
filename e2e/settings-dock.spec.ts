@@ -77,14 +77,14 @@ test('settings-dock: 标题只写品种与周期，不带 @ 的内部名；没�
   await expect(page.locator('.kc-dock-title')).toHaveText('图表设置')
 })
 
-test('settings-dock: 页签是中文：成交量轨迹、时间价格机会（TPO）；Order Flow 保持英文', async ({ page }) => {
+test('settings-dock: 页签是中文：足迹图、时间价格机会（TPO）；Order Flow 保持英文', async ({ page }) => {
   await openChart(page)
   await gear(page).click()
   // 放不下的页签收在 ⌄ 菜单里，菜单列的是全部页签。
   await page.getByRole('button', { name: '全部页签' }).click()
   await expect(allTabs(page).first()).toBeVisible()
   const names = (await allTabs(page).allInnerTexts()).map((text) => text.replace(/^✓\s*/, '').trim())
-  for (const name of ['面板', '样式', '状态栏', '价格轴', '成交量轨迹', '时间价格机会（TPO）', 'Order Flow'])
+  for (const name of ['面板', '样式', '状态栏', '价格轴', '足迹图', '时间价格机会（TPO）', 'Order Flow'])
     expect(names).toContain(name)
   expect(names).not.toContain('Footprint')
   expect(names).not.toContain('TPO')
