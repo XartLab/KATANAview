@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Help is built into the app.** *Learn › Getting Started* and *Help › Help* now open a Help panel inside the workspace instead of a GitHub page that outsiders could not reach. It shows the user documentation (currently in Chinese), works offline, and lists every guide in a contents page. Links between guides jump inside the panel, straight to the right section, and a Help panel that is already open is reused rather than duplicated."
+time: 2026-10-30T23:15:00Z

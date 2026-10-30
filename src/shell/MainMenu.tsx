@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore } from 'react'
 import type { ActionResult, ShellDialog } from '../panels/kit/types'
 import type { ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
-import { CHANGELOG_URL, HELP_URL, NEW_ISSUE_URL, QUICK_START_URL } from './app-info'
+import { CHANGELOG_URL, NEW_ISSUE_URL } from './app-info'
 import { ExternalMenuItem } from './ExternalMenuItem'
 import { MenuVersionInfo } from './MenuVersionInfo'
 import { MyStuffDialog } from './MyStuffDialog'
@@ -35,6 +35,7 @@ export function MainMenu({
   onOpenInNewWindow,
   openDialog,
   onOpenPanel,
+  onOpenHelp,
 }: {
   controller: ConsoleController
   workspaceId: string
@@ -48,6 +49,8 @@ export function MainMenu({
   openDialog: (dialog: ShellDialog) => void
   /** 在当前格子里开一个面板（告警、日志）。 */
   onOpenPanel: (kind: 'alerts' | 'logs') => void
+  /** 在应用里打开帮助文档（地址写法见 panels/help/help-address.ts）：快速上手、帮助文档。 */
+  onOpenHelp: (address: string) => void
 }) {
   const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
   const [managerOpen, setManagerOpen] = useState(false)
@@ -103,7 +106,9 @@ export function MainMenu({
                 <Menu.Portal>
                   <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
                     <Menu.Popup className="k-pop" aria-label="学习">
-                      <ExternalMenuItem href={QUICK_START_URL}>快速上手</ExternalMenuItem>
+                      <Menu.Item className="k-pop-item" onClick={() => onOpenHelp('help:getting-started')}>
+                        快速上手
+                      </Menu.Item>
                       <Menu.Item className="k-pop-item" onClick={openTraining}>
                         训练场 · 看盘快问（demo）
                       </Menu.Item>
@@ -147,7 +152,9 @@ export function MainMenu({
                       <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('logs')}>
                         日志
                       </Menu.Item>
-                      <ExternalMenuItem href={HELP_URL}>帮助文档</ExternalMenuItem>
+                      <Menu.Item className="k-pop-item" onClick={() => onOpenHelp('help:')}>
+                        帮助文档
+                      </Menu.Item>
                       <ExternalMenuItem href={CHANGELOG_URL}>新功能</ExternalMenuItem>
                       <ExternalMenuItem href={NEW_ISSUE_URL}>反馈问题</ExternalMenuItem>
                     </Menu.Popup>

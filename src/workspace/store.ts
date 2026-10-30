@@ -66,6 +66,9 @@ import {
   type Account,
   type Batch,
 } from '@katanaview/ledger'
+import { parseHelpAddress } from '../panels/help/help-address'
+import { isHelpDoc } from '../panels/help/help-docs'
+import { postReveal } from '../panels/help/help-reveal'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { postDraft } from '../panels/kit/ask-agent'
@@ -750,9 +753,10 @@ export function createConsoleController(
     }))
   })
   // 带同步通道的设置（周期、板块、交易日）不进单个面板的撤销：撤销只换回这一个面板，同组别的面板不跟，会分叉。
+  // 标了 noHistory 的（帮助面板翻到哪一篇）也不进：它是浏览位置，不是编辑。
   const syncedKeys = (kind: PanelKind) =>
     specFor(kind)
-      .fields.filter((field) => field.sync !== undefined)
+      .fields.filter((field) => field.sync !== undefined || field.noHistory === true)
       .map((field) => field.key)
 
   /** 把记下的那一部分换回这个面板（画图走 drawings 动作，开着同步时同品种的图一起换，全局同步也告诉别的窗口）。 */
@@ -1658,6 +1662,26 @@ export function createConsoleController(
       if (!isPanelKind(kind)) return fail('没有这种面板')
       const id = focusOrAddWidget(kind)
       return id === null ? fail('放不下：这个窗格的标签满了') : { ok: true, id }
+    },
+    /**
+     * 打开帮助（#1462）：address 是 `help:<文档名>#<锚点>`（见 panels/help/help-address.ts），文档名为空是目录页。
+     * 当前工作区已有帮助面板就切过去复用，没有就加到焦点窗格；文档名、锚点走面板自己的设置（panelAction），跟面板里点链接是同一个入口。
+     */
+    openHelp: (address: string): ActionResult => {
+      const target = parseHelpAddress(address)
+      if (target === null) return fail(`帮助地址不对：${address}`)
+      if (target.doc !== '' && !isHelpDoc(target.doc)) return fail(`没有这篇帮助文档：${target.doc}`)
+      const id = focusOrAddWidget('help')
+      if (id === null) return fail('放不下：这个窗格的标签满了')
+      for (const [key, value] of [
+        ['anchor', target.anchor],
+        ['doc', target.doc],
+      ] as const) {
+        const result = panelAction(id, { type: 'set', key, value })
+        if (!result.ok) return result
+      }
+      postReveal(id)
+      return { ok: true, id }
     },
     /**
      * 问 Agent（#786）：打开或聚焦对话面板（没有就加到焦点窗格）；有摘要文字时新开一个会话（面板的 session 设置清空，走 panelAction），

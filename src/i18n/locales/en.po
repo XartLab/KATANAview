@@ -2192,6 +2192,10 @@ msgstr "This symbol's data source is not connected. Connect it to see the symbol
 msgid "品种目录没有取到：{0}"
 msgstr "Could not load the symbol directory: {0}"
 
+#: src/panels/help/HelpBody.tsx
+msgid "回到目录"
+msgstr "Back to contents"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
 msgstr "Back to watchlist"
@@ -2949,6 +2953,10 @@ msgstr "Bandwidth algorithm"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽设置"
 msgstr "Bandwidth settings"
+
+#: src/panels/help/HelpBody.tsx
+msgid "帮助文档"
+msgstr "Help"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "干预记录"
@@ -3755,6 +3763,10 @@ msgstr "Text color"
 msgid "文案 id"
 msgstr "Message IDs"
 
+#: src/panels/help/spec.tsx
+msgid "文档"
+msgstr "Document"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "斐波那契档位按对数坐标算"
 msgstr "Fibonacci levels on log scale"
@@ -4457,6 +4469,10 @@ msgstr "Loading the symbol directory…"
 msgid "正在读收件箱"
 msgstr "Reading the inbox"
 
+#: src/panels/help/HelpBody.tsx
+msgid "正在读文档目录…"
+msgstr "Loading contents…"
+
 #: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
 msgstr "Loading"
@@ -4630,6 +4646,10 @@ msgstr "No such screen"
 #: src/analysis/script/library.ts
 msgid "没有这个脚本"
 msgstr "No such script"
+
+#: src/panels/help/HelpBody.tsx
+msgid "没有这篇文档"
+msgstr "Document not found"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
@@ -4917,6 +4937,10 @@ msgstr "Post-market"
 #: src/panels/chart/symbol-info.ts
 msgid "盘后固定价格交易"
 msgstr "After-hours fixed-price trading"
+
+#: src/panels/help/spec.tsx
+msgid "目录"
+msgstr "Contents"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "直方图框"
@@ -6034,6 +6058,10 @@ msgstr "This symbol's code, exchange, min tick, sessions and data source."
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has checked it yet. Look over its parameters and the lines it draws, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
 
+#: src/panels/help/HelpBody.tsx
+msgid "这个地址指的文档没有随应用打包。"
+msgstr "The document this link points to is not bundled with the app."
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} panels in this workspace have changed settings, indicators or drawings. Closing it discards these changes."
@@ -6378,6 +6406,10 @@ msgstr "Unofficial"
 #: src/panels/run-center/run-center-model.ts
 msgid "面板"
 msgstr "Panel"
+
+#: src/panels/help/spec.tsx
+msgid "章节"
+msgstr "Section"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"

@@ -97,6 +97,9 @@ importers:
       diff:
         specifier: 9.0.0
         version: 9.0.0
+      github-slugger:
+        specifier: 2.0.0
+        version: 2.0.0
       idb:
         specifier: 8.0.3
         version: 8.0.3
