@@ -71,7 +71,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane }) => {
       .getByRole('menu', { name: /^设置对象/ })
       .getByRole('menuitemcheckbox', { name: /EMA/ })
       .click()
-    const length = page.locator('.kc-dock').getByRole('spinbutton', { name: '长度' })
+    const length = page.locator('.kc-dock').getByRole('spinbutton', { name: '长度', exact: true })
     await length.fill('50')
     await length.press('Enter')
     await expect(legend('EMA 50')).toHaveCount(1)
