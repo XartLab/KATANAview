@@ -94,10 +94,28 @@
 - **收紧立刻生效，放宽照 0021 走：** 任何一项调高就是放宽（`isLooseningBudget`，更大 = 更宽）。放宽进「待生效」：旧额度继续管用，冷却到点后要再确认一次（op `engine.instance.confirmBudget {id}`）才换，
   7 天不确认作废；收紧或新增立刻生效并作废待生效的放宽。冷却与作废的时间窗就是 0021 的 `relaxWindow`、`relaxPhase`（`packages/execution/src/risk/relax.ts`，限额与实例额度共用，只有一份），
   由 `trading/ops.ts` 传给桥（桥不能自己引 execution）。界面在放宽前弹确认框，行里写「X 分钟后生效」。
-- **回撤线是事后守：** 现在 Nautilus 的单不经网关（第 1 条还没落地），服务拦不了下单前。服务按每一帧算每个实例的盈亏高点与当前盈亏之差，碰到 `drawdownStop` 就发 `instance.pause`（原因「回撤到线」）并记风控暂停，
+- **回撤线是事后守：** 账户的场所还没接网关时（见下一节「引擎的下单意图进网关」），Nautilus 的单不经网关，服务拦不了下单前。服务按每一帧算每个实例的盈亏高点与当前盈亏之差，碰到 `drawdownStop` 就发 `instance.pause`（原因「回撤到线」）并记风控暂停，
   界面一直在额度旁边写「事后守：碰线时暂停，不在下单前拦」。恢复的确认框写明当时的回撤、线和眼下的回撤。恢复后高点从恢复那一帧重新起算。
 - **实例的盈亏（待核对）：** 取帧里 `positions` 中 `strategy_id` 等于实例 `id` 的所有持仓的已实现加浮动盈亏。这个对应关系是假定（假引擎里也是这样造的），k-atana 那边实例的 `strategy_id` 是不是实例 id 要核对（k-atana#1233）；不对就回撤算不出。
-- **单笔名义与最大仓位：** 这两项现在只存、只显示，服务没有下单前的拦截点；等第 1 条（Nautilus 经网关下单）落地才由网关拦。
+- **单笔名义与最大仓位：** 经网关的账户（见下一节）由网关在下单前拦；没经网关的账户这两项只存、只显示。
+
+### 引擎的下单意图进网关（#1490，ADR 0042 第 1 条）
+
+- **通道：** 引擎在同一条桥连接上发 `order.submit {instance_id, client_order_id, instrument, side, order_type, qty, price?, stop_price?, reduce_only}`、`order.amend`、`order.cancel`
+  （帧的 `type` 就是帧名，所以委托类型的字段叫 `order_type`）；服务回 `order.ack {client_order_id, venue_order_id}` 或 `order.reject {client_order_id, reason, check}`。
+  帧的形状在 `packages/market/src/wire/engine-orders.ts`（`.strict()`，多余字段整帧拒）。服务只信自己的快照和额度：实例的账户、状态取最近一帧，额度取服务存的，不取帧里自报的。
+- **网关里的调用方是 `engine`：** `place / amend / cancel` 多一个调用方，必须带 `instance`；台账的委托记着 `by: strategy`、`clientId`，意图记着实例号（`strategyId`），委托备注写「引擎 <实例号>」，订单表里看得见。
+  同一个 `client_order_id` 重发回同一张单，不重复下单。改单、撤单只许动这个实例自己的单。
+- **检查顺序（`packages/execution/src/gateway.ts` 的 `placeEngine`）：** 交易锁 → 0021 账户限额 → 实例额度 → 保证金。实例额度（`engine-intake.ts`，纯函数）：
+  只管**会增加仓位**的单（减仓的单永远放行，除非账户被锁或限额拦）；先看实例状态（不是 `running` 的只许减仓：`paused / risk_paused / entries_stopped / stopped / error`），再看 `reduce_only` 声明，
+  然后下单后的最坏仓位（净仓位加在途单）超过 `maxPosition` 就拒，最后单笔名义（数量 × 价格 × 合约乘数，市价单用最新价，拿不到价就拒）超过 `maxOrderNotional` 就拒。
+  拒绝的理由写明是哪一道检查，`check` 取 `lock / account_limit / max_position / max_order_notional / instance_state / reduce_only / instance / venue / margin / invalid / unknown`；
+  被拒的单在台账里记一条 `rejected` 的意图（`rulesHit` 写检查名，跟 0021 的拒绝一样可追），运行中心列出最近 50 条被拒的引擎单。
+- **场所：** 只有账户自己已有的场所（回放、模拟的接口）。OKX 实盘账户的实例一律拒，理由「这个账户的场所还没接（#407）」；OKX 的场所等 #407，这一步不建。
+- **界面：** 额度旁的说明按账户写：账户的场所走网关写「下单前拦」，专用账户（场所没接）写「事后守」。服务在 `engine.watch` 的 `accountGuards` 里给每个账户一个 `before` 或 `after`。
+- **只挂在主范围：** 测试车道共用一个引擎桥，但不接单；只有主范围的交易模块接上引擎的下单口。
+- **待核对 / 未做：** 委托与成交的更新怎么回给引擎，约定是「随快照」，快照里目前没有这个字段，需要 k-atana 定契约；现在引擎只收到 `ack / reject`。
+  引擎侧的 ExecutionClient 在 k-atana 做。
 
 ### 全局交易锁管不到 Nautilus 的单
 

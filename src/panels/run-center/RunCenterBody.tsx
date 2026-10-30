@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ENGINE_STOP_REASON_MAX, type EngineBudgetState, type EngineSnapshot } from '@katanaview/market/wire'
+import {
+  ENGINE_STOP_REASON_MAX,
+  type EngineBudgetState,
+  type EngineGuardMode,
+  type EngineOrderRejectRecord,
+  type EngineSnapshot,
+} from '@katanaview/market/wire'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/engine'
@@ -110,7 +116,15 @@ export function RunCenterBody({ ctx: _ctx, store = sharedEngine }: { ctx: PanelC
         </details>
       )}
       {snapshot ? (
-        <SnapshotView snapshot={snapshot} store={store} locked={locked} budgets={state.view?.budgets ?? {}} now={now} />
+        <SnapshotView
+          snapshot={snapshot}
+          store={store}
+          locked={locked}
+          budgets={state.view?.budgets ?? {}}
+          guards={state.view?.accountGuards ?? {}}
+          rejects={state.view?.orderRejects ?? []}
+          now={now}
+        />
       ) : (
         <NoEngine store={store} off={state.view?.link === 'off'} raw={light.raw} />
       )}
@@ -204,12 +218,16 @@ function SnapshotView({
   store,
   locked,
   budgets,
+  guards,
+  rejects,
   now,
 }: {
   snapshot: EngineSnapshot
   store: EngineStore
   locked: boolean
   budgets: Record<string, EngineBudgetState>
+  guards: Record<string, EngineGuardMode>
+  rejects: EngineOrderRejectRecord[]
   now: number
 }) {
   const { t } = useLingui()
@@ -220,7 +238,15 @@ function SnapshotView({
   const lastText = last === null ? DASH : formatTime(last)
   return (
     <div className="kc-run-body">
-      <InstancesView snapshot={snapshot} store={store} locked={locked} budgets={budgets} now={now} />
+      <InstancesView
+        snapshot={snapshot}
+        store={store}
+        locked={locked}
+        budgets={budgets}
+        guards={guards}
+        rejects={rejects}
+        now={now}
+      />
 
       <CatalogView snapshot={snapshot} />
 

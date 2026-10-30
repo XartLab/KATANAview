@@ -70,6 +70,8 @@
 1. 线协议：在 `packages/market/src/wire/engine.ts` 加实例、状态和上面的写 op，服务转发，界面在运行中心按实例列出、加控制按钮和参数表单。前端仓库做。
 2. 服务：实例与额度的存储和校验、回撤线、锁切暂停。前端仓库的 `packages/service` 做。
 3. k-atana：引擎节点支持多实例和这些指令，带参数 schema；Nautilus 的 KATANA ExecutionClient（第 1 条）。开到 k-atana 仓库。
+   状态（2026-10-31，#1490）：前端仓库这一侧的下单口**部分完成**：服务已经收引擎的 `order.submit / amend / cancel`，网关按锁、账户限额、实例额度检查，回放与模拟账户的单真的下得出去。
+   OKX 实盘账户的场所等 #407，在那之前这类实例的单一律拒绝，理由指向 #407；委托与成交更新回给引擎的契约、引擎侧的 ExecutionClient 还没做。细节见 [engines.md](../trading/engines.md#引擎的下单意图进网关1490adr-0042-第-1-条)。
 
 ## 用户定的
 

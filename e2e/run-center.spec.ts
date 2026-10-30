@@ -4,7 +4,12 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/service/src/dev/fake-engine.ts'
+import {
+  bridgeFrame,
+  defaultInstances,
+  startFakeEngine,
+  type FakeEngine,
+} from '../packages/service/src/dev/fake-engine.ts'
 import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
 import { PAGE_ORIGIN } from './local-service-support'
 
@@ -378,5 +383,89 @@ test('实盘实例：改参数先弹确认框列出改动；恢复的框写明�
 
   await row(page, 'trend-eth').getByRole('button', { name: '恢复 trend-eth' }).click()
   await expect(page.getByRole('dialog', { name: '恢复实例' })).toContainText('实盘，真钱')
+  expect(errors).toEqual([])
+})
+
+// ---- 引擎的下单进网关（#1490） ----
+
+test('引擎在回放账户上下单：超额的单被网关拦下，运行中心写拦在哪一道和原因；合规的单收下，订单表里带实例标记', async ({
+  browser,
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const { fake, handoff } = await startAll()
+  await open(page, handoff)
+  const START = Date.UTC(2026, 9, 8, 2)
+  await page.evaluate((start) => window.panelHarness.replay(start, 10, 'harness', 'all'), START)
+  const opened = await page.evaluate(() =>
+    window.panelHarness.execution.openReplayAccount({
+      name: 'SIM-A',
+      instrument: 'SIM1USDT.P@sim',
+      currency: 'USDT',
+      initialCash: '10000',
+    }),
+  )
+  expect(opened).toMatchObject({ ok: true })
+  // 引擎的实例 trend-btc 挂在这个回放账户上
+  const [first] = defaultInstances()
+  fake.push(bridgeFrame({ instances: [{ ...first!, account: 'SIM-A', symbols: ['SIM1USDT.P@sim'] }] }))
+  const btc = row(page, 'trend-btc')
+  await expect(btc).toContainText('SIM-A')
+  // 账户的单经网关：额度旁写「下单前拦」，不再写「事后守」
+  await expect(btc).toContainText('下单前拦：超额的单进不了网关')
+  await expect(btc).not.toContainText('事后守')
+
+  await btc.getByRole('button', { name: '额度 trend-btc' }).click()
+  const form = page.getByRole('form', { name: 'trend-btc 的额度' })
+  await form.getByRole('textbox', { name: '最大仓位' }).fill('0.05')
+  await form.getByRole('textbox', { name: '单笔名义上限' }).fill('100000')
+  await form.getByRole('textbox', { name: '回撤线' }).fill('100')
+  await form.getByRole('button', { name: '保存额度' }).click()
+  await expect(form.getByRole('status')).toHaveText('额度已生效')
+
+  const order = (client: string, qty: string) => ({
+    v: 2,
+    type: 'order.submit',
+    instance_id: 'trend-btc',
+    client_order_id: client,
+    instrument: 'SIM1USDT.P@sim',
+    side: 'buy',
+    order_type: 'limit',
+    qty,
+    price: '1',
+    reduce_only: false,
+  })
+  // 超过最大仓位 0.05 的单：引擎收到 reject，运行中心写出哪一道检查和原因
+  fake.send(order('over-1', '1'))
+  await expect.poll(() => fake.orderReplies.length).toBe(1)
+  expect(fake.orderReplies[0]).toMatchObject({
+    type: 'order.reject',
+    client_order_id: 'over-1',
+    check: 'max_position',
+  })
+  const rejected = page.getByRole('region', { name: '被拒的下单' }).or(page.locator('[aria-label="被拒的下单"]'))
+  await expect(rejected).toContainText('trend-btc')
+  await expect(rejected).toContainText('最大仓位')
+  await expect(rejected).toContainText('超过实例的最大仓位')
+
+  // 合规的单：收下，引擎收到 ack
+  fake.send(order('ok-1', '0.01'))
+  await expect.poll(() => fake.orderReplies.length).toBe(2)
+  expect(fake.orderReplies[1]).toMatchObject({ type: 'order.ack', client_order_id: 'ok-1' })
+
+  // 订单表（另开一个面板，连同一个服务）：这张单带着实例的标记
+  const second = await browser.newPage()
+  try {
+    await second.addInitScript((endpoint) => {
+      Object.assign(window, { katanaDiscover: () => Promise.resolve(endpoint) })
+    }, handoff)
+    await second.goto('/panel.html?kind=orders&linked=off')
+    await second.waitForFunction(() => window.panelHarness !== undefined)
+    await second.waitForFunction(() => window.serviceHarness?.ready() === true, undefined, { timeout: 20_000 })
+    await expect(second.getByRole('gridcell', { name: '引擎 trend-btc' })).toBeVisible({ timeout: 20_000 })
+  } finally {
+    await second.close()
+  }
   expect(errors).toEqual([])
 })

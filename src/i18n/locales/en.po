@@ -995,6 +995,10 @@ msgctxt "提示音事件"
 msgid "下单"
 msgstr "Order placed"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "下单前拦：超额的单进不了网关"
+msgstr "Blocked before ordering: an over-limit order never gets through the gateway"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
 msgstr "Orders are only available in replay trading: start a replay on a chart, then start it in the Replay trading panel."
@@ -1182,8 +1186,7 @@ msgstr "Buy"
 msgid "事件"
 msgstr "Event"
 
-#: src/panels/run-center/InstanceBudgetForm.tsx
-#: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/run-center-model.ts
 msgid "事后守：碰线时暂停，不在下单前拦"
 msgstr "Guards after the fact: pauses when a line is hit; does not block before an order"
 
@@ -1215,6 +1218,10 @@ msgstr "Session"
 #: src/panels/journal/TripsPage.tsx
 msgid "交易表"
 msgstr "Trades table"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "交易锁"
+msgstr "Trade lock"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "交易锁锁着"
@@ -1432,6 +1439,10 @@ msgstr "Save drawing template…"
 msgid "保存额度"
 msgstr "Save budget"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "保证金"
+msgstr "Margin"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "保证金模式与杠杆（改杠杆在下一版）"
 msgstr "Margin mode and leverage (changing leverage comes in a later version)"
@@ -1602,6 +1613,10 @@ msgstr "Close panel"
 msgid "关闭面板前确认"
 msgstr "Confirm before closing panels"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "其他"
+msgstr "Other"
+
 #: src/ui/LoadingView.tsx
 msgid "内容"
 msgstr "content"
@@ -1680,6 +1695,11 @@ msgstr "Last"
 #: src/shell/QuickSearch.tsx
 msgid "最近"
 msgstr "Recent"
+
+#. placeholder {0}: rejects.length
+#: src/panels/run-center/RejectedOrders.tsx
+msgid "最近 {0} 条"
+msgstr "Latest {0}"
 
 #: src/panels/tape/tape-summary.ts
 msgid "最近 {count} 笔，最新的在前：{list}"
@@ -2018,6 +2038,7 @@ msgid "历史缓存上限"
 msgstr "History cache limit"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因"
 msgstr "Reason"
@@ -2170,6 +2191,10 @@ msgstr "Save screen as"
 #: src/panels/run-center/run-center-model.ts
 msgid "只停开仓"
 msgstr "Stop entries"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "只减仓"
+msgstr "Reduce only"
 
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
@@ -2584,6 +2609,10 @@ msgstr "Open orders"
 msgid "地址"
 msgstr "Address"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "场所"
+msgstr "Venue"
+
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "坐标"
 msgstr "Coordinates"
@@ -2834,6 +2863,8 @@ msgid "定义要是一个对象"
 msgstr "The definition must be an object"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/RejectedOrders.tsx
+#: src/panels/run-center/run-center-model.ts
 msgid "实例"
 msgstr "Instances"
 
@@ -2852,6 +2883,10 @@ msgstr "Instance {id} stops and cannot be resumed from here afterwards."
 #: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 恢复运行。"
 msgstr "Instance {id} resumes running."
+
+#: src/panels/run-center/run-center-model.ts
+msgid "实例状态"
+msgstr "Instance state"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
@@ -3253,6 +3288,10 @@ msgstr "Bandwidth algorithm"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽设置"
 msgstr "Bandwidth settings"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "帧格式"
+msgstr "Frame format"
 
 #: src/panels/help/HelpBody.tsx
 msgid "帮助文档"
@@ -3678,6 +3717,10 @@ msgstr "Order rejected"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "拖动"
 msgstr "Drag"
+
+#: src/panels/run-center/RejectedOrders.tsx
+msgid "拦在"
+msgstr "Stopped at"
 
 #: src/analysis/RawDataView.tsx
 msgid "拿得到的时刻"
@@ -4271,6 +4314,7 @@ msgid "时长"
 msgstr "Duration"
 
 #: src/analysis/economic-calendar.ts
+#: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "时间"
 msgstr "Time"
@@ -6068,6 +6112,10 @@ msgstr "Table rows and columns"
 msgid "表现"
 msgstr "Performance"
 
+#: src/panels/run-center/RejectedOrders.tsx
+msgid "被拒的下单"
+msgstr "Rejected orders"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} of the panels being closed have changed settings, indicators or drawings. Closing them discards these changes."
@@ -6305,6 +6353,10 @@ msgstr "The account channel serves one connection at a time"
 #: src/connections/connection-state.ts
 msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
 msgstr "The account channel is held by \"{holder}\": only one connection at a time, first connected wins. This one gets it after that connection disconnects."
+
+#: src/panels/run-center/run-center-model.ts
+msgid "账户限制"
+msgstr "Account limits"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "货币"

@@ -129,6 +129,8 @@ export function createMainHub(
   engine?: EngineHost & { close(): void },
 ): SourceHub {
   const main = createScope(adapters, systemClock, trading, engine)
+  // 引擎的下单意图只进主范围的网关（#1490）：测试车道共用同一个引擎桥，但不接单
+  if (main.trading) engine?.attachOrders?.(main.trading.engineOrders)
   return {
     scope: (principal) => (principal === MAIN_PRINCIPAL ? main : null),
     close: () => {

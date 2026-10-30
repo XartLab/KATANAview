@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Engine orders go through the order gateway.** Orders from an external engine on a replay or simulated account are now checked before they are placed: the global trade lock, the account's loss limits, and the instance's maximum position and per-order notional. A rejected order shows in the Run Center with the check that stopped it and why. Accepted orders are tagged with the instance in the orders table. Accounts whose venue is not connected yet (such as OKX live) still show the after-the-fact guard, and engine orders on them are refused."
+time: 2026-10-31T10:00:00Z
