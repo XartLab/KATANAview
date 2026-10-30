@@ -367,7 +367,7 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
     expect(off.statuses.at(-1)).toMatchObject({ strength: null })
   })
 
-  it('当前买一卖一：钉在最上面两行（卖一在上），成交从下面开始；盘口更新跟着变', async () => {
+  it('当前买一卖一：钉在最上面两行（卖一在上），成交从下面开始；订单簿更新跟着变', async () => {
     const t = setup(Promise.resolve([trade('a', 100.5, 1, 'buy')]), {}, [], true)
     await Promise.resolve()
     await Promise.resolve()
@@ -390,7 +390,7 @@ describe('逐笔成交带的画家（Worker 里那一半）', () => {
     expect(t.texts).not.toContain('100.0')
   })
 
-  it('当前买一卖一：设置里关掉不订盘口、不画；数据源没有盘口也不画；盘口没到画「—」', async () => {
+  it('当前买一卖一：设置里关掉不订订单簿、不画；数据源没有订单簿也不画；订单簿没到画「—」', async () => {
     const off = setup(Promise.resolve([trade('a', 100.5, 1, 'buy')]), { showBest: false }, [], true)
     await Promise.resolve()
     await Promise.resolve()

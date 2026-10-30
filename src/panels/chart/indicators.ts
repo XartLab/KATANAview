@@ -27,7 +27,7 @@ export const INDICATOR_CATEGORIES: readonly (readonly [IndicatorCategory, string
   ['orderflow', '订单流'],
   ['bidask', 'Delta 与量'],
   ['clusters', '足迹与分布'],
-  ['book', '盘口'],
+  ['book', '市场深度'],
   ['heat', '热力'],
   ['technical', '技术指标'],
   ['patterns', 'K 线形态'],
@@ -108,10 +108,10 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('speed-of-tape', '成交速度', 'Speed of Tape', 'orderflow', '副图'),
   def('tape-patterns', '逐笔形态', 'Tape Patterns', 'orderflow', '标记'),
 
-  def('depth-of-market', '盘口深度', 'Depth Of Market', 'book', '叠加'),
-  def('dom-levels', '盘口价位', 'DOM levels', 'book', '叠加'),
-  def('dom-power', '盘口力量', 'DOM Power', 'book', '副图'),
-  def('dom-strength', '盘口强度', 'DOM Strength', 'book', '副图'),
+  def('depth-of-market', '图上市场深度', 'Depth Of Market', 'book', '叠加'),
+  def('dom-levels', '市场深度价位', 'DOM levels', 'book', '叠加'),
+  def('dom-power', '市场深度力量', 'DOM Power', 'book', '副图'),
+  def('dom-strength', '市场深度强度', 'DOM Strength', 'book', '副图'),
 
   def('heat-cvd', 'CVD 热力', 'CVD (heatmap)', 'heat', '热力层'),
   def('heat-market-pressure', '市场压力热力', 'Market Pressure', 'heat', '热力层'),
@@ -245,8 +245,8 @@ export const PRESETS: readonly IndicatorPreset[] = [
   },
   {
     id: 'book-pressure',
-    title: '盘口压力',
-    purpose: '挂单墙与盘口力量的变化',
+    title: '市场深度压力',
+    purpose: '挂单墙与市场深度力量的变化',
     refs: ['depth-of-market', 'dom-power', 'heat-market-pressure'],
   },
   {

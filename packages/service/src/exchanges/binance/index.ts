@@ -72,7 +72,7 @@ export function binanceInfo(): SourceInfo {
   // 数据源级的声明分不出现货与永续，所以按「有就给」声明，各产品的差别写在 note 里，品种级的差别由订阅状态说明。
   capabilities.tradeQuotes = { ok: true }
   capabilities.liquidations = { ok: true }
-  capabilities.depthHistory = unsupported('币安不提供盘口历史，要自己长期记录')
+  capabilities.depthHistory = unsupported('币安不提供订单簿历史，要自己长期记录')
   capabilities.volumeAtPrice = unsupported('币安没有按价位汇总的成交接口，这一版不拿逐笔去凑')
   capabilities.replay = { ok: true }
   return {

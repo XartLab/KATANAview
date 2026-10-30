@@ -70,7 +70,7 @@ test.describe('数据源只有 K 线', () => {
   // 车道的模拟行情只给 K 线：服务的能力声明如实写缺逐笔、盘口、盘口历史（packages/service/src/dev/lanes.ts），前端没有任何假数据。
   test.use({ barsOnly: true })
 
-  test('J01 第 5 步 数据源只有 K 线时，图表照常能用，盘口和热力图写明缺什么数据', async ({ page, lane }) => {
+  test('J01 第 5 步 数据源只有 K 线时，图表照常能用，订单簿和热力图写明缺什么数据', async ({ page, lane }) => {
     void lane
     test.setTimeout(90_000)
     const main = page.getByRole('main')
@@ -102,7 +102,7 @@ test.describe('数据源只有 K 线', () => {
       // 默认工作区右下就是市场深度，跟图表同一个联动组 A。
       const depth = main.getByRole('region', { name: /^市场深度 SIM1USDT\.P/ })
       await expect(depth).toContainText('不支持')
-      await expect(depth).toContainText('这个数据源不提供盘口或逐笔')
+      await expect(depth).toContainText('这个数据源不提供订单簿或逐笔')
       await expect(depth).toContainText('服务说：这个模拟数据源只提供 K 线')
     })
 
@@ -113,7 +113,7 @@ test.describe('数据源只有 K 线', () => {
       // 新开的热力图跟着当前页签（图表）进联动组 A，直接看同一个品种，不用再手动接。
       const heatmap = main.getByRole('region', { name: /^热力图 SIM1USDT\.P/ })
       await expect(heatmap).toContainText('不支持')
-      await expect(heatmap).toContainText('这个数据源不提供盘口')
+      await expect(heatmap).toContainText('这个数据源不提供订单簿')
       await expect(heatmap).toContainText('服务说：这个模拟数据源只提供 K 线')
     })
   })

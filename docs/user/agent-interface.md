@@ -95,7 +95,7 @@ k.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } }
 - 最多 16 格。`name` 改工作区的名字；`sync` 是联动组还同步什么（`interval`、`crosshair`、`time`，true / false）。画图同步不在这里，用户在绘图栏「同步绘图」里选。
 
 ```js
-// 「帮我搭一个复盘台」：左边自选，右边上图表、下盘口，三格同一联动组
+// 「帮我搭一个复盘台」：左边自选，右边上图表、下市场深度，三格同一联动组
 k.setWorkspace({
   name: '复盘台',
   layout: {

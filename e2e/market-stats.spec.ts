@@ -16,7 +16,7 @@ async function ready(page: Page) {
 test('market-stats', async ({ page }) => {
   await openPanel(page, { kind: 'marketStats', height: 480, time: AT })
   await ready(page)
-  await expect(page.locator('.kc-market-section').first()).toHaveText('盘口深度 · ±2.5%')
+  await expect(page.locator('.kc-market-section').first()).toHaveText('订单簿深度 · ±2.5%')
   // 三条小折线：TPS（绿）、盘口深度买卖（绿红）、成交流买卖（绿红），红、绿线都铺在图的宽度上。
   await page.evaluate(() => window.panelHarness.settle())
   const lines = { selector: '.kc-market-canvas' }
@@ -36,7 +36,7 @@ test('market-stats-hover', async ({ page }) => {
   const before = await paneShot(page, '.kc-market-canvas')
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   // 中间那一点是第 46 格，格末 03:12:40（03:05:00 起 10 秒一格）。
-  await expect(page.locator('.kc-market-section').first()).toHaveText('盘口深度 · 03:12:40')
+  await expect(page.locator('.kc-market-section').first()).toHaveText('订单簿深度 · 03:12:40')
   await expect
     .poll(async () => {
       const change = await paneChange(page, before, '.kc-market-canvas')

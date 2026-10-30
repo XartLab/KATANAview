@@ -2859,7 +2859,7 @@ msgstr "Instance {id} resumes running."
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
-msgid "实时盘口未连接"
+msgid "实时订单簿未连接"
 msgstr "Live order book not connected"
 
 #: src/connections/connection.ts
@@ -4878,7 +4878,7 @@ msgstr "Current"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
-msgid "正在等盘口"
+msgid "正在等订单簿"
 msgstr "Waiting for the order book"
 
 #: src/shell/ReplaySettingsPage.tsx
@@ -6735,7 +6735,7 @@ msgid "这张图的柱从逐笔建，没有复权"
 msgstr "This chart builds bars from trades, so adjustment doesn't apply"
 
 #: src/panels/heatmap/heatmap-summary.ts
-msgid "这是盘口挂单的热度，不是成交"
+msgid "这是订单簿挂单的热度，不是成交"
 msgstr "This shows how heavily orders rest in the book, not trades"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx

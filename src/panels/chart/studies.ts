@@ -77,7 +77,7 @@ export function pendingNote(ref: string): string {
   return need === '逐笔'
     ? '要逐笔成交，下一步做'
     : need === 'L2'
-      ? '要 L2 盘口，下一步做'
+      ? '要 L2 订单簿，下一步做'
       : need
         ? `要${need}数据，下一步做`
         : '还没有计算实现'

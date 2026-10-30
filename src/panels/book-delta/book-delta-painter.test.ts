@@ -243,7 +243,7 @@ describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
     const at = `${String(local.getHours()).padStart(2, '0')}:${String(local.getMinutes()).padStart(2, '0')}`
     expect(statuses.at(-1)).toMatchObject({
       history: 'missing',
-      message: `数据源从 ${at} 起才有盘口记录，选短一点的时段。`,
+      message: `数据源从 ${at} 起才有订单簿记录，选短一点的时段。`,
     })
   })
 
@@ -251,7 +251,7 @@ describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
     const short = await setup()
     short.source.requests[0].resolve([first])
     await flush()
-    expect(short.statuses.at(-1)).toMatchObject({ history: 'error', message: '盘口历史不全：要 12 本，回来 1 本。' })
+    expect(short.statuses.at(-1)).toMatchObject({ history: 'error', message: '订单簿历史不全：要 12 本，回来 1 本。' })
     const failed = await setup()
     failed.source.requests[0].reject(new Error('断了'))
     await flush()
@@ -285,7 +285,7 @@ describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
     expect(source.requests[1].request.start).toBe(FIRST + 6 * STEP)
   })
 
-  it('过格界时实时盘口没连着（手上那本是旧的）：重新要，不把旧的记成新的一格', async () => {
+  it('过格界时实时订单簿没连着（手上那本是旧的）：重新要，不把旧的记成新的一格', async () => {
     const { source } = await setup()
     source.requests[0].resolve(history())
     await flush()
@@ -377,7 +377,7 @@ describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
     expect(fills()).toBe(0)
   })
 
-  it('释放时退订盘口与逐笔、作废没回来的历史，之后过了格界也不再要', async () => {
+  it('释放时退订订单簿与逐笔、作废没回来的历史，之后过了格界也不再要', async () => {
     const { painter, source } = await setup()
     painter.dispose()
     expect(source.stopped()).toBe(2)

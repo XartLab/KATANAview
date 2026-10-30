@@ -35,8 +35,8 @@ export function BookDeltaBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeDepth || !feed.getDepthHistory) {
     const why = missingReason(source, 'depth', 'depthHistory')
     return (
-      <PanelState tag="不支持" title="这个数据源不提供盘口历史">
-        <p>订单簿 Delta 要实时盘口，加上时段起点那一刻的盘口。</p>
+      <PanelState tag="不支持" title="这个数据源不提供订单簿历史">
+        <p>订单簿 Delta 要实时订单簿，加上时段起点那一刻的订单簿。</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -91,20 +91,20 @@ function DeltaLadder({
   })
 
   let overlay = null
-  if (!status.ready) overlay = <PanelState tag="加载中" title="正在等盘口" />
+  if (!status.ready) overlay = <PanelState tag="加载中" title="正在等订单簿" />
   else if (status.history === 'error')
     overlay = (
-      <PanelState tag="出错" title="没要到盘口历史，过一会儿再要">
+      <PanelState tag="出错" title="没要到订单簿历史，过一会儿再要">
         <p>{status.message}</p>
       </PanelState>
     )
   else if (status.history === 'missing')
     overlay = (
-      <PanelState tag="没有记录" title="时段起点没有盘口记录">
+      <PanelState tag="没有记录" title="时段起点没有订单簿记录">
         <p>{status.message}</p>
       </PanelState>
     )
-  else if (status.history === 'loading') overlay = <PanelState tag="加载中" title="正在取时段起点的盘口" />
+  else if (status.history === 'loading') overlay = <PanelState tag="加载中" title="正在取时段起点的订单簿" />
 
   return (
     <div className="kc-book-delta">
@@ -121,7 +121,7 @@ function DeltaLadder({
       </div>
       {status.history === 'ready' && !status.covered && (
         <div className="kc-canvas-table-status" role="status">
-          时段起点的盘口没铺到现价附近，淡色的价位变没变不知道；选短一点的时段看看。
+          时段起点的订单簿没铺到现价附近，淡色的价位变没变不知道；选短一点的时段看看。
         </div>
       )}
       <PaintSurface
@@ -144,7 +144,7 @@ function DeltaLadder({
         className="kc-book-delta-rows"
         canvasClassName="kc-book-delta-canvas"
         label={`${symbol} 订单簿 Delta：每个价位的挂单比时段起点多了还是少了；点一行看它逐段的变化，滚轮看远处的价位`}
-        title={status.live ? undefined : '实时盘口未连上'}
+        title={status.live ? undefined : '实时订单簿未连上'}
       >
         {overlay}
       </PaintSurface>

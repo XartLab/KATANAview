@@ -48,7 +48,7 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             <span className="kc-appearance-title">涨跌颜色</span>
             <span className="kc-appearance-hint">
               绿涨红跌（默认）或红涨绿跌（A
-              股、东方财富、同花顺的习惯）。所有面板和图表一起换，逐笔成交与盘口里的主动买、买盘跟着涨的颜色走；错误提示的红不变。
+              股、东方财富、同花顺的习惯）。所有面板和图表一起换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。
             </span>
           </div>
           <Segmented

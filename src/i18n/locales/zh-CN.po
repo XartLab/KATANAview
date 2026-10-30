@@ -2859,8 +2859,8 @@ msgstr "实例 {id} 恢复运行。"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
-msgid "实时盘口未连接"
-msgstr "实时盘口未连接"
+msgid "实时订单簿未连接"
+msgstr "实时订单簿未连接"
 
 #: src/connections/connection.ts
 #: src/panels/run-center/InstancesView.tsx
@@ -4878,8 +4878,8 @@ msgstr "正在看"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
-msgid "正在等盘口"
-msgstr "正在等盘口"
+msgid "正在等订单簿"
+msgstr "正在等订单簿"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "正在读…"
@@ -6735,8 +6735,8 @@ msgid "这张图的柱从逐笔建，没有复权"
 msgstr "这张图的柱从逐笔建，没有复权"
 
 #: src/panels/heatmap/heatmap-summary.ts
-msgid "这是盘口挂单的热度，不是成交"
-msgstr "这是盘口挂单的热度，不是成交"
+msgid "这是订单簿挂单的热度，不是成交"
+msgstr "这是订单簿挂单的热度，不是成交"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"

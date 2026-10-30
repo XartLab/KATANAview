@@ -171,7 +171,7 @@ describe('模拟数据源', () => {
     expect(active()).toBe(0)
   })
 
-  it('实时盘口：先推整本，之后推增量；叠起来正好是当下那一本', () => {
+  it('实时订单簿：先推整本，之后推增量；叠起来正好是当下那一本', () => {
     const { clock, advance, active } = manualClock(START)
     const updates: DepthUpdate[] = []
     const stop = createSimFeed(clock).subscribeDepth!({ symbol: SIM1 }, (update) => updates.push(update))
@@ -223,7 +223,7 @@ describe('模拟数据源', () => {
     expect(active()).toBe(0)
   })
 
-  it('盘口历史：从 start 起每 step 一本，不过 end 也不过现在；每本就是那一刻的整本按桶合并、每侧截 depth 个桶', async () => {
+  it('订单簿历史：从 start 起每 step 一本，不过 end 也不过现在；每本就是那一刻的整本按桶合并、每侧截 depth 个桶', async () => {
     const feed = createSimFeed(manualClock(START).clock)
     const instrument = SIM_INSTRUMENT(SIM1)
     const start = START - 60_000
@@ -248,7 +248,7 @@ describe('模拟数据源', () => {
     }
   })
 
-  it('盘口历史：不给 group、depth 就按最小价位、每侧 400 个价位；起点之前的那几本是空的；取消的请求会抛出', async () => {
+  it('订单簿历史：不给 group、depth 就按最小价位、每侧 400 个价位；起点之前的那几本是空的；取消的请求会抛出', async () => {
     const feed = createSimFeed(manualClock(START).clock)
     const [snapshot] = await feed.getDepthHistory!({
       symbol: SIM1,

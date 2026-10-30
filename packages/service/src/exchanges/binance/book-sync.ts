@@ -143,8 +143,8 @@ export function createBookSync(variant: Variant): BookSync {
       if (verdict === 'gap')
         return lose(
           variant === 'spot'
-            ? `盘口序号断了：本地 ${localId}，收到 U=${event.first}`
-            : `盘口序号断了：上一个 u=${previousLast}，收到 pu=${String(event.previous)}`,
+            ? `订单簿序号断了：本地 ${localId}，收到 U=${event.first}`
+            : `订单簿序号断了：上一个 u=${previousLast}，收到 pu=${String(event.previous)}`,
         )
       first = false
       const applied = apply(event)

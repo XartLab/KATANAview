@@ -42,7 +42,7 @@ function sealed(book: ReturnType<typeof createBook>, action: 'snapshot' | 'updat
     prevSeqId: action === 'snapshot' ? data.prevSeqId : 0,
     seqId: action === 'snapshot' ? data.seqId : 1,
   })
-  if (!applied.ok) throw new Error(`参照盘口应用失败：${applied.detail}`)
+  if (!applied.ok) throw new Error(`参照订单簿应用失败：${applied.detail}`)
   const view = probe.levels()
   return { ...data, checksum: bookChecksum(view.bids, view.asks) }
 }
@@ -126,7 +126,7 @@ describe('createBook', () => {
     expect(book.levels().bids).toEqual([raw('0.5', '2')])
   })
 
-  it('序号接得上才应用；prevSeqId 对不上是断档，盘口清空等重订', () => {
+  it('序号接得上才应用；prevSeqId 对不上是断档，订单簿清空等重订', () => {
     const { book } = snapshot()
     const result = book.apply('update', message([row('100.0', '9')], [], { prev: 12, id: 13 }))
     expect(result).toMatchObject({ ok: false, reason: 'gap' })
@@ -155,7 +155,7 @@ describe('createBook', () => {
     })
   })
 
-  it('校验和不符：整本重订，盘口清空，不留一本对不上的', () => {
+  it('校验和不符：整本重订，订单簿清空，不留一本对不上的', () => {
     const { book, data } = snapshot()
     expect(data.checksum).toBeTypeOf('number')
     const bad = { ...sealed(book, 'update', message([row('99.0', '5')], [], { prev: 10, id: 11 })) }
