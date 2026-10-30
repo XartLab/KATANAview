@@ -52,7 +52,7 @@ import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './ve
 
 /** 放宽的冷却时长（0021 的 COOLDOWN_MS）。服务里只有这个文件能引入 execution，别处（实例额度的放宽，#1479）从这里拿，不另写一个数。 */
 /** 放宽的时间窗规则（0021 的那一份，实例额度共用；桥不能自己引 execution，由入口传进去）。 */
-export const RELAX_RULES: RelaxRules = { window: relaxWindow, phase: relaxPhase }
+export const RELAX_RULES: RelaxRules = { span: relaxWindow, phase: relaxPhase }
 
 export type TradingOptions = {
   scope: ReplayScope

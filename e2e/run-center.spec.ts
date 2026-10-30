@@ -314,7 +314,7 @@ test('额度：设额度、收紧立刻生效、放宽确认后进冷却写「X 
   const loosen = page.getByRole('dialog', { name: '放宽额度' })
   await expect(loosen).toContainText('回撤线：50 → 80')
   await loosen.getByRole('button', { name: '确认放宽' }).click()
-  await expect(form.getByRole('status').first()).toContainText(/放宽已提交：\d+ 分钟后生效/)
+  await expect(form.getByText(/放宽已提交：\d+ 分钟后生效/)).toBeVisible()
   await expect(btc).toContainText(/放宽待生效：\d+ 分钟后生效/)
   await expect(btc).toContainText('回撤线 50')
   await expect(form.getByRole('button', { name: '确认放宽' })).toBeDisabled()

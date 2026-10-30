@@ -43,7 +43,7 @@ export const relaxWindow = (now: number): RelaxWindow => ({
 })
 
 /** 待生效的放宽眼下处在哪一段：冷却中、可以确认、已作废。 */
-export function relaxPhase(window: RelaxWindow, now: number): 'cooling' | 'confirmable' | 'expired' {
-  if (window.expiresAt <= now) return 'expired'
-  return now < window.confirmableAt ? 'cooling' : 'confirmable'
+export function relaxPhase(span: RelaxWindow, now: number): 'cooling' | 'confirmable' | 'expired' {
+  if (span.expiresAt <= now) return 'expired'
+  return now < span.confirmableAt ? 'cooling' : 'confirmable'
 }

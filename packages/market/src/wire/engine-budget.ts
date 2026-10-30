@@ -77,8 +77,8 @@ export function isLooseningBudget(old: InstanceBudget | null, next: InstanceBudg
 
 /** 放宽的时间窗规则（execution 的 relaxWindow 与 relaxPhase，由服务传进来）。 */
 export type RelaxRules = {
-  window(now: number): { confirmableAt: number; expiresAt: number }
-  phase(window: { confirmableAt: number; expiresAt: number }, now: number): 'cooling' | 'confirmable' | 'expired'
+  span(now: number): { confirmableAt: number; expiresAt: number }
+  phase(span: { confirmableAt: number; expiresAt: number }, now: number): 'cooling' | 'confirmable' | 'expired'
 }
 
 /** 待生效的放宽：旧额度继续管用，到 confirmableAt 用户再确认一次才换；expiresAt 过了作废。 */
@@ -112,7 +112,7 @@ export function applyBudgetChange(
   if (sameBudget(budget, next))
     return { ok: false, message: 'the budget is the same as the current one; nothing to change' }
   if (!isLooseningBudget(budget, next)) return { ok: true, record: { budget: next, pending: null }, effect: 'applied' }
-  const pending: PendingBudget = { budget: next, createdAt: now, ...rules.window(now) }
+  const pending: PendingBudget = { budget: next, createdAt: now, ...rules.span(now) }
   return { ok: true, record: { budget, pending }, effect: 'pending', pending }
 }
 

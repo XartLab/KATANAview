@@ -21,9 +21,8 @@ const COOLDOWN = 24 * 3600_000
 const TTL = 7 * COOLDOWN
 // 这里的规则是测试用的替身；真入口用 execution 的 relaxWindow、relaxPhase（服务的测试里对着真的验）
 const RULES: RelaxRules = {
-  window: (now) => ({ confirmableAt: now + COOLDOWN, expiresAt: now + TTL }),
-  phase: (window, now) =>
-    window.expiresAt <= now ? 'expired' : now < window.confirmableAt ? 'cooling' : 'confirmable',
+  span: (now) => ({ confirmableAt: now + COOLDOWN, expiresAt: now + TTL }),
+  phase: (span, now) => (span.expiresAt <= now ? 'expired' : now < span.confirmableAt ? 'cooling' : 'confirmable'),
 }
 
 describe('额度的形状', () => {

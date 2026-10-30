@@ -62,12 +62,12 @@ describe('isLoosening', () => {
 
 describe('放宽的时间窗（限额与实例额度共用）', () => {
   it('冷却中、可确认、已作废三段，边界在 confirmableAt 与 expiresAt', () => {
-    const window = relaxWindow(1000)
-    expect(window).toEqual({ confirmableAt: 1000 + COOLDOWN_MS, expiresAt: 1000 + PENDING_TTL_MS })
-    expect(relaxPhase(window, 1000)).toBe('cooling')
-    expect(relaxPhase(window, window.confirmableAt - 1)).toBe('cooling')
-    expect(relaxPhase(window, window.confirmableAt)).toBe('confirmable')
-    expect(relaxPhase(window, window.expiresAt - 1)).toBe('confirmable')
-    expect(relaxPhase(window, window.expiresAt)).toBe('expired')
+    const span = relaxWindow(1000)
+    expect(span).toEqual({ confirmableAt: 1000 + COOLDOWN_MS, expiresAt: 1000 + PENDING_TTL_MS })
+    expect(relaxPhase(span, 1000)).toBe('cooling')
+    expect(relaxPhase(span, span.confirmableAt - 1)).toBe('cooling')
+    expect(relaxPhase(span, span.confirmableAt)).toBe('confirmable')
+    expect(relaxPhase(span, span.expiresAt - 1)).toBe('confirmable')
+    expect(relaxPhase(span, span.expiresAt)).toBe('expired')
   })
 })
