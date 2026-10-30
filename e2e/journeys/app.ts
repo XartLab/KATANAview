@@ -52,6 +52,7 @@ export async function clickChartTool(page: Page, name: string | RegExp) {
 
 /**
  * 把面板加到市场深度那一格里，拖到那一格的下边缘分成独立的一格。
+ * 落点要在下边缘区（格子最下面 25%）里、又不能压在最底下 24 像素的页签条上（落在页签条上是调页签顺序，不是分格）。
  * 新开的面板跟着那一格当前页签的联动组走（首屏是联动组 A，品种跟着组），所以不用再手动接进联动组。
  */
 export async function addPanelBelowDepth(page: Page, name: string) {
@@ -66,8 +67,10 @@ export async function addPanelBelowDepth(page: Page, name: string) {
   await page.mouse.move(from.x + 20, from.y + from.height / 2)
   await page.mouse.down()
   await page.mouse.move(from.x + 40, from.y - 30, { steps: 5 })
-  await page.mouse.move(cell.x + cell.width / 2, cell.y + cell.height - 20, { steps: 10 })
+  await page.mouse.move(cell.x + cell.width / 2, cell.y + cell.height - 40, { steps: 10 })
   await page.mouse.up()
+  // 拖走以后原来那一格的前台落到了别的页签：切回市场深度。
+  await page.getByRole('tab', { name: /^市场深度/ }).click()
 }
 
 /** 打开应用，用首屏的「连接模拟行情」连上，等到图表认出品种。 */

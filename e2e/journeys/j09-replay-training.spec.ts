@@ -44,7 +44,8 @@ test('J09 回放与训练', async ({ page, lane }) => {
   })
 
   await test.step('2. 在回放图上下单，成交只进回放账户', async () => {
-    await page.getByRole('region', { name: /^自选/ }).click({ position: { x: 20, y: 10 } })
+    // 点在格子上让它成为聚焦的格子（工具条上的按钮会抢点击，所以直接发按下事件）。
+    await page.getByRole('region', { name: /^自选/ }).dispatchEvent('pointerdown')
     await addPanel(page, '终端', '下单面板')
     await page.getByRole('tab', { name: /^市场深度/ }).click()
     await addPanel(page, '量化', '回放交易')
@@ -110,7 +111,8 @@ test('J09 下单面板空态的「开始回放」：切到图表、进回放选�
   void lane
   await openAndConnect(page)
   // 下单面板加在自选那一格（首屏不带），没在回放时空态给「开始回放」。
-  await page.getByRole('region', { name: /^自选/ }).click({ position: { x: 20, y: 10 } })
+  // 点在格子上让它成为聚焦的格子（工具条上的按钮会抢点击，所以直接发按下事件）。
+  await page.getByRole('region', { name: /^自选/ }).dispatchEvent('pointerdown')
   await addPanel(page, '终端', '下单面板')
   const ticket = page.getByRole('region', { name: /^下单面板/ })
   await expect(ticket.getByRole('heading', { name: '没有在回放' })).toBeVisible()
