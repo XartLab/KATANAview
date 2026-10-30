@@ -147,7 +147,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('kama', '考夫曼自适应均线 KAMA', "Kaufman's Adaptive Moving Average (KAMA)", 'technical', '叠加', 'TradingView'),
   def('smi', '随机动量指数 SMI（含 EMA 线）', 'Stochastic Momentum Index (SMI)', 'technical', '副图', 'TradingView'),
   def('chandelier-exit', '吊灯止损', 'Chandelier Exit', 'technical', '叠加', 'TradingView'),
-  def('pmo', '价格动量振荡 PMO', 'Price Momentum Oscillator (PMO)', 'technical', '副图', 'TradingView'),
+  def('pmo', '价格动量震荡 PMO', 'Price Momentum Oscillator (PMO)', 'technical', '副图', 'TradingView'),
   def('linear-regression', '线性回归通道', 'Linear Regression', 'technical', '叠加', 'TradingView'),
   def('adaptive-rsi-ma', '自适应 RSI 均线', 'Adaptive RSI Moving Average', 'technical', '叠加'),
   def('bill-williams-ma', '比尔威廉斯均线 BWMA', 'Bill Williams Moving Average', 'technical', '叠加'),

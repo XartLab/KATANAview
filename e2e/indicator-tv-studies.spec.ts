@@ -12,7 +12,7 @@ const CASES = [
   { ref: 'kama', search: 'KAMA', name: '考夫曼自适应均线 KAMA', legend: 'KAMA' },
   { ref: 'linear-regression', search: 'Linear Regression', name: '线性回归通道', legend: 'LinReg' },
   { ref: 'volume-osc', search: 'Percentage Volume Oscillator', name: '成交量震荡指标 VO', legend: 'VO' },
-  { ref: 'pmo', search: 'Price Momentum Oscillator', name: '价格动量振荡 PMO', legend: 'PMO' },
+  { ref: 'pmo', search: 'Price Momentum Oscillator', name: '价格动量震荡 PMO', legend: 'PMO' },
   { ref: 'smi', search: 'Stochastic Momentum Index', name: '随机动量指数 SMI（含 EMA 线）', legend: 'SMI' },
 ]
 

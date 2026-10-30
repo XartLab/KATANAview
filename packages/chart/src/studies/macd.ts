@@ -16,7 +16,7 @@ export const MACD: StudyDef = {
     int('slow', '慢线', 26),
     int('signal', '信号线', 9),
     src(),
-    maTypeInput('oscillatorType', '振荡线均线类型', maOptions('ema', 'sma'), 'ema', false),
+    maTypeInput('oscillatorType', '震荡线均线类型', maOptions('ema', 'sma'), 'ema', false),
     maTypeInput('signalType', '信号线均线类型', maOptions('ema', 'sma'), 'ema', false),
   ],
   compute: (bars, inputs) => {
