@@ -1,4 +1,4 @@
 project: app
 kind: Changed
-body: "**Chart text follows the interface language.** Switching to English in Settings now also changes the chart's High / Low, Bid / Ask and Prev Close labels, the pane and navigation button names, the weekday and month names on the time axis and crosshair, and the \"ago\" line under the crosshair. The date-format list in chart settings now shows English month names (Sep 29, 1997), as in TradingView."
+body: "**Chart text follows the interface language.** Switching to English in Settings now also changes the chart's High / Low, Bid / Ask and Prev Close labels, the pane and navigation button names, the weekday and month names on the time axis and crosshair, and the \"ago\" line under the crosshair. The date-format list in chart settings is written in the interface language, so it shows exactly what the chart will write. In Chinese, the line under the crosshair now says \"现在\" instead of \"刚刚\" when the bar is less than a minute old, and durations lose the space between number and unit (\"5天 8小时前\" instead of \"5 天 8 小时前\")."
 time: 2026-10-30T19:00:01Z
