@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { formatCrosshairTime, zonedParts, zonedWallToTime } from '@katanaview/chart'
+import { DEFAULT_TIME_FORMAT, formatCrosshairTime, zonedParts, zonedWallToTime } from '@katanaview/chart'
 import { bucketEnd, bucketRule, frameLabel, frameMs, parseFrame } from '@katanaview/market'
+import { intlLocale } from '../../i18n/intl-locale'
 import type { DisplayZone } from '../../time/zone'
 
 // 「转到日期」「自定义区间」和底部区间快捷键的纯逻辑（#194）：区间 → 周期的对应、日期与时刻的解读、落不到柱上时的取舍。
@@ -218,7 +219,7 @@ export function pinnedLeft(
 
 /** 时刻怎么写给人看：同十字线的写法（周几 日期 时:分），按图表的时区。 */
 export const showTime = (time: number, zone: DisplayZone, frame: string | null) =>
-  formatCrosshairTime(time, zone, isDaily(frame))
+  formatCrosshairTime(time, zone, isDaily(frame), false, DEFAULT_TIME_FORMAT, intlLocale())
 
 /** 落到的那一根不是正好的，说明为什么、落在哪；正好落在一根里（inside）不说。 */
 export function landingNote(

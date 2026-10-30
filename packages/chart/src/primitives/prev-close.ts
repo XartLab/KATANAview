@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { chartLabel } from '../model/labels'
 import { previousDayClose } from '../model/session'
 import { strokeRow } from '../render/canvas'
 import { hasLabel, hasLine } from '../render/frame'
@@ -22,7 +23,14 @@ export function prevClosePrimitive(): ChartPrimitive {
       if (!hasLabel(scope.options.prevClose)) return []
       const price = PREV_CLOSE(scope)
       if (price === null) return []
-      return [{ price, text: scope.format(price), title: '昨收', background: scope.options.colors.prevClose }]
+      return [
+        {
+          price,
+          text: scope.format(price),
+          title: chartLabel(scope.options.localization.labels, 'line.prevClose'),
+          background: scope.options.colors.prevClose,
+        },
+      ]
     },
   }
 }

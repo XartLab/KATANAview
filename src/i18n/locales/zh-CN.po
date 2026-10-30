@@ -869,6 +869,11 @@ msgstr "上游没取到"
 msgid "上移一层"
 msgstr "上移一层"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.moveUp"
+msgstr "上移窗格"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "上轨"
 msgstr "上轨"
@@ -907,6 +912,11 @@ msgstr "下标签"
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "下移一层"
 msgstr "下移一层"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.moveDown"
+msgstr "下移窗格"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 msgid "下跌蜡烛的颜色"
@@ -1029,6 +1039,11 @@ msgstr "买"
 
 #: src/panels/tape/TapeBody.tsx
 msgid "买一"
+msgstr "买一"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.bid"
 msgstr "买一"
 
 #: src/panels/dom/dom-summary.ts
@@ -1451,6 +1466,11 @@ msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（�
 msgid "最低"
 msgstr "最低"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.low"
+msgstr "最低"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "最低价"
 msgstr "最低价"
@@ -1462,6 +1482,11 @@ msgstr "最多 {MAX_PANES} 格，这份有 {panes} 格"
 #: src/shell/AlertSettingsPage.tsx
 msgid "最多同时显示"
 msgstr "最多同时显示"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.maximize"
+msgstr "最大化窗格"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
@@ -1506,6 +1531,11 @@ msgstr "最近交易日"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
+msgstr "最高"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.high"
 msgstr "最高"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
@@ -1771,6 +1801,11 @@ msgstr "卖"
 
 #: src/panels/tape/TapeBody.tsx
 msgid "卖一"
+msgstr "卖一"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.ask"
 msgstr "卖一"
 
 #: src/panels/dom/dom-summary.ts
@@ -2075,6 +2110,11 @@ msgstr "向右延长"
 msgid "向右延长线"
 msgstr "向右延长线"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.scrollRight"
+msgstr "向右滚动"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "向左延长"
@@ -2083,6 +2123,11 @@ msgstr "向左延长"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "向左延长线"
 msgstr "向左延长线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.scrollLeft"
+msgstr "向左滚动"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
@@ -2145,6 +2190,11 @@ msgstr "品种的数据源未连接，连上后显示品种信息。"
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种目录没有取到：{0}"
 msgstr "品种目录没有取到：{0}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.latest"
+msgstr "回到最新"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
@@ -2259,6 +2309,11 @@ msgstr "图表 {index}"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "图表（未选品种）"
 msgstr "图表（未选品种）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.group"
+msgstr "图表导航"
 
 #: src/shell/my-stuff.ts
 msgid "图表模板"
@@ -2608,6 +2663,11 @@ msgstr "展开 {name}"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "展开分组「{name}」"
 msgstr "展开分组「{name}」"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.expand"
+msgstr "展开窗格"
 
 #: src/shell/my-stuff.ts
 msgid "工作区"
@@ -3234,6 +3294,11 @@ msgstr "把筛出来的结果导出成 CSV"
 msgid "折叠分组「{name}」"
 msgstr "折叠分组「{name}」"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.collapse"
+msgstr "折叠窗格"
+
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "报告"
 msgstr "报告"
@@ -3515,6 +3580,11 @@ msgstr "放不回去：已经有一个叫「{name}」的模板，先把它改个
 msgid "放到工作区"
 msgstr "放到工作区"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.zoomIn"
+msgstr "放大"
+
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
 msgstr "数值"
@@ -3794,6 +3864,11 @@ msgstr "时间档位"
 #: src/analysis/economic-calendar.ts
 msgid "昨天"
 msgstr "昨天"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.prevClose"
+msgstr "昨收"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "昨收价"
@@ -4846,6 +4921,11 @@ msgstr "移除"
 msgid "空"
 msgstr "空"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.group"
+msgstr "窗格按钮"
+
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "竖着放"
 msgstr "竖着放"
@@ -5134,6 +5214,11 @@ msgstr "统计"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "统计位置"
 msgstr "统计位置"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.zoomOut"
+msgstr "缩小"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "缺 token"
@@ -5756,6 +5841,11 @@ msgstr "返回交易列表"
 msgid "还原"
 msgstr "还原"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.restore"
+msgstr "还原窗格"
+
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
 msgstr "还没取到"
@@ -6080,6 +6170,11 @@ msgstr "重新加载"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "重置"
 msgstr "重置"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.reset"
+msgstr "重置图表视图"
 
 #: src/analysis/economic-calendar.ts
 msgid "重要度"

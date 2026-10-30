@@ -508,6 +508,22 @@ test('chart-axis-values-dropdowns：高点和低点的标签与颜色项', async
     (seen) => seen.includes('最高'),
   )
   expect(labels).toEqual(expect.arrayContaining(['最高', '最低']))
+  // 切到英文：价格轴上的名字当场换成 High / Low（画布上的字，不是 DOM），切回来又是中文。
+  const named = async (locale: 'zh-CN' | 'en', want: string) =>
+    drawn(
+      page,
+      () => page.evaluate((next) => window.panelHarness.setLanguage(next), locale),
+      () =>
+        page.waitForFunction(
+          (tag) => window.panelHarness.chart()!.options().localization.locale === tag,
+          locale === 'en' ? 'en-US' : 'zh-CN',
+        ),
+      (seen) => seen.includes(want),
+    )
+  const english = await named('en', 'High')
+  expect(english).toEqual(expect.arrayContaining(['High', 'Low']))
+  expect(english).not.toContain('最高')
+  expect(await named('zh-CN', '最高')).toEqual(expect.arrayContaining(['最高', '最低']))
   await expect(section.getByText('高点和低点颜色')).toBeVisible()
   await expect(section.getByText('Bid 颜色')).toBeVisible()
   await expect(section.getByText('Ask 颜色')).toBeVisible()

@@ -580,13 +580,27 @@ describe('极值与最高最低价', () => {
   it('价格轴「最高 / 最低」：标签带名字，线是虚线；默认不显示', () => {
     const shown = recorder()
     drawMain(shown.ctx, frame({ highLow: 'both' }))
-    expect(texts(shown.calls)).toEqual(expect.arrayContaining(['最高', '最低']))
+    expect(texts(shown.calls)).toEqual(expect.arrayContaining(['High', 'Low']))
     const dashes = (calls: Call[]) =>
       calls.filter((call) => call.op === 'setLineDash' && (call.args[0] as number[]).length > 0).length
     const hidden = recorder()
     drawMain(hidden.ctx, frame())
-    expect(texts(hidden.calls)).not.toContain('最高')
+    expect(texts(hidden.calls)).not.toContain('High')
     expect(dashes(shown.calls)).toBe(dashes(hidden.calls) + 2)
+  })
+
+  it('价格轴「最高 / 最低」的名字：localization.labels 的返回值盖掉英文默认；返回 undefined 的回到默认', () => {
+    const labelsOf = (labels: (id: string) => string | undefined) => {
+      const { ctx, calls } = recorder()
+      drawMain(ctx, frame({ highLow: 'both', localization: { labels } }))
+      return texts(calls)
+    }
+    const zh = labelsOf((id) => ({ 'line.high': '最高', 'line.low': '最低' })[id])
+    expect(zh).toEqual(expect.arrayContaining(['最高', '最低']))
+    expect(zh).not.toContain('High')
+    const half = labelsOf((id) => (id === 'line.high' ? '最高' : undefined))
+    expect(half).toContain('最高')
+    expect(half).toContain('Low')
   })
 
   it('价格轴「最高 / 最低」的颜色：没给时最高涨色、最低跌色，给了两条都用它', () => {
@@ -656,7 +670,7 @@ describe('十字线层', () => {
     const { ctx, calls } = recorder()
     drawOverlay(ctx, frame(), { index: 1, y: 150 })
     const texts = calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])
-    expect(texts).toContain('周四 1970-01-01 00:01')
+    expect(texts).toContain('Thu 1970-01-01 00:01')
     expect(texts.some((text) => /^\d+\.\d{2}$/.test(String(text)))).toBe(true)
   })
 
@@ -665,14 +679,24 @@ describe('十字线层', () => {
       const { ctx, calls } = recorder()
       drawOverlay(ctx, frame({}, now), { index: 1, y: null })
       const texts = calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
-      return texts.slice(texts.indexOf('周四 1970-01-01 00:01'))
+      return texts.slice(texts.indexOf('Thu 1970-01-01 00:01'))
     }
     // 柱的时间是 60 秒，现在 2 分 15 秒：1 分 15 秒前。
-    expect(relative(2 * MIN + 15_000)).toEqual(['周四 1970-01-01 00:01', '1 分钟 15 秒前'])
-    expect(relative(MIN + 30_000)).toEqual(['周四 1970-01-01 00:01', '刚刚'])
-    expect(relative(60_000 + 3 * 3_600_000)[1]).toBe('3 小时前')
+    expect(relative(2 * MIN + 15_000)).toEqual(['Thu 1970-01-01 00:01', '1 minute 15 seconds ago'])
+    expect(relative(MIN + 30_000)).toEqual(['Thu 1970-01-01 00:01', 'now'])
+    expect(relative(60_000 + 3 * 3_600_000)[1]).toBe('3 hours ago')
     // 现在在柱的前面（柱在未来）：写「后」。
-    expect(relative(0)[1]).toBe('1 分钟后')
+    expect(relative(0)[1]).toBe('in 1 minute')
+  })
+
+  it('localization.locale 管十字线的星期与「多久之前」：zh-CN 写中文，en-US 写英文', () => {
+    const texts = (locale: string) => {
+      const { ctx, calls } = recorder()
+      drawOverlay(ctx, frame({ localization: { locale } }, 2 * MIN + 15_000), { index: 1, y: null })
+      return calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
+    }
+    expect(texts('zh-CN')).toEqual(expect.arrayContaining(['周四 1970-01-01 00:01', '1分钟 15秒钟前']))
+    expect(texts('en-US')).toEqual(expect.arrayContaining(['Thu 1970-01-01 00:01', '1 minute 15 seconds ago']))
   })
 
   it('时间标签两行都在时间轴那一块里：底板高度还是时间轴的高度，小字比第一行小、颜色淡一档', () => {
@@ -700,7 +724,7 @@ describe('十字线层', () => {
     expect(lines(withPrice.calls)).toBeGreaterThan(2)
     expect(lines(verticalOnly.calls)).toBe(1)
     const texts = verticalOnly.calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
-    expect(texts).toContain('周四 1970-01-01 00:01')
+    expect(texts).toContain('Thu 1970-01-01 00:01')
     expect(texts.some((text) => /^\d+\.\d{2}$/.test(text))).toBe(false)
   })
 

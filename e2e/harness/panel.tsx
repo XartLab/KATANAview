@@ -5,7 +5,7 @@ import { GpuStage } from '@katanaview/chart/gpu'
 import { useEffect, useState, type ReactNode } from 'react'
 import { I18nProvider } from '@lingui/react'
 import { createRoot } from 'react-dom/client'
-import { i18n } from '../../src/i18n/i18n'
+import { activateLocale, i18n } from '../../src/i18n/i18n'
 import { installAgentBridge } from '../../src/agent/bridge'
 import { connectTestAgent } from '../../src/agent/test-agent'
 import { EMPTY_PERMISSIONS } from '../../src/connections/agent-permissions'
@@ -1125,6 +1125,8 @@ export type PanelHarness = {
   crashPaintWorker(message: string): void
   /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
   setDisplayZone: (zone: string) => void
+  /** 界面语言（界面上在设置 › 外观里）：测「切语言后图上的文字当场变」用；应用里是 followLanguage 做的。 */
+  setLanguage: (locale: 'zh-CN' | 'en') => Promise<void>
   /** 模拟市场在 [start, end] 里的逐笔成交（固定时间的纯函数）：测试据此挑限价、核对成交。 */
   simTrades(symbol: string, start: number, end: number): Promise<{ time: number; price: number; amount: number }[]>
   /** 行情回放（全部图表，不经图表上的控制条）：从 start 起、每秒 speed 步、每步 1 秒放；start 是 null 时停。owner 是发起回放的面板 id（默认台上的面板）；scope 默认 all，给 single 就是单图回放。返回现在的回放。 */
@@ -1208,6 +1210,7 @@ const harness: PanelHarness = {
   // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。
   crashPaintWorker: (message: string) => paintWorker?.postMessage({ type: 'crash', message }),
   setDisplayZone: (zone: string) => host.setDisplayZone(zone),
+  setLanguage: (locale) => activateLocale(locale),
   simTrades: (symbol, start, end) =>
     createSimFeed({ now: () => end, every: () => () => {} }).getTrades!({
       symbol,

@@ -869,6 +869,11 @@ msgstr "The upstream returned nothing usable"
 msgid "上移一层"
 msgstr "Bring forward"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.moveUp"
+msgstr "Move pane up"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "上轨"
 msgstr "Upper band"
@@ -907,6 +912,11 @@ msgstr "Lower label"
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "下移一层"
 msgstr "Send backward"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.moveDown"
+msgstr "Move pane down"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 msgid "下跌蜡烛的颜色"
@@ -1029,6 +1039,11 @@ msgstr "Buy"
 
 #: src/panels/tape/TapeBody.tsx
 msgid "买一"
+msgstr "Bid"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.bid"
 msgstr "Bid"
 
 #: src/panels/dom/dom-summary.ts
@@ -1451,6 +1466,11 @@ msgstr "Run the KATANA program once more. It opens a new sign-in link (also prin
 msgid "最低"
 msgstr "Low"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.low"
+msgstr "Low"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "最低价"
 msgstr "Low"
@@ -1462,6 +1482,11 @@ msgstr "At most {MAX_PANES} panes; this layout has {panes}"
 #: src/shell/AlertSettingsPage.tsx
 msgid "最多同时显示"
 msgstr "Max toasts at once"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.maximize"
+msgstr "Maximize pane"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
@@ -1506,6 +1531,11 @@ msgstr "Latest"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
+msgstr "High"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.high"
 msgstr "High"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
@@ -1771,6 +1801,11 @@ msgstr "Sell"
 
 #: src/panels/tape/TapeBody.tsx
 msgid "卖一"
+msgstr "Ask"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.ask"
 msgstr "Ask"
 
 #: src/panels/dom/dom-summary.ts
@@ -2075,6 +2110,11 @@ msgstr "Extend right"
 msgid "向右延长线"
 msgstr "Extend line right"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.scrollRight"
+msgstr "Scroll right"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "向左延长"
@@ -2083,6 +2123,11 @@ msgstr "Extend left"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "向左延长线"
 msgstr "Extend line left"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.scrollLeft"
+msgstr "Scroll left"
 
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
@@ -2145,6 +2190,11 @@ msgstr "This symbol's data source is not connected. Connect it to see the symbol
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种目录没有取到：{0}"
 msgstr "Could not load the symbol directory: {0}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.latest"
+msgstr "Scroll to latest bar"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
@@ -2259,6 +2309,11 @@ msgstr "Chart {index}"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "图表（未选品种）"
 msgstr "Chart (no symbol)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.group"
+msgstr "Chart navigation"
 
 #: src/shell/my-stuff.ts
 msgid "图表模板"
@@ -2608,6 +2663,11 @@ msgstr "Expand {name}"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "展开分组「{name}」"
 msgstr "Expand section “{name}”"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.expand"
+msgstr "Expand pane"
 
 #: src/shell/my-stuff.ts
 msgid "工作区"
@@ -3234,6 +3294,11 @@ msgstr "Export the results to CSV"
 msgid "折叠分组「{name}」"
 msgstr "Collapse section “{name}”"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.collapse"
+msgstr "Collapse pane"
+
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "报告"
 msgstr "Reports"
@@ -3515,6 +3580,11 @@ msgstr "Cannot restore: a template named \"{name}\" already exists. Rename it fi
 msgid "放到工作区"
 msgstr "Add to workspace"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.zoomIn"
+msgstr "Zoom in"
+
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值"
 msgstr "Value"
@@ -3794,6 +3864,11 @@ msgstr "Time levels"
 #: src/analysis/economic-calendar.ts
 msgid "昨天"
 msgstr "Yesterday"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.prevClose"
+msgstr "Prev Close"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "昨收价"
@@ -4846,6 +4921,11 @@ msgstr "Remove"
 msgid "空"
 msgstr "Short"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.group"
+msgstr "Pane buttons"
+
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "竖着放"
 msgstr "Lay out vertically"
@@ -5134,6 +5214,11 @@ msgstr "Stats"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "统计位置"
 msgstr "Stats position"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.zoomOut"
+msgstr "Zoom out"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "缺 token"
@@ -5756,6 +5841,11 @@ msgstr "Back to trades"
 msgid "还原"
 msgstr "Revert"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.restore"
+msgstr "Restore pane"
+
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
 msgstr "Not fetched yet"
@@ -6080,6 +6170,11 @@ msgstr "Reload"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "重置"
 msgstr "Reset"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.reset"
+msgstr "Reset chart view"
 
 #: src/analysis/economic-calendar.ts
 msgid "重要度"

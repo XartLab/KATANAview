@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { BidAsk, ChartColors } from '../model/types'
+import { chartLabel } from '../model/labels'
+import type { BidAsk, ChartOptions } from '../model/types'
 import { strokeRow } from '../render/canvas'
 import { hasLabel, hasLine } from '../render/frame'
 import type { ChartPrimitive, PrimitiveAxisLabel, PrimitiveHost } from './primitive'
@@ -20,11 +21,14 @@ function clean(quote: BidAsk | null): BidAsk | null {
 
 type Side = { price: number; title: string; color: string }
 
-const sides = (quote: BidAsk | null, colors: ChartColors): Side[] => {
+const sides = (quote: BidAsk | null, options: ChartOptions): Side[] => {
+  const { colors, localization } = options
   if (!quote) return []
   const out: Side[] = []
-  if (quote.bid !== null) out.push({ price: quote.bid, title: '买一', color: colors.bid })
-  if (quote.ask !== null) out.push({ price: quote.ask, title: '卖一', color: colors.ask })
+  if (quote.bid !== null)
+    out.push({ price: quote.bid, title: chartLabel(localization.labels, 'line.bid'), color: colors.bid })
+  if (quote.ask !== null)
+    out.push({ price: quote.ask, title: chartLabel(localization.labels, 'line.ask'), color: colors.ask })
   return out
 }
 
@@ -34,12 +38,12 @@ export function bidAskPrimitive() {
   const primitive: ChartPrimitive = {
     draw(scope) {
       if (!hasLine(scope.options.bidAsk)) return
-      for (const side of sides(quote, scope.options.colors))
+      for (const side of sides(quote, scope.options))
         strokeRow(scope.ctx, scope.dpr, scope.width, scope.y(side.price), side.color)
     },
     axisLabels(scope): PrimitiveAxisLabel[] {
       if (!hasLabel(scope.options.bidAsk)) return []
-      return sides(quote, scope.options.colors).map((side) => ({
+      return sides(quote, scope.options).map((side) => ({
         price: side.price,
         text: scope.format(side.price),
         title: side.title,

@@ -17,7 +17,10 @@ import type { FieldSpec } from '../kit/types'
 // 小时制还管时间轴上时分刻度的写法。默认值就是加这些设置之前图上的写法（周四 2026-10-15 14:30，24 小时）。
 // 设置 → 引擎选项的映射放在这里（纯函数，不碰 DOM，好测）。
 
-/** 各日期格式的下拉写法：拿 TradingView 下拉用的那个例子（1997-09-29，周一）当例子，用引擎写日期的函数生成，下拉里看到的就是图上会写的（不带星期，星期由开关管）。 */
+/**
+ * 各日期格式的下拉写法：拿 TradingView 下拉用的那个例子（1997-09-29，周一）当例子，用引擎写日期的函数生成（不带星期，星期由开关管）。
+ * 这是模块级的静态表，写不了随界面语言变的月份名：月份名固定按 en-US（Sep 29, 1997），跟 TradingView 的下拉一样；图上实际写的月份名跟界面语言。
+ */
 const EXAMPLE = [1997, 8, 29] as const
 export const DATE_FORMATS: readonly (readonly [DateFormat, string])[] = DATE_FORMAT_IDS.map((id) => [
   id,

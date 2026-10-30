@@ -2,7 +2,7 @@
 // 时间轴刻度照 TradingView：每根 K 线按它跨过的时间边界打分（年 > 月 > 日 > 整点 > 分钟 > 秒），
 // 从分高的开始放，离已放的太近就跳过，所以缩小时只剩月、年。挑选见 TimeMarks。
 
-import { DEFAULT_TIME_FORMAT, type DateFormat, type HourFormat, type TimeFormat } from './types'
+import { DEFAULT_LOCALE, DEFAULT_TIME_FORMAT, type DateFormat, type HourFormat, type TimeFormat } from './types'
 import { isDayBars } from './session'
 import { zonedParts, zoneOffsetMs, type TimeZoneMode } from './zone'
 
@@ -66,6 +66,27 @@ export function timeWeight(previous: number | null, time: number, zone: TimeZone
   return weightBetween(wallTime(previous ?? time - 1, zone), wallTime(time, zone))
 }
 
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
+
+/** 日期各部分的名字交给 Intl 写（月份名、几号、星期），按语言与字段缓存：建一个 DateTimeFormat 比用它贵得多。 */
+function intlDate(locale: string, field: 'month' | 'day' | 'weekday', value: number): string {
+  const key = `${locale}|${field}`
+  let format = dateFormats.get(key)
+  if (!format) {
+    const options: Intl.DateTimeFormatOptions =
+      field === 'month' ? { month: 'short' } : field === 'day' ? { day: 'numeric' } : { weekday: 'short' }
+    dateFormats.set(key, (format = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })))
+  }
+  // month：0 到 11；day：1 到 31；weekday：0（周日）到 6。都拿 UTC 的一个固定年份拼出日期，只取名字，不受时区影响。
+  const date =
+    field === 'month'
+      ? Date.UTC(2001, value, 15)
+      : field === 'day'
+        ? Date.UTC(2001, 0, value)
+        : Date.UTC(2001, 0, 7 + value)
+  return format.format(date)
+}
+
 const pad = (value: number) => String(value).padStart(2, '0')
 
 /**
@@ -78,11 +99,11 @@ export function formatTimeOfDay(hour: number, minute: number, second: number | n
   return `${hour % 12 === 0 ? 12 : hour % 12}:${pad(minute)}${tail} ${hour < 12 ? 'AM' : 'PM'}`
 }
 
-function label(weight: number, time: number, zone: TimeZoneMode, hours: HourFormat): string {
+function label(weight: number, time: number, zone: TimeZoneMode, hours: HourFormat, locale: string): string {
   const p = parts(time, zone)
   if (weight >= Weight.Year) return String(p.year)
-  if (weight >= Weight.Month) return `${p.month + 1}月`
-  if (weight >= Weight.Day) return `${p.day}日`
+  if (weight >= Weight.Month) return intlDate(locale, 'month', p.month)
+  if (weight >= Weight.Day) return intlDate(locale, 'day', p.day)
   return formatTimeOfDay(p.hour, p.minute, weight >= Weight.Minute ? null : p.second, hours)
 }
 
@@ -102,12 +123,19 @@ export class TimeMarks {
   private times: number[] = []
   private zone: TimeZoneMode = 'local'
   private hours: HourFormat = '24'
+  private locale = DEFAULT_LOCALE
   private weights = new Uint8Array(0)
   private picked: { distance: number; from: number; to: number; indices: Int32Array } | null = null
 
-  /** hours：时刻刻度写 24 小时还是 12 小时（只改标签，刻度的挑选不受影响）。 */
-  sync(bars: readonly { time: number }[], zone: TimeZoneMode, hours: HourFormat = '24') {
+  /** hours：时刻刻度写 24 小时还是 12 小时；locale：月份、几号的写法（只改标签，刻度的挑选不受影响）。 */
+  sync(
+    bars: readonly { time: number }[],
+    zone: TimeZoneMode,
+    hours: HourFormat = '24',
+    locale: string = DEFAULT_LOCALE,
+  ) {
     this.hours = hours
+    this.locale = locale
     const known = this.times.length
     const appended =
       zone === this.zone &&
@@ -149,7 +177,7 @@ export class TimeMarks {
       out.push({
         index,
         time: this.times[index],
-        label: label(this.weights[index], this.times[index], this.zone, this.hours),
+        label: label(this.weights[index], this.times[index], this.zone, this.hours, this.locale),
       })
     }
     return out
@@ -228,8 +256,6 @@ function lowerBound(sorted: Int32Array, value: number) {
   return low
 }
 
-const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-
 /** 一根柱的时间拆成两截：日期（星期 + 日期）和时刻（时:分，或带秒）；日线及以上没有时刻。 */
 export type BarTimeParts = { date: string; clock: string | null }
 
@@ -238,12 +264,18 @@ export type BarTimeParts = { date: string; clock: string | null }
  * 取舍（TradingView 没实测的写法，待核对）：数字格式月日补零；带月份名的格式（9月）月、日都不补零；两位年补零（'05）；
  * 季度、只有月份的格式不写几号，日内图和日线的十字线也照写，时刻不受影响。
  */
-export function formatDate(year: number, month: number, day: number, format: DateFormat): string {
+export function formatDate(
+  year: number,
+  month: number,
+  day: number,
+  format: DateFormat,
+  locale: string = DEFAULT_LOCALE,
+): string {
   const yyyy = String(year)
   const yy = pad(year % 100)
   const mm = pad(month + 1)
   const dd = pad(day)
-  const mon = `${month + 1}月`
+  const mon = intlDate(locale, 'month', month)
   const quarter = `Q${Math.floor(month / 3) + 1}`
   switch (format) {
     case 'q-yy':
@@ -292,11 +324,12 @@ function crosshairTimeParts(
   daily: boolean,
   seconds: boolean,
   format: TimeFormat,
+  locale: string,
 ): BarTimeParts {
   // 日线及以上柱的时间戳是交易日的 UTC 0 点（TradingView 的约定），写的是那一天的日期：换成西边的时区会差一天，所以不换。
   const p = parts(time, daily ? 'utc' : zone)
-  const day = formatDate(p.year, p.month, p.day, format.dateFormat)
-  const date = format.weekday ? `${WEEKDAYS[p.weekday]} ${day}` : day
+  const day = formatDate(p.year, p.month, p.day, format.dateFormat, locale)
+  const date = format.weekday ? `${intlDate(locale, 'weekday', p.weekday)} ${day}` : day
   if (daily) return { date, clock: null }
   return { date, clock: formatTimeOfDay(p.hour, p.minute, seconds ? p.second : null, format.hours) }
 }
@@ -310,8 +343,9 @@ export function formatCrosshairTime(
   daily: boolean,
   seconds = false,
   format: TimeFormat = DEFAULT_TIME_FORMAT,
+  locale: string = DEFAULT_LOCALE,
 ): string {
-  return joinParts(crosshairTimeParts(time, zone, daily, seconds, format))
+  return joinParts(crosshairTimeParts(time, zone, daily, seconds, format, locale))
 }
 
 /** 一根柱的时间怎么写要知道的选项：ChartOptions 里的同名几项（dayBars 见 ChartOptions）。 */
@@ -320,6 +354,8 @@ export type BarTimeOptions = {
   intervalMs: number | null
   dayBars?: boolean
   timeFormat?: TimeFormat
+  /** 来自 ChartOptions.localization：星期、月份名按它写；省略是 en-US。 */
+  localization?: { locale: string }
 }
 
 /**
@@ -336,6 +372,7 @@ export function barTimeParts(time: number, options: BarTimeOptions): BarTimePart
     daily,
     !daily && (intervalMs === null || intervalMs < 60_000),
     options.timeFormat ?? DEFAULT_TIME_FORMAT,
+    options.localization?.locale ?? DEFAULT_LOCALE,
   )
 }
 

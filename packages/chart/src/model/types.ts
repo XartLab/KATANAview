@@ -2,6 +2,7 @@
 // @katanaview/chart 的公开类型。语义照 TradingView：K 线按「逻辑序号」排在时间轴上（没有空档），
 // 视图从右往左定位（右侧留白 + 每根间距），所以往左补历史时视图不跳。
 
+import type { ChartLabelId } from './labels'
 import type { TimeZoneMode } from './zone'
 
 /**
@@ -419,8 +420,21 @@ export type TimeFormat = { dateFormat: DateFormat; weekday: boolean; hours: Hour
 /** 默认就是加这些选项之前图上的写法：周四 2026-10-15 14:30。 */
 export const DEFAULT_TIME_FORMAT: TimeFormat = { dateFormat: 'yyyy-mm-dd', weekday: true, hours: '24' }
 
+/**
+ * 本地化（入口形状照 lightweight-charts 的 `localization: { locale, ... }`，2026-10-30 读自其 `LocalizationOptions` 公开文档，
+ * 只参考接口形状，不抄代码；它的 `locale` 默认取浏览器语言，我们默认固定 'en-US'，免得同一份数据在不同机器上写法不同）。
+ * 图表包不带翻译表，也不依赖任何国际化库：时间类文字（刻度、星期、月份、「多久之前」）交给 `Intl`，其余界面文字由宿主经 `labels` 给。
+ */
+export type Localization = {
+  /** BCP-47 语言标签（'en-US'、'zh-CN'……），时间类文字按它写。 */
+  locale: string
+  /** 界面文字：宿主按 id 返回当前语言的文字；返回 undefined（或不给）用包内的英文默认。 */
+  labels: ((id: ChartLabelId) => string | undefined) | null
+}
+
 export type ChartOptions = {
   seriesType: SeriesType
+  localization: Localization
   /**
    * 基线图的基准价（涨色、跌色的分界线）：宿主给。null 是老样子，基准固定在窗格正中。给了就按价格轴画在这个价上，
    * 随价格轴平移缩放；通用选项，引擎不知道它是昨收还是别的什么。
@@ -621,8 +635,11 @@ export const DEFAULT_COLORS: ChartColors = {
   highLow: null,
 }
 
+export const DEFAULT_LOCALE = 'en-US'
+
 export const DEFAULT_OPTIONS: ChartOptions = {
   seriesType: 'candles',
+  localization: { locale: DEFAULT_LOCALE, labels: null },
   baselinePrice: null,
   colors: DEFAULT_COLORS,
   precision: null,
@@ -692,6 +709,7 @@ export function mergeOptions(base: ChartOptions, patch: DeepPartial<ChartOptions
     ...base,
     ...patch,
     colors: { ...base.colors, ...patch.colors },
+    localization: { ...base.localization, ...patch.localization },
     priceScale: { ...base.priceScale, ...patch.priceScale },
     timeScale: { ...base.timeScale, ...patch.timeScale },
     crosshair: { ...base.crosshair, ...patch.crosshair },

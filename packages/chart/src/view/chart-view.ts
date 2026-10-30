@@ -43,6 +43,7 @@ import { emptyOutput, type StudyInputsEvent } from '../studies/types'
 import { paneCursor } from './cursors'
 import { trackEngagement } from './engagement'
 import { attachInteraction } from './interaction'
+import { chartLabel, type ChartLabelId } from '../model/labels'
 import { createLatestButton } from './latest-button'
 import { createNavButtons, NAV_GAP } from './nav-buttons'
 import { createPaneButtons } from './pane-buttons'
@@ -95,7 +96,7 @@ export type ChartView = {
   dataPrepended(added: number): void
   /** previous：同一根被更新时，更新前画着的那根（1 秒周期据此补间）。 */
   dataUpdated(previous: Bar | undefined): void
-  optionsChanged(restyled: boolean, colors: boolean): void
+  optionsChanged(restyled: boolean, colors: boolean, labels: boolean): void
   /** 指标换了：能拖行排序的表格副图各挂上拖动用的可画层。 */
   studiesChanged(): void
   attachPrimitive(primitive: ChartPrimitive): () => void
@@ -203,6 +204,9 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const middleClickListeners = new Set<(event: ChartMouseEvent) => void>()
   const studyInputListeners = new Set<(event: StudyInputsEvent) => void>()
 
+  /** 按钮的文字：每次现取，宿主换了 labels 回调后 relabel 时就是新的。 */
+  const text = (id: ChartLabelId) => chartLabel(model.options.localization.labels, id)
+
   const surface = createSurface(
     container,
     (device) => {
@@ -215,17 +219,17 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       invalidate()
     },
   )
-  const latest = createLatestButton(surface.root, scrollToLatest, () => setCrosshair(null))
+  const latest = createLatestButton(surface.root, text, scrollToLatest, () => setCrosshair(null))
   /** 指针在图上的位置（相对图表左上角，CSS 像素），不在图上是 null：按钮的「悬停」显示方式据此。 */
   let pointer: { x: number; y: number } | null = null
-  const nav = createNavButtons(surface.root, {
+  const nav = createNavButtons(surface.root, text, {
     zoom: (factor) => zoomTo(zoomBase() * factor),
     scroll: (direction) => scrollBy((direction * NAV_SCROLL * layout.paneWidth) / time.barSpacing),
     reset: resetView,
     enter: () => setCrosshair(null),
   })
   const engagement = trackEngagement(surface.root, () => syncButtons())
-  const paneButtons = createPaneButtons(surface.root, {
+  const paneButtons = createPaneButtons(surface.root, text, {
     move: movePane,
     collapse: (id) => changeLayout(toggleCollapsed(model.paneLayout(), id)),
     maximize: (id) => changeLayout(toggleMaximized(model.paneLayout(), id)),
@@ -982,7 +986,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       if (crosshair === null) emitCrosshair()
       invalidate()
     },
-    optionsChanged(restyled, colors) {
+    optionsChanged(restyled, colors, labels) {
       if (restyled) {
         crossfade()
         snapTicks = true
@@ -991,6 +995,11 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
         latest.paint(model.options.colors)
         nav.paint(model.options.colors)
         paneButtons.paint(model.options.colors)
+      }
+      if (labels) {
+        latest.relabel()
+        nav.relabel()
+        paneButtons.relabel()
       }
       syncButtons()
       interaction.refreshCursor()

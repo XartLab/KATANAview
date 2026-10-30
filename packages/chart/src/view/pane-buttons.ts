@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ChartLabelId } from '../model/labels'
 import type { PaneInfo } from '../model/panes'
 import type { ButtonsMode, ChartColors } from '../model/types'
 import { BUTTON, createButton, createGroup, ICONS, paintGroup, setLabel, showGroup } from './button-kit'
@@ -32,6 +33,8 @@ export type PaneButtonsState = {
 
 export type PaneButtons = {
   paint(colors: ChartColors): void
+  /** 宿主换了界面文字：就地重写按钮的提示与读屏名。 */
+  relabel(): void
   sync(state: PaneButtonsState): void
   dispose(): void
 }
@@ -46,12 +49,16 @@ type Row = {
   shape: string
 }
 
-export function createPaneButtons(root: HTMLElement, actions: PaneButtonActions): PaneButtons {
+export function createPaneButtons(
+  root: HTMLElement,
+  text: (id: ChartLabelId) => string,
+  actions: PaneButtonActions,
+): PaneButtons {
   const rows = new Map<string, Row>()
   let colors: ChartColors | null = null
 
   function build(id: string): Row {
-    const group = createGroup('窗格按钮')
+    const group = createGroup(text('pane.group'))
     group.dataset.pane = id
     const button = (svg: string, run: () => void) => {
       const element = createButton('', svg, BUTTON.pane, run, actions.enter)
@@ -85,10 +92,18 @@ export function createPaneButtons(root: HTMLElement, actions: PaneButtonActions)
       button.style.opacity = disabled ? '0.35' : '1'
       button.style.cursor = disabled ? 'default' : 'pointer'
     }
-    set(row.up, '上移窗格', ICONS.moveUp, first)
-    set(row.down, '下移窗格', ICONS.moveDown, last)
-    set(row.collapse, pane.collapsed ? '展开窗格' : '折叠窗格', pane.collapsed ? ICONS.expand : ICONS.collapse)
-    set(row.maximize, pane.maximized ? '还原窗格' : '最大化窗格', pane.maximized ? ICONS.restore : ICONS.maximize)
+    set(row.up, text('pane.moveUp'), ICONS.moveUp, first)
+    set(row.down, text('pane.moveDown'), ICONS.moveDown, last)
+    set(
+      row.collapse,
+      text(pane.collapsed ? 'pane.expand' : 'pane.collapse'),
+      pane.collapsed ? ICONS.expand : ICONS.collapse,
+    )
+    set(
+      row.maximize,
+      text(pane.maximized ? 'pane.restore' : 'pane.maximize'),
+      pane.maximized ? ICONS.restore : ICONS.maximize,
+    )
   }
 
   function clear() {
@@ -97,6 +112,13 @@ export function createPaneButtons(root: HTMLElement, actions: PaneButtonActions)
   }
 
   return {
+    relabel() {
+      for (const row of rows.values()) {
+        row.group.setAttribute('aria-label', text('pane.group'))
+        // 提示与读屏名在 describe 里写，清掉上次的状态让下一次 sync 重写。
+        row.shape = ''
+      }
+    },
     paint(next) {
       colors = next
       for (const row of rows.values()) paintGroup(row.group, next)

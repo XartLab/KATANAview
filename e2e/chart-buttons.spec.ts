@@ -145,3 +145,24 @@ test('别的格最大化时主图收成细条，主图例只留品种行', async
   await page.locator(pane('l2')).getByRole('button', { name: '还原窗格' }).click()
   await expect.poll(async () => main.locator('.kc-legend-row').count()).toBeGreaterThan(1)
 })
+
+test('按钮的名字跟界面语言：中文下是「图表导航」「折叠窗格」，切到英文当场变 Chart navigation、Collapse pane，不重建图', async ({
+  page,
+}) => {
+  await openButtons(page)
+  const collapse = page.locator(pane('l1')).getByRole('button', { name: '折叠窗格' })
+  await expect(collapse).toHaveCount(1)
+  await expect(page.getByRole('toolbar', { name: '图表导航' })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: '放大' })).toHaveAttribute('title', '放大')
+  await page.evaluate(() => Object.assign(window, { keptChart: window.panelHarness.chart() }))
+  await page.evaluate(() => window.panelHarness.setLanguage('en'))
+  await expect(page.locator(pane('l1')).getByRole('button', { name: 'Collapse pane' })).toHaveCount(1)
+  await expect(page.getByRole('toolbar', { name: 'Chart navigation' })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Zoom in' })).toHaveAttribute('title', 'Zoom in')
+  await expect(page.getByRole('button', { name: '折叠窗格' })).toHaveCount(0)
+  expect(
+    await page.evaluate(() => window.panelHarness.chart() === (window as never as { keptChart: unknown }).keptChart),
+  ).toBe(true)
+  await page.evaluate(() => window.panelHarness.setLanguage('zh-CN'))
+  await expect(page.locator(pane('l1')).getByRole('button', { name: '折叠窗格' })).toHaveCount(1)
+})

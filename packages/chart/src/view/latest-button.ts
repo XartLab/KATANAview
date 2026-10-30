@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ChartLabelId } from '../model/labels'
 import type { ChartColors } from '../model/types'
 
 // 回到最新（照 TradingView 的「滚动到最新的 K 线」）：最新一根滚出视野时在主图右下角淡入，点了平滑滚回去。
@@ -10,16 +11,26 @@ const ICON =
 
 export type LatestButton = {
   paint(colors: ChartColors): void
+  /** 宿主换了界面文字：重写提示与读屏名。 */
+  relabel(): void
   /** away：最新一根在不在视野外；axisWidth / axisHeight 决定它离右下角多远。 */
   sync(away: boolean, axisWidth: number, axisHeight: number): void
 }
 
 /** onEnter：鼠标移上按钮时（外面藏起十字线）。 */
-export function createLatestButton(root: HTMLElement, onClick: () => void, onEnter: () => void): LatestButton {
+export function createLatestButton(
+  root: HTMLElement,
+  text: (id: ChartLabelId) => string,
+  onClick: () => void,
+  onEnter: () => void,
+): LatestButton {
   const button = document.createElement('button')
   button.type = 'button'
-  button.title = '回到最新'
-  button.setAttribute('aria-label', '回到最新')
+  const relabel = () => {
+    button.title = text('nav.latest')
+    button.setAttribute('aria-label', text('nav.latest'))
+  }
+  relabel()
   button.tabIndex = -1
   button.innerHTML = ICON
   button.style.cssText = `position:absolute;width:${BUTTON.size}px;height:${BUTTON.size}px;padding:0;display:grid;place-items:center;border-radius:50%;cursor:pointer;opacity:0;transform:scale(.85);pointer-events:none;transition:opacity 180ms cubic-bezier(.22,1,.36,1),transform 180ms cubic-bezier(.22,1,.36,1),filter 120ms`
@@ -35,6 +46,7 @@ export function createLatestButton(root: HTMLElement, onClick: () => void, onEnt
   let shown = false
 
   return {
+    relabel,
     paint(colors) {
       button.style.background = colors.crosshairLabel
       button.style.color = colors.crosshairLabelText
