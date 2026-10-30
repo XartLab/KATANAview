@@ -70,3 +70,26 @@ describe('界面语言跟着个人偏好走', () => {
     stop()
   })
 })
+
+describe('检查模式与伪语言 x-ids（#1469）', () => {
+  it('检查模式关着，固定成 x-ids 也回中文；开着才套 x-ids；中途关掉回到中文，偏好里的语言一并回「跟随系统」', async () => {
+    const controller = createConsoleController(memory())
+    const applied: Locale[] = []
+    const { ready, stop } = followLanguage(
+      controller,
+      async (locale) => {
+        applied.push(locale)
+      },
+      () => ['en-US'],
+    )
+    await ready
+    controller.setLanguage('x-ids')
+    expect(applied).toEqual(['en', 'zh-CN']) // 没开检查模式：认不得 x-ids，回中文
+    controller.setInspect(true)
+    expect(applied).toEqual(['en', 'zh-CN', 'x-ids'])
+    controller.setInspect(false)
+    expect(controller.store.state.prefs.language).toBe('system')
+    expect(applied).toEqual(['en', 'zh-CN', 'x-ids', 'en'])
+    stop()
+  })
+})

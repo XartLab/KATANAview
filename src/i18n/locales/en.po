@@ -3743,6 +3743,10 @@ msgstr "Text horizontal alignment"
 msgid "文字颜色"
 msgstr "Text color"
 
+#: src/i18n/catalogs.ts
+msgid "文案 id"
+msgstr "Message IDs"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "斐波那契档位按对数坐标算"
 msgstr "Fibonacci levels on log scale"
@@ -4210,6 +4214,10 @@ msgstr "Level format"
 #: src/panels/chart/drawing-settings/LevelGridRows.tsx
 msgid "档位线"
 msgstr "Level lines"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "检查模式"
+msgstr "Inspect mode"
 
 #: src/panels/screener/screener-model.ts
 msgid "概览"
@@ -5260,6 +5268,10 @@ msgstr "Drawing edit bar"
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "绘图设置…"
 msgstr "Drawing settings…"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
+msgstr "For translators: turns on a \"Message IDs\" option in the interface language list. Pick it and every piece of text shows the ID of its message (⟦#ab12cd⟧ or ⟦study.rsi.title⟧), so you can tell which message each string comes from."
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/kit/indicator-templates.ts

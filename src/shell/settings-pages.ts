@@ -80,6 +80,11 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         description: '跟随系统、简体中文或 English；跟随系统时按浏览器的语言，认不出的用中文',
       },
       {
+        id: 'inspect',
+        title: '检查模式',
+        description: '做翻译用：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id',
+      },
+      {
         id: 'transparency',
         title: '减少透明度',
         description: '毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃',

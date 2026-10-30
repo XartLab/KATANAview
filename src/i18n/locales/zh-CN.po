@@ -3743,6 +3743,10 @@ msgstr "文字的水平对齐"
 msgid "文字颜色"
 msgstr "文字颜色"
 
+#: src/i18n/catalogs.ts
+msgid "文案 id"
+msgstr "文案 id"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "斐波那契档位按对数坐标算"
 msgstr "斐波那契档位按对数坐标算"
@@ -4210,6 +4214,10 @@ msgstr "档位的写法"
 #: src/panels/chart/drawing-settings/LevelGridRows.tsx
 msgid "档位线"
 msgstr "档位线"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "检查模式"
+msgstr "检查模式"
 
 #: src/panels/screener/screener-model.ts
 msgid "概览"
@@ -5260,6 +5268,10 @@ msgstr "绘图编辑条"
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "绘图设置…"
 msgstr "绘图设置…"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
+msgstr "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/kit/indicator-templates.ts

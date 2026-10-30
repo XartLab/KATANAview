@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { setupI18n, type Messages } from '@lingui/core'
-import { describe, expect, it } from 'vite-plus/test'
+import { i18n as globalI18n, setupI18n, type Messages } from '@lingui/core'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { createCatalogs } from './catalogs'
+import { INSPECT_LOCALE } from './locale'
+import { messageId } from './message-id'
 import type { CatalogProblem } from './layers'
+
+// 源码里的 t 宏用全局的 i18n；单独跑这个文件时没人激活它，这里先激活（目录里没有的文案落到源文）。
+beforeAll(() => globalI18n.loadAndActivate({ locale: 'zh-CN', messages: {} }))
 
 // 内置目录用手写的小目录代替 .po（形状同构建时的编译结果），全局的 i18n 实例不碰。
 const source: Messages = {
@@ -178,5 +183,97 @@ describe('扩展包层', () => {
     expect(text(i18n, 'pack.demo.ok')).toBe('fine')
     catalogs.removePack('demo')
     expect(text(i18n, 'pack.demo.ok')).toBe('pack.demo.ok')
+  })
+})
+
+// 检查模式（#1469）：伪语言 x-ids 盖在真语言的合并结果上，每条显示成 ⟦id⟧；lookup 查的是真语言的合并结果。
+describe('检查模式', () => {
+  async function inspectSetup() {
+    const hello = await messageId('你好')
+    const count = await messageId('共 {count} 项')
+    const src: Messages = {
+      'study.rsi.title': ['RSI'],
+      [hello]: ['你好'],
+      [count]: ['共 ', ['count'], ' 项'],
+    }
+    const english: Messages = { [hello]: ['Hello'], [count]: [['count'], ' items'] }
+    const i18n = setupI18n()
+    const catalogs = createCatalogs(i18n, src, {
+      'zh-CN': { name: '简体中文', load: () => Promise.resolve(src) },
+      en: { name: 'English', load: () => Promise.resolve(english) },
+    })
+    return { i18n, catalogs, hello, count }
+  }
+
+  it('语言清单：检查模式关时没有 x-ids，开时有', async () => {
+    const { catalogs } = await inspectSetup()
+    expect(catalogs.locales().map(({ tag }) => tag)).toEqual(['zh-CN', 'en'])
+    expect(catalogs.locales(false).map(({ tag }) => tag)).not.toContain(INSPECT_LOCALE)
+    const opened = catalogs.locales(true)
+    expect(opened.map(({ tag }) => tag)).toEqual(['zh-CN', 'en', INSPECT_LOCALE])
+    expect(opened.at(-1)).toMatchObject({ tag: INSPECT_LOCALE, kind: 'inspect' })
+  })
+
+  it('x-ids：显式 id 显示名字本身，哈希 id 显示 ⟦#哈希⟧，带占位符的保留占位符；切回去恢复原样', async () => {
+    const { i18n, catalogs, hello, count } = await inspectSetup()
+    await catalogs.activate('en')
+    await catalogs.activate(INSPECT_LOCALE)
+    expect(i18n._('study.rsi.title')).toBe('⟦study.rsi.title⟧')
+    expect(i18n._(hello)).toBe(`⟦#${hello}⟧`)
+    expect(i18n._(count, { count: 3 })).toBe(`⟦#${count}⟧ 3`)
+    expect(i18n.locale).toBe('en') // Lingui 仍用真语言（数字、复数规则），x-ids 不是 Intl 认得的标签
+    await catalogs.activate('en')
+    expect(i18n._(hello)).toBe('Hello')
+    expect(i18n._(count, { count: 3 })).toBe('3 items')
+  })
+
+  it('x-ids 之上扩展包和用户改的 id 也显示成 ⟦id⟧', async () => {
+    const { i18n, catalogs } = await inspectSetup()
+    catalogs.registerPack('demo', 'zh-CN', { 'pack.demo.hi': '嗨' })
+    await catalogs.activate('zh-CN', { 'user.only': '我加的' })
+    await catalogs.activate(INSPECT_LOCALE)
+    expect(i18n._('pack.demo.hi')).toBe('⟦pack.demo.hi⟧')
+    catalogs.registerPack('demo', 'zh-CN', { 'pack.demo.hi': '嗨', 'pack.demo.new': '新' })
+    expect(i18n._('pack.demo.new')).toBe('⟦pack.demo.new⟧') // 开着时登记的包也立刻映射
+  })
+
+  it('lookup 传 id：source、translation、origin 各层都对，找不到是 null', async () => {
+    const { catalogs, hello, count } = await inspectSetup()
+    catalogs.registerPack('demo', 'en', { 'pack.demo.hi': 'pack hi' })
+    await catalogs.activate('en', { 'study.rsi.title': 'Relative Strength Index' })
+    expect(await catalogs.lookup(hello)).toEqual({ id: hello, source: '你好', translation: 'Hello', origin: 'builtin' })
+    expect(await catalogs.lookup(count)).toMatchObject({ source: '共 {count} 项', translation: '{count} items' })
+    expect(await catalogs.lookup('study.rsi.title')).toEqual({
+      id: 'study.rsi.title',
+      source: 'RSI',
+      translation: 'Relative Strength Index',
+      origin: 'user',
+    })
+    expect(await catalogs.lookup('pack.demo.hi')).toEqual({
+      id: 'pack.demo.hi',
+      source: null,
+      translation: 'pack hi',
+      origin: 'pack',
+    })
+    expect(await catalogs.lookup('nope.nope')).toBeNull()
+    expect(await catalogs.lookup('constructor')).toBeNull()
+    await catalogs.activate('zh-CN')
+    expect(await catalogs.lookup(hello)).toMatchObject({ translation: '你好', origin: 'builtin' }) // zh-CN 自己的内置目录就是源文
+    catalogs.removePack('demo')
+    await catalogs.activate('en') // en 里没有的 id 落到源文
+    expect(await catalogs.lookup('study.rsi.title')).toMatchObject({ translation: 'RSI', origin: 'source' })
+  })
+
+  it('lookup 传源文：先用 messageId 换成 id 再查；x-ids 开着时查的仍是真语言的译文', async () => {
+    const { catalogs, hello } = await inspectSetup()
+    await catalogs.activate('en')
+    await catalogs.activate(INSPECT_LOCALE)
+    expect(await catalogs.lookup('你好')).toEqual({
+      id: hello,
+      source: '你好',
+      translation: 'Hello',
+      origin: 'builtin',
+    })
+    expect(await catalogs.lookup('没有这句')).toBeNull()
   })
 })
