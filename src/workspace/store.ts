@@ -562,7 +562,18 @@ export function createConsoleController(
    */
   const freshPrefs = (): Prefs => {
     try {
-      if (storage.getItem(PREFS_STORAGE_KEY) !== null) return loadPrefs(storage)
+      if (storage.getItem(PREFS_STORAGE_KEY) !== null) {
+        const loaded = loadPrefs(storage)
+        // 读档会按 autoConnect 重算 on；本次会话里用户点出来的连上/断开以内存为准，不能被重算盖掉
+        const live = store.state.prefs.connections
+        return {
+          ...loaded,
+          connections: loaded.connections.map((c) => {
+            const mine = live.find((x) => x.id === c.id)
+            return mine ? { ...c, on: mine.on, manual: mine.manual } : c
+          }),
+        }
+      }
     } catch {
       /* 存储不可用 */
     }

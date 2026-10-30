@@ -759,6 +759,27 @@ describe('控制台状态', () => {
     expect(openSourceIds(controller.store.state.prefs.connections)).toEqual([])
   })
 
+  it('已保存的自动连接行：之后改别的偏好，不会把它重新算成已连接', () => {
+    const { controller } = setup()
+    controller.connectionAction({
+      type: 'add',
+      connection: {
+        id: 'cabc',
+        name: 'OKX 模拟盘',
+        provider: 'okx',
+        env: 'demo',
+        autoConnect: true,
+        fields: {},
+        on: false,
+        manual: false,
+      },
+    })
+    const before = controller.store.state.prefs.connections.find((c) => c.id === 'cabc')
+    expect(before?.on).toBe(false)
+    controller.setOneTap(true)
+    expect(controller.store.state.prefs.connections.find((c) => c.id === 'cabc')?.on).toBe(false)
+  })
+
   // #325：内置的币安公开行情默认开着；用户关掉以后存下来，刷新不会再自己打开。
   it('币安公开行情：第一次打开默认连着；关掉以后刷新还是关的，重新打开也记得', () => {
     const { storage, controller } = setup()
