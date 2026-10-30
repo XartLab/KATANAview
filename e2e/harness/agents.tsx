@@ -14,6 +14,7 @@ import { PendingQueue } from '../../src/shell/PendingQueue'
 import { ShellDialogs } from '../../src/shell/ShellDialogs'
 import { followAppearance } from '../../src/workspace/follow-appearance'
 import { followLanguage } from '../../src/workspace/follow-language'
+import { followAccountChannel } from '../../src/workspace/account-channel'
 import { createConsoleController } from '../../src/workspace/store'
 import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/jetbrains-mono/500.css'
@@ -43,7 +44,11 @@ followAppearance(controller)
 // 界面语言跟应用一样经 followLanguage 切（#382）；浏览器语言由 Playwright 固定成 zh-CN。
 await followLanguage(controller).ready
 Object.assign(window, { agentsHarness: { controller, serviceSources } })
-if (new URLSearchParams(location.search).has('service')) startServiceFeeds(localService)
+if (new URLSearchParams(location.search).has('service')) {
+  startServiceFeeds(localService)
+  // 跟应用一样：连接列表的「连接」「断开」真的告诉本机服务（#1484）。
+  followAccountChannel(controller)
+}
 
 const connections = new URLSearchParams(location.search).has('connections')
 const connectionsPage = (new URLSearchParams(location.search).get('page') ?? undefined) as ConnectionsPage | undefined

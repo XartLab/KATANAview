@@ -30,7 +30,7 @@ afterEach(async () => {
 })
 
 async function start(options: { connections?: boolean } = {}) {
-  rig = await createAccountRig({ credentials: null })
+  rig = await createAccountRig({ credentials: null, autoConnect: false })
   rig.manager.start()
   service = createService({
     token: TOKEN,
@@ -48,8 +48,10 @@ async function start(options: { connections?: boolean } = {}) {
       body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
     })
   const put = (id: string, body: unknown = DEMO) => call('PUT', `/connections/${id}`, body)
+  const connect = (id: string) => call('POST', `/connections/${id}/connect`)
+  const disconnect = (id: string) => call('POST', `/connections/${id}/disconnect`)
   const json = (reply: { body: string }) => JSON.parse(reply.body) as Record<string, any>
-  return { port, call, put, json, rig }
+  return { port, call, put, connect, disconnect, json, rig }
 }
 
 const noSecret = (text: string) => {
@@ -121,13 +123,16 @@ describe('GET /connections：列表', () => {
 
 describe('PUT /connections/<id>：存', () => {
   it('填对：200，存进 conn-<id> 并连上；回答与状态里都没有密钥', async () => {
-    const { call, put, json, rig } = await start()
+    const { call, put, connect, json, rig } = await start()
     const reply = await put('demo-main')
     expect(reply.status).toBe(200)
+    // 存好不等于连接（#1484）：通道没开，没登录过私有 WebSocket。
     expect(json(reply)).toMatchObject({
-      connection: { id: 'demo-main', provider: 'okx', env: 'demo', stored: 'ok', active: true },
+      connection: { id: 'demo-main', provider: 'okx', env: 'demo', stored: 'ok', active: false, connected: false },
       warnings: [],
     })
+    expect(rig.fake.account.counts.loginOk).toBe(0)
+    expect((await connect('demo-main')).status).toBe(200)
     await until(() => rig.manager.status().link === 'live', '连上')
     const status = await call('GET', '/connections/demo-main')
     expect(json(status)).toMatchObject({ link: 'live', active: true, config: { positionMode: 'net_mode' } })
@@ -136,21 +141,31 @@ describe('PUT /connections/<id>：存', () => {
     expect(rig.vault.names()).toEqual(['conn-demo-main'])
   })
 
-  it('每个连接一个保险箱：存两个互不覆盖，账户通道接 id 排最前的模拟盘连接，另一个说明没接', async () => {
-    const { call, put, json, rig } = await start()
+  it('每个连接一个保险箱：存两个互不覆盖；先连上的接账户通道（不看 id），另一个说明被谁占着', async () => {
+    const { call, put, connect, json, rig } = await start()
     expect((await put('demo-b')).status).toBe(200)
     expect((await put('demo-a')).status).toBe(200)
     expect(rig.vault.names().sort()).toEqual(['conn-demo-a', 'conn-demo-b'])
     const list = json(await call('GET', '/connections'))
     expect(list.connections.map((item: { id: string }) => item.id)).toEqual(['demo-a', 'demo-b'])
-    expect(list.connections[0]).toMatchObject({ id: 'demo-a', active: true })
-    expect(list.connections[1]).toMatchObject({ id: 'demo-b', active: false, link: 'idle' })
-    expect(rig.manager.status().connection).toBe('demo-a')
-    // 删掉接着的那个：账户通道换到另一个，另一个的密钥还在
-    expect((await call('DELETE', '/connections/demo-a')).status).toBe(200)
-    await until(() => rig.manager.status().connection === 'demo-b', '换到 demo-b')
-    expect(rig.vault.names()).toEqual(['conn-demo-b'])
-    await until(() => rig.manager.status().link === 'live', 'demo-b 连上')
+    // 先连 demo-b：id 排后也拿到通道；后连的 demo-a 排队，写明被 demo-b 占着。
+    await connect('demo-b')
+    await connect('demo-a')
+    const after = json(await call('GET', '/connections'))
+    expect(after.connections[1]).toMatchObject({ id: 'demo-b', active: true, connected: true })
+    expect(after.connections[0]).toMatchObject({
+      id: 'demo-a',
+      active: false,
+      connected: true,
+      heldBy: 'demo-b',
+      link: 'idle',
+    })
+    expect(rig.manager.status().connection).toBe('demo-b')
+    // 删掉接着的那个：账户通道换到排队的 demo-a，demo-a 的密钥还在
+    expect((await call('DELETE', '/connections/demo-b')).status).toBe(200)
+    await until(() => rig.manager.status().connection === 'demo-a', '换到 demo-a')
+    expect(rig.vault.names()).toEqual(['conn-demo-a'])
+    await until(() => rig.manager.status().link === 'live', 'demo-a 连上')
   })
 
   it('实盘连接：存下来（环境对得上才存得下），账户通道不接它，说明实盘暂未开放', async () => {
@@ -190,8 +205,9 @@ describe('PUT /connections/<id>：存', () => {
   })
 
   it('保存失败不动已经存好的：用错的密钥覆盖一个存好的连接，旧密钥还在、账户照连', async () => {
-    const { put, rig } = await start()
+    const { put, connect, rig } = await start()
     await put('demo-main')
+    await connect('demo-main')
     await until(() => rig.manager.status().link === 'live', '连上')
     const reply = await put('demo-main', { ...DEMO, apiSecret: 'WRONGSECRET0123456789ABCDEF012345' })
     expect(reply.status).toBe(422)
@@ -374,8 +390,9 @@ describe('POST /connections/validate：只验不存', () => {
 
 describe('DELETE /connections/<id>：删', () => {
   it('删掉密钥并断开，状态回到 not_configured；没存过的也 200', async () => {
-    const { call, put, json, rig } = await start()
+    const { call, put, connect, json, rig } = await start()
     await put(RIG_CONNECTION)
+    await connect(RIG_CONNECTION)
     await until(() => rig.manager.status().link === 'live', '连上')
     const reply = await call('DELETE', `/connections/${RIG_CONNECTION}`)
     expect(reply.status).toBe(200)
@@ -389,5 +406,77 @@ describe('DELETE /connections/<id>：删', () => {
     const { call } = await start()
     expect((await call('POST', '/connections/demo-main', {})).status).toBe(405)
     expect((await call('DELETE', '/connections')).status).toBe(405)
+  })
+})
+
+describe('POST /connections/<id>/connect、disconnect：连上与断开账户通道（#1484）', () => {
+  it('断开：账户通道关掉，不再用这个连接的密钥发请求（掉线也不重连）；保险箱里的密钥原样留着；再连又能收到', async () => {
+    const { call, put, connect, disconnect, json, rig } = await start()
+    await put('demo-main')
+    await connect('demo-main')
+    await until(() => rig.manager.status().link === 'live', '连上')
+    // 对照：连着的时候掉线，会自己重连、重新登录。
+    const logins = rig.fake.account.counts.loginOk
+    rig.fake.dropSockets()
+    await until(() => rig.fake.account.counts.loginOk > logins, '连着时掉线会重连')
+    await until(() => rig.manager.status().link === 'live', '重连后对账完')
+
+    const reply = await disconnect('demo-main')
+    expect(reply.status).toBe(200)
+    expect(json(reply)).toMatchObject({ id: 'demo-main', active: false, connected: false, link: 'idle' })
+    expect(rig.manager.status()).toMatchObject({ connection: null, link: 'not_configured' })
+    const before = { logins: rig.fake.account.counts.loginOk, requests: rig.fake.requests.length }
+    rig.fake.dropSockets()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(rig.fake.account.counts.loginOk).toBe(before.logins)
+    expect(rig.fake.requests.length).toBe(before.requests)
+    // 密钥还在保险箱里，列表里这一行还是存好的。
+    expect(rig.vault.names()).toEqual(['conn-demo-main'])
+    expect(json(await call('GET', '/connections/demo-main'))).toMatchObject({ stored: 'ok', connected: false })
+
+    // 再连：又登录、又读，拿到数据。
+    expect((await connect('demo-main')).status).toBe(200)
+    await until(() => rig.manager.status().link === 'live', '再连上')
+    expect(rig.fake.account.counts.loginOk).toBeGreaterThan(before.logins)
+  })
+
+  it('先连先得，断开才轮到下一个：两个连接，先连上的拿通道，另一个写被谁占着；它断开后通道换给另一个', async () => {
+    const { call, put, connect, disconnect, json, rig } = await start()
+    await put('demo-a')
+    await put('demo-b')
+    await connect('demo-b')
+    await connect('demo-a')
+    await until(() => rig.manager.status().link === 'live', '连上')
+    expect(rig.manager.status().connection).toBe('demo-b')
+    const rows = json(await call('GET', '/connections')).connections as { id: string; heldBy?: string }[]
+    expect(rows.find((row) => row.id === 'demo-a')).toMatchObject({ active: false, connected: true, heldBy: 'demo-b' })
+    // 重复点连接不改顺序。
+    await connect('demo-b')
+    expect(rig.manager.status().connection).toBe('demo-b')
+    await disconnect('demo-b')
+    await until(() => rig.manager.status().connection === 'demo-a', '轮到 demo-a')
+    await until(() => rig.manager.status().link === 'live', 'demo-a 连上')
+    expect(rig.vault.names().sort()).toEqual(['conn-demo-a', 'conn-demo-b'])
+  })
+
+  it('实盘连接不能连（409）；没存过的 404；断开没连过的也 200；agent 角色 403', async () => {
+    const { port, call, put, connect, disconnect } = await start()
+    rig!.fake.account.environment = 'live'
+    expect((await put('live-main', { ...DEMO, env: 'live' })).status).toBe(200)
+    expect((await connect('live-main')).status).toBe(409)
+    expect((await connect('never-saved')).status).toBe(404)
+    expect((await disconnect('live-main')).status).toBe(200)
+    expect((await call('GET', '/connections/demo-main/connect')).status).toBe(405)
+    const headers = goodHeaders(port, ORIGIN, TOKEN)
+    expect(
+      (
+        await send({
+          port,
+          path: '/connections/live-main/connect',
+          method: 'POST',
+          headers: { ...headers, authorization: 'Bearer nope' },
+        })
+      ).status,
+    ).toBe(401)
   })
 })

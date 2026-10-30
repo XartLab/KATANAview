@@ -711,10 +711,6 @@
     grid-column: 2;
     color: var(--ink-200);
   }
-  .kc-okx-keys {
-    grid-template-columns: minmax(0, 1fr);
-    margin-inline: 0;
-  }
 }
 
 /* 按配置接的数据源（#450）：一节标题 + 一行一个连接；编辑器是配置原文的大文本框、试取参数、结果表。 */

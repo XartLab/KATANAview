@@ -132,6 +132,7 @@ export function ConnectionList({ controller }: { controller: ConsoleController }
               failure,
               verifying: testing === connection.id,
               server: row,
+              holderName: row?.heldBy ? connections.find((item) => item.id === row.heldBy)?.name : undefined,
               accountLive: account.live,
             })
             const warnings = [...new Set([...(row?.warnings ?? []), ...(saved[connection.id] ?? [])])]

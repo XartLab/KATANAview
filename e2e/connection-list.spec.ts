@@ -218,6 +218,9 @@ test('添加 → 保存失败看到错误 → 改对 → 列表多一行、默�
   await expect(row.getByRole('checkbox', { name: '自动连接' })).toBeChecked()
   await expect(row.getByRole('button', { name: '连接 OKX 模拟盘' })).toBeEnabled()
   expect(await window_connections(page)).toMatchObject([{ provider: 'okx', env: 'demo', on: false, autoConnect: true }])
+  // 存好不等于连接：服务那边没有登录过私有 WebSocket，行里说的「未连接」是真的。
+  expect(fake!.account.counts.loginOk).toBe(0)
+  expect(await serviceConnections(page, handoff)).toMatchObject([{ stored: 'ok', connected: false, active: false }])
   // 交出去了就不在界面里留着：再打开添加表单，输入框是空的。
   await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
   for (const label of ['API Key', 'Secret', 'Passphrase'])
@@ -244,12 +247,26 @@ test('添加 → 保存失败看到错误 → 改对 → 列表多一行、默�
   await expect(row.getByRole('status').filter({ hasText: '测试通过' })).toBeVisible()
   expect(fake!.requests.some((request) => request.path.includes('instruments'))).toBe(true)
 
-  // 断开：三盏灯回灰，写「已断开（手动）」，行还在，密钥还在服务里。
+  // 断开：三盏灯回灰，写「已断开（手动）」，行还在，密钥还在服务里；服务真的停了账户通道，
+  // 不再向 OKX 发任何请求（假 OKX 的请求数不涨，掉线了也不重新登录）。
   await row.getByRole('button', { name: '断开 OKX 模拟盘' }).click()
   for (const name of ['行情', '账户', '能否下单']) await expect(lamp(row, name, '已断开（手动）')).toBeVisible()
   expect(await settled(lamp(row, '行情', '已断开（手动）'))).toBe(off)
-  expect(await serviceConnections(page, handoff)).toHaveLength(1)
+  await expect
+    .poll(async () => (await serviceConnections(page, handoff)) as unknown[])
+    .toMatchObject([{ stored: 'ok', connected: false, active: false }])
+  const quiet = { logins: fake!.account.counts.loginOk, requests: fake!.requests.length }
+  fake!.dropSockets()
+  await page.waitForTimeout(600)
+  expect(fake!.account.counts.loginOk).toBe(quiet.logins)
+  expect(fake!.requests.length).toBe(quiet.requests)
   await expect(row.getByRole('button', { name: '连接 OKX 模拟盘' })).toBeVisible()
+
+  // 再连上：服务又登录、又读，三盏灯回来（密钥没重填）。
+  await connect(page, row)
+  expect(fake!.account.counts.loginOk).toBeGreaterThan(quiet.logins)
+  await row.getByRole('button', { name: '断开 OKX 模拟盘' }).click()
+  await expect(lamp(row, '账户', '已断开（手动）')).toBeVisible()
 
   // 删除：先问一句；确认以后行没了，服务里的密钥也没了。
   await row.getByRole('button', { name: '删除 OKX 模拟盘' }).click()
@@ -405,7 +422,9 @@ test('实盘要密钥的行灰着：写开放条件，不能连、不能测、�
   expect(await dialog(page).innerText()).not.toMatch(/买入|卖出/)
 })
 
-test('同一个模拟盘加了两个连接：账户通道只接一个，另一个写原因，不借用对方的绿灯', async ({ page }) => {
+test('同一个模拟盘加了两个连接：先连上的拿账户通道（不看 id），另一个写被谁占着；它断开后才轮到另一个', async ({
+  page,
+}) => {
   const { handoff } = await startAll()
   await open(page, handoff)
   const first = await addOkx(page)
@@ -417,17 +436,32 @@ test('同一个模拟盘加了两个连接：账户通道只接一个，另一�
   const second = rowOf(page, 'OKX 备用')
   await expect(second).toBeVisible()
   expect(await serviceConnections(page, handoff)).toHaveLength(2)
-  // 连接 id 是随机的：账户通道接在 id 排最前的那个上，先点谁不决定谁拿到，所以两个都点，再按 id 排序断言。
-  await first.getByRole('button', { name: '连接 OKX 模拟盘' }).click()
-  await second.getByRole('button', { name: '连接 OKX 备用' }).click()
+  const connectBtn = (row: Locator, name: string) => row.getByRole('button', { name: `连接 ${name}` })
+  const disconnectBtn = (row: Locator, name: string) => row.getByRole('button', { name: `断开 ${name}` })
+  const account = (row: Locator, text: string) => row.getByRole('img', { name: `账户：${text}` })
+
+  // 连接 id 是随机的，两种先后各来一次：不管 id 谁排前，先点「连接」的拿账户通道。
+  // 先连备用：备用拿到，模拟盘写「被 OKX 备用占着」，不借用对方的绿灯。
+  await connectBtn(second, 'OKX 备用').click()
+  await expect(account(second, '已连接')).toBeVisible({ timeout: 20_000 })
+  await connectBtn(first, 'OKX 模拟盘').click()
   await expect(lamp(first, '行情', '已连接')).toBeVisible({ timeout: 20_000 })
-  await expect(lamp(second, '行情', '已连接')).toBeVisible({ timeout: 20_000 })
-  const ids = (await window_connections(page)) as { id: string; name: string }[]
-  const winner = [...ids].sort((a, b) => (a.id < b.id ? -1 : 1))[0]!.name
-  const [won, lost] = winner === 'OKX 模拟盘' ? [first, second] : [second, first]
-  await expect(won.getByRole('img', { name: '账户：已连接' })).toBeVisible({ timeout: 20_000 })
-  await expect(lost.getByRole('img', { name: '账户：不可用' })).toBeVisible()
-  await expect(won.getByRole('img', { name: '账户：不可用' })).toHaveCount(0)
+  await expect(account(first, '不可用')).toBeVisible()
+  await expect(first).toContainText('「OKX 备用」占着')
+  await expect(account(second, '已连接')).toBeVisible()
+  // 备用断开：通道轮到模拟盘。
+  await disconnectBtn(second, 'OKX 备用').click()
+  await expect(account(first, '已连接')).toBeVisible({ timeout: 20_000 })
+  await expect(first).not.toContainText('占着')
+  // 反过来：模拟盘占着，再连备用——备用排在后面，写「被 OKX 模拟盘占着」。
+  await connectBtn(second, 'OKX 备用').click()
+  await expect(account(second, '不可用')).toBeVisible({ timeout: 20_000 })
+  await expect(second).toContainText('「OKX 模拟盘」占着')
+  await expect(account(first, '已连接')).toBeVisible()
+  // 两个都断开，再换个次序：先模拟盘断开、备用留着，通道轮到备用。
+  await disconnectBtn(first, 'OKX 模拟盘').click()
+  await expect(account(second, '已连接')).toBeVisible({ timeout: 20_000 })
+  expect(await serviceConnections(page, handoff)).toHaveLength(2)
 })
 
 test('网页版（没有本机服务）：写明存不了 API Key，保存按钮灰着；没有 Key 的行照常列出', async ({ page }) => {

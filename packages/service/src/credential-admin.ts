@@ -9,6 +9,8 @@
 //   PUT    /connections/<id>       存：请求体 {provider, env, apiKey, apiSecret, passphrase}，**密钥只经这一次写入**。服务先向提供方发一次只读请求验，
 //                                  没过什么也不存：422 带 {error: 类, message}；保险箱用不了 409；格式不对 400。过了回 {connection, warnings}。
 //   DELETE /connections/<id>       删密钥；没存过也 200。回全部连接。
+//   POST   /connections/<id>/connect     连上（#1484）：账户通道空着就接它，不然排在已经连上的后面。不动保险箱。回这一行的现状；没存过 404，实盘 409。
+//   POST   /connections/<id>/disconnect  断开：账户通道不再用它的密钥发请求，保险箱里的密钥原样留着；通道让给下一个连上的。回这一行的现状。
 //   POST   /connections/validate   只验不存：请求体同 PUT。回 200 {ok: true, permissions, warnings} 或 {ok: false, error: 类, message}；格式不对 400。
 // 错误类（error）：invalid 格式不对、rejected 被拒（无效的 key、口令错、签名错……）、permission 权限不够、clock_skew 本机时间对不上、
 // ip_not_allowed IP 不在白名单、env_mismatch 密钥与所选环境不符、vault_unavailable 保险箱用不了、network 连不上提供方、other 其余；
@@ -36,6 +38,9 @@ export type ConnectionAdmin = {
   /** body 是解析过的 JSON（形状没校验）。 */
   put(id: string, body: unknown): Promise<AdminReply>
   delete(id: string): Promise<AdminReply>
+  /** 连上 / 断开账户通道（不动密钥）。 */
+  connect(id: string): AdminReply
+  disconnect(id: string): AdminReply
   validate(body: unknown): Promise<AdminReply>
 }
 
@@ -126,8 +131,16 @@ export async function routeConnections(
     return method === 'GET'
       ? { status: 200, body: admin.list() }
       : { status: 405, body: { error: 'method_not_allowed' } }
-  const id = pathname.slice(CONNECTIONS_PATH.length + 1)
+  const tail = pathname.slice(CONNECTIONS_PATH.length + 1)
+  const action = /^([^/]+)\/(connect|disconnect)$/.exec(tail)
+  const id = action ? action[1]! : tail
   try {
+    if (action && ID.test(id) && id !== 'validate')
+      return method === 'POST'
+        ? action[2] === 'connect'
+          ? admin.connect(id)
+          : admin.disconnect(id)
+        : { status: 405, body: { error: 'method_not_allowed' } }
     if (id === 'validate')
       return method === 'POST'
         ? await admin.validate(await readJson(request))

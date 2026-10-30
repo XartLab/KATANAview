@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Disconnect now really disconnects the account.** Pressing Disconnect on an exchange connection stops the local service from using that key: it makes no more requests to the exchange, while the saved key stays in the vault so Connect brings it back without retyping. Saving a key no longer connects it by itself. The account channel serves one connection at a time, and the first one you connect keeps it; a second connection shows which connection is holding the channel and gets it when that one disconnects."
+time: 2026-10-31T10:00:00Z
