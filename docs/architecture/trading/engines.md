@@ -13,7 +13,7 @@
   1. 它的回测报告（成交 / 持仓 / 账户三张表）导进运行中心（#409）；
   2. 它跑实盘时**用专用账户、自己当那个账户的网关**（一个账户一个网关）；
   3. KATANA **经桥只读**它的订单、成交、持仓与运行状态，并能**发停止**。
-- 状态：桥 v1 已做（2026-10-22，#409）：k-atana 的引擎节点开桥，本机服务去连，运行中心显示、能停；见下面「桥 v1」。
+- 状态：桥 v1 已做（2026-10-22，#409），v2 加实例与实例指令（2026-10-31，#1475）：k-atana 的引擎节点开桥，本机服务去连，运行中心显示、能停；见下面「桥 v1」「桥 v2」。
 
 背景（#411 技术验证评论，读取日期 2026-10-20）：Nautilus 许可证 LGPL-3.0（PyPI 元数据）；Rust 内核加 Python；17 个官方适配器，其中有 OKX，**没有 A 股、QMT、通达信**。
 那次验证没有交易所密钥，没有对 OKX 发过任何请求，实盘行为都是读源码与文档得出的。
@@ -31,7 +31,7 @@
 |---|---|---|
 | 读 | 订单、成交、持仓、账户余额、运行状态 | v1 已做 |
 | 停止 | 发给 Nautilus 节点的停止指令 | v1 已做 |
-| 其他写 | 暂停、只停开仓、恢复、改参数、改额度（ADR 0042，推翻原「没有」）；面板仍不替策略下单 | 已定，待做 |
+| 实例指令 | 暂停、只停开仓、恢复、停止、改参数（ADR 0042，推翻原「没有」；v2，#1475）；面板仍不替策略下单 | 线协议、服务转发、假引擎已做；界面、额度（setBudget）待做 |
 
 #411 评论里读到的、对设计桥有用的事实（来源是官方文档与 develop 源码，未实测；读取日期 2026-10-20）：
 
@@ -41,7 +41,7 @@
 - 停节点：`LiveNodeHandle.stop()` 线程安全、优雅关停；关停时有「提交恢复」边界，未确认的提交会让关停返回错误并列出订单 ID。
 - 延迟没测，官方没给数字：待核对。
 
-### 桥 v1（2026-10-22，#409）
+### 桥 v1（2026-10-22，#409；协议版本已被 v2 取代，下面按当时的样子留着）
 
 引擎一侧是 k-atana 的 `backend/app/execution/engine_node/`（它那边的 ADR：`docs/adr/2026-10-22-engine-node-and-bridge.md`），跑一个 Nautilus V2 节点，策略照开盘计划下单，止损挂在场所上、只往有利方向挪。
 
@@ -57,6 +57,32 @@
 - **停了以后：** 引擎只撤没成交的入场单，止损、止盈留在交易所，持仓不平；节点状态变 `stopped`，面板照最后一帧显示。
 
 还没做：台账里把引擎账户当只读来源（待定清单 2）、图上画止损线、Nautilus 回测报告导入。
+
+### 桥 v2（2026-10-31，#1475，ADR 0042 第 2、3 条）
+
+协议版本从 1 升到 2，**不留 v1 的兼容**：帧里 `v` 不是 2 的整帧不收，服务保留上一帧并在消息里写第一条原因。引擎一侧的实现开在 k-atana（另一张票）。v1 的其余部分照旧（引擎开桥、服务去连、每 0.5 秒一帧、整台 `stop` 语义不变）。
+
+- **快照多 `instances`（必带）：** 每个实例 `{ id, catalog_id, catalog_version, account, symbols, params, state }`。
+  `state` 是 `running`、`paused`、`entries_stopped`、`risk_paused`、`stopped`、`error` 之一（下划线写法；ADR 里的连字符是文字写法）。额度不在帧里：由服务存、服务校验（第 2 张票）。
+- **策略库条目多 `params_schema`（必带）：** JSON Schema 的一个子集，校验函数在 `packages/market/src/wire/engine-params.ts`（界面和服务共用，不加 ajv）。
+  顶层必须 `type: object` 且带 `properties`（另可有 `title`、`description`）；每个属性 `type` 取 `number`、`integer`、`string`、`boolean`，可以写 `enum`、`minimum`、`maximum`（只给数）、`default`、`title`、`description`。
+  别的写法（`required`、`pattern`、`$ref` ……）整份拒收，错误写明键；条目的 schema 不合，整帧不收。参数校验：不认识的键、错类型、越界、不在 `enum` 里都拒收；没写的键不动。
+- **新指令（服务到引擎）：** `{"type":"instance.pause","id":"…","reason":"…"}`，`instance.stop_entries`、`instance.resume`、`instance.stop` 同形（`reason` 可不带，服务去掉首尾空白，空的不带键）；
+  `{"type":"instance.set_params","id":"…","params":{…}}`。引擎的回执 `{"v":2,"type":"ack","cmd":"instance.pause","id":"…","ok":true|false,"message":"…"}`：
+  `cmd` 是指令的 `type`、`id` 原样带回（服务按两者对回执，等 5 秒；整台 `stop` 的回执没有 `id`），失败写 `message`。
+- **线协议 op（只给 `ui`，参数 `.strict()`）：** `engine.instance.pause`、`engine.instance.stopEntries`、`engine.instance.resume`、`engine.instance.stop`（`{id, reason?}`），`engine.instance.setParams`（`{id, params}`）。
+  `setParams` 转发前服务做两道检查，拿最后一帧：实例要在 `paused`；`params` 要符合该实例那份策略库条目（`catalog_id` + `catalog_version`）的 `params_schema`。
+  不过就不转发、直接回 `{ ok: false, error: 'not_paused' | 'invalid_params', message }`（找不到实例或还没有帧也算 `not_paused`）。引擎的失败回执仍是 `{ ok: false, message }`。
+- **假引擎（`packages/service/src/dev/fake-engine.ts`）：** 默认两个实例（`trend-btc` 运行、`trend-eth` 暂停），按下面的迁移表改状态并记干预日志，非法迁移回失败；`set_params` 只在 `paused` 下改并按 schema 校验。
+
+| 指令 | 能从哪些状态 | 之后 |
+|---|---|---|
+| `pause` | `running`、`entries_stopped` | `paused` |
+| `stop_entries` | `running` | `entries_stopped` |
+| `resume` | `paused`、`entries_stopped`、`risk_paused` | `running` |
+| `stop` | `running`、`paused`、`entries_stopped`、`risk_paused`、`error` | `stopped` |
+
+`risk_paused` 只由服务（回撤线，第 2 张票）切进去，指令切不进。表是假引擎的实现，真引擎的细节以 k-atana 那边为准（待核对）。
 
 ### 全局交易锁管不到 Nautilus 的单
 
