@@ -646,9 +646,21 @@ msgstr "9 行"
 msgid "A 股"
 msgstr "A 股"
 
+#: src/connections/dataset-names.ts
+msgid "A 股主要指数"
+msgstr "A 股主要指数"
+
+#: src/connections/dataset-names.ts
+msgid "A 股复权因子"
+msgstr "A 股复权因子"
+
 #: src/connections/agent-trust.ts
 msgid "A 股快照"
 msgstr "A 股快照"
+
+#: src/connections/dataset-names.ts
+msgid "A 股行情快照"
+msgstr "A 股行情快照"
 
 #: src/ui/AgentMark.tsx
 msgid "Agent · 未核对"
@@ -2839,7 +2851,12 @@ msgstr "市价"
 msgid "市场"
 msgstr "市场"
 
+#: src/connections/dataset-names.ts
+msgid "市场宽度"
+msgstr "市场宽度"
+
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "市场情绪"
 msgstr "市场情绪"
 
@@ -3803,6 +3820,10 @@ msgstr "昨收价"
 msgid "昨日涨停"
 msgstr "昨日涨停"
 
+#: src/connections/dataset-names.ts
+msgid "昨日涨停今日表现"
+msgstr "昨日涨停今日表现"
+
 #: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
@@ -3966,6 +3987,7 @@ msgid "极微"
 msgstr "极微"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "板块"
 msgstr "板块"
 
@@ -4534,6 +4556,7 @@ msgid "浮动盈亏"
 msgstr "浮动盈亏"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "涨停原因"
 msgstr "涨停原因"
 
@@ -4542,6 +4565,7 @@ msgid "涨停榜"
 msgstr "涨停榜"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "涨停池"
 msgstr "涨停池"
 
@@ -4635,6 +4659,7 @@ msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双�
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "炸板池"
 msgstr "炸板池"
 
@@ -4744,6 +4769,10 @@ msgstr "皮尔逊 R"
 #: src/panels/journal/trips-columns.tsx
 msgid "盈亏减同币种手续费（{0}）"
 msgstr "盈亏减同币种手续费（{0}）"
+
+#: src/connections/dataset-names.ts
+msgid "盘中异动"
+msgstr "盘中异动"
 
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
@@ -5566,6 +5595,7 @@ msgid "趋势线"
 msgstr "趋势线"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "跌停池"
 msgstr "跌停池"
 
@@ -5976,6 +6006,10 @@ msgstr "连接…"
 msgid "连板"
 msgstr "连板"
 
+#: src/connections/dataset-names.ts
+msgid "连板天梯"
+msgstr "连板天梯"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板数"
 msgstr "连板数"
@@ -6245,9 +6279,11 @@ msgid "默认"
 msgstr "默认"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "龙虎榜"
 msgstr "龙虎榜"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "龙虎榜席位"
 msgstr "龙虎榜席位"

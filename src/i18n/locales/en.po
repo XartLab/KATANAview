@@ -646,9 +646,21 @@ msgstr "9 rows"
 msgid "A 股"
 msgstr "China A-shares"
 
+#: src/connections/dataset-names.ts
+msgid "A 股主要指数"
+msgstr "A-share major indices"
+
+#: src/connections/dataset-names.ts
+msgid "A 股复权因子"
+msgstr "A-share adjustment factors"
+
 #: src/connections/agent-trust.ts
 msgid "A 股快照"
 msgstr "A-share snapshot"
+
+#: src/connections/dataset-names.ts
+msgid "A 股行情快照"
+msgstr "A-share market snapshot"
 
 #: src/ui/AgentMark.tsx
 msgid "Agent · 未核对"
@@ -2839,7 +2851,12 @@ msgstr "Market"
 msgid "市场"
 msgstr "Market"
 
+#: src/connections/dataset-names.ts
+msgid "市场宽度"
+msgstr "Market breadth"
+
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "市场情绪"
 msgstr "Market sentiment"
 
@@ -3803,6 +3820,10 @@ msgstr "previous close"
 msgid "昨日涨停"
 msgstr "Previous limit-ups"
 
+#: src/connections/dataset-names.ts
+msgid "昨日涨停今日表现"
+msgstr "Previous limit-ups today"
+
 #: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
@@ -3966,6 +3987,7 @@ msgid "极微"
 msgstr "Nano"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "板块"
 msgstr "Sector boards"
 
@@ -4534,6 +4556,7 @@ msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "涨停原因"
 msgstr "Limit-up reasons"
 
@@ -4542,6 +4565,7 @@ msgid "涨停榜"
 msgstr "Limit-up"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "涨停池"
 msgstr "Limit-up pool"
 
@@ -4635,6 +4659,7 @@ msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双�
 msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "炸板池"
 msgstr "Broken limit-up pool"
 
@@ -4744,6 +4769,10 @@ msgstr "Pearson's R"
 #: src/panels/journal/trips-columns.tsx
 msgid "盈亏减同币种手续费（{0}）"
 msgstr "P&L minus fees in the same currency ({0})"
+
+#: src/connections/dataset-names.ts
+msgid "盘中异动"
+msgstr "Market changes"
 
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
@@ -5566,6 +5595,7 @@ msgid "趋势线"
 msgstr "Trend line"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "跌停池"
 msgstr "Limit-down pool"
 
@@ -5976,6 +6006,10 @@ msgstr "Connections…"
 msgid "连板"
 msgstr "Streak"
 
+#: src/connections/dataset-names.ts
+msgid "连板天梯"
+msgstr "Limit-up ladder"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板数"
 msgstr "limit-up streak"
@@ -6245,9 +6279,11 @@ msgid "默认"
 msgstr "Default"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "龙虎榜"
 msgstr "Dragon-tiger board"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "龙虎榜席位"
 msgstr "Dragon-tiger seats"

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { datasetName } from '../../connections/dataset-names'
+import { i18n } from '../../i18n/i18n'
 import { useSelector } from '@tanstack/react-store'
 import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { AnalysisEnv } from '../../analysis/functions'
@@ -129,7 +131,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       chosen.slice('service:'.length)
     return (
       <PanelState
-        title={`选定的来源取不到「${known?.spec.name ?? missing}」`}
+        title={`选定的来源取不到「${datasetName(i18n, missing, known?.spec.name)}」`}
         actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
       >
         <p>{`数据集 ${missing} 选定由「${name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。`}</p>
@@ -140,7 +142,9 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     const known = knownDataset(missing)
     return (
       <PanelState
-        title={known ? `没有连接提供「${known.spec.name}」` : `没有连接提供数据集 ${missing}`}
+        title={
+          known ? `没有连接提供「${datasetName(i18n, missing, known.spec.name)}」` : `没有连接提供数据集 ${missing}`
+        }
         actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
       >
         <p>
