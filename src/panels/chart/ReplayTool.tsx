@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { Rewind } from 'lucide-react'
 import { useServiceSources } from '../../connections/data-sources'
@@ -14,7 +15,7 @@ import { enterReplay, exitReplay, replayProblem } from './replay-session'
 /** 回放按钮现在的状态：按下了没有、点了干什么、不能点的原因。工具条和 ⋮ 菜单共用。 */
 export function useReplayButton(ctx: PanelContext) {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   // 服务的数据源清单到了才认得到经服务的数据源（replayProblem 按它找），要订阅。
   useServiceSources()
   const mode = useReplayMode()

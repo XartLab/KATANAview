@@ -29,6 +29,7 @@ export function createMemoryVault(): SecretVault & { names(): string[] } {
       check(name)
       stored.delete(name)
     },
+    list: () => [...stored.keys()].sort(),
     names: () => [...stored.keys()],
   }
 }

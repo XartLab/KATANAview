@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../connections/connection'
 import { createWatch, dueAlerts, findTriggers, type AlertTrigger, type Tick, type Watch } from '@katanaview/alerts'
 import { serviceSources } from '../connections/service-sources'
 import { liveSourceFor } from '../connections/sources'
@@ -44,7 +45,8 @@ export function startAlertMonitor(
 
   /** 要盯的品种跟着生效告警、连接与本机服务报的数据源走：新出现的订上，不要了的、数据源换了的退掉。 */
   const sync = () => {
-    const { alerts, connections } = controller.store.state.prefs
+    const { alerts } = controller.store.state.prefs
+    const connections = openSourceIds(controller.store.state.prefs.connections)
     const symbols = new Set(alerts.alerts.filter((alert) => alert.status === 'active').map((alert) => alert.symbol))
     for (const [symbol, watch] of watches) {
       if (!symbols.has(symbol) || liveSourceFor(symbol, connections)?.id !== watch.source) {

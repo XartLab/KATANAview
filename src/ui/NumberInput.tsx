@@ -22,6 +22,8 @@ export function NumberInput({
   label,
   invalid,
   disabled,
+  autoValue,
+  autoText,
 }: {
   value: number
   onValue: (value: number) => void
@@ -35,7 +37,11 @@ export function NumberInput({
   invalid?: boolean
   /** 灰掉：不能打字、不能拖、方向键不动它。 */
   disabled?: boolean
+  /** 哨兵值（例：-1、0 表示「自动」）：值等于它、又没在打字时，框里写 autoText，不把内部的数露给用户。 */
+  autoValue?: number
+  autoText?: string
 }) {
+  const autoShown = autoText !== undefined && value === autoValue
   const [draft, setDraft] = useState<string | null>(null)
   const [scrubbing, setScrubbing] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -136,14 +142,15 @@ export function NumberInput({
         aria-valuenow={value}
         aria-valuemin={min}
         aria-valuemax={max}
-        aria-valuetext={unit ? `${value} ${unit}` : undefined}
-        value={draft ?? String(value)}
+        aria-valuetext={autoShown ? autoText : unit ? `${value} ${unit}` : undefined}
+        value={draft ?? (autoShown ? autoText : String(value))}
         onChange={(event) => {
           setDraft(event.target.value)
           const next = typed(event.target.value, range)
           if (next !== null) commit(next)
         }}
         onKeyDown={onKeyDown}
+        onFocus={autoShown ? (event) => event.target.select() : undefined}
         onBlur={() => setDraft(null)}
       />
       {unit && <span className="k-unit">{unit}</span>}

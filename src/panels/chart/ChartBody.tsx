@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import {
@@ -1554,7 +1555,7 @@ function useCompares(
   adjust: Adjust,
 ): { feeds: CompareFeed[]; notes: ReadonlyMap<string, string> } {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const views = useMemo(() => compareViews(layers, side), [layers, side])
   const directory = useDirectory(views.length > 0 ? connections : [])
   return useMemo(() => {

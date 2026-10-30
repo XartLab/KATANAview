@@ -52,7 +52,8 @@ describe('数据集来源', () => {
   it('两个来源：自动时写现在用的是能取的那个；没连上的来源标出来', () => {
     serviceSources.set([info('ashare', 'A-share public data', true), info('mine', 'My indices', false)])
     const out = render(<DatasetSourcesPane controller={createConsoleController(memory())} connections={[]} />)
-    expect(out).toContain('A-share major indices')
+    expect(out).toContain('A 股主要指数')
+    expect(out).not.toContain('A-share major indices')
     expect(out).toContain('现在用：My indices')
   })
 

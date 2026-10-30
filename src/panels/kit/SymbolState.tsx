@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useServiceSources } from '../../connections/data-sources'
 import { firstSymbol, quickConnectSource } from '../../connections/quick-connect'
@@ -36,7 +37,7 @@ export function SymbolState({
   quickConnect?: boolean
 }) {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const sources = useServiceSources()
   const connected = useAnyConnected()
   const quick = quickConnect && resolved.state === 'idle' ? quickConnectSource(sources, connections) : null

@@ -3,6 +3,21 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { NumberInput } from './NumberInput'
 
+describe('NumberInput 的自动档（#1453）', () => {
+  it('值等于哨兵时框里写 autoText，不露出 -1；别的值照常显示数', () => {
+    const auto = renderToStaticMarkup(
+      <NumberInput value={-1} min={-1} autoValue={-1} autoText="自动" label="数量小数位" onValue={() => {}} />,
+    )
+    expect(auto).toContain('value="自动"')
+    expect(auto).toContain('aria-valuetext="自动"')
+    expect(auto).not.toContain('value="-1"')
+    const set = renderToStaticMarkup(
+      <NumberInput value={3} min={-1} autoValue={-1} autoText="自动" label="数量小数位" onValue={() => {}} />,
+    )
+    expect(set).toContain('value="3"')
+  })
+})
+
 describe('NumberInput 的结构', () => {
   it('只有一个数字框：spinbutton，带当前值、范围与「值 + 单位」，没有 −/+ 按钮和滑块', () => {
     const html = renderToStaticMarkup(

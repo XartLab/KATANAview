@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { Button } from '../../ui/Button'
@@ -28,7 +29,7 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
   const instrument = trading.instrument
   const zone = useReplayZone(instrument)
   // 品种规格从品种目录来：目录到了要重画（不然一直说不认得品种）
-  useDirectory(useSelector(host.store, (state) => state.prefs.connections))
+  useDirectory(useSelector(host.store, (state) => openSourceIds(state.prefs.connections)))
   const spec = instrument ? host.execution.specOf(instrument) : null
   const set = (key: string, value: number | boolean) => ctx.dispatch({ type: 'set', key, value })
   const num = (key: string, fallback: number) =>

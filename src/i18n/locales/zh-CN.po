@@ -275,6 +275,15 @@ msgstr "{label}的时刻"
 msgid "{n} 板"
 msgstr "{n} 板"
 
+#. placeholder {0}: envName(env)
+#: src/connections/connection.ts
+msgid "{name} {0}"
+msgstr "{name} {0}"
+
+#: src/connections/connection.ts
+msgid "{name} 公开行情"
+msgstr "{name} 公开行情"
+
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
@@ -646,9 +655,21 @@ msgstr "9 行"
 msgid "A 股"
 msgstr "A 股"
 
+#: src/connections/dataset-names.ts
+msgid "A 股主要指数"
+msgstr "A 股主要指数"
+
+#: src/connections/dataset-names.ts
+msgid "A 股复权因子"
+msgstr "A 股复权因子"
+
 #: src/connections/agent-trust.ts
 msgid "A 股快照"
 msgstr "A 股快照"
+
+#: src/connections/dataset-names.ts
+msgid "A 股行情快照"
+msgstr "A 股行情快照"
 
 #: src/ui/AgentMark.tsx
 msgid "Agent · 未核对"
@@ -945,10 +966,18 @@ msgstr "不再询问的期限"
 msgid "不刷新"
 msgstr "不刷新"
 
+#: src/connections/connection-state.ts
+msgid "不可用"
+msgstr "不可用"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "不延长"
 msgstr "不延长"
+
+#: src/i18n/compile.ts
+msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
+msgstr "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/script/definition.ts
@@ -1408,6 +1437,10 @@ msgstr "公司简介"
 msgid "公布"
 msgstr "公布"
 
+#: src/connections/connection-state.ts
+msgid "公开行情，没有账户"
+msgstr "公开行情，没有账户"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "关掉以后，面板的设置、指标与画图都没了。"
 msgstr "关掉以后，面板的设置、指标与画图都没了。"
@@ -1542,6 +1575,7 @@ msgstr "出场"
 msgid "出处：{0}"
 msgstr "出处：{0}"
 
+#: src/connections/connection-state.ts
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/workspace/PanelBoundary.tsx
@@ -2399,6 +2433,10 @@ msgstr "外部来源：{label}"
 msgid "多"
 msgstr "多"
 
+#: src/i18n/compile.ts
+msgid "多了一个右花括号"
+msgstr "多了一个右花括号"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "大超级周期"
 msgstr "大超级周期"
@@ -2547,6 +2585,7 @@ msgstr "定义要是一个对象"
 msgid "实时盘口未连接"
 msgstr "实时盘口未连接"
 
+#: src/connections/connection.ts
 #: src/panels/run-center/run-center-model.ts
 msgid "实盘"
 msgstr "实盘"
@@ -2782,6 +2821,10 @@ msgstr "已改名为「{name}」"
 msgid "已放到工作区"
 msgstr "已放到工作区"
 
+#: src/connections/connection-state.ts
+msgid "已断开（手动）"
+msgstr "已断开（手动）"
+
 #: src/panels/chart/chart-summary.ts
 msgid "已是最新一根"
 msgstr "已是最新一根"
@@ -2814,6 +2857,14 @@ msgstr "已经有叫「{trimmed}」的错误类型"
 msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
 msgstr "已经有这个 id 的数据源，要改请在列表里点「改」"
 
+#: src/connections/connection-state.ts
+msgid "已连接"
+msgstr "已连接"
+
+#: src/connections/connection-state.ts
+msgid "已连接，数据可能过期"
+msgstr "已连接，数据可能过期"
+
 #: src/shell/gate-model.ts
 msgid "已连接本机服务"
 msgstr "已连接本机服务"
@@ -2838,6 +2889,10 @@ msgstr "已释放"
 msgid "已隐藏"
 msgstr "已隐藏"
 
+#: src/connections/connection.ts
+msgid "币安"
+msgstr "币安"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/screener-model.ts
 msgid "币种"
@@ -2851,7 +2906,12 @@ msgstr "市价"
 msgid "市场"
 msgstr "市场"
 
+#: src/connections/dataset-names.ts
+msgid "市场宽度"
+msgstr "市场宽度"
+
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "市场情绪"
 msgstr "市场情绪"
 
@@ -3234,6 +3294,10 @@ msgstr "打开连接"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "执行端：回放、模拟、实盘不混"
+
+#: src/i18n/catalogs.ts
+msgid "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
+msgstr "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "找不到这笔交易"
@@ -3687,6 +3751,10 @@ msgstr "斐波那契档位按对数坐标算"
 msgid "斜体"
 msgstr "斜体"
 
+#: src/connections/connection-state.ts
+msgid "断开，正在重连"
+msgstr "断开，正在重连"
+
 #: src/panels/kit/sound-events.ts
 msgid "断开过的数据源恢复时（第一次连上不响）"
 msgstr "断开过的数据源恢复时（第一次连上不响）"
@@ -3832,6 +3900,10 @@ msgstr "昨收价"
 msgid "昨日涨停"
 msgstr "昨日涨停"
 
+#: src/connections/dataset-names.ts
+msgid "昨日涨停今日表现"
+msgstr "昨日涨停今日表现"
+
 #: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
@@ -3865,6 +3937,10 @@ msgstr "有"
 msgid "服务和界面的版本对不上"
 msgstr "服务和界面的版本对不上"
 
+#: src/connections/connection-state.ts
+msgid "服务没有说原因"
+msgstr "服务没有说原因"
+
 #: src/panels/screener/ScreensTool.tsx
 msgid "未保存的方案"
 msgstr "未保存的方案"
@@ -3881,6 +3957,7 @@ msgstr "未知"
 msgid "未运行"
 msgstr "未运行"
 
+#: src/connections/connection-state.ts
 #: src/connections/engine.ts
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "未连接"
@@ -3898,6 +3975,7 @@ msgstr "未选品种"
 msgid "未选品种。"
 msgstr "未选品种。"
 
+#: src/connections/connection-state.ts
 #: src/connections/engine.ts
 msgid "未配置"
 msgstr "未配置"
@@ -3910,6 +3988,10 @@ msgstr "本机服务不认这个界面（服务重启过？）"
 #: src/connections/custom-sources.ts
 msgid "本机服务回了 {0}"
 msgstr "本机服务回了 {0}"
+
+#: src/connections/connection-vault.ts
+msgid "本机服务回了 {status}"
+msgstr "本机服务回了 {status}"
 
 #: src/shell/gate-model.ts
 msgid "本机服务断了"
@@ -3927,6 +4009,10 @@ msgstr "本机服务没有回应"
 msgid "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
 msgstr "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
 
+#: src/connections/connection-state.ts
+msgid "本机服务没有这个数据源"
+msgstr "本机服务没有这个数据源"
+
 #: src/connections/engine.ts
 msgid "本机服务没有连上"
 msgstr "本机服务没有连上"
@@ -3935,6 +4021,11 @@ msgstr "本机服务没有连上"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "本机服务没有配外部引擎"
 msgstr "本机服务没有配外部引擎"
+
+#. placeholder {0}: service.message
+#: src/connections/connection-state.ts
+msgid "本机服务没连上：{0}"
+msgstr "本机服务没连上：{0}"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改历史缓存。"
@@ -3995,6 +4086,7 @@ msgid "极微"
 msgstr "极微"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "板块"
 msgstr "板块"
 
@@ -4148,6 +4240,7 @@ msgstr "模拟撮合（实时行情）"
 msgid "模拟涨跌榜"
 msgstr "模拟涨跌榜"
 
+#: src/connections/connection.ts
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
 msgstr "模拟盘"
@@ -4361,9 +4454,17 @@ msgstr "正在载入表格"
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
 msgstr "正在连引擎桥 {0}：引擎要先在本机跑起来"
 
+#: src/connections/connection-state.ts
+msgid "正在连接本机服务…"
+msgstr "正在连接本机服务…"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "正在问本机服务…"
 msgstr "正在问本机服务…"
+
+#: src/connections/connection-state.ts
+msgid "正在验证"
+msgstr "正在验证"
 
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "步骤"
@@ -4474,6 +4575,10 @@ msgstr "没有已平的交易"
 msgid "没有引擎的数据"
 msgstr "没有引擎的数据"
 
+#: src/connections/connection-state.ts
+msgid "没有找到本机服务：请用桌面版打开 KATANA"
+msgstr "没有找到本机服务：请用桌面版打开 KATANA"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有持仓"
 msgstr "没有持仓"
@@ -4563,6 +4668,7 @@ msgid "浮动盈亏"
 msgstr "浮动盈亏"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "涨停原因"
 msgstr "涨停原因"
 
@@ -4571,6 +4677,7 @@ msgid "涨停榜"
 msgstr "涨停榜"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "涨停池"
 msgstr "涨停池"
 
@@ -4664,6 +4771,7 @@ msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双�
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "炸板池"
 msgstr "炸板池"
 
@@ -4777,6 +4885,10 @@ msgstr "皮尔逊 R"
 #: src/panels/journal/trips-columns.tsx
 msgid "盈亏减同币种手续费（{0}）"
 msgstr "盈亏减同币种手续费（{0}）"
+
+#: src/connections/dataset-names.ts
+msgid "盘中异动"
+msgstr "盘中异动"
 
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
@@ -5260,6 +5372,8 @@ msgid "脚本"
 msgstr "脚本"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/kit/GroupingTool.tsx
+#: src/panels/kit/SettingsContent.tsx
 #: src/shell/DatasetSourcesPane.tsx
 msgid "自动"
 msgstr "自动"
@@ -5338,6 +5452,11 @@ msgstr "行情没取到（{0}）。不用成交价顶替。"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
+
+#. placeholder {0}: link.message
+#: src/connections/connection-state.ts
+msgid "行情通道断开了：{0}"
+msgstr "行情通道断开了：{0}"
 
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "行数"
@@ -5605,6 +5724,7 @@ msgid "趋势线"
 msgstr "趋势线"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "跌停池"
 msgstr "跌停池"
 
@@ -6007,6 +6127,7 @@ msgstr "连上行情后显示跑马灯"
 msgid "连不上 TradingView"
 msgstr "连不上 TradingView"
 
+#: src/connections/connection-vault.ts
 #: src/connections/custom-sources.ts
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts
@@ -6027,6 +6148,10 @@ msgstr "连接交易账户"
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板"
 msgstr "连板"
+
+#: src/connections/dataset-names.ts
+msgid "连板天梯"
+msgstr "连板天梯"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板数"
@@ -6298,9 +6423,11 @@ msgid "默认"
 msgstr "默认"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "龙虎榜"
 msgstr "龙虎榜"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "龙虎榜席位"
 msgstr "龙虎榜席位"

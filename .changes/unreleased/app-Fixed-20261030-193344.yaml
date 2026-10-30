@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Built-in A-share dataset names are now localized.** The Dataset sources section and related messages show Chinese dataset names in the Chinese interface instead of the English names reported by the service.'
+time: 2026-10-30T19:33:44.335028954+08:00

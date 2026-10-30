@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import {
   currentReplay,
   nextSession,
@@ -153,7 +154,7 @@ export function cancelPick(): void {
 /** 日期（含第一个可用日）→ 起点；失败给原因。 */
 export function startFromDate(ctx: PanelContext, host: PanelHost, time: number, now = Date.now()): string | null {
   const symbol = ctx.instance.symbol
-  const source = symbol ? sourceFor(symbol, host.store.get().prefs.connections, ctx.instance.id) : null
+  const source = symbol ? sourceFor(symbol, openSourceIds(host.store.get().prefs.connections), ctx.instance.id) : null
   if (!source) return '数据源没连接'
   const start = startAt(ctx.settings, time, source.firstTime, now)
   if (start === null) return '要早于最新一根 K 线'
@@ -164,7 +165,7 @@ export function startFromDate(ctx: PanelContext, host: PanelHost, time: number, 
 /** 随机 K 线：最早有数据的时刻到最新一根之间随机一根（random 方便测试固定）。 */
 export function startRandom(ctx: PanelContext, host: PanelHost, random = Math.random(), now = Date.now()): void {
   const symbol = ctx.instance.symbol
-  const source = symbol ? sourceFor(symbol, host.store.get().prefs.connections, ctx.instance.id) : null
+  const source = symbol ? sourceFor(symbol, openSourceIds(host.store.get().prefs.connections), ctx.instance.id) : null
   if (!source) return
   const start = randomStart(ctx.settings, source.firstTime, now, random)
   if (start !== null) beginReplay(ctx, host, start)
@@ -246,7 +247,7 @@ export function templateAt(
   now = Date.now(),
 ): ReplayTemplate | null {
   const symbol = ctx.instance.symbol
-  const source = symbol ? sourceFor(symbol, host.store.get().prefs.connections, ctx.instance.id) : null
+  const source = symbol ? sourceFor(symbol, openSourceIds(host.store.get().prefs.connections), ctx.instance.id) : null
   if (!symbol || !source) return null
   const start = startAt(ctx.settings, time, source.firstTime, now)
   if (start === null) return null

@@ -2,11 +2,14 @@
 import type { AccountState } from '@katanaview/market/wire'
 import { KATANA_ORDER_TAG } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { createAccountRig, type AccountRig } from '../../../dev/account-rig.ts'
+import { createAccountRig, RIG_CONNECTION, type AccountRig } from '../../../dev/account-rig.ts'
 import { FAKE_CREDENTIALS } from '../../../dev/fake-okx-account.ts'
 import { until } from '../../../dev/okx-rig.ts'
 import { createUnavailableVault, type SecretVault } from '../../../secrets/vault.ts'
+import type { OkxCredentials } from './credentials.ts'
 import { ConfigureError } from './manager.ts'
+
+const demo = (credentials: OkxCredentials) => ({ provider: 'okx' as const, env: 'demo' as const, credentials })
 
 // 账户管理器对着假 OKX（带验签和私有推送）的行为：没有密钥、密钥被拒、对账补漏、外部下单、持仓模式、只读。
 // 假 OKX 是我们自己按官方格式写的（沙箱连不上 okx.com），所以这里证明「按这套规则签名、按这套格式读，对了」，不证明「OKX 真是这套」。
@@ -47,12 +50,15 @@ describe('没有密钥', () => {
   })
 
   it('保险箱用不了：说明原因，填密钥被拒，不存明文', async () => {
-    const vault: SecretVault & { names(): string[] } = { ...createUnavailableVault('没有系统钥匙串'), names: () => [] }
+    const vault: SecretVault & { names(): string[] } = {
+      ...createUnavailableVault('没有系统钥匙串'),
+      names: () => [] as string[],
+    }
     const rig = await open({ vault, credentials: null })
     rig.manager.start()
     expect(rig.manager.status()).toMatchObject({ link: 'not_configured', vault: { state: 'unavailable' } })
     expect(rig.manager.status().reason).toContain('没有系统钥匙串')
-    await expect(rig.manager.configure(FAKE_CREDENTIALS)).rejects.toMatchObject({
+    await expect(rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))).rejects.toMatchObject({
       name: 'ConfigureError',
       code: 'vault_unavailable',
     })
@@ -65,6 +71,7 @@ describe('没有密钥', () => {
       read: () => ({ ok: false, reason: 'unreadable', message: '已保存的密钥解不开，需要重新填写' }),
       write() {},
       remove() {},
+      list: () => ['conn-demo-main'],
       names: () => [],
     }
     const rig = await open({ vault, credentials: null })
@@ -168,7 +175,7 @@ describe('密钥被拒', () => {
     const rig = await open({ credentials: null })
     rig.manager.start()
     const bad = { ...FAKE_CREDENTIALS, passphrase: 'Wrong-Pass-1' }
-    const failure = await rig.manager.configure(bad).catch((error: unknown) => error)
+    const failure = await rig.manager.configure(RIG_CONNECTION, demo(bad)).catch((error: unknown) => error)
     expect(failure).toBeInstanceOf(ConfigureError)
     expect(failure).toMatchObject({ code: 'rejected' })
     expect(JSON.stringify(failure, Object.getOwnPropertyNames(failure))).not.toContain('Wrong-Pass-1')
@@ -193,9 +200,10 @@ describe('填密钥、删密钥', () => {
     const watch = rig.watch()
     rig.manager.start()
 
-    const status = await rig.manager.configure(FAKE_CREDENTIALS)
-    expect(status.configured).toBe(true)
-    expect(rig.vault.names()).toEqual(['okx-demo'])
+    const saved = await rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))
+    expect(saved.connection).toMatchObject({ id: RIG_CONNECTION, env: 'demo', stored: 'ok' })
+    expect(rig.manager.status().configured).toBe(true)
+    expect(rig.vault.names()).toEqual(['conn-demo-main'])
     await live(rig)
     expect(watch.state().balances.length).toBeGreaterThan(0)
 
@@ -205,8 +213,8 @@ describe('填密钥、删密钥', () => {
     again.manager.start()
     await live(again)
 
-    const cleared = await rig.manager.clear()
-    expect(cleared).toMatchObject({ configured: false, link: 'not_configured' })
+    await rig.manager.clear(RIG_CONNECTION)
+    expect(rig.manager.status()).toMatchObject({ configured: false, link: 'not_configured' })
     expect(rig.vault.names()).toEqual([])
     expect(rig.manager.capabilities().account).toMatchObject({ ok: false, reason: { code: 'not_configured' } })
     expect(watch.statuses.at(-1)).toMatchObject({ live: false })
@@ -386,7 +394,7 @@ describe('密钥不外泄', () => {
     const rig = await open({ credentials: null })
     const watch = rig.watch()
     rig.manager.start()
-    await rig.manager.configure(FAKE_CREDENTIALS)
+    await rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))
     await live(rig)
     rig.fake.account.placeOrder({ ordId: 'Z', instId: 'BTC-USDT' })
     rig.fake.dropSockets()
@@ -399,7 +407,7 @@ describe('密钥不外泄', () => {
     }
     rig.fake.dropSockets()
     await until(() => rig.manager.status().link === 'rejected', '旧密钥被拒')
-    await rig.manager.clear()
+    await rig.manager.clear(RIG_CONNECTION)
 
     const text = everything(rig, watch)
     for (const secret of SECRETS) expect(text, secret).not.toContain(secret)

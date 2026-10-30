@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
+import {
+  decodeConnections,
+  defaultConnections,
+  newConnection,
+  openSourceIds,
+  withSourceOn,
+} from '../connections/connection'
 import { mainInstruments } from '../connections/main-instruments'
+import { sourceHealth } from '../connections/source-health'
 import { connectedSources, decodeDatasetChoices, sourceById } from '../connections/sources'
 import { log } from '../logging/log'
 import {
@@ -78,7 +86,8 @@ import {
   type DrawingToolAction,
 } from '../panels/kit/drawing-tools'
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
-import { DEFAULT_LANGUAGE, decodeLanguage, type Language } from '../i18n/locale'
+import { DEFAULT_LANGUAGE, decodeLanguage, type Language, type Locale } from '../i18n/locale'
+import { decodeTranslationOverrides, setOverride } from '../i18n/overrides'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
 import { decodeCloseMute, type CloseMute } from './close-confirm'
@@ -198,7 +207,6 @@ export type Trial = {
 }
 
 /** 第一次打开（偏好里还没有 connections）默认连上内置的币安公开行情（#325）；用户在连接窗关掉以后存成 []，之后不再自动打开。 */
-const DEFAULT_CONNECTIONS = ['service:binance']
 
 /** 个人偏好（跨工作区、跟账户走；后端没有之前存在本机）：指标收藏与最近使用、品种收藏、已连接的数据源、自选列表、价格告警、目标组合、提示音。 */
 function loadPrefs(storage: StoragePort): Prefs {
@@ -209,7 +217,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     quickSearchRecents: [],
     timeframeFolds: [],
     customIntervals: [],
-    connections: DEFAULT_CONNECTIONS,
+    connections: defaultConnections(),
     datasetSources: {},
     agent: DEFAULT_AGENT,
     agentPermissions: EMPTY_PERMISSIONS,
@@ -225,6 +233,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     displayZone: DEFAULT_DISPLAY_ZONE,
     hotkeys: {},
     language: DEFAULT_LANGUAGE,
+    translations: {},
     replayTemplates: [],
     indicatorTemplates: [],
     scripts: [],
@@ -244,8 +253,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       quickSearchRecents: list(value.quickSearchRecents).slice(0, MAX_QUICK_SEARCH_RECENTS),
       timeframeFolds: list(value.timeframeFolds),
       customIntervals: list(value.customIntervals).slice(0, MAX_CUSTOM_INTERVALS),
-      connections:
-        value.connections === undefined ? DEFAULT_CONNECTIONS : list(value.connections).filter(isDataSourceId),
+      connections: decodeConnections(value.connections),
       datasetSources: decodeDatasetChoices(value.datasetSources),
       agent: decodeAgentPref(value.agent),
       agentPermissions: decodeAgentPermissions(value.agentPermissions),
@@ -261,6 +269,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       displayZone: decodeDisplayZone(value.displayZone),
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
+      translations: decodeTranslationOverrides(value.translations),
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
       scripts: decodeSavedScripts(value.scripts),
@@ -592,7 +601,7 @@ export function createConsoleController(
     try {
       const { instruments, quotes } = await source.directory()
       const prefs = freshPrefs()
-      if (!prefs.connections.includes(sourceId) || !empty(prefs) || prefs.watchlists.length === 0) return
+      if (!openSourceIds(prefs.connections).includes(sourceId) || !empty(prefs) || prefs.watchlists.length === 0) return
       const symbols = mainInstruments(instruments, quotes)
       if (symbols.length > 0) watchlistAction({ type: 'add', list: prefs.watchlists[0].id, symbols })
     } catch {
@@ -947,7 +956,7 @@ export function createConsoleController(
       case 'symbol': {
         const symbol = action.symbol?.trim() ?? null
         if (symbol !== null && (symbol.length < 1 || symbol.length > 32)) return fail('品种代码长度 1–32')
-        const unknown = symbol === null ? null : unknownSymbol(symbol, store.state.prefs.connections)
+        const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
         if (unknown) return fail(unknown)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
         // 同一联动组在别的窗口里的面板也跟着换品种。
@@ -1053,7 +1062,7 @@ export function createConsoleController(
     }
     const mine = store.state.workspace.workspaces.filter((workspace) => owned().has(workspace.id))
     if (message.type === 'symbol') {
-      if (message.symbol !== null && unknownSymbol(message.symbol, store.state.prefs.connections)) return
+      if (message.symbol !== null && unknownSymbol(message.symbol, openSourceIds(store.state.prefs.connections))) return
       update((current) =>
         setGroupSymbol(
           current,
@@ -1413,6 +1422,12 @@ export function createConsoleController(
       const prefs = freshPrefs()
       if (prefs.language !== language) commitPrefs({ ...prefs, language })
     },
+    /** 改一条译文（#1461）：locale 这种语言下 id 的译文改成 text；null 是删掉这条覆盖（恢复内置的译文）。从存储现读再改。 */
+    setTranslation: (locale: Locale, id: string, text: string | null) => {
+      const prefs = freshPrefs()
+      const translations = setOverride(prefs.translations, locale, id, text)
+      if (translations !== prefs.translations) commitPrefs({ ...prefs, translations })
+    },
     /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
     setSound: (patch: Partial<SoundSettings>) => {
       const prefs = freshPrefs()
@@ -1527,12 +1542,16 @@ export function createConsoleController(
     setConnection: (id: string, on: boolean) => {
       if (!isDataSourceId(id)) return
       const prefs = freshPrefs()
-      const current = prefs.connections
-      if (current.includes(id) === on) return
-      commitPrefs({ ...prefs, connections: on ? [...current, id] : current.filter((item) => item !== id) })
+      const before = openSourceIds(prefs.connections)
+      const provider = id.slice('service:'.length)
+      const next = withSourceOn(prefs.connections, id, on, () => newConnection({ id: provider, provider }))
+      if (before.includes(id) === on) return
+      commitPrefs({ ...prefs, connections: next })
+      // 重新打开的数据源不留着上次的请求失败，等这次请求的结果。
+      if (on) sourceHealth.ok(provider)
       log.info('connections.data', `${on ? '连接' : '断开'}数据源：${sourceById(id)?.name ?? id}`)
-      // 看真正连着的数据源：偏好里留着服务已不再发布的 id 时，current.length 不为 0，却一个源都没连着。
-      if (on && connectedSources(current).length === 0) void seedEmptyWatchlist(id)
+      // 看真正连着的数据源：偏好里留着服务已不再发布的 id 时，before.length 不为 0，却一个源都没连着。
+      if (on && connectedSources(before).length === 0) void seedEmptyWatchlist(id)
     },
     /** 选一个数据集的来源（#450）；null 是回到自动。 */
     setDatasetSource: (dataset: string, source: string | null) => {
