@@ -66,7 +66,12 @@ describe('设置 › 时间轴的时间写法', () => {
   it('设置的值写进图上的时间标签：同一根柱在三种设置下的写法', () => {
     const time = Date.UTC(2026, 9, 15, 14, 30)
     const at = (settings: Record<string, unknown>) =>
-      formatBarTime(time, { timeZone: 'utc', intervalMs: 300_000, timeFormat: timeFormatOptions(settings) })
+      formatBarTime(time, {
+        timeZone: 'utc',
+        intervalMs: 300_000,
+        timeFormat: timeFormatOptions(settings),
+        localization: { locale: 'zh-CN' },
+      })
     expect(at({})).toBe('周四 2026-10-15 14:30')
     expect(at({ dateFormat: 'mm/dd/yyyy', timeWeekday: false, hourFormat: '12' })).toBe('10/15/2026 2:30 PM')
     expect(at({ dateFormat: 'q-yy' })).toBe("周四 Q4 '26 14:30")
