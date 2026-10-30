@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Order frames for the engine bridge.** The engine bridge wire now defines `order.submit`, `order.amend` and `order.cancel` frames and the `order.ack` and `order.reject` replies, together with the types for rejected-order records and per-account guard modes in the engine view."
+time: 2026-10-31T10:00:01Z
