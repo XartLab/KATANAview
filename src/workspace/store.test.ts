@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../connections/connection'
 import { watchlistSymbols } from '../panels/kit/watchlists'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
@@ -747,26 +748,26 @@ describe('控制台状态', () => {
   it('数据源连接：存进偏好，刷新后还在；不认识的来源不收', () => {
     const { storage, controller } = setup()
     controller.setConnection('service:binance', false)
-    expect(controller.store.state.prefs.connections).toEqual([])
+    expect(openSourceIds(controller.store.state.prefs.connections)).toEqual([])
     controller.setConnection('service:sim', true)
     controller.setConnection('sim', true)
     controller.setConnection('binance-public', true)
     controller.setConnection('nowhere', true)
-    expect(controller.store.state.prefs.connections).toEqual(['service:sim'])
-    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['service:sim'])
+    expect(openSourceIds(controller.store.state.prefs.connections)).toEqual(['service:sim'])
+    expect(openSourceIds(createConsoleController(storage).store.state.prefs.connections)).toEqual(['service:sim'])
     controller.setConnection('service:sim', false)
-    expect(controller.store.state.prefs.connections).toEqual([])
+    expect(openSourceIds(controller.store.state.prefs.connections)).toEqual([])
   })
 
   // #325：内置的币安公开行情默认开着；用户关掉以后存下来，刷新不会再自己打开。
   it('币安公开行情：第一次打开默认连着；关掉以后刷新还是关的，重新打开也记得', () => {
     const { storage, controller } = setup()
-    expect(controller.store.state.prefs.connections).toEqual(['service:binance'])
-    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['service:binance'])
+    expect(openSourceIds(controller.store.state.prefs.connections)).toEqual(['service:binance'])
+    expect(openSourceIds(createConsoleController(storage).store.state.prefs.connections)).toEqual(['service:binance'])
     controller.setConnection('service:binance', false)
-    expect(createConsoleController(storage).store.state.prefs.connections).toEqual([])
+    expect(openSourceIds(createConsoleController(storage).store.state.prefs.connections)).toEqual([])
     controller.setConnection('service:binance', true)
-    expect(createConsoleController(storage).store.state.prefs.connections).toEqual(['service:binance'])
+    expect(openSourceIds(createConsoleController(storage).store.state.prefs.connections)).toEqual(['service:binance'])
   })
 
   it('Agent 连接：存进偏好，刷新后还在；地址只留 origin，写错了不改', () => {
@@ -1442,7 +1443,7 @@ describe('连上第一个数据源时填自选', () => {
     const { controller } = setup()
     controller.setConnection('service:old', true)
     // 默认偏好里还有币安（#325 起首次打开默认连着），测试的服务不发布它，跟 service:old 一样是存着却没真连上的
-    expect(controller.store.state.prefs.connections).toEqual(['service:binance', 'service:old'])
+    expect(openSourceIds(controller.store.state.prefs.connections)).toEqual(['service:binance', 'service:old'])
     controller.setConnection('service:sim', true)
     await vi.waitFor(() => expect(watchlistRefs(controller).length).toBeGreaterThan(0))
   })

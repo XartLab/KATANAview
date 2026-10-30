@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import '../i18n/i18n'
 
 // 统一的「连接」对象（#1455 实现决定 1，#1457）：一个提供方（交易所、行情源）的一份连接设置，行情和交易账户共用。
 // 免 key 的公开行情（币安公开行情等）也是列表里的一行，字段为空。参照 ATAS X 连接管理器（help.atas.net，2026-10-30 读）：
