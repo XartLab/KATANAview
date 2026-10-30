@@ -12,6 +12,7 @@ import { chartSpec } from './chart/spec'
 import { domSpec } from './dom/spec'
 import { externalWidgetSpec } from './external-widget/spec'
 import { heatmapSpec } from './heatmap/spec'
+import { helpSpec } from './help/spec'
 import { journalSpec } from './journal/spec'
 import { liquidityStatsSpec } from './liquidity-stats/spec'
 import { logsSpec } from './logs/spec'
@@ -52,6 +53,7 @@ const BUILT: readonly PanelSpec[] = [
   tickerTapeSpec,
   alertsSpec,
   logsSpec,
+  helpSpec,
   journalSpec,
   analysisSpec,
   screenerSpec,

@@ -179,6 +179,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
           onOpenPanel={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
+          onOpenHelp={(address) => void controller.openHelp(address)}
         />
         <nav className="kc-workspaces" aria-label="工作区">
           {state.workspaces.map((item, index) => (
