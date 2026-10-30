@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { activateLocale } from '../i18n/i18n'
+import type { Overrides } from '../i18n/catalogs'
+import { activateLocale, catalogs } from '../i18n/i18n'
 import { resolveLocale, type Locale } from '../i18n/locale'
+import { sameOverrides } from '../i18n/overrides'
 import type { ConsoleController } from './store'
 
 /** 浏览器的语言列表；没有 navigator（单测）是空的，resolveLocale 就回中文。 */
@@ -8,20 +10,26 @@ const systemLanguages = (): readonly string[] => (typeof navigator === 'undefine
 
 /**
  * 界面语言跟着个人偏好走（同 followDisplayZone）：先套一次，之后偏好变了（包括别的标签页改的）、
- * 或者「跟随系统」时系统语言变了（languagechange），按新的实际语言再套。
+ * 或者「跟随系统」时系统语言变了（languagechange），按新的实际语言再套；这种语言下用户改过的译文变了也再套。
+ * 实际语言取内置加用户加的语言清单里认得的（用户删了那套语言，回中文）。
  * 返回第一次套完的 ready（入口等它再渲染，英文用户不先看到一闪中文）和停止跟随的 stop。
  */
 export function followLanguage(
   controller: ConsoleController,
-  apply: (locale: Locale) => Promise<void> = activateLocale,
+  apply: (locale: Locale, overrides: Overrides) => Promise<void> = activateLocale,
   languages: () => readonly string[] = systemLanguages,
+  available: () => readonly Locale[] = () => catalogs.locales().map(({ tag }) => tag),
 ): { ready: Promise<void>; stop: () => void } {
   let current: Locale | null = null
+  let currentOverrides: Overrides | undefined
   const sync = (): Promise<void> => {
-    const next = resolveLocale(controller.store.state.prefs.language, languages())
-    if (next === current) return Promise.resolve()
+    const { prefs } = controller.store.state
+    const next = resolveLocale(prefs.language, languages(), available())
+    const overrides = prefs.translations[next]
+    if (next === current && sameOverrides(overrides, currentOverrides)) return Promise.resolve()
     current = next
-    return apply(next).catch((error: unknown) => console.error('界面语言没切过去', error))
+    currentOverrides = overrides
+    return apply(next, overrides ?? {}).catch((error: unknown) => console.error('界面语言没切过去', error))
   }
   const ready = sync()
   const subscription = controller.store.subscribe(() => void sync())

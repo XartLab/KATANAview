@@ -78,7 +78,8 @@ import {
   type DrawingToolAction,
 } from '../panels/kit/drawing-tools'
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
-import { DEFAULT_LANGUAGE, decodeLanguage, type Language } from '../i18n/locale'
+import { DEFAULT_LANGUAGE, decodeLanguage, type Language, type Locale } from '../i18n/locale'
+import { decodeTranslationOverrides, setOverride } from '../i18n/overrides'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
 import { decodeCloseMute, type CloseMute } from './close-confirm'
@@ -224,6 +225,7 @@ function loadPrefs(storage: StoragePort): Prefs {
     displayZone: DEFAULT_DISPLAY_ZONE,
     hotkeys: {},
     language: DEFAULT_LANGUAGE,
+    translations: {},
     replayTemplates: [],
     indicatorTemplates: [],
     scripts: [],
@@ -260,6 +262,7 @@ function loadPrefs(storage: StoragePort): Prefs {
       displayZone: decodeDisplayZone(value.displayZone),
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
+      translations: decodeTranslationOverrides(value.translations),
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
       scripts: decodeSavedScripts(value.scripts),
@@ -1411,6 +1414,12 @@ export function createConsoleController(
       if (decodeLanguage(language) !== language) return
       const prefs = freshPrefs()
       if (prefs.language !== language) commitPrefs({ ...prefs, language })
+    },
+    /** 改一条译文（#1461）：locale 这种语言下 id 的译文改成 text；null 是删掉这条覆盖（恢复内置的译文）。从存储现读再改。 */
+    setTranslation: (locale: Locale, id: string, text: string | null) => {
+      const prefs = freshPrefs()
+      const translations = setOverride(prefs.translations, locale, id, text)
+      if (translations !== prefs.translations) commitPrefs({ ...prefs, translations })
     },
     /** 提示音的总音量与静音：从存储现读再改（别的标签页可能刚改过）。 */
     setSound: (patch: Partial<SoundSettings>) => {

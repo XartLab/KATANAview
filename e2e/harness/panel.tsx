@@ -423,6 +423,7 @@ const store = createStore({
     displayZone: initialZone,
     hotkeys: {},
     language: 'zh-CN' as const,
+    translations: {},
     replayTemplates: [] as ReplayTemplate[],
     indicatorTemplates: [] as IndicatorTemplate[],
     scripts: [] as SavedScript[],
