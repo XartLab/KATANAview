@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import type { ChartApi, PriceLine } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef } from 'react'
@@ -16,7 +17,7 @@ import type { ChartFeatureEnv } from './feature-env'
  */
 export function usePrevCloseBase({ api, ctx, symbol, replay }: ChartFeatureEnv) {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const resolved = useResolvedSymbol(symbol, ctx.instance.id)
   const quotes = useLiveQuotes([symbol], connections)
   const theme = useThemeRevision()

@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+
+// 统一的「连接」对象（#1455 实现决定 1，#1457）：一个提供方（交易所、行情源）的一份连接设置，行情和交易账户共用。
+// 免 key 的公开行情（币安公开行情等）也是列表里的一行，字段为空。参照 ATAS X 连接管理器（help.atas.net，2026-10-30 读）：
+// 一行一个连接，列是类型、名称、状态、Auto-Connect、设置、删除、连接 / 断开。
+//
+// 密钥不在这里：Key / Secret / Passphrase 只经一次 PUT 交给本机服务的保险箱（每个连接一个保险箱，见 connection-vault.ts），
+// 偏好里的 fields 只放不保密的设置，decodeConnections 会丢掉叫密钥名字的项，免得哪天有人把密钥写进存档。
+// 存档结构直接换，不写迁移（AGENTS.md）：读不懂的项丢掉。
+
+export type ConnectionEnv = 'demo' | 'live'
+
+export type Connection = {
+  id: string
+  name: string
+  /** 提供方的 id，同本机服务里数据源的 id（service:<provider> 就是它供数的数据源）。 */
+  provider: string
+  /** 模拟盘还是实盘：实盘 key 和模拟 key 不能放同一个槽位，所以是连接自己的一项，不是提供方的开关。 */
+  env: ConnectionEnv
+  /** 启动时自动连接。 */
+  autoConnect: boolean
+  /** 不保密的设置（保险箱以外的东西）；没有就是空对象。 */
+  fields: Readonly<Record<string, string>>
+  /** 现在连着没有（用户要它连着）。存档里的值启动时不信，按 autoConnect 与 manual 重新算（startsConnected）。 */
+  on: boolean
+  /** 上一次断开是用户手动点的：下次启动不自动连，直到用户再点「连接」。 */
+  manual: boolean
+}
+
+export type ProviderInfo = {
+  id: string
+  /** 要在保险箱里存的密钥字段；空表示免 key（公开行情）。 */
+  secrets: readonly SecretField[]
+  /** 能选的环境，第一个是默认。 */
+  envs: readonly ConnectionEnv[]
+}
+
+export const SECRET_FIELDS = ['apiKey', 'apiSecret', 'passphrase'] as const
+export type SecretField = (typeof SECRET_FIELDS)[number]
+
+// 已知的提供方。别的数据源（模拟行情、A 股……）是免 key 的公开行情。
+// OKX 现在只开放模拟盘：实盘账户什么时候开放还没定（产品稿「待定」第 7 条），所以环境里只有 demo。
+const PROVIDERS: readonly ProviderInfo[] = [
+  { id: 'okx', secrets: ['apiKey', 'apiSecret', 'passphrase'], envs: ['demo'] },
+  { id: 'binance', secrets: [], envs: ['live'] },
+]
+
+export function providerInfo(provider: string): ProviderInfo {
+  return PROVIDERS.find((item) => item.id === provider) ?? { id: provider, secrets: [], envs: ['live'] }
+}
+
+/** 这个提供方的连接要不要 key（要的话才有账户与下单这两条通道）。 */
+export const needsSecrets = (provider: string): boolean => providerInfo(provider).secrets.length > 0
+
+const PROVIDER_ID = /^[a-z][a-z0-9-]{0,31}$/
+const CONNECTION_ID = /^[a-z][a-z0-9-]{0,31}$/
+export const MAX_CONNECTIONS = 50
+const MAX_FIELDS = 8
+
+/** 提供方给人看的名字；不认识的用它的 id。 */
+export function providerName(provider: string): string {
+  switch (provider) {
+    case 'okx':
+      return 'OKX'
+    case 'binance':
+      return t`币安`
+    default:
+      return provider
+  }
+}
+
+const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : t`实盘`)
+
+/** 新连接的默认名字：提供方 + 环境；免 key 的公开行情写「公开行情」。 */
+export function defaultName(provider: string, env: ConnectionEnv): string {
+  const name = providerName(provider)
+  return needsSecrets(provider) ? t`${name} ${envName(env)}` : t`${name} 公开行情`
+}
+
+/**
+ * 启动时自动连接的默认值：模拟盘默认连，实盘默认不连（#1455 决定 3）。免 key 的公开行情没有账户、不能下单，
+ * 开着没有风险，也算默认连（这是对「实盘默认不连」的一处明说的例外）。
+ */
+export const defaultAutoConnect = (provider: string, env: ConnectionEnv): boolean =>
+  env === 'demo' || !needsSecrets(provider)
+
+/** 启动时这个连接是不是连着：勾了自动连接、上次又不是手动断开的才连。 */
+export const startsConnected = (connection: Pick<Connection, 'autoConnect' | 'manual'>): boolean =>
+  connection.autoConnect && !connection.manual
+
+/** 这个连接的数据源 id（service:<provider>）。 */
+export const sourceIdOf = (connection: Pick<Connection, 'provider'>): string => `service:${connection.provider}`
+
+/** 这个连接在本机服务保险箱里的名字（符合保险箱的命名规则：字母开头，小写字母、数字、短横线，不超过 48 个字符）。 */
+export const vaultNameOf = (connection: Pick<Connection, 'id'>): string => `conn-${connection.id}`
+
+/**
+ * 新连接：存好的行默认是断开的（on 为 false），要用户在列表里点「连接」。autoConnect 不给就按默认值。
+ * id 由调用方给（界面用随机的），名字不给就用默认名。
+ */
+export function newConnection(input: {
+  id: string
+  provider: string
+  env?: ConnectionEnv
+  name?: string
+  autoConnect?: boolean
+  fields?: Readonly<Record<string, string>>
+}): Connection {
+  const env = input.env ?? providerInfo(input.provider).envs[0]
+  return {
+    id: input.id,
+    name: input.name?.trim() || defaultName(input.provider, env),
+    provider: input.provider,
+    env,
+    autoConnect: input.autoConnect ?? defaultAutoConnect(input.provider, env),
+    fields: input.fields ?? {},
+    on: false,
+    manual: false,
+  }
+}
+
+/** 随机的连接 id（小写字母开头，保险箱的名字由它拼出来）。 */
+export const randomConnectionId = (): string => `c${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`
+
+/** 全新安装时有的连接：币安公开行情（免 key，默认连），数据源要在图表里有数据的话得有一个连着。 */
+export function defaultConnections(): Connection[] {
+  const connection = newConnection({ id: 'binance-public', provider: 'binance' })
+  return [{ ...connection, on: startsConnected(connection) }]
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function decodeFields(value: unknown): Record<string, string> {
+  if (!isRecord(value)) return {}
+  const secret: readonly string[] = SECRET_FIELDS
+  const entries = Object.entries(value).filter(
+    (entry): entry is [string, string] =>
+      typeof entry[1] === 'string' &&
+      entry[1].length <= 200 &&
+      /^[A-Za-z][A-Za-z0-9]{0,31}$/.test(entry[0]) &&
+      !secret.includes(entry[0]),
+  )
+  return Object.fromEntries(entries.slice(0, MAX_FIELDS))
+}
+
+function decodeOne(value: unknown): Connection | null {
+  if (!isRecord(value)) return null
+  const { id, name, provider, env, autoConnect, fields, manual } = value
+  if (typeof id !== 'string' || !CONNECTION_ID.test(id)) return null
+  if (typeof provider !== 'string' || !PROVIDER_ID.test(provider)) return null
+  if (env !== 'demo' && env !== 'live') return null
+  if (typeof name !== 'string' || typeof autoConnect !== 'boolean') return null
+  const connection: Connection = {
+    id,
+    name: name.trim().slice(0, 60) || defaultName(provider, env),
+    provider,
+    env,
+    autoConnect,
+    fields: decodeFields(fields),
+    on: false,
+    manual: manual === true,
+  }
+  return { ...connection, on: startsConnected(connection) }
+}
+
+/**
+ * 偏好里存的连接列表。没存过（undefined）是全新安装，给默认的；存的不是列表或读不懂的项（旧版存的是数据源 id 的数组）丢掉，不迁移。
+ * 连着与否按 autoConnect 与手动断开的记号重新算，不信存下来的 on。
+ */
+export function decodeConnections(value: unknown): Connection[] {
+  if (value === undefined) return defaultConnections()
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  const out: Connection[] = []
+  for (const item of value) {
+    const connection = decodeOne(item)
+    if (!connection || seen.has(connection.id)) continue
+    seen.add(connection.id)
+    out.push(connection)
+    if (out.length >= MAX_CONNECTIONS) break
+  }
+  return out
+}
+
+// ---- 开着的数据源 ----
+
+let lastIds: readonly string[] = []
+
+/**
+ * 现在连着的连接供数的数据源 id（去重，按连接的顺序）。面板、告警这些只关心「哪些数据源开着」的地方都读它；
+ * 内容没变就返回同一个数组，订阅它的组件不会白重渲染。
+ */
+export function openSourceIds(connections: readonly Connection[]): readonly string[] {
+  const ids = [...new Set(connections.filter((item) => item.on).map(sourceIdOf))]
+  if (ids.length === lastIds.length && ids.every((id, index) => id === lastIds[index])) return lastIds
+  lastIds = ids
+  return ids
+}
+
+/** 打开（或关掉）这个数据源的连接，返回新的列表。关掉记为手动断开；打开时没有对应的连接就新建一个（默认设置，免 key 的才会有）。 */
+export function withSourceOn(
+  connections: readonly Connection[],
+  sourceId: string,
+  on: boolean,
+  make: () => Connection,
+): Connection[] {
+  const matching = connections.filter((item) => sourceIdOf(item) === sourceId)
+  if (matching.length === 0) return on ? [...connections, { ...make(), on: true }] : [...connections]
+  return connections.map((item) => (sourceIdOf(item) === sourceId ? { ...item, on, manual: on ? false : true } : item))
+}

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { replayTradesGap } from '@katanaview/market/wire'
 import type { InstrumentSpec, Trip } from '@katanaview/ledger'
 import { useSelector } from '@tanstack/react-store'
@@ -62,7 +63,7 @@ export function peekTripPrices(trip: Trip, env: { source: DataSource | null; pro
 /** 这一笔的行情；null 是还在取。格子挂上来才开始取（滚走了、还没开始取的就不取了）。 */
 export function useTripPrices(trip: Trip): { prices: TripPrices | null; source: DataSource | null } {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
   const { source, product } = tripEnv(connections, directory, trip.instrument)
   const key = source ? tripPriceKey(trip, { source, product }) : ''

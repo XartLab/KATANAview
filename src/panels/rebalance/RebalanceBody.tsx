@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
 import { useDirectory, useLiveQuotes } from '../../connections/data-sources'
@@ -86,7 +87,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
   const target: TargetPortfolio | null = targets.find((entry) => entry.id === chosen) ?? targets[0] ?? null
   const extra = useMemo(() => (target ? target.items.map((item) => item.instrument) : []), [target])
   const input = usePositionBookInput(extra)
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
   // 目标里还没持有过的新品种台账里没有规格：用品种目录补（现货 / 永续 / 交割合约），目录也没有就是「无规格」
   const book = useMemo(() => {

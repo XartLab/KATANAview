@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { lookupInstrument, useDirectory } from '../../connections/data-sources'
@@ -92,7 +93,7 @@ function ExecutionForm({
   prefill: ReturnType<typeof asExecutionPrefill>
 }) {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   // 时间框按全局显示时区写与读（菜单 › 设置 › 时区）；偏移按对话框打开那一刻算。
   const zone = useDisplayZone()
   const [openedAt] = useState(() => Date.now())

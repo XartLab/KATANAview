@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Readable } from '@tanstack/react-store'
 import type { AgentPermissions } from '../../connections/agent-permissions'
+import type { Connection } from '../../connections/connection'
 import type { AgentPref } from '../../connections/agents'
 import type { ReplaySave, ReplayTemplate } from '../../connections/replay'
 import type { RiskActionInput, RiskResult } from '@katanaview/market/wire'
@@ -51,7 +52,8 @@ export type Prefs = {
   timeframeFolds: string[]
   /** 用户自定义的非时间柱周期（周期的存法，见 chart/timeframes.ts）。 */
   customIntervals: string[]
-  connections: string[]
+  /** 连接列表（connections/connection.ts）；哪些数据源开着用 openSourceIds 取。 */
+  connections: Connection[]
   /** 每个数据集选定的来源（#450）：数据集 id → 数据源 id；没有的数据集是「自动」。连接窗「数据集来源」里改。 */
   datasetSources: Record<string, string>
   agent: AgentPref

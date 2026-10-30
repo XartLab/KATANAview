@@ -31,6 +31,7 @@ import {
 import type { Datafeed } from '@katanaview/chart'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
 import { createServiceLink, type ServiceLink } from './service-link'
+import { sourceHealth, type SourceFailure, type SourceHealth } from './source-health'
 import type { DataSource } from './source-types'
 
 export const SERVICE_PREFIX = 'service:'
@@ -90,12 +91,15 @@ export type ServiceSources = {
   set(infos: readonly SourceInfo[]): void
 }
 
-export function createServiceSources(service: Pick<ServiceLink, 'link'>): ServiceSources {
+export function createServiceSources(
+  service: Pick<ServiceLink, 'link'>,
+  health: Pick<SourceHealth, 'get' | 'subscribe'> = sourceHealth,
+): ServiceSources {
   const link: Link = service.link
   let infos: readonly SourceInfo[] = []
   // 清单变了才重造数组：界面用 useSyncExternalStore 读它，每次返回新数组会无限重渲染。
   let listed: readonly DataSource[] = []
-  let built = new Map<string, { info: SourceInfo; source: DataSource }>()
+  let built = new Map<string, { info: SourceInfo; source: DataSource; failure: SourceFailure | undefined }>()
   const replays = new Map<string, DataSource>()
   const remotes = new Map<string, ServedSource>()
   const listeners = new Set<() => void>()
@@ -113,6 +117,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
   const build = (info: SourceInfo, options: RemoteOptions = {}, extra: Partial<DataSource> = {}): DataSource => {
     const remote = remoteFor(info, options) as ServedSource & { feed: Datafeed }
     const offline = offlineOf(info)
+    const failure = health.get(info.id)
     return {
       id: `${SERVICE_PREFIX}${info.id}`,
       venues: info.venues,
@@ -131,6 +136,7 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
       subscribeQuotes: remote.subscribeQuotes ?? (() => () => {}),
       missing: missingOf(info),
       ...(offline === undefined ? {} : { offline }),
+      ...(failure ? { failure } : {}),
       adjust: servesAdjusted(info),
       ...(info.replayHistory ? { replayHistory: info.replayHistory } : {}),
       ...extra,
@@ -149,11 +155,11 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
     for (const info of parsed.filter(servesBars)) {
       const before = previous.get(info.id)
       // 没变的沿用同一个对象（订阅者拿着它的 feed）；变了的（能力变了）重建，旧的订阅留在旧对象上到它们自己结束。
-      if (before && same(before.info, info)) built.set(info.id, before)
+      if (before && same(before.info, info) && before.failure === health.get(info.id)) built.set(info.id, before)
       else {
         for (const key of remotes.keys()) if (key.startsWith(`${info.id}|`)) remotes.delete(key)
         for (const key of replays.keys()) if (key.startsWith(`${info.id}|`)) replays.delete(key)
-        built.set(info.id, { info, source: build(info) })
+        built.set(info.id, { info, source: build(info), failure: health.get(info.id) })
       }
     }
     infos = parsed
@@ -161,6 +167,20 @@ export function createServiceSources(service: Pick<ServiceLink, 'link'>): Servic
     if (sources.length !== listed.length || sources.some((source, index) => source !== listed[index])) listed = sources
     for (const listener of listeners) listener()
   }
+
+  // 请求失败 / 恢复（source-health.ts）：只重造 failure 变了的那个数据源对象，请求通道（remotes）沿用，订阅者不受影响。
+  health.subscribe(() => {
+    let changed = false
+    for (const [id, entry] of built) {
+      const failure = health.get(id)
+      if (failure === entry.failure) continue
+      built.set(id, { info: entry.info, source: build(entry.info), failure })
+      changed = true
+    }
+    if (!changed) return
+    listed = [...built.values()].map((item) => item.source)
+    for (const listener of listeners) listener()
+  })
 
   // 回放同步：页面上的每一段回放都同步给服务，不只是用服务取数的那几段——回放账户的撮合与风控的日界线都按服务里这一段的时钟走（决策记录 0029），
   // 没有图表取数的回放（只开着账户面板）也要有。服务只留最近几段，不会攒。

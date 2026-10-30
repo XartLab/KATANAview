@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
 import { useDirectory, useLiveQuotes } from '../../connections/data-sources'
@@ -30,7 +31,7 @@ export function useLedgerRead<T>(read: (ledger: Ledger) => T): T {
  */
 export function usePrices(instruments: readonly string[]): Prices {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const quotes = useLiveQuotes(instruments, connections)
   return useMemo(() => {
     const prices = new Map<string, string>()
@@ -60,7 +61,7 @@ export function useOwnQuote(): OwnQuote {
 export function useInstrumentPlaces(): PlacesOf {
   const host = usePanelHost()
   const specs = useLedgerRead(readSpecs)
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
   return useMemo(
     () => (instrument) => placesFor(specs.get(instrument), directory?.byRef.get(instrument)?.precision ?? null),

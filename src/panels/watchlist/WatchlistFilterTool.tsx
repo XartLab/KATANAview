@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useDirectory } from '../../connections/data-sources'
@@ -13,7 +14,7 @@ import { filterEntries, filterLabel, filterValue, type FilterKind } from './watc
 export function WatchlistFilterTool({ ctx, kind }: { ctx: PanelContext; kind: FilterKind }) {
   const host = usePanelHost()
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
   const refs = watchlistSymbols(resolveWatchlist(lists, ctx.settings.list))
   let present: string[] | null
