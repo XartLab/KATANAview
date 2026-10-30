@@ -25,6 +25,7 @@ import {
 } from './protocol.ts'
 import type { ServedSource } from './source.ts'
 import {
+  ENGINE_INSTANCE_OPS,
   ENGINE_OPS,
   engineRoleAllows,
   isEngineOp,
@@ -573,7 +574,20 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
           return
         }
         inFlight += 1
-        host.stop(stopReason((params as EngineOpInput<'engine.stop'>).reason)).then(
+        const run =
+          engine === 'engine.stop'
+            ? host.stop(stopReason((params as EngineOpInput<'engine.stop'>).reason))
+            : engine === 'engine.instance.setParams'
+              ? host.setParams(
+                  (params as EngineOpInput<'engine.instance.setParams'>).id,
+                  (params as EngineOpInput<'engine.instance.setParams'>).params,
+                )
+              : host.instance(
+                  ENGINE_INSTANCE_OPS[engine],
+                  (params as EngineOpInput<'engine.instance.pause'>).id,
+                  stopReason((params as EngineOpInput<'engine.instance.pause'>).reason),
+                )
+        run.then(
           (result) => {
             inFlight -= 1
             if (channel.closed) return

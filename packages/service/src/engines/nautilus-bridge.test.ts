@@ -5,7 +5,7 @@ import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engin
 import { until } from '../dev/binance-test-support.ts'
 import { createEngineBridge, engineUrlFromEnv, type EngineBridge } from './nautilus-bridge.ts'
 
-// 对着假引擎桥（真的本机 WebSocket，协议照 k-atana engine_node v1）验证：转快照、断线重连、停止回执。
+// 对着假引擎桥（真的本机 WebSocket，协议照 k-atana engine_node v2）验证：转快照、断线重连、停止回执。
 
 let fake: FakeEngine
 let bridge: EngineBridge | undefined
@@ -107,6 +107,120 @@ describe('引擎桥的客户端', () => {
     const gone = await bridge!.stop()
     expect(gone).toEqual({ ok: false, message: 'not connected to the engine; the stop was not sent' })
     fake = await startFakeEngine() // afterEach 要关一个
+  })
+
+  it('快照带实例，换成驼峰；策略库条目带参数 schema', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame())
+    await until(() => views.some((view) => view.snapshot !== null))
+    const snapshot = views.at(-1)!.snapshot!
+    expect(snapshot.instances.map((item) => [item.id, item.catalogId, item.state])).toEqual([
+      ['trend-btc', 'trend_donchian', 'running'],
+      ['trend-eth', 'trend_donchian', 'paused'],
+    ])
+    expect(snapshot.catalog[0]?.paramsSchema.properties.entry_period).toMatchObject({ type: 'integer', maximum: 200 })
+  })
+
+  it('实例指令：转发 instance.<指令>，原因去空白，带回按 id 对上的回执，状态随下一帧变', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.snapshot !== null && views.at(-1)?.link === 'connected')
+    await expect(bridge!.instance('pause', 'trend-btc', ' 核对 ')).resolves.toEqual({ ok: true })
+    await expect(bridge!.instance('resume', 'trend-btc')).resolves.toEqual({ ok: true })
+    await expect(bridge!.instance('stop_entries', 'trend-btc')).resolves.toEqual({ ok: true })
+    await expect(bridge!.instance('stop', 'trend-btc', '  ')).resolves.toEqual({ ok: true })
+    expect(fake.commands).toEqual([
+      { type: 'instance.pause', id: 'trend-btc', reason: '核对' },
+      { type: 'instance.resume', id: 'trend-btc' },
+      { type: 'instance.stop_entries', id: 'trend-btc' },
+      { type: 'instance.stop', id: 'trend-btc' },
+    ])
+    await until(() => views.at(-1)?.snapshot?.instances[0]?.state === 'stopped')
+    // 非法迁移：引擎回失败，原因带回
+    const illegal = await bridge!.instance('pause', 'trend-btc')
+    expect(illegal).toMatchObject({ ok: false, message: expect.stringContaining('stopped') })
+  })
+
+  it('实例指令：桥不回执就超时，桥不在就直接失败', async () => {
+    const views = await setup(200)
+    await until(() => views.at(-1)?.link === 'connected')
+    fake.ack = { mode: 'silent' }
+    const silent = await bridge!.instance('pause', 'trend-btc')
+    expect(silent).toMatchObject({ ok: false, message: expect.stringContaining('acknowledgement') })
+    await fake.close()
+    await until(() => views.at(-1)?.link === 'connecting')
+    await expect(bridge!.instance('pause', 'trend-btc')).resolves.toEqual({
+      ok: false,
+      message: 'not connected to the engine; the pause was not sent',
+    })
+    fake = await startFakeEngine()
+  })
+
+  it('setParams：实例不在 paused 就拒收，且没有转发给引擎', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.snapshot !== null && views.at(-1)?.link === 'connected')
+    const refused = await bridge!.setParams('trend-btc', { entry_period: 30 })
+    expect(refused).toMatchObject({ ok: false, error: 'not_paused' })
+    expect(await bridge!.setParams('nope', {})).toMatchObject({ error: 'not_paused' })
+    expect(fake.commands).toEqual([])
+  })
+
+  it('setParams：参数不合 schema 就拒收，没有转发；合法才转发并改参数', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.snapshot !== null && views.at(-1)?.link === 'connected')
+    expect(await bridge!.setParams('trend-eth', { entry_period: 9999 })).toEqual({
+      ok: false,
+      error: 'invalid_params',
+      message: 'entry_period: must be <= 200',
+    })
+    expect(await bridge!.setParams('trend-eth', { leverage: 3 })).toMatchObject({ error: 'invalid_params' })
+    expect(fake.commands).toEqual([])
+    await expect(bridge!.setParams('trend-eth', { entry_period: 30 })).resolves.toEqual({ ok: true })
+    expect(fake.commands).toEqual([{ type: 'instance.set_params', id: 'trend-eth', params: { entry_period: 30 } }])
+    await until(() => views.at(-1)?.snapshot?.instances[1]?.params.entry_period === 30)
+  })
+
+  // 还没升级的真引擎（k-atana#1233 之前）说 v1：帧不读，但停止一定发得出去、回执一定收得到（交易锁靠它）。
+  it('v1 的引擎：明说协议不匹配，不读帧也不当成通用错误', async () => {
+    const views = await setup()
+    fake.protocol = 1
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.protocolMismatch !== undefined)
+    const view = views.at(-1)!
+    expect(view.protocolMismatch).toEqual({ engine: 1, required: 2 })
+    expect(view.message).toBe('the engine speaks bridge protocol v1; v2 is required, upgrade the engine')
+    expect(view.snapshot).toBeNull()
+    // 升级后的帧一到，不匹配的标记就清掉
+    fake.protocol = 2
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.snapshot !== null)
+    expect(views.at(-1)?.protocolMismatch).toBeUndefined()
+  })
+
+  it('v1 的引擎掉线后，不再标版本不匹配（界面回到「引擎没在运行」）', async () => {
+    const views = await setup()
+    fake.protocol = 1
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.protocolMismatch !== undefined)
+    fake.drop()
+    await until(() => views.at(-1)?.link === 'connecting')
+    expect(views.at(-1)?.protocolMismatch).toBeUndefined()
+  })
+
+  it('v1 的引擎：停止照样发出去并收到回执；没有回执照样写明失败（锁的牌子靠这个）', async () => {
+    const views = await setup(200)
+    fake.protocol = 1
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.protocolMismatch !== undefined)
+    await expect(bridge!.stop('交易锁')).resolves.toEqual({ ok: true })
+    expect(fake.commands).toEqual([{ type: 'stop', reason: '交易锁' }])
+    fake.ack = { mode: 'fail', message: '节点没响应' }
+    await expect(bridge!.stop()).resolves.toEqual({ ok: false, message: '节点没响应' })
+    fake.ack = { mode: 'silent' }
+    const silent = await bridge!.stop()
+    expect(silent).toMatchObject({ ok: false, message: expect.stringContaining('acknowledgement') })
   })
 
   it('只连本机；环境变量能改地址或关掉', () => {

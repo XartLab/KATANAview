@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
+import { checkParams, parseParamsSchema, type ParamsSchema } from './engine-params.ts'
 import type { Role } from './trading.ts'
 
-// 外部引擎（Nautilus）这一族 op 与引擎桥的帧（#409；形状见 docs/architecture/trading/engines.md「桥：只读 + 停止」）。
+// 外部引擎（Nautilus）这一族 op 与引擎桥的帧（#409；形状见 docs/architecture/trading/engines.md「桥」）。
 // 引擎在自己的专用账户上跑、自己当那个账户的网关：KATANA 只读它的订单、成交、持仓、账户和运行状态，唯一能发的是「停止」。
-// 引擎进程自己开本机 WebSocket（k-atana 的 engine_node，协议 v1），本机服务去连它、把快照转给界面；服务不拉起引擎。
+// 引擎进程自己开本机 WebSocket（k-atana 的 engine_node，协议 v2，ADR 0042），本机服务去连它、把快照转给界面；服务不拉起引擎。
 // 桥上的字段名照 Nautilus 的执行回报（client_order_id、order_side、order_status、filled_qty、avg_px、last_px……），
 // 这里校验一遍再换成驼峰，名字仍是 Nautilus 的词。数值是十进制字符串，时间是 UTC 毫秒（同台账）。
 // 同 trading.ts 的规矩：只有类型、校验和纯函数，不碰 Node 与 DOM。
 
-export const ENGINE_BRIDGE_VERSION = 1
+export const ENGINE_BRIDGE_VERSION = 2
 /** 引擎桥的默认地址（k-atana engine_node 的 DEFAULT_PORT）。 */
 export const ENGINE_BRIDGE_URL = 'ws://127.0.0.1:47710'
 /** 桥每 0.5 秒推一帧；这么久没收到就当它不在了（界面写「引擎没有回音」）。 */
@@ -25,6 +26,11 @@ export function stopReason(reason: string | undefined): string | undefined {
   return trimmed ? trimmed : undefined
 }
 
+const instanceId = z.string().min(1).max(128)
+const instanceCommandParams = z
+  .object({ id: instanceId, reason: z.string().max(ENGINE_STOP_REASON_MAX).optional() })
+  .strict()
+
 export const ENGINE_OPS = {
   // 引擎的现状：先推一次，之后每收到桥的一帧、或服务和桥的连接变了就推。只读。
   'engine.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
@@ -35,7 +41,33 @@ export const ENGINE_OPS = {
     roles: UI,
     params: z.object({ reason: z.string().max(ENGINE_STOP_REASON_MAX).optional() }).strict(),
   },
+  // 实例的控制（ADR 0042 第 3 条，#1475）：暂停、只停开仓、恢复、停止，参数都是 {id, reason?}；改参数 {id, params}。
+  'engine.instance.pause': { kind: 'request', roles: UI, params: instanceCommandParams },
+  'engine.instance.stopEntries': { kind: 'request', roles: UI, params: instanceCommandParams },
+  'engine.instance.resume': { kind: 'request', roles: UI, params: instanceCommandParams },
+  'engine.instance.stop': { kind: 'request', roles: UI, params: instanceCommandParams },
+  'engine.instance.setParams': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        id: instanceId,
+        params: z
+          .record(z.string().min(1).max(128), z.unknown())
+          .refine((value) => Object.keys(value).length <= 100, 'at most 100 parameters'),
+      })
+      .strict(),
+  },
 } as const
+
+/** 四个不带参数值的实例指令：op 名 → 桥上的指令名（桥的 type 是 `instance.<指令>`）。 */
+export const ENGINE_INSTANCE_OPS = {
+  'engine.instance.pause': 'pause',
+  'engine.instance.stopEntries': 'stop_entries',
+  'engine.instance.resume': 'resume',
+  'engine.instance.stop': 'stop',
+} as const
+export type EngineInstanceCommand = (typeof ENGINE_INSTANCE_OPS)[keyof typeof ENGINE_INSTANCE_OPS]
 
 export type EngineOpName = keyof typeof ENGINE_OPS
 export type EngineOpInput<Op extends EngineOpName> = z.input<(typeof ENGINE_OPS)[Op]['params']>
@@ -170,6 +202,44 @@ const strategySchema = z
     errors: s.errors,
   }))
 
+const paramsSchemaField = z.unknown().transform((value, ctx): ParamsSchema => {
+  const checked = parseParamsSchema(value)
+  if (checked.ok) return checked.schema
+  for (const message of checked.errors) ctx.addIssue({ code: 'custom', message })
+  return z.NEVER
+})
+
+// 实例（ADR 0042 第 2 条，#1475）：一份策略库条目加账户、品种、参数。额度由服务存和校验，不在桥的帧里。
+export const ENGINE_INSTANCE_STATES = [
+  'running',
+  'paused',
+  'entries_stopped',
+  'risk_paused',
+  'stopped',
+  'error',
+] as const
+export type EngineInstanceState = (typeof ENGINE_INSTANCE_STATES)[number]
+
+const instanceSchema = z
+  .object({
+    id: instanceId,
+    catalog_id: name,
+    catalog_version: name,
+    account: name,
+    symbols: z.array(name).max(100),
+    params: z.record(z.string().max(128), z.unknown()),
+    state: z.enum(ENGINE_INSTANCE_STATES),
+  })
+  .transform((i) => ({
+    id: i.id,
+    catalogId: i.catalog_id,
+    catalogVersion: i.catalog_version,
+    account: i.account,
+    symbols: i.symbols,
+    params: i.params,
+    state: i.state,
+  }))
+
 // 策略库（k-atana #197，docs/adr/2026-10-22-strategy-library.md）：引擎把整个库连同版本和状态随每帧发来。
 // 状态 research / paper / live / retired 是引擎一侧的词，这里不收窄成枚举：多一档也照原样显示。
 const catalogEntrySchema = z
@@ -182,6 +252,8 @@ const catalogEntrySchema = z
     summary: z.string().max(2000),
     sources: z.array(z.string().max(500)).max(50),
     params: z.record(z.string().max(128), z.unknown()),
+    // 参数 schema（JSON Schema 的子集，engine-params.ts）：界面按它生成表单，服务按它校验 setParams。不在子集里的整帧不收。
+    params_schema: paramsSchemaField,
     path: z.string().max(500),
   })
   .transform((c) => ({
@@ -193,6 +265,7 @@ const catalogEntrySchema = z
     summary: c.summary,
     sources: c.sources,
     params: c.params,
+    paramsSchema: c.params_schema,
     path: c.path,
   }))
 
@@ -233,6 +306,7 @@ export const engineSnapshotSchema = z
     }),
     strategies: z.array(strategySchema).max(100),
     catalog: z.array(catalogEntrySchema).max(500).default([]),
+    instances: z.array(instanceSchema).max(200),
     orders: z.array(orderSchema).max(5000),
     fills: z.array(fillSchema).max(5000),
     positions: z.array(positionSchema).max(1000),
@@ -252,6 +326,7 @@ export const engineSnapshotSchema = z
     account: { accountId: s.account.account_id, balances: s.account.balances },
     strategies: s.strategies,
     catalog: s.catalog,
+    instances: s.instances,
     orders: s.orders,
     fills: s.fills,
     positions: s.positions,
@@ -265,13 +340,23 @@ export type EngineFill = EngineSnapshot['fills'][number]
 export type EnginePosition = EngineSnapshot['positions'][number]
 export type EngineStrategy = EngineSnapshot['strategies'][number]
 export type EngineCatalogEntry = EngineSnapshot['catalog'][number]
+export type EngineInstance = EngineSnapshot['instances'][number]
 export type EngineIntervention = NonNullable<EngineSnapshot['interventions']>[number]
 
-/** 桥对停止的回执。 */
+/** 桥对指令的回执；实例的指令把 id 原样带回（服务按 cmd 加 id 对回执）。 */
+// 回执不查版本：停止是安全路径，v1 的引擎回的 {v:1, cmd:'stop'} 也要收，不然交易锁会误报「引擎未确认停止」。
 export const engineAckSchema = z.object({
-  v: z.literal(ENGINE_BRIDGE_VERSION),
+  v: z.number().int(),
   type: z.literal('ack'),
-  cmd: z.literal('stop'),
+  cmd: z.enum([
+    'stop',
+    'instance.pause',
+    'instance.stop_entries',
+    'instance.resume',
+    'instance.stop',
+    'instance.set_params',
+  ]),
+  id: name.optional(),
   ok: z.boolean(),
   message: z.string().max(2000).optional(),
 })
@@ -285,6 +370,8 @@ export type EngineView = {
   url: string
   /** 连不上、帧不对时的原因。 */
   message?: string
+  /** 引擎的帧不是我们要的桥协议版本（例如还在 v1）：界面写明要升级，不当成通用的「帧不对」。收到合格的帧后清掉。 */
+  protocolMismatch?: { engine: number; required: number }
   /** 最近一帧；从没收到过是 null。断线后保留最后一帧，界面按 receivedAt 标「过时」。 */
   snapshot: EngineSnapshot | null
   /** 收到最近一帧的时刻（服务的墙钟）。 */
@@ -293,11 +380,55 @@ export type EngineView = {
 
 export type EngineStopResult = { ok: true } | { ok: false; message: string }
 
+/** setParams 的结果：引擎的回执，或服务自己拦下的（没有转发）。 */
+export type EngineSetParamsResult =
+  | EngineStopResult
+  | { ok: false; error: 'not_paused' | 'invalid_params'; message: string }
+
+/**
+ * setParams 转发之前的两道检查（纯函数，服务用最后一帧调它）：实例要在 paused，参数要符合它那份策略库条目的 params_schema。
+ * 不过就返回要回给界面的失败，过了返回 null。找不到实例或帧还没来，当作「确认不了在 paused」。
+ */
+export function checkSetParams(
+  snapshot: EngineSnapshot | null,
+  id: string,
+  params: Record<string, unknown>,
+): Extract<EngineSetParamsResult, { error: string }> | null {
+  const instance = snapshot?.instances.find((item) => item.id === id)
+  if (!instance)
+    return {
+      ok: false,
+      error: 'not_paused',
+      message: `cannot confirm instance "${id}" is paused: no such instance in the latest frame`,
+    }
+  if (instance.state !== 'paused')
+    return {
+      ok: false,
+      error: 'not_paused',
+      message: `instance "${id}" is ${instance.state}; pause it before changing its parameters`,
+    }
+  const entry = snapshot?.catalog.find(
+    (item) => item.id === instance.catalogId && item.version === instance.catalogVersion,
+  )
+  if (!entry)
+    return {
+      ok: false,
+      error: 'invalid_params',
+      message: `no catalog entry ${instance.catalogId}@${instance.catalogVersion} to validate against`,
+    }
+  const checked = checkParams(entry.paramsSchema, params)
+  return checked.ok ? null : { ok: false, error: 'invalid_params', message: checked.errors.join('; ') }
+}
+
 /** 引擎这一族 op 在服务一侧的处理（ChannelServer 调它；实现在 packages/service/src/engines/）。 */
 export type EngineHost = {
   watch(push: (view: EngineView) => void): () => void
   /** reason：人填的停止原因（已去空白，空的是 undefined）。 */
   stop(reason?: string): Promise<EngineStopResult>
+  /** 实例的暂停、只停开仓、恢复、停止（reason 同上）。 */
+  instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
+  /** 改参数：服务先检查（checkSetParams），不过不转发。 */
+  setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
 }
 
 /** 桥还活着吗：连着，而且最近 ENGINE_STALE_MS 内收到过一帧。 */

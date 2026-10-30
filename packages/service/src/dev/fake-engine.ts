@@ -1,13 +1,76 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 假的引擎桥（测试用）：本机一个真的 WebSocket，照 k-atana engine_node 的协议 v1 推快照、收停止指令。
+// 假的引擎桥（测试用）：本机一个真的 WebSocket，照 k-atana engine_node 的协议 v2 推快照、收停止与实例指令。
 // 真引擎是 Python 的 Nautilus 节点（不在这个仓库）；这里只模仿它的线上行为，帧的样子取自它的 snapshot.py。
 // 停止指令照 k-atana #220 的 bridge.py 记一条人工干预（原因去空白，没填记「panel stop (未填)」），并随之后的快照发出（interventions）：
 // 现在的真引擎只写进自己的 interventions.jsonl、快照里不带（#708）；要模仿它，推的帧里自己写 interventions: undefined。
 
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
+import {
+  checkParams,
+  parseParamsSchema,
+  type EngineInstanceCommand,
+  type EngineInstanceState,
+} from '@katanaview/market/wire'
 
 type Frame = Record<string, unknown>
+
+/** 参数 schema（JSON Schema 子集），默认策略库条目带它。 */
+export const FAKE_PARAMS_SCHEMA = {
+  type: 'object',
+  properties: {
+    risk: { type: 'string', title: 'Risk per trade', default: '30' },
+    entry_period: { type: 'integer', title: 'Entry period', minimum: 2, maximum: 200, default: 20 },
+    atr_period: { type: 'integer', title: 'ATR period', minimum: 2, maximum: 200, default: 20 },
+  },
+}
+
+/**
+ * 实例的状态迁移表（ADR 0042 第 2、3 条，照 Freqtrade /pause /stopbuy /start /stop）：指令 → 当前状态 → 之后的状态。
+ * 表里没有的就是非法迁移，假引擎回失败。风控暂停只由服务切进去，指令切不进。
+ */
+export const INSTANCE_TRANSITIONS: Record<
+  EngineInstanceCommand,
+  Partial<Record<EngineInstanceState, EngineInstanceState>>
+> = {
+  pause: { running: 'paused', entries_stopped: 'paused' },
+  stop_entries: { running: 'entries_stopped' },
+  resume: { paused: 'running', entries_stopped: 'running', risk_paused: 'running' },
+  stop: { running: 'stopped', paused: 'stopped', entries_stopped: 'stopped', risk_paused: 'stopped', error: 'stopped' },
+}
+
+/** 桥上的实例（snake_case）。 */
+export type FakeInstance = {
+  id: string
+  catalog_id: string
+  catalog_version: string
+  account: string
+  symbols: string[]
+  params: Record<string, unknown>
+  state: EngineInstanceState
+}
+
+/** 默认两个实例：一个运行中、一个暂停着（暂停的能直接测改参数）。 */
+export const defaultInstances = (): FakeInstance[] => [
+  {
+    id: 'trend-btc',
+    catalog_id: 'trend_donchian',
+    catalog_version: '1.0.0',
+    account: 'OKX-001',
+    symbols: ['BTC-USDT-SWAP.OKX'],
+    params: { risk: '30', entry_period: 20, atr_period: 20 },
+    state: 'running',
+  },
+  {
+    id: 'trend-eth',
+    catalog_id: 'trend_donchian',
+    catalog_version: '1.0.0',
+    account: 'OKX-001',
+    symbols: ['ETH-USDT-SWAP.OKX'],
+    params: { risk: '30', entry_period: 55, atr_period: 20 },
+    state: 'paused',
+  },
+]
 
 export type FakeEngine = {
   url: string
@@ -17,6 +80,13 @@ export type FakeEngine = {
   commands: unknown[]
   /** 收到的停止记成的人工干预（桥上的样子，snake_case）；推快照时带上，帧里自己有 interventions 键的除外。 */
   interventions: Frame[]
+  /**
+   * 引擎现在的实例；push 带 instances 的帧会换成那一帧的，之后的指令改它、补推的帧带它。
+   * ack.mode 为 fail 时指令照样失败不改状态，silent 不回也不改。
+   */
+  instances: FakeInstance[]
+  /** 引擎说哪一版桥协议：1 推没有 instances / params_schema 的 v1 帧、回执带 v:1（测未升级的引擎）；默认 2。 */
+  protocol: 1 | 2
   /** 停止回执怎么回：ok、失败、或者不回（测超时）。 */
   ack: { mode: 'ok' | 'fail' | 'silent'; message?: string }
   /** 断开所有客户端（测重连）。 */
@@ -27,7 +97,7 @@ export type FakeEngine = {
 /** 一帧快照的样子（k-atana engine_node/snapshot.py 的字段）；overrides 盖在顶层上。 */
 export function bridgeFrame(overrides: Frame = {}): Frame {
   return {
-    v: 1,
+    v: 2,
     type: 'snapshot',
     engine: { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', ts: 1_790_000_000_000 },
     account: { account_id: 'OKX-001', balances: [{ currency: 'USDT', total: '10000', free: '9990', locked: '10' }] },
@@ -60,9 +130,11 @@ export function bridgeFrame(overrides: Frame = {}): Frame {
         summary: 'Close breaks the prior N-bar channel; initial stop 2 ATR, trailing stop 3 ATR',
         sources: ['Curtis Faith, Way of the Turtle, 2007, ch. 5-6'],
         params: { instrument_id: 'BTC-USDT-SWAP.OKX', risk: '30', entry_period: 20, atr_period: 20 },
+        params_schema: FAKE_PARAMS_SCHEMA,
         path: 'backend/app/execution/strategies/trend_donchian',
       },
     ],
+    instances: defaultInstances(),
     orders: [
       {
         client_order_id: 'O-1',
@@ -132,21 +204,75 @@ export function bridgeFrame(overrides: Frame = {}): Frame {
   }
 }
 
+/** v2 的帧退回 v1 的样子：版本号 1，没有 instances，策略库条目没有 params_schema。 */
+function toV1(frame: Frame): Frame {
+  const { instances: _instances, ...rest } = frame
+  const catalog = (frame.catalog as Frame[] | undefined)?.map(({ params_schema: _schema, ...entry }) => entry)
+  return { ...rest, v: 1, ...(catalog ? { catalog } : {}) }
+}
+
 export async function startFakeEngine(): Promise<FakeEngine> {
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
   await new Promise<void>((resolve) => server.once('listening', () => resolve()))
   const clients = new Set<WebSocket>()
   let last: string | null = null
   let lastFrame: Frame | null = null
+  const emit = (frame: Frame) => {
+    lastFrame = frame
+    const v2 = 'instances' in frame ? { ...frame, instances: fake.instances } : frame
+    const withInstances = fake.protocol === 1 ? toV1(v2) : v2
+    last = JSON.stringify(
+      'interventions' in withInstances ? withInstances : { ...withInstances, interventions: fake.interventions },
+    )
+    for (const client of clients) client.send(last)
+  }
+  const record = (action: string, id: string, reason: unknown, extra: Frame = {}) =>
+    fake.interventions.push({
+      recorded_at: new Date().toISOString(),
+      action,
+      source: 'panel',
+      instance: id,
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 照抄 k-atana bridge.py 记的原文，不是界面文案
+      reason: (typeof reason === 'string' ? reason.trim() : '') || `panel ${action} (未填)`,
+      ...extra,
+    })
+  /** 实例指令：按迁移表改状态，非法迁移回失败原因；成功的记一条干预。 */
+  const applyInstance = (command: Record<string, unknown>): { ok: true } | { ok: false; message: string } => {
+    const id = String(command.id)
+    const instance = fake.instances.find((item) => item.id === id)
+    if (!instance) return { ok: false, message: `unknown instance "${id}"` }
+    const name = String(command.type).slice('instance.'.length)
+    if (name === 'set_params') {
+      if (instance.state !== 'paused')
+        return { ok: false, message: `instance "${id}" is ${instance.state}, not paused` }
+      const catalog = (lastFrame?.catalog ?? []) as { id: string; version: string; params_schema: unknown }[]
+      const entry = catalog.find((item) => item.id === instance.catalog_id && item.version === instance.catalog_version)
+      const schema = entry ? parseParamsSchema(entry.params_schema) : null
+      if (!schema?.ok) return { ok: false, message: 'no valid params_schema for this instance' }
+      const checked = checkParams(schema.schema, command.params)
+      if (!checked.ok) return { ok: false, message: checked.errors.join('; ') }
+      const before = instance.params
+      instance.params = { ...before, ...checked.params }
+      record('instance.set_params', id, undefined, { before: { params: before }, after: { params: instance.params } })
+      return { ok: true }
+    }
+    const next = INSTANCE_TRANSITIONS[name as EngineInstanceCommand]?.[instance.state]
+    if (!next) return { ok: false, message: `cannot ${name} instance "${id}" while it is ${instance.state}` }
+    const from = instance.state
+    instance.state = next
+    record(command.type as string, id, command.reason, { before: { state: from }, after: { state: next } })
+    return { ok: true }
+  }
   const fake: FakeEngine = {
     url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}`,
     commands: [],
     interventions: [],
+    instances: defaultInstances(),
+    protocol: 2,
     ack: { mode: 'ok' },
     push(frame) {
-      lastFrame = frame
-      last = JSON.stringify('interventions' in frame ? frame : { ...frame, interventions: fake.interventions })
-      for (const client of clients) client.send(last)
+      if (Array.isArray(frame.instances)) fake.instances = structuredClone(frame.instances as FakeInstance[])
+      emit(frame)
     },
     drop() {
       for (const client of clients) client.terminate()
@@ -163,8 +289,13 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     if (last) client.send(last)
     client.on('close', () => clients.delete(client))
     client.on('message', (data: Buffer) => {
-      const command = JSON.parse(data.toString('utf8')) as { type?: unknown; reason?: unknown }
+      const command = JSON.parse(data.toString('utf8')) as { type?: unknown; reason?: unknown; id?: unknown }
       fake.commands.push(command)
+      const isInstance = typeof command.type === 'string' && command.type.startsWith('instance.')
+      // v1 的引擎不认实例指令：不改状态也不回执。
+      if (isInstance && fake.protocol === 1) return
+      let outcome: { ok: boolean; message?: string } | null = null
+      if (isInstance && fake.ack.mode === 'ok') outcome = applyInstance(command)
       if (command.type === 'stop') {
         const reason = typeof command.reason === 'string' ? command.reason.trim() : ''
         fake.interventions.push({
@@ -176,17 +307,20 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         })
       }
       if (fake.ack.mode === 'silent') return
+      const ok = outcome ? outcome.ok : fake.ack.mode === 'ok'
+      const message = outcome?.message ?? fake.ack.message
       client.send(
         JSON.stringify({
-          v: 1,
+          v: fake.protocol,
           type: 'ack',
-          cmd: 'stop',
-          ok: fake.ack.mode === 'ok',
-          ...(fake.ack.message ? { message: fake.ack.message } : {}),
+          cmd: isInstance ? command.type : 'stop',
+          ...(isInstance ? { id: command.id } : {}),
+          ok,
+          ...(message ? { message } : {}),
         }),
       )
       // 回执之后的下一帧带上这条干预（真引擎每 0.5 秒推一帧，这里不定时推，收到停止就补推一帧）。
-      if (lastFrame) fake.push(lastFrame)
+      if (lastFrame) emit(lastFrame)
     })
   })
   return fake

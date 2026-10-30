@@ -74,6 +74,7 @@ const SNAPSHOT: EngineSnapshot = {
       tsOpened: NOW - 5000,
     },
   ],
+  instances: [],
   interventions: null,
 }
 
@@ -119,6 +120,23 @@ const connected = (snapshot: EngineSnapshot = SNAPSHOT): EngineState => ({
 })
 
 describe('运行中心', () => {
+  it('引擎还在说桥协议 v1：明说要升级到 v2，不是通用的错误或空视图', () => {
+    const html = render({
+      view: {
+        link: 'connected',
+        url: 'ws://127.0.0.1:47710',
+        snapshot: null,
+        receivedAt: null,
+        message: 'the engine speaks bridge protocol v1; v2 is required, upgrade the engine',
+        protocolMismatch: { engine: 1, required: 2 },
+      },
+      stop: { status: 'idle' },
+    })
+    expect(html).toContain('协议不匹配')
+    expect(html).toContain('桥协议 v1')
+    expect(html).toContain('升级到 v2')
+  })
+
   it('目录「量化」组里我们自己的入口，已实装，注册表里是这一份规格', () => {
     const items = CATALOG_ITEMS.filter((item) => item.kind === 'runCenter')
     expect(items).toHaveLength(1)
@@ -258,6 +276,7 @@ describe('运行中心', () => {
       summary: '收盘突破前 N 根通道入场',
       sources: ['Curtis Faith, Way of the Turtle'],
       params: { risk: '30', entry_period: 20 },
+      paramsSchema: { type: 'object' as const, properties: {} },
       path: `backend/app/execution/strategies/${id}`,
     })
     const snapshot = {
