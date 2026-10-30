@@ -1554,3 +1554,23 @@
 - 以后 Nautilus 节点由 k-atana 写一个 ExecutionClient，把 KATANA 网关当作场所。下单、改单、撤单都交给本机服务，先过 0021 账户限额、实例额度、交易锁，再发往交易所。额度和交易锁从此在下单前拦。
 - ExecutionClient 落地前的过渡期，专用账户模式照旧，界面要标明额度是「事后守」。
 - 见 [ADR 0042](architecture/adr/0042-bot-instances-budgets-and-control-ops.md)。
+
+## 2026-10-31 · 术语表定稿：13 处争议全按建议（用户定）
+
+- 用户在 `docs/terms.md` 第 2 节的 13 处争议上选「全按建议」。
+- 要点：
+  - **Footprint：** 叫「足迹图」。
+  - **模块名：** Smart Tape、Bid/Ask Tape、All Prices 保留英文，照 ATAS 中文站；Heatmap 面板叫「热力图」。
+  - **市场深度：** DOM 面板叫「市场深度」，数据概念叫「订单簿」，「盘口」只指买一、卖一。
+  - **Delta：** Delta、CVD 保留英文。
+  - **震荡：** 统一用「震荡」。
+  - **提醒：** 告警统一叫「提醒」，有「价格提醒」「Smart Tape 提醒」两种。
+  - **干草叉：** 叫「干草叉」，Schiff 写「希夫」。
+  - **品种和代码：** 「品种」对应 Instrument；「合约」只指期货的具体合约，「标的」只用于标的资产，「代码」只指 ticker。
+  - **K 线形态：** 绘图工具叫「K 线形态复制」，ATAS 的指标叫 Bars Pattern。
+  - **Market Profile：** 保留英文。
+  - **工作区：** 保持「工作区」，「布局」对应 Layout，去掉「版面」。
+  - **仓位：** 名词一律用「仓位」，「持仓量」只指 Open Interest。
+- 第 6 条里列的那几个词有意不跟 TV 中文版：成交量、持仓量、MACD、平均真实波幅、自动关键价位、自选、品种。
+- 英文照 ATAS / TradingView 原名（2026-10-30 已定）。
+- 批量改名单独拆票，见 #1460 的子票。
