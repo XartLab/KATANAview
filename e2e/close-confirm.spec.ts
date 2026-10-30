@@ -11,6 +11,7 @@ import {
   WORKSPACE_STORAGE_KEY,
 } from '../src/workspace/model'
 import { APP_ORIGIN } from './local-service-support'
+import { openApp } from './enter-app'
 
 // 关闭改过的面板前确认（#750，对齐表第 11 节第 35 行，照 ATAS Closing Modules 的 Don't Ask Again / Today）：走完整界面，没有截图。
 // 加了指标的图点格子头的 ✕ 先弹确认框，取消留着，勾「不再询问」关掉；之后再改过的图点 ✕ 直接关。原样的面板一直直接关。
@@ -38,7 +39,7 @@ async function seed(page: Page, second: PanelInstance) {
     },
     [WORKSPACE_STORAGE_KEY, raw] as const,
   )
-  await page.goto('/')
+  await openApp(page)
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
 }
 
@@ -152,7 +153,7 @@ test('叠着几个标签的格子里，改过的面板按 Delete：取消后焦�
     },
     [WORKSPACE_STORAGE_KEY, raw] as const,
   )
-  await page.goto('/')
+  await openApp(page)
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
   const section = page.locator('.kc-pane', { has: page.getByRole('tab', { name: /订单/ }) })
   const tabs = section.getByRole('tab')
