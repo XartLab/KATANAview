@@ -24,7 +24,13 @@ const PARAMS_SCHEMA = {
   properties: { risk: { type: 'string' }, entry_period: { type: 'integer', minimum: 2, maximum: 200 } },
 }
 
-const VIEW: EngineView = { link: 'connecting', url: 'ws://127.0.0.1:47710', snapshot: null, receivedAt: null }
+const VIEW: EngineView = {
+  link: 'connecting',
+  url: 'ws://127.0.0.1:47710',
+  snapshot: null,
+  receivedAt: null,
+  budgets: {},
+}
 
 function setup(role: Role, engine?: EngineHost) {
   const clock = manualClock(START)
@@ -45,7 +51,9 @@ function setup(role: Role, engine?: EngineHost) {
   return { frames, open }
 }
 
-const noInstance: Pick<EngineHost, 'instance' | 'setParams'> = {
+const noInstance: Pick<EngineHost, 'instance' | 'setParams' | 'setBudget' | 'tradeLocked'> = {
+  setBudget: async () => ({ ok: true, effect: 'applied' }),
+  tradeLocked: async () => {},
   instance: async () => ({ ok: true }),
   setParams: async () => ({ ok: true }),
 }
@@ -275,9 +283,11 @@ describe('桥的帧', () => {
 
   it('连着、而且最近收到过一帧才算活着', () => {
     const at = 1_000_000
-    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at }, at + ENGINE_STALE_MS)).toBe(true)
-    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at }, at + ENGINE_STALE_MS + 1)).toBe(false)
-    expect(engineFresh({ ...VIEW, link: 'connecting', receivedAt: at }, at)).toBe(false)
+    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at, budgets: {} }, at + ENGINE_STALE_MS)).toBe(true)
+    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at, budgets: {} }, at + ENGINE_STALE_MS + 1)).toBe(
+      false,
+    )
+    expect(engineFresh({ ...VIEW, link: 'connecting', receivedAt: at, budgets: {} }, at)).toBe(false)
   })
 })
 
@@ -376,6 +386,8 @@ describe('实例的 op', () => {
       watch: () => () => {},
       stop: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
+      setBudget: async () => ({ ok: true, effect: 'applied' }),
+      tradeLocked: async () => {},
       instance: async (...args) => {
         calls.push(args)
         return { ok: true }

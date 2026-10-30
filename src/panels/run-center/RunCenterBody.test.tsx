@@ -117,7 +117,7 @@ const render = (state: EngineState) =>
   )
 
 const connected = (snapshot: EngineSnapshot = SNAPSHOT): EngineState => ({
-  view: { link: 'connected', url: 'ws://127.0.0.1:47710', snapshot, receivedAt: NOW },
+  view: { link: 'connected', url: 'ws://127.0.0.1:47710', snapshot, receivedAt: NOW, budgets: {} },
   stop: { status: 'idle' },
 })
 
@@ -129,6 +129,7 @@ describe('运行中心', () => {
         url: 'ws://127.0.0.1:47710',
         snapshot: null,
         receivedAt: null,
+        budgets: {},
         message: 'the engine speaks bridge protocol v1; v2 is required, upgrade the engine',
         protocolMismatch: { engine: 1, required: 2 },
       },
@@ -158,7 +159,14 @@ describe('运行中心', () => {
   it('引擎桥连不上：写「引擎没在运行」、给「重试」，原始报错只在折起的「详情」里，不进灯旁的说明', () => {
     const raw = 'cannot reach the engine: connect ECONNREFUSED 127.0.0.1:47710'
     const html = render({
-      view: { link: 'connecting', url: 'ws://127.0.0.1:47710', snapshot: null, receivedAt: null, message: raw },
+      view: {
+        link: 'connecting',
+        url: 'ws://127.0.0.1:47710',
+        snapshot: null,
+        receivedAt: null,
+        budgets: {},
+        message: raw,
+      },
       stop: { status: 'idle' },
     })
     expect(html).toContain('引擎没在运行')

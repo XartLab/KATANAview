@@ -73,7 +73,7 @@ const snapshot = (instances: EngineInstance[], exec = 'sandbox'): EngineSnapshot
 
 const store = (snap: EngineSnapshot): EngineStore => ({
   get: () => ({
-    view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: snap, receivedAt: Date.now() },
+    view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: snap, receivedAt: Date.now(), budgets: {} },
     stop: { status: 'idle' },
   }),
   subscribe: () => () => {},

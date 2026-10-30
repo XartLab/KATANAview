@@ -47,6 +47,9 @@ import {
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
 
+/** 放宽的冷却时长（0021 的 COOLDOWN_MS）。服务里只有这个文件能引入 execution，别处（实例额度的放宽，#1479）从这里拿，不另写一个数。 */
+export { COOLDOWN_MS as RELAX_COOLDOWN_MS } from '@katanaview/execution'
+
 export type TradingOptions = {
   scope: ReplayScope
   /** SQLite 文件的路径；':memory:' 是内存库（测试车道、一个范围一个实例）。 */
@@ -429,6 +432,9 @@ export function createTrading(options: TradingOptions): Trading {
   function setLock(locked: boolean): TradingResult {
     const built = gate()
     built.setLocked(locked)
+    // 外部引擎不经我们的网关：锁上时它的实例也要暂停、整台也停（#1479，ADR 0042 第 4 条）。解锁不恢复。
+    if (locked)
+      void scope.engine?.tradeLocked().catch((error: unknown) => log('trade lock could not reach the engine', error))
     try {
       store.kv.setItem(LOCK_META_KEY, JSON.stringify({ at: now(), by: 'ui' }))
     } catch {

@@ -24,6 +24,8 @@ export type ReplayScope = {
   resolve(id: string, clock: ServiceClock): ServedSource | null
   /** 数据源的能力声明（回放里各类产品的逐笔能取多久，#394）。 */
   sources: { list(): readonly SourceInfo[] }
+  /** 外部引擎的桥（有才有）：交易锁锁上时叫它暂停实例、停（#1479）。读的时候才取：范围先建、引擎后挂。 */
+  engine?: { tradeLocked(): Promise<void> }
 }
 
 /** 品种号是「代码@数据源」；数据源号是最后一个 @ 后面的。 */

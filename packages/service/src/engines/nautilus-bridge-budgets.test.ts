@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import type { EngineView, InstanceBudget } from '@katanaview/market/wire'
+import { until } from '../dev/binance-test-support.ts'
+import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
+import { createBudgetFileStorage } from './instance-budgets.ts'
+import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
+
+// 实例的额度与回撤线、交易锁（#1479，ADR 0042 第 2、3、4 条）：对着假引擎桥（真的本机 WebSocket）验证。
+// 冷却的时长是传进来的（真入口传 execution 里 0021 的 COOLDOWN_MS）；这里用一个能认的数，时钟手拨。
+
+const COOLDOWN = 24 * 3600_000
+const BUDGET: InstanceBudget = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+const DRAWDOWN_REASON = '回撤到线'
+const LOCK_REASON = '交易锁'
+
+let fake: FakeEngine
+let bridge: EngineBridge | undefined
+let dir: string | undefined
+afterEach(async () => {
+  bridge?.close()
+  bridge = undefined
+  await fake.close()
+  if (dir) await rm(dir, { recursive: true, force: true })
+  dir = undefined
+})
+
+async function setup(options: { path?: string; stopTimeoutMs?: number } = {}) {
+  fake = await startFakeEngine()
+  const clock = { now: 1_800_000_000_000 }
+  bridge = createEngineBridge({
+    url: fake.url,
+    stopTimeoutMs: options.stopTimeoutMs ?? 2000,
+    cooldownMs: COOLDOWN,
+    now: () => clock.now,
+    ...(options.path ? { budgetStorage: createBudgetFileStorage(options.path) } : {}),
+  })
+  const views: EngineView[] = []
+  bridge.watch((view) => views.push(view))
+  fake.push(bridgeFrame())
+  await until(() => views.at(-1)?.snapshot != null && views.at(-1)?.link === 'connected')
+  return { views, clock, latest: () => views.at(-1)! }
+}
+
+/** 一帧：trend-btc 名下一笔持仓，浮动盈亏 pnl。 */
+const lossFrame = (pnl: string) =>
+  bridgeFrame({
+    positions: [
+      {
+        instrument_id: 'BTC-USDT-SWAP.OKX',
+        strategy_id: 'trend-btc',
+        position_side: 'LONG',
+        quantity: '1',
+        avg_px_open: '67000',
+        realized_pnl: '0',
+        unrealized_pnl: pnl,
+        ts_opened: 1_790_000_000_000,
+      },
+    ],
+  })
+
+describe('额度：收紧立刻生效，放宽进冷却', () => {
+  it('第一次设立刻生效；收紧立刻生效；放宽进待生效，旧额度继续管用，到点才换', async () => {
+    const { clock, latest } = await setup()
+    await expect(bridge!.setBudget('trend-btc', BUDGET)).resolves.toEqual({ ok: true, effect: 'applied' })
+    expect(latest().budgets['trend-btc']).toMatchObject({ budget: BUDGET, pending: null })
+
+    await expect(bridge!.setBudget('trend-btc', { ...BUDGET, drawdownStop: '50' })).resolves.toEqual({
+      ok: true,
+      effect: 'applied',
+    })
+    expect(latest().budgets['trend-btc']?.budget?.drawdownStop).toBe('50')
+
+    const loosen = { ...BUDGET, drawdownStop: '80' }
+    await expect(bridge!.setBudget('trend-btc', loosen)).resolves.toEqual({
+      ok: true,
+      effect: 'pending',
+      effectiveAt: clock.now + COOLDOWN,
+    })
+    expect(latest().budgets['trend-btc']).toMatchObject({
+      budget: { drawdownStop: '50' },
+      pending: { budget: loosen, effectiveAt: clock.now + COOLDOWN },
+    })
+    // 冷却没到：旧的管用；到点：新的换上
+    clock.now += COOLDOWN - 1
+    fake.push(bridgeFrame())
+    await until(() => latest().receivedAt !== null && latest().budgets['trend-btc']?.pending !== null)
+    expect(latest().budgets['trend-btc']?.budget?.drawdownStop).toBe('50')
+    clock.now += 1
+    fake.push(bridgeFrame())
+    await until(() => latest().budgets['trend-btc']?.pending === null)
+    expect(latest().budgets['trend-btc']?.budget).toEqual(loosen)
+  })
+
+  it('没有这个实例、额度一样、形状不对：拒收', async () => {
+    await setup()
+    expect(await bridge!.setBudget('nobody', BUDGET)).toMatchObject({ ok: false })
+    await bridge!.setBudget('trend-btc', BUDGET)
+    expect(await bridge!.setBudget('trend-btc', BUDGET)).toMatchObject({ ok: false })
+  })
+
+  it('额度存进数据目录，重启（新建一座桥）还在；存档读不出来就不覆盖、不让改', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'katana-budgets-'))
+    const path = join(dir, 'engine-budgets.json')
+    const first = await setup({ path })
+    await bridge!.setBudget('trend-btc', BUDGET)
+    await bridge!.setBudget('trend-btc', { ...BUDGET, maxPosition: '5' })
+    expect(first.latest().budgets['trend-btc']?.pending).not.toBeNull()
+    bridge!.close()
+    await fake.close()
+
+    const second = await setup({ path })
+    expect(second.latest().budgets['trend-btc']).toMatchObject({
+      budget: BUDGET,
+      pending: { budget: { maxPosition: '5' } },
+    })
+
+    bridge!.close()
+    await fake.close()
+    await writeFile(path, '{ broken')
+    await setup({ path })
+    const refused = await bridge!.setBudget('trend-btc', BUDGET)
+    expect(refused).toMatchObject({ ok: false, message: expect.stringContaining('unreadable') })
+  })
+})
+
+describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () => {
+  it('回撤碰到线：发 instance.pause（原因「回撤到线」），记风控暂停，只发一次', async () => {
+    const { latest } = await setup()
+    await bridge!.setBudget('trend-btc', BUDGET)
+    fake.push(lossFrame('0'))
+    fake.push(lossFrame('-99'))
+    await until(() => latest().budgets['trend-btc']?.drawdown === '99')
+    expect(fake.commands).toEqual([])
+    expect(latest().budgets['trend-btc']?.riskPaused).toBeNull()
+
+    fake.push(lossFrame('-120'))
+    await until(() => fake.instances[0]!.state === 'paused')
+    expect(fake.commands).toEqual([{ type: 'instance.pause', id: 'trend-btc', reason: DRAWDOWN_REASON }])
+    await until(() => latest().budgets['trend-btc']?.riskPaused !== null)
+    expect(latest().budgets['trend-btc']).toMatchObject({
+      drawdown: '120',
+      riskPaused: { drawdown: '120', line: '100' },
+    })
+    // 之后再来的帧不重复发
+    fake.push(lossFrame('-130'))
+    await until(() => latest().budgets['trend-btc']?.drawdown === '130')
+    expect(fake.commands).toHaveLength(1)
+  })
+
+  it('没设额度的、已经暂停的实例不管', async () => {
+    const { latest } = await setup()
+    fake.push(lossFrame('0'))
+    fake.push(lossFrame('-500'))
+    await until(() => latest().budgets['trend-btc']?.drawdown === '500')
+    expect(fake.commands).toEqual([])
+  })
+
+  it('叫引擎暂停没成：撤销记录，下一帧再试', async () => {
+    const { latest } = await setup()
+    await bridge!.setBudget('trend-btc', BUDGET)
+    fake.push(lossFrame('0'))
+    fake.ack = { mode: 'fail', message: '节点没响应' }
+    fake.push(lossFrame('-120'))
+    await until(() => fake.commands.length === 1)
+    await until(() => latest().budgets['trend-btc']?.riskPaused === null)
+    fake.ack = { mode: 'ok' }
+    fake.push(lossFrame('-121'))
+    await until(() => fake.instances[0]!.state === 'paused')
+    expect(fake.commands).toHaveLength(2)
+  })
+
+  it('恢复以后风控暂停清掉，回撤从恢复那一帧重新量', async () => {
+    const { latest } = await setup()
+    await bridge!.setBudget('trend-btc', BUDGET)
+    fake.push(lossFrame('0'))
+    fake.push(lossFrame('-120'))
+    await until(() => latest().budgets['trend-btc']?.riskPaused !== null)
+    await expect(bridge!.instance('resume', 'trend-btc')).resolves.toEqual({ ok: true })
+    expect(latest().budgets['trend-btc']?.riskPaused).toBeNull()
+    // 还是同样的亏损，但高点从恢复起算：不会马上又碰线
+    fake.push(lossFrame('-120'))
+    fake.push(lossFrame('-130'))
+    await until(() => latest().budgets['trend-btc']?.drawdown === '10')
+    expect(fake.instances[0]!.state).toBe('running')
+  })
+})
+
+describe('交易锁', () => {
+  it('锁上：每个还在交易的实例都 pause（原因「交易锁」），整台 stop 也发出；已暂停、已停的不管', async () => {
+    const { latest } = await setup()
+    const frame = bridgeFrame()
+    const instances = frame.instances as { id: string; state: string }[]
+    frame.instances = [
+      ...instances,
+      { ...instances[0]!, id: 'trend-sol', state: 'entries_stopped' },
+      { ...instances[0]!, id: 'trend-old', state: 'stopped' },
+    ]
+    fake.push(frame)
+    await until(() => latest().snapshot?.instances.length === 4)
+    await bridge!.tradeLocked()
+    const sent = fake.commands as { type: string; id?: string; reason?: string }[]
+    expect(
+      sent
+        .filter((command) => command.type === 'instance.pause')
+        .map((command) => command.id)
+        .sort((a, b) => String(a).localeCompare(String(b))),
+    ).toEqual(['trend-btc', 'trend-sol'])
+    expect(
+      sent.filter((command) => command.type === 'instance.pause').every((command) => command.reason === LOCK_REASON),
+    ).toBe(true)
+    expect(sent.filter((command) => command.type === 'stop')).toEqual([{ type: 'stop', reason: LOCK_REASON }])
+    expect(fake.instances.map((item) => [item.id, item.state])).toEqual([
+      ['trend-btc', 'paused'],
+      ['trend-eth', 'paused'],
+      ['trend-sol', 'paused'],
+      ['trend-old', 'stopped'],
+    ])
+  })
+
+  it('桥不在：不抛错', async () => {
+    const { latest } = await setup()
+    await fake.close()
+    await until(() => latest().link === 'connecting')
+    await expect(bridge!.tradeLocked()).resolves.toBeUndefined()
+    fake = await startFakeEngine()
+  })
+})
