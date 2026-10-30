@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
+import { datasetName } from '../connections/dataset-names'
 import { useServiceSources } from '../connections/data-sources'
 import { datasetCandidates, datasetProvider } from '../connections/sources'
 import { serviceSources } from '../connections/service-sources'
@@ -20,7 +21,7 @@ export function DatasetSourcesPane({
   controller: ConsoleController
   connections: readonly string[]
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const choices = useSelector(controller.store, (state) => state.prefs.datasetSources)
   useServiceSources()
   const ids = [...new Set(serviceSources.infos().flatMap((info) => info.datasets?.map((spec) => spec.id) ?? []))]
@@ -50,7 +51,7 @@ export function DatasetSourcesPane({
           return (
             <div role="row" className="kc-dataset-source" key={id}>
               <span role="cell" className="kc-custom-name">
-                <b>{candidates[0]?.spec.name ?? id}</b>
+                <b>{datasetName(i18n, id, candidates[0]?.spec.name)}</b>
                 <small>{id}</small>
               </span>
               <span role="cell">

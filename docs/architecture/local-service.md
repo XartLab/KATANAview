@@ -65,7 +65,7 @@ flowchart LR
 | 开发 / 测试入口：模拟市场数据源、测试车道 | `packages/service/src/standalone.ts` → `dev/`；正式入口（`child.ts`、`index.ts`）的依赖图里没有，打包产物也检查 | 有（PR2） |
 | 前端的 WebSocket 链路与经服务的数据源 | `src/connections/{service-link,service-sources,service-feeds}.ts`，见下「前端的行情链路」；默认不用 | 有（PR3） |
 | 浏览器测试切到经服务 | 现有面板测试改走服务 | PR4 |
-| 交易所账户（只读）与密钥配置 | `account.watch` 订阅、`/credentials/okx`（HTTP，密钥不走 WebSocket）、`account` / `trading` 能力键，见下「OKX 模拟盘账户」 | 有（#405） |
+| 交易所账户（只读）与密钥配置 | `account.watch` 订阅、`/connections`（HTTP，密钥不走 WebSocket）、`account` / `trading` 能力键，见下「OKX 模拟盘账户」 | 有（#405） |
 
 ### 健康检查
 
@@ -355,7 +355,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 - 钥匙串用不了（Linux 上没装或没解锁 libsecret / kwallet，落到 `basic_text` 也算）：保险箱「不可用」，保存密钥回 409、界面写原因，**不退回明文**。
 - 不经外壳单独起的服务（`pnpm dev:service`）没有主密钥：开发入口用内存里的保险箱，服务一停就没了。
 
-**密钥怎么交给服务**：HTTP `/credentials/okx`（`credential-admin.ts`），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer），另外只给 `ui` 角色，`agent` 角色一律 403；PUT / DELETE 有 CORS 预检。
+**密钥怎么交给服务**：HTTP `/connections`（`credential-admin.ts`，每个连接一个保险箱名 `conn-<id>`：列、查、PUT 存（先向 OKX 验一次，验不过不存）、DELETE、POST `/connections/validate` 只验不存；错误类见该文件头注释），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer），另外只给 `ui` 角色，`agent` 角色一律 403；PUT / DELETE 有 CORS 预检。
 
 | 方法 | 做什么 | 状态码 |
 |---|---|---|
@@ -386,7 +386,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 后者要本机用模拟盘密钥实测，步骤见[桌面外壳与本机服务（开发）](../contributing/desktop.md)。只在开发 / 测试入口出现（`service.cjs` 的标记检查也扫它的名字）。
 
 **和决策记录 0029 的关系**：服务只拥有经网关账户（回放、模拟、实盘）的记录，OKX 账户属于这一类（用户 2026-10-20 定，`docs/decisions.md`）；这一版账户状态只在内存里折叠、不落盘、不进台账，
-落服务里的存储、台账镜像、下单一起在 OKX 场所那一票（#407）做。`account.watch` 和 `/credentials/okx` 只给 `ui` 角色（#424）：`agent` 角色订 `account.watch` 回 `forbidden`（先于参数校验），调 `/credentials/okx` 回 403 `{ error: 'forbidden' }`。`account.watch` 由数据源的账户适配器供、不归交易模块，所以留在基础 op 表里，用表里的 `roles` 一栏限定角色（`opAllows`，和 `TRADING_OPS` 同一种查表）。
+落服务里的存储、台账镜像、下单一起在 OKX 场所那一票（#407）做。`account.watch` 和 `/connections` 只给 `ui` 角色（#424）：`agent` 角色订 `account.watch` 回 `forbidden`（先于参数校验），调 `/connections` 回 403 `{ error: 'forbidden' }`。`account.watch` 由数据源的账户适配器供、不归交易模块，所以留在基础 op 表里，用表里的 `roles` 一栏限定角色（`opAllows`，和 `TRADING_OPS` 同一种查表）。
 
 ## 交易所连接器
 

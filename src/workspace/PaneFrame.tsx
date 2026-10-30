@@ -251,7 +251,14 @@ export function PaneFrame({
           <Menu.Root modal={false}>
             <Menu.Trigger className="k-btn kc-empty-choose">选择一个面板</Menu.Trigger>
             <Menu.Portal>
-              <Menu.Positioner side="bottom" align="center" sideOffset={4} className="kc-menu-positioner">
+              {/* 目录比下面或上面的空地都高：不翻到上面去（上面也放不下，只剩一截滚动条），盖在按钮上把目录整个摆进窗口 */}
+              <Menu.Positioner
+                side="bottom"
+                align="center"
+                sideOffset={4}
+                collisionAvoidance={{ side: 'shift', align: 'shift', fallbackAxisSide: 'none' }}
+                className="kc-menu-positioner"
+              >
                 <Menu.Popup className="k-pop" aria-label="选择一个面板">
                   <CatalogItems entries={catalog} onPick={actions.onChoose} />
                 </Menu.Popup>

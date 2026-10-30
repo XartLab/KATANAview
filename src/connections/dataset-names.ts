@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
+import type { I18n, MessageDescriptor } from '@lingui/core'
+
+// 内置 A 股数据集的界面名。服务与市场包按线协议报的名字是英文（packages/market/src/wire/cn/），界面不能直接用，
+// 中文界面里会冒出英文；这里按编号换成走 Lingui 的名字，英文取市场包原有的 name（不另拟）。
+// 服务报了这里没有的数据集（按配置接的、以后新增的）仍用服务报的名字。
+const NAMES: Readonly<Record<string, MessageDescriptor>> = {
+  'cn.snapshot': msg`A 股行情快照`,
+  'cn.indices': msg`A 股主要指数`,
+  'cn.adjustFactors': msg`A 股复权因子`,
+  'cn.limitUp': msg`涨停池`,
+  'cn.broken': msg`炸板池`,
+  'cn.limitDown': msg`跌停池`,
+  'cn.prevLimitUp': msg`昨日涨停今日表现`,
+  'cn.limitUpReasons': msg`涨停原因`,
+  'cn.ladder': msg`连板天梯`,
+  'cn.sentiment': msg`市场情绪`,
+  'cn.boards': msg`板块`,
+  'cn.breadth': msg`市场宽度`,
+  'cn.changes': msg`盘中异动`,
+  'cn.dragonTiger': msg`龙虎榜`,
+  'cn.dragonTigerSeats': msg`龙虎榜席位`,
+}
+
+/** 数据集在界面上写什么：内置的按编号翻，别的用服务报的名字（再没有就是编号）。 */
+export function datasetName(i18n: I18n, id: string, reported?: string): string {
+  const descriptor = NAMES[id]
+  return descriptor ? i18n._(descriptor) : (reported ?? id)
+}

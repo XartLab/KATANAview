@@ -131,25 +131,59 @@ describe('密钥的 HTTP 调用', () => {
     return { impl, calls }
   }
 
-  it('save：PUT 到 /credentials/okx，token 在 Authorization 头，密钥只在请求体里，不在 URL 里', async () => {
-    const { impl, calls } = fakeFetch({ status: 200, body: status({ configured: true, link: 'connecting' }) })
+  const row = (patch: Record<string, unknown> = {}) => ({
+    id: 'demo-main',
+    provider: 'okx',
+    env: 'demo',
+    stored: 'ok',
+    active: true,
+    link: 'connecting',
+    config: null,
+    warnings: [],
+    ...patch,
+  })
+
+  it('save：PUT 到 /connections/demo-main，token 在 Authorization 头，密钥只在请求体里，不在 URL 里', async () => {
+    const { impl, calls } = fakeFetch({ status: 200, body: { connection: row(), warnings: [] } })
     const result = await okxCredentialsClient(endpoint, impl).save(secrets)
-    expect(result).toMatchObject({ ok: true, status: { configured: true } })
+    expect(result).toMatchObject({ ok: true, status: { configured: true, link: 'connecting' } })
     expect(calls).toHaveLength(1)
-    expect(calls[0].url).toBe('http://127.0.0.1:4000/credentials/okx')
+    expect(calls[0].url).toBe('http://127.0.0.1:4000/connections/demo-main')
     expect(calls[0].init.method).toBe('PUT')
     expect((calls[0].init.headers as Record<string, string>).Authorization).toBe(`Bearer ${endpoint.token}`)
-    expect(JSON.parse(calls[0].init.body as string)).toEqual(secrets)
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({ provider: 'okx', env: 'demo', ...secrets })
     for (const secret of Object.values(secrets)) expect(calls[0].url).not.toContain(secret)
   })
 
-  it('status 与 clear：GET / DELETE，没有请求体', async () => {
-    const { impl, calls } = fakeFetch({ status: 200, body: status() })
+  it('status 与 clear：GET /connections、DELETE /connections/demo-main，没有请求体；列表里挑出这一个连接，没有就是未配置', async () => {
+    const { impl, calls } = fakeFetch({
+      status: 200,
+      body: { vault: { state: 'ready' }, connections: [row({ id: 'other' }), row({ link: 'live' })] },
+    })
     const client = okxCredentialsClient(endpoint, impl)
-    await client.status()
+    expect(await client.status()).toMatchObject({ ok: true, status: { configured: true, link: 'live' } })
     await client.clear()
-    expect(calls.map((call) => call.init.method)).toEqual(['GET', 'DELETE'])
+    expect(calls.map((call) => `${call.init.method} ${call.url.replace(endpoint.url, '')}`)).toEqual([
+      'GET /connections',
+      'DELETE /connections/demo-main',
+    ])
     expect(calls.every((call) => call.init.body === undefined)).toBe(true)
+    const empty = fakeFetch({ status: 200, body: { vault: { state: 'ready' }, connections: [row({ id: 'other' })] } })
+    expect(await okxCredentialsClient(endpoint, empty.impl).status()).toMatchObject({
+      ok: true,
+      status: { configured: false, link: 'not_configured' },
+    })
+  })
+
+  it('服务的新错误类（权限、时间、IP、环境）都当被拒，原因在 message 里', async () => {
+    for (const error of ['permission', 'clock_skew', 'ip_not_allowed', 'env_mismatch']) {
+      const { impl } = fakeFetch({ status: 422, body: { error, message: '原因' } })
+      expect(await okxCredentialsClient(endpoint, impl).save(secrets), error).toMatchObject({
+        ok: false,
+        error: 'rejected',
+        message: '原因',
+      })
+    }
   })
 
   it('各种失败变成带原因的结果，原因里没有填的内容', async () => {

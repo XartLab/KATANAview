@@ -26,6 +26,8 @@ export type OkxPrivateRest = {
 
 export type OkxPrivateRestOptions = {
   credentials: OkxCredentials
+  /** demo 带模拟盘请求头（x-simulated-trading: 1）；live 不带，连实盘。密钥与环境不符时 OKX 回 50101。 */
+  env: 'demo' | 'live'
   /** 连别处（开发 / 测试里的假 OKX）；不给就是 OKX 官方（www.okx.com，模拟盘靠请求头 x-simulated-trading 区分）。 */
   baseUrl?: string
   timeoutMs?: number
@@ -34,14 +36,29 @@ export type OkxPrivateRestOptions = {
 /** 失败的类别：auth 密钥被拒（无效、环境不符、口令错、签名错、IP 不在白名单、权限不够）；rate 被限频；other 其余（含网络）。 */
 export type OkxFailureKind = 'auth' | 'rate' | 'other'
 
+/**
+ * 给人看的细分（验证接口回给界面的错误类，#1456）：auth 拆成五种，网络（没拿到响应）单列，其余是 other。
+ * rejected 是「被拒但说不出更细的原因」（无效的 key、口令错、签名错、冻结……）。
+ */
+export type OkxFailureCategory =
+  | 'rejected'
+  | 'permission'
+  | 'clock_skew'
+  | 'ip_not_allowed'
+  | 'env_mismatch'
+  | 'network'
+  | 'other'
+
 export class OkxApiError extends Error {
   readonly code: string
   readonly kind: OkxFailureKind
-  constructor(code: string, message: string, kind: OkxFailureKind) {
+  readonly category: OkxFailureCategory
+  constructor(code: string, message: string, kind: OkxFailureKind, category?: OkxFailureCategory) {
     super(message)
     this.name = 'OkxApiError'
     this.code = code
     this.kind = kind
+    this.category = category ?? (kind === 'auth' ? classifyRejection(code) : 'other')
   }
 }
 
@@ -65,6 +82,7 @@ const AUTH_CODES = new Set([
   '50112',
   '50113', // 签名无效
   '50114',
+  '50030', // 没有调用这个接口的权限（权限不够；待核对）
   '60005', // WebSocket：无效的 apiKey
   '60006', // WebSocket：时间戳过期
   '60007', // WebSocket：签名无效
@@ -74,6 +92,26 @@ const AUTH_CODES = new Set([
   '60026',
 ])
 const RATE_CODES = new Set(['50011', '50013', '50061'])
+
+/**
+ * 被拒的原因再分类。码与含义同上，来自记忆里的 OKX 文档错误码表，**待核对**（假 OKX 能复现每一类，实机的码和文案要对着官方文档与真实响应再看）：
+ * 50101 环境不符；50102、60006 时间戳过期（本机时间不对）；50110 IP 不在白名单；50030 没有这个接口的权限。其余被拒的都是 rejected。
+ */
+export function classifyRejection(code: string): OkxFailureCategory {
+  switch (code) {
+    case '50101':
+      return 'env_mismatch'
+    case '50102':
+    case '60006':
+      return 'clock_skew'
+    case '50110':
+      return 'ip_not_allowed'
+    case '50030':
+      return 'permission'
+    default:
+      return 'rejected'
+  }
+}
 
 export function classifyFailure(code: string): OkxFailureKind {
   if (AUTH_CODES.has(code)) return 'auth'
@@ -92,7 +130,7 @@ export function sanitizeFailure(error: unknown, credentials: OkxCredentials): Ok
     // axios 的原始错误对象（没拿到响应）：只取它的 code（ECONNREFUSED、ECONNABORTED……），不取 message、config、request。
     const network = (error as { code?: unknown; isAxiosError?: unknown }).code
     if (typeof network === 'string' && /^[A-Z_]{3,32}$/.test(network))
-      return new OkxApiError(network, `连不上 OKX（${network}）`, 'other')
+      return new OkxApiError(network, `连不上 OKX（${network}）`, 'other', 'network')
   }
   if (typeof error === 'string')
     return new OkxApiError('unknown', `OKX 请求失败：${redact(error, credentials).slice(0, 200)}`, 'other')
@@ -106,8 +144,7 @@ export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivate
       apiKey: credentials.apiKey,
       apiSecret: credentials.apiSecret,
       apiPass: credentials.passphrase,
-      // 只连模拟盘：请求头带 x-simulated-trading: 1，实盘密钥会被 OKX 拒绝（50101）。实盘账户的接入是另一张票。
-      demoTrading: true,
+      demoTrading: options.env === 'demo',
       ...(options.baseUrl ? { baseUrl: options.baseUrl } : {}),
     },
     // 连本机假服务时不走环境里的代理；连官方时照环境。

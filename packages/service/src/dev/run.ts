@@ -23,7 +23,7 @@ import {
 import { createServiceHistoryCache } from '../history-store.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market'
-import type { CredentialAdmin } from '../credential-admin.ts'
+import type { ConnectionAdmin } from '../credential-admin.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
 import {
@@ -131,7 +131,7 @@ async function main() {
   // 浏览器测试要在测试进程里拨假 OKX 的账户（放一张外部委托、改持仓模式）：它自己起假 OKX，把地址经这两个变量交给服务，服务不再起自己的。
   const outside = process.env.KATANA_OKX_FAKE_URL && process.env.KATANA_OKX_FAKE_WS
   let fakeUrls: { url: string; wsUrl: string } | null = null
-  let credentials: readonly CredentialAdmin[] = []
+  let connections: ConnectionAdmin | undefined
   if (okxMode === 'live' || okxMode === 'fake') {
     if (okxMode === 'fake') {
       if (outside) fakeUrls = { url: process.env.KATANA_OKX_FAKE_URL!, wsUrl: process.env.KATANA_OKX_FAKE_WS! }
@@ -153,7 +153,7 @@ async function main() {
       vault: createMemoryVault(),
     })
     adapters.push(okx.adapter)
-    credentials = okx.credentials
+    connections = okx.connections
   } else if (okxMode !== undefined && okxMode !== '') {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
@@ -198,7 +198,8 @@ async function main() {
     allowedOrigins,
     version: await packageVersion(),
     hub: lanes ?? createMainHub(mainAdapters, mainTrading, engine),
-    credentials: () => [...credentials, ...tokens.admins(custom)],
+    credentials: () => tokens.admins(custom),
+    ...(connections ? { connections } : {}),
     dataSources: createDataSourceAdmin(custom, tokens),
     historyCache: historyControl,
     dev: lanes ?? undefined,

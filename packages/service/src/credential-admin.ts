@@ -1,8 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 交易所密钥的配置接口（#405）：HTTP，不走 WebSocket——线上帧里不会有密钥，哪怕写错一个 op 也没有地方放。
-//   GET    /credentials/<名字>   现状（保险箱可不可用、有没有存、连得上没有、原因）。**不含任何密钥，连末四位也没有**。
-//   PUT    /credentials/<名字>   填 / 换：请求体 JSON，服务校验、验一次、加密存盘、连接。回现状；被拒 422，保险箱用不了 409，格式不对 400。
-//   DELETE /credentials/<名字>   删掉并断开。回现状。
+// 密钥的配置接口：HTTP，不走 WebSocket——线上帧里不会有密钥，哪怕写错一个 op 也没有地方放。
+// 按配置接的数据源的 token：
+//   GET    /credentials/<名字>   现状（保险箱可不可用、有没有存）。**不含任何密钥，连末四位也没有**。
+//   PUT    /credentials/<名字>   填 / 换。DELETE 删掉。
+// 交易所连接（#1456，每个连接一个保险箱名 conn-<id>）：
+//   GET    /connections            全部连接：保险箱状态加每个连接的元数据与现状。**不含任何密钥，连末四位也没有**。
+//   GET    /connections/<id>       一个连接的现状；没存过 404。
+//   PUT    /connections/<id>       存：请求体 {provider, env, apiKey, apiSecret, passphrase}，**密钥只经这一次写入**。服务先向提供方发一次只读请求验，
+//                                  没过什么也不存：422 带 {error: 类, message}；保险箱用不了 409；格式不对 400。过了回 {connection, warnings}。
+//   DELETE /connections/<id>       删密钥；没存过也 200。回全部连接。
+//   POST   /connections/validate   只验不存：请求体同 PUT。回 200 {ok: true, permissions, warnings} 或 {ok: false, error: 类, message}；格式不对 400。
+// 错误类（error）：invalid 格式不对、rejected 被拒（无效的 key、口令错、签名错……）、permission 权限不够、clock_skew 本机时间对不上、
+// ip_not_allowed IP 不在白名单、env_mismatch 密钥与所选环境不符、vault_unavailable 保险箱用不了、network 连不上提供方、other 其余；
+// 服务不认调用方的 token 是 401（unauthorized，access.ts），agent 角色是 403。
 // 过的关同别的接口：Host、Origin、Bearer token（access.ts），跨域的页面只有被允许的来源能读到回答；PUT / DELETE 有预检。
 // 只给 ui 角色（#424，决策记录 0029 第 3 节）：agent 角色的 token 连现状也读不到，一律 403 forbidden，先于找名字。
 // 请求体读到上限就断，不回显：任何错误回答里都没有请求体的内容。
@@ -15,6 +25,19 @@ export const CREDENTIALS_PATH = '/credentials/'
 export const MAX_CREDENTIAL_BODY = 4096
 
 export type AdminReply = { status: number; body: unknown }
+
+export const CONNECTIONS_PATH = '/connections'
+
+/** 交易所连接的管理（#1456）；routeConnections 只管 HTTP，怎么存、怎么验在实现里。 */
+export type ConnectionAdmin = {
+  list(): unknown
+  /** 没存过是 null。 */
+  get(id: string): unknown
+  /** body 是解析过的 JSON（形状没校验）。 */
+  put(id: string, body: unknown): Promise<AdminReply>
+  delete(id: string): Promise<AdminReply>
+  validate(body: unknown): Promise<AdminReply>
+}
 
 export type CredentialAdmin = {
   /** 路径里的名字（okx）。 */
@@ -82,5 +105,52 @@ export async function routeCredentials(
       return admin.clear()
     default:
       return { status: 405, body: { error: 'method_not_allowed' } }
+  }
+}
+
+/** 连接 id 的规矩（保险箱的名字是 conn-<id>）；validate 留给验证的路径。 */
+const ID = /^[a-z][a-z0-9-]{0,42}$/
+
+/** 不是这一族的路径返回 null（交给别的路由）。 */
+export async function routeConnections(
+  admin: ConnectionAdmin | undefined,
+  request: IncomingMessage,
+  pathname: string,
+  role: Role,
+): Promise<AdminReply | null> {
+  if (pathname !== CONNECTIONS_PATH && !pathname.startsWith(`${CONNECTIONS_PATH}/`)) return null
+  if (role !== 'ui') return { status: 403, body: { error: 'forbidden' } }
+  if (!admin) return { status: 404, body: { error: 'not_found' } }
+  const method = request.method
+  if (pathname === CONNECTIONS_PATH)
+    return method === 'GET'
+      ? { status: 200, body: admin.list() }
+      : { status: 405, body: { error: 'method_not_allowed' } }
+  const id = pathname.slice(CONNECTIONS_PATH.length + 1)
+  try {
+    if (id === 'validate')
+      return method === 'POST'
+        ? await admin.validate(await readJson(request))
+        : { status: 405, body: { error: 'method_not_allowed' } }
+    if (!ID.test(id) || id === 'validate')
+      return {
+        status: 400,
+        body: { error: 'invalid', message: '连接 id 要小写字母开头，只含小写字母、数字、短横线，最长 43' },
+      }
+    switch (method) {
+      case 'GET': {
+        const row = admin.get(id)
+        return row === null ? { status: 404, body: { error: 'not_found' } } : { status: 200, body: row }
+      }
+      case 'PUT':
+        return await admin.put(id, await readJson(request))
+      case 'DELETE':
+        return await admin.delete(id)
+      default:
+        return { status: 405, body: { error: 'method_not_allowed' } }
+    }
+  } catch (error) {
+    if (error instanceof BodyError) return error.reply
+    throw error
   }
 }

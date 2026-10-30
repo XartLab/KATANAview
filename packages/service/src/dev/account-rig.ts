@@ -3,12 +3,15 @@
 // 造账户管理器。日志（管理器的、okx-api 的）都收进 logs，测试拿它们去搜密钥。
 import { applyAccountEvent, emptyAccountState, type AccountEvent, type AccountState } from '@katanaview/market/wire'
 import { createOkxAccountManager, type OkxAccountManager } from '../exchanges/okx/account/manager.ts'
-import type { OkxCredentials } from '../exchanges/okx/account/credentials.ts'
+import { vaultNameOf, type OkxCredentials } from '../exchanges/okx/account/credentials.ts'
 import { createOkxPrivateRest } from '../exchanges/okx/account/rest.ts'
 import { createOkxPrivateStream } from '../exchanges/okx/account/stream.ts'
 import { createMemoryVault } from './memory-vault.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import type { SecretVault } from '../secrets/vault.ts'
+
+/** 夹具里「上次填过」的那个连接的 id。 */
+export const RIG_CONNECTION = 'demo-main'
 
 export type AccountRig = {
   fake: FakeOkx
@@ -36,15 +39,15 @@ export async function createAccountRig(
   const logs: string[] = []
   const manager = createOkxAccountManager({
     vault,
-    makeRest: (credentials) => createOkxPrivateRest({ credentials, baseUrl: fake.url, timeoutMs: 2000 }),
+    makeRest: (credentials, env) => createOkxPrivateRest({ credentials, env, baseUrl: fake.url, timeoutMs: 2000 }),
     makeStream: (credentials) =>
       createOkxPrivateStream({ credentials, wsUrl: fake.wsUrl, reconnectMs: 20, log: (message) => logs.push(message) }),
     retryMs: () => 20,
     log: (message) => logs.push(message),
   })
   if (options.credentials !== null && options.credentials !== undefined) {
-    // 直接放进保险箱，模拟「上次填过」
-    vault.write('okx-demo', options.credentials)
+    // 直接放进保险箱，模拟「上次填过」：一个叫 demo-main 的模拟盘连接
+    vault.write(vaultNameOf(RIG_CONNECTION), { provider: 'okx', env: 'demo', credentials: options.credentials })
   }
   return {
     fake,
