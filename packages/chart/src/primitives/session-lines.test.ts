@@ -105,8 +105,8 @@ describe('时段分隔线', () => {
   })
 })
 
-describe('昨收', () => {
-  it('线与标签各自能开：线是横线在昨收的价上，标签带「昨收」两个字', () => {
+describe('Prev Close', () => {
+  it('线与标签各自能开：线是横线在昨收的价上，标签带 Prev Close', () => {
     const drawn = (prev: 'off' | 'label' | 'line' | 'both') => {
       const view = frame([prevClosePrimitive()], { prevClose: prev })
       const { ctx, calls } = recorder()
@@ -114,10 +114,10 @@ describe('昨收', () => {
       return { view, calls }
     }
     expect(strokes(drawn('off').calls, prevClose)).toHaveLength(0)
-    expect(texts(drawn('off').calls)).not.toContain('昨收')
+    expect(texts(drawn('off').calls)).not.toContain('Prev Close')
     const line = drawn('line')
     expect(strokes(line.calls, prevClose)).toHaveLength(1)
-    expect(texts(line.calls)).not.toContain('昨收')
+    expect(texts(line.calls)).not.toContain('Prev Close')
     const index = line.calls.findIndex((call) => call.op === 'stroke' && call.stroke === prevClose)
     const move = line.calls
       .slice(0, index)
@@ -127,10 +127,21 @@ describe('昨收', () => {
     expect(Math.abs((move.args[1] as number) - line.view.price.yOf(102))).toBeLessThanOrEqual(1)
     const label = drawn('label')
     expect(strokes(label.calls, prevClose)).toHaveLength(0)
-    expect(texts(label.calls)).toEqual(expect.arrayContaining(['昨收', '102.00']))
+    expect(texts(label.calls)).toEqual(expect.arrayContaining(['Prev Close', '102.00']))
     const both = drawn('both')
     expect(strokes(both.calls, prevClose)).toHaveLength(1)
-    expect(texts(both.calls)).toContain('昨收')
+    expect(texts(both.calls)).toContain('Prev Close')
+  })
+
+  it('名字来自 localization.labels', () => {
+    const view = frame([prevClosePrimitive()], {
+      prevClose: 'label',
+      localization: { labels: (id) => (id === 'line.prevClose' ? '昨收' : undefined) },
+    })
+    const { ctx, calls } = recorder()
+    drawMain(ctx, view)
+    expect(texts(calls)).toContain('昨收')
+    expect(texts(calls)).not.toContain('Prev Close')
   })
 
   it('没有昨天（周、月这种一根跨好几天的周期）就什么也不画', () => {
@@ -138,6 +149,6 @@ describe('昨收', () => {
     const { ctx, calls } = recorder()
     drawMain(ctx, view)
     expect(strokes(calls, prevClose)).toHaveLength(0)
-    expect(texts(calls)).not.toContain('昨收')
+    expect(texts(calls)).not.toContain('Prev Close')
   })
 })

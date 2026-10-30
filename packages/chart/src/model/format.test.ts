@@ -35,40 +35,52 @@ describe('相对时间', () => {
   const MINUTE = 60 * SECOND
   const HOUR = 60 * MINUTE
   const DAY = 24 * HOUR
+  const ZH = 'zh-CN'
 
   it('只取最大的两个单位：天 + 小时、小时 + 分钟、分钟 + 秒，下面的单位向下取整', () => {
-    expect(formatRelativeTime(5 * DAY + 8 * HOUR + 59 * MINUTE)).toBe('5 天 8 小时前')
-    expect(formatRelativeTime(3 * HOUR + 25 * MINUTE + 59 * SECOND)).toBe('3 小时 25 分钟前')
-    expect(formatRelativeTime(2 * MINUTE + 5 * SECOND + 999)).toBe('2 分钟 5 秒前')
+    expect(formatRelativeTime(5 * DAY + 8 * HOUR + 59 * MINUTE, ZH)).toBe('5天 8小时前')
+    expect(formatRelativeTime(3 * HOUR + 25 * MINUTE + 59 * SECOND, ZH)).toBe('3小时 25分钟前')
+    expect(formatRelativeTime(2 * MINUTE + 5 * SECOND + 999, ZH)).toBe('2分钟 5秒钟前')
+    expect(formatRelativeTime(5 * DAY + 8 * HOUR + 59 * MINUTE, 'en-US')).toBe('5 days 8 hours ago')
+    expect(formatRelativeTime(3 * HOUR + 25 * MINUTE + 59 * SECOND, 'en-US')).toBe('3 hours 25 minutes ago')
+    expect(formatRelativeTime(2 * MINUTE + 5 * SECOND + 999, 'en-US')).toBe('2 minutes 5 seconds ago')
   })
 
   it('满 30 天换成月，满一年换成年（一年 365 天、一个月 30 天），仍只取最大的两个单位', () => {
-    expect(formatRelativeTime(29 * DAY + 5 * HOUR)).toBe('29 天 5 小时前')
-    expect(formatRelativeTime(30 * DAY)).toBe('1 个月前')
-    expect(formatRelativeTime(92 * DAY + 7 * HOUR)).toBe('3 个月 2 天前')
-    expect(formatRelativeTime(364 * DAY)).toBe('11 个月前')
-    expect(formatRelativeTime(365 * DAY)).toBe('1 年前')
-    expect(formatRelativeTime((4 * 365 + 11 * 30 + 3) * DAY)).toBe('4 年 11 个月前')
-    expect(formatRelativeTime(-(2 * 365 + 45) * DAY)).toBe('2 年 1 个月后')
+    expect(formatRelativeTime(29 * DAY + 5 * HOUR, 'en-US')).toBe('29 days 5 hours ago')
+    expect(formatRelativeTime(30 * DAY, 'en-US')).toBe('1 month ago')
+    expect(formatRelativeTime(92 * DAY + 7 * HOUR, 'en-US')).toBe('3 months 2 days ago')
+    expect(formatRelativeTime(364 * DAY, 'en-US')).toBe('11 months ago')
+    expect(formatRelativeTime(365 * DAY, 'en-US')).toBe('1 year ago')
+    expect(formatRelativeTime((4 * 365 + 11 * 30 + 3) * DAY, 'en-US')).toBe('4 years 11 months ago')
+    expect(formatRelativeTime(-(2 * 365 + 45) * DAY, 'en-US')).toBe('in 2 years 1 month')
+    expect(formatRelativeTime(92 * DAY + 7 * HOUR, ZH)).toBe('3个月 2天前')
+    expect(formatRelativeTime((4 * 365 + 11 * 30 + 3) * DAY, ZH)).toBe('4年 11个月前')
+    expect(formatRelativeTime(-(2 * 365 + 45) * DAY, ZH)).toBe('2年 1个月后')
   })
 
   it('小的那一个单位是 0 就不写', () => {
-    expect(formatRelativeTime(5 * DAY)).toBe('5 天前')
-    expect(formatRelativeTime(5 * DAY + 30 * MINUTE)).toBe('5 天前')
-    expect(formatRelativeTime(4 * HOUR)).toBe('4 小时前')
-    expect(formatRelativeTime(7 * MINUTE)).toBe('7 分钟前')
+    expect(formatRelativeTime(5 * DAY, 'en-US')).toBe('5 days ago')
+    expect(formatRelativeTime(5 * DAY + 30 * MINUTE, 'en-US')).toBe('5 days ago')
+    expect(formatRelativeTime(4 * HOUR, ZH)).toBe('4小时前')
+    expect(formatRelativeTime(7 * MINUTE, ZH)).toBe('7分钟前')
   })
 
-  it('一分钟内写「刚刚」（含刚好 0）；满一分钟换成「1 分钟前」', () => {
-    expect(formatRelativeTime(0)).toBe('刚刚')
-    expect(formatRelativeTime(59_999)).toBe('刚刚')
-    expect(formatRelativeTime(MINUTE)).toBe('1 分钟前')
-    expect(formatRelativeTime(MINUTE + 1000)).toBe('1 分钟 1 秒前')
+  it('一分钟内写 Intl 的「现在」（含刚好 0）；满一分钟换成「1 分钟前」', () => {
+    expect(formatRelativeTime(0, 'en-US')).toBe('now')
+    expect(formatRelativeTime(59_999, ZH)).toBe('现在')
+    expect(formatRelativeTime(MINUTE, 'en-US')).toBe('1 minute ago')
+    expect(formatRelativeTime(MINUTE + 1000, 'en-US')).toBe('1 minute 1 second ago')
   })
 
-  it('未来的时刻写「后」，一分钟内写「即将」', () => {
-    expect(formatRelativeTime(-3 * HOUR)).toBe('3 小时后')
-    expect(formatRelativeTime(-(2 * DAY + 6 * HOUR))).toBe('2 天 6 小时后')
-    expect(formatRelativeTime(-30 * SECOND)).toBe('即将')
+  it('未来的时刻按语言写「后 / in」，一分钟内也是「现在」', () => {
+    expect(formatRelativeTime(-3 * HOUR, 'en-US')).toBe('in 3 hours')
+    expect(formatRelativeTime(-3 * HOUR, ZH)).toBe('3小时后')
+    expect(formatRelativeTime(-(2 * DAY + 6 * HOUR), 'en-US')).toBe('in 2 days 6 hours')
+    expect(formatRelativeTime(-30 * SECOND, 'en-US')).toBe('now')
+  })
+
+  it('不给 locale 就是英文', () => {
+    expect(formatRelativeTime(5 * DAY)).toBe('5 days ago')
   })
 })

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { TableFormat } from '../studies/types'
 import { formatClock, type TimeZoneMode } from './time-ticks'
+import { DEFAULT_LOCALE } from './types'
 
 // 坐标轴与标签上的数字、倒计时文字。
 
@@ -13,16 +14,38 @@ export function formatCountdown(ms: number): string {
   return hours > 0 ? `${hours}:${two(minutes)}:${two(seconds)}` : `${two(minutes)}:${two(seconds)}`
 }
 
+type DurationUnit = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'
+
+const relativeFormats = new Map<string, Intl.RelativeTimeFormat>()
+const unitFormats = new Map<string, Intl.NumberFormat>()
+
+function relativeFormat(locale: string, numeric: 'always' | 'auto') {
+  const key = `${locale}|${numeric}`
+  let format = relativeFormats.get(key)
+  if (!format) relativeFormats.set(key, (format = new Intl.RelativeTimeFormat(locale, { numeric })))
+  return format
+}
+
+function unitFormat(locale: string, unit: DurationUnit) {
+  const key = `${locale}|${unit}`
+  let format = unitFormats.get(key)
+  if (!format)
+    unitFormats.set(key, (format = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' })))
+  return format
+}
+
 /**
- * 离现在多久，写成「5 天 8 小时前」「3 小时后」：deltaMs = 现在 − 那一刻，正是过去，负是未来。
- * 只取最大的两个单位（天 + 小时、小时 + 分钟、分钟 + 秒），下面的单位向下取整，小的那个是 0 就不写；不满一分钟写「刚刚」（未来写「即将」）。
+ * 离现在多久，写成「5 days 8 hours ago」「in 3 hours」（zh-CN：「5天 8小时前」「3小时后」）：deltaMs = 现在 − 那一刻，正是过去，负是未来。
+ * 只取最大的两个单位（天 + 小时、小时 + 分钟、分钟 + 秒），下面的单位向下取整，小的那个是 0 就不写；不满一分钟写「现在」（Intl 的 now）。
  * 做法照 OpenMarket 时间轴十字线标签下面的小字（2026-10-17 实测它写「5d 8h ago」）：它只看见了「天 + 小时」一例，
  * 小时 + 分钟、分钟 + 秒、刚刚、未来怎么写、小的单位为 0 时写不写，截图里看不到，是我们定的。月、年是用户（主会话）后来定的：一年按 365 天、一个月按 30 天，只取最大的两个单位。
+ * 文字全部来自 `Intl`（2026-10-30 起，不再写死中文）：最大单位用 RelativeTimeFormat 写出整句，再把其中「数 + 单位」那段换成
+ * NumberFormat（style: 'unit'）写的两个单位；换不上（某个语言两边的写法对不上）就只写最大的那个单位。
  */
-export function formatRelativeTime(deltaMs: number): string {
+export function formatRelativeTime(deltaMs: number, locale: string = DEFAULT_LOCALE): string {
   const total = Math.floor(Math.abs(deltaMs) / 1000)
-  const future = deltaMs < 0
-  if (total < 60) return future ? '即将' : '刚刚'
+  const sign = deltaMs < 0 ? 1 : -1
+  if (total < 60) return relativeFormat(locale, 'auto').format(0, 'second')
   const days = Math.floor(total / 86_400)
   const hours = Math.floor((total % 86_400) / 3600)
   const minutes = Math.floor((total % 3600) / 60)
@@ -31,33 +54,38 @@ export function formatRelativeTime(deltaMs: number): string {
   const years = Math.floor(days / 365)
   const daysOfYear = days % 365
   const months = Math.min(11, Math.floor(daysOfYear / 30))
-  const [big, small]: [[number, string], [number, string]] =
+  const [big, small]: [[number, DurationUnit], [number, DurationUnit]] =
     years > 0
       ? [
-          [years, '年'],
-          [months, '个月'],
+          [years, 'year'],
+          [months, 'month'],
         ]
       : daysOfYear >= 30
         ? [
-            [months, '个月'],
-            [daysOfYear - months * 30 < 30 ? daysOfYear - months * 30 : 0, '天'],
+            [months, 'month'],
+            [daysOfYear - months * 30 < 30 ? daysOfYear - months * 30 : 0, 'day'],
           ]
         : days > 0
           ? [
-              [days, '天'],
-              [hours, '小时'],
+              [days, 'day'],
+              [hours, 'hour'],
             ]
           : hours > 0
             ? [
-                [hours, '小时'],
-                [minutes, '分钟'],
+                [hours, 'hour'],
+                [minutes, 'minute'],
               ]
             : [
-                [minutes, '分钟'],
-                [seconds, '秒'],
+                [minutes, 'minute'],
+                [seconds, 'second'],
               ]
-  const text = small[0] > 0 ? `${big[0]} ${big[1]} ${small[0]} ${small[1]}` : `${big[0]} ${big[1]}`
-  return `${text}${future ? '后' : '前'}`
+  const sentence = relativeFormat(locale, 'always').format(sign * big[0], big[1])
+  if (small[0] <= 0) return sentence
+  const bigText = unitFormat(locale, big[1]).format(big[0])
+  const at = sentence.indexOf(bigText)
+  if (at < 0) return sentence
+  const both = `${bigText} ${unitFormat(locale, small[1]).format(small[0])}`
+  return `${sentence.slice(0, at)}${both}${sentence.slice(at + bigText.length)}`
 }
 
 /**

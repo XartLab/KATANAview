@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { ChartLabelId } from '../model/labels'
 import type { ButtonsMode, ChartColors } from '../model/types'
-import { BUTTON, createButton, createGroup, ICONS, paintGroup, showGroup } from './button-kit'
+import { BUTTON, createButton, createGroup, ICONS, paintGroup, setLabel, showGroup } from './button-kit'
 
 // 导航按钮（照 TradingView 的 Canvas › Buttons，2026-10-10 读自帮助中心「How to configure your Supercharts」：
 // 「Navigation buttons are located at the bottom of the chart. They help you zoom in or out, scroll to the left or to the right,
@@ -34,6 +35,8 @@ export type NavState = {
 
 export type NavButtons = {
   paint(colors: ChartColors): void
+  /** 宿主换了界面文字：就地重写按钮的提示与读屏名。 */
+  relabel(): void
   sync(state: NavState): void
   dispose(): void
 }
@@ -41,19 +44,28 @@ export type NavButtons = {
 /** 放大 / 缩小一次的倍数：跟键盘 Ctrl+↑ / Ctrl+↓ 一样。 */
 export const NAV_ZOOM = 1.25
 
-export function createNavButtons(root: HTMLElement, actions: NavActions): NavButtons {
+export function createNavButtons(
+  root: HTMLElement,
+  text: (id: ChartLabelId) => string,
+  actions: NavActions,
+): NavButtons {
   let group: HTMLDivElement | null = null
+  const buttons: [HTMLButtonElement, ChartLabelId][] = []
   let colors: ChartColors | null = null
 
   function mount(): HTMLDivElement {
-    const element = createGroup('图表导航')
-    const add = (label: string, svg: string, run: () => void) =>
-      element.append(createButton(label, svg, BUTTON.nav, run, actions.enter))
-    add('缩小', ICONS.zoomOut, () => actions.zoom(1 / NAV_ZOOM))
-    add('放大', ICONS.zoomIn, () => actions.zoom(NAV_ZOOM))
-    add('向左滚动', ICONS.scrollLeft, () => actions.scroll(-1))
-    add('向右滚动', ICONS.scrollRight, () => actions.scroll(1))
-    add('重置图表视图', ICONS.reset, actions.reset)
+    const element = createGroup(text('nav.group'))
+    buttons.length = 0
+    const add = (id: ChartLabelId, svg: string, run: () => void) => {
+      const button = createButton(text(id), svg, BUTTON.nav, run, actions.enter)
+      buttons.push([button, id])
+      element.append(button)
+    }
+    add('nav.zoomOut', ICONS.zoomOut, () => actions.zoom(1 / NAV_ZOOM))
+    add('nav.zoomIn', ICONS.zoomIn, () => actions.zoom(NAV_ZOOM))
+    add('nav.scrollLeft', ICONS.scrollLeft, () => actions.scroll(-1))
+    add('nav.scrollRight', ICONS.scrollRight, () => actions.scroll(1))
+    add('nav.reset', ICONS.reset, actions.reset)
     element.style.transform = 'translateX(-50%)'
     root.append(element)
     if (colors) paintGroup(element, colors)
@@ -61,6 +73,10 @@ export function createNavButtons(root: HTMLElement, actions: NavActions): NavBut
   }
 
   return {
+    relabel() {
+      group?.setAttribute('aria-label', text('nav.group'))
+      for (const [button, id] of buttons) setLabel(button, text(id))
+    },
     paint(next) {
       colors = next
       if (group) paintGroup(group, next)

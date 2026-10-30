@@ -13,6 +13,8 @@ import { DATE_FORMAT_IDS, DEFAULT_TIME_FORMAT } from './types'
 import { zonedParts } from './zone'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
+const ZH = 'zh-CN'
+const zhLocalization = { locale: ZH }
 
 describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分钟）', () => {
   it('跨年、跨月、跨日、整点、分钟依次降级', () => {
@@ -88,11 +90,13 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
     }
   })
 
-  const marksOf = (times: number[]) => {
+  const marksOf = (times: number[], locale = ZH) => {
     const marks = new TimeMarks()
     marks.sync(
       times.map((time) => ({ time })),
       'utc',
+      '24',
+      locale,
     )
     return marks
   }
@@ -112,6 +116,37 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
         .ticks(0, 2, 2)
         .map((tick) => tick.label),
     ).toEqual(['6日'])
+  })
+
+  it('locale 管月份、几号、星期的写法：zh-CN 写「10月」「6日」「周二」，en-US 写 Oct、6、Tue，不给 locale 就是 en-US', () => {
+    const months = [utc('2026-09-30T00:00'), utc('2026-10-01T00:00')]
+    const labelsOf = (times: number[], locale?: string) => {
+      const marks = new TimeMarks()
+      if (locale)
+        marks.sync(
+          times.map((time) => ({ time })),
+          'utc',
+          '24',
+          locale,
+        )
+      else
+        marks.sync(
+          times.map((time) => ({ time })),
+          'utc',
+        )
+      return marks.ticks(0, times.length - 1, 1).map((tick) => tick.label)
+    }
+    expect(labelsOf(months, ZH)).toEqual(['30', '10月'].map((text) => (text === '30' ? '30日' : text)))
+    expect(labelsOf(months, 'en-US')).toEqual(['30', 'Oct'])
+    expect(labelsOf(months)).toEqual(['30', 'Oct'])
+    expect(labelsOf(hourly, ZH)).toContain('6日')
+    expect(labelsOf(hourly, 'en-US')).toContain('6')
+    const time = utc('2026-10-06T14:35')
+    expect(formatCrosshairTime(time, 'utc', false, false, DEFAULT_TIME_FORMAT, ZH)).toBe('周二 2026-10-06 14:35')
+    expect(formatCrosshairTime(time, 'utc', false, false, DEFAULT_TIME_FORMAT, 'en-US')).toBe('Tue 2026-10-06 14:35')
+    expect(formatCrosshairTime(time, 'utc', false)).toBe('Tue 2026-10-06 14:35')
+    expect(formatDate(1997, 8, 29, 'mon-d-yyyy', 'en-US')).toBe('Sep 29, 1997')
+    expect(formatDate(1997, 8, 29, 'mon-d-yyyy', ZH)).toBe('9月 29, 1997')
   })
 
   const minutes = (count: number) =>
@@ -138,29 +173,40 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
     marks.sync(
       all.slice(0, 250).map((time) => ({ time })),
       'utc',
+      '24',
+      ZH,
     )
     marks.ticks(0, 249, 8)
     marks.sync(
       all.map((time) => ({ time })),
       'utc',
+      '24',
+      ZH,
     )
     expect(marks.ticks(0, 299, 8)).toEqual(marksOf(all).ticks(0, 299, 8))
     const earlier = [utc('2026-10-05T23:00'), ...all]
     marks.sync(
       earlier.map((time) => ({ time })),
       'utc',
+      '24',
+      ZH,
     )
     expect(marks.ticks(0, 300, 8)).toEqual(marksOf(earlier).ticks(0, 300, 8))
   })
 
   it('十字线时间：日期 + 星期 + 时分', () => {
-    expect(formatCrosshairTime(utc('2026-10-06T14:35'), 'utc', false)).toBe('周二 2026-10-06 14:35')
-    expect(formatCrosshairTime(utc('2026-10-06T00:00'), 'utc', true)).toBe('周二 2026-10-06')
+    expect(formatCrosshairTime(utc('2026-10-06T14:35'), 'utc', false, false, DEFAULT_TIME_FORMAT, ZH)).toBe(
+      '周二 2026-10-06 14:35',
+    )
+    expect(formatCrosshairTime(utc('2026-10-06T00:00'), 'utc', true, false, DEFAULT_TIME_FORMAT, ZH)).toBe(
+      '周二 2026-10-06',
+    )
   })
 
   it('一根柱的时间跟十字线标签同一个写法：日线只写日期，分钟线到分，不到一分钟的周期与非时间柱带秒', () => {
     const time = utc('2026-10-06T14:35:42')
-    const at = (intervalMs: number | null) => formatBarTime(time, { timeZone: 'utc', intervalMs })
+    const at = (intervalMs: number | null) =>
+      formatBarTime(time, { timeZone: 'utc', intervalMs, localization: zhLocalization })
     expect(at(86_400_000)).toBe('周二 2026-10-06')
     expect(at(300_000)).toBe('周二 2026-10-06 14:35')
     expect(at(60_000)).toBe('周二 2026-10-06 14:35')
@@ -171,11 +217,12 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
   it('拆成日期和时刻两截的写法，接起来就是一根柱的时间那一行；日线没有时刻', () => {
     const time = utc('2026-10-06T14:35:42')
     for (const intervalMs of [86_400_000, 300_000, 60_000, 15_000, null]) {
-      const options = { timeZone: 'utc' as const, intervalMs }
+      const options = { timeZone: 'utc' as const, intervalMs, localization: zhLocalization }
       const { date, clock } = barTimeParts(time, options)
       expect(clock === null ? date : `${date} ${clock}`).toBe(formatBarTime(time, options))
     }
-    const at = (intervalMs: number | null) => barTimeParts(time, { timeZone: 'utc', intervalMs })
+    const at = (intervalMs: number | null) =>
+      barTimeParts(time, { timeZone: 'utc', intervalMs, localization: zhLocalization })
     expect(at(86_400_000)).toEqual({ date: '周二 2026-10-06', clock: null })
     expect(at(300_000)).toEqual({ date: '周二 2026-10-06', clock: '14:35' })
     expect(at(15_000)).toEqual({ date: '周二 2026-10-06', clock: '14:35:42' })
@@ -185,15 +232,20 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
   describe('IANA 时区（图表可以单独选交易所的时区）', () => {
     it('十字线与时间轴标签按那个时区写：东八区比 UTC 快 8 小时，跨日时日期跟着变', () => {
       const time = utc('2026-10-06T20:35')
-      expect(formatCrosshairTime(time, 'Asia/Shanghai', false)).toBe('周三 2026-10-07 04:35')
-      expect(formatCrosshairTime(time, 'America/New_York', false)).toBe('周二 2026-10-06 16:35')
+      expect(formatCrosshairTime(time, 'Asia/Shanghai', false, false, DEFAULT_TIME_FORMAT, ZH)).toBe(
+        '周三 2026-10-07 04:35',
+      )
+      expect(formatCrosshairTime(time, 'America/New_York', false, false, DEFAULT_TIME_FORMAT, ZH)).toBe(
+        '周二 2026-10-06 16:35',
+      )
       const marks = new TimeMarks()
-      marks.sync([{ time: utc('2026-10-06T15:00') }, { time: utc('2026-10-06T16:00') }], 'Asia/Shanghai')
+      marks.sync([{ time: utc('2026-10-06T15:00') }, { time: utc('2026-10-06T16:00') }], 'Asia/Shanghai', '24', ZH)
       expect(marks.ticks(0, 1, 1).map((tick) => tick.label)).toEqual(['23:00', '7日'])
     })
 
     it('夏令时切换日的分钟线：纽约 2026-03-08 06:59Z 是 01:59，07:00Z 直接是 03:00', () => {
-      const at = (text: string) => formatCrosshairTime(utc(text), 'America/New_York', false)
+      const at = (text: string) =>
+        formatCrosshairTime(utc(text), 'America/New_York', false, false, DEFAULT_TIME_FORMAT, ZH)
       expect(at('2026-03-08T06:59')).toBe('周日 2026-03-08 01:59')
       expect(at('2026-03-08T07:00')).toBe('周日 2026-03-08 03:00')
       expect(at('2026-11-01T05:59')).toBe('周日 2026-11-01 01:59')
@@ -202,15 +254,26 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
 
     it('日线及以上柱的时间戳是交易日的 UTC 0 点，写那一天，不跟显示时区（西边的时区也不差一天）', () => {
       const time = utc('2026-10-06T00:00')
-      expect(formatCrosshairTime(time, 'America/New_York', true)).toBe('周二 2026-10-06')
-      expect(formatBarTime(time, { timeZone: 'America/New_York', intervalMs: 86_400_000 })).toBe('周二 2026-10-06')
+      expect(formatCrosshairTime(time, 'America/New_York', true, false, DEFAULT_TIME_FORMAT, ZH)).toBe(
+        '周二 2026-10-06',
+      )
+      expect(
+        formatBarTime(time, { timeZone: 'America/New_York', intervalMs: 86_400_000, localization: zhLocalization }),
+      ).toBe('周二 2026-10-06')
       // 日内的同一刻按显示时区写：纽约是前一天晚上
-      expect(formatBarTime(time, { timeZone: 'America/New_York', intervalMs: 3_600_000 })).toBe('周一 2026-10-05 20:00')
+      expect(
+        formatBarTime(time, { timeZone: 'America/New_York', intervalMs: 3_600_000, localization: zhLocalization }),
+      ).toBe('周一 2026-10-05 20:00')
     })
 
     it('月线、年线没有定长周期（intervalMs 是 null），用 dayBars 说明是日线以上：只写日期，不换时区，不带秒', () => {
       const time = utc('2026-10-01T00:00')
-      const options = { timeZone: 'America/New_York', intervalMs: null, dayBars: true } as const
+      const options = {
+        timeZone: 'America/New_York',
+        intervalMs: null,
+        dayBars: true,
+        localization: zhLocalization,
+      } as const
       expect(formatBarTime(time, options)).toBe('周四 2026-10-01')
       expect(barTimeParts(time, options)).toEqual({ date: '周四 2026-10-01', clock: null })
       // 不说是日线以上，就是非时间柱：按显示时区写，带秒
@@ -221,10 +284,10 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
   describe('日期格式、星期、12 / 24 小时制', () => {
     const time = utc('2026-10-06T14:05:09')
     const at = (timeFormat: Parameters<typeof barTimeParts>[1]['timeFormat'], intervalMs: number | null = 300_000) =>
-      formatBarTime(time, { timeZone: 'utc', intervalMs, timeFormat })
+      formatBarTime(time, { timeZone: 'utc', intervalMs, timeFormat, localization: zhLocalization })
 
     it('18 种日期写法：1997-09-29（两位数的月日）逐一对照', () => {
-      const written = Object.fromEntries(DATE_FORMAT_IDS.map((id) => [id, formatDate(1997, 8, 29, id)]))
+      const written = Object.fromEntries(DATE_FORMAT_IDS.map((id) => [id, formatDate(1997, 8, 29, id, ZH)]))
       expect(written).toEqual({
         'q-yy': "Q3 '97",
         'q-yyyy': 'Q3 1997',
@@ -248,7 +311,7 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
     })
 
     it('个位数的月、日、两位年：数字格式补零，带月份名的格式月日不补零，两位年补零', () => {
-      const day = (id: Parameters<typeof formatDate>[3]) => formatDate(2005, 0, 6, id)
+      const day = (id: Parameters<typeof formatDate>[3]) => formatDate(2005, 0, 6, id, ZH)
       expect(day('yyyy-mm-dd')).toBe('2005-01-06')
       expect(day('dd/mm/yy')).toBe('06/01/05')
       expect(day('mm/dd/yyyy')).toBe('01/06/2005')
@@ -303,7 +366,9 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
     })
 
     it('不给格式就是默认的写法（周二 2026-10-06 14:05）', () => {
-      expect(formatBarTime(time, { timeZone: 'utc', intervalMs: 300_000 })).toBe('周二 2026-10-06 14:05')
+      expect(formatBarTime(time, { timeZone: 'utc', intervalMs: 300_000, localization: zhLocalization })).toBe(
+        '周二 2026-10-06 14:05',
+      )
     })
 
     it('时间轴刻度的时刻跟着小时制，日、月、年的刻度不受影响；改小时制不改挑哪几根', () => {
@@ -319,6 +384,7 @@ describe('时间刻度分级（照 TradingView：年 > 月 > 日 > 整点 > 分�
           hourly.map((value) => ({ time: value })),
           'utc',
           hours,
+          ZH,
         )
         return marks.ticks(0, 3, 1)
       }

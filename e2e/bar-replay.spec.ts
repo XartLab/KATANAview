@@ -244,19 +244,19 @@ test('十字线时间标签下面写离「现在」多久：实时按墙上时�
   // 实时：夹具时刻 FIXED_TIME，倒数第 31 根开盘在 30 分钟前。
   const live = (await times(page)).at(-31)!
   expect(FIXED_TIME - live).toBe(30 * MINUTE)
-  expect(await agoAt(page, live)).toBe('30 分钟前')
+  expect(await agoAt(page, live)).toBe('30分钟前')
 
   // 回放：从这一根开始。回放时刻 = 起点，起点那一根离「现在」是 0，写「刚刚」；真实时钟还是 30 分钟前。
   const start = await startByClick(page, 30)
   expect(start).toBe(live)
-  expect(await agoAt(page, start)).toBe('刚刚')
+  expect(await agoAt(page, start)).toBe('现在')
   // 前进两根：回放时刻往前走 2 分钟，起点那根写 2 分钟前（回放里不会写成按真实时钟的 32 分钟）。
   await bar(page).getByRole('button', { name: '前进一根' }).click()
   await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + MINUTE)
   await bar(page).getByRole('button', { name: '前进一根' }).click()
   await expect.poll(() => lastTime(page), { timeout: 5_000 }).toBe(start + 2 * MINUTE)
-  expect(await agoAt(page, start)).toBe('2 分钟前')
-  expect(await agoAt(page, start + MINUTE)).toBe('1 分钟前')
+  expect(await agoAt(page, start)).toBe('2分钟前')
+  expect(await agoAt(page, start + MINUTE)).toBe('1分钟前')
 })
 
 test('快捷键：Shift+↓ 播放 / 暂停，Shift+→ 前进一根；没开回放时不拦', async ({ page }) => {

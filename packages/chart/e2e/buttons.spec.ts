@@ -7,7 +7,7 @@ import { open } from './support'
 // 断言用户看到的：算出来的透明度、真实点击后可见范围 / 窗格高度的变化、画布上副图线条的像素。
 // 测试台默认不挂按钮（截图稳定），每个用例自己写明显示方式。
 
-const NAV = '[aria-label="图表导航"]'
+const NAV = '[aria-label="Chart navigation"]'
 const pane = (id: string) => `[data-pane="${id}"]`
 
 const logical = (page: Page) => page.evaluate(() => window.harness.chart!.visibleLogicalRange()!)
@@ -68,11 +68,11 @@ test.describe('导航按钮', () => {
     // 先把指针放到图外（浏览器启动时指针默认在左上角，会落在图上）。
     await page.mouse.move(box.x + box.width + 100, box.y + 100)
     await expect(nav).toHaveCSS('opacity', '0')
-    await expect(page.getByRole('button', { name: '放大' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Zoom in' })).toHaveCount(0)
     await page.mouse.move(box.x + 200, box.y + 100)
     await expect(nav).toHaveCSS('opacity', '1')
-    await expect(page.getByRole('toolbar', { name: '图表导航' }).getByRole('button')).toHaveCount(5)
-    for (const name of ['缩小', '放大', '向左滚动', '向右滚动', '重置图表视图']) {
+    await expect(page.getByRole('toolbar', { name: 'Chart navigation' }).getByRole('button')).toHaveCount(5)
+    for (const name of ['Zoom out', 'Zoom in', 'Scroll left', 'Scroll right', 'Reset chart view']) {
       const size = (await page.getByRole('button', { name }).boundingBox())!
       expect(size.width).toBeGreaterThan(20)
       expect(size.height).toBeGreaterThan(20)
@@ -97,7 +97,7 @@ test.describe('导航按钮', () => {
     await page.waitForTimeout(400)
     await expect(nav).toHaveCSS('opacity', '1')
     // 点过按钮（按钮因此拿到焦点）之后指针走开，照样淡出：鼠标点出来的焦点不算「人在图上」。
-    await page.getByRole('button', { name: '放大' }).click()
+    await page.getByRole('button', { name: 'Zoom in' }).click()
     await page.mouse.move(box.x + box.width + 100, box.y + 100)
     await expect(nav).toHaveCSS('opacity', '0')
   })
@@ -105,7 +105,7 @@ test.describe('导航按钮', () => {
   test('显示方式「总是」一直在，「隐藏」时不在 DOM 里', async ({ page }) => {
     await open(page, { buttons: { navigation: 'always' } })
     await expect(page.locator(NAV)).toHaveCSS('opacity', '1')
-    await expect(page.getByRole('button', { name: '放大' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible()
     await page.evaluate(() => window.harness.chart!.applyOptions({ buttons: { navigation: 'hidden' } }))
     await expect(page.locator(NAV)).toHaveCount(0)
     await page.evaluate(() => window.harness.chart!.applyOptions({ buttons: { navigation: 'hover' } }))
@@ -116,27 +116,27 @@ test.describe('导航按钮', () => {
     await open(page, { buttons: { navigation: 'always' } })
     const start = await logical(page)
     const width = (range: { from: number; to: number }) => range.to - range.from
-    await page.getByRole('button', { name: '放大' }).click()
+    await page.getByRole('button', { name: 'Zoom in' }).click()
     await page.waitForTimeout(700)
     const zoomedIn = await logical(page)
     expect(width(zoomedIn)).toBeLessThan(width(start) * 0.9)
-    await page.getByRole('button', { name: '缩小' }).click()
-    await page.getByRole('button', { name: '缩小' }).click()
+    await page.getByRole('button', { name: 'Zoom out' }).click()
+    await page.getByRole('button', { name: 'Zoom out' }).click()
     await page.waitForTimeout(700)
     const zoomedOut = await logical(page)
     expect(width(zoomedOut)).toBeGreaterThan(width(start) * 1.1)
-    await page.getByRole('button', { name: '重置图表视图' }).click()
+    await page.getByRole('button', { name: 'Reset chart view' }).click()
     await page.waitForTimeout(900)
     const reset = await logical(page)
     expect(reset.from).toBeCloseTo(start.from, 1)
     expect(reset.to).toBeCloseTo(start.to, 1)
     // 向左滚：看更早的（两边的序号都变小），滚的距离是可见宽度的四分之一；向右滚回来。
-    await page.getByRole('button', { name: '向左滚动' }).click()
+    await page.getByRole('button', { name: 'Scroll left' }).click()
     await page.waitForTimeout(700)
     const left = await logical(page)
     expect(left.to).toBeLessThan(start.to)
     expect(start.to - left.to).toBeCloseTo(width(start) * 0.25, 0)
-    await page.getByRole('button', { name: '向右滚动' }).click()
+    await page.getByRole('button', { name: 'Scroll right' }).click()
     await page.waitForTimeout(700)
     const right = await logical(page)
     expect(right.to).toBeCloseTo(start.to, 0)
@@ -183,18 +183,18 @@ test.describe('窗格按钮', () => {
       Object.assign(window, { changes })
       window.harness.chart!.subscribePaneChanges((change) => changes.push(change))
     })
-    await expect(page.locator(pane('rsi')).getByRole('button', { name: '上移窗格' })).toBeDisabled()
-    await expect(page.locator(pane('macd')).getByRole('button', { name: '下移窗格' })).toBeDisabled()
+    await expect(page.locator(pane('rsi')).getByRole('button', { name: 'Move pane up' })).toBeDisabled()
+    await expect(page.locator(pane('macd')).getByRole('button', { name: 'Move pane down' })).toBeDisabled()
     const before = await panes(page)
     expect(before.map((item) => item.id)).toEqual(['main', 'rsi', 'macd'])
-    await page.locator(pane('macd')).getByRole('button', { name: '上移窗格' }).click()
+    await page.locator(pane('macd')).getByRole('button', { name: 'Move pane up' }).click()
     const after = await panes(page)
     expect(after.map((item) => item.id)).toEqual(['main', 'macd', 'rsi'])
     expect(after[1].top).toBeLessThan(after[2].top)
     // 按钮跟着各自的格走：现在 rsi 在最后，不能再下移。
-    await expect(page.locator(pane('rsi')).getByRole('button', { name: '下移窗格' })).toBeDisabled()
-    await expect(page.locator(pane('macd')).getByRole('button', { name: '上移窗格' })).toBeDisabled()
-    await page.locator(pane('macd')).getByRole('button', { name: '下移窗格' }).click()
+    await expect(page.locator(pane('rsi')).getByRole('button', { name: 'Move pane down' })).toBeDisabled()
+    await expect(page.locator(pane('macd')).getByRole('button', { name: 'Move pane up' })).toBeDisabled()
+    await page.locator(pane('macd')).getByRole('button', { name: 'Move pane down' }).click()
     expect((await panes(page)).map((item) => item.id)).toEqual(['main', 'rsi', 'macd'])
     expect(await page.evaluate(() => (window as unknown as { changes: unknown[] }).changes)).toEqual([
       { type: 'move', id: 'macd', over: 'rsi' },
@@ -208,7 +208,7 @@ test.describe('窗格按钮', () => {
     const before = await panes(page)
     const rsi = before[1]
     expect(await pixelsOf(page, color, rsi.top, rsi.height)).toBeGreaterThan(20)
-    await page.locator(pane('rsi')).getByRole('button', { name: '折叠窗格' }).click()
+    await page.locator(pane('rsi')).getByRole('button', { name: 'Collapse pane' }).click()
     await page.waitForTimeout(300)
     const folded = await panes(page)
     expect(folded[1].height).toBe(28)
@@ -216,7 +216,7 @@ test.describe('窗格按钮', () => {
     expect(folded[0].height).toBeGreaterThan(before[0].height)
     expect(folded[2].height).toBeGreaterThan(before[2].height)
     expect(await pixelsOf(page, color, folded[1].top, folded[1].height)).toBe(0)
-    await page.locator(pane('rsi')).getByRole('button', { name: '展开窗格' }).click()
+    await page.locator(pane('rsi')).getByRole('button', { name: 'Expand pane' }).click()
     await page.waitForTimeout(300)
     const restored = await panes(page)
     expect(restored.map((item) => item.height)).toEqual(before.map((item) => item.height))
@@ -226,7 +226,7 @@ test.describe('窗格按钮', () => {
   test('最大化：这一格占满，其余格（含主图）收成细条；还原后各格回到原来的高度', async ({ page }) => {
     await withPanes(page, { buttons: { pane: 'always' } })
     const before = await panes(page)
-    await page.locator(pane('macd')).getByRole('button', { name: '最大化窗格' }).click()
+    await page.locator(pane('macd')).getByRole('button', { name: 'Maximize pane' }).click()
     await page.waitForTimeout(300)
     const maximized = await panes(page)
     expect(maximized.map((item) => item.collapsed)).toEqual([true, true, false])
@@ -237,7 +237,7 @@ test.describe('窗格按钮', () => {
     // 收起的格上，主图的 K 线不再画（主图的涨色像素没了）。
     const up = await page.evaluate(() => window.harness.chart!.options().colors.up)
     expect(await pixelsOf(page, up, maximized[0].top, maximized[0].height)).toBe(0)
-    await page.locator(pane('macd')).getByRole('button', { name: '还原窗格' }).click()
+    await page.locator(pane('macd')).getByRole('button', { name: 'Restore pane' }).click()
     await page.waitForTimeout(300)
     const restored = await panes(page)
     expect(restored.map((item) => item.height)).toEqual(before.map((item) => item.height))
@@ -250,12 +250,12 @@ test.describe('窗格按钮', () => {
   }) => {
     await withPanes(page, { buttons: { pane: 'always' } })
     const before = await panes(page)
-    await page.locator(pane('macd')).getByRole('button', { name: '最大化窗格' }).click()
-    await page.locator(pane('rsi')).getByRole('button', { name: '展开窗格' }).click()
+    await page.locator(pane('macd')).getByRole('button', { name: 'Maximize pane' }).click()
+    await page.locator(pane('rsi')).getByRole('button', { name: 'Expand pane' }).click()
     await page.waitForTimeout(300)
     expect((await panes(page)).map((item) => item.height)).toEqual(before.map((item) => item.height))
-    await page.locator(pane('macd')).getByRole('button', { name: '最大化窗格' }).click()
-    await page.locator(pane('macd')).getByRole('button', { name: '折叠窗格' }).click()
+    await page.locator(pane('macd')).getByRole('button', { name: 'Maximize pane' }).click()
+    await page.locator(pane('macd')).getByRole('button', { name: 'Collapse pane' }).click()
     await page.waitForTimeout(300)
     const folded = await panes(page)
     expect(folded.map((item) => item.collapsed)).toEqual([false, false, true])
@@ -303,7 +303,7 @@ test.describe('导航按钮：触屏与键盘焦点', () => {
     await page.waitForTimeout(1000)
     await expect(nav).toHaveCSS('opacity', '1')
     const before = await logical(page)
-    await page.getByRole('button', { name: '放大' }).tap()
+    await page.getByRole('button', { name: 'Zoom in' }).tap()
     await page.waitForTimeout(700)
     const after = await logical(page)
     expect(after.to - after.from).toBeLessThan((before.to - before.from) * 0.9)
@@ -324,7 +324,7 @@ test.describe('导航按钮：触屏与键盘焦点', () => {
     await expect(nav).toHaveCSS('opacity', '1')
     // 再按 Tab 焦点进到按钮上（按钮显示时才进 Tab 顺序），仍显示。
     await page.keyboard.press('Tab')
-    expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('缩小')
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('Zoom out')
     await expect(nav).toHaveCSS('opacity', '1')
     await page.evaluate(() => (document.activeElement as HTMLElement).blur())
     await expect(nav).toHaveCSS('opacity', '0')

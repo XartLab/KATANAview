@@ -51,6 +51,7 @@ export {
   type WallClock,
   type ZonedParts,
 } from './model/zone'
+export { DEFAULT_LABELS, type ChartLabelId } from './model/labels'
 export {
   barTimeParts,
   formatBarTime,
@@ -98,6 +99,7 @@ export {
   type GridMode,
   type HourFormat,
   type LineStyle,
+  type Localization,
   type MaximaMode,
   type OrderFlowOptions,
   type PriceScaleMode,

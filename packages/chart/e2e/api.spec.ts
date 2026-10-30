@@ -725,7 +725,7 @@ test('setNow：十字线时间标签下面一行写离「现在」多久；宿�
       drawn = []
       chart.setCrosshair({ time: bar.time, price: null })
       await window.harness.frames(3)
-      const at = drawn.findIndex((text) => text.startsWith('周'))
+      const at = drawn.findIndex((text) => /^[A-Z][a-z]{2} \d{4}-/.test(text))
       return drawn.slice(at, at + 2)
     }
     const out = {
@@ -738,16 +738,16 @@ test('setNow：十字线时间标签下面一行写离「现在」多久；宿�
     proto.fillText = original
     return out
   })
-  expect(result.past[1]).toBe('3 小时 25 分钟前')
-  expect(result.justNow[1]).toBe('刚刚')
-  expect(result.future[1]).toBe('2 天 6 小时后')
+  expect(result.past[1]).toBe('3 hours 25 minutes ago')
+  expect(result.justNow[1]).toBe('now')
+  expect(result.future[1]).toBe('in 2 days 6 hours')
   // 第一行不变：完整时间。
   expect(result.past[0]).toBe(result.justNow[0])
-  expect(result.past[0]).toMatch(/^周. \d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/)
+  expect(result.past[0]).toMatch(/^[A-Z][a-z]{2} \d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/)
   // 给 null 回到墙上时间：夹具是录下的旧行情，离现在很多天。
   const days = Math.floor(result.wallDelta / 86_400_000)
   expect(days).toBeGreaterThan(0)
-  expect(result.wall[1]).toMatch(new RegExp(`^${days} 天`))
+  expect(result.wall[1]).toMatch(new RegExp(`^${days} days?`))
 })
 
 test('十字线停着不动、倒计时关着：「离现在多久」也每秒跟着现在走', async ({ page }) => {
@@ -769,7 +769,7 @@ test('十字线停着不动、倒计时关着：「离现在多久」也每秒�
     // 等十字线与刻度的动效走完，画面静止
     await new Promise((resolve) => setTimeout(resolve, 800))
     const ago = () => {
-      const at = drawn.map((text) => text.startsWith('周')).lastIndexOf(true)
+      const at = drawn.map((text) => /^[A-Z][a-z]{2} \d{4}-/.test(text)).lastIndexOf(true)
       return at < 0 ? null : drawn[at + 1]
     }
     const before = ago()
@@ -782,8 +782,8 @@ test('十字线停着不动、倒计时关着：「离现在多久」也每秒�
     proto.fillText = original
     return { before, after }
   })
-  expect(result.before).toBe('5 分钟前')
-  expect(result.after).toBe('15 分钟前')
+  expect(result.before).toBe('5 minutes ago')
+  expect(result.after).toBe('15 minutes ago')
 })
 
 test('第一帧画完就停：刻度一出现就到位，之后不再预约逐帧重画（不为它白画 180ms 的淡入）', async ({ page }) => {

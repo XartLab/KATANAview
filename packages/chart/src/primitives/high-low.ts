@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { visibleExtremes, type Extreme } from '../model/maxima'
+import { chartLabel } from '../model/labels'
 import type { ChartOptions } from '../model/types'
 import { strokeRow } from '../render/canvas'
 import { hasLabel, hasLine } from '../render/frame'
@@ -23,7 +24,7 @@ export function highLowPrimitive(): ChartPrimitive {
       return visibleExtremes(scope.bars, scope.visible.from, scope.visible.to).map((point) => ({
         price: point.price,
         text: scope.format(point.price),
-        title: point.type === 'high' ? '最高' : '最低',
+        title: chartLabel(scope.options.localization.labels, point.type === 'high' ? 'line.high' : 'line.low'),
         background: extremeColor(scope.options, point),
       }))
     },

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react'
 import {
   attachDatafeed,
   createChart,
@@ -36,6 +37,7 @@ import { useChartFeatures } from './features'
 import { canvasOptions, colorOrNull, withOpacity } from './canvas-appearance'
 import { token } from './css-token'
 import { chartCsv } from './chart-data-csv'
+import { chartLocalization } from './chart-labels'
 import { useChartZone } from '../kit/chart-zone'
 import type { CompareView } from './compare'
 import { paneChangeActions, storedPaneLayout } from './pane-layout'
@@ -167,6 +169,7 @@ export function chartOptions(
   // 设置 › 样式、价格轴的线类图颜色与线宽、最新价颜色与线型（style-appearance.ts）。
   const style = styleOptions(settings)
   return {
+    localization: chartLocalization(),
     seriesType: isNativeSeries(chartType) ? chartType : 'candles',
     precision:
       settings.precision === 'auto' || settings.precision === undefined
@@ -386,12 +389,14 @@ export function LiveChart({
 
   // 换主题（#370）：颜色是从 CSS 变量读出来交给引擎的，变量变了重读一遍、applyOptions；引擎与画布元素不重建。
   const themeRevision = useThemeRevision()
+  // 界面语言：切了要重新 applyOptions（localization 随 chartOptions 一起给），图上的文字才跟着换。
+  const { i18n } = useLingui()
   useEffect(() => {
     if (!api) return
     api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code, zone))
     // 价格精度、时区这些设置会改读数怎么写，光标不动也要重读一遍，图例和数据窗口才不留着旧的写法。
     onLegend(readLegend(api, hovered.current, series.current))
-  }, [api, ctx.settings, grid, replay, title, code, zone, onLegend, themeRevision])
+  }, [api, ctx.settings, grid, replay, title, code, zone, onLegend, themeRevision, i18n.locale])
 
   // 换成足迹、Point & figure 或换回来：柱宽回到这种图型的默认（足迹 80、P&F 24、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。
