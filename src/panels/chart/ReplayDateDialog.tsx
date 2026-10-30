@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState, type FormEvent } from 'react'
 import { knownInstrument, useDirectory, useServiceSources } from '../../connections/data-sources'
@@ -34,7 +35,7 @@ export function ReplayDateDialog({ ctx, open, onClose }: { ctx: PanelContext; op
 
 function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   useServiceSources()
   const zone = useChartZone(ctx)
   const formId = useId()

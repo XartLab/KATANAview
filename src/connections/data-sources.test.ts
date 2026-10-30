@@ -95,4 +95,16 @@ describe('品种目录逐源取（#717）', () => {
     expect(state.failures).toEqual([])
     expect(state.byRef.has('BTCUSDT@binance')).toBe(true)
   })
+
+  it('币安 451：目录取失败时数据源的健康记录里有一条「地区限制」，取到以后清掉（连接卡片的行情灯据此变红）', async () => {
+    const { sourceHealth } = await import('./source-health')
+    answers.set('service:binance', () => Promise.reject(new Error('币安不允许这个网络所在的地区访问（HTTP 451）')))
+    answers.set('service:sim', () => Promise.resolve(sim))
+    await load()
+    expect(sourceHealth.get('binance')).toMatchObject({ category: 'region' })
+    expect(sourceHealth.get('sim')).toBeUndefined()
+    answers.set('service:binance', () => Promise.resolve(binance))
+    await load('service:binance')
+    expect(sourceHealth.get('binance')).toBeUndefined()
+  })
 })

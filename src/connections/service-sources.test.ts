@@ -21,6 +21,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { playReplay, setReplay, startReplay } from './replay'
 import { createServiceSources, clockParams, SERVICE_PREFIX } from './service-sources'
+import { createSourceHealth } from './source-health'
 
 // 经本机服务的数据源：能力声明怎么变成 Datafeed 上的方法、缺的原因怎么记、清单怎么 watch、回放怎么同步给服务。
 // 服务一侧用市场包真的 ChannelServer（内存传输，帧过一遍 JSON），数据是模拟市场；一致性（线上与直连逐项相等）由市场包的测试管。
@@ -99,6 +100,29 @@ const signal = () => new AbortController().signal
 
 beforeEach(() => setReplay(null))
 afterEach(() => setReplay(null))
+
+describe('请求失败反映到数据源上', () => {
+  it('health 记了失败：这个源重造并带上 failure、通知订阅者，请求通道沿用；成功清掉后恢复', () => {
+    const r = rig([])
+    const health = createSourceHealth()
+    const sources = createServiceSources({ link: r.transport.link }, health)
+    sources.set([info()])
+    const before = sources.get(`${SERVICE_PREFIX}sim`)!
+    expect(before.failure).toBeUndefined()
+    let notified = 0
+    sources.subscribe(() => (notified += 1))
+    health.fail('sim', new Error('币安不允许这个网络所在的地区访问（HTTP 451）'))
+    const after = sources.get(`${SERVICE_PREFIX}sim`)!
+    expect(after).not.toBe(before)
+    expect(after.failure).toMatchObject({ category: 'region' })
+    expect(after.feed()).toBe(before.feed())
+    expect(sources.list()).toEqual([after])
+    expect(notified).toBe(1)
+    health.ok('sim')
+    expect(sources.get(`${SERVICE_PREFIX}sim`)!.failure).toBeUndefined()
+    expect(notified).toBe(2)
+  })
+})
 
 describe('能力声明变成数据源', () => {
   it('id、名字、交易所、最早时刻来自服务；Datafeed 上只有 ok 的能力对应的方法，缺的记下原因', () => {

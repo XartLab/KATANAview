@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import type { Quote24h } from '@katanaview/market'
 import { useDirectory, useLiveQuotes } from '../../connections/data-sources'
@@ -27,7 +28,7 @@ export type HeaderQuote = {
  */
 export function useHeaderQuote(ctx: PanelContext): HeaderQuote {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const symbol = ctx.instance.symbol
   const directory = useDirectory(connections)
   const live = useLiveQuotes(symbol ? [symbol] : [], connections)

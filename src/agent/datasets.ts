@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 返回给 Agent 的结果与说明，不是界面文案（同 analysis/agent-guide.ts） */
+import { openSourceIds } from '../connections/connection'
 import type { DatasetRow, DatasetSpec, DatasetTable } from '@katanaview/market/wire'
 import { datasetTrust, type Trust } from '../connections/agent-trust'
 import { serviceSources } from '../connections/service-sources'
@@ -51,7 +52,7 @@ export async function readDataset(
   params: Record<string, unknown> = {},
 ): Promise<DatasetRead> {
   const { connections, datasetSources } = controller.store.state.prefs
-  const provider = typeof id === 'string' ? datasetProvider(id, connections, datasetSources) : null
+  const provider = typeof id === 'string' ? datasetProvider(id, openSourceIds(connections), datasetSources) : null
   if (!provider) return { ok: false, message: `没有连接提供数据集 ${String(id)}` }
   let table: DatasetTable
   try {

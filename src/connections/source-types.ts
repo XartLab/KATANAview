@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
 import type { Instrument, Quote24h } from '@katanaview/market'
+import type { SourceFailure } from './source-health'
 import type { CapabilityId, ReplayHistory, SourceInfo } from '@katanaview/market/wire'
 
 // 数据源的形状（sources.ts 的静态数据源、service-sources.ts 经本机服务的数据源共用，分开放免得两个文件互相引）。
@@ -30,6 +31,8 @@ export type DataSource = {
   missing?: Partial<Record<CapabilityId, string>>
   /** 服务到交易所的行情连接断了（服务的能力声明里行情类能力报 disconnected）时的原因；本机链路好好的也算断开（#744）。 */
   offline?: string
+  /** 这个源上最近一次真实请求失败了（比如币安的 HTTP 451）而且之后没成功过：能力声明可用，请求却不行。连接的行情灯据此变成「出错」。 */
+  failure?: SourceFailure
   /** 能不能给复权的 K 线（服务的 bars 能力里声明了 adjust，#460）；不能的图表不出复权开关。 */
   adjust?: boolean
   /** 回放里各类产品的逐笔能取多久、取不到时按 K 线估算用的最细周期（#394）；没写就是逐笔全程都有。 */

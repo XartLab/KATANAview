@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import type { Adjust } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
 import { ADJUST_MODES } from '@katanaview/market/wire'
@@ -56,7 +57,7 @@ export const rescaledPrices = (
 export function rescaledNow(host: PanelHost, ctx: PanelContext): boolean {
   const symbol = ctx.instance.symbol
   if (symbol === null) return false
-  const source = sourceFor(symbol, host.store.get().prefs.connections, ctx.instance.id)
+  const source = sourceFor(symbol, openSourceIds(host.store.get().prefs.connections), ctx.instance.id)
   return rescaledPrices(ctx.settings, source, ctx.instance.config.layers)
 }
 

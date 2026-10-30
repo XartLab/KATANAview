@@ -74,6 +74,8 @@ export function describeSourceCard(
   if (link.status === 'connecting') return { ...base, tone: 'on', status: '正在连接…' }
   // 本机链路好好的、服务到交易所的行情断了（服务会自己重连）：照样算断开，提示音也跟着这盏灯（#744）。
   if (source.offline) return { ...base, tone: 'warn', status: `已开启，${source.offline}` }
+  // 能力声明可用、请求却失败（币安 451 这类）：不写「已连接」，原因写在行内。
+  if (source.failure) return { ...base, tone: 'danger', status: `出错：${source.failure.text}` }
   if (source.state === 'unavailable') return { ...base, tone: 'warn', status: '已开启，数据源现在不可用' }
   if (source.state === 'needs_setup') return { ...base, tone: 'warn', status: '已开启，还没配置' }
   return { ...base, tone: 'ok', status: '已连接' }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { AnalysisEnv } from '../../analysis/functions'
@@ -36,7 +37,7 @@ const parseParams = (text: unknown): Record<string, unknown> => {
 
 export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const choices = useSelector(host.store, (state) => state.prefs.datasetSources)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const mine = useSelector(host.store, (state) => state.prefs.myTools)

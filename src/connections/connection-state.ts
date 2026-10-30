@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import '../i18n/i18n'
+import type { Capability, CapabilityId, SourceInfo } from '@katanaview/market/wire'
+import { needsSecrets, type Connection } from './connection'
+import type { LocalServiceState } from './local-service'
+import type { ServiceLinkState } from './service-link'
+import { classifyFailure, type FailureCategory, type SourceFailure } from './source-health'
+
+// 连接的状态机（#1455 实现决定 2 与 5，#1457）。一个连接有三条通道，各算各的、互不牵连：行情、账户、能否下单。
+// 纯函数，不碰 React：输入是连接对象和现在看得到的东西（本机服务、行情通道、服务报的数据源、请求失败的记录），输出每条通道的状态。
+// 状态：
+//   idle          没连着，也没手动断开过（存好的行默认就是这样）
+//   manual        已断开（手动）：用户点了「断开」，下次启动不自动连
+//   unconfigured  未配置：缺 key，或数据源还没配置
+//   verifying     正在验证：连着本机服务、等服务取到第一份真数据，或正在验证 key
+//   connected     已连接（账户通道没有新数据时 stale 为真，写「数据可能过期」）
+//   reconnecting  断开且正在重连（服务自己会重连的那类断开）
+//   error         出错，带分类（category）和原因
+//   unavailable   不可用：这个源本来就没有这条通道，或服务现在给不了
+// ATAS X 的 Status Monitor 状态值没读到（待核对），这里的状态集是我们自己的，不冒充它的。
+
+export const CHANNELS = ['market', 'account', 'trading'] as const
+export type ChannelId = (typeof CHANNELS)[number]
+
+export type ChannelStatus =
+  | { kind: 'idle' }
+  | { kind: 'manual' }
+  | { kind: 'unconfigured'; reason: string }
+  | { kind: 'verifying' }
+  | { kind: 'connected'; stale: boolean }
+  | { kind: 'reconnecting'; reason: string }
+  | { kind: 'error'; category: FailureCategory; reason: string }
+  | { kind: 'unavailable'; reason: string }
+
+/** 灯的颜色，同 ui/Led 与 connection-view 的 Tone。 */
+export type Led = 'off' | 'on' | 'ok' | 'warn' | 'danger'
+
+export type Channel = {
+  status: ChannelStatus
+  led: Led
+  /** 一个短语：灯的读屏文字也是它。 */
+  text: string
+  /** 原因或说明，没有是空串。 */
+  detail: string
+}
+
+export type ConnectionChannels = Record<ChannelId, Channel>
+
+/** 算状态要看的东西。 */
+export type ConnectionContext = {
+  service: LocalServiceState
+  link: ServiceLinkState
+  /** 服务报的这个提供方的数据源；服务没报是 null。 */
+  info: SourceInfo | null
+  /** 最近一次真实请求的失败（source-health）。 */
+  failure?: SourceFailure | undefined
+  /** 正在验证（保存前验 key、点了「测试」还没回来）。 */
+  verifying?: boolean
+  /** 账户通道现在连着、数据是新的（okx-account 的 live）。 */
+  accountLive?: boolean
+}
+
+const channel = (status: ChannelStatus, detail = ''): Channel => {
+  switch (status.kind) {
+    case 'idle':
+      return { status, led: 'off', text: t`未连接`, detail }
+    case 'manual':
+      return { status, led: 'off', text: t`已断开（手动）`, detail }
+    case 'unconfigured':
+      return { status, led: 'off', text: t`未配置`, detail: status.reason }
+    case 'verifying':
+      return { status, led: 'on', text: t`正在验证`, detail }
+    case 'connected':
+      return {
+        status,
+        led: status.stale ? 'warn' : 'ok',
+        text: status.stale ? t`已连接，数据可能过期` : t`已连接`,
+        detail,
+      }
+    case 'reconnecting':
+      return { status, led: 'warn', text: t`断开，正在重连`, detail: status.reason }
+    case 'error':
+      return { status, led: 'danger', text: t`出错`, detail: status.reason }
+    case 'unavailable':
+      return { status, led: 'off', text: t`不可用`, detail: status.reason }
+  }
+}
+
+const all = (status: ChannelStatus, detail = ''): ConnectionChannels => ({
+  market: channel(status, detail),
+  account: channel(status, detail),
+  trading: channel(status, detail),
+})
+
+const MARKET: readonly CapabilityId[] = ['bars', 'quotes']
+
+const firstMissing = (info: SourceInfo, ids: readonly CapabilityId[]): Capability | null => {
+  for (const id of ids) {
+    const capability = info.capabilities[id]
+    if (!capability?.ok) return capability ?? { ok: false }
+  }
+  return null
+}
+
+/** 能力不可用时的状态：断开是重连，缺 key 是未配置，出错是出错，别的是不可用。 */
+function missing(capability: Capability): ChannelStatus {
+  const reason = capability.reason?.text ?? t`服务没有说原因`
+  switch (capability.reason?.code) {
+    case 'disconnected':
+      return { kind: 'reconnecting', reason }
+    case 'not_configured':
+      return { kind: 'unconfigured', reason }
+    case 'error':
+      return { kind: 'error', category: classifyFailure(reason).category, reason }
+    default:
+      return { kind: 'unavailable', reason }
+  }
+}
+
+/**
+ * 一个连接现在三条通道各是什么状态。
+ * - 没连着（on 为假）：手动断开的写「已断开（手动）」，其余写「未连接」。三条通道一样。
+ * - 本机服务或行情通道有问题，三条通道一起说（账户和下单也经过它们）。
+ * - 行情请求失败（context.failure，比如币安 451）只改行情通道：能力声明可用、请求却不行，不能写「已连接」。
+ */
+export function describeConnection(connection: Connection, context: ConnectionContext): ConnectionChannels {
+  if (!connection.on) return all(connection.manual ? { kind: 'manual' } : { kind: 'idle' })
+  const { service, link, info } = context
+  if (context.verifying) return all({ kind: 'verifying' })
+
+  switch (service.status) {
+    case 'checking':
+      return all({ kind: 'verifying' }, t`正在连接本机服务…`)
+    case 'absent':
+      return all({ kind: 'unavailable', reason: t`没有找到本机服务：请用桌面版打开 KATANA` })
+    case 'disconnected':
+      return all({ kind: 'reconnecting', reason: t`本机服务没连上：${service.message}` })
+    case 'connected':
+      break
+  }
+  switch (link.status) {
+    case 'retrying':
+      return all({ kind: 'reconnecting', reason: t`行情通道断开了：${link.message}` })
+    case 'incompatible':
+    case 'rejected':
+      return all({ kind: 'error', category: 'other', reason: link.message })
+    case 'connecting':
+      return all({ kind: 'verifying' })
+    default:
+      break
+  }
+  if (!info) return all({ kind: 'unavailable', reason: t`本机服务没有这个数据源` })
+
+  // 行情
+  const missingMarket = firstMissing(info, MARKET)
+  const market: ChannelStatus = missingMarket
+    ? missing(missingMarket)
+    : info.state === 'needs_setup'
+      ? { kind: 'unconfigured', reason: info.note }
+      : info.state === 'unavailable'
+        ? { kind: 'unavailable', reason: info.note }
+        : context.failure
+          ? { kind: 'error', category: context.failure.category, reason: context.failure.text }
+          : { kind: 'connected', stale: false }
+
+  // 免 key 的连接没有账户和下单。
+  if (!needsSecrets(connection.provider)) {
+    const none = t`公开行情，没有账户`
+    return {
+      market: channel(market),
+      account: channel({ kind: 'unavailable', reason: none }),
+      trading: channel({ kind: 'unavailable', reason: none }),
+    }
+  }
+
+  const accountCapability = info.capabilities.account ?? { ok: false }
+  const account: ChannelStatus = accountCapability.ok
+    ? { kind: 'connected', stale: context.accountLive === false }
+    : missing(accountCapability)
+  const tradingCapability = info.capabilities.trading ?? { ok: false }
+  const trading: ChannelStatus = tradingCapability.ok ? { kind: 'connected', stale: false } : missing(tradingCapability)
+  return { market: channel(market), account: channel(account), trading: channel(trading) }
+}

@@ -30,6 +30,14 @@ const UP: LocalServiceState = { status: 'connected', version: '0.1.0', latencyMs
 const LINK_UP: ServiceLinkState = { status: 'up', version: '0.1.0' }
 
 describe('数据源卡片的状态', () => {
+  it('开着、能力声明可用、真实请求却失败（币安 451）：不写「已连接」，红灯，原因写在行内', () => {
+    const failure = { category: 'region' as const, text: '币安不允许这个网络所在的地区访问（HTTP 451）' }
+    const view = describeSourceCard(source('binance', { failure }), true, UP, LINK_UP)
+    expect(view).toMatchObject({ tone: 'danger', status: '出错：币安不允许这个网络所在的地区访问（HTTP 451）' })
+    expect(connectedCount([view])).toBe(0)
+    expect(describeSourceCard(source('binance'), true, UP, LINK_UP)).toMatchObject({ tone: 'ok', status: '已连接' })
+  })
+
   it('一个源声明几个交易所：详情里「交易所」一行用「、」连着写，搜任何一个都找得到', () => {
     const view = describeSourceCard(source('cn', { venues: ['sse', 'szse', 'bse'] }), false, UP, LINK_UP)
     expect(view.venues).toEqual(['sse', 'szse', 'bse'])

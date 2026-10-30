@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../connections/connection'
 import { Popover } from '@base-ui/react/popover'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, ChevronRight, ChevronUp, Maximize2, Search, X } from 'lucide-react'
@@ -36,7 +37,7 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
   const symbol = ctx.instance.symbol
   const ref = symbol ? parseSymbolRef(symbol) : null
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
   const instrument =
     symbol && directory?.status === 'ready' ? directory.instruments.find((item) => item.ref === symbol) : undefined
@@ -100,7 +101,7 @@ function QuickSymbolSearch({
   const [category, setCategory] = useState<Category>('all')
   const [expanded, setExpanded] = useState<string | null>(null)
   const host = usePanelHost()
-  const connections = useSelector(host.store, (state) => state.prefs.connections)
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const directory = useDirectory(connections)
   const rows = useMemo(
     () =>
