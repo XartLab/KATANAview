@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 给界面的消息写英文（决策记录 0034：服务的消息是稳定的英文，界面按需翻）。
-// 外部引擎（Nautilus）的桥的客户端（#409，docs/architecture/trading/engines.md「桥：只读 + 停止」）：
+// 外部引擎（Nautilus）的桥的客户端（#409，docs/architecture/trading/engines.md「桥 v2」）：
 // 引擎进程（k-atana 的 engine_node）自己在本机开 WebSocket，服务去连它；连不上就按退避一直试，引擎什么时候起来都能接上。
 // 服务不拉起引擎：引擎闭源、面板开源，两边只认线上的帧（形状与校验在 @katanaview/market/wire 的 engine.ts）。
-// 只读：桥推来的快照原样（校验、换成驼峰后）转给界面；唯一能发的是 stop（可带人填的原因，#708），回执带回界面，桥不在或超时就是失败、写明原因。
+// 只读：桥推来的快照原样（校验、换成驼峰后）转给界面；能发的是整台 stop（可带人填的原因，#708）和实例的暂停、只停开仓、恢复、停止、改参数（#1475，ADR 0042）；回执带回界面，桥不在或超时就是失败、写明原因。
 
 import {
+  checkSetParams,
   ENGINE_BRIDGE_URL,
   engineAckSchema,
   engineSnapshotSchema,
   stopReason,
   type EngineHost,
+  type EngineSetParamsResult,
   type EngineStopResult,
   type EngineView,
 } from '@katanaview/market/wire'
@@ -27,6 +29,11 @@ export type EngineBridgeOptions = {
 
 export type EngineBridge = EngineHost & {
   close(): void
+}
+
+const detail = (error: { issues: { path: (string | number)[]; message: string }[] }): string => {
+  const first = error.issues[0]
+  return first ? `${first.path.join('.')}: ${first.message}`.slice(0, 300) : 'unknown'
 }
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
@@ -56,16 +63,44 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
   const stopTimeoutMs = options.stopTimeoutMs ?? 5000
   const listeners = new Set<(view: EngineView) => void>()
   let view: EngineView = { link: 'connecting', url, snapshot: null, receivedAt: null }
-  let waiting: ((result: EngineStopResult) => void)[] = []
+  // 等回执的：键是 `指令` 或 `指令|实例 id`（回执带同样的 cmd 和 id）。
+  let waiting: { key: string; resolve: (result: EngineStopResult) => void }[] = []
 
   const publish = (next: EngineView) => {
     view = next
     for (const listener of listeners) listener(view)
   }
-  const settleStops = (result: EngineStopResult) => {
-    const pending = waiting
-    waiting = []
-    for (const resolve of pending) resolve(result)
+  const settle = (result: EngineStopResult, key?: string) => {
+    const pending = waiting.filter((item) => key === undefined || item.key === key)
+    waiting = waiting.filter((item) => !pending.includes(item))
+    for (const item of pending) item.resolve(result)
+  }
+
+  /** 发一条指令，等同键的回执（5 秒）；桥不在就直接失败。 */
+  const send = (
+    command: { type: string; id?: string; [field: string]: unknown },
+    label: string,
+  ): Promise<EngineStopResult> => {
+    if (!socket.isOpen() || !socket.send(JSON.stringify(command)))
+      return Promise.resolve({ ok: false, message: `not connected to the engine; the ${label} was not sent` })
+    const key = command.id === undefined ? command.type : `${command.type}|${command.id}`
+    return new Promise<EngineStopResult>((resolve) => {
+      const item = {
+        key,
+        resolve: (result: EngineStopResult) => {
+          clearTimeout(timer)
+          resolve(result)
+        },
+      }
+      const timer = setTimeout(() => {
+        waiting = waiting.filter((other) => other !== item)
+        resolve({
+          ok: false,
+          message: `no ${label} acknowledgement from the engine within ${Math.round(stopTimeoutMs / 1000)} s`,
+        })
+      }, stopTimeoutMs)
+      waiting.push(item)
+    })
   }
 
   const socket: ReconnectingSocket = createReconnectingSocket(
@@ -91,8 +126,9 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
         if (type === 'ack') {
           const ack = engineAckSchema.safeParse(frame)
           if (ack.success)
-            settleStops(
+            settle(
               ack.data.ok ? { ok: true } : { ok: false, message: ack.data.message ?? 'the engine gave no reason' },
+              ack.data.id === undefined ? ack.data.cmd : `${ack.data.cmd}|${ack.data.id}`,
             )
           return
         }
@@ -102,13 +138,13 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
           options.log?.('engine bridge snapshot has the wrong shape', snapshot.error)
           return publish({
             ...view,
-            message: 'engine bridge snapshot has the wrong shape (protocol version mismatch?)',
+            message: `engine bridge snapshot has the wrong shape (protocol version mismatch?): ${detail(snapshot.error)}`,
           })
         }
         publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
       },
       close: (info) => {
-        settleStops({ ok: false, message: 'lost the connection to the engine before the stop was acknowledged' })
+        settle({ ok: false, message: 'lost the connection to the engine before the command was acknowledged' })
         publish({
           ...view,
           link: 'connecting',
@@ -130,27 +166,21 @@ export function createEngineBridge(options: EngineBridgeOptions = {}): EngineBri
     stop(reason) {
       // 原因只在有字时带（k-atana #220 的桥收 {"type":"stop","reason":"…"}，不带的记「panel stop (未填)」）。
       const trimmed = stopReason(reason)
-      const command = trimmed ? { type: 'stop', reason: trimmed } : { type: 'stop' }
-      if (!socket.isOpen() || !socket.send(JSON.stringify(command)))
-        return Promise.resolve({ ok: false, message: 'not connected to the engine; the stop was not sent' })
-      return new Promise<EngineStopResult>((resolve) => {
-        const timer = setTimeout(() => {
-          waiting = waiting.filter((item) => item !== done)
-          resolve({
-            ok: false,
-            message: `no stop acknowledgement from the engine within ${Math.round(stopTimeoutMs / 1000)} s`,
-          })
-        }, stopTimeoutMs)
-        const done = (result: EngineStopResult) => {
-          clearTimeout(timer)
-          resolve(result)
-        }
-        waiting.push(done)
-      })
+      return send(trimmed ? { type: 'stop', reason: trimmed } : { type: 'stop' }, 'stop')
+    },
+    instance(command, id, reason) {
+      const trimmed = stopReason(reason)
+      return send({ type: `instance.${command}`, id, ...(trimmed ? { reason: trimmed } : {}) }, command)
+    },
+    async setParams(id, params): Promise<EngineSetParamsResult> {
+      // 两道检查都在转发之前，拿最后一帧：不在 paused、参数不合 schema 都不发给引擎。
+      const refused = checkSetParams(view.snapshot, id, params)
+      if (refused) return refused
+      return send({ type: 'instance.set_params', id, params }, 'set_params')
     },
     close() {
       socket.stop()
-      settleStops({ ok: false, message: 'the local service is shutting down' })
+      settle({ ok: false, message: 'the local service is shutting down' })
       listeners.clear()
     },
   }
