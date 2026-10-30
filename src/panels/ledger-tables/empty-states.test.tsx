@@ -12,6 +12,7 @@ import { PanelHostContext, type PanelHost, type Prefs } from '../kit/host'
 import { resolveSettings } from '../kit/config'
 import type { PanelContext } from '../kit/types'
 import { LossLimitsBody } from '../loss-limits/LossLimitsBody'
+import { OrderTicketBody } from '../order-ticket/OrderTicketBody'
 import { OrdersBody } from '../orders/OrdersBody'
 import { PositionsBody } from '../positions/PositionsBody'
 import { RebalanceBody } from '../rebalance/RebalanceBody'
@@ -32,6 +33,7 @@ vi.mock('../../connections/data-sources', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../connections/data-sources')>()),
   useDirectory: () => null,
   useLiveQuotes: () => new Map(),
+  useReplay: () => null,
 }))
 
 const envs: TradingEnv[] = []
@@ -65,7 +67,7 @@ async function mount(kind: Parameters<typeof specFor>[0], body: (ctx: PanelConte
 }
 
 const NO_ACCOUNT = '还没有账户'
-const HINT = '还没有账户，先在账户面板补录成交或导入 CSV'
+const HINT = '还没有账户，先在账户面板连接交易账户或补录成交'
 
 const OTHERS = [
   ['positions', (ctx: PanelContext) => <PositionsBody ctx={ctx} />, '现在没有持仓'],
@@ -78,11 +80,16 @@ const OTHERS = [
 ] as const
 
 describe('台账面板的空态：没有账户', () => {
-  it('账户面板：写「还没有账户」，给补录成交和导入 CSV 两个入口', async () => {
+  it('账户面板：主按钮「连接交易账户」，次按钮「用回放练习」，补录成交和导入 CSV 降成小链接', async () => {
     const html = await mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, false)
-    expect(html).toContain(NO_ACCOUNT)
-    expect(html).toContain('补录成交…')
-    expect(html).toContain('导入 CSV…')
+    expect(html).toContain('还没有连接交易账户')
+    const primary = html.match(/<button[^>]*k-btn pri[^>]*>([^<]*)<\/button>/)
+    expect(primary?.[1]).toBe('连接交易账户')
+    expect(html).toContain('用回放练习')
+    // 补录成交、导入 CSV 是 link 变体（k-btn lnk），不是主按钮
+    expect(html).toMatch(/<button[^>]*k-btn lnk[^>]*>补录成交…<\/button>/)
+    expect(html).toMatch(/<button[^>]*k-btn lnk[^>]*>导入 CSV…<\/button>/)
+    expect(html).toContain('只读还是能下单')
   })
 
   it.each(OTHERS)('%s：只写一行提示，指到账户面板，不放按钮', async (kind, body) => {
@@ -108,5 +115,14 @@ describe('台账面板的空态：有账户但没有数据', () => {
     const html = await mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, true)
     expect(html).not.toContain(NO_ACCOUNT)
     expect(html).toContain('回放A')
+  })
+})
+
+describe('下单面板的空态：没有在回放', () => {
+  it('给「连接交易账户」和「开始回放」两个按钮，不让人自己去找', async () => {
+    const html = await mount('orderTicket', (ctx) => <OrderTicketBody ctx={ctx} />, false)
+    expect(html).toContain('没有在回放')
+    expect(html).toMatch(/<button[^>]*k-btn pri[^>]*>连接交易账户<\/button>/)
+    expect(html).toMatch(/<button[^>]*>开始回放<\/button>/)
   })
 })

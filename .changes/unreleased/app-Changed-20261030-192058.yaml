@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**The first screen is about the market, and empty states point to the next step.** A new workspace opens with the chart on the left, the watchlist at the top right, and a tabbed cell below it (Market Depth, Positions, Orders, Accounts, resting on Market Depth); Run Center is no longer on the first screen, add it from New panel. Until a trading account is connected, the Accounts and Order Ticket panels offer "Connect trading account" and "Practice with replay" / "Start replay" instead of asking you to enter trades by hand, and manual trade entry is a small link below. A panel you add now joins the link group of the tab next to it and shows that group''s current symbol. When the engine is not running, Run Center says so, shows how to start it and offers Retry, with the raw error folded under Details. Workspaces you already saved are not changed.'
+time: 2026-10-30T19:20:58.818224968+08:00

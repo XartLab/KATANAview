@@ -655,9 +655,21 @@ msgstr "9 行"
 msgid "A 股"
 msgstr "A 股"
 
+#: src/connections/dataset-names.ts
+msgid "A 股主要指数"
+msgstr "A 股主要指数"
+
+#: src/connections/dataset-names.ts
+msgid "A 股复权因子"
+msgstr "A 股复权因子"
+
 #: src/connections/agent-trust.ts
 msgid "A 股快照"
 msgstr "A 股快照"
+
+#: src/connections/dataset-names.ts
+msgid "A 股行情快照"
+msgstr "A 股行情快照"
 
 #: src/ui/AgentMark.tsx
 msgid "Agent · 未核对"
@@ -1355,6 +1367,14 @@ msgstr "先写个名字"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
 msgstr "先在「回放交易」面板里设好初始资金和佣金，点「开始回放交易」。"
+
+#: src/panels/kit/start-replay.ts
+msgid "先在图表里选好品种，再开始回放"
+msgstr "先在图表里选好品种，再开始回放"
+
+#: src/connections/engine.ts
+msgid "先在本机启动引擎，本机服务会自己连上它"
+msgstr "先在本机启动引擎，本机服务会自己连上它"
 
 #: src/shell/quick-search-model.ts
 msgid "先打开一张图表"
@@ -2651,6 +2671,10 @@ msgctxt "成交来源"
 msgid "导入"
 msgstr "导入"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "导入 CSV…"
+msgstr "导入 CSV…"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "导出"
 msgstr "导出"
@@ -2942,7 +2966,12 @@ msgstr "市价"
 msgid "市场"
 msgstr "市场"
 
+#: src/connections/dataset-names.ts
+msgid "市场宽度"
+msgstr "市场宽度"
+
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "市场情绪"
 msgstr "市场情绪"
 
@@ -3050,6 +3079,10 @@ msgstr "开仓/平仓盈亏"
 msgid "开仓均价"
 msgstr "开仓均价"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "开始回放"
+msgstr "开始回放"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "开收柱"
 msgstr "开收柱"
@@ -3091,6 +3124,11 @@ msgstr "引擎未确认停止（{at}）：{message}。它可能还在跑，到�
 #: src/connections/engine.ts
 msgid "引擎桥断了，下面是最后一帧"
 msgstr "引擎桥断了，下面是最后一帧"
+
+#: src/connections/engine.ts
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "引擎没在运行"
+msgstr "引擎没在运行"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库（要 k-atana #197 以后的引擎）"
@@ -3258,6 +3296,10 @@ msgstr "扇线"
 msgid "手动录入"
 msgstr "手动录入"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "手动记录："
+msgstr "手动记录："
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "手势与笑脸"
 msgstr "手势与笑脸"
@@ -3288,6 +3330,10 @@ msgstr "打开：{0}"
 #: src/ui/Cite.tsx
 msgid "打开原表"
 msgstr "打开原表"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "打开回放交易"
+msgstr "打开回放交易"
 
 #: src/shell/quick-search-model.ts
 msgid "打开图表设置"
@@ -3767,6 +3813,10 @@ msgstr "文字的水平对齐"
 msgid "文字颜色"
 msgstr "文字颜色"
 
+#: src/i18n/catalogs.ts
+msgid "文案 id"
+msgstr "文案 id"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "斐波那契档位按对数坐标算"
 msgstr "斐波那契档位按对数坐标算"
@@ -3928,6 +3978,10 @@ msgstr "昨收价"
 #: src/connections/agent-trust.ts
 msgid "昨日涨停"
 msgstr "昨日涨停"
+
+#: src/connections/dataset-names.ts
+msgid "昨日涨停今日表现"
+msgstr "昨日涨停今日表现"
 
 #: src/analysis/AnalysisSurface.tsx
 #: src/panels/chart/drawing-context-menu.tsx
@@ -4111,6 +4165,7 @@ msgid "极微"
 msgstr "极微"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "板块"
 msgstr "板块"
 
@@ -4234,6 +4289,10 @@ msgstr "档位的写法"
 #: src/panels/chart/drawing-settings/LevelGridRows.tsx
 msgid "档位线"
 msgstr "档位线"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "检查模式"
+msgstr "检查模式"
 
 #: src/panels/screener/screener-model.ts
 msgid "概览"
@@ -4692,6 +4751,7 @@ msgid "浮动盈亏"
 msgstr "浮动盈亏"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "涨停原因"
 msgstr "涨停原因"
 
@@ -4700,6 +4760,7 @@ msgid "涨停榜"
 msgstr "涨停榜"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "涨停池"
 msgstr "涨停池"
 
@@ -4793,6 +4854,7 @@ msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双�
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "炸板池"
 msgstr "炸板池"
 
@@ -4868,6 +4930,10 @@ msgstr "现货"
 msgid "现金"
 msgstr "现金"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "用回放练习"
+msgstr "用回放练习"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
 msgstr "用途"
@@ -4902,6 +4968,10 @@ msgstr "皮尔逊 R"
 #: src/panels/journal/trips-columns.tsx
 msgid "盈亏减同币种手续费（{0}）"
 msgstr "盈亏减同币种手续费（{0}）"
+
+#: src/connections/dataset-names.ts
+msgid "盘中异动"
+msgstr "盘中异动"
 
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
@@ -5279,6 +5349,10 @@ msgstr "绘图编辑条"
 msgid "绘图设置…"
 msgstr "绘图设置…"
 
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
+msgstr "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/kit/indicator-templates.ts
 msgid "给模板起个名字"
@@ -5395,6 +5469,8 @@ msgid "脚本"
 msgstr "脚本"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/kit/GroupingTool.tsx
+#: src/panels/kit/SettingsContent.tsx
 #: src/shell/DatasetSourcesPane.tsx
 msgid "自动"
 msgstr "自动"
@@ -5482,6 +5558,10 @@ msgstr "行情通道断开了：{0}"
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "行数"
 msgstr "行数"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "补录成交…"
+msgstr "补录成交…"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"
@@ -5642,6 +5722,10 @@ msgstr "试穿"
 msgid "试穿中"
 msgstr "试穿中"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "详情"
+msgstr "详情"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "请先选一张图片"
 msgstr "请先选一张图片"
@@ -5737,6 +5821,7 @@ msgid "趋势线"
 msgstr "趋势线"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "跌停池"
 msgstr "跌停池"
 
@@ -5984,8 +6069,12 @@ msgid "还没有模板：给现在这段回放起个名字存下来。"
 msgstr "还没有模板：给现在这段回放起个名字存下来。"
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "还没有账户，先在账户面板补录成交或导入 CSV"
-msgstr "还没有账户，先在账户面板补录成交或导入 CSV"
+msgid "还没有账户，先在账户面板连接交易账户或补录成交"
+msgstr "还没有账户，先在账户面板连接交易账户或补录成交"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "还没有连接交易账户"
+msgstr "还没有连接交易账户"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "还没有错误类型。"
@@ -6128,6 +6217,10 @@ msgstr "进行中"
 msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 msgstr "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "连上交易账户后，持仓、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+msgstr "连上交易账户后，持仓、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "连上行情后显示跑马灯"
 msgstr "连上行情后显示跑马灯"
@@ -6149,9 +6242,18 @@ msgstr "连不上本机服务"
 msgid "连接…"
 msgstr "连接…"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "连接交易账户"
+msgstr "连接交易账户"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板"
 msgstr "连板"
+
+#: src/connections/dataset-names.ts
+msgid "连板天梯"
+msgstr "连板天梯"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板数"
@@ -6271,6 +6373,7 @@ msgstr "重要度"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
 #: src/panels/kit/DirectoryFailures.tsx
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/Gate.tsx
 #: src/ui/LoadingView.tsx
 msgid "重试"
@@ -6427,9 +6530,11 @@ msgid "默认"
 msgstr "默认"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "龙虎榜"
 msgstr "龙虎榜"
 
 #: src/connections/agent-trust.ts
+#: src/connections/dataset-names.ts
 msgid "龙虎榜席位"
 msgstr "龙虎榜席位"

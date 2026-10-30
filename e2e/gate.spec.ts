@@ -146,11 +146,11 @@ test('回车进工作区：路由变成 /w/…，开屏页与锦鲤池画布卸�
   await expect(page.locator('canvas.k-koi-pond')).toHaveCount(1)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#\/w\/[^/]+$/)
-  await expect(page.getByRole('region', { name: /^账户/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^自选/ })).toBeVisible()
   await expect(page.locator('.kc-gate')).toHaveCount(0)
   await expect(page.locator('canvas.k-koi-pond')).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('region', { name: /^账户/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^自选/ })).toBeVisible()
   await expect(page.locator('.kc-gate')).toHaveCount(0)
 })
 

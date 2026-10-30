@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Two layout glitches fixed.** The "Connections" title in the connections window no longer sits on the window''s edge, and the empty-pane panel picker now shows its whole list instead of cutting off the last entries.'
+time: 2026-10-30T20:59:57.855552556+08:00

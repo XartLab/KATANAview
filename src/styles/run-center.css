@@ -240,3 +240,20 @@
 .kc-run-param {
   display: contents;
 }
+
+/* 原始报错放这里：默认折起，展开才看得到（不直接甩给人看）。 */
+.kc-run-details {
+  margin-top: var(--space-2);
+  color: var(--ink-300);
+  font-size: var(--text-data-size);
+  text-align: left;
+}
+.kc-run-details summary {
+  cursor: pointer;
+}
+.kc-run-details pre {
+  margin: var(--space-1) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}

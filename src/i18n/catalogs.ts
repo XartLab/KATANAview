@@ -2,7 +2,10 @@
 import type { I18n, Messages } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import { mergeLayers, type CatalogProblem, type LayerName, type MergedCatalog } from './layers'
-import { isLocaleTag, SOURCE_LOCALE, type Locale } from './locale'
+import { hasText } from './compile'
+import { pseudoMessages, renderMessage } from './inspect'
+import { INSPECT_LOCALE, isLocaleTag, SOURCE_LOCALE, type Locale } from './locale'
+import { messageId } from './message-id'
 
 // 运行时的语言目录（#1461，规格 #1460）：在 Lingui 的 I18n 实例上加三样：目录运行时加载、多层按顺序合并、缺译逐条回退。
 // 层与回退规则见 layers.ts；这里管「有哪些语言」「谁登记了什么」「把合并结果交给 Lingui」。
@@ -18,7 +21,15 @@ export interface BuiltinLocaleDef {
 export interface LocaleInfo {
   readonly tag: Locale
   readonly name: string
-  readonly kind: 'builtin' | 'user'
+  readonly kind: 'builtin' | 'user' | 'inspect'
+}
+
+/** 查一条文案（i18n.lookup）：source 是 zh-CN 源文；translation 是当前语言合并后的译文，占位符写成 {名字}；origin 是译文来自哪一层。 */
+export interface Lookup {
+  readonly id: string
+  readonly source: string | null
+  readonly translation: string
+  readonly origin: LayerName
 }
 
 export interface RejectedEntry {
@@ -33,20 +44,28 @@ export const packPrefix = (name: string): string => `pack.${name}.`
 export type Overrides = Readonly<Record<string, string>>
 
 export interface Catalogs {
-  /** 现有的语言：内置在前，再是用户加的。 */
-  locales: () => LocaleInfo[]
+  /** 现有的语言：内置在前，再是用户加的；检查模式开着（inspect）再加伪语言「文案 id」。 */
+  locales: (inspect?: boolean) => LocaleInfo[]
   /** 加（或整套替换）一种用户语言：entries 是 id → 译文。返回被拒收的条目（译文写法不支持）。内置语言的标签不能占用。 */
   registerUserLocale: (tag: Locale, name: string, entries: Overrides) => RejectedEntry[]
   removeUserLocale: (tag: Locale) => void
   /** 登记扩展包在某种语言下的译文。id 不以 pack.<包名>. 开头的条目拒收（其余照收），拒收的返回并 console.error。包名写法不对整包拒收（抛错）。 */
   registerPack: (name: string, locale: Locale, entries: Overrides) => RejectedEntry[]
   removePack: (name: string) => void
-  /** 套用一种语言：先加载它的内置目录，合并，激活。overrides 是个人偏好里这种语言改过的条目。 */
+  /**
+   * 套用一种语言：先加载它的内置目录，合并，激活。overrides 是个人偏好里这种语言改过的条目。
+   * 传伪语言 INSPECT_LOCALE 时不换语言：在最近一次套用的真语言（没有就是 zh-CN）合并出的目录之上，把每个 id 映射成 ⟦id⟧ 再激活（inspect.ts）。
+   */
   activate: (locale: Locale, overrides?: Overrides) => Promise<void>
   /** 最近一次合并里写不进去的条目（用户层、扩展包层的译文用了不支持的写法）。 */
   problems: () => readonly CatalogProblem[]
   /** 当前语言下某个 id 的译文来自哪一层；哪层都没有返回 null（显示 id 本身）。 */
   originOf: (id: string) => LayerName | null
+  /**
+   * 用 id 或源文查一条（给翻译页和外部脚本，window.katana 的 i18n.lookup）：参数先当 id 找，没有就当源文（可带上下文）算出 id 再找；找不到返回 null。
+   * 查的是真语言的合并结果：伪语言开着时也一样，不会拿到 ⟦id⟧。
+   */
+  lookup: (idOrText: string, context?: string) => Promise<Lookup | null>
 }
 
 export function createCatalogs(
@@ -59,7 +78,10 @@ export function createCatalogs(
   const loaded = new Map<Locale, Messages>([[SOURCE_LOCALE, source]])
   const userLocales = new Map<Locale, { name: string; entries: Overrides }>()
   const packs = new Map<string, Map<Locale, Overrides>>()
+  // current 永远是真语言；伪语言只是盖在它的合并结果上的一层（inspecting）。
   let current: { locale: Locale; overrides: Overrides } | null = null
+  let inspecting = false
+  let merged: MergedCatalog = { messages: {}, origins: {} }
   let latest = 0
   let lastProblems: readonly CatalogProblem[] = []
   let origins: MergedCatalog['origins'] = {}
@@ -84,7 +106,8 @@ export function createCatalogs(
     })
     lastProblems = problems
     origins = catalog.origins
-    i18n.loadAndActivate({ locale, messages: catalog.messages })
+    merged = catalog
+    i18n.loadAndActivate({ locale, messages: inspecting ? pseudoMessages(catalog.messages) : catalog.messages })
   }
 
   const compileCheck = (entries: Overrides): RejectedEntry[] => {
@@ -93,9 +116,10 @@ export function createCatalogs(
   }
 
   return {
-    locales: () => [
+    locales: (inspect = false) => [
       ...Object.entries(builtin).map(([tag, def]) => ({ tag, name: def.name, kind: 'builtin' as const })),
       ...[...userLocales].map(([tag, { name }]) => ({ tag, name, kind: 'user' as const })),
+      ...(inspect ? [{ tag: INSPECT_LOCALE, name: t`文案 id`, kind: 'inspect' as const }] : []),
     ],
     registerUserLocale: (tag, name, entries) => {
       if (!isLocaleTag(tag)) throw new Error(`Invalid locale tag: ${tag}`)
@@ -133,14 +157,34 @@ export function createCatalogs(
     },
     activate: async (locale, overrides = {}) => {
       const ticket = ++latest
+      if (locale === INSPECT_LOCALE) {
+        inspecting = true
+        current ??= { locale: SOURCE_LOCALE, overrides: {} }
+        apply()
+        return
+      }
       const def = Object.hasOwn(builtin, locale) ? builtin[locale] : undefined
       if (def && !loaded.has(locale)) loaded.set(locale, await def.load())
       if (ticket !== latest) return // 加载期间又要切别的语言了，以后一次为准
+      inspecting = false
       current = { locale, overrides }
       apply()
       lastProblems.forEach(report)
     },
     problems: () => lastProblems,
     originOf: (id) => origins[id] ?? null,
+    lookup: async (idOrText, context) => {
+      const known = (id: string) => Object.hasOwn(merged.messages, id) || Object.hasOwn(source, id)
+      const id = known(idOrText) ? idOrText : await messageId(idOrText, context)
+      const translation = Object.hasOwn(merged.messages, id) ? merged.messages[id] : undefined
+      const origin = origins[id]
+      if (!hasText(translation) || !origin) return null
+      return {
+        id,
+        source: Object.hasOwn(source, id) ? renderMessage(source[id]) : null,
+        translation: renderMessage(translation),
+        origin,
+      }
+    },
   }
 }

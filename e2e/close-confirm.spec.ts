@@ -10,6 +10,7 @@ import {
   serializeWorkspaceState,
   WORKSPACE_STORAGE_KEY,
 } from '../src/workspace/model'
+import { enterApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
 
 // 关闭改过的面板前确认（#750，对齐表第 11 节第 35 行，照 ATAS Closing Modules 的 Don't Ask Again / Today）：走完整界面，没有截图。
@@ -25,8 +26,8 @@ const chartWidget = (id: string, layers: PanelInstance['config']['layers'] = [])
 })
 
 /**
- * 默认首屏（账户、运行中心、仓位与订单、图表与自选），运行中心那格换成第二张图（两张都没有行情，指标库照样能加）。
- * 窗格序号：1 账户、2 第二张图、3 仓位与订单、4 图表与自选。存档只在还没有时放。
+ * 默认首屏（图表、自选、市场深度与仓位订单账户的页签），自选那格换成第二张图（两张都没有行情，指标库照样能加）。
+ * 窗格序号：1 原来的图、2 第二张图、3 页签那格。存档只在还没有时放。
  */
 async function seed(page: Page, second: PanelInstance) {
   const state = initialWorkspaceState()
@@ -39,6 +40,8 @@ async function seed(page: Page, second: PanelInstance) {
     [WORKSPACE_STORAGE_KEY, raw] as const,
   )
   await page.goto('/')
+  // 根路径先是开屏页（#1350），点「进入工作台」才到工作区；这几条用例在 #1350 之后一直过不去（origin/main 上同样失败）。
+  await enterApp(page)
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
 }
 
@@ -60,13 +63,14 @@ test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉
   await seed(page, chartWidget('second-chart'))
   await expect(charts(page)).toHaveCount(2)
 
-  // 原样的面板（账户）直接关，不问
-  await pane(page, 1).getByRole('button', { name: '关闭', exact: true }).click()
+  // 原样的面板（页签那格里当前的市场深度）直接关，不问
+  await expect(pane(page, 3).getByRole('tab')).toHaveCount(4)
+  await pane(page, 3).getByRole('button', { name: '关闭', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.locator('.kc-pane')).toHaveCount(3)
+  await expect(pane(page, 3).getByRole('tab')).toHaveCount(3)
 
   // 第二张图独占一格：关掉它整格关掉
-  const lone = page.locator('.kc-pane:not(:has([role="tab"]))', { has: page.locator('.kc-chart-plot') })
+  const lone = pane(page, 2)
   await addRsi(lone)
   await lone.getByRole('button', { name: '关闭', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '关闭面板' })
@@ -85,7 +89,7 @@ test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉
   await expect(dialog).toBeHidden()
   await expect(charts(page)).toHaveCount(1)
 
-  // 剩下那张图（和自选叠在一格）也改过，点 ✕ 不再问，直接关掉这个标签
+  // 剩下那张图也改过，点 ✕ 不再问，直接关掉它
   const second = page.locator('.kc-pane', { has: page.locator('.kc-chart-plot') })
   await addRsi(second)
   await second.getByRole('button', { name: '关闭', exact: true }).click()
@@ -105,9 +109,9 @@ test('加了指标的图点 ✕ 先问：取消留着，勾不再询问后关掉
 test('关闭其他只问一次，写明改过的有几个', async ({ page }) => {
   const rsi = [{ id: 'l-rsi', ref: 'rsi', hidden: false }]
   await seed(page, chartWidget('second-chart', rsi))
-  await addRsi(pane(page, 4))
+  await addRsi(pane(page, 1))
 
-  // 在仓位与订单的格子头右键（头部中间是工具条，有它自己的菜单，右键点在最大化按钮上）「关闭其他」：两张改过的图加上原样的面板一起关，只问一次
+  // 在页签那一格的格子头右键（头部中间是工具条，有它自己的菜单，右键点在最大化按钮上）「关闭其他」：两张改过的图加上原样的面板一起关，只问一次
   await pane(page, 3).getByRole('button', { name: '最大化' }).click({ button: 'right' })
   await page.getByRole('menuitem', { name: '关闭其他' }).click()
   const dialog = page.getByRole('dialog', { name: '关闭面板' })
@@ -153,6 +157,8 @@ test('叠着几个标签的格子里，改过的面板按 Delete：取消后焦�
     [WORKSPACE_STORAGE_KEY, raw] as const,
   )
   await page.goto('/')
+  // 根路径先是开屏页（#1350），点「进入工作台」才到工作区；这几条用例在 #1350 之后一直过不去（origin/main 上同样失败）。
+  await enterApp(page)
   await expect(page.getByRole('button', { name: '打开菜单' })).toBeVisible()
   const section = page.locator('.kc-pane', { has: page.getByRole('tab', { name: /订单/ }) })
   const tabs = section.getByRole('tab')

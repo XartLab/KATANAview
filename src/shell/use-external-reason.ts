@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { datasetName } from '../connections/dataset-names'
 import { externalSourceName } from '../connections/agent-trust'
 import { knownDataset } from '../connections/sources'
 
@@ -11,7 +12,9 @@ export function useExternalReason(ids: readonly string[] | undefined): string | 
   const { i18n, t } = useLingui()
   if (!ids || ids.length === 0) return null
   const names = ids
-    .map((id) => externalSourceName(i18n, id, knownDataset(id)?.spec.name))
+    .map((id) =>
+      externalSourceName(i18n, id, knownDataset(id) ? datasetName(i18n, id, knownDataset(id)?.spec.name) : undefined),
+    )
     .join(t({ message: '、', context: '列举' }))
   return t`读过外部内容：${names}`
 }

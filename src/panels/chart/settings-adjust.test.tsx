@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { I18nProvider } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
-import { activateLocale } from '../../i18n/i18n'
+import { activateLocale, i18n } from '../../i18n/i18n'
 import type { DataSource } from '../../connections/sources'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 import { settingsObjects } from '../kit/settings-model'
@@ -31,9 +32,11 @@ function sourceTab(adjust: boolean | undefined, settings: Record<string, unknown
   const tab = panel.tabs.find((item) => item.id === 'source')!
   const store = createStore({ prefs: { connections: [] } })
   return renderToStaticMarkup(
-    <PanelHostContext value={{ store } as unknown as PanelHost}>
-      <SettingsContent ctx={ctx} object={panel} tab={tab} onTarget={() => {}} />
-    </PanelHostContext>,
+    <I18nProvider i18n={i18n}>
+      <PanelHostContext value={{ store } as unknown as PanelHost}>
+        <SettingsContent ctx={ctx} object={panel} tab={tab} onTarget={() => {}} />
+      </PanelHostContext>
+    </I18nProvider>,
   )
 }
 
