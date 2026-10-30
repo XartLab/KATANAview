@@ -417,15 +417,17 @@ test('同一个模拟盘加了两个连接：账户通道只接一个，另一�
   const second = rowOf(page, 'OKX 备用')
   await expect(second).toBeVisible()
   expect(await serviceConnections(page, handoff)).toHaveLength(2)
-  await connect(page, first)
+  // 连接 id 是随机的：账户通道接在 id 排最前的那个上，先点谁不决定谁拿到，所以两个都点，再按 id 排序断言。
+  await first.getByRole('button', { name: '连接 OKX 模拟盘' }).click()
   await second.getByRole('button', { name: '连接 OKX 备用' }).click()
+  await expect(lamp(first, '行情', '已连接')).toBeVisible({ timeout: 20_000 })
   await expect(lamp(second, '行情', '已连接')).toBeVisible({ timeout: 20_000 })
-  // 账户通道接在 id 排最前的那个上；另一个的账户 / 下单是灰的「不可用」带原因。
-  const states = await Promise.all(
-    [first, second].map(async (r) => (await r.getByRole('img', { name: /^账户：/ }).getAttribute('aria-label')) ?? ''),
-  )
-  expect(states.filter((s) => s === '账户：已连接')).toHaveLength(1)
-  expect(states.filter((s) => s === '账户：不可用')).toHaveLength(1)
+  const ids = (await window_connections(page)) as { id: string; name: string }[]
+  const winner = [...ids].sort((a, b) => (a.id < b.id ? -1 : 1))[0]!.name
+  const [won, lost] = winner === 'OKX 模拟盘' ? [first, second] : [second, first]
+  await expect(won.getByRole('img', { name: '账户：已连接' })).toBeVisible({ timeout: 20_000 })
+  await expect(lost.getByRole('img', { name: '账户：不可用' })).toBeVisible()
+  await expect(won.getByRole('img', { name: '账户：不可用' })).toHaveCount(0)
 })
 
 test('网页版（没有本机服务）：写明存不了 API Key，保存按钮灰着；没有 Key 的行照常列出', async ({ page }) => {
