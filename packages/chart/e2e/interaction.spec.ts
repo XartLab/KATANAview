@@ -98,7 +98,7 @@ test('慢慢横拖时价格轴基本不动（包络）；松手后回到贴合',
 })
 
 test('翻到历史出现「回到最新」，点了平滑滚回去、按钮收起', async ({ page }) => {
-  const button = page.getByRole('button', { name: '回到最新' })
+  const button = page.getByRole('button', { name: 'Scroll to latest bar' })
   await expect(button).toHaveCSS('opacity', '0')
   await wheel(page, { deltaX: -600 })
   await page.waitForTimeout(400)
