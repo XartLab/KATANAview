@@ -263,7 +263,7 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
         ['long-position', '多头仓位', 'long-position', ArrowUpRight],
         ['short-position', '空头仓位', 'short-position', ArrowDownRight],
         ['position-forecast', '仓位预测', 'position-forecast', PositionForecast],
-        ['bar-pattern', 'K 线形态', 'bar-pattern', ChartCandlestick],
+        ['bar-pattern', 'K 线形态复制', 'bar-pattern', ChartCandlestick],
         ['ghost-feed', 'Ghost feed', 'ghost-feed', Ghost],
         ['sector', '扇区', 'sector', PieChart],
       ]),

@@ -97,7 +97,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
   def('absorption', '吸收', 'Absorption', 'orderflow', '标记'),
   def('adaptive-big-trades', '自适应大单', 'Adaptive Big Trades', 'orderflow', '标记'),
   def('bars-volume-filter', 'K 线量过滤', "Bar's volume filter", 'orderflow', '标记'),
-  def('bars-pattern', 'K 线形态', 'Bars Pattern', 'orderflow', '标记'),
+  def('bars-pattern', 'Bars Pattern', 'Bars Pattern', 'orderflow', '标记'),
   def('big-trades', '大单', 'Big Trades', 'orderflow', '标记'),
   def('breakout-retest', '突破回踩信号', 'Breakout and Retest Signals', 'orderflow', '标记'),
   def('oi-analyzer', '持仓量分析', 'OI Analyzer', 'orderflow', '副图', 'ATAS', '持仓量'),
