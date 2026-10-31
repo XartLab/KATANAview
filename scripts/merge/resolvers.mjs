@@ -81,6 +81,54 @@ export function mergePo(base, ours, theirs) {
   return { text: `${blocks.join('\n\n')}\n`, conflicts }
 }
 
+/** 一份 .po 里「条目身份 → 从 msgstr 起的译文」，跳过文件头、留空的和带复数形式的。 */
+function poTranslations(text) {
+  const map = new Map()
+  for (const block of poBlocks(text).slice(1)) {
+    const translation = poTranslation(block)
+    if (translation === '' || translation === 'msgstr ""' || translation.startsWith('msgstr[')) continue
+    map.set(poKey(block), translation)
+  }
+  return map
+}
+
+/**
+ * 两边相对共同祖先改过的译文：key → 合并后该有的译文。两边都改成不同的，取分支（ours）这一边，同 mergePo。
+ * 为什么要单独算：文案目录按面板拆开后（#1320），同一条文案会出现在好几份目录里，`lingui extract --clean` 搬动条目时留下哪份的译文看文件顺序；
+ * 一边改过的译文要在所有份里都改，不能只改合并的那一份。
+ */
+export function changedTranslations(base, ours, theirs) {
+  const b = poTranslations(base)
+  const out = new Map()
+  for (const side of [poTranslations(theirs), poTranslations(ours)]) {
+    for (const [key, translation] of side) {
+      const before = b.get(key)
+      if (before !== undefined && translation !== before) out.set(key, translation)
+    }
+  }
+  return out
+}
+
+/** 把 translations 里的译文写进 text 里同一条的条目（已经一样的不动）。返回新文本和改了几条。 */
+export function applyTranslations(text, translations) {
+  let changed = 0
+  const blocks = poBlocks(text).map((block, index) => {
+    if (index === 0) return block
+    const translation = translations.get(poKey(block))
+    if (translation === undefined || translation === poTranslation(block)) return block
+    changed += 1
+    const lines = block.split('\n')
+    return [
+      ...lines.slice(
+        0,
+        lines.findIndex((line) => line.startsWith('msgstr')),
+      ),
+      translation,
+    ].join('\n')
+  })
+  return { text: `${blocks.join('\n\n')}\n`, changed }
+}
+
 /**
  * 收集一批 .po 里写了译文的条目：Map<条目身份, 从 msgstr 起的译文>。同一条出现多次时先到的算数；留空的和带复数形式的不收。
  * 文案目录按面板拆开（#1320）后，一个旧版式分支合进 main，它新加的条目还躺在旧的大目录里，`lingui extract --clean` 把它们搬进各面板的目录时

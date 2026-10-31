@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  applyTranslations,
+  changedTranslations,
   collectTranslations,
   fillTranslations,
   freeFragmentName,
@@ -61,6 +63,37 @@ describe('collectTranslations / fillTranslations（extract 搬动条目后把译
   it('上下文不同是两条：带上下文的留空条目不会被不带上下文的译文填上', () => {
     const translations = collectTranslations([file(entry('关闭', 'Off'))])
     expect(fillTranslations(file(entry('关闭', '', '按钮')), translations).filled).toBe(0)
+  })
+})
+
+describe('changedTranslations / applyTranslations（一边改过的译文要在所有份目录里改，#1320）', () => {
+  const head = 'msgid ""\nmsgstr ""\n"Language: en\\n"\n'
+  const file = (...entries: [string, string][]) =>
+    `${head}\n${entries.map(([id, str]) => `msgid "${id}"\nmsgstr "${str}"\n`).join('\n')}`
+
+  it('两边相对祖先改过的算数，两边都改取分支，没改的、留空的不算', () => {
+    const base = file(['甲', 'A'], ['乙', 'B'], ['丙', 'C'], ['丁', 'D'])
+    const ours = file(['甲', 'A'], ['乙', 'B-branch'], ['丙', 'C-branch'], ['丁', ''])
+    const theirs = file(['甲', 'A-main'], ['乙', 'B'], ['丙', 'C-main'], ['丁', 'D-main'])
+    expect([...changedTranslations(base, ours, theirs)]).toEqual([
+      ['msgid "甲"', 'msgstr "A-main"'],
+      ['msgid "丙"', 'msgstr "C-branch"'],
+      ['msgid "丁"', 'msgstr "D-main"'],
+      ['msgid "乙"', 'msgstr "B-branch"'],
+    ])
+  })
+
+  it('写进同一条的条目，已经一样的不算改，别的条目不动', () => {
+    const map = changedTranslations(
+      file(['甲', 'A'], ['乙', 'B']),
+      file(['甲', 'A'], ['乙', 'B']),
+      file(['甲', 'A2'], ['乙', 'B']),
+    )
+    const { text, changed } = applyTranslations(file(['甲', 'A'], ['乙', 'B'], ['甲2', 'x']), map)
+    expect(changed).toBe(1)
+    expect(text).toContain('msgid "甲"\nmsgstr "A2"')
+    expect(text).toContain('msgid "乙"\nmsgstr "B"')
+    expect(applyTranslations(text, map).changed).toBe(0)
   })
 })
 

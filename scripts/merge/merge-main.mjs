@@ -15,6 +15,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { git, gitOut, sh } from './git.mjs'
 import {
+  applyTranslations,
+  changedTranslations,
   collectTranslations,
   fillTranslations,
   freeFragmentName,
@@ -62,6 +64,20 @@ function fillPoTranslations(cwd, carried) {
       const { text, filled } = fillTranslations(before, carried[locale] ?? new Map())
       if (filled > 0) writeFileSync(join(cwd, file), text)
       total += filled
+    }
+  }
+  return total
+}
+
+/** 把两边改过的译文写进所有份里的同一条（见 changedTranslations），返回改了几处。 */
+function applyPoChanges(cwd, desired) {
+  let total = 0
+  for (const [locale, files] of Object.entries(poFilesByLocale(cwd))) {
+    if (!desired[locale]) continue
+    for (const file of files) {
+      const { text, changed } = applyTranslations(readFileSync(join(cwd, file), 'utf8'), desired[locale])
+      if (changed > 0) writeFileSync(join(cwd, file), text)
+      total += changed
     }
   }
   return total
@@ -117,10 +133,18 @@ export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = 
   if (unmerged.size === 0)
     throw new Error(`git merge ${ref} 失败，但没有冲突文件：${(merged.err || merged.out).trim()}`)
 
+  /** 两边相对祖先改过的译文，按语言（文件名）攒；extract 之后写进所有份里的同一条。 */
+  const desired = {}
   for (const [file, stages] of unmerged) {
     const has = (...ns) => ns.every((n) => stages.has(n))
     if (PO.test(file) && has(2, 3)) {
-      const r = mergePo(has(1) ? stage(cwd, 1, file) : '', stage(cwd, 2, file), stage(cwd, 3, file))
+      const base = has(1) ? stage(cwd, 1, file) : ''
+      const r = mergePo(base, stage(cwd, 2, file), stage(cwd, 3, file))
+      const locale = file.slice(file.lastIndexOf('/') + 1)
+      desired[locale] = new Map([
+        ...(desired[locale] ?? []),
+        ...changedTranslations(base, stage(cwd, 2, file), stage(cwd, 3, file)),
+      ])
       writeFileSync(join(cwd, file), r.text)
       git(cwd, ['add', file])
       result.resolved.po.push(file)
@@ -177,6 +201,8 @@ export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = 
     if (sh(cwd, extract) === 0) {
       const filled = fillPoTranslations(cwd, carried)
       if (filled > 0) log(`extract 搬动了条目：${filled} 条译文填回新位置。`)
+      const changed = applyPoChanges(cwd, desired)
+      if (changed > 0) log(`某一边改过的译文：${changed} 处在别的目录里的同一条也改了。`)
     } else {
       result.errors.push(`${extract} 失败：合并停在进行中，修好后手动 git add '${PO_PATHSPEC}' && git commit`)
       return result
