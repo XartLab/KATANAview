@@ -1309,6 +1309,29 @@ export function createGateway(deps: GatewayDeps) {
     return instanceOrders(accountId, instance).find((order) => order.clientId === clientOrderId)?.id ?? null
   }
 
+  /**
+   * 引擎下的单（意图 by 为 strategy、带引擎委托号）和它们的成交，按台账读，不另存（#1493）：服务据此给引擎推 order.update、order.fill。
+   * 墓碑（已删的）不算。
+   */
+  function engineBook(): { order: Order; instance: string; fills: Trade[] }[] {
+    const out: { order: Order; instance: string; fills: Trade[] }[] = []
+    for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
+      const owners = new Map<string, string>()
+      for (const intent of intentsOf(account.id))
+        if (intent.by === 'strategy' && typeof intent.strategyId === 'string') owners.set(intent.id, intent.strategyId)
+      if (owners.size === 0) continue
+      const trades = (ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[]).filter(
+        (trade) => trade.kind === 'fill',
+      )
+      for (const order of ordersOf(account.id)) {
+        const instance = typeof order.intentId === 'string' ? owners.get(order.intentId) : undefined
+        if (instance === undefined || typeof order.clientId !== 'string') continue
+        out.push({ order, instance, fills: trades.filter((trade) => trade.orderId === order.id) })
+      }
+    }
+    return out
+  }
+
   /** 引擎改、撤的委托必须是这个实例名下的。 */
   function engineOwns(order: Order, call: EngineCall | undefined): GatewayResult | null {
     if (typeof call?.instance !== 'string' || call.instance.length === 0)
@@ -2219,6 +2242,7 @@ export function createGateway(deps: GatewayDeps) {
     cancel,
     /** 引擎的委托号对应的台账委托号（只认该实例名下的），给服务回 ack、改单、撤单用。 */
     engineOrderId,
+    engineBook,
     cancelAll,
     close: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by),
     reverse: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by, true),

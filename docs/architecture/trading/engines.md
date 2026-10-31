@@ -114,8 +114,14 @@
 - **场所：** 只有账户自己已有的场所（回放、模拟的接口）。OKX 实盘账户的实例一律拒，理由「这个账户的场所还没接（#407）」；OKX 的场所等 #407，这一步不建。
 - **界面：** 额度旁的说明按账户写：账户的场所走网关写「下单前拦」，专用账户（场所没接）写「事后守」。服务在 `engine.watch` 的 `accountGuards` 里给每个账户一个 `before` 或 `after`。
 - **只挂在主范围：** 测试车道共用一个引擎桥，但不接单；只有主范围的交易模块接上引擎的下单口。
-- **待核对 / 未做：** 委托与成交的更新怎么回给引擎，约定是「随快照」，快照里目前没有这个字段，需要 k-atana 定契约；现在引擎只收到 `ack / reject`。
-  引擎侧的 ExecutionClient 在 k-atana 做。
+- **之后的状态推回引擎（#1493）：** 快照是引擎发给服务的，服务没别的路推消息，所以走同一条连接，服务发两种帧：
+  `order.update {client_order_id, venue_order_id, status, filled_qty, avg_px, ts}`（`status` 取 Nautilus 的订单状态名：`ACCEPTED / PARTIALLY_FILLED / FILLED / CANCELED / REJECTED / EXPIRED`）和
+  `order.fill {client_order_id, venue_order_id, trade_id, last_qty, last_px, fee, fee_currency, liquidity, ts}`（`fee` 是这笔成交各项费用的合计，扣费为正、返佣为负）。
+  形状在 `engine-orders.ts`（`.strict()`）。**只推引擎自己下的单**（意图 by 为 strategy）：人下的单、导入的单都不推。台账里一变（下单、成交、撤单、被拒），同一次读台账就推：成交帧在前、状态帧在后。
+  `ts` 是服务发出这一帧的墙钟毫秒，严格递增（同一毫秒的下一帧加一）。
+- **补发：** 服务把最近 2000 帧留在内存里（`engine-feed.ts`）。引擎重连后发 `order.resume {since}`（`since` 是它收到的最后一个 `ts`，没收到过发 0），服务把 `ts` 大于 `since` 的帧按原次序补发，
+  同一笔成交不会推两次。服务重启后内存清空：第一次读台账会把现有引擎单各推一次当前状态和全部成交，引擎要按 `trade_id` 去重。断线期间服务照常读台账、留日志，不丢。
+- **待核对 / 未做：** 引擎侧的 ExecutionClient 在 k-atana 做；`liquidity` 与手续费币种的对应、`avg_px` 为空时 Nautilus 怎么处理，要等它接上再核对。
 
 ### 全局交易锁管不到 Nautilus 的单
 
