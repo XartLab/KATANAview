@@ -20,9 +20,7 @@ async function openCompare(page: Page, params: Record<string, string>, settings:
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  await page.evaluate(() => window.panelHarness.settle())
 }
 
 /** 主层画布上比较品种颜色（#3c86d8）的像素有多少。 */

@@ -31,6 +31,11 @@ export function scriptNote(layer: Layer): string | null {
   return error && error.split('\n')[0]
 }
 
+/** 这些图层用到的脚本文本（去重）：图例据此只订阅本图的脚本结果。 */
+export function scriptTexts(layers: readonly Layer[]): string[] {
+  return [...new Set(layers.flatMap((layer) => (layer.ref === SCRIPT_REF ? [layer.script ?? ''] : [])))]
+}
+
 /** 图层 → 引擎指标。注册表里没有计算实现的（要逐笔 / L2 的）不进引擎，图例上标明还差什么。 */
 export function studySpecs(layers: readonly Layer[]): StudySpec[] {
   return layers.flatMap((layer) => {
