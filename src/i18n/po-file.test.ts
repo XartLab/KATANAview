@@ -46,6 +46,14 @@ describe('.po 读写', () => {
     expect(file.entries[2].plural).toBe(true)
   })
 
+  it('标记按逗号拆开逐项比：fuzzy 和别的标记并列算，名字里带 fuzzy 的不算', () => {
+    const flags = (line: string) => parsePo(`${line}\nmsgid "a"\nmsgstr "b"\n`).entries[0]?.fuzzy
+    expect(flags('#, fuzzy, c-format')).toBe(true)
+    expect(flags('#, c-format,fuzzy')).toBe(true)
+    expect(flags('#, not-fuzzy')).toBe(false)
+    expect(flags('#, c-format')).toBe(false)
+  })
+
   it('写出再读回来一样（含换行、引号、反斜杠）', () => {
     const entries = [
       {
