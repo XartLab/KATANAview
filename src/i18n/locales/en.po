@@ -7325,7 +7325,7 @@ msgstr "Ulcer Index (UI)"
 #: src/shell/TranslationEditor.tsx
 #: src/shell/TranslationTable.tsx
 msgid "源文"
-msgstr "Source"
+msgstr "Source text"
 
 #: src/shell/TranslationTable.tsx
 msgid "源文回退"

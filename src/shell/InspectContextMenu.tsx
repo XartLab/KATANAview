@@ -2,6 +2,7 @@
 import { msg } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { catalogs, i18n } from '../i18n/i18n'
 import { INSPECT_LOCALE } from '../i18n/locale'
 import type { ConsoleController } from '../workspace/store'
@@ -42,7 +43,7 @@ export function InspectContextMenu({
     controller.store,
     (state) => state.prefs.inspect && state.prefs.language === INSPECT_LOCALE,
   )
-  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null)
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number; host: Element | null } | null>(null)
   const item = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -53,7 +54,10 @@ export function InspectContextMenu({
       if (id === null) return
       event.preventDefault()
       event.stopPropagation()
-      setMenu({ id, x: event.clientX, y: event.clientY })
+      // 开着模态对话框时页面其余部分是惰性的（点不到、读屏读不到），菜单要放进最上面那个对话框里。
+      const dialogs = document.querySelectorAll('[role="dialog"]')
+      const host = dialogs.length > 0 ? dialogs[dialogs.length - 1] : null
+      setMenu({ id, x: event.clientX, y: event.clientY, host })
     }
     // 捕获阶段：先于各处自己的右键菜单
     window.addEventListener('contextmenu', open, true)
@@ -85,8 +89,16 @@ export function InspectContextMenu({
 
   if (!active || !menu) return null
   const label = catalogs.text(EDIT.id ?? '') ?? i18n._(EDIT)
-  return (
-    <div className="kc-menu-positioner kc-inspect-menu" style={{ position: 'fixed', left: menu.x, top: menu.y }}>
+  const origin = menu.host?.getBoundingClientRect()
+  const placed = createPortal(
+    <div
+      className="kc-menu-positioner kc-inspect-menu"
+      style={
+        origin
+          ? { position: 'absolute', left: menu.x - origin.left, top: menu.y - origin.top }
+          : { position: 'fixed', left: menu.x, top: menu.y }
+      }
+    >
       <div className="k-pop" role="menu" aria-label={label}>
         <button
           ref={item}
@@ -105,6 +117,8 @@ export function InspectContextMenu({
           <code>{menu.id}</code>
         </div>
       </div>
-    </div>
+    </div>,
+    menu.host ?? document.body,
   )
+  return placed
 }

@@ -77,8 +77,8 @@ export function TranslationTable({
         <div ref={scroller} className="kc-dt-scroll">
           <div className="kc-dt-inner">
             <div role="row" aria-rowindex={1} className="kc-dt-head" style={{ gridTemplateColumns: TEMPLATE }}>
-              {[t`id`, t`源文`, t`译文`, t`来源`].map((title) => (
-                <div key={title} role="columnheader" className="kc-dt-col">
+              {[t`id`, t`源文`, t`译文`, t`来源`].map((title, index) => (
+                <div key={index} role="columnheader" className="kc-dt-col">
                   <span className="kc-tr-head">{title}</span>
                 </div>
               ))}
