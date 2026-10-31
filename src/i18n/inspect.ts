@@ -10,8 +10,11 @@ type Message = Messages[string]
 /** 构建时生成的 id 是 6 个 base64url 字符；显式 id（study.rsi.title）按约定带点，不会撞上这个形状。 */
 const HASH_ID = /^[A-Za-z0-9_-]{6}$/
 
+/** 是不是构建时按源文生成的哈希 id（不是显式 id）。 */
+export const isHashId = (id: string): boolean => HASH_ID.test(id)
+
 /** 界面上显示的 id：显式 id 显示名字本身，哈希 id 加 # 前缀。 */
-export const idLabel = (id: string): string => (HASH_ID.test(id) ? `⟦#${id}⟧` : `⟦${id}⟧`)
+export const idLabel = (id: string): string => (isHashId(id) ? `⟦#${id}⟧` : `⟦${id}⟧`)
 
 type Tokens = readonly unknown[]
 

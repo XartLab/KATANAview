@@ -50,6 +50,24 @@ export function setOverride(
   return { ...overrides, [locale]: { ...rest, [id]: text } }
 }
 
+/** 一批改动一次做完（导入用）：值为 null 是删。返回新对象和因为超出上限没收的条数。 */
+export function setOverrides(
+  overrides: TranslationOverrides,
+  locale: Locale,
+  changes: Readonly<Record<string, string | null>>,
+): { overrides: TranslationOverrides; rejected: number } {
+  let next = overrides
+  let rejected = 0
+  // 先删后加：同一批里有删有加时，删出来的空位让给新的。
+  const ordered = Object.entries(changes).sort(([, a], [, b]) => Number(b === null) - Number(a === null))
+  for (const [id, text] of ordered) {
+    const after = setOverride(next, locale, id, text)
+    if (after === next && text !== null && text !== '' && next[locale]?.[id] !== text) rejected += 1
+    next = after
+  }
+  return { overrides: next, rejected }
+}
+
 /** 某种语言下的覆盖有没有变（偏好每次从存储现读，对象换了不代表内容变了）。 */
 export function sameOverrides(a: Overrides | undefined, b: Overrides | undefined): boolean {
   const left = a ?? {}

@@ -4,6 +4,7 @@ import { t } from '@lingui/core/macro'
 import { mergeLayers, type CatalogProblem, type LayerName, type MergedCatalog } from './layers'
 import { hasText } from './compile'
 import { pseudoMessages, renderMessage } from './inspect'
+import { buildRows, type TranslationRow } from './translation-rows'
 import { INSPECT_LOCALE, isLocaleTag, SOURCE_LOCALE, type Locale } from './locale'
 import { messageId } from './message-id'
 import { ALL_TRANSLATED, classOf, EMPTY_CLASS_INDEX, type ClassIndex, type TranslateFlags } from './message-class'
@@ -72,6 +73,15 @@ export interface Catalogs {
   load: (locale: Locale) => Promise<void>
   /** 某个 id 在某种内置语言里的译文（已加载过才有；这一层没写返回 null，不走回退）。源语言随主包加载，总是有。 */
   textIn: (locale: Locale, id: string) => string | null
+  /** 翻译页的表（#1513）：某种语言的四层摊成一个 id 一行。overrides 是偏好里这种语言改过的条目；内置目录没加载的先加载。 */
+  rows: (locale: Locale, overrides?: Overrides) => Promise<TranslationRow[]>
+  /** 现在用的真语言（检查模式的伪语言盖在它上面）；还没套用过是 null。 */
+  activeLocale: () => Locale | null
+  /** 当前语言合并后某个 id 的译文，不受检查模式影响；没有是 null（给检查模式下仍要读得懂的菜单用）。 */
+  text: (id: string) => string | null
+  /** 语言清单或合并结果变了就通知（用户加、删语言，登记扩展包，切语言）；version 每次变一下，给 useSyncExternalStore 当快照。 */
+  subscribe: (listener: () => void) => () => void
+  version: () => number
 }
 
 export function createCatalogs(
@@ -92,6 +102,12 @@ export function createCatalogs(
   let latest = 0
   let lastProblems: readonly CatalogProblem[] = []
   let origins: MergedCatalog['origins'] = {}
+  let version = 0
+  const listeners = new Set<() => void>()
+  const changed = () => {
+    version += 1
+    for (const listener of listeners) listener()
+  }
 
   const packLayer = (locale: Locale): Record<string, string> => {
     const out: Record<string, string> = {}
@@ -129,6 +145,7 @@ export function createCatalogs(
     merged = untranslate(catalog, translate)
     origins = merged.origins
     i18n.loadAndActivate({ locale, messages: inspecting ? pseudoMessages(merged.messages) : merged.messages })
+    changed()
   }
 
   const compileCheck = (entries: Overrides): RejectedEntry[] => {
@@ -148,11 +165,13 @@ export function createCatalogs(
         throw new Error(`${tag} is a builtin locale; edit single entries via Prefs.translations`)
       userLocales.set(tag, { name, entries })
       apply()
+      if (!current) changed()
       return compileCheck(entries)
     },
     removeUserLocale: (tag) => {
       userLocales.delete(tag)
       apply()
+      if (!current) changed()
     },
     registerPack: (name, locale, entries) => {
       if (!PACK_NAME.test(name))
@@ -203,6 +222,26 @@ export function createCatalogs(
       return hasText(message) ? renderMessage(message) : null
     },
     originOf: (id) => origins[id] ?? null,
+    rows: async (locale, overrides = {}) => {
+      const def = Object.hasOwn(builtin, locale) ? builtin[locale] : undefined
+      if (def && !loaded.has(locale)) loaded.set(locale, await def.load())
+      return buildRows({
+        source,
+        builtin: loaded.get(locale) ?? {},
+        user: { ...userLocales.get(locale)?.entries, ...overrides },
+        pack: packLayer(locale),
+      })
+    },
+    activeLocale: () => current?.locale ?? null,
+    text: (id) => {
+      const message = Object.hasOwn(merged.messages, id) ? merged.messages[id] : undefined
+      return hasText(message) ? renderMessage(message) : null
+    },
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    version: () => version,
     lookup: async (idOrText, context) => {
       const known = (id: string) => Object.hasOwn(merged.messages, id) || Object.hasOwn(source, id)
       const id = known(idOrText) ? idOrText : await messageId(idOrText, context)

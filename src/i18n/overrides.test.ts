@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { MAX_OVERRIDES_PER_LOCALE, decodeTranslationOverrides, sameOverrides, setOverride } from './overrides'
+import {
+  MAX_OVERRIDES_PER_LOCALE,
+  decodeTranslationOverrides,
+  sameOverrides,
+  setOverride,
+  setOverrides,
+} from './overrides'
 
 describe('用户改过的译文（偏好）', () => {
   it('存档里读出来的只留合格的', () => {
@@ -42,5 +48,17 @@ describe('用户改过的译文（偏好）', () => {
     expect(sameOverrides({ a: 'x' }, { a: 'y' })).toBe(false)
     expect(sameOverrides(undefined, {})).toBe(true)
     expect(sameOverrides({ a: 'x' }, undefined)).toBe(false)
+  })
+})
+
+describe('一批改动', () => {
+  it('一次改完：加、改、删；超出上限的新条目不收并计数，先删后加', () => {
+    const start = setOverride({}, 'en', 'a', 'A')
+    const result = setOverrides(start, 'en', { a: null, b: 'B', c: 'C' })
+    expect(result).toEqual({ overrides: { en: { b: 'B', c: 'C' } }, rejected: 0 })
+    const many = Object.fromEntries(Array.from({ length: MAX_OVERRIDES_PER_LOCALE + 3 }, (_, i) => [`k${i}`, 'v']))
+    const capped = setOverrides({}, 'en', many)
+    expect(Object.keys(capped.overrides.en ?? {})).toHaveLength(MAX_OVERRIDES_PER_LOCALE)
+    expect(capped.rejected).toBe(3)
   })
 })
