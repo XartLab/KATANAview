@@ -143,7 +143,7 @@ test.describe('图上的回放交易', () => {
     expect(await hitAt(page, PLOT_X, y2)).toBeNull()
   })
 
-  test('chart-trade-one-tap: 点持仓线上的 ✕：一键交易关着先弹确认（取消不平），打开后直接平仓', async ({ page }) => {
+  test('chart-trade-one-tap: 点仓位线上的 ✕：一键交易关着先弹确认（取消不平），打开后直接平仓', async ({ page }) => {
     const account = await openTradingChart(page)
     await page.getByRole('button', { name: /^买 / }).click()
     await setTime(page, FIXED_TIME + 130_000)
@@ -187,7 +187,7 @@ test.describe('图上的回放交易', () => {
     await expect(sell).toBeEnabled()
   })
 
-  test('chart-trade-position: 左上角买入 → 持仓线 → 往外拖出止盈 → 右键平仓；成交箭头画在图上', async ({ page }) => {
+  test('chart-trade-position: 左上角买入 → 仓位线 → 往外拖出止盈 → 右键平仓；成交箭头画在图上', async ({ page }) => {
     const account = await openTradingChart(page)
     await page.getByRole('button', { name: /^买 / }).click()
     await setTime(page, FIXED_TIME + 130_000)
@@ -384,7 +384,7 @@ test.describe('图上的回放交易', () => {
       .toBe(0)
   })
 
-  test('chart-position-readonly: 手工账户的持仓平时也画线，只读（没有 ✕ 和 ⇅）；持仓账户可以指定；回放时不画', async ({
+  test('chart-position-readonly: 手工账户的仓位平时也画线，只读（没有 ✕ 和 ⇅）；仓位账户可以指定；回放时不画', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1100, height: 760 })

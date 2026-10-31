@@ -103,7 +103,7 @@ describe('回放账户', () => {
 })
 
 describe('下单到成交', () => {
-  it('限价买单：挂着等，价格穿过才成交；部分成交按逐笔量；成交、委托状态、持仓都进台账', async () => {
+  it('限价买单：挂着等，价格穿过才成交；部分成交按逐笔量；成交、委托状态、仓位都进台账', async () => {
     const { ledger, gateway, fake, account } = await withAccount({
       name: '回放',
       currency: 'USDT',
@@ -218,7 +218,7 @@ describe('下单到成交', () => {
     expect(result).toMatchObject({ ok: false, code: 'position' })
     expect(result.legs).toEqual([
       { accountId: account, instrument: PERP, ok: true, message: '已平仓' },
-      { accountId: account, instrument: SPOT, ok: false, message: expect.stringContaining('没有持仓') },
+      { accountId: account, instrument: SPOT, ok: false, message: expect.stringContaining('没有仓位') },
     ])
     // 挂单被撤，市价卖 3 只提交了一次
     expect(orders(ledger).map((o) => `${o.side}/${o.type}/${o.state}`)).toEqual([
@@ -266,7 +266,7 @@ describe('下单到成交', () => {
     expect(gateway.positions(account)).toMatchObject([{ qty: '-2' }])
   })
 
-  it('不能做空的品种：卖出不能超过持仓，也没有反手', async () => {
+  it('不能做空的品种：卖出不能超过仓位，也没有反手', async () => {
     const { gateway, fake, account } = await withAccount()
     const sell = (qty: string): OrderRequest => ({ account, instrument: SPOT, side: 'sell', type: 'market', qty })
     expect(gateway.place(sell('1'), 'ui')).toMatchObject({ ok: false, code: 'position' })
@@ -310,14 +310,14 @@ describe('下单到成交', () => {
   })
 })
 
-describe('持仓上的止盈止损（保护单）', () => {
+describe('仓位上的止盈止损（保护单）', () => {
   const buy = async (qty = '3') => {
     const env = await withAccount()
     env.gateway.place({ account: env.account, instrument: PERP, side: 'buy', type: 'market', qty }, 'ui')
     env.fake.feed(PERP, [rawPrint(t(10), 100, 9)])
     return env
   }
-  it('设止盈止损：量是现在的持仓，方向相反；止盈穿过成交，另一张自动撤；平仓盈亏手算对得上', async () => {
+  it('设止盈止损：量是现在的仓位，方向相反；止盈穿过成交，另一张自动撤；平仓盈亏手算对得上', async () => {
     const { ledger, gateway, fake, account } = await buy()
     expect(gateway.setProtection(account, PERP, { takeProfit: '110', stopLoss: '95' }, 'ui')).toMatchObject({
       ok: true,
@@ -367,7 +367,7 @@ describe('持仓上的止盈止损（保护单）', () => {
     expect(gateway.setProtection(account, PERP, {}, 'ui')).toMatchObject({ ok: false, code: 'invalid' })
   })
 
-  it('空头持仓的止盈在下、止损在上；没有持仓不能设；锁上不能设', async () => {
+  it('空头仓位的止盈在下、止损在上；没有仓位不能设；锁上不能设', async () => {
     const env = await withAccount()
     const { ledger, gateway, fake, account } = env
     expect(gateway.setProtection(account, PERP, { takeProfit: '90' }, 'ui')).toMatchObject({
@@ -392,7 +392,7 @@ describe('持仓上的止盈止损（保护单）', () => {
     })
   })
 
-  it('持仓变小，保护单缩到持仓那么大；持仓平了（手动平仓），保护单跟着撤', async () => {
+  it('仓位变小，保护单缩到仓位那么大；仓位平了（手动平仓），保护单跟着撤', async () => {
     const { ledger, gateway, fake, account } = await buy()
     gateway.setProtection(account, PERP, { takeProfit: '110', stopLoss: '95' }, 'ui')
     // 手动卖 1：持仓 3 → 2，两张保护单的量缩到 2

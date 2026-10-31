@@ -30,13 +30,13 @@ export const RESOURCE_INFO: Record<Resource, ResourceInfo> = {
     name: '读界面状态',
     levels: ['deny', 'allow'],
     scoped: true,
-    note: '工作区、面板、新面板目录、自选、收藏、告警、数据集',
+    note: '工作区、面板、新面板目录、自选、收藏、提醒、数据集',
   },
   tradeRead: {
     name: '读交易数据',
     levels: ['deny', 'allow'],
     scoped: false,
-    note: '台账、订单、持仓、交易锁状态',
+    note: '台账、订单、仓位、交易锁状态',
   },
   panels: {
     name: '改面板与工作区',
@@ -45,10 +45,10 @@ export const RESOURCE_INFO: Record<Resource, ResourceInfo> = {
     note: '加面板、改设置 / 品种 / 列 / 图层',
   },
   watch: {
-    name: '改自选与告警',
+    name: '改自选与提醒',
     levels: ['deny', 'ask', 'allow'],
     scoped: false,
-    note: '自选列表、品种收藏、价格告警',
+    note: '自选列表、品种收藏、价格提醒',
   },
   ledgerWrite: {
     name: '台账补录',
@@ -137,13 +137,13 @@ export const PRESETS: readonly { id: string; name: string; note: string; levels:
   {
     id: 'collab',
     name: '协作',
-    note: '改面板、自选告警、台账补录都先问',
+    note: '改面板、自选提醒、台账补录都先问',
     levels: { ...DEFAULT_LEVELS, tradeRead: 'allow', panels: 'ask', watch: 'ask', ledgerWrite: 'ask' },
   },
   {
     id: 'delegate',
     name: '委托',
-    note: '面板、自选告警直接改；补录、订单仍先问',
+    note: '面板、自选提醒直接改；补录、订单仍先问',
     levels: {
       ...DEFAULT_LEVELS,
       tradeRead: 'allow',

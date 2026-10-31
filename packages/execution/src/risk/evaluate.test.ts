@@ -121,7 +121,7 @@ describe('increasesPosition：只许减仓的判定表', () => {
     expect(increasesPosition(side('buy', '1'), n('10'), n('0'))).toBe(true)
     expect(increasesPosition(side('sell', '1'), n('-10'), n('0'))).toBe(true)
   })
-  it('反向：数量小于、等于持仓是减仓，大于是既减又反向（整张算加仓）', () => {
+  it('反向：数量小于、等于仓位是减仓，大于是既减又反向（整张算加仓）', () => {
     expect(increasesPosition(side('sell', '4'), n('10'), n('0'))).toBe(false)
     expect(increasesPosition(side('sell', '10'), n('10'), n('0'))).toBe(false)
     expect(increasesPosition(side('sell', '11'), n('10'), n('0'))).toBe(true)
@@ -166,14 +166,14 @@ describe('checkPretrade', () => {
     return checkPretrade(c, order, evaluateAccount(c))
   }
 
-  it('总名义敞口：持仓 8 张 @100 = 800，限额 1000；加 2 张 → 1000 放行，加 3 张 → 1100 拒', () => {
+  it('总名义敞口：仓位 8 张 @100 = 800，限额 1000；加 2 张 → 1000 放行，加 3 张 → 1100 拒', () => {
     const base = { limits: [lim('grossExposure', '1000')], positions: [pos('P', '8')], leaves: [leaf('P', '800')] }
     expect(run(base, intent('buy', '2'))).toEqual({ ok: true })
     const refused = run(base, intent('buy', '3'))
     expect(refused).toMatchObject({ ok: false })
     expect(!refused.ok && refused.message).toContain('1100 USDT（估算）')
   })
-  it('在途按最坏情况计入：持仓 0、在途买 8，再买 3 → 11 × 100 = 1100 拒', () => {
+  it('在途按最坏情况计入：仓位 0、在途买 8，再买 3 → 11 × 100 = 1100 拒', () => {
     expect(
       run({ limits: [lim('grossExposure', '1000')], leaves: [leaf('P', '0', '8')] }, intent('buy', '3')),
     ).toMatchObject({

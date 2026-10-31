@@ -16,7 +16,7 @@ describe('指标注册表', () => {
       for (const ref of preset.refs) expect(indicatorDef(ref), `${preset.id} → ${ref}`).toBeDefined()
   })
 
-  it('数据需求：已有计算实现的不差数据（CVD 用 K 线自带的主动买入量），其余订单流要逐笔，盘口要 L2，持仓量单列', () => {
+  it('数据需求：已有计算实现的不差数据（CVD 用 K 线自带的主动买入量），其余订单流要逐笔，订单簿要 L2，持仓量单列', () => {
     expect(requirementOf(indicatorDef('rsi')!)).toBeNull()
     expect(requirementOf(indicatorDef('cvd')!)).toBeNull()
     expect(requirementOf(indicatorDef('vsa-wsd')!)).toBeNull()

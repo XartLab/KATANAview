@@ -324,7 +324,7 @@ describe('把场景里的点投到画面上（3D 的刻度）', () => {
   })
 })
 
-describe('当前盘口的墙升降（缓动）', () => {
+describe('当前订单簿的墙升降（缓动）', () => {
   // 截断 20–100、最大高度 100：挂 100 在顶上（t = 1），挂 30 在 t = 0.125。dt 是秒，一帧 16ms。
   const ease = (shown: Float32Array, amounts: number[], ms: number) => {
     let moving = false

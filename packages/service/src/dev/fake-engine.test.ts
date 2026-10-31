@@ -125,8 +125,8 @@ describe('假引擎的实例', () => {
 
   it('整台 stop 不变：照旧回执、记干预，不动实例', async () => {
     fake = await startFakeEngine()
-    expect(await send({ type: 'stop', reason: '核对持仓' })).toMatchObject({ cmd: 'stop', ok: true })
+    expect(await send({ type: 'stop', reason: '核对仓位' })).toMatchObject({ cmd: 'stop', ok: true })
     expect(fake.instances.map((item) => item.state)).toEqual(['running', 'paused'])
-    expect(fake.interventions).toMatchObject([{ action: 'stop', reason: '核对持仓' }])
+    expect(fake.interventions).toMatchObject([{ action: 'stop', reason: '核对仓位' }])
   })
 })

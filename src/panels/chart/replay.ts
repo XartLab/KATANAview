@@ -43,7 +43,7 @@ const STEP_CHOICES = [
 
 /** 这张图不能回放的原因（照 TradingView 的不支持清单，我们有的：Range、Renko、Line break、Kagi、P&F、足迹、TPO）；能回放是 null。 */
 export function replayBlocker(settings: Settings): string | null {
-  if (settings.chartType === 'footprint') return `${FOOTPRINT_NAME}图型不支持回放`
+  if (settings.chartType === 'footprint') return `${FOOTPRINT_NAME}不支持回放`
   if (settings.chartType === 'tpo') return `${TPO_NAME}图型不支持回放`
   if (settings.barType === 'range') return '范围图柱不支持回放'
   if (settings.barType === 'renko') return '砖形图柱不支持回放'

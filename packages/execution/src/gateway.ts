@@ -648,7 +648,7 @@ export function createGateway(deps: GatewayDeps) {
     if (next.mode !== current.mode && (!held.isZero() || resting.length > 0))
       return reject(
         'position',
-        `${spec.ref} 有${!held.isZero() ? `持仓 ${canon(held)}` : ''}${!held.isZero() && resting.length > 0 ? '和' : ''}${resting.length > 0 ? `${resting.length} 张挂单` : ''}，不能切换保证金模式：先平仓、撤掉挂单`,
+        `${spec.ref} 有${!held.isZero() ? `仓位 ${canon(held)}` : ''}${!held.isZero() && resting.length > 0 ? '和' : ''}${resting.length > 0 ? `${resting.length} 张挂单` : ''}，不能切换保证金模式：先平仓、撤掉挂单`,
       )
 
     // 有仓位或挂单、又记过资金：按新杠杆重算，变差到可用保证金为负就拒
@@ -823,7 +823,7 @@ export function createGateway(deps: GatewayDeps) {
         .filter((order) => isLiveOrder(order) && order.side === 'sell' && order.instrument === request.instrument)
         .reduce((sum, order) => sum.plus(dec(order.qty)).minus(dec(order.filledQty)), ZERO)
       if (dec(qty).gt(held.minus(resting)))
-        return reject('position', `${request.instrument} 不能做空：持仓 ${canon(held)}，已挂卖单 ${canon(resting)}`)
+        return reject('position', `${request.instrument} 不能做空：仓位 ${canon(held)}，已挂卖单 ${canon(resting)}`)
     }
     return {
       account,
@@ -1499,7 +1499,7 @@ export function createGateway(deps: GatewayDeps) {
     const account = accountOf(accountId)
     if (!account) return reject('account', '没有这个账户')
     const held = dec(netQty(accountId, instrument))
-    if (held.isZero()) return reject('position', `${instrument} 没有持仓`)
+    if (held.isZero()) return reject('position', `${instrument} 没有仓位`)
     if (reverse && ensureSpec(instrument)?.allowShort === false)
       return reject('position', `${instrument} 不能做空，没有反手`)
     const side: Side = held.gt(0) ? 'sell' : 'buy'
@@ -1724,7 +1724,7 @@ export function createGateway(deps: GatewayDeps) {
     const spec = ensureSpec(instrument)
     if (!spec) return reject('unknown', `不认得品种 ${instrument}`)
     const held = dec(netQty(accountId, instrument))
-    if (held.isZero()) return reject('position', `${instrument} 没有持仓，没有可保护的`)
+    if (held.isZero()) return reject('position', `${instrument} 没有仓位，没有可保护的`)
     const long = held.gt(0)
     const side: Side = long ? 'sell' : 'buy'
     const last = target.lastPrice(account, instrument)

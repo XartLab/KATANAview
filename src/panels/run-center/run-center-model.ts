@@ -388,7 +388,7 @@ export function instanceCommandHint(command: EngineInstanceCommand, id: string):
     case 'pause':
       return t`实例 ${id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。`
     case 'stop_entries':
-      return t`实例 ${id} 不再开新仓，已有的持仓按策略的规则走完。`
+      return t`实例 ${id} 不再开新仓，已有的仓位按策略的规则走完。`
     case 'resume':
       return t`实例 ${id} 恢复运行。`
     case 'stop':

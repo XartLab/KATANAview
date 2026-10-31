@@ -344,7 +344,7 @@ function OrderTicketForm({
       <section className="kc-ot-exits" aria-label={t`出场`}>
         <h4 className="kc-ot-section">{t`出场`}</h4>
         {!exitsOk && (
-          <p className="kc-ot-hint">{t`条件单不带止盈止损（照 TradingView）；成交后从图上持仓线拖出来。`}</p>
+          <p className="kc-ot-hint">{t`条件单不带止盈止损（照 TradingView）；成交后从图上仓位线拖出来。`}</p>
         )}
         <ExitRow
           kind="takeProfit"
@@ -390,7 +390,7 @@ function OrderTicketForm({
       </Button>
       {position && held && (
         <p className="kc-ot-position">
-          <span className="kc-ot-label">{t`持仓`}</span> {held.gt(0) ? t`多` : t`空`}{' '}
+          <span className="kc-ot-label">{t`仓位`}</span> {held.gt(0) ? t`多` : t`空`}{' '}
           {formatQty(held.abs().toFixed(), qtyPlaces)}
           {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, pricePlaces)}` : ''}
           {pnl && <span className={pnl.gte(0) ? 'is-up' : 'is-down'}> {signed(pnl)}</span>}

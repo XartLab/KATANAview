@@ -176,7 +176,7 @@ const BINANCE_COLUMNS = [
   { key: 'execId', label: '成交号', names: ['id', 'trade id', 'tradeid'], required: false },
   { key: 'orderId', label: '订单号', names: ['orderid', 'order id'], required: false },
   { key: 'maker', label: '做市 / 吃单', names: ['maker'], required: false },
-  { key: 'positionSide', label: '持仓方向', names: ['positionside'], required: false },
+  { key: 'positionSide', label: '仓位方向', names: ['positionside'], required: false },
 ] as const
 
 const KATANA_COLUMNS = [

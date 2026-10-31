@@ -21,7 +21,7 @@ const trade = (id: string, time: number, price: number, amount: number, side: Tr
 })
 
 describe('热力图的数据整理', () => {
-  it('盘口归并成一列：买单往下、卖单往上，买一卖一取归并后的档', () => {
+  it('订单簿归并成一列：买单往下、卖单往上，买一卖一取归并后的档', () => {
     const { levels, bid, ask } = bookColumn(
       new Map([
         [99.9, 1],

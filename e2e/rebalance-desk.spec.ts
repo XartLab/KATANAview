@@ -83,7 +83,7 @@ const COL = {
 const minus = (text: string) => text.replace('−', '-')
 
 test.describe('再平衡台', () => {
-  test('rebalance-desk-five-numbers: 五个数同时可见；New Delta = Target − Projected；交易清单一行一句，按持仓分给两个账户', async ({
+  test('rebalance-desk-five-numbers: 五个数同时可见；New Delta = Target − Projected；交易清单一行一句，按仓位分给两个账户', async ({
     page,
   }) => {
     await openPanel(page, { kind: 'rebalanceDesk', symbol: null, group: 'A', width: 1500, height: 420 })
@@ -239,7 +239,7 @@ test.describe('再平衡台', () => {
     expect((await cells(rowOf(page, 'SIM2USDT')))[COL.trade]).toBe('')
   })
 
-  test('rebalance-desk-qty: 目标数量模式：目标 2.4、实际 1.5：买 0.9，按持仓 2 : 1 分给两个账户；模式在有目标项时不能换', async ({
+  test('rebalance-desk-qty: 目标数量模式：目标 2.4、实际 1.5：买 0.9，按仓位 2 : 1 分给两个账户；模式在有目标项时不能换', async ({
     page,
   }) => {
     await openPanel(page, { kind: 'rebalanceDesk', symbol: null, group: 'A', width: 1500, height: 420 })

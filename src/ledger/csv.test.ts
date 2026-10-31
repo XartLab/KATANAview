@@ -75,7 +75,7 @@ describe('CSV：币安 U 本位永续', () => {
     expect(commit()).toMatchObject({ ok: true, added: 0, skipped: 2 })
   })
 
-  it('REST 风格的列：成交号、订单号当字符串读（超过 2^53 不丢位），毫秒时间戳、BNB 手续费、做市、持仓方向', async () => {
+  it('REST 风格的列：成交号、订单号当字符串读（超过 2^53 不丢位），毫秒时间戳、BNB 手续费、做市、仓位方向', async () => {
     const parsed = await parseCsv(BINANCE_API, { fileName: 'api.csv', profile: 'binance-um' })
     expect(parsed.errors).toEqual([])
     expect(parsed.rows[0]).toMatchObject({

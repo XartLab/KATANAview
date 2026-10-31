@@ -134,7 +134,7 @@ describe('堵着时的订阅策略', () => {
     ])
   })
 
-  it('逐笔、强平、盘口不合并：堵着时以 slow_consumer 结束；逐笔与强平带 since', async () => {
+  it('逐笔、强平、订单簿不合并：堵着时以 slow_consumer 结束；逐笔与强平带 since', async () => {
     const t = setup()
     t.open('t', 'trades.subscribe', { symbol: SIM1 })
     t.open('l', 'liquidations.subscribe', { symbol: SIM1 })

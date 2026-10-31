@@ -70,7 +70,7 @@ const NO_ACCOUNT = '还没有账户'
 const HINT = '还没有账户，先在账户面板连接交易账户或补录成交'
 
 const OTHERS = [
-  ['positions', (ctx: PanelContext) => <PositionsBody ctx={ctx} />, '现在没有持仓'],
+  ['positions', (ctx: PanelContext) => <PositionsBody ctx={ctx} />, '现在没有仓位'],
   ['orders', (ctx: PanelContext) => <OrdersBody ctx={ctx} />, '还没有订单'],
   ['trades', (ctx: PanelContext) => <TradesBody ctx={ctx} />, '还没有成交'],
   ['journal', (ctx: PanelContext) => <JournalBody ctx={ctx} />, '还没有平仓的成交'],

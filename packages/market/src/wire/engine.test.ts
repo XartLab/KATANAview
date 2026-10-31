@@ -114,13 +114,13 @@ describe('engine.watch / engine.stop', () => {
         return { ok: true }
       },
     })
-    open('a', 'engine.stop', { reason: ' 核对持仓 ' })
+    open('a', 'engine.stop', { reason: ' 核对仓位 ' })
     open('b', 'engine.stop', { reason: '  ' })
     open('c', 'engine.stop')
     open('d', 'engine.stop', { reason: 'x'.repeat(ENGINE_STOP_REASON_MAX + 1) })
     open('e', 'engine.stop', { why: '多出来的键' })
     await flush()
-    expect(reasons).toEqual(['核对持仓', undefined, undefined])
+    expect(reasons).toEqual(['核对仓位', undefined, undefined])
     expect(frames.filter((frame) => frame.type === 'error').map((frame) => frame.type === 'error' && frame.id)).toEqual(
       ['d', 'e'],
     )
@@ -263,7 +263,7 @@ describe('桥的帧', () => {
           recorded_at: '2026-10-25T01:02:03.456789+00:00',
           action: 'stop',
           source: 'panel',
-          reason: '核对持仓',
+          reason: '核对仓位',
           before: { stop_requested: false },
           after: { stop_requested: true },
           outcome: 'requested',
@@ -273,7 +273,7 @@ describe('桥的帧', () => {
       ],
     })
     expect(parsed.interventions).toEqual([
-      { recordedAt: Date.UTC(2026, 9, 25, 1, 2, 3, 456), action: 'stop', source: 'panel', reason: '核对持仓' },
+      { recordedAt: Date.UTC(2026, 9, 25, 1, 2, 3, 456), action: 'stop', source: 'panel', reason: '核对仓位' },
       { recordedAt: START, action: 'resume', source: 'cli', reason: '已核对' },
       { recordedAt: null, action: 'stop', source: 'panel', reason: 'panel stop (未填)' },
     ])

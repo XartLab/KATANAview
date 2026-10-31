@@ -149,7 +149,7 @@ test.describe('回放交易面板与下单面板', () => {
     // 回放播放到成交：持仓出现在面板头上，有最新价
     await setTime(page, FIXED_TIME + 24_000)
     await expect.poll(async () => (await orders(page, account))[0]?.state, { timeout: 30_000 }).toBe('filled')
-    await expect(pane.getByText(/持仓\s*多 0\.01/)).toBeVisible()
+    await expect(pane.getByText(/仓位\s*多 0\.01/)).toBeVisible()
 
     // 平仓：面板上的按钮经 Gateway 市价平
     await pane.getByRole('button', { name: '平仓', exact: true }).click()

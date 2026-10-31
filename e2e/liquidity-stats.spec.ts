@@ -16,7 +16,7 @@ async function ready(page: import('@playwright/test').Page) {
 test('liquidity-stats', async ({ page }) => {
   await openPanel(page, { kind: 'liquidityStats', height: 360, time: AT })
   await ready(page)
-  await expect(page.locator('.kc-stats-label')).toContainText('盘口流动性')
+  await expect(page.locator('.kc-stats-label')).toContainText('订单簿流动性')
   // 买盘（绿）、卖盘（红）两条线都画满了图的宽度（图 480px 宽，线从左画到右）。
   await page.evaluate(() => window.panelHarness.settle())
   await expect

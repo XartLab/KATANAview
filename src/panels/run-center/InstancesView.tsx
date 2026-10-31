@@ -286,7 +286,7 @@ function CommandDialog({
           <span>{t`原因（可不填）`}</span>
           <TextInput
             aria-label={t`原因`}
-            placeholder={t`例：核对持仓`}
+            placeholder={t`例：核对仓位`}
             value={reason}
             maxLength={ENGINE_STOP_REASON_MAX}
             autoComplete="off"

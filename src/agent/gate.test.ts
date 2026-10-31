@@ -618,7 +618,7 @@ describe('范围', () => {
     expect(all.exec(widgetId, { type: 'template', op: 'add', name: 'T' })).toMatchObject({ ok: true })
   })
 
-  it('范围只管有工作区的资源：自选告警不受限制', async () => {
+  it('范围只管有工作区的资源：自选提醒不受限制', async () => {
     const { connect, workspaceId } = await twoWorkspaces()
     const agent = connect('a', { watch: 'allow', state: 'allow' }, [workspaceId])
     expect(agent.watchlist({ type: 'create', name: 'x' })).toMatchObject({ ok: true })

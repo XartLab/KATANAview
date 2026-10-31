@@ -164,7 +164,7 @@ describe('热力图的文字层', () => {
     expect(ticks.every((text) => /\.\d{3}$/.test(text.text))).toBe(true)
   })
 
-  it('「现在」线、盘口条（每档撑满、相邻两档连成一片，最大的最长）、成交量（买卖分开）', () => {
+  it('「现在」线、订单簿条（每档撑满、相邻两档连成一片，最大的最长）、成交量（买卖分开）', () => {
     const { g, rects } = recorder()
     drawOverlay(g, {
       ...base,
@@ -190,7 +190,7 @@ describe('热力图的文字层', () => {
     expect(sell.x).toBeGreaterThan(buy.x)
   })
 
-  it('175% 缩放：「现在」线、盘口条的边都落在整物理像素上，细线是整数个物理像素宽', () => {
+  it('175% 缩放：「现在」线、订单簿条的边都落在整物理像素上，细线是整数个物理像素宽', () => {
     const { g, rects } = recorder()
     drawOverlay(g, {
       ...base,

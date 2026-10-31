@@ -91,7 +91,7 @@ describe('控制接口的关卡', () => {
 })
 
 describe('只给 K 线的车道（#970）', () => {
-  it('barsOnly 的车道里模拟行情如实写缺逐笔与盘口，别的车道不受影响；参数不是布尔值 400', async () => {
+  it('barsOnly 的车道里模拟行情如实写缺逐笔与订单簿，别的车道不受影响；参数不是布尔值 400', async () => {
     const { lanes, port } = await start()
     const plain = await newLane(port, T1)
     const reply = await control(port, 'POST', '/__test/lanes', { now: T1, barsOnly: true })

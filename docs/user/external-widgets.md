@@ -1,7 +1,7 @@
 # 外部小组件
 
 在格子里放一个 TradingView 的官方小组件，看看市场：热力图、筛选器、经济日历、新闻、品种的基本面。**只做参考**：数据是 TradingView 的，
-不跟别的面板联动，不进告警、纪律规则，也不给 Agent 做判断（[决策记录 0040](../architecture/adr/0040-external-widgets-are-reference-only.md)）。
+不跟别的面板联动，不进提醒、纪律规则，也不给 Agent 做判断（[决策记录 0040](../architecture/adr/0040-external-widgets-are-reference-only.md)）。
 
 ## 打开
 

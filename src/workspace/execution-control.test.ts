@@ -29,7 +29,7 @@ describe('Agent 接口：交易', () => {
     expect(Object.keys(api.execution).sort()).toEqual(['orders', 'positions', 'status', 'submit'])
   })
 
-  it('提交的订单先待确认，不在订单里；人接受后才下单、成交，Agent 读得到订单与持仓；提交记进操作日志', async () => {
+  it('提交的订单先待确认，不在订单里；人接受后才下单、成交，Agent 读得到订单与仓位；提交记进操作日志', async () => {
     const { controller, api, fake, settle } = await setup()
     const id = await env.openReplay()
 

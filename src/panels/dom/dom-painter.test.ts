@@ -128,7 +128,7 @@ function setup(patch: Partial<DomView> = {}) {
 }
 
 describe('市场深度的画家（Worker 里那一半）', () => {
-  it('盘口来了：标脏、回报已就绪，画出来的价格以买一为中心', () => {
+  it('订单簿来了：标脏、回报已就绪，画出来的价格以买一为中心', () => {
     const { painter, source, texts, statuses, dirty } = setup()
     source.depth(book)
     expect(dirty()).toBe(1)
@@ -324,7 +324,7 @@ describe('市场深度的画家（Worker 里那一半）', () => {
     }
   })
 
-  it('释放时退订盘口与逐笔', () => {
+  it('释放时退订订单簿与逐笔', () => {
     const { painter, source } = setup()
     painter.dispose()
     expect(source.stopped()).toBe(2)

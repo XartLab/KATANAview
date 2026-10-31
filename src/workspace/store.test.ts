@@ -983,7 +983,7 @@ describe('控制台状态', () => {
     expect(createConsoleController(old).store.state.prefs.targets).toEqual([])
   })
 
-  it('价格告警跟账户走：存进偏好、刷新后还在；判定记进来的触发留记录；Agent 走同一个入口', () => {
+  it('价格提醒跟账户走：存进偏好、刷新后还在；判定记进来的触发留记录；Agent 走同一个入口', () => {
     const { storage, controller } = setup()
     const api = connectTestAgent(controller)
     const created = api.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100 })
@@ -993,11 +993,11 @@ describe('控制台状态', () => {
     const reloaded = createConsoleController(storage).store.state.prefs.alerts
     expect(reloaded.alerts[0]).toMatchObject({ id, status: 'triggered', triggeredAt: 1 })
     expect(reloaded.log).toEqual([expect.objectContaining({ alert: id, last: 101 })])
-    expect(api.alert({ type: 'resume', id: 'nope' })).toEqual({ ok: false, message: '告警不存在' })
+    expect(api.alert({ type: 'resume', id: 'nope' })).toEqual({ ok: false, message: '提醒不存在' })
     expect(api.history().map((entry) => entry.action.type)).toEqual(['create', 'resume'])
   })
 
-  it('两个标签页都改告警（一个在判定）：都从存储里现读再改，谁也不盖掉谁', () => {
+  it('两个标签页都改提醒（一个在判定）：都从存储里现读再改，谁也不盖掉谁', () => {
     const { storage, controller: a } = setup()
     const first = a.alertAction({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100 })
     const b = createConsoleController(storage)
@@ -1049,7 +1049,7 @@ describe('控制台状态', () => {
     ])
   })
 
-  it('告警设置：存进个人偏好，改一项不盖掉别的标签页刚改的另一项', () => {
+  it('提醒设置：存进个人偏好，改一项不盖掉别的标签页刚改的另一项', () => {
     const storage = memory()
     const controller = createConsoleController(storage)
     createConsoleController(storage).setAlertPrefs({ autoHide: false })
@@ -1470,7 +1470,7 @@ describe('首屏默认工作区', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  it('新用户第一次打开：左边图表，右上自选，右下一格页签（市场深度、持仓、订单、账户），默认停在市场深度；运行中心不在首屏', () => {
+  it('新用户第一次打开：左边图表，右上自选，右下一格页签（市场深度、仓位、订单、账户），默认停在市场深度；运行中心不在首屏', () => {
     const { layout } = fresh().activeWorkspace()
     expect(layout.panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['chart'],
@@ -1507,7 +1507,7 @@ describe('首屏默认工作区', () => {
     expect(after.map((widget) => widget.symbol)).toEqual(Array(6).fill('SIM1USDT.P@sim'))
   })
 
-  it('存档可往返解码；存档读回来就是用户自己的版面，不再套默认', () => {
+  it('存档可往返解码；存档读回来就是用户自己的布局，不再套默认', () => {
     const storage = memory()
     const controller = createConsoleController(storage)
     const raw = storage.data.get(WORKSPACE_STORAGE_KEY)
@@ -1523,7 +1523,7 @@ describe('首屏默认工作区', () => {
     expect(reloaded.panes.find((pane) => pane.id === 'p1')!.widgets).toEqual([])
   })
 
-  it('新标签仍是两个空格子（默认版面只给首屏）', () => {
+  it('新标签仍是两个空格子（默认布局只给首屏）', () => {
     const controller = fresh()
     const id = controller.createWorkspace('tab-2')!
     const layout = controller.store.state.workspace.workspaces.find((item) => item.id === id)!.layout

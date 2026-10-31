@@ -22,7 +22,7 @@ import { BOOK_VIEWS, DEFAULT_VIEW, SIM_TAG_HINT, sortValue, type BookRow } from 
 
 export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'instrument', label: '代码 · 名称', width: 230, fixed: true },
-  { id: 'size', label: '持仓 / 可卖', width: 120, align: 'right' },
+  { id: 'size', label: '仓位 / 可卖', width: 120, align: 'right' },
   { id: 'inflight', label: '在途', width: 80, align: 'right' },
   { id: 'avgPrice', label: '均价', width: 150, align: 'right' },
   { id: 'last', label: '现价', width: 110, align: 'right' },
@@ -56,7 +56,7 @@ export function moneyText(list: readonly Money[] | null, showCurrency: boolean, 
 
 /** 持仓 / 可卖：两数相等只写一个；非品种的分组行写持仓数。 */
 export function sizeText(row: BookRow): string {
-  if (row.qty === null) return `${row.holdings} 持仓`
+  if (row.qty === null) return `${row.holdings} 仓位`
   if (row.avail === null || row.avail === row.qty) return formatQty(row.qty, row.qtyPlaces)
   return `${formatQty(row.qty, row.qtyPlaces)} / ${formatQty(row.avail, row.qtyPlaces)}`
 }
@@ -117,7 +117,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     kind: 'number',
     text: sizeText,
     sort: (row) => sortValue(row, 'size'),
-    title: (row) => (row.qty !== null && row.avail !== null && row.avail !== row.qty ? '持仓 / 可卖' : undefined),
+    title: (row) => (row.qty !== null && row.avail !== null && row.avail !== row.qty ? '仓位 / 可卖' : undefined),
   },
   {
     id: 'inflight',
@@ -126,7 +126,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     sort: (row) => sortValue(row, 'inflight'),
     title: (row) =>
       inflightText(row)
-        ? `${row.flightOrders} 张委托已被接受、还没成交，净 ${inflightText(row)}。在途是计划，不并进持仓`
+        ? `${row.flightOrders} 张委托已被接受、还没成交，净 ${inflightText(row)}。在途是计划，不并进仓位`
         : undefined,
     render: (row) => (inflightText(row) ? <span className="kc-pb-flight">{inflightText(row)}</span> : null),
   },

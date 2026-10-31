@@ -138,7 +138,7 @@ describe('订单簿 Delta 的价梯', () => {
     expect(liveBook(new Map(), new Map(), 1, 5)).toBeNull()
   })
 
-  it('盘口历史的一本：价格除以档宽就是档位；两侧都空是数据源那一刻没有记录', () => {
+  it('订单簿历史的一本：价格除以档宽就是档位；两侧都空是数据源那一刻没有记录', () => {
     expect(snapshotBook([{ price: 95, amount: 3 }], [{ price: 105, amount: 1 }], 5)).toEqual(
       book([
         [19, 3],

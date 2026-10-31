@@ -63,7 +63,7 @@ const base = {
   offset: 0,
 }
 
-describe('所有价格的画法', () => {
+describe('All Prices 的画法', () => {
   const rows = [row(102, 5, 9, 1, 4), row(101, 12, 3, 9, 3), row(100, 6, 2, 3, 3)]
 
   it('三种高亮：成交量、笔数的最大值用 POC 色加粗；Bid、Ask 大的亮小的暗；Delta 正的最大绿、负的最大红', () => {

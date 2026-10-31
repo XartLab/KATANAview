@@ -33,7 +33,7 @@ const spec: PanelSpec = {
     ['source', '来源'],
     ['style', '样式'],
     ['empty', '空节'],
-    ['footprint', '成交量轨迹'],
+    ['footprint', '足迹图'],
   ],
   fields,
   Body: () => null,
@@ -47,7 +47,7 @@ describe('设置栏结构', () => {
     expect(main.tabs.map((tab) => tab.id)).toEqual(['source', 'style', 'footprint'])
   })
 
-  it('普通页签整页一组、重置清整个页签；成交量轨迹这类页内按字段 group 分组、重置只改那一组', () => {
+  it('普通页签整页一组、重置清整个页签；足迹图这类页内按字段 group 分组、重置只改那一组', () => {
     const [main] = settingsObjects(spec, emptyConfig(), (layer) => layer.ref)
     const [source, , footprint] = main.tabs
     expect(source.groups.map((group) => [group.name, group.fields.length, group.resetsTab])).toEqual([

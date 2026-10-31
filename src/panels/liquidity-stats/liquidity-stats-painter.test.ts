@@ -116,7 +116,7 @@ describe('流动性统计的画家（Worker 里那一半）', () => {
     vi.useRealTimers()
   })
 
-  it('要 49 格里每分钟一本的盘口历史；没指着图时读数是现在的盘口，跟上一格的平均比', async () => {
+  it('要 49 格里每分钟一本的订单簿历史；没指着图时读数是现在的订单簿，跟上一格的平均比', async () => {
     const { source, statuses } = setup()
     expect(source.requests.map(({ request }) => ({ ...request, signal: null }))).toEqual([
       { symbol: 'X', start: FIRST, end: NOW, step: SAMPLE_MS, group: 1, depth: 50, signal: null },
@@ -139,7 +139,7 @@ describe('流动性统计的画家（Worker 里那一半）', () => {
     expect(statuses.at(-1)?.readout?.time).toBeNull()
   })
 
-  it('每过一分钟从实时盘口采一本接上，不重新要', async () => {
+  it('每过一分钟从实时订单簿采一本接上，不重新要', async () => {
     const { painter, source, statuses } = setup()
     source.requests[0].resolve(history())
     await flush()
@@ -150,7 +150,7 @@ describe('流动性统计的画家（Worker 里那一半）', () => {
     expect(statuses.at(-1)?.readout?.bid).toBeCloseTo((25 / 12) * 99)
   })
 
-  it('这 24 小时没有盘口记录、要不到：各回报一种状态，要不到的过 10 秒再要', async () => {
+  it('这 24 小时没有订单簿记录、要不到：各回报一种状态，要不到的过 10 秒再要', async () => {
     const empty = setup()
     empty.source.requests[0].resolve(history().map(({ time }) => ({ time, bids: [], asks: [] })))
     await flush()
