@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { plural } from '@lingui/core/macro'
 import { useState, type KeyboardEvent } from 'react'
 import { MAX_OVERRIDE_LENGTH } from '../i18n/overrides'
 import { checkTranslation, type TranslationRow } from '../i18n/translation-rows'
@@ -80,7 +81,8 @@ export function TranslationEditor({
         />
       </label>
       <p id="kc-tr-issue" className={`kc-tr-issue${issue || tooLong ? ' is-bad' : ''}`} role="status">
-        {issue ?? (tooLong ? t`太长了，最多 ${MAX_OVERRIDE_LENGTH} 个字符` : (row.problem ?? ''))}
+        {issue ??
+          (tooLong ? t`太长了，最多 ${plural(MAX_OVERRIDE_LENGTH, { other: '# 个字符' })}` : (row.problem ?? ''))}
       </p>
       <div className="kc-tr-actions">
         <Button variant="primary" size="sm" disabled={!canSave} onClick={() => save(false)} title={t`Ctrl+Enter`}>

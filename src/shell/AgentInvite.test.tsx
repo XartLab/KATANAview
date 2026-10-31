@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { i18n } from '../i18n/i18n'
 import { describe, expect, it } from 'vite-plus/test'
 import { AgentInvite } from './AgentInvite'
+
+// 渲染用到 useLingui 的组件要包 I18nProvider（见 settings-pages.test.tsx）。
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 describe('连接你的 Agent', () => {
   it('没有 Agent 连上来：一句可复制的话、复制钮、「正在等待你的 Agent」', () => {

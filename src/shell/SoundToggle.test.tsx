@@ -1,9 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { i18n } from '../i18n/i18n'
 import { describe, expect, it } from 'vite-plus/test'
 import type { StoragePort } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { SoundToggle } from './SoundToggle'
+
+// 渲染用到 useLingui 的组件要包 I18nProvider（见 settings-pages.test.tsx）。
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 const memory = (): StoragePort => {
   const data = new Map<string, string>()

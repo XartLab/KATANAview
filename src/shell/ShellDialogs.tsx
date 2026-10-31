@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { openSourceIds } from '../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useDirectory } from '../connections/data-sources'
@@ -28,6 +29,7 @@ export function ShellDialogs({
   onClose: () => void
   onOpen: (dialog: ShellDialog) => void
 }) {
+  const { t } = useLingui()
   const close = (open: boolean) => {
     if (!open) onClose()
   }
@@ -73,8 +75,8 @@ export function ShellDialogs({
         onFormula={() =>
           onOpen({
             type: 'unbuilt',
-            name: '公式品种',
-            reference: 'OpenMarket 公式（÷ − + × 组合品种）· TradingView 价差图',
+            name: t`公式品种`,
+            reference: t`OpenMarket 公式（÷ − + × 组合品种）· TradingView 价差图`,
           })
         }
         onRetry={(source) => loadDirectory(connections, true, source)}
@@ -105,15 +107,15 @@ export function ShellDialogs({
         open={dialog?.type === 'unbuilt'}
         onOpenChange={close}
         title={dialog?.type === 'unbuilt' ? dialog.name : ''}
-        description="这个功能的入口已就位，尚未实装。"
+        description={t({ message: '这个功能的入口已就位，尚未实装。', context: 'tooltip' })}
         width={420}
       >
         {dialog?.type === 'unbuilt' && (
           <div className="k-dlg-body">
-            <PanelState tag="未实装" title={dialog.name}>
-              <p>入口已经就位，功能还没做。</p>
+            <PanelState tag={t`未实装`} title={dialog.name}>
+              <p>{t({ message: '入口已经就位，功能还没做。', context: 'tooltip' })}</p>
               <dl className="kc-facts">
-                <dt>参照</dt>
+                <dt>{t`参照`}</dt>
                 <dd>{dialog.reference}</dd>
               </dl>
             </PanelState>

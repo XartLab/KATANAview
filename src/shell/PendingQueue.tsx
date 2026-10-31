@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { ClipboardCheck } from 'lucide-react'
 import { useState } from 'react'
 import { PendingDialog } from '../panels/ledger-tables/PendingDialog'
@@ -13,17 +14,18 @@ export function PendingQueue({ controller }: { controller: ConsoleController }) 
   const waiting = usePendingItems(controller).filter((item) => item.state === 'pending').length
   const [open, setOpen] = useState(false)
   const [batches, setBatches] = useState(false)
+  const { t } = useLingui()
   return (
     <>
       {waiting > 0 && (
         <button
           type="button"
           className="kc-pending-queue"
-          title="Agent 想做的事，等你确认"
+          title={t({ message: 'Agent 想做的事，等你确认', context: 'tooltip' })}
           onClick={() => setOpen(true)}
         >
           <ClipboardCheck aria-hidden="true" />
-          待确认 {waiting}
+          {t`待确认 ${waiting}`}
         </button>
       )}
       <PendingQueueDialog

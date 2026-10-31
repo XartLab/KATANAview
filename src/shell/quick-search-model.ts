@@ -45,7 +45,13 @@ export type QuickSearchSources = {
   indicators: readonly { ref: string; name: string; aliases: readonly string[] }[]
   panels: readonly CatalogItem[]
   timeframes: readonly (readonly [id: string, label: string])[]
-  settingsPages: readonly { id: string; title: string; items: readonly { id: string; title: string }[] }[]
+  /** aliases 是中文源文：英文界面里敲中文也能搜到。 */
+  settingsPages: readonly {
+    id: string
+    title: string
+    aliases: readonly string[]
+    items: readonly { id: string; title: string; aliases: readonly string[] }[]
+  }[]
   /** 价格轴的几种坐标（图表设置 priceScale 的选项）。 */
   priceScales: readonly (readonly [id: string, label: string])[]
   /** 有没有可以操作的图表：没有时只列跟图表无关的条目。 */
@@ -152,7 +158,7 @@ export function quickSearchEntries(sources: QuickSearchSources): QuickSearchEntr
       id: `setting:${page.id}`,
       kind: 'setting',
       title: t`${page.title}设置`,
-      aliases: [page.title],
+      aliases: [page.title, ...page.aliases],
       run: { type: 'dialog', dialog },
     })
     for (const item of page.items)
@@ -160,7 +166,7 @@ export function quickSearchEntries(sources: QuickSearchSources): QuickSearchEntr
         id: `setting:${page.id}.${item.id}`,
         kind: 'setting',
         title: item.title,
-        aliases: [page.title],
+        aliases: [page.title, ...item.aliases],
         detail: t`设置 › ${page.title}`,
         run: { type: 'dialog', dialog },
       })

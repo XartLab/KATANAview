@@ -31,7 +31,7 @@ describe('DirectoryFailures', () => {
     try {
       await activateLocale('en')
       const html = render([BINANCE])
-      expect(html).toContain('币安: symbol list unavailable (HTTP 451)')
+      expect(html).toContain('币安: instrument list unavailable (HTTP 451)')
       expect(html).toContain('aria-label="Retry 币安"')
       expect(html).toContain('>Retry<')
     } finally {
