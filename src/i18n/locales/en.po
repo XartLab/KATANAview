@@ -1882,6 +1882,11 @@ msgstr "Price range"
 msgid "价格范围"
 msgstr "Price range"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.priceBelowZero"
+msgstr "Price must be greater than 0"
+
 #: src/shell/quick-search-model.ts
 msgid "价格轴：{label}"
 msgstr "Price scale: {label}"
@@ -2278,6 +2283,16 @@ msgstr "Low"
 msgid "最多 {MAX_PANES} 格，这份有 {panes} 格"
 msgstr "At most {MAX_PANES} panes; this layout has {panes}"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.tooMany"
+msgstr "At most {max} alerts; delete some first"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.tooManyActive"
+msgstr "At most {max} alerts can be active at once; stop or delete some first"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "最多同时显示"
 msgstr "Max toasts at once"
@@ -2666,6 +2681,11 @@ msgstr "Delete this language"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "Delete selected drawings"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.expiryPast"
+msgstr "Expiration time must be in the future"
 
 #: src/panels/screener/RefreshTool.tsx
 msgid "刷新"
@@ -3428,6 +3448,11 @@ msgstr "Command line"
 msgid "品种"
 msgstr "Symbol"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.symbolLength"
+msgstr "Symbol code must be 1–32 characters"
+
 #: src/panels/kit/symbol-notes.ts
 msgid "品种代码长度 1–32"
 msgstr "Symbol must be 1–32 characters"
@@ -3848,6 +3873,11 @@ msgstr "Gravestone Doji - Bearish"
 #: src/panels/chart/drawing-text.ts
 msgid "备注"
 msgstr "Note"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.noteTooLong"
+msgstr "Note can be at most {max} characters"
 
 #: src/analysis/cite-source.ts
 msgid "备用来源，口径差：{difference}"
@@ -4567,6 +4597,16 @@ msgstr "This connection already exists"
 msgid "已经有这种语言了"
 msgstr "That language already exists"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.expiredResume"
+msgstr "The expiration time has passed; set a new expiration time first"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.expiredEdit"
+msgstr "The expiration time has passed; set a new expiration time or remove it"
+
 #: src/connections/connection-state.ts
 msgid "已连接"
 msgstr "Connected"
@@ -4744,6 +4784,11 @@ msgstr "Help"
 #: src/panels/help/HelpBody.tsx
 msgid "帮助文档"
 msgstr "Help"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.moveBelowZero"
+msgstr "Amount must be greater than 0"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -5508,6 +5553,11 @@ msgstr "Alerts"
 #: src/panels/kit/sound-events.ts
 msgid "提醒"
 msgstr "Alert"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.notFound"
+msgstr "Alert not found"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "提醒线颜色"
@@ -6414,6 +6464,11 @@ msgstr "toasts"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "条件"
 msgstr "Filter"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.unknownCondition"
+msgstr "Unknown condition"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单不带止盈止损（照 TradingView）；成交后从图上仓位线拖出来。"
@@ -7533,6 +7588,11 @@ msgstr "Percent"
 msgid "百分比变化"
 msgstr "Percent change"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.percentTooBig"
+msgstr "Percentage must be less than 100"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "皮尔逊 R"
 msgstr "Pearson's R"
@@ -7802,6 +7862,11 @@ msgstr "Blank"
 #: src/panels/chart/indicators.ts
 msgid "study.breakout-retest.title"
 msgstr "Breakout and Retest Signals"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.badWindow"
+msgstr "Window must be 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours or 1 day"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
@@ -8634,6 +8699,11 @@ msgstr "Must be an integer"
 msgid "要是文字"
 msgstr "Must be text"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.symbolRequired"
+msgstr "Symbol is required"
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
@@ -8676,6 +8746,11 @@ msgstr "Trigger {0} limit {1}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "触发价"
 msgstr "Trigger"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.badRepeat"
+msgstr "Trigger must be once, every time or once per minute"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "触发时也弹一条系统通知，页面在后台也看得到"
@@ -9730,6 +9805,11 @@ msgstr "Tape Patterns"
 #: src/panels/chart/drawings.ts
 msgid "drawing.channel.title"
 msgstr "Parallel channel"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.upperBelowLower"
+msgstr "The channel upper bound must be higher than the lower bound"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
