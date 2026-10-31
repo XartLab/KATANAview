@@ -10,7 +10,7 @@ import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
-import { INTERVALS } from './intervals'
+import { intervals } from './intervals'
 
 // 我的工具（#445，决策记录 0030 第 2 条）：改名、改参数（周期与根数的默认值，加上定义数据模型里的参数）、删除。
 // 参数就是数据模型里的默认值，在这个小对话框里填；不做可视化的组件编辑器。
@@ -128,7 +128,7 @@ function EditBody({ tool, ctx, onClose }: BodyProps) {
         </label>
         <div className="kc-my-tool-row">
           <span>{t`周期`}</span>
-          <Select label={t`周期`} value={interval} options={INTERVALS} onValue={setInterval} width={120} />
+          <Select label={t`周期`} value={interval} options={intervals()} onValue={setInterval} width={120} />
         </div>
         <div className="kc-my-tool-row">
           <span>{t`根数`}</span>

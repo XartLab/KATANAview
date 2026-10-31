@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { coerce } from '../kit/config'
 import type { FieldSpec, PanelAction, PanelContext, Settings } from '../kit/types'
 import { BAR_SIZES, timeframeLabel } from './shared'
-import { TIMEFRAMES } from '../kit/timeframe-presets'
+import { TIMEFRAME_IDS } from '../kit/timeframe-presets'
 import {
   BAR_KINDS,
   INTERVAL_KEY_PATTERN,
@@ -60,7 +60,7 @@ describe('周期面板的节与预设', () => {
 
   it('时间柱的周期各归一节、不重不漏，现有的都在', () => {
     const rows = SECTIONS.filter((item) => item.kind === 'time').flatMap((item) => keysOf(item.id))
-    expect(rows).toEqual(TIMEFRAMES.map(([id]) => id))
+    expect(rows).toEqual(TIMEFRAME_IDS)
     expect(keysOf('minutes')).toEqual(['M1', 'M2', 'M3', 'M5', 'M10', 'M15', 'M30', 'M45'])
     expect(keysOf('days')).toEqual(['D', 'D3', 'W', 'MN', 'MN3', 'MN6', 'Y'])
   })

@@ -86,10 +86,12 @@ const fields: FieldSpec[] = [
     tab: 'view',
     type: 'enum',
     default: 'all',
-    options: [
-      ['all', '全部资产'],
-      ...CATEGORIES.filter(([id]) => id !== 'all').map(([id, label]) => [id, translateText(label)] as const),
-    ],
+    get options(): (readonly [string, string])[] {
+      return [
+        ['all', '全部资产'],
+        ...CATEGORIES.filter(([id]) => id !== 'all').map(([id, label]) => [id, translateText(label)] as const),
+      ]
+    },
   },
   { key: 'venue', label: '交易所', tab: 'view', type: 'text', default: 'all', maxLength: 32 },
   // 热门榜（#464）：'市场:榜单'（cn:gain），空是显示自选列表；交易所药丸选中的，逗号隔开，空是全部。
@@ -101,7 +103,9 @@ const fields: FieldSpec[] = [
     tab: 'view',
     type: 'enum',
     default: 'all',
-    options: [['all', '全部类型'], ...PRODUCTS.map(([id, label]) => [id, translateText(label)] as const)],
+    get options(): (readonly [string, string])[] {
+      return [['all', '全部类型'], ...PRODUCTS.map(([id, label]) => [id, translateText(label)] as const)]
+    },
   },
 ]
 
