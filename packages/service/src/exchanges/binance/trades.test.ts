@@ -151,11 +151,20 @@ describe('实时逐笔 subscribeTrades', () => {
     fake = await sampleExchange()
     const batches: Trade[][] = []
     const status: boolean[] = []
-    const stop = trades().subscribeTrades(
+    const markets = marketsOn(fake)
+    const stop = createTrades({ markets, known: async () => true, retryMs: FAST.retryMs }).subscribeTrades(
       { symbol: 'BTCUSDT.P@binance' },
       (batch) => batches.push(batch),
       (ok) => status.push(ok),
     )
+    // 成交和买一卖一在两条连接上，到达先后不由测试定：成交先到、买一卖一流还没上线时按设计不等、不带前后盘口（见 top-of-book.ts）。
+    // 所以推成交之前，用同一个流上排在被测订阅后面的探针确认：两条买一卖一都已被被测订阅处理（同一条消息按订阅先后同步分发）。
+    let seen = 0
+    const stopProbe = markets.perp.stream('public').subscribe('btcusdt@bookTicker', {
+      message: () => (seen += 1),
+      up() {},
+      down() {},
+    })
     await until(() => fake.sockets('market').length === 1 && fake.sockets('public').length === 1)
     await until(() => fake.sockets('public')[0].streams.has('btcusdt@bookTicker') && status.some(Boolean))
     const real = futuresRoutes.bookTicker.data // 2026-10-17 在真接口上抓的永续 bookTicker
@@ -163,9 +172,11 @@ describe('实时逐笔 subscribeTrades', () => {
     const t = aggTradeRaw(1).T
     fake.sockets('public')[0].push('btcusdt@bookTicker', book(t - 5, '81624.80'))
     fake.sockets('public')[0].push('btcusdt@bookTicker', book(t + 1, '81624.90'))
+    await until(() => seen === 2)
     fake.sockets('market')[0].push('btcusdt@aggTrade', { e: 'aggTrade', ...aggTradeRaw(1) })
     await until(() => batches.flat().length === 1)
     expect(batches.flat()[0]).toMatchObject({ before: { ask: 81624.8 }, after: { ask: 81624.9 } })
+    stopProbe()
     stop()
   })
 
