@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { activateLocale } from '../i18n/i18n'
+import { activateLocale, catalogs } from '../i18n/i18n'
 import { CATALOG_ITEMS } from '../panels/catalog'
 import { ALL_DRAWING_TOOLS } from '../panels/chart/drawings'
 import { INDICATORS } from '../panels/chart/indicators'
@@ -82,12 +82,15 @@ describe('命令搜索：搜与排', () => {
     expect(first('趋势线')?.run).toEqual({ type: 'chart', actions: [{ type: 'drawingTool', tool: 'trend-line' }] })
   })
 
-  it('名字一样 → 名字开头 → 名字含 → 只靠别名：英文原名能搜到，行上写匹配的别名', () => {
-    const hits = searchQuickSearch(entries, 'bollinger')
+  it('名字一样 → 名字开头 → 名字含 → 只靠别名：英文原名能搜到，行上写匹配的别名', async () => {
+    // 英文原名这条别名要英文目录加载过才有（names.ts），条目在建的时候读别名：先加载再建，不靠别的用例或别的文件先把它加载进来。
+    await catalogs.load('en')
+    const aliased = quickSearchEntries(SOURCES)
+    const hits = searchQuickSearch(aliased, 'bollinger')
     expect(hits[0].entry.title).toBe('布林带')
     expect(hits[0].alias).toBe('Bollinger Bands')
     // 名字里有的不写别名
-    expect(searchQuickSearch(entries, '布林')[0].alias).toBeUndefined()
+    expect(searchQuickSearch(aliased, '布林')[0].alias).toBeUndefined()
     const order = titles('图表')
     expect(order[0]).toBe('图表')
     expect(order.indexOf('打开图表设置')).toBeGreaterThan(0)
