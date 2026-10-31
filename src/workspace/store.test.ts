@@ -1148,6 +1148,41 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.inspect).toBe(false)
   })
 
+  it('翻译开关：默认三项全开，各管各的，跨标签页现读；存档里没有这一项就是全开（不写迁移）', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.translate).toEqual({ interface: true, tooltip: true, newdata: true })
+    controller.setTranslate('tooltip', false)
+    expect(createConsoleController(storage).store.state.prefs.translate).toEqual({
+      interface: true,
+      tooltip: false,
+      newdata: true,
+    })
+    controller.setTranslate('newdata', false)
+    controller.setTranslate('tooltip', true)
+    expect(createConsoleController(storage).store.state.prefs.translate).toEqual({
+      interface: true,
+      tooltip: true,
+      newdata: false,
+    })
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ language: 'en' }))
+    expect(createConsoleController(storage).store.state.prefs.translate).toEqual({
+      interface: true,
+      tooltip: true,
+      newdata: true,
+    })
+  })
+
+  it('Agent 回复语言：默认跟随界面，认识的值才存', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.prefs.agentReplyLanguage).toBe('follow')
+    controller.setAgentReplyLanguage('en')
+    expect(createConsoleController(storage).store.state.prefs.agentReplyLanguage).toBe('en')
+    controller.setAgentReplyLanguage('fr' as never)
+    expect(controller.store.state.prefs.agentReplyLanguage).toBe('en')
+  })
+
   it('设置栏「恢复本节默认」只清这一节的覆盖项', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!

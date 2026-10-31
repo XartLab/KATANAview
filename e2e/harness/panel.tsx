@@ -432,6 +432,8 @@ const store = createStore({
     hotkeys: {},
     language: 'zh-CN' as const,
     translations: {},
+    translate: { interface: true, tooltip: true, newdata: true },
+    agentReplyLanguage: 'follow' as const,
     inspect: false,
     replayTemplates: [] as ReplayTemplate[],
     indicatorTemplates: [] as IndicatorTemplate[],

@@ -14,7 +14,10 @@ export type ConnectionEnv = 'demo' | 'live'
 
 export type Connection = {
   id: string
+  /** 名字。autoName 为 true 时它只是创建时那种语言的兜底文字，界面上显示的是 connectionName(connection)。 */
   name: string
+  /** 名字是自动起的默认名（没手填、没改过）：显示时按当前语言再翻，不在创建时写死（#1506）。 */
+  autoName?: true
   /** 提供方的 id，同本机服务里数据源的 id（service:<provider> 就是它供数的数据源）。 */
   provider: string
   /** 模拟盘还是实盘：实盘 key 和模拟 key 不能放同一个槽位，所以是连接自己的一项，不是提供方的开关。 */
@@ -76,8 +79,16 @@ export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : 
 /** 新连接的默认名字：提供方 + 环境；免 key 的公开行情写「公开行情」。 */
 export function defaultName(provider: string, env: ConnectionEnv, label?: string): string {
   const name = label ?? providerName(provider)
-  return needsSecrets(provider) ? t`${name} ${envName(env)}` : t`${name} 公开行情`
+  if (!needsSecrets(provider)) return t({ message: `${name} 公开行情`, context: 'newdata' })
+  // 环境的名字写进整句里（不套 envName）：关掉「新建数据的名字」时整句回中文，不夹着界面的英文。
+  return env === 'demo'
+    ? t({ message: `${name} 模拟盘`, context: 'newdata' })
+    : t({ message: `${name} 实盘`, context: 'newdata' })
 }
+
+/** 界面上显示的连接名：自动起的默认名按当前语言翻，用户写的照写。 */
+export const connectionName = (connection: Pick<Connection, 'name' | 'autoName' | 'provider' | 'env'>): string =>
+  connection.autoName ? defaultName(connection.provider, connection.env) : connection.name
 
 /**
  * 启动时自动连接的默认值：模拟盘默认连，实盘默认不连（#1455 决定 3）。免 key 的公开行情没有账户、不能下单，
@@ -109,9 +120,11 @@ export function newConnection(input: {
   fields?: Readonly<Record<string, string>>
 }): Connection {
   const env = input.env ?? providerInfo(input.provider).envs[0]
+  const written = input.name?.trim()
   return {
     id: input.id,
-    name: input.name?.trim() || defaultName(input.provider, env),
+    name: written || defaultName(input.provider, env),
+    ...(written ? {} : { autoName: true as const }),
     provider: input.provider,
     env,
     autoConnect: input.autoConnect ?? defaultAutoConnect(input.provider, env),
@@ -150,9 +163,11 @@ function decodeOne(value: unknown): Connection | null {
   if (typeof provider !== 'string' || !PROVIDER_ID.test(provider)) return null
   if (env !== 'demo' && env !== 'live') return null
   if (typeof name !== 'string' || typeof autoConnect !== 'boolean') return null
+  const written = name.trim().slice(0, 60)
   const connection: Connection = {
     id,
-    name: name.trim().slice(0, 60) || defaultName(provider, env),
+    name: written || defaultName(provider, env),
+    ...(written === '' || value.autoName === true ? { autoName: true as const } : {}),
     provider,
     env,
     autoConnect,

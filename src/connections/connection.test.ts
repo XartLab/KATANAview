@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../i18n/i18n'
 import {
+  connectionName,
   decodeConnections,
   defaultAutoConnect,
   defaultConnections,
@@ -49,6 +51,39 @@ describe('连接对象的存档编解码', () => {
       { id: 'c1', name: 'n', provider: 'okx', env: 'demo', autoConnect: false, fields: { apiKey: 'K', region: 'eea' } },
     ])
     expect(back?.fields).toEqual({ region: 'eea' })
+  })
+})
+
+describe('默认连接名：存标记，显示时再翻（#1506）', () => {
+  it('没写名字的连接是自动名，显示时按当前语言翻；写了名字的照写；编解码保留标记', async () => {
+    const auto = newConnection({ id: 'c1', provider: 'okx' })
+    const named = newConnection({ id: 'c2', provider: 'okx', name: '我的 OKX' })
+    expect(auto.autoName).toBe(true)
+    expect(named.autoName).toBeUndefined()
+    expect(connectionName(auto)).toBe('OKX 模拟盘')
+    await activateLocale('en')
+    try {
+      expect(connectionName(auto)).toBe('OKX Paper')
+      expect(connectionName(named)).toBe('我的 OKX')
+      await activateLocale('en', {}, { interface: true, tooltip: true, newdata: false })
+      expect(connectionName(auto)).toBe('OKX 模拟盘')
+    } finally {
+      await activateLocale('zh-CN')
+    }
+    const back = decodeConnections(JSON.parse(JSON.stringify([auto, named])))
+    expect(back.map((item) => item.autoName)).toEqual([true, undefined])
+  })
+
+  it('旧存档里写死的名字照原样显示（没有标记）', async () => {
+    const [old] = decodeConnections([
+      { id: 'c1', name: 'OKX 模拟盘', provider: 'okx', env: 'demo', autoConnect: false, fields: {} },
+    ])
+    await activateLocale('en')
+    try {
+      expect(connectionName(old)).toBe('OKX 模拟盘')
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 })
 

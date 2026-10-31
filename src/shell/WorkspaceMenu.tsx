@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { Menu } from '@base-ui/react/menu'
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
@@ -31,6 +32,7 @@ export function WorkspaceMenu({
   onOpenInNewWindow: (id: string) => void
   onManage: () => void
 }) {
+  const nameOf = useWorkspaceName()
   const [notice, setNotice] = useState('')
   return (
     <Menu.SubmenuRoot
@@ -58,12 +60,12 @@ export function WorkspaceMenu({
                     <Menu.CheckboxItemIndicator className="k-pop-check" keepMounted>
                       {item.id === workspaceId ? '✓' : ''}
                     </Menu.CheckboxItemIndicator>
-                    <span className="k-pop-label">{item.name}</span>
+                    <span className="k-pop-label">{nameOf(item)}</span>
                     {busy && <small className="kc-workspace-busy">在其他窗口</small>}
                   </Menu.CheckboxItem>
                   <Menu.Item
                     className="kc-pin-item kc-workspace-new-window"
-                    aria-label={`在新窗口打开：${item.name}`}
+                    aria-label={`在新窗口打开：${nameOf(item)}`}
                     title={busy ? '已在另一个窗口打开' : '在新窗口打开'}
                     disabled={busy}
                     onClick={() => onOpenInNewWindow(item.id)}

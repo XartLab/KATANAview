@@ -3,6 +3,7 @@ import { lingui } from '@lingui/vite-plugin'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite-plus'
 import { appVersionDefine } from '../scripts/app-version-define.ts'
+import { messageClassesPlugin } from '../scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from '../scripts/service-handoff-plugin.ts'
 
 // 开发服务器把每个模块转换后的 source map 内联在文件末尾：测试台一个页面要取约 1200 个模块，其中指标脚本的编译器（binaryen 单个文件 13.6 MB）
@@ -26,9 +27,15 @@ export default defineConfig({
   define: appVersionDefine,
   // 用应用自己的 public：Agent 说明文件 /llms.txt 的测试取的是真文件。
   publicDir: '../../public',
-  plugins: [react(), lingui({ macroTransform: true }), serviceHandoffPlugin(), dropSourcemaps()],
+  plugins: [
+    react(),
+    lingui({ macroTransform: true }),
+    messageClassesPlugin(),
+    serviceHandoffPlugin(),
+    dropSourcemaps(),
+  ],
   // 同应用：指标脚本的编译器不预打包（见根目录 vite.config.ts）。
   optimizeDeps: { exclude: ['assemblyscript'] },
-  worker: { plugins: () => [lingui({ macroTransform: true })] },
+  worker: { plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
   server: { host: '127.0.0.1', port: Number(process.env.E2E_PORT ?? 5330), strictPort: true },
 })

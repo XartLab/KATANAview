@@ -13,6 +13,7 @@ import { MENU_CATALOG, panelName } from '../panels/registry'
 import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/use-close-confirm'
+import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { MAX_WORKSPACES } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
@@ -70,10 +71,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   }, [workspace, state.activeWorkspaceId, navigate])
 
   // 页面标题带当前工作区名（WCAG 2.4.2），格式「<工作区名> · KATANA Console」，跟 TradingView 图表页标题「品种 · 产品名」同形；没有工作区时回到 index.html 的原标题。
-  const workspaceName = workspace?.name
+  const nameOf = useWorkspaceName()
+  const workspaceTitle = workspace ? nameOf(workspace) : undefined
   useEffect(() => {
-    document.title = workspaceName ? `${workspaceName} · KATANA Console` : 'KATANA Console'
-  }, [workspaceName])
+    document.title = workspaceTitle ? `${workspaceTitle} · KATANA Console` : 'KATANA Console'
+  }, [workspaceTitle])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -211,7 +213,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                     className="kc-tab-rename"
                     onSubmit={(event) => {
                       event.preventDefault()
-                      controller.renameWorkspaceTab(item.id, draftName)
+                      // 没改动就不动（动了就成了用户写的名字，不再跟着语言变）。
+                      if (draftName !== nameOf(item)) controller.renameWorkspaceTab(item.id, draftName)
                       setEditingId(null)
                     }}
                   >
@@ -237,9 +240,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                       params={{ workspaceId: item.id }}
                       className="kc-tab"
                       aria-current={item.id === workspaceId ? 'page' : undefined}
-                      title={item.name}
+                      title={nameOf(item)}
                     >
-                      {item.name}
+                      {nameOf(item)}
                       {item.market !== 'all' && (
                         <small className="kc-tab-market">
                           {MARKET_SCOPES.find((scope) => scope.id === item.market)?.name}
@@ -256,7 +259,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                       className="kc-tab-close"
                       onClick={() => closeTab(item.id)}
                       disabled={state.workspaces.length === 1}
-                      aria-label={`关闭${item.name}`}
+                      aria-label={`关闭${nameOf(item)}`}
                       title={state.workspaces.length === 1 ? '至少保留一个标签' : '关闭'}
                     >
                       <X />
@@ -266,11 +269,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
               </ContextMenu.Trigger>
               <ContextMenu.Portal>
                 <ContextMenu.Positioner className="kc-menu-positioner">
-                  <ContextMenu.Popup className="k-pop" aria-label={`${item.name}标签菜单`}>
+                  <ContextMenu.Popup className="k-pop" aria-label={`${nameOf(item)}标签菜单`}>
                     <ContextMenu.Item
                       className="k-pop-item"
                       onClick={() => {
-                        setDraftName(item.name)
+                        setDraftName(nameOf(item))
                         setEditingId(item.id)
                       }}
                     >

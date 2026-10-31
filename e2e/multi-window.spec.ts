@@ -116,8 +116,8 @@ test('multi-window-layouts-survive-reload', async ({ context }) => {
   for (const page of [a, b]) {
     await page.bringToFront()
     const tabs = page.getByRole('navigation', { name: '工作区' })
-    await expect(tabs.getByText('Tab 1')).toBeVisible()
-    await expect(tabs.getByText('Tab 2')).toBeVisible()
+    await expect(tabs.getByText('工作区 1')).toBeVisible()
+    await expect(tabs.getByText('工作区 2')).toBeVisible()
   }
 })
 
@@ -230,7 +230,7 @@ test('multi-window-same-workspace-blocked', async ({ context }) => {
   await a.bringToFront()
   await expect(a).toHaveURL(new RegExp(`#/w/${idA}$`))
   await expect(a.getByText('未选品种').first()).toBeVisible()
-  await expect(a.getByRole('navigation', { name: '工作区' }).getByText('Tab 2')).toBeVisible()
+  await expect(a.getByRole('navigation', { name: '工作区' }).getByText('工作区 2')).toBeVisible()
 
   // a 窗口关掉以后，工作区放出来，另一个窗口再要就拿得到。
   await a.close()
@@ -269,10 +269,10 @@ test('multi-window-blocked-lists-free-workspaces', async ({ context }) => {
 
   const b = await openWindow(context, `/#/w/${second}`)
   await expect(b.getByRole('heading', { name: '这个工作区已在另一个窗口打开' })).toBeVisible()
-  await expect(b.getByRole('button', { name: '打开「Tab 1」' })).toBeVisible()
-  await expect(b.getByRole('button', { name: '打开「Tab 2」' })).toHaveCount(0)
+  await expect(b.getByRole('button', { name: '打开「工作区 1」' })).toBeVisible()
+  await expect(b.getByRole('button', { name: '打开「工作区 2」' })).toHaveCount(0)
   await expect(b.getByRole('button', { name: '新建工作区' })).toBeVisible()
-  await b.getByRole('button', { name: '打开「Tab 1」' }).click()
+  await b.getByRole('button', { name: '打开「工作区 1」' }).click()
   await expect(b.getByRole('button', { name: '打开菜单' })).toBeVisible()
   expect(workspaceOf(b)).toBe(first)
 })
@@ -288,12 +288,15 @@ test('multi-window-workspace-menu-marks-busy', async ({ context }) => {
   await b.getByRole('button', { name: '打开菜单' }).click()
   await b.getByRole('menuitem', { name: '工作区', exact: true }).click()
   const submenu = b.getByRole('menu', { name: '工作区' })
-  const busy = submenu.getByRole('menuitemcheckbox', { name: /Tab 1/ })
-  const mine = submenu.getByRole('menuitemcheckbox', { name: /Tab 2/ })
+  const busy = submenu.getByRole('menuitemcheckbox', { name: /工作区 1/ })
+  const mine = submenu.getByRole('menuitemcheckbox', { name: /工作区 2/ })
   await expect(busy).toContainText('在其他窗口')
   await expect(mine).not.toContainText('在其他窗口')
-  await expect(submenu.getByRole('menuitem', { name: '在新窗口打开：Tab 1' })).toHaveAttribute('aria-disabled', 'true')
-  await expect(submenu.getByRole('menuitem', { name: '在新窗口打开：Tab 2' })).not.toHaveAttribute(
+  await expect(submenu.getByRole('menuitem', { name: '在新窗口打开：工作区 1' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
+  await expect(submenu.getByRole('menuitem', { name: '在新窗口打开：工作区 2' })).not.toHaveAttribute(
     'aria-disabled',
     'true',
   )
@@ -310,7 +313,7 @@ test('multi-window-workspace-menu-marks-busy', async ({ context }) => {
   await b.keyboard.press('Escape')
   await b.getByRole('button', { name: '打开菜单' }).click()
   await b.getByRole('menuitem', { name: '工作区', exact: true }).click()
-  await expect(submenu.getByRole('menuitemcheckbox', { name: /Tab 1/ })).not.toContainText('在其他窗口')
-  await submenu.getByRole('menuitemcheckbox', { name: /Tab 1/ }).click()
+  await expect(submenu.getByRole('menuitemcheckbox', { name: /工作区 1/ })).not.toContainText('在其他窗口')
+  await submenu.getByRole('menuitemcheckbox', { name: /工作区 1/ }).click()
   await expect(b).toHaveURL(new RegExp(`#/w/${idA}$`))
 })

@@ -6,6 +6,7 @@ import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings-model'
 import type { Drawing } from '@katanaview/chart'
 import { drawingScopeIds } from '../panels/kit/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
+import { autoNamed, decodeAutoName, derivedNamed, type AutoName } from '../panels/kit/workspace-auto-name'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
   addSplitLeaf,
@@ -53,7 +54,10 @@ export const DEFAULT_SYNC: SyncFlags = {
 }
 export type ConsoleWorkspace = {
   id: string
+  /** 名字。有 autoName 时它只是创建时那种语言的兜底文字，界面上显示的是 workspaceName(workspace)。 */
   name: string
+  /** 自动起的名字的标记（#1506）：没改过名时显示时按当前语言再翻；用户改名就去掉。 */
+  autoName?: AutoName
   market: MarketScope
   layout: WorkspaceLayout
   pinned: PanelKind[]
@@ -119,7 +123,7 @@ const initialWorkspace = (layout: WorkspaceLayout): WorkspaceState => ({
   workspaces: [
     {
       id: 'tab-1',
-      name: 'Tab 1',
+      ...autoNamed({ kind: 'tab', n: 1 }),
       market: 'all',
       layout,
       pinned: [],
@@ -174,7 +178,7 @@ export function addWorkspace(state: WorkspaceState, id: string): WorkspaceState 
   const market = activeWorkspace(state).market
   const workspace: ConsoleWorkspace = {
     id,
-    name: `Tab ${state.workspaces.length + 1}`,
+    ...autoNamed({ kind: 'tab', n: state.workspaces.length + 1 }),
     market,
     layout: emptyLayout(),
     pinned: [],
@@ -196,9 +200,12 @@ export function selectWorkspace(state: WorkspaceState, id: string): WorkspaceSta
 
 export function renameWorkspace(state: WorkspaceState, id: string, name: string): WorkspaceState {
   if (!validName(name)) return state
-  return updateWorkspace(state, id, (workspace) =>
-    workspace.name === name.trim() ? workspace : { ...workspace, name: name.trim() },
-  )
+  return updateWorkspace(state, id, (workspace) => {
+    // 自动名的工作区「改成」它现在显示的名字，也算用户写下了这个名字。
+    if (workspace.name === name.trim() && !workspace.autoName) return workspace
+    const { autoName: _auto, ...rest } = workspace
+    return { ...rest, name: name.trim() }
+  })
 }
 
 export function setWorkspaceMarket(state: WorkspaceState, id: string, market: MarketScope): WorkspaceState {
@@ -217,10 +224,11 @@ export function duplicateWorkspace(state: WorkspaceState, id: string, sourceId: 
     return state
   const layout = copyLayout(source.layout)
   layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
+  const { autoName: _inherited, ...rest } = source
   const copy: ConsoleWorkspace = {
-    ...source,
+    ...rest,
     id,
-    name: `${source.name.slice(0, 61)} 副本`,
+    ...derivedNamed('copy', source),
     layout,
     pinned: [...source.pinned],
     sync: { ...source.sync },
@@ -235,10 +243,11 @@ export function importWorkspace(state: WorkspaceState, id: string, source: Conso
     return state
   const layout = copyLayout(source.layout)
   layout.panes = layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(freshWidget) }))
+  const { autoName: _inherited, ...rest } = structuredClone(source)
   const imported: ConsoleWorkspace = {
-    ...structuredClone(source),
+    ...rest,
     id,
-    name: `${source.name.slice(0, 61)} 导入`,
+    ...derivedNamed('import', source),
     layout,
     openedAt: Date.now(),
   }
@@ -663,7 +672,7 @@ export function copyPaneToWorkspace(
       ...state.workspaces,
       {
         id,
-        name: `Tab ${state.workspaces.length + 1}`,
+        ...autoNamed({ kind: 'tab', n: state.workspaces.length + 1 }),
         market: source.market,
         layout,
         pinned: [],
@@ -1213,9 +1222,11 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
     if (item.drawingSync !== undefined && item.drawingSync !== 'layout' && item.drawingSync !== 'global') return null
     // 会话读不出来（形状不对）就当没有，不拦整个存档。
     const replay = decodeReplaySave(item.replay)
+    const autoName = decodeAutoName(item.autoName)
     workspaces.push({
       id: item.id,
       name: item.name,
+      ...(autoName ? { autoName } : {}),
       market: item.market as MarketScope,
       layout,
       pinned: [...item.pinned],

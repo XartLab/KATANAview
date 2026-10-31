@@ -81,7 +81,11 @@ export function LayoutMenu({ onPick }: { onPick: (preset: LayoutPresetId) => voi
   const { i18n, t } = useLingui()
   return (
     <Menu.Root modal={false}>
-      <Menu.Trigger className="kc-tab-add kc-layout-trigger" aria-label={t`布局`} title={t`布局：多图排列`}>
+      <Menu.Trigger
+        className="kc-tab-add kc-layout-trigger"
+        aria-label={t`布局`}
+        title={t({ message: '布局：多图排列', context: 'tooltip' })}
+      >
         <LayoutGrid />
       </Menu.Trigger>
       <Menu.Portal>

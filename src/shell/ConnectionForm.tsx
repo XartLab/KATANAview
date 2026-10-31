@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useId, useState, type FormEvent } from 'react'
 import { newConnectionId } from '../connections/connection-actions'
 import {
+  connectionName,
   defaultAutoConnect,
   defaultName,
   envName,
@@ -74,7 +75,7 @@ export function ConnectionForm({
   const info = providerInfo(provider)
   const [envPick, setEnvPick] = useState<ConnectionEnv | null>(editing?.env ?? null)
   const env = envPick && info.envs.includes(envPick) ? envPick : info.envs[0]
-  const [name, setName] = useState(editing?.name ?? '')
+  const [name, setName] = useState(editing && !editing.autoName ? editing.name : '')
   const [autoPick, setAutoPick] = useState<boolean | null>(editing?.autoConnect ?? null)
   const autoConnect = autoPick ?? defaultAutoConnect(provider, env)
   const [secrets, setSecrets] = useState(EMPTY_SECRETS)
@@ -103,7 +104,7 @@ export function ConnectionForm({
         id: newConnectionId(),
         provider,
         env,
-        name: name.trim() || defaultName(provider, env, label),
+        name: name.trim() || (label ? defaultName(provider, env, label) : undefined),
         autoConnect,
       })
     const saveKeys = needsKeys && !(optionalKeys && secretsEmpty(secrets))
@@ -120,7 +121,12 @@ export function ConnectionForm({
     const result =
       editing === null
         ? controller.connectionAction({ type: 'add', connection: base })
-        : controller.connectionAction({ type: 'update', id: base.id, patch: { name, autoConnect } })
+        : controller.connectionAction({
+            type: 'update',
+            id: base.id,
+            // 自动起名的连接，名字框留空就还是自动名。
+            patch: { ...(name.trim() === '' && base.autoName ? {} : { name }), autoConnect },
+          })
     // 交出去了就不在界面里留着。
     setSecrets(EMPTY_SECRETS)
     if (!result.ok) {
@@ -136,7 +142,7 @@ export function ConnectionForm({
   return (
     <form
       className="kc-conn-form"
-      aria-label={editing ? t`设置 ${editing.name}` : t`添加连接`}
+      aria-label={editing ? t`设置 ${connectionName(editing)}` : t`添加连接`}
       autoComplete="off"
       onSubmit={(event) => void submit(event)}
     >

@@ -22,7 +22,9 @@ export function mergeIncoming(
   const workspaces: ConsoleWorkspace[] = received.workspaces.map((workspace) => {
     const own = held.has(workspace.id) ? mine.get(workspace.id) : undefined
     if (!own) return workspace
-    return own.name === workspace.name ? own : { ...own, name: workspace.name }
+    if (own.name === workspace.name && JSON.stringify(own.autoName) === JSON.stringify(workspace.autoName)) return own
+    const { autoName: _own, ...rest } = own
+    return { ...rest, name: workspace.name, ...(workspace.autoName ? { autoName: workspace.autoName } : {}) }
   })
   const present = new Set(workspaces.map((workspace) => workspace.id))
   local.workspaces.forEach((workspace, index) => {
