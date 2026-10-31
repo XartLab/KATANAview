@@ -25,22 +25,3 @@ export function joinMessages(list: readonly Message[]): Message {
     return /*i18n*/ { id: 'ledger.message.join', message: '{all}；{one}', values: { all, one } }
   })
 }
-
-/** 把值里所有的消息描述符展开成中文源文（类型也跟着变成 string）：服务到界面的线上仍是字符串，网关的消息在出口处过一遍。 */
-export type PlainMessages<T> = T extends Message
-  ? string
-  : T extends readonly (infer Item)[]
-    ? PlainMessages<Item>[]
-    : T extends object
-      ? { [Key in keyof T]: PlainMessages<T[Key]> }
-      : T
-
-export function plainMessages<T>(value: T): PlainMessages<T> {
-  if (isMessage(value)) return messageText(value) as PlainMessages<T>
-  if (Array.isArray(value)) return value.map(plainMessages) as PlainMessages<T>
-  if (typeof value === 'object' && value !== null)
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, plainMessages(item)]),
-    ) as PlainMessages<T>
-  return value as PlainMessages<T>
-}

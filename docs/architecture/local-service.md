@@ -132,7 +132,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 |---|---|---|
 | `hello` | `protocol`、`version` | 连上后发一次 |
 | `data` | `id`、`body` | 请求：`body` 是数组时一次回答可能分好几块发，每块的数组接在前面的后面；订阅：每次推送一帧 |
-| `status` | `id`、`live`、`message?` | 订阅的实时状态（对应 `Datafeed` 的 `onStatus`） |
+| `status` | `id`、`live`、`message?` | 订阅的实时状态（对应 `Datafeed` 的 `onStatus`）；`message` 是文字：交易所的原话是字符串，服务自己写的说明是消息描述符 `{ id, message, values? }`，前端在 `createRemoteSource` 的 `translate` 选项里按界面语言翻成字符串再交给图表 |
 | `reset` | `id` | 只有 `bars.subscribe` 会发：断线重订时 `since` 之后的历史取满了 2000 根，中间补不全。前端对应 `subscribeBars` 的 `onResetCacheNeeded`，图表整张重取 |
 | `done` | `id` | 请求答完。订阅不会 `done`，只有客户端 `close` 或出错才结束 |
 | `error` | `id`、`code`、`message`、`reason?` | 这条通道结束了。出错就是通道的结束，不影响连接和别的通道 |
@@ -152,6 +152,8 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `internal` | 服务自己出错，原因只进服务日志，不外露 |
 
 链路断开时前端一侧自己给所有通道造一个 `disconnected` 错误（不会出现在线上）。
+
+文字的国际化（#1541、#1542）：错误帧的 `message` 是错误原文，不翻（同 `new …Error`）；会显示给用户的说明字段——`status.message`、`reason.text`、数据源的 `name` / `scope` / `note`、账户与交易的拒绝说明——是 `Text = string | Message`，`Message` 的形状与规则见 [国际化](../contributing/i18n.md)。
 
 ### op 表
 

@@ -36,7 +36,7 @@ import {
   type TradingFactory,
 } from '../sources.ts'
 import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/admin.ts'
-import type { EngineHost } from '@katanaview/market/wire'
+import { textOf, type EngineHost } from '@katanaview/market/wire'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
 import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
@@ -234,7 +234,7 @@ async function main() {
   console.log(`KATANA 本机服务已启动：http://127.0.0.1:${port}`)
   console.log(`允许的页面来源：${allowedOrigins.join('、')}`)
   console.log(
-    `数据源：${adapters.map((adapter) => adapter.info().name).join('、')}${fakeUrls ? '（OKX 是本地假服务）' : ''}`,
+    `数据源：${adapters.map((adapter) => textOf(adapter.info().name)).join('、')}${fakeUrls ? '（OKX 是本地假服务）' : ''}`,
   )
   if (lanes) console.log('测试车道的控制接口已开（/__test/，要管理 token）')
   if (dataDir) console.log(`交易模块的库：${join(dataDir, 'trading.sqlite')}`)

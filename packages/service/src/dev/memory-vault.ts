@@ -4,7 +4,7 @@
 // 值存的是 JSON 文本（和文件保险箱一样经一次序列化，不会把调用方的对象引用留在里面）。
 // 正式入口不引它（依赖规则 service-dev-only-via-dev-entry）：正式入口没有钥匙串就是「不可用」，不退到内存里装作能存。
 
-import { VaultError, type SecretVault } from '../secrets/vault.ts'
+import { MISSING, VaultError, type SecretVault } from '../secrets/vault.ts'
 
 const NAME = /^[a-z][a-z0-9-]{0,47}$/
 
@@ -18,7 +18,7 @@ export function createMemoryVault(): SecretVault & { names(): string[] } {
     read(name) {
       check(name)
       const text = stored.get(name)
-      if (text === undefined) return { ok: false, reason: 'missing', message: '没有保存过' }
+      if (text === undefined) return { ok: false, reason: 'missing', message: MISSING }
       return { ok: true, value: JSON.parse(text) as unknown }
     },
     write(name, value) {

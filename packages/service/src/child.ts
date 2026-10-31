@@ -37,6 +37,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
       if (starting) throw new Error('重复收到 init')
       // 数据源见 production.ts。保险箱按外壳交来的主密钥造（拿不到系统钥匙串就是不可用，不退回明文）；主密钥只在这一步用，不进服务的选项。
       const { vault, dataDir, ...options } = message
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给外壳的错误回报，是日志性质
       const log = (text: string, error?: unknown) => report(error instanceof Error ? `${text}：${error.message}` : text)
       const production = createProductionSources({ vault: createVaultFromInit(vault), dataDir, log })
       sources = production.sources
@@ -61,6 +62,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
 
   port.on('message', ({ data }) => {
     handle(data).catch((error: unknown) => {
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 报给主进程的错误报告（写日志），不进界面
       report(error instanceof Error ? error.message : '服务出错')
       exit(1)
     })

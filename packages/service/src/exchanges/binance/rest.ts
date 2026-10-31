@@ -100,10 +100,12 @@ export function createRestClient(options: RestOptions): RestClient {
       } catch (error) {
         if (signal?.aborted) throw signal.reason
         const why = timeout.aborted
-          ? '超时'
+          ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 拼进 BinanceError 的原因，错误原文不翻译
+            '超时'
           : error instanceof Error
             ? ((error.cause as Error | undefined)?.message ?? error.message)
-            : '连不上'
+            : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+              '连不上'
         throw new BinanceError('network', `连不上币安（${why}）`)
       }
       const used = Number(response.headers.get('x-mbx-used-weight-1m'))

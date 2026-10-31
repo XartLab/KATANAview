@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '@katanaview/market/wire'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { Liquidation } from '@katanaview/market'
@@ -65,7 +66,7 @@ describe('订阅强平', () => {
     const stop = liquidations.subscribeLiquidations(
       { symbol },
       (batch) => got.push(...batch),
-      (ok, message) => status.push([ok, message]),
+      (ok, message) => status.push([ok, message === undefined ? undefined : textOf(message)]),
     )
     return { got, status, stop, liquidations }
   }

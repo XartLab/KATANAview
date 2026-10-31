@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '@katanaview/market'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
@@ -157,7 +158,7 @@ describe('实时 K 线 subscribeBars', () => {
     const stop = feed.subscribeBars(
       { symbol, interval: 'M1' },
       (bar) => got.push(bar),
-      (ok, message) => status.push([ok, message]),
+      (ok, message) => status.push([ok, message === undefined ? undefined : textOf(message)]),
     )
     await until(() => fake.sockets('spot').length === 1 && fake.sockets('spot')[0].streams.has('btcusdt@kline_1m'))
     return { got, status, stop, conn: () => fake.sockets('spot')[0] }
@@ -255,7 +256,7 @@ describe('实时 K 线 subscribeBars', () => {
     const stop = bars({ known: false }).subscribeBars(
       { symbol: 'NOPEUSDT@binance', interval: 'M1' },
       () => {},
-      (ok, message) => seen.push([ok, message]),
+      (ok, message) => seen.push([ok, message === undefined ? undefined : textOf(message)]),
     )
     await until(() => seen.some(([ok, message]) => !ok && message?.includes('没有这个品种') === true))
     stop()
@@ -267,7 +268,7 @@ describe('实时 K 线 subscribeBars', () => {
     bars().subscribeBars(
       { symbol: 'BTCUSDT@sim', interval: 'M1' },
       () => {},
-      (ok, message) => seen.push([ok, message]),
+      (ok, message) => seen.push([ok, message === undefined ? undefined : textOf(message)]),
     )
     expect(seen[0]).toEqual([false, '不是币安的品种：BTCUSDT@sim'])
     expect(fake.history('spot')).toHaveLength(0)

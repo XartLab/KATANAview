@@ -33,10 +33,12 @@ import {
   type EngineOrderReply,
   type RelaxRules,
 } from '@katanaview/market/wire'
-import { createLedger, messageText, plainMessages, type InstrumentInput, type Ledger } from '@katanaview/ledger'
+import { createLedger, messageText, type InstrumentInput, type Ledger } from '@katanaview/ledger'
 import {
   roleAllows,
+  textOf,
   WireError,
+  type Message,
   type LedgerWatchItem,
   type MarginEstimateResult,
   type MarginSettingResult,
@@ -91,7 +93,7 @@ export const LOCK_META_KEY = 'katana.console.trade-lock.meta'
 /** 台账分块推的大小。 */
 const LEDGER_CHUNK = 500
 
-const reject = (code: Extract<TradingResult, { ok: false }>['code'], message: string): TradingResult => ({
+const reject = (code: Extract<TradingResult, { ok: false }>['code'], message: Message): TradingResult => ({
   ok: false,
   code,
   message,
@@ -155,7 +157,13 @@ export function createTrading(options: TradingOptions): Trading {
       try {
         await store.ledgerPort.load()
       } catch (error) {
-        store.fault(`台账读不出来：${String(error)}`)
+        store.fault(
+          /*i18n*/ {
+            id: 'service.trading.ledgerUnreadable',
+            message: '台账读不出来：{detail}',
+            values: { detail: String(error) },
+          },
+        )
         throw error
       }
       return store.ledgerPort
@@ -206,7 +214,13 @@ export function createTrading(options: TradingOptions): Trading {
         for (const row of store.inflight.markUnverified()) unverifiedIds.add(row.orderId)
         initialPending = store.pending.load() as PendingExecution[]
       } catch (error) {
-        store.fault(`崩溃恢复读不出来：${String(error)}`)
+        store.fault(
+          /*i18n*/ {
+            id: 'service.trading.recoveryUnreadable',
+            message: '崩溃恢复读不出来：{detail}',
+            values: { detail: String(error) },
+          },
+        )
       }
     }
     const built = createGateway({
@@ -253,7 +267,13 @@ export function createTrading(options: TradingOptions): Trading {
           try {
             store.pending.save(state.pending)
           } catch (error) {
-            store.fault(`待确认队列写不进去：${String(error)}`)
+            store.fault(
+              /*i18n*/ {
+                id: 'service.trading.pendingWrite',
+                message: '待确认队列写不进去：{detail}',
+                values: { detail: String(error) },
+              },
+            )
           }
         }
         for (const item of state.pending)
@@ -289,14 +309,26 @@ export function createTrading(options: TradingOptions): Trading {
         gateway.tick()
         store.intents.prune(now() - INTENT_TTL_MS)
       } catch (error) {
-        store.fault(`定时任务出错：${String(error)}`)
+        store.fault(
+          /*i18n*/ {
+            id: 'service.trading.tickFailed',
+            message: '定时任务出错：{detail}',
+            values: { detail: String(error) },
+          },
+        )
       }
       notify()
     }
     stopTick = clock.every(1000, tick)
     tick()
   })().catch((error: unknown) => {
-    store.fault(`交易模块启动失败：${String(error)}`)
+    store.fault(
+      /*i18n*/ {
+        id: 'service.trading.startFailed',
+        message: '交易模块启动失败：{detail}',
+        values: { detail: String(error) },
+      },
+    )
     log('交易模块启动失败', error)
   })
 
@@ -318,7 +350,13 @@ export function createTrading(options: TradingOptions): Trading {
         })
         .map((row) => ({ orderId: row.orderId, accountId: row.accountId, venue: row.venue, since: row.sentAt }))
     } catch (error) {
-      store.fault(`在途记录读不出来：${String(error)}`)
+      store.fault(
+        /*i18n*/ {
+          id: 'service.trading.inflightUnreadable',
+          message: '在途记录读不出来：{detail}',
+          values: { detail: String(error) },
+        },
+      )
     }
   }
 
@@ -327,28 +365,48 @@ export function createTrading(options: TradingOptions): Trading {
   /** 写命令之前看一眼：库整个不能用就拒（没有台账判断不了仓位）。能用返回 null。 */
   function unavailable(): TradingResult | null {
     const status = store.status()
-    if (status.state === 'disabled') return reject('ledger', status.reasons[0] ?? '交易模块没有启用')
-    if (status.state === 'unreadable') return reject('ledger', `交易库读不出来，不能下单：${status.reasons.join('；')}`)
+    if (status.state === 'disabled')
+      return reject(
+        'ledger',
+        status.reasons[0] ?? /*i18n*/ { id: 'service.trading.disabled', message: '交易模块没有启用' },
+      )
+    if (status.state === 'unreadable')
+      return reject(
+        'ledger',
+        /*i18n*/ {
+          id: 'service.trading.storeUnreadable',
+          message: '交易库读不出来，不能下单：{reasons}',
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 拼接分隔符，已在描述符的 values 里
+          values: { reasons: status.reasons.map(textOf).join('；') },
+        },
+      )
     const ledgerStatus = ledger.store.state.status
-    if (ledgerStatus === 'locked') return reject('ledger', '台账是旧格式，只读；不能下单')
-    if (ledgerStatus === 'unavailable') return reject('ledger', '台账存储打不开，不能下单')
-    if (ledgerStatus === 'loading' || !gateway) return reject('ledger', '交易模块还在启动，稍后再试')
+    if (ledgerStatus === 'locked')
+      return reject('ledger', /*i18n*/ { id: 'service.trading.ledgerLocked', message: '台账是旧格式，只读；不能下单' })
+    if (ledgerStatus === 'unavailable')
+      return reject('ledger', /*i18n*/ { id: 'service.trading.ledgerUnavailable', message: '台账存储打不开，不能下单' })
+    if (ledgerStatus === 'loading' || !gateway)
+      return reject('ledger', /*i18n*/ { id: 'service.trading.starting', message: '交易模块还在启动，稍后再试' })
     return null
   }
 
   function storageState(): TradingState['storage'] {
     const status = store.status()
-    const reasons = [...status.reasons]
+    const reasons: Message[] = [...status.reasons]
     let state: TradingState['storage']['state'] = status.state
     const ledgerStatus = ledger.store.state.status
     if (state === 'ok' && (ledgerStatus === 'locked' || ledgerStatus === 'unavailable')) {
       state = 'unreadable'
-      reasons.push(ledgerStatus === 'locked' ? '台账是旧格式，只读' : '台账存储打不开')
+      reasons.push(
+        ledgerStatus === 'locked'
+          ? /*i18n*/ { id: 'service.trading.ledgerLockedShort', message: '台账是旧格式，只读' }
+          : /*i18n*/ { id: 'service.trading.ledgerUnavailableShort', message: '台账存储打不开' },
+      )
     }
     const gateReason = gateway?.unreadable() ?? null
     if (state === 'ok' && gateReason !== null) {
       state = 'unreadable'
-      reasons.push(messageText(gateReason))
+      reasons.push(gateReason)
     }
     return { state, reasons }
   }
@@ -393,7 +451,7 @@ export function createTrading(options: TradingOptions): Trading {
         account: built.replayAccount()?.id ?? null,
         paused: built.pausedReplayAccounts().map((item) => item.id),
       },
-      risk: plainMessages(built.risk.status()),
+      risk: built.risk.status(),
       unverified,
       venues: built.venues().map((item) => ({ ...item, state: 'ready' as const })),
       storage,
@@ -414,27 +472,44 @@ export function createTrading(options: TradingOptions): Trading {
     const canonical = stable(rest)
     const known = store.intents.get(cid)
     if (known) {
-      if (known.op !== op || known.params !== canonical) return reject('invalid', '这个 cid 已经用于另一个请求')
+      if (known.op !== op || known.params !== canonical)
+        return reject('invalid', /*i18n*/ { id: 'service.trading.cidReused', message: '这个 cid 已经用于另一个请求' })
       if (known.state === 'done' && known.result !== null) return JSON.parse(known.result) as unknown
       return reject(
         'unknown',
-        '这个请求上一次发出后没有收到结果（服务可能中途退出过），结果未知：先到订单和仓位里核实，不会自动重发',
+        /*i18n*/ {
+          id: 'service.trading.cidUnknown',
+          message:
+            '这个请求上一次发出后没有收到结果（服务可能中途退出过），结果未知：先到订单和仓位里核实，不会自动重发',
+        },
       )
     }
     try {
       const result = store.transaction(() => {
         store.intents.start(cid, op, canonical, now())
-        const value = plainMessages(run())
+        const value = run()
         store.intents.finish(cid, JSON.stringify(value))
         return value
       })
       const gated = result as { ok?: boolean; code?: string }
       if (gated.ok === false && (gated.code === 'risk' || gated.code === 'locked' || gated.code === 'margin'))
-        emit('reject', { op, code: gated.code, message: (result as { message?: string }).message ?? '' })
+        emit('reject', {
+          op,
+          code: gated.code,
+          message: (result as { message?: Message }).message ?? /*i18n*/ {
+            id: 'service.trading.rejected',
+            message: '操作被拒绝',
+          },
+        })
       return result
     } catch (error) {
       log(`${op} 出错`, error)
-      return reject('ledger', `这次操作没有完成，${op === 'order.place' ? '订单状态未知，先核实再重试' : '请重试'}`)
+      return reject(
+        'ledger',
+        op === 'order.place'
+          ? /*i18n*/ { id: 'service.trading.writeFailedPlace', message: '这次操作没有完成，订单状态未知，先核实再重试' }
+          : /*i18n*/ { id: 'service.trading.writeFailed', message: '这次操作没有完成，请重试' },
+      )
     } finally {
       refreshUnverified()
       notify()
@@ -452,10 +527,10 @@ export function createTrading(options: TradingOptions): Trading {
       ? {
           ok: true,
           effect: result.effect,
-          message: messageText(result.message),
+          message: result.message,
           ...(result.pending ? { pending: result.pending } : {}),
         }
-      : { ok: false, code: result.code, message: messageText(result.message) }
+      : { ok: false, code: result.code, message: result.message }
 
   function setLock(locked: boolean): TradingResult {
     const built = gate()
@@ -527,7 +602,7 @@ export function createTrading(options: TradingOptions): Trading {
         },
         'ui',
       )
-      return written.ok ? { ok: true } : { ok: false, code: 'ledger', message: messageText(written.message) }
+      return written.ok ? { ok: true } : { ok: false, code: 'ledger', message: written.message }
     },
   }
 
@@ -536,7 +611,7 @@ export function createTrading(options: TradingOptions): Trading {
     await ready
     if (op === 'order.check') {
       const down = unavailable()
-      return down ?? plainMessages(gate().check((rawParams as TradingOpParams<'order.check'>).request))
+      return down ?? gate().check((rawParams as TradingOpParams<'order.check'>).request)
     }
     if (op === 'risk.probe') {
       const { account, limit } = rawParams as TradingOpParams<'risk.probe'>
@@ -544,14 +619,16 @@ export function createTrading(options: TradingOptions): Trading {
       if (down) return down
       const status = gate().risk.probe(account, { ...limit, lossThreshold: limit.lossThreshold ?? null })
       const answer: RiskProbeResult | TradingResult =
-        status === null ? reject('account', '没有这个账户') : { ok: true, status: plainMessages(status) }
+        status === null
+          ? reject('account', /*i18n*/ { id: 'service.trading.noAccount', message: '没有这个账户' })
+          : { ok: true, status }
       return answer
     }
     if (op === 'margin.setting') {
       const { account, instrument } = rawParams as TradingOpParams<'margin.setting'>
       const answer: MarginSettingResult | TradingResult = unavailable() ?? {
         ok: true,
-        setting: plainMessages(gate().margin.setting(account, instrument)),
+        setting: gate().margin.setting(account, instrument),
       }
       return answer
     }
@@ -559,9 +636,7 @@ export function createTrading(options: TradingOptions): Trading {
       const down = unavailable()
       if (down) return down
       const estimate = gate().margin.estimate((rawParams as TradingOpParams<'margin.estimate'>).request)
-      const answer: MarginEstimateResult | TradingResult = plainMessages(
-        'ok' in estimate ? estimate : { ok: true, estimate },
-      )
+      const answer: MarginEstimateResult | TradingResult = 'ok' in estimate ? estimate : { ok: true, estimate }
       return answer
     }
     const handler = writes[op] as (p: unknown) => unknown
@@ -672,9 +747,9 @@ export function createTrading(options: TradingOptions): Trading {
         const view: RiskView = {
           accountId: full.accountId,
           enforced: full.enforced,
-          limits: plainMessages(full.limits),
+          limits: full.limits,
           evaluation: {
-            statuses: plainMessages(full.evaluation.statuses),
+            statuses: full.evaluation.statuses,
             incomplete: full.evaluation.incomplete,
             today: {
               pnl: full.evaluation.pnl.total.toFixed(),
@@ -754,6 +829,7 @@ export function createTrading(options: TradingOptions): Trading {
     },
     watch: (listener) => feed.watch(listener),
     backlog: (since) => feed.backlog(since),
+    // 引擎回执的 reason 只给外部引擎（Nautilus 桥）看，不进界面：保持中文源文，不走消息描述符。
     handle(intent: EngineOrderIntent, instance): EngineOrderReply {
       const refuse = (check: EngineOrderCheck, reason: string): EngineOrderReply => ({
         v: intent.v,
@@ -762,11 +838,14 @@ export function createTrading(options: TradingOptions): Trading {
         reason,
         check,
       })
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
       if (!instance) return refuse('instance', '服务的最近一帧里没有这个实例')
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
       if (gateway === null || unavailable()) return refuse('unknown', '服务的下单网关还没准备好')
       const account = accountFor(instance.account)
       // 账户在台账里没有，或它的来源没有场所（OKX 实盘等，场所归 #407）：一律拒，不假装能下
       if (!account || !gateway.venues().some((item) => item.source === account.source))
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
         return refuse('venue', `这个账户的场所还没接（#407）：账户 ${instance.account} 的引擎单暂时不能下`)
       const call = {
         instance: instance.id,
@@ -786,11 +865,13 @@ export function createTrading(options: TradingOptions): Trading {
           qty: intent.qty,
           ...(intent.price === undefined ? {} : { price: intent.price }),
           ...(intent.stop_price === undefined ? {} : { stopPrice: intent.stop_price }),
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
           comment: `引擎 ${instance.id}`,
         }
         outcome = runWrite('engine.order', { cid }, () => gate().place(request, 'engine', call))
       } else {
         const orderId = gate().engineOrderId(account.id, instance.id, intent.client_order_id)
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
         if (orderId === null) return refuse('unknown', '这个实例名下没有这个委托号的单')
         outcome =
           intent.type === 'order.amend'
@@ -810,10 +891,14 @@ export function createTrading(options: TradingOptions): Trading {
         if ((outcome as { ok?: boolean }).ok === true)
           return { v: intent.v, type: 'order.ack', client_order_id: intent.client_order_id, venue_order_id: orderId }
       }
-      const result = outcome as { ok?: boolean; id?: string; code?: string; message?: string; rule?: string }
+      const result = outcome as { ok?: boolean; id?: string; code?: string; message?: Message; rule?: string }
       if (result.ok === true && result.id)
         return { v: intent.v, type: 'order.ack', client_order_id: intent.client_order_id, venue_order_id: result.id }
-      return refuse(checkOf({ code: result.code ?? 'unknown', rule: result.rule }), result.message ?? '网关没有说原因')
+      return refuse(
+        checkOf({ code: result.code ?? 'unknown', rule: result.rule }),
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎的原因，不进界面
+        result.message === undefined ? '网关没有说原因' : messageText(result.message),
+      )
     },
   }
 

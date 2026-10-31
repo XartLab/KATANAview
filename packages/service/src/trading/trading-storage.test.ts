@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '@katanaview/market/wire'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -99,7 +100,7 @@ describe('库读不出来：不静默放行', () => {
     const l = await lane(port)
     const state = await tradingState(l.ui)
     expect(state.storage.state).toBe('unreadable')
-    expect(state.storage.reasons.join()).toContain('读不出来')
+    expect(state.storage.reasons.map(textOf).join()).toContain('读不出来')
     const order = { account: 'a', instrument: SIM1, side: 'buy', type: 'market', qty: '1' }
     expect(await l.ui.request('order.place', { cid: cid(), request: order })).toMatchObject(LEDGER)
     expect(await l.ui.request('lock.set', { cid: cid(), locked: false })).toMatchObject(LEDGER)
@@ -131,7 +132,7 @@ describe('库读不出来：不静默放行', () => {
     const l = await lane(port)
     const state = await tradingState(l.ui)
     expect(state.storage.state).toBe('unreadable')
-    expect(state.storage.reasons.join()).toContain('schema')
+    expect(state.storage.reasons.map(textOf).join()).toContain('schema')
     expect(
       await l.ui.request('order.place', {
         cid: cid(),
@@ -150,7 +151,7 @@ describe('库读不出来：不静默放行', () => {
     const l = await lane(second.port)
     const state = await tradingState(l.ui)
     expect(state.storage.state).toBe('unreadable')
-    expect(state.storage.reasons.join()).toContain('旧格式')
+    expect(state.storage.reasons.map(textOf).join()).toContain('旧格式')
     expect(
       await l.ui.request('order.place', {
         cid: cid(),

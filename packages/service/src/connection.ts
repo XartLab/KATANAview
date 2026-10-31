@@ -87,15 +87,18 @@ export function serveConnection(ws: WebSocket, options: ConnectionOptions): Conn
   }
   const armIdle = () => {
     clearTimeout(idle)
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- WebSocket 的关闭原因，随关闭帧发出，界面不展示
     idle = setTimeout(() => closeWith(CLOSE_IDLE, '心跳超时'), idleTimeoutMs)
     idle.unref()
   }
 
   writer.onRelief(() => server.drain())
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- WebSocket 的关闭原因，随关闭帧发出，界面不展示
   writer.onOverflow(() => closeWith(1013, '出站队列超限'))
 
   ws.on('message', (data, isBinary) => {
     armIdle()
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- WebSocket 的关闭原因，随关闭帧发出，界面不展示
     if (isBinary) return closeWith(1003, '只收文本帧')
     server.receive(textOf(data))
   })
@@ -106,6 +109,7 @@ export function serveConnection(ws: WebSocket, options: ConnectionOptions): Conn
   })
 
   const connection: Connection = {
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- WebSocket 的关闭原因，随关闭帧发出，界面不展示
     shutdown: () => closeWith(1001, '服务关闭'),
     async settled() {
       // 请求没跑完时等；跑完以后排队的写出去；写出去又可能触发新的帧，所以到都静下来为止。

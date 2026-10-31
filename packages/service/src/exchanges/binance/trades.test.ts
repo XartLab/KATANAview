@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { Trade } from '@katanaview/market'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
@@ -102,7 +103,7 @@ describe('实时逐笔 subscribeTrades', () => {
     const stop = trades().subscribeTrades(
       { symbol: 'BTCUSDT@binance' },
       (batch) => batches.push(batch),
-      (ok, message) => status.push([ok, message]),
+      (ok, message) => status.push([ok, message === undefined ? undefined : textOf(message)]),
     )
     await until(() => fake.sockets('spot').length === 1 && status.some(([ok]) => ok))
     return { batches, status, stop, conn: () => fake.sockets('spot')[0] }

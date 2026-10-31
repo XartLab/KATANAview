@@ -8,6 +8,7 @@
 // REST 取来的历史笔和重连补来的笔不带（没有那一刻的买一卖一，不猜，面板里依赖它的列显示为空）。
 
 import type { Trade, TradesRequest } from '@katanaview/market'
+import type { Message, ServedStatusListener } from '@katanaview/market/wire'
 import { PAGE_MAX, REST_PATHS, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
 import { BinanceError, withRetry } from './rest.ts'
@@ -18,9 +19,23 @@ import { parseRef, type BinanceProduct } from './symbols.ts'
 
 /** 数据源报给前端的状态文字（trades.ts 在国际化门禁的待搬清单里，强平等新文件从这里取，新文件里不写中文字面量）。 */
 export const feedText = {
-  notBinance: (ref: string) => `不是币安的品种：${ref}`,
-  unknown: (ref: string) => `币安没有这个品种：${ref}`,
-  noSpotLiquidations: '币安现货没有强平，只有 U 本位永续有',
+  notBinance(ref: string): Message {
+    return /*i18n*/ { id: 'service.binance.notBinance', message: '不是币安的品种：{ref}', values: { ref } }
+  },
+  unknown(ref: string): Message {
+    return /*i18n*/ { id: 'service.binance.unknownSymbol', message: '币安没有这个品种：{ref}', values: { ref } }
+  },
+  noSpotLiquidations: /*i18n*/ {
+    id: 'service.binance.noSpotLiquidations',
+    message: '币安现货没有强平，只有 U 本位永续有',
+  },
+  /** 订阅的目标认不得时没有更具体的话可说。 */
+  unsupportedSubscription: /*i18n*/ {
+    id: 'service.binance.unsupportedSubscription',
+    message: '币安不支持这个订阅',
+  },
+  /** 补数失败而 Error 里没有说明。 */
+  unknownCause: /*i18n*/ { id: 'service.binance.unknownCause', message: '原因不明' },
 }
 
 /** 一次 getTrades 最多翻多少页（60 页 = 6 万笔）。 */
@@ -105,13 +120,13 @@ export function createTrades(deps: TradesDeps) {
     subscribeTrades(
       request: { symbol: string },
       onTrades: (trades: Trade[]) => void,
-      onStatus?: (live: boolean, message?: string) => void,
+      onStatus?: ServedStatusListener,
     ): () => void {
       let at: { product: BinanceProduct; symbol: string }
       try {
         at = target(request.symbol)
       } catch (error) {
-        onStatus?.(false, error instanceof Error ? error.message : '币安不支持这个订阅')
+        onStatus?.(false, error instanceof Error ? error.message : feedText.unsupportedSubscription)
         return () => {}
       }
       const abort = new AbortController()
@@ -162,7 +177,11 @@ export function createTrades(deps: TradesDeps) {
             deps.log?.('补逐笔失败', error)
             onStatus?.(
               true,
-              `重连后补逐笔失败：${error instanceof Error ? error.message : '原因不明'}（中间可能缺几笔）`,
+              /*i18n*/ {
+                id: 'service.binance.tradesBackfillFailed',
+                message: '重连后补逐笔失败：{reason}（中间可能缺几笔）',
+                values: { reason: error instanceof Error ? error.message : feedText.unknownCause },
+              },
             )
           }
         } finally {
@@ -201,7 +220,7 @@ export function createTrades(deps: TradesDeps) {
       })
       void deps.known(request.symbol).then(
         (found) => {
-          if (!found && !closed) onStatus?.(false, `币安没有这个品种：${request.symbol}`)
+          if (!found && !closed) onStatus?.(false, feedText.unknown(request.symbol))
         },
         () => {},
       )

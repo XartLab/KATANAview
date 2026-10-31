@@ -27,6 +27,7 @@ import {
   describeDataset,
   WireError,
   type Capability,
+  type Message,
   type DatasetTable,
   type ServiceClock,
   type SourceInfo,
@@ -102,28 +103,38 @@ export type AshareOptions = {
   log?: (message: string, error?: unknown) => void
 }
 
-const unsupported = (text: string): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
+const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
 
 export function ashareInfo(): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
-  for (const id of CAPABILITY_IDS) capabilities[id] = unsupported('A 股公开数据没有这项数据')
+  for (const id of CAPABILITY_IDS)
+    capabilities[id] = unsupported(/*i18n*/ { id: 'service.ashare.noData', message: 'A 股公开数据没有这项数据' })
   capabilities.directory = { ok: true }
   // 复权（#460）：腾讯、东方财富取的都是不复权价，前、后复权由新浪的后复权因子（cn.adjustFactors）在服务里按比例算。
   // 这一版只有股票有因子（ETF 的口径不同，复权时报原因）；指数没有除权，复权了也不变。
   capabilities.bars = { ok: true, intervals: { list: NATIVE_INTERVALS, synthesized: [] }, adjust: true }
   capabilities.quotes = { ok: true }
   capabilities.query = { ok: true }
-  capabilities.trades = unsupported('A 股公开数据这一版还没接逐笔')
-  capabilities.depth = unsupported('A 股公开数据这一版还没接订单簿（腾讯快照只有五档）')
-  capabilities.replay = unsupported('A 股公开数据这一版还没接回放')
-  capabilities.account = unsupported('A 股公开数据只有行情，没有账户')
-  capabilities.trading = unsupported('A 股公开数据只有行情，不能下单')
+  capabilities.trades = unsupported(/*i18n*/ { id: 'service.ashare.noTrades', message: 'A 股公开数据这一版还没接逐笔' })
+  capabilities.depth = unsupported(
+    /*i18n*/ { id: 'service.ashare.noDepth', message: 'A 股公开数据这一版还没接订单簿（腾讯快照只有五档）' },
+  )
+  capabilities.replay = unsupported(/*i18n*/ { id: 'service.ashare.noReplay', message: 'A 股公开数据这一版还没接回放' })
+  capabilities.account = unsupported(
+    /*i18n*/ { id: 'service.ashare.noAccount', message: 'A 股公开数据只有行情，没有账户' },
+  )
+  capabilities.trading = unsupported(
+    /*i18n*/ { id: 'service.ashare.noTrading', message: 'A 股公开数据只有行情，不能下单' },
+  )
   return {
     id: ASHARE_SOURCE_ID,
     venues: [...ASHARE_VENUES],
-    name: 'A 股公开数据',
-    scope: '沪深京股票、ETF、指数',
-    note: '腾讯、东方财富、同花顺、新浪、通达信官网的公开网页数据，不是官方接口，随时可能变；仅供个人研究',
+    name: /*i18n*/ { id: 'service.ashare.name', message: 'A 股公开数据' },
+    scope: /*i18n*/ { id: 'service.ashare.scope', message: '沪深京股票、ETF、指数' },
+    note: /*i18n*/ {
+      id: 'service.ashare.note',
+      message: '腾讯、东方财富、同花顺、新浪、通达信官网的公开网页数据，不是官方接口，随时可能变；仅供个人研究',
+    },
     firstTime: FIRST_TIME,
     state: 'ready',
     capabilities,
@@ -134,6 +145,7 @@ export function ashareInfo(): SourceInfo {
           origin: {
             provider: 'eastmoney',
             official: false,
+            // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 数据集的出处说明：界面只用 provider 和 official（src/analysis/cite-source.ts），没有显示 note
             note: '东方财富公开网页接口，不是官方接口，随时可能变；上游只留约 30 天',
           },
         }),
@@ -157,11 +169,13 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   const endpoints = options.endpoints ?? ASHARE_ENDPOINTS
   const common = { fetch: options.fetch, now: options.now }
   const tencent = createTencent(
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     createProvider({ ...common, name: '腾讯行情', gapMs: 150 }),
     { kline: endpoints.tencentKline, quote: endpoints.tencentQuote },
     options.now,
   )
   // 东方财富的 K 线与涨停池共用一个请求口：限频按 IP 算，一队串行（#447 调研笔记第 2 节）。
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   const eastmoneyProvider = createProvider({ ...common, name: '东方财富', gapMs: 1200, jitterMs: 400 })
   const eastmoney = createEastmoney(eastmoneyProvider, endpoints.eastmoneyKline)
   const archive = createArchive({ dataDir: options.dataDir, now: options.now, log: options.log })
@@ -175,6 +189,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   })
   const reasons = createLimitUpReasons({
     ths: createThs(
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
       createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS }),
       endpoints.thsLimitUp,
     ),
@@ -203,6 +218,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     })
   }
   const packages = createPackageSource({
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     tdx: createProvider({ ...common, name: '通达信盘后包', gapMs: 1000, timeoutMs: 90_000 }),
     dataDir: options.dataDir,
     url: endpoints.tdxPackage,
@@ -215,6 +231,7 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
   // 新浪限频很严：串行、至少隔 5 秒（sina.ts）。
   const factors = createFactors({
     sina: createSina(
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
       createProvider({ ...common, name: '新浪财经', gapMs: 5000, jitterMs: 1000, headers: SINA_HEADERS }),
       endpoints.sinaFactor,
     ),

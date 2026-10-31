@@ -6,6 +6,7 @@
 // 快照之外更深的价位，差量流里有变化的才会陆续进来，所以簿比快照深；没变过的深价位簿里就没有（文档里的说明）。
 
 import type { DepthUpdate } from '@katanaview/market'
+import { messageText, type Message, type ServedStatusListener, type Text } from '@katanaview/market/wire'
 import { createBookSync, type DepthEvent, type DepthSnapshotRaw, type RawLevel, type Variant } from './book-sync.ts'
 import { DEPTH_SNAPSHOT_LIMIT, REST_PATHS, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
@@ -13,6 +14,7 @@ import { BinanceError, withRetry } from './rest.ts'
 import { streamName } from './streams.ts'
 import type { StreamListener } from './stream-hub.ts'
 import { parseRef, type BinanceProduct } from './symbols.ts'
+import { feedText } from './trades.ts'
 
 /** 等快照期间最多缓冲多少个事件；再多说明快照取不下来，放弃重来。 */
 export const MAX_BUFFERED_EVENTS = 5000
@@ -67,7 +69,7 @@ export function snapshotFromRest(body: unknown, now: number): DepthSnapshotRaw |
 
 type Subscriber = {
   onDepth: (update: DepthUpdate) => void
-  onStatus?: (live: boolean, message?: string) => void
+  onStatus?: ServedStatusListener
 }
 
 type Session = {
@@ -100,16 +102,24 @@ export function createDepth(deps: DepthDeps) {
     const broadcast = (update: DepthUpdate) => {
       for (const subscriber of Array.from(subscribers)) subscriber.onDepth(update)
     }
-    const status = (ok: boolean, message?: string) => {
+    const status = (ok: boolean, message?: Text) => {
       live = ok
       for (const subscriber of Array.from(subscribers)) subscriber.onStatus?.(ok, message)
     }
 
-    async function align(reason?: string) {
+    async function align(reason?: Message) {
       round += 1
       const mine = round
       sync.reset()
-      if (reason) status(false, `${reason}，正在重新取订单簿快照`)
+      if (reason)
+        status(
+          false,
+          /*i18n*/ {
+            id: 'service.binance.depthRealign',
+            message: '{reason}，正在重新取订单簿快照',
+            values: { reason },
+          },
+        )
       try {
         for (let attempt = 1; attempt <= MAX_SNAPSHOT_ATTEMPTS; attempt += 1) {
           const body = await withRetry(
@@ -127,7 +137,7 @@ export function createDepth(deps: DepthDeps) {
           if (!snapshot) throw new BinanceError('format', '币安的订单簿快照格式不对')
           const step = sync.snapshot(snapshot)
           if (step.type === 'refetch') {
-            deps.log?.(`订单簿快照重取：${step.reason}`)
+            deps.log?.(`订单簿快照重取：${messageText(step.reason)}`)
             continue
           }
           if (step.type === 'ready') {
@@ -141,7 +151,14 @@ export function createDepth(deps: DepthDeps) {
       } catch (error) {
         if (mine !== round || abort.signal.aborted) return
         deps.log?.('订单簿对齐失败', error)
-        status(false, `订单簿快照没取到：${error instanceof Error ? error.message : '原因不明'}`)
+        status(
+          false,
+          /*i18n*/ {
+            id: 'service.binance.depthSnapshotFailed',
+            message: '订单簿快照没取到：{reason}',
+            values: { reason: error instanceof Error ? error.message : feedText.unknownCause },
+          },
+        )
       }
     }
 
@@ -154,7 +171,8 @@ export function createDepth(deps: DepthDeps) {
           lastTime = step.time
           broadcast({ time: step.time, snapshot: false, bids: step.bids, asks: step.asks })
         } else if (step.type === 'resync') void align(step.reason)
-        else if (sync.buffered() > MAX_BUFFERED_EVENTS) void align('订单簿缓冲太多')
+        else if (sync.buffered() > MAX_BUFFERED_EVENTS)
+          void align(/*i18n*/ { id: 'service.binance.depthBufferFull', message: '订单簿缓冲太多' })
       },
       up() {
         void align()
@@ -168,7 +186,7 @@ export function createDepth(deps: DepthDeps) {
     const stop = market.stream('public').subscribe(streamName.depth(symbol), listener)
     void deps.known(ref).then(
       (found) => {
-        if (!found) status(false, `币安没有这个品种：${ref}`)
+        if (!found) status(false, feedText.unknown(ref))
       },
       () => {},
     )
@@ -196,11 +214,11 @@ export function createDepth(deps: DepthDeps) {
     subscribeDepth(
       request: { symbol: string },
       onDepth: (update: DepthUpdate) => void,
-      onStatus?: (live: boolean, message?: string) => void,
+      onStatus?: ServedStatusListener,
     ): () => void {
       const parsed = parseRef(request.symbol)
       if (!parsed) {
-        onStatus?.(false, `不是币安的品种：${request.symbol}`)
+        onStatus?.(false, feedText.notBinance(request.symbol))
         return () => {}
       }
       let session = sessions.get(request.symbol)

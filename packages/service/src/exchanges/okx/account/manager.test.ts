@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AccountState } from '@katanaview/market/wire'
-import { KATANA_ORDER_TAG } from '@katanaview/market/wire'
+import { KATANA_ORDER_TAG, textOf } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createAccountRig, RIG_CONNECTION, type AccountRig } from '../../../dev/account-rig.ts'
 import { FAKE_CREDENTIALS } from '../../../dev/fake-okx-account.ts'
@@ -38,7 +38,7 @@ describe('没有密钥', () => {
 
     const status = rig.manager.status()
     expect(status).toMatchObject({ configured: false, link: 'not_configured', vault: { state: 'ready' } })
-    expect(status.reason).toContain('还没填')
+    expect(textOf(status.reason ?? '')).toContain('还没填')
     const capabilities = rig.manager.capabilities()
     expect(capabilities.account).toMatchObject({ ok: false, reason: { code: 'not_configured' } })
     expect(capabilities.trading).toMatchObject({ ok: false, reason: { code: 'not_configured' } })
@@ -57,7 +57,7 @@ describe('没有密钥', () => {
     const rig = await open({ vault, credentials: null })
     rig.manager.start()
     expect(rig.manager.status()).toMatchObject({ link: 'not_configured', vault: { state: 'unavailable' } })
-    expect(rig.manager.status().reason).toContain('没有系统钥匙串')
+    expect(textOf(rig.manager.status().reason ?? '')).toContain('没有系统钥匙串')
     await expect(rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))).rejects.toMatchObject({
       name: 'ConfigureError',
       code: 'vault_unavailable',
@@ -150,7 +150,7 @@ describe('密钥被拒', () => {
 
       const status = rig.manager.status()
       expect(status.configured).toBe(true)
-      expect(status.reason).toContain('OKX 拒绝了这把密钥')
+      expect(textOf(status.reason ?? '')).toContain('OKX 拒绝了这把密钥')
       expect(rig.manager.capabilities().account).toMatchObject({ ok: false, reason: { code: 'not_configured' } })
       expect(rig.manager.capabilities().trading).toMatchObject({ ok: false, reason: { code: 'not_configured' } })
       expect(watch.statuses.at(-1)).toMatchObject({ live: false })
@@ -266,7 +266,7 @@ describe('断线重连后用 REST 对账', () => {
       rig.fake.account.allFills().map((fill) => `${fill.instId}:${fill.tradeId}`),
     )
     // 断线时订阅者收到过「掉线」
-    expect(watch.statuses.some((item) => !item.live && /断开|重连/.test(item.message ?? ''))).toBe(true)
+    expect(watch.statuses.some((item) => !item.live && /断开|重连/.test(textOf(item.message ?? '')))).toBe(true)
   })
 
   it('读全量失败（限频）：状态是 failed 并重试，恢复后回到 live', async () => {
@@ -295,7 +295,11 @@ describe('外部下单', () => {
     const state = watch.state()
     expect(state.alerts.map((item) => item.id).sort()).toEqual(['external:X1', 'external:X2'])
     expect(state.alerts[0]).toMatchObject({ kind: 'external_order' })
-    expect(state.alerts.find((item) => item.orderId === 'X2')?.message).toContain('someOtherBot')
+    expect(
+      state.alerts.find((item) => item.orderId === 'X2')?.message
+        ? textOf(state.alerts.find((item) => item.orderId === 'X2')!.message)
+        : '',
+    ).toContain('someOtherBot')
     expect(state.orders.find((item) => item.id === 'X1')?.external).toBe(true)
     expect(state.orders.find((item) => item.id === 'M1')?.external).toBe(false)
 
@@ -348,11 +352,12 @@ describe('持仓模式', () => {
     rig.manager.start()
     await live(rig)
 
-    expect(watch.state().config).toMatchObject({ positionMode: 'long_short_mode', positionModeName: '双向持仓' })
+    expect(watch.state().config).toMatchObject({ positionMode: 'long_short_mode' })
+    expect(textOf(watch.state().config!.positionModeName)).toBe('双向持仓')
     const capabilities = rig.manager.capabilities()
     expect(capabilities.account).toEqual({ ok: true })
     expect(capabilities.trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
-    const reason = capabilities.trading.ok ? '' : (capabilities.trading.reason?.text ?? '')
+    const reason = capabilities.trading.ok ? '' : textOf(capabilities.trading.reason?.text ?? '')
     expect(reason).toContain('只读')
     expect(reason).not.toContain('long_short_mode')
 
@@ -366,7 +371,7 @@ describe('持仓模式', () => {
     await live(rig)
     const trading = rig.manager.capabilities().trading
     expect(trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
-    expect(trading.ok ? '' : (trading.reason?.text ?? '')).toContain('只读')
+    expect(trading.ok ? '' : textOf(trading.reason?.text ?? '')).toContain('只读')
   })
 
   it('读到认不得的持仓模式：账户照常连着，在 trading 能力里写原因，不替用户改', async () => {
@@ -380,7 +385,7 @@ describe('持仓模式', () => {
     const capabilities = rig.manager.capabilities()
     expect(capabilities.account).toEqual({ ok: true })
     expect(capabilities.trading).toMatchObject({ ok: false, reason: { code: 'error' } })
-    const reason = capabilities.trading.ok ? '' : (capabilities.trading.reason?.text ?? '')
+    const reason = capabilities.trading.ok ? '' : textOf(capabilities.trading.reason?.text ?? '')
     expect(reason).toContain('hedge_mode')
     expect(reason).toContain('net_mode')
     expect(reason).toContain('long_short_mode')

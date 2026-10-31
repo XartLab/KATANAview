@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DepthLevel, DepthUpdate, FeedStatusListener } from '@katanaview/market/wire'
+import type { DepthLevel, DepthUpdate, Message, ServedStatusListener } from '@katanaview/market/wire'
 import { createBook, type RawLevel } from './book.ts'
 import { baseAmount, type OkxMeta } from './mapping.ts'
 import type { OkxStream } from './stream.ts'
@@ -33,7 +33,7 @@ function levels(raw: readonly RawLevel[], meta: OkxMeta): DepthLevel[] {
 export function subscribeOkxDepth(
   options: DepthOptions,
   onDepth: (update: DepthUpdate) => void,
-  onStatus?: FeedStatusListener,
+  onStatus?: ServedStatusListener,
 ): () => void {
   const { stream, meta, link } = options
   const backoff = options.backoff ?? defaultBackoff
@@ -44,11 +44,11 @@ export function subscribeOkxDepth(
   let timer: ReturnType<typeof setTimeout> | null = null
   let stopped = false
 
-  const resync = (why: string) => {
+  const resync = (why: Message) => {
     book.reset()
     awaiting = true
     failures += 1
-    onStatus?.(false, `订单簿${why}，正在重订`)
+    onStatus?.(false, /*i18n*/ { id: 'service.okx.depthResync', message: '订单簿{why}，正在重订', values: { why } })
     if (timer) return
     timer = setTimeout(() => {
       timer = null
@@ -60,7 +60,14 @@ export function subscribeOkxDepth(
   const joining = stream.subscribers(topic) > 0
   const stopStream = stream.subscribe(topic, (push) => {
     if (push.kind === 'error') {
-      onStatus?.(false, `OKX 拒绝了订单簿订阅：${push.message}`)
+      onStatus?.(
+        false,
+        /*i18n*/ {
+          id: 'service.okx.depthRejected',
+          message: 'OKX 拒绝了订单簿订阅：{detail}',
+          values: { detail: push.message },
+        },
+      )
       return
     }
     // 订阅回执之前的旧推送、重订之前排着的增量：没有新整本就不认。
@@ -69,7 +76,11 @@ export function subscribeOkxDepth(
       const result = book.apply(push.action, item as OkxBookData)
       if (!result.ok) {
         const why =
-          result.reason === 'checksum' ? '校验和不符' : result.reason === 'malformed' ? '数据异常' : '序号断档'
+          result.reason === 'checksum'
+            ? /*i18n*/ { id: 'service.okx.depthChecksum', message: '校验和不符' }
+            : result.reason === 'malformed'
+              ? /*i18n*/ { id: 'service.okx.depthMalformed', message: '数据异常' }
+              : /*i18n*/ { id: 'service.okx.depthGap', message: '序号断档' }
         resync(why)
         return
       }
@@ -98,10 +109,11 @@ export function subscribeOkxDepth(
     if (state === 'down') {
       book.reset()
       awaiting = true
-      onStatus?.(false, 'OKX 行情连接断开，重连后会重新取整本')
+      onStatus?.(false, /*i18n*/ { id: 'service.okx.depthLinkDown', message: 'OKX 行情连接断开，重连后会重新取整本' })
     }
   })
-  if (link.state() === 'down') onStatus?.(false, 'OKX 行情连接断开，重连后会重新取整本')
+  if (link.state() === 'down')
+    onStatus?.(false, /*i18n*/ { id: 'service.okx.depthLinkDown', message: 'OKX 行情连接断开，重连后会重新取整本' })
 
   return () => {
     stopped = true
