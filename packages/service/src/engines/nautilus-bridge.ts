@@ -14,12 +14,14 @@ import {
   engineAckSchema,
   engineOrderAmendSchema,
   engineOrderCancelSchema,
+  engineOrderResumeSchema,
   engineOrderSubmitSchema,
   engineSnapshotSchema,
   stopReason,
   type EngineHost,
   type EngineSetParamsResult,
   type EngineStopResult,
+  type EngineOrderFeedItem,
   type EngineOrderGateway,
   type EngineOrderInstance,
   type EngineOrderIntent,
@@ -106,6 +108,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   // 引擎的下单意图交给网关（#1490）：入口接线时装上；被拒的留最近 50 条给运行中心看
   let orders: EngineOrderGateway | null = null
   let rejects: EngineOrderRejectRecord[] = []
+  let unwatchFeed: (() => void) | undefined
   const guards = (next: Pick<EngineView, 'snapshot'>): EngineView['accountGuards'] => {
     if (!orders || !next.snapshot) return undefined
     const out: Record<string, 'before' | 'after'> = {}
@@ -154,6 +157,16 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       }, stopTimeoutMs)
       waiting.push(item)
     })
+  }
+
+  /** 订单与成交的更新发给引擎（#1493）：连着就发；没连着的留在网关的 backlog 里，引擎重连后发 order.resume 再补。 */
+  const sendFeed = (items: readonly EngineOrderFeedItem[]) => {
+    for (const item of items) socket.send(JSON.stringify({ v: ENGINE_BRIDGE_VERSION, ...item }))
+  }
+  function handleResume(frame: unknown) {
+    const parsed = engineOrderResumeSchema.safeParse(frame)
+    if (!parsed.success) return options.log?.(`engine order.resume has the wrong shape: ${detail(parsed.error)}`)
+    if (orders) sendFeed(orders.backlog(parsed.data.since))
   }
 
   /** 引擎发来的下单意图：校验形状 → 查实例（用服务自己的快照和额度，不信帧里自报的）→ 交给网关 → 回 ack 或 reject。 */
@@ -248,6 +261,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
             )
           return
         }
+        if (type === 'order.resume') return handleResume(frame)
         if (typeof type === 'string' && (ENGINE_ORDER_FRAMES as readonly string[]).includes(type))
           return handleOrderFrame(frame)
         if (type === 'error') return options.log?.(`engine bridge replied with an error: ${text.slice(0, 200)}`)
@@ -329,7 +343,11 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       return result
     },
     attachOrders(gateway) {
+      unwatchFeed?.()
       orders = gateway
+      unwatchFeed = gateway.watch((items) => {
+        if (view.link === 'connected') sendFeed(items)
+      })
       publish(view)
     },
     async confirmBudget(id) {
@@ -359,6 +377,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       return send({ type: 'instance.set_params', id, params }, 'set_params')
     },
     close() {
+      unwatchFeed?.()
       socket.stop()
       settle({ ok: false, message: 'the local service is shutting down' })
       listeners.clear()

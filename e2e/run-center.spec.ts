@@ -453,6 +453,15 @@ test('引擎在回放账户上下单：超额的单被网关拦下，运行中�
   fake.send(order('ok-1', '0.01'))
   await expect.poll(() => fake.orderReplies.length).toBe(2)
   expect(fake.orderReplies[1]).toMatchObject({ type: 'order.ack', client_order_id: 'ok-1' })
+  // 收下的单之后的状态也推回引擎（#1493）：挂着等，先是 ACCEPTED；被拒的单没有更新
+  await expect.poll(() => fake.orderUpdates.length).toBe(1)
+  expect(fake.orderUpdates[0]).toMatchObject({
+    v: 2,
+    type: 'order.update',
+    client_order_id: 'ok-1',
+    status: 'ACCEPTED',
+    filled_qty: '0',
+  })
 
   // 订单表（另开一个面板，连同一个服务）：这张单带着实例的标记
   const second = await browser.newPage()
