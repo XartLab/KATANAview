@@ -7,6 +7,21 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.import.conflictsNotWritten"
+msgstr "，{conflicts} 笔冲突未写入"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.cancelAll.keptStops"
+msgstr "，{kept} 张止损因交易锁定没撤"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.import.skippedDuplicates"
+msgstr "，跳过重复 {skipped} 笔"
+
 #: src/panels/watchlist/HotListBody.tsx
 #: src/shell/AccountSummary.tsx
 #: src/shell/ConnectionRow.tsx
@@ -223,6 +238,11 @@ msgctxt "tooltip"
 msgid "{agent} 做的或最后改的（{when}），还没人核对"
 msgstr "{agent} 做的或最后改的（{when}），还没人核对"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/message.ts
+msgid "ledger.message.join"
+msgstr "{all}；{one}"
+
 #: src/panels/tape/tape-summary.ts
 msgid "{at} {side} {cost}，量 {amount}"
 msgstr "{at} {side} {cost}，量 {amount}"
@@ -300,6 +320,11 @@ msgstr "{code} {frame}，最新一根 {when}：开 {open}，高 {high}，低 {lo
 msgid "{code} {frame}：未连接"
 msgstr "{code} {frame}：未连接"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.import.allConflict"
+msgstr "{conflicts} 笔与已有记录冲突（同一成交号但价格或数量不同），没有写入"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "{count} 个组件，数来自平台函数 {names}"
 msgstr "{count} 个组件，数来自平台函数 {names}"
@@ -315,6 +340,26 @@ msgstr "{count} 张图"
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "{errors} 个错误"
 msgstr "{errors} 个错误"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badTick"
+msgstr "{field} {price} 不是最小价位 {tickSize} 的整数倍"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badDecimalQty"
+msgstr "{field} 是十进制字符串（qty 大于 0）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badDecimalOrNull"
+msgstr "{field} 是十进制字符串或 null"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badDecimal"
+msgstr "{field} 要是大于 0 的十进制字符串"
 
 #: src/connections/engine.ts
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
@@ -333,6 +378,31 @@ msgstr "{id} 的来源"
 msgid "{id} 的额度"
 msgstr "{id} 的额度"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.noReverseShort"
+msgstr "{instrument} 不能做空，没有反手"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.noShort"
+msgstr "{instrument} 不能做空：仓位 {held}，已挂卖单 {resting}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.none"
+msgstr "{instrument} 没有仓位"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.protection.noPosition"
+msgstr "{instrument} 没有仓位，没有可保护的"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.duplicateId"
+msgstr "{kind} 里有重复的 id {id}"
+
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "{label} · 价格"
 msgstr "{label} · 价格"
@@ -350,6 +420,26 @@ msgstr "{label}减一格"
 msgid "{label}加一格"
 msgstr "{label}加一格"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.agentCannotWrite"
+msgstr "{label}由网关、服务里的作业和界面记，Agent 不写"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.agentCannotDelete"
+msgstr "{label}由网关、服务里的作业和界面记，Agent 不删"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.agentCannotUpdate"
+msgstr "{label}由网关、服务里的作业和界面记，Agent 不改"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.fieldReadOnly"
+msgstr "{label}的 {stray} 不能改（可改：{list}）"
+
 #: src/ui/DateTimeInput.tsx
 msgid "{label}的日历"
 msgstr "{label}的日历"
@@ -361,6 +451,16 @@ msgstr "{label}的日期"
 #: src/ui/DateTimeInput.tsx
 msgid "{label}的时刻"
 msgstr "{label}的时刻"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.legSide"
+msgstr "{leg}价要{direction}最新价 {last}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.import.batchRejected"
+msgstr "{list}{more}（整批没有写入）"
 
 #: src/panels/watchlist/HotListTable.tsx
 msgid "{n} 板"
@@ -374,6 +474,26 @@ msgstr "{name} {0}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "{name} {id} 没成功：{message}"
 msgstr "{name} {id} 没成功：{message}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/evaluate.ts
+msgid "execution.risk.maxTradesBlock"
+msgstr "{name} {value} 笔：今日已有 {tradeCount} 笔开仓（含挂着的），这张单会是第 {after} 笔"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/evaluate.ts
+msgid "execution.risk.noPriceForExposure"
+msgstr "{name} {value}：{instrument} 没有最新价，算不出这张单的敞口"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/evaluate.ts
+msgid "execution.risk.shareAfter"
+msgstr "{name} {value}：这张单成交后 {instrument} 会占 {share}%（估算）"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/evaluate.ts
+msgid "execution.risk.grossAfter"
+msgstr "{name} {value}：这张单成交后会到 {after} {currency}（估算）"
 
 #: src/connections/connection.ts
 msgctxt "newdata"
@@ -437,9 +557,99 @@ msgstr "{name}：起"
 msgid "{name}实例"
 msgstr "{name}实例"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.noLossThreshold"
+msgstr "{name}没有亏损阈值"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.noSuchAction"
+msgstr "{name}没有这个动作"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.badPercent"
+msgstr "{name}要在 0 到 100 之间（不含 0）"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.mustBePositive"
+msgstr "{name}要大于 0"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.notCount"
+msgstr "{name}要是不小于 1 的整数"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.notDecimal"
+msgstr "{name}要是十进制数"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.import.added"
+msgstr "{pending}新增 {added} 笔{skipped}{conflicts}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.cashflow.added"
+msgstr "{pending}新增 {length} 条"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.added"
+msgstr "{pending}新增 {length} 条{label}"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "{percent} 偏宽"
 msgstr "{percent} 偏宽"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.notPerpNoMargin"
+msgstr "{ref} 不是 U 本位永续合约，没有保证金"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.notPerp"
+msgstr "{ref} 不是 U 本位永续合约，没有杠杆和保证金模式"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.switchBlockedOrders"
+msgstr "{ref} 有 {orders} 张挂单，不能切换保证金模式：先平仓、撤掉挂单"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.switchBlockedBoth"
+msgstr "{ref} 有仓位 {held} 和 {orders} 张挂单，不能切换保证金模式：先平仓、撤掉挂单"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.switchBlockedPosition"
+msgstr "{ref} 有仓位 {held}，不能切换保证金模式：先平仓、撤掉挂单"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.needsLimit"
+msgstr "{ref} 还没有最新价，给个限价才能估"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.changed"
+msgstr "{ref}：{mode} {leverage}x"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.noLastPriceForLeverage"
+msgstr "{refs} 还没有最新价，算不出改杠杆后要押多少保证金"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.noLastPrice"
+msgstr "{refs} 还没有最新价，算不出这张单要押多少保证金：等回放走出一笔成交，或者给限价"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "{rowName} 的字号"
@@ -457,9 +667,24 @@ msgstr "{rowName} 的颜色"
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} 已经给了{names}，没有存"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.venue.sourceNoVenue"
+msgstr "{source} 账户还没有接场所"
+
 #: src/panels/chart/chart-ask.ts
 msgid "{start} 开（{tag}）"
 msgstr "{start} 开（{tag}）"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "execution.risk.increasesOnlyClose"
+msgstr "{text}。这张单会加仓，只能平仓或减仓"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "execution.risk.amendIncreases"
+msgstr "{text}。这张订单会加仓，只能撤掉"
 
 #: src/panels/kit/ask-text.ts
 msgid "{text}（{tag}）"
@@ -486,17 +711,47 @@ msgstr "{title}的声音"
 msgid "{tools} 次工具调用"
 msgstr "{tools} 次工具调用"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.noTriggerPrice"
+msgstr "{type} 单没有触发价"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.noLimitPrice"
+msgstr "{type} 单没有限价"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.lock.unreadableAsLocked"
+msgstr "{unreadable}，按锁着处理：只许减仓，这个动作会增加敞口"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "{used} 笔复盘在用"
 msgstr "{used} 笔复盘在用"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "execution.risk.countValue"
+msgstr "{value} 笔"
 
 #: src/panels/kit/ask-text.ts
 msgid "{value}（单位无）"
 msgstr "{value}（单位无）"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.batch.finished"
+msgstr "{what}，{removed} 条记录去掉"
+
 #: src/panels/chart/chart-summary.ts
 msgid "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
 msgstr "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badRecord"
+msgstr "{where} 里有不合法的记录（缺 id，或账户、批次对不上）"
 
 #: src/connections/custom-sources.ts
 #: src/shell/ConnectionRow.tsx
@@ -511,13 +766,298 @@ msgstr "{where}：{detail} 已经对上了另一个上游字段"
 msgid "{where}：{detail} 要写明上游的写法（单位、时间或代码格式）"
 msgstr "{where}：{detail} 要写明上游的写法（单位、时间或代码格式）"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.emptyField"
+msgstr "{where}：{key} 要是非空字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.parse.within"
+msgstr "{where}：{reason}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.badApprovedAt"
+msgstr "{where}：approvedAt 要是 UTC 毫秒或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.badAt"
+msgstr "{where}：at 是 UTC 毫秒，不在未来"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badBy"
+msgstr "{where}：by 是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badClientId"
+msgstr "{where}：clientId 要是不超过 {MAX_ID} 字的字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badTextFields"
+msgstr "{where}：comment、tif、exchangeOrderId 要是字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.instrument.badContractSize"
+msgstr "{where}：contractSize 要大于 0"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badCreatedAt"
+msgstr "{where}：createdAt 是 UTC 毫秒"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.cashflow.badAmount"
+msgstr "{where}：currency 非空，amount 是不为 0 的十进制字符串（进账为正）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.badEffectHint"
+msgstr "{where}：effectHint 不合法"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.noEndpoint"
+msgstr "{where}：endpoint 要写调的接口名"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.snapshot.badAmounts"
+msgstr "{where}：equity 是十进制字符串，wallet、unrealized 是十进制字符串或 null，currency 非空"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.badTextFields"
+msgstr "{where}：execId、orderId、note、playbookId 是不超长的字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.feeShape"
+msgstr "{where}：fees 的每一项要有 kind、amount、currency"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.feesNotArray"
+msgstr "{where}：fees 要是不超过 8 项的数组"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.strategy.badFirstSeen"
+msgstr "{where}：firstSeenAt 是 UTC 毫秒，不在未来"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.badRange"
+msgstr "{where}：from、to 是 UTC 毫秒，from 不晚于 to"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.badId"
+msgstr "{where}：id 要是 1 到 32 位字母数字（它同时是发给交易所的客户端订单号），而且没用过"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.noInstrument"
+msgstr "{where}：instrument 要有品种"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badIntentId"
+msgstr "{where}：intentId 要是不超过 {MAX_ID} 字的字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.instrument.badKind"
+msgstr "{where}：kind 是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.badKind"
+msgstr "{where}：kind 是 fill 或 opening"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.badLayer"
+msgstr "{where}：layer 是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.badLiquidity"
+msgstr "{where}：liquidity 不合法"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.cashflow.badNote"
+msgstr "{where}：note 要是字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.strategy.badParentId"
+msgstr "{where}：parentId 要是字符串或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.badPositionSide"
+msgstr "{where}：positionSide 不合法"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.tickSize"
+msgstr "{where}：price {price} 不是最小价位 {tickSize} 的整数倍"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.badPrice"
+msgstr "{where}：price 要是大于 0 的十进制字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badPrices"
+msgstr "{where}：price、stopPrice、avgPrice、filledQty 是十进制字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.qtyStep"
+msgstr "{where}：qty {qty} 不是数量步长 {qtyStep} 的整数倍"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badQty"
+msgstr "{where}：qty 要大于 0"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.badQty"
+msgstr "{where}：qty 要是大于 0 的十进制字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.instrument.badQtyStep"
+msgstr "{where}：qtyStep 是不小于 0 的十进制字符串（0 是不校验）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.snapshot.badReason"
+msgstr "{where}：reason 是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.badRulesHit"
+msgstr "{where}：rulesHit 要是不超过 {MAX_RULES} 条规则名的数组"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.parse.badSide"
+msgstr "{where}：side 是 buy 或 sell"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.snapshot.badSource"
+msgstr "{where}：source 是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badState"
+msgstr "{where}：state 不合法"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.strategy.missingFields"
+msgstr "{where}：strategyId、engine、fingerprint 要非空"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.instrument.badTickSize"
+msgstr "{where}：tickSize 是不小于 0 的十进制字符串（0 是不知道）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.cashflow.badTime"
+msgstr "{where}：time 是 UTC 毫秒"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.parse.badPastTime"
+msgstr "{where}：time 是 UTC 毫秒，不在未来"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.badTime"
+msgstr "{where}：time 是 UTC 毫秒时间戳"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badType"
+msgstr "{where}：type 不合法"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.strategy.parentMismatch"
+msgstr "{where}：上一个版本不是同一个策略编号"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.parse.notObject"
+msgstr "{where}：不是对象"
+
 #: src/connections/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
 msgstr "{where}：写法只能是 {detail}"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.unknownSpec"
+msgstr "{where}：台账里没有品种 {instrument} 的规格，先 instrument.upsert"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.unknownSpec"
+msgstr "{where}：台账里没有这个品种的规格，先 instrument.upsert"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.hedgeNeedsSide"
+msgstr "{where}：对冲账户的成交要写 positionSide（long 或 short）"
+
 #: src/connections/custom-sources.ts
 msgid "{where}：必须映射 {detail}"
 msgstr "{where}：必须映射 {detail}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.intentIdDuplicate"
+msgstr "{where}：意图 id {id} 在这一批里重复"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.intentIdUsed"
+msgstr "{where}：意图 id {id} 没用过才可新增"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.futureTime"
+msgstr "{where}：成交时间在未来"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.feeInvalid"
+msgstr "{where}：手续费不合法（amount 是十进制字符串，currency 非空）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.workingByAdapter"
+msgstr "{where}：挂单（working、partial）只由适配器写，台账只记已经发生的事"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.cashflow.futureTime"
+msgstr "{where}：时间在未来"
 
 #: src/connections/custom-sources.ts
 msgid "{where}：标准数据集没有参数 {detail}"
@@ -526,6 +1066,41 @@ msgstr "{where}：标准数据集没有参数 {detail}"
 #: src/connections/custom-sources.ts
 msgid "{where}：标准数据集里没有字段 {detail}"
 msgstr "{where}：标准数据集里没有字段 {detail}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.strategy.noParent"
+msgstr "{where}：没有上一个版本（{parentId}）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.unknownIntent"
+msgstr "{where}：没有这条意图（{intentId}），先 intent.add"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.versionRegistered"
+msgstr "{where}：策略版本 {id} 已经登记过（同一份代码加配置只有一个版本）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.noInstrument"
+msgstr "{where}：缺 instrument"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.instrument.notObject"
+msgstr "{where}：规格不是对象"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.instrument.missingFields"
+msgstr "{where}：规格要有 ref、base、quote"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.cashflow.fundingNeedsInstrument"
+msgstr "{where}：资金费要写 instrument（台账里有的品种）"
 
 #: src/analysis/script/definition.ts
 msgid "{where}.{field} 不能写：kind 是 {kind}，这个词只用于 {want}"
@@ -788,6 +1363,16 @@ msgid "drawing.abcd-pattern.title"
 msgstr "ABCD 形态"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badAccount"
+msgstr "accounts 里有不合法的账户"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badSnapshot"
+msgstr "accountSnapshots 里有不合法的快照：{id}"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.adl.title"
 msgstr "ADL 累积派发线"
@@ -808,6 +1393,36 @@ msgstr "Agent · 未核对"
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.instrument.agentCannotChange"
+msgstr "Agent 不能改已有品种的规格（会改变历史盈亏）；请在界面上改"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.agentCannotChange"
+msgstr "Agent 不能改记账方法、仓位模式或归档；请在界面上改"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.actor.agentCannotPlace"
+msgstr "Agent 不能直接下单：提交待确认的订单，由人接受后才进 Gateway"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.batch.agentCannot"
+msgstr "Agent 不能确认、撤销批次"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.delete.agentCannot"
+msgstr "Agent 只能补录，不能删记录；请在界面上删"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.agentCannotChange"
+msgstr "Agent 只能补录，不能改已有成交；请在界面上改"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "Agent 回复语言"
@@ -851,9 +1466,44 @@ msgid "Agent 试穿"
 msgstr "Agent 试穿"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.agentFieldsOnly"
+msgstr "agent、approvedBy、approvedAt 只属于 assistant_approved"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.allPrices.title"
 msgstr "All Prices"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.arrivalBadPrices"
+msgstr "arrival 的 bid、ask、last 是十进制字符串或 null，source 非空"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.arrivalQuotePair"
+msgstr "arrival 的买一卖一要么都有，要么都没有"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.arrivalBadPrice"
+msgstr "arrival 的价格要大于 0"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.arrivalNotObject"
+msgstr "arrival 要是对象或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.arrivalBadTime"
+msgstr "arrival.time 要是 UTC 毫秒，不在未来"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.needsAgent"
+msgstr "assistant_approved 的意图要写是哪个助手提的（agent）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -861,14 +1511,49 @@ msgid "study.bars-pattern.title"
 msgstr "Bars Pattern"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badBatch"
+msgstr "batches 里有不合法的批次"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.bidAskTape.title"
 msgstr "Bid/Ask Tape"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.badBy"
+msgstr "by 是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badCashflow"
+msgstr "cashflows 里有不合法的流水：{id}"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.cci.title"
 msgstr "CCI 顺势指标"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.commentTooLong"
+msgstr "comment 不超过 {MAX_COMMENT} 字"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.commentTooLong"
+msgstr "comment 不超过 500 字"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.badCostMethod"
+msgstr "costMethod 是 fifo 或 average"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.badCounts"
+msgstr "counts 要有 ours、theirs、matched 三个非负整数"
 
 #: src/shell/TranslationEditor.tsx
 msgid "Ctrl+Enter"
@@ -925,13 +1610,38 @@ msgid "study.preset.delta-divergence.title"
 msgstr "Delta 背离"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.tooManyDiffs"
+msgstr "diffs 要是不超过 {MAX_DIFFS} 条的数组"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.ema.title"
 msgstr "EMA 指数均线"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badEndedAt"
+msgstr "endedAt 是 UTC 毫秒或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.strategy.noEngine"
+msgstr "engine 要非空"
+
 #: src/panels/external-widget/external-widget-model.ts
 msgid "ETF 热力图"
 msgstr "ETF 热力图"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badExchangeOrderId"
+msgstr "exchangeOrderId 不合法"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.badExternal"
+msgstr "external 要有 provider 与 ref"
 
 #: src/analysis/script/definition.ts
 msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
@@ -965,6 +1675,16 @@ msgstr "id {detail} 是内置数据源的，换一个"
 msgid "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 msgstr "inputs 要是最多 {MAX_INPUTS} 个参数的清单"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badInstrument"
+msgstr "instruments 里有不合法的品种规格"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badIntent"
+msgstr "intents 里有不合法的意图：{id}"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "JPG、PNG 或 WEBP，2MB 以内"
 msgstr "JPG、PNG 或 WEBP，2MB 以内"
@@ -995,14 +1715,44 @@ msgid "study.kdj.title"
 msgstr "KDJ"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.badKind"
+msgstr "kind 是 leverage 或 mode"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.macd.title"
 msgstr "MACD"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.margin.notObject"
+msgstr "margin 要是对象"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.margin.noInstrument"
+msgstr "margin.instrument 要有品种"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.margin.badLeverage"
+msgstr "margin.leverage 是 1 到 {MAX_LEVERAGE} 的整数"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.margin.badMode"
+msgstr "margin.mode 是 {list}"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.market-profile.title"
 msgstr "Market Profile 与 TPO"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.matchedTooMany"
+msgstr "matched 不能比任何一边的条数多"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1036,6 +1786,16 @@ msgstr "OKX 模拟盘"
 msgid "panel.group.openalice.title"
 msgstr "OpenAlice"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badOrder"
+msgstr "orders 里有不合法的订单：{id}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badOrderRefs"
+msgstr "orders 里的订单 {id} 的 by、intentId、clientId 不合法"
+
 #: src/analysis/script/definition.ts
 msgid "outputs 要有 1 到 {MAX_OUTPUTS} 个输出"
 msgstr "outputs 要有 1 到 {MAX_OUTPUTS} 个输出"
@@ -1045,18 +1805,148 @@ msgid "overlay 要是 true 或 false"
 msgstr "overlay 要是 true 或 false"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.strategy.tooManyParams"
+msgstr "params 最多 {MAX_PARAMS} 项"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.strategy.badParams"
+msgstr "params 的键不超过 {MAX_NAME} 字，值是不超过 {MAX_NOTE} 字的字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.strategy.paramsNotObject"
+msgstr "params 要是键值对象"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.patchNotObject"
+msgstr "patch 要是对象"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.pitchfan.title"
 msgstr "Pitchfan"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.planBadPrices"
+msgstr "plan 的 entry、stop、target、initialRisk 是十进制字符串或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.planNotObject"
+msgstr "plan 要是对象或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.planBadRisk"
+msgstr "plan.initialRisk 要大于 0（缺就写 null，R 倍数显示不可计算）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.planBadReason"
+msgstr "plan.reason 要是不超过 {MAX_NOTE} 字的字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badPlaybook"
+msgstr "playbooks 里有不合法的剧本"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.badPositionMode"
+msgstr "positionMode 是 netting 或 hedge"
 
 #: src/analysis/script/definition.ts
 msgid "precision 要是 0 到 {MAX_PRECISION} 的整数"
 msgstr "precision 要是 0 到 {MAX_PRECISION} 的整数"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.qtyStep"
+msgstr "qty {qty} 不是数量步长 {qtyStep} 的整数倍"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badQty"
+msgstr "qty 要是大于 0 的十进制字符串"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badQtyStep"
+msgstr "qty 要是大于 0、符合数量步长的十进制字符串"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.rci-ribbon.title"
 msgstr "RCI 带 RCIR"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badReconcileRun"
+msgstr "reconcileRuns 里有不合法的对账记录：{id}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.reconcileInconsistent"
+msgstr "reconcileRuns 里的 {id}：{inconsistent}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.replay.badSetup"
+msgstr "replay 的品种、佣金、初始资金不合法"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.replay.badTimes"
+msgstr "replay 的起点、最后一刻要是时间"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.replay.notObject"
+msgstr "replay 要是对象"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.replay.badEndedAt"
+msgstr "replay.endedAt 要是时间或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.replay.badSlippage"
+msgstr "replay.slippageTicks 是 0 到 100 的整数"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.requestNotObject"
+msgstr "request 要是对象"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.requestBadPrices"
+msgstr "request.price、stopPrice 是十进制字符串或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.requestBadQty"
+msgstr "request.qty 要大于 0"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.requestBadReduceOnly"
+msgstr "request.reduceOnly 要是布尔值"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.requestBadSide"
+msgstr "request.side 是 buy 或 sell"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.requestBadType"
+msgstr "request.type 不合法"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1067,6 +1957,16 @@ msgstr "RSI 相对强弱"
 #: src/panels/chart/indicators.ts
 msgid "study.rsi-divergence.title"
 msgstr "RSI 背离"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badSide"
+msgstr "side 是 buy 或 sell"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badSlippage"
+msgstr "slippageTicks 是 0 到 100 的整数"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1086,6 +1986,36 @@ msgstr "Smart Tape 提醒"
 msgid "source 要是脚本的源码"
 msgstr "source 要是脚本的源码"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badState"
+msgstr "state 不合法"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.badStatus"
+msgstr "status 是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.diffNeedsDiffs"
+msgstr "status 是 diff 要列出差异"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.okHasDiffs"
+msgstr "status 是 ok 就不该有差异"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.strategyNeedsId"
+msgstr "strategy 的意图要写策略编号（strategyId）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badStrategyVersion"
+msgstr "strategyVersions 里有不合法的策略版本：{id}"
+
 #. placeholder {0}: SYNC_FLAGS.join('、')
 #: src/workspace/workspace-spec.ts
 msgid "sync 要是对象，键是 {0}"
@@ -1099,6 +2029,11 @@ msgstr "sync.{key} 不认识，或者不是 true / false"
 #: src/panels/chart/indicators.ts
 msgid "study.t3.title"
 msgstr "T3 均线"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badTag"
+msgstr "tags 里有不合法的标签"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1117,6 +2052,26 @@ msgstr "token 已保存"
 msgid "Token（可选）"
 msgstr "Token（可选）"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.topConcentration.name"
+msgstr "Top-1 集中度"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badTrade"
+msgstr "trades 里有不合法的成交：{id}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.tradeDuplicateKey"
+msgstr "trades 里有去重键重复的成交：{id}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.tradeNoPlaybook"
+msgstr "trades 里的成交 {id} 指着不存在的剧本"
+
 #: src/panels/external-widget/spec.tsx
 msgid "TradingView 代码"
 msgstr "TradingView 代码"
@@ -1124,6 +2079,36 @@ msgstr "TradingView 代码"
 #: src/panels/external-widget/external-widget-model.ts
 msgid "TradingView 数据 · 只做参考"
 msgstr "TradingView 数据 · 只做参考"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badReview"
+msgstr "tripReviews 里有不合法的复盘（缺 id，或账户对不上）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.reviewNoPlaybook"
+msgstr "tripReviews 里的复盘 {id} 指着不存在的剧本"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.reviewNoTag"
+msgstr "tripReviews 里的复盘 {id} 指着不存在的标签"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badType"
+msgstr "type 不合法"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.badVerdict"
+msgstr "verdict 是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.approvedNeedsAssistant"
+msgstr "verdict 是 approved 的意图要是 assistant_approved，并写批准人和时间"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1168,6 +2153,16 @@ msgstr "ZigZag pro"
 msgid "drawing.zigzag-tpo.title"
 msgstr "ZigZag TPO 与 Market Profile"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.tooManyWorking"
+msgstr "一个账户最多 {MAX_WORKING} 张挂单"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.tooManyMargins"
+msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "一个都不选是全部"
 msgstr "一个都不选是全部"
@@ -1175,6 +2170,16 @@ msgstr "一个都不选是全部"
 #: src/shell/AlertSettingsPage.tsx
 msgid "一条提示显示几秒"
 msgstr "一条提示显示几秒"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.cashflow.tooMany"
+msgstr "一次最多 {MAX_ROWS} 条"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.import.tooManyTrades"
+msgstr "一次最多 {MAX_ROWS} 笔"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1362,6 +2367,11 @@ msgid "下单只在回放交易里可用：在图表上开始回放，再到「�
 msgstr "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.orderRequestNotObject"
+msgstr "下单请求不是对象"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.orderTicket.title"
 msgstr "下单面板"
@@ -1456,6 +2466,16 @@ msgstr "不支持 gettext 的复数形式，复数写在 ICU 里"
 msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
 msgstr "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.notJson"
+msgstr "不是 JSON 文件"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.notBackup"
+msgstr "不是 KATANA 台账的备份文件"
+
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/analysis/script/definition.ts
 msgid "不是合法的 JSON：{0}"
@@ -1487,6 +2507,26 @@ msgstr "不能小于 {0}"
 #: src/shell/CustomSourcesPane.tsx
 msgid "不要 token"
 msgstr "不要 token"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.unknown.instrumentShort"
+msgstr "不认得品种"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.unknown.instrument"
+msgstr "不认得品种 {instrument}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.unknownOp"
+msgstr "不认得的操作"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.unknownKind"
+msgstr "不认得这种限额"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "不认识的榜单：{list}"
@@ -1602,9 +2642,29 @@ msgid "事后守：碰线时暂停，不在下单前拦"
 msgstr "事后守：碰线时暂停，不在下单前拦"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.badLossThreshold"
+msgstr "亏损阈值要是不小于 0 的十进制数"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.trades.title"
 msgstr "交易"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.uiOnly"
+msgstr "交易复盘只能在界面上写、删"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.lock.reduceOnly"
+msgstr "交易已锁定，只许减仓"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.lock.reduceOnlyIncreases"
+msgstr "交易已锁定，只许减仓：这个动作会增加敞口"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
@@ -1644,13 +2704,33 @@ msgstr "交易表"
 msgid "交易锁"
 msgstr "交易锁"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.lock.contentUnreadable"
+msgstr "交易锁的存储内容读不出来"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.lock.storageUnreadable"
+msgstr "交易锁的存储读不出来"
+
 #: src/panels/run-center/InstancesView.tsx
 msgid "交易锁锁着"
 msgstr "交易锁锁着"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "execution.risk.notifyOnly"
+msgstr "仅通知"
+
 #: src/analysis/economic-calendar.ts
 msgid "仅高"
 msgstr "仅高"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.filter.today"
+msgstr "今天"
 
 #: src/analysis/economic-calendar.ts
 msgid "今天"
@@ -1664,6 +2744,16 @@ msgstr "今天不再问"
 msgid "今天不再问，明天起照常问"
 msgstr "今天不再问，明天起照常问"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.dailyLoss.description"
+msgstr "今日已平净盈亏（含手续费）加今日新开仓位的浮动盈亏；不含隔夜仓位的浮动"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.maxTrades.description"
+msgstr "今日开仓成交的委托数，加上还挂着的开仓单"
+
 #: src/panels/screener/screener-model.ts
 msgid "今日涨幅榜"
 msgstr "今日涨幅榜"
@@ -1671,6 +2761,11 @@ msgstr "今日涨幅榜"
 #: src/panels/screener/screener-model.ts
 msgid "今日跌幅榜"
 msgstr "今日跌幅榜"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.consecutiveLosses.description"
+msgstr "今日连续亏损的平仓笔数；亏损达到「亏损阈值」才算一次亏，小亏、盈利、平局都断开"
 
 #: src/ui/LoadingView.tsx
 msgid "仍在加载"
@@ -1721,6 +2816,11 @@ msgstr "仓位"
 #: src/panels/run-center/run-center-model.ts
 msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
 msgstr "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/evaluate.ts
+msgid "execution.risk.fewInstruments"
+msgstr "仓位不到两个品种，暂不适用"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -1948,6 +3048,16 @@ msgctxt "重要度"
 msgid "低"
 msgstr "低"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.direction.below"
+msgstr "低于"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badCommission"
+msgstr "佣金要是不小于 0 的十进制字符串"
+
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "使用上偏差"
 msgstr "使用上偏差"
@@ -2009,9 +3119,29 @@ msgstr "保存额度"
 msgid "保证金"
 msgstr "保证金"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.leverageInsufficient"
+msgstr "保证金不够：改成 {leverage}x 要多押 {need} {currency}，可用保证金只有 {available} {currency}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.insufficient"
+msgstr "保证金不够：这张单要多押 {need} {currency}，可用保证金只有 {available} {currency}（{mode} {leverage}x）"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "保证金模式与杠杆（改杠杆在下一版）"
 msgstr "保证金模式与杠杆（改杠杆在下一版）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.marginByAdapter"
+msgstr "保证金模式与杠杆只由适配器记在模拟、回放、实盘账户上"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.badMode"
+msgstr "保证金模式是 {list}"
 
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
@@ -2123,6 +3253,11 @@ msgstr "入场"
 msgid "入场价"
 msgstr "入场价"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.cross"
+msgstr "全仓"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "全仓"
 msgstr "全仓"
@@ -2134,6 +3269,12 @@ msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "全市场行情没取到"
 msgstr "全市场行情没取到"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+#: packages/ledger/src/replay-report.ts
+msgid "ledger.filter.all"
+msgstr "全部"
 
 #: src/analysis/economic-calendar.ts
 #: src/panels/analysis/SectorTool.tsx
@@ -2166,6 +3307,11 @@ msgstr "全部开仓、加仓的加权均价"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "全部恢复默认"
 msgstr "全部恢复默认"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.import.allDuplicate"
+msgstr "全部是重复的，没有新增"
 
 #: src/panels/chart/drawing-settings/LevelGridRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -2279,9 +3425,34 @@ msgstr "最低"
 msgid "最低价"
 msgstr "最低价"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.tooMany"
+msgstr "最多 {MAX_ACCOUNTS} 个账户"
+
 #: src/workspace/workspace-spec.ts
 msgid "最多 {MAX_PANES} 格，这份有 {panes} 格"
 msgstr "最多 {MAX_PANES} 格，这份有 {panes} 格"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.playbook.tooMany"
+msgstr "最多 {MAX_PLAYBOOKS} 个剧本"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.tooMany"
+msgstr "最多 {MAX_ROWS} 份复盘"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.tooMany"
+msgstr "最多 {MAX_ROWS} 条{label}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.tag.tooMany"
+msgstr "最多 {MAX_TAGS} 个标签"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -2306,6 +3477,11 @@ msgstr "最大仓位"
 msgid "chart.pane.maximize"
 msgstr "最大化窗格"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.topConcentration.description"
+msgstr "最大单品种市值占总名义敞口的比例；仓位不止一个品种时才有意义"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
 msgstr "最大挂单在 {level}（买单），量 {size}"
@@ -2321,6 +3497,11 @@ msgstr "最大浮亏"
 #: src/panels/journal/trip-excursion-view.ts
 msgid "最大浮盈"
 msgstr "最大浮盈"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.maxTrades.name"
+msgstr "最大笔数"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -2393,6 +3574,11 @@ msgid "冷却已到：可以确认放宽，7 天内不确认就作废"
 msgstr "冷却已到：可以确认放宽，7 天内不确认就作废"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.cooldownNotOver"
+msgstr "冷却还没到"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.net-volume.title"
 msgstr "净成交量 Net Vol"
@@ -2414,6 +3600,11 @@ msgstr "出场"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "出处：{0}"
 msgstr "出处：{0}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.state.error"
+msgstr "出错"
 
 #: src/connections/connection-state.ts
 #: src/panels/kit/trace/TraceDetail.tsx
@@ -2610,6 +3801,11 @@ msgstr "删掉条件 {0}"
 msgid "删掉这个条件"
 msgstr "删掉这个条件"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.deleteUiOnly"
+msgstr "删账户只能在界面上做"
+
 #: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
@@ -2625,6 +3821,16 @@ msgstr "删除"
 #: src/shell/CustomSourcesPane.tsx
 msgid "删除 {0}"
 msgstr "删除 {0}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.delete.done"
+msgstr "删除 {length} 条"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.deleted"
+msgstr "删除 {length} 条{label}"
 
 #: src/shell/ConnectionRow.tsx
 msgid "删除 {name}"
@@ -2704,6 +3910,16 @@ msgstr "前值"
 msgid "剧本"
 msgstr "剧本"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.playbook.uiOnly"
+msgstr "剧本只能在界面上建、改、删"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.playbook.needsName"
+msgstr "剧本要有名字（1 到 64 个字）"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "副图"
 msgstr "副图"
@@ -2773,6 +3989,11 @@ msgstr "加载中"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
 msgstr "动作"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.fail.badAction"
+msgstr "动作不合法"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -3109,6 +4330,11 @@ msgstr "另存为…"
 msgid "另存为筛选方案"
 msgstr "另存为筛选方案"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.state.entriesStopped"
+msgstr "只停开仓"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "只停开仓"
 msgstr "只停开仓"
@@ -3134,9 +4360,24 @@ msgid "只画生效的提醒"
 msgstr "只画生效的提醒"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.batch.onlyRejectPending"
+msgstr "只能拒绝待确认的批次"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.batch.onlyUndoApplied"
+msgstr "只能撤销已应用的批次"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.preset.classic.description"
 msgstr "只要 K 线，不需要订单流数据"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "execution.risk.mode.reduceOnly"
+msgstr "只许减仓"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
@@ -3172,9 +4413,59 @@ msgstr "可见范围：{range}"
 msgid "study.volume-profile-visible.title"
 msgstr "可见范围成交量分布"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.cleared"
+msgstr "台账已清空"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.oldFormatShort"
+msgstr "台账是旧格式，只读"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.oldFormatReset"
+msgstr "台账是旧格式，只读；先重置（需要先导出过）再导入"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.oldFormatReadOnly"
+msgstr "台账是旧格式（{found}），只读；请先用旧版导出，再重置后导入"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.ledger.intentNotRecorded"
+msgstr "台账没有记下这条意图"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.ledger.noOrderId"
+msgstr "台账没有返回订单号"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.ledger.noAccountId"
+msgstr "台账没有返回账户号"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.loading"
+msgstr "台账还在加载，稍后再试"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.notReady"
+msgstr "台账还没准备好"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
 msgstr "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.notEmpty"
+msgstr "台账里已经有记录；整库导入只进空台账，要覆盖先导出再重置"
 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "台账里没有这个品种的合约规格，算不了"
@@ -3245,6 +4536,11 @@ msgid "同一颜色"
 msgstr "同一颜色"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.dailyProfit.description"
+msgstr "同日亏的口径，盈利方向；到了就不让再开新仓"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.relative-volume-at-time.title"
 msgstr "同期相对成交量 RelVol"
@@ -3266,6 +4562,11 @@ msgstr "名义价值约 {0} {currency}（估算）"
 #: src/shell/MyStuff.tsx
 msgid "名字"
 msgstr "名字"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.badName"
+msgstr "名字 1 到 64 个字"
 
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
@@ -3440,6 +4741,11 @@ msgstr "命令搜索"
 msgid "命令行"
 msgstr "命令行"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.nochange"
+msgstr "和现在的限额一样，没有改动"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -3447,6 +4753,11 @@ msgstr "命令行"
 #: src/panels/watchlist/HotListTable.tsx
 msgid "品种"
 msgstr "品种"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.where.instrument"
+msgstr "品种 {ref}"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -3474,6 +4785,11 @@ msgstr "品种的数据源未连接，连上后显示品种信息。"
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种目录没有取到：{0}"
 msgstr "品种目录没有取到：{0}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.where.spec"
+msgstr "品种规格"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -3521,6 +4837,11 @@ msgid "回撤线"
 msgstr "回撤线"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.source.replay"
+msgstr "回放"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.replayStep.name"
 msgstr "回放：前进一根"
@@ -3539,9 +4860,25 @@ msgstr "回放（本地价格，模拟撮合）"
 msgid "panel.replayTrading.title"
 msgstr "回放交易"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.replayByAdapter"
+msgstr "回放交易的设置只由适配器记在回放账户上"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
 msgstr "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+#: packages/execution/src/replay-venue.ts
+msgid "execution.ended.replayEnded"
+msgstr "回放已经结束"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.ended.replayEarlier"
+msgstr "回放时刻比这个账户记到的最后一刻早（{time}），接不上"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "回放模板"
@@ -3550,6 +4887,11 @@ msgstr "回放模板"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "回放账户：用历史行情撮合，不是实盘"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.replayBindByAdapter"
+msgstr "回放账户的绑定与进度只由适配器改"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3666,6 +5008,11 @@ msgstr "图标"
 #: src/panels/chart/object-rows.ts
 msgid "图标与表情"
 msgstr "图标与表情"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.playbook.badIcon"
+msgstr "图标是一个表情符号"
 
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "图片"
@@ -3808,6 +5155,21 @@ msgid "场所"
 msgstr "场所"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.unknownInstrument"
+msgstr "场所不认得这个品种"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.unknown.venueNoOrder"
+msgstr "场所里没有这张订单"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.ended.venueLostOrder"
+msgstr "场所里没有这张订单（上一次页面留下的），撤掉它"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.ma-cross.title"
 msgstr "均线交叉 MAC"
@@ -3870,9 +5232,19 @@ msgstr "填止盈价，或者关掉止盈"
 msgid "study.pattern-gravestone-doji.title"
 msgstr "墓碑十字"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.formatMismatch"
+msgstr "备份的格式版本是 {version}，这份代码读 {LEDGER_FORMAT}；请用写出它的那一版导入，不做迁移"
+
 #: src/panels/chart/drawing-text.ts
 msgid "备注"
 msgstr "备注"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.badNote"
+msgstr "备注不超过 500 字，剧本 id 不超过 64 字"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -3919,6 +5291,16 @@ msgstr "复盘"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘笔记"
 msgstr "复盘笔记"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.noteTooLong"
+msgstr "复盘笔记不超过 {MAX_REVIEW_NOTE} 字"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.needsTrip"
+msgstr "复盘要写明是哪一笔交易（id）和它的账户"
 
 #: src/ui/Cite.tsx
 msgctxt "外部来源的点阵标，一个字"
@@ -3977,6 +5359,11 @@ msgstr "多了一个右花括号"
 #: src/i18n/translation-rows.ts
 msgid "多出 {0}"
 msgstr "多出 {0}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/replay-report.ts
+msgid "ledger.side.long"
+msgstr "多头"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -4197,6 +5584,11 @@ msgstr "实例 {id} 停下来，之后不能从这里恢复。"
 msgid "实例 {id} 恢复运行。"
 msgstr "实例 {id} 恢复运行。"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.stateBlocked"
+msgstr "实例{state}，只放行减仓单，这张单会加仓"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "实例状态"
 msgstr "实例状态"
@@ -4205,6 +5597,11 @@ msgstr "实例状态"
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "实时订单簿未连接"
 msgstr "实时订单簿未连接"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.source.live"
+msgstr "实盘"
 
 #: src/connections/connection.ts
 #: src/panels/run-center/InstancesView.tsx
@@ -4263,6 +5660,16 @@ msgstr "对象树"
 msgid "对象树…"
 msgstr "对象树…"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.reconcileRuns"
+msgstr "对账记录"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.source.import"
+msgstr "导入"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgctxt "成交来源"
 msgid "导入"
@@ -4275,6 +5682,11 @@ msgstr "导入 .po"
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "导入 CSV…"
 msgstr "导入 CSV…"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.import.needsImportAccount"
+msgstr "导入只能进「导入」来源的账户"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导入预览"
@@ -4430,6 +5842,16 @@ msgstr "左端"
 msgid "drawing.marker-arrow-left.title"
 msgstr "左箭头标记"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.badDiffField"
+msgstr "差异的 {key} 要是字符串或 null"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.reconcile.badDiffKind"
+msgstr "差异的 kind 是 {list}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
 msgstr "已了结"
@@ -4442,6 +5864,11 @@ msgstr "已保存"
 msgid "已保存一份（不再显示），填了就换掉"
 msgstr "已保存一份（不再显示），填了就换掉"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.state.stopped"
+msgstr "已停"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "已停"
 msgstr "已停"
@@ -4451,6 +5878,31 @@ msgstr "已停"
 msgid "已停止"
 msgstr "已停止"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.written"
+msgstr "已写复盘"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.playbook.deleted"
+msgstr "已删剧本「{name}」，{trades} 笔成交、{reviews} 份复盘不再属于任何剧本"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.deleted"
+msgstr "已删复盘"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.tag.deleted"
+msgstr "已删标签「{name}」，{reviews} 份复盘不再带它"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.deleted"
+msgstr "已删账户「{name}」"
+
 #. placeholder {0}: removed.name
 #: src/shell/MyStuff.tsx
 msgid "已删除「{0}」"
@@ -4459,6 +5911,11 @@ msgstr "已删除「{0}」"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "已加到图上"
 msgstr "已加到图上"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.cancelled"
+msgstr "已取消"
 
 #: src/panels/chart/MyScripts.tsx
 msgid "已在图上"
@@ -4484,6 +5941,11 @@ msgstr "已存进我的脚本"
 msgid "已实现"
 msgstr "已实现"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.imported"
+msgstr "已导入 {total} 条记录"
+
 #. placeholder {0}: plan.add.length
 #. placeholder {1}: plan.overwrite.length
 #. placeholder {2}: plan.problems.length
@@ -4499,14 +5961,39 @@ msgstr "已平"
 msgid "已平（缺开仓）"
 msgstr "已平（缺开仓）"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.closed"
+msgstr "已平仓"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "已平的交易，一笔带多个类型时各计一次，合计会重复"
 msgstr "已平的交易，一笔带多个类型时各计一次，合计会重复"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.playbook.created"
+msgstr "已建剧本「{name}」"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.tag.created"
+msgstr "已建标签「{name}」"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.created"
+msgstr "已建账户「{name}」"
 
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
 msgid "已恢复「{0}」"
 msgstr "已恢复「{0}」"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.overfilled"
+msgstr "已成交量不能大于订单量"
 
 #. placeholder {0}: text.length
 #: src/panels/kit/trace/TraceDetail.tsx
@@ -4523,18 +6010,58 @@ msgstr "已把「{0}」加到图上"
 msgid "已把「{0}」套到图上"
 msgstr "已把「{0}」套到图上"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.batch.rejected"
+msgstr "已拒绝"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.batch.accepted"
+msgstr "已接受 {added} 条"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.pending.submittedOrder"
+msgstr "已提交，等人确认后才会下单"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.pending.submittedChange"
+msgstr "已提交，等人确认后才会生效"
+
 #. placeholder {0}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "已提交：{0}"
 msgstr "已提交：{0}"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.batch.undone"
+msgstr "已撤销"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
 msgstr "已改"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.playbook.updated"
+msgstr "已改剧本「{name}」"
+
 #: src/shell/MyStuff.tsx
 msgid "已改名为「{name}」"
 msgstr "已改名为「{name}」"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.updated"
+msgstr "已改复盘"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.tag.updated"
+msgstr "已改标签「{name}」"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "已放到工作区"
@@ -4577,6 +6104,21 @@ msgstr "已有叫「{trimmed}」的模板。"
 msgid "已用 {used} / {cap}"
 msgstr "已用 {used} / {cap}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.already"
+msgstr "已经是{mode} {leverage}x"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.playbook.nameTaken"
+msgstr "已经有叫「{name}」的剧本"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.tag.nameTaken"
+msgstr "已经有叫「{name}」的标签"
+
 #: src/panels/kit/screens.ts
 msgid "已经有叫「{name}」的筛选方案"
 msgstr "已经有叫「{name}」的筛选方案"
@@ -4584,6 +6126,11 @@ msgstr "已经有叫「{name}」的筛选方案"
 #: src/panels/journal/trip-review-view.ts
 msgid "已经有叫「{trimmed}」的错误类型"
 msgstr "已经有叫「{trimmed}」的错误类型"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.hasTrades"
+msgstr "已经有成交的账户不能改仓位模式"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "已经有这个 id 的数据源，要改请在列表里点「改」"
@@ -4596,6 +6143,11 @@ msgstr "已经有这个连接了"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "已经有这种语言了"
 msgstr "已经有这种语言了"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.alreadyTriggered"
+msgstr "已经触发了，不能再改触发价"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -4648,6 +6200,11 @@ msgstr "币安"
 #: src/shell/AccountSummary.tsx
 msgid "币种"
 msgstr "币种"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.currencyMismatch"
+msgstr "币种要和品种的计价币一致（{quote}）：回放交易没有汇率换算"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "市价"
@@ -4807,6 +6364,16 @@ msgstr "干预记录"
 msgid "平"
 msgstr "平"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.closedCount"
+msgstr "平了 {done} 条"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.closePartial"
+msgstr "平了 {done} 条，{failed} 条没平：{message}"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "平仓"
 msgstr "平仓"
@@ -4949,6 +6516,11 @@ msgstr "引擎未提供"
 msgid "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
 msgstr "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.needsInstance"
+msgstr "引擎来的单要带实例编号"
+
 #: src/connections/engine.ts
 msgid "引擎桥断了，下面是最后一帧"
 msgstr "引擎桥断了，下面是最后一帧"
@@ -5026,6 +6598,21 @@ msgid "影线的颜色"
 msgstr "影线的颜色"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.pendingCancelled"
+msgstr "待生效的放宽已取消"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.batch.pendingPrefix"
+msgstr "待确认："
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.tooManyPending"
+msgstr "待确认的订单最多 {MAX_PENDING} 张，先处理掉一些"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.cyclic-lines.title"
 msgstr "循环线"
@@ -5048,9 +6635,19 @@ msgid "hotkey.app.shortcuts.name"
 msgstr "快捷键列表"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.snapshot"
+msgstr "快照"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.kd-fast.title"
 msgstr "快速 KD"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.grossExposure.name"
+msgstr "总名义敞口"
 
 #: src/shell/AccountSummary.tsx
 msgid "总权益（美元）"
@@ -5094,6 +6691,11 @@ msgstr "悬停卡"
 msgid "悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。"
 msgstr "悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.intents"
+msgstr "意图"
+
 #: src/panels/ticker-tape/spec.tsx
 msgid "慢"
 msgstr "慢"
@@ -5117,6 +6719,11 @@ msgstr "成交"
 #: src/panels/catalog.ts
 msgid "panel.tradesLiquidations.title"
 msgstr "成交与强平"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.accountMissing"
+msgstr "成交所属的账户不存在"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -5266,6 +6873,16 @@ msgstr "手动记录："
 msgid "手势与笑脸"
 msgstr "手势与笑脸"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.source.manual"
+msgstr "手工"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.manualNoExternal"
+msgstr "手工账户不带 external"
+
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "手数"
 msgstr "手数"
@@ -5334,6 +6951,11 @@ msgstr "扩展包"
 #: src/i18n/catalogs.ts
 msgid "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
 msgstr "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.approvalPair"
+msgstr "批准人和批准时间要么都写，要么都不写"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "找不到这笔交易"
@@ -5473,6 +7095,11 @@ msgstr "指标读数"
 msgid "按 K 线，偏宽（{0} K 线，最高最低价分不出先后）"
 msgstr "按 K 线，偏宽（{0} K 线，最高最低价分不出先后）"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.filter.estimatedFills"
+msgstr "按 K 线估算"
+
 #: src/panels/kit/EstimateBadge.tsx
 msgid "按 K 线估算"
 msgstr "按 K 线估算"
@@ -5599,6 +7226,11 @@ msgstr "搜索条目"
 msgid "搜索结果"
 msgstr "搜索结果"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.cancelAll.done"
+msgstr "撤了 {canceled} 张{kept}"
+
 #: src/panels/kit/sound-events.ts
 msgctxt "提示音事件"
 msgid "撤单"
@@ -5640,6 +7272,11 @@ msgstr "收盘价"
 msgid "收盘集合竞价"
 msgstr "收盘集合竞价"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.tightenApplied"
+msgstr "收紧的限额已生效"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "收紧限额"
 msgstr "收紧限额"
@@ -5678,9 +7315,19 @@ msgstr "改名：{0}"
 msgid "改名与参数"
 msgstr "改名与参数"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.wouldDuplicate"
+msgstr "改完会和另一笔成交重复"
+
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "改实盘参数"
 msgstr "改实盘参数"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.liquidationCrossed"
+msgstr "改成 {leverage}x 后逐仓保证金撑不住：预估强平价 {liquidation} 已经被最新价 {mark} 越过"
 
 #. placeholder {0}: editing.name
 #: src/shell/CustomSourceEditor.tsx
@@ -5699,6 +7346,11 @@ msgstr "改良希夫"
 #: src/panels/chart/drawings.ts
 msgid "drawing.modified-schiff-pitchfork.title"
 msgstr "改良希夫干草叉"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.updateByAdapter"
+msgstr "改订单只由适配器做（挂单的状态是场所的状态）"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "改这个条件"
@@ -5755,6 +7407,11 @@ msgstr "放宽冷却已到，等你确认"
 msgid "放宽已提交：{minutes} 分钟后生效，旧额度继续管用"
 msgstr "放宽已提交：{minutes} 分钟后生效，旧额度继续管用"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.relaxApplied"
+msgstr "放宽已生效"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "放宽已生效"
 msgstr "放宽已生效"
@@ -5768,6 +7425,11 @@ msgstr "放宽待生效：{0} 分钟后生效"
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "放宽待生效：{0} 分钟后生效，到时还要再确认一次；旧额度继续管用"
 msgstr "放宽待生效：{0} 分钟后生效，到时还要再确认一次；旧额度继续管用"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.cooling"
+msgstr "放宽要冷却 24 小时：期间旧限额继续管用，到点后再确认一次才生效"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "放宽要冷却 24 小时：期间旧额度继续管用，到点后还要再确认一次才换，7 天内不确认就作废。"
@@ -6040,6 +7702,11 @@ msgstr "新建语言"
 msgid "新开面板"
 msgstr "新开面板"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.qtyBelowFilled"
+msgstr "新数量不能小于已成交的量"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "新错误类型，如：追高"
 msgstr "新错误类型，如：追高"
@@ -6121,6 +7788,11 @@ msgstr "无时间"
 msgid "日"
 msgstr "日"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.dailyLoss.name"
+msgstr "日亏限额"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "日内涨幅榜"
 msgstr "日内涨幅榜"
@@ -6157,6 +7829,11 @@ msgstr "日期/时间范围"
 #: src/panels/chart/drawings.ts
 msgid "drawing.date-range.title"
 msgstr "日期范围"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.dailyProfit.name"
+msgstr "日盈上限"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -6269,6 +7946,11 @@ msgstr "普林格特殊 K"
 msgid "普通"
 msgstr "普通"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.state.paused"
+msgstr "暂停"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "暂停"
 msgstr "暂停"
@@ -6285,6 +7967,21 @@ msgstr "曲线"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "更多"
 msgstr "更多"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.updated"
+msgstr "更新 {size} 张订单"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.updated"
+msgstr "更新 {size} 条{label}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.needsIdAndPatch"
+msgstr "更新要有 id 与 patch"
 
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "替换"
@@ -6457,6 +8154,11 @@ msgstr "本笔成交表"
 msgid "杠杆"
 msgstr "杠杆"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.badLeverage"
+msgstr "杠杆是 1 到 {maxLeverage} 的整数"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "条"
 msgstr "条"
@@ -6491,6 +8193,11 @@ msgstr "来源"
 #: src/ui/Cite.tsx
 msgid "来源：{label}"
 msgstr "来源：{label}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.badSource"
+msgstr "来源是 {list}"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "极微"
@@ -6553,6 +8260,11 @@ msgstr "标签"
 msgid "标签"
 msgstr "标签"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.tag.uiOnly"
+msgstr "标签（错误类型）只能在界面上建、改、删"
+
 #: src/panels/chart/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "标签字号"
@@ -6576,6 +8288,11 @@ msgstr "标签的垂直对齐"
 msgid "标签的水平对齐"
 msgstr "标签的水平对齐"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.tag.badGroup"
+msgstr "标签的组是 {list}"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "标签背景"
@@ -6585,6 +8302,11 @@ msgstr "标签背景"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "标签背景颜色"
 msgstr "标签背景颜色"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.tag.needsName"
+msgstr "标签要有名字（1 到 64 个字）"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "标签边框"
@@ -6682,9 +8404,19 @@ msgstr "模型调用"
 msgid "模式"
 msgstr "模式"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.source.sim"
+msgstr "模拟"
+
 #: src/panels/run-center/InstancesView.tsx
 msgid "模拟"
 msgstr "模拟"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.adapterCreates"
+msgstr "模拟、回放、实盘的账户只由适配器创建"
 
 #: src/connections/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -6729,6 +8461,11 @@ msgstr "次级"
 msgid "次细"
 msgstr "次细"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.leg.stopLoss"
+msgstr "止损"
+
 #: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
@@ -6747,6 +8484,11 @@ msgstr "止损价格"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "止损价格偏移"
 msgstr "止损价格偏移"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.stopLossSide"
+msgstr "止损价要{direction}入场价 {reference}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "止损已上移"
@@ -6784,6 +8526,11 @@ msgstr "止损跳数"
 msgid "止损金额"
 msgstr "止损金额"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.leg.takeProfit"
+msgstr "止盈"
+
 #: src/panels/order-ticket/ExitRow.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "止盈"
@@ -6801,6 +8548,11 @@ msgstr "止盈价格"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "止盈价格偏移"
 msgstr "止盈价格偏移"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.takeProfitSide"
+msgstr "止盈价要{direction}入场价 {reference}"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "止盈档"
@@ -7091,6 +8843,11 @@ msgstr "没有买单"
 msgid "没有仓位"
 msgstr "没有仓位"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.noPriceNotional"
+msgstr "没有价格，算不出单笔名义价值，核对不了实例的单笔名义上限 {limit}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "没有余额"
@@ -7127,6 +8884,16 @@ msgstr "没有回音"
 msgid "没有在回放"
 msgstr "没有在回放"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.ended.notReplaying"
+msgstr "没有在回放：先开始回放"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.ended.notReplayingOpen"
+msgstr "没有在回放：先开始回放，再开回放账户"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "没有对得上的快捷键。"
 msgstr "没有对得上的快捷键。"
@@ -7139,9 +8906,19 @@ msgstr "没有工作区。"
 msgid "没有已平的交易"
 msgstr "没有已平的交易"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.closeFailed"
+msgstr "没有平掉：{message}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有引擎的数据"
 msgstr "没有引擎的数据"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.import.noTrades"
+msgstr "没有成交"
 
 #: src/connections/connection-state.ts
 msgid "没有找到本机服务：请用桌面版打开 KATANA"
@@ -7150,6 +8927,21 @@ msgstr "没有找到本机服务：请用桌面版打开 KATANA"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
 msgstr "没有挂单"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.delete.noneSpecified"
+msgstr "没有指定要删的记录"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.noneToUpdate"
+msgstr "没有指定要改的订单"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.noneToUpdate"
+msgstr "没有指定要改的记录"
 
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
@@ -7167,9 +8959,64 @@ msgstr "没有符合过滤条件的交易"
 msgid "没有结果：这一轮结束时它还没回来。"
 msgstr "没有结果：这一轮结束时它还没回来。"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.nothingToClose"
+msgstr "没有要平的仓位"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.nothingToAmend"
+msgstr "没有要改的"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.noProtection"
+msgstr "没有要设置的止盈止损"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.fail.noRecords"
+msgstr "没有记录"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.playbook.notFound"
+msgstr "没有这个剧本"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.noPlaybook"
+msgstr "没有这个剧本；先 playbook.create"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.fail.unknownAction"
+msgstr "没有这个动作：{type}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.batch.notFound"
+msgstr "没有这个批次"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.tag.notFound"
+msgstr "没有这个标签"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.noTag"
+msgstr "没有这个标签；先 tag.create"
+
 #: src/shell/my-stuff.ts
 msgid "没有这个模板"
 msgstr "没有这个模板"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.unknownVersion"
+msgstr "没有这个策略版本（{strategyVersionId}），先 strategyVersion.add"
 
 #: src/panels/kit/screens.ts
 msgid "没有这个筛选方案"
@@ -7179,9 +9026,69 @@ msgstr "没有这个筛选方案"
 msgid "没有这个脚本"
 msgstr "没有这个脚本"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.account.notFound"
+msgstr "没有这个账户"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.fail.noAccount"
+msgstr "没有这个账户"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "execution.risk.noAccount"
+msgstr "没有这个账户，或者账户已归档"
+
 #: src/connections/connection-actions.ts
 msgid "没有这个连接"
 msgstr "没有这个连接"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.notFound"
+msgstr "没有这份复盘"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.pending.notFound"
+msgstr "没有这张待确认的订单"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.unknown.order"
+msgstr "没有这张订单"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.notFound"
+msgstr "没有这张订单：{id}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.notFound"
+msgstr "没有这条{label}：{id}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.noPendingShort"
+msgstr "没有这条待生效的放宽"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.noPending"
+msgstr "没有这条待生效的放宽（也许已经作废）"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.delete.notFound"
+msgstr "没有这条记录：{id}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.trade.notFound"
+msgstr "没有这笔成交"
 
 #: src/panels/help/HelpBody.tsx
 msgid "没有这篇文档"
@@ -7497,6 +9404,11 @@ msgstr "状态"
 msgid "状态：{stateText}"
 msgstr "状态：{stateText}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.state.unknown"
+msgstr "状态未知"
+
 #: src/shell/ConnectionForm.tsx
 msgid "环境"
 msgstr "环境"
@@ -7526,6 +9438,11 @@ msgstr "现货"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "现金"
 msgstr "现金"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.noteTooLong"
+msgstr "理由不超过 {MAX_COMMENT} 字"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "用回放练习"
@@ -7725,6 +9642,11 @@ msgid "study.tsi.title"
 msgstr "真实强度指数 TSI"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.filter.realFills"
+msgstr "真实成交"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.rectangle.title"
 msgstr "矩形"
@@ -7850,6 +9772,11 @@ msgid "空"
 msgstr "空"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/replay-report.ts
+msgid "ledger.side.short"
+msgstr "空头"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.short-position.title"
 msgstr "空头仓位"
@@ -7932,6 +9859,16 @@ msgstr "第 {0} 点的价格"
 msgid "第 {0} 点的垂直位置"
 msgstr "第 {0} 点的垂直位置"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.where.recordNo"
+msgstr "第 {n} 条"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.where.tradeNo"
+msgstr "第 {n} 笔"
+
 #: src/ui/Cite.tsx
 msgid "等 {rest} 个"
 msgstr "等 {rest} 个"
@@ -7964,6 +9901,21 @@ msgstr "策略恢复"
 #: src/connections/engine.ts
 msgid "策略报了 {errors} 个错误"
 msgstr "策略报了 {errors} 个错误"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.strategyVersions"
+msgstr "策略版本"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.versionMismatch"
+msgstr "策略版本不属于这个策略编号"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.intent.strategyOnly"
+msgstr "策略编号和版本只属于 strategy 的意图（人工单明写没有策略）"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "策略错误"
@@ -8262,6 +10214,11 @@ msgstr "缩小"
 msgid "hotkey.chart.zoomOut.name"
 msgstr "缩小"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.missingKind"
+msgstr "缺 {kind}"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "缺 token"
 msgstr "缺 token"
@@ -8270,6 +10227,11 @@ msgstr "缺 token"
 #: src/panels/chart/indicators.ts
 msgid "study.gaps.title"
 msgstr "缺口"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.noInstrument"
+msgstr "缺品种"
 
 #. placeholder {0}: list(missing)
 #: src/i18n/translation-rows.ts
@@ -8283,6 +10245,16 @@ msgstr "缺开仓数据：平的比仓位多，多出来的这一段没有对应
 #: src/panels/journal/trips-columns.tsx
 msgid "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 msgstr "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.missingAccount"
+msgstr "缺账户"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.missingAccountOrKind"
+msgstr "缺账户或限额类型"
 
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "网格"
@@ -8471,6 +10443,11 @@ msgstr "自动连接"
 msgid "study.volume-profile-auto-anchored.title"
 msgstr "自动锚定成交量分布"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.filter.custom"
+msgstr "自定义"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "自然"
 msgstr "自然"
@@ -8568,6 +10545,11 @@ msgstr "菜单、按钮、标签。关了显示中文原文，提示和新建的
 #: src/panels/chart/drawings.ts
 msgid "drawing.marker-diamond.title"
 msgstr "菱形标记"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.saveFailed"
+msgstr "落盘失败，这次改动没有生效（{error}）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -8793,9 +10775,19 @@ msgid "panel.orders.title"
 msgstr "订单"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.alreadyEnded"
+msgstr "订单 {id} 已结束（{state}），不能再改"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.order-block.title"
 msgstr "订单块"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.accountMissing"
+msgstr "订单所属的账户不存在"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -8815,6 +10807,11 @@ msgstr "订单簿热力"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "订单类型"
 msgstr "订单类型"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.delete.accountMissing"
+msgstr "记录所属的账户不存在"
 
 #: src/panels/order-ticket/ExitRow.tsx
 msgid "设{label}"
@@ -8845,6 +10842,11 @@ msgstr "设置 {name}"
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "设置页"
 msgstr "设置页"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.needsConfirm"
+msgstr "设限额要先确认"
 
 #: src/panels/chart/drawing-text.ts
 msgid "评论"
@@ -8907,9 +10909,19 @@ msgstr "语言标签"
 msgid "语言标签，如 fr、pt-BR"
 msgstr "语言标签，如 fr、pt-BR"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.fail.descriptionTooLong"
+msgstr "说明不超过 500 字"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "请先选一张图片"
 msgstr "请先选一张图片"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.requestNotObject"
+msgstr "请求不是对象"
 
 #: src/panels/chart/drawing-images.ts
 msgid "请用 JPG、PNG 或 WEBP 图片"
@@ -8982,9 +10994,74 @@ msgstr "账户"
 msgid "账户 {account}（{mode}）：恢复后策略会按规则重新下单。"
 msgstr "账户 {account}（{mode}）：恢复后策略会按规则重新下单。"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.sourceRejectsWrite"
+msgstr "账户「{name}」（{source}）不接受这个来源的写入"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.venue.wrongVenue"
+msgstr "账户「{name}」（{source}）只能用 {id} 场所，不能用 {venue}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.adapterOnly"
+msgstr "账户「{name}」（{source}）的记录只由适配器写入，不能手工改"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.notReplayAccount"
+msgstr "账户「{name}」不是回放账户，回放场所不接"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.account.archived"
+msgstr "账户「{name}」已归档"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.archived"
+msgstr "账户「{name}」已归档"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.venue.importCannotTrade"
+msgstr "账户「{name}」是导入账户，只记已经发生的事，不能下单"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.venue.manualCannotTrade"
+msgstr "账户「{name}」是手工账户，只记已经发生的事，不能下单"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.noVenue"
+msgstr "账户「{name}」没有场所，没有杠杆和保证金模式可改"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayBoundEnded"
+msgstr "账户「{name}」绑定的那一段回放已经结束，不能再下单"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.grossExposure.description"
+msgstr "账户内各品种市值的绝对值之和（期货、永续按名义值），在途开仓单按最坏情况计入"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.prov.accountSnapshots"
+msgstr "账户快照"
+
 #: src/shell/ConnectionRow.tsx
 msgid "账户概览"
 msgstr "账户概览"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.needsNameAndCurrency"
+msgstr "账户要有名字（1 到 64 个字）和币种"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "账户规模"
@@ -8997,6 +11074,11 @@ msgstr "账户通道一次只接一个连接"
 #: src/connections/connection-state.ts
 msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
 msgstr "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.hasRecords"
+msgstr "账户里还有记录；确认连记录一起删，要带 withRecords: true"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
@@ -9038,6 +11120,11 @@ msgstr "资金费率为负的永续"
 msgid "study.hma.title"
 msgstr "赫尔移动平均线 HMA"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badStartCash"
+msgstr "起始资金要是大于 0 的十进制字符串"
+
 #: src/analysis/economic-calendar.ts
 msgid "起点"
 msgstr "起点"
@@ -9072,6 +11159,16 @@ msgstr "超级周期"
 #: src/panels/chart/pine-titles.ts
 msgid "study.supertrend.title"
 msgstr "超级趋势"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.maxPosition"
+msgstr "超过实例的最大仓位 {limit}：这张单（含挂着的同向单）成交后仓位会到 {value}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.maxNotional"
+msgstr "超过实例的单笔名义上限 {limit}：这张单名义价值 {value}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -9349,6 +11446,26 @@ msgstr "运行中心"
 msgid "运行时间线"
 msgstr "运行时间线"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.filter.3m"
+msgstr "近 3 月"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.filter.30d"
+msgstr "近 30 天"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.filter.7d"
+msgstr "近 7 天"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/journal-filter.ts
+msgid "ledger.filter.1y"
+msgstr "近一年"
+
 #: src/shell/AccountSummary.tsx
 msgid "近期成交"
 msgstr "近期成交"
@@ -9440,6 +11557,11 @@ msgstr "还没有错误类型。"
 msgid "还没有错误类型。先「管理错误类型」建几个，再在这里勾选。"
 msgstr "还没有错误类型。先「管理错误类型」建几个，再在这里勾选。"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.replayHasAccount"
+msgstr "这一段回放已经有回放账户了"
+
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 msgstr "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
@@ -9459,6 +11581,11 @@ msgstr "这一轮的时间线"
 #: src/panels/kit/trace/TraceWaterfall.tsx
 msgid "这一轮还没有可画的步骤。"
 msgstr "这一轮还没有可画的步骤。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.account.notReplay"
+msgstr "这不是回放交易的账户"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
@@ -9492,6 +11619,11 @@ msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "这个工作区里还没有图表，先开一张图再加。"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.batch.notPending"
+msgstr "这个批次不在待确认"
+
 #: src/shell/quick-search-model.ts
 msgid "这个格子放不下了"
 msgstr "这个格子放不下了"
@@ -9518,6 +11650,21 @@ msgstr "这个策略没有这项参数"
 msgid "这个范围里没有符合条件的事件"
 msgstr "这个范围里没有符合条件的事件"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.noReplaySettings"
+msgstr "这个账户没有回放交易的设置"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.venue.accountNoVenue"
+msgstr "这个账户没有场所"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.venue.engineNoVenue"
+msgstr "这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下"
+
 #: src/workspace/PanelBoundary.tsx
 msgid "这个面板出错了"
 msgstr "这个面板出错了"
@@ -9529,6 +11676,11 @@ msgstr "这个面板改过设置、加了指标或画了图，关掉以后这些
 #: src/ui/AgentMark.tsx
 msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.notExported"
+msgstr "这份台账还没导出过；先导出，或明确确认放弃（discard: true）"
 
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"
@@ -9542,6 +11694,11 @@ msgstr "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不�
 msgid "这张单"
 msgstr "这张单"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.reduceOnlyGrows"
+msgstr "这张单声明只减仓，可它会让实例的仓位变大或反向"
+
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "这张图上的数据源、指标和绘图。"
 msgstr "这张图上的数据源、指标和绘图。"
@@ -9550,13 +11707,73 @@ msgstr "这张图上的数据源、指标和绘图。"
 msgid "这张图的柱从逐笔建，没有复权"
 msgstr "这张图的柱从逐笔建，没有复权"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.pending.expired"
+msgstr "这张待确认的订单已经过期，不能再接受"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.orderNotLive"
+msgstr "这张订单不在场上"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.notOwnOrder"
+msgstr "这张订单不是实例 {instance} 下的"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.ended.orderEnded"
+msgstr "这张订单已经{state}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.ended.cannotAmend"
+msgstr "这张订单已经{state}，不能改"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.orderEnded"
+msgstr "这张订单已经结束"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.noTriggerPrice"
+msgstr "这张订单没有触发价"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.noLimitPrice"
+msgstr "这张订单没有限价"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是订单簿挂单的热度，不是成交"
 msgstr "这是订单簿挂单的热度，不是成交"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.relaxVoided"
+msgstr "这条放宽已经作废，重新设一次"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.gatewayOwned"
+msgstr "这条记录归本机服务里的交易网关所有，界面不能改"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.ended.replayTradingEnded"
+msgstr "这次回放交易已经结束了"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.venue.noTicks"
+msgstr "这次回放交易按逐笔撮合，现在这一段回放没有逐笔，只能按 K 线估算，接不上"
 
 #. placeholder {0}: tickers.error
 #: src/panels/screener/ScreenerBody.tsx
@@ -9574,6 +11791,16 @@ msgstr "这种语言里没有这条文案（{selected}）。"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这笔为什么进、为什么出、哪里做得对、哪里可以改"
 msgstr "这笔为什么进、为什么出、哪里做得对、哪里可以改"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.wrongAccount"
+msgstr "这笔交易不属于这个账户"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.where.thisTrade"
+msgstr "这笔成交"
 
 #: src/shell/Gate.tsx
 msgid "进入工作台"
@@ -9624,6 +11851,11 @@ msgstr "连不上本机服务，保存的密钥删不掉，所以连接先留着
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，测不了：请用桌面版打开 KATANA。"
 msgstr "连不上本机服务，测不了：请用桌面版打开 KATANA。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+msgid "execution.risk.limit.consecutiveLosses.name"
+msgstr "连亏阈值"
 
 #: src/shell/ConnectionsDialog.tsx
 msgid "连接"
@@ -9705,6 +11937,16 @@ msgstr "退役"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "送进自选"
 msgstr "送进自选"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.adapterNoManual"
+msgstr "适配器不创建手工、导入账户"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/ledger-store.ts
+msgid "ledger.store.adapterWriteOnly"
+msgstr "适配器的记录只能经 claimAdapter 拿到的写入口写（决策记录 0016）"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "逆时针"
@@ -9788,6 +12030,11 @@ msgstr "选过不再询问，现在直接关"
 msgid "透明度"
 msgstr "透明度"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.margin.isolated"
+msgstr "逐仓"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "逐仓"
 msgstr "逐仓"
@@ -9850,6 +12097,11 @@ msgstr "重命名…"
 #: src/panels/screener/ScreenNameDialog.tsx
 msgid "重命名筛选方案"
 msgstr "重命名筛选方案"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.duplicateOrder"
+msgstr "重复的订单"
 
 #: src/workspace/PanelBoundary.tsx
 msgid "重新加载"
@@ -9921,6 +12173,11 @@ msgstr "钱德克劳止损 CKS"
 msgid "study.chande-mo.title"
 msgstr "钱德动量震荡指标 CMO"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "execution.risk.mode.lock"
+msgstr "锁定"
+
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/SelectedToolbar.tsx
 #: src/panels/kit/ObjectTreeList.tsx
@@ -9945,9 +12202,19 @@ msgstr "错误"
 msgid "错误类型"
 msgstr "错误类型"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.tooManyTags"
+msgstr "错误类型最多挂 {MAX_REVIEW_TAGS} 个"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "错误类型是你自己的清单（追高、没止损……），在每一笔的复盘里多选。删掉一个，所有复盘里就不再带它。"
 msgstr "错误类型是你自己的清单（追高、没止损……），在每一笔的复盘里多选。删掉一个，所有复盘里就不再带它。"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.review.duplicateTags"
+msgstr "错误类型有重复"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "错误类型清单"
@@ -10037,6 +12304,16 @@ msgstr "降级"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "限价"
 msgstr "限价"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.limitNotObject"
+msgstr "限额不是对象"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/actions.ts
+msgid "execution.risk.applied"
+msgstr "限额已生效"
 
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
@@ -10162,6 +12439,26 @@ msgstr "额度 {0}"
 msgid "额度已生效"
 msgstr "额度已生效"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "execution.risk.lockMessage"
+msgstr "风控{mode}：{reason}；{reset} 解除"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "execution.risk.storageUnreadableReset"
+msgstr "风控存储读不出来：先在设置里重置，不会悄悄当作没有限额"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "execution.risk.blocked"
+msgstr "风控拦下：{message}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.engine.state.riskPaused"
+msgstr "风控暂停"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "风控暂停"
 msgstr "风控暂停"
@@ -10207,6 +12504,11 @@ msgstr "风险警示"
 msgid "风险金额"
 msgstr "风险金额"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.risk.storageUnreadable"
+msgstr "风险限额的存储读不出来"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "食物与饮料"
 msgstr "食物与饮料"
@@ -10219,6 +12521,11 @@ msgstr "首次封板时间"
 msgctxt "重要度"
 msgid "高"
 msgstr "高"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.direction.above"
+msgstr "高于"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "高低柱"

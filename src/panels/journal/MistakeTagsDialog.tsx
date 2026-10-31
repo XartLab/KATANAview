@@ -2,13 +2,14 @@
 import { useLingui, Trans } from '@lingui/react/macro'
 import { Pencil } from 'lucide-react'
 import { useState } from 'react'
-import { MAX_TAG_NAME, type LedgerAction, type LedgerResult, type Tag, type TripReview } from '@katanaview/ledger'
+import { MAX_TAG_NAME, type LedgerAction, type Tag, type TripReview } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { IconButton } from '../../ui/IconButton'
 import { TextInput } from '../../ui/TextInput'
 import { ConfirmButton } from '../ledger-tables/ConfirmButton'
 import { mistakeTags, tagNameError, tagUsage } from './trip-review-view'
+import type { LedgerOutcome } from '../../ledger/outcome'
 
 // 错误类型管理（#576，决策记录 0027）：建、改名、删。错误类型是用户自己建的清单（追高、没止损……），复盘里多选；
 // 删掉时台账把复盘里指着它的引用一并清掉（tag.delete），所以删之前写明有几份复盘在用。全部经 ledgerAction。
@@ -23,7 +24,7 @@ export function MistakeTagsDialog({
   tags: readonly Tag[]
   reviews: readonly TripReview[]
   onClose: () => void
-  act: (action: LedgerAction) => LedgerResult
+  act: (action: LedgerAction) => LedgerOutcome
 }) {
   const { t } = useLingui()
   const list = mistakeTags(tags)

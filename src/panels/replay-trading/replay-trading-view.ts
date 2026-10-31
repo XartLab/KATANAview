@@ -4,6 +4,7 @@ import {
   type Dec,
   type JournalRow,
   type Money,
+  messageText,
   REPLAY_SIDES,
   type ReplayReport,
   type ReplaySide,
@@ -381,7 +382,7 @@ export function analysisCards(report: ReplayReport): OverviewCard[] {
 export function performanceCsv(report: ReplayReport): string {
   const rows = metricTables(report).performance
   return tableCsv(
-    ['指标', ...REPLAY_SIDES.map(([, name]) => `${name}（${report.currency}）`)],
+    ['指标', ...REPLAY_SIDES.map(([, name]) => `${messageText(name)}（${report.currency}）`)],
     rows.map((metric) => [metric.label, ...metric.cells.map((cell) => cell?.text ?? '')]),
   )
 }

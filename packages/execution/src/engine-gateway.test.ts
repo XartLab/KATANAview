@@ -8,7 +8,7 @@ import {
   createMemoryPort,
   type Ledger,
 } from '@katanaview/ledger'
-import { T0 } from '@katanaview/ledger/testing'
+import { T0, why } from '@katanaview/ledger/testing'
 import type { EngineCall } from './engine-intake.ts'
 import { createGateway } from './gateway.ts'
 import { createFakeReplayPort, createVenueSpy, rawPrint } from './test-port.ts'
@@ -50,7 +50,7 @@ async function setup() {
   })
   fake.start(1, START)
   const opened = gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP, initialCash: '100000' })
-  if (!opened.ok) throw new Error(opened.message)
+  if (!opened.ok) throw new Error(why(opened))
   fake.feed(PERP, [rawPrint(START + 1, 100, 100)])
   return { ledger, gateway, fake, spy, account: opened.id! }
 }
@@ -121,7 +121,7 @@ describe('实例额度（下单前拦）', () => {
       ),
     )
     expect(refused).toMatchObject({ code: 'budget', rule: 'max_position' })
-    expect(refused.message).toContain('最大仓位 5')
+    expect(why(refused)).toContain('最大仓位 5')
     expect(orders(ledger)).toHaveLength(0)
     expect(intents(ledger)).toMatchObject([
       { verdict: 'rejected', rulesHit: ['max_position'], strategyId: 'trend-btc' },
@@ -156,7 +156,7 @@ describe('实例额度（下单前拦）', () => {
       ),
     )
     expect(refused).toMatchObject({ code: 'budget', rule: 'max_order_notional' })
-    expect(refused.message).toContain('单笔名义上限 1000')
+    expect(why(refused)).toContain('单笔名义上限 1000')
     expect(
       gateway.place(
         req(account, 'buy', '10'),
@@ -176,9 +176,9 @@ describe('实例状态', () => {
       const refused = failure(gateway.place(req(account, 'buy', '1'), 'engine', call({ state })))
       expect(refused).toMatchObject({ code: 'instance', rule: 'instance_state' })
     }
-    expect(
-      failure(gateway.place(req(account, 'buy', '1'), 'engine', call({ state: 'risk_paused' }))).message,
-    ).toContain('风控暂停')
+    expect(why(failure(gateway.place(req(account, 'buy', '1'), 'engine', call({ state: 'risk_paused' }))))).toContain(
+      '风控暂停',
+    )
     // 减仓照放
     expect(gateway.place(req(account, 'sell', '1'), 'engine', call({ state: 'risk_paused' }))).toMatchObject({
       ok: true,
@@ -236,7 +236,7 @@ describe('场所', () => {
     const id = made.id
     const refused = failure(gateway.place(req(id, 'buy', '1'), 'engine', call()))
     expect(refused).toMatchObject({ code: 'venue', rule: 'venue' })
-    expect(refused.message).toContain('#407')
+    expect(why(refused)).toContain('#407')
     expect(orders(ledger)).toHaveLength(0)
   })
 })

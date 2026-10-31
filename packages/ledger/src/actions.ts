@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dedupeIndexKey, type LedgerData } from './data.ts'
+import { isMessage, joinMessages } from './message.ts'
 import { isMultiple, normalize, parseDec } from './num.ts'
 import {
   ACCOUNT_SOURCES,
@@ -29,6 +30,7 @@ import {
   type InstrumentKind,
   type InstrumentSpec,
   type Intent,
+  type Message,
   type IntentBy,
   type IntentPlan,
   type IntentRequest,
@@ -304,7 +306,7 @@ export type LedgerAction =
   | { type: 'batch.undo' | 'batch.accept' | 'batch.reject'; batch: string }
 
 /** 形状同 panels/kit 的 ActionResult（台账在面板之下，不引用它）。 */
-export type LedgerResult = ({ ok: true; message?: string; id?: string } | { ok: false; message: string }) & {
+export type LedgerResult = ({ ok: true; message?: Message; id?: string } | { ok: false; message: Message }) & {
   /** 新增了多条记录（order.add 等）时，按输入顺序给出新记录的 id；只有一条时 id 也是它。 */
   ids?: string[]
   batchId?: string
@@ -323,7 +325,16 @@ export type ActionContext = {
   externalPlaybooks?: boolean
 }
 
-const fail = (message: string): { changes: Changes; result: LedgerResult } => ({
+/** 「第 3 笔：qty 要大于 0」这种：哪一笔（哪一条）加原因。 */
+const within = (where: Message, reason: Message): Message => {
+  return /*i18n*/ { id: 'ledger.parse.within', message: '{where}：{reason}', values: { where, reason } }
+}
+/** 待确认的批次（Agent 补录）在结果文字前加一句「待确认：」。 */
+const pendingPrefix = (pending: boolean): Message | '' => {
+  return pending ? /*i18n*/ { id: 'ledger.batch.pendingPrefix', message: '待确认：' } : ''
+}
+
+const fail = (message: Message): { changes: Changes; result: LedgerResult } => ({
   changes: {},
   result: { ok: false, message },
 })
@@ -333,33 +344,44 @@ const done = (changes: Changes, result: Partial<LedgerResult> = {}): { changes: 
 })
 
 /** 一条保证金设置：形状不对返回原因。 */
-function marginSettingFrom(value: unknown): MarginSetting | string {
-  if (!isRecord(value)) return 'margin 要是对象'
+function marginSettingFrom(value: unknown): MarginSetting | Message {
+  if (!isRecord(value)) return /*i18n*/ { id: 'ledger.margin.notObject', message: 'margin 要是对象' }
   const instrument = text(value.instrument, MAX_ID)
-  if (!instrument) return 'margin.instrument 要有品种'
-  if (!MARGIN_MODES.includes(value.mode as MarginMode)) return `margin.mode 是 ${MARGIN_MODES.join(' 或 ')}`
+  if (!instrument) return /*i18n*/ { id: 'ledger.margin.noInstrument', message: 'margin.instrument 要有品种' }
+  if (!MARGIN_MODES.includes(value.mode as MarginMode))
+    return /*i18n*/ {
+      id: 'ledger.margin.badMode',
+      message: 'margin.mode 是 {list}',
+      values: { list: MARGIN_MODES.join(', ') },
+    }
   const leverage = value.leverage
   if (typeof leverage !== 'number' || !Number.isInteger(leverage) || leverage < 1 || leverage > MAX_LEVERAGE)
-    return `margin.leverage 是 1 到 ${MAX_LEVERAGE} 的整数`
+    return /*i18n*/ {
+      id: 'ledger.margin.badLeverage',
+      message: 'margin.leverage 是 1 到 {MAX_LEVERAGE} 的整数',
+      values: { MAX_LEVERAGE },
+    }
   return { instrument, mode: value.mode as MarginMode, leverage }
 }
 
 const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
 
 /** 回放账户的回放交易设置：形状不对返回原因。 */
-function replayMetaFrom(value: unknown): ReplayMeta | string {
-  if (!isRecord(value)) return 'replay 要是对象'
+function replayMetaFrom(value: unknown): ReplayMeta | Message {
+  if (!isRecord(value)) return /*i18n*/ { id: 'ledger.replay.notObject', message: 'replay 要是对象' }
   const instrument = text(value.instrument, MAX_ID)
   const rate = typeof value.commissionRate === 'string' ? normalize(value.commissionRate) : null
   const perUnit = typeof value.commissionPerUnit === 'string' ? normalize(value.commissionPerUnit) : null
   const cash = value.cash === null ? null : typeof value.cash === 'string' ? normalize(value.cash) : undefined
   if (!instrument || rate === null || perUnit === null || cash === undefined)
-    return 'replay 的品种、佣金、初始资金不合法'
-  if (!isTime(value.start) || !isTime(value.lastTime)) return 'replay 的起点、最后一刻要是时间'
-  if (value.endedAt !== null && !isTime(value.endedAt)) return 'replay.endedAt 要是时间或 null'
+    return /*i18n*/ { id: 'ledger.replay.badSetup', message: 'replay 的品种、佣金、初始资金不合法' }
+  if (!isTime(value.start) || !isTime(value.lastTime))
+    return /*i18n*/ { id: 'ledger.replay.badTimes', message: 'replay 的起点、最后一刻要是时间' }
+  if (value.endedAt !== null && !isTime(value.endedAt))
+    return /*i18n*/ { id: 'ledger.replay.badEndedAt', message: 'replay.endedAt 要是时间或 null' }
   const slippage = value.slippageTicks
   if (typeof slippage !== 'number' || !Number.isInteger(slippage) || slippage < 0 || slippage > 100)
-    return 'replay.slippageTicks 是 0 到 100 的整数'
+    return /*i18n*/ { id: 'ledger.replay.badSlippage', message: 'replay.slippageTicks 是 0 到 100 的整数' }
   return {
     instrument,
     start: value.start,
@@ -390,27 +412,50 @@ function canWrite(source: AccountSource, origin: Origin): boolean {
   return isAdapter(origin)
 }
 
-function writeDenied(account: Account, origin: Origin): string | null {
-  if (account.archivedAt !== null) return `账户「${account.name}」已归档`
+function writeDenied(account: Account, origin: Origin): Message | null {
+  if (account.archivedAt !== null)
+    return /*i18n*/ { id: 'ledger.account.archived', message: '账户「{name}」已归档', values: { name: account.name } }
   if (canWrite(account.source, origin)) return null
   return account.source === 'manual' || account.source === 'import'
-    ? `账户「${account.name}」（${account.source}）不接受这个来源的写入`
-    : `账户「${account.name}」（${account.source}）的记录只由适配器写入，不能手工改`
+    ? /*i18n*/ {
+        id: 'ledger.account.sourceRejectsWrite',
+        message: '账户「{name}」（{source}）不接受这个来源的写入',
+        values: { name: account.name, source: account.source },
+      }
+    : /*i18n*/ {
+        id: 'ledger.account.adapterOnly',
+        message: '账户「{name}」（{source}）的记录只由适配器写入，不能手工改',
+        values: { name: account.name, source: account.source },
+      }
 }
 
 // ---- 成交的校验与去重 ----
 
-function parseFees(value: unknown, where: string): Fee[] | string {
+function parseFees(value: unknown, where: Message): Fee[] | Message {
   if (value === undefined || value === null) return []
-  if (!Array.isArray(value) || value.length > 8) return `${where}：fees 要是不超过 8 项的数组`
+  if (!Array.isArray(value) || value.length > 8)
+    return /*i18n*/ {
+      id: 'ledger.trade.feesNotArray',
+      message: '{where}：fees 要是不超过 8 项的数组',
+      values: { where },
+    }
   const out: Fee[] = []
   for (const entry of value) {
-    if (!isRecord(entry)) return `${where}：fees 的每一项要有 kind、amount、currency`
+    if (!isRecord(entry))
+      return /*i18n*/ {
+        id: 'ledger.trade.feeShape',
+        message: '{where}：fees 的每一项要有 kind、amount、currency',
+        values: { where },
+      }
     const amount = normalize(entry.amount)
     const currency = text(entry.currency, 16)
     const kind = (entry.kind ?? 'commission') as FeeKind
     if (amount === null || !currency || !['commission', 'tax', 'exchange', 'other'].includes(kind))
-      return `${where}：手续费不合法（amount 是十进制字符串，currency 非空）`
+      return /*i18n*/ {
+        id: 'ledger.trade.feeInvalid',
+        message: '{where}：手续费不合法（amount 是十进制字符串，currency 非空）',
+        values: { where },
+      }
     out.push({ kind, amount, currency })
   }
   return out
@@ -420,47 +465,82 @@ type ParsedTrade = Omit<Trade, 'id' | 'batchId' | 'origin' | 'seq' | 'rev' | 'de
 
 function parseTrade(
   input: unknown,
-  where: string,
+  where: Message,
   account: Account,
   data: LedgerData,
   now: number,
   extraSpecs: ReadonlyMap<string, InstrumentSpec>,
-): ParsedTrade | string {
-  if (!isRecord(input)) return `${where}：不是对象`
+): ParsedTrade | Message {
+  if (!isRecord(input))
+    return /*i18n*/ { id: 'ledger.parse.notObject', message: '{where}：不是对象', values: { where } }
   const instrument = text(input.instrument, MAX_ID)
-  if (!instrument) return `${where}：缺 instrument`
+  if (!instrument)
+    return /*i18n*/ { id: 'ledger.trade.noInstrument', message: '{where}：缺 instrument', values: { where } }
   const spec = data.instruments.get(instrument) ?? extraSpecs.get(instrument)
-  if (!spec) return `${where}：台账里没有品种 ${instrument} 的规格，先 instrument.upsert`
-  if (input.side !== 'buy' && input.side !== 'sell') return `${where}：side 是 buy 或 sell`
+  if (!spec)
+    return /*i18n*/ {
+      id: 'ledger.trade.unknownSpec',
+      message: '{where}：台账里没有品种 {instrument} 的规格，先 instrument.upsert',
+      values: { where, instrument },
+    }
+  if (input.side !== 'buy' && input.side !== 'sell')
+    return /*i18n*/ { id: 'ledger.parse.badSide', message: '{where}：side 是 buy 或 sell', values: { where } }
   const qty = normalize(input.qty)
   const price = normalize(input.price)
-  if (qty === null || !parseDec(qty)?.gt(0)) return `${where}：qty 要是大于 0 的十进制字符串`
-  if (price === null || !parseDec(price)?.gt(0)) return `${where}：price 要是大于 0 的十进制字符串`
+  if (qty === null || !parseDec(qty)?.gt(0))
+    return /*i18n*/ { id: 'ledger.trade.badQty', message: '{where}：qty 要是大于 0 的十进制字符串', values: { where } }
+  if (price === null || !parseDec(price)?.gt(0))
+    return /*i18n*/ {
+      id: 'ledger.trade.badPrice',
+      message: '{where}：price 要是大于 0 的十进制字符串',
+      values: { where },
+    }
   if (!isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
-    return `${where}：qty ${qty} 不是数量步长 ${spec.qtyStep} 的整数倍`
+    return /*i18n*/ {
+      id: 'ledger.trade.qtyStep',
+      message: '{where}：qty {qty} 不是数量步长 {qtyStep} 的整数倍',
+      values: { where, qty, qtyStep: spec.qtyStep },
+    }
   if (!isMultiple(parseDec(price)!, parseDec(spec.tickSize)!))
-    return `${where}：price ${price} 不是最小价位 ${spec.tickSize} 的整数倍`
+    return /*i18n*/ {
+      id: 'ledger.trade.tickSize',
+      message: '{where}：price {price} 不是最小价位 {tickSize} 的整数倍',
+      values: { where, price, tickSize: spec.tickSize },
+    }
   if (typeof input.time !== 'number' || !Number.isSafeInteger(input.time) || input.time <= 0)
-    return `${where}：time 是 UTC 毫秒时间戳`
-  if (input.time > now + FUTURE_SKEW) return `${where}：成交时间在未来`
+    return /*i18n*/ { id: 'ledger.trade.badTime', message: '{where}：time 是 UTC 毫秒时间戳', values: { where } }
+  if (input.time > now + FUTURE_SKEW)
+    return /*i18n*/ { id: 'ledger.trade.futureTime', message: '{where}：成交时间在未来', values: { where } }
   const fees = parseFees(input.fees, where)
-  if (typeof fees === 'string') return fees
+  if (isMessage(fees)) return fees
   const positionSide = (input.positionSide ?? null) as PositionSide | null
-  if (positionSide !== null && !['long', 'short', 'both'].includes(positionSide)) return `${where}：positionSide 不合法`
+  if (positionSide !== null && !['long', 'short', 'both'].includes(positionSide))
+    return /*i18n*/ { id: 'ledger.trade.badPositionSide', message: '{where}：positionSide 不合法', values: { where } }
   if (account.positionMode === 'hedge' && positionSide !== 'long' && positionSide !== 'short')
-    return `${where}：对冲账户的成交要写 positionSide（long 或 short）`
+    return /*i18n*/ {
+      id: 'ledger.trade.hedgeNeedsSide',
+      message: '{where}：对冲账户的成交要写 positionSide（long 或 short）',
+      values: { where },
+    }
   const liquidity = (input.liquidity ?? null) as 'maker' | 'taker' | null
-  if (liquidity !== null && liquidity !== 'maker' && liquidity !== 'taker') return `${where}：liquidity 不合法`
+  if (liquidity !== null && liquidity !== 'maker' && liquidity !== 'taker')
+    return /*i18n*/ { id: 'ledger.trade.badLiquidity', message: '{where}：liquidity 不合法', values: { where } }
   const effectHint = (input.effectHint ?? null) as 'open' | 'close' | null
-  if (effectHint !== null && effectHint !== 'open' && effectHint !== 'close') return `${where}：effectHint 不合法`
+  if (effectHint !== null && effectHint !== 'open' && effectHint !== 'close')
+    return /*i18n*/ { id: 'ledger.trade.badEffectHint', message: '{where}：effectHint 不合法', values: { where } }
   const kind = input.kind ?? 'fill'
-  if (kind !== 'fill' && kind !== 'opening') return `${where}：kind 是 fill 或 opening`
+  if (kind !== 'fill' && kind !== 'opening')
+    return /*i18n*/ { id: 'ledger.trade.badKind', message: '{where}：kind 是 fill 或 opening', values: { where } }
   const execId = optText(input.execId, MAX_ID)
   const orderId = optText(input.orderId, MAX_ID)
   const note = optText(input.note, MAX_NOTE)
   const playbookId = optText(input.playbookId, MAX_ID)
   if (execId === undefined || orderId === undefined || note === undefined || playbookId === undefined)
-    return `${where}：execId、orderId、note、playbookId 是不超长的字符串`
+    return /*i18n*/ {
+      id: 'ledger.trade.badTextFields',
+      message: '{where}：execId、orderId、note、playbookId 是不超长的字符串',
+      values: { where },
+    }
   return {
     instrument,
     kind,
@@ -488,22 +568,46 @@ function dedupeKeyOf(trade: ParsedTrade, ordinal: number): string {
 const sameFact = (a: Trade, b: ParsedTrade) =>
   a.price === b.price && a.qty === b.qty && a.side === b.side && a.time === b.time
 
-function specFrom(input: unknown, existing: InstrumentSpec | undefined, where: string): InstrumentSpec | string {
-  if (!isRecord(input)) return `${where}：规格不是对象`
+function specFrom(input: unknown, existing: InstrumentSpec | undefined, where: Message): InstrumentSpec | Message {
+  if (!isRecord(input))
+    return /*i18n*/ { id: 'ledger.instrument.notObject', message: '{where}：规格不是对象', values: { where } }
   const ref = text(input.ref, MAX_ID)
   const base = text(input.base, 16)
   const quote = text(input.quote, 16)
-  if (!ref || !base || !quote) return `${where}：规格要有 ref、base、quote`
+  if (!ref || !base || !quote)
+    return /*i18n*/ {
+      id: 'ledger.instrument.missingFields',
+      message: '{where}：规格要有 ref、base、quote',
+      values: { where },
+    }
   if (!INSTRUMENT_KINDS.includes(input.kind as InstrumentKind))
-    return `${where}：kind 是 ${INSTRUMENT_KINDS.join('、')}`
+    return /*i18n*/ {
+      id: 'ledger.instrument.badKind',
+      message: '{where}：kind 是 {list}',
+      values: { where, list: INSTRUMENT_KINDS.join(', ') },
+    }
   const kind = input.kind as InstrumentKind
   const tickSize = normalize(input.tickSize ?? '0')
   const contractSize = normalize(input.contractSize ?? '1')
   const qtyStep = normalize(input.qtyStep ?? '0')
   if (tickSize === null || parseDec(tickSize)!.lt(0))
-    return `${where}：tickSize 是不小于 0 的十进制字符串（0 是不知道）`
-  if (contractSize === null || !parseDec(contractSize)!.gt(0)) return `${where}：contractSize 要大于 0`
-  if (qtyStep === null || parseDec(qtyStep)!.lt(0)) return `${where}：qtyStep 是不小于 0 的十进制字符串（0 是不校验）`
+    return /*i18n*/ {
+      id: 'ledger.instrument.badTickSize',
+      message: '{where}：tickSize 是不小于 0 的十进制字符串（0 是不知道）',
+      values: { where },
+    }
+  if (contractSize === null || !parseDec(contractSize)!.gt(0))
+    return /*i18n*/ {
+      id: 'ledger.instrument.badContractSize',
+      message: '{where}：contractSize 要大于 0',
+      values: { where },
+    }
+  if (qtyStep === null || parseDec(qtyStep)!.lt(0))
+    return /*i18n*/ {
+      id: 'ledger.instrument.badQtyStep',
+      message: '{where}：qtyStep 是不小于 0 的十进制字符串（0 是不校验）',
+      values: { where },
+    }
   const allowShort = typeof input.allowShort === 'boolean' ? input.allowShort : kind !== 'spot' && kind !== 'stock'
   return {
     ref,
@@ -574,20 +678,27 @@ function addTrades(
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
   const account = data.accounts.get(action.account)
-  if (!account) return fail('没有这个账户')
+  if (!account) return fail(/*i18n*/ { id: 'ledger.fail.noAccount', message: '没有这个账户' })
   const denied = writeDenied(account, ctx.origin)
   if (denied) return fail(denied)
-  if (action.type === 'import.commit' && account.source !== 'import') return fail('导入只能进「导入」来源的账户')
-  if (!Array.isArray(action.trades) || action.trades.length === 0) return fail('没有成交')
-  if (action.trades.length > MAX_ROWS) return fail(`一次最多 ${MAX_ROWS} 笔`)
+  if (action.type === 'import.commit' && account.source !== 'import')
+    return fail(/*i18n*/ { id: 'ledger.import.needsImportAccount', message: '导入只能进「导入」来源的账户' })
+  if (!Array.isArray(action.trades) || action.trades.length === 0)
+    return fail(/*i18n*/ { id: 'ledger.import.noTrades', message: '没有成交' })
+  if (action.trades.length > MAX_ROWS)
+    return fail(/*i18n*/ { id: 'ledger.import.tooManyTrades', message: '一次最多 {MAX_ROWS} 笔', values: { MAX_ROWS } })
 
   const extraSpecs = new Map<string, InstrumentSpec>()
   const newSpecs: InstrumentSpec[] = []
   for (const input of action.instruments ?? []) {
     const ref = isRecord(input) ? text(input.ref, MAX_ID) : null
     if (ref && data.instruments.has(ref)) continue
-    const spec = specFrom(input, undefined, `品种 ${ref ?? '?'}`)
-    if (typeof spec === 'string') return fail(spec)
+    const spec = specFrom(
+      input,
+      undefined,
+      /*i18n*/ { id: 'ledger.where.instrument', message: '品种 {ref}', values: { ref: ref ?? '?' } },
+    )
+    if (isMessage(spec)) return fail(spec)
     extraSpecs.set(spec.ref, spec)
     newSpecs.push(spec)
   }
@@ -600,10 +711,17 @@ function addTrades(
   let skipped = 0
   let conflicts = 0
   let seq = data.seq
-  const errors: string[] = []
+  const errors: Message[] = []
   for (let index = 0; index < action.trades.length; index += 1) {
-    const parsed = parseTrade(action.trades[index], `第 ${index + 1} 笔`, account, data, ctx.now, extraSpecs)
-    if (typeof parsed === 'string') {
+    const parsed = parseTrade(
+      action.trades[index],
+      /*i18n*/ { id: 'ledger.where.tradeNo', message: '第 {n} 笔', values: { n: index + 1 } },
+      account,
+      data,
+      ctx.now,
+      extraSpecs,
+    )
+    if (isMessage(parsed)) {
       if (errors.length < 3) errors.push(parsed)
       continue
     }
@@ -634,7 +752,14 @@ function addTrades(
       deletedAt: null,
     })
   }
-  if (errors.length) return fail(`${errors.join('；')}${errors.length === 3 ? '……' : ''}（整批没有写入）`)
+  if (errors.length)
+    return fail(
+      /*i18n*/ {
+        id: 'ledger.import.batchRejected',
+        message: '{list}{more}（整批没有写入）',
+        values: { list: joinMessages(errors), more: errors.length === 3 ? '……' : '' },
+      },
+    )
   if (trades.length === 0) {
     return done(
       {},
@@ -643,8 +768,12 @@ function addTrades(
         conflicts,
         added: 0,
         message: conflicts
-          ? `${conflicts} 笔与已有记录冲突（同一成交号但价格或数量不同），没有写入`
-          : '全部是重复的，没有新增',
+          ? /*i18n*/ {
+              id: 'ledger.import.allConflict',
+              message: '{conflicts} 笔与已有记录冲突（同一成交号但价格或数量不同），没有写入',
+              values: { conflicts },
+            }
+          : /*i18n*/ { id: 'ledger.import.allDuplicate', message: '全部是重复的，没有新增' },
       },
     )
   }
@@ -666,30 +795,63 @@ function addTrades(
       added: trades.length,
       skipped,
       conflicts,
-      message: `${pending ? '待确认：' : ''}新增 ${trades.length} 笔${skipped ? `，跳过重复 ${skipped} 笔` : ''}${conflicts ? `，${conflicts} 笔冲突未写入` : ''}`,
+      message: /*i18n*/ {
+        id: 'ledger.import.added',
+        message: '{pending}新增 {added} 笔{skipped}{conflicts}',
+        values: {
+          pending: pendingPrefix(pending),
+          added: trades.length,
+          skipped: skipped
+            ? /*i18n*/ {
+                id: 'ledger.import.skippedDuplicates',
+                message: '，跳过重复 {skipped} 笔',
+                values: { skipped },
+              }
+            : '',
+          conflicts: conflicts
+            ? /*i18n*/ {
+                id: 'ledger.import.conflictsNotWritten',
+                message: '，{conflicts} 笔冲突未写入',
+                values: { conflicts },
+              }
+            : '',
+        },
+      },
     },
   )
 }
 
 function parseOrder(
   input: unknown,
-  where: string,
+  where: Message,
   data: LedgerData,
   ctx: ActionContext,
-): Omit<Order, 'id' | 'accountId' | 'batchId' | 'origin' | 'rev' | 'deletedAt'> | string {
-  if (!isRecord(input)) return `${where}：不是对象`
+): Omit<Order, 'id' | 'accountId' | 'batchId' | 'origin' | 'rev' | 'deletedAt'> | Message {
+  if (!isRecord(input))
+    return /*i18n*/ { id: 'ledger.parse.notObject', message: '{where}：不是对象', values: { where } }
   const instrument = text(input.instrument, MAX_ID)
   if (!instrument || !data.instruments.has(instrument))
-    return `${where}：台账里没有这个品种的规格，先 instrument.upsert`
-  if (input.side !== 'buy' && input.side !== 'sell') return `${where}：side 是 buy 或 sell`
-  if (!['market', 'limit', 'stop', 'stop_limit'].includes(input.type as string)) return `${where}：type 不合法`
+    return /*i18n*/ {
+      id: 'ledger.order.unknownSpec',
+      message: '{where}：台账里没有这个品种的规格，先 instrument.upsert',
+      values: { where },
+    }
+  if (input.side !== 'buy' && input.side !== 'sell')
+    return /*i18n*/ { id: 'ledger.parse.badSide', message: '{where}：side 是 buy 或 sell', values: { where } }
+  if (!['market', 'limit', 'stop', 'stop_limit'].includes(input.type as string))
+    return /*i18n*/ { id: 'ledger.order.badType', message: '{where}：type 不合法', values: { where } }
   if (!['working', 'partial', 'filled', 'canceled', 'rejected', 'expired'].includes(input.state as string))
-    return `${where}：state 不合法`
+    return /*i18n*/ { id: 'ledger.order.badState', message: '{where}：state 不合法', values: { where } }
   const state = input.state as OrderState
   if (!TERMINAL_ORDER_STATES.includes(state) && !isAdapter(ctx.origin))
-    return `${where}：挂单（working、partial）只由适配器写，台账只记已经发生的事`
+    return /*i18n*/ {
+      id: 'ledger.order.workingByAdapter',
+      message: '{where}：挂单（working、partial）只由适配器写，台账只记已经发生的事',
+      values: { where },
+    }
   const qty = normalize(input.qty)
-  if (qty === null || !parseDec(qty)?.gt(0)) return `${where}：qty 要大于 0`
+  if (qty === null || !parseDec(qty)?.gt(0))
+    return /*i18n*/ { id: 'ledger.order.badQty', message: '{where}：qty 要大于 0', values: { where } }
   const optional = (value: unknown): string | null | undefined =>
     value === undefined || value === null ? null : (normalize(value) ?? undefined)
   const price = optional(input.price)
@@ -697,24 +859,50 @@ function parseOrder(
   const avgPrice = optional(input.avgPrice)
   const filledQty = input.filledQty === undefined ? '0' : normalize(input.filledQty)
   if (price === undefined || stopPrice === undefined || avgPrice === undefined || filledQty === null)
-    return `${where}：price、stopPrice、avgPrice、filledQty 是十进制字符串`
+    return /*i18n*/ {
+      id: 'ledger.order.badPrices',
+      message: '{where}：price、stopPrice、avgPrice、filledQty 是十进制字符串',
+      values: { where },
+    }
   if (typeof input.createdAt !== 'number' || !Number.isSafeInteger(input.createdAt))
-    return `${where}：createdAt 是 UTC 毫秒`
+    return /*i18n*/ { id: 'ledger.order.badCreatedAt', message: '{where}：createdAt 是 UTC 毫秒', values: { where } }
   const endedAt = typeof input.endedAt === 'number' ? input.endedAt : null
   const comment = optText(input.comment, MAX_NOTE)
   const tif = optText(input.tif, 16)
   const exchangeOrderId = optText(input.exchangeOrderId, MAX_ID)
   if (comment === undefined || tif === undefined || exchangeOrderId === undefined)
-    return `${where}：comment、tif、exchangeOrderId 要是字符串`
+    return /*i18n*/ {
+      id: 'ledger.order.badTextFields',
+      message: '{where}：comment、tif、exchangeOrderId 要是字符串',
+      values: { where },
+    }
   const by = input.by === undefined || input.by === null ? null : (input.by as IntentBy)
-  if (by !== null && !INTENT_BYS.includes(by)) return `${where}：by 是 ${INTENT_BYS.join('、')}`
+  if (by !== null && !INTENT_BYS.includes(by))
+    return /*i18n*/ {
+      id: 'ledger.order.badBy',
+      message: '{where}：by 是 {list}',
+      values: { where, list: INTENT_BYS.join(', ') },
+    }
   const intentId = input.intentId === undefined || input.intentId === null ? null : text(input.intentId, MAX_ID)
   const clientId = input.clientId === undefined || input.clientId === null ? null : text(input.clientId, MAX_ID)
   if (intentId === null && input.intentId !== undefined && input.intentId !== null)
-    return `${where}：intentId 要是不超过 ${MAX_ID} 字的字符串`
+    return /*i18n*/ {
+      id: 'ledger.order.badIntentId',
+      message: '{where}：intentId 要是不超过 {MAX_ID} 字的字符串',
+      values: { where, MAX_ID },
+    }
   if (clientId === null && input.clientId !== undefined && input.clientId !== null)
-    return `${where}：clientId 要是不超过 ${MAX_ID} 字的字符串`
-  if (intentId !== null && !data.intents.has(intentId)) return `${where}：没有这条意图（${intentId}），先 intent.add`
+    return /*i18n*/ {
+      id: 'ledger.order.badClientId',
+      message: '{where}：clientId 要是不超过 {MAX_ID} 字的字符串',
+      values: { where, MAX_ID },
+    }
+  if (intentId !== null && !data.intents.has(intentId))
+    return /*i18n*/ {
+      id: 'ledger.order.unknownIntent',
+      message: '{where}：没有这条意图（{intentId}），先 intent.add',
+      values: { where, intentId },
+    }
   return {
     ...(by !== null ? { by } : {}),
     ...(intentId !== null ? { intentId } : {}),
@@ -748,25 +936,41 @@ const CASHFLOW_KINDS: readonly CashflowKind[] = [
 
 function parseCashflow(
   input: unknown,
-  where: string,
+  where: Message,
   data: LedgerData,
   now: number,
-): Omit<Cashflow, 'id' | 'accountId' | 'batchId' | 'origin' | 'rev' | 'deletedAt'> | string {
-  if (!isRecord(input)) return `${where}：不是对象`
-  if (!CASHFLOW_KINDS.includes(input.kind as CashflowKind)) return `${where}：kind 是 ${CASHFLOW_KINDS.join('、')}`
+): Omit<Cashflow, 'id' | 'accountId' | 'batchId' | 'origin' | 'rev' | 'deletedAt'> | Message {
+  if (!isRecord(input))
+    return /*i18n*/ { id: 'ledger.parse.notObject', message: '{where}：不是对象', values: { where } }
+  if (!CASHFLOW_KINDS.includes(input.kind as CashflowKind))
+    return /*i18n*/ {
+      id: 'ledger.instrument.badKind',
+      message: '{where}：kind 是 {list}',
+      values: { where, list: CASHFLOW_KINDS.join(', ') },
+    }
   const kind = input.kind as CashflowKind
   const currency = text(input.currency, 16)
   const amount = normalize(input.amount)
   if (!currency || amount === null || parseDec(amount)!.isZero())
-    return `${where}：currency 非空，amount 是不为 0 的十进制字符串（进账为正）`
+    return /*i18n*/ {
+      id: 'ledger.cashflow.badAmount',
+      message: '{where}：currency 非空，amount 是不为 0 的十进制字符串（进账为正）',
+      values: { where },
+    }
   if (typeof input.time !== 'number' || !Number.isSafeInteger(input.time) || input.time <= 0)
-    return `${where}：time 是 UTC 毫秒`
-  if (input.time > now + FUTURE_SKEW) return `${where}：时间在未来`
+    return /*i18n*/ { id: 'ledger.cashflow.badTime', message: '{where}：time 是 UTC 毫秒', values: { where } }
+  if (input.time > now + FUTURE_SKEW)
+    return /*i18n*/ { id: 'ledger.cashflow.futureTime', message: '{where}：时间在未来', values: { where } }
   const instrument = input.instrument === undefined || input.instrument === null ? null : text(input.instrument, MAX_ID)
   if (kind === 'funding' && (!instrument || !data.instruments.has(instrument)))
-    return `${where}：资金费要写 instrument（台账里有的品种）`
+    return /*i18n*/ {
+      id: 'ledger.cashflow.fundingNeedsInstrument',
+      message: '{where}：资金费要写 instrument（台账里有的品种）',
+      values: { where },
+    }
   const note = optText(input.note, MAX_NOTE)
-  if (note === undefined) return `${where}：note 要是字符串`
+  if (note === undefined)
+    return /*i18n*/ { id: 'ledger.cashflow.badNote', message: '{where}：note 要是字符串', values: { where } }
   return { time: input.time, kind, currency, amount, instrument, note: note ?? '' }
 }
 
@@ -779,23 +983,25 @@ function addSimple<K extends 'orders' | 'cashflows'>(
   actionType: string,
 ): { changes: Changes; result: LedgerResult } {
   const account = data.accounts.get(accountId)
-  if (!account) return fail('没有这个账户')
+  if (!account) return fail(/*i18n*/ { id: 'ledger.fail.noAccount', message: '没有这个账户' })
   const denied = writeDenied(account, ctx.origin)
   if (denied) return fail(denied)
-  if (!Array.isArray(list) || list.length === 0) return fail('没有记录')
-  if (list.length > MAX_ROWS) return fail(`一次最多 ${MAX_ROWS} 条`)
+  if (!Array.isArray(list) || list.length === 0)
+    return fail(/*i18n*/ { id: 'ledger.fail.noRecords', message: '没有记录' })
+  if (list.length > MAX_ROWS)
+    return fail(/*i18n*/ { id: 'ledger.cashflow.tooMany', message: '一次最多 {MAX_ROWS} 条', values: { MAX_ROWS } })
   const batch = `b-${ctx.newId()}`
   const records: (Order | Cashflow)[] = []
   for (let index = 0; index < list.length; index += 1) {
-    const where = `第 ${index + 1} 条`
+    const where = /*i18n*/ { id: 'ledger.where.recordNo', message: '第 {n} 条', values: { n: index + 1 } }
     const base = { accountId, batchId: batch, origin: ctx.origin, rev: 0, deletedAt: null }
     if (kind === 'orders') {
       const parsed = parseOrder(list[index], where, data, ctx)
-      if (typeof parsed === 'string') return fail(parsed)
+      if (isMessage(parsed)) return fail(parsed)
       records.push({ ...parsed, ...base, id: `o-${ctx.newId()}` })
     } else {
       const parsed = parseCashflow(list[index], where, data, ctx.now)
-      if (typeof parsed === 'string') return fail(parsed)
+      if (isMessage(parsed)) return fail(parsed)
       records.push({ ...parsed, ...base, id: `c-${ctx.newId()}` })
     }
   }
@@ -808,7 +1014,11 @@ function addSimple<K extends 'orders' | 'cashflows'>(
     ids: records.map((record) => record.id),
     ...(records.length === 1 ? { id: records[0].id } : {}),
     added: records.length,
-    message: `${batchRecord.state === 'pending' ? '待确认：' : ''}新增 ${records.length} 条`,
+    message: /*i18n*/ {
+      id: 'ledger.cashflow.added',
+      message: '{pending}新增 {length} 条',
+      values: { pending: pendingPrefix(batchRecord.state === 'pending'), length: records.length },
+    },
   })
 }
 
@@ -817,59 +1027,91 @@ function updateOrders(
   updates: unknown,
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
-  if (!isAdapter(ctx.origin)) return fail('改委托只由适配器做（挂单的状态是场所的状态）')
-  if (!Array.isArray(updates) || updates.length === 0 || updates.length > MAX_ROWS) return fail('没有指定要改的委托')
+  if (!isAdapter(ctx.origin))
+    return fail(
+      /*i18n*/ { id: 'ledger.order.updateByAdapter', message: '改订单只由适配器做（挂单的状态是场所的状态）' },
+    )
+  if (!Array.isArray(updates) || updates.length === 0 || updates.length > MAX_ROWS)
+    return fail(/*i18n*/ { id: 'ledger.order.noneToUpdate', message: '没有指定要改的订单' })
   const out: Order[] = []
   const touched = new Map<string, Order>()
   for (const entry of updates as unknown[]) {
-    if (!isRecord(entry) || typeof entry.id !== 'string' || !isRecord(entry.patch)) return fail('更新要有 id 与 patch')
+    if (!isRecord(entry) || typeof entry.id !== 'string' || !isRecord(entry.patch))
+      return fail(/*i18n*/ { id: 'ledger.update.needsIdAndPatch', message: '更新要有 id 与 patch' })
     const order = touched.get(entry.id) ?? data.orders.get(entry.id)
-    if (!order) return fail(`没有这张委托：${entry.id}`)
+    if (!order)
+      return fail(/*i18n*/ { id: 'ledger.order.notFound', message: '没有这张订单：{id}', values: { id: entry.id } })
     const account = data.accounts.get(order.accountId)
-    if (!account) return fail('委托所属的账户不存在')
+    if (!account) return fail(/*i18n*/ { id: 'ledger.order.accountMissing', message: '订单所属的账户不存在' })
     const denied = writeDenied(account, ctx.origin)
     if (denied) return fail(denied)
-    if (TERMINAL_ORDER_STATES.includes(order.state)) return fail(`委托 ${order.id} 已结束（${order.state}），不能再改`)
+    if (TERMINAL_ORDER_STATES.includes(order.state))
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.order.alreadyEnded',
+          message: '订单 {id} 已结束（{state}），不能再改',
+          values: { id: order.id, state: order.state },
+        },
+      )
     const patch = entry.patch
     const next: Order = { ...order }
     if (patch.state !== undefined) {
       if (!['working', 'partial', 'filled', 'canceled', 'rejected', 'expired'].includes(patch.state as string))
-        return fail('state 不合法')
+        return fail(/*i18n*/ { id: 'ledger.update.badState', message: 'state 不合法' })
       next.state = patch.state as OrderState
     }
     for (const field of ['qty', 'filledQty'] as const) {
       if (patch[field] === undefined) continue
       const value = normalize(patch[field])
       if (value === null || parseDec(value)!.lt(0) || (field === 'qty' && !parseDec(value)!.gt(0)))
-        return fail(`${field} 是十进制字符串（qty 大于 0）`)
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.update.badDecimalQty',
+            message: '{field} 是十进制字符串（qty 大于 0）',
+            values: { field },
+          },
+        )
       next[field] = value
     }
     for (const field of ['price', 'stopPrice', 'avgPrice'] as const) {
       if (patch[field] === undefined) continue
       const value = patch[field] === null ? null : normalize(patch[field])
-      if (patch[field] !== null && value === null) return fail(`${field} 是十进制字符串或 null`)
+      if (patch[field] !== null && value === null)
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.update.badDecimalOrNull',
+            message: '{field} 是十进制字符串或 null',
+            values: { field },
+          },
+        )
       next[field] = value
     }
     if (patch.endedAt !== undefined) {
       if (patch.endedAt !== null && (typeof patch.endedAt !== 'number' || !Number.isSafeInteger(patch.endedAt)))
-        return fail('endedAt 是 UTC 毫秒或 null')
+        return fail(/*i18n*/ { id: 'ledger.update.badEndedAt', message: 'endedAt 是 UTC 毫秒或 null' })
       next.endedAt = patch.endedAt as number | null
     }
     if (patch.comment !== undefined) {
       const comment = optText(patch.comment, MAX_NOTE)
-      if (comment === undefined) return fail('comment 不超过 500 字')
+      if (comment === undefined)
+        return fail(/*i18n*/ { id: 'ledger.update.commentTooLong', message: 'comment 不超过 500 字' })
       next.comment = comment ?? ''
     }
     if (patch.exchangeOrderId !== undefined) {
       const ref = patch.exchangeOrderId === null ? null : text(patch.exchangeOrderId, MAX_ID + 8)
-      if (patch.exchangeOrderId !== null && ref === null) return fail('exchangeOrderId 不合法')
+      if (patch.exchangeOrderId !== null && ref === null)
+        return fail(/*i18n*/ { id: 'ledger.update.badExchangeOrderId', message: 'exchangeOrderId 不合法' })
       next.exchangeOrderId = ref
     }
-    if (parseDec(next.filledQty)!.gt(parseDec(next.qty)!)) return fail('已成交量不能大于委托量')
+    if (parseDec(next.filledQty)!.gt(parseDec(next.qty)!))
+      return fail(/*i18n*/ { id: 'ledger.order.overfilled', message: '已成交量不能大于订单量' })
     touched.set(next.id, next)
     out.push(next)
   }
-  return done({ orders: [...touched.values()] }, { message: `更新 ${touched.size} 张委托` })
+  return done(
+    { orders: [...touched.values()] },
+    { message: /*i18n*/ { id: 'ledger.order.updated', message: '更新 {size} 张订单', values: { size: touched.size } } },
+  )
 }
 
 function deleteSimple(
@@ -878,21 +1120,24 @@ function deleteSimple(
   ids: unknown,
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
-  if (ctx.origin === 'agent') return fail('Agent 只能补录，不能删记录；请在界面上删')
+  if (ctx.origin === 'agent')
+    return fail(/*i18n*/ { id: 'ledger.delete.agentCannot', message: 'Agent 只能补录，不能删记录；请在界面上删' })
   if (!Array.isArray(ids) || ids.length === 0 || ids.some((id) => typeof id !== 'string'))
-    return fail('没有指定要删的记录')
+    return fail(/*i18n*/ { id: 'ledger.delete.noneSpecified', message: '没有指定要删的记录' })
   const map = data[kind] as Map<string, Trade | Order | Cashflow>
   const removed: (Trade | Order | Cashflow)[] = []
   for (const id of ids as string[]) {
     const record = map.get(id)
-    if (!record) return fail(`没有这条记录：${id}`)
+    if (!record) return fail(/*i18n*/ { id: 'ledger.delete.notFound', message: '没有这条记录：{id}', values: { id } })
     const account = data.accounts.get(record.accountId)
-    if (!account) return fail('记录所属的账户不存在')
+    if (!account) return fail(/*i18n*/ { id: 'ledger.delete.accountMissing', message: '记录所属的账户不存在' })
     const denied = writeDenied(account, ctx.origin)
     if (denied) return fail(denied)
     removed.push(kind === 'trades' ? { ...dead(record as Trade, ctx.now), dedupeKey: null } : dead(record, ctx.now))
   }
-  return done({ [kind]: removed } as Changes, { message: `删除 ${removed.length} 条` })
+  return done({ [kind]: removed } as Changes, {
+    message: /*i18n*/ { id: 'ledger.delete.done', message: '删除 {length} 条', values: { length: removed.length } },
+  })
 }
 
 function batchAction(
@@ -901,20 +1146,33 @@ function batchAction(
   batchId: string,
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
-  if (ctx.origin === 'agent') return fail('Agent 不能确认、撤销批次')
+  if (ctx.origin === 'agent')
+    return fail(/*i18n*/ { id: 'ledger.batch.agentCannot', message: 'Agent 不能确认、撤销批次' })
   const batch = data.batches.get(batchId)
-  if (!batch) return fail('没有这个批次')
+  if (!batch) return fail(/*i18n*/ { id: 'ledger.batch.notFound', message: '没有这个批次' })
   const account = data.accounts.get(batch.accountId)
   if (account) {
     const denied = writeDenied(account, ctx.origin)
     if (denied) return fail(denied)
   }
   if (type === 'batch.accept') {
-    if (batch.state !== 'pending') return fail('这个批次不在待确认')
-    return done({ batches: [{ ...batch, state: 'applied' }] }, { batchId, message: `已接受 ${batch.added} 条` })
+    if (batch.state !== 'pending')
+      return fail(/*i18n*/ { id: 'ledger.batch.notPending', message: '这个批次不在待确认' })
+    return done(
+      { batches: [{ ...batch, state: 'applied' }] },
+      {
+        batchId,
+        message: /*i18n*/ { id: 'ledger.batch.accepted', message: '已接受 {added} 条', values: { added: batch.added } },
+      },
+    )
   }
   const required = type === 'batch.undo' ? 'applied' : 'pending'
-  if (batch.state !== required) return fail(type === 'batch.undo' ? '只能撤销已应用的批次' : '只能拒绝待确认的批次')
+  if (batch.state !== required)
+    return fail(
+      type === 'batch.undo'
+        ? /*i18n*/ { id: 'ledger.batch.onlyUndoApplied', message: '只能撤销已应用的批次' }
+        : /*i18n*/ { id: 'ledger.batch.onlyRejectPending', message: '只能拒绝待确认的批次' },
+    )
   const trades = batch.ids.trades.flatMap((id) => {
     const trade = data.trades.get(id)
     return trade ? [{ ...dead(trade, ctx.now), dedupeKey: null }] : []
@@ -947,7 +1205,20 @@ function batchAction(
       reconcileRuns,
       batches: [{ ...batch, state }],
     },
-    { batchId, message: `${state === 'undone' ? '已撤销' : '已拒绝'}，${removed} 条记录去掉` },
+    {
+      batchId,
+      message: /*i18n*/ {
+        id: 'ledger.batch.finished',
+        message: '{what}，{removed} 条记录去掉',
+        values: {
+          what:
+            state === 'undone'
+              ? /*i18n*/ { id: 'ledger.batch.undone', message: '已撤销' }
+              : /*i18n*/ { id: 'ledger.batch.rejected', message: '已拒绝' },
+          removed,
+        },
+      },
+    },
   )
 }
 
@@ -960,10 +1231,10 @@ function playbookAction(
   action: Extract<LedgerAction, { type: 'playbook.create' | 'playbook.update' | 'playbook.delete' }>,
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
-  if (ctx.origin !== 'ui') return fail('剧本只能在界面上建、改、删')
+  if (ctx.origin !== 'ui') return fail(/*i18n*/ { id: 'ledger.playbook.uiOnly', message: '剧本只能在界面上建、改、删' })
   if (action.type === 'playbook.delete') {
     const playbook = data.playbooks.get(action.id)
-    if (!playbook) return fail('没有这个剧本')
+    if (!playbook) return fail(/*i18n*/ { id: 'ledger.playbook.notFound', message: '没有这个剧本' })
     const trades = [...data.trades.values()].filter((t) => t.playbookId === playbook.id)
     const reviews = [...data.tripReviews.values()].filter((r) => r.playbookId === playbook.id)
     return done(
@@ -972,20 +1243,33 @@ function playbookAction(
         trades: trades.map((t) => ({ ...t, playbookId: null })),
         tripReviews: reviews.map((r) => ({ ...r, playbookId: null })),
       },
-      { message: `已删剧本「${playbook.name}」，${trades.length} 笔成交、${reviews.length} 份复盘不再属于任何剧本` },
+      {
+        message: /*i18n*/ {
+          id: 'ledger.playbook.deleted',
+          message: '已删剧本「{name}」，{trades} 笔成交、{reviews} 份复盘不再属于任何剧本',
+          values: { name: playbook.name, trades: trades.length, reviews: reviews.length },
+        },
+      },
     )
   }
   const patch = action.type === 'playbook.create' ? action : action.patch
   const existing = action.type === 'playbook.update' ? data.playbooks.get(action.id) : undefined
-  if (action.type === 'playbook.update' && !existing) return fail('没有这个剧本')
+  if (action.type === 'playbook.update' && !existing)
+    return fail(/*i18n*/ { id: 'ledger.playbook.notFound', message: '没有这个剧本' })
   const name = patch.name === undefined && existing ? existing.name : text(patch.name, MAX_NAME)
-  if (!name) return fail('剧本要有名字（1 到 64 个字）')
-  if (nameTaken(data, name, existing?.id)) return fail(`已经有叫「${name}」的剧本`)
+  if (!name) return fail(/*i18n*/ { id: 'ledger.playbook.needsName', message: '剧本要有名字（1 到 64 个字）' })
+  if (nameTaken(data, name, existing?.id))
+    return fail(/*i18n*/ { id: 'ledger.playbook.nameTaken', message: '已经有叫「{name}」的剧本', values: { name } })
   const icon = patch.icon === undefined ? (existing?.icon ?? '') : patch.icon
   const description = patch.description === undefined ? (existing?.description ?? '') : patch.description
-  if (typeof icon !== 'string' || icon.trim().length > 16) return fail('图标是一个表情符号')
-  if (typeof description !== 'string' || description.length > MAX_NOTE) return fail('说明不超过 500 字')
-  if (!existing && data.playbooks.size >= MAX_PLAYBOOKS) return fail(`最多 ${MAX_PLAYBOOKS} 个剧本`)
+  if (typeof icon !== 'string' || icon.trim().length > 16)
+    return fail(/*i18n*/ { id: 'ledger.playbook.badIcon', message: '图标是一个表情符号' })
+  if (typeof description !== 'string' || description.length > MAX_NOTE)
+    return fail(/*i18n*/ { id: 'ledger.fail.descriptionTooLong', message: '说明不超过 500 字' })
+  if (!existing && data.playbooks.size >= MAX_PLAYBOOKS)
+    return fail(
+      /*i18n*/ { id: 'ledger.playbook.tooMany', message: '最多 {MAX_PLAYBOOKS} 个剧本', values: { MAX_PLAYBOOKS } },
+    )
   const playbook: Playbook = {
     id: existing?.id ?? `p-${ctx.newId()}`,
     name,
@@ -995,7 +1279,15 @@ function playbookAction(
     rev: existing?.rev ?? 0,
     deletedAt: null,
   }
-  return done({ playbooks: [playbook] }, { id: playbook.id, message: `${existing ? '已改' : '已建'}剧本「${name}」` })
+  return done(
+    { playbooks: [playbook] },
+    {
+      id: playbook.id,
+      message: existing
+        ? /*i18n*/ { id: 'ledger.playbook.updated', message: '已改剧本「{name}」', values: { name } }
+        : /*i18n*/ { id: 'ledger.playbook.created', message: '已建剧本「{name}」', values: { name } },
+    },
+  )
 }
 
 /** 标签的名字在同一组里不重名（不分大小写）；除了 except 自己。 */
@@ -1009,30 +1301,44 @@ function tagAction(
   action: Extract<LedgerAction, { type: 'tag.create' | 'tag.update' | 'tag.delete' }>,
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
-  if (ctx.origin !== 'ui') return fail('标签（错误类型）只能在界面上建、改、删')
+  if (ctx.origin !== 'ui')
+    return fail(/*i18n*/ { id: 'ledger.tag.uiOnly', message: '标签（错误类型）只能在界面上建、改、删' })
   if (action.type === 'tag.delete') {
     const tag = data.tags.get(action.id)
-    if (!tag) return fail('没有这个标签')
+    if (!tag) return fail(/*i18n*/ { id: 'ledger.tag.notFound', message: '没有这个标签' })
     const reviews = [...data.tripReviews.values()].filter((r) => r.tagIds.includes(tag.id))
     return done(
       {
         tags: [dead(tag, ctx.now)],
         tripReviews: reviews.map((r) => ({ ...r, tagIds: r.tagIds.filter((id) => id !== tag.id) })),
       },
-      { message: `已删标签「${tag.name}」，${reviews.length} 份复盘不再带它` },
+      {
+        message: /*i18n*/ {
+          id: 'ledger.tag.deleted',
+          message: '已删标签「{name}」，{reviews} 份复盘不再带它',
+          values: { name: tag.name, reviews: reviews.length },
+        },
+      },
     )
   }
   const existing = action.type === 'tag.update' ? data.tags.get(action.id) : undefined
-  if (action.type === 'tag.update' && !existing) return fail('没有这个标签')
+  if (action.type === 'tag.update' && !existing)
+    return fail(/*i18n*/ { id: 'ledger.tag.notFound', message: '没有这个标签' })
   const patch = action.type === 'tag.create' ? action : action.patch
   const group = action.type === 'tag.create' ? (action.group ?? 'mistake') : existing!.group
-  if (!TAG_GROUPS.includes(group)) return fail(`标签的组是 ${TAG_GROUPS.join(' 或 ')}`)
+  if (!TAG_GROUPS.includes(group))
+    return fail(
+      /*i18n*/ { id: 'ledger.tag.badGroup', message: '标签的组是 {list}', values: { list: TAG_GROUPS.join(', ') } },
+    )
   const name = patch.name === undefined && existing ? existing.name : text(patch.name, MAX_NAME)
-  if (!name) return fail('标签要有名字（1 到 64 个字）')
-  if (tagNameTaken(data, group, name, existing?.id)) return fail(`已经有叫「${name}」的标签`)
+  if (!name) return fail(/*i18n*/ { id: 'ledger.tag.needsName', message: '标签要有名字（1 到 64 个字）' })
+  if (tagNameTaken(data, group, name, existing?.id))
+    return fail(/*i18n*/ { id: 'ledger.tag.nameTaken', message: '已经有叫「{name}」的标签', values: { name } })
   const description = patch.description === undefined ? (existing?.description ?? '') : patch.description
-  if (typeof description !== 'string' || description.length > MAX_NOTE) return fail('说明不超过 500 字')
-  if (!existing && data.tags.size >= MAX_TAGS) return fail(`最多 ${MAX_TAGS} 个标签`)
+  if (typeof description !== 'string' || description.length > MAX_NOTE)
+    return fail(/*i18n*/ { id: 'ledger.fail.descriptionTooLong', message: '说明不超过 500 字' })
+  if (!existing && data.tags.size >= MAX_TAGS)
+    return fail(/*i18n*/ { id: 'ledger.tag.tooMany', message: '最多 {MAX_TAGS} 个标签', values: { MAX_TAGS } })
   const tag: Tag = {
     id: existing?.id ?? `tg-${ctx.newId()}`,
     group,
@@ -1042,7 +1348,15 @@ function tagAction(
     rev: existing?.rev ?? 0,
     deletedAt: null,
   }
-  return done({ tags: [tag] }, { id: tag.id, message: `${existing ? '已改' : '已建'}标签「${name}」` })
+  return done(
+    { tags: [tag] },
+    {
+      id: tag.id,
+      message: existing
+        ? /*i18n*/ { id: 'ledger.tag.updated', message: '已改标签「{name}」', values: { name } }
+        : /*i18n*/ { id: 'ledger.tag.created', message: '已建标签「{name}」', values: { name } },
+    },
+  )
 }
 
 // ---- 意图、策略版本、账户快照、对账记录（#429） ----
@@ -1054,11 +1368,11 @@ type ProvKind = 'intents' | 'strategyVersions' | 'accountSnapshots' | 'reconcile
 type ProvRecord = Intent | StrategyVersion | AccountSnapshot | ReconcileRun
 type ProvBase = 'accountId' | 'batchId' | 'origin' | 'rev' | 'deletedAt'
 
-const PROV_LABEL: Record<ProvKind, string> = {
-  intents: '意图',
-  strategyVersions: '策略版本',
-  accountSnapshots: '账户快照',
-  reconcileRuns: '对账记录',
+const PROV_LABEL: Record<ProvKind, Message> = {
+  intents: /*i18n*/ { id: 'ledger.prov.intents', message: '意图' },
+  strategyVersions: /*i18n*/ { id: 'ledger.prov.strategyVersions', message: '策略版本' },
+  accountSnapshots: /*i18n*/ { id: 'ledger.prov.accountSnapshots', message: '账户快照' },
+  reconcileRuns: /*i18n*/ { id: 'ledger.prov.reconcileRuns', message: '对账记录' },
 }
 /** 意图 id 同时是发给交易所的客户端委托号（OKX clOrdId：大小写字母数字，最长 32 位，读自账单接口的说明，下单页待核对）。 */
 const INTENT_ID = /^[A-Za-z0-9]{1,32}$/
@@ -1072,106 +1386,173 @@ const isCount = (value: unknown): value is number =>
 const optDecimal = (value: unknown): string | null | undefined =>
   value === undefined || value === null ? null : (normalize(value) ?? undefined)
 
-function arrivalFrom(value: unknown, now: number): Arrival | null | string {
+function arrivalFrom(value: unknown, now: number): Arrival | null | Message {
   if (value === undefined || value === null) return null
-  if (!isRecord(value)) return 'arrival 要是对象或 null'
+  if (!isRecord(value)) return /*i18n*/ { id: 'ledger.intent.arrivalNotObject', message: 'arrival 要是对象或 null' }
   const bid = optDecimal(value.bid)
   const ask = optDecimal(value.ask)
   const last = optDecimal(value.last)
   const source = text(value.source, 32)
-  if (!isTime(value.time) || value.time > now + FUTURE_SKEW) return 'arrival.time 要是 UTC 毫秒，不在未来'
+  if (!isTime(value.time) || value.time > now + FUTURE_SKEW)
+    return /*i18n*/ { id: 'ledger.intent.arrivalBadTime', message: 'arrival.time 要是 UTC 毫秒，不在未来' }
   if (bid === undefined || ask === undefined || last === undefined || !source)
-    return 'arrival 的 bid、ask、last 是十进制字符串或 null，source 非空'
-  if ((bid === null) !== (ask === null)) return 'arrival 的买一卖一要么都有，要么都没有'
-  for (const price of [bid, ask, last]) if (price !== null && !parseDec(price)!.gt(0)) return 'arrival 的价格要大于 0'
+    return /*i18n*/ {
+      id: 'ledger.intent.arrivalBadPrices',
+      message: 'arrival 的 bid、ask、last 是十进制字符串或 null，source 非空',
+    }
+  if ((bid === null) !== (ask === null))
+    return /*i18n*/ { id: 'ledger.intent.arrivalQuotePair', message: 'arrival 的买一卖一要么都有，要么都没有' }
+  for (const price of [bid, ask, last])
+    if (price !== null && !parseDec(price)!.gt(0))
+      return /*i18n*/ { id: 'ledger.intent.arrivalBadPrice', message: 'arrival 的价格要大于 0' }
   return { time: value.time, bid, ask, last, source }
 }
 
-function planFrom(value: unknown): IntentPlan | null | string {
+function planFrom(value: unknown): IntentPlan | null | Message {
   if (value === undefined || value === null) return null
-  if (!isRecord(value)) return 'plan 要是对象或 null'
+  if (!isRecord(value)) return /*i18n*/ { id: 'ledger.intent.planNotObject', message: 'plan 要是对象或 null' }
   const reason = typeof value.reason === 'string' && value.reason.length <= MAX_NOTE ? value.reason : null
   const entry = optDecimal(value.entry)
   const stop = optDecimal(value.stop)
   const target = optDecimal(value.target)
   const initialRisk = optDecimal(value.initialRisk)
-  if (reason === null) return `plan.reason 要是不超过 ${MAX_NOTE} 字的字符串`
+  if (reason === null)
+    return /*i18n*/ {
+      id: 'ledger.intent.planBadReason',
+      message: 'plan.reason 要是不超过 {MAX_NOTE} 字的字符串',
+      values: { MAX_NOTE },
+    }
   if (entry === undefined || stop === undefined || target === undefined || initialRisk === undefined)
-    return 'plan 的 entry、stop、target、initialRisk 是十进制字符串或 null'
+    return /*i18n*/ {
+      id: 'ledger.intent.planBadPrices',
+      message: 'plan 的 entry、stop、target、initialRisk 是十进制字符串或 null',
+    }
   if (initialRisk !== null && !parseDec(initialRisk)!.gt(0))
-    return 'plan.initialRisk 要大于 0（缺就写 null，R 倍数显示不可计算）'
+    return /*i18n*/ {
+      id: 'ledger.intent.planBadRisk',
+      message: 'plan.initialRisk 要大于 0（缺就写 null，R 倍数显示不可计算）',
+    }
   return { reason, entry, stop, target, initialRisk }
 }
 
-function requestFrom(value: unknown): IntentRequest | string {
-  if (!isRecord(value)) return 'request 要是对象'
-  if (value.side !== 'buy' && value.side !== 'sell') return 'request.side 是 buy 或 sell'
-  if (!['market', 'limit', 'stop', 'stop_limit'].includes(value.type as string)) return 'request.type 不合法'
+function requestFrom(value: unknown): IntentRequest | Message {
+  if (!isRecord(value)) return /*i18n*/ { id: 'ledger.intent.requestNotObject', message: 'request 要是对象' }
+  if (value.side !== 'buy' && value.side !== 'sell')
+    return /*i18n*/ { id: 'ledger.intent.requestBadSide', message: 'request.side 是 buy 或 sell' }
+  if (!['market', 'limit', 'stop', 'stop_limit'].includes(value.type as string))
+    return /*i18n*/ { id: 'ledger.intent.requestBadType', message: 'request.type 不合法' }
   const qty = normalize(value.qty)
   const price = optDecimal(value.price)
   const stopPrice = optDecimal(value.stopPrice)
-  if (qty === null || !parseDec(qty)!.gt(0)) return 'request.qty 要大于 0'
-  if (price === undefined || stopPrice === undefined) return 'request.price、stopPrice 是十进制字符串或 null'
-  if (typeof value.reduceOnly !== 'boolean') return 'request.reduceOnly 要是布尔值'
+  if (qty === null || !parseDec(qty)!.gt(0))
+    return /*i18n*/ { id: 'ledger.intent.requestBadQty', message: 'request.qty 要大于 0' }
+  if (price === undefined || stopPrice === undefined)
+    return /*i18n*/ { id: 'ledger.intent.requestBadPrices', message: 'request.price、stopPrice 是十进制字符串或 null' }
+  if (typeof value.reduceOnly !== 'boolean')
+    return /*i18n*/ { id: 'ledger.intent.requestBadReduceOnly', message: 'request.reduceOnly 要是布尔值' }
   return { side: value.side, type: value.type as OrderType, qty, price, stopPrice, reduceOnly: value.reduceOnly }
 }
 
 type IntentFields = Omit<Intent, 'id' | ProvBase>
 
 /** 谁决定、批准、策略这几组字段互相对得上。 */
-function intentConsistency(fields: IntentFields, data: LedgerData): string | null {
-  if (!INTENT_BYS.includes(fields.by)) return `by 是 ${INTENT_BYS.join('、')}`
-  if (!INTENT_VERDICTS.includes(fields.verdict)) return `verdict 是 ${INTENT_VERDICTS.join('、')}`
+function intentConsistency(fields: IntentFields, data: LedgerData): Message | null {
+  if (!INTENT_BYS.includes(fields.by))
+    return /*i18n*/ { id: 'ledger.intent.badBy', message: 'by 是 {list}', values: { list: INTENT_BYS.join(', ') } }
+  if (!INTENT_VERDICTS.includes(fields.verdict))
+    return /*i18n*/ {
+      id: 'ledger.intent.badVerdict',
+      message: 'verdict 是 {list}',
+      values: { list: INTENT_VERDICTS.join(', ') },
+    }
   const assistant = fields.by === 'assistant_approved'
-  if (assistant && !fields.agent) return 'assistant_approved 的意图要写是哪个助手提的（agent）'
+  if (assistant && !fields.agent)
+    return /*i18n*/ { id: 'ledger.intent.needsAgent', message: 'assistant_approved 的意图要写是哪个助手提的（agent）' }
   if (!assistant && (fields.agent || fields.approvedBy || fields.approvedAt !== null))
-    return 'agent、approvedBy、approvedAt 只属于 assistant_approved'
-  if ((fields.approvedBy === null) !== (fields.approvedAt === null)) return '批准人和批准时间要么都写，要么都不写'
+    return /*i18n*/ {
+      id: 'ledger.intent.agentFieldsOnly',
+      message: 'agent、approvedBy、approvedAt 只属于 assistant_approved',
+    }
+  if ((fields.approvedBy === null) !== (fields.approvedAt === null))
+    return /*i18n*/ { id: 'ledger.intent.approvalPair', message: '批准人和批准时间要么都写，要么都不写' }
   if (fields.verdict === 'approved' && (!assistant || fields.approvedBy === null))
-    return 'verdict 是 approved 的意图要是 assistant_approved，并写批准人和时间'
+    return /*i18n*/ {
+      id: 'ledger.intent.approvedNeedsAssistant',
+      message: 'verdict 是 approved 的意图要是 assistant_approved，并写批准人和时间',
+    }
   if (fields.by === 'strategy') {
-    if (!fields.strategyId) return 'strategy 的意图要写策略编号（strategyId）'
+    if (!fields.strategyId)
+      return /*i18n*/ { id: 'ledger.intent.strategyNeedsId', message: 'strategy 的意图要写策略编号（strategyId）' }
     if (fields.strategyVersionId !== null) {
       const version = data.strategyVersions.get(fields.strategyVersionId)
-      if (!version) return `没有这个策略版本（${fields.strategyVersionId}），先 strategyVersion.add`
-      if (version.strategyId !== fields.strategyId) return '策略版本不属于这个策略编号'
+      if (!version)
+        return /*i18n*/ {
+          id: 'ledger.intent.unknownVersion',
+          message: '没有这个策略版本（{strategyVersionId}），先 strategyVersion.add',
+          values: { strategyVersionId: fields.strategyVersionId },
+        }
+      if (version.strategyId !== fields.strategyId)
+        return /*i18n*/ { id: 'ledger.intent.versionMismatch', message: '策略版本不属于这个策略编号' }
     }
   } else if (fields.strategyId !== null || fields.strategyVersionId !== null)
-    return '策略编号和版本只属于 strategy 的意图（人工单明写没有策略）'
+    return /*i18n*/ {
+      id: 'ledger.intent.strategyOnly',
+      message: '策略编号和版本只属于 strategy 的意图（人工单明写没有策略）',
+    }
   return null
 }
 
 function intentFrom(
   input: unknown,
-  where: string,
+  where: Message,
   data: LedgerData,
   now: number,
-): (IntentFields & { id: string | null }) | string {
-  if (!isRecord(input)) return `${where}：不是对象`
+): (IntentFields & { id: string | null }) | Message {
+  if (!isRecord(input))
+    return /*i18n*/ { id: 'ledger.parse.notObject', message: '{where}：不是对象', values: { where } }
   const id = input.id === undefined || input.id === null ? null : text(input.id, 32)
   if (
     (input.id !== undefined && input.id !== null && (id === null || !INTENT_ID.test(id))) ||
     (id && data.usedIntentIds.has(id))
   )
-    return `${where}：id 要是 1 到 32 位字母数字（它同时是发给交易所的客户端委托号），而且没用过`
+    return /*i18n*/ {
+      id: 'ledger.intent.badId',
+      message: '{where}：id 要是 1 到 32 位字母数字（它同时是发给交易所的客户端订单号），而且没用过',
+      values: { where },
+    }
   const instrument = text(input.instrument, MAX_ID)
-  if (!instrument) return `${where}：instrument 要有品种`
-  if (!isTime(input.time) || input.time > now + FUTURE_SKEW) return `${where}：time 是 UTC 毫秒，不在未来`
+  if (!instrument)
+    return /*i18n*/ { id: 'ledger.intent.noInstrument', message: '{where}：instrument 要有品种', values: { where } }
+  if (!isTime(input.time) || input.time > now + FUTURE_SKEW)
+    return /*i18n*/ {
+      id: 'ledger.parse.badPastTime',
+      message: '{where}：time 是 UTC 毫秒，不在未来',
+      values: { where },
+    }
   const request = requestFrom(input.request)
-  if (typeof request === 'string') return `${where}：${request}`
+  if (isMessage(request)) return within(where, request)
   const arrival = arrivalFrom(input.arrival, now)
-  if (typeof arrival === 'string') return `${where}：${arrival}`
+  if (isMessage(arrival)) return within(where, arrival)
   const plan = planFrom(input.plan)
-  if (typeof plan === 'string') return `${where}：${plan}`
+  if (isMessage(plan)) return within(where, plan)
   const rules = input.rulesHit === undefined ? [] : input.rulesHit
   if (
     !Array.isArray(rules) ||
     rules.length > MAX_RULES ||
     rules.some((rule) => typeof rule !== 'string' || rule.length === 0 || rule.length > MAX_ID)
   )
-    return `${where}：rulesHit 要是不超过 ${MAX_RULES} 条规则名的数组`
+    return /*i18n*/ {
+      id: 'ledger.intent.badRulesHit',
+      message: '{where}：rulesHit 要是不超过 {MAX_RULES} 条规则名的数组',
+      values: { where, MAX_RULES },
+    }
   const approvedAt = input.approvedAt === undefined || input.approvedAt === null ? null : input.approvedAt
-  if (approvedAt !== null && !isTime(approvedAt)) return `${where}：approvedAt 要是 UTC 毫秒或 null`
+  if (approvedAt !== null && !isTime(approvedAt))
+    return /*i18n*/ {
+      id: 'ledger.intent.badApprovedAt',
+      message: '{where}：approvedAt 要是 UTC 毫秒或 null',
+      values: { where },
+    }
   const fields: IntentFields = {
     instrument,
     time: input.time,
@@ -1193,34 +1574,63 @@ function intentFrom(
   }
   for (const key of ['agent', 'approvedBy', 'strategyId', 'strategyVersionId'] as const) {
     const given = input[key]
-    if (given !== undefined && given !== null && fields[key] === null) return `${where}：${key} 要是非空字符串`
+    if (given !== undefined && given !== null && fields[key] === null)
+      return /*i18n*/ {
+        id: 'ledger.intent.emptyField',
+        message: '{where}：{key} 要是非空字符串',
+        values: { where, key },
+      }
   }
   const bad = intentConsistency(fields, data)
-  return bad ? `${where}：${bad}` : { ...fields, id }
+  return bad ? within(where, bad) : { ...fields, id }
 }
 
 function versionFrom(
   input: unknown,
-  where: string,
+  where: Message,
   now: number,
   versionOf: (id: string) => StrategyVersion | undefined,
-): (Omit<StrategyVersion, ProvBase> & { id: string }) | string {
-  if (!isRecord(input)) return `${where}：不是对象`
+): (Omit<StrategyVersion, ProvBase> & { id: string }) | Message {
+  if (!isRecord(input))
+    return /*i18n*/ { id: 'ledger.parse.notObject', message: '{where}：不是对象', values: { where } }
   const strategyId = text(input.strategyId, MAX_STRATEGY_ID)
   const engine = text(input.engine, 32)
   const fingerprint = text(input.fingerprint, 128)
-  if (!strategyId || !engine || !fingerprint) return `${where}：strategyId、engine、fingerprint 要非空`
+  if (!strategyId || !engine || !fingerprint)
+    return /*i18n*/ {
+      id: 'ledger.strategy.missingFields',
+      message: '{where}：strategyId、engine、fingerprint 要非空',
+      values: { where },
+    }
   if (!isTime(input.firstSeenAt) || input.firstSeenAt > now + FUTURE_SKEW)
-    return `${where}：firstSeenAt 是 UTC 毫秒，不在未来`
+    return /*i18n*/ {
+      id: 'ledger.strategy.badFirstSeen',
+      message: '{where}：firstSeenAt 是 UTC 毫秒，不在未来',
+      values: { where },
+    }
   const params = paramsFrom(input.params)
-  if (typeof params === 'string') return `${where}：${params}`
+  if (isMessage(params)) return within(where, params)
   const parentId = input.parentId === undefined || input.parentId === null ? null : text(input.parentId, MAX_ID)
   if (parentId === null && input.parentId !== undefined && input.parentId !== null)
-    return `${where}：parentId 要是字符串或 null`
+    return /*i18n*/ {
+      id: 'ledger.strategy.badParentId',
+      message: '{where}：parentId 要是字符串或 null',
+      values: { where },
+    }
   if (parentId !== null) {
     const parent = versionOf(parentId)
-    if (!parent) return `${where}：没有上一个版本（${parentId}）`
-    if (parent.strategyId !== strategyId) return `${where}：上一个版本不是同一个策略编号`
+    if (!parent)
+      return /*i18n*/ {
+        id: 'ledger.strategy.noParent',
+        message: '{where}：没有上一个版本（{parentId}）',
+        values: { where, parentId },
+      }
+    if (parent.strategyId !== strategyId)
+      return /*i18n*/ {
+        id: 'ledger.strategy.parentMismatch',
+        message: '{where}：上一个版本不是同一个策略编号',
+        values: { where },
+      }
   }
   // id = 策略编号 + 指纹缩写（调研 #428 第 3.2 节）：同一份代码加配置只有一个版本，再登记一次会撞上
   return {
@@ -1234,15 +1644,24 @@ function versionFrom(
   }
 }
 
-function paramsFrom(value: unknown): Record<string, string> | string {
+function paramsFrom(value: unknown): Record<string, string> | Message {
   if (value === undefined || value === null) return {}
-  if (!isRecord(value)) return 'params 要是键值对象'
+  if (!isRecord(value)) return /*i18n*/ { id: 'ledger.strategy.paramsNotObject', message: 'params 要是键值对象' }
   const entries = Object.entries(value)
-  if (entries.length > MAX_PARAMS) return `params 最多 ${MAX_PARAMS} 项`
+  if (entries.length > MAX_PARAMS)
+    return /*i18n*/ {
+      id: 'ledger.strategy.tooManyParams',
+      message: 'params 最多 {MAX_PARAMS} 项',
+      values: { MAX_PARAMS },
+    }
   const out: Record<string, string> = {}
   for (const [key, item] of entries) {
     if (key.length === 0 || key.length > MAX_NAME || typeof item !== 'string' || item.length > MAX_NOTE)
-      return `params 的键不超过 ${MAX_NAME} 字，值是不超过 ${MAX_NOTE} 字的字符串`
+      return /*i18n*/ {
+        id: 'ledger.strategy.badParams',
+        message: 'params 的键不超过 {MAX_NAME} 字，值是不超过 {MAX_NOTE} 字的字符串',
+        values: { MAX_NAME, MAX_NOTE },
+      }
     out[key] = item
   }
   return out
@@ -1250,19 +1669,37 @@ function paramsFrom(value: unknown): Record<string, string> | string {
 
 type SnapshotFields = Omit<AccountSnapshot, 'id' | ProvBase>
 
-function snapshotFrom(input: unknown, where: string, now: number): SnapshotFields | string {
-  if (!isRecord(input)) return `${where}：不是对象`
-  if (!isTime(input.time) || input.time > now + FUTURE_SKEW) return `${where}：time 是 UTC 毫秒，不在未来`
+function snapshotFrom(input: unknown, where: Message, now: number): SnapshotFields | Message {
+  if (!isRecord(input))
+    return /*i18n*/ { id: 'ledger.parse.notObject', message: '{where}：不是对象', values: { where } }
+  if (!isTime(input.time) || input.time > now + FUTURE_SKEW)
+    return /*i18n*/ {
+      id: 'ledger.parse.badPastTime',
+      message: '{where}：time 是 UTC 毫秒，不在未来',
+      values: { where },
+    }
   const equity = normalize(input.equity)
   const wallet = optDecimal(input.wallet)
   const unrealized = optDecimal(input.unrealized)
   const currency = text(input.currency, 16)
   if (equity === null || wallet === undefined || unrealized === undefined || !currency)
-    return `${where}：equity 是十进制字符串，wallet、unrealized 是十进制字符串或 null，currency 非空`
+    return /*i18n*/ {
+      id: 'ledger.snapshot.badAmounts',
+      message: '{where}：equity 是十进制字符串，wallet、unrealized 是十进制字符串或 null，currency 非空',
+      values: { where },
+    }
   if (!SNAPSHOT_SOURCES.includes(input.source as SnapshotSource))
-    return `${where}：source 是 ${SNAPSHOT_SOURCES.join('、')}`
+    return /*i18n*/ {
+      id: 'ledger.snapshot.badSource',
+      message: '{where}：source 是 {list}',
+      values: { where, list: SNAPSHOT_SOURCES.join(', ') },
+    }
   if (!SNAPSHOT_REASONS.includes(input.reason as SnapshotReason))
-    return `${where}：reason 是 ${SNAPSHOT_REASONS.join('、')}`
+    return /*i18n*/ {
+      id: 'ledger.snapshot.badReason',
+      message: '{where}：reason 是 {list}',
+      values: { where, list: SNAPSHOT_REASONS.join(', ') },
+    }
   return {
     time: input.time,
     equity,
@@ -1276,15 +1713,30 @@ function snapshotFrom(input: unknown, where: string, now: number): SnapshotField
 
 type RunFields = Omit<ReconcileRun, 'id' | ProvBase>
 
-function runFrom(input: unknown, where: string, now: number): RunFields | string {
-  if (!isRecord(input)) return `${where}：不是对象`
+function runFrom(input: unknown, where: Message, now: number): RunFields | Message {
+  if (!isRecord(input))
+    return /*i18n*/ { id: 'ledger.parse.notObject', message: '{where}：不是对象', values: { where } }
   if (!isTime(input.from) || !isTime(input.to) || input.from > input.to)
-    return `${where}：from、to 是 UTC 毫秒，from 不晚于 to`
-  if (!isTime(input.at) || input.at > now + FUTURE_SKEW) return `${where}：at 是 UTC 毫秒，不在未来`
+    return /*i18n*/ {
+      id: 'ledger.reconcile.badRange',
+      message: '{where}：from、to 是 UTC 毫秒，from 不晚于 to',
+      values: { where },
+    }
+  if (!isTime(input.at) || input.at > now + FUTURE_SKEW)
+    return /*i18n*/ { id: 'ledger.reconcile.badAt', message: '{where}：at 是 UTC 毫秒，不在未来', values: { where } }
   const endpoint = text(input.endpoint, 128)
-  if (!endpoint) return `${where}：endpoint 要写调的接口名`
+  if (!endpoint)
+    return /*i18n*/ {
+      id: 'ledger.reconcile.noEndpoint',
+      message: '{where}：endpoint 要写调的接口名',
+      values: { where },
+    }
   if (!RECONCILE_LAYERS.includes(input.layer as ReconcileLayer))
-    return `${where}：layer 是 ${RECONCILE_LAYERS.join('、')}`
+    return /*i18n*/ {
+      id: 'ledger.reconcile.badLayer',
+      message: '{where}：layer 是 {list}',
+      values: { where, list: RECONCILE_LAYERS.join(', ') },
+    }
   const run: RunFields = {
     from: input.from,
     to: input.to,
@@ -1296,26 +1748,47 @@ function runFrom(input: unknown, where: string, now: number): RunFields | string
     endpoint,
   }
   const bad = runConsistency(run)
-  return bad ? `${where}：${bad}` : run
+  return bad ? within(where, bad) : run
 }
 
-export function runConsistency(run: RunFields): string | null {
-  if (!RECONCILE_STATUSES.includes(run.status)) return `status 是 ${RECONCILE_STATUSES.join('、')}`
+export function runConsistency(run: RunFields): Message | null {
+  if (!RECONCILE_STATUSES.includes(run.status))
+    return /*i18n*/ {
+      id: 'ledger.reconcile.badStatus',
+      message: 'status 是 {list}',
+      values: { list: RECONCILE_STATUSES.join(', ') },
+    }
   const counts = run.counts
   if (!isRecord(counts) || !isCount(counts.ours) || !isCount(counts.theirs) || !isCount(counts.matched))
-    return 'counts 要有 ours、theirs、matched 三个非负整数'
-  if (counts.matched > Math.min(counts.ours, counts.theirs)) return 'matched 不能比任何一边的条数多'
-  if (!Array.isArray(run.diffs) || run.diffs.length > MAX_DIFFS) return `diffs 要是不超过 ${MAX_DIFFS} 条的数组`
+    return /*i18n*/ { id: 'ledger.reconcile.badCounts', message: 'counts 要有 ours、theirs、matched 三个非负整数' }
+  if (counts.matched > Math.min(counts.ours, counts.theirs))
+    return /*i18n*/ { id: 'ledger.reconcile.matchedTooMany', message: 'matched 不能比任何一边的条数多' }
+  if (!Array.isArray(run.diffs) || run.diffs.length > MAX_DIFFS)
+    return /*i18n*/ {
+      id: 'ledger.reconcile.tooManyDiffs',
+      message: 'diffs 要是不超过 {MAX_DIFFS} 条的数组',
+      values: { MAX_DIFFS },
+    }
   for (const diff of run.diffs) {
     if (!isRecord(diff) || !RECONCILE_DIFF_KINDS.includes(diff.kind))
-      return `差异的 kind 是 ${RECONCILE_DIFF_KINDS.join('、')}`
+      return /*i18n*/ {
+        id: 'ledger.reconcile.badDiffKind',
+        message: '差异的 kind 是 {list}',
+        values: { list: RECONCILE_DIFF_KINDS.join(', ') },
+      }
     for (const key of ['ourId', 'theirId', 'field', 'ours', 'theirs'] as const)
       if (diff[key] !== null && (typeof diff[key] !== 'string' || (diff[key] as string).length > MAX_NOTE))
-        return `差异的 ${key} 要是字符串或 null`
+        return /*i18n*/ {
+          id: 'ledger.reconcile.badDiffField',
+          message: '差异的 {key} 要是字符串或 null',
+          values: { key },
+        }
   }
   // 窗口超出保留期时记 incomplete，不记 ok：ok 必须真的对上，diff 必须有差异可查
-  if (run.status === 'ok' && run.diffs.length > 0) return 'status 是 ok 就不该有差异'
-  if (run.status === 'diff' && run.diffs.length === 0) return 'status 是 diff 要列出差异'
+  if (run.status === 'ok' && run.diffs.length > 0)
+    return /*i18n*/ { id: 'ledger.reconcile.okHasDiffs', message: 'status 是 ok 就不该有差异' }
+  if (run.status === 'diff' && run.diffs.length === 0)
+    return /*i18n*/ { id: 'ledger.reconcile.diffNeedsDiffs', message: 'status 是 diff 要列出差异' }
   return null
 }
 
@@ -1327,42 +1800,76 @@ function addProvenance(
   ctx: ActionContext,
   actionType: string,
 ): { changes: Changes; result: LedgerResult } {
-  if (ctx.origin === 'agent') return fail(`${PROV_LABEL[kind]}由网关、服务里的作业和界面记，Agent 不写`)
+  if (ctx.origin === 'agent')
+    return fail(
+      /*i18n*/ {
+        id: 'ledger.prov.agentCannotWrite',
+        message: '{label}由网关、服务里的作业和界面记，Agent 不写',
+        values: { label: PROV_LABEL[kind] },
+      },
+    )
   const account = data.accounts.get(accountId)
-  if (!account) return fail('没有这个账户')
+  if (!account) return fail(/*i18n*/ { id: 'ledger.fail.noAccount', message: '没有这个账户' })
   const denied = writeDenied(account, ctx.origin)
   if (denied) return fail(denied)
-  if (!Array.isArray(list) || list.length === 0) return fail('没有记录')
+  if (!Array.isArray(list) || list.length === 0)
+    return fail(/*i18n*/ { id: 'ledger.fail.noRecords', message: '没有记录' })
   if (list.length > MAX_ROWS || data[kind].size + list.length > MAX_ROWS)
-    return fail(`最多 ${MAX_ROWS} 条${PROV_LABEL[kind]}`)
+    return fail(
+      /*i18n*/ {
+        id: 'ledger.prov.tooMany',
+        message: '最多 {MAX_ROWS} 条{label}',
+        values: { MAX_ROWS, label: PROV_LABEL[kind] },
+      },
+    )
   const batch = `b-${ctx.newId()}`
   const base = { accountId, batchId: batch, origin: ctx.origin, rev: 0, deletedAt: null }
   const records: ProvRecord[] = []
   const versions = new Map<string, StrategyVersion>()
   for (let index = 0; index < list.length; index += 1) {
-    const where = `第 ${index + 1} 条`
+    const where = /*i18n*/ { id: 'ledger.where.recordNo', message: '第 {n} 条', values: { n: index + 1 } }
     if (kind === 'intents') {
       const parsed = intentFrom(list[index], where, data, ctx.now)
-      if (typeof parsed === 'string') return fail(parsed)
+      if (isMessage(parsed)) return fail(parsed)
       const id = parsed.id ?? `i${ctx.newId().replace(/[^A-Za-z0-9]/g, '')}`.slice(0, 32)
-      if (data.usedIntentIds.has(id)) return fail(`${where}：意图 id ${id} 没用过才可新增`)
-      if (records.some((record) => record.id === id)) return fail(`${where}：意图 id ${id} 在这一批里重复`)
+      if (data.usedIntentIds.has(id))
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.prov.intentIdUsed',
+            message: '{where}：意图 id {id} 没用过才可新增',
+            values: { where, id },
+          },
+        )
+      if (records.some((record) => record.id === id))
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.prov.intentIdDuplicate',
+            message: '{where}：意图 id {id} 在这一批里重复',
+            values: { where, id },
+          },
+        )
       records.push({ ...parsed, ...base, id })
     } else if (kind === 'strategyVersions') {
       const parsed = versionFrom(list[index], where, ctx.now, (id) => versions.get(id) ?? data.strategyVersions.get(id))
-      if (typeof parsed === 'string') return fail(parsed)
+      if (isMessage(parsed)) return fail(parsed)
       if (data.strategyVersions.has(parsed.id) || versions.has(parsed.id))
-        return fail(`${where}：策略版本 ${parsed.id} 已经登记过（同一份代码加配置只有一个版本）`)
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.prov.versionRegistered',
+            message: '{where}：策略版本 {id} 已经登记过（同一份代码加配置只有一个版本）',
+            values: { where, id: parsed.id },
+          },
+        )
       const record = { ...parsed, ...base }
       versions.set(record.id, record)
       records.push(record)
     } else if (kind === 'accountSnapshots') {
       const parsed = snapshotFrom(list[index], where, ctx.now)
-      if (typeof parsed === 'string') return fail(parsed)
+      if (isMessage(parsed)) return fail(parsed)
       records.push({ ...parsed, ...base, id: `s-${ctx.newId()}` })
     } else {
       const parsed = runFrom(list[index], where, ctx.now)
-      if (typeof parsed === 'string') return fail(parsed)
+      if (isMessage(parsed)) return fail(parsed)
       records.push({ ...parsed, ...base, id: `r-${ctx.newId()}` })
     }
   }
@@ -1375,7 +1882,15 @@ function addProvenance(
     ids: records.map((record) => record.id),
     ...(records.length === 1 ? { id: records[0].id } : {}),
     added: records.length,
-    message: `${batchRecord.state === 'pending' ? '待确认：' : ''}新增 ${records.length} 条${PROV_LABEL[kind]}`,
+    message: /*i18n*/ {
+      id: 'ledger.prov.added',
+      message: '{pending}新增 {length} 条{label}',
+      values: {
+        pending: pendingPrefix(batchRecord.state === 'pending'),
+        length: records.length,
+        label: PROV_LABEL[kind],
+      },
+    },
   })
 }
 
@@ -1385,15 +1900,31 @@ function updateProvenance(
   updates: unknown,
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
-  if (ctx.origin === 'agent') return fail(`${PROV_LABEL[kind]}由网关、服务里的作业和界面记，Agent 不改`)
-  if (!Array.isArray(updates) || updates.length === 0 || updates.length > MAX_ROWS) return fail('没有指定要改的记录')
+  if (ctx.origin === 'agent')
+    return fail(
+      /*i18n*/ {
+        id: 'ledger.prov.agentCannotUpdate',
+        message: '{label}由网关、服务里的作业和界面记，Agent 不改',
+        values: { label: PROV_LABEL[kind] },
+      },
+    )
+  if (!Array.isArray(updates) || updates.length === 0 || updates.length > MAX_ROWS)
+    return fail(/*i18n*/ { id: 'ledger.prov.noneToUpdate', message: '没有指定要改的记录' })
   const touched = new Map<string, ProvRecord>()
   for (const entry of updates as unknown[]) {
-    if (!isRecord(entry) || typeof entry.id !== 'string' || !isRecord(entry.patch)) return fail('更新要有 id 与 patch')
+    if (!isRecord(entry) || typeof entry.id !== 'string' || !isRecord(entry.patch))
+      return fail(/*i18n*/ { id: 'ledger.update.needsIdAndPatch', message: '更新要有 id 与 patch' })
     const record = touched.get(entry.id) ?? (data[kind] as Map<string, ProvRecord>).get(entry.id)
-    if (!record) return fail(`没有这条${PROV_LABEL[kind]}：${entry.id}`)
+    if (!record)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.prov.notFound',
+          message: '没有这条{label}：{id}',
+          values: { label: PROV_LABEL[kind], id: entry.id },
+        },
+      )
     const account = data.accounts.get(record.accountId)
-    if (!account) return fail('记录所属的账户不存在')
+    if (!account) return fail(/*i18n*/ { id: 'ledger.delete.accountMissing', message: '记录所属的账户不存在' })
     const denied = writeDenied(account, ctx.origin)
     if (denied) return fail(denied)
     const patch = entry.patch
@@ -1404,12 +1935,25 @@ function updateProvenance(
       reconcileRuns: ['status', 'counts', 'diffs'],
     }
     const stray = Object.keys(patch).find((key) => !allowed[kind].includes(key))
-    if (stray) return fail(`${PROV_LABEL[kind]}的 ${stray} 不能改（可改：${allowed[kind].join('、')}）`)
+    if (stray)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.prov.fieldReadOnly',
+          message: '{label}的 {stray} 不能改（可改：{list}）',
+          values: { label: PROV_LABEL[kind], stray, list: allowed[kind].join(', ') },
+        },
+      )
     const next = patchProvenance(data, kind, record, patch, ctx.now)
-    if (typeof next === 'string') return fail(next)
+    if (isMessage(next)) return fail(next)
     touched.set(next.id, next)
   }
-  return done({ [kind]: [...touched.values()] } as Changes, { message: `更新 ${touched.size} 条${PROV_LABEL[kind]}` })
+  return done({ [kind]: [...touched.values()] } as Changes, {
+    message: /*i18n*/ {
+      id: 'ledger.prov.updated',
+      message: '更新 {size} 条{label}',
+      values: { size: touched.size, label: PROV_LABEL[kind] },
+    },
+  })
 }
 
 /** 把补丁合进记录，再整条过一遍和新增同样的校验。 */
@@ -1419,7 +1963,7 @@ function patchProvenance(
   record: ProvRecord,
   patch: Record<string, unknown>,
   now: number,
-): ProvRecord | string {
+): ProvRecord | Message {
   const merged = { ...record, ...patch }
   const keep = {
     id: record.id,
@@ -1431,19 +1975,28 @@ function patchProvenance(
   }
   if (kind === 'intents') {
     const intent = record as Intent
-    const parsed = intentFrom({ ...intent, ...patch, id: null }, '意图', data, Math.max(now, intent.time))
-    if (typeof parsed === 'string') return parsed
+    const parsed = intentFrom(
+      { ...intent, ...patch, id: null },
+      /*i18n*/ { id: 'ledger.prov.intents', message: '意图' },
+      data,
+      Math.max(now, intent.time),
+    )
+    if (isMessage(parsed)) return parsed
     return { ...parsed, ...keep }
   }
   if (kind === 'strategyVersions') {
     const engine = patch.engine === undefined ? (record as StrategyVersion).engine : text(patch.engine, 32)
-    if (!engine) return 'engine 要非空'
+    if (!engine) return /*i18n*/ { id: 'ledger.strategy.noEngine', message: 'engine 要非空' }
     return { ...(merged as StrategyVersion), ...keep, engine }
   }
   if (kind === 'accountSnapshots') {
     const s = record as AccountSnapshot
-    const parsed = snapshotFrom({ ...s, ...patch }, '快照', Math.max(now, s.time))
-    if (typeof parsed === 'string') return parsed
+    const parsed = snapshotFrom(
+      { ...s, ...patch },
+      /*i18n*/ { id: 'ledger.prov.snapshot', message: '快照' },
+      Math.max(now, s.time),
+    )
+    if (isMessage(parsed)) return parsed
     return { ...s, ...parsed, ...keep }
   }
   const run = { ...(record as ReconcileRun), ...patch } as ReconcileRun
@@ -1457,20 +2010,40 @@ function deleteProvenance(
   ids: unknown,
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
-  if (ctx.origin === 'agent') return fail(`${PROV_LABEL[kind]}由网关、服务里的作业和界面记，Agent 不删`)
+  if (ctx.origin === 'agent')
+    return fail(
+      /*i18n*/ {
+        id: 'ledger.prov.agentCannotDelete',
+        message: '{label}由网关、服务里的作业和界面记，Agent 不删',
+        values: { label: PROV_LABEL[kind] },
+      },
+    )
   if (!Array.isArray(ids) || ids.length === 0 || ids.some((id) => typeof id !== 'string'))
-    return fail('没有指定要删的记录')
+    return fail(/*i18n*/ { id: 'ledger.delete.noneSpecified', message: '没有指定要删的记录' })
   const removed: ProvRecord[] = []
   for (const id of ids as string[]) {
     const record = (data[kind] as Map<string, ProvRecord>).get(id)
-    if (!record) return fail(`没有这条${PROV_LABEL[kind]}：${id}`)
+    if (!record)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.prov.notFound',
+          message: '没有这条{label}：{id}',
+          values: { label: PROV_LABEL[kind], id },
+        },
+      )
     const account = data.accounts.get(record.accountId)
-    if (!account) return fail('记录所属的账户不存在')
+    if (!account) return fail(/*i18n*/ { id: 'ledger.delete.accountMissing', message: '记录所属的账户不存在' })
     const denied = writeDenied(account, ctx.origin)
     if (denied) return fail(denied)
     removed.push(dead(record, ctx.now))
   }
-  return done({ [kind]: removed } as Changes, { message: `删除 ${removed.length} 条${PROV_LABEL[kind]}` })
+  return done({ [kind]: removed } as Changes, {
+    message: /*i18n*/ {
+      id: 'ledger.prov.deleted',
+      message: '删除 {length} 条{label}',
+      values: { length: removed.length, label: PROV_LABEL[kind] },
+    },
+  })
 }
 
 function reviewAction(
@@ -1478,35 +2051,56 @@ function reviewAction(
   action: Extract<LedgerAction, { type: 'review.set' | 'review.delete' }>,
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
-  if (ctx.origin !== 'ui') return fail('交易复盘只能在界面上写、删')
+  if (ctx.origin !== 'ui') return fail(/*i18n*/ { id: 'ledger.review.uiOnly', message: '交易复盘只能在界面上写、删' })
   if (action.type === 'review.delete') {
     const review = data.tripReviews.get(action.id)
-    if (!review) return fail('没有这份复盘')
-    return done({ tripReviews: [dead(review, ctx.now)] }, { message: '已删复盘' })
+    if (!review) return fail(/*i18n*/ { id: 'ledger.review.notFound', message: '没有这份复盘' })
+    return done(
+      { tripReviews: [dead(review, ctx.now)] },
+      { message: /*i18n*/ { id: 'ledger.review.deleted', message: '已删复盘' } },
+    )
   }
   const id = text(action.id, MAX_TRIP_ID)
   const account = data.accounts.get(String(action.account))
-  if (!id || !account) return fail('复盘要写明是哪一笔交易（id）和它的账户')
-  if (!id.startsWith(`${account.id}|`)) return fail('这笔交易不属于这个账户')
-  if (!isRecord(action.patch)) return fail('patch 要是对象')
+  if (!id || !account)
+    return fail(/*i18n*/ { id: 'ledger.review.needsTrip', message: '复盘要写明是哪一笔交易（id）和它的账户' })
+  if (!id.startsWith(`${account.id}|`))
+    return fail(/*i18n*/ { id: 'ledger.review.wrongAccount', message: '这笔交易不属于这个账户' })
+  if (!isRecord(action.patch)) return fail(/*i18n*/ { id: 'ledger.review.patchNotObject', message: 'patch 要是对象' })
   const existing = data.tripReviews.get(id)
-  if (existing && existing.accountId !== account.id) return fail('这笔交易不属于这个账户')
+  if (existing && existing.accountId !== account.id)
+    return fail(/*i18n*/ { id: 'ledger.review.wrongAccount', message: '这笔交易不属于这个账户' })
   const { note, playbookId, tagIds } = action.patch
   if (note !== undefined && (typeof note !== 'string' || note.length > MAX_REVIEW_NOTE))
-    return fail(`复盘笔记不超过 ${MAX_REVIEW_NOTE} 字`)
+    return fail(
+      /*i18n*/ {
+        id: 'ledger.review.noteTooLong',
+        message: '复盘笔记不超过 {MAX_REVIEW_NOTE} 字',
+        values: { MAX_REVIEW_NOTE },
+      },
+    )
   if (
     playbookId !== undefined &&
     playbookId !== null &&
     (typeof playbookId !== 'string' || !data.playbooks.has(playbookId))
   )
-    return fail('没有这个剧本；先 playbook.create')
+    return fail(/*i18n*/ { id: 'ledger.review.noPlaybook', message: '没有这个剧本；先 playbook.create' })
   if (tagIds !== undefined) {
-    if (!Array.isArray(tagIds) || tagIds.length > MAX_REVIEW_TAGS) return fail(`错误类型最多挂 ${MAX_REVIEW_TAGS} 个`)
-    if (new Set(tagIds).size !== tagIds.length) return fail('错误类型有重复')
+    if (!Array.isArray(tagIds) || tagIds.length > MAX_REVIEW_TAGS)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.review.tooManyTags',
+          message: '错误类型最多挂 {MAX_REVIEW_TAGS} 个',
+          values: { MAX_REVIEW_TAGS },
+        },
+      )
+    if (new Set(tagIds).size !== tagIds.length)
+      return fail(/*i18n*/ { id: 'ledger.review.duplicateTags', message: '错误类型有重复' })
     if (tagIds.some((tagId) => typeof tagId !== 'string' || !data.tags.has(tagId)))
-      return fail('没有这个标签；先 tag.create')
+      return fail(/*i18n*/ { id: 'ledger.review.noTag', message: '没有这个标签；先 tag.create' })
   }
-  if (!existing && data.tripReviews.size >= MAX_ROWS) return fail(`最多 ${MAX_ROWS} 份复盘`)
+  if (!existing && data.tripReviews.size >= MAX_ROWS)
+    return fail(/*i18n*/ { id: 'ledger.review.tooMany', message: '最多 {MAX_ROWS} 份复盘', values: { MAX_ROWS } })
   const review: TripReview = {
     id,
     accountId: account.id,
@@ -1518,7 +2112,15 @@ function reviewAction(
     rev: existing?.rev ?? 0,
     deletedAt: null,
   }
-  return done({ tripReviews: [review] }, { id, message: existing ? '已改复盘' : '已写复盘' })
+  return done(
+    { tripReviews: [review] },
+    {
+      id,
+      message: existing
+        ? /*i18n*/ { id: 'ledger.review.updated', message: '已改复盘' }
+        : /*i18n*/ { id: 'ledger.review.written', message: '已写复盘' },
+    },
+  )
 }
 
 export function applyLedgerAction(
@@ -1526,32 +2128,52 @@ export function applyLedgerAction(
   action: LedgerAction,
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
-  if (!isRecord(action) || typeof action.type !== 'string') return fail('动作不合法')
+  if (!isRecord(action) || typeof action.type !== 'string')
+    return fail(/*i18n*/ { id: 'ledger.fail.badAction', message: '动作不合法' })
   switch (action.type) {
     case 'account.create': {
       const name = text(action.name, MAX_NAME)
       const currency = text(action.currency, 16)
-      if (!name || !currency) return fail('账户要有名字（1 到 64 个字）和币种')
+      if (!name || !currency)
+        return fail(
+          /*i18n*/ { id: 'ledger.account.needsNameAndCurrency', message: '账户要有名字（1 到 64 个字）和币种' },
+        )
       const source = action.source ?? 'manual'
-      if (!ACCOUNT_SOURCES.includes(source)) return fail(`来源是 ${ACCOUNT_SOURCES.join('、')}`)
+      if (!ACCOUNT_SOURCES.includes(source))
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.account.badSource',
+            message: '来源是 {list}',
+            values: { list: ACCOUNT_SOURCES.join(', ') },
+          },
+        )
       if (!isAdapter(ctx.origin) && source !== 'manual' && source !== 'import')
-        return fail('模拟、回放、实盘的账户只由适配器创建')
+        return fail(/*i18n*/ { id: 'ledger.account.adapterCreates', message: '模拟、回放、实盘的账户只由适配器创建' })
       if (isAdapter(ctx.origin) && (source === 'manual' || source === 'import'))
-        return fail('适配器不创建手工、导入账户')
-      if (data.accounts.size >= MAX_ACCOUNTS) return fail(`最多 ${MAX_ACCOUNTS} 个账户`)
+        return fail(/*i18n*/ { id: 'ledger.account.adapterNoManual', message: '适配器不创建手工、导入账户' })
+      if (data.accounts.size >= MAX_ACCOUNTS)
+        return fail(
+          /*i18n*/ { id: 'ledger.account.tooMany', message: '最多 {MAX_ACCOUNTS} 个账户', values: { MAX_ACCOUNTS } },
+        )
       const positionMode = action.positionMode ?? 'netting'
       const costMethod = action.costMethod ?? 'fifo'
-      if (positionMode !== 'netting' && positionMode !== 'hedge') return fail('positionMode 是 netting 或 hedge')
-      if (costMethod !== 'fifo' && costMethod !== 'average') return fail('costMethod 是 fifo 或 average')
+      if (positionMode !== 'netting' && positionMode !== 'hedge')
+        return fail(/*i18n*/ { id: 'ledger.account.badPositionMode', message: 'positionMode 是 netting 或 hedge' })
+      if (costMethod !== 'fifo' && costMethod !== 'average')
+        return fail(/*i18n*/ { id: 'ledger.account.badCostMethod', message: 'costMethod 是 fifo 或 average' })
       const external = action.external ?? null
       if (external !== null && (!isRecord(external) || !text(external.provider, 32) || !text(external.ref, MAX_ID)))
-        return fail('external 要有 provider 与 ref')
-      if (external !== null && source === 'manual') return fail('手工账户不带 external')
+        return fail(/*i18n*/ { id: 'ledger.account.badExternal', message: 'external 要有 provider 与 ref' })
+      if (external !== null && source === 'manual')
+        return fail(/*i18n*/ { id: 'ledger.account.manualNoExternal', message: '手工账户不带 external' })
       let replay: ReplayMeta | null = null
       if (action.replay !== undefined) {
-        if (!isAdapter(ctx.origin) || source !== 'replay') return fail('回放交易的设置只由适配器记在回放账户上')
+        if (!isAdapter(ctx.origin) || source !== 'replay')
+          return fail(
+            /*i18n*/ { id: 'ledger.account.replayByAdapter', message: '回放交易的设置只由适配器记在回放账户上' },
+          )
         const parsed = replayMetaFrom(action.replay)
-        if (typeof parsed === 'string') return fail(parsed)
+        if (isMessage(parsed)) return fail(parsed)
         replay = parsed
       }
       const id = `a-${ctx.newId()}`
@@ -1569,50 +2191,63 @@ export function applyLedgerAction(
         rev: 0,
         deletedAt: null,
       }
-      return done({ accounts: [account] }, { id, message: `已建账户「${name}」` })
+      return done(
+        { accounts: [account] },
+        { id, message: /*i18n*/ { id: 'ledger.account.created', message: '已建账户「{name}」', values: { name } } },
+      )
     }
     case 'account.update': {
       const account = data.accounts.get(action.account)
-      if (!account) return fail('没有这个账户')
+      if (!account) return fail(/*i18n*/ { id: 'ledger.fail.noAccount', message: '没有这个账户' })
       if (
         ctx.origin === 'agent' &&
         (action.patch.costMethod || action.patch.positionMode || action.patch.archived !== undefined)
       )
-        return fail('Agent 不能改记账方法、持仓模式或归档；请在界面上改')
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.account.agentCannotChange',
+            message: 'Agent 不能改记账方法、仓位模式或归档；请在界面上改',
+          },
+        )
       const next: Account = { ...account }
       const patch = action.patch
       if (patch.name !== undefined) {
         const name = text(patch.name, MAX_NAME)
-        if (!name) return fail('名字 1 到 64 个字')
+        if (!name) return fail(/*i18n*/ { id: 'ledger.account.badName', message: '名字 1 到 64 个字' })
         next.name = name
       }
       if (patch.costMethod !== undefined) {
-        if (patch.costMethod !== 'fifo' && patch.costMethod !== 'average') return fail('costMethod 是 fifo 或 average')
+        if (patch.costMethod !== 'fifo' && patch.costMethod !== 'average')
+          return fail(/*i18n*/ { id: 'ledger.account.badCostMethod', message: 'costMethod 是 fifo 或 average' })
         next.costMethod = patch.costMethod
       }
       if (patch.positionMode !== undefined) {
         if (patch.positionMode !== 'netting' && patch.positionMode !== 'hedge')
-          return fail('positionMode 是 netting 或 hedge')
+          return fail(/*i18n*/ { id: 'ledger.account.badPositionMode', message: 'positionMode 是 netting 或 hedge' })
         if (
           patch.positionMode !== account.positionMode &&
           [...data.trades.values()].some((t) => t.accountId === account.id)
         )
-          return fail('已经有成交的账户不能改持仓模式')
+          return fail(/*i18n*/ { id: 'ledger.account.hasTrades', message: '已经有成交的账户不能改仓位模式' })
         next.positionMode = patch.positionMode
       }
       if (patch.archived !== undefined) next.archivedAt = patch.archived ? ctx.now : null
       if (patch.external !== undefined || patch.replay !== undefined) {
-        if (!isAdapter(ctx.origin) || account.source !== 'replay') return fail('回放账户的绑定与进度只由适配器改')
+        if (!isAdapter(ctx.origin) || account.source !== 'replay')
+          return fail(
+            /*i18n*/ { id: 'ledger.account.replayBindByAdapter', message: '回放账户的绑定与进度只由适配器改' },
+          )
         if (patch.external !== undefined) {
           const { external } = patch
           if (!isRecord(external) || !text(external.provider, 32) || !text(external.ref, MAX_ID))
-            return fail('external 要有 provider 与 ref')
+            return fail(/*i18n*/ { id: 'ledger.account.badExternal', message: 'external 要有 provider 与 ref' })
           next.external = { provider: external.provider as string, ref: external.ref as string }
         }
         if (patch.replay !== undefined) {
-          if (!account.replay) return fail('这个账户没有回放交易的设置')
+          if (!account.replay)
+            return fail(/*i18n*/ { id: 'ledger.account.noReplaySettings', message: '这个账户没有回放交易的设置' })
           const merged = replayMetaFrom({ ...account.replay, ...patch.replay })
-          if (typeof merged === 'string') return fail(merged)
+          if (isMessage(merged)) return fail(merged)
           next.replay = merged
         }
       }
@@ -1621,19 +2256,32 @@ export function applyLedgerAction(
           !isAdapter(ctx.origin) ||
           (account.source !== 'replay' && account.source !== 'sim' && account.source !== 'live')
         )
-          return fail('保证金模式与杠杆只由适配器记在模拟、回放、实盘账户上')
+          return fail(
+            /*i18n*/ {
+              id: 'ledger.account.marginByAdapter',
+              message: '保证金模式与杠杆只由适配器记在模拟、回放、实盘账户上',
+            },
+          )
         const setting = marginSettingFrom(patch.margin)
-        if (typeof setting === 'string') return fail(setting)
+        if (isMessage(setting)) return fail(setting)
         const rest = (account.margin ?? []).filter((item) => item.instrument !== setting.instrument)
-        if (rest.length >= MAX_MARGIN_SETTINGS) return fail(`一个账户最多记 ${MAX_MARGIN_SETTINGS} 个品种的保证金设置`)
+        if (rest.length >= MAX_MARGIN_SETTINGS)
+          return fail(
+            /*i18n*/ {
+              id: 'ledger.account.tooManyMargins',
+              message: '一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置',
+              values: { MAX_MARGIN_SETTINGS },
+            },
+          )
         next.margin = [...rest, setting]
       }
       return done({ accounts: [next] })
     }
     case 'account.delete': {
-      if (ctx.origin !== 'ui') return fail('删账户只能在界面上做')
+      if (ctx.origin !== 'ui')
+        return fail(/*i18n*/ { id: 'ledger.account.deleteUiOnly', message: '删账户只能在界面上做' })
       const account = data.accounts.get(action.account)
-      if (!account) return fail('没有这个账户')
+      if (!account) return fail(/*i18n*/ { id: 'ledger.fail.noAccount', message: '没有这个账户' })
       const trades = [...data.trades.values()].filter((t) => t.accountId === account.id)
       const orders = [...data.orders.values()].filter((o) => o.accountId === account.id)
       const cashflows = [...data.cashflows.values()].filter((c) => c.accountId === account.id)
@@ -1656,7 +2304,12 @@ export function applyLedgerAction(
           0 &&
         !action.withRecords
       )
-        return fail('账户里还有记录；确认连记录一起删，要带 withRecords: true')
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.account.hasRecords',
+            message: '账户里还有记录；确认连记录一起删，要带 withRecords: true',
+          },
+        )
       return done(
         {
           accounts: [dead(account, ctx.now)],
@@ -1670,15 +2323,30 @@ export function applyLedgerAction(
           accountSnapshots: accountSnapshots.map((r) => dead(r, ctx.now)),
           reconcileRuns: reconcileRuns.map((r) => dead(r, ctx.now)),
         },
-        { message: `已删账户「${account.name}」` },
+        {
+          message: /*i18n*/ {
+            id: 'ledger.account.deleted',
+            message: '已删账户「{name}」',
+            values: { name: account.name },
+          },
+        },
       )
     }
     case 'instrument.upsert': {
       if (ctx.origin === 'agent' && data.instruments.has(isRecord(action.spec) ? String(action.spec.ref) : ''))
-        return fail('Agent 不能改已有品种的规格（会改变历史盈亏）；请在界面上改')
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.instrument.agentCannotChange',
+            message: 'Agent 不能改已有品种的规格（会改变历史盈亏）；请在界面上改',
+          },
+        )
       const ref = isRecord(action.spec) ? text(action.spec.ref, MAX_ID) : null
-      const spec = specFrom(action.spec, ref ? data.instruments.get(ref) : undefined, '品种规格')
-      if (typeof spec === 'string') return fail(spec)
+      const spec = specFrom(
+        action.spec,
+        ref ? data.instruments.get(ref) : undefined,
+        /*i18n*/ { id: 'ledger.where.spec', message: '品种规格' },
+      )
+      if (isMessage(spec)) return fail(spec)
       return done({ instruments: [spec] }, { id: spec.ref })
     }
     case 'trade.add':
@@ -1686,25 +2354,29 @@ export function applyLedgerAction(
     case 'import.commit':
       return addTrades(data, { ...action, trades: action.rows }, ctx)
     case 'trade.update': {
-      if (ctx.origin === 'agent') return fail('Agent 只能补录，不能改已有成交；请在界面上改')
+      if (ctx.origin === 'agent')
+        return fail(
+          /*i18n*/ { id: 'ledger.trade.agentCannotChange', message: 'Agent 只能补录，不能改已有成交；请在界面上改' },
+        )
       const trade = data.trades.get(action.id)
-      if (!trade) return fail('没有这笔成交')
+      if (!trade) return fail(/*i18n*/ { id: 'ledger.trade.notFound', message: '没有这笔成交' })
       const account = data.accounts.get(trade.accountId)
-      if (!account) return fail('成交所属的账户不存在')
+      if (!account) return fail(/*i18n*/ { id: 'ledger.trade.accountMissing', message: '成交所属的账户不存在' })
       const denied = writeDenied(account, ctx.origin)
       if (denied) return fail(denied)
       const parsed = parseTrade(
         { ...trade, ...action.patch, instrument: trade.instrument },
-        '这笔成交',
+        /*i18n*/ { id: 'ledger.where.thisTrade', message: '这笔成交' },
         account,
         data,
         ctx.now,
         new Map(),
       )
-      if (typeof parsed === 'string') return fail(parsed)
+      if (isMessage(parsed)) return fail(parsed)
       const key = dedupeKeyOf(parsed, 0)
       const clash = data.dedupe.get(dedupeIndexKey(account.id, key))
-      if (clash && clash !== trade.id) return fail('改完会和另一笔成交重复')
+      if (clash && clash !== trade.id)
+        return fail(/*i18n*/ { id: 'ledger.trade.wouldDuplicate', message: '改完会和另一笔成交重复' })
       const { id, accountId, seq, batchId, origin } = trade
       return done({
         trades: [{ ...parsed, id, accountId, seq, batchId, origin, dedupeKey: key, rev: trade.rev, deletedAt: null }],
@@ -1712,17 +2384,18 @@ export function applyLedgerAction(
     }
     case 'trade.annotate': {
       const trade = data.trades.get(action.id)
-      if (!trade) return fail('没有这笔成交')
+      if (!trade) return fail(/*i18n*/ { id: 'ledger.trade.notFound', message: '没有这笔成交' })
       const note = action.note === undefined ? trade.note : optText(action.note, MAX_NOTE)
       const playbookId = action.playbookId === undefined ? trade.playbookId : optText(action.playbookId, MAX_ID)
-      if (note === undefined || playbookId === undefined) return fail('备注不超过 500 字，剧本 id 不超过 64 字')
+      if (note === undefined || playbookId === undefined)
+        return fail(/*i18n*/ { id: 'ledger.trade.badNote', message: '备注不超过 500 字，剧本 id 不超过 64 字' })
       if (
         action.playbookId !== undefined &&
         playbookId !== null &&
         !ctx.externalPlaybooks &&
         !data.playbooks.has(playbookId)
       )
-        return fail('没有这个剧本；先 playbook.create')
+        return fail(/*i18n*/ { id: 'ledger.review.noPlaybook', message: '没有这个剧本；先 playbook.create' })
       return done({ trades: [{ ...trade, note: note ?? '', playbookId }] })
     }
     case 'playbook.create':
@@ -1777,6 +2450,12 @@ export function applyLedgerAction(
     case 'batch.reject':
       return batchAction(data, action.type, action.batch, ctx)
     default:
-      return fail(`没有这个动作：${String((action as { type: unknown }).type)}`)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.fail.unknownAction',
+          message: '没有这个动作：{type}',
+          values: { type: String((action as { type: unknown }).type) },
+        },
+      )
   }
 }
