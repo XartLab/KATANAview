@@ -340,15 +340,15 @@ describe('外部下单', () => {
   })
 })
 
-describe('仓位模式', () => {
-  it('双向仓位是支持的模式：账户连着、显示是双向仓位，trading 的原因仍只是「只读」，不报仓位模式的问题（假 OKX 没有任何写请求，配置原样）', async () => {
+describe('持仓模式', () => {
+  it('双向持仓是支持的模式：账户连着、显示是双向持仓，trading 的原因仍只是「只读」，不报持仓模式的问题（假 OKX 没有任何写请求，配置原样）', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.fake.account.setConfig({ posMode: 'long_short_mode' })
     const watch = rig.watch()
     rig.manager.start()
     await live(rig)
 
-    expect(watch.state().config).toMatchObject({ positionMode: 'long_short_mode', positionModeName: '双向仓位' })
+    expect(watch.state().config).toMatchObject({ positionMode: 'long_short_mode', positionModeName: '双向持仓' })
     const capabilities = rig.manager.capabilities()
     expect(capabilities.account).toEqual({ ok: true })
     expect(capabilities.trading).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
@@ -369,7 +369,7 @@ describe('仓位模式', () => {
     expect(trading.ok ? '' : (trading.reason?.text ?? '')).toContain('只读')
   })
 
-  it('读到认不得的仓位模式：账户照常连着，在 trading 能力里写原因，不替用户改', async () => {
+  it('读到认不得的持仓模式：账户照常连着，在 trading 能力里写原因，不替用户改', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.fake.account.setConfig({ posMode: 'hedge_mode' })
     const watch = rig.watch()

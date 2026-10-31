@@ -17,7 +17,7 @@ export function AccountSummary({ state, label }: { state: AccountState; label: s
     [t`仓位`, t`${state.positions.length} 个`],
     [t`在途委托`, t`${open.length} 张`],
     [t`近期成交`, t`${state.fills.length} 笔`],
-    [t`仓位模式`, state.config ? t`${state.config.positionModeName}（${state.config.positionMode}）` : '—'],
+    [t`持仓模式`, state.config ? t`${state.config.positionModeName}（${state.config.positionMode}）` : '—'],
   ]
   return (
     <div className="kc-okx-summary">

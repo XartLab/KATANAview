@@ -296,7 +296,7 @@ describe('台账：账户与成交', () => {
     expect(writer({ type: 'order.update', updates: [{ id: first, patch: { state: 'canceled' } }] }).ok).toBe(false)
   })
 
-  it('改仓位模式、删账户、改记账方法的规矩', async () => {
+  it('改持仓模式、删账户、改记账方法的规矩', async () => {
     const { ledger, id } = await setup()
     add(ledger, id, [trade(1, 'buy', '1', '100')])
     expect(ledger.action({ type: 'account.update', account: id, patch: { positionMode: 'hedge' } }, 'ui').ok).toBe(

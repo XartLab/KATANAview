@@ -1287,10 +1287,6 @@ msgstr "Positions"
 msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
 msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line {drawdownStop}"
 
-#: src/shell/AccountSummary.tsx
-msgid "仓位模式"
-msgstr "Position mode"
-
 #: src/panels/chart/symbol-info.ts
 msgid "代码"
 msgstr "Symbol"
@@ -3735,6 +3731,10 @@ msgstr "Available at"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "持仓时长"
 msgstr "Holding time"
+
+#: src/shell/AccountSummary.tsx
+msgid "持仓模式"
+msgstr "Position mode"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "挂单"

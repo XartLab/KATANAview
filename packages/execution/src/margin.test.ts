@@ -97,7 +97,7 @@ describe('预估强平价（线性合约，不含手续费与资金费）', () =
     ).toBe('50903.61')
   })
 
-  it('币安官方算例（单向仓位、全仓，两个仓位互为「其他合约」）', () => {
+  it('币安官方算例（单向持仓、全仓，两个仓位互为「其他合约」）', () => {
     // 出处：币安帮助中心「How to Calculate Liquidation Price of USDⓈ-M Futures Contracts」，2026-10-18 读取：
     // https://www.binance.com/en/support/faq/detail/b3c689c1f50a44cabb3a84e663b81d93
     // WB = 1,535,443.01。ETHUSDT 多 3,683.979 @1,456.84，率 10%、cum 135,365，其他合约 TMM1 = 71,200.81144、UPNL1 = −56,354.57
