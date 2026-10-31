@@ -126,6 +126,8 @@ export type DrawingTool = {
   id: string
   name: string
   kind?: DrawingKind
+  /** 不画图形、拿着它图表面板自己盖一层处理的工具（框选放大）：没有 kind 也算实装的，正式构建照列。 */
+  overlay?: true
   readonly hotkey?: string
   /** 快捷键表里的动作（有快捷键的工具才有），提示框按它现读键。 */
   action?: HotkeyId
@@ -368,7 +370,7 @@ export const MEASURE_GROUP: DrawingGroup = {
     { id: 'date-range', name: '日期范围', kind: 'date-range', icon: CalendarRange },
     { id: 'measure', name: '测量', kind: 'date-and-price-range', icon: Move },
     // 框选放大（#687，照 TradingView 绘图栏的 Zoom In）：不是绘图，拿着它时图表盖一层 ZoomBox。
-    { id: 'zoom-in', name: '框选放大', icon: ZoomIn },
+    { id: 'zoom-in', name: '框选放大', overlay: true, icon: ZoomIn },
   ],
 }
 
@@ -385,7 +387,7 @@ export function visibleTools(
 ): DrawingGroup[] {
   if (!isProd) return [...groups]
   return groups.flatMap((group) => {
-    const tools = group.tools.filter((tool) => tool.kind)
+    const tools = group.tools.filter((tool) => tool.kind || tool.overlay)
     return tools.length ? [{ ...group, tools }] : []
   })
 }

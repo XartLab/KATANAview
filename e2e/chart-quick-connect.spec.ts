@@ -37,11 +37,15 @@ test('chart-quick-connect: 没连任何数据源时，别的格子只写一句�
   await expect(page.locator('#pane .kc-state-tag')).toHaveCount(0)
 })
 
-test('chart-quick-connect: 账户表没有账户时入口是文字链接（没连数据源），连上以后才是按钮', async ({ page }) => {
-  await openPanel(page, { kind: 'accounts', symbol: null, connect: false, width: 640, height: 320 })
-  const state = page.locator('#pane .kc-panel-state')
-  await expect(state).toContainText('可以手动记一笔成交，或从 CSV 导入。')
-  await expect(state.getByRole('button', { name: /^补录成交/ })).toHaveClass(/lnk/)
-  await openPanel(page, { kind: 'accounts', symbol: null, connect: true, width: 640, height: 320 })
-  await expect(page.locator('#pane .kc-panel-state').getByRole('button', { name: /^补录成交/ })).toHaveClass(/pri/)
+test('chart-quick-connect: 账户表没有账户时主按钮是「连接交易账户」，补录成交一直是文字链接，连没连数据源都一样', async ({
+  page,
+}) => {
+  // #1452 起账户空态的主入口是连接交易账户（账户来自连接），手动补录降成小链接；它不再跟数据源连没连走。
+  for (const connect of [false, true]) {
+    await openPanel(page, { kind: 'accounts', symbol: null, connect, width: 640, height: 320 })
+    const state = page.locator('#pane .kc-panel-state')
+    await expect(state).toContainText('还没有连接交易账户')
+    await expect(state.locator('.k-btn.pri')).toHaveText('连接交易账户')
+    await expect(state.getByRole('button', { name: /^补录成交/ })).toHaveClass(/lnk/)
+  }
 })
