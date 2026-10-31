@@ -239,7 +239,7 @@ msgstr "Closes after {0} seconds"
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "{0} 能碰的工作区"
-msgstr "Workspaces {0} can touch"
+msgstr "Workspaces {0} can access"
 
 #. placeholder {0}: output.title
 #. placeholder {1}: slot + 1
@@ -398,7 +398,7 @@ msgstr "{code} {frame}: not connected"
 #. placeholder {0}: RESOURCE_INFO[resource].name
 #: src/shell/AgentRow.tsx
 msgid "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
-msgstr "{count, plural, one {Denied # time just now} other {Denied # times just now}}: no permission for “{0}”"
+msgstr "{count, plural, one {Denied # time just now} other {Denied # times just now}}: no permission for \"{0}\""
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "{count} 个组件，数来自平台函数 {names}"
@@ -708,7 +708,7 @@ msgstr "\"{name}\" ({scope})"
 
 #: src/shell/WorkspaceInUse.tsx
 msgid "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
-msgstr "“{name}” is open in another window. A workspace opens in one window only, so the two sides never overwrite each other. To view it, go back to that window or close it first."
+msgstr "\"{name}\" is open in another window. A workspace opens in one window only, so the two sides never overwrite each other. To view it, go back to that window or close it first."
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "「{name}」要用{fields}，这个数据源没给。"
@@ -2333,7 +2333,7 @@ msgstr "wide range"
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "做翻译用：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id"
-msgstr "For translators: turns on a “Message ID” entry in the interface language list. Choosing it shows each text as its message ID"
+msgstr "For translators: turns on a \"Message ID\" entry in the interface language list. Choosing it shows each text as its message ID"
 
 #: src/shell/MyStuffDialog.tsx
 msgid "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
@@ -2583,7 +2583,7 @@ msgstr "Ask before closing a panel with changed settings, indicators or drawings
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "关闭改过设置、加了指标或画了图的面板前先问一声；确认框里选了不再询问以后在这里重新打开"
-msgstr "Ask before closing a panel with changed settings, added indicators or drawings. Choosing “don’t ask again” in that prompt can be reversed here"
+msgstr "Ask before closing a panel with changed settings, added indicators or drawings. Choosing \"don't ask again\" in that prompt can be reversed here"
 
 #: src/shell/ConnectionsDialog.tsx
 msgid "关闭连接"
@@ -2971,7 +2971,7 @@ msgstr "Column sets"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "刚才"
-msgstr "just now"
+msgstr "Just now"
 
 #: src/ui/use-badge-names.ts
 msgid "创业板"
@@ -3525,7 +3525,7 @@ msgstr "Unpin"
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
 msgid "取消收藏：{0}"
-msgstr "Unstar: {0}"
+msgstr "Remove from favorites: {0}"
 
 #: src/panels/chart/MyScripts.tsx
 #: src/shell/MyStuff.tsx
@@ -3715,7 +3715,7 @@ msgstr "Same color"
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
-msgstr "How many notices at once (1–10). When a new one comes in, the oldest closes first. The alert panel’s trigger log is not affected"
+msgstr "How many notices at once (1–10). When a new one comes in, the oldest closes first. The alert panel's trigger log is not affected"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -4101,7 +4101,7 @@ msgstr "Volume On The Chart"
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "图上提醒线的颜色，默认跟主题的琥珀色"
-msgstr "Color of alert lines on the chart; defaults to the theme’s amber"
+msgstr "Color of alert lines on the chart; defaults to the theme's amber"
 
 #: src/panels/kit/indicator-templates.ts
 msgid "图上没有指标，没什么可存的"
@@ -4225,7 +4225,7 @@ msgstr "Chart (no instrument)"
 
 #: src/shell/SymbolSearch.tsx
 msgid "图表对比"
-msgstr "Chart compare"
+msgstr "Compare"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
@@ -4308,11 +4308,11 @@ msgstr "Open in browser"
 
 #: src/shell/AlertDialog.tsx
 msgid "在现价上面"
-msgstr "above last price"
+msgstr "Above last price"
 
 #: src/shell/AlertDialog.tsx
 msgid "在现价下面"
-msgstr "below last price"
+msgstr "Below last price"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -4864,7 +4864,7 @@ msgstr "Export scope"
 
 #: src/shell/SymbolSearch.tsx
 msgid "导航"
-msgstr "navigate"
+msgstr "Navigate"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -5059,7 +5059,7 @@ msgstr "Added to chart"
 
 #: src/shell/SymbolSearch.tsx
 msgid "已在列表里"
-msgstr "already in the list"
+msgstr "Already in the list"
 
 #: src/shell/WorkspaceMenu.tsx
 msgctxt "tooltip"
@@ -5132,7 +5132,7 @@ msgstr "Truncated, {0} characters in all; copy to get the full text."
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "已执行"
-msgstr "Done"
+msgstr "Executed"
 
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
@@ -5547,7 +5547,7 @@ msgstr "Opens its own pane, drawing:"
 #. placeholder {0}: LEVEL_NAMES[level]
 #: src/shell/AgentRow.tsx
 msgid "开为「{0}」"
-msgstr "Set to “{0}”"
+msgstr "Set to \"{0}\""
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "开仓/平仓盈亏"
@@ -5935,7 +5935,7 @@ msgstr "Only instruments that meet every filter are kept; enter percentages as p
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "所有面板和图表显示时间用的时区，默认跟电脑一致；图表可以在自己的设置里单独选"
-msgstr "Time zone for times in all panels and charts. Defaults to this computer’s zone. Charts can pick their own in their settings"
+msgstr "Time zone for times in all panels and charts. Defaults to this computer's zone. Charts can pick their own in their settings"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -5999,7 +5999,7 @@ msgstr "Open: {0}"
 #. placeholder {0}: nameOf(item)
 #: src/shell/WorkspaceInUse.tsx
 msgid "打开「{0}」"
-msgstr "Open “{0}”"
+msgstr "Open \"{0}\""
 
 #: src/ui/Cite.tsx
 msgid "打开原表"
@@ -6167,7 +6167,7 @@ msgstr "How resting-order walls and DOM strength change"
 
 #: src/shell/AgentRow.tsx
 msgid "指定"
-msgstr "Selected"
+msgstr "Custom"
 
 #: src/connections/agent-trust.ts
 msgid "指数"
@@ -6273,7 +6273,7 @@ msgstr "Try another keyword or loosen the filters on the left."
 
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。"
-msgstr "Try another keyword, loosen the filters on the left, or turn off “Favorites only” to see everything."
+msgstr "Try another keyword, loosen the filters on the left, or turn off \"Favorites only\" to see everything."
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "换手榜"
@@ -6476,7 +6476,7 @@ msgstr "Limits tightened"
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
 msgid "收藏：{0}"
-msgstr "Star: {0}"
+msgstr "Add to favorites: {0}"
 
 #: src/panels/chart/FavoritesToolbar.tsx
 msgid "收藏条菜单"
@@ -6999,7 +6999,7 @@ msgstr "Flag mark"
 #: src/shell/AccountSummary.tsx
 #: src/shell/SymbolSearch.tsx
 msgid "无"
-msgstr "none"
+msgstr "None"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgctxt "没有快捷键"
@@ -7012,7 +7012,7 @@ msgstr "No issues"
 
 #: src/shell/SymbolSearch.tsx
 msgid "无数据源"
-msgstr "no data source"
+msgstr "No data source"
 
 #: src/panels/alice-session/TurnTrace.tsx
 #: src/panels/kit/trace/TraceRow.tsx
@@ -7406,7 +7406,7 @@ msgstr "Leverage"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "条"
-msgstr "toasts"
+msgstr "Toasts"
 
 #: src/panels/screener/ScreenerBody.tsx
 #: src/shell/AlertDialog.tsx
@@ -7454,7 +7454,7 @@ msgstr "Find drawing tools, indicators, commands, intervals, settings and panels
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "查看并处理…"
-msgstr "Review and handle…"
+msgstr "Review…"
 
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
@@ -7966,7 +7966,7 @@ msgstr "Ticks per row"
 
 #: src/shell/SymbolSearch.tsx
 msgid "比值"
-msgstr "ratio"
+msgstr "Ratio"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -7989,7 +7989,7 @@ msgstr "Frosted glass turns solid. It is always solid when the system has reduce
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
 msgid "毛玻璃变成实色。系统开了「降低透明度」时不管这里怎么设都是实色；Console 本来就没有玻璃。"
-msgstr "Frosted glass turns solid. When the system has “reduce transparency” on, it is always solid no matter what is set here. Console never had glass."
+msgstr "Frosted glass turns solid. When the system has \"reduce transparency\" on, it is always solid no matter what is set here. Console never had glass."
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "水平"
@@ -9039,7 +9039,7 @@ msgstr "and {rest} more"
 
 #: src/shell/AlertDialog.tsx
 msgid "等于现价"
-msgstr "equal to last price"
+msgstr "Equal to last price"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
@@ -10391,7 +10391,7 @@ msgstr "System"
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "跟随系统、简体中文或 English；跟随系统时按浏览器的语言，认不出的用中文"
-msgstr "Follow system, Simplified Chinese or English. Follow system uses the browser’s language, and Chinese when it is not recognized"
+msgstr "Follow system, Simplified Chinese or English. Follow system uses the browser's language, and Chinese when it is not recognized"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
@@ -11166,7 +11166,7 @@ msgstr "Reset chart view"
 
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "重置存档"
-msgstr "Reset save"
+msgstr "Reset saved data"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
