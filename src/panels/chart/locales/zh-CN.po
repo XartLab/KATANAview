@@ -217,23 +217,23 @@ msgid "drawing.cypher-pattern.title"
 msgstr "Cypher 形态"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.delta-turnaround.short"
-msgstr "Delta 反转"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.delta-turnaround.title"
 msgstr "Delta 反转"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
-msgid "study.delta-strength.short"
-msgstr "Delta 强度"
+msgid "study.delta-turnaround.short"
+msgstr "Delta 反转"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.delta-strength.title"
+msgstr "Delta 强度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.short"
 msgstr "Delta 强度"
 
 #. js-lingui-explicit-id
@@ -491,13 +491,13 @@ msgid "study.sma.input.smoothing.option.sma-bb"
 msgstr "SMA + 布林带"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.sma.plot.smoothing"
+#: src/panels/chart/indicators.ts
+msgid "study.sma.title"
 msgstr "SMA 均线"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.sma.title"
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.plot.smoothing"
 msgstr "SMA 均线"
 
 #. js-lingui-explicit-id
@@ -1560,13 +1560,13 @@ msgid "动态 POC"
 msgstr "动态 POC"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.dynamic-levels.short"
+#: src/panels/chart/indicators.ts
+msgid "study.dynamic-levels.title"
 msgstr "动态价位"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.dynamic-levels.title"
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.short"
 msgstr "动态价位"
 
 #. js-lingui-explicit-id
@@ -1883,13 +1883,13 @@ msgid "study.delta-strength.input.minEnabled"
 msgstr "启用最小值"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.absorption.short"
+#: src/panels/chart/indicators.ts
+msgid "study.absorption.title"
 msgstr "吸收"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.absorption.title"
+#: src/panels/chart/study-input-labels.ts
+msgid "study.absorption.short"
 msgstr "吸收"
 
 #. js-lingui-explicit-id
@@ -2188,13 +2188,13 @@ msgid "study.ma-multiple.title"
 msgstr "多重均线"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.big-trades.short"
+#: src/panels/chart/indicators.ts
+msgid "study.big-trades.title"
 msgstr "大单"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.big-trades.title"
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.short"
 msgstr "大单"
 
 #. js-lingui-explicit-id
@@ -2292,6 +2292,11 @@ msgstr "定义不合规，加到图上后图例写原因"
 msgid "study.bars-pattern.input.location.option.body"
 msgstr "实体"
 
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "实线"
+msgstr "实线"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.daily-lines.input.doStyle.option.solid"
@@ -2320,11 +2325,6 @@ msgstr "实线"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.daily-lines.input.pwlStyle.option.solid"
-msgstr "实线"
-
-#: src/panels/chart/ColorPanel.tsx
-#: src/panels/chart/StylePopover.tsx
-msgid "实线"
 msgstr "实线"
 
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
@@ -2817,14 +2817,19 @@ msgid "study.kd-slow.title"
 msgstr "慢速 KD"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.speed-of-tape.title"
+msgstr "成交速度"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.speed-of-tape.short"
 msgstr "成交速度"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
-msgid "study.speed-of-tape.title"
-msgstr "成交速度"
+msgid "study.volume.title"
+msgstr "成交量"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -2839,11 +2844,6 @@ msgstr "成交量"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.speed-of-tape.input.type.option.volume"
-msgstr "成交量"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.volume.title"
 msgstr "成交量"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
@@ -4031,6 +4031,11 @@ msgstr "点数变化"
 msgid "点数范围"
 msgstr "点数范围"
 
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "点线"
+msgstr "点线"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.daily-lines.input.doStyle.option.dotted"
@@ -4059,11 +4064,6 @@ msgstr "点线"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.daily-lines.input.pwlStyle.option.dotted"
-msgstr "点线"
-
-#: src/panels/chart/ColorPanel.tsx
-#: src/panels/chart/StylePopover.tsx
-msgid "点线"
 msgstr "点线"
 
 #. js-lingui-explicit-id
@@ -4832,6 +4832,11 @@ msgstr "蔡金资金流量 CMF"
 msgid "study.chaikin-osc.title"
 msgstr "蔡金震荡指标 Chaikin"
 
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "虚线"
+msgstr "虚线"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.daily-lines.input.doStyle.option.dashed"
@@ -4860,11 +4865,6 @@ msgstr "虚线"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.daily-lines.input.pwlStyle.option.dashed"
-msgstr "虚线"
-
-#: src/panels/chart/ColorPanel.tsx
-#: src/panels/chart/StylePopover.tsx
-msgid "虚线"
 msgstr "虚线"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
@@ -5664,13 +5664,13 @@ msgid "集合竞价"
 msgstr "集合竞价"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.cluster-statistics.short"
+#: src/panels/chart/indicators.ts
+msgid "study.cluster-statistics.title"
 msgstr "集群统计"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.cluster-statistics.title"
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.short"
 msgstr "集群统计"
 
 #. js-lingui-explicit-id
@@ -5703,15 +5703,15 @@ msgstr "顾比均线组 GMMA"
 msgid "study.pattern-on-neck.title"
 msgstr "颈上线"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.cumulative-daily-volume.input.color"
-msgstr "颜色"
-
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "颜色"
+msgstr "颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.input.color"
 msgstr "颜色"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
