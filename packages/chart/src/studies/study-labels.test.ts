@@ -41,11 +41,18 @@ describe('指标文字的本地化', () => {
     expect(studyShortName(undefined, def)).toBe('Big Trades')
   })
 
-  it('线名里的 %n 换成随参数变的数；没有 titleValue 的线名原样', () => {
-    const plot: Plot = { key: 'short1', title: 'Short 3', kind: 'line', values: [], color: '#000', titleValue: 3 }
-    expect(studyPlotTitle((id) => (id === 'study.gmma.plot.short1' ? '短期 %n' : undefined), 'gmma', plot)).toBe(
-      '短期 3',
-    )
+  it('线名里随参数变的值随 id 交给宿主填占位符；宿主没给就是写好的英文', () => {
+    const plot: Plot = {
+      key: 'short1',
+      title: 'Short 3',
+      kind: 'line',
+      values: [],
+      color: '#000',
+      titleValues: { n: 3 },
+    }
+    const labels = (id: string, values?: Readonly<Record<string, string | number>>) =>
+      id === 'study.gmma.plot.short1' ? `短期 ${values?.n}` : undefined
+    expect(studyPlotTitle(labels, 'gmma', plot)).toBe('短期 3')
     expect(studyPlotTitle(() => undefined, 'gmma', plot)).toBe('Short 3')
   })
 })

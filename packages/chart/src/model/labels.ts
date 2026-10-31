@@ -35,7 +35,10 @@ export type ChartLabelId = keyof typeof DEFAULT_LABELS
 export type StudyLabelId = `study.${string}`
 
 /** 宿主给的文字回调：按 id 返回当前语言的文字，返回 undefined 用包内的英文默认。 */
-export type ChartLabels = (id: ChartLabelId | StudyLabelId) => string | undefined
+export type ChartLabels = (
+  id: ChartLabelId | StudyLabelId,
+  values?: Readonly<Record<string, string | number>>,
+) => string | undefined
 
 /** 读一条文字：宿主的 labels 回调返回字符串就用它，返回 undefined 或没给回调就用英文默认。 */
 export function chartLabel(labels: ChartLabels | null | undefined, id: ChartLabelId): string {

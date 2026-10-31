@@ -997,7 +997,7 @@ msgstr "DO color"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ema.plot.smoothing"
-msgstr "EMA MA"
+msgstr "EMA-based MA"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1236,7 +1236,7 @@ msgstr "RSI period"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.rsi.plot.smoothing"
-msgstr "RSI MA"
+msgstr "RSI-based MA"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -1281,7 +1281,7 @@ msgstr "SMA · Simple Moving Average"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.sma.plot.smoothing"
-msgstr "SMA MA"
+msgstr "SMA-based MA"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4505,17 +4505,17 @@ msgstr "Venue"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ma-multiple.plot.ma1"
-msgstr "MA %n"
+msgstr "MA {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ma-multiple.plot.ma2"
-msgstr "MA %n"
+msgstr "MA {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ma-multiple.plot.ma3"
-msgstr "MA %n"
+msgstr "MA {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -9062,32 +9062,32 @@ msgstr "Rectangle"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short1"
-msgstr "Short %n"
+msgstr "Short {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short2"
-msgstr "Short %n"
+msgstr "Short {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short3"
-msgstr "Short %n"
+msgstr "Short {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short4"
-msgstr "Short %n"
+msgstr "Short {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short5"
-msgstr "Short %n"
+msgstr "Short {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short6"
-msgstr "Short %n"
+msgstr "Short {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -11730,32 +11730,32 @@ msgstr "Length 3"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long1"
-msgstr "Long %n"
+msgstr "Long {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long2"
-msgstr "Long %n"
+msgstr "Long {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long3"
-msgstr "Long %n"
+msgstr "Long {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long4"
-msgstr "Long %n"
+msgstr "Long {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long5"
-msgstr "Long %n"
+msgstr "Long {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long6"
-msgstr "Long %n"
+msgstr "Long {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

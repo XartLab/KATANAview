@@ -18,8 +18,8 @@ export const studyShortName = (labels: ChartLabels | null | undefined, def: Stud
 
 /** 一条线的名字（图例读数、导出数据的列名）。 */
 export function studyPlotTitle(labels: ChartLabels | null | undefined, study: string, plot: Plot): string {
-  const text = labels?.(studyLabelId.plot(study, plot.key))
-  return text === undefined ? plot.title : text.replace('%n', String(plot.titleValue ?? ''))
+  const text = labels?.(studyLabelId.plot(study, plot.key), plot.titleValues)
+  return text ?? plot.title
 }
 
 /** 指标的输入表，标签与下拉选项的文字换成宿主给的当前语言；没给的留英文默认。 */

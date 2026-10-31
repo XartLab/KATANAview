@@ -41,7 +41,7 @@ function maStudy(
     compute: (bars, inputs) => {
       const offset = n(inputs, 'offset')
       const values = compute(bars, source(bars, inputs.source as Source), n(inputs, 'length'))
-      const smooth = smoothing(values, bars, inputs, `${short} MA`, offset)
+      const smooth = smoothing(values, bars, inputs, `${short}-based MA`, offset)
       return out([line(id, short, values, color, { offset }), ...smooth.plots], { bands: smooth.bands })
     },
   }
@@ -182,7 +182,7 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
             `${title} ${n(inputs, `${prefix}${k + 1}`)}`,
             ema(values, n(inputs, `${prefix}${k + 1}`)),
             color,
-            { titleValue: n(inputs, `${prefix}${k + 1}`) },
+            { titleValues: { n: n(inputs, `${prefix}${k + 1}`) } },
           ),
         )
       return out([
@@ -275,7 +275,7 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
             `MA ${n(inputs, `length${k}`)}`,
             movingAverage(inputs.type, values, n(inputs, `length${k}`), volumes(bars)),
             colors[k - 1],
-            { titleValue: n(inputs, `length${k}`) },
+            { titleValues: { n: n(inputs, `length${k}`) } },
           ),
         ),
       )

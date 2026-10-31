@@ -4505,17 +4505,17 @@ msgstr "场所"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ma-multiple.plot.ma1"
-msgstr "均线 %n"
+msgstr "均线 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ma-multiple.plot.ma2"
-msgstr "均线 %n"
+msgstr "均线 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ma-multiple.plot.ma3"
-msgstr "均线 %n"
+msgstr "均线 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -9062,32 +9062,32 @@ msgstr "矩形"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short1"
-msgstr "短期 %n"
+msgstr "短期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short2"
-msgstr "短期 %n"
+msgstr "短期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short3"
-msgstr "短期 %n"
+msgstr "短期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short4"
-msgstr "短期 %n"
+msgstr "短期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short5"
-msgstr "短期 %n"
+msgstr "短期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.short6"
-msgstr "短期 %n"
+msgstr "短期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -11730,32 +11730,32 @@ msgstr "长度 3"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long1"
-msgstr "长期 %n"
+msgstr "长期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long2"
-msgstr "长期 %n"
+msgstr "长期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long3"
-msgstr "长期 %n"
+msgstr "长期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long4"
-msgstr "长期 %n"
+msgstr "长期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long5"
-msgstr "长期 %n"
+msgstr "长期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.gmma.plot.long6"
-msgstr "长期 %n"
+msgstr "长期 {n}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

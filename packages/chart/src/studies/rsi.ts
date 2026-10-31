@@ -20,7 +20,7 @@ export const RSI: StudyDef = {
   ],
   compute: (bars, inputs) => {
     const rsi = safe(() => ta.rsi(source(bars, inputs.source as Source), n(inputs, 'length')), bars.length)
-    const smooth = smoothing(rsi, bars, inputs, 'RSI MA')
+    const smooth = smoothing(rsi, bars, inputs, 'RSI-based MA')
     return out([line('rsi', 'RSI', rsi, VIOLET), ...smooth.plots], {
       bands: smooth.bands,
       levels: [

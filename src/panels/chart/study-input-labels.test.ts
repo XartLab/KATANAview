@@ -101,14 +101,14 @@ describe('指标输入标签', () => {
     expect(studyShortName(chartLabel, studyDef('volume-spike')!)).toBe('量异动')
   })
 
-  it('线的名字里随参数变的数填进 %n', async () => {
+  it('线的名字里随参数变的值填进 ICU 占位符', async () => {
     const plot: Parameters<typeof studyPlotTitle>[2] = {
       key: 'short1',
       title: 'Short 3',
       kind: 'line',
       values: [],
       color: '#000',
-      titleValue: 3,
+      titleValues: { n: 3 },
     }
     expect(studyPlotTitle(chartLabel, 'gmma', plot)).toBe('短期 3')
     await activateLocale('en')

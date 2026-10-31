@@ -4,10 +4,12 @@ import { i18n } from '@lingui/core'
 // 图表包指标的输入标签、下拉选项、线名与图例短名（#1544，规格 #1537 第 6 条）。图表包的指标定义里只有英文默认，宿主经 `localization.labels` 按 id 给文字：
 // `study.<指标>.input.<键>`、`study.<指标>.input.<键>.option.<值>`、`study.<指标>.plot.<键>`、`study.<指标>.short`（chart-labels.ts 转到这里）。
 // 中文是源文（从包里搬来），英文在 en.po。这个文件会被浏览器测试在 Node 里直接引入，所以不用宏，写 `i18n._({ id, message })`；
-// id 一律字符串字面量（抽取器读不出变量）。线名里的 %n 换成这条线名字里随参数变的数（见包里 Plot.titleValue）。
+// id 一律字符串字面量（抽取器读不出变量）。线名里随参数变的数用 ICU 占位符（顾比均线组 `短期 {n}`），包随 id 交来 values（Plot.titleValues），这里原样交给 `i18n._`。
 // study-input-labels.test.ts 查：包里每个已改成英文的输入标签与下拉选项，这里都有一条。
 
-const STUDY_LABELS: Readonly<Record<string, () => string>> = {
+type Values = Readonly<Record<string, string | number>>
+
+const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.absorption.input.dominance': () =>
     i18n._({ id: 'study.absorption.input.dominance', message: '单边占比（|Delta| ÷ 成交量）' }),
   'study.absorption.input.period': () => i18n._({ id: 'study.absorption.input.period', message: '比较的前几根' }),
@@ -30,8 +32,10 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
   'study.ama.input.length': () => i18n._({ id: 'study.ama.input.length', message: '周期' }),
   'study.ama.input.slow': () => i18n._({ id: 'study.ama.input.slow', message: '慢常数' }),
   'study.ama.input.source': () => i18n._({ id: 'study.ama.input.source', message: '来源' }),
-  'study.atr.plot.smoothingLower': () => i18n._({ id: 'study.atr.plot.smoothingLower', message: '布林下轨' }),
-  'study.atr.plot.smoothingUpper': () => i18n._({ id: 'study.atr.plot.smoothingUpper', message: '布林上轨' }),
+  'study.atr.plot.smoothingLower': (values) =>
+    i18n._({ id: 'study.atr.plot.smoothingLower', message: '布林下轨', values }),
+  'study.atr.plot.smoothingUpper': (values) =>
+    i18n._({ id: 'study.atr.plot.smoothingUpper', message: '布林上轨', values }),
   'study.bars-pattern.input.color': () => i18n._({ id: 'study.bars-pattern.input.color', message: '涂色' }),
   'study.bars-pattern.input.direction': () => i18n._({ id: 'study.bars-pattern.input.direction', message: '方向' }),
   'study.bars-pattern.input.direction.option.bear': () =>
@@ -144,8 +148,8 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
   'study.block-ma.input.multiplier1': () => i18n._({ id: 'study.block-ma.input.multiplier1', message: '倍数 1' }),
   'study.block-ma.input.multiplier2': () => i18n._({ id: 'study.block-ma.input.multiplier2', message: '倍数 2' }),
   'study.block-ma.input.period': () => i18n._({ id: 'study.block-ma.input.period', message: 'ATR 周期' }),
-  'study.block-ma.plot.mid1': () => i18n._({ id: 'study.block-ma.plot.mid1', message: '第一条线' }),
-  'study.block-ma.plot.mid2': () => i18n._({ id: 'study.block-ma.plot.mid2', message: '第二条线' }),
+  'study.block-ma.plot.mid1': (values) => i18n._({ id: 'study.block-ma.plot.mid1', message: '第一条线', values }),
+  'study.block-ma.plot.mid2': (values) => i18n._({ id: 'study.block-ma.plot.mid2', message: '第二条线', values }),
   'study.bollinger.input.offset': () => i18n._({ id: 'study.bollinger.input.offset', message: '位移' }),
   'study.bollinger.input.source': () => i18n._({ id: 'study.bollinger.input.source', message: '来源' }),
   'study.cci.input.smoothing': () => i18n._({ id: 'study.cci.input.smoothing', message: '平滑均线类型' }),
@@ -156,15 +160,19 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
   'study.cci.input.smoothingMult': () =>
     i18n._({ id: 'study.cci.input.smoothingMult', message: '平滑布林带标准差倍数' }),
   'study.cci.input.source': () => i18n._({ id: 'study.cci.input.source', message: '来源' }),
-  'study.cci.plot.smoothingLower': () => i18n._({ id: 'study.cci.plot.smoothingLower', message: '布林下轨' }),
-  'study.cci.plot.smoothingUpper': () => i18n._({ id: 'study.cci.plot.smoothingUpper', message: '布林上轨' }),
+  'study.cci.plot.smoothingLower': (values) =>
+    i18n._({ id: 'study.cci.plot.smoothingLower', message: '布林下轨', values }),
+  'study.cci.plot.smoothingUpper': (values) =>
+    i18n._({ id: 'study.cci.plot.smoothingUpper', message: '布林上轨', values }),
   'study.chandelier-exit.input.atrLength': () =>
     i18n._({ id: 'study.chandelier-exit.input.atrLength', message: 'ATR 长度' }),
   'study.chandelier-exit.input.length': () => i18n._({ id: 'study.chandelier-exit.input.length', message: '长度' }),
   'study.chandelier-exit.input.multiplier': () =>
     i18n._({ id: 'study.chandelier-exit.input.multiplier', message: 'ATR 倍数' }),
-  'study.chandelier-exit.plot.long': () => i18n._({ id: 'study.chandelier-exit.plot.long', message: '多头离场' }),
-  'study.chandelier-exit.plot.short': () => i18n._({ id: 'study.chandelier-exit.plot.short', message: '空头离场' }),
+  'study.chandelier-exit.plot.long': (values) =>
+    i18n._({ id: 'study.chandelier-exit.plot.long', message: '多头离场', values }),
+  'study.chandelier-exit.plot.short': (values) =>
+    i18n._({ id: 'study.chandelier-exit.plot.short', message: '空头离场', values }),
   'study.cluster-statistics.input.ask': () => i18n._({ id: 'study.cluster-statistics.input.ask', message: '行 · Ask' }),
   'study.cluster-statistics.input.bid': () => i18n._({ id: 'study.cluster-statistics.input.bid', message: '行 · Bid' }),
   'study.cluster-statistics.input.centerAlign': () =>
@@ -222,8 +230,8 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
     i18n._({ id: 'study.cumulative-daily-volume.input.style.option.histogram', message: '柱状' }),
   'study.cumulative-daily-volume.input.style.option.line': () =>
     i18n._({ id: 'study.cumulative-daily-volume.input.style.option.line', message: '线' }),
-  'study.cumulative-daily-volume.plot.volume': () =>
-    i18n._({ id: 'study.cumulative-daily-volume.plot.volume', message: '成交量' }),
+  'study.cumulative-daily-volume.plot.volume': (values) =>
+    i18n._({ id: 'study.cumulative-daily-volume.plot.volume', message: '成交量', values }),
   'study.cumulative-daily-volume.short': () =>
     i18n._({ id: 'study.cumulative-daily-volume.short', message: '日内累计量' }),
   'study.cvd.input.session.option.custom': () =>
@@ -354,9 +362,11 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
   'study.ema.input.smoothingMult': () =>
     i18n._({ id: 'study.ema.input.smoothingMult', message: '平滑布林带标准差倍数' }),
   'study.ema.input.source': () => i18n._({ id: 'study.ema.input.source', message: '来源' }),
-  'study.ema.plot.smoothing': () => i18n._({ id: 'study.ema.plot.smoothing', message: 'EMA 均线' }),
-  'study.ema.plot.smoothingLower': () => i18n._({ id: 'study.ema.plot.smoothingLower', message: '布林下轨' }),
-  'study.ema.plot.smoothingUpper': () => i18n._({ id: 'study.ema.plot.smoothingUpper', message: '布林上轨' }),
+  'study.ema.plot.smoothing': (values) => i18n._({ id: 'study.ema.plot.smoothing', message: 'EMA 均线', values }),
+  'study.ema.plot.smoothingLower': (values) =>
+    i18n._({ id: 'study.ema.plot.smoothingLower', message: '布林下轨', values }),
+  'study.ema.plot.smoothingUpper': (values) =>
+    i18n._({ id: 'study.ema.plot.smoothingUpper', message: '布林上轨', values }),
   'study.gmma.input.long1': () => i18n._({ id: 'study.gmma.input.long1', message: '长期 1' }),
   'study.gmma.input.long2': () => i18n._({ id: 'study.gmma.input.long2', message: '长期 2' }),
   'study.gmma.input.long3': () => i18n._({ id: 'study.gmma.input.long3', message: '长期 3' }),
@@ -370,27 +380,28 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
   'study.gmma.input.short5': () => i18n._({ id: 'study.gmma.input.short5', message: '短期 5' }),
   'study.gmma.input.short6': () => i18n._({ id: 'study.gmma.input.short6', message: '短期 6' }),
   'study.gmma.input.source': () => i18n._({ id: 'study.gmma.input.source', message: '来源' }),
-  'study.gmma.plot.long1': () => i18n._({ id: 'study.gmma.plot.long1', message: '长期 %n' }),
-  'study.gmma.plot.long2': () => i18n._({ id: 'study.gmma.plot.long2', message: '长期 %n' }),
-  'study.gmma.plot.long3': () => i18n._({ id: 'study.gmma.plot.long3', message: '长期 %n' }),
-  'study.gmma.plot.long4': () => i18n._({ id: 'study.gmma.plot.long4', message: '长期 %n' }),
-  'study.gmma.plot.long5': () => i18n._({ id: 'study.gmma.plot.long5', message: '长期 %n' }),
-  'study.gmma.plot.long6': () => i18n._({ id: 'study.gmma.plot.long6', message: '长期 %n' }),
-  'study.gmma.plot.short1': () => i18n._({ id: 'study.gmma.plot.short1', message: '短期 %n' }),
-  'study.gmma.plot.short2': () => i18n._({ id: 'study.gmma.plot.short2', message: '短期 %n' }),
-  'study.gmma.plot.short3': () => i18n._({ id: 'study.gmma.plot.short3', message: '短期 %n' }),
-  'study.gmma.plot.short4': () => i18n._({ id: 'study.gmma.plot.short4', message: '短期 %n' }),
-  'study.gmma.plot.short5': () => i18n._({ id: 'study.gmma.plot.short5', message: '短期 %n' }),
-  'study.gmma.plot.short6': () => i18n._({ id: 'study.gmma.plot.short6', message: '短期 %n' }),
+  'study.gmma.plot.long1': (values) => i18n._({ id: 'study.gmma.plot.long1', message: '长期 {n}', values }),
+  'study.gmma.plot.long2': (values) => i18n._({ id: 'study.gmma.plot.long2', message: '长期 {n}', values }),
+  'study.gmma.plot.long3': (values) => i18n._({ id: 'study.gmma.plot.long3', message: '长期 {n}', values }),
+  'study.gmma.plot.long4': (values) => i18n._({ id: 'study.gmma.plot.long4', message: '长期 {n}', values }),
+  'study.gmma.plot.long5': (values) => i18n._({ id: 'study.gmma.plot.long5', message: '长期 {n}', values }),
+  'study.gmma.plot.long6': (values) => i18n._({ id: 'study.gmma.plot.long6', message: '长期 {n}', values }),
+  'study.gmma.plot.short1': (values) => i18n._({ id: 'study.gmma.plot.short1', message: '短期 {n}', values }),
+  'study.gmma.plot.short2': (values) => i18n._({ id: 'study.gmma.plot.short2', message: '短期 {n}', values }),
+  'study.gmma.plot.short3': (values) => i18n._({ id: 'study.gmma.plot.short3', message: '短期 {n}', values }),
+  'study.gmma.plot.short4': (values) => i18n._({ id: 'study.gmma.plot.short4', message: '短期 {n}', values }),
+  'study.gmma.plot.short5': (values) => i18n._({ id: 'study.gmma.plot.short5', message: '短期 {n}', values }),
+  'study.gmma.plot.short6': (values) => i18n._({ id: 'study.gmma.plot.short6', message: '短期 {n}', values }),
   'study.ichimoku.input.base': () => i18n._({ id: 'study.ichimoku.input.base', message: '基准线' }),
   'study.ichimoku.input.conversion': () => i18n._({ id: 'study.ichimoku.input.conversion', message: '转换线' }),
   'study.ichimoku.input.displacement': () => i18n._({ id: 'study.ichimoku.input.displacement', message: '位移' }),
   'study.ichimoku.input.spanB': () => i18n._({ id: 'study.ichimoku.input.spanB', message: '先行带 B' }),
-  'study.ichimoku.plot.base': () => i18n._({ id: 'study.ichimoku.plot.base', message: '基准线' }),
-  'study.ichimoku.plot.conversion': () => i18n._({ id: 'study.ichimoku.plot.conversion', message: '转换线' }),
-  'study.ichimoku.plot.lagging': () => i18n._({ id: 'study.ichimoku.plot.lagging', message: '迟行线' }),
-  'study.ichimoku.plot.spanA': () => i18n._({ id: 'study.ichimoku.plot.spanA', message: '先行带 A' }),
-  'study.ichimoku.plot.spanB': () => i18n._({ id: 'study.ichimoku.plot.spanB', message: '先行带 B' }),
+  'study.ichimoku.plot.base': (values) => i18n._({ id: 'study.ichimoku.plot.base', message: '基准线', values }),
+  'study.ichimoku.plot.conversion': (values) =>
+    i18n._({ id: 'study.ichimoku.plot.conversion', message: '转换线', values }),
+  'study.ichimoku.plot.lagging': (values) => i18n._({ id: 'study.ichimoku.plot.lagging', message: '迟行线', values }),
+  'study.ichimoku.plot.spanA': (values) => i18n._({ id: 'study.ichimoku.plot.spanA', message: '先行带 A', values }),
+  'study.ichimoku.plot.spanB': (values) => i18n._({ id: 'study.ichimoku.plot.spanB', message: '先行带 B', values }),
   'study.kama.input.fast': () => i18n._({ id: 'study.kama.input.fast', message: '快线长度' }),
   'study.kama.input.length': () => i18n._({ id: 'study.kama.input.length', message: 'ER 长度' }),
   'study.kama.input.slow': () => i18n._({ id: 'study.kama.input.slow', message: '慢线长度' }),
@@ -405,15 +416,20 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
     i18n._({ id: 'study.linear-regression.input.useLower', message: '显示下轨' }),
   'study.linear-regression.input.useUpper': () =>
     i18n._({ id: 'study.linear-regression.input.useUpper', message: '显示上轨' }),
-  'study.linear-regression.plot.lower': () => i18n._({ id: 'study.linear-regression.plot.lower', message: '下轨' }),
-  'study.linear-regression.plot.middle': () => i18n._({ id: 'study.linear-regression.plot.middle', message: '回归线' }),
-  'study.linear-regression.plot.upper': () => i18n._({ id: 'study.linear-regression.plot.upper', message: '上轨' }),
+  'study.linear-regression.plot.lower': (values) =>
+    i18n._({ id: 'study.linear-regression.plot.lower', message: '下轨', values }),
+  'study.linear-regression.plot.middle': (values) =>
+    i18n._({ id: 'study.linear-regression.plot.middle', message: '回归线', values }),
+  'study.linear-regression.plot.upper': (values) =>
+    i18n._({ id: 'study.linear-regression.plot.upper', message: '上轨', values }),
   'study.ma-channel.input.length': () => i18n._({ id: 'study.ma-channel.input.length', message: '长度' }),
   'study.ma-channel.input.source': () => i18n._({ id: 'study.ma-channel.input.source', message: '来源' }),
   'study.ma-channel.input.type': () => i18n._({ id: 'study.ma-channel.input.type', message: '均线类型' }),
-  'study.ma-channel.plot.basis': () => i18n._({ id: 'study.ma-channel.plot.basis', message: '中线' }),
-  'study.ma-channel.plot.lower': () => i18n._({ id: 'study.ma-channel.plot.lower', message: '下轨（最低价均线）' }),
-  'study.ma-channel.plot.upper': () => i18n._({ id: 'study.ma-channel.plot.upper', message: '上轨（最高价均线）' }),
+  'study.ma-channel.plot.basis': (values) => i18n._({ id: 'study.ma-channel.plot.basis', message: '中线', values }),
+  'study.ma-channel.plot.lower': (values) =>
+    i18n._({ id: 'study.ma-channel.plot.lower', message: '下轨（最低价均线）', values }),
+  'study.ma-channel.plot.upper': (values) =>
+    i18n._({ id: 'study.ma-channel.plot.upper', message: '上轨（最高价均线）', values }),
   'study.ma-hamming.input.length': () => i18n._({ id: 'study.ma-hamming.input.length', message: '长度' }),
   'study.ma-hamming.input.source': () => i18n._({ id: 'study.ma-hamming.input.source', message: '来源' }),
   'study.ma-multiple.input.length1': () => i18n._({ id: 'study.ma-multiple.input.length1', message: '长度 1' }),
@@ -421,9 +437,9 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
   'study.ma-multiple.input.length3': () => i18n._({ id: 'study.ma-multiple.input.length3', message: '长度 3' }),
   'study.ma-multiple.input.source': () => i18n._({ id: 'study.ma-multiple.input.source', message: '来源' }),
   'study.ma-multiple.input.type': () => i18n._({ id: 'study.ma-multiple.input.type', message: '均线类型' }),
-  'study.ma-multiple.plot.ma1': () => i18n._({ id: 'study.ma-multiple.plot.ma1', message: '均线 %n' }),
-  'study.ma-multiple.plot.ma2': () => i18n._({ id: 'study.ma-multiple.plot.ma2', message: '均线 %n' }),
-  'study.ma-multiple.plot.ma3': () => i18n._({ id: 'study.ma-multiple.plot.ma3', message: '均线 %n' }),
+  'study.ma-multiple.plot.ma1': (values) => i18n._({ id: 'study.ma-multiple.plot.ma1', message: '均线 {n}', values }),
+  'study.ma-multiple.plot.ma2': (values) => i18n._({ id: 'study.ma-multiple.plot.ma2', message: '均线 {n}', values }),
+  'study.ma-multiple.plot.ma3': (values) => i18n._({ id: 'study.ma-multiple.plot.ma3', message: '均线 {n}', values }),
   'study.ma-price-cross.input.source': () => i18n._({ id: 'study.ma-price-cross.input.source', message: '来源' }),
   'study.ma-price-cross.input.type': () => i18n._({ id: 'study.ma-price-cross.input.type', message: '均线类型' }),
   'study.ma2-cross.input.source': () => i18n._({ id: 'study.ma2-cross.input.source', message: '来源' }),
@@ -434,15 +450,15 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
   'study.macd.input.signalType': () => i18n._({ id: 'study.macd.input.signalType', message: '信号线均线类型' }),
   'study.macd.input.slow': () => i18n._({ id: 'study.macd.input.slow', message: '慢线' }),
   'study.macd.input.source': () => i18n._({ id: 'study.macd.input.source', message: '来源' }),
-  'study.macd.plot.hist': () => i18n._({ id: 'study.macd.plot.hist', message: '柱' }),
-  'study.macd.plot.signal': () => i18n._({ id: 'study.macd.plot.signal', message: '信号' }),
+  'study.macd.plot.hist': (values) => i18n._({ id: 'study.macd.plot.hist', message: '柱', values }),
+  'study.macd.plot.signal': (values) => i18n._({ id: 'study.macd.plot.signal', message: '信号', values }),
   'study.moving-median.input.length': () => i18n._({ id: 'study.moving-median.input.length', message: '长度' }),
   'study.moving-median.input.source': () => i18n._({ id: 'study.moving-median.input.source', message: '来源' }),
   'study.pmo.input.length1': () => i18n._({ id: 'study.pmo.input.length1', message: '长度 1' }),
   'study.pmo.input.length2': () => i18n._({ id: 'study.pmo.input.length2', message: '长度 2' }),
   'study.pmo.input.signal': () => i18n._({ id: 'study.pmo.input.signal', message: '信号线长度' }),
   'study.pmo.input.source': () => i18n._({ id: 'study.pmo.input.source', message: '来源' }),
-  'study.pmo.plot.signal': () => i18n._({ id: 'study.pmo.plot.signal', message: '信号线' }),
+  'study.pmo.plot.signal': (values) => i18n._({ id: 'study.pmo.plot.signal', message: '信号线', values }),
   'study.psar.input.max': () => i18n._({ id: 'study.psar.input.max', message: '最大值' }),
   'study.psar.input.step': () => i18n._({ id: 'study.psar.input.step', message: '加速因子' }),
   'study.rsi-divergence.input.source': () => i18n._({ id: 'study.rsi-divergence.input.source', message: '来源' }),
@@ -458,9 +474,11 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
     i18n._({ id: 'study.rsi.input.smoothingMult', message: '平滑布林带标准差倍数' }),
   'study.rsi.input.source': () => i18n._({ id: 'study.rsi.input.source', message: '来源' }),
   'study.rsi.input.upper': () => i18n._({ id: 'study.rsi.input.upper', message: '超买线' }),
-  'study.rsi.plot.smoothing': () => i18n._({ id: 'study.rsi.plot.smoothing', message: 'RSI 均线' }),
-  'study.rsi.plot.smoothingLower': () => i18n._({ id: 'study.rsi.plot.smoothingLower', message: '布林下轨' }),
-  'study.rsi.plot.smoothingUpper': () => i18n._({ id: 'study.rsi.plot.smoothingUpper', message: '布林上轨' }),
+  'study.rsi.plot.smoothing': (values) => i18n._({ id: 'study.rsi.plot.smoothing', message: 'RSI 均线', values }),
+  'study.rsi.plot.smoothingLower': (values) =>
+    i18n._({ id: 'study.rsi.plot.smoothingLower', message: '布林下轨', values }),
+  'study.rsi.plot.smoothingUpper': (values) =>
+    i18n._({ id: 'study.rsi.plot.smoothingUpper', message: '布林上轨', values }),
   'study.sine-wave-wma.input.source': () => i18n._({ id: 'study.sine-wave-wma.input.source', message: '来源' }),
   'study.skip-zeros-sma.input.length': () => i18n._({ id: 'study.skip-zeros-sma.input.length', message: '长度' }),
   'study.skip-zeros-sma.input.source': () => i18n._({ id: 'study.skip-zeros-sma.input.source', message: '来源' }),
@@ -474,9 +492,11 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
   'study.sma.input.smoothingMult': () =>
     i18n._({ id: 'study.sma.input.smoothingMult', message: '平滑布林带标准差倍数' }),
   'study.sma.input.source': () => i18n._({ id: 'study.sma.input.source', message: '来源' }),
-  'study.sma.plot.smoothing': () => i18n._({ id: 'study.sma.plot.smoothing', message: 'SMA 均线' }),
-  'study.sma.plot.smoothingLower': () => i18n._({ id: 'study.sma.plot.smoothingLower', message: '布林下轨' }),
-  'study.sma.plot.smoothingUpper': () => i18n._({ id: 'study.sma.plot.smoothingUpper', message: '布林上轨' }),
+  'study.sma.plot.smoothing': (values) => i18n._({ id: 'study.sma.plot.smoothing', message: 'SMA 均线', values }),
+  'study.sma.plot.smoothingLower': (values) =>
+    i18n._({ id: 'study.sma.plot.smoothingLower', message: '布林下轨', values }),
+  'study.sma.plot.smoothingUpper': (values) =>
+    i18n._({ id: 'study.sma.plot.smoothingUpper', message: '布林上轨', values }),
   'study.smi.input.d': () => i18n._({ id: 'study.smi.input.d', message: '%D 长度' }),
   'study.smi.input.ema': () => i18n._({ id: 'study.smi.input.ema', message: 'EMA 长度' }),
   'study.smi.input.k': () => i18n._({ id: 'study.smi.input.k', message: '%K 长度' }),
@@ -504,8 +524,9 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
     i18n._({ id: 'study.speed-of-tape.input.type.option.ticks', message: '笔数' }),
   'study.speed-of-tape.input.type.option.volume': () =>
     i18n._({ id: 'study.speed-of-tape.input.type.option.volume', message: '成交量' }),
-  'study.speed-of-tape.plot.filter': () => i18n._({ id: 'study.speed-of-tape.plot.filter', message: '过滤线' }),
-  'study.speed-of-tape.plot.pace': () => i18n._({ id: 'study.speed-of-tape.plot.pace', message: '速度' }),
+  'study.speed-of-tape.plot.filter': (values) =>
+    i18n._({ id: 'study.speed-of-tape.plot.filter', message: '过滤线', values }),
+  'study.speed-of-tape.plot.pace': (values) => i18n._({ id: 'study.speed-of-tape.plot.pace', message: '速度', values }),
   'study.speed-of-tape.short': () => i18n._({ id: 'study.speed-of-tape.short', message: '成交速度' }),
   'study.stochastic-percentile.input.source': () =>
     i18n._({ id: 'study.stochastic-percentile.input.source', message: '来源' }),
@@ -526,15 +547,15 @@ const STUDY_LABELS: Readonly<Record<string, () => string>> = {
     i18n._({ id: 'study.volume-spike.input.threshold', message: '阈值（z）' }),
   'study.volume-spike.short': () => i18n._({ id: 'study.volume-spike.short', message: '量异动' }),
   'study.volume.input.ma': () => i18n._({ id: 'study.volume.input.ma', message: '均线长度（0 = 不画）' }),
-  'study.volume.plot.ma': () => i18n._({ id: 'study.volume.plot.ma', message: '均量' }),
-  'study.volume.plot.volume': () => i18n._({ id: 'study.volume.plot.volume', message: '量' }),
+  'study.volume.plot.ma': (values) => i18n._({ id: 'study.volume.plot.ma', message: '均量', values }),
+  'study.volume.plot.volume': (values) => i18n._({ id: 'study.volume.plot.volume', message: '量', values }),
   'study.vwap-twap.input.source': () => i18n._({ id: 'study.vwap-twap.input.source', message: '来源' }),
   'study.zlema.input.length': () => i18n._({ id: 'study.zlema.input.length', message: '长度' }),
   'study.zlema.input.source': () => i18n._({ id: 'study.zlema.input.source', message: '来源' }),
 }
 
 /** 一条指标文字；这里没有的返回 undefined，图表包用它自带的英文默认。 */
-export const studyLabel = (id: string): string | undefined => STUDY_LABELS[id]?.()
+export const studyLabel = (id: string, values?: Values): string | undefined => STUDY_LABELS[id]?.(values)
 
 /** 这个文件里所有的 id（单测对照图表包的输入用）。 */
 export const studyLabelIds = (): string[] => Object.keys(STUDY_LABELS)

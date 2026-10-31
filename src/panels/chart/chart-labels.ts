@@ -8,7 +8,10 @@ import { studyLabel } from './study-input-labels'
 // 给不出来的返回 undefined，图表包回到它自带的英文默认。每条的 message 是中文源文；Lingui 对显式 id 的宏要求 message 是字面量，
 // 所以逐条写出来，不用循环生成。
 
-export function chartLabel(id: ChartLabelId | StudyLabelId): string | undefined {
+export function chartLabel(
+  id: ChartLabelId | StudyLabelId,
+  values?: Readonly<Record<string, string | number>>,
+): string | undefined {
   switch (id) {
     case 'line.high':
       return t({ id: 'chart.line.high', message: '最高' })
@@ -50,7 +53,7 @@ export function chartLabel(id: ChartLabelId | StudyLabelId): string | undefined 
       return t({ id: 'chart.nav.latest', message: '回到最新' })
     default:
       // 指标的输入标签、下拉选项、线名、短名：study-input-labels.ts。
-      return studyLabel(id)
+      return studyLabel(id, values)
   }
 }
 
