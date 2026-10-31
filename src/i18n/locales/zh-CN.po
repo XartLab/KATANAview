@@ -350,12 +350,6 @@ msgstr "{n} 板"
 msgid "{name} {0}"
 msgstr "{name} {0}"
 
-#. placeholder {0}: envName(env)
-#: src/connections/connection.ts
-msgctxt "newdata"
-msgid "{name} {0}"
-msgstr "{name} {0}"
-
 #: src/panels/run-center/InstancesView.tsx
 msgid "{name} {id} 没成功：{message}"
 msgstr "{name} {id} 没成功：{message}"
@@ -364,6 +358,16 @@ msgstr "{name} {id} 没成功：{message}"
 msgctxt "newdata"
 msgid "{name} 公开行情"
 msgstr "{name} 公开行情"
+
+#: src/connections/connection.ts
+msgctxt "newdata"
+msgid "{name} 实盘"
+msgstr "{name} 实盘"
+
+#: src/connections/connection.ts
+msgctxt "newdata"
+msgid "{name} 模拟盘"
+msgstr "{name} 模拟盘"
 
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"

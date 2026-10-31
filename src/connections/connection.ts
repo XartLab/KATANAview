@@ -79,9 +79,11 @@ export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : 
 /** 新连接的默认名字：提供方 + 环境；免 key 的公开行情写「公开行情」。 */
 export function defaultName(provider: string, env: ConnectionEnv, label?: string): string {
   const name = label ?? providerName(provider)
-  return needsSecrets(provider)
-    ? t({ message: `${name} ${envName(env)}`, context: 'newdata' })
-    : t({ message: `${name} 公开行情`, context: 'newdata' })
+  if (!needsSecrets(provider)) return t({ message: `${name} 公开行情`, context: 'newdata' })
+  // 环境的名字写进整句里（不套 envName）：关掉「新建数据的名字」时整句回中文，不夹着界面的英文。
+  return env === 'demo'
+    ? t({ message: `${name} 模拟盘`, context: 'newdata' })
+    : t({ message: `${name} 实盘`, context: 'newdata' })
 }
 
 /** 界面上显示的连接名：自动起的默认名按当前语言翻，用户写的照写。 */

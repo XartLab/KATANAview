@@ -10,7 +10,8 @@ import {
   renameWorkspace,
   serializeWorkspaceState,
 } from '../../workspace/model'
-import { decodeAutoName, workspaceName } from './workspace-name'
+import { decodeAutoName } from './workspace-auto-name'
+import { workspaceName } from './workspace-name'
 
 afterEach(() => activateLocale('zh-CN'))
 

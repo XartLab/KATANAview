@@ -13,7 +13,7 @@ import type { DisplayZone } from '../../time/zone'
 import { createContext, useContext } from 'react'
 import type { AgentReplyLanguage } from '../../i18n/agent-language'
 import type { TranslateFlags } from '../../i18n/message-class'
-import type { AutoName } from './workspace-name'
+import type { AutoName } from './workspace-auto-name'
 import type { Language } from '../../i18n/locale'
 import type { TranslationOverrides } from '../../i18n/overrides'
 import type { Appearance } from '../../styles/appearance'
@@ -117,7 +117,7 @@ export type HostWorkspaces = {
   workspaces: readonly {
     id: string
     name: string
-    /** 自动起的名字的标记（workspace/workspace-name.ts）：有就按当前语言翻。 */
+    /** 自动起的名字的标记（kit/workspace-auto-name.ts）：有就按当前语言翻。 */
     autoName?: AutoName
     drawingSync?: Exclude<DrawingSync, 'off'>
     layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }

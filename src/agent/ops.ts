@@ -14,6 +14,7 @@ import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
 import { emptyBook, templateDirty } from '../panels/kit/templates'
 import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/types'
 import type { WatchlistAction } from '../panels/kit/watchlists'
+import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import { agentTime } from '../time/format'
 import { zoneOffsetMs } from '@katanaview/chart'
@@ -202,8 +203,10 @@ const flattenCatalog = (
         : [],
   )
 
-const workspaceName = (controller: ConsoleController, id: string) =>
-  controller.store.state.workspace.workspaces.find((item) => item.id === id)?.name ?? id
+const workspaceName = (controller: ConsoleController, id: string) => {
+  const found = controller.store.state.workspace.workspaces.find((item) => item.id === id)
+  return found ? displayName(found) : id
+}
 
 /** 一个面板动作的一句话，给「待确认」的卡片标题。 */
 function panelActionText(action: PanelAction): string {
@@ -278,7 +281,7 @@ export const OPS = {
         .filter((workspace) => visible(workspace.id))
         .map((workspace) => ({
           id: workspace.id,
-          name: workspace.name,
+          name: displayName(workspace),
           market: workspace.market,
           sync: workspace.sync,
           focusedPaneId: workspace.layout.focusedPaneId,
@@ -459,7 +462,7 @@ export const OPS = {
     },
     queue: (controller, widgetId, action) => {
       const found = findWidget(controller.store.state.workspace, widgetId)
-      const where = found ? `${panelName(found.widget.kind)}（${found.workspace.name}）` : `面板 ${widgetId}`
+      const where = found ? `${panelName(found.widget.kind)}（${displayName(found.workspace)}）` : `面板 ${widgetId}`
       return { summary: `${where}：${panelActionText(action)}` }
     },
     mark: (widgetId) => widgetId,

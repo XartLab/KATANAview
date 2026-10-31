@@ -32,6 +32,7 @@ import {
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol-notes'
+import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
 import {
   applyIndicatorTemplate,
@@ -721,7 +722,10 @@ export function createConsoleController(
     return id
   }
 
-  const workspaceName = (id: string) => store.state.workspace.workspaces.find((item) => item.id === id)?.name ?? id
+  const workspaceName = (id: string) => {
+    const found = store.state.workspace.workspaces.find((item) => item.id === id)
+    return found ? displayName(found) : id
+  }
   /** 工作区的新建、克隆、导入记一条日志（照 ATAS X 的 Logs，#235）。 */
   const logCreated = (id: string | null, verb: string): string | null => {
     if (id) log.info('workspace', `${verb}工作区：${workspaceName(id)}`)
@@ -1258,7 +1262,7 @@ export function createConsoleController(
     /** 撤销删除工作区（#724）：原样放回第 index 位；放不回（同 id 已在、满了）返回 false。 */
     restoreWorkspace: (workspace: ConsoleWorkspace, index: number): boolean => {
       const restored = update((current) => restoreWorkspace(current, workspace, index))
-      if (restored) log.info('workspace', `恢复工作区：${workspace.name}`)
+      if (restored) log.info('workspace', `恢复工作区：${displayName(workspace)}`)
       return restored
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
