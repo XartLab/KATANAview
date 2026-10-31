@@ -1,5 +1,5 @@
 {
-  "concurrency": 1,
+  "concurrency": 3,
   "max_rounds": 3,
   "base_branch": "main",
   "merge_method": "squash",
@@ -195,5 +195,24 @@
     "dry_paths": [],
     "mutation": false,
     "mutation_timeout_s": 900
-  }
+  },
+  "light_checks": [
+    {
+      "paths": [
+        "*.md"
+      ],
+      "except": [
+        ".claude/agents/*",
+        ".claude/skills/factory/*",
+        "factory/*"
+      ],
+      "run": "pnpm install --frozen-lockfile --prefer-offline && pnpm lint:docs && pnpm lint:names"
+    },
+    {
+      "paths": [
+        "*.po"
+      ],
+      "run": "pnpm install --frozen-lockfile --prefer-offline && pnpm lint:i18n"
+    }
+  ]
 }
