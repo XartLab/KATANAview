@@ -240,7 +240,7 @@ function GroupButton({
                           <ToolIcon id={tool.id} />
                           {tool.name}
                         </span>
-                        {!tool.kind && <span className="k-pop-hint">未实装</span>}
+                        {!tool.kind && !tool.overlay && <span className="k-pop-hint">未实装</span>}
                         {tool.hotkey && <Keys combo={tool.hotkey} />}
                       </Menu.Item>
                       <Menu.CheckboxItem

@@ -42,12 +42,16 @@ const entries = new Map<string, Entry>()
 const errors = new Map<string, string>()
 const defs = new Map<string, StudyDef | null>()
 const listeners = new Set<() => void>()
+let revision = 0
 
 /** 脚本有新结果（或出错）时调；图表面板据此让引擎重算。 */
 export function subscribeScriptOutputs(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
+
+/** 脚本结果（含出错）每变一次加一；订阅方拿它当 useSyncExternalStore 的快照。 */
+export const scriptRevision = (): number => revision
 
 /** 最近一次运行的错误（编译不过、超时、不放行的导入）；没有是 null。 */
 export const scriptError = (text: string): string | null => errors.get(text) ?? null
@@ -429,6 +433,7 @@ function start(text: string, definition: ScriptDefinition, entry: Entry, bars: r
     const queued = entry.queued
     entry.queued = null
     if (queued && barsKey(queued) !== key) start(text, definition, entry, queued, values)
+    revision++
     for (const listener of listeners) listener()
   })
 }
