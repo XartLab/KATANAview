@@ -52,7 +52,7 @@ describe('自选的分组标题行', () => {
   it('切到英文：提示与读屏文字跟着换', async () => {
     await activateLocale('en')
     const html = render({ average: 2 })
-    expect(html).toContain('3 symbols in this section')
+    expect(html).toContain('3 instruments in this section')
     expect(html).toContain('Average change')
   })
 })
