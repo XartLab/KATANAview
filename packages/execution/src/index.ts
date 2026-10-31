@@ -13,5 +13,14 @@ export * from './risk/evaluate.ts'
 export * from './risk/metrics.ts'
 export * from './risk/relax.ts'
 export * from './risk/types.ts'
-export type { GatewayResult, OrderRequest, RawBar, RawPrint, RejectCode, ReplayFidelity, ReplayPort } from './types.ts'
+export type {
+  GatewayResult,
+  Message,
+  OrderRequest,
+  RawBar,
+  RawPrint,
+  RejectCode,
+  ReplayFidelity,
+  ReplayPort,
+} from './types.ts'
 export * from './engine-feed.ts'

@@ -10,6 +10,7 @@ import {
   type CsvProfile,
   type ParsedImport,
 } from '../../ledger/csv'
+import { ledgerOutcome } from '../../ledger/outcome'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Segmented } from '../../ui/Segmented'
@@ -115,15 +116,17 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
     if (!parsed || parsed.errors.length > 0 || parsed.rows.length === 0 || creating) return null
     // version 变了（台账里的记录变了）要重新试算
     void version
-    return host.ledger.preview(
-      {
-        type: 'import.commit',
-        account: accountId,
-        rows: parsed.rows,
-        file: parsed.file,
-        instruments: parsed.instruments,
-      },
-      'import',
+    return ledgerOutcome(
+      host.ledger.preview(
+        {
+          type: 'import.commit',
+          account: accountId,
+          rows: parsed.rows,
+          file: parsed.file,
+          instruments: parsed.instruments,
+        },
+        'import',
+      ),
     )
   }, [parsed, creating, accountId, version, host.ledger])
 

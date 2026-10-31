@@ -29,6 +29,8 @@ import {
   exitLegOf,
   legComment,
   PROTECTION_TAG,
+  EXIT_LEG_TEXT,
+  messageText,
   silentLogger,
   type Logger,
 } from '@katanaview/ledger'
@@ -60,6 +62,7 @@ import {
   DEFAULT_VENUE_CONFIG,
   reject,
   type GatewayResult,
+  type Message,
   type OrderRequest,
   type ReplayFidelity,
   type ReplayPort,
@@ -135,8 +138,13 @@ export type GatewayState = {
   version: number
 }
 
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上，改保证金成功的结果说明
+const changedText = '已改'
+const DIR_ABOVE: Message = /*i18n*/ { id: 'execution.direction.above', message: '高于' }
+const DIR_BELOW: Message = /*i18n*/ { id: 'execution.direction.below', message: '低于' }
+
 /** 全平里每一条（账户，品种）的结果。 */
-export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: string }
+export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: Message }
 export type FlattenResult = GatewayResult & { legs: FlattenLeg[] }
 
 export type PositionView = {
@@ -291,7 +299,8 @@ export function createGateway(deps: GatewayDeps) {
         { side: order.side, qty: order.qty, price: null },
         { dropOrder: order.orderId },
       )
-      return blocked && !blocked.ok ? `成交前补检保证金：${blocked.message}` : null
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
+      return blocked && !blocked.ok ? `成交前补检保证金：${messageText(blocked.message)}` : null
     },
   })
   const decorated = deps.decorateVenue ? deps.decorateVenue(venue) : venue
@@ -331,14 +340,17 @@ export function createGateway(deps: GatewayDeps) {
     return locked
   }
   /** 锁或风控存储读不出来的原因；读得出来是 null。 */
-  const unreadableReason = (): string | null => {
+  const unreadableReason = (): Message | null => {
     try {
       const stored = storage.getItem(TRADE_LOCK_KEY)
-      if (stored !== null && stored !== '0' && stored !== '1') return '交易锁的存储内容读不出来'
+      if (stored !== null && stored !== '0' && stored !== '1')
+        return /*i18n*/ { id: 'execution.lock.contentUnreadable', message: '交易锁的存储内容读不出来' }
     } catch {
-      return '交易锁的存储读不出来'
+      return /*i18n*/ { id: 'execution.lock.storageUnreadable', message: '交易锁的存储读不出来' }
     }
-    return guard.status() === 'unreadable' ? '风险限额的存储读不出来' : null
+    return guard.status() === 'unreadable'
+      ? /*i18n*/ { id: 'execution.risk.storageUnreadable', message: '风险限额的存储读不出来' }
+      : null
   }
   /**
    * 按动作对敞口的影响放行（决策记录 0029 第 4 节）：锁着（或锁、风控的存储读不出来）时，
@@ -351,8 +363,12 @@ export function createGateway(deps: GatewayDeps) {
     return reject(
       'locked',
       unreadable !== null
-        ? `${unreadable}，按锁着处理：只许减仓，这个动作会增加敞口`
-        : '交易已锁定，只许减仓：这个动作会增加敞口',
+        ? /*i18n*/ {
+            id: 'execution.lock.unreadableAsLocked',
+            message: '{unreadable}，按锁着处理：只许减仓，这个动作会增加敞口',
+            values: { unreadable },
+          }
+        : /*i18n*/ { id: 'execution.lock.reduceOnlyIncreases', message: '交易已锁定，只许减仓：这个动作会增加敞口' },
     )
   }
   const lockEngaged = (): boolean => isLocked() || unreadableReason() !== null
@@ -531,7 +547,10 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   const shortMoney = (value: Dec): string => value.decimalPlaces(2, D.ROUND_HALF_EVEN).toFixed()
-  const modeText = (mode: MarginMode) => (mode === 'cross' ? '全仓' : '逐仓')
+  const modeText = (mode: MarginMode) =>
+    mode === 'cross'
+      ? /*i18n*/ { id: 'execution.margin.cross', message: '全仓' }
+      : /*i18n*/ { id: 'execution.margin.isolated', message: '逐仓' }
 
   /**
    * 开仓、加仓要押的保证金超过可用保证金就拒（RejectCode 'margin'）；null 是放行。
@@ -553,7 +572,11 @@ export function createGateway(deps: GatewayDeps) {
       const missing = [...new Set([...start.missingPrice, ...end.missingPrice])]
       return reject(
         'margin',
-        `${missing.length > 0 ? missing.join('、') : spec.ref} 还没有最新价，算不出这张单要押多少保证金：等回放走出一笔成交，或者给限价`,
+        /*i18n*/ {
+          id: 'execution.margin.noLastPrice',
+          message: '{refs} 还没有最新价，算不出这张单要押多少保证金：等回放走出一笔成交，或者给限价',
+          values: { refs: missing.length > 0 ? missing.join(', ') : spec.ref },
+        },
       )
     }
     if (dec(end.available).gte(0)) return null
@@ -561,7 +584,18 @@ export function createGateway(deps: GatewayDeps) {
     const need = dec(start.available).minus(dec(end.available))
     return reject(
       'margin',
-      `保证金不够：这张单要多押 ${shortMoney(need)} ${account.currency}，可用保证金只有 ${shortMoney(dec(start.available))} ${account.currency}（${modeText(setting.mode)} ${setting.leverage}x）`,
+      /*i18n*/ {
+        id: 'execution.margin.insufficient',
+        message:
+          '保证金不够：这张单要多押 {need} {currency}，可用保证金只有 {available} {currency}（{mode} {leverage}x）',
+        values: {
+          need: shortMoney(need),
+          currency: account.currency,
+          available: shortMoney(dec(start.available)),
+          mode: modeText(setting.mode),
+          leverage: setting.leverage,
+        },
+      },
     )
   }
 
@@ -615,40 +649,107 @@ export function createGateway(deps: GatewayDeps) {
    * - 杠杆是 1 到规则允许的最大倍数的整数。
    */
   function changeMargin(change: MarginChange, apply: boolean): GatewayResult {
-    if (!isRecord(change)) return reject('invalid', '请求不是对象')
+    if (!isRecord(change))
+      return reject('invalid', /*i18n*/ { id: 'execution.invalid.requestNotObject', message: '请求不是对象' })
     const account = accountOf(change.account)
-    if (!account) return reject('account', '没有这个账户')
-    if (account.archivedAt !== null) return reject('account', `账户「${account.name}」已归档`)
+    if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
+    if (account.archivedAt !== null)
+      return reject(
+        'account',
+        /*i18n*/ { id: 'execution.account.archived', message: '账户「{name}」已归档', values: { name: account.name } },
+      )
     const target = venueFor(account)
-    if (!target) return reject('venue', `账户「${account.name}」没有场所，没有杠杆和保证金模式可改`)
+    if (!target)
+      return reject(
+        'venue',
+        /*i18n*/ {
+          id: 'execution.margin.noVenue',
+          message: '账户「{name}」没有场所，没有杠杆和保证金模式可改',
+          values: { name: account.name },
+        },
+      )
     const usable = target.check(account)
     if (!usable.ok) return reject(usable.code, usable.message)
     if (typeof change.instrument !== 'string' || change.instrument.length === 0 || change.instrument.length > 64)
-      return reject('invalid', '缺品种')
+      return reject('invalid', /*i18n*/ { id: 'execution.invalid.noInstrument', message: '缺品种' })
     const spec = ensureSpec(change.instrument)
-    if (!spec) return reject('unknown', `不认得品种 ${change.instrument}`)
-    if (!hasMargin(spec)) return reject('invalid', `${spec.ref} 不是 U 本位永续合约，没有杠杆和保证金模式`)
+    if (!spec)
+      return reject(
+        'unknown',
+        /*i18n*/ {
+          id: 'execution.unknown.instrument',
+          message: '不认得品种 {instrument}',
+          values: { instrument: change.instrument },
+        },
+      )
+    if (!hasMargin(spec))
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.margin.notPerp',
+          message: '{ref} 不是 U 本位永续合约，没有杠杆和保证金模式',
+          values: { ref: spec.ref },
+        },
+      )
     const rules = rulesOf(spec.ref)
     const current = settingOf(account, spec.ref)
     let next: { mode: MarginMode; leverage: number }
     if (change.kind === 'leverage') {
       const leverage = change.leverage
       if (typeof leverage !== 'number' || !Number.isInteger(leverage) || leverage < 1 || leverage > rules.maxLeverage)
-        return reject('invalid', `杠杆是 1 到 ${rules.maxLeverage} 的整数`)
+        return reject(
+          'invalid',
+          /*i18n*/ {
+            id: 'execution.margin.badLeverage',
+            message: '杠杆是 1 到 {maxLeverage} 的整数',
+            values: { maxLeverage: rules.maxLeverage },
+          },
+        )
       next = { mode: current.mode, leverage }
     } else if (change.kind === 'mode') {
-      if (!MARGIN_MODES.includes(change.mode)) return reject('invalid', `保证金模式是 ${MARGIN_MODES.join(' 或 ')}`)
+      if (!MARGIN_MODES.includes(change.mode))
+        return reject(
+          'invalid',
+          /*i18n*/ {
+            id: 'execution.margin.badMode',
+            message: '保证金模式是 {list}',
+            values: { list: MARGIN_MODES.join(', ') },
+          },
+        )
       next = { mode: change.mode, leverage: current.leverage }
-    } else return reject('invalid', 'kind 是 leverage 或 mode')
+    } else return reject('invalid', /*i18n*/ { id: 'execution.margin.badKind', message: 'kind 是 leverage 或 mode' })
     if (next.mode === current.mode && next.leverage === current.leverage)
-      return { ok: true, message: `已经是${modeText(current.mode)} ${current.leverage}x` }
+      return {
+        ok: true,
+        message: /*i18n*/ {
+          id: 'execution.margin.already',
+          message: '已经是{mode} {leverage}x',
+          values: { mode: modeText(current.mode), leverage: current.leverage },
+        },
+      }
 
     const held = dec(netQty(account.id, spec.ref))
     const resting = ordersOf(account.id).filter((order) => isLiveOrder(order) && order.instrument === spec.ref)
     if (next.mode !== current.mode && (!held.isZero() || resting.length > 0))
       return reject(
         'position',
-        `${spec.ref} 有${!held.isZero() ? `仓位 ${canon(held)}` : ''}${!held.isZero() && resting.length > 0 ? '和' : ''}${resting.length > 0 ? `${resting.length} 张挂单` : ''}，不能切换保证金模式：先平仓、撤掉挂单`,
+        held.isZero()
+          ? /*i18n*/ {
+              id: 'execution.margin.switchBlockedOrders',
+              message: '{ref} 有 {orders} 张挂单，不能切换保证金模式：先平仓、撤掉挂单',
+              values: { ref: spec.ref, orders: resting.length },
+            }
+          : resting.length === 0
+            ? /*i18n*/ {
+                id: 'execution.margin.switchBlockedPosition',
+                message: '{ref} 有仓位 {held}，不能切换保证金模式：先平仓、撤掉挂单',
+                values: { ref: spec.ref, held: canon(held) },
+              }
+            : /*i18n*/ {
+                id: 'execution.margin.switchBlockedBoth',
+                message: '{ref} 有仓位 {held} 和 {orders} 张挂单，不能切换保证金模式：先平仓、撤掉挂单',
+                values: { ref: spec.ref, held: canon(held), orders: resting.length },
+              },
       )
 
     // 有仓位或挂单、又记过资金：按新杠杆重算，变差到可用保证金为负就拒
@@ -661,12 +762,25 @@ export function createGateway(deps: GatewayDeps) {
       if (start.available === null || end.available === null)
         return reject(
           'margin',
-          `${[...new Set([...start.missingPrice, ...end.missingPrice])].join('、') || spec.ref} 还没有最新价，算不出改杠杆后要押多少保证金`,
+          /*i18n*/ {
+            id: 'execution.margin.noLastPriceForLeverage',
+            message: '{refs} 还没有最新价，算不出改杠杆后要押多少保证金',
+            values: { refs: [...new Set([...start.missingPrice, ...end.missingPrice])].join(', ') || spec.ref },
+          },
         )
       if (dec(end.available).lt(0) && dec(end.available).lt(dec(start.available)))
         return reject(
           'margin',
-          `保证金不够：改成 ${next.leverage}x 要多押 ${shortMoney(dec(start.available).minus(dec(end.available)))} ${account.currency}，可用保证金只有 ${shortMoney(dec(start.available))} ${account.currency}`,
+          /*i18n*/ {
+            id: 'execution.margin.leverageInsufficient',
+            message: '保证金不够：改成 {leverage}x 要多押 {need} {currency}，可用保证金只有 {available} {currency}',
+            values: {
+              leverage: next.leverage,
+              need: shortMoney(dec(start.available).minus(dec(end.available))),
+              currency: account.currency,
+              available: shortMoney(dec(start.available)),
+            },
+          },
         )
       const row = end.positions.find((item) => item.ref === spec.ref)
       if (row?.mode === 'isolated' && row.mark !== null && row.liquidationPrice !== null) {
@@ -676,7 +790,15 @@ export function createGateway(deps: GatewayDeps) {
         if (breached)
           return reject(
             'margin',
-            `改成 ${next.leverage}x 后逐仓保证金撑不住：预估强平价 ${roundLiquidation(row.liquidationPrice, spec.tickSize, row.qty)} 已经被最新价 ${row.mark} 越过`,
+            /*i18n*/ {
+              id: 'execution.margin.liquidationCrossed',
+              message: '改成 {leverage}x 后逐仓保证金撑不住：预估强平价 {liquidation} 已经被最新价 {mark} 越过',
+              values: {
+                leverage: next.leverage,
+                liquidation: roundLiquidation(row.liquidationPrice, spec.tickSize, row.qty) ?? '',
+                mark: row.mark,
+              },
+            },
           )
       }
     }
@@ -690,9 +812,16 @@ export function createGateway(deps: GatewayDeps) {
     bump()
     log.info(
       'execution',
-      `${account.name} ${spec.ref} ${next.mode !== current.mode ? `保证金模式改成${modeText(next.mode)}` : `杠杆改成 ${next.leverage}x`}`,
+      `${account.name} ${spec.ref} ${next.mode !== current.mode ? `保证金模式改成${messageText(modeText(next.mode))}` : `杠杆改成 ${next.leverage}x`}`,
     )
-    return { ok: true, message: `${spec.ref}：${modeText(next.mode)} ${next.leverage}x` }
+    return {
+      ok: true,
+      message: /*i18n*/ {
+        id: 'execution.margin.changed',
+        message: '{ref}：{mode} {leverage}x',
+        values: { ref: spec.ref, mode: modeText(next.mode), leverage: next.leverage },
+      },
+    }
   }
 
   /** 改杠杆。by 是 'ui'（人在界面上点的）或 'accepted'（Agent 提交、人接受了的）。 */
@@ -730,46 +859,107 @@ export function createGateway(deps: GatewayDeps) {
 
   function priceOf(value: unknown, field: string, spec: InstrumentSpec): string | GatewayResult {
     const price = normalize(value)
-    if (price === null || !parseDec(price)!.gt(0)) return reject('invalid', `${field} 要是大于 0 的十进制字符串`)
+    if (price === null || !parseDec(price)!.gt(0))
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.badDecimal',
+          message: '{field} 要是大于 0 的十进制字符串',
+          values: { field },
+        },
+      )
     if (!isMultiple(parseDec(price)!, parseDec(spec.tickSize)!))
-      return reject('invalid', `${field} ${price} 不是最小价位 ${spec.tickSize} 的整数倍`)
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.badTick',
+          message: '{field} {price} 不是最小价位 {tickSize} 的整数倍',
+          values: { field, price, tickSize: spec.tickSize },
+        },
+      )
     return price
   }
 
   /** 把请求校验成可以下的单；不写任何东西。 */
   function prepare(request: unknown): Prepared | GatewayResult {
-    if (!isRecord(request)) return reject('invalid', '下单请求不是对象')
+    if (!isRecord(request))
+      return reject('invalid', /*i18n*/ { id: 'execution.invalid.orderRequestNotObject', message: '下单请求不是对象' })
     const account = accountOf(request.account)
-    if (!account) return reject('account', '没有这个账户')
-    if (account.archivedAt !== null) return reject('account', `账户「${account.name}」已归档`)
+    if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
+    if (account.archivedAt !== null)
+      return reject(
+        'account',
+        /*i18n*/ { id: 'execution.account.archived', message: '账户「{name}」已归档', values: { name: account.name } },
+      )
     const target = venueFor(account)
     if (!target)
       return reject(
         'venue',
-        account.source === 'manual' || account.source === 'import'
-          ? `账户「${account.name}」是${account.source === 'manual' ? '手工' : '导入'}账户，只记已经发生的事，不能下单`
-          : `${account.source} 账户还没有接场所`,
+        account.source === 'manual'
+          ? /*i18n*/ {
+              id: 'execution.venue.manualCannotTrade',
+              message: '账户「{name}」是手工账户，只记已经发生的事，不能下单',
+              values: { name: account.name },
+            }
+          : account.source === 'import'
+            ? /*i18n*/ {
+                id: 'execution.venue.importCannotTrade',
+                message: '账户「{name}」是导入账户，只记已经发生的事，不能下单',
+                values: { name: account.name },
+              }
+            : /*i18n*/ {
+                id: 'execution.venue.sourceNoVenue',
+                message: '{source} 账户还没有接场所',
+                values: { source: account.source },
+              },
       )
     if (request.venue !== undefined && request.venue !== target.id)
       return reject(
         'venue',
-        `账户「${account.name}」（${account.source}）只能用 ${target.id} 场所，不能用 ${typeof request.venue === 'string' ? request.venue : '?'}`,
+        /*i18n*/ {
+          id: 'execution.venue.wrongVenue',
+          message: '账户「{name}」（{source}）只能用 {id} 场所，不能用 {venue}',
+          values: {
+            name: account.name,
+            source: account.source,
+            id: target.id,
+            venue: typeof request.venue === 'string' ? request.venue : '?',
+          },
+        },
       )
     const usable = target.check(account)
     if (!usable.ok) return reject(usable.code, usable.message)
 
     if (typeof request.instrument !== 'string' || request.instrument.length === 0 || request.instrument.length > 64)
-      return reject('invalid', '缺品种')
+      return reject('invalid', /*i18n*/ { id: 'execution.invalid.noInstrument', message: '缺品种' })
     const spec = ensureSpec(request.instrument)
-    if (!spec) return reject('unknown', `不认得品种 ${request.instrument}`)
-    if (request.side !== 'buy' && request.side !== 'sell') return reject('invalid', 'side 是 buy 或 sell')
+    if (!spec)
+      return reject(
+        'unknown',
+        /*i18n*/ {
+          id: 'execution.unknown.instrument',
+          message: '不认得品种 {instrument}',
+          values: { instrument: request.instrument },
+        },
+      )
+    if (request.side !== 'buy' && request.side !== 'sell')
+      return reject('invalid', /*i18n*/ { id: 'execution.invalid.badSide', message: 'side 是 buy 或 sell' })
     const type = request.type as OrderType
-    if (!['market', 'limit', 'stop', 'stop_limit'].includes(type)) return reject('invalid', 'type 不合法')
+    if (!['market', 'limit', 'stop', 'stop_limit'].includes(type))
+      return reject('invalid', /*i18n*/ { id: 'execution.invalid.badType', message: 'type 不合法' })
 
     const qty = normalize(request.qty)
-    if (qty === null || !parseDec(qty)!.gt(0)) return reject('invalid', 'qty 要是大于 0 的十进制字符串')
+    if (qty === null || !parseDec(qty)!.gt(0))
+      return reject('invalid', /*i18n*/ { id: 'execution.invalid.badQty', message: 'qty 要是大于 0 的十进制字符串' })
     if (!isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
-      return reject('invalid', `qty ${qty} 不是数量步长 ${spec.qtyStep} 的整数倍`)
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.qtyStep',
+          message: 'qty {qty} 不是数量步长 {qtyStep} 的整数倍',
+          values: { qty, qtyStep: spec.qtyStep },
+        },
+      )
 
     const blank = (value: unknown) => value === undefined || value === null
     let price: string | null = null
@@ -778,12 +968,20 @@ export function createGateway(deps: GatewayDeps) {
       const checked = priceOf(request.price, 'price', spec)
       if (typeof checked !== 'string') return checked
       price = checked
-    } else if (!blank(request.price)) return reject('invalid', `${type} 单没有限价`)
+    } else if (!blank(request.price))
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.invalid.noLimitPrice', message: '{type} 单没有限价', values: { type } },
+      )
     if (type === 'stop' || type === 'stop_limit') {
       const checked = priceOf(request.stopPrice, 'stopPrice', spec)
       if (typeof checked !== 'string') return checked
       stopPrice = checked
-    } else if (!blank(request.stopPrice)) return reject('invalid', `${type} 单没有触发价`)
+    } else if (!blank(request.stopPrice))
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.invalid.noTriggerPrice', message: '{type} 单没有触发价', values: { type } },
+      )
 
     let takeProfit: string | null = null
     let stopLoss: string | null = null
@@ -804,17 +1002,45 @@ export function createGateway(deps: GatewayDeps) {
         const ref = dec(reference)
         const buy = request.side === 'buy'
         if (takeProfit !== null && (buy ? !dec(takeProfit).gt(ref) : !dec(takeProfit).lt(ref)))
-          return reject('invalid', `止盈价要${buy ? '高于' : '低于'}入场价 ${reference}`)
+          return reject(
+            'invalid',
+            /*i18n*/ {
+              id: 'execution.invalid.takeProfitSide',
+              message: '止盈价要{direction}入场价 {reference}',
+              values: { direction: buy ? DIR_ABOVE : DIR_BELOW, reference },
+            },
+          )
         if (stopLoss !== null && (buy ? !dec(stopLoss).lt(ref) : !dec(stopLoss).gt(ref)))
-          return reject('invalid', `止损价要${buy ? '低于' : '高于'}入场价 ${reference}`)
+          return reject(
+            'invalid',
+            /*i18n*/ {
+              id: 'execution.invalid.stopLossSide',
+              message: '止损价要{direction}入场价 {reference}',
+              values: { direction: buy ? DIR_BELOW : DIR_ABOVE, reference },
+            },
+          )
       }
     }
 
     if (request.comment !== undefined && (typeof request.comment !== 'string' || request.comment.length > MAX_COMMENT))
-      return reject('invalid', `comment 不超过 ${MAX_COMMENT} 字`)
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.commentTooLong',
+          message: 'comment 不超过 {MAX_COMMENT} 字',
+          values: { MAX_COMMENT },
+        },
+      )
 
     if (ordersOf(account.id).filter(isLiveOrder).length >= MAX_WORKING)
-      return reject('invalid', `一个账户最多 ${MAX_WORKING} 张挂单`)
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.tooManyWorking',
+          message: '一个账户最多 {MAX_WORKING} 张挂单',
+          values: { MAX_WORKING },
+        },
+      )
 
     // 不能做空的品种（现货、股票）：卖出不能超过持仓扣掉已挂的卖单。
     if (request.side === 'sell' && !spec.allowShort) {
@@ -823,7 +1049,14 @@ export function createGateway(deps: GatewayDeps) {
         .filter((order) => isLiveOrder(order) && order.side === 'sell' && order.instrument === request.instrument)
         .reduce((sum, order) => sum.plus(dec(order.qty)).minus(dec(order.filledQty)), ZERO)
       if (dec(qty).gt(held.minus(resting)))
-        return reject('position', `${request.instrument} 不能做空：仓位 ${canon(held)}，已挂卖单 ${canon(resting)}`)
+        return reject(
+          'position',
+          /*i18n*/ {
+            id: 'execution.position.noShort',
+            message: '{instrument} 不能做空：仓位 {held}，已挂卖单 {resting}',
+            values: { instrument: request.instrument, held: canon(held), resting: canon(resting) },
+          },
+        )
     }
     return {
       account,
@@ -877,7 +1110,7 @@ export function createGateway(deps: GatewayDeps) {
           fees: feeFor(account, specCache.get(fill.instrument)!, fill.price, fill.qty),
         })),
       })
-      if (!result.ok) log.error('execution', `回放成交没能写进台账：${result.message}`)
+      if (!result.ok) log.error('execution', `回放成交没能写进台账：${messageText(result.message)}`)
       else advanceProgress(account, Math.max(...fills.map((fill) => fill.time)))
     }
     const known = new Map(ordersOf().map((order) => [order.id, order]))
@@ -887,7 +1120,7 @@ export function createGateway(deps: GatewayDeps) {
     })
     if (updates.length > 0) {
       const result = write({ type: 'order.update', updates })
-      if (!result.ok) log.error('execution', `回放委托的状态没能写进台账：${result.message}`)
+      if (!result.ok) log.error('execution', `回放委托的状态没能写进台账：${messageText(result.message)}`)
     }
     // 成交改了持仓：持仓平了或者反向了，原来的保护单（止盈止损）不再有意义，量比持仓大的缩到持仓那么大。
     const swept = new Set(update.fills.map((fill) => `${fill.accountId}|${fill.instrument}`))
@@ -924,6 +1157,7 @@ export function createGateway(deps: GatewayDeps) {
     for (const order of live) {
       const wrongWay = held.isZero() || (order.side === 'sell' ? held.lt(0) : held.gt(0))
       if (wrongWay) {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
         cancelOrder(order, '仓位已平，保护单撤销')
         continue
       }
@@ -959,7 +1193,7 @@ export function createGateway(deps: GatewayDeps) {
     const { account, venue: target, takeProfit, stopLoss, comment } = prepared
     const instrument = prepared.spec.ref
     const now = target.now(account)
-    if (now === null) return reject('ended', '回放已经结束')
+    if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
     const [entry] = entries
     const exitSide: Side = entry.side === 'buy' ? 'sell' : 'buy'
     const inputs = [{ ...entry, comment }]
@@ -999,7 +1233,11 @@ export function createGateway(deps: GatewayDeps) {
         ...(provenance && input === inputs[0] ? provenance : {}),
       })),
     })
-    if (!added.ok || !added.ids) return reject('ledger', added.ok ? '台账没有返回委托号' : added.message)
+    if (!added.ok || !added.ids)
+      return reject(
+        'ledger',
+        added.ok ? /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' } : added.message,
+      )
     const ids = added.ids
     // 出场单记下它属于哪张入场单：接着继续上次的回放交易时据此接回括号单。
     if (ids.length > 1)
@@ -1029,12 +1267,13 @@ export function createGateway(deps: GatewayDeps) {
       )
       if (!sent.ok) {
         // 场所没收：把已经写进台账的这几张标成被拒绝（理由写在备注里），已经交给场所的撤掉。
-        for (let done = 0; done < index; done += 1) target.cancel(ids[done], sent.message)
+        for (let done = 0; done < index; done += 1) target.cancel(ids[done], messageText(sent.message))
         write({
           type: 'order.update',
           updates: ids.map((id) => ({
             id,
-            patch: { state: 'rejected' as const, endedAt: now, comment: `场所拒绝：${sent.message}` },
+            // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+            patch: { state: 'rejected' as const, endedAt: now, comment: `场所拒绝：${messageText(sent.message)}` },
           })),
         })
         deps.inflight?.after(ids)
@@ -1051,7 +1290,14 @@ export function createGateway(deps: GatewayDeps) {
 
   type By = 'ui' | 'accepted'
   const allowedBy = (by: unknown): by is By => by === 'ui' || by === 'accepted'
-  const actorResult = () => reject('actor', 'Agent 不能直接下单：提交待确认的订单，由人接受后才进 Gateway')
+  const actorResult = () =>
+    reject(
+      'actor',
+      /*i18n*/ {
+        id: 'execution.actor.agentCannotPlace',
+        message: 'Agent 不能直接下单：提交待确认的订单，由人接受后才进 Gateway',
+      },
+    )
 
   /** 这张单成交后对敞口的影响（锁着时放不放行）：括号单按增加算，见 classify.ts。 */
   function placeExposure(prepared: Prepared, side: Side, qty = prepared.qty): RiskChange {
@@ -1101,29 +1347,50 @@ export function createGateway(deps: GatewayDeps) {
   // 检查顺序：交易锁 → 0021 账户限额 → 实例额度与状态（engine-intake.ts）→ 保证金。每张引擎的单在台账里记一条意图（by strategy，
   // 策略编号就是实例编号），放行的挂在单上，被拒的也记（verdict rejected，rulesHit 写命中的是哪一项）：复盘追得到是哪个实例、为什么没下。
 
-  const instanceBlockMessage = (block: EngineBlock, call: EngineCall): string => {
+  const instanceBlockMessage = (block: EngineBlock, call: EngineCall): Message => {
     switch (block.rule) {
       case 'reduce_only':
-        return '这张单声明只减仓，可它会让实例的仓位变大或反向'
+        return /*i18n*/ {
+          id: 'execution.engine.reduceOnlyGrows',
+          message: '这张单声明只减仓，可它会让实例的仓位变大或反向',
+        }
       case 'instance_state': {
-        const names: Record<string, string> = {
-          paused: '暂停',
-          risk_paused: '风控暂停',
-          entries_stopped: '只停开仓',
-          stopped: '已停',
-          error: '出错',
+        const names: Record<string, Message> = {
+          paused: /*i18n*/ { id: 'execution.engine.state.paused', message: '暂停' },
+          risk_paused: /*i18n*/ { id: 'execution.engine.state.riskPaused', message: '风控暂停' },
+          entries_stopped: /*i18n*/ { id: 'execution.engine.state.entriesStopped', message: '只停开仓' },
+          stopped: /*i18n*/ { id: 'execution.engine.state.stopped', message: '已停' },
+          error: /*i18n*/ { id: 'execution.engine.state.error', message: '出错' },
         }
         const state = call.state ?? ''
-        return `实例${names[state] ?? (state || '状态未知')}，只放行减仓单，这张单会加仓`
+        return /*i18n*/ {
+          id: 'execution.engine.stateBlocked',
+          message: '实例{state}，只放行减仓单，这张单会加仓',
+          values: {
+            state: names[state] ?? (state || /*i18n*/ { id: 'execution.engine.state.unknown', message: '状态未知' }),
+          },
+        }
       }
       case 'max_position':
-        return `超过实例的最大仓位 ${block.limit}：这张单（含挂着的同向单）成交后仓位会到 ${block.value}`
+        return /*i18n*/ {
+          id: 'execution.engine.maxPosition',
+          message: '超过实例的最大仓位 {limit}：这张单（含挂着的同向单）成交后仓位会到 {value}',
+          values: { limit: block.limit ?? '', value: block.value ?? '' },
+        }
       case 'max_order_notional':
         return block.value === null
-          ? `没有价格，算不出单笔名义价值，核对不了实例的单笔名义上限 ${block.limit}`
-          : `超过实例的单笔名义上限 ${block.limit}：这张单名义价值 ${block.value}`
+          ? /*i18n*/ {
+              id: 'execution.engine.noPriceNotional',
+              message: '没有价格，算不出单笔名义价值，核对不了实例的单笔名义上限 {limit}',
+              values: { limit: block.limit ?? '' },
+            }
+          : /*i18n*/ {
+              id: 'execution.engine.maxNotional',
+              message: '超过实例的单笔名义上限 {limit}：这张单名义价值 {value}',
+              values: { limit: block.limit ?? '', value: block.value ?? '' },
+            }
       case 'instance':
-        return '引擎来的单要带实例编号'
+        return /*i18n*/ { id: 'execution.engine.needsInstance', message: '引擎来的单要带实例编号' }
     }
   }
 
@@ -1236,7 +1503,17 @@ export function createGateway(deps: GatewayDeps) {
         account.source !== 'manual' &&
         account.source !== 'import'
       )
-        return fail(reject('venue', `这个账户的场所还没接（#407）：${account.source} 账户的引擎单暂时不能下`), 'venue')
+        return fail(
+          reject(
+            'venue',
+            /*i18n*/ {
+              id: 'execution.venue.engineNoVenue',
+              message: '这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下',
+              values: { source: account.source },
+            },
+          ),
+          'venue',
+        )
     }
     const prepared = prepare(request)
     if (lockEngaged()) {
@@ -1286,7 +1563,10 @@ export function createGateway(deps: GatewayDeps) {
       'allowed',
       [],
     )
-    if (intentId === null) return fail(reject('ledger', '台账没有记下这条意图'))
+    if (intentId === null)
+      return fail(
+        reject('ledger', /*i18n*/ { id: 'execution.ledger.intentNotRecorded', message: '台账没有记下这条意图' }),
+      )
     return submitAll(
       prepared,
       [
@@ -1335,10 +1615,22 @@ export function createGateway(deps: GatewayDeps) {
   /** 引擎改、撤的委托必须是这个实例名下的。 */
   function engineOwns(order: Order, call: EngineCall | undefined): GatewayResult | null {
     if (typeof call?.instance !== 'string' || call.instance.length === 0)
-      return reject('instance', '引擎来的单要带实例编号', 'instance')
+      return reject(
+        'instance',
+        /*i18n*/ { id: 'execution.engine.needsInstance', message: '引擎来的单要带实例编号' },
+        'instance',
+      )
     return instanceOrders(order.accountId, call.instance).some((item) => item.id === order.id)
       ? null
-      : reject('instance', `这张委托不是实例 ${call.instance} 下的`, 'instance')
+      : reject(
+          'instance',
+          /*i18n*/ {
+            id: 'execution.engine.notOwnOrder',
+            message: '这张订单不是实例 {instance} 下的',
+            values: { instance: call.instance },
+          },
+          'instance',
+        )
   }
 
   function amend(
@@ -1356,22 +1648,42 @@ export function createGateway(deps: GatewayDeps) {
     } else if (!allowedBy(by)) return actorResult()
     const order = orderOf(orderId)
     if (!order)
-      return reject(lockEngaged() ? 'locked' : 'unknown', lockEngaged() ? '交易已锁定，只许减仓' : '没有这张委托')
+      return reject(
+        lockEngaged() ? 'locked' : 'unknown',
+        lockEngaged()
+          ? /*i18n*/ { id: 'execution.lock.reduceOnly', message: '交易已锁定，只许减仓' }
+          : /*i18n*/ { id: 'execution.unknown.order', message: '没有这张订单' },
+      )
     const account = accountOf(order.accountId)
-    if (!account) return reject('account', '没有这个账户')
+    if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     const target = venueFor(account)
-    if (!target) return reject('venue', '这个账户没有场所')
+    if (!target) return reject('venue', /*i18n*/ { id: 'execution.venue.accountNoVenue', message: '这个账户没有场所' })
     const usable = target.check(account)
     if (!usable.ok) return reject(usable.code, usable.message)
-    if (!isLiveOrder(order)) return reject('ended', `这张委托已经${order.state}，不能改`)
-    if (!target.knows(orderId)) return reject('ended', '场所里没有这张委托（上一次页面留下的），撤掉它')
+    if (!isLiveOrder(order))
+      return reject(
+        'ended',
+        /*i18n*/ {
+          id: 'execution.ended.cannotAmend',
+          message: '这张订单已经{state}，不能改',
+          values: { state: order.state },
+        },
+      )
+    if (!target.knows(orderId))
+      return reject(
+        'ended',
+        /*i18n*/ { id: 'execution.ended.venueLostOrder', message: '场所里没有这张订单（上一次页面留下的），撤掉它' },
+      )
     const spec = ensureSpec(order.instrument)
-    if (!spec) return reject('unknown', '不认得品种')
+    if (!spec) return reject('unknown', /*i18n*/ { id: 'execution.unknown.instrumentShort', message: '不认得品种' })
     const clean: { qty?: string; price?: string; stopPrice?: string } = {}
     if (patch.qty !== undefined) {
       const qty = normalize(patch.qty)
       if (qty === null || !parseDec(qty)!.gt(0) || !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
-        return reject('invalid', 'qty 要是大于 0、符合数量步长的十进制字符串')
+        return reject(
+          'invalid',
+          /*i18n*/ { id: 'execution.invalid.badQtyStep', message: 'qty 要是大于 0、符合数量步长的十进制字符串' },
+        )
       clean.qty = qty
     }
     for (const field of ['price', 'stopPrice'] as const) {
@@ -1380,7 +1692,8 @@ export function createGateway(deps: GatewayDeps) {
       if (typeof checked !== 'string') return checked
       clean[field] = checked
     }
-    if (Object.keys(clean).length === 0) return reject('invalid', '没有要改的')
+    if (Object.keys(clean).length === 0)
+      return reject('invalid', /*i18n*/ { id: 'execution.invalid.nothingToAmend', message: '没有要改的' })
     if (lockEngaged()) {
       const gated = lockGate(
         classifyAmend(
@@ -1455,7 +1768,7 @@ export function createGateway(deps: GatewayDeps) {
   function cancel(orderId: string, by: By | 'engine', engine?: EngineCall): GatewayResult {
     if (by !== 'engine' && !allowedBy(by)) return actorResult()
     const order = orderOf(orderId)
-    if (!order) return reject('unknown', '没有这张委托')
+    if (!order) return reject('unknown', /*i18n*/ { id: 'execution.unknown.order', message: '没有这张订单' })
     if (by === 'engine') {
       const own = engineOwns(order, engine)
       if (own) return own
@@ -1468,14 +1781,20 @@ export function createGateway(deps: GatewayDeps) {
 
   /** 撤一张委托，不看锁和来源：锁拦的是用户发起的操作，结束回放交易、保护单跟着持仓走时的收尾不受它管。 */
   function cancelOrder(order: Order, why?: string): GatewayResult {
-    if (!isLiveOrder(order)) return reject('ended', `这张委托已经${order.state}`)
+    if (!isLiveOrder(order))
+      return reject(
+        'ended',
+        /*i18n*/ { id: 'execution.ended.orderEnded', message: '这张订单已经{state}', values: { state: order.state } },
+      )
     const account = accountOf(order.accountId)
     const target = account ? venueFor(account) : undefined
-    if (!account || !target) return reject('venue', '这个账户没有场所')
+    if (!account || !target)
+      return reject('venue', /*i18n*/ { id: 'execution.venue.accountNoVenue', message: '这个账户没有场所' })
     const result = target.cancel(order.id, why)
     if (result === null) {
       // 场所不认得：绑的那一段回放已经不在了（刷新页面、退出回放留下的挂单）。绑的回放确实在、场所却不认得，不能替场所撒谎。
-      if (target.check(account).ok) return reject('unknown', '场所里没有这张委托')
+      if (target.check(account).ok)
+        return reject('unknown', /*i18n*/ { id: 'execution.unknown.venueNoOrder', message: '场所里没有这张订单' })
       write({
         type: 'order.update',
         updates: [
@@ -1484,6 +1803,7 @@ export function createGateway(deps: GatewayDeps) {
             patch: {
               state: 'canceled',
               endedAt: account.replay?.lastTime ?? order.createdAt,
+              // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
               comment: why ?? '已撤销',
             },
           },
@@ -1508,7 +1828,24 @@ export function createGateway(deps: GatewayDeps) {
       if (result.ok) canceled += 1
       else if (result.code === 'locked') kept += 1
     }
-    return { ok: true, message: `撤了 ${canceled} 张${kept > 0 ? `，${kept} 张止损因交易锁定没撤` : ''}` }
+    return {
+      ok: true,
+      message: /*i18n*/ {
+        id: 'execution.cancelAll.done',
+        message: '撤了 {canceled} 张{kept}',
+        values: {
+          canceled,
+          kept:
+            kept > 0
+              ? /*i18n*/ {
+                  id: 'execution.cancelAll.keptStops',
+                  message: '，{kept} 张止损因交易锁定没撤',
+                  values: { kept },
+                }
+              : '',
+        },
+      },
+    }
   }
 
   /** 平仓（TradingView 的叉号、ATAS 的 Flatten）：撤掉这个品种的挂单，再用市价单平掉持仓；反手是平掉再反向开同样多。 */
@@ -1520,11 +1857,22 @@ export function createGateway(deps: GatewayDeps) {
       if (gated) return gated
     }
     const account = accountOf(accountId)
-    if (!account) return reject('account', '没有这个账户')
+    if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     const held = dec(netQty(accountId, instrument))
-    if (held.isZero()) return reject('position', `${instrument} 没有仓位`)
+    if (held.isZero())
+      return reject(
+        'position',
+        /*i18n*/ { id: 'execution.position.none', message: '{instrument} 没有仓位', values: { instrument } },
+      )
     if (reverse && ensureSpec(instrument)?.allowShort === false)
-      return reject('position', `${instrument} 不能做空，没有反手`)
+      return reject(
+        'position',
+        /*i18n*/ {
+          id: 'execution.position.noReverseShort',
+          message: '{instrument} 不能做空，没有反手',
+          values: { instrument },
+        },
+      )
     const side: Side = held.gt(0) ? 'sell' : 'buy'
     // 反手 = 平掉再反向开同样多：反向开的那一半是加仓，要过风控；单纯平仓永远放行。
     if (reverse) {
@@ -1558,6 +1906,7 @@ export function createGateway(deps: GatewayDeps) {
       side,
       type: 'market' as const,
       qty: canon(reverse ? held.abs().times(2) : held.abs()),
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
       comment: reverse ? '反手' : '平仓',
     }
     // 先撤单：挂着的卖单会占掉不能做空的品种的额度；撤单时锁、场所也都过一遍。
@@ -1582,19 +1931,40 @@ export function createGateway(deps: GatewayDeps) {
       seen.add(key)
       return true
     })
-    if (unique.length === 0) return { ...reject('invalid', '没有要平的仓位'), legs: [] }
+    if (unique.length === 0)
+      return {
+        ...reject('invalid', /*i18n*/ { id: 'execution.position.nothingToClose', message: '没有要平的仓位' }),
+        legs: [],
+      }
     const legs = unique.map((target): FlattenLeg => {
       const result = close(target.accountId, target.instrument, by)
-      return { ...target, ok: result.ok, message: result.ok ? '已平仓' : result.message }
+      return {
+        ...target,
+        ok: result.ok,
+        message: result.ok ? /*i18n*/ { id: 'execution.position.closed', message: '已平仓' } : result.message,
+      }
     })
     const done = legs.filter((leg) => leg.ok).length
-    if (done === legs.length) return { ok: true, message: `平了 ${done} 条`, legs }
+    if (done === legs.length)
+      return {
+        ok: true,
+        message: /*i18n*/ { id: 'execution.position.closedCount', message: '平了 {done} 条', values: { done } },
+        legs,
+      }
     return {
       ...reject(
         'position',
         done === 0
-          ? `没有平掉：${legs[0].message}`
-          : `平了 ${done} 条，${legs.length - done} 条没平：${legs.find((leg) => !leg.ok)!.message}`,
+          ? /*i18n*/ {
+              id: 'execution.position.closeFailed',
+              message: '没有平掉：{message}',
+              values: { message: legs[0].message },
+            }
+          : /*i18n*/ {
+              id: 'execution.position.closePartial',
+              message: '平了 {done} 条，{failed} 条没平：{message}',
+              values: { done, failed: legs.length - done, message: legs.find((leg) => !leg.ok)!.message },
+            },
       ),
       legs,
     }
@@ -1615,9 +1985,24 @@ export function createGateway(deps: GatewayDeps) {
       riskBlock(prepared, request.side) ??
       (marginDeferred(prepared, request.side) ? null : marginBlockFor(prepared, request.side))
     if (blocked) return blocked
-    if (typeof note !== 'string' || note.length > MAX_COMMENT) return reject('invalid', `理由不超过 ${MAX_COMMENT} 字`)
+    if (typeof note !== 'string' || note.length > MAX_COMMENT)
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.noteTooLong',
+          message: '理由不超过 {MAX_COMMENT} 字',
+          values: { MAX_COMMENT },
+        },
+      )
     if (store.state.pending.filter((item) => item.state === 'pending').length >= MAX_PENDING)
-      return reject('invalid', `待确认的订单最多 ${MAX_PENDING} 张，先处理掉一些`)
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.tooManyPending',
+          message: '待确认的订单最多 {MAX_PENDING} 张，先处理掉一些',
+          values: { MAX_PENDING },
+        },
+      )
     const id = `p-${newId().slice(0, 8)}`
     const item: PendingOrder = {
       id,
@@ -1630,7 +2015,11 @@ export function createGateway(deps: GatewayDeps) {
     }
     bump({ pending: [...store.state.pending, item].slice(-MAX_PENDING * 2) })
     log.info('execution', `Agent 提交了一张待确认的订单（${id}）：${request.side} ${request.qty} ${request.instrument}`)
-    return { ok: true, id, message: '已提交，等人确认后才会下单' }
+    return {
+      ok: true,
+      id,
+      message: /*i18n*/ { id: 'execution.pending.submittedOrder', message: '已提交，等人确认后才会下单' },
+    }
   }
 
   const resolvePending = (id: string, patch: Pick<PendingBase, 'state' | 'outcome'>) =>
@@ -1645,9 +2034,24 @@ export function createGateway(deps: GatewayDeps) {
     sweepPending()
     const checked = changeMargin(change, false)
     if (!checked.ok) return checked
-    if (typeof note !== 'string' || note.length > MAX_COMMENT) return reject('invalid', `理由不超过 ${MAX_COMMENT} 字`)
+    if (typeof note !== 'string' || note.length > MAX_COMMENT)
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.noteTooLong',
+          message: '理由不超过 {MAX_COMMENT} 字',
+          values: { MAX_COMMENT },
+        },
+      )
     if (store.state.pending.filter((item) => item.state === 'pending').length >= MAX_PENDING)
-      return reject('invalid', `待确认的订单最多 ${MAX_PENDING} 张，先处理掉一些`)
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.tooManyPending',
+          message: '待确认的订单最多 {MAX_PENDING} 张，先处理掉一些',
+          values: { MAX_PENDING },
+        },
+      )
     const id = `m-${newId().slice(0, 8)}`
     const item: PendingMarginChange = {
       id,
@@ -1664,16 +2068,25 @@ export function createGateway(deps: GatewayDeps) {
       'execution',
       `Agent 提交了一次待确认的${change.kind === 'leverage' ? `改杠杆（${change.leverage}x）` : '改保证金模式'}（${id}）：${change.instrument}`,
     )
-    return { ok: true, id, message: '已提交，等人确认后才会生效' }
+    return {
+      ok: true,
+      id,
+      message: /*i18n*/ { id: 'execution.pending.submittedChange', message: '已提交，等人确认后才会生效' },
+    }
   }
 
   /** 人接受一张待确认的订单：现在才进 Gateway，锁、场所、校验都在这时重新过一遍。 */
   function acceptPending(id: string): GatewayResult {
     sweepPending()
     const item = store.state.pending.find((entry) => entry.id === id)
-    if (!item) return reject('unknown', '没有这张待确认的订单')
-    if (item.state === 'expired') return reject('unknown', '这张待确认的订单已经过期，不能再接受')
-    if (item.state !== 'pending') return reject('unknown', '没有这张待确认的订单')
+    if (!item) return reject('unknown', /*i18n*/ { id: 'execution.pending.notFound', message: '没有这张待确认的订单' })
+    if (item.state === 'expired')
+      return reject(
+        'unknown',
+        /*i18n*/ { id: 'execution.pending.expired', message: '这张待确认的订单已经过期，不能再接受' },
+      )
+    if (item.state !== 'pending')
+      return reject('unknown', /*i18n*/ { id: 'execution.pending.notFound', message: '没有这张待确认的订单' })
     if (item.kind === 'margin') {
       // 锁、账户、仓位和保证金都在接受这一刻重新过一遍
       const gated = lockGate(marginExposure(item.change))
@@ -1682,34 +2095,39 @@ export function createGateway(deps: GatewayDeps) {
       resolvePending(
         id,
         applied.ok
-          ? { state: 'accepted', outcome: applied.message ?? '已改' }
-          : { state: 'rejected', outcome: applied.message },
+          ? { state: 'accepted', outcome: applied.message ? messageText(applied.message) : changedText }
+          : { state: 'rejected', outcome: messageText(applied.message) },
       )
       return applied
     }
     const request: OrderRequest = {
       ...item.request,
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
       comment: `Agent 提交，人工确认${item.note ? `：${item.note}` : ''}`.slice(0, MAX_COMMENT),
     }
     // 下单之前先把这张单记成已接受：订单一落盘就可能被发出去，崩溃时队列里不能还留着一张能再接受一次的单（不会下两张）
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 待确认队列的结果说明存进交易库、经线协议推给界面，是存档文字，不随界面语言变
     resolvePending(id, { state: 'accepted', outcome: '正在下单' })
     const result = place(request, 'accepted')
     resolvePending(
       id,
       result.ok
-        ? { state: 'accepted', outcome: '已下单' }
+        ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+          { state: 'accepted', outcome: '已下单' }
         : // 锁着拒的单留在队列里，解锁以后还能接受（同全局锁拦下时的样子）
           result.code === 'locked'
           ? { state: 'pending', outcome: '' }
-          : { state: 'rejected', outcome: result.message },
+          : { state: 'rejected', outcome: messageText(result.message) },
     )
     return result
   }
 
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
   function rejectPending(id: string, reason = '人拒绝了'): GatewayResult {
     sweepPending()
     const item = store.state.pending.find((entry) => entry.id === id)
-    if (!item || item.state !== 'pending') return reject('unknown', '没有这张待确认的订单')
+    if (!item || item.state !== 'pending')
+      return reject('unknown', /*i18n*/ { id: 'execution.pending.notFound', message: '没有这张待确认的订单' })
     resolvePending(id, { state: 'rejected', outcome: reason })
     return { ok: true }
   }
@@ -1721,7 +2139,8 @@ export function createGateway(deps: GatewayDeps) {
     bump({
       pending: store.state.pending.map((item): PendingExecution =>
         item.state === 'pending' && item.submittedAt <= cutoff
-          ? { ...item, state: 'expired', outcome: '超过 1 小时没人处理，已作废' }
+          ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+            { ...item, state: 'expired', outcome: '超过 1 小时没人处理，已作废' }
           : item,
       ),
     })
@@ -1739,21 +2158,41 @@ export function createGateway(deps: GatewayDeps) {
   function setProtection(accountId: string, instrument: string, input: ProtectionInput, by: By): GatewayResult {
     if (!allowedBy(by)) return actorResult()
     const account = accountOf(accountId)
-    if (!account) return reject('account', '没有这个账户')
+    if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     const target = venueFor(account)
-    if (!target) return reject('venue', '这个账户没有场所')
+    if (!target) return reject('venue', /*i18n*/ { id: 'execution.venue.accountNoVenue', message: '这个账户没有场所' })
     const usable = target.check(account)
     if (!usable.ok) return reject(usable.code, usable.message)
     const spec = ensureSpec(instrument)
-    if (!spec) return reject('unknown', `不认得品种 ${instrument}`)
+    if (!spec)
+      return reject(
+        'unknown',
+        /*i18n*/ { id: 'execution.unknown.instrument', message: '不认得品种 {instrument}', values: { instrument } },
+      )
     const held = dec(netQty(accountId, instrument))
-    if (held.isZero()) return reject('position', `${instrument} 没有仓位，没有可保护的`)
+    if (held.isZero())
+      return reject(
+        'position',
+        /*i18n*/ {
+          id: 'execution.protection.noPosition',
+          message: '{instrument} 没有仓位，没有可保护的',
+          values: { instrument },
+        },
+      )
     const long = held.gt(0)
     const side: Side = long ? 'sell' : 'buy'
     const last = target.lastPrice(account, instrument)
     const legs = [
-      { key: 'takeProfit' as const, type: 'limit' as const, name: '止盈' },
-      { key: 'stopLoss' as const, type: 'stop' as const, name: '止损' },
+      {
+        key: 'takeProfit' as const,
+        type: 'limit' as const,
+        name: /*i18n*/ { id: 'execution.leg.takeProfit', message: '止盈' },
+      },
+      {
+        key: 'stopLoss' as const,
+        type: 'stop' as const,
+        name: /*i18n*/ { id: 'execution.leg.stopLoss', message: '止损' },
+      },
     ]
     const live = ordersOf(accountId).filter(
       (order) => isLiveOrder(order) && order.instrument === instrument && isProtection(order),
@@ -1770,12 +2209,20 @@ export function createGateway(deps: GatewayDeps) {
         const above = dec(price).gt(dec(last))
         // 长仓的止盈在现价上方、止损在下方；空仓反过来
         const wantAbove = leg.key === 'takeProfit' ? long : !long
-        if (above !== wantAbove) return reject('invalid', `${leg.name}价要${wantAbove ? '高于' : '低于'}最新价 ${last}`)
+        if (above !== wantAbove)
+          return reject(
+            'invalid',
+            /*i18n*/ {
+              id: 'execution.invalid.legSide',
+              message: '{leg}价要{direction}最新价 {last}',
+              values: { leg: leg.name, direction: wantAbove ? DIR_ABOVE : DIR_BELOW, last },
+            },
+          )
       }
       checked.set(leg.key, price)
     }
     if (checked.size === 0 && legs.every((leg) => input[leg.key] !== null || !existing(leg.type)))
-      return reject('invalid', '没有要设置的止盈止损')
+      return reject('invalid', /*i18n*/ { id: 'execution.invalid.noProtection', message: '没有要设置的止盈止损' })
     if (lockEngaged()) {
       // 新设或收紧止损是减少；移除、放松止损是增加；止盈不影响敞口（classify.ts）
       const oldStop = existing('stop')
@@ -1795,7 +2242,8 @@ export function createGateway(deps: GatewayDeps) {
       const value = input[leg.key]
       const old = existing(leg.type)
       if (value === null) {
-        if (old) cancelOrder(old, `${leg.name}已撤销`)
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+        if (old) cancelOrder(old, `${EXIT_LEG_TEXT[leg.key]}已撤销`)
         continue
       }
       const price = checked.get(leg.key)
@@ -1808,7 +2256,7 @@ export function createGateway(deps: GatewayDeps) {
         continue
       }
       const now = target.now(account)
-      if (now === null) return reject('ended', '回放已经结束')
+      if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
       // 组里已经有一张就接在它后面，没有就自己当组首。
       const sibling = ordersOf(accountId).find(
         (order) => isLiveOrder(order) && order.instrument === instrument && isProtection(order),
@@ -1837,7 +2285,11 @@ export function createGateway(deps: GatewayDeps) {
           },
         ],
       })
-      if (!added.ok || !added.ids) return reject('ledger', added.ok ? '台账没有返回委托号' : added.message)
+      if (!added.ok || !added.ids)
+        return reject(
+          'ledger',
+          added.ok ? /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' } : added.message,
+        )
       const id = added.ids[0]
       if (root) write({ type: 'order.update', updates: [{ id, patch: { exchangeOrderId: `oco:${root}` } }] })
       deps.inflight?.before([{ id, accountId, venue: target.id }])
@@ -1858,9 +2310,11 @@ export function createGateway(deps: GatewayDeps) {
       )
       deps.inflight?.after([id])
       if (!sent.ok) {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+        const comment = `场所拒绝：${messageText(sent.message)}`
         write({
           type: 'order.update',
-          updates: [{ id, patch: { state: 'rejected', endedAt: now, comment: `场所拒绝：${sent.message}` } }],
+          updates: [{ id, patch: { state: 'rejected', endedAt: now, comment } }],
         })
         return reject(sent.code, sent.message)
       }
@@ -1902,23 +2356,55 @@ export function createGateway(deps: GatewayDeps) {
 
   function openReplayAccount(input: ReplayAccountInput): GatewayResult {
     const ref = venue.bindRef()
-    if (ref === null) return reject('ended', '没有在回放：先开始回放，再开回放账户')
-    if (replayAccount()) return reject('invalid', '这一段回放已经有回放账户了')
+    if (ref === null)
+      return reject(
+        'ended',
+        /*i18n*/ { id: 'execution.ended.notReplayingOpen', message: '没有在回放：先开始回放，再开回放账户' },
+      )
+    if (replayAccount())
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.invalid.replayHasAccount', message: '这一段回放已经有回放账户了' },
+      )
     const slippageTicks = input.slippageTicks ?? DEFAULT_VENUE_CONFIG.slippageTicks
     if (!Number.isInteger(slippageTicks) || slippageTicks < 0 || slippageTicks > 100)
-      return reject('invalid', 'slippageTicks 是 0 到 100 的整数')
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.invalid.badSlippage', message: 'slippageTicks 是 0 到 100 的整数' },
+      )
     const rate = normalize(input.commissionRate ?? '0')
     const perUnit = normalize(input.commissionPerUnit ?? '0')
     if (rate === null || perUnit === null || parseDec(rate)!.lt(0) || parseDec(perUnit)!.lt(0))
-      return reject('invalid', '佣金要是不小于 0 的十进制字符串')
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.invalid.badCommission', message: '佣金要是不小于 0 的十进制字符串' },
+      )
     const cash = input.initialCash === undefined ? null : normalize(input.initialCash)
     if (input.initialCash !== undefined && (cash === null || !parseDec(cash)!.gt(0)))
-      return reject('invalid', '起始资金要是大于 0 的十进制字符串')
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.invalid.badStartCash', message: '起始资金要是大于 0 的十进制字符串' },
+      )
     const spec = ensureSpec(input.instrument)
-    if (!spec) return reject('unknown', `不认得品种 ${input.instrument}`)
+    if (!spec)
+      return reject(
+        'unknown',
+        /*i18n*/ {
+          id: 'execution.unknown.instrument',
+          message: '不认得品种 {instrument}',
+          values: { instrument: input.instrument },
+        },
+      )
     // 盈亏落在品种的计价币上，没有汇率换算：账户币种只能是计价币（TradingView 可选基础币种并换算：待核对）。
     if (input.currency !== spec.quote)
-      return reject('invalid', `币种要和品种的计价币一致（${spec.quote}）：回放交易没有汇率换算`)
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.currencyMismatch',
+          message: '币种要和品种的计价币一致（{quote}）：回放交易没有汇率换算',
+          values: { quote: spec.quote },
+        },
+      )
     const current = deps.replay.current()
     const start = current?.time ?? Date.now()
     const limitTouchFills = input.limitTouchFills ?? DEFAULT_VENUE_CONFIG.limitTouchFills
@@ -1944,7 +2430,11 @@ export function createGateway(deps: GatewayDeps) {
         endedAt: null,
       },
     })
-    if (!created.ok || !created.id) return reject('ledger', created.ok ? '台账没有返回账户号' : created.message)
+    if (!created.ok || !created.id)
+      return reject(
+        'ledger',
+        created.ok ? /*i18n*/ { id: 'execution.ledger.noAccountId', message: '台账没有返回账户号' } : created.message,
+      )
     venue.configure(created.id, { slippageTicks, limitTouchFills, fidelity })
     commissions.set(created.id, { rate: dec(rate), perUnit: dec(perUnit) })
     // 没下单也要有最新价（买卖按钮、面板头上显示）：开账户就开始收这个品种的逐笔。
@@ -1954,9 +2444,10 @@ export function createGateway(deps: GatewayDeps) {
       const deposited = write({
         type: 'cashflow.add',
         account: created.id,
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 资金流水的备注是存档文字，不随界面语言变
         cashflows: [{ time: start, kind: 'deposit', currency: input.currency, amount: cash, note: '回放初始资金' }],
       })
-      if (!deposited.ok) log.warn('execution', `起始资金没能记进台账：${deposited.message}`)
+      if (!deposited.ok) log.warn('execution', `起始资金没能记进台账：${messageText(deposited.message)}`)
     }
     bump()
     log.info('execution', `开了回放账户「${input.name}」`)
@@ -1967,20 +2458,48 @@ export function createGateway(deps: GatewayDeps) {
   function resumeReplayAccount(accountId: string): GatewayResult {
     const account = accountOf(accountId)
     const meta = account?.replay
-    if (!account || account.source !== 'replay' || !meta) return reject('account', '这不是回放交易的账户')
-    if (meta.endedAt !== null) return reject('ended', '这次回放交易已经结束了')
+    if (!account || account.source !== 'replay' || !meta)
+      return reject('account', /*i18n*/ { id: 'execution.account.notReplay', message: '这不是回放交易的账户' })
+    if (meta.endedAt !== null)
+      return reject('ended', /*i18n*/ { id: 'execution.ended.replayTradingEnded', message: '这次回放交易已经结束了' })
     const ref = venue.bindRef()
     const current = deps.replay.current()
-    if (ref === null || !current) return reject('ended', '没有在回放：先开始回放')
+    if (ref === null || !current)
+      return reject('ended', /*i18n*/ { id: 'execution.ended.notReplaying', message: '没有在回放：先开始回放' })
     const bound = replayAccount()
-    if (bound && bound.id !== account.id) return reject('invalid', '这一段回放已经有回放账户了')
+    if (bound && bound.id !== account.id)
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.invalid.replayHasAccount', message: '这一段回放已经有回放账户了' },
+      )
     if (current.time < meta.lastTime)
-      return reject('invalid', `回放时刻比这个账户记到的最后一刻早（${new Date(meta.lastTime).toISOString()}），接不上`)
-    if (!ensureSpec(meta.instrument)) return reject('unknown', `不认得品种 ${meta.instrument}`)
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.ended.replayEarlier',
+          message: '回放时刻比这个账户记到的最后一刻早（{time}），接不上',
+          values: { time: new Date(meta.lastTime).toISOString() },
+        },
+      )
+    if (!ensureSpec(meta.instrument))
+      return reject(
+        'unknown',
+        /*i18n*/ {
+          id: 'execution.unknown.instrument',
+          message: '不认得品种 {instrument}',
+          values: { instrument: meta.instrument },
+        },
+      )
     // 按逐笔撮合的回放交易接到一段没有逐笔的回放上会悄悄换成估算：不接（按 K 线估算的接到哪一段都还是估算）。
     const fidelity = meta.fidelity ?? 'tick'
     if (fidelity === 'tick' && deps.replay.fidelity(current.session, meta.instrument) === 'bar')
-      return reject('venue', '这次回放交易按逐笔撮合，现在这一段回放没有逐笔，只能按 K 线估算，接不上')
+      return reject(
+        'venue',
+        /*i18n*/ {
+          id: 'execution.venue.noTicks',
+          message: '这次回放交易按逐笔撮合，现在这一段回放没有逐笔，只能按 K 线估算，接不上',
+        },
+      )
     if (account.external?.ref !== ref) {
       const rebound = write({
         type: 'account.update',
@@ -2078,9 +2597,12 @@ export function createGateway(deps: GatewayDeps) {
   function finishReplayAccount(accountId: string): GatewayResult {
     const account = accountOf(accountId)
     const meta = account?.replay
-    if (!account || account.source !== 'replay' || !meta) return reject('account', '这不是回放交易的账户')
+    if (!account || account.source !== 'replay' || !meta)
+      return reject('account', /*i18n*/ { id: 'execution.account.notReplay', message: '这不是回放交易的账户' })
     if (meta.endedAt !== null) return { ok: true, id: accountId }
-    for (const order of ordersOf(accountId).filter(isLiveOrder)) cancelOrder(order, '回放交易结束')
+    for (const order of ordersOf(accountId).filter(isLiveOrder))
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+      cancelOrder(order, '回放交易结束')
     const time = Math.max(venue.now(account) ?? 0, venue.lastTime(account) ?? 0, meta.lastTime)
     const ended = write({
       type: 'account.update',
@@ -2096,8 +2618,11 @@ export function createGateway(deps: GatewayDeps) {
   /** 删掉一次回放交易的记录（账户连同成交、委托、资金流水）：只在界面上由人做。 */
   function deleteReplayRecord(accountId: string): GatewayResult {
     const account = accountOf(accountId)
-    if (!account || account.source !== 'replay') return reject('account', '这不是回放交易的账户')
-    for (const order of ordersOf(accountId).filter(isLiveOrder)) cancelOrder(order, '记录被删除')
+    if (!account || account.source !== 'replay')
+      return reject('account', /*i18n*/ { id: 'execution.account.notReplay', message: '这不是回放交易的账户' })
+    for (const order of ordersOf(accountId).filter(isLiveOrder))
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+      cancelOrder(order, '记录被删除')
     const deleted = ledger.action({ type: 'account.delete', account: accountId, withRecords: true }, 'ui')
     if (!deleted.ok) return reject('ledger', deleted.message)
     bump({ ended: store.state.ended?.accountId === accountId ? null : store.state.ended })
@@ -2167,9 +2692,25 @@ export function createGateway(deps: GatewayDeps) {
     const prepared = prepare(request)
     if (!('account' in prepared)) return prepared
     const { account, venue: target, spec } = prepared
-    if (!hasMargin(spec)) return reject('invalid', `${spec.ref} 不是 U 本位永续合约，没有保证金`)
+    if (!hasMargin(spec))
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.margin.notPerpNoMargin',
+          message: '{ref} 不是 U 本位永续合约，没有保证金',
+          values: { ref: spec.ref },
+        },
+      )
     const price = prepared.price ?? prepared.stopPrice ?? target.lastPrice(account, spec.ref)
-    if (price === null) return reject('margin', `${spec.ref} 还没有最新价，给个限价才能估`)
+    if (price === null)
+      return reject(
+        'margin',
+        /*i18n*/ {
+          id: 'execution.margin.needsLimit',
+          message: '{ref} 还没有最新价，给个限价才能估',
+          values: { ref: spec.ref },
+        },
+      )
     const setting = settingOf(account, spec.ref)
     const notional = dec(prepared.qty).times(dec(price)).times(dec(spec.contractSize))
     const before = marginInput(account, { extra: spec.ref })

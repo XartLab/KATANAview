@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { normalize, parseDec } from '@katanaview/ledger'
+import { isMessage, normalize, parseDec } from '@katanaview/ledger'
+import type { Message } from '../types.ts'
 import { isLoosening, relaxPhase, relaxWindow, sameLimit } from './relax.ts'
 import {
   keyOf,
@@ -27,33 +28,45 @@ export type RiskActionCode = 'invalid' | 'confirm' | 'unknown' | 'cooldown' | 'e
 
 /** applied：立即生效；pending：放宽，待生效；removed：待生效被取消或作废。 */
 export type RiskActionResult =
-  | { ok: true; data: RiskData; effect: 'applied' | 'pending' | 'removed'; message: string; pending?: PendingChange }
-  | { ok: false; code: RiskActionCode; message: string }
+  | { ok: true; data: RiskData; effect: 'applied' | 'pending' | 'removed'; message: Message; pending?: PendingChange }
+  | { ok: false; code: RiskActionCode; message: Message }
 
-const fail = (code: RiskActionCode, message: string): RiskActionResult => ({ ok: false, code, message })
+const fail = (code: RiskActionCode, message: Message): RiskActionResult => ({ ok: false, code, message })
 const COUNT = /^[1-9]\d{0,8}$/
 
 /** 校验并规范化一条限额；不合法返回原因。 */
-export function checkLimit(input: unknown): Limit | string {
-  if (typeof input !== 'object' || input === null) return '限额不是对象'
+export function checkLimit(input: unknown): Limit | Message {
+  if (typeof input !== 'object' || input === null)
+    return /*i18n*/ { id: 'execution.risk.limitNotObject', message: '限额不是对象' }
   const raw = input as Record<string, unknown>
   const kind = raw.kind as LimitKind
-  if (!LIMIT_KINDS.includes(kind)) return '不认得这种限额'
+  if (!LIMIT_KINDS.includes(kind)) return /*i18n*/ { id: 'execution.risk.unknownKind', message: '不认得这种限额' }
   const info = LIMIT_INFO[kind]
-  if (typeof raw.accountId !== 'string' || raw.accountId === '') return '缺账户'
+  if (typeof raw.accountId !== 'string' || raw.accountId === '')
+    return /*i18n*/ { id: 'execution.risk.missingAccount', message: '缺账户' }
   const action = raw.action as LimitAction
-  if (!info.actions.includes(action)) return `${info.name}没有这个动作`
+  if (!info.actions.includes(action))
+    return /*i18n*/ { id: 'execution.risk.noSuchAction', message: '{name}没有这个动作', values: { name: info.name } }
   const value = normalize(raw.value)
-  if (value === null) return `${info.name}要是十进制数`
-  if (info.unit === 'count' && !COUNT.test(value)) return `${info.name}要是不小于 1 的整数`
-  if (info.unit === 'money' && !parseDec(value)!.gt(0)) return `${info.name}要大于 0`
+  if (value === null)
+    return /*i18n*/ { id: 'execution.risk.notDecimal', message: '{name}要是十进制数', values: { name: info.name } }
+  if (info.unit === 'count' && !COUNT.test(value))
+    return /*i18n*/ { id: 'execution.risk.notCount', message: '{name}要是不小于 1 的整数', values: { name: info.name } }
+  if (info.unit === 'money' && !parseDec(value)!.gt(0))
+    return /*i18n*/ { id: 'execution.risk.mustBePositive', message: '{name}要大于 0', values: { name: info.name } }
   if (info.unit === 'percent' && (!parseDec(value)!.gt(0) || parseDec(value)!.gt(100)))
-    return `${info.name}要在 0 到 100 之间（不含 0）`
+    return /*i18n*/ {
+      id: 'execution.risk.badPercent',
+      message: '{name}要在 0 到 100 之间（不含 0）',
+      values: { name: info.name },
+    }
   let lossThreshold: string | null = null
   if (kind === 'consecutiveLosses') {
     lossThreshold = normalize(raw.lossThreshold ?? '0')
-    if (lossThreshold === null || parseDec(lossThreshold)!.lt(0)) return '亏损阈值要是不小于 0 的十进制数'
-  } else if (raw.lossThreshold !== undefined && raw.lossThreshold !== null) return `${info.name}没有亏损阈值`
+    if (lossThreshold === null || parseDec(lossThreshold)!.lt(0))
+      return /*i18n*/ { id: 'execution.risk.badLossThreshold', message: '亏损阈值要是不小于 0 的十进制数' }
+  } else if (raw.lossThreshold !== undefined && raw.lossThreshold !== null)
+    return /*i18n*/ { id: 'execution.risk.noLossThreshold', message: '{name}没有亏损阈值', values: { name: info.name } }
   return { kind, accountId: raw.accountId, value, action, lossThreshold }
 }
 
@@ -106,15 +119,16 @@ export function applyRiskAction(
   switch (action.type) {
     case 'limit.set':
     case 'limit.delete': {
-      if (action.confirmed !== true) return fail('confirm', '设限额要先确认')
+      if (action.confirmed !== true)
+        return fail('confirm', /*i18n*/ { id: 'execution.risk.needsConfirm', message: '设限额要先确认' })
       const limit = action.type === 'limit.set' ? checkLimit(action.limit) : null
-      if (typeof limit === 'string') return fail('invalid', limit)
+      if (isMessage(limit)) return fail('invalid', limit)
       const target = limit ?? {
         accountId: (action as { accountId: string }).accountId,
         kind: (action as { kind: LimitKind }).kind,
       }
       if (!LIMIT_KINDS.includes(target.kind) || typeof target.accountId !== 'string' || target.accountId === '')
-        return fail('invalid', '缺账户或限额类型')
+        return fail('invalid', /*i18n*/ { id: 'execution.risk.missingAccountOrKind', message: '缺账户或限额类型' })
       const key = limitKey(target.kind, target.accountId)
       const preview = previewChange(data, limit, target)
       if (preview.change === 'same') {
@@ -124,16 +138,19 @@ export function applyRiskAction(
               ok: true,
               data: { ...data, pending: without(data.pending, key) },
               effect: 'removed',
-              message: '待生效的放宽已取消',
+              message: /*i18n*/ { id: 'execution.risk.pendingCancelled', message: '待生效的放宽已取消' },
             }
-          : fail('nochange', '和现在的限额一样，没有改动')
+          : fail('nochange', /*i18n*/ { id: 'execution.risk.nochange', message: '和现在的限额一样，没有改动' })
       }
       if (preview.immediate)
         return {
           ok: true,
           data: applyNow(data, key, limit),
           effect: 'applied',
-          message: preview.change === 'new' ? '限额已生效' : '收紧的限额已生效',
+          message:
+            preview.change === 'new'
+              ? /*i18n*/ { id: 'execution.risk.applied', message: '限额已生效' }
+              : /*i18n*/ { id: 'execution.risk.tightenApplied', message: '收紧的限额已生效' },
         }
       // 放宽：进待生效，旧限额继续管用；同一条再放宽，旧的待生效作废、冷却重新计时
       const pending: PendingChange = {
@@ -150,28 +167,43 @@ export function applyRiskAction(
         data: { ...data, pending: [...without(data.pending, key), pending] },
         effect: 'pending',
         pending,
-        message: '放宽要冷却 24 小时：期间旧限额继续管用，到点后再确认一次才生效',
+        message: /*i18n*/ {
+          id: 'execution.risk.cooling',
+          message: '放宽要冷却 24 小时：期间旧限额继续管用，到点后再确认一次才生效',
+        },
       }
     }
     case 'pending.cancel': {
       const found = data.pending.find((item) => item.id === action.id)
-      if (!found) return fail('unknown', '没有这条待生效的放宽（也许已经作废）')
+      if (!found)
+        return fail(
+          'unknown',
+          /*i18n*/ { id: 'execution.risk.noPending', message: '没有这条待生效的放宽（也许已经作废）' },
+        )
       return {
         ok: true,
         data: { ...data, pending: data.pending.filter((item) => item.id !== action.id) },
         effect: 'removed',
-        message: '已取消',
+        message: /*i18n*/ { id: 'execution.risk.cancelled', message: '已取消' },
       }
     }
     case 'pending.confirm': {
       const found = input.pending.find((item) => item.id === action.id)
-      if (!found) return fail('unknown', '没有这条待生效的放宽')
+      if (!found)
+        return fail('unknown', /*i18n*/ { id: 'execution.risk.noPendingShort', message: '没有这条待生效的放宽' })
       const phase = relaxPhase(found, wall)
-      if (phase === 'expired') return fail('expired', '这条放宽已经作废，重新设一次')
-      if (phase === 'cooling') return fail('cooldown', '冷却还没到')
-      return { ok: true, data: applyNow(data, found.key, found.proposed), effect: 'applied', message: '放宽已生效' }
+      if (phase === 'expired')
+        return fail('expired', /*i18n*/ { id: 'execution.risk.relaxVoided', message: '这条放宽已经作废，重新设一次' })
+      if (phase === 'cooling')
+        return fail('cooldown', /*i18n*/ { id: 'execution.risk.cooldownNotOver', message: '冷却还没到' })
+      return {
+        ok: true,
+        data: applyNow(data, found.key, found.proposed),
+        effect: 'applied',
+        message: /*i18n*/ { id: 'execution.risk.relaxApplied', message: '放宽已生效' },
+      }
     }
     default:
-      return fail('invalid', '不认得的操作')
+      return fail('invalid', /*i18n*/ { id: 'execution.risk.unknownOp', message: '不认得的操作' })
   }
 }

@@ -186,11 +186,13 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
       const done = members.find((member) => member.state === 'filled')
       if (done) {
         for (const member of live) {
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 写进订单备注的存档文字，不随界面语言变
           end(member, 'canceled', time, 'OCO：另一边已成交')
           touched.add(member)
         }
       } else if (!oco && (!parent || !isLive(parent)) && pool(parentId).lte(0)) {
         for (const child of live) {
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
           end(child, 'canceled', time, '入场单已结束，没有可平的仓位')
           touched.add(child)
         }
@@ -349,11 +351,27 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
     },
     check(account) {
       if (account.source !== 'replay' || account.external?.provider !== 'replay')
-        return { ok: false, code: 'venue', message: `账户「${account.name}」不是回放账户，回放场所不接` }
+        return {
+          ok: false,
+          code: 'venue',
+          message: /*i18n*/ {
+            id: 'execution.venue.notReplayAccount',
+            message: '账户「{name}」不是回放账户，回放场所不接',
+            values: { name: account.name },
+          },
+        }
       const session = sessionOf(account)
       const current = port.current()
       if (session === null || !current || current.session !== session)
-        return { ok: false, code: 'ended', message: `账户「${account.name}」绑定的那一段回放已经结束，不能再下单` }
+        return {
+          ok: false,
+          code: 'ended',
+          message: /*i18n*/ {
+            id: 'execution.venue.replayBoundEnded',
+            message: '账户「{name}」绑定的那一段回放已经结束，不能再下单',
+            values: { name: account.name },
+          },
+        }
       return { ok: true }
     },
     now: (account) => {
@@ -366,9 +384,23 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
       const session = sessionOf(account)
       const current = port.current()
       if (session === null || !current || current.session !== session)
-        return { ok: false, code: 'ended', message: '回放已经结束' }
-      if (slots.has(order.id)) return { ok: false, code: 'invalid', message: '重复的委托' }
-      if (!specOf(order.instrument)) return { ok: false, code: 'unknown', message: '场所不认得这个品种' }
+        return {
+          ok: false,
+          code: 'ended',
+          message: /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' },
+        }
+      if (slots.has(order.id))
+        return {
+          ok: false,
+          code: 'invalid',
+          message: /*i18n*/ { id: 'execution.venue.duplicateOrder', message: '重复的订单' },
+        }
+      if (!specOf(order.instrument))
+        return {
+          ok: false,
+          code: 'unknown',
+          message: /*i18n*/ { id: 'execution.venue.unknownInstrument', message: '场所不认得这个品种' },
+        }
       seq += 1
       slots.set(order.id, {
         order: {
@@ -400,30 +432,57 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
     },
     amend(orderId, patch) {
       const slot = slots.get(orderId)
-      if (!slot || !isLive(slot)) return { ok: false, code: 'unknown', message: '这张委托不在场上' }
+      if (!slot || !isLive(slot))
+        return {
+          ok: false,
+          code: 'unknown',
+          message: /*i18n*/ { id: 'execution.venue.orderNotLive', message: '这张订单不在场上' },
+        }
       const current = port.current()
-      if (!current || current.session !== slot.session) return { ok: false, code: 'ended', message: '回放已经结束' }
+      if (!current || current.session !== slot.session)
+        return {
+          ok: false,
+          code: 'ended',
+          message: /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' },
+        }
       const { order } = slot
       const extra: Partial<VenueOrderChange> = {}
       if (patch.qty !== undefined) {
         const qty = dec(patch.qty)
         if (qty.lt(order.filled) || qty.lte(0))
-          return { ok: false, code: 'invalid', message: '新数量不能小于已成交的量' }
+          return {
+            ok: false,
+            code: 'invalid',
+            message: /*i18n*/ { id: 'execution.venue.qtyBelowFilled', message: '新数量不能小于已成交的量' },
+          }
         order.qty = qty
         extra.qty = canon(qty)
       }
       let reset = false
       if (patch.price !== undefined) {
         if (order.type !== 'limit' && order.type !== 'stop_limit')
-          return { ok: false, code: 'invalid', message: '这张委托没有限价' }
+          return {
+            ok: false,
+            code: 'invalid',
+            message: /*i18n*/ { id: 'execution.venue.noLimitPrice', message: '这张订单没有限价' },
+          }
         order.limit = dec(patch.price)
         extra.price = canon(order.limit)
         reset = true
       }
       if (patch.stopPrice !== undefined) {
         if (order.type !== 'stop' && order.type !== 'stop_limit')
-          return { ok: false, code: 'invalid', message: '这张委托没有触发价' }
-        if (order.triggered) return { ok: false, code: 'invalid', message: '已经触发了，不能再改触发价' }
+          return {
+            ok: false,
+            code: 'invalid',
+            message: /*i18n*/ { id: 'execution.venue.noTriggerPrice', message: '这张订单没有触发价' },
+          }
+        if (order.triggered)
+          return {
+            ok: false,
+            code: 'invalid',
+            message: /*i18n*/ { id: 'execution.venue.alreadyTriggered', message: '已经触发了，不能再改触发价' },
+          }
         order.stop = dec(patch.stopPrice)
         extra.stopPrice = canon(order.stop)
         reset = true
@@ -437,10 +496,16 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
       slot.state = order.filled.gt(0) ? 'partial' : 'working'
       return { ok: true, update: { fills: [], orders: [changeOf(slot, extra)] } }
     },
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上，默认的撤单备注
     cancel(orderId, why = '已撤销') {
       const slot = slots.get(orderId)
       if (!slot) return null
-      if (!isLive(slot)) return { ok: false, code: 'ended', message: '这张委托已经结束' }
+      if (!isLive(slot))
+        return {
+          ok: false,
+          code: 'ended',
+          message: /*i18n*/ { id: 'execution.venue.orderEnded', message: '这张订单已经结束' },
+        }
       const time = port.current()?.time ?? Date.now()
       const touched = new Set<Slot>([slot])
       end(slot, 'canceled', time, why)
@@ -451,10 +516,19 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
       const session = sessionOf(account)
       const current = port.current()
       if (session === null || !current || current.session !== session)
-        return { ok: false, code: 'ended', message: '回放已经结束' }
+        return {
+          ok: false,
+          code: 'ended',
+          message: /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' },
+        }
       for (const order of orders) {
         if (slots.has(order.id)) continue
-        if (!specOf(order.instrument)) return { ok: false, code: 'unknown', message: '场所不认得这个品种' }
+        if (!specOf(order.instrument))
+          return {
+            ok: false,
+            code: 'unknown',
+            message: /*i18n*/ { id: 'execution.venue.unknownInstrument', message: '场所不认得这个品种' },
+          }
         const filled = dec(order.filledQty)
         seq += 1
         slots.set(order.id, {

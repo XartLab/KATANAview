@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { messageContaining } from '@katanaview/ledger/testing'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { openDB } from 'idb'
@@ -6,6 +7,7 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import {
   type TradeInput,
   parseBackup,
+  messageText,
   createLedger,
   type Ledger,
   createMemoryPort,
@@ -196,9 +198,9 @@ const keyOf = (row: { id?: string; ref?: string }) => row.id ?? row.ref ?? ''
 /** 导出的记录，去掉导入时重新盖的 rev，按 id 排序，方便逐条比。 */
 async function snapshot(ledger: Ledger): Promise<LedgerRecords> {
   const out = await ledger.exportAll()
-  if (!out.ok) throw new Error(out.message)
+  if (!out.ok) throw new Error(messageText(out.message))
   const parsed = parseBackup(out.json)
-  if (!parsed.ok) throw new Error(parsed.message)
+  if (!parsed.ok) throw new Error(messageText(parsed.message))
   const records = parsed.records as unknown as Record<string, Array<{ id?: string; ref?: string; rev?: number }>>
   for (const kind of RECORD_KINDS)
     records[kind] = records[kind].map((row) => ({ ...row, rev: 0 })).sort((a, b) => keyOf(a).localeCompare(keyOf(b)))
@@ -223,7 +225,7 @@ describe.each(ports)('整库导出导入（%s）', (_name, openPort) => {
       pending: ledger.query({ kind: 'trades', account: id, pending: true }),
     })
     const exported = await ledger.exportAll()
-    if (!exported.ok) throw new Error(exported.message)
+    if (!exported.ok) throw new Error(messageText(exported.message))
 
     expect(await ledger.reset()).toMatchObject({ ok: true })
     for (const kind of RECORD_KINDS) expect(ledger.query({ kind } as never), kind).toHaveLength(0)
@@ -250,7 +252,7 @@ describe.each(ports)('整库导出导入（%s）', (_name, openPort) => {
   it('重置：有数据而没导出过就拒绝；导出过、或明确放弃才清；导出后又改了就再要求导出', async () => {
     const ledger = await make(await openPort())
     await populate(ledger)
-    expect(await ledger.reset()).toMatchObject({ ok: false, message: expect.stringContaining('导出') })
+    expect(await ledger.reset()).toMatchObject({ ok: false, message: messageContaining('导出') })
     expect(ledger.query({ kind: 'accounts' })).toHaveLength(1)
 
     await ledger.exportAll()
@@ -268,14 +270,14 @@ describe.each(ports)('整库导出导入（%s）', (_name, openPort) => {
     const source = await make(await openPort())
     await populate(source)
     const out = await source.exportAll()
-    if (!out.ok) throw new Error(out.message)
+    if (!out.ok) throw new Error(messageText(out.message))
 
     // 源和目标共用同一个 IndexedDB 名字，目标用独立的内存口
     const target = await make(createMemoryPort())
     expect(await target.importAll('不是 json')).toMatchObject({ ok: false })
     expect(await target.importAll('{"kind":"别的"}')).toMatchObject({ ok: false })
     const wrongVersion = JSON.stringify({ ...JSON.parse(out.json), version: LEDGER_FORMAT + 1 })
-    expect(await target.importAll(wrongVersion)).toMatchObject({ ok: false, message: expect.stringContaining('版本') })
+    expect(await target.importAll(wrongVersion)).toMatchObject({ ok: false, message: messageContaining('版本') })
     const broken = JSON.parse(out.json)
     broken.records.trades[0].accountId = 'nope'
     expect(await target.importAll(JSON.stringify(broken))).toMatchObject({ ok: false })
@@ -284,7 +286,7 @@ describe.each(ports)('整库导出导入（%s）', (_name, openPort) => {
     expect(await target.importAll(out.json)).toMatchObject({ ok: true })
     expect(await target.importAll(out.json)).toMatchObject({
       ok: false,
-      message: expect.stringContaining('已经有记录'),
+      message: messageContaining('已经有记录'),
     })
   })
 })
@@ -306,7 +308,7 @@ describe('台账锁住时', () => {
     expect(await locked.reset()).toMatchObject({ ok: false })
 
     const out = await locked.exportAll()
-    if (!out.ok) throw new Error(out.message)
+    if (!out.ok) throw new Error(messageText(out.message))
     expect(out.version).toBe(LEDGER_FORMAT + 1)
     const file = JSON.parse(out.json)
     expect(file.version).toBe(LEDGER_FORMAT + 1)
@@ -336,7 +338,7 @@ describe('对账备份与动作校验一致', () => {
     const source = await make(createMemoryPort())
     const account = await populate(source)
     const out = await source.exportAll()
-    if (!out.ok) throw new Error(out.message)
+    if (!out.ok) throw new Error(messageText(out.message))
     const doc = JSON.parse(out.json)
     Object.assign(doc.records.reconcileRuns[0], patch)
     expect(source.action({ type: 'reconcile.add', account, runs: [doc.records.reconcileRuns[0]] }, 'ui').ok).toBe(false)

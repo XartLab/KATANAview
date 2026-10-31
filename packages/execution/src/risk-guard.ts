@@ -13,6 +13,7 @@ import {
   type Trade,
   type Prices,
   type Logger,
+  messageText,
 } from '@katanaview/ledger'
 import { applyRiskAction, type RiskAction, type RiskActionResult } from './risk/actions.ts'
 import {
@@ -37,7 +38,7 @@ import {
   type PendingChange,
   type RiskData,
 } from './risk/types.ts'
-import { reject, type GatewayResult, type Venue } from './types.ts'
+import { reject, type GatewayResult, type Message, type Venue } from './types.ts'
 
 // 风险限额在 Gateway 里的执行（决策记录 0021）：检查与越限状态的写入口都在这里，只有 gateway.ts 引入它。
 // - 事前型限额（最大笔数、总名义敞口、Top-1 集中度）：每张会加仓的单按「成交后」的值判，超了就拒，不下锁。
@@ -74,7 +75,10 @@ export type AccountRiskView = {
 }
 
 const MODE_RANK = { reduceOnly: 1, lock: 2 } as const
-const MODE_TEXT = { reduceOnly: '只许减仓', lock: '锁定' } as const
+const MODE_TEXT = {
+  reduceOnly: /*i18n*/ { id: 'execution.risk.mode.reduceOnly', message: '只许减仓' },
+  lock: /*i18n*/ { id: 'execution.risk.mode.lock', message: '锁定' },
+} as const
 
 export function createRiskGuard(deps: GuardDeps) {
   const { ledger, log } = deps
@@ -138,8 +142,13 @@ export function createRiskGuard(deps: GuardDeps) {
     return `${parts.year}-${pad(parts.month)}-${pad(parts.day)} ${pad(parts.hour)}:00`
   }
 
-  const lockMessage = (lock: AccountLock, window: { end: number }): string =>
-    `风控${MODE_TEXT[lock.mode]}：${lock.reason}；${resetText(window.end)} 解除`
+  const lockMessage = (lock: AccountLock, window: { end: number }): Message => {
+    return /*i18n*/ {
+      id: 'execution.risk.lockMessage',
+      message: '风控{mode}：{reason}；{reset} 解除',
+      values: { mode: MODE_TEXT[lock.mode], reason: lock.reason, reset: resetText(window.end) },
+    }
+  }
 
   /**
    * 重新评估一个账户：过了日界线的锁解除；状态型限额越限就下锁（只升不降），撤掉会加仓的挂单；「仅通知」的越限每天提示一次。
@@ -182,7 +191,8 @@ export function createRiskGuard(deps: GuardDeps) {
             kind: desired.limit.kind,
             since: context.now,
             day,
-            reason: `${limitName(desired.limit.kind)} ${limitText(desired.limit, account)} 已越限，当前 ${shortNumber(desired.current)}（估算）`,
+            // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 锁的原因存进风控存储，是存档文字，不随界面语言变
+            reason: `${messageText(limitName(desired.limit.kind))} ${plain(limitText(desired.limit, account))} 已越限，当前 ${shortNumber(desired.current)}（估算）`,
           }
         : null
     // 预检（界面渲染时调）只看不写：写存储和通知界面是副作用，渲染里不能做
@@ -227,10 +237,12 @@ export function createRiskGuard(deps: GuardDeps) {
     })
     const lock = candidate ?? (stale ? null : keep)
     if (candidate) {
-      const cancelled = deps.cancelIncreasing(account.id, `风控${MODE_TEXT[candidate.mode]}：撤掉会加仓的挂单`)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 写进被撤订单的备注，是存档文字，不随界面语言变
+      const why = `风控${messageText(MODE_TEXT[candidate.mode])}：撤掉会加仓的挂单`
+      const cancelled = deps.cancelIncreasing(account.id, why)
       log.warn(
         'execution',
-        `账户「${account.name}」${candidate.reason}，${MODE_TEXT[candidate.mode]}${cancelled > 0 ? `，撤了 ${cancelled} 张开仓挂单` : ''}`,
+        `账户「${account.name}」${candidate.reason}，${messageText(MODE_TEXT[candidate.mode])}${cancelled > 0 ? `，撤了 ${cancelled} 张开仓挂单` : ''}`,
       )
     }
     if (candidate || stale || notify.length > 0) deps.onChange()
@@ -251,12 +263,23 @@ export function createRiskGuard(deps: GuardDeps) {
     if (lock) {
       const text = lockMessage(lock, evaluation.window)
       if (lock.mode === 'lock') return reject('risk', text)
-      if (increases) return reject('risk', `${text}。这张单会加仓，只能平仓或减仓`)
+      if (increases)
+        return reject(
+          'risk',
+          /*i18n*/ {
+            id: 'execution.risk.increasesOnlyClose',
+            message: '{text}。这张单会加仓，只能平仓或减仓',
+            values: { text },
+          },
+        )
     }
     const verdict = checkPretrade(context, intent, evaluation)
     if (!verdict.ok) {
-      log.warn('execution', `风控拦下了一张单：${verdict.message}`)
-      return reject('risk', `风控拦下：${verdict.message}`)
+      log.warn('execution', `风控拦下了一张单：${messageText(verdict.message)}`)
+      return reject(
+        'risk',
+        /*i18n*/ { id: 'execution.risk.blocked', message: '风控拦下：{message}', values: { message: verdict.message } },
+      )
     }
     return null
   }
@@ -275,11 +298,28 @@ export function createRiskGuard(deps: GuardDeps) {
     if (lock) {
       const text = lockMessage(lock, evaluation.window)
       if (lock.mode === 'lock') return reject('risk', text)
-      if (increases) return reject('risk', `${text}。这张委托会加仓，只能撤掉`)
+      if (increases)
+        return reject(
+          'risk',
+          /*i18n*/ {
+            id: 'execution.risk.amendIncreases',
+            message: '{text}。这张订单会加仓，只能撤掉',
+            values: { text },
+          },
+        )
     }
     if (qtyDelta === null || !qtyDelta.gt(0) || !increases) return null
     const verdict = checkPretrade(context, intent, evaluation)
-    return verdict.ok ? null : reject('risk', `风控拦下：${verdict.message}`)
+    return verdict.ok
+      ? null
+      : reject(
+          'risk',
+          /*i18n*/ {
+            id: 'execution.risk.blocked',
+            message: '风控拦下：{message}',
+            values: { message: verdict.message },
+          },
+        )
   }
 
   function view(account: Account, prices?: Prices): AccountRiskView {
@@ -315,16 +355,27 @@ export function createRiskGuard(deps: GuardDeps) {
       const accountId = request.type === 'limit.set' ? request.limit?.accountId : request.accountId
       const account = typeof accountId === 'string' ? deps.accountOf(accountId) : undefined
       if (!account || account.archivedAt !== null)
-        return { ok: false, code: 'invalid', message: '没有这个账户，或者账户已归档' }
+        return {
+          ok: false,
+          code: 'invalid',
+          message: /*i18n*/ { id: 'execution.risk.noAccount', message: '没有这个账户，或者账户已归档' },
+        }
     }
     const result = store.update((current) => {
       const applied = applyRiskAction(current, request, wallNow(), deps.newId)
       return { data: applied.ok ? applied.data : current, result: applied }
     })
     if (result === null)
-      return { ok: false, code: 'invalid', message: '风控存储读不出来：先在设置里重置，不会悄悄当作没有限额' }
+      return {
+        ok: false,
+        code: 'invalid',
+        message: /*i18n*/ {
+          id: 'execution.risk.storageUnreadableReset',
+          message: '风控存储读不出来：先在设置里重置，不会悄悄当作没有限额',
+        },
+      }
     if (result.ok) {
-      log.info('execution', `风控限额：${result.message}`)
+      log.info('execution', `风控限额：${messageText(result.message)}`)
       deps.onChange()
     }
     return result
@@ -356,18 +407,21 @@ export function createRiskGuard(deps: GuardDeps) {
       deps.onChange()
     },
     /** 这个动作的文字，给界面。 */
-    actionText: (action: LimitAction): string => (action === 'notify' ? '仅通知' : MODE_TEXT[action]),
+    actionText: (action: LimitAction): Message =>
+      action === 'notify' ? /*i18n*/ { id: 'execution.risk.notifyOnly', message: '仅通知' } : MODE_TEXT[action],
   }
 }
 
-const limitText = (limit: Limit, account: Account): string => {
+const limitText = (limit: Limit, account: Account): Message | string => {
   const unit = LIMIT_INFO[limit.kind].unit
   return unit === 'money'
     ? `${limit.value} ${account.currency}`
     : unit === 'percent'
       ? `${limit.value}%`
-      : `${limit.value} 笔`
+      : /*i18n*/ { id: 'execution.risk.countValue', message: '{value} 笔', values: { value: limit.value } }
 }
+
+const plain = (text: Message | string): string => (typeof text === 'string' ? text : messageText(text))
 
 const shortNumber = (value: string): string => {
   const [whole, fraction] = value.split('.')
