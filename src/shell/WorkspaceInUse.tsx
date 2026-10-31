@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useSyncExternalStore } from 'react'
@@ -17,7 +18,9 @@ export function WorkspaceInUse({ controller, workspaceId }: { controller: Consol
   useEffect(() => {
     void controller.locks.refresh()
   }, [controller])
-  const name = workspaces.find((item) => item.id === workspaceId)?.name ?? workspaceId
+  const nameOf = useWorkspaceName()
+  const current = workspaces.find((item) => item.id === workspaceId)
+  const name = current ? nameOf(current) : workspaceId
   const free = [...workspaces]
     .filter((item) => item.id !== workspaceId && !elsewhere.has(item.id))
     .sort((a, b) => (b.openedAt ?? 0) - (a.openedAt ?? 0))
@@ -34,7 +37,7 @@ export function WorkspaceInUse({ controller, workspaceId }: { controller: Consol
       <div className="kc-route-actions">
         {free.map((item, index) => (
           <Button key={item.id} variant={index === 0 ? 'primary' : undefined} onClick={() => open(item.id)}>
-            打开「{item.name}」
+            打开「{nameOf(item)}」
           </Button>
         ))}
         <Button

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
+import { AGENT_REPLY_LANGUAGES, decodeAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs } from '../i18n/i18n'
-import { decodeLanguage } from '../i18n/locale'
+import { BUILTIN_LOCALE_NAMES, decodeLanguage } from '../i18n/locale'
+import { type MessageClass } from '../i18n/message-class'
 import { THEMES, isTheme, isUpDown } from '../styles/appearance'
 import { Segmented } from '../ui/Segmented'
 import { Toggle } from '../ui/Toggle'
@@ -22,6 +24,21 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
   const appearance = useSelector(controller.store, (state) => state.prefs.appearance)
   const language = useSelector(controller.store, (state) => state.prefs.language)
   const inspect = useSelector(controller.store, (state) => state.prefs.inspect)
+  const translate = useSelector(controller.store, (state) => state.prefs.translate)
+  const agentReplyLanguage = useSelector(controller.store, (state) => state.prefs.agentReplyLanguage)
+  const replyOptions = AGENT_REPLY_LANGUAGES.map(
+    (id) => [id, id === 'follow' ? t`跟随界面` : BUILTIN_LOCALE_NAMES[id]] as const,
+  )
+  const translateRows: readonly (readonly [MessageClass, string, string, string])[] = [
+    ['interface', 'translateInterface', t`翻译界面`, t`菜单、按钮、标签。关了显示中文原文，提示和新建的名字不受影响。`],
+    ['tooltip', 'translateTooltip', t`翻译提示`, t`悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。`],
+    [
+      'newdata',
+      'translateNewData',
+      t`翻译新建数据的名字`,
+      t`新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。`,
+    ],
+  ]
   return (
     <div className="kc-settings-rows">
       {show('theme') && (
@@ -75,6 +92,32 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
               ...catalogs.locales(inspect).map(({ tag, name }) => [tag, name] as const),
             ]}
             onValue={(value) => controller.setLanguage(decodeLanguage(value))}
+          />
+        </div>
+      )}
+      {translateRows.map(
+        ([name, id, title, hint]) =>
+          show(id) && (
+            <div className="kc-appearance-row" key={id}>
+              <div className="kc-appearance-text">
+                <span className="kc-appearance-title">{title}</span>
+                <span className="kc-appearance-hint">{hint}</span>
+              </div>
+              <Toggle checked={translate[name]} label={title} onChange={(on) => controller.setTranslate(name, on)} />
+            </div>
+          ),
+      )}
+      {show('agentReplyLanguage') && (
+        <div className="kc-appearance-row">
+          <div className="kc-appearance-text">
+            <span className="kc-appearance-title">{t`Agent 回复语言`}</span>
+            <span className="kc-appearance-hint">{t`告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。`}</span>
+          </div>
+          <Segmented
+            label={t`Agent 回复语言`}
+            value={agentReplyLanguage}
+            options={replyOptions}
+            onValue={(value) => controller.setAgentReplyLanguage(decodeAgentReplyLanguage(value))}
           />
         </div>
       )}

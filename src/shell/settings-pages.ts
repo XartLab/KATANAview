@@ -80,6 +80,26 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         description: '跟随系统、简体中文或 English；跟随系统时按浏览器的语言，认不出的用中文',
       },
       {
+        id: 'translateInterface',
+        title: '翻译界面',
+        description: '菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言',
+      },
+      {
+        id: 'translateTooltip',
+        title: '翻译提示',
+        description: '悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言',
+      },
+      {
+        id: 'translateNewData',
+        title: '翻译新建数据的名字',
+        description: '默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文',
+      },
+      {
+        id: 'agentReplyLanguage',
+        title: 'Agent 回复语言',
+        description: '跟随界面、中文或 English；告诉 Agent 回复你时用哪种语言，不改界面',
+      },
+      {
         id: 'inspect',
         title: '检查模式',
         description: '做翻译用：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id',

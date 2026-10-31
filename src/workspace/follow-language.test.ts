@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Overrides } from '../i18n/catalogs'
 import type { Locale } from '../i18n/locale'
+import type { TranslateFlags } from '../i18n/message-class'
 import { followLanguage } from './follow-language'
 import type { StoragePort } from './model'
 import { createConsoleController } from './store'
@@ -90,6 +91,30 @@ describe('检查模式与伪语言 x-ids（#1469）', () => {
     controller.setInspect(false)
     expect(controller.store.state.prefs.language).toBe('system')
     expect(applied).toEqual(['en', 'zh-CN', 'x-ids', 'en'])
+    stop()
+  })
+})
+
+describe('翻译开关跟着个人偏好走（#1506）', () => {
+  it('开关变了就在当前语言上重套并带上新的开关；没变不重套', async () => {
+    const controller = createConsoleController(memory())
+    const applied: [Locale, TranslateFlags][] = []
+    const { ready, stop } = followLanguage(
+      controller,
+      async (locale, _overrides, translate) => {
+        applied.push([locale, translate])
+      },
+      () => ['en-US'],
+    )
+    await ready
+    controller.setTranslate('tooltip', false)
+    controller.setTranslate('tooltip', false)
+    controller.setTranslate('tooltip', true)
+    expect(applied.map(([locale, flags]) => [locale, flags.tooltip])).toEqual([
+      ['en', true],
+      ['en', false],
+      ['en', true],
+    ])
     stop()
   })
 })

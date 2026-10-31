@@ -59,10 +59,13 @@ export function applyConnectionAction(connections: readonly Connection[], action
       if (!found) return fail(t`没有这个连接`)
       const name = action.patch.name === undefined ? found.name : action.patch.name.trim().slice(0, NAME_MAX)
       if (name === '') return fail(t`连接要有名字`)
+      // 改了名（patch 里带 name）就是用户写的名字，不再跟着语言变；没带 name 的保持。
+      const { autoName: _auto, ...rest } = found
+      const kept = action.patch.name === undefined ? found : rest
       const autoConnect = isLiveClosed(found) ? false : (action.patch.autoConnect ?? found.autoConnect)
       return {
         ok: true,
-        connections: connections.map((item) => (item.id === action.id ? { ...item, name, autoConnect } : item)),
+        connections: connections.map((item) => (item.id === action.id ? { ...kept, name, autoConnect } : item)),
       }
     }
     case 'setOn': {

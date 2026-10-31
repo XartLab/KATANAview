@@ -44,14 +44,14 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
   await test.step('2. 关掉这个窗口再从工作区菜单打开，面板和工作区都还是原来那个', async () => {
     const id = workspaceOf(popupOf())
     // 新窗口里是从图表复制出来的新工作区，排在默认工作区后面。
-    await expect(popupOf().getByRole('navigation', { name: '工作区' }).getByText('Tab 2')).toBeVisible()
+    await expect(popupOf().getByRole('navigation', { name: '工作区' }).getByText('工作区 2')).toBeVisible()
     await popupOf().close()
     await page.bringToFront()
     const opened = page.context().waitForEvent('page')
     await page.getByRole('button', { name: '打开菜单' }).click()
     await page.getByRole('menuitem', { name: /^工作区/ }).hover()
-    await page.getByRole('menuitemcheckbox', { name: /Tab 2/ }).hover()
-    await page.getByRole('menuitem', { name: '在新窗口打开：Tab 2' }).click()
+    await page.getByRole('menuitemcheckbox', { name: /工作区 2/ }).hover()
+    await page.getByRole('menuitem', { name: '在新窗口打开：工作区 2' }).click()
     popup = await opened
     await popup.waitForLoadState()
     await popup.bringToFront()

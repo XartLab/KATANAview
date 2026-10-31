@@ -8,6 +8,7 @@ import { exportTemplate } from '../panels/kit/templates'
 import type { ActionResult, TemplateBook } from '../panels/kit/types'
 import { specFor } from '../panels/registry'
 import type { ConsoleWorkspace } from '../workspace/model'
+import { workspaceName } from '../panels/kit/workspace-name'
 import type { ConsoleController } from '../workspace/store'
 
 // 「我的」（#724）：用户（和 Agent）做过的东西的固定的家。照 OpenMarket 指标库的 My scripts 筛选与工作区管理器：
@@ -71,7 +72,7 @@ export function myStuffRows(tab: MyStuffTab, sources: MyStuffSources): MyStuffRo
     case 'workspaces':
       return sources.workspaces.map((workspace) => ({
         key: workspace.id,
-        name: workspace.name,
+        name: workspaceName(workspace),
         type: MARKET_SCOPES.find((scope) => scope.id === workspace.market)?.name ?? workspace.market,
         current: workspace.id === sources.workspaceId,
       }))

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Translation switches and an Agent reply language.** Settings › Appearance now has three switches next to the interface language: translate the interface (menus, buttons, labels), translate tooltips and descriptions, and translate the names given to new things. Turn one off and just that kind of text shows the original Chinese while the rest follows your language. New workspaces and connections are no longer named in whatever language was active when you made them: a name you have not changed follows the interface language, and one you wrote yourself stays as you wrote it. \"Agent reply language\" (follow the interface, Chinese or English) tells the Agent which language to answer in; scripts can read it with `window.katana.replyLanguage()`."
+time: 2026-10-31T19:00:00Z

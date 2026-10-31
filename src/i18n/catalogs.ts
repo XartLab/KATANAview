@@ -6,6 +6,7 @@ import { hasText } from './compile'
 import { pseudoMessages, renderMessage } from './inspect'
 import { INSPECT_LOCALE, isLocaleTag, SOURCE_LOCALE, type Locale } from './locale'
 import { messageId } from './message-id'
+import { ALL_TRANSLATED, classOf, EMPTY_CLASS_INDEX, type ClassIndex, type TranslateFlags } from './message-class'
 
 // 运行时的语言目录（#1461，规格 #1460）：在 Lingui 的 I18n 实例上加三样：目录运行时加载、多层按顺序合并、缺译逐条回退。
 // 层与回退规则见 layers.ts；这里管「有哪些语言」「谁登记了什么」「把合并结果交给 Lingui」。
@@ -54,9 +55,10 @@ export interface Catalogs {
   removePack: (name: string) => void
   /**
    * 套用一种语言：先加载它的内置目录，合并，激活。overrides 是个人偏好里这种语言改过的条目。
+   * translate 是三个翻译开关（message-class.ts）：关掉的那一类文案显示源文，其余照这种语言；默认全开。
    * 传伪语言 INSPECT_LOCALE 时不换语言：在最近一次套用的真语言（没有就是 zh-CN）合并出的目录之上，把每个 id 映射成 ⟦id⟧ 再激活（inspect.ts）。
    */
-  activate: (locale: Locale, overrides?: Overrides) => Promise<void>
+  activate: (locale: Locale, overrides?: Overrides, translate?: TranslateFlags) => Promise<void>
   /** 最近一次合并里写不进去的条目（用户层、扩展包层的译文用了不支持的写法）。 */
   problems: () => readonly CatalogProblem[]
   /** 当前语言下某个 id 的译文来自哪一层；哪层都没有返回 null（显示 id 本身）。 */
@@ -74,12 +76,13 @@ export function createCatalogs(
   builtin: Readonly<Record<Locale, BuiltinLocaleDef>>,
   report: (problem: CatalogProblem) => void = ({ layer, id, reason }) =>
     console.error(`[i18n] ${layer} ${id}: ${reason}`),
+  classes: ClassIndex = EMPTY_CLASS_INDEX,
 ): Catalogs {
   const loaded = new Map<Locale, Messages>([[SOURCE_LOCALE, source]])
   const userLocales = new Map<Locale, { name: string; entries: Overrides }>()
   const packs = new Map<string, Map<Locale, Overrides>>()
   // current 永远是真语言；伪语言只是盖在它的合并结果上的一层（inspecting）。
-  let current: { locale: Locale; overrides: Overrides } | null = null
+  let current: { locale: Locale; overrides: Overrides; translate: TranslateFlags } | null = null
   let inspecting = false
   let merged: MergedCatalog = { messages: {}, origins: {} }
   let latest = 0
@@ -95,9 +98,23 @@ export function createCatalogs(
     return out
   }
 
+  // 关掉的那一类：这一类的每个 id 取源文（源文没有的，如扩展包自己的条目，照合并结果）。
+  const untranslate = (catalog: MergedCatalog, translate: TranslateFlags): MergedCatalog => {
+    if (translate.interface && translate.tooltip && translate.newdata) return catalog
+    const messages: Messages = Object.create(null) as Messages
+    const sourced: Record<string, LayerName> = Object.create(null) as Record<string, LayerName>
+    Object.assign(sourced, catalog.origins)
+    for (const [id, message] of Object.entries(catalog.messages)) {
+      const back = !translate[classOf(id, classes)] && Object.hasOwn(source, id) && hasText(source[id])
+      messages[id] = back ? source[id] : message
+      if (back) sourced[id] = 'source'
+    }
+    return { messages, origins: sourced }
+  }
+
   const apply = () => {
     if (!current) return
-    const { locale, overrides } = current
+    const { locale, overrides, translate } = current
     const { catalog, problems } = mergeLayers({
       user: { ...userLocales.get(locale)?.entries, ...overrides },
       pack: packLayer(locale),
@@ -105,9 +122,9 @@ export function createCatalogs(
       source,
     })
     lastProblems = problems
-    origins = catalog.origins
-    merged = catalog
-    i18n.loadAndActivate({ locale, messages: inspecting ? pseudoMessages(catalog.messages) : catalog.messages })
+    merged = untranslate(catalog, translate)
+    origins = merged.origins
+    i18n.loadAndActivate({ locale, messages: inspecting ? pseudoMessages(merged.messages) : merged.messages })
   }
 
   const compileCheck = (entries: Overrides): RejectedEntry[] => {
@@ -155,11 +172,11 @@ export function createCatalogs(
       packs.delete(name)
       apply()
     },
-    activate: async (locale, overrides = {}) => {
+    activate: async (locale, overrides = {}, translate = ALL_TRANSLATED) => {
       const ticket = ++latest
       if (locale === INSPECT_LOCALE) {
         inspecting = true
-        current ??= { locale: SOURCE_LOCALE, overrides: {} }
+        current ??= { locale: SOURCE_LOCALE, overrides: {}, translate: ALL_TRANSLATED }
         apply()
         return
       }
@@ -167,7 +184,7 @@ export function createCatalogs(
       if (def && !loaded.has(locale)) loaded.set(locale, await def.load())
       if (ticket !== latest) return // 加载期间又要切别的语言了，以后一次为准
       inspecting = false
-      current = { locale, overrides }
+      current = { locale, overrides, translate }
       apply()
       lastProblems.forEach(report)
     },

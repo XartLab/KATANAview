@@ -277,3 +277,98 @@ describe('检查模式', () => {
     expect(await catalogs.lookup('没有这句')).toBeNull()
   })
 })
+
+describe('三个翻译开关（#1506）', () => {
+  // 三类各一条：id 里带点的显式 id 按写法分类（message-class.ts），哈希 id 的按索引。
+  const sourceMessages: Messages = {
+    'menu.open': '打开',
+    'tip.hover': '悬停',
+    'newdata.tab': '工作区',
+    'study.rsi.description': '相对强弱',
+    abc123: '提示一',
+    def456: '新名字',
+    ghi789: '按钮',
+  }
+  const enMessages: Messages = {
+    'menu.open': 'Open',
+    'tip.hover': 'Hover',
+    'newdata.tab': 'Workspace',
+    'study.rsi.description': 'RSI',
+    abc123: 'Tip one',
+    def456: 'New name',
+    ghi789: 'Button',
+  }
+  function make() {
+    const i18n = setupI18n()
+    const catalogs = createCatalogs(
+      i18n,
+      sourceMessages,
+      {
+        'zh-CN': { name: 'zh', load: () => Promise.resolve(sourceMessages) },
+        en: { name: 'en', load: () => Promise.resolve(enMessages) },
+      },
+      undefined,
+      { tooltip: new Set(['abc123']), newdata: new Set(['def456']) },
+    )
+    return { i18n, catalogs }
+  }
+  const shown = (i18n: ReturnType<typeof setupI18n>) => ({
+    interface: [i18n._('menu.open'), i18n._('ghi789')],
+    tooltip: [i18n._('abc123'), i18n._('study.rsi.description')],
+    newdata: [i18n._('def456'), i18n._('newdata.tab')],
+  })
+
+  it('默认三类都翻', async () => {
+    const { i18n, catalogs } = make()
+    await catalogs.activate('en')
+    expect(shown(i18n)).toEqual({
+      interface: ['Open', 'Button'],
+      tooltip: ['Tip one', 'RSI'],
+      newdata: ['New name', 'Workspace'],
+    })
+  })
+
+  it.each([
+    [
+      'interface',
+      { interface: false, tooltip: true, newdata: true },
+      ['打开', '按钮'],
+      ['Tip one', 'RSI'],
+      ['New name', 'Workspace'],
+    ],
+    [
+      'tooltip',
+      { interface: true, tooltip: false, newdata: true },
+      ['Open', 'Button'],
+      ['提示一', '相对强弱'],
+      ['New name', 'Workspace'],
+    ],
+    [
+      'newdata',
+      { interface: true, tooltip: true, newdata: false },
+      ['Open', 'Button'],
+      ['Tip one', 'RSI'],
+      ['新名字', '工作区'],
+    ],
+  ] as const)('只关「%s」：这一类回源文，另两类不受影响', async (_name, flags, ui, tip, name) => {
+    const { i18n, catalogs } = make()
+    await catalogs.activate('en', {}, flags)
+    expect(shown(i18n)).toEqual({ interface: ui, tooltip: tip, newdata: name })
+  })
+
+  it('再打开就翻回来；关掉的那类在 lookup 里也是源文', async () => {
+    const { i18n, catalogs } = make()
+    await catalogs.activate('en', {}, { interface: true, tooltip: false, newdata: true })
+    expect((await catalogs.lookup('abc123'))?.origin).toBe('source')
+    await catalogs.activate('en')
+    expect(i18n._('abc123')).toBe('Tip one')
+    expect((await catalogs.lookup('abc123'))?.origin).toBe('builtin')
+  })
+
+  it('源文里没有的条目（扩展包自己的）关了开关也照常显示', async () => {
+    const { i18n, catalogs } = make()
+    catalogs.registerPack('demo', 'en', { 'pack.demo.description': 'pack text' })
+    await catalogs.activate('en', {}, { interface: false, tooltip: false, newdata: false })
+    expect(i18n._('pack.demo.description')).toBe('pack text')
+  })
+})

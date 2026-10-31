@@ -4,7 +4,8 @@ import type { DeniedFields } from '../connections/agent-denials'
 import type { TradingResult } from '@katanaview/market/wire'
 import type { OrderRequest } from '../execution/client'
 import type { LedgerAction, LedgerResult, LedgerQuery } from '@katanaview/ledger'
-import { catalogs } from '../i18n/i18n'
+import { resolveAgentReplyLanguage } from '../i18n/agent-language'
+import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
@@ -330,6 +331,14 @@ export const OPS = {
       zone: agentTime(now, setting).zone,
       offsetMinutes: Math.round(zoneOffsetMs(now, setting) / 60_000),
     }
+  }),
+  /**
+   * Agent 回复语言（用户在设置 › 外观里选的，只有界面能改；#1506）：Agent 回复用户时用哪种语言。
+   * setting 是原始的选择：follow（跟随界面，默认）、zh-CN 或 en；language 是现在实际该用的语言标签（跟随时就是当前界面语言）。
+   */
+  replyLanguage: read('state', PLATFORM, ({ controller }) => {
+    const setting = controller.store.state.prefs.agentReplyLanguage
+    return { setting, language: resolveAgentReplyLanguage(setting, i18n.locale) }
   }),
   /** 价格告警（跟账户走）与触发记录。 */
   alerts: read('state', PLATFORM, ({ controller }) => structuredClone(controller.store.state.prefs.alerts)),

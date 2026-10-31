@@ -1583,3 +1583,9 @@
 - `factory/` 是 GPL-3.0 第三方代码（改编自 zazencodes/zazencodes-season-3），不进构建产物；许可证检查按第三方目录认它。
 - 这推翻了 `.claude/skills/README.md`「不收其他流程框架」里对流程框架的一刀切：工厂是唯一例外，其余照旧只收辅助思考的技能。
 
+## 2026-10-31 · 三个翻译开关的分类用 message context（Claude 设计，#1506）
+
+- 「界面」「提示」「新建数据的名字」三类文案用 Lingui 的 message context 标（`tooltip`、`newdata`），没标的是界面；已经用显式 id 的按 id 的写法分（最后一段 `description` / `tip` / `tooltip` / `hint` 是提示，`newdata.` 开头是新建数据的名字）。
+- 来由：规格第 7 条的批量搬迁要照着标；context 不用给每条文案想 id，还让同一句中文在按钮和提示里能有不同的英文。构建时由 `scripts/message-classes-plugin.ts` 从 zh-CN.po 抽出 id 的索引。
+- 工作区的默认名从「Tab N」改成「工作区 N」（英文 Workspace N），存标记、显示时再翻；连接的默认名同理。
+

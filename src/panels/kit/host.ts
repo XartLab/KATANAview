@@ -11,6 +11,9 @@ import type { LedgerAction, LedgerResult, Ledger } from '@katanaview/ledger'
 import type { HotkeyBindings } from '../../hotkeys/bindings'
 import type { DisplayZone } from '../../time/zone'
 import { createContext, useContext } from 'react'
+import type { AgentReplyLanguage } from '../../i18n/agent-language'
+import type { TranslateFlags } from '../../i18n/message-class'
+import type { AutoName } from './workspace-name'
 import type { Language } from '../../i18n/locale'
 import type { TranslationOverrides } from '../../i18n/overrides'
 import type { Appearance } from '../../styles/appearance'
@@ -87,6 +90,10 @@ export type Prefs = {
   language: Language
   /** 用户改过的译文（#1461，规格 #1460）：语言 → 改过的条目，只记改过的几条，其余照内置译文。分层与回退见 i18n/layers.ts。 */
   translations: TranslationOverrides
+  /** 三个翻译开关（#1506，设置 › 外观）：界面、提示、新建数据的名字；关掉的那一类显示源文，默认全开。分类见 i18n/message-class.ts。 */
+  translate: TranslateFlags
+  /** Agent 回复语言（#1506）：跟随界面（默认）/ 中文 / English；交给 Agent 的上下文，window.katana 的 replyLanguage 读得到。 */
+  agentReplyLanguage: AgentReplyLanguage
   /** 检查模式（#1469，设置 › 外观）：开着时语言清单里有伪语言「文案 id」（i18n/inspect.ts），每条文案显示成它的 id。默认关。 */
   inspect: boolean
   /** 回放模板（#163）：存下的回放设置，从回放控制条的「模板」里从头再开。 */
@@ -110,6 +117,8 @@ export type HostWorkspaces = {
   workspaces: readonly {
     id: string
     name: string
+    /** 自动起的名字的标记（workspace/workspace-name.ts）：有就按当前语言翻。 */
+    autoName?: AutoName
     drawingSync?: Exclude<DrawingSync, 'off'>
     layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
     replay?: ReplaySave | null

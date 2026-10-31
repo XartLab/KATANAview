@@ -100,10 +100,10 @@ describe('日志：工作区', () => {
     controller.saveArchive()
     controller.resetArchive()
     expect(lines()).toEqual([
-      ['info', 'workspace', '新建工作区：Tab 2'],
-      ['info', 'workspace', '克隆工作区：Tab 1 副本'],
-      ['info', 'workspace', '导入工作区：Tab 1 导入'],
-      ['info', 'workspace', '删除工作区：Tab 2'],
+      ['info', 'workspace', '新建工作区：工作区 2'],
+      ['info', 'workspace', '克隆工作区：工作区 1 副本'],
+      ['info', 'workspace', '导入工作区：工作区 1 导入'],
+      ['info', 'workspace', '删除工作区：工作区 2'],
       ['info', 'workspace', '存档已保存到本机'],
       ['warn', 'workspace', '存档已重置：原来读不出来的存档被当前工作区覆盖'],
     ])

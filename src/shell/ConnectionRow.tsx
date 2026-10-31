@@ -3,7 +3,7 @@ import { venueById } from '@katanaview/market'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronDown, FlaskConical, Settings, Trash2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import { envName, providerName, type Connection } from '../connections/connection'
+import { connectionName, envName, providerName, type Connection } from '../connections/connection'
 import { channelName } from '../connections/connection-list'
 import { CHANNELS, isLiveClosed, type ConnectionChannels, type Led as LedTone } from '../connections/connection-state'
 import { Button } from '../ui/Button'
@@ -69,7 +69,7 @@ export function ConnectionRow({
   const [showSummary, setShowSummary] = useState(false)
   const summaryId = useId()
   const closed = isLiveClosed(connection)
-  const name = connection.name
+  const name = connectionName(connection)
 
   // 同一句话（实盘没开放这类三条通道一样的）只写一次。
   const notes = new Map<string, { names: string[]; tone: LedTone }>()
