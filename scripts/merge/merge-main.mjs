@@ -15,6 +15,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { git, gitOut, sh } from './git.mjs'
 import {
+  collectTranslations,
+  fillTranslations,
   freeFragmentName,
   isInfraPath,
   mergePo,
@@ -32,6 +34,38 @@ const PO_PATHSPEC = ':(glob)src/**/locales/*.po'
 const FRAGMENT = /^\.changes\/unreleased\/[^/]+\.ya?ml$/
 const PARITY = /^docs\/parity\/[^/]+\.md$/
 const ADR_INDEX = 'docs/architecture/adr/README.md'
+
+/** src 下所有 locales/<语言>.po（相对 cwd），按语言分组：{ 'en.po': ['src/i18n/locales/en.po', ...], ... }。 */
+function poFilesByLocale(cwd) {
+  const groups = {}
+  for (const path of readdirSync(join(cwd, 'src'), { recursive: true, encoding: 'utf8' })) {
+    const file = `src/${path.replaceAll('\\', '/')}`
+    if (PO.test(file)) (groups[file.slice(file.lastIndexOf('/') + 1)] ??= []).push(file)
+  }
+  return groups
+}
+
+/** 工作区里所有 .po 已有的译文，按语言分开收（extract 前调用）。 */
+function collectPoTranslations(cwd) {
+  const out = {}
+  for (const [locale, files] of Object.entries(poFilesByLocale(cwd)))
+    out[locale] = collectTranslations(files.map((file) => readFileSync(join(cwd, file), 'utf8')))
+  return out
+}
+
+/** 把 collectPoTranslations 收来的译文填回 extract 之后留空的条目，返回填了几条。 */
+function fillPoTranslations(cwd, carried) {
+  let total = 0
+  for (const [locale, files] of Object.entries(poFilesByLocale(cwd))) {
+    for (const file of files) {
+      const before = readFileSync(join(cwd, file), 'utf8')
+      const { text, filled } = fillTranslations(before, carried[locale] ?? new Map())
+      if (filled > 0) writeFileSync(join(cwd, file), text)
+      total += filled
+    }
+  }
+  return total
+}
 
 /** `git ls-files -u` → Map<路径, Set<阶段>>（1=祖先，2=分支，3=被合进来的）。 */
 function unmergedFiles(cwd) {
@@ -130,12 +164,20 @@ export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = 
   }
 
   if (result.conflicts.length > 0) {
-    if (result.resolved.po.length > 0) log('还有真冲突没解：.po 已取并集，`pnpm i18n:extract` 等冲突解完再跑。')
+    if (result.resolved.po.length > 0)
+      log(
+        '还有真冲突没解：.po 已取并集，`pnpm i18n:extract` 等冲突解完再跑（它把新条目搬进各面板的目录时译文是空的，到对应的 en.po 补）。',
+      )
     return result
   }
   if (result.resolved.po.length > 0 && extract) {
+    // extract 把条目搬到它们现在该在的那份目录（文案目录按面板拆开后，旧版式分支的新条目要搬进面板的目录），搬过去的译文是空的：先收后填。
+    const carried = collectPoTranslations(cwd)
     log(`跑 ${extract} ...`)
-    if (sh(cwd, extract) !== 0) {
+    if (sh(cwd, extract) === 0) {
+      const filled = fillPoTranslations(cwd, carried)
+      if (filled > 0) log(`extract 搬动了条目：${filled} 条译文填回新位置。`)
+    } else {
       result.errors.push(`${extract} 失败：合并停在进行中，修好后手动 git add '${PO_PATHSPEC}' && git commit`)
       return result
     }

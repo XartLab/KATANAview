@@ -124,6 +124,34 @@ describe('merge:main 机械冲突', () => {
     expect(run(dir, 'status', '--porcelain')).toBe('')
   })
 
+  it('旧版式分支合进已按面板拆开的 main：extract 把新条目搬进面板目录，译文跟着填回去（#1320）', () => {
+    const REST = 'src/i18n/locales/en.po'
+    const DOM = 'src/panels/dom/locales/en.po'
+    // main：乙搬进了 dom 的目录；分支（旧版式）：改了乙的译文，又在大目录里新加了丙。
+    initRepo(dir, { [REST]: po(['甲', 'A'], ['乙', 'B']) })
+    run(dir, 'switch', '-q', '-c', 'feature')
+    write(dir, REST, po(['甲', 'A'], ['乙', 'B2'], ['丙', 'C']))
+    commitAll(dir, 'feature')
+    run(dir, 'switch', '-q', 'main')
+    write(dir, REST, po(['甲', 'A']))
+    write(dir, DOM, po(['乙', 'B']))
+    commitAll(dir, 'main splits catalogs')
+    run(dir, 'switch', '-q', 'feature')
+
+    // 假的 extract：只留甲在大目录，乙和丙搬进 dom 的目录，译文留空（真的 lingui extract 就是这样）。
+    const fakeExtract = [
+      `printf '%s\\n' 'msgid ""' 'msgstr ""' '' 'msgid "甲"' 'msgstr "A"' > ${REST}`,
+      `printf '%s\\n' 'msgid ""' 'msgstr ""' '' 'msgid "乙"' 'msgstr ""' '' 'msgid "丙"' 'msgstr ""' > ${DOM}`,
+    ].join(' && ')
+    const r = mergeInto({ cwd: dir, ref: 'main', extract: fakeExtract })
+    expect(r.conflicts).toEqual([])
+    expect(r.committed).toBe(true)
+    const dom = read(dir, DOM)
+    expect(dom).toContain('msgid "乙"\nmsgstr "B2"')
+    expect(dom).toContain('msgid "丙"\nmsgstr "C"')
+    expect(run(dir, 'status', '--porcelain')).toBe('')
+  })
+
   it('有真代码冲突：前三类照样解掉，真冲突被列出，合并停在进行中', () => {
     scenario({ realConflict: true })
     const r = mergeInto({ cwd: dir, ref: 'main', extract: '' })

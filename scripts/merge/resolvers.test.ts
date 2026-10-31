@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { freeFragmentName, isInfraPath, mergePo, resolveParityConflicts, resolveParityRows } from './resolvers.mjs'
+import {
+  collectTranslations,
+  fillTranslations,
+  freeFragmentName,
+  isInfraPath,
+  mergePo,
+  resolveParityConflicts,
+  resolveParityRows,
+} from './resolvers.mjs'
 
 const conflict = (ours: string[], theirs: string[]) =>
   ['<<<<<<< HEAD', ...ours, '=======', ...theirs, '>>>>>>> origin/main'].join('\n')
@@ -24,6 +32,35 @@ describe('mergePo', () => {
     expect(r.conflicts).toEqual([])
     expect(r.text).toContain('msgctxt "甲"')
     expect(r.text).toContain('msgctxt "乙"')
+  })
+})
+
+describe('collectTranslations / fillTranslations（extract 搬动条目后把译文填回去，#1320）', () => {
+  const head = 'msgid ""\nmsgstr ""\n"Language: en\\n"\n'
+  const entry = (id: string, str: string, context?: string) =>
+    `${context ? `msgctxt "${context}"\n` : ''}msgid "${id}"\nmsgstr "${str}"\n`
+  const file = (...entries: string[]) => `${head}\n${entries.join('\n')}`
+
+  it('收有译文的条目（含上下文），留空的不收；同一条先到的算数', () => {
+    const map = collectTranslations([
+      file(entry('甲', 'A'), entry('乙', '')),
+      file(entry('甲', 'A later'), entry('关闭', 'Close', '按钮')),
+    ])
+    expect([...map.values()]).toEqual(['msgstr "A"', 'msgstr "Close"'])
+  })
+
+  it('只填留空的条目，有译文的不动，没收到的仍留空', () => {
+    const translations = collectTranslations([file(entry('甲', 'A'), entry('乙', 'B'))])
+    const { text, filled } = fillTranslations(file(entry('甲', ''), entry('乙', 'kept'), entry('丙', '')), translations)
+    expect(filled).toBe(1)
+    expect(text).toContain('msgid "甲"\nmsgstr "A"')
+    expect(text).toContain('msgid "乙"\nmsgstr "kept"')
+    expect(text).toContain('msgid "丙"\nmsgstr ""')
+  })
+
+  it('上下文不同是两条：带上下文的留空条目不会被不带上下文的译文填上', () => {
+    const translations = collectTranslations([file(entry('关闭', 'Off'))])
+    expect(fillTranslations(file(entry('关闭', '', '按钮')), translations).filled).toBe(0)
   })
 })
 

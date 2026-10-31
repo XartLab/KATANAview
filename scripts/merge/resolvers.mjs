@@ -81,6 +81,45 @@ export function mergePo(base, ours, theirs) {
   return { text: `${blocks.join('\n\n')}\n`, conflicts }
 }
 
+/**
+ * 收集一批 .po 里写了译文的条目：Map<条目身份, 从 msgstr 起的译文>。同一条出现多次时先到的算数；留空的和带复数形式的不收。
+ * 文案目录按面板拆开（#1320）后，一个旧版式分支合进 main，它新加的条目还躺在旧的大目录里，`lingui extract --clean` 把它们搬进各面板的目录时
+ * 译文留空；所以 extract 前先收一遍，extract 后用 fillTranslations 填回去。
+ * @param {string[]} texts 同一种语言的各份 .po 的内容
+ */
+export function collectTranslations(texts) {
+  const out = new Map()
+  for (const text of texts) {
+    for (const block of poBlocks(text).slice(1)) {
+      const translation = poTranslation(block)
+      if (translation === '' || translation === 'msgstr ""' || translation.startsWith('msgstr[')) continue
+      const key = poKey(block)
+      if (!out.has(key)) out.set(key, translation)
+    }
+  }
+  return out
+}
+
+/** 把 collectTranslations 收来的译文填进 text 里 msgstr 留空的条目（别的条目不动）。返回新文本和填了几条。 */
+export function fillTranslations(text, translations) {
+  let filled = 0
+  const blocks = poBlocks(text).map((block, index) => {
+    if (index === 0 || poTranslation(block) !== 'msgstr ""') return block
+    const translation = translations.get(poKey(block))
+    if (translation === undefined) return block
+    filled += 1
+    const lines = block.split('\n')
+    return [
+      ...lines.slice(
+        0,
+        lines.findIndex((line) => line.startsWith('msgstr')),
+      ),
+      translation,
+    ].join('\n')
+  })
+  return { text: `${blocks.join('\n\n')}\n`, filled }
+}
+
 // ---- docs/parity：统计表取 main 的 ----
 
 const isTableOrBlank = (line) => line.trim() === '' || line.trim().startsWith('|')
