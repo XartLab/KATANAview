@@ -10,11 +10,11 @@ import type { Series, Source, StudyDef } from './types'
 export const TRADINGVIEW_STUDIES: readonly StudyDef[] = [
   {
     id: 'kama',
-    title: '考夫曼自适应均线 KAMA',
+    title: "Kaufman's Adaptive Moving Average (KAMA)",
     short: 'KAMA',
     overlay: true,
     precision: null,
-    inputs: [src(), int('length', 'ER 长度', 10), int('fast', '快线长度', 2), int('slow', '慢线长度', 30)],
+    inputs: [src(), int('length', 'ER length', 10), int('fast', 'Fast length', 2), int('slow', 'Slow length', 30)],
     compute: (bars, inputs) =>
       out([
         line(
@@ -27,11 +27,11 @@ export const TRADINGVIEW_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'smi',
-    title: '随机动量指数 SMI（含 EMA 线）',
+    title: 'Stochastic Momentum Index (SMI)',
     short: 'SMI',
     overlay: false,
     precision: 2,
-    inputs: [int('k', '%K 长度', 10), int('d', '%D 长度', 3), int('ema', 'EMA 长度', 3)],
+    inputs: [int('k', '%K length', 10), int('d', '%D length', 3), int('ema', 'EMA length', 3)],
     compute: (bars, inputs) => {
       const smi = stochasticMomentum(bars, n(inputs, 'k'), n(inputs, 'd'))
       return out([line('smi', 'SMI', smi, BLUE), line('signal', 'EMA', ema(smi, n(inputs, 'ema')), ORANGE)], {
@@ -45,27 +45,27 @@ export const TRADINGVIEW_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'chandelier-exit',
-    title: '吊灯止损',
+    title: 'Chandelier Exit',
     short: 'CE',
     overlay: true,
     precision: null,
     inputs: [
-      int('length', '长度', 22),
-      int('atrLength', 'ATR 长度', 22),
-      float('multiplier', 'ATR 倍数', 3, 0.1, 50, 0.1),
+      int('length', 'Length', 22),
+      int('atrLength', 'ATR length', 22),
+      float('multiplier', 'ATR multiplier', 3, 0.1, 50, 0.1),
     ],
     compute: (bars, inputs) => {
       const { long, short } = chandelierExit(bars, n(inputs, 'length'), n(inputs, 'atrLength'), n(inputs, 'multiplier'))
-      return out([line('long', '多头离场', long, BLUE), line('short', '空头离场', short, ORANGE)])
+      return out([line('long', 'Long exit', long, BLUE), line('short', 'Short exit', short, ORANGE)])
     },
   },
   {
     id: 'pmo',
-    title: '价格动量震荡 PMO',
+    title: 'Price Momentum Oscillator (PMO)',
     short: 'PMO',
     overlay: false,
     precision: 3,
-    inputs: [src(), int('length1', '长度 1', 35), int('length2', '长度 2', 20), int('signal', '信号线长度', 10)],
+    inputs: [src(), int('length1', 'Length 1', 35), int('length2', 'Length 2', 20), int('signal', 'Signal length', 10)],
     compute: (bars, inputs) => {
       const result = pmo(
         source(bars, inputs.source as Source),
@@ -73,23 +73,23 @@ export const TRADINGVIEW_STUDIES: readonly StudyDef[] = [
         n(inputs, 'length2'),
         n(inputs, 'signal'),
       )
-      return out([line('pmo', 'PMO', result.pmo, BLUE), line('signal', '信号线', result.signal, ORANGE)], {
+      return out([line('pmo', 'PMO', result.pmo, BLUE), line('signal', 'Signal', result.signal, ORANGE)], {
         levels: [{ value: 0, color: MUTED }],
       })
     },
   },
   {
     id: 'linear-regression',
-    title: '线性回归通道',
+    title: 'Linear Regression',
     short: 'LinReg',
     overlay: true,
     precision: null,
     inputs: [
-      int('count', '根数', 100, 2),
-      float('upperDeviation', '上轨偏差', 2, 0, 20, 0.1),
-      float('lowerDeviation', '下轨偏差', 2, 0, 20, 0.1),
-      { key: 'useUpper', label: '显示上轨', type: 'bool', default: true, legend: false },
-      { key: 'useLower', label: '显示下轨', type: 'bool', default: true, legend: false },
+      int('count', 'Bar count', 100, 2),
+      float('upperDeviation', 'Upper deviation', 2, 0, 20, 0.1),
+      float('lowerDeviation', 'Lower deviation', 2, 0, 20, 0.1),
+      { key: 'useUpper', label: 'Show upper band', type: 'bool', default: true, legend: false },
+      { key: 'useLower', label: 'Show lower band', type: 'bool', default: true, legend: false },
       src(),
     ],
     compute: (bars, inputs) => {
@@ -101,9 +101,9 @@ export const TRADINGVIEW_STUDIES: readonly StudyDef[] = [
       )
       const blank: Series = bars.map(() => null)
       return out([
-        line('middle', '回归线', result.middle, BLUE),
-        line('upper', '上轨', inputs.useUpper ? result.upper : blank, ORANGE),
-        line('lower', '下轨', inputs.useLower ? result.lower : blank, ORANGE),
+        line('middle', 'Regression line', result.middle, BLUE),
+        line('upper', 'Upper', inputs.useUpper ? result.upper : blank, ORANGE),
+        line('lower', 'Lower', inputs.useLower ? result.lower : blank, ORANGE),
       ])
     },
   },

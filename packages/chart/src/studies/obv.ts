@@ -4,7 +4,7 @@ import type { StudyDef } from './types'
 
 export const OBV: StudyDef = {
   id: 'obv',
-  title: 'OBV 能量潮',
+  title: 'OBV · On Balance Volume',
   short: 'OBV',
   overlay: false,
   precision: 0,

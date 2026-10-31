@@ -12,10 +12,10 @@ const n = (inputs: StudyInputs, key: string) => Number(inputs[key]) || 0
 const COLORS = { pace: '#00ffff', filter: '#add8e6', fast: '#ffff00', up: '#5bd36b', down: '#ff5a5a' }
 
 const TYPES = [
-  ['ticks', '笔数'],
-  ['volume', '成交量'],
-  ['buys', '主动买'],
-  ['sells', '主动卖'],
+  ['ticks', 'Ticks'],
+  ['volume', 'Volume'],
+  ['buys', 'Buys'],
+  ['sells', 'Sells'],
   ['delta', 'Delta'],
 ] as const
 
@@ -88,8 +88,8 @@ export function speedOfTape(bars: readonly Bar[], inputs: StudyInputs): StudyOut
   return {
     ...emptyOutput(),
     plots: [
-      { key: 'pace', title: '速度', kind: 'histogram', values: pace, color: COLORS.pace, colors },
-      { key: 'filter', title: '过滤线', kind: 'line', values: filter, color: COLORS.filter, width: 2 },
+      { key: 'pace', title: 'Speed', kind: 'histogram', values: pace, color: COLORS.pace, colors },
+      { key: 'filter', title: 'Filter', kind: 'line', values: filter, color: COLORS.filter, width: 2 },
     ],
     marks: { lines, barColors },
   }
@@ -97,29 +97,29 @@ export function speedOfTape(bars: readonly Bar[], inputs: StudyInputs): StudyOut
 
 export const SPEED_OF_TAPE: StudyDef = {
   id: 'speed-of-tape',
-  title: '成交速度（Speed of Tape）',
-  short: '成交速度',
+  title: 'Speed of Tape',
+  short: 'Speed of Tape',
   overlay: false,
   precision: null,
   needs: 'trades',
   inputs: [
-    { key: 'type', label: '按什么算', type: 'enum', default: 'ticks', options: TYPES },
-    { key: 'sec', label: '时间窗（秒）', type: 'int', default: 15, min: 1, max: 86_400 },
-    { key: 'autoFilter', label: '自动过滤线（× 1.5 的均线）', type: 'bool', default: true },
-    { key: 'period', label: '自动过滤线的均线根数', type: 'int', default: 10, min: 1, max: 10_000, legend: false },
+    { key: 'type', label: 'Measure by', type: 'enum', default: 'ticks', options: TYPES },
+    { key: 'sec', label: 'Time window (sec)', type: 'int', default: 15, min: 1, max: 86_400 },
+    { key: 'autoFilter', label: 'Auto filter (1.5 × average)', type: 'bool', default: true },
+    { key: 'period', label: 'Auto filter average bars', type: 'int', default: 10, min: 1, max: 10_000, legend: false },
     {
       key: 'trades',
-      label: '固定过滤线（关了自动过滤时）',
+      label: 'Fixed filter (when auto filter is off)',
       type: 'int',
       default: 100,
       min: 1,
       max: 1e9,
       legend: false,
     },
-    { key: 'paintBars', label: '快的柱把 K 线涂黄', type: 'bool', default: true },
-    { key: 'lines', label: '快的柱在主图画信号线', type: 'bool', default: true },
-    { key: 'length', label: '信号线往右画几根', type: 'int', default: 10, min: 1, max: 10_000, legend: false },
-    { key: 'lineWidth', label: '信号线线宽', type: 'int', default: 1, min: 1, max: 100, legend: false },
+    { key: 'paintBars', label: 'Paint fast bars yellow', type: 'bool', default: true },
+    { key: 'lines', label: 'Draw signal lines on fast bars', type: 'bool', default: true },
+    { key: 'length', label: 'Signal line length (bars)', type: 'int', default: 10, min: 1, max: 10_000, legend: false },
+    { key: 'lineWidth', label: 'Signal line width', type: 'int', default: 1, min: 1, max: 100, legend: false },
   ],
   compute: speedOfTape,
 }

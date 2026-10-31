@@ -49,17 +49,25 @@ export function absorption(bars: readonly Bar[], inputs: StudyInputs): StudyOutp
 
 export const ABSORPTION: StudyDef = {
   id: 'absorption',
-  title: '吸收（Absorption）',
-  short: '吸收',
+  title: 'Absorption',
+  short: 'Absorption',
   overlay: true,
   precision: null,
   needs: 'trades',
   inputs: [
-    { key: 'period', label: '比较的前几根', type: 'int', default: 20, min: 1, max: 10_000 },
-    { key: 'volumeFactor', label: '成交量至少是均量的几倍', type: 'float', default: 2, min: 0, max: 1000, step: 0.1 },
+    { key: 'period', label: 'Bars to compare', type: 'int', default: 20, min: 1, max: 10_000 },
+    {
+      key: 'volumeFactor',
+      label: 'Volume at least × average',
+      type: 'float',
+      default: 2,
+      min: 0,
+      max: 1000,
+      step: 0.1,
+    },
     {
       key: 'dominance',
-      label: '单边占比（|Delta| ÷ 成交量）',
+      label: 'One-sided share (|Delta| / volume)',
       type: 'float',
       default: 0.6,
       min: 0,
@@ -68,7 +76,7 @@ export const ABSORPTION: StudyDef = {
     },
     {
       key: 'progress',
-      label: '价格推进上限（占均振幅的倍数）',
+      label: 'Max price advance (× average range)',
       type: 'float',
       default: 0.2,
       min: 0,

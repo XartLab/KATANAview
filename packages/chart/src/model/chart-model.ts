@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computeStudy, hasSides, needsTrades, studyDef } from '../studies/registry'
+import { studyPlotTitle } from '../studies/study-labels'
 import type { StudyData, StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
 import { heikinAshi, inferPrecision, normalizeBars, prependBars, updateBarsInPlace, type UpdateKind } from './bars'
 import { formatValue } from './format'
@@ -699,7 +700,7 @@ export class ChartModel {
           const value = plot.values[k] ?? null
           return {
             key: plot.key,
-            title: plot.title,
+            title: studyPlotTitle(this.options.localization.labels, state.def.id, plot),
             color: plot.colors?.[k] ?? plot.color,
             text: value === null ? '—' : format(value),
           }
@@ -722,7 +723,7 @@ export class ChartModel {
           const offset = plot.offset ?? 0
           return {
             key: plot.key,
-            title: plot.title,
+            title: studyPlotTitle(this.options.localization.labels, state.def.id, plot),
             values: Array.from({ length: count }, (_, index) => plot.values[index - offset] ?? null),
           }
         }),

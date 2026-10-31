@@ -3,7 +3,7 @@ import { i18n } from '@lingui/core'
 
 // TradingView 内置指标与 K 线形态的名字（#1505，规格 #1460）。图表包（PINE_CATALOG）不带 Lingui，名字在应用这一侧：
 // 显式 id `study.<id>.title`，中文是源文，英文在 en.po。中文名照 TradingView 中文版的叫法（docs/terms.md 第 8 节），
-// 图表包里 StudyDef.title 留着同一份中文做包自己的默认名，pine-titles.test.ts 对两边是否一致。
+// 图表包里 StudyDef.title 是同一个名字的英文原名（#1544 起包里不再有中文），feature-names.test.ts 对包里的默认名与 en.po 是否一致。
 export const PINE_TITLES: Readonly<Record<string, () => string>> = {
   adr: () => i18n._({ id: 'study.adr.title', message: '平均日波幅' }),
   alma: () => i18n._({ id: 'study.alma.title', message: '阿诺德·勒古移动平均线 ALMA' }),
