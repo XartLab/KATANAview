@@ -5,3 +5,7 @@ playwright-report
 .demo
 .scratchpad
 release
+# 软件工厂的本机目录（.gitignore 已排除）：工具的 Python 环境与各单的运行状态
+factory/.tools/
+factory/jobs/
+factory/plans/
