@@ -14,9 +14,8 @@ async function openChart(
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  // 等到图表第一次画出来再读像素：页面的帧由假时钟驱动，只等几帧会读到还没画的画布（见 harness 的 settle）
+  await page.evaluate(() => window.panelHarness.settle())
 }
 
 const focusChart = (page: Page) => page.locator('.kc-chart-plot').focus()
