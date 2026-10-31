@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { hotkeyKeys } from '../hotkeys/match'
+import { useLocaleLoaded } from '../i18n/use-locale-loaded'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { availableIn, CATALOG_ITEMS } from '../panels/catalog'
 import { ALL_DRAWING_TOOLS, toolIcon } from '../panels/chart/drawings'
@@ -82,6 +83,8 @@ export function QuickSearch({
   openDialog: (dialog: ShellDialog) => void
 }) {
   const { i18n, t } = useLingui()
+  // 指标的英文原名是搜索别名，英文目录加载好以后重算条目。
+  const enReady = useLocaleLoaded('en')
   const returnFocus = useFinalFocus()
   const recents = useSelector(controller.store, (state) => state.prefs.quickSearchRecents)
   const [query, setQuery] = useState('')
@@ -110,7 +113,7 @@ export function QuickSearch({
       }),
     // 条目的名字按当时的界面语言取，换语言要重算。
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数体里读，但名字随它变
-    [chartId, workspace.market, i18n.locale],
+    [chartId, workspace.market, i18n.locale, enReady],
   )
   const sections = useMemo((): Section[] => {
     if (query.trim()) return [{ title: t`结果`, hits: searchQuickSearch(entries, query) }]

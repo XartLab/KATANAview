@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Dialog } from '@base-ui/react/dialog'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Plus, Search, Star, X, Zap } from 'lucide-react'
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { PanelState } from '../kit/PanelState'
+import { useLocaleLoaded } from '../../i18n/use-locale-loaded'
 import { SCRIPT_REF } from '../../analysis/script/definition'
 import { searchSavedScripts, type SavedScript } from '../../analysis/script/library'
 import { MyScripts } from './MyScripts'
@@ -61,7 +63,11 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
   )
   const searching = query.trim() !== ''
   const listing = searching || tab === 'all' || favoritesOnly
-  const hits = useMemo(() => searchIndicators(query, pool), [query, pool])
+  // 搜索别名要读英文原名：英文目录加载好以后重搜；名字随界面语言，换语言也要重搜。
+  const enReady = useLocaleLoaded('en')
+  const { i18n } = useLingui()
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- enReady、i18n.locale 不在函数体里读，但名字随它们变
+  const hits = useMemo(() => searchIndicators(query, pool), [query, pool, enReady, i18n.locale])
   const scripts = useMemo(() => searchSavedScripts(prefs.scripts, query), [prefs.scripts, query])
   const scriptsOnChart = (saved: SavedScript) =>
     ctx.instance.config.layers.filter((layer) => layer.ref === SCRIPT_REF && layer.script === saved.script).length
@@ -330,7 +336,7 @@ function IndicatorList({
   empty,
 }: {
   title: string
-  hits: { item: IndicatorDef; alias: boolean }[]
+  hits: { item: IndicatorDef; alias: string | null }[]
   active: number
   onChart: Map<string, number>
   favorites: string[]
@@ -375,7 +381,7 @@ function IndicatorList({
               <span className="kc-ib-main">
                 <b>
                   {item.name}
-                  {alias && <small>匹配 {item.en}</small>}
+                  {alias && <small>匹配 {alias}</small>}
                   {count > 0 && (
                     <span className="kc-ib-on">
                       <Led state="on" label="已在图上" />

@@ -17,7 +17,7 @@ const allowlist = new Set(
 /** 中日韩字符：统一表意文字（含扩展 A）、兼容表意文字、中文标点与全角符号。 */
 export const CJK = /[　-〿㐀-䶿一-鿿豈-﫿＀-￯]/
 
-/** Lingui 的宏：在它们里面写的中文是源文，会被抽进文案目录。 */
+/** Lingui 的宏：在它们里面写的中文是源文，会被抽进文案目录。i18n._({ id, message }) 同理（见下 exempt）。 */
 const MACRO_CALLS = new Set(['t', 'msg', 'defineMessage', 'plural', 'select', 'selectOrdinal'])
 const MACRO_ELEMENTS = new Set(['Trans', 'Plural', 'Select', 'SelectOrdinal'])
 
@@ -39,6 +39,16 @@ const exempt = (node) => {
     if (at.type === 'TaggedTemplateExpression' && at.tag.type === 'Identifier' && MACRO_CALLS.has(at.tag.name))
       return true
     if (at.type === 'CallExpression' && at.callee.type === 'Identifier' && MACRO_CALLS.has(at.callee.name)) return true
+    // 不带宏的写法 i18n._({ id, message })：Lingui 的抽取器同样把它抽进目录。用在 Node 里也要能引入的模块（e2e 直接引入的清单，宏在 Node 里跑不了）。
+    if (
+      at.type === 'CallExpression' &&
+      at.callee.type === 'MemberExpression' &&
+      at.callee.object.type === 'Identifier' &&
+      at.callee.object.name === 'i18n' &&
+      at.callee.property.type === 'Identifier' &&
+      at.callee.property.name === '_'
+    )
+      return true
     if (at.type === 'JSXElement') {
       const name = at.openingElement.name
       if (name.type === 'JSXIdentifier' && MACRO_ELEMENTS.has(name.name)) return true

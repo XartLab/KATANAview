@@ -66,6 +66,10 @@ export interface Catalogs {
    * 查的是真语言的合并结果：伪语言开着时也一样，不会拿到 ⟦id⟧。
    */
   lookup: (idOrText: string, context?: string) => Promise<Lookup | null>
+  /** 把某种内置语言的目录加载进来（不切语言）：给要在别的语言里查名字的地方用（搜索别名）。没有这种内置语言就什么也不做。 */
+  load: (locale: Locale) => Promise<void>
+  /** 某个 id 在某种内置语言里的译文（已加载过才有；这一层没写返回 null，不走回退）。源语言随主包加载，总是有。 */
+  textIn: (locale: Locale, id: string) => string | null
 }
 
 export function createCatalogs(
@@ -172,6 +176,15 @@ export function createCatalogs(
       lastProblems.forEach(report)
     },
     problems: () => lastProblems,
+    load: async (locale) => {
+      const def = Object.hasOwn(builtin, locale) ? builtin[locale] : undefined
+      if (def && !loaded.has(locale)) loaded.set(locale, await def.load())
+    },
+    textIn: (locale, id) => {
+      const messages = loaded.get(locale)
+      const message = messages && Object.hasOwn(messages, id) ? messages[id] : undefined
+      return hasText(message) ? renderMessage(message) : null
+    },
     originOf: (id) => origins[id] ?? null,
     lookup: async (idOrText, context) => {
       const known = (id: string) => Object.hasOwn(merged.messages, id) || Object.hasOwn(source, id)

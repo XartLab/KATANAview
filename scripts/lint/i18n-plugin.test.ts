@@ -20,6 +20,7 @@ tester.run('katana-i18n/no-cjk-literal', rule, {
     { filename: fresh, code: 'const a = t`界面语言`' },
     { filename: fresh, code: 'const a = msg`界面语言`; const b = t({ message: `跟随${x}` })' },
     { filename: fresh, code: 'const a = <Trans>界面语言 <b>粗</b></Trans>' },
+    { filename: fresh, code: "const a = () => i18n._({ id: 'drawing.ray.title', message: '射线' })" },
     { filename: fresh, code: "log.warn('alerts', '告警过期'); console.error('没切过去', e)" },
     { filename: fresh, code: "log('存档写不进去', e); log?.(`存下了 ${day}`)" },
     { filename: fresh, code: "throw new TypeError('不认识的语言')" },
@@ -35,6 +36,7 @@ tester.run('katana-i18n/no-cjk-literal', rule, {
     { filename: fresh, code: 'const a = <span>界面语言</span>', errors: [{ messageId: 'literal' }] },
     { filename: fresh, code: 'const a = <button title="关闭" />', errors: [{ messageId: 'literal' }] },
     { filename: fresh, code: 'const a = s`界面语言`', errors: [{ messageId: 'literal' }] },
+    { filename: fresh, code: "const a = other._({ message: '射线' })", errors: [{ messageId: 'literal' }] },
     { filename: listed, code: "const a = 'Close'", errors: [{ messageId: 'stale' }] },
   ],
 })
