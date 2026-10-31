@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { plural } from '@lingui/core/macro'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { useState, type ChangeEvent } from 'react'
 import { log } from '../logging/log'
@@ -87,7 +88,7 @@ export function WorkspaceManagerDialog({
     const id = source ? controller.importWorkspaceTab(`ws-${crypto.randomUUID()}`, source) : null
     if (!id) {
       log.warn('workspace', `导入工作区失败：${file.name} 无法读取，或已达到 ${MAX_WORKSPACES} 个工作区上限`)
-      setMessage(t`文件无法读取，或已达到 ${MAX_WORKSPACES} 个工作区上限。原工作区未改动。`)
+      setMessage(t`文件无法读取，或已达到 ${plural(MAX_WORKSPACES, { other: '# 个工作区' })}上限。原工作区未改动。`)
       return
     }
     setSelectedId(id)
@@ -193,11 +194,15 @@ export function WorkspaceManagerDialog({
               }}
             >
               <span role="gridcell">{nameOf(item)}</span>
-              <span role="gridcell">{t`${widgets.length} · ${item.layout.panes.length} 格`}</span>
+              <span role="gridcell">{t`${widgets.length} · ${plural(item.layout.panes.length, { other: '# 格' })}`}</span>
               <span role="gridcell">{groups.length ? groups.join(' ') : '—'}</span>
               <span role="gridcell">{item.openedAt ? ago(item.openedAt) : '—'}</span>
               <span role="gridcell">
-                {unbuilt ? <em className="kc-warn-text">{t`${unbuilt} 个未实装`}</em> : <Led bare label={t`无异常`} />}
+                {unbuilt ? (
+                  <em className="kc-warn-text">{t`${plural(unbuilt, { other: '# 个未实装' })}`}</em>
+                ) : (
+                  <Led bare label={t`无异常`} />
+                )}
               </span>
             </div>
           )

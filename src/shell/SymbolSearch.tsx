@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { msg } from '@lingui/core/macro'
+import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { Dialog } from '@base-ui/react/dialog'
 import { Menu } from '@base-ui/react/menu'
@@ -375,7 +375,9 @@ export function SymbolSearch({
                 ) : (
                   <b>{t`交易场所`}</b>
                 )}
-                <span className="kc-ss-count">{activeRow ? t`${activeRow.instruments.length} 个合约` : t`0 个`}</span>
+                <span className="kc-ss-count">
+                  {activeRow ? t`${plural(activeRow.instruments.length, { other: '# 个合约' })}` : t`0 个合约`}
+                </span>
               </div>
               <div className="kc-ss-venue-card">
                 {activeRow ? (
@@ -449,7 +451,7 @@ function VenueFilter({
       ? t`任意交易所`
       : value.length === 1
         ? (all.find((venue) => venue.id === value[0])?.name ?? value[0])
-        : t`${value.length} 个交易所`
+        : t`${plural(value.length, { other: '# 个交易所' })}`
   const toggle = (id: string) => onValue(value.includes(id) ? value.filter((item) => item !== id) : [...value, id])
   return (
     <Popover.Root

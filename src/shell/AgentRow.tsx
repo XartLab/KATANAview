@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { plural } from '@lingui/core/macro'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { useSelector } from '@tanstack/react-store'
 import { Bot, ChevronDown, Trash2 } from 'lucide-react'
@@ -38,7 +39,8 @@ const LEVEL_OPTIONS: readonly (readonly [Level, string])[] = [
 
 export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGrant; controller: ConsoleController }) {
   const { t } = useLingui()
-  const describeScope = (): string => (grant.scope === 'all' ? t`全部工作区` : t`${grant.scope.length} 个工作区`)
+  const describeScope = (): string =>
+    grant.scope === 'all' ? t`全部工作区` : t`${plural(grant.scope.length, { other: '# 个工作区' })}`
   const [expanded, setExpanded] = useState(false)
   const entries = useSyncExternalStore(log.subscribe, log.entries, log.entries)
   const workspaces = useSelector(controller.store, (state) => state.workspace.workspaces)
@@ -69,7 +71,7 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
               className="kc-agent-row-denied"
               title={t({ message: '本次打开页面以来，这个 Agent 被拒绝的调用数', context: 'tooltip' })}
             >
-              {t`被拒 ${denials.total} 次`}
+              {t`${plural(denials.total, { other: '被拒 # 次' })}`}
             </span>
           )}
           <Segmented
@@ -102,7 +104,7 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
               const level = firstOpenLevel(resource)
               return (
                 <div key={resource} className="kc-agent-hint">
-                  <span>{t`刚才被拒 ${count} 次：没有「${RESOURCE_INFO[resource].name}」的权限`}</span>
+                  <span>{t`${plural(count, { other: '刚才被拒 # 次' })}：没有「${RESOURCE_INFO[resource].name}」的权限`}</span>
                   <Button size="sm" onClick={() => set(resource, level)}>
                     {t`开为「${LEVEL_NAMES[level]}」`}
                   </Button>
@@ -111,7 +113,7 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
             })}
             {denials.scope > 0 && (
               <div className="kc-agent-hint">
-                <span>{t`刚才被拒 ${denials.scope} 次：目标不在它的工作区范围里`}</span>
+                <span>{t`${plural(denials.scope, { other: '刚才被拒 # 次' })}：目标不在它的工作区范围里`}</span>
                 <Button size="sm" onClick={() => controller.setAgentGrant(id, { scope: 'all' })}>
                   {t`改为全部工作区`}
                 </Button>

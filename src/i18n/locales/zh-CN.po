@@ -40,8 +40,8 @@ msgstr "；"
 #. placeholder {0}: panel.plan.unchanged
 #. placeholder {1}: panel.plan.ignored
 #: src/shell/TranslationsSettingsPage.tsx
-msgid "；另有 {0} 条没变化、{1} 条空译文或待核对，不导入"
-msgstr "；另有 {0} 条没变化、{1} 条空译文或待核对，不导入"
+msgid "；另有 {0, plural, other {# 条}}没变化、{1, plural, other {# 条}}空译文或待核对，不导入"
+msgstr "；另有 {0, plural, other {# 条}}没变化、{1, plural, other {# 条}}空译文或待核对，不导入"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "…（太长，后面没列出）"
@@ -49,8 +49,8 @@ msgstr "…（太长，后面没列出）"
 
 #. placeholder {0}: panel.plan.problems.length - 20
 #: src/shell/TranslationsSettingsPage.tsx
-msgid "…还有 {0} 条"
-msgstr "…还有 {0} 条"
+msgid "…还有 {0, plural, other {# 条}}"
+msgstr "…还有 {0, plural, other {# 条}}"
 
 #: src/panels/kit/summary-text.ts
 msgid "。"
@@ -80,11 +80,62 @@ msgstr "[图表] {code} {timeframe} · {span}"
 msgid "[日志] {level} · {source} · {time}"
 msgstr "[日志] {level} · {source} · {time}"
 
+#. placeholder {0}: state.positions.length
+#: src/shell/AccountSummary.tsx
+msgid "{0, plural, other {# 个}}"
+msgstr "{0, plural, other {# 个}}"
+
+#. placeholder {0}: value.length
+#: src/shell/SymbolSearch.tsx
+msgid "{0, plural, other {# 个交易所}}"
+msgstr "{0, plural, other {# 个交易所}}"
+
+#. placeholder {0}: activeRow.instruments.length
+#: src/shell/SymbolSearch.tsx
+msgid "{0, plural, other {# 个合约}}"
+msgstr "{0, plural, other {# 个合约}}"
+
+#. placeholder {0}: grant.scope.length
+#: src/shell/AgentRow.tsx
+msgid "{0, plural, other {# 个工作区}}"
+msgstr "{0, plural, other {# 个工作区}}"
+
+#. placeholder {0}: open.length
+#: src/shell/AccountSummary.tsx
+msgid "{0, plural, other {# 张}}"
+msgstr "{0, plural, other {# 张}}"
+
+#. placeholder {0}: waiting.length
+#: src/shell/PendingQueueDialog.tsx
+msgid "{0, plural, other {# 条}}"
+msgstr "{0, plural, other {# 条}}"
+
+#. placeholder {0}: state.fills.length
+#: src/shell/AccountSummary.tsx
+msgid "{0, plural, other {# 笔}}"
+msgstr "{0, plural, other {# 笔}}"
+
+#. placeholder {0}: denials.scope
+#: src/shell/AgentRow.tsx
+msgid "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范围里"
+msgstr "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范围里"
+
+#. placeholder {0}: denials.total
+#: src/shell/AgentRow.tsx
+msgid "{0, plural, other {被拒 # 次}}"
+msgstr "{0, plural, other {被拒 # 次}}"
+
 #. placeholder {0}: widgets.length
 #. placeholder {1}: item.layout.panes.length
 #: src/shell/WorkspaceManagerDialog.tsx
-msgid "{0} · {1} 格"
-msgstr "{0} · {1} 格"
+msgid "{0} · {1, plural, other {# 格}}"
+msgstr "{0} · {1, plural, other {# 格}}"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: rows.length
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "{0} / {1, plural, other {# 条}}"
+msgstr "{0} / {1, plural, other {# 条}}"
 
 #. placeholder {0}: rows.length
 #. placeholder {1}: table.rows.length
@@ -98,31 +149,10 @@ msgstr "{0} / {1} 个品种"
 msgid "{0} / {1} 字"
 msgstr "{0} / {1} 字"
 
-#. placeholder {0}: shown.length
-#. placeholder {1}: rows.length
-#: src/shell/TranslationsSettingsPage.tsx
-msgid "{0} / {1} 条"
-msgstr "{0} / {1} 条"
-
-#. placeholder {0}: state.positions.length
-#: src/shell/AccountSummary.tsx
-msgid "{0} 个"
-msgstr "{0} 个"
-
-#. placeholder {0}: value.length
-#: src/shell/SymbolSearch.tsx
-msgid "{0} 个交易所"
-msgstr "{0} 个交易所"
-
 #. placeholder {0}: check.definition.inputs.length
 #: src/panels/chart/MyScripts.tsx
 msgid "{0} 个参数"
 msgstr "{0} 个参数"
-
-#. placeholder {0}: activeRow.instruments.length
-#: src/shell/SymbolSearch.tsx
-msgid "{0} 个合约"
-msgstr "{0} 个合约"
 
 #. placeholder {0}: symbols.length
 #: src/panels/screener/ScreenerBody.tsx
@@ -133,11 +163,6 @@ msgstr "{0} 个品种送进了「{name}」"
 #: src/panels/run-center/InstancesView.tsx
 msgid "{0} 个实例"
 msgstr "{0} 个实例"
-
-#. placeholder {0}: grant.scope.length
-#: src/shell/AgentRow.tsx
-msgid "{0} 个工作区"
-msgstr "{0} 个工作区"
 
 #. placeholder {0}: rows.length
 #: src/panels/run-center/RunCenterBody.tsx
@@ -170,20 +195,10 @@ msgstr "{0} 副本"
 msgid "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
 msgstr "{0} 在实盘账户 {1} 上跑，改的参数下一根起就会用真钱执行："
 
-#. placeholder {0}: open.length
-#: src/shell/AccountSummary.tsx
-msgid "{0} 张"
-msgstr "{0} 张"
-
 #. placeholder {0}: venue.name
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} 未连接"
-
-#. placeholder {0}: waiting.length
-#: src/shell/PendingQueueDialog.tsx
-msgid "{0} 条"
-msgstr "{0} 条"
 
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstanceParamsForm.tsx
@@ -220,11 +235,6 @@ msgstr "{0} 的颜色"
 #: src/shell/AlertSettingsPage.tsx
 msgid "{0} 秒后收起"
 msgstr "{0} 秒后收起"
-
-#. placeholder {0}: state.fills.length
-#: src/shell/AccountSummary.tsx
-msgid "{0} 笔"
-msgstr "{0} 笔"
 
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
@@ -384,6 +394,11 @@ msgstr "{code} {frame}，最新一根 {when}：开 {open}，高 {high}，低 {lo
 #: src/panels/chart/chart-summary.ts
 msgid "{code} {frame}：未连接"
 msgstr "{code} {frame}：未连接"
+
+#. placeholder {0}: RESOURCE_INFO[resource].name
+#: src/shell/AgentRow.tsx
+msgid "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
+msgstr "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "{count} 个组件，数来自平台函数 {names}"
@@ -576,8 +591,8 @@ msgid "{tools} 次工具调用"
 msgstr "{tools} 次工具调用"
 
 #: src/shell/WorkspaceManagerDialog.tsx
-msgid "{unbuilt} 个未实装"
-msgstr "{unbuilt} 个未实装"
+msgid "{unbuilt, plural, other {# 个未实装}}"
+msgstr "{unbuilt, plural, other {# 个未实装}}"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "{used} 笔复盘在用"
@@ -720,8 +735,8 @@ msgid "#{n}（垂直位置 %、K 线序号）"
 msgstr "#{n}（垂直位置 %、K 线序号）"
 
 #: src/shell/SymbolSearch.tsx
-msgid "0 个"
-msgstr "0 个"
+msgid "0 个合约"
+msgstr "0 个合约"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "1 位小数"
@@ -2601,8 +2616,8 @@ msgid "内置译文"
 msgstr "内置译文"
 
 #: src/shell/TranslationsSettingsPage.tsx
-msgid "内置语言最多改 {MAX_OVERRIDES_PER_LOCALE} 条，导入后会超过。请改成「新建语言」，整套存起来没有这个上限。"
-msgstr "内置语言最多改 {MAX_OVERRIDES_PER_LOCALE} 条，导入后会超过。请改成「新建语言」，整套存起来没有这个上限。"
+msgid "内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，导入后会超过。请改成「新建语言」，整套存起来没有这个上限。"
+msgstr "内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，导入后会超过。请改成「新建语言」，整套存起来没有这个上限。"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "内部"
@@ -2958,16 +2973,6 @@ msgstr "列组合"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "刚才"
 msgstr "刚才"
-
-#. placeholder {0}: denials.scope
-#: src/shell/AgentRow.tsx
-msgid "刚才被拒 {0} 次：目标不在它的工作区范围里"
-msgstr "刚才被拒 {0} 次：目标不在它的工作区范围里"
-
-#. placeholder {0}: RESOURCE_INFO[resource].name
-#: src/shell/AgentRow.tsx
-msgid "刚才被拒 {count} 次：没有「{0}」的权限"
-msgstr "刚才被拒 {count} 次：没有「{0}」的权限"
 
 #: src/ui/use-badge-names.ts
 msgid "创业板"
@@ -4551,8 +4556,8 @@ msgid "天数"
 msgstr "天数"
 
 #: src/shell/TranslationEditor.tsx
-msgid "太长了，最多 {MAX_OVERRIDE_LENGTH} 个字符"
-msgstr "太长了，最多 {MAX_OVERRIDE_LENGTH} 个字符"
+msgid "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
+msgstr "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -5097,8 +5102,8 @@ msgstr "已导入 {0}"
 #. placeholder {1}: plan.overwrite.length
 #. placeholder {2}: plan.problems.length
 #: src/shell/TranslationsSettingsPage.tsx
-msgid "已导入：新增 {0} 条，覆盖 {1} 条，跳过 {2} 条有问题的。"
-msgstr "已导入：新增 {0} 条，覆盖 {1} 条，跳过 {2} 条有问题的。"
+msgid "已导入：新增 {0, plural, other {# 条}}，覆盖 {1, plural, other {# 条}}，跳过 {2, plural, other {# 条}}有问题的。"
+msgstr "已导入：新增 {0, plural, other {# 条}}，覆盖 {1, plural, other {# 条}}，跳过 {2, plural, other {# 条}}有问题的。"
 
 #. placeholder {0}: nameOf(selected)
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -5171,14 +5176,14 @@ msgstr "已断开（手动）"
 #. placeholder {1}: result.copied
 #. placeholder {2}: result.skipped
 #: src/shell/TranslationsSettingsPage.tsx
-msgid "已新建 {0}，复制了 {1} 条，{2} 条带复数的没复制（显示中文原文）。到「设置 › 外观」的界面语言里选它。"
-msgstr "已新建 {0}，复制了 {1} 条，{2} 条带复数的没复制（显示中文原文）。到「设置 › 外观」的界面语言里选它。"
+msgid "已新建 {0}，复制了 {1, plural, other {# 条}}，{2, plural, other {# 条}}带复数的没复制（显示中文原文）。到「设置 › 外观」的界面语言里选它。"
+msgstr "已新建 {0}，复制了 {1, plural, other {# 条}}，{2, plural, other {# 条}}带复数的没复制（显示中文原文）。到「设置 › 外观」的界面语言里选它。"
 
 #. placeholder {0}: result.tag
 #. placeholder {1}: result.copied
 #: src/shell/TranslationsSettingsPage.tsx
-msgid "已新建 {0}，复制了 {1} 条。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
-msgstr "已新建 {0}，复制了 {1} 条。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
+msgid "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
+msgstr "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
 
 #: src/panels/chart/chart-summary.ts
 msgid "已是最新一根"
@@ -6730,8 +6735,8 @@ msgid "study.round-numbers.title"
 msgstr "整数关口"
 
 #: src/shell/WorkspaceManagerDialog.tsx
-msgid "文件无法读取，或已达到 {MAX_WORKSPACES} 个工作区上限。原工作区未改动。"
-msgstr "文件无法读取，或已达到 {MAX_WORKSPACES} 个工作区上限。原工作区未改动。"
+msgid "文件无法读取，或已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
+msgstr "文件无法读取，或已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
 
 #: src/panels/chart/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
@@ -6883,8 +6888,8 @@ msgstr "新名字：{0}"
 #. placeholder {1}: panel.plan.overwrite.length
 #. placeholder {2}: panel.plan.problems.length
 #: src/shell/TranslationsSettingsPage.tsx
-msgid "新增 {0} 条，覆盖 {1} 条，{2} 条有问题（跳过）"
-msgstr "新增 {0} 条，覆盖 {1} 条，{2} 条有问题（跳过）"
+msgid "新增 {0, plural, other {# 条}}，覆盖 {1, plural, other {# 条}}，{2, plural, other {# 条}}有问题（跳过）"
+msgstr "新增 {0, plural, other {# 条}}，覆盖 {1, plural, other {# 条}}，{2, plural, other {# 条}}有问题（跳过）"
 
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
@@ -7217,8 +7222,8 @@ msgid "有"
 msgstr "有"
 
 #: src/shell/TranslationsSettingsPage.tsx
-msgid "有 {tooLong} 条译文超过 {MAX_OVERRIDE_LENGTH} 个字，没存。"
-msgstr "有 {tooLong} 条译文超过 {MAX_OVERRIDE_LENGTH} 个字，没存。"
+msgid "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
+msgstr "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "有问题"
@@ -7953,8 +7958,8 @@ msgid "每次都触发，最多每分钟一次"
 msgstr "每次都触发，最多每分钟一次"
 
 #: src/shell/TranslationsSettingsPage.tsx
-msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE} 条，有 {rejected} 条没存。改得多就「新建语言」，整套存起来没有这个上限。"
-msgstr "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE} 条，有 {rejected} 条没存。改得多就「新建语言」，整套存起来没有这个上限。"
+msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
+msgstr "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -9858,11 +9863,6 @@ msgstr "表现"
 #: src/panels/chart/indicators.ts
 msgid "study.exhaustion.title"
 msgstr "衰竭"
-
-#. placeholder {0}: denials.total
-#: src/shell/AgentRow.tsx
-msgid "被拒 {0} 次"
-msgstr "被拒 {0} 次"
 
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "被拒的下单"

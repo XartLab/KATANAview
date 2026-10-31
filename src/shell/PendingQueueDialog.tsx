@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MessageDescriptor } from '@lingui/core'
-import { msg } from '@lingui/core/macro'
+import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
@@ -54,7 +54,7 @@ export function PendingQueueDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={t`待确认`}
-      meta={waiting.length > 0 ? t`${waiting.length} 条` : undefined}
+      meta={waiting.length > 0 ? t`${plural(waiting.length, { other: '# 条' })}` : undefined}
       width={600}
       description={t({ message: 'Agent 想做的事，你接受后才会做。', context: 'tooltip' })}
       footer={
