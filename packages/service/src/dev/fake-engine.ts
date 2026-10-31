@@ -93,6 +93,8 @@ export type FakeEngine = {
   send(frame: Frame): void
   /** 服务回的 order.ack / order.reject（原样）。 */
   orderReplies: Frame[]
+  /** 服务发来的 order.update / order.fill（原样，按收到的次序，#1493）。 */
+  orderUpdates: Frame[]
   /** 断开所有客户端（测重连）。 */
   drop(): void
   close(): Promise<void>
@@ -275,6 +277,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     protocol: 2,
     ack: { mode: 'ok' },
     orderReplies: [],
+    orderUpdates: [],
     send(frame) {
       for (const client of clients) client.send(JSON.stringify(frame))
     },
@@ -298,6 +301,10 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     client.on('close', () => clients.delete(client))
     client.on('message', (data: Buffer) => {
       const command = JSON.parse(data.toString('utf8')) as { type?: unknown; reason?: unknown; id?: unknown }
+      if (command.type === 'order.update' || command.type === 'order.fill') {
+        fake.orderUpdates.push(command as Frame)
+        return
+      }
       if (command.type === 'order.ack' || command.type === 'order.reject') {
         fake.orderReplies.push(command as Frame)
         return

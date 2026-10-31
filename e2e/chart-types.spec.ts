@@ -14,9 +14,8 @@ async function openChart(
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  // 等到图表第一次画出来再读像素：页面的帧由假时钟驱动，只等几帧会读到还没画的画布（见 harness 的 settle）
+  await page.evaluate(() => window.panelHarness.settle())
 }
 
 const focusChart = (page: Page) => page.locator('.kc-chart-plot').focus()
@@ -161,8 +160,8 @@ test('chart-favorite-chart-types', async ({ page }) => {
 
   await dropdown.click()
   const menu = page.getByRole('menu', { name: '图表类型：蜡烛' })
-  // 照 TradingView 分组：组间有分隔线（七组六条），有快捷键的行标出键，每一行（17 个图型）左边一个图标。
-  await expect(menu.getByRole('separator')).toHaveCount(6)
+  // 照 TradingView 分组：组间有分隔线（七组六条），最后一条隔开「分时」预设（#459，不是图型）共七条，有快捷键的行标出键，每一行（17 个图型）左边一个图标。
+  await expect(menu.getByRole('separator')).toHaveCount(7)
   await expect(menu.locator('.k-pop-label svg')).toHaveCount(17)
   await expect(menu.getByRole('menuitem', { name: /足迹图.*Shift\+K/ })).toBeVisible()
   await menu.getByRole('menuitemcheckbox', { name: '收藏：线', exact: true }).click()

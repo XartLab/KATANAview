@@ -24,9 +24,8 @@ async function openChart(page: Page, { settings = {}, withLayers = false } = {})
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  // 等到图表第一次贴合价格轴再动鼠标：页面的帧由假时钟驱动，只等几帧会赶在图表就绪之前右键 / 悬停（见 harness 的 settle）
+  await page.evaluate(() => window.panelHarness.settle())
 }
 
 const menu = (page: Page) => page.getByRole('menu', { name: '图表菜单' })

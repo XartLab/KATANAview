@@ -100,8 +100,10 @@ builder 按它测，approver 按它查，所以每条都要只拿着仓库就能
 - 测试只通过公开接口测规格里写死的行为（`## 实现决定` 的接口和外部行为、验收条件），不依赖 builder 自己会选的内部名字。
 - `spec.md` 只写一句「有留出验收，覆盖 Requirements 第 <n> 条」，**不写测试内容**：spec.md 会给 builder 看。
 - 写完在工作树里自己验一次它在基线上失败：拷进去跑 `run`，再删掉拷进去的文件，工作树要恢复干净。
+  只验这一次：**不要**为了证明它能过而先写一版实现，那是 builder 的活，门禁会在 HEAD 上验。
 - `factory/bin/job` 进 build 时记下 `holdout/` 每个文件的 sha256；之后任何改动都会让门禁判失败，所以进 build 后不要再碰它。
-- 主检出 `factory/config.json` 的 `holdout_required` 为 `true` 时必须写；为 `false` 时可写可不写，修 bug、加功能的单尽量写。
+- 主检出 `factory/config.json` 的 `holdout_required` 为 `true` 时必须写；为 `false` 时：修 bug、加功能的单尽量写，
+  `intake.md` 是 `RISK: low`、只改文档、配置或提示词的单**不写**（门禁里的检查就够，留出验收只多花时间）。
 
 ## 允许修改的测试
 
