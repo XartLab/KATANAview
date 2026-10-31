@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Catalogs, Overrides } from './catalogs'
 import { isLocaleTag, type Locale } from './locale'
+import { MAX_OVERRIDE_LENGTH } from './overrides'
 import { copyEntries } from './translation-rows'
 import type { UserLocaleStore } from './user-locale-store'
 
@@ -24,8 +25,8 @@ export interface UserLocales {
   restore: () => Promise<void>
   /** copyFrom 是 null 是空白，否则复制那种语言现在显示的译文；copyOverrides 是偏好里那种语言改过的条目。 */
   create: (tag: string, copyFrom: Locale | null, copyOverrides?: Overrides) => Promise<CreateResult>
-  /** 改整套用户语言的条目：值为 null 是删掉。 */
-  edit: (tag: Locale, changes: Readonly<Record<string, string | null>>) => Promise<void>
+  /** 改整套用户语言的条目：值为 null 是删掉；超过单条长度上限的不收（和内置语言的覆盖同一个上限）。返回没收的条数。 */
+  edit: (tag: Locale, changes: Readonly<Record<string, string | null>>) => Promise<{ tooLong: number }>
   remove: (tag: Locale) => Promise<void>
 }
 
@@ -60,13 +61,16 @@ export function createUserLocales(catalogs: Catalogs, store: UserLocaleStore): U
     },
     edit: async (tag, changes) => {
       const current = entriesOf.get(tag)
-      if (!current) return
+      if (!current) return { tooLong: 0 }
       const entries = { ...current.entries }
+      let tooLong = 0
       for (const [id, text] of Object.entries(changes)) {
         if (text === null || text === '') delete entries[id]
+        else if (text.length > MAX_OVERRIDE_LENGTH) tooLong += 1
         else entries[id] = text
       }
       await persist(tag, current.name, entries)
+      return { tooLong }
     },
     remove: async (tag) => {
       await store.remove(tag)

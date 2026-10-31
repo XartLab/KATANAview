@@ -6250,6 +6250,10 @@ msgid "有"
 msgstr "Yes"
 
 #: src/shell/TranslationsSettingsPage.tsx
+msgid "有 {tooLong} 条译文超过 {MAX_OVERRIDE_LENGTH} 个字，没存。"
+msgstr "{tooLong} translations are longer than {MAX_OVERRIDE_LENGTH} characters and were not saved."
+
+#: src/shell/TranslationsSettingsPage.tsx
 msgid "有问题"
 msgstr "Problems"
 
@@ -8775,6 +8779,10 @@ msgstr "Comment"
 #: src/shell/TranslationTable.tsx
 msgid "译文"
 msgstr "Translation"
+
+#: src/i18n/translation-rows.ts
+msgid "译文太长（最多 {MAX_OVERRIDE_LENGTH} 个字）"
+msgstr "Translation too long (at most {MAX_OVERRIDE_LENGTH} characters)"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "试取一次"

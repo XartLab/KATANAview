@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  MAX_OVERRIDE_LENGTH,
   MAX_OVERRIDES_PER_LOCALE,
   decodeTranslationOverrides,
   sameOverrides,
@@ -55,10 +56,15 @@ describe('一批改动', () => {
   it('一次改完：加、改、删；超出上限的新条目不收并计数，先删后加', () => {
     const start = setOverride({}, 'en', 'a', 'A')
     const result = setOverrides(start, 'en', { a: null, b: 'B', c: 'C' })
-    expect(result).toEqual({ overrides: { en: { b: 'B', c: 'C' } }, rejected: 0 })
+    expect(result).toEqual({ overrides: { en: { b: 'B', c: 'C' } }, rejected: 0, tooLong: 0 })
     const many = Object.fromEntries(Array.from({ length: MAX_OVERRIDES_PER_LOCALE + 3 }, (_, i) => [`k${i}`, 'v']))
     const capped = setOverrides({}, 'en', many)
     expect(Object.keys(capped.overrides.en ?? {})).toHaveLength(MAX_OVERRIDES_PER_LOCALE)
     expect(capped.rejected).toBe(3)
+  })
+
+  it('单条超长的不收，单独计数，不算成超出条数上限', () => {
+    const result = setOverrides({}, 'en', { a: 'x'.repeat(MAX_OVERRIDE_LENGTH + 1), b: 'ok' })
+    expect(result).toEqual({ overrides: { en: { b: 'ok' } }, rejected: 0, tooLong: 1 })
   })
 })

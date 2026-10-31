@@ -3,6 +3,7 @@ import type { Messages } from '@lingui/core'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { i18n } from '@lingui/core'
 import { messageId } from './message-id'
+import { MAX_OVERRIDE_LENGTH } from './overrides'
 import { parsePo } from './po-file'
 import { buildRows, checkTranslation, copyEntries, exportPo, filterRows, planImport, readPo } from './translation-rows'
 
@@ -78,6 +79,19 @@ describe('导入', () => {
     expect(plan.unchanged).toBe(1) // 和内置一样
     expect(plan.problems.map((item) => item.id).sort()).toEqual([await messageId('不存在'), '共 {n} 项'].sort())
     expect(plan.ignored).toBe(1)
+  })
+
+  it('译文超过单条长度上限：算「有问题」，说明原因，不进新增和覆盖', async () => {
+    const list = rows()
+    const long = 'x'.repeat(MAX_OVERRIDE_LENGTH + 1)
+    const plan = planImport(list, [
+      { id: '再见', text: long },
+      { id: '你好', text: 'Hi' },
+    ])
+    expect(plan.add).toEqual([{ id: '你好', text: 'Hi' }])
+    expect(plan.problems).toHaveLength(1)
+    expect(plan.problems[0]).toMatchObject({ id: '再见' })
+    expect(plan.problems[0]?.reason).toContain(String(MAX_OVERRIDE_LENGTH))
   })
 })
 

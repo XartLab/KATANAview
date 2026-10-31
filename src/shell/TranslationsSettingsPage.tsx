@@ -5,7 +5,7 @@ import { contexts } from 'virtual:message-classes'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { catalogs } from '../i18n/i18n'
 import { SOURCE_LOCALE, type Locale } from '../i18n/locale'
-import { MAX_OVERRIDES_PER_LOCALE } from '../i18n/overrides'
+import { MAX_OVERRIDE_LENGTH, MAX_OVERRIDES_PER_LOCALE } from '../i18n/overrides'
 import {
   exportPo,
   filterRows,
@@ -81,7 +81,11 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
     setFailure(null)
     if (kind === 'user') {
       try {
-        await userLocales.edit(locale, changes)
+        const { tooLong } = await userLocales.edit(locale, changes)
+        if (tooLong > 0) {
+          setFailure(t`有 ${tooLong} 条译文超过 ${MAX_OVERRIDE_LENGTH} 个字，没存。`)
+          return false
+        }
         return true
       } catch (error) {
         console.error('用户语言的译文没存下来', error)
@@ -89,7 +93,11 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
         return false
       }
     }
-    const { rejected } = controller.setTranslations(locale, changes)
+    const { rejected, tooLong } = controller.setTranslations(locale, changes)
+    if (tooLong > 0) {
+      setFailure(t`有 ${tooLong} 条译文超过 ${MAX_OVERRIDE_LENGTH} 个字，没存。`)
+      return false
+    }
     if (rejected > 0) {
       setNotice(
         t`每种内置语言最多改 ${MAX_OVERRIDES_PER_LOCALE} 条，有 ${rejected} 条没存。改得多就「新建语言」，整套存起来没有这个上限。`,
@@ -117,11 +125,13 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
 
   const confirmImport = async (plan: ImportPlan) => {
     const changes = Object.fromEntries([...plan.add, ...plan.overwrite].map((item) => [item.id, item.text]))
+    // 先关预览再写：确认按钮不能连点两次；写失败时页面上有错误提示，重新选文件再导。
+    setPanel(null)
+    setNotice(null)
     if (await write(changes)) {
       setNotice(
         t`已导入：新增 ${plan.add.length} 条，覆盖 ${plan.overwrite.length} 条，跳过 ${plan.problems.length} 条有问题的。`,
       )
-      setPanel(null)
     }
   }
 

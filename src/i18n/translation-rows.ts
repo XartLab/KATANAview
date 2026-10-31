@@ -5,6 +5,7 @@ import { compileText, hasText } from './compile'
 import { isHashId, placeholderNames, renderMessage } from './inspect'
 import { mergeLayers, type LayerName } from './layers'
 import { messageId } from './message-id'
+import { MAX_OVERRIDE_LENGTH } from './overrides'
 import { EXPLICIT_ID_COMMENT, parsePo, serializePo, type PoEntry } from './po-file'
 
 // 翻译页的数据（#1513，规格 #1460 实现决定 6）：把四层目录摊成「一个 id 一行」的表，以及导入预览、导出、复制语言。
@@ -181,6 +182,10 @@ export function planImport(
     const row = byId.get(entry.id)
     if (!row) {
       problems.push({ id: entry.id, reason: t`界面里没有这条文案` })
+      continue
+    }
+    if (entry.text.length > MAX_OVERRIDE_LENGTH) {
+      problems.push({ id: entry.id, reason: t`译文太长（最多 ${MAX_OVERRIDE_LENGTH} 个字）` })
       continue
     }
     const reason = checkTranslation(row.placeholders, entry.text)

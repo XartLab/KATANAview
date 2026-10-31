@@ -55,17 +55,19 @@ export function setOverrides(
   overrides: TranslationOverrides,
   locale: Locale,
   changes: Readonly<Record<string, string | null>>,
-): { overrides: TranslationOverrides; rejected: number } {
+): { overrides: TranslationOverrides; rejected: number; tooLong: number } {
   let next = overrides
   let rejected = 0
+  let tooLong = 0
   // 先删后加：同一批里有删有加时，删出来的空位让给新的。
   const ordered = Object.entries(changes).sort(([, a], [, b]) => Number(b === null) - Number(a === null))
   for (const [id, text] of ordered) {
     const after = setOverride(next, locale, id, text)
-    if (after === next && text !== null && text !== '' && next[locale]?.[id] !== text) rejected += 1
+    if (text !== null && text.length > MAX_OVERRIDE_LENGTH) tooLong += 1
+    else if (after === next && text !== null && text !== '' && next[locale]?.[id] !== text) rejected += 1
     next = after
   }
-  return { overrides: next, rejected }
+  return { overrides: next, rejected, tooLong }
 }
 
 /** 某种语言下的覆盖有没有变（偏好每次从存储现读，对象换了不代表内容变了）。 */

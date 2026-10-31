@@ -4,6 +4,7 @@ import { setupI18n, type Messages } from '@lingui/core'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { i18n as globalI18n } from '@lingui/core'
 import { createCatalogs } from './catalogs'
+import { MAX_OVERRIDE_LENGTH } from './overrides'
 import { createUserLocales } from './user-locales'
 import { memoryLocaleStore, openIdbLocaleStore } from './user-locale-store'
 
@@ -53,6 +54,16 @@ describe('用户新建的语言', () => {
     const third = setup(openIdbLocaleStore())
     await third.locales.restore()
     expect(third.catalogs.locales().map((item) => item.tag)).not.toContain('fr')
+  })
+
+  it('单条超长的译文不收，其余照存；返回没收的条数', async () => {
+    const { i18n, catalogs, locales } = setup()
+    await locales.create('fr', 'en')
+    await catalogs.activate('fr')
+    const result = await locales.edit('fr', { 你好: 'x'.repeat(MAX_OVERRIDE_LENGTH + 1), 再见: 'Au revoir' })
+    expect(result).toEqual({ tooLong: 1 })
+    expect(i18n._('你好')).toBe('Hello')
+    expect(i18n._('再见')).toBe('Au revoir')
   })
 
   describe('存储写失败', () => {
