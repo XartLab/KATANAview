@@ -319,7 +319,10 @@ describe('指标逐根的原值（导出数据）', () => {
 
   it('宿主给了线名的文字：图例读数与导出数据用它，没给的回到包里的英文默认', () => {
     const model = new ChartModel({
-      localization: { locale: 'zh-CN', labels: (id) => (id === 'study.ich.plot.conversion' ? '转换线' : undefined) },
+      localization: {
+        locale: 'zh-CN',
+        labels: (id) => (id === 'study.ichimoku.plot.conversion' ? '转换线' : undefined),
+      },
     })
     model.setData(series)
     model.setStudies([{ id: 'ich', type: 'ichimoku', inputs: { conversion: 2, base: 3, spanB: 4, displacement: 3 } }])
