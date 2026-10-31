@@ -3,6 +3,7 @@
 这里的技能跟仓库走：任何人 clone 下来、任何云端会话打开这个仓库，Claude Code 都会自动发现它们，不用装插件。
 收**辅助思考**的技能，加上规格驱动开发用的 `to-spec`、`to-tickets` 两个（2026-10-24 Curry 定下规格驱动开发，见 `AGENTS.md`「规格与拆票」）。
 不收其他流程框架：不新增文档体系、不往仓库里写报告；`to-spec`、`to-tickets` 的产出就是 GitHub issue，不落文件。
+唯一例外是软件工厂（`factory`，2026-10-31 用户定，见 `docs/decisions.md`）：它的运行状态写在 `factory/jobs/`，不进仓库。
 仓库自己的规则（`AGENTS.md`）跟技能冲突时，以 `AGENTS.md` 为准。
 
 ## 带了哪些
@@ -21,6 +22,7 @@
 | `benchmark-checklist` | 跑性能测试、报加速或回退时逐条过检查项 | pstack |
 | `blast-radius` | 改动上线前找它会在 diff 之外弄坏什么，并把安全所依赖的事实用真代码跑出来 | pstack |
 | `attack-the-premise` | 同一个前提下的两次修复都没过同一道门禁时，先检验这个前提 | pstack |
+| `factory` | `/factory run` 把贴了 `factory` 标签的 issue 逐张做成 PR；`/factory plan <目标>` 先盲规划再拆票。脚本与配置在 [`factory/`](../../factory)，agent 在 `.claude/agents/` | XartLab/Agentskills `issue-factory`（GPL-3.0，改编自 zazencodes） |
 
 上面几个 pstack 技能正文里链到的兄弟技能也一起带了，链接才不断：`how`、`why`、`unslop`、`arena`、`prove-it-works`、`fix-root-causes`、
 `laziness-protocol`、`build-the-lever`、`encode-lessons-in-structure`、`redesign-from-first-principles`、

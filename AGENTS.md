@@ -236,6 +236,8 @@ CI 跑同样的几项。少过一项都不算完成。
 （取自 mattpocock/skills）、`verification-before-completion`、`receiving-code-review`（取自 obra/superpowers）与 `explain-the-number`、`benchmark-checklist`、`blast-radius`、`attack-the-premise`、多模型对抗审查 `interrogate`（pstack 的中文适配），以及这些 pstack 技能正文链到的兄弟技能（`how`、`why` 等）。
 全部从组织技能库 XartLab/Agentskills 复制；`interrogate` 的审阅者与别家模型座位见 [.agents/pstack-models.md](.agents/pstack-models.md)。收了哪些、没收哪些和为什么、怎么更新，见 [.claude/skills/README.md](.claude/skills/README.md)。只收辅助思考的，不收流程框架。
 
+软件工厂也随仓库带（2026-10-31 用户定，见 [decisions.md](docs/decisions.md)）：给 issue 贴 `factory` 标签，在本机 Claude Code 里跑 `/factory run`，一张 issue 一个 PR，工厂出的 PR 一律等人合。脚本与配置在 `factory/`，技能在 `.claude/skills/factory/`，运行状态（`factory/jobs/` 等）不进仓库。
+
 ### 规格与拆票（2026-10-24 Curry 定：规格驱动开发）
 
 用 Matt Pocock 的 `to-spec` → `to-tickets` (随仓库带在 `.claude/skills/`), 规格和小票都落在 GitHub Issue, 不落仓库文件。不用 OpenSpec: 它在仓库里另起一套规格与变更目录, 跟 issue / 看板记两份, 还要归档。
