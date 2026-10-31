@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { MessageDescriptor } from '@lingui/core'
+import { msg, plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { AGENT_KIND_NAMES, RESOURCE_INFO } from '../connections/agent-permissions'
@@ -15,13 +18,12 @@ import { useDisplayZone } from '../time/use-display-zone'
 // （MCP 的规矩：确认前先让用户看到输入）。订单接受时锁、账户、场所重新校验（0016）；台账补录要先看一批里有什么，
 // 所以点「查看并处理…」进逐批预览（0014）；其余动作在这里接受或拒绝。
 
-const KIND_NAMES: Record<PendingItem['kind'], string> = { order: '订单', batch: '补录', action: '动作' }
-const SHOWN_DETAIL = 4000
-
-const detailText = (detail: unknown): string => {
-  const text = JSON.stringify(detail, null, 2) ?? ''
-  return text.length > SHOWN_DETAIL ? `${text.slice(0, SHOWN_DETAIL)}\n…（太长，后面没列出）` : text
+const KIND_NAMES: Record<PendingItem['kind'], MessageDescriptor> = {
+  order: msg`订单`,
+  batch: msg`补录`,
+  action: msg`动作`,
 }
+const SHOWN_DETAIL = 4000
 
 const timeText = (at: number): string => formatTime(at)
 
@@ -36,6 +38,11 @@ export function PendingQueueDialog({
   controller: ConsoleController
   onOpenBatches: () => void
 }) {
+  const { t, i18n } = useLingui()
+  const detailText = (detail: unknown): string => {
+    const text = JSON.stringify(detail, null, 2) ?? ''
+    return text.length > SHOWN_DETAIL ? `${text.slice(0, SHOWN_DETAIL)}\n${t`…（太长，后面没列出）`}` : text
+  }
   useDisplayZone()
   const items = usePendingItems(controller)
   const locked = useSelector(controller.execution.store, (state) => state.locked)
@@ -46,29 +53,29 @@ export function PendingQueueDialog({
     <ConsoleDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="待确认"
-      meta={waiting.length > 0 ? `${waiting.length} 条` : undefined}
+      title={t`待确认`}
+      meta={waiting.length > 0 ? t`${plural(waiting.length, { other: '# 条' })}` : undefined}
       width={600}
-      description="Agent 想做的事，你接受后才会做。"
+      description={t({ message: 'Agent 想做的事，你接受后才会做。', context: 'tooltip' })}
       footer={
         <Button variant="primary" onClick={() => onOpenChange(false)}>
-          完成
+          {t`完成`}
         </Button>
       }
     >
       <div className="k-dlg-body kc-pending-list">
         {locked && waiting.some((item) => item.kind === 'order') && (
           <p className="kc-alert-message is-bad">
-            交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。
+            {t`交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。`}
           </p>
         )}
-        {waiting.length === 0 && <p className="kc-alert-message">没有待确认的东西。</p>}
-        <ul aria-label="待确认">
+        {waiting.length === 0 && <p className="kc-alert-message">{t`没有待确认的东西。`}</p>}
+        <ul aria-label={t`待确认`}>
           {waiting.map((item) => (
             <li key={item.id}>
               <div>
                 <span className="kc-pending-title">
-                  <span className={`kc-pending-kind is-${item.kind}`}>{KIND_NAMES[item.kind]}</span>
+                  <span className={`kc-pending-kind is-${item.kind}`}>{i18n._(KIND_NAMES[item.kind])}</span>
                   <b>{item.summary}</b>
                 </span>
                 <small>
@@ -76,16 +83,16 @@ export function PendingQueueDialog({
                   {timeText(item.submittedAt)}
                 </small>
                 <ExternalReason ids={item.external} />
-                {item.note && <small>Agent：{item.note}</small>}
+                {item.note && <small>{t`Agent：${item.note}`}</small>}
                 <details>
-                  <summary>看完整输入</summary>
+                  <summary>{t`看完整输入`}</summary>
                   <pre>{detailText(item.detail)}</pre>
                 </details>
               </div>
               <span>
                 {item.kind === 'batch' ? (
                   <Button size="sm" variant="primary" onClick={onOpenBatches}>
-                    查看并处理…
+                    {t`查看并处理…`}
                   </Button>
                 ) : (
                   <>
@@ -94,10 +101,10 @@ export function PendingQueueDialog({
                       onClick={() => {
                         void controller
                           .rejectPending(item.id)
-                          .then((result) => setMessage(result.ok ? '' : `没能拒绝：${result.message}`))
+                          .then((result) => setMessage(result.ok ? '' : t`没能拒绝：${result.message}`))
                       }}
                     >
-                      拒绝
+                      {t`拒绝`}
                     </Button>
                     <Button
                       size="sm"
@@ -106,11 +113,11 @@ export function PendingQueueDialog({
                         void controller
                           .acceptPending(item.id)
                           .then((result) =>
-                            setMessage(result.ok ? (result.message ?? '已执行') : `没能执行：${result.message}`),
+                            setMessage(result.ok ? (result.message ?? t`已执行`) : t`没能执行：${result.message}`),
                           )
                       }}
                     >
-                      接受
+                      {t`接受`}
                     </Button>
                   </>
                 )}
@@ -124,17 +131,15 @@ export function PendingQueueDialog({
           </p>
         )}
         {done.length > 0 && (
-          <ul className="is-done" aria-label="最近处理的">
+          <ul className="is-done" aria-label={t`最近处理的`}>
             {done.map((item) => (
               <li key={item.id}>
                 <div>
                   <span className="kc-pending-title">
-                    <span className={`kc-pending-kind is-${item.kind}`}>{KIND_NAMES[item.kind]}</span>
+                    <span className={`kc-pending-kind is-${item.kind}`}>{i18n._(KIND_NAMES[item.kind])}</span>
                     <b>{item.summary}</b>
                   </span>
-                  <small>
-                    {item.state === 'accepted' ? '已接受' : '没有执行'}：{item.outcome}
-                  </small>
+                  <small>{item.state === 'accepted' ? t`已接受：${item.outcome}` : t`没有执行：${item.outcome}`}</small>
                 </div>
               </li>
             ))}

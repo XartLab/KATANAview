@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { plural } from '@lingui/core/macro'
 import type { AccountState } from '@katanaview/market/wire'
 
 // 连上的交易所账户的概览（只读）：权益、币种、持仓、在途委托、近期成交、持仓模式，和「外部下单」的提示列表。
@@ -14,9 +15,9 @@ export function AccountSummary({ state, label }: { state: AccountState; label: s
   const rows: [string, string][] = [
     [t`总权益（美元）`, usd(state.equityUsd)],
     [t`币种`, state.balances.length === 0 ? t`无` : state.balances.map((item) => item.ccy).join(t`、`)],
-    [t`仓位`, t`${state.positions.length} 个`],
-    [t`在途委托`, t`${open.length} 张`],
-    [t`近期成交`, t`${state.fills.length} 笔`],
+    [t`仓位`, t`${plural(state.positions.length, { other: '# 个' })}`],
+    [t`在途委托`, t`${plural(open.length, { other: '# 张' })}`],
+    [t`近期成交`, t`${plural(state.fills.length, { other: '# 笔' })}`],
     [t`持仓模式`, state.config ? t`${state.config.positionModeName}（${state.config.positionMode}）` : '—'],
   ]
   return (

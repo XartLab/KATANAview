@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { Check, Copy, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { agentInvite } from '../connections/connection-view'
@@ -13,6 +14,7 @@ type Copied = 'idle' | 'done' | 'failed'
 const pageAddress = (): string => (window.location.origin === 'null' ? window.location.href : window.location.origin)
 
 export function AgentInvite({ fresh, address }: { fresh: string | null; address?: string }) {
+  const { t } = useLingui()
   const text = agentInvite(address ?? pageAddress())
   const [copied, setCopied] = useState<Copied>('idle')
   useEffect(() => {
@@ -30,13 +32,16 @@ export function AgentInvite({ fresh, address }: { fresh: string | null; address?
     )
   }
   return (
-    <section className="kc-invite" aria-label="连接你的 Agent">
+    <section className="kc-invite" aria-label={t`连接你的 Agent`}>
       <p className="kc-invite-lead">
-        把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。
+        {t({
+          message: '把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。',
+          context: 'tooltip',
+        })}
       </p>
       <div className="kc-invite-box">
         <p className="kc-invite-text">{text}</p>
-        <IconButton label={copied === 'done' ? '已复制' : '复制这句话'} onClick={copy}>
+        <IconButton label={copied === 'done' ? t`已复制` : t`复制这句话`} onClick={copy}>
           {copied === 'done' ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
         </IconButton>
       </div>
@@ -44,17 +49,21 @@ export function AgentInvite({ fresh, address }: { fresh: string | null; address?
         {fresh !== null ? (
           <>
             <Check aria-hidden="true" />
-            {fresh} 已连上，在下面设置它的权限
+            {t`${fresh} 已连上，在下面设置它的权限`}
           </>
         ) : (
           <>
             <LoaderCircle className="kc-spin" aria-hidden="true" />
-            正在等待你的 Agent
+            {t`正在等待你的 Agent`}
           </>
         )}
-        {copied === 'failed' && <span className="kc-invite-warn">没复制上，点一下上面的文字全选后手动复制</span>}
+        {copied === 'failed' && (
+          <span className="kc-invite-warn">{t({ message: '没复制上，点一下上面的文字全选后手动复制' })}</span>
+        )}
       </p>
-      <p className="k-help">Agent 只能给建议，或提交等你确认的操作，不能自己下单。</p>
+      <p className="k-help">
+        {t({ message: 'Agent 只能给建议，或提交等你确认的操作，不能自己下单。', context: 'tooltip' })}
+      </p>
     </section>
   )
 }

@@ -2,19 +2,14 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
+import { namesOf, openSettingsPage } from './language-support'
 
 // 三个翻译开关和「Agent 回复语言」（#1506，规格 #1460）在整个应用里：设置 › 外观。
-// 设置窗口自己的名字和语言按钮不随界面语言变（见 language-inspect.spec.ts），其余的字（开关名、布局按钮）随语言变。
+// 设置窗口、菜单的名字随界面语言变（中文、英文、检查模式的 ⟦#哈希⟧），找它们用 language-support.ts 的 namesOf。
+// 其余的字（开关名、布局按钮）随语言变，英文下用英文名。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
 
-async function openAppearance(page: Page) {
-  await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '外观' }).click()
-  const dialog = page.getByRole('dialog', { name: '设置' })
-  await expect(dialog).toBeVisible()
-  return dialog
-}
+const openAppearance = (page: Page) => openSettingsPage(page, '外观')
 
 const closeSettings = (page: Page) => page.keyboard.press('Escape')
 
@@ -54,7 +49,7 @@ test('translate-interface: 关掉「界面」，按钮名回中文、提示仍�
   await expect(layout).toHaveAttribute('title', 'Layout: multi-chart arrangements')
   // 界面这一类关着：开关自己的名字也回了中文。
   dialog = await openAppearance(page)
-  await dialog.getByRole('switch', { name: '翻译界面' }).click()
+  await dialog.getByRole('switch', { name: await namesOf('翻译界面', 'Translate interface') }).click()
   await closeSettings(page)
   await expect(page.getByRole('button', { name: 'Layout', exact: true })).toBeVisible()
 })
@@ -63,7 +58,7 @@ test('translate-new-data: 新建的工作区没改过名，切语言默认名跟
   page,
 }) => {
   await openApp(page)
-  const tabs = page.getByRole('navigation', { name: '工作区' })
+  const tabs = page.getByRole('navigation', { name: await namesOf('工作区', 'Workspaces') })
   // 标签是一条链接，名字里还带着快捷键（⌘2），按开头认。
   const tab = (name: string) => tabs.getByRole('link', { name: new RegExp(`^${name}(?: |$)`) })
   await page.getByRole('button', { name: '新建', exact: true }).click()

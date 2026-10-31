@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { APP_BUILD, APP_COPYRIGHT, APP_VERSION, SOURCE_URL } from './app-info'
@@ -9,17 +10,18 @@ import { APP_BUILD, APP_COPYRIGHT, APP_VERSION, SOURCE_URL } from './app-info'
  * 许可证一行等整仓声明了许可证（#373）再补，第三方开源软件清单等 #378 生成后再接。
  */
 export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t, i18n } = useLingui()
   return (
     <ConsoleDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="关于"
+      title={t`关于`}
       plain
       width={420}
-      description="KATANA Console 的版本、版权与源码地址。"
+      description={t({ message: 'KATANA Console 的版本、版权与源码地址。', context: 'tooltip' })}
       footer={
         <Button variant="primary" onClick={() => onOpenChange(false)}>
-          关闭
+          {t`关闭`}
         </Button>
       }
     >
@@ -29,20 +31,20 @@ export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         </span>
         <h3 className="kc-about-name">KATANA Console</h3>
         <dl className="kc-facts kc-about-facts">
-          <dt>版本</dt>
+          <dt>{t`版本`}</dt>
           <dd>
-            {APP_VERSION} · {APP_BUILD}构建
+            {APP_VERSION} · {t`${i18n._(APP_BUILD)}构建`}
           </dd>
-          <dt>版权</dt>
+          <dt>{t`版权`}</dt>
           <dd>{APP_COPYRIGHT}</dd>
-          <dt>源码</dt>
+          <dt>{t`源码`}</dt>
           <dd>
             <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
               {SOURCE_URL.replace('https://', '')}
             </a>
           </dd>
         </dl>
-        <p className="k-help">本软件不构成投资建议。</p>
+        <p className="k-help">{t({ message: '本软件不构成投资建议。', context: 'tooltip' })}</p>
       </div>
     </ConsoleDialog>
   )

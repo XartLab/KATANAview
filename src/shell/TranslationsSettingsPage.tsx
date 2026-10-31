@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { plural } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { contexts } from 'virtual:message-classes'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -87,7 +88,9 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
       try {
         const { tooLong } = await userLocales.edit(locale, changes)
         if (tooLong > 0) {
-          setFailure(t`有 ${tooLong} 条译文超过 ${MAX_OVERRIDE_LENGTH} 个字，没存。`)
+          setFailure(
+            t`有 ${plural(tooLong, { other: '# 条译文' })}超过 ${plural(MAX_OVERRIDE_LENGTH, { other: '# 个字' })}，没存。`,
+          )
           return false
         }
         return true
@@ -99,12 +102,14 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
     }
     const { rejected, tooLong } = controller.setTranslations(locale, changes)
     if (tooLong > 0) {
-      setFailure(t`有 ${tooLong} 条译文超过 ${MAX_OVERRIDE_LENGTH} 个字，没存。`)
+      setFailure(
+        t`有 ${plural(tooLong, { other: '# 条译文' })}超过 ${plural(MAX_OVERRIDE_LENGTH, { other: '# 个字' })}，没存。`,
+      )
       return false
     }
     if (rejected > 0) {
       setNotice(
-        t`每种内置语言最多改 ${MAX_OVERRIDES_PER_LOCALE} 条，有 ${rejected} 条没存。改得多就「新建语言」，整套存起来没有这个上限。`,
+        t`每种内置语言最多改 ${plural(MAX_OVERRIDES_PER_LOCALE, { other: '# 条' })}，有 ${plural(rejected, { other: '# 条' })}没存。改得多就「新建语言」，整套存起来没有这个上限。`,
       )
       return false
     }
@@ -138,7 +143,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
     setNotice(null)
     if (await write(changes)) {
       setNotice(
-        t`已导入：新增 ${plan.add.length} 条，覆盖 ${plan.overwrite.length} 条，跳过 ${plan.problems.length} 条有问题的。`,
+        t`已导入：新增 ${plural(plan.add.length, { other: '# 条' })}，覆盖 ${plural(plan.overwrite.length, { other: '# 条' })}，跳过 ${plural(plan.problems.length, { other: '# 条' })}有问题的。`,
       )
     }
   }
@@ -176,8 +181,8 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
     setPanel(null)
     setNotice(
       result.skipped > 0
-        ? t`已新建 ${result.tag}，复制了 ${result.copied} 条，${result.skipped} 条带复数的没复制（显示中文原文）。到「设置 › 外观」的界面语言里选它。`
-        : t`已新建 ${result.tag}，复制了 ${result.copied} 条。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。`,
+        ? t`已新建 ${result.tag}，复制了 ${plural(result.copied, { other: '# 条' })}，${plural(result.skipped, { other: '# 条' })}带复数的没复制（显示中文原文）。到「设置 › 外观」的界面语言里选它。`
+        : t`已新建 ${result.tag}，复制了 ${plural(result.copied, { other: '# 条' })}。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。`,
     )
   }
 
@@ -243,7 +248,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
           onValue={(value) => setFilter(value as RowFilter)}
         />
         <span className="kc-tr-count" role="status">
-          {loaded ? t`${shown.length} / ${rows.length} 条` : t`读取中…`}
+          {loaded ? t`${shown.length} / ${plural(rows.length, { other: '# 条' })}` : t`读取中…`}
         </span>
         {kind === 'user' && (
           <Button size="sm" variant="danger" onClick={() => setPanel({ kind: 'delete' })}>
@@ -265,9 +270,9 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
         <section className="kc-tr-panel" aria-label={t`导入预览`}>
           <p>
             <b>{panel.fileName}</b>{' '}
-            {t`新增 ${panel.plan.add.length} 条，覆盖 ${panel.plan.overwrite.length} 条，${panel.plan.problems.length} 条有问题（跳过）`}
+            {t`新增 ${plural(panel.plan.add.length, { other: '# 条' })}，覆盖 ${plural(panel.plan.overwrite.length, { other: '# 条' })}，${plural(panel.plan.problems.length, { other: '# 条' })}有问题（跳过）`}
             {panel.plan.unchanged + panel.plan.ignored > 0 &&
-              t`；另有 ${panel.plan.unchanged} 条没变化、${panel.plan.ignored} 条空译文或待核对，不导入`}
+              t`；另有 ${plural(panel.plan.unchanged, { other: '# 条' })}没变化、${plural(panel.plan.ignored, { other: '# 条' })}空译文或待核对，不导入`}
           </p>
           {panel.plan.problems.length > 0 && (
             <ul className="kc-tr-problems">
@@ -276,7 +281,9 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
                   <code>{item.id}</code> {item.reason}
                 </li>
               ))}
-              {panel.plan.problems.length > 20 && <li>{t`…还有 ${panel.plan.problems.length - 20} 条`}</li>}
+              {panel.plan.problems.length > 20 && (
+                <li>{t`…还有 ${plural(panel.plan.problems.length - 20, { other: '# 条' })}`}</li>
+              )}
             </ul>
           )}
           {languageMismatch(panel.language, locale) && (
@@ -286,7 +293,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
           )}
           {overLimit(panel.plan) && (
             <p className="kc-tr-issue is-bad">
-              {t`内置语言最多改 ${MAX_OVERRIDES_PER_LOCALE} 条，导入后会超过。请改成「新建语言」，整套存起来没有这个上限。`}
+              {t`内置语言最多改 ${plural(MAX_OVERRIDES_PER_LOCALE, { other: '# 条' })}，导入后会超过。请改成「新建语言」，整套存起来没有这个上限。`}
             </p>
           )}
           <div className="kc-tr-actions">

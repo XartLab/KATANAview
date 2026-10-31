@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
@@ -45,6 +46,7 @@ const openWindow = (id?: string) =>
 
 // 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的面板。
 export function App({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
+  const { t } = useLingui()
   const navigate = useNavigate()
   const state = useSelector(controller.store, (current) => current.workspace)
   const archiveStatus = useSelector(controller.store, (current) => current.archiveStatus)
@@ -133,7 +135,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   if (!workspace)
     return (
       <div className="console-mode kc-app kc-route-message" role="alert">
-        工作区不存在
+        {t`工作区不存在`}
       </div>
     )
   const catalog = catalogFor(workspace.market, MENU_CATALOG)
@@ -184,7 +186,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onOpenPanel={(kind) => controller.addWidget(workspaceId, focusedPane, kind)}
           onOpenHelp={(address) => void controller.openHelp(address)}
         />
-        <nav className="kc-workspaces" aria-label="工作区">
+        <nav className="kc-workspaces" aria-label={t`工作区`}>
           {state.workspaces.map((item, index) => (
             <ContextMenu.Root key={item.id}>
               <ContextMenu.Trigger
@@ -221,7 +223,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                   >
                     <input
                       autoFocus
-                      aria-label="标签名称"
+                      aria-label={t`标签名称`}
                       value={draftName}
                       maxLength={64}
                       onChange={(event) => setDraftName(event.target.value)}
@@ -260,8 +262,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                       className="kc-tab-close"
                       onClick={() => closeTab(item.id)}
                       disabled={state.workspaces.length === 1}
-                      aria-label={`关闭${nameOf(item)}`}
-                      title={state.workspaces.length === 1 ? '至少保留一个标签' : '关闭'}
+                      aria-label={t`关闭${nameOf(item)}`}
+                      title={
+                        state.workspaces.length === 1
+                          ? t({ message: '至少保留一个标签', context: 'tooltip' })
+                          : t({ message: '关闭', context: 'tooltip' })
+                      }
                     >
                       <X />
                     </button>
@@ -270,7 +276,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
               </ContextMenu.Trigger>
               <ContextMenu.Portal>
                 <ContextMenu.Positioner className="kc-menu-positioner">
-                  <ContextMenu.Popup className="k-pop" aria-label={`${nameOf(item)}标签菜单`}>
+                  <ContextMenu.Popup className="k-pop" aria-label={t`${nameOf(item)}标签菜单`}>
                     <ContextMenu.Item
                       className="k-pop-item"
                       onClick={() => {
@@ -278,30 +284,31 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                         setEditingId(item.id)
                       }}
                     >
-                      重命名标签
+                      {t`重命名标签`}
                     </ContextMenu.Item>
                     <ContextMenu.Item
                       className="k-pop-item"
                       onClick={() => closeTab(item.id)}
                       disabled={state.workspaces.length === 1}
                     >
-                      关闭
+                      {t`关闭`}
                     </ContextMenu.Item>
                     <ContextMenu.Item
                       className="k-pop-item"
                       onClick={() => cloneTab(item.id)}
                       disabled={state.workspaces.length >= MAX_WORKSPACES}
                     >
-                      克隆
+                      {t`克隆`}
                     </ContextMenu.Item>
                     <ContextMenu.Separator className="k-pop-sep" />
                     <ContextMenu.SubmenuRoot>
                       <ContextMenu.SubmenuTrigger className="k-pop-item">
-                        市场<span aria-hidden="true">›</span>
+                        {t`市场`}
+                        <span aria-hidden="true">›</span>
                       </ContextMenu.SubmenuTrigger>
                       <ContextMenu.Portal>
                         <ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}>
-                          <ContextMenu.Popup className="k-pop" aria-label="工作区市场">
+                          <ContextMenu.Popup className="k-pop" aria-label={t`工作区市场`}>
                             {MARKET_SCOPES.map((scope) => (
                               <ContextMenu.CheckboxItem
                                 key={scope.id}
@@ -338,7 +345,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           />
         </nav>
         {workspace.pinned.length > 0 && (
-          <nav className="kc-pinned-tools" aria-label="固定的面板">
+          <nav className="kc-pinned-tools" aria-label={t`固定的面板`}>
             {workspace.pinned.map((kind) => (
               <ContextMenu.Root key={kind}>
                 <ContextMenu.Trigger
@@ -346,7 +353,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                     <button
                       type="button"
                       className="kc-pinned-tool"
-                      title={`添加${panelName(kind)}`}
+                      title={t({ message: `添加${panelName(kind)}`, context: 'tooltip' })}
                       onClick={() => controller.addWidget(workspaceId, focusedPane, kind)}
                     />
                   }
@@ -360,7 +367,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                         className="k-pop-item"
                         onClick={() => controller.togglePinned(workspaceId, kind)}
                       >
-                        取消固定
+                        {t`取消固定`}
                       </ContextMenu.Item>
                     </ContextMenu.Popup>
                   </ContextMenu.Positioner>
