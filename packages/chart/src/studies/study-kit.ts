@@ -79,7 +79,7 @@ export const level = (key: string, label: string, value: number, min: number, ma
 })
 export const src = (value: Source = 'close'): StudyInput => ({
   key: 'source',
-  label: '来源',
+  label: 'Source',
   type: 'source',
   default: value,
 })

@@ -96,21 +96,21 @@ export function dailyLines(bars: readonly Bar[], inputs: StudyInputs): StudyOutp
 const levelInputs = (level: Level): StudyInput[] => [
   {
     key: `${level.id}On`,
-    label: `${level.label} 前${level.period === 'week' ? '周' : '日'}价位`,
+    label: `${level.label} previous ${level.period === 'week' ? 'week' : 'day'} level`,
     type: 'bool',
     default: level.on,
     legend: false,
   },
-  { key: `${level.id}Color`, label: `${level.label} 颜色`, type: 'color', default: level.color, legend: false },
+  { key: `${level.id}Color`, label: `${level.label} color`, type: 'color', default: level.color, legend: false },
   {
     key: `${level.id}Style`,
-    label: `${level.label} 线型`,
+    label: `${level.label} line style`,
     type: 'enum',
     default: 'solid',
     options: [
-      ['solid', '实线'],
-      ['dashed', '虚线'],
-      ['dotted', '点线'],
+      ['solid', 'Solid'],
+      ['dashed', 'Dashed'],
+      ['dotted', 'Dotted'],
     ],
     legend: false,
   },
@@ -118,14 +118,14 @@ const levelInputs = (level: Level): StudyInput[] => [
 
 export const DAILY_LINES: StudyDef = {
   id: 'daily-lines',
-  title: '日线价位（Daily Lines）',
+  title: 'Daily Lines',
   short: 'DL',
   overlay: true,
   precision: null,
   inputs: [
     ...LEVELS.flatMap(levelInputs),
-    { key: 'tillTouch', label: '画到碰到为止', type: 'bool', default: false, legend: false },
-    { key: 'days', label: '只算最近几天（0 是全部）', type: 'int', default: 5, min: 0, max: 1000, legend: false },
+    { key: 'tillTouch', label: 'Extend until touched', type: 'bool', default: false, legend: false },
+    { key: 'days', label: 'Recent days only (0 = all)', type: 'int', default: 5, min: 0, max: 1000, legend: false },
   ],
   compute: dailyLines,
 }

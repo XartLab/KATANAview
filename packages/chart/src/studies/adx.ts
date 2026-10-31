@@ -5,11 +5,11 @@ import type { Series, StudyDef } from './types'
 
 export const ADX: StudyDef = {
   id: 'adx',
-  title: 'ADX 趋向指标',
+  title: 'ADX · Average Directional Index',
   short: 'ADX',
   overlay: false,
   precision: 2,
-  inputs: [int('length', 'DI 长度', 14), int('smoothing', 'ADX 平滑', 14)],
+  inputs: [int('length', 'DI length', 14), int('smoothing', 'ADX smoothing', 14)],
   compute: (bars, inputs) => {
     const length = n(inputs, 'length')
     const plusDm: number[] = []

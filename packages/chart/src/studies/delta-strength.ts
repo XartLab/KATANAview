@@ -68,26 +68,26 @@ export function deltaStrength(bars: readonly Bar[], inputs: StudyInputs, tick = 
 }
 
 const DIRECTIONS = [
-  ['all', '任意'],
-  ['bull', '看涨'],
-  ['bear', '看跌'],
+  ['all', 'Any'],
+  ['bull', 'Bullish'],
+  ['bear', 'Bearish'],
 ] as const
 
 export const DELTA_STRENGTH: StudyDef = {
   id: 'delta-strength',
-  title: 'Delta 强度（Delta Strength）',
-  short: 'Delta 强度',
+  title: 'Delta Strength',
+  short: 'Delta Strength',
   overlay: true,
   precision: null,
   needs: 'trades',
   inputs: [
-    { key: 'maxEnabled', label: '启用最大值', type: 'bool', default: true, legend: false },
-    { key: 'max', label: '最大值（%）', type: 'float', default: 98, min: 0, max: 100, step: 1, legend: false },
-    { key: 'minEnabled', label: '启用最小值', type: 'bool', default: true, legend: false },
-    { key: 'min', label: '最小值（%）', type: 'float', default: 90, min: 0, max: 100, step: 1, legend: false },
+    { key: 'maxEnabled', label: 'Enable max', type: 'bool', default: true, legend: false },
+    { key: 'max', label: 'Max (%)', type: 'float', default: 98, min: 0, max: 100, step: 1, legend: false },
+    { key: 'minEnabled', label: 'Enable min', type: 'bool', default: true, legend: false },
+    { key: 'min', label: 'Min (%)', type: 'float', default: 90, min: 0, max: 100, step: 1, legend: false },
     {
       key: 'posFilter',
-      label: '正 Delta 的 K 线方向',
+      label: 'Bar direction for positive Delta',
       type: 'enum',
       default: 'all',
       options: DIRECTIONS,
@@ -95,7 +95,7 @@ export const DELTA_STRENGTH: StudyDef = {
     },
     {
       key: 'negFilter',
-      label: '负 Delta 的 K 线方向',
+      label: 'Bar direction for negative Delta',
       type: 'enum',
       default: 'all',
       options: DIRECTIONS,

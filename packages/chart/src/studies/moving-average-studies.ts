@@ -37,11 +37,11 @@ function maStudy(
     short,
     overlay: true,
     precision: null,
-    inputs: [int('length', '长度', 20), src(), offsetInput, ...smoothingInputs],
+    inputs: [int('length', 'Length', 20), src(), offsetInput, ...smoothingInputs],
     compute: (bars, inputs) => {
       const offset = n(inputs, 'offset')
       const values = compute(bars, source(bars, inputs.source as Source), n(inputs, 'length'))
-      const smooth = smoothing(values, bars, inputs, `${short} 均线`, offset)
+      const smooth = smoothing(values, bars, inputs, `${short} MA`, offset)
       return out([line(id, short, values, color, { offset }), ...smooth.plots], { bands: smooth.bands })
     },
   }
@@ -62,7 +62,7 @@ function simpleMa(
     short,
     overlay: true,
     precision: null,
-    inputs: [int('length', '长度', length), src()],
+    inputs: [int('length', 'Length', length), src()],
     compute: (bars, inputs) =>
       out([line(id, short, compute(source(bars, inputs.source as Source), n(inputs, 'length')), color)]),
   }
@@ -71,22 +71,22 @@ function simpleMa(
 const GUPPY_SHORT = [3, 5, 7, 10, 12, 15]
 const GUPPY_LONG = [30, 35, 40, 45, 50, 60]
 
-const SMA = maStudy('sma', 'SMA 均线', 'SMA', ORANGE, (bars, values, length) =>
+const SMA = maStudy('sma', 'SMA · Simple Moving Average', 'SMA', ORANGE, (bars, values, length) =>
   safe(() => ta.sma(values, length), bars.length),
 )
 
-const EMA = maStudy('ema', 'EMA 指数均线', 'EMA', BLUE, (_, values, length) => ema(values, length))
+const EMA = maStudy('ema', 'EMA · Exponential Moving Average', 'EMA', BLUE, (_, values, length) => ema(values, length))
 
 export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
   SMA,
   EMA,
   {
     id: 'ama',
-    title: '自适应均线 AMA（Kaufman）',
+    title: 'Adaptive Moving Average',
     short: 'AMA',
     overlay: true,
     precision: null,
-    inputs: [int('length', '周期', 15), int('fast', '快常数', 3), int('slow', '慢常数', 20), src()],
+    inputs: [int('length', 'Period', 15), int('fast', 'Fast constant', 3), int('slow', 'Slow constant', 20), src()],
     compute: (bars, inputs) =>
       out([
         line(
@@ -99,15 +99,15 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'adaptive-rsi-ma',
-    title: '自适应 RSI 均线',
+    title: 'Adaptive RSI Moving Average',
     short: 'ARSI MA',
     overlay: true,
     precision: null,
     inputs: [
-      int('rsiLength', 'RSI 周期', 14),
-      int('rsiSmooth', 'RSI 平滑（0 不平滑）', 10, 0),
-      int('priceSmooth', '价格平滑（0 不平滑）', 10, 0),
-      float('scale', '缩放', 0.5, 0.01, 2, 0.01),
+      int('rsiLength', 'RSI period', 14),
+      int('rsiSmooth', 'RSI smoothing (0 = off)', 10, 0),
+      int('priceSmooth', 'Price smoothing (0 = off)', 10, 0),
+      float('scale', 'Scale', 0.5, 0.01, 2, 0.01),
       src(),
     ],
     compute: (bars, inputs) =>
@@ -126,17 +126,17 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
         ),
       ]),
   },
-  simpleMa('bill-williams-ma', '比尔威廉斯均线 BWMA', 'BWMA', BLUE, 10, smma),
+  simpleMa('bill-williams-ma', 'Bill Williams Moving Average', 'BWMA', BLUE, 10, smma),
   {
     id: 'block-ma',
-    title: '分块均线',
+    title: 'Block Moving Average',
     short: 'BlockMA',
     overlay: true,
     precision: null,
     inputs: [
-      int('period', 'ATR 周期', 10),
-      float('multiplier1', '倍数 1', 1, 0.0001, 100, 0.1),
-      float('multiplier2', '倍数 2', 2, 0.0001, 100, 0.1),
+      int('period', 'ATR period', 10),
+      float('multiplier1', 'Multiplier 1', 1, 0.0001, 100, 0.1),
+      float('multiplier2', 'Multiplier 2', 2, 0.0001, 100, 0.1),
     ],
     compute: (bars, inputs) => {
       const first = blockBox(bars, n(inputs, 'period'), n(inputs, 'multiplier1'))
@@ -144,8 +144,8 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
       const edge = (key: string, values: Series): Plot => line(key, key, values, AMBER)
       return out(
         [
-          line('mid1', '第一条线', first.mid, AMBER, { kind: 'step' }),
-          line('mid2', '第二条线', second.mid, VIOLET, { kind: 'step' }),
+          line('mid1', 'First line', first.mid, AMBER, { kind: 'step' }),
+          line('mid2', 'Second line', second.mid, VIOLET, { kind: 'step' }),
         ],
         {
           anchors: [
@@ -164,13 +164,13 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'gmma',
-    title: '顾比均线组 GMMA',
+    title: 'Guppy Multiple Moving Average',
     short: 'GMMA',
     overlay: true,
     precision: null,
     inputs: [
-      ...GUPPY_SHORT.map((value, k) => int(`short${k + 1}`, `短期 ${k + 1}`, value)),
-      ...GUPPY_LONG.map((value, k) => int(`long${k + 1}`, `长期 ${k + 1}`, value)),
+      ...GUPPY_SHORT.map((value, k) => int(`short${k + 1}`, `Short ${k + 1}`, value)),
+      ...GUPPY_LONG.map((value, k) => int(`long${k + 1}`, `Long ${k + 1}`, value)),
       src(),
     ],
     compute: (bars, inputs) => {
@@ -182,19 +182,20 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
             `${title} ${n(inputs, `${prefix}${k + 1}`)}`,
             ema(values, n(inputs, `${prefix}${k + 1}`)),
             color,
+            { titleValue: n(inputs, `${prefix}${k + 1}`) },
           ),
         )
       return out([
-        ...group('short', '短期', GUPPY_SHORT.length, CYAN),
-        ...group('long', '长期', GUPPY_LONG.length, PINK),
+        ...group('short', 'Short', GUPPY_SHORT.length, CYAN),
+        ...group('long', 'Long', GUPPY_LONG.length, PINK),
       ])
     },
   },
-  simpleMa('moving-median', '移动中位数', 'MMed', CYAN, 10, movingMedian),
-  simpleMa('skip-zeros-sma', '跳零简单均线', 'SZMA', PINK, 10, skipZerosSma),
+  simpleMa('moving-median', 'Moving Median', 'MMed', CYAN, 10, movingMedian),
+  simpleMa('skip-zeros-sma', 'Simple Moving Average - Skip Zeros', 'SZMA', PINK, 10, skipZerosSma),
   {
     id: 'sine-wave-wma',
-    title: '正弦加权均线',
+    title: 'Sine-Wave Weighted Moving Average',
     short: 'SWWMA',
     overlay: true,
     precision: null,
@@ -204,44 +205,44 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 't3',
-    title: 'T3 均线',
+    title: 'T3',
     short: 'T3',
     overlay: true,
     precision: null,
-    inputs: [int('length', '周期', 10), float('factor', '体积因子', 1, 0, 10, 0.05), src()],
+    inputs: [int('length', 'Period', 10), float('factor', 'Volume factor', 1, 0, 10, 0.05), src()],
     compute: (bars, inputs) =>
       out([
         line('t3', 'T3', t3(source(bars, inputs.source as Source), n(inputs, 'length'), n(inputs, 'factor')), ORANGE),
       ]),
   },
-  simpleMa('triangular-ma', '三角均线 TMA', 'TMA', BLUE, 10, trima),
-  simpleMa('zlema', '零滞后 EMA', 'ZLEMA', VIOLET, 10, zlema),
+  simpleMa('triangular-ma', 'Triangular Moving Average', 'TMA', BLUE, 10, trima),
+  simpleMa('zlema', 'Zero Lag Exponential Moving Average', 'ZLEMA', VIOLET, 10, zlema),
   {
     id: 'ma-channel',
-    title: '均线通道',
+    title: 'Moving Average Channel',
     short: 'MA Channel',
     overlay: true,
     precision: null,
-    inputs: [int('length', '长度', 20), maType, src()],
+    inputs: [int('length', 'Length', 20), maType, src()],
     compute: (bars, inputs) => {
       const length = n(inputs, 'length')
       return out(
         [
           line(
             'upper',
-            '上轨（最高价均线）',
+            'Upper (MA of highs)',
             movingAverage(inputs.type, source(bars, 'high'), length, volumes(bars)),
             CYAN,
           ),
           line(
             'basis',
-            '中线',
+            'Middle',
             movingAverage(inputs.type, source(bars, inputs.source as Source), length, volumes(bars)),
             ORANGE,
           ),
           line(
             'lower',
-            '下轨（最低价均线）',
+            'Lower (MA of lows)',
             movingAverage(inputs.type, source(bars, 'low'), length, volumes(bars)),
             CYAN,
           ),
@@ -250,14 +251,20 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
       )
     },
   },
-  simpleMa('ma-hamming', '汉明窗均线', 'MA Hamming', AMBER, 20, hammingWeighted),
+  simpleMa('ma-hamming', 'Moving Average Hamming', 'MA Hamming', AMBER, 20, hammingWeighted),
   {
     id: 'ma-multiple',
-    title: '多重均线',
+    title: 'Moving Average Multiple',
     short: 'MA Multiple',
     overlay: true,
     precision: null,
-    inputs: [int('length1', '长度 1', 20), int('length2', '长度 2', 50), int('length3', '长度 3', 100), maType, src()],
+    inputs: [
+      int('length1', 'Length 1', 20),
+      int('length2', 'Length 2', 50),
+      int('length3', 'Length 3', 100),
+      maType,
+      src(),
+    ],
     compute: (bars, inputs) => {
       const values = source(bars, inputs.source as Source)
       const colors = [VIOLET, PINK, AMBER]
@@ -265,9 +272,10 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
         [1, 2, 3].map((k) =>
           line(
             `ma${k}`,
-            `均线 ${n(inputs, `length${k}`)}`,
+            `MA ${n(inputs, `length${k}`)}`,
             movingAverage(inputs.type, values, n(inputs, `length${k}`), volumes(bars)),
             colors[k - 1],
+            { titleValue: n(inputs, `length${k}`) },
           ),
         ),
       )

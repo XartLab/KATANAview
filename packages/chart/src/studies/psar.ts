@@ -4,11 +4,11 @@ import type { StudyDef } from './types'
 
 export const PSAR: StudyDef = {
   id: 'psar',
-  title: '抛物线 SAR',
+  title: 'Parabolic SAR',
   short: 'SAR',
   overlay: true,
   precision: null,
-  inputs: [float('step', '加速因子', 0.02, 0.001, 1, 0.001), float('max', '最大值', 0.2, 0.01, 1, 0.01)],
+  inputs: [float('step', 'Acceleration step', 0.02, 0.001, 1, 0.001), float('max', 'Maximum', 0.2, 0.01, 1, 0.01)],
   compute: (bars, inputs) => {
     const { high, low } = cols(bars)
     return out([
