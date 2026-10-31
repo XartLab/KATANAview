@@ -148,7 +148,7 @@ msgstr "{0}"
 msgid "{0} 调色板 {1} 的颜色"
 msgstr "{0} palette color {1}"
 
-#. placeholder {0}: connection.name
+#. placeholder {0}: connectionName(connection)
 #: src/shell/ConnectionList.tsx
 msgid "{0} 账户"
 msgstr "{0} account"
@@ -198,6 +198,7 @@ msgid "{0}设置"
 msgstr "{0} settings"
 
 #: src/ui/AgentMark.tsx
+msgctxt "tooltip"
 msgid "{agent} 做的或最后改的（{when}），还没人核对"
 msgstr "Made or last changed by {agent} ({when}); nobody has checked it yet"
 
@@ -251,6 +252,16 @@ msgstr "{at}.symbol differs from another panel in link group {0} ({seen}); a gro
 #: src/workspace/workspace-spec.ts
 msgid "{at}.title 要是 1 到 {MAX_NAME} 个字"
 msgstr "{at}.title must be 1 to {MAX_NAME} characters"
+
+#: src/panels/kit/workspace-name.ts
+msgctxt "newdata"
+msgid "{base} 副本"
+msgstr "{base} copy"
+
+#: src/panels/kit/workspace-name.ts
+msgctxt "newdata"
+msgid "{base} 导入"
+msgstr "{base} imported"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "{code} · {timeframe} · 从 {start} · {speed}"
@@ -334,9 +345,7 @@ msgstr "{label} time"
 msgid "{n} 板"
 msgstr "{n}x limit-up"
 
-#. placeholder {0}: envName(env)
 #. placeholder {0}: instance.id
-#: src/connections/connection.ts
 #: src/panels/run-center/InstancesView.tsx
 msgid "{name} {0}"
 msgstr "{name} {0}"
@@ -346,8 +355,19 @@ msgid "{name} {id} 没成功：{message}"
 msgstr "{name} {id} did not go through: {message}"
 
 #: src/connections/connection.ts
+msgctxt "newdata"
 msgid "{name} 公开行情"
 msgstr "{name} public market data"
+
+#: src/connections/connection.ts
+msgctxt "newdata"
+msgid "{name} 实盘"
+msgstr "{name} Live"
+
+#: src/connections/connection.ts
+msgctxt "newdata"
+msgid "{name} 模拟盘"
+msgstr "{name} Paper"
 
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
@@ -767,6 +787,10 @@ msgstr "Agent · unchecked"
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} made {changes} changes, not yet saved to the workspace"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "Agent 回复语言"
+msgstr "Agent reply language"
 
 #: src/ui/Cite.tsx
 msgid "Agent 引的外部文字，不是平台数据，没有核对过。"
@@ -3268,6 +3292,10 @@ msgstr "Absorption"
 msgid "study.preset.absorption.title"
 msgstr "Absorption and exhaustion"
 
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
+msgstr "Which language the Agent should reply to you in; it reads this through window.katana. When set to follow the interface, it uses the interface language. The interface itself is not changed."
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "周"
 msgstr "Weeks"
@@ -4167,6 +4195,11 @@ msgstr "Expand pane"
 msgid "工作区"
 msgstr "Workspaces"
 
+#: src/panels/kit/workspace-name.ts
+msgctxt "newdata"
+msgid "工作区 {n}"
+msgstr "Workspace {n}"
+
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "工作区里已经没有了"
 msgstr "No longer in the workspace"
@@ -4492,6 +4525,7 @@ msgid "布局"
 msgstr "Layout"
 
 #: src/shell/LayoutMenu.tsx
+msgctxt "tooltip"
 msgid "布局：多图排列"
 msgstr "Layout: multi-chart arrangements"
 
@@ -4859,6 +4893,10 @@ msgstr "Apply default template"
 #: src/panels/chart/ChartHover.tsx
 msgid "悬停卡"
 msgstr "Hover card"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。"
+msgstr "Hover tips and explanatory text. When off, they show the original Chinese; the interface and new names are not affected."
 
 #: src/panels/ticker-tape/spec.tsx
 msgid "慢"
@@ -5765,6 +5803,10 @@ msgstr "New name: {0}"
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
 msgstr "{added} lines added, {removed} removed"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
+msgstr "Default names of new workspaces, connections and so on. Names you have not changed follow the interface language; names you wrote stay as written. When off, they show Chinese."
 
 #: src/shell/QuickSearch.tsx
 msgid "新开面板"
@@ -7947,6 +7989,18 @@ msgstr "Send to back"
 msgid "置于顶层"
 msgstr "Bring to front"
 
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "翻译提示"
+msgstr "Translate tooltips"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "翻译新建数据的名字"
+msgstr "Translate new data names"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "翻译界面"
+msgstr "Translate interface"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "翻转"
 msgstr "Flip"
@@ -8178,6 +8232,10 @@ msgstr "Range and ratio font size"
 #: src/panels/chart/drawings.ts
 msgid "drawing.highlighter.title"
 msgstr "Highlighter"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "菜单、按钮、标签。关了显示中文原文，提示和新建的名字不受影响。"
+msgstr "Menus, buttons and labels. When off, they show the original Chinese; tooltips and new names are not affected."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -8438,7 +8496,7 @@ msgstr "Settings"
 msgid "设置 › {0}"
 msgstr "Settings › {0}"
 
-#. placeholder {0}: editing.name
+#. placeholder {0}: connectionName(editing)
 #: src/shell/ConnectionForm.tsx
 msgid "设置 {0}"
 msgstr "Settings: {0}"
@@ -8736,6 +8794,10 @@ msgstr "Chart to follow"
 #: src/panels/chart/indicators.ts
 msgid "study.preset.big-money.description"
 msgstr "Follow large players entering and leaving, and the pace of trading"
+
+#: src/shell/AppearanceSettingsPage.tsx
+msgid "跟随界面"
+msgstr "Follow interface"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统"
@@ -9810,79 +9872,3 @@ msgstr "Dragon-tiger board"
 #: src/connections/dataset-names.ts
 msgid "龙虎榜席位"
 msgstr "Dragon-tiger seats"
-
-#: src/ui/AgentMark.tsx
-msgctxt "tooltip"
-msgid "{agent} 做的或最后改的（{when}），还没人核对"
-msgstr "Made or last changed by {agent} ({when}); nobody has checked it yet"
-
-#: src/panels/kit/workspace-name.ts
-msgctxt "newdata"
-msgid "{base} 副本"
-msgstr "{base} copy"
-
-#: src/panels/kit/workspace-name.ts
-msgctxt "newdata"
-msgid "{base} 导入"
-msgstr "{base} imported"
-
-#: src/connections/connection.ts
-msgctxt "newdata"
-msgid "{name} 公开行情"
-msgstr "{name} public market data"
-
-#: src/connections/connection.ts
-msgctxt "newdata"
-msgid "{name} 实盘"
-msgstr "{name} Live"
-
-#: src/connections/connection.ts
-msgctxt "newdata"
-msgid "{name} 模拟盘"
-msgstr "{name} Paper"
-
-#: src/shell/AppearanceSettingsPage.tsx
-msgid "Agent 回复语言"
-msgstr "Agent reply language"
-
-#: src/shell/AppearanceSettingsPage.tsx
-msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
-msgstr "Which language the Agent should reply to you in; it reads this through window.katana. When set to follow the interface, it uses the interface language. The interface itself is not changed."
-
-#: src/panels/kit/workspace-name.ts
-msgctxt "newdata"
-msgid "工作区 {n}"
-msgstr "Workspace {n}"
-
-#: src/shell/LayoutMenu.tsx
-msgctxt "tooltip"
-msgid "布局：多图排列"
-msgstr "Layout: multi-chart arrangements"
-
-#: src/shell/AppearanceSettingsPage.tsx
-msgid "悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。"
-msgstr "Hover tips and explanatory text. When off, they show the original Chinese; the interface and new names are not affected."
-
-#: src/shell/AppearanceSettingsPage.tsx
-msgid "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
-msgstr "Default names of new workspaces, connections and so on. Names you have not changed follow the interface language; names you wrote stay as written. When off, they show Chinese."
-
-#: src/shell/AppearanceSettingsPage.tsx
-msgid "翻译提示"
-msgstr "Translate tooltips"
-
-#: src/shell/AppearanceSettingsPage.tsx
-msgid "翻译新建数据的名字"
-msgstr "Translate new data names"
-
-#: src/shell/AppearanceSettingsPage.tsx
-msgid "翻译界面"
-msgstr "Translate interface"
-
-#: src/shell/AppearanceSettingsPage.tsx
-msgid "菜单、按钮、标签。关了显示中文原文，提示和新建的名字不受影响。"
-msgstr "Menus, buttons and labels. When off, they show the original Chinese; tooltips and new names are not affected."
-
-#: src/shell/AppearanceSettingsPage.tsx
-msgid "跟随界面"
-msgstr "Follow interface"
