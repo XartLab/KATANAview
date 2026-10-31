@@ -26,7 +26,7 @@ const OURS = new Set([
 // 只用画图对象（line.new、label.new）出图的，等图表的画图层能画这些再接；自动关键价位改由 ../auto-levels.ts 画成水平线（#677）。
 const DRAWINGS_ONLY = new Set(['auto-key-levels'])
 
-/** 指标目录里给前端看的：中文名（包自己的默认名；界面上的名字由宿主按语言给）、是指标还是 K 线形态。 */
+/** 指标目录里给前端看的：英文原名（包自己的默认名；界面上的名字由宿主按语言给）、是指标还是 K 线形态。 */
 export type PineInfo = { id: string; title: string; kind: 'indicator' | 'pattern' }
 
 const PATTERNS = [...candlestickPortEntries, candlestickPortAllPatterns].map(({ id, indicator }) => ({

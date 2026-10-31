@@ -30,21 +30,33 @@ export const maTypeInput = (
   value: MaType,
   legend = true,
 ): StudyInput => ({ key, label, type: 'enum', default: value, options, legend })
-export const maType = maTypeInput('type', '均线类型', ALL_MA_TYPES, 'sma')
+export const maType = maTypeInput('type', 'MA type', ALL_MA_TYPES, 'sma')
 export const volumes = (bars: readonly Bar[]) => bars.map((bar) => bar.volume)
 
 /** 往左右平移几根（TradingView 的 Offset，不进图例）。 */
-export const offsetInput: StudyInput = { ...int('offset', '位移', 0, -500, 500), legend: false }
+export const offsetInput: StudyInput = { ...int('offset', 'Offset', 0, -500, 500), legend: false }
 
 /**
  * 指标线的平滑（TradingView 的 Smoothing 组：Type、Length、BB StdDev，不进图例）：另画一条「X 均线」，
  * 选「SMA + 布林带」时再画上下轨与带填充。默认「无」，加到图上的样子跟以前一样。
  */
-const SMOOTHING_TYPES = [['none', '无'], ['sma', 'SMA'], ['sma-bb', 'SMA + 布林带'], ...TV_MA_TYPES.slice(1)] as const
+const SMOOTHING_TYPES = [
+  ['none', 'None'],
+  ['sma', 'SMA'],
+  ['sma-bb', 'SMA + Bollinger Bands'],
+  ...TV_MA_TYPES.slice(1),
+] as const
 export const smoothingInputs: StudyInput[] = [
-  { key: 'smoothing', label: '平滑均线类型', type: 'enum', default: 'none', options: SMOOTHING_TYPES, legend: false },
-  { ...int('smoothingLength', '平滑长度', 14), legend: false },
-  { ...float('smoothingMult', '平滑布林带标准差倍数', 2, 0.001, 50, 0.5), legend: false },
+  {
+    key: 'smoothing',
+    label: 'Smoothing MA type',
+    type: 'enum',
+    default: 'none',
+    options: SMOOTHING_TYPES,
+    legend: false,
+  },
+  { ...int('smoothingLength', 'Smoothing length', 14), legend: false },
+  { ...float('smoothingMult', 'Smoothing BB StdDev', 2, 0.001, 50, 0.5), legend: false },
 ]
 
 export function smoothing(values: Series, bars: readonly Bar[], inputs: StudyInputs, title: string, offset = 0) {
@@ -59,8 +71,8 @@ export function smoothing(values: Series, bars: readonly Bar[], inputs: StudyInp
   const edge = (sign: number) =>
     ma.map((value, index) => (value === null || dev[index] === null ? null : value + sign * mult * dev[index]!))
   plots.push(
-    line('smoothingUpper', '布林上轨', edge(1), GREEN, { offset }),
-    line('smoothingLower', '布林下轨', edge(-1), GREEN, { offset }),
+    line('smoothingUpper', 'Smoothing upper band', edge(1), GREEN, { offset }),
+    line('smoothingLower', 'Smoothing lower band', edge(-1), GREEN, { offset }),
   )
   return { plots, bands: [{ upper: 'smoothingUpper', lower: 'smoothingLower', color: 'rgba(63,166,82,0.10)' }] }
 }

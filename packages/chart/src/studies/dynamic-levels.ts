@@ -20,20 +20,20 @@ const COLORS = {
 }
 
 const TYPES = [
-  ['volume', '成交量'],
+  ['volume', 'Volume'],
   ['delta', 'Delta'],
-  ['bid', 'Bid（主动卖）'],
-  ['ask', 'Ask（主动买）'],
-  ['ticks', '笔数'],
+  ['bid', 'Bid (sells)'],
+  ['ask', 'Ask (buys)'],
+  ['ticks', 'Ticks'],
 ] as const
 
 const PERIODS = [
-  ['h1', '每小时'],
-  ['h4', '每 4 小时'],
-  ['day', '每日'],
-  ['week', '每周'],
-  ['month', '每月'],
-  ['all', '全部'],
+  ['h1', 'Hourly'],
+  ['h4', 'Every 4 hours'],
+  ['day', 'Daily'],
+  ['week', 'Weekly'],
+  ['month', 'Monthly'],
+  ['all', 'All'],
 ] as const
 
 type Level = { price: number; volume: number; value: number }
@@ -118,16 +118,16 @@ export function dynamicLevels(bars: readonly Bar[], inputs: StudyInputs, env: St
 
 export const DYNAMIC_LEVELS: StudyDef = {
   id: 'dynamic-levels',
-  title: '动态价位（Dynamic Levels）',
-  short: '动态价位',
+  title: 'Dynamic Levels',
+  short: 'Dynamic Levels',
   overlay: true,
   precision: null,
   needs: 'trades',
   inputs: [
-    { key: 'type', label: '算法', type: 'enum', default: 'volume', options: TYPES },
-    { key: 'period', label: '时段', type: 'enum', default: 'day', options: PERIODS },
-    { key: 'area', label: '价值区比例（%）', type: 'int', default: 70, min: 1, max: 100, legend: false },
-    { key: 'days', label: '只算最近几天（0 是全部）', type: 'int', default: 20, min: 0, max: 1000, legend: false },
+    { key: 'type', label: 'Algorithm', type: 'enum', default: 'volume', options: TYPES },
+    { key: 'period', label: 'Period', type: 'enum', default: 'day', options: PERIODS },
+    { key: 'area', label: 'Value area (%)', type: 'int', default: 70, min: 1, max: 100, legend: false },
+    { key: 'days', label: 'Recent days only (0 = all)', type: 'int', default: 20, min: 0, max: 1000, legend: false },
   ],
   compute: dynamicLevels,
 }

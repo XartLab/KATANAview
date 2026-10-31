@@ -2,8 +2,11 @@
 // @katanaview/chart 的公开类型。语义照 TradingView：K 线按「逻辑序号」排在时间轴上（没有空档），
 // 视图从右往左定位（右侧留白 + 每根间距），所以往左补历史时视图不跳。
 
-import type { ChartLabelId } from './labels'
+import type { ChartLabels } from './labels'
 import type { TimeZoneMode } from './zone'
+
+// 指标（studies）只许依赖 model/types.ts，指标文字的类型从这里转出去。
+export type { ChartLabels, StudyLabelId } from './labels'
 
 /**
  * 一个价位（或价格桶）上的成交：价位明细的一行，照 ATAS 的 PriceVolumeInfo。price 是价位（桶的下沿）；
@@ -429,7 +432,7 @@ export type Localization = {
   /** BCP-47 语言标签（'en-US'、'zh-CN'……），时间类文字按它写。 */
   locale: string
   /** 界面文字：宿主按 id 返回当前语言的文字；返回 undefined（或不给）用包内的英文默认。 */
-  labels: ((id: ChartLabelId) => string | undefined) | null
+  labels: ChartLabels | null
 }
 
 export type ChartOptions = {
