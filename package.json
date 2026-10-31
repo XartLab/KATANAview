@@ -79,7 +79,7 @@
     "vega": "6.4.0",
     "vega-interpreter": "2.3.2",
     "vega-lite": "6.5.0",
-    "zod": "3.25.76"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
