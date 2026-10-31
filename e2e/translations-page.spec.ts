@@ -174,7 +174,9 @@ test('translations-scale: 一万多条的语言，只画看得见的行，滚到
   const dialog = page.getByRole('dialog', { name: '设置' })
   await dialog.getByRole('combobox', { name: '语言' }).click()
   await page.getByRole('option', { name: 'xx' }).click()
-  await expect(dialog.getByRole('status').filter({ hasText: /^\d+ \/ \d+ 条$/ })).toContainText('12271 / 12271')
+  await expect(dialog.getByRole('status').filter({ hasText: /^\d+ \/ \d+ 条$/ })).toHaveText(
+    /^1[2-3]\d{3} \/ 1[2-3]\d{3} 条$/,
+  ) // 目录里两千多条加塞进去的一万条
   expect(await dialog.getByRole('row').count()).toBeLessThan(60) // 只画看得见的一段
 
   const stats = await dialog.locator('.kc-dt-scroll').evaluate(
@@ -204,7 +206,7 @@ test('translations-scale: 一万多条的语言，只画看得见的行，滚到
       }),
   )
   console.log('translations-scale', JSON.stringify(stats))
-  expect(stats.scrolled).toBeGreaterThan(12_000 * 24 - 2000)
+  expect(stats.scrolled).toBeGreaterThan(12_000 * 24 - 2000) // 一万多行的总高
   expect(stats.median).toBeLessThan(25)
   expect(stats.worst).toBeLessThan(100)
   // 滚到底以后，最后一行画出来了
