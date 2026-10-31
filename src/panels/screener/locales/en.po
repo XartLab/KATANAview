@@ -1,0 +1,318 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#. placeholder {0}: rows.length
+#. placeholder {1}: table.rows.length
+#: src/panels/screener/ScreenerBody.tsx
+msgid "{0} / {1} 个品种"
+msgstr "{0} / {1} symbols"
+
+#. placeholder {0}: symbols.length
+#: src/panels/screener/ScreenerBody.tsx
+msgid "{0} 个品种送进了「{name}」"
+msgstr "Sent {0} symbols to \"{name}\""
+
+#: src/panels/screener/screener-menus.ts
+msgid "1 分钟"
+msgstr "1 minute"
+
+#: src/panels/screener/screener-menus.ts
+msgid "10 秒"
+msgstr "10 seconds"
+
+#: src/panels/screener/screener-model.ts
+msgid "24h 最低"
+msgstr "24h low"
+
+#: src/panels/screener/screener-model.ts
+msgid "24h 最高"
+msgstr "24h high"
+
+#: src/panels/screener/screener-model.ts
+msgid "24h 成交额"
+msgstr "24h volume"
+
+#: src/panels/screener/screener-model.ts
+msgid "24h 涨跌"
+msgstr "24h change"
+
+#: src/panels/screener/screener-menus.ts
+msgid "不刷新"
+msgstr "Off"
+
+#: src/panels/screener/screener-model.ts
+msgid "今日涨幅榜"
+msgstr "Top gainers"
+
+#: src/panels/screener/screener-model.ts
+msgid "今日跌幅榜"
+msgstr "Top losers"
+
+#: src/panels/screener/screener-menus.ts
+msgid "保存"
+msgstr "Save"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "全市场行情没取到"
+msgstr "Market tickers unavailable"
+
+#: src/panels/screener/screener-model.ts
+msgid "全部列"
+msgstr "All columns"
+
+#: src/panels/screener/screener-model.ts
+msgid "最新价"
+msgstr "Last"
+
+#: src/panels/screener/ColumnsTool.tsx
+msgid "列"
+msgstr "Columns"
+
+#: src/panels/screener/ColumnsTool.tsx
+#: src/panels/screener/spec.tsx
+msgid "列组合"
+msgstr "Column sets"
+
+#. placeholder {0}: conditionText(condition)
+#: src/panels/screener/ScreenerBody.tsx
+msgid "删掉条件 {0}"
+msgstr "Remove filter {0}"
+
+#: src/panels/screener/ConditionDialog.tsx
+msgid "删掉这个条件"
+msgstr "Remove filter"
+
+#: src/panels/screener/screener-menus.ts
+msgid "删除"
+msgstr "Delete"
+
+#: src/panels/screener/RefreshTool.tsx
+msgid "刷新"
+msgstr "Refresh"
+
+#: src/panels/screener/ConditionDialog.tsx
+msgid "加"
+msgstr "Add"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "加到自选"
+msgstr "Add to watchlist"
+
+#: src/panels/screener/ConditionDialog.tsx
+msgid "加筛选条件"
+msgstr "Add filter"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "加载中"
+msgstr "Loading"
+
+#: src/panels/screener/ConditionDialog.tsx
+#: src/panels/screener/ScreenNameDialog.tsx
+msgid "取消"
+msgstr "Cancel"
+
+#: src/panels/screener/screener-menus.ts
+msgid "另存为…"
+msgstr "Save as…"
+
+#: src/panels/screener/ScreenNameDialog.tsx
+msgid "另存为筛选方案"
+msgstr "Save screen as"
+
+#: src/panels/screener/screener-model.ts
+msgid "品种"
+msgstr "Symbol"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"
+msgstr "Turn on a connection that provides {SCREENER_DATASET} (Binance) in Connections."
+
+#: src/panels/screener/screener-menus.ts
+msgid "复制"
+msgstr "Copy"
+
+#: src/panels/screener/ConditionDialog.tsx
+msgid "字段"
+msgstr "Fields"
+
+#: src/panels/screener/ScreenNameDialog.tsx
+msgid "存"
+msgstr "Save"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "导出 CSV"
+msgstr "Export CSV"
+
+#: src/panels/screener/screener-model.ts
+msgid "币种"
+msgstr "Currency"
+
+#: src/panels/screener/screener-model.ts
+msgid "成交额最大"
+msgstr "Highest volume"
+
+#: src/panels/screener/ConditionDialog.tsx
+msgid "所有条件都满足的品种才留下；百分比按百分数填（5 表示 5%）。"
+msgstr "Only symbols that meet every filter are kept; enter percentages as percents (5 means 5%)."
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "把筛出来的结果全部送进自选"
+msgstr "Send all results to a watchlist"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "把筛出来的结果导出成 CSV"
+msgstr "Export the results to CSV"
+
+#: src/panels/screener/spec.tsx
+msgid "排序"
+msgstr "Sort"
+
+#: src/panels/screener/ConditionDialog.tsx
+msgid "改"
+msgstr "Edit"
+
+#: src/panels/screener/ConditionDialog.tsx
+msgid "改筛选条件"
+msgstr "Edit filter"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "改这个条件"
+msgstr "Edit this filter"
+
+#. placeholder {0}: formatTime(table.asOf)
+#. placeholder {1}: table.source.provider
+#: src/panels/screener/ScreenerBody.tsx
+msgid "数据时刻 {0} · {1}"
+msgstr "Data as of {0} · {1}"
+
+#: src/panels/screener/ScreenNameDialog.tsx
+msgid "方案名字"
+msgstr "Screen name"
+
+#: src/panels/screener/ScreenNameDialog.tsx
+msgid "方案记下筛选条件、显示的列和排序，跟账户走，所有工作区的筛选器都能选。"
+msgstr "A screen saves the filters, visible columns and sort. Screens follow your account and are available to the screener in every workspace."
+
+#: src/panels/screener/ScreensTool.tsx
+msgid "未保存的方案"
+msgstr "Unsaved screen"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "条件"
+msgstr "Filter"
+
+#: src/panels/screener/ConditionDialog.tsx
+msgid "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
+msgstr "Filters are full (up to {MAX_CONDITIONS}). Remove some first"
+
+#: src/panels/screener/screener-model.ts
+msgid "概览"
+msgstr "Overview"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "正在取全市场行情"
+msgstr "Loading market tickers"
+
+#: src/panels/screener/ConditionDialog.tsx
+msgid "比较"
+msgstr "Comparison"
+
+#: src/panels/screener/screener-model.ts
+msgid "永续"
+msgstr "Perpetual"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "没有连接提供加密全市场行情"
+msgstr "No connection provides crypto market tickers"
+
+#: src/panels/screener/screener-model.ts
+msgid "现货"
+msgstr "Spot"
+
+#. placeholder {0}: known.source
+#: src/panels/screener/ScreenerBody.tsx
+msgid "筛选器要的数据集 {SCREENER_DATASET} 由「{0}」提供，在连接窗里打开它。"
+msgstr "The screener needs the dataset {SCREENER_DATASET}, provided by \"{0}\". Turn it on in Connections."
+
+#: src/panels/screener/spec.tsx
+msgid "筛选方案"
+msgstr "Screens"
+
+#: src/panels/screener/ScreensTool.tsx
+msgid "筛选方案：{name}"
+msgstr "Screen: {name}"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "筛选条"
+msgstr "Filter bar"
+
+#: src/panels/screener/spec.tsx
+msgid "筛选条件"
+msgstr "Filters"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "筛选结果"
+msgstr "Screener results"
+
+#: src/panels/screener/screener-model.ts
+msgid "类型"
+msgstr "Type"
+
+#: src/panels/screener/spec.tsx
+msgid "自动刷新"
+msgstr "Auto refresh"
+
+#: src/panels/screener/RefreshTool.tsx
+msgid "自动刷新：{label}"
+msgstr "Auto refresh: {label}"
+
+#: src/panels/screener/screener-model.ts
+msgid "表现"
+msgstr "Performance"
+
+#: src/panels/screener/screener-model.ts
+msgid "资金费率"
+msgstr "Funding rate"
+
+#: src/panels/screener/screener-model.ts
+msgid "资金费率为负的永续"
+msgstr "Perpetuals with negative funding"
+
+#. placeholder {0}: tickers.error
+#: src/panels/screener/ScreenerBody.tsx
+msgid "这次没取到，显示的是上一次的：{0}"
+msgstr "Latest refresh failed, showing the previous data: {0}"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "连接…"
+msgstr "Connections…"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "送进自选"
+msgstr "Send to watchlist"
+
+#: src/panels/screener/screener-menus.ts
+msgid "重命名…"
+msgstr "Rename…"
+
+#: src/panels/screener/ScreenNameDialog.tsx
+msgid "重命名筛选方案"
+msgstr "Rename screen"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "重置"
+msgstr "Reset"
+
+#: src/panels/screener/ConditionDialog.tsx
+msgid "阈值"
+msgstr "Value"
+
+#: src/panels/screener/screener-menus.ts
+msgid "预设方案"
+msgstr "Popular screens"

@@ -1,0 +1,301 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "、"
+msgstr ", "
+
+#: src/panels/watchlist/HotListTable.tsx
+msgid "{n} 板"
+msgstr "{n}x limit-up"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "「{listName}」做不出来"
+msgstr "Can't build \"{listName}\""
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "「{listName}」取不到"
+msgstr "Can't load \"{listName}\""
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "「{listName}」现在没有品种"
+msgstr "\"{listName}\" is empty right now"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "「{name}」要用{fields}，这个数据源没给。"
+msgstr "\"{name}\" needs {fields}, which this data source does not provide."
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "A 股"
+msgstr "China A-shares"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "一个都不选是全部"
+msgstr "None selected means all"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "不认识的榜单：{list}"
+msgstr "Unknown list: {list}"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "个品种"
+msgstr " symbols"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "交易所"
+msgstr "Exchanges"
+
+#: src/panels/watchlist/HotListTable.tsx
+msgid "价格"
+msgstr "Price"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "最新价"
+msgstr "Last"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "分组名"
+msgstr "Section name"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "加密货币"
+msgstr "Crypto"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "北"
+msgstr "BJ"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "双击改名"
+msgstr "Double-click to rename"
+
+#: src/panels/watchlist/use-hot-data.ts
+msgid "取数失败，服务没有说原因"
+msgstr "Loading failed and the service gave no reason"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "取消"
+msgstr "Cancel"
+
+#: src/panels/watchlist/watchlist-order.ts
+msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
+msgstr "Manual order is off while rows are aggregated: switch Row mode back to Normal in settings"
+
+#: src/panels/watchlist/HotListTable.tsx
+msgid "品种"
+msgstr "Symbol"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "回到自选"
+msgstr "Back to watchlist"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "展开分组「{name}」"
+msgstr "Expand section “{name}”"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "市场"
+msgstr "Market"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "平均涨跌"
+msgstr "Average change "
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "开盘价"
+msgstr "Open"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "成交量"
+msgstr "Volume"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "成交量排行"
+msgstr "Volume"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "成交额"
+msgstr "Turnover"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "或"
+msgstr " or "
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "打开"
+msgstr "Open"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "折叠分组「{name}」"
+msgstr "Collapse section “{name}”"
+
+#: src/panels/watchlist/watchlist-order.ts
+msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
+msgstr "Manual order is off while sorted by a column: click the column header until it returns to the added order"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "换手榜"
+msgstr "Turnover rate"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "换手率"
+msgstr "Turnover rate"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "换榜单…"
+msgstr "Change list…"
+
+#: src/panels/watchlist/watchlist-order.ts
+msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
+msgstr "Manual order is off while a search or filter is active: clear the search and filters first"
+
+#. placeholder {0}: formatTime(asOf)
+#: src/panels/watchlist/HotListBody.tsx
+msgid "数据时间 {0}（只读，跟着数据刷新）"
+msgstr "Data as of {0} (read-only, refreshes with the data)"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "数据源回的表是空的。"
+msgstr "The data source returned an empty table."
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "数据源还没给出交易所"
+msgstr "The data source has not listed any exchanges yet"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "日内涨幅榜"
+msgstr "Intraday gainers"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "日内涨跌"
+msgstr "Intraday change"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "日内跌幅榜"
+msgstr "Intraday losers"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "昨收价"
+msgstr "previous close"
+
+#. placeholder {0}: data.dataset
+#: src/panels/watchlist/HotListBody.tsx
+msgid "本机服务的连接里没有数据集 {0}。"
+msgstr "None of the local service connections provides the dataset {0}."
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "榜单"
+msgstr "Lists"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "正在取「{listName}」…"
+msgstr "Loading \"{listName}\"…"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "没有连接提供「{name}」"
+msgstr "No connection provides \"{name}\""
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+msgstr "Not linked: give the watchlist and the chart the same link group (the dot at the top left) and clicking a row opens it on that chart."
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "没连数据源"
+msgstr "No data source connected"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "沪"
+msgstr "SH"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "涨停榜"
+msgstr "Limit-up"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "涨幅榜"
+msgstr "Top gainers"
+
+#: src/panels/watchlist/hot-lists.ts
+#: src/panels/watchlist/HotListTable.tsx
+msgid "涨跌幅"
+msgstr "Change"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "深"
+msgstr "SZ"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "点一下折叠或展开"
+msgstr "Click to collapse or expand"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "热门榜"
+msgstr "Hot lists"
+
+#: src/panels/watchlist/HotListTable.tsx
+msgid "热门榜「{listName}」：上下键挑一行并在图上打开，Enter 打开"
+msgstr "Hot list \"{listName}\": use the up and down keys to pick a row and open it on the chart, Enter to open"
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "热门榜用已连接的数据源。在连接窗里打开一个。"
+msgstr "Hot lists use the connected data sources. Connect one in the connections window."
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
+msgstr "No symbol matches right now. Try another exchange, or wait for the market to move."
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组内平均 24h 涨跌：组里有行情的品种等权平均"
+msgstr "Section average 24h change: equal-weighted over symbols with quotes"
+
+#: src/panels/watchlist/WatchlistSectionRow.tsx
+msgid "组里 {total} 个品种"
+msgstr "{total} symbols in this section"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "跌幅榜"
+msgstr "Top losers"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "跳空"
+msgstr "Gap"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "跳空上涨榜"
+msgstr "Gap up"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "跳空下跌榜"
+msgstr "Gap down"
+
+#. placeholder {0}: data.dataset
+#. placeholder {1}: data.source
+#: src/panels/watchlist/HotListBody.tsx
+msgid "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开它。"
+msgstr "This list needs the dataset {0}, provided by \"{1}\". Turn it on in the connections window."
+
+#: src/panels/watchlist/HotListBody.tsx
+msgid "连接…"
+msgstr "Connections…"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "连板"
+msgstr "Streak"
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "连板数"
+msgstr "limit-up streak"
+
+#: src/panels/watchlist/HotListsDialog.tsx
+msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"
+msgstr "Pick a market and a list; it shows in this watchlist panel as a read-only list that refreshes with the data."
+
+#: src/panels/watchlist/hot-lists.ts
+msgid "首次封板时间"
+msgstr "first limit-up time"
