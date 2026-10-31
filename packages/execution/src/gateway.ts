@@ -18,9 +18,13 @@ import {
   type InstrumentSpec,
   type MarginMode,
   type Money,
+  type Intent,
+  type IntentRequest,
+  type IntentVerdict,
   type Order,
   type OrderType,
   type Side,
+  type Trade,
   BRACKET_TAG,
   exitLegOf,
   legComment,
@@ -28,6 +32,7 @@ import {
   silentLogger,
   type Logger,
 } from '@katanaview/ledger'
+import { checkEngineOrder, type EngineBlock, type EngineCall } from './engine-intake.ts'
 import { restingSameSideQty, type LimitStatus } from './risk/evaluate.ts'
 import type { Limit } from './risk/types.ts'
 import {
@@ -949,6 +954,7 @@ export function createGateway(deps: GatewayDeps) {
     entries: { side: Side; type: OrderType; qty: string; price: string | null; stopPrice: string | null }[],
     withBracket: boolean,
     fillCheck = false,
+    provenance?: { by: 'strategy'; intentId: string; clientId: string | null },
   ): GatewayResult {
     const { account, venue: target, takeProfit, stopLoss, comment } = prepared
     const instrument = prepared.spec.ref
@@ -989,6 +995,8 @@ export function createGateway(deps: GatewayDeps) {
         state: 'working' as const,
         createdAt: now,
         comment: input.comment,
+        // 引擎的单记下谁决定的、指向哪条意图、引擎自己的委托号；只有入场那一张（第一张）带
+        ...(provenance && input === inputs[0] ? provenance : {}),
       })),
     })
     if (!added.ok || !added.ids) return reject('ledger', added.ok ? '台账没有返回委托号' : added.message)
@@ -1055,8 +1063,12 @@ export function createGateway(deps: GatewayDeps) {
     )
   }
 
-  /** 下单。by 是 'ui'（人在界面上点的）或 'accepted'（Agent 提交、人接受了的）。 */
-  function place(request: OrderRequest, by: By): GatewayResult {
+  /**
+   * 下单。by 是 'ui'（人在界面上点的）、'accepted'（Agent 提交、人接受了的）或 'engine'（Nautilus 下单策略的意图，#1490，
+   * 必须带 engine：实例编号、状态和额度）。
+   */
+  function place(request: OrderRequest, by: By | 'engine', engine?: EngineCall): GatewayResult {
+    if (by === 'engine') return placeEngine(request, engine)
     if (!allowedBy(by)) return actorResult()
     const prepared = prepare(request)
     if (lockEngaged()) {
@@ -1084,8 +1096,241 @@ export function createGateway(deps: GatewayDeps) {
     )
   }
 
-  function amend(orderId: string, patch: { qty?: string; price?: string; stopPrice?: string }, by: By): GatewayResult {
-    if (!allowedBy(by)) return actorResult()
+  // ---- 引擎的下单意图（#1490，ADR 0042 第 1 条） ----
+  // Nautilus 的下单策略把意图交给服务，服务调下面三个入口（place/amend/cancel 的 by 是 'engine'，并带实例编号、状态、额度）。
+  // 检查顺序：交易锁 → 0021 账户限额 → 实例额度与状态（engine-intake.ts）→ 保证金。每张引擎的单在台账里记一条意图（by strategy，
+  // 策略编号就是实例编号），放行的挂在单上，被拒的也记（verdict rejected，rulesHit 写命中的是哪一项）：复盘追得到是哪个实例、为什么没下。
+
+  const instanceBlockMessage = (block: EngineBlock, call: EngineCall): string => {
+    switch (block.rule) {
+      case 'reduce_only':
+        return '这张单声明只减仓，可它会让实例的仓位变大或反向'
+      case 'instance_state': {
+        const names: Record<string, string> = {
+          paused: '暂停',
+          risk_paused: '风控暂停',
+          entries_stopped: '只停开仓',
+          stopped: '已停',
+          error: '出错',
+        }
+        const state = call.state ?? ''
+        return `实例${names[state] ?? (state || '状态未知')}，只放行减仓单，这张单会加仓`
+      }
+      case 'max_position':
+        return `超过实例的最大仓位 ${block.limit}：这张单（含挂着的同向单）成交后仓位会到 ${block.value}`
+      case 'max_order_notional':
+        return block.value === null
+          ? `没有价格，算不出单笔名义价值，核对不了实例的单笔名义上限 ${block.limit}`
+          : `超过实例的单笔名义上限 ${block.limit}：这张单名义价值 ${block.value}`
+      case 'instance':
+        return '引擎来的单要带实例编号'
+    }
+  }
+
+  const intentsOf = (accountId: string): Intent[] =>
+    ledger.queryAll({ kind: 'intents', account: accountId }) as Intent[]
+
+  /** 这个实例名下的委托（意图的策略编号等于实例编号）。 */
+  function instanceOrders(accountId: string, instance: string): Order[] {
+    const mine = new Set(
+      intentsOf(accountId)
+        .filter((item) => item.by === 'strategy' && item.strategyId === instance)
+        .map((item) => item.id),
+    )
+    return ordersOf(accountId).filter((order) => typeof order.intentId === 'string' && mine.has(order.intentId))
+  }
+
+  /** 这个实例在这个品种上的净持仓：它名下的委托的成交（买为正）。 */
+  function instanceNet(accountId: string, instrument: string, orders: readonly Order[]): Dec {
+    const ids = new Set(orders.map((order) => order.id))
+    let net = ZERO
+    for (const trade of ledger.queryAll({ kind: 'trades', account: accountId }) as Trade[]) {
+      if (trade.kind !== 'fill' || trade.instrument !== instrument || trade.orderId === null) continue
+      if (!ids.has(trade.orderId)) continue
+      net = trade.side === 'buy' ? net.plus(dec(trade.qty)) : net.minus(dec(trade.qty))
+    }
+    return net
+  }
+
+  /** 记一条引擎单的意图；记不进去（请求本身有毛病）返回 null，不影响结果。 */
+  function recordEngineIntent(
+    account: Account,
+    target: Venue | undefined,
+    instrument: string,
+    instance: string,
+    request: IntentRequest,
+    verdict: IntentVerdict,
+    rulesHit: string[],
+  ): string | null {
+    const written = write({
+      type: 'intent.add',
+      account: account.id,
+      intents: [
+        {
+          instrument,
+          time: target?.now(account) ?? wallNow(),
+          by: 'strategy',
+          strategyId: instance,
+          verdict,
+          rulesHit,
+          request,
+        },
+      ],
+    })
+    return written.ok && written.ids ? (written.ids[0] ?? null) : null
+  }
+
+  /** 引擎的单被拒：能认出账户和品种的，记一条被拒的意图。 */
+  function engineRejected(
+    request: unknown,
+    instance: string,
+    result: GatewayResult,
+    rule: string | null,
+    reduceOnly: boolean,
+  ): GatewayResult {
+    if (result.ok || !isRecord(request)) return result
+    const account = accountOf(request.account)
+    const qty = normalize(request.qty)
+    const price = request.price === undefined || request.price === null ? null : normalize(request.price)
+    const stopPrice =
+      request.stopPrice === undefined || request.stopPrice === null ? null : normalize(request.stopPrice)
+    if (
+      account &&
+      typeof request.instrument === 'string' &&
+      (request.side === 'buy' || request.side === 'sell') &&
+      ['market', 'limit', 'stop', 'stop_limit'].includes(request.type as string) &&
+      qty !== null
+    )
+      recordEngineIntent(
+        account,
+        venueFor(account),
+        request.instrument,
+        instance,
+        { side: request.side, type: request.type as OrderType, qty, price, stopPrice, reduceOnly },
+        'rejected',
+        [rule ?? result.code],
+      )
+    return rule === null || result.ok ? result : { ...result, rule }
+  }
+
+  function placeEngine(request: OrderRequest, call: EngineCall | undefined): GatewayResult {
+    const instance = call?.instance
+    if (typeof instance !== 'string' || instance.length === 0)
+      return reject('instance', instanceBlockMessage({ rule: 'instance', value: null, limit: null }, {}), 'instance')
+    const engine = call as EngineCall
+    const fail = (result: GatewayResult, rule: string | null = null) =>
+      engineRejected(request, instance, result, rule, engine.reduceOnly === true)
+    // 同一个引擎委托号再来一次（重试）：还是那张单，不重复下
+    if (engine.clientOrderId) {
+      const again = ordersOf(
+        isRecord(request) && typeof request.account === 'string' ? request.account : undefined,
+      ).find((order) => order.clientId === engine.clientOrderId)
+      if (again) return { ok: true, id: again.id }
+    }
+    if (isRecord(request)) {
+      const account = accountOf(request.account)
+      if (
+        account &&
+        account.archivedAt === null &&
+        !venueFor(account) &&
+        account.source !== 'manual' &&
+        account.source !== 'import'
+      )
+        return fail(reject('venue', `这个账户的场所还没接（#407）：${account.source} 账户的引擎单暂时不能下`), 'venue')
+    }
+    const prepared = prepare(request)
+    if (lockEngaged()) {
+      const gated = lockGate('account' in prepared ? placeExposure(prepared, request.side) : null)
+      if (gated) return fail(gated, 'lock')
+    }
+    if (!('account' in prepared)) return fail(prepared)
+    const { account, spec } = prepared
+    const risked = riskBlock(prepared, request.side)
+    if (risked) return fail(risked, 'account_limit')
+    // 实例额度与状态
+    const mine = instanceOrders(account.id, instance)
+    const facts = {
+      side: request.side,
+      qty: dec(prepared.qty),
+      price: prepared.price ?? prepared.stopPrice ?? prepared.venue.lastPrice(account, spec.ref),
+      contractSize: dec(spec.contractSize),
+      net: instanceNet(account.id, spec.ref, mine),
+      resting: restingSameSideQty(mine, account.id, spec.ref, request.side),
+    }
+    const blocked = checkEngineOrder(engine, facts)
+    if (blocked)
+      return fail(
+        reject(
+          blocked.rule === 'max_position' || blocked.rule === 'max_order_notional' ? 'budget' : 'instance',
+          instanceBlockMessage(blocked, engine),
+          blocked.rule,
+        ),
+        blocked.rule,
+      )
+    const deferred = marginDeferred(prepared, request.side)
+    const margin = deferred ? null : marginBlockFor(prepared, request.side)
+    if (margin) return fail(margin, 'margin')
+    const intentId = recordEngineIntent(
+      account,
+      prepared.venue,
+      spec.ref,
+      instance,
+      {
+        side: request.side,
+        type: request.type,
+        qty: prepared.qty,
+        price: prepared.price,
+        stopPrice: prepared.stopPrice,
+        reduceOnly: engine.reduceOnly === true,
+      },
+      'allowed',
+      [],
+    )
+    if (intentId === null) return fail(reject('ledger', '台账没有记下这条意图'))
+    return submitAll(
+      prepared,
+      [
+        {
+          side: request.side,
+          type: request.type,
+          qty: prepared.qty,
+          price: prepared.price,
+          stopPrice: prepared.stopPrice,
+        },
+      ],
+      false,
+      deferred,
+      { by: 'strategy', intentId, clientId: engine.clientOrderId ?? null },
+    )
+  }
+
+  /** 引擎的委托号 → 台账里的委托号；只认这个实例名下的（别的实例、人下的单引擎碰不到）。 */
+  function engineOrderId(accountId: string, instance: string, clientOrderId: string): string | null {
+    return instanceOrders(accountId, instance).find((order) => order.clientId === clientOrderId)?.id ?? null
+  }
+
+  /** 引擎改、撤的委托必须是这个实例名下的。 */
+  function engineOwns(order: Order, call: EngineCall | undefined): GatewayResult | null {
+    if (typeof call?.instance !== 'string' || call.instance.length === 0)
+      return reject('instance', '引擎来的单要带实例编号', 'instance')
+    return instanceOrders(order.accountId, call.instance).some((item) => item.id === order.id)
+      ? null
+      : reject('instance', `这张委托不是实例 ${call.instance} 下的`, 'instance')
+  }
+
+  function amend(
+    orderId: string,
+    patch: { qty?: string; price?: string; stopPrice?: string },
+    by: By | 'engine',
+    engine?: EngineCall,
+  ): GatewayResult {
+    if (by === 'engine') {
+      const own = (() => {
+        const found = orderOf(orderId)
+        return found ? engineOwns(found, engine) : null
+      })()
+      if (own) return own
+    } else if (!allowedBy(by)) return actorResult()
     const order = orderOf(orderId)
     if (!order)
       return reject(lockEngaged() ? 'locked' : 'unknown', lockEngaged() ? '交易已锁定，只许减仓' : '没有这张委托')
@@ -1128,6 +1373,32 @@ export function createGateway(deps: GatewayDeps) {
       )
       if (gated) return gated
     }
+    if (by === 'engine') {
+      // 改大数量等于加仓：按多出来的量过实例这一关（缩量、只改价不加仓，放行）
+      const growth = clean.qty === undefined ? null : dec(clean.qty).minus(dec(order.qty))
+      if (engine && growth !== null && growth.gt(0)) {
+        const mine = instanceOrders(account.id, engine.instance ?? '')
+        const grown = checkEngineOrder(engine, {
+          side: order.side,
+          qty: growth,
+          price:
+            clean.price ??
+            clean.stopPrice ??
+            order.price ??
+            order.stopPrice ??
+            target.lastPrice(account, order.instrument),
+          contractSize: dec(spec.contractSize),
+          net: instanceNet(account.id, order.instrument, mine),
+          resting: restingSameSideQty(mine, account.id, order.instrument, order.side),
+        })
+        if (grown)
+          return reject(
+            grown.rule === 'max_position' || grown.rule === 'max_order_notional' ? 'budget' : 'instance',
+            instanceBlockMessage(grown, engine),
+            grown.rule,
+          )
+      }
+    }
     const delta = clean.qty === undefined ? null : dec(clean.qty).minus(dec(order.qty))
     const blocked = guard.checkAmend(account, order, delta, {
       instrument: order.instrument,
@@ -1158,10 +1429,14 @@ export function createGateway(deps: GatewayDeps) {
     return { ok: true, id: orderId }
   }
 
-  function cancel(orderId: string, by: By): GatewayResult {
-    if (!allowedBy(by)) return actorResult()
+  function cancel(orderId: string, by: By | 'engine', engine?: EngineCall): GatewayResult {
+    if (by !== 'engine' && !allowedBy(by)) return actorResult()
     const order = orderOf(orderId)
     if (!order) return reject('unknown', '没有这张委托')
+    if (by === 'engine') {
+      const own = engineOwns(order, engine)
+      if (own) return own
+    }
     // 撤止损是把保护拿掉，锁着时拒；撤入场单、止盈单放行
     const gated = lockGate(classifyCancel(order))
     if (gated) return gated
@@ -1942,6 +2217,8 @@ export function createGateway(deps: GatewayDeps) {
     place,
     amend,
     cancel,
+    /** 引擎的委托号对应的台账委托号（只认该实例名下的），给服务回 ack、改单、撤单用。 */
+    engineOrderId,
     cancelAll,
     close: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by),
     reverse: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by, true),

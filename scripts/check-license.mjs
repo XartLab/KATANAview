@@ -32,6 +32,7 @@ const SKILL_COPIES = '.claude/skills/'
 export const VENDORED = [
   ['packages/chart/src/studies/pine/vendor/', 'MIT'],
   ['src/ui/koi-pond/vendor/', 'LicenseRef-KoiPond-Attribution'],
+  ['factory/', 'GPL-3.0-only'],
 ]
 
 /** 这个文件头上该写哪个许可证。 */

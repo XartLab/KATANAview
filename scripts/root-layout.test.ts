@@ -53,6 +53,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   design: '设计稿与 token 源',
   docs: '唯一文档树',
   e2e: 'e2e 测试与截图基线',
+  factory: '软件工厂（issue-factory）的脚本与配置，脚本按「仓库根/factory」定位所以在根目录（#1496）',
   packages: '行情包与图表包（工作区成员）',
   public: '静态资源（原样发布）',
   scripts: '构建、门禁与运维脚本',

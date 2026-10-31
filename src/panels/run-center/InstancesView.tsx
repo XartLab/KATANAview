@@ -3,6 +3,8 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import {
   ENGINE_STOP_REASON_MAX,
   type EngineBudgetState,
+  type EngineGuardMode,
+  type EngineOrderRejectRecord,
   type EngineInstanceCommand,
   type EngineSnapshot,
 } from '@katanaview/market/wire'
@@ -14,8 +16,10 @@ import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { InstanceBudgetForm } from './InstanceBudgetForm'
 import { InstanceParamsForm } from './InstanceParamsForm'
+import { RejectedOrders } from './RejectedOrders'
 import {
   budgetSummary,
+  guardHint,
   effectiveState,
   instanceActionName,
   instanceActions,
@@ -39,12 +43,18 @@ export function InstancesView({
   store,
   locked,
   budgets,
+  guards,
+  rejects,
   now,
 }: {
   snapshot: EngineSnapshot
   store: EngineStore
   /** 服务存的各实例额度、回撤和风控暂停（engine.watch 的 view.budgets）。 */
   budgets: Record<string, EngineBudgetState>
+  /** 各账户怎么守额度（engine.watch 的 view.accountGuards）。 */
+  guards: Record<string, EngineGuardMode>
+  /** 最近被网关拒的引擎下单（view.orderRejects），新的在前。 */
+  rejects: EngineOrderRejectRecord[]
   now: number
   /** 全局交易锁锁着：恢复是加风险的，锁着时不让恢复。 */
   locked: boolean
@@ -109,7 +119,7 @@ export function InstancesView({
                             : t`放宽冷却已到，等你确认`}
                         </div>
                       )}
-                      <div className="kc-run-budget-hint">{t`事后守：碰线时暂停，不在下单前拦`}</div>
+                      <div className="kc-run-budget-hint">{guardHint(guards[instance.account])}</div>
                     </td>
                     <td>
                       <span className="kc-run-actions">
@@ -170,7 +180,13 @@ export function InstancesView({
                         {open.kind === 'params' ? (
                           <InstanceParamsForm row={row} live={live} store={store} />
                         ) : (
-                          <InstanceBudgetForm row={row} state={budget} now={now} store={store} />
+                          <InstanceBudgetForm
+                            row={row}
+                            state={budget}
+                            now={now}
+                            store={store}
+                            guard={guards[instance.account]}
+                          />
                         )}
                       </td>
                     </tr>
@@ -181,6 +197,7 @@ export function InstancesView({
           </tbody>
         </table>
       )}
+      <RejectedOrders rejects={rejects} />
       {notice && (
         <p className="kc-run-note is-warn" role="alert">
           {notice}

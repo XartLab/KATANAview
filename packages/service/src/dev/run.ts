@@ -32,9 +32,11 @@ import {
   createScope,
   systemClock,
   type SourceAdapter,
+  type SourceScope,
   type TradingFactory,
 } from '../sources.ts'
 import { createDataSourceAdmin, createSourceTokens } from '../exchanges/custom/admin.ts'
+import type { EngineHost } from '@katanaview/market/wire'
 import { createCustomSources } from '../exchanges/custom/sources.ts'
 import { createTrading, RELAX_RULES } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
@@ -187,10 +189,11 @@ async function main() {
     dataDir,
     relax: RELAX_RULES,
   })
+  // 有测试车道时主范围由这里建，交给车道；没有就由 createMainHub 建（它自己接上引擎的下单口）。两处不能各建一份：交易库一个进程只让一份占着。
   const lanes = adminToken
     ? createLanes({
         adapters,
-        main: createScope(mainAdapters, systemClock, mainTrading, engine),
+        main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
         adminToken,
         trading: { replayVenues, decorateVenue },
         engine,
@@ -242,3 +245,9 @@ main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : error)
   process.exit(1)
 })
+
+/** 引擎的下单意图只进主范围的网关（#1490）：测试车道共用同一个引擎桥，但不接单。 */
+function mainScopeWithOrders(scope: SourceScope, engine: EngineHost | undefined): SourceScope {
+  if (scope.trading) engine?.attachOrders?.(scope.trading.engineOrders)
+  return scope
+}

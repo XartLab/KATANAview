@@ -5,6 +5,8 @@ import { t } from '@lingui/core/macro'
 import type { LedState } from '../../ui/Led'
 import { BUDGET_FIELDS, instanceBudgetSchema } from '@katanaview/market/wire'
 import type {
+  EngineGuardMode,
+  EngineOrderCheck,
   EngineBudgetState,
   InstanceBudget,
   EngineCatalogEntry,
@@ -407,6 +409,39 @@ export function budgetFieldName(field: BudgetField): string {
     case 'drawdownStop':
       return t`回撤线`
   }
+}
+
+/** 引擎下单被拦在哪一道检查（EngineOrderCheck，#1490）。 */
+export function orderCheckName(check: EngineOrderCheck): string {
+  switch (check) {
+    case 'lock':
+      return t`交易锁`
+    case 'account_limit':
+      return t`账户限制`
+    case 'max_position':
+      return t`最大仓位`
+    case 'max_order_notional':
+      return t`单笔名义上限`
+    case 'instance_state':
+      return t`实例状态`
+    case 'reduce_only':
+      return t`只减仓`
+    case 'instance':
+      return t`实例`
+    case 'venue':
+      return t`场所`
+    case 'margin':
+      return t`保证金`
+    case 'invalid':
+      return t`帧格式`
+    case 'unknown':
+      return t`其他`
+  }
+}
+
+/** 这个账户的额度怎么守：下单前拦（引擎的单经网关），或事后守（账户专用，碰线时暂停）。 */
+export function guardHint(mode: EngineGuardMode | undefined): string {
+  return mode === 'before' ? t`下单前拦：超额的单进不了网关` : t`事后守：碰线时暂停，不在下单前拦`
 }
 
 /**
