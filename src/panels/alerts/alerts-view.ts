@@ -6,6 +6,7 @@ import { PITCHES } from '../kit/alert-sound'
 import { describeRule, repeatName } from '../kit/alerts'
 import { tableCsv } from '../kit/data-table-model'
 import type { HostWorkspaces } from '../kit/host'
+import { workspaceName } from '../kit/workspace-name'
 import { formatDate, formatDayMinute, formatIso } from '../../time/format'
 import type { PanelContext } from '../kit/types'
 import { ALERT_REF, alertLabel, alertUnit, parseAlert } from '../kit/tape-alerts'
@@ -100,11 +101,8 @@ export function tapeAlertRows(state: HostWorkspaces): TapeAlertRow[] {
   return state.workspaces.flatMap((workspace) => {
     const tapes = workspace.layout.panes.flatMap((pane) => pane.widgets).filter((widget) => widget.kind === 'smartTape')
     return tapes.flatMap((widget, tape) => {
-      const where = widget.title
-        ? `${workspace.name} · ${widget.title}`
-        : tapes.length > 1
-          ? `${workspace.name} · 磁带 ${tape + 1}`
-          : workspace.name
+      const name = workspaceName(workspace)
+      const where = widget.title ? `${name} · ${widget.title}` : tapes.length > 1 ? `${name} · 磁带 ${tape + 1}` : name
       return widget.config.layers
         .filter((layer) => layer.ref === ALERT_REF)
         .map((layer, index): TapeAlertRow => {

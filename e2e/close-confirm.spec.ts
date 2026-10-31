@@ -130,13 +130,13 @@ test('关工作区标签也只问一次，取消后标签还在', async ({ page 
   const tabs = page.getByRole('navigation', { name: '工作区' }).getByRole('link')
   await expect(tabs).toHaveCount(2)
 
-  await page.getByRole('button', { name: '关闭Tab 1' }).click()
+  await page.getByRole('button', { name: '关闭工作区 1' }).click()
   const dialog = page.getByRole('dialog', { name: '关闭工作区' })
   await expect(dialog).toContainText('这个工作区里有 1 个面板改过')
   await dialog.getByRole('button', { name: '取消' }).click()
   await expect(tabs).toHaveCount(2)
 
-  await page.getByRole('button', { name: '关闭Tab 1' }).click()
+  await page.getByRole('button', { name: '关闭工作区 1' }).click()
   await dialog.getByRole('button', { name: '关闭', exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect(tabs).toHaveCount(1)

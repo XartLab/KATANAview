@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Plus } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
-import { needsSecrets, providerName, sourceIdOf, type Connection } from '../connections/connection'
+import { connectionName, needsSecrets, providerName, sourceIdOf, type Connection } from '../connections/connection'
 import { providerChoices } from '../connections/connection-list'
 import { describeConnection } from '../connections/connection-state'
 import { createConnectionVault } from '../connections/connection-vault'
@@ -125,6 +125,7 @@ export function ConnectionList({ controller }: { controller: ConsoleController }
               needsSecrets(connection.provider) && server.rows
                 ? (server.rows.rows.find((item) => item.id === connection.id) ?? null)
                 : undefined
+            const heldBy = row?.heldBy ? connections.find((item) => item.id === row.heldBy) : undefined
             const channels = describeConnection(connection, {
               service,
               link,
@@ -132,7 +133,7 @@ export function ConnectionList({ controller }: { controller: ConsoleController }
               failure,
               verifying: testing === connection.id,
               server: row,
-              holderName: row?.heldBy ? connections.find((item) => item.id === row.heldBy)?.name : undefined,
+              holderName: heldBy ? connectionName(heldBy) : undefined,
               accountLive: account.live,
             })
             const warnings = [...new Set([...(row?.warnings ?? []), ...(saved[connection.id] ?? [])])]
@@ -150,7 +151,7 @@ export function ConnectionList({ controller }: { controller: ConsoleController }
                 testing={testing === connection.id}
                 summary={
                   showSummary && account.state ? (
-                    <AccountSummary state={account.state} label={t`${connection.name} 账户`} />
+                    <AccountSummary state={account.state} label={t`${connectionName(connection)} 账户`} />
                   ) : null
                 }
                 form={

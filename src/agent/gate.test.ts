@@ -63,6 +63,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   symbolFavorites: { args: [] },
   alerts: { args: [] },
   displayZone: { args: [] },
+  replyLanguage: { args: [] },
   'i18n.lookup': { args: ['界面语言'] },
   datasets: { args: [] },
   dataset: { args: ['sim.movers'] },
@@ -673,6 +674,23 @@ describe('i18n.lookup（检查模式，#1469）', () => {
       expect(await agent.i18n.lookup('不延长')).toEqual(expected)
       expect(await agent.i18n.lookup('这句话谁也没有')).toBeNull()
       expect(() => connect('b', { state: 'deny' }).i18n.lookup(id)).toThrow(AgentDenied)
+    } finally {
+      await activateLocale('zh-CN')
+    }
+  })
+})
+
+describe('replyLanguage（Agent 回复语言，#1506）', () => {
+  it('默认档就能读：跟随界面时是当前界面语言，固定了就是固定的；被收回读权限就拒', async () => {
+    const { connect, controller } = await setup()
+    const agent = connect('a')
+    expect(agent.replyLanguage()).toEqual({ setting: 'follow', language: 'zh-CN' })
+    await activateLocale('en')
+    try {
+      expect(agent.replyLanguage()).toEqual({ setting: 'follow', language: 'en' })
+      controller.setAgentReplyLanguage('zh-CN')
+      expect(agent.replyLanguage()).toEqual({ setting: 'zh-CN', language: 'zh-CN' })
+      expect(() => connect('b', { state: 'deny' }).replyLanguage()).toThrow(AgentDenied)
     } finally {
       await activateLocale('zh-CN')
     }

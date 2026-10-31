@@ -33,7 +33,10 @@ export function AgentMark({
   const when = Number.isFinite(time) ? formatDateTime(time, zone) : at
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className="k-agent-mark" title={t`${agent} 做的或最后改的（${when}），还没人核对`}>
+      <Popover.Trigger
+        className="k-agent-mark"
+        title={t({ message: `${agent} 做的或最后改的（${when}），还没人核对`, context: 'tooltip' })}
+      >
         <span aria-hidden="true" className="k-agent-mark-led">
           <Led small state="warn" label={t`未核对`} />
         </span>

@@ -32,6 +32,7 @@ import {
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol-notes'
+import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
 import {
   applyIndicatorTemplate,
@@ -90,6 +91,8 @@ import {
   type DrawingToolAction,
 } from '../panels/kit/drawing-tools'
 import { decodeAppearance, sameAppearance, type Appearance } from '../styles/appearance'
+import { DEFAULT_AGENT_REPLY_LANGUAGE, decodeAgentReplyLanguage, type AgentReplyLanguage } from '../i18n/agent-language'
+import { ALL_TRANSLATED, decodeTranslateFlags, MESSAGE_CLASSES, type MessageClass } from '../i18n/message-class'
 import { DEFAULT_LANGUAGE, INSPECT_LOCALE, decodeLanguage, type Language, type Locale } from '../i18n/locale'
 import { decodeTranslationOverrides, setOverride } from '../i18n/overrides'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
@@ -238,6 +241,8 @@ function loadPrefs(storage: StoragePort): Prefs {
     hotkeys: {},
     language: DEFAULT_LANGUAGE,
     translations: {},
+    translate: ALL_TRANSLATED,
+    agentReplyLanguage: DEFAULT_AGENT_REPLY_LANGUAGE,
     inspect: false,
     replayTemplates: [],
     indicatorTemplates: [],
@@ -275,6 +280,8 @@ function loadPrefs(storage: StoragePort): Prefs {
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
       translations: decodeTranslationOverrides(value.translations),
+      translate: decodeTranslateFlags(value.translate),
+      agentReplyLanguage: decodeAgentReplyLanguage(value.agentReplyLanguage),
       inspect: value.inspect === true,
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
@@ -715,7 +722,10 @@ export function createConsoleController(
     return id
   }
 
-  const workspaceName = (id: string) => store.state.workspace.workspaces.find((item) => item.id === id)?.name ?? id
+  const workspaceName = (id: string) => {
+    const found = store.state.workspace.workspaces.find((item) => item.id === id)
+    return found ? displayName(found) : id
+  }
   /** 工作区的新建、克隆、导入记一条日志（照 ATAS X 的 Logs，#235）。 */
   const logCreated = (id: string | null, verb: string): string | null => {
     if (id) log.info('workspace', `${verb}工作区：${workspaceName(id)}`)
@@ -1252,7 +1262,7 @@ export function createConsoleController(
     /** 撤销删除工作区（#724）：原样放回第 index 位；放不回（同 id 已在、满了）返回 false。 */
     restoreWorkspace: (workspace: ConsoleWorkspace, index: number): boolean => {
       const restored = update((current) => restoreWorkspace(current, workspace, index))
-      if (restored) log.info('workspace', `恢复工作区：${workspace.name}`)
+      if (restored) log.info('workspace', `恢复工作区：${displayName(workspace)}`)
       return restored
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
@@ -1439,6 +1449,18 @@ export function createConsoleController(
       if (decodeLanguage(language) !== language) return
       const prefs = freshPrefs()
       if (prefs.language !== language) commitPrefs({ ...prefs, language })
+    },
+    /** 翻译开关（#1506，设置 › 外观）：某一类文案（界面 / 提示 / 新建数据的名字）照当前语言翻（true）还是显示源文（false）。从存储现读再改。 */
+    setTranslate: (name: MessageClass, on: boolean) => {
+      if (!MESSAGE_CLASSES.includes(name)) return
+      const prefs = freshPrefs()
+      if (prefs.translate[name] !== on) commitPrefs({ ...prefs, translate: { ...prefs.translate, [name]: on } })
+    },
+    /** Agent 回复语言（#1506，设置 › 外观）：跟随界面 / 中文 / English；不认识的值不改。从存储现读再改。 */
+    setAgentReplyLanguage: (language: AgentReplyLanguage) => {
+      if (decodeAgentReplyLanguage(language) !== language) return
+      const prefs = freshPrefs()
+      if (prefs.agentReplyLanguage !== language) commitPrefs({ ...prefs, agentReplyLanguage: language })
     },
     /** 检查模式（#1469，设置 › 外观）：开了语言清单里多一个伪语言「文案 id」；关的时候正用着它就回「跟随系统」。从存储现读再改。 */
     setInspect: (inspect: boolean) => {

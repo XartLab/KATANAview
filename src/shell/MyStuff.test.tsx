@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { workspaceName } from '../panels/kit/workspace-name'
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
@@ -111,9 +112,9 @@ describe('「我的」', () => {
     const { app, html } = render('workspaces')
     const current = app.activeWorkspace()
     expect(html).toContain('aria-label="工作区"')
-    expect(html).toContain(`<b>${current.name}</b>`)
+    expect(html).toContain(`<b>${workspaceName(current)}</b>`)
     expect(html).toContain('正在看')
-    expect(html).toMatch(new RegExp(`aria-label="打开：${current.name}"[^>]*disabled`))
+    expect(html).toMatch(new RegExp(`aria-label="打开：${workspaceName(current)}"[^>]*disabled`))
   })
 
   it('改名经我的脚本的唯一入口：表跟着存储变', () => {

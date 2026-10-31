@@ -2,6 +2,7 @@
 import type { Overrides } from '../i18n/catalogs'
 import { activateLocale, catalogs } from '../i18n/i18n'
 import { resolveLocale, type Locale } from '../i18n/locale'
+import { sameTranslateFlags, type TranslateFlags } from '../i18n/message-class'
 import { sameOverrides } from '../i18n/overrides'
 import type { ConsoleController } from './store'
 
@@ -16,21 +17,30 @@ const systemLanguages = (): readonly string[] => (typeof navigator === 'undefine
  */
 export function followLanguage(
   controller: ConsoleController,
-  apply: (locale: Locale, overrides: Overrides) => Promise<void> = activateLocale,
+  apply: (locale: Locale, overrides: Overrides, translate: TranslateFlags) => Promise<void> = activateLocale,
   languages: () => readonly string[] = systemLanguages,
   available: () => readonly Locale[] = () =>
     catalogs.locales(controller.store.state.prefs.inspect).map(({ tag }) => tag),
 ): { ready: Promise<void>; stop: () => void } {
   let current: Locale | null = null
   let currentOverrides: Overrides | undefined
+  let currentTranslate: TranslateFlags | null = null
   const sync = (): Promise<void> => {
     const { prefs } = controller.store.state
     const next = resolveLocale(prefs.language, languages(), available())
     const overrides = prefs.translations[next]
-    if (next === current && sameOverrides(overrides, currentOverrides)) return Promise.resolve()
+    const translate = prefs.translate
+    if (
+      next === current &&
+      sameOverrides(overrides, currentOverrides) &&
+      currentTranslate &&
+      sameTranslateFlags(translate, currentTranslate)
+    )
+      return Promise.resolve()
     current = next
     currentOverrides = overrides
-    return apply(next, overrides ?? {}).catch((error: unknown) => console.error('界面语言没切过去', error))
+    currentTranslate = translate
+    return apply(next, overrides ?? {}, translate).catch((error: unknown) => console.error('界面语言没切过去', error))
   }
   const ready = sync()
   const subscription = controller.store.subscribe(() => void sync())

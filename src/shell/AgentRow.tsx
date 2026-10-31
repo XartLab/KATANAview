@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { useSelector } from '@tanstack/react-store'
 import { Bot, ChevronDown, Trash2 } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
@@ -41,6 +42,7 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
   const [expanded, setExpanded] = useState(false)
   const entries = useSyncExternalStore(log.subscribe, log.entries, log.entries)
   const workspaces = useSelector(controller.store, (state) => state.workspace.workspaces)
+  const nameOf = useWorkspaceName()
   const denials = summarizeDenials(entries, id, grant)
   const preset = presetOf(grant.levels)
   // 刚连上来、还没设过的 Agent 是默认档（只能读界面状态），不属于三个预设里任何一个：直接说是默认，别写成「自定义」。
@@ -173,7 +175,7 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
                       })
                     }
                   >
-                    {workspace.name}
+                    {nameOf(workspace)}
                   </Checkbox>
                 ))}
                 <small>之后新建的工作区不在范围里，要在这里勾上</small>

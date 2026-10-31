@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
+import { newdataIds, tooltipIds } from 'virtual:message-classes'
 import { messages as sourceMessages } from './locales/zh-CN.po'
 import { createCatalogs, type Overrides } from './catalogs'
+import { ALL_TRANSLATED, type TranslateFlags } from './message-class'
 import { BUILTIN_LOCALE_NAMES, SOURCE_LOCALE, type Locale } from './locale'
 
 // 全局只有这一个 i18n 实例（Lingui 的 @lingui/core 导出的那个）：React 里经 I18nProvider + useLingui 读，切语言时重画；
@@ -10,14 +12,24 @@ import { BUILTIN_LOCALE_NAMES, SOURCE_LOCALE, type Locale } from './locale'
 
 i18n.loadAndActivate({ locale: SOURCE_LOCALE, messages: sourceMessages })
 
-export const catalogs = createCatalogs(i18n, sourceMessages, {
-  [SOURCE_LOCALE]: { name: BUILTIN_LOCALE_NAMES[SOURCE_LOCALE], load: () => Promise.resolve(sourceMessages) },
-  en: { name: BUILTIN_LOCALE_NAMES.en, load: () => import('./locales/en.po').then((module) => module.messages) },
-})
+export const catalogs = createCatalogs(
+  i18n,
+  sourceMessages,
+  {
+    [SOURCE_LOCALE]: { name: BUILTIN_LOCALE_NAMES[SOURCE_LOCALE], load: () => Promise.resolve(sourceMessages) },
+    en: { name: BUILTIN_LOCALE_NAMES.en, load: () => import('./locales/en.po').then((module) => module.messages) },
+  },
+  undefined,
+  { tooltip: new Set(tooltipIds), newdata: new Set(newdataIds) },
+)
 
-/** 切到某种语言（overrides 是个人偏好里这种语言改过的条目）：没加载过的内置目录先加载，四层合并后再切；<html lang> 跟着改（读屏与浏览器的断字、字体回退按它）。不重载页面。 */
-export async function activateLocale(locale: Locale, overrides: Overrides = {}): Promise<void> {
-  await catalogs.activate(locale, overrides)
+/** 切到某种语言（overrides 是个人偏好里这种语言改过的条目，translate 是三个翻译开关）：没加载过的内置目录先加载，四层合并后再切；<html lang> 跟着改（读屏与浏览器的断字、字体回退按它）。不重载页面。 */
+export async function activateLocale(
+  locale: Locale,
+  overrides: Overrides = {},
+  translate: TranslateFlags = ALL_TRANSLATED,
+): Promise<void> {
+  await catalogs.activate(locale, overrides, translate)
   if (typeof document !== 'undefined') document.documentElement.lang = i18n.locale
 }
 

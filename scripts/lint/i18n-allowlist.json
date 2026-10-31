@@ -381,7 +381,6 @@
   "src/ui/MultiSelect.tsx",
   "src/workspace/PaneFrame.tsx",
   "src/workspace/WorkspaceCanvas.tsx",
-  "src/workspace/model.ts",
   "src/workspace/proposals.ts",
   "src/workspace/store.ts"
 ]

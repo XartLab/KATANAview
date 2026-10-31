@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { useState, type ChangeEvent } from 'react'
 import { log } from '../logging/log'
 import {
@@ -37,6 +38,7 @@ export function WorkspaceManagerDialog({
   onLoad: (id: string) => void
 }) {
   useDisplayZone()
+  const nameOf = useWorkspaceName()
   const [selectedId, setSelectedId] = useState(workspaceId)
   const [message, setMessage] = useState('')
   const selected = workspaces.find((item) => item.id === selectedId) ?? workspaces[0]
@@ -48,14 +50,14 @@ export function WorkspaceManagerDialog({
       const url = URL.createObjectURL(new Blob([serializeWorkspaceState(snapshot)], { type: 'application/json' }))
       const link = document.createElement('a')
       link.href = url
-      link.download = `${selected.name.replace(/[^\p{L}\p{N}_-]/gu, '_') || 'workspace'}.json`
+      link.download = `${nameOf(selected).replace(/[^\p{L}\p{N}_-]/gu, '_') || 'workspace'}.json`
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
-      setMessage(`已导出 ${selected.name}`)
-      log.info('workspace', `导出工作区：${selected.name}`)
+      setMessage(`已导出 ${nameOf(selected)}`)
+      log.info('workspace', `导出工作区：${nameOf(selected)}`)
     } catch {
       setMessage('当前环境不允许下载文件')
-      log.error('workspace', `导出工作区失败：${selected.name}，当前环境不允许下载文件`)
+      log.error('workspace', `导出工作区失败：${nameOf(selected)}，当前环境不允许下载文件`)
     }
   }
   const importFromFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -72,7 +74,7 @@ export function WorkspaceManagerDialog({
       return
     }
     setSelectedId(id)
-    setMessage(`已导入 ${source!.name}`)
+    setMessage(`已导入 ${nameOf(source!)}`)
     onLoad(id)
   }
 
@@ -173,7 +175,7 @@ export function WorkspaceManagerDialog({
                 }
               }}
             >
-              <span role="gridcell">{item.name}</span>
+              <span role="gridcell">{nameOf(item)}</span>
               <span role="gridcell">
                 {widgets.length} · {item.layout.panes.length} 格
               </span>
