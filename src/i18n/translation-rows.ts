@@ -5,7 +5,7 @@ import { compileText, hasText } from './compile'
 import { isHashId, placeholderNames, renderMessage } from './inspect'
 import { mergeLayers, type LayerName } from './layers'
 import { messageId } from './message-id'
-import { EXPLICIT_ID_COMMENT, parsePo, serializePo, type PoEntry } from './po'
+import { EXPLICIT_ID_COMMENT, parsePo, serializePo, type PoEntry } from './po-file'
 
 // 翻译页的数据（#1513，规格 #1460 实现决定 6）：把四层目录摊成「一个 id 一行」的表，以及导入预览、导出、复制语言。
 // 全是纯函数；谁来读目录、往哪存在 catalogs.ts 与外壳那一侧。条目的分层与回退规则见 layers.ts。
@@ -173,30 +173,27 @@ export function planImport(
   extra: { ignored?: number; problems?: { id: string; reason: string }[] } = {},
 ): ImportPlan {
   const byId = new Map(rows.map((row) => [row.id, row]))
-  const plan: ImportPlan = {
-    add: [],
-    overwrite: [],
-    problems: [...(extra.problems ?? [])],
-    unchanged: 0,
-    ignored: extra.ignored ?? 0,
-  }
+  const add: ImportEntry[] = []
+  const overwrite: ImportEntry[] = []
+  const problems = [...(extra.problems ?? [])]
+  let unchanged = 0
   for (const entry of incoming) {
     const row = byId.get(entry.id)
     if (!row) {
-      plan.problems.push({ id: entry.id, reason: t`界面里没有这条文案` })
+      problems.push({ id: entry.id, reason: t`界面里没有这条文案` })
       continue
     }
     const reason = checkTranslation(row.placeholders, entry.text)
     if (reason) {
-      plan.problems.push({ id: entry.id, reason })
+      problems.push({ id: entry.id, reason })
       continue
     }
     if (row.user === entry.text || (row.user === null && row.origin !== 'source' && row.current === entry.text)) {
-      plan.unchanged += 1
-    } else if (row.user === null) plan.add.push(entry)
-    else plan.overwrite.push(entry)
+      unchanged += 1
+    } else if (row.user === null) add.push(entry)
+    else overwrite.push(entry)
   }
-  return plan
+  return { add, overwrite, problems, unchanged, ignored: extra.ignored ?? 0 }
 }
 
 export interface ExportOptions {

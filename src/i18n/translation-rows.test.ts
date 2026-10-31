@@ -3,7 +3,7 @@ import type { Messages } from '@lingui/core'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { i18n } from '@lingui/core'
 import { messageId } from './message-id'
-import { parsePo } from './po'
+import { parsePo } from './po-file'
 import { buildRows, checkTranslation, copyEntries, exportPo, filterRows, planImport, readPo } from './translation-rows'
 
 beforeAll(() => i18n.loadAndActivate({ locale: 'zh-CN', messages: {} }))
@@ -70,12 +70,11 @@ describe('导入', () => {
   it('预览：新增、覆盖、有问题（跳过）、没变化、忽略空译文', async () => {
     const list = rows({ 你好: 'Hi' })
     const known = new Set(list.map((row) => row.id))
-    const hash = await messageId('再见')
     const po = `msgid ""\nmsgstr ""\n\nmsgid "你好"\nmsgstr "Hello there"\n\nmsgid "再见"\nmsgstr "Bye"\n\n#. js-lingui-explicit-id\nmsgid "study.rsi.title"\nmsgstr "Relative Strength Index"\n\nmsgid "共 {n} 项"\nmsgstr "items"\n\nmsgid "不存在"\nmsgstr "x"\n\nmsgid "空的"\nmsgstr ""\n`
     const read = await readPo(po, known)
     const plan = planImport(list, read.entries, read)
     expect(plan.overwrite.map((entry) => entry.id)).toEqual(['你好'])
-    expect(plan.add).toEqual([{ id: hash, text: 'Bye' }].filter(() => false).concat([{ id: '再见', text: 'Bye' }]))
+    expect(plan.add).toEqual([{ id: '再见', text: 'Bye' }])
     expect(plan.unchanged).toBe(1) // 和内置一样
     expect(plan.problems.map((item) => item.id).sort()).toEqual([await messageId('不存在'), '共 {n} 项'].sort())
     expect(plan.ignored).toBe(1)

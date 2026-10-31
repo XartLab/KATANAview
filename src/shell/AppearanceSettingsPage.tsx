@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
+import { useSyncExternalStore } from 'react'
 import { AGENT_REPLY_LANGUAGES, decodeAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs } from '../i18n/i18n'
 import { BUILTIN_LOCALE_NAMES, decodeLanguage } from '../i18n/locale'
@@ -21,6 +22,8 @@ const UPDOWN_OPTIONS = [
 
 export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) {
   const { t } = useLingui()
+  // 用户新建、删除语言时语言选项跟着变
+  useSyncExternalStore(catalogs.subscribe, catalogs.version)
   const appearance = useSelector(controller.store, (state) => state.prefs.appearance)
   const language = useSelector(controller.store, (state) => state.prefs.language)
   const inspect = useSelector(controller.store, (state) => state.prefs.inspect)

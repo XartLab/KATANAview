@@ -44,12 +44,15 @@ export function followLanguage(
   }
   const ready = sync()
   const subscription = controller.store.subscribe(() => void sync())
+  // 用户新建、删除语言：固定的那种语言没了就回中文，新建的刚好是固定的那种就套上
+  const catalogSubscription = catalogs.subscribe(() => void sync())
   const onSystemChange = () => void sync()
   if (typeof window !== 'undefined') window.addEventListener('languagechange', onSystemChange)
   return {
     ready,
     stop: () => {
       subscription.unsubscribe()
+      catalogSubscription()
       if (typeof window !== 'undefined') window.removeEventListener('languagechange', onSystemChange)
     },
   }

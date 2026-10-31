@@ -259,8 +259,8 @@ export type ConnectionsPage = 'connections' | 'agent'
 export type ShellDialog =
   /** page：打开时先显示「连接」窗的哪一块（行情数据源 / 交易账户 / Agent），不给是行情数据源。 */
   | { type: 'connections'; page?: ConnectionsPage }
-  /** 设置窗口（左栏分页 + 搜索）；page 是落在哪一页的 id（页表在 shell/settings-pages.ts），不给就是第一页。 */
-  | { type: 'settings'; page?: string }
+  /** 设置窗口（左栏分页 + 搜索）；page 是落在哪一页的 id（页表在 shell/settings-pages.ts），不给就是第一页；entry 是翻译页选中的文案 id（检查模式右键「编辑翻译…」）。 */
+  | { type: 'settings'; page?: string; entry?: string }
   /** 关于窗口：标识、版本、版权、源码地址。 */
   | { type: 'about' }
   /** mode：switch 换品种（默认）、compare 叠加、watchlist 往自选列表 list 里加（可以连着加几个，再点一下去掉）。 */
