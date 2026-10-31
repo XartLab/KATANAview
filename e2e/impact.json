@@ -28,7 +28,9 @@
   "src/panels/kit/**": [
     "e2e/panel-boundary.spec.ts",
     "e2e/panel-stale-on-error.spec.ts",
-    "e2e/keyboard-basics.spec.ts"
+    "e2e/keyboard-basics.spec.ts",
+    "e2e/tooltips.spec.ts",
+    "e2e/data-table-fixed.spec.ts"
   ],
   "src/panels/ledger-tables/**": [
     "e2e/trade-tables.spec.ts",
@@ -58,7 +60,8 @@
     "e2e/workspace*.spec.ts",
     "e2e/multi-window.spec.ts",
     "e2e/layout-*.spec.ts",
-    "e2e/close-confirm.spec.ts"
+    "e2e/close-confirm.spec.ts",
+    "e2e/object-tree.spec.ts"
   ],
   "src/agent/**": ["e2e/agent-*.spec.ts", "e2e/ask-agent.spec.ts", "e2e/alice-*.spec.ts", "e2e/cite.spec.ts"],
   "src/analysis/**": ["e2e/analysis*.spec.ts"],

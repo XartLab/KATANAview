@@ -41,7 +41,7 @@ describe('selectE2e', () => {
     expect(r.truncated).toBe(false)
   })
 
-  it('超过上限：退到 PR 改的 spec 加冒烟集', () => {
+  it('超过上限：填到上限，次序是 PR 改的 → 冒烟集 → 命中的按规则具体程度；砍掉的列出来', () => {
     const many = Array.from({ length: E2E_LIMIT + 1 }, (_, i) => `e2e/chart-${i}.spec.ts`)
     const table = { '*smoke*': ['e2e/first-screen.spec.ts'], 'src/panels/chart/**': ['e2e/chart-*.spec.ts'] }
     const r = selectE2e({
@@ -50,8 +50,11 @@ describe('selectE2e', () => {
       specs: [...specs, ...many],
     })
     expect(r.truncated).toBe(true)
-    expect(r.files).toEqual(['e2e/language.spec.ts', 'e2e/first-screen.spec.ts'])
-    // 刚好到上限不退
+    expect(r.files).toHaveLength(E2E_LIMIT)
+    expect(r.files.slice(0, 2)).toEqual(['e2e/language.spec.ts', 'e2e/first-screen.spec.ts'])
+    expect(r.matched).toBe(E2E_LIMIT + 2)
+    expect(r.cut).toHaveLength(4) // 27 个 chart 命中（含 specs 里的 chart-a），名额 = 25 - 1（PR 改的）- 1（冒烟集）= 23
+    // 刚好到上限不砍
     const ok = selectE2e({
       changed: ['src/panels/chart/a.ts'],
       table,
@@ -59,6 +62,28 @@ describe('selectE2e', () => {
     })
     expect(ok.truncated).toBe(false)
     expect(ok.files).toHaveLength(E2E_LIMIT)
+  })
+
+  it('超过上限时更具体的规则命中的 spec 留下：前缀长的先，一样长的匹配少的 glob 先', () => {
+    const wide = Array.from({ length: E2E_LIMIT }, (_, i) => `e2e/wide-${i}.spec.ts`)
+    const table = {
+      'src/**': ['e2e/wide-*.spec.ts'],
+      'src/shell/**': ['e2e/main-menu.spec.ts'],
+      'src/shell/menu/**': ['e2e/language.spec.ts'],
+    }
+    const r = selectE2e({ changed: ['src/shell/menu/A.tsx'], table, specs: [...specs, ...wide] })
+    expect(r.files).toHaveLength(E2E_LIMIT)
+    expect(r.files.slice(0, 2)).toEqual(['e2e/language.spec.ts', 'e2e/main-menu.spec.ts'])
+    expect(r.cut.length).toBeGreaterThan(0)
+    expect(r.cut.every((f) => f.startsWith('e2e/wide-'))).toBe(true)
+    // 前缀一样长：glob 匹配到的 spec 少的先
+    const t2 = { 'src/a/**': ['e2e/wide-*.spec.ts', 'e2e/tape.spec.ts'] }
+    const r2 = selectE2e({ changed: ['src/a/x.ts'], table: t2, specs: [...specs, ...wide], limit: 3 })
+    expect(r2.files[0]).toBe('e2e/tape.spec.ts')
+    // 前缀一样长、glob 大小也一样：被不同规则命中得多的先
+    const t3 = { 'src/a/**': ['e2e/wide-*.spec.ts', 'e2e/tape.spec.ts'], 'src/a/x.ts': ['e2e/wide-7.spec.ts'] }
+    const r3 = selectE2e({ changed: ['src/a/x.ts'], table: t3, specs: [...specs, ...wide], limit: 2 })
+    expect(r3.files[0]).toBe('e2e/wide-7.spec.ts')
   })
 
   it('不存在的 spec 过滤掉：表里写了没有的、PR 删掉的 spec 都不出现', () => {

@@ -6,7 +6,7 @@
 //
 // 找红的办法（前缀二分）：全部红 → 在「前缀 [0,k) 红」上二分出最小的 k，第 k 个 PR 就是让它红的（前面的加起来是绿的，
 // 加上它红了，所以连「两个 PR 各自绿、合起来红」的相互影响也归给后到的那个）；去掉它，剩下的再测，直到绿。
-// e2e 默认门禁里挑哪些：PR 改到的 spec，加 e2e/impact.json 按改动路径映射来的（e2e-impact.mjs，超过 25 个退到冒烟集）。
+// e2e 默认门禁里挑哪些：PR 改到的 spec，加 e2e/impact.json 按改动路径映射来的（e2e-impact.mjs，超过 25 个按规则具体程度挑到 25 个）。
 // 门禁（默认全套，环境变量换掉）：
 //   MERGE_BATCH_GATE       整串 shell 命令，替换默认的 `pnpm test && pnpm typecheck && pnpm build`（+ e2e）；
 //                          环境里有 MERGE_BATCH_PRS（这次合进来的 PR 号，空格分隔）与 MERGE_BATCH_E2E_FILES
@@ -79,7 +79,7 @@ export function mergeBatch({
     merged: /** @type {number[]} */ ([]),
     skipped: /** @type {{ pr: number, files: string[], reason?: string }[]} */ ([]),
     mechanical: /** @type {{ pr: number, notes: string[] }[]} */ ([]),
-    runs: /** @type {{ n: number, prs: number[], ok: boolean, sec: number, sha: string, e2e: string[], own: string[], mapped: string[], truncated: boolean, log: string }[]} */ ([]),
+    runs: /** @type {{ n: number, prs: number[], ok: boolean, sec: number, sha: string, e2e: string[], own: string[], mapped: string[], matched: number, cut: string[], log: string }[]} */ ([]),
     culprits: /** @type {number[]} */ ([]),
     green: /** @type {number[]} */ ([]),
     greenSha: '',
@@ -197,7 +197,8 @@ export function mergeBatch({
         e2e,
         own: pick.own,
         mapped: pick.mapped,
-        truncated: pick.truncated,
+        matched: pick.matched,
+        cut: pick.cut,
         log: logFile,
       })
       log(`  ${result.ok ? '绿' : '红'}，${fmtSec(sec)}${result.ok ? '' : `，日志 ${logFile}`}`)
@@ -266,8 +267,9 @@ function fmtE2e(r) {
   if (r.e2e.length === 0) return '—'
   const parts = []
   if (r.own.length > 0) parts.push(`PR 改的：${r.own.join(' ')}`)
-  if (r.mapped.length > 0) parts.push(`${r.truncated ? '冒烟集' : '映射来的'}：${r.mapped.join(' ')}`)
-  if (r.truncated) parts.push('改动面太大，全量 e2e 交给 main 上的 CI')
+  if (r.mapped.length > 0) parts.push(`映射来的：${r.mapped.join(' ')}`)
+  if (r.cut.length > 0)
+    parts.push(`命中 ${r.matched} 个，砍掉 ${r.cut.length} 个（${r.cut.join(' ')}），全量 e2e 交给 main 上的 CI`)
   return parts.join('；')
 }
 

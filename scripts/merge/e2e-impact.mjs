@@ -37,41 +37,69 @@ function globToRegex(glob) {
 const isSpec = (f) => /^e2e\/.+\.spec\.ts$/.test(f)
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
+/** 路径 glob 在第一个通配符之前的长度：越长越具体。 */
+const prefixLength = (glob) => (glob.search(/[*{]/) === -1 ? glob.length : glob.search(/[*{]/))
+
 /**
  * @param {object} o
  * @param {string[]} o.changed 这批改动的文件路径（相对仓库根）
  * @param {Record<string, string[]>} o.table `e2e/impact.json` 的内容
  * @param {string[]} o.specs 仓库里现有的 e2e spec 路径；表里挑出的不在其中的一律丢掉
  * @param {number} [o.limit]
- * @returns {{ own: string[], mapped: string[], smoke: string[], files: string[], truncated: boolean }}
- *   own：改动里自己带的 spec（已过滤掉不存在的）；mapped：表里命中的（不含 own）；files：最终要跑的
+ * @returns {{ own: string[], mapped: string[], matched: number, cut: string[], files: string[], truncated: boolean }}
+ *   own：改动里自己带的 spec（已过滤掉不存在的，永远全跑）；matched：表里命中的个数（不含 own）；
+ *   mapped：最终跑的、不是 own 的；cut：命中了但超出上限被砍掉的；files：最终要跑的。
+ *   命中超过上限时，总数填到上限，次序：own → 冒烟集 → 命中的按「规则具体程度」（路径前缀在第一个通配符前的长度，长的先；
+ *   一样长的，被不同规则命中次数多的先，再一样的，匹配到 spec 少的 e2e glob 先）。第二级是在协调者给的次序上加的：
+ *   只按前缀和 glob 大小排，#1514 里 `language*`（匹配 4 个）会输给只命中一条规则的 `main-menu`，被砍掉的正是 i18n 改动最该跑的 spec。
  */
 export function selectE2e({ changed, table, specs, limit = E2E_LIMIT }) {
   const exists = new Set(specs)
   const own = [...new Set(changed.filter((f) => isSpec(f) && exists.has(f)))].sort(byName)
   const smokeSet = (table[SMOKE_KEY] ?? []).filter((f) => exists.has(f))
-  const hits = new Set()
+  /** spec → {prefix, size, rules}：命中它的各规则里最具体的那个，加上命中它的不同规则有几条 */
+  const hits = new Map()
+  const note = (spec, prefix, size, rule) => {
+    const old = hits.get(spec) ?? { prefix: -1, size: Infinity, rules: new Set() }
+    old.rules.add(rule)
+    if (prefix > old.prefix || (prefix === old.prefix && size < old.size)) {
+      old.prefix = prefix
+      old.size = size
+    }
+    hits.set(spec, old)
+  }
   for (const [pathGlob, targets] of Object.entries(table)) {
     if (pathGlob === SMOKE_KEY) continue
     const re = globToRegex(pathGlob)
+    const prefix = prefixLength(pathGlob)
     for (const file of changed) {
       const m = re.exec(file)
       if (!m) continue
       for (const target of targets) {
         if (target === SMOKE_KEY) {
-          for (const s of smokeSet) hits.add(s)
+          for (const sp of smokeSet) note(sp, prefix, smokeSet.length, pathGlob)
           continue
         }
-        const resolved = target.replaceAll(PLACEHOLDER, m.groups?.panel ?? '')
-        const tre = globToRegex(resolved)
-        for (const s of specs) if (tre.test(s)) hits.add(s)
+        const tre = globToRegex(target.replaceAll(PLACEHOLDER, m.groups?.panel ?? ''))
+        const matched = specs.filter((sp) => tre.test(sp))
+        for (const sp of matched) note(sp, prefix, matched.length, pathGlob)
       }
     }
   }
-  const mapped = [...hits].filter((f) => !own.includes(f)).sort(byName)
-  if (mapped.length > limit) {
-    const smoke = smokeSet.filter((f) => !own.includes(f)).sort(byName)
-    return { own, mapped: smoke, smoke, files: [...own, ...smoke], truncated: true }
+  const candidates = [...hits.keys()].filter((f) => !own.includes(f))
+  const byRank = (a, b) => {
+    const x = hits.get(a)
+    const y = hits.get(b)
+    return y.prefix - x.prefix || y.rules.size - x.rules.size || x.size - y.size || byName(a, b)
   }
-  return { own, mapped, smoke: smokeSet, files: [...own, ...mapped], truncated: false }
+  if (candidates.length + own.length <= limit) {
+    const mapped = candidates.sort(byName)
+    return { own, mapped, matched: mapped.length, cut: [], files: [...own, ...mapped], truncated: false }
+  }
+  const smoke = smokeSet.filter((f) => !own.includes(f))
+  const rest = candidates.filter((f) => !smoke.includes(f)).sort(byRank)
+  const room = Math.max(0, limit - own.length)
+  const mapped = [...smoke, ...rest].slice(0, room)
+  const cut = candidates.filter((f) => !mapped.includes(f)).sort(byName)
+  return { own, mapped, matched: candidates.length, cut, files: [...own, ...mapped], truncated: true }
 }
