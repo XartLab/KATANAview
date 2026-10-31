@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
-import { i18n } from '../i18n/i18n'
+import { activateLocale, i18n } from '../i18n/i18n'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineStore } from '../connections/engine'
 import { tradingEnv, type TradingEnv } from '../execution/test-env'
@@ -42,6 +42,23 @@ describe('顶栏的交易锁', () => {
     expect(render()).toContain('交易已锁定</span>')
     expect(render()).toContain('只许减仓')
     expect(render()).toContain('点一下解锁')
+  })
+
+  it('英文界面下牌子与提示写英文：切到英文、锁上后不出现汉字，切回中文又写中文', async () => {
+    const { controller, env } = await setup()
+    await controller.execution.setLocked(true)
+    await env.settle()
+    const render = () => renderToStaticMarkup(<TradeLockToggle controller={controller} />)
+    try {
+      await activateLocale('en')
+      const html = render()
+      expect(html).toContain('Trading locked</span>')
+      expect(html).toContain('reduce-only')
+      expect(html).not.toMatch(/[\u4e00-\u9fff]/)
+    } finally {
+      await activateLocale('zh-CN')
+    }
+    expect(render()).toContain('交易已锁定</span>')
   })
 
   it('锁的状态是服务的：服务那边（别的页面、Agent 直连）改了，牌子跟着变', async () => {
