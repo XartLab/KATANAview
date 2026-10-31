@@ -1,5 +1,4 @@
 [
-  "packages/alerts/src/book.ts",
   "packages/chart/src/studies/absorption.ts",
   "packages/chart/src/studies/adl.ts",
   "packages/chart/src/studies/adx.ts",

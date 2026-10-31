@@ -78,8 +78,18 @@ export type AlertAction =
   | { type: 'delete'; id: string }
   | { type: 'clearLog' }
 
-/** 形状同 panels/kit 的 ActionResult（告警包在面板之下，不引用它）。 */
-export type AlertResult = { ok: true; message?: string; id?: string } | { ok: false; message: string }
+/**
+ * 给用户看的文字的消息描述符（#1537）：包不引 Lingui 运行时，文字写成带 i18n 注释（行内块注释，内容是 i18n）的 `{ id, message }`，
+ * Lingui 的抽取器照样抽进文案目录，应用里渲染时用 `i18n._(描述符)` 翻。id 以 `alerts.` 开头，必须是字符串字面量；message 是中文源文，占位符写 `{名字}`。
+ */
+export type Message = {
+  readonly id: string
+  readonly message: string
+  readonly values?: Readonly<Record<string, string | number>>
+}
+
+/** 形状同 panels/kit 的 ActionResult（告警包在面板之下，不引用它），文字是消息描述符，由应用翻成当前语言。 */
+export type AlertResult = { ok: true; message?: Message; id?: string } | { ok: false; message: Message }
 
 export type AlertOutcome = { book: AlertBook; result: AlertResult }
 

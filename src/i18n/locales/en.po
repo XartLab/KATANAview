@@ -779,6 +779,11 @@ msgstr "Price grouping: one step larger"
 msgid "hotkey.dom.autoScale.name"
 msgstr "Price grouping: auto"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.priceBelowZero"
+msgstr "Price must be greater than 0"
+
 #: src/shell/quick-search-model.ts
 msgid "价格轴：{label}"
 msgstr "Price scale: {label}"
@@ -933,6 +938,16 @@ msgstr "Run the KATANA program once more. It opens a new sign-in link (also prin
 #: src/workspace/workspace-spec.ts
 msgid "最多 {MAX_PANES} 格，这份有 {panes} 格"
 msgstr "At most {MAX_PANES} panes; this layout has {panes}"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.tooMany"
+msgstr "At most {max} alerts; delete some first"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.tooManyActive"
+msgstr "At most {max} alerts can be active at once; stop or delete some first"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "最多同时显示"
@@ -1129,6 +1144,11 @@ msgstr "Delete this language"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "Delete selected drawings"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.expiryPast"
+msgstr "Expiration time must be in the future"
 
 #: src/analysis/economic-calendar.ts
 msgid "前值"
@@ -1367,6 +1387,11 @@ msgid "hotkey.quickSearch.open.name"
 msgstr "Quick search"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.symbolLength"
+msgstr "Symbol code must be 1–32 characters"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.center.name"
 msgstr "Recenter"
@@ -1518,6 +1543,11 @@ msgstr "Fundamentals"
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "Fill {n} color"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.noteTooLong"
+msgstr "Note can be at most {max} characters"
 
 #: src/analysis/cite-source.ts
 msgid "备用来源，口径差：{difference}"
@@ -1785,6 +1815,16 @@ msgstr "This connection already exists"
 msgid "已经有这种语言了"
 msgstr "That language already exists"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.expiredResume"
+msgstr "The expiration time has passed; set a new expiration time first"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.expiredEdit"
+msgstr "The expiration time has passed; set a new expiration time or remove it"
+
 #: src/connections/connection-state.ts
 msgid "已连接"
 msgstr "Connected"
@@ -1837,6 +1877,11 @@ msgstr "Layout: multi-chart arrangements"
 #: src/panels/catalog.ts
 msgid "panel.help.title"
 msgstr "Help"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.moveBelowZero"
+msgstr "Amount must be greater than 0"
 
 #: src/shell/Gate.tsx
 msgid "延迟"
@@ -2050,6 +2095,11 @@ msgstr "Auto-close alert pop-ups"
 #: src/panels/catalog.ts
 msgid "panel.alerts.title"
 msgstr "Alerts"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.notFound"
+msgstr "Alert not found"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "提醒线颜色"
@@ -2362,6 +2412,11 @@ msgstr "The local service sent an unexpected answer"
 #: src/shell/AlertSettingsPage.tsx
 msgid "条"
 msgstr "toasts"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.unknownCondition"
+msgstr "Unknown condition"
 
 #: src/analysis/RawDataView.tsx
 #: src/shell/TranslationTable.tsx
@@ -2733,6 +2788,11 @@ msgstr "This string no longer exists in the interface"
 msgid "界面里没有这条文案"
 msgstr "This string doesn't exist in the interface"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.percentTooBig"
+msgstr "Percentage must be less than 100"
+
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
 msgstr "Market changes"
@@ -2781,6 +2841,11 @@ msgstr "Seconds"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "空白"
 msgstr "Blank"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.badWindow"
+msgstr "Window must be 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours or 1 day"
 
 #: src/ui/Cite.tsx
 msgid "等 {rest} 个"
@@ -2958,9 +3023,19 @@ msgstr "Tables"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "{count} of the panels being closed have changed settings, indicators or drawings. Closing them discards these changes."
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.symbolRequired"
+msgstr "Symbol is required"
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.badRepeat"
+msgstr "Trigger must be once, every time or once per minute"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "触发时也弹一条系统通知，页面在后台也看得到"
@@ -3447,6 +3522,11 @@ msgstr "Choose option 8"
 #: src/shell/GeneralSettingsPage.tsx
 msgid "选过不再询问，现在直接关"
 msgstr "Don't ask again was chosen; panels close right away"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.upperBelowLower"
+msgstr "The channel upper bound must be higher than the lower bound"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置（YAML）"

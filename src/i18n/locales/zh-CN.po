@@ -779,6 +779,11 @@ msgstr "价位合并：加大一档"
 msgid "hotkey.dom.autoScale.name"
 msgstr "价位合并：自动"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.priceBelowZero"
+msgstr "价格要大于 0"
+
 #: src/shell/quick-search-model.ts
 msgid "价格轴：{label}"
 msgstr "价格轴：{label}"
@@ -933,6 +938,16 @@ msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（�
 #: src/workspace/workspace-spec.ts
 msgid "最多 {MAX_PANES} 格，这份有 {panes} 格"
 msgstr "最多 {MAX_PANES} 格，这份有 {panes} 格"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.tooMany"
+msgstr "最多 {max} 条提醒，先删掉几条"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.tooManyActive"
+msgstr "最多同时 {max} 条生效的提醒，先停掉或删掉几条"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "最多同时显示"
@@ -1129,6 +1144,11 @@ msgstr "删除这种语言"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "删除选中的绘图"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.expiryPast"
+msgstr "到期时间要在现在之后"
 
 #: src/analysis/economic-calendar.ts
 msgid "前值"
@@ -1367,6 +1387,11 @@ msgid "hotkey.quickSearch.open.name"
 msgstr "命令搜索"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.symbolLength"
+msgstr "品种代码长度 1–32"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.center.name"
 msgstr "回到中间"
@@ -1518,6 +1543,11 @@ msgstr "基本面"
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "填充 {n} 的颜色"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.noteTooLong"
+msgstr "备注最多 {max} 字"
 
 #: src/analysis/cite-source.ts
 msgid "备用来源，口径差：{difference}"
@@ -1785,6 +1815,16 @@ msgstr "已经有这个连接了"
 msgid "已经有这种语言了"
 msgstr "已经有这种语言了"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.expiredResume"
+msgstr "已经过了到期时间，先改一个新的到期时间"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.expiredEdit"
+msgstr "已经过了到期时间，改一个新的到期时间或者不设"
+
 #: src/connections/connection-state.ts
 msgid "已连接"
 msgstr "已连接"
@@ -1837,6 +1877,11 @@ msgstr "布局：多图排列"
 #: src/panels/catalog.ts
 msgid "panel.help.title"
 msgstr "帮助"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.moveBelowZero"
+msgstr "幅度要大于 0"
 
 #: src/shell/Gate.tsx
 msgid "延迟"
@@ -2050,6 +2095,11 @@ msgstr "提示自动收起"
 #: src/panels/catalog.ts
 msgid "panel.alerts.title"
 msgstr "提醒"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.notFound"
+msgstr "提醒不存在"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "提醒线颜色"
@@ -2362,6 +2412,11 @@ msgstr "本机服务的回答形状不对"
 #: src/shell/AlertSettingsPage.tsx
 msgid "条"
 msgstr "条"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.unknownCondition"
+msgstr "条件不认识"
 
 #: src/analysis/RawDataView.tsx
 #: src/shell/TranslationTable.tsx
@@ -2733,6 +2788,11 @@ msgstr "界面里已经没有这条文案"
 msgid "界面里没有这条文案"
 msgstr "界面里没有这条文案"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.percentTooBig"
+msgstr "百分比要小于 100"
+
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
 msgstr "盘中异动"
@@ -2781,6 +2841,11 @@ msgstr "秒"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "空白"
 msgstr "空白"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.badWindow"
+msgstr "窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或 1 天"
 
 #: src/ui/Cite.tsx
 msgid "等 {rest} 个"
@@ -2958,9 +3023,19 @@ msgstr "表格"
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.symbolRequired"
+msgstr "要有品种"
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.badRepeat"
+msgstr "触发只能是一次、每次或每分钟"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "触发时也弹一条系统通知，页面在后台也看得到"
@@ -3447,6 +3522,11 @@ msgstr "选第 8 个选项"
 #: src/shell/GeneralSettingsPage.tsx
 msgid "选过不再询问，现在直接关"
 msgstr "选过不再询问，现在直接关"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.upperBelowLower"
+msgstr "通道的上沿要高过下沿"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "配置（YAML）"
