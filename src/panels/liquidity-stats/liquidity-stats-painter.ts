@@ -92,7 +92,7 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
         sampled = books.length ? books[books.length - 1].time : Math.floor(now / SAMPLE_MS) * SAMPLE_MS
         report({
           state: samples.length ? 'ready' : 'missing',
-          message: samples.length ? undefined : '数据源这 24 小时没有盘口记录。',
+          message: samples.length ? undefined : '数据源这 24 小时没有订单簿记录。',
         })
         readout()
         env.invalidate()

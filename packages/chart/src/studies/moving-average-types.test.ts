@@ -98,7 +98,7 @@ describe('读均线类型的指标', () => {
     expect(shifted.plots.map((item) => item.offset)).toEqual([5, 5, 5])
   })
 
-  it('MACD：振荡线、信号线的均线类型可选 SMA', () => {
+  it('MACD：震荡线、信号线的均线类型可选 SMA', () => {
     const closes = data.map((bar) => bar.close)
     const fast = movingAverage('sma', closes, 12, [])
     const slow = movingAverage('sma', closes, 26, [])

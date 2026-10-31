@@ -63,10 +63,10 @@ test('市场深度：名字是「品种 市场深度」，描述有买一卖一�
   await expect(rows.locator('canvas')).toHaveAttribute('aria-hidden', 'true')
 })
 
-test('热力图：名字是「品种 盘口热力图」，描述说明是挂单热度并给出最大挂单价位', async ({ page }) => {
+test('热力图：名字是「品种 订单簿热力图」，描述说明是挂单热度并给出最大挂单价位', async ({ page }) => {
   await openPanel(page, { kind: 'heatmap' })
   const plot = container(page, 'heatmap')
-  await expect(plot).toHaveAccessibleName('SIM1USDT.P 盘口热力图')
+  await expect(plot).toHaveAccessibleName('SIM1USDT.P 订单簿热力图')
   await expect(plot).toHaveAccessibleDescription(/挂单的热度，不是成交/)
   await expect(plot).toHaveAccessibleDescription(new RegExp(`最大挂单在 ${PRICE}（[买卖]单），量 [\\d.,KM]+`), {
     timeout: 15_000,

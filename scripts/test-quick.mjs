@@ -43,8 +43,10 @@ const step = (name, cmd, args) => {
 const skip = (name, why) => rows.push({ name, ok: null, why })
 
 // 没有改动时 vp check 查全仓库；有改动只查改动的代码文件（没有代码文件就不查）。
+// 改动里只有 .json 时 oxlint 一个文件也不查、报「No files found to lint」退出 1，所以带 --no-error-on-unmatched-pattern（格式照查）。
 if (changed.length === 0) step('vp check（全仓库）', 'pnpm', ['exec', 'vp', 'check'])
-else if (code.length > 0) step('vp check（改动文件）', 'pnpm', ['exec', 'vp', 'check', ...code])
+else if (code.length > 0)
+  step('vp check（改动文件）', 'pnpm', ['exec', 'vp', 'check', '--no-error-on-unmatched-pattern', ...code])
 else skip('vp check', '没有代码文件改动')
 
 step('结构检查（ls-lint、依赖方向、组件文件、排版）', 'pnpm', ['lint:structure'])

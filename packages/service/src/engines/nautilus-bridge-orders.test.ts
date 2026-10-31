@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { EngineOrderGateway, EngineOrderInstance, EngineOrderIntent, EngineView } from '@katanaview/market/wire'
+import {
+  engineOrderFillSchema,
+  engineOrderUpdateSchema,
+  type EngineOrderFeedItem,
+  type EngineOrderGateway,
+  type EngineOrderInstance,
+  type EngineOrderIntent,
+  type EngineView,
+} from '@katanaview/market/wire'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { RELAX_RULES } from '../trading/ops.ts'
@@ -40,10 +48,39 @@ const submit = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 })
 
+const UPDATE = {
+  type: 'order.update',
+  client_order_id: 'c-1',
+  venue_order_id: 'V-1',
+  status: 'ACCEPTED',
+  filled_qty: '0',
+  avg_px: null,
+  ts: 10,
+} as const
+const FILL = {
+  type: 'order.fill',
+  client_order_id: 'c-1',
+  venue_order_id: 'V-1',
+  trade_id: 'T-1',
+  last_qty: '3',
+  last_px: '100',
+  fee: '0.3',
+  fee_currency: 'USDT',
+  liquidity: 'maker',
+  ts: 11,
+} as const
+
 function stub() {
+  const listeners = new Set<(items: EngineOrderFeedItem[]) => void>()
+  const log: EngineOrderFeedItem[] = []
   const seen: { intent: EngineOrderIntent; instance: EngineOrderInstance | null }[] = []
   const gateway: EngineOrderGateway = {
     gated: () => true,
+    watch: (listener) => {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+    backlog: (since) => log.filter((item) => item.ts > since),
     handle(intent, instance) {
       seen.push({ intent, instance })
       return intent.client_order_id.startsWith('bad')
@@ -57,7 +94,12 @@ function stub() {
         : { v: intent.v, type: 'order.ack', client_order_id: intent.client_order_id, venue_order_id: 'V-1' }
     },
   }
-  return { gateway, seen }
+  /** 网关有了新的更新：留进日志、推给订了的桥。 */
+  const emit = (...items: EngineOrderFeedItem[]) => {
+    log.push(...items)
+    for (const listener of listeners) listener(items)
+  }
+  return { gateway, seen, emit, listeners }
 }
 
 describe('引擎的下单帧', () => {
@@ -115,5 +157,46 @@ describe('引擎的下单帧', () => {
     gateway.gated = () => false
     bridge!.attachOrders?.(gateway)
     await until(() => latest().accountGuards?.['OKX-001'] === 'after')
+  })
+
+  it('网关的订单更新和成交推给引擎：帧带协议版本，形状过 schema，次序不变', async () => {
+    const { gateway, emit } = stub()
+    await setup(gateway)
+    emit({ ...FILL, ts: 11 }, { ...UPDATE, status: 'PARTIALLY_FILLED', filled_qty: '3', avg_px: '100', ts: 12 })
+    await until(() => fake.orderUpdates.length === 2)
+    expect(fake.orderUpdates).toEqual([
+      { v: 2, ...FILL, ts: 11 },
+      { v: 2, ...UPDATE, status: 'PARTIALLY_FILLED', filled_qty: '3', avg_px: '100', ts: 12 },
+    ])
+    expect(engineOrderFillSchema.safeParse(fake.orderUpdates[0]).success).toBe(true)
+    expect(engineOrderUpdateSchema.safeParse(fake.orderUpdates[1]).success).toBe(true)
+  })
+
+  it('引擎重连发 order.resume：只补 ts 大于 since 的帧；没收到过发 0 补全部', async () => {
+    const { gateway, emit } = stub()
+    await setup(gateway)
+    emit({ ...UPDATE, ts: 10 }, { ...FILL, ts: 11 }, { ...UPDATE, status: 'FILLED', ts: 12 })
+    await until(() => fake.orderUpdates.length === 3)
+    fake.orderUpdates.length = 0
+    fake.send({ v: 2, type: 'order.resume', since: 10 })
+    await until(() => fake.orderUpdates.length === 2)
+    expect(fake.orderUpdates.map((frame) => (frame as { ts: number }).ts)).toEqual([11, 12])
+    fake.orderUpdates.length = 0
+    fake.send({ v: 2, type: 'order.resume', since: 0 })
+    await until(() => fake.orderUpdates.length === 3)
+    // 形状不对的 resume 不补发
+    fake.orderUpdates.length = 0
+    fake.send({ v: 2, type: 'order.resume', since: -1 })
+    fake.send({ v: 2, type: 'order.resume', since: 12 })
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(fake.orderUpdates).toEqual([])
+  })
+
+  it('桥关了以后不再订网关的更新', async () => {
+    const { gateway, listeners } = stub()
+    await setup(gateway)
+    expect(listeners.size).toBe(1)
+    bridge!.close()
+    expect(listeners.size).toBe(0)
   })
 })

@@ -132,7 +132,7 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
         case 'grossExposure':
           return done(exposure.gross)
         case 'topConcentration':
-          return top ? done(dec(String(top.share * 100))) : done(null, '持仓不到两个品种，暂不适用')
+          return top ? done(dec(String(top.share * 100))) : done(null, '仓位不到两个品种，暂不适用')
       }
     })
   return {

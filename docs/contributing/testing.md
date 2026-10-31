@@ -111,7 +111,7 @@ pnpm exec playwright test e2e/a11y-regression.spec.ts --workers=2   # 在仓库�
 **为什么用 axe，而不是接着扩 `e2e/contrast.ts`。** axe 是 Deque 官方维护的规则引擎，官方的 Playwright 集成很薄（只负责在页面里注入并跑、取回结果）；它的规则比我们自己量的两样（名字、对比度）多得多，
 规则随它升级。`contrast.ts` 当初没用 axe，只是不想为两项检查加依赖（注释里没有别的理由）；现在要覆盖的场景和规则多了，自己写不如用现成的。
 `contrast.ts` 的 `lowContrast` 保留：设置栏（`e2e/settings-a11y.spec.ts`）与 OKX 一节要把每一页、每个图层都量一遍，量法按 WCAG 公式，跟 axe 一致，不必改。
-包是开发依赖，写死确切版本（发布满两周才用，AGENTS.md）；升级时看一眼新版本的规则变动，新规则报出来的老问题按下面的办法处理。
+包是开发依赖，写死确切版本（AGENTS.md）；升级时看一眼新版本的规则变动，新规则报出来的老问题按下面的办法处理。
 axe 看不到的（画布里画的内容、读屏的真实播报、键盘走查、非文字对比度）不在这道检查里，见 #470 与 #474 的调研。
 
 **文字间距（#572）。** `e2e/text-spacing.spec.ts` 注入 WCAG 1.4.12 的四项间距（`e2e/text-spacing.ts`，行高 1.5、段距 2、字距 0.12em、词距 0.16em，出处写在文件头），

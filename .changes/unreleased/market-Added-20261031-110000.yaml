@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Order updates and fills flow back to the engine.** The engine bridge wire now defines `order.update` and `order.fill` frames sent from the local service to the engine for the orders it placed, and an `order.resume` frame the engine sends after reconnecting to catch up on what it missed."
+time: 2026-10-31T11:00:00Z

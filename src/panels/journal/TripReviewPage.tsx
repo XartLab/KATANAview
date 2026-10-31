@@ -160,9 +160,9 @@ export function TripReviewPage({
       {(row.missingOpen || row.fromOpening) && (
         <p className="kc-jr-note-line">
           {row.missingOpen ? (
-            <Trans>缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。</Trans>
+            <Trans>缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。</Trans>
           ) : (
-            <Trans>从期初持仓开始：开仓价是对账单给的，不是真实成交。</Trans>
+            <Trans>从期初仓位开始：开仓价是对账单给的，不是真实成交。</Trans>
           )}
         </p>
       )}

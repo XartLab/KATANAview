@@ -91,7 +91,7 @@ describe('可见范围成交量分布（照 TradingView 的 Visible Range Volume
   })
 })
 
-describe('按时段成交量分布（照 ATAS Volume profile 的 Profile 模式）', () => {
+describe('成交量分布与 TPO（照 ATAS Volume profile 的 Profile 模式）', () => {
   const bars = [bar(DAY - 60_000, [[100, 1, 0]]), bar(DAY, [[101, 2, 0]]), bar(DAY + 60_000, [[102, 3, 0]])]
   const run = (given: StudyInputs = {}) =>
     periodProfiles(bars, inputs('volume-profile-tpo', { layout: 'ticks', rows: 1, ...given }), {

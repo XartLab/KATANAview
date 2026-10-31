@@ -35,7 +35,7 @@ const row = (bucket: number, volume: number, trades: number, bid: number, ask: n
 })
 const NO_CUSTOM = { start: '', end: '' }
 
-describe('所有价格的时段', () => {
+describe('All Prices 的时段', () => {
   // 2026-10-08 是周四。日界跟模拟行情的日线一样在 UTC 0 点，周从周一开始，月按 UTC 日历。
   const now = at('2026-10-08T03:20:00Z')
 

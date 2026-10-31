@@ -94,8 +94,8 @@ test('multi-window-layouts-survive-reload', async ({ context }) => {
   await addPanel(b, '市场深度')
   await a.bringToFront()
   await a.getByRole('button', { name: '选择一个面板' }).first().click()
-  await a.getByRole('menuitem', { name: 'Heatmap', exact: true }).click()
-  await addPanel(b, '所有价格')
+  await a.getByRole('menuitem', { name: '热力图', exact: true }).click()
+  await addPanel(b, 'All Prices')
 
   // 存档里两边的改动都在。
   const saved = await archive(a)
@@ -141,7 +141,7 @@ test('multi-window-stale-write-keeps-other-edits', async ({ context }) => {
   // a 听得到 b 写的：a 的内存里也有 b 的工作区的改动，a 再改自己的时不会把它盖掉。
   await a.bringToFront()
   await a.getByRole('button', { name: '选择一个面板' }).first().click()
-  await a.getByRole('menuitem', { name: 'Heatmap', exact: true }).click()
+  await a.getByRole('menuitem', { name: '热力图', exact: true }).click()
   const final = await archive(a)
   expect(kindsIn(final, idA).sort()).toEqual(['chart', 'heatmap'])
   expect(kindsIn(final, idB)).toEqual(['dom'])

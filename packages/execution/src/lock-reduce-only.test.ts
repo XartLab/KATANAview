@@ -107,7 +107,7 @@ describe('锁着时：开仓、加仓、反手拒，平仓、减仓放行', () =
     expect(orders(env.ledger)).toHaveLength(0)
   })
 
-  it('减仓单（方向相反且不超过持仓）放行；超过持仓（既减又反向）整张拒；已挂的减仓单占掉额度', async () => {
+  it('减仓单（方向相反且不超过仓位）放行；超过仓位（既减又反向）整张拒；已挂的减仓单占掉额度', async () => {
     const env = await withLong()
     env.gateway.setLocked(true)
     expect(env.gateway.place(limit(env.account, 'sell', '1', '120'), 'ui')).toMatchObject({ ok: true })
@@ -169,7 +169,7 @@ describe('锁着时：撤单、改单', () => {
     })
   })
 
-  it('改单：加量的入场单拒，缩量、只改价放行；减仓单加量到超过持仓拒', async () => {
+  it('改单：加量的入场单拒，缩量、只改价放行；减仓单加量到超过仓位拒', async () => {
     const env = await withLong()
     const entry = idOf(env.gateway.place(limit(env.account, 'buy', '2', '90'), 'ui'))
     const reducer = idOf(env.gateway.place(limit(env.account, 'sell', '1', '120'), 'ui'))

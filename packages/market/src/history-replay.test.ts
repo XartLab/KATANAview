@@ -260,7 +260,7 @@ describe('withHistoryReplay：逐笔', () => {
     expect(got.every((trade) => trade.time >= start + 60_000 && trade.time <= start + 90_000)).toBe(true)
   })
 
-  it('交易所没有的（盘口、强平）回放里不给', () => {
+  it('交易所没有的（订单簿、强平）回放里不给', () => {
     const replay = replayAt(at('2026-10-10T10:00:00'))
     expect(replay.subscribeDepth).toBeUndefined()
     expect(replay.subscribeLiquidations).toBeUndefined()

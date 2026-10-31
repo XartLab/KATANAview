@@ -186,14 +186,14 @@ describe('一笔交易：空仓到空仓', () => {
     expect(trips([b, a])).toHaveLength(1)
   })
 
-  it('期初持仓开出的一笔标 fromOpening', () => {
+  it('期初仓位开出的一笔标 fromOpening', () => {
     const [trip] = trips([fill('f1', 'buy', '1', '100', 0, { kind: 'opening' }), fill('f2', 'sell', '1', '101', 1)])
     expect(trip.flags).toEqual(['fromOpening'])
   })
 })
 
 describe('一笔交易：不能做空 / 对冲的边界', () => {
-  it('现货：空仓时来的卖出没有持仓可平，不属于任何一笔；平的比持仓多，这笔照常关掉并标 missingOpen', () => {
+  it('现货：空仓时来的卖出没有仓位可平，不属于任何一笔；平的比仓位多，这笔照常关掉并标 missingOpen', () => {
     expect(trips([fill('f1', 'sell', '1', '100', 0)], SPOT)).toEqual([])
     const result = trips(
       [
@@ -261,7 +261,7 @@ describe('一笔交易与整组配对对拍', () => {
     ['对冲空头腿', PERP, 'average', 'short'],
   ]
   it.each(cases)(
-    '%s：每笔的盈亏加起来等于整组配对；没属于任何一笔的成交都是空仓时来的平仓，其余成交的手续费加起来等于整组；末笔进行中当且仅当还有持仓',
+    '%s：每笔的盈亏加起来等于整组配对；没属于任何一笔的成交都是空仓时来的平仓，其余成交的手续费加起来等于整组；末笔进行中当且仅当还有仓位',
     (_n, spec, method, leg) => {
       for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
         const fills = randomFills(rng(seed), 40)

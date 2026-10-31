@@ -69,7 +69,7 @@ describe('日志：数据源与 Agent 连接', () => {
   })
 })
 
-describe('日志：告警', () => {
+describe('日志：提醒', () => {
   it('触发记信息、到期记警告；不在生效的不记', () => {
     const controller = createConsoleController(memory())
     const api = connectTestAgent(controller)
@@ -83,8 +83,8 @@ describe('日志：告警', () => {
     controller.recordAlerts([{ id: hit, at: 1, last: 101 }], [late])
     controller.recordAlerts([{ id: hit, at: 2, last: 102 }], [late])
     expect(lines()).toEqual([
-      ['info', 'alerts', '告警触发：SIM1USDT.P@sim 上穿 100（成交价 101）'],
-      ['warn', 'alerts', '告警过期：SIM1USDT.P@sim 上穿 200'],
+      ['info', 'alerts', '提醒触发：SIM1USDT.P@sim 上穿 100（成交价 101）'],
+      ['warn', 'alerts', '提醒过期：SIM1USDT.P@sim 上穿 200'],
     ])
   })
 })
@@ -131,7 +131,7 @@ describe('日志：Agent 动作', () => {
       ['info', 'agent', `Agent test 面板 ${added.widgetId} tool：成功`],
       ['warn', 'agent', `Agent test 面板 ${added.widgetId} tool：被拒：品种 不能隐藏`],
       ['warn', 'agent', 'Agent test 自选列表 delete：被拒：列表不存在'],
-      ['warn', 'agent', 'Agent test 价格告警 resume：被拒：告警不存在'],
+      ['warn', 'agent', 'Agent test 价格提醒 resume：被拒：提醒不存在'],
     ])
     expect(api.history().map((entry) => [entry.action.type, entry.result.ok])).toEqual([
       ['addPanel', true],

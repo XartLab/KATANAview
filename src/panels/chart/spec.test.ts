@@ -98,7 +98,7 @@ describe('图表工具条（#352）', () => {
     expect(labels.join('|')).not.toMatch(/DOM Trader|Group/)
   })
 
-  it('没有读者的开关不放：盘口交易开关与按钮都删了，等盘口下单真做时再加回来（#1453）', () => {
+  it('没有读者的开关不放：市场深度交易开关与按钮都删了，等市场深度下单真做时再加回来（#1453）', () => {
     expect(tools.map((tool) => tool.id)).not.toContain('domTrader')
     expect(chartSpec.fields.map((field) => field.key)).not.toContain('domTrader')
   })

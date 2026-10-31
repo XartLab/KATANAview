@@ -113,7 +113,7 @@ describe('applyAccountEvent', () => {
     expect(state.balances.map((item) => item.ccy)).toEqual(['USDT'])
   })
 
-  it('持仓：按编号覆盖，数量为 0 就是平掉了', () => {
+  it('仓位：按编号覆盖，数量为 0 就是平掉了', () => {
     let state = applyAccountEvent(emptyAccountState(), {
       type: 'positions',
       positions: [position('p1', 2), position('p2', 1, { side: 'short' })],
@@ -160,7 +160,7 @@ describe('applyAccountEvent', () => {
     expect(state.fills.at(-1)?.tradeId).toBe(`m${FILLS_KEEP + 4}`)
   })
 
-  it('告警：同一编号只留一次，最多 ALERTS_KEEP 条', () => {
+  it('提醒：同一编号只留一次，最多 ALERTS_KEEP 条', () => {
     const alert = (n: number) => ({
       id: `external:${n}`,
       kind: 'external_order' as const,

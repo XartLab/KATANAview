@@ -306,7 +306,7 @@ describe('24 小时行情订阅', () => {
   })
 })
 
-describe('盘口', () => {
+describe('订单簿', () => {
   const bids = [
     ['60000.0', '1.5'],
     ['59999.9', '2'],
@@ -354,7 +354,7 @@ describe('盘口', () => {
     stop()
   })
 
-  it('坏校验和：丢掉这本盘口，退订再订，拿到新的整本，之后的增量照常', async () => {
+  it('坏校验和：丢掉这本订单簿，退订再订，拿到新的整本，之后的增量照常', async () => {
     const { got, stop } = await subscribe()
     rig.fake.updateBook('BTC-USDT', { bids: [['59999.8', '9']] }, { badChecksum: true })
     await until(() => got.statuses.some((item) => item.message?.includes('校验和不符')), '报校验和不符')
@@ -387,7 +387,7 @@ describe('盘口', () => {
     stop()
   })
 
-  it('断线重连：状态掉线，重连后拿新的整本，盘口不乱', async () => {
+  it('断线重连：状态掉线，重连后拿新的整本，订单簿不乱', async () => {
     const { got, stop } = await subscribe()
     rig.fake.dropSockets()
     await until(() => got.statuses.some((item) => !item.live), '掉线')
@@ -399,7 +399,7 @@ describe('盘口', () => {
     stop()
   })
 
-  it('后来者订同一本盘口：重订一次，两边都拿到新的整本（OKX 的整本只发给订阅那一刻的订阅）', async () => {
+  it('后来者订同一本订单簿：重订一次，两边都拿到新的整本（OKX 的整本只发给订阅那一刻的订阅）', async () => {
     const first = await subscribe()
     const second = collect<DepthUpdate>()
     const stop = rig.source.feed!.subscribeDepth!({ symbol: BTC }, second.push, second.status)
@@ -458,7 +458,7 @@ describe('断线时的能力声明', () => {
 describe('回放（#394）', () => {
   const pausedAt = (time: number) => ({ now: () => time, every: () => () => {} })
 
-  it('K 线截在回放时刻：正在走的那一分钟只露开盘价；目录照给、24 小时行情不给；盘口没有', async () => {
+  it('K 线截在回放时刻：正在走的那一分钟只露开盘价；目录照给、24 小时行情不给；订单簿没有', async () => {
     const replay = rig.adapter.replay!(pausedAt(fakeBarTime(10, MINUTE) + 30_000))
     const bars = await replay.feed!.getBars({ ...request, symbol: BTC, interval: 'M1', limit: 3 })
     expect(bars.map((bar) => bar.time)).toEqual([12, 11, 10].map((index) => fakeBarTime(index, MINUTE)))

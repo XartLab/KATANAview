@@ -49,7 +49,7 @@ export function AlertSettingsPage({ controller, show }: SettingsPageProps) {
       {show('lineColor') && (
         <div className="kc-alert-row">
           <span className="kc-alert-label">
-            {t`告警线颜色`}
+            {t`提醒线颜色`}
             <small>{prefs.lineColor ?? t`跟主题（琥珀色）`}</small>
           </span>
           <span className="kc-field-color">
@@ -60,7 +60,7 @@ export function AlertSettingsPage({ controller, show }: SettingsPageProps) {
             )}
             <input
               type="color"
-              aria-label={t`告警线颜色`}
+              aria-label={t`提醒线颜色`}
               value={prefs.lineColor ?? THEME_AMBER}
               onChange={(event) => controller.setAlertPrefs({ lineColor: event.target.value })}
             />
@@ -70,12 +70,12 @@ export function AlertSettingsPage({ controller, show }: SettingsPageProps) {
       {show('onlyActive') && (
         <div className="kc-alert-row">
           <span className="kc-alert-label">
-            {t`只画生效的告警`}
+            {t`只画生效的提醒`}
             <small>{prefs.onlyActive ? t`停止、已触发、已过期的不画` : t`不生效的也画，颜色淡、不能拖`}</small>
           </span>
           <Toggle
             checked={prefs.onlyActive}
-            label={t`只画生效的告警`}
+            label={t`只画生效的提醒`}
             onChange={(on) => controller.setAlertPrefs({ onlyActive: on })}
           />
         </div>

@@ -573,7 +573,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     // 照 OpenMarket：在这个品种上建告警，填好现价，不管图上开着什么。
     {
       type: 'item',
-      label: '添加告警…',
+      label: '添加提醒…',
       disabled: refs.length !== 1,
       onSelect: () => ctx.openDialog({ type: 'alert', symbol: refs[0] }),
     },
@@ -730,10 +730,10 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                       </span>
                     )}
                     {bells > 0 && (
-                      <span className="kc-wl-bell" title={`${bells} 条告警生效中`}>
+                      <span className="kc-wl-bell" title={`${bells} 条提醒生效中`}>
                         <Bell aria-hidden="true" />
                         {bells}
-                        <span className="kc-visually-hidden"> 条告警</span>
+                        <span className="kc-visually-hidden"> 条提醒</span>
                       </span>
                     )}
                   </span>

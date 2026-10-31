@@ -95,7 +95,7 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
       ? `反手 ${instrumentCode(single.leg.instrument)} 的仓位？`
       : '反手'
     : request.legs.length > 1
-      ? `平仓 ${sendable.length} 个持仓`
+      ? `平仓 ${sendable.length} 个仓位`
       : '平仓'
   const label = reverse ? '反手' : '平仓'
   const blocked = busy || !connected || sendable.length === 0 || (single !== null && partial && problem !== null)

@@ -110,11 +110,11 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
     snapshots = list
     const first = list.findIndex((snapshot) => snapshot !== null)
     if (first === 0) report({ history: 'ready', message: undefined })
-    else if (first < 0) report({ history: 'missing', message: '数据源这段时间没有盘口记录。' })
+    else if (first < 0) report({ history: 'missing', message: '数据源这段时间没有订单簿记录。' })
     else
       report({
         history: 'missing',
-        message: `数据源从 ${bucketLabel(range.start + first * range.step, false)} 起才有盘口记录，选短一点的时段。`,
+        message: `数据源从 ${bucketLabel(range.start + first * range.step, false)} 起才有订单簿记录，选短一点的时段。`,
       })
     env.invalidate()
   }
@@ -145,7 +145,7 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
       .then((books) => {
         if (controller.signal.aborted) return
         // 不全：常见的是本机的钟比数据源快，刚过格界时数据源还没有最后那一刻；过一阵再要就有了。
-        if (books.length !== BUCKETS) return fail(`盘口历史不全：要 ${BUCKETS} 本，回来 ${books.length} 本。`)
+        if (books.length !== BUCKETS) return fail(`订单簿历史不全：要 ${BUCKETS} 本，回来 ${books.length} 本。`)
         settle(books.map((snapshot) => snapshotBook(snapshot.bids, snapshot.asks, group)))
       })
       .catch((error: unknown) => {

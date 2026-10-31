@@ -37,7 +37,7 @@ test('chart-alert-menu', async ({ page }) => {
   }, y)
   await page.mouse.click(box.x + 200, box.y + y, { button: 'right' })
   const item = page.getByRole('menuitem', {
-    name: new RegExp(`^在 ${expected.toLocaleString('en-US', { maximumFractionDigits: 10 })} 添加告警…`),
+    name: new RegExp(`^在 ${expected.toLocaleString('en-US', { maximumFractionDigits: 10 })} 添加提醒…`),
   })
   await expect(item).toBeVisible()
   await item.click()

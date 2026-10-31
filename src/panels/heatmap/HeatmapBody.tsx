@@ -67,14 +67,14 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
     return (
-      <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的盘口热力" offline="热力图不显示任何挂单" />
+      <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的订单簿热力" offline="热力图不显示任何挂单" />
     )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth) {
     const why = missingReason(source, 'depth')
     return (
-      <PanelState tag="不支持" title="这个数据源不提供盘口">
-        <p>热力图要实时盘口。</p>
+      <PanelState tag="不支持" title="这个数据源不提供订单簿">
+        <p>热力图要实时订单簿。</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -176,17 +176,17 @@ function HeatmapPlot({
         }}
         className="kc-heatmap-plot"
         canvasClassName="kc-heatmap-canvas"
-        label={`${parseSymbolRef(symbol).code} 盘口热力图`}
+        label={`${parseSymbolRef(symbol).code} 订单簿热力图`}
         description={heatmapSummary(status, price, precision)}
         describeEvery={HEATMAP_SUMMARY_MS}
-        title={status.live ? undefined : '实时盘口未连上'}
+        title={status.live ? undefined : '实时订单簿未连上'}
       >
         {status.gpuError !== null ? (
           <PanelState tag="不支持" title="这个浏览器画不了热力图">
             <p>热力图要 WebGL2：{status.gpuError}</p>
           </PanelState>
         ) : (
-          !status.ready && <PanelState tag="加载中" title="正在等盘口" />
+          !status.ready && <PanelState tag="加载中" title="正在等订单簿" />
         )}
       </PaintSurface>
     </div>

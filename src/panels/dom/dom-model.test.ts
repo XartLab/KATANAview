@@ -84,7 +84,7 @@ describe('DOM 模型', () => {
     expect(rows[4]).toMatchObject({ bid: null, ask: null })
   })
 
-  it('美元单位：盘口按价位折算，成交按成交价折算；Delta 不随单位变', () => {
+  it('美元单位：订单簿按价位折算，成交按成交价折算；Delta 不随单位变', () => {
     const tally = new TradeTally(0.1)
     tally.add([trade(100, 1, 'buy'), trade(100, 3, 'sell')])
     const [row] = domRows({
@@ -284,7 +284,7 @@ describe('DOM 模型', () => {
     expect(later.combined(1, 'both', 'base').get(5)).toEqual({ change: -1, traded: 7 })
   })
 
-  it('增减与成交：成交流比盘口流先到，前一笔成交不因同一路后一笔走远而丢，仍能配上迟到的减少', () => {
+  it('增减与成交：成交流比订单簿流先到，前一笔成交不因同一路后一笔走远而丢，仍能配上迟到的减少', () => {
     const book = new OrderBook()
     const changes = new DepthChanges(1)
     const apply = (update: Parameters<OrderBook['apply']>[0]) => {
@@ -377,7 +377,7 @@ describe('DOM 模型', () => {
       expect(ladder(tally, 'volume', 'usd')[0]).toEqual([101.5, null, 3 * 101.5, null])
     })
 
-    it('数据源给了成交前的买一卖一就按它判，不按到达时的盘口', () => {
+    it('数据源给了成交前的买一卖一就按它判，不按到达时的订单簿', () => {
       const tally = new TradeTally(0.5)
       const quoted = { ...trade(100.5, 1, 'buy'), before: { bid: 99, bidSize: 1, ask: 100, askSize: 1 } }
       tally.add([quoted], touch)

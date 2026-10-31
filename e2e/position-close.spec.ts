@@ -154,7 +154,7 @@ test.describe('仓位簿的平仓', () => {
     const replay = rows(page).nth(2)
     await expect(closeBtn(replay)).toBeVisible()
     // 行尾只有 ✕：止盈止损没做好，SL/TP 两列和 ✎ 都不出现（#349 第 3 个 PR 一起出）
-    await expect(replay.getByRole('button', { name: /^保护持仓/ })).toHaveCount(0)
+    await expect(replay.getByRole('button', { name: /^保护仓位/ })).toHaveCount(0)
     await expect(page.getByRole('columnheader', { name: /SL\/TP/ })).toHaveCount(0)
     await expect(closeBtn(replay)).toHaveAttribute('aria-disabled', 'false')
     // ✕ 看得清：22px 的点击区、有颜色；悬停有底
@@ -201,7 +201,7 @@ test.describe('仓位簿的平仓', () => {
     await confirm.getByRole('checkbox', { name: '部分平仓' }).click()
     const qty = confirm.getByRole('textbox', { name: '平仓数量' })
     await qty.fill('0.01')
-    await expect(confirm).toContainText('要小于持仓')
+    await expect(confirm).toContainText('要小于仓位')
     await expect(confirm.getByRole('button', { name: '平仓', exact: true })).toBeDisabled()
     await qty.fill('0.004')
     await expect(confirm.getByRole('button', { name: '平仓', exact: true })).toBeEnabled()
@@ -267,7 +267,7 @@ test.describe('仓位簿的平仓', () => {
     const account = await open(page)
     await closeBtn(rows(page).first()).click()
     // 标题写实际会平的数量：两条仓位、只平 1 条
-    const confirm = dialog(page, '平仓 1 个持仓')
+    const confirm = dialog(page, '平仓 1 个仓位')
     await expect(confirm.getByRole('list', { name: '要平的仓位' })).toContainText('回放账户')
     await expect(confirm.getByRole('group', { name: '不会平的仓位' })).toContainText(
       '主账户是手工记账的账户，不能下单，请在它那一行单独记一笔平仓。',
@@ -277,11 +277,11 @@ test.describe('仓位簿的平仓', () => {
     expect(await sells(page)).toMatchObject([{ accountId: account, qty: '0.01' }])
   })
 
-  test('position-close-menu: 右键：平仓… 与 反手…；反手下的是持仓两倍的反向市价单', async ({ page }) => {
+  test('position-close-menu: 右键：平仓… 与 反手…；反手下的是仓位两倍的反向市价单', async ({ page }) => {
     const account = await open(page)
     await rows(page).nth(2).click({ button: 'right' })
     // 照 TradingView 右键：持仓操作在前，然后是「在图上打开」「交易设置…」，表格工具垫底；没做好的项（保护持仓、新建订单）不出现
-    await expect(page.getByRole('menuitem', { name: /保护持仓|新建订单/ })).toHaveCount(0)
+    await expect(page.getByRole('menuitem', { name: /保护仓位|新建订单/ })).toHaveCount(0)
     const labels = await page.getByRole('menuitem').evaluateAll((items) => items.map((item) => item.textContent ?? ''))
     const order = ['平仓', '反手', '在图上打开', '交易设置…', '复制', '导出 CSV…', '重置列', '展开全部', '折叠全部']
     const at = order.map((label) => labels.findIndex((text) => text.startsWith(label)))

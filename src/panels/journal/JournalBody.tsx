@@ -451,7 +451,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
           </span>
         )}
         {missingRows > 0 && (page === 'stats' || page === 'journal') && (
-          <span className="kc-jr-incomplete" title="平仓的数量比持仓多，多出来的那段没有对应的开仓记录，不算盈亏">
+          <span className="kc-jr-incomplete" title="平仓的数量比仓位多，多出来的那段没有对应的开仓记录，不算盈亏">
             {missingRows} 笔缺开仓数据，没进统计
           </span>
         )}

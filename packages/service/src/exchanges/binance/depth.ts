@@ -109,7 +109,7 @@ export function createDepth(deps: DepthDeps) {
       round += 1
       const mine = round
       sync.reset()
-      if (reason) status(false, `${reason}，正在重新取盘口快照`)
+      if (reason) status(false, `${reason}，正在重新取订单簿快照`)
       try {
         for (let attempt = 1; attempt <= MAX_SNAPSHOT_ATTEMPTS; attempt += 1) {
           const body = await withRetry(
@@ -124,10 +124,10 @@ export function createDepth(deps: DepthDeps) {
           )
           if (mine !== round) return
           const snapshot = snapshotFromRest(body, now())
-          if (!snapshot) throw new BinanceError('format', '币安的盘口快照格式不对')
+          if (!snapshot) throw new BinanceError('format', '币安的订单簿快照格式不对')
           const step = sync.snapshot(snapshot)
           if (step.type === 'refetch') {
-            deps.log?.(`盘口快照重取：${step.reason}`)
+            deps.log?.(`订单簿快照重取：${step.reason}`)
             continue
           }
           if (step.type === 'ready') {
@@ -137,11 +137,11 @@ export function createDepth(deps: DepthDeps) {
           }
           return
         }
-        throw new BinanceError('format', '盘口快照一直比实时流旧，对不上')
+        throw new BinanceError('format', '订单簿快照一直比实时流旧，对不上')
       } catch (error) {
         if (mine !== round || abort.signal.aborted) return
-        deps.log?.('盘口对齐失败', error)
-        status(false, `盘口快照没取到：${error instanceof Error ? error.message : '原因不明'}`)
+        deps.log?.('订单簿对齐失败', error)
+        status(false, `订单簿快照没取到：${error instanceof Error ? error.message : '原因不明'}`)
       }
     }
 
@@ -154,7 +154,7 @@ export function createDepth(deps: DepthDeps) {
           lastTime = step.time
           broadcast({ time: step.time, snapshot: false, bids: step.bids, asks: step.asks })
         } else if (step.type === 'resync') void align(step.reason)
-        else if (sync.buffered() > MAX_BUFFERED_EVENTS) void align('盘口缓冲太多')
+        else if (sync.buffered() > MAX_BUFFERED_EVENTS) void align('订单簿缓冲太多')
       },
       up() {
         void align()

@@ -648,7 +648,7 @@ export function createGateway(deps: GatewayDeps) {
     if (next.mode !== current.mode && (!held.isZero() || resting.length > 0))
       return reject(
         'position',
-        `${spec.ref} 有${!held.isZero() ? `持仓 ${canon(held)}` : ''}${!held.isZero() && resting.length > 0 ? '和' : ''}${resting.length > 0 ? `${resting.length} 张挂单` : ''}，不能切换保证金模式：先平仓、撤掉挂单`,
+        `${spec.ref} 有${!held.isZero() ? `仓位 ${canon(held)}` : ''}${!held.isZero() && resting.length > 0 ? '和' : ''}${resting.length > 0 ? `${resting.length} 张挂单` : ''}，不能切换保证金模式：先平仓、撤掉挂单`,
       )
 
     // 有仓位或挂单、又记过资金：按新杠杆重算，变差到可用保证金为负就拒
@@ -823,7 +823,7 @@ export function createGateway(deps: GatewayDeps) {
         .filter((order) => isLiveOrder(order) && order.side === 'sell' && order.instrument === request.instrument)
         .reduce((sum, order) => sum.plus(dec(order.qty)).minus(dec(order.filledQty)), ZERO)
       if (dec(qty).gt(held.minus(resting)))
-        return reject('position', `${request.instrument} 不能做空：持仓 ${canon(held)}，已挂卖单 ${canon(resting)}`)
+        return reject('position', `${request.instrument} 不能做空：仓位 ${canon(held)}，已挂卖单 ${canon(resting)}`)
     }
     return {
       account,
@@ -1309,6 +1309,29 @@ export function createGateway(deps: GatewayDeps) {
     return instanceOrders(accountId, instance).find((order) => order.clientId === clientOrderId)?.id ?? null
   }
 
+  /**
+   * 引擎下的单（意图 by 为 strategy、带引擎委托号）和它们的成交，按台账读，不另存（#1493）：服务据此给引擎推 order.update、order.fill。
+   * 墓碑（已删的）不算。
+   */
+  function engineBook(): { order: Order; instance: string; fills: Trade[] }[] {
+    const out: { order: Order; instance: string; fills: Trade[] }[] = []
+    for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
+      const owners = new Map<string, string>()
+      for (const intent of intentsOf(account.id))
+        if (intent.by === 'strategy' && typeof intent.strategyId === 'string') owners.set(intent.id, intent.strategyId)
+      if (owners.size === 0) continue
+      const trades = (ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[]).filter(
+        (trade) => trade.kind === 'fill',
+      )
+      for (const order of ordersOf(account.id)) {
+        const instance = typeof order.intentId === 'string' ? owners.get(order.intentId) : undefined
+        if (instance === undefined || typeof order.clientId !== 'string') continue
+        out.push({ order, instance, fills: trades.filter((trade) => trade.orderId === order.id) })
+      }
+    }
+    return out
+  }
+
   /** 引擎改、撤的委托必须是这个实例名下的。 */
   function engineOwns(order: Order, call: EngineCall | undefined): GatewayResult | null {
     if (typeof call?.instance !== 'string' || call.instance.length === 0)
@@ -1499,7 +1522,7 @@ export function createGateway(deps: GatewayDeps) {
     const account = accountOf(accountId)
     if (!account) return reject('account', '没有这个账户')
     const held = dec(netQty(accountId, instrument))
-    if (held.isZero()) return reject('position', `${instrument} 没有持仓`)
+    if (held.isZero()) return reject('position', `${instrument} 没有仓位`)
     if (reverse && ensureSpec(instrument)?.allowShort === false)
       return reject('position', `${instrument} 不能做空，没有反手`)
     const side: Side = held.gt(0) ? 'sell' : 'buy'
@@ -1724,7 +1747,7 @@ export function createGateway(deps: GatewayDeps) {
     const spec = ensureSpec(instrument)
     if (!spec) return reject('unknown', `不认得品种 ${instrument}`)
     const held = dec(netQty(accountId, instrument))
-    if (held.isZero()) return reject('position', `${instrument} 没有持仓，没有可保护的`)
+    if (held.isZero()) return reject('position', `${instrument} 没有仓位，没有可保护的`)
     const long = held.gt(0)
     const side: Side = long ? 'sell' : 'buy'
     const last = target.lastPrice(account, instrument)
@@ -2219,6 +2242,7 @@ export function createGateway(deps: GatewayDeps) {
     cancel,
     /** 引擎的委托号对应的台账委托号（只认该实例名下的），给服务回 ack、改单、撤单用。 */
     engineOrderId,
+    engineBook,
     cancelAll,
     close: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by),
     reverse: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by, true),

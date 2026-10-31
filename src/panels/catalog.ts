@@ -65,10 +65,10 @@ const tool = (name: string, toolId: string, reference: string): CatalogEntry => 
 export const CATALOG: readonly CatalogEntry[] = [
   atas('chart', '图表'),
   atas('dom', '市场深度'),
-  atas('smartTape', '智能磁带'),
+  atas('smartTape', 'Smart Tape'),
   atas('bidAskTape', 'Bid/Ask Tape'),
-  atas('allPrices', '所有价格'),
-  atas('heatmap', 'Heatmap'),
+  atas('allPrices', 'All Prices'),
+  atas('heatmap', '热力图'),
   atas('copyTrading', '复制交易'),
   group('表格', [
     atas('accounts', '账户'),
@@ -95,7 +95,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   ]),
   group('终端', [
     om('orderTicket', '下单面板', 'OpenMarket Trade 面板'),
-    om('alerts', '告警', 'OpenMarket Terminal › Alerts'),
+    om('alerts', '提醒', 'OpenMarket Terminal › Alerts'),
     om('bookDelta', '订单簿 Delta', 'OpenMarket Orderbook › Delta'),
     om('tradesLiquidations', '成交与强平', 'OpenMarket Trade & Liquidations', ['crypto']),
     om('volumeStats', '成交量统计', 'OpenMarket Volume Stats'),

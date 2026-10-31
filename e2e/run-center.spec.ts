@@ -108,19 +108,19 @@ test('填了原因：引擎收到带原因的停止，干预记录多一行写�
   await open(page, handoff)
 
   await expect(interventions(page)).toContainText('还没有干预')
-  await stopWith(page, '  核对持仓 ')
-  expect(fake.commands).toEqual([{ type: 'stop', reason: '核对持仓' }])
+  await stopWith(page, '  核对仓位 ')
+  expect(fake.commands).toEqual([{ type: 'stop', reason: '核对仓位' }])
   // 表里的这一行来自引擎发回的快照：用户看得见的四列。
   const rows = interventions(page).locator('tbody tr')
   await expect(rows).toHaveCount(1)
-  await expect(rows.first().locator('td')).toHaveText([/\d/, '停止', '面板', '核对持仓'])
+  await expect(rows.first().locator('td')).toHaveText([/\d/, '停止', '面板', '核对仓位'])
 
   // 不填：照样能停，指令里没有 reason 键；引擎记「未填」，最近的在前。
   await stopWith(page, null)
   expect(fake.commands.at(-1)).toEqual({ type: 'stop' })
   await expect(rows).toHaveCount(2)
   await expect(rows.first().locator('td').nth(3)).toHaveText('panel stop (未填)')
-  await expect(rows.nth(1).locator('td').nth(3)).toHaveText('核对持仓')
+  await expect(rows.nth(1).locator('td').nth(3)).toHaveText('核对仓位')
   expect(errors).toEqual([])
 })
 
@@ -202,9 +202,9 @@ test('实例：暂停 → 改参数（越界看到错误、改对）→ 恢复�
   expect(await enabledButtons(page, 'trend-eth')).toEqual(['恢复', '停止', '参数', '额度'])
 
   // 暂停：弹原因框（可不填），发出去，状态变暂停
-  await send(page, 'trend-btc', '暂停', ' 核对持仓 ')
+  await send(page, 'trend-btc', '暂停', ' 核对仓位 ')
   await expect(stateOf(page, 'trend-btc')).toHaveText('暂停')
-  expect(fake.commands.at(-1)).toEqual({ type: 'instance.pause', id: 'trend-btc', reason: '核对持仓' })
+  expect(fake.commands.at(-1)).toEqual({ type: 'instance.pause', id: 'trend-btc', reason: '核对仓位' })
   expect(await enabledButtons(page, 'trend-btc')).toEqual(['恢复', '停止', '参数', '额度'])
 
   // 参数：在行内展开，暂停时能改。越界：服务拒收，错误写在字段下面，引擎没收到
@@ -453,6 +453,15 @@ test('引擎在回放账户上下单：超额的单被网关拦下，运行中�
   fake.send(order('ok-1', '0.01'))
   await expect.poll(() => fake.orderReplies.length).toBe(2)
   expect(fake.orderReplies[1]).toMatchObject({ type: 'order.ack', client_order_id: 'ok-1' })
+  // 收下的单之后的状态也推回引擎（#1493）：挂着等，先是 ACCEPTED；被拒的单没有更新
+  await expect.poll(() => fake.orderUpdates.length).toBe(1)
+  expect(fake.orderUpdates[0]).toMatchObject({
+    v: 2,
+    type: 'order.update',
+    client_order_id: 'ok-1',
+    status: 'ACCEPTED',
+    filled_qty: '0',
+  })
 
   // 订单表（另开一个面板，连同一个服务）：这张单带着实例的标记
   const second = await browser.newPage()

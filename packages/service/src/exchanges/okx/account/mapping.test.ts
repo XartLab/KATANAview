@@ -106,8 +106,8 @@ describe('成交', () => {
   })
 })
 
-describe('持仓与余额', () => {
-  it('净持仓的方向看 pos 的正负，双向持仓看 posSide；大小取绝对值', () => {
+describe('仓位与余额', () => {
+  it('净仓位的方向看 pos 的正负，双向持仓看 posSide；大小取绝对值', () => {
     const base = {
       posId: 'p',
       instId: 'BTC-USDT-SWAP',
@@ -176,14 +176,14 @@ describe('账户配置与持仓模式', () => {
       level: '2',
       levelName: '单币种保证金模式',
       positionMode: 'net_mode',
-      positionModeName: '净持仓',
+      positionModeName: '净仓位',
       permissions: ['read_only', 'trade'],
       demo: true,
     })
     expect(toConfig({ uid: '', acctLv: '2', posMode: 'net_mode', perm: '' })).toBeNull()
   })
 
-  it('净持仓和双向持仓都是支持的模式：都没有问题，只是显示当前是哪种', () => {
+  it('净仓位和双向持仓都是支持的模式：都没有问题，只是显示当前是哪种', () => {
     expect([...SUPPORTED_POSITION_MODES].sort()).toEqual(['long_short_mode', 'net_mode'])
     expect(positionModeProblem(config('net_mode'))).toBeNull()
     expect(positionModeProblem(config('long_short_mode'))).toBeNull()
