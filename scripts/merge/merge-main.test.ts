@@ -101,6 +101,29 @@ describe('merge:main 机械冲突', () => {
     expect(merged).toContain('msgstr "B2"')
   })
 
+  it('面板目录里的 .po（src/panels/<面板>/locales）也取并集，extract 动到的面板目录也算进合并提交（#1320）', () => {
+    const DOM = 'src/panels/dom/locales/en.po'
+    const TAPE = 'src/panels/tape/locales/en.po'
+    initRepo(dir, { [DOM]: po(['甲', 'A']), [TAPE]: po(['丙', 'C']) })
+    run(dir, 'switch', '-q', '-c', 'feature')
+    write(dir, DOM, po(['甲', 'A'], ['分支新增', 'branch only']))
+    commitAll(dir, 'feature')
+    run(dir, 'switch', '-q', 'main')
+    write(dir, DOM, po(['甲', 'A'], ['主线新增', 'main only']))
+    commitAll(dir, 'main')
+    run(dir, 'switch', '-q', 'feature')
+
+    const r = mergeInto({ cwd: dir, ref: 'main', extract: `printf '\\n# extracted\\n' >> ${TAPE}` })
+    expect(r.conflicts).toEqual([])
+    expect(r.resolved.po).toEqual([DOM])
+    const merged = read(dir, DOM)
+    expect(merged).toContain('msgid "分支新增"')
+    expect(merged).toContain('msgid "主线新增"')
+    // 冲突的只有 dom 的目录，extract 改的是 tape 的目录：它也进了合并提交，工作区是干净的。
+    expect(read(dir, TAPE)).toContain('# extracted')
+    expect(run(dir, 'status', '--porcelain')).toBe('')
+  })
+
   it('有真代码冲突：前三类照样解掉，真冲突被列出，合并停在进行中', () => {
     scenario({ realConflict: true })
     const r = mergeInto({ cwd: dir, ref: 'main', extract: '' })

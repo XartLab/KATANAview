@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // `pnpm merge:main`（#1346）：在当前分支上合进最新 origin/main，机械冲突自动解，真冲突列出来、停下。
 // 自动解（resolvers.mjs 里有规则与理由）：
-// - src/i18n/locales/*.po：两边条目取并集，再跑 `pnpm i18n:extract`（lingui extract --clean）去掉没人用的、排好序；
+// - 文案目录（src 下所有 locales/*.po：src/i18n/locales 与按面板拆开的 src/panels/<面板>/locales，#1320）：两边条目取并集，再跑 `pnpm i18n:extract`（lingui extract --clean）去掉没人用的、排好序；
 // - docs/parity 的统计表：取 main 的；表正文的行按第一列编号三方合并（两边改了不同的行都留，同一行改得不一样才算冲突）；
 // - docs/architecture/adr/README.md 的索引表：按编号取并集、按编号排；
 // - .github/ 与 scripts/ci/ 的冲突：取 main 的（基础设施只有一个主人），输出里列出丢掉的文件；
@@ -26,7 +26,9 @@ import {
 export const DEFAULT_EXTRACT = 'pnpm i18n:extract'
 export const DEFAULT_CHECKS = 'pnpm lint:i18n && pnpm lint:docs'
 
-const PO = /^src\/i18n\/locales\/[^/]+\.po$/
+/** 文案目录按面板拆成多份（#1320）：src 下任何一层的 locales/<语言>.po 都认。 */
+const PO = /^src\/(?:[^/]+\/)*locales\/[^/]+\.po$/
+const PO_PATHSPEC = ':(glob)src/**/locales/*.po'
 const FRAGMENT = /^\.changes\/unreleased\/[^/]+\.ya?ml$/
 const PARITY = /^docs\/parity\/[^/]+\.md$/
 const ADR_INDEX = 'docs/architecture/adr/README.md'
@@ -134,10 +136,10 @@ export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = 
   if (result.resolved.po.length > 0 && extract) {
     log(`跑 ${extract} ...`)
     if (sh(cwd, extract) !== 0) {
-      result.errors.push(`${extract} 失败：合并停在进行中，修好后手动 git add src/i18n/locales && git commit`)
+      result.errors.push(`${extract} 失败：合并停在进行中，修好后手动 git add '${PO_PATHSPEC}' && git commit`)
       return result
     }
-    git(cwd, ['add', 'src/i18n/locales'])
+    git(cwd, ['add', '--', PO_PATHSPEC])
   }
   git(cwd, ['commit', '--no-edit'])
   result.committed = true
