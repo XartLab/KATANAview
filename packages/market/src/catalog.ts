@@ -3,29 +3,30 @@
 // 这里只有目录（交易所与它们开的市场），没有任何品种与行情——品种列表来自已连接的数据源。
 // 品种身份照 ATAS：代码@数据源，同一个代码在不同交易所是不同的品种。
 
+import type { Message } from './wire/message'
 import { BSE_RULES, SH_SZ_RULES } from './rules-cn'
 import type { TradingRules } from './rules'
 
 export const CATEGORIES = [
-  ['all', '全部'],
-  ['crypto', '加密货币'],
-  ['stocks', '股票'],
-  ['futures', '期货'],
-  ['forex', '外汇'],
-  ['commodities', '大宗商品'],
-  ['indices', '指数'],
-  ['options', '期权'],
-  ['economy', '经济'],
-] as const
+  ['all', /*i18n*/ { id: 'market.category.all', message: '全部' }],
+  ['crypto', /*i18n*/ { id: 'market.category.crypto', message: '加密货币' }],
+  ['stocks', /*i18n*/ { id: 'market.category.stocks', message: '股票' }],
+  ['futures', /*i18n*/ { id: 'market.category.futures', message: '期货' }],
+  ['forex', /*i18n*/ { id: 'market.category.forex', message: '外汇' }],
+  ['commodities', /*i18n*/ { id: 'market.category.commodities', message: '大宗商品' }],
+  ['indices', /*i18n*/ { id: 'market.category.indices', message: '指数' }],
+  ['options', /*i18n*/ { id: 'market.category.options', message: '期权' }],
+  ['economy', /*i18n*/ { id: 'market.category.economy', message: '经济' }],
+] as const satisfies readonly (readonly [string, Message])[]
 export type Category = (typeof CATEGORIES)[number][0]
 export type AssetClass = Exclude<Category, 'all'>
 
 export const PRODUCTS = [
-  ['spot', '现货'],
-  ['perp', '永续'],
-  ['future', '期货'],
-  ['option', '期权'],
-] as const
+  ['spot', /*i18n*/ { id: 'market.product.spot', message: '现货' }],
+  ['perp', /*i18n*/ { id: 'market.product.perp', message: '永续' }],
+  ['future', /*i18n*/ { id: 'market.product.future', message: '期货' }],
+  ['option', /*i18n*/ { id: 'market.product.option', message: '期权' }],
+] as const satisfies readonly (readonly [string, Message])[]
 export type ProductType = (typeof PRODUCTS)[number][0]
 
 export const QUOTES = ['USD', 'USDT', 'USDC', 'EUR', 'CNY', 'HKD', 'KRW'] as const
@@ -33,9 +34,10 @@ export type Quote = (typeof QUOTES)[number]
 
 export type Venue = {
   id: string
-  name: string
-  /** 没有 logo 时的字母块（OpenMarket 无图时也是字母块）。 */
-  mark: string
+  /** 专名（Binance、CME）直接写字符串，不翻译；有中文名的（上交所）写消息描述符，界面按语言翻。 */
+  name: string | Message
+  /** 没有 logo 时的字母块（OpenMarket 无图时也是字母块）。同 name：中文的字写消息描述符。 */
+  mark: string | Message
   classes: readonly AssetClass[]
   products: readonly ProductType[]
   aliases?: readonly string[]
@@ -67,6 +69,7 @@ export const VENUES: readonly Venue[] = [
     mark: 'BN',
     classes: ['crypto', 'stocks', 'options'],
     products: ['spot', 'perp', 'future', 'option'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索用的别名（用户输入这个词也能认出交易所），不是显示的文字
     aliases: ['币安'],
   },
   {
@@ -92,6 +95,7 @@ export const VENUES: readonly Venue[] = [
     mark: 'OK',
     classes: ['crypto', 'stocks', 'options'],
     products: ['spot', 'perp', 'future', 'option'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索用的别名（用户输入这个词也能认出交易所），不是显示的文字
     aliases: ['欧易'],
   },
   {
@@ -121,6 +125,7 @@ export const VENUES: readonly Venue[] = [
     mark: 'CM',
     classes: ['futures', 'commodities', 'indices', 'forex', 'options'],
     products: ['future', 'option'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索用的别名（用户输入这个词也能认出交易所），不是显示的文字
     aliases: ['芝商所'],
   },
   {
@@ -130,6 +135,7 @@ export const VENUES: readonly Venue[] = [
     mark: 'NQ',
     classes: ['stocks', 'indices'],
     products: ['spot'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索用的别名（用户输入这个词也能认出交易所），不是显示的文字
     aliases: ['纳斯达克'],
   },
   {
@@ -139,6 +145,7 @@ export const VENUES: readonly Venue[] = [
     mark: 'NY',
     classes: ['stocks'],
     products: ['spot'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索用的别名（用户输入这个词也能认出交易所），不是显示的文字
     aliases: ['纽交所'],
   },
   {
@@ -152,40 +159,44 @@ export const VENUES: readonly Venue[] = [
   {
     id: 'sse',
     timeZone: 'Asia/Shanghai',
-    name: '上交所',
-    mark: '沪',
+    name: /*i18n*/ { id: 'market.venue.sse.name', message: '上交所' },
+    mark: /*i18n*/ { id: 'market.venue.sse.mark', message: '沪' },
     classes: ['stocks', 'indices'],
     products: ['spot'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索用的别名（用户输入这个词也能认出交易所），不是显示的文字
     aliases: ['sh', '上海'],
     rules: SH_SZ_RULES,
   },
   {
     id: 'szse',
     timeZone: 'Asia/Shanghai',
-    name: '深交所',
-    mark: '深',
+    name: /*i18n*/ { id: 'market.venue.szse.name', message: '深交所' },
+    mark: /*i18n*/ { id: 'market.venue.szse.mark', message: '深' },
     classes: ['stocks', 'indices'],
     products: ['spot'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索用的别名（用户输入这个词也能认出交易所），不是显示的文字
     aliases: ['sz', '深圳'],
     rules: SH_SZ_RULES,
   },
   {
     id: 'bse',
     timeZone: 'Asia/Shanghai',
-    name: '北交所',
-    mark: '北',
+    name: /*i18n*/ { id: 'market.venue.bse.name', message: '北交所' },
+    mark: /*i18n*/ { id: 'market.venue.bse.mark', message: '北' },
     classes: ['stocks'],
     products: ['spot'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索用的别名（用户输入这个词也能认出交易所），不是显示的文字
     aliases: ['bj', '北京'],
     rules: BSE_RULES,
   },
   {
     id: 'hkex',
     timeZone: 'Asia/Hong_Kong',
-    name: '港交所',
-    mark: '港',
+    name: /*i18n*/ { id: 'market.venue.hkex.name', message: '港交所' },
+    mark: /*i18n*/ { id: 'market.venue.hkex.mark', message: '港' },
     classes: ['stocks', 'indices', 'futures', 'options'],
     products: ['spot', 'future', 'option'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索用的别名（用户输入这个词也能认出交易所），不是显示的文字
     aliases: ['香港'],
   },
 ]
@@ -194,8 +205,8 @@ export const VENUES: readonly Venue[] = [
 export const SIM_VENUE: Venue = {
   id: 'sim',
   timeZone: 'UTC',
-  name: '模拟',
-  mark: '模',
+  name: /*i18n*/ { id: 'market.venue.sim.name', message: '模拟' },
+  mark: /*i18n*/ { id: 'market.venue.sim.mark', message: '模' },
   classes: ['crypto'],
   products: ['spot', 'perp'],
 }
@@ -218,8 +229,8 @@ const CATEGORY_PRODUCTS: Record<Category, readonly ProductType[]> = {
   economy: [],
 }
 export const productsFor = (category: Category): readonly ProductType[] => CATEGORY_PRODUCTS[category]
-export const productName = (id: ProductType) => PRODUCTS.find(([key]) => key === id)![1]
-export const categoryName = (id: Category) => CATEGORIES.find(([key]) => key === id)![1]
+export const productName = (id: ProductType): Message => PRODUCTS.find(([key]) => key === id)![1]
+export const categoryName = (id: Category): Message => CATEGORIES.find(([key]) => key === id)![1]
 
 export type SymbolFilter = { category: Category; venues: string[]; quote: Quote | null; products: ProductType[] }
 export const emptyFilter = (): SymbolFilter => ({ category: 'all', venues: [], quote: null, products: [] })
@@ -227,18 +238,29 @@ export const emptyFilter = (): SymbolFilter => ({ category: 'all', venues: [], q
 /** 已保存视图 = 一组预设筛选（OpenMarket 的 Hyperliquid / 芝商所 CME 等）。A 股、港股、美股也是视图，不单开页签。 */
 export type SavedView = {
   id: string
-  name: string
+  /** 专名（Hyperliquid）写字符串，有中文的写消息描述符。 */
+  name: string | Message
   category: Category
   venues?: readonly string[]
   products?: readonly ProductType[]
 }
 export const SAVED_VIEWS: readonly SavedView[] = [
-  { id: 'all', name: '全部', category: 'all' },
+  { id: 'all', name: /*i18n*/ { id: 'market.view.all', message: '全部' }, category: 'all' },
   { id: 'hyperliquid', name: 'Hyperliquid', category: 'crypto', venues: ['hyperliquid'] },
-  { id: 'cme', name: '芝商所 CME', category: 'futures', venues: ['cme'] },
-  { id: 'us', name: '美股', category: 'stocks', venues: ['nasdaq', 'nyse', 'cboe'] },
-  { id: 'hk', name: '港股', category: 'stocks', venues: ['hkex'] },
-  { id: 'ashare', name: 'A 股', category: 'stocks', venues: ['sse', 'szse', 'bse'] },
+  { id: 'cme', name: /*i18n*/ { id: 'market.view.cme', message: '芝商所 CME' }, category: 'futures', venues: ['cme'] },
+  {
+    id: 'us',
+    name: /*i18n*/ { id: 'market.view.us', message: '美股' },
+    category: 'stocks',
+    venues: ['nasdaq', 'nyse', 'cboe'],
+  },
+  { id: 'hk', name: /*i18n*/ { id: 'market.view.hk', message: '港股' }, category: 'stocks', venues: ['hkex'] },
+  {
+    id: 'ashare',
+    name: /*i18n*/ { id: 'market.view.ashare', message: 'A 股' },
+    category: 'stocks',
+    venues: ['sse', 'szse', 'bse'],
+  },
 ]
 
 export function applyView(id: string): SymbolFilter {

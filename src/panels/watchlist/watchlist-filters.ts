@@ -8,6 +8,7 @@ import {
   type Category,
   type ProductType,
 } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
 import type { MenuEntry, PanelContext } from '../kit/types'
 
 // 自选的筛选 chip（照 OpenMarket 控制条的 Asset class、Exchanges、Market type）：每个 chip 一个设置项，'all' 是不限。
@@ -19,10 +20,10 @@ const ALL_LABEL: Record<FilterKind, string> = { assetClass: '全部资产', venu
 
 const optionName = (kind: FilterKind, id: string) =>
   kind === 'assetClass'
-    ? categoryName(id as Category)
+    ? translateText(categoryName(id as Category))
     : kind === 'product'
-      ? productName(id as ProductType)
-      : (venueById(id)?.name ?? id)
+      ? translateText(productName(id as ProductType))
+      : translateText(venueById(id)?.name ?? id)
 
 const allOptions = (kind: FilterKind): string[] =>
   kind === 'assetClass'

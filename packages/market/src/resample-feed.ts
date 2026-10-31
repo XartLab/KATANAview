@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, BarsRequest, BarsSubscription, Datafeed, FeedStatusListener } from '@katanaview/chart/datafeed'
+import type { Bar, BarsRequest, BarsSubscription } from '@katanaview/chart/datafeed'
 import { frameMs, parseFrame, type Frame } from './frames'
 import { bucketEnd, bucketRule, bucketStart, combineBars, type BucketRule } from './resample'
+import type { ServedFeed, ServedStatusListener } from './wire/source'
 
 // 数据源的周期合成（#225）：数据源只声明自己原生有哪些周期，别的周期从更小的原生周期合出来；原生就有的直接透传，不合成。
 //
@@ -74,7 +75,7 @@ function planFor(interval: string, native: NativeFrames): Plan | null {
  * 合不出来的周期（秒级没有能整除的秒级原生周期、日以上没有日线）：getBars 报错，subscribeBars 报未连接并不订阅。
  * 要求 feed 是普通对象（方法不依赖 this）。
  */
-export function withResample(feed: Datafeed, { native, page = DEFAULT_PAGE }: ResampleOptions): Datafeed {
+export function withResample(feed: ServedFeed, { native, page = DEFAULT_PAGE }: ResampleOptions): ServedFeed {
   const unsupported = (interval: string) => new Error(`数据源不提供这个周期，也合不出来：${interval}`)
 
   async function getBars(request: BarsRequest): Promise<Bar[]> {
@@ -88,7 +89,7 @@ export function withResample(feed: Datafeed, { native, page = DEFAULT_PAGE }: Re
   function subscribeBars(
     request: BarsSubscription,
     onBar: (bar: Bar) => void,
-    onStatus?: FeedStatusListener,
+    onStatus?: ServedStatusListener,
     onResetCacheNeeded?: () => void,
   ): () => void {
     const natives = native(request.symbol)
@@ -96,7 +97,14 @@ export function withResample(feed: Datafeed, { native, page = DEFAULT_PAGE }: Re
       return feed.subscribeBars(request, onBar, onStatus, onResetCacheNeeded)
     const plan = planFor(request.interval, natives)
     if (!plan) {
-      onStatus?.(false, unsupported(request.interval).message)
+      onStatus?.(
+        false,
+        /*i18n*/ {
+          id: 'market.resample.unsupported',
+          message: '数据源不提供这个周期，也合不出来：{interval}',
+          values: { interval: request.interval },
+        },
+      )
       return () => {}
     }
     return liveBars(feed, plan, request, onBar, onStatus, onResetCacheNeeded)
@@ -112,7 +120,7 @@ export function withResample(feed: Datafeed, { native, page = DEFAULT_PAGE }: Re
  * - 往左取时最老那个桶可能残缺，继续往左取到桶的开头（或数据源没有更早的了）才吐出来；
  *   数据源没有更早的时，最老的桶就是残缺的（桶里只有数据开始之后的底柱）。
  */
-async function foldBars(feed: Datafeed, plan: Plan, request: BarsRequest, page: number): Promise<Bar[]> {
+async function foldBars(feed: ServedFeed, plan: Plan, request: BarsRequest, page: number): Promise<Bar[]> {
   const { symbol, start, end, limit, signal, adjust } = request
   signal.throwIfAborted()
   if (!(limit > 0)) return []
@@ -197,11 +205,11 @@ function groupByBucket(bars: readonly Bar[], rule: BucketRule): Bar[] {
  * - 返回的取消函数停掉订阅，也取消还在途的补数。
  */
 function liveBars(
-  feed: Datafeed,
+  feed: ServedFeed,
   plan: Plan,
   { symbol, adjust }: BarsSubscription,
   onBar: (bar: Bar) => void,
-  onStatus?: FeedStatusListener,
+  onStatus?: ServedStatusListener,
   onResetCacheNeeded?: () => void,
 ): () => void {
   const { rule, base, ratio } = plan
@@ -259,7 +267,14 @@ function liveBars(
           if (stopped) return
           queue = null
           failed = true
-          onStatus?.(false, `合成 ${plan.interval} 时补桶内的底柱失败：${errorText(error)}`)
+          onStatus?.(
+            false,
+            /*i18n*/ {
+              id: 'market.resample.baseFailed',
+              message: '合成 {interval} 时补桶内的底柱失败：{reason}',
+              values: { interval: plan.interval, reason: errorText(error) },
+            },
+          )
         },
       )
   }

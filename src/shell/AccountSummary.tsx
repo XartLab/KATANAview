@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { AccountState } from '@katanaview/market/wire'
+import type { Translated } from '../i18n/translate-message'
 
 // 连上的交易所账户的概览（只读）：权益、币种、持仓、在途委托、近期成交、持仓模式，和「外部下单」的提示列表。
 // 没连上就不渲染（不画假数据）；这一版账户只读，下单不在连接窗里。
@@ -8,7 +9,7 @@ import type { AccountState } from '@katanaview/market/wire'
 const usd = (value: number | null) =>
   value === null ? '—' : value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-export function AccountSummary({ state, label }: { state: AccountState; label: string }) {
+export function AccountSummary({ state, label }: { state: Translated<AccountState>; label: string }) {
   const { t } = useLingui()
   const open = state.orders.filter((order) => order.state === 'live' || order.state === 'partially_filled')
   const rows: [string, string][] = [

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { frameLabel } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
 import { hotkeyText } from '../../hotkeys/match'
 import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
@@ -35,7 +36,9 @@ const ADJUST_TITLES = {
   backward: '复权：后复权。点一下关',
 } as const
 
-const OPTIONS = RANGE_PRESETS.map((preset) => [preset.id, `${preset.id} · ${frameLabel(preset.timeframe)}`] as const)
+const OPTIONS = RANGE_PRESETS.map(
+  (preset) => [preset.id, `${preset.id} · ${translateText(frameLabel(preset.timeframe))}`] as const,
+)
 
 /** adjustable：图上品种的数据源能不能给复权的 K 线；不能就没有 ADJ 开关。 */
 export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: boolean }) {

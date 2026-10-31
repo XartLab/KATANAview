@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Resource } from '../connections/agent-permissions'
 import type { DeniedFields } from '../connections/agent-denials'
-import type { TradingResult } from '@katanaview/market/wire'
-import type { OrderRequest } from '../execution/client'
+import type { ExecutionResult, OrderRequest } from '../execution/client'
 import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
 import { resolveAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs, i18n } from '../i18n/i18n'
@@ -549,7 +548,7 @@ export const OPS = {
       controller.execution.positions(account),
     ),
     /** 提交一张待确认的订单（可带止盈 takeProfit、止损 stopLoss）；note 写理由，给人看。 */
-    submit: write<[request: OrderRequest, note?: string], Promise<TradingResult>>({
+    submit: write<[request: OrderRequest, note?: string], Promise<ExecutionResult>>({
       resource: 'orders',
       entry: () => ({ execution: true, action: { type: 'order.submit' } }),
       run: ({ controller, agent }, request, note = '') => controller.execution.submitPending(request, note, agent),

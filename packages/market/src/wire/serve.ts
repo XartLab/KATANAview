@@ -23,6 +23,7 @@ import {
   type Since,
   type SourceInfo,
 } from './protocol.ts'
+import { textOf, type Text } from './message.ts'
 import type { ServedSource } from './source.ts'
 import {
   ENGINE_INSTANCE_OPS,
@@ -132,7 +133,7 @@ type Context = {
   source: ServedSource
   info: SourceInfo
   data(body: unknown): void
-  status(live: boolean, message?: string): void
+  status(live: boolean, message?: Text): void
   /** 续传补不全，叫前端丢掉缓存整张重取。 */
   reset(): void
   /** 通道在跑起来之后出错（例如续传补数失败）。 */
@@ -170,11 +171,9 @@ const WHEN_CONGESTED: Partial<
   'engine.watch': () => 'view',
 }
 
-const unsupported = (message: string, reason?: Reason) => new WireError('unsupported', message, reason)
-
 /** 数据源上的方法没有（能力声明说有，对象上却没有）：当作不支持，不当作内部错误。 */
 function method<T>(value: T | undefined, name: string): T {
-  if (value === undefined) throw unsupported(`数据源没有 ${name}`)
+  if (value === undefined) throw new WireError('unsupported', `数据源没有 ${name}`)
   return value
 }
 
@@ -184,12 +183,15 @@ function method<T>(value: T | undefined, name: string): T {
  */
 function adjusted(info: SourceInfo, adjust: Adjust | undefined): { adjust?: Adjust } {
   if (adjust === undefined || adjust === 'none') return {}
-  if (!servesAdjusted(info)) throw unsupported(`数据源 ${info.id} 不提供复权的 K 线`)
+  if (!servesAdjusted(info)) throw new WireError('unsupported', `数据源 ${info.id} 不提供复权的 K 线`)
   return { adjust }
 }
 
 /** 只提供表格的数据源没有 feed：要 K 线这一类就当作不支持。 */
-const feedOf = (source: ServedSource) => method(source.feed, 'K 线')
+const feedOf = (source: ServedSource) => {
+  if (source.feed === undefined) throw new WireError('unsupported', '数据源没有 K 线')
+  return source.feed
+}
 
 /** 补推：先订实时（订阅期间到的先排着），再取 since 之后的历史，历史发完按序放出排着的，不重不漏。 */
 function resumable<T extends Stamped>(
@@ -320,7 +322,7 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
   },
   'query.get': async ({ source, info, signal }, { dataset, params }) => {
     if (!info.datasets?.some((spec) => spec.id === dataset))
-      throw unsupported(`source ${info.id} has no dataset ${dataset}`)
+      throw new WireError('unsupported', `source ${info.id} has no dataset ${dataset}`)
     const { rows, ...head } = await method(source.query, 'query')(dataset, params, signal)
     return { head, array: rows }
   },
@@ -348,7 +350,8 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
     const feed = feedOf(ctx.source)
     const subscribe = method(feed.subscribeTrades, 'subscribeTrades')
     const getTrades = method(feed.getTrades, 'getTrades')
-    if (since && since.time < ctx.clock.now() - STREAM_SINCE_MS) ctx.status(true, '断线太久，中间的成交没补上')
+    if (since && since.time < ctx.clock.now() - STREAM_SINCE_MS)
+      ctx.status(true, /*i18n*/ { id: 'market.serve.tradesGap', message: '断线太久，中间的成交没补上' })
     return resumable<Trade>(
       ctx,
       (on) => subscribe.call(feed, { symbol }, on, (live, message) => ctx.status(live, message)),
@@ -366,7 +369,8 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
     const feed = feedOf(ctx.source)
     const subscribe = method(feed.subscribeLiquidations, 'subscribeLiquidations')
     const getLiquidations = method(feed.getLiquidations, 'getLiquidations')
-    if (since && since.time < ctx.clock.now() - STREAM_SINCE_MS) ctx.status(true, '断线太久，中间的强平没补上')
+    if (since && since.time < ctx.clock.now() - STREAM_SINCE_MS)
+      ctx.status(true, /*i18n*/ { id: 'market.serve.liquidationsGap', message: '断线太久，中间的强平没补上' })
     return resumable<Liquidation>(
       ctx,
       (on) => subscribe.call(feed, { symbol }, on, (live, message) => ctx.status(live, message)),
@@ -396,9 +400,9 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
     ),
 }
 
-const summary = (error: { issues: readonly { path: readonly (string | number)[]; message: string }[] }) => {
+const invalidRequest = (error: { issues: readonly { path: readonly (string | number)[]; message: string }[] }) => {
   const [first] = error.issues
-  return first ? `${first.path.join('.') || '参数'}：${first.message}` : '参数不合法'
+  return new WireError('invalid_request', first ? `${first.path.join('.') || '参数'}：${first.message}` : '参数不合法')
 }
 
 export function createChannelServer(options: ChannelServerOptions): ChannelServer {
@@ -440,10 +444,14 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     channel.stop()
   }
 
+  /** 开通道就被拒的：把 WireError 变成 error 帧（文字是错误原文，不翻译）。 */
+  const refuse = (id: string, error: WireError) =>
+    frame({ type: 'error', id, code: error.code as ErrorCode, message: error.message })
+
   const fail = (id: string, error: unknown) => {
     if (!channels.has(id)) return
     let code: ErrorCode = 'source_error'
-    let message = error instanceof Error ? error.message : '数据源出错'
+    let message = error instanceof Error ? error.message : new WireError('source_error', '数据源出错').message
     let reason: Reason | undefined
     let since: Since | undefined
     if (error instanceof WireError && error.code !== 'disconnected') {
@@ -452,7 +460,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       since = error.since
     } else if (!(error instanceof Error)) {
       code = 'internal'
-      message = '服务出错'
+      message = new WireError('internal', '服务出错').message
       options.log?.(`通道 ${id} 出错`, error)
     }
     end(id)
@@ -460,21 +468,22 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
   }
 
   const open = (id: string, opName: string, rawParams: Record<string, unknown>) => {
-    if (channels.has(id)) return options.protocolError(1002, '通道 id 已经在用')
+    if (channels.has(id))
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- WebSocket 的关闭原因，随关闭帧发出，界面不展示
+      return options.protocolError(1002, '通道 id 已经在用')
     const at = limits.now()
     if (at - windowStart >= 1000) {
       windowStart = at
       opened = 0
     }
     opened += 1
-    if (opened > limits.opensPerSecond)
-      return frame({ type: 'error', id, code: 'rate_limited', message: '通道开得太快了，稍后再试' })
+    if (opened > limits.opensPerSecond) return refuse(id, new WireError('rate_limited', '通道开得太快了，稍后再试'))
     if (channels.size >= limits.maxChannels)
-      return frame({ type: 'error', id, code: 'rate_limited', message: `一条连接最多 ${limits.maxChannels} 条通道` })
+      return refuse(id, new WireError('rate_limited', `一条连接最多 ${limits.maxChannels} 条通道`))
     const trading = isTradingOp(opName) ? opName : null
     const engine = isEngineOp(opName) ? opName : null
     if (!trading && !engine && !isOpName(opName))
-      return frame({ type: 'error', id, code: 'not_found', message: `没有这个 op：${opName}` })
+      return refuse(id, new WireError('not_found', `没有这个 op：${opName}`))
     const role: Role = options.role ?? 'agent'
     // 角色查表（决策记录 0029 第 3 节）：先看角色，再看参数，没权限的不知道参数对不对
     const allowed = trading
@@ -482,10 +491,10 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       : engine
         ? engineRoleAllows(role, engine)
         : opAllows(role, opName as OpName)
-    if (!allowed) return frame({ type: 'error', id, code: 'forbidden', message: `${role} 角色不能调 ${opName}` })
+    if (!allowed) return refuse(id, new WireError('forbidden', `${role} 角色不能调 ${opName}`))
     const def = trading ? TRADING_OPS[trading] : engine ? ENGINE_OPS[engine] : OPS[opName as OpName]
     const parsed = def.params.safeParse(rawParams)
-    if (!parsed.success) return frame({ type: 'error', id, code: 'invalid_request', message: summary(parsed.error) })
+    if (!parsed.success) return refuse(id, invalidRequest(parsed.error))
     const params = parsed.data as OpParams<OpName> & { source?: string; replay?: number }
 
     const channel: Channel = { abort: new AbortController(), stop: () => {}, closed: false }
@@ -529,7 +538,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         if (typeof last.time === 'number' && typeof last.id === 'string') resumeAt = { time: last.time, id: last.id }
       }
     }
-    const status = (live: boolean, message?: string) => {
+    const status = (live: boolean, message?: Text) => {
       if (!channel.closed) frame({ type: 'status', id, live, ...(message === undefined ? {} : { message }) })
     }
     const reset = () => {
@@ -659,17 +668,21 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       if (!info) throw new WireError('not_found', `没有这个数据源：${String(params.source)}`)
       const capability = (def as (typeof OPS)[OpName]).capability
       if (capability !== null && !hasCapability(info, capability))
-        throw unsupported(`数据源 ${info.name} 没有这项数据`, info.capabilities[capability]?.reason)
+        throw new WireError(
+          'unsupported',
+          `数据源 ${textOf(info.name)} 没有这项数据`,
+          info.capabilities[capability]?.reason,
+        )
       let clock = options.clock
       if (params.replay !== undefined) {
         if (!hasCapability(info, 'replay'))
-          throw unsupported(`数据源 ${info.name} 不能回放`, info.capabilities.replay?.reason)
+          throw new WireError('unsupported', `数据源 ${textOf(info.name)} 不能回放`, info.capabilities.replay?.reason)
         const session = options.replays.clockFor(params.replay)
         if (!session) throw new WireError('not_found', `没有这一段回放：${params.replay}（先发 replay.set）`)
         clock = session
       }
       const source = options.resolve(info.id, clock)
-      if (!source) throw new WireError('unavailable', `数据源 ${info.name} 现在不可用`)
+      if (!source) throw new WireError('unavailable', `数据源 ${textOf(info.name)} 现在不可用`)
       startedAt = Math.floor(clock.now())
       const ctx: Context = {
         id,
@@ -725,10 +738,13 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       try {
         value = JSON.parse(text)
       } catch {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- WebSocket 的关闭原因，随关闭帧发出，界面不展示
         return options.protocolError(1002, '不是 JSON')
       }
       const parsed = clientFrameSchema.safeParse(value)
-      if (!parsed.success) return options.protocolError(1002, '帧不合法')
+      if (!parsed.success)
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- WebSocket 的关闭原因，随关闭帧发出，界面不展示
+        return options.protocolError(1002, '帧不合法')
       const message = parsed.data
       if (message.type === 'ping') return frame({ type: 'pong' })
       if (message.type === 'close') return end(message.id)

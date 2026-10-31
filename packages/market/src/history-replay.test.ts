@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { Bar, Datafeed, Trade } from '@katanaview/chart/datafeed'
+import type { Bar, Trade } from '@katanaview/chart/datafeed'
 import { closedBars, withHistoryReplay, type ClosedBar, type ReplayClock } from './history-replay'
+import { textOf, type Text } from './wire/message'
+import type { ServedFeed } from './wire/source'
 import { combineBars } from './resample'
 import { withResample } from './resample-feed'
 import { createSimFeed, type SimClock } from './sim/sim-feed'
@@ -19,7 +21,7 @@ const PERP_FRAMES = ['M1', 'M3', 'M5', 'M15', 'M30', 'H1', 'H2', 'H4', 'H6', 'H8
 
 /** 交易所的历史：墙钟钉在 WALL 的模拟市场，只给 PERP_FRAMES 这些原生周期（别的合出来）。 */
 const wallClock: SimClock = { now: () => WALL, every: () => () => {} }
-const history: Datafeed = withResample(createSimFeed(wallClock), { native: () => PERP_FRAMES })
+const history: ServedFeed = withResample(createSimFeed(wallClock), { native: () => PERP_FRAMES })
 
 /** 手动拨的回放时钟：tick() 跑一遍登记着的定时。 */
 function manualClock(start: number) {
@@ -183,7 +185,7 @@ describe('withHistoryReplay：逐笔', () => {
     const start = at('2026-10-10T10:00:00')
     const replay = manualClock(start)
     let furthest = 0
-    const counted: Datafeed = {
+    const counted: ServedFeed = {
       ...history,
       getTrades: (request) => {
         furthest = Math.max(furthest, request.end ?? 0)
@@ -209,7 +211,7 @@ describe('withHistoryReplay：逐笔', () => {
     let now = start
     // 回放时刻以内的照常给；之后的（预取）一直挂着，直到被取消。
     const pending: AbortSignal[] = []
-    const slow: Datafeed = {
+    const slow: ServedFeed = {
       ...history,
       getTrades: (request) => {
         if ((request.start ?? 0) <= now) return history.getTrades!(request)
@@ -241,7 +243,7 @@ describe('withHistoryReplay：逐笔', () => {
       wall: () => WALL,
       tradesFrom: () => ({ time: start + 60_000, text: '只能取最近 48 小时' }),
     })
-    const statuses: [boolean, string | undefined][] = []
+    const statuses: [boolean, Text | undefined][] = []
     const got: Trade[] = []
     const stop = feed.subscribeTrades!(
       { symbol: SIM1 },
@@ -250,7 +252,9 @@ describe('withHistoryReplay：逐笔', () => {
     )
     replay.set(start + 30_000)
     await settle()
-    expect(statuses).toEqual([[false, '只能取最近 48 小时']])
+    expect(statuses.map(([live, message]) => [live, message === undefined ? undefined : textOf(message)])).toEqual([
+      [false, '只能取最近 48 小时'],
+    ])
     expect(got).toEqual([])
     replay.set(start + 90_000)
     await settle()

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { FRAME_UNIT_NAMES, type FrameUnit } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState } from 'react'
 import { Button } from '../../ui/Button'
@@ -50,7 +51,7 @@ const FIELD_LABELS: Partial<Record<BarKind, readonly [string, string | null]>> =
 }
 const labelsOf = (kind: Kind): readonly [string, string | null] =>
   isUnit(kind) ? ['数字', null] : (FIELD_LABELS[kind] ?? ['大小', null])
-const kindName = (kind: Kind) => (isUnit(kind) ? FRAME_UNIT_NAMES[kind] : labelOf(BAR_TYPES, kind))
+const kindName = (kind: Kind) => (isUnit(kind) ? translateText(FRAME_UNIT_NAMES[kind]) : labelOf(BAR_TYPES, kind))
 
 export function CustomIntervalDialog({ open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
   const host = usePanelHost()

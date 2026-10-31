@@ -337,6 +337,16 @@ msgstr "{count} components, no platform functions"
 msgid "{count} 张图"
 msgstr "{count} charts"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.retrying"
+msgstr "{detail}, retrying"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.network"
+msgstr "{detail}. Not saved; check the network and try again"
+
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "{errors} 个错误"
 msgstr "{errors, plural, one {# error} other {# errors}}"
@@ -421,6 +431,16 @@ msgid "{label}加一格"
 msgstr "{label}: one step up"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.tooLong"
+msgstr "{label} is too long"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.missing"
+msgstr "{label} is missing"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.agentCannotWrite"
 msgstr "{label} is recorded by the gateway, service jobs and the interface; the Agent does not write it"
@@ -453,6 +473,11 @@ msgid "{label}的时刻"
 msgstr "{label} time"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.badChars"
+msgstr "{label} contains characters that are not allowed (visible ASCII only)"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.legSide"
 msgstr "The {leg} price must be {direction} the last price {last}"
@@ -462,9 +487,39 @@ msgstr "The {leg} price must be {direction} the last price {last}"
 msgid "ledger.import.batchRejected"
 msgstr "{list}{more} (nothing in the batch was written)"
 
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.M"
+msgstr "{n, plural, one {# minute} other {# minutes}}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.W"
+msgstr "{n, plural, one {# week} other {# weeks}}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.H"
+msgstr "{n, plural, one {# hour} other {# hours}}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.D"
+msgstr "{n, plural, one {# day} other {# days}}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.MN"
+msgstr "{n, plural, one {# month} other {# months}}"
+
 #: src/panels/watchlist/HotListTable.tsx
 msgid "{n} 板"
 msgstr "{n}x limit-up"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.S"
+msgstr "{n, plural, one {# second} other {# seconds}}"
 
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstancesView.tsx
@@ -605,6 +660,11 @@ msgstr "{pending}Added {length, plural, one {# {label} record} other {# {label} 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "{percent} 偏宽"
 msgstr "{percent} wide range"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/depth.ts
+msgid "service.binance.depthRealign"
+msgstr "{reason}; fetching a fresh order book snapshot"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1148,6 +1208,11 @@ msgstr "{where}.title must be a name of 1 to {MAX_TITLE} characters"
 msgid "{where}.width 要是 1 到 {MAX_OBJECT_WIDTH} 的数（默认 1）"
 msgstr "{where}.width must be a number from 1 to {MAX_OBJECT_WIDTH} (default 1)"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.retryIn"
+msgstr "{why}; reconnecting in {seconds, plural, one {# second} other {# seconds}}"
+
 #: src/panels/chart/symbol-info.ts
 msgid "{zone}（{offset}）"
 msgstr "{zone} ({offset})"
@@ -1181,6 +1246,16 @@ msgstr "\"{name}\" needs {fields}, which this data source does not provide."
 msgid "「{name}」还没有品种"
 msgstr "“{name}” has no symbols yet"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.limitPrice"
+msgstr "@{price}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.delist_risk.label"
+msgstr "*ST"
+
 #: src/panels/chart/drawing-settings/CoordinatesTab.tsx
 msgid "#{n}（K 线序号）"
 msgstr "#{n} (bar index)"
@@ -1208,6 +1283,11 @@ msgstr "1 minute"
 #: src/analysis/economic-calendar.ts
 msgid "1 天"
 msgstr "1 day"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.Y"
+msgstr "1 year"
 
 #: src/panels/screener/screener-menus.ts
 msgid "10 秒"
@@ -1337,6 +1417,11 @@ msgstr "9 columns"
 msgid "9 行"
 msgstr "9 rows"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.ashare"
+msgstr "China A-shares"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
 msgstr "China A-shares"
@@ -1344,6 +1429,41 @@ msgstr "China A-shares"
 #: src/connections/dataset-names.ts
 msgid "A 股主要指数"
 msgstr "A-share major indices"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.name"
+msgstr "China A-share public data"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noTrading"
+msgstr "China A-share public data is quotes only and cannot place orders"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noAccount"
+msgstr "China A-share public data is quotes only and has no account"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noData"
+msgstr "China A-share public data does not provide this data"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noReplay"
+msgstr "Replay is not connected to China A-share public data in this version"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noDepth"
+msgstr "The order book is not connected to China A-share public data in this version (Tencent snapshots have only five levels)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noTrades"
+msgstr "Trades are not connected to China A-share public data in this version"
 
 #: src/connections/dataset-names.ts
 msgid "A 股复权因子"
@@ -1720,6 +1840,16 @@ msgid "execution.margin.badKind"
 msgstr "kind is leverage or mode"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/store.ts
+msgid "service.trading.store.kvWrite"
+msgstr "Cannot write to the key-value store: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/store.ts
+msgid "service.trading.store.kvRead"
+msgstr "Cannot read the key-value store: {detail}"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.macd.title"
 msgstr "MACD"
@@ -1777,9 +1907,84 @@ msgstr "OHLC Plus"
 msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthRejected"
+msgstr "OKX rejected the order book subscription: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.subscribeRejected"
+msgstr "OKX rejected the subscription: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.keyRejected"
+msgstr "OKX rejected this key"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.rejected"
+msgstr "OKX rejected this key: {detail}"
+
 #: src/connections/engine.ts
 msgid "OKX 模拟盘"
 msgstr "OKX demo"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.noDepthHistory"
+msgstr "OKX has no public order book history"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.noVolumeAtPrice"
+msgstr "OKX has no volume-by-price endpoint, and candles are not used as a substitute"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.other"
+msgstr "OKX did not accept this key: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.noTradeQuotes"
+msgstr "OKX public trades do not carry the best bid and ask around each trade"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.replayHistory"
+msgstr "OKX trade history goes back only 3 months, so this replay segment has no trades"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.marketDown"
+msgstr "OKX market connection lost; reconnecting"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthLinkDown"
+msgstr "OKX market connection lost; the full book will be fetched again after reconnecting"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.subscribeFailed"
+msgstr "OKX subscription error {code}: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.readFailedRetry"
+msgstr "Failed to read the OKX account; retrying"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.reconnecting"
+msgstr "OKX account connection lost; reconnecting"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.downReconcile"
+msgstr "OKX account connection lost; reconnecting, and it will be reconciled over REST once restored"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -1987,6 +2192,11 @@ msgid "source 要是脚本的源码"
 msgstr "source must be the script source code"
 
 #. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.st.label"
+msgstr "ST"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.update.badState"
 msgstr "Invalid state"
@@ -2167,6 +2377,11 @@ msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} ins
 msgid "一个都不选是全部"
 msgstr "None selected means all"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.maxStreams"
+msgstr "A Binance connection can subscribe to at most {count, plural, one {# stream} other {# streams}}"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "一条提示显示几秒"
 msgstr "How long each toast stays on screen"
@@ -2277,6 +2492,11 @@ msgstr "Context"
 #: src/ui/DateTimeInput.tsx
 msgid "上个月"
 msgstr "Previous month"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.sse.name"
+msgstr "Shanghai Stock Exchange"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "上偏差"
@@ -2481,6 +2701,11 @@ msgstr "Not a KATANA ledger backup file"
 msgid "不是合法的 JSON：{0}"
 msgstr "Not valid JSON: {0}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.notBinance"
+msgstr "Not a Binance instrument: {ref}"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "不生效的也画，颜色淡、不能拖"
 msgstr "Inactive alerts are drawn too, faded and not draggable"
@@ -2527,6 +2752,11 @@ msgstr "Unknown operation"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.unknownKind"
 msgstr "Unknown limit type"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.unknownProvider"
+msgstr "Unknown provider (only okx is supported for now)"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "不认识的榜单：{list}"
@@ -2585,6 +2815,11 @@ msgstr "Bid Ask"
 msgid "主图价格轴"
 msgstr "Main price scale"
 
+#. js-lingui-explicit-id
+#: packages/service/src/secrets/vault.ts
+msgid "service.vault.badKeyLength"
+msgstr "The master key has the wrong length (32 bytes required)"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "主要"
 msgstr "Primary"
@@ -2602,6 +2837,11 @@ msgstr "Dark Cloud Cover - Bearish"
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "也可以把文件拖到这里"
 msgstr "Or drop a file here"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.buy"
+msgstr "Buy"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -2670,6 +2910,21 @@ msgstr "Trading is locked, reduce-only: this action would increase exposure"
 msgid "交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。"
 msgstr "Trading is locked: opening, adding and reversing are rejected and you can only reduce. Unlock it in the top bar first."
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.storeUnreadable"
+msgstr "The trading store cannot be read, so orders cannot be placed: {reasons}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/store.ts
+msgid "service.trading.store.unreadable"
+msgstr "The trading store cannot be read: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.venue"
+msgstr "Exchange"
+
 #: src/panels/chart/symbol-info.ts
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "交易所"
@@ -2695,6 +2950,21 @@ msgstr "Trading Journal"
 #: src/panels/chart/symbol-info.ts
 msgid "交易时段"
 msgstr "Session"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.startFailed"
+msgstr "The trading module failed to start: {detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.disabled"
+msgstr "The trading module is not enabled"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.starting"
+msgstr "The trading module is still starting up. Try again shortly"
 
 #: src/panels/journal/TripsPage.tsx
 msgid "交易表"
@@ -3099,6 +3369,11 @@ msgstr "Save parameters"
 msgid "保存名字"
 msgstr "Save name"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.unreadableAfterSave"
+msgstr "Cannot be read back after saving"
+
 #: src/shell/TranslationEditor.tsx
 msgid "保存并下一条"
 msgstr "Save and next"
@@ -3142,6 +3417,11 @@ msgstr "Margin mode and leverage are recorded on sim, replay and live accounts b
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.badMode"
 msgstr "The margin mode is {list}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.vaultWriteFailed"
+msgstr "Failed to write to the key vault"
 
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
@@ -3244,6 +3524,11 @@ msgstr "Clone"
 msgid "hotkey.chart.cloneDrawing.name"
 msgstr "Clone selected drawings"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.note"
+msgstr "Public market data, no key needed, read-only. Perpetuals have no second-level candles; in replay, perpetual trades go back only 48 hours; liquidations are perpetual-only and live-only (recorded from connection time, not backfilled, at most one per instrument per second); best bid and ask around a trade come only with live trades"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"
@@ -3269,6 +3554,16 @@ msgstr "Global shortcuts need Ctrl, ⌘ or Alt: {shown} not saved"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "全市场行情没取到"
 msgstr "Market tickers unavailable"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.all"
+msgstr "All"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.all"
+msgstr "All"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -3334,6 +3629,11 @@ msgstr "Actual"
 #: src/connections/connection-state.ts
 msgid "公开行情，没有账户"
 msgstr "Public market data, no account"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.note"
+msgstr "Public market data needs no key; the account is read-only and needs a demo-trading key in the connection settings. Candles of 6 hours and longer use the UTC calendar. Perpetual open interest is in USD; funding rate is not connected in this version"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "关掉以后，面板的设置、指标与画图都没了。"
@@ -3579,6 +3879,11 @@ msgid "execution.risk.cooldownNotOver"
 msgstr "The cooldown is not over yet"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.positionMode.net"
+msgstr "Net"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.net-volume.title"
 msgstr "Net Volume"
@@ -3635,6 +3940,11 @@ msgstr "Analysis"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "分组名"
 msgstr "Section name"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.M"
+msgstr "minutes"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "分钟"
@@ -3770,8 +4080,14 @@ msgstr "Columns"
 msgid "列组合"
 msgstr "Column sets"
 
-#: src/ui/use-badge-names.ts
-msgid "创业板"
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.chinext.label"
+msgstr "C"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.chinext.name"
 msgstr "ChiNext"
 
 #: src/shell/TranslationsSettingsPage.tsx
@@ -3960,6 +4276,11 @@ msgstr "Crypto heatmap"
 msgid "加密行情"
 msgstr "Crypto tickers"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.crypto"
+msgstr "Crypto"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
 msgstr "Crypto"
@@ -4046,12 +4367,28 @@ msgstr "Awesome Oscillator"
 msgid "study.envelope.title"
 msgstr "Envelope"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.bse.mark"
+msgstr "BSE"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.bse.label"
+msgstr "B"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "北"
 msgstr "BJ"
 
-#: src/ui/use-badge-names.ts
-msgid "北交所"
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.bse.name"
+msgstr "Beijing Stock Exchange"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.bse.name"
 msgstr "Beijing Stock Exchange"
 
 #: src/shell/QuickSearch.tsx
@@ -4099,9 +4436,19 @@ msgstr "Protocol mismatch"
 msgid "单图"
 msgstr "Single chart"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.level.2"
+msgstr "Single-currency margin mode"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "单笔名义上限"
 msgstr "Max notional per order"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.sell"
+msgstr "Sell"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/tape/tape-summary.ts
@@ -4157,6 +4504,11 @@ msgstr "Reason"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "原因（可不填）"
 msgstr "Reason (optional)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.unknownCause"
+msgstr "unknown reason"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "原始"
@@ -4233,6 +4585,11 @@ msgstr "Parameters saved"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "双击改名"
 msgstr "Double-click to rename"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.positionMode.longShort"
+msgstr "Long/short"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -4321,6 +4678,16 @@ msgstr "Overlay"
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "叠在主图上，画："
 msgstr "Overlays the price chart, drawing:"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.passphraseLabel"
+msgstr "Passphrase"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/store.ts
+msgid "service.trading.store.busy"
+msgstr "Another service process is holding this data directory, so this process does not enable the trading module"
 
 #: src/panels/screener/screener-menus.ts
 msgid "另存为…"
@@ -4414,14 +4781,34 @@ msgid "study.volume-profile-visible.title"
 msgstr "Visible Range Volume Profile"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerUnavailableShort"
+msgstr "The ledger store cannot be opened"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerUnavailable"
+msgstr "The ledger store cannot be opened, so orders cannot be placed"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.cleared"
 msgstr "Ledger cleared"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerLockedShort"
+msgstr "The ledger is in an old format and is read-only"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.oldFormatShort"
 msgstr "The ledger is in an old format and read-only"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerLocked"
+msgstr "The ledger is in an old format and is read-only; orders cannot be placed"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
@@ -4447,6 +4834,11 @@ msgstr "The ledger did not return an order ID"
 #: packages/execution/src/gateway.ts
 msgid "execution.ledger.noAccountId"
 msgstr "The ledger did not return an account ID"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerUnreadable"
+msgstr "The ledger cannot be read: {detail}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
@@ -4510,6 +4902,11 @@ msgstr "Full merged catalog"
 #: src/panels/watchlist/watchlist-order.ts
 msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
 msgstr "Manual order is off while rows are aggregated: switch Row mode back to Normal in settings"
+
+#. js-lingui-explicit-id
+#: packages/market/src/resample-feed.ts
+msgid "market.resample.baseFailed"
+msgstr "Failed to fill in the base bars within the bucket while building {interval}: {reason}"
 
 #: src/panels/chart/symbol-info.ts
 msgid "合约乘数"
@@ -4715,6 +5112,11 @@ msgstr "Absorption and exhaustion"
 msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
 msgstr "Which language the Agent should reply to you in; it reads this through window.katana. When set to follow the interface, it uses the interface language. The interface itself is not changed."
 
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.W"
+msgstr "weeks"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "周"
 msgstr "Weeks"
@@ -4865,9 +5267,19 @@ msgstr "Replay Trading"
 msgid "ledger.account.replayByAdapter"
 msgstr "Replay trading settings are recorded on the replay account by the adapter only"
 
+#. js-lingui-explicit-id
+#: packages/market/src/history-replay.ts
+msgid "market.replay.barsFailed"
+msgstr "Failed to fetch candles for replay: {reason}"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
 msgstr "Exchange history fetched for replay is kept on this computer, so replaying the same period again doesn't ask the exchange. Over the limit, the least recently read history is removed first"
+
+#. js-lingui-explicit-id
+#: packages/market/src/history-replay.ts
+msgid "market.replay.tradesFailed"
+msgstr "Failed to fetch trades for replay: {reason}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -4897,6 +5309,11 @@ msgstr "The binding and progress of a replay account are changed by the adapter 
 #: src/panels/catalog.ts
 msgid "panel.backtest.title"
 msgstr "Backtest"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/store.ts
+msgid "service.trading.store.rollbackUnreadable"
+msgstr "The ledger cannot be read after rollback: {detail}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -5146,6 +5563,11 @@ msgstr "Turn on a connection that provides {SCREENER_DATASET} (Binance) in Conne
 msgid "在途委托"
 msgstr "Open orders"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.inflightUnreadable"
+msgstr "In-flight records cannot be read: {detail}"
+
 #: src/shell/Gate.tsx
 msgid "地址"
 msgstr "Address"
@@ -5284,6 +5706,11 @@ msgstr "Copy selected drawings"
 msgid "复权因子"
 msgstr "Adjustment factors"
 
+#. js-lingui-explicit-id
+#: packages/market/src/adjust.ts
+msgid "market.adjust.factorsFailed"
+msgstr "Failed to fetch adjustment factors: {reason}"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
 msgstr "Review"
@@ -5307,6 +5734,11 @@ msgctxt "外部来源的点阵标，一个字"
 msgid "外"
 msgstr "EXT"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.forex"
+msgstr "Forex"
+
 #: src/panels/external-widget/external-widget-model.ts
 msgid "外汇交叉汇率"
 msgstr "Forex cross rates"
@@ -5318,6 +5750,11 @@ msgstr "Forex heatmap"
 #: src/shell/AccountSummary.tsx
 msgid "外部下单"
 msgstr "External orders"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.message"
+msgstr "External order: {instId} {side} {size} {price} (tag \"{tag}\", not placed by KATANA)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5355,6 +5792,11 @@ msgstr "Long"
 msgid "多了一个右花括号"
 msgstr "Unmatched closing curly brace"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.unknownFields"
+msgstr "{count, plural, one {# unknown field} other {# unknown fields}}"
+
 #. placeholder {0}: list(extra)
 #: src/i18n/translation-rows.ts
 msgid "多出 {0}"
@@ -5389,6 +5831,11 @@ msgstr "Big Trades"
 #: src/panels/chart/indicators.ts
 msgid "study.preset.big-money.title"
 msgstr "Big money tracking"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.commodities"
+msgstr "Commodities"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "大超级周期"
@@ -5562,6 +6009,11 @@ msgstr "Definition is too long (at most {MAX_SCRIPT_CHARS} characters)"
 msgid "定义要是一个对象"
 msgstr "The definition must be an object"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.tickFailed"
+msgstr "Scheduled task failed: {detail}"
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RejectedOrders.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -5613,6 +6065,11 @@ msgstr "Live"
 msgid "实盘，真钱"
 msgstr "live, real money"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.liveNotOpen"
+msgstr "Live accounts are not open yet: this connection's key is saved, but the account channel connects to demo trading only. See \"Open questions\" in the product spec for when live opens"
+
 #: src/shell/ConnectionForm.tsx
 msgid "实盘账户还没开放。"
 msgstr "Live accounts are not open yet."
@@ -5637,6 +6094,21 @@ msgstr "Width (% of box)"
 #: src/shell/ConnectionForm.tsx
 msgid "密钥保险箱用不了，不能保存：{reason}"
 msgstr "The key vault is unavailable, so the key cannot be saved: {reason}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.vaultUnusable"
+msgstr "The key vault is unavailable: {reason}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.notActive"
+msgstr "The key is saved. The account channel is currently on another demo connection (only one at a time)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/secrets/vault.ts
+msgid "service.vault.fileUnreadable"
+msgstr "The key file cannot be read"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "对实例 {id} 发出{name}"
@@ -5727,6 +6199,11 @@ msgstr "Ray"
 msgid "小"
 msgstr "Small"
 
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.H"
+msgstr "hours"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "小时"
 msgstr "Hours"
@@ -5759,6 +6236,11 @@ msgstr "Expand section “{name}”"
 #: src/panels/chart/chart-labels.ts
 msgid "chart.pane.expand"
 msgstr "Expand pane"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.recoveryUnreadable"
+msgstr "Crash recovery data cannot be read: {detail}"
 
 #: src/shell/my-stuff.ts
 msgid "工作区"
@@ -5863,6 +6345,16 @@ msgstr "Saved"
 #: src/shell/CustomSourceEditor.tsx
 msgid "已保存一份（不再显示），填了就换掉"
 msgstr "One is saved (not shown); enter a new one to replace it"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.badStored"
+msgstr "The saved key is malformed and must be entered again"
+
+#. js-lingui-explicit-id
+#: packages/service/src/secrets/vault.ts
+msgid "service.vault.cannotDecrypt"
+msgstr "The saved key cannot be decrypted: the master key changed or the file was modified or corrupted. Enter it again"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6191,9 +6683,74 @@ msgstr "Disposed"
 msgid "已隐藏"
 msgstr "Hidden"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.name"
+msgstr "Binance"
+
 #: src/connections/connection.ts
 msgid "币安"
 msgstr "Binance"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.region451Stream"
+msgstr "Binance does not allow connections from this network's region (HTTP 451)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.noDepthHistory"
+msgstr "Binance does not provide order book history; you have to record it yourself over time"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.unsupportedSubscription"
+msgstr "Binance does not support this subscription"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.connectRefused"
+msgstr "Binance refused the connection (HTTP {status})"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.subscribeRefused"
+msgstr "Binance refused the subscription to {stream}: {error}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.replayHistory"
+msgstr "Binance perpetual trades go back only 48 hours, so this replay segment has no trades"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.noVolumeAtPrice"
+msgstr "Binance has no volume-by-price endpoint, and trades are not used as a substitute in this version"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.unknownSymbol"
+msgstr "Binance has no such instrument: {ref}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.noSpotLiquidations"
+msgstr "Binance spot has no liquidations; only USD-M perpetuals do"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.streamClosedWithReason"
+msgstr "Binance market connection closed ({code} {reason})"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.streamClosed"
+msgstr "Binance market connection closed ({code})"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.noData"
+msgstr "The Binance connector does not provide this data"
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/screener/screener-model.ts
@@ -6205,6 +6762,11 @@ msgstr "Currency"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.currencyMismatch"
 msgstr "The currency must match the quote currency of the instrument ({quote}): replay trading has no currency conversion"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.marketPrice"
+msgstr "market"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "市价"
@@ -6419,6 +6981,11 @@ msgstr "Smoothed Moving Average"
 msgid "drawing.flat-top-bottom.title"
 msgstr "Flat top/bottom"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthGap"
+msgstr "sequence gap"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "底板颜色"
 msgstr "Base color"
@@ -6473,6 +7040,11 @@ msgstr "Open/closed P&L"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"
 msgstr "Avg open price"
+
+#. js-lingui-explicit-id
+#: packages/service/src/dev/sim-source.ts
+msgid "service.sim.scope"
+msgstr "Development and testing"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "开始回放"
@@ -6613,6 +7185,11 @@ msgid "execution.invalid.tooManyPending"
 msgstr "At most {MAX_PENDING} pending orders; handle some first"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.pendingWrite"
+msgstr "Cannot write the pending queue: {detail}"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.cyclic-lines.title"
 msgstr "Cyclic lines"
@@ -6638,6 +7215,11 @@ msgstr "Keyboard shortcuts"
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.snapshot"
 msgstr "snapshot"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/book-sync.ts
+msgid "service.binance.book.snapshotOld"
+msgstr "Snapshot {snapshot} is older than the first buffered event U={first}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -7058,6 +7640,11 @@ msgstr "{working} working"
 msgid "study.preset.book-pressure.description"
 msgstr "How resting-order walls and DOM strength change"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.indices"
+msgstr "Indices"
+
 #: src/connections/agent-trust.ts
 msgid "指数"
 msgstr "Indices"
@@ -7253,6 +7840,11 @@ msgstr "Undo"
 #: src/shell/MyStuff.tsx
 msgid "操作"
 msgstr "Actions"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.rejected"
+msgstr "The operation was rejected"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7455,6 +8047,11 @@ msgstr "Data starts at {first}. Trades are available throughout, so replay tradi
 msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
 msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only have bars: the chart replays as usual and replay trading estimates fills from {finest} bars."
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthMalformed"
+msgstr "malformed data"
+
 #. placeholder {0}: formatTime(table.asOf)
 #. placeholder {1}: table.source.provider
 #: src/panels/screener/ScreenerBody.tsx
@@ -7479,6 +8076,11 @@ msgstr "Data from TradingView, for reference only"
 #: src/panels/kit/ObjectTreeList.tsx
 msgid "数据源"
 msgstr "Data source"
+
+#. js-lingui-explicit-id
+#: packages/market/src/resample-feed.ts
+msgid "market.resample.unsupported"
+msgstr "The data source does not provide this interval and it cannot be built from others: {interval}"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "数据源回的表是空的。"
@@ -7666,6 +8268,16 @@ msgstr "Disconnected, reconnecting"
 msgid "断开过的数据源恢复时（第一次连上不响）"
 msgstr "When a disconnected data source comes back (silent on the first connection)"
 
+#. js-lingui-explicit-id
+#: packages/market/src/wire/serve.ts
+msgid "market.serve.liquidationsGap"
+msgstr "Disconnected for too long; liquidations in between were not backfilled"
+
+#. js-lingui-explicit-id
+#: packages/market/src/wire/serve.ts
+msgid "market.serve.tradesGap"
+msgstr "Disconnected for too long; trades in between were not backfilled"
+
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
 msgstr "New price scale"
@@ -7769,6 +8381,11 @@ msgstr "Flags"
 msgid "drawing.flag-mark.title"
 msgstr "Flag mark"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.noTag"
+msgstr "none"
+
 #: src/panels/kit/ask-text.ts
 #: src/shell/AccountSummary.tsx
 msgid "无"
@@ -7783,6 +8400,11 @@ msgstr "None"
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "无时间"
 msgstr "No timing"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.D"
+msgstr "days"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "日"
@@ -7987,6 +8609,11 @@ msgstr "An update needs id and patch"
 msgid "替换"
 msgstr "Replace"
 
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.MN"
+msgstr "months"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "月"
 msgstr "Months"
@@ -8025,6 +8652,26 @@ msgstr "The saved key cannot be read: open Settings and enter it again"
 msgid "服务里没有这个连接的密钥：打开设置，重新填一次"
 msgstr "The service has no key for this connection: open Settings and enter it again"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.options"
+msgstr "Options"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.product.option"
+msgstr "Option"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.futures"
+msgstr "Futures"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.product.future"
+msgstr "Future"
+
 #: src/panels/screener/ScreensTool.tsx
 msgid "未保存的方案"
 msgstr "Unsaved screen"
@@ -8041,6 +8688,11 @@ msgstr "Unchecked"
 #: src/panels/chart/symbol-info.ts
 msgid "未知"
 msgstr "Unknown"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.level.unknown"
+msgstr "Unknown level {level}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "未设额度"
@@ -8077,6 +8729,11 @@ msgstr "No symbol selected."
 msgid "未配置"
 msgstr "Not configured"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.clockSkew"
+msgstr "This machine's clock does not match OKX (the request timestamp has expired). Correct the system time and try again. {detail}"
+
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "本机服务不认这个界面（服务重启过？）"
@@ -8090,6 +8747,11 @@ msgstr "The local service answered {0}"
 #: src/connections/connection-vault.ts
 msgid "本机服务回了 {status}"
 msgstr "Local service replied {status}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/wire/remote.ts
+msgid "market.remote.disconnected"
+msgstr "Local service disconnected"
 
 #: src/shell/gate-model.ts
 msgid "本机服务断了"
@@ -8320,6 +8982,11 @@ msgstr "Label border color"
 msgid "标记颜色"
 msgstr "Marker color"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthChecksum"
+msgstr "checksum mismatch"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "样式"
@@ -8391,6 +9058,11 @@ msgstr "Overview"
 msgid "榜单"
 msgstr "Lists"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.sim.mark"
+msgstr "SIM"
+
 #: src/panels/kit/trace/TraceDetail.tsx
 #: src/panels/kit/trace/TraceRow.tsx
 msgid "模型"
@@ -8403,6 +9075,11 @@ msgstr "Model call"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "模式"
 msgstr "Mode"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.sim.name"
+msgstr "Simulated"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -8430,6 +9107,16 @@ msgstr "Simulated movers"
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
 msgstr "Paper"
+
+#. js-lingui-explicit-id
+#: packages/service/src/dev/sim-source.ts
+msgid "service.sim.name"
+msgstr "Simulated market"
+
+#. js-lingui-explicit-id
+#: packages/service/src/dev/sim-source.ts
+msgid "service.sim.noAccount"
+msgstr "The simulated market has no account"
 
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "模板"
@@ -8673,6 +9360,11 @@ msgstr "Loading table"
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
 msgstr "Connecting to the engine bridge {0}: start the engine on this machine first"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.connecting"
+msgstr "Connecting to the OKX account"
+
 #: src/connections/connection-state.ts
 msgid "正在连接本机服务…"
 msgstr "Connecting to the local service…"
@@ -8778,6 +9470,11 @@ msgstr "Horizontal line"
 msgid "水平线 {n} 的颜色"
 msgstr "Level {n} color"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.product.perp"
+msgstr "Perpetual"
+
 #: src/panels/screener/screener-model.ts
 msgid "永续"
 msgstr "Perpetual"
@@ -8855,6 +9552,11 @@ msgstr "No balances"
 #: src/shell/ConnectionForm.tsx
 msgid "没有保存成功"
 msgstr "Could not save"
+
+#. js-lingui-explicit-id
+#: packages/service/src/secrets/vault.ts
+msgid "service.vault.missing"
+msgstr "Nothing saved"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
@@ -8955,6 +9657,11 @@ msgstr "There is no standard dataset {detail}"
 msgid "没有符合过滤条件的交易"
 msgstr "No trades match the filters"
 
+#. js-lingui-explicit-id
+#: packages/service/src/secrets/vault.ts
+msgid "service.vault.noKeychain"
+msgstr "No system keychain available: only the desktop app can save keys (the dev entry keeps its vault in memory)"
+
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "没有结果：这一轮结束时它还没回来。"
 msgstr "No result: it had not returned when this turn ended."
@@ -9025,6 +9732,11 @@ msgstr "No such screen"
 #: src/analysis/script/library.ts
 msgid "没有这个脚本"
 msgstr "No such script"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.noAccount"
+msgstr "No such account"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -9118,9 +9830,19 @@ msgstr "Not linked: give the watchlist and the chart the same link group (the do
 msgid "没连数据源"
 msgstr "No data source connected"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.sse.mark"
+msgstr "SSE"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "沪"
 msgstr "SH"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.scope"
+msgstr "Shanghai, Shenzhen and Beijing stocks, ETFs, indices"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "波动"
@@ -9218,9 +9940,19 @@ msgstr "Change"
 msgid "study.up-down-volume.title"
 msgstr "Up/Down Volume"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.szse.mark"
+msgstr "SZSE"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "深"
 msgstr "SZ"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.szse.name"
+msgstr "Shenzhen Stock Exchange"
 
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/MyScripts.tsx
@@ -9298,6 +10030,21 @@ msgstr "Clear: {0}"
 #: src/panels/analysis/SectorTool.tsx
 msgid "清除板块"
 msgstr "Clear sector"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.hkex.mark"
+msgstr "HKEX"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.hkex.name"
+msgstr "Hong Kong Exchanges"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.hk"
+msgstr "Hong Kong stocks"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -9413,6 +10160,11 @@ msgstr "in an unknown state"
 msgid "环境"
 msgstr "Environment"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.badEnv"
+msgstr "Environment must be demo (simulated) or live"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "现价 {now}"
 msgstr "Last price {now}"
@@ -9431,9 +10183,24 @@ msgstr "Using: {0}"
 msgid "现状"
 msgstr "Status"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.product.spot"
+msgstr "Spot"
+
 #: src/panels/screener/screener-model.ts
 msgid "现货"
 msgstr "Spot"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.scope"
+msgstr "Spot + perpetuals"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.scope"
+msgstr "Spot and USD-M perpetuals"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "现金"
@@ -9671,6 +10438,11 @@ msgid "确定"
 msgstr "OK"
 
 #. js-lingui-explicit-id
+#: packages/service/src/dev/sim-source.ts
+msgid "service.sim.note"
+msgstr "A deterministic simulated market, not real quotes"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.kst.title"
 msgstr "Know Sure Thing (KST)"
@@ -9733,6 +10505,11 @@ msgstr "Limits loosen confirmed"
 msgid "磁带、成交与强平的提醒命中时"
 msgstr "When a tape, trades or liquidations reminder matches"
 
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.view"
+msgstr "View"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "视图"
 msgstr "View"
@@ -9741,14 +10518,25 @@ msgstr "View"
 msgid "离开输入框时保存"
 msgstr "saved when you leave the box"
 
-#: src/ui/use-badge-names.ts
-msgid "科创板"
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.star.label"
+msgstr "S"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.star.name"
 msgstr "STAR Market"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.coppock-curve.title"
 msgstr "Coppock Curve"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.S"
+msgstr "seconds"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 #: src/shell/AlertSettingsPage.tsx
@@ -9960,6 +10748,11 @@ msgid "筛选结果"
 msgstr "Screener results"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.level.1"
+msgstr "Simple trading mode"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.eom.title"
 msgstr "Ease of Movement"
@@ -9992,6 +10785,11 @@ msgstr "Arrow"
 #: src/panels/chart/drawings.ts
 msgid "drawing.arrow-marker.title"
 msgstr "Arrow marker"
+
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.type"
+msgstr "Type"
 
 #: src/panels/chart/FontIconPicker.tsx
 #: src/panels/chart/symbol-info.ts
@@ -10108,6 +10906,11 @@ msgstr "Section average 24h change: equal-weighted over symbols with quotes"
 msgid "panel.group.portfolio.title"
 msgstr "Portfolio"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.level.4"
+msgstr "Portfolio margin mode"
+
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "组里 {total} 个品种"
 msgstr "{total} symbols in this section"
@@ -10142,6 +10945,11 @@ msgstr "Terminal"
 #: src/panels/chart/indicators.ts
 msgid "study.preset.classic.title"
 msgstr "Classic technicals"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.economy"
+msgstr "Economy"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -10195,6 +11003,11 @@ msgstr "Stats"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "统计位置"
 msgstr "Stats position"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/book-sync.ts
+msgid "service.binance.book.bufferMismatch"
+msgstr "Buffered event U={first} u={last} does not connect to snapshot {snapshot}"
 
 #: src/shell/InspectContextMenu.tsx
 msgid "编辑翻译…"
@@ -10280,6 +11093,11 @@ msgstr "Send to back"
 msgid "置于顶层"
 msgstr "Bring to front"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.us"
+msgstr "US stocks"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "翻译提示"
 msgstr "Translate tooltips"
@@ -10312,6 +11130,11 @@ msgstr "Kaufman's Adaptive Moving Average (KAMA)"
 #: src/panels/analysis/SectorTool.tsx
 msgid "联动板块"
 msgstr "Sector"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.stocks"
+msgstr "Stocks"
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "股票热力图"
@@ -10386,6 +11209,11 @@ msgstr "Script"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "Script editor"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.note"
+msgstr "Public web data from Tencent, East Money, Tonghuashun, Sina and the TDX website. Not official interfaces and may change at any time; for personal research only"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/kit/GroupingTool.tsx
@@ -10519,6 +11347,11 @@ msgstr "Elliott impulse wave (12345)"
 #: src/panels/chart/pine-titles.ts
 msgid "study.elder-force.title"
 msgstr "Elder Force Index"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.cme"
+msgstr "CME Group"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "范围"
@@ -10738,6 +11571,11 @@ msgstr "Trigger must be once, every time or once per minute"
 msgid "触发时也弹一条系统通知，页面在后台也看得到"
 msgstr "Also show a system notification when an alert fires, even when the page is in the background"
 
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.quote"
+msgstr "Quote currency"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "Plans"
@@ -10800,9 +11638,34 @@ msgid "panel.bookDelta.title"
 msgstr "Order Book Delta"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthResync"
+msgstr "Order book {why}; resubscribing"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/book-sync.ts
+msgid "service.binance.book.gapFutures"
+msgstr "Order book sequence gap: previous u={previous}, received pu={received}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/book-sync.ts
+msgid "service.binance.book.gapSpot"
+msgstr "Order book sequence gap: local {local}, received U={first}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/depth.ts
+msgid "service.binance.depthSnapshotFailed"
+msgstr "Failed to fetch the order book snapshot: {reason}"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.heatmapLayer.name"
 msgstr "Order book heatmap"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/depth.ts
+msgid "service.binance.depthBufferFull"
+msgstr "Order book buffer overflow"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "订单类型"
@@ -10922,6 +11785,26 @@ msgstr "Choose an image first"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.requestNotObject"
 msgstr "The request is not an object"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.badBody"
+msgstr "The request body is invalid"
+
+#. js-lingui-explicit-id
+#: packages/service/src/credential-admin.ts
+msgid "service.admin.notJson"
+msgstr "The request body is not valid JSON"
+
+#. js-lingui-explicit-id
+#: packages/service/src/credential-admin.ts
+msgid "service.admin.tooLarge"
+msgstr "The request body is too large"
+
+#. js-lingui-explicit-id
+#: packages/service/src/credential-admin.ts
+msgid "service.admin.needJson"
+msgstr "The request body must be application/json"
 
 #: src/panels/chart/drawing-images.ts
 msgid "请用 JPG、PNG 或 WEBP 图片"
@@ -11059,6 +11942,21 @@ msgid "账户概览"
 msgstr "Account overview"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.notLive"
+msgstr "Account not connected"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingOffline"
+msgstr "Account not connected, so orders cannot be placed"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.positionModeProblem"
+msgstr "The account's position mode is \"{mode}\". KATANA supports only net (net_mode) and long/short (long_short_mode); with any other mode it will not place orders, and it will not change the mode for you"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.needsNameAndCurrency"
 msgstr "An account needs a name (1 to 64 characters) and a currency"
@@ -11067,6 +11965,21 @@ msgstr "An account needs a name (1 to 64 characters) and a currency"
 msgid "账户规模"
 msgstr "Account size"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingReadFailed"
+msgstr "Failed to read the account, so orders cannot be placed"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingNotYetLive"
+msgstr "The account is not connected yet, so orders cannot be placed"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingDown"
+msgstr "Account connection lost, so orders cannot be placed"
+
 #: src/connections/connection-state.ts
 msgid "账户通道一次只接一个连接"
 msgstr "The account channel serves one connection at a time"
@@ -11074,6 +11987,11 @@ msgstr "The account channel serves one connection at a time"
 #: src/connections/connection-state.ts
 msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
 msgstr "The account channel is held by \"{holder}\": only one connection at a time, first connected wins. This one gets it after that connection disconnects."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.notOpened"
+msgstr "The account channel is not open yet: click \"Connect\" in the connection list"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -11106,6 +12024,11 @@ msgstr "Sticker"
 #: src/panels/chart/pine-titles.ts
 msgid "study.fisher-transform.title"
 msgstr "Fisher Transform"
+
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.class"
+msgstr "Asset class"
 
 #: src/panels/screener/screener-model.ts
 msgid "资金费率"
@@ -11264,6 +12187,11 @@ msgstr "System"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "System uses your browser's language and falls back to Chinese when it isn't supported. Switching doesn't reload the page."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.level.3"
+msgstr "Multi-currency margin mode"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -11492,6 +12420,11 @@ msgstr "Restore pane"
 msgid "还没取到"
 msgstr "Not fetched yet"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.notConfigured"
+msgstr "No OKX demo-trading key entered yet"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "还没有交易"
 msgstr "No trades yet"
@@ -11528,6 +12461,11 @@ msgstr "No indicator templates yet: add indicators to the chart, then save them 
 #: src/shell/CustomSourcesPane.tsx
 msgid "还没有按配置接的数据源"
 msgstr "No configured data sources yet"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.noDemo"
+msgstr "No demo-trading connection yet"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "还没有模板：开始一段回放后在这里存。"
@@ -11566,6 +12504,21 @@ msgstr "This replay segment already has a replay account"
 msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 msgstr "This part of the replay has no trades, so fills are estimated from closed 1-minute bars (1-second on spot when available): open → high → low → close when the open is nearer the high, otherwise open → low → high → close; stops fill at the trigger price, or at the open when the bar gaps past it; when a take-profit and a stop are both hit in one bar, the stop fills first; the bar in progress when the order is placed is skipped. Results can differ from real fills."
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.noLiquidations"
+msgstr "OKX liquidation feed is not connected in this version (fields and historical depth of the liquidation-orders channel still to be verified)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.notInThisVersion"
+msgstr "Not available in this version"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingReadOnly"
+msgstr "The account is read-only in this version; placing orders waits for the execution gateway"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这一笔的剧本"
 msgstr "Playbook for this trade"
@@ -11590,6 +12543,16 @@ msgstr "This is not a replay trading account"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
 msgstr "Not a language tag; write it like fr, pt-BR or ja (BCP 47)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.cidReused"
+msgstr "This cid was already used for a different request"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.noAccountEntry"
+msgstr "This entry has no account connected"
 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
@@ -11634,6 +12597,11 @@ msgstr "This cell is full"
 msgid "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开它。"
 msgstr "This list needs the dataset {0}, provided by \"{1}\". Turn it on in the connections window."
 
+#. js-lingui-explicit-id
+#: packages/service/src/dev/sim-source.ts
+msgid "service.sim.barsOnly"
+msgstr "This simulated source provides candles only"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"
 msgstr "This browser does not support system notifications"
@@ -11651,6 +12619,11 @@ msgid "这个范围里没有符合条件的事件"
 msgstr "No matching events in this range"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.cidUnknown"
+msgstr "No result was received after this request was last sent (the service may have exited midway), so the outcome is unknown. Check Orders and Positions first; it will not be resent automatically"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.noReplaySettings"
 msgstr "This account has no replay trading settings"
@@ -11664,6 +12637,11 @@ msgstr "This account has no venue"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.engineNoVenue"
 msgstr "The venue of this account is not connected yet (#407): engine orders on {source} accounts cannot be placed for now"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.notConnectable"
+msgstr "This connection cannot connect now: live accounts are not open yet, or the saved key cannot be read"
 
 #: src/workspace/PanelBoundary.tsx
 msgid "这个面板出错了"
@@ -11689,6 +12667,11 @@ msgstr "This tool fetches no data"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
 msgstr "This file's language is {fileLanguage}, which is not the selected {locale}. Importing still works; make sure it is the right file before confirming."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.ipNotAllowed"
+msgstr "This machine's IP is not on the key's allowlist. Add it in OKX API management, or use a key without an IP binding. {detail}"
 
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
@@ -11747,6 +12730,26 @@ msgstr "This order has no trigger price"
 msgid "execution.venue.noLimitPrice"
 msgstr "This order has no limit price"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.envMismatchLive"
+msgstr "This key does not match the \"Live\" environment and may be a demo-trading key. Switch the environment to \"Demo\", or create a live key on OKX. {detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.envMismatchDemo"
+msgstr "This key does not match the \"Demo\" environment and may be a live key. Switch the environment to \"Live\", or create a new key on OKX's demo-trading page. {detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.permissionWarning"
+msgstr "This key has trading or withdrawal permission. KATANA is read-only for now; consider changing it to read-only in OKX API management so a leak cannot be used to trade or withdraw"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.permission"
+msgstr "This key does not have enough permission: {detail}. Grant it \"Read\" permission in OKX API management"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是订单簿挂单的热度，不是成交"
 msgstr "This shows how heavily orders rest in the book, not trades"
@@ -11774,6 +12777,16 @@ msgstr "This replay trading session has already ended"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.noTicks"
 msgstr "This replay trading session matches trades tick by tick, but the current replay segment has no ticks and can only be estimated from candles, so it cannot be continued"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.writeFailedPlace"
+msgstr "The operation did not complete and the order state is unknown. Check before retrying"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.writeFailed"
+msgstr "The operation did not complete. Please retry"
 
 #. placeholder {0}: tickers.error
 #: src/panels/screener/ScreenerBody.tsx
@@ -11836,6 +12849,11 @@ msgstr "Connect market data to show the ticker tape"
 msgid "连不上 TradingView"
 msgstr "Can't reach TradingView"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.cannotConnect"
+msgstr "Cannot connect to Binance market data ({error})"
+
 #: src/connections/connection-vault.ts
 #: src/connections/custom-sources.ts
 #: src/shell/ConnectionForm.tsx
@@ -11869,6 +12887,11 @@ msgstr "Connect"
 #: src/shell/ConnectionRow.tsx
 msgid "连接 {name}"
 msgstr "Connect {name}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/credential-admin.ts
+msgid "service.admin.badConnectionId"
+msgstr "The connection id must start with a lowercase letter and contain only lowercase letters, digits and hyphens, at most 43 characters"
 
 #: src/panels/alice-reports/AliceReportsBody.tsx
 #: src/panels/screener/ScreenerBody.tsx
@@ -11926,8 +12949,9 @@ msgstr "Continuous trading"
 msgid "study.stochastic-dinapoli.title"
 msgstr "Preferred Stochastic - DiNapoli"
 
-#: src/ui/use-badge-names.ts
-msgid "退市风险警示"
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.delist_risk.name"
 msgstr "Delisting risk warning"
 
 #: src/panels/run-center/run-center-model.ts
@@ -12152,6 +13176,16 @@ msgstr "Retry"
 #: src/panels/kit/DirectoryFailures.tsx
 msgid "重试{0}"
 msgstr "Retry {0}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/bars.ts
+msgid "service.binance.barsBackfillFailed"
+msgstr "Failed to backfill candles after reconnecting: {reason} (a few bars may be missing)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.tradesBackfillFailed"
+msgstr "Failed to backfill trades after reconnecting: {reason} (a few trades may be missing)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -12496,9 +13530,10 @@ msgstr "Risk Board"
 msgid "panel.riskManager.title"
 msgstr "Risk Management"
 
-#: src/ui/use-badge-names.ts
-msgid "风险警示"
-msgstr "Risk warning (ST)"
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.st.name"
+msgstr "Special treatment (risk warning)"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "风险金额"

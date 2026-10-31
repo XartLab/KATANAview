@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { translateText } from '../i18n/translate-message'
 import ExchangeBinance from '@web3icons/react/icons/exchanges/ExchangeBinance'
 import ExchangeBitstamp from '@web3icons/react/icons/exchanges/ExchangeBitstamp'
 import ExchangeBybit from '@web3icons/react/icons/exchanges/ExchangeBybit'
@@ -29,7 +30,7 @@ export function VenueLogo({ venue, size = 18 }: { venue: Venue; size?: number })
   if (!Logo)
     return (
       <span className="kc-venue-mark" style={{ ...style, fontSize: Math.max(7, size / 2) }} aria-hidden="true">
-        {venue.mark}
+        {translateText(venue.mark)}
       </span>
     )
   return (

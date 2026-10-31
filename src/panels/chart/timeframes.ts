@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { translateText } from '../../i18n/translate-message'
 import {
   FRAME_LIMITS,
   FRAME_UNITS,
@@ -119,7 +120,7 @@ export function parseInterval(key: string): Interval | null {
 /** 行上写全称（「5 分钟」「Range 100」），工具条和周期按钮上写简称（时间柱 `M5`，非时间柱跟全称一样）。 */
 export const intervalLabel = (interval: Interval): string =>
   interval.kind === 'time'
-    ? frameLabel(interval.id)
+    ? translateText(frameLabel(interval.id))
     : `${labelOf(BAR_TYPES, interval.kind)} ${interval.size}${isPair(interval.kind) ? valueText(interval.kind, (interval as { value: number }).value) : ''}`
 export const shortLabel = (interval: Interval): string =>
   interval.kind === 'time' ? frameTag(interval.id) : intervalLabel(interval)
@@ -204,7 +205,7 @@ export const SECTIONS: readonly Section[] = [
 
 /** 「添加自定义…」里时间柱的单位，从小到大。日、周、月都进「日以上」一节（TradingView 的 DAYS 一节）。 */
 export const CUSTOM_UNITS: readonly (readonly [FrameUnit, string])[] = FRAME_UNITS.map(
-  (unit) => [unit, FRAME_UNIT_NAMES[unit]] as const,
+  (unit) => [unit, translateText(FRAME_UNIT_NAMES[unit])] as const,
 )
 
 /** 这个周期 id 归面板里的哪一节（时间柱）。 */
@@ -221,12 +222,12 @@ export type FrameDraft =
  * 已经在预设或自定义里的 not ok，写明「已经有」，不重复加。folded 是规范化之后换了单位（「60 分钟」加的是「1 小时」）。
  */
 export function draftFrame(unit: FrameUnit, n: number, customs: readonly string[]): FrameDraft {
-  const name = FRAME_UNIT_NAMES[unit]
+  const name = translateText(FRAME_UNIT_NAMES[unit])
   if (!Number.isSafeInteger(n) || n < 1) return { ok: false, problem: `${name}要填正整数` }
   const frame = canonicalFrame(unit, n)
   if (!frame) return { ok: false, problem: `${name}最多 ${FRAME_LIMITS[unit]}，更长的换大一点的单位` }
   const id = frameId(frame)
-  const label = frameLabel(id)
+  const label = translateText(frameLabel(id))
   if (TIMEFRAMES.some(([preset]) => preset === id) || customs.includes(id))
     return { ok: false, problem: `列表里已经有 ${label}` }
   return { ok: true, id, label, section: timeSectionOf(id)?.name ?? '', folded: frame.unit !== unit }

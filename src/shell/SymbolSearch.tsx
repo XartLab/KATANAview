@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { translateText } from '../i18n/translate-message'
 import { Dialog } from '@base-ui/react/dialog'
 import { Menu } from '@base-ui/react/menu'
 import { Popover } from '@base-ui/react/popover'
@@ -221,7 +222,7 @@ export function SymbolSearch({
             <nav className="kc-ss-cats" aria-label="分类">
               {CATEGORIES.map(([id, label]) => (
                 <button type="button" key={id} aria-pressed={filter.category === id} onClick={() => setCategory(id)}>
-                  {label}
+                  {translateText(label)}
                 </button>
               ))}
               <button
@@ -252,7 +253,7 @@ export function SymbolSearch({
                         onClick={() => setFilter(applyView(item.id))}
                       >
                         <Icon />
-                        <span>{item.name}</span>
+                        <span>{translateText(item.name)}</span>
                         {!backed && <em className="kc-ss-hint">无数据源</em>}
                         {view === item.id && <Check className="kc-ss-check" />}
                       </button>
@@ -286,7 +287,7 @@ export function SymbolSearch({
                           aria-pressed={filter.products.includes(id)}
                           onClick={() => toggleProduct(id)}
                         >
-                          {label}
+                          {translateText(label)}
                         </button>
                       ))}
                     </div>
@@ -320,9 +321,9 @@ export function SymbolSearch({
               <div className="kc-ss-col-head">
                 <b>资产</b>
                 {parsed.ratio && <span className="kc-ss-chip">比值</span>}
-                {chips.map((chip) => (
-                  <span className="kc-ss-chip" key={chip}>
-                    {chip}
+                {chips.map((chip, index) => (
+                  <span className="kc-ss-chip" key={index}>
+                    {translateText(chip)}
                   </span>
                 ))}
                 <button
@@ -363,7 +364,7 @@ export function SymbolSearch({
                   <>
                     <b>{activeRow.base}</b>
                     <span className="kc-ss-sub">
-                      {assetName(activeRow.base) ?? activeRow.base} · {categoryName(activeRow.category)}
+                      {assetName(activeRow.base) ?? activeRow.base} · {translateText(categoryName(activeRow.category))}
                     </span>
                   </>
                 ) : (
@@ -428,7 +429,7 @@ function VenueFilter({
   const shown = all.filter(
     (venue) =>
       !search.trim() ||
-      [venue.name, venue.id, ...(venue.aliases ?? [])].some((word) =>
+      [translateText(venue.name), venue.id, ...(venue.aliases ?? [])].some((word) =>
         word.toLowerCase().includes(search.trim().toLowerCase()),
       ),
   )
@@ -436,7 +437,7 @@ function VenueFilter({
     value.length === 0
       ? '任意交易所'
       : value.length === 1
-        ? (all.find((venue) => venue.id === value[0])?.name ?? value[0])
+        ? translateText(all.find((venue) => venue.id === value[0])?.name ?? value[0])
         : `${value.length} 个交易所`
   const toggle = (id: string) => onValue(value.includes(id) ? value.filter((item) => item !== id) : [...value, id])
   return (
@@ -479,8 +480,8 @@ function VenueFilter({
                     onClick={() => toggle(venue.id)}
                   >
                     <VenueLogo venue={venue} />
-                    <span className="kc-venue-name">{venue.name}</span>
-                    <Led bare label={`${venue.name} 未连接`} />
+                    <span className="kc-venue-name">{translateText(venue.name)}</span>
+                    <Led bare label={`${translateText(venue.name)} 未连接`} />
                     <span className="kc-venue-check">{checked && <Check />}</span>
                   </button>
                 )
@@ -639,7 +640,7 @@ function AssetList({
                   <Badges instrument={lead.instrument} />
                 </span>
                 <span>
-                  {assetName(row.base) ?? row.base} · {categoryName(row.category)}
+                  {assetName(row.base) ?? row.base} · {translateText(categoryName(row.category))}
                 </span>
               </span>
               {lead.quote && (
@@ -692,8 +693,8 @@ function VenueRow({ row, picked, onPick }: { row: InstrumentRow; picked?: boolea
           <i>{row.instrument.quote}</i>
         </b>
         <span>
-          {venue?.name ?? row.instrument.venue}
-          <em>{productName(row.instrument.product)}</em>
+          {venue ? translateText(venue.name) : row.instrument.venue}
+          <em>{translateText(productName(row.instrument.product))}</em>
         </span>
       </span>
       {row.quote && (

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { frameLabel } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
 
 /**
  * 周期面板里时间柱的预设（周期 id 的文法见 @katanaview/market 的 frames.ts，任意合法的「单位 + 数字」都是周期，不限于这些）。
@@ -36,4 +37,4 @@ export const TIMEFRAMES = [
   'MN3',
   'MN6',
   'Y',
-].map((id) => [id, frameLabel(id)] as const)
+].map((id) => [id, translateText(frameLabel(id))] as const)

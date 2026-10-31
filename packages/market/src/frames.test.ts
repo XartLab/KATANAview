@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from './wire/message'
 import { describe, expect, it } from 'vite-plus/test'
 import { canonicalFrame, compareFrames, frameId, frameLabel, frameMs, parseFrame, type Frame } from './frames'
 import { bucketEnd, bucketRule, bucketStart } from './resample'
@@ -135,10 +136,10 @@ describe('毫秒数、名字、先后', () => {
       MN3: '3 月',
       Y: '1 年',
     }
-    for (const [id, label] of Object.entries(labels)) expect(frameLabel(id), id).toBe(label)
-    expect(frameLabel('M7')).toBe('7 分钟')
-    expect(frameLabel('MN6')).toBe('6 月')
-    expect(frameLabel('MN24')).toBe('24 月')
+    for (const [id, label] of Object.entries(labels)) expect(textOf(frameLabel(id)), id).toBe(label)
+    expect(textOf(frameLabel('M7'))).toBe('7 分钟')
+    expect(textOf(frameLabel('MN6'))).toBe('6 月')
+    expect(textOf(frameLabel('MN24'))).toBe('24 月')
   })
 
   it('从短到长；月按平均月长比，一样长靠前的单位在前', () => {

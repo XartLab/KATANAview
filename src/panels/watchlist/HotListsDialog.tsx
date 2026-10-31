@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { translateText } from '../../i18n/translate-message'
 import { openSourceIds } from '../../connections/connection'
 import { useLingui } from '@lingui/react/macro'
 import { venueById } from '@katanaview/market'
@@ -51,7 +52,7 @@ function HotListsPicker({ ctx, onClose }: { ctx: PanelContext; onClose: () => vo
           ),
         ]
           .sort()
-          .map((id) => [id, venueById(id)?.name ?? id] as const)
+          .map((id) => [id, translateText(venueById(id)?.name ?? id)] as const)
   const setMarket = (market: HotMarket) => {
     // 换市场时：榜单不在新市场里就回到涨幅榜；交易所药丸清掉（两个市场的交易所不一样）。
     const keep = hotListsOf(market).some((item) => item.id === draft.list)

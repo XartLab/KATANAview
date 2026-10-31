@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { translateText } from '../../i18n/translate-message'
 import { useState } from 'react'
 import { parseSymbolRef } from '@katanaview/market'
 import { AssetIcon } from '../../ui/AssetIcon'
@@ -104,7 +105,7 @@ function MarketStats({ source, symbol, base, quote, precision, tick, price }: Pr
           {venue && (
             <span className="kc-market-venue">
               <VenueLogo venue={venue} size={14} />
-              {venue.name}
+              {translateText(venue.name)}
             </span>
           )}
         </div>

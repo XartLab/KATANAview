@@ -12,9 +12,9 @@ export function Badges({ instrument }: { instrument: Pick<Instrument, 'board' | 
   if (badges.length === 0) return null
   return (
     <span className="k-badges">
-      {badges.map(({ badge, text }) => (
+      {badges.map(({ badge, text, label }) => (
         <sup key={badge.id} className="k-badge" role="img" aria-label={text} title={text}>
-          {badge.label}
+          {label}
         </sup>
       ))}
     </span>

@@ -57,11 +57,13 @@ export const RULE_LAYERS: readonly RuleLayer[] = [
   {
     when: { boards: ['chinext'] },
     rules: { priceLimitPercent: 20, lot: { min: 100, step: 100, max: 300_000 } },
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
     source: '深交所《交易规则（2026年修订）》3.3.13（20%）、3.3.9（创业板限价单笔 30 万股）',
   },
   {
     when: { boards: ['star'] },
     rules: { priceLimitPercent: 20, lot: { min: 200, step: 1, max: 100_000 } },
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
     source: '科创板 20%；限价 200 股起、超出部分 1 股递增、单笔 10 万股（上交所投教，2019 规则；2026 版条号待核对）',
   },
   // 主板 ST：2026-07-06 起 5% → 10%（三所 2026-04-24 定稿）；创业板、科创板、北交所的 ST 不变。
@@ -69,12 +71,14 @@ export const RULE_LAYERS: readonly RuleLayer[] = [
     when: { boards: ['main'], flags: ['st', 'delist_risk'] },
     until: '2026-07-06',
     rules: { priceLimitPercent: 5 },
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
     source: '上证发〔2026〕41号、深交所《交易规则（2026年修订）》10.9（2026-07-06 施行）',
   },
   {
     when: { kinds: ['fund'] },
     rules: { tickSize: 0.001 },
     source:
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
       '深交所《交易规则（2026年修订）》3.3.11（基金 0.001 元）；跟踪 20% 品种的 ETF、T+0 的基金由数据源按品种覆盖',
   },
   {
@@ -87,6 +91,7 @@ export const RULE_LAYERS: readonly RuleLayer[] = [
       settlement: 'T+0',
     },
     source:
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
       '深交所《可转换公司债券交易实施细则（2025年修订）》第5、6、13、17条；首日 +57.3%/−43.3% 由数据源覆盖（沪市原文待核对）',
   },
 ]

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { translateText } from '../i18n/translate-message'
 import { venueById } from '@katanaview/market'
 import type { LocalServiceState } from './local-service'
 import { describeServiceLink, type ServiceLinkState } from './service-link'
@@ -47,7 +48,7 @@ export function describeSourceCard(
   link: ServiceLinkState,
 ): SourceCardView {
   const facts: CardFact[] = [
-    { label: '交易所', value: source.venues.map((id) => venueById(id)?.name ?? id).join('、') },
+    { label: '交易所', value: source.venues.map((id) => translateText(venueById(id)?.name ?? id)).join('、') },
     { label: '说明', value: source.note },
     { label: '范围', value: source.scope },
     { label: '来源', value: '本机服务' },

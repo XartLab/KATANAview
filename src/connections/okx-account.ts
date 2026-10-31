@@ -2,7 +2,8 @@
 // OKX 模拟盘账户（只读，#405）在界面一侧的东西：账户数据的订阅。不碰 React 与 DOM。
 // 三盏灯的算法在 connection-state.ts，填 / 查 / 删密钥的调用在 connection-vault.ts（#1458 之前这里写死一个连接 id demo-main，已经没有了）。
 
-import { applyAccountEvent, emptyAccountState, type AccountFeed, type AccountState } from '@katanaview/market/wire'
+import { applyAccountEvent, emptyAccountState, type AccountState } from '@katanaview/market/wire'
+import { translateDeep, type Translated } from '../i18n/translate-message'
 import type { ServiceSources } from './service-sources'
 
 export const OKX_SERVICE_SOURCE = 'service:okx'
@@ -11,7 +12,7 @@ export const OKX_SERVICE_SOURCE = 'service:okx'
 
 export type OkxAccountView = {
   /** 收到第一个快照之前是 null。 */
-  state: AccountState | null
+  state: Translated<AccountState> | null
   /** 账户通道现在连着、数据是新的。 */
   live: boolean
   /** 不 live 时的原因。 */
@@ -36,7 +37,9 @@ export function createOkxAccountStore(
 ): OkxAccountStore {
   let view: OkxAccountView = EMPTY
   const listeners = new Set<() => void>()
-  let feed: AccountFeed | null = null
+  let feed: ReturnType<ServiceSources['account']> = null
+  // 线上的状态（带消息描述符）；对外的 view.state 是翻成界面语言的拷贝。
+  let wire: AccountState | null = null
   let stopFeed: (() => void) | null = null
   let stopSources: (() => void) | null = null
 
@@ -56,10 +59,12 @@ export function createOkxAccountStore(
       return
     }
     // 先换成「正在连」的空视图，再订阅：订阅回调里的状态以它为底。
+    wire = null
     publish({ state: null, live: false })
     stopFeed = next.subscribe(
       (event) => {
-        publish({ ...view, state: applyAccountEvent(view.state ?? emptyAccountState(), event) })
+        wire = applyAccountEvent(wire ?? emptyAccountState(), event)
+        publish({ ...view, state: translateDeep(wire) })
       },
       (live, message) => {
         publish({ state: view.state, live, ...(message === undefined ? {} : { message }) })
@@ -83,6 +88,7 @@ export function createOkxAccountStore(
           stopFeed?.()
           stopFeed = null
           feed = null
+          wire = null
           view = EMPTY
         }
       }

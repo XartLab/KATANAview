@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { translateText } from '../../i18n/translate-message'
 import { useLingui } from '@lingui/react/macro'
 import { venueById } from '@katanaview/market'
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
@@ -140,7 +141,7 @@ export function HotListTable({
             <div
               role="gridcell"
               className="kc-wl-symbol"
-              title={`${row.name} · ${row.code}${venue ? ` · ${venue.name}` : ''}`}
+              title={`${row.name} · ${row.code}${venue ? ` · ${translateText(venue.name)}` : ''}`}
             >
               <span className="kc-hot-rank" aria-hidden="true">
                 {index + 1}
