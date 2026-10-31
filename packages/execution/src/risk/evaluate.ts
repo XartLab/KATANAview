@@ -17,6 +17,7 @@ import {
   type Dec,
   pnlCurrency,
 } from '@katanaview/ledger'
+import type { Message } from '../types.ts'
 import {
   consecutiveLosses,
   dailyPnl,
@@ -60,7 +61,7 @@ export type LimitStatus = {
   level: Level
   /** false：现在算不出或没有意义（例如只有一个品种时的集中度），level 是 ok，note 写原因。 */
   applicable: boolean
-  note: string | null
+  note: Message | null
 }
 
 export type AccountEvaluation = {
@@ -114,7 +115,7 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
     .filter((limit) => limit.accountId === account.id)
     .map((limit): LimitStatus => {
       const limitValue = dec(limit.value)
-      const done = (current: Dec | number | null, note: string | null = null): LimitStatus => {
+      const done = (current: Dec | number | null, note: Message | null = null): LimitStatus => {
         if (current === null) return { limit, current: null, usage: null, level: 'ok', applicable: false, note }
         const value = typeof current === 'number' ? new D(current) : current
         const usage = ratio(value, limitValue)
@@ -132,7 +133,9 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
         case 'grossExposure':
           return done(exposure.gross)
         case 'topConcentration':
-          return top ? done(dec(String(top.share * 100))) : done(null, '仓位不到两个品种，暂不适用')
+          return top
+            ? done(dec(String(top.share * 100)))
+            : done(null, /*i18n*/ { id: 'execution.risk.fewInstruments', message: '仓位不到两个品种，暂不适用' })
       }
     })
   return {
@@ -186,7 +189,7 @@ export function restingSameSideQty(
   return total
 }
 
-export type PretradeVerdict = { ok: true } | { ok: false; limit: Limit; message: string }
+export type PretradeVerdict = { ok: true } | { ok: false; limit: Limit; message: Message }
 
 const valueText = (limit: Limit, account: Account): string => {
   const unit = LIMIT_INFO[limit.kind].unit
@@ -218,7 +221,11 @@ export function checkPretrade(ctx: EvalContext, intent: OrderIntent, evaluation:
         return {
           ok: false,
           limit,
-          message: `${name} ${limit.value} 笔：今日已有 ${evaluation.tradeCount} 笔开仓（含挂着的），这张单会是第 ${after} 笔`,
+          message: /*i18n*/ {
+            id: 'execution.risk.maxTradesBlock',
+            message: '{name} {value} 笔：今日已有 {tradeCount} 笔开仓（含挂着的），这张单会是第 {after} 笔',
+            values: { name, value: limit.value, tradeCount: evaluation.tradeCount, after },
+          },
         }
       continue
     }
@@ -230,7 +237,11 @@ export function checkPretrade(ctx: EvalContext, intent: OrderIntent, evaluation:
       return {
         ok: false,
         limit,
-        message: `${name} ${valueText(limit, account)}：${intent.instrument} 没有最新价，算不出这张单的敞口`,
+        message: /*i18n*/ {
+          id: 'execution.risk.noPriceForExposure',
+          message: '{name} {value}：{instrument} 没有最新价，算不出这张单的敞口',
+          values: { name, value: valueText(limit, account), instrument: intent.instrument },
+        },
       }
     const worstNet = net.plus(inflight).plus(signed)
     const after = worstNet.abs().times(dec(intent.spec.contractSize)).times(dec(price))
@@ -241,7 +252,11 @@ export function checkPretrade(ctx: EvalContext, intent: OrderIntent, evaluation:
         return {
           ok: false,
           limit,
-          message: `${name} ${valueText(limit, account)}：这张单成交后会到 ${round2(grossAfter)} ${account.currency}（估算）`,
+          message: /*i18n*/ {
+            id: 'execution.risk.grossAfter',
+            message: '{name} {value}：这张单成交后会到 {after} {currency}（估算）',
+            values: { name, value: valueText(limit, account), after: round2(grossAfter), currency: account.currency },
+          },
         }
       continue
     }
@@ -260,7 +275,16 @@ export function checkPretrade(ctx: EvalContext, intent: OrderIntent, evaluation:
       return {
         ok: false,
         limit,
-        message: `${name} ${valueText(limit, account)}：这张单成交后 ${intent.instrument} 会占 ${share.decimalPlaces(1).toFixed()}%（估算）`,
+        message: /*i18n*/ {
+          id: 'execution.risk.shareAfter',
+          message: '{name} {value}：这张单成交后 {instrument} 会占 {share}%（估算）',
+          values: {
+            name,
+            value: valueText(limit, account),
+            instrument: intent.instrument,
+            share: share.decimalPlaces(1).toFixed(),
+          },
+        },
       }
   }
   return { ok: true }

@@ -9,7 +9,7 @@ import {
   type Ledger,
   createMemoryPort,
 } from '@katanaview/ledger'
-import { T0 } from '@katanaview/ledger/testing'
+import { T0, why } from '@katanaview/ledger/testing'
 import { createRiskStore, RISK_KEY } from './risk/store.ts'
 import type { Limit, LimitAction, LimitKind } from './risk/types.ts'
 import { createGateway } from './gateway.ts'
@@ -56,7 +56,7 @@ async function setup(options: { memory?: Map<string, string>; seedPrint?: boolea
   })
   fake.start(1, START)
   const opened = gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP, initialCash: '10000' })
-  if (!opened.ok) throw new Error(opened.message)
+  if (!opened.ok) throw new Error(why(opened))
   const account = idOf(opened)
   // 记过资金的永续账户下单要按最新价算保证金（决策记录 0026）：先放一笔逐笔（回放时刻前进 1 毫秒，它自己不会被撮合），市价单才有价可算
   if (options.seedPrint !== false) fake.feed(PERP, [rawPrint(START + 1, 100, 1)])
@@ -74,7 +74,7 @@ async function setup(options: { memory?: Map<string, string>; seedPrint?: boolea
       lossThreshold: kind === 'consecutiveLosses' ? (lossThreshold ?? '0') : null,
     }
     const result = gateway.risk.action({ type: 'limit.set', limit, confirmed: true })
-    if (!result.ok) throw new Error(result.message)
+    if (!result.ok) throw new Error(why(result))
     return result
   }
   return { ledger, gateway, fake, memory, storage, wall, account, setLimit }
@@ -116,10 +116,10 @@ describe('日亏限额：越限后只许减仓', () => {
     const before = orders(ledger).length
     const refused = gateway.place(market(account, 'buy', '1'), 'ui')
     expect(refused).toMatchObject({ ok: false, code: 'risk' })
-    expect((refused as { message: string }).message).toContain('日亏限额 50 USDT')
-    expect((refused as { message: string }).message).toContain('当前 60')
-    expect((refused as { message: string }).message).toContain('只许减仓')
-    expect((refused as { message: string }).message).toContain('2026-10-02 00:00 解除')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('日亏限额 50 USDT')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('当前 60')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('只许减仓')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('2026-10-02 00:00 解除')
     expect(orders(ledger)).toHaveLength(before)
 
     // 持仓 10：卖 11 既减又反向，整张拒；卖 4 放行
@@ -194,7 +194,7 @@ describe('动作：锁定', () => {
       ok: false,
       code: 'risk',
     })
-    expect((env.gateway.place(market(env.account, 'sell', '1'), 'ui') as { message: string }).message).toContain(
+    expect(why(env.gateway.place(market(env.account, 'sell', '1'), 'ui') as Parameters<typeof why>[0])).toContain(
       '风控锁定',
     )
     // 改单拒
@@ -260,7 +260,7 @@ describe('事前型限额：不下锁，按成交后的值判', () => {
     expect(env.gateway.place(limitOrder(env.account, 'buy', '1', '51'), 'ui')).toMatchObject({ ok: true })
     const refused = env.gateway.place(limitOrder(env.account, 'buy', '1', '52'), 'ui')
     expect(refused).toMatchObject({ ok: false, code: 'risk' })
-    expect((refused as { message: string }).message).toContain('这张单会是第 3 笔')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('这张单会是第 3 笔')
     env.gateway.cancel(idOf(a), 'ui')
     expect(env.gateway.place(limitOrder(env.account, 'buy', '1', '52'), 'ui')).toMatchObject({ ok: true })
     expect(env.gateway.risk.view(env.account)?.lock).toBeNull()
@@ -273,7 +273,7 @@ describe('事前型限额：不下锁，按成交后的值判', () => {
     // 在途 5 + 这张 6 = 11 × 100 = 1100 > 1000
     const refused = env.gateway.place(limitOrder(env.account, 'buy', '6', '100'), 'ui')
     expect(refused).toMatchObject({ ok: false, code: 'risk' })
-    expect((refused as { message: string }).message).toContain('1100 USDT（估算）')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('1100 USDT（估算）')
     expect(env.gateway.place(limitOrder(env.account, 'buy', '5', '100'), 'ui')).toMatchObject({ ok: true })
     // 成交 10 张后已满：卖出（减仓）放行
     env.fake.feed(PERP, [rawPrint(t(10), 99, 10)])
@@ -286,7 +286,7 @@ describe('事前型限额：不下锁，按成交后的值判', () => {
     env.setLimit('grossExposure', '1000')
     const refused = env.gateway.place(market(env.account, 'buy', '1'), 'ui')
     expect(refused).toMatchObject({ ok: false, code: 'risk' })
-    expect((refused as { message: string }).message).toContain('没有最新价')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('没有最新价')
   })
 
   it('「仅通知」的限额不拦单，也不下锁', async () => {

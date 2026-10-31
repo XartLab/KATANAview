@@ -18,7 +18,6 @@ import {
   createEngineFeed,
   createGateway,
   type ExecutionGateway,
-  type GatewayResult,
   type MarginChange,
   type PendingExecution,
   relaxPhase,
@@ -34,7 +33,7 @@ import {
   type EngineOrderReply,
   type RelaxRules,
 } from '@katanaview/market/wire'
-import { createLedger, type InstrumentInput, type Ledger } from '@katanaview/ledger'
+import { createLedger, messageText, plainMessages, type InstrumentInput, type Ledger } from '@katanaview/ledger'
 import {
   roleAllows,
   WireError,
@@ -349,7 +348,7 @@ export function createTrading(options: TradingOptions): Trading {
     const gateReason = gateway?.unreadable() ?? null
     if (state === 'ok' && gateReason !== null) {
       state = 'unreadable'
-      reasons.push(gateReason)
+      reasons.push(messageText(gateReason))
     }
     return { state, reasons }
   }
@@ -394,7 +393,7 @@ export function createTrading(options: TradingOptions): Trading {
         account: built.replayAccount()?.id ?? null,
         paused: built.pausedReplayAccounts().map((item) => item.id),
       },
-      risk: built.risk.status(),
+      risk: plainMessages(built.risk.status()),
       unverified,
       venues: built.venues().map((item) => ({ ...item, state: 'ready' as const })),
       storage,
@@ -425,7 +424,7 @@ export function createTrading(options: TradingOptions): Trading {
     try {
       const result = store.transaction(() => {
         store.intents.start(cid, op, canonical, now())
-        const value = run()
+        const value = plainMessages(run())
         store.intents.finish(cid, JSON.stringify(value))
         return value
       })
@@ -444,15 +443,19 @@ export function createTrading(options: TradingOptions): Trading {
 
   const gate = () => gateway as ExecutionGateway
 
+  /**
+   * 出口把网关的消息描述符展开成中文源文：服务到界面的线上仍是字符串。服务自己的文案翻译归 #1541，这里只保证包里的描述符不漏到线上。
+   */
+
   const asRisk = (result: ReturnType<ExecutionGateway['risk']['action']>): RiskResult =>
     result.ok
       ? {
           ok: true,
           effect: result.effect,
-          message: result.message,
+          message: messageText(result.message),
           ...(result.pending ? { pending: result.pending } : {}),
         }
-      : { ok: false, code: result.code, message: result.message }
+      : { ok: false, code: result.code, message: messageText(result.message) }
 
   function setLock(locked: boolean): TradingResult {
     const built = gate()
@@ -514,7 +517,7 @@ export function createTrading(options: TradingOptions): Trading {
       gate().risk.reset()
       return { ok: true } satisfies TradingResult
     },
-    'ledger.annotate': (p): GatewayResult => {
+    'ledger.annotate': (p): TradingResult => {
       const written = ledger.action(
         {
           type: 'trade.annotate',
@@ -524,7 +527,7 @@ export function createTrading(options: TradingOptions): Trading {
         },
         'ui',
       )
-      return written.ok ? { ok: true } : { ok: false, code: 'ledger', message: written.message }
+      return written.ok ? { ok: true } : { ok: false, code: 'ledger', message: messageText(written.message) }
     },
   }
 
@@ -533,7 +536,7 @@ export function createTrading(options: TradingOptions): Trading {
     await ready
     if (op === 'order.check') {
       const down = unavailable()
-      return down ?? gate().check((rawParams as TradingOpParams<'order.check'>).request)
+      return down ?? plainMessages(gate().check((rawParams as TradingOpParams<'order.check'>).request))
     }
     if (op === 'risk.probe') {
       const { account, limit } = rawParams as TradingOpParams<'risk.probe'>
@@ -541,14 +544,14 @@ export function createTrading(options: TradingOptions): Trading {
       if (down) return down
       const status = gate().risk.probe(account, { ...limit, lossThreshold: limit.lossThreshold ?? null })
       const answer: RiskProbeResult | TradingResult =
-        status === null ? reject('account', '没有这个账户') : { ok: true, status }
+        status === null ? reject('account', '没有这个账户') : { ok: true, status: plainMessages(status) }
       return answer
     }
     if (op === 'margin.setting') {
       const { account, instrument } = rawParams as TradingOpParams<'margin.setting'>
       const answer: MarginSettingResult | TradingResult = unavailable() ?? {
         ok: true,
-        setting: gate().margin.setting(account, instrument),
+        setting: plainMessages(gate().margin.setting(account, instrument)),
       }
       return answer
     }
@@ -556,7 +559,9 @@ export function createTrading(options: TradingOptions): Trading {
       const down = unavailable()
       if (down) return down
       const estimate = gate().margin.estimate((rawParams as TradingOpParams<'margin.estimate'>).request)
-      const answer: MarginEstimateResult | TradingResult = 'ok' in estimate ? estimate : { ok: true, estimate }
+      const answer: MarginEstimateResult | TradingResult = plainMessages(
+        'ok' in estimate ? estimate : { ok: true, estimate },
+      )
       return answer
     }
     const handler = writes[op] as (p: unknown) => unknown
@@ -667,9 +672,9 @@ export function createTrading(options: TradingOptions): Trading {
         const view: RiskView = {
           accountId: full.accountId,
           enforced: full.enforced,
-          limits: full.limits,
+          limits: plainMessages(full.limits),
           evaluation: {
-            statuses: full.evaluation.statuses,
+            statuses: plainMessages(full.evaluation.statuses),
             incomplete: full.evaluation.incomplete,
             today: {
               pnl: full.evaluation.pnl.total.toFixed(),

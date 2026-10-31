@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   type LedgerAction,
-  type LedgerResult,
   type JournalRow,
   type Playbook,
   formatAmount,
@@ -20,6 +19,7 @@ import type { DisplayZone } from '../../time/zone'
 import { formatDateTimeOrDash, formatPnl, pnlClass } from './journal-view'
 import { NoteCell } from './NoteCell'
 import { PlaybookCell } from './PlaybookCell'
+import type { LedgerOutcome } from '../../ledger/outcome'
 
 // 交易日志里三张表（日志、委托、成交）的列。三张表在同一个面板里，面板的列配置里列 id 不能重，所以各加一个前缀；
 // 委托与成交两张表直接用订单表、交易表的列（同一套定义，不写两份），只是 id 加了前缀。
@@ -96,7 +96,7 @@ export const flagTitle = (row: JournalRow): string | undefined =>
 export function journalColumns(input: {
   accountName: (id: string) => string
   playbooks: readonly Playbook[]
-  act: (action: LedgerAction) => LedgerResult
+  act: (action: LedgerAction) => LedgerOutcome
   /** 时刻写哪个时区：交易日志跟全局显示时区（默认），回放交易面板的交易列表照这张图的时区。 */
   zone?: DisplayZone
   /** 品种的价格、数量写几位小数（#336：价格按品种精度、数量按步长、盈亏按计价币种，全应用一个写法）。 */

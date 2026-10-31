@@ -41,11 +41,23 @@ export type RejectCode =
   /** 保证金不够（开仓、降杠杆），或算不出（缺最新价）；决策记录 0026。 */
   | 'margin'
 
-export type GatewayResult =
-  | { ok: true; message?: string; id?: string; ids?: string[] }
-  | { ok: false; message: string; code: RejectCode; rule?: string }
+/**
+ * 给用户看的文字的消息描述符（#1537、#1540）：包不引 Lingui 运行时，文字写成带 i18n 注释（行内块注释，内容是 i18n）的 `{ id, message }`，
+ * Lingui 的抽取器照样抽进文案目录，应用里渲染时用 `i18n._(描述符)` 翻。id 以 `execution.` 开头，必须是字符串字面量；message 是中文源文，占位符写 `{名字}`。
+ * values 的值可以又是一条消息（如风控拦下的原因嵌在「风控拦下：…」里），应用侧先翻里层再填进外层。
+ * 形状同 `@katanaview/ledger` 的 Message，台账返回的消息可以直接放进网关的结果。
+ */
+export type Message = {
+  readonly id: string
+  readonly message: string
+  readonly values?: Readonly<Record<string, string | number | Message>>
+}
 
-export const reject = (code: RejectCode, message: string, rule?: string): GatewayResult =>
+export type GatewayResult =
+  | { ok: true; message?: Message; id?: string; ids?: string[] }
+  | { ok: false; message: Message; code: RejectCode; rule?: string }
+
+export const reject = (code: RejectCode, message: Message, rule?: string): GatewayResult =>
   rule === undefined ? { ok: false, code, message } : { ok: false, code, message, rule }
 
 // ---- 回放的数据来源 ----
@@ -173,7 +185,7 @@ export type AccountVenueConfig = {
 
 export const DEFAULT_VENUE_CONFIG: AccountVenueConfig = { slippageTicks: 0, limitTouchFills: false, fidelity: 'tick' }
 
-export type VenueResult = { ok: true } | { ok: false; code: RejectCode; message: string }
+export type VenueResult = { ok: true } | { ok: false; code: RejectCode; message: Message }
 
 /**
  * 执行场所：一种地方的撮合与账户（回放场所；以后的实盘接同一个接口，界面不改）。
@@ -184,7 +196,7 @@ export type Venue = {
   /** 这种场所服务哪种来源的账户（回放场所服务 replay 账户）。 */
   readonly source: AccountSource
   /** 这个账户现在能不能在这里下单；不能返回原因（来源对不上、绑定的回放已经结束……）。 */
-  check: (account: Account) => { ok: true } | { ok: false; code: RejectCode; message: string }
+  check: (account: Account) => { ok: true } | { ok: false; code: RejectCode; message: Message }
   /** 场所的当前时刻（毫秒）；没有返回 null。 */
   now: (account: Account) => number | null
   configure: (accountId: string, config: AccountVenueConfig) => void

@@ -14,6 +14,7 @@ import {
   emptyRecords,
   type Changes,
   type LedgerRecords,
+  type Message,
   type Origin,
   type RecordKind,
 } from './types.ts'
@@ -100,7 +101,10 @@ export type MirrorWriter = {
 }
 
 /** 前端台账里指向镜像记录的写动作一律拒绝的原因。 */
-export const MIRROR_OWNED_MESSAGE = '这条记录归本机服务里的交易网关所有，界面不能改'
+export const MIRROR_OWNED_MESSAGE: Message = /*i18n*/ {
+  id: 'ledger.store.gatewayOwned',
+  message: '这条记录归本机服务里的交易网关所有，界面不能改',
+}
 
 const DEFAULT_LIMIT = 1000
 const MAX_LIMIT = 10_000
@@ -309,17 +313,28 @@ export function createLedger(deps: LedgerDeps) {
 
   function action(request: LedgerAction, origin: Origin, agent?: string): LedgerResult {
     if (origin.startsWith('adapter:'))
-      return { ok: false, message: '适配器的记录只能经 claimAdapter 拿到的写入口写（决策记录 0016）' }
+      return {
+        ok: false,
+        message: /*i18n*/ {
+          id: 'ledger.store.adapterWriteOnly',
+          message: '适配器的记录只能经 claimAdapter 拿到的写入口写（决策记录 0016）',
+        },
+      }
     return commit(request, origin, agent)
   }
 
   function commit(request: LedgerAction, origin: Origin, agent?: string): LedgerResult {
     const status = store.state.status
-    if (status === 'loading') return { ok: false, message: '台账还在加载，稍后再试' }
+    if (status === 'loading')
+      return { ok: false, message: /*i18n*/ { id: 'ledger.store.loading', message: '台账还在加载，稍后再试' } }
     if (status === 'locked')
       return {
         ok: false,
-        message: `台账是旧格式（${store.state.formatFound ?? '?'}），只读；请先用旧版导出，再重置后导入`,
+        message: /*i18n*/ {
+          id: 'ledger.store.oldFormatReadOnly',
+          message: '台账是旧格式（{found}），只读；请先用旧版导出，再重置后导入',
+          values: { found: store.state.formatFound ?? '?' },
+        },
       }
     const { changes, result } = applyLedgerAction(data, request, {
       origin,
@@ -338,7 +353,14 @@ export function createLedger(deps: LedgerDeps) {
         port.commitSync(changes)
       } catch (error) {
         log.error('ledger', `落盘失败，这次改动没有生效（${String(error)}）`)
-        return { ok: false, message: `落盘失败，这次改动没有生效（${String(error)}）` }
+        return {
+          ok: false,
+          message: /*i18n*/ {
+            id: 'ledger.store.saveFailed',
+            message: '落盘失败，这次改动没有生效（{error}）',
+            values: { error: String(error) },
+          },
+        }
       }
       applyChanges(data, changes)
       claimSpecs(changes)
@@ -358,8 +380,10 @@ export function createLedger(deps: LedgerDeps) {
    * 读不区分发起者，所以不进 Agent 接口。
    */
   function preview(request: LedgerAction, origin: Origin): LedgerResult {
-    if (store.state.status === 'loading') return { ok: false, message: '台账还在加载，稍后再试' }
-    if (store.state.status === 'locked') return { ok: false, message: '台账是旧格式，只读' }
+    if (store.state.status === 'loading')
+      return { ok: false, message: /*i18n*/ { id: 'ledger.store.loading', message: '台账还在加载，稍后再试' } }
+    if (store.state.status === 'locked')
+      return { ok: false, message: /*i18n*/ { id: 'ledger.store.oldFormatShort', message: '台账是旧格式，只读' } }
     const { changes, result } = applyLedgerAction(data, request, {
       origin,
       now: now(),
@@ -391,10 +415,10 @@ export function createLedger(deps: LedgerDeps) {
    * 读不用发起者区分：Agent 也能导出（读），导入与重置只给人：它们在 controller.ledger 上，不进 window.katana。
    */
   async function exportAll(): Promise<
-    { ok: true; json: string; version: number; counts: Record<string, number> } | { ok: false; message: string }
+    { ok: true; json: string; version: number; counts: Record<string, number> } | { ok: false; message: Message }
   > {
     await ready
-    if (!port) return { ok: false, message: '台账还没准备好' }
+    if (!port) return { ok: false, message: /*i18n*/ { id: 'ledger.store.notReady', message: '台账还没准备好' } }
     let records: LedgerRecords
     let version = LEDGER_FORMAT
     if (store.state.status === 'locked') {
@@ -416,12 +440,26 @@ export function createLedger(deps: LedgerDeps) {
   }
 
   /** 从备份恢复：只收当前版本、结构对得上的，只进空台账（要覆盖先重置）。记录的 rev 在落盘时重新盖。 */
-  async function importAll(text: string): Promise<{ ok: boolean; message: string }> {
+  async function importAll(text: string): Promise<{ ok: boolean; message: Message }> {
     await ready
     if (store.state.status === 'locked')
-      return { ok: false, message: '台账是旧格式，只读；先重置（需要先导出过）再导入' }
-    if (store.state.status === 'loading' || !port) return { ok: false, message: '台账还在加载，稍后再试' }
-    if (liveCount() > 0) return { ok: false, message: '台账里已经有记录；整库导入只进空台账，要覆盖先导出再重置' }
+      return {
+        ok: false,
+        message: /*i18n*/ {
+          id: 'ledger.store.oldFormatReset',
+          message: '台账是旧格式，只读；先重置（需要先导出过）再导入',
+        },
+      }
+    if (store.state.status === 'loading' || !port)
+      return { ok: false, message: /*i18n*/ { id: 'ledger.store.loading', message: '台账还在加载，稍后再试' } }
+    if (liveCount() > 0)
+      return {
+        ok: false,
+        message: /*i18n*/ {
+          id: 'ledger.store.notEmpty',
+          message: '台账里已经有记录；整库导入只进空台账，要覆盖先导出再重置',
+        },
+      }
     const parsed = parseBackup(text)
     if (!parsed.ok) return parsed
     const changes: Changes = parsed.records
@@ -432,26 +470,35 @@ export function createLedger(deps: LedgerDeps) {
     await queue
     channel?.postMessage({ reset: true })
     const total = RECORD_KINDS.reduce((sum, kind) => sum + parsed.records[kind].length, 0)
-    return { ok: true, message: `已导入 ${total} 条记录` }
+    return {
+      ok: true,
+      message: /*i18n*/ { id: 'ledger.store.imported', message: '已导入 {total} 条记录', values: { total } },
+    }
   }
 
   /**
    * 清库，台账回到空白。只由人主动做：有数据而这份数据没导出过时，要明确放弃（discard: true）才清；
    * 旧格式锁住的库同理——这是 #236 决定 1 的底线，不静默清库。
    */
-  async function reset(options: { discard?: boolean } = {}): Promise<{ ok: boolean; message: string }> {
+  async function reset(options: { discard?: boolean } = {}): Promise<{ ok: boolean; message: Message }> {
     await ready
-    if (!port) return { ok: false, message: '台账还没准备好' }
+    if (!port) return { ok: false, message: /*i18n*/ { id: 'ledger.store.notReady', message: '台账还没准备好' } }
     const hasData = store.state.status === 'locked' || liveCount() > 0
     if (hasData && !store.state.exported && !options.discard)
-      return { ok: false, message: '这份台账还没导出过；先导出，或明确确认放弃（discard: true）' }
+      return {
+        ok: false,
+        message: /*i18n*/ {
+          id: 'ledger.store.notExported',
+          message: '这份台账还没导出过；先导出，或明确确认放弃（discard: true）',
+        },
+      }
     queue = queue.then(() => port?.reset())
     await queue
     install(emptyData())
     setStatus(port ? 'ready' : 'unavailable')
     touch()
     channel?.postMessage({ reset: true })
-    return { ok: true, message: '台账已清空' }
+    return { ok: true, message: /*i18n*/ { id: 'ledger.store.cleared', message: '台账已清空' } }
   }
 
   function run(request: LedgerQuery, limit: number): unknown[] {
