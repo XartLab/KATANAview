@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '@lingui/core'
 // 「+ → 新面板」目录。纯数据：菜单、替换面板、空格子选择、Agent describe 都读这一份。
 // 第一段照抄 ATAS X 的新面板目录（顺序不改；名称只有「网页」一格改叫外部小组件，#727）；分隔线以下是 OpenMarket 独有功能
 // （按它自己 Panels ▾ 的 工具 / 面板 / 终端 分组）和我们自己的功能。分隔线以下挂在哪一级仍待用户裁定。
@@ -22,7 +23,10 @@ export type CatalogSource = 'ATAS X' | 'OpenMarket' | 'KATANA'
 
 export type CatalogItem = {
   kind: string
-  name: string
+  /** 名字的文案，现读当前界面语言：面板是 panel.<kind>.title，内置分析工具入口是 panel.analysis-tool.<工具>.title。 */
+  readonly title: () => string
+  /** 当前界面语言的名字（现读，切语言跟着变；不要展开复制本对象，展开会把它定死）。 */
+  readonly name: string
   source: CatalogSource
   /** 参照对象，未实装卡上原样展示。 */
   reference: string
@@ -37,99 +41,243 @@ export type CatalogItem = {
 
 export type CatalogEntry =
   | { type: 'item'; item: CatalogItem }
-  | { type: 'group'; name: string; entries: CatalogEntry[] }
+  | { type: 'group'; title: () => string; readonly name: string; entries: CatalogEntry[] }
   | { type: 'separator' }
 
 const item = (
   kind: string,
-  name: string,
+  title: () => string,
   source: CatalogSource,
   reference: string,
   markets?: MarketScope[],
-): CatalogEntry => ({ type: 'item', item: { kind, name, source, reference, ...(markets ? { markets } : {}) } })
-const group = (name: string, entries: CatalogEntry[]): CatalogEntry => ({ type: 'group', name, entries })
+  tool?: string,
+): CatalogEntry => ({
+  type: 'item',
+  item: {
+    kind,
+    title,
+    get name() {
+      return title()
+    },
+    source,
+    reference,
+    ...(markets ? { markets } : {}),
+    ...(tool ? { tool } : {}),
+  },
+})
+const group = (title: () => string, entries: CatalogEntry[]): CatalogEntry => ({
+  type: 'group',
+  title,
+  get name() {
+    return title()
+  },
+  entries,
+})
 const separator: CatalogEntry = { type: 'separator' }
 
-const atas = (kind: string, name: string) => item(kind, name, 'ATAS X', `ATAS X New widget › ${name}`)
+// 参照是 ATAS 菜单里的路径，菜单项用 ATAS 的英文名（第三个参数），不跟界面语言。
+const atas = (kind: string, title: () => string, atasName: string) =>
+  item(kind, title, 'ATAS X', `ATAS X New widget › ${atasName}`)
 // ATAS 把它放在菜单 › 帮助里；我们没有浮动窗口，做成普通面板，目录里挂在「工具」组，菜单 › 帮助 › 日志 也打开它（#235）。
-const atasHelp = (kind: string, name: string, reference: string) => item(kind, name, 'ATAS X', reference)
-const om = (kind: string, name: string, reference: string, markets?: MarketScope[]) =>
-  item(kind, name, 'OpenMarket', reference, markets)
-const ours = (kind: string, name: string, reference: string, markets?: MarketScope[]) =>
-  item(kind, name, 'KATANA', reference, markets)
-const tool = (name: string, toolId: string, reference: string): CatalogEntry => ({
-  type: 'item',
-  item: { kind: 'analysis', name, source: 'KATANA', reference, tool: toolId },
-})
+const atasHelp = (kind: string, title: () => string, reference: string) => item(kind, title, 'ATAS X', reference)
+const om = (kind: string, title: () => string, reference: string, markets?: MarketScope[]) =>
+  item(kind, title, 'OpenMarket', reference, markets)
+const ours = (kind: string, title: () => string, reference: string, markets?: MarketScope[]) =>
+  item(kind, title, 'KATANA', reference, markets)
+const tool = (title: () => string, toolId: string, reference: string): CatalogEntry =>
+  item('analysis', title, 'KATANA', reference, undefined, toolId)
 
 export const CATALOG: readonly CatalogEntry[] = [
-  atas('chart', '图表'),
-  atas('dom', '市场深度'),
-  atas('smartTape', 'Smart Tape'),
-  atas('bidAskTape', 'Bid/Ask Tape'),
-  atas('allPrices', 'All Prices'),
-  atas('heatmap', '热力图'),
-  atas('copyTrading', '复制交易'),
-  group('表格', [
-    atas('accounts', '账户'),
-    atas('positions', '仓位'),
-    atas('orders', '订单'),
-    atas('trades', '交易'),
-    atas('journal', '交易日志'),
-    atas('riskManager', '风险管理'),
-  ]),
+  atas('chart', () => i18n._({ id: 'panel.chart.title', message: '图表' }), 'Chart'),
+  atas('dom', () => i18n._({ id: 'panel.dom.title', message: '市场深度' }), 'DOM'),
+  atas('smartTape', () => i18n._({ id: 'panel.smartTape.title', message: 'Smart Tape' }), 'Smart Tape'),
+  atas('bidAskTape', () => i18n._({ id: 'panel.bidAskTape.title', message: 'Bid/Ask Tape' }), 'Bid/Ask Tape'),
+  atas('allPrices', () => i18n._({ id: 'panel.allPrices.title', message: 'All Prices' }), 'All Prices'),
+  atas('heatmap', () => i18n._({ id: 'panel.heatmap.title', message: '热力图' }), 'Heatmap'),
+  atas('copyTrading', () => i18n._({ id: 'panel.copyTrading.title', message: '复制交易' }), 'Copy Trading'),
+  group(
+    () => i18n._({ id: 'panel.group.tables.title', message: '表格' }),
+    [
+      atas('accounts', () => i18n._({ id: 'panel.accounts.title', message: '账户' }), 'Accounts'),
+      atas('positions', () => i18n._({ id: 'panel.positions.title', message: '仓位' }), 'Positions'),
+      atas('orders', () => i18n._({ id: 'panel.orders.title', message: '订单' }), 'Orders'),
+      atas('trades', () => i18n._({ id: 'panel.trades.title', message: '交易' }), 'Trades'),
+      atas('journal', () => i18n._({ id: 'panel.journal.title', message: '交易日志' }), 'Trading Journal'),
+      atas('riskManager', () => i18n._({ id: 'panel.riskManager.title', message: '风险管理' }), 'Risk Management'),
+    ],
+  ),
   // ATAS 的「网页」那一格做成外部小组件（#727，决策记录 0040）：嵌 TradingView 的官方小组件，只做参考。
-  atasHelp('web', '外部小组件', 'ATAS X New widget › 网页 · TradingView 小组件'),
+  atasHelp(
+    'web',
+    () => i18n._({ id: 'panel.web.title', message: '外部小组件' }),
+    'ATAS X New widget › 网页 · TradingView 小组件',
+  ),
   separator,
-  group('工具', [
-    om('hyperliquid', 'Hyperliquid 视图', 'OpenMarket Panels › Tools › Hyperliquid View', ['crypto']),
-    atasHelp('logs', '日志', 'ATAS X Menu › Help › Logs'),
-    ours('help', '帮助', 'KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）'),
-  ]),
-  group('面板', [
-    om('watchlist', '自选', 'OpenMarket Panels › Watchlist'),
-    ours('tickerTape', '跑马灯', 'KATANA · TradingView Ticker Tape 小组件'),
-    om('objects', '对象树', 'OpenMarket Panels › Objects'),
-    om('news', '新闻', 'OpenMarket Panels › News'),
-    om('editor', '脚本编辑器', 'OpenMarket Panels › Editor'),
-  ]),
-  group('终端', [
-    om('orderTicket', '下单面板', 'OpenMarket Trade 面板'),
-    om('alerts', '提醒', 'OpenMarket Terminal › Alerts'),
-    om('bookDelta', '订单簿 Delta', 'OpenMarket Orderbook › Delta'),
-    om('tradesLiquidations', '成交与强平', 'OpenMarket Trade & Liquidations', ['crypto']),
-    om('volumeStats', '成交量统计', 'OpenMarket Volume Stats'),
-    om('liquidityStats', '流动性统计', 'OpenMarket Liquidity Stats'),
-    om('marketStats', '市场统计', 'OpenMarket Market Stats'),
-  ]),
+  group(
+    () => i18n._({ id: 'panel.group.tools.title', message: '工具' }),
+    [
+      om(
+        'hyperliquid',
+        () => i18n._({ id: 'panel.hyperliquid.title', message: 'Hyperliquid 视图' }),
+        'OpenMarket Panels › Tools › Hyperliquid View',
+        ['crypto'],
+      ),
+      atasHelp('logs', () => i18n._({ id: 'panel.logs.title', message: '日志' }), 'ATAS X Menu › Help › Logs'),
+      ours(
+        'help',
+        () => i18n._({ id: 'panel.help.title', message: '帮助' }),
+        'KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）',
+      ),
+    ],
+  ),
+  group(
+    () => i18n._({ id: 'panel.group.panels.title', message: '面板' }),
+    [
+      om('watchlist', () => i18n._({ id: 'panel.watchlist.title', message: '自选' }), 'OpenMarket Panels › Watchlist'),
+      ours(
+        'tickerTape',
+        () => i18n._({ id: 'panel.tickerTape.title', message: '跑马灯' }),
+        'KATANA · TradingView Ticker Tape 小组件',
+      ),
+      om('objects', () => i18n._({ id: 'panel.objects.title', message: '对象树' }), 'OpenMarket Panels › Objects'),
+      om('news', () => i18n._({ id: 'panel.news.title', message: '新闻' }), 'OpenMarket Panels › News'),
+      om('editor', () => i18n._({ id: 'panel.editor.title', message: '脚本编辑器' }), 'OpenMarket Panels › Editor'),
+    ],
+  ),
+  group(
+    () => i18n._({ id: 'panel.group.terminal.title', message: '终端' }),
+    [
+      om('orderTicket', () => i18n._({ id: 'panel.orderTicket.title', message: '下单面板' }), 'OpenMarket Trade 面板'),
+      om('alerts', () => i18n._({ id: 'panel.alerts.title', message: '提醒' }), 'OpenMarket Terminal › Alerts'),
+      om(
+        'bookDelta',
+        () => i18n._({ id: 'panel.bookDelta.title', message: '订单簿 Delta' }),
+        'OpenMarket Orderbook › Delta',
+      ),
+      om(
+        'tradesLiquidations',
+        () => i18n._({ id: 'panel.tradesLiquidations.title', message: '成交与强平' }),
+        'OpenMarket Trade & Liquidations',
+        ['crypto'],
+      ),
+      om(
+        'volumeStats',
+        () => i18n._({ id: 'panel.volumeStats.title', message: '成交量统计' }),
+        'OpenMarket Volume Stats',
+      ),
+      om(
+        'liquidityStats',
+        () => i18n._({ id: 'panel.liquidityStats.title', message: '流动性统计' }),
+        'OpenMarket Liquidity Stats',
+      ),
+      om(
+        'marketStats',
+        () => i18n._({ id: 'panel.marketStats.title', message: '市场统计' }),
+        'OpenMarket Market Stats',
+      ),
+    ],
+  ),
   separator,
   // 内置分析工具直接列在目录里（#445）；A 股的六个占位种类删了，六个工具由 #448 加进来（那时再开「A 股」一组）。
-  group('分析工具', [
-    tool('收益与波动', 'returns-volatility', 'KATANA 内置分析工具 · 联动品种的最新价、涨跌、波动、最大回撤'),
-    tool('自选的波动与回撤', 'watchlist-risk', 'KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波动、最大回撤'),
-    tool('强弱象限', 'watchlist-scatter', 'KATANA 内置分析工具 · 自选列表里每个品种的区间涨跌对每根波动'),
-    tool('收益分布：当前在哪', 'return-histogram', 'KATANA 内置分析工具 · 联动品种每根收益的分布'),
-    tool('仓位计算器', 'position-calculator', 'KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位'),
-  ]),
-  group('组合', [ours('rebalanceDesk', '再平衡台', 'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）')]),
-  group('研究', [
-    ours('analysis', '分析组件', 'KATANA 研究 · A2UI（决策记录 0011）'),
-    ours('screener', '筛选器', 'KATANA 研究 · TradingView 加密筛选器'),
-    ours('fundamentals', '基本面', 'KATANA 研究'),
-    tool('经济日历', 'economic-calendar', 'KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）'),
-  ]),
-  group('量化', [
-    ours('backtest', '回测', 'KATANA 量化 · OpenMarket Strategy Tester'),
-    ours('replayTrading', '回放交易', 'KATANA 量化 · TradingView Replay Trading'),
-    ours('riskBoard', '风险看板', 'KATANA 量化 · 设计卡 RiskBoard'),
-    ours('factorResearch', '因子研究', 'KATANA 量化'),
-    ours('runCenter', '运行中心', 'KATANA 量化'),
-  ]),
-  group('OpenAlice', [
-    ours('aliceSession', '会话', 'OpenAlice'),
-    ours('aliceReports', 'Agent 报告', 'OpenAlice · 收件箱（#662）'),
-    ours('decisionQueue', '决策队列', 'OpenAlice · 人工接受后才生效'),
-  ]),
+  group(
+    () => i18n._({ id: 'panel.group.analysis-tools.title', message: '分析工具' }),
+    [
+      tool(
+        () => i18n._({ id: 'panel.analysis-tool.returns-volatility.title', message: '收益与波动' }),
+        'returns-volatility',
+        'KATANA 内置分析工具 · 联动品种的最新价、涨跌、波动、最大回撤',
+      ),
+      tool(
+        () => i18n._({ id: 'panel.analysis-tool.watchlist-risk.title', message: '自选的波动与回撤' }),
+        'watchlist-risk',
+        'KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波动、最大回撤',
+      ),
+      tool(
+        () => i18n._({ id: 'panel.analysis-tool.watchlist-scatter.title', message: '强弱象限' }),
+        'watchlist-scatter',
+        'KATANA 内置分析工具 · 自选列表里每个品种的区间涨跌对每根波动',
+      ),
+      tool(
+        () => i18n._({ id: 'panel.analysis-tool.return-histogram.title', message: '收益分布：当前在哪' }),
+        'return-histogram',
+        'KATANA 内置分析工具 · 联动品种每根收益的分布',
+      ),
+      tool(
+        () => i18n._({ id: 'panel.analysis-tool.position-calculator.title', message: '仓位计算器' }),
+        'position-calculator',
+        'KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位',
+      ),
+    ],
+  ),
+  group(
+    () => i18n._({ id: 'panel.group.portfolio.title', message: '组合' }),
+    [
+      ours(
+        'rebalanceDesk',
+        () => i18n._({ id: 'panel.rebalanceDesk.title', message: '再平衡台' }),
+        'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）',
+      ),
+    ],
+  ),
+  group(
+    () => i18n._({ id: 'panel.group.research.title', message: '研究' }),
+    [
+      ours(
+        'analysis',
+        () => i18n._({ id: 'panel.analysis.title', message: '分析组件' }),
+        'KATANA 研究 · A2UI（决策记录 0011）',
+      ),
+      ours(
+        'screener',
+        () => i18n._({ id: 'panel.screener.title', message: '筛选器' }),
+        'KATANA 研究 · TradingView 加密筛选器',
+      ),
+      ours('fundamentals', () => i18n._({ id: 'panel.fundamentals.title', message: '基本面' }), 'KATANA 研究'),
+      tool(
+        () => i18n._({ id: 'panel.analysis-tool.economic-calendar.title', message: '经济日历' }),
+        'economic-calendar',
+        'KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）',
+      ),
+    ],
+  ),
+  group(
+    () => i18n._({ id: 'panel.group.quant.title', message: '量化' }),
+    [
+      ours(
+        'backtest',
+        () => i18n._({ id: 'panel.backtest.title', message: '回测' }),
+        'KATANA 量化 · OpenMarket Strategy Tester',
+      ),
+      ours(
+        'replayTrading',
+        () => i18n._({ id: 'panel.replayTrading.title', message: '回放交易' }),
+        'KATANA 量化 · TradingView Replay Trading',
+      ),
+      ours(
+        'riskBoard',
+        () => i18n._({ id: 'panel.riskBoard.title', message: '风险看板' }),
+        'KATANA 量化 · 设计卡 RiskBoard',
+      ),
+      ours('factorResearch', () => i18n._({ id: 'panel.factorResearch.title', message: '因子研究' }), 'KATANA 量化'),
+      ours('runCenter', () => i18n._({ id: 'panel.runCenter.title', message: '运行中心' }), 'KATANA 量化'),
+    ],
+  ),
+  group(
+    () => i18n._({ id: 'panel.group.openalice.title', message: 'OpenAlice' }),
+    [
+      ours('aliceSession', () => i18n._({ id: 'panel.aliceSession.title', message: '会话' }), 'OpenAlice'),
+      ours(
+        'aliceReports',
+        () => i18n._({ id: 'panel.aliceReports.title', message: 'Agent 报告' }),
+        'OpenAlice · 收件箱（#662）',
+      ),
+      ours(
+        'decisionQueue',
+        () => i18n._({ id: 'panel.decisionQueue.title', message: '决策队列' }),
+        'OpenAlice · 人工接受后才生效',
+      ),
+    ],
+  ),
 ]
 
 const flatten = (entries: readonly CatalogEntry[]): CatalogItem[] =>
@@ -163,7 +311,7 @@ function pruneCatalog(entries: readonly CatalogEntry[], keep: (item: CatalogItem
       if (keep(entry.item)) kept.push(entry)
     } else if (entry.type === 'group') {
       const children = pruneCatalog(entry.entries, keep)
-      if (children.length) kept.push({ ...entry, entries: children })
+      if (children.length) kept.push(group(entry.title, children))
     } else if (kept.length && kept[kept.length - 1].type !== 'separator') kept.push(entry)
   }
   while (kept.length && kept[kept.length - 1].type === 'separator') kept.pop()
