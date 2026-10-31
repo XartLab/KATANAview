@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo } from 'react'
-import type { LedgerAction, LedgerResult, Account, Trade } from '@katanaview/ledger'
+import type { LedgerAction, Account, Trade } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
@@ -9,6 +9,7 @@ import { blankEntries } from '../ledger-tables/ledger-tools'
 import { tradeInfo, tradeRows, type TradeTableRow } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { EXECUTIONS_SORT, executionsColumns, executionsColumnSpecs } from '../ledger-tables/journal-columns'
+import type { LedgerOutcome } from '../../ledger/outcome'
 
 // 成交页（照 ATAS X Trading Journal 的 Executions 页，#232 实测）：台账里已生效的原始成交，用来核对；列和「交易」表同一套
 // （trades/trades-columns.tsx），成交号、委托号在右键菜单底部。ATAS 的右键有 Remove：这里是右键菜单的「删除」。
@@ -23,7 +24,7 @@ export function ExecutionsPage({
   ctx: PanelContext
   trades: readonly Trade[]
   accounts: readonly Account[]
-  act: (action: LedgerAction) => LedgerResult
+  act: (action: LedgerAction) => LedgerOutcome
 }) {
   const places = useInstrumentPlaces()
   const rows = useMemo(() => tradeRows(trades, accounts, places), [trades, accounts, places])

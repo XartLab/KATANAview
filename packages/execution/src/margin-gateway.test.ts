@@ -8,7 +8,7 @@ import {
   type Ledger,
   createMemoryPort,
 } from '@katanaview/ledger'
-import { T0 } from '@katanaview/ledger/testing'
+import { T0, why, messageContaining } from '@katanaview/ledger/testing'
 import { createGateway } from './gateway.ts'
 import type { MarginRules } from './margin-rules.ts'
 import { createFakeReplayPort, rawPrint } from './test-port.ts'
@@ -62,7 +62,7 @@ async function setup(options: { rules?: MarginRules; cash?: string | null; instr
     instrument,
     ...(cash === null ? {} : { initialCash: cash }),
   })
-  if (!opened.ok) throw new Error(opened.message)
+  if (!opened.ok) throw new Error(why(opened))
   return { ledger, gateway, fake, account: opened.id! }
 }
 
@@ -104,7 +104,7 @@ describe('改杠杆、改保证金模式', () => {
     const rev = accountOf(ledger).rev
     expect(gateway.setLeverage(account, PERP, 10, 'ui')).toMatchObject({
       ok: true,
-      message: expect.stringContaining('已经是'),
+      message: messageContaining('已经是'),
     })
     expect(accountOf(ledger).rev).toBe(rev)
   })
@@ -129,7 +129,7 @@ describe('改杠杆、改保证金模式', () => {
     await holdLong(env, '5')
     const withPosition = gateway.setMarginMode(account, PERP, 'isolated', 'ui')
     expect(withPosition).toMatchObject({ ok: false, code: 'position' })
-    expect((withPosition as { message: string }).message).toContain('仓位')
+    expect(why(withPosition as Parameters<typeof why>[0])).toContain('仓位')
     expect(gateway.margin.setting(account, PERP)?.mode).toBe('cross')
     expect(gateway.setLeverage(account, PERP, 10, 'ui')).toMatchObject({ ok: true })
 
@@ -139,7 +139,7 @@ describe('改杠杆、改保证金模式', () => {
     gateway.place(limit(account, 'buy', '1', '50'), 'ui')
     const withOrder = gateway.setMarginMode(account, PERP, 'isolated', 'ui')
     expect(withOrder).toMatchObject({ ok: false, code: 'position' })
-    expect((withOrder as { message: string }).message).toContain('挂单')
+    expect(why(withOrder as Parameters<typeof why>[0])).toContain('挂单')
     gateway.cancelAll(account, undefined, 'ui')
     expect(gateway.setMarginMode(account, PERP, 'isolated', 'ui')).toMatchObject({ ok: true })
   })
@@ -201,7 +201,7 @@ describe('降低杠杆要有足够保证金；提高杠杆不能让逐仓当场�
     // 1x：可用 = 10,000 − 150 − 15,000 = −5,150 < 0，比现在更差 → 拒，设置不变
     const refused = env.gateway.setLeverage(env.account, PERP, 1, 'ui')
     expect(refused).toMatchObject({ ok: false, code: 'margin' })
-    expect((refused as { message: string }).message).toContain('保证金不够')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('保证金不够')
     expect(env.gateway.margin.setting(env.account, PERP)?.leverage).toBe(2)
     // 提高回去永远放行
     expect(env.gateway.setLeverage(env.account, PERP, 20, 'ui')).toMatchObject({ ok: true })
@@ -225,7 +225,7 @@ describe('降低杠杆要有足够保证金；提高杠杆不能让逐仓当场�
     // 125x：保证金 15,000 ÷ 125 = 120；P = (15,000 − 120) / 149.4 = 99.60 > 最新价 99
     const refused = env.gateway.setLeverage(env.account, PERP, 125, 'ui')
     expect(refused).toMatchObject({ ok: false, code: 'margin' })
-    expect((refused as { message: string }).message).toContain('强平价')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('强平价')
     // 100x：保证金 150；P = (15,000 − 150) / 149.4 = 99.40 也越过 → 拒；50x：保证金 300，P = 14,700 / 149.4 = 98.39 < 99 → 放行
     expect(env.gateway.setLeverage(env.account, PERP, 100, 'ui')).toMatchObject({ ok: false, code: 'margin' })
     expect(env.gateway.setLeverage(env.account, PERP, 50, 'ui')).toMatchObject({ ok: true })
@@ -238,8 +238,8 @@ describe('下单按可用保证金校验', () => {
     gateway.setLeverage(account, PERP, 10, 'ui')
     const refused = gateway.place(limit(account, 'buy', '101', '100'), 'ui')
     expect(refused).toMatchObject({ ok: false, code: 'margin' })
-    expect((refused as { message: string }).message).toContain('保证金不够')
-    expect((refused as { message: string }).message).toContain('全仓 10x')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('保证金不够')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('全仓 10x')
     expect(live(ledger)).toHaveLength(0)
     expect(gateway.place(limit(account, 'buy', '100', '100'), 'ui')).toMatchObject({ ok: true })
   })

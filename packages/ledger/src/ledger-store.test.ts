@@ -4,7 +4,7 @@ import type { LedgerAction, TradeInput } from './actions.ts'
 import { createLedger, MIRROR_OWNED_MESSAGE, type ChannelLike, type Ledger } from './ledger-store.ts'
 import type { Changes } from './types.ts'
 import { createMemoryPort, type LedgerPort } from './port.ts'
-import { BTC_PERP, ETH_PERP, T0, trade, usdt } from './test-data.ts'
+import { BTC_PERP, ETH_PERP, messageContaining, T0, trade, usdt } from './test-data.ts'
 
 let counter = 0
 const make = async (port: LedgerPort = createMemoryPort(), extra: Partial<Parameters<typeof createLedger>[0]> = {}) => {
@@ -85,12 +85,12 @@ describe('台账：账户与成交', () => {
     const { ledger, id } = await setup()
     const bad = (extra: Record<string, unknown>) =>
       add(ledger, id, [trade(1, 'buy', '1', '100'), trade(2, 'buy', '1', '100', extra)])
-    expect(bad({ qty: '0.0005' })).toMatchObject({ ok: false, message: expect.stringContaining('数量步长') })
-    expect(bad({ price: '100.05' })).toMatchObject({ ok: false, message: expect.stringContaining('最小价位') })
-    expect(bad({ time: T0 + 48 * 3600_000 })).toMatchObject({ ok: false, message: expect.stringContaining('未来') })
+    expect(bad({ qty: '0.0005' })).toMatchObject({ ok: false, message: messageContaining('数量步长') })
+    expect(bad({ price: '100.05' })).toMatchObject({ ok: false, message: messageContaining('最小价位') })
+    expect(bad({ time: T0 + 48 * 3600_000 })).toMatchObject({ ok: false, message: messageContaining('未来') })
     expect(bad({ instrument: 'XYZ@nowhere' })).toMatchObject({
       ok: false,
-      message: expect.stringContaining('instrument.upsert'),
+      message: messageContaining('instrument.upsert'),
     })
     expect(bad({ qty: 1 })).toMatchObject({ ok: false })
     expect(bad({ qty: '1e3' })).toMatchObject({ ok: false })
@@ -147,7 +147,7 @@ describe('台账：账户与成交', () => {
     expect(live.id).toBeTruthy()
     expect(add(ledger, live.id, [trade(1, 'buy', '1', '100')])).toMatchObject({
       ok: false,
-      message: expect.stringContaining('适配器'),
+      message: messageContaining('适配器'),
     })
     expect(
       binance({ type: 'trade.add', account: live.id, trades: [trade(1, 'buy', '1', '100')] as TradeInput[] }).ok,
@@ -314,7 +314,7 @@ describe('台账：待确认批次（Agent 补录）', () => {
   it('Agent 的补录进待确认批次，接受前不进仓位与统计；接受后才算', async () => {
     const { ledger, id } = await setup()
     const result = add(ledger, id, [trade(1, 'buy', '1', '100'), trade(2, 'sell', '1', '110')], 'agent')
-    expect(result).toMatchObject({ ok: true, added: 2, message: expect.stringContaining('待确认') })
+    expect(result).toMatchObject({ ok: true, added: 2, message: messageContaining('待确认') })
     const batchId = result.batchId!
     expect(ledger.query({ kind: 'trades', account: id })).toHaveLength(0)
     expect(ledger.query({ kind: 'trades', account: id, pending: true })).toHaveLength(2)

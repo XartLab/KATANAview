@@ -4,7 +4,7 @@ import type { IntentInput, LedgerAction } from './actions.ts'
 import { createLedger, type Ledger } from './ledger-store.ts'
 import { createMemoryPort } from './port.ts'
 import { orderProvenance, type OrderProvenance } from './provenance.ts'
-import { BTC_PERP, T0 } from './test-data.ts'
+import { BTC_PERP, messageContaining, T0, why } from './test-data.ts'
 import type { Intent, Order, StrategyVersion } from './types.ts'
 
 // 台账第 4 版的四类新记录（#429）：意图、策略版本、账户快照、对账记录，加委托上的 by / intentId / clientId。
@@ -68,7 +68,7 @@ describe('台账第 4 版：四种新记录能新增、修改、软删，随批�
       account: id,
       intents: [humanIntent({ verdict: 'rejected', rulesHit: ['max-position'] })],
     })
-    expect(rejected, rejected.message).toMatchObject({ ok: true })
+    expect(rejected, why(rejected)).toMatchObject({ ok: true })
     const [stored] = ledger.query({ kind: 'intents', account: id }) as Intent[]
     expect(stored).toMatchObject({
       verdict: 'rejected',
@@ -88,7 +88,7 @@ describe('台账第 4 版：四种新记录能新增、修改、软删，随批�
         },
       ],
     })
-    expect(patched, patched.message).toMatchObject({ ok: true })
+    expect(patched, why(patched)).toMatchObject({ ok: true })
     expect(ledger.query({ kind: 'intents', account: id })).toMatchObject([
       { verdict: 'unverified', arrival: { bid: '98', ask: '99' } },
     ])
@@ -109,7 +109,7 @@ describe('台账第 4 版：四种新记录能新增、修改、软删，随批�
       act(ledger, { type: 'intent.add', account: id, intents: [{ ...humanIntent(), id: 'ABC123def' }] }),
     ).toMatchObject({
       ok: false,
-      message: expect.stringContaining('没用过'),
+      message: messageContaining('没用过'),
     })
     for (const bad of ['has-dash', 'x'.repeat(33)])
       expect(act(ledger, { type: 'intent.add', account: id, intents: [{ ...humanIntent(), id: bad }] }).ok).toBe(false)
@@ -118,13 +118,13 @@ describe('台账第 4 版：四种新记录能新增、修改、软删，随批�
   it('策略版本：新增、更正引擎名、软删；同一份代码加配置只有一个版本，上一版必须是同一个策略', async () => {
     const { ledger, id } = await setup()
     const first = act(ledger, { type: 'strategyVersion.add', account: id, versions: [version()] })
-    expect(first, first.message).toMatchObject({ ok: true })
+    expect(first, why(first)).toMatchObject({ ok: true })
     const [v1] = ledger.query({ kind: 'strategyVersions', account: id }) as StrategyVersion[]
     expect(v1).toMatchObject({ strategyId: 'grid1', parentId: null, params: { levels: '5' } })
     // 同指纹再登记一次：不重复
     expect(act(ledger, { type: 'strategyVersion.add', account: id, versions: [version()] })).toMatchObject({
       ok: false,
-      message: expect.stringContaining('已经登记'),
+      message: messageContaining('已经登记'),
     })
     // 新指纹，parentId 指着上一版
     expect(
@@ -143,7 +143,7 @@ describe('台账第 4 版：四种新记录能新增、修改、软删，随批�
         account: id,
         versions: [version({ strategyId: 'other', fingerprint: 'ffffffffffffffff', parentId: v1.id })],
       }),
-    ).toMatchObject({ ok: false, message: expect.stringContaining('同一个策略') })
+    ).toMatchObject({ ok: false, message: messageContaining('同一个策略') })
     // 指纹和策略编号是版本的身份，不能改
     expect(
       act(ledger, { type: 'strategyVersion.update', updates: [{ id: v1.id, patch: { fingerprint: 'x' } }] }).ok,
@@ -225,17 +225,17 @@ describe('台账第 4 版：四种新记录能新增、修改、软删，随批�
       act(ledger, { type: 'snapshot.add', account: id, snapshots: [snapshot()] }),
       act(ledger, { type: 'reconcile.add', account: id, runs: [run()] }),
     ]
-    for (const batch of batches) expect(batch, batch.message).toMatchObject({ ok: true, batchId: expect.any(String) })
+    for (const batch of batches) expect(batch, why(batch)).toMatchObject({ ok: true, batchId: expect.any(String) })
     // 读接口会把已撤销批次的记录藏起来，所以数内存里还活着的（导出读的就是它）
     const count = async () => {
       const out = await ledger.exportAll()
-      if (!out.ok) throw new Error(out.message)
+      if (!out.ok) throw new Error(why(out))
       return [out.counts.intents, out.counts.strategyVersions, out.counts.accountSnapshots, out.counts.reconcileRuns]
     }
     expect(await count()).toEqual([2, 1, 1, 1])
     for (const [index, batch] of batches.entries()) {
       const undone = act(ledger, { type: 'batch.undo', batch: batch.batchId })
-      expect(undone, undone.message).toMatchObject({ ok: true })
+      expect(undone, why(undone)).toMatchObject({ ok: true })
       expect((await count()).filter((n) => n > 0)).toHaveLength(3 - index)
     }
     expect(await count()).toEqual([0, 0, 0, 0])
@@ -289,7 +289,7 @@ describe('台账第 4 版：四种新记录能新增、修改、软删，随批�
   it('谁能写：Agent 一概不写；实盘账户只由适配器写', async () => {
     const { ledger, id } = await setup()
     const refused = act(ledger, { type: 'snapshot.add', account: id, snapshots: [snapshot()] }, 'agent')
-    expect(refused).toMatchObject({ ok: false, message: expect.stringContaining('Agent 不写') })
+    expect(refused).toMatchObject({ ok: false, message: messageContaining('Agent 不写') })
     act(ledger, { type: 'snapshot.add', account: id, snapshots: [snapshot()] })
     const [stored] = ledger.query({ kind: 'accountSnapshots', account: id }) as { id: string }[]
     expect(
@@ -421,7 +421,7 @@ describe('台账第 4 版：委托多出来的 by / intentId / clientId，缺省
     const { ledger, id } = await setup()
     expect(act(ledger, { type: 'order.add', account: id, orders: [orderInput({ intentId: 'ghost' })] })).toMatchObject({
       ok: false,
-      message: expect.stringContaining('没有这条意图'),
+      message: messageContaining('没有这条意图'),
     })
     expect(act(ledger, { type: 'order.add', account: id, orders: [orderInput({ by: 'authorized' })] }).ok).toBe(false)
   })
@@ -432,13 +432,13 @@ describe('台账身份冻结与补丁校验', () => {
     const { ledger, id } = await setup()
     const params: Record<string, string> = empty ? {} : { levels: '5' }
     const added = act(ledger, { type: 'strategyVersion.add', account: id, versions: [version({ params })] })
-    expect(added, added.message).toMatchObject({ ok: true })
+    expect(added, why(added)).toMatchObject({ ok: true })
     expect(
       act(ledger, {
         type: 'strategyVersion.update',
         updates: [{ id: added.id, patch: { params: { levels: '8' } } }],
       }),
-    ).toMatchObject({ ok: false, message: expect.stringContaining('params') })
+    ).toMatchObject({ ok: false, message: messageContaining('params') })
     expect(
       act(ledger, { type: 'strategyVersion.update', updates: [{ id: added.id, patch: { engine: '展示名更正' } }] }),
     ).toMatchObject({ ok: true })
@@ -456,7 +456,7 @@ describe('台账身份冻结与补丁校验', () => {
         { ...humanIntent(), id: 'Stable123', arrival: { time: T0, bid: '98', ask: '100', last: null, source: 'book' } },
       ],
     })
-    expect(added, added.message).toMatchObject({ ok: true })
+    expect(added, why(added)).toMatchObject({ ok: true })
     expect(
       act(ledger, {
         type: 'order.add',
@@ -482,7 +482,7 @@ describe('台账身份冻结与补丁校验', () => {
     let current = ledger
     if (restore) {
       const backup = await ledger.exportAll()
-      if (!backup.ok) throw new Error(backup.message)
+      if (!backup.ok) throw new Error(why(backup))
       current = createLedger({
         open: () => Promise.resolve(createMemoryPort()),
         now: () => T0 + 24 * 3600_000,
@@ -492,7 +492,7 @@ describe('台账身份冻结与补丁校验', () => {
       expect(await current.importAll(backup.json)).toMatchObject({ ok: true })
     }
     const before = await current.exportAll()
-    if (!before.ok) throw new Error(before.message)
+    if (!before.ok) throw new Error(why(before))
     expect(
       act(current, {
         type: 'intent.add',
@@ -505,9 +505,9 @@ describe('台账身份冻结与补丁校验', () => {
           },
         ],
       }),
-    ).toMatchObject({ ok: false, message: expect.stringContaining('没用过') })
+    ).toMatchObject({ ok: false, message: messageContaining('没用过') })
     const after = await current.exportAll()
-    if (!after.ok) throw new Error(after.message)
+    if (!after.ok) throw new Error(why(after))
     expect(after.json).toBe(before.json)
     expect(current.query({ kind: 'orderProvenance', account: id })).toMatchObject([
       { intentId: added.id, arrival: 'unknown' },

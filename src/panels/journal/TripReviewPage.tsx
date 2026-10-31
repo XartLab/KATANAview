@@ -8,7 +8,6 @@ import {
   formatSignedMoney,
   type Account,
   type LedgerAction,
-  type LedgerResult,
   type Playbook,
   type Tag,
   type Trade,
@@ -30,6 +29,7 @@ import { showTripOnChart } from './trip-focus'
 import { excursionItems } from './trip-excursion-view'
 import { useTripExcursion } from './use-trip-prices'
 import { tripStatusText, type TripRow } from './trips-view'
+import type { LedgerOutcome } from '../../ledger/outcome'
 
 // 单笔复盘页（#576，#390，决策记录 0027）：从「交易」页点一笔进来。上面是概要，中间是这一笔的成交，下面是人写的复盘：
 // 笔记（4000 字内）、剧本（单选）、错误类型（多选，可建 / 改名 / 删）。复盘是台账里的记录（TripReview，id 就是这一笔的 id），
@@ -59,7 +59,7 @@ export function TripReviewPage({
   accounts: readonly Account[]
   playbooks: readonly Playbook[]
   tags: readonly Tag[]
-  act: (action: LedgerAction) => LedgerResult
+  act: (action: LedgerAction) => LedgerOutcome
   onBack: () => void
 }) {
   const { t } = useLingui()

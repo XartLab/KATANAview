@@ -9,7 +9,7 @@ import {
   createMemoryPort,
   type LedgerPort,
 } from '@katanaview/ledger'
-import { T0 } from '@katanaview/ledger/testing'
+import { T0, why, messageContaining } from '@katanaview/ledger/testing'
 import { createGateway, TRADE_LOCK_KEY, type ExecutionGateway } from './gateway.ts'
 import { createFakeReplayPort, rawPrint } from './test-port.ts'
 import type { OrderRequest } from './types.ts'
@@ -58,7 +58,7 @@ async function withAccount(extra: Parameters<ExecutionGateway['openReplayAccount
   const env = await setup()
   env.fake.start(1, START)
   const opened = env.gateway.openReplayAccount(extra ?? { name: '回放', currency: 'USDT', instrument: PERP })
-  if (!opened.ok) throw new Error(opened.message)
+  if (!opened.ok) throw new Error(why(opened))
   return { ...env, account: opened.id! }
 }
 
@@ -217,8 +217,8 @@ describe('下单到成交', () => {
     )
     expect(result).toMatchObject({ ok: false, code: 'position' })
     expect(result.legs).toEqual([
-      { accountId: account, instrument: PERP, ok: true, message: '已平仓' },
-      { accountId: account, instrument: SPOT, ok: false, message: expect.stringContaining('没有仓位') },
+      { accountId: account, instrument: PERP, ok: true, message: messageContaining('已平仓') },
+      { accountId: account, instrument: SPOT, ok: false, message: messageContaining('没有仓位') },
     ])
     // 挂单被撤，市价卖 3 只提交了一次
     expect(orders(ledger).map((o) => `${o.side}/${o.type}/${o.state}`)).toEqual([
@@ -233,7 +233,7 @@ describe('下单到成交', () => {
     fake.feed(PERP, [rawPrint(t(30), 101, 9)])
     expect(gateway.flatten([{ accountId: account, instrument: PERP }], 'ui')).toMatchObject({
       ok: true,
-      message: '平了 1 条',
+      message: messageContaining('平了 1 条'),
     })
     expect(gateway.flatten([], 'ui')).toMatchObject({ ok: false, code: 'invalid', legs: [] })
     expect(gateway.flatten([{ accountId: account, instrument: PERP }], 'agent' as never)).toMatchObject({
@@ -649,7 +649,7 @@ describe('账户权威与场所', () => {
     expect(gateway.place(limit(manual.id, 'buy', '1', '100'), 'ui')).toMatchObject({
       ok: false,
       code: 'venue',
-      message: expect.stringContaining('只记已经发生的事'),
+      message: messageContaining('只记已经发生的事'),
     })
 
     // 请求里写了别的场所
@@ -671,7 +671,7 @@ describe('账户权威与场所', () => {
     expect(gateway.place(limit(live.id, 'buy', '1', '100'), 'ui')).toMatchObject({
       ok: false,
       code: 'venue',
-      message: expect.stringContaining('还没有接场所'),
+      message: messageContaining('还没有接场所'),
     })
 
     // 来源是回放、绑的却是别的提供方：来源与场所对不上
@@ -794,7 +794,7 @@ describe('decorateVenue：更新订阅走装饰后的场所', () => {
     })
     fake.start(1, START)
     const opened = gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP })
-    if (!opened.ok) throw new Error(opened.message)
+    if (!opened.ok) throw new Error(why(opened))
     fake.feed(PERP, [rawPrint(t(1), 100, 100)])
     const placed = gateway.place({ account: opened.id!, instrument: PERP, side: 'buy', type: 'market', qty: '1' }, 'ui')
     expect(placed).toMatchObject({ ok: true })

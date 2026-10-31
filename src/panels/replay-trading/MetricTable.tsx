@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { REPLAY_SIDES } from '@katanaview/ledger'
+import { translateMessage } from '../../i18n/translate-message'
 import type { MetricRow } from './replay-trading-view'
 
 // 一页指标表：指标 | 全部 | 多头 | 空头（TradingView 的绩效页也是 All / Long / Short 三列）。口径在悬停提示里。
@@ -20,7 +21,7 @@ export function MetricTable({
           <th scope="col">指标（{currency}）</th>
           {REPLAY_SIDES.map(([side, name]) => (
             <th key={side} scope="col">
-              {name}
+              {translateMessage(name)}
             </th>
           ))}
         </tr>

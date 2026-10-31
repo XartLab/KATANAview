@@ -15,6 +15,7 @@ import {
   SNAPSHOT_SOURCES,
   TAG_GROUPS,
   type LedgerRecords,
+  type Message,
   type ReconcileRun,
 } from './types.ts'
 
@@ -57,7 +58,7 @@ const BATCH_ID_LISTS = [
   'reconcileRuns',
 ] as const
 
-export type ParsedBackup = { ok: true; version: number; records: LedgerRecords } | { ok: false; message: string }
+export type ParsedBackup = { ok: true; version: number; records: LedgerRecords } | { ok: false; message: Message }
 
 /**
  * 读一份备份。版本不是当前版本就拒绝（不迁移）；记录逐条检查结构与引用，有一条不对就整份不收，说明是哪一条。
@@ -68,35 +69,44 @@ export function parseBackup(text: string): ParsedBackup {
   try {
     value = JSON.parse(text)
   } catch {
-    return { ok: false, message: '不是 JSON 文件' }
+    return { ok: false, message: /*i18n*/ { id: 'ledger.backup.notJson', message: '不是 JSON 文件' } }
   }
   if (!isRecord(value) || value.kind !== BACKUP_KIND || !num(value.version) || !isRecord(value.records))
-    return { ok: false, message: '不是 KATANA 台账的备份文件' }
+    return { ok: false, message: /*i18n*/ { id: 'ledger.backup.notBackup', message: '不是 KATANA 台账的备份文件' } }
   if (value.version !== LEDGER_FORMAT)
     return {
       ok: false,
-      message: `备份的格式版本是 ${value.version}，这份代码读 ${LEDGER_FORMAT}；请用写出它的那一版导入，不做迁移`,
+      message: /*i18n*/ {
+        id: 'ledger.backup.formatMismatch',
+        message: '备份的格式版本是 {version}，这份代码读 {LEDGER_FORMAT}；请用写出它的那一版导入，不做迁移',
+        values: { version: value.version, LEDGER_FORMAT },
+      },
     }
   const records = emptyRecords()
   for (const kind of RECORD_KINDS) {
     const list = (value.records as Record<string, unknown>)[kind]
-    if (!Array.isArray(list)) return { ok: false, message: `缺 ${kind}` }
+    if (!Array.isArray(list))
+      return {
+        ok: false,
+        message: /*i18n*/ { id: 'ledger.backup.missingKind', message: '缺 {kind}', values: { kind } },
+      }
     ;(records[kind] as unknown[]).push(...list)
   }
   const accounts = new Set<string>()
   const batches = new Set<string>()
   const specs = new Set<string>()
   const ids = new Set<string>()
-  const fail = (message: string) => ({ ok: false as const, message })
-  const seen = (kind: string, id: string): string | null => {
+  const fail = (message: Message) => ({ ok: false as const, message })
+  const seen = (kind: string, id: string): Message | null => {
     const key = `${kind}:${id}`
-    if (ids.has(key)) return `${kind} 里有重复的 id ${id}`
+    if (ids.has(key))
+      return /*i18n*/ { id: 'ledger.backup.duplicateId', message: '{kind} 里有重复的 id {id}', values: { kind, id } }
     ids.add(key)
     return null
   }
   for (const a of records.accounts as unknown as Record<string, unknown>[]) {
     if (!isRecord(a) || !str(a.id) || !str(a.name) || !ACCOUNT_SOURCES.includes(a.source as never) || !str(a.currency))
-      return fail('accounts 里有不合法的账户')
+      return fail(/*i18n*/ { id: 'ledger.backup.badAccount', message: 'accounts 里有不合法的账户' })
     const dup = seen('accounts', a.id)
     if (dup) return fail(dup)
     accounts.add(a.id)
@@ -110,7 +120,7 @@ export function parseBackup(text: string): ParsedBackup {
       !dec(i.contractSize) ||
       !dec(i.qtyStep)
     )
-      return fail('instruments 里有不合法的品种规格')
+      return fail(/*i18n*/ { id: 'ledger.backup.badInstrument', message: 'instruments 里有不合法的品种规格' })
     const dup = seen('instruments', i.ref)
     if (dup) return fail(dup)
     specs.add(i.ref)
@@ -124,7 +134,7 @@ export function parseBackup(text: string): ParsedBackup {
       !isRecord(b.ids) ||
       BATCH_ID_LISTS.some((key) => !Array.isArray((b.ids as Record<string, unknown>)[key]))
     )
-      return fail('batches 里有不合法的批次')
+      return fail(/*i18n*/ { id: 'ledger.backup.badBatch', message: 'batches 里有不合法的批次' })
     const dup = seen('batches', b.id)
     if (dup) return fail(dup)
     batches.add(b.id)
@@ -132,7 +142,7 @@ export function parseBackup(text: string): ParsedBackup {
   const playbooks = new Set<string>()
   for (const p of records.playbooks as unknown as Record<string, unknown>[]) {
     if (!isRecord(p) || !str(p.id) || !str(p.name) || typeof p.icon !== 'string' || typeof p.description !== 'string')
-      return fail('playbooks 里有不合法的剧本')
+      return fail(/*i18n*/ { id: 'ledger.backup.badPlaybook', message: 'playbooks 里有不合法的剧本' })
     const dup = seen('playbooks', p.id)
     if (dup) return fail(dup)
     playbooks.add(p.id)
@@ -146,7 +156,7 @@ export function parseBackup(text: string): ParsedBackup {
       !TAG_GROUPS.includes(t.group as never) ||
       typeof t.description !== 'string'
     )
-      return fail('tags 里有不合法的标签')
+      return fail(/*i18n*/ { id: 'ledger.backup.badTag', message: 'tags 里有不合法的标签' })
     const dup = seen('tags', t.id)
     if (dup) return fail(dup)
     tags.add(t.id)
@@ -163,15 +173,29 @@ export function parseBackup(text: string): ParsedBackup {
       !num(r.createdAt) ||
       !num(r.updatedAt)
     )
-      return fail('tripReviews 里有不合法的复盘（缺 id，或账户对不上）')
+      return fail(
+        /*i18n*/ { id: 'ledger.backup.badReview', message: 'tripReviews 里有不合法的复盘（缺 id，或账户对不上）' },
+      )
     const dup = seen('tripReviews', r.id)
     if (dup) return fail(dup)
     if (r.playbookId !== null && !(typeof r.playbookId === 'string' && playbooks.has(r.playbookId)))
-      return fail(`tripReviews 里的复盘 ${r.id} 指着不存在的剧本`)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.reviewNoPlaybook',
+          message: 'tripReviews 里的复盘 {id} 指着不存在的剧本',
+          values: { id: r.id },
+        },
+      )
     if (r.tagIds.some((tagId) => typeof tagId !== 'string' || !tags.has(tagId)))
-      return fail(`tripReviews 里的复盘 ${r.id} 指着不存在的标签`)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.reviewNoTag',
+          message: 'tripReviews 里的复盘 {id} 指着不存在的标签',
+          values: { id: r.id },
+        },
+      )
   }
-  const common = (r: Record<string, unknown>, where: string): string | null => {
+  const common = (r: Record<string, unknown>, where: string): Message | null => {
     if (
       !isRecord(r) ||
       !str(r.id) ||
@@ -180,7 +204,11 @@ export function parseBackup(text: string): ParsedBackup {
       !str(r.batchId) ||
       !batches.has(r.batchId)
     )
-      return `${where} 里有不合法的记录（缺 id，或账户、批次对不上）`
+      return /*i18n*/ {
+        id: 'ledger.backup.badRecord',
+        message: '{where} 里有不合法的记录（缺 id，或账户、批次对不上）',
+        values: { where },
+      }
     return seen(where, r.id)
   }
   const keys = new Set<string>()
@@ -197,12 +225,31 @@ export function parseBackup(text: string): ParsedBackup {
       !num(t.seq) ||
       !Array.isArray(t.fees)
     )
-      return fail(`trades 里有不合法的成交：${String(t.id)}`)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.badTrade',
+          message: 'trades 里有不合法的成交：{id}',
+          values: { id: String(t.id) },
+        },
+      )
     if (typeof t.playbookId === 'string' && !playbooks.has(t.playbookId))
-      return fail(`trades 里的成交 ${String(t.id)} 指着不存在的剧本`)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.tradeNoPlaybook',
+          message: 'trades 里的成交 {id} 指着不存在的剧本',
+          values: { id: String(t.id) },
+        },
+      )
     if (typeof t.dedupeKey === 'string') {
       const key = `${String(t.accountId)}\u0000${t.dedupeKey}`
-      if (keys.has(key)) return fail(`trades 里有去重键重复的成交：${String(t.id)}`)
+      if (keys.has(key))
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.backup.tradeDuplicateKey',
+            message: 'trades 里有去重键重复的成交：{id}',
+            values: { id: String(t.id) },
+          },
+        )
       keys.add(key)
     }
   }
@@ -210,19 +257,38 @@ export function parseBackup(text: string): ParsedBackup {
     const bad = common(o, 'orders')
     if (bad) return fail(bad)
     if (!str(o.instrument) || !specs.has(o.instrument) || !dec(o.qty) || !num(o.createdAt))
-      return fail(`orders 里有不合法的委托：${String(o.id)}`)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.badOrder',
+          message: 'orders 里有不合法的订单：{id}',
+          values: { id: String(o.id) },
+        },
+      )
     // by / intentId / clientId 是可选字段，没有就是「不可知」；有就要形状对。intentId 指着的意图可能已被删，不查引用
     if (
       (o.by != null && !INTENT_BYS.includes(o.by as never)) ||
       (o.intentId != null && !str(o.intentId)) ||
       (o.clientId != null && !str(o.clientId))
     )
-      return fail(`orders 里的委托 ${String(o.id)} 的 by、intentId、clientId 不合法`)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.badOrderRefs',
+          message: 'orders 里的订单 {id} 的 by、intentId、clientId 不合法',
+          values: { id: String(o.id) },
+        },
+      )
   }
   for (const c of records.cashflows as unknown as Record<string, unknown>[]) {
     const bad = common(c, 'cashflows')
     if (bad) return fail(bad)
-    if (!str(c.currency) || !dec(c.amount) || !num(c.time)) return fail(`cashflows 里有不合法的流水：${String(c.id)}`)
+    if (!str(c.currency) || !dec(c.amount) || !num(c.time))
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.badCashflow',
+          message: 'cashflows 里有不合法的流水：{id}',
+          values: { id: String(c.id) },
+        },
+      )
   }
   for (const i of records.intents as unknown as Record<string, unknown>[]) {
     const bad = common(i, 'intents')
@@ -238,13 +304,25 @@ export function parseBackup(text: string): ParsedBackup {
       (i.arrival !== null && !isRecord(i.arrival)) ||
       (i.plan !== null && !isRecord(i.plan))
     )
-      return fail(`intents 里有不合法的意图：${String(i.id)}`)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.badIntent',
+          message: 'intents 里有不合法的意图：{id}',
+          values: { id: String(i.id) },
+        },
+      )
   }
   for (const v of records.strategyVersions as unknown as Record<string, unknown>[]) {
     const bad = common(v, 'strategyVersions')
     if (bad) return fail(bad)
     if (!str(v.strategyId) || !str(v.engine) || !str(v.fingerprint) || !isRecord(v.params) || !num(v.firstSeenAt))
-      return fail(`strategyVersions 里有不合法的策略版本：${String(v.id)}`)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.badStrategyVersion',
+          message: 'strategyVersions 里有不合法的策略版本：{id}',
+          values: { id: String(v.id) },
+        },
+      )
   }
   for (const s of records.accountSnapshots as unknown as Record<string, unknown>[]) {
     const bad = common(s, 'accountSnapshots')
@@ -258,7 +336,13 @@ export function parseBackup(text: string): ParsedBackup {
       !SNAPSHOT_SOURCES.includes(s.source as never) ||
       !SNAPSHOT_REASONS.includes(s.reason as never)
     )
-      return fail(`accountSnapshots 里有不合法的快照：${String(s.id)}`)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.badSnapshot',
+          message: 'accountSnapshots 里有不合法的快照：{id}',
+          values: { id: String(s.id) },
+        },
+      )
   }
   for (const r of records.reconcileRuns as unknown as Record<string, unknown>[]) {
     const bad = common(r, 'reconcileRuns')
@@ -273,9 +357,22 @@ export function parseBackup(text: string): ParsedBackup {
       !isRecord(r.counts) ||
       !Array.isArray(r.diffs)
     )
-      return fail(`reconcileRuns 里有不合法的对账记录：${String(r.id)}`)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.badReconcileRun',
+          message: 'reconcileRuns 里有不合法的对账记录：{id}',
+          values: { id: String(r.id) },
+        },
+      )
     const inconsistent = runConsistency(r as unknown as ReconcileRun)
-    if (inconsistent) return fail(`reconcileRuns 里的 ${String(r.id)}：${inconsistent}`)
+    if (inconsistent)
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.reconcileInconsistent',
+          message: 'reconcileRuns 里的 {id}：{inconsistent}',
+          values: { id: String(r.id), inconsistent },
+        },
+      )
   }
   return { ok: true, version: value.version, records }
 }

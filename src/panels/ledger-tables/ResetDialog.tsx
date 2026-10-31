@@ -7,6 +7,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { FormMessage } from './FormMessage'
 import { exportFile, liveTotal } from './ledger-data'
+import { translateMessage } from '../../i18n/translate-message'
 import { useLedgerRead } from './use-ledger'
 
 export function ResetDialog({ open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
@@ -38,7 +39,7 @@ function ResetForm({ onClose }: { onClose: () => void }) {
 
   const reset = async (discard: boolean) => {
     const outcome = await host.ledger.reset({ discard })
-    setResult({ text: outcome.message, bad: !outcome.ok })
+    setResult({ text: translateMessage(outcome.message), bad: !outcome.ok })
     if (outcome.ok) setDone(true)
   }
   return (
