@@ -12,6 +12,14 @@ The gate runs the main checkout's factory/checks.sh inside the job's worktree,
 so a branch can't change the checks it is judged by. Everything below comes
 from the main checkout's config.json too:
 
+- light_checks: [{"paths": [<fnmatch>], "except": [<fnmatch>], "run": "<command>"}];
+  when every file the branch changes matches an entry's paths and none matches
+  its except, `run` replaces checks.sh (the hook and base-red check use it too).
+  No changed files (the base, `gate --at`) always runs the full checks.sh.
+- A passing run of the same checks on the same commit and origin/<base> is
+  reused, not repeated: the builder hook and the gate share
+  factory/jobs/<job>/checks-cache/. `--merge` copies this round's checks.md
+  when it passed on exactly this commit and base (nothing changed since).
 - protected_paths: FAIL when the branch modifies or deletes a matching file
   (fnmatch patterns, where `*` also matches `/`). Adding new files is fine.
 - fail_patterns: regexes; FAIL when any line of the log matches, even on exit 0.
@@ -237,8 +245,49 @@ def run_cmd(cmd, cwd, env=None):
     return run_timed(cmd, cwd, env)[:4]
 
 
-def run_checks(worktree):
-    return run_cmd(["bash", str(CHECKS)], worktree)
+def run_checks(worktree, argv=None):
+    return run_cmd(argv or ["bash", str(CHECKS)], worktree)
+
+
+def light_entry(changed):
+    """The first config.json `light_checks` entry whose `paths` cover every changed file and whose `except`
+    covers none, or None. No changed files (the base itself, `gate --at`) always means the full checks.sh."""
+    if not changed:
+        return None
+    for entry in CONFIG.get("light_checks") or []:
+        def fits(f):
+            return any(fnmatch.fnmatch(f, p) for p in entry.get("paths", [])) \
+                and not any(fnmatch.fnmatch(f, p) for p in entry.get("except", []))
+        if all(fits(f) for f in changed):
+            return entry
+    return None
+
+
+def checks_argv(changed):
+    """(argv, label) for this branch: a light check when one covers every changed file, else checks.sh."""
+    entry = light_entry(changed)
+    return (["bash", "-c", entry["run"]], f"light check `{entry['run']}`") if entry else (["bash", str(CHECKS)], "checks.sh")
+
+
+CACHE_LINES = 400
+
+
+def cache_path(job_id, commit, base, label):
+    key = hashlib.sha256(f"{commit} {base} {label}".encode()).hexdigest()[:16]
+    return JOBS / job_id / "checks-cache" / f"{commit[:12]}-{key}.json"
+
+
+def cached_pass(job_id, commit, base, label):
+    """A passing run of the same checks on the same commit and base (by the builder hook or an earlier gate)."""
+    path = cache_path(job_id, commit, base, label)
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def remember_pass(job_id, commit, base, label, log, seconds):
+    path = cache_path(job_id, commit, base, label)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tail = "\n".join(log.splitlines()[-CACHE_LINES:])
+    path.write_text(json.dumps({"commit": commit, "base": base, "label": label, "seconds": seconds, "log": tail}) + "\n")
 
 
 def base_sha(worktree):
@@ -258,14 +307,15 @@ def base_tree(sha):
             git(REPO, "worktree", "remove", "--force", str(tree), check=False)
 
 
-def base_red(worktree):
-    """(base sha, whether checks.sh fails on it), cached per base commit."""
+def base_red(worktree, argv=None, label="checks.sh"):
+    """(base sha, whether the same checks fail on it), cached per base commit and checks."""
     sha = base_sha(worktree)
-    cache = JOBS / f".base-{sha}.json"
+    suffix = "" if label == "checks.sh" else "-" + hashlib.sha256(label.encode()).hexdigest()[:8]
+    cache = JOBS / f".base-{sha}{suffix}.json"
     if cache.exists():
         return sha, json.loads(cache.read_text())["red"]
     with base_tree(sha) as tree:
-        code, _, _, hit = run_checks(tree)
+        code, _, _, hit = run_checks(tree, argv)
     red = code != 0 or hit is not None
     cache.write_text(json.dumps({"red": red, "exit": code, "fail_pattern": hit}) + "\n")
     return sha, red
@@ -692,9 +742,22 @@ def gate(job_id, merge):
     changed = changed_files(worktree)
     extra = [c for c in CONFIG.get("path_checks", [])
              if any(fnmatch.fnmatch(f, p) for f in changed for p in c["paths"])]
+    base = base_sha(worktree)
+    if merge:
+        reused = reuse_for_merge(job_id, round_dir, commit, base)
+        if reused:
+            print(reused)
+            sys.exit(0)
+    argv, label = checks_argv(changed)
 
     with Slot():
-        code, log, seconds, hit = run_checks(worktree)
+        cached = cached_pass(job_id, commit, base, label)
+        if cached:
+            code, log, seconds, hit = 0, cached["log"], 0, None
+        else:
+            code, log, seconds, hit = run_checks(worktree, argv)
+            if code == 0 and hit is None:
+                remember_pass(job_id, commit, base, label, log, seconds)
         path_results = []
         for c in extra:
             pcode, plog, psec, phit = run_cmd(["bash", "-c", c["run"]], worktree)
@@ -706,9 +769,9 @@ def gate(job_id, merge):
         others_red = bool(protected or unsigned or any(r[1] != 0 or r[3] for r in path_results)
                           or any(t[4] for t in tool_red))
         verdict = "PASS" if not checks_red and not others_red else "FAIL"
-        base_sha = None
+        red_base = None
         if checks_red and not others_red:
-            base_sha, red = base_red(worktree)
+            red_base, red = base_red(worktree, argv, label)
             if red:
                 verdict = "BASE-RED"
         name = "merge-checks" if merge else "checks"
@@ -744,10 +807,10 @@ def gate(job_id, merge):
     (round_dir / f"{name}.log").write_text(log)
     tail = "\n".join(log.rstrip().splitlines()[-TAIL:])
     bullets = lambda items, none: "\n".join(f"- {i}" for i in items) if items else none
-    text = f"GATE: {verdict}\nCOMMIT: {commit}\n" + (f"BASE: {base_sha}\n" if base_sha else "") \
+    text = f"GATE: {verdict}\nCOMMIT: {commit}\n" + f"BASE: {base}\n" \
         + (f"REASON: {reason}\n" if reason else "") + (f"HOLDOUT: {held.upper()}\n" if held else "") + "\n"
     if verdict == "BASE-RED":
-        text += (f"## Base\norigin/{BASE} at {base_sha} fails checks.sh by itself, so this "
+        text += (f"## Base\norigin/{BASE} at {red_base} fails checks.sh by itself, so this "
                  "branch can't be judged until the base is fixed.\n\n")
     text += "## Protected paths\n" + bullets(protected, "None changed.") + "\n\n"
     if CONFIG.get("signoff"):
@@ -772,10 +835,13 @@ def gate(job_id, merge):
                                  else "前面的检查没过，没跑。") + "\n\n"
     if quality_tools():
         text += "## 质量\n" + ("\n".join(qual["md"]) if qual else "前面的检查没过，没跑。") + "\n\n"
-    text += f"## checks.sh\nExit {code} in {seconds}s. Last {TAIL} lines of {name}.log:\n\n```\n{tail}\n```\n"
+    ran = (f"Reused a passing run of the same {label} on this commit and base (checks-cache/)." if cached
+           else f"Ran {label}: exit {code} in {seconds}s.")
+    text += f"## checks.sh\n{ran} Last {TAIL} lines of {name}.log:\n\n```\n{tail}\n```\n"
     (round_dir / f"{name}.md").write_text(text)
 
-    notes = [f"checks.sh exit {code} in {seconds}s"]
+    notes = [f"{label} reused (same commit and base)" if cached else
+             f"{'checks.sh' if label == 'checks.sh' else 'light check'} exit {code} in {seconds}s"]
     if hit:
         notes.append(f"fail pattern matched: {hit}")
     if protected:
@@ -799,9 +865,26 @@ def gate(job_id, merge):
         notes += [f"mutants survived: {len(qual['survivors'])}"] if qual["survivors"] else []
         notes += qual["notes"]
     if verdict == "BASE-RED":
-        notes.append(f"origin/{BASE} {base_sha[:7]} fails too")
+        notes.append(f"origin/{BASE} {red_base[:7]} fails too")
     print(f"GATE: {verdict} ({job_id} round {job['round']}, {', '.join(notes)})")
     sys.exit({"PASS": 0, "FAIL": 1, "BASE-RED": 3}[verdict])
+
+
+def reuse_for_merge(job_id, round_dir, commit, base):
+    """The line to print when this round's checks.md already passed on exactly this commit and base: the merge
+    gate would judge the same tree against the same base, so it copies that verdict instead of running again."""
+    checks = round_dir / "checks.md"
+    if not checks.exists():
+        return None
+    text = checks.read_text()
+    head = dict(l.split(": ", 1) for l in text.split("\n\n", 1)[0].splitlines()[1:] if ": " in l)
+    if not text.startswith("GATE: PASS\n") or head.get("COMMIT") != commit or head.get("BASE") != base:
+        return None
+    note = (f"## Reused\nround-{round_dir.name.split('-')[-1]} checks.md passed on this commit ({commit[:7]}) and "
+            f"origin/{BASE} ({base[:7]}); nothing changed since, so the merge gate copies it.\n\n")
+    first, rest = text.split("\n\n", 1)
+    (round_dir / "merge-checks.md").write_text(first + "\n\n" + note + rest)
+    return f"GATE: PASS ({job_id} round {round_dir.name.split('-')[-1]}, merge gate reused checks.md: same commit and base)"
 
 
 def hook():
@@ -813,8 +896,17 @@ def hook():
     prompt = content if isinstance(content, str) else " ".join(b.get("text", "") for b in content)
     job_id = prompt.split("Job: ", 1)[1].split(".", 1)[0]
     job = json.loads((JOBS / job_id / "job.json").read_text())
+    wt = job["worktree"]
+    argv, label = checks_argv(changed_files(wt))
+    commit = git(wt, "rev-parse", "HEAD").strip()
+    base = git(wt, "rev-parse", f"origin/{BASE}").strip()
+    clean = git(wt, "status", "--porcelain").strip() == ""
+    if clean and cached_pass(job_id, commit, base, label):
+        sys.exit(0)
     with Slot():
-        code, log, _, hit = run_checks(job["worktree"])
+        code, log, seconds, hit = run_checks(wt, argv)
+    if code == 0 and not hit and clean:
+        remember_pass(job_id, commit, base, label, log, seconds)
     if code != 0 or hit:
         tail = "\n".join(log.rstrip().splitlines()[-40:])
         why = f"exit {code}" + (f", matched fail pattern: {hit}" if hit else "")
