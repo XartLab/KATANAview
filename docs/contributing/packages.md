@@ -123,7 +123,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 ## 依赖声明
 
 - **运行时依赖写区间（`^`），不写死。** 库的 `dependencies` 写死会让使用者的项目装出多份同一个依赖；
-  TanStack、Changesets 的包都用区间 [TT] [CS]。确切版本由 `pnpm-lock.yaml` 锁，「新加依赖要发布满两周」的规则照旧。
+  TanStack、Changesets 的包都用区间 [TT] [CS]。确切版本由 `pnpm-lock.yaml` 锁。
   这是对「依赖版本写死」的一处例外（已写进 [AGENTS.md](../../AGENTS.md) 的风格一节），只适用于**发布的包的运行时依赖**；开发依赖、应用依赖、本机服务与桌面壳仍写死。
 - **大而且使用者自己会装的，放 `peerDependencies`。** `three` 只有 chart 的 `./gpu` 入口用，主入口不用（构建产物实测 `dist/index.js`
   只依赖 `@ixjb94/indicators`），所以写成可选对等依赖：`peerDependencies.three` 加 `peerDependenciesMeta.three.optional: true`，
@@ -134,14 +134,12 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 
 ## 门禁
 
-加两个开发依赖，**版本写死、发布满两周**（2026-10-17 在 npm registry 查的发布时间）：
+加两个开发依赖，**版本写死**（2026-10-17 在 npm registry 查的发布时间）：
 
 | 包 | 版本 | 发布时间 | 用途 |
 |---|---|---|---|
 | `publint` | 0.3.25 | 2026-10-01 | 查 `package.json` 与打出来的文件对不对：`exports` 指向的文件在不在包里、`types` 顺序、`files`、`license` 等 [PL] |
 | `@arethetypeswrong/cli` | 0.18.5 | 2026-07-09 | 查类型在各种解析方式（`bundler`、`node16`）下能不能找到 [AT] |
-
-（落地时再核一遍发布时间；不用不满两周的版本。）
 
 为什么不用 `vp pack --publint --attw`：这两个选项需要项目里装有 `publint` 和 `@arethetypeswrong/core`，没装就报
 `Failed to import module "publint"`（实测）；而且它检查的是构建目录，不是 `pnpm pack` 之后的 tarball，看不到 `files` 和 `publishConfig` 的效果 [VP] [XP]。
@@ -160,7 +158,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 
 - **工具：Changesets**（`@changesets/cli`、`@changesets/changelog-github`）。TanStack、SvelteKit、Changesets 自己都用它；Vite 用自己写的发布脚本，
   lightweight-charts 的插件包用脚本手动发布；Changesets 在 pnpm 工作区里会调 `pnpm pack` / `pnpm publish`，跟 `publishConfig` 配合 [TT] [SK] [CS] [VT] [LW]。
-  版本（2026-10-17 查）：`@changesets/cli` 3.0.3（2026-09-14）、`@changesets/changelog-github` 1.0.1（2026-09-04），都满两周。
+  版本（2026-10-17 查）：`@changesets/cli` 3.0.3（2026-09-14）、`@changesets/changelog-github` 1.0.1（2026-09-04）。
 - **配置要点：** `access: "public"`、`baseBranch: "main"`、`updateInternalDependencies: "patch"`、两个发布的包各自独立版本（不 `fixed`），
   `ignore` 列出 `@katanaview/service`、`@katanaview/desktop`、`@katanaview/alerts`、`@katanaview/ledger`、`@katanaview/execution`；`privatePackages` 的取舍留到第 4 项（应用本体版本和桌面安装包要不要也走 Changesets）[TT] [SK] [CS]。
 - **发给 npm 的方式：** GitHub Actions 里用 npm 可信发布（OIDC，`id-token: write`），不存 npm token；可信发布会自动给公开仓库的公开包带 provenance，
