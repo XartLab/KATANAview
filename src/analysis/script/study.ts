@@ -42,7 +42,9 @@ const entries = new Map<string, Entry>()
 const errors = new Map<string, string>()
 const defs = new Map<string, StudyDef | null>()
 const listeners = new Set<() => void>()
-let revision = 0
+/** 按脚本文本分开的订阅与版本号：图例只关心本图用到的脚本（#1511）。 */
+const scriptListeners = new Map<string, Set<() => void>>()
+const scriptRevisions = new Map<string, number>()
 
 /** 脚本有新结果（或出错）时调；图表面板据此让引擎重算。 */
 export function subscribeScriptOutputs(listener: () => void): () => void {
@@ -50,8 +52,21 @@ export function subscribeScriptOutputs(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-/** 脚本结果（含出错）每变一次加一；订阅方拿它当 useSyncExternalStore 的快照。 */
-export const scriptRevision = (): number => revision
+/** 这几份脚本里任何一份有新结果（或出错）时调；别的脚本的结果不通知。 */
+export function subscribeScripts(texts: readonly string[], listener: () => void): () => void {
+  for (const text of texts) {
+    const set = scriptListeners.get(text) ?? new Set()
+    set.add(listener)
+    scriptListeners.set(text, set)
+  }
+  return () => {
+    for (const text of texts) scriptListeners.get(text)?.delete(listener)
+  }
+}
+
+/** 这几份脚本的结果（含出错）共变了多少次；只增不减，当 useSyncExternalStore 的快照。 */
+export const scriptsRevision = (texts: readonly string[]): number =>
+  texts.reduce((sum, text) => sum + (scriptRevisions.get(text) ?? 0), 0)
 
 /** 最近一次运行的错误（编译不过、超时、不放行的导入）；没有是 null。 */
 export const scriptError = (text: string): string | null => errors.get(text) ?? null
@@ -433,8 +448,9 @@ function start(text: string, definition: ScriptDefinition, entry: Entry, bars: r
     const queued = entry.queued
     entry.queued = null
     if (queued && barsKey(queued) !== key) start(text, definition, entry, queued, values)
-    revision++
+    scriptRevisions.set(text, (scriptRevisions.get(text) ?? 0) + 1)
     for (const listener of listeners) listener()
+    for (const listener of scriptListeners.get(text) ?? []) listener()
   })
 }
 

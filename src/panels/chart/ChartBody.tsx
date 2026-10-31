@@ -137,7 +137,7 @@ import { useMarketStatus } from './use-market-status'
 import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from './market-status'
 import type { ReadoutMove } from './readout-mode'
 import { indicatorBackground, legendItems, legendTitle } from './status-line'
-import { layerDef, studySpecs } from './studies'
+import { layerDef, scriptTexts, studySpecs } from './studies'
 import { LegendFeed } from './LegendFeed'
 import { LegendInterval } from './LegendInterval'
 import { ChartSummary } from './ChartSummary'
@@ -1037,6 +1037,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
+  const scripts = useMemo(() => scriptTexts(layers), [layers])
   const timeBars = settings.barType === 'time'
   const connect = useChartConnect(
     ctx,
@@ -1334,7 +1335,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   onToolDone={toolDone}
                 />
               )}
-              <LegendFeed store={legendStore} live={live}>
+              <LegendFeed store={legendStore} live={live} scripts={scripts}>
                 {(values) => (
                   <>
                     <Legend
@@ -1480,7 +1481,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           )}
         </div>
         {settings.showDataWindow === true && (
-          <LegendFeed store={legendStore} live={live}>
+          <LegendFeed store={legendStore} live={live} scripts={scripts}>
             {(values) => <DataWindow ctx={ctx} values={values} live={live} compares={compareInfo} />}
           </LegendFeed>
         )}
