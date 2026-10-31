@@ -3,8 +3,8 @@ import { openDB, type IDBPDatabase } from 'idb'
 import type { Locale } from './locale'
 
 // 用户新建的整套语言的存放处（#1513，规格 #1460 实现决定 2）。网页版存 IndexedDB（idb 8.0.3，同台账 src/ledger/idb-store.ts 的做法）。
-// 桌面版的界面是 Electron 里加载的同一个页面，IndexedDB 就落在 Electron 的用户数据目录里（userData），所以桌面版的「数据目录」也是它，
-// 不另开 IPC 读写文件；以后要改成可见的 .po 文件再换这一层（接口就这三个方法）。
+// 桌面版的界面是 Electron 里加载的同一个页面，预期 IndexedDB 也落在 Electron 的用户数据目录里（userData），不另开 IPC 读写文件；
+// 这一点待核对：没有在真实的桌面壳里验证过。以后要改成可见的 .po 文件再换这一层（接口就这三个方法）。
 // 偏好里改的几条（Prefs.translations）不在这里，那是 localStorage 里的偏好。
 
 export interface StoredLocale {
