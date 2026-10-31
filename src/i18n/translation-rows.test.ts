@@ -5,7 +5,16 @@ import { i18n } from '@lingui/core'
 import { messageId } from './message-id'
 import { MAX_OVERRIDE_LENGTH } from './overrides'
 import { parsePo } from './po-file'
-import { buildRows, checkTranslation, copyEntries, exportPo, filterRows, planImport, readPo } from './translation-rows'
+import {
+  buildRows,
+  checkTranslation,
+  copyEntries,
+  exportPo,
+  filterRows,
+  languageMismatch,
+  planImport,
+  readPo,
+} from './translation-rows'
 
 beforeAll(() => i18n.loadAndActivate({ locale: 'zh-CN', messages: {} }))
 
@@ -79,6 +88,16 @@ describe('导入', () => {
     expect(plan.unchanged).toBe(1) // 和内置一样
     expect(plan.problems.map((item) => item.id).sort()).toEqual([await messageId('不存在'), '共 {n} 项'].sort())
     expect(plan.ignored).toBe(1)
+  })
+
+  it('文件头的 Language 和选中的语言不一样才算不一致：fr_FR 与 fr-FR 一样，没写不算', async () => {
+    const header = async (lang: string) =>
+      (await readPo(`msgid ""\nmsgstr ""\n"Language: ${lang}\\n"\n`, new Set())).language
+    expect(await header('fr')).toBe('fr')
+    expect(languageMismatch('fr', 'en')).toBe(true)
+    expect(languageMismatch('pt_BR', 'pt-br')).toBe(false)
+    expect(languageMismatch(null, 'en')).toBe(false)
+    expect((await readPo('msgid "a"\nmsgstr "b"\n', new Set())).language).toBeNull()
   })
 
   it('译文超过单条长度上限：算「有问题」，说明原因，不进新增和覆盖', async () => {

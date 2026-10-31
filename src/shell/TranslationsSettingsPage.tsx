@@ -5,10 +5,11 @@ import { contexts } from 'virtual:message-classes'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { catalogs } from '../i18n/i18n'
 import { SOURCE_LOCALE, type Locale } from '../i18n/locale'
-import { MAX_OVERRIDE_LENGTH, MAX_OVERRIDES_PER_LOCALE } from '../i18n/overrides'
+import { MAX_OVERRIDE_LENGTH, MAX_OVERRIDES_PER_LOCALE, sameOverrides } from '../i18n/overrides'
 import {
   exportPo,
   filterRows,
+  languageMismatch,
   planImport,
   readPo,
   type ImportPlan,
@@ -31,7 +32,7 @@ import type { SettingsPageProps } from './settings-types'
 // 存哪：改一两条存个人偏好 Prefs.translations（上限 500 条）；整套用户新建的语言存 IndexedDB（src/i18n/user-locale-store.ts）。
 
 type Panel =
-  | { kind: 'import'; fileName: string; plan: ImportPlan }
+  | { kind: 'import'; fileName: string; plan: ImportPlan; language: string | null }
   | { kind: 'export'; mode: 'all' | 'mine' }
   | { kind: 'new'; tag: string; copyFrom: string; error: string | null }
   | { kind: 'delete' }
@@ -48,7 +49,10 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
       : (list.find((item) => item.tag !== SOURCE_LOCALE)?.tag ?? SOURCE_LOCALE)
   })
   const kind = list.find((item) => item.tag === locale)?.kind ?? 'builtin'
-  const overrides = translations[locale]
+  const latest = translations[locale]
+  // 偏好每次从存储现读，对象换了内容不一定变：按内容比较，没变就沿用旧对象，表不重建。
+  const [overrides, setOverridesState] = useState(latest)
+  if (!sameOverrides(overrides, latest)) setOverridesState(latest)
   const [rows, setRows] = useState<TranslationRow[]>([])
   const [loaded, setLoaded] = useState(false)
   const [filter, setFilter] = useState<RowFilter>('all')
@@ -109,6 +113,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
 
   const changeLocale = (tag: string) => {
     setLocale(tag)
+    setRows([])
     setPanel(null)
     setNotice(null)
     setFailure(null)
@@ -117,9 +122,12 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
-    const { entries, ignored, problems } = await readPo(await file.text(), new Set(rows.map((item) => item.id)))
+    const { entries, ignored, problems, language } = await readPo(
+      await file.text(),
+      new Set(rows.map((item) => item.id)),
+    )
     setNotice(null)
-    setPanel({ kind: 'import', fileName: file.name, plan: planImport(rows, entries, { ignored, problems }) })
+    setPanel({ kind: 'import', fileName: file.name, plan: planImport(rows, entries, { ignored, problems }), language })
   }
   const overLimit = (plan: ImportPlan) => kind !== 'user' && mineCount + plan.add.length > MAX_OVERRIDES_PER_LOCALE
 
@@ -163,6 +171,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
       return
     }
     setLocale(result.tag)
+    setRows([])
     setLoaded(false)
     setPanel(null)
     setNotice(
@@ -182,6 +191,8 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
     ['', t`空白`],
     ...list.filter((item) => item.tag !== SOURCE_LOCALE).map((item) => [item.tag, item.name] as const),
   ]
+
+  const fileLanguage = panel?.kind === 'import' ? panel.language : null
 
   if (!show('entries')) return null
   return (
@@ -203,10 +214,10 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
           autoComplete="off"
           onChange={(event) => setQuery(event.target.value)}
         />
-        <Button size="sm" onClick={() => fileInput.current?.click()}>
+        <Button size="sm" disabled={!loaded} onClick={() => fileInput.current?.click()}>
           {t`导入 .po`}
         </Button>
-        <Button size="sm" onClick={() => setPanel({ kind: 'export', mode: 'all' })}>
+        <Button size="sm" disabled={!loaded} onClick={() => setPanel({ kind: 'export', mode: 'all' })}>
           {t`导出 .po`}
         </Button>
         <Button size="sm" onClick={() => setPanel({ kind: 'new', tag: '', copyFrom: 'en', error: null })}>
@@ -267,6 +278,11 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
               ))}
               {panel.plan.problems.length > 20 && <li>{t`…还有 ${panel.plan.problems.length - 20} 条`}</li>}
             </ul>
+          )}
+          {languageMismatch(panel.language, locale) && (
+            <p className="kc-tr-hint" role="status">
+              {t`这份文件的语言是 ${fileLanguage}，和现在选的 ${locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。`}
+            </p>
           )}
           {overLimit(panel.plan) && (
             <p className="kc-tr-issue is-bad">
@@ -383,10 +399,13 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
           context={contexts[row.id]}
           hasNext={next !== null}
           onSave={(text, goNext) => {
-            void (text === '' ? Promise.resolve(true) : write({ [row.id]: text })).then((ok) => {
+            // 存的和内置译文一样，就等于没改：删掉用户层那条，不留一份重复的覆盖
+            const value = kind === 'builtin' && text === row.builtin ? null : text
+            void (text === '' ? Promise.resolve(true) : write({ [row.id]: value })).then((ok) => {
               if (ok && goNext && next) setSelected(next.id)
             })
           }}
+          userLocale={kind === 'user'}
           onRevert={() => void write({ [row.id]: null })}
         />
       ) : (

@@ -2654,6 +2654,10 @@ msgstr "Delete row"
 msgid "删除语言"
 msgstr "Delete language"
 
+#: src/shell/TranslationEditor.tsx
+msgid "删除这条"
+msgstr "Delete this entry"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "删除这种语言"
 msgstr "Delete this language"
@@ -9454,6 +9458,10 @@ msgstr "Agent {agent} made or last changed this panel at {when}, and nobody has 
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"
 msgstr "This tool fetches no data"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
+msgstr "This file's language is {fileLanguage}, which is not the selected {locale}. Importing still works; make sure it is the right file before confirming."
 
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"

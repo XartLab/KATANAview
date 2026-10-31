@@ -12,6 +12,7 @@ export function TranslationEditor({
   row,
   context,
   hasNext,
+  userLocale,
   onSave,
   onRevert,
 }: {
@@ -19,20 +20,23 @@ export function TranslationEditor({
   /** 这条文案的上下文（msgctxt），没有是 undefined。 */
   context: string | undefined
   hasNext: boolean
+  /** 在整套用户语言里：去掉这条不会回到内置，是删掉这条译文。 */
+  userLocale: boolean
   /** next：保存后跳到下一条。 */
   onSave: (text: string, next: boolean) => void
   onRevert: () => void
 }) {
   const { t } = useLingui()
-  const [draft, setDraft] = useState(row.user ?? (row.origin === 'source' || row.origin === 'pack' ? '' : row.current))
+  const initial = row.user ?? (row.origin === 'source' || row.origin === 'pack' ? '' : row.current)
+  const [draft, setDraft] = useState(initial)
   const trimmed = draft.trim() === '' ? '' : draft
   const issue = trimmed === '' ? null : checkTranslation(row.placeholders, trimmed)
   const tooLong = trimmed.length > MAX_OVERRIDE_LENGTH
-  const changed = trimmed !== '' && trimmed !== (row.user ?? '')
+  const changed = trimmed !== '' && trimmed !== initial
   const canSave = changed && issue === null && !tooLong
   const save = (next: boolean) => {
     if (canSave) onSave(trimmed, next)
-    else if (next && trimmed === (row.user ?? '') && hasNext) onSave('', true)
+    else if (next && (trimmed === '' || trimmed === initial) && hasNext) onSave('', true)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
@@ -86,7 +90,7 @@ export function TranslationEditor({
           {t`保存并下一条`}
         </Button>
         <Button size="sm" disabled={row.user === null} onClick={onRevert}>
-          {t`还原为内置`}
+          {userLocale ? t`删除这条` : t`还原为内置`}
         </Button>
       </div>
     </section>

@@ -148,11 +148,17 @@ export async function poEntryId(entry: PoEntry, known: ReadonlySet<string>): Pro
 export async function readPo(
   text: string,
   known: ReadonlySet<string>,
-): Promise<{ entries: ImportEntry[]; ignored: number; problems: { id: string; reason: string }[] }> {
+): Promise<{
+  entries: ImportEntry[]
+  ignored: number
+  problems: { id: string; reason: string }[]
+  language: string | null
+}> {
   const entries = new Map<string, ImportEntry>()
   const problems: { id: string; reason: string }[] = []
   let ignored = 0
-  for (const item of parsePo(text).entries) {
+  const file = parsePo(text)
+  for (const item of file.entries) {
     if (item.plural) {
       problems.push({ id: item.msgid, reason: t`不支持 gettext 的复数形式，复数写在 ICU 里` })
       continue
@@ -164,7 +170,14 @@ export async function readPo(
     const id = await poEntryId(item, known)
     entries.set(id, { id, text: item.msgstr })
   }
-  return { entries: [...entries.values()], ignored, problems }
+  return { entries: [...entries.values()], ignored, problems, language: file.header.Language?.trim() || null }
+}
+
+/** .po 文件头的 Language 和要导入的语言不是同一种（fr_FR 和 fr-FR 算同一种，大小写不计）；文件头没写不算不一致。 */
+export function languageMismatch(header: string | null, locale: string): boolean {
+  if (header === null) return false
+  const norm = (tag: string) => tag.replace(/_/g, '-').toLowerCase()
+  return norm(header) !== norm(locale)
 }
 
 /** 导入预览：对着现在的表，分成新增、覆盖、有问题（跳过）、没变化。 */

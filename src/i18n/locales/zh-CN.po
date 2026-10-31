@@ -2654,6 +2654,10 @@ msgstr "删除行"
 msgid "删除语言"
 msgstr "删除语言"
 
+#: src/shell/TranslationEditor.tsx
+msgid "删除这条"
+msgstr "删除这条"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "删除这种语言"
 msgstr "删除这种语言"
@@ -9454,6 +9458,10 @@ msgstr "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没�
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"
 msgstr "这份工具没有取数"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
+msgstr "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
 
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
