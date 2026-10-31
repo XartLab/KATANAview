@@ -30,7 +30,14 @@ export interface UserLocales {
   remove: (tag: Locale) => Promise<void>
 }
 
-export function createUserLocales(catalogs: Catalogs, store: UserLocaleStore): UserLocales {
+/** 启动时读存储最多等这么久：IndexedDB 偶尔卡住（被别的标签页占着升级、私密窗口），不能因此挡住界面出来。 */
+export const RESTORE_TIMEOUT_MS = 3000
+
+export function createUserLocales(
+  catalogs: Catalogs,
+  store: UserLocaleStore,
+  restoreTimeoutMs = RESTORE_TIMEOUT_MS,
+): UserLocales {
   const entriesOf = new Map<Locale, { name: string; entries: Record<string, string> }>()
   // 先写存储、成功了才登记进目录与内存：写失败时目录里不会有存不住的语言，调用方拿到被拒的 Promise 可以提示并重试。
   const persist = async (tag: Locale, name: string, entries: Record<string, string>) => {
@@ -40,14 +47,28 @@ export function createUserLocales(catalogs: Catalogs, store: UserLocaleStore): U
   }
   return {
     restore: async () => {
+      // 超时当没有用户语言，界面照常出来；晚到的读取结果不再登记（避免界面出来之后语言列表突然多出来又不一致）。
+      let late = false
+      let timer: ReturnType<typeof setTimeout> | undefined
       try {
-        for (const stored of await store.list()) {
-          if (!isLocaleTag(stored.tag)) continue
-          entriesOf.set(stored.tag, { name: stored.name, entries: { ...stored.entries } })
-          catalogs.registerUserLocale(stored.tag, stored.name, stored.entries)
+        const stored = await Promise.race([
+          store.list(),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+              late = true
+              reject(new Error(`读用户语言超过 ${restoreTimeoutMs} 毫秒`))
+            }, restoreTimeoutMs)
+          }),
+        ])
+        for (const item of stored) {
+          if (late || !isLocaleTag(item.tag)) continue
+          entriesOf.set(item.tag, { name: item.name, entries: { ...item.entries } })
+          catalogs.registerUserLocale(item.tag, item.name, item.entries)
         }
       } catch (error) {
         console.error('用户新建的语言没读出来', error)
+      } finally {
+        clearTimeout(timer)
       }
     },
     create: async (input, copyFrom, copyOverrides) => {

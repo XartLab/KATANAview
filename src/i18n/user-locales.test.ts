@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import 'fake-indexeddb/auto'
 import { setupI18n, type Messages } from '@lingui/core'
-import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { i18n as globalI18n } from '@lingui/core'
 import { createCatalogs } from './catalogs'
 import { MAX_OVERRIDE_LENGTH } from './overrides'
@@ -64,6 +64,17 @@ describe('用户新建的语言', () => {
     expect(result).toEqual({ tooLong: 1 })
     expect(i18n._('你好')).toBe('Hello')
     expect(i18n._('再见')).toBe('Au revoir')
+  })
+
+  it('启动读存储卡住：超时后当没有用户语言，restore 照常返回', async () => {
+    const stuck = { ...memoryLocaleStore(), list: () => new Promise<never>(() => {}) }
+    const catalogs = setup().catalogs
+    const locales = createUserLocales(catalogs, stuck, 20)
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await locales.restore()
+    expect(catalogs.locales().map((item) => item.tag)).toEqual(['zh-CN', 'en'])
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
   })
 
   describe('存储写失败', () => {
