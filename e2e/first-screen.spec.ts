@@ -49,7 +49,7 @@ test('首屏有图表、自选、市场深度，账户在页签里；图表在�
   await expect(depth).toBeHidden()
 })
 
-test('没连交易账户：账户空态主按钮「连接交易账户」打开连接窗的交易账户页，次按钮「用回放练习」，补录成交降成小链接', async ({
+test('没连交易账户：账户空态主按钮「连接交易账户」打开连接窗的连接列表，次按钮「用回放练习」，补录成交降成小链接', async ({
   page,
 }) => {
   await openApp(page)
@@ -70,11 +70,13 @@ test('没连交易账户：账户空态主按钮「连接交易账户」打开�
   await state.getByRole('button', { name: '连接交易账户' }).click()
   const dialog = page.getByRole('dialog', { name: '连接' })
   await expect(dialog).toBeVisible()
-  await expect(dialog.getByRole('button', { name: '交易账户' })).toHaveAttribute('aria-current', 'true')
-  await expect(dialog.getByRole('region', { name: '交易账户' })).toBeVisible()
+  // 连接窗的「交易账户」一页在 #1458 并进了连接列表（一行一个连接，行情与账户同列），入口开在「连接」这一页
+  const nav = dialog.getByRole('navigation', { name: '连接分类' })
+  await expect(nav.getByRole('button', { name: '连接', exact: true })).toHaveAttribute('aria-current', 'true')
+  await expect(dialog.getByRole('region', { name: '连接', exact: true })).toBeVisible()
 })
 
-test('下单面板没在回放：空态给「连接交易账户」和「开始回放」两个按钮，连接按钮打开交易账户页', async ({ page }) => {
+test('下单面板没在回放：空态给「连接交易账户」和「开始回放」两个按钮，连接按钮打开连接列表', async ({ page }) => {
   await openApp(page)
   const main = page.getByRole('main')
   // 下单面板从目录里加（首屏不带）：新建 › 新面板 › 终端 › 下单面板，开在聚焦的格子里。
@@ -90,5 +92,6 @@ test('下单面板没在回放：空态给「连接交易账户」和「开始�
 
   await state.getByRole('button', { name: '连接交易账户' }).click()
   const dialog = page.getByRole('dialog', { name: '连接' })
-  await expect(dialog.getByRole('button', { name: '交易账户' })).toHaveAttribute('aria-current', 'true')
+  const nav = dialog.getByRole('navigation', { name: '连接分类' })
+  await expect(nav.getByRole('button', { name: '连接', exact: true })).toHaveAttribute('aria-current', 'true')
 })

@@ -111,12 +111,16 @@ describe('绘图工具的图标', () => {
 })
 
 describe('绘图栏列哪些工具（#722）', () => {
-  it('正式构建每个工具都有 kind，不留空组；画得了的一个不少', () => {
+  it('正式构建每个工具都有 kind（或是面板自己处理的），不留空组；画得了的一个不少', () => {
     const prod = visibleTools(true)
     const tools = prod.flatMap((group) => group.tools)
-    for (const tool of tools) expect(tool.kind, tool.id).toBeDefined()
+    for (const tool of tools) expect(tool.kind ?? tool.overlay, tool.id).toBeDefined()
     for (const group of prod) expect(group.tools.length, group.id).toBeGreaterThan(0)
-    expect(tools.map((tool) => tool.id)).toEqual(withKind.map((tool) => tool.id))
+    // 画得了的（有 kind）一个不少，再加面板自己处理的（框选放大，#1228）
+    expect(tools.map((tool) => tool.id)).toEqual(
+      ALL_DRAWING_TOOLS.filter((tool) => tool.kind || tool.overlay).map((tool) => tool.id),
+    )
+    expect(tools.map((tool) => tool.id)).toContain('zoom-in')
   })
 
   it('开发构建照旧全列，含没有 kind 的工具（菜单里标「未实装」）', () => {

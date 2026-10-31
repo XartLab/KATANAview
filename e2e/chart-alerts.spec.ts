@@ -11,9 +11,8 @@ type Harness = Window['panelHarness']
 async function openChart(page: Page) {
   await openPanel(page, { kind: 'chart', symbol: SIM1, group: 'A', width: 640, height: 360 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  // 等到图表第一次贴合价格轴再动鼠标：页面的帧由假时钟驱动，只等几帧会赶在图表就绪之前右键 / 悬停（见 harness 的 settle）
+  await page.evaluate(() => window.panelHarness.settle())
 }
 
 /** 主图里价格 → 页面坐标。 */

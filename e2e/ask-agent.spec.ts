@@ -101,12 +101,24 @@ test.describe('图表', () => {
     await page.mouse.move(x + 2, y)
     const legend = chart(page).locator('.kc-legend-kv.is-value')
     const legendValue = async (index: number) => (await legend.nth(index).innerText()).replace(/\D*([\d,.]+)$/, '$1')
-    const [open, high, low, close] = [
+    const legendNow = async () => [
       await legendValue(0),
       await legendValue(1),
       await legendValue(2),
       await legendValue(3),
     ]
+    // 图例的读数按帧合并（#1417）：移动鼠标后它还停在上一根（x 和 x+2 可能跨在两根柱的边上），读到连着两次一样才是指针这一根。
+    let before = await legendNow()
+    await expect
+      .poll(async () => {
+        await page.waitForTimeout(100)
+        const now = await legendNow()
+        const same = now.join('|') === before.join('|')
+        before = now
+        return same
+      })
+      .toBe(true)
+    const [open, high, low, close] = before
     await page.mouse.click(x + 2, y, { button: 'right' })
     await expect(chartMenu(page)).toBeVisible()
     await settled(chartMenu(page))
