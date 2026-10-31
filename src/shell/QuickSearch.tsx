@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { hotkeyKeys } from '../hotkeys/match'
+import { sourceText } from '../i18n/names'
 import { useLocaleLoaded } from '../i18n/use-locale-loaded'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { availableIn, CATALOG_ITEMS } from '../panels/catalog'
@@ -111,7 +112,12 @@ export function QuickSearch({
         settingsPages: SETTINGS_PAGES.map((page) => ({
           id: page.id,
           title: i18n._(page.title),
-          items: page.items.map((item) => ({ id: item.id, title: i18n._(item.title) })),
+          aliases: [sourceText(page.title)],
+          items: page.items.map((item) => ({
+            id: item.id,
+            title: i18n._(item.title),
+            aliases: [sourceText(item.title)],
+          })),
         })),
         priceScales: SCALES,
       }),

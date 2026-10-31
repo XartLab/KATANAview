@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { StoragePort } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { activateLocale, i18n } from '../i18n/i18n'
-import { SETTINGS_PAGES } from './settings-pages'
+import { SETTINGS_PAGES, settingsSearchable } from './settings-pages'
+import { searchPages } from './settings-search'
 
 const text = (message: MessageDescriptor) => i18n._(message)
 
@@ -91,6 +92,17 @@ describe('设置窗口的页表', () => {
       await activateLocale('zh-CN')
     }
     expect(text(sound.title)).toBe('声音')
+  })
+
+  it('英文界面里搜中文也能找到设置：标题、说明按英文，中文源文作别名照样命中', async () => {
+    try {
+      await activateLocale('en')
+      const hits = searchPages(settingsSearchable(i18n), '提示音')
+      expect(hits.get('sound')?.has('master')).toBe(true)
+      expect([...(searchPages(settingsSearchable(i18n), 'alert sound').get('sound') ?? [])]).toContain('master')
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 
   it('回放页切到英文：没有一个汉字', async () => {

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
+import { sourceText } from '../i18n/names'
 import { AlertSettingsPage } from './AlertSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
@@ -9,6 +11,7 @@ import { TranslationsSettingsPage } from './TranslationsSettingsPage'
 import { SoundSettingsPage } from './SoundSettingsPage'
 import { TimeZoneSettingsPage } from './TimeZoneSettingsPage'
 import type { SettingsPage } from './settings-types'
+import type { SearchItem, SettingsSearchable } from './settings-search'
 
 // 设置窗口的页表（#397、#398）：一行一页，加页只加一行（再给页组件按 id 画各项）。窗口左栏按这里的顺序列，菜单「设置 ›」的入口也按它列。
 // 现在有「通用」「声音」「告警」「外观」「时区」「回放」「快捷键」；没有内容的页不放入口（#155）。
@@ -237,3 +240,16 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     Page: HotkeySettingsPage,
   },
 ]
+
+/** 设置窗口与命令搜索用的可搜项：标题与说明按当前语言翻；别名是中文源文，英文界面里敲中文也能搜到。 */
+export function settingsSearchable(i18n: I18n): SettingsSearchable[] {
+  return SETTINGS_PAGES.map((page) => ({
+    id: page.id,
+    items: page.items.map((item): SearchItem => ({
+      id: item.id,
+      title: i18n._(item.title),
+      description: i18n._(item.description),
+      aliases: [sourceText(item.title), sourceText(item.description)],
+    })),
+  }))
+}

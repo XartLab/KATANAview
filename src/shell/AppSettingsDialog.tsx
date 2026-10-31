@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { TextInput } from '../ui/TextInput'
 import type { ConsoleController } from '../workspace/store'
-import { SETTINGS_PAGES } from './settings-pages'
+import { SETTINGS_PAGES, settingsSearchable } from './settings-pages'
 import { searchPages } from './settings-search'
 
 // 「菜单 › 设置」：一个大窗口，左栏分页、左栏顶上搜索（#397、#398）。结构照 macOS 系统设置（搜索框在侧栏顶上，搜的是所有页）：菜单点哪一项就直达哪一页。
@@ -27,15 +27,7 @@ export function AppSettingsDialog({
   const [selected, setSelected] = useState(initialPage ?? '')
   const [query, setQuery] = useState('')
   const searching = query.trim() !== ''
-  const searchable = SETTINGS_PAGES.map((page) => ({
-    id: page.id,
-    items: page.items.map((item) => ({
-      id: item.id,
-      title: i18n._(item.title),
-      description: i18n._(item.description),
-    })),
-  }))
-  const hits = searchPages(searchable, query)
+  const hits = searchPages(settingsSearchable(i18n), query)
   const picked = SETTINGS_PAGES.find((page) => page.id === selected) ?? SETTINGS_PAGES[0]
   const current = searching && !hits.has(picked.id) ? SETTINGS_PAGES.find((page) => hits.has(page.id)) : picked
   const visible = current ? hits.get(current.id) : undefined
