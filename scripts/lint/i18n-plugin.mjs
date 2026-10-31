@@ -24,7 +24,18 @@ const MACRO_ELEMENTS = new Set(['Trans', 'Plural', 'Select', 'SelectOrdinal'])
 /** 日志、控制台与抛出的错误不是界面文案（#382 调研定的：日志面板内容第一版不翻），里面写中文不报。 */
 const LOG_OBJECTS = new Set(['console', 'log'])
 
-const exempt = (node) => {
+// 消息描述符（#1537）：包里（不引 Lingui 运行时）给用户看的文字写成「块注释 i18n 加 { id, message }」的对象字面量，Lingui 的抽取器认带这条注释的对象
+// （babel-plugin-extract-messages 的 hasI18nComment，6.9.0）。只放行这种对象的 message 属性，别的属性（id、values）照查。
+const isI18nComment = (comment) => comment.type === 'Block' && comment.value.trim() === 'i18n'
+const isDescriptorMessage = (property, sourceCode) =>
+  property.type === 'Property' &&
+  !property.computed &&
+  ((property.key.type === 'Identifier' && property.key.name === 'message') ||
+    (property.key.type === 'Literal' && property.key.value === 'message')) &&
+  property.parent?.type === 'ObjectExpression' &&
+  sourceCode.getCommentsBefore(property.parent).some(isI18nComment)
+
+const exempt = (node, sourceCode) => {
   for (let at = node.parent; at; at = at.parent) {
     if (
       at.type === 'CallExpression' &&
@@ -35,6 +46,7 @@ const exempt = (node) => {
       return true
     // 注入进来的日志函数（服务里各处的 log(text, error)）同样是日志。
     if (at.type === 'CallExpression' && at.callee.type === 'Identifier' && at.callee.name === 'log') return true
+    if (isDescriptorMessage(at, sourceCode)) return true
     if (at.type === 'NewExpression' && at.callee.type === 'Identifier' && at.callee.name.endsWith('Error')) return true
     if (at.type === 'TaggedTemplateExpression' && at.tag.type === 'Identifier' && MACRO_CALLS.has(at.tag.name))
       return true
@@ -70,7 +82,7 @@ const noCjkLiteral = defineRule({
     const listed = allowlist.has(file)
     let found = false
     const check = (node, text) => {
-      if (!CJK.test(text) || exempt(node)) return
+      if (!CJK.test(text) || exempt(node, context.sourceCode)) return
       found = true
       if (!listed) context.report({ node, messageId: 'literal' })
     }

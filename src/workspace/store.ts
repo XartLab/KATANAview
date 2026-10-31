@@ -31,6 +31,7 @@ import {
 } from '../connections/agent-permissions'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
+import { alertActionResult } from '../panels/kit/alert-result'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
@@ -1399,7 +1400,7 @@ export function createConsoleController(
         () => `a-${crypto.randomUUID().slice(0, 8)}`,
       )
       if (book !== prefs.alerts) commitPrefs({ ...prefs, alerts: book })
-      return result
+      return alertActionResult(result)
     },
     /** 判定那一侧记进来的结果：触发了的、到期了的（只给告警判定用，不是用户的修改）。 */
     recordAlerts: (fired: readonly { id: string; at: number; last: number }[], expired: readonly string[]) => {

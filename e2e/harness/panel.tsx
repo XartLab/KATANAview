@@ -68,6 +68,7 @@ import {
   templateLayers,
   type IndicatorTemplate,
 } from '../../src/panels/kit/indicator-templates'
+import { alertActionResult } from '../../src/panels/kit/alert-result'
 import { MAX_CUSTOM_INTERVALS, PanelHostContext, type PanelHost } from '../../src/panels/kit/host'
 import { applyDrawingToolAction, EMPTY_DRAWING_TOOLS } from '../../src/panels/kit/drawing-tools'
 import { writeSymbolNote, type SymbolNotes } from '../../src/panels/kit/symbol-notes'
@@ -626,7 +627,7 @@ const host: PanelHost = {
       () => `a-${Math.random().toString(36).slice(2, 10)}`,
     )
     store.setState((state) => ({ ...state, prefs: { ...state.prefs, alerts: book } }))
-    return result
+    return alertActionResult(result)
   },
   // 「Agent · 未核对」（#712）在完整界面里测（agent-verify.spec.ts）；测试台的面板不带 Agent 标记。
   verifyAgentWork: () => ({ ok: false, message: '测试台没有 Agent 标记' }),

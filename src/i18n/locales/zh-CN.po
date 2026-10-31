@@ -1882,6 +1882,11 @@ msgstr "价格范围"
 msgid "价格范围"
 msgstr "价格范围"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.priceBelowZero"
+msgstr "价格要大于 0"
+
 #: src/shell/quick-search-model.ts
 msgid "价格轴：{label}"
 msgstr "价格轴：{label}"
@@ -2278,6 +2283,16 @@ msgstr "最低价"
 msgid "最多 {MAX_PANES} 格，这份有 {panes} 格"
 msgstr "最多 {MAX_PANES} 格，这份有 {panes} 格"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.tooMany"
+msgstr "最多 {max} 条提醒，先删掉几条"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.tooManyActive"
+msgstr "最多同时 {max} 条生效的提醒，先停掉或删掉几条"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "最多同时显示"
 msgstr "最多同时显示"
@@ -2666,6 +2681,11 @@ msgstr "删除这种语言"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "删除选中的绘图"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.expiryPast"
+msgstr "到期时间要在现在之后"
 
 #: src/panels/screener/RefreshTool.tsx
 msgid "刷新"
@@ -3428,6 +3448,11 @@ msgstr "命令行"
 msgid "品种"
 msgstr "品种"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.symbolLength"
+msgstr "品种代码长度 1–32"
+
 #: src/panels/kit/symbol-notes.ts
 msgid "品种代码长度 1–32"
 msgstr "品种代码长度 1–32"
@@ -3848,6 +3873,11 @@ msgstr "墓碑十字"
 #: src/panels/chart/drawing-text.ts
 msgid "备注"
 msgstr "备注"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.noteTooLong"
+msgstr "备注最多 {max} 字"
 
 #: src/analysis/cite-source.ts
 msgid "备用来源，口径差：{difference}"
@@ -4567,6 +4597,16 @@ msgstr "已经有这个连接了"
 msgid "已经有这种语言了"
 msgstr "已经有这种语言了"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.expiredResume"
+msgstr "已经过了到期时间，先改一个新的到期时间"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.expiredEdit"
+msgstr "已经过了到期时间，改一个新的到期时间或者不设"
+
 #: src/connections/connection-state.ts
 msgid "已连接"
 msgstr "已连接"
@@ -4744,6 +4784,11 @@ msgstr "帮助"
 #: src/panels/help/HelpBody.tsx
 msgid "帮助文档"
 msgstr "帮助文档"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.moveBelowZero"
+msgstr "幅度要大于 0"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -5508,6 +5553,11 @@ msgstr "提醒"
 #: src/panels/kit/sound-events.ts
 msgid "提醒"
 msgstr "提醒"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.notFound"
+msgstr "提醒不存在"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "提醒线颜色"
@@ -6414,6 +6464,11 @@ msgstr "条"
 #: src/panels/screener/ScreenerBody.tsx
 msgid "条件"
 msgstr "条件"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.unknownCondition"
+msgstr "条件不认识"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单不带止盈止损（照 TradingView）；成交后从图上仓位线拖出来。"
@@ -7533,6 +7588,11 @@ msgstr "百分比"
 msgid "百分比变化"
 msgstr "百分比变化"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.percentTooBig"
+msgstr "百分比要小于 100"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "皮尔逊 R"
 msgstr "皮尔逊 R"
@@ -7802,6 +7862,11 @@ msgstr "空白"
 #: src/panels/chart/indicators.ts
 msgid "study.breakout-retest.title"
 msgstr "突破回踩信号"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.badWindow"
+msgstr "窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或 1 天"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
@@ -8634,6 +8699,11 @@ msgstr "要是整数"
 msgid "要是文字"
 msgstr "要是文字"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.action.symbolRequired"
+msgstr "要有品种"
+
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
@@ -8676,6 +8746,11 @@ msgstr "触发 {0} 限价 {1}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "触发价"
 msgstr "触发价"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.draft.badRepeat"
+msgstr "触发只能是一次、每次或每分钟"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "触发时也弹一条系统通知，页面在后台也看得到"
@@ -9730,6 +9805,11 @@ msgstr "逐笔形态"
 #: src/panels/chart/drawings.ts
 msgid "drawing.channel.title"
 msgstr "通道"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.rule.upperBelowLower"
+msgstr "通道的上沿要高过下沿"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
