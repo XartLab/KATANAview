@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import { AlertSettingsPage } from './AlertSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
@@ -14,114 +15,180 @@ import type { SettingsPage } from './settings-types'
 export const SETTINGS_PAGES: readonly SettingsPage[] = [
   {
     id: 'general',
-    title: '通用',
+    title: msg`通用`,
     items: [
       {
         id: 'closeConfirm',
-        title: '关闭面板前确认',
-        description: '关闭改过设置、加了指标或画了图的面板前先问一声；确认框里选了不再询问以后在这里重新打开',
+        title: msg`关闭面板前确认`,
+        description: msg({
+          message: '关闭改过设置、加了指标或画了图的面板前先问一声；确认框里选了不再询问以后在这里重新打开',
+          context: 'tooltip',
+        }),
       },
     ],
     Page: GeneralSettingsPage,
   },
   {
     id: 'sound',
-    title: '声音',
+    title: msg`声音`,
     items: [
-      { id: 'master', title: '提示音', description: '价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧' },
-      { id: 'volume', title: '音量', description: '提示音的大小' },
-      { id: 'preview', title: '试听', description: '试听提醒与各档轻提醒' },
+      {
+        id: 'master',
+        title: msg`提示音`,
+        description: msg({
+          message: '价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧',
+          context: 'tooltip',
+        }),
+      },
+      { id: 'volume', title: msg`音量`, description: msg({ message: '提示音的大小', context: 'tooltip' }) },
+      { id: 'preview', title: msg`试听`, description: msg({ message: '试听提醒与各档轻提醒', context: 'tooltip' }) },
       {
         id: 'events',
-        title: '按事件',
-        description: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务断开：每个单独开关、选音、试听',
+        title: msg`按事件`,
+        description: msg({
+          message: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务断开：每个单独开关、选音、试听',
+          context: 'tooltip',
+        }),
       },
     ],
     Page: SoundSettingsPage,
   },
   {
     id: 'alerts',
-    title: '提醒',
+    title: msg`提醒`,
     items: [
-      { id: 'lineColor', title: '提醒线颜色', description: '图上提醒线的颜色，默认跟主题的琥珀色' },
+      {
+        id: 'lineColor',
+        title: msg`提醒线颜色`,
+        description: msg({ message: '图上提醒线的颜色，默认跟主题的琥珀色', context: 'tooltip' }),
+      },
       {
         id: 'onlyActive',
-        title: '只画生效的提醒',
-        description: '关了以后停止、已触发、已过期的提醒也画在图上，颜色淡一些',
+        title: msg`只画生效的提醒`,
+        description: msg({ message: '关了以后停止、已触发、已过期的提醒也画在图上，颜色淡一些', context: 'tooltip' }),
       },
-      { id: 'autoHide', title: '提示自动收起', description: '提醒触发的弹出提示到时自己收起；关了一直留着' },
-      { id: 'toastSeconds', title: '提示显示时长', description: '自动收起开着时，一条提示显示几秒（3–60）' },
+      {
+        id: 'autoHide',
+        title: msg`提示自动收起`,
+        description: msg({ message: '提醒触发的弹出提示到时自己收起；关了一直留着', context: 'tooltip' }),
+      },
+      {
+        id: 'toastSeconds',
+        title: msg`提示显示时长`,
+        description: msg({ message: '自动收起开着时，一条提示显示几秒（3–60）', context: 'tooltip' }),
+      },
       {
         id: 'toastMax',
-        title: '最多同时显示',
-        description: '同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响',
+        title: msg`最多同时显示`,
+        description: msg({
+          message: '同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响',
+          context: 'tooltip',
+        }),
       },
-      { id: 'toastPosition', title: '提示位置', description: '弹出提示在窗口的哪个角：右下、左下、右上、左上' },
-      { id: 'desktop', title: '系统通知', description: '提醒触发时也发一条操作系统的通知，页面在后台也看得到' },
+      {
+        id: 'toastPosition',
+        title: msg`提示位置`,
+        description: msg({ message: '弹出提示在窗口的哪个角：右下、左下、右上、左上', context: 'tooltip' }),
+      },
+      {
+        id: 'desktop',
+        title: msg`系统通知`,
+        description: msg({ message: '提醒触发时也发一条操作系统的通知，页面在后台也看得到', context: 'tooltip' }),
+      },
     ],
     Page: AlertSettingsPage,
   },
   {
     id: 'appearance',
-    title: '外观',
+    title: msg`外观`,
     items: [
       {
         id: 'theme',
-        title: '主题',
-        description: 'Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑',
+        title: msg`主题`,
+        description: msg({
+          message: 'Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑',
+          context: 'tooltip',
+        }),
       },
       {
         id: 'updown',
-        title: '涨跌颜色',
-        description: '绿涨红跌（默认）或红涨绿跌；所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变',
+        title: msg`涨跌颜色`,
+        description: msg({
+          message: '绿涨红跌（默认）或红涨绿跌；所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变',
+          context: 'tooltip',
+        }),
       },
       {
         id: 'language',
-        title: '界面语言',
-        description: '跟随系统、简体中文或 English；跟随系统时按浏览器的语言，认不出的用中文',
+        title: msg`界面语言`,
+        description: msg({
+          message: '跟随系统、简体中文或 English；跟随系统时按浏览器的语言，认不出的用中文',
+          context: 'tooltip',
+        }),
       },
       {
         id: 'translateInterface',
-        title: '翻译界面',
-        description: '菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言',
+        title: msg`翻译界面`,
+        description: msg({
+          message: '菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言',
+          context: 'tooltip',
+        }),
       },
       {
         id: 'translateTooltip',
-        title: '翻译提示',
-        description: '悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言',
+        title: msg`翻译提示`,
+        description: msg({
+          message: '悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言',
+          context: 'tooltip',
+        }),
       },
       {
         id: 'translateNewData',
-        title: '翻译新建数据的名字',
-        description: '默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文',
+        title: msg`翻译新建数据的名字`,
+        description: msg({
+          message: '默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文',
+          context: 'tooltip',
+        }),
       },
       {
         id: 'agentReplyLanguage',
-        title: 'Agent 回复语言',
-        description: '跟随界面、中文或 English；告诉 Agent 回复你时用哪种语言，不改界面',
+        title: msg`Agent 回复语言`,
+        description: msg({
+          message: '跟随界面、中文或 English；告诉 Agent 回复你时用哪种语言，不改界面',
+          context: 'tooltip',
+        }),
       },
       {
         id: 'inspect',
-        title: '检查模式',
-        description: '做翻译用：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id',
+        title: msg`检查模式`,
+        description: msg({
+          message: '做翻译用：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id',
+          context: 'tooltip',
+        }),
       },
       {
         id: 'transparency',
-        title: '减少透明度',
-        description: '毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃',
+        title: msg`减少透明度`,
+        description: msg({
+          message: '毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃',
+          context: 'tooltip',
+        }),
       },
     ],
     Page: AppearanceSettingsPage,
   },
   {
     id: 'translations',
-    title: '翻译',
+    title: msg`翻译`,
     items: [
       {
         id: 'entries',
-        title: '翻译条目',
-        description:
-          '按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置',
+        title: msg`翻译条目`,
+        description: msg({
+          message:
+            '按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置',
+          context: 'tooltip',
+        }),
       },
     ],
     Page: TranslationsSettingsPage,
@@ -129,36 +196,42 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
   },
   {
     id: 'timezone',
-    title: '时区',
+    title: msg`时区`,
     items: [
       {
         id: 'zone',
-        title: '显示时区',
-        description: '所有面板和图表显示时间用的时区，默认跟电脑一致；图表可以在自己的设置里单独选',
+        title: msg`显示时区`,
+        description: msg({
+          message: '所有面板和图表显示时间用的时区，默认跟电脑一致；图表可以在自己的设置里单独选',
+          context: 'tooltip',
+        }),
       },
     ],
     Page: TimeZoneSettingsPage,
   },
   {
     id: 'replay',
-    title: '回放',
+    title: msg`回放`,
     items: [
       {
         id: 'cache',
-        title: '历史缓存',
-        description: '回放取过的交易所历史存在本机：看占用、改上限、清空历史缓存',
+        title: msg`历史缓存`,
+        description: msg({ message: '回放取过的交易所历史存在本机：看占用、改上限、清空历史缓存', context: 'tooltip' }),
       },
     ],
     Page: ReplaySettingsPage,
   },
   {
     id: 'hotkeys',
-    title: '快捷键',
+    title: msg`快捷键`,
     items: [
       {
         id: 'list',
-        title: '快捷键',
-        description: '按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用',
+        title: msg`快捷键`,
+        description: msg({
+          message: '按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用',
+          context: 'tooltip',
+        }),
       },
     ],
     Page: HotkeySettingsPage,

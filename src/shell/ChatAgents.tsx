@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { Bot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { agentClient, SIM_AGENT_AVAILABLE, type AgentId, type AgentPref } from '../connections/agents'
@@ -52,6 +53,7 @@ function Row({
   onToggle: () => void
   children?: React.ReactNode
 }) {
+  const { t } = useLingui()
   return (
     <li className="kc-chat-agent">
       <div className="kc-chat-agent-head">
@@ -64,8 +66,8 @@ function Row({
             <span>{status}</span>
           </span>
         </span>
-        <Button size="sm" aria-label={`${on ? '断开' : '连接'} ${name}`} onClick={onToggle}>
-          {on ? '断开' : '连接'}
+        <Button size="sm" aria-label={on ? t`断开 ${name}` : t`连接 ${name}`} onClick={onToggle}>
+          {on ? t`断开` : t`连接`}
         </Button>
       </div>
       {children}
@@ -82,6 +84,7 @@ export function ChatAgents({
   open: boolean
   onChange: (next: AgentPref) => void
 }) {
+  const { t } = useLingui()
   const probe = useProbe(agent, open)
   const [draft, setDraft] = useState(agent.url)
   // 地址在别处改了（存的时候被规整过），输入框跟着换：跟上一次的地址比，在渲染时调整。
@@ -97,28 +100,29 @@ export function ChatAgents({
   }
 
   const aliceOn = agent.connected === 'openalice'
+  const unknownVersion = t`未知`
   const alice: { tone: Tone; status: string } = !aliceOn
-    ? { tone: 'off', status: '未连接' }
+    ? { tone: 'off', status: t`未连接` }
     : probe?.state === 'ok'
-      ? { tone: 'ok', status: `已连接，OpenAlice 版本 ${probe.version || '未知'}` }
+      ? { tone: 'ok', status: t`已连接，OpenAlice 版本 ${probe.version || unknownVersion}` }
       : probe?.state === 'down'
-        ? { tone: 'warn', status: `连不上（${probe.message}）：确认 OpenAlice 在本机运行、地址没写错` }
-        : { tone: 'on', status: '正在连接…' }
+        ? { tone: 'warn', status: t`连不上（${probe.message}）：确认 OpenAlice 在本机运行、地址没写错` }
+        : { tone: 'on', status: t`正在连接…` }
 
   return (
-    <ul className="kc-chat-agents" aria-label="对话面板的 Agent">
+    <ul className="kc-chat-agents" aria-label={t`对话面板的 Agent`}>
       <Row
         name="OpenAlice"
-        note="本机的 OpenAlice，在对话面板里跟你聊天"
+        note={t({ message: '本机的 OpenAlice，在对话面板里跟你聊天', context: 'tooltip' })}
         {...alice}
         on={aliceOn}
         onToggle={() => toggle('openalice', !aliceOn)}
       >
         <label className="kc-chat-agent-url">
-          <span>地址</span>
+          <span>{t`地址`}</span>
           <TextInput
             size="sm"
-            aria-label="OpenAlice 地址"
+            aria-label={t`OpenAlice 地址`}
             value={draft}
             spellCheck={false}
             onChange={(event) => setDraft(event.target.value)}
@@ -132,10 +136,10 @@ export function ChatAgents({
       </Row>
       {SIM_AGENT_AVAILABLE && (
         <Row
-          name="模拟 Agent"
-          note="开发版里的演示：按脚本回话，不是真的模型"
+          name={t`模拟 Agent`}
+          note={t({ message: '开发版里的演示：按脚本回话，不是真的模型', context: 'tooltip' })}
           tone={agent.connected === 'sim' ? 'ok' : 'off'}
-          status={agent.connected === 'sim' ? '已连接' : '未连接'}
+          status={agent.connected === 'sim' ? t`已连接` : t`未连接`}
           on={agent.connected === 'sim'}
           onToggle={() => toggle('sim', agent.connected !== 'sim')}
         />

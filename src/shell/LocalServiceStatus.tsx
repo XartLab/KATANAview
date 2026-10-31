@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { Popover } from '@base-ui/react/popover'
 import { RefreshCw } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
@@ -22,6 +23,7 @@ export const useServiceLink = (): ServiceLinkState =>
 // 出问题时灯变色（本机服务或行情通道里更糟的那个），弹出层里写怎么办，给「重新检查」。完整状态栏是 #352 第 11 条，另做。
 // 灯只表达真实状态，不装在线；弹出层照 TradingView / OpenMarket 的小浮层（k-pop）。
 export function LocalServiceStatus({ monitor, onOpen }: { monitor?: LocalServiceMonitor; onOpen: () => void }) {
+  const { t } = useLingui()
   const service = useLocalService(monitor)
   const link = useServiceLink()
   const view = describeServiceStatus(service, link)
@@ -37,10 +39,10 @@ export function LocalServiceStatus({ monitor, onOpen }: { monitor?: LocalService
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={6}>
-          <Popover.Popup className="k-pop kc-service-pop" aria-label="本机服务">
+          <Popover.Popup className="k-pop kc-service-pop" aria-label={t`本机服务`}>
             <div className="kc-service-pop-head">
               <Led state={view.tone} label={view.label} />
-              <b>本机服务</b>
+              <b>{t`本机服务`}</b>
             </div>
             <dl className="kc-service-pop-rows">
               {view.rows.map((row) => (
@@ -59,11 +61,11 @@ export function LocalServiceStatus({ monitor, onOpen }: { monitor?: LocalService
               {view.recheck && (
                 <Button size="sm" onClick={refresh}>
                   <RefreshCw aria-hidden="true" />
-                  重新检查
+                  {t`重新检查`}
                 </Button>
               )}
               <Popover.Close className="k-btn sm" onClick={onOpen}>
-                管理连接…
+                {t`管理连接…`}
               </Popover.Close>
             </div>
           </Popover.Popup>

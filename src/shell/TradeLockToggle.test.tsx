@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { i18n } from '../i18n/i18n'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineStore } from '../connections/engine'
 import { tradingEnv, type TradingEnv } from '../execution/test-env'
 import type { StoragePort } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { TradeLockToggle } from './TradeLockToggle'
+
+// 渲染用到 useLingui 的组件要包 I18nProvider（见 settings-pages.test.tsx）。
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 // 交易锁在本机服务里（决策记录 0029）：牌子读执行客户端从服务推来的状态，按钮发命令给服务。
 

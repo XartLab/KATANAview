@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { Menu } from '@base-ui/react/menu'
 import { ExternalLink } from 'lucide-react'
@@ -34,6 +35,7 @@ export function WorkspaceMenu({
 }) {
   const nameOf = useWorkspaceName()
   const [notice, setNotice] = useState('')
+  const { t } = useLingui()
   return (
     <Menu.SubmenuRoot
       onOpenChange={(open) => {
@@ -42,11 +44,12 @@ export function WorkspaceMenu({
       }}
     >
       <Menu.SubmenuTrigger className="k-pop-item">
-        工作区<span aria-hidden="true">›</span>
+        {t`工作区`}
+        <span aria-hidden="true">›</span>
       </Menu.SubmenuTrigger>
       <Menu.Portal>
         <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-          <Menu.Popup className="k-pop kc-workspace-menu" aria-label="工作区">
+          <Menu.Popup className="k-pop kc-workspace-menu" aria-label={t`工作区`}>
             {workspaces.map((item) => {
               const busy = item.id !== workspaceId && elsewhere.has(item.id)
               return (
@@ -55,18 +58,22 @@ export function WorkspaceMenu({
                     className="k-pop-item"
                     checked={item.id === workspaceId}
                     closeOnClick={!busy}
-                    onCheckedChange={() => (busy ? setNotice('这个工作区已在另一个窗口打开') : onLoad(item.id))}
+                    onCheckedChange={() => (busy ? setNotice(t`这个工作区已在另一个窗口打开`) : onLoad(item.id))}
                   >
                     <Menu.CheckboxItemIndicator className="k-pop-check" keepMounted>
                       {item.id === workspaceId ? '✓' : ''}
                     </Menu.CheckboxItemIndicator>
                     <span className="k-pop-label">{nameOf(item)}</span>
-                    {busy && <small className="kc-workspace-busy">在其他窗口</small>}
+                    {busy && <small className="kc-workspace-busy">{t`在其他窗口`}</small>}
                   </Menu.CheckboxItem>
                   <Menu.Item
                     className="kc-pin-item kc-workspace-new-window"
-                    aria-label={`在新窗口打开：${nameOf(item)}`}
-                    title={busy ? '已在另一个窗口打开' : '在新窗口打开'}
+                    aria-label={t`在新窗口打开：${nameOf(item)}`}
+                    title={
+                      busy
+                        ? t({ message: '已在另一个窗口打开', context: 'tooltip' })
+                        : t({ message: '在新窗口打开', context: 'tooltip' })
+                    }
                     disabled={busy}
                     onClick={() => onOpenInNewWindow(item.id)}
                   >
@@ -82,7 +89,7 @@ export function WorkspaceMenu({
             )}
             <Menu.Separator className="k-pop-sep" />
             <Menu.Item className="k-pop-item" onClick={onManage}>
-              工作区管理…
+              {t`工作区管理…`}
             </Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>

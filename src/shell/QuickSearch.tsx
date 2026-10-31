@@ -108,7 +108,11 @@ export function QuickSearch({
         indicators: INDICATORS,
         panels: CATALOG_ITEMS.filter((item) => availableIn(item, workspace.market)),
         timeframes: TIMEFRAMES,
-        settingsPages: SETTINGS_PAGES,
+        settingsPages: SETTINGS_PAGES.map((page) => ({
+          id: page.id,
+          title: i18n._(page.title),
+          items: page.items.map((item) => ({ id: item.id, title: i18n._(item.title) })),
+        })),
         priceScales: SCALES,
       }),
     // 条目的名字按当时的界面语言取，换语言要重算。
