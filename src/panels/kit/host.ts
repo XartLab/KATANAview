@@ -7,7 +7,7 @@ import type { AgentPref } from '../../connections/agents'
 import type { ReplaySave, ReplayTemplate } from '../../connections/replay'
 import type { RiskActionInput, RiskResult } from '@katanaview/market/wire'
 import type { ExecutionClient } from '../../execution/client'
-import type { LedgerAction, LedgerResult, Ledger } from '@katanaview/ledger'
+import type { LedgerAction, Ledger } from '@katanaview/ledger'
 import type { HotkeyBindings } from '../../hotkeys/bindings'
 import type { DisplayZone } from '../../time/zone'
 import { createContext, useContext } from 'react'
@@ -31,6 +31,7 @@ import type { Watchlist, WatchlistAction } from './watchlists'
 import type { Screen, ScreenAction } from './screens'
 import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 import type { MyTool, MyToolAction } from '../../analysis/tools'
+import type { LedgerOutcome } from '../../ledger/outcome'
 
 // 面板向宿主（工作区）要的东西只有这些：读跨工作区的个人偏好、切换指标收藏、改自选列表与告警；告警面板还要看见并开关
 // 各磁带面板的提醒；同组的图之间同步十字线与可见时间范围走 link 这条短暂通道。面板实例本身的修改仍只走 ctx.dispatch，
@@ -172,7 +173,7 @@ export type PanelHost = {
   /** 交易台账（只读：订阅 ledger.store 的 version，再 ledger.query / ledger.derive() 读）。 */
   ledger: Ledger
   /** 交易台账的唯一修改入口，Agent 的 window.katana.ledger 也走它（决策记录 0014）。导入器传 origin: 'import'。 */
-  ledgerAction: (action: LedgerAction, origin?: 'ui' | 'import') => LedgerResult
+  ledgerAction: (action: LedgerAction, origin?: 'ui' | 'import') => LedgerOutcome
   /**
    * 执行客户端（决策记录 0006、0029）：面板下单、改单、撤单、平仓只经它把「意图」发给本机服务里的网关，命令都返回 Promise（等结果期间按钮要置灰）；
    * 不直连场所、不写台账的订单与成交。读（持仓、委托、成交）走 ledger（本机记录与服务拥有的镜像一起），状态（交易锁、待确认、结束弹窗、风控读数）订阅 execution.store。

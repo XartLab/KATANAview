@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createLedger, createMemoryPort, type InstrumentInput, type Ledger } from '@katanaview/ledger'
+import { createLedger, createMemoryPort, plainMessages, type InstrumentInput, type Ledger } from '@katanaview/ledger'
 import { createGateway, type ExecutionGateway, type MarginChange } from './gateway.ts'
 import type { RiskAction } from './risk/actions.ts'
 import type { ReplayPort } from './types.ts'
@@ -75,7 +75,7 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     pending: structuredClone(gateway.store.state.pending),
     ended: gateway.store.state.ended,
     replay: { account: gateway.replayAccount()?.id ?? null, paused: gateway.pausedReplayAccounts().map((a) => a.id) },
-    risk: gateway.risk.status(),
+    risk: plainMessages(gateway.risk.status()),
     unverified: [],
     venues: gateway.venues().map((item) => ({ ...item, state: 'ready' as const })),
     storage: { state: 'ok' as const, reasons: [] },
@@ -246,9 +246,9 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
         const view = {
           accountId: full.accountId,
           enforced: full.enforced,
-          limits: full.limits,
+          limits: plainMessages(full.limits),
           evaluation: {
-            statuses: full.evaluation.statuses,
+            statuses: plainMessages(full.evaluation.statuses),
             incomplete: full.evaluation.incomplete,
             today: {
               pnl: full.evaluation.pnl.total.toFixed(),
@@ -327,7 +327,7 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
       if (!run) return Promise.reject(new Error(`测试主机不认得 ${op}`))
       const { cid: _cid, ...rest } = (params ?? {}) as P
       try {
-        return Promise.resolve(run(rest))
+        return Promise.resolve(plainMessages(run(rest)))
       } catch (error) {
         return Promise.reject(error instanceof Error ? error : new Error(String(error)))
       } finally {

@@ -9,6 +9,7 @@ import {
   type Account,
   type Playbook,
 } from '@katanaview/ledger'
+import { translateMessage } from '../../i18n/translate-message'
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Select } from '../../ui/Select'
@@ -64,7 +65,7 @@ export function JournalFilterBar({
   )
   const sourceOptions: (readonly [string, string])[] = [
     [ALL, '全部来源'],
-    ...ACCOUNT_SOURCES.map((source) => [source, SOURCE_NAMES[source]] as const),
+    ...ACCOUNT_SOURCES.map((source) => [source, translateMessage(SOURCE_NAMES[source])] as const),
   ]
   const instrumentOptions = withCurrent(
     [[ALL, '全部品种'], ...instruments.map((ref) => [ref, instrumentCode(ref)] as const)],
@@ -82,7 +83,7 @@ export function JournalFilterBar({
         label="时段"
         width={104}
         value={filter.period}
-        options={PERIODS}
+        options={PERIODS.map(([id, name]) => [id, translateMessage(name)] as const)}
         onValue={(value) => set('period', value)}
       />
       <DateTimeInput label="起始" size="sm" date={dateValue('from')} onDate={(value) => editDate('from', value)} />

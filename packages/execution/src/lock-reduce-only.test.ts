@@ -8,7 +8,7 @@ import {
   createMemoryPort,
   type Ledger,
 } from '@katanaview/ledger'
-import { T0 } from '@katanaview/ledger/testing'
+import { T0, why, messageContaining } from '@katanaview/ledger/testing'
 import { createGateway, PENDING_ORDER_TTL_MS, TRADE_LOCK_KEY } from './gateway.ts'
 import { createFakeReplayPort, createVenueSpy, rawPrint } from './test-port.ts'
 import type { GatewayResult, OrderRequest } from './types.ts'
@@ -62,7 +62,7 @@ async function setup(options: { throwOn?: () => boolean; wallNow?: () => number 
   })
   fake.start(1, START)
   const opened = gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: PERP, initialCash: '100000' })
-  if (!opened.ok) throw new Error(opened.message)
+  if (!opened.ok) throw new Error(why(opened))
   return { ledger, gateway, fake, memory, storage, spy, events, account: opened.id! }
 }
 
@@ -165,7 +165,7 @@ describe('锁着时：撤单、改单', () => {
     // 撤一批：止损留下，别的撤掉，说明哪几张没撤
     expect(env.gateway.cancelAll(env.account, undefined, 'ui')).toMatchObject({
       ok: true,
-      message: expect.stringContaining('1 张止损因交易锁定没撤'),
+      message: messageContaining('1 张止损因交易锁定没撤'),
     })
   })
 
@@ -263,7 +263,7 @@ describe('读不出来不静默放行', () => {
     broken = true
     expect(env.gateway.place(req(env.account, 'buy', '1'), 'ui')).toMatchObject(locked)
     expect(env.gateway.place(req(env.account, 'sell', '1'), 'ui')).toMatchObject({ ok: true })
-    expect(env.gateway.unreadable()).toContain('读不出来')
+    expect(why({ message: env.gateway.unreadable() ?? undefined })).toContain('读不出来')
   })
 
   it('锁的存储里是乱码：同样按锁着处理', async () => {
@@ -279,7 +279,7 @@ describe('读不出来不静默放行', () => {
     expect(env.gateway.place(limit(env.account, 'buy', '1', '90'), 'ui')).toMatchObject(locked)
     expect(env.gateway.place(limit(env.account, 'sell', '1', '120'), 'ui')).toMatchObject({ ok: true })
     expect(env.gateway.risk.status()).toBe('unreadable')
-    expect(env.gateway.unreadable()).toContain('风险限额')
+    expect(why({ message: env.gateway.unreadable() ?? undefined })).toContain('风险限额')
   })
 })
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { isMessage, messageText } from '@katanaview/ledger'
 import { applyRiskAction, checkLimit, livePending, previewChange, type RiskAction } from './actions.ts'
 import { COOLDOWN_MS, emptyRiskData, PENDING_TTL_MS, type Limit, type RiskData } from './types.ts'
 
@@ -13,31 +14,32 @@ const loss = (value: string, extra: Partial<Limit> = {}): Limit => ({
   lossThreshold: null,
   ...extra,
 })
+const reason = (result: ReturnType<typeof checkLimit>) => (isMessage(result) ? messageText(result) : '')
 let n = 0
 const id = () => `x${++n}`
 const set = (data: RiskData, limit: Limit, wall: number, confirmed = true) =>
   applyRiskAction(data, { type: 'limit.set', limit, confirmed }, wall, id)
 const must = (result: ReturnType<typeof set>) => {
-  if (!result.ok) throw new Error(result.message)
+  if (!result.ok) throw new Error(messageText(result.message))
   return result
 }
 
 describe('校验', () => {
   it('不带确认就拒；金额要大于 0；笔数要是整数；百分比在 0 到 100 之间；动作要在这种限额的范围内', () => {
     expect(set(emptyRiskData(), loss('50'), 0, false)).toMatchObject({ ok: false, code: 'confirm' })
-    expect(checkLimit(loss('0'))).toContain('大于 0')
-    expect(checkLimit(loss('-5'))).toContain('大于 0')
-    expect(checkLimit(loss('abc'))).toContain('十进制')
-    expect(checkLimit({ ...loss('2.5'), kind: 'maxTrades' })).toContain('整数')
-    expect(checkLimit({ ...loss('101'), kind: 'topConcentration' })).toContain('0 到 100')
+    expect(reason(checkLimit(loss('0')))).toContain('大于 0')
+    expect(reason(checkLimit(loss('-5')))).toContain('大于 0')
+    expect(reason(checkLimit(loss('abc')))).toContain('十进制')
+    expect(reason(checkLimit({ ...loss('2.5'), kind: 'maxTrades' }))).toContain('整数')
+    expect(reason(checkLimit({ ...loss('101'), kind: 'topConcentration' }))).toContain('0 到 100')
     expect(checkLimit({ ...loss('50'), kind: 'topConcentration' })).toMatchObject({ value: '50' })
-    expect(checkLimit({ ...loss('5'), kind: 'maxTrades', action: 'lock' })).toContain('没有这个动作')
-    expect(checkLimit({ ...loss('5'), kind: 'nope' })).toContain('不认得')
-    expect(checkLimit(loss('50', { lossThreshold: '3' }))).toContain('没有亏损阈值')
+    expect(reason(checkLimit({ ...loss('5'), kind: 'maxTrades', action: 'lock' }))).toContain('没有这个动作')
+    expect(reason(checkLimit({ ...loss('5'), kind: 'nope' }))).toContain('不认得')
+    expect(reason(checkLimit(loss('50', { lossThreshold: '3' })))).toContain('没有亏损阈值')
     expect(checkLimit({ ...loss('3'), kind: 'consecutiveLosses', lossThreshold: undefined })).toMatchObject({
       lossThreshold: '0',
     })
-    expect(checkLimit({ ...loss('3'), kind: 'consecutiveLosses', lossThreshold: '-1' })).toContain('不小于 0')
+    expect(reason(checkLimit({ ...loss('3'), kind: 'consecutiveLosses', lossThreshold: '-1' }))).toContain('不小于 0')
   })
 
   it('规范化数字：050.0 存成 50', () => {

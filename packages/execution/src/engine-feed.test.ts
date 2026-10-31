@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { type InstrumentInput, createLedger, createMemoryPort } from '@katanaview/ledger'
+import { type InstrumentInput, createLedger, createMemoryPort, messageText } from '@katanaview/ledger'
 import { T0 } from '@katanaview/ledger/testing'
 import { createEngineFeed, type EngineFeedItem } from './engine-feed.ts'
 import type { EngineCall } from './engine-intake.ts'
@@ -49,7 +49,7 @@ async function setup() {
     initialCash: '100000',
     commissionRate: '0.001',
   })
-  if (!opened.ok) throw new Error(opened.message)
+  if (!opened.ok) throw new Error(messageText(opened.message))
   fake.feed(PERP, [rawPrint(START + 1, 100, 100)])
   return { ledger, gateway, fake, spy, account: opened.id! }
 }
