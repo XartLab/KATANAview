@@ -167,10 +167,10 @@ describe('均线家族', () => {
     const output = computeStudy(studyDef('gmma')!, data, { short1: 1, long1: 2 })
     expect(output.plots).toHaveLength(12)
     expect(output.plots.map((item) => item.title)).toEqual([
-      '短期 1',
-      ...[5, 7, 10, 12, 15].map((value) => `短期 ${value}`),
-      '长期 2',
-      ...[35, 40, 45, 50, 60].map((value) => `长期 ${value}`),
+      'Short 1',
+      ...[5, 7, 10, 12, 15].map((value) => `Short ${value}`),
+      'Long 2',
+      ...[35, 40, 45, 50, 60].map((value) => `Long ${value}`),
     ])
     expect(output.plots[0].values).toEqual([10, 12, 14])
     // EMA(2)：系数 2/3，10 → 11.3333 → 13.1111

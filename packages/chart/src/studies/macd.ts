@@ -12,12 +12,12 @@ export const MACD: StudyDef = {
   precision: null,
   // TradingView 的 Oscillator MA type、Signal MA type：只有 EMA、SMA，不进图例。
   inputs: [
-    int('fast', '快线', 12),
-    int('slow', '慢线', 26),
-    int('signal', '信号线', 9),
+    int('fast', 'Fast length', 12),
+    int('slow', 'Slow length', 26),
+    int('signal', 'Signal length', 9),
     src(),
-    maTypeInput('oscillatorType', '震荡线均线类型', maOptions('ema', 'sma'), 'ema', false),
-    maTypeInput('signalType', '信号线均线类型', maOptions('ema', 'sma'), 'ema', false),
+    maTypeInput('oscillatorType', 'Oscillator MA type', maOptions('ema', 'sma'), 'ema', false),
+    maTypeInput('signalType', 'Signal line MA type', maOptions('ema', 'sma'), 'ema', false),
   ],
   compute: (bars, inputs) => {
     const values = source(bars, inputs.source as Source)
@@ -33,9 +33,9 @@ export const MACD: StudyDef = {
     })
     return out(
       [
-        { key: 'hist', title: '柱', kind: 'histogram', values: hist, color: '#26a69a', colors },
+        { key: 'hist', title: 'Histogram', kind: 'histogram', values: hist, color: '#26a69a', colors },
         line('macd', 'MACD', macd, BLUE),
-        line('signal', '信号', signal, ORANGE),
+        line('signal', 'Signal', signal, ORANGE),
       ],
       { levels: [{ value: 0, color: 'rgba(237,230,214,0.2)' }] },
     )

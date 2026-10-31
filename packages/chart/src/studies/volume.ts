@@ -4,17 +4,17 @@ import type { Plot, Series, StudyDef } from './types'
 
 export const VOLUME: StudyDef = {
   id: 'volume',
-  title: '成交量',
+  title: 'Volume',
   short: 'Vol',
   overlay: false,
   precision: null,
-  inputs: [int('ma', '均线长度（0 = 不画）', 20, 0, 500)],
+  inputs: [int('ma', 'MA length (0 = off)', 20, 0, 500)],
   compute: (bars, inputs) => {
     const volume: Series = bars.map((bar) => bar.volume)
     const plots: Plot[] = [
       {
         key: 'volume',
-        title: '量',
+        title: 'Volume',
         kind: 'histogram',
         values: volume,
         color: UP,
@@ -25,7 +25,7 @@ export const VOLUME: StudyDef = {
       plots.push(
         line(
           'ma',
-          '均量',
+          'Volume MA',
           safe(
             () =>
               ta.sma(

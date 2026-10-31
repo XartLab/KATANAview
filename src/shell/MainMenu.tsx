@@ -57,26 +57,26 @@ export function MainMenu({
   const [managerSession, setManagerSession] = useState(0)
   const [mineOpen, setMineOpen] = useState(false)
   const [mineSession, setMineSession] = useState(0)
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   return (
     <>
       <Menu.Root modal={false}>
         <Menu.Trigger
           className="kc-menu-trigger"
-          aria-label={archiveStatus === 'invalid' ? '打开菜单，存档需恢复' : '打开菜单'}
-          title="菜单"
+          aria-label={archiveStatus === 'invalid' ? t`打开菜单，存档需恢复` : t`打开菜单`}
+          title={t({ message: '菜单', context: 'tooltip' })}
         >
           <span className="kc-menu-mark" aria-hidden="true">
             K/
           </span>
-          <span>菜单</span>
+          <span>{t`菜单`}</span>
           {archiveStatus === 'invalid' && <span className="kc-menu-alert-dot" aria-hidden="true" />}
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Positioner side="bottom" align="start" sideOffset={2} className="kc-menu-positioner">
-            <Menu.Popup className="k-pop kc-main-menu" aria-label="主菜单">
+            <Menu.Popup className="k-pop kc-main-menu" aria-label={t`主菜单`}>
               <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'connections' })}>
-                连接
+                {t`连接`}
               </Menu.Item>
               <WorkspaceMenu
                 workspaces={workspaces}
@@ -101,16 +101,17 @@ export function MainMenu({
               </Menu.Item>
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger className="k-pop-item">
-                  学习<span aria-hidden="true">›</span>
+                  {t`学习`}
+                  <span aria-hidden="true">›</span>
                 </Menu.SubmenuTrigger>
                 <Menu.Portal>
                   <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label="学习">
+                    <Menu.Popup className="k-pop" aria-label={t`学习`}>
                       <Menu.Item className="k-pop-item" onClick={() => onOpenHelp('help:getting-started')}>
-                        快速上手
+                        {t`快速上手`}
                       </Menu.Item>
                       <Menu.Item className="k-pop-item" onClick={openTraining}>
-                        训练场 · 看盘快问（demo）
+                        {t`训练场 · 看盘快问（demo）`}
                       </Menu.Item>
                     </Menu.Popup>
                   </Menu.Positioner>
@@ -120,22 +121,23 @@ export function MainMenu({
               <MenuVersionInfo />
               <Menu.Separator className="k-pop-sep" />
               <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('alerts')}>
-                提醒
+                {t`提醒`}
               </Menu.Item>
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger className="k-pop-item">
-                  设置<span aria-hidden="true">›</span>
+                  {t`设置`}
+                  <span aria-hidden="true">›</span>
                 </Menu.SubmenuTrigger>
                 <Menu.Portal>
                   <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label="设置">
+                    <Menu.Popup className="k-pop" aria-label={t`设置`}>
                       {SETTINGS_PAGES.map((page) => (
                         <Menu.Item
                           key={page.id}
                           className="k-pop-item"
                           onClick={() => openDialog({ type: 'settings', page: page.id })}
                         >
-                          {page.title}
+                          {i18n._(page.title)}
                         </Menu.Item>
                       ))}
                     </Menu.Popup>
@@ -144,25 +146,26 @@ export function MainMenu({
               </Menu.SubmenuRoot>
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger className="k-pop-item">
-                  帮助<span aria-hidden="true">›</span>
+                  {t`帮助`}
+                  <span aria-hidden="true">›</span>
                 </Menu.SubmenuTrigger>
                 <Menu.Portal>
                   <Menu.Positioner side="right" align="start" sideOffset={2} className="kc-menu-positioner">
-                    <Menu.Popup className="k-pop" aria-label="帮助">
+                    <Menu.Popup className="k-pop" aria-label={t`帮助`}>
                       <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('logs')}>
-                        日志
+                        {t`日志`}
                       </Menu.Item>
                       <Menu.Item className="k-pop-item" onClick={() => onOpenHelp('help:')}>
-                        帮助文档
+                        {t`帮助文档`}
                       </Menu.Item>
-                      <ExternalMenuItem href={CHANGELOG_URL}>新功能</ExternalMenuItem>
-                      <ExternalMenuItem href={NEW_ISSUE_URL}>反馈问题</ExternalMenuItem>
+                      <ExternalMenuItem href={CHANGELOG_URL}>{t`新功能`}</ExternalMenuItem>
+                      <ExternalMenuItem href={NEW_ISSUE_URL}>{t`反馈问题`}</ExternalMenuItem>
                     </Menu.Popup>
                   </Menu.Positioner>
                 </Menu.Portal>
               </Menu.SubmenuRoot>
               <Menu.Item className="k-pop-item" onClick={() => openDialog({ type: 'about' })}>
-                关于
+                {t`关于`}
               </Menu.Item>
             </Menu.Popup>
           </Menu.Positioner>

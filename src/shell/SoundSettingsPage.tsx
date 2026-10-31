@@ -29,14 +29,16 @@ export function SoundSettingsPage({ controller, show }: SettingsPageProps) {
       {show('master') && (
         <div className="kc-alert-row">
           <span className="kc-alert-label">
-            提示音
+            {t`提示音`}
             <small>
-              {off ? '关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧' : '价格提醒、Smart Tape 提醒触发时响'}
+              {off
+                ? t({ message: '关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧', context: 'tooltip' })
+                : t({ message: '价格提醒、Smart Tape 提醒触发时响', context: 'tooltip' })}
             </small>
           </span>
           <Toggle
             checked={!off}
-            label="提示音"
+            label={t`提示音`}
             onChange={(on) => {
               if (on === off) controller.setSound(toggledSound(sound))
             }}
@@ -45,13 +47,13 @@ export function SoundSettingsPage({ controller, show }: SettingsPageProps) {
       )}
       {show('volume') && (
         <div className="kc-alert-row">
-          <span className="kc-alert-label">音量</span>
+          <span className="kc-alert-label">{t`音量`}</span>
           <span className="kc-sound-volume">
             <Slider
               value={volume}
               min={0}
               max={100}
-              label="音量"
+              label={t`音量`}
               onValue={setDragging}
               onCommit={(next) => {
                 setDragging(null)
@@ -65,21 +67,26 @@ export function SoundSettingsPage({ controller, show }: SettingsPageProps) {
       {show('preview') && (
         <div className="kc-alert-row">
           <span className="kc-alert-label">
-            试听<small id={hint}>{off ? '关着时不响' : '按现在的音量'}</small>
+            {t`试听`}
+            <small id={hint}>
+              {off
+                ? t({ message: '关着时不响', context: 'tooltip' })
+                : t({ message: '按现在的音量', context: 'tooltip' })}
+            </small>
           </span>
           <span className="kc-sound-tests">
             <Button size="sm" disabled={off} aria-describedby={hint} onClick={() => playSound('alert')}>
-              提醒
+              {t`提醒`}
             </Button>
             <span className="kc-sound-group" aria-hidden="true">
-              轻提醒
+              {t`轻提醒`}
             </span>
             {PITCHES.map(([pitch, name]) => (
               <Button
                 key={pitch}
                 size="sm"
                 disabled={off}
-                aria-label={`轻提醒 · ${name}`}
+                aria-label={t`轻提醒 · ${name}`}
                 aria-describedby={hint}
                 onClick={() => playSound(`tick-${pitch}`)}
               >

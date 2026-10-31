@@ -4,6 +4,9 @@ import {
   resolveInputs,
   SOURCES,
   studyDef,
+  studyInputList,
+  studyLabelId,
+  studyShortName,
   type Bar,
   type StudyDef,
   type StudySpec,
@@ -11,6 +14,7 @@ import {
 import { outputColorKey, parseScript, SCRIPT_REF } from '../../analysis/script/definition'
 import { scriptError, scriptStudy } from '../../analysis/script/study'
 import type { Layer, LayerInput, LayerParams } from '../kit/types'
+import { chartLabel } from './chart-labels'
 import { compareViews, isCompare } from './compare'
 import { indicatorDef, requirementOf } from './indicators'
 
@@ -93,7 +97,7 @@ export function layerInputs(layer: Layer): readonly LayerInput[] | string {
   const def = layerDef(layer)
   if (!def) return layer.ref === SCRIPT_REF ? (scriptNote(layer) ?? '') : pendingNote(layer.ref)
   // 表格行的先后在图上拖行名改，参数窗里不出现。
-  return def.inputs.flatMap((input): LayerInput[] => {
+  return studyInputList(chartLabel, def).flatMap((input): LayerInput[] => {
     if (input.type === 'order') return []
     if (input.type === 'source')
       return [{ key: input.key, label: input.label, type: 'enum', default: input.default, options: SOURCES }]
@@ -131,7 +135,14 @@ export function studyLabelParts(def: StudyDef, params: LayerParams | undefined):
     .map((input) => {
       const value = values[input.key]
       const options = input.type === 'source' ? SOURCES : input.type === 'enum' ? input.options : null
-      return options ? (options.find(([id]) => id === value)?.[1] ?? String(value)) : String(value)
+      const option = options?.find(([id]) => id === value)
+      if (!options) return String(value)
+      // 图例每次重画都走这里：只换写在图例上的那个选项的文字，不把整张输入表都换一遍。
+      return (
+        (input.type === 'enum' && option ? chartLabel(studyLabelId.option(def.id, input.key, option[0])) : undefined) ??
+        option?.[1] ??
+        String(value)
+      )
     })
-  return { name: def.short, args }
+  return { name: studyShortName(chartLabel, def), args }
 }

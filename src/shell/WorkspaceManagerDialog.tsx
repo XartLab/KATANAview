@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { plural } from '@lingui/core/macro'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { useState, type ChangeEvent } from 'react'
 import { log } from '../logging/log'
@@ -18,6 +20,15 @@ import { formatHourMinute, formatMonthDayMinute, sameDay } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 
 // 「菜单 › 工作区 › 工作区管理」：五个按钮：导入 · 导出 · 添加 · 加载 · 保存。每次打开由父组件换 key 重新挂载，选中行与提示从头来。
+/** 「刚才」、「N 分钟前」或时刻：文字由组件用 t 写（这里不碰语言）。 */
+function relativeTime(at: number): { just: true } | { minutes: number } | { text: string } {
+  const seconds = Math.max(0, Math.round((Date.now() - at) / 1000))
+  if (seconds < 60) return { just: true }
+  if (seconds < 3600) return { minutes: Math.floor(seconds / 60) }
+  if (sameDay(at, Date.now())) return { text: formatHourMinute(at) }
+  return { text: formatMonthDayMinute(at) }
+}
+
 export function WorkspaceManagerDialog({
   open,
   onOpenChange,
@@ -37,8 +48,15 @@ export function WorkspaceManagerDialog({
   onCreate: () => string | null
   onLoad: (id: string) => void
 }) {
+  const { t } = useLingui()
   useDisplayZone()
   const nameOf = useWorkspaceName()
+  const ago = (at: number): string => {
+    const shown = relativeTime(at)
+    if ('just' in shown) return t`刚才`
+    if ('minutes' in shown) return t`${shown.minutes} 分钟前`
+    return shown.text
+  }
   const [selectedId, setSelectedId] = useState(workspaceId)
   const [message, setMessage] = useState('')
   const selected = workspaces.find((item) => item.id === selectedId) ?? workspaces[0]
@@ -53,10 +71,10 @@ export function WorkspaceManagerDialog({
       link.download = `${nameOf(selected).replace(/[^\p{L}\p{N}_-]/gu, '_') || 'workspace'}.json`
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
-      setMessage(`已导出 ${nameOf(selected)}`)
+      setMessage(t`已导出 ${nameOf(selected)}`)
       log.info('workspace', `导出工作区：${nameOf(selected)}`)
     } catch {
-      setMessage('当前环境不允许下载文件')
+      setMessage(t`当前环境不允许下载文件`)
       log.error('workspace', `导出工作区失败：${nameOf(selected)}，当前环境不允许下载文件`)
     }
   }
@@ -70,11 +88,11 @@ export function WorkspaceManagerDialog({
     const id = source ? controller.importWorkspaceTab(`ws-${crypto.randomUUID()}`, source) : null
     if (!id) {
       log.warn('workspace', `导入工作区失败：${file.name} 无法读取，或已达到 ${MAX_WORKSPACES} 个工作区上限`)
-      setMessage(`文件无法读取，或已达到 ${MAX_WORKSPACES} 个工作区上限。原工作区未改动。`)
+      setMessage(t`文件无法读取，或已达到 ${plural(MAX_WORKSPACES, { other: '# 个工作区' })}上限。原工作区未改动。`)
       return
     }
     setSelectedId(id)
-    setMessage(`已导入 ${nameOf(source!)}`)
+    setMessage(t`已导入 ${nameOf(source!)}`)
     onLoad(id)
   }
 
@@ -82,9 +100,9 @@ export function WorkspaceManagerDialog({
     <ConsoleDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="工作区"
+      title={t`工作区`}
       meta={`${workspaces.length} / ${MAX_WORKSPACES}`}
-      description="管理本机工作区，导入或导出当前选择的工作区。"
+      description={t({ message: '管理本机工作区，导入或导出当前选择的工作区。', context: 'tooltip' })}
       width={640}
       led={archiveStatus === 'invalid' ? 'warn' : 'off'}
       footer={
@@ -96,7 +114,7 @@ export function WorkspaceManagerDialog({
           )}
           <span className="k-spacer" />
           <label className="k-btn kc-file-button">
-            导入…
+            {t`导入…`}
             <input
               type="file"
               accept="application/json,.json"
@@ -106,7 +124,7 @@ export function WorkspaceManagerDialog({
             />
           </label>
           <Button onClick={exportWorkspace} disabled={!selected}>
-            导出…
+            {t`导出…`}
           </Button>
           <Button
             onClick={() => {
@@ -115,7 +133,7 @@ export function WorkspaceManagerDialog({
             }}
             disabled={workspaces.length >= MAX_WORKSPACES}
           >
-            添加
+            {t`添加`}
           </Button>
           <Button
             onClick={() => {
@@ -126,30 +144,30 @@ export function WorkspaceManagerDialog({
             }}
             disabled={!selected}
           >
-            加载
+            {t`加载`}
           </Button>
           {archiveStatus === 'invalid' ? (
             <Button variant="danger" onClick={controller.resetArchive}>
-              重置存档
+              {t`重置存档`}
             </Button>
           ) : (
             <Button
               variant="primary"
-              onClick={() => setMessage(controller.saveArchive() ? '已保存到本机' : '保存失败：本机存储不可用')}
+              onClick={() => setMessage(controller.saveArchive() ? t`已保存到本机` : t`保存失败：本机存储不可用`)}
             >
-              保存
+              {t`保存`}
             </Button>
           )}
         </>
       }
     >
-      <div className="kc-manager-table" role="grid" aria-label="本机工作区">
+      <div className="kc-manager-table" role="grid" aria-label={t`本机工作区`}>
         <div className="kc-manager-row is-head" role="row">
-          <span role="columnheader">名称</span>
-          <span role="columnheader">面板</span>
-          <span role="columnheader">组</span>
-          <span role="columnheader">最近</span>
-          <span role="columnheader">状态</span>
+          <span role="columnheader">{t`名称`}</span>
+          <span role="columnheader">{t`面板`}</span>
+          <span role="columnheader">{t`组`}</span>
+          <span role="columnheader">{t`最近`}</span>
+          <span role="columnheader">{t`状态`}</span>
         </div>
         {workspaces.map((item) => {
           const widgets = item.layout.panes.flatMap((pane) => pane.widgets)
@@ -176,13 +194,15 @@ export function WorkspaceManagerDialog({
               }}
             >
               <span role="gridcell">{nameOf(item)}</span>
-              <span role="gridcell">
-                {widgets.length} · {item.layout.panes.length} 格
-              </span>
+              <span role="gridcell">{t`${widgets.length} · ${plural(item.layout.panes.length, { other: '# 格' })}`}</span>
               <span role="gridcell">{groups.length ? groups.join(' ') : '—'}</span>
-              <span role="gridcell">{item.openedAt ? relativeTime(item.openedAt) : '—'}</span>
+              <span role="gridcell">{item.openedAt ? ago(item.openedAt) : '—'}</span>
               <span role="gridcell">
-                {unbuilt ? <em className="kc-warn-text">{unbuilt} 个未实装</em> : <Led bare label="无异常" />}
+                {unbuilt ? (
+                  <em className="kc-warn-text">{t`${plural(unbuilt, { other: '# 个未实装' })}`}</em>
+                ) : (
+                  <Led bare label={t`无异常`} />
+                )}
               </span>
             </div>
           )
@@ -190,12 +210,4 @@ export function WorkspaceManagerDialog({
       </div>
     </ConsoleDialog>
   )
-}
-
-function relativeTime(at: number): string {
-  const seconds = Math.max(0, Math.round((Date.now() - at) / 1000))
-  if (seconds < 60) return '刚才'
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} 分钟前`
-  if (sameDay(at, Date.now())) return formatHourMinute(at)
-  return formatMonthDayMinute(at)
 }

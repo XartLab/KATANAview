@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
+import { i18n } from '../i18n/i18n'
 import { APP_BUILD, APP_VERSION, CHANGELOG_URL, NEW_ISSUE_URL, SOURCE_URL } from './app-info'
 
 describe('产品信息', () => {
@@ -13,7 +14,7 @@ describe('产品信息', () => {
   })
 
   it('测试里是开发构建', () => {
-    expect(APP_BUILD).toBe('开发')
+    expect(i18n._(APP_BUILD)).toBe('开发')
   })
 
   it('外链都是 https（桌面版只把 https 交给系统浏览器），更新记录指向仓库里真有的文件；帮助文档不在外链里（#1462）', () => {

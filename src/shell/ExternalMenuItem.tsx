@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Menu } from '@base-ui/react/menu'
+import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 
 /**
@@ -7,11 +8,12 @@ import type { ReactNode } from 'react'
  * 照 ATAS X 帮助菜单里的 Help center / What's new（2026-10-19 实测，#397）：点了离开本应用，所以标出来。
  */
 export function ExternalMenuItem({ href, children }: { href: string; children: ReactNode }) {
+  const { t } = useLingui()
   return (
     <Menu.Item
       className="k-pop-item"
       render={<a href={href} target="_blank" rel="noopener noreferrer" />}
-      title="在浏览器里打开"
+      title={t({ message: '在浏览器里打开', context: 'tooltip' })}
     >
       <span className="k-pop-label">{children}</span>
       <span aria-hidden="true">↗</span>

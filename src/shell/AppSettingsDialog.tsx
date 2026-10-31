@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import { TextInput } from '../ui/TextInput'
 import type { ConsoleController } from '../workspace/store'
-import { SETTINGS_PAGES } from './settings-pages'
+import { SETTINGS_PAGES, settingsSearchable } from './settings-pages'
 import { searchPages } from './settings-search'
 
 // 「菜单 › 设置」：一个大窗口，左栏分页、左栏顶上搜索（#397、#398）。结构照 macOS 系统设置（搜索框在侧栏顶上，搜的是所有页）：菜单点哪一项就直达哪一页。
@@ -22,10 +23,11 @@ export function AppSettingsDialog({
   entry?: string
   onClose: () => void
 }) {
+  const { t, i18n } = useLingui()
   const [selected, setSelected] = useState(initialPage ?? '')
   const [query, setQuery] = useState('')
   const searching = query.trim() !== ''
-  const hits = searchPages(SETTINGS_PAGES, query)
+  const hits = searchPages(settingsSearchable(i18n), query)
   const picked = SETTINGS_PAGES.find((page) => page.id === selected) ?? SETTINGS_PAGES[0]
   const current = searching && !hits.has(picked.id) ? SETTINGS_PAGES.find((page) => hits.has(page.id)) : picked
   const visible = current ? hits.get(current.id) : undefined
@@ -35,19 +37,22 @@ export function AppSettingsDialog({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="设置"
+      title={t`设置`}
       plain
-      description="修改整个应用的设置，改动即时生效；左栏选页，左栏顶上搜索所有页。"
+      description={t({
+        message: '修改整个应用的设置，改动即时生效；左栏选页，左栏顶上搜索所有页。',
+        context: 'tooltip',
+      })}
       width={current?.wide ? 1100 : 760}
       height={current?.wide ? 680 : 540}
       className="kc-settings kc-app-settings"
     >
       <div className="kc-settings-body">
-        <nav className="kc-settings-nav" aria-label="设置页">
+        <nav className="kc-settings-nav" aria-label={t`设置页`}>
           <div className="kc-app-settings-search">
             <TextInput
-              aria-label="搜索设置"
-              placeholder="搜索设置"
+              aria-label={t`搜索设置`}
+              placeholder={t`搜索设置`}
               value={query}
               autoComplete="off"
               onChange={(event) => setQuery(event.target.value)}
@@ -61,15 +66,15 @@ export function AppSettingsDialog({
               data-hit={searching && hits.has(page.id) ? 'true' : undefined}
               onClick={() => setSelected(page.id)}
             >
-              <span>{page.title}</span>
+              <span>{i18n._(page.title)}</span>
             </button>
           ))}
         </nav>
-        <section className="kc-settings-panel" aria-label={current?.title ?? '设置'}>
+        <section className="kc-settings-panel" aria-label={current ? i18n._(current.title) : t`设置`}>
           {current && visible ? (
             <>
               <header className="kc-settings-page-head">
-                <h3>{current.title}</h3>
+                <h3>{i18n._(current.title)}</h3>
               </header>
               <div className="kc-settings-content">
                 <current.Page controller={controller} show={(itemId) => visible.has(itemId)} entry={entry} />
@@ -77,7 +82,7 @@ export function AppSettingsDialog({
             </>
           ) : (
             <p className="kc-settings-empty" role="status">
-              没有匹配的设置
+              {t`没有匹配的设置`}
             </p>
           )}
         </section>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Lock, LockOpen } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
@@ -23,29 +24,33 @@ export function TradeLockToggle({
   const connected = useSelector(controller.execution.store, (state) => state.connected)
   const engineState = useSyncExternalStore(engine.subscribe, engine.get, engine.get)
   const engineUnconfirmed = locked && engineState.view?.lockStop?.ok === false
+  const { t } = useLingui()
   return (
     <button
       type="button"
       className={`kc-trade-lock${locked ? ' is-locked' : ''}`}
       aria-pressed={locked}
-      aria-label="交易锁"
+      aria-label={t`交易锁`}
       disabled={!connected}
       title={
         !connected
-          ? '本机服务没连上：交易锁在服务里，连上才能操作'
+          ? t({ message: '本机服务没连上：交易锁在服务里，连上才能操作' })
           : locked
-            ? '交易已锁定（只许减仓）：不能开仓、加仓，可以平仓、减仓、撤单。点一下解锁'
-            : '交易未锁定。点一下锁上：锁上后只许减仓，不能开仓、加仓'
+            ? t({
+                message: '交易已锁定（只许减仓）：不能开仓、加仓，可以平仓、减仓、撤单。点一下解锁',
+                context: 'tooltip',
+              })
+            : t({ message: '交易未锁定。点一下锁上：锁上后只许减仓，不能开仓、加仓', context: 'tooltip' })
       }
       onClick={() => {
         void controller.execution.setLocked(!locked)
       }}
     >
       {locked ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
-      {locked && <span>交易已锁定</span>}
+      {locked && <span>{t`交易已锁定`}</span>}
       {engineUnconfirmed && (
         <span className="kc-trade-lock-engine" role="alert">
-          引擎未确认停止
+          {t`引擎未确认停止`}
         </span>
       )}
     </button>
