@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 import { chart, expect, openAndConnect, test } from './journeys/app'
+import { interfaceLanguageGroup } from './language-support'
 
 // 指标、画图工具、面板、快捷键的名字（#1505，规格 #1460）：名字在文案目录里，切到 English 当场变英文名，
 // 检查模式的伪语言「文案 id」下显示成显式 id（⟦study.….title⟧ 这一类）。走完整界面，断言用户看到的字：
@@ -19,7 +20,7 @@ async function openAppearance(page: Page) {
 async function chooseLanguage(page: Page, button: string, inspect = false) {
   const dialog = await openAppearance(page)
   if (inspect) await dialog.getByRole('switch', { name: '检查模式' }).click()
-  await dialog.getByRole('button', { name: button }).click()
+  await interfaceLanguageGroup(dialog).getByRole('button', { name: button }).click()
   await page.keyboard.press('Escape') // 关闭按钮的名字也是文案，用 Esc 关
   await expect(dialog).toHaveCount(0)
 }
