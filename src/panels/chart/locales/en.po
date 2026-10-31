@@ -113,6 +113,16 @@ msgstr "#{n} (price)"
 msgid "#{n}（垂直位置 %、K 线序号）"
 msgstr "#{n} (vertical position %, bar index)"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.smi.input.d"
+msgstr "%D length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.smi.input.k"
+msgstr "%K length"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "1 位小数"
 msgstr "1 decimal"
@@ -132,14 +142,44 @@ msgid "study.adl.title"
 msgstr "ADL · Accumulation/Distribution Line"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adx.input.smoothing"
+msgstr "ADX smoothing"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.adx.title"
 msgstr "ADX · Average Directional Index"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.type.option.ask"
+msgstr "Ask (buys)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.chandelier-exit.input.multiplier"
+msgstr "ATR multiplier"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.block-ma.input.period"
+msgstr "ATR period"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.chandelier-exit.input.atrLength"
+msgstr "ATR length"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.bars-pattern.title"
 msgstr "Bars Pattern"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.type.option.bid"
+msgstr "Bid (sells)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -177,9 +217,19 @@ msgid "drawing.cypher-pattern.title"
 msgstr "Cypher pattern"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-turnaround.short"
+msgstr "Delta Turnaround"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.delta-turnaround.title"
 msgstr "Delta Turnaround"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.short"
+msgstr "Delta Strength"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -197,9 +247,44 @@ msgid "study.preset.delta-divergence.title"
 msgstr "Delta divergence"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adx.input.length"
+msgstr "DI length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doOn"
+msgstr "DO previous day level"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doStyle"
+msgstr "DO line style"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doColor"
+msgstr "DO color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.plot.smoothing"
+msgstr "EMA-based MA"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.ema.title"
 msgstr "EMA · Exponential Moving Average"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.smi.input.ema"
+msgstr "EMA length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.kama.input.length"
+msgstr "ER length"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -214,6 +299,16 @@ msgstr "Ghost feed"
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "JPG、PNG 或 WEBP，2MB 以内"
 msgstr "JPG, PNG or WEBP, max 2MB"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.position.option.above"
+msgstr "Above bar"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.position.option.below"
+msgstr "Below bar"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -266,14 +361,104 @@ msgid "study.heat-ohlc-plus.title"
 msgstr "OHLC Plus"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcOn"
+msgstr "PDC previous day level"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcStyle"
+msgstr "PDC line style"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcColor"
+msgstr "PDC color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhOn"
+msgstr "PDH previous day level"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhStyle"
+msgstr "PDH line style"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhColor"
+msgstr "PDH color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlOn"
+msgstr "PDL previous day level"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlStyle"
+msgstr "PDL line style"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlColor"
+msgstr "PDL color"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.pitchfan.title"
 msgstr "Pitchfan"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhOn"
+msgstr "PWH previous week level"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhStyle"
+msgstr "PWH line style"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhColor"
+msgstr "PWH color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlOn"
+msgstr "PWL previous week level"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlStyle"
+msgstr "PWL line style"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlColor"
+msgstr "PWL color"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.rci-ribbon.title"
 msgstr "RCI Ribbon"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adaptive-rsi-ma.input.rsiLength"
+msgstr "RSI period"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.plot.smoothing"
+msgstr "RSI-based MA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adaptive-rsi-ma.input.rsiSmooth"
+msgstr "RSI smoothing (0 = off)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -284,6 +469,31 @@ msgstr "RSI · Relative Strength Index"
 #: src/panels/chart/indicators.ts
 msgid "study.rsi-divergence.title"
 msgstr "RSI Divergence Indicator"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.smoothing.option.sma-bb"
+msgstr "SMA + Bollinger Bands"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.smoothing.option.sma-bb"
+msgstr "SMA + Bollinger Bands"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.smoothing.option.sma-bb"
+msgstr "SMA + Bollinger Bands"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.smoothing.option.sma-bb"
+msgstr "SMA + Bollinger Bands"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.plot.smoothing"
+msgstr "SMA-based MA"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -397,6 +607,11 @@ msgstr "Rising Three Methods - Bullish"
 msgid "study.pattern-hanging-man.title"
 msgstr "Hanging Man - Bearish"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.location.option.upper"
+msgstr "Upper wick"
+
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "上标签"
@@ -428,6 +643,11 @@ msgstr "Move pane up"
 msgid "drawing.marker-arrow-up.title"
 msgstr "Arrow up marker"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.plot.upper"
+msgstr "Upper"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "上轨"
 msgstr "Upper band"
@@ -437,6 +657,16 @@ msgstr "Upper band"
 msgid "上轨 #{0}"
 msgstr "Upper band #{0}"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.plot.upper"
+msgstr "Upper (MA of highs)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.upperDeviation"
+msgstr "Upper deviation"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "下"
 msgstr "Lower"
@@ -444,6 +674,11 @@ msgstr "Lower"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "下偏差"
 msgstr "Lower deviation"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.location.option.lower"
+msgstr "Lower wick"
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -476,6 +711,11 @@ msgstr "Down border color"
 msgid "下跌量"
 msgstr "Down volume"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.plot.lower"
+msgstr "Lower"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "下轨"
 msgstr "Lower band"
@@ -486,6 +726,16 @@ msgid "下轨 #{0}"
 msgstr "Lower band #{0}"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.plot.lower"
+msgstr "Lower (MA of lows)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.lowerDeviation"
+msgstr "Lower deviation"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-falling-three-methods.title"
 msgstr "Falling Three Methods - Bearish"
@@ -494,6 +744,16 @@ msgstr "Falling Three Methods - Bearish"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "不延长"
 msgstr "Don't extend"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.session.option.none"
+msgstr "Never reset"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cvd.input.session.option.none"
+msgstr "Never reset"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -507,6 +767,16 @@ msgstr "Opacity"
 #: src/panels/chart/ColorPanel.tsx
 msgid "不透明度百分比"
 msgstr "Opacity percent"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.direction.option.off"
+msgstr "Any"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.location.option.off"
+msgstr "Any"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "中"
@@ -525,6 +795,16 @@ msgstr "Midpoint"
 msgid "中级"
 msgstr "Intermediate"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.plot.basis"
+msgstr "Middle"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.middle"
+msgstr "Middle"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "中线"
@@ -534,6 +814,16 @@ msgstr "Middle line"
 #: src/panels/chart/indicators.ts
 msgid "study.bid-ask.title"
 msgstr "Bid Ask"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.type.option.buys"
+msgstr "Buys"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.type.option.sells"
+msgstr "Sells"
 
 #: src/panels/chart/object-rows.ts
 msgid "主图价格轴"
@@ -566,6 +856,11 @@ msgstr "Bid"
 #: src/panels/chart/indicators.ts
 msgid "study.ask-bid-volume-difference.title"
 msgstr "Ask/Bid Volume Difference Bars"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.buyColor"
+msgstr "Buy color"
 
 #: src/panels/chart/symbol-info.ts
 msgid "交易所"
@@ -609,6 +904,11 @@ msgstr "Value area and the open"
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "价值区成交量"
 msgstr "Value area volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.area"
+msgstr "Value area (%)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -657,6 +957,16 @@ msgstr "Price Change"
 #: src/panels/chart/drawings.ts
 msgid "drawing.highlight-y.title"
 msgstr "Price band highlight"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adaptive-rsi-ma.input.priceSmooth"
+msgstr "Price smoothing (0 = off)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.absorption.input.progress"
+msgstr "Max price advance (× average range)"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "价格来源"
@@ -712,6 +1022,16 @@ msgid "study.pvt.title"
 msgstr "Price Volume Trend"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.negFilter.option.all"
+msgstr "Any"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.posFilter.option.all"
+msgstr "Any"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.woodies-cci.title"
 msgstr "Woodies CCI"
@@ -721,9 +1041,39 @@ msgstr "Woodies CCI"
 msgid "休市"
 msgstr "Market closed"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.session"
+msgstr "Session mode"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bollinger.input.offset"
+msgstr "Offset"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.offset"
+msgstr "Offset"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.input.displacement"
+msgstr "Displacement"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.offset"
+msgstr "Offset"
+
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "位置"
 msgstr "Position"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.t3.input.factor"
+msgstr "Volume factor"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "使用上偏差"
@@ -758,6 +1108,41 @@ msgstr "Save drawing template"
 msgid "保存绘图模板…"
 msgstr "Save drawing template…"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.plot.signal"
+msgstr "Signal"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.signal"
+msgstr "Signal length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pmo.plot.signal"
+msgstr "Signal"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.signalType"
+msgstr "Signal line MA type"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.length"
+msgstr "Signal line length (bars)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.lineWidth"
+msgstr "Signal line width"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pmo.input.signal"
+msgstr "Signal length"
+
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
@@ -770,6 +1155,16 @@ msgid "drawing.info-line.title"
 msgstr "Info line"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.block-ma.input.multiplier1"
+msgstr "Multiplier 1"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.block-ma.input.multiplier2"
+msgstr "Multiplier 2"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-inverted-hammer.title"
 msgstr "Inverted Hammer - Bullish"
@@ -777,6 +1172,21 @@ msgstr "Inverted Hammer - Bullish"
 #: src/panels/chart/drawing-settings/FibLabelRows.tsx
 msgid "值"
 msgstr "Value"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.plot.spanA"
+msgstr "Leading span A"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.input.spanB"
+msgstr "Leading span B"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.plot.spanB"
+msgstr "Leading span B"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -800,6 +1210,11 @@ msgstr "Clone"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "入场价"
 msgstr "Entry price"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.all"
+msgstr "All"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -845,9 +1260,99 @@ msgid "最低价"
 msgstr "Low"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxDeltaOn"
+msgstr "Max Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxDelta"
+msgstr "Max Delta (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxBuyOn"
+msgstr "Max buy volume (Ask)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxBuy"
+msgstr "Max buy volume (Ask) (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxSellOn"
+msgstr "Max sell volume (Bid)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxSell"
+msgstr "Max sell volume (Bid) (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.psar.input.max"
+msgstr "Maximum"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.max"
+msgstr "Max (%)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.pane.maximize"
 msgstr "Maximize pane"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxBodyOn"
+msgstr "Max body height (ticks)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxBody"
+msgstr "Max body height (ticks) (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxVolumeOn"
+msgstr "Max volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxVolume"
+msgstr "Max volume (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxHeightOn"
+msgstr "Max bar height (ticks)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxHeight"
+msgstr "Max bar height (ticks) (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.maxSize"
+msgstr "Max bubble size"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxTradesOn"
+msgstr "Max trades"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxTrades"
+msgstr "Max trades (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.maxVolume"
+msgstr "Max volume (0 = no limit)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -855,13 +1360,103 @@ msgid "study.maximum-levels.title"
 msgstr "Maximum Levels"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.location"
+msgstr "Max volume level in"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minDeltaOn"
+msgstr "Min Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minDelta"
+msgstr "Min Delta (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minBuyOn"
+msgstr "Min buy volume (Ask)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minBuy"
+msgstr "Min buy volume (Ask) (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minSellOn"
+msgstr "Min sell volume (Bid)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minSell"
+msgstr "Min sell volume (Bid) (value)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.lsma.title"
 msgstr "Least Squares Moving Average (LSMA) · Linear Regression Curve"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.min"
+msgstr "Min (%)"
+
 #: src/panels/chart/symbol-info.ts
 msgid "最小变动价位"
 msgstr "Min tick"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minBodyOn"
+msgstr "Min body height (ticks)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minBody"
+msgstr "Min body height (ticks) (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minVolumeOn"
+msgstr "Min volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minVolume"
+msgstr "Min volume (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minHeightOn"
+msgstr "Min bar height (ticks)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minHeight"
+msgstr "Min bar height (ticks) (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.minSize"
+msgstr "Min bubble size"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minTradesOn"
+msgstr "Min trades"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minTrades"
+msgstr "Min trades (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.minVolume"
+msgstr "Min volume (0 = auto, 5 × average)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
@@ -881,6 +1476,11 @@ msgstr "Net Volume"
 #: src/panels/chart/indicators.ts
 msgid "study.block-ma.title"
 msgstr "Block Moving Average"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.mode.option.separate"
+msgstr "Separate (buys and sells apart)"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "分钟"
@@ -931,9 +1531,19 @@ msgid "副图"
 msgstr "Own pane"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.histogram"
+msgstr "Plot z histogram in pane"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.wma.title"
 msgstr "Weighted Moving Average (WMA)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.psar.input.step"
+msgstr "Acceleration step"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -948,6 +1558,11 @@ msgstr "Dynamic POC"
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "动态 POC"
 msgstr "Developing POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.short"
+msgstr "Dynamic Levels"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -991,6 +1606,11 @@ msgid "十六进制颜色"
 msgstr "Hex color"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.direction.option.dodge"
+msgstr "Doji (close = open)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-doji.title"
 msgstr "Doji"
@@ -1015,9 +1635,19 @@ msgid "午休"
 msgstr "Lunch break"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.absorption.input.dominance"
+msgstr "One-sided share (|Delta| / volume)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.line.ask"
 msgstr "Ask"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.sellColor"
+msgstr "Sell color"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -1080,6 +1710,16 @@ msgid "叠主图"
 msgstr "Overlay"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.days"
+msgstr "Recent days only (0 = all)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.days"
+msgstr "Recent days only (0 = all)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.preset.classic.description"
 msgstr "Bars only, no order flow data needed"
@@ -1126,6 +1766,11 @@ msgstr "Right end"
 msgid "drawing.marker-arrow-right.title"
 msgstr "Arrow right marker"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.mode.option.cumulative"
+msgstr "Cumulative (buys and sells together)"
+
 #: src/panels/chart/symbol-info.ts
 msgid "合约乘数"
 msgstr "Point value"
@@ -1155,6 +1800,11 @@ msgstr "Description"
 msgid "后复权时图上的价不是成交价，切回不复权或前复权再下单"
 msgstr "Back-adjusted chart prices aren't traded prices. Switch to no adjustment or forward adjustment to place orders"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-turnaround.input.up"
+msgstr "Up signal"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "向上延长"
 msgstr "Extend up"
@@ -1168,6 +1818,11 @@ msgstr "Upside Tasuki Gap - Bullish"
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-rising-window.title"
 msgstr "Rising Window - Bullish"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-turnaround.input.down"
+msgstr "Down signal"
 
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 msgid "向下延长"
@@ -1218,6 +1873,21 @@ msgid "study.pattern-morning-star.title"
 msgstr "Morning Star - Bullish"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.maxEnabled"
+msgstr "Enable max"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.minEnabled"
+msgstr "Enable min"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.absorption.short"
+msgstr "Absorption"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.absorption.title"
 msgstr "Absorption"
@@ -1230,6 +1900,16 @@ msgstr "Absorption and exhaustion"
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "周"
 msgstr "Weeks"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ama.input.length"
+msgstr "Period"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.t3.input.length"
+msgstr "Period"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "周期"
@@ -1259,6 +1939,11 @@ msgid "chart.nav.latest"
 msgstr "Scroll to latest bar"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.plot.middle"
+msgstr "Regression line"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.regression-trend.title"
 msgstr "Regression trend"
@@ -1266,6 +1951,11 @@ msgstr "Regression trend"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "回放模板"
 msgstr "Replay templates"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.length"
+msgstr "Lookback bars"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -1276,6 +1966,11 @@ msgstr "Gann square fixed"
 #: src/panels/chart/drawings.ts
 msgid "drawing.fixed-range-volume-profile.title"
 msgstr "Fixed range volume profile"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.trades"
+msgstr "Fixed filter (when auto filter is off)"
 
 #: src/panels/chart/MyScripts.tsx
 msgid "图上 {count}"
@@ -1368,6 +2063,21 @@ msgid "drawing.marker-dot.title"
 msgstr "Dot marker"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.plot.ma1"
+msgstr "MA {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.plot.ma2"
+msgstr "MA {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.plot.ma3"
+msgstr "MA {n}"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.ma-cross.title"
 msgstr "MA Cross"
@@ -1378,9 +2088,39 @@ msgid "study.ma-ribbon.title"
 msgstr "Moving Average Ribbon"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.input.type"
+msgstr "MA type"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.input.type"
+msgstr "MA type"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-price-cross.input.type"
+msgstr "MA type"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma2-cross.input.type"
+msgstr "MA type"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.ma-channel.title"
 msgstr "Moving Average Channel"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.input.ma"
+msgstr "MA length (0 = off)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.plot.ma"
+msgstr "Volume MA"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "坐标"
@@ -1394,6 +2134,16 @@ msgstr "Vertical"
 #: src/panels/chart/drawings.ts
 msgid "drawing.vertical-line.title"
 msgstr "Vertical line"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.input.base"
+msgstr "Base line"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.plot.base"
+msgstr "Base line"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "基线"
@@ -1423,6 +2173,11 @@ msgid "drawing.long-position.title"
 msgstr "Long position"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.chandelier-exit.plot.long"
+msgstr "Long exit"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.balance-of-power.title"
 msgstr "Balance of Power"
@@ -1431,6 +2186,11 @@ msgstr "Balance of Power"
 #: src/panels/chart/indicators.ts
 msgid "study.ma-multiple.title"
 msgstr "Moving Average Multiple"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.short"
+msgstr "Big Trades"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1526,6 +2286,41 @@ msgstr "Done"
 #: src/panels/chart/MyScripts.tsx
 msgid "定义不合规，加到图上后图例写原因"
 msgstr "Invalid definition; the legend says why once it's on a chart"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.location.option.body"
+msgstr "Body"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doStyle.option.solid"
+msgstr "Solid"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcStyle.option.solid"
+msgstr "Solid"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhStyle.option.solid"
+msgstr "Solid"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlStyle.option.solid"
+msgstr "Solid"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhStyle.option.solid"
+msgstr "Solid"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlStyle.option.solid"
+msgstr "Solid"
 
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
@@ -1680,6 +2475,56 @@ msgid "study.bb-bars.title"
 msgstr "Bollinger Bars"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.atr.plot.smoothingUpper"
+msgstr "Smoothing upper band"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.plot.smoothingUpper"
+msgstr "Smoothing upper band"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.plot.smoothingUpper"
+msgstr "Smoothing upper band"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.plot.smoothingUpper"
+msgstr "Smoothing upper band"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.plot.smoothingUpper"
+msgstr "Smoothing upper band"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.atr.plot.smoothingLower"
+msgstr "Smoothing lower band"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.plot.smoothingLower"
+msgstr "Smoothing lower band"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.plot.smoothingLower"
+msgstr "Smoothing lower band"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.plot.smoothingLower"
+msgstr "Smoothing lower band"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.plot.smoothingLower"
+msgstr "Smoothing lower band"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.bollinger.title"
 msgstr "Bollinger Bands"
@@ -1754,6 +2599,46 @@ msgid "平均高低跳数"
 msgstr "Average high-low ticks"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.smoothing"
+msgstr "Smoothing MA type"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.smoothing"
+msgstr "Smoothing MA type"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.smoothing"
+msgstr "Smoothing MA type"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.smoothing"
+msgstr "Smoothing MA type"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.smoothingMult"
+msgstr "Smoothing BB StdDev"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.smoothingMult"
+msgstr "Smoothing BB StdDev"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.smoothingMult"
+msgstr "Smoothing BB StdDev"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.smoothingMult"
+msgstr "Smoothing BB StdDev"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.rma.title"
 msgstr "Smoothed Moving Average (RMA)"
@@ -1762,6 +2647,26 @@ msgstr "Smoothed Moving Average (RMA)"
 #: src/panels/chart/pine-titles.ts
 msgid "study.smma.title"
 msgstr "Smoothed Moving Average"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.smoothingLength"
+msgstr "Smoothing length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.smoothingLength"
+msgstr "Smoothing length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.smoothingLength"
+msgstr "Smoothing length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.smoothingLength"
+msgstr "Smoothing length"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -1850,6 +2755,31 @@ msgid "微"
 msgstr "Micro"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ama.input.fast"
+msgstr "Fast constant"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.lines"
+msgstr "Draw signal lines on fast bars"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.paintBars"
+msgstr "Paint fast bars yellow"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.fast"
+msgstr "Fast length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.kama.input.fast"
+msgstr "Fast length"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.kd-fast.title"
 msgstr "KD - Fast"
@@ -1867,14 +2797,49 @@ msgid "悬停卡"
 msgstr "Hover card"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ama.input.slow"
+msgstr "Slow constant"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.slow"
+msgstr "Slow length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.kama.input.slow"
+msgstr "Slow length"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.kd-slow.title"
 msgstr "KD - Slow"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.short"
+msgstr "Speed of Tape"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.speed-of-tape.title"
 msgstr "Speed of Tape"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.plot.volume"
+msgstr "Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.type.option.volume"
+msgstr "Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.type.option.volume"
+msgstr "Volume"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -1919,6 +2884,11 @@ msgstr "Volume spike detector"
 #: src/panels/chart/indicators.ts
 msgid "study.volume-bubbles.title"
 msgstr "Volume Bubbles"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.absorption.input.volumeFactor"
+msgstr "Volume at least × average"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -2006,6 +2976,11 @@ msgstr "Indicator templates"
 msgid "指标读数"
 msgstr "Indicator readout"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.type"
+msgstr "Measure by"
+
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "插入列"
 msgstr "Insert column"
@@ -2060,6 +3035,11 @@ msgstr "Value"
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "数值的颜色"
 msgstr "Value color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.centerAlign"
+msgstr "Center numbers"
 
 #: src/panels/chart/replay-coverage.ts
 msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
@@ -2208,6 +3188,11 @@ msgid "新名字"
 msgstr "New name"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.direction"
+msgstr "Direction"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.marker-square.title"
 msgstr "Square marker"
@@ -2234,6 +3219,26 @@ msgstr "Flags"
 msgid "drawing.flag-mark.title"
 msgstr "Flag mark"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.smoothing.option.none"
+msgstr "None"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.smoothing.option.none"
+msgstr "None"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.smoothing.option.none"
+msgstr "None"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.smoothing.option.none"
+msgstr "None"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "日"
 msgstr "Days"
@@ -2242,6 +3247,11 @@ msgstr "Days"
 #: src/panels/chart/indicators.ts
 msgid "study.cumulative-daily-volume.title"
 msgstr "Cumulative Daily Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.short"
+msgstr "Cum Daily Vol"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -2273,6 +3283,11 @@ msgid "时区"
 msgstr "Timezone"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period"
+msgstr "Period"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.session-color.title"
 msgstr "Session Color"
@@ -2302,6 +3317,11 @@ msgid "时间档位"
 msgstr "Time levels"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.sec"
+msgstr "Time window (sec)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.line.prevClose"
 msgstr "Prev Close"
@@ -2310,6 +3330,16 @@ msgstr "Prev Close"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "显示"
 msgstr "Show"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.useUpper"
+msgstr "Show upper band"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.useLower"
+msgstr "Show lower band"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -2363,9 +3393,154 @@ msgstr "No symbol selected."
 msgid "杠杆"
 msgstr "Leverage"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adaptive-rsi-ma.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ama.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bill-williams-ma.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bollinger.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.kama.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-hamming.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-price-cross.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma2-cross.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.moving-median.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pmo.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi-divergence.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sine-wave-wma.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.skip-zeros-sma.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.stochastic-percentile.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.t3.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.triangular-ma.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.vwap-twap.input.source"
+msgstr "Source"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.zlema.input.source"
+msgstr "Source"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "极微"
 msgstr "Nano"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.plot.hist"
+msgstr "Histogram"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.input.style.option.histogram"
+msgstr "Histogram"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "标准差"
@@ -2448,6 +3623,11 @@ msgstr "Label border"
 msgid "标签边框颜色"
 msgstr "Label border color"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.position"
+msgstr "Marker position"
+
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "标记颜色"
 msgstr "Marker color"
@@ -2456,6 +3636,11 @@ msgstr "Marker color"
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "样式"
 msgstr "Style"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.count"
+msgstr "Bar count"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -2621,6 +3806,11 @@ msgstr "Target ticks"
 msgid "止盈金额"
 msgstr "Target amount"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.posFilter"
+msgstr "Bar direction for positive Delta"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "正在读取…"
 msgstr "Reading…"
@@ -2645,6 +3835,41 @@ msgid "study.pvi.title"
 msgstr "Positive Volume Index (PVI)"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.h4"
+msgstr "Every 4 hours"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.session.option.default"
+msgstr "Each session (UTC day)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cvd.input.session.option.default"
+msgstr "Each session (UTC day)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.week"
+msgstr "Weekly"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.h1"
+msgstr "Hourly"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.day"
+msgstr "Daily"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.month"
+msgstr "Monthly"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.volume-per-trade.title"
 msgstr "Volume Per Trade"
@@ -2654,9 +3879,39 @@ msgid "每行跳动点数"
 msgstr "Ticks per row"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.moreThanSumOn"
+msgstr "Volume above sum of previous N bars (N)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.moreThanSum"
+msgstr "Volume above sum of previous N bars (N) (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.moreThanSmaOn"
+msgstr "Volume above average of previous N bars (N)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.moreThanSma"
+msgstr "Volume above average of previous N bars (N) (value)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.bill-williams-ma.title"
 msgstr "Bill Williams Moving Average"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.absorption.input.period"
+msgstr "Bars to compare"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.labels"
+msgstr "Show volume in bubbles"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "水平"
@@ -2727,6 +3982,11 @@ msgid "浮动数据窗"
 msgstr "Floating data window"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.color"
+msgstr "Paint"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.vortex.title"
 msgstr "Vortex Indicator"
@@ -2739,6 +3999,11 @@ msgstr "Change"
 #: src/panels/chart/pine-titles.ts
 msgid "study.up-down-volume.title"
 msgstr "Up/Down Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.visibleProportion"
+msgstr "Shade by visible bars only"
 
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/MyScripts.tsx
@@ -2766,6 +4031,36 @@ msgstr "Point change"
 msgid "点数范围"
 msgstr "Point range"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doStyle.option.dotted"
+msgstr "Dotted"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcStyle.option.dotted"
+msgstr "Dotted"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhStyle.option.dotted"
+msgstr "Dotted"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlStyle.option.dotted"
+msgstr "Dotted"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhStyle.option.dotted"
+msgstr "Dotted"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlStyle.option.dotted"
+msgstr "Dotted"
+
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
 msgid "点线"
@@ -2783,6 +4078,16 @@ msgstr "Objects"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "现金"
 msgstr "Cash"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.tillTouch"
+msgstr "Extend until touched"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.input.style"
+msgstr "Style"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -2845,6 +4150,16 @@ msgid "study.preset.delta-divergence.description"
 msgstr "See whether aggressive buying and selling confirm new price highs and lows"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.negFilter.option.bull"
+msgstr "Bullish"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.posFilter.option.bull"
+msgstr "Bullish"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-tri-star-bullish.title"
 msgstr "Tri-Star - Bullish"
@@ -2878,6 +4193,16 @@ msgstr "Harami - Bullish"
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-abandoned-baby-bullish.title"
 msgstr "Abandoned Baby - Bullish"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.negFilter.option.bear"
+msgstr "Bearish"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.posFilter.option.bear"
+msgstr "Bearish"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -2924,6 +4249,66 @@ msgstr "True Strength Index"
 msgid "drawing.rectangle.title"
 msgstr "Rectangle"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short1"
+msgstr "Short {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short2"
+msgstr "Short {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short3"
+msgstr "Short {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short4"
+msgstr "Short {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short5"
+msgstr "Short {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short6"
+msgstr "Short {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short1"
+msgstr "Short 1"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short2"
+msgstr "Short 2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short3"
+msgstr "Short 3"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short4"
+msgstr "Short 4"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short5"
+msgstr "Short 5"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short6"
+msgstr "Short 6"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "确定"
@@ -2958,6 +4343,11 @@ msgid "drawing.short-position.title"
 msgstr "Short position"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.chandelier-exit.plot.short"
+msgstr "Short exit"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.breakout-retest.title"
 msgstr "Breakout and Retest Signals"
@@ -2974,6 +4364,16 @@ msgstr "Lay out vertically"
 #: src/panels/chart/FontIconPicker.tsx
 msgid "笑脸与人"
 msgstr "Smiles & people"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.type.option.ticks"
+msgstr "Ticks"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.type.option.ticks"
+msgstr "Ticks"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "符号"
@@ -2999,6 +4399,16 @@ msgid "第 {0} 点的垂直位置"
 msgstr "Vertical position of point {0}"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.block-ma.plot.mid1"
+msgstr "First line"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.block-ma.plot.mid2"
+msgstr "Second line"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.rci.title"
 msgstr "Rank Correlation Index (RCI)"
@@ -3007,6 +4417,16 @@ msgstr "Rank Correlation Index (RCI)"
 #: src/panels/chart/pine-titles.ts
 msgid "study.eom.title"
 msgstr "Ease of Movement"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.mode"
+msgstr "Algorithm"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.type"
+msgstr "Algorithm"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/FontIconPicker.tsx
@@ -3059,6 +4479,11 @@ msgstr "Degree"
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 msgid "紧凑统计模式"
 msgstr "Compact stats mode"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.input.style.option.line"
+msgstr "Line"
 
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
@@ -3177,6 +4602,11 @@ msgid "chart.nav.zoomOut"
 msgstr "Zoom out"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adaptive-rsi-ma.input.scale"
+msgstr "Scale"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.gaps.title"
 msgstr "Gaps"
@@ -3287,9 +4717,39 @@ msgid "study.auto-trend-detector.title"
 msgstr "Auto Trend Detector"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.autoFilter"
+msgstr "Auto filter (1.5 × average)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.period"
+msgstr "Auto filter average bars"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.volume-profile-auto-anchored.title"
 msgstr "Auto Anchored Volume Profile"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.session.option.custom"
+msgstr "Custom session start"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cvd.input.session.option.custom"
+msgstr "Custom session start"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.sessionStart"
+msgstr "Custom session start (UTC hour)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cvd.input.sessionStart"
+msgstr "Custom session start (UTC hour)"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "自然"
@@ -3372,6 +4832,36 @@ msgstr "Chaikin Money Flow"
 msgid "study.chaikin-osc.title"
 msgstr "Chaikin Oscillator"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doStyle.option.dashed"
+msgstr "Dashed"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcStyle.option.dashed"
+msgstr "Dashed"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhStyle.option.dashed"
+msgstr "Dashed"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlStyle.option.dashed"
+msgstr "Dashed"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhStyle.option.dashed"
+msgstr "Dashed"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlStyle.option.dashed"
+msgstr "Dashed"
+
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/StylePopover.tsx
 msgid "虚线"
@@ -3386,6 +4876,86 @@ msgstr "Candles"
 msgid "study.pattern-dragonfly-doji.title"
 msgstr "Dragonfly Doji - Bullish"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.ask"
+msgstr "Row: Ask"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.bid"
+msgstr "Row: Bid"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.delta"
+msgstr "Row: Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.deltaChange"
+msgstr "Row: Delta Change"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.deltaVolume"
+msgstr "Row: Delta/Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.duration"
+msgstr "Row: Duration"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.height"
+msgstr "Row: Height"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.maxDelta"
+msgstr "Row: Max.Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.minDelta"
+msgstr "Row: Min.Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.sessionDelta"
+msgstr "Row: Session Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.sessionDeltaVolume"
+msgstr "Row: Session Delta/Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.sessionVolume"
+msgstr "Row: Session Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.time"
+msgstr "Row: Time"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.trades"
+msgstr "Row: Trades"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.volume"
+msgstr "Row: Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.volumePerSecond"
+msgstr "Row: Volume/sec"
+
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "行大小"
 msgstr "Row size"
@@ -3397,6 +4967,11 @@ msgstr "Row layout"
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "行数"
 msgstr "Number of rows"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.rowOrder"
+msgstr "Row order"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"
@@ -3491,6 +5066,11 @@ msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，
 msgstr "Readout mode. Left and right arrows step one bar at a time; Home, End, Page Up and Page Down jump; Escape leaves"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.negFilter"
+msgstr "Bar direction for negative Delta"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.nvi.title"
 msgstr "Negative Volume Index (NVI)"
@@ -3539,9 +5119,19 @@ msgstr "Start background"
 msgid "起点边框"
 msgstr "Start border"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.upper"
+msgstr "Overbought"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "超千年"
 msgstr "Supermillennium"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.lower"
+msgstr "Oversold"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "超级周期"
@@ -3608,6 +5198,36 @@ msgstr "Ticks"
 msgid "study.skip-zeros-sma.title"
 msgstr "Simple Moving Average - Skip Zeros"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.input.conversion"
+msgstr "Conversion line"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.plot.conversion"
+msgstr "Conversion line"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxWickOn"
+msgstr "Max longer wick height (ticks)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxWick"
+msgstr "Max longer wick height (ticks) (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minWickOn"
+msgstr "Min longer wick height (ticks)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minWick"
+msgstr "Min longer wick height (ticks) (value)"
+
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "输入"
 msgstr "Inputs"
@@ -3629,6 +5249,11 @@ msgstr "Border line"
 #: src/panels/chart/drawing-settings/TextBoxRows.tsx
 msgid "边框颜色"
 msgstr "Border color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.plot.filter"
+msgstr "Filter"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
@@ -3672,6 +5297,11 @@ msgid "连续竞价"
 msgstr "Continuous trading"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.plot.lagging"
+msgstr "Lagging span"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.stochastic-dinapoli.title"
 msgstr "Preferred Stochastic - DiNapoli"
@@ -3713,6 +5343,11 @@ msgid "drawing.channel.title"
 msgstr "Parallel channel"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.plot.pace"
+msgstr "Speed"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.smi-ergodic.title"
 msgstr "SMI Ergodic Indicator"
@@ -3734,6 +5369,16 @@ msgstr "Reset"
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.reset"
 msgstr "Reset chart view"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.plot.volume"
+msgstr "Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.short"
+msgstr "Vol Spike"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -3808,6 +5453,161 @@ msgid "study.pattern-long-lower-shadow.title"
 msgstr "Long Lower Shadow - Bullish"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bill-williams-ma.input.length"
+msgstr "Length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.chandelier-exit.input.length"
+msgstr "Length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.length"
+msgstr "Length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.input.length"
+msgstr "Length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-hamming.input.length"
+msgstr "Length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.moving-median.input.length"
+msgstr "Length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.length"
+msgstr "Length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.skip-zeros-sma.input.length"
+msgstr "Length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.length"
+msgstr "Length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.triangular-ma.input.length"
+msgstr "Length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.zlema.input.length"
+msgstr "Length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.input.length1"
+msgstr "Length 1"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pmo.input.length1"
+msgstr "Length 1"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.input.length2"
+msgstr "Length 2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pmo.input.length2"
+msgstr "Length 2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.input.length3"
+msgstr "Length 3"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long1"
+msgstr "Long {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long2"
+msgstr "Long {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long3"
+msgstr "Long {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long4"
+msgstr "Long {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long5"
+msgstr "Long {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long6"
+msgstr "Long {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long1"
+msgstr "Long 1"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long2"
+msgstr "Long 2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long3"
+msgstr "Long 3"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long4"
+msgstr "Long 4"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long5"
+msgstr "Long 5"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long6"
+msgstr "Long 6"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.threshold"
+msgstr "Threshold (z)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.direction.option.bull"
+msgstr "Bullish (close > open)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.direction.option.bear"
+msgstr "Bearish (close < open)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.alma.title"
 msgstr "Arnaud Legoux Moving Average (ALMA)"
@@ -3835,6 +5635,11 @@ msgid "隐藏收藏条"
 msgstr "Hide favorites bar"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.hideHeaders"
+msgstr "Hide row names (show on hover)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.stochastic-momentum.title"
 msgstr "Stochastic Momentum Index"
@@ -3859,6 +5664,11 @@ msgid "集合竞价"
 msgstr "Auction"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.short"
+msgstr "Cluster Stats"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.cluster-statistics.title"
 msgstr "Cluster Statistics"
@@ -3879,6 +5689,11 @@ msgid "study.choppiness.title"
 msgstr "Choppiness Index"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.oscillatorType"
+msgstr "Oscillator MA type"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.gmma.title"
 msgstr "Guppy Multiple Moving Average"
@@ -3887,6 +5702,11 @@ msgstr "Guppy Multiple Moving Average"
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-on-neck.title"
 msgstr "On Neck - Bearish"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.input.color"
+msgstr "Color"
 
 #: src/panels/chart/ColorPanel.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts

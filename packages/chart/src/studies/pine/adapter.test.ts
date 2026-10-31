@@ -26,7 +26,7 @@ describe('搬来的 TradingView 指标', () => {
     expect(PINE_CATALOG.map((item) => item.id)).toEqual(PINE_STUDIES.map((study) => study.id))
     for (const item of PINE_CATALOG) expect(studyDef(item.id), item.id).toBe(PINE_STUDIES.find((s) => s.id === item.id))
     expect(PINE_CATALOG.filter((item) => item.kind === 'pattern').length).toBe(45)
-    expect(studyDef('supertrend')?.title).toBe('超级趋势')
+    expect(studyDef('supertrend')?.title).toBe('Supertrend')
   })
 
   it('每个都算得出来：线跟 K 线等长，数据不够时不报错', () => {

@@ -51,13 +51,21 @@ export const sessionInputs = (label: string): StudyInput[] => [
     type: 'enum',
     default: 'default',
     options: [
-      ['default', '每个会话（UTC 日）'],
-      ['custom', '自定会话开始'],
-      ['none', '不清零'],
+      ['default', 'Each session (UTC day)'],
+      ['custom', 'Custom session start'],
+      ['none', 'Never reset'],
     ],
     legend: false,
   },
-  { key: 'sessionStart', label: '自定会话开始（UTC 时）', type: 'int', default: 0, min: 0, max: 23, legend: false },
+  {
+    key: 'sessionStart',
+    label: 'Custom session start (UTC hour)',
+    type: 'int',
+    default: 0,
+    min: 0,
+    max: 23,
+    legend: false,
+  },
 ]
 
 /** 只算最近 days 个会话（照 ATAS 的 Days look back）：返回第一根要算的柱的序号；days 是 0 时从头算。会话按 UTC 日。 */

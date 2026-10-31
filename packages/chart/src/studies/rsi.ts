@@ -6,21 +6,21 @@ import type { Source, StudyDef } from './types'
 
 export const RSI: StudyDef = {
   id: 'rsi',
-  title: 'RSI 相对强弱',
+  title: 'RSI · Relative Strength Index',
   short: 'RSI',
   overlay: false,
   precision: 2,
   inputs: [
-    int('length', '长度', 14),
+    int('length', 'Length', 14),
     src(),
-    level('upper', '超买线', 70, 0, 100),
-    level('middle', '中线', 50, 0, 100),
-    level('lower', '超卖线', 30, 0, 100),
+    level('upper', 'Overbought', 70, 0, 100),
+    level('middle', 'Middle', 50, 0, 100),
+    level('lower', 'Oversold', 30, 0, 100),
     ...smoothingInputs,
   ],
   compute: (bars, inputs) => {
     const rsi = safe(() => ta.rsi(source(bars, inputs.source as Source), n(inputs, 'length')), bars.length)
-    const smooth = smoothing(rsi, bars, inputs, 'RSI 均线')
+    const smooth = smoothing(rsi, bars, inputs, 'RSI-based MA')
     return out([line('rsi', 'RSI', rsi, VIOLET), ...smooth.plots], {
       bands: smooth.bands,
       levels: [

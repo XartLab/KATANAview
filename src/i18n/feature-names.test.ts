@@ -119,11 +119,11 @@ describe('功能名字的文案 id', () => {
 })
 
 describe('图表包的 K 线形态与 TradingView 指标名', () => {
-  it('图表包目录里的每一条在应用里都有名字，中文源文跟包里的默认名一致', () => {
+  it('图表包目录里的每一条在应用里都有名字，英文名跟包里的默认名一致', () => {
     for (const item of PINE_CATALOG) {
       const title = PINE_TITLES[item.id]
       expect(title, item.id).toBeDefined()
-      expect(catalogs.textIn('zh-CN', `study.${item.id}.title`), item.id).toBe(item.title)
+      expect(catalogs.textIn('en', `study.${item.id}.title`), item.id).toBe(item.title)
     }
     expect(Object.keys(PINE_TITLES).sort()).toEqual(PINE_CATALOG.map((item) => item.id).sort())
   })
