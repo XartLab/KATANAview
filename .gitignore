@@ -8,3 +8,9 @@ playwright-report/
 .vitest/
 release/
 blob-report/
+
+# 软件工厂的运行状态与本机工具（factory/bin/job、factory/tools/ft 写）
+/factory/jobs/
+/factory/plans/
+/factory/.tools/
+/factory/**/__pycache__/
