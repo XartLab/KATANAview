@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { why } from '@katanaview/ledger/testing'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   type PositionRow,
@@ -83,7 +84,7 @@ describe('evaluateAccount', () => {
       ctx({ limits: [lim('topConcentration', '50')], leaves: [leaf('A', '600')] }),
     ).statuses
     expect(status).toMatchObject({ applicable: false, current: null, usage: null, level: 'ok' })
-    expect(status.note).toContain('不到两个品种')
+    expect(why({ message: status.note ?? undefined })).toContain('不到两个品种')
   })
   it('盈利时日亏的使用度是 0，不出现负数', () => {
     const [status] = evaluateAccount(
@@ -171,7 +172,7 @@ describe('checkPretrade', () => {
     expect(run(base, intent('buy', '2'))).toEqual({ ok: true })
     const refused = run(base, intent('buy', '3'))
     expect(refused).toMatchObject({ ok: false })
-    expect(!refused.ok && refused.message).toContain('1100 USDT（估算）')
+    expect(!refused.ok && why(refused)).toContain('1100 USDT（估算）')
   })
   it('在途按最坏情况计入：仓位 0、在途买 8，再买 3 → 11 × 100 = 1100 拒', () => {
     expect(
@@ -190,7 +191,7 @@ describe('checkPretrade', () => {
   })
   it('没有价格：拒并说明；「仅通知」的限额不拦', () => {
     const noPrice = run({ limits: [lim('grossExposure', '1000')] }, intent('buy', '1', null))
-    expect(!noPrice.ok && noPrice.message).toContain('没有最新价')
+    expect(!noPrice.ok && why(noPrice)).toContain('没有最新价')
     expect(run({ limits: [lim('grossExposure', '1', 'notify')] }, intent('buy', '1'))).toEqual({ ok: true })
   })
   it('Top-1 集中度：A 400、B 600，限额 70%；再买 A 300 → A 700 / 1300 = 53.8% 放行；再买 P 6 张 → P 1200 / 1600 = 75% 拒', () => {
@@ -201,7 +202,7 @@ describe('checkPretrade', () => {
     }
     expect(run(base, intent('buy', '3'))).toEqual({ ok: true })
     const refused = run(base, intent('buy', '6'))
-    expect(!refused.ok && refused.message).toContain('75%')
+    expect(!refused.ok && why(refused)).toContain('75%')
   })
   it('最大笔数：今天已有 2 笔，限额 2，第 3 笔拒；不会加仓的单不算', () => {
     const trades = [1, 2].map(

@@ -4,6 +4,7 @@ import {
   LIMIT_INFO as serviceInfo,
   previewChange as servicePreview,
 } from '@katanaview/execution'
+import { isMessage, messageText } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
 import { checkLimit, LIMIT_INFO, LIMIT_KINDS, previewChange } from '../src/execution/risk'
 
@@ -24,7 +25,12 @@ const limits = (kind: (typeof LIMIT_KINDS)[number]) => {
 
 describe('界面的限额文案与校验和执行包一致', () => {
   it('每种限额的名字、单位、类型、可选动作、口径一字不差', () => {
-    for (const kind of LIMIT_KINDS) expect(LIMIT_INFO[kind]).toEqual(serviceInfo[kind])
+    for (const kind of LIMIT_KINDS)
+      expect(LIMIT_INFO[kind]).toEqual({
+        ...serviceInfo[kind],
+        name: messageText(serviceInfo[kind].name),
+        basis: messageText(serviceInfo[kind].basis),
+      })
     expect([...LIMIT_KINDS]).toEqual(Object.keys(serviceInfo))
   })
 
@@ -50,7 +56,10 @@ describe('界面的限额文案与校验和执行包一致', () => {
       { ...base, kind: 'consecutiveLosses', value: '3', action: 'lock', lossThreshold: undefined },
       { ...base, kind: 'dailyLoss', value: '3', action: 'lock', lossThreshold: '2' },
     ]
-    for (const input of inputs) expect(checkLimit(input)).toEqual(serviceCheck(input))
+    for (const input of inputs) {
+      const service = serviceCheck(input)
+      expect(checkLimit(input)).toEqual(isMessage(service) ? messageText(service) : service)
+    }
   })
 
   it('previewChange：新增、收紧、放宽、删除、没变，每种两边判得一样', () => {

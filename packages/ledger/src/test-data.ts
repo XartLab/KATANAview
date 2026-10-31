@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 测试数据：固定的几笔成交、品种规格，只给测试用，不进正式构建（依赖规则 no-test-data-in-product 拦产品代码引入它）。
 // 台账和 AGENTS.md 一样不画假数据：产品里没有任何样本账户、样本成交。
-import type { Fee, InstrumentSpec, Side } from './types.ts'
+import { isMessage, messageText } from './message.ts'
+import type { Fee, InstrumentSpec, Message, Side } from './types.ts'
 import type { FillIn, SpecIn } from './pairing.ts'
 
 export const T0 = Date.UTC(2026, 9, 1, 0, 0, 0)
@@ -101,3 +102,14 @@ export const trade = (
   price: string,
   extra: Record<string, unknown> = {},
 ) => ({ instrument: BTC_PERP.ref, side, qty, price, time: T0 + minutes * 60_000, ...extra })
+
+/** 断言消息的文字（中文源文，占位符与里层的消息都展开）含某段：`message: messageContaining('没用过')`。 */
+export const messageContaining = (part: string) => ({
+  asymmetricMatch: (received: unknown) => isMessage(received) && messageText(received).includes(part),
+  toString: () => `messageContaining(${part})`,
+  toAsymmetricMatcher: () => `messageContaining(${part})`,
+})
+
+/** 结果里的消息展开成源文，给断言的失败说明和抛错用；没有消息是空串。 */
+export const why = (result: { message?: Message | string }): string =>
+  typeof result.message === 'object' ? messageText(result.message) : (result.message ?? '')

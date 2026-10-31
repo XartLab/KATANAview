@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dayKey, daysInMonth, parseDayKey, type Clock } from './journal-clock.ts'
 import type { JournalRow } from './journal.ts'
-import { ACCOUNT_SOURCES, type AccountSource } from './types.ts'
+import { ACCOUNT_SOURCES, type AccountSource, type Message } from './types.ts'
 
 // 交易日志顶上那一行过滤（#232 实测 ATAS X）：时段（全部 / 今天 / 近 7 天 / 近 30 天 / 近 3 月 / 近一年 / 自定义）、起止日期、
 // 账户、品种、剧本。时段按平仓时间算（盈亏是平仓时才落袋的），按本地日历的天切。
 // 另有成交精度（#394、决策记录 0032）：按 K 线估算的回放交易和真实成交分开统计，面板默认只看真实成交，不混算。
 
 export type Period = 'all' | 'today' | '7d' | '30d' | '3m' | '1y' | 'custom'
-export const PERIODS: readonly (readonly [Period, string])[] = [
-  ['all', '全部'],
-  ['today', '今天'],
-  ['7d', '近 7 天'],
-  ['30d', '近 30 天'],
-  ['3m', '近 3 月'],
-  ['1y', '近一年'],
-  ['custom', '自定义'],
+export const PERIODS: readonly (readonly [Period, Message])[] = [
+  ['all', /*i18n*/ { id: 'ledger.filter.all', message: '全部' }],
+  ['today', /*i18n*/ { id: 'ledger.filter.today', message: '今天' }],
+  ['7d', /*i18n*/ { id: 'ledger.filter.7d', message: '近 7 天' }],
+  ['30d', /*i18n*/ { id: 'ledger.filter.30d', message: '近 30 天' }],
+  ['3m', /*i18n*/ { id: 'ledger.filter.3m', message: '近 3 月' }],
+  ['1y', /*i18n*/ { id: 'ledger.filter.1y', message: '近一年' }],
+  ['custom', /*i18n*/ { id: 'ledger.filter.custom', message: '自定义' }],
 ]
 
 /** 剧本过滤的两个特殊值：'' 是全部剧本，NO_PLAYBOOK 是没挂剧本的。 */
@@ -37,18 +37,18 @@ export type JournalFilter = {
 }
 
 export type Fills = 'real' | 'estimated'
-export const FILLS: readonly (readonly [Fills, string])[] = [
-  ['real', '真实成交'],
-  ['estimated', '按 K 线估算'],
+export const FILLS: readonly (readonly [Fills, Message])[] = [
+  ['real', /*i18n*/ { id: 'ledger.filter.realFills', message: '真实成交' }],
+  ['estimated', /*i18n*/ { id: 'ledger.filter.estimatedFills', message: '按 K 线估算' }],
 ]
 export const isFills = (value: unknown): value is Fills => FILLS.some(([id]) => id === value)
 
-export const SOURCE_NAMES: Readonly<Record<AccountSource, string>> = {
-  manual: '手工',
-  import: '导入',
-  sim: '模拟',
-  replay: '回放',
-  live: '实盘',
+export const SOURCE_NAMES: Readonly<Record<AccountSource, Message>> = {
+  manual: /*i18n*/ { id: 'ledger.source.manual', message: '手工' },
+  import: /*i18n*/ { id: 'ledger.source.import', message: '导入' },
+  sim: /*i18n*/ { id: 'ledger.source.sim', message: '模拟' },
+  replay: /*i18n*/ { id: 'ledger.source.replay', message: '回放' },
+  live: /*i18n*/ { id: 'ledger.source.live', message: '实盘' },
 }
 export const isSource = (value: unknown): value is AccountSource => ACCOUNT_SOURCES.includes(value as AccountSource)
 

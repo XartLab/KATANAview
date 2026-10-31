@@ -31,6 +31,7 @@ import {
 } from '../connections/agent-permissions'
 import { decodeAgentPref, DEFAULT_AGENT, type AgentPref } from '../connections/agents'
 import { normalizeAliceUrl } from '../connections/alice'
+import { alertActionResult } from '../panels/kit/alert-result'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/replay'
@@ -64,10 +65,11 @@ import {
   type Ledger,
   createMemoryPort,
   type LedgerAction,
-  type LedgerResult,
   type Account,
   type Batch,
+  messageText,
 } from '@katanaview/ledger'
+import { ledgerOutcome, type LedgerOutcome } from '../ledger/outcome'
 import { parseHelpAddress } from '../panels/help/help-address'
 import { isHelpDoc } from '../panels/help/help-docs'
 import { postReveal } from '../panels/help/help-reveal'
@@ -646,7 +648,9 @@ export function createConsoleController(
       return result.ok ? ok(accept ? (result.message ?? '已下单') : undefined) : fail(result.message)
     }
     if (kind === 'batch') {
-      const result = ledger.action({ type: accept ? 'batch.accept' : 'batch.reject', batch: rawId }, 'ui')
+      const result = ledgerOutcome(
+        ledger.action({ type: accept ? 'batch.accept' : 'batch.reject', batch: rawId }, 'ui'),
+      )
       return result.ok ? ok(result.message) : fail(result.message)
     }
     return fail('没有这条待确认')
@@ -673,7 +677,7 @@ export function createConsoleController(
       for (const batch of ledger.queryAll({ kind: 'batches' }) as Batch[]) {
         if (batch.origin === 'agent' && batch.state === 'pending' && batch.agent === key) {
           const result = ledger.action({ type: 'batch.reject', batch: batch.id }, 'ui')
-          if (!result.ok) log.warn('agent', `权限被收回，但待确认的补录批次没能拒绝：${result.message}`)
+          if (!result.ok) log.warn('agent', `权限被收回，但待确认的补录批次没能拒绝：${messageText(result.message)}`)
         }
       }
     }
@@ -1382,8 +1386,8 @@ export function createConsoleController(
      * UI 与 Agent 共用：交易台账的任何修改都只走这里（决策记录 0014）。origin 默认是界面；导入器传 import；
      * Agent 传 agent，它的补录进待确认批次，人工接受后才算数。
      */
-    ledgerAction: (action: LedgerAction, origin: 'ui' | 'import' | 'agent' = 'ui', agent?: string): LedgerResult =>
-      ledger.action(action, origin, agent),
+    ledgerAction: (action: LedgerAction, origin: 'ui' | 'import' | 'agent' = 'ui', agent?: string): LedgerOutcome =>
+      ledgerOutcome(ledger.action(action, origin, agent)),
     /**
      * 风险限额的任何修改都只走这里（决策记录 0021）：设、删、确认放宽、取消待生效。界面用它；Agent 只能读
      * （window.katana.risk.status），不能设、改、删限额。存储与越限状态的写入口在 Gateway 里。
@@ -1399,7 +1403,7 @@ export function createConsoleController(
         () => `a-${crypto.randomUUID().slice(0, 8)}`,
       )
       if (book !== prefs.alerts) commitPrefs({ ...prefs, alerts: book })
-      return result
+      return alertActionResult(result)
     },
     /** 判定那一侧记进来的结果：触发了的、到期了的（只给告警判定用，不是用户的修改）。 */
     recordAlerts: (fired: readonly { id: string; at: number; last: number }[], expired: readonly string[]) => {

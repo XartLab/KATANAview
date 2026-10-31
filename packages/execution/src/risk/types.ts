@@ -2,6 +2,7 @@
 // 风险限额的数据（决策记录 0021，#338）。限额按账户设；金额是账户币种的十进制字符串（同台账，决策记录 0014）。
 // 规格：KATANAview 设计系统 components/LossLimits、RiskBoard 的 README（读自该仓库，2026-10-16）；
 // 限额类型与动作照 ATAS Risk Management（help.atas.net/…/72000661102-risk-management，2026-10-16 读）。
+import type { Message } from '../types.ts'
 
 /** 第一批限额：台账已经能算的。VaR、行业集中度没有数据源，保证金台账给不出，日内回撤要日内行情历史：都先不做。 */
 export type LimitKind =
@@ -18,14 +19,14 @@ export type LimitAction = 'notify' | 'reduceOnly' | 'lock'
 export type LimitUnit = 'money' | 'count' | 'percent'
 
 export type LimitInfo = {
-  name: string
+  name: Message
   unit: LimitUnit
   /** state：由成交和价格变动引起，越限就给账户下锁；pretrade：每张单按「成交后」的值判，不下锁。 */
   type: 'state' | 'pretrade'
   /** 可选的动作；事前型没有「锁定」。 */
   actions: readonly LimitAction[]
   /** 一句话口径，面板提示与文档用。 */
-  basis: string
+  basis: Message
 }
 
 export const LIMIT_KINDS: readonly LimitKind[] = [
@@ -39,50 +40,68 @@ export const LIMIT_KINDS: readonly LimitKind[] = [
 
 export const LIMIT_INFO: Record<LimitKind, LimitInfo> = {
   dailyLoss: {
-    name: '日亏限额',
+    name: /*i18n*/ { id: 'execution.risk.limit.dailyLoss.name', message: '日亏限额' },
     unit: 'money',
     type: 'state',
     actions: ['notify', 'reduceOnly', 'lock'],
-    basis: '今日已平净盈亏（含手续费）加今日新开仓位的浮动盈亏；不含隔夜仓位的浮动',
+    basis: /*i18n*/ {
+      id: 'execution.risk.limit.dailyLoss.description',
+      message: '今日已平净盈亏（含手续费）加今日新开仓位的浮动盈亏；不含隔夜仓位的浮动',
+    },
   },
   dailyProfit: {
-    name: '日盈上限',
+    name: /*i18n*/ { id: 'execution.risk.limit.dailyProfit.name', message: '日盈上限' },
     unit: 'money',
     type: 'state',
     actions: ['notify', 'reduceOnly', 'lock'],
-    basis: '同日亏的口径，盈利方向；到了就不让再开新仓',
+    basis: /*i18n*/ {
+      id: 'execution.risk.limit.dailyProfit.description',
+      message: '同日亏的口径，盈利方向；到了就不让再开新仓',
+    },
   },
   consecutiveLosses: {
-    name: '连亏阈值',
+    name: /*i18n*/ { id: 'execution.risk.limit.consecutiveLosses.name', message: '连亏阈值' },
     unit: 'count',
     type: 'state',
     actions: ['notify', 'reduceOnly', 'lock'],
-    basis: '今日连续亏损的平仓笔数；亏损达到「亏损阈值」才算一次亏，小亏、盈利、平局都断开',
+    basis: /*i18n*/ {
+      id: 'execution.risk.limit.consecutiveLosses.description',
+      message: '今日连续亏损的平仓笔数；亏损达到「亏损阈值」才算一次亏，小亏、盈利、平局都断开',
+    },
   },
   maxTrades: {
-    name: '最大笔数',
+    name: /*i18n*/ { id: 'execution.risk.limit.maxTrades.name', message: '最大笔数' },
     unit: 'count',
     type: 'pretrade',
     actions: ['notify', 'reduceOnly'],
-    basis: '今日开仓成交的委托数，加上还挂着的开仓单',
+    basis: /*i18n*/ {
+      id: 'execution.risk.limit.maxTrades.description',
+      message: '今日开仓成交的委托数，加上还挂着的开仓单',
+    },
   },
   grossExposure: {
-    name: '总名义敞口',
+    name: /*i18n*/ { id: 'execution.risk.limit.grossExposure.name', message: '总名义敞口' },
     unit: 'money',
     type: 'pretrade',
     actions: ['notify', 'reduceOnly'],
-    basis: '账户内各品种市值的绝对值之和（期货、永续按名义值），在途开仓单按最坏情况计入',
+    basis: /*i18n*/ {
+      id: 'execution.risk.limit.grossExposure.description',
+      message: '账户内各品种市值的绝对值之和（期货、永续按名义值），在途开仓单按最坏情况计入',
+    },
   },
   topConcentration: {
-    name: 'Top-1 集中度',
+    name: /*i18n*/ { id: 'execution.risk.limit.topConcentration.name', message: 'Top-1 集中度' },
     unit: 'percent',
     type: 'pretrade',
     actions: ['notify', 'reduceOnly'],
-    basis: '最大单品种市值占总名义敞口的比例；仓位不止一个品种时才有意义',
+    basis: /*i18n*/ {
+      id: 'execution.risk.limit.topConcentration.description',
+      message: '最大单品种市值占总名义敞口的比例；仓位不止一个品种时才有意义',
+    },
   },
 }
 
-export const limitName = (kind: LimitKind): string => LIMIT_INFO[kind].name
+export const limitName = (kind: LimitKind): Message => LIMIT_INFO[kind].name
 
 export type Limit = {
   kind: LimitKind

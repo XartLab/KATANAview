@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { messageContaining } from '@katanaview/ledger/testing'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -7,6 +8,7 @@ import {
   type Tag,
   type TripReview,
   parseBackup,
+  messageText,
   createLedger,
   createMemoryPort,
 } from '@katanaview/ledger'
@@ -62,7 +64,7 @@ describe('标签（错误类型）', () => {
     expect(tags(ledger)).toMatchObject([{ group: 'mistake', name: '追高', description: '涨了一截才进' }])
     expect(ledger.action({ type: 'tag.create', name: '追高' }, 'ui')).toMatchObject({
       ok: false,
-      message: expect.stringContaining('已经有'),
+      message: messageContaining('已经有'),
     })
     expect(ledger.action({ type: 'tag.create', name: '  ' }, 'ui').ok).toBe(false)
     expect(ledger.action({ type: 'tag.create', name: 'x'.repeat(65) }, 'ui').ok).toBe(false)
@@ -224,7 +226,7 @@ describe('落盘与整库往返', () => {
     const p = playbook(ledger, '突破')
     ledger.action({ type: 'review.set', id: trip, account, patch: { note: '往返', tagIds: [t], playbookId: p } }, 'ui')
     const out = await ledger.exportAll()
-    if (!out.ok) throw new Error(out.message)
+    if (!out.ok) throw new Error(messageText(out.message))
     expect(out.counts).toMatchObject({ tags: 1, tripReviews: 1 })
     const beforeTags = structuredClone(tags(ledger))
     const beforeReviews = structuredClone(reviews(ledger))

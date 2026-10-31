@@ -17,6 +17,8 @@ import {
 const NOW = Date.UTC(2026, 9, 8, 3)
 let n = 0
 const newId = () => `a-${++n}`
+/** 失败原因是个消息描述符（包不翻译，应用里才翻）：按 id 认，中文源文也得在。 */
+const failed = (id: string) => expect.objectContaining({ id, message: expect.stringMatching(/\p{Script=Han}/u) })
 const apply = (book: AlertBook, action: AlertAction, now = NOW) => applyAlertAction(book, action, now, newId)
 const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
   id,
@@ -144,13 +146,20 @@ describe('价格提醒', () => {
     })
     expect(apply(book(), { type: 'create', symbol: 'X@sim', condition: 'above', price: 0 }).result).toEqual({
       ok: false,
-      message: '价格要大于 0',
+      message: failed('alerts.rule.priceBelowZero'),
     })
     expect(
       apply(book(), { type: 'create', symbol: 'X@sim', condition: 'above', price: 1, expiresAt: NOW - 1 }).result,
-    ).toEqual({ ok: false, message: '到期时间要在现在之后' })
+    ).toEqual({ ok: false, message: failed('alerts.draft.expiryPast') })
     const full = book(...Array.from({ length: MAX_ACTIVE_ALERTS }, (_, i) => alert(`f${i}`)))
-    expect(apply(full, { type: 'create', symbol: 'X@sim', condition: 'above', price: 1 }).result.ok).toBe(false)
+    expect(apply(full, { type: 'create', symbol: 'X@sim', condition: 'above', price: 1 }).result).toEqual({
+      ok: false,
+      message: {
+        id: 'alerts.action.tooManyActive',
+        message: expect.stringContaining('{max}'),
+        values: { max: MAX_ACTIVE_ALERTS },
+      },
+    })
   })
 
   it('停止、恢复、编辑（改过的重新生效）、删除；过了到期时间的恢复不了', () => {
@@ -163,13 +172,16 @@ describe('价格提醒', () => {
     expect(apply(start, { type: 'resume', id: 'b' }).book.alerts[1].status).toBe('active')
     expect(apply(start, { type: 'resume', id: 'c' }).result).toEqual({
       ok: false,
-      message: '已经过了到期时间，先改一个新的到期时间',
+      message: failed('alerts.action.expiredResume'),
     })
     expect(apply(start, { type: 'edit', id: 'c', patch: { price: 120 } }).result.ok).toBe(false)
     const edited = apply(start, { type: 'edit', id: 'c', patch: { price: 120, expiresAt: null } }).book.alerts[2]
     expect(edited).toMatchObject({ price: 120, expiresAt: null, status: 'active' })
     expect(apply(start, { type: 'delete', id: 'b' }).book.alerts.map((item) => item.id)).toEqual(['a', 'c'])
-    expect(apply(start, { type: 'delete', id: 'zz' }).result).toEqual({ ok: false, message: '提醒不存在' })
+    expect(apply(start, { type: 'delete', id: 'zz' }).result).toEqual({
+      ok: false,
+      message: failed('alerts.action.notFound'),
+    })
   })
 
   it('读存档：字段不对的丢掉', () => {
@@ -247,9 +259,15 @@ describe('价格提醒', () => {
   it('新建：通道要上沿高过下沿，移动类要窗口，百分比小于 100；用不上的字段不存', () => {
     const create = (draft: Partial<AlertAction & { type: 'create' }>) =>
       apply(book(), { type: 'create', symbol: 'X@sim', price: 100, ...draft } as AlertAction)
-    expect(create({ condition: 'enter', upper: 90 }).result).toEqual({ ok: false, message: '通道的上沿要高过下沿' })
+    expect(create({ condition: 'enter', upper: 90 }).result).toEqual({
+      ok: false,
+      message: failed('alerts.rule.upperBelowLower'),
+    })
     expect(create({ condition: 'up' }).result.ok).toBe(false)
-    expect(create({ condition: 'upPct', window: 60_000 }).result).toEqual({ ok: false, message: '百分比要小于 100' })
+    expect(create({ condition: 'upPct', window: 60_000 }).result).toEqual({
+      ok: false,
+      message: failed('alerts.rule.percentTooBig'),
+    })
     expect(create({ condition: 'up', window: 60_000, upper: 120 }).book.alerts[0]).toMatchObject({
       condition: 'up',
       upper: null,

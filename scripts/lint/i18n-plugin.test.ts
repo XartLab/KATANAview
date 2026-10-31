@@ -25,6 +25,13 @@ tester.run('katana-i18n/no-cjk-literal', rule, {
     { filename: fresh, code: "log('存档写不进去', e); log?.(`存下了 ${day}`)" },
     { filename: fresh, code: "throw new TypeError('不认识的语言')" },
     { filename: listed, code: "const a = '清单里的文件不查'" },
+    // 消息描述符（#1537）：带 i18n 块注释的对象，message 属性的中文放行。
+    { filename: fresh, code: "const a = /*i18n*/ { id: 'alerts.x', message: '价格要大于 0' }" },
+    {
+      filename: fresh,
+      code: "const a = { ok: false, message: /*i18n*/ { id: 'alerts.x', message: '最多 {max} 条', values: { max: 1 } } }",
+    },
+    { filename: fresh, code: "const a = /*i18n*/ { id: 'alerts.x', message: `最多 {max} 条` }" },
   ],
   invalid: [
     { filename: fresh, code: "const a = '关闭'", errors: [{ messageId: 'literal' }] },
@@ -37,6 +44,27 @@ tester.run('katana-i18n/no-cjk-literal', rule, {
     { filename: fresh, code: 'const a = <button title="关闭" />', errors: [{ messageId: 'literal' }] },
     { filename: fresh, code: 'const a = s`界面语言`', errors: [{ messageId: 'literal' }] },
     { filename: fresh, code: "const a = other._({ message: '射线' })", errors: [{ messageId: 'literal' }] },
+    // 没有 i18n 注释的对象、带注释对象里 message 以外的属性、别的对象里的 message，照查。
+    {
+      filename: fresh,
+      code: "const a = { id: 'alerts.x', message: '价格要大于 0' }",
+      errors: [{ messageId: 'literal' }],
+    },
+    {
+      filename: fresh,
+      code: "const a = /*i18n*/ { id: '价格', message: '价格要大于 0' }",
+      errors: [{ messageId: 'literal' }],
+    },
+    {
+      filename: fresh,
+      code: "const a = /*i18n*/ { id: 'alerts.x', message: '价格', values: { name: '甲' } }",
+      errors: [{ messageId: 'literal' }],
+    },
+    {
+      filename: fresh,
+      code: "const a = /* 别的注释 */ { id: 'alerts.x', message: '价格' }",
+      errors: [{ messageId: 'literal' }],
+    },
     { filename: listed, code: "const a = 'Close'", errors: [{ messageId: 'stale' }] },
   ],
 })

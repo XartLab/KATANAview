@@ -25,6 +25,7 @@ import type {
   AlertResult,
   AlertRule,
   AlertTrigger,
+  Message,
   PriceAlert,
 } from './types.ts'
 
@@ -35,15 +36,27 @@ import type {
 // 用户与 Agent 的修改是 AlertAction，走控制器的 alertAction；判定的结果（触发、过期）由判定那一侧经 recordAlerts 记进来。
 
 /** 条件这几样配不配得上；配得上返回 null。通道要上沿高过下沿，移动类要窗口，百分比不超过 100。 */
-function checkRule(rule: Partial<AlertRule>): string | null {
-  if (!oneOf(ALERT_CONDITIONS, rule.condition)) return '条件不认识'
-  if (!isPrice(rule.price)) return conditionKind(rule.condition) === 'move' ? '幅度要大于 0' : '价格要大于 0'
+function checkRule(rule: Partial<AlertRule>): Message | null {
+  if (!oneOf(ALERT_CONDITIONS, rule.condition))
+    return /*i18n*/ { id: 'alerts.rule.unknownCondition', message: '条件不认识' }
+  if (!isPrice(rule.price))
+    return conditionKind(rule.condition) === 'move'
+      ? /*i18n*/ { id: 'alerts.rule.moveBelowZero', message: '幅度要大于 0' }
+      : /*i18n*/ { id: 'alerts.rule.priceBelowZero', message: '价格要大于 0' }
   switch (conditionKind(rule.condition)) {
     case 'channel':
-      return isPrice(rule.upper) && rule.upper > rule.price ? null : '通道的上沿要高过下沿'
+      return isPrice(rule.upper) && rule.upper > rule.price
+        ? null
+        : /*i18n*/ { id: 'alerts.rule.upperBelowLower', message: '通道的上沿要高过下沿' }
     case 'move':
-      if (!oneOf(ALERT_WINDOWS, rule.window)) return '窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或 1 天'
-      return isPercent(rule.condition) && rule.price >= 100 ? '百分比要小于 100' : null
+      if (!oneOf(ALERT_WINDOWS, rule.window))
+        return /*i18n*/ {
+          id: 'alerts.rule.badWindow',
+          message: '窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或 1 天',
+        }
+      return isPercent(rule.condition) && rule.price >= 100
+        ? /*i18n*/ { id: 'alerts.rule.percentTooBig', message: '百分比要小于 100' }
+        : null
     case 'level':
       return null
   }
@@ -101,26 +114,39 @@ export function decodeAlerts(value: unknown): AlertBook {
   return { alerts, log }
 }
 
-const ok = (message?: string, id?: string): AlertResult => ({
+const ok = (message?: Message, id?: string): AlertResult => ({
   ok: true,
   ...(message ? { message } : {}),
   ...(id ? { id } : {}),
 })
-const fail = (message: string): AlertResult => ({ ok: false, message })
+const fail = (message: Message): AlertResult => ({ ok: false, message })
 
 /** 草稿里条件以外的几样的校验；通过返回 null。 */
-function checkDraft(draft: Partial<AlertDraft>, now: number): string | null {
-  if (draft.symbol !== undefined && !isText(draft.symbol, MAX_REF)) return '品种代码长度 1–32'
-  if (draft.repeat !== undefined && !oneOf(ALERT_REPEATS, draft.repeat)) return '触发只能是一次、每次或每分钟'
+function checkDraft(draft: Partial<AlertDraft>, now: number): Message | null {
+  if (draft.symbol !== undefined && !isText(draft.symbol, MAX_REF))
+    return /*i18n*/ { id: 'alerts.draft.symbolLength', message: '品种代码长度 1–32' }
+  if (draft.repeat !== undefined && !oneOf(ALERT_REPEATS, draft.repeat))
+    return /*i18n*/ { id: 'alerts.draft.badRepeat', message: '触发只能是一次、每次或每分钟' }
   if (draft.expiresAt !== undefined && draft.expiresAt !== null && (!isTime(draft.expiresAt) || draft.expiresAt <= now))
-    return '到期时间要在现在之后'
+    return /*i18n*/ { id: 'alerts.draft.expiryPast', message: '到期时间要在现在之后' }
   if (draft.note !== undefined && (typeof draft.note !== 'string' || draft.note.length > MAX_ALERT_NOTE))
-    return `备注最多 ${MAX_ALERT_NOTE} 字`
+    return /*i18n*/ {
+      id: 'alerts.draft.noteTooLong',
+      message: '备注最多 {max} 字',
+      values: { max: MAX_ALERT_NOTE },
+    }
   return null
 }
 
 const activeCount = (alerts: readonly PriceAlert[]) => alerts.filter((alert) => alert.status === 'active').length
-const tooMany = () => fail(`最多同时 ${MAX_ACTIVE_ALERTS} 条生效的提醒，先停掉或删掉几条`)
+const tooMany = () =>
+  fail(
+    /*i18n*/ {
+      id: 'alerts.action.tooManyActive',
+      message: '最多同时 {max} 条生效的提醒，先停掉或删掉几条',
+      values: { max: MAX_ACTIVE_ALERTS },
+    },
+  )
 
 /** 用户与 Agent 的一次修改。book 不变时原样返回（调用方据此判断要不要存）。 */
 export function applyAlertAction(book: AlertBook, action: AlertAction, now: number, newId: () => string): AlertOutcome {
@@ -134,7 +160,8 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
   switch (action.type) {
     case 'create': {
       // 新建时品种、条件都要有（Agent 传进来的可能缺）：缺了的告警永远不触发、白占一个名额。
-      if (typeof action.symbol !== 'string') return same(fail('要有品种'))
+      if (typeof action.symbol !== 'string')
+        return same(fail(/*i18n*/ { id: 'alerts.action.symbolRequired', message: '要有品种' }))
       const rule = {
         condition: action.condition,
         price: action.price,
@@ -143,7 +170,16 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
       }
       const problem = checkRule(rule) ?? checkDraft(action, now)
       if (problem) return same(fail(problem))
-      if (book.alerts.length >= MAX_ALERTS) return same(fail(`最多 ${MAX_ALERTS} 条提醒，先删掉几条`))
+      if (book.alerts.length >= MAX_ALERTS)
+        return same(
+          fail(
+            /*i18n*/ {
+              id: 'alerts.action.tooMany',
+              message: '最多 {max} 条提醒，先删掉几条',
+              values: { max: MAX_ALERTS },
+            },
+          ),
+        )
       if (activeCount(book.alerts) >= MAX_ACTIVE_ALERTS) return same(tooMany())
       const alert: PriceAlert = {
         id: newId(),
@@ -161,7 +197,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
     }
     case 'edit': {
       const alert = find(action.id)
-      if (!alert) return same(fail('提醒不存在'))
+      if (!alert) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
       const { symbol, condition, price, upper, window, repeat, expiresAt, note } = action.patch
       const rule = {
         condition: condition ?? alert.condition,
@@ -173,7 +209,9 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
       if (problem) return same(fail(problem))
       if (alert.status !== 'active' && activeCount(book.alerts) >= MAX_ACTIVE_ALERTS) return same(tooMany())
       if (expiresAt === undefined && alert.expiresAt !== null && alert.expiresAt <= now)
-        return same(fail('已经过了到期时间，改一个新的到期时间或者不设'))
+        return same(
+          fail(/*i18n*/ { id: 'alerts.action.expiredEdit', message: '已经过了到期时间，改一个新的到期时间或者不设' }),
+        )
       return replace({
         ...alert,
         ...(symbol !== undefined ? { symbol: symbol.trim() } : {}),
@@ -187,20 +225,22 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
     }
     case 'stop': {
       const alert = find(action.id)
-      if (!alert) return same(fail('提醒不存在'))
+      if (!alert) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
       return alert.status === 'active' ? replace({ ...alert, status: 'stopped' }) : same(ok())
     }
     case 'resume': {
       const alert = find(action.id)
-      if (!alert) return same(fail('提醒不存在'))
+      if (!alert) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
       if (alert.status === 'active') return same(ok())
       if (alert.expiresAt !== null && alert.expiresAt <= now)
-        return same(fail('已经过了到期时间，先改一个新的到期时间'))
+        return same(
+          fail(/*i18n*/ { id: 'alerts.action.expiredResume', message: '已经过了到期时间，先改一个新的到期时间' }),
+        )
       if (activeCount(book.alerts) >= MAX_ACTIVE_ALERTS) return same(tooMany())
       return replace({ ...alert, status: 'active', armedAt: now })
     }
     case 'delete': {
-      if (!find(action.id)) return same(fail('提醒不存在'))
+      if (!find(action.id)) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
       return { book: { ...book, alerts: book.alerts.filter((alert) => alert.id !== action.id) }, result: ok() }
     }
     case 'clearLog':

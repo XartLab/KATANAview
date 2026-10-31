@@ -2,6 +2,7 @@
 import type { Bar } from '@katanaview/chart'
 import {
   FILLS,
+  messageText,
   isFills,
   isPeriod,
   isSource,
@@ -48,7 +49,10 @@ export function filterOf(settings: Settings): JournalFilter {
 }
 
 /** 成交精度的选项：真实成交（默认）、按 K 线估算、两种都算。存进设置的是 real / estimated / all。 */
-export const FILLS_OPTIONS: readonly (readonly [string, string])[] = [...FILLS, ['all', '两种都算']]
+export const FILLS_OPTIONS: readonly (readonly [string, string])[] = [
+  ...FILLS.map(([id, name]) => [id, messageText(name)] as const),
+  ['all', '两种都算'],
+]
 
 export const annualDaysOf = (settings: Settings): number => {
   const value = Number(settings.annualDays)

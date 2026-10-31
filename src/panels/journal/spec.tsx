@@ -25,7 +25,7 @@ import {
   tripsColumnSpecs,
 } from '../ledger-tables/journal-columns'
 import { FILLS_OPTIONS, PAGES } from '../ledger-tables/journal-view'
-import { PERIODS } from '@katanaview/ledger'
+import { messageText, PERIODS } from '@katanaview/ledger'
 
 // 交易日志：目录「表格」组的「交易日志」（照 ATAS X 新小部件 › 表格 › Trading Journal，#232 实测，#238）。
 // 六页：统计、交易、日志、剧本、委托、成交；顶上过滤一行。数据是台账（决策记录 0014），改动经 PanelHost.ledgerAction。
@@ -34,7 +34,14 @@ import { PERIODS } from '@katanaview/ledger'
 
 const fields: FieldSpec[] = [
   { key: 'page', label: '页', tab: 'view', type: 'enum', default: 'stats', options: PAGES },
-  { key: 'period', label: '时段', tab: 'view', type: 'enum', default: 'all', options: PERIODS },
+  {
+    key: 'period',
+    label: '时段',
+    tab: 'view',
+    type: 'enum',
+    default: 'all',
+    options: PERIODS.map(([id, name]) => [id, messageText(name)] as const),
+  },
   { key: 'from', label: '起始日期', tab: 'view', type: 'text', default: '', maxLength: 10 },
   { key: 'to', label: '截止日期', tab: 'view', type: 'text', default: '', maxLength: 10 },
   { key: 'account', label: '账户', tab: 'view', type: 'text', default: '', maxLength: 80 },

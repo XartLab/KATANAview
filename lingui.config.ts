@@ -10,7 +10,11 @@ export default defineConfig({
   catalogs: [
     {
       path: '<rootDir>/src/i18n/locales/{locale}',
-      include: ['<rootDir>/src'],
+      // 包（不引 Lingui 运行时）里给用户看的文字是带 i18n 注释的消息描述符，抽取器照样抽（docs/contributing/i18n.md「包里的文案」）。
+      include: [
+        '<rootDir>/src',
+        ...['alerts', 'ledger', 'execution', 'market', 'service'].map((name) => `<rootDir>/packages/${name}/src`),
+      ],
       exclude: ['**/*.test.ts', '**/*.test.tsx'],
     },
   ],

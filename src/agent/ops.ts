@@ -3,7 +3,7 @@ import type { Resource } from '../connections/agent-permissions'
 import type { DeniedFields } from '../connections/agent-denials'
 import type { TradingResult } from '@katanaview/market/wire'
 import type { OrderRequest } from '../execution/client'
-import type { LedgerAction, LedgerResult, LedgerQuery } from '@katanaview/ledger'
+import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
 import { resolveAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
@@ -23,6 +23,7 @@ import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
 import { datasetTrust } from '../connections/agent-trust'
 import { listDatasets, readDataset } from './datasets'
+import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
 
 // window.katana 的全部调用都在这张表里（决策记录 0018）：每个调用声明它属于哪项资源、是读还是写、改的是哪个工作区，
 // 以及真正执行的 run。句柄（bridge.ts）由这张表生成，每次调用经 gate.ts 的 guard 判权限；没有别的路。
@@ -501,9 +502,12 @@ export const OPS = {
       return { status, version, formatFound, exported }
     }),
     /** 整库导出成带版本的 JSON 文本。台账因格式对不上锁住时也能导。导入与重置不在这里：只给人（界面）。 */
-    export: read('tradeRead', PLATFORM, ({ controller }) => controller.ledger.exportAll()),
+    export: read('tradeRead', PLATFORM, async ({ controller }) => {
+      const exported = await controller.ledger.exportAll()
+      return exported.ok ? exported : backupOutcome(exported)
+    }),
     read: read('tradeRead', PLATFORM, ({ controller }, query: LedgerQuery) => controller.ledger.query(query)),
-    action: write<[action: LedgerAction], LedgerResult>({
+    action: write<[action: LedgerAction], LedgerOutcome>({
       resource: 'ledgerWrite',
       // 成交、委托、资金流水的补录自己进待确认批次；开账户、加品种、写备注是 Agent 直接生效的，「先问」档下改走通用待确认。
       queue: (_controller, action) =>
