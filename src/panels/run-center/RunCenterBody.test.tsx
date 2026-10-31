@@ -235,7 +235,7 @@ describe('运行中心', () => {
     const snapshot: EngineSnapshot = {
       ...SNAPSHOT,
       interventions: [
-        { recordedAt: NOW - 60_000, action: 'stop', source: 'panel', reason: '核对持仓' },
+        { recordedAt: NOW - 60_000, action: 'stop', source: 'panel', reason: '核对仓位' },
         { recordedAt: NOW - 30_000, action: 'resume', source: 'cli', reason: '核对完成' },
         { recordedAt: null, action: 'something_new', source: 'panel', reason: 'panel stop (未填)' },
       ],
@@ -243,11 +243,11 @@ describe('运行中心', () => {
     expect(recentInterventions(snapshot)?.map((row) => row.reason)).toEqual([
       'panel stop (未填)',
       '核对完成',
-      '核对持仓',
+      '核对仓位',
     ])
     const html = render(connected(snapshot))
     for (const head of ['时间', '动作', '来源', '原因']) expect(html).toContain(`<th>${head}</th>`)
-    expect(html).toMatch(/<td>停止<\/td><td>面板<\/td><td class="kc-run-reason-cell">核对持仓<\/td>/)
+    expect(html).toMatch(/<td>停止<\/td><td>面板<\/td><td class="kc-run-reason-cell">核对仓位<\/td>/)
     expect(html).toMatch(/<td>解除停止<\/td><td>命令行<\/td><td class="kc-run-reason-cell">核对完成<\/td>/)
     expect(html).toContain('<td>something_new</td>')
     expect(html).not.toContain('引擎未提供')

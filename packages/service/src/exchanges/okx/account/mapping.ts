@@ -34,7 +34,7 @@ const LEVEL_NAMES: Record<string, string> = {
   '4': '组合保证金模式',
 }
 const POSITION_MODE_NAMES: Record<string, string> = {
-  net_mode: '净持仓',
+  net_mode: '净仓位',
   long_short_mode: '双向持仓',
 }
 
@@ -64,7 +64,7 @@ export function toConfig(raw: OkxAccountConfigRaw): AccountConfig | null {
 /** 读到认不得的持仓模式时的原因（交给 trading 能力的 reason）；净持仓和双向持仓都返回 null。只说明、不去改。 */
 export function positionModeProblem(config: AccountConfig): string | null {
   if (SUPPORTED_POSITION_MODES.includes(config.positionMode)) return null
-  return `账户的持仓模式是「${config.positionMode}」，KATANA 只认净持仓（net_mode）和双向持仓（long_short_mode）；不认得的模式不敢下单，本程序也不会替你改`
+  return `账户的持仓模式是「${config.positionMode}」，KATANA 只认净仓位（net_mode）和双向持仓（long_short_mode）；不认得的模式不敢下单，本程序也不会替你改`
 }
 
 export function toBalances(raw: OkxBalanceRaw): { equityUsd: number | null; balances: AccountBalance[] } {

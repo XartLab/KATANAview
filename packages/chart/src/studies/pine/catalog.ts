@@ -245,7 +245,7 @@ export const PINE_STANDARD: readonly PineEntry[] = [
   },
   {
     id: 'chande-mo',
-    title: '钱德动量摆动指标 CMO',
+    title: '钱德动量震荡指标 CMO',
     en: 'Chande Momentum Oscillator',
     short: 'CMO',
     category: 'oscillators',
@@ -303,7 +303,7 @@ export const PINE_STANDARD: readonly PineEntry[] = [
   },
   {
     id: 'dpo',
-    title: '去趋势价格振荡指标 DPO',
+    title: '去趋势价格震荡指标 DPO',
     en: 'Detrended Price Oscillator',
     short: 'DPO',
     category: 'oscillators',
@@ -441,7 +441,7 @@ export const PINE_STANDARD: readonly PineEntry[] = [
   },
   {
     id: 'price-oscillator',
-    title: '价格振荡器 PPO',
+    title: '价格震荡器 PPO',
     en: 'Price Oscillator (PPO)',
     short: 'PPO',
     category: 'momentum',
@@ -539,7 +539,7 @@ export const PINE_STANDARD: readonly PineEntry[] = [
   },
   {
     id: 'smi-ergodic-osc',
-    title: '遍历 SMI 振荡器 SMIO',
+    title: '遍历 SMI 震荡器 SMIO',
     en: 'SMI Ergodic Oscillator',
     short: 'SMIO',
     category: 'oscillators',
@@ -646,7 +646,7 @@ export const PINE_STANDARD: readonly PineEntry[] = [
   },
   {
     id: 'volume-osc',
-    title: '成交量震荡指标 VO（成交量百分比振荡 PVO）',
+    title: '成交量震荡指标 VO（成交量百分比震荡 PVO）',
     en: 'Volume Oscillator · Percentage Volume Oscillator (PVO)',
     short: 'VO',
     category: 'volume',

@@ -47,7 +47,7 @@ function feed(alerts: PriceAlert[], prices: number[], step = 1000) {
   )
 }
 
-describe('价格告警', () => {
+describe('价格提醒', () => {
   it('上穿：从下面碰到或越过；下穿反过来；跳空越过也算，在线同一边不算', () => {
     expect(crossed('above', 100, 99, 100)).toBe(true)
     expect(crossed('above', 100, 95, 120)).toBe(true)
@@ -58,7 +58,7 @@ describe('价格告警', () => {
     expect(crossed('below', 100, 99, 98)).toBe(false)
   })
 
-  it('一串新价格：被穿过的生效告警各记一次（来回穿几次也一次），带当时的价；没有前一个价时第一个价不算', () => {
+  it('一串新价格：被穿过的生效提醒各记一次（来回穿几次也一次），带当时的价；没有前一个价时第一个价不算', () => {
     const alerts = [
       alert('up'),
       alert('down', { condition: 'below', price: 90 }),
@@ -169,7 +169,7 @@ describe('价格告警', () => {
     const edited = apply(start, { type: 'edit', id: 'c', patch: { price: 120, expiresAt: null } }).book.alerts[2]
     expect(edited).toMatchObject({ price: 120, expiresAt: null, status: 'active' })
     expect(apply(start, { type: 'delete', id: 'b' }).book.alerts.map((item) => item.id)).toEqual(['a', 'c'])
-    expect(apply(start, { type: 'delete', id: 'zz' }).result).toEqual({ ok: false, message: '告警不存在' })
+    expect(apply(start, { type: 'delete', id: 'zz' }).result).toEqual({ ok: false, message: '提醒不存在' })
   })
 
   it('读存档：字段不对的丢掉', () => {

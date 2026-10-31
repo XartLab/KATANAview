@@ -10,7 +10,7 @@ const [SIM1, , , SIM4] = SIM_INSTRUMENTS
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
 
-describe('模拟盘口', () => {
+describe('模拟订单簿', () => {
   it('整本像样：买盘从高到低、卖盘从低到高，买价都低于卖价；价位不重复、按精度取整；量都大于 0', () => {
     for (const instrument of [SIM1, SIM4]) {
       const factor = 10 ** instrument.precision
@@ -62,7 +62,7 @@ describe('模拟盘口', () => {
     expect(kept.length).toBeGreaterThan(0)
   })
 
-  it('合并成热力图那样的档（SIM1 十元一档）看像真盘口：亮带停在价位上不跟着价格拖尾、不每 100ms 乱跳、按百分位上色大半是冷色', () => {
+  it('合并成热力图那样的档（SIM1 十元一档）看像真订单簿：亮带停在价位上不跟着价格拖尾、不每 100ms 乱跳、按百分位上色大半是冷色', () => {
     // 量法跟热力图一样：100ms 一列、看中间价上下各 10 档，按可见格子的第 20 与第 98 百分位上色（2026-10-07 量的，
     // 改之前：拖尾 8–10 倍、乱跳 15%、偏热 12–14%；改之后 1.3–1.8 倍、8%、5–8%；ATAS Web 上 ES 的偏热 1–7%）。
     const group = 100

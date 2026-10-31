@@ -89,7 +89,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
           最新价 <b>{trading.last === null ? '—' : formatPrice(trading.last, places.price)}</b>
         </span>
         <span className="kc-rt-fact">
-          持仓{' '}
+          仓位{' '}
           <b>
             {position
               ? `${long ? '多' : '空'} ${formatQty(dec(position.qty).abs().toFixed(), places.qty)} @ ${position.avgPrice === null ? '—' : formatAvgPrice(position.avgPrice, places.price)}`

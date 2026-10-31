@@ -52,18 +52,18 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'add',
-    label: '新建告警',
+    label: '新建提醒',
     side: 'right',
     render: (ctx) => (
       <ToolButton
-        label="新建告警"
-        title={ctx.instance.symbol ? `在 ${ctx.instance.symbol} 上新建告警` : '先选品种，再新建告警'}
+        label="新建提醒"
+        title={ctx.instance.symbol ? `在 ${ctx.instance.symbol} 上新建提醒` : '先选品种，再新建提醒'}
         onClick={() => newAlert(ctx)}
       >
         <Plus />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '新建告警…', onSelect: () => newAlert(ctx) }),
+    menu: (ctx) => ({ type: 'item', label: '新建提醒…', onSelect: () => newAlert(ctx) }),
   },
 ]
 

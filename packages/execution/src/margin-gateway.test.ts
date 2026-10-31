@@ -123,13 +123,13 @@ describe('改杠杆、改保证金模式', () => {
     expect(big.gateway.setLeverage(big.account, PERP, 126, 'ui')).toMatchObject({ ok: false, code: 'invalid' })
   })
 
-  it('有持仓不能切换保证金模式；有挂单也不能；平仓撤单之后可以。杠杆有持仓时可以改', async () => {
+  it('有仓位不能切换保证金模式；有挂单也不能；平仓撤单之后可以。杠杆有仓位时可以改', async () => {
     const env = await setup()
     const { gateway, account } = env
     await holdLong(env, '5')
     const withPosition = gateway.setMarginMode(account, PERP, 'isolated', 'ui')
     expect(withPosition).toMatchObject({ ok: false, code: 'position' })
-    expect((withPosition as { message: string }).message).toContain('持仓')
+    expect((withPosition as { message: string }).message).toContain('仓位')
     expect(gateway.margin.setting(account, PERP)?.mode).toBe('cross')
     expect(gateway.setLeverage(account, PERP, 10, 'ui')).toMatchObject({ ok: true })
 
@@ -176,7 +176,7 @@ describe('改杠杆、改保证金模式', () => {
     expect(env.gateway.setLeverage(env.account, 'NOPE@t', 10, 'ui')).toMatchObject({ ok: false, code: 'unknown' })
   })
 
-  it('现货没有杠杆和保证金模式：改杠杆拒，读设置是 null，持仓上没有保证金', async () => {
+  it('现货没有杠杆和保证金模式：改杠杆拒，读设置是 null，仓位上没有保证金', async () => {
     const env = await setup({ instrument: SPOT })
     expect(env.gateway.setLeverage(env.account, SPOT, 3, 'ui')).toMatchObject({ ok: false, code: 'invalid' })
     expect(env.gateway.setMarginMode(env.account, SPOT, 'isolated', 'ui')).toMatchObject({ ok: false, code: 'invalid' })
@@ -207,7 +207,7 @@ describe('降低杠杆要有足够保证金；提高杠杆不能让逐仓当场�
     expect(env.gateway.setLeverage(env.account, PERP, 20, 'ui')).toMatchObject({ ok: true })
   })
 
-  it('没有持仓和挂单时，降到 1x 也行（没有东西要多押）', async () => {
+  it('没有仓位和挂单时，降到 1x 也行（没有东西要多押）', async () => {
     const { gateway, account } = await setup()
     expect(gateway.setLeverage(account, PERP, 1, 'ui')).toMatchObject({ ok: true })
   })
@@ -422,8 +422,8 @@ describe('现货、A 股没有杠杆：行为不变', () => {
   })
 })
 
-describe('持仓带杠杆和保证金；预估', () => {
-  it('成交后持仓上有模式、杠杆、名义价值、占用保证金、维持保证金、预估强平价（全仓）', async () => {
+describe('仓位带杠杆和保证金；预估', () => {
+  it('成交后仓位上有模式、杠杆、名义价值、占用保证金、维持保证金、预估强平价（全仓）', async () => {
     const env = await setup()
     await holdLong(env, '150')
     // 持有 150 @100，最新价 99，20x 全仓，钱包 10,000
@@ -527,7 +527,7 @@ describe('Agent 只能提交待确认的改杠杆 / 改保证金模式', () => {
     expect(accountOf(ledger).margin).toEqual([{ instrument: PERP, mode: 'cross', leverage: 5 }])
   })
 
-  it('提交时先校验、锁着时拒；接受时重新校验——提交后有了持仓，切模式的请求接受就拒', async () => {
+  it('提交时先校验、锁着时拒；接受时重新校验——提交后有了仓位，切模式的请求接受就拒', async () => {
     const env = await setup()
     const { gateway, account } = env
     expect(

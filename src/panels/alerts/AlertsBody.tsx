@@ -76,7 +76,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     content =
       book.log.length === 0 ? (
         <PanelState title="还没有触发记录">
-          <p>告警触发时记在这里，留最近 200 条。</p>
+          <p>提醒触发时记在这里，留最近 200 条。</p>
         </PanelState>
       ) : (
         <div className="kc-alerts-table is-log" role="table" aria-label="触发记录">
@@ -113,11 +113,11 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   } else if (page === 'tape') {
     content =
       tapeRows.length === 0 ? (
-        <PanelState title="还没有磁带提醒">
-          <p>在智能磁带工具条的「提醒」里添加，这里统一开关。</p>
+        <PanelState title="还没有 Smart Tape 提醒">
+          <p>在 Smart Tape 工具条的「提醒」里添加，这里统一开关。</p>
         </PanelState>
       ) : (
-        <div className="kc-alerts-table is-tape" role="table" aria-label="磁带提醒">
+        <div className="kc-alerts-table is-tape" role="table" aria-label="Smart Tape 提醒">
           <div role="row" className="kc-alerts-head">
             <span role="columnheader">开关</span>
             <span role="columnheader">磁带</span>
@@ -164,22 +164,22 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       )
   } else if (book.alerts.length === 0) {
     content = (
-      <PanelState title="还没有告警" actions={<Button onClick={() => newAlert(ctx)}>新建告警…</Button>}>
+      <PanelState title="还没有提醒" actions={<Button onClick={() => newAlert(ctx)}>新建提醒…</Button>}>
         <p>也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。</p>
       </PanelState>
     )
   } else if (shown.length === 0) {
     content = (
       <PanelState
-        title={`没有「${statusName(filter as PriceAlert['status'])}」的告警`}
+        title={`没有「${statusName(filter as PriceAlert['status'])}」的提醒`}
         actions={<Button onClick={() => ctx.dispatch({ type: 'set', key: 'status', value: 'all' })}>看全部</Button>}
       >
-        <p>一共 {book.alerts.length} 条告警，都被状态筛选挡住了。</p>
+        <p>一共 {book.alerts.length} 条提醒，都被状态筛选挡住了。</p>
       </PanelState>
     )
   } else {
     content = (
-      <div className="kc-alerts-table" role="table" aria-label="价格告警">
+      <div className="kc-alerts-table" role="table" aria-label="价格提醒">
         <div role="row" className="kc-alerts-head">
           <span role="columnheader">状态</span>
           <span role="columnheader">品种</span>
@@ -281,14 +281,14 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       <div className="kc-alerts-bar">
         <Segmented
           size="sm"
-          label="告警面板"
+          label="提醒面板"
           value={page}
           options={[
             [
               'alerts',
-              filter === 'all' ? `告警 ${book.alerts.length}` : `告警 ${shown.length} / ${book.alerts.length}`,
+              filter === 'all' ? `提醒 ${book.alerts.length}` : `提醒 ${shown.length} / ${book.alerts.length}`,
             ],
-            ['tape', `磁带提醒 ${tapeRows.length}`],
+            ['tape', `Smart Tape 提醒 ${tapeRows.length}`],
             ['log', `触发记录 ${book.log.length}`],
           ]}
           onValue={(next) => setPage(next as Page)}
@@ -311,9 +311,9 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       </p>
       <p className="kc-alerts-note">
         {page === 'tape'
-          ? '磁带提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。'
+          ? 'Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。'
           : '只在页面开着时判断；关了页面不触发。'}
-        {ctx.instance.group === null && '没联动：给告警面板和图表选同一个联动组，点一行就在那张图上打开。'}
+        {ctx.instance.group === null && '没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。'}
       </p>
     </div>
   )

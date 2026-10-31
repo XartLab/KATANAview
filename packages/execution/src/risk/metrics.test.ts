@@ -175,7 +175,7 @@ describe('openingOrderIds：今日开仓成交的委托', () => {
       orderId,
     }) as Trade
 
-  it('开仓算，平仓不算；反手那一张里超出持仓的部分算开仓', () => {
+  it('开仓算，平仓不算；反手那一张里超出仓位的部分算开仓', () => {
     const trades = [
       fill('t1', 'buy', '10', 1, 'o1'), // 开
       fill('t2', 'sell', '4', 2, 'o2'), // 减
@@ -184,7 +184,7 @@ describe('openingOrderIds：今日开仓成交的委托', () => {
     ]
     expect([...openingOrderIds(trades, account, window)].sort()).toEqual(['o1', 'o3'])
   })
-  it('昨天开的仓今天平，不算今天的开仓；期初持仓不是委托', () => {
+  it('昨天开的仓今天平，不算今天的开仓；期初仓位不是委托', () => {
     const trades = [fill('t0', 'buy', '5', -3, null, 'opening'), fill('t1', 'sell', '5', 1, 'o1')]
     expect([...openingOrderIds(trades, account, window)]).toEqual([])
   })
@@ -216,7 +216,7 @@ describe('exposureOf 与 topShare', () => {
     expect(exposure.byInstrument.get('A')!.toFixed()).toBe('500')
     expect(topShare(exposure)).toEqual({ instrument: 'A', share: 500 / 600 })
   })
-  it('只有在途、没有仓位的叶行（held 是 false）不算持仓敞口', () => {
+  it('只有在途、没有仓位的叶行（held 是 false）不算仓位敞口', () => {
     expect(exposureOf([leaf('A', null, 'USDT', false)], account).gross.toFixed()).toBe('0')
   })
 })

@@ -321,7 +321,7 @@ export function barRule(settings: Settings): TradeBarRule | null {
  * tradingview.com/blog/cn/，2026-10-17。Order Flow 没查到 TradingView 里的同名图型，按主会话定的规则保留英文专有名词。
  * 图型菜单与设置栏的页签用同一份写法。
  */
-export const FOOTPRINT_NAME = '成交量轨迹'
+export const FOOTPRINT_NAME = '足迹图'
 export const TPO_NAME = '时间价格机会（TPO）'
 export const CHART_TYPES = [
   ['bars', '美国线'],

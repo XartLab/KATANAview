@@ -17,7 +17,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 // （liquidity-stats-painter.ts）。这里按品种的价格定向数据源要历史时的档宽。
 
 const HINT =
-  '离中间价 ±2.5% 以内的限价单（美元）。不指着图：现在的盘口，跟上一个 30 分钟的平均比；指着图：那 30 分钟里每分钟一本的平均，跟前 30 分钟比。'
+  '离中间价 ±2.5% 以内的限价单（美元）。不指着图：现在的订单簿，跟上一个 30 分钟的平均比；指着图：那 30 分钟里每分钟一本的平均，跟前 30 分钟比。'
 
 export function LiquidityStatsBody({ ctx }: { ctx: PanelContext }) {
   const resolved = useResolvedSymbol(ctx.instance.symbol)
@@ -34,8 +34,8 @@ export function LiquidityStatsBody({ ctx }: { ctx: PanelContext }) {
   if (!feed.subscribeDepth || !feed.getDepthHistory) {
     const why = missingReason(source, 'depth', 'depthHistory')
     return (
-      <PanelState tag="不支持" title="这个数据源不提供盘口历史">
-        <p>流动性统计要实时盘口，加上最近 24 小时每分钟的盘口。</p>
+      <PanelState tag="不支持" title="这个数据源不提供订单簿历史">
+        <p>流动性统计要实时订单簿，加上最近 24 小时每分钟的订单簿。</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -71,16 +71,16 @@ function LiquidityStats({
   const { readout } = status
 
   let overlay = null
-  if (status.state === 'loading') overlay = <PanelState tag="加载中" title="正在取 24 小时的盘口" />
+  if (status.state === 'loading') overlay = <PanelState tag="加载中" title="正在取 24 小时的订单簿" />
   else if (status.state === 'missing')
     overlay = (
-      <PanelState tag="没有记录" title="数据源这 24 小时没有盘口记录">
+      <PanelState tag="没有记录" title="数据源这 24 小时没有订单簿记录">
         <p>{status.message}</p>
       </PanelState>
     )
   else if (status.state === 'error')
     overlay = (
-      <PanelState tag="出错" title="没要到盘口历史，过一会儿再要">
+      <PanelState tag="出错" title="没要到订单簿历史，过一会儿再要">
         <p>{status.message}</p>
       </PanelState>
     )
@@ -88,7 +88,7 @@ function LiquidityStats({
   return (
     <div className="kc-stats">
       <StatsHeader
-        label={readout?.time ? formatDayMinute(readout.time) : '盘口流动性'}
+        label={readout?.time ? formatDayMinute(readout.time) : '订单簿流动性'}
         hint={HINT}
         value={readout?.total ?? null}
         change={readout?.change ?? null}

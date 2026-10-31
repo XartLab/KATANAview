@@ -178,8 +178,8 @@ CI 跑同样的几项。少过一项都不算完成。
   effect 里要读最新值用 `useEffectEvent`，不在渲染里写 ref、不在渲染里取时间。
 - 注释写代码表达不了的约束与出处（例：「照 OpenMarket 的 …，2026-10-06 读自其源码」），不写「下一行做什么」。
 - 用成熟的轮子降低复杂度；加依赖前先查现有依赖的文档和类型定义，确认做不到再加。
-- 依赖版本：开发依赖、应用依赖写死确切版本，且发布满两周才用。例外：发布到 npm 的包（chart、market）的**运行时依赖**写 `^` 区间，
-  确切版本由 `pnpm-lock.yaml` 锁，满两周的规则照旧；原因与做法见 [包规范](docs/contributing/packages.md#依赖声明)。
+- 依赖版本：开发依赖、应用依赖写死确切版本。例外：发布到 npm 的包（chart、market）的**运行时依赖**写 `^` 区间，
+  确切版本由 `pnpm-lock.yaml` 锁；原因与做法见 [包规范](docs/contributing/packages.md#依赖声明)。
 - 内部文档、注释、提交说明用中文；对外的 README、CONTRIBUTING、SECURITY、CHANGELOG、GitHub 模板用英文。
 
 ---
@@ -235,6 +235,8 @@ CI 跑同样的几项。少过一项都不算完成。
 另有辅助思考与审查的技能也随仓库带在 `.claude/skills/`（不用装插件，云端会话也能用）：`grilling`、`codebase-design`、`diagnosing-bugs`
 （取自 mattpocock/skills）、`verification-before-completion`、`receiving-code-review`（取自 obra/superpowers）与 `explain-the-number`、`benchmark-checklist`、`blast-radius`、`attack-the-premise`、多模型对抗审查 `interrogate`（pstack 的中文适配），以及这些 pstack 技能正文链到的兄弟技能（`how`、`why` 等）。
 全部从组织技能库 XartLab/Agentskills 复制；`interrogate` 的审阅者与别家模型座位见 [.agents/pstack-models.md](.agents/pstack-models.md)。收了哪些、没收哪些和为什么、怎么更新，见 [.claude/skills/README.md](.claude/skills/README.md)。只收辅助思考的，不收流程框架。
+
+软件工厂也随仓库带（2026-10-31 用户定，见 [decisions.md](docs/decisions.md)）：给 issue 贴 `factory` 标签，在本机 Claude Code 里跑 `/factory run`，一张 issue 一个 PR，工厂出的 PR 一律等人合。脚本与配置在 `factory/`，技能在 `.claude/skills/factory/`，运行状态（`factory/jobs/` 等）不进仓库。
 
 ### 规格与拆票（2026-10-24 Curry 定：规格驱动开发）
 

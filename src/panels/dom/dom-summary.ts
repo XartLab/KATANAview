@@ -9,8 +9,8 @@ import type { DomStatus } from './dom-painter'
 
 /** 价格按品种的小数位写；量按币写（缩写与千分位同成交带）。 */
 export function domSummary(status: DomStatus, last: number | null, precision: number): string {
-  if (!status.live) return t`实时盘口未连接`
-  if (!status.ready || !status.summary) return t`正在等盘口`
+  if (!status.live) return t`实时订单簿未连接`
+  if (!status.ready || !status.summary) return t`正在等订单簿`
   const { bid, ask } = status.summary
   const parts: string[] = []
   if (bid) {

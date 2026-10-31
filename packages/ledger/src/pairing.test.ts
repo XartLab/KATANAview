@@ -116,7 +116,7 @@ describe('配对：FIFO', () => {
     expect(new Set(parts).size).toBeGreaterThan(1)
   })
 
-  it('平的比持仓多（不能做空的品种）：超出部分缺开仓数据，不算盈亏', () => {
+  it('平的比仓位多（不能做空的品种）：超出部分缺开仓数据，不算盈亏', () => {
     const result = pairFills(
       [fill('f1', 'buy', '100', '10', 0), fill('f2', 'sell', '300', '11', 1, { fees: [usdt('3')] })],
       STOCK,
@@ -145,7 +145,7 @@ describe('配对：FIFO', () => {
     expect(result.fees).toEqual([{ currency: 'USDT', amount: '60' }])
   })
 
-  it('合约乘数、反向合约、期初持仓', () => {
+  it('合约乘数、反向合约、期初仓位', () => {
     const future = pairFills([fill('f1', 'buy', '2', '4000', 0), fill('f2', 'sell', '2', '4010', 1)], INDEX_FUTURE)
     expect(future.matches[0]).toMatchObject({ pnl: '6000', pnlCurrency: 'CNY', ticks: '50' })
     const inverse = pairFills([fill('f1', 'buy', '10', '50000', 0), fill('f2', 'sell', '10', '62500', 1)], INVERSE)
@@ -167,7 +167,7 @@ describe('配对：FIFO', () => {
     expect(result.matches[0].pnl).toBe('1')
   })
 
-  it('十进制：0.1 + 0.2 不出灰尘，持仓减到零就是零', () => {
+  it('十进制：0.1 + 0.2 不出灰尘，仓位减到零就是零', () => {
     const result = pairFills(
       [fill('f1', 'buy', '0.1', '100', 0), fill('f2', 'buy', '0.2', '100', 1), fill('f3', 'sell', '0.3', '100', 2)],
       PERP,

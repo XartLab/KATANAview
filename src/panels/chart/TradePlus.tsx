@@ -80,7 +80,7 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
       : []),
     {
       type: 'item',
-      label: `在 ${priceText(spot.price)} 添加告警…`,
+      label: `在 ${priceText(spot.price)} 添加提醒…`,
       hint: rescaled ? rescaledHint() : undefined,
       disabled: rescaled,
       onSelect: () => ctx.openDialog({ type: 'alert', symbol, price: spot.price }),
@@ -101,7 +101,7 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
     >
       <Menu.Trigger
         className="kc-trade-plus"
-        aria-label={scope ? `在 ${priceText(spot.price)} 下单` : `在 ${priceText(spot.price)} 加告警`}
+        aria-label={scope ? `在 ${priceText(spot.price)} 下单` : `在 ${priceText(spot.price)} 加提醒`}
         style={{ top: spot.y - SIZE / 2, left: spot.left }}
         onPointerEnter={() => {
           cancelHide()

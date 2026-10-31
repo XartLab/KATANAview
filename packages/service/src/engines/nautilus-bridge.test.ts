@@ -81,16 +81,16 @@ describe('引擎桥的客户端', () => {
     const views = await setup()
     fake.push(bridgeFrame())
     await until(() => views.at(-1)?.snapshot !== null && views.at(-1)?.link === 'connected')
-    await expect(bridge!.stop('  核对持仓 ')).resolves.toEqual({ ok: true })
+    await expect(bridge!.stop('  核对仓位 ')).resolves.toEqual({ ok: true })
     await expect(bridge!.stop('   ')).resolves.toEqual({ ok: true })
     await expect(bridge!.stop('')).resolves.toEqual({ ok: true })
-    expect(fake.commands).toEqual([{ type: 'stop', reason: '核对持仓' }, { type: 'stop' }, { type: 'stop' }])
+    expect(fake.commands).toEqual([{ type: 'stop', reason: '核对仓位' }, { type: 'stop' }, { type: 'stop' }])
     // 假引擎照真引擎记干预，随下一帧发来；桥换成驼峰。
     await until(() => (views.at(-1)?.snapshot?.interventions?.length ?? 0) === 3)
     expect(
       views.at(-1)?.snapshot?.interventions?.map(({ action, source, reason }) => ({ action, source, reason })),
     ).toEqual([
-      { action: 'stop', source: 'panel', reason: '核对持仓' },
+      { action: 'stop', source: 'panel', reason: '核对仓位' },
       { action: 'stop', source: 'panel', reason: 'panel stop (未填)' },
       { action: 'stop', source: 'panel', reason: 'panel stop (未填)' },
     ])

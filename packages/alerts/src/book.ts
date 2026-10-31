@@ -120,7 +120,7 @@ function checkDraft(draft: Partial<AlertDraft>, now: number): string | null {
 }
 
 const activeCount = (alerts: readonly PriceAlert[]) => alerts.filter((alert) => alert.status === 'active').length
-const tooMany = () => fail(`最多同时 ${MAX_ACTIVE_ALERTS} 条生效的告警，先停掉或删掉几条`)
+const tooMany = () => fail(`最多同时 ${MAX_ACTIVE_ALERTS} 条生效的提醒，先停掉或删掉几条`)
 
 /** 用户与 Agent 的一次修改。book 不变时原样返回（调用方据此判断要不要存）。 */
 export function applyAlertAction(book: AlertBook, action: AlertAction, now: number, newId: () => string): AlertOutcome {
@@ -143,7 +143,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
       }
       const problem = checkRule(rule) ?? checkDraft(action, now)
       if (problem) return same(fail(problem))
-      if (book.alerts.length >= MAX_ALERTS) return same(fail(`最多 ${MAX_ALERTS} 条告警，先删掉几条`))
+      if (book.alerts.length >= MAX_ALERTS) return same(fail(`最多 ${MAX_ALERTS} 条提醒，先删掉几条`))
       if (activeCount(book.alerts) >= MAX_ACTIVE_ALERTS) return same(tooMany())
       const alert: PriceAlert = {
         id: newId(),
@@ -161,7 +161,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
     }
     case 'edit': {
       const alert = find(action.id)
-      if (!alert) return same(fail('告警不存在'))
+      if (!alert) return same(fail('提醒不存在'))
       const { symbol, condition, price, upper, window, repeat, expiresAt, note } = action.patch
       const rule = {
         condition: condition ?? alert.condition,
@@ -187,12 +187,12 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
     }
     case 'stop': {
       const alert = find(action.id)
-      if (!alert) return same(fail('告警不存在'))
+      if (!alert) return same(fail('提醒不存在'))
       return alert.status === 'active' ? replace({ ...alert, status: 'stopped' }) : same(ok())
     }
     case 'resume': {
       const alert = find(action.id)
-      if (!alert) return same(fail('告警不存在'))
+      if (!alert) return same(fail('提醒不存在'))
       if (alert.status === 'active') return same(ok())
       if (alert.expiresAt !== null && alert.expiresAt <= now)
         return same(fail('已经过了到期时间，先改一个新的到期时间'))
@@ -200,7 +200,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
       return replace({ ...alert, status: 'active', armedAt: now })
     }
     case 'delete': {
-      if (!find(action.id)) return same(fail('告警不存在'))
+      if (!find(action.id)) return same(fail('提醒不存在'))
       return { book: { ...book, alerts: book.alerts.filter((alert) => alert.id !== action.id) }, result: ok() }
     }
     case 'clearLog':

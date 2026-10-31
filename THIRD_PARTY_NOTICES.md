@@ -55,6 +55,13 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
 | `verification-before-completion`, `receiving-code-review` | https://github.com/obra/superpowers | Copyright (c) 2025 Jesse Vincent | MIT, [`LICENSE-superpowers.txt`](.claude/skills/LICENSE-superpowers.txt) |
 | `arena`, `attack-the-premise`, `benchmark-checklist`, `blast-radius`, `build-the-lever`, `encode-lessons-in-structure`, `explain-the-number`, `fix-root-causes`, `how`, `interrogate`, `laziness-protocol`, `prove-it-works`, `redesign-from-first-principles`, `separate-before-serializing-shared-state`, `show-me-your-work`, `unslop`, `why` | https://github.com/cursor/plugins (`pstack/`, commit `ab69380`), adapted by [XartLab/Agentskills](https://github.com/XartLab/Agentskills) | Copyright (c) 2026 Lauren Tan | MIT, `LICENSE` in each skill directory (upstream path in its `SOURCE.json`) |
 
+- **`factory/`, `.claude/agents/`, `.claude/skills/factory/`** hold the software factory (`issue-factory`) from
+  [XartLab/Agentskills](https://github.com/XartLab/Agentskills) (`external/zazencodes/skills/issue-factory`), an adaptation
+  of [zazencodes/zazencodes-season-3](https://github.com/zazencodes/zazencodes-season-3/tree/11def63dff45dc13e2e161118d76cde0f316ed4f/src/software-factory-claude-code-v2)
+  (commit `11def63`), GNU General Public License v3.0, full text in [`factory/LICENSE`](factory/LICENSE). It is development
+  tooling for agents (Python scripts, Markdown prompts, a local dashboard page) and is not part of the built application.
+  Source files with a header carry `SPDX-License-Identifier: GPL-3.0-only`. GPL-3.0 code can be combined with
+  AGPL-3.0-only code (section 13 of both licenses).
 - **`packages/chart/src/studies/pine/vendor/`** holds the TradingView built-in indicators and candlestick patterns of
   [lightweight-charts-indicators](https://github.com/deepentropy/lightweight-charts-indicators) v0.10.0 (commit
   `6d6e7ec`), MIT License, Copyright (c) 2025 Odyssée. Each file keeps an `SPDX-License-Identifier: MIT` header and

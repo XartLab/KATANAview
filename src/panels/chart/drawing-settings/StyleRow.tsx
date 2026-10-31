@@ -466,7 +466,7 @@ export function StyleRow({ id }: { id: string }) {
       return (
         <SettingsRow label={t`样式`}>
           <Dropdown
-            label={t`叉子线样式`}
+            label={t`干草叉样式`}
             width={160}
             value={kind}
             options={PITCHFORK_STYLES.map(

@@ -107,7 +107,7 @@ export const bidAskFields: FieldSpec[] = [
     default: [],
     options: VALUE_LINE_PARTS,
     dropdown: { empty: '隐藏' },
-    tip: '实时盘口的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有盘口（数据源没提供、断线）时不画',
+    tip: '实时订单簿的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有订单簿（数据源没提供、断线）时不画',
   },
   { key: 'bidColor', label: 'Bid 颜色', tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
   { key: 'askColor', label: 'Ask 颜色', tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },

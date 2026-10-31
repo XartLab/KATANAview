@@ -154,7 +154,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       depth: live(),
       tradeQuotes: unsupported('OKX 的公开逐笔不带成交前后的买一卖一'),
       liquidations: unsupported('这一版没接 OKX 的强平推送（liquidation-orders 通道的字段与历史深度待核对）'),
-      depthHistory: unsupported('OKX 没有公开的历史盘口'),
+      depthHistory: unsupported('OKX 没有公开的历史订单簿'),
       volumeAtPrice: unsupported('OKX 没有按价格汇总的成交接口，不拿 K 线凑'),
       replay: { ok: true },
       account: options.account ? options.account.capabilities().account : unsupported('这个入口没有接账户'),

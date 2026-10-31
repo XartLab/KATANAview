@@ -28,7 +28,7 @@ const alert: PriceAlert = {
   triggeredAt: null,
 }
 
-describe('建告警窗的表单', () => {
+describe('建提醒窗的表单', () => {
   it('条件按价格在现价哪一边自动选；不知道现价时是上穿', () => {
     expect(autoCondition(110, 100)).toBe('above')
     expect(autoCondition(90, 100)).toBe('below')
@@ -56,7 +56,7 @@ describe('建告警窗的表单', () => {
     ).toBe('above')
   })
 
-  it('改的时候是告警原来的值，到期默认「不变」；拖线没存上时带来的价优先', () => {
+  it('改的时候是提醒原来的值，到期默认「不变」；拖线没存上时带来的价优先', () => {
     expect(initialDraft({ type: 'alert', id: 'a' }, alert)).toEqual({
       condition: 'below',
       conditionSet: true,
@@ -107,7 +107,7 @@ describe('建告警窗的表单', () => {
     })
   })
 
-  it('改上涨下跌的告警：幅度是告警的价，价位不跟着它', () => {
+  it('改上涨下跌的提醒：幅度是提醒的价，价位不跟着它', () => {
     const draft = initialDraft({ type: 'alert', id: 'a' }, { ...alert, condition: 'down', price: 3, window: 60_000 })
     expect(draft).toMatchObject({ amount: 3, price: 0, priceSet: false, window: 60_000 })
   })

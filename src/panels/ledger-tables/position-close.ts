@@ -78,7 +78,7 @@ export function planLeg(
     qty: canon(action === 'reverse' ? size.times(2) : size),
   }
   if (leg.leg !== 'net') return { ...planned, route: 'blocked', reason: '对冲账户的分腿还不能单独平' }
-  if (held.isZero()) return { ...planned, route: 'blocked', reason: '没有持仓' }
+  if (held.isZero()) return { ...planned, route: 'blocked', reason: '没有仓位' }
   return { ...planned, ...routeOf(account, live) }
 }
 
@@ -109,7 +109,7 @@ export type CloseAvailability = { ok: boolean; why: string }
  * 反手只对恰好一条仓位有意义（多条的净方向不同、没法一起反手）。
  */
 export function availability(plans: readonly PlannedLeg[], action: CloseAction): CloseAvailability {
-  if (plans.length === 0) return { ok: false, why: '没有持仓' }
+  if (plans.length === 0) return { ok: false, why: '没有仓位' }
   if (action === 'reverse' && plans.length > 1) return { ok: false, why: '反手一次只能反一条仓位' }
   const open = plans.find((plan) => plan.route !== 'blocked')
   return open ? { ok: true, why: '' } : { ok: false, why: plans[0].reason }
@@ -153,7 +153,7 @@ export function partialError(held: string, text: string): string | null {
   if (typed === '' || !/^\d*\.?\d+$/.test(typed)) return '数量要填正数'
   const qty = dec(typed)
   if (qty.lte(0)) return '数量要大于 0'
-  if (qty.gte(dec(held).abs())) return '部分平仓的数量要小于持仓；全平请取消勾选'
+  if (qty.gte(dec(held).abs())) return '部分平仓的数量要小于仓位；全平请取消勾选'
   return null
 }
 

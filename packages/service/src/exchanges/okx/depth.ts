@@ -48,7 +48,7 @@ export function subscribeOkxDepth(
     book.reset()
     awaiting = true
     failures += 1
-    onStatus?.(false, `盘口${why}，正在重订`)
+    onStatus?.(false, `订单簿${why}，正在重订`)
     if (timer) return
     timer = setTimeout(() => {
       timer = null
@@ -60,7 +60,7 @@ export function subscribeOkxDepth(
   const joining = stream.subscribers(topic) > 0
   const stopStream = stream.subscribe(topic, (push) => {
     if (push.kind === 'error') {
-      onStatus?.(false, `OKX 拒绝了盘口订阅：${push.message}`)
+      onStatus?.(false, `OKX 拒绝了订单簿订阅：${push.message}`)
       return
     }
     // 订阅回执之前的旧推送、重订之前排着的增量：没有新整本就不认。

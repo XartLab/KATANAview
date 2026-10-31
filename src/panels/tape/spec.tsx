@@ -189,7 +189,7 @@ const fields: FieldSpec[] = [
     tab: 'indicators',
     type: 'bool',
     default: true,
-    tip: '成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色（ATAS 的 Current Best Bid / Best Ask）；数据源没有盘口时不显示',
+    tip: '成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色（ATAS 的 Current Best Bid / Best Ask）；数据源没有订单簿时不显示',
   },
   {
     key: 'showStrength',

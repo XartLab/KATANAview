@@ -16,7 +16,7 @@ const P2: Pt = { x: 300, y: 200 }
 const PTS = [P0, P1, P2]
 const MID = { x: 300, y: 150 }
 
-describe('叉子线的中线起点与方向', () => {
+describe('干草叉的中线起点与方向', () => {
   it('安德鲁斯（Original）：从 P0 起，指向 mid(P1,P2)', () => {
     const g = pitchforkGeom('pitchfork', PTS)!
     expect(g.pivot).toEqual(P0)
@@ -25,19 +25,19 @@ describe('叉子线的中线起点与方向', () => {
     expect(g.half).toEqual({ x: 0, y: 50 })
   })
 
-  it('Schiff：起点在 P0 那根柱上，价格取 P0 与 P1 的一半', () => {
+  it('希夫：起点在 P0 那根柱上，价格取 P0 与 P1 的一半', () => {
     const g = pitchforkGeom('schiff-pitchfork', PTS)!
     expect(g.pivot).toEqual({ x: 100, y: 200 })
     expect(g.dir).toEqual({ x: 200, y: -50 })
   })
 
-  it('修正 Schiff：起点是 P0 与 P1 的中点（时间、价格都取一半）', () => {
+  it('改良希夫：起点是 P0 与 P1 的中点（时间、价格都取一半）', () => {
     const g = pitchforkGeom('modified-schiff-pitchfork', PTS)!
     expect(g.pivot).toEqual({ x: 200, y: 200 })
     expect(g.dir).toEqual({ x: 100, y: -50 })
   })
 
-  it('内部叉子线：起点是 mid(P1,P2)，方向是 P2 − mid(P0,P1)', () => {
+  it('内部干草叉：起点是 mid(P1,P2)，方向是 P2 − mid(P0,P1)', () => {
     const g = pitchforkGeom('inside-pitchfork', PTS)!
     expect(g.pivot).toEqual(MID)
     expect(g.dir).toEqual({ x: 100, y: 0 })
@@ -68,7 +68,7 @@ type Line = Extract<SceneItem, { t: 'line' }>
 const lines = (scene: SceneItem[]) => scene.filter((item): item is Line => item.t === 'line')
 const W = 500
 
-describe('叉子线的画面', () => {
+describe('干草叉的画面', () => {
   const style = OVERLAY_SPECS.pitchfork.defaults as DrawingStyle
 
   it('画柄 P1→P2、中线（画图颜色）、两侧各一条可见层级线（0.5 与 1）', () => {
@@ -104,7 +104,7 @@ describe('叉子线的画面', () => {
   })
 })
 
-describe('叉子扇（Pitchfan）', () => {
+describe('Pitchfan', () => {
   const style = OVERLAY_SPECS.pitchfan.defaults as DrawingStyle
 
   it('从 P0 射出：中线指向 mid(P1,P2)，系数 1 的两条射线指向 P1、P2', () => {

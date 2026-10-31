@@ -8,7 +8,7 @@ type Row = [level: 'error' | 'warn' | 'info' | 'debug', source: string, message:
 const ROWS: Row[] = [
   ['info', 'connections.data', '连接数据源：模拟市场'],
   ['info', 'workspace', '新建工作区：Tab 2'],
-  ['warn', 'alerts', '告警过期：SIM4USDT@sim 上穿 0.3'],
+  ['warn', 'alerts', '提醒过期：SIM4USDT@sim 上穿 0.3'],
   ['error', 'connections.agent', '连不上 OpenAlice（http://localhost:3002）：Failed to fetch'],
   ['debug', 'panel', '渲染了一帧'],
   ['info', 'agent', 'Agent 面板 p1 tool：成功'],
@@ -34,7 +34,7 @@ test('logs', async ({ page }) => {
     '信息：Agent 面板 p1 tool：成功',
     '调试：渲染了一帧',
     '错误：连不上 OpenAlice（http://localhost:3002）：Failed to fetch',
-    '警告：告警过期：SIM4USDT@sim 上穿 0.3',
+    '警告：提醒过期：SIM4USDT@sim 上穿 0.3',
     '信息：新建工作区：Tab 2',
     '信息：连接数据源：模拟市场',
   ])
@@ -192,21 +192,21 @@ test('logs-settings', async ({ page }) => {
   await expect(dialog).toBeVisible()
   // 日志级别页：按来源树设级别，没设的是「继承」，根「应用」默认信息。
   await expect(dialog.getByRole('combobox', { name: '应用的级别' })).toContainText('信息')
-  await expect(dialog.getByRole('combobox', { name: '告警的级别' })).toContainText('继承')
+  await expect(dialog.getByRole('combobox', { name: '提醒的级别' })).toContainText('继承')
   await page.evaluate(() => {
-    window.panelHarness.log.info('alerts', '告警：信息一')
+    window.panelHarness.log.info('alerts', '提醒：信息一')
   })
-  await dialog.getByRole('combobox', { name: '告警的级别' }).click()
+  await dialog.getByRole('combobox', { name: '提醒的级别' }).click()
   await page.getByRole('option', { name: '警告' }).click()
-  await expect(dialog.getByRole('combobox', { name: '告警的级别' })).toContainText('警告')
+  await expect(dialog.getByRole('combobox', { name: '提醒的级别' })).toContainText('警告')
   // 告警设成警告后，它的信息不再记，警告照记；别的来源不受影响。
   await page.evaluate(() => {
-    window.panelHarness.log.info('alerts', '告警：信息二')
-    window.panelHarness.log.warn('alerts', '告警：警告三')
+    window.panelHarness.log.info('alerts', '提醒：信息二')
+    window.panelHarness.log.warn('alerts', '提醒：警告三')
     window.panelHarness.log.info('workspace', '工作区：信息四')
   })
   await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
-  expect(await messages(page)).toEqual(['信息：工作区：信息四', '警告：告警：警告三', '信息：告警：信息一'])
+  expect(await messages(page)).toEqual(['信息：工作区：信息四', '警告：提醒：警告三', '信息：提醒：信息一'])
   // 通用页：保留行数默认 1000；输完离开输入框才生效（输 150 的过程中不会先裁到 15 行）。
   await page.getByRole('button', { name: '日志设置' }).click()
   await dialog.getByRole('button', { name: '通用' }).click()

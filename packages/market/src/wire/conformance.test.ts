@@ -112,7 +112,7 @@ describe('一致性：请求', () => {
     expect(none.error).toBeUndefined()
   })
 
-  it('逐笔（含成交前后的买一卖一）、强平、盘口历史、价位成交量都和直连相等', async () => {
+  it('逐笔（含成交前后的买一卖一）、强平、订单簿历史、价位成交量都和直连相等', async () => {
     const h = createHarness()
     const remote = h.remote()
     const trades = await remote.feed.getTrades!({ symbol: SIM1, ...WINDOW, limit: Infinity, signal: signal() })
@@ -256,7 +256,7 @@ describe('一致性：取消', () => {
 })
 
 describe('一致性：订阅', () => {
-  it('K 线、逐笔、强平、盘口、行情：订阅后时钟走的每一步，前端收到的和直连逐项相等', async () => {
+  it('K 线、逐笔、强平、订单簿、行情：订阅后时钟走的每一步，前端收到的和直连逐项相等', async () => {
     const h = createHarness()
     const remote = h.remote()
     const wire = {

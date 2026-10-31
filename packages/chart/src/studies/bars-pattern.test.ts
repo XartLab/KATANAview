@@ -38,7 +38,7 @@ const painted = (inputs: StudyInputs = {}, bars: Bar[] = BARS, tick = 0.5) =>
     .map((color, index) => (color === null ? -1 : index))
     .filter((index) => index >= 0)
 
-describe('K 线形态（照 ATAS BarsPattern.cs）', () => {
+describe('Bars Pattern（照 ATAS BarsPattern.cs）', () => {
   it('在注册表里；什么条件也没开时每根都涂默认蓝，输出按柱对齐', () => {
     expect(def()).toBeDefined()
     const output = barsPattern(BARS, resolveInputs(def(), {}), { tick: 0.5, visible: null })

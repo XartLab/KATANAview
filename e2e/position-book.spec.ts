@@ -114,7 +114,7 @@ test.describe('仓位簿', () => {
     await expect(page.getByRole('group', { name: '视角' })).toBeVisible()
   })
 
-  test('position-book-symbol: 品种视角：一个品种一行，×2 账户；在途单独一列、不和持仓相加；展开是两个账户', async ({
+  test('position-book-symbol: 品种视角：一个品种一行，×2 账户；在途单独一列、不和仓位相加；展开是两个账户', async ({
     page,
   }) => {
     await expect(tree(page)).toHaveAccessibleName(/按品种/)
@@ -189,7 +189,7 @@ test.describe('仓位簿', () => {
     const accounts = await Promise.all([0, 1].map((i) => cells(rows(page).nth(i))))
     expect(accounts.map((c) => c[COL.name])).toEqual(['A 主账户 ×1 品种', 'B 回放账户 ×1 品种 SIM'])
     // 不同品种的数量加不得：账户行的持仓列写持仓数，没有均价、现价
-    expect(accounts.map((c) => c[COL.size])).toEqual(['1 持仓', '1 持仓'])
+    expect(accounts.map((c) => c[COL.size])).toEqual(['1 仓位', '1 仓位'])
     expect(accounts.map((c) => [c[COL.avg], c[COL.last]])).toEqual([
       ['', ''],
       ['', ''],

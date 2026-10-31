@@ -51,7 +51,7 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
     await replayDesk().getByRole('button', { name: '平仓', exact: true }).click()
     await page.getByRole('dialog', { name: '平仓' }).getByRole('button', { name: '平仓', exact: true }).click()
     await setTime(page, lane, FIXED_TIME + 60_000)
-    await expect(replayDesk()).toContainText('持仓 无', { timeout: 30_000 })
+    await expect(replayDesk()).toContainText('仓位 无', { timeout: 30_000 })
     await replayDesk().getByRole('button', { name: '结束回放交易' }).click()
     await replayDesk().getByRole('button', { name: '确认结束？' }).click()
     const result = page.getByRole('dialog', { name: '回放交易结果' })

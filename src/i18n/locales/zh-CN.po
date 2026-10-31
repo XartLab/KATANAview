@@ -834,9 +834,9 @@ msgstr "overlay 要是 true 或 false"
 msgid "precision 要是 0 到 {MAX_PRECISION} 的整数"
 msgstr "precision 要是 0 到 {MAX_PRECISION} 的整数"
 
-#: src/panels/chart/drawing-settings/settings-labels.ts
-msgid "Schiff"
-msgstr "Schiff"
+#: src/panels/kit/sound-events.ts
+msgid "Smart Tape 提醒"
+msgstr "Smart Tape 提醒"
 
 #: src/analysis/script/definition.ts
 msgid "source 要是脚本的源码"
@@ -1274,8 +1274,14 @@ msgstr "从文件导入"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
-msgid "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
-msgstr "从期初持仓开始：开仓价是对账单给的，不是真实成交。"
+msgid "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
+msgstr "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/run-center/RunCenterBody.tsx
+#: src/shell/AccountSummary.tsx
+msgid "仓位"
+msgstr "仓位"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "仓位 {maxPosition} · 单笔 {maxOrderNotional} · 回撤线 {drawdownStop}"
@@ -1331,12 +1337,12 @@ msgid "价格偏移"
 msgstr "价格偏移"
 
 #: src/panels/kit/sound-events.ts
-msgid "价格告警"
-msgstr "价格告警"
+msgid "价格提醒"
+msgstr "价格提醒"
 
 #: src/panels/kit/sound-events.ts
-msgid "价格告警触发时"
-msgstr "价格告警触发时"
+msgid "价格提醒触发时"
+msgstr "价格提醒触发时"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "价格来源"
@@ -1402,8 +1408,8 @@ msgstr "使用下偏差"
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "例：核对持仓"
-msgstr "例：核对持仓"
+msgid "例：核对仓位"
+msgstr "例：核对仓位"
 
 #: src/panels/chart/drawing-text.ts
 msgid "便签内容"
@@ -2115,10 +2121,6 @@ msgstr "参数（加到图上后在图层设置里调）："
 msgid "参数已保存"
 msgstr "参数已保存"
 
-#: src/panels/chart/drawing-settings/StyleRow.tsx
-msgid "叉子线样式"
-msgstr "叉子线样式"
-
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "双击改名"
 msgstr "双击改名"
@@ -2205,8 +2207,8 @@ msgid "只用 OKX 模拟交易（Demo Trading）的 API，权限选「只读」�
 msgstr "只用 OKX 模拟交易（Demo Trading）的 API，权限选「只读」。密钥由本机服务加密保存在这台电脑上，界面不留存、也不会再显示；实盘密钥会被 OKX 拒绝。"
 
 #: src/shell/AlertSettingsPage.tsx
-msgid "只画生效的告警"
-msgstr "只画生效的告警"
+msgid "只画生效的提醒"
+msgstr "只画生效的提醒"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "叫引擎节点停下"
@@ -2380,14 +2382,6 @@ msgstr "含模型生成时间：这个 Agent 的时间戳是消息开始写的�
 #: src/shell/ConnectionForm.tsx
 msgid "启动时自动连接"
 msgstr "启动时自动连接"
-
-#: src/panels/kit/sound-events.ts
-msgid "告警"
-msgstr "告警"
-
-#: src/shell/AlertSettingsPage.tsx
-msgid "告警线颜色"
-msgstr "告警线颜色"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "周"
@@ -2873,8 +2867,8 @@ msgid "实例 {id} 不再下新单，撤掉没成交的入场单；止损和止�
 msgstr "实例 {id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "实例 {id} 不再开新仓，已有的持仓按策略的规则走完。"
-msgstr "实例 {id} 不再开新仓，已有的持仓按策略的规则走完。"
+msgid "实例 {id} 不再开新仓，已有的仓位按策略的规则走完。"
+msgstr "实例 {id} 不再开新仓，已有的仓位按策略的规则走完。"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 停下来，之后不能从这里恢复。"
@@ -2890,8 +2884,8 @@ msgstr "实例状态"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
-msgid "实时盘口未连接"
-msgstr "实时盘口未连接"
+msgid "实时订单簿未连接"
+msgstr "实时订单簿未连接"
 
 #: src/connections/connection.ts
 #: src/panels/run-center/InstancesView.tsx
@@ -3276,6 +3270,10 @@ msgstr "布局"
 msgid "布局：多图排列"
 msgstr "布局：多图排列"
 
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "希夫"
+msgstr "希夫"
+
 #. placeholder {0}: i + 1
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "带宽倍数 #{0}"
@@ -3296,6 +3294,10 @@ msgstr "帧格式"
 #: src/panels/help/HelpBody.tsx
 msgid "帮助文档"
 msgstr "帮助文档"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "干草叉样式"
+msgstr "干草叉样式"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "干预记录"
@@ -3397,8 +3399,8 @@ msgid "引擎：{0}"
 msgstr "引擎：{0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。"
-msgstr "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，持仓不会被平掉。"
+msgid "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
+msgstr "引擎会撤掉没成交的入场单，然后停下。已经挂在交易所的止损和止盈留着，仓位不会被平掉。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
@@ -3726,12 +3728,6 @@ msgstr "拦在"
 msgid "拿得到的时刻"
 msgstr "拿得到的时刻"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-#: src/panels/run-center/RunCenterBody.tsx
-#: src/shell/AccountSummary.tsx
-msgid "持仓"
-msgstr "持仓"
-
 #: src/panels/journal/TripReviewPage.tsx
 msgid "持仓时长"
 msgstr "持仓时长"
@@ -3857,6 +3853,14 @@ msgstr "提示显示时长"
 msgid "提示自动收起"
 msgstr "提示自动收起"
 
+#: src/panels/kit/sound-events.ts
+msgid "提醒"
+msgstr "提醒"
+
+#: src/shell/AlertSettingsPage.tsx
+msgid "提醒线颜色"
+msgstr "提醒线颜色"
+
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "插入列"
 msgstr "插入列"
@@ -3963,8 +3967,8 @@ msgid "改筛选条件"
 msgstr "改筛选条件"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
-msgid "改良 Schiff"
-msgstr "改良 Schiff"
+msgid "改良希夫"
+msgstr "改良希夫"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "改这个条件"
@@ -4540,8 +4544,8 @@ msgid "条件"
 msgstr "条件"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "条件单不带止盈止损（照 TradingView）；成交后从图上持仓线拖出来。"
-msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上持仓线拖出来。"
+msgid "条件单不带止盈止损（照 TradingView）；成交后从图上仓位线拖出来。"
+msgstr "条件单不带止盈止损（照 TradingView）；成交后从图上仓位线拖出来。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "条件单类型"
@@ -4918,8 +4922,8 @@ msgstr "正在看"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/heatmap/heatmap-summary.ts
-msgid "正在等盘口"
-msgstr "正在等盘口"
+msgid "正在等订单簿"
+msgstr "正在等订单簿"
 
 #: src/shell/ReplaySettingsPage.tsx
 msgid "正在读…"
@@ -5040,6 +5044,10 @@ msgid "没有买单"
 msgstr "没有买单"
 
 #: src/panels/run-center/RunCenterBody.tsx
+msgid "没有仓位"
+msgstr "没有仓位"
+
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "没有余额"
 
@@ -5094,10 +5102,6 @@ msgstr "没有引擎的数据"
 #: src/connections/connection-state.ts
 msgid "没有找到本机服务：请用桌面版打开 KATANA"
 msgstr "没有找到本机服务：请用桌面版打开 KATANA"
-
-#: src/panels/run-center/RunCenterBody.tsx
-msgid "没有持仓"
-msgstr "没有持仓"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有挂单"
@@ -5543,10 +5547,6 @@ msgstr "确认放宽限额"
 msgid "磁带、成交与强平的提醒命中时"
 msgstr "磁带、成交与强平的提醒命中时"
 
-#: src/panels/kit/sound-events.ts
-msgid "磁带提醒"
-msgstr "磁带提醒"
-
 #: src/analysis/AnalysisSurface.tsx
 msgid "视图"
 msgstr "视图"
@@ -5891,12 +5891,12 @@ msgid "缺 token"
 msgstr "缺 token"
 
 #: src/panels/journal/TripReviewPage.tsx
-msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。"
-msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。"
+msgid "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。"
+msgstr "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。"
 
 #: src/panels/journal/trips-columns.tsx
-msgid "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
-msgstr "缺开仓数据：平的比持仓多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
+msgid "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
+msgstr "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
 
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "网格"
@@ -6787,8 +6787,8 @@ msgid "这张图的柱从逐笔建，没有复权"
 msgstr "这张图的柱从逐笔建，没有复权"
 
 #: src/panels/heatmap/heatmap-summary.ts
-msgid "这是盘口挂单的热度，不是成交"
-msgstr "这是盘口挂单的热度，不是成交"
+msgid "这是订单簿挂单的热度，不是成交"
+msgstr "这是订单簿挂单的热度，不是成交"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
@@ -6830,8 +6830,8 @@ msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续�
 msgstr "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
-msgid "连上交易账户后，持仓、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
-msgstr "连上交易账户后，持仓、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+msgid "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+msgstr "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
 
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "连上行情后显示跑马灯"

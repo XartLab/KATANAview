@@ -160,8 +160,8 @@ export function barsPattern(bars: readonly Bar[], inputs: StudyInputs, env?: Stu
 
 export const BARS_PATTERN: StudyDef = {
   id: 'bars-pattern',
-  title: 'K 线形态（Bars Pattern）',
-  short: 'K 线形态',
+  title: 'Bars Pattern',
+  short: 'Bars Pattern',
   overlay: true,
   precision: null,
   needs: 'trades',

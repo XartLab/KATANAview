@@ -121,7 +121,7 @@ if ('locks' in navigator) {
       stopAlerts()
     })
     .catch((error: unknown) => {
-      if (!releaseAlerts.signal.aborted) console.error('告警判定停了', error)
+      if (!releaseAlerts.signal.aborted) console.error('提醒判定停了', error)
     })
 } else stopAlerts = watchAlerts()
 import.meta.hot?.dispose(() => {

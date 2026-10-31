@@ -149,7 +149,7 @@ export const HOTKEYS = [
   { id: 'chart.priceScalePercent', name: '价格轴：百分比', category: 'chart', scope: 'chart', keys: ['Alt+P'] },
   { id: 'chart.priceScaleLog', name: '价格轴：对数', category: 'chart', scope: 'chart', keys: ['Alt+L'] },
   { id: 'chart.invertScale', name: '价格轴：反转', category: 'chart', scope: 'chart', keys: ['Alt+I'] },
-  { id: 'chart.addAlert', name: '在现价添加告警', category: 'chart', scope: 'chart', keys: ['Alt+A'] },
+  { id: 'chart.addAlert', name: '在现价添加提醒', category: 'chart', scope: 'chart', keys: ['Alt+A'] },
   { id: 'chart.heatmapLayer', name: '订单簿热力', category: 'chart', scope: 'chart', keys: ['Alt+Shift+H'] },
   { id: 'chart.hideAll', name: '隐藏全部绘图和指标', category: 'chart', scope: 'chart', keys: ['Mod+Alt+H'] },
   { id: 'chart.objects', name: '对象树', category: 'chart', scope: 'chart', keys: ['Alt+Shift+O'] },
@@ -158,7 +158,7 @@ export const HOTKEYS = [
 
   // 图表：图型（照 ATAS X 图表右键菜单的 Mode 子菜单）
   { id: 'chart.type.candles', name: '图型：蜡烛', category: 'chart', scope: 'chart', keys: ['Shift+C'] },
-  { id: 'chart.type.footprint', name: '图型：成交量轨迹', category: 'chart', scope: 'chart', keys: ['Shift+K'] },
+  { id: 'chart.type.footprint', name: '图型：足迹图', category: 'chart', scope: 'chart', keys: ['Shift+K'] },
   { id: 'chart.type.hollow', name: '图型：空心蜡烛', category: 'chart', scope: 'chart', keys: ['Shift+T'] },
   { id: 'chart.type.line', name: '图型：线', category: 'chart', scope: 'chart', keys: ['Shift+L'] },
   { id: 'chart.type.bars', name: '图型：美国线', category: 'chart', scope: 'chart', keys: ['Shift+B'] },

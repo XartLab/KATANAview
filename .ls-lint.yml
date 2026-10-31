@@ -131,6 +131,11 @@ ignore:
   - '**/blob-report'
   - '**/.vitest'
   - '**/release'
+  # 软件工厂的本机目录（.gitignore 已排除）：ft tools 装的工具与它们的 Python 环境、各单的运行状态，文件名由工具决定
+  - factory/.tools
+  - factory/jobs
+  - factory/plans
+  - 'factory/**/__pycache__'
   # Agentskills 技能的上游出处记录，文件名由技能库定（大写 SOURCE.json），不改名
   - '.claude/skills/*/SOURCE.json'
   - .claude/skills/codebase-design/DEEPENING.md

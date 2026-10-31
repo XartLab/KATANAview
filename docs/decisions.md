@@ -1574,3 +1574,12 @@
 - 第 6 条里列的那几个词有意不跟 TV 中文版：成交量、持仓量、MACD、平均真实波幅、自动关键价位、自选、品种。
 - 英文照 ATAS / TradingView 原名（2026-10-30 已定）。
 - 批量改名单独拆票，见 #1460 的子票。
+
+## 2026-10-31 · 软件工厂进仓库（用户确认）
+
+- 用户定：把组织技能库 XartLab/Agentskills 的软件工厂（`issue-factory`）装进本仓库。贴了 `factory` 标签的 issue 在本机 Claude Code 里跑 `/factory run`，
+  逐张走 intake → spec → build → gate → review → approve，一张 issue 一个 PR（#1496）。
+- 工厂出的 PR 一律等人合（`human_review_paths` 为 `*`），不自动合并；门禁就是本仓库的 `pnpm test`、`typecheck`、`build`，改到 `e2e/` 时加跑改动的 e2e 文件。
+- `factory/` 是 GPL-3.0 第三方代码（改编自 zazencodes/zazencodes-season-3），不进构建产物；许可证检查按第三方目录认它。
+- 这推翻了 `.claude/skills/README.md`「不收其他流程框架」里对流程框架的一刀切：工厂是唯一例外，其余照旧只收辅助思考的技能。
+

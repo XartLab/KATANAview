@@ -19,8 +19,8 @@ export type AlertEdge = 'price' | 'upper'
 const MARKS: Partial<Record<AlertCondition, string>> = { cross: '↕', above: '↑', below: '↓', greater: '>', less: '<' }
 const title = (alert: PriceAlert, edge: AlertEdge) =>
   conditionKind(alert.condition) === 'channel'
-    ? `告警 通道${edge === 'upper' ? '上沿' : '下沿'}`
-    : `告警 ${MARKS[alert.condition]}`
+    ? `提醒 通道${edge === 'upper' ? '上沿' : '下沿'}`
+    : `提醒 ${MARKS[alert.condition]}`
 
 /** lines 里一条线的键：告警的 id，上沿那条多一截。 */
 export const alertLineKey = (id: string, edge: AlertEdge) => (edge === 'upper' ? `${id}${UPPER}` : id)

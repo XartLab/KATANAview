@@ -30,7 +30,7 @@ test('menu-structure: 顶层从上到下照 ATAS X 的顺序，没有单独的�
     '工作区',
     '我的',
     '学习',
-    '告警',
+    '提醒',
     '设置',
     '帮助',
     '关于',
@@ -100,14 +100,14 @@ test('settings: 设置 › 声音 打开设置窗口、左栏选中「声音」�
   await expect(dialog.getByRole('slider', { name: '音量' })).toBeVisible()
   // 试听按钮在声音页里找：左栏另有一页也叫「告警」；按事件那一节有「试听价格告警」，名字要全等。
   await expect(
-    dialog.getByRole('region', { name: '声音' }).getByRole('button', { name: '告警', exact: true }),
+    dialog.getByRole('region', { name: '声音' }).getByRole('button', { name: '提醒', exact: true }),
   ).toBeVisible()
 
   await dialog.getByRole('textbox', { name: '搜索设置' }).fill('音量')
   await expect(dialog.getByRole('slider', { name: '音量' })).toBeVisible()
   await expect(dialog.getByRole('switch', { name: '提示音' })).toHaveCount(0)
   await expect(
-    dialog.getByRole('region', { name: '声音' }).getByRole('button', { name: '告警', exact: true }),
+    dialog.getByRole('region', { name: '声音' }).getByRole('button', { name: '提醒', exact: true }),
   ).toHaveCount(0)
   // 命中的页在左栏标出来。
   await expect(nav.getByRole('button', { name: '声音' })).toHaveAttribute('data-hit', 'true')
@@ -212,10 +212,10 @@ test('learn-menu: 学习里有快速上手（应用里打开，不是外链）�
   await expect(learn.getByRole('menuitem', { name: '训练场 · 看盘快问（demo）' })).toBeVisible()
 })
 
-test('alerts: 告警在当前格子里打开告警面板', async ({ page }) => {
+test('alerts: 提醒在当前格子里打开提醒面板', async ({ page }) => {
   await openMenu(page)
-  await page.getByRole('menuitem', { name: '告警' }).click()
-  await expect(page.getByRole('region', { name: /^告警（窗格/ })).toBeVisible()
+  await page.getByRole('menuitem', { name: '提醒' }).click()
+  await expect(page.getByRole('region', { name: /^提醒（窗格/ })).toBeVisible()
 })
 
 test('settings-replay: 设置 › 回放 有历史缓存的上限与清空；没连本机服务时写明原因，清空按钮不能点', async ({

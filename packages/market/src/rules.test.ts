@@ -177,7 +177,7 @@ describe('可卖数量（#461）', () => {
     { qty: 300, time: at('2026-10-21', '09:45') },
   ]
 
-  it('T+1：昨天持有 500、今天买 300，持仓 800 可卖 500', () => {
+  it('T+1：昨天持有 500、今天买 300，仓位 800 可卖 500', () => {
     expect(sellableQty(MAOTAI, DAY, 800, buys)).toBe(500)
   })
 
@@ -195,7 +195,7 @@ describe('可卖数量（#461）', () => {
     expect(sellableQty(bondEtf, DAY, 800, buys)).toBe(800)
   })
 
-  it('今天先买后卖，买入量比持仓多时可卖是 0，不出负数', () => {
+  it('今天先买后卖，买入量比仓位多时可卖是 0，不出负数', () => {
     expect(sellableQty(MAOTAI, DAY, 200, buys)).toBe(0)
   })
 

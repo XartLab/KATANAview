@@ -22,7 +22,7 @@ const span = (id: string, patch: Partial<TraceSpan> = {}): TraceSpan => ({
   ...patch,
 })
 
-describe('时间线版面', () => {
+describe('时间线布局', () => {
   it('时间域：有时间的 span 的并集；running 的右端到 now；没有时间的不算', () => {
     expect(traceDomain([span('a'), span('b', { startedAt: 3000, endedAt: 3500 })], 9000)).toEqual({
       start: 1000,
