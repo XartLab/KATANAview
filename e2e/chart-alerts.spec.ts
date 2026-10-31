@@ -84,9 +84,7 @@ test('chart-alert-line', async ({ page }) => {
     },
     [level, stopped],
   )
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  await page.evaluate(() => window.panelHarness.settle())
   const overlay = page.locator('.kc-live-chart canvas').nth(1)
   const off = await pagePoint(page, stopped)
   await page.mouse.move(off.x, off.y)
@@ -128,9 +126,7 @@ test('chart-alert-channel', async ({ page }) => {
       ).id!,
     [lower, upper],
   )
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  await page.evaluate(() => window.panelHarness.settle())
   const overlay = page.locator('.kc-live-chart canvas').nth(1)
   const start = await pagePoint(page, upper)
   await page.mouse.move(start.x, start.y)

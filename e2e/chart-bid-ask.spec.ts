@@ -22,7 +22,7 @@ const HIGH = ASK + 100
 async function openChart(page: Page, settings: Record<string, unknown> = {}) {
   await openPanel(page, { kind: 'chart', symbol: SIM1, settings, width: 640, height: 360 })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0)
-  await frames(page)
+  await page.evaluate(() => window.panelHarness.settle())
 }
 
 const frames = (page: Page) =>

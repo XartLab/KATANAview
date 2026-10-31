@@ -11,13 +11,8 @@ async function openBars(page: Page, settings: Record<string, unknown>, height = 
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 3, undefined, {
     timeout: 20_000,
   })
-  await frames(page)
+  await page.evaluate(() => window.panelHarness.settle())
 }
-
-const frames = (page: Page) =>
-  page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
 
 type Shape = { type: string; bars: readonly Bar[] }
 const shape = (page: Page): Promise<Shape> =>
