@@ -78,6 +78,7 @@ import {
   type LucideIcon,
   ZoomIn,
 } from 'lucide-react'
+import { i18n } from '@lingui/core'
 import { findOverlaySpec, type DrawingKind } from '@katanaview/chart'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
@@ -124,7 +125,10 @@ import { XabcdPattern } from './tool-icons/XabcdPattern'
 /** kind：引擎绘图核心里的工具（照 TradingView 的工具名）；没有的还画不了。section：组内小节的标题，菜单里同一小节的工具连在一起。 */
 export type DrawingTool = {
   id: string
-  name: string
+  /** 名字的文案，现读当前界面语言；显式 id drawing.<id>.title。 */
+  readonly title: () => string
+  /** 当前界面语言的名字（现读，切语言跟着变；不要展开复制本对象，展开会把它定死）。 */
+  readonly name: string
   kind?: DrawingKind
   /** 不画图形、拿着它图表面板自己盖一层处理的工具（框选放大）：没有 kind 也算实装的，正式构建照列。 */
   overlay?: true
@@ -136,31 +140,36 @@ export type DrawingTool = {
   icon: LucideIcon
 }
 
+/** 补上现读的 name：每个工具都经它建，名字随界面语言。 */
+const named = (tool: Omit<DrawingTool, 'name'>): DrawingTool =>
+  Object.defineProperty(tool, 'name', { get: () => tool.title(), enumerable: true }) as DrawingTool
+
 /** 有快捷键的工具：键每次现读（用户可以在设置 › 快捷键里改，#239），不在载入时抄一份。 */
 const keyed = (
   id: string,
-  name: string,
+  title: () => string,
   kind: DrawingKind | undefined,
   action: HotkeyId,
   icon: LucideIcon,
-): DrawingTool => ({
-  id,
-  name,
-  kind,
-  icon,
-  action,
-  get hotkey() {
-    return hotkeyKeys(action)
-  },
-})
-/** 一个小节的工具：[id, 中文名, kind, 图标]；id 与 kind 相同的写一次。 */
-type Row = readonly [id: string, name: string, kind: DrawingKind, icon: LucideIcon]
+): DrawingTool =>
+  named({
+    id,
+    title,
+    kind,
+    icon,
+    action,
+    get hotkey() {
+      return hotkeyKeys(action)
+    },
+  })
+/** 一个小节的工具：[id, 名字的文案, kind, 图标]。 */
+type Row = readonly [id: string, title: () => string, kind: DrawingKind, icon: LucideIcon]
 const section = (title: string, rows: readonly (Row | DrawingTool)[]): DrawingTool[] =>
   rows.map((row) => {
     // 带快捷键的工具用 getter 现读键，不能展开复制，原对象上加小节。
     if (!Array.isArray(row)) return Object.assign(row as DrawingTool, { section: title })
     const [id, name, kind, icon] = row as Row
-    return { id, name, kind, icon, section: title }
+    return named({ id, title: name, kind, icon, section: title })
   })
 export type DrawingGroup = { id: string; name: string; tools: readonly DrawingTool[] }
 
@@ -168,9 +177,13 @@ export const CURSOR_GROUP: DrawingGroup = {
   id: 'cursor',
   name: '光标',
   tools: [
-    { id: 'crosshair', name: '十字线', icon: Crosshair },
-    { id: 'dot', name: '圆点', icon: Dot },
-    { id: 'arrow', name: '箭头', icon: MousePointer2 },
+    named({
+      id: 'crosshair',
+      title: () => i18n._({ id: 'drawing.crosshair.title', message: '十字线' }),
+      icon: Crosshair,
+    }),
+    named({ id: 'dot', title: () => i18n._({ id: 'drawing.dot.title', message: '圆点' }), icon: Dot }),
+    named({ id: 'arrow', title: () => i18n._({ id: 'drawing.arrow.title', message: '箭头' }), icon: MousePointer2 }),
   ],
 }
 
@@ -182,27 +195,95 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     name: '线条 · 通道',
     tools: [
       ...section('线条', [
-        ['trend-line', '趋势线', 'trend-line', TrendingUp],
-        ['ray', '射线', 'ray', Ray],
-        ['info-line', '信息线', 'info-line', Info],
-        ['extended-line', '延长线', 'extended-line', Slash],
-        ['trend-angle', '趋势角', 'trend-angle', TrendAngle],
-        keyed('horizontal-line', '水平线', 'horizontal-line', 'chart.draw.horizontal-line', Minus),
-        keyed('horizontal-ray', '水平射线', 'horizontal-ray', 'chart.draw.horizontal-ray', ArrowRight),
-        ['vertical-line', '垂直线', 'vertical-line', SeparatorVertical],
-        keyed('cross-line', '十字线', 'cross-line', 'chart.draw.cross-line', Plus),
+        ['trend-line', () => i18n._({ id: 'drawing.trend-line.title', message: '趋势线' }), 'trend-line', TrendingUp],
+        ['ray', () => i18n._({ id: 'drawing.ray.title', message: '射线' }), 'ray', Ray],
+        ['info-line', () => i18n._({ id: 'drawing.info-line.title', message: '信息线' }), 'info-line', Info],
+        [
+          'extended-line',
+          () => i18n._({ id: 'drawing.extended-line.title', message: '延长线' }),
+          'extended-line',
+          Slash,
+        ],
+        [
+          'trend-angle',
+          () => i18n._({ id: 'drawing.trend-angle.title', message: '趋势角' }),
+          'trend-angle',
+          TrendAngle,
+        ],
+        keyed(
+          'horizontal-line',
+          () => i18n._({ id: 'drawing.horizontal-line.title', message: '水平线' }),
+          'horizontal-line',
+          'chart.draw.horizontal-line',
+          Minus,
+        ),
+        keyed(
+          'horizontal-ray',
+          () => i18n._({ id: 'drawing.horizontal-ray.title', message: '水平射线' }),
+          'horizontal-ray',
+          'chart.draw.horizontal-ray',
+          ArrowRight,
+        ),
+        [
+          'vertical-line',
+          () => i18n._({ id: 'drawing.vertical-line.title', message: '垂直线' }),
+          'vertical-line',
+          SeparatorVertical,
+        ],
+        keyed(
+          'cross-line',
+          () => i18n._({ id: 'drawing.cross-line.title', message: '十字线' }),
+          'cross-line',
+          'chart.draw.cross-line',
+          Plus,
+        ),
       ]),
       ...section('通道', [
-        ['channel', '通道', 'parallel-channel', ParallelChannel],
-        ['regression-trend', '回归趋势', 'regression-trend', RegressionTrend],
-        ['flat-top-bottom', '平顶 / 平底', 'flat-top-bottom', StretchHorizontal],
-        ['disjoint-channel', '不相交通道', 'disjoint-channel', DisjointChannel],
+        [
+          'channel',
+          () => i18n._({ id: 'drawing.channel.title', message: '通道' }),
+          'parallel-channel',
+          ParallelChannel,
+        ],
+        [
+          'regression-trend',
+          () => i18n._({ id: 'drawing.regression-trend.title', message: '回归趋势' }),
+          'regression-trend',
+          RegressionTrend,
+        ],
+        [
+          'flat-top-bottom',
+          () => i18n._({ id: 'drawing.flat-top-bottom.title', message: '平顶 / 平底' }),
+          'flat-top-bottom',
+          StretchHorizontal,
+        ],
+        [
+          'disjoint-channel',
+          () => i18n._({ id: 'drawing.disjoint-channel.title', message: '不相交通道' }),
+          'disjoint-channel',
+          DisjointChannel,
+        ],
       ]),
       ...section('干草叉', [
-        ['pitchfork', '干草叉', 'pitchfork', Pitchfork],
-        ['schiff-pitchfork', '希夫干草叉', 'schiff-pitchfork', SchiffPitchfork],
-        ['modified-schiff-pitchfork', '改良希夫干草叉', 'modified-schiff-pitchfork', ModifiedSchiffPitchfork],
-        ['inside-pitchfork', '内部干草叉', 'inside-pitchfork', InsidePitchfork],
+        ['pitchfork', () => i18n._({ id: 'drawing.pitchfork.title', message: '干草叉' }), 'pitchfork', Pitchfork],
+        [
+          'schiff-pitchfork',
+          () => i18n._({ id: 'drawing.schiff-pitchfork.title', message: '希夫干草叉' }),
+          'schiff-pitchfork',
+          SchiffPitchfork,
+        ],
+        [
+          'modified-schiff-pitchfork',
+          () => i18n._({ id: 'drawing.modified-schiff-pitchfork.title', message: '改良希夫干草叉' }),
+          'modified-schiff-pitchfork',
+          ModifiedSchiffPitchfork,
+        ],
+        [
+          'inside-pitchfork',
+          () => i18n._({ id: 'drawing.inside-pitchfork.title', message: '内部干草叉' }),
+          'inside-pitchfork',
+          InsidePitchfork,
+        ],
       ]),
     ],
   },
@@ -211,23 +292,74 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     name: '斐波那契',
     tools: [
       ...section('斐波那契', [
-        keyed('fib-retracement', '斐波那契回撤', 'fib-retracement', 'chart.draw.fib-retracement', FibRetracement),
-        ['fib-extension', '斐波那契扩展', 'trend-based-fib-extension', FibExtension],
-        ['fib-channel', '斐波那契通道', 'fib-channel', FibChannel],
-        ['fib-time-zone', '斐波那契时间周期', 'fib-time-zone', Clock],
-        ['fib-fan', '斐波那契扇形', 'fib-speed-resistance-fan', Fan],
-        ['trend-based-fib-time', '趋势斐波那契时间', 'trend-based-fib-time', Hourglass],
-        ['fib-circles', '斐波那契圆', 'fib-circles', Target],
-        ['fib-spiral', '斐波那契螺旋', 'fib-spiral', Shell],
-        ['fib-speed-resistance-arcs', '斐波那契速度阻力弧', 'fib-speed-resistance-arcs', Rainbow],
-        ['fib-wedge', '斐波那契楔形', 'fib-wedge', Radar],
-        ['pitchfan', 'Pitchfan', 'pitchfan', Pitchfan],
+        keyed(
+          'fib-retracement',
+          () => i18n._({ id: 'drawing.fib-retracement.title', message: '斐波那契回撤' }),
+          'fib-retracement',
+          'chart.draw.fib-retracement',
+          FibRetracement,
+        ),
+        [
+          'fib-extension',
+          () => i18n._({ id: 'drawing.fib-extension.title', message: '斐波那契扩展' }),
+          'trend-based-fib-extension',
+          FibExtension,
+        ],
+        [
+          'fib-channel',
+          () => i18n._({ id: 'drawing.fib-channel.title', message: '斐波那契通道' }),
+          'fib-channel',
+          FibChannel,
+        ],
+        [
+          'fib-time-zone',
+          () => i18n._({ id: 'drawing.fib-time-zone.title', message: '斐波那契时间周期' }),
+          'fib-time-zone',
+          Clock,
+        ],
+        [
+          'fib-fan',
+          () => i18n._({ id: 'drawing.fib-fan.title', message: '斐波那契扇形' }),
+          'fib-speed-resistance-fan',
+          Fan,
+        ],
+        [
+          'trend-based-fib-time',
+          () => i18n._({ id: 'drawing.trend-based-fib-time.title', message: '趋势斐波那契时间' }),
+          'trend-based-fib-time',
+          Hourglass,
+        ],
+        [
+          'fib-circles',
+          () => i18n._({ id: 'drawing.fib-circles.title', message: '斐波那契圆' }),
+          'fib-circles',
+          Target,
+        ],
+        ['fib-spiral', () => i18n._({ id: 'drawing.fib-spiral.title', message: '斐波那契螺旋' }), 'fib-spiral', Shell],
+        [
+          'fib-speed-resistance-arcs',
+          () => i18n._({ id: 'drawing.fib-speed-resistance-arcs.title', message: '斐波那契速度阻力弧' }),
+          'fib-speed-resistance-arcs',
+          Rainbow,
+        ],
+        ['fib-wedge', () => i18n._({ id: 'drawing.fib-wedge.title', message: '斐波那契楔形' }), 'fib-wedge', Radar],
+        ['pitchfan', () => i18n._({ id: 'drawing.pitchfan.title', message: 'Pitchfan' }), 'pitchfan', Pitchfan],
       ]),
       ...section('江恩', [
-        ['gann-box', '江恩箱', 'gann-box', Grid3x3],
-        ['gann-square-fixed', '固定江恩方格', 'gann-square-fixed', LayoutGrid],
-        ['gann-square', '江恩方格', 'gann-square', GannSquare],
-        ['gann-fan', '江恩扇形', 'gann-fan', GannFan],
+        ['gann-box', () => i18n._({ id: 'drawing.gann-box.title', message: '江恩箱' }), 'gann-box', Grid3x3],
+        [
+          'gann-square-fixed',
+          () => i18n._({ id: 'drawing.gann-square-fixed.title', message: '固定江恩方格' }),
+          'gann-square-fixed',
+          LayoutGrid,
+        ],
+        [
+          'gann-square',
+          () => i18n._({ id: 'drawing.gann-square.title', message: '江恩方格' }),
+          'gann-square',
+          GannSquare,
+        ],
+        ['gann-fan', () => i18n._({ id: 'drawing.gann-fan.title', message: '江恩扇形' }), 'gann-fan', GannFan],
       ]),
     ],
   },
@@ -236,24 +368,84 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     name: '形态 · 艾略特',
     tools: [
       ...section('图表形态', [
-        ['xabcd-pattern', 'XABCD 形态', 'xabcd-pattern', XabcdPattern],
-        ['cypher-pattern', 'Cypher 形态', 'cypher-pattern', CypherPattern],
-        ['head-and-shoulders', '头肩形态', 'head-and-shoulders', HeadAndShoulders],
-        ['abcd-pattern', 'ABCD 形态', 'abcd-pattern', AbcdPattern],
-        ['triangle-pattern', '三角形态', 'triangle-pattern', TrianglePattern],
-        ['three-drives-pattern', '三驱动形态', 'three-drives-pattern', ThreeDrives],
+        [
+          'xabcd-pattern',
+          () => i18n._({ id: 'drawing.xabcd-pattern.title', message: 'XABCD 形态' }),
+          'xabcd-pattern',
+          XabcdPattern,
+        ],
+        [
+          'cypher-pattern',
+          () => i18n._({ id: 'drawing.cypher-pattern.title', message: 'Cypher 形态' }),
+          'cypher-pattern',
+          CypherPattern,
+        ],
+        [
+          'head-and-shoulders',
+          () => i18n._({ id: 'drawing.head-and-shoulders.title', message: '头肩形态' }),
+          'head-and-shoulders',
+          HeadAndShoulders,
+        ],
+        [
+          'abcd-pattern',
+          () => i18n._({ id: 'drawing.abcd-pattern.title', message: 'ABCD 形态' }),
+          'abcd-pattern',
+          AbcdPattern,
+        ],
+        [
+          'triangle-pattern',
+          () => i18n._({ id: 'drawing.triangle-pattern.title', message: '三角形态' }),
+          'triangle-pattern',
+          TrianglePattern,
+        ],
+        [
+          'three-drives-pattern',
+          () => i18n._({ id: 'drawing.three-drives-pattern.title', message: '三驱动形态' }),
+          'three-drives-pattern',
+          ThreeDrives,
+        ],
       ]),
       ...section('艾略特波浪', [
-        ['elliott-wave', '艾略特波浪', 'elliott-impulse', Waves],
-        ['elliott-correction', '艾略特修正浪', 'elliott-correction', ElliottCorrection],
-        ['elliott-triangle', '艾略特三角浪', 'elliott-triangle', ElliottTriangle],
-        ['elliott-double-combo', '艾略特双重组合浪', 'elliott-double-combo', ElliottDoubleCombo],
-        ['elliott-triple-combo', '艾略特三重组合浪', 'elliott-triple-combo', ElliottTripleCombo],
+        [
+          'elliott-wave',
+          () => i18n._({ id: 'drawing.elliott-wave.title', message: '艾略特波浪' }),
+          'elliott-impulse',
+          Waves,
+        ],
+        [
+          'elliott-correction',
+          () => i18n._({ id: 'drawing.elliott-correction.title', message: '艾略特修正浪' }),
+          'elliott-correction',
+          ElliottCorrection,
+        ],
+        [
+          'elliott-triangle',
+          () => i18n._({ id: 'drawing.elliott-triangle.title', message: '艾略特三角浪' }),
+          'elliott-triangle',
+          ElliottTriangle,
+        ],
+        [
+          'elliott-double-combo',
+          () => i18n._({ id: 'drawing.elliott-double-combo.title', message: '艾略特双重组合浪' }),
+          'elliott-double-combo',
+          ElliottDoubleCombo,
+        ],
+        [
+          'elliott-triple-combo',
+          () => i18n._({ id: 'drawing.elliott-triple-combo.title', message: '艾略特三重组合浪' }),
+          'elliott-triple-combo',
+          ElliottTripleCombo,
+        ],
       ]),
       ...section('周期', [
-        ['cyclic-lines', '循环线', 'cyclic-lines', CyclicLines],
-        ['time-cycles', '时间周期', 'time-cycles', Timer],
-        ['sine-line', '正弦线', 'sine-line', AudioWaveform],
+        [
+          'cyclic-lines',
+          () => i18n._({ id: 'drawing.cyclic-lines.title', message: '循环线' }),
+          'cyclic-lines',
+          CyclicLines,
+        ],
+        ['time-cycles', () => i18n._({ id: 'drawing.time-cycles.title', message: '时间周期' }), 'time-cycles', Timer],
+        ['sine-line', () => i18n._({ id: 'drawing.sine-line.title', message: '正弦线' }), 'sine-line', AudioWaveform],
       ]),
     ],
   },
@@ -262,21 +454,73 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     name: '预测 · 成交量 · 区间',
     tools: [
       ...section('预测', [
-        ['long-position', '多头仓位', 'long-position', ArrowUpRight],
-        ['short-position', '空头仓位', 'short-position', ArrowDownRight],
-        ['position-forecast', '仓位预测', 'position-forecast', PositionForecast],
-        ['bar-pattern', 'K 线形态复制', 'bar-pattern', ChartCandlestick],
-        ['ghost-feed', 'Ghost feed', 'ghost-feed', Ghost],
-        ['sector', '扇区', 'sector', PieChart],
+        [
+          'long-position',
+          () => i18n._({ id: 'drawing.long-position.title', message: '多头仓位' }),
+          'long-position',
+          ArrowUpRight,
+        ],
+        [
+          'short-position',
+          () => i18n._({ id: 'drawing.short-position.title', message: '空头仓位' }),
+          'short-position',
+          ArrowDownRight,
+        ],
+        [
+          'position-forecast',
+          () => i18n._({ id: 'drawing.position-forecast.title', message: '仓位预测' }),
+          'position-forecast',
+          PositionForecast,
+        ],
+        [
+          'bar-pattern',
+          () => i18n._({ id: 'drawing.bar-pattern.title', message: 'K 线形态复制' }),
+          'bar-pattern',
+          ChartCandlestick,
+        ],
+        ['ghost-feed', () => i18n._({ id: 'drawing.ghost-feed.title', message: 'Ghost feed' }), 'ghost-feed', Ghost],
+        ['sector', () => i18n._({ id: 'drawing.sector.title', message: '扇区' }), 'sector', PieChart],
       ]),
       ...section('成交量', [
-        keyed('anchored-vwap', '锚定 VWAP', 'anchored-vwap', 'chart.draw.anchored-vwap', Anchor),
-        ['fixed-range-volume-profile', '固定范围成交量分布', 'fixed-range-volume-profile', ChartNoAxesGantt],
-        ['anchored-volume-profile', '锚定成交量分布', 'anchored-volume-profile', AnchoredVolumeProfile],
-        { id: 'market-profile', name: 'Market Profile 与 TPO', icon: ChartBarStacked },
-        { id: 'dynamic-poc', name: '动态 POC', icon: ChartSpline },
-        { id: 'cvd-correlation', name: 'CVD 相关性', icon: ChartScatter },
-        { id: 'zigzag-tpo', name: 'ZigZag TPO 与 Market Profile', icon: ChartLine },
+        keyed(
+          'anchored-vwap',
+          () => i18n._({ id: 'drawing.anchored-vwap.title', message: '锚定 VWAP' }),
+          'anchored-vwap',
+          'chart.draw.anchored-vwap',
+          Anchor,
+        ),
+        [
+          'fixed-range-volume-profile',
+          () => i18n._({ id: 'drawing.fixed-range-volume-profile.title', message: '固定范围成交量分布' }),
+          'fixed-range-volume-profile',
+          ChartNoAxesGantt,
+        ],
+        [
+          'anchored-volume-profile',
+          () => i18n._({ id: 'drawing.anchored-volume-profile.title', message: '锚定成交量分布' }),
+          'anchored-volume-profile',
+          AnchoredVolumeProfile,
+        ],
+        named({
+          id: 'market-profile',
+          title: () => i18n._({ id: 'drawing.market-profile.title', message: 'Market Profile 与 TPO' }),
+          icon: ChartBarStacked,
+        }),
+        named({
+          id: 'dynamic-poc',
+          title: () => i18n._({ id: 'drawing.dynamic-poc.title', message: '动态 POC' }),
+          icon: ChartSpline,
+        }),
+        named({
+          id: 'cvd-correlation',
+          title: () => i18n._({ id: 'drawing.cvd-correlation.title', message: 'CVD 相关性' }),
+          icon: ChartScatter,
+        }),
+        named({
+          id: 'zigzag-tpo',
+          title: () => i18n._({ id: 'drawing.zigzag-tpo.title', message: 'ZigZag TPO 与 Market Profile' }),
+          icon: ChartLine,
+        }),
       ]),
     ],
   },
@@ -285,24 +529,50 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     name: '形状',
     tools: [
       ...section('画笔', [
-        ['brush', '画笔', 'brush', Brush],
-        ['highlighter', '荧光笔', 'highlighter', Highlighter],
+        ['brush', () => i18n._({ id: 'drawing.brush.title', message: '画笔' }), 'brush', Brush],
+        [
+          'highlighter',
+          () => i18n._({ id: 'drawing.highlighter.title', message: '荧光笔' }),
+          'highlighter',
+          Highlighter,
+        ],
       ]),
       ...section('箭头', [
-        ['arrow-marker', '箭头标记', 'arrow-marker', ArrowMarker],
-        ['arrow-line', '箭头', 'arrow', MoveUpRight],
+        [
+          'arrow-marker',
+          () => i18n._({ id: 'drawing.arrow-marker.title', message: '箭头标记' }),
+          'arrow-marker',
+          ArrowMarker,
+        ],
+        ['arrow-line', () => i18n._({ id: 'drawing.arrow-line.title', message: '箭头' }), 'arrow', MoveUpRight],
       ]),
       ...section('形状', [
-        keyed('rectangle', '矩形', 'rectangle', 'chart.draw.rectangle', Square),
-        ['rotated-rectangle', '旋转矩形', 'rotated-rectangle', RotatedRectangle],
-        ['path', '路径', 'path', Route],
-        ['circle', '圆', 'circle', Circle],
-        ['ellipse', '椭圆', 'ellipse', Ellipse],
-        ['polyline', '折线', 'polyline', Pentagon],
-        ['triangle', '三角形', 'triangle', Triangle],
-        ['arc', '弧', 'arc', Arc],
-        ['curve', '曲线', 'curve', Spline],
-        ['double-curve', '双曲线', 'double-curve', LineSquiggle],
+        keyed(
+          'rectangle',
+          () => i18n._({ id: 'drawing.rectangle.title', message: '矩形' }),
+          'rectangle',
+          'chart.draw.rectangle',
+          Square,
+        ),
+        [
+          'rotated-rectangle',
+          () => i18n._({ id: 'drawing.rotated-rectangle.title', message: '旋转矩形' }),
+          'rotated-rectangle',
+          RotatedRectangle,
+        ],
+        ['path', () => i18n._({ id: 'drawing.path.title', message: '路径' }), 'path', Route],
+        ['circle', () => i18n._({ id: 'drawing.circle.title', message: '圆' }), 'circle', Circle],
+        ['ellipse', () => i18n._({ id: 'drawing.ellipse.title', message: '椭圆' }), 'ellipse', Ellipse],
+        ['polyline', () => i18n._({ id: 'drawing.polyline.title', message: '折线' }), 'polyline', Pentagon],
+        ['triangle', () => i18n._({ id: 'drawing.triangle.title', message: '三角形' }), 'triangle', Triangle],
+        ['arc', () => i18n._({ id: 'drawing.arc.title', message: '弧' }), 'arc', Arc],
+        ['curve', () => i18n._({ id: 'drawing.curve.title', message: '曲线' }), 'curve', Spline],
+        [
+          'double-curve',
+          () => i18n._({ id: 'drawing.double-curve.title', message: '双曲线' }),
+          'double-curve',
+          LineSquiggle,
+        ],
       ]),
     ],
   },
@@ -310,26 +580,96 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     id: 'markers',
     name: '标记',
     tools: [
-      { id: 'marker-dot', name: '圆点标记', kind: 'marker-dot', icon: CircleDot },
-      { id: 'marker-diamond', name: '菱形标记', kind: 'marker-diamond', icon: Diamond },
-      { id: 'marker-square', name: '方块标记', kind: 'marker-square', icon: SquareSquare },
-      { id: 'marker-arrow-up', name: '上箭头标记', kind: 'arrow-mark-up', icon: ArrowBigUp },
-      { id: 'marker-arrow-down', name: '下箭头标记', kind: 'arrow-mark-down', icon: ArrowBigDown },
-      { id: 'marker-arrow-left', name: '左箭头标记', kind: 'arrow-mark-left', icon: ArrowBigLeft },
-      { id: 'marker-arrow-right', name: '右箭头标记', kind: 'arrow-mark-right', icon: ArrowBigRight },
+      named({
+        id: 'marker-dot',
+        title: () => i18n._({ id: 'drawing.marker-dot.title', message: '圆点标记' }),
+        kind: 'marker-dot',
+        icon: CircleDot,
+      }),
+      named({
+        id: 'marker-diamond',
+        title: () => i18n._({ id: 'drawing.marker-diamond.title', message: '菱形标记' }),
+        kind: 'marker-diamond',
+        icon: Diamond,
+      }),
+      named({
+        id: 'marker-square',
+        title: () => i18n._({ id: 'drawing.marker-square.title', message: '方块标记' }),
+        kind: 'marker-square',
+        icon: SquareSquare,
+      }),
+      named({
+        id: 'marker-arrow-up',
+        title: () => i18n._({ id: 'drawing.marker-arrow-up.title', message: '上箭头标记' }),
+        kind: 'arrow-mark-up',
+        icon: ArrowBigUp,
+      }),
+      named({
+        id: 'marker-arrow-down',
+        title: () => i18n._({ id: 'drawing.marker-arrow-down.title', message: '下箭头标记' }),
+        kind: 'arrow-mark-down',
+        icon: ArrowBigDown,
+      }),
+      named({
+        id: 'marker-arrow-left',
+        title: () => i18n._({ id: 'drawing.marker-arrow-left.title', message: '左箭头标记' }),
+        kind: 'arrow-mark-left',
+        icon: ArrowBigLeft,
+      }),
+      named({
+        id: 'marker-arrow-right',
+        title: () => i18n._({ id: 'drawing.marker-arrow-right.title', message: '右箭头标记' }),
+        kind: 'arrow-mark-right',
+        icon: ArrowBigRight,
+      }),
     ],
   },
   {
     id: 'labels',
     name: '标签 · 高亮',
     tools: [
-      { id: 'marker-label', name: '标签', kind: 'marker-label', icon: RectangleEllipsis },
-      { id: 'marker-price-right', name: '右侧价格签', kind: 'marker-price-right', icon: PriceMarkRight },
-      { id: 'marker-price-left', name: '左侧价格签', kind: 'marker-price-left', icon: PriceMarkLeft },
-      { id: 'price-label', name: '价格标签', kind: 'price-label', icon: Tag },
-      { id: 'flag-mark', name: '旗帜标记', kind: 'flag-mark', icon: Flag },
-      { id: 'highlight-y', name: '价格带高亮', kind: 'highlight-y', icon: RectangleHorizontal },
-      { id: 'highlight-x', name: '时间带高亮', kind: 'highlight-x', icon: RectangleVertical },
+      named({
+        id: 'marker-label',
+        title: () => i18n._({ id: 'drawing.marker-label.title', message: '标签' }),
+        kind: 'marker-label',
+        icon: RectangleEllipsis,
+      }),
+      named({
+        id: 'marker-price-right',
+        title: () => i18n._({ id: 'drawing.marker-price-right.title', message: '右侧价格签' }),
+        kind: 'marker-price-right',
+        icon: PriceMarkRight,
+      }),
+      named({
+        id: 'marker-price-left',
+        title: () => i18n._({ id: 'drawing.marker-price-left.title', message: '左侧价格签' }),
+        kind: 'marker-price-left',
+        icon: PriceMarkLeft,
+      }),
+      named({
+        id: 'price-label',
+        title: () => i18n._({ id: 'drawing.price-label.title', message: '价格标签' }),
+        kind: 'price-label',
+        icon: Tag,
+      }),
+      named({
+        id: 'flag-mark',
+        title: () => i18n._({ id: 'drawing.flag-mark.title', message: '旗帜标记' }),
+        kind: 'flag-mark',
+        icon: Flag,
+      }),
+      named({
+        id: 'highlight-y',
+        title: () => i18n._({ id: 'drawing.highlight-y.title', message: '价格带高亮' }),
+        kind: 'highlight-y',
+        icon: RectangleHorizontal,
+      }),
+      named({
+        id: 'highlight-x',
+        title: () => i18n._({ id: 'drawing.highlight-x.title', message: '时间带高亮' }),
+        kind: 'highlight-x',
+        icon: RectangleVertical,
+      }),
     ],
   },
   {
@@ -337,16 +677,21 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     name: '文本',
     tools: [
       ...section('文字与便签', [
-        ['text', '文本', 'text', Type],
-        ['note', '便签', 'note', StickyNote],
-        ['price-note', '价格便签', 'price-note', NotepadText],
-        ['pin', '图钉', 'pin', Pin],
-        ['table', '表格', 'table', Table],
-        ['callout', '标注气泡', 'callout', MessageSquare],
-        ['comment', '评论', 'comment', MessageCircle],
-        ['signpost', '路标', 'signpost', Signpost],
+        ['text', () => i18n._({ id: 'drawing.text.title', message: '文本' }), 'text', Type],
+        ['note', () => i18n._({ id: 'drawing.note.title', message: '便签' }), 'note', StickyNote],
+        [
+          'price-note',
+          () => i18n._({ id: 'drawing.price-note.title', message: '价格便签' }),
+          'price-note',
+          NotepadText,
+        ],
+        ['pin', () => i18n._({ id: 'drawing.pin.title', message: '图钉' }), 'pin', Pin],
+        ['table', () => i18n._({ id: 'drawing.table.title', message: '表格' }), 'table', Table],
+        ['callout', () => i18n._({ id: 'drawing.callout.title', message: '标注气泡' }), 'callout', MessageSquare],
+        ['comment', () => i18n._({ id: 'drawing.comment.title', message: '评论' }), 'comment', MessageCircle],
+        ['signpost', () => i18n._({ id: 'drawing.signpost.title', message: '路标' }), 'signpost', Signpost],
       ]),
-      ...section('内容', [['image', '图片', 'image', ImageIcon]]),
+      ...section('内容', [['image', () => i18n._({ id: 'drawing.image.title', message: '图片' }), 'image', ImageIcon]]),
     ],
   },
   // 图标与表情（#1041，照 OpenTrader 的 font-icons 组，工具次序也照它）：三个工具都画引擎的 font-icon，差别只在选字形的那一页。
@@ -354,9 +699,24 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
     id: 'glyphs',
     name: '图标与表情',
     tools: [
-      { id: 'icon', name: '图标', kind: 'font-icon', icon: Shapes },
-      { id: 'emoji', name: '表情', kind: 'font-icon', icon: Smile },
-      { id: 'sticker', name: '贴图', kind: 'font-icon', icon: Sticker },
+      named({
+        id: 'icon',
+        title: () => i18n._({ id: 'drawing.icon.title', message: '图标' }),
+        kind: 'font-icon',
+        icon: Shapes,
+      }),
+      named({
+        id: 'emoji',
+        title: () => i18n._({ id: 'drawing.emoji.title', message: '表情' }),
+        kind: 'font-icon',
+        icon: Smile,
+      }),
+      named({
+        id: 'sticker',
+        title: () => i18n._({ id: 'drawing.sticker.title', message: '贴图' }),
+        kind: 'font-icon',
+        icon: Sticker,
+      }),
     ],
   },
 ]
@@ -365,12 +725,32 @@ export const MEASURE_GROUP: DrawingGroup = {
   id: 'measure',
   name: '测量',
   tools: [
-    { id: 'ruler', name: '标尺', icon: Ruler },
-    { id: 'price-range', name: '价格范围', kind: 'price-range', icon: MoveVertical },
-    { id: 'date-range', name: '日期范围', kind: 'date-range', icon: CalendarRange },
-    { id: 'measure', name: '测量', kind: 'date-and-price-range', icon: Move },
+    named({ id: 'ruler', title: () => i18n._({ id: 'drawing.ruler.title', message: '标尺' }), icon: Ruler }),
+    named({
+      id: 'price-range',
+      title: () => i18n._({ id: 'drawing.price-range.title', message: '价格范围' }),
+      kind: 'price-range',
+      icon: MoveVertical,
+    }),
+    named({
+      id: 'date-range',
+      title: () => i18n._({ id: 'drawing.date-range.title', message: '日期范围' }),
+      kind: 'date-range',
+      icon: CalendarRange,
+    }),
+    named({
+      id: 'measure',
+      title: () => i18n._({ id: 'drawing.measure.title', message: '测量' }),
+      kind: 'date-and-price-range',
+      icon: Move,
+    }),
     // 框选放大（#687，照 TradingView 绘图栏的 Zoom In）：不是绘图，拿着它时图表盖一层 ZoomBox。
-    { id: 'zoom-in', name: '框选放大', overlay: true, icon: ZoomIn },
+    named({
+      id: 'zoom-in',
+      title: () => i18n._({ id: 'drawing.zoom-in.title', message: '框选放大' }),
+      overlay: true,
+      icon: ZoomIn,
+    }),
   ],
 }
 

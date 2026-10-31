@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { DrawingKind } from '@katanaview/chart'
 import { OVERLAY_SPECS } from '../packages/chart/src/drawings/specs'
 import { computeStudy, studyDef } from '../packages/chart/src/studies/registry'
+import './source-locale'
 import { DRAWING_GROUPS, MEASURE_GROUP } from '../src/panels/chart/drawings'
 import {
   change,
