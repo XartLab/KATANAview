@@ -4,6 +4,7 @@ import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
 import { ReplaySettingsPage } from './ReplaySettingsPage'
+import { TranslationsSettingsPage } from './TranslationsSettingsPage'
 import { SoundSettingsPage } from './SoundSettingsPage'
 import { TimeZoneSettingsPage } from './TimeZoneSettingsPage'
 import type { SettingsPage } from './settings-types'
@@ -111,6 +112,20 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: AppearanceSettingsPage,
+  },
+  {
+    id: 'translations',
+    title: '翻译',
+    items: [
+      {
+        id: 'entries',
+        title: '翻译条目',
+        description:
+          '按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置',
+      },
+    ],
+    Page: TranslationsSettingsPage,
+    wide: true,
   },
   {
     id: 'timezone',

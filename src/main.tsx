@@ -26,6 +26,7 @@ import { followSoundSettings } from './workspace/follow-sound'
 import { followAccountChannel } from './workspace/account-channel'
 import { followConnectionSounds } from './workspace/connection-sounds'
 import { i18n } from './i18n/i18n'
+import { userLocales } from './i18n/user-locales-app'
 import { followLanguage } from './workspace/follow-language'
 import { createWindowLocks } from './workspace/window-locks'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
@@ -93,6 +94,8 @@ import.meta.hot?.dispose(stopAppearance)
 const stopSound = followSoundSettings(controller)
 import.meta.hot?.dispose(stopSound)
 // 界面语言（#382）：跟着个人偏好（或系统语言）切，不重载页面；第一次的语言目录加载完再渲染，免得先闪一下中文。
+// 用户新建的语言先登记进目录，固定了这种语言的偏好才认得它。
+await userLocales.restore()
 const language = followLanguage(controller)
 import.meta.hot?.dispose(language.stop)
 // 显示时区同理：偏好变了，这个线程里的镜像（src/time/current.ts）跟着改；画图 Worker 另有一份，下面发给它。

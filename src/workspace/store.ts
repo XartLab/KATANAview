@@ -94,7 +94,7 @@ import { decodeAppearance, sameAppearance, type Appearance } from '../styles/app
 import { DEFAULT_AGENT_REPLY_LANGUAGE, decodeAgentReplyLanguage, type AgentReplyLanguage } from '../i18n/agent-language'
 import { ALL_TRANSLATED, decodeTranslateFlags, MESSAGE_CLASSES, type MessageClass } from '../i18n/message-class'
 import { DEFAULT_LANGUAGE, INSPECT_LOCALE, decodeLanguage, type Language, type Locale } from '../i18n/locale'
-import { decodeTranslationOverrides, setOverride } from '../i18n/overrides'
+import { decodeTranslationOverrides, setOverride, setOverrides } from '../i18n/overrides'
 import { DEFAULT_DISPLAY_ZONE, decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../time/zone'
 import { bindHotkey, decodeHotkeyBindings } from '../hotkeys/bindings'
 import { decodeCloseMute, type CloseMute } from './close-confirm'
@@ -1468,6 +1468,16 @@ export function createConsoleController(
       if (prefs.inspect === inspect) return
       const language = !inspect && prefs.language === INSPECT_LOCALE ? DEFAULT_LANGUAGE : prefs.language
       commitPrefs({ ...prefs, inspect, language })
+    },
+    /** 一批译文一次改完（#1513 导入）：值为 null 是删掉那条覆盖。返回没收的条数：rejected 是超出每种语言条数上限的，tooLong 是单条超长的。从存储现读再改。 */
+    setTranslations: (
+      locale: Locale,
+      changes: Readonly<Record<string, string | null>>,
+    ): { rejected: number; tooLong: number } => {
+      const prefs = freshPrefs()
+      const { overrides, rejected, tooLong } = setOverrides(prefs.translations, locale, changes)
+      if (overrides !== prefs.translations) commitPrefs({ ...prefs, translations: overrides })
+      return { rejected, tooLong }
     },
     /** 改一条译文（#1461）：locale 这种语言下 id 的译文改成 text；null 是删掉这条覆盖（恢复内置的译文）。从存储现读再改。 */
     setTranslation: (locale: Locale, id: string, text: string | null) => {

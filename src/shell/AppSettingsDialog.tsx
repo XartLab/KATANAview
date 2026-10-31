@@ -12,11 +12,14 @@ import { searchPages } from './settings-search'
 export function AppSettingsDialog({
   controller,
   initialPage,
+  entry,
   onClose,
 }: {
   controller: ConsoleController
   /** 打开时落在哪一页（页 id）；认不出就是第一页。 */
   initialPage?: string
+  /** 翻译页打开后选中哪条文案（文案 id）。 */
+  entry?: string
   onClose: () => void
 }) {
   const [selected, setSelected] = useState(initialPage ?? '')
@@ -35,8 +38,8 @@ export function AppSettingsDialog({
       title="设置"
       plain
       description="修改整个应用的设置，改动即时生效；左栏选页，左栏顶上搜索所有页。"
-      width={760}
-      height={540}
+      width={current?.wide ? 1100 : 760}
+      height={current?.wide ? 680 : 540}
       className="kc-settings kc-app-settings"
     >
       <div className="kc-settings-body">
@@ -69,7 +72,7 @@ export function AppSettingsDialog({
                 <h3>{current.title}</h3>
               </header>
               <div className="kc-settings-content">
-                <current.Page controller={controller} show={(itemId) => visible.has(itemId)} />
+                <current.Page controller={controller} show={(itemId) => visible.has(itemId)} entry={entry} />
               </div>
             </>
           ) : (

@@ -1131,6 +1131,17 @@ describe('控制台状态', () => {
     expect(createConsoleController(storage).store.state.prefs.translations).toEqual({})
   })
 
+  it('批量改译文：一次存完；「还原为内置」是把那一条覆盖删掉，别的条目不动；超出上限的计数', () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    expect(controller.setTranslations('en', { a: 'A', b: 'B' })).toEqual({ rejected: 0, tooLong: 0 })
+    controller.setTranslations('en', { a: null })
+    expect(createConsoleController(storage).store.state.prefs.translations).toEqual({ en: { b: 'B' } })
+    const many = Object.fromEntries(Array.from({ length: 600 }, (_, i) => [`k${i}`, 'v']))
+    expect(controller.setTranslations('en', many).rejected).toBe(101)
+    expect(controller.setTranslations('en', { long: 'x'.repeat(2001) })).toEqual({ rejected: 0, tooLong: 1 })
+  })
+
   it('检查模式：默认关，存档跨标签页现读；关掉时正用着 x-ids 的回「跟随系统」；存档里没有这一项就是关（不写迁移）', () => {
     const storage = memory()
     const controller = createConsoleController(storage)
