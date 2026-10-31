@@ -161,8 +161,8 @@ test('chart-favorite-chart-types', async ({ page }) => {
 
   await dropdown.click()
   const menu = page.getByRole('menu', { name: '图表类型：蜡烛' })
-  // 照 TradingView 分组：组间有分隔线（七组六条），有快捷键的行标出键，每一行（17 个图型）左边一个图标。
-  await expect(menu.getByRole('separator')).toHaveCount(6)
+  // 照 TradingView 分组：组间有分隔线（七组六条），最后一条隔开「分时」预设（#459，不是图型）共七条，有快捷键的行标出键，每一行（17 个图型）左边一个图标。
+  await expect(menu.getByRole('separator')).toHaveCount(7)
   await expect(menu.locator('.k-pop-label svg')).toHaveCount(17)
   await expect(menu.getByRole('menuitem', { name: /成交量轨迹.*Shift\+K/ })).toBeVisible()
   await menu.getByRole('menuitemcheckbox', { name: '收藏：线', exact: true }).click()

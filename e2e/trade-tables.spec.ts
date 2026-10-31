@@ -82,7 +82,7 @@ const headers = async (page: Page) =>
   clean(await grid(page).getByRole('columnheader').allInnerTexts()).map((text) => text.replace(/\s*[▲▼↑↓]$/, ''))
 
 test('trade-tables-empty: 没有账户时账户表给两个入口，其余表只写一行提示、不放按钮', async ({ page }) => {
-  const hint = '还没有账户，先在账户面板补录成交或导入 CSV'
+  const hint = '还没有账户，先在账户面板连接交易账户或补录成交'
   for (const kind of ['positions', 'orders', 'trades']) {
     await openPanel(page, { kind, symbol: null, connect: false, width: 760, height: 320 })
     await expect(page.getByRole('heading', { name: hint })).toBeVisible()
@@ -90,7 +90,7 @@ test('trade-tables-empty: 没有账户时账户表给两个入口，其余表只
     await expect(grid(page)).toHaveCount(0)
   }
   await openPanel(page, { kind: 'accounts', symbol: null, connect: false, width: 760, height: 320 })
-  await expect(page.getByRole('heading', { name: '还没有账户', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '还没有连接交易账户', exact: true })).toBeVisible()
   await expect(grid(page)).toHaveCount(0)
   await page.getByRole('button', { name: /^补录成交/ }).click()
   await expect(page.getByRole('dialog', { name: '补录成交' })).toBeVisible()
