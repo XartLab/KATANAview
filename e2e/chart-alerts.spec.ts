@@ -22,6 +22,29 @@ async function pagePoint(page: Page, price: number, x = 200) {
   return { x: box.x + x, y: box.y + y }
 }
 
+/**
+ * 等这个价的告警线画到图上：线能拖（悬停变光标）要等它被画过一次，settle() 只管图表第一次贴合价格轴，不管后加的线。
+ * 按用户看到的断言：那一行附近有告警线的琥珀色（#ffc03a，虚线要看一段宽度）。
+ */
+const lineDrawn = (page: Page, price: number) =>
+  expect
+    .poll(() =>
+      page.evaluate((value) => {
+        const chart = window.panelHarness.chart()!
+        return [...document.querySelectorAll<HTMLCanvasElement>('.kc-live-chart canvas')].some((canvas) => {
+          const scale = canvas.width / canvas.getBoundingClientRect().width
+          const y = Math.round(chart.priceToCoordinate(value)! * scale)
+          const { data } = canvas
+            .getContext('2d')!
+            .getImageData(Math.round(150 * scale), y - 2, Math.round(100 * scale), 5)
+          for (let i = 0; i < data.length; i += 4)
+            if (data[i] > 230 && Math.abs(data[i + 1] - 192) < 20 && Math.abs(data[i + 2] - 58) < 30) return true
+          return false
+        })
+      }, price),
+    )
+    .toBe(true)
+
 const close = (page: Page) => page.evaluate(() => window.panelHarness.chart()!.mainSeries().bars().at(-1)!.close)
 // 读一次不等待：按键、点击之后面板记下要开的窗在下一轮事件里，读要轮询
 const dialogs = (page: Page) => page.evaluate(() => (window.panelHarness as Harness).dialogs)
@@ -84,9 +107,8 @@ test('chart-alert-line', async ({ page }) => {
     },
     [level, stopped],
   )
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  await page.evaluate(() => window.panelHarness.settle())
+  await lineDrawn(page, level)
   const overlay = page.locator('.kc-live-chart canvas').nth(1)
   const off = await pagePoint(page, stopped)
   await page.mouse.move(off.x, off.y)
@@ -128,9 +150,8 @@ test('chart-alert-channel', async ({ page }) => {
       ).id!,
     [lower, upper],
   )
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  await page.evaluate(() => window.panelHarness.settle())
+  await lineDrawn(page, upper)
   const overlay = page.locator('.kc-live-chart canvas').nth(1)
   const start = await pagePoint(page, upper)
   await page.mouse.move(start.x, start.y)

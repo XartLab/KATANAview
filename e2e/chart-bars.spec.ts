@@ -11,9 +11,7 @@ async function openBars(page: Page, settings: Record<string, unknown>) {
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
     timeout: 20_000,
   })
-  await page.evaluate(async () => {
-    for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
+  await page.evaluate(() => window.panelHarness.settle())
 }
 
 /** 每根柱的笔数（价位明细里每行第三个数加起来）、开收与时间。 */
