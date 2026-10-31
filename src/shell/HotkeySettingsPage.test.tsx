@@ -51,16 +51,16 @@ describe('设置 › 快捷键', () => {
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>全部恢复默认/)
   })
 
-  it('切到英文：按钮、提示与撞键原因都是英文（动作名还在快捷键表里，没搬）', async () => {
+  it('切到英文：按钮、提示、撞键原因与动作名都是英文', async () => {
     try {
       await activateLocale('en')
       const html = renderToStaticMarkup(
         <HotkeySettingsPage controller={createConsoleController(memory())} show={() => true} />,
       )
       expect(html).toContain('Reset all')
-      expect(html).toContain('aria-label="Change: 重置图表视图"')
+      expect(html).toContain('aria-label="Change: Reset chart view"')
       expect(rejectHotkey('chart.resetView', 'Alt+G', {}, 'windows')).toBe(
-        'Alt+G is already used by "转到日期" (图表面板); not saved',
+        'Alt+G is already used by "Go to date" (图表面板); not saved',
       )
     } finally {
       await activateLocale('zh-CN')

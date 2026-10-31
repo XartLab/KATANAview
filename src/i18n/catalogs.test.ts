@@ -48,6 +48,24 @@ function setup() {
 const text = (i18n: ReturnType<typeof setup>['i18n'], id: string, values?: Record<string, unknown>) =>
   i18n._(id, values)
 
+describe('别的语言里的写法', () => {
+  it('load 只加载目录不切语言；textIn 读已加载的内置目录，留空和没有的返回 null，不走回退', async () => {
+    const { i18n, catalogs, enLoads } = setup()
+    expect(catalogs.textIn('en', '你好')).toBeNull() // 还没加载
+    expect(catalogs.textIn('zh-CN', '你好')).toBe('你好') // 源语言随时都有
+    await catalogs.load('en')
+    await catalogs.load('en')
+    expect(enLoads()).toBe(1)
+    expect(catalogs.textIn('en', '你好')).toBe('Hello')
+    expect(catalogs.textIn('en', '共 {n} 项')).toBe('{n} items')
+    expect(catalogs.textIn('en', '再见')).toBeNull() // 留空
+    expect(catalogs.textIn('en', '保存')).toBeNull() // 没有这一条
+    expect(i18n.locale).toBe('') // 没有切语言
+    await catalogs.load('ja') // 没有这种内置语言：什么也不做
+    expect(catalogs.textIn('ja', '你好')).toBeNull()
+  })
+})
+
 describe('四层合并', () => {
   it('优先级：用户覆盖 > 扩展包 > 内置语言 > zh-CN 源文，每条取最高那层的', async () => {
     const { i18n, catalogs } = setup()

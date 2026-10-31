@@ -1,0 +1,4 @@
+project: chart
+kind: Removed
+body: "**`PINE_CATALOG` entries no longer carry an English `en` name.** The catalog of TradingView-style indicators and candlestick patterns now lists only `id`, `title` and `kind`; hosts that want to show an English or localized name supply it themselves."
+time: 2026-10-31T17:05:01Z

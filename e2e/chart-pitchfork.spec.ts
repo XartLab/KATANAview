@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
+import './source-locale'
 import { DRAWING_GROUPS } from '../src/panels/chart/drawings'
 import { openChart, steady } from './chart-pixels'
 

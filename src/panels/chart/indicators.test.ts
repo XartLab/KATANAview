@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { studyDef } from '@katanaview/chart'
+import { catalogs } from '../../i18n/i18n'
 import { INDICATOR_CATEGORIES, INDICATORS, PRESETS, indicatorDef, requirementOf, searchIndicators } from './indicators'
 import { layerInputs, studyLabel, studySpecs } from './studies'
 
@@ -71,12 +72,15 @@ describe('图层与指标引擎', () => {
 })
 
 describe('搜索', () => {
+  // 英文原名是搜索别名，来自英文目录；界面开着中文时它不会自己加载（IndicatorDialog 用 useLocaleLoaded 加载）。
+  beforeAll(() => catalogs.load('en'))
+
   it('中文名命中排在别名命中前面，名称开头命中最前', () => {
     const hits = searchIndicators('delta')
     expect(hits[0].item.ref).toBe('delta')
-    expect(hits[0].alias).toBe(false)
+    expect(hits[0].alias).toBeNull()
     const cvd = hits.find((hit) => hit.item.ref === 'cvd')
-    expect(cvd?.alias).toBe(true)
+    expect(cvd?.alias).toBe('Cumulative Volume Delta')
   })
 
   it('英文全名也能搜到中文名的指标', () => {

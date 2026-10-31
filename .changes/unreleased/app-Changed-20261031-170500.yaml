@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Indicator, drawing tool, panel and shortcut names follow the interface language.** Switch Settings > Appearance to English and the indicator library, the drawing toolbar and its tooltips, the New panel menu and the shortcut list show the English names (Volume profile & TPO, Pitchfork, Heatmap, Go to date and so on) instead of Chinese; the indicator search still finds an indicator by its name in either language. In the \"Message ids\" inspect language each of these names shows the id its translation is stored under."
+time: 2026-10-31T17:05:00Z
