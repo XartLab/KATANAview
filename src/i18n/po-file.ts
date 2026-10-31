@@ -63,7 +63,13 @@ export function parsePo(text: string): PoFile {
         comments.push(line.slice(2).trim())
       } else if (line.startsWith('#,')) {
         // `#, fuzzy, c-format` 这样逗号分隔的标记，逐项严格比较（`not-fuzzy` 之类不算）
-        if (line.slice(2).split(',').some((flag) => flag.trim() === 'fuzzy')) fuzzy = true
+        if (
+          line
+            .slice(2)
+            .split(',')
+            .some((flag) => flag.trim() === 'fuzzy')
+        )
+          fuzzy = true
       } else if (line.startsWith('#')) {
         // `#:` 来源、`# ` 译者自己的注释：不读
       } else if (line.startsWith('msgctxt')) {
