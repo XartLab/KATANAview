@@ -11,12 +11,12 @@ msgstr ""
 #. placeholder {1}: table.rows.length
 #: src/panels/screener/ScreenerBody.tsx
 msgid "{0} / {1} 个品种"
-msgstr "{0} / {1} symbols"
+msgstr "{0} / {1} instruments"
 
 #. placeholder {0}: symbols.length
 #: src/panels/screener/ScreenerBody.tsx
 msgid "{0} 个品种送进了「{name}」"
-msgstr "Sent {0} symbols to \"{name}\""
+msgstr "Sent {0} instruments to \"{name}\""
 
 #: src/panels/screener/screener-menus.ts
 msgid "1 分钟"
@@ -127,7 +127,7 @@ msgstr "Save screen as"
 
 #: src/panels/screener/screener-model.ts
 msgid "品种"
-msgstr "Symbol"
+msgstr "Instrument"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "在连接窗里打开一个提供 {SCREENER_DATASET} 的连接（币安）。"
@@ -159,7 +159,7 @@ msgstr "Highest volume"
 
 #: src/panels/screener/ConditionDialog.tsx
 msgid "所有条件都满足的品种才留下；百分比按百分数填（5 表示 5%）。"
-msgstr "Only symbols that meet every filter are kept; enter percentages as percents (5 means 5%)."
+msgstr "Only instruments that meet every filter are kept; enter percentages as percents (5 means 5%)."
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "把筛出来的结果全部送进自选"

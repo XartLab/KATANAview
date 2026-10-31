@@ -6,11 +6,14 @@ const pages = [
   {
     id: 'sound',
     items: [
-      { id: 'master', title: '提示音', description: '提醒触发时响的总开关' },
-      { id: 'volume', title: '音量', description: '提示音的大小' },
+      { id: 'master', title: '提示音', description: '提醒触发时响的总开关', aliases: [] },
+      { id: 'volume', title: '音量', description: '提示音的大小', aliases: [] },
     ],
   },
-  { id: 'time', items: [{ id: 'zone', title: '时区', description: '图表时间轴用哪个时区，UTC 或本地' }] },
+  {
+    id: 'time',
+    items: [{ id: 'zone', title: '时区', description: '图表时间轴用哪个时区，UTC 或本地', aliases: [] }],
+  },
 ]
 
 describe('设置窗口的搜索', () => {
@@ -20,6 +23,13 @@ describe('设置窗口的搜索', () => {
     expect(matchesSetting(pages[1].items[0], 'utc')).toBe(true)
     expect(matchesSetting(pages[0].items[1], '总开关')).toBe(false)
     expect(matchesSetting(pages[0].items[1], '   ')).toBe(true)
+  })
+
+  it('别名（中文源文）也参与搜索：英文界面里的标题、说明之外还能敲中文', () => {
+    const item = { id: 'master', title: 'Alert sound', description: 'Master switch', aliases: ['提示音'] }
+    expect(matchesSetting(item, '提示音')).toBe(true)
+    expect(matchesSetting(item, 'alert 提示音')).toBe(true)
+    expect(matchesSetting(item, '音量')).toBe(false)
   })
 
   it('多个词都出现才算命中', () => {

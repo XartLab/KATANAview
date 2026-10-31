@@ -25,7 +25,7 @@ msgstr "Can't load \"{listName}\""
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "「{listName}」现在没有品种"
-msgstr "\"{listName}\" is empty right now"
+msgstr "\"{listName}\" has no instruments right now"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "「{name}」要用{fields}，这个数据源没给。"
@@ -45,11 +45,11 @@ msgstr "Unknown list: {list}"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "个品种"
-msgstr " symbols"
+msgstr " instruments"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "交易所"
-msgstr "Exchanges"
+msgstr "Exchange"
 
 #: src/panels/watchlist/HotListTable.tsx
 msgid "价格"
@@ -89,7 +89,7 @@ msgstr "Manual order is off while rows are aggregated: switch Row mode back to N
 
 #: src/panels/watchlist/HotListTable.tsx
 msgid "品种"
-msgstr "Symbol"
+msgstr "Instrument"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "回到自选"
@@ -248,15 +248,15 @@ msgstr "Hot lists use the connected data sources. Connect one in the connections
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
-msgstr "No symbol matches right now. Try another exchange, or wait for the market to move."
+msgstr "No instrument matches right now. Try another exchange, or wait for the market to move."
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "组内平均 24h 涨跌：组里有行情的品种等权平均"
-msgstr "Section average 24h change: equal-weighted over symbols with quotes"
+msgstr "Section average 24h change: equal-weighted over instruments with quotes"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "组里 {total} 个品种"
-msgstr "{total} symbols in this section"
+msgstr "{total} instruments in this section"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "跌幅榜"

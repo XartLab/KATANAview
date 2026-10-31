@@ -128,7 +128,7 @@ msgstr "Names can be up to {MAX_TAG_NAME} characters"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "品种"
-msgstr "Symbol"
+msgstr "Instrument"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/TripsPage.tsx

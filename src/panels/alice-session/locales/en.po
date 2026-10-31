@@ -62,7 +62,7 @@ msgstr "Overlays the price chart, drawing:"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "图表（未选品种）"
-msgstr "Chart (no symbol)"
+msgstr "Chart (no instrument)"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "存为我的脚本"

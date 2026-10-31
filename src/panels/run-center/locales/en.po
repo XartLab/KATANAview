@@ -99,7 +99,7 @@ msgstr "Position {maxPosition} · Per order {maxOrderNotional} · Drawdown line 
 #. placeholder {0}: entry.path
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "代码：<0>{0}</0>"
-msgstr "Code: <0>{0}</0>"
+msgstr "Symbol: <0>{0}</0>"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "价格"
@@ -256,7 +256,7 @@ msgstr "Command line"
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "品种"
-msgstr "Symbol"
+msgstr "Instrument"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
@@ -264,7 +264,7 @@ msgstr "Drawdown line"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "场所"
-msgstr "Venue"
+msgstr "Exchange"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "多"

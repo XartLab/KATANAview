@@ -33,11 +33,11 @@ msgstr "Crypto heatmap"
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "品种信息"
-msgstr "Symbol info"
+msgstr "Instrument info"
 
 #: src/panels/external-widget/spec.tsx
 msgid "品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
-msgstr "Used by Symbol info, Company profile, Fundamentals and Technical analysis; write it as EXCHANGE:SYMBOL"
+msgstr "Used by Instrument info, Company profile, Fundamentals and Technical analysis; write it as EXCHANGE:SYMBOL"
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "基本面"

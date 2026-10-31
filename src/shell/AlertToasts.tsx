@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Toast } from '@base-ui/react/toast'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { BellRing, X } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, type FocusEvent } from 'react'
@@ -131,10 +132,11 @@ function AlertFeed({ controller, show, sticky }: { controller: ConsoleController
 // 外部下单的提示（#405）：OKX 模拟盘账户里出现不是 KATANA 下的委托（别的程序、网页端、手机端），弹一条。只提示，不拦截（也拦不住）。
 // 页面打开时账户里已有的告警不弹（连接窗里列着）；断线重连后对账发现的新外部单会弹。
 function ExternalOrderFeed({ show }: { show: Show }) {
+  const { t } = useLingui()
   const alerts = useOkxAccount().state?.alerts
   const seen = useRef<Set<string> | null>(null)
   const announce = useEffectEvent((message: string) => {
-    show({ title: '外部下单', description: message }, false)
+    show({ title: t`外部下单`, description: message }, false)
   })
   useEffect(() => {
     if (!alerts) return
@@ -152,6 +154,7 @@ function ExternalOrderFeed({ show }: { show: Show }) {
 }
 
 function ToastList() {
+  const { t } = useLingui()
   const { toasts, close } = Toast.useToastManager()
   const items = toasts.map((toast) => (
     <Toast.Root key={toast.id} toast={toast} className="kc-toast">
@@ -161,7 +164,7 @@ function ToastList() {
           <Toast.Title className="kc-toast-title" />
           <Toast.Description className="kc-toast-description" />
         </div>
-        <Toast.Close className="k-icon-btn kc-toast-close" aria-label="关掉这条提示">
+        <Toast.Close className="k-icon-btn kc-toast-close" aria-label={t`关掉这条提示`}>
           <X />
         </Toast.Close>
       </Toast.Content>
@@ -173,7 +176,7 @@ function ToastList() {
     <>
       {items}
       <button type="button" className="kc-toasts-clear" onClick={() => close()}>
-        全部关掉（{toasts.length}）
+        {t`全部关掉（${toasts.length}）`}
       </button>
     </>
   ) : (

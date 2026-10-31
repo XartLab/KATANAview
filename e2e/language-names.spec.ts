@@ -1,27 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 import { chart, expect, openAndConnect, test } from './journeys/app'
-import { interfaceLanguageGroup } from './language-support'
+import { closeSettings, interfaceLanguageGroup, namesOf, openSettingsPage, settingsDialog } from './language-support'
 
 // 指标、画图工具、面板、快捷键的名字（#1505，规格 #1460）：名字在文案目录里，切到 English 当场变英文名，
 // 检查模式的伪语言「文案 id」下显示成显式 id（⟦study.….title⟧ 这一类）。走完整界面，断言用户看到的字：
 // 指标窗的行、绘图栏的提示与菜单、「新面板」菜单、设置 › 快捷键里的行；切回中文恢复。
 
-/** 设置 › 外观（主菜单 › 设置 › 外观），返回设置窗口。菜单和设置窗口的名字不随界面语言变，英文下也照这条路走。 */
-async function openAppearance(page: Page) {
-  await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '外观' }).click()
-  const dialog = page.getByRole('dialog', { name: '设置' })
-  await expect(dialog).toBeVisible()
-  return dialog
-}
-
+// 菜单、设置窗口、指标窗的名字随界面语言变（中文、英文、检查模式的 ⟦#哈希⟧）：找它们用 namesOf，三种都认。
 async function chooseLanguage(page: Page, button: string, inspect = false) {
-  const dialog = await openAppearance(page)
-  if (inspect) await dialog.getByRole('switch', { name: '检查模式' }).click()
+  const dialog = await openSettingsPage(page, '外观')
+  if (inspect) await dialog.getByRole('switch', { name: await namesOf('检查模式', 'Inspect mode') }).click()
   await interfaceLanguageGroup(dialog).getByRole('button', { name: button }).click()
-  await page.keyboard.press('Escape') // 关闭按钮的名字也是文案，用 Esc 关
+  await closeSettings(page) // 关闭按钮的名字也是文案，用 Esc 关
   await expect(dialog).toHaveCount(0)
 }
 
@@ -31,7 +22,7 @@ const linesGroup = (page: Page) => chart(page).getByRole('button', { name: /^线
 async function openIndicators(page: Page) {
   await chart(page).locator('.kc-chart-plot').focus()
   await page.keyboard.press('Slash')
-  const dialog = page.getByRole('dialog', { name: '指标' })
+  const dialog = page.getByRole('dialog', { name: await namesOf('指标', 'Indicators') })
   await expect(dialog).toBeVisible()
   return dialog
 }
@@ -86,7 +77,7 @@ test('names-english-hotkeys: 设置 › 快捷键页里动作名是英文', asyn
   await startInEnglish(page)
   await chart(page).locator('.kc-chart-plot').focus()
   await page.keyboard.press('Control+Slash')
-  const dialog = page.getByRole('dialog', { name: '设置' })
+  const dialog = await settingsDialog(page)
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText('Go to date', { exact: true })).toBeVisible()
   await expect(dialog.getByText('Horizontal line', { exact: true }).first()).toBeVisible()
@@ -116,7 +107,7 @@ test('names-ids: 检查模式的「文案 id」下，名字显示成显式 id', 
   await test.step('快捷键页', async () => {
     await chart(page).locator('.kc-chart-plot').focus()
     await page.keyboard.press('Control+Slash')
-    const dialog = page.getByRole('dialog', { name: '设置' })
+    const dialog = await settingsDialog(page)
     await expect(dialog).toBeVisible()
     await expect(dialog.getByText('⟦hotkey.chart.goToDate.name⟧', { exact: true })).toBeVisible()
     await page.keyboard.press('Escape')

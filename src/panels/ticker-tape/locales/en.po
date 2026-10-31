@@ -9,7 +9,7 @@ msgstr ""
 
 #: src/panels/ticker-tape/TickerTapeBody.tsx
 msgid "「{name}」还没有品种"
-msgstr "“{name}” has no symbols yet"
+msgstr "\"{name}\" has no instruments yet"
 
 #: src/panels/ticker-tape/spec.tsx
 msgid "中"
@@ -41,7 +41,7 @@ msgstr "Show"
 
 #: src/panels/ticker-tape/spec.tsx
 msgid "每个品种走过去的快慢；列表越长转一圈越久"
-msgstr "How fast each symbol passes; a longer list takes longer to go round"
+msgstr "How fast each instrument passes; a longer list takes longer to go round"
 
 #: src/panels/ticker-tape/spec.tsx
 msgid "滚动"

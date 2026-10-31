@@ -864,7 +864,7 @@ msgstr "Buy color"
 
 #: src/panels/chart/symbol-info.ts
 msgid "交易所"
-msgstr "Exchanges"
+msgstr "Exchange"
 
 #: src/panels/chart/symbol-info.ts
 msgid "交易时段"
@@ -1917,16 +1917,16 @@ msgstr "Interval"
 
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种信息"
-msgstr "Symbol info"
+msgstr "Instrument info"
 
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种的数据源未连接，连上后显示品种信息。"
-msgstr "This symbol's data source is not connected. Connect it to see the symbol info."
+msgstr "This instrument's data source is not connected. Connect it to see the instrument info."
 
 #. placeholder {0}: resolved.message
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种目录没有取到：{0}"
-msgstr "Could not load the symbol directory: {0}"
+msgstr "Could not load the instrument list: {0}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -2260,7 +2260,7 @@ msgstr "Font size"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
-msgstr "Save a replay's symbol, timeframe, start, replay step and speed, and practice it again from the start later."
+msgstr "Save a replay's instrument, timeframe, start, replay step and speed, and practice it again from the start later."
 
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "存为默认"
@@ -2931,7 +2931,7 @@ msgstr "Find price levels where large orders were absorbed and price could not m
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "把图上的指标与参数存成模板，在别的图上一键套用；不存品种和画图。"
-msgstr "Save the chart's indicators and their inputs as a template and apply it to another chart in one click. Symbol and drawings are not saved."
+msgstr "Save the chart's indicators and their inputs as a template and apply it to another chart in one click. Instrument and drawings are not saved."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
@@ -3055,7 +3055,7 @@ msgstr "Data source"
 
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "数据源里没有这个品种。"
-msgstr "The data source has no such symbol."
+msgstr "The data source has no such instrument."
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "数量"
@@ -3067,7 +3067,7 @@ msgstr "Quantity precision"
 
 #: src/panels/chart/chart-summary.ts
 msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
-msgstr "Type a number to change the interval, type to search a symbol, right-click for the menu"
+msgstr "Type a number to change the interval, type to search an instrument, right-click for the menu"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "整圆"
@@ -3383,11 +3383,11 @@ msgstr "Unknown"
 
 #: src/panels/chart/object-rows.ts
 msgid "未选品种"
-msgstr "No symbol"
+msgstr "No instrument"
 
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "未选品种。"
-msgstr "No symbol selected."
+msgstr "No instrument selected."
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "杠杆"
@@ -3817,7 +3817,7 @@ msgstr "Reading…"
 
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "正在读取品种目录…"
-msgstr "Loading the symbol directory…"
+msgstr "Loading the instrument list…"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -5274,7 +5274,7 @@ msgstr "No templates yet. Name the current replay to save it."
 
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
-msgstr "This symbol's code, exchange, min tick, sessions and data source."
+msgstr "This instrument's symbol, exchange, min tick, sessions and data source."
 
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "这张图上的数据源、指标和绘图。"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useSyncExternalStore } from 'react'
@@ -16,12 +17,12 @@ import type { SettingsPageProps } from './settings-types'
 // 我们多一个「减少透明度」，所以和声音、时区一样是设置窗口的一页（原来是「菜单 › 外观」一个小对话框，内容与行为不变）。
 // 跟账户走，所有工作区和标签页共用；切换只换根节点上的 data-theme，不重排、不重建画布。设置项的 id 在 settings-pages.ts 的登记表里。
 const UPDOWN_OPTIONS = [
-  ['intl', '绿涨红跌'],
-  ['cn', '红涨绿跌'],
+  ['intl', msg`绿涨红跌`],
+  ['cn', msg`红涨绿跌`],
 ] as const
 
 export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   // 用户新建、删除语言时语言选项跟着变
   useSyncExternalStore(catalogs.subscribe, catalogs.version, catalogs.version)
   const appearance = useSelector(controller.store, (state) => state.prefs.appearance)
@@ -33,13 +34,26 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
     (id) => [id, id === 'follow' ? t`跟随界面` : BUILTIN_LOCALE_NAMES[id]] as const,
   )
   const translateRows: readonly (readonly [MessageClass, string, string, string])[] = [
-    ['interface', 'translateInterface', t`翻译界面`, t`菜单、按钮、标签。关了显示中文原文，提示和新建的名字不受影响。`],
-    ['tooltip', 'translateTooltip', t`翻译提示`, t`悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。`],
+    [
+      'interface',
+      'translateInterface',
+      t`翻译界面`,
+      t({ message: '菜单、按钮、标签。关了显示中文原文，提示和新建的名字不受影响。', context: 'tooltip' }),
+    ],
+    [
+      'tooltip',
+      'translateTooltip',
+      t`翻译提示`,
+      t({ message: '悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。', context: 'tooltip' }),
+    ],
     [
       'newdata',
       'translateNewData',
       t`翻译新建数据的名字`,
-      t`新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。`,
+      t({
+        message: '新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。',
+        context: 'tooltip',
+      }),
     ],
   ]
   return (
@@ -47,13 +61,16 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
       {show('theme') && (
         <div className="kc-appearance-row">
           <div className="kc-appearance-text">
-            <span className="kc-appearance-title">主题</span>
+            <span className="kc-appearance-title">{t`主题`}</span>
             <span className="kc-appearance-hint">
-              Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑。
+              {t({
+                message: 'Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑。',
+                context: 'tooltip',
+              })}
             </span>
           </div>
           <Segmented
-            label="主题"
+            label={t`主题`}
             value={appearance.theme}
             options={THEMES}
             onValue={(theme) => {
@@ -65,16 +82,19 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
       {show('updown') && (
         <div className="kc-appearance-row">
           <div className="kc-appearance-text">
-            <span className="kc-appearance-title">涨跌颜色</span>
+            <span className="kc-appearance-title">{t`涨跌颜色`}</span>
             <span className="kc-appearance-hint">
-              绿涨红跌（默认）或红涨绿跌（A
-              股、东方财富、同花顺的习惯）。所有面板和图表一起换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。
+              {t({
+                message:
+                  '绿涨红跌（默认）或红涨绿跌（A 股、东方财富、同花顺的习惯）。所有面板和图表一起换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。',
+                context: 'tooltip',
+              })}
             </span>
           </div>
           <Segmented
-            label="涨跌颜色"
+            label={t`涨跌颜色`}
             value={appearance.updown}
-            options={UPDOWN_OPTIONS}
+            options={UPDOWN_OPTIONS.map(([value, label]) => [value, i18n._(label)] as const)}
             onValue={(updown) => {
               if (isUpDown(updown)) controller.setAppearance({ updown })
             }}
@@ -85,7 +105,9 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
         <div className="kc-appearance-row">
           <div className="kc-appearance-text">
             <span className="kc-appearance-title">{t`界面语言`}</span>
-            <span className="kc-appearance-hint">{t`跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。`}</span>
+            <span className="kc-appearance-hint">
+              {t({ message: '跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。', context: 'tooltip' })}
+            </span>
           </div>
           <Segmented
             label={t`界面语言`}
@@ -114,7 +136,13 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
         <div className="kc-appearance-row">
           <div className="kc-appearance-text">
             <span className="kc-appearance-title">{t`Agent 回复语言`}</span>
-            <span className="kc-appearance-hint">{t`告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。`}</span>
+            <span className="kc-appearance-hint">
+              {t({
+                message:
+                  '告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。',
+                context: 'tooltip',
+              })}
+            </span>
           </div>
           <Segmented
             label={t`Agent 回复语言`}
@@ -129,7 +157,11 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
           <div className="kc-appearance-text">
             <span className="kc-appearance-title">{t`检查模式`}</span>
             <span className="kc-appearance-hint">
-              {t`给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。`}
+              {t({
+                message:
+                  '给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。',
+                context: 'tooltip',
+              })}
             </span>
           </div>
           <Toggle checked={inspect} label={t`检查模式`} onChange={(next) => controller.setInspect(next)} />
@@ -138,14 +170,17 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
       {show('transparency') && (
         <div className="kc-appearance-row">
           <div className="kc-appearance-text">
-            <span className="kc-appearance-title">减少透明度</span>
+            <span className="kc-appearance-title">{t`减少透明度`}</span>
             <span className="kc-appearance-hint">
-              毛玻璃变成实色。系统开了「降低透明度」时不管这里怎么设都是实色；Console 本来就没有玻璃。
+              {t({
+                message: '毛玻璃变成实色。系统开了「降低透明度」时不管这里怎么设都是实色；Console 本来就没有玻璃。',
+                context: 'tooltip',
+              })}
             </span>
           </div>
           <Toggle
             checked={appearance.reduceTransparency}
-            label="减少透明度"
+            label={t`减少透明度`}
             onChange={(reduceTransparency) => controller.setAppearance({ reduceTransparency })}
           />
         </div>
