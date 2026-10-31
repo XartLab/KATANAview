@@ -6,6 +6,7 @@
 //
 // 找红的办法（前缀二分）：全部红 → 在「前缀 [0,k) 红」上二分出最小的 k，第 k 个 PR 就是让它红的（前面的加起来是绿的，
 // 加上它红了，所以连「两个 PR 各自绿、合起来红」的相互影响也归给后到的那个）；去掉它，剩下的再测，直到绿。
+// e2e 默认门禁里挑哪些：PR 改到的 spec，加 e2e/impact.json 按改动路径映射来的（e2e-impact.mjs，超过 25 个按规则具体程度挑到 25 个）。
 // 门禁（默认全套，环境变量换掉）：
 //   MERGE_BATCH_GATE       整串 shell 命令，替换默认的 `pnpm test && pnpm typecheck && pnpm build`（+ e2e）；
 //                          环境里有 MERGE_BATCH_PRS（这次合进来的 PR 号，空格分隔）与 MERGE_BATCH_E2E_FILES
@@ -13,10 +14,11 @@
 //   MERGE_BATCH_INSTALL    合出的结果改了 lockfile 时先跑的命令（默认 pnpm install --frozen-lockfile）
 //   MERGE_BATCH_EXTRACT    合 .po 冲突后的去重排序命令，同 merge:main 的 MERGE_MAIN_EXTRACT
 //   MERGE_BATCH_OUT        报告与日志的目录（默认系统临时目录下的 katana-merge-batch）
-import { closeSync, existsSync, mkdirSync, openSync, writeFileSync } from 'node:fs'
+import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { selectE2e } from './e2e-impact.mjs'
 import { git, gitOut, sh } from './git.mjs'
 import { DEFAULT_EXTRACT, isDirty, mergeInto } from './merge-main.mjs'
 
@@ -77,7 +79,7 @@ export function mergeBatch({
     merged: /** @type {number[]} */ ([]),
     skipped: /** @type {{ pr: number, files: string[], reason?: string }[]} */ ([]),
     mechanical: /** @type {{ pr: number, notes: string[] }[]} */ ([]),
-    runs: /** @type {{ n: number, prs: number[], ok: boolean, sec: number, sha: string, e2e: string[], log: string }[]} */ ([]),
+    runs: /** @type {{ n: number, prs: number[], ok: boolean, sec: number, sha: string, e2e: string[], own: string[], mapped: string[], matched: number, cut: string[], log: string }[]} */ ([]),
     culprits: /** @type {number[]} */ ([]),
     green: /** @type {number[]} */ ([]),
     greenSha: '',
@@ -152,9 +154,17 @@ export function mergeBatch({
         if (sh(cwd, install) !== 0) throw new Error(`${install} 失败`)
         installedAt = sha
       }
-      const e2e = git(cwd, ['diff', '--name-only', state.base, 'HEAD'])
+      // e2e：PR 改到的 spec，加 e2e/impact.json 按改动路径映射来的（#1555）；表读合出来的结果里的那份。
+      const changed = git(cwd, ['diff', '--name-only', state.base, 'HEAD']).out.split('\n').filter(Boolean)
+      const specs = git(cwd, ['ls-files', '--', 'e2e'])
         .out.split('\n')
-        .filter((f) => /^e2e\/.+\.spec\.ts$/.test(f) && existsSync(join(cwd, f)))
+        .filter((f) => /^e2e\/.+\.spec\.ts$/.test(f))
+      let table = {}
+      try {
+        table = JSON.parse(readFileSync(join(cwd, 'e2e/impact.json'), 'utf8'))
+      } catch {}
+      const pick = selectE2e({ changed, table, specs })
+      const e2e = pick.files
       const command =
         gate ??
         [DEFAULT_GATE, ...(e2e.length > 0 ? [`pnpm test:e2e ${e2e.join(' ')} ${e2eArgs}`.trim()] : [])].join(' && ')
@@ -178,7 +188,19 @@ export function mergeBatch({
       }
       const sec = (Date.now() - t) / 1000
       const result = { ok: status === 0, sha }
-      state.runs.push({ n, prs: effective, ok: result.ok, sec, sha, e2e, log: logFile })
+      state.runs.push({
+        n,
+        prs: effective,
+        ok: result.ok,
+        sec,
+        sha,
+        e2e,
+        own: pick.own,
+        mapped: pick.mapped,
+        matched: pick.matched,
+        cut: pick.cut,
+        log: logFile,
+      })
       log(`  ${result.ok ? '绿' : '红'}，${fmtSec(sec)}${result.ok ? '' : `，日志 ${logFile}`}`)
       cache.set(key, result)
       cache.set(effKey, result)
@@ -240,6 +262,17 @@ export function mergeBatch({
   }
 }
 
+/** 报告里 e2e 一栏：分出 PR 改的和映射来的；改动面太大时写明退到了冒烟集。 */
+function fmtE2e(r) {
+  if (r.e2e.length === 0) return '—'
+  const parts = []
+  if (r.own.length > 0) parts.push(`PR 改的：${r.own.join(' ')}`)
+  if (r.mapped.length > 0) parts.push(`映射来的：${r.mapped.join(' ')}`)
+  if (r.cut.length > 0)
+    parts.push(`命中 ${r.matched} 个，砍掉 ${r.cut.length} 个（${r.cut.join(' ')}），全量 e2e 交给 main 上的 CI`)
+  return parts.join('；')
+}
+
 /** 能直接贴进 PR 评论的 Markdown。 */
 export function renderReport(s, { id, startedAt, orig }) {
   const pr = (n) => `#${n}`
@@ -266,7 +299,7 @@ export function renderReport(s, { id, startedAt, orig }) {
   lines.push('', '| 次 | 合进来的 PR | e2e 文件 | 结果 | 用时 | 提交 |', '|---|---|---|---|---|---|')
   for (const r of s.runs)
     lines.push(
-      `| ${r.n} | ${r.prs.map(pr).join(' ')} | ${r.e2e.length > 0 ? r.e2e.join(' ') : '—'} | ${r.ok ? '绿' : '红'} | ${fmtSec(r.sec)} | \`${r.sha.slice(0, 8)}\` |`,
+      `| ${r.n} | ${r.prs.map(pr).join(' ')} | ${fmtE2e(r)} | ${r.ok ? '绿' : '红'} | ${fmtSec(r.sec)} | \`${r.sha.slice(0, 8)}\` |`,
     )
   const total = s.runs.reduce((sum, r) => sum + r.sec, 0)
   lines.push('', `门禁共跑 ${s.runs.length} 次，合计 ${fmtSec(total)}。`)
