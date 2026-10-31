@@ -1470,7 +1470,6 @@ msgid "上沿"
 msgstr "上沿"
 
 #: src/shell/AlertDialog.tsx
-msgctxt "tooltip"
 msgid "上沿要高过下沿"
 msgstr "上沿要高过下沿"
 
@@ -3939,7 +3938,6 @@ msgid "品种信息、公司简介、基本面、技术分析用；写成「交�
 msgstr "品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
 
 #: src/shell/SymbolSearch.tsx
-msgctxt "tooltip"
 msgid "品种和行情来自已连接的数据源，现在一个都没连。"
 msgstr "品种和行情来自已连接的数据源，现在一个都没连。"
 
@@ -6270,12 +6268,10 @@ msgid "按错误类型"
 msgstr "按错误类型"
 
 #: src/shell/SymbolSearch.tsx
-msgctxt "tooltip"
 msgid "换个关键词，或者放宽左边的筛选。"
 msgstr "换个关键词，或者放宽左边的筛选。"
 
 #: src/shell/SymbolSearch.tsx
-msgctxt "tooltip"
 msgid "换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。"
 msgstr "换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。"
 
@@ -6678,7 +6674,6 @@ msgid "数据源断开"
 msgstr "数据源断开"
 
 #: src/shell/AlertDialog.tsx
-msgctxt "tooltip"
 msgid "数据源没连，连上之后才判断"
 msgstr "数据源没连，连上之后才判断"
 
@@ -7366,7 +7361,6 @@ msgid "本机服务没连上：{0}"
 msgstr "本机服务没连上：{0}"
 
 #: src/shell/TradeLockToggle.tsx
-msgctxt "tooltip"
 msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "本机服务没连上：交易锁在服务里，连上才能操作"
 
@@ -8078,7 +8072,6 @@ msgid "没办成"
 msgstr "没办成"
 
 #: src/shell/AgentInvite.tsx
-msgctxt "tooltip"
 msgid "没复制上，点一下上面的文字全选后手动复制"
 msgstr "没复制上，点一下上面的文字全选后手动复制"
 
@@ -8521,7 +8514,6 @@ msgid "点线"
 msgstr "点线"
 
 #: src/shell/SymbolSearch.tsx
-msgctxt "tooltip"
 msgid "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
 msgstr "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
 
@@ -8590,7 +8582,6 @@ msgstr "环境"
 
 #. placeholder {0}: format(last, precision)
 #: src/shell/AlertDialog.tsx
-msgctxt "tooltip"
 msgid "现价 {0}"
 msgstr "现价 {0}"
 
@@ -8604,7 +8595,6 @@ msgid "现价 {price}"
 msgstr "现价 {price}"
 
 #: src/shell/AlertDialog.tsx
-msgctxt "tooltip"
 msgid "现价还没到"
 msgstr "现价还没到"
 

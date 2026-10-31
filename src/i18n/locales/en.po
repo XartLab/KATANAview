@@ -1470,7 +1470,6 @@ msgid "上沿"
 msgstr "Upper"
 
 #: src/shell/AlertDialog.tsx
-msgctxt "tooltip"
 msgid "上沿要高过下沿"
 msgstr "The upper edge must be above the lower edge"
 
@@ -3939,7 +3938,6 @@ msgid "品种信息、公司简介、基本面、技术分析用；写成「交�
 msgstr "Used by Instrument info, Company profile, Fundamentals and Technical analysis; write it as EXCHANGE:SYMBOL"
 
 #: src/shell/SymbolSearch.tsx
-msgctxt "tooltip"
 msgid "品种和行情来自已连接的数据源，现在一个都没连。"
 msgstr "Instruments and quotes come from connected data sources; none are connected right now."
 
@@ -6270,12 +6268,10 @@ msgid "按错误类型"
 msgstr "By mistake type"
 
 #: src/shell/SymbolSearch.tsx
-msgctxt "tooltip"
 msgid "换个关键词，或者放宽左边的筛选。"
 msgstr "Try another keyword or loosen the filters on the left."
 
 #: src/shell/SymbolSearch.tsx
-msgctxt "tooltip"
 msgid "换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。"
 msgstr "Try another keyword, loosen the filters on the left, or turn off “Favorites only” to see everything."
 
@@ -6678,7 +6674,6 @@ msgid "数据源断开"
 msgstr "Data source disconnected"
 
 #: src/shell/AlertDialog.tsx
-msgctxt "tooltip"
 msgid "数据源没连，连上之后才判断"
 msgstr "No data source connected. Checked once one is connected"
 
@@ -7366,7 +7361,6 @@ msgid "本机服务没连上：{0}"
 msgstr "Local service not connected: {0}"
 
 #: src/shell/TradeLockToggle.tsx
-msgctxt "tooltip"
 msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "Local service not connected: the trade lock lives in the service and can only be changed once connected"
 
@@ -8078,7 +8072,6 @@ msgid "没办成"
 msgstr "That did not work"
 
 #: src/shell/AgentInvite.tsx
-msgctxt "tooltip"
 msgid "没复制上，点一下上面的文字全选后手动复制"
 msgstr "Copy failed. Click the text above to select it, then copy by hand"
 
@@ -8521,7 +8514,6 @@ msgid "点线"
 msgstr "Dotted"
 
 #: src/shell/SymbolSearch.tsx
-msgctxt "tooltip"
 msgid "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
 msgstr "Click the star to the left of an asset to favorite it. Then \"Favorites only\" lists just favorite instruments."
 
@@ -8590,7 +8582,6 @@ msgstr "Environment"
 
 #. placeholder {0}: format(last, precision)
 #: src/shell/AlertDialog.tsx
-msgctxt "tooltip"
 msgid "现价 {0}"
 msgstr "Last {0}"
 
@@ -8604,7 +8595,6 @@ msgid "现价 {price}"
 msgstr "Last price {price}"
 
 #: src/shell/AlertDialog.tsx
-msgctxt "tooltip"
 msgid "现价还没到"
 msgstr "Last price not reached yet"
 

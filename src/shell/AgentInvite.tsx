@@ -58,9 +58,7 @@ export function AgentInvite({ fresh, address }: { fresh: string | null; address?
           </>
         )}
         {copied === 'failed' && (
-          <span className="kc-invite-warn">
-            {t({ message: '没复制上，点一下上面的文字全选后手动复制', context: 'tooltip' })}
-          </span>
+          <span className="kc-invite-warn">{t({ message: '没复制上，点一下上面的文字全选后手动复制' })}</span>
         )}
       </p>
       <p className="k-help">

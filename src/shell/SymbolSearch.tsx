@@ -582,7 +582,7 @@ function AssetList({
   if (!directory)
     return (
       <PanelState title={t`没有可用的品种`} actions={<Button onClick={onConnect}>{t`连接…`}</Button>}>
-        <p>{t({ message: '品种和行情来自已连接的数据源，现在一个都没连。', context: 'tooltip' })}</p>
+        <p>{t({ message: '品种和行情来自已连接的数据源，现在一个都没连。' })}</p>
       </PanelState>
     )
   if (directory.status === 'loading' || directory.status === 'idle')
@@ -608,15 +608,15 @@ function AssetList({
       <PanelState title={favorites.length === 0 ? t`还没有收藏的品种` : t`收藏里没有匹配的品种`}>
         <p>
           {favorites.length === 0
-            ? t({ message: '点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。', context: 'tooltip' })
-            : t({ message: '换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。', context: 'tooltip' })}
+            ? t({ message: '点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。' })
+            : t({ message: '换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。' })}
         </p>
       </PanelState>
     )
   if (rows.length === 0)
     return (
       <PanelState title={t`没有匹配的品种`}>
-        <p>{t({ message: '换个关键词，或者放宽左边的筛选。', context: 'tooltip' })}</p>
+        <p>{t({ message: '换个关键词，或者放宽左边的筛选。' })}</p>
       </PanelState>
     )
   return (

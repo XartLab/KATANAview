@@ -34,7 +34,7 @@ export function TradeLockToggle({
       disabled={!connected}
       title={
         !connected
-          ? t({ message: '本机服务没连上：交易锁在服务里，连上才能操作', context: 'tooltip' })
+          ? t({ message: '本机服务没连上：交易锁在服务里，连上才能操作' })
           : locked
             ? t({
                 message: '交易已锁定（只许减仓）：不能开仓、加仓，可以平仓、减仓、撤单。点一下解锁',

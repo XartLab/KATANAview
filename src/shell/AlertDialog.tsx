@@ -165,9 +165,9 @@ export function AlertDialog({
             <small>
               {last === null
                 ? connected
-                  ? t({ message: '现价还没到', context: 'tooltip' })
-                  : t({ message: '数据源没连，连上之后才判断', context: 'tooltip' })
-                : t({ message: `现价 ${format(last, precision)}`, context: 'tooltip' })}
+                  ? t({ message: '现价还没到' })
+                  : t({ message: '数据源没连，连上之后才判断' })
+                : t({ message: `现价 ${format(last, precision)}` })}
             </small>
           </span>
         </div>
@@ -219,9 +219,7 @@ export function AlertDialog({
               <span className="kc-alert-label">
                 {t`下沿`}
                 <small>
-                  {draft.upper !== null && draft.upper <= draft.price
-                    ? t({ message: '上沿要高过下沿', context: 'tooltip' })
-                    : ''}
+                  {draft.upper !== null && draft.upper <= draft.price ? t({ message: '上沿要高过下沿' }) : ''}
                 </small>
               </span>
               <NumberInput
