@@ -54,4 +54,59 @@ describe('用户新建的语言', () => {
     await third.locales.restore()
     expect(third.catalogs.locales().map((item) => item.tag)).not.toContain('fr')
   })
+
+  describe('存储写失败', () => {
+    const failing = (failOn: 'put' | 'remove') => {
+      const inner = memoryLocaleStore()
+      let broken = true
+      const store = {
+        ...inner,
+        put: (item: Parameters<typeof inner.put>[0]) =>
+          failOn === 'put' && broken ? Promise.reject(new Error('quota')) : inner.put(item),
+        remove: (tag: string) =>
+          failOn === 'remove' && broken ? Promise.reject(new Error('blocked')) : inner.remove(tag),
+      }
+      return { store, fix: () => (broken = false), breakAgain: () => (broken = true) }
+    }
+
+    it('新建失败：Promise 被拒，目录里没有它；修好后重试成功', async () => {
+      const { store, fix } = failing('put')
+      const { catalogs, locales } = setup(store)
+      await expect(locales.create('fr', 'en')).rejects.toThrow('quota')
+      expect(catalogs.locales().map((item) => item.tag)).not.toContain('fr')
+      fix()
+      expect(await locales.create('fr', 'en')).toMatchObject({ ok: true, tag: 'fr' })
+      expect(catalogs.locales().map((item) => item.tag)).toContain('fr')
+    })
+
+    it('改条目失败：目录里还是旧译文；重试后才变', async () => {
+      const { store, fix, breakAgain } = failing('put')
+      const { i18n, catalogs, locales } = setup(store)
+      fix()
+      await locales.create('fr', 'en')
+      await catalogs.activate('fr')
+      breakAgain()
+      await expect(locales.edit('fr', { 你好: 'Bonjour' })).rejects.toThrow('quota')
+      expect(i18n._('你好')).toBe('Hello')
+      fix()
+      await locales.edit('fr', { 你好: 'Bonjour' })
+      expect(i18n._('你好')).toBe('Bonjour')
+    })
+
+    it('删除：成功后没了；失败时语言还在，重试能删', async () => {
+      const ok = setup()
+      await ok.locales.create('fr', null)
+      await ok.locales.remove('fr')
+      expect(ok.catalogs.locales().map((item) => item.tag)).not.toContain('fr')
+
+      const { store, fix } = failing('remove')
+      const { catalogs, locales } = setup(store)
+      await locales.create('fr', null)
+      await expect(locales.remove('fr')).rejects.toThrow('blocked')
+      expect(catalogs.locales().map((item) => item.tag)).toContain('fr')
+      fix()
+      await locales.remove('fr')
+      expect(catalogs.locales().map((item) => item.tag)).not.toContain('fr')
+    })
+  })
 })

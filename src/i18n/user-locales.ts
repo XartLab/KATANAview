@@ -31,11 +31,11 @@ export interface UserLocales {
 
 export function createUserLocales(catalogs: Catalogs, store: UserLocaleStore): UserLocales {
   const entriesOf = new Map<Locale, { name: string; entries: Record<string, string> }>()
-  const save = async (tag: Locale) => {
-    const current = entriesOf.get(tag)
-    if (!current) return
-    catalogs.registerUserLocale(tag, current.name, current.entries)
-    await store.put({ tag, name: current.name, entries: current.entries, updatedAt: Date.now() })
+  // 先写存储、成功了才登记进目录与内存：写失败时目录里不会有存不住的语言，调用方拿到被拒的 Promise 可以提示并重试。
+  const persist = async (tag: Locale, name: string, entries: Record<string, string>) => {
+    await store.put({ tag, name, entries, updatedAt: Date.now() })
+    entriesOf.set(tag, { name, entries })
+    catalogs.registerUserLocale(tag, name, entries)
   }
   return {
     restore: async () => {
@@ -55,23 +55,23 @@ export function createUserLocales(catalogs: Catalogs, store: UserLocaleStore): U
       if (catalogs.locales().some((locale) => locale.tag.toLowerCase() === tag.toLowerCase()))
         return { ok: false, reason: 'exists' }
       const copied = copyFrom ? copyEntries(await catalogs.rows(copyFrom, copyOverrides)) : { entries: {}, skipped: 0 }
-      entriesOf.set(tag, { name: localeName(tag), entries: { ...copied.entries } })
-      await save(tag)
+      await persist(tag, localeName(tag), { ...copied.entries })
       return { ok: true, tag, copied: Object.keys(copied.entries).length, skipped: copied.skipped }
     },
     edit: async (tag, changes) => {
       const current = entriesOf.get(tag)
       if (!current) return
+      const entries = { ...current.entries }
       for (const [id, text] of Object.entries(changes)) {
-        if (text === null || text === '') delete current.entries[id]
-        else current.entries[id] = text
+        if (text === null || text === '') delete entries[id]
+        else entries[id] = text
       }
-      await save(tag)
+      await persist(tag, current.name, entries)
     },
     remove: async (tag) => {
+      await store.remove(tag)
       entriesOf.delete(tag)
       catalogs.removeUserLocale(tag)
-      await store.remove(tag)
     },
   }
 }

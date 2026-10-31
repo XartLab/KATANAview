@@ -1831,6 +1831,7 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
+.kc-tr-notice.is-bad,
 .kc-tr-issue.is-bad {
   color: var(--signal-red);
 }

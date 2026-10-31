@@ -6999,6 +6999,10 @@ msgstr "Not deleted: every other workspace is open in another window, so this wi
 msgid "没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它"
 msgstr "Not deleted: this workspace is open in another window. Close it there first"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "没删掉：浏览器的存储写不进去。这种语言还在，可以再试一次。"
+msgstr "Not deleted: the browser storage could not be written. The language is still there; you can try again."
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "没办成"
 msgstr "That did not work"
@@ -7007,6 +7011,14 @@ msgstr "That did not work"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "没存上"
 msgstr "Couldn't save"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
+msgstr "Not saved: the browser storage could not be written (full or disabled). The change has not taken effect; you can try again."
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
+msgstr "Not created: the browser storage could not be written (full or disabled). You can try again."
 
 #: src/panels/dom/dom-summary.ts
 msgid "没有买单"

@@ -56,6 +56,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
   const [selected, setSelected] = useState<string | null>(entry ?? null)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -77,9 +78,16 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
   const mineCount = rows.reduce((sum, item) => sum + (item.user === null ? 0 : 1), 0)
 
   const write = async (changes: Record<string, string | null>): Promise<boolean> => {
+    setFailure(null)
     if (kind === 'user') {
-      await userLocales.edit(locale, changes)
-      return true
+      try {
+        await userLocales.edit(locale, changes)
+        return true
+      } catch (error) {
+        console.error('用户语言的译文没存下来', error)
+        setFailure(t`没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。`)
+        return false
+      }
     }
     const { rejected } = controller.setTranslations(locale, changes)
     if (rejected > 0) {
@@ -95,6 +103,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
     setLocale(tag)
     setPanel(null)
     setNotice(null)
+    setFailure(null)
     setLoaded(false)
   }
 
@@ -123,11 +132,19 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
   }
 
   const createLocale = async (state: Extract<Panel, { kind: 'new' }>) => {
-    const result = await userLocales.create(
-      state.tag.trim(),
-      state.copyFrom === '' ? null : state.copyFrom,
-      translations[state.copyFrom],
-    )
+    setFailure(null)
+    let result
+    try {
+      result = await userLocales.create(
+        state.tag.trim(),
+        state.copyFrom === '' ? null : state.copyFrom,
+        translations[state.copyFrom],
+      )
+    } catch (error) {
+      console.error('新建的语言没存下来', error)
+      setPanel({ ...state, error: t`没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。` })
+      return
+    }
     if (!result.ok) {
       setPanel({
         ...state,
@@ -216,6 +233,11 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
       {notice && (
         <p className="kc-tr-notice" role="status">
           {notice}
+        </p>
+      )}
+      {failure && (
+        <p className="kc-tr-notice is-bad" role="alert">
+          {failure}
         </p>
       )}
       {panel?.kind === 'import' && (
@@ -320,6 +342,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
               variant="danger"
               size="sm"
               onClick={() => {
+                setFailure(null)
                 void userLocales
                   .remove(locale)
                   .then(() =>
@@ -327,6 +350,11 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
                       list.find((item) => item.kind === 'builtin' && item.tag !== SOURCE_LOCALE)?.tag ?? SOURCE_LOCALE,
                     ),
                   )
+                  .catch((error: unknown) => {
+                    console.error('用户语言没删掉', error)
+                    setFailure(t`没删掉：浏览器的存储写不进去。这种语言还在，可以再试一次。`)
+                    setPanel(null)
+                  })
               }}
             >
               {t`确认删除`}
