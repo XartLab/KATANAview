@@ -3888,7 +3888,7 @@ msgstr "Absorption and exhaustion"
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
 msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
-msgstr "The language Agents reply to you in; they read it through window.katana. Follow interface uses the interface language. The interface does not change."
+msgstr "Which language the Agent should reply to you in; it reads this through window.katana. When set to follow the interface, it uses the interface language. The interface itself is not changed."
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "周"
@@ -5785,7 +5785,7 @@ msgstr "Hover card"
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
 msgid "悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。"
-msgstr "Tooltips and descriptions. When off, they show the Chinese original; the interface and new item names are unaffected."
+msgstr "Hover tips and explanatory text. When off, they show the original Chinese; the interface and new names are not affected."
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -6915,7 +6915,7 @@ msgstr "New alert"
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
 msgid "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
-msgstr "Default names for new workspaces, connections and the like. Names you have not changed follow the interface language; changed names show as you wrote them. When off, Chinese is shown."
+msgstr "Default names of new workspaces, connections and so on. Names you have not changed follow the interface language; names you wrote stay as written. When off, they show Chinese."
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "新建语言"
@@ -9365,7 +9365,7 @@ msgstr "Drawing settings…"
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
 msgid "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
-msgstr "For translators: turns on a “Message ID” entry in the interface language list. Choosing it shows each text as its message ID (⟦#ab12cd⟧ or ⟦study.rsi.title⟧), so you can see which entry each text comes from."
+msgstr "For translators: turns on a \"Message IDs\" option in the interface language list. Pick it and every piece of text shows the ID of its message (⟦#ab12cd⟧ or ⟦study.rsi.title⟧), so you can tell which message each string comes from."
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 #: src/panels/kit/indicator-templates.ts
@@ -9750,7 +9750,7 @@ msgstr "Menu"
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
 msgid "菜单、按钮、标签。关了显示中文原文，提示和新建的名字不受影响。"
-msgstr "Menus, buttons and labels. When off, they show the Chinese original; tooltips and new item names are unaffected."
+msgstr "Menus, buttons and labels. When off, they show the original Chinese; tooltips and new names are not affected."
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -10406,7 +10406,7 @@ msgstr "Follow system, Simplified Chinese or English. Follow system uses the bro
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
-msgstr "Follow system uses the browser’s language, and Chinese when it is not recognized. Switching does not reload the page."
+msgstr "System uses your browser's language and falls back to Chinese when it isn't supported. Switching doesn't reload the page."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
