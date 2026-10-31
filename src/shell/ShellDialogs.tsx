@@ -91,7 +91,13 @@ export function ShellDialogs({
         }}
       />
       {dialog?.type === 'settings' && (
-        <AppSettingsDialog controller={controller} initialPage={dialog.page} onClose={onClose} />
+        <AppSettingsDialog
+          key={`${dialog.page ?? ''}\n${dialog.entry ?? ''}`}
+          controller={controller}
+          initialPage={dialog.page}
+          entry={dialog.entry}
+          onClose={onClose}
+        />
       )}
       <AboutDialog open={dialog?.type === 'about'} onOpenChange={close} />
       <AlertDialog target={dialog?.type === 'alert' ? dialog : null} controller={controller} onClose={onClose} />

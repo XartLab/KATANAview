@@ -24,6 +24,7 @@ import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
+import { InspectContextMenu } from './InspectContextMenu'
 import { LocalServiceStatus } from './LocalServiceStatus'
 import { MainMenu } from './MainMenu'
 import { removeWorkspaceFromMine } from './my-stuff'
@@ -380,6 +381,10 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         controller={controller}
         openDialog={showDialog}
         onOpenWorkspace={openWorkspace}
+      />
+      <InspectContextMenu
+        controller={controller}
+        onEdit={(id) => showDialog({ type: 'settings', page: 'translations', entry: id })}
       />
       <FocusReturnContext.Provider value={() => dialogOpener.current}>
         <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={showDialog} />

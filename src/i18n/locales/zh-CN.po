@@ -29,6 +29,17 @@ msgstr "、"
 msgid "；"
 msgstr "；"
 
+#. placeholder {0}: panel.plan.unchanged
+#. placeholder {1}: panel.plan.ignored
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "；另有 {0} 条没变化、{1} 条空译文或待核对，不导入"
+msgstr "；另有 {0} 条没变化、{1} 条空译文或待核对，不导入"
+
+#. placeholder {0}: panel.plan.problems.length - 20
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "…还有 {0} 条"
+msgstr "…还有 {0} 条"
+
 #: src/panels/kit/summary-text.ts
 msgid "。"
 msgstr "。"
@@ -36,6 +47,10 @@ msgstr "。"
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "（没有标题）"
 msgstr "（没有标题）"
+
+#: src/shell/TranslationEditor.tsx
+msgid "（源文里没有这条）"
+msgstr "（源文里没有这条）"
 
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
@@ -64,6 +79,12 @@ msgstr "{0} / {1} 个品种"
 #: src/panels/journal/trip-review-view.ts
 msgid "{0} / {1} 字"
 msgstr "{0} / {1} 字"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: rows.length
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "{0} / {1} 条"
+msgstr "{0} / {1} 条"
 
 #. placeholder {0}: state.positions.length
 #: src/shell/AccountSummary.tsx
@@ -849,6 +870,10 @@ msgstr "Bid/Ask Tape"
 msgid "study.cci.title"
 msgstr "CCI 顺势指标"
 
+#: src/shell/TranslationEditor.tsx
+msgid "Ctrl+Enter"
+msgstr "Ctrl+Enter"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.cvd-pro-multi.title"
@@ -926,6 +951,11 @@ msgstr "Ghost feed"
 #: src/panels/catalog.ts
 msgid "panel.hyperliquid.title"
 msgstr "Hyperliquid 视图"
+
+#: src/shell/TranslationEditor.tsx
+#: src/shell/TranslationTable.tsx
+msgid "id"
+msgstr "id"
 
 #: src/connections/custom-sources.ts
 msgid "id {detail} 是内置数据源的，换一个"
@@ -1235,6 +1265,10 @@ msgstr "上 3 下 2"
 msgid "hotkey.workspace.previous.name"
 msgstr "上一个工作区"
 
+#: src/shell/TranslationEditor.tsx
+msgid "上下文"
+msgstr "上下文"
+
 #: src/ui/DateTimeInput.tsx
 msgid "上个月"
 msgstr "上个月"
@@ -1372,6 +1406,10 @@ msgstr "下轨"
 msgid "下轨 #{0}"
 msgstr "下轨 #{0}"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "下载"
+msgstr "下载"
+
 #: src/shell/gate-model.ts
 msgid "下载并启动 KATANA 本机服务后，这里会自动连上。没有它也能进工作台，只是没有行情。"
 msgstr "下载并启动 KATANA 本机服务后，这里会自动连上。没有它也能进工作台，只是没有行情。"
@@ -1409,6 +1447,10 @@ msgstr "不填就不更换"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "不延长"
 msgstr "不延长"
+
+#: src/i18n/translation-rows.ts
+msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
+msgstr "不支持 gettext 的复数形式，复数写在 ICU 里"
 
 #: src/i18n/compile.ts
 msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
@@ -1642,6 +1684,10 @@ msgstr "仍在加载 · {source}"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.watchlist.remove.name"
 msgstr "从列表移除所选"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "从哪种语言复制"
+msgstr "从哪种语言复制"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始"
@@ -1925,6 +1971,7 @@ msgstr "便签内容"
 #: src/panels/screener/screener-menus.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
+#: src/shell/TranslationEditor.tsx
 msgid "保存"
 msgstr "保存"
 
@@ -1936,6 +1983,10 @@ msgstr "保存参数"
 #: src/shell/MyStuff.tsx
 msgid "保存名字"
 msgstr "保存名字"
+
+#: src/shell/TranslationEditor.tsx
+msgid "保存并下一条"
+msgstr "保存并下一条"
 
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "保存绘图模板"
@@ -2081,6 +2132,7 @@ msgstr "全市场行情没取到"
 
 #: src/analysis/economic-calendar.ts
 #: src/panels/analysis/SectorTool.tsx
+#: src/shell/TranslationsSettingsPage.tsx
 msgid "全部"
 msgstr "全部"
 
@@ -2170,6 +2222,18 @@ msgstr "其他"
 #: src/ui/LoadingView.tsx
 msgid "内容"
 msgstr "内容"
+
+#: src/shell/TranslationTable.tsx
+msgid "内置"
+msgstr "内置"
+
+#: src/shell/TranslationEditor.tsx
+msgid "内置译文"
+msgstr "内置译文"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "内置语言最多改 {MAX_OVERRIDES_PER_LOCALE} 条，导入后会超过。请改成「新建语言」，整套存起来没有这个上限。"
+msgstr "内置语言最多改 {MAX_OVERRIDES_PER_LOCALE} 条，导入后会超过。请改成「新建语言」，整套存起来没有这个上限。"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "内部"
@@ -2504,10 +2568,18 @@ msgstr "列组合"
 msgid "创业板"
 msgstr "创业板"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "创建"
+msgstr "创建"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.initial-balance.title"
 msgstr "初始平衡 IB"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "删掉 {locale} 和它里面的全部译文，不能恢复。正用着它的界面会回到中文。"
+msgstr "删掉 {locale} 和它里面的全部译文，不能恢复。正用着它的界面会回到中文。"
 
 #. placeholder {0}: tool.name
 #: src/panels/analysis/MyToolDialog.tsx
@@ -2577,6 +2649,18 @@ msgstr "删除模板"
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "删除行"
 msgstr "删除行"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "删除语言"
+msgstr "删除语言"
+
+#: src/shell/TranslationEditor.tsx
+msgid "删除这条"
+msgstr "删除这条"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "删除这种语言"
+msgstr "删除这种语言"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -2803,6 +2887,11 @@ msgstr "卖一 {price}，量 {amount}"
 msgid "卖出"
 msgstr "卖出"
 
+#. placeholder {0}: parts.join('，')
+#: src/i18n/translation-rows.ts
+msgid "占位符和源文对不上：{0}"
+msgstr "占位符和源文对不上：{0}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/shell/ReplaySettingsPage.tsx
 msgid "占用"
@@ -2964,6 +3053,7 @@ msgstr "取数失败，服务没有说原因"
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "取消"
 msgstr "取消"
@@ -3006,6 +3096,10 @@ msgstr "只停开仓"
 #: src/panels/run-center/run-center-model.ts
 msgid "只减仓"
 msgstr "只减仓"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "只导我改过的"
+msgstr "只导我改过的"
 
 #: src/panels/kit/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
@@ -3097,6 +3191,10 @@ msgstr "右端"
 #: src/panels/chart/drawings.ts
 msgid "drawing.marker-arrow-right.title"
 msgstr "右箭头标记"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "合并后的完整目录"
+msgstr "合并后的完整目录"
 
 #: src/panels/watchlist/watchlist-order.ts
 msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
@@ -3650,6 +3748,10 @@ msgstr "圆点标记"
 msgid "在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。"
 msgstr "在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "在上面挑一条，在这里编辑它的译文。"
+msgstr "在上面挑一条，在这里编辑它的译文。"
+
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/TripsPage.tsx
 msgid "在图上看"
@@ -3841,6 +3943,11 @@ msgstr "多"
 msgid "多了一个右花括号"
 msgstr "多了一个右花括号"
 
+#. placeholder {0}: list(extra)
+#: src/i18n/translation-rows.ts
+msgid "多出 {0}"
+msgstr "多出 {0}"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.long-position.title"
@@ -3873,6 +3980,10 @@ msgstr "大超级周期"
 #: src/analysis/economic-calendar.ts
 msgid "天数"
 msgstr "天数"
+
+#: src/shell/TranslationEditor.tsx
+msgid "太长了，最多 {MAX_OVERRIDE_LENGTH} 个字符"
+msgstr "太长了，最多 {MAX_OVERRIDE_LENGTH} 个字符"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -4127,13 +4238,25 @@ msgctxt "成交来源"
 msgid "导入"
 msgstr "导入"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "导入 .po"
+msgstr "导入 .po"
+
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "导入 CSV…"
 msgstr "导入 CSV…"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "导入预览"
+msgstr "导入预览"
+
 #: src/shell/CustomSourcesPane.tsx
 msgid "导出"
 msgstr "导出"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "导出 .po"
+msgstr "导出 .po"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "导出 CSV"
@@ -4143,6 +4266,10 @@ msgstr "导出 CSV"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.table.save.name"
 msgstr "导出 CSV"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "导出范围"
+msgstr "导出范围"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -4327,6 +4454,13 @@ msgstr "已存进我的脚本"
 msgid "已实现"
 msgstr "已实现"
 
+#. placeholder {0}: plan.add.length
+#. placeholder {1}: plan.overwrite.length
+#. placeholder {2}: plan.problems.length
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "已导入：新增 {0} 条，覆盖 {1} 条，跳过 {2} 条有问题的。"
+msgstr "已导入：新增 {0} 条，覆盖 {1} 条，跳过 {2} 条有问题的。"
+
 #: src/panels/journal/trips-view.ts
 msgid "已平"
 msgstr "已平"
@@ -4380,6 +4514,19 @@ msgstr "已放到工作区"
 msgid "已断开（手动）"
 msgstr "已断开（手动）"
 
+#. placeholder {0}: result.tag
+#. placeholder {1}: result.copied
+#. placeholder {2}: result.skipped
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "已新建 {0}，复制了 {1} 条，{2} 条带复数的没复制（显示中文原文）。到「设置 › 外观」的界面语言里选它。"
+msgstr "已新建 {0}，复制了 {1} 条，{2} 条带复数的没复制（显示中文原文）。到「设置 › 外观」的界面语言里选它。"
+
+#. placeholder {0}: result.tag
+#. placeholder {1}: result.copied
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "已新建 {0}，复制了 {1} 条。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
+msgstr "已新建 {0}，复制了 {1} 条。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
+
 #: src/panels/chart/chart-summary.ts
 msgid "已是最新一根"
 msgstr "已是最新一根"
@@ -4415,6 +4562,10 @@ msgstr "已经有这个 id 的数据源，要改请在列表里点「改」"
 #: src/connections/connection-actions.ts
 msgid "已经有这个连接了"
 msgstr "已经有这个连接了"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "已经有这种语言了"
+msgstr "已经有这种语言了"
 
 #: src/connections/connection-state.ts
 msgid "已连接"
@@ -5002,6 +5153,10 @@ msgstr "成功文字"
 msgid "成功背景"
 msgstr "成功背景"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "我改过的"
+msgstr "我改过的"
+
 #: src/shell/MainMenu.tsx
 #: src/shell/MyStuffDialog.tsx
 msgid "我的"
@@ -5126,6 +5281,10 @@ msgstr "打开连接"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "执行端：回放、模拟、实盘不混"
 msgstr "执行端：回放、模拟、实盘不混"
+
+#: src/shell/TranslationTable.tsx
+msgid "扩展包"
+msgstr "扩展包"
 
 #: src/i18n/catalogs.ts
 msgid "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
@@ -5362,6 +5521,10 @@ msgstr "插入列"
 msgid "插入行"
 msgstr "插入行"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "搜 id、源文、译文"
+msgstr "搜 id、源文、译文"
+
 #: src/shell/QuickSearch.tsx
 msgid "搜画图工具、指标、命令、设置…"
 msgstr "搜画图工具、指标、命令、设置…"
@@ -5377,6 +5540,10 @@ msgstr "搜索快捷键"
 #: src/panels/watchlist/watchlist-order.ts
 msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
 msgstr "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "搜索条目"
+msgstr "搜索条目"
 
 #: src/shell/QuickSearch.tsx
 msgid "搜索结果"
@@ -5800,6 +5967,13 @@ msgstr "新名字"
 msgid "新名字：{0}"
 msgstr "新名字：{0}"
 
+#. placeholder {0}: panel.plan.add.length
+#. placeholder {1}: panel.plan.overwrite.length
+#. placeholder {2}: panel.plan.problems.length
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "新增 {0} 条，覆盖 {1} 条，{2} 条有问题（跳过）"
+msgstr "新增 {0} 条，覆盖 {1} 条，{2} 条有问题（跳过）"
+
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
 msgstr "新增 {added} 行，删除 {removed} 行"
@@ -5807,6 +5981,10 @@ msgstr "新增 {added} 行，删除 {removed} 行"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
 msgstr "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "新建语言"
+msgstr "新建语言"
 
 #: src/shell/QuickSearch.tsx
 msgid "新开面板"
@@ -6075,6 +6253,14 @@ msgstr "月相 Moon"
 msgid "有"
 msgstr "有"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "有 {tooLong} 条译文超过 {MAX_OVERRIDE_LENGTH} 个字，没存。"
+msgstr "有 {tooLong} 条译文超过 {MAX_OVERRIDE_LENGTH} 个字，没存。"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "有问题"
+msgstr "有问题"
+
 #: src/shell/gate-model.ts
 msgid "服务和界面的版本对不上"
 msgstr "服务和界面的版本对不上"
@@ -6112,6 +6298,10 @@ msgstr "未知"
 #: src/panels/run-center/run-center-model.ts
 msgid "未设额度"
 msgstr "未设额度"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "未译"
+msgstr "未译"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "未运行"
@@ -6239,6 +6429,7 @@ msgstr "条件满了（最多 {MAX_CONDITIONS} 个），先删几个"
 
 #: src/analysis/RawDataView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/shell/TranslationTable.tsx
 msgid "来源"
 msgstr "来源"
 
@@ -6718,6 +6909,10 @@ msgstr "每个品种走过去的快慢；列表越长转一圈越久"
 msgid "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
 msgstr "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE} 条，有 {rejected} 条没存。改得多就「新建语言」，整套存起来没有这个上限。"
+msgstr "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE} 条，有 {rejected} 条没存。改得多就「新建语言」，整套存起来没有这个上限。"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.volume-per-trade.title"
@@ -6812,6 +7007,10 @@ msgstr "没删：别的工作区都在另一个窗口里打开，这个窗口切
 msgid "没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它"
 msgstr "没删：这个工作区正在另一个窗口里打开，先在那个窗口里关掉它"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "没删掉：浏览器的存储写不进去。这种语言还在，可以再试一次。"
+msgstr "没删掉：浏览器的存储写不进去。这种语言还在，可以再试一次。"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "没办成"
 msgstr "没办成"
@@ -6820,6 +7019,14 @@ msgstr "没办成"
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "没存上"
 msgstr "没存上"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
+msgstr "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
+msgstr "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
 
 #: src/panels/dom/dom-summary.ts
 msgid "没有买单"
@@ -7135,6 +7342,15 @@ msgstr "清除板块"
 msgid "study.ulcer-index.title"
 msgstr "溃疡指数 UI"
 
+#: src/shell/TranslationEditor.tsx
+#: src/shell/TranslationTable.tsx
+msgid "源文"
+msgstr "源文"
+
+#: src/shell/TranslationTable.tsx
+msgid "源文回退"
+msgstr "源文回退"
+
 #: src/panels/ticker-tape/spec.tsx
 msgid "滚动"
 msgstr "滚动"
@@ -7260,6 +7476,14 @@ msgstr "现金"
 msgid "用回放练习"
 msgstr "用回放练习"
 
+#: src/shell/TranslationTable.tsx
+msgid "用户"
+msgstr "用户"
+
+#: src/shell/TranslationEditor.tsx
+msgid "用户译文"
+msgstr "用户译文"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
 msgstr "用途"
@@ -7280,6 +7504,14 @@ msgstr "画笔"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "界面语言"
 msgstr "界面语言"
+
+#: src/i18n/translation-rows.ts
+msgid "界面里已经没有这条文案"
+msgstr "界面里已经没有这条文案"
+
+#: src/i18n/translation-rows.ts
+msgid "界面里没有这条文案"
+msgstr "界面里没有这条文案"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -7481,6 +7713,7 @@ msgstr "确认修改实盘实例的参数"
 #: src/panels/chart/MyScripts.tsx
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourcesPane.tsx
+#: src/shell/TranslationsSettingsPage.tsx
 msgid "确认删除"
 msgstr "确认删除"
 
@@ -7497,6 +7730,10 @@ msgstr "确认删除「{0}」？"
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "确认后经执行网关下单；一键交易打开后不再弹这一步。"
 msgstr "确认后经执行网关下单；一键交易打开后不再弹这一步。"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "确认导入"
+msgstr "确认导入"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "确认放宽"
@@ -7556,6 +7793,10 @@ msgstr "空"
 #: src/panels/chart/drawings.ts
 msgid "drawing.short-position.title"
 msgstr "空头仓位"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "空白"
+msgstr "空白"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -7938,6 +8179,14 @@ msgstr "统计"
 msgid "统计位置"
 msgstr "统计位置"
 
+#: src/shell/InspectContextMenu.tsx
+msgid "编辑翻译…"
+msgstr "编辑翻译…"
+
+#: src/shell/TranslationEditor.tsx
+msgid "编辑译文"
+msgstr "编辑译文"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.zoomOut"
@@ -7956,6 +8205,11 @@ msgstr "缺 token"
 #: src/panels/chart/indicators.ts
 msgid "study.gaps.title"
 msgstr "缺口"
+
+#. placeholder {0}: list(missing)
+#: src/i18n/translation-rows.ts
+msgid "缺少 {0}"
+msgstr "缺少 {0}"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。"
@@ -7996,6 +8250,14 @@ msgstr "翻译提示"
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "翻译新建数据的名字"
 msgstr "翻译新建数据的名字"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "翻译条目"
+msgstr "翻译条目"
+
+#: src/shell/TranslationTable.tsx
+msgid "翻译条目：上下键挑一条"
+msgstr "翻译条目：上下键挑一条"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "翻译界面"
@@ -8518,6 +8780,14 @@ msgstr "评论"
 msgid "drawing.comment.title"
 msgstr "评论"
 
+#: src/shell/TranslationTable.tsx
+msgid "译文"
+msgstr "译文"
+
+#: src/i18n/translation-rows.ts
+msgid "译文太长（最多 {MAX_OVERRIDE_LENGTH} 个字）"
+msgstr "译文太长（最多 {MAX_OVERRIDE_LENGTH} 个字）"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "试取一次"
 msgstr "试取一次"
@@ -8550,6 +8820,18 @@ msgstr "试穿中"
 msgid "详情"
 msgstr "详情"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "语言"
+msgstr "语言"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "语言标签"
+msgstr "语言标签"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "语言标签，如 fr、pt-BR"
+msgstr "语言标签，如 fr、pt-BR"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "请先选一张图片"
 msgstr "请先选一张图片"
@@ -8572,6 +8854,10 @@ msgstr "读不到收件箱：{0}"
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "读不到收件箱：{0}。列表停在 {1}"
 msgstr "读不到收件箱：{0}。列表停在 {1}"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "读取中…"
+msgstr "读取中…"
 
 #: src/analysis/RawDataView.tsx
 msgid "读数从哪来"
@@ -8962,6 +9248,10 @@ msgstr "边框的线"
 msgid "边框颜色"
 msgstr "边框颜色"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "过滤"
+msgstr "过滤"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "运行"
 msgstr "运行"
@@ -8996,6 +9286,10 @@ msgstr "返回交易列表"
 #: src/shell/TrialBar.tsx
 msgid "还原"
 msgstr "还原"
+
+#: src/shell/TranslationEditor.tsx
+msgid "还原为内置"
+msgstr "还原为内置"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
@@ -9091,6 +9385,10 @@ msgstr "这一轮的时间线"
 msgid "这一轮还没有可画的步骤。"
 msgstr "这一轮还没有可画的步骤。"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
+msgstr "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 msgstr "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
@@ -9161,6 +9459,10 @@ msgstr "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没�
 msgid "这份工具没有取数"
 msgstr "这份工具没有取数"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
+msgstr "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
+
 #: src/panels/order-ticket/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "这张单"
@@ -9189,6 +9491,10 @@ msgstr "这次没取到，显示的是上一次的：{0}"
 #: src/panels/chart/drawing-settings/TextTab.tsx
 msgid "这种绘图没有文字选项。"
 msgstr "这种绘图没有文字选项。"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "这种语言里没有这条文案（{selected}）。"
+msgstr "这种语言里没有这条文案（{selected}）。"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这笔为什么进、为什么出、哪里做得对、哪里可以改"
@@ -9348,6 +9654,10 @@ msgstr "选一张图片放到图中央。"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"
 msgstr "选定的来源取不到"
+
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "选择 .po 文件"
+msgstr "选择 .po 文件"
 
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "选择图片"

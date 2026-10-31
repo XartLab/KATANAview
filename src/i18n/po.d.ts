@@ -9,4 +9,5 @@ declare module '*.po' {
 declare module 'virtual:message-classes' {
   export const tooltipIds: string[]
   export const newdataIds: string[]
+  export const contexts: Record<string, string>
 }

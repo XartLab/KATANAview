@@ -21,6 +21,8 @@ export const CLASS_CONTEXTS = { tooltip: 'tooltip', newdata: 'newdata' } as cons
 export interface MessageClassIds {
   readonly tooltip: string[]
   readonly newdata: string[]
+  /** 所有带上下文的哈希 id → 上下文（翻译页导出 .po 时写 msgctxt，#1513）。 */
+  readonly contexts: Record<string, string>
 }
 
 const messageId = (message: string, context: string): string =>
@@ -34,7 +36,7 @@ const unquote = (line: string): string => JSON.parse(line.slice(line.indexOf('"'
 
 /** 从 PO 文本里找出带分类上下文的条目的 id。显式 id 的条目（js-lingui-explicit-id）不看上下文，由 id 的写法分类（message-class.ts）。 */
 export function messageClassIds(po: string): MessageClassIds {
-  const out: MessageClassIds = { tooltip: [], newdata: [] }
+  const out: MessageClassIds = { tooltip: [], newdata: [], contexts: {} }
   for (const block of po.split(/\r?\n\r?\n/)) {
     if (block.includes('js-lingui-explicit-id')) continue
     let context: string | null = null
@@ -56,6 +58,7 @@ export function messageClassIds(po: string): MessageClassIds {
       }
     }
     if (msgid === null || msgid === '') continue
+    if (context) out.contexts[messageId(msgid, context)] = context
     if (context === CLASS_CONTEXTS.tooltip) out.tooltip.push(messageId(msgid, context))
     else if (context === CLASS_CONTEXTS.newdata) out.newdata.push(messageId(msgid, context))
   }
@@ -70,7 +73,7 @@ export function messageClassesPlugin(): Plugin {
       if (id !== RESOLVED) return null
       this.addWatchFile(SOURCE_PO)
       const ids = messageClassIds(readFileSync(SOURCE_PO, 'utf8'))
-      return `export const tooltipIds = ${JSON.stringify(ids.tooltip)}\nexport const newdataIds = ${JSON.stringify(ids.newdata)}\n`
+      return `export const tooltipIds = ${JSON.stringify(ids.tooltip)}\nexport const newdataIds = ${JSON.stringify(ids.newdata)}\nexport const contexts = ${JSON.stringify(ids.contexts)}\n`
     },
   }
 }

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A Translations page in Settings.** Pick a language and see every string in the interface with its source text, the translation currently shown and which layer it comes from (yours, an extension pack, built-in, or the Chinese source). Edit a translation and it applies immediately; placeholders such as {name} must match the source or the entry can't be saved, and Revert to built-in removes your edit. You can import a .po file (with a preview of how many entries it adds, overwrites or skips), export the full merged catalog or only your edits, and create a new language by copying from Blank, English or any existing language; new languages appear in Settings › Appearance › Language. With Inspect mode on and the “Message ids” language selected, right-click any text and choose Edit translation… to jump straight to its entry."
+time: 2026-10-31T23:00:00Z
