@@ -33,7 +33,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       {
         id: 'events',
         title: '按事件',
-        description: '价格价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务断开：每个单独开关、选音、试听',
+        description: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务断开：每个单独开关、选音、试听',
       },
     ],
     Page: SoundSettingsPage,
