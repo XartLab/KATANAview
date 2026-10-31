@@ -44,7 +44,7 @@ const serveSnapshots = (product: 'spot' | 'perp', bodies: unknown[]) =>
     body: bodies[Math.min(count, bodies.length) - 1],
   }))
 
-describe('实时盘口 subscribeDepth（现货）', () => {
+describe('实时订单簿 subscribeDepth（现货）', () => {
   const subscribe = async (symbol = 'BTCUSDT@binance') => {
     const updates: DepthUpdate[] = []
     const status: [boolean, string | undefined][] = []
@@ -115,7 +115,7 @@ describe('实时盘口 subscribeDepth（现货）', () => {
     await until(() => updates.length === 3, '没有重新取快照')
     expect(fake.count('spot', '/api/v3/depth')).toBe(2)
     expect(updates[2]).toMatchObject({ snapshot: true, bids: [level(20, 7)] })
-    expect(status.some(([ok, message]) => !ok && message?.includes('重新取盘口快照'))).toBe(true)
+    expect(status.some(([ok, message]) => !ok && message?.includes('重新取订单簿快照'))).toBe(true)
     // 新簿对齐以后能继续接增量：快照 300 之后的第一个事件要跨过 301。
     conn().push('btcusdt@depth@100ms', event(299, 305, [['20', '8']]))
     await until(() => updates.length === 4)
@@ -155,11 +155,11 @@ describe('实时盘口 subscribeDepth（现货）', () => {
     stop()
   })
 
-  it('快照取不下来：报原因，不推假的盘口', async () => {
+  it('快照取不下来：报原因，不推假的订单簿', async () => {
     fake = await sampleExchange()
     fake.on('spot', '/api/v3/depth', { status: 400, body: { code: -1121, msg: 'Invalid symbol.' } })
     const { updates, status, stop } = await subscribe()
-    await until(() => status.some(([ok, message]) => !ok && message?.includes('盘口快照没取到') === true))
+    await until(() => status.some(([ok, message]) => !ok && message?.includes('订单簿快照没取到') === true))
     expect(updates).toHaveLength(0)
     stop()
   })
@@ -199,7 +199,7 @@ describe('实时盘口 subscribeDepth（现货）', () => {
   })
 })
 
-describe('实时盘口（U 本位永续）', () => {
+describe('实时订单簿（U 本位永续）', () => {
   it('在 /public 连接上订，用 pu 接序号；第一个事件够不着快照就重取', async () => {
     fake = await sampleExchange()
     const events = (wsMessages.fut_ws['btcusdt@depth@100ms'] as { data: ReturnType<typeof event> }[]).map(

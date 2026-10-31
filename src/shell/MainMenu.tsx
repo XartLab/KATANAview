@@ -120,7 +120,7 @@ export function MainMenu({
               <MenuVersionInfo />
               <Menu.Separator className="k-pop-sep" />
               <Menu.Item className="k-pop-item" onClick={() => onOpenPanel('alerts')}>
-                告警
+                提醒
               </Menu.Item>
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger className="k-pop-item">

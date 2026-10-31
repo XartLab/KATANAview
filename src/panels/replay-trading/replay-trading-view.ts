@@ -246,7 +246,7 @@ export function overviewCards(report: ReplayReport, floating: Dec | null, withFl
       hint:
         withFloating && floating !== null
           ? '权益：初始资金 + 已平净盈亏 + 浮动盈亏'
-          : '权益：初始资金 + 已平净盈亏；浮动盈亏是持仓按回放到的最新价算的盈亏，还没落袋，没有持仓时写 0',
+          : '权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0',
       value: equity,
       tone: 'neutral',
       note:

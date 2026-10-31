@@ -164,7 +164,7 @@ describe('热力图的画家（Worker 里那一半）', () => {
     vi.useRealTimers()
   })
 
-  it('盘口到了回报 ready；每 100ms 记一列，交给 GPU 层的是细、粗两层格子；GPU 画完拷进自己画布的画面那一块，文字层画在上面', async () => {
+  it('订单簿到了回报 ready；每 100ms 记一列，交给 GPU 层的是细、粗两层格子；GPU 画完拷进自己画布的画面那一块，文字层画在上面', async () => {
     const { painter, statuses, calls, context, drawn, book } = setup()
     await vi.advanceTimersByTimeAsync(0)
     book(100, 101)
@@ -463,7 +463,7 @@ describe('热力图的画家（Worker 里那一半）', () => {
     expect(bid.some((path) => new Set(path.points.map((point) => point.level)).size > 1)).toBe(true)
   })
 
-  it('交给层的场景带时钟（3D 当前盘口的墙按它缓动）；层回报还在动时，画家要下一帧', async () => {
+  it('交给层的场景带时钟（3D 当前订单簿的墙按它缓动）；层回报还在动时，画家要下一帧', async () => {
     const { painter, book, invalidated } = setup({ ...VIEW, mode: '3d' })
     await vi.advanceTimersByTimeAsync(0)
     book(100, 101)

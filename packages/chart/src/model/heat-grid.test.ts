@@ -7,7 +7,7 @@ const cell = (grid: HeatGrid, column: number, level: number) => {
   return tile ? tile.data[(level - tile.base) * HEAT_TILE_COLUMNS + (column % HEAT_TILE_COLUMNS)] : undefined
 }
 
-describe('盘口热力格子', () => {
+describe('订单簿热力格子', () => {
   it('列号是绝对的：时间落到第几列，列从第几毫秒起', () => {
     const grid = new HeatGrid(100, 4)
     expect(grid.columnOf(1_234)).toBe(12)

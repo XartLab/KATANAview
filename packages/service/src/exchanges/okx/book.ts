@@ -103,7 +103,7 @@ export function createBook(): OkxBook {
       if (action !== 'snapshot' && action !== 'update')
         return { ok: false, reason: 'malformed', detail: `认不得的 action：${String(action)}` }
       if (!Array.isArray(message.bids) || !Array.isArray(message.asks))
-        return { ok: false, reason: 'malformed', detail: '盘口推送缺 bids / asks' }
+        return { ok: false, reason: 'malformed', detail: '订单簿推送缺 bids / asks' }
       if (action === 'update') {
         if (seqId === null) return { ok: false, reason: 'orphan', detail: '还没有整本就收到增量' }
         const { prevSeqId } = message
@@ -121,7 +121,7 @@ export function createBook(): OkxBook {
       const changed: BookChange = { bids: [], asks: [] }
       if (!merge(bids, message.bids, changed.bids) || !merge(asks, message.asks, changed.asks)) {
         reset()
-        return { ok: false, reason: 'malformed', detail: '盘口一档的价格或数量不是数' }
+        return { ok: false, reason: 'malformed', detail: '订单簿一档的价格或数量不是数' }
       }
       seqId = typeof message.seqId === 'number' ? message.seqId : (seqId ?? 0)
       if (typeof message.checksum === 'number') {

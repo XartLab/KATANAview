@@ -60,7 +60,7 @@ describe('委托线', () => {
     expect(orderLines(ordersOf(ledger), PERP)).toEqual([])
   })
 
-  it('括号单与持仓上的保护单标「止盈」「止损」，protection 区分两者（改价、撤单走的路不同）', async () => {
+  it('括号单与仓位上的保护单标「止盈」「止损」，protection 区分两者（改价、撤单走的路不同）', async () => {
     const { ledger, gateway, fake, account, settle } = await env()
     fake.feed(PERP, [rawPrint(t(1), 100, 9)])
     await settle()
@@ -106,7 +106,7 @@ describe('委托线', () => {
   })
 })
 
-describe('持仓线', () => {
+describe('仓位线', () => {
   const pnl = (text: string, tone: 'up' | 'down' | null) => ({ text, tone })
 
   it('画在开仓均价上，标签条贴右侧价格轴，写多 / 空与数量、盈亏文字；没有盈亏写「—」；平了没有线', () => {
@@ -147,7 +147,7 @@ describe('持仓线', () => {
     })
   })
 
-  it('真实成交出来的持仓：均价对上手算（100 买 3 手），委托线的标签写数量', async () => {
+  it('真实成交出来的仓位：均价对上手算（100 买 3 手），委托线的标签写数量', async () => {
     const { gateway, fake, account, settle } = await env()
     await place(gateway, account, { side: 'buy', type: 'market', qty: '3' })
     await settle()
@@ -160,7 +160,7 @@ describe('持仓线', () => {
     expect(line).toMatchObject({ price: 100, title: '多 3', body: '—' })
   })
 
-  it('持仓线排在委托线前面（先画在下面）；止盈委托在时不再画止盈占位', async () => {
+  it('仓位线排在委托线前面（先画在下面）；止盈委托在时不再画止盈占位', async () => {
     const { ledger, gateway, fake, account, settle } = await env()
     await place(gateway, account, { side: 'buy', type: 'market', qty: '1' })
     await settle()
@@ -192,7 +192,7 @@ describe('持仓线', () => {
   })
 })
 
-describe('从持仓线拖出止盈止损', () => {
+describe('从仓位线拖出止盈止损', () => {
   it('多头：高于均价是止盈、低于是止损；空头反过来；正好在均价上不算', () => {
     expect(dragOutLeg('3', 100, 110)).toBe('takeProfit')
     expect(dragOutLeg('3', 100, 90)).toBe('stopLoss')

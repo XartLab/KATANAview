@@ -175,7 +175,7 @@ describe('模拟逐笔的买一卖一', () => {
     }
   })
 
-  it('挂单量取自那一刻的盘口：成交后的买一卖一就是成交那一刻整本的第一档；成交前的是那一刻按上一笔成交后的价', () => {
+  it('挂单量取自那一刻的订单簿：成交后的买一卖一就是成交那一刻整本的第一档；成交前的是那一刻按上一笔成交后的价', () => {
     const trades = simTrades(SIM1, { start: NOW - 2 * MIN, end: NOW - 1, limit: Infinity, now: NOW })
     for (let k = 1; k < trades.length; k += 1) {
       const trade = trades[k]
@@ -191,7 +191,7 @@ describe('模拟逐笔的买一卖一', () => {
     }
   })
 
-  it('任意时刻盘口的买一卖一，就是最近一笔成交的成交后买一卖一', () => {
+  it('任意时刻订单簿的买一卖一，就是最近一笔成交的成交后买一卖一', () => {
     for (const instrument of [SIM1, SIM4]) {
       for (let step = 0; step < 300; step += 1) {
         const time = NOW - step * 1237.5

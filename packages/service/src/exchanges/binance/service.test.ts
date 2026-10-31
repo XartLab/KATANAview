@@ -151,7 +151,7 @@ describe('经本机服务取币安的数据', () => {
     expect(got.map((trade) => trade.id)).toEqual(['21', '22', '23', '24'])
   })
 
-  it('永续盘口：快照在先，增量在后', async () => {
+  it('永续订单簿：快照在先，增量在后', async () => {
     const source = await start()
     fake.on('perp', '/fapi/v1/depth', { body: { lastUpdateId: 100, bids: [['10', '1']], asks: [['11', '1']] } })
     const updates: DepthUpdate[] = []
@@ -240,7 +240,7 @@ describe('回放币安的真实历史（#394）', () => {
     expect(bars[4]).toMatchObject({ open: 100_029, high: 100_029, low: 100_029, close: 100_029, volume: 0 })
   })
 
-  it('逐笔截在回放时刻；盘口回放里没有，明说', async () => {
+  it('逐笔截在回放时刻；订单簿回放里没有，明说', async () => {
     const replay = await replayAt(T0 + 1000)
     serveAggTrades(fake, 'spot', () => 500)
     const trades = await replay.feed!.getTrades!({ symbol: 'BTCUSDT@binance', limit: 1000, signal: signal() })

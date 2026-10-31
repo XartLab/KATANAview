@@ -29,7 +29,10 @@ export function SoundSettingsPage({ controller, show }: SettingsPageProps) {
       {show('master') && (
         <div className="kc-alert-row">
           <span className="kc-alert-label">
-            提示音<small>{off ? '关着：告警、磁带提醒都不响，画面上的提示照旧' : '告警、磁带提醒触发时响'}</small>
+            提示音
+            <small>
+              {off ? '关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧' : '价格提醒、Smart Tape 提醒触发时响'}
+            </small>
           </span>
           <Toggle
             checked={!off}
@@ -66,7 +69,7 @@ export function SoundSettingsPage({ controller, show }: SettingsPageProps) {
           </span>
           <span className="kc-sound-tests">
             <Button size="sm" disabled={off} aria-describedby={hint} onClick={() => playSound('alert')}>
-              告警
+              提醒
             </Button>
             <span className="kc-sound-group" aria-hidden="true">
               轻提醒

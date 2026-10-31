@@ -61,7 +61,7 @@ export const TRADINGVIEW_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'pmo',
-    title: '价格动量振荡 PMO',
+    title: '价格动量震荡 PMO',
     short: 'PMO',
     overlay: false,
     precision: 3,

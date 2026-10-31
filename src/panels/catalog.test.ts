@@ -36,10 +36,10 @@ describe('新面板目录', () => {
     expect(names(atas)).toEqual([
       '图表',
       '市场深度',
-      '智能磁带',
+      'Smart Tape',
       'Bid/Ask Tape',
-      '所有价格',
-      'Heatmap',
+      'All Prices',
+      '热力图',
       '复制交易',
       '表格 ›',
       '账户',

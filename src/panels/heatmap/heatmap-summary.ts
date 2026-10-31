@@ -8,9 +8,9 @@ import type { HeatmapStatus } from './heatmap-view'
 // 没连上读「未连接」，不放样本数。
 
 export function heatmapSummary(status: HeatmapStatus, last: number | null, precision: number): string {
-  if (!status.live) return t`实时盘口未连接`
-  const kind = t`这是盘口挂单的热度，不是成交`
-  if (!status.ready || !status.summary) return joinClauses([kind, t`正在等盘口`])
+  if (!status.live) return t`实时订单簿未连接`
+  const kind = t`这是订单簿挂单的热度，不是成交`
+  if (!status.ready || !status.summary) return joinClauses([kind, t`正在等订单簿`])
   const { price, amount, side } = status.summary
   const level = price.toFixed(precision)
   const size = formatQuantity(amount, 'base')

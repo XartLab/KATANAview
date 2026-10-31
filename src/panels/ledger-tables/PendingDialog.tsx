@@ -24,7 +24,7 @@ export function PendingDialog({ open, onClose }: { open: boolean; onClose: () =>
         if (!next) onClose()
       }}
       title="待确认的补录"
-      description="Agent 补录的成交先放在这里，逐批接受或拒绝；接受后才算进持仓与统计。"
+      description="Agent 补录的成交先放在这里，逐批接受或拒绝；接受后才算进仓位与统计。"
       width={640}
       className="kc-lt-dialog"
       footer={

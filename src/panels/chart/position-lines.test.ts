@@ -55,7 +55,7 @@ const spec: InstrumentSpec = {
   deletedAt: null,
 }
 
-describe('图上画哪个账户的持仓', () => {
+describe('图上画哪个账户的仓位', () => {
   const accounts = [account('late', 20), account('early', 10), account('flat', 5), account('arch', 1, 'manual', 99)]
   const positions = [
     row('late', '2'),
@@ -65,17 +65,17 @@ describe('图上画哪个账户的持仓', () => {
     row('late', '3', '90', 'ETH@x'),
   ]
 
-  it('自动：有这个品种持仓的账户里建账最早的；平仓了（数量 0）、归档了、别的品种的都不算', () => {
+  it('自动：有这个品种仓位的账户里建账最早的；平仓了（数量 0）、归档了、别的品种的都不算', () => {
     expect(readOnlyRows(accounts, positions, BTC, 'auto').map((r) => r.accountId)).toEqual(['early'])
   })
 
-  it('指定：只画指定的那个；它没有这个品种的持仓就什么都不画（不悄悄换成别的账户）', () => {
+  it('指定：只画指定的那个；它没有这个品种的仓位就什么都不画（不悄悄换成别的账户）', () => {
     expect(readOnlyRows(accounts, positions, BTC, 'late').map((r) => [r.accountId, r.qty])).toEqual([['late', '2']])
     expect(readOnlyRows(accounts, positions, BTC, 'flat')).toEqual([])
     expect(readOnlyRows(accounts, positions, BTC, 'gone')).toEqual([])
   })
 
-  it('回放账户的持仓不在平时的图上画（它的价是回放时刻的）', () => {
+  it('回放账户的仓位不在平时的图上画（它的价是回放时刻的）', () => {
     const replayAccounts = [account('r', 1, 'replay'), account('m', 2)]
     const held = [row('r', '1'), row('m', '4')]
     expect(readOnlyRows(replayAccounts, held, BTC, 'auto').map((r) => r.accountId)).toEqual(['m'])
@@ -87,7 +87,7 @@ describe('图上画哪个账户的持仓', () => {
   })
 })
 
-describe('一行持仓在某个价上的盈亏文字', () => {
+describe('一行仓位在某个价上的盈亏文字', () => {
   it('多 2 手 @100，现价 103：金额 +6.00 USDT（含合约乘数 1）、6 跳、+3.00%', () => {
     const held = row('a', '2')
     expect(pnlAt('money', held, spec, '103')).toEqual({ text: '+6.00 USDT', tone: 'up' })

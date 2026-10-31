@@ -110,7 +110,7 @@ describe('提示音', () => {
     vi.resetModules()
   })
 
-  it('告警是两声往上走一个纯五度，每个音符带两层泛音；都经同一个总音量节点出声', async () => {
+  it('提醒是两声往上走一个纯五度，每个音符带两层泛音；都经同一个总音量节点出声', async () => {
     const audio = fakeAudio()
     const { playSound } = await import('./alert-sound')
     playSound('alert')
@@ -128,7 +128,7 @@ describe('提示音', () => {
     expect(tones[0].end).toBe('destination')
   })
 
-  it('轻提醒是一声，三个音高是 A 大三和弦；比告警轻（振幅 0.4）', async () => {
+  it('轻提醒是一声，三个音高是 A 大三和弦；比提醒轻（振幅 0.4）', async () => {
     const audio = fakeAudio()
     const { playSound } = await import('./alert-sound')
     playSound('tick-low')
@@ -143,7 +143,7 @@ describe('提示音', () => {
     expect(fundamentals[0].peak).toBeCloseTo(0.12 * 0.4)
   })
 
-  it('紧急警告是三声 E6、E6、A♯5（间隔 100 ms），泛音重一些、比告警响一点；确认是一声 C♯6 在 50 ms 内上滑到 F♯6（#744）', async () => {
+  it('紧急警告是三声 E6、E6、A♯5（间隔 100 ms），泛音重一些、比提醒响一点；确认是一声 C♯6 在 50 ms 内上滑到 F♯6（#744）', async () => {
     const audio = fakeAudio()
     const { playSound } = await import('./alert-sound')
     playSound('urgent')

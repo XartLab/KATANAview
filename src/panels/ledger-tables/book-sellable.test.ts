@@ -37,7 +37,7 @@ describe('仓位簿的可卖量（#461）', () => {
     expect(sellable({ accountId: 'b', instrument: MAOTAI.ref, qty: '800' })).toBe('700')
   })
 
-  it('品种目录里没有的品种不猜，返回 null（可卖等于持仓）', () => {
+  it('品种目录里没有的品种不猜，返回 null（可卖等于仓位）', () => {
     expect(sellable({ accountId: 'a', instrument: 'BTCUSDT@binance', qty: '1' })).toBeNull()
   })
 })

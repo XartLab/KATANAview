@@ -172,7 +172,7 @@ describe('市场统计的画家（Worker 里那一半）', () => {
     vi.useRealTimers()
   })
 
-  it('拉 15 分钟的逐笔、每个 10 秒格界的盘口、24 小时的 30 分钟 K 线', () => {
+  it('拉 15 分钟的逐笔、每个 10 秒格界的订单簿、24 小时的 30 分钟 K 线', () => {
     const { source } = setup()
     expect(source.tradeRequests.map(({ request }) => [request.start, request.end, request.limit])).toEqual([
       [FIRST, NOW, TRADES_LIMIT],
@@ -189,7 +189,7 @@ describe('市场统计的画家（Worker 里那一半）', () => {
     expect(source.barRequests.map(({ request }) => [request.interval, request.limit])).toEqual([['M30', 48]])
   })
 
-  it('拉回来之后：最新价、TPS、现在的盘口深度、24 小时的成交流；拉回来之前到的逐笔按 id 去重并进来', async () => {
+  it('拉回来之后：最新价、TPS、现在的订单簿深度、24 小时的成交流；拉回来之前到的逐笔按 id 去重并进来', async () => {
     const { source, statuses } = setup()
     source.trades([trade('c', NOW - 3_000, 'buy', 103), trade('d', NOW - 1_000, 'sell', 104)])
     await resolveAll(source)
@@ -214,7 +214,7 @@ describe('市场统计的画家（Worker 里那一半）', () => {
     expect(statuses.at(-1)?.readout.time).toBeNull()
   })
 
-  it('每到一个 10 秒格界从实时盘口采一本，不重新拉', async () => {
+  it('每到一个 10 秒格界从实时订单簿采一本，不重新拉', async () => {
     const { painter, source, statuses } = setup()
     await resolveAll(source)
     vi.advanceTimersByTime(10_000)
@@ -245,7 +245,7 @@ describe('市场统计的画家（Worker 里那一半）', () => {
     expect([source.tradeRequests.length, source.depthRequests.length, source.barRequests.length]).toEqual([2, 2, 2])
   })
 
-  it('拉的时候跨过格界：那一刻从实时盘口采的留着，不空', async () => {
+  it('拉的时候跨过格界：那一刻从实时订单簿采的留着，不空', async () => {
     const { painter, source, statuses } = setup()
     vi.advanceTimersByTime(10_000)
     await resolveAll(source)

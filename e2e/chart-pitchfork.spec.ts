@@ -21,14 +21,14 @@ const AREA = { x0: 0, y0: 0, x1: 560, y1: 340 }
 
 const TOOLS = [
   { kind: 'pitchfork', name: '干草叉', start: P0 },
-  { kind: 'schiff-pitchfork', name: 'Schiff 干草叉', start: { x: P0.x, y: (P0.y + P1.y) / 2 } },
+  { kind: 'schiff-pitchfork', name: '希夫干草叉', start: { x: P0.x, y: (P0.y + P1.y) / 2 } },
   {
     kind: 'modified-schiff-pitchfork',
-    name: '修正 Schiff 干草叉',
+    name: '改良希夫干草叉',
     start: { x: (P0.x + P1.x) / 2, y: (P0.y + P1.y) / 2 },
   },
   { kind: 'inside-pitchfork', name: '内部干草叉', start: { x: P1.x, y: (P1.y + P2.y) / 2 } },
-  { kind: 'pitchfan', name: '干草叉扇形', start: P0 },
+  { kind: 'pitchfan', name: 'Pitchfan', start: P0 },
 ] as const
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

@@ -47,8 +47,8 @@ const LABELS: Record<string, MessageDescriptor> = {
   Vertical: msg`垂直`,
   // 叉子线
   'pitchfork:Original': msg`原始`,
-  'pitchfork:Schiff': msg`Schiff`,
-  'pitchfork:Modified Schiff': msg`改良 Schiff`,
+  'pitchfork:Schiff': msg`希夫`,
+  'pitchfork:Modified Schiff': msg`改良希夫`,
   'pitchfork:Inside': msg`内部`,
   // 仓位统计
   'TP price offset': msg`止盈价格偏移`,

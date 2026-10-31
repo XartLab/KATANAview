@@ -42,7 +42,7 @@ const rows = (page: Page) =>
     .filter({ has: page.getByRole('gridcell') })
 const clean = (text: string) => text.replace(/\s+/g, ' ').trim()
 
-test('ashare-sellable-t1: 今天买入的不能卖：持仓 800，可卖 500', async ({ page }) => {
+test('ashare-sellable-t1: 今天买入的不能卖：仓位 800，可卖 500', async ({ page }) => {
   await openPanel(page, { kind: 'positions', symbol: null, group: 'A', width: 1300, height: 380, time: NOW })
   await seed(page)
   const row = rows(page).filter({ hasText: '605990' })

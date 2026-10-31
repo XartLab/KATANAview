@@ -82,7 +82,7 @@ describe('没有密钥', () => {
 })
 
 describe('连上模拟盘账户', () => {
-  it('验签通过，读到配置、余额、持仓、委托，三个能力键各说各的', async () => {
+  it('验签通过，读到配置、余额、仓位、委托，三个能力键各说各的', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.fake.account.setPosition({ posId: 'P1', instId: 'BTC-USDT-SWAP', pos: '2' }, { push: false })
     rig.fake.account.placeOrder(
@@ -114,7 +114,7 @@ describe('连上模拟盘账户', () => {
     expect(rig.fake.account.counts.loginRejected).toBe(0)
   })
 
-  it('推送变成增量：余额、持仓、委托、成交实时更新', async () => {
+  it('推送变成增量：余额、仓位、委托、成交实时更新', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     const watch = rig.watch()
     rig.manager.start()
@@ -281,7 +281,7 @@ describe('断线重连后用 REST 对账', () => {
 })
 
 describe('外部下单', () => {
-  it('不带我们 tag 的委托标「外部下单」并告警；我们自己的不告警；同一张只告警一次', async () => {
+  it('不带我们 tag 的委托标「外部下单」并提醒；我们自己的不提醒；同一张只提醒一次', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     const watch = rig.watch()
     rig.manager.start()
@@ -290,7 +290,7 @@ describe('外部下单', () => {
     rig.fake.account.placeOrder({ ordId: 'X1', instId: 'BTC-USDT', tag: '', side: 'sell', px: '61000' })
     rig.fake.account.placeOrder({ ordId: 'M1', instId: 'BTC-USDT', tag: KATANA_ORDER_TAG })
     rig.fake.account.placeOrder({ ordId: 'X2', instId: 'ETH-USDT-SWAP', tag: 'someOtherBot' })
-    await until(() => watch.state().alerts.length === 2, '外部下单告警')
+    await until(() => watch.state().alerts.length === 2, '外部下单提醒')
 
     const state = watch.state()
     expect(state.alerts.map((item) => item.id).sort()).toEqual(['external:X1', 'external:X2'])
@@ -309,7 +309,7 @@ describe('外部下单', () => {
     expect(rig.fake.requests.every((request) => request.method === 'GET')).toBe(true)
   })
 
-  it('第一次连上：只告警还在途的外部委托，历史上已结束的外部单不翻出来', async () => {
+  it('第一次连上：只提醒还在途的外部委托，历史上已结束的外部单不翻出来', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.fake.account.placeOrder({ ordId: 'OLD', instId: 'BTC-USDT', tag: '' }, { push: false })
     rig.fake.account.cancel('OLD', { push: false })
@@ -326,7 +326,7 @@ describe('外部下单', () => {
     ).toEqual(['OLD', 'OPEN'])
   })
 
-  it('断线期间别处下的外部单，重连对账后告警', async () => {
+  it('断线期间别处下的外部单，重连对账后提醒', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     const watch = rig.watch()
     rig.manager.start()
@@ -335,7 +335,7 @@ describe('外部下单', () => {
     rig.fake.dropSockets()
     rig.fake.account.placeOrder({ ordId: 'LATE', instId: 'BTC-USDT', tag: '' }, { push: false })
     await until(() => rig.fake.logins() > logins, '重新登录')
-    await until(() => watch.state().alerts.length === 1, '对账后告警')
+    await until(() => watch.state().alerts.length === 1, '对账后提醒')
     expect(watch.state().alerts[0]).toMatchObject({ id: 'external:LATE' })
   })
 })
@@ -360,7 +360,7 @@ describe('持仓模式', () => {
     expect(rig.fake.requests.some((request) => /position-mode|set-leverage/.test(request.path))).toBe(false)
   })
 
-  it('净持仓同样支持：trading 的原因只是「只读，等执行网关」', async () => {
+  it('净仓位同样支持：trading 的原因只是「只读，等执行网关」', async () => {
     const rig = await open({ credentials: FAKE_CREDENTIALS })
     rig.manager.start()
     await live(rig)

@@ -99,14 +99,14 @@ const sub = (entries: readonly MenuEntry[], label: string): MenuEntry[] => {
 beforeAll(() => activateLocale('zh-CN'))
 
 describe('菜单的顺序与分组', () => {
-  it('从上到下：重置 ｜ 复制价格 ｜ 告警与交易 ｜ 问 Agent ｜ 锁定纵向光标 ｜ 图型 鼠标 转到日期 ｜ 品种信息 对象树 模板 ｜ 删除 ｜ 克隆 导出 ｜ 设置', () => {
+  it('从上到下：重置 ｜ 复制价格 ｜ 提醒与交易 ｜ 问 Agent ｜ 锁定纵向光标 ｜ 图型 鼠标 转到日期 ｜ 品种信息 对象树 模板 ｜ 删除 ｜ 克隆 导出 ｜ 设置', () => {
     const { ctx } = setup({ layers: [indicator('a'), indicator('b'), compare] })
     expect(outline(contextEntries(ctx, env()))).toEqual([
       '重置图表视图',
       '——',
       '复制价格 100.5',
       '——',
-      '在 100.5 添加告警…',
+      '在 100.5 添加提醒…',
       '买入 1 @ 100.5 限价',
       '卖出 1 @ 100.5 止损',
       '在 100.5 下单…',
@@ -160,7 +160,7 @@ describe('菜单的顺序与分组', () => {
   it('快捷键照表标在项上', () => {
     const entries = contextEntries(setup().ctx, env())
     expect(find(entries, '重置图表视图').keys).toBe('Alt+R')
-    expect(find(entries, '在 100.5 添加告警…').keys).toBe('Alt+A')
+    expect(find(entries, '在 100.5 添加提醒…').keys).toBe('Alt+A')
     expect(find(entries, '转到日期…').keys).toBe('Alt+G')
     expect(find(entries, '对象树…').keys).toBe('Alt+Shift+O')
     expect(find(entries, '设置…').keys).toBe('?')
@@ -182,7 +182,7 @@ describe('复制价格', () => {
     const copied: string[] = []
     const entries = contextEntries(ctx, env({ price: 105560.6, precision: 1, copy: (text) => copied.push(text) }))
     const copy = find(entries, '复制价格 105,560.6')
-    expect(find(entries, '在 105,560.6 添加告警…')).toBeDefined()
+    expect(find(entries, '在 105,560.6 添加提醒…')).toBeDefined()
     copy.onSelect()
     expect(copied).toEqual(['105560.6'])
   })
@@ -194,38 +194,38 @@ describe('复制价格', () => {
     expect(copied).toEqual(['100.50'])
   })
 
-  it('指针不在价格上：灰着，写没有图表数据，告警写成不带价', () => {
+  it('指针不在价格上：灰着，写没有图表数据，提醒写成不带价', () => {
     const copied: string[] = []
     const entries = contextEntries(setup().ctx, env({ price: null, copy: (text) => copied.push(text) }))
     const copy = find(entries, '复制价格')
     expect(copy).toMatchObject({ disabled: true, hint: '没有图表数据' })
     copy.onSelect()
-    expect(find(entries, '添加告警…')).toBeTruthy()
+    expect(find(entries, '添加提醒…')).toBeTruthy()
   })
 })
 
-describe('告警与交易', () => {
-  it('告警带指针那一价；没选品种灰着', () => {
+describe('提醒与交易', () => {
+  it('提醒带指针那一价；没选品种灰着', () => {
     const prices: (number | null)[] = []
     const entries = contextEntries(setup().ctx, env({ addAlert: (price) => prices.push(price) }))
-    find(entries, '在 100.5 添加告警…').onSelect()
+    find(entries, '在 100.5 添加提醒…').onSelect()
     expect(prices).toEqual([100.5])
     const none = contextEntries(setup({ symbol: null }).ctx, env())
-    expect(find(none, '在 100.5 添加告警…').disabled).toBe(true)
+    expect(find(none, '在 100.5 添加提醒…').disabled).toBe(true)
   })
 
-  it('后复权（图上的价乘了复权因子）：在指针价加告警灰着，写原因（#460）', () => {
-    expect(find(contextEntries(setup().ctx, env()), '在 100.5 添加告警…')).toMatchObject({ disabled: false })
-    expect(find(contextEntries(setup().ctx, env({ rescaled: true })), '在 100.5 添加告警…')).toMatchObject({
+  it('后复权（图上的价乘了复权因子）：在指针价加提醒灰着，写原因（#460）', () => {
+    expect(find(contextEntries(setup().ctx, env()), '在 100.5 添加提醒…')).toMatchObject({ disabled: false })
+    expect(find(contextEntries(setup().ctx, env({ rescaled: true })), '在 100.5 添加提醒…')).toMatchObject({
       disabled: true,
       hint: '后复权时图上的价不是成交价，切回不复权或前复权再下单',
     })
   })
 
-  it('买卖项原样放在告警后面（它们的写法与动作在 trade-menu.ts）', () => {
+  it('买卖项原样放在提醒后面（它们的写法与动作在 trade-menu.ts）', () => {
     const labels = outline(contextEntries(setup().ctx, env()))
-    expect(labels.slice(labels.indexOf('在 100.5 添加告警…'), labels.indexOf('在 100.5 添加告警…') + 4)).toEqual([
-      '在 100.5 添加告警…',
+    expect(labels.slice(labels.indexOf('在 100.5 添加提醒…'), labels.indexOf('在 100.5 添加提醒…') + 4)).toEqual([
+      '在 100.5 添加提醒…',
       '买入 1 @ 100.5 限价',
       '卖出 1 @ 100.5 止损',
       '在 100.5 下单…',

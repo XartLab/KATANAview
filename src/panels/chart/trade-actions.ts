@@ -51,7 +51,7 @@ export function moveLine(
   line: TradeLineSpec,
   price: number,
 ): Promise<ExecutionResult> {
-  if (line.target.kind !== 'order') return Promise.resolve({ ok: false, code: 'invalid', message: '持仓线不能改价' })
+  if (line.target.kind !== 'order') return Promise.resolve({ ok: false, code: 'invalid', message: '仓位线不能改价' })
   if (line.protection && line.leg)
     return execution.setProtection(scope.accountId, scope.instrument, { [line.leg]: priceText(price) })
   return execution.amend(line.target.orderId, { [line.target.field]: priceText(price) })

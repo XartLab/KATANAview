@@ -111,7 +111,7 @@ async function loseSixty() {
 }
 
 describe('日亏限额：越限后只许减仓', () => {
-  it('浮亏 60 超过限额 50：开仓单被拒并写清原因，台账不多一条记录；减仓放行；反向超出持仓的整张拒', async () => {
+  it('浮亏 60 超过限额 50：开仓单被拒并写清原因，台账不多一条记录；减仓放行；反向超出仓位的整张拒', async () => {
     const { ledger, gateway, account } = await loseSixty()
     const before = orders(ledger).length
     const refused = gateway.place(market(account, 'buy', '1'), 'ui')
@@ -129,7 +129,7 @@ describe('日亏限额：越限后只许减仓', () => {
     expect(gateway.risk.view(account)?.lock).toMatchObject({ mode: 'reduceOnly', kind: 'dailyLoss' })
   })
 
-  it('已挂的减仓单算进可平的量：持仓 10 已挂卖 8，再卖 3 就超出了', async () => {
+  it('已挂的减仓单算进可平的量：仓位 10 已挂卖 8，再卖 3 就超出了', async () => {
     const { gateway, account } = await loseSixty()
     expect(gateway.place(limitOrder(account, 'sell', '8', '120'), 'ui')).toMatchObject({ ok: true })
     expect(gateway.place(limitOrder(account, 'sell', '3', '121'), 'ui')).toMatchObject({ ok: false, code: 'risk' })

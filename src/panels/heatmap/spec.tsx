@@ -126,7 +126,7 @@ const fields: FieldSpec[] = [
     ],
   },
   { key: 'bestPrices', label: '买一卖一（Best Bid/Ask）', tab: 'overlays', type: 'bool', default: true },
-  { key: 'depth', label: '盘口条（Depth of Market）', tab: 'overlays', type: 'bool', default: true },
+  { key: 'depth', label: '市场深度条（Depth of Market）', tab: 'overlays', type: 'bool', default: true },
   { key: 'volume', label: '成交量（Volume）', tab: 'overlays', type: 'bool', default: true },
   {
     key: 'volumeMode',

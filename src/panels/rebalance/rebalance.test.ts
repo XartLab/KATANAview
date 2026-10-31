@@ -431,7 +431,7 @@ describe('算不了的行：不猜', () => {
     expect(result.summary.skipped).toBe(5)
   })
 
-  it('权重模式没有持仓市值：目标没有基数，写 noBase；数量模式照样出交易', () => {
+  it('权重模式没有仓位市值：目标没有基数，写 noBase；数量模式照样出交易', () => {
     const empty = book()
     const weights = run(empty, portfolio('weights', [[S1, '50']], ['a1']))
     expect(rowOf(weights, S1)).toMatchObject({ target: null, trade: null, noTrade: 'noBase', targetWeight: 0.5 })
@@ -448,14 +448,14 @@ describe('算不了的行：不猜', () => {
   })
 })
 
-describe('多账户：按现有持仓分', () => {
+describe('多账户：按现有仓位分', () => {
   const two = (extra: Partial<BookInput> = {}) =>
     book({
       positions: [position('a1', S1, '600'), position('a2', S1, '400'), position('a1', S2, '1000')],
       ...extra,
     })
 
-  it('卖按各账户可卖量的比例，买按各账户持仓的比例', () => {
+  it('卖按各账户可卖量的比例，买按各账户仓位的比例', () => {
     const sell = rowOf(run(two(), portfolio('qty', [[S1, '500']])), S1)
     expect(sell.trade?.allocations.map((entry) => [entry.code, entry.qty])).toEqual([
       ['A', '300'],
@@ -494,7 +494,7 @@ describe('多账户：按现有持仓分', () => {
     expect(multi.trade?.unallocated).toBe('300')
   })
 
-  it('只在范围内的账户里算：范围外账户的持仓与在途都不进', () => {
+  it('只在范围内的账户里算：范围外账户的仓位与在途都不进', () => {
     const input = two({ liveOrders: [order('a2', S1, 'buy', '5000')] })
     const row = rowOf(run(input, portfolio('qty', [[S1, '1000']], ['a1'])), S1)
     expect([row.actual, row.inflight]).toEqual(['600', '0'])

@@ -242,7 +242,7 @@ describe('日志统计：一组固定成交，手算的数', () => {
 })
 
 describe('日志统计：币种分开、缺开仓数据的笔、进行中的笔', () => {
-  it('不同币种的账户各算各的，不换算；一笔里平的比持仓多，多出来的那段不算盈亏，这一笔照算并记在 incomplete 里', async () => {
+  it('不同币种的账户各算各的，不换算；一笔里平的比仓位多，多出来的那段不算盈亏，这一笔照算并记在 incomplete 里', async () => {
     const { ledger } = await build()
     const cny = (ledger.action({ type: 'account.create', name: 'B', currency: 'CNY' }, 'ui') as { id: string }).id
     ledger.action(

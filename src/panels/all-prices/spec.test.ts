@@ -4,7 +4,7 @@ import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { allPricesSpec } from './spec'
 
-describe('所有价格的面板契约', () => {
+describe('All Prices 的面板契约', () => {
   it('六列照 ATAS 的顺序，价格是固定列', () => {
     expect(allPricesSpec.columns?.map((column) => column.label)).toEqual([
       '价格',

@@ -118,7 +118,7 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
     [
       {
         type: 'item',
-        label: priceText ? `在 ${priceText} 添加告警…` : '添加告警…',
+        label: priceText ? `在 ${priceText} 添加提醒…` : '添加提醒…',
         keys: hotkeyKeys('chart.addAlert'),
         hint: env.rescaled ? rescaledHint() : undefined,
         disabled: ctx.instance.symbol === null || env.rescaled,

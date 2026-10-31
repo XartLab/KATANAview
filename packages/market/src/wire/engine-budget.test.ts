@@ -125,7 +125,7 @@ describe('回撤', () => {
     expect(step.drawdown).toBe('30')
   })
 
-  it('实例的盈亏是它名下持仓的已实现加浮动', () => {
+  it('实例的盈亏是它名下仓位的已实现加浮动', () => {
     const positions = [
       { strategyId: 'a', realizedPnl: '-0.336105', unrealizedPnl: '23.1' },
       { strategyId: 'a', realizedPnl: null, unrealizedPnl: '-3' },

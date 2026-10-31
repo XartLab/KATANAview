@@ -81,7 +81,7 @@ export const LIMIT_INFO: Record<LimitKind, LimitInfo> = {
     unit: 'percent',
     type: 'pretrade',
     actions: ['notify', 'reduceOnly'],
-    basis: '最大单品种市值占总名义敞口的比例；持仓不止一个品种时才有意义',
+    basis: '最大单品种市值占总名义敞口的比例；仓位不止一个品种时才有意义',
   },
 }
 

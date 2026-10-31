@@ -142,7 +142,7 @@ const CODE_OF_ERROR: Record<string, RejectCode> = {
 function faultResult(error: unknown): ExecutionResult {
   if (error instanceof WireError) {
     if (error.code === 'disconnected')
-      return reject('unknown', '没有收到本机服务的回答（连接断了），结果未知：先到订单和持仓里核实')
+      return reject('unknown', '没有收到本机服务的回答（连接断了），结果未知：先到订单和仓位里核实')
     return reject(CODE_OF_ERROR[error.code] ?? 'unknown', error.message)
   }
   return reject('unknown', error instanceof Error ? error.message : String(error))

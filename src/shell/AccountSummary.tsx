@@ -14,7 +14,7 @@ export function AccountSummary({ state, label }: { state: AccountState; label: s
   const rows: [string, string][] = [
     [t`总权益（美元）`, usd(state.equityUsd)],
     [t`币种`, state.balances.length === 0 ? t`无` : state.balances.map((item) => item.ccy).join(t`、`)],
-    [t`持仓`, t`${state.positions.length} 个`],
+    [t`仓位`, t`${state.positions.length} 个`],
     [t`在途委托`, t`${open.length} 张`],
     [t`近期成交`, t`${state.fills.length} 笔`],
     [t`持仓模式`, state.config ? t`${state.config.positionModeName}（${state.config.positionMode}）` : '—'],

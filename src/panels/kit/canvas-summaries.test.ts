@@ -56,7 +56,7 @@ describe('市场深度摘要', () => {
 
   it('没连上读未连接', () => {
     expect(domSummary({ ...ready, live: false }, 99.8, 2)).toContain('未连接')
-    expect(domSummary({ ready: false, live: true, summary: null }, null, 2)).toContain('等盘口')
+    expect(domSummary({ ready: false, live: true, summary: null }, null, 2)).toContain('等订单簿')
   })
 })
 

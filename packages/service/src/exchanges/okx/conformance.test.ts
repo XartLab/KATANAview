@@ -68,7 +68,7 @@ describe('OKX 数据源的一致性', () => {
     expect(await remote.feed!.getTrades!(request)).toEqual(want)
   })
 
-  it('盘口：先整本再增量，经线路收到的和直连逐条相等', async () => {
+  it('订单簿：先整本再增量，经线路收到的和直连逐条相等', async () => {
     rig.fake.setBook(
       'BTC-USDT',
       [

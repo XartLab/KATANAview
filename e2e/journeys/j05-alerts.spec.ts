@@ -20,7 +20,7 @@ const picture = (page: Page) =>
     return hash
   })
 
-test('J05 告警', async ({ page, lane }) => {
+test('J05 提醒', async ({ page, lane }) => {
   test.setTimeout(180_000)
   // 提示音只验证响了（不听）：换掉 AudioContext，数一数起了几个音。
   await page.addInitScript(() => {
@@ -54,23 +54,23 @@ test('J05 告警', async ({ page, lane }) => {
   })
   const tones = () => page.evaluate(() => (window as unknown as { tones: number }).tones)
   const plot = chart(page).locator('.kc-chart-plot')
-  const center = page.getByRole('region', { name: /^告警/ })
-  const rows = center.getByRole('table', { name: '价格告警' }).getByRole('row')
-  const watchlistBell = page.getByRole('region', { name: /^自选/ }).getByText('1 条告警')
+  const center = page.getByRole('region', { name: /^提醒/ })
+  const rows = center.getByRole('table', { name: '价格提醒' }).getByRole('row')
+  const watchlistBell = page.getByRole('region', { name: /^自选/ }).getByText('1 条提醒')
 
   /** 在图上右键、点「添加告警…」，改不动价（价就是点的那一格），点「创建告警」。返回建窗里的价。 */
   async function createOnChart(height: number) {
     const box = (await plot.boundingBox())!
-    const item = page.getByRole('menuitem', { name: /^在 .* 添加告警…/ })
+    const item = page.getByRole('menuitem', { name: /^在 .* 添加提醒…/ })
     // 图刚连上时价格轴可能还没排好（#977）：菜单先不写价，排好后补上；断言自带等待。
     await page.mouse.click(box.x + box.width / 2, box.y + box.height * height, { button: 'right' })
-    await expect(item).toHaveText(/^在 [1-9]\d,\d{3}(\.\d)? 添加告警…/)
+    await expect(item).toHaveText(/^在 [1-9]\d,\d{3}(\.\d)? 添加提醒…/)
     await item.click()
-    const dialog = page.getByRole('dialog', { name: '新建告警' })
+    const dialog = page.getByRole('dialog', { name: '新建提醒' })
     // 等现价到了再读价、再创建：现价还没到时窗里的价还不是点的那一格。
     await expect(dialog).toContainText(/现价 \d/)
     const price = await dialog.getByRole('spinbutton', { name: '价格' }).inputValue()
-    await dialog.getByRole('button', { name: '创建告警' }).click()
+    await dialog.getByRole('button', { name: '创建提醒' }).click()
     await expect(dialog).toHaveCount(0)
     return Number(price).toLocaleString('en-US', { maximumFractionDigits: 10 })
   }
@@ -81,7 +81,7 @@ test('J05 告警', async ({ page, lane }) => {
   })
 
   let level = ''
-  await test.step('2. 在图上某个价位设价格告警。', async () => {
+  await test.step('2. 在图上某个价位设价格提醒。', async () => {
     const before = await picture(page)
     level = await createOnChart(0.85)
     // 图上多了一条告警线，自选里这个品种挂了一个铃。
@@ -90,12 +90,12 @@ test('J05 告警', async ({ page, lane }) => {
     // 在右下的市场深度那一格里开告警中心：菜单 › 告警，开在刚点过的那一格里。
     await page.getByRole('tab', { name: /^市场深度/ }).click()
     await page.getByRole('button', { name: '打开菜单' }).click()
-    await page.getByRole('menuitem', { name: '告警' }).click()
+    await page.getByRole('menuitem', { name: '提醒' }).click()
     await expect(rows.filter({ hasText: 'SIM1USDT.P' })).toContainText(['生效'])
     await expect(rows.filter({ hasText: 'SIM1USDT.P' })).toContainText(`上穿 ${level}`)
   })
 
-  await test.step('3. 价格穿过时响铃，告警进告警中心。', async () => {
+  await test.step('3. 价格穿过时响铃，提醒进提醒中心。', async () => {
     expect(await tones()).toBe(0)
     // 每次往前拨一刻钟，行情在服务那头按时间走；穿过之后弹出提示。
     for (let step = 1; step <= 48; step++) {
@@ -110,10 +110,10 @@ test('J05 告警', async ({ page, lane }) => {
     await expect(
       center.getByRole('table', { name: '触发记录' }).getByRole('row', { name: /SIM1USDT\.P/ }),
     ).toBeVisible()
-    await center.getByRole('button', { name: /^告警 / }).click()
+    await center.getByRole('button', { name: /^提醒 / }).click()
   })
 
-  await test.step('4. 告警可以改，也可以删。', async () => {
+  await test.step('4. 提醒可以改，也可以删。', async () => {
     // 再设一个告警（触发过的一次性告警已经停了、图上不画线），改它的价位、再删掉，图上与告警中心一起变。
     const placed = await picture(page)
     const second = await createOnChart(0.6)
@@ -122,7 +122,7 @@ test('J05 告警', async ({ page, lane }) => {
     await expect(mine).toBeVisible()
     const drawn = await picture(page)
     await mine.getByRole('button', { name: /^编辑/ }).click()
-    const dialog = page.getByRole('dialog', { name: '编辑告警' })
+    const dialog = page.getByRole('dialog', { name: '编辑提醒' })
     const price = dialog.getByRole('spinbutton', { name: '价格' })
     await price.fill('99500')
     await price.press('Tab')

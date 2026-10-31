@@ -100,7 +100,7 @@ describe('风险看板', () => {
     const env = await mount()
     await env.set({ kind: 'topConcentration', value: '60', action: 'reduceOnly' })
     const out = env.html()
-    expect(out).toContain('持仓不到两个品种，暂不适用')
+    expect(out).toContain('仓位不到两个品种，暂不适用')
     // 不适用只写一次，也不带越限动作
     expect(out.match(/不适用/g)).toHaveLength(1)
     expect(out).not.toContain('只许减仓')

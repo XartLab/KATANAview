@@ -44,7 +44,7 @@ function fakeChart() {
   return { chart: { setBidAsk: (quote: BidAsk | null) => received.push(quote) }, received }
 }
 
-describe('attachBidAsk：盘口接成图上的买一卖一', () => {
+describe('attachBidAsk：订单簿接成图上的买一卖一', () => {
   it('整本给最优买价、最优卖价；增量改了最优价，图上的价跟着改', () => {
     const source = fakeFeed()
     const { chart, received } = fakeChart()
@@ -96,14 +96,14 @@ describe('attachBidAsk：盘口接成图上的买一卖一', () => {
     expect(received.at(-1)).toEqual({ bid: 100, ask: 100.5 })
   })
 
-  it('数据源没有盘口：不订阅、图上一个价也没给', () => {
+  it('数据源没有订单簿：不订阅、图上一个价也没给', () => {
     const { chart, received } = fakeChart()
     const handle = attachBidAsk(chart, {} as Datafeed, { symbol: 'SIM1' })
     handle.detach()
     expect(received).toEqual([])
   })
 
-  it('detach：退订、摘掉图上的价，之后到的盘口不再理；多次 detach 不出错', () => {
+  it('detach：退订、摘掉图上的价，之后到的订单簿不再理；多次 detach 不出错', () => {
     const source = fakeFeed()
     const { chart, received } = fakeChart()
     const handle = attachBidAsk(chart, source.feed, { symbol: 'SIM1' })

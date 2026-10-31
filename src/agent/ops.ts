@@ -77,7 +77,7 @@ export function describeEntry(entry: AgentLogEntry, name: string): string {
                 ? '交易台账'
                 : 'execution' in entry
                   ? '交易'
-                  : '价格告警'
+                  : '价格提醒'
   const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
   const how = entry.approved ? '（人已确认）' : entry.trial ? '（试穿）' : ''
   return `Agent ${name} ${target} ${entry.action.type}${how}：${outcome}`
@@ -474,7 +474,7 @@ export const OPS = {
   /** 改价格告警：新建、编辑、停止、恢复、删除、清空记录；新建的结果带新告警的 id。判断只在页面开着时做。 */
   alert: write<[action: AlertAction], ActionResult>({
     resource: 'watch',
-    queue: (_controller, action) => ({ summary: `价格告警：${action.type}` }),
+    queue: (_controller, action) => ({ summary: `价格提醒：${action.type}` }),
     entry: (action) => ({ alerts: true, action }),
     run: ({ controller }, action) => controller.alertAction(action),
   }),

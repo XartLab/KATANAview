@@ -58,7 +58,7 @@ describe('图型下拉', () => {
       ['线', '带标记的线', '阶梯线'],
       ['面积', 'HLC 面积', '基线'],
       ['柱状', '高低'],
-      ['成交量轨迹', '时间价格机会（TPO）', 'Order Flow'],
+      ['足迹图', '时间价格机会（TPO）', 'Order Flow'],
       ['Heikin Ashi'],
       ['隐藏'],
       [PRESET],
@@ -87,7 +87,7 @@ describe('图型下拉', () => {
     expect(Object.fromEntries(entries.filter((entry) => entry.keys).map((entry) => [entry.label, entry.keys]))).toEqual(
       {
         蜡烛: 'Shift+C',
-        成交量轨迹: 'Shift+K',
+        足迹图: 'Shift+K',
         空心蜡烛: 'Shift+T',
         线: 'Shift+L',
         美国线: 'Shift+B',
@@ -124,9 +124,9 @@ describe('图型下拉', () => {
     ])
   })
 
-  it('成交量轨迹（Footprint）一行带子菜单：成交量 · 成交笔数 · Bid × Ask · Delta 分布 · 成交量与 Delta · 分隔线 · 成交量轨迹设置…', () => {
+  it('足迹图（Footprint）一行带子菜单：成交量 · 成交笔数 · Bid × Ask · Delta 分布 · 成交量与 Delta · 分隔线 · 足迹图设置…', () => {
     const { ctx, actions, dialogs } = fakeCtx({ chartType: 'footprint' })
-    const footprint = rows(menuOf('chartType', ctx).entries).find((entry) => entry.label === '成交量轨迹')!
+    const footprint = rows(menuOf('chartType', ctx).entries).find((entry) => entry.label === '足迹图')!
     expect(footprint.type).toBe('submenu')
     expect(footprint.keys).toBe('Shift+K')
     expect(footprint.checked).toBe(true)
@@ -142,7 +142,7 @@ describe('图型下拉', () => {
       'Delta 分布 Alt+D',
       '成交量与 Delta',
       '——',
-      '成交量轨迹设置…',
+      '足迹图设置…',
     ])
     expect(sub.length - 2).toBe(FOOTPRINT_PRESETS.length)
     // 当前内容是 Bid × Ask（默认），显示方式是整行：只有 Bid × Ask 打勾。
@@ -158,7 +158,7 @@ describe('图型下拉', () => {
       { type: 'set', key: 'chartType', value: 'footprint' },
       { type: 'set', key: 'footprintContent', value: 'volumeDelta' },
     ])
-    ;(rows(sub).find((entry) => entry.label === '成交量轨迹设置…') as Item).onSelect()
+    ;(rows(sub).find((entry) => entry.label === '足迹图设置…') as Item).onSelect()
     expect(dialogs).toEqual(['settings:footprint'])
     // 点 Footprint 这一行本身：切到 Footprint，内容不动。
     actions.length = 0
@@ -168,7 +168,7 @@ describe('图型下拉', () => {
 
   it('不在 Footprint 上时，子菜单里没有项打勾', () => {
     const footprint = rows(menuOf('chartType', fakeCtx({ chartType: 'candles' }).ctx).entries).find(
-      (entry) => entry.label === '成交量轨迹',
+      (entry) => entry.label === '足迹图',
     ) as Submenu
     expect(footprint.checked).toBe(false)
     expect(rows(footprint.entries).filter((entry) => entry.checked)).toEqual([])

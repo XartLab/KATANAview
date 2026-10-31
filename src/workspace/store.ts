@@ -1399,11 +1399,11 @@ export function createConsoleController(
       // 照 TradingView 的告警日志：触发记品种、条件和成交价，到期记品种。只记真的生效过的（recordAlerts 对不在生效的不改）。
       for (const hit of fired) {
         const alert = prefs.alerts.alerts.find((item) => item.id === hit.id && item.status === 'active')
-        if (alert) log.info('alerts', `告警触发：${alert.symbol} ${describeRule(alert, String)}（成交价 ${hit.last}）`)
+        if (alert) log.info('alerts', `提醒触发：${alert.symbol} ${describeRule(alert, String)}（成交价 ${hit.last}）`)
       }
       for (const id of expired) {
         const alert = prefs.alerts.alerts.find((item) => item.id === id && item.status === 'active')
-        if (alert) log.warn('alerts', `告警过期：${alert.symbol} ${describeRule(alert, String)}`)
+        if (alert) log.warn('alerts', `提醒过期：${alert.symbol} ${describeRule(alert, String)}`)
       }
     },
     /** 一键交易开关（全局一个，图、仓位簿共用）：从存储现读再改。 */

@@ -34,7 +34,7 @@ async function connect(options: Omit<AshareOptions, 'endpoints'> = {}, at = EVEN
 const paths = (prefix: string) => fake!.requests.filter((path) => path.startsWith(prefix))
 
 describe('能力声明', () => {
-  it('一个连接供沪、深、北三个交易所；K 线只列原生周期（不合成）；逐笔、盘口、回放写明还没有', () => {
+  it('一个连接供沪、深、北三个交易所；K 线只列原生周期（不合成）；逐笔、订单簿、回放写明还没有', () => {
     const info = ashareInfo()
     expect(info.venues).toEqual(['sse', 'szse', 'bse'])
     expect(info.capabilities.bars).toEqual({

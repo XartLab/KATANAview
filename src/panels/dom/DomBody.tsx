@@ -50,13 +50,15 @@ export const centerAllDoms = () => {
 export function DomBody({ ctx }: { ctx: PanelContext }) {
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
-    return <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的盘口" offline="市场深度不显示任何挂单" />
+    return (
+      <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的订单簿" offline="市场深度不显示任何挂单" />
+    )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth || !feed.subscribeTrades) {
     const why = missingReason(source, 'depth', 'trades')
     return (
-      <PanelState tag="不支持" title="这个数据源不提供盘口或逐笔">
-        <p>市场深度要实时盘口与逐笔成交。</p>
+      <PanelState tag="不支持" title="这个数据源不提供订单簿或逐笔">
+        <p>市场深度要实时订单簿与逐笔成交。</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -238,9 +240,9 @@ function DomLadder({
           canvasClassName="kc-dom-canvas"
           label={`${parseSymbolRef(symbol).code} 市场深度`}
           description={domSummary(status, price, precision)}
-          title={status.live ? undefined : '实时盘口未连上'}
+          title={status.live ? undefined : '实时订单簿未连上'}
         >
-          {!status.ready && <PanelState tag="加载中" title="正在等盘口" />}
+          {!status.ready && <PanelState tag="加载中" title="正在等订单簿" />}
         </PaintSurface>
       </ContextMenu.Trigger>
       {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着的键也在这里拦下。 */}

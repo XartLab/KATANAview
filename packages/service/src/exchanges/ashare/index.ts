@@ -114,7 +114,7 @@ export function ashareInfo(): SourceInfo {
   capabilities.quotes = { ok: true }
   capabilities.query = { ok: true }
   capabilities.trades = unsupported('A 股公开数据这一版还没接逐笔')
-  capabilities.depth = unsupported('A 股公开数据这一版还没接盘口（腾讯快照只有五档）')
+  capabilities.depth = unsupported('A 股公开数据这一版还没接订单簿（腾讯快照只有五档）')
   capabilities.replay = unsupported('A 股公开数据这一版还没接回放')
   capabilities.account = unsupported('A 股公开数据只有行情，没有账户')
   capabilities.trading = unsupported('A 股公开数据只有行情，不能下单')

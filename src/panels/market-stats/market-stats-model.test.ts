@@ -61,7 +61,7 @@ describe('市场统计的模型', () => {
     expect(flowKnown({ count: 3, sided: 1, buy: 5, sell: 0 })).toBe(true)
   })
 
-  it('深度的第 i 点是第 i 格格末那一刻的盘口，跟成交的同一格对齐', () => {
+  it('深度的第 i 点是第 i 格格末那一刻的订单簿，跟成交的同一格对齐', () => {
     const samples = new Map([
       [LAST + SPARK_MS, { bid: 1, ask: 2 }],
       [LAST, { bid: 3, ask: 4 }],

@@ -211,7 +211,7 @@ const ports: Array<[string, () => Promise<LedgerPort>]> = [
 ]
 
 describe.each(ports)('整库导出导入（%s）', (_name, openPort) => {
-  it('导出、清空、导入：前后逐条一致，持仓与配对也一样；别的标签页重开也读得到', async () => {
+  it('导出、清空、导入：前后逐条一致，仓位与配对也一样；别的标签页重开也读得到', async () => {
     const port = await openPort()
     const ledger = await make(port)
     const id = await populate(ledger)

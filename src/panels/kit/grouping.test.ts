@@ -22,7 +22,7 @@ describe('价位合并', () => {
     expect([1, 2, 10, 4].map((step) => priceDecimals(0.25, 2, step))).toEqual([2, 1, 1, 0])
   })
 
-  it('最小价位 0.25（精度 2）时档位按 0.25 的倍数排，盘口按 0.25 归档', () => {
+  it('最小价位 0.25（精度 2）时档位按 0.25 的倍数排，订单簿按 0.25 归档', () => {
     const { tick, options, step } = resolveGrouping(0.25, 5000, 0)
     expect(tick).toBe(0.25)
     expect(options.slice(0, 4)).toEqual([1, 2, 5, 10])

@@ -73,7 +73,7 @@ function Foot({ summary, multi, hint }: { summary: RebalanceSummary; multi: bool
       <span className="kc-pb-hint">
         整手取品种交易规则或台账规格的数量步长 · 可卖按交收规则 · 涨跌停价要行情带昨收，没有就不显示 ·
         费率未接入，不编数
-        {multi ? ' · 多账户按现有持仓分，新建仓待选账户' : ''}
+        {multi ? ' · 多账户按现有仓位分，新建仓待选账户' : ''}
       </span>
       {hint && <span className="kc-pb-hint">没联动：给再平衡台和图表选同一个联动组，点一行就在那张图上打开。</span>}
     </div>
@@ -175,7 +175,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
           }
         >
           <p>
-            目标组合是你想要的持仓：手填目标权重或目标数量，再平衡台拿它跟当前持仓比，算出差多少、怎么下。它是计划，不是当前持仓，也不进台账。
+            目标组合是你想要的仓位：手填目标权重或目标数量，再平衡台拿它跟当前仓位比，算出差多少、怎么下。它是计划，不是当前仓位，也不进台账。
           </p>
         </PanelState>
       ) : (
@@ -249,7 +249,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
                   </span>
                 </span>
               ))}
-              <span title="基数 = 范围内带行情的现货 / 股票持仓市值；台账没有现金数据，不含现金">
+              <span title="基数 = 范围内带行情的现货 / 股票仓位市值；台账没有现金数据，不含现金">
                 基数{' '}
                 <b>{result.summary.base === null ? '—' : formatMoneyAmount(result.summary.base, target.currency)}</b>{' '}
                 {target.currency}
@@ -264,7 +264,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
           {rows.length === 1 && rows[0].kind === 'cash' ? (
             <PanelState title="目标组合和范围内的账户都是空的">
               <p>
-                在联动的自选或图表里选一个品种，点「+ 当前品种」把它加进目标；范围内有持仓的品种会自动出现在表里，在
+                在联动的自选或图表里选一个品种，点「+ 当前品种」把它加进目标；范围内有仓位的品种会自动出现在表里，在
                 Target 里敲目标。
               </p>
             </PanelState>

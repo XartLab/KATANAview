@@ -16,7 +16,7 @@ describe('classifyPlace：下单、反手、接受待确认订单', () => {
     expect(classifyPlace({ side: 'sell', qty: dec('1'), withExits: false }, short, ZERO)).toBe('increase')
   })
 
-  it('反向且不超过持仓的单是减少；超过持仓（连反手）是增加', () => {
+  it('反向且不超过仓位的单是减少；超过仓位（连反手）是增加', () => {
     expect(classifyPlace({ side: 'sell', qty: dec('1'), withExits: false }, long, ZERO)).toBe('reduce')
     expect(classifyPlace({ side: 'sell', qty: dec('2'), withExits: false }, long, ZERO)).toBe('reduce')
     expect(classifyPlace({ side: 'sell', qty: dec('3'), withExits: false }, long, ZERO)).toBe('increase')
@@ -84,7 +84,7 @@ describe('classifyAmend：改单', () => {
   })
 })
 
-describe('classifyProtection：持仓上的止盈止损', () => {
+describe('classifyProtection：仓位上的止盈止损', () => {
   it('新设止损、收紧是减少；移除、放松是增加；不动是中性', () => {
     expect(classifyProtection({ current: null, next: dec('90') }, true)).toBe('reduce')
     expect(classifyProtection({ current: dec('90'), next: dec('95') }, true)).toBe('reduce')

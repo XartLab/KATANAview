@@ -145,7 +145,7 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
             <div className="kc-agent-line">
               <span className="kc-agent-label">
                 <b>工作区范围</b>
-                <small>只管读界面状态和改面板；自选、告警、台账、订单不分工作区，只看上面的档位</small>
+                <small>只管读界面状态和改面板；自选、提醒、台账、订单不分工作区，只看上面的档位</small>
               </span>
               <Segmented
                 label={`${grant.name} 的工作区范围`}

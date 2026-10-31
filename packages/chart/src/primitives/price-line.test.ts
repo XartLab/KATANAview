@@ -167,14 +167,14 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
     // 标签条不是线：离线 8px 的标签条外面什么也没有
     expect(line.primitive.hitTest!(left + width + 40, y + 8)).toBeNull()
     // 没开 closable 就没有 ✕ 的命中
-    const plain = priceLine({ price: 100, color: '#ff00aa', id: 'p', tag: true, title: '持仓', body: '+1.5' })
+    const plain = priceLine({ price: 100, color: '#ff00aa', id: 'p', tag: true, title: '仓位', body: '+1.5' })
     drawMain(recorder().ctx, frame([plain.primitive]))
     expect(plain.primitive.hitTest!(left + 10, y)).toEqual({ id: 'p', cursor: 'pointer' })
     // 没开 tag 不画标签条，文字只有价格轴标签那一份
     const bare = recorder()
     drawMain(
       bare.ctx,
-      frame([priceLine({ price: 100, color: '#ff00aa', id: 'b', title: '持仓', body: '+1.5' }).primitive]),
+      frame([priceLine({ price: 100, color: '#ff00aa', id: 'b', title: '仓位', body: '+1.5' }).primitive]),
     )
     expect(bare.calls.filter((call) => call.op === 'fillText').map((call) => call.args[0])).not.toContain('+1.5')
   })

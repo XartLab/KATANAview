@@ -123,7 +123,7 @@ for (const scope of ['all', 'single'] as const) {
   })
 }
 
-test('execution-replay-position: 成交后仓位簿里有多头持仓，有回放到的最新价就有浮盈；平仓经 Gateway', async ({
+test('execution-replay-position: 成交后仓位簿里有多头仓位，有回放到的最新价就有浮盈；平仓经 Gateway', async ({
   page,
 }) => {
   await openPanel(page, {
