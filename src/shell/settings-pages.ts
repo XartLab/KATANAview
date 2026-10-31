@@ -120,17 +120,8 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       {
         id: 'entries',
         title: '翻译条目',
-        description: '按语言列出界面上的每条文案：看现在显示的是哪一层，改成自己的译文，立刻生效；还原为内置',
-      },
-      {
-        id: 'po',
-        title: '导入导出 .po',
-        description: '导入 .po 文件（先预览新增、覆盖、有问题的条数），导出合并后的完整目录或只导自己改过的',
-      },
-      {
-        id: 'newLocale',
-        title: '新建语言',
-        description: '输入语言标签，从空白、English 或已有的语言复制一套，改完出现在界面语言里',
+        description:
+          '按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置',
       },
     ],
     Page: TranslationsSettingsPage,

@@ -39,7 +39,7 @@ type Panel =
 export function TranslationsSettingsPage({ controller, show, entry }: SettingsPageProps) {
   const { t } = useLingui()
   const translations = useSelector(controller.store, (state) => state.prefs.translations)
-  const version = useSyncExternalStore(catalogs.subscribe, catalogs.version)
+  const version = useSyncExternalStore(catalogs.subscribe, catalogs.version, catalogs.version)
   const list = catalogs.locales(false)
   const [locale, setLocale] = useState<Locale>(() => {
     const active = catalogs.activeLocale()
@@ -156,9 +156,9 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
     ...list.filter((item) => item.tag !== SOURCE_LOCALE).map((item) => [item.tag, item.name] as const),
   ]
 
-  if (!show('entries') && !show('po') && !show('newLocale')) return null
+  if (!show('entries')) return null
   return (
-    <div className="kc-tr">
+    <div className="kc-tr" role="region" aria-label={t`翻译条目`}>
       <div className="kc-tr-bar">
         <Select
           label={t`语言`}

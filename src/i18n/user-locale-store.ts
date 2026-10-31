@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openDB } from 'idb'
+import { openDB, type IDBPDatabase } from 'idb'
 import type { Locale } from './locale'
 
 // 用户新建的整套语言的存放处（#1513，规格 #1460 实现决定 2）。网页版存 IndexedDB（idb 8.0.3，同台账 src/ledger/idb-store.ts 的做法）。
@@ -25,18 +25,21 @@ const DB_NAME = 'katana.console.i18n'
 const STORE = 'locales'
 
 export function openIdbLocaleStore(): UserLocaleStore {
-  const db = openDB(DB_NAME, 1, {
-    upgrade(upgrading) {
-      upgrading.createObjectStore(STORE, { keyPath: 'tag' })
-    },
-  })
+  // 第一次用到才打开（模块加载时没有 indexedDB 的环境，如服务端渲染的单测，不该因此报错）
+  let opened: Promise<IDBPDatabase> | null = null
+  const open = () =>
+    (opened ??= openDB(DB_NAME, 1, {
+      upgrade(upgrading) {
+        upgrading.createObjectStore(STORE, { keyPath: 'tag' })
+      },
+    }))
   return {
-    list: async () => (await (await db).getAll(STORE)) as StoredLocale[],
+    list: async () => (await (await open()).getAll(STORE)) as StoredLocale[],
     put: async (locale) => {
-      await (await db).put(STORE, locale)
+      await (await open()).put(STORE, locale)
     },
     remove: async (tag) => {
-      await (await db).delete(STORE, tag)
+      await (await open()).delete(STORE, tag)
     },
   }
 }

@@ -8231,6 +8231,10 @@ msgstr "Translate tooltips"
 msgid "翻译新建数据的名字"
 msgstr "Translate new data names"
 
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "翻译条目"
+msgstr "Translation entries"
+
 #: src/shell/TranslationTable.tsx
 msgid "翻译条目：上下键挑一条"
 msgstr "Translation entries: up and down keys pick one"

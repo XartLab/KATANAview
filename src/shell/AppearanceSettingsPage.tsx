@@ -23,7 +23,7 @@ const UPDOWN_OPTIONS = [
 export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) {
   const { t } = useLingui()
   // 用户新建、删除语言时语言选项跟着变
-  useSyncExternalStore(catalogs.subscribe, catalogs.version)
+  useSyncExternalStore(catalogs.subscribe, catalogs.version, catalogs.version)
   const appearance = useSelector(controller.store, (state) => state.prefs.appearance)
   const language = useSelector(controller.store, (state) => state.prefs.language)
   const inspect = useSelector(controller.store, (state) => state.prefs.inspect)
