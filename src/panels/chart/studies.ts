@@ -5,6 +5,7 @@ import {
   SOURCES,
   studyDef,
   studyInputList,
+  studyLabelId,
   studyShortName,
   type Bar,
   type StudyDef,
@@ -127,14 +128,21 @@ export function studyLabel(def: StudyDef, params: LayerParams | undefined): stri
 /** 图例名字的两截：短名，和后面写的参数值（设置 › 状态栏能分别关掉）。 */
 export function studyLabelParts(def: StudyDef, params: LayerParams | undefined): { name: string; args: string[] } {
   const values = resolveInputs(def, params)
-  const args = studyInputList(chartLabel, def)
+  const args = def.inputs
     .filter(
       (input) => input.type !== 'bool' && input.type !== 'order' && input.type !== 'color' && input.legend !== false,
     )
     .map((input) => {
       const value = values[input.key]
       const options = input.type === 'source' ? SOURCES : input.type === 'enum' ? input.options : null
-      return options ? (options.find(([id]) => id === value)?.[1] ?? String(value)) : String(value)
+      const option = options?.find(([id]) => id === value)
+      if (!options) return String(value)
+      // 图例每次重画都走这里：只换写在图例上的那个选项的文字，不把整张输入表都换一遍。
+      return (
+        (input.type === 'enum' && option ? chartLabel(studyLabelId.option(def.id, input.key, option[0])) : undefined) ??
+        option?.[1] ??
+        String(value)
+      )
     })
   return { name: studyShortName(chartLabel, def), args }
 }
