@@ -118,7 +118,7 @@ export function createEngineFeed(options: { book: () => EngineBookEntry[]; now: 
       if (items.length === 0) return
       log.push(...items)
       if (log.length > ENGINE_FEED_LOG) log.splice(0, log.length - ENGINE_FEED_LOG)
-      for (const listener of [...listeners]) listener(items)
+      for (const listener of listeners) listener(items)
     },
     watch(listener) {
       listeners.add(listener)
