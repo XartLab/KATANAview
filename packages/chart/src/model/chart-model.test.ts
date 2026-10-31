@@ -317,6 +317,17 @@ describe('指标逐根的原值（导出数据）', () => {
     expect(model.studyReadout(null)[0].values[0].text).toMatch(/K$/)
   })
 
+  it('宿主给了线名的文字：图例读数与导出数据用它，没给的回到包里的英文默认', () => {
+    const model = new ChartModel({
+      localization: { locale: 'zh-CN', labels: (id) => (id === 'study.ich.plot.conversion' ? '转换线' : undefined) },
+    })
+    model.setData(series)
+    model.setStudies([{ id: 'ich', type: 'ichimoku', inputs: { conversion: 2, base: 3, spanB: 4, displacement: 3 } }])
+    const titles = (plots: { key: string; title: string }[]) => Object.fromEntries(plots.map((p) => [p.key, p.title]))
+    expect(titles(model.studyData()[0].plots)).toMatchObject({ conversion: '转换线', base: 'Base line' })
+    expect(titles(model.studyReadout(null)[0].values)).toMatchObject({ conversion: '转换线', base: 'Base line' })
+  })
+
   it('平移过的线（一目均衡表的迟行线、先行带）按图例读数的意思对齐到它显示的那根', () => {
     const model = modelWith([
       { id: 'ich', type: 'ichimoku', inputs: { conversion: 2, base: 3, spanB: 4, displacement: 3 } },

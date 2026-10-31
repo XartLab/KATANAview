@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { ChartLabelId, Localization } from '@katanaview/chart'
+import type { ChartLabelId, Localization, StudyLabelId } from '@katanaview/chart'
 import { intlLocale } from '../../i18n/intl-locale'
+import { studyLabel } from './study-input-labels'
 
 // 图表包不带翻译表（它单独发布、不引 Lingui）：界面文字由这里按当前界面语言给，每个 id 对应文案目录里的一条 `chart.<id>`。
 // 给不出来的返回 undefined，图表包回到它自带的英文默认。每条的 message 是中文源文；Lingui 对显式 id 的宏要求 message 是字面量，
 // 所以逐条写出来，不用循环生成。
 
-export function chartLabel(id: ChartLabelId): string | undefined {
+export function chartLabel(id: ChartLabelId | StudyLabelId): string | undefined {
   switch (id) {
     case 'line.high':
       return t({ id: 'chart.line.high', message: '最高' })
@@ -47,6 +48,9 @@ export function chartLabel(id: ChartLabelId): string | undefined {
       return t({ id: 'chart.nav.reset', message: '重置图表视图' })
     case 'nav.latest':
       return t({ id: 'chart.nav.latest', message: '回到最新' })
+    default:
+      // 指标的输入标签、下拉选项、线名、短名：study-input-labels.ts。
+      return studyLabel(id)
   }
 }
 

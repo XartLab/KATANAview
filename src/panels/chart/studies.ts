@@ -4,6 +4,8 @@ import {
   resolveInputs,
   SOURCES,
   studyDef,
+  studyInputList,
+  studyShortName,
   type Bar,
   type StudyDef,
   type StudySpec,
@@ -11,6 +13,7 @@ import {
 import { outputColorKey, parseScript, SCRIPT_REF } from '../../analysis/script/definition'
 import { scriptError, scriptStudy } from '../../analysis/script/study'
 import type { Layer, LayerInput, LayerParams } from '../kit/types'
+import { chartLabel } from './chart-labels'
 import { compareViews, isCompare } from './compare'
 import { indicatorDef, requirementOf } from './indicators'
 
@@ -93,7 +96,7 @@ export function layerInputs(layer: Layer): readonly LayerInput[] | string {
   const def = layerDef(layer)
   if (!def) return layer.ref === SCRIPT_REF ? (scriptNote(layer) ?? '') : pendingNote(layer.ref)
   // 表格行的先后在图上拖行名改，参数窗里不出现。
-  return def.inputs.flatMap((input): LayerInput[] => {
+  return studyInputList(chartLabel, def).flatMap((input): LayerInput[] => {
     if (input.type === 'order') return []
     if (input.type === 'source')
       return [{ key: input.key, label: input.label, type: 'enum', default: input.default, options: SOURCES }]
@@ -124,7 +127,7 @@ export function studyLabel(def: StudyDef, params: LayerParams | undefined): stri
 /** 图例名字的两截：短名，和后面写的参数值（设置 › 状态栏能分别关掉）。 */
 export function studyLabelParts(def: StudyDef, params: LayerParams | undefined): { name: string; args: string[] } {
   const values = resolveInputs(def, params)
-  const args = def.inputs
+  const args = studyInputList(chartLabel, def)
     .filter(
       (input) => input.type !== 'bool' && input.type !== 'order' && input.type !== 'color' && input.legend !== false,
     )
@@ -133,5 +136,5 @@ export function studyLabelParts(def: StudyDef, params: LayerParams | undefined):
       const options = input.type === 'source' ? SOURCES : input.type === 'enum' ? input.options : null
       return options ? (options.find(([id]) => id === value)?.[1] ?? String(value)) : String(value)
     })
-  return { name: def.short, args }
+  return { name: studyShortName(chartLabel, def), args }
 }

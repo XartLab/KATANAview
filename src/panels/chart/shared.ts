@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   needsTrades,
+  studyShortName,
   type ChartOptions,
   type DeepPartial,
   type FootprintColors,
@@ -17,6 +18,7 @@ import { frameTag } from './frame-tag'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
+import { chartLabel } from './chart-labels'
 import { layerDef } from './studies'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
@@ -100,7 +102,7 @@ export function tradesFor(settings: Settings, layers: readonly Layer[]): string 
     const def = layerDef(item)
     return def !== undefined && needsTrades(def, item.params)
   })
-  return layer ? layerDef(layer)!.short : null
+  return layer ? studyShortName(chartLabel, layerDef(layer)!) : null
 }
 
 /**

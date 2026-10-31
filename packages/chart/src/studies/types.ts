@@ -39,6 +39,8 @@ export type PlotKind = 'line' | 'step' | 'histogram' | 'columns' | 'circles' | '
 export type Plot = {
   key: string
   title: string
+  /** title 里随参数变的那个数（顾比均线组的「短期 3」里的 3）：宿主翻译这条线的名字时，文字里的 %n 换成它。 */
+  titleValue?: number | string
   kind: PlotKind
   values: Series
   color: string

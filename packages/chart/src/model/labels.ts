@@ -28,10 +28,16 @@ export const DEFAULT_LABELS = {
 /** 图表包里宿主可以换的界面文字的 id（点分名）。 */
 export type ChartLabelId = keyof typeof DEFAULT_LABELS
 
+/**
+ * 指标文字的 id（`study.<指标 id>.…`）：输入标签 `study.<id>.input.<键>`、下拉选项 `study.<id>.input.<键>.option.<值>`、
+ * 线的名字 `study.<id>.plot.<键>`、图例短名 `study.<id>.short`。默认值是指标定义里的英文，宿主给了就用宿主的（见 studies/study-labels.ts）。
+ */
+export type StudyLabelId = `study.${string}`
+
+/** 宿主给的文字回调：按 id 返回当前语言的文字，返回 undefined 用包内的英文默认。 */
+export type ChartLabels = (id: ChartLabelId | StudyLabelId) => string | undefined
+
 /** 读一条文字：宿主的 labels 回调返回字符串就用它，返回 undefined 或没给回调就用英文默认。 */
-export function chartLabel(
-  labels: ((id: ChartLabelId) => string | undefined) | null | undefined,
-  id: ChartLabelId,
-): string {
+export function chartLabel(labels: ChartLabels | null | undefined, id: ChartLabelId): string {
   return labels?.(id) ?? DEFAULT_LABELS[id]
 }

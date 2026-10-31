@@ -51,7 +51,7 @@ export {
   type WallClock,
   type ZonedParts,
 } from './model/zone'
-export { DEFAULT_LABELS, type ChartLabelId } from './model/labels'
+export { DEFAULT_LABELS, type ChartLabelId, type ChartLabels, type StudyLabelId } from './model/labels'
 export {
   barTimeParts,
   formatBarTime,
@@ -203,6 +203,7 @@ export type {
 } from './primitives/primitive'
 export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'
+export { studyInputList, studyLabelId, studyPlotTitle, studyShortName } from './studies/study-labels'
 export {
   SOURCES,
   type HudAnchor,
