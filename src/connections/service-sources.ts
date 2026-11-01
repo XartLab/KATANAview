@@ -13,7 +13,7 @@
 // 所以几个线程重发无害）；同步排在这个线程后面的请求前面，同一条连接先进先出，所以带 replay 的请求到服务时那一段回放一定登记过了。
 
 import { now } from './clock'
-import { t } from '@lingui/core/macro'
+import { msg } from '@lingui/core/macro'
 import {
   createRemoteSource,
   endReplay,
@@ -45,7 +45,9 @@ function missingOf(info: SourceInfo): Partial<Record<CapabilityId, string>> {
   const missing: Partial<Record<CapabilityId, string>> = {}
   for (const id of Object.keys(info.capabilities) as CapabilityId[]) {
     const capability = info.capabilities[id]
-    if (capability && !capability.ok) missing[id] = capability.reason?.text ?? t`服务没有说原因`
+    // 放在 Error 里的原因文字不翻（docs/contributing/i18n.md「日志、Error 不翻」）。
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+    if (capability && !capability.ok) missing[id] = capability.reason?.text ?? '服务没有说原因'
   }
   return missing
 }
@@ -123,13 +125,15 @@ export function createServiceSources(
     return {
       id: `${SERVICE_PREFIX}${info.id}`,
       venues: info.venues,
-      name: t`${info.name}（本机服务）`,
+      name: msg`${info.name}（本机服务）`,
       scope: info.scope,
       state: info.state,
       note:
         info.state === 'ready'
           ? info.note
-          : t`${info.note}（${info.state === 'needs_setup' ? t`还没配置` : t`现在不可用`}）`,
+          : info.state === 'needs_setup'
+            ? msg`${info.note}（还没配置）`
+            : msg`${info.note}（现在不可用）`,
       feed: () => remote.feed,
       now,
       replay: false,
@@ -239,9 +243,9 @@ export function createServiceSources(
           { replay: session },
           {
             id: `replay-${session}@${SERVICE_PREFIX}${item.info.id}`,
-            name: t`回放`,
-            scope: t`行情回放`,
-            note: t`按回放时刻重放的行情（经本机服务），不是实时行情`,
+            name: msg`回放`,
+            scope: msg`行情回放`,
+            note: msg`按回放时刻重放的行情（经本机服务），不是实时行情`,
             replay: true,
             now: clock.now,
           },

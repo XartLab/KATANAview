@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../../i18n/text'
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useServiceSources } from '../../connections/data-sources'
@@ -62,7 +63,7 @@ export function SymbolState({
             actions={
               <>
                 <Button variant="primary" onClick={() => connect(quick)}>
-                  连接{quick.name.replace(/（[^）]*）$/, '')}
+                  连接{textOf(quick.name).replace(/（[^）]*）$/, '')}
                 </Button>
                 <Button variant="link" onClick={() => ctx.openDialog({ type: 'connections' })}>
                   全部连接…

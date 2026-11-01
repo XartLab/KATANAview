@@ -9,8 +9,8 @@
 //
 // hello 里的协议版本和界面的不一样：不重试（重试也一样），状态是 incompatible，带「服务是几、界面要几」；连接窗里写着。
 
-import { textOf, type Text } from '../i18n/text'
-import { msg, t } from '@lingui/core/macro'
+import { msg } from '@lingui/core/macro'
+import type { Text } from '../i18n/text'
 import {
   createLinkCore,
   parseServerFrame,
@@ -77,7 +77,9 @@ export const HELLO_TIMEOUT_MS = 5_000
 const DEFAULT_BACKOFF = { initialMs: 500, maxMs: 10_000 }
 
 // 状态文字：函数，切语言后下一次取就是新的（状态里存的 message 仍是创建时的语言）。
-const notConnected = () => msg`未连接本机服务`
+// 错误对象的文字不翻（docs/contributing/i18n.md「日志、Error 不翻」）；状态里的文案是描述符，主线程渲染时才取字。
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 放在 Error 里，不翻
+const LINK_ERROR = '本机服务没连上'
 const disconnected = () => msg`本机服务已断开`
 
 type Parked = {
@@ -118,19 +120,6 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
     for (const listener of listeners) listener()
   }
 
-  const reasonOf = (current: ServiceLinkState): Text => {
-    switch (current.status) {
-      case 'idle':
-        return notConnected()
-      case 'retrying':
-      case 'incompatible':
-      case 'rejected':
-        return current.message
-      default:
-        return disconnected()
-    }
-  }
-
   /** 排着队的请求：连上了就按先后开出去，连不上就带原因结束。 */
   const flush = () => {
     for (const item of parked.splice(0)) {
@@ -138,10 +127,11 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
       item.channel = core.link.open(item.op, item.params as LinkOpInput<typeof item.op>, item.handlers)
     }
   }
-  const failParked = (message: Text) => {
+  // 排着队的请求都以 disconnected 结束；原因文字在状态里（渲染时取字），错误对象的文字是固定的。
+  const failParked = () => {
     for (const item of parked.splice(0)) {
       if (item.closed) continue
-      queueMicrotask(() => item.handlers.error(new WireError('disconnected', textOf(message))))
+      queueMicrotask(() => item.handlers.error(new WireError('disconnected', LINK_ERROR)))
     }
   }
 
@@ -174,7 +164,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
     failures += 1
     const delay = Math.min(backoff.maxMs, backoff.initialMs * 2 ** (failures - 1))
     setState({ status: 'retrying', message })
-    failParked(message)
+    failParked()
     retryTimer = setTimeout(() => {
       if (mine === generation) void connect()
     }, delay)
@@ -183,7 +173,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
   const terminal = (next: ServiceLinkState & { status: 'incompatible' | 'rejected' }) => {
     drop()
     setState(next)
-    failParked(next.message)
+    failParked()
   }
 
   async function connect(): Promise<void> {
@@ -299,8 +289,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
           },
         }
       }
-      const message = textOf(reasonOf(state))
-      queueMicrotask(() => handlers.error(new WireError('disconnected', message)))
+      queueMicrotask(() => handlers.error(new WireError('disconnected', LINK_ERROR)))
       return { close() {} }
     },
     state: () => core.link.state(),
@@ -317,7 +306,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
       endpoint = next
       if (!next) {
         setState({ status: 'idle' })
-        failParked(notConnected())
+        failParked()
         return
       }
       connectIfWanted()
@@ -330,31 +319,5 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
         listeners.delete(listener)
       }
     },
-  }
-}
-
-export type ServiceLinkView = {
-  led: 'off' | 'on' | 'ok' | 'warn' | 'danger'
-  label: string
-  detail: string
-}
-
-/** 行情通道怎么说（本机服务的状态弹出层用；idle 是没有服务，不列这一行）。 */
-export function describeServiceLink(state: ServiceLinkState): ServiceLinkView | null {
-  switch (state.status) {
-    case 'idle':
-      return null
-    case 'waiting':
-      return { led: 'on', label: t`行情通道待用`, detail: t`有数据源用到本机服务时才连` }
-    case 'connecting':
-      return { led: 'on', label: t`行情通道连接中`, detail: t`正在连接本机服务的行情通道…` }
-    case 'up':
-      return { led: 'ok', label: t`行情通道已连上`, detail: t`服务版本 ${state.version}` }
-    case 'retrying':
-      return { led: 'warn', label: t`行情通道已断开`, detail: t`${textOf(state.message)}，稍后自动重连` }
-    case 'incompatible':
-      return { led: 'danger', label: t`行情通道版本不符`, detail: textOf(state.message) }
-    case 'rejected':
-      return { led: 'danger', label: t`行情通道被本机服务拒绝`, detail: textOf(state.message) }
   }
 }

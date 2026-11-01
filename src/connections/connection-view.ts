@@ -3,7 +3,8 @@ import { textOf } from '../i18n/text'
 import { t } from '@lingui/core/macro'
 import { venueById } from '@katanaview/market'
 import type { LocalServiceState } from './local-service'
-import { describeServiceLink, type ServiceLinkState } from './service-link'
+import type { ServiceLinkState } from './service-link'
+import { describeServiceLink } from './service-link-view'
 import type { DataSource } from './source-types'
 
 // 「连接」窗与顶栏本机服务弹出层的说法（#380）：纯函数，不碰 React。界面只负责摆，状态怎么说、数怎么数都在这里，单测直接测。
@@ -37,7 +38,8 @@ export type SourceCardView = {
 const SERVICE_SUFFIX = /（本机服务）$| \(local service\)$/
 
 /** 给人看的数据源名字：去掉服务拼上的「（本机服务）」（连接卡片、品种目录没取到的那一行）。 */
-export const sourceShortName = (source: Pick<DataSource, 'name'>): string => source.name.replace(SERVICE_SUFFIX, '')
+export const sourceShortName = (source: Pick<DataSource, 'name'>): string =>
+  textOf(source.name).replace(SERVICE_SUFFIX, '')
 
 /**
  * 一个数据源的卡片怎么写。on 是用户有没有打开它；服务与行情通道有问题、数据源自己不可用时，开着也不写「已连接」：
@@ -54,8 +56,8 @@ export function describeSourceCard(
       label: t`交易所`,
       value: source.venues.map((id) => venueById(id)?.name ?? id).join(t`、`),
     },
-    { label: t`说明`, value: source.note },
-    { label: t({ message: '范围', context: 'scope' }), value: source.scope },
+    { label: t`说明`, value: textOf(source.note) },
+    { label: t({ message: '范围', context: 'scope' }), value: textOf(source.scope) },
     { label: t`来源`, value: t`本机服务` },
   ]
   const base = {
@@ -63,7 +65,7 @@ export function describeSourceCard(
     name: sourceShortName(source),
     venues: source.venues.map((id) => venueById(id)?.id ?? id),
     on,
-    action: on ? t({ message: '断开', context: 'button' }) : t({ message: '连接', context: 'button' }),
+    action: on ? t`断开` : t({ message: '连接', context: '连接按钮' }),
     facts,
   }
   if (!on) {

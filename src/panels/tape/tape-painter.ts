@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook, type Trade } from '@katanaview/chart'
-import { CLEAR_COMMAND } from '../kit/freeze-clear'
+import { CLEAR_COMMAND } from '../kit/clear-command'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { alertMatches, firstAlert, type TapeAlert } from '../kit/tape-alerts'
 import { drawTape, layoutTapeColumns, type BestLevel, type TapePalette } from './tape-draw'

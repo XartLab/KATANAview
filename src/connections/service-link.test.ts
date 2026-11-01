@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import '../i18n/test-locale'
 import {
   CAPABILITY_IDS,
   createRemoteSource,
@@ -19,13 +20,13 @@ const shown = <S extends object>(state: S): S =>
   'message' in state && state.message !== undefined ? { ...state, message: textOf(state.message as Text) } : state
 import {
   createServiceLink,
-  describeServiceLink,
   HEARTBEAT_MS,
   HELLO_TIMEOUT_MS,
   SILENCE_MS,
   type ServiceLink,
   type SocketLike,
 } from './service-link'
+import { describeServiceLink } from './service-link-view'
 
 // 行情链路（假 WebSocket、假 fetch、假定时器）：换票据、等 hello、排队的请求、退避重连、心跳、协议版本不符。
 // 线上的帧怎么编解码由市场包的一致性测试管，这里只管传输的状态机。
@@ -153,7 +154,7 @@ describe('连上：换票据、建连接、等 hello', () => {
     failing.service.link.open('replay.end', { session: 1 }, noopHandlers(failLog))
     await flush()
     await Promise.resolve()
-    expect(failLog).toEqual(['disconnected:本机服务重启过，界面手里的凭据已失效'])
+    expect(failLog).toEqual(['disconnected:本机服务没连上'])
   })
 
   it('没有地址时请求马上以「未连接本机服务」结束，不排队', async () => {
@@ -161,7 +162,7 @@ describe('连上：换票据、建连接、等 hello', () => {
     const log: string[] = []
     t.service.link.open('replay.end', { session: 1 }, noopHandlers(log))
     await Promise.resolve()
-    expect(log).toEqual(['disconnected:未连接本机服务'])
+    expect(log).toEqual(['disconnected:本机服务没连上'])
     expect(shown(t.service.state())).toEqual({ status: 'idle' })
   })
 
@@ -276,7 +277,7 @@ describe('连不上、被拒、版本不符', () => {
     const log: string[] = []
     t.service.link.open('replay.end', { session: 1 }, noopHandlers(log))
     await Promise.resolve()
-    expect(log[0]).toContain('版本对不上')
+    expect(log[0]).toBe('disconnected:本机服务没连上')
     // 本机服务状态弹出层里的说法。
     expect(describeServiceLink(state)).toMatchObject({ led: 'danger', label: '行情通道版本不符' })
   })
@@ -310,6 +311,7 @@ describe('断线、续订、换地址', () => {
     t.service.link.onState((state) => states.push(state))
     t.socket().drop()
     await flush()
+    // 断线的错误由市场包的链路（packages/market/src/wire/link.ts）发出，不经这里。
     expect(log).toEqual(['disconnected:本机服务已断开'])
     await vi.advanceTimersByTimeAsync(500)
     t.socket().receive(hello())
@@ -401,7 +403,7 @@ describe('状态文案在渲染时按语言取', () => {
     expect(describeServiceLink(state)).toMatchObject({ detail: '未连接本机服务，稍后自动重连' })
     await activateLocale('en')
     expect(describeServiceLink(state)).toMatchObject({
-      detail: 'Not connected to local service, reconnecting shortly',
+      detail: 'Not connected to the local service, reconnecting shortly',
     })
   })
 })

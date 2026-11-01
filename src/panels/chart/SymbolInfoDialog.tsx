@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../../i18n/text'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
@@ -49,7 +50,7 @@ function SymbolInfoFacts({ resolved }: { resolved: Extract<ResolvedSymbol, { sta
   const [openedAt] = useState(() => resolved.source.now())
   return (
     <dl className="kc-facts kc-symbol-info-facts">
-      {symbolInfoRows(resolved.instrument, resolved.source.name, openedAt).map((row) => (
+      {symbolInfoRows(resolved.instrument, textOf(resolved.source.name), openedAt).map((row) => (
         <div key={row.key} className="kc-symbol-info-row" data-field={row.key}>
           <dt>{row.label}</dt>
           <dd className={row.unknown ? 'is-unknown' : undefined}>

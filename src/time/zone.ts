@@ -1,35 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { formatUtcOffset, isValidTimeZone, zoneOffsetMs, type TimeZoneMode } from '@katanaview/chart'
+import { formatUtcOffset, zoneOffsetMs } from '@katanaview/chart'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
+import { decodeDisplayZone, localZoneName, type DisplayZone } from './zone-core'
+export { decodeDisplayZone, DEFAULT_DISPLAY_ZONE, localZoneName, parseDisplayZone, type DisplayZone } from './zone-core'
 
 // 显示时区：时间写成什么字。只管显示，不管交易所的日历（日周月柱怎么切、交易时段，决策记录 0023 与 #193 第二步）。
 // 一个全局偏好（Prefs.displayZone），所有面板、图表一起用；图表可以单独改（chartZone）。时区换算本身在图表包的
 // model/zone.ts（IANA 名交给浏览器的 Intl，夏令时不手写），这里只是应用这一侧的名字、列表和标签。
-
-/** 'local' 跟电脑一致，'utc'，或 IANA 时区名（Asia/Shanghai）。 */
-export type DisplayZone = TimeZoneMode
-
-/** 用户 2026-10-17 定的默认值：本地（所有面板一个钟，跟电脑一致）。 */
-export const DEFAULT_DISPLAY_ZONE: DisplayZone = 'local'
-
-/** 值 → 显示时区；不是个认得的时区是 null。IANA 名换成浏览器认的规范写法，UTC 的各种别名归到 'utc'。 */
-export function parseDisplayZone(value: unknown): DisplayZone | null {
-  if (typeof value !== 'string') return null
-  if (value === 'local' || value === 'utc') return value
-  if (!isValidTimeZone(value)) return null
-  const canonical = new Intl.DateTimeFormat('en-US', { timeZone: value }).resolvedOptions().timeZone
-  return canonical === 'UTC' || canonical === 'Etc/UTC' ? 'utc' : canonical
-}
-
-/** 存档里读出来的值 → 显示时区；不认识的回默认（旧存档里没有这一项也走这里，不写迁移）。 */
-export const decodeDisplayZone = (value: unknown): DisplayZone => parseDisplayZone(value) ?? DEFAULT_DISPLAY_ZONE
-
-// 格式器只建一次：绘图层每次读时区都问一遍，每次新建一个会随面板数线性变慢（#1418）。进程里系统时区改了要刷新页面才跟上。
-let localFormatter: Intl.DateTimeFormat | undefined
-
-/** 这台电脑的 IANA 时区名（'本地'指的就是它）。 */
-export const localZoneName = (): string => (localFormatter ??= new Intl.DateTimeFormat()).resolvedOptions().timeZone
 
 /** 浏览器认的全部 IANA 时区名（Intl.supportedValuesOf）；老浏览器没有这个函数时是空的，只剩本地和 UTC 两项。 */
 export function ianaZones(): string[] {
