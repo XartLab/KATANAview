@@ -8,6 +8,8 @@ export type ListAutoName =
   | { kind: 'default' }
   | { kind: 'list' | 'group'; n: number }
   | { kind: 'copy'; of: ListAutoName | string }
+  /** 旗标列表的名字：跟颜色走（color 是 FLAG_COLORS 里的一种）。 */
+  | { kind: 'flag'; color: string }
 
 /** 嵌套最多几层：再深就不存标记，名字按文字写死（避免存档里无限嵌套）。 */
 export const MAX_DEPTH = 4
@@ -26,8 +28,12 @@ export function copyAutoName(source: { name: string; autoName?: ListAutoName }):
 /** 存档里读出来的标记：形状不对的当没有（名字兜底），不拦整个存档。 */
 export function decodeListAutoName(value: unknown, level = 1): ListAutoName | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value) || level > MAX_DEPTH) return undefined
-  const raw = value as { kind?: unknown; n?: unknown; of?: unknown }
+  const raw = value as { kind?: unknown; n?: unknown; of?: unknown; color?: unknown }
   if (raw.kind === 'default') return { kind: 'default' }
+  if (raw.kind === 'flag')
+    return typeof raw.color === 'string' && raw.color !== '' && raw.color.length <= 16
+      ? { kind: 'flag', color: raw.color }
+      : undefined
   if (raw.kind === 'list' || raw.kind === 'group')
     return typeof raw.n === 'number' && Number.isInteger(raw.n) && raw.n >= 1 && raw.n <= 9999
       ? { kind: raw.kind, n: raw.n }

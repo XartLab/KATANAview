@@ -401,4 +401,16 @@ describe('自选自动名（newdata，照工作区）', () => {
     expect(watchlistName(lists[1])).toBe('Watchlist copy')
     expect(watchlistName(header!)).toBe('Group 1')
   })
+
+  it('旗标列表的名字跟颜色走：存标记，切到英文显示英文，存档读回标记还在', async () => {
+    const lists = apply([...DEFAULT_WATCHLISTS], { type: 'flag', symbols: ['X@sim'], color: 'red' }).lists
+    const red = lists.find((item) => item.flag === 'red')!
+    expect(red.autoName).toEqual({ kind: 'flag', color: 'red' })
+    expect(watchlistName(red)).toBe('红旗')
+    await activateLocale('en')
+    expect(watchlistName(red)).toBe('Red flag')
+    const reloaded = decodeWatchlists(JSON.parse(JSON.stringify(lists))).find((item) => item.flag === 'red')!
+    expect(reloaded.autoName).toEqual({ kind: 'flag', color: 'red' })
+    expect(watchlistName(reloaded)).toBe('Red flag')
+  })
 })

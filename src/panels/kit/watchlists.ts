@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import type { ActionResult } from './types'
 import { copyAutoName, decodeListAutoName, type ListAutoName } from './watchlist-auto-name'
-import { listAutoNameText, watchlistName } from './watchlist-name'
+import { flagName, listAutoNameText, watchlistName } from './watchlist-name'
 
 // 自选列表（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：跟账户走，所有工作区共用一份（#39 决定 2）；
 // 面板只记自己显示哪个列表。每个账户最多 50 个列表、每个列表最多 250 个品种（OpenMarket 的上限）；
@@ -38,22 +38,6 @@ export type WatchlistSort = { column: string; descending: boolean }
  */
 export const FLAG_COLORS = ['red', 'blue', 'green', 'orange', 'purple', 'cyan', 'pink'] as const
 export type FlagColor = (typeof FLAG_COLORS)[number]
-export const FLAG_NAMES: Record<FlagColor, string> = {
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
-  red: '红旗',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
-  blue: '蓝旗',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
-  green: '绿旗',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
-  orange: '橙旗',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
-  purple: '紫旗',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
-  cyan: '青旗',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
-  pink: '粉旗',
-}
 const isFlagColor = (value: unknown): value is FlagColor => FLAG_COLORS.includes(value as FlagColor)
 
 /**
@@ -522,8 +506,15 @@ export function applyWatchlistAction(
       let target = next.find((list) => list.flag === color)
       if (!target) {
         if (next.length >= MAX_WATCHLISTS)
-          return same(fail(t`最多 ${MAX_WATCHLISTS} 个列表，建不了「${FLAG_NAMES[color]}」`))
-        target = { id: newId(), name: FLAG_NAMES[color], items: [], sort: null, flag: color }
+          return same(fail(t`最多 ${MAX_WATCHLISTS} 个列表，建不了「${flagName(color)}」`))
+        target = {
+          id: newId(),
+          name: flagName(color),
+          autoName: { kind: 'flag', color },
+          items: [],
+          sort: null,
+          flag: color,
+        }
         next = [...next, target]
       }
       const { list: flagged, skipped } = addTo(target, symbols)

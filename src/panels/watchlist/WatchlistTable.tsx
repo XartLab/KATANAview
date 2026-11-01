@@ -26,7 +26,6 @@ import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import {
   FLAG_COLORS,
-  FLAG_NAMES,
   flagOf,
   watchlistGroups,
   watchlistSections,
@@ -61,6 +60,7 @@ import {
 } from '../kit/watchlist-model'
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
 import { watchlistName } from '../kit/watchlist-name'
+import { flagName } from '../kit/watchlist-name'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
 // ↑↓ 移一行并在图上打开、Home / End 到头到尾、Enter 打开、Delete / Backspace 移除、Esc 清掉选择；Shift / Ctrl 点选多行，
@@ -550,7 +550,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       entries: [
         ...FLAG_COLORS.map((color): MenuEntry => ({
           type: 'item',
-          label: FLAG_NAMES[color],
+          label: flagName(color),
           icon: <Flag className={`kc-flag-icon is-flag-${color}`} aria-hidden="true" />,
           checked: flagged(refs) === color,
           onSelect: () => flag(refs, color),
@@ -719,9 +719,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                       </>
                     )}
                     {rowFlag && (
-                      <span className={`kc-wl-flag is-flag-${rowFlag}`} title={FLAG_NAMES[rowFlag]}>
+                      <span className={`kc-wl-flag is-flag-${rowFlag}`} title={flagName(rowFlag)}>
                         <Flag aria-hidden="true" />
-                        <span className="kc-visually-hidden">{FLAG_NAMES[rowFlag]}</span>
+                        <span className="kc-visually-hidden">{flagName(rowFlag)}</span>
                       </span>
                     )}
                     {notes[row.ref] !== undefined && (

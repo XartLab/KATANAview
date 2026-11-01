@@ -447,7 +447,7 @@ msgstr "The last list can't be deleted"
 msgid "最多 {MAX_WATCHLISTS} 个列表"
 msgstr "Up to {MAX_WATCHLISTS} lists"
 
-#. placeholder {0}: FLAG_NAMES[color]
+#. placeholder {0}: flagName(color)
 #: src/panels/kit/watchlists.ts
 msgid "最多 {MAX_WATCHLISTS} 个列表，建不了「{0}」"
 msgstr "Up to {MAX_WATCHLISTS} lists; can't create “{0}”"
@@ -1316,6 +1316,11 @@ msgstr "Invalid mode"
 msgid "模板"
 msgstr "Templates"
 
+#: src/panels/kit/watchlist-name.ts
+msgctxt "newdata"
+msgid "橙旗"
+msgstr "Orange flag"
+
 #: src/panels/kit/order-ticket-model.ts
 msgid "止损"
 msgstr "Stop"
@@ -1523,9 +1528,24 @@ msgstr "Screens are full (up to {MAX_SCREENS}). Delete some first"
 msgid "管理模板…"
 msgstr "Manage templates…"
 
+#: src/panels/kit/watchlist-name.ts
+msgctxt "newdata"
+msgid "粉旗"
+msgstr "Pink flag"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "newdata"
+msgid "红旗"
+msgstr "Red flag"
+
 #: src/panels/kit/sound-events.ts
 msgid "紧急警告"
 msgstr "Urgent warning"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "newdata"
+msgid "紫旗"
+msgstr "Purple flag"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "累计成交"
@@ -1547,6 +1567,11 @@ msgstr "Drawings"
 #: src/panels/kit/indicator-templates.ts
 msgid "给模板起个名字"
 msgstr "Give the template a name"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "newdata"
+msgid "绿旗"
+msgstr "Green flag"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "美元"
@@ -1620,6 +1645,11 @@ msgstr "At least {gap}px taller than the font size"
 #: src/panels/kit/targets.ts
 msgid "至少要选一个账户"
 msgstr "Select at least one account"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "newdata"
+msgid "蓝旗"
+msgstr "Blue flag"
 
 #: src/panels/kit/table-appearance.ts
 msgid "行高"
@@ -1862,6 +1892,11 @@ msgstr "Hide"
 #: src/panels/kit/table-appearance.ts
 msgid "隔行背景"
 msgstr "Alternate row background"
+
+#: src/panels/kit/watchlist-name.ts
+msgctxt "newdata"
+msgid "青旗"
+msgstr "Cyan flag"
 
 #: src/panels/kit/settings-model.ts
 msgid "面板"
