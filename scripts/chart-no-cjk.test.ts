@@ -5,39 +5,11 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 import { DEFAULT_LABELS } from '../packages/chart/src/model/labels'
 
-// 图表包（packages/chart）单独发布、不带翻译表（#1468，规格 #1460）：studies 之外，界面文字要么经 Intl 写，要么经宿主给的 localization.labels，
-// 包内默认是英文。所以 model、primitives、view 里除注释外不许有中文；studies 里已经搬完的文件（#1544 起，剩下的由 #1522 的后续票补齐、整目录进）也在这里查。
+// 图表包（packages/chart）单独发布、不带翻译表（#1468，规格 #1460）：界面文字要么经 Intl 写，要么经宿主给的 localization.labels，包内默认是英文。
+// 所以 model、primitives、view、studies 里除注释外不许有中文（#1522：指标文件全部搬完，studies 整目录进来）。
 
 const ROOT = fileURLToPath(new URL('../packages/chart/src/', import.meta.url))
-const DIRS = ['model', 'primitives', 'view']
-/** studies 里已经没有中文的文件（逐个列，补齐一个加一个；全部补齐后整个目录进 DIRS）。 */
-const STUDY_FILES = [
-  'absorption',
-  'adx',
-  'bars-pattern',
-  'big-trades',
-  'cluster-statistics',
-  'cumulative-daily-volume',
-  'daily-lines',
-  'delta-strength',
-  'delta-turnaround',
-  'dynamic-levels',
-  'ichimoku',
-  'ma-inputs',
-  'macd',
-  'moving-average-studies',
-  'obv',
-  'order-flow',
-  'pine/catalog',
-  'psar',
-  'rsi',
-  'speed-of-tape',
-  'study-kit',
-  'study-labels',
-  'tradingview-studies',
-  'volume',
-  'volume-spike-study',
-].map((name) => join(ROOT, 'studies', `${name}.ts`))
+const DIRS = ['model', 'primitives', 'view', 'studies']
 const CJK = /[㐀-鿿＀-￯　-〿]/
 
 function walk(dir: string): string[] {
@@ -51,13 +23,10 @@ function walk(dir: string): string[] {
 const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 
 describe('图表包没有写死的中文', () => {
-  it('model、primitives、view 与搬完的指标文件里除注释与测试外，一个中文字符都没有', () => {
-    const files = [
-      ...DIRS.flatMap((dir) => walk(join(ROOT, dir))).filter(
-        (file) => file.endsWith('.ts') && !file.endsWith('.test.ts'),
-      ),
-      ...STUDY_FILES,
-    ]
+  it('model、primitives、view、studies 里除注释与测试外，一个中文字符都没有', () => {
+    const files = DIRS.flatMap((dir) => walk(join(ROOT, dir))).filter(
+      (file) => file.endsWith('.ts') && !file.endsWith('.test.ts'),
+    )
     expect(files.length).toBeGreaterThan(30)
     const hits = files.flatMap((file) =>
       withoutComments(readFileSync(file, 'utf8'))
