@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { t } from '@lingui/core/macro'
+import { i18n } from '@lingui/core'
 import type { FieldSpec, Layer, LayerInput, LayerParams, PanelConfig, PanelSpec } from './types'
 
 // 设置栏的结构（照 OpenMarket 设置栏，#352）：顶上是对象（面板本体 / 图上每个图层），对象下面一排页签，一次看一页；
@@ -56,21 +56,25 @@ export function settingsObjects(
         groups: [...groups].map(([group, fields]) => ({ id: `${id}:${group}`, name: group, fields, resetsTab: false })),
       }
     })
+  // 不用 Lingui 宏：这个文件被 Node 跑的 e2e 经 workspace/model.ts 引入（scripts/e2e-node-macros.test.ts 会拦）。
+  const columnsName = i18n._({ id: 'settings.columns', message: '列' })
+  const toolbarName = i18n._({ id: 'settings.toolbar', message: '工具条' })
+  const panelName = i18n._({ id: 'settings.panel', message: '面板' })
   if (spec.columns?.length)
     tabs.push({
       id: 'columns',
-      name: t`列`,
+      name: columnsName,
       kind: 'columns',
-      groups: [{ id: 'columns', name: t`列`, fields: [], resetsTab: false }],
+      groups: [{ id: 'columns', name: columnsName, fields: [], resetsTab: false }],
     })
   if (spec.tools?.length)
     tabs.push({
       id: 'toolbar',
-      name: t`工具条`,
+      name: toolbarName,
       kind: 'toolbar',
-      groups: [{ id: 'toolbar', name: t`工具条`, fields: [], resetsTab: false }],
+      groups: [{ id: 'toolbar', name: toolbarName, fields: [], resetsTab: false }],
     })
-  const objects: SettingsObject[] = [{ id: PANEL_OBJECT, name: spec.settingsTitle ?? t`面板`, kind: 'panel', tabs }]
+  const objects: SettingsObject[] = [{ id: PANEL_OBJECT, name: spec.settingsTitle ?? panelName, kind: 'panel', tabs }]
   // 同名的图层（两个 RSI、几条提醒）从第二个起带序号，菜单里才分得开。
   const seen = new Map<string, number>()
   for (const layer of config.layers) {

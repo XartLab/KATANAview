@@ -498,9 +498,13 @@ msgstr "分组 {n}"
 msgid "分组不存在"
 msgstr "分组不存在"
 
-#: src/panels/kit/settings-model.ts
 #: src/panels/kit/SettingsContent.tsx
 msgid "列"
+msgstr "列"
+
+#. js-lingui-explicit-id
+#: src/panels/kit/settings-model.ts
+msgid "settings.columns"
 msgstr "列"
 
 #: src/panels/kit/watchlist-name.ts
@@ -825,8 +829,9 @@ msgstr "工作区 {n}"
 msgid "工具"
 msgstr "工具"
 
+#. js-lingui-explicit-id
 #: src/panels/kit/settings-model.ts
-msgid "工具条"
+msgid "settings.toolbar"
 msgstr "工具条"
 
 #: src/panels/kit/PanelToolbar.tsx
@@ -1898,8 +1903,9 @@ msgctxt "newdata"
 msgid "青旗"
 msgstr "青旗"
 
+#. js-lingui-explicit-id
 #: src/panels/kit/settings-model.ts
-msgid "面板"
+msgid "settings.panel"
 msgstr "面板"
 
 #: src/panels/kit/PanelToolbar.tsx
