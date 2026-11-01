@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
 import { newdataIds, tooltipIds } from 'virtual:message-classes'
-import { messages as sourceMessages } from './locales/zh-CN.po'
+import { loadEnglishCatalog, sourceCatalog as sourceMessages } from './builtin-catalogs'
 import { createCatalogs, type Overrides } from './catalogs'
 import { ALL_TRANSLATED, type TranslateFlags } from './message-class'
 import { BUILTIN_LOCALE_NAMES, SOURCE_LOCALE, type Locale } from './locale'
 
 // 全局只有这一个 i18n 实例（Lingui 的 @lingui/core 导出的那个）：React 里经 I18nProvider + useLingui 读，切语言时重画；
 // 非 React 的模块在函数里用 @lingui/core/macro 的 t（调用时取当时的语言）。源语言的目录随主包加载，所以第一次渲染前就有字；
-// 其它内置语言的目录第一次用到时才加载（先加载再切，不闪空白）。分层与回退规则见 catalogs.ts、layers.ts。
+// 其它内置语言的目录第一次用到时才加载（先加载再切，不闪空白）。
+// 每种语言的目录按面板拆成多份（#1320），builtin-catalogs.ts 把它们合成内置层。分层与回退规则见 catalogs.ts、layers.ts。
 
 i18n.loadAndActivate({ locale: SOURCE_LOCALE, messages: sourceMessages })
 
@@ -17,7 +18,7 @@ export const catalogs = createCatalogs(
   sourceMessages,
   {
     [SOURCE_LOCALE]: { name: BUILTIN_LOCALE_NAMES[SOURCE_LOCALE], load: () => Promise.resolve(sourceMessages) },
-    en: { name: BUILTIN_LOCALE_NAMES.en, load: () => import('./locales/en.po').then((module) => module.messages) },
+    en: { name: BUILTIN_LOCALE_NAMES.en, load: loadEnglishCatalog },
   },
   undefined,
   { tooltip: new Set(tooltipIds), newdata: new Set(newdataIds) },

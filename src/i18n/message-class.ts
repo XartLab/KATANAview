@@ -9,7 +9,7 @@
 // - 界面（interface）：其余全部（菜单、按钮、标签……）。不用标，没标的就是它。
 // 为什么用 context 而不用 id 前缀：批量搬迁（规格第 7 条）时，源文当 id 的写法不变，只在需要的地方多写一个 context，不用给每条文案想 id；
 // context 也进 id 的哈希，同一句中文在「按钮」和「提示」里可以有不同的英文。代价是 Lingui 编译后的目录没有上下文，
-// 所以构建时由 scripts/message-classes-plugin.ts 从 zh-CN.po 里抽出带这两种上下文的 id（虚拟模块 virtual:message-classes）。
+// 所以构建时由 scripts/message-classes-plugin.ts 从所有源语言目录（zh-CN.po）里抽出带这两种上下文的 id（虚拟模块 virtual:message-classes）。
 
 export const MESSAGE_CLASSES = ['interface', 'tooltip', 'newdata'] as const
 export type MessageClass = (typeof MESSAGE_CLASSES)[number]

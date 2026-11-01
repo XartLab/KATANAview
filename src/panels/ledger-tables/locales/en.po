@@ -1,0 +1,77 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
+msgstr "({total} trades selected; only the first {limit} are written here)"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
+msgstr "[Trade] {side} {code} · size {qty} · price {price}"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "Agent 补录"
+msgstr "Added by Agent"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "买入"
+msgstr "Buy"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "卖出"
+msgstr "Sell"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgctxt "成交来源"
+msgid "导入"
+msgstr "Imported"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "导入 CSV…"
+msgstr "Import CSV…"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "张（每张 {contractSize} {base}）"
+msgstr "contracts ({contractSize} {base} each)"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "手动录入"
+msgstr "Entered manually"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "手动记录："
+msgstr "Manual entry:"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "时间 {time} · 来源 {origin} · 账户 {account}"
+msgstr "Time {time} · source {origin} · account {account}"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "用回放练习"
+msgstr "Practice with replay"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "补录成交…"
+msgstr "Add trade…"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "还没有账户，先在账户面板连接交易账户或补录成交"
+msgstr "No accounts yet. Connect a trading account or add a trade from the Accounts panel."
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "还没有连接交易账户"
+msgstr "No trading account connected"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+msgstr "Once a trading account is connected, positions, orders and trades come from it. The connection window states for each account whether it is read-only or can trade."
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "连接交易账户"
+msgstr "Connect trading account"

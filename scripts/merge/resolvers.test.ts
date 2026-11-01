@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { freeFragmentName, isInfraPath, mergePo, resolveParityConflicts, resolveParityRows } from './resolvers.mjs'
+import {
+  applyTranslations,
+  changedTranslations,
+  collectTranslations,
+  fillTranslations,
+  freeFragmentName,
+  isInfraPath,
+  mergePo,
+  resolveParityConflicts,
+  resolveParityRows,
+} from './resolvers.mjs'
 
 const conflict = (ours: string[], theirs: string[]) =>
   ['<<<<<<< HEAD', ...ours, '=======', ...theirs, '>>>>>>> origin/main'].join('\n')
@@ -24,6 +34,66 @@ describe('mergePo', () => {
     expect(r.conflicts).toEqual([])
     expect(r.text).toContain('msgctxt "甲"')
     expect(r.text).toContain('msgctxt "乙"')
+  })
+})
+
+describe('collectTranslations / fillTranslations（extract 搬动条目后把译文填回去，#1320）', () => {
+  const head = 'msgid ""\nmsgstr ""\n"Language: en\\n"\n'
+  const entry = (id: string, str: string, context?: string) =>
+    `${context ? `msgctxt "${context}"\n` : ''}msgid "${id}"\nmsgstr "${str}"\n`
+  const file = (...entries: string[]) => `${head}\n${entries.join('\n')}`
+
+  it('收有译文的条目（含上下文），留空的不收；同一条先到的算数', () => {
+    const map = collectTranslations([
+      file(entry('甲', 'A'), entry('乙', '')),
+      file(entry('甲', 'A later'), entry('关闭', 'Close', '按钮')),
+    ])
+    expect([...map.values()]).toEqual(['msgstr "A"', 'msgstr "Close"'])
+  })
+
+  it('只填留空的条目，有译文的不动，没收到的仍留空', () => {
+    const translations = collectTranslations([file(entry('甲', 'A'), entry('乙', 'B'))])
+    const { text, filled } = fillTranslations(file(entry('甲', ''), entry('乙', 'kept'), entry('丙', '')), translations)
+    expect(filled).toBe(1)
+    expect(text).toContain('msgid "甲"\nmsgstr "A"')
+    expect(text).toContain('msgid "乙"\nmsgstr "kept"')
+    expect(text).toContain('msgid "丙"\nmsgstr ""')
+  })
+
+  it('上下文不同是两条：带上下文的留空条目不会被不带上下文的译文填上', () => {
+    const translations = collectTranslations([file(entry('关闭', 'Off'))])
+    expect(fillTranslations(file(entry('关闭', '', '按钮')), translations).filled).toBe(0)
+  })
+})
+
+describe('changedTranslations / applyTranslations（一边改过的译文要在所有份目录里改，#1320）', () => {
+  const head = 'msgid ""\nmsgstr ""\n"Language: en\\n"\n'
+  const file = (...entries: [string, string][]) =>
+    `${head}\n${entries.map(([id, str]) => `msgid "${id}"\nmsgstr "${str}"\n`).join('\n')}`
+
+  it('两边相对祖先改过的算数，两边都改取分支，没改的、留空的不算', () => {
+    const base = file(['甲', 'A'], ['乙', 'B'], ['丙', 'C'], ['丁', 'D'])
+    const ours = file(['甲', 'A'], ['乙', 'B-branch'], ['丙', 'C-branch'], ['丁', ''])
+    const theirs = file(['甲', 'A-main'], ['乙', 'B'], ['丙', 'C-main'], ['丁', 'D-main'])
+    expect([...changedTranslations(base, ours, theirs)]).toEqual([
+      ['msgid "甲"', 'msgstr "A-main"'],
+      ['msgid "丙"', 'msgstr "C-branch"'],
+      ['msgid "丁"', 'msgstr "D-main"'],
+      ['msgid "乙"', 'msgstr "B-branch"'],
+    ])
+  })
+
+  it('写进同一条的条目，已经一样的不算改，别的条目不动', () => {
+    const map = changedTranslations(
+      file(['甲', 'A'], ['乙', 'B']),
+      file(['甲', 'A'], ['乙', 'B']),
+      file(['甲', 'A2'], ['乙', 'B']),
+    )
+    const { text, changed } = applyTranslations(file(['甲', 'A'], ['乙', 'B'], ['甲2', 'x']), map)
+    expect(changed).toBe(1)
+    expect(text).toContain('msgid "甲"\nmsgstr "A2"')
+    expect(text).toContain('msgid "乙"\nmsgstr "B"')
+    expect(applyTranslations(text, map).changed).toBe(0)
   })
 })
 

@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#: src/panels/tape/tape-summary.ts
+msgid "{at} {side} {cost}，量 {amount}"
+msgstr "{at} {side} {cost}，量 {amount}"
+
+#: src/panels/tape/tape-summary.ts
+msgid "买"
+msgstr "买"
+
+#: src/panels/tape/TapeBody.tsx
+msgid "买一"
+msgstr "买一"
+
+#: src/panels/tape/tape-summary.ts
+msgid "最近 {count} 笔，最新的在前：{list}"
+msgstr "最近 {count} 笔，最新的在前：{list}"
+
+#: src/panels/tape/tape-summary.ts
+msgid "卖"
+msgstr "卖"
+
+#: src/panels/tape/TapeBody.tsx
+msgid "卖一"
+msgstr "卖一"
+
+#: src/panels/tape/tape-summary.ts
+msgid "成交"
+msgstr "成交"
+
+#: src/panels/tape/tape-summary.ts
+msgid "现价 {price}"
+msgstr "现价 {price}"
+
+#: src/panels/tape/tape-summary.ts
+msgid "还没有成交"
+msgstr "还没有成交"

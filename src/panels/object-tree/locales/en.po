@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/object-tree/ObjectTreeBody.tsx
+msgid "切到那张图表所在的标签页，对象就会列出来。"
+msgstr "Switch to the tab that holds that chart and its objects will be listed."
+
+#: src/panels/object-tree/ObjectTreeBody.tsx
+msgid "加一张图表，对象树就列出它上面的指标和绘图。"
+msgstr "Add a chart and the object tree will list its indicators and drawings."
+
+#: src/panels/object-tree/ObjectTreeBody.tsx
+msgid "同组没有图表"
+msgstr "No chart in this link group"
+
+#: src/panels/object-tree/ObjectTreeBody.tsx
+msgid "图表 {index}"
+msgstr "Chart {index}"
+
+#: src/panels/object-tree/ObjectTreeBody.tsx
+msgid "图表没在显示"
+msgstr "Chart is not shown"
+
+#: src/panels/object-tree/ObjectTreeBody.tsx
+msgid "工作区里没有图表"
+msgstr "No chart in this workspace"
+
+#: src/panels/object-tree/ObjectTreeBody.tsx
+msgid "把一张图表放进这个联动组，对象树就列出它上面的指标和绘图。"
+msgstr "Put a chart in this link group and the object tree will list its indicators and drawings."
+
+#: src/panels/object-tree/ObjectTreeBody.tsx
+msgid "跟哪张图"
+msgstr "Chart to follow"
