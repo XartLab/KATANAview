@@ -1,6 +1,6 @@
 {
   "upstream_repository": "cursor/plugins",
-  "upstream_commit": "ab69380dd50ee47d426b35cb8369cffdddafc218",
+  "upstream_commit": "4dd1d05818d19792e7cd6e818f1667f95f7e1dbe",
   "source_path": "pstack/skills/principle-redesign-from-first-principles/SKILL.md",
   "source_blob": "5ca5246cbb0fa08884ce17b0d22c117ae1ad67b8",
   "adapted_by": "XartLab/Agentskills",

@@ -297,6 +297,16 @@
 
 <script>
 const POLL_MS = 2000
+// ---- cost (tested by tests/test_dashboard.py) ----
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v)
+function fmtCost(v) {
+  return isNum(v) ? '$' + v.toFixed(2) : '?'
+}
+function costTotal(jobs) {
+  const known = jobs.filter((j) => isNum(j.cost_usd))
+  return { sum: known.reduce((sum, j) => sum + j.cost_usd, 0), unknown: jobs.length - known.length }
+}
+// ---- end cost ----
 const COLUMNS = [
   { label: 'Intake', who: 'intake · fable', stages: ['intake', 'needs-info'] },
   { label: 'Spec', who: 'spec-writer · opus', stages: ['spec'] },
@@ -406,7 +416,7 @@ function card(job, rounds) {
   const meta = [
     risk ? `<span class="risk-${esc(risk)}">${esc(risk)}</span>` : '',
     job.agents ? `<span>${esc(job.agents.builder)}</span>` : '',
-    `<span>$${Number(job.cost_usd).toFixed(2)}</span>`,
+    `<span${isNum(job.cost_usd) ? '' : ' title="no subagent transcripts"'}>${fmtCost(job.cost_usd)}</span>`,
     `<span>${elapsed(job)}</span>`,
   ].join('')
   return `
@@ -450,8 +460,8 @@ async function render() {
     $('banner').innerHTML = banner
   }
   const running = jobs.filter((j) => LIVE.has(j.stage)).length
-  const cost = jobs.reduce((sum, j) => sum + Number(j.cost_usd), 0)
-  $('totals').textContent = `${running} running · $${cost.toFixed(2)} API-equivalent`
+  const { sum, unknown } = costTotal(jobs)
+  $('totals').textContent = `${running} running · $${sum.toFixed(2)} API-equivalent${unknown ? ` · ${unknown} 张未知` : ''}`
 }
 
 // `factory/bin/job metrics` writes jobs/.metrics.json; no file, no section.
@@ -471,7 +481,7 @@ async function renderMetrics() {
     ...Object.entries(m.by_code || {}).map(([k, v]) => [`code ${k}`, v])]
   const rows = groups.map(([name, s]) => `<tr><td>${esc(name)}</td><td>${s.jobs}</td><td>${s.in_flight}</td>
     <td>${s.merged}</td><td>${dur(s.cycle_seconds?.p50)}</td><td>${dur(s.cycle_seconds?.p90)}</td>
-    <td>${s.rounds_mean ?? '-'}</td><td>${pct(s.escalate_rate)}</td><td>${pct(s.escape_rate)}</td><td>$${Number(s.cost_usd).toFixed(2)}</td></tr>`).join('')
+    <td>${s.rounds_mean ?? '-'}</td><td>${pct(s.escalate_rate)}</td><td>${pct(s.escape_rate)}</td><td>${fmtCost(s.cost_usd)}</td></tr>`).join('')
   const reasons = Object.entries(m.summary.reasons).map(([k, v]) => `${esc(k)} ${v.count} (${pct(v.share)})`).join(', ') || 'none'
   const tools = Object.entries(m.summary.tool_usage).map(([k, v]) => `${esc(k)} ${v.used}/${v.due}`).join(', ') || 'none listed'
   const days = Object.entries(m.summary.throughput_per_day).map(([d, n]) => `${d} ${n}`).join(', ') || 'none'
@@ -588,7 +598,7 @@ const firstLines = new Map()
 async function refreshDrawer() {
   const job = jobs.find((j) => j.id === openJobId)
   if (!job) return
-  $('d-num').textContent = `${job.id} · ${job.stage}${job.round ? ` · round ${job.round}` : ''} · $${Number(job.cost_usd).toFixed(2)} · ${elapsed(job)}`
+  $('d-num').textContent = `${job.id} · ${job.stage}${job.round ? ` · round ${job.round}` : ''} · ${fmtCost(job.cost_usd)} · ${elapsed(job)}`
   $('d-title').textContent = job.title
   $('d-links').innerHTML = links(job)
 

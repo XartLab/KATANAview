@@ -17,4 +17,4 @@ description: "解释代码怎样工作、运行路径、模块归属和分层，
 
 ## 来源
 
-改编自 [cursor/plugins 固定版本](https://github.com/cursor/plugins/blob/ab69380dd50ee47d426b35cb8369cffdddafc218/pstack/skills/how/SKILL.md)，MIT。方法说明不代表当前项目已执行或通过验证。
+改编自 [cursor/plugins 固定版本](https://github.com/cursor/plugins/blob/4dd1d05818d19792e7cd6e818f1667f95f7e1dbe/pstack/skills/how/SKILL.md)，MIT。方法说明不代表当前项目已执行或通过验证。

@@ -15,4 +15,4 @@ description: "用户要求去掉 AI 腔、润色或精简文字，或其他 psta
 
 ## 来源
 
-改编自 [cursor/plugins 固定版本](https://github.com/cursor/plugins/blob/ab69380dd50ee47d426b35cb8369cffdddafc218/pstack/skills/unslop/SKILL.md)，MIT。方法说明不代表当前项目已执行或通过验证。
+改编自 [cursor/plugins 固定版本](https://github.com/cursor/plugins/blob/4dd1d05818d19792e7cd6e818f1667f95f7e1dbe/pstack/skills/unslop/SKILL.md)，MIT。方法说明不代表当前项目已执行或通过验证。

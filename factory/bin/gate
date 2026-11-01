@@ -108,6 +108,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
 REPO = Path(__file__).resolve().parents[2]
@@ -128,7 +129,7 @@ def die(msg):
 
 
 def git(worktree, *args, check=True):
-    res = subprocess.run(["git", *args], cwd=worktree, capture_output=True, text=True)
+    res = subprocess.run(["git", *args], cwd=worktree, capture_output=True, text=True, check=False)
     if check and res.returncode != 0:
         die(f"`git {' '.join(args)}` failed: {res.stderr.strip()}")
     return res.stdout
@@ -163,7 +164,7 @@ def unsigned_commits(worktree):
     out = []
     for entry in filter(str.strip, log.split("\x01")):
         sha, _, body = entry.strip().partition("\x00")
-        if not re.search(r"^Signed-off-by: .+", body, re.M):
+        if not re.search(r"^Signed-off-by: .+", body, re.MULTILINE):
             out.append(sha[:7])
     return out
 
@@ -231,7 +232,7 @@ def run_timed(cmd, cwd, env=None, timeout=None):
     code = 124 if timed_out else proc.returncode
     hit = None
     for pattern in CONFIG.get("fail_patterns", []):
-        m = re.search(pattern, log, re.M)
+        m = re.search(pattern, log, re.MULTILINE)
         if m:
             start_of_line = log.rfind("\n", 0, m.start()) + 1
             end_of_line = log.find("\n", m.end())
@@ -255,7 +256,7 @@ def light_entry(changed):
     if not changed:
         return None
     for entry in CONFIG.get("light_checks") or []:
-        def fits(f):
+        def fits(f, entry=entry):
             return any(fnmatch.fnmatch(f, p) for p in entry.get("paths", [])) \
                 and not any(fnmatch.fnmatch(f, p) for p in entry.get("except", []))
         if all(fits(f) for f in changed):
@@ -502,8 +503,8 @@ def run_holdout(job, worktree, commit, name):
     sha = base_sha(worktree)
     base_green, base_code, _ = attempt(sha, "base")
     if base_green:
-        return "weak", [f"留出验收在 HEAD {commit[:7]} 和 origin/{BASE} {sha[:7]} 上都通过，测不到本次改动。"
-                        "交回 spec-writer 加强（`job advance <job> spec`，不占轮次）。"]
+        return "weak", [(f"留出验收在 HEAD {commit[:7]} 和 origin/{BASE} {sha[:7]} 上都通过，测不到本次改动。"
+                         "交回 spec-writer 加强（`job advance <job> spec`，不占轮次）。")]
     why = "ft.setup 在基线上失败，基线一侧没判" if base_code is None else f"exit {base_code}"
     return "pass", [f"留出验收在 HEAD {commit[:7]} 上通过，在 origin/{BASE} {sha[:7]} 上失败（{why}）。"]
 
@@ -609,13 +610,126 @@ def pair_key(pair, root):
     return frozenset((f, first_line(root, f, start)) for f, start, _ in pair[1:])
 
 
+class QualityRun:
+    """One quality() call: the base worktree made on first use, the tool runner, and a method per tool."""
+
+    def __init__(self, stack, env, wt, folder, rel, lines, sources, res):
+        self.stack, self.env, self.wt, self.folder, self.rel = stack, env, wt, folder, rel
+        self.lines, self.sources, self.res = lines, sources, res
+        self.q = CONFIG["quality"]
+        self.trees = {}
+
+    def base(self, setup=False):
+        """A throwaway worktree of the base, made on first use. With `setup`, ft.setup has run in it
+        (once); None when that failed."""
+        trees = self.trees
+        if "base" not in trees:
+            trees["base"] = self.stack.enter_context(base_tree(base_sha(self.wt)))
+        cmd = (CONFIG.get("ft") or {}).get("setup")
+        if setup and cmd and "setup" not in trees:
+            code, log, _, _ = run_cmd(["bash", "-c", cmd], trees["base"])
+            (self.folder / "base-setup.log").write_text(f"$ {cmd}\n{log}")
+            trees["setup"] = code == 0
+        return trees["base"] if not setup or trees.get("setup", True) else None
+
+    def run(self, name, args, cwd, tag, timeout=None):
+        code, log, timed_out, metrics = FTM.run_tool(name, args, cwd, env=self.env, timeout=timeout)
+        (self.folder / f"{tag}.log").write_text(f"$ {name} {shlex.join(args)}\n{log}")
+        FTM.save_metrics(metrics, self.folder / tag)
+        return code, timed_out, metrics
+
+    def crap_judged(self, over, tree):
+        """The complexity line once crapper ran and the base worktree (if needed) is ready."""
+        res = self.res
+        known = [s for s in self.sources if (tree / s).is_file()] if over else []
+        was = FTM.crap_scores(self.run("crapper", FTM.crap_args(known), tree, "crap-base")[2]) if known else {}
+        res["complexity"] = [(f"{ns}.{n}", v, was.get((ns, n))) for (ns, n), v in sorted(over.items())
+                             if was.get((ns, n)) is None or v > was[(ns, n)]]
+        if res["complexity"]:
+            return ("；".join(f"`{n}` {v:g}（" + ("新函数" if b is None else f"基线 {b:g}") + "）"
+                             for n, v, b in res["complexity"]) + " 超过上限，新增或变差，FAIL。")
+        return f"改动的源文件里超过上限的 {len(over)} 个函数都不比基线差，不拦。" if over else "没有超过上限的函数。"
+
+    def crap(self):
+        res, q, rel = self.res, self.q, self.rel
+        limit, label = q["crap_max"], FTM.crap_label()
+        code, _, metrics = self.run("crapper", FTM.crap_args(self.sources), self.wt, "crap")
+        over = {k: v for k, v in FTM.crap_scores(metrics).items() if v is not None and v > limit}
+        tree = self.base(setup=bool(q.get("crap_coverage"))) if over and code == 0 else None
+        if code != 0:
+            line = f"crapper exit {code}，没判（{rel}/crap.log）。"
+            res["notes"].append(f"crapper exit {code}, not judged")
+        elif over and tree is None:
+            line = f"基线的临时工作树里 `ft.setup` 失败，没判（{rel}/base-setup.log）。"
+            res["notes"].append("complexity not judged: ft.setup failed on the base")
+        else:
+            line = self.crap_judged(over, tree)
+        res["md"].append(f"- 复杂度（`crap_max` {limit}，{label}）：{line}")
+
+    def dry(self):
+        res, q, rel, lines = self.res, self.q, self.rel, self.lines
+        code, _, metrics = self.run("dryer", FTM.dry_args(q.get("dry_paths") or []), self.wt, "dry")
+        pairs = [p for p in FTM.dry_pairs(metrics) if FTM.touches(p[1], lines) or FTM.touches(p[2], lines)]
+        if code != 0:
+            line = f"dryer exit {code}，没判（{rel}/dry.log）。"
+            res["notes"].append(f"dryer exit {code}, not judged")
+        else:
+            known = {pair_key(p, self.base()) for p in FTM.dry_pairs(
+                self.run("dryer", FTM.dry_args(q.get("dry_paths") or []), self.base(), "dry-base")[2])} if pairs else set()
+            res["duplication"] = [p for p in pairs if pair_key(p, self.wt) not in known]
+            line = ("；".join(map(FTM.pair_text, res["duplication"])) + " 至少一侧在改动行上，基线上没有，FAIL。"
+                    if res["duplication"] else
+                    f"落在改动行上的 {len(pairs)} 对基线上已有，不拦。" if pairs else "改动行上没有重复。")
+        res["md"].append(f"- 重复（`dry_threshold` {q['dry_threshold']}）：{line}")
+
+    def mutation_line(self, code, timed_out, metrics, cmd, bad, timeout, sec):
+        """The mutation line, with the notes for the one-line verdict when it wasn't judged."""
+        res, rel = self.res, self.rel
+        if cmd is None:
+            res["notes"].append("mutation not judged: no test command")
+            return f"没配 `ft.mutate_test` 或 `ft.test`，没法核对 mutator 的工作副本，没判（{rel}/mutate.log）。"
+        if timed_out:
+            res["notes"].append(f"mutation timed out after {timeout}s, not judged")
+            return f"{timeout} 秒没跑完，已停掉；未完成，不判 FAIL（{rel}/mutate.log）。"
+        if code == 2:
+            res["notes"].append("mutation baseline red, not judged")
+            return f"测试在不改代码时就没过（mutator exit 2），没判（{rel}/mutate.log）。"
+        if code not in (0, 3):
+            res["notes"].append(f"mutator exit {code}, not judged")
+            return f"mutator exit {code}，没判（{rel}/mutate.log）。"
+        if bad:
+            garbage = bad.get("check") == "garbage"
+            res["notes"].append("mutation not judged: " + ("the tests don't load the mutated copy" if garbage
+                                                           else "the test command fails in mutator's overlay"))
+            return (f"{FTM.overlay_text(bad)}：每个变异体都会被算成{'存活' if garbage else '杀死'}，结果不可信，没判"
+                    f"（{rel}/mutate-overlay.jsonl）。改法：{FTM.overlay_step(bad)}。")
+        killed, survived = FTM.mutation_counts(metrics)
+        res["survivors"] = FTM.survivors(metrics, self.wt, self.lines)
+        return (f"{killed + survived} 个变异体，杀死 {killed}，{sec} 秒。" + (
+            f"改动的函数里存活 {len(res['survivors'])} 个，FAIL：\n"
+            + "\n".join(f"  - `{FTM.survivor_text(s)}`" for s in res["survivors"][:20])
+            + (f"\n  - 另 {len(res['survivors']) - 20} 个见 `{rel}/mutate.log`" if len(res["survivors"]) > 20 else "")
+            if res["survivors"] else "改动的函数里没有存活的。"))
+
+    def mutate(self):
+        folder = self.folder
+        timeout = self.q.get("mutation_timeout_s", 900)
+        start = time.monotonic()
+        code, out, timed_out, metrics, args, cmd, bad = FTM.run_mutation(
+            self.sources, self.wt, env=self.env, timeout=timeout, probes=folder / "mutate-overlay.jsonl")
+        sec = int(time.monotonic() - start)
+        (folder / "mutate.log").write_text(f"$ mutator {shlex.join(args)}\n# FT_MUTRUN_CMD={cmd}\n{out}")
+        FTM.save_metrics(metrics, folder / "mutate")
+        line = self.mutation_line(code, timed_out, metrics, cmd, bad, timeout, sec)
+        self.res["md"].append(f"- 变异测试：{line}")
+
+
 def quality(worktree, round_dir, merge):
     """None when config.json quality turns nothing on, else {"complexity", "duplication", "survivors": what
     fails, "md": lines for checks.md, "notes": for the one-line verdict}. Results go to round-N/quality/."""
     tools = quality_tools()
     if not tools:
         return None
-    q = CONFIG["quality"]
     wt = Path(worktree)
     folder = round_dir / ("merge-quality" if merge else "quality")
     shutil.rmtree(folder, ignore_errors=True)
@@ -629,104 +743,16 @@ def quality(worktree, round_dir, merge):
         return res
 
     with contextlib.ExitStack() as stack, tempfile.TemporaryDirectory(prefix="gate-gh-") as empty:
-        env = clean_env(empty)
-        trees = {}
-
-        def base(setup=False):
-            """A throwaway worktree of the base, made on first use. With `setup`, ft.setup has run in it
-            (once); None when that failed."""
-            if "base" not in trees:
-                trees["base"] = stack.enter_context(base_tree(base_sha(wt)))
-            cmd = (CONFIG.get("ft") or {}).get("setup")
-            if setup and cmd and "setup" not in trees:
-                code, log, _, _ = run_cmd(["bash", "-c", cmd], trees["base"])
-                (folder / "base-setup.log").write_text(f"$ {cmd}\n{log}")
-                trees["setup"] = code == 0
-            return trees["base"] if not setup or trees.get("setup", True) else None
-
-        def run(name, args, cwd, tag, timeout=None):
-            code, log, timed_out, metrics = FTM.run_tool(name, args, cwd, env=env, timeout=timeout)
-            (folder / f"{tag}.log").write_text(f"$ {name} {shlex.join(args)}\n{log}")
-            FTM.save_metrics(metrics, folder / tag)
-            return code, timed_out, metrics
-
-        if "crapper" in tools:
-            limit, label = q["crap_max"], FTM.crap_label()
-            code, _, metrics = run("crapper", FTM.crap_args(sources), wt, "crap")
-            over = {k: v for k, v in FTM.crap_scores(metrics).items() if v is not None and v > limit}
-            tree = base(setup=bool(q.get("crap_coverage"))) if over and code == 0 else None
-            if code != 0:
-                line = f"crapper exit {code}，没判（{rel}/crap.log）。"
-                res["notes"].append(f"crapper exit {code}, not judged")
-            elif over and tree is None:
-                line = f"基线的临时工作树里 `ft.setup` 失败，没判（{rel}/base-setup.log）。"
-                res["notes"].append("complexity not judged: ft.setup failed on the base")
-            else:
-                known = [s for s in sources if (tree / s).is_file()] if over else []
-                was = FTM.crap_scores(run("crapper", FTM.crap_args(known), tree, "crap-base")[2]) if known else {}
-                res["complexity"] = [(f"{ns}.{n}", v, was.get((ns, n))) for (ns, n), v in sorted(over.items())
-                                     if was.get((ns, n)) is None or v > was[(ns, n)]]
-                line = ("；".join(f"`{n}` {v:g}（" + ("新函数" if b is None else f"基线 {b:g}") + "）"
-                                 for n, v, b in res["complexity"]) + " 超过上限，新增或变差，FAIL。"
-                        if res["complexity"] else
-                        f"改动的源文件里超过上限的 {len(over)} 个函数都不比基线差，不拦。" if over else "没有超过上限的函数。")
-            res["md"].append(f"- 复杂度（`crap_max` {limit}，{label}）：{line}")
-
-        if "dryer" in tools:
-            code, _, metrics = run("dryer", FTM.dry_args(q.get("dry_paths") or []), wt, "dry")
-            pairs = [p for p in FTM.dry_pairs(metrics) if FTM.touches(p[1], lines) or FTM.touches(p[2], lines)]
-            if code != 0:
-                line = f"dryer exit {code}，没判（{rel}/dry.log）。"
-                res["notes"].append(f"dryer exit {code}, not judged")
-            else:
-                known = {pair_key(p, base()) for p in FTM.dry_pairs(
-                    run("dryer", FTM.dry_args(q.get("dry_paths") or []), base(), "dry-base")[2])} if pairs else set()
-                res["duplication"] = [p for p in pairs if pair_key(p, wt) not in known]
-                line = ("；".join(map(FTM.pair_text, res["duplication"])) + " 至少一侧在改动行上，基线上没有，FAIL。"
-                        if res["duplication"] else
-                        f"落在改动行上的 {len(pairs)} 对基线上已有，不拦。" if pairs else "改动行上没有重复。")
-            res["md"].append(f"- 重复（`dry_threshold` {q['dry_threshold']}）：{line}")
-
-        if "mutator" in tools:
-            timeout = q.get("mutation_timeout_s", 900)
-            start = time.monotonic()
-            code, out, timed_out, metrics, args, cmd, bad = FTM.run_mutation(
-                sources, wt, env=env, timeout=timeout, probes=folder / "mutate-overlay.jsonl")
-            sec = int(time.monotonic() - start)
-            (folder / "mutate.log").write_text(f"$ mutator {shlex.join(args)}\n# FT_MUTRUN_CMD={cmd}\n{out}")
-            FTM.save_metrics(metrics, folder / "mutate")
-            if cmd is None:
-                line = f"没配 `ft.mutate_test` 或 `ft.test`，没法核对 mutator 的工作副本，没判（{rel}/mutate.log）。"
-                res["notes"].append("mutation not judged: no test command")
-            elif timed_out:
-                line = f"{timeout} 秒没跑完，已停掉；未完成，不判 FAIL（{rel}/mutate.log）。"
-                res["notes"].append(f"mutation timed out after {timeout}s, not judged")
-            elif code == 2:
-                line = f"测试在不改代码时就没过（mutator exit 2），没判（{rel}/mutate.log）。"
-                res["notes"].append("mutation baseline red, not judged")
-            elif code not in (0, 3):
-                line = f"mutator exit {code}，没判（{rel}/mutate.log）。"
-                res["notes"].append(f"mutator exit {code}, not judged")
-            elif bad:
-                garbage = bad.get("check") == "garbage"
-                line = (f"{FTM.overlay_text(bad)}：每个变异体都会被算成{'存活' if garbage else '杀死'}，结果不可信，没判"
-                        f"（{rel}/mutate-overlay.jsonl）。改法：{FTM.overlay_step(bad)}。")
-                res["notes"].append("mutation not judged: " + ("the tests don't load the mutated copy" if garbage
-                                                               else "the test command fails in mutator's overlay"))
-            else:
-                killed, survived = FTM.mutation_counts(metrics)
-                res["survivors"] = FTM.survivors(metrics, wt, lines)
-                line = (f"{killed + survived} 个变异体，杀死 {killed}，{sec} 秒。" + (
-                    f"改动的函数里存活 {len(res['survivors'])} 个，FAIL：\n"
-                    + "\n".join(f"  - `{FTM.survivor_text(s)}`" for s in res["survivors"][:20])
-                    + (f"\n  - 另 {len(res['survivors']) - 20} 个见 `{rel}/mutate.log`" if len(res["survivors"]) > 20 else "")
-                    if res["survivors"] else "改动的函数里没有存活的。"))
-            res["md"].append(f"- 变异测试：{line}")
+        run = QualityRun(stack, clean_env(empty), wt, folder, rel, lines, sources, res)
+        for tool, step in (("crapper", run.crap), ("dryer", run.dry), ("mutator", run.mutate)):
+            if tool in tools:
+                step()
     res["md"].append(f"\n报表与日志在 `{rel}/`。")
     return res
 
 
-def gate(job_id, merge):
+def gate_inputs(job_id):
+    """What the gate judges: the job, its worktree and round dir, HEAD and base, and what the diff trips."""
     job = json.loads((JOBS / job_id / "job.json").read_text())
     missing = FTM.tool_missing(quality_tools())
     if missing:
@@ -743,115 +769,142 @@ def gate(job_id, merge):
     extra = [c for c in CONFIG.get("path_checks", [])
              if any(fnmatch.fnmatch(f, p) for f in changed for p in c["paths"])]
     base = base_sha(worktree)
-    if merge:
-        reused = reuse_for_merge(job_id, round_dir, commit, base)
-        if reused:
-            print(reused)
-            sys.exit(0)
-    argv, label = checks_argv(changed)
+    return {"job": job, "worktree": worktree, "round_dir": round_dir, "commit": commit, "protected": protected,
+            "unsigned": unsigned, "changed": changed, "extra": extra, "base": base}
 
-    with Slot():
-        cached = cached_pass(job_id, commit, base, label)
-        if cached:
-            code, log, seconds, hit = 0, cached["log"], 0, None
-        else:
-            code, log, seconds, hit = run_checks(worktree, argv)
-            if code == 0 and hit is None:
-                remember_pass(job_id, commit, base, label, log, seconds)
-        path_results = []
-        for c in extra:
-            pcode, plog, psec, phit = run_cmd(["bash", "-c", c["run"]], worktree)
-            path_results.append((c["run"], pcode, psec, phit))
-            log += f"\n$ {c['run']}\n{plog}"
-        tool_results = run_tools(job, worktree, round_dir)
-        tool_red = [t for t in tool_results if t[1] != 0 or t[3]]
-        checks_red = code != 0 or hit is not None
-        others_red = bool(protected or unsigned or any(r[1] != 0 or r[3] for r in path_results)
-                          or any(t[4] for t in tool_red))
-        verdict = "PASS" if not checks_red and not others_red else "FAIL"
-        red_base = None
-        if checks_red and not others_red:
-            red_base, red = base_red(worktree, argv, label)
-            if red:
-                verdict = "BASE-RED"
-        name = "merge-checks" if merge else "checks"
-        weak, weak_files, weak_note = (None, [], None)
-        if verdict == "PASS":
-            weak, weak_files, weak_note = weak_tests(worktree, round_dir, name)
-            if weak:
-                verdict = "FAIL"
-        held, held_notes = (None, [])
-        if verdict == "PASS":
-            held, held_notes = run_holdout(job, worktree, commit, name)
-            if held in {"fail", "weak", "error"}:
-                verdict = "FAIL"
-        sat = None
-        if verdict == "PASS":
-            sat = satisfaction(job, worktree, round_dir, name)
-            if sat and sat["flaky"]:
-                verdict = "FAIL"
-        qual = None
-        if verdict == "PASS":
-            qual = quality(worktree, round_dir, merge)
-            if qual and (qual["complexity"] or qual["duplication"] or qual["survivors"]):
-                verdict = "FAIL"
 
-    # One cause per verdict, from config.json reasons; the first that applies wins.
-    reason = None if verdict == "PASS" else "base-red" if verdict == "BASE-RED" else (
-        "protected-path" if protected else "signoff" if unsigned
-        else "test-weak" if weak or held == "weak" or (qual and qual["survivors"])
+def gate_run_checks(job_id, s):
+    """checks.sh (or the light check), path checks and tools; adds their results and the first verdict to `s`."""
+    worktree, commit, base, label = s["worktree"], s["commit"], s["base"], s["label"]
+    cached = cached_pass(job_id, commit, base, label)
+    if cached:
+        code, log, seconds, hit = 0, cached["log"], 0, None
+    else:
+        code, log, seconds, hit = run_checks(worktree, s["argv"])
+        if code == 0 and hit is None:
+            remember_pass(job_id, commit, base, label, log, seconds)
+    path_results = []
+    for c in s["extra"]:
+        pcode, plog, psec, phit = run_cmd(["bash", "-c", c["run"]], worktree)
+        path_results.append((c["run"], pcode, psec, phit))
+        log += f"\n$ {c['run']}\n{plog}"
+    tool_results = run_tools(s["job"], worktree, s["round_dir"])
+    tool_red = [t for t in tool_results if t[1] != 0 or t[3]]
+    checks_red = code != 0 or hit is not None
+    others_red = bool(s["protected"] or s["unsigned"] or any(r[1] != 0 or r[3] for r in path_results)
+                      or any(t[4] for t in tool_red))
+    verdict = "PASS" if not checks_red and not others_red else "FAIL"
+    red_base = None
+    if checks_red and not others_red:
+        red_base, red = base_red(worktree, s["argv"], label)
+        if red:
+            verdict = "BASE-RED"
+    s.update(cached=cached, code=code, log=log, seconds=seconds, hit=hit, path_results=path_results,
+             tool_results=tool_results, tool_red=tool_red, verdict=verdict, red_base=red_base)
+
+
+def gate_followups(s, merge):
+    """The steps that only run while the verdict is still PASS: new tests on the base, holdout, stability,
+    quality. Adds their results to `s` and may turn the verdict to FAIL."""
+    job, worktree, round_dir = s["job"], s["worktree"], s["round_dir"]
+    name = s["name"] = "merge-checks" if merge else "checks"
+    s.update(weak=None, weak_files=[], weak_note=None, held=None, held_notes=[], sat=None, qual=None)
+    if s["verdict"] == "PASS":
+        s["weak"], s["weak_files"], s["weak_note"] = weak_tests(worktree, round_dir, name)
+        if s["weak"]:
+            s["verdict"] = "FAIL"
+    if s["verdict"] == "PASS":
+        s["held"], s["held_notes"] = run_holdout(job, worktree, s["commit"], name)
+        if s["held"] in {"fail", "weak", "error"}:
+            s["verdict"] = "FAIL"
+    if s["verdict"] == "PASS":
+        s["sat"] = satisfaction(job, worktree, round_dir, name)
+        if s["sat"] and s["sat"]["flaky"]:
+            s["verdict"] = "FAIL"
+    if s["verdict"] == "PASS":
+        qual = s["qual"] = quality(worktree, round_dir, merge)
+        if qual and (qual["complexity"] or qual["duplication"] or qual["survivors"]):
+            s["verdict"] = "FAIL"
+
+
+def gate_reason(s):
+    """One cause per verdict, from config.json reasons; the first that applies wins."""
+    verdict, held, sat, qual = s["verdict"], s["held"], s["sat"], s["qual"]
+    return None if verdict == "PASS" else "base-red" if verdict == "BASE-RED" else (
+        "protected-path" if s["protected"] else "signoff" if s["unsigned"]
+        else "test-weak" if s["weak"] or held == "weak" or (qual and qual["survivors"])
         else "flaky" if sat and sat["flaky"] else "env" if held == "error"
         else "complexity" if qual and qual["complexity"] else "duplication" if qual and qual["duplication"]
         else "correctness")
 
-    (round_dir / f"{name}.log").write_text(log)
-    tail = "\n".join(log.rstrip().splitlines()[-TAIL:])
+
+def gate_text_head(s, reason):
+    """checks.md up to the path checks."""
     bullets = lambda items, none: "\n".join(f"- {i}" for i in items) if items else none
-    text = f"GATE: {verdict}\nCOMMIT: {commit}\n" + f"BASE: {base}\n" \
+    held, hit = s["held"], s["hit"]
+    text = f"GATE: {s['verdict']}\nCOMMIT: {s['commit']}\n" + f"BASE: {s['base']}\n" \
         + (f"REASON: {reason}\n" if reason else "") + (f"HOLDOUT: {held.upper()}\n" if held else "") + "\n"
-    if verdict == "BASE-RED":
-        text += (f"## Base\norigin/{BASE} at {red_base} fails checks.sh by itself, so this "
+    if s["verdict"] == "BASE-RED":
+        text += (f"## Base\norigin/{BASE} at {s['red_base']} fails checks.sh by itself, so this "
                  "branch can't be judged until the base is fixed.\n\n")
-    text += "## Protected paths\n" + bullets(protected, "None changed.") + "\n\n"
+    text += "## Protected paths\n" + bullets(s["protected"], "None changed.") + "\n\n"
     if CONFIG.get("signoff"):
-        text += "## Sign-off\n" + bullets([f"{s} has no Signed-off-by" for s in unsigned],
+        text += "## Sign-off\n" + bullets([f"{c} has no Signed-off-by" for c in s["unsigned"]],
                                           "Every commit is signed off.") + "\n\n"
     text += "## Fail patterns\n" + (f"Matched: `{hit}`" if hit else "None matched.") + "\n\n"
     text += "## Path checks\n" + bullets(
-        [f"`{r}`: exit {c} in {s}s" + (f", matched `{h}`" if h else "") for r, c, s, h in path_results],
+        [f"`{r}`: exit {c} in {t}s" + (f", matched `{h}`" if h else "") for r, c, t, h in s["path_results"]],
         "None triggered.") + "\n\n"
-    if tool_results:
+    return text
+
+
+def gate_text(s, reason):
+    """The whole checks.md (or merge-checks.md) text."""
+    bullets = lambda items, none: "\n".join(f"- {i}" for i in items) if items else none
+    job, sat, qual, held = s["job"], s["sat"], s["qual"], s["held"]
+    text = gate_text_head(s, reason)
+    if s["tool_results"]:
         text += "## Tools\n" + bullets(
-            [f"`{n}`: exit {c} in {s}s" + (f", matched `{h}`" if h else "")
+            [f"`{n}`: exit {c} in {t}s" + (f", matched `{h}`" if h else "")
              + ("" if c == 0 and not h else ", blocking" if b else ", not blocking: recorded only")
-             + f" (tools/{n}.log)" for n, c, s, h, b in tool_results], "") + "\n\n"
-    if weak_note:
-        text += "## New tests on the base\n" + bullets([f"`{f}`" for f in weak_files], "") \
-            + ("\n\n" if weak_files else "") + weak_note + "\n\n"
+             + f" (tools/{n}.log)" for n, c, t, h, b in s["tool_results"]], "") + "\n\n"
+    if s["weak_note"]:
+        text += "## New tests on the base\n" + bullets([f"`{f}`" for f in s["weak_files"]], "") \
+            + ("\n\n" if s["weak_files"] else "") + s["weak_note"] + "\n\n"
     if job.get("holdout"):
-        text += "## 留出验收\n" + ("\n".join(held_notes) if held else "前面的检查没过，没跑。") + "\n\n"
+        text += "## 留出验收\n" + ("\n".join(s["held_notes"]) if held else "前面的检查没过，没跑。") + "\n\n"
     if job.get("satisfaction"):
         text += "## 稳定性\n" + (sat["line"] + ("\n\n" + sat["weak"] if sat["weak"] else "") if sat
                                  else "前面的检查没过，没跑。") + "\n\n"
     if quality_tools():
         text += "## 质量\n" + ("\n".join(qual["md"]) if qual else "前面的检查没过，没跑。") + "\n\n"
-    ran = (f"Reused a passing run of the same {label} on this commit and base (checks-cache/)." if cached
-           else f"Ran {label}: exit {code} in {seconds}s.")
-    text += f"## checks.sh\n{ran} Last {TAIL} lines of {name}.log:\n\n```\n{tail}\n```\n"
-    (round_dir / f"{name}.md").write_text(text)
+    tail = "\n".join(s["log"].rstrip().splitlines()[-TAIL:])
+    ran = (f"Reused a passing run of the same {s['label']} on this commit and base (checks-cache/)." if s["cached"]
+           else f"Ran {s['label']}: exit {s['code']} in {s['seconds']}s.")
+    return text + f"## checks.sh\n{ran} Last {TAIL} lines of {s['name']}.log:\n\n```\n{tail}\n```\n"
 
-    notes = [f"{label} reused (same commit and base)" if cached else
+
+def gate_notes(s):
+    """The comma-separated notes on the GATE line."""
+    label, code, seconds, hit = s["label"], s["code"], s["seconds"], s["hit"]
+    notes = [f"{label} reused (same commit and base)" if s["cached"] else
              f"{'checks.sh' if label == 'checks.sh' else 'light check'} exit {code} in {seconds}s"]
     if hit:
         notes.append(f"fail pattern matched: {hit}")
-    if protected:
-        notes.append(f"protected paths changed: {', '.join(protected)}")
-    if unsigned:
-        notes.append(f"not signed off: {', '.join(unsigned)}")
-    notes += [f"path check failed: {r}" for r, c, _, h in path_results if c != 0 or h]
-    notes += [f"tool {n} failed" + ("" if b else " (not blocking)") for n, _, _, _, b in tool_red]
+    if s["protected"]:
+        notes.append(f"protected paths changed: {', '.join(s['protected'])}")
+    if s["unsigned"]:
+        notes.append(f"not signed off: {', '.join(s['unsigned'])}")
+    notes += [f"path check failed: {r}" for r, c, _, h in s["path_results"] if c != 0 or h]
+    notes += [f"tool {n} failed" + ("" if b else " (not blocking)") for n, _, _, _, b in s["tool_red"]]
+    return notes + gate_result_notes(s)
+
+
+def gate_result_notes(s):
+    """The notes for the follow-up steps: new tests, holdout, stability, quality, base-red."""
+    notes, weak, held, sat, qual = [], s["weak"], s["held"], s["sat"], s["qual"]
     if weak:
-        notes.append(f"new tests pass on origin/{BASE} too: {', '.join(weak_files)}")
+        notes.append(f"new tests pass on origin/{BASE} too: {', '.join(s['weak_files'])}")
     if held:
         notes.append({"pass": "holdout green on HEAD, red on the base", "fail": "holdout red on HEAD",
                       "weak": "holdout green on the base too: back to spec", "error": "holdout ft.setup failed"}[held])
@@ -864,10 +917,29 @@ def gate(job_id, merge):
         notes += [f"duplication: {len(qual['duplication'])} new pair(s)"] if qual["duplication"] else []
         notes += [f"mutants survived: {len(qual['survivors'])}"] if qual["survivors"] else []
         notes += qual["notes"]
-    if verdict == "BASE-RED":
-        notes.append(f"origin/{BASE} {red_base[:7]} fails too")
-    print(f"GATE: {verdict} ({job_id} round {job['round']}, {', '.join(notes)})")
-    sys.exit({"PASS": 0, "FAIL": 1, "BASE-RED": 3}[verdict])
+    if s["verdict"] == "BASE-RED":
+        notes.append(f"origin/{BASE} {s['red_base'][:7]} fails too")
+    return notes
+
+
+def gate(job_id, merge):
+    s = gate_inputs(job_id)
+    if merge:
+        reused = reuse_for_merge(job_id, s["round_dir"], s["commit"], s["base"])
+        if reused:
+            print(reused)
+            sys.exit(0)
+    s["argv"], s["label"] = checks_argv(s["changed"])
+
+    with Slot():
+        gate_run_checks(job_id, s)
+        gate_followups(s, merge)
+
+    reason = gate_reason(s)
+    (s["round_dir"] / f"{s['name']}.log").write_text(s["log"])
+    (s["round_dir"] / f"{s['name']}.md").write_text(gate_text(s, reason))
+    print(f"GATE: {s['verdict']} ({job_id} round {s['job']['round']}, {', '.join(gate_notes(s))})")
+    sys.exit({"PASS": 0, "FAIL": 1, "BASE-RED": 3}[s["verdict"]])
 
 
 def reuse_for_merge(job_id, round_dir, commit, base):
@@ -887,14 +959,50 @@ def reuse_for_merge(job_id, round_dir, commit, base):
     return f"GATE: PASS ({job_id} round {round_dir.name.split('-')[-1]}, merge gate reused checks.md: same commit and base)"
 
 
+def hook_job_id(event):
+    """The job named in the subagent's first prompt line, or None when the transcript can't say."""
+    try:
+        with open(Path(event["agent_transcript_path"]).expanduser()) as f:
+            content = json.loads(f.readline())["message"]["content"]
+        prompt = content if isinstance(content, str) else " ".join(b.get("text", "") for b in content)
+        job_id = prompt.split("Job: ", 1)[1].split(".", 1)[0]
+        return job_id if (JOBS / job_id / "job.json").is_file() else None
+    except (KeyError, IndexError, TypeError, AttributeError, ValueError, OSError, RuntimeError):
+        return None
+
+
+def hook_job_in_build():
+    """No transcript to name the job (claude.ai cloud sessions keep none): the one job in build, else None.
+    With several in build, each gets a warning event; with none there is nothing to write to."""
+    building = []
+    for p in sorted(JOBS.glob("*/job.json")):
+        try:
+            job = json.loads(p.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(job, dict) and job.get("stage") == "build":
+            building.append((p.parent, job))
+    if len(building) == 1:
+        return building[0][1]["id"]
+    for folder, job in building if len(building) > 1 else []:
+        line = {"ts": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "from": "build", "to": "build", "round": job.get("round"), "reason": None,
+                "cmd": "gate --hook",
+                "warning": f"builder hook skipped: no transcript and {len(building)} jobs in build"}
+        with (folder / "events.jsonl").open("a") as f:
+            f.write(json.dumps(line, ensure_ascii=False) + "\n")
+    return None
+
+
 def hook():
-    event = json.load(sys.stdin)
-    if event.get("stop_hook_active"):
+    try:
+        event = json.load(sys.stdin)
+    except ValueError:
+        sys.exit(0)
+    if not isinstance(event, dict) or event.get("stop_hook_active"):
         sys.exit(0)  # one nudge per stop; the gate decides
-    with open(Path(event["agent_transcript_path"]).expanduser()) as f:
-        content = json.loads(f.readline())["message"]["content"]
-    prompt = content if isinstance(content, str) else " ".join(b.get("text", "") for b in content)
-    job_id = prompt.split("Job: ", 1)[1].split(".", 1)[0]
+    job_id = hook_job_id(event) or hook_job_in_build()
+    if job_id is None:
+        sys.exit(0)
     job = json.loads((JOBS / job_id / "job.json").read_text())
     wt = job["worktree"]
     argv, label = checks_argv(changed_files(wt))
@@ -930,7 +1038,7 @@ def at_commit(sha):
     if cache.exists():
         r = json.loads(cache.read_text())
     else:
-        if subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=REPO).returncode != 0:
+        if subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=REPO, check=False).returncode != 0:
             die(f"commit {sha[:7]} isn't in this checkout; git fetch origin {BASE} first")
         with Slot(), base_tree(sha) as tree:
             code, log, seconds, hit = run_checks(tree)

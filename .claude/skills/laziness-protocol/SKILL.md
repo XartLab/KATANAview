@@ -14,4 +14,4 @@ description: "在重构、评估差异规模或准备增加抽象、层次、状
 
 ## 来源
 
-依据 [cursor/plugins pstack 的 principle-laziness-protocol](https://github.com/cursor/plugins/blob/ab69380dd50ee47d426b35cb8369cffdddafc218/pstack/skills/principle-laziness-protocol/SKILL.md) 适配，固定版本 `ab69380dd50ee47d426b35cb8369cffdddafc218`。本文记录上游方法及跨宿主适配，不表示已在当前项目执行或验证。
+依据 [cursor/plugins pstack 的 principle-laziness-protocol](https://github.com/cursor/plugins/blob/4dd1d05818d19792e7cd6e818f1667f95f7e1dbe/pstack/skills/principle-laziness-protocol/SKILL.md) 适配，固定版本 `4dd1d05818d19792e7cd6e818f1667f95f7e1dbe`。本文记录上游方法及跨宿主适配，不表示已在当前项目执行或验证。

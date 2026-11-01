@@ -138,5 +138,7 @@ ignore:
   - 'factory/**/__pycache__'
   # Agentskills 技能的上游出处记录，文件名由技能库定（大写 SOURCE.json），不改名
   - '.claude/skills/*/SOURCE.json'
+  # Agentskills 同步的补丁：路径照搬受管文件的原路径，文件名由 agentskills_sync.py 定
+  - agentskills.patches
   - .claude/skills/codebase-design/DEEPENING.md
   - .claude/skills/codebase-design/DESIGN-IT-TWICE.md
