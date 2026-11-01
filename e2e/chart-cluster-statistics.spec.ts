@@ -128,7 +128,7 @@ test('chart-cluster-statistics-weekly', async ({ page }) => {
     settings: { timeframe: 'W' },
     layers: [{ id: 'cs', ref: 'cluster-statistics', hidden: false }],
   })
-  await expect(page.locator('.kc-chart-badges')).toContainText('集群统计要逐笔，只到日线（W 的柱跨天）；先按 K 线算')
+  await expect(page.locator('.kc-chart-badges')).toContainText('簇统计要逐笔，只到日线（W 的柱跨天）；先按 K 线算')
 })
 
 test('chart-cluster-statistics-reorder', async ({ page }) => {
