@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatValue } from '../format'
 import { columnScale, type TableRow } from '../table-rows'
+import { type Problem } from '../../i18n/problem'
+import { ReasonText } from '../../ui/ReasonText'
 
 /** 列表模式里一个板块的前几只成分股。 */
 export type BarMember = { name: string; change: unknown }
@@ -29,11 +31,11 @@ export function BarListView({
 }: {
   items: readonly BarItem[]
   detailed?: boolean
-  reason?: string | null
+  reason?: string | Problem | null
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
 }) {
-  if (items.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
+  if (items.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   const scale = columnScale(
     items.map((item) => ({ value: item.value })),
     'value',

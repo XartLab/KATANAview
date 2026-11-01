@@ -5,13 +5,16 @@ import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { i18n } from '../i18n/i18n'
+import { msg } from '@lingui/core/macro'
+import { activateLocale, i18n } from '../i18n/i18n'
+import { renderProblem } from '../i18n/problem'
 import { setDisplayZone } from '../time/current'
 import { unavailable } from './format'
 import { headlineSegments } from './headline'
 import { checkDefinition } from './definition'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { HeadlineView } from './views/HeadlineView'
+const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 const env = { source: () => null, link: () => {}, dataset: () => null }
 
@@ -125,8 +128,10 @@ describe('结论句经 A2UI 求值', () => {
 })
 
 describe('结论句的校验', () => {
-  const headline = (parts: unknown) =>
-    checkDefinition({ title: 't', components: [{ id: 'root', component: 'Headline', parts }] })
+  const headline = (parts: unknown) => {
+    const result = checkDefinition({ title: 't', components: [{ id: 'root', component: 'Headline', parts }] })
+    return result.ok ? result : { ok: false as const, problems: result.problems.map(shown) }
+  }
   const call = { call: 'quote', args: { symbol: 'A@sim', field: 'last' } }
 
   it('文字加平台函数给的值放行', () => {
@@ -149,5 +154,30 @@ describe('结论句的校验', () => {
       ])
     }
     expect(headline([]).ok).toBe(false)
+  })
+  it('整句句式（sentence）：数从槽位来、按槽位上色，句子是一条译文，英文可以换序', async () => {
+    const sentence = msg({ message: '最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%', context: 'headline' })
+    const parts = [
+      {
+        sentence,
+        slots: {
+          ret: { value: 0.012, format: 'percent', tone: 'auto' },
+          n: { value: 200, format: 'number', digits: 0 },
+          pctile: { value: 72, format: 'number', digits: 0 },
+        },
+      },
+    ]
+    const zh = headlineSegments(parts)
+    expect(zh.map((segment) => segment.text).join('')).toMatch(/^最近收盘一根 \+?1\.20%，高于近 200 根里的 72%$/)
+    expect(zh.filter((segment) => segment.value).map((segment) => segment.tone)).toEqual(['up', undefined, undefined])
+    try {
+      await activateLocale('en')
+      const en = headlineSegments(parts)
+      expect(en.map((segment) => segment.text).join('')).toMatch(
+        /^Latest bar \+?1\.20%, higher than 72% of the last 200 bars$/,
+      )
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 })

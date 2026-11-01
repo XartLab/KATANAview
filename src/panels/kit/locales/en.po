@@ -294,7 +294,7 @@ msgstr "One-tap trading"
 
 #: src/panels/kit/alerts.ts
 msgid "上涨"
-msgstr "Up by"
+msgstr "Up"
 
 #: src/panels/kit/alerts.ts
 msgid "上涨 %"
@@ -315,7 +315,7 @@ msgstr "Crosses below"
 
 #: src/panels/kit/alerts.ts
 msgid "下跌"
-msgstr "Down by"
+msgstr "Down"
 
 #: src/panels/kit/alerts.ts
 msgid "下跌 %"

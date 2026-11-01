@@ -248,7 +248,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
           onValue={(value) => setFilter(value as RowFilter)}
         />
         <span className="kc-tr-count" role="status">
-          {loaded ? t`${shown.length} / ${plural(rows.length, { other: '# 条' })}` : t`读取中…`}
+          {loaded ? t`${plural(shown.length, { other: '#' })} / ${plural(rows.length, { other: '# 条' })}` : t`读取中…`}
         </span>
         {kind === 'user' && (
           <Button size="sm" variant="danger" onClick={() => setPanel({ kind: 'delete' })}>

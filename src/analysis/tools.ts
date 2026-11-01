@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { I18n } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
+import { i18n } from '../i18n/i18n'
+import { renderProblem, type Problem } from '../i18n/problem'
 import {
   boundCalls,
   boundDatasets,
@@ -19,21 +23,33 @@ import { economicCalendarTool } from './economic-calendar'
 
 export type BuiltInTool = { id: string; name: string; description: string; definition: AnalysisDefinition }
 
+/**
+ * 定义里的字随界面语言变：按语言各缓存一份。同一语言里拿到的是同一个对象（面板的 effect 按引用判断要不要重建 surface），
+ * 切了语言才重造一份。
+ */
+const perLocale = <T>(build: () => T): (() => T) => {
+  let cached: { locale: string; value: T } | null = null
+  return () => {
+    if (cached?.locale !== i18n.locale) cached = { locale: i18n.locale, value: build() }
+    return cached.value
+  }
+}
+
 const closes = {
   call: 'closes',
   args: { symbol: { path: '/symbol' }, interval: { path: '/interval' }, count: { path: '/count' } },
 }
 const returns = { call: 'returns', args: { values: closes } }
 
-const returnsAndVolatility: AnalysisDefinition = {
-  title: '收益与波动',
+const returnsAndVolatility = perLocale((): AnalysisDefinition => ({
+  title: t`收益与波动`,
   components: [
     { id: 'root', component: 'Column', children: ['readouts', 'spark', 'dist', 'note'] },
     { id: 'readouts', component: 'Row', children: ['last', 'day', 'range', 'vol', 'dd'] },
     {
       id: 'last',
       component: 'Readout',
-      label: '最新价',
+      label: t`最新价`,
       size: 'lg',
       format: 'price',
       value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } },
@@ -41,21 +57,21 @@ const returnsAndVolatility: AnalysisDefinition = {
     {
       id: 'day',
       component: 'Readout',
-      label: '24 小时涨跌',
+      label: t`24 小时涨跌`,
       format: 'percent',
       value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'change24h' } },
     },
     {
       id: 'range',
       component: 'Readout',
-      label: '区间涨跌',
+      label: t`区间涨跌`,
       format: 'percent',
       value: { call: 'change', args: { values: closes } },
     },
     {
       id: 'vol',
       component: 'Readout',
-      label: '每根收益的波动',
+      label: t`每根收益的波动`,
       format: 'percent',
       signed: false,
       value: { call: 'volatility', args: { values: returns } },
@@ -63,15 +79,15 @@ const returnsAndVolatility: AnalysisDefinition = {
     {
       id: 'dd',
       component: 'Readout',
-      label: '最大回撤',
+      label: t`最大回撤`,
       format: 'percent',
       value: { call: 'maxDrawdown', args: { values: closes } },
     },
-    { id: 'spark', component: 'Sparkline', label: '收盘价', values: closes },
+    { id: 'spark', component: 'Sparkline', label: t`收盘价`, values: closes },
     {
       id: 'dist',
       component: 'Histogram',
-      label: '每根收益的分布',
+      label: t`每根收益的分布`,
       values: returns,
       bins: 30,
       signed: true,
@@ -81,13 +97,13 @@ const returnsAndVolatility: AnalysisDefinition = {
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: '按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。',
+      text: t`按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。`,
     },
   ],
-}
+}))
 
-const watchlistRisk: AnalysisDefinition = {
-  title: '自选的波动与回撤',
+const watchlistRisk = perLocale((): AnalysisDefinition => ({
+  title: t`自选的波动与回撤`,
   components: [
     { id: 'root', component: 'Column', children: ['table', 'note'] },
     {
@@ -97,11 +113,11 @@ const watchlistRisk: AnalysisDefinition = {
       sortBy: 'volatility',
       descending: true,
       columns: [
-        { key: 'symbol', label: '品种', format: 'text' },
-        { key: 'last', label: '最新价', format: 'price' },
-        { key: 'change', label: '区间涨跌', format: 'percent' },
-        { key: 'volatility', label: '每根波动', format: 'percent', signed: false },
-        { key: 'maxDrawdown', label: '最大回撤', format: 'percent' },
+        { key: 'symbol', label: t`品种`, format: 'text' },
+        { key: 'last', label: t`最新价`, format: 'price' },
+        { key: 'change', label: t`区间涨跌`, format: 'percent' },
+        { key: 'volatility', label: t`每根波动`, format: 'percent', signed: false },
+        { key: 'maxDrawdown', label: t`最大回撤`, format: 'percent' },
       ],
       rows: {
         call: 'stats',
@@ -112,10 +128,10 @@ const watchlistRisk: AnalysisDefinition = {
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: '自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。',
+      text: t`自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。`,
     },
   ],
-}
+}))
 
 // 以下三个是 #1026 的示例工具，#1029 照「解读层 + 样式层」重做，同时是测试夹具：用到 stats → transform → Plot、closes → transform → Plot（Select 切周期）、输入控件 → transform → field → Readout / Headline。
 // 每个工具都按五条做：
@@ -140,7 +156,7 @@ const fmt = (field: string, title: string, format: string) => ({ field, type: 'q
 
 // 一、强弱象限：自选里每个品种一个点，涨跌是横轴、波动是纵轴；零线分强弱，波动中位数分高低。
 /** 每行加上：简称、涨跌方向、是不是联动组当前的品种、涨幅排名（1 是领涨）、波动排名（1 是波动最大）。 */
-const scored = {
+const scored = () => ({
   call: 'transform',
   args: {
     input: {
@@ -164,16 +180,19 @@ const scored = {
       // 领涨的和波动最大的是同一个品种时，结论句不重复写名字：先把领涨那行的波动排名摊到每一行，再造出「波动最大」那一段的文字。
       { calculate: 'datum.gainRank === 1 ? datum.volRank : null', as: 'gainLeaderVol' },
       { window: [{ op: 'max', field: 'gainLeaderVol', as: 'leaderVolRank' }], frame: [null, null] },
-      { calculate: "datum.leaderVolRank === 1 ? '波动也最大' : datum.name + ' 波动最大'", as: 'volLead' },
+      {
+        calculate: `datum.leaderVolRank === 1 ? '${t`波动也最大`}' : datum.name + ' ${t`波动最大`}'`,
+        as: 'volLead',
+      },
     ],
   },
-}
+})
 /** 排名第一的那一行里的一列（结论句用）。 */
 const leader = (rank: 'gainRank' | 'volRank', column: string) => ({
   call: 'field',
   args: {
     column,
-    table: { call: 'transform', args: { input: scored, steps: [{ filter: `datum.${rank} === 1` }] } },
+    table: { call: 'transform', args: { input: scored(), steps: [{ filter: `datum.${rank} === 1` }] } },
   },
 })
 /** 象限名：一边两个（上、下），用像素位置放在角上，不随数据动。 */
@@ -195,8 +214,8 @@ const corner = (side: 'left' | 'right', top: string, bottom: string) => ({
 })
 const medianVolatility = { aggregate: [{ op: 'median', field: 'volatility', as: 'medVol' }] }
 
-const watchlistScatter: AnalysisDefinition = {
-  title: '强弱象限',
+const watchlistScatter = perLocale((): AnalysisDefinition => ({
+  title: t`强弱象限`,
   dataModel: { symbol: '' },
   components: [
     { id: 'root', component: 'Column', children: ['headline', 'plot', 'note'] },
@@ -205,9 +224,9 @@ const watchlistScatter: AnalysisDefinition = {
       component: 'Headline',
       parts: [
         { value: leader('gainRank', 'name'), format: 'text' },
-        ' 领涨 ',
+        ` ${t`领涨`} `,
         { value: leader('gainRank', 'change'), format: 'percent', tone: 'auto' },
-        '，',
+        t`，`,
         { value: leader('volRank', 'volLead'), format: 'text' },
         ' ',
         { value: leader('volRank', 'volatility'), format: 'percent', signed: false },
@@ -216,7 +235,7 @@ const watchlistScatter: AnalysisDefinition = {
     {
       id: 'plot',
       component: 'Plot',
-      label: '自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数',
+      label: t`自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数`,
       spec: {
         data: { name: 'rows' },
         height: 280,
@@ -231,7 +250,7 @@ const watchlistScatter: AnalysisDefinition = {
           {
             transform: [
               medianVolatility,
-              { calculate: "'波动中位数 ' + format(datum.medVol, '.2~%')", as: 'label' },
+              { calculate: `'${t`波动中位数`} ' + format(datum.medVol, '.2~%')`, as: 'label' },
               { calculate: 'width - 6', as: 'px' },
             ],
             mark: { type: 'text', align: 'right', baseline: 'bottom', dy: -4, opacity: 0.7 },
@@ -242,8 +261,8 @@ const watchlistScatter: AnalysisDefinition = {
             },
           },
           // 四个角写象限名，浅色小字。
-          corner('left', '弱势高波动', '弱势低波动'),
-          corner('right', '强势高波动', '强势低波动'),
+          corner('left', t`弱势高波动`, t`弱势低波动`),
+          corner('right', t`强势高波动`, t`强势低波动`),
           // 联动组当前的品种：强调色光晕（Canvas 里没有 box-shadow，用大一圈的淡色点近似 --glow-orange）。
           {
             transform: [{ filter: 'datum.focused === 1' }, { calculate: "'accent'", as: 'hue' }],
@@ -261,13 +280,13 @@ const watchlistScatter: AnalysisDefinition = {
               x: {
                 field: 'change',
                 type: 'quantitative',
-                axis: { title: '区间涨跌', format: '.1~%', tickCount: 5 },
+                axis: { title: t`区间涨跌`, format: '.1~%', tickCount: 5 },
                 scale: { padding: 28 },
               },
               y: {
                 field: 'volatility',
                 type: 'quantitative',
-                axis: { title: '每根波动', format: '.2~%', tickCount: 5 },
+                axis: { title: t`每根波动`, format: '.2~%', tickCount: 5 },
                 scale: { zero: false, nice: true, padding: 28 },
               },
               color: tone('side'),
@@ -275,11 +294,11 @@ const watchlistScatter: AnalysisDefinition = {
               strokeWidth: { condition: { test: 'datum.focused === 1', value: 2.5 }, value: 0 },
               size: { condition: { test: 'datum.focused === 1', value: 260 }, value: 81 },
               tooltip: [
-                { field: 'symbol', type: 'nominal', title: '品种' },
-                fmt('last', '最新价', ',.6~g'),
-                fmt('change', '区间涨跌', '+.2%'),
-                fmt('volatility', '每根波动', '.2%'),
-                fmt('maxDrawdown', '最大回撤', '.2%'),
+                { field: 'symbol', type: 'nominal', title: t`品种` },
+                fmt('last', t`最新价`, ',.6~g'),
+                fmt('change', t`区间涨跌`, '+.2%'),
+                fmt('volatility', t`每根波动`, '.2%'),
+                fmt('maxDrawdown', t`最大回撤`, '.2%'),
               ],
             },
           },
@@ -295,16 +314,16 @@ const watchlistScatter: AnalysisDefinition = {
           },
         ],
       },
-      data: { rows: scored },
+      data: { rows: scored() },
     },
     {
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: '自选列表里每个品种一个点，按设置里的周期与根数现算；波动是每根收益的标准差，描橙边的是联动组当前的品种。',
+      text: t`自选列表里每个品种一个点，按设置里的周期与根数现算；波动是每根收益的标准差，描橙边的是联动组当前的品种。`,
     },
   ],
-}
+}))
 
 // 二、收益分布：最近收盘一根在近 N 根里排在哪。
 /**
@@ -365,22 +384,22 @@ const bar = (test: string, mark: Record<string, unknown>, soft: boolean) => ({
       field: 'bin',
       type: 'quantitative',
       bin: { binned: true },
-      axis: { title: '每根收益', format: '.1~%', tickCount: 6 },
+      axis: { title: t`每根收益`, format: '.1~%', tickCount: 6 },
     },
     x2: { field: 'bin_end' },
     // stack: null：带颜色编码的柱默认进堆叠组，Vega-Lite 给组加了裁剪，二值化的柱 x 反着写会被整个裁掉
-    y: { aggregate: 'count', type: 'quantitative', stack: null, axis: { title: '根数', tickMinStep: 1 } },
+    y: { aggregate: 'count', type: 'quantitative', stack: null, axis: { title: t`根数`, tickMinStep: 1 } },
     ...(soft ? {} : { color: tone('side') }),
     tooltip: [
-      fmt('bin', '收益从', '+.2%'),
-      fmt('bin_end', '到', '+.2%'),
-      { aggregate: 'count', type: 'quantitative', title: '根数' },
+      fmt('bin', t`收益从`, '+.2%'),
+      fmt('bin_end', t`到`, '+.2%'),
+      { aggregate: 'count', type: 'quantitative', title: t`根数` },
     ],
   },
 })
 
-const returnHistogram: AnalysisDefinition = {
-  title: '收益分布：当前在哪',
+const returnHistogram = perLocale((): AnalysisDefinition => ({
+  title: t`收益分布：当前在哪`,
   dataModel: { params: { interval: 'H1' } },
   components: [
     { id: 'root', component: 'Column', children: ['headline', 'interval', 'plot', 'stats', 'note'] },
@@ -388,32 +407,33 @@ const returnHistogram: AnalysisDefinition = {
       id: 'headline',
       component: 'Headline',
       parts: [
-        '最近收盘一根 ',
-        { value: latest('ret'), format: 'percent', tone: 'auto' },
-        '，高于近 ',
-        { value: latest('n'), format: 'number', digits: 0 },
-        ' 根里的 ',
-        { value: latest('pctile'), format: 'number', digits: 0 },
-        '%',
+        {
+          sentence: msg({ message: '最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%', context: 'headline' }),
+          slots: {
+            ret: { value: latest('ret'), format: 'percent', tone: 'auto' },
+            n: { value: latest('n'), format: 'number', digits: 0 },
+            pctile: { value: latest('pctile'), format: 'number', digits: 0 },
+          },
+        },
       ],
     },
     {
       id: 'interval',
       component: 'Select',
-      label: '周期',
+      label: t`周期`,
       value: { path: '/params/interval' },
       options: [
-        { value: 'M5', label: '5 分钟' },
-        { value: 'M15', label: '15 分钟' },
-        { value: 'H1', label: '1 小时' },
-        { value: 'H4', label: '4 小时' },
-        { value: 'D', label: '日线' },
+        { value: 'M5', label: t`5 分钟` },
+        { value: 'M15', label: t`15 分钟` },
+        { value: 'H1', label: t`1 小时` },
+        { value: 'H4', label: t`4 小时` },
+        { value: 'D', label: t`日线` },
       ],
     },
     {
       id: 'plot',
       component: 'Plot',
-      label: '联动品种每根收益的分布：涨跌分色，标出 0、最近收盘一根和正负一个标准差',
+      label: t`联动品种每根收益的分布：涨跌分色，标出 0、最近收盘一根和正负一个标准差`,
       spec: {
         data: { name: 'rets' },
         height: 240,
@@ -445,7 +465,7 @@ const returnHistogram: AnalysisDefinition = {
             transform: [
               onlyLatest,
               { calculate: "'accent'", as: 'hue' },
-              { calculate: "'最近收盘 ' + format(datum.ret, '+.2%')", as: 'label' },
+              { calculate: `'${t`最近收盘`} ' + format(datum.ret, '+.2%')`, as: 'label' },
             ],
             mark: { type: 'text', baseline: 'bottom', y: -20, fontSize: 11 },
             encoding: {
@@ -459,11 +479,11 @@ const returnHistogram: AnalysisDefinition = {
       data: { rets },
     },
     { id: 'stats', component: 'Row', children: ['mean', 'sd', 'upShare'] },
-    { id: 'mean', component: 'Readout', label: '均值', format: 'percent', digits: 3, value: latest('mean') },
+    { id: 'mean', component: 'Readout', label: t`均值`, format: 'percent', digits: 3, value: latest('mean') },
     {
       id: 'sd',
       component: 'Readout',
-      label: 'σ（每根收益的标准差）',
+      label: t`σ（每根收益的标准差）`,
       format: 'percent',
       digits: 3,
       signed: false,
@@ -472,7 +492,7 @@ const returnHistogram: AnalysisDefinition = {
     {
       id: 'upShare',
       component: 'Readout',
-      label: '上涨占比',
+      label: t`上涨占比`,
       format: 'percent',
       digits: 1,
       signed: false,
@@ -482,14 +502,14 @@ const returnHistogram: AnalysisDefinition = {
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: '联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。',
+      text: t`联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。`,
     },
   ],
-}
+}))
 
 // 三、仓位计算器：按止损算仓位，再把风险说清楚——止损多远、1R / 2R / 3R 目标价在哪、杠杆有多大。
 /** 一行输入，按名字读 /params 里的四个数。入场价等于止损价时算不出，值是空的。入场价大于止损价是做多，反之做空；1R 是入场到止损的距离。 */
-const sizingTable = {
+const sizingTable = () => ({
   call: 'transform',
   args: {
     input: [{ ok: 1 }],
@@ -507,18 +527,20 @@ const sizingTable = {
       { calculate: 'datum.distance > 0 ? entry + datum.dir * datum.distance : null', as: 'r1' },
       { calculate: 'datum.distance > 0 ? entry + datum.dir * datum.distance * 2 : null', as: 'r2' },
       { calculate: 'datum.distance > 0 ? entry + datum.dir * datum.distance * 3 : null', as: 'r3' },
-      { calculate: "datum.leverage > 1 ? '杠杆 ' + round(datum.leverage * 10) / 10 + '×' : ''", as: 'warning' },
+      {
+        calculate: `datum.leverage > 1 ? '${t`杠杆`} ' + round(datum.leverage * 10) / 10 + '×' : ''`,
+        as: 'warning',
+      },
     ],
   },
-}
-const sizing = (column: string) => ({ call: 'field', args: { column, table: sizingTable } })
+})
+const sizing = (column: string) => ({ call: 'field', args: { column, table: sizingTable() } })
 
 /** 价位条上的五个价位（一行摊成五行）：名字、价格、颜色、离入场价多远。 */
-const levels = [
+const levels = () => [
   { fold: ['stop', 'entry', 'r1', 'r2', 'r3'], as: ['level', 'price'] },
   {
-    calculate:
-      "datum.level === 'stop' ? '止损' : datum.level === 'entry' ? '入场' : datum.level === 'r1' ? '1R' : datum.level === 'r2' ? '2R' : '3R'",
+    calculate: `datum.level === 'stop' ? '${t`止损`}' : datum.level === 'entry' ? '${t`入场`}' : datum.level === 'r1' ? '1R' : datum.level === 'r2' ? '2R' : '3R'`,
     as: 'name',
   },
   { calculate: "datum.level === 'stop' ? 'down' : datum.level === 'entry' ? 'accent' : 'up'", as: 'hue' },
@@ -543,13 +565,13 @@ const segment = (hue: 'down' | 'up', from: string, to: string, first: boolean) =
   },
 })
 const atLevel = (mark: Record<string, unknown>, encoding: Record<string, unknown>) => ({
-  transform: levels,
+  transform: levels(),
   mark,
   encoding: { x: { field: 'price', type: 'quantitative', axis: null }, ...encoding },
 })
 
-const positionCalculator: AnalysisDefinition = {
-  title: '仓位计算器',
+const positionCalculator = perLocale((): AnalysisDefinition => ({
+  title: t`仓位计算器`,
   dataModel: { params: { equity: 10000, risk: 1, entry: 100, stop: 95 } },
   components: [
     {
@@ -561,12 +583,14 @@ const positionCalculator: AnalysisDefinition = {
       id: 'headline',
       component: 'Headline',
       parts: [
-        '可开 ',
-        { value: sizing('size'), format: 'number', digits: 4 },
-        '，名义 ',
-        { value: sizing('notional'), format: 'number', digits: 2 },
-        '，占权益 ',
-        { value: sizing('leverage'), format: 'percent', digits: 1, signed: false },
+        {
+          sentence: msg({ message: '可开 {size}，名义 {notional}，占权益 {leverage}', context: 'headline' }),
+          slots: {
+            size: { value: sizing('size'), format: 'number', digits: 4 },
+            notional: { value: sizing('notional'), format: 'number', digits: 2 },
+            leverage: { value: sizing('leverage'), format: 'percent', digits: 1, signed: false },
+          },
+        },
       ],
     },
     { id: 'warning', component: 'Badge', tone: 'warn', text: sizing('warning') },
@@ -574,7 +598,7 @@ const positionCalculator: AnalysisDefinition = {
     {
       id: 'equity',
       component: 'NumberInput',
-      label: '账户权益',
+      label: t`账户权益`,
       unit: 'USDT',
       min: 0,
       step: 100,
@@ -583,20 +607,27 @@ const positionCalculator: AnalysisDefinition = {
     {
       id: 'risk',
       component: 'NumberInput',
-      label: '风险比例',
+      label: t`风险比例`,
       unit: '%',
       min: 0,
       max: 100,
       step: 0.1,
       value: { path: '/params/risk' },
     },
-    { id: 'entry', component: 'NumberInput', label: '入场价', min: 0, step: 0.5, value: { path: '/params/entry' } },
-    { id: 'stop', component: 'NumberInput', label: '止损价', min: 0, step: 0.5, value: { path: '/params/stop' } },
+    {
+      id: 'entry',
+      component: 'NumberInput',
+      label: t`入场价`,
+      min: 0,
+      step: 0.5,
+      value: { path: '/params/entry' },
+    },
+    { id: 'stop', component: 'NumberInput', label: t`止损价`, min: 0, step: 0.5, value: { path: '/params/stop' } },
     { id: 'outputs', component: 'Row', children: ['size', 'riskAmount', 'notional', 'stopPct'] },
     {
       id: 'size',
       component: 'Readout',
-      label: '仓位数量',
+      label: t`仓位数量`,
       size: 'lg',
       format: 'number',
       digits: 4,
@@ -606,7 +637,7 @@ const positionCalculator: AnalysisDefinition = {
     {
       id: 'riskAmount',
       component: 'Readout',
-      label: '风险金额（USDT）',
+      label: t`风险金额（USDT）`,
       format: 'number',
       digits: 2,
       signed: false,
@@ -615,7 +646,7 @@ const positionCalculator: AnalysisDefinition = {
     {
       id: 'notional',
       component: 'Readout',
-      label: '名义价值（USDT）',
+      label: t`名义价值（USDT）`,
       format: 'number',
       digits: 2,
       signed: false,
@@ -624,20 +655,41 @@ const positionCalculator: AnalysisDefinition = {
     {
       id: 'stopPct',
       component: 'Readout',
-      label: '止损距离',
+      label: t`止损距离`,
       format: 'percent',
       digits: 2,
       signed: false,
       value: sizing('stopPct'),
     },
     { id: 'targets', component: 'Row', children: ['r1', 'r2', 'r3'] },
-    { id: 'r1', component: 'Readout', label: '1R 目标价', format: 'price', signed: false, value: sizing('r1') },
-    { id: 'r2', component: 'Readout', label: '2R 目标价', format: 'price', signed: false, value: sizing('r2') },
-    { id: 'r3', component: 'Readout', label: '3R 目标价', format: 'price', signed: false, value: sizing('r3') },
+    {
+      id: 'r1',
+      component: 'Readout',
+      label: t`1R 目标价`,
+      format: 'price',
+      signed: false,
+      value: sizing('r1'),
+    },
+    {
+      id: 'r2',
+      component: 'Readout',
+      label: t`2R 目标价`,
+      format: 'price',
+      signed: false,
+      value: sizing('r2'),
+    },
+    {
+      id: 'r3',
+      component: 'Readout',
+      label: t`3R 目标价`,
+      format: 'price',
+      signed: false,
+      value: sizing('r3'),
+    },
     {
       id: 'plot',
       component: 'Plot',
-      label: '止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段',
+      label: t`止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段`,
       spec: {
         data: { name: 'levels' },
         height: 96,
@@ -649,7 +701,7 @@ const positionCalculator: AnalysisDefinition = {
           segment('up', 'entry', 'r3', false),
           // 入场价的光晕
           {
-            transform: [...levels, { filter: "datum.level === 'entry'" }],
+            transform: [...levels(), { filter: "datum.level === 'entry'" }],
             mark: { type: 'point', filled: true, size: 800, opacity: 0.2, strokeWidth: 0 },
             encoding: {
               x: { field: 'price', type: 'quantitative', axis: null },
@@ -663,9 +715,9 @@ const positionCalculator: AnalysisDefinition = {
               y: { value: BAR_Y },
               color: tone('hue'),
               tooltip: [
-                { field: 'name', type: 'nominal', title: '价位' },
-                { field: 'priceText', type: 'nominal', title: '价格' },
-                fmt('away', '离入场价', '+.2%'),
+                { field: 'name', type: 'nominal', title: t`价位` },
+                { field: 'priceText', type: 'nominal', title: t`价格` },
+                fmt('away', t`离入场价`, '+.2%'),
               ],
             },
           ),
@@ -679,48 +731,77 @@ const positionCalculator: AnalysisDefinition = {
           ),
         ],
       },
-      data: { levels: sizingTable },
+      data: { levels: sizingTable() },
     },
     {
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: '仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多算，反之做空；1R 是入场价到止损价的距离。入场价等于止损价时算不出，读数显示「—」。',
+      text: t`仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多算，反之做空；1R 是入场价到止损价的距离。入场价等于止损价时算不出，读数显示「—」。`,
     },
   ],
-}
+}))
 
 export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
   {
     id: 'returns-volatility',
-    name: '收益与波动',
-    description: '联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布',
-    definition: returnsAndVolatility,
+    get name() {
+      return t`收益与波动`
+    },
+    get description() {
+      return t`联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布`
+    },
+    get definition() {
+      return returnsAndVolatility()
+    },
   },
   {
     id: 'watchlist-risk',
-    name: '自选的波动与回撤',
-    description: '自选列表里每个品种的涨跌、波动、最大回撤，点一行联动',
-    definition: watchlistRisk,
+    get name() {
+      return t`自选的波动与回撤`
+    },
+    get description() {
+      return t`自选列表里每个品种的涨跌、波动、最大回撤，点一行联动`
+    },
+    get definition() {
+      return watchlistRisk()
+    },
   },
   {
     id: 'watchlist-scatter',
-    name: '强弱象限',
-    description: '自选列表里每个品种的区间涨跌对每根波动，分出强弱与高低四个象限，结论行写谁领涨、谁波动最大',
-    definition: watchlistScatter,
+    get name() {
+      return t`强弱象限`
+    },
+    get description() {
+      return t`自选列表里每个品种的区间涨跌对每根波动，分出强弱与高低四个象限，结论行写谁领涨、谁波动最大`
+    },
+    get definition() {
+      return watchlistScatter()
+    },
   },
   {
     id: 'return-histogram',
-    name: '收益分布：当前在哪',
-    description: '联动品种每根收益的分布，标出最近收盘一根排在哪、正负一个标准差，周期可以在工具里切',
-    definition: returnHistogram,
+    get name() {
+      return t`收益分布：当前在哪`
+    },
+    get description() {
+      return t`联动品种每根收益的分布，标出最近收盘一根排在哪、正负一个标准差，周期可以在工具里切`
+    },
+    get definition() {
+      return returnHistogram()
+    },
   },
   {
     id: 'position-calculator',
-    name: '仓位计算器',
-    description:
-      '按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情',
-    definition: positionCalculator,
+    get name() {
+      return t`仓位计算器`
+    },
+    get description() {
+      return t`按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情`
+    },
+    get definition() {
+      return positionCalculator()
+    },
   },
   economicCalendarTool,
 ]
@@ -740,11 +821,35 @@ export const HOST_KEYS: readonly string[] = ['symbol', 'watchlist', 'interval', 
 
 export type MyTool = {
   id: string
+  /** 创建时那种语言的名字（读不出 copy 标记时的兜底）；显示用 myToolName。 */
   name: string
   /** 面板选上这份工具时带上的周期与根数。 */
   interval: string
   count: number
   definition: AnalysisDefinition
+  /** 复制时起的名字（「X 的副本」）：自动起的，显示时按当前语言翻；改过名就没有这个标记（同 workspace 的 autoName）。 */
+  copy?: CopyMark
+}
+
+/** 复制的来源：内置工具（存 id，名字随语言变）或我的工具（存当时的名字，那是用户写的话，不翻）；n 是第几份（从 2 起，第一份是 1）。 */
+export type CopyMark = { of: { builtIn: string } | { text: string }; n: number }
+
+/** 复制时存的兜底名字（创建时那种语言）：「X 的副本」「X 的副本 3」。 */
+const storedCopyName = (base: string, n: number) => (n > 1 ? `${base} ${t`的副本`} ${n}` : `${base} ${t`的副本`}`)
+
+/** 「X 的副本」「X 的副本 3」：newdata 标记，显示时按当前语言翻。 */
+// 对象式 msg 的 values 编译时会丢，所以把值补在描述符上（renderProblem 按 values 填）。
+const copyName = (base: string, n: number): Problem =>
+  n > 1
+    ? { ...msg({ message: '{base} 的副本 {n}', context: 'newdata' }), values: { base, n } }
+    : { ...msg({ message: '{base} 的副本', context: 'newdata' }), values: { base } }
+
+/** 我的工具显示的名字：有复制标记的按当前语言现翻，没有就是存的名字。 */
+export function myToolName(tool: MyTool, i18nInstance: I18n = i18n): string {
+  if (!tool.copy) return tool.name
+  const of = tool.copy.of
+  const base = 'builtIn' in of ? (BUILT_IN_TOOLS.find((item) => item.id === of.builtIn)?.name ?? tool.name) : of.text
+  return renderProblem(copyName(base, tool.copy.n), i18nInstance)
 }
 
 export const isMyToolId = (value: unknown): value is string => typeof value === 'string' && MY_TOOL_ID.test(value)
@@ -762,6 +867,17 @@ const trimmed = (value: unknown): string | null =>
 const validCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= MIN_COUNT && value <= MAX_COUNT
 
+const decodeCopy = (value: unknown): CopyMark | undefined => {
+  if (typeof value !== 'object' || value === null) return undefined
+  const { of, n } = value as { of?: unknown; n?: unknown }
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1) return undefined
+  if (typeof of !== 'object' || of === null) return undefined
+  const from = of as { builtIn?: unknown; text?: unknown }
+  if (typeof from.builtIn === 'string') return { of: { builtIn: from.builtIn }, n }
+  if (typeof from.text === 'string' && from.text) return { of: { text: from.text }, n }
+  return undefined
+}
+
 export function decodeMyTools(value: unknown): MyTool[] {
   if (!Array.isArray(value)) return []
   const out: MyTool[] = []
@@ -773,7 +889,15 @@ export function decodeMyTools(value: unknown): MyTool[] {
     if (!isMyToolId(raw.id) || !name || !check.ok) continue
     if (typeof raw.interval !== 'string' || !INTERVAL.test(raw.interval) || !validCount(raw.count)) continue
     if (out.some((tool) => tool.id === raw.id)) continue
-    out.push({ id: raw.id, name, interval: raw.interval, count: raw.count, definition: check.definition })
+    const copy = decodeCopy(raw.copy)
+    out.push({
+      id: raw.id,
+      name,
+      interval: raw.interval,
+      count: raw.count,
+      definition: check.definition,
+      ...(copy ? { copy } : {}),
+    })
     if (out.length >= MAX_MY_TOOLS) break
   }
   return out
@@ -799,60 +923,76 @@ export function applyMyToolAction(
   newId: () => string,
 ): { list: MyTool[]; result: MyToolResult } {
   const fail = (message: string) => ({ list: list as MyTool[], result: { ok: false, message } as MyToolResult })
-  if (typeof action !== 'object' || action === null) return fail('动作不合法')
+  if (typeof action !== 'object' || action === null) return fail(t`动作不合法`)
   if (action.type === 'copy') {
     const source =
       BUILT_IN_TOOLS.find((tool) => tool.id === action.from) ?? list.find((tool) => tool.id === action.from)
-    if (!source) return fail('没有这份工具')
-    if (list.length >= MAX_MY_TOOLS) return fail(`我的工具满了（最多 ${MAX_MY_TOOLS} 份），先删几份`)
+    if (!source) return fail(t`没有这份工具`)
+    if (list.length >= MAX_MY_TOOLS) return fail(plural(MAX_MY_TOOLS, { other: '我的工具满了（最多 # 份），先删几份' }))
     const interval = action.interval ?? ('interval' in source ? source.interval : 'H1')
     const count = action.count ?? ('count' in source ? source.count : 200)
     if (!INTERVAL.test(interval) || !validCount(count))
-      return fail(`周期不合法，或根数不在 ${MIN_COUNT} 到 ${MAX_COUNT}`)
-    let name = action.name === undefined ? `${source.name} 的副本` : trimmed(action.name)
-    if (!name) return fail(`名字要 1 到 ${MAX_MY_TOOL_NAME} 个字`)
-    if (action.name === undefined) for (let n = 2; nameTaken(list, name); n += 1) name = `${source.name} 的副本 ${n}`
-    else if (nameTaken(list, name)) return fail(`已经有叫「${name}」的工具`)
+      return fail(t`周期不合法，或根数不在 ${MIN_COUNT} 到 ${MAX_COUNT}`)
+    // 自动起的名字存一份创建时的兜底（读不出标记时用），显示时由 copy 标记按当前语言重翻；用户自己起的名字不打标记。
+    const auto = action.name === undefined
+    let n = 1
+    let name = auto ? storedCopyName(source.name, n) : trimmed(action.name)
+    if (!name) return fail(plural(MAX_MY_TOOL_NAME, { other: '名字要 1 到 # 个字' }))
+    if (auto)
+      while (nameTaken(list, name)) {
+        n += 1
+        name = storedCopyName(source.name, n)
+      }
+    else if (nameTaken(list, name)) return fail(t`已经有叫「${name}」的工具`)
     const id = `my-${newId()}`
-    if (!isMyToolId(id)) return fail('新工具的编号不合法')
+    if (!isMyToolId(id)) return fail(t`新工具的编号不合法`)
     const definition = { ...structuredClone(source.definition), title: name }
+    // 复制的复制沿用原来的来源标记，名字才会随语言变；只有用户自己起名的我的工具才按名字存文字。
+    const of: CopyMark['of'] =
+      ('copy' in source && source.copy ? source.copy.of : undefined) ??
+      (BUILT_IN_TOOLS.some((tool) => tool.id === action.from) ? { builtIn: action.from } : { text: source.name })
     return {
-      list: [...list, { id, name, interval, count, definition }],
-      result: { ok: true, id, message: `已复制为「${name}」` },
+      list: [...list, { id, name, interval, count, definition, ...(auto ? { copy: { of, n } } : {}) }],
+      result: { ok: true, id, message: t`已复制为「${name}」` },
     }
   }
   const found = list.find((tool) => tool.id === action.id)
-  if (!found) return fail('没有这份我的工具')
+  if (!found) return fail(t`没有这份我的工具`)
   if (action.type === 'delete')
-    return { list: list.filter((tool) => tool !== found), result: { ok: true, message: `已删「${found.name}」` } }
+    return { list: list.filter((tool) => tool !== found), result: { ok: true, message: t`已删「${found.name}」` } }
   if (action.type === 'rename') {
     const name = trimmed(action.name)
-    if (!name) return fail(`名字要 1 到 ${MAX_MY_TOOL_NAME} 个字`)
-    if (nameTaken(list, name, found.id)) return fail(`已经有叫「${name}」的工具`)
-    const next = { ...found, name, definition: { ...found.definition, title: name } }
+    if (!name) return fail(plural(MAX_MY_TOOL_NAME, { other: '名字要 1 到 # 个字' }))
+    if (nameTaken(list, name, found.id)) return fail(t`已经有叫「${name}」的工具`)
+    const next: MyTool = { ...found, name, definition: { ...found.definition, title: name } }
+    delete next.copy
     return {
       list: list.map((tool) => (tool === found ? next : tool)),
-      result: { ok: true, message: `已改名为「${name}」` },
+      result: { ok: true, message: t`已改名为「${name}」` },
     }
   }
-  if (action.type !== 'params') return fail('动作不合法')
+  if (action.type !== 'params') return fail(t`动作不合法`)
   const interval = action.interval ?? found.interval
   const count = action.count ?? found.count
-  if (!INTERVAL.test(interval) || !validCount(count)) return fail(`周期不合法，或根数不在 ${MIN_COUNT} 到 ${MAX_COUNT}`)
+  if (!INTERVAL.test(interval) || !validCount(count))
+    return fail(t`周期不合法，或根数不在 ${MIN_COUNT} 到 ${MAX_COUNT}`)
   const model: Record<string, unknown> = { ...found.definition.dataModel }
   for (const [key, value] of Object.entries(action.model ?? {})) {
     const current = model[key]
     if (HOST_KEYS.includes(key) || (typeof current !== 'string' && typeof current !== 'number'))
-      return fail(`参数「${key}」不存在`)
+      return fail(t`参数「${key}」不存在`)
     if (typeof value !== typeof current || (typeof value === 'number' && !Number.isFinite(value)))
-      return fail(`参数「${key}」要是${typeof current === 'number' ? '数字' : '文字'}`)
+      return fail(typeof current === 'number' ? t`参数「${key}」要是数字` : t`参数「${key}」要是文字`)
     model[key] = value
   }
   const definition = { ...found.definition, ...(Object.keys(model).length ? { dataModel: model } : {}) }
   const check = checkDefinition(definition)
-  if (!check.ok) return fail(check.problems.join('；'))
+  if (!check.ok)
+    return fail(
+      check.problems.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: 'separator' })),
+    )
   const next = { ...found, interval, count, definition: check.definition }
-  return { list: list.map((tool) => (tool === found ? next : tool)), result: { ok: true, message: '已改参数' } }
+  return { list: list.map((tool) => (tool === found ? next : tool)), result: { ok: true, message: t`已改参数` } }
 }
 
 export const builtInTool = (id: unknown): BuiltInTool =>
@@ -876,7 +1016,7 @@ export type ActiveTool = {
   name: string
   description: string
   definition: AnalysisDefinition | null
-  problems: readonly string[]
+  problems: readonly Problem[]
   /** 定义绑到哪些顶层数据（要不要品种、自选列表）。 */
   keys: ReadonlySet<string>
   /** 定义用了行情函数（quote、closes、stats）：要有行情连接才算。 */
@@ -896,8 +1036,8 @@ export function activeTool(tool: unknown, definition: unknown, mine: readonly My
       return {
         custom: true,
         mine: false,
-        name: '工具定义不合规',
-        description: '存下的工具定义不合规',
+        name: t`工具定义不合规`,
+        description: t`存下的工具定义不合规`,
         definition: null,
         problems: check.problems,
         keys: new Set(),
@@ -909,7 +1049,7 @@ export function activeTool(tool: unknown, definition: unknown, mine: readonly My
       custom: true,
       mine: false,
       name: parsed.title,
-      description: 'Agent 给的工具',
+      description: t`Agent 给的工具`,
       definition: parsed,
       problems: [],
       keys: boundKeys(parsed),
@@ -924,10 +1064,10 @@ export function activeTool(tool: unknown, definition: unknown, mine: readonly My
       return {
         custom: false,
         mine: true,
-        name: '这份我的工具已经删了',
-        description: '这份我的工具已经删了',
+        name: t`这份我的工具已经删了`,
+        description: t`这份我的工具已经删了`,
         definition: null,
-        problems: ['这份「我的工具」已经删了；在工具条上换一份'],
+        problems: [msg`这份「我的工具」已经删了；在工具条上换一份`],
         keys: new Set(),
         feed: false,
         datasets: new Set(),
@@ -935,8 +1075,8 @@ export function activeTool(tool: unknown, definition: unknown, mine: readonly My
     return {
       custom: false,
       mine: true,
-      name: own.name,
-      description: '我的工具',
+      name: myToolName(own),
+      description: t`我的工具`,
       definition: own.definition,
       problems: [],
       keys: boundKeys(own.definition),

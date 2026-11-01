@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
+import { renderProblem, type Problem } from '../i18n/problem'
 import { formatHourMinute } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 
@@ -9,20 +10,22 @@ import { useDisplayZone } from '../time/use-display-zone'
 
 export function StaleNote({
   at,
-  reason,
+  reason: cause,
   className,
   children,
 }: {
   /** 最后一次好画面的时刻（毫秒时间戳）。 */
   at: number
-  reason: string
+  /** 停住的原因：面板的错误给文字，分析组件的取数原因是描述符（显示时按当前语言翻）。 */
+  reason: string | Problem
   className?: string
   /** 紧跟在文字后面的动作（例：「重新加载」）。 */
   children?: ReactNode
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const zone = useDisplayZone()
   const time = formatHourMinute(at, zone)
+  const reason = typeof cause === 'string' ? cause : renderProblem(cause, i18n)
   return (
     <div className={`kc-stale-note${className ? ` ${className}` : ''}`} role="status">
       <span className="kc-stale-note-text">{t`停在 ${time} · ${reason}`}</span>

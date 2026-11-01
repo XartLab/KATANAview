@@ -15,6 +15,10 @@ msgstr " · 自定义权限"
 msgid " · 默认只能读界面"
 msgstr " · 默认只能读界面"
 
+#: src/analysis/tools.ts
+msgid "，"
+msgstr "，"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.conflictsNotWritten"
@@ -45,6 +49,11 @@ msgstr "、"
 msgctxt "清单分隔符"
 msgid "、"
 msgstr "、"
+
+#: src/analysis/tools.ts
+msgctxt "separator"
+msgid "；"
+msgstr "；"
 
 #. placeholder {0}: panel.plan.unchanged
 #. placeholder {1}: panel.plan.ignored
@@ -100,6 +109,12 @@ msgstr "{0, plural, other {# 条}}"
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, other {# 笔}}"
 
+#. placeholder {0}: shown.length
+#. placeholder {1}: rows.length
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "{0, plural, other {#}} / {1, plural, other {# 条}}"
+msgstr "{0, plural, other {#}} / {1, plural, other {# 条}}"
+
 #. placeholder {0}: denials.scope
 #: src/shell/AgentRow.tsx
 msgid "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范围里"
@@ -110,17 +125,17 @@ msgstr "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范
 msgid "{0, plural, other {被拒 # 次}}"
 msgstr "{0, plural, other {被拒 # 次}}"
 
+#. placeholder {0}: error.message
+#. placeholder {0}: reason.text
+#: src/analysis/functions.ts
+msgid "{0}"
+msgstr "{0}"
+
 #. placeholder {0}: widgets.length
 #. placeholder {1}: item.layout.panes.length
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, other {# 格}}"
-
-#. placeholder {0}: shown.length
-#. placeholder {1}: rows.length
-#: src/shell/TranslationsSettingsPage.tsx
-msgid "{0} / {1, plural, other {# 条}}"
-msgstr "{0} / {1, plural, other {# 条}}"
 
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -173,6 +188,11 @@ msgstr "{0} 调色板 {1} 的颜色"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 账户"
 msgstr "{0} 账户"
+
+#. placeholder {0}: sub(reason)
+#: src/analysis/functions.ts
+msgid "{0}，{seconds} 秒后重试"
+msgstr "{0}，{seconds} 秒后重试"
 
 #. placeholder {0}: channelName(id)
 #. placeholder {0}: failure.name
@@ -242,6 +262,31 @@ msgstr "{at} 要是一个面板：要有 kind，可带 symbol、group、title"
 msgid "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
 msgstr "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
 
+#. placeholder {0}: sub(REJECTED_KEYS[key])
+#: src/analysis/plot-spec.ts
+msgid "{at}：{0}"
+msgstr "{at}：{0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：data 要写成 { \"name\": \"…\" }"
+msgstr "{at}：data 要写成 { \"name\": \"…\" }"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：params 要是数组"
+msgstr "{at}：params 要是数组"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
+msgstr "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
+
+#: src/analysis/definition.ts
+msgid "{at}：要是一个对象，里面有 value（平台函数的调用）、format 等"
+msgstr "{at}：要是一个对象，里面有 value（平台函数的调用）、format 等"
+
+#: src/analysis/definition.ts
+msgid "{at}：要是文字，或一个对象，里面有 value（平台函数的调用）、format 等"
+msgstr "{at}：要是文字，或一个对象，里面有 value（平台函数的调用）、format 等"
+
 #: src/workspace/workspace-spec.ts
 msgid "{at}.children 要正好两个"
 msgstr "{at}.children 要正好两个"
@@ -281,6 +326,76 @@ msgstr "{at}.symbol 跟联动组 {0} 里别的面板不一样（{seen}），同�
 msgid "{at}.title 要是 1 到 {MAX_NAME} 个字"
 msgstr "{at}.title 要是 1 到 {MAX_NAME} 个字"
 
+#. placeholder {0}: sub(DATA_REJECTED[extra] ?? msg`data 只许写 name`)
+#: src/analysis/plot-spec.ts
+msgid "{at}/{extra}：{0}"
+msgstr "{at}/{extra}：{0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}/{i}：参数要写 name"
+msgstr "{at}/{i}：参数要写 name"
+
+#. placeholder {0}: sub(extra === 'bind' ? msg`bind 绑到页面控件，用输入控件组件` : extra === 'select' ? msg`select 选择，#1021 才做` : msg`${extra}`)
+#: src/analysis/plot-spec.ts
+msgid "{at}/{i}/{extra}：参数只许 name、value、expr（不支持 {0}）"
+msgstr "{at}/{i}/{extra}：参数只许 name、value、expr（不支持 {0}）"
+
+#: src/analysis/definition.ts
+msgid "{at}/{key}：整句只能有 sentence 和 slots 两项"
+msgstr "{at}/{key}：整句只能有 sentence 和 slots 两项"
+
+#: src/analysis/definition.ts
+msgid "{at}/{key}：没有这个键，可用 value、format、tone、digits、signed"
+msgstr "{at}/{key}：没有这个键，可用 value、format、tone、digits、signed"
+
+#. placeholder {0}: listOf(HEADLINE_FORMATS)
+#: src/analysis/definition.ts
+msgid "{at}/format：可用 {0}"
+msgstr "{at}/format：可用 {0}"
+
+#: src/analysis/definition.ts
+msgid "{at}/slots：要是一组具名的值（名字对应平台函数的值）"
+msgstr "{at}/slots：要是一组具名的值（名字对应平台函数的值）"
+
+#. placeholder {0}: listOf(HEADLINE_TONES)
+#: src/analysis/definition.ts
+msgid "{at}/tone：可用 {0}"
+msgstr "{at}/tone：可用 {0}"
+
+#: src/analysis/definition.ts
+msgid "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+
+#: src/analysis/tools.ts
+msgctxt "newdata"
+msgid "{base} 的副本"
+msgstr "{base} 的副本"
+
+#: src/analysis/tools.ts
+msgctxt "newdata"
+msgid "{base} 的副本 {n}"
+msgstr "{base} 的副本 {n}"
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：spec 要是一个 Vega-Lite 规格对象"
+msgstr "{base}：spec 要是一个 Vega-Lite 规格对象"
+
+#: src/analysis/transform-steps.ts
+msgid "{base}：steps 要是一个数组，每个元素是一个步骤，如 { \"calculate\": \"datum.a * 2\", \"as\": \"b\" }"
+msgstr "{base}：steps 要是一个数组，每个元素是一个步骤，如 { \"calculate\": \"datum.a * 2\", \"as\": \"b\" }"
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：图层太多（超过 {MAX_LAYERS} 层）"
+msgstr "{base}：图层太多（超过 {MAX_LAYERS} 层）"
+
+#: src/analysis/transform-steps.ts
+msgid "{base}：步骤太多（超过 {MAX_STEPS} 个）"
+msgstr "{base}：步骤太多（超过 {MAX_STEPS} 个）"
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：规格里没有 data.name，图没有数据可画"
+msgstr "{base}：规格里没有 data.name，图没有数据可画"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
@@ -294,6 +409,10 @@ msgstr "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
 #: src/shell/LayoutMenu.tsx
 msgid "{count} 张图"
 msgstr "{count} 张图"
+
+#: src/analysis/plot-spec.ts
+msgid "{extra}"
+msgstr "{extra}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -357,6 +476,10 @@ msgstr "{instrument} 没有仓位，没有可保护的"
 msgid "ledger.backup.duplicateId"
 msgstr "{kind} 里有重复的 id {id}"
 
+#: src/analysis/AnalysisSurface.tsx
+msgid "{label}：{message}"
+msgstr "{label}：{message}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.agentCannotWrite"
@@ -399,6 +522,14 @@ msgstr "{leg}价要{direction}最新价 {last}"
 msgid "ledger.import.batchRejected"
 msgstr "{list}{more}（整批没有写入）"
 
+#: src/analysis/tools.ts
+msgid "{MAX_MY_TOOL_NAME, plural, other {名字要 1 到 # 个字}}"
+msgstr "{MAX_MY_TOOL_NAME, plural, other {名字要 1 到 # 个字}}"
+
+#: src/analysis/tools.ts
+msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
+msgstr "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/evaluate.ts
 msgid "execution.risk.maxTradesBlock"
@@ -438,6 +569,25 @@ msgstr "{name} 模拟盘"
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
 
+#. placeholder {0}: values.length
+#. placeholder {1}: formatValue(first, 'price').text
+#. placeholder {2}: formatValue(last, 'price').text
+#: src/analysis/views/SparklineView.tsx
+msgid "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
+msgstr "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
+
+#. placeholder {0}: bins.length
+#. placeholder {1}: formatValue(lo, format).text
+#. placeholder {2}: formatValue(hi, format).text
+#: src/analysis/views/HistogramView.tsx
+msgid "{name}：{total, plural, other {# 个数}}，分 {0} 格，从 {1} 到 {2}"
+msgstr "{name}：{total, plural, other {# 个数}}，分 {0} 格，从 {1} 到 {2}"
+
+#: src/analysis/views/HistogramView.tsx
+#: src/analysis/views/SparklineView.tsx
+msgid "{name}：没有数据"
+msgstr "{name}：没有数据"
+
 #. placeholder {0}: badge.limitPercent
 #: src/ui/use-badge-names.ts
 msgid "{name}：涨跌幅 {0}%"
@@ -473,6 +623,81 @@ msgstr "{name}要是不小于 1 的整数"
 msgid "execution.risk.notDecimal"
 msgstr "{name}要是十进制数"
 
+#. placeholder {0}: sub(problem)
+#: src/analysis/transform-steps.ts
+msgid "{path}：{0}"
+msgstr "{path}：{0}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：{kind} 步骤缺 {key}"
+msgstr "{path}：{kind} 步骤缺 {key}"
+
+#. placeholder {0}: listOf(kinds)
+#: src/analysis/transform-steps.ts
+msgid "{path}：一个对象只写一个步骤，这里同时有 {0}"
+msgstr "{path}：一个对象只写一个步骤，这里同时有 {0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{path}：不能用 image 标记：规格里不放图片"
+msgstr "{path}：不能用 image 标记：规格里不放图片"
+
+#. placeholder {0}: String(type)
+#. placeholder {1}: listOf(PLOT_MARKS)
+#: src/analysis/plot-spec.ts
+msgid "{path}：标记 {0} 不在白名单里，可用的标记：{1}"
+msgstr "{path}：标记 {0} 不在白名单里，可用的标记：{1}"
+
+#. placeholder {0}: names.length ? listOf(names) : '空对象'
+#. placeholder {1}: listOf(TRANSFORM_STEPS)
+#: src/analysis/transform-steps.ts
+msgid "{path}：步骤 {0} 不在白名单里，可用的步骤：{1}"
+msgstr "{path}：步骤 {0} 不在白名单里，可用的步骤：{1}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：步骤要是一个对象"
+msgstr "{path}：步骤要是一个对象"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：筛选要写成表达式文字，或一个对象：有 field，再有 equal、lt、lte、gt、gte、range、oneOf、valid 中的一个"
+msgstr "{path}：筛选要写成表达式文字，或一个对象：有 field，再有 equal、lt、lte、gt、gte、range、oneOf、valid 中的一个"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：表达式太长（超过 {MAX_EXPRESSION_CHARS} 个字符）"
+msgstr "{path}：表达式太长（超过 {MAX_EXPRESSION_CHARS} 个字符）"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：要是一条表达式（文字）"
+msgstr "{path}：要是一条表达式（文字）"
+
+#: src/analysis/plot-spec.ts
+msgid "{path}：规格嵌套太深（超过 {MAX_DEPTH} 层）"
+msgstr "{path}：规格嵌套太深（超过 {MAX_DEPTH} 层）"
+
+#. placeholder {0}: listOf(KEYS[kind])
+#: src/analysis/transform-steps.ts
+msgid "{path}/{key}：{kind} 步骤没有这个键，可用的键：{0}"
+msgstr "{path}/{key}：{kind} 步骤没有这个键，可用的键：{0}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{key}：筛选不能读选择（交互），改用表达式或 field 谓词"
+msgstr "{path}/{key}：筛选不能读选择（交互），改用表达式或 field 谓词"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{kind}：要是一个数组，元素如 { \"op\": \"mean\", \"field\": \"x\", \"as\": \"avg\" }"
+msgstr "{path}/{kind}：要是一个数组，元素如 { \"op\": \"mean\", \"field\": \"x\", \"as\": \"avg\" }"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{kind}/{j}：要写 op 和 as（新列的名字）"
+msgstr "{path}/{kind}/{j}：要写 op 和 as（新列的名字）"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/as：要是新列的名字（文字）"
+msgstr "{path}/as：要是新列的名字（文字）"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/fold：要是列名的数组"
+msgstr "{path}/fold：要是列名的数组"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.added"
@@ -487,6 +712,38 @@ msgstr "{pending}新增 {length} 条"
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.added"
 msgstr "{pending}新增 {length} 条{label}"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/args/cite：由平台填，不用写；要来源角标在 Readout、Headline 上写 \"cite\": true"
+msgstr "{pointer}/args/cite：由平台填，不用写；要来源角标在 Readout、Headline 上写 \"cite\": true"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/cite：值要用 field 从 query 取的表里取数，才有来源可写"
+msgstr "{pointer}/cite：值要用 field 从 query 取的表里取数，才有来源可写"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/cite：只写 true，来源由平台从产出这个数的 query 取，不用自己写"
+msgstr "{pointer}/cite：只写 true，来源由平台从产出这个数的 query 取，不用自己写"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"call\": \"stats\", \"args\": … } }"
+msgstr "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"call\": \"stats\", \"args\": … } }"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data：规格用了 data.name \"{name}\"，这里没有给它的平台函数"
+msgstr "{pointer}/data：规格用了 data.name \"{name}\"，这里没有给它的平台函数"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data/{name}：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "{pointer}/data/{name}：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/params：写成 { \"path\": \"/params\" }，输入控件的值才会进图"
+msgstr "{pointer}/params：写成 { \"path\": \"/params\" }，输入控件的值才会进图"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
+msgstr "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1014,6 +1271,7 @@ msgstr "1 周"
 msgid "1 天"
 msgstr "1 天"
 
+#: src/analysis/tools.ts
 #: src/shell/alert-form.ts
 msgid "1 小时"
 msgstr "1 小时"
@@ -1021,6 +1279,14 @@ msgstr "1 小时"
 #: src/analysis/economic-calendar.ts
 msgid "14 天"
 msgstr "14 天"
+
+#: src/analysis/tools.ts
+msgid "15 分钟"
+msgstr "15 分钟"
+
+#: src/analysis/tools.ts
+msgid "1R 目标价"
+msgstr "1R 目标价"
 
 #: src/shell/LayoutMenu.tsx
 msgid "2 列"
@@ -1041,6 +1307,14 @@ msgstr "2 行"
 #: src/shell/LayoutMenu.tsx
 msgid "2×2"
 msgstr "2×2"
+
+#: src/analysis/tools.ts
+msgid "24 小时涨跌"
+msgstr "24 小时涨跌"
+
+#: src/analysis/tools.ts
+msgid "2R 目标价"
+msgstr "2R 目标价"
 
 #: src/shell/LayoutMenu.tsx
 msgid "3 列"
@@ -1070,6 +1344,10 @@ msgstr "3×3"
 msgid "30 天"
 msgstr "30 天"
 
+#: src/analysis/tools.ts
+msgid "3R 目标价"
+msgstr "3R 目标价"
+
 #: src/shell/LayoutMenu.tsx
 msgid "4 列"
 msgstr "4 列"
@@ -1078,9 +1356,17 @@ msgstr "4 列"
 msgid "4 列 × 2 行"
 msgstr "4 列 × 2 行"
 
+#: src/analysis/tools.ts
+msgid "4 小时"
+msgstr "4 小时"
+
 #: src/shell/LayoutMenu.tsx
 msgid "4 行"
 msgstr "4 行"
+
+#: src/analysis/tools.ts
+msgid "5 分钟"
+msgstr "5 分钟"
 
 #: src/shell/LayoutMenu.tsx
 msgid "5 列"
@@ -1227,6 +1513,10 @@ msgstr "Agent 报告"
 msgid "Agent 生成 · 未核对"
 msgstr "Agent 生成 · 未核对"
 
+#: src/analysis/tools.ts
+msgid "Agent 给的工具"
+msgstr "Agent 给的工具"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent 试穿"
 msgstr "Agent 试穿"
@@ -1286,6 +1576,10 @@ msgstr "batches 里有不合法的批次"
 msgid "panel.bidAskTape.title"
 msgstr "Bid/Ask Tape"
 
+#: src/analysis/plot-spec.ts
+msgid "bind 绑到页面控件，用输入控件组件"
+msgstr "bind 绑到页面控件，用输入控件组件"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.badBy"
@@ -1319,6 +1613,14 @@ msgstr "counts 要有 ours、theirs、matched 三个非负整数"
 #: src/shell/TranslationEditor.tsx
 msgid "Ctrl+Enter"
 msgstr "Ctrl+Enter"
+
+#: src/analysis/plot-spec.ts
+msgid "data 只许写 name"
+msgstr "data 只许写 name"
+
+#: src/analysis/definition.ts
+msgid "dataModel 要是一个对象"
+msgstr "dataModel 要是一个对象"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1599,6 +1901,10 @@ msgstr "request.side 是 buy 或 sell"
 msgid "ledger.intent.requestBadType"
 msgstr "request.type 不合法"
 
+#: src/analysis/plot-spec.ts
+msgid "select 选择，#1021 才做"
+msgstr "select 选择，#1021 才做"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badSide"
@@ -1728,6 +2034,10 @@ msgstr "verdict 是 approved 的意图要是 assistant_approved，并写批准�
 msgid "YAML 写得不对：{detail}"
 msgstr "YAML 写得不对：{detail}"
 
+#: src/analysis/tools.ts
+msgid "σ（每根收益的标准差）"
+msgstr "σ（每根收益的标准差）"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.tooManyWorking"
@@ -1741,6 +2051,10 @@ msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
 #: src/shell/AlertSettingsPage.tsx
 msgid "一条提示显示几秒"
 msgstr "一条提示显示几秒"
+
+#: src/analysis/katana-catalog.tsx
+msgid "一样大"
+msgstr "一样大"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1809,6 +2123,14 @@ msgstr "上沿"
 msgid "上沿要高过下沿"
 msgstr "上沿要高过下沿"
 
+#: src/analysis/katana-catalog.tsx
+msgid "上涨"
+msgstr "上涨"
+
+#: src/analysis/tools.ts
+msgid "上涨占比"
+msgstr "上涨占比"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
 msgstr "上游没取到"
@@ -1836,6 +2158,10 @@ msgstr "下单面板"
 msgid "下沿"
 msgstr "下沿"
 
+#: src/analysis/katana-catalog.tsx
+msgid "下跌"
+msgstr "下跌"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "下载"
 msgstr "下载"
@@ -1851,6 +2177,10 @@ msgstr "不再询问"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "不再询问的期限"
 msgstr "不再询问的期限"
+
+#: src/analysis/katana-catalog.tsx
+msgid "不分组"
+msgstr "不分组"
 
 #. placeholder {0}: formatDayMinute(keep)
 #: src/shell/AlertDialog.tsx
@@ -1873,6 +2203,14 @@ msgstr "不按当前品种"
 msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
 msgstr "不支持 gettext 的复数形式，复数写在 ICU 里"
 
+#: src/analysis/plot-spec.ts
+msgid "不支持 projection（地图）"
+msgstr "不支持 projection（地图）"
+
+#: src/analysis/plot-spec.ts
+msgid "不支持 selection（交互，#1021 才做）"
+msgstr "不支持 selection（交互，#1021 才做）"
+
 #: src/i18n/compile.ts
 msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
 msgstr "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
@@ -1888,6 +2226,7 @@ msgid "ledger.backup.notBackup"
 msgstr "不是 KATANA 台账的备份文件"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/analysis/definition.ts
 #: src/analysis/script/definition.ts
 msgid "不是合法的 JSON：{0}"
 msgstr "不是合法的 JSON：{0}"
@@ -1895,6 +2234,62 @@ msgstr "不是合法的 JSON：{0}"
 #: src/shell/AlertSettingsPage.tsx
 msgid "不生效的也画，颜色淡、不能拖"
 msgstr "不生效的也画，颜色淡、不能拖"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 background：背景由主题给"
+msgstr "不能写 background：背景由主题给"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 config：外观由主题给"
+msgstr "不能写 config：外观由主题给"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 data.format"
+msgstr "不能写 data.format"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 data.url：不加载外部数据，数据只从平台函数进"
+msgstr "不能写 data.url：不加载外部数据，数据只从平台函数进"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 href：规格里不放链接"
+msgstr "不能写 href：规格里不放链接"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 url：规格里不放链接、也不加载外部资源"
+msgstr "不能写 url：规格里不放链接、也不加载外部资源"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 usermeta"
+msgstr "不能写 usermeta"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写加载器"
+msgstr "不能写加载器"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写死数据（data.values）：数据只从平台函数进，写 { \"name\": \"…\" } 并在 Plot 的 data 属性里映射到函数"
+msgstr "不能写死数据（data.values）：数据只从平台函数进，写 { \"name\": \"…\" } 并在 Plot 的 data 属性里映射到函数"
+
+#: src/analysis/plot-spec.ts
+msgid "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
+msgstr "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.graticule 生成数据"
+msgstr "不能用 data.graticule 生成数据"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.sequence 生成数据：数据只从平台函数进"
+msgstr "不能用 data.sequence 生成数据：数据只从平台函数进"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.sphere 生成数据"
+msgstr "不能用 data.sphere 生成数据"
+
+#: src/analysis/expression.ts
+msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
+msgstr "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "不要 token"
@@ -2115,14 +2510,30 @@ msgstr "仓位"
 msgid "execution.risk.fewInstruments"
 msgstr "仓位不到两个品种，暂不适用"
 
+#: src/analysis/tools.ts
+msgid "仓位数量"
+msgstr "仓位数量"
+
+#: src/analysis/tools.ts
+msgid "仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多算，反之做空；1R 是入场价到止损价的距离。入场价等于止损价时算不出，读数显示「—」。"
+msgstr "仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多算，反之做空；1R 是入场价到止损价的距离。入场价等于止损价时算不出，读数显示「—」。"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.position-calculator.title"
 msgstr "仓位计算器"
 
+#: src/analysis/tools.ts
+msgid "仓位计算器"
+msgstr "仓位计算器"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "以后都不问"
+
+#: src/analysis/tools.ts
+msgid "价位"
+msgstr "价位"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -2139,6 +2550,7 @@ msgstr "价位合并：加大一档"
 msgid "hotkey.dom.autoScale.name"
 msgstr "价位合并：自动"
 
+#: src/analysis/tools.ts
 #: src/shell/AlertDialog.tsx
 msgid "价格"
 msgstr "价格"
@@ -2302,6 +2714,14 @@ msgstr "克隆选中的绘图"
 msgctxt "tooltip"
 msgid "入口已经就位，功能还没做。"
 msgstr "入口已经就位，功能还没做。"
+
+#: src/analysis/tools.ts
+msgid "入场"
+msgstr "入场"
+
+#: src/analysis/tools.ts
+msgid "入场价"
+msgstr "入场价"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2525,10 +2945,18 @@ msgstr "最多同时显示"
 msgid "execution.risk.limit.topConcentration.description"
 msgstr "最大单品种市值占总名义敞口的比例；仓位不止一个品种时才有意义"
 
+#: src/analysis/tools.ts
+msgid "最大回撤"
+msgstr "最大回撤"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "最大笔数"
+
+#: src/analysis/tools.ts
+msgid "最新价"
+msgstr "最新价"
 
 #: src/shell/QuickSearch.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -2538,6 +2966,15 @@ msgstr "最近"
 #: src/shell/PendingQueueDialog.tsx
 msgid "最近处理的"
 msgstr "最近处理的"
+
+#: src/analysis/tools.ts
+msgid "最近收盘"
+msgstr "最近收盘"
+
+#: src/analysis/tools.ts
+msgctxt "headline"
+msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
+msgstr "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2565,6 +3002,10 @@ msgstr "出错"
 msgid "出错"
 msgstr "出错"
 
+#: src/analysis/views/HistogramView.tsx
+msgid "分布"
+msgstr "分布"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.analysis-tools.title"
@@ -2578,6 +3019,10 @@ msgstr "分析组件"
 #: src/shell/SymbolSearch.tsx
 msgid "分类"
 msgstr "分类"
+
+#: src/analysis/katana-catalog.tsx
+msgid "分组"
+msgstr "分组"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -2786,6 +3231,10 @@ msgstr "删除这种语言"
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "删除选中的绘图"
 
+#: src/analysis/tools.ts
+msgid "到"
+msgstr "到"
+
 #: src/shell/AlertDialog.tsx
 msgid "到期"
 msgstr "到期"
@@ -2857,6 +3306,10 @@ msgstr "动作"
 msgid "ledger.fail.badAction"
 msgstr "动作不合法"
 
+#: src/analysis/tools.ts
+msgid "动作不合法"
+msgstr "动作不合法"
+
 #: src/ui/use-badge-names.ts
 msgid "北交所"
 msgstr "北交所"
@@ -2864,6 +3317,10 @@ msgstr "北交所"
 #: src/shell/QuickSearch.tsx
 msgid "匹配 {alias}"
 msgstr "匹配 {alias}"
+
+#: src/analysis/tools.ts
+msgid "区间涨跌"
+msgstr "区间涨跌"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -2944,6 +3401,18 @@ msgstr "参数 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgid "参数 {index} 的 type 只能是 {0}"
 msgstr "参数 {index} 的 type 只能是 {0}"
 
+#: src/analysis/tools.ts
+msgid "参数「{key}」不存在"
+msgstr "参数「{key}」不存在"
+
+#: src/analysis/tools.ts
+msgid "参数「{key}」要是数字"
+msgstr "参数「{key}」要是数字"
+
+#: src/analysis/tools.ts
+msgid "参数「{key}」要是文字"
+msgstr "参数「{key}」要是文字"
+
 #: src/shell/ShellDialogs.tsx
 msgid "参照"
 msgstr "参照"
@@ -2952,16 +3421,19 @@ msgstr "参照"
 msgid "反馈问题"
 msgstr "反馈问题"
 
-#. placeholder {0}: value.unavailable
 #: src/analysis/RawDataView.tsx
-msgid "取不到：{0}"
-msgstr "取不到：{0}"
+msgid "取不到："
+msgstr "取不到："
 
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
 #: src/shell/CustomSourceEditor.tsx
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
+
+#: src/analysis/functions.ts
+msgid "取数失败，服务没有说原因"
+msgstr "取数失败，服务没有说原因"
 
 #: src/shell/AlertDialog.tsx
 #: src/shell/ConnectionForm.tsx
@@ -2990,6 +3462,16 @@ msgstr "取消改名"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.cancelTool.name"
 msgstr "取消绘图工具、选中、读数模式或聚焦的交易"
+
+#. placeholder {0}: sub(reasonText(error))
+#: src/analysis/functions.ts
+msgid "变换失败：{0}"
+msgstr "变换失败：{0}"
+
+#. placeholder {0}: sub(problems[0])
+#: src/analysis/functions.ts
+msgid "变换步骤不合规：{0}"
+msgstr "变换步骤不合规：{0}"
 
 #: src/shell/SymbolSearch.tsx
 msgid "叠加品种"
@@ -3041,6 +3523,11 @@ msgstr "只能撤销已应用的批次"
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.mode.reduceOnly"
 msgstr "只许减仓"
+
+#: src/analysis/tools.ts
+msgctxt "headline"
+msgid "可开 {size}，名义 {notional}，占权益 {leverage}"
+msgstr "可开 {size}，名义 {notional}，占权益 {leverage}"
 
 #: src/ui/Cite.tsx
 msgid "可得时点"
@@ -3122,6 +3609,10 @@ msgctxt "tooltip"
 msgid "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
 msgstr "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
 
+#: src/analysis/tools.ts
+msgid "名义价值（USDT）"
+msgstr "名义价值（USDT）"
+
 #: src/shell/MyStuff.tsx
 msgid "名字"
 msgstr "名字"
@@ -3187,6 +3678,14 @@ msgctxt "tooltip"
 msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
 msgstr "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
 
+#: src/analysis/tools.ts
+msgid "周期"
+msgstr "周期"
+
+#: src/analysis/tools.ts
+msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
+msgstr "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
+
 #: src/shell/QuickSearch.tsx
 msgid "命令"
 msgstr "命令"
@@ -3205,6 +3704,7 @@ msgstr "命令搜索"
 msgid "execution.risk.nochange"
 msgstr "和现在的限额一样，没有改动"
 
+#: src/analysis/tools.ts
 #: src/shell/AlertDialog.tsx
 msgid "品种"
 msgstr "品种"
@@ -3452,6 +3952,10 @@ msgstr "在现价添加提醒"
 msgid "在终端里运行："
 msgstr "在终端里运行："
 
+#: src/analysis/katana-catalog.tsx
+msgid "在联动组里换到 {value}"
+msgstr "在联动组里换到 {value}"
+
 #: src/shell/AccountSummary.tsx
 msgid "在途委托"
 msgstr "在途委托"
@@ -3475,6 +3979,10 @@ msgstr "场所里没有这张订单"
 #: packages/execution/src/gateway.ts
 msgid "execution.ended.venueLostOrder"
 msgstr "场所里没有这张订单（上一次页面留下的），撤掉它"
+
+#: src/analysis/tools.ts
+msgid "均值"
+msgstr "均值"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3590,6 +4098,10 @@ msgstr "多出 {0}"
 msgid "ledger.side.long"
 msgstr "多头"
 
+#: src/analysis/katana-catalog.tsx
+msgid "大小来自"
+msgstr "大小来自"
+
 #: src/analysis/economic-calendar.ts
 msgid "天数"
 msgstr "天数"
@@ -3606,6 +4118,10 @@ msgstr "套到当前的图上"
 msgid "字段"
 msgstr "字段"
 
+#: src/analysis/tools.ts
+msgid "存下的工具定义不合规"
+msgstr "存下的工具定义不合规"
+
 #: src/shell/MainMenu.tsx
 msgid "学习"
 msgstr "学习"
@@ -3620,9 +4136,14 @@ msgstr "完成"
 msgid "官方"
 msgstr "官方"
 
+#: src/analysis/AnalysisSurface.tsx
 #: src/shell/my-stuff.ts
 msgid "定义不合规"
 msgstr "定义不合规"
+
+#: src/analysis/definition.ts
+msgid "定义太大（超过 {MAX_DEFINITION_CHARS} 个字符）"
+msgstr "定义太大（超过 {MAX_DEFINITION_CHARS} 个字符）"
 
 #: src/analysis/script/definition.ts
 msgid "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
@@ -3631,6 +4152,14 @@ msgstr "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
 #: src/analysis/script/definition.ts
 msgid "定义要是一个对象"
 msgstr "定义要是一个对象"
+
+#: src/analysis/definition.ts
+msgid "定义要是一个对象，有 title、components、dataModel 三项"
+msgstr "定义要是一个对象，有 title、components、dataModel 三项"
+
+#: src/analysis/definition.ts
+msgid "定义里有网址：分析组件不取外部地址，数据只走平台函数"
+msgstr "定义里有网址：分析组件不取外部地址，数据只走平台函数"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3762,6 +4291,10 @@ msgstr "工作区范围"
 msgid "panel.group.tools.title"
 msgstr "工具"
 
+#: src/analysis/tools.ts
+msgid "工具定义不合规"
+msgstr "工具定义不合规"
+
 #: src/shell/LayoutMenu.tsx
 msgid "左 1 右 2"
 msgstr "左 1 右 2"
@@ -3830,6 +4363,11 @@ msgstr "已停止"
 msgid "ledger.review.written"
 msgstr "已写复盘"
 
+#. placeholder {0}: found.name
+#: src/analysis/tools.ts
+msgid "已删「{0}」"
+msgstr "已删「{0}」"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.deleted"
@@ -3872,6 +4410,10 @@ msgstr "已在另一个窗口打开"
 #: src/shell/AgentInvite.tsx
 msgid "已复制"
 msgstr "已复制"
+
+#: src/analysis/tools.ts
+msgid "已复制为「{name}」"
+msgstr "已复制为「{name}」"
 
 #. placeholder {0}: nameOf(source!)
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -3978,6 +4520,11 @@ msgstr "已改"
 msgid "ledger.playbook.updated"
 msgstr "已改剧本「{name}」"
 
+#: src/analysis/tools.ts
+msgid "已改参数"
+msgstr "已改参数"
+
+#: src/analysis/tools.ts
 #: src/shell/MyStuff.tsx
 msgid "已改名为「{name}」"
 msgstr "已改名为「{name}」"
@@ -4022,6 +4569,10 @@ msgstr "已经是{mode} {leverage}x"
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.nameTaken"
 msgstr "已经有叫「{name}」的剧本"
+
+#: src/analysis/tools.ts
+msgid "已经有叫「{name}」的工具"
+msgstr "已经有叫「{name}」的工具"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -4163,6 +4714,10 @@ msgstr "幅度（%）"
 msgid "alerts.rule.moveBelowZero"
 msgstr "幅度要大于 0"
 
+#: src/analysis/katana-catalog.tsx
+msgid "平"
+msgstr "平"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closedCount"
@@ -4172,6 +4727,10 @@ msgstr "平了 {done} 条"
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closePartial"
 msgstr "平了 {done} 条，{failed} 条没平：{message}"
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "平台函数出错"
+msgstr "平台函数出错"
 
 #: src/shell/Gate.tsx
 msgid "延迟"
@@ -4224,14 +4783,34 @@ msgstr "引擎节点停了"
 msgid "引擎节点停了并已退出，下面是最后一帧"
 msgstr "引擎节点停了并已退出，下面是最后一帧"
 
+#: src/analysis/tools.ts
+msgid "弱势低波动"
+msgstr "弱势低波动"
+
+#: src/analysis/tools.ts
+msgid "弱势高波动"
+msgstr "弱势高波动"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 
+#: src/analysis/tools.ts
+msgid "强势低波动"
+msgstr "强势低波动"
+
+#: src/analysis/tools.ts
+msgid "强势高波动"
+msgstr "强势高波动"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-scatter.title"
+msgstr "强弱象限"
+
+#: src/analysis/tools.ts
+msgid "强弱象限"
 msgstr "强弱象限"
 
 #: src/shell/SymbolSearch.tsx
@@ -4360,6 +4939,10 @@ msgstr "我的"
 msgid "我的东西"
 msgstr "我的东西"
 
+#: src/analysis/tools.ts
+msgid "我的工具"
+msgstr "我的工具"
+
 #: src/analysis/script/library.ts
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 msgstr "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
@@ -4458,6 +5041,10 @@ msgstr "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
 msgid "ledger.intent.approvalPair"
 msgstr "批准人和批准时间要么都写，要么都不写"
 
+#: src/analysis/AnalysisSurface.tsx
+msgid "找不到子组件"
+msgstr "找不到子组件"
+
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
 msgid "把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。"
@@ -4528,10 +5115,18 @@ msgctxt "tooltip"
 msgid "按现在的音量"
 msgstr "按现在的音量"
 
+#: src/analysis/tools.ts
+msgid "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
+msgstr "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置"
 msgstr "按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置"
+
+#: src/analysis/tools.ts
+msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
+msgstr "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "按配置接的数据源"
@@ -4697,10 +5292,26 @@ msgstr "操作"
 msgid "panel.analysis-tool.returns-volatility.title"
 msgstr "收益与波动"
 
+#: src/analysis/tools.ts
+msgid "收益与波动"
+msgstr "收益与波动"
+
+#: src/analysis/tools.ts
+msgid "收益从"
+msgstr "收益从"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.title"
 msgstr "收益分布：当前在哪"
+
+#: src/analysis/tools.ts
+msgid "收益分布：当前在哪"
+msgstr "收益分布：当前在哪"
+
+#: src/analysis/tools.ts
+msgid "收盘价"
+msgstr "收盘价"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -4799,6 +5410,10 @@ msgstr "数据时点"
 msgid "数据源没连，连上之后才判断"
 msgstr "数据源没连，连上之后才判断"
 
+#: src/analysis/tables.ts
+msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
+msgstr "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
+
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"
 msgstr "数据集回了 0 行"
@@ -4857,6 +5472,10 @@ msgstr "新增 {0, plural, other {# 条}}，覆盖 {1, plural, other {# 条}}，
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
 msgstr "新增 {added} 行，删除 {removed} 行"
+
+#: src/analysis/tools.ts
+msgid "新工具的编号不合法"
+msgstr "新工具的编号不合法"
 
 #: src/shell/AddMenu.tsx
 msgid "新建"
@@ -4951,6 +5570,10 @@ msgstr "日志"
 #: packages/execution/src/risk/types.ts
 msgid "execution.risk.limit.dailyProfit.name"
 msgstr "日盈上限"
+
+#: src/analysis/tools.ts
+msgid "日线"
+msgstr "日线"
 
 #: src/shell/settings-pages.ts
 #: src/shell/TimeZoneSettingsPage.tsx
@@ -5151,6 +5774,10 @@ msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "本软件不构成投资建议。"
 
+#: src/analysis/tools.ts
+msgid "杠杆"
+msgstr "杠杆"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.badLeverage"
@@ -5219,6 +5846,10 @@ msgstr "标签的组是 {list}"
 msgid "ledger.tag.needsName"
 msgstr "标签要有名字（1 到 64 个字）"
 
+#: src/analysis/tools.ts
+msgid "根数"
+msgstr "根数"
+
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "检查模式"
@@ -5255,10 +5886,26 @@ msgstr "模拟盘"
 msgid "execution.leg.stopLoss"
 msgstr "止损"
 
+#: src/analysis/tools.ts
+msgid "止损"
+msgstr "止损"
+
+#: src/analysis/tools.ts
+msgid "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
+msgstr "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
+
+#: src/analysis/tools.ts
+msgid "止损价"
+msgstr "止损价"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.stopLossSide"
 msgstr "止损价要{direction}入场价 {reference}"
+
+#: src/analysis/tools.ts
+msgid "止损距离"
+msgstr "止损距离"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -5334,6 +5981,22 @@ msgstr "正式"
 #: src/shell/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
 msgstr "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
+
+#: src/analysis/tools.ts
+msgid "每根收益"
+msgstr "每根收益"
+
+#: src/analysis/tools.ts
+msgid "每根收益的分布"
+msgstr "每根收益的分布"
+
+#: src/analysis/tools.ts
+msgid "每根收益的波动"
+msgstr "每根收益的波动"
+
+#: src/analysis/tools.ts
+msgid "每根波动"
+msgstr "每根波动"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
@@ -5527,6 +6190,14 @@ msgstr "没有本机服务"
 msgid "没有标准数据集 {detail}"
 msgstr "没有标准数据集 {detail}"
 
+#: src/analysis/definition.ts
+msgid "没有根组件（id 为 root 的那个）"
+msgstr "没有根组件（id 为 root 的那个）"
+
+#: src/analysis/definition.ts
+msgid "没有组件（components）"
+msgstr "没有组件（components）"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.nothingToClose"
@@ -5614,6 +6285,14 @@ msgstr "没有这个连接"
 msgid "ledger.review.notFound"
 msgstr "没有这份复盘"
 
+#: src/analysis/tools.ts
+msgid "没有这份工具"
+msgstr "没有这份工具"
+
+#: src/analysis/tools.ts
+msgid "没有这份我的工具"
+msgstr "没有这份我的工具"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.notFound"
@@ -5658,6 +6337,14 @@ msgstr "没有这笔成交"
 msgid "没有连上的来源"
 msgstr "没有连上的来源"
 
+#: src/analysis/functions.ts
+msgid "没有连接提供 {symbol} 的行情"
+msgstr "没有连接提供 {symbol} 的行情"
+
+#: src/analysis/functions.ts
+msgid "没有连接提供数据集 {dataset}"
+msgstr "没有连接提供数据集 {dataset}"
+
 #. placeholder {0}: result.message
 #: src/shell/PendingQueueDialog.tsx
 msgid "没能执行：{0}"
@@ -5667,6 +6354,18 @@ msgstr "没能执行：{0}"
 #: src/shell/PendingQueueDialog.tsx
 msgid "没能拒绝：{0}"
 msgstr "没能拒绝：{0}"
+
+#: src/analysis/tools.ts
+msgid "波动中位数"
+msgstr "波动中位数"
+
+#: src/analysis/tools.ts
+msgid "波动也最大"
+msgstr "波动也最大"
+
+#: src/analysis/tools.ts
+msgid "波动最大"
+msgstr "波动最大"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5905,6 +6604,10 @@ msgstr "界面里没有这条文案"
 msgid "alerts.rule.percentTooBig"
 msgstr "百分比要小于 100"
 
+#: src/analysis/tools.ts
+msgid "的副本"
+msgstr "的副本"
+
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
 msgstr "盘中异动"
@@ -5955,6 +6658,10 @@ msgstr "确认导入"
 msgid "视图"
 msgstr "视图"
 
+#: src/analysis/tools.ts
+msgid "离入场价"
+msgstr "离入场价"
+
 #: src/ui/use-badge-names.ts
 msgid "科创板"
 msgstr "科创板"
@@ -5990,6 +6697,11 @@ msgstr "窗口内比最高跌了这么多"
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.badWindow"
 msgstr "窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或 1 天"
+
+#. placeholder {0}: i + 1
+#: src/analysis/definition.ts
+msgid "第 {0} 个组件缺 id"
+msgstr "第 {0} 个组件缺 id"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6084,6 +6796,65 @@ msgstr "红涨绿跌"
 msgid "组"
 msgstr "组"
 
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 引用了不存在的子组件：{child}"
+msgstr "组件 {0} 引用了不存在的子组件：{child}"
+
+#. placeholder {0}: item.id
+#. placeholder {1}: listOf(either, 'disjunction')
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
+msgstr "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
+msgstr "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 value 要绑到数据模型的路径（{ \"path\": \"/…\" }），别的组件按它筛"
+msgstr "组件 {0} 的 value 要绑到数据模型的路径（{ \"path\": \"/…\" }），别的组件按它筛"
+
+#. placeholder {0}: item.id
+#. placeholder {1}: String(item.component)
+#: src/analysis/definition.ts
+msgid "组件 {0} 的类型不在目录里：{1}"
+msgstr "组件 {0} 的类型不在目录里：{1}"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0}：dataModel.params.{name} 要是 options 里某一项的 value 作默认值"
+msgstr "组件 {0}：dataModel.params.{name} 要是 options 里某一项的 value 作默认值"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0}：dataModel.params.{name} 要有一个数作默认值"
+msgstr "组件 {0}：dataModel.params.{name} 要有一个数作默认值"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 id 重复：{0}"
+msgstr "组件 id 重复：{0}"
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "组件不在目录里"
+msgstr "组件不在目录里"
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "组件出错"
+msgstr "组件出错"
+
+#: src/analysis/definition.ts
+msgid "组件太多（超过 {MAX_COMPONENTS} 个）"
+msgstr "组件太多（超过 {MAX_COMPONENTS} 个）"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.portfolio.title"
@@ -6162,6 +6933,10 @@ msgstr "缺品种"
 msgid "缺少 {0}"
 msgstr "缺少 {0}"
 
+#: src/analysis/definition.ts
+msgid "缺标题（title）"
+msgstr "缺标题（title）"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.missingAccount"
@@ -6208,6 +6983,30 @@ msgstr "翻译条目：上下键挑一条"
 msgid "翻译界面"
 msgstr "翻译界面"
 
+#: src/analysis/tools.ts
+msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
+msgstr "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
+
+#: src/analysis/tools.ts
+msgid "联动品种每根收益的分布，标出最近收盘一根排在哪、正负一个标准差，周期可以在工具里切"
+msgstr "联动品种每根收益的分布，标出最近收盘一根排在哪、正负一个标准差，周期可以在工具里切"
+
+#: src/analysis/tools.ts
+msgid "联动品种每根收益的分布：涨跌分色，标出 0、最近收盘一根和正负一个标准差"
+msgstr "联动品种每根收益的分布：涨跌分色，标出 0、最近收盘一根和正负一个标准差"
+
+#: src/analysis/tools.ts
+msgid "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
+msgstr "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
+
+#: src/analysis/katana-catalog.tsx
+msgid "联动组的交易日换到 {value}"
+msgstr "联动组的交易日换到 {value}"
+
+#: src/analysis/katana-catalog.tsx
+msgid "联动组的板块换到 {value}"
+msgstr "联动组的板块换到 {value}"
+
 #: src/connections/connection-list.ts
 msgid "能否下单"
 msgstr "能否下单"
@@ -6248,10 +7047,34 @@ msgstr "自定义"
 msgid "panel.watchlist.title"
 msgstr "自选"
 
+#: src/analysis/tools.ts
+msgid "自选列表里每个品种一个点，按设置里的周期与根数现算；波动是每根收益的标准差，描橙边的是联动组当前的品种。"
+msgstr "自选列表里每个品种一个点，按设置里的周期与根数现算；波动是每根收益的标准差，描橙边的是联动组当前的品种。"
+
+#: src/analysis/tools.ts
+msgid "自选列表里每个品种的区间涨跌对每根波动，分出强弱与高低四个象限，结论行写谁领涨、谁波动最大"
+msgstr "自选列表里每个品种的区间涨跌对每根波动，分出强弱与高低四个象限，结论行写谁领涨、谁波动最大"
+
+#: src/analysis/tools.ts
+msgid "自选列表里每个品种的涨跌、波动、最大回撤，点一行联动"
+msgstr "自选列表里每个品种的涨跌、波动、最大回撤，点一行联动"
+
+#: src/analysis/tools.ts
+msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
+msgstr "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-risk.title"
 msgstr "自选的波动与回撤"
+
+#: src/analysis/tools.ts
+msgid "自选的波动与回撤"
+msgstr "自选的波动与回撤"
+
+#: src/analysis/tools.ts
+msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
+msgstr "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
 
 #: src/shell/App.tsx
 msgctxt "tooltip"
@@ -6303,6 +7126,10 @@ msgstr "补录"
 #: src/panels/catalog.ts
 msgid "panel.group.tables.title"
 msgstr "表格"
+
+#: src/analysis/expression.ts
+msgid "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
+msgstr "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
@@ -6574,6 +7401,10 @@ msgstr "账户内各品种市值的绝对值之和（期货、永续按名义值
 msgid "ledger.prov.accountSnapshots"
 msgstr "账户快照"
 
+#: src/analysis/tools.ts
+msgid "账户权益"
+msgstr "账户权益"
+
 #: src/shell/ConnectionRow.tsx
 msgid "账户概览"
 msgstr "账户概览"
@@ -6599,6 +7430,10 @@ msgstr "账户里还有记录；确认连记录一起删，要带 withRecords: t
 #: src/shell/SymbolSearch.tsx
 msgid "资产"
 msgstr "资产"
+
+#: src/analysis/views/SparklineView.tsx
+msgid "走势"
+msgstr "走势"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6697,6 +7532,14 @@ msgstr "轻提醒"
 #: src/shell/SoundSettingsPage.tsx
 msgid "轻提醒 · {0}"
 msgstr "轻提醒 · {0}"
+
+#: src/analysis/tables.ts
+msgid "输入不是表：一列里既有对象又有别的值"
+msgstr "输入不是表：一列里既有对象又有别的值"
+
+#: src/analysis/tables.ts
+msgid "输入不是表：要来自返回表、一列对象或一列数的平台函数"
+msgstr "输入不是表：要来自返回表、一列对象或一列数的平台函数"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
@@ -6815,6 +7658,10 @@ msgstr "近一年"
 msgid "近期成交"
 msgstr "近期成交"
 
+#: src/analysis/katana-catalog.tsx
+msgid "返回全部"
+msgstr "返回全部"
+
 #: src/shell/TrialBar.tsx
 msgid "还原"
 msgstr "还原"
@@ -6932,6 +7779,10 @@ msgstr "这个面板改过设置、加了指标或画了图，关掉以后这些
 msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 
+#: src/analysis/tools.ts
+msgid "这份「我的工具」已经删了；在工具条上换一份"
+msgstr "这份「我的工具」已经删了；在工具条上换一份"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.notExported"
@@ -6940,6 +7791,10 @@ msgstr "这份台账还没导出过；先导出，或明确确认放弃（discar
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"
 msgstr "这份工具没有取数"
+
+#: src/analysis/tools.ts
+msgid "这份我的工具已经删了"
+msgstr "这份我的工具已经删了"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
@@ -7332,6 +8187,14 @@ msgstr "项目"
 msgid "预期"
 msgstr "预期"
 
+#: src/analysis/tools.ts
+msgid "领涨"
+msgstr "领涨"
+
+#: src/analysis/katana-catalog.tsx
+msgid "颜色来自"
+msgstr "颜色来自"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.lockMessage"
@@ -7352,6 +8215,10 @@ msgstr "风控拦下：{message}"
 msgid "execution.engine.state.riskPaused"
 msgstr "风控暂停"
 
+#: src/analysis/tools.ts
+msgid "风险比例"
+msgstr "风险比例"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.riskBoard.title"
@@ -7365,6 +8232,10 @@ msgstr "风险管理"
 #: src/ui/use-badge-names.ts
 msgid "风险警示"
 msgstr "风险警示"
+
+#: src/analysis/tools.ts
+msgid "风险金额（USDT）"
+msgstr "风险金额（USDT）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
