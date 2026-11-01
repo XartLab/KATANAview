@@ -11,13 +11,14 @@ import { formatDate } from '../../time/format'
 // 台账的规则在 ledger-store.ts（决策记录 0014）：旧格式锁住时也能导出；导入只进空台账；有数据而这份没导出过时，重置要明确放弃才清。
 // 导入、重置只给人，不进 window.katana：它们在 host.ledger 上，Agent 够不着。
 
+// 导出结果里各类数量的名字：是名词复数的计数（context count），不是动词或同形的别的词（订单 Orders，不是 order 动作）。
 const COUNT_NAMES: Record<string, MessageDescriptor> = {
-  accounts: msg`账户`,
-  instruments: msg`品种规格`,
-  trades: msg`成交`,
-  orders: msg`订单`,
-  cashflows: msg`资金流水`,
-  batches: msg`批次`,
+  accounts: msg({ message: '账户', context: 'count' }),
+  instruments: msg({ message: '品种规格', context: 'count' }),
+  trades: msg({ message: '成交', context: 'count' }),
+  orders: msg({ message: '订单', context: 'count' }),
+  cashflows: msg({ message: '资金流水', context: 'count' }),
+  batches: msg({ message: '批次', context: 'count' }),
 }
 export const countsText = (counts: Record<string, number>) =>
   Object.entries(COUNT_NAMES)

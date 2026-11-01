@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
 import { parseSymbolRef } from '@katanaview/market'
@@ -92,6 +93,7 @@ function DomLadder({
   tick: number
   price: number | null
 }) {
+  useLingui()
   const { settings, instance } = ctx
   const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null })
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))

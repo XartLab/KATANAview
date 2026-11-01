@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { i18n } from '@lingui/core'
+import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { RiskLimitStatus } from '@katanaview/market/wire'
 import {
@@ -87,6 +87,7 @@ function LimitForm({
   onClose: () => void
   onDone: (message: string) => void
 }) {
+  const { i18n } = useLingui()
   const host = usePanelHost()
   const taken = new Set(view.limits.map((limit) => limit.kind))
   const free = LIMIT_KINDS.filter((kind) => !taken.has(kind))

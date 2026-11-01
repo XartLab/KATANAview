@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import {
   NO_PLAYBOOK,
   PERIODS,
@@ -45,6 +46,7 @@ export function JournalFilterBar({
   playbooks: readonly Playbook[]
   hasEstimated: boolean
 }) {
+  useLingui()
   const set = (key: string, value: string) => ctx.dispatch({ type: 'set', key, value })
   const shown = rangeLabel(filter, now, zonedClock(useDisplayZone()))
   const dateValue = (side: 'from' | 'to') => (filter.period === 'custom' ? filter[side] : (shown[side] ?? ''))

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
+import { countsText } from './ledger-data'
 import { formatDuration } from './journal-view'
 import { partialError, sentText } from './position-close'
 
@@ -22,6 +23,14 @@ describe('台账文案切到英文', () => {
     expect(partialError('3', '5')).toBe(
       'A partial close must be smaller than the position; for a full close, uncheck this option',
     )
+  })
+
+  it('导出结果的计数：名词 Orders、Fills（成交是一笔执行，不叫 Trades），切回中文仍是中文', async () => {
+    await activateLocale('en')
+    expect(countsText({ orders: 3, trades: 2 })).toContain('Orders 3')
+    expect(countsText({ orders: 3, trades: 2 })).toContain('Fills 2')
+    await activateLocale('zh-CN')
+    expect(countsText({ orders: 3, trades: 2 })).toContain('订单 3')
   })
 
   it('切回中文后仍是中文', async () => {

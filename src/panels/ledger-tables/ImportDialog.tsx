@@ -22,6 +22,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { FormMessage } from './FormMessage'
 import { FormRow } from './FormRow'
+import { ImportSummary } from './ImportSummary'
 import { formatMoneyList, readAccounts } from './ledger-view'
 import { useLedgerRead } from './use-ledger'
 
@@ -284,10 +285,10 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
                   </ul>
                 ) : (
                   <p className="kc-lt-summary">
-                    {t`解析出`} <b>{analysis.parsed.rows.length}</b>{' '}
-                    {t`${plural(analysis.parsed.rows.length, { other: '笔成交' })}，涉及`}{' '}
-                    {analysis.parsed.instruments.length}{' '}
-                    {t`${plural(analysis.parsed.instruments.length, { other: '个品种' })}。`}
+                    <ImportSummary
+                      rows={analysis.parsed.rows.length}
+                      instruments={analysis.parsed.instruments.length}
+                    />
                     {creating
                       ? ` ${t`目标是新账户，全部会是新增。`}`
                       : dry

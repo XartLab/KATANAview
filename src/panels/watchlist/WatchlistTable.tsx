@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { labelText } from '../kit/label-text'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
@@ -169,6 +170,7 @@ type Props = {
 const DRAG_TYPE = 'application/x-katana-watchlist'
 
 export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage, filtered }: Props) {
+  useLingui()
   const host = usePanelHost()
   const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
   const id = useId()

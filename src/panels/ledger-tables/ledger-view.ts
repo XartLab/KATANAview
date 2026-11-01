@@ -59,7 +59,7 @@ export const formatMoneyList = (list: readonly Money[]): string =>
 
 export const SOURCE_NAMES: Record<AccountSource, MessageDescriptor> = {
   manual: msg`手工`,
-  import: msg`导入`,
+  import: msg({ message: '导入', context: 'source' }),
   sim: msg`模拟`,
   replay: msg`回放`,
   live: msg`实盘`,
@@ -135,7 +135,9 @@ export type AccountRow = {
   archived: boolean
   currency: string
   led: 'off' | 'ok' | 'warn' | 'danger'
-  ledLabel: string
+  /** 账户的来源与台账状态（描述符）：标签在显示时（ledLabelText）按当前语言翻，切语言会重画。 */
+  ledSource: MessageDescriptor
+  ledState: MessageDescriptor
   balance: string
   closedPnl: string
   /** null：有仓位没有行情，算不出。 */
@@ -199,7 +201,8 @@ export function accountRows(input: {
       archived: account.archivedAt !== null,
       currency: account.currency,
       led: state.led,
-      ledLabel: t`${i18n._(SOURCE_NAMES[account.source])}账户：${i18n._(state.label)}`,
+      ledSource: SOURCE_NAMES[account.source],
+      ledState: state.label,
       balance: summary?.balance ?? '0',
       closedPnl: inCurrency(closed, account.currency),
       openPnl: missing > 0 ? null : inCurrency(openTotals, account.currency),
@@ -210,6 +213,10 @@ export function accountRows(input: {
     }
   })
 }
+
+/** 账户的台账标签（来源 + 状态）：显示时按当前语言翻。 */
+export const ledLabelText = (row: Pick<AccountRow, 'ledSource' | 'ledState'>) =>
+  t`${i18n._(row.ledSource)}账户：${i18n._(row.ledState)}`
 
 /** 账户表的一格：隐私模式遮住金额；台账给不出的写「—」。 */
 export function accountCell(
@@ -231,7 +238,10 @@ export function accountCell(
   return column === 'fees' ? formatAmount(value) : formatMoneyAmount(value, row.currency)
 }
 
-export const NO_BROKER_DATA = msg`手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）`
+export const NO_BROKER_DATA = msg({
+  message: '手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）',
+  context: 'tooltip',
+})
 
 // ---- 订单表 ----
 

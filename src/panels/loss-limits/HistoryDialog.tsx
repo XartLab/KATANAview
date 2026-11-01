@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { i18n } from '@lingui/core'
+import { useLingui } from '@lingui/react/macro'
 import { type Account, formatMoneyAmount } from '@katanaview/ledger'
 import { LIMIT_INFO, limitName, type HistoryEntry } from '../../execution/risk'
 import { Button } from '../../ui/Button'
@@ -25,6 +25,7 @@ export function HistoryDialog({
   accounts: readonly Account[]
   onClose: () => void
 }) {
+  const { i18n } = useLingui()
   useDisplayZone()
   const byId = new Map(accounts.map((account) => [account.id, account]))
   const rows = [...history].sort((a, b) => b.time - a.time)

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { formatFileStamp, formatMonthDayMinute } from '../../time/format'
@@ -43,6 +44,7 @@ const HINTS: Record<SortKey, string> = {
 }
 
 export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
+  useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
     return (

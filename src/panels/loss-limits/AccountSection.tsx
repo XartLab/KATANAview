@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { i18n } from '@lingui/core'
+import { useLingui } from '@lingui/react/macro'
 import type { AccountRiskView } from '../../execution/risk'
 import type { Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
@@ -38,6 +38,7 @@ export function AccountSection({
   onDelete: (row: LimitRow) => void
   onPending: (type: 'pending.confirm' | 'pending.cancel', id: string) => void
 }) {
+  const { i18n } = useLingui()
   useDisplayZone()
   const rows = limitRows(view, account)
   const lock = lockText(view, account)

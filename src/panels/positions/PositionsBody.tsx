@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { i18n } from '@lingui/core'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../../ui/Button'
@@ -85,6 +85,7 @@ function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: 
 }
 
 export function PositionsBody({ ctx }: { ctx: PanelContext }) {
+  const { i18n } = useLingui()
   const host = usePanelHost()
   const input = usePositionBookInput()
   // 回放账户开着还是结束了决定「平仓」能不能下单：订阅 Gateway 的版本，变了重算

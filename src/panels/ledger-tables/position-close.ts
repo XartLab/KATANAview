@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ExecutionClient, ExecutionResult, FlattenResult } from '../../execution/client'
-import { msg, t } from '@lingui/core/macro'
+import { msg, plural, t } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { canon, dec, type Account, type Side } from '@katanaview/ledger'
 import type { CloseLeg } from './position-book'
@@ -146,7 +146,7 @@ export function sentText(action: CloseAction, sent: number): string {
   return action === 'reverse'
     ? t`反手单已提交，回放到下一笔成交时成交`
     : sent > 1
-      ? t`${sent} 条仓位的平仓单已提交，回放到下一笔成交时成交`
+      ? t`${plural(sent, { other: '# 条仓位的平仓单已提交，回放到下一笔成交时成交' })}`
       : t`平仓单已提交，回放到下一笔成交时成交`
 }
 

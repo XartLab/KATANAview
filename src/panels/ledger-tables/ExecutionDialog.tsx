@@ -228,7 +228,7 @@ function ExecutionForm({
             creating
               ? t({ message: '新账户记在这台电脑里', context: 'tooltip' })
               : chosen
-                ? t`${chosen.currency} · 手工记账`
+                ? t({ message: `${chosen.currency} · 手工记账`, context: 'tooltip' })
                 : undefined
           }
         >
@@ -278,9 +278,9 @@ function ExecutionForm({
             ))}
           </datalist>
         </FormRow>
-        <FormRow label={t`时间`} hint={t`按 ${zoneLabel(zone, openedAt)}`}>
+        <FormRow label={t`时间`} hint={t({ message: `按 ${zoneLabel(zone, openedAt)}`, context: 'tooltip' })}>
           <DateTimeInput
-            label={t`成交`}
+            label={t`成交时间`}
             seconds
             date={draftDate}
             onDate={(date) => patch({ time: `${date}T${draftTime}` })}
@@ -340,8 +340,14 @@ function ExecutionForm({
             {known ? (
               <p className="kc-lt-hint">
                 {known.tickSize !== '0'
-                  ? t`台账里已有这个品种：${i18n._(KIND_NAMES[known.kind])}，${known.base}/${known.quote}，最小价位 ${known.tickSize}。`
-                  : t`台账里已有这个品种：${i18n._(KIND_NAMES[known.kind])}，${known.base}/${known.quote}。`}
+                  ? t({
+                      message: `台账里已有这个品种：${i18n._(KIND_NAMES[known.kind])}，${known.base}/${known.quote}，最小价位 ${known.tickSize}。`,
+                      context: 'tooltip',
+                    })
+                  : t({
+                      message: `台账里已有这个品种：${i18n._(KIND_NAMES[known.kind])}，${known.base}/${known.quote}。`,
+                      context: 'tooltip',
+                    })}
               </p>
             ) : (
               <>

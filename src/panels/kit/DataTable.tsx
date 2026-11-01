@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import type { BaseUIEvent } from '@base-ui/react/types'
@@ -189,6 +190,7 @@ export function DataTable<Row extends object>({
   presorted,
   rowTree,
 }: Props<Row>) {
+  useLingui()
   useDisplayZone()
   const host = usePanelHost()
   const id = useId()

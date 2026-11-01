@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { t } from '@lingui/core/macro'
@@ -67,6 +68,7 @@ function TapeList({
   symbol: string
   precision: number
 }) {
+  useLingui()
   const { settings, instance } = ctx
   // 速率、买入占比每秒变几次，不能当 role=status 播报；读屏用户聚焦成交带时才作为描述读一遍（2026-10-22，WAI-ARIA 1.2 aria-live 的用法）。
   const statusId = useId()

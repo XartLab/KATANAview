@@ -3,7 +3,15 @@ import { i18n } from '@lingui/core'
 import { Led } from '../../ui/Led'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
-import { DASH, NO_BROKER_DATA, SOURCE_NAMES, accountCell, sign, type AccountRow } from '../ledger-tables/ledger-view'
+import {
+  DASH,
+  NO_BROKER_DATA,
+  SOURCE_NAMES,
+  accountCell,
+  ledLabelText,
+  sign,
+  type AccountRow,
+} from '../ledger-tables/ledger-view'
 
 // 账户表的列。ATAS X 8.0.15 Tables › Accounts，2026-10-11 实测（#232）：状态灯、Account、Currency、Balance、Available、Balance power、
 // Blocked margin、Leverage、Closed PnL、Open PnL、Commission；Open PnL 正数绿底。
@@ -49,10 +57,10 @@ const amount = (id: 'balance' | 'closedPnl' | 'fees', value: (row: AccountRow) =
 export const accountColumns: DataColumn<AccountRow>[] = [
   {
     id: 'status',
-    text: (row) => row.ledLabel,
+    text: (row) => ledLabelText(row),
     sort: (row) => row.led,
-    render: (row) => <Led bare state={row.led} label={row.ledLabel} />,
-    title: (row) => row.ledLabel,
+    render: (row) => <Led bare state={row.led} label={ledLabelText(row)} />,
+    title: (row) => ledLabelText(row),
   },
   {
     id: 'account',
@@ -63,7 +71,7 @@ export const accountColumns: DataColumn<AccountRow>[] = [
         <small className="kc-dt-tag">{i18n._(SOURCE_NAMES[row.source])}</small>
       </>
     ),
-    title: (row) => `${row.name} · ${row.ledLabel}`,
+    title: (row) => `${row.name} · ${ledLabelText(row)}`,
   },
   { id: 'currency', text: (row) => row.currency },
   amount('balance', (row) => row.balance),

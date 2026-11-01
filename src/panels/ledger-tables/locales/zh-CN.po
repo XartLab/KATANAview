@@ -47,11 +47,6 @@ msgstr "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, other {# 笔}}"
 
-#. placeholder {0}: analysis.parsed.instruments.length
-#: src/panels/ledger-tables/ImportDialog.tsx
-msgid "{0, plural, other {个品种}}。"
-msgstr "{0, plural, other {个品种}}。"
-
 #. placeholder {0}: dry?.added ?? parsed.rows.length
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "{0, plural, other {导入 # 笔}}"
@@ -61,11 +56,6 @@ msgstr "{0, plural, other {导入 # 笔}}"
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "{0, plural, other {平仓 # 个仓位}}"
 msgstr "{0, plural, other {平仓 # 个仓位}}"
-
-#. placeholder {0}: analysis.parsed.rows.length
-#: src/panels/ledger-tables/ImportDialog.tsx
-msgid "{0, plural, other {笔成交}}，涉及"
-msgstr "{0, plural, other {笔成交}}，涉及"
 
 #. placeholder {0}: i18n._(LOCK_STATE[lock.mode])
 #. placeholder {1}: limitName(lock.kind)
@@ -80,6 +70,7 @@ msgstr "{0} · {text}"
 
 #. placeholder {0}: chosen.currency
 #: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
 msgid "{0} · 手工记账"
 msgstr "{0} · 手工记账"
 
@@ -113,8 +104,8 @@ msgstr "{0}是导入的账户，不能下单，请在它那一行单独记一笔
 msgid "{0}是手工记账的账户，不能下单，请在它那一行单独记一笔平仓。"
 msgstr "{0}是手工记账的账户，不能下单，请在它那一行单独记一笔平仓。"
 
-#. placeholder {0}: i18n._(SOURCE_NAMES[account.source])
-#. placeholder {1}: i18n._(state.label)
+#. placeholder {0}: i18n._(row.ledSource)
+#. placeholder {1}: i18n._(row.ledState)
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "{0}账户：{1}"
 msgstr "{0}账户：{1}"
@@ -150,6 +141,10 @@ msgstr "{hours, plural, other {# 小时}}"
 msgid "{hours, plural, other {# 小时}} {minutes, plural, other {# 分}}"
 msgstr "{hours, plural, other {# 小时}} {minutes, plural, other {# 分}}"
 
+#: src/panels/ledger-tables/ImportSummary.tsx
+msgid "{instruments, plural, other {个品种}}。"
+msgstr "{instruments, plural, other {个品种}}。"
+
 #: src/panels/ledger-tables/journal-view.ts
 msgid "{minutes, plural, other {# 分}}"
 msgstr "{minutes, plural, other {# 分}}"
@@ -167,13 +162,17 @@ msgstr "{missingPrices, plural, other {# 个新仓缺行情，浮动没算}}"
 msgid "{otherCurrency, plural, other {# 项}}不是 {0}，没算（没有汇率）"
 msgstr "{otherCurrency, plural, other {# 项}}不是 {0}，没算（没有汇率）"
 
+#: src/panels/ledger-tables/ImportSummary.tsx
+msgid "{rows, plural, other {笔成交}}，涉及"
+msgstr "{rows, plural, other {笔成交}}，涉及"
+
 #: src/panels/ledger-tables/journal-view.ts
 msgid "{seconds, plural, other {# 秒}}"
 msgstr "{seconds, plural, other {# 秒}}"
 
 #: src/panels/ledger-tables/position-close.ts
-msgid "{sent} 条仓位的平仓单已提交，回放到下一笔成交时成交"
-msgstr "{sent} 条仓位的平仓单已提交，回放到下一笔成交时成交"
+msgid "{sent, plural, other {# 条仓位的平仓单已提交，回放到下一笔成交时成交}}"
+msgstr "{sent, plural, other {# 条仓位的平仓单已提交，回放到下一笔成交时成交}}"
 
 #. placeholder {0}: instrumentCount(leaves)
 #: src/panels/ledger-tables/position-book.ts
@@ -395,6 +394,7 @@ msgid "剧本：{0}"
 msgstr "剧本：{0}"
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
+msgctxt "status"
 msgid "加载"
 msgstr "加载"
 
@@ -481,6 +481,7 @@ msgstr "台账还在加载"
 #. placeholder {2}: known.quote
 #. placeholder {3}: known.tickSize
 #: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
 msgid "台账里已有这个品种：{0}，{1}/{2}，最小价位 {3}。"
 msgstr "台账里已有这个品种：{0}，{1}/{2}，最小价位 {3}。"
 
@@ -488,6 +489,7 @@ msgstr "台账里已有这个品种：{0}，{1}/{2}，最小价位 {3}。"
 #. placeholder {1}: known.base
 #. placeholder {2}: known.quote
 #: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
 msgid "台账里已有这个品种：{0}，{1}/{2}。"
 msgstr "台账里已有这个品种：{0}，{1}/{2}。"
 
@@ -543,7 +545,11 @@ msgid "品种要写成「代码@数据源」，例：BTCUSDT.P@binance"
 msgstr "品种要写成「代码@数据源」，例：BTCUSDT.P@binance"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "品种规格"
+msgstr "品种规格"
+
 #: src/panels/ledger-tables/ledger-data.ts
+msgctxt "count"
 msgid "品种规格"
 msgstr "品种规格"
 
@@ -611,7 +617,11 @@ msgid "对冲账户的分腿还不能单独平"
 msgstr "对冲账户的分腿还不能单独平"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
+msgid "导入"
+msgstr "导入"
+
 #: src/panels/ledger-tables/ledger-view.ts
+msgctxt "source"
 msgid "导入"
 msgstr "导入"
 
@@ -806,15 +816,22 @@ msgstr "待确认的补录"
 msgid "待确认的补录…"
 msgstr "待确认的补录…"
 
-#: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/journal-view.ts
+msgid "成交"
+msgstr "成交"
+
 #: src/panels/ledger-tables/ledger-data.ts
+msgctxt "count"
 msgid "成交"
 msgstr "成交"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交价"
 msgstr "成交价"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "成交时间"
+msgstr "成交时间"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交量"
@@ -833,6 +850,7 @@ msgid "手工"
 msgstr "手工"
 
 #: src/panels/ledger-tables/ledger-view.ts
+msgctxt "tooltip"
 msgid "手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）"
 msgstr "手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）"
 
@@ -858,6 +876,7 @@ msgid "手续费要写成十进制数；没有就留空"
 msgstr "手续费要写成十进制数；没有就留空"
 
 #: src/panels/ledger-tables/ledger-data.ts
+msgctxt "count"
 msgid "批次"
 msgstr "批次"
 
@@ -895,6 +914,7 @@ msgstr "挂单"
 
 #. placeholder {0}: zoneLabel(zone, openedAt)
 #: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
 msgid "按 {0}"
 msgstr "按 {0}"
 
@@ -1288,7 +1308,7 @@ msgstr "表格设置：列"
 msgid "要平的仓位"
 msgstr "要平的仓位"
 
-#: src/panels/ledger-tables/ImportDialog.tsx
+#: src/panels/ledger-tables/ImportSummary.tsx
 msgid "解析出"
 msgstr "解析出"
 
@@ -1297,6 +1317,7 @@ msgid "计价币"
 msgstr "计价币"
 
 #: src/panels/ledger-tables/ledger-data.ts
+msgctxt "count"
 msgid "订单"
 msgstr "订单"
 
@@ -1314,10 +1335,14 @@ msgstr "设置"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
-#: src/panels/ledger-tables/ledger-data.ts
 #: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/position-book.ts
 #: src/panels/ledger-tables/trades-columns.tsx
+msgid "账户"
+msgstr "账户"
+
+#: src/panels/ledger-tables/ledger-data.ts
+msgctxt "count"
 msgid "账户"
 msgstr "账户"
 
@@ -1340,6 +1365,7 @@ msgid "资产类别"
 msgstr "资产类别"
 
 #: src/panels/ledger-tables/ledger-data.ts
+msgctxt "count"
 msgid "资金流水"
 msgstr "资金流水"
 

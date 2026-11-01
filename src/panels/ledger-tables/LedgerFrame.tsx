@@ -11,7 +11,7 @@ import { useLedgerState } from './use-ledger'
 export function LedgerFrame({ ctx, children }: { ctx: PanelContext; children: ReactNode }) {
   const { t } = useLingui()
   const state = useLedgerState()
-  if (state === 'loading') return <PanelState tag={t`加载`} title={t`台账加载中`} />
+  if (state === 'loading') return <PanelState tag={t({ message: '加载', context: 'status' })} title={t`台账加载中`} />
   if (state === 'locked')
     return (
       <PanelState

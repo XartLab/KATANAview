@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { i18n } from '@lingui/core'
+import { useLingui } from '@lingui/react/macro'
 import { Lcd } from '../../ui/Lcd'
 import { ENFORCE_TEXT, ENFORCE_TIP } from '../ledger-tables/loss-limits-model'
 import { LEVEL_TEXT, type RiskCell } from './risk-board-model'
@@ -8,6 +8,7 @@ import { LEVEL_TEXT, type RiskCell } from './risk-board-model'
 // 三档：正常 / 接近 / 越限；颜色之外还有文字。越限整格边框红，接近边框琥珀（设计卡 RiskBoard）。
 
 export function RiskCellBox({ cell }: { cell: RiskCell }) {
+  const { i18n } = useLingui()
   const percent = cell.usage === null ? null : Math.round(cell.usage * 100)
   return (
     <li className={`kc-rb-cell is-${cell.level}`} data-testid={`cell-${cell.kind}-${cell.code}`}>
