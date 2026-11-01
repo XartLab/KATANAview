@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf, type Text } from './text'
+import { msg, t } from '@lingui/core/macro'
 import { hotkeyText } from '../../hotkeys/match'
 import { Eraser } from 'lucide-react'
 import { LINK_GROUPS, Led } from '../../ui/Led'
@@ -13,32 +15,32 @@ import type { MenuEntry, PanelContext, SyncFlag, ToolSpec } from './types'
 // 各面板共用的工具条项：联动组与品种（照 OpenMarket 的 Link 与品种块），都是定位元素，不能隐藏；
 // 冻结与清空给成交带类面板用（freeze-clear.ts）；分段按钮切一个设置（单位、方向、视图……）。
 
-const SYNC_FLAGS: readonly (readonly [SyncFlag, string])[] = [
-  ['interval', '周期'],
-  ['sector', '板块'],
-  ['tradeDate', '交易日'],
-  ['crosshair', '十字线'],
-  ['time', '时间'],
+const SYNC_FLAGS: readonly (readonly [SyncFlag, Text])[] = [
+  ['interval', msg`周期`],
+  ['sector', msg`板块`],
+  ['tradeDate', msg`交易日`],
+  ['crosshair', msg`十字线`],
+  ['time', msg`时间`],
 ]
 
 const groupEntries = (ctx: PanelContext): MenuEntry[] => [
   {
     type: 'item',
-    label: '不联动',
+    label: t`不联动`,
     checked: ctx.instance.group === null,
     onSelect: () => ctx.dispatch({ type: 'group', group: null }),
   },
   ...LINK_GROUPS.map((group): MenuEntry => ({
     type: 'item',
-    label: `联动组 ${group}`,
+    label: t`联动组 ${group}`,
     checked: ctx.instance.group === group,
     onSelect: () => ctx.dispatch({ type: 'group', group }),
   })),
   { type: 'separator' },
-  { type: 'item', label: '组内同步：品种', checked: true, disabled: true, onSelect: () => {} },
+  { type: 'item', label: t`组内同步：品种`, checked: true, disabled: true, onSelect: () => {} },
   ...SYNC_FLAGS.map(([flag, label]): MenuEntry => ({
     type: 'item',
-    label: `组内同步：${label}`,
+    label: t`组内同步：${textOf(label)}`,
     checked: ctx.sync[flag],
     onSelect: () => ctx.dispatch({ type: 'sync', flag, value: !ctx.sync[flag] }),
   })),
@@ -46,31 +48,31 @@ const groupEntries = (ctx: PanelContext): MenuEntry[] => [
 
 export const groupTool: ToolSpec = {
   id: 'group',
-  label: '联动组',
+  label: msg`联动组`,
   side: 'left',
   keep: true,
   render: (ctx) => (
     <DropdownTool
       className="kc-tool-group"
-      title={ctx.instance.group ? `联动组 ${ctx.instance.group}` : '联动组：不联动'}
+      title={ctx.instance.group ? t`联动组 ${ctx.instance.group}` : t`联动组：不联动`}
       label={
-        <Led bare group={ctx.instance.group} label={ctx.instance.group ? `联动组 ${ctx.instance.group}` : '不联动'} />
+        <Led bare group={ctx.instance.group} label={ctx.instance.group ? t`联动组 ${ctx.instance.group}` : t`不联动`} />
       }
       entries={groupEntries(ctx)}
     />
   ),
-  menu: (ctx) => ({ type: 'submenu', label: '联动组', entries: groupEntries(ctx) }),
+  menu: (ctx) => ({ type: 'submenu', label: t`联动组`, entries: groupEntries(ctx) }),
 }
 
 export const symbolTool: ToolSpec = {
   id: 'symbol',
-  label: '品种',
+  label: msg`品种`,
   side: 'left',
   keep: true,
   render: (ctx) => <SymbolBlock ctx={ctx} />,
   menu: (ctx) => ({
     type: 'item',
-    label: `品种：${ctx.instance.symbol ?? '未选择'}`,
+    label: t`品种：${ctx.instance.symbol ?? t`未选择`}`,
     onSelect: () => ctx.openDialog({ type: 'instruments' }),
   }),
 }
@@ -78,12 +80,12 @@ export const symbolTool: ToolSpec = {
 /** 冻结（成交带类面板）。⋮ 菜单不跟着冻结状态重画，那里不打勾，只做切换。 */
 export const freezeTool: ToolSpec = {
   id: 'freeze',
-  label: '冻结',
+  label: msg`冻结`,
   side: 'left',
   render: (ctx) => <FreezeTool ctx={ctx} />,
   menu: (ctx) => ({
     type: 'item',
-    label: '冻结 / 解冻',
+    label: t`冻结 / 解冻`,
     disabled: ctx.instance.symbol === null,
     onSelect: () => toggleFreeze(ctx.instance.id),
   }),
@@ -92,12 +94,12 @@ export const freezeTool: ToolSpec = {
 /** 清空（成交带类面板）：what 说清空掉什么。 */
 export const clearTool = (what: string): ToolSpec => ({
   id: 'clear',
-  label: '清空',
+  label: msg`清空`,
   side: 'left',
   render: (ctx) => (
     <ToolButton
-      label="清空"
-      title={`清空${what}，设置不动（表有焦点时也可以按 ${hotkeyText('tape.clear')}）`}
+      label={t`清空`}
+      title={t`清空${what}，设置不动（表有焦点时也可以按 ${hotkeyText('tape.clear')}）`}
       disabled={ctx.instance.symbol === null}
       onClick={() => clearPanel(ctx.instance.id)}
     >
@@ -106,7 +108,7 @@ export const clearTool = (what: string): ToolSpec => ({
   ),
   menu: (ctx) => ({
     type: 'item',
-    label: '清空',
+    label: t`清空`,
     disabled: ctx.instance.symbol === null,
     onSelect: () => clearPanel(ctx.instance.id),
   }),

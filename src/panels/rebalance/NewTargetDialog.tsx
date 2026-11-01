@@ -7,6 +7,7 @@ import { Segmented } from '../../ui/Segmented'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import { TARGET_MODES, type TargetMode } from '../kit/targets'
+import { textOptions } from '../kit/text'
 import type { PanelContext } from '../kit/types'
 import { FormMessage } from '../ledger-tables/FormMessage'
 import { FormRow } from '../ledger-tables/FormRow'
@@ -75,7 +76,7 @@ function NewTargetForm({ ctx, onClose }: { ctx: PanelContext; onClose: () => voi
             size="sm"
             label="目标模式"
             value={mode}
-            options={TARGET_MODES}
+            options={textOptions(TARGET_MODES)}
             onValue={(next) => setMode(next as TargetMode)}
           />
         </FormRow>

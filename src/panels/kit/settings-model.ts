@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { FieldSpec, Layer, LayerInput, LayerParams, PanelConfig, PanelSpec } from './types'
 
 // 设置栏的结构（照 OpenMarket 设置栏，#352）：顶上是对象（面板本体 / 图上每个图层），对象下面一排页签，一次看一页；
@@ -58,18 +59,18 @@ export function settingsObjects(
   if (spec.columns?.length)
     tabs.push({
       id: 'columns',
-      name: '列',
+      name: t`列`,
       kind: 'columns',
-      groups: [{ id: 'columns', name: '列', fields: [], resetsTab: false }],
+      groups: [{ id: 'columns', name: t`列`, fields: [], resetsTab: false }],
     })
   if (spec.tools?.length)
     tabs.push({
       id: 'toolbar',
-      name: '工具条',
+      name: t`工具条`,
       kind: 'toolbar',
-      groups: [{ id: 'toolbar', name: '工具条', fields: [], resetsTab: false }],
+      groups: [{ id: 'toolbar', name: t`工具条`, fields: [], resetsTab: false }],
     })
-  const objects: SettingsObject[] = [{ id: PANEL_OBJECT, name: spec.settingsTitle ?? '面板', kind: 'panel', tabs }]
+  const objects: SettingsObject[] = [{ id: PANEL_OBJECT, name: spec.settingsTitle ?? t`面板`, kind: 'panel', tabs }]
   // 同名的图层（两个 RSI、几条提醒）从第二个起带序号，菜单里才分得开。
   const seen = new Map<string, number>()
   for (const layer of config.layers) {

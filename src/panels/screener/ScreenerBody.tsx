@@ -30,6 +30,7 @@ import {
   sortRows,
 } from './screener-model'
 import { useTickers } from './use-tickers'
+import { watchlistName } from '../kit/watchlist-name'
 
 // 筛选器（#705）：标准数据集 crypto.tickers 的全市场行情，按筛选条过滤、按表头排，结果能导出 CSV、送进自选。
 // 上面一条是筛选条（照 TradingView 的 Filter panel：条件是一枚枚标签，点开改，× 删，「重置」清空）；右边是结果数、数据时刻与导出、送进自选。
@@ -96,7 +97,8 @@ export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
     ctx.dispatch({ type: 'set', key: 'conditions', value: JSON.stringify(next) })
   const send = (list: string, symbols: string[]) => {
     const result = host.watchlistAction({ type: 'add', list, symbols })
-    const name = lists.find((item) => item.id === list)?.name ?? ''
+    const found = lists.find((item) => item.id === list)
+    const name = found ? watchlistName(found) : ''
     setNote(
       result.ok
         ? { text: result.message ?? t`${symbols.length} 个品种送进了「${name}」`, bad: false }
@@ -104,7 +106,7 @@ export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   const listEntries = (symbols: () => string[]): MenuEntry[] =>
-    lists.map((list) => ({ type: 'item', label: list.name, onSelect: () => send(list.id, symbols()) }))
+    lists.map((list) => ({ type: 'item', label: watchlistName(list), onSelect: () => send(list.id, symbols()) }))
   const exportCsv = () => {
     const visible = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter((column) => column.visible)
     const text = tableCsv(

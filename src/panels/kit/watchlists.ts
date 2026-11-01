@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { ActionResult } from './types'
+import { copyAutoName, decodeListAutoName, type ListAutoName } from './watchlist-auto-name'
+import { listAutoNameText, watchlistName } from './watchlist-name'
 
 // 自选列表（照 OpenMarket Watchlist，2026-10-08 读自其用户指南）：跟账户走，所有工作区共用一份（#39 决定 2）；
 // 面板只记自己显示哪个列表。每个账户最多 50 个列表、每个列表最多 250 个品种（OpenMarket 的上限）；
@@ -19,7 +22,13 @@ export const MAX_WATCHLIST_SECTIONS = 50
 /** 列表里一项品种（`代码@交易所`）的最长字数。 */
 export const MAX_REF = 32
 
-export type WatchlistSection = { type: 'section'; id: string; name: string; collapsed: boolean }
+export type WatchlistSection = {
+  type: 'section'
+  id: string
+  name: string
+  collapsed: boolean
+  autoName?: ListAutoName
+}
 export type WatchlistItem = { type: 'symbol'; ref: string } | WatchlistSection
 export type WatchlistSort = { column: string; descending: boolean }
 
@@ -30,12 +39,19 @@ export type WatchlistSort = { column: string; descending: boolean }
 export const FLAG_COLORS = ['red', 'blue', 'green', 'orange', 'purple', 'cyan', 'pink'] as const
 export type FlagColor = (typeof FLAG_COLORS)[number]
 export const FLAG_NAMES: Record<FlagColor, string> = {
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
   red: '红旗',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
   blue: '蓝旗',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
   green: '绿旗',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
   orange: '橙旗',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
   purple: '紫旗',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
   cyan: '青旗',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 旗标列表的名字写进数据（跟颜色），不随界面语言变；没做 newdata 标记，见 PR 正文
   pink: '粉旗',
 }
 const isFlagColor = (value: unknown): value is FlagColor => FLAG_COLORS.includes(value as FlagColor)
@@ -51,6 +67,8 @@ export type Watchlist = {
   sort: WatchlistSort | null
   favorite?: true
   flag?: FlagColor
+  /** 自动起的名字的标记（新建的「自选」「列表 N」、复制的「<原名> 副本」）：界面按当前语言显示，name 只是兜底。 */
+  autoName?: ListAutoName
 }
 
 export type WatchlistAction =
@@ -82,7 +100,10 @@ export type WatchlistAction =
   | { type: 'flag'; symbols: string[]; color: FlagColor | null }
 
 /** 新账户有一个空列表。 */
-export const DEFAULT_WATCHLISTS: readonly Watchlist[] = [{ id: 'w-default', name: '自选', items: [], sort: null }]
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 默认列表的名字写进存档（DEFAULT_WATCHLISTS 与读存档的兜底），不随界面语言变
+export const DEFAULT_WATCHLISTS: readonly Watchlist[] = [
+  { id: 'w-default', name: '自选', autoName: { kind: 'default' }, items: [], sort: null },
+]
 
 /** 面板记的列表 id 找不到（被删了、还没选过）时显示第一个。 */
 export const resolveWatchlist = (lists: readonly Watchlist[], id: unknown): Watchlist =>
@@ -143,7 +164,14 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
         )
           continue
         sections.add(item.id)
-        items.push({ type: 'section', id: item.id, name: item.name.trim(), collapsed: item.collapsed === true })
+        const autoName = decodeListAutoName(item.autoName)
+        items.push({
+          type: 'section',
+          id: item.id,
+          name: item.name.trim(),
+          collapsed: item.collapsed === true,
+          ...(autoName ? { autoName } : {}),
+        })
         continue
       }
       if (
@@ -161,6 +189,7 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
         ? { column: entry.sort.column, descending: entry.sort.descending }
         : null
     const flag = isFlagColor(entry.flag) && !out.some((list) => list.flag === entry.flag) ? entry.flag : null
+    const autoName = decodeListAutoName(entry.autoName)
     out.push({
       id: entry.id,
       name: entry.name.trim(),
@@ -168,6 +197,7 @@ export function decodeWatchlists(value: unknown): Watchlist[] {
       sort,
       ...(entry.favorite === true ? { favorite: true as const } : {}),
       ...(flag ? { flag } : {}),
+      ...(autoName ? { autoName } : {}),
     })
   }
   return out.length ? out : [...DEFAULT_WATCHLISTS]
@@ -182,18 +212,20 @@ const fail = (message: string): ActionResult => ({ ok: false, message })
 
 export type WatchlistOutcome = { lists: Watchlist[]; result: ActionResult }
 
-/** 没给名字的新列表叫「列表 N」、新分组叫「分组 N」，N 从个数加一起取没用过的最小数。 */
-function nextName(names: readonly string[], prefix: string): string {
-  const taken = new Set(names)
+/** 没给名字的新列表叫「列表 N」、新分组叫「分组 N」：存标记（N 从个数加一起取没用过的最小数），名字存创建时的文字当兜底。 */
+function nextAuto(
+  names: readonly string[],
+  make: (n: number) => ListAutoName,
+): { name: string; autoName: ListAutoName } {
   let n = names.length + 1
-  while (taken.has(`${prefix} ${n}`)) n += 1
-  return `${prefix} ${n}`
+  while (names.includes(listAutoNameText(make(n)))) n += 1
+  return { name: listAutoNameText(make(n)), autoName: make(n) }
 }
 
 function checkName(raw: string): string | ActionResult {
   const name = raw.trim()
-  if (!name) return fail('名字不能为空')
-  if (name.length > MAX_WATCHLIST_NAME) return fail(`名字最多 ${MAX_WATCHLIST_NAME} 字`)
+  if (!name) return fail(t`名字不能为空`)
+  if (name.length > MAX_WATCHLIST_NAME) return fail(t`名字最多 ${MAX_WATCHLIST_NAME} 字`)
   return name
 }
 
@@ -232,7 +264,7 @@ const sameItems = (a: readonly WatchlistItem[], b: readonly WatchlistItem[]) =>
 function cleanSymbols(symbols: readonly string[]): string[] | string {
   const out: string[] = []
   for (const symbol of symbols) {
-    if (typeof symbol !== 'string' || !isText(symbol, MAX_REF)) return '品种代码长度 1–32'
+    if (typeof symbol !== 'string' || !isText(symbol, MAX_REF)) return t`品种代码长度 1–32`
     if (!out.includes(symbol.trim())) out.push(symbol.trim())
   }
   return out
@@ -285,59 +317,71 @@ export function applyWatchlistAction(
 
   switch (action.type) {
     case 'create': {
-      if (lists.length >= MAX_WATCHLISTS) return same(fail(`最多 ${MAX_WATCHLISTS} 个列表`))
-      const name =
-        action.name?.trim() ||
-        nextName(
-          lists.map((list) => list.name),
-          '列表',
-        )
-      if (name.length > MAX_WATCHLIST_NAME) return same(fail(`名字最多 ${MAX_WATCHLIST_NAME} 字`))
+      if (lists.length >= MAX_WATCHLISTS) return same(fail(t`最多 ${MAX_WATCHLISTS} 个列表`))
+      const given = action.name?.trim()
+      const named: { name: string; autoName?: ListAutoName } = given
+        ? { name: given }
+        : nextAuto(
+            lists.map((list) => list.name),
+            (n) => ({ kind: 'list', n }),
+          )
+      if (named.name.length > MAX_WATCHLIST_NAME) return same(fail(t`名字最多 ${MAX_WATCHLIST_NAME} 字`))
       const id = newId()
-      return { lists: [...lists, { id, name, items: [], sort: null }], result: ok(`已新建「${name}」`, id) }
+      const list: Watchlist = {
+        id,
+        name: named.name,
+        ...(named.autoName ? { autoName: named.autoName } : {}),
+        items: [],
+        sort: null,
+      }
+      return { lists: [...lists, list], result: ok(t`已新建「${watchlistName(list)}」`, id) }
     }
     case 'rename': {
       const list = find(action.list)
-      if (!list) return same(fail('列表不存在'))
-      if (list.flag) return same(fail('旗标列表的名字跟着颜色，不能改'))
+      if (!list) return same(fail(t`列表不存在`))
+      if (list.flag) return same(fail(t`旗标列表的名字跟着颜色，不能改`))
       const name = checkName(action.name)
       if (typeof name !== 'string') return same(name)
-      return name === list.name ? same(ok()) : replace(list.id, { ...list, name })
+      if (!list.autoName && name === list.name) return same(ok())
+      const { autoName: _auto, ...rest } = list
+      return replace(list.id, { ...rest, name })
     }
     case 'duplicate': {
       const index = lists.findIndex((list) => list.id === action.list)
-      if (index < 0) return same(fail('列表不存在'))
-      if (lists.length >= MAX_WATCHLISTS) return same(fail(`最多 ${MAX_WATCHLISTS} 个列表`))
+      if (index < 0) return same(fail(t`列表不存在`))
+      if (lists.length >= MAX_WATCHLISTS) return same(fail(t`最多 ${MAX_WATCHLISTS} 个列表`))
       const source = lists[index]
       const id = newId()
-      const name = `${source.name} 副本`.slice(0, MAX_WATCHLIST_NAME)
-      const { flag: _flag, favorite: _favorite, ...rest } = source
+      const auto = copyAutoName(source)
+      const name = (auto ? listAutoNameText(auto) : t`${watchlistName(source)} 副本`).slice(0, MAX_WATCHLIST_NAME)
+      const { flag: _flag, favorite: _favorite, autoName: _auto, ...rest } = source
       const copy: Watchlist = {
         ...rest,
         id,
         name,
+        ...(auto ? { autoName: auto } : {}),
         items: source.items.map((item) => ({ ...item })),
         sort: source.sort && { ...source.sort },
       }
       return {
         lists: [...lists.slice(0, index + 1), copy, ...lists.slice(index + 1)],
-        result: ok(`已复制为「${name}」`, id),
+        result: ok(t`已复制为「${name}」`, id),
       }
     }
     case 'clear': {
       const list = find(action.list)
-      if (!list) return same(fail('列表不存在'))
+      if (!list) return same(fail(t`列表不存在`))
       const items = list.items.filter((item) => item.type !== 'symbol')
       return items.length === list.items.length ? same(ok()) : replace(list.id, { ...list, items })
     }
     case 'delete': {
-      if (!find(action.list)) return same(fail('列表不存在'))
-      if (lists.length === 1) return same(fail('最后一个列表不能删'))
+      if (!find(action.list)) return same(fail(t`列表不存在`))
+      if (lists.length === 1) return same(fail(t`最后一个列表不能删`))
       return { lists: lists.filter((list) => list.id !== action.list), result: ok() }
     }
     case 'add': {
       const list = find(action.list)
-      if (!list) return same(fail('列表不存在'))
+      if (!list) return same(fail(t`列表不存在`))
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
       const { list: next, added, skipped } = addTo(list, symbols)
@@ -356,13 +400,13 @@ export function applyWatchlistAction(
           : outcome
       if (skipped > 0)
         return added
-          ? flagged(replace(list.id, next, ok(`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个），${skipped} 个没加进去`)))
-          : same(fail(`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
-      return added ? flagged(replace(list.id, next)) : same(ok('已经在列表里'))
+          ? flagged(replace(list.id, next, ok(t`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个），${skipped} 个没加进去`)))
+          : same(fail(t`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
+      return added ? flagged(replace(list.id, next)) : same(ok(t`已经在列表里`))
     }
     case 'remove': {
       const list = find(action.list)
-      if (!list) return same(fail('列表不存在'))
+      if (!list) return same(fail(t`列表不存在`))
       const drop = new Set(action.symbols)
       const items = list.items.filter((item) => item.type !== 'symbol' || !drop.has(item.ref))
       return items.length === list.items.length ? same(ok()) : replace(list.id, { ...list, items })
@@ -370,14 +414,14 @@ export function applyWatchlistAction(
     case 'move': {
       const from = find(action.from)
       const to = find(action.to)
-      if (!from || !to) return same(fail('列表不存在'))
-      if (from.id === to.id) return same(fail('源列表和目标列表是同一个'))
+      if (!from || !to) return same(fail(t`列表不存在`))
+      if (from.id === to.id) return same(fail(t`源列表和目标列表是同一个`))
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
       const moving = symbols.filter((symbol) => watchlistSymbols(from).includes(symbol))
       const { list: target, skipped } = addTo(to, moving)
       // 放不下就一个都不挪，免得一半在源、一半在目标。
-      if (skipped > 0) return same(fail(`「${to.name}」放不下（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
+      if (skipped > 0) return same(fail(t`「${watchlistName(to)}」放不下（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
       const drop = new Set(moving)
       const source = { ...from, items: from.items.filter((item) => item.type !== 'symbol' || !drop.has(item.ref)) }
       if (!moving.length) return same(ok())
@@ -386,12 +430,12 @@ export function applyWatchlistAction(
     }
     case 'sort': {
       const list = find(action.list)
-      if (!list) return same(fail('列表不存在'))
+      if (!list) return same(fail(t`列表不存在`))
       const sort =
         action.sort && isText(action.sort.column, 32)
           ? { column: action.sort.column, descending: action.sort.descending === true }
           : null
-      if (action.sort && !sort) return same(fail('排序的列不合法'))
+      if (action.sort && !sort) return same(fail(t`排序的列不合法`))
       const unchanged =
         sort === null
           ? list.sort === null
@@ -400,42 +444,47 @@ export function applyWatchlistAction(
     }
     case 'addSection': {
       const list = find(action.list)
-      if (!list) return same(fail('列表不存在'))
+      if (!list) return same(fail(t`列表不存在`))
       const sections = watchlistSections(list)
-      if (sections.length >= MAX_WATCHLIST_SECTIONS) return same(fail(`一个列表最多 ${MAX_WATCHLIST_SECTIONS} 个分组`))
-      const name =
-        action.name === undefined || !action.name.trim()
-          ? nextName(
-              sections.map((section) => section.name),
-              '分组',
-            )
-          : checkName(action.name)
-      if (typeof name !== 'string') return same(name)
+      if (sections.length >= MAX_WATCHLIST_SECTIONS) return same(fail(t`一个列表最多 ${MAX_WATCHLIST_SECTIONS} 个分组`))
+      let named: { name: string; autoName?: ListAutoName }
+      if (action.name === undefined || !action.name.trim()) {
+        named = nextAuto(
+          sections.map((section) => section.name),
+          (n) => ({ kind: 'group', n }),
+        )
+      } else {
+        const name = checkName(action.name)
+        if (typeof name !== 'string') return same(name)
+        named = { name }
+      }
       let id = newId()
       while (sections.some((section) => section.id === id)) id = newId()
-      const header: WatchlistSection = { type: 'section', id, name, collapsed: false }
+      const header: WatchlistSection = { type: 'section', id, ...named, collapsed: false }
       const at =
         action.before === undefined
           ? -1
           : list.items.findIndex((item) => item.type === 'symbol' && item.ref === action.before)
-      if (action.before !== undefined && at < 0) return same(fail('品种不在列表里'))
+      if (action.before !== undefined && at < 0) return same(fail(t`品种不在列表里`))
       const items = at < 0 ? [...list.items, header] : [...list.items.slice(0, at), header, ...list.items.slice(at)]
-      return replace(list.id, { ...list, items }, ok(`已加分组「${name}」`, id))
+      return replace(list.id, { ...list, items }, ok(t`已加分组「${watchlistName(header)}」`, id))
     }
     case 'renameSection':
     case 'removeSection':
     case 'collapseSection': {
       const list = find(action.list)
-      if (!list) return same(fail('列表不存在'))
+      if (!list) return same(fail(t`列表不存在`))
       const index = list.items.findIndex((item) => item.type === 'section' && item.id === action.section)
-      if (index < 0) return same(fail('分组不存在'))
+      if (index < 0) return same(fail(t`分组不存在`))
       const section = list.items[index] as WatchlistSection
       const swap = (next: WatchlistSection) =>
         replace(list.id, { ...list, items: list.items.map((item, at) => (at === index ? next : item)) })
       if (action.type === 'renameSection') {
         const name = checkName(action.name)
         if (typeof name !== 'string') return same(name)
-        return name === section.name ? same(ok()) : swap({ ...section, name })
+        if (!section.autoName && name === section.name) return same(ok())
+        const { autoName: _auto, ...rest } = section
+        return swap({ ...rest, name })
       }
       if (action.type === 'collapseSection')
         return section.collapsed === action.collapsed ? same(ok()) : swap({ ...section, collapsed: action.collapsed })
@@ -448,9 +497,9 @@ export function applyWatchlistAction(
     }
     case 'place': {
       const list = find(action.list)
-      if (!list) return same(fail('列表不存在'))
+      if (!list) return same(fail(t`列表不存在`))
       if (action.section !== null && !watchlistSections(list).some((section) => section.id === action.section))
-        return same(fail('分组不存在'))
+        return same(fail(t`分组不存在`))
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
       const items = placeSymbols(list.items, symbols, action.section, action.before)
@@ -458,7 +507,7 @@ export function applyWatchlistAction(
     }
     case 'favorite': {
       const list = find(action.list)
-      if (!list) return same(fail('列表不存在'))
+      if (!list) return same(fail(t`列表不存在`))
       if (action.on === (list.favorite === true)) return same(ok())
       const { favorite: _old, ...rest } = list
       return replace(list.id, action.on ? { ...rest, favorite: true } : rest)
@@ -466,19 +515,19 @@ export function applyWatchlistAction(
     case 'flag': {
       const symbols = cleanSymbols(action.symbols)
       if (typeof symbols === 'string') return same(fail(symbols))
-      if (action.color !== null && !isFlagColor(action.color)) return same(fail('不认识的旗标颜色'))
+      if (action.color !== null && !isFlagColor(action.color)) return same(fail(t`不认识的旗标颜色`))
       let next = unflagElsewhere(lists as Watchlist[], '', symbols)
       const color = action.color
       if (color === null) return { lists: next, result: ok() }
       let target = next.find((list) => list.flag === color)
       if (!target) {
         if (next.length >= MAX_WATCHLISTS)
-          return same(fail(`最多 ${MAX_WATCHLISTS} 个列表，建不了「${FLAG_NAMES[color]}」`))
+          return same(fail(t`最多 ${MAX_WATCHLISTS} 个列表，建不了「${FLAG_NAMES[color]}」`))
         target = { id: newId(), name: FLAG_NAMES[color], items: [], sort: null, flag: color }
         next = [...next, target]
       }
       const { list: flagged, skipped } = addTo(target, symbols)
-      if (skipped > 0) return same(fail(`「${target.name}」满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
+      if (skipped > 0) return same(fail(t`「${watchlistName(target)}」满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
       return { lists: next.map((list) => (list.id === flagged.id ? flagged : list)), result: ok(undefined, flagged.id) }
     }
   }
@@ -487,6 +536,6 @@ export function applyWatchlistAction(
 /** 品种搜索里点一下（照 OpenMarket 的勾选）：不在列表里就加，在就去掉。done 是成功时说的话。 */
 export function toggleSymbol(list: Watchlist, ref: string): { action: WatchlistAction; done: string } {
   return watchlistSymbols(list).includes(ref)
-    ? { action: { type: 'remove', list: list.id, symbols: [ref] }, done: `已从「${list.name}」去掉 ${ref}` }
-    : { action: { type: 'add', list: list.id, symbols: [ref] }, done: `已加进「${list.name}」：${ref}` }
+    ? { action: { type: 'remove', list: list.id, symbols: [ref] }, done: t`已从「${watchlistName(list)}」去掉 ${ref}` }
+    : { action: { type: 'add', list: list.id, symbols: [ref] }, done: t`已加进「${watchlistName(list)}」：${ref}` }
 }

@@ -16,6 +16,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 import { TRADE_DATE } from './trade-date'
+import { watchlistName } from '../kit/watchlist-name'
 
 // 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、板块、交易日、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
@@ -179,7 +180,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   }
   if (keys.has('watchlist') && symbols.length === 0) {
     return (
-      <PanelState title={`自选列表「${list.name}」里还没有品种`}>
+      <PanelState title={`自选列表「${watchlistName(list)}」里还没有品种`}>
         <p>在自选面板里往这个列表加品种，这里就按它们现算。</p>
       </PanelState>
     )

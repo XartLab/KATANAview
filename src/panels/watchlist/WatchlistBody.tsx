@@ -12,6 +12,7 @@ import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/watchlists'
 import { groupRows, watchRow, type RowFilter } from '../kit/watchlist-model'
 import { WatchlistTable } from './WatchlistTable'
+import { watchlistName } from '../kit/watchlist-name'
 
 // 自选主体：列表里的品种拼上品种目录（名字、类型、精度）与实时 24 小时行情，按筛选与排序显示成表（WatchlistTable）。
 // 列表不要连接也能看能改：数据源没连时价格都是「—」，上面一行说明。搜索框照 OpenMarket 在品种列上面，只筛这个面板看到的行，
@@ -75,7 +76,10 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     content = <PanelState title="连上行情后放入主要品种" />
   } else if (refs.length === 0 && !sectioned) {
     content = (
-      <PanelState title={`「${list.name}」还没有品种`} actions={<Button onClick={addSymbols}>添加品种…</Button>}>
+      <PanelState
+        title={`「${watchlistName(list)}」还没有品种`}
+        actions={<Button onClick={addSymbols}>添加品种…</Button>}
+      >
         <p>在品种搜索里点一下加一个，可以连着加几个。</p>
       </PanelState>
     )
@@ -114,7 +118,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
       <label className="kc-wl-search">
         <Search aria-hidden="true" />
         <input
-          aria-label={`在「${list.name}」里搜索`}
+          aria-label={`在「${watchlistName(list)}」里搜索`}
           placeholder="搜索品种…"
           value={text}
           onChange={(event) => setText(event.target.value)}

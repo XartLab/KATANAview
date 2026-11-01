@@ -11,7 +11,7 @@ export function GroupingTool({ ctx }: { ctx: PanelContext }) {
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready') {
     return (
-      <button type="button" className="kc-tool kc-tool-text" disabled title="价位合并（选好品种后可用）">
+      <button type="button" className="kc-tool kc-tool-text" disabled title={t`价位合并（选好品种后可用）`}>
         —
         <span className="kc-caret" aria-hidden="true">
           ▾
@@ -44,7 +44,7 @@ export function GroupingTool({ ctx }: { ctx: PanelContext }) {
   ]
   return (
     <DropdownTool
-      title={auto ? `价位合并：${label(step)}（${t`自动`}）` : `价位合并：${label(step)}`}
+      title={auto ? t`价位合并：${label(step)}（自动）` : t`价位合并：${label(step)}`}
       label={
         <>
           {label(step)}

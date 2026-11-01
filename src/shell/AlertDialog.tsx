@@ -15,6 +15,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { useDirectory, useLiveQuotes, useReplay } from '../connections/data-sources'
 import { liveSourceFor } from '../connections/sources'
 import { CONDITIONS, REPEATS, WINDOWS } from '../panels/kit/alerts'
+import { textOf, textOptions } from '../panels/kit/text'
 import { formatDayMinute } from '../time/format'
 import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
@@ -179,7 +180,7 @@ export function AlertDialog({
           <Select
             label={t`条件`}
             value={condition}
-            options={CONDITIONS}
+            options={textOptions(CONDITIONS)}
             width={200}
             onValue={(value) => setDraft(chooseCondition(draft, value as AlertCondition, price, precision))}
           />
@@ -258,7 +259,7 @@ export function AlertDialog({
               <Select
                 label={t`窗口`}
                 value={String(draft.window)}
-                options={WINDOWS.map(([ms, name]) => [String(ms), name] as const)}
+                options={WINDOWS.map(([ms, name]) => [String(ms), textOf(name)] as const)}
                 width={104}
                 onValue={(value) => setDraft({ ...draft, window: Number(value) })}
               />
@@ -274,7 +275,7 @@ export function AlertDialog({
             size="sm"
             label={t`触发`}
             value={draft.repeat}
-            options={REPEATS}
+            options={textOptions(REPEATS)}
             onValue={(value) => setDraft({ ...draft, repeat: value as AlertRepeat })}
           />
         </div>

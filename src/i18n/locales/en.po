@@ -6693,9 +6693,10 @@ msgstr "Go to date"
 msgid "轻提醒"
 msgstr "Light alert"
 
+#. placeholder {0}: textOf(name)
 #: src/shell/SoundSettingsPage.tsx
-msgid "轻提醒 · {name}"
-msgstr "Light alert · {name}"
+msgid "轻提醒 · {0}"
+msgstr "Light alert · {0}"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"

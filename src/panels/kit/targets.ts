@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Text } from './text'
+import { msg, t } from '@lingui/core/macro'
 import { canon, D, dec, normalize, parseDec, ZERO, type AccountSource } from '@katanaview/ledger'
 import type { ActionResult } from './types'
 
@@ -18,9 +20,9 @@ const HUNDRED = dec('100')
 export const WEIGHT_SNAP = dec('0.5')
 
 export type TargetMode = 'weights' | 'qty'
-export const TARGET_MODES: readonly (readonly [TargetMode, string])[] = [
-  ['weights', '目标权重'],
-  ['qty', '目标数量'],
+export const TARGET_MODES: readonly (readonly [TargetMode, Text])[] = [
+  ['weights', msg`目标权重`],
+  ['qty', msg`目标数量`],
 ]
 
 /** value：权重模式是百分数（"18.5"），数量模式是数量；都是规范化的十进制字符串。locked：拖动改权重时其他行按比例缩放，锁住的行不动。 */
@@ -137,21 +139,21 @@ export function applyTargetAction(
 ): Applied {
   const keep = (result: ActionResult): Applied => ({ targets, result })
   const scopeOf = (accountIds: unknown): { currency: string; accountIds: string[] } | string => {
-    if (!Array.isArray(accountIds) || accountIds.length === 0) return '至少要选一个账户'
+    if (!Array.isArray(accountIds) || accountIds.length === 0) return t`至少要选一个账户`
     const ids = [...new Set(accountIds.filter((id): id is string => typeof id === 'string'))]
     const facts = ids.map((id) => ({ id, facts: env.facts(id) }))
     const missing = facts.find((entry) => entry.facts === undefined)
-    if (missing || ids.length === 0) return '有账户不在台账里'
+    if (missing || ids.length === 0) return t`有账户不在台账里`
     const known = facts.map((entry) => entry.facts!)
     if (new Set(known.map((entry) => entry.currency)).size > 1)
-      return '一个目标组合只能放同一个币种的账户（权重不跨币种求和）'
+      return t`一个目标组合只能放同一个币种的账户（权重不跨币种求和）`
     if (new Set(known.map((entry) => accountClassOf(entry.source))).size > 1)
-      return '实盘、模拟、回放账户不能放进同一个目标组合'
+      return t`实盘、模拟、回放账户不能放进同一个目标组合`
     return { currency: known[0].currency, accountIds: ids }
   }
   const replace = (id: string, next: (target: TargetPortfolio) => TargetPortfolio | ActionResult): Applied => {
     const target = targets.find((entry) => entry.id === id)
-    if (!target) return keep(fail('没有这个目标组合'))
+    if (!target) return keep(fail(t`没有这个目标组合`))
     const made = next(target)
     if ('ok' in made) return keep(made)
     return {
@@ -165,21 +167,21 @@ export function applyTargetAction(
   }
   const valueOf = (target: TargetPortfolio, raw: unknown): string | string[] => {
     const value = normalize(raw)
-    if (value === null) return ['数值不对']
+    if (value === null) return [t`数值不对`]
     const number = dec(value)
-    if (number.lt(0)) return ['目标不能是负数（这一版只做多头目标）']
+    if (number.lt(0)) return [t`目标不能是负数（这一版只做多头目标）`]
     if (target.mode === 'weights') {
-      if (number.gt(HUNDRED)) return ['权重不能超过 100%']
-      if ((number.decimalPlaces() ?? 0) > WEIGHT_PLACES) return [`权重最多 ${WEIGHT_PLACES} 位小数`]
+      if (number.gt(HUNDRED)) return [t`权重不能超过 100%`]
+      if ((number.decimalPlaces() ?? 0) > WEIGHT_PLACES) return [t`权重最多 ${WEIGHT_PLACES} 位小数`]
     }
     return value
   }
 
   switch (action.type) {
     case 'create': {
-      if (targets.length >= MAX_TARGETS) return keep(fail(`目标组合最多 ${MAX_TARGETS} 个`))
+      if (targets.length >= MAX_TARGETS) return keep(fail(t`目标组合最多 ${MAX_TARGETS} 个`))
       const name = cleanName(action.name)
-      if (name === null) return keep(fail(`名字要 1 到 ${MAX_NAME} 个字`))
+      if (name === null) return keep(fail(t`名字要 1 到 ${MAX_NAME} 个字`))
       const scope = scopeOf(action.accountIds)
       if (typeof scope === 'string') return keep(fail(scope))
       const id = env.newId()
@@ -193,30 +195,30 @@ export function applyTargetAction(
         items: [],
         updatedAt: env.now(),
       }
-      return { targets: [...targets, made], result: ok(`已建目标组合「${name}」`, id) }
+      return { targets: [...targets, made], result: ok(t`已建目标组合「${name}」`, id) }
     }
     case 'rename': {
       const name = cleanName(action.name)
-      if (name === null) return keep(fail(`名字要 1 到 ${MAX_NAME} 个字`))
+      if (name === null) return keep(fail(t`名字要 1 到 ${MAX_NAME} 个字`))
       const current = targets.find((entry) => entry.id === action.id)
       if (current?.name === name) return keep(ok())
       return replace(action.id, (target) => ({ ...target, name }))
     }
     case 'delete': {
-      if (!targets.some((entry) => entry.id === action.id)) return keep(fail('没有这个目标组合'))
-      return { targets: targets.filter((entry) => entry.id !== action.id), result: ok('已删除目标组合') }
+      if (!targets.some((entry) => entry.id === action.id)) return keep(fail(t`没有这个目标组合`))
+      return { targets: targets.filter((entry) => entry.id !== action.id), result: ok(t`已删除目标组合`) }
     }
     case 'setAccounts': {
       const scope = scopeOf(action.accountIds)
       if (typeof scope === 'string') return keep(fail(scope))
       return replace(action.id, (target) =>
         scope.currency !== target.currency
-          ? fail(`这个目标组合是 ${target.currency} 的，不能换成 ${scope.currency} 的账户`)
+          ? fail(t`这个目标组合是 ${target.currency} 的，不能换成 ${scope.currency} 的账户`)
           : { ...target, accountIds: scope.accountIds },
       )
     }
     case 'setMode': {
-      if (action.mode !== 'weights' && action.mode !== 'qty') return keep(fail('模式不对'))
+      if (action.mode !== 'weights' && action.mode !== 'qty') return keep(fail(t`模式不对`))
       const current = targets.find((entry) => entry.id === action.id)
       if (current?.mode === action.mode) return keep(ok())
       // 权重与数量不能互转（没有基数），换模式就清空目标
@@ -224,15 +226,15 @@ export function applyTargetAction(
     }
     case 'setItem':
       return replace(action.id, (target) => {
-        if (typeof action.instrument !== 'string' || action.instrument === '') return fail('品种不对')
+        if (typeof action.instrument !== 'string' || action.instrument === '') return fail(t`品种不对`)
         const value = valueOf(target, action.value)
         if (typeof value !== 'string') return fail(value[0])
         const existing = target.items.find((item) => item.instrument === action.instrument)
         if (!existing && target.items.length >= MAX_TARGET_ITEMS)
-          return fail(`一个目标组合最多 ${MAX_TARGET_ITEMS} 个品种`)
+          return fail(t`一个目标组合最多 ${MAX_TARGET_ITEMS} 个品种`)
         if (target.mode === 'weights') {
           const sum = parseDec(weightSum(target.items, { instrument: action.instrument, value }))!
-          if (sum.gt(HUNDRED)) return fail(`权重合计不能超过 100%（现在是 ${canon(sum)}%）`)
+          if (sum.gt(HUNDRED)) return fail(t`权重合计不能超过 100%（现在是 ${canon(sum)}%）`)
         }
         const items = existing
           ? target.items.map((item) => (item === existing ? { ...item, value } : item))
@@ -247,12 +249,12 @@ export function applyTargetAction(
       )
     case 'reweight':
       return replace(action.id, (target) => {
-        if (target.mode !== 'weights') return fail('只有目标权重能拖着改')
+        if (target.mode !== 'weights') return fail(t`只有目标权重能拖着改`)
         const mine = target.items.find((item) => item.instrument === action.instrument)
-        if (!mine) return fail('这个目标组合里没有这个品种')
-        if (mine.locked) return fail('这一项锁着，先解锁')
+        if (!mine) return fail(t`这个目标组合里没有这个品种`)
+        if (mine.locked) return fail(t`这一项锁着，先解锁`)
         const raw = normalize(action.value)
-        if (raw === null) return fail('数值不对')
+        if (raw === null) return fail(t`数值不对`)
         const others = target.items.filter((item) => item !== mine)
         const fixed = others.filter((item) => item.locked).reduce((sum, item) => sum.plus(dec(item.value)), ZERO)
         const free = others.filter((item) => !item.locked)
@@ -286,7 +288,7 @@ export function applyTargetAction(
               : item,
         )
         const sum = parseDec(weightSum(items))!
-        if (sum.gt(HUNDRED)) return fail(`权重合计不能超过 100%（现在是 ${canon(sum)}%）`)
+        if (sum.gt(HUNDRED)) return fail(t`权重合计不能超过 100%（现在是 ${canon(sum)}%）`)
         if (items.every((item, index) => item.value === target.items[index].value)) return ok()
         return { ...target, items }
       })
@@ -299,7 +301,7 @@ export function applyTargetAction(
                 item.instrument === action.instrument ? { ...item, locked: action.locked === true } : item,
               ),
             }
-          : fail('这个目标组合里没有这个品种'),
+          : fail(t`这个目标组合里没有这个品种`),
       )
   }
 }

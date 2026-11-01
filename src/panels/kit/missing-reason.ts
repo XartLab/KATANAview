@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { CapabilityId } from '@katanaview/market/wire'
 import type { DataSource } from '../../connections/source-types'
 
@@ -11,5 +12,7 @@ export function missingReason(source: DataSource, ...ids: CapabilityId[]): strin
     const text = source.missing?.[id]
     if (text) reasons.add(text)
   }
-  return reasons.size === 0 ? null : `服务说：${[...reasons].join('；')}`
+  if (reasons.size === 0) return null
+  const separator = t`；`
+  return t`服务说：${[...reasons].join(separator)}`
 }

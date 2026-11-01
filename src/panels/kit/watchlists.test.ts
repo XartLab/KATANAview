@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
+import { watchlistName } from './watchlist-name'
 import {
   DEFAULT_WATCHLISTS,
   MAX_WATCHLISTS,
@@ -370,5 +372,33 @@ describe('收藏列表与旗标（#703）', () => {
       ['c', null, null],
       ['d', null, null],
     ])
+  })
+})
+
+describe('自选自动名（newdata，照工作区）', () => {
+  afterEach(async () => {
+    await activateLocale('zh-CN')
+  })
+
+  it('新建的列表存标记：切到英文显示英文；改名后用户写的字照旧，标记去掉', async () => {
+    const { lists } = apply([list('a', [], '自选')], { type: 'create' })
+    expect(lists[1].autoName).toEqual({ kind: 'list', n: 2 })
+    await activateLocale('en')
+    expect(watchlistName(lists[1])).toBe('List 2')
+    expect(watchlistName(DEFAULT_WATCHLISTS[0])).toBe('Watchlist')
+    const renamed = apply(lists, { type: 'rename', list: lists[1].id, name: 'Futures' }).lists[1]
+    expect(renamed.autoName).toBeUndefined()
+    expect(watchlistName(renamed)).toBe('Futures')
+  })
+
+  it('复制自动名的列表：副本带原名的标记，切到英文跟着翻；分组新建也存标记', async () => {
+    const { lists } = apply([...DEFAULT_WATCHLISTS], { type: 'duplicate', list: DEFAULT_WATCHLISTS[0].id })
+    expect(lists[1].autoName).toEqual({ kind: 'copy', of: { kind: 'default' } })
+    const withGroup = apply(lists, { type: 'addSection', list: lists[1].id }).lists[1]
+    const header = withGroup.items.find((item) => item.type === 'section')
+    expect(header?.autoName).toEqual({ kind: 'group', n: 1 })
+    await activateLocale('en')
+    expect(watchlistName(lists[1])).toBe('Watchlist copy')
+    expect(watchlistName(header!)).toBe('Group 1')
   })
 })
