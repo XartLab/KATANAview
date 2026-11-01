@@ -258,7 +258,7 @@ msgstr "1 hour"
 
 #: src/panels/kit/alerts.ts
 msgid "15 分钟"
-msgstr "15 min"
+msgstr "15 minutes"
 
 #: src/panels/kit/alerts.ts
 msgid "4 小时"
@@ -266,7 +266,7 @@ msgstr "4 hours"
 
 #: src/panels/kit/alerts.ts
 msgid "5 分钟"
-msgstr "5 min"
+msgstr "5 minutes"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "Ask（主动买）"
@@ -327,7 +327,7 @@ msgstr "Unlinked"
 
 #: src/panels/kit/watchlists.ts
 msgid "不认识的旗标颜色"
-msgstr "Unknown flag colour"
+msgstr "Unknown flag color"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "丢弃并应用"
@@ -339,7 +339,7 @@ msgstr "Mid pitch"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "主题色"
-msgstr "Theme colour"
+msgstr "Theme color"
 
 #: src/panels/kit/order-ticket-model.ts
 msgid "买"
@@ -392,8 +392,9 @@ msgid "价格提醒触发时"
 msgstr "When a price alert fires"
 
 #: src/panels/kit/SettingsContent.tsx
+msgctxt "side"
 msgid "位置"
-msgstr "Position"
+msgstr "Side"
 
 #: src/panels/kit/alerts.ts
 msgid "低于"
@@ -422,7 +423,7 @@ msgstr "Save as new template"
 #. placeholder {0}: dirty ? ' ●' : ''
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "保存到「{current}」{0}"
-msgstr "Save to “{current}” {0}"
+msgstr "Save to \"{current}\" {0}"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "保存到当前模板"
@@ -482,7 +483,7 @@ msgstr "The last list can't be deleted"
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.maxLayers"
-msgstr "Up to {max}"
+msgstr "{max, plural, one {Up to # indicator} other {Up to # indicators}}"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "最大量（0 不设上限）"
@@ -567,7 +568,7 @@ msgstr "Delete: {name}"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "删除「{name}」？不可撤销。"
-msgstr "Delete “{name}”? This can't be undone."
+msgstr "Delete \"{name}\"? This can't be undone."
 
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx
@@ -615,16 +616,16 @@ msgstr "Cancel rename"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "取消新建面板默认"
-msgstr "Unset as panel default"
+msgstr "Remove as default for new panels"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "取消新建面板默认"
-msgstr "Unset as panel default"
+msgstr "Remove as default for new panels"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "取消新建默认：{name}"
-msgstr "Unset as panel default: {name}"
+msgstr "Remove as default for new panels: {name}"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "另存为新模板…"
@@ -653,7 +654,7 @@ msgstr "Parallel calls in the same message share one start time; the protocol gi
 #: src/panels/kit/SettingsContent.tsx
 msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
-msgstr "Charts in the same link group change together (the “Interval” sync switch in the workspace)"
+msgstr "Charts in the same link group change together (the \"Interval\" sync switch in the workspace)"
 
 #: src/panels/kit/watchlists.ts
 msgid "名字不能为空"
@@ -903,7 +904,7 @@ msgstr "Account no longer exists"
 #. placeholder {0}: watchlistName(list)
 #: src/panels/kit/watchlists.ts
 msgid "已从「{0}」去掉 {ref}"
-msgstr "Removed {ref} from “{0}”"
+msgstr "Removed {ref} from \"{0}\""
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "已保存"
@@ -937,12 +938,12 @@ msgstr "Target portfolio deleted"
 #. placeholder {0}: watchlistName(header)
 #: src/panels/kit/watchlists.ts
 msgid "已加分组「{0}」"
-msgstr "Added group “{0}”"
+msgstr "Added group \"{0}\""
 
 #. placeholder {0}: watchlistName(list)
 #: src/panels/kit/watchlists.ts
 msgid "已加进「{0}」：{ref}"
-msgstr "Added to “{0}”: {ref}"
+msgstr "Added to \"{0}\": {ref}"
 
 #. placeholder {0}: action.base
 #: src/panels/kit/symbol-favorites.ts
@@ -959,7 +960,7 @@ msgstr "Copied"
 
 #: src/panels/kit/watchlists.ts
 msgid "已复制为「{name}」"
-msgstr "Copied as “{name}”"
+msgstr "Copied as \"{name}\""
 
 #: src/panels/kit/templates.ts
 msgid "已存在同名模板"
@@ -980,7 +981,7 @@ msgstr "Applied template {0}"
 
 #: src/panels/kit/targets.ts
 msgid "已建目标组合「{name}」"
-msgstr "Created target portfolio “{name}”"
+msgstr "Created target portfolio \"{name}\""
 
 #: src/panels/kit/templates.ts
 msgid "已恢复出厂设置"
@@ -1007,11 +1008,11 @@ msgstr "Created {name}"
 #. placeholder {0}: watchlistName(list)
 #: src/panels/kit/watchlists.ts
 msgid "已新建「{0}」"
-msgstr "Created “{0}”"
+msgstr "Created \"{0}\""
 
 #: src/panels/kit/symbol-favorites.ts
 msgid "已清空收藏"
-msgstr "Favourites cleared"
+msgstr "Favorites cleared"
 
 #: src/panels/kit/watchlists.ts
 msgid "已经在列表里"
@@ -1040,7 +1041,7 @@ msgstr "Hidden"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "币"
-msgstr "coin"
+msgstr "Coin"
 
 #: src/panels/kit/order-ticket-model.ts
 msgid "市价"
@@ -1053,15 +1054,15 @@ msgstr "Pinned"
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "应用「{name}」"
-msgstr "Apply “{name}”"
+msgstr "Apply \"{name}\""
 
 #: src/panels/kit/tape-alerts.ts
 msgid "底色"
-msgstr "Background colour"
+msgstr "Background color"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"
-msgstr "Unsaved changes. Discard and apply “{name}”?"
+msgstr "Unsaved changes. Discard and apply \"{name}\"?"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
@@ -1239,7 +1240,7 @@ msgstr "New template name"
 
 #: src/panels/kit/watchlists.ts
 msgid "旗标列表的名字跟着颜色，不能改"
-msgstr "Flag list names follow the colour and can't be changed"
+msgstr "Flag list names follow the color and can't be changed"
 
 #: src/panels/kit/ask-text.ts
 msgid "无"
@@ -1512,7 +1513,7 @@ msgstr "Active"
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"
 msgid "留空用主题色"
-msgstr "Leave empty to use the theme colour"
+msgstr "Leave empty to use the theme color"
 
 #: src/panels/kit/targets.ts
 msgid "目标不能是负数（这一版只做多头目标）"
@@ -1532,7 +1533,7 @@ msgstr "Since start"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "看什么"
-msgstr "Measure"
+msgstr "Metric"
 
 #: src/panels/kit/sound-events.ts
 msgid "确认"
@@ -1688,7 +1689,7 @@ msgstr "Auto = by size (K: 1 decimal, M: 2 decimals)"
 
 #: src/panels/kit/PanelToolbar.tsx
 msgid "自定义工具条…"
-msgstr "Customise toolbar…"
+msgstr "Customize toolbar…"
 
 #: src/panels/kit/watchlist-name.ts
 msgctxt "newdata"
@@ -1733,16 +1734,16 @@ msgstr "Unlock"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "设为新建面板默认"
-msgstr "Set as panel default"
+msgstr "Set as default for new panels"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "设为新建面板默认"
-msgstr "Set as panel default"
+msgstr "Set as default for new panels"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "设为新建面板默认：{name}"
-msgstr "Set as panel default: {name}"
+msgstr "Set as default for new panels: {name}"
 
 #: src/panels/kit/ObjectTreeList.tsx
 #: src/panels/kit/SettingsDock.tsx
@@ -1769,7 +1770,7 @@ msgstr "Settings tabs"
 #. placeholder {0}: labelOf(column.id)
 #: src/panels/kit/DataTable.tsx
 msgid "调整「{0}」列宽"
-msgstr "Resize column “{0}”"
+msgstr "Resize column \"{0}\""
 
 #: src/panels/kit/SettingsDock.tsx
 msgid "调整设置栏宽度"
@@ -1777,7 +1778,7 @@ msgstr "Resize settings bar"
 
 #: src/panels/kit/symbol-favorites.ts
 msgid "资产代码不对"
-msgstr "Invalid asset code"
+msgstr "Invalid asset symbol"
 
 #: src/panels/kit/sound-events.ts
 msgid "轻提醒 · 中音"
@@ -1979,7 +1980,7 @@ msgstr "Panel menu"
 
 #: src/panels/kit/SettingsContent.tsx
 msgid "顺序"
-msgstr "Order"
+msgstr "Reorder"
 
 #: src/panels/kit/alerts.ts
 msgid "高于"

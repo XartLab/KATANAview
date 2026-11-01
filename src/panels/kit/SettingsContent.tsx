@@ -508,7 +508,7 @@ function ToolbarSection({ ctx }: { ctx: PanelContext }) {
       <div className="kc-list-head">
         <span>{t`显示`}</span>
         <span>{t`工具`}</span>
-        <span>{t`位置`}</span>
+        <span>{t({ message: '位置', context: 'side' })}</span>
         <span>{t`顺序`}</span>
       </div>
       {entries.map(({ tool, hidden }, index) => (

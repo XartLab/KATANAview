@@ -392,6 +392,7 @@ msgid "价格提醒触发时"
 msgstr "价格提醒触发时"
 
 #: src/panels/kit/SettingsContent.tsx
+msgctxt "side"
 msgid "位置"
 msgstr "位置"
 
