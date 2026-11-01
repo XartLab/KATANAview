@@ -290,8 +290,9 @@ msgid "这次没取到，显示的是上一次的：{0}"
 msgstr "Latest refresh failed, showing the previous data: {0}"
 
 #: src/panels/screener/ScreenerBody.tsx
+msgctxt "button"
 msgid "连接…"
-msgstr "Connections…"
+msgstr "Connect…"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "送进自选"

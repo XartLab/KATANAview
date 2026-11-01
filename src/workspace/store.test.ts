@@ -870,7 +870,9 @@ describe('控制台状态', () => {
 
   it('自选列表跟账户走：存进偏好、刷新后还在、所有工作区共用；Agent 走同一个入口并留日志', () => {
     const { storage, controller } = setup()
-    expect(controller.store.state.prefs.watchlists).toEqual([{ id: 'w-default', name: '自选', items: [], sort: null }])
+    expect(controller.store.state.prefs.watchlists).toEqual([
+      { id: 'w-default', name: '自选', items: [], sort: null, autoName: { kind: 'default' } },
+    ])
     const created = controller.watchlistAction({ type: 'create', name: '主力' })
     expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^w-/) })
     expect(

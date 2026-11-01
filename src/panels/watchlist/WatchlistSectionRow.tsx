@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import type { WatchlistSection } from '../kit/watchlists'
 import { formatChange } from '../kit/watchlist-model'
+import { watchlistName } from '../kit/watchlist-name'
 
 // 自选的分组标题行（照 TradingView 自选的 section，2026-10-26 读自其帮助文章与网页版自选）：左边折叠箭头、组名，
 // 后面是组里几个品种；组内平均 24h 涨跌（TSP 分组的平均涨跌，#305 ②，等权、只算有行情的品种）落在「24h 涨跌」那一列下面，跟品种行的数对齐。
@@ -45,7 +46,7 @@ export function WatchlistSectionRow({
   onDrop,
 }: Props) {
   const { t } = useLingui()
-  const [draft, setDraft] = useState(section.name)
+  const [draft, setDraft] = useState(watchlistName(section))
   const input = useRef<HTMLInputElement>(null)
   // 双击改名、新加分组时马上能打字：进编辑时聚焦并全选。
   useEffect(() => {
@@ -57,7 +58,7 @@ export function WatchlistSectionRow({
   const [wasEditing, setWasEditing] = useState(editing)
   if (editing !== wasEditing) {
     setWasEditing(editing)
-    if (editing) setDraft(section.name)
+    if (editing) setDraft(watchlistName(section))
   }
   const onKey = (event: KeyboardEvent<HTMLInputElement>) => {
     event.stopPropagation()
@@ -65,7 +66,7 @@ export function WatchlistSectionRow({
     if (event.key === 'Escape') onCancelEdit()
   }
   const tone = average === null || average === 0 ? '' : average > 0 ? ' is-up' : ' is-down'
-  const name = section.name
+  const name = watchlistName(section)
   const avgColumn = columns.includes('change') ? 'change' : columns[columns.length - 1]
   const avg = (
     <span className={`kc-wl-section-avg${tone}`} title={t`组内平均 24h 涨跌：组里有行情的品种等权平均`}>
@@ -119,7 +120,7 @@ export function WatchlistSectionRow({
               onStartEdit()
             }}
           >
-            {section.name}
+            {watchlistName(section)}
           </b>
         )}
         <span className="kc-wl-section-count" title={t`组里 ${total} 个品种`}>
