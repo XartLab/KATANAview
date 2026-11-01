@@ -62,16 +62,16 @@ const pixels = (key: string, label: string, value: number, min: number) => ({
 
 export const SPREAD_VOLUMES: StudyDef = {
   id: 'spread-volumes',
-  title: '价差成交量（Spread Volumes）',
-  short: '价差成交量',
+  title: 'Spread Volumes Indicator',
+  short: 'Spread volumes',
   overlay: true,
   precision: null,
   needs: 'trades',
   inputs: [
-    { key: 'count', label: '画最近几段', type: 'int', default: 200, min: 1, max: 1000 },
-    pixels('width', '格宽（px）', 20, 1),
-    pixels('spacing', '格间距（px）', 0, 0),
-    pixels('offset', '离最后一根柱（px）', 1, 0),
+    { key: 'count', label: 'Segments shown', type: 'int', default: 200, min: 1, max: 1000 },
+    pixels('width', 'Cell width (px)', 20, 1),
+    pixels('spacing', 'Cell gap (px)', 0, 0),
+    pixels('offset', 'Offset from last bar (px)', 1, 0),
   ],
   compute: spreadVolumes,
 }

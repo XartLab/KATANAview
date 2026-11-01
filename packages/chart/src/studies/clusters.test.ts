@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { PRICE_VOLUME, type Bar } from '../model/types'
 import { exhaustion, imbalanceRatio, maximumLevels, periodRange, stackedImbalance, unfinishedAuction } from './clusters'
 import { resolveInputs, studyDef } from './registry'
+import { localizeOutput } from './study-labels'
 import type { StudyEnv, StudyInputs, StudyOutput } from './types'
 
 /** 一根柱：levels 是 [价位, 主动买, 主动卖]；高低按价位，给了 range 就用它（让后面的柱去碰前面的价）。 */
@@ -208,6 +209,16 @@ describe('最大价位（照 ATAS MaxLevels.cs）', () => {
     ]),
   ]
   const edge = (inputs: StudyInputs = {}) => run(maximumLevels, 'maximum-levels', bars, inputs).marks!.edges?.[0]
+  // 宿主给的当前语言（中文）：经 localizeOutput 换字，同图表视图每帧做的那一步。
+  const ZH: Record<string, string> = {
+    'study.maximum-levels.text.currentDay': '今天',
+    'study.maximum-levels.text.lastDay': '昨天',
+    'study.maximum-levels.text.contract': '全部',
+  }
+  const zhEdge = (inputs: StudyInputs = {}) => {
+    const output = run(maximumLevels, 'maximum-levels', bars, inputs)
+    return localizeOutput((id) => ZH[id], output).marks!.edges?.[0]
+  }
 
   it('今天的分布里成交量最大的那一档：贴着右边画 300px、2px 的蓝线，价格轴上标价，线上写时间段', () => {
     expect(edge()).toEqual({
@@ -216,9 +227,11 @@ describe('最大价位（照 ATAS MaxLevels.cs）', () => {
       width: 2,
       length: 300,
       axis: true,
-      text: '今天',
+      text: 'Today',
+      textId: 'study.maximum-levels.text.currentDay',
       textOffset: 0,
     })
+    expect(zhEdge()).toMatchObject({ text: '今天', textId: 'study.maximum-levels.text.currentDay' })
   })
 
   it('按主动卖、主动买、正负 Delta、笔数找；昨天、全部按各自的柱', () => {
@@ -230,7 +243,7 @@ describe('最大价位（照 ATAS MaxLevels.cs）', () => {
   })
 
   it('线上的字：时间段加量、只写量、都不写', () => {
-    expect([edge({ showValue: true })!.text, edge({ showValue: true })!.value]).toEqual(['今天', 49])
+    expect([zhEdge({ showValue: true })!.text, zhEdge({ showValue: true })!.value]).toEqual(['今天', 49])
     expect([
       edge({ showText: false, showValue: true })!.text,
       edge({ showText: false, showValue: true })!.value,

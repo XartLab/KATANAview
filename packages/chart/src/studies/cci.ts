@@ -19,21 +19,21 @@ function cci(values: readonly number[], length: number): Series {
 
 export const CCI: StudyDef = {
   id: 'cci',
-  title: 'CCI 顺势指标',
+  title: 'CCI · Commodity Channel Index',
   short: 'CCI',
   overlay: false,
   precision: 2,
   inputs: [
-    int('length', '长度', 20),
+    int('length', 'Length', 20),
     src('hlc3'),
-    level('upper', '超买线', 100, -1000, 1000),
-    level('middle', '零轴', 0, -1000, 1000),
-    level('lower', '超卖线', -100, -1000, 1000),
+    level('upper', 'Overbought', 100, -1000, 1000),
+    level('middle', 'Zero line', 0, -1000, 1000),
+    level('lower', 'Oversold', -100, -1000, 1000),
     ...smoothingInputs,
   ],
   compute: (bars, inputs) => {
     const values = cci(source(bars, inputs.source as Source), n(inputs, 'length'))
-    const smooth = smoothing(values, bars, inputs, 'CCI 均线')
+    const smooth = smoothing(values, bars, inputs, 'CCI-based MA')
     return out([line('cci', 'CCI', values, CYAN), ...smooth.plots], {
       bands: smooth.bands,
       levels: [

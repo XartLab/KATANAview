@@ -4,11 +4,15 @@ import type { StudyDef } from './types'
 
 export const MFI: StudyDef = {
   id: 'mfi',
-  title: 'MFI 资金流量',
+  title: 'MFI · Money Flow Index',
   short: 'MFI',
   overlay: false,
   precision: 2,
-  inputs: [int('length', '长度', 14), level('upper', '超买线', 80, 0, 100), level('lower', '超卖线', 20, 0, 100)],
+  inputs: [
+    int('length', 'Length', 14),
+    level('upper', 'Overbought', 80, 0, 100),
+    level('lower', 'Oversold', 20, 0, 100),
+  ],
   compute: (bars, inputs) => {
     const { high, low, close, volume } = cols(bars)
     return out(
