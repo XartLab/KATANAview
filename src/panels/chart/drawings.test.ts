@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { findOverlaySpec } from '@katanaview/chart'
+import { catalogs } from '../../i18n/i18n'
 import {
   ALL_DRAWING_TOOLS,
   CURSOR_GROUP,
@@ -127,5 +128,19 @@ describe('绘图栏列哪些工具（#722）', () => {
     const dev = visibleTools(false)
     expect(dev.map((group) => group.id)).toEqual([...DRAWING_GROUPS, MEASURE_GROUP].map((group) => group.id))
     expect(dev.flatMap((group) => group.tools).some((tool) => !tool.kind)).toBe(true)
+  })
+})
+
+// 切到英文后组名、小节、提示读英文（显式 id 的文案，en.po 里的译文）；中文仍是源文。
+describe('绘图栏切到英文', () => {
+  beforeAll(() => catalogs.activate('en'))
+  afterAll(() => catalogs.activate('zh-CN'))
+
+  it('组名、小节、落点提示显示英文', () => {
+    expect(DRAWING_GROUPS[0].title()).toBe('Lines · Channels')
+    expect(DRAWING_GROUPS[0].tools[0].section?.()).toBe('Lines')
+    expect(MEASURE_GROUP.title()).toBe('Measurers')
+    expect(placementHint('brush')).toBe('Hold and drag to draw')
+    expect(placementHint('trend-line')).toBe('Click the chart to place')
   })
 })

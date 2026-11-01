@@ -8,7 +8,7 @@ import { layerInputs, studyLabel, studySpecs } from './studies'
 describe('指标注册表', () => {
   it('ref 唯一，分类都有中文名', () => {
     expect(new Set(INDICATORS.map((item) => item.ref)).size).toBe(INDICATORS.length)
-    const categories = new Set(INDICATOR_CATEGORIES.map(([id]) => id))
+    const categories = new Set(INDICATOR_CATEGORIES)
     for (const item of INDICATORS) expect(categories.has(item.category)).toBe(true)
   })
 
