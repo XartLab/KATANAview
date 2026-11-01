@@ -84,8 +84,8 @@ export type WatchlistAction =
   | { type: 'flag'; symbols: string[]; color: FlagColor | null }
 
 /** 新账户有一个空列表。 */
-// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 默认列表的名字写进存档（DEFAULT_WATCHLISTS 与读存档的兜底），不随界面语言变
 export const DEFAULT_WATCHLISTS: readonly Watchlist[] = [
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 默认列表的名字写进存档（DEFAULT_WATCHLISTS 与读存档的兜底），不随界面语言变
   { id: 'w-default', name: '自选', autoName: { kind: 'default' }, items: [], sort: null },
 ]
 

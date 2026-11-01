@@ -1639,8 +1639,8 @@ msgstr "自选列表：{0}"
 
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"
-msgid "至少比字号高 {gap}px"
-msgstr "至少比字号高 {gap}px"
+msgid "至少比字号高 {ROW_GAP}px"
+msgstr "至少比字号高 {ROW_GAP}px"
 
 #: src/panels/kit/targets.ts
 msgid "至少要选一个账户"

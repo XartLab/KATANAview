@@ -1639,8 +1639,8 @@ msgstr "Watchlist: {0}"
 
 #: src/panels/kit/table-appearance.ts
 msgctxt "tooltip"
-msgid "至少比字号高 {gap}px"
-msgstr "At least {gap}px taller than the font size"
+msgid "至少比字号高 {ROW_GAP}px"
+msgstr "At least {ROW_GAP}px taller than the font size"
 
 #: src/panels/kit/targets.ts
 msgid "至少要选一个账户"

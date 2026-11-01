@@ -58,7 +58,7 @@ export const tableTextFields: readonly FieldSpec[] = [
     max: 48,
     step: 1,
     unit: 'px',
-    tip: msg({ message: '至少比字号高 {gap}px', context: 'tooltip', values: { gap: ROW_GAP } }),
+    tip: msg({ message: `至少比字号高 ${ROW_GAP}px`, context: 'tooltip' }),
   },
 ]
 

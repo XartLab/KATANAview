@@ -31,18 +31,18 @@ function flagText(color: string): string {
 
 /** 标记 → 当前语言的名字（调用时取当时的语言）。 */
 export function listAutoNameText(auto: ListAutoName): string {
+  if (auto.kind === 'copy') {
+    const base = (typeof auto.of === 'string' ? auto.of : listAutoNameText(auto.of)).slice(0, MAX_BASE)
+    return t({ message: `${base} 副本`, context: 'newdata' })
+  }
   if (auto.kind === 'default') return t({ message: '自选', context: 'newdata' })
   if (auto.kind === 'flag') return flagText(auto.color)
   if (auto.kind === 'list') {
     const n = auto.n
     return t({ message: `列表 ${n}`, context: 'newdata' })
   }
-  if (auto.kind === 'group') {
-    const n = auto.n
-    return t({ message: `分组 ${n}`, context: 'newdata' })
-  }
-  const base = (typeof auto.of === 'string' ? auto.of : listAutoNameText(auto.of)).slice(0, MAX_BASE)
-  return t({ message: `${base} 副本`, context: 'newdata' })
+  const n = auto.n
+  return t({ message: `分组 ${n}`, context: 'newdata' })
 }
 
 /** 旗标列表的名字（建列表时存进 name 当兜底，显示时经 watchlistName 按当前语言翻）。 */
