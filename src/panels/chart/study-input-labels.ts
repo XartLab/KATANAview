@@ -32,10 +32,59 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.ama.input.length': () => i18n._({ id: 'study.ama.input.length', message: '周期' }),
   'study.ama.input.slow': () => i18n._({ id: 'study.ama.input.slow', message: '慢常数' }),
   'study.ama.input.source': () => i18n._({ id: 'study.ama.input.source', message: '来源' }),
+  'study.ask-bid-volume-difference.short': () =>
+    i18n._({ id: 'study.ask-bid-volume-difference.short', message: '量差柱' }),
   'study.atr.plot.smoothingLower': (values) =>
     i18n._({ id: 'study.atr.plot.smoothingLower', message: '布林下轨', values }),
   'study.atr.plot.smoothingUpper': (values) =>
     i18n._({ id: 'study.atr.plot.smoothingUpper', message: '布林上轨', values }),
+  'study.auto-fib-extension.input.depth': () =>
+    i18n._({ id: 'study.auto-fib-extension.input.depth', message: '回看深度（Depth）' }),
+  'study.auto-fib-extension.input.deviation': () =>
+    i18n._({ id: 'study.auto-fib-extension.input.deviation', message: '偏离倍数（Deviation）' }),
+  'study.auto-fib-extension.input.extendLeft': () =>
+    i18n._({ id: 'study.auto-fib-extension.input.extendLeft', message: '往左延长' }),
+  'study.auto-fib-extension.input.level1.618': () =>
+    i18n._({ id: 'study.auto-fib-extension.input.level1.618', message: '画 1.618' }),
+  'study.auto-fib-extension.input.level2.618': () =>
+    i18n._({ id: 'study.auto-fib-extension.input.level2.618', message: '画 2.618' }),
+  'study.auto-fib-extension.input.level3.618': () =>
+    i18n._({ id: 'study.auto-fib-extension.input.level3.618', message: '画 3.618' }),
+  'study.auto-fib-extension.input.level4.236': () =>
+    i18n._({ id: 'study.auto-fib-extension.input.level4.236', message: '画 4.236' }),
+  'study.auto-fib-extension.input.reverse': () =>
+    i18n._({ id: 'study.auto-fib-extension.input.reverse', message: '反转（Reverse）' }),
+  'study.auto-fib-extension.input.showLevels': () =>
+    i18n._({ id: 'study.auto-fib-extension.input.showLevels', message: '写层级' }),
+  'study.auto-fib-extension.input.showPrices': () =>
+    i18n._({ id: 'study.auto-fib-extension.input.showPrices', message: '写价格' }),
+  'study.auto-fib-extension.short': () => i18n._({ id: 'study.auto-fib-extension.short', message: '自动斐波扩展' }),
+  'study.auto-fib-retracement.input.depth': () =>
+    i18n._({ id: 'study.auto-fib-retracement.input.depth', message: '回看深度（Depth）' }),
+  'study.auto-fib-retracement.input.deviation': () =>
+    i18n._({ id: 'study.auto-fib-retracement.input.deviation', message: '偏离倍数（Deviation）' }),
+  'study.auto-fib-retracement.input.extendLeft': () =>
+    i18n._({ id: 'study.auto-fib-retracement.input.extendLeft', message: '往左延长' }),
+  'study.auto-fib-retracement.input.level1.618': () =>
+    i18n._({ id: 'study.auto-fib-retracement.input.level1.618', message: '画 1.618' }),
+  'study.auto-fib-retracement.input.level2.618': () =>
+    i18n._({ id: 'study.auto-fib-retracement.input.level2.618', message: '画 2.618' }),
+  'study.auto-fib-retracement.input.level3.618': () =>
+    i18n._({ id: 'study.auto-fib-retracement.input.level3.618', message: '画 3.618' }),
+  'study.auto-fib-retracement.input.level4.236': () =>
+    i18n._({ id: 'study.auto-fib-retracement.input.level4.236', message: '画 4.236' }),
+  'study.auto-fib-retracement.input.reverse': () =>
+    i18n._({ id: 'study.auto-fib-retracement.input.reverse', message: '反转（Reverse）' }),
+  'study.auto-fib-retracement.input.showLevels': () =>
+    i18n._({ id: 'study.auto-fib-retracement.input.showLevels', message: '写层级' }),
+  'study.auto-fib-retracement.input.showPrices': () =>
+    i18n._({ id: 'study.auto-fib-retracement.input.showPrices', message: '写价格' }),
+  'study.auto-fib-retracement.short': () => i18n._({ id: 'study.auto-fib-retracement.short', message: '自动斐波回撤' }),
+  'study.auto-key-levels.input.maxLevels': () =>
+    i18n._({ id: 'study.auto-key-levels.input.maxLevels', message: '最多几条' }),
+  'study.auto-key-levels.input.pivotLength': () =>
+    i18n._({ id: 'study.auto-key-levels.input.pivotLength', message: '枢轴左右各几根' }),
+  'study.auto-key-levels.short': () => i18n._({ id: 'study.auto-key-levels.short', message: '关键价位' }),
   'study.bars-pattern.input.color': () => i18n._({ id: 'study.bars-pattern.input.color', message: '涂色' }),
   'study.bars-pattern.input.direction': () => i18n._({ id: 'study.bars-pattern.input.direction', message: '方向' }),
   'study.bars-pattern.input.direction.option.bear': () =>
@@ -128,6 +177,37 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.bars-pattern.input.moreThanSum', message: '比前 N 根的量之和大（N）（值）' }),
   'study.bars-pattern.input.moreThanSumOn': () =>
     i18n._({ id: 'study.bars-pattern.input.moreThanSumOn', message: '比前 N 根的量之和大（N）' }),
+  'study.bars-volume-filter.input.color': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.color', message: '过滤色' }),
+  'study.bars-volume-filter.input.endHour': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.endHour', message: '结束（时，不含）' }),
+  'study.bars-volume-filter.input.endMinute': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.endMinute', message: '结束（分）' }),
+  'study.bars-volume-filter.input.max': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.max', message: '上限（量 ≤ 它才涂）' }),
+  'study.bars-volume-filter.input.maxEnabled': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.maxEnabled', message: '启用上限' }),
+  'study.bars-volume-filter.input.min': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.min', message: '下限（量 ≥ 它才涂）' }),
+  'study.bars-volume-filter.input.minEnabled': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.minEnabled', message: '启用下限' }),
+  'study.bars-volume-filter.input.startHour': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.startHour', message: '开始（时）' }),
+  'study.bars-volume-filter.input.startMinute': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.startMinute', message: '开始（分）' }),
+  'study.bars-volume-filter.input.timeFilter': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.timeFilter', message: '启用时间段（UTC）' }),
+  'study.bars-volume-filter.input.type': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.type', message: '按什么过滤' }),
+  'study.bars-volume-filter.input.type.option.ask': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.type.option.ask', message: '主动买（Ask）' }),
+  'study.bars-volume-filter.input.type.option.bid': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.type.option.bid', message: '主动卖（Bid）' }),
+  'study.bars-volume-filter.input.type.option.ticks': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.type.option.ticks', message: '笔数' }),
+  'study.bars-volume-filter.input.type.option.volume': () =>
+    i18n._({ id: 'study.bars-volume-filter.input.type.option.volume', message: '成交量' }),
+  'study.bars-volume-filter.short': () => i18n._({ id: 'study.bars-volume-filter.short', message: 'K 线量过滤' }),
   'study.big-trades.input.buyColor': () => i18n._({ id: 'study.big-trades.input.buyColor', message: '买方颜色' }),
   'study.big-trades.input.labels': () => i18n._({ id: 'study.big-trades.input.labels', message: '气泡里写量' }),
   'study.big-trades.input.maxSize': () => i18n._({ id: 'study.big-trades.input.maxSize', message: '最大气泡直径' }),
@@ -150,8 +230,17 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.block-ma.input.period': () => i18n._({ id: 'study.block-ma.input.period', message: 'ATR 周期' }),
   'study.block-ma.plot.mid1': (values) => i18n._({ id: 'study.block-ma.plot.mid1', message: '第一条线', values }),
   'study.block-ma.plot.mid2': (values) => i18n._({ id: 'study.block-ma.plot.mid2', message: '第二条线', values }),
+  'study.bollinger.input.length': () => i18n._({ id: 'study.bollinger.input.length', message: '长度' }),
+  'study.bollinger.input.mult': () => i18n._({ id: 'study.bollinger.input.mult', message: '标准差倍数' }),
   'study.bollinger.input.offset': () => i18n._({ id: 'study.bollinger.input.offset', message: '位移' }),
   'study.bollinger.input.source': () => i18n._({ id: 'study.bollinger.input.source', message: '来源' }),
+  'study.bollinger.input.type': () => i18n._({ id: 'study.bollinger.input.type', message: '均线类型' }),
+  'study.bollinger.plot.basis': () => i18n._({ id: 'study.bollinger.plot.basis', message: '中轨' }),
+  'study.bollinger.plot.lower': () => i18n._({ id: 'study.bollinger.plot.lower', message: '下轨' }),
+  'study.bollinger.plot.upper': () => i18n._({ id: 'study.bollinger.plot.upper', message: '上轨' }),
+  'study.cci.input.length': () => i18n._({ id: 'study.cci.input.length', message: '长度' }),
+  'study.cci.input.lower': () => i18n._({ id: 'study.cci.input.lower', message: '超卖线' }),
+  'study.cci.input.middle': () => i18n._({ id: 'study.cci.input.middle', message: '零轴' }),
   'study.cci.input.smoothing': () => i18n._({ id: 'study.cci.input.smoothing', message: '平滑均线类型' }),
   'study.cci.input.smoothing.option.none': () => i18n._({ id: 'study.cci.input.smoothing.option.none', message: '无' }),
   'study.cci.input.smoothing.option.sma-bb': () =>
@@ -160,6 +249,8 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.cci.input.smoothingMult': () =>
     i18n._({ id: 'study.cci.input.smoothingMult', message: '平滑布林带标准差倍数' }),
   'study.cci.input.source': () => i18n._({ id: 'study.cci.input.source', message: '来源' }),
+  'study.cci.input.upper': () => i18n._({ id: 'study.cci.input.upper', message: '超买线' }),
+  'study.cci.plot.smoothing': () => i18n._({ id: 'study.cci.plot.smoothing', message: 'CCI 均线' }),
   'study.cci.plot.smoothingLower': (values) =>
     i18n._({ id: 'study.cci.plot.smoothingLower', message: '布林下轨', values }),
   'study.cci.plot.smoothingUpper': (values) =>
@@ -234,6 +325,11 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.cumulative-daily-volume.plot.volume', message: '成交量', values }),
   'study.cumulative-daily-volume.short': () =>
     i18n._({ id: 'study.cumulative-daily-volume.short', message: '日内累计量' }),
+  'study.cvd.input.mode': () => i18n._({ id: 'study.cvd.input.mode', message: '样式' }),
+  'study.cvd.input.mode.option.bars': () => i18n._({ id: 'study.cvd.input.mode.option.bars', message: '柱状' }),
+  'study.cvd.input.mode.option.candles': () => i18n._({ id: 'study.cvd.input.mode.option.candles', message: '蜡烛' }),
+  'study.cvd.input.mode.option.line': () => i18n._({ id: 'study.cvd.input.mode.option.line', message: '线' }),
+  'study.cvd.input.session': () => i18n._({ id: 'study.cvd.input.session', message: '会话清零' }),
   'study.cvd.input.session.option.custom': () =>
     i18n._({ id: 'study.cvd.input.session.option.custom', message: '自定会话开始' }),
   'study.cvd.input.session.option.default': () =>
@@ -325,6 +421,68 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.delta-turnaround.input.down': () => i18n._({ id: 'study.delta-turnaround.input.down', message: '向下信号' }),
   'study.delta-turnaround.input.up': () => i18n._({ id: 'study.delta-turnaround.input.up', message: '向上信号' }),
   'study.delta-turnaround.short': () => i18n._({ id: 'study.delta-turnaround.short', message: 'Delta 反转' }),
+  'study.delta.input.absorption': () => i18n._({ id: 'study.delta.input.absorption', message: '吸收点' }),
+  'study.delta.input.absorptionValue': () =>
+    i18n._({ id: 'study.delta.input.absorptionValue', message: '吸收阈值（影线长度）' }),
+  'study.delta.input.barsDirection': () => i18n._({ id: 'study.delta.input.barsDirection', message: 'K 线方向' }),
+  'study.delta.input.barsDirection.option.any': () =>
+    i18n._({ id: 'study.delta.input.barsDirection.option.any', message: '全部' }),
+  'study.delta.input.barsDirection.option.bearish': () =>
+    i18n._({ id: 'study.delta.input.barsDirection.option.bearish', message: '只看阴线' }),
+  'study.delta.input.barsDirection.option.bullish': () =>
+    i18n._({ id: 'study.delta.input.barsDirection.option.bullish', message: '只看阳线' }),
+  'study.delta.input.deltaType': () => i18n._({ id: 'study.delta.input.deltaType', message: 'Delta 正负' }),
+  'study.delta.input.deltaType.option.any': () =>
+    i18n._({ id: 'study.delta.input.deltaType.option.any', message: '全部' }),
+  'study.delta.input.deltaType.option.negative': () =>
+    i18n._({ id: 'study.delta.input.deltaType.option.negative', message: '只看负的' }),
+  'study.delta.input.deltaType.option.positive': () =>
+    i18n._({ id: 'study.delta.input.deltaType.option.positive', message: '只看正的' }),
+  'study.delta.input.divergence': () => i18n._({ id: 'study.delta.input.divergence', message: '背离柱涂橙色' }),
+  'study.delta.input.divergenceDots': () =>
+    i18n._({ id: 'study.delta.input.divergenceDots', message: '主图上标背离点' }),
+  'study.delta.input.filter': () => i18n._({ id: 'study.delta.input.filter', message: '最小 |Delta|' }),
+  'study.delta.input.minimized': () => i18n._({ id: 'study.delta.input.minimized', message: '取绝对值' }),
+  'study.delta.input.mode': () => i18n._({ id: 'study.delta.input.mode', message: '样式' }),
+  'study.delta.input.mode.option.bars': () => i18n._({ id: 'study.delta.input.mode.option.bars', message: '美国线' }),
+  'study.delta.input.mode.option.candles': () =>
+    i18n._({ id: 'study.delta.input.mode.option.candles', message: '蜡烛' }),
+  'study.delta.input.mode.option.highLow': () =>
+    i18n._({ id: 'study.delta.input.mode.option.highLow', message: '高低柱' }),
+  'study.delta.input.mode.option.histogram': () =>
+    i18n._({ id: 'study.delta.input.mode.option.histogram', message: '柱状' }),
+  'study.delta.plot.absorption': () => i18n._({ id: 'study.delta.plot.absorption', message: '吸收' }),
+  'study.delta.plot.high': () => i18n._({ id: 'study.delta.plot.high', message: '最高' }),
+  'study.delta.plot.low': () => i18n._({ id: 'study.delta.plot.low', message: '最低' }),
+  'study.double-stochastic-bressert.input.length': () =>
+    i18n._({ id: 'study.double-stochastic-bressert.input.length', message: '周期' }),
+  'study.double-stochastic-bressert.input.lower': () =>
+    i18n._({ id: 'study.double-stochastic-bressert.input.lower', message: '超卖线' }),
+  'study.double-stochastic-bressert.input.smooth': () =>
+    i18n._({ id: 'study.double-stochastic-bressert.input.smooth', message: '再平滑' }),
+  'study.double-stochastic-bressert.input.smoothing': () =>
+    i18n._({ id: 'study.double-stochastic-bressert.input.smoothing', message: 'EMA 平滑' }),
+  'study.double-stochastic-bressert.input.upper': () =>
+    i18n._({ id: 'study.double-stochastic-bressert.input.upper', message: '超买线' }),
+  'study.double-stochastic-bressert.short': () =>
+    i18n._({ id: 'study.double-stochastic-bressert.short', message: '布氏双随机' }),
+  'study.double-stochastic.input.length': () => i18n._({ id: 'study.double-stochastic.input.length', message: '周期' }),
+  'study.double-stochastic.input.lower': () => i18n._({ id: 'study.double-stochastic.input.lower', message: '超卖线' }),
+  'study.double-stochastic.input.smoothing': () =>
+    i18n._({ id: 'study.double-stochastic.input.smoothing', message: 'EMA 平滑' }),
+  'study.double-stochastic.input.upper': () => i18n._({ id: 'study.double-stochastic.input.upper', message: '超买线' }),
+  'study.dynamic-levels-channel.input.mode': () =>
+    i18n._({ id: 'study.dynamic-levels-channel.input.mode', message: '计算方式' }),
+  'study.dynamic-levels-channel.input.mode.option.delta': () =>
+    i18n._({ id: 'study.dynamic-levels-channel.input.mode.option.delta', message: 'Delta（绝对值）' }),
+  'study.dynamic-levels-channel.input.mode.option.negDelta': () =>
+    i18n._({ id: 'study.dynamic-levels-channel.input.mode.option.negDelta', message: '负 Delta' }),
+  'study.dynamic-levels-channel.input.mode.option.posDelta': () =>
+    i18n._({ id: 'study.dynamic-levels-channel.input.mode.option.posDelta', message: '正 Delta' }),
+  'study.dynamic-levels-channel.input.mode.option.volume': () =>
+    i18n._({ id: 'study.dynamic-levels-channel.input.mode.option.volume', message: '成交量' }),
+  'study.dynamic-levels-channel.input.period': () =>
+    i18n._({ id: 'study.dynamic-levels-channel.input.period', message: '周期（根）' }),
   'study.dynamic-levels.input.area': () =>
     i18n._({ id: 'study.dynamic-levels.input.area', message: '价值区比例（%）' }),
   'study.dynamic-levels.input.days': () =>
@@ -367,6 +525,26 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.ema.plot.smoothingLower', message: '布林下轨', values }),
   'study.ema.plot.smoothingUpper': (values) =>
     i18n._({ id: 'study.ema.plot.smoothingUpper', message: '布林上轨', values }),
+  'study.exhaustion.input.amount': () => i18n._({ id: 'study.exhaustion.input.amount', message: '连着几档' }),
+  'study.exhaustion.input.cells': () => i18n._({ id: 'study.exhaustion.input.cells', message: '涂格子' }),
+  'study.exhaustion.input.mode': () => i18n._({ id: 'study.exhaustion.input.mode', message: '按什么算' }),
+  'study.exhaustion.input.mode.option.ask': () =>
+    i18n._({ id: 'study.exhaustion.input.mode.option.ask', message: 'Ask（从最高价往下）' }),
+  'study.exhaustion.input.mode.option.bid': () =>
+    i18n._({ id: 'study.exhaustion.input.mode.option.bid', message: 'Bid（从最低价往上）' }),
+  'study.exhaustion.input.mode.option.bidAndAsk': () =>
+    i18n._({ id: 'study.exhaustion.input.mode.option.bidAndAsk', message: 'Bid 与 Ask' }),
+  'study.exhaustion.input.mode.option.volume': () =>
+    i18n._({ id: 'study.exhaustion.input.mode.option.volume', message: '成交量（两头）' }),
+  'study.exhaustion.short': () => i18n._({ id: 'study.exhaustion.short', message: '衰竭' }),
+  'study.gaps.input.downColor': () => i18n._({ id: 'study.gaps.input.downColor', message: '向下缺口' }),
+  'study.gaps.input.limitTrail': () => i18n._({ id: 'study.gaps.input.limitTrail', message: '限制缺口最长几根' }),
+  'study.gaps.input.max': () => i18n._({ id: 'study.gaps.input.max', message: '最多显示几个缺口' }),
+  'study.gaps.input.minDeviation': () => i18n._({ id: 'study.gaps.input.minDeviation', message: '最小偏离（%）' }),
+  'study.gaps.input.partial': () => i18n._({ id: 'study.gaps.input.partial', message: '部分回补' }),
+  'study.gaps.input.trailLength': () => i18n._({ id: 'study.gaps.input.trailLength', message: '最长几根' }),
+  'study.gaps.input.upColor': () => i18n._({ id: 'study.gaps.input.upColor', message: '向上缺口' }),
+  'study.gaps.short': () => i18n._({ id: 'study.gaps.short', message: '缺口' }),
   'study.gmma.input.long1': () => i18n._({ id: 'study.gmma.input.long1', message: '长期 1' }),
   'study.gmma.input.long2': () => i18n._({ id: 'study.gmma.input.long2', message: '长期 2' }),
   'study.gmma.input.long3': () => i18n._({ id: 'study.gmma.input.long3', message: '长期 3' }),
@@ -402,10 +580,62 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.ichimoku.plot.lagging': (values) => i18n._({ id: 'study.ichimoku.plot.lagging', message: '迟行线', values }),
   'study.ichimoku.plot.spanA': (values) => i18n._({ id: 'study.ichimoku.plot.spanA', message: '先行带 A', values }),
   'study.ichimoku.plot.spanB': (values) => i18n._({ id: 'study.ichimoku.plot.spanB', message: '先行带 B', values }),
+  'study.imbalance-ratio.input.bottom': () =>
+    i18n._({ id: 'study.imbalance-ratio.input.bottom', message: '显示下方数框（Delta ≥ 0 的柱）' }),
+  'study.imbalance-ratio.input.difference': () =>
+    i18n._({ id: 'study.imbalance-ratio.input.difference', message: '两边至少差多少（差不超过的不比）' }),
+  'study.imbalance-ratio.input.ignoreZero': () =>
+    i18n._({ id: 'study.imbalance-ratio.input.ignoreZero', message: '忽略零值' }),
+  'study.imbalance-ratio.input.ratio': () =>
+    i18n._({ id: 'study.imbalance-ratio.input.ratio', message: '失衡倍数（一边超过另一边几倍）' }),
+  'study.imbalance-ratio.input.top': () =>
+    i18n._({ id: 'study.imbalance-ratio.input.top', message: '显示上方数框（Delta < 0 的柱）' }),
+  'study.imbalance-ratio.input.volume': () =>
+    i18n._({ id: 'study.imbalance-ratio.input.volume', message: '失衡那一档至少多少量（0 不限）' }),
+  'study.imbalance-ratio.short': () => i18n._({ id: 'study.imbalance-ratio.short', message: '失衡比率' }),
+  'study.initial-balance.input.days': () =>
+    i18n._({ id: 'study.initial-balance.input.days', message: '只算最近几个会话（0 是全部）' }),
+  'study.initial-balance.input.extensions': () =>
+    i18n._({ id: 'study.initial-balance.input.extensions', message: '延伸线' }),
+  'study.initial-balance.input.openRange': () =>
+    i18n._({ id: 'study.initial-balance.input.openRange', message: '开盘区间底色' }),
+  'study.initial-balance.input.period': () => i18n._({ id: 'study.initial-balance.input.period', message: '区间长度' }),
+  'study.initial-balance.input.periodType': () =>
+    i18n._({ id: 'study.initial-balance.input.periodType', message: '区间按' }),
+  'study.initial-balance.input.periodType.option.bars': () =>
+    i18n._({ id: 'study.initial-balance.input.periodType.option.bars', message: '根数' }),
+  'study.initial-balance.input.periodType.option.minutes': () =>
+    i18n._({ id: 'study.initial-balance.input.periodType.option.minutes', message: '分钟' }),
+  'study.initial-balance.input.session': () => i18n._({ id: 'study.initial-balance.input.session', message: '会话' }),
+  'study.initial-balance.input.session.option.custom': () =>
+    i18n._({ id: 'study.initial-balance.input.session.option.custom', message: '自定会话开始' }),
+  'study.initial-balance.input.session.option.default': () =>
+    i18n._({ id: 'study.initial-balance.input.session.option.default', message: '每个会话（UTC 日）' }),
+  'study.initial-balance.input.sessionStart': () =>
+    i18n._({ id: 'study.initial-balance.input.sessionStart', message: '自定会话开始（UTC 时）' }),
+  'study.initial-balance.input.x1': () => i18n._({ id: 'study.initial-balance.input.x1', message: '延伸倍数 1' }),
+  'study.initial-balance.input.x2': () => i18n._({ id: 'study.initial-balance.input.x2', message: '延伸倍数 2' }),
+  'study.initial-balance.input.x3': () => i18n._({ id: 'study.initial-balance.input.x3', message: '延伸倍数 3' }),
   'study.kama.input.fast': () => i18n._({ id: 'study.kama.input.fast', message: '快线长度' }),
   'study.kama.input.length': () => i18n._({ id: 'study.kama.input.length', message: 'ER 长度' }),
   'study.kama.input.slow': () => i18n._({ id: 'study.kama.input.slow', message: '慢线长度' }),
   'study.kama.input.source': () => i18n._({ id: 'study.kama.input.source', message: '来源' }),
+  'study.kd-fast.input.d': () => i18n._({ id: 'study.kd-fast.input.d', message: '%D 周期' }),
+  'study.kd-fast.input.k': () => i18n._({ id: 'study.kd-fast.input.k', message: '%K 周期' }),
+  'study.kd-fast.input.lower': () => i18n._({ id: 'study.kd-fast.input.lower', message: '超卖线' }),
+  'study.kd-fast.input.upper': () => i18n._({ id: 'study.kd-fast.input.upper', message: '超买线' }),
+  'study.kd-fast.short': () => i18n._({ id: 'study.kd-fast.short', message: '快速 KD' }),
+  'study.kd-slow.input.d': () => i18n._({ id: 'study.kd-slow.input.d', message: '%D 周期' }),
+  'study.kd-slow.input.k': () => i18n._({ id: 'study.kd-slow.input.k', message: '%K 周期' }),
+  'study.kd-slow.input.lower': () => i18n._({ id: 'study.kd-slow.input.lower', message: '超卖线' }),
+  'study.kd-slow.input.slow': () => i18n._({ id: 'study.kd-slow.input.slow', message: '慢 %D 周期' }),
+  'study.kd-slow.input.upper': () => i18n._({ id: 'study.kd-slow.input.upper', message: '超买线' }),
+  'study.kd-slow.short': () => i18n._({ id: 'study.kd-slow.short', message: '慢速 KD' }),
+  'study.kdj.input.d': () => i18n._({ id: 'study.kdj.input.d', message: '%D 周期' }),
+  'study.kdj.input.k': () => i18n._({ id: 'study.kdj.input.k', message: '%K 周期' }),
+  'study.kdj.input.lower': () => i18n._({ id: 'study.kdj.input.lower', message: '超卖线' }),
+  'study.kdj.input.slow': () => i18n._({ id: 'study.kdj.input.slow', message: '慢 %D 周期' }),
+  'study.kdj.input.upper': () => i18n._({ id: 'study.kdj.input.upper', message: '超买线' }),
   'study.linear-regression.input.count': () => i18n._({ id: 'study.linear-regression.input.count', message: '根数' }),
   'study.linear-regression.input.lowerDeviation': () =>
     i18n._({ id: 'study.linear-regression.input.lowerDeviation', message: '下轨偏差' }),
@@ -440,10 +670,18 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.ma-multiple.plot.ma1': (values) => i18n._({ id: 'study.ma-multiple.plot.ma1', message: '均线 {n}', values }),
   'study.ma-multiple.plot.ma2': (values) => i18n._({ id: 'study.ma-multiple.plot.ma2', message: '均线 {n}', values }),
   'study.ma-multiple.plot.ma3': (values) => i18n._({ id: 'study.ma-multiple.plot.ma3', message: '均线 {n}', values }),
+  'study.ma-price-cross.input.confirm': () => i18n._({ id: 'study.ma-price-cross.input.confirm', message: '确认根数' }),
+  'study.ma-price-cross.input.length': () => i18n._({ id: 'study.ma-price-cross.input.length', message: '长度' }),
   'study.ma-price-cross.input.source': () => i18n._({ id: 'study.ma-price-cross.input.source', message: '来源' }),
   'study.ma-price-cross.input.type': () => i18n._({ id: 'study.ma-price-cross.input.type', message: '均线类型' }),
+  'study.ma-price-cross.short': () => i18n._({ id: 'study.ma-price-cross.short', message: '价穿均线' }),
+  'study.ma2-cross.input.fast': () => i18n._({ id: 'study.ma2-cross.input.fast', message: '快线长度' }),
+  'study.ma2-cross.input.slow': () => i18n._({ id: 'study.ma2-cross.input.slow', message: '慢线长度' }),
   'study.ma2-cross.input.source': () => i18n._({ id: 'study.ma2-cross.input.source', message: '来源' }),
   'study.ma2-cross.input.type': () => i18n._({ id: 'study.ma2-cross.input.type', message: '均线类型' }),
+  'study.ma2-cross.plot.fast': () => i18n._({ id: 'study.ma2-cross.plot.fast', message: '快线' }),
+  'study.ma2-cross.plot.slow': () => i18n._({ id: 'study.ma2-cross.plot.slow', message: '慢线' }),
+  'study.ma2-cross.short': () => i18n._({ id: 'study.ma2-cross.short', message: '双均线交叉' }),
   'study.macd.input.fast': () => i18n._({ id: 'study.macd.input.fast', message: '快线' }),
   'study.macd.input.oscillatorType': () => i18n._({ id: 'study.macd.input.oscillatorType', message: '震荡线均线类型' }),
   'study.macd.input.signal': () => i18n._({ id: 'study.macd.input.signal', message: '信号线' }),
@@ -452,8 +690,110 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.macd.input.source': () => i18n._({ id: 'study.macd.input.source', message: '来源' }),
   'study.macd.plot.hist': (values) => i18n._({ id: 'study.macd.plot.hist', message: '柱', values }),
   'study.macd.plot.signal': (values) => i18n._({ id: 'study.macd.plot.signal', message: '信号', values }),
+  'study.maximum-levels.input.length': () =>
+    i18n._({ id: 'study.maximum-levels.input.length', message: '线长（像素）' }),
+  'study.maximum-levels.input.lineWidth': () => i18n._({ id: 'study.maximum-levels.input.lineWidth', message: '线宽' }),
+  'study.maximum-levels.input.period': () => i18n._({ id: 'study.maximum-levels.input.period', message: '时间段' }),
+  'study.maximum-levels.input.period.option.contract': () =>
+    i18n._({ id: 'study.maximum-levels.input.period.option.contract', message: '全部' }),
+  'study.maximum-levels.input.period.option.currentDay': () =>
+    i18n._({ id: 'study.maximum-levels.input.period.option.currentDay', message: '今天' }),
+  'study.maximum-levels.input.period.option.currentMonth': () =>
+    i18n._({ id: 'study.maximum-levels.input.period.option.currentMonth', message: '本月' }),
+  'study.maximum-levels.input.period.option.currentWeek': () =>
+    i18n._({ id: 'study.maximum-levels.input.period.option.currentWeek', message: '本周' }),
+  'study.maximum-levels.input.period.option.lastDay': () =>
+    i18n._({ id: 'study.maximum-levels.input.period.option.lastDay', message: '昨天' }),
+  'study.maximum-levels.input.period.option.lastMonth': () =>
+    i18n._({ id: 'study.maximum-levels.input.period.option.lastMonth', message: '上月' }),
+  'study.maximum-levels.input.period.option.lastWeek': () =>
+    i18n._({ id: 'study.maximum-levels.input.period.option.lastWeek', message: '上周' }),
+  'study.maximum-levels.input.showText': () =>
+    i18n._({ id: 'study.maximum-levels.input.showText', message: '线上写时间段' }),
+  'study.maximum-levels.input.showValue': () =>
+    i18n._({ id: 'study.maximum-levels.input.showValue', message: '线上写量' }),
+  'study.maximum-levels.input.textOffset': () =>
+    i18n._({ id: 'study.maximum-levels.input.textOffset', message: '字离右边（像素）' }),
+  'study.maximum-levels.input.type': () => i18n._({ id: 'study.maximum-levels.input.type', message: '找哪一种最大' }),
+  'study.maximum-levels.input.type.option.ask': () =>
+    i18n._({ id: 'study.maximum-levels.input.type.option.ask', message: 'Ask（主动买）' }),
+  'study.maximum-levels.input.type.option.bid': () =>
+    i18n._({ id: 'study.maximum-levels.input.type.option.bid', message: 'Bid（主动卖）' }),
+  'study.maximum-levels.input.type.option.negativeDelta': () =>
+    i18n._({ id: 'study.maximum-levels.input.type.option.negativeDelta', message: '负 Delta' }),
+  'study.maximum-levels.input.type.option.positiveDelta': () =>
+    i18n._({ id: 'study.maximum-levels.input.type.option.positiveDelta', message: '正 Delta' }),
+  'study.maximum-levels.input.type.option.ticks': () =>
+    i18n._({ id: 'study.maximum-levels.input.type.option.ticks', message: '笔数' }),
+  'study.maximum-levels.input.type.option.volume': () =>
+    i18n._({ id: 'study.maximum-levels.input.type.option.volume', message: '成交量' }),
+  'study.maximum-levels.short': () => i18n._({ id: 'study.maximum-levels.short', message: '最大价位' }),
+  'study.maximum-levels.text.currentDay': () => i18n._({ id: 'study.maximum-levels.text.currentDay', message: '今天' }),
+  'study.maximum-levels.text.lastDay': () => i18n._({ id: 'study.maximum-levels.text.lastDay', message: '昨天' }),
+  'study.maximum-levels.text.currentWeek': () =>
+    i18n._({ id: 'study.maximum-levels.text.currentWeek', message: '本周' }),
+  'study.maximum-levels.text.lastWeek': () => i18n._({ id: 'study.maximum-levels.text.lastWeek', message: '上周' }),
+  'study.maximum-levels.text.currentMonth': () =>
+    i18n._({ id: 'study.maximum-levels.text.currentMonth', message: '本月' }),
+  'study.maximum-levels.text.lastMonth': () => i18n._({ id: 'study.maximum-levels.text.lastMonth', message: '上月' }),
+  'study.maximum-levels.text.contract': () => i18n._({ id: 'study.maximum-levels.text.contract', message: '全部' }),
+  'study.mfi.input.length': () => i18n._({ id: 'study.mfi.input.length', message: '长度' }),
+  'study.mfi.input.lower': () => i18n._({ id: 'study.mfi.input.lower', message: '超卖线' }),
+  'study.mfi.input.upper': () => i18n._({ id: 'study.mfi.input.upper', message: '超买线' }),
   'study.moving-median.input.length': () => i18n._({ id: 'study.moving-median.input.length', message: '长度' }),
   'study.moving-median.input.source': () => i18n._({ id: 'study.moving-median.input.source', message: '来源' }),
+  'study.pivots-high-low.input.highLabelColor': () =>
+    i18n._({ id: 'study.pivots-high-low.input.highLabelColor', message: '高点 标签色' }),
+  'study.pivots-high-low.input.highLeft': () =>
+    i18n._({ id: 'study.pivots-high-low.input.highLeft', message: '高点 左边几根' }),
+  'study.pivots-high-low.input.highRight': () =>
+    i18n._({ id: 'study.pivots-high-low.input.highRight', message: '高点 右边几根' }),
+  'study.pivots-high-low.input.highTextColor': () =>
+    i18n._({ id: 'study.pivots-high-low.input.highTextColor', message: '高点 字色' }),
+  'study.pivots-high-low.input.lowLabelColor': () =>
+    i18n._({ id: 'study.pivots-high-low.input.lowLabelColor', message: '低点 标签色' }),
+  'study.pivots-high-low.input.lowLeft': () =>
+    i18n._({ id: 'study.pivots-high-low.input.lowLeft', message: '低点 左边几根' }),
+  'study.pivots-high-low.input.lowRight': () =>
+    i18n._({ id: 'study.pivots-high-low.input.lowRight', message: '低点 右边几根' }),
+  'study.pivots-high-low.input.lowTextColor': () =>
+    i18n._({ id: 'study.pivots-high-low.input.lowTextColor', message: '低点 字色' }),
+  'study.pivots-high-low.short': () => i18n._({ id: 'study.pivots-high-low.short', message: '高低点枢轴' }),
+  'study.pivots.input.back': () => i18n._({ id: 'study.pivots.input.back', message: '往回画几段' }),
+  'study.pivots.input.color': () => i18n._({ id: 'study.pivots.input.color', message: '线色' }),
+  'study.pivots.input.labelsPosition': () => i18n._({ id: 'study.pivots.input.labelsPosition', message: '标签位置' }),
+  'study.pivots.input.labelsPosition.option.left': () =>
+    i18n._({ id: 'study.pivots.input.labelsPosition.option.left', message: '左' }),
+  'study.pivots.input.labelsPosition.option.right': () =>
+    i18n._({ id: 'study.pivots.input.labelsPosition.option.right', message: '右' }),
+  'study.pivots.input.showLabels': () => i18n._({ id: 'study.pivots.input.showLabels', message: '显示标签' }),
+  'study.pivots.input.showPrices': () => i18n._({ id: 'study.pivots.input.showPrices', message: '显示价格' }),
+  'study.pivots.input.timeframe': () => i18n._({ id: 'study.pivots.input.timeframe', message: '枢轴周期' }),
+  'study.pivots.input.timeframe.option.12M': () =>
+    i18n._({ id: 'study.pivots.input.timeframe.option.12M', message: '年' }),
+  'study.pivots.input.timeframe.option.1D': () =>
+    i18n._({ id: 'study.pivots.input.timeframe.option.1D', message: '日' }),
+  'study.pivots.input.timeframe.option.1M': () =>
+    i18n._({ id: 'study.pivots.input.timeframe.option.1M', message: '月' }),
+  'study.pivots.input.timeframe.option.1W': () =>
+    i18n._({ id: 'study.pivots.input.timeframe.option.1W', message: '周' }),
+  'study.pivots.input.timeframe.option.3M': () =>
+    i18n._({ id: 'study.pivots.input.timeframe.option.3M', message: '季' }),
+  'study.pivots.input.timeframe.option.auto': () =>
+    i18n._({ id: 'study.pivots.input.timeframe.option.auto', message: '自动' }),
+  'study.pivots.input.type': () => i18n._({ id: 'study.pivots.input.type', message: '算法' }),
+  'study.pivots.input.type.option.camarilla': () =>
+    i18n._({ id: 'study.pivots.input.type.option.camarilla', message: 'Camarilla' }),
+  'study.pivots.input.type.option.classic': () =>
+    i18n._({ id: 'study.pivots.input.type.option.classic', message: 'Classic' }),
+  'study.pivots.input.type.option.fibonacci': () =>
+    i18n._({ id: 'study.pivots.input.type.option.fibonacci', message: 'Fibonacci' }),
+  'study.pivots.input.type.option.traditional': () =>
+    i18n._({ id: 'study.pivots.input.type.option.traditional', message: 'Traditional' }),
+  'study.pivots.input.type.option.woodie': () =>
+    i18n._({ id: 'study.pivots.input.type.option.woodie', message: 'Woodie' }),
+  'study.pivots.input.width': () => i18n._({ id: 'study.pivots.input.width', message: '线宽' }),
+  'study.pivots.short': () => i18n._({ id: 'study.pivots.short', message: '枢轴点' }),
   'study.pmo.input.length1': () => i18n._({ id: 'study.pmo.input.length1', message: '长度 1' }),
   'study.pmo.input.length2': () => i18n._({ id: 'study.pmo.input.length2', message: '长度 2' }),
   'study.pmo.input.signal': () => i18n._({ id: 'study.pmo.input.signal', message: '信号线长度' }),
@@ -461,7 +801,17 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.pmo.plot.signal': (values) => i18n._({ id: 'study.pmo.plot.signal', message: '信号线', values }),
   'study.psar.input.max': () => i18n._({ id: 'study.psar.input.max', message: '最大值' }),
   'study.psar.input.step': () => i18n._({ id: 'study.psar.input.step', message: '加速因子' }),
+  'study.rsi-divergence.input.hidden': () => i18n._({ id: 'study.rsi-divergence.input.hidden', message: '隐藏背离' }),
+  'study.rsi-divergence.input.left': () => i18n._({ id: 'study.rsi-divergence.input.left', message: '枢轴左侧根数' }),
+  'study.rsi-divergence.input.length': () => i18n._({ id: 'study.rsi-divergence.input.length', message: '长度' }),
+  'study.rsi-divergence.input.rangeLower': () =>
+    i18n._({ id: 'study.rsi-divergence.input.rangeLower', message: '最少隔几根' }),
+  'study.rsi-divergence.input.rangeUpper': () =>
+    i18n._({ id: 'study.rsi-divergence.input.rangeUpper', message: '最多隔几根' }),
+  'study.rsi-divergence.input.regular': () => i18n._({ id: 'study.rsi-divergence.input.regular', message: '常规背离' }),
+  'study.rsi-divergence.input.right': () => i18n._({ id: 'study.rsi-divergence.input.right', message: '枢轴右侧根数' }),
   'study.rsi-divergence.input.source': () => i18n._({ id: 'study.rsi-divergence.input.source', message: '来源' }),
+  'study.rsi-divergence.short': () => i18n._({ id: 'study.rsi-divergence.short', message: 'RSI 背离' }),
   'study.rsi.input.length': () => i18n._({ id: 'study.rsi.input.length', message: '长度' }),
   'study.rsi.input.lower': () => i18n._({ id: 'study.rsi.input.lower', message: '超卖线' }),
   'study.rsi.input.middle': () => i18n._({ id: 'study.rsi.input.middle', message: '中线' }),
@@ -500,6 +850,13 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.smi.input.d': () => i18n._({ id: 'study.smi.input.d', message: '%D 长度' }),
   'study.smi.input.ema': () => i18n._({ id: 'study.smi.input.ema', message: 'EMA 长度' }),
   'study.smi.input.k': () => i18n._({ id: 'study.smi.input.k', message: '%K 长度' }),
+  'study.source.close': () => i18n._({ id: 'study.source.close', message: '收盘' }),
+  'study.source.high': () => i18n._({ id: 'study.source.high', message: '最高' }),
+  'study.source.hl2': () => i18n._({ id: 'study.source.hl2', message: '(高+低)/2' }),
+  'study.source.hlc3': () => i18n._({ id: 'study.source.hlc3', message: '(高+低+收)/3' }),
+  'study.source.low': () => i18n._({ id: 'study.source.low', message: '最低' }),
+  'study.source.ohlc4': () => i18n._({ id: 'study.source.ohlc4', message: '(开+高+低+收)/4' }),
+  'study.source.open': () => i18n._({ id: 'study.source.open', message: '开盘' }),
   'study.speed-of-tape.input.autoFilter': () =>
     i18n._({ id: 'study.speed-of-tape.input.autoFilter', message: '自动过滤线（× 1.5 的均线）' }),
   'study.speed-of-tape.input.length': () =>
@@ -528,13 +885,280 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.speed-of-tape.plot.filter', message: '过滤线', values }),
   'study.speed-of-tape.plot.pace': (values) => i18n._({ id: 'study.speed-of-tape.plot.pace', message: '速度', values }),
   'study.speed-of-tape.short': () => i18n._({ id: 'study.speed-of-tape.short', message: '成交速度' }),
+  'study.spread-volumes.input.count': () => i18n._({ id: 'study.spread-volumes.input.count', message: '画最近几段' }),
+  'study.spread-volumes.input.offset': () =>
+    i18n._({ id: 'study.spread-volumes.input.offset', message: '离最后一根柱（px）' }),
+  'study.spread-volumes.input.spacing': () =>
+    i18n._({ id: 'study.spread-volumes.input.spacing', message: '格间距（px）' }),
+  'study.spread-volumes.input.width': () => i18n._({ id: 'study.spread-volumes.input.width', message: '格宽（px）' }),
+  'study.spread-volumes.short': () => i18n._({ id: 'study.spread-volumes.short', message: '价差成交量' }),
+  'study.stacked-imbalance.input.days': () =>
+    i18n._({ id: 'study.stacked-imbalance.input.days', message: '只算最近几个会话（0 是全部）' }),
+  'study.stacked-imbalance.input.ignoreZero': () =>
+    i18n._({ id: 'study.stacked-imbalance.input.ignoreZero', message: '忽略零值' }),
+  'study.stacked-imbalance.input.length': () =>
+    i18n._({ id: 'study.stacked-imbalance.input.length', message: '线往右画几根（0 是画到被碰到）' }),
+  'study.stacked-imbalance.input.lineWidth': () =>
+    i18n._({ id: 'study.stacked-imbalance.input.lineWidth', message: '线宽' }),
+  'study.stacked-imbalance.input.range': () =>
+    i18n._({ id: 'study.stacked-imbalance.input.range', message: '连着几档' }),
+  'study.stacked-imbalance.input.ratio': () =>
+    i18n._({ id: 'study.stacked-imbalance.input.ratio', message: '失衡比例（%）' }),
+  'study.stacked-imbalance.input.tillTouch': () =>
+    i18n._({ id: 'study.stacked-imbalance.input.tillTouch', message: '画到被价格碰到' }),
+  'study.stacked-imbalance.input.volume': () =>
+    i18n._({ id: 'study.stacked-imbalance.input.volume', message: '失衡那一档至少多少量（0 不限）' }),
+  'study.stacked-imbalance.short': () => i18n._({ id: 'study.stacked-imbalance.short', message: '堆叠失衡' }),
+  'study.stochastic-dinapoli.input.d': () => i18n._({ id: 'study.stochastic-dinapoli.input.d', message: '%D 周期' }),
+  'study.stochastic-dinapoli.input.k': () => i18n._({ id: 'study.stochastic-dinapoli.input.k', message: '%K 周期' }),
+  'study.stochastic-dinapoli.input.lower': () =>
+    i18n._({ id: 'study.stochastic-dinapoli.input.lower', message: '超卖线' }),
+  'study.stochastic-dinapoli.input.slow': () =>
+    i18n._({ id: 'study.stochastic-dinapoli.input.slow', message: '慢 %D 周期' }),
+  'study.stochastic-dinapoli.input.upper': () =>
+    i18n._({ id: 'study.stochastic-dinapoli.input.upper', message: '超买线' }),
+  'study.stochastic-dinapoli.plot.fast': () => i18n._({ id: 'study.stochastic-dinapoli.plot.fast', message: '快线' }),
+  'study.stochastic-dinapoli.plot.slow': () => i18n._({ id: 'study.stochastic-dinapoli.plot.slow', message: '慢线' }),
+  'study.stochastic-dinapoli.short': () => i18n._({ id: 'study.stochastic-dinapoli.short', message: '迪纳波利随机' }),
+  'study.stochastic-momentum.input.d': () => i18n._({ id: 'study.stochastic-momentum.input.d', message: '%D 周期' }),
+  'study.stochastic-momentum.input.ema': () =>
+    i18n._({ id: 'study.stochastic-momentum.input.ema', message: 'EMA 平滑' }),
+  'study.stochastic-momentum.input.k': () => i18n._({ id: 'study.stochastic-momentum.input.k', message: '%K 周期' }),
+  'study.stochastic-percentile.input.length': () =>
+    i18n._({ id: 'study.stochastic-percentile.input.length', message: '周期' }),
+  'study.stochastic-percentile.input.lower': () =>
+    i18n._({ id: 'study.stochastic-percentile.input.lower', message: '超卖线' }),
+  'study.stochastic-percentile.input.smoothing': () =>
+    i18n._({ id: 'study.stochastic-percentile.input.smoothing', message: 'SMA 平滑' }),
   'study.stochastic-percentile.input.source': () =>
     i18n._({ id: 'study.stochastic-percentile.input.source', message: '来源' }),
+  'study.stochastic-percentile.input.upper': () =>
+    i18n._({ id: 'study.stochastic-percentile.input.upper', message: '超买线' }),
+  'study.stochastic-percentile.plot.percentile': () =>
+    i18n._({ id: 'study.stochastic-percentile.plot.percentile', message: '百分位' }),
+  'study.stochastic.input.d': () => i18n._({ id: 'study.stochastic.input.d', message: '%D 平滑' }),
+  'study.stochastic.input.k': () => i18n._({ id: 'study.stochastic.input.k', message: '%K 长度' }),
+  'study.stochastic.input.lower': () => i18n._({ id: 'study.stochastic.input.lower', message: '超卖线' }),
+  'study.stochastic.input.smooth': () => i18n._({ id: 'study.stochastic.input.smooth', message: '%K 平滑' }),
+  'study.stochastic.input.upper': () => i18n._({ id: 'study.stochastic.input.upper', message: '超买线' }),
+  'study.stochastic.short': () => i18n._({ id: 'study.stochastic.short', message: '随机 KD' }),
   'study.t3.input.factor': () => i18n._({ id: 'study.t3.input.factor', message: '体积因子' }),
   'study.t3.input.length': () => i18n._({ id: 'study.t3.input.length', message: '周期' }),
   'study.t3.input.source': () => i18n._({ id: 'study.t3.input.source', message: '来源' }),
   'study.triangular-ma.input.length': () => i18n._({ id: 'study.triangular-ma.input.length', message: '长度' }),
   'study.triangular-ma.input.source': () => i18n._({ id: 'study.triangular-ma.input.source', message: '来源' }),
+  'study.unfinished-auction.input.askFilter': () =>
+    i18n._({ id: 'study.unfinished-auction.input.askFilter', message: '最高价那档主动买至少（0 不限）' }),
+  'study.unfinished-auction.input.bidFilter': () =>
+    i18n._({ id: 'study.unfinished-auction.input.bidFilter', message: '最低价那档主动卖至少（0 不限）' }),
+  'study.unfinished-auction.input.days': () =>
+    i18n._({ id: 'study.unfinished-auction.input.days', message: '只算最近几个会话（0 是全部）' }),
+  'study.unfinished-auction.input.lineWidth': () =>
+    i18n._({ id: 'study.unfinished-auction.input.lineWidth', message: '线宽' }),
+  'study.unfinished-auction.short': () => i18n._({ id: 'study.unfinished-auction.short', message: '未完成拍卖' }),
+  'study.visible-average-price.input.priceLine': () =>
+    i18n._({ id: 'study.visible-average-price.input.priceLine', message: '价格轴上标出' }),
+  'study.visible-average-price.input.source': () =>
+    i18n._({ id: 'study.visible-average-price.input.source', message: '来源' }),
+  'study.visible-average-price.input.width': () =>
+    i18n._({ id: 'study.visible-average-price.input.width', message: '线宽' }),
+  'study.visible-average-price.short': () => i18n._({ id: 'study.visible-average-price.short', message: '可见区均价' }),
+  'study.volume-bar-range-ratio.plot.vbrr': () =>
+    i18n._({ id: 'study.volume-bar-range-ratio.plot.vbrr', message: '量程比' }),
+  'study.volume-bar-range-ratio.short': () => i18n._({ id: 'study.volume-bar-range-ratio.short', message: '量程比' }),
+  'study.volume-per-trade.plot.vpt': () => i18n._({ id: 'study.volume-per-trade.plot.vpt', message: '每笔' }),
+  'study.volume-per-trade.short': () => i18n._({ id: 'study.volume-per-trade.short', message: '每笔量' }),
+  'study.volume-profile-auto-anchored.input.anchor': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.anchor', message: '锚点' }),
+  'study.volume-profile-auto-anchored.input.anchor.option.auto': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.anchor.option.auto', message: '自动' }),
+  'study.volume-profile-auto-anchored.input.anchor.option.century': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.anchor.option.century', message: '百年' }),
+  'study.volume-profile-auto-anchored.input.anchor.option.decade': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.anchor.option.decade', message: '十年' }),
+  'study.volume-profile-auto-anchored.input.anchor.option.highestHigh': () =>
+    i18n._({
+      id: 'study.volume-profile-auto-anchored.input.anchor.option.highestHigh',
+      message: '最高价最高（Highest high）',
+    }),
+  'study.volume-profile-auto-anchored.input.anchor.option.highestVolume': () =>
+    i18n._({
+      id: 'study.volume-profile-auto-anchored.input.anchor.option.highestVolume',
+      message: '成交量最大（Highest volume）',
+    }),
+  'study.volume-profile-auto-anchored.input.anchor.option.lowestLow': () =>
+    i18n._({
+      id: 'study.volume-profile-auto-anchored.input.anchor.option.lowestLow',
+      message: '最低价最低（Lowest low）',
+    }),
+  'study.volume-profile-auto-anchored.input.anchor.option.month': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.anchor.option.month', message: '月' }),
+  'study.volume-profile-auto-anchored.input.anchor.option.quarter': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.anchor.option.quarter', message: '季' }),
+  'study.volume-profile-auto-anchored.input.anchor.option.session': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.anchor.option.session', message: '时段（日）' }),
+  'study.volume-profile-auto-anchored.input.anchor.option.week': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.anchor.option.week', message: '周' }),
+  'study.volume-profile-auto-anchored.input.anchor.option.year': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.anchor.option.year', message: '年' }),
+  'study.volume-profile-auto-anchored.input.developingPoc': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.developingPoc', message: '画动态 POC' }),
+  'study.volume-profile-auto-anchored.input.developingVa': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.developingVa', message: '画动态价值区' }),
+  'study.volume-profile-auto-anchored.input.extendPoc': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.extendPoc', message: 'POC 线画到图的右边' }),
+  'study.volume-profile-auto-anchored.input.extendValueArea': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.extendValueArea', message: '价值区的线画到图的右边' }),
+  'study.volume-profile-auto-anchored.input.layout': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.layout', message: '行怎么分' }),
+  'study.volume-profile-auto-anchored.input.layout.option.rows': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.layout.option.rows', message: '按行数' }),
+  'study.volume-profile-auto-anchored.input.layout.option.ticks': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.layout.option.ticks', message: '按每行几个最小价位' }),
+  'study.volume-profile-auto-anchored.input.length': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.length', message: '找锚点的根数（最高、最低、最大量）' }),
+  'study.volume-profile-auto-anchored.input.placement': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.placement', message: '画在' }),
+  'study.volume-profile-auto-anchored.input.placement.option.left': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.placement.option.left', message: '左边' }),
+  'study.volume-profile-auto-anchored.input.placement.option.right': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.placement.option.right', message: '右边' }),
+  'study.volume-profile-auto-anchored.input.poc': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.poc', message: '画 POC 线' }),
+  'study.volume-profile-auto-anchored.input.rows': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.rows', message: '行数 / 每行几个最小价位' }),
+  'study.volume-profile-auto-anchored.input.valueArea': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.valueArea', message: '价值区（%）' }),
+  'study.volume-profile-auto-anchored.input.valueAreaLines': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.valueAreaLines', message: '画价值区上下沿的线' }),
+  'study.volume-profile-auto-anchored.input.volume': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.volume', message: '量' }),
+  'study.volume-profile-auto-anchored.input.volume.option.total': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.volume.option.total', message: '总量' }),
+  'study.volume-profile-auto-anchored.input.volume.option.trades': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.volume.option.trades', message: '笔数' }),
+  'study.volume-profile-auto-anchored.input.volume.option.upDown': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.volume.option.upDown', message: '买卖' }),
+  'study.volume-profile-auto-anchored.input.width': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.input.width', message: '最长的行占框宽（%）' }),
+  'study.volume-profile-auto-anchored.plot.developingPoc': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.plot.developingPoc', message: '动态 POC' }),
+  'study.volume-profile-auto-anchored.plot.developingVah': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.plot.developingVah', message: '动态价值区上沿' }),
+  'study.volume-profile-auto-anchored.plot.developingVal': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.plot.developingVal', message: '动态价值区下沿' }),
+  'study.volume-profile-auto-anchored.short': () =>
+    i18n._({ id: 'study.volume-profile-auto-anchored.short', message: '自动锚定分布' }),
+  'study.volume-profile-tpo.input.count': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.count', message: '只画最近几个时段（0 是全部）' }),
+  'study.volume-profile-tpo.input.developingPoc': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.developingPoc', message: '画动态 POC' }),
+  'study.volume-profile-tpo.input.developingVa': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.developingVa', message: '画动态价值区' }),
+  'study.volume-profile-tpo.input.extendPoc': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.extendPoc', message: 'POC 线画到图的右边' }),
+  'study.volume-profile-tpo.input.extendValueArea': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.extendValueArea', message: '价值区的线画到图的右边' }),
+  'study.volume-profile-tpo.input.layout': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.layout', message: '行怎么分' }),
+  'study.volume-profile-tpo.input.layout.option.rows': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.layout.option.rows', message: '按行数' }),
+  'study.volume-profile-tpo.input.layout.option.ticks': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.layout.option.ticks', message: '按每行几个最小价位' }),
+  'study.volume-profile-tpo.input.period': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.period', message: '时段' }),
+  'study.volume-profile-tpo.input.period.option.day': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.period.option.day', message: '日' }),
+  'study.volume-profile-tpo.input.period.option.h1': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.period.option.h1', message: '1 小时' }),
+  'study.volume-profile-tpo.input.period.option.h2': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.period.option.h2', message: '2 小时' }),
+  'study.volume-profile-tpo.input.period.option.h4': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.period.option.h4', message: '4 小时' }),
+  'study.volume-profile-tpo.input.period.option.h6': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.period.option.h6', message: '6 小时' }),
+  'study.volume-profile-tpo.input.period.option.month': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.period.option.month', message: '月' }),
+  'study.volume-profile-tpo.input.period.option.week': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.period.option.week', message: '周' }),
+  'study.volume-profile-tpo.input.placement': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.placement', message: '从时段的哪边画' }),
+  'study.volume-profile-tpo.input.placement.option.left': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.placement.option.left', message: '左边（开始）' }),
+  'study.volume-profile-tpo.input.placement.option.right': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.placement.option.right', message: '右边（结束）' }),
+  'study.volume-profile-tpo.input.poc': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.poc', message: '画 POC 线' }),
+  'study.volume-profile-tpo.input.rows': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.rows', message: '行数 / 每行几个最小价位' }),
+  'study.volume-profile-tpo.input.sessionStart': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.sessionStart', message: '日、周从几点开始（UTC）' }),
+  'study.volume-profile-tpo.input.valueArea': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.valueArea', message: '价值区（%）' }),
+  'study.volume-profile-tpo.input.valueAreaLines': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.valueAreaLines', message: '画价值区上下沿的线' }),
+  'study.volume-profile-tpo.input.volume': () => i18n._({ id: 'study.volume-profile-tpo.input.volume', message: '量' }),
+  'study.volume-profile-tpo.input.volume.option.total': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.volume.option.total', message: '总量' }),
+  'study.volume-profile-tpo.input.volume.option.trades': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.volume.option.trades', message: '笔数' }),
+  'study.volume-profile-tpo.input.volume.option.upDown': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.volume.option.upDown', message: '买卖' }),
+  'study.volume-profile-tpo.input.width': () =>
+    i18n._({ id: 'study.volume-profile-tpo.input.width', message: '最长的行占框宽（%）' }),
+  'study.volume-profile-tpo.plot.developingPoc': () =>
+    i18n._({ id: 'study.volume-profile-tpo.plot.developingPoc', message: '动态 POC' }),
+  'study.volume-profile-tpo.plot.developingVah': () =>
+    i18n._({ id: 'study.volume-profile-tpo.plot.developingVah', message: '动态价值区上沿' }),
+  'study.volume-profile-tpo.plot.developingVal': () =>
+    i18n._({ id: 'study.volume-profile-tpo.plot.developingVal', message: '动态价值区下沿' }),
+  'study.volume-profile-tpo.short': () => i18n._({ id: 'study.volume-profile-tpo.short', message: '成交量分布' }),
+  'study.volume-profile-visible.input.developingPoc': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.developingPoc', message: '画动态 POC' }),
+  'study.volume-profile-visible.input.developingVa': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.developingVa', message: '画动态价值区' }),
+  'study.volume-profile-visible.input.extendPoc': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.extendPoc', message: 'POC 线画到图的右边' }),
+  'study.volume-profile-visible.input.extendValueArea': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.extendValueArea', message: '价值区的线画到图的右边' }),
+  'study.volume-profile-visible.input.layout': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.layout', message: '行怎么分' }),
+  'study.volume-profile-visible.input.layout.option.rows': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.layout.option.rows', message: '按行数' }),
+  'study.volume-profile-visible.input.layout.option.ticks': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.layout.option.ticks', message: '按每行几个最小价位' }),
+  'study.volume-profile-visible.input.placement': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.placement', message: '画在' }),
+  'study.volume-profile-visible.input.placement.option.left': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.placement.option.left', message: '左边' }),
+  'study.volume-profile-visible.input.placement.option.right': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.placement.option.right', message: '右边' }),
+  'study.volume-profile-visible.input.poc': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.poc', message: '画 POC 线' }),
+  'study.volume-profile-visible.input.rows': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.rows', message: '行数 / 每行几个最小价位' }),
+  'study.volume-profile-visible.input.valueArea': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.valueArea', message: '价值区（%）' }),
+  'study.volume-profile-visible.input.valueAreaLines': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.valueAreaLines', message: '画价值区上下沿的线' }),
+  'study.volume-profile-visible.input.volume': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.volume', message: '量' }),
+  'study.volume-profile-visible.input.volume.option.total': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.volume.option.total', message: '总量' }),
+  'study.volume-profile-visible.input.volume.option.trades': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.volume.option.trades', message: '笔数' }),
+  'study.volume-profile-visible.input.volume.option.upDown': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.volume.option.upDown', message: '买卖' }),
+  'study.volume-profile-visible.input.width': () =>
+    i18n._({ id: 'study.volume-profile-visible.input.width', message: '最长的行占框宽（%）' }),
+  'study.volume-profile-visible.plot.developingPoc': () =>
+    i18n._({ id: 'study.volume-profile-visible.plot.developingPoc', message: '动态 POC' }),
+  'study.volume-profile-visible.plot.developingVah': () =>
+    i18n._({ id: 'study.volume-profile-visible.plot.developingVah', message: '动态价值区上沿' }),
+  'study.volume-profile-visible.plot.developingVal': () =>
+    i18n._({ id: 'study.volume-profile-visible.plot.developingVal', message: '动态价值区下沿' }),
+  'study.volume-profile-visible.short': () =>
+    i18n._({ id: 'study.volume-profile-visible.short', message: '可见范围分布' }),
   'study.volume-spike.input.histogram': () =>
     i18n._({ id: 'study.volume-spike.input.histogram', message: '副图画 z 柱' }),
   'study.volume-spike.input.length': () => i18n._({ id: 'study.volume-spike.input.length', message: '回看根数' }),
@@ -549,7 +1173,55 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.volume.input.ma': () => i18n._({ id: 'study.volume.input.ma', message: '均线长度（0 = 不画）' }),
   'study.volume.plot.ma': (values) => i18n._({ id: 'study.volume.plot.ma', message: '均量', values }),
   'study.volume.plot.volume': (values) => i18n._({ id: 'study.volume.plot.volume', message: '量', values }),
+  'study.vsa-better-volume.input.blue': () => i18n._({ id: 'study.vsa-better-volume.input.blue', message: '普通' }),
+  'study.vsa-better-volume.input.green': () =>
+    i18n._({ id: 'study.vsa-better-volume.input.green', message: '高量低幅' }),
+  'study.vsa-better-volume.input.lookBack': () =>
+    i18n._({ id: 'study.vsa-better-volume.input.lookBack', message: '回看根数' }),
+  'study.vsa-better-volume.input.magenta': () =>
+    i18n._({ id: 'study.vsa-better-volume.input.magenta', message: '高潮且低幅' }),
+  'study.vsa-better-volume.input.period': () =>
+    i18n._({ id: 'study.vsa-better-volume.input.period', message: '平均线根数' }),
+  'study.vsa-better-volume.input.red': () => i18n._({ id: 'study.vsa-better-volume.input.red', message: '上涨高潮' }),
+  'study.vsa-better-volume.input.white': () =>
+    i18n._({ id: 'study.vsa-better-volume.input.white', message: '下跌高潮' }),
+  'study.vsa-better-volume.input.yellow': () => i18n._({ id: 'study.vsa-better-volume.input.yellow', message: '低量' }),
+  'study.vsa-better-volume.plot.volume': () => i18n._({ id: 'study.vsa-better-volume.plot.volume', message: '成交量' }),
+  'study.vsa-better-volume.short': () => i18n._({ id: 'study.vsa-better-volume.short', message: 'VSA 优选成交量' }),
+  'study.vsa-wsd.input.period': () => i18n._({ id: 'study.vsa-wsd.input.period', message: '均线周期' }),
+  'study.vsa-wsd.plot.average': () => i18n._({ id: 'study.vsa-wsd.plot.average', message: '均线' }),
+  'study.vsa-wsd.plot.buy': () => i18n._({ id: 'study.vsa-wsd.plot.buy', message: '买点' }),
+  'study.vsa-wsd.plot.lower': () => i18n._({ id: 'study.vsa-wsd.plot.lower', message: '下影' }),
+  'study.vsa-wsd.plot.neutral': () => i18n._({ id: 'study.vsa-wsd.plot.neutral', message: '中性点' }),
+  'study.vsa-wsd.plot.range': () => i18n._({ id: 'study.vsa-wsd.plot.range', message: '高低差' }),
+  'study.vsa-wsd.plot.sell': () => i18n._({ id: 'study.vsa-wsd.plot.sell', message: '卖点' }),
+  'study.vsa-wsd.plot.upper': () => i18n._({ id: 'study.vsa-wsd.plot.upper', message: '上影' }),
+  'study.vwap-twap.input.anchor': () => i18n._({ id: 'study.vwap-twap.input.anchor', message: '重置周期' }),
+  'study.vwap-twap.input.anchor.option.day': () =>
+    i18n._({ id: 'study.vwap-twap.input.anchor.option.day', message: '日' }),
+  'study.vwap-twap.input.anchor.option.month': () =>
+    i18n._({ id: 'study.vwap-twap.input.anchor.option.month', message: '月' }),
+  'study.vwap-twap.input.anchor.option.week': () =>
+    i18n._({ id: 'study.vwap-twap.input.anchor.option.week', message: '周' }),
+  'study.vwap-twap.input.band1': () => i18n._({ id: 'study.vwap-twap.input.band1', message: '带 1 倍数' }),
+  'study.vwap-twap.input.band2': () => i18n._({ id: 'study.vwap-twap.input.band2', message: '带 2 倍数' }),
   'study.vwap-twap.input.source': () => i18n._({ id: 'study.vwap-twap.input.source', message: '来源' }),
+  'study.vwap-twap.plot.lower1': () => i18n._({ id: 'study.vwap-twap.plot.lower1', message: '下带 1' }),
+  'study.vwap-twap.plot.lower2': () => i18n._({ id: 'study.vwap-twap.plot.lower2', message: '下带 2' }),
+  'study.vwap-twap.plot.upper1': () => i18n._({ id: 'study.vwap-twap.plot.upper1', message: '上带 1' }),
+  'study.vwap-twap.plot.upper2': () => i18n._({ id: 'study.vwap-twap.plot.upper2', message: '上带 2' }),
+  'study.zigzag.input.depth': () => i18n._({ id: 'study.zigzag.input.depth', message: '枢轴腿' }),
+  'study.zigzag.input.deviation': () => i18n._({ id: 'study.zigzag.input.deviation', message: '反转价格偏离（%）' }),
+  'study.zigzag.input.extendLast': () => i18n._({ id: 'study.zigzag.input.extendLast', message: '延伸到最后一根' }),
+  'study.zigzag.input.lineColor': () => i18n._({ id: 'study.zigzag.input.lineColor', message: '线色' }),
+  'study.zigzag.input.priceDiff': () => i18n._({ id: 'study.zigzag.input.priceDiff', message: '价格变化按' }),
+  'study.zigzag.input.priceDiff.option.Absolute': () =>
+    i18n._({ id: 'study.zigzag.input.priceDiff.option.Absolute', message: '价差' }),
+  'study.zigzag.input.priceDiff.option.Percent': () =>
+    i18n._({ id: 'study.zigzag.input.priceDiff.option.Percent', message: '百分比' }),
+  'study.zigzag.input.showChange': () => i18n._({ id: 'study.zigzag.input.showChange', message: '显示反转价格变化' }),
+  'study.zigzag.input.showPrice': () => i18n._({ id: 'study.zigzag.input.showPrice', message: '显示反转价' }),
+  'study.zigzag.input.showVolume': () => i18n._({ id: 'study.zigzag.input.showVolume', message: '显示累计成交量' }),
   'study.zlema.input.length': () => i18n._({ id: 'study.zlema.input.length', message: '长度' }),
   'study.zlema.input.source': () => i18n._({ id: 'study.zlema.input.source', message: '来源' }),
 }

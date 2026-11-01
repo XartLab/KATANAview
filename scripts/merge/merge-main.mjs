@@ -13,12 +13,11 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { extractCarrying, LINGUI_EXTRACT, PO, poFilesByLocale } from '../i18n-extract.mjs'
 import { git, gitOut, sh } from './git.mjs'
 import {
   applyTranslations,
   changedTranslations,
-  collectTranslations,
-  fillTranslations,
   freeFragmentName,
   isInfraPath,
   mergePo,
@@ -27,47 +26,14 @@ import {
   resolveParityRows,
 } from './resolvers.mjs'
 
-export const DEFAULT_EXTRACT = 'pnpm i18n:extract'
+// 与 `pnpm i18n:extract` 同一个脚本（scripts/i18n-extract.mjs）：译文随 extract 带走，见 #1568。
+export const DEFAULT_EXTRACT = LINGUI_EXTRACT
 export const DEFAULT_CHECKS = 'pnpm lint:i18n && pnpm lint:docs'
 
-/** 文案目录按面板拆成多份（#1320）：src 下任何一层的 locales/<语言>.po 都认。 */
-const PO = /^src\/(?:[^/]+\/)*locales\/[^/]+\.po$/
 const PO_PATHSPEC = ':(glob)src/**/locales/*.po'
 const FRAGMENT = /^\.changes\/unreleased\/[^/]+\.ya?ml$/
 const PARITY = /^docs\/parity\/[^/]+\.md$/
 const ADR_INDEX = 'docs/architecture/adr/README.md'
-
-/** src 下所有 locales/<语言>.po（相对 cwd），按语言分组：{ 'en.po': ['src/i18n/locales/en.po', ...], ... }。 */
-function poFilesByLocale(cwd) {
-  const groups = {}
-  for (const path of readdirSync(join(cwd, 'src'), { recursive: true, encoding: 'utf8' })) {
-    const file = `src/${path.replaceAll('\\', '/')}`
-    if (PO.test(file)) (groups[file.slice(file.lastIndexOf('/') + 1)] ??= []).push(file)
-  }
-  return groups
-}
-
-/** 工作区里所有 .po 已有的译文，按语言分开收（extract 前调用）。 */
-function collectPoTranslations(cwd) {
-  const out = {}
-  for (const [locale, files] of Object.entries(poFilesByLocale(cwd)))
-    out[locale] = collectTranslations(files.map((file) => readFileSync(join(cwd, file), 'utf8')))
-  return out
-}
-
-/** 把 collectPoTranslations 收来的译文填回 extract 之后留空的条目，返回填了几条。 */
-function fillPoTranslations(cwd, carried) {
-  let total = 0
-  for (const [locale, files] of Object.entries(poFilesByLocale(cwd))) {
-    for (const file of files) {
-      const before = readFileSync(join(cwd, file), 'utf8')
-      const { text, filled } = fillTranslations(before, carried[locale] ?? new Map())
-      if (filled > 0) writeFileSync(join(cwd, file), text)
-      total += filled
-    }
-  }
-  return total
-}
 
 /** 把两边改过的译文写进所有份里的同一条（见 changedTranslations），返回改了几处。 */
 function applyPoChanges(cwd, desired) {
@@ -127,6 +93,24 @@ export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = 
   if (merged.status === 0) {
     result.upToDate = /Already up to date/.test(merged.out)
     result.committed = !result.upToDate
+    // 没有冲突也可能要 extract（#1568）：旧版式分支在大目录新增的条目，git 自己合得干净，但按面板拆开后它们该在面板的目录里。
+    if (
+      result.committed &&
+      extract &&
+      gitOut(cwd, ['diff', '--name-only', 'HEAD^1', 'HEAD', '--', PO_PATHSPEC]) !== ''
+    ) {
+      if (extractCarrying(cwd, extract, log) < 0) {
+        result.errors.push(
+          `${extract} 失败：合并已提交，修好后手动跑一次，再 git add '${PO_PATHSPEC}' && git commit --amend --no-edit`,
+        )
+        return result
+      }
+      git(cwd, ['add', '--', PO_PATHSPEC])
+      if (gitOut(cwd, ['status', '--porcelain', '--untracked-files=no']) !== '') {
+        git(cwd, ['commit', '--amend', '--no-edit'])
+        log('extract 动了文案目录，已并进合并提交。')
+      }
+    }
     return result
   }
   const unmerged = unmergedFiles(cwd)
@@ -189,24 +173,16 @@ export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = 
 
   if (result.conflicts.length > 0) {
     if (result.resolved.po.length > 0)
-      log(
-        '还有真冲突没解：.po 已取并集，`pnpm i18n:extract` 等冲突解完再跑（它把新条目搬进各面板的目录时译文是空的，到对应的 en.po 补）。',
-      )
+      log('还有真冲突没解：.po 已取并集，`pnpm i18n:extract` 等冲突解完再跑（它搬动条目时会自己带走译文）。')
     return result
   }
   if (result.resolved.po.length > 0 && extract) {
-    // extract 把条目搬到它们现在该在的那份目录（文案目录按面板拆开后，旧版式分支的新条目要搬进面板的目录），搬过去的译文是空的：先收后填。
-    const carried = collectPoTranslations(cwd)
-    log(`跑 ${extract} ...`)
-    if (sh(cwd, extract) === 0) {
-      const filled = fillPoTranslations(cwd, carried)
-      if (filled > 0) log(`extract 搬动了条目：${filled} 条译文填回新位置。`)
-      const changed = applyPoChanges(cwd, desired)
-      if (changed > 0) log(`某一边改过的译文：${changed} 处在别的目录里的同一条也改了。`)
-    } else {
+    if (extractCarrying(cwd, extract, log) < 0) {
       result.errors.push(`${extract} 失败：合并停在进行中，修好后手动 git add '${PO_PATHSPEC}' && git commit`)
       return result
     }
+    const changed = applyPoChanges(cwd, desired)
+    if (changed > 0) log(`某一边改过的译文：${changed} 处在别的目录里的同一条也改了。`)
     git(cwd, ['add', '--', PO_PATHSPEC])
   }
   git(cwd, ['commit', '--no-edit'])

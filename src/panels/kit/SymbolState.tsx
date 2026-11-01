@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { textOf } from '../../i18n/text'
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
@@ -22,7 +23,7 @@ export function SymbolState({
   hint,
   offline,
   quickConnect,
-  idleTag = '未激活',
+  idleTag,
 }: {
   ctx: PanelContext
   resolved: Exclude<ResolvedSymbol, { state: 'ready' }>
@@ -37,7 +38,10 @@ export function SymbolState({
   /** 没选品种、也没有任何数据源连着时，空态里放「连接 XX」的一键按钮（只有图表要，别的面板还是先去连接窗）。 */
   quickConnect?: boolean
 }) {
+  const { t } = useLingui()
   const host = usePanelHost()
+  // 缺省的眉标「未激活」；给 null 不画。
+  const tag = idleTag === undefined ? t`未激活` : idleTag
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const sources = useServiceSources()
   const connected = useAnyConnected()
@@ -53,71 +57,75 @@ export function SymbolState({
       if (symbol && (current?.symbol ?? null) === null) ctx.dispatch({ type: 'symbol', symbol })
     })
   }
-  const choose = <Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>
+  const choose = <Button onClick={() => ctx.openDialog({ type: 'instruments' })}>{t`选择品种`}</Button>
   switch (resolved.state) {
     case 'idle':
       if (quick)
         return (
           <PanelState
-            title="连接行情，开始看图"
+            title={t`连接行情，开始看图`}
             actions={
               <>
                 <Button variant="primary" onClick={() => connect(quick)}>
-                  连接{textOf(quick.name).replace(/（[^）]*）$/, '')}
+                  {t`连接${textOf(quick.name).replace(/（[^）]*）$/, '')}`}
                 </Button>
                 <Button variant="link" onClick={() => ctx.openDialog({ type: 'connections' })}>
-                  全部连接…
+                  {t`全部连接…`}
                 </Button>
               </>
             }
           >
-            <p>连上后直接打开第一个品种。</p>
+            <p>{t`连上后直接打开第一个品种。`}</p>
           </PanelState>
         )
       // 没有数据源连着：只写一句状态，不放按钮（首屏的主按钮只有图表里那一个）。没得一键连的图表留一个文字链接，免得无路可走。
       if (!connected)
         return (
           <PanelState
-            title="连上行情后显示"
+            title={t`连上行情后显示`}
             actions={
               quickConnect ? (
                 <Button variant="link" onClick={() => ctx.openDialog({ type: 'connections' })}>
-                  连接…
+                  {t({ message: '连接…', context: 'button' })}
                 </Button>
               ) : undefined
             }
           />
         )
       return (
-        <PanelState tag={idleTag ?? undefined} title={idle} actions={choose}>
+        <PanelState tag={tag ?? undefined} title={idle} actions={choose}>
           {hint && <p>{hint}</p>}
         </PanelState>
       )
     case 'offline':
       return (
         <PanelState
-          title={`${resolved.symbol} · 没有行情`}
-          actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
+          title={t`${resolved.symbol} · 没有行情`}
+          actions={
+            <Button onClick={() => ctx.openDialog({ type: 'connections' })}>
+              {t({ message: '连接…', context: 'button' })}
+            </Button>
+          }
         >
-          <p>这个品种的数据源还没连接，{offline}。</p>
+          <p>{t`这个品种的数据源还没连接，${offline}。`}</p>
         </PanelState>
       )
     case 'loading':
-      return <PanelState tag="加载中" title="正在取品种信息" />
+      return <PanelState tag={t`加载中`} title={t`正在取品种信息`} />
     case 'failed':
       return (
         <PanelState
-          tag="出错"
-          title="品种目录没取到"
-          actions={<Button onClick={() => loadDirectory(connections, true, resolved.source)}>重试</Button>}
+          tag={t`出错`}
+          title={t`品种目录没取到`}
+          actions={<Button onClick={() => loadDirectory(connections, true, resolved.source)}>{t`重试`}</Button>}
         >
           <p>{resolved.message}</p>
         </PanelState>
       )
     case 'unknown':
       return (
-        <PanelState tag="无此品种" title={`${resolved.symbol} · 数据源里没有这个品种`} actions={choose}>
-          <p>可能是代码写错了，或者这个品种已经下架。</p>
+        <PanelState tag={t`无此品种`} title={t`${resolved.symbol} · 数据源里没有这个品种`} actions={choose}>
+          <p>{t`可能是代码写错了，或者这个品种已经下架。`}</p>
         </PanelState>
       )
   }

@@ -30,7 +30,7 @@
     "parity:fix": "python3 scripts/parity/fix.py .",
     "parity:check": "python3 scripts/parity/verify.py .",
     "parity:check:counts": "python3 scripts/parity/verify.py . --counts",
-    "i18n:extract": "lingui extract --clean",
+    "i18n:extract": "node scripts/i18n-extract.mjs",
     "test:quick": "node scripts/test-quick.mjs",
     "merge:main": "node scripts/merge/merge-main.mjs",
     "merge:batch": "node scripts/merge/merge-batch.mjs",

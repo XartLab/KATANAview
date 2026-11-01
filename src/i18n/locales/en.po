@@ -5297,7 +5297,7 @@ msgstr "Daily"
 #: src/shell/settings-pages.ts
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "时区"
-msgstr "Timezone"
+msgstr "Time zone"
 
 #: src/analysis/economic-calendar.ts
 msgid "时间"
@@ -6906,7 +6906,7 @@ msgstr "Market data channel connecting"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "补录"
-msgstr "Backfill"
+msgstr "Add trade"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7354,9 +7354,10 @@ msgstr "Go to date"
 msgid "轻提醒"
 msgstr "Light alert"
 
+#. placeholder {0}: textOf(name)
 #: src/shell/SoundSettingsPage.tsx
-msgid "轻提醒 · {name}"
-msgstr "Light alert · {name}"
+msgid "轻提醒 · {0}"
+msgstr "Light alert · {0}"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
@@ -7796,8 +7797,9 @@ msgid "连接 {name}"
 msgstr "Connect {name}"
 
 #: src/shell/SymbolSearch.tsx
+msgctxt "button"
 msgid "连接…"
-msgstr "Connections…"
+msgstr "Connect…"
 
 #: src/shell/AgentInvite.tsx
 msgid "连接你的 Agent"

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
 import { formatAvgPrice, formatMoneyAmount, formatQty, dec, type Order } from '@katanaview/ledger'
@@ -28,8 +30,8 @@ import {
 // 全平和分组行平仓一次平好几条，标题写实际会平的数量；平不了的（手工 / 导入账户、已结束的回放）单独用灰字说明白。
 // 部分平仓只开放单条（多条各填各的数量没有意义）。下单只经 Execution Gateway（锁、校验都在那里），这里不写台账。
 
-const side = (plan: PlannedLeg) => (plan.side === 'buy' ? '买入' : '卖出')
-const direction = (plan: PlannedLeg) => (dec(plan.leg.qty).gt(0) ? '多' : '空')
+const side = (plan: PlannedLeg) => (plan.side === 'buy' ? t`买入` : t`卖出`)
+const direction = (plan: PlannedLeg) => (dec(plan.leg.qty).gt(0) ? t`多` : t`空`)
 
 function liveCount(orders: readonly Order[], plan: PlannedLeg): number {
   return orders.filter((order) => order.accountId === plan.leg.accountId && order.instrument === plan.leg.instrument)
@@ -39,8 +41,10 @@ function liveCount(orders: readonly Order[], plan: PlannedLeg): number {
 /** 平不了的一条，用一句人话说为什么、该怎么办。 */
 function skippedText(plan: PlannedLeg, source: string | undefined): string {
   if (plan.route === 'ledger')
-    return `${plan.accountName}是${source === 'import' ? '导入的' : '手工记账的'}账户，不能下单，请在它那一行单独记一笔平仓。`
-  return `${plan.accountName}：${plan.reason}`
+    return source === 'import'
+      ? t`${plan.accountName}是导入的账户，不能下单，请在它那一行单独记一笔平仓。`
+      : t`${plan.accountName}是手工记账的账户，不能下单，请在它那一行单独记一笔平仓。`
+  return t`${plan.accountName}：${plan.reason}`
 }
 
 export function CloseDialog({ onClose, params }: PanelDialogProps) {
@@ -49,6 +53,7 @@ export function CloseDialog({ onClose, params }: PanelDialogProps) {
 }
 
 function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: () => void }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const accounts = useLedgerRead(readAccounts)
   const orders = useLedgerRead(readLiveOrders)
@@ -92,12 +97,12 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
 
   const title = reverse
     ? single
-      ? `反手 ${instrumentCode(single.leg.instrument)} 的仓位？`
-      : '反手'
+      ? t`反手 ${instrumentCode(single.leg.instrument)} 的仓位？`
+      : t`反手`
     : request.legs.length > 1
-      ? `平仓 ${sendable.length} 个仓位`
-      : '平仓'
-  const label = reverse ? '反手' : '平仓'
+      ? t`${plural(sendable.length, { other: '平仓 # 个仓位' })}`
+      : t`平仓`
+  const label = reverse ? t`反手` : t`平仓`
   const blocked = busy || !connected || sendable.length === 0 || (single !== null && partial && problem !== null)
 
   /** 一条仓位的三行摘要。 */
@@ -116,12 +121,11 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
         </span>
         <span className="kc-pb-plan-sub">
           {plan.accountName}
-          {!reverse && cancels > 0 ? ` · 同时撤 ${cancels} 张挂单` : ''}
+          {!reverse && cancels > 0 ? t` · ${plural(cancels, { other: '同时撤 # 张挂单' })}` : ''}
         </span>
         {pnl && pnlNumber && (
           <span className="kc-pb-plan-sub">
-            约 {pnlNumber.gt(0) ? '+' : pnlNumber.lt(0) ? '−' : ''}
-            {formatMoneyAmount(pnlNumber.abs().toFixed(), pnl.currency)} {pnl.currency}（估算）
+            {t`约 ${pnlNumber.gt(0) ? '+' : pnlNumber.lt(0) ? '−' : ''}${formatMoneyAmount(pnlNumber.abs().toFixed(), pnl.currency)} ${pnl.currency}（估算）`}
           </span>
         )}
       </li>
@@ -136,39 +140,42 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
         if (!next) onClose()
       }}
       title={title}
-      description={reverse ? '反手：平掉现有仓位，再反向开同样多。' : '按市价平掉下面的仓位。'}
+      description={
+        reverse
+          ? t({ message: '反手：平掉现有仓位，再反向开同样多。', context: 'tooltip' })
+          : t({ message: '按市价平掉下面的仓位。', context: 'tooltip' })
+      }
       width={400}
       className="kc-lt-dialog"
     >
       <div className="k-dlg-body kc-pb-confirm">
         {reverse && single && (
           <p className="kc-pb-sentence">
-            确定要反手 {single.accountName} 的 {instrumentCode(single.leg.instrument)} 仓位吗？
+            {t`确定要反手 ${single.accountName} 的 ${instrumentCode(single.leg.instrument)} 仓位吗？`}
           </p>
         )}
         {!(reverse && single) && sendable.length > 0 && (
-          <ul className="kc-pb-plan" aria-label="要平的仓位">
+          <ul className="kc-pb-plan" aria-label={t`要平的仓位`}>
             {sendable.map(summary)}
           </ul>
         )}
         {reverse && single && (
           <p className="kc-pb-plan-sub">
-            平掉现有仓位，再反向开同样多（市价{side(single)} {formatQty(single.qty, places(single.leg.instrument).qty)}
-            ），先撤掉这个品种的挂单。
+            {t`平掉现有仓位，再反向开同样多（市价${side(single)} ${formatQty(single.qty, places(single.leg.instrument).qty)}），先撤掉这个品种的挂单。`}
           </p>
         )}
         {single && !reverse && (
           <div className="kc-pb-partial">
             <Checkbox checked={partial} onChange={setPartial}>
-              部分平仓
+              {t`部分平仓`}
             </Checkbox>
             {partial && (
               <TextInput
                 size="sm"
                 inputMode="decimal"
-                aria-label="平仓数量"
+                aria-label={t`平仓数量`}
                 aria-invalid={problem !== null}
-                placeholder={`数量，小于 ${formatQty(dec(single.leg.qty).abs().toFixed(), places(single.leg.instrument).qty)}`}
+                placeholder={t`数量，小于 ${formatQty(dec(single.leg.qty).abs().toFixed(), places(single.leg.instrument).qty)}`}
                 value={qty}
                 onChange={(event) => setQty(event.target.value)}
               />
@@ -177,8 +184,8 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
         )}
         {problem && qty !== '' && <p className="kc-pb-plan-sub">{problem}</p>}
         {skipped.length > 0 && (
-          <div className="kc-pb-skipped" aria-label="不会平的仓位" role="group">
-            <p className="kc-pb-plan-sub">这次不会平：</p>
+          <div className="kc-pb-skipped" aria-label={t`不会平的仓位`} role="group">
+            <p className="kc-pb-plan-sub">{t`这次不会平：`}</p>
             <ul className="kc-pb-plan is-skipped">
               {skipped.map((plan) => (
                 <li
@@ -193,13 +200,13 @@ function CloseConfirm({ request, onClose }: { request: CloseRequest; onClose: ()
         )}
         {locked && (
           <p className="kc-pb-plan-sub">
-            {reverse ? '交易已锁定：反手会增加敞口，会被拒；先在顶栏解锁。' : '交易已锁定：平仓、减仓照常放行。'}
+            {reverse ? t`交易已锁定：反手会增加敞口，会被拒；先在顶栏解锁。` : t`交易已锁定：平仓、减仓照常放行。`}
           </p>
         )}
         {message && <FormMessage text={message.text} bad={message.bad} />}
       </div>
       <footer className="k-dlg-foot">
-        <Button onClick={onClose}>取消</Button>
+        <Button onClick={onClose}>{t`取消`}</Button>
         <Button variant="primary" disabled={blocked} onClick={confirm}>
           {label}
         </Button>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { hotkeyKeys, matchHotkey } from '../../hotkeys/match'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useEffect, type KeyboardEvent } from 'react'
@@ -22,8 +23,8 @@ export const clearPanel = (id: string) => clearers.get(id)?.()
 
 /** 右键菜单里的两项：冻结（打勾）、清空（Mod+R）。 */
 export const freezeClearEntries = (id: string, frozen: boolean): MenuEntry[] => [
-  { type: 'item', label: '冻结', checked: frozen, onSelect: () => toggleFreeze(id) },
-  { type: 'item', label: '清空', keys: hotkeyKeys('tape.clear'), onSelect: () => clearPanel(id) },
+  { type: 'item', label: t`冻结`, checked: frozen, onSelect: () => toggleFreeze(id) },
+  { type: 'item', label: t`清空`, keys: hotkeyKeys('tape.clear'), onSelect: () => clearPanel(id) },
 ]
 
 /**

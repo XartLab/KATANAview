@@ -5,6 +5,7 @@ import { usePanelHost } from './host'
 import { DropdownTool } from './MenuEntries'
 import type { MenuEntry, PanelContext } from './types'
 import { resolveWatchlist, watchlistSymbols } from './watchlists'
+import { watchlistName } from './watchlist-name'
 
 /** 工具条上选「显示哪个自选列表」（设置 list；列表本身在自选面板里管）。分析组件、跑马灯共用。 */
 export function WatchlistPicker({ ctx }: { ctx: PanelContext }) {
@@ -14,7 +15,7 @@ export function WatchlistPicker({ ctx }: { ctx: PanelContext }) {
   const current = resolveWatchlist(lists, ctx.settings.list)
   const entries: MenuEntry[] = lists.map((list) => ({
     type: 'item',
-    label: list.name,
+    label: watchlistName(list),
     hint: String(watchlistSymbols(list).length),
     checked: list.id === current.id,
     onSelect: () => ctx.dispatch({ type: 'set', key: 'list', value: list.id }),
@@ -22,10 +23,10 @@ export function WatchlistPicker({ ctx }: { ctx: PanelContext }) {
   return (
     <DropdownTool
       className="kc-tool-text"
-      title={t`自选列表：${current.name}`}
+      title={t({ message: `自选列表：${watchlistName(current)}`, context: 'tooltip' })}
       label={
         <>
-          <b>{current.name}</b>
+          <b>{watchlistName(current)}</b>
           <span className="kc-caret" aria-hidden="true">
             ▾
           </span>

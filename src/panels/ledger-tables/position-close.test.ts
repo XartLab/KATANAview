@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import { rawPrint } from '@katanaview/execution/testing'
 import type { Account, AccountSource, Order } from '@katanaview/ledger'
 import { START, tradingEnv, type TradingEnv } from '../../execution/test-env'
@@ -55,6 +56,8 @@ const leg = (accountId: string, qty: string, extra: Partial<CloseLeg> = {}): Clo
   ...extra,
 })
 const live = { accountId: 'replay' }
+
+beforeAll(() => activateLocale('zh-CN'))
 
 describe('一条仓位去哪', () => {
   it('回放账户（回放没结束）经 Gateway；手工、导入账户补录成交；别的灰着写原因', () => {

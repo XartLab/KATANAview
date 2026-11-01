@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react'
 import {
   NO_PLAYBOOK,
   PERIODS,
@@ -17,6 +18,7 @@ import { DateTimeInput } from '../../ui/DateTimeInput'
 import type { PanelContext } from '../kit/types'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { FILLS_OPTIONS } from '../ledger-tables/journal-view'
+import { optionsText } from '../kit/label-text'
 import { playbookLabel } from '../ledger-tables/PlaybookCell'
 
 // 交易日志顶上那一行过滤（照 ATAS X Trading Journal，#232 实测）：时段、起止日期、账户、来源（手工 / 导入 / 模拟 / 回放 / 实盘，#253）、品种、剧本。
@@ -44,6 +46,7 @@ export function JournalFilterBar({
   playbooks: readonly Playbook[]
   hasEstimated: boolean
 }) {
+  useLingui()
   const set = (key: string, value: string) => ctx.dispatch({ type: 'set', key, value })
   const shown = rangeLabel(filter, now, zonedClock(useDisplayZone()))
   const dateValue = (side: 'from' | 'to') => (filter.period === 'custom' ? filter[side] : (shown[side] ?? ''))
@@ -110,7 +113,7 @@ export function JournalFilterBar({
           label="成交精度"
           width={120}
           value={filter.fills || 'all'}
-          options={FILLS_OPTIONS}
+          options={optionsText(FILLS_OPTIONS)}
           onValue={(value) => set('fills', value)}
         />
       )}

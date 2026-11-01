@@ -57,7 +57,7 @@ export function vsaBetterVolume(bars: readonly Bar[], inputs: StudyInputs): Stud
   return {
     ...emptyOutput(),
     plots: [
-      { key: 'volume', title: '成交量', kind: 'histogram', values: volume, color: color('blue'), colors, width: 2 },
+      { key: 'volume', title: 'Volume', kind: 'histogram', values: volume, color: color('blue'), colors, width: 2 },
       { key: 'average', title: 'V4', kind: 'line', values: average, color: '#20b2aa', width: 1 },
     ],
   }
@@ -72,19 +72,19 @@ const swatch = (key: string, label: string, value: string) => ({
 
 export const VSA_BETTER_VOLUME: StudyDef = {
   id: 'vsa-better-volume',
-  title: 'VSA 优选成交量（VSA Better Volume）',
-  short: 'VSA 优选成交量',
+  title: 'VSA Better Volume',
+  short: 'VSA Better Volume',
   overlay: false,
   precision: null,
   inputs: [
-    { key: 'period', label: '平均线根数', type: 'int', default: 14, min: 1, max: 10_000 },
-    { key: 'lookBack', label: '回看根数', type: 'int', default: 20, min: 1, max: 10_000 },
-    swatch('blue', '普通', '#1e90ff'),
-    swatch('yellow', '低量', '#ffa500'),
-    swatch('red', '上涨高潮', '#8b0000'),
-    swatch('green', '高量低幅', '#5bd36b'),
-    swatch('magenta', '高潮且低幅', '#8b008b'),
-    swatch('white', '下跌高潮', '#d3d3d3'),
+    { key: 'period', label: 'Average length', type: 'int', default: 14, min: 1, max: 10_000 },
+    { key: 'lookBack', label: 'Lookback bars', type: 'int', default: 20, min: 1, max: 10_000 },
+    swatch('blue', 'Normal', '#1e90ff'),
+    swatch('yellow', 'Low volume', '#ffa500'),
+    swatch('red', 'Up climax', '#8b0000'),
+    swatch('green', 'High volume, low range', '#5bd36b'),
+    swatch('magenta', 'Climax, low range', '#8b008b'),
+    swatch('white', 'Down climax', '#d3d3d3'),
   ],
   compute: vsaBetterVolume,
 }

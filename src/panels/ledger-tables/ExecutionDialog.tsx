@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
+import type { MessageDescriptor } from '@lingui/core'
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
@@ -35,14 +38,14 @@ import { useLedgerRead } from './use-ledger'
 // 账户可以在这里新建；台账里还没有的品种要补一份规格（连着数据源时从品种目录预填）。写入只经 host.ledgerAction（决策记录 0014）。
 
 const NEW_ACCOUNT = '__new'
-const KIND_NAMES: Record<InstrumentKind, string> = {
-  spot: '现货',
-  linear: '正向合约（计价币结算）',
-  inverse: '反向合约（币本位）',
-  stock: '股票',
-  future: '期货',
+// 品种类型的名字是模块级的静态表（msg 描述符），渲染处用 i18n._ 翻。
+const KIND_NAMES: Record<InstrumentKind, MessageDescriptor> = {
+  spot: msg`现货`,
+  linear: msg`正向合约（计价币结算）`,
+  inverse: msg`反向合约（币本位）`,
+  stock: msg`股票`,
+  future: msg`期货`,
 }
-const KIND_OPTIONS = INSTRUMENT_KINDS.map((kind) => [kind, KIND_NAMES[kind]] as const)
 
 type SpecDraft = {
   kind?: InstrumentKind
@@ -67,14 +70,18 @@ type Draft = {
 }
 
 export function ExecutionDialog({ ctx, open, onClose, params }: PanelDialogProps) {
+  const { t } = useLingui()
   return (
     <ConsoleDialog
       open={open}
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="补录成交"
-      description="把一笔已经发生的成交记进台账：账户、品种、时间、方向、价、量和手续费。"
+      title={t`补录成交`}
+      description={t({
+        message: '把一笔已经发生的成交记进台账：账户、品种、时间、方向、价、量和手续费。',
+        context: 'tooltip',
+      })}
       width={520}
       className="kc-lt-dialog"
     >
@@ -92,6 +99,7 @@ function ExecutionForm({
   onClose: () => void
   prefill: ReturnType<typeof asExecutionPrefill>
 }) {
+  const { t, i18n } = useLingui()
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   // 时间框按全局显示时区写与读（菜单 › 设置 › 时区）；偏移按对话框打开那一刻算。
@@ -148,18 +156,21 @@ function ExecutionForm({
     : (chosen?.currency ?? 'USDT')
   const feeCurrency = draft.feeCurrency ?? (known?.quote || spec.quote || currency)
 
+  const kindOptions = INSTRUMENT_KINDS.map((kind) => [kind, i18n._(KIND_NAMES[kind])] as const)
+
   const submit = (again: boolean) => {
     setMessage(null)
-    if (!instrument) return setMessage({ text: '品种要写成「代码@数据源」，例：BTCUSDT.P@binance', bad: true })
+    if (!instrument) return setMessage({ text: t`品种要写成「代码@数据源」，例：BTCUSDT.P@binance`, bad: true })
     const time = parseZonedInput(draft.time, zone)
-    if (time === null) return setMessage({ text: '时间不对：写 年-月-日 时:分:秒', bad: true })
+    if (time === null) return setMessage({ text: t`时间不对：写 年-月-日 时:分:秒`, bad: true })
     const price = normalize(draft.price.trim())
     const qty = normalize(draft.qty.trim())
-    if (price === null || qty === null) return setMessage({ text: '价格和数量要写成十进制数，例：3262.8', bad: true })
+    if (price === null || qty === null) return setMessage({ text: t`价格和数量要写成十进制数，例：3262.8`, bad: true })
     const feeText = draft.fee.trim()
     const feeAmount = feeText === '' ? null : normalize(feeText)
-    if (feeText !== '' && feeAmount === null) return setMessage({ text: '手续费要写成十进制数；没有就留空', bad: true })
-    if (creating && draft.newName.trim() === '') return setMessage({ text: '新账户要有名字', bad: true })
+    if (feeText !== '' && feeAmount === null)
+      return setMessage({ text: t`手续费要写成十进制数；没有就留空`, bad: true })
+    if (creating && draft.newName.trim() === '') return setMessage({ text: t`新账户要有名字`, bad: true })
 
     setBusy(true)
     let createdAccount: string | null = null
@@ -172,7 +183,7 @@ function ExecutionForm({
     let target = accountId
     if (creating) {
       const made = host.ledgerAction({ type: 'account.create', name: draft.newName.trim(), currency, source: 'manual' })
-      if (!made.ok || !('id' in made) || made.id === undefined) return fail(made.message ?? '建不了账户')
+      if (!made.ok || !('id' in made) || made.id === undefined) return fail(made.message ?? t`建不了账户`)
       createdAccount = made.id
       target = made.id
     }
@@ -203,7 +214,7 @@ function ExecutionForm({
     if (again) {
       // 连着补录：账户、品种、方向留着，清掉价和量，时间不动（同一天的成交往往时间相近）
       setDraft((current) => ({ ...current, account: target, price: '', qty: '', fee: '' }))
-      setMessage({ text: `已记一笔${added.message ? `：${added.message}` : ''}`, bad: false })
+      setMessage({ text: added.message ? t`已记一笔：${added.message}` : t`已记一笔`, bad: false })
     } else onClose()
   }
 
@@ -212,34 +223,40 @@ function ExecutionForm({
       <div className="k-dlg-body kc-lt-form">
         {prefill && <p className="kc-lt-hint">{prefill.why}</p>}
         <FormRow
-          label="账户"
-          hint={creating ? '新账户记在这台电脑里' : chosen ? `${chosen.currency} · 手工记账` : undefined}
+          label={t`账户`}
+          hint={
+            creating
+              ? t({ message: '新账户记在这台电脑里', context: 'tooltip' })
+              : chosen
+                ? t({ message: `${chosen.currency} · 手工记账`, context: 'tooltip' })
+                : undefined
+          }
         >
           <Select
-            label="账户"
+            label={t`账户`}
             width={220}
             value={accountId}
             options={[
               ...accounts.map((account) => [account.id, account.name] as const),
-              [NEW_ACCOUNT, '新建账户…'] as const,
+              [NEW_ACCOUNT, t`新建账户…`] as const,
             ]}
             onValue={(value) => patch({ account: value })}
           />
         </FormRow>
         {creating && (
           <>
-            <FormRow label="账户名">
+            <FormRow label={t`账户名`}>
               <TextInput
-                aria-label="账户名"
-                placeholder="例：币安主账户"
+                aria-label={t`账户名`}
+                placeholder={t`例：币安主账户`}
                 maxLength={64}
                 value={draft.newName}
                 onChange={(event) => patch({ newName: event.target.value })}
               />
             </FormRow>
-            <FormRow label="账户币种" hint="盈亏和余额按它算">
+            <FormRow label={t`账户币种`} hint={t({ message: '盈亏和余额按它算', context: 'tooltip' })}>
               <TextInput
-                aria-label="账户币种"
+                aria-label={t`账户币种`}
                 maxLength={16}
                 value={currency}
                 onChange={(event) => patch({ newCurrency: event.target.value.toUpperCase() })}
@@ -247,11 +264,11 @@ function ExecutionForm({
             </FormRow>
           </>
         )}
-        <FormRow label="品种" hint="代码@数据源">
+        <FormRow label={t`品种`} hint={t({ message: '代码@数据源', context: 'tooltip' })}>
           <TextInput
-            aria-label="品种"
+            aria-label={t`品种`}
             list="kc-lt-instruments"
-            placeholder="例：BTCUSDT.P@binance"
+            placeholder={t`例：BTCUSDT.P@binance`}
             value={draft.instrument}
             onChange={(event) => patch({ instrument: event.target.value, spec: {}, feeCurrency: null })}
           />
@@ -261,9 +278,9 @@ function ExecutionForm({
             ))}
           </datalist>
         </FormRow>
-        <FormRow label="时间" hint={`按 ${zoneLabel(zone, openedAt)}`}>
+        <FormRow label={t`时间`} hint={t({ message: `按 ${zoneLabel(zone, openedAt)}`, context: 'tooltip' })}>
           <DateTimeInput
-            label="成交"
+            label={t`成交时间`}
             seconds
             date={draftDate}
             onDate={(date) => patch({ time: `${date}T${draftTime}` })}
@@ -271,45 +288,45 @@ function ExecutionForm({
             onTime={(time) => patch({ time: `${draftDate}T${time}` })}
           />
         </FormRow>
-        <FormRow label="方向">
+        <FormRow label={t`方向`}>
           <Segmented
             size="sm"
-            label="方向"
+            label={t`方向`}
             value={draft.side}
             options={[
-              ['buy', '买入'],
-              ['sell', '卖出'],
+              ['buy', t`买入`],
+              ['sell', t`卖出`],
             ]}
             onValue={(value) => patch({ side: value as 'buy' | 'sell' })}
           />
         </FormRow>
-        <FormRow label="价格">
+        <FormRow label={t`价格`}>
           <TextInput
-            aria-label="价格"
+            aria-label={t`价格`}
             inputMode="decimal"
-            placeholder="成交价"
+            placeholder={t`成交价`}
             value={draft.price}
             onChange={(event) => patch({ price: event.target.value })}
           />
         </FormRow>
-        <FormRow label="数量">
+        <FormRow label={t`数量`}>
           <TextInput
-            aria-label="数量"
+            aria-label={t`数量`}
             inputMode="decimal"
-            placeholder="成交量"
+            placeholder={t`成交量`}
             value={draft.qty}
             onChange={(event) => patch({ qty: event.target.value })}
           />
         </FormRow>
-        <FormRow label="手续费" hint="没有就留空">
+        <FormRow label={t`手续费`} hint={t({ message: '没有就留空', context: 'tooltip' })}>
           <TextInput
-            aria-label="手续费"
+            aria-label={t`手续费`}
             inputMode="decimal"
             value={draft.fee}
             onChange={(event) => patch({ fee: event.target.value })}
           />
           <TextInput
-            aria-label="手续费币种"
+            aria-label={t`手续费币种`}
             size="sm"
             className="kc-lt-short"
             maxLength={16}
@@ -319,61 +336,77 @@ function ExecutionForm({
         </FormRow>
         {instrument !== '' && (
           <fieldset className="kc-lt-spec">
-            <legend>品种规格</legend>
+            <legend>{t`品种规格`}</legend>
             {known ? (
               <p className="kc-lt-hint">
-                台账里已有这个品种：{KIND_NAMES[known.kind]}，{known.base}/{known.quote}
-                {known.tickSize !== '0' ? `，最小价位 ${known.tickSize}` : ''}。
+                {known.tickSize !== '0'
+                  ? t({
+                      message: `台账里已有这个品种：${i18n._(KIND_NAMES[known.kind])}，${known.base}/${known.quote}，最小价位 ${known.tickSize}。`,
+                      context: 'tooltip',
+                    })
+                  : t({
+                      message: `台账里已有这个品种：${i18n._(KIND_NAMES[known.kind])}，${known.base}/${known.quote}。`,
+                      context: 'tooltip',
+                    })}
               </p>
             ) : (
               <>
                 <p className="kc-lt-hint">
                   {fromDirectory
-                    ? '台账里还没有这个品种，规格从品种目录预填，核对一下。'
-                    : '台账里还没有这个品种：补一份规格，盈亏才算得对（合约乘数、最小价位）。'}
+                    ? t({ message: '台账里还没有这个品种，规格从品种目录预填，核对一下。', context: 'tooltip' })
+                    : t({
+                        message: '台账里还没有这个品种：补一份规格，盈亏才算得对（合约乘数、最小价位）。',
+                        context: 'tooltip',
+                      })}
                 </p>
-                <FormRow label="类型">
+                <FormRow label={t`类型`}>
                   <Select
-                    label="品种类型"
+                    label={t`品种类型`}
                     width={220}
                     value={spec.kind}
-                    options={KIND_OPTIONS}
+                    options={kindOptions}
                     onValue={(value) => patchSpec({ kind: value as InstrumentKind })}
                   />
                 </FormRow>
-                <FormRow label="基础币 / 计价币">
+                <FormRow label={t`基础币 / 计价币`}>
                   <TextInput
-                    aria-label="基础币"
+                    aria-label={t`基础币`}
                     size="sm"
                     value={spec.base}
                     onChange={(event) => patchSpec({ base: event.target.value.toUpperCase() })}
                   />
                   <TextInput
-                    aria-label="计价币"
+                    aria-label={t`计价币`}
                     size="sm"
                     value={spec.quote}
                     onChange={(event) => patchSpec({ quote: event.target.value.toUpperCase() })}
                   />
                 </FormRow>
-                <FormRow label="最小价位" hint="不知道留空，就不校验价位也不算跳数">
+                <FormRow
+                  label={t`最小价位`}
+                  hint={t({ message: '不知道留空，就不校验价位也不算跳数', context: 'tooltip' })}
+                >
                   <TextInput
-                    aria-label="最小价位"
+                    aria-label={t`最小价位`}
                     inputMode="decimal"
                     value={spec.tickSize}
                     onChange={(event) => patchSpec({ tickSize: event.target.value })}
                   />
                 </FormRow>
-                <FormRow label="合约乘数" hint="每一个数量单位对应多少标的；币安 U 本位是 1">
+                <FormRow
+                  label={t`合约乘数`}
+                  hint={t({ message: '每一个数量单位对应多少标的；币安 U 本位是 1', context: 'tooltip' })}
+                >
                   <TextInput
-                    aria-label="合约乘数"
+                    aria-label={t`合约乘数`}
                     inputMode="decimal"
                     value={spec.contractSize}
                     onChange={(event) => patchSpec({ contractSize: event.target.value })}
                   />
                 </FormRow>
-                <FormRow label="数量步长" hint="不知道留空，就不校验">
+                <FormRow label={t`数量步长`} hint={t({ message: '不知道留空，就不校验', context: 'tooltip' })}>
                   <TextInput
-                    aria-label="数量步长"
+                    aria-label={t`数量步长`}
                     inputMode="decimal"
                     value={spec.qtyStep}
                     onChange={(event) => patchSpec({ qtyStep: event.target.value })}
@@ -386,13 +419,13 @@ function ExecutionForm({
         <FormMessage text={message?.text ?? null} bad={message?.bad} />
       </div>
       <footer className="k-dlg-foot">
-        <Button onClick={onClose}>取消</Button>
+        <Button onClick={onClose}>{t`取消`}</Button>
         <span className="k-spacer" />
         <Button disabled={busy} onClick={() => submit(true)}>
-          补录并继续
+          {t`补录并继续`}
         </Button>
         <Button variant="primary" disabled={busy} onClick={() => submit(false)}>
-          补录
+          {t`补录`}
         </Button>
       </footer>
     </>

@@ -79,11 +79,11 @@ msgstr "Weighted average price of all opening and adding fills"
 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "最大浮亏"
-msgstr "Max adverse excursion"
+msgstr "Max adverse excursion (MAE)"
 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "最大浮盈"
-msgstr "Max favorable excursion"
+msgstr "Max favorable excursion (MFE)"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"

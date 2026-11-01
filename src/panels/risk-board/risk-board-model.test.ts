@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import type { AccountRiskView, Level, Limit, LimitKind } from '../../execution/risk'
 import type { Account } from '@katanaview/ledger'
 import { MAX_CELLS, riskBoard } from './risk-board-model'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 const account = (id: string): Account => ({ id, name: `账户${id}`, currency: 'USDT' }) as Account
 const limit = (accountId: string, kind: LimitKind, value = '100'): Limit => ({

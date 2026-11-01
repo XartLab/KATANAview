@@ -4,7 +4,7 @@ import type { Series, StudyDef } from './types'
 
 export const BALANCE_OF_POWER: StudyDef = {
   id: 'balance-of-power',
-  title: '多空力量平衡',
+  title: 'Balance of Power',
   short: 'BOP',
   overlay: false,
   precision: 3,
