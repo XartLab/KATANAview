@@ -152,6 +152,36 @@ describe('merge:main 机械冲突', () => {
     expect(run(dir, 'status', '--porcelain')).toBe('')
   })
 
+  it('旧版式分支在大目录新增条目，main 已拆目录且合并无冲突：extract 搬条目后英文不为空（#1568）', () => {
+    const REST = 'src/i18n/locales/en.po'
+    const CHART = 'src/panels/chart/locales/en.po'
+    const many = (prefix: string, n: number): [string, string][] =>
+      Array.from({ length: n }, (_, i) => [`${prefix}${i}`, `${prefix}-en-${i}`])
+    // main 把图表的条目搬进面板目录；分支（旧版式）在大目录末尾新增图表条目，两边改的位置隔得远，git 不报冲突。
+    initRepo(dir, { [REST]: po(...many('图', 3), ...many('杂', 12), ['末', 'end']) })
+    run(dir, 'switch', '-q', '-c', 'feature')
+    write(dir, REST, po(...many('图', 3), ...many('杂', 12), ['末', 'end'], ['图新', 'chart new']))
+    commitAll(dir, 'feature adds chart entry in old catalog')
+    run(dir, 'switch', '-q', 'main')
+    write(dir, REST, po(...many('杂', 12), ['末', 'end']))
+    write(dir, CHART, po(...many('图', 3)))
+    commitAll(dir, 'main splits catalogs')
+    run(dir, 'switch', '-q', 'feature')
+
+    // 假的 extract（真的 lingui extract 一样）：图表条目全进面板目录，译文留空。
+    const fakeExtract = [
+      `printf '%s\\n' 'msgid ""' 'msgstr ""' '' 'msgid "末"' 'msgstr "end"' > ${REST}`,
+      `printf '%s\\n' 'msgid ""' 'msgstr ""' '' 'msgid "图0"' 'msgstr ""' '' 'msgid "图新"' 'msgstr ""' > ${CHART}`,
+    ].join(' && ')
+    const r = mergeInto({ cwd: dir, ref: 'main', extract: fakeExtract })
+    expect(r.conflicts).toEqual([])
+    expect(r.committed).toBe(true)
+    const chart = read(dir, CHART)
+    expect(chart).toContain('msgid "图新"\nmsgstr "chart new"')
+    expect(chart).toContain('msgid "图0"\nmsgstr "图-en-0"')
+    expect(run(dir, 'status', '--porcelain')).toBe('')
+  })
+
   it('main 改了一条已被分支搬到别处的译文：所有份里的同一条都跟着改（#1320）', () => {
     const REST = 'src/i18n/locales/en.po'
     const DOM = 'src/panels/dom/locales/en.po'
