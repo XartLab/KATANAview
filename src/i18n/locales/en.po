@@ -109,6 +109,12 @@ msgstr "{0, plural, one {# pending action} other {# pending actions}}"
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, one {# fill} other {# fills}}"
 
+#. placeholder {0}: shown.length
+#. placeholder {1}: rows.length
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "{0, plural, other {#}} / {1, plural, other {# 条}}"
+msgstr "{0, plural, other {#}} / {1, plural, other {# entries}}"
+
 #. placeholder {0}: denials.scope
 #: src/shell/AgentRow.tsx
 msgid "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范围里"
@@ -130,12 +136,6 @@ msgstr "{0}"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
-
-#. placeholder {0}: shown.length
-#. placeholder {1}: rows.length
-#: src/shell/TranslationsSettingsPage.tsx
-msgid "{0} / {1, plural, other {# 条}}"
-msgstr "{0} / {1, plural, one {# entry} other {# entries}}"
 
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx

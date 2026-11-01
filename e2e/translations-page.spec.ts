@@ -197,9 +197,12 @@ test('translations-scale: 一万多条的语言，只画看得见的行，滚得
   const dialog = await settingsDialog(page)
   await dialog.getByRole('combobox', { name: '语言' }).click()
   await page.getByRole('option', { name: 'xx' }).click()
-  await expect(dialog.getByRole('status').filter({ hasText: /^[\d,]+ \/ [\d,]+ (条|entries)$/ })).toHaveText(
-    /^1[2-3],?\d{3} \/ 1[2-3],?\d{3} (条|entries)$/,
-  ) // 目录里两千多条加塞进去的一万条（计数带千分位）
+  // 计数：两个数一样（不筛选时显示的就是全部），都带千分位，且不少于加塞的一万条（不写死目录的总数，目录还在长）。
+  const count = dialog.getByRole('status').filter({ hasText: /^[\d,]+ \/ [\d,]+ (条|entries)$/ })
+  await expect(count).toHaveText(/^\d{1,3}(,\d{3})+ \/ \d{1,3}(,\d{3})+ (条|entries)$/)
+  const [shown, total] = ((await count.textContent()) ?? '').match(/[\d,]+/g)!.map((n) => Number(n.replace(/,/g, '')))
+  expect(shown).toBe(total)
+  expect(total).toBeGreaterThanOrEqual(10_000)
   expect(await dialog.getByRole('row').count()).toBeLessThan(60) // 只画看得见的一段
 
   const stats = await dialog.locator('.kc-dt-scroll').evaluate(
