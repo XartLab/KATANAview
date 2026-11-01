@@ -284,6 +284,11 @@ msgstr "This list needs the dataset {0}, provided by \"{1}\". Turn it on in the 
 msgid "连接…"
 msgstr "Connections…"
 
+#: src/panels/watchlist/WatchlistBody.tsx
+msgctxt "button"
+msgid "连接…"
+msgstr "Connect…"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板"
 msgstr "Streak"

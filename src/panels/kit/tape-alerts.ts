@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf, type Text } from './text'
+import { msg, t } from '@lingui/core/macro'
 import { PITCHES, type Pitch } from './alert-sound'
 import type { QuantityUnits } from './quantity-format'
 import type { Layer, LayerInput } from './types'
@@ -17,26 +19,34 @@ import { inRange, quantityOf, type TapeRow } from './tape-model'
 export const ALERT_REF = 'alert'
 
 export type AlertMode = 'cumulative' | 'bid' | 'ask' | 'bestBid' | 'bestAsk' | 'bestBidAsk'
-export const ALERT_MODES: readonly (readonly [AlertMode, string])[] = [
-  ['cumulative', '累计成交'],
-  ['bid', 'Bid（主动卖）'],
-  ['ask', 'Ask（主动买）'],
-  ['bestBid', '买一挂单量'],
-  ['bestAsk', '卖一挂单量'],
-  ['bestBidAsk', '买一或卖一挂单量'],
+export const ALERT_MODES: readonly (readonly [AlertMode, Text])[] = [
+  ['cumulative', msg`累计成交`],
+  ['bid', msg`Bid（主动卖）`],
+  ['ask', msg`Ask（主动买）`],
+  ['bestBid', msg`买一挂单量`],
+  ['bestAsk', msg`卖一挂单量`],
+  ['bestBidAsk', msg`买一或卖一挂单量`],
 ]
 
 /** 新建提醒的底色：amber，跟买卖色、价差内外色都分得开。 */
 const DEFAULT_COLOR = '#ffc03a'
 
 export const ALERT_INPUTS: readonly LayerInput[] = [
-  { key: 'mode', label: '看什么', type: 'enum', default: 'cumulative', options: ALERT_MODES },
-  { key: 'min', label: '最小量', type: 'number', default: 0, min: 0, max: 1_000_000_000, step: 0.0001 },
-  { key: 'max', label: '最大量（0 不设上限）', type: 'number', default: 0, min: 0, max: 1_000_000_000, step: 0.0001 },
-  { key: 'color', label: '底色', type: 'color', default: DEFAULT_COLOR },
-  { key: 'row', label: '整行高亮', type: 'bool', default: true },
-  { key: 'sound', label: '响一声', type: 'bool', default: false },
-  { key: 'tone', label: '提示音', type: 'enum', default: 'mid', options: PITCHES },
+  { key: 'mode', label: msg`看什么`, type: 'enum', default: 'cumulative', options: ALERT_MODES },
+  { key: 'min', label: msg`最小量`, type: 'number', default: 0, min: 0, max: 1_000_000_000, step: 0.0001 },
+  {
+    key: 'max',
+    label: msg`最大量（0 不设上限）`,
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 1_000_000_000,
+    step: 0.0001,
+  },
+  { key: 'color', label: msg`底色`, type: 'color', default: DEFAULT_COLOR },
+  { key: 'row', label: msg`整行高亮`, type: 'bool', default: true },
+  { key: 'sound', label: msg`响一声`, type: 'bool', default: false },
+  { key: 'tone', label: msg`提示音`, type: 'enum', default: 'mid', options: PITCHES },
 ]
 
 export type TapeAlert = {
@@ -83,7 +93,7 @@ export function tapeAlerts(layers: readonly Layer[]): TapeAlert[] {
 
 /** 这条提醒的量按什么记：成交量跟磁带的数量单位走，挂单量按币。 */
 export const alertUnit = (alert: Pick<TapeAlert, 'mode'>, units: unknown) =>
-  alert.mode.startsWith('best') || units === 'base' ? '币' : '美元'
+  alert.mode.startsWith('best') || units === 'base' ? t`币` : t`美元`
 
 /** 这一行合不合这条提醒。order 是这一行所在的那一单合成后的行（已经是合成的就是它自己）。 */
 export function alertMatches(alert: TapeAlert, row: TapeRow, order: TapeRow, units: QuantityUnits): boolean {
@@ -119,10 +129,10 @@ export function firstAlert(
 /** 工具条、菜单里一条提醒的说法：「累计成交 ≥ 5」「Ask（主动买） 2–10」。 */
 export function alertLabel(layer: Layer): string {
   const params = layer.params ?? {}
-  const mode = ALERT_MODES.find(([id]) => id === params.mode)?.[1] ?? ALERT_MODES[0][1]
+  const mode = textOf(ALERT_MODES.find(([id]) => id === params.mode)?.[1] ?? ALERT_MODES[0][1])
   const min = Number(params.min ?? 0)
   const max = Number(params.max ?? 0)
-  if (min <= 0 && max <= 0) return `${mode}（没设量）`
-  if (!active(min, max)) return `${mode}（最小比最大大）`
-  return max > 0 ? `${mode} ${min}–${max}` : `${mode} ≥ ${min}`
+  if (min <= 0 && max <= 0) return t`${mode}（没设量）`
+  if (!active(min, max)) return t`${mode}（最小比最大大）`
+  return max > 0 ? t`${mode} ${min}–${max}` : t`${mode} ≥ ${min}`
 }

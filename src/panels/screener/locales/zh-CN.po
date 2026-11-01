@@ -290,6 +290,7 @@ msgid "这次没取到，显示的是上一次的：{0}"
 msgstr "这次没取到，显示的是上一次的：{0}"
 
 #: src/panels/screener/ScreenerBody.tsx
+msgctxt "button"
 msgid "连接…"
 msgstr "连接…"
 

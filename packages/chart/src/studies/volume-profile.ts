@@ -154,7 +154,7 @@ function developingPlots(
   if (poc)
     plots.push({
       key: 'developingPoc',
-      title: '动态 POC',
+      title: 'Developing POC',
       kind: 'step',
       values: values.poc,
       color: POC,
@@ -163,8 +163,8 @@ function developingPlots(
     })
   if (va)
     for (const [key, title] of [
-      ['high', '动态价值区上沿'],
-      ['low', '动态价值区下沿'],
+      ['high', 'Developing VAH'],
+      ['low', 'Developing VAL'],
     ] as const)
       plots.push({
         key: key === 'high' ? 'developingVah' : 'developingVal',
@@ -204,13 +204,13 @@ const PERIODS = [
   ['m5', 'M5'],
   ['m15', 'M15'],
   ['m30', 'M30'],
-  ['h1', '1 小时'],
-  ['h2', '2 小时'],
-  ['h4', '4 小时'],
-  ['h6', '6 小时'],
-  ['day', '日'],
-  ['week', '周'],
-  ['month', '月'],
+  ['h1', '1 hour'],
+  ['h2', '2 hours'],
+  ['h4', '4 hours'],
+  ['h6', '6 hours'],
+  ['day', 'Day'],
+  ['week', 'Week'],
+  ['month', 'Month'],
 ] as const
 
 /** 按时段的成交量分布：每个时段一个分布，框是这个时段的柱，从时段开始那根往右画。只画最近 count 个时段（0 是全部）。 */
@@ -250,17 +250,17 @@ export function periodProfiles(bars: readonly Bar[], inputs: StudyInputs, env: S
  * Earnings / Dividends / Splits 要公司事件数据，没有。
  */
 const ANCHORS = [
-  ['auto', '自动'],
-  ['highestHigh', '最高价最高（Highest High）'],
-  ['lowestLow', '最低价最低（Lowest Low）'],
-  ['highestVolume', '成交量最大（Highest Volume）'],
-  ['session', '时段（日）'],
-  ['week', '周'],
-  ['month', '月'],
-  ['quarter', '季'],
-  ['year', '年'],
-  ['decade', '十年'],
-  ['century', '百年'],
+  ['auto', 'Auto'],
+  ['highestHigh', 'Highest high'],
+  ['lowestLow', 'Lowest low'],
+  ['highestVolume', 'Highest volume'],
+  ['session', 'Session (day)'],
+  ['week', 'Week'],
+  ['month', 'Month'],
+  ['quarter', 'Quarter'],
+  ['year', 'Year'],
+  ['decade', 'Decade'],
+  ['century', 'Century'],
 ] as const
 
 /** 这个时间（毫秒，UTC）所在的季、年、十年、百年从哪个月开始（自 0 年 1 月数的月序号）；日、周、月照 periodKey。 */
@@ -343,43 +343,43 @@ export function autoAnchoredProfile(bars: readonly Bar[], inputs: StudyInputs, e
 const common = (rows: number): StudyInput[] => [
   {
     key: 'layout',
-    label: '行怎么分',
+    label: 'Row layout',
     type: 'enum',
     default: 'rows',
     options: [
-      ['rows', '按行数'],
-      ['ticks', '按每行几个最小价位'],
+      ['rows', 'By row count'],
+      ['ticks', 'By ticks per row'],
     ],
     legend: false,
   },
-  { key: 'rows', label: '行数 / 每行几个最小价位', type: 'int', default: rows, min: 1, max: 1000 },
+  { key: 'rows', label: 'Rows / ticks per row', type: 'int', default: rows, min: 1, max: 1000 },
   {
     key: 'volume',
-    label: '量',
+    label: 'Volume',
     type: 'enum',
     default: 'upDown',
     options: [
-      ['upDown', '买卖'],
-      ['total', '总量'],
+      ['upDown', 'Up/Down'],
+      ['total', 'Total'],
       ['delta', 'Delta'],
-      ['trades', '笔数'],
+      ['trades', 'Trades'],
     ],
   },
-  { key: 'valueArea', label: '价值区（%）', type: 'int', default: 70, min: 1, max: 100 },
-  { key: 'width', label: '最长的行占框宽（%）', type: 'int', default: 30, min: 1, max: 100, legend: false },
-  { key: 'poc', label: '画 POC 线', type: 'bool', default: true },
-  { key: 'valueAreaLines', label: '画价值区上下沿的线', type: 'bool', default: false },
-  { key: 'extendPoc', label: 'POC 线画到图的右边', type: 'bool', default: false },
-  { key: 'extendValueArea', label: '价值区的线画到图的右边', type: 'bool', default: false },
-  { key: 'developingPoc', label: '画动态 POC', type: 'bool', default: false },
-  { key: 'developingVa', label: '画动态价值区', type: 'bool', default: false },
+  { key: 'valueArea', label: 'Value area (%)', type: 'int', default: 70, min: 1, max: 100 },
+  { key: 'width', label: 'Longest row width (% of box)', type: 'int', default: 30, min: 1, max: 100, legend: false },
+  { key: 'poc', label: 'Show POC line', type: 'bool', default: true },
+  { key: 'valueAreaLines', label: 'Show value area lines', type: 'bool', default: false },
+  { key: 'extendPoc', label: 'Extend POC line to the right', type: 'bool', default: false },
+  { key: 'extendValueArea', label: 'Extend value area lines to the right', type: 'bool', default: false },
+  { key: 'developingPoc', label: 'Show developing POC', type: 'bool', default: false },
+  { key: 'developingVa', label: 'Show developing value area', type: 'bool', default: false },
 ]
 
 export const VOLUME_PROFILE_STUDIES: readonly StudyDef[] = [
   {
     id: 'volume-profile-visible',
-    title: '可见范围成交量分布（Visible Range Volume Profile）',
-    short: '可见范围分布',
+    title: 'Visible Range Volume Profile',
+    short: 'Visible range profile',
     overlay: true,
     precision: null,
     needs: 'trades',
@@ -388,12 +388,12 @@ export const VOLUME_PROFILE_STUDIES: readonly StudyDef[] = [
       ...common(24),
       {
         key: 'placement',
-        label: '画在',
+        label: 'Placement',
         type: 'enum',
         default: 'right',
         options: [
-          ['right', '右边'],
-          ['left', '左边'],
+          ['right', 'Right'],
+          ['left', 'Left'],
         ],
         legend: false,
       },
@@ -402,16 +402,16 @@ export const VOLUME_PROFILE_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'volume-profile-tpo',
-    title: '成交量分布（Volume profile）',
-    short: '成交量分布',
+    title: 'Volume profile & TPO',
+    short: 'Volume profile',
     overlay: true,
     precision: null,
     needs: 'trades',
     inputs: [
-      { key: 'period', label: '时段', type: 'enum', default: 'day', options: PERIODS },
+      { key: 'period', label: 'Period', type: 'enum', default: 'day', options: PERIODS },
       {
         key: 'sessionStart',
-        label: '日、周从几点开始（UTC）',
+        label: 'Day/week start hour (UTC)',
         type: 'int',
         default: 0,
         min: 0,
@@ -420,7 +420,7 @@ export const VOLUME_PROFILE_STUDIES: readonly StudyDef[] = [
       },
       {
         key: 'count',
-        label: '只画最近几个时段（0 是全部）',
+        label: 'Only the last periods (0 = all)',
         type: 'int',
         default: 0,
         min: 0,
@@ -430,12 +430,12 @@ export const VOLUME_PROFILE_STUDIES: readonly StudyDef[] = [
       ...common(24),
       {
         key: 'placement',
-        label: '从时段的哪边画',
+        label: 'Draw from period side',
         type: 'enum',
         default: 'left',
         options: [
-          ['left', '左边（开始）'],
-          ['right', '右边（结束）'],
+          ['left', 'Left (start)'],
+          ['right', 'Right (end)'],
         ],
         legend: false,
       },
@@ -444,24 +444,24 @@ export const VOLUME_PROFILE_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'volume-profile-auto-anchored',
-    title: '自动锚定成交量分布（Auto Anchored Volume Profile）',
-    short: '自动锚定分布',
+    title: 'Auto Anchored Volume Profile',
+    short: 'Auto anchored profile',
     overlay: true,
     precision: null,
     needs: 'trades',
     inputs: [
       // 帮助页没给默认值：锚点默认 Auto（帮助页列在第一个）、Length 20、画在右边（跟锚定成交量分布画图工具一样），都待核对。
-      { key: 'anchor', label: '锚点', type: 'enum', default: 'auto', options: ANCHORS },
-      { key: 'length', label: '找锚点的根数（最高、最低、最大量）', type: 'int', default: 20, min: 1, max: 5000 },
+      { key: 'anchor', label: 'Anchor', type: 'enum', default: 'auto', options: ANCHORS },
+      { key: 'length', label: 'Bars to find the anchor', type: 'int', default: 20, min: 1, max: 5000 },
       ...common(24),
       {
         key: 'placement',
-        label: '画在',
+        label: 'Placement',
         type: 'enum',
         default: 'right',
         options: [
-          ['right', '右边'],
-          ['left', '左边'],
+          ['right', 'Right'],
+          ['left', 'Left'],
         ],
         legend: false,
       },

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { I18nProvider } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { rawPrint } from '@katanaview/execution/testing'
+import { i18n } from '../../i18n/i18n'
 import { PERP, START, tradingEnv, type TradingEnv } from '../../execution/test-env'
 import type { Limit } from '../../execution/risk'
 import { PanelHostContext, type PanelHost, type Prefs } from '../kit/host'
@@ -34,7 +36,12 @@ export async function mountRisk(render: (ctx: PanelContext) => ReactElement) {
     showPanel: () => ({ ok: true }),
   } as unknown as PanelHost
   const ctx = { settings: {}, instance: { config: {} }, dispatch: () => ({ ok: true }) } as unknown as PanelContext
-  const html = () => renderToStaticMarkup(<PanelHostContext value={host}>{render(ctx)}</PanelHostContext>)
+  const html = () =>
+    renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        <PanelHostContext value={host}>{render(ctx)}</PanelHostContext>
+      </I18nProvider>,
+    )
   const set = async (limit: Omit<Limit, 'accountId' | 'lossThreshold'> & { lossThreshold?: string | null }) => {
     const result = await execution.risk.action({
       type: 'limit.set',

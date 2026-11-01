@@ -7528,9 +7528,10 @@ msgstr "转到日期"
 msgid "轻提醒"
 msgstr "轻提醒"
 
+#. placeholder {0}: textOf(name)
 #: src/shell/SoundSettingsPage.tsx
-msgid "轻提醒 · {name}"
-msgstr "轻提醒 · {name}"
+msgid "轻提醒 · {0}"
+msgstr "轻提醒 · {0}"
 
 #: src/analysis/tables.ts
 msgid "输入不是表：一列里既有对象又有别的值"
@@ -7929,6 +7930,7 @@ msgid "连接 {name}"
 msgstr "连接 {name}"
 
 #: src/shell/SymbolSearch.tsx
+msgctxt "button"
 msgid "连接…"
 msgstr "连接…"
 

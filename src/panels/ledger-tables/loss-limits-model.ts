@@ -8,13 +8,20 @@ import {
   type LimitKind,
   type PendingChange,
 } from '../../execution/risk'
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
 import { dec, formatAmount, formatMoneyAmount, type Account } from '@katanaview/ledger'
 import { formatHourMinute } from '../../time/format'
 
 // 亏损限额面板的行（决策记录 0021，#338）：把服务推来的一个账户的风险视图变成屏幕上的字。纯函数，不碰界面。
 // 设计卡 LossLimits 的列：限额 · 使用度条 · 当前 · 触发动作 · 状态。我们只有账户级、按日的限额，所以没有周期切换、策略 / 全局两种对象。
 
-export const ACTION_NAMES = { notify: '仅通知', reduceOnly: '只许减仓', lock: '锁定' } as const
+/** 触发动作的名字：消息描述符，显示处用 i18n._ 翻。 */
+export const ACTION_NAMES: Record<Limit['action'], MessageDescriptor> = {
+  notify: msg`仅通知`,
+  reduceOnly: msg`只许减仓`,
+  lock: msg`锁定`,
+}
 
 /** 限额的写法：金额带币种，百分比带 %，笔数带「笔」；连亏阈值写上亏损阈值。 */
 export function limitText(limit: Limit, account: Pick<Account, 'currency'>): string {
@@ -24,9 +31,9 @@ export function limitText(limit: Limit, account: Pick<Account, 'currency'>): str
       ? `${formatMoneyAmount(limit.value, account.currency)} ${account.currency}`
       : unit === 'percent'
         ? `${formatAmount(limit.value)}%`
-        : `${limit.value} 笔`
+        : t`${plural(Number(limit.value), { other: '# 笔' })}`
   return limit.kind === 'consecutiveLosses' && limit.lossThreshold !== null && dec(limit.lossThreshold).gt(0)
-    ? `${base}（亏 ≥ ${formatMoneyAmount(limit.lossThreshold, account.currency)} ${account.currency} 才算一次）`
+    ? t`${base}（亏 ≥ ${formatMoneyAmount(limit.lossThreshold, account.currency)} ${account.currency} 才算一次）`
     : base
 }
 
@@ -35,7 +42,7 @@ export function currentText(kind: LimitKind, current: string, account: Pick<Acco
   const unit = LIMIT_INFO[kind].unit
   if (unit === 'money') return `${formatMoneyAmount(current, account.currency)} ${account.currency}`
   if (unit === 'percent') return `${dec(current).decimalPlaces(1).toFormat()}%`
-  return `${current} 笔`
+  return t`${plural(Number(current), { other: '# 笔' })}`
 }
 
 /** 用最新价算出来的（含浮动盈亏、市值）要标「估算」；连亏、笔数只数已经成交的，不是估算。 */
@@ -72,17 +79,17 @@ export function limitRows(view: AccountRiskView, account: Account): LimitRow[] {
       const level = status?.level ?? 'ok'
       const lockedBy = view.lock !== null && view.lock.kind === limit.kind
       let stateText: string
-      if (status && !status.applicable) stateText = status.note ?? '不适用'
+      if (status && !status.applicable) stateText = status.note ?? t`不适用`
       else if (level === 'breached') {
         if (info.type === 'state')
           stateText = lockedBy
-            ? `已触发 ${hhmm(view.lock!.since)} · ${view.lock!.mode === 'lock' ? '已锁定' : '只许减仓'}`
+            ? t`已触发 ${hhmm(view.lock!.since)} · ${view.lock!.mode === 'lock' ? t`已锁定` : t`只许减仓`}`
             : limit.action === 'notify'
-              ? '已越限 · 已提示'
-              : '已越限'
-        else stateText = limit.action === 'notify' ? '已超限 · 仅提示' : '已超限 · 会加仓的单被拒'
-      } else if (level === 'near') stateText = '接近'
-      else stateText = '正常'
+              ? t`已越限 · 已提示`
+              : t`已越限`
+        else stateText = limit.action === 'notify' ? t`已超限 · 仅提示` : t`已超限 · 会加仓的单被拒`
+      } else if (level === 'near') stateText = t`接近`
+      else stateText = t`正常`
       const pending = view.pending.find((item) => item.key === key) ?? null
       return {
         key,
@@ -93,7 +100,7 @@ export function limitRows(view: AccountRiskView, account: Account): LimitRow[] {
         estimate: isEstimate(limit.kind),
         usage: status?.usage ?? null,
         level,
-        actionText: ACTION_NAMES[limit.action],
+        actionText: i18n._(ACTION_NAMES[limit.action]),
         stateText,
         locked: lockedBy,
         pending,
@@ -106,8 +113,8 @@ export function limitRows(view: AccountRiskView, account: Account): LimitRow[] {
 /** 待生效的放宽写成一句：「拟放宽至 X」「拟删除」。 */
 export function pendingText(item: PendingChange, account: Pick<Account, 'currency'>): string {
   return item.proposed === null
-    ? '拟删除这条限额'
-    : `拟放宽至 ${limitText(item.proposed, account)} · ${ACTION_NAMES[item.proposed.action]}`
+    ? t`拟删除这条限额`
+    : t`拟放宽至 ${limitText(item.proposed, account)} · ${i18n._(ACTION_NAMES[item.proposed.action])}`
 }
 
 /** 毫秒 → 「23:41:07」（冷却最长 24 小时，所以小时数最多 24）。 */
@@ -141,27 +148,29 @@ export function lockText(view: AccountRiskView, account: Pick<Account, 'currency
   const status = view.evaluation.statuses.find((item) => item.limit.kind === lock.kind)
   const text =
     status && status.current !== null
-      ? `${limitName(lock.kind)} ${limitText(status.limit, account)} 已越限，当前 ${currentText(lock.kind, status.current, account)}${isEstimate(lock.kind) ? '（估算）' : ''}`
+      ? t`${limitName(lock.kind)} ${limitText(status.limit, account)} 已越限，当前 ${currentText(lock.kind, status.current, account)}${isEstimate(lock.kind) ? t`（估算）` : ''}`
       : lock.reason
-  return `${ACTION_NAMES[lock.mode]} · ${text}`
+  return t`${i18n._(ACTION_NAMES[lock.mode])} · ${text}`
 }
 
 /** 底行的锁：「只许减仓 · 日亏限额越限」，不带数（数在格子里，只有一处）。 */
 export const lockBrief = (lock: NonNullable<AccountRiskView['lock']>): string =>
-  `${LOCK_STATE[lock.mode]} · ${limitName(lock.kind)}越限`
-const LOCK_STATE = { reduceOnly: '只许减仓', lock: '已锁定' } as const
+  t`${i18n._(LOCK_STATE[lock.mode])} · ${limitName(lock.kind)}越限`
+const LOCK_STATE = { reduceOnly: msg`只许减仓`, lock: msg`已锁定` } as const
 
 /** 今天的盈亏一行字（还没设限额的账户也看得到：日亏限额拿它比）。 */
 export function todayText(view: AccountRiskView, account: Pick<Account, 'currency'>): string {
   const { pnl, tradeCount, missingPrices, otherCurrency } = view.evaluation.today
-  const base = `今日 ${formatMoneyAmount(pnl, account.currency)} ${account.currency}（估算）· 开仓 ${tradeCount} 笔`
+  const base = t`今日 ${formatMoneyAmount(pnl, account.currency)} ${account.currency}（估算）· ${plural(tradeCount, { other: '开仓 # 笔' })}`
   const notes = [
-    missingPrices > 0 ? `${missingPrices} 个新仓缺行情，浮动没算` : null,
-    otherCurrency > 0 ? `${otherCurrency} 项不是 ${account.currency}，没算（没有汇率）` : null,
+    missingPrices > 0 ? t`${plural(missingPrices, { other: '# 个新仓缺行情，浮动没算' })}` : null,
+    otherCurrency > 0 ? t`${plural(otherCurrency, { other: '# 项' })}不是 ${account.currency}，没算（没有汇率）` : null,
   ].filter((note) => note !== null)
-  return notes.length > 0 ? `${base} · ${notes.join('；')}` : base
+  return notes.length > 0 ? t`${base} · ${notes.join(t`；`)}` : base
 }
 
-export const ENFORCE_TEXT = '仅提示 · 拦不住下单'
-export const ENFORCE_TIP =
-  '这个账户的单不是在这里下的（手工、导入的账户只记已经发生的成交），限额只能显示使用度，拦不住下单'
+export const ENFORCE_TEXT = msg`仅提示 · 拦不住下单`
+export const ENFORCE_TIP = msg({
+  message: '这个账户的单不是在这里下的（手工、导入的账户只记已经发生的成交），限额只能显示使用度，拦不住下单',
+  context: 'tooltip',
+})

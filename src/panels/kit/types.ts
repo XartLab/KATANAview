@@ -6,6 +6,7 @@ import type { LinkGroup } from '../../ui/Led'
 import type { AlertCondition } from '@katanaview/alerts'
 import type { MarketScope, PanelKind } from '../catalog'
 import type { AccountChoice } from './position-accounts'
+import type { Text } from './text'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
 // 设置栏、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。
@@ -19,10 +20,10 @@ export type Settings = Record<string, SettingValue>
  */
 type FieldBase = {
   key: string
-  label: string
+  label: Text
   tab: string
   group?: string
-  tip?: string
+  tip?: Text
   /** 名称下面一行灰字：只写一句用户用得上的话（长的开发笔记放 tip，悬停才看得到）。 */
   hint?: string
   sync?: SyncChannel
@@ -54,7 +55,7 @@ export type FieldSpec =
   | (FieldBase & {
       type: 'enum'
       default: string
-      options: readonly (readonly [string, string])[]
+      options: readonly (readonly [string, Text])[]
       swatches?: Readonly<Record<string, string>>
       /** 选项之外还认哪些值（例：周期，options 只列预设，任意合法的「单位 + 数字」都行）；设置页的下拉会把当前值补进去。 */
       accepts?: (value: string) => boolean
@@ -64,7 +65,7 @@ export type FieldSpec =
   | (FieldBase & {
       type: 'multi'
       default: string[]
-      options: readonly (readonly [string, string])[]
+      options: readonly (readonly [string, Text])[]
       /** 设置页里画成多选下拉（而不是一排勾选）：empty 是一个都没选时触发器上写的字。选项多、一眼看全更好的（收藏的图型）用勾选。 */
       dropdown?: { empty: string }
     })
@@ -81,7 +82,8 @@ export type FieldSpec =
 
 export type ColumnSpec = {
   id: string
-  label: string
+  /** 列名：静态表里是消息描述符（msg），显示前用 textOf 翻；其余面板仍是中文字符串。 */
+  label: Text
   width: number
   align?: 'left' | 'right'
   fixed?: boolean
@@ -95,10 +97,10 @@ export type LayerParams = Record<string, number | string | boolean>
 
 /** 图层的一个参数（由面板按自己的注册表提供，设置窗据此生成控件）。 */
 export type LayerInput =
-  | { key: string; label: string; type: 'number'; default: number; min: number; max: number; step: number }
-  | { key: string; label: string; type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
-  | { key: string; label: string; type: 'bool'; default: boolean }
-  | { key: string; label: string; type: 'color'; default: string }
+  | { key: string; label: Text; type: 'number'; default: number; min: number; max: number; step: number }
+  | { key: string; label: Text; type: 'enum'; default: string; options: readonly (readonly [string, Text])[] }
+  | { key: string; label: Text; type: 'bool'; default: boolean }
+  | { key: string; label: Text; type: 'color'; default: string }
 
 /**
  * 面板上叠加的对象（图表上的指标实例等）：ref 指向注册表条目。
@@ -315,7 +317,7 @@ export type MenuEntry =
 
 export type ToolSpec = {
   id: string
-  label: string
+  label: Text
   side: 'left' | 'right'
   /** 不可隐藏（品种、联动组这类定位元素）。 */
   keep?: boolean

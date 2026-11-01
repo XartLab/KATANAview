@@ -78,7 +78,17 @@ export function createPaintHost({
           post({
             type: 'error',
             id: message.id,
-            message: !factory ? `没有这种面板的画家：${message.kind}` : `没有这个数据源：${message.source}`,
+            message: !factory
+              ? /*i18n*/ {
+                  id: 'paint.noPainter',
+                  message: '没有这种面板的画家：{kind}',
+                  values: { kind: message.kind },
+                }
+              : /*i18n*/ {
+                  id: 'paint.noSource',
+                  message: '没有这个数据源：{source}',
+                  values: { source: message.source },
+                },
           })
           return
         }

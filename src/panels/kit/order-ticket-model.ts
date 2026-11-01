@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf, type Text } from './text'
+import { msg, t } from '@lingui/core/macro'
 import type { OrderRequest } from '../../execution/client'
 import { D, parseDec, type Dec, type OrderType, type Side } from '@katanaview/ledger'
 
@@ -6,29 +8,29 @@ import { D, parseDec, type Dec, type OrderType, type Side } from '@katanaview/le
 // support/solutions/43000691889：市价、限价、止损、止损限价，数量默认 1，外汇 1000；止盈止损可以跟着入场单一起设）。
 // 这里只把空格子变成「没有」、给必填项写人话的提示；价格是不是最小价位的整数倍、止盈止损在不在对的一边，由 Gateway 校验（唯一的校验处）。
 
-export const ORDER_TYPES: readonly (readonly [OrderType, string])[] = [
-  ['market', '市价'],
-  ['limit', '限价'],
-  ['stop', '止损'],
-  ['stop_limit', '止损限价'],
+export const ORDER_TYPES: readonly (readonly [OrderType, Text])[] = [
+  ['market', msg`市价`],
+  ['limit', msg`限价`],
+  ['stop', msg`止损`],
+  ['stop_limit', msg`止损限价`],
 ]
 /**
  * 面板上的三个类型页签（#387 第三版对齐稿，照 TradingView 下单面板实看 2026-10-18：Market / Limit / Stop 三个页签；
  * 币安是 Limit / Market / Conditional）：市价、限价、条件，止损和止损限价收在「条件」里再选。
  */
 export type EntryTab = 'market' | 'limit' | 'conditional'
-export const ENTRY_TABS: readonly (readonly [EntryTab, string])[] = [
-  ['market', '市价'],
-  ['limit', '限价'],
-  ['conditional', '条件'],
+export const ENTRY_TABS: readonly (readonly [EntryTab, Text])[] = [
+  ['market', msg`市价`],
+  ['limit', msg`限价`],
+  ['conditional', msg({ message: '条件', context: 'order' })],
 ]
-export const CONDITIONAL_TYPES: readonly (readonly [OrderType, string])[] = [
-  ['stop', '止损'],
-  ['stop_limit', '止损限价'],
+export const CONDITIONAL_TYPES: readonly (readonly [OrderType, Text])[] = [
+  ['stop', msg`止损`],
+  ['stop_limit', msg`止损限价`],
 ]
 export const tabOf = (type: OrderType): EntryTab => (type === 'market' || type === 'limit' ? type : 'conditional')
 export const isOrderType = (value: unknown): value is OrderType => ORDER_TYPES.some(([id]) => id === value)
-export const typeName = (type: OrderType): string => ORDER_TYPES.find(([id]) => id === type)?.[1] ?? type
+export const typeName = (type: OrderType): string => textOf(ORDER_TYPES.find(([id]) => id === type)?.[1] ?? type)
 
 export type TicketDraft = {
   side: Side
@@ -50,9 +52,9 @@ const blank = (text: string) => text.trim() === ''
 
 /** 表单 → 请求；缺必填项返回提示。 */
 export function ticketRequest(account: string, instrument: string, draft: TicketDraft): OrderRequest | string {
-  if (blank(draft.qty)) return '填数量'
-  if (needsPrice(draft.type) && blank(draft.price)) return '填限价'
-  if (needsStop(draft.type) && blank(draft.stopPrice)) return '填触发价'
+  if (blank(draft.qty)) return t`填数量`
+  if (needsPrice(draft.type) && blank(draft.price)) return t`填限价`
+  if (needsStop(draft.type) && blank(draft.stopPrice)) return t`填触发价`
   return {
     account,
     instrument,
@@ -68,22 +70,22 @@ export function ticketRequest(account: string, instrument: string, draft: Ticket
 
 /** 一句话描述一张请求（提交后的回显）：「买 1 · 限价 @60000」。 */
 export function describeRequest(request: OrderRequest): string {
-  const side = request.side === 'buy' ? '买' : '卖'
+  const side = request.side === 'buy' ? t`买` : t`卖`
   const price =
     request.type === 'limit'
-      ? ` @${request.price}`
+      ? t` @${String(request.price)}`
       : request.type === 'stop'
-        ? ` 触发 ${request.stopPrice}`
+        ? t` 触发 ${String(request.stopPrice)}`
         : request.type === 'stop_limit'
-          ? ` 触发 ${request.stopPrice} 限价 ${request.price}`
+          ? t` 触发 ${String(request.stopPrice)} 限价 ${String(request.price)}`
           : ''
   const bracket = [
-    request.takeProfit ? `止盈 ${request.takeProfit}` : '',
-    request.stopLoss ? `止损 ${request.stopLoss}` : '',
+    request.takeProfit ? t`止盈 ${request.takeProfit}` : '',
+    request.stopLoss ? t`止损 ${request.stopLoss}` : '',
   ]
     .filter(Boolean)
-    .join('，')
-  return `${side} ${request.qty} · ${typeName(request.type)}${price}${bracket ? `（${bracket}）` : ''}`
+    .join(t`，`)
+  return t`${side} ${request.qty} · ${typeName(request.type)}${price}${bracket ? t`（${bracket}）` : ''}`
 }
 
 /** 价格、数量框边上的 − / +：按步长走一格（步长 0 按 1 走），空框从 base 起（base 不在格子上时第一下先对齐）；走到 0 或以下、框里不是数，回 null（按钮不动）。 */

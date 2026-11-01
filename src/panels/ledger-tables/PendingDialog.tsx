@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
+import { plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { formatPrice, formatQty } from '@katanaview/ledger'
 import { formatDateTime } from '../../time/format'
 import { Button } from '../../ui/Button'
@@ -17,21 +19,25 @@ import { useDisplayZone } from '../../time/use-display-zone'
 const SHOWN = 12
 
 export function PendingDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useLingui()
   return (
     <ConsoleDialog
       open={open}
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="待确认的补录"
-      description="Agent 补录的成交先放在这里，逐批接受或拒绝；接受后才算进仓位与统计。"
+      title={t`待确认的补录`}
+      description={t({
+        message: 'Agent 补录的成交先放在这里，逐批接受或拒绝；接受后才算进仓位与统计。',
+        context: 'tooltip',
+      })}
       width={640}
       className="kc-lt-dialog"
       footer={
         <>
           <span className="k-spacer" />
           <Button variant="primary" onClick={onClose}>
-            关闭
+            {t`关闭`}
           </Button>
         </>
       }
@@ -42,11 +48,12 @@ export function PendingDialog({ open, onClose }: { open: boolean; onClose: () =>
 }
 
 function PendingList() {
+  const { t } = useLingui()
   const pending = useLedgerRead(readPending)
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   return (
     <div className="k-dlg-body kc-lt-form">
-      {pending.length === 0 && <p className="kc-lt-hint">没有待确认的批次。</p>}
+      {pending.length === 0 && <p className="kc-lt-hint">{t`没有待确认的批次。`}</p>}
       {pending.map((entry) => (
         <PendingBatchCard key={entry.batch.id} entry={entry} onMessage={setMessage} />
       ))}
@@ -63,48 +70,51 @@ function PendingBatchCard({
   onMessage: (message: { text: string; bad: boolean }) => void
 }) {
   useDisplayZone()
+  const { t, i18n } = useLingui()
   const host = usePanelHost()
   const places = useInstrumentPlaces()
   const { batch, trades, orders } = entry
   const decide = (type: 'batch.accept' | 'batch.reject') => {
     const result = host.ledgerAction({ type, batch: batch.id })
     onMessage({
-      text: result.ok ? (result.message ?? (type === 'batch.accept' ? '已接受' : '已拒绝')) : result.message,
+      text: result.ok ? (result.message ?? (type === 'batch.accept' ? t`已接受` : t`已拒绝`)) : result.message,
       bad: !result.ok,
     })
   }
   return (
-    <section className="kc-lt-section kc-lt-batch" aria-label={`待确认批次：${entry.account}`}>
+    <section className="kc-lt-section kc-lt-batch" aria-label={t`待确认批次：${entry.account}`}>
       <header>
         <h4>
-          Agent 补录 · {entry.account} · {trades.length} 笔成交{orders.length ? `、${orders.length} 个订单` : ''}
+          {orders.length
+            ? t`Agent 补录 · ${entry.account} · ${plural(trades.length, { other: '# 笔成交' })}、${plural(orders.length, { other: '# 个订单' })}`
+            : t`Agent 补录 · ${entry.account} · ${plural(trades.length, { other: '# 笔成交' })}`}
         </h4>
         <small>{formatDateTime(batch.time)}</small>
         <span className="k-spacer" />
         <Button size="sm" onClick={() => decide('batch.reject')}>
-          拒绝
+          {t`拒绝`}
         </Button>
         <Button size="sm" variant="primary" onClick={() => decide('batch.accept')}>
-          接受
+          {t`接受`}
         </Button>
       </header>
       <div className="kc-lt-sample">
         <table>
           <thead>
             <tr>
-              <th>品种</th>
-              <th>方向</th>
-              <th>数量</th>
-              <th>价格</th>
-              <th>手续费</th>
-              <th>时间</th>
+              <th>{t`品种`}</th>
+              <th>{t`方向`}</th>
+              <th>{t`数量`}</th>
+              <th>{t`价格`}</th>
+              <th>{t`手续费`}</th>
+              <th>{t`时间`}</th>
             </tr>
           </thead>
           <tbody>
             {trades.slice(0, SHOWN).map((trade) => (
               <tr key={trade.id}>
                 <td title={trade.instrument}>{instrumentCode(trade.instrument)}</td>
-                <td className={trade.side === 'buy' ? 'is-up' : 'is-down'}>{SIDE_NAMES[trade.side]}</td>
+                <td className={trade.side === 'buy' ? 'is-up' : 'is-down'}>{i18n._(SIDE_NAMES[trade.side])}</td>
                 <td>{formatQty(trade.qty, places(trade.instrument).qty)}</td>
                 <td>{formatPrice(trade.price, places(trade.instrument).price)}</td>
                 <td>{feeText(trade.fees)}</td>
@@ -114,7 +124,9 @@ function PendingBatchCard({
           </tbody>
         </table>
       </div>
-      {trades.length > SHOWN && <p className="kc-lt-hint">还有 {trades.length - SHOWN} 笔没列出。</p>}
+      {trades.length > SHOWN && (
+        <p className="kc-lt-hint">{t`还有 ${plural(trades.length - SHOWN, { other: '# 笔没列出' })}。`}</p>
+      )}
     </section>
   )
 }

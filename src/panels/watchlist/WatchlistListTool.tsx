@@ -7,6 +7,7 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 import { Flag } from 'lucide-react'
 import { resolveWatchlist, switcherOrder, watchlistSymbols } from '../kit/watchlists'
 import { hotListById, parseHot } from './hot-lists'
+import { watchlistName } from '../kit/watchlist-name'
 
 // 列表选择（照 OpenMarket：控制条左上角的列表名就是选择器）：切到别的列表、新建、管理（改名、复制、清空、删除在管理窗里）。
 // 「添加分组」照 TradingView 放在列表名的菜单里（Add section），加在列表最底下，品种拖进去。
@@ -23,7 +24,7 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
   const entries: MenuEntry[] = [
     ...switcherOrder(lists).map((list): MenuEntry => ({
       type: 'item',
-      label: list.name,
+      label: watchlistName(list),
       icon: list.flag ? <Flag className={`kc-flag-icon is-flag-${list.flag}`} aria-hidden="true" /> : undefined,
       hint: String(watchlistSymbols(list).length),
       checked: hot === null && list.id === current.id,
@@ -48,10 +49,10 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
   return (
     <DropdownTool
       className="kc-tool-text kc-wl-list-tool"
-      title={hotName ? `热门榜：${hotName}` : `列表：${current.name}`}
+      title={hotName ? `热门榜：${hotName}` : `列表：${watchlistName(current)}`}
       label={
         <>
-          <b>{hotName ?? current.name}</b>
+          <b>{hotName ?? watchlistName(current)}</b>
           <span className="kc-caret" aria-hidden="true">
             ▾
           </span>

@@ -8,6 +8,7 @@ import {
   type TradeBarRule,
   type TradeBars,
 } from '@katanaview/chart'
+import type { PackageMessage } from '../../i18n/translate-message'
 
 // 逐笔建柱的数据服务（#101、#102）：在订单流 Worker 里按天取逐笔、建柱，再接着实时成交往下建；图表只收建好的柱。
 // 柱每个 UTC 日开头断开（图表包决策记录 0011），所以按整天取：先建今天（从 0 点到现在），出图，再一天一天往前补到「加载天数」
@@ -51,9 +52,9 @@ export type SeriesEvent =
   | { type: 'bars'; bars: Bar[]; progress: BarProgress | null }
   | { type: 'update'; from: number; bars: Bar[]; progress: BarProgress | null }
   | { type: 'older'; bars: Bar[] }
-  | { type: 'done'; message?: string }
-  | { type: 'live'; live: boolean; message?: string }
-  | { type: 'error'; message: string }
+  | { type: 'done'; message?: PackageMessage | string }
+  | { type: 'live'; live: boolean; message?: PackageMessage | string }
+  | { type: 'error'; message: PackageMessage | string }
 
 /** 时钟与让步：now 是现在的 epoch 毫秒（决定今天是哪天），clock 是单调时钟（切片用），pause 让出线程一下。 */
 export type SeriesEnv = { now(): number; clock(): number; pause(): Promise<void> }
@@ -70,7 +71,10 @@ export function openTradeSeries(
   const getTrades = feed.getTrades?.bind(feed)
   const subscribeTrades = feed.subscribeTrades?.bind(feed)
   if (!getTrades || !subscribeTrades) {
-    emit({ type: 'error', message: '这个数据源没有逐笔成交，建不了非时间柱。' })
+    emit({
+      type: 'error',
+      message: /*i18n*/ { id: 'flow.noTrades', message: '这个数据源没有逐笔成交，建不了非时间柱。' },
+    })
     return () => {}
   }
   const abort = new AbortController()
@@ -215,7 +219,14 @@ export function openTradeSeries(
         await load(older, day, from, from + DAY - 1)
       } catch (error) {
         if (signal.aborted) return
-        emit({ type: 'done', message: `${day} 天前的柱没建出来：${reason(error, rule)}` })
+        emit({
+          type: 'done',
+          message: /*i18n*/ {
+            id: 'flow.olderFailed',
+            message: '{day} 天前的柱没建出来：{reason}',
+            values: { day, reason: reason(error, rule) },
+          },
+        })
         return
       }
       if (signal.aborted) return
@@ -227,10 +238,18 @@ export function openTradeSeries(
   return stop
 }
 
-function reason(error: unknown, rule?: TradeBarRule): string {
+function reason(error: unknown, rule?: TradeBarRule): PackageMessage | string {
   if (error instanceof TooDense && rule?.type === 'trades')
-    return `成交太密：超过 ${MAX_TRADE_BARS.toLocaleString('en-US')} 笔。少加载一些分钟。`
+    return /*i18n*/ {
+      id: 'flow.tooDenseTrades',
+      message: '成交太密：超过 {max} 笔。少加载一些分钟。',
+      values: { max: MAX_TRADE_BARS.toLocaleString('en-US') },
+    }
   if (error instanceof TooDense)
-    return `柱太密：一天超过 ${MAX_BARS_PER_DAY.toLocaleString('en-US')} 根。把柱子调大一些。`
+    return /*i18n*/ {
+      id: 'flow.tooDenseBars',
+      message: '柱太密：一天超过 {max} 根。把柱子调大一些。',
+      values: { max: MAX_BARS_PER_DAY.toLocaleString('en-US') },
+    }
   return error instanceof Error ? error.message : String(error)
 }
