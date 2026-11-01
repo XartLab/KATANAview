@@ -4,11 +4,14 @@
 //
 // 表的形状：{ "<路径 glob>": ["<e2e glob>", ...] }。glob 支持 `*`（不跨目录）、`**`（跨目录）与占位符 `{panel}`
 // （匹配路径里的一段，值里的同名占位符换成这一段，所以 `src/panels/{panel}/**` → `e2e/{panel}*.spec.ts` 一条管所有面板）。
+// 键前面加 `=` 是独占规则：被它命中的文件不再交给别的规则。
 // 值写 `"*smoke*"` 表示冒烟集；键 `"*smoke*"` 本身是冒烟集的清单。
 const SMOKE_KEY = '*smoke*'
 /** 映射命中的 e2e 超过这个数就退到「PR 改的 spec + 冒烟集」。 */
 export const E2E_LIMIT = 25
 const PLACEHOLDER = '{panel}'
+/** 键以 `=` 开头的规则是「独占」的：它命中的改动文件只交给独占规则，别的规则不再看这个文件（#1320：面板目录下的 locales/*.po 只该触发语言相关的 spec，不该触发那个面板的 spec）。 */
+const EXCLUSIVE = '='
 
 /** 把 glob 变成正则；`{panel}` 变成命名捕获组。 */
 function globToRegex(glob) {
@@ -68,11 +71,18 @@ export function selectE2e({ changed, table, specs, limit = E2E_LIMIT }) {
     }
     hits.set(spec, old)
   }
-  for (const [pathGlob, targets] of Object.entries(table)) {
-    if (pathGlob === SMOKE_KEY) continue
+  const exclusiveRes = Object.keys(table)
+    .filter((key) => key.startsWith(EXCLUSIVE))
+    .map((key) => globToRegex(key.slice(EXCLUSIVE.length)))
+  const taken = new Set(changed.filter((file) => exclusiveRes.some((re) => re.test(file))))
+  for (const [key, targets] of Object.entries(table)) {
+    if (key === SMOKE_KEY) continue
+    const exclusive = key.startsWith(EXCLUSIVE)
+    const pathGlob = exclusive ? key.slice(EXCLUSIVE.length) : key
     const re = globToRegex(pathGlob)
     const prefix = prefixLength(pathGlob)
     for (const file of changed) {
+      if (!exclusive && taken.has(file)) continue
       const m = re.exec(file)
       if (!m) continue
       for (const target of targets) {

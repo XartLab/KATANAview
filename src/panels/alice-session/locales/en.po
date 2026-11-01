@@ -1,0 +1,137 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgctxt "清单分隔符"
+msgid "、"
+msgstr ", "
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "{count} 个组件，数来自平台函数 {names}"
+msgstr "{count} components, numbers from platform functions {names}"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "{count} 个组件，没有用平台函数"
+msgstr "{count} components, no platform functions"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "{errors} 个错误"
+msgstr "{errors, plural, one {# error} other {# errors}}"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "{tools} 次工具调用"
+msgstr "{tools, plural, one {# tool call} other {# tool calls}}"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "Agent 给的分析工具"
+msgstr "Analysis tool from the agent"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "Agent 给的参数："
+msgstr "Parameters set by the agent:"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "Agent 给的指标脚本"
+msgstr "Indicator script from the agent"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "分析工具（不合规）"
+msgstr "Analysis tool (invalid)"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "加到哪张图"
+msgstr "Add to which chart"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "加到图上"
+msgstr "Add to chart"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "参数（加到图上后在图层设置里调）："
+msgstr "Inputs (adjust them in the layer settings once it's on the chart):"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "叠在主图上，画："
+msgstr "Overlays the price chart, drawing:"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "图表（未选品种）"
+msgstr "Chart (no instrument)"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "存为我的脚本"
+msgstr "Save to My scripts"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "定义"
+msgstr "Definition"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "定义不合规，加不到图上："
+msgstr "The definition is invalid and can't be added to a chart:"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "定义不合规，放不进工作区："
+msgstr "The definition is invalid and can't be placed on the workspace:"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "已加到图上"
+msgstr "Added to chart"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "已存进我的脚本"
+msgstr "Saved to My scripts"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "已放到工作区"
+msgstr "Added to workspace"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "开一格副图，画："
+msgstr "Opens its own pane, drawing:"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "指标脚本（不合规）"
+msgstr "Indicator script (invalid)"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "放到工作区"
+msgstr "Add to workspace"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "无时间"
+msgstr "No timing"
+
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "正在写分析工具…"
+msgstr "Writing an analysis tool…"
+
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "正在写指标脚本…"
+msgstr "Writing an indicator script…"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "脚本"
+msgstr "Script"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "这一轮"
+msgstr "This turn"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "这一轮的时间线"
+msgstr "Timeline for this turn"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "这个工作区里还没有图表，先开一张图再加。"
+msgstr "There's no chart in this workspace yet. Open a chart first."
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "进行中"
+msgstr "Open"

@@ -25,7 +25,7 @@
     "lint:license": "node scripts/check-license.mjs",
     "lint:names": "node scripts/check-internal-names.mjs",
     "lint:scratchpad": "node scripts/check-scratchpad.mjs",
-    "lint:i18n": "lingui check sync --clean && lingui check missing",
+    "lint:i18n": "lingui check sync --clean && lingui check missing && node scripts/check-i18n-catalogs.mjs",
     "lint:packs": "pnpm --workspace-concurrency=1 --filter @katanaview/chart --filter @katanaview/market run pack:check",
     "parity:fix": "python3 scripts/parity/fix.py .",
     "parity:check": "python3 scripts/parity/verify.py .",
