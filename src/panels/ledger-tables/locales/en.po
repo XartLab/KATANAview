@@ -1075,7 +1075,7 @@ msgstr "Time {time} · source {origin} · account {account}"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "时间不对：写 年-月-日 时:分:秒"
-msgstr "Invalid time: use year-month-day hour:minute:second"
+msgstr "Invalid time: use YYYY-MM-DD HH:MM:SS"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "有错误，整批不能导入。改好文件再选，或换一个格式。"
@@ -1138,7 +1138,7 @@ msgstr "Gross P&L, before commission"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "没存下：改动只在本次会话里有"
-msgstr "Not saved: changes only exist in this session"
+msgstr "Not saved: changes exist only in this session"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "没有"
@@ -1163,11 +1163,11 @@ msgstr "No such account"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "浏览器不让存：只在本次会话里有"
-msgstr "Browser blocks saving: only exists in this session"
+msgstr "The browser is blocking storage (private window, etc.): changes exist only in this session"
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
-msgstr "The browser does not let us save data (private window, etc.): records only exist while this page stays open. Export the whole ledger to keep them."
+msgstr "The browser is blocking storage (private window, etc.): records exist only while this page stays open. Export the whole ledger to keep them."
 
 #. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
 #. placeholder {1}: money.currency
