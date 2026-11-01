@@ -31,7 +31,8 @@ import type { ConsoleController } from '../workspace/store'
 // 改的都是控制器的 setAgentGrant / removeAgent（只有界面能改，Agent 一侧没有这个入口）；从 Agent 的下一次调用起生效。
 // 被拒过的 Agent，行里直接写缺哪项、给一个按钮开启：这代替「申请权限」的流程，变更仍是人点的。
 
-const LEVEL_OPTIONS: readonly (readonly [Level, string])[] = [
+// 函数：档位名现读，切语言后下一次渲染就是新的（不能在模块顶层取，那时取到的字以后不会变）。
+const levelOptions = (): readonly (readonly [Level, string])[] => [
   ['deny', LEVEL_NAMES.deny],
   ['ask', LEVEL_NAMES.ask],
   ['allow', LEVEL_NAMES.allow],
@@ -126,7 +127,7 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
             {RESOURCES.map((resource) => {
               const info = RESOURCE_INFO[resource]
               const blocked = Object.fromEntries(
-                LEVEL_OPTIONS.flatMap(([level]) => {
+                levelOptions().flatMap(([level]) => {
                   const reason = levelBlockedReason(resource, level)
                   return reason === null ? [] : [[level, reason] as const]
                 }),
@@ -140,7 +141,7 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
                   <Segmented
                     label={t`${grant.name}：${info.name}`}
                     value={grant.levels[resource]}
-                    options={LEVEL_OPTIONS}
+                    options={levelOptions()}
                     disabled={blocked}
                     onValue={(next) => set(resource, next as Level)}
                   />
