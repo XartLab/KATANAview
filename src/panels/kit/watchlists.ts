@@ -413,9 +413,7 @@ export function applyWatchlistAction(
       const { list: target, skipped } = addTo(to, moving)
       // 放不下就一个都不挪，免得一半在源、一半在目标。
       if (skipped > 0)
-        return same(
-          fail(t`「${watchlistName(to)}」放不下（${plural(MAX_WATCHLIST_SYMBOLS, { other: '最多 # 个' })}）`),
-        )
+        return same(fail(t`「${watchlistName(to)}」放不下（${plural(MAX_WATCHLIST_SYMBOLS, { other: '最多 # 个' })}）`))
       const drop = new Set(moving)
       const source = { ...from, items: from.items.filter((item) => item.type !== 'symbol' || !drop.has(item.ref)) }
       if (!moving.length) return same(ok())

@@ -581,7 +581,10 @@ function AssetList({
   const { t } = useLingui()
   if (!directory)
     return (
-      <PanelState title={t`没有可用的品种`} actions={<Button onClick={onConnect}>{t({ message: '连接…', context: 'button' })}</Button>}>
+      <PanelState
+        title={t`没有可用的品种`}
+        actions={<Button onClick={onConnect}>{t({ message: '连接…', context: 'button' })}</Button>}
+      >
         <p>{t({ message: '品种和行情来自已连接的数据源，现在一个都没连。' })}</p>
       </PanelState>
     )

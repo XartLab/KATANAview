@@ -29,7 +29,11 @@ export function AliceReportsBody({ ctx }: { ctx: PanelContext }) {
     return (
       <PanelState
         title={t`未连接`}
-        actions={<Button onClick={() => ctx.openDialog({ type: 'connections', page: 'agent' })}>{t({ message: '连接…', context: 'button' })}</Button>}
+        actions={
+          <Button onClick={() => ctx.openDialog({ type: 'connections', page: 'agent' })}>
+            {t({ message: '连接…', context: 'button' })}
+          </Button>
+        }
       >
         <p>{t`在「连接」里打开 OpenAlice，这里就显示它收件箱里的报告。`}</p>
       </PanelState>
