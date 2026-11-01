@@ -62,9 +62,13 @@ msgid "{0} 分钟"
 msgstr "{0} min"
 
 #. placeholder {0}: source.name
-#. placeholder {0}: watchlistName(source)
 #: src/panels/kit/screens.ts
+msgid "{0} 副本"
+msgstr "{0} copy"
+
+#. placeholder {0}: watchlistName(source)
 #: src/panels/kit/watchlists.ts
+msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} copy"
 
@@ -797,6 +801,7 @@ msgid "导入模板文件"
 msgstr "Import template file"
 
 #: src/panels/kit/templates.ts
+msgctxt "newdata"
 msgid "导入的模板"
 msgstr "Imported template"
 

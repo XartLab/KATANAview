@@ -336,7 +336,7 @@ export function applyWatchlistAction(
       const source = lists[index]
       const id = newId()
       const auto = copyAutoName(source)
-      const name = (auto ? listAutoNameText(auto) : t`${watchlistName(source)} 副本`).slice(0, MAX_WATCHLIST_NAME)
+      const name = (auto ? listAutoNameText(auto) : t({ message: `${watchlistName(source)} 副本`, context: 'newdata' })).slice(0, MAX_WATCHLIST_NAME)
       const { flag: _flag, favorite: _favorite, autoName: _auto, ...rest } = source
       const copy: Watchlist = {
         ...rest,
