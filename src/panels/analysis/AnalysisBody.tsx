@@ -49,7 +49,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const [attempt, setAttempt] = useState(0)
   const replay = useReplay()
   const service = useServiceSources()
-  // 界面语言切了：工具名、描述（内置的与我的工具的副本名）按新语言重算，分析组件整块换 key 重建（见下面的 AnalysisSurface）。
+  // 界面语言切了：工具名、描述（内置的与我的工具的副本名）按新语言重算，定义也跟着按新语言取（见下面的 memo 依赖）。
   const { i18n: lingui } = useLingui()
   const tool = useMemo(
     () => activeTool(ctx.settings.tool, ctx.settings.definition, mine),
@@ -200,7 +200,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       onRetry={() => setAttempt((value) => value + 1)}
     >
       <AnalysisSurface
-        key={`${replay?.session ?? ''}:${lingui.locale}`}
+        key={replay?.session ?? ''}
         definition={tool.definition}
         env={env}
         data={data}
