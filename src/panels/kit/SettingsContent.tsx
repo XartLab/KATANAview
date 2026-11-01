@@ -2,6 +2,7 @@
 import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
+import { labelText, optionsText } from './label-text'
 import { useLingui } from '@lingui/react/macro'
 import type { Account } from '@katanaview/ledger'
 import { rulesFor } from '@katanaview/market'
@@ -48,11 +49,11 @@ function AccountSelect({
     field.accounts ?? 'position-lines',
   )
   const options: (readonly [string, string])[] = [
-    ...field.options,
+    ...optionsText(field.options),
     ...accounts.map((account) => [account.id, account.name] as const),
   ]
   if (!options.some(([id]) => id === value)) options.push([value, '已不存在的账户'])
-  return <Select label={field.label} value={value} options={options} onValue={onValue} width={220} />
+  return <Select label={labelText(field.label)} value={value} options={options} onValue={onValue} width={220} />
 }
 
 export function SettingsContent({
@@ -206,7 +207,7 @@ function LayerInputRow({
       Number((Math.round(Math.min(input.max, Math.max(input.min, next)) / input.step) * input.step).toFixed(10))
     control = (
       <NumberInput
-        label={input.label}
+        label={labelText(input.label)}
         value={Number(value)}
         min={input.min}
         max={input.max}
@@ -218,12 +219,12 @@ function LayerInputRow({
   } else if (input.type === 'enum') {
     // 存的不在选项里（选项改过、Agent 塞了别的）就按默认显示，跟面板读参数时一样。
     const known = input.options.some(([id]) => id === value) ? String(value) : String(input.default)
-    stacked = isWide(input.options)
+    stacked = isWide(optionsText(input.options))
     control = (
       <Select
-        label={input.label}
+        label={labelText(input.label)}
         value={known}
-        options={input.options}
+        options={optionsText(input.options)}
         onValue={onValue}
         width={stacked ? undefined : FIELD_SELECT_WIDTH}
       />
@@ -234,14 +235,19 @@ function LayerInputRow({
     control = (
       <span className="kc-field-color">
         <span className="k-help">{color}</span>
-        <input type="color" aria-label={input.label} value={color} onChange={(event) => onValue(event.target.value)} />
+        <input
+          type="color"
+          aria-label={labelText(input.label)}
+          value={color}
+          onChange={(event) => onValue(event.target.value)}
+        />
       </span>
     )
-  } else control = <Toggle checked={value === true} onChange={onValue} label={input.label} />
+  } else control = <Toggle checked={value === true} onChange={onValue} label={labelText(input.label)} />
   return (
     <div className={`kc-field${stacked ? ' is-stacked' : ''}`}>
       <span className="kc-field-label">
-        <span className="kc-field-name">{input.label}</span>
+        <span className="kc-field-name">{labelText(input.label)}</span>
         {overridden && <ResetItem onClick={() => onValue(input.default)} />}
       </span>
       <span className="kc-field-control">{control}</span>
@@ -297,12 +303,12 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   switch (field.type) {
     case 'bool':
       control = field.pref ? (
-        <PrefToggle pref={field.pref} label={field.label} />
+        <PrefToggle pref={field.pref} label={labelText(field.label)} />
       ) : (
         <Toggle
           checked={value === true}
           onChange={set}
-          label={field.label}
+          label={labelText(field.label)}
           disabled={field.disabledWhen?.(ctx.settings)}
         />
       )
@@ -310,7 +316,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
     case 'number':
       control = (
         <NumberInput
-          label={field.label}
+          label={labelText(field.label)}
           value={Number(value)}
           onValue={set}
           unit={field.unit}
@@ -326,17 +332,17 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       )
       break
     case 'enum':
-      stacked = isWide(field.options)
+      stacked = isWide(optionsText(field.options))
       control = field.accounts ? (
         <AccountSelect field={field} value={String(value)} onValue={set} />
       ) : (
         <Select
-          label={field.label}
+          label={labelText(field.label)}
           value={String(value)}
           options={
             field.accepts && !field.options.some(([option]) => option === value)
-              ? [...field.options, [String(value), String(value)]]
-              : field.options
+              ? [...optionsText(field.options), [String(value), String(value)]]
+              : optionsText(field.options)
           }
           swatches={field.swatches}
           onValue={set}
@@ -351,9 +357,9 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       if (field.dropdown) {
         control = (
           <MultiSelect
-            label={field.label}
+            label={labelText(field.label)}
             values={list}
-            options={field.options}
+            options={optionsText(field.options)}
             onValues={set}
             empty={field.dropdown.empty}
           />
@@ -361,14 +367,14 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
         break
       }
       control = (
-        <span className="kc-field-multi" role="group" aria-label={field.label}>
+        <span className="kc-field-multi" role="group" aria-label={labelText(field.label)}>
           {field.options.map(([option, label]) => (
             <Checkbox
               key={option}
               checked={list.includes(option)}
               onChange={(checked) => set(checked ? [...list, option] : list.filter((item) => item !== option))}
             >
-              {label}
+              {labelText(label)}
             </Checkbox>
           ))}
         </span>
@@ -379,7 +385,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       stacked = true
       control = (
         <TextInput
-          aria-label={field.label}
+          aria-label={labelText(field.label)}
           value={String(value)}
           maxLength={field.maxLength ?? 200}
           placeholder={field.placeholder}
@@ -393,7 +399,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           <span className="k-help">{value ? String(value) : '主题色'}</span>
           <input
             type="color"
-            aria-label={field.label}
+            aria-label={labelText(field.label)}
             value={value ? String(value) : '#808080'}
             onChange={(event) => set(event.target.value)}
           />
@@ -405,7 +411,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
     <div className={`kc-field${stacked ? ' is-stacked' : ''}`} title={field.tip}>
       <span className="kc-field-label">
         <span className="kc-field-name">
-          {field.label}
+          {labelText(field.label)}
           {field.sync === 'interval' && (
             <small title="同一联动组的图表一起改（工作区同步开关里的「周期」）">联动组同步</small>
           )}
@@ -460,16 +466,16 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
           <div className="kc-list-row" key={column.id}>
             <Checkbox
               checked={column.visible}
-              label={`${spec.label}显示`}
+              label={`${labelText(spec.label)}显示`}
               disabled={spec.fixed}
               onChange={(checked) => ctx.dispatch({ type: 'column', id: column.id, visible: checked })}
             />
             <span>
-              {spec.label}
+              {labelText(spec.label)}
               {spec.fixed && <small>固定</small>}
             </span>
             <NumberInput
-              label={`${spec.label}宽度`}
+              label={`${labelText(spec.label)}宽度`}
               value={column.width}
               min={24}
               max={480}
@@ -481,7 +487,7 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
               index={index}
               count={columns.length}
               onMove={(to) => ctx.dispatch({ type: 'moveColumn', id: column.id, to })}
-              label={spec.label}
+              label={labelText(spec.label)}
             />
           </div>
         )
@@ -504,12 +510,12 @@ function ToolbarSection({ ctx }: { ctx: PanelContext }) {
         <div className="kc-list-row" key={tool.id}>
           <Checkbox
             checked={!hidden}
-            label={`${tool.label}显示`}
+            label={`${labelText(tool.label)}显示`}
             disabled={tool.keep}
             onChange={(checked) => ctx.dispatch({ type: 'tool', id: tool.id, hidden: !checked })}
           />
           <span>
-            {tool.label}
+            {labelText(tool.label)}
             {tool.keep && <small>常驻</small>}
           </span>
           <span className="kc-muted">{tool.side === 'left' ? '左组' : '右组'}</span>
@@ -517,7 +523,7 @@ function ToolbarSection({ ctx }: { ctx: PanelContext }) {
             index={index}
             count={entries.length}
             onMove={(to) => ctx.dispatch({ type: 'moveTool', id: tool.id, to })}
-            label={tool.label}
+            label={labelText(tool.label)}
           />
         </div>
       ))}

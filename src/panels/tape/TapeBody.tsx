@@ -2,6 +2,7 @@
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { t } from '@lingui/core/macro'
+import { columnLabel } from '../kit/label-text'
 import { useId, useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
@@ -137,7 +138,7 @@ function TapeList({
               className={`kc-canvas-table-col${START.has(column.id) ? '' : ' is-end'}`}
               style={{ width: `${column.width}%` }}
             >
-              {column.id === 'bar' ? null : ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
+              {column.id === 'bar' ? null : columnLabel(ctx.spec.columns, column.id)}
             </span>
           ))}
         </div>

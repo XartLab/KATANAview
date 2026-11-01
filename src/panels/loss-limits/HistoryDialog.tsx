@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '@lingui/core'
 import { type Account, formatMoneyAmount } from '@katanaview/ledger'
 import { LIMIT_INFO, limitName, type HistoryEntry } from '../../execution/risk'
 import { Button } from '../../ui/Button'
@@ -64,7 +65,7 @@ export function HistoryDialog({
                     <td>{limitName(entry.kind)}</td>
                     <td>{valueText(entry, account, entry.limit)}</td>
                     <td>{valueText(entry, account, entry.current)}</td>
-                    <td>{ACTION_NAMES[entry.action]}</td>
+                    <td>{i18n._(ACTION_NAMES[entry.action])}</td>
                     <td>
                       {entry.action === 'notify'
                         ? '无需解除'

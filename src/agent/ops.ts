@@ -9,6 +9,7 @@ import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
+import { labelText } from '../panels/kit/label-text'
 import type { AlertAction } from '@katanaview/alerts'
 import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
 import { emptyBook, templateDirty } from '../panels/kit/templates'
@@ -308,7 +309,7 @@ export const OPS = {
       columns: spec.columns ?? [],
       tools: (spec.tools ?? []).map((tool) => ({
         id: tool.id,
-        label: tool.label,
+        label: labelText(tool.label),
         side: tool.side,
         keep: tool.keep ?? false,
       })),

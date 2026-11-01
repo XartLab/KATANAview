@@ -13,6 +13,8 @@ import type {
   TemplateSnapshot,
   ToolbarState,
 } from './types'
+import { labelText } from './label-text'
+import type { MessageDescriptor } from '@lingui/core'
 
 // 设置模型（移植自原型 kcore.js 的 KSet：schema → coerce → 只存覆盖项）。纯函数，UI 与 Agent 共用。
 
@@ -113,9 +115,9 @@ export function compactSettings(spec: PanelSpec, settings: Settings): Settings {
 export function setSetting(spec: PanelSpec, config: PanelConfig, key: string, value: unknown): PanelConfig | string {
   const field = spec.fields.find((item) => item.key === key)
   if (!field) return `没有设置项 ${key}`
-  if (field.pref) return `${field.label}是全局设置，只能在界面的设置里改`
+  if (field.pref) return `${labelText(field.label)}是全局设置，只能在界面的设置里改`
   const next = coerce(field, value)
-  if (next === undefined) return `${field.label}：值不合法`
+  if (next === undefined) return `${labelText(field.label)}：值不合法`
   const settings = compactSettings(spec, { ...config.settings, [key]: next })
   return JSON.stringify(settings) === JSON.stringify(config.settings) ? config : { ...config, settings }
 }
@@ -146,7 +148,7 @@ export function updateColumn(
 ): PanelConfig | string {
   const spec = specs.find((item) => item.id === id)
   if (!spec) return `没有列 ${id}`
-  if (spec.fixed && change.visible === false) return `${spec.label} 是固定列`
+  if (spec.fixed && change.visible === false) return `${labelText(spec.label)} 是固定列`
   const columns = resolveColumns(specs, config.columns).map((column) =>
     column.id !== id
       ? column
@@ -189,14 +191,14 @@ export function orderedTools<T extends { id: string; keep?: boolean }>(
 }
 
 export function setToolHidden(
-  tools: readonly { id: string; keep?: boolean; label: string }[] = [],
+  tools: readonly { id: string; keep?: boolean; label: string | MessageDescriptor }[] = [],
   config: PanelConfig,
   id: string,
   hidden: boolean,
 ): PanelConfig | string {
   const tool = tools.find((item) => item.id === id)
   if (!tool) return `没有工具 ${id}`
-  if (tool.keep && hidden) return `${tool.label} 不能隐藏`
+  if (tool.keep && hidden) return `${labelText(tool.label)} 不能隐藏`
   const rest = config.toolbar.hidden.filter((item) => item !== id)
   return { ...config, toolbar: { ...config.toolbar, hidden: hidden ? [...rest, id] : rest } }
 }

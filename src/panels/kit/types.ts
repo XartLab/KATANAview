@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Drawing } from '@katanaview/chart'
+import type { MessageDescriptor } from '@lingui/core'
 import type { ComponentType, ReactNode } from 'react'
 import type { ReplaySave } from '../../connections/replay'
 import type { LinkGroup } from '../../ui/Led'
@@ -19,7 +20,8 @@ export type Settings = Record<string, SettingValue>
  */
 type FieldBase = {
   key: string
-  label: string
+  /** 字段名：同 ColumnSpec.label，静态表里可以是消息描述符，显示前用 labelText 翻。 */
+  label: string | MessageDescriptor
   tab: string
   group?: string
   tip?: string
@@ -54,7 +56,7 @@ export type FieldSpec =
   | (FieldBase & {
       type: 'enum'
       default: string
-      options: readonly (readonly [string, string])[]
+      options: readonly (readonly [string, string | MessageDescriptor])[]
       swatches?: Readonly<Record<string, string>>
       /** 选项之外还认哪些值（例：周期，options 只列预设，任意合法的「单位 + 数字」都行）；设置页的下拉会把当前值补进去。 */
       accepts?: (value: string) => boolean
@@ -64,7 +66,7 @@ export type FieldSpec =
   | (FieldBase & {
       type: 'multi'
       default: string[]
-      options: readonly (readonly [string, string])[]
+      options: readonly (readonly [string, string | MessageDescriptor])[]
       /** 设置页里画成多选下拉（而不是一排勾选）：empty 是一个都没选时触发器上写的字。选项多、一眼看全更好的（收藏的图型）用勾选。 */
       dropdown?: { empty: string }
     })
@@ -81,7 +83,8 @@ export type FieldSpec =
 
 export type ColumnSpec = {
   id: string
-  label: string
+  /** 列名：静态表里是消息描述符（msg），显示前用 labelText 翻；其余面板仍是中文字符串。 */
+  label: string | MessageDescriptor
   width: number
   align?: 'left' | 'right'
   fixed?: boolean
@@ -96,7 +99,13 @@ export type LayerParams = Record<string, number | string | boolean>
 /** 图层的一个参数（由面板按自己的注册表提供，设置窗据此生成控件）。 */
 export type LayerInput =
   | { key: string; label: string; type: 'number'; default: number; min: number; max: number; step: number }
-  | { key: string; label: string; type: 'enum'; default: string; options: readonly (readonly [string, string])[] }
+  | {
+      key: string
+      label: string | MessageDescriptor
+      type: 'enum'
+      default: string
+      options: readonly (readonly [string, string | MessageDescriptor])[]
+    }
   | { key: string; label: string; type: 'bool'; default: boolean }
   | { key: string; label: string; type: 'color'; default: string }
 
@@ -315,7 +324,8 @@ export type MenuEntry =
 
 export type ToolSpec = {
   id: string
-  label: string
+  /** 工具的名字，同列名（ColumnSpec.label）：消息描述符显示前用 labelText 翻。 */
+  label: string | MessageDescriptor
   side: 'left' | 'right'
   /** 不可隐藏（品种、联动组这类定位元素）。 */
   keep?: boolean

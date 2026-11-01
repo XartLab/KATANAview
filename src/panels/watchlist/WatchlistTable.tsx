@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { labelText } from '../kit/label-text'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
@@ -212,7 +213,10 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   // 合并行背后有几个市场：删除、复制、移动对它们一起生效。
   const expand = (refs: readonly string[]) =>
     refs.flatMap((ref) => rows.find((row) => row.ref === ref)?.members ?? [ref])
-  const label = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
+  const label = (column: string) => {
+    const spec = ctx.spec.columns?.find((item) => item.id === column)
+    return spec ? labelText(spec.label) : column
+  }
   const cursor = selection.cursor !== null && order.includes(selection.cursor) ? selection.cursor : null
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
   // 手动排顺序挡不挡：列表按列排着、合并行、搜索筛选开着时不能用键盘与菜单排；拖行在按列排着时只换分组（dropPlace），所以不看排序。

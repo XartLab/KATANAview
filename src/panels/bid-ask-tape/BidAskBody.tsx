@@ -3,6 +3,7 @@ import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useId, useRef, useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
+import { columnLabel } from '../kit/label-text'
 import { resolveColumns } from '../kit/config'
 import { downloadText } from '../kit/download'
 import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
@@ -131,7 +132,7 @@ function SpreadList({
               className={`kc-canvas-table-col${END.has(column.id) ? ' is-end' : ''}`}
               style={{ width: `${column.width}%` }}
             >
-              {ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
+              {columnLabel(ctx.spec.columns, column.id)}
             </span>
           ))}
         </div>

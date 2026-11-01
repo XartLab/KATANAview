@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '@lingui/core'
 import { Lcd } from '../../ui/Lcd'
 import { ENFORCE_TEXT, ENFORCE_TIP } from '../ledger-tables/loss-limits-model'
 import { LEVEL_TEXT, type RiskCell } from './risk-board-model'
@@ -16,8 +17,8 @@ export function RiskCellBox({ cell }: { cell: RiskCell }) {
           {cell.code}
         </span>
         {!cell.enforced && (
-          <span className="kc-rb-soft" title={ENFORCE_TIP}>
-            {ENFORCE_TEXT}
+          <span className="kc-rb-soft" title={i18n._(ENFORCE_TIP)}>
+            {i18n._(ENFORCE_TEXT)}
           </span>
         )}
       </div>

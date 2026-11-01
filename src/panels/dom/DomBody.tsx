@@ -3,6 +3,7 @@ import { ContextMenu } from '@base-ui/react/context-menu'
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
 import { parseSymbolRef } from '@katanaview/market'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
+import { columnLabel } from '../kit/label-text'
 import { resolveColumns } from '../kit/config'
 import { MenuEntries } from '../kit/MenuEntries'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
@@ -208,7 +209,7 @@ function DomLadder({
         <div className="kc-dom-head">
           {layout.map((column) => (
             <span key={column.id} className={`kc-dom-col is-${column.id}`} style={{ width: `${column.width}%` }}>
-              {ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
+              {columnLabel(ctx.spec.columns, column.id)}
             </span>
           ))}
         </div>

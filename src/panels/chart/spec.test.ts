@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { emptyConfig, orderedTools, resolveSettings, setSetting } from '../kit/config'
+import { labelText } from '../kit/label-text'
 import { chartSpec } from './spec'
 
 // 数据源给不了的入口（交易时段、盘前盘后、市场事件、交易所时区）已经拿掉（#200）；
@@ -94,7 +95,7 @@ describe('图表工具条（#352）', () => {
   })
 
   it('中英文混排统一：「Group」改成中文；Footprint 这类专有名词留着', () => {
-    const labels = tools.map((tool) => tool.label)
+    const labels = tools.map((tool) => labelText(tool.label))
     expect(labels.join('|')).not.toMatch(/DOM Trader|Group/)
   })
 

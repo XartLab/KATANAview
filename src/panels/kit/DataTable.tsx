@@ -43,6 +43,7 @@ import {
   tableTsv,
   type Selection,
 } from './data-table-model'
+import { labelText } from './label-text'
 import type { ColumnSpec, MenuEntry, PanelContext } from './types'
 import { useDisplayZone } from '../../time/use-display-zone'
 
@@ -193,7 +194,10 @@ export function DataTable<Row extends object>({
   const id = useId()
   const { sort, resolved } = useTableConfig(ctx, columns, defaultSort, columnSpecs, sortKey)
   const byId = useMemo(() => new Map(columns.map((column) => [column.id, column])), [columns])
-  const labelOf = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
+  const labelOf = (column: string) => {
+    const spec = ctx.spec.columns?.find((item) => item.id === column)
+    return spec ? labelText(spec.label) : column
+  }
   const alignOf = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.align ?? 'left'
 
   const defs = useMemo(() => {

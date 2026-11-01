@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '@lingui/core'
 import { Led } from '../../ui/Led'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
@@ -33,7 +34,7 @@ const unknown = (id: string): DataColumn<AccountRow> => ({
   kind: 'number',
   text: () => DASH,
   sort: () => undefined,
-  title: () => NO_BROKER_DATA,
+  title: () => i18n._(NO_BROKER_DATA),
 })
 
 const amount = (id: 'balance' | 'closedPnl' | 'fees', value: (row: AccountRow) => string): DataColumn<AccountRow> => ({
@@ -59,7 +60,7 @@ export const accountColumns: DataColumn<AccountRow>[] = [
     render: (row) => (
       <>
         <span className="kc-dt-name">{row.name}</span>
-        <small className="kc-dt-tag">{SOURCE_NAMES[row.source]}</small>
+        <small className="kc-dt-tag">{i18n._(SOURCE_NAMES[row.source])}</small>
       </>
     ),
     title: (row) => `${row.name} · ${row.ledLabel}`,

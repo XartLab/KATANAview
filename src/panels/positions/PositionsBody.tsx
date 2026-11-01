@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '@lingui/core'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../../ui/Button'
@@ -11,6 +12,7 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { sign } from '../ledger-tables/ledger-view'
+import { optionsText } from '../kit/label-text'
 import {
   BOOK_VIEWS,
   SIM_TAG_HINT,
@@ -147,7 +149,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         instrument: first.leg.instrument,
         side: first.side,
         qty: first.qty,
-        why: `${ACTION_NAME[action]}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、${action === 'reverse' ? '两倍' : '同'}数量，价格填你实际成交的价。${more > 0 ? `还有 ${more} 条要逐条补录。` : ''}`,
+        why: `${i18n._(ACTION_NAME[action])}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、${action === 'reverse' ? '两倍' : '同'}数量，价格填你实际成交的价。${more > 0 ? `还有 ${more} 条要逐条补录。` : ''}`,
       })
     }
     if (oneTap) {
@@ -231,7 +233,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
               size="sm"
               label="视角"
               value={view}
-              options={BOOK_VIEWS}
+              options={optionsText(BOOK_VIEWS)}
               onValue={(value) => ctx.dispatch({ type: 'set', key: 'view', value })}
             />
             {notice && (
@@ -245,7 +247,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
                 <span
                   key={account.id}
                   className="kc-pb-set-item"
-                  title={`${account.name}${account.sim ? `（${SIM_TAG_HINT[account.sim]}）` : ''}`}
+                  title={`${account.name}${account.sim ? `（${i18n._(SIM_TAG_HINT[account.sim])}）` : ''}`}
                 >
                   <span className="kc-pb-acc">{account.code}</span>
                   {account.sim && <span className="kc-pb-tag is-sim">{account.sim}</span>}

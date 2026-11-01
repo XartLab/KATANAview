@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '@lingui/core'
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { RiskLimitStatus } from '@katanaview/market/wire'
 import {
@@ -159,13 +160,13 @@ function LimitForm({
           <span>{limitName(kind)}</span>
           <b>
             {preview?.before
-              ? `${limitText(preview.before, account)} · ${ACTION_NAMES[preview.before.action]}`
+              ? `${limitText(preview.before, account)} · ${i18n._(ACTION_NAMES[preview.before.action])}`
               : '（还没有）'}
           </b>
           <span aria-hidden="true">→</span>
           <b>
             {preview?.after
-              ? `${limitText(preview.after, account)} · ${ACTION_NAMES[preview.after.action]}`
+              ? `${limitText(preview.after, account)} · ${i18n._(ACTION_NAMES[preview.after.action])}`
               : '（删除）'}
           </b>
         </p>
@@ -189,7 +190,7 @@ function LimitForm({
             {LIMIT_INFO[kind].type === 'state'
               ? next.action === 'notify'
                 ? '会提示一次。'
-                : `账户会马上${ACTION_NAMES[next.action]}，到当天 24:00 才解除。`
+                : `账户会马上${i18n._(ACTION_NAMES[next.action])}，到当天 24:00 才解除。`
               : next.action === 'notify'
                 ? '会提示。'
                 : '会加仓的新单会马上被拒。'}
@@ -197,7 +198,7 @@ function LimitForm({
         )}
         {next && (
           <p className="kc-lt-hint">
-            {ACTION_NAMES[next.action]}：{ACTION_HINT[next.action]}。
+            {i18n._(ACTION_NAMES[next.action])}：{ACTION_HINT[next.action]}。
           </p>
         )}
         {!view.enforced && <p className="kc-lt-hint">这个账户的单不是在这里下的：限额只显示使用度，拦不住下单。</p>}
@@ -263,7 +264,7 @@ function LimitForm({
           <Segmented
             label="越限动作"
             value={draft.action}
-            options={info.actions.map((item) => [item, ACTION_NAMES[item]] as const)}
+            options={info.actions.map((item) => [item, i18n._(ACTION_NAMES[item])] as const)}
             onValue={(item) => setAction(item as LimitAction)}
           />
         </FormRow>
