@@ -12,7 +12,7 @@ import {
   type TpoOptions,
   type TradeBarRule,
 } from '@katanaview/chart'
-import { CHART_ZONE_SETTINGS } from '../../time/zone'
+import { chartZoneSettings } from '../../time/zone'
 import { frameMs, type Instrument } from '@katanaview/market'
 import { frameTag } from './frame-tag'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
@@ -408,7 +408,7 @@ export const SCALES = [
  * 全局的显示时区（含任意 IANA 时区）在菜单 › 设置 › 时区（决策记录 0023）；图上单独要某个具体城市的钟，先在那里选。
  * 放在 shared 不放 spec：菜单在 spec 的依赖链下面，从 spec 引入会成环。
  */
-export const TIME_ZONES = CHART_ZONE_SETTINGS
+export const timeZoneOptions = () => chartZoneSettings()
 export const CURSORS = [
   ['crosshair', '十字线'],
   ['dot', '圆点'],

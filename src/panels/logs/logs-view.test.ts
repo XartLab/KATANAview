@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { createLog, LOG_LEVELS, type LogEntry } from '../../logging/log'
-import { SOURCE_OPTIONS, addedAbove, exportFile, visibleRows } from './logs-view'
+import { sourceOptions, addedAbove, exportFile, visibleRows } from './logs-view'
 
 const sample = () => {
   let time = 0
@@ -62,8 +62,8 @@ describe('哪些行显示', () => {
   })
 
   it('来源筛选的选项是整棵树，子来源缩进', () => {
-    expect(SOURCE_OPTIONS[0]).toEqual(['all', '全部来源'])
-    expect(SOURCE_OPTIONS.find(([id]) => id === 'connections.data')?.[1]).toBe('　　数据源')
+    expect(sourceOptions()[0]).toEqual(['all', '全部来源'])
+    expect(sourceOptions().find(([id]) => id === 'connections.data')?.[1]).toBe('　　数据源')
   })
 })
 

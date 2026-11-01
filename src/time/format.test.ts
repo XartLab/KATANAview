@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../i18n/i18n'
 import { setDisplayZone } from './current'
 import {
   agentTime,
@@ -133,5 +134,21 @@ describe('显示时区的值', () => {
     expect(zoneLabel('America/New_York', utc('2026-07-01T00:00'))).toBe('America/New_York（UTC-4）')
     expect(zoneLabel('America/New_York', utc('2026-12-01T00:00'))).toBe('America/New_York（UTC-5）')
     expect(zoneLabel('local')).toMatch(/^本地（.+，UTC.*）$/)
+  })
+})
+
+describe('切到英文后时区与时刻写英文（#1536）', () => {
+  afterEach(async () => {
+    await activateLocale('zh-CN')
+  })
+
+  it('时区短名、标签与月日时刻走界面语言，中文不变', async () => {
+    await activateLocale('en')
+    expect(zoneShort('local')).toBe('Local')
+    expect(zoneLabel('local')).toMatch(/^Local \(.+, UTC.*\)$/)
+    expect(formatDayMinute(utc('2026-10-08T08:00'), 'utc')).toBe('Oct 8 08:00')
+    await activateLocale('zh-CN')
+    expect(zoneShort('local')).toBe('本地')
+    expect(formatDayMinute(utc('2026-10-08T08:00'), 'utc')).toBe('10月8日 08:00')
   })
 })

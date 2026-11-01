@@ -5,7 +5,7 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 import { displayZone } from '../../time/current'
 import { zoneHint } from '../../time/zone'
 import { chartZoneOf } from '../kit/chart-zone'
-import { choice, TIME_ZONES, toggle } from './shared'
+import { choice, timeZoneOptions, toggle } from './shared'
 
 // 时间轴的右键菜单（#294）。TradingView 在时间轴上右键有自己的菜单，不是图表菜单；四项与顺序照它
 // （出处：#294 那条实测评论，2026-10-15 在 cn.tradingview.com 的图表上读）：重置时间坐标（Ctrl + Alt + Q）、时区 ▸、
@@ -24,8 +24,9 @@ function zoneEntries(ctx: PanelContext): MenuEntry[] {
     global: zoneHint(displayZone(), at),
     exchange: zoneHint(chartZoneOf({ timezone: 'exchange' }, symbol), at),
   }
-  return choice(ctx, 'timezone', TIME_ZONES).map((entry, index) => {
-    const hint = hints[TIME_ZONES[index][0]]
+  const zones = timeZoneOptions()
+  return choice(ctx, 'timezone', zones).map((entry, index) => {
+    const hint = hints[zones[index][0]]
     return hint && entry.type === 'item' ? { ...entry, hint } : entry
   })
 }

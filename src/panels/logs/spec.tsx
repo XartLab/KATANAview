@@ -9,7 +9,7 @@ import { LevelToggle } from './LevelToggle'
 import { LogsBody } from './LogsBody'
 import { LogsSettingsDialog } from './LogsSettingsDialog'
 import { LogSearch } from './LogSearch'
-import { LEVEL_OPTIONS, SOURCE_OPTIONS, activeLevels, exportFile, toggleLevel } from './logs-view'
+import { levelOptions, sourceOptions, activeLevels, exportFile, toggleLevel } from './logs-view'
 
 // 日志：目录「工具」组的「日志」，菜单 › 帮助 › 日志 也打开它（#235）。照 ATAS X 8.0.15 Menu › Help › Logs，2026-10-11 实测（#232）：
 // Time（最新的在前）、Source、Message 三列；Errors / Warnings / Info / Debug 四个级别开关、Allow auto-scrolling、
@@ -24,17 +24,30 @@ const fields: FieldSpec[] = [
     tab: 'view',
     type: 'multi',
     default: LOG_LEVELS.slice(),
-    options: LEVEL_OPTIONS,
+    get options() {
+      return levelOptions()
+    },
   },
   { key: 'autoScroll', label: '自动滚动', tab: 'view', type: 'bool', default: true },
-  { key: 'source', label: '来源', tab: 'view', type: 'enum', default: 'all', options: SOURCE_OPTIONS },
+  {
+    key: 'source',
+    label: '来源',
+    tab: 'view',
+    type: 'enum',
+    default: 'all',
+    get options() {
+      return sourceOptions()
+    },
+  },
   { key: 'query', label: '搜索', tab: 'view', type: 'text', default: '', maxLength: 200 },
 ]
 
 const sourceName = (ctx: PanelContext) =>
-  SOURCE_OPTIONS.find(([id]) => id === ctx.settings.source)?.[1].replaceAll('　', '') ?? '全部来源'
+  sourceOptions()
+    .find(([id]) => id === ctx.settings.source)?.[1]
+    .replaceAll('　', '') ?? '全部来源'
 const sourceEntries = (ctx: PanelContext): MenuEntry[] =>
-  SOURCE_OPTIONS.map(([id, label]): MenuEntry => ({
+  sourceOptions().map(([id, label]): MenuEntry => ({
     type: 'item',
     label,
     checked: ctx.settings.source === id,

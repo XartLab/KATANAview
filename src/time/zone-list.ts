@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { zoneOffsetMs } from '@katanaview/chart'
+import { i18n } from '@lingui/core'
+import { t } from '@lingui/core/macro'
+import { intlLocale } from '../i18n/intl-locale'
+import { sourceText } from '../i18n/names'
 import {
   cityOf,
   COMMON_CITIES,
@@ -26,15 +30,16 @@ export type ZoneRow = {
   name: string
   /** 名字后面的灰字：IANA 名、中文通用名等。 */
   detail: string
-  /** 搜索用的小写文本。 */
+  /** 搜索用的小写文本（界面语言的名字、IANA 名、偏移，以及中文源文名字：中文搜索照旧能找到）。 */
   haystack: string
 }
 
 const COMMON_CITY = new Map(COMMON_CITIES)
 
-function chineseName(zone: string, at: number): string {
+/** 通用名（Intl 的 long 时区名）：locale 是界面语言；搜索另外按 zh-CN 查一遍，中文名照样认。 */
+function genericName(zone: string, at: number, locale: string): string {
   try {
-    const part = new Intl.DateTimeFormat('zh-CN', { timeZone: zone, timeZoneName: 'long' })
+    const part = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: 'long' })
       .formatToParts(at)
       .find((item) => item.type === 'timeZoneName')
     return part?.value ?? ''
@@ -49,7 +54,7 @@ function row(
   zone: DisplayZone,
   group: ZoneGroup,
   at: number,
-  parts: { title: string; detail: string[]; extra?: string },
+  parts: { title: string; detail: string[]; extra?: string; search?: string },
 ): ZoneRow {
   const offset = zoneOffsetLabel(zone, at)
   return {
@@ -57,7 +62,8 @@ function row(
     group,
     name: zone === 'utc' ? parts.title : `(${offset}) ${parts.title}`,
     detail: join(...parts.detail),
-    haystack: `${parts.title} ${parts.detail.join(' ')} ${parts.extra ?? ''} ${offset} (${offset})`.toLowerCase(),
+    haystack:
+      `${parts.title} ${parts.detail.join(' ')} ${parts.extra ?? ''} ${offset} (${offset}) ${parts.search ?? ''}`.toLowerCase(),
   }
 }
 
@@ -68,23 +74,25 @@ function row(
 export function zoneRows(at: number, exchangeZone: string | null = null): ZoneRow[] {
   const local = localZoneName()
   const exchange = exchangeZone === null ? null : decodeDisplayZone(exchangeZone)
-  const note = (zone: DisplayZone) => (exchange === zone ? '当前图表的交易所' : '')
+  const locale = intlLocale()
+  const note = (zone: DisplayZone) => (exchange === zone ? t`当前图表的交易所` : '')
   const common: ZoneRow[] = [
     row('local', 'common', at, {
-      title: '本地',
-      detail: ['跟电脑一致', local, note('local')],
+      title: t`本地`,
+      detail: [t`跟电脑一致`, local, note('local')],
       extra: `local ${local}`,
     }),
-    row('utc', 'common', at, { title: 'UTC', detail: ['协调世界时', note('utc')], extra: 'gmt' }),
+    row('utc', 'common', at, { title: 'UTC', detail: [t`协调世界时`, note('utc')], extra: 'gmt' }),
   ]
   const known = new Set<DisplayZone>(['local', 'utc'])
   if (exchange !== null && !known.has(exchange) && !COMMON_CITY.has(exchange)) {
     known.add(exchange)
     common.push(
       row(exchange, 'common', at, {
-        title: `交易所 · ${cityOf(exchange)}`,
-        detail: [exchange, chineseName(exchange, at), '当前图表的交易所'],
-        extra: `${exchange.replaceAll('_', ' ')} 交易所`,
+        title: t`交易所 · ${cityOf(exchange)}`,
+        detail: [exchange, genericName(exchange, at, locale), t`当前图表的交易所`],
+        extra: exchange.replaceAll('_', ' '),
+        search: genericName(exchange, at, 'zh-CN'),
       }),
     )
   }
@@ -92,9 +100,10 @@ export function zoneRows(at: number, exchangeZone: string | null = null): ZoneRo
     known.add(zone)
     common.push(
       row(zone, 'common', at, {
-        title: city,
-        detail: [zone, chineseName(zone, at), note(zone)],
+        title: i18n._(city),
+        detail: [zone, genericName(zone, at, locale), note(zone)],
         extra: `${cityOf(zone)} ${zone.replaceAll('_', ' ')}`,
+        search: `${sourceText(city)} ${genericName(zone, at, 'zh-CN')}`,
       }),
     )
   }
@@ -105,8 +114,9 @@ export function zoneRows(at: number, exchangeZone: string | null = null): ZoneRo
     .map(({ zone, city }) =>
       row(zone, 'all', at, {
         title: city,
-        detail: [zone, chineseName(zone, at)],
+        detail: [zone, genericName(zone, at, locale)],
         extra: zone.replaceAll('_', ' '),
+        search: genericName(zone, at, 'zh-CN'),
       }),
     )
   return [...common, ...rest]

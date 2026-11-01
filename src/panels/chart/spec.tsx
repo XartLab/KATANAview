@@ -63,7 +63,7 @@ import {
   labelOf,
   SCALES,
   timeframeLabel,
-  TIME_ZONES,
+  timeZoneOptions,
   toggle,
   TPO_NAME,
 } from './shared'
@@ -504,7 +504,9 @@ const fields: FieldSpec[] = [
     tab: 'timeAxis',
     type: 'enum',
     default: 'global',
-    options: TIME_ZONES,
+    get options() {
+      return timeZoneOptions()
+    },
     tip: '跟随全局：用菜单 › 设置 › 时区里选的显示时区（默认本地）。交易所：这个品种所在交易所的时区（模拟市场是 UTC）。日线及以上的柱按交易日（UTC 0 点）标日期，不随时区挪',
   },
   {
