@@ -15,7 +15,11 @@ export function FreezeTool({ ctx }: { ctx: PanelContext }) {
       label={t`冻结`}
       pressed={frozen}
       disabled={ctx.instance.symbol === null}
-      title={frozen ? t`已冻结：成交照收，再按一下接上最新的` : t`冻结：画面停住，成交照收`}
+      title={
+        frozen
+          ? t({ message: `已冻结：成交照收，再按一下接上最新的`, context: 'tooltip' })
+          : t({ message: `冻结：画面停住，成交照收`, context: 'tooltip' })
+      }
       onClick={() => toggleFreeze(ctx.instance.id)}
     >
       <Snowflake />

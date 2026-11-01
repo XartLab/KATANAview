@@ -69,7 +69,10 @@ export function TemplatesDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={t`${title} · 模板`}
-      description={t`这类面板的模板：点一行应用；行尾可设为默认、改名、导出、删除；底部导入或恢复出厂。`}
+      description={t({
+        message: '这类面板的模板：点一行应用；行尾可设为默认、改名、导出、删除；底部导入或恢复出厂。',
+        context: 'tooltip',
+      })}
       width={520}
       height={520}
       className="kc-templates-dialog"
@@ -222,7 +225,11 @@ function TemplateManager({ ctx }: { ctx: PanelContext }) {
               <button
                 type="button"
                 className="kc-tm-main"
-                title={using ? t`当前面板正在用` : t`应用「${name}」`}
+                title={
+                  using
+                    ? t({ message: `当前面板正在用`, context: 'tooltip' })
+                    : t({ message: `应用「${name}」`, context: 'tooltip' })
+                }
                 onClick={() => load(name)}
               >
                 {using ? (
@@ -245,14 +252,18 @@ function TemplateManager({ ctx }: { ctx: PanelContext }) {
                   className={`kc-ib-star${isDefault ? ' is-on' : ''}`}
                   aria-pressed={isDefault}
                   aria-label={isDefault ? t`取消新建默认：${name}` : t`设为新建面板默认：${name}`}
-                  title={isDefault ? t`取消新建面板默认` : t`设为新建面板默认`}
+                  title={
+                    isDefault
+                      ? t({ message: `取消新建面板默认`, context: 'tooltip' })
+                      : t({ message: `设为新建面板默认`, context: 'tooltip' })
+                  }
                   onClick={() => run({ type: 'template', op: 'default', name: isDefault ? '' : name })}
                 >
                   <Star />
                 </button>
                 <IconButton
                   label={t`改名：${name}`}
-                  title={t`改名`}
+                  title={t({ message: `改名`, context: 'tooltip' })}
                   onClick={() => {
                     setPending(null)
                     setEditing({ name, value: name })
@@ -260,12 +271,16 @@ function TemplateManager({ ctx }: { ctx: PanelContext }) {
                 >
                   <Pencil />
                 </IconButton>
-                <IconButton label={t`导出：${name}`} title={t`导出为文件`} onClick={() => exportOne(name)}>
+                <IconButton
+                  label={t`导出：${name}`}
+                  title={t({ message: `导出为文件`, context: 'tooltip' })}
+                  onClick={() => exportOne(name)}
+                >
                   <Download />
                 </IconButton>
                 <IconButton
                   label={t`删除：${name}`}
-                  title={t`删除`}
+                  title={t({ message: `删除`, context: 'tooltip' })}
                   onClick={() => {
                     setEditing(null)
                     setPending({ name, kind: 'delete' })

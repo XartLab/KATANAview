@@ -162,7 +162,7 @@ function QuickSymbolSearch({
           type="button"
           className="kc-qs-expand"
           aria-label={t`展开完整搜索`}
-          title={t`展开完整搜索`}
+          title={t({ message: `展开完整搜索`, context: 'tooltip' })}
           onClick={() => onSearch(query)}
         >
           <Maximize2 />

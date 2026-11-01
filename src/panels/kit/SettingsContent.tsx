@@ -413,7 +413,9 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
         <span className="kc-field-name">
           {label}
           {field.sync === 'interval' && (
-            <small title={t`同一联动组的图表一起改（工作区同步开关里的「周期」）`}>{t`联动组同步`}</small>
+            <small title={t({ message: `同一联动组的图表一起改（工作区同步开关里的「周期」）`, context: 'tooltip' })}>
+              {t({ message: `联动组同步`, context: 'tooltip' })}
+            </small>
           )}
         </span>
         {overridden && (

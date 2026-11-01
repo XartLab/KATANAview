@@ -146,7 +146,10 @@ function parseTemplateFile(spec: PanelSpec, json: string): { name: string; snaps
     return t`文件格式不兼容：toolbar 不合法`
   const layers = file.layers ?? []
   if (!Array.isArray(layers) || !layers.every(isLayer)) return t`文件格式不兼容：layers 不合法`
-  const name = typeof file.name === 'string' && validName(file.name) ? file.name.trim() : t({ message: '导入的模板', context: 'newdata' })
+  const name =
+    typeof file.name === 'string' && validName(file.name)
+      ? file.name.trim()
+      : t({ message: '导入的模板', context: 'newdata' })
   return {
     name,
     snapshot: {

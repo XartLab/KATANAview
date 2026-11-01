@@ -54,7 +54,11 @@ export const groupTool: ToolSpec = {
   render: (ctx) => (
     <DropdownTool
       className="kc-tool-group"
-      title={ctx.instance.group ? t`联动组 ${ctx.instance.group}` : t`联动组：不联动`}
+      title={
+        ctx.instance.group
+          ? t({ message: `联动组 ${ctx.instance.group}`, context: 'tooltip' })
+          : t({ message: `联动组：不联动`, context: 'tooltip' })
+      }
       label={
         <Led bare group={ctx.instance.group} label={ctx.instance.group ? t`联动组 ${ctx.instance.group}` : t`不联动`} />
       }
@@ -99,7 +103,10 @@ export const clearTool = (what: string): ToolSpec => ({
   render: (ctx) => (
     <ToolButton
       label={t`清空`}
-      title={t`清空${what}，设置不动（表有焦点时也可以按 ${hotkeyText('tape.clear')}）`}
+      title={t({
+        message: `清空${what}，设置不动（表有焦点时也可以按 ${hotkeyText('tape.clear')}）`,
+        context: 'tooltip',
+      })}
       disabled={ctx.instance.symbol === null}
       onClick={() => clearPanel(ctx.instance.id)}
     >

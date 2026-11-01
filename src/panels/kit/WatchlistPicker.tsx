@@ -23,7 +23,7 @@ export function WatchlistPicker({ ctx }: { ctx: PanelContext }) {
   return (
     <DropdownTool
       className="kc-tool-text"
-      title={t`自选列表：${watchlistName(current)}`}
+      title={t({ message: `自选列表：${watchlistName(current)}`, context: 'tooltip' })}
       label={
         <>
           <b>{watchlistName(current)}</b>

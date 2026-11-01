@@ -514,7 +514,7 @@ export function DataTable<Row extends object>({
                         <button
                           type="button"
                           className={state ? 'is-sorted' : undefined}
-                          title={t`${labelOf(column.id)}：点一下排序，再点反过来`}
+                          title={t({ message: `${labelOf(column.id)}：点一下排序，再点反过来`, context: 'tooltip' })}
                           onClick={() => column.toggleSorting()}
                         >
                           {labelOf(column.id)}

@@ -86,6 +86,7 @@ msgstr "{0}：品种目录没取到（{1}）"
 
 #. placeholder {0}: labelOf(column.id)
 #: src/panels/kit/DataTable.tsx
+msgctxt "tooltip"
 msgid "{0}：点一下排序，再点反过来"
 msgstr "{0}：点一下排序，再点反过来"
 
@@ -340,15 +341,18 @@ msgstr "从图上移除"
 
 #. placeholder {0}: label(step)
 #: src/panels/kit/GroupingTool.tsx
+msgctxt "tooltip"
 msgid "价位合并：{0}"
 msgstr "价位合并：{0}"
 
 #. placeholder {0}: label(step)
 #: src/panels/kit/GroupingTool.tsx
+msgctxt "tooltip"
 msgid "价位合并：{0}（自动）"
 msgstr "价位合并：{0}（自动）"
 
 #: src/panels/kit/GroupingTool.tsx
+msgctxt "tooltip"
 msgid "价位合并（选好品种后可用）"
 msgstr "价位合并（选好品种后可用）"
 
@@ -361,6 +365,7 @@ msgid "价格提醒"
 msgstr "价格提醒"
 
 #: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
 msgid "价格提醒触发时"
 msgstr "价格提醒触发时"
 
@@ -434,6 +439,11 @@ msgstr "全部连接…"
 msgid "全部页签"
 msgstr "全部页签"
 
+#: src/panels/kit/SettingsDock.tsx
+msgctxt "tooltip"
+msgid "全部页签"
+msgstr "全部页签"
+
 #: src/panels/kit/one-tap.ts
 msgctxt "tooltip"
 msgid "关着（默认）：平仓、反手先弹确认。打开：点了就发，不再确认。所有图和仓位表共用这一个开关。"
@@ -480,6 +490,7 @@ msgid "冻结 / 解冻"
 msgstr "冻结 / 解冻"
 
 #: src/panels/kit/FreezeTool.tsx
+msgctxt "tooltip"
 msgid "冻结：画面停住，成交照收"
 msgstr "冻结：画面停住，成交照收"
 
@@ -529,6 +540,11 @@ msgid "列表满了（最多 {MAX_WATCHLIST_SYMBOLS} 个），{skipped} 个没�
 msgstr "列表满了（最多 {MAX_WATCHLIST_SYMBOLS} 个），{skipped} 个没加进去"
 
 #: src/panels/kit/TemplatesDialog.tsx
+msgid "删除"
+msgstr "删除"
+
+#: src/panels/kit/TemplatesDialog.tsx
+msgctxt "tooltip"
 msgid "删除"
 msgstr "删除"
 
@@ -589,6 +605,11 @@ msgid "取消新建面板默认"
 msgstr "取消新建面板默认"
 
 #: src/panels/kit/TemplatesDialog.tsx
+msgctxt "tooltip"
+msgid "取消新建面板默认"
+msgstr "取消新建面板默认"
+
+#: src/panels/kit/TemplatesDialog.tsx
 msgid "取消新建默认：{name}"
 msgstr "取消新建默认：{name}"
 
@@ -617,6 +638,7 @@ msgid "同一条消息里的并行调用共用一个开始时刻，协议没有�
 msgstr "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
 
 #: src/panels/kit/SettingsContent.tsx
+msgctxt "tooltip"
 msgid "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 msgstr "同一联动组的图表一起改（工作区同步开关里的「周期」）"
 
@@ -755,18 +777,22 @@ msgid "失败"
 msgstr "失败"
 
 #: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
 msgid "委托发出时"
 msgstr "委托发出时"
 
 #: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
 msgid "委托成交时"
 msgstr "委托成交时"
 
 #: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
 msgid "委托撤掉时"
 msgstr "委托撤掉时"
 
 #: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
 msgid "委托被拒时"
 msgstr "委托被拒时"
 
@@ -814,6 +840,7 @@ msgid "导出：{name}"
 msgstr "导出：{name}"
 
 #: src/panels/kit/TemplatesDialog.tsx
+msgctxt "tooltip"
 msgid "导出为文件"
 msgstr "导出为文件"
 
@@ -822,6 +849,11 @@ msgid "展开 {name}"
 msgstr "展开 {name}"
 
 #: src/panels/kit/SymbolBlock.tsx
+msgid "展开完整搜索"
+msgstr "展开完整搜索"
+
+#: src/panels/kit/SymbolBlock.tsx
+msgctxt "tooltip"
 msgid "展开完整搜索"
 msgstr "展开完整搜索"
 
@@ -877,6 +909,7 @@ msgid "已关联模板 {name}"
 msgstr "已关联模板 {name}"
 
 #: src/panels/kit/FreezeTool.tsx
+msgctxt "tooltip"
 msgid "已冻结：成交照收，再按一下接上最新的"
 msgstr "已冻结：成交照收，再按一下接上最新的"
 
@@ -984,6 +1017,7 @@ msgid "已过期"
 msgstr "已过期"
 
 #: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
 msgid "已连接的数据源断开或出错时"
 msgstr "已连接的数据源断开或出错时"
 
@@ -1004,6 +1038,7 @@ msgid "常驻"
 msgstr "常驻"
 
 #: src/panels/kit/TemplatesDialog.tsx
+msgctxt "tooltip"
 msgid "应用「{name}」"
 msgstr "应用「{name}」"
 
@@ -1016,6 +1051,7 @@ msgid "当前更改没保存，丢弃并应用「{name}」？"
 msgstr "当前更改没保存，丢弃并应用「{name}」？"
 
 #: src/panels/kit/TemplatesDialog.tsx
+msgctxt "tooltip"
 msgid "当前面板正在用"
 msgstr "当前面板正在用"
 
@@ -1101,6 +1137,7 @@ msgid "收起 {name}"
 msgstr "收起 {name}"
 
 #: src/panels/kit/TemplatesDialog.tsx
+msgctxt "tooltip"
 msgid "改名"
 msgstr "改名"
 
@@ -1171,6 +1208,7 @@ msgid "文件格式不兼容：这不是 {0} 的模板"
 msgstr "文件格式不兼容：这不是 {0} 的模板"
 
 #: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
 msgid "断开过的数据源恢复时（第一次连上不响）"
 msgstr "断开过的数据源恢复时（第一次连上不响）"
 
@@ -1450,6 +1488,7 @@ msgstr "清空"
 
 #. placeholder {0}: hotkeyText('tape.clear')
 #: src/panels/kit/common-tools.tsx
+msgctxt "tooltip"
 msgid "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 msgstr "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 
@@ -1499,6 +1538,7 @@ msgid "确认改名"
 msgstr "确认改名"
 
 #: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
 msgid "磁带、成交与强平的提醒命中时"
 msgstr "磁带、成交与强平的提醒命中时"
 
@@ -1596,15 +1636,23 @@ msgstr "联动组"
 msgid "联动组 {0}"
 msgstr "联动组 {0}"
 
+#. placeholder {0}: ctx.instance.group
+#: src/panels/kit/common-tools.tsx
+msgctxt "tooltip"
+msgid "联动组 {0}"
+msgstr "联动组 {0}"
+
 #: src/panels/kit/common-tools.tsx
 msgid "联动组 {group}"
 msgstr "联动组 {group}"
 
 #: src/panels/kit/common-tools.tsx
+msgctxt "tooltip"
 msgid "联动组：不联动"
 msgstr "联动组：不联动"
 
 #: src/panels/kit/SettingsContent.tsx
+msgctxt "tooltip"
 msgid "联动组同步"
 msgstr "联动组同步"
 
@@ -1644,6 +1692,7 @@ msgstr "自选"
 
 #. placeholder {0}: watchlistName(current)
 #: src/panels/kit/WatchlistPicker.tsx
+msgctxt "tooltip"
 msgid "自选列表：{0}"
 msgstr "自选列表：{0}"
 
@@ -1678,6 +1727,11 @@ msgid "解锁"
 msgstr "解锁"
 
 #: src/panels/kit/TemplatesDialog.tsx
+msgid "设为新建面板默认"
+msgstr "设为新建面板默认"
+
+#: src/panels/kit/TemplatesDialog.tsx
+msgctxt "tooltip"
 msgid "设为新建面板默认"
 msgstr "设为新建面板默认"
 
@@ -1812,6 +1866,7 @@ msgid "这些词可以直接输入，顺序不限"
 msgstr "这些词可以直接输入，顺序不限"
 
 #: src/panels/kit/TemplatesDialog.tsx
+msgctxt "tooltip"
 msgid "这类面板的模板：点一行应用；行尾可设为默认、改名、导出、删除；底部导入或恢复出厂。"
 msgstr "这类面板的模板：点一行应用；行尾可设为默认、改名、导出、删除；底部导入或恢复出厂。"
 
@@ -1848,6 +1903,7 @@ msgid "连接行情，开始看图"
 msgstr "连接行情，开始看图"
 
 #: src/panels/kit/sound-events.ts
+msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "连着的本机服务断开时"
 

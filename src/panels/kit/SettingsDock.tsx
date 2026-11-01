@@ -244,7 +244,11 @@ function Tabs({
       </div>
       {shown.length < tabs.length && (
         <Menu.Root modal={false}>
-          <Menu.Trigger className="kc-dock-more" aria-label={t`全部页签`} title={t`全部页签`}>
+          <Menu.Trigger
+            className="kc-dock-more"
+            aria-label={t`全部页签`}
+            title={t({ message: `全部页签`, context: 'tooltip' })}
+          >
             <ChevronDown />
           </Menu.Trigger>
           <Menu.Portal>
