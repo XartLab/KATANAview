@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react'
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useId, useRef, useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
+import { columnLabel } from '../kit/label-text'
 import { resolveColumns } from '../kit/config'
 import { downloadText } from '../kit/download'
 import { freezeClearEntries, useFreezeClear } from '../kit/freeze-clear'
@@ -66,6 +68,7 @@ function SpreadList({
   symbol: string
   precision: number
 }) {
+  useLingui()
   const { settings, instance } = ctx
   // 速率、买入占比每秒变几次，不能当 role=status 播报；读屏用户聚焦成交带时才作为描述读一遍（2026-10-22，WAI-ARIA 1.2 aria-live 的用法）。
   const statusId = useId()
@@ -131,7 +134,7 @@ function SpreadList({
               className={`kc-canvas-table-col${END.has(column.id) ? ' is-end' : ''}`}
               style={{ width: `${column.width}%` }}
             >
-              {ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
+              {columnLabel(ctx.spec.columns, column.id)}
             </span>
           ))}
         </div>

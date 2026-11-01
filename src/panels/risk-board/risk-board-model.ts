@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '@lingui/core'
 import { type AccountRiskView, LIMIT_INFO, type Level, type LimitKind } from '../../execution/risk'
 import type { Account } from '@katanaview/ledger'
 import { currentText, isEstimate, limitText, lockBrief, ACTION_NAMES } from '../ledger-tables/loss-limits-model'
@@ -69,7 +70,7 @@ export function riskBoard(
         usage: status?.usage ?? null,
         level: status?.level ?? 'ok',
         estimate: isEstimate(limit.kind),
-        actionText: ACTION_NAMES[limit.action],
+        actionText: i18n._(ACTION_NAMES[limit.action]),
         enforced: view.enforced,
         locking: view.lock?.kind === limit.kind,
         note: status?.applicable === false ? status.note : null,

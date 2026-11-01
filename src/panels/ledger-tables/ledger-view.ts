@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market'
 import {
   type AccountSummary,
@@ -51,31 +53,31 @@ export const sign = (value: string): 'up' | 'down' | undefined => {
 
 /** 一串金额写成「12.50 USDT；0.001 BTC」（按各自币种的位数）。 */
 export const formatMoneyList = (list: readonly Money[]): string =>
-  list.map((money) => `${formatMoneyAmount(money.amount, money.currency)} ${money.currency}`).join('；')
+  list.map((money) => `${formatMoneyAmount(money.amount, money.currency)} ${money.currency}`).join(t`；`)
 
-// ---- 名字 ----
+// ---- 名字（消息描述符：静态表是模块级的，显示处用 i18n._ 翻） ----
 
-export const SOURCE_NAMES: Record<AccountSource, string> = {
-  manual: '手工',
-  import: '导入',
-  sim: '模拟',
-  replay: '回放',
-  live: '实盘',
+export const SOURCE_NAMES: Record<AccountSource, MessageDescriptor> = {
+  manual: msg`手工`,
+  import: msg({ message: '导入', context: 'source' }),
+  sim: msg`模拟`,
+  replay: msg`回放`,
+  live: msg`实盘`,
 }
-export const SIDE_NAMES: Record<Side, string> = { buy: '买入', sell: '卖出' }
-export const ORDER_TYPE_NAMES: Record<OrderType, string> = {
-  market: '市价',
-  limit: '限价',
-  stop: '止损',
-  stop_limit: '止损限价',
+export const SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`买入`, sell: msg`卖出` }
+export const ORDER_TYPE_NAMES: Record<OrderType, MessageDescriptor> = {
+  market: msg`市价`,
+  limit: msg`限价`,
+  stop: msg`止损`,
+  stop_limit: msg`止损限价`,
 }
-export const ORDER_STATE_NAMES: Record<OrderState, string> = {
-  working: '挂单',
-  partial: '部分成交',
-  filled: '已成交',
-  canceled: '已撤',
-  rejected: '已拒绝',
-  expired: '已过期',
+export const ORDER_STATE_NAMES: Record<OrderState, MessageDescriptor> = {
+  working: msg`挂单`,
+  partial: msg`部分成交`,
+  filled: msg`已成交`,
+  canceled: msg`已撤`,
+  rejected: msg`已拒绝`,
+  expired: msg`已过期`,
 }
 
 /** 品种显示成代码（BTCUSDT.P），完整的 代码@数据源 放在悬停里。 */
@@ -133,7 +135,9 @@ export type AccountRow = {
   archived: boolean
   currency: string
   led: 'off' | 'ok' | 'warn' | 'danger'
-  ledLabel: string
+  /** 账户的来源与台账状态（描述符）：标签在显示时（ledLabelText）按当前语言翻，切语言会重画。 */
+  ledSource: MessageDescriptor
+  ledState: MessageDescriptor
   balance: string
   closedPnl: string
   /** null：有仓位没有行情，算不出。 */
@@ -146,12 +150,12 @@ export type AccountRow = {
   privacy: boolean
 }
 
-const LED: Record<LedgerState, { led: AccountRow['led']; label: string }> = {
-  loading: { led: 'off', label: '台账还在加载' },
-  ready: { led: 'ok', label: '记在本机' },
-  unsaved: { led: 'warn', label: '没存下：改动只在本次会话里有' },
-  unavailable: { led: 'warn', label: '浏览器不让存：只在本次会话里有' },
-  locked: { led: 'danger', label: '台账是旧格式，只读' },
+const LED: Record<LedgerState, { led: AccountRow['led']; label: MessageDescriptor }> = {
+  loading: { led: 'off', label: msg`台账还在加载` },
+  ready: { led: 'ok', label: msg`记在本机` },
+  unsaved: { led: 'warn', label: msg`没存下：改动只在本次会话里有` },
+  unavailable: { led: 'warn', label: msg`浏览器不让存：只在本次会话里有` },
+  locked: { led: 'danger', label: msg`台账是旧格式，只读` },
 }
 
 export function accountRows(input: {
@@ -181,15 +185,15 @@ export function accountRows(input: {
     const fees = summary?.fees ?? []
     const extra = [
       ...others(closed, account.currency).map(
-        (money) => `已平盈亏 ${formatMoneyAmount(money.amount, money.currency)} ${money.currency}`,
+        (money) => t`已平盈亏 ${formatMoneyAmount(money.amount, money.currency)} ${money.currency}`,
       ),
       ...others(openTotals, account.currency).map(
-        (money) => `浮动盈亏 ${formatMoneyAmount(money.amount, money.currency)} ${money.currency}`,
+        (money) => t`浮动盈亏 ${formatMoneyAmount(money.amount, money.currency)} ${money.currency}`,
       ),
       // 手续费不按币种位数截（小额的会写成 0.00）
-      ...others(fees, account.currency).map((money) => `手续费 ${formatAmount(money.amount)} ${money.currency}`),
+      ...others(fees, account.currency).map((money) => t`手续费 ${formatAmount(money.amount)} ${money.currency}`),
     ]
-    const state = account.archivedAt !== null ? { led: 'off' as const, label: '已归档' } : LED[input.state]
+    const state = account.archivedAt !== null ? { led: 'off' as const, label: msg`已归档` } : LED[input.state]
     return {
       id: account.id,
       name: account.name,
@@ -197,17 +201,22 @@ export function accountRows(input: {
       archived: account.archivedAt !== null,
       currency: account.currency,
       led: state.led,
-      ledLabel: `${SOURCE_NAMES[account.source]}账户：${state.label}`,
+      ledSource: SOURCE_NAMES[account.source],
+      ledState: state.label,
       balance: summary?.balance ?? '0',
       closedPnl: inCurrency(closed, account.currency),
       openPnl: missing > 0 ? null : inCurrency(openTotals, account.currency),
       fees: inCurrency(fees, account.currency),
-      otherCurrencies: extra.join('；'),
+      otherCurrencies: extra.join(t`；`),
       missingPrices: missing,
       privacy: input.privacy,
     }
   })
 }
+
+/** 账户的台账标签（来源 + 状态）：显示时按当前语言翻。 */
+export const ledLabelText = (row: Pick<AccountRow, 'ledSource' | 'ledState'>) =>
+  t`${i18n._(row.ledSource)}账户：${i18n._(row.ledState)}`
 
 /** 账户表的一格：隐私模式遮住金额；台账给不出的写「—」。 */
 export function accountCell(
@@ -229,7 +238,10 @@ export function accountCell(
   return column === 'fees' ? formatAmount(value) : formatMoneyAmount(value, row.currency)
 }
 
-export const NO_BROKER_DATA = '手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）'
+export const NO_BROKER_DATA = msg({
+  message: '手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）',
+  context: 'tooltip',
+})
 
 // ---- 订单表 ----
 
@@ -322,7 +334,7 @@ export function tradeRows(trades: readonly Trade[], accounts: readonly Account[]
 
 /** 手续费：不按币种位数截（小额的会写成 0.00），最多 8 位。 */
 export const feeText = (fees: readonly Fee[]): string =>
-  fees.length === 0 ? DASH : fees.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join('；')
+  fees.length === 0 ? DASH : fees.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join(t`；`)
 
 /** 右键菜单底部的灰字：Id 与 Exec id（ATAS 的 Trades 右键底部）。 */
 export const tradeInfo = (row: TradeTableRow): string => `Id ${row.id} · Exec id ${row.execId ?? DASH}`

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
+import type { MessageDescriptor } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
 import {
   FILLS,
   messageText,
@@ -21,13 +23,14 @@ import type { DisplayZone } from '../../time/zone'
 // 参照 ATAS X Trading Journal（2026-10-11 实测，#232）：Journal 页的列与默认排序、New execution 的字段；
 // 数字的写法照别的面板（本地时间、等宽数字）。
 
+/** 页的名字是消息描述符（静态表，显示处用 optionsText / i18n._ 翻）。 */
 export const PAGES = [
-  ['stats', '统计'],
-  ['trips', '交易'],
-  ['journal', '日志'],
-  ['playbooks', '剧本'],
-  ['orders', '委托'],
-  ['executions', '成交'],
+  ['stats', msg`统计`],
+  ['trips', msg`交易`],
+  ['journal', msg`日志`],
+  ['playbooks', msg`剧本`],
+  ['orders', msg`委托`],
+  ['executions', msg`成交`],
 ] as const
 export type JournalPage = (typeof PAGES)[number][0]
 export const isPage = (value: unknown): value is JournalPage => PAGES.some(([id]) => id === value)
@@ -49,9 +52,9 @@ export function filterOf(settings: Settings): JournalFilter {
 }
 
 /** 成交精度的选项：真实成交（默认）、按 K 线估算、两种都算。存进设置的是 real / estimated / all。 */
-export const FILLS_OPTIONS: readonly (readonly [string, string])[] = [
+export const FILLS_OPTIONS: readonly (readonly [string, string | MessageDescriptor])[] = [
   ...FILLS.map(([id, name]) => [id, messageText(name)] as const),
-  ['all', '两种都算'],
+  ['all', msg`两种都算`],
 ]
 
 export const annualDaysOf = (settings: Settings): number => {
@@ -109,10 +112,19 @@ export function formatDuration(ms: number | null): string {
   const hours = Math.floor((total % 86_400) / 3600)
   const minutes = Math.floor((total % 3600) / 60)
   const seconds = total % 60
-  if (days) return hours ? `${days} 天 ${hours} 小时` : `${days} 天`
-  if (hours) return minutes ? `${hours} 小时 ${minutes} 分` : `${hours} 小时`
-  if (minutes) return seconds ? `${minutes} 分 ${seconds} 秒` : `${minutes} 分`
-  return `${seconds} 秒`
+  if (days)
+    return hours
+      ? t`${plural(days, { other: '# 天' })} ${plural(hours, { other: '# 小时' })}`
+      : t`${plural(days, { other: '# 天' })}`
+  if (hours)
+    return minutes
+      ? t`${plural(hours, { other: '# 小时' })} ${plural(minutes, { other: '# 分' })}`
+      : t`${plural(hours, { other: '# 小时' })}`
+  if (minutes)
+    return seconds
+      ? t`${plural(minutes, { other: '# 分' })} ${plural(seconds, { other: '# 秒' })}`
+      : t`${plural(minutes, { other: '# 分' })}`
+  return t`${plural(seconds, { other: '# 秒' })}`
 }
 
 /** YYYY-MM-DD HH:MM:SS，没有时间是「—」；默认按全局显示时区，回放交易面板按这张图的时区传 zone。写法在 time/format。 */
