@@ -88,7 +88,7 @@ main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核�
 
 解完 `merge:main` 跑 `pnpm lint:i18n` 与 `pnpm lint:docs` 确认机械部分没解坏（`--no-checks` 跳过）。
 
-**不碰的**：其余一切冲突（代码、一边删了一边改了的文件、对齐表与 ADR 索引里同一行两边改得不一样的、表格以外的文字）。拿不准宁可停下来列出，不自动解错。文本上没冲突的合并不做任何额外处理，也不跑 `i18n:extract`。
+**不碰的**：其余一切冲突（代码、一边删了一边改了的文件、对齐表与 ADR 索引里同一行两边改得不一样的、表格以外的文字）。拿不准宁可停下来列出，不自动解错。文本上没冲突的合并，若动了文案目录，也会跑 extract（译文随之带走）。
 
 `merge:batch` 的门禁默认是 `pnpm test && pnpm typecheck && pnpm build`，再加要跑的 e2e 整份（`pnpm test:e2e <文件>`）：这批 PR 自己改到的 `e2e/**/*.spec.ts`，加上 `e2e/impact.json`（改动路径 → e2e 文件的显式映射表，逻辑在 `scripts/merge/e2e-impact.mjs`）命中的；命中超过 25 个文件时只跑 PR 改的 spec 加表里 `"*smoke*"` 的冒烟集，全量 e2e 交给 main 上的 CI。键前面加 `=` 是独占规则：被它命中的文件不再交给别的规则（`=**/locales/*.po`：各面板目录下的文案目录只触发语言相关的 spec，不触发那个面板的 spec）。新加 e2e 文件或新模块时，顺手补这张表。用环境变量换：
 `MERGE_BATCH_GATE`（整串命令，环境里有 `MERGE_BATCH_PRS`、`MERGE_BATCH_E2E_FILES`）、`MERGE_BATCH_E2E_ARGS`、`MERGE_BATCH_INSTALL`（合出的结果改了 lockfile 时先跑的命令）、`MERGE_BATCH_OUT`（报告目录）。
