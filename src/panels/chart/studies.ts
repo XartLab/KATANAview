@@ -2,7 +2,7 @@
 import {
   computeStudy,
   resolveInputs,
-  SOURCES,
+  sourceOptions,
   studyDef,
   studyInputList,
   studyLabelId,
@@ -100,7 +100,15 @@ export function layerInputs(layer: Layer): readonly LayerInput[] | string {
   return studyInputList(chartLabel, def).flatMap((input): LayerInput[] => {
     if (input.type === 'order') return []
     if (input.type === 'source')
-      return [{ key: input.key, label: input.label, type: 'enum', default: input.default, options: SOURCES }]
+      return [
+        {
+          key: input.key,
+          label: input.label,
+          type: 'enum',
+          default: input.default,
+          options: sourceOptions(chartLabel),
+        },
+      ]
     if (input.type === 'enum')
       return [{ key: input.key, label: input.label, type: 'enum', default: input.default, options: input.options }]
     if (input.type === 'bool') return [{ key: input.key, label: input.label, type: 'bool', default: input.default }]
@@ -134,7 +142,7 @@ export function studyLabelParts(def: StudyDef, params: LayerParams | undefined):
     )
     .map((input) => {
       const value = values[input.key]
-      const options = input.type === 'source' ? SOURCES : input.type === 'enum' ? input.options : null
+      const options = input.type === 'source' ? sourceOptions(chartLabel) : input.type === 'enum' ? input.options : null
       const option = options?.find(([id]) => id === value)
       if (!options) return String(value)
       // 图例每次重画都走这里：只换写在图例上的那个选项的文字，不把整张输入表都换一遍。

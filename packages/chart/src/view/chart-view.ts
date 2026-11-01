@@ -39,6 +39,7 @@ import {
 import { drawMain } from '../render/main-layer'
 import { drawOverlay } from '../render/overlay-layer'
 import { axisWidthFor, pillFont, studyLabelName } from '../render/price-labels'
+import { localizeOutput } from '../studies/study-labels'
 import { emptyOutput, type StudyInputsEvent } from '../studies/types'
 import { paneCursor } from './cursors'
 import { trackEngagement } from './engagement'
@@ -344,7 +345,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
         (state) => ({
           id: state.spec.id,
           name: state.def.short,
-          output: state.output ?? emptyOutput(),
+          output: localizeOutput(model.options.localization.labels, state.output ?? emptyOutput()),
           visible: state.spec.visible !== false,
         }),
       ),
