@@ -41,6 +41,7 @@ import {
   typeName,
   type TicketDraft,
 } from '../kit/order-ticket-model'
+import { textOptions } from '../kit/text'
 import '../../styles/replay-trading.css'
 import { EstimateBadge } from '../kit/EstimateBadge'
 import { ConfirmOrder } from './ConfirmOrder'
@@ -296,11 +297,11 @@ function OrderTicketForm({
         <Segmented
           label={t`订单类型`}
           value={tabOf(type)}
-          options={ENTRY_TABS}
+          options={textOptions(ENTRY_TABS)}
           onValue={(tab) => setType(tab === 'conditional' ? 'stop' : tab)}
         />
         {tabOf(type) === 'conditional' && (
-          <Select label={t`条件单类型`} value={type} options={CONDITIONAL_TYPES} onValue={setType} />
+          <Select label={t`条件单类型`} value={type} options={textOptions(CONDITIONAL_TYPES)} onValue={setType} />
         )}
       </div>
       {needsStop(type) && (

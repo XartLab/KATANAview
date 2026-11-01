@@ -3,6 +3,7 @@ import type { AlertRule, AlertStatus, AlertTrigger, PriceAlert } from '@katanavi
 import { parseSymbolRef } from '@katanaview/market'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alert-sound'
+import { textOf } from '../kit/text'
 import { describeRule, repeatName } from '../kit/alerts'
 import { tableCsv } from '../kit/data-table-model'
 import type { HostWorkspaces } from '../kit/host'
@@ -10,6 +11,12 @@ import { workspaceName } from '../kit/workspace-name'
 import { formatDate, formatDayMinute, formatIso } from '../../time/format'
 import type { PanelContext } from '../kit/types'
 import { ALERT_REF, alertLabel, alertUnit, parseAlert } from '../kit/tape-alerts'
+
+/** 轻提醒的音高名（按当前语言）；没有这个音高时 null。 */
+const toneName = (tone: string): string | null => {
+  const found = PITCHES.find(([id]) => id === tone)
+  return found ? textOf(found[1]) : null
+}
 
 // 告警面板的纯逻辑：筛选、排序、每一格写什么。告警本身（增删改、判定）在 kit/alerts.ts；磁带提醒存成各磁带面板的图层（tape/tape-alerts.ts）。
 // 状态的颜色照 TradingView 的告警管理：生效绿、已触发停止橙、手动停止灰、已过期红。
@@ -115,7 +122,7 @@ export function tapeAlertRows(state: HostWorkspaces): TapeAlertRow[] {
             label: `${index + 1}. ${alertLabel(layer)}`,
             unit: alertUnit(alert, widget.config.settings.units),
             color: alert.color,
-            tone: alert.sound ? (PITCHES.find(([id]) => id === alert.tone)?.[1] ?? null) : null,
+            tone: alert.sound ? toneName(alert.tone) : null,
             on: !layer.hidden,
           }
         })

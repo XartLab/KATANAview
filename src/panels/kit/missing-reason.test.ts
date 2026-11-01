@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import type { DataSource } from '../../connections/source-types'
 import { missingReason } from './missing-reason'
 
@@ -15,5 +16,17 @@ describe('缺能力的原因', () => {
   it('进程内的数据源没有这项记录、或者问的能力没缺：null，空态保持原文案', () => {
     expect(missingReason(source(), 'trades')).toBeNull()
     expect(missingReason(source({ trades: '没有' }), 'depth')).toBeNull()
+  })
+})
+
+describe('缺能力的原因的英文', () => {
+  afterEach(async () => {
+    await activateLocale('zh-CN')
+  })
+
+  it('切到英文后，服务说的原因前面的前缀跟着换成英文', async () => {
+    await activateLocale('en')
+    const s = source({ trades: 'no tick trades here' })
+    expect(missingReason(s, 'trades')).toBe('The service says: no tick trades here')
   })
 })

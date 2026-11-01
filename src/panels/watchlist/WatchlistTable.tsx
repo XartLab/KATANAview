@@ -26,7 +26,6 @@ import { MenuEntries } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import {
   FLAG_COLORS,
-  FLAG_NAMES,
   flagOf,
   watchlistGroups,
   watchlistSections,
@@ -60,6 +59,8 @@ import {
   type WatchRow,
 } from '../kit/watchlist-model'
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
+import { watchlistName } from '../kit/watchlist-name'
+import { flagName } from '../kit/watchlist-name'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
 // ↑↓ 移一行并在图上打开、Home / End 到头到尾、Enter 打开、Delete / Backspace 移除、Esc 清掉选择；Shift / Ctrl 点选多行，
@@ -255,7 +256,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       onMessage(result.message, true)
       return
     }
-    onMessage(`已从「${list.name}」移除 ${all.length} 个`, false)
+    onMessage(`已从「${watchlistName(list)}」移除 ${all.length} 个`, false)
     setSelection({ selected: new Set(next === null ? [] : [next]), anchor: next, cursor: next })
   }
   const moveTo = (to: { id: string; name: string }, copy: boolean, refs: readonly string[]) => {
@@ -264,7 +265,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       copy ? { type: 'add', list: to.id, symbols: all } : { type: 'move', from: list.id, to: to.id, symbols: all },
     )
     if (!result.ok) onMessage(result.message, true)
-    else onMessage(result.message ?? `已${copy ? '复制' : '挪'}到「${to.name}」：${all.length} 个`, false)
+    else onMessage(result.message ?? `已${copy ? '复制' : '挪'}到「${watchlistName(to)}」：${all.length} 个`, false)
   }
   const sortBy = (column: ColumnId) => {
     const result = host.watchlistAction({ type: 'sort', list: list.id, sort: nextSort(list.sort, column) })
@@ -510,8 +511,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
         ...(sections.length ? [{ type: 'separator' } as const] : []),
         ...sections.map((section): MenuEntry => ({
           type: 'item',
-          label: section.name,
-          onSelect: () => placeInto(section.id, refs, section.name),
+          label: watchlistName(section),
+          onSelect: () => placeInto(section.id, refs, watchlistName(section)),
         })),
       ],
     },
@@ -549,7 +550,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       entries: [
         ...FLAG_COLORS.map((color): MenuEntry => ({
           type: 'item',
-          label: FLAG_NAMES[color],
+          label: flagName(color),
           icon: <Flag className={`kc-flag-icon is-flag-${color}`} aria-hidden="true" />,
           checked: flagged(refs) === color,
           onSelect: () => flag(refs, color),
@@ -596,7 +597,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
         type: 'item',
         label: '删除分组（品种留下）',
         onSelect: () =>
-          act({ type: 'removeSection', list: list.id, section: section.id }, `已删分组「${section.name}」`),
+          act({ type: 'removeSection', list: list.id, section: section.id }, `已删分组「${watchlistName(section)}」`),
       },
       {
         type: 'item',
@@ -605,7 +606,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
         onSelect: () =>
           act(
             { type: 'removeSection', list: list.id, section: section.id, withSymbols: true },
-            `已删分组「${section.name}」和其中 ${count} 个品种`,
+            `已删分组「${watchlistName(section)}」和其中 ${count} 个品种`,
           ),
       },
     ]
@@ -718,9 +719,9 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                       </>
                     )}
                     {rowFlag && (
-                      <span className={`kc-wl-flag is-flag-${rowFlag}`} title={FLAG_NAMES[rowFlag]}>
+                      <span className={`kc-wl-flag is-flag-${rowFlag}`} title={flagName(rowFlag)}>
                         <Flag aria-hidden="true" />
-                        <span className="kc-visually-hidden">{FLAG_NAMES[rowFlag]}</span>
+                        <span className="kc-visually-hidden">{flagName(rowFlag)}</span>
                       </span>
                     )}
                     {notes[row.ref] !== undefined && (
@@ -770,7 +771,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
             role="grid"
             aria-multiselectable="true"
             aria-rowcount={rowCount}
-            aria-label={`自选「${list.name}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，${hotkeyText('watchlist.moveUp')} 或 ${hotkeyText('watchlist.moveDown')} 上下挪，Shift 或 Ctrl 点选多行，右键或 ${hotkeyText('watchlist.contextMenu')} 打开菜单`}
+            aria-label={`自选「${watchlistName(list)}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，${hotkeyText('watchlist.moveUp')} 或 ${hotkeyText('watchlist.moveDown')} 上下挪，Shift 或 Ctrl 点选多行，右键或 ${hotkeyText('watchlist.contextMenu')} 打开菜单`}
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
           />
         }

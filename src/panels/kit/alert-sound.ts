@@ -5,12 +5,15 @@
 // 用 Web Audio 现合成，不带音频文件。浏览器不让出声（页面还没交互过、没有音频设备）时就不响，不报错；
 // 声音从来不是唯一的提示，提示框、行高亮照旧。
 
+import { msg } from '@lingui/core/macro'
+import type { Text } from './text'
+
 export type Pitch = 'low' | 'mid' | 'high'
-/** 轻提醒的三个音高：A 大三和弦的三个音（A5、C♯6、E6），几条提醒叠在一起是和声，不是一团噪声。 */
-export const PITCHES: readonly (readonly [Pitch, string])[] = [
-  ['low', '低音'],
-  ['mid', '中音'],
-  ['high', '高音'],
+/** 轻提醒的三个音高：A 大三和弦的三个音（A5、C♯6、E6），几条提醒叠在一起是和声，不是一团噪声。名字用 textOf 翻。 */
+export const PITCHES: readonly (readonly [Pitch, Text])[] = [
+  ['low', msg`低音`],
+  ['mid', msg`中音`],
+  ['high', msg`高音`],
 ]
 export type Sound = 'alert' | 'urgent' | 'confirm' | `tick-${Pitch}`
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronsRight } from 'lucide-react'
@@ -22,6 +23,12 @@ const MORE_WIDTH = 24
 const FALLBACK_WIDTH = 28
 
 export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
+  // 面板自己的 ⋮ 菜单：设置与自定义工具条（原来跟「收起的工具」混在一个 ⋮ 里）。
+  const panelEntries: MenuEntry[] = [
+    { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
+    { type: 'item', label: t`自定义工具条…`, onSelect: () => ctx.openSettings('toolbar') },
+  ]
   const visible = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
     .filter((entry) => !entry.hidden && entry.tool.available?.(ctx) !== false)
     .map((entry) => entry.tool)
@@ -100,12 +107,12 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
           </span>
         ))}
         {side === 'right' && overflow.length > 0 && (
-          <MoreMenu label="更多工具" entries={overflow} className="kc-tool-overflow">
+          <MoreMenu label={t`更多工具`} entries={overflow} className="kc-tool-overflow">
             <ChevronsRight aria-hidden="true" />
           </MoreMenu>
         )}
         {side === 'right' && (
-          <MoreMenu label="面板菜单" entries={panelEntries(ctx)}>
+          <MoreMenu label={t`面板菜单`} entries={panelEntries}>
             ⋮
           </MoreMenu>
         )}
@@ -119,7 +126,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
         render={<div ref={ref} />}
         className="kc-toolbar"
         role="toolbar"
-        aria-label="面板工具条"
+        aria-label={t`面板工具条`}
         // 头部整条有自己的窗口菜单（重命名、克隆……）；在工具条上右键是工具条的菜单，不再往上冒。
         onContextMenu={(event) => event.stopPropagation()}
         onKeyDown={roving.onKeyDown}
@@ -129,9 +136,9 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label="工具条菜单">
+          <ContextMenu.Popup className="k-pop" aria-label={t`工具条菜单`}>
             <ContextMenu.Item className="k-pop-item" onClick={() => ctx.openSettings('toolbar')}>
-              自定义工具条…
+              {t`自定义工具条…`}
             </ContextMenu.Item>
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
@@ -139,12 +146,6 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     </ContextMenu.Root>
   )
 }
-
-/** 面板自己的 ⋮ 菜单：设置与自定义工具条（原来跟「收起的工具」混在一个 ⋮ 里）。 */
-const panelEntries = (ctx: PanelContext): MenuEntry[] => [
-  { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
-  { type: 'item', label: '自定义工具条…', onSelect: () => ctx.openSettings('toolbar') },
-]
 
 function MoreMenu({
   label,

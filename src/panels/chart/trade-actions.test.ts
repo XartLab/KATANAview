@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
+import { activateLocale } from '../../i18n/i18n'
 import { closeLine, dropProtection, moveLine, placeAt, placeMarket, tradeQty } from './trade-actions'
 import { orderLines, planTradeLines } from './trade-overlay'
 import { ordersOf, PERP, place, t, tradeEnv, tradesOf, disposeEnvs } from './trade-test-env'
 
+beforeAll(() => activateLocale('zh-CN'))
 afterEach(disposeEnvs)
 
 // 图上操作翻成发给服务的命令（#253，决策记录 0029）：服务里是真的网关与台账，前端是真的客户端和镜像；断言台账里发生了什么（不是断言调了哪个函数）。

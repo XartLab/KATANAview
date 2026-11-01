@@ -25,7 +25,7 @@ export function createFlowHost({ source: sourceOf, post, env }: FlowHostOptions)
       const emit = (event: FromFlow['event']) => post({ id, event })
       const found = sourceOf(source)
       if (!found) {
-        emit({ type: 'error', message: '数据源没连上。' })
+        emit({ type: 'error', message: /*i18n*/ { id: 'flow.sourceOffline', message: '数据源没连上。' } })
         return
       }
       try {

@@ -59,5 +59,6 @@ msgid "还没有报告"
 msgstr "还没有报告"
 
 #: src/panels/alice-reports/AliceReportsBody.tsx
+msgctxt "button"
 msgid "连接…"
 msgstr "连接…"
