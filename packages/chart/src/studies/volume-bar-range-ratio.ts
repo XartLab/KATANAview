@@ -19,13 +19,13 @@ export function volumeBarRangeRatio(bars: readonly Bar[]): Series {
 
 export const VOLUME_BAR_RANGE_RATIO: StudyDef = {
   id: 'volume-bar-range-ratio',
-  title: '量程比（Volume Bar Range Ratio）',
-  short: '量程比',
+  title: 'Volume Bar Range Ratio',
+  short: 'Vol Range Ratio',
   overlay: false,
   precision: 2,
   inputs: [],
   compute: (bars) => ({
     ...emptyOutput(),
-    plots: [{ key: 'vbrr', title: '量程比', kind: 'line', values: volumeBarRangeRatio(bars), color: COLOR }],
+    plots: [{ key: 'vbrr', title: 'Ratio', kind: 'line', values: volumeBarRangeRatio(bars), color: COLOR }],
   }),
 }

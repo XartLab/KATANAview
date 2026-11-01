@@ -8,11 +8,11 @@ import type { Source, StudyDef } from './types'
 // 交叉标记（#675，TradingView 内置策略 MovingAvg Cross、MovingAvg2Line Cross；判定与出处见 crosses.ts）：均线照画，交叉那一根画箭头。
 const MA_PRICE_CROSS: StudyDef = {
   id: 'ma-price-cross',
-  title: '价格穿均线（MovingAvg Cross）',
-  short: '价穿均线',
+  title: 'MovingAvg Cross',
+  short: 'MA Cross',
   overlay: true,
   precision: null,
-  inputs: [int('length', '长度', 9), int('confirm', '确认根数', 1, 1, 50), maType, src()],
+  inputs: [int('length', 'Length', 9), int('confirm', 'Confirm bars', 1, 1, 50), maType, src()],
   compute: (bars, inputs) => {
     const prices = source(bars, inputs.source as Source)
     const ma = movingAverage(inputs.type, prices, n(inputs, 'length'), volumes(bars))
@@ -30,16 +30,16 @@ const MA_PRICE_CROSS: StudyDef = {
 
 const MA2_CROSS: StudyDef = {
   id: 'ma2-cross',
-  title: '双均线交叉（MovingAvg2Line Cross）',
-  short: '双均线交叉',
+  title: 'MovingAvg2Line Cross',
+  short: 'MA2 Cross',
   overlay: true,
   precision: null,
-  inputs: [int('fast', '快线长度', 9), int('slow', '慢线长度', 18), maType, src()],
+  inputs: [int('fast', 'Fast length', 9), int('slow', 'Slow length', 18), maType, src()],
   compute: (bars, inputs) => {
     const prices = source(bars, inputs.source as Source)
     const fast = movingAverage(inputs.type, prices, n(inputs, 'fast'), volumes(bars))
     const slow = movingAverage(inputs.type, prices, n(inputs, 'slow'), volumes(bars))
-    return out([line('fast', '快线', fast, ORANGE), line('slow', '慢线', slow, BLUE)], {
+    return out([line('fast', 'Fast', fast, ORANGE), line('slow', 'Slow', slow, BLUE)], {
       marks: {
         shapes: signalShapes(lineCross(fast, slow), (signal) => ({
           shape: signal.up ? 'arrow-up' : 'arrow-down',
@@ -54,19 +54,19 @@ const MA2_CROSS: StudyDef = {
 // 背离的标签画在主图那一根 K 线外侧（指标的标注都画在主图，types.ts 的 StudyMarks）；TradingView 把标签画在 RSI 那一格。
 const RSI_DIVERGENCE: StudyDef = {
   id: 'rsi-divergence',
-  title: 'RSI 背离',
-  short: 'RSI 背离',
+  title: 'RSI Divergence Indicator',
+  short: 'RSI Divergence',
   overlay: false,
   precision: 2,
   inputs: [
-    int('length', '长度', 14),
+    int('length', 'Length', 14),
     src(),
-    int('right', '枢轴右侧根数', 5, 1, 50),
-    int('left', '枢轴左侧根数', 5, 1, 50),
-    int('rangeUpper', '最多隔几根', 60, 1, 500),
-    int('rangeLower', '最少隔几根', 5, 0, 500),
-    { key: 'regular', label: '常规背离', type: 'bool', default: true, legend: false },
-    { key: 'hidden', label: '隐藏背离', type: 'bool', default: false, legend: false },
+    int('right', 'Pivot right bars', 5, 1, 50),
+    int('left', 'Pivot left bars', 5, 1, 50),
+    int('rangeUpper', 'Max bars apart', 60, 1, 500),
+    int('rangeLower', 'Min bars apart', 5, 0, 500),
+    { key: 'regular', label: 'Regular divergence', type: 'bool', default: true, legend: false },
+    { key: 'hidden', label: 'Hidden divergence', type: 'bool', default: false, legend: false },
   ],
   compute: (bars, inputs) => {
     const rsi = safe(() => ta.rsi(source(bars, inputs.source as Source), n(inputs, 'length')), bars.length)

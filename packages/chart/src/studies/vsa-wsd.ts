@@ -49,23 +49,23 @@ export function vsaWsd(bars: readonly Bar[], inputs: StudyInputs, tickSize = 0):
   return {
     ...emptyOutput(),
     plots: [
-      { key: 'range', title: '高低差', kind: 'histogram', values: range, color: COLORS.range },
-      { key: 'upper', title: '上影', kind: 'histogram', values: upper, color: COLORS.upper },
-      { key: 'lower', title: '下影', kind: 'histogram', values: lower, color: COLORS.lower },
-      { key: 'average', title: '均线', kind: 'line', values: ema(range, period), color: COLORS.average, width: 1 },
-      { key: 'buy', title: '买点', kind: 'circles', values: buy, color: COLORS.buy },
-      { key: 'sell', title: '卖点', kind: 'circles', values: sell, color: COLORS.sell },
-      { key: 'neutral', title: '中性点', kind: 'circles', values: neutral, color: COLORS.neutral },
+      { key: 'range', title: 'Range', kind: 'histogram', values: range, color: COLORS.range },
+      { key: 'upper', title: 'Upper wick', kind: 'histogram', values: upper, color: COLORS.upper },
+      { key: 'lower', title: 'Lower wick', kind: 'histogram', values: lower, color: COLORS.lower },
+      { key: 'average', title: 'Average', kind: 'line', values: ema(range, period), color: COLORS.average, width: 1 },
+      { key: 'buy', title: 'Buy dots', kind: 'circles', values: buy, color: COLORS.buy },
+      { key: 'sell', title: 'Sell dots', kind: 'circles', values: sell, color: COLORS.sell },
+      { key: 'neutral', title: 'Neutral dots', kind: 'circles', values: neutral, color: COLORS.neutral },
     ],
   }
 }
 
 export const VSA_WSD: StudyDef = {
   id: 'vsa-wsd',
-  title: 'VSA WSD 柱（VSA – WSD Histogram）',
+  title: 'VSA – WSD Histogram',
   short: 'VSA WSD',
   overlay: false,
   precision: 1,
-  inputs: [{ key: 'period', label: '均线周期', type: 'int', default: 100, min: 1, max: 10_000 }],
+  inputs: [{ key: 'period', label: 'Average period', type: 'int', default: 100, min: 1, max: 10_000 }],
   compute: (bars, inputs, env) => vsaWsd(bars, inputs, env.tick),
 }

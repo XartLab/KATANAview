@@ -216,7 +216,7 @@ describe('最大价位（照 ATAS MaxLevels.cs）', () => {
       width: 2,
       length: 300,
       axis: true,
-      text: '今天',
+      text: 'Today',
       textOffset: 0,
     })
   })
@@ -230,7 +230,7 @@ describe('最大价位（照 ATAS MaxLevels.cs）', () => {
   })
 
   it('线上的字：时间段加量、只写量、都不写', () => {
-    expect([edge({ showValue: true })!.text, edge({ showValue: true })!.value]).toEqual(['今天', 49])
+    expect([edge({ showValue: true })!.text, edge({ showValue: true })!.value]).toEqual(['Today', 49])
     expect([
       edge({ showText: false, showValue: true })!.text,
       edge({ showText: false, showValue: true })!.value,

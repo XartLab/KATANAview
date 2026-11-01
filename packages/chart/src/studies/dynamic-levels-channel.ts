@@ -139,7 +139,7 @@ export function dynamicLevelsChannel(bars: readonly Bar[], inputs: StudyInputs, 
 
 export const DYNAMIC_LEVELS_CHANNEL: StudyDef = {
   id: 'dynamic-levels-channel',
-  title: '动态价位通道（Dynamic Levels Channel）',
+  title: 'Dynamic Levels Channel',
   short: 'DLC',
   overlay: true,
   precision: null,
@@ -147,17 +147,17 @@ export const DYNAMIC_LEVELS_CHANNEL: StudyDef = {
   inputs: [
     {
       key: 'mode',
-      label: '计算方式',
+      label: 'Calculate by',
       type: 'enum',
       default: 'volume',
       options: [
-        [MODES[0], '成交量'],
-        [MODES[1], '正 Delta'],
-        [MODES[2], '负 Delta'],
-        [MODES[3], 'Delta（绝对值）'],
+        [MODES[0], 'Volume'],
+        [MODES[1], 'Positive Delta'],
+        [MODES[2], 'Negative Delta'],
+        [MODES[3], 'Delta (absolute)'],
       ],
     },
-    { key: 'period', label: '周期（根）', type: 'int', default: 40, min: 1, max: 5000 },
+    { key: 'period', label: 'Period (bars)', type: 'int', default: 40, min: 1, max: 5000 },
   ],
   compute: dynamicLevelsChannel,
 }

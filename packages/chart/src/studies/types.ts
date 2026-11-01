@@ -7,13 +7,13 @@ import type { Bar } from '../model/types'
 export type Source = 'close' | 'open' | 'high' | 'low' | 'hl2' | 'hlc3' | 'ohlc4'
 
 export const SOURCES: readonly (readonly [Source, string])[] = [
-  ['close', '收盘'],
-  ['open', '开盘'],
-  ['high', '最高'],
-  ['low', '最低'],
-  ['hl2', '(高+低)/2'],
-  ['hlc3', '(高+低+收)/3'],
-  ['ohlc4', '(开+高+低+收)/4'],
+  ['close', 'Close'],
+  ['open', 'Open'],
+  ['high', 'High'],
+  ['low', 'Low'],
+  ['hl2', 'HL2'],
+  ['hlc3', 'HLC3'],
+  ['ohlc4', 'OHLC4'],
 ]
 
 /** legend：图例上要不要写这个参数的值（照 Pine 的 display.status_line）；默认写，样式、过滤一类的显示设置设成 false。 */

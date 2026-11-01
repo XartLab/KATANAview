@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartLabels, StudyLabelId } from '../model/types'
-import type { Plot, StudyDef, StudyInput } from './types'
+import { SOURCES, type Plot, type Source, type StudyDef, type StudyInput } from './types'
 
 // 指标里给人看的文字（输入标签、下拉选项、线的名字、图例短名）在指标定义里只有英文默认。宿主经 `localization.labels` 按 id 给当前语言的文字
 // （图表包不带翻译表，同 #1468 的做法）；id 用指标 id 加稳定的键，所以改默认的英文不会让宿主的翻译对不上。
@@ -34,3 +34,7 @@ export function studyInputList(labels: ChartLabels | null | undefined, def: Stud
     return { ...input, label, options }
   })
 }
+
+/** 价格来源的下拉选项（收盘、开盘……）：文字按 study.source.<值> 给，没给就用包里的英文。所有用 source 类输入的指标共用。 */
+export const sourceOptions = (labels: ChartLabels | null | undefined): readonly (readonly [Source, string])[] =>
+  SOURCES.map(([value, text]) => [value, labels?.(`study.source.${value}`) ?? text] as const)

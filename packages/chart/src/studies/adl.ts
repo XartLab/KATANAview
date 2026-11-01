@@ -4,7 +4,7 @@ import type { StudyDef } from './types'
 
 export const ADL: StudyDef = {
   id: 'adl',
-  title: 'ADL 累积派发线',
+  title: 'ADL · Accumulation/Distribution Line',
   short: 'ADL',
   overlay: false,
   precision: 0,

@@ -32,16 +32,16 @@ import type { Plot, Series, Source, StudyDef, StudyInputs, StudyOutput } from '.
 
 const STOCHASTIC: StudyDef = {
   id: 'stochastic',
-  title: '随机指标 KD',
+  title: 'Stochastic',
   short: 'Stoch',
   overlay: false,
   precision: 2,
   inputs: [
-    int('k', '%K 长度', 14),
-    int('smooth', '%K 平滑', 1),
-    int('d', '%D 平滑', 3),
-    level('upper', '超买线', 80, 0, 100),
-    level('lower', '超卖线', 20, 0, 100),
+    int('k', '%K length', 14),
+    int('smooth', '%K smoothing', 1),
+    int('d', '%D smoothing', 3),
+    level('upper', 'Overbought', 80, 0, 100),
+    level('lower', 'Oversold', 20, 0, 100),
   ],
   compute: (bars, inputs) => {
     const { high, low, close } = cols(bars)
@@ -66,7 +66,7 @@ const STOCHASTIC: StudyDef = {
 
 // 随机类（#847）。算法在 stochastics.ts；取法与默认参数照 ATAS Technical/*.cs（2026-10-24 读）。
 // ATAS 的 KD 用红绿两色，跟 K 线涨跌色撞，这里换成系列色板里的蓝、琥珀、紫。80 / 20 参考线 ATAS 没有，照我们已有的 Stochastic 加上、可改。
-const stochLevels = [level('upper', '超买线', 80, 0, 100), level('lower', '超卖线', 20, 0, 100)]
+const stochLevels = [level('upper', 'Overbought', 80, 0, 100), level('lower', 'Oversold', 20, 0, 100)]
 
 function bounded(plots: Plot[], inputs: StudyInputs, color: string): StudyOutput {
   return out(plots, {
@@ -79,9 +79,9 @@ function bounded(plots: Plot[], inputs: StudyInputs, color: string): StudyOutput
 }
 
 const kdInputs = (slow: boolean) => [
-  int('k', '%K 周期', 10),
-  int('d', '%D 周期', 10),
-  ...(slow ? [int('slow', '慢 %D 周期', 10)] : []),
+  int('k', '%K length', 10),
+  int('d', '%D length', 10),
+  ...(slow ? [int('slow', 'Slow %D length', 10)] : []),
   ...stochLevels,
 ]
 
@@ -89,7 +89,7 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
   STOCHASTIC,
   {
     id: 'kd-fast',
-    title: '快速 KD',
+    title: 'KD - Fast',
     short: 'KD Fast',
     overlay: false,
     precision: 2,
@@ -101,7 +101,7 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'kd-slow',
-    title: '慢速 KD',
+    title: 'KD - Slow',
     short: 'KD Slow',
     overlay: false,
     precision: 2,
@@ -129,11 +129,11 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'double-stochastic',
-    title: '双随机',
+    title: 'Double Stochastic',
     short: 'DS',
     overlay: false,
     precision: 2,
-    inputs: [int('length', '周期', 10), int('smoothing', 'EMA 平滑', 10), ...stochLevels],
+    inputs: [int('length', 'Length', 10), int('smoothing', 'EMA smoothing', 10), ...stochLevels],
     compute: (bars, inputs) =>
       bounded(
         [line('ds', 'DS', doubleStochastic(bars, n(inputs, 'length'), n(inputs, 'smoothing')), CYAN)],
@@ -143,11 +143,16 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'double-stochastic-bressert',
-    title: '布氏双随机',
+    title: 'Double Stochastic - Bressert',
     short: 'DSS Bressert',
     overlay: false,
     precision: 2,
-    inputs: [int('length', '周期', 10), int('smoothing', 'EMA 平滑', 10), int('smooth', '再平滑', 10), ...stochLevels],
+    inputs: [
+      int('length', 'Length', 10),
+      int('smoothing', 'EMA smoothing', 10),
+      int('smooth', 'Second smoothing', 10),
+      ...stochLevels,
+    ],
     compute: (bars, inputs) =>
       bounded(
         [
@@ -164,7 +169,7 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'stochastic-dinapoli',
-    title: '迪纳波利优选随机',
+    title: 'Preferred Stochastic - DiNapoli',
     short: 'Stoch DiNapoli',
     overlay: false,
     precision: 2,
@@ -172,7 +177,7 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
     compute: (bars, inputs) => {
       const { fast, slow } = stochasticDiNapoli(bars, n(inputs, 'k'), n(inputs, 'd'), n(inputs, 'slow'))
       return bounded(
-        [line('fast', '快线', fast, BLUE), line('slow', '慢线', slow, PINK)],
+        [line('fast', 'Fast', fast, BLUE), line('slow', 'Slow', slow, PINK)],
         inputs,
         'rgba(60,134,216,0.06)',
       )
@@ -180,17 +185,17 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'stochastic-percentile',
-    title: '百分位随机',
+    title: 'Stochastic - Percentile',
     short: 'Stoch %ile',
     overlay: false,
     precision: 2,
-    inputs: [int('length', '周期', 10, 2), int('smoothing', 'SMA 平滑', 10), src(), ...stochLevels],
+    inputs: [int('length', 'Length', 10, 2), int('smoothing', 'SMA smoothing', 10), src(), ...stochLevels],
     compute: (bars, inputs) =>
       bounded(
         [
           line(
             'percentile',
-            '百分位',
+            'Percentile',
             stochasticPercentile(source(bars, inputs.source as Source), n(inputs, 'length'), n(inputs, 'smoothing')),
             CYAN,
           ),
@@ -201,11 +206,11 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'stochastic-momentum',
-    title: '随机动量指数 SMI',
+    title: 'Stochastic Momentum Index',
     short: 'SMI',
     overlay: false,
     precision: 2,
-    inputs: [int('k', '%K 周期', 10), int('d', '%D 周期', 10), int('ema', 'EMA 平滑', 15)],
+    inputs: [int('k', '%K length', 10), int('d', '%D length', 10), int('ema', 'EMA smoothing', 15)],
     compute: (bars, inputs) =>
       out([line('smi', 'SMI', ema(stochasticMomentum(bars, n(inputs, 'k'), n(inputs, 'd')), n(inputs, 'ema')), BLUE)], {
         levels: [{ value: 0, color: MUTED }],

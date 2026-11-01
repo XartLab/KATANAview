@@ -126,8 +126,8 @@ export function delta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
   if (mode === 'histogram' || mode === 'highLow') {
     if (mode === 'highLow') {
       plots.push(
-        { key: 'high', title: '最高', kind: 'histogram', values: high, color: NEUTRAL },
-        { key: 'low', title: '最低', kind: 'histogram', values: low, color: NEUTRAL },
+        { key: 'high', title: 'High', kind: 'histogram', values: high, color: NEUTRAL },
+        { key: 'low', title: 'Low', kind: 'histogram', values: low, color: NEUTRAL },
       )
     }
     plots.push({ key: 'delta', title: 'Delta', kind: 'histogram', values: close, color: UP, colors: histogramColors })
@@ -145,7 +145,7 @@ export function delta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
   if (inputs.absorption === true) {
     plots.push({
       key: 'absorption',
-      title: '吸收',
+      title: 'Absorption',
       kind: 'candles',
       values: absorption.close,
       color: UP,
@@ -238,54 +238,54 @@ export function volumePerTrade(bars: readonly Bar[]): StudyOutput {
     const trades = tradeCount(bar)
     return trades ? bar.volume / trades : null
   })
-  return out([{ key: 'vpt', title: '每笔', kind: 'histogram', values, color: BLUE }], [])
+  return out([{ key: 'vpt', title: 'Per trade', kind: 'histogram', values, color: BLUE }], [])
 }
 
-const MODES = { candles: '蜡烛', highLow: '高低柱', histogram: '柱状', bars: '美国线' }
+const MODES = { candles: 'Candles', highLow: 'High-low', histogram: 'Histogram', bars: 'OHLC bars' }
 
 export const DELTA_STUDIES: readonly StudyDef[] = [
   {
     id: 'delta',
-    title: 'Delta（主动买 − 主动卖）',
+    title: 'Delta',
     short: 'Delta',
     overlay: false,
     precision: null,
     needs: 'trades',
     // 都是显示设置，图例上只写名字（ATAS 的 Delta 也没有参数要显示）。
     inputs: [
-      { key: 'mode', label: '样式', type: 'enum', default: 'candles', options: Object.entries(MODES), legend: false },
-      { key: 'minimized', label: '取绝对值', type: 'bool', default: false },
+      { key: 'mode', label: 'Style', type: 'enum', default: 'candles', options: Object.entries(MODES), legend: false },
+      { key: 'minimized', label: 'Absolute value', type: 'bool', default: false },
       {
         key: 'barsDirection',
-        label: 'K 线方向',
+        label: 'Bar direction',
         type: 'enum',
         default: 'any',
         options: [
-          ['any', '全部'],
-          ['bullish', '只看阳线'],
-          ['bearish', '只看阴线'],
+          ['any', 'All'],
+          ['bullish', 'Bullish only'],
+          ['bearish', 'Bearish only'],
         ],
         legend: false,
       },
       {
         key: 'deltaType',
-        label: 'Delta 正负',
+        label: 'Delta sign',
         type: 'enum',
         default: 'any',
         options: [
-          ['any', '全部'],
-          ['positive', '只看正的'],
-          ['negative', '只看负的'],
+          ['any', 'All'],
+          ['positive', 'Positive only'],
+          ['negative', 'Negative only'],
         ],
         legend: false,
       },
-      { key: 'filter', label: '最小 |Delta|', type: 'float', default: 0, min: 0, max: 1e12, step: 1, legend: false },
-      { key: 'divergence', label: '背离柱涂橙色', type: 'bool', default: false },
-      { key: 'divergenceDots', label: '主图上标背离点', type: 'bool', default: false },
-      { key: 'absorption', label: '吸收点', type: 'bool', default: false },
+      { key: 'filter', label: 'Minimum |Delta|', type: 'float', default: 0, min: 0, max: 1e12, step: 1, legend: false },
+      { key: 'divergence', label: 'Paint divergence bars orange', type: 'bool', default: false },
+      { key: 'divergenceDots', label: 'Mark divergence dots on the chart', type: 'bool', default: false },
+      { key: 'absorption', label: 'Absorption dots', type: 'bool', default: false },
       {
         key: 'absorptionValue',
-        label: '吸收阈值（影线长度）',
+        label: 'Absorption threshold (wick length)',
         type: 'float',
         default: 250,
         min: 0,
@@ -298,7 +298,7 @@ export const DELTA_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'cvd',
-    title: 'CVD 累计 Delta',
+    title: 'Cumulative Volume Delta',
     short: 'CVD',
     overlay: false,
     precision: null,
@@ -306,23 +306,23 @@ export const DELTA_STUDIES: readonly StudyDef[] = [
     inputs: [
       {
         key: 'mode',
-        label: '样式',
+        label: 'Style',
         type: 'enum',
         default: 'candles',
         options: [
-          ['candles', '蜡烛'],
-          ['bars', '柱状'],
-          ['line', '线'],
+          ['candles', 'Candles'],
+          ['bars', 'Bars'],
+          ['line', 'Line'],
         ],
         legend: false,
       },
-      ...sessionInputs('会话清零'),
+      ...sessionInputs('Session reset'),
     ],
     compute: cumulativeDelta,
   },
   {
     id: 'bid-ask',
-    title: '主买主卖量（Bid Ask）',
+    title: 'Bid Ask',
     short: 'Bid Ask',
     overlay: false,
     precision: null,
@@ -332,8 +332,8 @@ export const DELTA_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'ask-bid-volume-difference',
-    title: '买卖量差柱（Ask/Bid Volume Difference Bars）',
-    short: '量差柱',
+    title: 'Ask/Bid Volume Difference Bars',
+    short: 'Ask/Bid bars',
     overlay: false,
     precision: null,
     needs: 'trades',
@@ -342,8 +342,8 @@ export const DELTA_STUDIES: readonly StudyDef[] = [
   },
   {
     id: 'volume-per-trade',
-    title: '每笔成交量（Volume Per Trade）',
-    short: '每笔量',
+    title: 'Volume Per Trade',
+    short: 'Volume per trade',
     overlay: false,
     precision: null,
     needs: 'trades',
