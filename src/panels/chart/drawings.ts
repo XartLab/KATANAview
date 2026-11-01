@@ -136,13 +136,49 @@ export type DrawingTool = {
   /** 快捷键表里的动作（有快捷键的工具才有），提示框按它现读键。 */
   action?: HotkeyId
   section?: () => string
+  /** 搜索别名（只用来搜，不显示）：换名前的旧名与别称；静态挂在工具 id 上。 */
+  readonly aliases?: readonly string[]
   /** 每个工具一个自己的图标（#721），不许跟别的工具共用；必填，新加的工具缺了图标类型检查就报错。 */
   icon: LucideIcon
 }
 
-/** 补上现读的 name：每个工具都经它建，名字随界面语言。 */
-const named = (tool: Omit<DrawingTool, 'name'>): DrawingTool =>
-  Object.defineProperty(tool, 'name', { get: () => tool.title(), enumerable: true }) as DrawingTool
+// 搜索别名（只用来搜，不显示）：工具换名前的旧中文名与别称，按工具 id 挂。
+// 这些中文是搜索数据，不是界面文案，所以这一段豁免 katana-i18n/no-cjk-literal（原因：别名不走文案目录，名字本身仍走 i18n._）。
+// oxlint-disable katana-i18n/no-cjk-literal
+const DRAWING_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  channel: ['通道'],
+  'disjoint-channel': ['不相交通道'],
+  'fib-extension': ['斐波那契扩展'],
+  'fib-time-zone': ['斐波那契时间周期'],
+  'fib-fan': ['斐波那契扇形'],
+  'trend-based-fib-time': ['趋势斐波那契时间'],
+  'fib-circles': ['斐波那契圆'],
+  'fib-spiral': ['斐波那契螺旋'],
+  'gann-square-fixed': ['固定江恩方格'],
+  'gann-square': ['江恩方格'],
+  'gann-fan': ['江恩扇形'],
+  'cypher-pattern': ['Cypher 形态'],
+  'three-drives-pattern': ['三驱动形态'],
+  highlighter: ['荧光笔'],
+  arc: ['弧'],
+  note: ['便签'],
+  'price-note': ['价格便签'],
+  callout: ['标注气泡'],
+  signpost: ['路标'],
+  'flag-mark': ['旗帜标记'],
+  'ghost-feed': ['Ghost feed'],
+  'fixed-volume-profile': ['固定范围成交量分布'],
+  'anchored-volume-profile': ['锚定成交量分布'],
+  'market-profile': ['Market Profile 与 TPO'],
+}
+// oxlint-enable katana-i18n/no-cjk-literal
+
+/** 补上现读的 name 与搜索别名：每个工具都经它建，名字随界面语言。 */
+const named = (tool: Omit<DrawingTool, 'name' | 'aliases'>): DrawingTool =>
+  Object.defineProperties(tool, {
+    name: { get: () => tool.title(), enumerable: true },
+    aliases: { value: DRAWING_ALIASES[tool.id] ?? [], enumerable: true },
+  }) as DrawingTool
 
 /** 有快捷键的工具：键每次现读（用户可以在设置 › 快捷键里改，#239），不在载入时抄一份。 */
 const keyed = (
@@ -526,7 +562,7 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
         ],
         named({
           id: 'market-profile',
-          title: () => i18n._({ id: 'drawing.market-profile.title', message: 'Market Profile 与 TPO' }),
+          title: () => i18n._({ id: 'drawing.market-profile.title', message: 'Market Profile' }),
           icon: ChartBarStacked,
         }),
         named({

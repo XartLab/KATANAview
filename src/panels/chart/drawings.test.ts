@@ -132,6 +132,15 @@ describe('绘图栏列哪些工具（#722）', () => {
 })
 
 // 切到英文后组名、小节、提示读英文（显式 id 的文案，en.po 里的译文）；中文仍是源文。
+describe('绘图工具的搜索别名', () => {
+  it('换名前的旧名挂在工具上，搜得到（#1525）', () => {
+    const byId = (id: string) => ALL_DRAWING_TOOLS.find((tool) => tool.id === id)
+    expect(byId('note')?.aliases).toContain('便签')
+    expect(byId('callout')?.aliases).toContain('标注气泡')
+    expect(byId('market-profile')?.aliases).toContain('Market Profile 与 TPO')
+  })
+})
+
 describe('绘图栏切到英文', () => {
   beforeAll(() => catalogs.activate('en'))
   afterAll(() => catalogs.activate('zh-CN'))

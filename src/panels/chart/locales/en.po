@@ -313,6 +313,11 @@ msgstr "Classic"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "study.cvd.title"
+msgstr "CVD"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.cvd-pro-multi.title"
 msgstr "CVD pro (multi) / Multi Market Powers"
 
@@ -332,14 +337,14 @@ msgid "drawing.cvd-correlation.title"
 msgstr "CVD correlation"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.cvd.title"
-msgstr "Cumulative Volume Delta"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.cypher-pattern.title"
 msgstr "Cypher pattern"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.delta.title"
+msgstr "Delta"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -365,11 +370,6 @@ msgstr "Delta Strength"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.delta-strength.short"
 msgstr "Delta Strength"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.delta.title"
-msgstr "Delta"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -443,11 +443,6 @@ msgstr "Fibonacci"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
-msgid "indicator.placement.flow.title"
-msgstr "Flow"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
 msgid "study.fvg.title"
 msgstr "FVG · Fair Value Gap"
 
@@ -518,7 +513,7 @@ msgstr "MACD"
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.market-profile.title"
-msgstr "Market Profile & TPO"
+msgstr "Market Profile"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -4147,7 +4142,7 @@ msgstr "Bars to find the anchor"
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "indicator.category.technical.title"
-msgstr "Technical"
+msgstr "Technical indicators"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "把图上的指标与参数存成模板，在别的图上一键套用；不存品种和画图。"
@@ -7034,6 +7029,11 @@ msgstr "Order flow"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "indicator.placement.flow.title"
+msgstr "Order flow"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.order-flow.title"
 msgstr "Order Flow Indicator"
 
@@ -7471,7 +7471,7 @@ msgstr "Click each point · double-click to finish"
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "indicator.requires.tape"
-msgstr "Tape data"
+msgstr "Tick data"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "逐笔"

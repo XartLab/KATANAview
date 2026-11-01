@@ -58,12 +58,43 @@ const PLACEMENT_NAME: Record<Placement, () => string> = {
   pane: () => i18n._({ id: 'indicator.placement.pane.title', message: '副图' }),
   overlay: () => i18n._({ id: 'indicator.placement.overlay.title', message: '叠加' }),
   marker: () => i18n._({ id: 'indicator.placement.marker.title', message: '标记' }),
-  flow: () => i18n._({ id: 'indicator.placement.flow.title', message: 'flow' }),
+  flow: () => i18n._({ id: 'indicator.placement.flow.title', message: '订单流' }),
   stat: () => i18n._({ id: 'indicator.placement.stat.title', message: '统计' }),
   heat: () => i18n._({ id: 'indicator.placement.heat.title', message: '热力层' }),
 }
 
 export const placementName = (placement: Placement) => PLACEMENT_NAME[placement]()
+
+// 搜索别名（只用来搜，不显示）：术语表里的旧名、缩写与换名前的写法，按指标的 ref 挂。
+// 中文写在这里是搜索数据，不是界面文案，所以这一段豁免 katana-i18n/no-cjk-literal（原因：别名按 ref 查，不走文案目录；名字本身仍走 i18n._）。
+// oxlint-disable katana-i18n/no-cjk-literal
+const SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  stochastic: ['KD', 'KDJ', '随机指标 KD'],
+  'kd-fast': ['KD', '快速 KD'],
+  'kd-slow': ['KD', '慢速 KD'],
+  delta: ['成交量差', '成交量增量', '累计成交量差', 'Delta 成交量差'],
+  cvd: ['成交量差', '成交量增量', '累计成交量差', 'CVD 累计成交量差', 'Cumulative Volume Delta'],
+  rsi: ['RSI 相对强弱'],
+  ema: ['EMA 指数均线'],
+  sma: ['SMA 均线'],
+  'ma2-cross': ['双均线交叉'],
+  cci: ['CCI 顺势指标'],
+  mfi: ['MFI 资金流量'],
+  obv: ['OBV 能量潮'],
+  adx: ['ADX 趋向指标'],
+  kama: ['考夫曼自适应均线 KAMA'],
+  pmo: ['价格动量震荡 PMO'],
+  'auto-fib-extension': ['自动斐波那契扩展'],
+  'visible-average-price': ['可见区均价'],
+  'pivots-high-low': ['高低点枢轴'],
+  'cluster-statistics': ['集群统计'],
+  'volume-profile-auto-anchored': ['自动锚定成交量分布'],
+  'volume-profile-visible': ['可见范围成交量分布'],
+  'balance-of-power': ['多空力量平衡'],
+  adl: ['ADL 累积派发线'],
+  'order-flow': ['订单流'],
+}
+// oxlint-enable katana-i18n/no-cjk-literal
 
 const def = (
   ref: string,
@@ -83,7 +114,7 @@ const def = (
     return title()
   },
   get aliases() {
-    return otherNames(`study.${ref}.title`)
+    return [...otherNames(`study.${ref}.title`), ...(SEARCH_ALIASES[ref] ?? [])]
   },
 })
 
@@ -107,10 +138,10 @@ export const INDICATORS: readonly IndicatorDef[] = [
     'bidask',
     'pane',
   ),
-  def('cvd', () => i18n._({ id: 'study.cvd.title', message: 'CVD 累计成交量差' }), 'bidask', 'pane'),
+  def('cvd', () => i18n._({ id: 'study.cvd.title', message: 'CVD' }), 'bidask', 'pane'),
   def('cvd-pro', () => i18n._({ id: 'study.cvd-pro.title', message: 'CVD pro 市场力量' }), 'bidask', 'pane'),
   def('cvd-pro-multi', () => i18n._({ id: 'study.cvd-pro-multi.title', message: 'CVD pro 多品种' }), 'bidask', 'pane'),
-  def('delta', () => i18n._({ id: 'study.delta.title', message: 'Delta 成交量差' }), 'bidask', 'pane'),
+  def('delta', () => i18n._({ id: 'study.delta.title', message: 'Delta' }), 'bidask', 'pane'),
   def('delta-strength', () => i18n._({ id: 'study.delta-strength.title', message: 'Delta 强度' }), 'bidask', 'marker'),
   def(
     'delta-turnaround',

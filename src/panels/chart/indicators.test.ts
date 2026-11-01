@@ -93,6 +93,13 @@ describe('搜索', () => {
     ])
   })
 
+  it('旧名、缩写、换名前的写法也能搜到改名后的指标（别名按 ref 挂，#1525）', () => {
+    expect(searchIndicators('kd').map((hit) => hit.item.ref)).toContain('stochastic')
+    expect(searchIndicators('随机指标 KD').map((hit) => hit.item.ref)).toContain('stochastic')
+    expect(searchIndicators('双均线交叉').map((hit) => hit.item.ref)).toContain('ma2-cross')
+    expect(searchIndicators('成交量差').map((hit) => hit.item.ref)).toEqual(expect.arrayContaining(['delta', 'cvd']))
+  })
+
   it('空查询返回整个池子', () => {
     expect(searchIndicators('  ')).toHaveLength(INDICATORS.length)
   })

@@ -5,7 +5,7 @@ import type { ChartObjectRow } from '../kit/chart-objects'
 import type { Layer } from '../kit/types'
 import { isCompare } from './compare'
 import { ALL_DRAWING_TOOLS } from './drawings'
-import { indicatorDef } from './indicators'
+import { indicatorDef, placementName } from './indicators'
 
 // 这张图的对象树行（照 TradingView Object tree）：数据源 · 比较的品种 · 指标 · 绘图。图表算好名字登记到 kit/chart-objects，
 // 对象树面板和图表自己的对象树对话框都画它。
@@ -42,14 +42,17 @@ export function objectRows(
   }))
   const indicators = layers
     .filter((layer) => !isCompare(layer))
-    .map((layer): ChartObjectRow => ({
-      id: layer.id,
-      section: 'indicator',
-      name: indicatorDef(layer.ref)?.name ?? layer.ref,
-      note: indicatorDef(layer.ref)?.placement,
-      hidden: layer.hidden,
-      locked: false,
-    }))
+    .map((layer): ChartObjectRow => {
+      const def = indicatorDef(layer.ref)
+      return {
+        id: layer.id,
+        section: 'indicator',
+        name: def?.name ?? layer.ref,
+        note: def ? placementName(def.placement) : undefined,
+        hidden: layer.hidden,
+        locked: false,
+      }
+    })
   const drawn = drawings.map((drawing): ChartObjectRow => ({
     id: drawing.id,
     section: 'drawing',

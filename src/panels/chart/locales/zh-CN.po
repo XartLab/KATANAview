@@ -313,6 +313,11 @@ msgstr "Classic"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "study.cvd.title"
+msgstr "CVD"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.cvd-pro-multi.title"
 msgstr "CVD pro 多品种"
 
@@ -332,14 +337,14 @@ msgid "drawing.cvd-correlation.title"
 msgstr "CVD 相关性"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.cvd.title"
-msgstr "CVD 累计成交量差"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.cypher-pattern.title"
 msgstr "Cypher（赛福）谐波形态"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.delta.title"
+msgstr "Delta"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -365,11 +370,6 @@ msgstr "Delta 强度"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.delta-strength.short"
 msgstr "Delta 强度"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.delta.title"
-msgstr "Delta 成交量差"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -443,11 +443,6 @@ msgstr "Fibonacci"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
-msgid "indicator.placement.flow.title"
-msgstr "flow"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
 msgid "study.fvg.title"
 msgstr "FVG 公允价值缺口"
 
@@ -518,7 +513,7 @@ msgstr "MACD"
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.market-profile.title"
-msgstr "Market Profile 与 TPO"
+msgstr "Market Profile"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -7030,6 +7025,11 @@ msgstr "订单块"
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "indicator.category.orderflow.title"
+msgstr "订单流"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.placement.flow.title"
 msgstr "订单流"
 
 #. js-lingui-explicit-id
