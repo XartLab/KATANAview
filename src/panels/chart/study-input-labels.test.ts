@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { PINE_CATALOG, STUDIES, studyDef, studyPlotTitle, studyShortName } from '@katanaview/chart'
+import { PINE_CATALOG, sourceOptions, STUDIES, studyDef, studyPlotTitle, studyShortName } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { chartLabel } from './chart-labels'
@@ -47,15 +47,21 @@ describe('指标输入标签', () => {
   })
 
   it('应用侧每一条都对得上包里的输入、下拉选项、图例短名或一条线，没有留着的旧条目', () => {
+    // 键里可能带点（如 level1.618），按指标 id 前缀认是哪个指标，剩下的按 input / option 解析。
     const stale = studyLabelIds().filter((id) => {
-      const [, study, kind, key, , value] = id.split('.')
-      const def = studyDef(study)
+      if (id.startsWith('study.source.')) return false
+      const def = STUDIES.filter((item) => id.startsWith(`study.${item.id}.`)).sort(
+        (a, b) => b.id.length - a.id.length,
+      )[0]
       if (!def) return true
-      if (kind === 'short') return false
-      if (kind === 'plot') return false
-      const input = def.inputs.find((item) => item.key === key)
+      const rest = id.slice(`study.${def.id}.`.length)
+      if (rest === 'short' || rest.startsWith('plot.')) return false
+      if (!rest.startsWith('input.')) return true
+      const body = rest.slice('input.'.length)
+      const input = def.inputs.find((item) => body === item.key || body.startsWith(`${item.key}.option.`))
       if (!input) return true
-      if (value === undefined) return false
+      if (body === input.key) return false
+      const value = body.slice(`${input.key}.option.`.length)
       return input.type !== 'enum' || !input.options.some(([option]) => option === value)
     })
     expect(stale).toEqual([])
@@ -99,6 +105,19 @@ describe('指标输入标签', () => {
     }
     expect(chartLabel('study.big-trades.input.mode.option.cumulative')).toBe('合并（买卖合在一起）')
     expect(studyShortName(chartLabel, studyDef('volume-spike')!)).toBe('量异动')
+  })
+
+  it('价格来源（收盘、开盘……）与成交量过滤的选项：中文显示中文，切到英文显示英文', async () => {
+    expect(sourceOptions(chartLabel)[0]).toEqual(['close', '收盘'])
+    expect(chartLabel('study.bars-volume-filter.input.type.option.volume')).toBe('成交量')
+    await activateLocale('en')
+    try {
+      expect(sourceOptions(chartLabel)[0]).toEqual(['close', 'Close'])
+      expect(sourceOptions(chartLabel)[4]).toEqual(['hl2', 'HL2'])
+      expect(chartLabel('study.bars-volume-filter.input.type.option.volume')).toBe('Volume')
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 
   it('线的名字里随参数变的值填进 ICU 占位符', async () => {
