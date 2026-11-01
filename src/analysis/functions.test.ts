@@ -17,6 +17,16 @@ import { maxDrawdown, simpleReturns, volatility } from './calc'
 import { createFetchRegistry } from './fetching'
 import { createFunctions, type AnalysisEnv, type QueryResult } from './functions'
 import { createRawLog, type RawRecorder } from './raw-log'
+import { serverProblem, sourceProblem, type Problem } from '../i18n/problem'
+
+/** 测试比的是源文：取不到的原因（描述符）换成源文，结构不变。 */
+const asSource = (value: unknown): unknown =>
+  JSON.parse(JSON.stringify(value, (_key, item) => (isProblemLike(item) ? sourceProblem(item) : item)))
+const isProblemLike = (value: unknown): value is Problem =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as Problem).message === 'string' &&
+  typeof (value as Problem).id === 'string'
 
 const SIM1 = SIM_INSTRUMENTS[0]
 const SIM2 = SIM_INSTRUMENTS[1]
@@ -143,13 +153,13 @@ describe('取数的平台函数（接模拟市场、固定时钟）', () => {
     }) as Signal<unknown>
     await settle()
     const reason = { unavailable: '没有连接提供 BTCUSDT@binance 的行情' }
-    expect(peekValue(out)).toEqual(reason)
-    expect(peekValue(quote)).toEqual(reason)
-    expect(peekValue(stats)).toEqual(reason)
+    expect(asSource(peekValue(out))).toEqual(reason)
+    expect(asSource(peekValue(quote))).toEqual(reason)
+    expect(asSource(peekValue(stats))).toEqual(reason)
     // 计算函数把原因原样往下传：读数写的是源头的原因。
     const returns = run(byName(createFunctions(simEnv(clock)), 'returns'), { values: peekValue(out) })
-    expect(returns).toEqual(reason)
-    expect(run(byName(fns, 'maxDrawdown'), { values: peekValue(out) })).toEqual(reason)
+    expect(asSource(returns)).toEqual(reason)
+    expect(asSource(run(byName(fns, 'maxDrawdown'), { values: peekValue(out) }))).toEqual(reason)
   })
 
   it('取 K 线失败：值里是数据源说的原因', async () => {
@@ -166,7 +176,7 @@ describe('取数的平台函数（接模拟市场、固定时钟）', () => {
     const fns = createFunctions({ ...env, source: () => failing })
     const out = run(byName(fns, 'closes'), { symbol: SIM1.ref, interval: 'M1', count: 30 }) as Signal<unknown>
     await settle()
-    expect(peekValue(out)).toEqual({ unavailable: '上游超时' })
+    expect(asSource(peekValue(out))).toEqual({ unavailable: '上游超时' })
   })
 
   it('stats：一行一个品种，数跟纯计算对得上', async () => {
@@ -362,11 +372,11 @@ describe('query：按数据集取表（#442）', () => {
       Promise.reject(new WireError('source_error', 'x', { code: 'non_trading_day', text: '2026-10-10 不是交易日' })),
     )
     const out = run<unknown>(byName(fns, 'query'), { dataset: spec.id }) as Signal<{
-      unavailable: string
+      unavailable: Problem
       fields: unknown[]
     }>
     await settle()
-    expect(peekValue(out).unavailable).toBe(
+    expect(sourceProblem(peekValue(out).unavailable)).toBe(
       `2026-10-10 不是交易日，${spec.refresh.kind === 'interval' ? spec.refresh.seconds : 0} 秒后重试`,
     )
     expect(peekValue(out).fields).toHaveLength(spec.fields.length)
@@ -393,7 +403,7 @@ describe('query：按数据集取表（#442）', () => {
       await vi.advanceTimersByTimeAsync(5000)
       const stale = peekValue(out as Signal<QueryResult>)
       expect(stale.rows).toEqual(good.rows)
-      expect(stale.stale).toEqual({ at: NOW, reason: '上游格式变了，5 秒后重试' })
+      expect(asSource(stale.stale)).toEqual({ at: NOW, reason: '上游格式变了，5 秒后重试' })
 
       failing = false
       await vi.advanceTimersByTimeAsync(5000)
@@ -406,7 +416,7 @@ describe('query：按数据集取表（#442）', () => {
 
   it('field 从停住的表里取值：值照旧，带上停住的说明；没停住的原样', () => {
     const { fns } = provider(() => new Promise<DatasetTable>(() => {}))
-    const stale = { at: NOW, reason: '上游格式变了' }
+    const stale = { at: NOW, reason: serverProblem('上游格式变了') }
     const rows = [{ last: 12.5 }]
     expect(run<unknown>(byName(fns, 'field'), { table: { rows }, column: 'last' })).toBe(12.5)
     expect(run<unknown>(byName(fns, 'field'), { table: { rows, stale }, column: 'last' })).toEqual({
@@ -422,7 +432,7 @@ describe('query：按数据集取表（#442）', () => {
       link: (_channel, value) => linked.push(value),
       dataset: () => null,
     })
-    const stale = { at: NOW, reason: '上游格式变了' }
+    const stale = { at: NOW, reason: serverProblem('上游格式变了') }
     const held = run<unknown>(byName(fns, 'field'), { table: { rows: [{ code: 'BTC' }], stale }, column: 'code' })
     expect(held).toEqual({ stale, value: 'BTC' })
     run(byName(fns, 'link'), { symbol: held })
@@ -432,7 +442,7 @@ describe('query：按数据集取表（#442）', () => {
   it('没有连接提供这个数据集：值里写明', () => {
     const { fns } = provider(() => new Promise<DatasetTable>(() => {}))
     const out = run(byName(fns, 'query'), { dataset: 'cn.limitUp' }) as Signal<unknown>
-    expect(peekValue(out)).toEqual({ unavailable: '没有连接提供数据集 cn.limitUp' })
+    expect(asSource(peekValue(out))).toEqual({ unavailable: '没有连接提供数据集 cn.limitUp' })
   })
 
   it('原数记数据集原样返回的表与原单位（百分数不换成小数），中止后删掉那一条（#660）', async () => {
@@ -464,7 +474,7 @@ describe('query：按数据集取表（#442）', () => {
     run(byName(fns, 'query'), { dataset: spec.id })
     run(byName(fns, 'query'), { dataset: 'cn.limitUp' })
     await settle()
-    expect(log.entries().map((entry) => (entry.value as { unavailable: string }).unavailable)).toEqual([
+    expect(log.entries().map((entry) => sourceProblem((entry.value as { unavailable: Problem }).unavailable))).toEqual([
       '2026-10-10 不是交易日',
       '没有连接提供数据集 cn.limitUp',
     ])

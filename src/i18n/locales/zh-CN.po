@@ -62,6 +62,11 @@ msgctxt "清单分隔符"
 msgid "、"
 msgstr "、"
 
+#: src/analysis/tools.ts
+msgctxt "separator"
+msgid "；"
+msgstr "；"
+
 #. placeholder {0}: panel.plan.unchanged
 #. placeholder {1}: panel.plan.ignored
 #: src/shell/TranslationsSettingsPage.tsx
@@ -126,6 +131,12 @@ msgstr "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范
 msgid "{0, plural, other {被拒 # 次}}"
 msgstr "{0, plural, other {被拒 # 次}}"
 
+#. placeholder {0}: error.message
+#. placeholder {0}: reason.text
+#: src/analysis/functions.ts
+msgid "{0}"
+msgstr "{0}"
+
 #. placeholder {0}: widgets.length
 #. placeholder {1}: item.layout.panes.length
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -189,6 +200,11 @@ msgstr "{0} 调色板 {1} 的颜色"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 账户"
 msgstr "{0} 账户"
+
+#. placeholder {0}: sub(reason)
+#: src/analysis/functions.ts
+msgid "{0}，{seconds} 秒后重试"
+msgstr "{0}，{seconds} 秒后重试"
 
 #. placeholder {0}: channelName(id)
 #. placeholder {0}: failure.name
@@ -258,6 +274,27 @@ msgstr "{at} 要是一个面板：要有 kind，可带 symbol、group、title"
 msgid "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
 msgstr "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
 
+#. placeholder {0}: sub(REJECTED_KEYS[key])
+#: src/analysis/plot-spec.ts
+msgid "{at}：{0}"
+msgstr "{at}：{0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：data 要写成 { \"name\": \"…\" }"
+msgstr "{at}：data 要写成 { \"name\": \"…\" }"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：params 要是数组"
+msgstr "{at}：params 要是数组"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
+msgstr "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
+
+#: src/analysis/definition.ts
+msgid "{at}：要是文字，或 { \"value\": 平台函数的调用, \"format\": … }"
+msgstr "{at}：要是文字，或 { \"value\": 平台函数的调用, \"format\": … }"
+
 #: src/workspace/workspace-spec.ts
 msgid "{at}.children 要正好两个"
 msgstr "{at}.children 要正好两个"
@@ -297,6 +334,68 @@ msgstr "{at}.symbol 跟联动组 {0} 里别的面板不一样（{seen}），同�
 msgid "{at}.title 要是 1 到 {MAX_NAME} 个字"
 msgstr "{at}.title 要是 1 到 {MAX_NAME} 个字"
 
+#. placeholder {0}: sub(DATA_REJECTED[extra] ?? msg`data 只许写 name`)
+#: src/analysis/plot-spec.ts
+msgid "{at}/{extra}：{0}"
+msgstr "{at}/{extra}：{0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}/{i}：参数要写 name"
+msgstr "{at}/{i}：参数要写 name"
+
+#. placeholder {0}: sub(extra === 'bind' ? msg`bind 绑到页面控件，用输入控件组件` : extra === 'select' ? msg`select 选择，#1021 才做` : msg`${extra}`)
+#: src/analysis/plot-spec.ts
+msgid "{at}/{i}/{extra}：参数只许 name、value、expr（不支持 {0}）"
+msgstr "{at}/{i}/{extra}：参数只许 name、value、expr（不支持 {0}）"
+
+#: src/analysis/definition.ts
+msgid "{at}/{key}：没有这个键，可用 value、format、tone、digits、signed"
+msgstr "{at}/{key}：没有这个键，可用 value、format、tone、digits、signed"
+
+#. placeholder {0}: listOf(HEADLINE_FORMATS)
+#: src/analysis/definition.ts
+msgid "{at}/format：可用 {0}"
+msgstr "{at}/format：可用 {0}"
+
+#. placeholder {0}: listOf(HEADLINE_TONES)
+#: src/analysis/definition.ts
+msgid "{at}/tone：可用 {0}"
+msgstr "{at}/tone：可用 {0}"
+
+#: src/analysis/definition.ts
+msgid "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+
+#: src/analysis/tools.ts
+msgctxt "newdata"
+msgid "{base} 的副本"
+msgstr "{base} 的副本"
+
+#: src/analysis/tools.ts
+msgctxt "newdata"
+msgid "{base} 的副本 {n}"
+msgstr "{base} 的副本 {n}"
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：spec 要是一个 Vega-Lite 规格对象"
+msgstr "{base}：spec 要是一个 Vega-Lite 规格对象"
+
+#: src/analysis/transform-steps.ts
+msgid "{base}：steps 要是一个数组，每个元素是一个步骤，如 { \"calculate\": \"datum.a * 2\", \"as\": \"b\" }"
+msgstr "{base}：steps 要是一个数组，每个元素是一个步骤，如 { \"calculate\": \"datum.a * 2\", \"as\": \"b\" }"
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：图层太多（超过 {MAX_LAYERS} 层）"
+msgstr "{base}：图层太多（超过 {MAX_LAYERS} 层）"
+
+#: src/analysis/transform-steps.ts
+msgid "{base}：步骤太多（超过 {MAX_STEPS} 个）"
+msgstr "{base}：步骤太多（超过 {MAX_STEPS} 个）"
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：规格里没有 data.name，图没有数据可画"
+msgstr "{base}：规格里没有 data.name，图没有数据可画"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
@@ -310,6 +409,10 @@ msgstr "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
 #: src/shell/LayoutMenu.tsx
 msgid "{count} 张图"
 msgstr "{count} 张图"
+
+#: src/analysis/plot-spec.ts
+msgid "{extra}"
+msgstr "{extra}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -520,6 +623,81 @@ msgstr "{name}要是不小于 1 的整数"
 msgid "execution.risk.notDecimal"
 msgstr "{name}要是十进制数"
 
+#. placeholder {0}: sub(problem)
+#: src/analysis/transform-steps.ts
+msgid "{path}：{0}"
+msgstr "{path}：{0}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：{kind} 步骤缺 {key}"
+msgstr "{path}：{kind} 步骤缺 {key}"
+
+#. placeholder {0}: listOf(kinds)
+#: src/analysis/transform-steps.ts
+msgid "{path}：一个对象只写一个步骤，这里同时有 {0}"
+msgstr "{path}：一个对象只写一个步骤，这里同时有 {0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{path}：不能用 image 标记：规格里不放图片"
+msgstr "{path}：不能用 image 标记：规格里不放图片"
+
+#. placeholder {0}: String(type)
+#. placeholder {1}: listOf(PLOT_MARKS)
+#: src/analysis/plot-spec.ts
+msgid "{path}：标记 {0} 不在白名单里，可用的标记：{1}"
+msgstr "{path}：标记 {0} 不在白名单里，可用的标记：{1}"
+
+#. placeholder {0}: names.length ? listOf(names) : '空对象'
+#. placeholder {1}: listOf(TRANSFORM_STEPS)
+#: src/analysis/transform-steps.ts
+msgid "{path}：步骤 {0} 不在白名单里，可用的步骤：{1}"
+msgstr "{path}：步骤 {0} 不在白名单里，可用的步骤：{1}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：步骤要是一个对象"
+msgstr "{path}：步骤要是一个对象"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：筛选要写成表达式文字，或一个对象：有 field，再有 equal、lt、lte、gt、gte、range、oneOf、valid 中的一个"
+msgstr "{path}：筛选要写成表达式文字，或一个对象：有 field，再有 equal、lt、lte、gt、gte、range、oneOf、valid 中的一个"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：表达式太长（超过 {MAX_EXPRESSION_CHARS} 个字符）"
+msgstr "{path}：表达式太长（超过 {MAX_EXPRESSION_CHARS} 个字符）"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：要是一条表达式（文字）"
+msgstr "{path}：要是一条表达式（文字）"
+
+#: src/analysis/plot-spec.ts
+msgid "{path}：规格嵌套太深（超过 {MAX_DEPTH} 层）"
+msgstr "{path}：规格嵌套太深（超过 {MAX_DEPTH} 层）"
+
+#. placeholder {0}: listOf(KEYS[kind])
+#: src/analysis/transform-steps.ts
+msgid "{path}/{key}：{kind} 步骤没有这个键，可用的键：{0}"
+msgstr "{path}/{key}：{kind} 步骤没有这个键，可用的键：{0}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{key}：筛选不能读选择（交互），改用表达式或 field 谓词"
+msgstr "{path}/{key}：筛选不能读选择（交互），改用表达式或 field 谓词"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{kind}：要是一个数组，元素如 { \"op\": \"mean\", \"field\": \"x\", \"as\": \"avg\" }"
+msgstr "{path}/{kind}：要是一个数组，元素如 { \"op\": \"mean\", \"field\": \"x\", \"as\": \"avg\" }"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{kind}/{j}：要写 op 和 as（新列的名字）"
+msgstr "{path}/{kind}/{j}：要写 op 和 as（新列的名字）"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/as：要是新列的名字（文字）"
+msgstr "{path}/as：要是新列的名字（文字）"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/fold：要是列名的数组"
+msgstr "{path}/fold：要是列名的数组"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.added"
@@ -534,6 +712,38 @@ msgstr "{pending}新增 {length} 条"
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.added"
 msgstr "{pending}新增 {length} 条{label}"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/args/cite：由平台填，不用写；要来源角标在 Readout、Headline 上写 \"cite\": true"
+msgstr "{pointer}/args/cite：由平台填，不用写；要来源角标在 Readout、Headline 上写 \"cite\": true"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/cite：值要用 field 从 query 取的表里取数，才有来源可写"
+msgstr "{pointer}/cite：值要用 field 从 query 取的表里取数，才有来源可写"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/cite：只写 true，来源由平台从产出这个数的 query 取，不用自己写"
+msgstr "{pointer}/cite：只写 true，来源由平台从产出这个数的 query 取，不用自己写"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"call\": \"stats\", \"args\": … } }"
+msgstr "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"call\": \"stats\", \"args\": … } }"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data：规格用了 data.name \"{name}\"，这里没有给它的平台函数"
+msgstr "{pointer}/data：规格用了 data.name \"{name}\"，这里没有给它的平台函数"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data/{name}：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "{pointer}/data/{name}：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/params：写成 { \"path\": \"/params\" }，输入控件的值才会进图"
+msgstr "{pointer}/params：写成 { \"path\": \"/params\" }，输入控件的值才会进图"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
+msgstr "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1366,6 +1576,10 @@ msgstr "batches 里有不合法的批次"
 msgid "panel.bidAskTape.title"
 msgstr "Bid/Ask Tape"
 
+#: src/analysis/plot-spec.ts
+msgid "bind 绑到页面控件，用输入控件组件"
+msgstr "bind 绑到页面控件，用输入控件组件"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.badBy"
@@ -1399,6 +1613,14 @@ msgstr "counts 要有 ours、theirs、matched 三个非负整数"
 #: src/shell/TranslationEditor.tsx
 msgid "Ctrl+Enter"
 msgstr "Ctrl+Enter"
+
+#: src/analysis/plot-spec.ts
+msgid "data 只许写 name"
+msgstr "data 只许写 name"
+
+#: src/analysis/definition.ts
+msgid "dataModel 要是一个对象"
+msgstr "dataModel 要是一个对象"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1678,6 +1900,10 @@ msgstr "request.side 是 buy 或 sell"
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.requestBadType"
 msgstr "request.type 不合法"
+
+#: src/analysis/plot-spec.ts
+msgid "select 选择，#1021 才做"
+msgstr "select 选择，#1021 才做"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1977,6 +2203,14 @@ msgstr "不按当前品种"
 msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
 msgstr "不支持 gettext 的复数形式，复数写在 ICU 里"
 
+#: src/analysis/plot-spec.ts
+msgid "不支持 projection（地图）"
+msgstr "不支持 projection（地图）"
+
+#: src/analysis/plot-spec.ts
+msgid "不支持 selection（交互，#1021 才做）"
+msgstr "不支持 selection（交互，#1021 才做）"
+
 #: src/i18n/compile.ts
 msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
 msgstr "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
@@ -1992,6 +2226,7 @@ msgid "ledger.backup.notBackup"
 msgstr "不是 KATANA 台账的备份文件"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/analysis/definition.ts
 #: src/analysis/script/definition.ts
 msgid "不是合法的 JSON：{0}"
 msgstr "不是合法的 JSON：{0}"
@@ -1999,6 +2234,62 @@ msgstr "不是合法的 JSON：{0}"
 #: src/shell/AlertSettingsPage.tsx
 msgid "不生效的也画，颜色淡、不能拖"
 msgstr "不生效的也画，颜色淡、不能拖"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 background：背景由主题给"
+msgstr "不能写 background：背景由主题给"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 config：外观由主题给"
+msgstr "不能写 config：外观由主题给"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 data.format"
+msgstr "不能写 data.format"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 data.url：不加载外部数据，数据只从平台函数进"
+msgstr "不能写 data.url：不加载外部数据，数据只从平台函数进"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 href：规格里不放链接"
+msgstr "不能写 href：规格里不放链接"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 url：规格里不放链接、也不加载外部资源"
+msgstr "不能写 url：规格里不放链接、也不加载外部资源"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 usermeta"
+msgstr "不能写 usermeta"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写加载器"
+msgstr "不能写加载器"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写死数据（data.values）：数据只从平台函数进，写 { \"name\": \"…\" } 并在 Plot 的 data 属性里映射到函数"
+msgstr "不能写死数据（data.values）：数据只从平台函数进，写 { \"name\": \"…\" } 并在 Plot 的 data 属性里映射到函数"
+
+#: src/analysis/plot-spec.ts
+msgid "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
+msgstr "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.graticule 生成数据"
+msgstr "不能用 data.graticule 生成数据"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.sequence 生成数据：数据只从平台函数进"
+msgstr "不能用 data.sequence 生成数据：数据只从平台函数进"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.sphere 生成数据"
+msgstr "不能用 data.sphere 生成数据"
+
+#: src/analysis/expression.ts
+msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
+msgstr "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "不要 token"
@@ -2395,8 +2686,8 @@ msgid "做过的脚本、图表模板与工作区：打开、改名、删除；�
 msgstr "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
 
 #: src/ui/StaleNote.tsx
-msgid "停在 {time} · {reason}"
-msgstr "停在 {time} · {reason}"
+msgid "停在 {time} · {text}"
+msgstr "停在 {time} · {text}"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
@@ -3129,16 +3420,19 @@ msgstr "参照"
 msgid "反馈问题"
 msgstr "反馈问题"
 
-#. placeholder {0}: value.unavailable
 #: src/analysis/RawDataView.tsx
-msgid "取不到：{0}"
-msgstr "取不到：{0}"
+msgid "取不到："
+msgstr "取不到："
 
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
 #: src/shell/CustomSourceEditor.tsx
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
+
+#: src/analysis/functions.ts
+msgid "取数失败，服务没有说原因"
+msgstr "取数失败，服务没有说原因"
 
 #: src/shell/AlertDialog.tsx
 #: src/shell/ConnectionForm.tsx
@@ -3167,6 +3461,16 @@ msgstr "取消改名"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.cancelTool.name"
 msgstr "取消绘图工具、选中、读数模式或聚焦的交易"
+
+#. placeholder {0}: sub(reasonText(error))
+#: src/analysis/functions.ts
+msgid "变换失败：{0}"
+msgstr "变换失败：{0}"
+
+#. placeholder {0}: sub(problems[0])
+#: src/analysis/functions.ts
+msgid "变换步骤不合规：{0}"
+msgstr "变换步骤不合规：{0}"
 
 #: src/shell/SymbolSearch.tsx
 msgid "叠加品种"
@@ -3835,6 +4139,10 @@ msgstr "官方"
 msgid "定义不合规"
 msgstr "定义不合规"
 
+#: src/analysis/definition.ts
+msgid "定义太大（超过 {MAX_DEFINITION_CHARS} 个字符）"
+msgstr "定义太大（超过 {MAX_DEFINITION_CHARS} 个字符）"
+
 #: src/analysis/script/definition.ts
 msgid "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
 msgstr "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
@@ -3842,6 +4150,14 @@ msgstr "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
 #: src/analysis/script/definition.ts
 msgid "定义要是一个对象"
 msgstr "定义要是一个对象"
+
+#: src/analysis/definition.ts
+msgid "定义要是一个对象：{ title, components, dataModel }"
+msgstr "定义要是一个对象：{ title, components, dataModel }"
+
+#: src/analysis/definition.ts
+msgid "定义里有网址：分析组件不取外部地址，数据只走平台函数"
+msgstr "定义里有网址：分析组件不取外部地址，数据只走平台函数"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -5092,6 +5408,10 @@ msgstr "数据时点"
 msgid "数据源没连，连上之后才判断"
 msgstr "数据源没连，连上之后才判断"
 
+#: src/analysis/tables.ts
+msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
+msgstr "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
+
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"
 msgstr "数据集回了 0 行"
@@ -5872,6 +6192,14 @@ msgstr "没有本机服务"
 msgid "没有标准数据集 {detail}"
 msgstr "没有标准数据集 {detail}"
 
+#: src/analysis/definition.ts
+msgid "没有根组件（id 为 root 的那个）"
+msgstr "没有根组件（id 为 root 的那个）"
+
+#: src/analysis/definition.ts
+msgid "没有组件（components）"
+msgstr "没有组件（components）"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.nothingToClose"
@@ -6010,6 +6338,14 @@ msgstr "没有这笔成交"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
 msgstr "没有连上的来源"
+
+#: src/analysis/functions.ts
+msgid "没有连接提供 {symbol} 的行情"
+msgstr "没有连接提供 {symbol} 的行情"
+
+#: src/analysis/functions.ts
+msgid "没有连接提供数据集 {dataset}"
+msgstr "没有连接提供数据集 {dataset}"
 
 #. placeholder {0}: result.message
 #: src/shell/PendingQueueDialog.tsx
@@ -6364,6 +6700,11 @@ msgstr "窗口内比最高跌了这么多"
 msgid "alerts.rule.badWindow"
 msgstr "窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或 1 天"
 
+#. placeholder {0}: i + 1
+#: src/analysis/definition.ts
+msgid "第 {0} 个组件缺 id"
+msgstr "第 {0} 个组件缺 id"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.where.recordNo"
@@ -6457,6 +6798,53 @@ msgstr "红涨绿跌"
 msgid "组"
 msgstr "组"
 
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 引用了不存在的子组件：{child}"
+msgstr "组件 {0} 引用了不存在的子组件：{child}"
+
+#. placeholder {0}: item.id
+#. placeholder {1}: listOf(either, 'disjunction')
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
+msgstr "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
+msgstr "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 value 要绑到数据模型的路径（{ \"path\": \"/…\" }），别的组件按它筛"
+msgstr "组件 {0} 的 value 要绑到数据模型的路径（{ \"path\": \"/…\" }），别的组件按它筛"
+
+#. placeholder {0}: item.id
+#. placeholder {1}: String(item.component)
+#: src/analysis/definition.ts
+msgid "组件 {0} 的类型不在目录里：{1}"
+msgstr "组件 {0} 的类型不在目录里：{1}"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0}：dataModel.params.{name} 要是 options 里某一项的 value 作默认值"
+msgstr "组件 {0}：dataModel.params.{name} 要是 options 里某一项的 value 作默认值"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0}：dataModel.params.{name} 要有一个数作默认值"
+msgstr "组件 {0}：dataModel.params.{name} 要有一个数作默认值"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 id 重复：{0}"
+msgstr "组件 id 重复：{0}"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "组件不在目录里"
 msgstr "组件不在目录里"
@@ -6464,6 +6852,10 @@ msgstr "组件不在目录里"
 #: src/analysis/AnalysisSurface.tsx
 msgid "组件出错"
 msgstr "组件出错"
+
+#: src/analysis/definition.ts
+msgid "组件太多（超过 {MAX_COMPONENTS} 个）"
+msgstr "组件太多（超过 {MAX_COMPONENTS} 个）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6542,6 +6934,10 @@ msgstr "缺品种"
 #: src/i18n/translation-rows.ts
 msgid "缺少 {0}"
 msgstr "缺少 {0}"
+
+#: src/analysis/definition.ts
+msgid "缺标题（title）"
+msgstr "缺标题（title）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -6732,6 +7128,10 @@ msgstr "补录"
 #: src/panels/catalog.ts
 msgid "panel.group.tables.title"
 msgstr "表格"
+
+#: src/analysis/expression.ts
+msgid "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
+msgstr "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
@@ -7133,6 +7533,14 @@ msgstr "轻提醒"
 #: src/shell/SoundSettingsPage.tsx
 msgid "轻提醒 · {name}"
 msgstr "轻提醒 · {name}"
+
+#: src/analysis/tables.ts
+msgid "输入不是表：一列里既有对象又有别的值"
+msgstr "输入不是表：一列里既有对象又有别的值"
+
+#: src/analysis/tables.ts
+msgid "输入不是表：要来自返回表、一列对象或一列数的平台函数"
+msgstr "输入不是表：要来自返回表、一列对象或一列数的平台函数"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"

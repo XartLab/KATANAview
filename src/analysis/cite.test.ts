@@ -5,6 +5,7 @@ import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { sourceProblem } from '../i18n/problem'
 import { activateLocale } from '../i18n/i18n'
 import { citedFrom, datasetSource, footnoteSource, type CitedSource } from './cite-source'
 import { sourceTableDefinition, wireCites } from './cite-wiring'
@@ -206,7 +207,7 @@ describe('接线与校验', () => {
         title: 't',
         components: [{ id: 'root', component: 'Readout', label: 'x', value: lastOf(query), ...patch }],
       })
-      return result.ok ? [] : result.problems
+      return result.ok ? [] : result.problems.map(sourceProblem)
     }
     expect(problems({ cite: [{ path: '/cite/c0' }] })[0]).toContain('只写 true')
     expect(

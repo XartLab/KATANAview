@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { checkSteps } from './transform-steps'
+import { activateLocale, i18n } from '../i18n/i18n'
+import { renderProblem, sourceProblem } from '../i18n/problem'
+import { checkSteps as checkStepsRaw } from './transform-steps'
+
+/** 测试比的是源文（Agent 收到的那份）。 */
+const checkSteps = (...args: Parameters<typeof checkStepsRaw>) => checkStepsRaw(...args).map(sourceProblem)
 
 describe('checkSteps', () => {
   it('放行八种步骤', () => {
@@ -43,5 +48,22 @@ describe('checkSteps', () => {
         '/s',
       )[0],
     ).toContain('太多')
+  })
+})
+
+describe('可用步骤的列表随界面语言连接', () => {
+  it('中文用「、」，英文用 ", "', async () => {
+    const zh = checkSteps([{ lookup: 'k', from: {} }], '/c/steps')[0]
+    expect(zh).toContain('filter、calculate')
+    try {
+      await activateLocale('en')
+      const en = checkStepsRaw([{ lookup: 'k', from: {} }], '/c/steps').map((problem) =>
+        renderProblem(problem, i18n),
+      )[0]
+      expect(en).toContain('filter, calculate, aggregate')
+      expect(en).not.toContain('、')
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 })

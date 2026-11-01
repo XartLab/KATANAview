@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { activateLocale } from '../i18n/i18n'
-import { activeTool, applyMyToolAction, BUILT_IN_TOOLS, decodeMyTools, type MyTool } from './tools'
+import { activateLocale, i18n } from '../i18n/i18n'
+import { renderProblem } from '../i18n/problem'
+import { activeTool, applyMyToolAction, BUILT_IN_TOOLS, decodeMyTools, myToolName, type MyTool } from './tools'
 
 const custom = {
   title: '我的读数',
@@ -31,7 +32,7 @@ describe('面板现在用哪份工具', () => {
   it('存的定义坏了：不回退到内置工具，写原因', () => {
     const tool = activeTool('returns-volatility', '{"title":"x","components":[]}')
     expect(tool.definition).toBeNull()
-    expect(tool.problems).toEqual(['没有组件（components）'])
+    expect(tool.problems.map((problem) => renderProblem(problem, i18n))).toEqual(['没有组件（components）'])
   })
 })
 
@@ -98,5 +99,64 @@ describe('内置工具的字随界面语言变', () => {
       await activateLocale('zh-CN')
     }
     expect(BUILT_IN_TOOLS[0].name).toBe('收益与波动')
+  })
+})
+
+describe('复制的名字随界面语言变', () => {
+  it('自动起的副本名按当前语言翻；用户写的原文不翻；改过名就不翻', async () => {
+    const ids = (() => {
+      let n = 0
+      return () => `abc${(n += 1)}`
+    })()
+    try {
+      await activateLocale('en')
+      const first = applyMyToolAction([], { type: 'copy', from: BUILT_IN_TOOLS[0].id }, ids).list
+      expect(myToolName(first[0])).toBe('Returns and volatility copy')
+      const second = applyMyToolAction(first, { type: 'copy', from: BUILT_IN_TOOLS[0].id }, ids).list
+      expect(myToolName(second[1])).toBe('Returns and volatility copy 2')
+      const named = applyMyToolAction(first, { type: 'copy', from: BUILT_IN_TOOLS[0].id, name: 'Mine' }, ids).list
+      expect(myToolName(named[1])).toBe('Mine')
+      expect(named[1].copy).toBeUndefined()
+      const own = applyMyToolAction([], { type: 'copy', from: BUILT_IN_TOOLS[0].id, name: '我的读数' }, ids).list
+      const copied = applyMyToolAction(own, { type: 'copy', from: own[0].id }, ids).list
+      expect(myToolName(copied[1])).toBe('我的读数 copy')
+      const renamed = applyMyToolAction(first, { type: 'rename', id: first[0].id, name: 'Renamed' }, ids).list
+      expect(myToolName(renamed[0])).toBe('Renamed')
+      expect(renamed[0].copy).toBeUndefined()
+    } finally {
+      await activateLocale('zh-CN')
+    }
+    const zh = applyMyToolAction([], { type: 'copy', from: BUILT_IN_TOOLS[0].id }, ids).list
+    expect(myToolName(zh[0])).toBe(`${BUILT_IN_TOOLS[0].name} 的副本`)
+  })
+})
+
+describe('校验原因之间的分隔随界面语言变', () => {
+  it('中文用「；」，英文用 "; "', async () => {
+    const broken = {
+      id: 'my-broken1',
+      name: '坏',
+      interval: 'H1',
+      count: 200,
+      definition: {
+        title: 't',
+        components: [
+          { id: 'root', component: 'Image', url: 'x' },
+          { id: 'b', component: 'Image', url: 'y' },
+        ],
+      },
+    } as unknown as MyTool
+    const action = { type: 'params' as const, id: broken.id, count: 50 }
+    const zh = applyMyToolAction([broken], action, () => 'x').result
+    expect(zh.ok).toBe(false)
+    expect(zh.ok ? '' : zh.message).toContain('；')
+    try {
+      await activateLocale('en')
+      const en = applyMyToolAction([broken], action, () => 'x').result
+      expect(en.ok ? '' : en.message).toContain('; ')
+      expect(en.ok ? '' : en.message).not.toContain('；')
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 })

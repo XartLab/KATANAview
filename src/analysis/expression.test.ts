@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { checkExpression } from './expression'
+import { checkExpression as checkExpressionRaw } from './expression'
+import { sourceProblem } from '../i18n/problem'
+
+/** 测试比的是源文（Agent 收到的那份）。 */
+const checkExpression = (...args: Parameters<typeof checkExpressionRaw>) =>
+  checkExpressionRaw(...args).map(sourceProblem)
 
 describe('checkExpression', () => {
   it('放行白名单里的函数、字段、运算与字符串里的括号', () => {

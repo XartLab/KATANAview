@@ -10,7 +10,9 @@ import {
   DynamicStringSchema,
   DynamicValueSchema,
 } from '@a2ui/web_core/v1_0'
-import { t } from '@lingui/core/macro'
+import type { I18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { z } from 'zod'
 import { formatDate, formatDateTime } from '../time/format'
@@ -552,22 +554,22 @@ function pillsFrom(rows: readonly TableRow[], field: string) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([value]) => ({ label: value, value }))
 }
 
-/** 市场热图工具条上的字（调用时取当前语言）。 */
-const treemapLabels = () => ({
-  size: t`大小来自`,
-  color: t`颜色来自`,
-  group: t`分组`,
-  sameSize: t`一样大`,
-  noGroup: t`不分组`,
-  back: t`返回全部`,
+/** 市场热图工具条上的字：组件里传 useLingui 的 i18n，语言切换时跟着重画。 */
+export const treemapLabels = (i18n: I18n) => ({
+  size: i18n._(msg`大小来自`),
+  color: i18n._(msg`颜色来自`),
+  group: i18n._(msg`分组`),
+  sameSize: i18n._(msg`一样大`),
+  noGroup: i18n._(msg`不分组`),
+  back: i18n._(msg`返回全部`),
 })
 
-/** 分布柱汇总那一行的默认：按颜色加起来（调用时取当前语言）。 */
-const defaultSummary = () =>
+/** 分布柱汇总那一行的默认：按颜色加起来。 */
+export const defaultSummary = (i18n: I18n) =>
   [
-    { label: t`下跌`, tone: 'down' },
-    { label: t`平`, tone: 'neutral' },
-    { label: t`上涨`, tone: 'up' },
+    { label: i18n._(msg`下跌`), tone: 'down' },
+    { label: i18n._(msg`平`), tone: 'neutral' },
+    { label: i18n._(msg`上涨`), tone: 'up' },
   ] as const
 
 /** 板块的成分股：一列 { name, changePercent }，取前 count 只。 */
@@ -581,12 +583,12 @@ function membersOf(value: unknown, count: number) {
 }
 
 /** 点了能联动的行或格子的读屏名：写的是哪个通道、换成什么。 */
-const channelLabel = (channel: LinkChannel, value: string) =>
+export const channelLabel = (i18n: I18n, channel: LinkChannel, value: string) =>
   channel === 'symbol'
-    ? t`在联动组里换到 ${value}`
+    ? i18n._(msg`在联动组里换到 ${value}`)
     : channel === 'sector'
-      ? t`联动组的板块换到 ${value}`
-      : t`联动组的交易日换到 ${value}`
+      ? i18n._(msg`联动组的板块换到 ${value}`)
+      : i18n._(msg`联动组的交易日换到 ${value}`)
 
 /** 一个分析组件用一份目录：平台函数接到这个面板的数据源与联动组上。 */
 export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImplementation> {
@@ -598,10 +600,13 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           if (typeof value === 'string' && value) env.link(channel, value)
         }
       : undefined
-  const linkLabel = (field: string | undefined, channel: LinkChannel = 'symbol') =>
-    field ? (row: TableRow) => channelLabel(channel, plainText(row[field])) : undefined
-  /** 列声明了 channel 的格子：点了写那个通道。 */
-  const pick: CellPick = { onPick: (channel, value) => env.link(channel, value), label: channelLabel }
+  const linkLabel = (i18n: I18n, field: string | undefined, channel: LinkChannel = 'symbol') =>
+    field ? (row: TableRow) => channelLabel(i18n, channel, plainText(row[field])) : undefined
+  /** 列声明了 channel 的格子：点了写那个通道；读屏名跟着调用方的 i18n 走。 */
+  const pickOf = (i18n: I18n): CellPick => ({
+    onPick: (channel, value) => env.link(channel, value),
+    label: (channel, value) => channelLabel(i18n, channel, value),
+  })
   const components: ReactComponentImplementation[] = [
     createComponentImplementation(ColumnApi, ({ props, buildChild }) => (
       <StackView direction="column" gap={props.gap}>
@@ -631,6 +636,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       />
     )),
     createComponentImplementation(TableApi, ({ props }) => {
+      const { i18n } = useLingui()
       const link = props.link
       const data = tableOf(props)
       return (
@@ -650,13 +656,14 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             empty={props.empty === undefined ? undefined : plainText(props.empty)}
             stale={data.stale}
             onRow={linkTo(link, props.linkAs)}
-            rowLabel={linkLabel(link, props.linkAs)}
-            pick={pick}
+            rowLabel={linkLabel(i18n, link, props.linkAs)}
+            pick={pickOf(i18n)}
           />
         </TableLoading>
       )
     }),
     createComponentImplementation(GroupedListApi, ({ props }) => {
+      const { i18n } = useLingui()
       const link = props.link
       const data = tableOf(props)
       return (
@@ -672,8 +679,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           mutedLabel={props.mutedLabel}
           reason={data.reason}
           onRow={linkTo(link, props.linkAs)}
-          rowLabel={linkLabel(link, props.linkAs)}
-          pick={pick}
+          rowLabel={linkLabel(i18n, link, props.linkAs)}
+          pick={pickOf(i18n)}
         />
       )
     }),
@@ -730,6 +737,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       />
     )),
     createComponentImplementation(HistogramApi, ({ props }) => {
+      const { i18n } = useLingui()
       // 右上角的数据时间按显示时区写，时区变了要重画（决策记录 0023）。
       const zone = useDisplayZone()
       const label = props.label === undefined ? undefined : plainText(props.label)
@@ -748,7 +756,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
                 tone: bucket.tone ?? 'neutral',
               }
             })}
-            summary={props.summary ?? defaultSummary()}
+            summary={props.summary ?? defaultSummary(i18n)}
             asOf={typeof asOf === 'number' ? formatDateTime(asOf, zone) : undefined}
             reason={data.reason}
           />
@@ -764,6 +772,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       )
     }),
     createComponentImplementation(BarListApi, ({ props }) => {
+      const { i18n } = useLingui()
       const data = tableData(props.rows, {
         sortBy: props.sortBy ?? props.valueField,
         descending: props.sortBy ? props.descending : true,
@@ -787,11 +796,12 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           detailed={props.detailed}
           reason={data.reason}
           onRow={linkTo(link, props.linkAs)}
-          rowLabel={linkLabel(link, props.linkAs)}
+          rowLabel={linkLabel(i18n, link, props.linkAs)}
         />
       )
     }),
     createComponentImplementation(FeedApi, ({ props }) => {
+      const { i18n } = useLingui()
       const data = tableData(props.rows, { sortBy: props.timeField, descending: true })
       const link = props.link
       return (
@@ -807,7 +817,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           format={props.format}
           reason={data.reason}
           onRow={linkTo(link, props.linkAs)}
-          rowLabel={linkLabel(link, props.linkAs)}
+          rowLabel={linkLabel(i18n, link, props.linkAs)}
         />
       )
     }),
@@ -833,6 +843,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       )
     }),
     createComponentImplementation(TreemapApi, ({ props }) => {
+      const { i18n } = useLingui()
       const data = tableData(props.rows)
       return (
         <TreemapView
@@ -841,7 +852,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           sizes={props.sizes}
           colors={props.colors}
           groups={props.groups ?? []}
-          labels={treemapLabels()}
+          labels={treemapLabels(i18n)}
           limit={props.limit}
           reason={data.reason}
           onRow={linkTo(props.link, props.linkAs)}

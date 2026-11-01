@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { sourceProblem } from '../i18n/problem'
 import { withBrief } from '../connections/alice'
 import { createSimAlice } from '../connections/alice-sim'
 import { activateLocale } from '../i18n/i18n'
@@ -58,7 +59,7 @@ describe('回复里的分析工具', () => {
   it('不合规的说原因：坏 JSON、目录外的组件、网址', () => {
     const problems = (body: string) => {
       const [segment] = splitReply(`\`\`\`a2ui\n${body}\n\`\`\``)
-      return segment.kind === 'tool' && !segment.check.ok ? segment.check.problems : []
+      return segment.kind === 'tool' && !segment.check.ok ? segment.check.problems.map(sourceProblem) : []
     }
     expect(problems('{"title": ')[0]).toMatch(/^不是合法的 JSON/)
     expect(problems('{"title":"x","components":[{"id":"root","component":"Iframe"}]}')).toEqual([

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { sourceProblem } from '../i18n/problem'
 import { boundKeys, checkDefinition } from './definition'
 
 const NAMES = ['Column', 'Text', 'Readout']
@@ -20,7 +21,7 @@ const ok = {
 
 const problems = (value: unknown) => {
   const result = checkDefinition(value, NAMES)
-  return result.ok ? [] : result.problems
+  return result.ok ? [] : result.problems.map(sourceProblem)
 }
 
 describe('分析组件定义的校验', () => {
@@ -60,8 +61,10 @@ describe('分析组件定义的校验', () => {
   })
 
   it('分组列表、分段条的行与进度条的数要来自平台函数；筛选药丸要绑到数据模型的路径（#443）', () => {
-    const check = (component: Record<string, unknown>) =>
-      checkDefinition({ title: 't', components: [{ id: 'root', ...component }] })
+    const check = (component: Record<string, unknown>) => {
+      const result = checkDefinition({ title: 't', components: [{ id: 'root', ...component }] })
+      return result.ok ? result : { ok: false as const, problems: result.problems.map(sourceProblem) }
+    }
     expect(check({ component: 'GroupedList', groupBy: 'tier', rows: [] })).toEqual({
       ok: false,
       problems: ['组件 root 的 rows 要来自平台函数（{ "call": … }），不能写死或绑到数据模型'],
@@ -120,9 +123,9 @@ describe('定义里的 transform', () => {
   it('白名单外的步骤与表达式函数被拒，原因带路径', () => {
     const lookup = checkDefinition(tool([{ lookup: 'k' }]))
     expect(lookup.ok).toBe(false)
-    expect(!lookup.ok && lookup.problems[0]).toContain('/components/0/rows/args/steps/0')
+    expect(!lookup.ok && sourceProblem(lookup.problems[0])).toContain('/components/0/rows/args/steps/0')
     const fn = checkDefinition(tool([{ calculate: 'data("x")', as: 'y' }]))
-    expect(!fn.ok && fn.problems[0]).toContain('data')
+    expect(!fn.ok && sourceProblem(fn.problems[0])).toContain('data')
   })
 })
 
@@ -142,7 +145,7 @@ describe('定义里的 Plot 与输入控件', () => {
   })
   const problems = (definition: unknown) => {
     const check = checkDefinition(definition)
-    return check.ok ? [] : check.problems
+    return check.ok ? [] : check.problems.map(sourceProblem)
   }
 
   it('合规的 Plot 放行', () => {

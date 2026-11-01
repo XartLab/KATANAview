@@ -16,6 +16,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 import { TRADE_DATE } from './trade-date'
+import { renderProblem } from '../../i18n/problem'
 
 // 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、板块、交易日、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
@@ -115,9 +116,10 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     return (
       <PanelState title={tool.name}>
         <ul>
-          {tool.problems.map((text) => (
-            <li key={text}>{text}</li>
-          ))}
+          {tool.problems.map((problem) => {
+            const text = renderProblem(problem, i18n)
+            return <li key={text}>{text}</li>
+          })}
         </ul>
       </PanelState>
     )

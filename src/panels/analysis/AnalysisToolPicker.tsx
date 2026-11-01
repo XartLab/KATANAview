@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { activeTool, BUILT_IN_TOOLS, builtInToolSettings, type MyTool } from '../../analysis/tools'
+import { activeTool, BUILT_IN_TOOLS, builtInToolSettings, myToolName, type MyTool } from '../../analysis/tools'
 import { usePanelHost, type PanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -77,7 +77,7 @@ export const toolEntries = (ctx: PanelContext, mine?: readonly MyTool[], host?: 
           ? [{ type: 'item', label: '还没有：先复制一份内置工具', disabled: true, onSelect: () => {} }]
           : mine.map((item): MenuEntry => ({
               type: 'item',
-              label: item.name,
+              label: myToolName(item),
               checked: ctx.settings.tool === item.id && !tool.custom,
               onSelect: () => choose(ctx, item.id, item),
             })),

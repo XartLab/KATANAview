@@ -15,6 +15,7 @@ import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { RawDataView } from './RawDataView'
 import { createRawLog, type RawLog } from './raw-log'
+import { renderProblem } from '../i18n/problem'
 
 // 把一份分析组件定义画出来（决策记录 0011 的「接入」）：一个组件一个 A2UI surface，用 katana 目录。
 // - 消息用协议 1.0，一条一条交给处理器、各自接住：校验不过时它直接抛错，一批里后面的也不处理。
@@ -182,7 +183,7 @@ export function AnalysisSurface({
   // 定义没过检查：不画，列出原因（旧的 surface 已在 effect 的清理里删掉）。
   const current = check.ok ? live : null
   const errors: readonly (string | ErrorReport)[] = !check.ok
-    ? check.problems
+    ? check.problems.map((problem) => renderProblem(problem, i18n))
     : reported && reported.id === current?.id
       ? reported.errors
       : []

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { unavailable } from './format'
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
@@ -63,7 +64,7 @@ describe('原数一栏', () => {
   it('取不到写原因，还没到写还没取到，没有取数的工具照实说', () => {
     const log = createRawLog()
     expect(render(log)).toContain('这份工具没有取数')
-    log.record('closes', { symbol: 'A' }).set({ unavailable: '上游超时' })
+    log.record('closes', { symbol: 'A' }).set(unavailable('上游超时'))
     log.record('quote', { symbol: 'B' })
     const out = render(log)
     expect(out).toContain('取不到：上游超时')

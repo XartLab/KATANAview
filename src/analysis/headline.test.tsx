@@ -5,6 +5,7 @@ import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { sourceProblem } from '../i18n/problem'
 import { i18n } from '../i18n/i18n'
 import { setDisplayZone } from '../time/current'
 import { unavailable } from './format'
@@ -125,8 +126,10 @@ describe('结论句经 A2UI 求值', () => {
 })
 
 describe('结论句的校验', () => {
-  const headline = (parts: unknown) =>
-    checkDefinition({ title: 't', components: [{ id: 'root', component: 'Headline', parts }] })
+  const headline = (parts: unknown) => {
+    const result = checkDefinition({ title: 't', components: [{ id: 'root', component: 'Headline', parts }] })
+    return result.ok ? result : { ok: false as const, problems: result.problems.map(sourceProblem) }
+  }
   const call = { call: 'quote', args: { symbol: 'A@sim', field: 'last' } }
 
   it('文字加平台函数给的值放行', () => {

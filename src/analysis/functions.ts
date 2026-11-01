@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-/* oxlint-disable katana-i18n/no-cjk-literal -- 工具的 description 是写给 Agent 看的说明，取不到的原因（没有连接、变换失败）写给 Agent 和定义的作者看（同 tables.ts 的校验与取不到的原因），都不是界面文案，不随界面语言变 */
+/* oxlint-disable katana-i18n/no-cjk-literal -- 工具的 description 是写给 Agent 看的说明，不是界面文案，不随界面语言变；取不到的原因在下面都是 msg 描述符（problem.ts），显示时翻、给 Agent 时用源文 */
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
 import type { DatasetField, DatasetRow, DatasetTable } from '@katanaview/market/wire'
+import { msg } from '@lingui/core/macro'
 import { createFunctionImplementation, type FunctionImplementation } from '@a2ui/web_core/catalog'
 import { setValue, signal, type Signal } from '@a2ui/web_core/reactivity'
 import {
@@ -21,6 +22,7 @@ import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from 
 import { isStaleValue, isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
 import type { RawEntry, RawRecorder } from './raw-log'
 import { rowsOf, type Table } from './tables'
+import { sub, type Problem } from '../i18n/problem'
 import { checkSteps } from './transform-steps'
 
 // 分析组件的平台函数（决策记录 0011）：组件里显示的数只从这里来。
@@ -83,16 +85,16 @@ const absent = <T>(value: T | null | undefined): T => (value ?? undefined) as T
 /** 输入里有取不到的原因就原样传下去（返回类型照样放宽）；没有返回 undefined。 */
 const reasonIn = <T>(...values: unknown[]): T | undefined => values.find(isUnavailable) as T | undefined
 
-/** 取数失败的原因：线上的错带了原因就用它的话，别的用错误本身的话。 */
-function reasonText(error: unknown): string {
+/** 取数失败的原因：线上的错带了原因就用它的话（服务的原话不翻），别的用错误本身的话，都没有就是我们的话。 */
+function reasonText(error: unknown): Problem {
   if (typeof error === 'object' && error !== null) {
     const reason = (error as { reason?: { text?: unknown } }).reason
-    if (typeof reason?.text === 'string' && reason.text) return reason.text
-    if (error instanceof Error && error.message) return error.message
+    if (typeof reason?.text === 'string' && reason.text) return msg`${reason.text}`
+    if (error instanceof Error && error.message) return msg`${error.message}`
   }
-  return '取数失败，服务没有说原因'
+  return msg`取数失败，服务没有说原因`
 }
-const noFeed = (symbol: string) => unavailable(`没有连接提供 ${symbol} 的行情`)
+const noFeed = (symbol: string) => unavailable(msg`没有连接提供 ${symbol} 的行情`)
 
 const numbers = (value: unknown): number[] =>
   Array.isArray(value) ? value.filter((item): item is number => typeof item === 'number' && Number.isFinite(item)) : []
@@ -107,7 +109,7 @@ function watchBars(
   count: number,
   abort: AbortSignal | undefined,
   onBars: (bars: readonly Bar[]) => void,
-  onError: (reason: string) => void,
+  onError: (reason: Problem) => void,
 ): void {
   const feed = source.feed()
   const controller = new AbortController()
@@ -232,7 +234,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const symbol = text(args.symbol)
       const source = symbol ? env.source(symbol) : null
       const raw = trace('closes', { symbol, interval: text(args.interval), count: clampCount(args.count) }, abort)
-      const fail = (reason: string) => {
+      const fail = (reason: Problem) => {
         setValue(out, unavailable(reason) as unknown as number[])
         raw(unavailable(reason))
       }
@@ -281,7 +283,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       )
       const rows = new Map<string, ReturnType<typeof statsRow>>()
       // 取不到的品种不进表；一个都没取到时，值是第一个原因。
-      const failed = new Map<string, string>()
+      const failed = new Map<string, Problem>()
       const publish = () => {
         if (rows.size > 0) {
           const table = symbols.flatMap((symbol) => rows.get(symbol) ?? [])
@@ -409,7 +411,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       )
       if (!provider) {
         if (dataset) {
-          const reason = unavailable(`没有连接提供数据集 ${dataset}`)
+          const reason = unavailable(msg`没有连接提供数据集 ${dataset}`)
           setValue(out, reason)
           trace('query', { dataset, params }, abort)(reason)
         }
@@ -449,7 +451,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             done?.()
             if (controller.signal.aborted) return
             const reason = reasonText(error)
-            const text = seconds === null ? reason : `${reason}，${seconds} 秒后重试`
+            const text: Problem = seconds === null ? reason : msg`${sub(reason)}，${seconds} 秒后重试`
             const value = last ? { ...last.result, stale: { at: last.at, reason: text } } : unavailable(text, fields)
             setValue(out, value)
             raw(value)
@@ -504,7 +506,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       }
       const problems = checkSteps(args.steps, '/steps')
       if (problems.length > 0) {
-        setValue(out, unavailable(`变换步骤不合规：${problems[0]}`))
+        setValue(out, unavailable(msg`变换步骤不合规：${sub(problems[0])}`))
         return out
       }
       // 建组件时 A2UI 先求值一遍再中止（见文件头）：等一个微任务，没中止才跑。
@@ -521,7 +523,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             setValue(out, stale ? ({ ...table, stale } as Table) : table)
           })
           .catch((error: unknown) => {
-            if (!abort?.aborted) setValue(out, unavailable(`变换失败：${reasonText(error)}`))
+            if (!abort?.aborted) setValue(out, unavailable(msg`变换失败：${sub(reasonText(error))}`))
           })
       })
       return out

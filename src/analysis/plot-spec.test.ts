@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { sourceProblem } from '../i18n/problem'
 import { checkPlotSpec } from './plot-spec'
 
 const scatter = {
@@ -60,6 +61,6 @@ describe('Plot 规格的白名单', () => {
     it(`拒绝：${name}`, () => {
       const { problems } = checkPlotSpec(spec, '/s')
       expect(problems.length).toBeGreaterThan(0)
-      expect(problems.join('\n')).toContain(expected)
+      expect(problems.map(sourceProblem).join('\n')).toContain(expected)
     })
 })

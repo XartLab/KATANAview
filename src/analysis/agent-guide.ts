@@ -2,7 +2,7 @@
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这是发给 Agent 的格式说明、不是界面文案：跟目录里的中文说明（同样只给 Agent 看）一起，不随界面语言变 */
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { TOOL_FENCE } from './reply-tools'
-import { BUILT_IN_TOOLS } from './tools'
+import { sourceList } from '../i18n/problem'
 
 // 给 Agent 看的分析工具说明（#182、决策记录 0011「同一份目录也生成给 Agent 看的说明」）：从 katana 目录的 JSON Schema
 // （A2UI 由同一份 zod 定义生成）读出组件、属性与函数，写成几行短说明，跟渲染用的永远对得上。
@@ -51,13 +51,14 @@ function hint(schema: Schema): string {
 
 function props(schema: Schema, skip: readonly string[] = []): string {
   const required = new Set(schema.required ?? [])
-  return Object.entries(schema.properties ?? {})
-    .filter(([name]) => !skip.includes(name))
-    .map(([name, prop]) => {
-      const said = ours(prop.description)
-      return `${name}${required.has(name) ? '' : '?'}（${hint(prop)}${said ? `；${said}` : ''}）`
-    })
-    .join('、')
+  return sourceList(
+    Object.entries(schema.properties ?? {})
+      .filter(([name]) => !skip.includes(name))
+      .map(([name, prop]) => {
+        const said = ours(prop.description)
+        return `${name}${required.has(name) ? '' : '?'}（${hint(prop)}${said ? `；${said}` : ''}）`
+      }),
+  )
 }
 
 /** 带结论句的图：自选里涨跌对波动的散点，涨绿跌红，悬停看这一行，上面一句话写涨得最多的涨幅。 */
@@ -70,6 +71,21 @@ const rows = {
 const best = {
   call: 'transform',
   args: { input: stats, steps: [{ aggregate: [{ op: 'max', field: 'change', as: 'best' }] }] },
+}
+// 示例定义写死在这里，不取内置工具：内置工具的字随界面语言变，Agent 的说明不该跟着界面语言变（同一份说明只用中文源文）。
+const TOOL_EXAMPLE = {
+  title: '最新价',
+  components: [
+    { id: 'root', component: 'Column', children: ['last'] },
+    {
+      id: 'last',
+      component: 'Readout',
+      label: '最新价',
+      size: 'lg',
+      format: 'price',
+      value: { call: 'quote', args: { symbol: { path: '/symbol' }, field: 'last' } },
+    },
+  ],
 }
 const PLOT_EXAMPLE = {
   title: '涨跌',
@@ -115,7 +131,7 @@ export function analysisGuide(): string {
   const functions = Object.entries(schema.functions).map(
     ([name, item]) => `- ${name}(${props(item)})：${ours(item.description)}`,
   )
-  const example = JSON.stringify(BUILT_IN_TOOLS[0].definition)
+  const example = JSON.stringify(TOOL_EXAMPLE)
   const plotExample = JSON.stringify(PLOT_EXAMPLE)
   cached = [
     `[KATANA 分析工具（目录 ${CATALOG_ID}）]`,

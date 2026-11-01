@@ -5,6 +5,7 @@ import { DataContext } from '@a2ui/web_core/v0_9'
 import { describe, expect, it } from 'vite-plus/test'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import type { Table } from './tables'
+import { serverProblem, sourceProblem, type Problem } from '../i18n/problem'
 
 // transform、field 经 A2UI 的处理器跑（跟组件里一样）：字面量的步骤、/params 的路径、别的函数的输出都要接得住。
 
@@ -52,7 +53,7 @@ describe('transform 与 field 经 A2UI 求值', () => {
 
   it('输入表是停住的：变换出的表带着同一份 stale', async () => {
     const { context } = surfaceWith({})
-    const stale = { at: 1_000, reason: '上游格式变了' }
+    const stale = { at: 1_000, reason: serverProblem('上游格式变了') }
     const input = { rows: [{ last: 2 }], fields: [], stale }
     const table = await resolve<Table & { stale?: unknown }>(context, {
       call: 'transform',
@@ -124,24 +125,24 @@ describe('transform 与 field 经 A2UI 求值', () => {
 
   it('步骤不合规、输入取不到：值里带原因，不是空表', async () => {
     const { context } = surfaceWith({})
-    const bad = await resolve<{ unavailable: string }>(context, {
+    const bad = await resolve<{ unavailable: Problem }>(context, {
       call: 'transform',
       args: { input: [1], steps: [{ lookup: 'x' }] },
     })
-    expect(bad.unavailable).toContain('/steps/0')
-    const upstream = await resolve<{ unavailable: string }>(context, {
+    expect(sourceProblem(bad.unavailable)).toContain('/steps/0')
+    const upstream = await resolve<{ unavailable: Problem }>(context, {
       call: 'transform',
       args: { input: { call: 'closes', args: { symbol: 'X@sim', interval: 'H1', count: 20 } }, steps: [] },
     })
-    expect(upstream.unavailable).toContain('X@sim')
+    expect(sourceProblem(upstream.unavailable)).toContain('X@sim')
   })
 
   it('白名单外的表达式函数在求值前就被拒', async () => {
     const { context } = surfaceWith({})
-    const out = await resolve<{ unavailable: string }>(context, {
+    const out = await resolve<{ unavailable: Problem }>(context, {
       call: 'transform',
       args: { input: [1], steps: [{ calculate: 'data("input")', as: 'y' }] },
     })
-    expect(out.unavailable).toContain('data')
+    expect(sourceProblem(out.unavailable)).toContain('data')
   })
 })

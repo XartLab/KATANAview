@@ -27,7 +27,7 @@ msgstr "全部"
 msgid "最近交易日"
 msgstr "最近交易日"
 
-#. placeholder {0}: tool.name
+#. placeholder {0}: myToolName(tool)
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "删掉「{0}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。"
 msgstr "删掉「{0}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。"

@@ -4,6 +4,8 @@ import { Select } from '../../ui/Select'
 import { formatValue, plainText } from '../format'
 import type { TableRow } from '../table-rows'
 import { colorStep, layoutTreemap, TREEMAP_H, TREEMAP_W } from '../treemap'
+import type { Problem } from '../../i18n/problem'
+import { ReasonText } from '../../ui/ReasonText'
 
 export type TreemapChoice = { label: string; field: string }
 export type TreemapLabels = {
@@ -45,14 +47,14 @@ export function TreemapView({
   labels: TreemapLabels
   /** 色例两端是多少（小数）。 */
   limit?: number
-  reason?: string | null
+  reason?: string | Problem | null
   onRow?: (row: TableRow) => void
 }) {
   const [size, setSize] = useState(sizes[0]?.field ?? '')
   const [color, setColor] = useState(colors[0]?.field ?? '')
   const [group, setGroup] = useState(groups[0]?.field ?? '')
   const [drill, setDrill] = useState<string | null>(null)
-  if (rows.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
+  if (rows.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   const shown = drill !== null && group ? rows.filter((row) => (plainText(row[group]) || '—') === drill) : rows
   const laid = layoutTreemap(shown, size || null, drill !== null ? null : group || null)
   const steps = [-3, -2, -1, 0, 1, 2, 3]

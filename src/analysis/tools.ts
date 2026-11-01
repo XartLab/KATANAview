@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { plural, t } from '@lingui/core/macro'
+import type { I18n } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
 import { i18n } from '../i18n/i18n'
+import { renderProblem, type Problem } from '../i18n/problem'
 import {
   boundCalls,
   boundDatasets,
@@ -816,11 +818,35 @@ export const HOST_KEYS: readonly string[] = ['symbol', 'watchlist', 'interval', 
 
 export type MyTool = {
   id: string
+  /** 创建时那种语言的名字（读不出 copy 标记时的兜底）；显示用 myToolName。 */
   name: string
   /** 面板选上这份工具时带上的周期与根数。 */
   interval: string
   count: number
   definition: AnalysisDefinition
+  /** 复制时起的名字（「X 的副本」）：自动起的，显示时按当前语言翻；改过名就没有这个标记（同 workspace 的 autoName）。 */
+  copy?: CopyMark
+}
+
+/** 复制的来源：内置工具（存 id，名字随语言变）或我的工具（存当时的名字，那是用户写的话，不翻）；n 是第几份（从 2 起，第一份是 1）。 */
+export type CopyMark = { of: { builtIn: string } | { text: string }; n: number }
+
+/** 复制时存的兜底名字（创建时那种语言）：「X 的副本」「X 的副本 3」。 */
+const storedCopyName = (base: string, n: number) => (n > 1 ? `${base} ${t`的副本`} ${n}` : `${base} ${t`的副本`}`)
+
+/** 「X 的副本」「X 的副本 3」：newdata 标记，显示时按当前语言翻。 */
+// 对象式 msg 的 values 编译时会丢，所以把值补在描述符上（renderProblem 按 values 填）。
+const copyName = (base: string, n: number): Problem =>
+  n > 1
+    ? { ...msg({ message: '{base} 的副本 {n}', context: 'newdata' }), values: { base, n } }
+    : { ...msg({ message: '{base} 的副本', context: 'newdata' }), values: { base } }
+
+/** 我的工具显示的名字：有复制标记的按当前语言现翻，没有就是存的名字。 */
+export function myToolName(tool: MyTool, i18nInstance: I18n = i18n): string {
+  if (!tool.copy) return tool.name
+  const of = tool.copy.of
+  const base = 'builtIn' in of ? (BUILT_IN_TOOLS.find((item) => item.id === of.builtIn)?.name ?? tool.name) : of.text
+  return renderProblem(copyName(base, tool.copy.n), i18nInstance)
 }
 
 export const isMyToolId = (value: unknown): value is string => typeof value === 'string' && MY_TOOL_ID.test(value)
@@ -838,6 +864,17 @@ const trimmed = (value: unknown): string | null =>
 const validCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= MIN_COUNT && value <= MAX_COUNT
 
+const decodeCopy = (value: unknown): CopyMark | undefined => {
+  if (typeof value !== 'object' || value === null) return undefined
+  const { of, n } = value as { of?: unknown; n?: unknown }
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 1) return undefined
+  if (typeof of !== 'object' || of === null) return undefined
+  const from = of as { builtIn?: unknown; text?: unknown }
+  if (typeof from.builtIn === 'string') return { of: { builtIn: from.builtIn }, n }
+  if (typeof from.text === 'string' && from.text) return { of: { text: from.text }, n }
+  return undefined
+}
+
 export function decodeMyTools(value: unknown): MyTool[] {
   if (!Array.isArray(value)) return []
   const out: MyTool[] = []
@@ -849,7 +886,15 @@ export function decodeMyTools(value: unknown): MyTool[] {
     if (!isMyToolId(raw.id) || !name || !check.ok) continue
     if (typeof raw.interval !== 'string' || !INTERVAL.test(raw.interval) || !validCount(raw.count)) continue
     if (out.some((tool) => tool.id === raw.id)) continue
-    out.push({ id: raw.id, name, interval: raw.interval, count: raw.count, definition: check.definition })
+    const copy = decodeCopy(raw.copy)
+    out.push({
+      id: raw.id,
+      name,
+      interval: raw.interval,
+      count: raw.count,
+      definition: check.definition,
+      ...(copy ? { copy } : {}),
+    })
     if (out.length >= MAX_MY_TOOLS) break
   }
   return out
@@ -885,16 +930,25 @@ export function applyMyToolAction(
     const count = action.count ?? ('count' in source ? source.count : 200)
     if (!INTERVAL.test(interval) || !validCount(count))
       return fail(t`周期不合法，或根数不在 ${MIN_COUNT} 到 ${MAX_COUNT}`)
-    let name = action.name === undefined ? `${source.name} ${t`的副本`}` : trimmed(action.name)
+    // 自动起的名字存一份创建时的兜底（读不出标记时用），显示时由 copy 标记按当前语言重翻；用户自己起的名字不打标记。
+    const auto = action.name === undefined
+    let n = 1
+    let name = auto ? storedCopyName(source.name, n) : trimmed(action.name)
     if (!name) return fail(plural(MAX_MY_TOOL_NAME, { other: '名字要 1 到 # 个字' }))
-    if (action.name === undefined)
-      for (let n = 2; nameTaken(list, name); n += 1) name = `${source.name} ${t`的副本`} ${n}`
+    if (auto)
+      while (nameTaken(list, name)) {
+        n += 1
+        name = storedCopyName(source.name, n)
+      }
     else if (nameTaken(list, name)) return fail(t`已经有叫「${name}」的工具`)
     const id = `my-${newId()}`
     if (!isMyToolId(id)) return fail(t`新工具的编号不合法`)
     const definition = { ...structuredClone(source.definition), title: name }
+    const of: CopyMark['of'] = BUILT_IN_TOOLS.some((tool) => tool.id === action.from)
+      ? { builtIn: action.from }
+      : { text: source.name }
     return {
-      list: [...list, { id, name, interval, count, definition }],
+      list: [...list, { id, name, interval, count, definition, ...(auto ? { copy: { of, n } } : {}) }],
       result: { ok: true, id, message: t`已复制为「${name}」` },
     }
   }
@@ -906,7 +960,8 @@ export function applyMyToolAction(
     const name = trimmed(action.name)
     if (!name) return fail(plural(MAX_MY_TOOL_NAME, { other: '名字要 1 到 # 个字' }))
     if (nameTaken(list, name, found.id)) return fail(t`已经有叫「${name}」的工具`)
-    const next = { ...found, name, definition: { ...found.definition, title: name } }
+    const next: MyTool = { ...found, name, definition: { ...found.definition, title: name } }
+    delete next.copy
     return {
       list: list.map((tool) => (tool === found ? next : tool)),
       result: { ok: true, message: t`已改名为「${name}」` },
@@ -928,8 +983,10 @@ export function applyMyToolAction(
   }
   const definition = { ...found.definition, ...(Object.keys(model).length ? { dataModel: model } : {}) }
   const check = checkDefinition(definition)
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 分隔校验原因的全角分号，原因本身是给 Agent 和定义作者看的（definition.ts），不是界面文案
-  if (!check.ok) return fail(check.problems.join('；'))
+  if (!check.ok)
+    return fail(
+      check.problems.map((problem) => renderProblem(problem, i18n)).join(t({ message: '；', context: 'separator' })),
+    )
   const next = { ...found, interval, count, definition: check.definition }
   return { list: list.map((tool) => (tool === found ? next : tool)), result: { ok: true, message: t`已改参数` } }
 }
@@ -955,7 +1012,7 @@ export type ActiveTool = {
   name: string
   description: string
   definition: AnalysisDefinition | null
-  problems: readonly string[]
+  problems: readonly Problem[]
   /** 定义绑到哪些顶层数据（要不要品种、自选列表）。 */
   keys: ReadonlySet<string>
   /** 定义用了行情函数（quote、closes、stats）：要有行情连接才算。 */
@@ -1006,7 +1063,7 @@ export function activeTool(tool: unknown, definition: unknown, mine: readonly My
         name: t`这份我的工具已经删了`,
         description: t`这份我的工具已经删了`,
         definition: null,
-        problems: [t`这份「我的工具」已经删了；在工具条上换一份`],
+        problems: [msg`这份「我的工具」已经删了；在工具条上换一份`],
         keys: new Set(),
         feed: false,
         datasets: new Set(),
@@ -1014,7 +1071,7 @@ export function activeTool(tool: unknown, definition: unknown, mine: readonly My
     return {
       custom: false,
       mine: true,
-      name: own.name,
+      name: myToolName(own),
       description: t`我的工具`,
       definition: own.definition,
       problems: [],
