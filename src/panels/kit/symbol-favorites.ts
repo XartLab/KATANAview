@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import type { ActionResult } from './types'
 
 // 品种收藏（#234）：跟账户走，所有工作区共用一份，存在个人偏好里（决策记录 0010）。
@@ -49,6 +49,6 @@ export function applySymbolFavoriteAction(
       result: { ok: true, message: t`已取消收藏 ${action.base}` },
     }
   if (favorites.length >= MAX_SYMBOL_FAVORITES)
-    return { favorites, result: { ok: false, message: t`收藏最多 ${MAX_SYMBOL_FAVORITES} 个` } }
+    return { favorites, result: { ok: false, message: t`${plural(MAX_SYMBOL_FAVORITES, { other: '收藏最多 # 个' })}` } }
   return { favorites: [...favorites, action.base], result: { ok: true, message: t`已收藏 ${action.base}` } }
 }

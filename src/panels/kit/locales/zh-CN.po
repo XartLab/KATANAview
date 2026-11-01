@@ -41,10 +41,20 @@ msgstr "。"
 msgid "（{bracket}）"
 msgstr "（{bracket}）"
 
+#. placeholder {0}: window / MINUTE
+#: src/panels/kit/alerts.ts
+msgid "{0, plural, one {# 分钟} other {# 分钟}}"
+msgstr "{0, plural, one {# 分钟} other {# 分钟}}"
+
 #. placeholder {0}: row.instruments.length
 #: src/panels/kit/SymbolBlock.tsx
 msgid "{0, plural, other {# 个市场}}"
 msgstr "{0, plural, other {# 个市场}}"
+
+#. placeholder {0}: selection.selected.size
+#: src/panels/kit/DataTable.tsx
+msgid "{0, plural, other {选了 # 行}}"
+msgstr "{0, plural, other {选了 # 行}}"
 
 #. placeholder {0}: resolved.symbol
 #: src/panels/kit/SymbolState.tsx
@@ -55,11 +65,6 @@ msgstr "{0} · 数据源里没有这个品种"
 #: src/panels/kit/SymbolState.tsx
 msgid "{0} · 没有行情"
 msgstr "{0} · 没有行情"
-
-#. placeholder {0}: window / MINUTE
-#: src/panels/kit/alerts.ts
-msgid "{0} 分钟"
-msgstr "{0} 分钟"
 
 #. placeholder {0}: source.name
 #: src/panels/kit/screens.ts
@@ -157,6 +162,31 @@ msgstr "{label}是全局设置，只能在界面的设置里改"
 msgid "{label}菜单"
 msgstr "{label}菜单"
 
+#: src/panels/kit/symbol-favorites.ts
+msgid "{MAX_SYMBOL_FAVORITES, plural, other {收藏最多 # 个}}"
+msgstr "{MAX_SYMBOL_FAVORITES, plural, other {收藏最多 # 个}}"
+
+#: src/panels/kit/targets.ts
+msgid "{MAX_TARGET_ITEMS, plural, other {一个目标组合最多 # 个品种}}"
+msgstr "{MAX_TARGET_ITEMS, plural, other {一个目标组合最多 # 个品种}}"
+
+#: src/panels/kit/targets.ts
+msgid "{MAX_TARGETS, plural, other {目标组合最多 # 个}}"
+msgstr "{MAX_TARGETS, plural, other {目标组合最多 # 个}}"
+
+#: src/panels/kit/watchlists.ts
+msgid "{MAX_WATCHLIST_SECTIONS, plural, other {一个列表最多 # 个分组}}"
+msgstr "{MAX_WATCHLIST_SECTIONS, plural, other {一个列表最多 # 个分组}}"
+
+#: src/panels/kit/watchlists.ts
+msgid "{MAX_WATCHLISTS, plural, other {最多 # 个列表}}"
+msgstr "{MAX_WATCHLISTS, plural, other {最多 # 个列表}}"
+
+#. placeholder {0}: flagName(color)
+#: src/panels/kit/watchlists.ts
+msgid "{MAX_WATCHLISTS, plural, other {最多 # 个列表}}，建不了「{0}」"
+msgstr "{MAX_WATCHLISTS, plural, other {最多 # 个列表}}，建不了「{0}」"
+
 #: src/panels/kit/tape-alerts.ts
 msgid "{mode} {min}–{max}"
 msgstr "{mode} {min}–{max}"
@@ -206,13 +236,13 @@ msgstr "{value}（单位无）"
 
 #. placeholder {0}: watchlistName(to)
 #: src/panels/kit/watchlists.ts
-msgid "「{0}」放不下（最多 {MAX_WATCHLIST_SYMBOLS} 个）"
-msgstr "「{0}」放不下（最多 {MAX_WATCHLIST_SYMBOLS} 个）"
+msgid "「{0}」放不下（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
+msgstr "「{0}」放不下（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 
 #. placeholder {0}: watchlistName(target)
 #: src/panels/kit/watchlists.ts
-msgid "「{0}」满了（最多 {MAX_WATCHLIST_SYMBOLS} 个）"
-msgstr "「{0}」满了（最多 {MAX_WATCHLIST_SYMBOLS} 个）"
+msgid "「{0}」满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
+msgstr "「{0}」满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 
 #: src/panels/kit/alerts.ts
 msgid "1 分钟"
@@ -249,14 +279,6 @@ msgstr "Bid（主动卖）"
 #: src/panels/kit/sound-events.ts
 msgid "Smart Tape 提醒"
 msgstr "Smart Tape 提醒"
-
-#: src/panels/kit/watchlists.ts
-msgid "一个列表最多 {MAX_WATCHLIST_SECTIONS} 个分组"
-msgstr "一个列表最多 {MAX_WATCHLIST_SECTIONS} 个分组"
-
-#: src/panels/kit/targets.ts
-msgid "一个目标组合最多 {MAX_TARGET_ITEMS} 个品种"
-msgstr "一个目标组合最多 {MAX_TARGET_ITEMS} 个品种"
 
 #: src/panels/kit/targets.ts
 msgid "一个目标组合只能放同一个币种的账户（权重不跨币种求和）"
@@ -457,15 +479,6 @@ msgstr "关闭设置"
 msgid "最后一个列表不能删"
 msgstr "最后一个列表不能删"
 
-#: src/panels/kit/watchlists.ts
-msgid "最多 {MAX_WATCHLISTS} 个列表"
-msgstr "最多 {MAX_WATCHLISTS} 个列表"
-
-#. placeholder {0}: flagName(color)
-#: src/panels/kit/watchlists.ts
-msgid "最多 {MAX_WATCHLISTS} 个列表，建不了「{0}」"
-msgstr "最多 {MAX_WATCHLISTS} 个列表，建不了「{0}」"
-
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.maxLayers"
@@ -532,12 +545,12 @@ msgid "列表不存在"
 msgstr "列表不存在"
 
 #: src/panels/kit/watchlists.ts
-msgid "列表满了（最多 {MAX_WATCHLIST_SYMBOLS} 个）"
-msgstr "列表满了（最多 {MAX_WATCHLIST_SYMBOLS} 个）"
+msgid "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
+msgstr "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 
 #: src/panels/kit/watchlists.ts
-msgid "列表满了（最多 {MAX_WATCHLIST_SYMBOLS} 个），{skipped} 个没加进去"
-msgstr "列表满了（最多 {MAX_WATCHLIST_SYMBOLS} 个），{skipped} 个没加进去"
+msgid "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}），{skipped} 个没加进去"
+msgstr "列表满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}），{skipped} 个没加进去"
 
 #: src/panels/kit/TemplatesDialog.tsx
 msgid "删除"
@@ -1124,10 +1137,6 @@ msgstr "撤单"
 msgid "收藏：{0}"
 msgstr "收藏：{0}"
 
-#: src/panels/kit/symbol-favorites.ts
-msgid "收藏最多 {MAX_SYMBOL_FAVORITES} 个"
-msgstr "收藏最多 {MAX_SYMBOL_FAVORITES} 个"
-
 #: src/panels/kit/SymbolBlock.tsx
 msgid "收起"
 msgstr "收起"
@@ -1517,10 +1526,6 @@ msgstr "目标数量"
 msgid "目标权重"
 msgstr "目标权重"
 
-#: src/panels/kit/targets.ts
-msgid "目标组合最多 {MAX_TARGETS} 个"
-msgstr "目标组合最多 {MAX_TARGETS} 个"
-
 #: src/panels/kit/trace/TraceDetail.tsx
 msgid "相对开始"
 msgstr "相对开始"
@@ -1906,11 +1911,6 @@ msgstr "连接行情，开始看图"
 msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "连着的本机服务断开时"
-
-#. placeholder {0}: selection.selected.size
-#: src/panels/kit/DataTable.tsx
-msgid "选了 {0} 行"
-msgstr "选了 {0} 行"
 
 #: src/panels/kit/SymbolBlock.tsx
 #: src/panels/kit/SymbolState.tsx

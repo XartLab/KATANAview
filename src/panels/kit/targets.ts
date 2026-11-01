@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Text } from './text'
-import { msg, t } from '@lingui/core/macro'
+import { msg, plural, t } from '@lingui/core/macro'
 import { canon, D, dec, normalize, parseDec, ZERO, type AccountSource } from '@katanaview/ledger'
 import type { ActionResult } from './types'
 
@@ -179,7 +179,7 @@ export function applyTargetAction(
 
   switch (action.type) {
     case 'create': {
-      if (targets.length >= MAX_TARGETS) return keep(fail(t`目标组合最多 ${MAX_TARGETS} 个`))
+      if (targets.length >= MAX_TARGETS) return keep(fail(t`${plural(MAX_TARGETS, { other: '目标组合最多 # 个' })}`))
       const name = cleanName(action.name)
       if (name === null) return keep(fail(t`名字要 1 到 ${MAX_NAME} 个字`))
       const scope = scopeOf(action.accountIds)
@@ -231,7 +231,7 @@ export function applyTargetAction(
         if (typeof value !== 'string') return fail(value[0])
         const existing = target.items.find((item) => item.instrument === action.instrument)
         if (!existing && target.items.length >= MAX_TARGET_ITEMS)
-          return fail(t`一个目标组合最多 ${MAX_TARGET_ITEMS} 个品种`)
+          return fail(t`${plural(MAX_TARGET_ITEMS, { other: '一个目标组合最多 # 个品种' })}`)
         if (target.mode === 'weights') {
           const sum = parseDec(weightSum(target.items, { instrument: action.instrument, value }))!
           if (sum.gt(HUNDRED)) return fail(t`权重合计不能超过 100%（现在是 ${canon(sum)}%）`)

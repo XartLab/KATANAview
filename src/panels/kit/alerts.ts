@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AlertCondition, AlertRepeat, AlertRule, AlertStatus } from '@katanaview/alerts'
 import { conditionKind, isPercent } from '@katanaview/alerts'
-import { msg, t } from '@lingui/core/macro'
+import { msg, plural, t } from '@lingui/core/macro'
 import { textOf, type Text } from './text'
 
 // 价格告警（#40）界面上的中文名：条件、频率、窗口、状态，与条件的写法（describeRule）。
@@ -51,7 +51,7 @@ export const statusName = (status: AlertStatus) => textOf(STATUSES.find(([id]) =
 export const repeatName = (repeat: AlertRepeat) => textOf(REPEATS.find(([id]) => id === repeat)![1])
 export const windowName = (window: number) => {
   const found = WINDOWS.find(([ms]) => ms === window)
-  return found ? textOf(found[1]) : t`${window / MINUTE} 分钟`
+  return found ? textOf(found[1]) : t`${plural(window / MINUTE, { one: '# 分钟', other: '# 分钟' })}`
 }
 
 /** 「上穿 96,500」「进入通道 95,000–96,000」「上涨 2% / 1 小时」：价格怎么写由调用方给（知不知道品种精度）。 */

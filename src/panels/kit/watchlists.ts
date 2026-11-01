@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import type { ActionResult } from './types'
 import { copyAutoName, decodeListAutoName, type ListAutoName } from './watchlist-auto-name'
 import { flagName, listAutoNameText, watchlistName } from './watchlist-name'
@@ -303,7 +303,7 @@ export function applyWatchlistAction(
 
   switch (action.type) {
     case 'create': {
-      if (lists.length >= MAX_WATCHLISTS) return same(fail(t`最多 ${MAX_WATCHLISTS} 个列表`))
+      if (lists.length >= MAX_WATCHLISTS) return same(fail(t`${plural(MAX_WATCHLISTS, { other: '最多 # 个列表' })}`))
       const given = action.name?.trim()
       const named: { name: string; autoName?: ListAutoName } = given
         ? { name: given }
@@ -332,7 +332,7 @@ export function applyWatchlistAction(
     case 'duplicate': {
       const index = lists.findIndex((list) => list.id === action.list)
       if (index < 0) return same(fail(t`列表不存在`))
-      if (lists.length >= MAX_WATCHLISTS) return same(fail(t`最多 ${MAX_WATCHLISTS} 个列表`))
+      if (lists.length >= MAX_WATCHLISTS) return same(fail(t`${plural(MAX_WATCHLISTS, { other: '最多 # 个列表' })}`))
       const source = lists[index]
       const id = newId()
       const auto = copyAutoName(source)
@@ -385,8 +385,14 @@ export function applyWatchlistAction(
           : outcome
       if (skipped > 0)
         return added
-          ? flagged(replace(list.id, next, ok(t`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个），${skipped} 个没加进去`)))
-          : same(fail(t`列表满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
+          ? flagged(
+              replace(
+                list.id,
+                next,
+                ok(t`列表满了（${plural(MAX_WATCHLIST_SYMBOLS, { other: '最多 # 个' })}），${skipped} 个没加进去`),
+              ),
+            )
+          : same(fail(t`列表满了（${plural(MAX_WATCHLIST_SYMBOLS, { other: '最多 # 个' })}）`))
       return added ? flagged(replace(list.id, next)) : same(ok(t`已经在列表里`))
     }
     case 'remove': {
@@ -406,7 +412,10 @@ export function applyWatchlistAction(
       const moving = symbols.filter((symbol) => watchlistSymbols(from).includes(symbol))
       const { list: target, skipped } = addTo(to, moving)
       // 放不下就一个都不挪，免得一半在源、一半在目标。
-      if (skipped > 0) return same(fail(t`「${watchlistName(to)}」放不下（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
+      if (skipped > 0)
+        return same(
+          fail(t`「${watchlistName(to)}」放不下（${plural(MAX_WATCHLIST_SYMBOLS, { other: '最多 # 个' })}）`),
+        )
       const drop = new Set(moving)
       const source = { ...from, items: from.items.filter((item) => item.type !== 'symbol' || !drop.has(item.ref)) }
       if (!moving.length) return same(ok())
@@ -431,7 +440,8 @@ export function applyWatchlistAction(
       const list = find(action.list)
       if (!list) return same(fail(t`列表不存在`))
       const sections = watchlistSections(list)
-      if (sections.length >= MAX_WATCHLIST_SECTIONS) return same(fail(t`一个列表最多 ${MAX_WATCHLIST_SECTIONS} 个分组`))
+      if (sections.length >= MAX_WATCHLIST_SECTIONS)
+        return same(fail(t`${plural(MAX_WATCHLIST_SECTIONS, { other: '一个列表最多 # 个分组' })}`))
       let named: { name: string; autoName?: ListAutoName }
       if (action.name === undefined || !action.name.trim()) {
         named = nextAuto(sections, (n) => ({ kind: 'group', n }))
@@ -504,7 +514,7 @@ export function applyWatchlistAction(
       let target = next.find((list) => list.flag === color)
       if (!target) {
         if (next.length >= MAX_WATCHLISTS)
-          return same(fail(t`最多 ${MAX_WATCHLISTS} 个列表，建不了「${flagName(color)}」`))
+          return same(fail(t`${plural(MAX_WATCHLISTS, { other: '最多 # 个列表' })}，建不了「${flagName(color)}」`))
         target = {
           id: newId(),
           name: flagName(color),
@@ -516,7 +526,10 @@ export function applyWatchlistAction(
         next = [...next, target]
       }
       const { list: flagged, skipped } = addTo(target, symbols)
-      if (skipped > 0) return same(fail(t`「${watchlistName(target)}」满了（最多 ${MAX_WATCHLIST_SYMBOLS} 个）`))
+      if (skipped > 0)
+        return same(
+          fail(t`「${watchlistName(target)}」满了（${plural(MAX_WATCHLIST_SYMBOLS, { other: '最多 # 个' })}）`),
+        )
       return { lists: next.map((list) => (list.id === flagged.id ? flagged : list)), result: ok(undefined, flagged.id) }
     }
   }

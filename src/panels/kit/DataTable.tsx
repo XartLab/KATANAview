@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
@@ -598,7 +599,7 @@ export function DataTable<Row extends object>({
         </ContextMenu.Positioner>
       </ContextMenu.Portal>
       <span className="kc-visually-hidden" role="status">
-        {selection.selected.size > 1 ? t`选了 ${selection.selected.size} 行` : ''}
+        {selection.selected.size > 1 ? t`${plural(selection.selected.size, { other: '选了 # 行' })}` : ''}
       </span>
     </ContextMenu.Root>
   )
