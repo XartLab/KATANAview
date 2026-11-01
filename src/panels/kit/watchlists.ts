@@ -196,13 +196,15 @@ const fail = (message: string): ActionResult => ({ ok: false, message })
 
 export type WatchlistOutcome = { lists: Watchlist[]; result: ActionResult }
 
-/** 没给名字的新列表叫「列表 N」、新分组叫「分组 N」：存标记（N 从个数加一起取没用过的最小数），名字存创建时的文字当兜底。 */
+/** 没给名字的新列表叫「列表 N」、新分组叫「分组 N」：存标记，名字存创建时的文字当兜底。N 从个数加一起，
+ * 和现有条目按「当前语言显示的名字」比，不按存的 name：切了语言，中文的「列表 3」显示成 List 3，新建不能再撞它。 */
 function nextAuto(
-  names: readonly string[],
+  entries: readonly { name: string; autoName?: ListAutoName }[],
   make: (n: number) => ListAutoName,
 ): { name: string; autoName: ListAutoName } {
-  let n = names.length + 1
-  while (names.includes(listAutoNameText(make(n)))) n += 1
+  const shown = new Set(entries.map((entry) => watchlistName(entry)))
+  let n = entries.length + 1
+  while (shown.has(listAutoNameText(make(n)))) n += 1
   return { name: listAutoNameText(make(n)), autoName: make(n) }
 }
 
@@ -305,10 +307,7 @@ export function applyWatchlistAction(
       const given = action.name?.trim()
       const named: { name: string; autoName?: ListAutoName } = given
         ? { name: given }
-        : nextAuto(
-            lists.map((list) => list.name),
-            (n) => ({ kind: 'list', n }),
-          )
+        : nextAuto(lists, (n) => ({ kind: 'list', n }))
       if (named.name.length > MAX_WATCHLIST_NAME) return same(fail(t`名字最多 ${MAX_WATCHLIST_NAME} 字`))
       const id = newId()
       const list: Watchlist = {
@@ -433,10 +432,7 @@ export function applyWatchlistAction(
       if (sections.length >= MAX_WATCHLIST_SECTIONS) return same(fail(t`一个列表最多 ${MAX_WATCHLIST_SECTIONS} 个分组`))
       let named: { name: string; autoName?: ListAutoName }
       if (action.name === undefined || !action.name.trim()) {
-        named = nextAuto(
-          sections.map((section) => section.name),
-          (n) => ({ kind: 'group', n }),
-        )
+        named = nextAuto(sections, (n) => ({ kind: 'group', n }))
       } else {
         const name = checkName(action.name)
         if (typeof name !== 'string') return same(name)

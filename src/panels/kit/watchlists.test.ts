@@ -391,6 +391,19 @@ describe('自选自动名（newdata，照工作区）', () => {
     expect(watchlistName(renamed)).toBe('Futures')
   })
 
+  it('切了语言再新建，自动编号不重：删掉「列表 2」后剩「列表 3」（中文），切到英文新建不能再撞成 List 3', async () => {
+    const two = apply([...DEFAULT_WATCHLISTS], { type: 'create' }).lists
+    const three = apply(two, { type: 'create' }).lists
+    expect(three.map((item) => watchlistName(item))).toEqual(['自选', '列表 2', '列表 3'])
+    const without2 = apply(three, { type: 'delete', list: three[1].id }).lists
+    await activateLocale('en')
+    const created = apply(without2, { type: 'create' }).lists
+    const names = created.map((item) => watchlistName(item))
+    expect(names).toEqual(['Watchlist', 'List 3', 'List 4'])
+    expect(new Set(names).size).toBe(names.length)
+    expect(created[2].autoName).toEqual({ kind: 'list', n: 4 })
+  })
+
   it('复制自动名的列表：副本带原名的标记，切到英文跟着翻；分组新建也存标记', async () => {
     const { lists } = apply([...DEFAULT_WATCHLISTS], { type: 'duplicate', list: DEFAULT_WATCHLISTS[0].id })
     expect(lists[1].autoName).toEqual({ kind: 'copy', of: { kind: 'default' } })
