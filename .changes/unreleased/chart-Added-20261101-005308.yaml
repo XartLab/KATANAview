@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Chart study labels can be localized.** Study inputs, dropdown options, line names and short names now default to English and are filled in by the host's `labels` callback by id, so an app can show them in its own language. A new `sourceOptions` export gives the price-source dropdown in the same way."
+time: 2026-11-01T00:53:08Z
