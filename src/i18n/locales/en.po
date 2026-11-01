@@ -201,7 +201,7 @@ msgid "{0} 账户"
 msgstr "{0} account"
 
 #. placeholder {0}: textOf(state.message)
-#: src/connections/service-link.ts
+#: src/connections/service-link-view.ts
 msgid "{0}，稍后自动重连"
 msgstr "{0}, reconnecting shortly"
 
@@ -222,11 +222,8 @@ msgstr "{0}: {1}"
 msgid "{0}。点「重新检查」重新连接。"
 msgstr "{0}. Click \"Recheck\" to reconnect."
 
-#. placeholder {0}: info.note
 #. placeholder {0}: state.config.positionModeName
-#. placeholder {1}: info.state === 'needs_setup' ? t`还没配置` : t`现在不可用`
 #. placeholder {1}: state.config.positionMode
-#: src/connections/service-sources.ts
 #: src/shell/AccountSummary.tsx
 msgid "{0}（{1}）"
 msgstr "{0} ({1})"
@@ -251,6 +248,16 @@ msgstr "{0} (local service)"
 #: src/shell/DatasetSourcesPane.tsx
 msgid "{0}（没连上）"
 msgstr "{0} (not connected)"
+
+#. placeholder {0}: info.note
+#: src/connections/service-sources.ts
+msgid "{0}（现在不可用）"
+msgstr "{0} (unavailable right now)"
+
+#. placeholder {0}: info.note
+#: src/connections/service-sources.ts
+msgid "{0}（还没配置）"
+msgstr "{0} (not set up yet)"
 
 #. placeholder {0}: i18n._(APP_BUILD)
 #: src/shell/AboutDialog.tsx
@@ -1036,10 +1043,6 @@ msgstr "{where}.title must be a name of 1 to {MAX_TITLE} characters"
 #: src/analysis/script/definition.ts
 msgid "{where}.width 要是 1 到 {MAX_OBJECT_WIDTH} 的数（默认 1）"
 msgstr "{where}.width must be a number from 1 to {MAX_OBJECT_WIDTH} (default 1)"
-
-#: src/connections/agent-permissions.ts
-msgid "{who} 没有「{resource}」的权限；{where}"
-msgstr "{who} has no permission for \"{resource}\"; {where}"
 
 #. placeholder {0}: zoneOffsetLabel(zone, at)
 #: src/time/zone.ts
@@ -1910,7 +1913,7 @@ msgstr "Next month"
 
 #: src/connections/agent-permissions.ts
 msgid "下单必须经人确认（决策记录 0006），不提供「允许」"
-msgstr "Placing orders needs a person's confirmation (decision record 0006); \"Allow\" is not offered"
+msgstr "Placing orders needs human confirmation (decision record 0006); \"Allow\" is not offered"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3282,7 +3285,7 @@ msgstr "Ledger backfill"
 
 #: src/connections/agent-permissions.ts
 msgid "台账补录必须经人确认（决策记录 0014），不提供「允许」"
-msgstr "Ledger backfill needs a person's confirmation (decision record 0014); \"Allow\" is not offered"
+msgstr "Ledger backfill needs human confirmation (decision record 0014); \"Allow\" is not offered"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
@@ -3616,10 +3619,6 @@ msgstr "Chart settings"
 msgid "图表设置 › 价格轴"
 msgstr "Chart settings › Price scale"
 
-#: src/connections/agent-permissions.ts
-msgid "在「连接」里的 Agent 权限中开启"
-msgstr "Turn on in Agent permissions under \"Connections\""
-
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "在上面挑一条，在这里编辑它的译文。"
 msgstr "Pick an entry above to edit its translation here."
@@ -3811,8 +3810,9 @@ msgid "套到当前的图上"
 msgstr "Apply to the current chart"
 
 #: src/connections/agent-permissions.ts
+msgctxt "preset"
 msgid "委托"
-msgstr "Orders"
+msgstr "Delegate"
 
 #: src/ui/Cite.tsx
 msgid "字段"
@@ -4603,7 +4603,7 @@ msgstr "intent"
 
 #: src/connections/agent-permissions.ts
 msgid "成交、委托、资金流水先进待确认批次；开账户、加品种、写备注也要人确认"
-msgstr "Fills, orders and cash flows go into a pending-confirmation batch first; opening accounts, adding instruments and writing notes also need a person's confirmation"
+msgstr "Fills, orders and cash flows go into a pending-confirmation batch first; opening accounts, adding instruments and writing notes also need human confirmation"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4745,12 +4745,12 @@ msgctxt "tooltip"
 msgid "把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。"
 msgstr "Send this text to your Agent. It must be able to run scripts in a browser, such as Claude Code, Codex or Cursor."
 
-#: src/connections/alice-sim.ts
 #: src/shell/PendingQueueDialog.tsx
 msgid "拒绝"
 msgstr "Reject"
 
 #: src/connections/agent-permissions.ts
+#: src/connections/alice-sim.ts
 msgctxt "permission"
 msgid "拒绝"
 msgstr "Deny"
@@ -4928,7 +4928,7 @@ msgstr "Notices from fired alerts close on their own after the set time; when of
 
 #: src/connections/alice-sim.ts
 msgid "提问场景只有这一轮，开新对话再试别的。"
-msgstr "The question scenario has only this round; start a new conversation to try something else."
+msgstr "The question scenario has only this turn; start a new conversation to try something else."
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "搜 id、源文、译文"
@@ -5153,13 +5153,9 @@ msgstr "Message IDs"
 msgid "hotkey.chart.draw.fib-retracement.name"
 msgstr "Fib retracement"
 
+#: src/connections/connection-view.ts
 #: src/shell/ChatAgents.tsx
 #: src/shell/ConnectionRow.tsx
-msgid "断开"
-msgstr "Disconnect"
-
-#: src/connections/connection-view.ts
-msgctxt "button"
 msgid "断开"
 msgstr "Disconnect"
 
@@ -5366,7 +5362,7 @@ msgstr "An update needs id and patch"
 msgid "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
 msgstr "{tooLong, plural, one {# translation} other {# translations}} longer than {MAX_OVERRIDE_LENGTH, plural, one {# character} other {# characters}}; not saved."
 
-#: src/connections/service-link.ts
+#: src/connections/service-link-view.ts
 msgid "有数据源用到本机服务时才连"
 msgstr "Connects when a data source needs the local service"
 
@@ -5380,12 +5376,11 @@ msgstr "Service and app versions do not match"
 
 #: src/connections/connection-state.ts
 #: src/connections/engine.ts
-#: src/connections/service-sources.ts
 msgid "服务没有说原因"
 msgstr "The service gave no reason"
 
 #. placeholder {0}: state.version
-#: src/connections/service-link.ts
+#: src/connections/service-link-view.ts
 msgid "服务版本 {0}"
 msgstr "Service version {0}"
 
@@ -5423,9 +5418,8 @@ msgstr "Not connected"
 
 #: src/connections/connection-view.ts
 #: src/connections/local-service.ts
-#: src/connections/service-link.ts
 msgid "未连接本机服务"
-msgstr "Not connected to local service"
+msgstr "Not connected to the local service"
 
 #: src/connections/connection-state.ts
 #: src/connections/engine.ts
@@ -5681,11 +5675,11 @@ msgstr "The simulated agent wants to read which instruments are in the watchlist
 
 #: src/connections/alice-sim.ts
 msgid "模拟 Agent 按脚本交的工具；数都按联动组的品种现算。"
-msgstr "Tool the simulated agent hands over per script; the numbers are computed live from the instruments in the linked group."
+msgstr "Scripted tool from the simulated agent; its numbers are computed live from the instruments in the linked group."
 
 #: src/connections/alice-sim.ts
 msgid "模拟 Agent 按脚本交的散点；数都按自选列表现算。"
-msgstr "Scatter the simulated agent hands over per script; the numbers are computed live from the watchlist."
+msgstr "Scripted scatter from the simulated agent; its numbers are computed live from the watchlist."
 
 #: src/connections/alice-sim.ts
 msgid "模拟 Agent 的提问，选项由它给，没有「其他」。"
@@ -5805,7 +5799,7 @@ msgstr "Connecting to local service"
 msgid "正在连接本机服务…"
 msgstr "Connecting to the local service…"
 
-#: src/connections/service-link.ts
+#: src/connections/service-link-view.ts
 msgid "正在连接本机服务的行情通道…"
 msgstr "Connecting to the local service's market data channel…"
 
@@ -6318,7 +6312,7 @@ msgstr "Click the water to feed the koi"
 
 #: src/connections/alice-sim.ts
 msgid "点对话里这一轮下面的「这一轮」展开时间线，看每一步花了多久。"
-msgstr "Click \"This round\" under the round in the conversation to expand the timeline and see how long each step took."
+msgstr "Click \"This turn\" under a turn in the conversation to expand its timeline and see how long each step took."
 
 #: src/shell/SymbolSearch.tsx
 msgid "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
@@ -6387,7 +6381,6 @@ msgid "现价还没到"
 msgstr "Last price not reached yet"
 
 #: src/connections/connection-view.ts
-#: src/connections/service-sources.ts
 msgid "现在不可用"
 msgstr "Unavailable right now"
 
@@ -6450,10 +6443,6 @@ msgstr "Market changes"
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
 msgstr "Market changes"
-
-#: src/connections/agent-permissions.ts
-msgid "目标不在 {who} 被授权的工作区范围内；{where}"
-msgstr "The target is outside the workspaces {who} is authorized for; {where}"
 
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
@@ -6764,7 +6753,7 @@ msgstr "Can trade"
 
 #: src/connections/agent-permissions.ts
 msgid "能看界面和交易数据，什么都改不了"
-msgstr "Can view the interface and trading data, but change nothing"
+msgstr "Can view the app and trading data, but change nothing"
 
 #: src/shell/my-stuff.ts
 msgid "脚本"
@@ -6881,15 +6870,15 @@ msgstr "The market data source comes from the local service, which was not found
 msgid "行情通道"
 msgstr "Market data channel"
 
-#: src/connections/service-link.ts
+#: src/connections/service-link-view.ts
 msgid "行情通道已断开"
 msgstr "Market data channel disconnected"
 
-#: src/connections/service-link.ts
+#: src/connections/service-link-view.ts
 msgid "行情通道已连上"
 msgstr "Market data channel connected"
 
-#: src/connections/service-link.ts
+#: src/connections/service-link-view.ts
 msgid "行情通道待用"
 msgstr "Market data channel on standby"
 
@@ -6903,15 +6892,15 @@ msgstr "Market data channel disconnected: {0}"
 msgid "行情通道断开了（{0}），界面正在自动重连。一直连不上，请重启 KATANA。"
 msgstr "Market data channel disconnected ({0}); the interface is reconnecting automatically. If it keeps failing, restart KATANA."
 
-#: src/connections/service-link.ts
+#: src/connections/service-link-view.ts
 msgid "行情通道版本不符"
 msgstr "Market data channel version mismatch"
 
-#: src/connections/service-link.ts
+#: src/connections/service-link-view.ts
 msgid "行情通道被本机服务拒绝"
 msgstr "Market data channel rejected by the local service"
 
-#: src/connections/service-link.ts
+#: src/connections/service-link-view.ts
 msgid "行情通道连接中"
 msgstr "Market data channel connecting"
 
@@ -7155,7 +7144,7 @@ msgstr "Reads return data immediately and can't pause for a person to confirm; o
 
 #: src/connections/agent-permissions.ts
 msgid "读界面状态"
-msgstr "Read interface state"
+msgstr "Read app state"
 
 #: src/shell/use-external-reason.ts
 msgid "读过外部内容：{names}"
@@ -7524,7 +7513,6 @@ msgid "还没有连接"
 msgstr "No connections yet"
 
 #: src/connections/connection-view.ts
-#: src/connections/service-sources.ts
 msgid "还没配置"
 msgstr "Not set up yet"
 
@@ -7535,7 +7523,7 @@ msgstr "This replay segment already has a replay account"
 
 #: src/connections/alice-sim.ts
 msgid "这一轮被你停下了。"
-msgstr "You stopped this round."
+msgstr "You stopped this turn."
 
 #: src/connections/local-service.ts
 msgid "这不是 KATANA 本机服务"
@@ -7592,10 +7580,6 @@ msgstr "This browser is not registered yet: open the link printed in the termina
 #: src/analysis/economic-calendar.ts
 msgid "这个范围里没有符合条件的事件"
 msgstr "No matching events in this range"
-
-#: src/connections/agent-permissions.ts
-msgid "这个调用会改到所有工作区，而 {who} 只被授权了指定的工作区；{where}「全部工作区」"
-msgstr "This call changes all workspaces, but {who} is only authorized for specific workspaces; {where} \"All workspaces\""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -7684,35 +7668,35 @@ msgstr "This order has no limit price"
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本交的一个分析工具，看联动品种的 24 小时涨跌、成交额和收盘价走势。按你的话现做工具要连上本机的 OpenAlice。"
-msgstr "This is an analysis tool the **simulated agent** hands over per script; it shows the 24h change, turnover and close trend of the linked instruments. Building the tool live from your words needs a connection to the local OpenAlice."
+msgstr "This is an analysis tool from the **simulated agent**. It shows the 24h change, turnover and close trend of the linked instruments. To build tools from your own requests, connect to the local OpenAlice."
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本交的一个指标脚本，在主图上画一条 EMA，长度默认 10 根，在图层设置里能调。按你的话现写脚本要连上本机的 OpenAlice。"
-msgstr "This is an indicator script the **simulated agent** hands over per script; it draws an EMA on the main chart, default length 10 bars, adjustable in layer settings. Writing the script live from your words needs a connection to the local OpenAlice."
+msgstr "This is an indicator script from the **simulated agent**. It draws an EMA on the main chart; the default length is 10 bars, adjustable in layer settings. To write scripts from your own requests, connect to the local OpenAlice."
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本交的一个散点：自选里每个品种一个点，横轴是区间涨跌（百分数），纵轴是每根收益的波动。按你的话现做图要连上本机的 OpenAlice。"
-msgstr "This is a scatter the **simulated agent** hands over per script: one dot per watchlist instrument, x-axis the range change (percent), y-axis the volatility per bar. Building the chart live from your words needs a connection to the local OpenAlice."
+msgstr "This is a scatter from the **simulated agent**: one dot per watchlist instrument, with the range change (%) on the x-axis and the volatility per bar on the y-axis. To build charts from your own requests, connect to the local OpenAlice."
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本交的一个涨跌排行工具：数取自模拟数据集，领涨的品种和价格旁边各带一枚来源角标，点开能看到数据时点并打开原表。按你的话现做工具要连上本机的 OpenAlice。"
-msgstr "This is a movers-ranking tool the **simulated agent** hands over per script: the numbers come from the simulated dataset; the top gainer and its price each carry a source badge; clicking shows the data timepoint and opens the source table. Building the tool live from your words needs a connection to the local OpenAlice."
+msgstr "This is a movers-ranking tool from the **simulated agent**. Its numbers come from the simulated dataset. The top gainer and its price each carry a source badge; click one to see the data timepoint and open the source table. To build tools from your own requests, connect to the local OpenAlice."
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本写的一段带来源脚注的话：涨跌排行取自模拟数据集[^dataset:sim.movers]，[^dataset:cn.notReal]写错了数据集 id（不会画角标），另有一条外部消息[^external:某财经早报]。"
-msgstr "This is a text the **simulated agent** writes per script, with source footnotes: the movers ranking comes from the simulated dataset[^dataset:sim.movers], [^dataset:cn.notReal] has a wrong dataset id (no badge will be drawn), and there is an external message[^external:某财经早报]."
+msgstr "This is a reply from the **simulated agent**, with source footnotes. The movers ranking comes from the simulated dataset[^dataset:sim.movers]; [^dataset:cn.notReal] has a wrong dataset id, so no badge is drawn; and there is an external message[^external:Morning Finance Brief]."
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本写的回复：报告已经放进收件箱，在「Agent 报告」面板里看。"
-msgstr "This is a reply the **simulated agent** writes per script: the report is already in the inbox; see it in the \"Agent report\" panel."
+msgstr "This is a reply from the **simulated agent**. The report is in the inbox; see it in the \"Agent Reports\" panel."
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本写的报告，只在开发与测试里有，用来把报告格子走一遍；里面没有行情数字。"
-msgstr "This is a report the **simulated agent** writes per script, present only in development and tests, to walk through the report cells; it has no market numbers."
+msgstr "This is a report from the **simulated agent**. It exists only in development and tests, to walk through the report cells; it contains no market numbers."
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 的「时间线」场景：这一轮调了 3 次工具，第 2 次失败，第 3 次最慢。"
-msgstr "This is the simulated agent's \"timeline\" scenario: this round called 3 tools; the 2nd failed and the 3rd was the slowest."
+msgstr "This is the simulated agent's timeline scenario: this turn called 3 tools; the 2nd failed and the 3rd was the slowest."
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 的回复，只在开发与测试里有，用来把对话走一遍："
@@ -7801,10 +7785,6 @@ msgid "连接"
 msgstr "Connections"
 
 #: src/connections/connection-view.ts
-msgctxt "button"
-msgid "连接"
-msgstr "Connections"
-
 #: src/shell/ConnectionRow.tsx
 msgctxt "连接按钮"
 msgid "连接"
