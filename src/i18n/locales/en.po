@@ -7075,8 +7075,9 @@ msgid "连接 {name}"
 msgstr "Connect {name}"
 
 #: src/shell/SymbolSearch.tsx
+msgctxt "button"
 msgid "连接…"
-msgstr "Connections…"
+msgstr "Connect…"
 
 #: src/shell/AgentInvite.tsx
 msgid "连接你的 Agent"

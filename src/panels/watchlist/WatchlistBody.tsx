@@ -13,6 +13,7 @@ import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/wa
 import { groupRows, watchRow, type RowFilter } from '../kit/watchlist-model'
 import { WatchlistTable } from './WatchlistTable'
 import { watchlistName } from '../kit/watchlist-name'
+import { t } from '@lingui/core/macro'
 
 // 自选主体：列表里的品种拼上品种目录（名字、类型、精度）与实时 24 小时行情，按筛选与排序显示成表（WatchlistTable）。
 // 列表不要连接也能看能改：数据源没连时价格都是「—」，上面一行说明。搜索框照 OpenMarket 在品种列上面，只筛这个面板看到的行，
@@ -111,7 +112,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         <div className="kc-wl-note" role="status">
           <span>没连数据源，价格都不显示。</span>
           <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
-            连接…
+            {t({ message: '连接…', context: 'button' })}
           </Button>
         </div>
       )}

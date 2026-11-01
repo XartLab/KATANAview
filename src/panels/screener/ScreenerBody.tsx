@@ -72,7 +72,7 @@ export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
     return (
       <PanelState
         title={t`没有连接提供加密全市场行情`}
-        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>{t`连接…`}</Button>}
+        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>{t({ message: '连接…', context: 'button' })}</Button>}
       >
         <p>
           {known

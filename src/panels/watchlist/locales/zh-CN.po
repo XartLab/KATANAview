@@ -284,6 +284,11 @@ msgstr "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开�
 msgid "连接…"
 msgstr "连接…"
 
+#: src/panels/watchlist/WatchlistBody.tsx
+msgctxt "button"
+msgid "连接…"
+msgstr "连接…"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "连板"
 msgstr "连板"
