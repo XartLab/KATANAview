@@ -728,6 +728,15 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.maximum-levels.input.type.option.volume': () =>
     i18n._({ id: 'study.maximum-levels.input.type.option.volume', message: '成交量' }),
   'study.maximum-levels.short': () => i18n._({ id: 'study.maximum-levels.short', message: '最大价位' }),
+  'study.maximum-levels.text.currentDay': () => i18n._({ id: 'study.maximum-levels.text.currentDay', message: '今天' }),
+  'study.maximum-levels.text.lastDay': () => i18n._({ id: 'study.maximum-levels.text.lastDay', message: '昨天' }),
+  'study.maximum-levels.text.currentWeek': () =>
+    i18n._({ id: 'study.maximum-levels.text.currentWeek', message: '本周' }),
+  'study.maximum-levels.text.lastWeek': () => i18n._({ id: 'study.maximum-levels.text.lastWeek', message: '上周' }),
+  'study.maximum-levels.text.currentMonth': () =>
+    i18n._({ id: 'study.maximum-levels.text.currentMonth', message: '本月' }),
+  'study.maximum-levels.text.lastMonth': () => i18n._({ id: 'study.maximum-levels.text.lastMonth', message: '上月' }),
+  'study.maximum-levels.text.contract': () => i18n._({ id: 'study.maximum-levels.text.contract', message: '全部' }),
   'study.mfi.input.length': () => i18n._({ id: 'study.mfi.input.length', message: '长度' }),
   'study.mfi.input.lower': () => i18n._({ id: 'study.mfi.input.lower', message: '超卖线' }),
   'study.mfi.input.upper': () => i18n._({ id: 'study.mfi.input.upper', message: '超买线' }),
@@ -776,11 +785,11 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.pivots.input.type.option.camarilla': () =>
     i18n._({ id: 'study.pivots.input.type.option.camarilla', message: 'Camarilla' }),
   'study.pivots.input.type.option.classic': () =>
-    i18n._({ id: 'study.pivots.input.type.option.classic', message: '经典（待核对）' }),
+    i18n._({ id: 'study.pivots.input.type.option.classic', message: 'Classic' }),
   'study.pivots.input.type.option.fibonacci': () =>
-    i18n._({ id: 'study.pivots.input.type.option.fibonacci', message: '斐波那契（待核对）' }),
+    i18n._({ id: 'study.pivots.input.type.option.fibonacci', message: 'Fibonacci' }),
   'study.pivots.input.type.option.traditional': () =>
-    i18n._({ id: 'study.pivots.input.type.option.traditional', message: '传统（待核对）' }),
+    i18n._({ id: 'study.pivots.input.type.option.traditional', message: 'Traditional' }),
   'study.pivots.input.type.option.woodie': () =>
     i18n._({ id: 'study.pivots.input.type.option.woodie', message: 'Woodie' }),
   'study.pivots.input.width': () => i18n._({ id: 'study.pivots.input.width', message: '线宽' }),
@@ -970,17 +979,17 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.volume-profile-auto-anchored.input.anchor.option.highestHigh': () =>
     i18n._({
       id: 'study.volume-profile-auto-anchored.input.anchor.option.highestHigh',
-      message: '最高价最高（Highest High）',
+      message: '最高价最高（Highest high）',
     }),
   'study.volume-profile-auto-anchored.input.anchor.option.highestVolume': () =>
     i18n._({
       id: 'study.volume-profile-auto-anchored.input.anchor.option.highestVolume',
-      message: '成交量最大（Highest Volume）',
+      message: '成交量最大（Highest volume）',
     }),
   'study.volume-profile-auto-anchored.input.anchor.option.lowestLow': () =>
     i18n._({
       id: 'study.volume-profile-auto-anchored.input.anchor.option.lowestLow',
-      message: '最低价最低（Lowest Low）',
+      message: '最低价最低（Lowest low）',
     }),
   'study.volume-profile-auto-anchored.input.anchor.option.month': () =>
     i18n._({ id: 'study.volume-profile-auto-anchored.input.anchor.option.month', message: '月' }),

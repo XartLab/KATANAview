@@ -152,12 +152,12 @@ export const DYNAMIC_LEVELS_CHANNEL: StudyDef = {
       default: 'volume',
       options: [
         [MODES[0], 'Volume'],
-        [MODES[1], 'Positive Delta'],
-        [MODES[2], 'Negative Delta'],
+        [MODES[1], 'Positive delta'],
+        [MODES[2], 'Negative delta'],
         [MODES[3], 'Delta (absolute)'],
       ],
     },
-    { key: 'period', label: 'Period (bars)', type: 'int', default: 40, min: 1, max: 5000 },
+    { key: 'period', label: 'Length', type: 'int', default: 40, min: 1, max: 5000 },
   ],
   compute: dynamicLevelsChannel,
 }

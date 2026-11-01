@@ -1861,6 +1861,11 @@ msgid "study.cci.title"
 msgstr "CCI 顺势指标"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pivots.input.type.option.classic"
+msgstr "Classic"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.commentTooLong"
 msgstr "comment 不超过 {MAX_COMMENT} 字"
@@ -2037,6 +2042,11 @@ msgstr "exchangeOrderId 不合法"
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.badExternal"
 msgstr "external 要有 provider 与 ref"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pivots.input.type.option.fibonacci"
+msgstr "Fibonacci"
 
 #: src/analysis/script/definition.ts
 msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
@@ -2659,6 +2669,11 @@ msgid "TradingView 数据 · 只做参考"
 msgstr "TradingView 数据 · 只做参考"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pivots.input.type.option.traditional"
+msgstr "Traditional"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badReview"
 msgstr "tripReviews 里有不合法的复盘（缺 id，或账户对不上）"
@@ -2887,6 +2902,11 @@ msgstr "上周"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.maximum-levels.text.lastWeek"
+msgstr "上周"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.vwap-twap.plot.upper1"
 msgstr "上带 1"
 
@@ -2908,6 +2928,11 @@ msgstr "上影线"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.input.period.option.lastMonth"
+msgstr "上月"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.maximum-levels.text.lastMonth"
 msgstr "上月"
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
@@ -3605,6 +3630,11 @@ msgstr "今天"
 msgid "study.maximum-levels.input.period.option.currentDay"
 msgstr "今天"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.maximum-levels.text.currentDay"
+msgstr "今天"
+
 #: src/analysis/economic-calendar.ts
 msgid "今天"
 msgstr "今天"
@@ -4043,11 +4073,6 @@ msgstr "会话值清零"
 msgid "study.cvd.input.session"
 msgstr "会话清零"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.pivots.input.type.option.traditional"
-msgstr "传统（待核对）"
-
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算"
 msgstr "估算"
@@ -4467,6 +4492,11 @@ msgid "study.maximum-levels.input.period.option.contract"
 msgstr "全部"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.maximum-levels.text.contract"
+msgstr "全部"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-all-patterns.title"
 msgstr "全部 K 线形态"
@@ -4701,7 +4731,7 @@ msgstr "最低价"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-auto-anchored.input.anchor.option.lowestLow"
-msgstr "最低价最低（Lowest Low）"
+msgstr "最低价最低（Lowest low）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -5093,7 +5123,7 @@ msgstr "最高价"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-auto-anchored.input.anchor.option.highestHigh"
-msgstr "最高价最高（Highest High）"
+msgstr "最高价最高（Highest high）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9570,7 +9600,7 @@ msgstr "成交量（两头）"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-auto-anchored.input.anchor.option.highestVolume"
-msgstr "成交量最大（Highest Volume）"
+msgstr "成交量最大（Highest volume）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -10663,11 +10693,6 @@ msgid "文档"
 msgstr "文档"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.pivots.input.type.option.fibonacci"
-msgstr "斐波那契（待核对）"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.fib-retracement.title"
 msgstr "斐波那契回撤"
@@ -11105,6 +11130,11 @@ msgstr "时间窗（秒）"
 msgid "study.maximum-levels.input.period.option.lastDay"
 msgstr "昨天"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.maximum-levels.text.lastDay"
+msgstr "昨天"
+
 #: src/analysis/economic-calendar.ts
 msgid "昨天"
 msgstr "昨天"
@@ -11379,7 +11409,17 @@ msgstr "本周"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
+msgid "study.maximum-levels.text.currentWeek"
+msgstr "本周"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
 msgid "study.maximum-levels.input.period.option.currentMonth"
+msgstr "本月"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.maximum-levels.text.currentMonth"
 msgstr "本月"
 
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -14408,11 +14448,6 @@ msgstr "终点边框"
 #: src/panels/catalog.ts
 msgid "panel.group.terminal.title"
 msgstr "终端"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.pivots.input.type.option.classic"
-msgstr "经典（待核对）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts

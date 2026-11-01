@@ -66,6 +66,6 @@ export const VSA_WSD: StudyDef = {
   short: 'VSA WSD',
   overlay: false,
   precision: 1,
-  inputs: [{ key: 'period', label: 'Average period', type: 'int', default: 100, min: 1, max: 10_000 }],
+  inputs: [{ key: 'period', label: 'Average length', type: 'int', default: 100, min: 1, max: 10_000 }],
   compute: (bars, inputs, env) => vsaWsd(bars, inputs, env.tick),
 }

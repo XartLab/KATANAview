@@ -18,7 +18,7 @@ const FIB_INPUTS: StudyInput[] = [
   flag('extendLeft', 'Extend left', false),
   flag('showLevels', 'Show levels', true),
   flag('showPrices', 'Show prices', true),
-  ...FIB_EXTRA.map((extra) => flag(`level${extra}`, `Draw ${extra}`, false)),
+  ...FIB_EXTRA.map((extra) => flag(`level${extra}`, `Show ${extra}`, false)),
 ]
 
 export const AUTO_LEVEL_STUDIES: readonly StudyDef[] = [

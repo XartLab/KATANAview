@@ -56,6 +56,11 @@ describe('指标输入标签', () => {
       if (!def) return true
       const rest = id.slice(`study.${def.id}.`.length)
       if (rest === 'short' || rest.startsWith('plot.')) return false
+      // 线上写的字（text.<时段>）：与同一个下拉的选项对得上，最大价位线上的时段字。
+      if (rest.startsWith('text.')) {
+        const period = def.inputs.find((item) => item.key === 'period')
+        return !(period?.type === 'enum' && period.options.some(([option]) => option === rest.slice('text.'.length)))
+      }
       if (!rest.startsWith('input.')) return true
       const body = rest.slice('input.'.length)
       const input = def.inputs.find((item) => body === item.key || body.startsWith(`${item.key}.option.`))

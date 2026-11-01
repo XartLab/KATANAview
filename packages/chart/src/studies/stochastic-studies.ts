@@ -133,7 +133,7 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
     short: 'DS',
     overlay: false,
     precision: 2,
-    inputs: [int('length', 'Length', 10), int('smoothing', 'EMA smoothing', 10), ...stochLevels],
+    inputs: [int('length', 'Length', 10), int('smoothing', 'EMA length', 10), ...stochLevels],
     compute: (bars, inputs) =>
       bounded(
         [line('ds', 'DS', doubleStochastic(bars, n(inputs, 'length'), n(inputs, 'smoothing')), CYAN)],
@@ -149,7 +149,7 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
     precision: 2,
     inputs: [
       int('length', 'Length', 10),
-      int('smoothing', 'EMA smoothing', 10),
+      int('smoothing', 'EMA length', 10),
       int('smooth', 'Second smoothing', 10),
       ...stochLevels,
     ],
@@ -189,7 +189,7 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
     short: 'Stoch %ile',
     overlay: false,
     precision: 2,
-    inputs: [int('length', 'Length', 10, 2), int('smoothing', 'SMA smoothing', 10), src(), ...stochLevels],
+    inputs: [int('length', 'Length', 10, 2), int('smoothing', 'SMA length', 10), src(), ...stochLevels],
     compute: (bars, inputs) =>
       bounded(
         [
@@ -210,7 +210,7 @@ export const STOCHASTIC_STUDIES: readonly StudyDef[] = [
     short: 'SMI',
     overlay: false,
     precision: 2,
-    inputs: [int('k', '%K length', 10), int('d', '%D length', 10), int('ema', 'EMA smoothing', 15)],
+    inputs: [int('k', '%K length', 10), int('d', '%D length', 10), int('ema', 'EMA length', 15)],
     compute: (bars, inputs) =>
       out([line('smi', 'SMI', ema(stochasticMomentum(bars, n(inputs, 'k'), n(inputs, 'd')), n(inputs, 'ema')), BLUE)], {
         levels: [{ value: 0, color: MUTED }],

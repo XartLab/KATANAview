@@ -63,7 +63,7 @@ export const VWAP_TWAP: StudyDef = {
   precision: null,
   inputs: [
     src('hlc3'),
-    { key: 'anchor', label: 'Reset period', type: 'enum', default: 'day', options: VWAP_ANCHORS },
+    { key: 'anchor', label: 'Anchor period', type: 'enum', default: 'day', options: VWAP_ANCHORS },
     float('band1', 'Band 1 multiplier', 1, 0, 10, 0.1),
     float('band2', 'Band 2 multiplier', 2, 0, 10, 0.1),
   ],

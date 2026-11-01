@@ -251,9 +251,9 @@ export function periodProfiles(bars: readonly Bar[], inputs: StudyInputs, env: S
  */
 const ANCHORS = [
   ['auto', 'Auto'],
-  ['highestHigh', 'Highest High'],
-  ['lowestLow', 'Lowest Low'],
-  ['highestVolume', 'Highest Volume'],
+  ['highestHigh', 'Highest high'],
+  ['lowestLow', 'Lowest low'],
+  ['highestVolume', 'Highest volume'],
   ['session', 'Session (day)'],
   ['week', 'Week'],
   ['month', 'Month'],
@@ -367,12 +367,12 @@ const common = (rows: number): StudyInput[] => [
   },
   { key: 'valueArea', label: 'Value area (%)', type: 'int', default: 70, min: 1, max: 100 },
   { key: 'width', label: 'Longest row width (% of box)', type: 'int', default: 30, min: 1, max: 100, legend: false },
-  { key: 'poc', label: 'Draw POC line', type: 'bool', default: true },
-  { key: 'valueAreaLines', label: 'Draw value area lines', type: 'bool', default: false },
+  { key: 'poc', label: 'Show POC line', type: 'bool', default: true },
+  { key: 'valueAreaLines', label: 'Show value area lines', type: 'bool', default: false },
   { key: 'extendPoc', label: 'Extend POC line to the right', type: 'bool', default: false },
   { key: 'extendValueArea', label: 'Extend value area lines to the right', type: 'bool', default: false },
-  { key: 'developingPoc', label: 'Draw developing POC', type: 'bool', default: false },
-  { key: 'developingVa', label: 'Draw developing value area', type: 'bool', default: false },
+  { key: 'developingPoc', label: 'Show developing POC', type: 'bool', default: false },
+  { key: 'developingVa', label: 'Show developing value area', type: 'bool', default: false },
 ]
 
 export const VOLUME_PROFILE_STUDIES: readonly StudyDef[] = [
@@ -388,7 +388,7 @@ export const VOLUME_PROFILE_STUDIES: readonly StudyDef[] = [
       ...common(24),
       {
         key: 'placement',
-        label: 'Place on',
+        label: 'Placement',
         type: 'enum',
         default: 'right',
         options: [
@@ -456,7 +456,7 @@ export const VOLUME_PROFILE_STUDIES: readonly StudyDef[] = [
       ...common(24),
       {
         key: 'placement',
-        label: 'Place on',
+        label: 'Placement',
         type: 'enum',
         default: 'right',
         options: [

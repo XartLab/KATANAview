@@ -20,7 +20,7 @@ export function volumeBarRangeRatio(bars: readonly Bar[]): Series {
 export const VOLUME_BAR_RANGE_RATIO: StudyDef = {
   id: 'volume-bar-range-ratio',
   title: 'Volume Bar Range Ratio',
-  short: 'Vol Range Ratio',
+  short: 'Volume range ratio',
   overlay: false,
   precision: 2,
   inputs: [],

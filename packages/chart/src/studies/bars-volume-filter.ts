@@ -97,7 +97,7 @@ export const BARS_VOLUME_FILTER: StudyDef = {
     { key: 'timeFilter', label: 'Enable time range (UTC)', type: 'bool', default: false, legend: false },
     { key: 'startHour', label: 'Start (hour)', type: 'int', default: 0, min: 0, max: 23, legend: false },
     { key: 'startMinute', label: 'Start (minute)', type: 'int', default: 0, min: 0, max: 59, legend: false },
-    { key: 'endHour', label: 'End (hour, excluded)', type: 'int', default: 0, min: 0, max: 23, legend: false },
+    { key: 'endHour', label: 'End (hour, exclusive)', type: 'int', default: 0, min: 0, max: 23, legend: false },
     { key: 'endMinute', label: 'End (minute)', type: 'int', default: 0, min: 0, max: 59, legend: false },
   ],
   compute: barsVolumeFilter,

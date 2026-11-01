@@ -14,7 +14,7 @@ const PIVOT_POINTS_STANDARD: StudyDef = {
   inputs: [
     {
       key: 'type',
-      label: 'Algorithm',
+      label: 'Type',
       type: 'enum',
       default: 'traditional',
       options: [
@@ -28,7 +28,7 @@ const PIVOT_POINTS_STANDARD: StudyDef = {
     },
     {
       key: 'timeframe',
-      label: 'Pivot period',
+      label: 'Timeframe',
       type: 'enum',
       default: '1D',
       options: [
@@ -40,7 +40,7 @@ const PIVOT_POINTS_STANDARD: StudyDef = {
         ['12M', 'Yearly'],
       ],
     },
-    { key: 'back', label: 'Segments back', type: 'int', default: 15, min: 1, max: 5000 },
+    { key: 'back', label: 'Pivots back', type: 'int', default: 15, min: 1, max: 5000 },
     { key: 'showLabels', label: 'Show labels', type: 'bool', default: true },
     { key: 'showPrices', label: 'Show prices', type: 'bool', default: true },
     {
@@ -96,13 +96,13 @@ const ZIGZAG: StudyDef = {
   overlay: true,
   precision: null,
   inputs: [
-    { key: 'deviation', label: 'Reverse deviation (%)', type: 'float', default: 5, min: 0.00001, max: 100, step: 0.5 },
+    { key: 'deviation', label: 'Deviation (%)', type: 'float', default: 5, min: 0.00001, max: 100, step: 0.5 },
     { key: 'depth', label: 'Pivot leg', type: 'int', default: 10, min: 2, max: 1000 },
     { key: 'lineColor', label: 'Line color', type: 'color', default: '#2962ff' },
     { key: 'extendLast', label: 'Extend to last bar', type: 'bool', default: true },
-    { key: 'showPrice', label: 'Show reverse price', type: 'bool', default: true },
+    { key: 'showPrice', label: 'Show reversal price', type: 'bool', default: true },
     { key: 'showVolume', label: 'Show cumulative volume', type: 'bool', default: true },
-    { key: 'showChange', label: 'Show reverse price change', type: 'bool', default: true },
+    { key: 'showChange', label: 'Show reversal price change', type: 'bool', default: true },
     {
       key: 'priceDiff',
       label: 'Price change by',

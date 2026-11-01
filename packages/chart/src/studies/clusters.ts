@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '../model/types'
 import { barDelta, levels, lookBack, priceTick, touchAfter } from './order-flow'
+import { studyLabelId } from './study-labels'
 import {
   emptyOutput,
   type MarkBox,
@@ -332,7 +333,12 @@ export function maximumLevels(bars: readonly Bar[], inputs: StudyInputs, env: St
         width: Math.max(1, n(inputs, 'lineWidth')),
         length: Math.max(1, n(inputs, 'length')),
         axis: true,
-        ...(inputs.showText !== false ? { text: PERIODS.find(([id]) => id === period)?.[1] ?? '' } : {}),
+        ...(inputs.showText !== false
+          ? {
+              text: PERIODS.find(([id]) => id === period)?.[1] ?? '',
+              textId: studyLabelId.text('maximum-levels', period),
+            }
+          : {}),
         ...(inputs.showValue === true ? { value: best.value } : {}),
         textOffset: n(inputs, 'textOffset'),
       },
@@ -372,7 +378,7 @@ export const CLUSTER_STUDIES: readonly StudyDef[] = [
         legend: false,
       },
       { key: 'ignoreZero', label: 'Ignore zero values', type: 'bool', default: false },
-      { key: 'tillTouch', label: 'Draw until touched', type: 'bool', default: false },
+      { key: 'tillTouch', label: 'Show until touched', type: 'bool', default: false },
       {
         key: 'length',
         label: 'Line length in bars (0 = until touched)',
@@ -467,7 +473,7 @@ export const CLUSTER_STUDIES: readonly StudyDef[] = [
       },
       {
         key: 'difference',
-        label: 'Min difference between sides',
+        label: 'Min difference between sides (smaller gaps are ignored)',
         type: 'float',
         default: 0,
         min: 0,

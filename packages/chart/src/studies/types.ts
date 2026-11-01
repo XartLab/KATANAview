@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar } from '../model/types'
+import type { Bar, StudyLabelId } from '../model/types'
 
 // 指标定义照 Vela / TradingView 的做法：一个指标 = 输入参数表 + 纯函数 compute(K 线, 参数) → 线 / 柱 / 填充带 / 水平线。
 // 输出按 K 线下标对齐，null 表示这一根没有值。overlay 的画在主图，否则各自一个副图。
@@ -156,7 +156,10 @@ export type MarkEdge = {
   color: string
   width: number
   length: number
+  /** 线上的字的英文默认；给了 textId 的，宿主的 labels 有这个 id 时换成当前语言（见 study-labels 的 localizeOutput）。 */
   text?: string
+  /** 线上字的 id（`study.<指标>.text.<键>`），在图表的视图里按当前语言换成 text。 */
+  textId?: StudyLabelId
   value?: number
   textColor?: string
   textOffset?: number
