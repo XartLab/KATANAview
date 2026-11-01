@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../i18n/text'
 import { t } from '@lingui/core/macro'
 import type { LocalServiceState } from '../connections/local-service'
 import type { ServiceLinkState } from '../connections/service-link'
@@ -65,7 +66,7 @@ export function describeGate(service: LocalServiceState, link: ServiceLinkState,
         mood: 'disconnected',
         led: service.wasConnected ? 'danger' : 'warn',
         title: service.wasConnected ? t`本机服务断了` : t`连不上本机服务`,
-        detail: service.message,
+        detail: textOf(service.message),
         command: 'katana-console',
         retry: true,
       }
@@ -82,7 +83,7 @@ export function describeGate(service: LocalServiceState, link: ServiceLinkState,
           mood: 'absent',
           led: 'danger',
           title: t`服务和界面的版本对不上`,
-          detail: link.message,
+          detail: textOf(link.message),
           readout,
         }
       return { ...none, kind: 'connected', mood: 'connected', led: 'ok', title: t`已连接本机服务`, readout }

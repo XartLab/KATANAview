@@ -9,6 +9,8 @@
 //
 // hello 里的协议版本和界面的不一样：不重试（重试也一样），状态是 incompatible，带「服务是几、界面要几」；连接窗里写着。
 
+import { textOf, type Text } from '../i18n/text'
+import { msg, t } from '@lingui/core/macro'
 import {
   createLinkCore,
   parseServerFrame,
@@ -32,11 +34,11 @@ export type ServiceLinkState =
   | { status: 'connecting' }
   | { status: 'up'; version: string }
   /** 断了或没连上，等退避时间到了重连。 */
-  | { status: 'retrying'; message: string }
+  | { status: 'retrying'; message: Text }
   /** 服务的协议版本和界面不一样：不重试。 */
-  | { status: 'incompatible'; message: string }
+  | { status: 'incompatible'; message: Text }
   /** 服务不认这个 token 或来源：不重试，等主线程给新的地址。 */
-  | { status: 'rejected'; message: string }
+  | { status: 'rejected'; message: Text }
 
 /** WebSocket 用到的那一点（测试用假的）。 */
 export type SocketLike = {
@@ -74,8 +76,9 @@ export const SILENCE_MS = 25_000
 export const HELLO_TIMEOUT_MS = 5_000
 const DEFAULT_BACKOFF = { initialMs: 500, maxMs: 10_000 }
 
-const NOT_CONNECTED = '未连接本机服务'
-const DISCONNECTED = '本机服务已断开'
+// 状态文字：函数，切语言后下一次取就是新的（状态里存的 message 仍是创建时的语言）。
+const notConnected = () => msg`未连接本机服务`
+const disconnected = () => msg`本机服务已断开`
 
 type Parked = {
   op: LinkOpName
@@ -115,16 +118,16 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
     for (const listener of listeners) listener()
   }
 
-  const reasonOf = (current: ServiceLinkState): string => {
+  const reasonOf = (current: ServiceLinkState): Text => {
     switch (current.status) {
       case 'idle':
-        return NOT_CONNECTED
+        return notConnected()
       case 'retrying':
       case 'incompatible':
       case 'rejected':
         return current.message
       default:
-        return DISCONNECTED
+        return disconnected()
     }
   }
 
@@ -135,10 +138,10 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
       item.channel = core.link.open(item.op, item.params as LinkOpInput<typeof item.op>, item.handlers)
     }
   }
-  const failParked = (message: string) => {
+  const failParked = (message: Text) => {
     for (const item of parked.splice(0)) {
       if (item.closed) continue
-      queueMicrotask(() => item.handlers.error(new WireError('disconnected', message)))
+      queueMicrotask(() => item.handlers.error(new WireError('disconnected', textOf(message))))
     }
   }
 
@@ -166,7 +169,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
     core.down()
   }
 
-  const retry = (message: string) => {
+  const retry = (message: Text) => {
     const mine = generation
     failures += 1
     const delay = Math.min(backoff.maxMs, backoff.initialMs * 2 ** (failures - 1))
@@ -198,30 +201,32 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
         cache: 'no-store',
       })
       if (mine !== generation) return
-      if (reply.status === 401) return terminal({ status: 'rejected', message: '本机服务重启过，界面手里的凭据已失效' })
-      if (reply.status === 403) return terminal({ status: 'rejected', message: '本机服务拒绝了这个页面的来源或地址' })
-      if (!reply.ok) return retry(`本机服务换票据回了 ${reply.status}`)
+      if (reply.status === 401)
+        return terminal({ status: 'rejected', message: msg`本机服务重启过，界面手里的凭据已失效` })
+      if (reply.status === 403)
+        return terminal({ status: 'rejected', message: msg`本机服务拒绝了这个页面的来源或地址` })
+      if (!reply.ok) return retry(msg`本机服务换票据回了 ${reply.status}`)
       const body = (await reply.json()) as { ticket?: unknown }
       if (mine !== generation) return
-      if (typeof body.ticket !== 'string' || body.ticket === '') return retry('本机服务换票据的回答不对')
+      if (typeof body.ticket !== 'string' || body.ticket === '') return retry(msg`本机服务换票据的回答不对`)
       ticket = body.ticket
     } catch {
       if (mine !== generation) return
-      return retry('连不上本机服务')
+      return retry(msg`连不上本机服务`)
     }
 
     let opened: SocketLike
     try {
       opened = new Socket(websocketUrl(target), [SUBPROTOCOL, `${TICKET_SUBPROTOCOL_PREFIX}${ticket}`])
     } catch {
-      return retry('连不上本机服务')
+      return retry(msg`连不上本机服务`)
     }
     socket = opened
     let greeted = false
     helloTimer = setTimeout(() => {
       if (mine === generation && !greeted) {
         drop()
-        retry('本机服务没有打招呼')
+        retry(msg`本机服务没有打招呼`)
       }
     }, HELLO_TIMEOUT_MS)
 
@@ -236,12 +241,12 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
       if (frame.protocol !== PROTOCOL_VERSION) {
         return terminal({
           status: 'incompatible',
-          message: `本机服务和界面的版本对不上（服务 ${frame.protocol}，界面 ${PROTOCOL_VERSION}）：请把两边更新到同一个版本`,
+          message: msg`本机服务和界面的版本对不上（服务 ${frame.protocol}，界面 ${PROTOCOL_VERSION}）：请把两边更新到同一个版本`,
         })
       }
       if (opened.protocol !== SUBPROTOCOL) {
         drop()
-        return retry('本机服务没有选中约定的子协议')
+        return retry(msg`本机服务没有选中约定的子协议`)
       }
       core.receive(data)
       failures = 0
@@ -253,7 +258,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
         silentBeats += 1
         if (silentBeats * HEARTBEAT_MS > SILENCE_MS) {
           drop()
-          retry('本机服务没有回应')
+          retry(msg`本机服务没有回应`)
         } else opened.send('{"type":"ping"}')
       }, HEARTBEAT_MS)
       flush()
@@ -261,7 +266,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
     opened.onclose = () => {
       if (mine !== generation) return
       drop()
-      retry(greeted ? DISCONNECTED : '连不上本机服务')
+      retry(greeted ? disconnected() : msg`连不上本机服务`)
     }
     opened.onerror = () => {
       // 紧接着会有 close，在那里处理。
@@ -294,7 +299,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
           },
         }
       }
-      const message = reasonOf(state)
+      const message = textOf(reasonOf(state))
       queueMicrotask(() => handlers.error(new WireError('disconnected', message)))
       return { close() {} }
     },
@@ -312,7 +317,7 @@ export function createServiceLink(options: ServiceLinkOptions = {}): ServiceLink
       endpoint = next
       if (!next) {
         setState({ status: 'idle' })
-        failParked(NOT_CONNECTED)
+        failParked(notConnected())
         return
       }
       connectIfWanted()
@@ -340,16 +345,16 @@ export function describeServiceLink(state: ServiceLinkState): ServiceLinkView | 
     case 'idle':
       return null
     case 'waiting':
-      return { led: 'on', label: '行情通道待用', detail: '有数据源用到本机服务时才连' }
+      return { led: 'on', label: t`行情通道待用`, detail: t`有数据源用到本机服务时才连` }
     case 'connecting':
-      return { led: 'on', label: '行情通道连接中', detail: '正在连接本机服务的行情通道…' }
+      return { led: 'on', label: t`行情通道连接中`, detail: t`正在连接本机服务的行情通道…` }
     case 'up':
-      return { led: 'ok', label: '行情通道已连上', detail: `服务版本 ${state.version}` }
+      return { led: 'ok', label: t`行情通道已连上`, detail: t`服务版本 ${state.version}` }
     case 'retrying':
-      return { led: 'warn', label: '行情通道已断开', detail: `${state.message}，稍后自动重连` }
+      return { led: 'warn', label: t`行情通道已断开`, detail: t`${textOf(state.message)}，稍后自动重连` }
     case 'incompatible':
-      return { led: 'danger', label: '行情通道版本不符', detail: state.message }
+      return { led: 'danger', label: t`行情通道版本不符`, detail: textOf(state.message) }
     case 'rejected':
-      return { led: 'danger', label: '行情通道被本机服务拒绝', detail: state.message }
+      return { led: 'danger', label: t`行情通道被本机服务拒绝`, detail: textOf(state.message) }
   }
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
+import { t } from '@lingui/core/macro'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { log } from '../logging/log'
 import { sourceShortName } from './connection-view'
@@ -162,9 +163,9 @@ export const directoryFailure = (state: DirectoryState, source: string): Directo
  * 或者目录已经从它的数据源拉到了、却没有这个代码；没连接、目录还没到时不知道，照样让设（连上以后面板显示空态）。
  */
 export function unknownSymbol(ref: string, connections: readonly string[]): string | null {
-  if (parseSymbolRef(ref).venue === null) return `不认识这个品种：${ref}（要写成「代码@交易所」）`
+  if (parseSymbolRef(ref).venue === null) return t`不认识这个品种：${ref}（要写成「代码@交易所」）`
   const source = sourceFor(ref, connections)
-  return source && lookupInstrument(directory, ref, source.id) === 'missing' ? `数据源里没有这个品种：${ref}` : null
+  return source && lookupInstrument(directory, ref, source.id) === 'missing' ? t`数据源里没有这个品种：${ref}` : null
 }
 
 /** 连上时返回目录（自动拉取），没连返回 null。 */

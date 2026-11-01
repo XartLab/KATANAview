@@ -11,6 +11,8 @@
 // 地址只认 http://127.0.0.1:<端口>：交接来的地址指到别处也不去连，免得 token 发给不该收的人。
 // 不碰 React 与 DOM（除了 window 上的桥）；界面用 useLocalService（shell/LocalServiceStatus.tsx）。
 
+import { textOf, type Text } from '../i18n/text'
+import { msg, t } from '@lingui/core/macro'
 import { log } from '../logging/log'
 
 /** 跟 packages/service/src/protocol.ts 的 PROTOCOL_VERSION 对齐：服务的响应形状有不兼容改动时两边一起加一。 */
@@ -25,7 +27,7 @@ export type ServiceEndpoint = { url: string; token: string }
 /** 同源要服务地址时回了 401：这个浏览器还没登记（见 LocalServiceState 的 unregistered）。 */
 export class UnregisteredError extends Error {
   constructor() {
-    super('这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次')
+    super(t`这个浏览器还没登记：用本机服务启动时打开的链接（终端里也打印了）再开一次`)
     this.name = 'UnregisteredError'
   }
 }
@@ -55,7 +57,7 @@ export type LocalServiceState =
    * unregistered：服务认得出这个浏览器没登记（同源要地址时回 401，网页版还没用登录链接换过会话 cookie）：
    * 不是故障，界面该告诉用户去开登录链接；靠这个标记认，不靠解析 message 的字。
    */
-  | { status: 'disconnected'; message: string; wasConnected: boolean; unregistered?: true }
+  | { status: 'disconnected'; message: Text; wasConnected: boolean; unregistered?: true }
 
 const LOOPBACK = /^http:\/\/127\.0\.0\.1:\d{1,5}$/
 
@@ -83,7 +85,7 @@ export async function discoverEndpoint(fetchImpl: typeof fetch = (input, init) =
   return validateEndpoint(await reply.json())
 }
 
-export type Health = { ok: true; version: string } | { ok: false; message: string }
+export type Health = { ok: true; version: string } | { ok: false; message: Text }
 
 /** GET /health，token 走 Authorization 头。网络错误、状态码不对、形状不对、协议版本不符，都是 { ok: false } 带原因。 */
 export async function checkHealth(
@@ -100,24 +102,24 @@ export async function checkHealth(
     })
   } catch {
     // 服务没在听、或者来源 / 地址被拒（浏览器不让页面读被拒的跨源响应）：页面里分不出来。
-    return { ok: false, message: '连不上本机服务' }
+    return { ok: false, message: msg`连不上本机服务` }
   }
-  if (reply.status === 401) return { ok: false, message: '本机服务重启过，界面手里的凭据已失效' }
-  if (reply.status === 403) return { ok: false, message: '本机服务拒绝了这个页面的来源或地址' }
-  if (!reply.ok) return { ok: false, message: `本机服务回了 ${reply.status}` }
+  if (reply.status === 401) return { ok: false, message: msg`本机服务重启过，界面手里的凭据已失效` }
+  if (reply.status === 403) return { ok: false, message: msg`本机服务拒绝了这个页面的来源或地址` }
+  if (!reply.ok) return { ok: false, message: msg`本机服务回了 ${reply.status}` }
   let body: unknown
   try {
     body = await reply.json()
   } catch {
-    return { ok: false, message: '本机服务的回答不是 JSON' }
+    return { ok: false, message: msg`本机服务的回答不是 JSON` }
   }
   const record = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
   if (record.ok !== true || record.service !== SERVICE_NAME || typeof record.version !== 'string')
-    return { ok: false, message: '这不是 KATANA 本机服务' }
+    return { ok: false, message: msg`这不是 KATANA 本机服务` }
   if (record.protocol !== SERVICE_PROTOCOL)
     return {
       ok: false,
-      message: `本机服务和界面的版本对不上（服务 ${String(record.protocol)}，界面 ${SERVICE_PROTOCOL}）：请把两边更新到同一个版本`,
+      message: msg`本机服务和界面的版本对不上（服务 ${String(record.protocol)}，界面 ${SERVICE_PROTOCOL}）：请把两边更新到同一个版本`,
     }
   return { ok: true, version: record.version }
 }
@@ -172,10 +174,10 @@ export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalSe
     // 日志只记状态变化，不记每次检查；token 不进日志。
     if (before === next.status) return
     if (next.status === 'connected') log.info('connections.service', `已连接本机服务（版本 ${next.version}）`)
-    else if (next.status === 'disconnected') log.warn('connections.service', next.message)
+    else if (next.status === 'disconnected') log.warn('connections.service', textOf(next.message))
   }
 
-  const fail = (message: string, unregistered = false) =>
+  const fail = (message: Text, unregistered = false) =>
     publish({ status: 'disconnected', message, wasConnected, ...(unregistered ? { unregistered: true as const } : {}) })
 
   const tick = async () => {
@@ -188,7 +190,7 @@ export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalSe
       if (mine !== generation) return
       if (!endpoint) {
         healthy = null
-        if (wasConnected) fail('本机服务已退出')
+        if (wasConnected) fail(msg`本机服务已退出`)
         else publish({ status: 'absent' })
         return
       }
@@ -210,7 +212,7 @@ export function createLocalServiceMonitor(options: MonitorOptions = {}): LocalSe
       if (mine !== generation) return
       endpoint = null
       healthy = null
-      fail(error instanceof Error ? error.message : '找本机服务时出错', error instanceof UnregisteredError)
+      fail(error instanceof Error ? error.message : msg`找本机服务时出错`, error instanceof UnregisteredError)
     } finally {
       clearTimeout(timeout)
     }
@@ -282,20 +284,20 @@ export type LocalServiceView = {
 export function describeLocalService(state: LocalServiceState): LocalServiceView {
   switch (state.status) {
     case 'connected':
-      return { led: 'ok', label: '已连接本机服务', detail: `版本 ${state.version}` }
+      return { led: 'ok', label: t`已连接本机服务`, detail: t`版本 ${state.version}` }
     case 'checking':
-      return { led: 'on', label: '正在连接本机服务', detail: '正在找本机服务…' }
+      return { led: 'on', label: t`正在连接本机服务`, detail: t`正在找本机服务…` }
     case 'absent':
       return {
         led: 'off',
-        label: '未连接本机服务',
-        detail: '没有找到本机服务：请用桌面版打开 KATANA',
+        label: t`未连接本机服务`,
+        detail: t`没有找到本机服务：请用桌面版打开 KATANA`,
       }
     case 'disconnected':
       return {
         led: state.wasConnected ? 'danger' : 'warn',
-        label: state.wasConnected ? '本机服务已断开' : '连不上本机服务',
-        detail: state.message,
+        label: state.wasConnected ? t`本机服务已断开` : t`连不上本机服务`,
+        detail: textOf(state.message),
       }
   }
 }
