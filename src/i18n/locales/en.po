@@ -4955,7 +4955,7 @@ msgstr "Daily profit cap"
 #: src/shell/settings-pages.ts
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "时区"
-msgstr "Timezone"
+msgstr "Time zone"
 
 #: src/analysis/economic-calendar.ts
 msgid "时间"
@@ -6297,7 +6297,7 @@ msgstr "Market data channel disconnected: {0}"
 
 #: src/shell/PendingQueueDialog.tsx
 msgid "补录"
-msgstr "Backfill"
+msgstr "Add trade"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

@@ -82,7 +82,8 @@ export type FieldSpec =
 
 export type ColumnSpec = {
   id: string
-  label: string
+  /** 列名：静态表里是消息描述符（msg），显示前用 textOf 翻；其余面板仍是中文字符串。 */
+  label: Text
   width: number
   align?: 'left' | 'right'
   fixed?: boolean

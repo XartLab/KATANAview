@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react'
 import { hotkeyText } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { t } from '@lingui/core/macro'
+import { columnLabel } from '../kit/label-text'
 import { useId, useState } from 'react'
 import { canvasFont } from '../kit/canvas-font'
 import { resolveColumns } from '../kit/config'
@@ -66,6 +68,7 @@ function TapeList({
   symbol: string
   precision: number
 }) {
+  useLingui()
   const { settings, instance } = ctx
   // 速率、买入占比每秒变几次，不能当 role=status 播报；读屏用户聚焦成交带时才作为描述读一遍（2026-10-22，WAI-ARIA 1.2 aria-live 的用法）。
   const statusId = useId()
@@ -137,7 +140,7 @@ function TapeList({
               className={`kc-canvas-table-col${START.has(column.id) ? '' : ' is-end'}`}
               style={{ width: `${column.width}%` }}
             >
-              {column.id === 'bar' ? null : ctx.spec.columns?.find((spec) => spec.id === column.id)?.label}
+              {column.id === 'bar' ? null : columnLabel(ctx.spec.columns, column.id)}
             </span>
           ))}
         </div>

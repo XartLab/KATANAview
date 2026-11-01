@@ -2538,7 +2538,7 @@ msgstr "Cumulative (buys and sells together)"
 
 #: src/panels/chart/symbol-info.ts
 msgid "合约乘数"
-msgstr "Point value"
+msgstr "Contract multiplier"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -4610,7 +4610,7 @@ msgstr "Morning Doji Star - Bullish"
 
 #: src/panels/chart/symbol-info.ts
 msgid "时区"
-msgstr "Timezone"
+msgstr "Time zone"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

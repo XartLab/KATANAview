@@ -74,7 +74,7 @@ msgstr "Buy"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "事后守：碰线时暂停，不在下单前拦"
-msgstr "Guards after the fact: pauses when a line is hit; does not block before an order"
+msgstr "Guards after the fact: pauses when a line is hit; does not block orders"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
@@ -351,7 +351,7 @@ msgstr "Flat"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "平仓"
-msgstr "Exit"
+msgstr "Close"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "开仓均价"

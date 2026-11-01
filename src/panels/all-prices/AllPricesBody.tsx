@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { formatFileStamp, formatMonthDayMinute } from '../../time/format'
@@ -6,6 +7,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 import { zoneLabel, zoneShort, type DisplayZone } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { canvasFont } from '../kit/canvas-font'
+import { labelText } from '../kit/label-text'
 import { resolveColumns } from '../kit/config'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { downloadText } from '../kit/download'
@@ -42,6 +44,7 @@ const HINTS: Record<SortKey, string> = {
 }
 
 export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
+  useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
     return (
@@ -119,7 +122,10 @@ function AllPricesTable({
     key: SORT_KEYS.includes(settings.sort as SortKey) ? (settings.sort as SortKey) : 'price',
     descending: settings.sortDescending !== false,
   }
-  const label = (id: string) => ctx.spec.columns?.find((spec) => spec.id === id)?.label ?? id
+  const label = (id: string) => {
+    const spec = ctx.spec.columns?.find((column) => column.id === id)
+    return spec ? labelText(spec.label) : id
+  }
   const layout = layoutPriceColumns(columns, 100)
   const view = (element: HTMLElement): AllPricesPaintView => ({
     period,

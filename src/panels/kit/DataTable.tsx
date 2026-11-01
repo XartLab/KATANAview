@@ -32,6 +32,7 @@ import {
 import { parseDec } from '@katanaview/ledger'
 import { resolveColumns } from './config'
 import { downloadText } from './download'
+import { textOf } from './text'
 import { MenuEntries } from './MenuEntries'
 import { askAgent, askAgentEntry, isAskAgentKey } from './ask-agent'
 import { usePanelHost } from './host'
@@ -196,7 +197,7 @@ export function DataTable<Row extends object>({
   const id = useId()
   const { sort, resolved } = useTableConfig(ctx, columns, defaultSort, columnSpecs, sortKey)
   const byId = useMemo(() => new Map(columns.map((column) => [column.id, column])), [columns])
-  const labelOf = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
+  const labelOf = (column: string) => textOf(ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column)
   const alignOf = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.align ?? 'left'
 
   const defs = useMemo(() => {
