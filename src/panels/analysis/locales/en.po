@@ -27,7 +27,7 @@ msgstr "All"
 msgid "最近交易日"
 msgstr "Latest"
 
-#. placeholder {0}: tool.name
+#. placeholder {0}: myToolName(tool)
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "删掉「{0}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。"
 msgstr "Delete \"{0}\"? Analysis widgets using it will stop at \"This custom tool has been deleted\"; pick another one on the tool bar."
@@ -52,6 +52,11 @@ msgstr "Name"
 msgid "周期"
 msgstr "Interval"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgctxt "tooltip"
+msgid "工具：{name}——{description}"
+msgstr "Tool: {name} — {description}"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
 msgstr "Custom tools are stored in your personal preferences. They follow your account and belong to no workspace."
@@ -66,7 +71,7 @@ msgstr "Sector: click a theme in a table to switch it for the whole group"
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "根数"
-msgstr "Bars"
+msgstr "Bar count"
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"

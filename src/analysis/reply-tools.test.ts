@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { renderProblem } from '../i18n/problem'
 import { withBrief } from '../connections/alice'
 import { createSimAlice } from '../connections/alice-sim'
-import { activateLocale } from '../i18n/i18n'
+import { activateLocale, i18n } from '../i18n/i18n'
 import type { CitedSource } from './cite-source'
 import {
   agentParams,
@@ -14,6 +15,7 @@ import {
   usedFunctions,
 } from './reply-tools'
 import { BUILT_IN_TOOLS } from './tools'
+const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 // 脚本声明的校验结果是界面文案（Lingui）。
 beforeAll(() => activateLocale('zh-CN'))
@@ -58,7 +60,7 @@ describe('回复里的分析工具', () => {
   it('不合规的说原因：坏 JSON、目录外的组件、网址', () => {
     const problems = (body: string) => {
       const [segment] = splitReply(`\`\`\`a2ui\n${body}\n\`\`\``)
-      return segment.kind === 'tool' && !segment.check.ok ? segment.check.problems : []
+      return segment.kind === 'tool' && !segment.check.ok ? segment.check.problems.map(shown) : []
     }
     expect(problems('{"title": ')[0]).toMatch(/^不是合法的 JSON/)
     expect(problems('{"title":"x","components":[{"id":"root","component":"Iframe"}]}')).toEqual([

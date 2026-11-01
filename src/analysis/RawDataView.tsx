@@ -8,6 +8,7 @@ import type { AnalysisDefinition } from './definition'
 import { isUnavailable } from './format'
 import { callBindings, describeValue } from './raw-bindings'
 import type { RawEntry, RawLog } from './raw-log'
+import { ReasonText } from '../ui/ReasonText'
 
 // 工具的「原数」一栏（决策记录 0037 第 4 条「增强，不替换」，#660；照 Tern 的 Command Lenses：每块都能翻回 Raw）：
 // - 每次取数一块：哪个函数、什么参数；query 写数据集名、来源（备源写口径差）、数据时点 asOf 与拿得到的时刻 availableAt，
@@ -77,7 +78,8 @@ function EntryBlock({ entry }: { entry: RawEntry }) {
   else if (isUnavailable(value))
     body = (
       <p className="kc-an-raw-reason" role="status">
-        {t`取不到：${value.unavailable}`}
+        {t`取不到：`}
+        <ReasonText reason={value.unavailable} />
       </p>
     )
   else if (dataset) {

@@ -4,6 +4,8 @@ import { formatValue, plainText, type ValueFormat } from '../format'
 import type { TableRow } from '../table-rows'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { type Problem } from '../../i18n/problem'
+import { ReasonText } from '../../ui/ReasonText'
 
 export type FeedFields = { time: string; name: string; type: string; value?: string; key?: string }
 
@@ -25,7 +27,7 @@ export function FeedView({
   rows: readonly TableRow[]
   fields: FeedFields
   format?: ValueFormat
-  reason?: string | null
+  reason?: string | Problem | null
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
 }) {
@@ -54,7 +56,7 @@ export function FeedView({
     const timer = setTimeout(() => setFresh(new Set()), FRESH_MS)
     return () => clearTimeout(timer)
   }, [fresh])
-  if (rows.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
+  if (rows.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   const sorted = [...rows].sort((a, b) => Number(b[fields.time] ?? 0) - Number(a[fields.time] ?? 0))
   return (
     <ol className="kc-an-feed">

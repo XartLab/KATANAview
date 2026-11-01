@@ -15,6 +15,10 @@ msgstr " · custom permissions"
 msgid " · 默认只能读界面"
 msgstr " · read-only by default"
 
+#: src/analysis/tools.ts
+msgid "，"
+msgstr ", "
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.conflictsNotWritten"
@@ -45,6 +49,11 @@ msgstr ", "
 msgctxt "清单分隔符"
 msgid "、"
 msgstr ", "
+
+#: src/analysis/tools.ts
+msgctxt "separator"
+msgid "；"
+msgstr "; "
 
 #. placeholder {0}: panel.plan.unchanged
 #. placeholder {1}: panel.plan.ignored
@@ -100,6 +109,12 @@ msgstr "{0, plural, one {# pending action} other {# pending actions}}"
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, one {# fill} other {# fills}}"
 
+#. placeholder {0}: shown.length
+#. placeholder {1}: rows.length
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "{0, plural, other {#}} / {1, plural, other {# 条}}"
+msgstr "{0, plural, other {#}} / {1, plural, other {# entries}}"
+
 #. placeholder {0}: denials.scope
 #: src/shell/AgentRow.tsx
 msgid "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范围里"
@@ -110,17 +125,17 @@ msgstr "{0, plural, one {Denied # time just now} other {Denied # times just now}
 msgid "{0, plural, other {被拒 # 次}}"
 msgstr "{0, plural, one {Denied # time} other {Denied # times}}"
 
+#. placeholder {0}: error.message
+#. placeholder {0}: reason.text
+#: src/analysis/functions.ts
+msgid "{0}"
+msgstr "{0}"
+
 #. placeholder {0}: widgets.length
 #. placeholder {1}: item.layout.panes.length
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
-
-#. placeholder {0}: shown.length
-#. placeholder {1}: rows.length
-#: src/shell/TranslationsSettingsPage.tsx
-msgid "{0} / {1, plural, other {# 条}}"
-msgstr "{0} / {1, plural, one {# entry} other {# entries}}"
 
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -173,6 +188,11 @@ msgstr "{0} palette color {1}"
 #: src/shell/ConnectionList.tsx
 msgid "{0} 账户"
 msgstr "{0} account"
+
+#. placeholder {0}: sub(reason)
+#: src/analysis/functions.ts
+msgid "{0}，{seconds} 秒后重试"
+msgstr "{0}, retry in {seconds} s"
 
 #. placeholder {0}: channelName(id)
 #. placeholder {0}: failure.name
@@ -242,6 +262,31 @@ msgstr "{at} must be a panel: kind is required; symbol, group and title are opti
 msgid "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
 msgstr "{at} must be a pane (with panels) or a split (with split and children, optionally ratio)"
 
+#. placeholder {0}: sub(REJECTED_KEYS[key])
+#: src/analysis/plot-spec.ts
+msgid "{at}：{0}"
+msgstr "{at}: {0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：data 要写成 { \"name\": \"…\" }"
+msgstr "{at}: data must be written as an object with \"name\": \"…\""
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：params 要是数组"
+msgstr "{at}: params must be an array"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
+msgstr "{at}: a number from 1 to {MAX_SIZE}, or \"container\""
+
+#: src/analysis/definition.ts
+msgid "{at}：要是一个对象，里面有 value（平台函数的调用）、format 等"
+msgstr "{at}: must be an object with value (a platform function call), format and so on"
+
+#: src/analysis/definition.ts
+msgid "{at}：要是文字，或一个对象，里面有 value（平台函数的调用）、format 等"
+msgstr "{at}: must be text, or an object with value (a platform function call), format and so on"
+
 #: src/workspace/workspace-spec.ts
 msgid "{at}.children 要正好两个"
 msgstr "{at}.children must have exactly two entries"
@@ -281,6 +326,76 @@ msgstr "{at}.symbol differs from another panel in link group {0} ({seen}); a gro
 msgid "{at}.title 要是 1 到 {MAX_NAME} 个字"
 msgstr "{at}.title must be 1 to {MAX_NAME} characters"
 
+#. placeholder {0}: sub(DATA_REJECTED[extra] ?? msg`data 只许写 name`)
+#: src/analysis/plot-spec.ts
+msgid "{at}/{extra}：{0}"
+msgstr "{at}/{extra}: {0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}/{i}：参数要写 name"
+msgstr "{at}/{i}: each argument must have a name"
+
+#. placeholder {0}: sub(extra === 'bind' ? msg`bind 绑到页面控件，用输入控件组件` : extra === 'select' ? msg`select 选择，#1021 才做` : msg`${extra}`)
+#: src/analysis/plot-spec.ts
+msgid "{at}/{i}/{extra}：参数只许 name、value、expr（不支持 {0}）"
+msgstr "{at}/{i}/{extra}: named arguments may only have name, value or expr ({0} is not supported)"
+
+#: src/analysis/definition.ts
+msgid "{at}/{key}：整句只能有 sentence 和 slots 两项"
+msgstr "{at}/{key}: a whole-sentence part can only have sentence and slots"
+
+#: src/analysis/definition.ts
+msgid "{at}/{key}：没有这个键，可用 value、format、tone、digits、signed"
+msgstr "{at}/{key}: no such key; allowed: value, format, tone, digits, signed"
+
+#. placeholder {0}: listOf(HEADLINE_FORMATS)
+#: src/analysis/definition.ts
+msgid "{at}/format：可用 {0}"
+msgstr "{at}/format: allowed: {0}"
+
+#: src/analysis/definition.ts
+msgid "{at}/slots：要是一组具名的值（名字对应平台函数的值）"
+msgstr "{at}/slots: must be a set of named values (each name maps to a platform function value)"
+
+#. placeholder {0}: listOf(HEADLINE_TONES)
+#: src/analysis/definition.ts
+msgid "{at}/tone：可用 {0}"
+msgstr "{at}/tone: allowed: {0}"
+
+#: src/analysis/definition.ts
+msgid "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "{at}/value: must come from a platform function (call: …), not be hard-coded or bound to the data model"
+
+#: src/analysis/tools.ts
+msgctxt "newdata"
+msgid "{base} 的副本"
+msgstr "{base} copy"
+
+#: src/analysis/tools.ts
+msgctxt "newdata"
+msgid "{base} 的副本 {n}"
+msgstr "{base} copy {n}"
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：spec 要是一个 Vega-Lite 规格对象"
+msgstr "{base}: spec must be a Vega-Lite spec object"
+
+#: src/analysis/transform-steps.ts
+msgid "{base}：steps 要是一个数组，每个元素是一个步骤，如 { \"calculate\": \"datum.a * 2\", \"as\": \"b\" }"
+msgstr "{base}: steps must be an array; each element is one step, e.g. calculate \"datum.a * 2\" with as \"b\""
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：图层太多（超过 {MAX_LAYERS} 层）"
+msgstr "{base}: too many layers (more than {MAX_LAYERS})"
+
+#: src/analysis/transform-steps.ts
+msgid "{base}：步骤太多（超过 {MAX_STEPS} 个）"
+msgstr "{base}: too many steps (more than {MAX_STEPS})"
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：规格里没有 data.name，图没有数据可画"
+msgstr "{base}: the spec has no data.name, so the chart has no data to draw"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
@@ -294,6 +409,10 @@ msgstr "{count, plural, one {Denied # time just now} other {Denied # times just 
 #: src/shell/LayoutMenu.tsx
 msgid "{count} 张图"
 msgstr "{count} charts"
+
+#: src/analysis/plot-spec.ts
+msgid "{extra}"
+msgstr "{extra}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -357,6 +476,10 @@ msgstr "{instrument} has no position, so there is nothing to protect"
 msgid "ledger.backup.duplicateId"
 msgstr "{kind} has a duplicate id {id}"
 
+#: src/analysis/AnalysisSurface.tsx
+msgid "{label}：{message}"
+msgstr "{label}: {message}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.agentCannotWrite"
@@ -399,6 +522,14 @@ msgstr "The {leg} price must be {direction} the last price {last}"
 msgid "ledger.import.batchRejected"
 msgstr "{list}{more} (nothing in the batch was written)"
 
+#: src/analysis/tools.ts
+msgid "{MAX_MY_TOOL_NAME, plural, other {名字要 1 到 # 个字}}"
+msgstr "{MAX_MY_TOOL_NAME, plural, one {Name must be 1 to # character} other {Name must be 1 to # characters}}"
+
+#: src/analysis/tools.ts
+msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
+msgstr "{MAX_MY_TOOLS, plural, one {Too many custom tools (max #); delete some first} other {Too many custom tools (max #); delete some first}}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/evaluate.ts
 msgid "execution.risk.maxTradesBlock"
@@ -438,6 +569,25 @@ msgstr "{name} Paper"
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} must be a list of at most {max} items, each an object"
 
+#. placeholder {0}: values.length
+#. placeholder {1}: formatValue(first, 'price').text
+#. placeholder {2}: formatValue(last, 'price').text
+#: src/analysis/views/SparklineView.tsx
+msgid "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
+msgstr "{name}: {0, plural, one {# value} other {# values}}, from {1} to {2}"
+
+#. placeholder {0}: bins.length
+#. placeholder {1}: formatValue(lo, format).text
+#. placeholder {2}: formatValue(hi, format).text
+#: src/analysis/views/HistogramView.tsx
+msgid "{name}：{total, plural, other {# 个数}}，分 {0} 格，从 {1} 到 {2}"
+msgstr "{name}: {total, plural, one {# value} other {# values}}, in {0} bins, from {1} to {2}"
+
+#: src/analysis/views/HistogramView.tsx
+#: src/analysis/views/SparklineView.tsx
+msgid "{name}：没有数据"
+msgstr "{name}: no data"
+
 #. placeholder {0}: badge.limitPercent
 #: src/ui/use-badge-names.ts
 msgid "{name}：涨跌幅 {0}%"
@@ -473,6 +623,81 @@ msgstr "{name} must be an integer not less than 1"
 msgid "execution.risk.notDecimal"
 msgstr "{name} must be a decimal number"
 
+#. placeholder {0}: sub(problem)
+#: src/analysis/transform-steps.ts
+msgid "{path}：{0}"
+msgstr "{path}: {0}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：{kind} 步骤缺 {key}"
+msgstr "{path}: {kind} step is missing {key}"
+
+#. placeholder {0}: listOf(kinds)
+#: src/analysis/transform-steps.ts
+msgid "{path}：一个对象只写一个步骤，这里同时有 {0}"
+msgstr "{path}: an object may contain only one step; it has both {0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{path}：不能用 image 标记：规格里不放图片"
+msgstr "{path}: the image mark cannot be used: no images in the spec"
+
+#. placeholder {0}: String(type)
+#. placeholder {1}: listOf(PLOT_MARKS)
+#: src/analysis/plot-spec.ts
+msgid "{path}：标记 {0} 不在白名单里，可用的标记：{1}"
+msgstr "{path}: mark {0} is not on the allow list; allowed marks: {1}"
+
+#. placeholder {0}: names.length ? listOf(names) : '空对象'
+#. placeholder {1}: listOf(TRANSFORM_STEPS)
+#: src/analysis/transform-steps.ts
+msgid "{path}：步骤 {0} 不在白名单里，可用的步骤：{1}"
+msgstr "{path}: step {0} is not on the allow list; allowed steps: {1}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：步骤要是一个对象"
+msgstr "{path}: a step must be an object"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：筛选要写成表达式文字，或一个对象：有 field，再有 equal、lt、lte、gt、gte、range、oneOf、valid 中的一个"
+msgstr "{path}: a filter must be an expression string, or an object with field and one of equal, lt, lte, gt, gte, range, oneOf or valid"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：表达式太长（超过 {MAX_EXPRESSION_CHARS} 个字符）"
+msgstr "{path}: expression too long (more than {MAX_EXPRESSION_CHARS} characters)"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：要是一条表达式（文字）"
+msgstr "{path}: must be an expression (text)"
+
+#: src/analysis/plot-spec.ts
+msgid "{path}：规格嵌套太深（超过 {MAX_DEPTH} 层）"
+msgstr "{path}: spec nested too deep (more than {MAX_DEPTH} levels)"
+
+#. placeholder {0}: listOf(KEYS[kind])
+#: src/analysis/transform-steps.ts
+msgid "{path}/{key}：{kind} 步骤没有这个键，可用的键：{0}"
+msgstr "{path}/{key}: {kind} step has no such key; allowed keys: {0}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{key}：筛选不能读选择（交互），改用表达式或 field 谓词"
+msgstr "{path}/{key}: a filter cannot read a selection (interaction); use an expression or a field predicate"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{kind}：要是一个数组，元素如 { \"op\": \"mean\", \"field\": \"x\", \"as\": \"avg\" }"
+msgstr "{path}/{kind}: must be an array; elements look like op \"mean\", field \"x\", as \"avg\""
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{kind}/{j}：要写 op 和 as（新列的名字）"
+msgstr "{path}/{kind}/{j}: must include op and as (the new column name)"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/as：要是新列的名字（文字）"
+msgstr "{path}/as: must be the new column name (text)"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/fold：要是列名的数组"
+msgstr "{path}/fold: must be an array of column names"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.added"
@@ -487,6 +712,38 @@ msgstr "{pending}Added {length, plural, one {# entry} other {# entries}}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.added"
 msgstr "{pending}Added {length, plural, one {# {label} record} other {# {label} records}}"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/args/cite：由平台填，不用写；要来源角标在 Readout、Headline 上写 \"cite\": true"
+msgstr "{pointer}/args/cite: the platform fills this in, no need to write it; for a source marker, write \"cite\": true on Readout or Headline"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/cite：值要用 field 从 query 取的表里取数，才有来源可写"
+msgstr "{pointer}/cite: the value must come from a table that query fetched, using field, to have a source to cite"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/cite：只写 true，来源由平台从产出这个数的 query 取，不用自己写"
+msgstr "{pointer}/cite: write only true; the platform takes the source from the query that produced this number, no need to write it yourself"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"call\": \"stats\", \"args\": … } }"
+msgstr "{pointer}/data: map the spec's data.name to a platform function, e.g. rows: call \"stats\" with args …"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data：规格用了 data.name \"{name}\"，这里没有给它的平台函数"
+msgstr "{pointer}/data: the spec uses data.name \"{name}\", but no platform function is given for it here"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data/{name}：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "{pointer}/data/{name}: must come from a platform function (call: …), not be hard-coded or bound to the data model"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/params：写成 { \"path\": \"/params\" }，输入控件的值才会进图"
+msgstr "{pointer}/params: write path \"/params\" so the input control values reach the chart"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
+msgstr "{pointer}/parts: must be a list: text, or an object with \"value\" (a platform function call) and \"format\": \"percent\""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1014,6 +1271,7 @@ msgstr "1 week"
 msgid "1 天"
 msgstr "1 day"
 
+#: src/analysis/tools.ts
 #: src/shell/alert-form.ts
 msgid "1 小时"
 msgstr "1 hour"
@@ -1021,6 +1279,14 @@ msgstr "1 hour"
 #: src/analysis/economic-calendar.ts
 msgid "14 天"
 msgstr "14 days"
+
+#: src/analysis/tools.ts
+msgid "15 分钟"
+msgstr "15 minutes"
+
+#: src/analysis/tools.ts
+msgid "1R 目标价"
+msgstr "1R target"
 
 #: src/shell/LayoutMenu.tsx
 msgid "2 列"
@@ -1041,6 +1307,14 @@ msgstr "2 rows"
 #: src/shell/LayoutMenu.tsx
 msgid "2×2"
 msgstr "2×2"
+
+#: src/analysis/tools.ts
+msgid "24 小时涨跌"
+msgstr "24h change"
+
+#: src/analysis/tools.ts
+msgid "2R 目标价"
+msgstr "2R target"
 
 #: src/shell/LayoutMenu.tsx
 msgid "3 列"
@@ -1070,6 +1344,10 @@ msgstr "3×3"
 msgid "30 天"
 msgstr "30 days"
 
+#: src/analysis/tools.ts
+msgid "3R 目标价"
+msgstr "3R target"
+
 #: src/shell/LayoutMenu.tsx
 msgid "4 列"
 msgstr "4 columns"
@@ -1078,9 +1356,17 @@ msgstr "4 columns"
 msgid "4 列 × 2 行"
 msgstr "4 columns × 2 rows"
 
+#: src/analysis/tools.ts
+msgid "4 小时"
+msgstr "4 hours"
+
 #: src/shell/LayoutMenu.tsx
 msgid "4 行"
 msgstr "4 rows"
+
+#: src/analysis/tools.ts
+msgid "5 分钟"
+msgstr "5 minutes"
 
 #: src/shell/LayoutMenu.tsx
 msgid "5 列"
@@ -1227,6 +1513,10 @@ msgstr "Agent Reports"
 msgid "Agent 生成 · 未核对"
 msgstr "Made by an agent · unchecked"
 
+#: src/analysis/tools.ts
+msgid "Agent 给的工具"
+msgstr "Tool from Agent"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent 试穿"
 msgstr "Agent preview"
@@ -1286,6 +1576,10 @@ msgstr "batches has an invalid batch"
 msgid "panel.bidAskTape.title"
 msgstr "Bid/Ask Tape"
 
+#: src/analysis/plot-spec.ts
+msgid "bind 绑到页面控件，用输入控件组件"
+msgstr "bind to a page control; use an input control component"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.badBy"
@@ -1319,6 +1613,14 @@ msgstr "counts needs ours, theirs and matched, all non-negative integers"
 #: src/shell/TranslationEditor.tsx
 msgid "Ctrl+Enter"
 msgstr "Ctrl+Enter"
+
+#: src/analysis/plot-spec.ts
+msgid "data 只许写 name"
+msgstr "data may only have name"
+
+#: src/analysis/definition.ts
+msgid "dataModel 要是一个对象"
+msgstr "dataModel must be an object"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1599,6 +1901,10 @@ msgstr "request.side is buy or sell"
 msgid "ledger.intent.requestBadType"
 msgstr "Invalid request.type"
 
+#: src/analysis/plot-spec.ts
+msgid "select 选择，#1021 才做"
+msgstr "select is not yet supported (#1021)"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badSide"
@@ -1728,6 +2034,10 @@ msgstr "An intent with verdict approved must be assistant_approved and give the 
 msgid "YAML 写得不对：{detail}"
 msgstr "The YAML is invalid: {detail}"
 
+#: src/analysis/tools.ts
+msgid "σ（每根收益的标准差）"
+msgstr "σ (standard deviation of each bar's return)"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.tooManyWorking"
@@ -1741,6 +2051,10 @@ msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} ins
 #: src/shell/AlertSettingsPage.tsx
 msgid "一条提示显示几秒"
 msgstr "How long each toast stays on screen"
+
+#: src/analysis/katana-catalog.tsx
+msgid "一样大"
+msgstr "Same size"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1809,6 +2123,14 @@ msgstr "Upper"
 msgid "上沿要高过下沿"
 msgstr "The upper edge must be above the lower edge"
 
+#: src/analysis/katana-catalog.tsx
+msgid "上涨"
+msgstr "Up"
+
+#: src/analysis/tools.ts
+msgid "上涨占比"
+msgstr "Up share"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
 msgstr "The upstream returned nothing usable"
@@ -1836,6 +2158,10 @@ msgstr "Order Ticket"
 msgid "下沿"
 msgstr "Lower"
 
+#: src/analysis/katana-catalog.tsx
+msgid "下跌"
+msgstr "Down"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "下载"
 msgstr "Download"
@@ -1851,6 +2177,10 @@ msgstr "Don't ask again"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "不再询问的期限"
 msgstr "How long not to ask"
+
+#: src/analysis/katana-catalog.tsx
+msgid "不分组"
+msgstr "No grouping"
 
 #. placeholder {0}: formatDayMinute(keep)
 #: src/shell/AlertDialog.tsx
@@ -1873,6 +2203,14 @@ msgstr "Clear current instrument"
 msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
 msgstr "gettext plural forms are not supported; write plurals in ICU syntax"
 
+#: src/analysis/plot-spec.ts
+msgid "不支持 projection（地图）"
+msgstr "projection (maps) is not supported"
+
+#: src/analysis/plot-spec.ts
+msgid "不支持 selection（交互，#1021 才做）"
+msgstr "selection (interaction, #1021) is not supported"
+
 #: src/i18n/compile.ts
 msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
 msgstr "Unsupported placeholder \"{written}\"; only a name or a number inside curly braces is allowed"
@@ -1888,6 +2226,7 @@ msgid "ledger.backup.notBackup"
 msgstr "Not a KATANA ledger backup file"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/analysis/definition.ts
 #: src/analysis/script/definition.ts
 msgid "不是合法的 JSON：{0}"
 msgstr "Not valid JSON: {0}"
@@ -1895,6 +2234,62 @@ msgstr "Not valid JSON: {0}"
 #: src/shell/AlertSettingsPage.tsx
 msgid "不生效的也画，颜色淡、不能拖"
 msgstr "Inactive alerts are drawn too, faded and not draggable"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 background：背景由主题给"
+msgstr "background cannot be written: the theme sets it"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 config：外观由主题给"
+msgstr "config cannot be written: the theme sets appearance"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 data.format"
+msgstr "data.format cannot be written"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 data.url：不加载外部数据，数据只从平台函数进"
+msgstr "data.url cannot be written: no external data is loaded; data only comes from platform functions"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 href：规格里不放链接"
+msgstr "href cannot be written: no links in the spec"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 url：规格里不放链接、也不加载外部资源"
+msgstr "url cannot be written: no links in the spec and no external resources loaded"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 usermeta"
+msgstr "usermeta cannot be written"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写加载器"
+msgstr "loaders cannot be written"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写死数据（data.values）：数据只从平台函数进，写 { \"name\": \"…\" } 并在 Plot 的 data 属性里映射到函数"
+msgstr "hard-coded data (data.values) is not allowed: data only comes from platform functions; write name \"…\" and map it to a function in the Plot data property"
+
+#: src/analysis/plot-spec.ts
+msgid "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
+msgstr "datasets cannot be written in the spec: data only comes from platform functions; use the Plot data property to map data.name to a function"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.graticule 生成数据"
+msgstr "data.graticule cannot be used to generate data"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.sequence 生成数据：数据只从平台函数进"
+msgstr "data.sequence cannot be used to generate data: data only comes from platform functions"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.sphere 生成数据"
+msgstr "data.sphere cannot be used to generate data"
+
+#: src/analysis/expression.ts
+msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
+msgstr "cannot call the method .{name}(): an expression may only call functions written as {name}(…) and on the allow list"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "不要 token"
@@ -2115,14 +2510,30 @@ msgstr "Positions"
 msgid "execution.risk.fewInstruments"
 msgstr "Fewer than two instruments held; not applicable for now"
 
+#: src/analysis/tools.ts
+msgid "仓位数量"
+msgstr "Position size"
+
+#: src/analysis/tools.ts
+msgid "仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多算，反之做空；1R 是入场价到止损价的距离。入场价等于止损价时算不出，读数显示「—」。"
+msgstr "Position size = account equity × risk % ÷ |entry − stop|. Entry above stop counts as long, otherwise short. 1R is the distance from entry to stop. If entry equals stop, the value cannot be computed and the readout shows '—'."
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.position-calculator.title"
 msgstr "Position calculator"
 
+#: src/analysis/tools.ts
+msgid "仓位计算器"
+msgstr "Position calculator"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "Never ask"
+
+#: src/analysis/tools.ts
+msgid "价位"
+msgstr "Level"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -2139,6 +2550,7 @@ msgstr "Price grouping: one step larger"
 msgid "hotkey.dom.autoScale.name"
 msgstr "Price grouping: auto"
 
+#: src/analysis/tools.ts
 #: src/shell/AlertDialog.tsx
 msgid "价格"
 msgstr "Price"
@@ -2302,6 +2714,14 @@ msgstr "Clone selected drawings"
 msgctxt "tooltip"
 msgid "入口已经就位，功能还没做。"
 msgstr "The entry is in place; the feature is not built yet."
+
+#: src/analysis/tools.ts
+msgid "入场"
+msgstr "Entry"
+
+#: src/analysis/tools.ts
+msgid "入场价"
+msgstr "Entry price"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2525,10 +2945,18 @@ msgstr "Max toasts at once"
 msgid "execution.risk.limit.topConcentration.description"
 msgstr "Share of the largest single-instrument market value in gross notional exposure; meaningful only when more than one instrument is held"
 
+#: src/analysis/tools.ts
+msgid "最大回撤"
+msgstr "Max drawdown"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "Max trades"
+
+#: src/analysis/tools.ts
+msgid "最新价"
+msgstr "Last"
 
 #: src/shell/QuickSearch.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -2538,6 +2966,15 @@ msgstr "Recent"
 #: src/shell/PendingQueueDialog.tsx
 msgid "最近处理的"
 msgstr "Recently handled"
+
+#: src/analysis/tools.ts
+msgid "最近收盘"
+msgstr "Last close"
+
+#: src/analysis/tools.ts
+msgctxt "headline"
+msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
+msgstr "Latest bar {ret}, higher than {pctile}% of the last {n} bars"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2565,6 +3002,10 @@ msgstr "in error"
 msgid "出错"
 msgstr "Faulted"
 
+#: src/analysis/views/HistogramView.tsx
+msgid "分布"
+msgstr "Distribution"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.analysis-tools.title"
@@ -2578,6 +3019,10 @@ msgstr "Analysis"
 #: src/shell/SymbolSearch.tsx
 msgid "分类"
 msgstr "Categories"
+
+#: src/analysis/katana-catalog.tsx
+msgid "分组"
+msgstr "Group"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -2786,6 +3231,10 @@ msgstr "Delete this language"
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "Delete selected drawings"
 
+#: src/analysis/tools.ts
+msgid "到"
+msgstr "to"
+
 #: src/shell/AlertDialog.tsx
 msgid "到期"
 msgstr "Expiry"
@@ -2857,6 +3306,10 @@ msgstr "Action"
 msgid "ledger.fail.badAction"
 msgstr "Invalid action"
 
+#: src/analysis/tools.ts
+msgid "动作不合法"
+msgstr "Invalid action"
+
 #: src/ui/use-badge-names.ts
 msgid "北交所"
 msgstr "Beijing Stock Exchange"
@@ -2864,6 +3317,10 @@ msgstr "Beijing Stock Exchange"
 #: src/shell/QuickSearch.tsx
 msgid "匹配 {alias}"
 msgstr "Matches {alias}"
+
+#: src/analysis/tools.ts
+msgid "区间涨跌"
+msgstr "Range change"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -2944,6 +3401,18 @@ msgstr "Input {index}: title must be a name of 1 to {MAX_TITLE} characters"
 msgid "参数 {index} 的 type 只能是 {0}"
 msgstr "Input {index}: type must be one of {0}"
 
+#: src/analysis/tools.ts
+msgid "参数「{key}」不存在"
+msgstr "Parameter \"{key}\" does not exist"
+
+#: src/analysis/tools.ts
+msgid "参数「{key}」要是数字"
+msgstr "Parameter \"{key}\" must be a number"
+
+#: src/analysis/tools.ts
+msgid "参数「{key}」要是文字"
+msgstr "Parameter \"{key}\" must be text"
+
 #: src/shell/ShellDialogs.tsx
 msgid "参照"
 msgstr "Reference"
@@ -2952,16 +3421,19 @@ msgstr "Reference"
 msgid "反馈问题"
 msgstr "Report an issue"
 
-#. placeholder {0}: value.unavailable
 #: src/analysis/RawDataView.tsx
-msgid "取不到：{0}"
-msgstr "Unavailable: {0}"
+msgid "取不到："
+msgstr "Unavailable: "
 
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
 #: src/shell/CustomSourceEditor.tsx
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "Got {0} rows; the first {1} are below (in standard columns)"
+
+#: src/analysis/functions.ts
+msgid "取数失败，服务没有说原因"
+msgstr "Loading failed and the service gave no reason"
 
 #: src/shell/AlertDialog.tsx
 #: src/shell/ConnectionForm.tsx
@@ -2990,6 +3462,16 @@ msgstr "Cancel rename"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.cancelTool.name"
 msgstr "Cancel drawing tool, selection, readout mode or focused trade"
+
+#. placeholder {0}: sub(reasonText(error))
+#: src/analysis/functions.ts
+msgid "变换失败：{0}"
+msgstr "Transform failed: {0}"
+
+#. placeholder {0}: sub(problems[0])
+#: src/analysis/functions.ts
+msgid "变换步骤不合规：{0}"
+msgstr "Transform steps invalid: {0}"
 
 #: src/shell/SymbolSearch.tsx
 msgid "叠加品种"
@@ -3041,6 +3523,11 @@ msgstr "Only applied batches can be undone"
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.mode.reduceOnly"
 msgstr "Reduce-only"
+
+#: src/analysis/tools.ts
+msgctxt "headline"
+msgid "可开 {size}，名义 {notional}，占权益 {leverage}"
+msgstr "Can open {size}, notional {notional}, {leverage} of equity"
 
 #: src/ui/Cite.tsx
 msgid "可得时点"
@@ -3122,6 +3609,10 @@ msgctxt "tooltip"
 msgid "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
 msgstr "How many notices at once (1–10). When a new one comes in, the oldest closes first. The alert panel's trigger log is not affected"
 
+#: src/analysis/tools.ts
+msgid "名义价值（USDT）"
+msgstr "Notional value (USDT)"
+
 #: src/shell/MyStuff.tsx
 msgid "名字"
 msgstr "Name"
@@ -3187,6 +3678,14 @@ msgctxt "tooltip"
 msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
 msgstr "Which language the Agent should reply to you in; it reads this through window.katana. When set to follow the interface, it uses the interface language. The interface itself is not changed."
 
+#: src/analysis/tools.ts
+msgid "周期"
+msgstr "Interval"
+
+#: src/analysis/tools.ts
+msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
+msgstr "Invalid interval, or count is not between {MIN_COUNT} and {MAX_COUNT}"
+
 #: src/shell/QuickSearch.tsx
 msgid "命令"
 msgstr "Commands"
@@ -3205,6 +3704,7 @@ msgstr "Quick search"
 msgid "execution.risk.nochange"
 msgstr "Same as the current limit; no change"
 
+#: src/analysis/tools.ts
 #: src/shell/AlertDialog.tsx
 msgid "品种"
 msgstr "Instrument"
@@ -3452,6 +3952,10 @@ msgstr "Add alert at current price"
 msgid "在终端里运行："
 msgstr "Run in a terminal:"
 
+#: src/analysis/katana-catalog.tsx
+msgid "在联动组里换到 {value}"
+msgstr "Switch linked group to {value}"
+
 #: src/shell/AccountSummary.tsx
 msgid "在途委托"
 msgstr "Open orders"
@@ -3475,6 +3979,10 @@ msgstr "The venue does not have this order"
 #: packages/execution/src/gateway.ts
 msgid "execution.ended.venueLostOrder"
 msgstr "The venue does not have this order (left over from the previous page); cancel it"
+
+#: src/analysis/tools.ts
+msgid "均值"
+msgstr "Mean"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3590,6 +4098,10 @@ msgstr "extra {0}"
 msgid "ledger.side.long"
 msgstr "Long"
 
+#: src/analysis/katana-catalog.tsx
+msgid "大小来自"
+msgstr "Size by"
+
 #: src/analysis/economic-calendar.ts
 msgid "天数"
 msgstr "Days"
@@ -3606,6 +4118,10 @@ msgstr "Apply to the current chart"
 msgid "字段"
 msgstr "Fields"
 
+#: src/analysis/tools.ts
+msgid "存下的工具定义不合规"
+msgstr "Saved tool definition is invalid"
+
 #: src/shell/MainMenu.tsx
 msgid "学习"
 msgstr "Learn"
@@ -3620,9 +4136,14 @@ msgstr "Done"
 msgid "官方"
 msgstr "Official"
 
+#: src/analysis/AnalysisSurface.tsx
 #: src/shell/my-stuff.ts
 msgid "定义不合规"
 msgstr "Invalid definition"
+
+#: src/analysis/definition.ts
+msgid "定义太大（超过 {MAX_DEFINITION_CHARS} 个字符）"
+msgstr "Definition too large (more than {MAX_DEFINITION_CHARS} characters)"
 
 #: src/analysis/script/definition.ts
 msgid "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
@@ -3631,6 +4152,14 @@ msgstr "Definition is too long (at most {MAX_SCRIPT_CHARS} characters)"
 #: src/analysis/script/definition.ts
 msgid "定义要是一个对象"
 msgstr "The definition must be an object"
+
+#: src/analysis/definition.ts
+msgid "定义要是一个对象，有 title、components、dataModel 三项"
+msgstr "The definition must be an object with title, components and dataModel"
+
+#: src/analysis/definition.ts
+msgid "定义里有网址：分析组件不取外部地址，数据只走平台函数"
+msgstr "The definition contains a URL: analysis components do not fetch external addresses; data only goes through platform functions"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3762,6 +4291,10 @@ msgstr "Workspace scope"
 msgid "panel.group.tools.title"
 msgstr "Tools"
 
+#: src/analysis/tools.ts
+msgid "工具定义不合规"
+msgstr "Invalid tool definition"
+
 #: src/shell/LayoutMenu.tsx
 msgid "左 1 右 2"
 msgstr "1 on the left, 2 on the right"
@@ -3830,6 +4363,11 @@ msgstr "Stopped"
 msgid "ledger.review.written"
 msgstr "Review written"
 
+#. placeholder {0}: found.name
+#: src/analysis/tools.ts
+msgid "已删「{0}」"
+msgstr "Deleted \"{0}\""
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.deleted"
@@ -3872,6 +4410,10 @@ msgstr "Already open in another window"
 #: src/shell/AgentInvite.tsx
 msgid "已复制"
 msgstr "Copied"
+
+#: src/analysis/tools.ts
+msgid "已复制为「{name}」"
+msgstr "Copied as \"{name}\""
 
 #. placeholder {0}: nameOf(source!)
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -3978,6 +4520,11 @@ msgstr "Changed"
 msgid "ledger.playbook.updated"
 msgstr "Playbook \"{name}\" updated"
 
+#: src/analysis/tools.ts
+msgid "已改参数"
+msgstr "Parameters changed"
+
+#: src/analysis/tools.ts
 #: src/shell/MyStuff.tsx
 msgid "已改名为「{name}」"
 msgstr "Renamed to \"{name}\""
@@ -4022,6 +4569,10 @@ msgstr "Already {mode} {leverage}x"
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.nameTaken"
 msgstr "A playbook named \"{name}\" already exists"
+
+#: src/analysis/tools.ts
+msgid "已经有叫「{name}」的工具"
+msgstr "A tool named \"{name}\" already exists"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -4163,6 +4714,10 @@ msgstr "Move (%)"
 msgid "alerts.rule.moveBelowZero"
 msgstr "Amount must be greater than 0"
 
+#: src/analysis/katana-catalog.tsx
+msgid "平"
+msgstr "Flat"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closedCount"
@@ -4172,6 +4727,10 @@ msgstr "Closed {done}"
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closePartial"
 msgstr "Closed {done}, {failed} not closed: {message}"
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "平台函数出错"
+msgstr "Platform function failed"
 
 #: src/shell/Gate.tsx
 msgid "延迟"
@@ -4224,15 +4783,35 @@ msgstr "The engine node stopped"
 msgid "引擎节点停了并已退出，下面是最后一帧"
 msgstr "The engine node stopped and exited; showing the last update"
 
+#: src/analysis/tools.ts
+msgid "弱势低波动"
+msgstr "Weak, low volatility"
+
+#: src/analysis/tools.ts
+msgid "弱势高波动"
+msgstr "Weak, high volatility"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "Which corner of the window notices appear in: bottom right, bottom left, top right, top left"
 
+#: src/analysis/tools.ts
+msgid "强势低波动"
+msgstr "Strong, low volatility"
+
+#: src/analysis/tools.ts
+msgid "强势高波动"
+msgstr "Strong, high volatility"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-scatter.title"
-msgstr "Strength quadrant"
+msgstr "Strength quadrants"
+
+#: src/analysis/tools.ts
+msgid "强弱象限"
+msgstr "Strength quadrants"
 
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -4360,6 +4939,10 @@ msgstr "My stuff"
 msgid "我的东西"
 msgstr "My stuff"
 
+#: src/analysis/tools.ts
+msgid "我的工具"
+msgstr "Custom tool"
+
 #: src/analysis/script/library.ts
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 msgstr "My scripts is full (at most {MAX_SAVED_SCRIPTS}); delete some first"
@@ -4458,6 +5041,10 @@ msgstr "Entry ids of pack \"{name}\" must start with {prefix}"
 msgid "ledger.intent.approvalPair"
 msgstr "Write both the approver and the approval time, or neither"
 
+#: src/analysis/AnalysisSurface.tsx
+msgid "找不到子组件"
+msgstr "Child component not found"
+
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
 msgid "把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。"
@@ -4528,10 +5115,18 @@ msgctxt "tooltip"
 msgid "按现在的音量"
 msgstr "At the current volume"
 
+#: src/analysis/tools.ts
+msgid "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
+msgstr "Computed live from the linked instrument, with the interval and count from settings. Volatility is the sample standard deviation of each bar's return, not annualized."
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置"
 msgstr "Lists every interface text by language, shows which layer is in use, and lets you replace it with your own translation; takes effect right away. Import and export .po files, add a language, or restore the built-in"
+
+#: src/analysis/tools.ts
+msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
+msgstr "Computes position size from account equity, risk %, entry and stop prices, and shows the stop distance, 1R / 2R / 3R targets and leverage. No market data needed"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "按配置接的数据源"
@@ -4697,10 +5292,26 @@ msgstr "Actions"
 msgid "panel.analysis-tool.returns-volatility.title"
 msgstr "Returns & volatility"
 
+#: src/analysis/tools.ts
+msgid "收益与波动"
+msgstr "Returns and volatility"
+
+#: src/analysis/tools.ts
+msgid "收益从"
+msgstr "Return from"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.title"
-msgstr "Return distribution: where it is now"
+msgstr "Return distribution: where the latest bar sits"
+
+#: src/analysis/tools.ts
+msgid "收益分布：当前在哪"
+msgstr "Return distribution: where the latest bar sits"
+
+#: src/analysis/tools.ts
+msgid "收盘价"
+msgstr "Close"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -4799,6 +5410,10 @@ msgstr "As of"
 msgid "数据源没连，连上之后才判断"
 msgstr "No data source connected. Checked once one is connected"
 
+#: src/analysis/tables.ts
+msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
+msgstr "Data exceeds {MAX_TABLE_ROWS} rows; narrow the scope in the function arguments first"
+
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"
 msgstr "The dataset returned 0 rows"
@@ -4857,6 +5472,10 @@ msgstr "Adds {0, plural, one {# entry} other {# entries}}, overwrites {1, plural
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
 msgstr "{added} lines added, {removed} removed"
+
+#: src/analysis/tools.ts
+msgid "新工具的编号不合法"
+msgstr "Invalid new tool ID"
 
 #: src/shell/AddMenu.tsx
 msgid "新建"
@@ -4951,6 +5570,10 @@ msgstr "Logs"
 #: packages/execution/src/risk/types.ts
 msgid "execution.risk.limit.dailyProfit.name"
 msgstr "Daily profit cap"
+
+#: src/analysis/tools.ts
+msgid "日线"
+msgstr "Daily"
 
 #: src/shell/settings-pages.ts
 #: src/shell/TimeZoneSettingsPage.tsx
@@ -5151,6 +5774,10 @@ msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "This software is not investment advice."
 
+#: src/analysis/tools.ts
+msgid "杠杆"
+msgstr "Leverage"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.badLeverage"
@@ -5219,6 +5846,10 @@ msgstr "The tag group is {list}"
 msgid "ledger.tag.needsName"
 msgstr "A tag needs a name (1 to 64 characters)"
 
+#: src/analysis/tools.ts
+msgid "根数"
+msgstr "Bar count"
+
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "检查模式"
@@ -5255,10 +5886,26 @@ msgstr "Paper"
 msgid "execution.leg.stopLoss"
 msgstr "stop-loss"
 
+#: src/analysis/tools.ts
+msgid "止损"
+msgstr "Stop"
+
+#: src/analysis/tools.ts
+msgid "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
+msgstr "Stop, entry, 1R, 2R and 3R share one price axis: the stop-to-entry segment is the loss, entry-to-3R is the gain"
+
+#: src/analysis/tools.ts
+msgid "止损价"
+msgstr "Stop price"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.stopLossSide"
 msgstr "The stop-loss price must be {direction} the entry price {reference}"
+
+#: src/analysis/tools.ts
+msgid "止损距离"
+msgstr "Stop distance"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -5334,6 +5981,22 @@ msgstr "Release"
 #: src/shell/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
 msgstr "A connection can serve both market data and a trading account. Saved connections start disconnected; click Connect to use one."
+
+#: src/analysis/tools.ts
+msgid "每根收益"
+msgstr "Per-bar return"
+
+#: src/analysis/tools.ts
+msgid "每根收益的分布"
+msgstr "Per-bar return distribution"
+
+#: src/analysis/tools.ts
+msgid "每根收益的波动"
+msgstr "Per-bar return volatility"
+
+#: src/analysis/tools.ts
+msgid "每根波动"
+msgstr "Volatility per bar"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
@@ -5527,6 +6190,14 @@ msgstr "No local service"
 msgid "没有标准数据集 {detail}"
 msgstr "There is no standard dataset {detail}"
 
+#: src/analysis/definition.ts
+msgid "没有根组件（id 为 root 的那个）"
+msgstr "No root component (the one with id root)"
+
+#: src/analysis/definition.ts
+msgid "没有组件（components）"
+msgstr "No components"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.nothingToClose"
@@ -5614,6 +6285,14 @@ msgstr "No such connection"
 msgid "ledger.review.notFound"
 msgstr "No such review"
 
+#: src/analysis/tools.ts
+msgid "没有这份工具"
+msgstr "No such tool"
+
+#: src/analysis/tools.ts
+msgid "没有这份我的工具"
+msgstr "No such custom tool"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.pending.notFound"
@@ -5658,6 +6337,14 @@ msgstr "No such trade"
 msgid "没有连上的来源"
 msgstr "No connected source"
 
+#: src/analysis/functions.ts
+msgid "没有连接提供 {symbol} 的行情"
+msgstr "No feed for {symbol}"
+
+#: src/analysis/functions.ts
+msgid "没有连接提供数据集 {dataset}"
+msgstr "No connection provides dataset {dataset}"
+
 #. placeholder {0}: result.message
 #: src/shell/PendingQueueDialog.tsx
 msgid "没能执行：{0}"
@@ -5667,6 +6354,18 @@ msgstr "Couldn't execute: {0}"
 #: src/shell/PendingQueueDialog.tsx
 msgid "没能拒绝：{0}"
 msgstr "Couldn't reject: {0}"
+
+#: src/analysis/tools.ts
+msgid "波动中位数"
+msgstr "Median volatility"
+
+#: src/analysis/tools.ts
+msgid "波动也最大"
+msgstr "also most volatile"
+
+#: src/analysis/tools.ts
+msgid "波动最大"
+msgstr "most volatile"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5905,6 +6604,10 @@ msgstr "This string doesn't exist in the interface"
 msgid "alerts.rule.percentTooBig"
 msgstr "Percentage must be less than 100"
 
+#: src/analysis/tools.ts
+msgid "的副本"
+msgstr "copy"
+
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
 msgstr "Market changes"
@@ -5955,6 +6658,10 @@ msgstr "Confirm import"
 msgid "视图"
 msgstr "View"
 
+#: src/analysis/tools.ts
+msgid "离入场价"
+msgstr "From entry"
+
 #: src/ui/use-badge-names.ts
 msgid "科创板"
 msgstr "STAR Market"
@@ -5990,6 +6697,11 @@ msgstr "Down this much from the window high"
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.badWindow"
 msgstr "Window must be 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours or 1 day"
+
+#. placeholder {0}: i + 1
+#: src/analysis/definition.ts
+msgid "第 {0} 个组件缺 id"
+msgstr "Component {0} is missing an id"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6084,6 +6796,65 @@ msgstr "Red up, green down"
 msgid "组"
 msgstr "Group"
 
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 引用了不存在的子组件：{child}"
+msgstr "Component \"{0}\" references a child that does not exist: {child}"
+
+#. placeholder {0}: item.id
+#. placeholder {1}: listOf(either, 'disjunction')
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
+msgstr "Component \"{0}\": give exactly one {1}, and it must come from a platform function (call: …)"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "Component \"{0}\": {prop} must come from a platform function (call: …), not be hard-coded or bound to the data model"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
+msgstr "Component \"{0}\": value must bind to path \"/params/name\"; input control values are written under /params"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 value 要绑到数据模型的路径（{ \"path\": \"/…\" }），别的组件按它筛"
+msgstr "Component \"{0}\": value must bind to a data model path (path \"/…\") so other components can filter by it"
+
+#. placeholder {0}: item.id
+#. placeholder {1}: String(item.component)
+#: src/analysis/definition.ts
+msgid "组件 {0} 的类型不在目录里：{1}"
+msgstr "Component \"{0}\" has a type not in the catalog: {1}"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0}：dataModel.params.{name} 要是 options 里某一项的 value 作默认值"
+msgstr "Component \"{0}\": dataModel.params.{name} must be the value of one option in options, as the default"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0}：dataModel.params.{name} 要有一个数作默认值"
+msgstr "Component \"{0}\": dataModel.params.{name} must have a number as its default"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 id 重复：{0}"
+msgstr "Duplicate component id: {0}"
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "组件不在目录里"
+msgstr "Component is not in the catalog"
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "组件出错"
+msgstr "Component error"
+
+#: src/analysis/definition.ts
+msgid "组件太多（超过 {MAX_COMPONENTS} 个）"
+msgstr "Too many components (more than {MAX_COMPONENTS})"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.portfolio.title"
@@ -6162,6 +6933,10 @@ msgstr "The instrument is missing"
 msgid "缺少 {0}"
 msgstr "missing {0}"
 
+#: src/analysis/definition.ts
+msgid "缺标题（title）"
+msgstr "Missing title"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.missingAccount"
@@ -6208,6 +6983,30 @@ msgstr "Translation entries: up and down keys pick one"
 msgid "翻译界面"
 msgstr "Translate interface"
 
+#: src/analysis/tools.ts
+msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
+msgstr "Per-bar returns come from the closes of the linked instrument's recent bars, counted in 30 bins. The percentile is the share of other returns below the latest closed bar's return. The bar still forming is excluded. The count is set in panel settings; pick the interval above."
+
+#: src/analysis/tools.ts
+msgid "联动品种每根收益的分布，标出最近收盘一根排在哪、正负一个标准差，周期可以在工具里切"
+msgstr "Per-bar return distribution for the linked instrument, marking where the latest close sits and the ±1 standard deviation band. The interval can be switched in the tool"
+
+#: src/analysis/tools.ts
+msgid "联动品种每根收益的分布：涨跌分色，标出 0、最近收盘一根和正负一个标准差"
+msgstr "Per-bar return distribution for the linked instrument: up and down colored separately, marking 0, the last close and ±1σ"
+
+#: src/analysis/tools.ts
+msgid "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
+msgstr "The linked instrument's last price, change, volatility, max drawdown, close trend and return distribution"
+
+#: src/analysis/katana-catalog.tsx
+msgid "联动组的交易日换到 {value}"
+msgstr "Linked group's trade date set to {value}"
+
+#: src/analysis/katana-catalog.tsx
+msgid "联动组的板块换到 {value}"
+msgstr "Linked group's sector set to {value}"
+
 #: src/connections/connection-list.ts
 msgid "能否下单"
 msgstr "Can trade"
@@ -6248,10 +7047,34 @@ msgstr "Custom"
 msgid "panel.watchlist.title"
 msgstr "Watchlist"
 
+#: src/analysis/tools.ts
+msgid "自选列表里每个品种一个点，按设置里的周期与根数现算；波动是每根收益的标准差，描橙边的是联动组当前的品种。"
+msgstr "One dot per watchlist instrument, computed live from the interval and count in settings. Volatility is the std dev of each bar's return. The orange-outlined dot is the linked group's current instrument."
+
+#: src/analysis/tools.ts
+msgid "自选列表里每个品种的区间涨跌对每根波动，分出强弱与高低四个象限，结论行写谁领涨、谁波动最大"
+msgstr "Each watchlist instrument's range change against per-bar volatility, split into four strength and volatility quadrants. The headline names the leader and the most volatile"
+
+#: src/analysis/tools.ts
+msgid "自选列表里每个品种的涨跌、波动、最大回撤，点一行联动"
+msgstr "Each watchlist instrument's change, volatility and max drawdown. Click a row to link"
+
+#: src/analysis/tools.ts
+msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
+msgstr "Watchlist instruments sorted by per-bar volatility, high to low. Click a row to switch the panels in the same linked group to that instrument."
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-risk.title"
 msgstr "Watchlist volatility & drawdown"
+
+#: src/analysis/tools.ts
+msgid "自选的波动与回撤"
+msgstr "Watchlist volatility and drawdown"
+
+#: src/analysis/tools.ts
+msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
+msgstr "Range change against per-bar volatility for each watchlist instrument: right is up, higher is more volatile, the dashed line is median volatility"
 
 #: src/shell/App.tsx
 msgctxt "tooltip"
@@ -6303,6 +7126,10 @@ msgstr "Add trade"
 #: src/panels/catalog.ts
 msgid "panel.group.tables.title"
 msgstr "Tables"
+
+#: src/analysis/expression.ts
+msgid "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
+msgstr "Expression function {name} is not on the allow list (only math, string, date, format and if are allowed)"
 
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "要关的面板里有 {count} 个改过设置、加了指标或画了图，关掉以后这些改动都没了。"
@@ -6574,6 +7401,10 @@ msgstr "Sum of the absolute market values of all instruments in the account (fut
 msgid "ledger.prov.accountSnapshots"
 msgstr "account snapshot"
 
+#: src/analysis/tools.ts
+msgid "账户权益"
+msgstr "Account equity"
+
 #: src/shell/ConnectionRow.tsx
 msgid "账户概览"
 msgstr "Account overview"
@@ -6599,6 +7430,10 @@ msgstr "The account still has records; to delete them together, pass withRecords
 #: src/shell/SymbolSearch.tsx
 msgid "资产"
 msgstr "Assets"
+
+#: src/analysis/views/SparklineView.tsx
+msgid "走势"
+msgstr "Trend"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6697,6 +7532,14 @@ msgstr "Light alert"
 #: src/shell/SoundSettingsPage.tsx
 msgid "轻提醒 · {0}"
 msgstr "Light alert · {0}"
+
+#: src/analysis/tables.ts
+msgid "输入不是表：一列里既有对象又有别的值"
+msgstr "Input is not a table: a column mixes objects and other values"
+
+#: src/analysis/tables.ts
+msgid "输入不是表：要来自返回表、一列对象或一列数的平台函数"
+msgstr "Input is not a table: must come from a platform function that returns a table, a column of objects, or a column of numbers"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
@@ -6815,6 +7658,10 @@ msgstr "Last year"
 msgid "近期成交"
 msgstr "Recent fills"
 
+#: src/analysis/katana-catalog.tsx
+msgid "返回全部"
+msgstr "Back to all"
+
 #: src/shell/TrialBar.tsx
 msgid "还原"
 msgstr "Revert"
@@ -6932,6 +7779,10 @@ msgstr "This panel has changed settings, indicators or drawings. Closing it disc
 msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} made or last changed this panel at {when}, and nobody has checked it yet. Look over its definition and the numbers it computes, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
 
+#: src/analysis/tools.ts
+msgid "这份「我的工具」已经删了；在工具条上换一份"
+msgstr "This \"My tool\" was deleted; pick another on the toolbar"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.notExported"
@@ -6940,6 +7791,10 @@ msgstr "This ledger has not been exported; export first, or confirm discarding e
 #: src/analysis/RawDataView.tsx
 msgid "这份工具没有取数"
 msgstr "This tool fetches no data"
+
+#: src/analysis/tools.ts
+msgid "这份我的工具已经删了"
+msgstr "This custom tool was deleted; pick another on the toolbar"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
@@ -7332,6 +8187,14 @@ msgstr "Item"
 msgid "预期"
 msgstr "Forecast"
 
+#: src/analysis/tools.ts
+msgid "领涨"
+msgstr "leads"
+
+#: src/analysis/katana-catalog.tsx
+msgid "颜色来自"
+msgstr "Color by"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.lockMessage"
@@ -7352,6 +8215,10 @@ msgstr "Blocked by risk control: {message}"
 msgid "execution.engine.state.riskPaused"
 msgstr "paused by risk control"
 
+#: src/analysis/tools.ts
+msgid "风险比例"
+msgstr "Risk %"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.riskBoard.title"
@@ -7365,6 +8232,10 @@ msgstr "Risk Management"
 #: src/ui/use-badge-names.ts
 msgid "风险警示"
 msgstr "Risk warning (ST)"
+
+#: src/analysis/tools.ts
+msgid "风险金额（USDT）"
+msgstr "Risk amount (USDT)"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
