@@ -6254,6 +6254,11 @@ msgstr "Arrow marker"
 msgid "study.cluster-statistics.title"
 msgstr "Cluster Statistics"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.short"
+msgstr "Cluster Stats"
+
 #: src/panels/chart/FontIconPicker.tsx
 #: src/panels/chart/symbol-info.ts
 msgid "类型"
@@ -7887,11 +7892,6 @@ msgstr "Stochastic RSI"
 #: src/panels/chart/market-status.ts
 msgid "集合竞价"
 msgstr "Auction"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.cluster-statistics.short"
-msgstr "Cluster Stats"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts

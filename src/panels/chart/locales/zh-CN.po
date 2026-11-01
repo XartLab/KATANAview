@@ -6254,6 +6254,11 @@ msgstr "箭头标记"
 msgid "study.cluster-statistics.title"
 msgstr "簇统计"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.short"
+msgstr "簇统计"
+
 #: src/panels/chart/FontIconPicker.tsx
 #: src/panels/chart/symbol-info.ts
 msgid "类型"
@@ -7872,7 +7877,7 @@ msgstr "随机动量指数 SMI"
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.smi.title"
-msgstr "随机动量指数 SMI"
+msgstr "随机动量指数 SMI（含 EMA 线）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -7887,11 +7892,6 @@ msgstr "随机相对强弱指数 StochRSI"
 #: src/panels/chart/market-status.ts
 msgid "集合竞价"
 msgstr "集合竞价"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.cluster-statistics.short"
-msgstr "集群统计"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts

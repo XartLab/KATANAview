@@ -61,7 +61,7 @@ describe('图层与指标引擎', () => {
     expect(studyLabel(studyDef('rsi')!, { length: 21 })).toBe('RSI 21 收盘')
     expect(studyLabel(studyDef('cvd')!, { mode: 'line', session: 'custom', sessionStart: 8 })).toBe('CVD')
     expect(studyLabel(studyDef('delta')!, { mode: 'histogram', filter: 5 })).toBe('Delta')
-    expect(studyLabel(studyDef('cluster-statistics')!, { session: 'none' })).toBe('集群统计')
+    expect(studyLabel(studyDef('cluster-statistics')!, { session: 'none' })).toBe('簇统计')
   })
 
   it('选项参数在参数窗里是下拉', () => {

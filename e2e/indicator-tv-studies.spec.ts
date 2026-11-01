@@ -13,7 +13,7 @@ const CASES = [
   { ref: 'linear-regression', search: 'Linear Regression', name: '线性回归通道', legend: 'LinReg' },
   { ref: 'volume-osc', search: 'Percentage Volume Oscillator', name: '成交量震荡指标 VO', legend: 'VO' },
   { ref: 'pmo', search: 'Price Momentum Oscillator', name: '价格动量震荡指标 PMO', legend: 'PMO' },
-  { ref: 'smi', search: 'Stochastic Momentum Index', name: '随机动量指数 SMI', legend: 'SMI' },
+  { ref: 'smi', search: 'Stochastic Momentum Index', name: '随机动量指数 SMI（含 EMA 线）', legend: 'SMI' },
 ]
 
 type Point = { index: number; price: number; color: string }

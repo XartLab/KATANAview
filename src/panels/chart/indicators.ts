@@ -431,7 +431,13 @@ export const INDICATORS: readonly IndicatorDef[] = [
     'overlay',
     'TradingView',
   ),
-  def('smi', () => i18n._({ id: 'study.smi.title', message: '随机动量指数 SMI' }), 'technical', 'pane', 'TradingView'),
+  def(
+    'smi',
+    () => i18n._({ id: 'study.smi.title', message: '随机动量指数 SMI（含 EMA 线）' }),
+    'technical',
+    'pane',
+    'TradingView',
+  ),
   def(
     'chandelier-exit',
     () => i18n._({ id: 'study.chandelier-exit.title', message: '吊灯止损' }),
