@@ -1,0 +1,137 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgctxt "清单分隔符"
+msgid "、"
+msgstr "、"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "{count} 个组件，数来自平台函数 {names}"
+msgstr "{count} 个组件，数来自平台函数 {names}"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "{count} 个组件，没有用平台函数"
+msgstr "{count} 个组件，没有用平台函数"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "{errors} 个错误"
+msgstr "{errors} 个错误"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "{tools} 次工具调用"
+msgstr "{tools} 次工具调用"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "Agent 给的分析工具"
+msgstr "Agent 给的分析工具"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "Agent 给的参数："
+msgstr "Agent 给的参数："
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "Agent 给的指标脚本"
+msgstr "Agent 给的指标脚本"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "分析工具（不合规）"
+msgstr "分析工具（不合规）"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "加到哪张图"
+msgstr "加到哪张图"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "加到图上"
+msgstr "加到图上"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "参数（加到图上后在图层设置里调）："
+msgstr "参数（加到图上后在图层设置里调）："
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "叠在主图上，画："
+msgstr "叠在主图上，画："
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "图表（未选品种）"
+msgstr "图表（未选品种）"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "存为我的脚本"
+msgstr "存为我的脚本"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "定义"
+msgstr "定义"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "定义不合规，加不到图上："
+msgstr "定义不合规，加不到图上："
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "定义不合规，放不进工作区："
+msgstr "定义不合规，放不进工作区："
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "已加到图上"
+msgstr "已加到图上"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "已存进我的脚本"
+msgstr "已存进我的脚本"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "已放到工作区"
+msgstr "已放到工作区"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "开一格副图，画："
+msgstr "开一格副图，画："
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "指标脚本（不合规）"
+msgstr "指标脚本（不合规）"
+
+#: src/panels/alice-session/ToolCard.tsx
+msgid "放到工作区"
+msgstr "放到工作区"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "无时间"
+msgstr "无时间"
+
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "正在写分析工具…"
+msgstr "正在写分析工具…"
+
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "正在写指标脚本…"
+msgstr "正在写指标脚本…"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "脚本"
+msgstr "脚本"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "这一轮"
+msgstr "这一轮"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "这一轮的时间线"
+msgstr "这一轮的时间线"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "这个工作区里还没有图表，先开一张图再加。"
+msgstr "这个工作区里还没有图表，先开一张图再加。"
+
+#: src/panels/alice-session/TurnTrace.tsx
+msgid "进行中"
+msgstr "进行中"

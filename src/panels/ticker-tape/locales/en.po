@@ -1,0 +1,68 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/ticker-tape/TickerTapeBody.tsx
+msgid "「{name}」还没有品种"
+msgstr "\"{name}\" has no instruments yet"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "中"
+msgstr "Middle"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "固定"
+msgstr "Fixed"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "固定：一排不滚，放不下的横着拖（TradingView 的 Ticker 小组件）"
+msgstr "Fixed: one row that does not scroll; drag sideways to see what does not fit (like the TradingView Ticker widget)"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "快"
+msgstr "Fast"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "慢"
+msgstr "Slow"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "方式"
+msgstr "Mode"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "显示"
+msgstr "Show"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "每个品种走过去的快慢；列表越长转一圈越久"
+msgstr "How fast each instrument passes; a longer list takes longer to go round"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "滚动"
+msgstr "Scroll"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "滚动速度"
+msgstr "Scroll speed"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "自选列表"
+msgstr "Watchlist"
+
+#: src/panels/ticker-tape/spec.tsx
+msgid "设置"
+msgstr "Settings"
+
+#: src/panels/ticker-tape/TickerTapeBody.tsx
+msgid "跑马灯：{name}"
+msgstr "Ticker tape: {name}"
+
+#: src/panels/ticker-tape/TickerTapeBody.tsx
+msgid "连上行情后显示跑马灯"
+msgstr "Connect market data to show the ticker tape"

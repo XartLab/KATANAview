@@ -1,0 +1,419 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/kit/summary-text.ts
+msgid "；"
+msgstr "; "
+
+#: src/panels/kit/summary-text.ts
+msgid "。"
+msgstr ". "
+
+#. placeholder {0}: source.name
+#: src/panels/kit/screens.ts
+msgid "{0} 副本"
+msgstr "{0} copy"
+
+#. placeholder {0}: failure.name
+#. placeholder {1}: failure.message
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "{0}：品种目录没取到（{1}）"
+msgstr "{0}: instrument list unavailable ({1})"
+
+#: src/panels/kit/workspace-name.ts
+msgctxt "newdata"
+msgid "{base} 副本"
+msgstr "{base} copy"
+
+#: src/panels/kit/workspace-name.ts
+msgctxt "newdata"
+msgid "{base} 导入"
+msgstr "{base} imported"
+
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "{name}，{state}，{duration}"
+msgstr "{name}, {state}, {duration}"
+
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "{name}，{state}，无时间"
+msgstr "{name}, {state}, no timing"
+
+#: src/panels/kit/ask-text.ts
+msgid "{text}（{tag}）"
+msgstr "{text} ({tag})"
+
+#: src/panels/kit/ask-text.ts
+msgid "{value}（单位无）"
+msgstr "{value} (unit: none)"
+
+#: src/panels/kit/sound-events.ts
+msgid "Smart Tape 提醒"
+msgstr "Smart Tape alert"
+
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "下单"
+msgstr "Order placed"
+
+#: src/panels/kit/sound-events.ts
+msgid "价格提醒"
+msgstr "Price alert"
+
+#: src/panels/kit/sound-events.ts
+msgid "价格提醒触发时"
+msgstr "When a price alert fires"
+
+#: src/panels/kit/start-replay.ts
+msgid "先在图表里选好品种，再开始回放"
+msgstr "Pick an instrument on the chart first, then start the replay"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "出错"
+msgstr "Faulted"
+
+#: src/panels/kit/SymbolNoteDialog.tsx
+msgid "取消"
+msgstr "Cancel"
+
+#: src/panels/kit/SymbolNoteDialog.tsx
+msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
+msgstr "A private note only you can see. It follows your account across workspaces. Clear it and save to delete it."
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
+msgstr "Parallel calls in the same message share one start time; the protocol gives no separate start for each."
+
+#: src/panels/kit/indicator-templates.ts
+msgid "名字最长 {MAX_INDICATOR_TEMPLATE_NAME} 个字"
+msgstr "Name can be at most {MAX_INDICATOR_TEMPLATE_NAME} characters"
+
+#: src/panels/kit/screens.ts
+msgid "名字要是 1 到 {MAX_SCREEN_NAME} 个字"
+msgstr "Name must be 1 to {MAX_SCREEN_NAME} characters"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
+msgstr "Includes model generation time: this agent timestamps a message when it starts being written."
+
+#: src/panels/kit/symbol-notes.ts
+msgid "品种代码长度 1–32"
+msgstr "Symbol must be 1–32 characters"
+
+#: src/panels/kit/indicator-templates.ts
+msgid "图上没有指标，没什么可存的"
+msgstr "No indicators on the chart to save"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "图上没有指标。"
+msgstr "No indicators on the chart."
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "图上没有绘图。"
+msgstr "No drawings on the chart."
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "复制"
+msgstr "Copy"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "复制{label}"
+msgstr "Copy {label}"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "失败"
+msgstr "Failed"
+
+#: src/panels/kit/sound-events.ts
+msgid "委托发出时"
+msgstr "When an order is placed"
+
+#: src/panels/kit/sound-events.ts
+msgid "委托成交时"
+msgstr "When an order is filled"
+
+#: src/panels/kit/sound-events.ts
+msgid "委托撤掉时"
+msgstr "When an order is cancelled"
+
+#: src/panels/kit/sound-events.ts
+msgid "委托被拒时"
+msgstr "When an order is rejected"
+
+#: src/panels/kit/SymbolNoteDialog.tsx
+msgid "存"
+msgstr "Save"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "完成"
+msgstr "Done"
+
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "展开 {name}"
+msgstr "Expand {name}"
+
+#: src/panels/kit/workspace-name.ts
+msgctxt "newdata"
+msgid "工作区 {n}"
+msgstr "Workspace {n}"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "工具调用"
+msgstr "Tool call"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "已复制"
+msgstr "Copied"
+
+#. placeholder {0}: text.length
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "已截断，共 {0} 字；复制得到全文。"
+msgstr "Truncated, {0} characters in all; copy to get the full text."
+
+#: src/panels/kit/screens.ts
+msgid "已经有叫「{name}」的筛选方案"
+msgstr "A screen named \"{name}\" already exists"
+
+#: src/panels/kit/sound-events.ts
+msgid "已连接的数据源断开或出错时"
+msgstr "When a connected data source disconnects or fails"
+
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "成交"
+msgstr "Order filled"
+
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "拒单"
+msgstr "Order rejected"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "指标"
+msgstr "Indicators"
+
+#: src/panels/kit/indicator-templates.ts
+msgid "指标模板满了（最多 {MAX_INDICATOR_TEMPLATES} 个），先删几个"
+msgstr "Indicator templates are full (at most {MAX_INDICATOR_TEMPLATES}); delete some first"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "按 K 线估算"
+msgstr "Estimated from bars"
+
+#: src/panels/kit/sound-events.ts
+msgid "按提醒自己的音高"
+msgstr "The reminder's own pitch"
+
+#: src/panels/kit/sound-events.ts
+msgid "提醒"
+msgstr "Alert"
+
+#: src/panels/kit/sound-events.ts
+msgctxt "提示音事件"
+msgid "撤单"
+msgstr "Order cancelled"
+
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "收起 {name}"
+msgstr "Collapse {name}"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "数据源"
+msgstr "Data source"
+
+#: src/panels/kit/sound-events.ts
+msgid "数据源断开"
+msgstr "Data source disconnected"
+
+#: src/panels/kit/sound-events.ts
+msgid "数据源连上"
+msgstr "Data source connected"
+
+#: src/panels/kit/sound-events.ts
+msgid "断开过的数据源恢复时（第一次连上不响）"
+msgstr "When a disconnected data source comes back (silent on the first connection)"
+
+#: src/panels/kit/ask-text.ts
+msgid "无"
+msgstr "None"
+
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "无时间"
+msgstr "No timing"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "时长"
+msgstr "Duration"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "显示"
+msgstr "Show"
+
+#: src/panels/kit/sound-events.ts
+msgid "本机服务断开"
+msgstr "Local service disconnected"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "模型"
+msgstr "Model"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "模型调用"
+msgstr "Model call"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "步骤"
+msgstr "Step"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "比较的品种"
+msgstr "Compared instruments"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "没有结果：这一轮结束时它还没回来。"
+msgstr "No result: it had not returned when this turn ended."
+
+#: src/panels/kit/screens.ts
+msgid "没有这个筛选方案"
+msgstr "No such screen"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "相对开始"
+msgstr "Since start"
+
+#: src/panels/kit/sound-events.ts
+msgid "确认"
+msgstr "Confirm"
+
+#: src/panels/kit/sound-events.ts
+msgid "磁带、成交与强平的提醒命中时"
+msgstr "When a tape, trades or liquidations reminder matches"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "移除"
+msgstr "Remove"
+
+#: src/panels/kit/SymbolNoteDialog.tsx
+msgid "笔记 · {symbol}"
+msgstr "Note · {symbol}"
+
+#: src/panels/kit/SymbolNoteDialog.tsx
+msgid "笔记内容"
+msgstr "Note text"
+
+#: src/panels/kit/symbol-notes.ts
+msgid "笔记最长 {MAX_NOTE_LENGTH} 个字"
+msgstr "A note can be at most {MAX_NOTE_LENGTH} characters"
+
+#: src/panels/kit/symbol-notes.ts
+msgid "笔记满了（最多 {MAX_NOTES} 个品种），先删几条"
+msgstr "Notes are full (at most {MAX_NOTES} instruments); delete some first"
+
+#: src/panels/kit/screens.ts
+msgid "筛选方案满了（最多 {MAX_SCREENS} 个），先删几个"
+msgstr "Screens are full (up to {MAX_SCREENS}). Delete some first"
+
+#: src/panels/kit/sound-events.ts
+msgid "紧急警告"
+msgstr "Urgent warning"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "绘图"
+msgstr "Drawings"
+
+#: src/panels/kit/indicator-templates.ts
+msgid "给模板起个名字"
+msgstr "Give the template a name"
+
+#: src/panels/kit/GroupingTool.tsx
+#: src/panels/kit/SettingsContent.tsx
+msgid "自动"
+msgstr "Auto"
+
+#. placeholder {0}: current.name
+#: src/panels/kit/WatchlistPicker.tsx
+msgid "自选列表：{0}"
+msgstr "Watchlist: {0}"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "解锁"
+msgstr "Unlock"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "设置"
+msgstr "Settings"
+
+#: src/panels/kit/sound-events.ts
+msgid "轻提醒 · 中音"
+msgstr "Light reminder · mid"
+
+#: src/panels/kit/sound-events.ts
+msgid "轻提醒 · 低音"
+msgstr "Light reminder · low"
+
+#: src/panels/kit/sound-events.ts
+msgid "轻提醒 · 高音"
+msgstr "Light reminder · high"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "输入"
+msgstr "Inputs"
+
+#: src/panels/kit/trace/TraceDetail.tsx
+msgid "输出"
+msgstr "Output"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "运行时间线"
+msgstr "Run timeline"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
+msgstr "This part of the replay has no trades, so fills are estimated from closed 1-minute bars (1-second on spot when available): open → high → low → close when the open is nearer the high, otherwise open → low → high → close; stops fill at the trigger price, or at the open when the bar gaps past it; when a take-profit and a stop are both hit in one bar, the stop fills first; the bar in progress when the order is placed is skipped. Results can differ from real fills."
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "这一轮还没有可画的步骤。"
+msgstr "No steps to draw for this turn yet."
+
+#: src/panels/kit/trace/TraceDetail.tsx
+#: src/panels/kit/trace/TraceRow.tsx
+msgid "进行中"
+msgstr "Open"
+
+#: src/panels/kit/sound-events.ts
+msgid "连着的本机服务断开时"
+msgstr "When the connected local service disconnects"
+
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "重试"
+msgstr "Retry"
+
+#. placeholder {0}: failure.name
+#: src/panels/kit/DirectoryFailures.tsx
+msgid "重试{0}"
+msgstr "Retry {0}"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "锁定"
+msgstr "Lock"
+
+#: src/panels/kit/trace/TraceWaterfall.tsx
+msgid "错误"
+msgstr "Error"
+
+#: src/panels/kit/ask-agent.ts
+msgid "问 Agent"
+msgstr "Ask Agent"
+
+#: src/panels/kit/ObjectTreeList.tsx
+msgid "隐藏"
+msgstr "Hide"

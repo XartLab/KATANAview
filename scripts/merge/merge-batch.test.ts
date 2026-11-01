@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { mergeBatch } from './merge-batch.mjs'
-import { addPr, initOriginAndClone, removeDir, run, tempDir, write } from './repo-fixture.ts'
+import { addPr, commitAll, initOriginAndClone, removeDir, run, tempDir, write } from './repo-fixture.ts'
 
 let root: string
 let origin: string
@@ -61,6 +61,28 @@ describe('merge:batch', { timeout: 60_000 }, () => {
     expect(r.report).toContain(r.greenSha)
     expect(readFileSync(r.reportFile, 'utf8')).toBe(r.report)
     expect(r.reportFile).toContain('merge-batch-20261027-100000.md')
+  })
+
+  it('e2e：只改源码的 PR 按 impact.json 挑出 spec；PR 改的 spec 单列；环境变量给门禁', () => {
+    write(origin, 'e2e/impact.json', JSON.stringify({ 'src/shell/**': ['e2e/main-menu.spec.ts', 'e2e/gone.spec.ts'] }))
+    write(origin, 'e2e/main-menu.spec.ts', 'x\n')
+    commitAll(origin, 'e2e 表')
+    addPr(origin, 1, { 'src/shell/A.tsx': 'x\n' })
+    addPr(origin, 2, { 'e2e/own.spec.ts': 'x\n' })
+    write(
+      root,
+      'gate.mjs',
+      GATE.replace(
+        'process.exit(',
+        `appendFileSync(process.env.GATE_LOG, 'E2E ' + process.env.MERGE_BATCH_E2E_FILES + '\\n')\nprocess.exit(`,
+      ),
+    )
+    const r = batch([1, 2])
+
+    expect(r.runs[0].own).toEqual(['e2e/own.spec.ts'])
+    expect(r.runs[0].mapped).toEqual(['e2e/main-menu.spec.ts'])
+    expect(runs()[1]).toBe('E2E e2e/own.spec.ts e2e/main-menu.spec.ts')
+    expect(r.report).toContain('PR 改的：e2e/own.spec.ts；映射来的：e2e/main-menu.spec.ts')
   })
 
   it('某一个让它红：二分找出那一个，其余再验证一次是绿的', () => {

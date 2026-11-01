@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/dom/dom-summary.ts
+msgid "买一 {price}，量 {amount}"
+msgstr "Best bid {price}, size {amount}"
+
+#: src/panels/dom/dom-summary.ts
+msgid "价差 {spread}"
+msgstr "Spread {spread}"
+
+#: src/panels/dom/dom-summary.ts
+msgid "卖一 {price}，量 {amount}"
+msgstr "Best ask {price}, size {amount}"
+
+#: src/panels/dom/dom-summary.ts
+msgid "实时订单簿未连接"
+msgstr "Live order book not connected"
+
+#: src/panels/dom/dom-summary.ts
+msgid "正在等订单簿"
+msgstr "Waiting for the order book"
+
+#: src/panels/dom/dom-summary.ts
+msgid "没有买单"
+msgstr "No bids"
+
+#: src/panels/dom/dom-summary.ts
+msgid "没有卖单"
+msgstr "No asks"
+
+#: src/panels/dom/dom-summary.ts
+msgid "滚轮看远处的档位"
+msgstr "Scroll the wheel to see distant levels"
+
+#: src/panels/dom/dom-summary.ts
+msgid "现价 {price}"
+msgstr "Last price {price}"

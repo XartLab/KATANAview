@@ -1,0 +1,77 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
+msgstr "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
+msgstr "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "Agent 补录"
+msgstr "Agent 补录"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "买入"
+msgstr "买入"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "卖出"
+msgstr "卖出"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgctxt "成交来源"
+msgid "导入"
+msgstr "导入"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "导入 CSV…"
+msgstr "导入 CSV…"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "张（每张 {contractSize} {base}）"
+msgstr "张（每张 {contractSize} {base}）"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "手动录入"
+msgstr "手动录入"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "手动记录："
+msgstr "手动记录："
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "时间 {time} · 来源 {origin} · 账户 {account}"
+msgstr "时间 {time} · 来源 {origin} · 账户 {account}"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "用回放练习"
+msgstr "用回放练习"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "补录成交…"
+msgstr "补录成交…"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "还没有账户，先在账户面板连接交易账户或补录成交"
+msgstr "还没有账户，先在账户面板连接交易账户或补录成交"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "还没有连接交易账户"
+msgstr "还没有连接交易账户"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+msgstr "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "连接交易账户"
+msgstr "连接交易账户"

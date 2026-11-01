@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { messages as en } from './locales/en.po'
-import { messages as zh } from './locales/zh-CN.po'
+import { loadEnglishCatalog, sourceCatalog as zh } from './builtin-catalogs'
 import { messageId } from './message-id'
 
 describe('消息 id', () => {
   it('源文算出来的 id 就是随包目录里的 id（拿源文当键的来源能对上）', async () => {
     // 这几条在 en.po 里没有上下文；「不延长」→ "Don't extend"
     const id = await messageId('不延长')
+    const en = await loadEnglishCatalog()
     expect(zh[id]).toEqual(['不延长'])
     expect(en[id]).toEqual(["Don't extend"])
   })

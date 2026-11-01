@@ -29,4 +29,17 @@ describe('i18n 豁免名单只许减不许增', () => {
   it('名单里没有重复项', () => {
     expect(new Set(allowlist).size).toBe(allowlist.length)
   })
+
+  // 按路径逐字符排序、一行一项（#1320）：两个 PR 各删一项时，改的是不同的行，git 合得干净；乱序或挤在一行，改动就会撞在一起。
+  it('名单按字母序排、一行一项：乱序或挤在一行就红', () => {
+    const sorted = [...allowlist].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    const misplaced = allowlist.filter((file, index) => file !== sorted[index])
+    expect(misplaced.slice(0, 5), '这几项的位置不对（按路径逐字符排序）').toEqual([])
+    const lines = readFileSync('scripts/lint/i18n-allowlist.json', 'utf8').trimEnd().split('\n')
+    expect(lines).toEqual([
+      '[',
+      ...allowlist.map((file, index) => `  ${JSON.stringify(file)}${index < allowlist.length - 1 ? ',' : ''}`),
+      ']',
+    ])
+  })
 })

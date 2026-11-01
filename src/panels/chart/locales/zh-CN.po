@@ -1,0 +1,5772 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#: src/panels/chart/chart-ask.ts
+msgid "[图表] {code} {timeframe} · {span}"
+msgstr "[图表] {code} {timeframe} · {span}"
+
+#. placeholder {0}: check.definition.inputs.length
+#: src/panels/chart/MyScripts.tsx
+msgid "{0} 个参数"
+msgstr "{0} 个参数"
+
+#. placeholder {0}: check.definition.outputs.length
+#: src/panels/chart/MyScripts.tsx
+msgid "{0} 个输出"
+msgstr "{0} 个输出"
+
+#. placeholder {0}: decimals[1]
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "{0} 位小数"
+msgstr "{0} 位小数"
+
+#. placeholder {0}: title(line, i)
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "{0} 的线"
+msgstr "{0} 的线"
+
+#. placeholder {0}: rows.length
+#: src/panels/chart/ObjectTreeDialog.tsx
+msgid "{0} 项"
+msgstr "{0} 项"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "{code} · {timeframe} · 从 {start} · {speed}"
+msgstr "{code} · {timeframe} · 从 {start} · {speed}"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
+msgstr "{code} · {timeframe} · 从 {start} · {speed} · 全部图表"
+
+#: src/panels/chart/chart-summary.ts
+msgid "{code} {frame}，最新一根 {when}：开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}，现价 {close}"
+msgstr "{code} {frame}，最新一根 {when}：开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}，现价 {close}"
+
+#: src/panels/chart/chart-summary.ts
+msgid "{code} {frame}：未连接"
+msgstr "{code} {frame}：未连接"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "{name}：从"
+msgstr "{name}：从"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "{name}：到"
+msgstr "{name}：到"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "{name}：止"
+msgstr "{name}：止"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "{name}：起"
+msgstr "{name}：起"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "{rowName} 的字号"
+msgstr "{rowName} 的字号"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "{rowName} 的线"
+msgstr "{rowName} 的线"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "{rowName} 的颜色"
+msgstr "{rowName} 的颜色"
+
+#: src/panels/chart/chart-ask.ts
+msgid "{start} 开（{tag}）"
+msgstr "{start} 开（{tag}）"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "{title} 的线"
+msgstr "{title} 的线"
+
+#: src/panels/chart/chart-summary.ts
+msgid "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
+msgstr "{when}，开 {open}，高 {high}，低 {low}，收 {close}，涨跌 {delta}"
+
+#: src/panels/chart/symbol-info.ts
+msgid "{zone}（{offset}）"
+msgstr "{zone}（{offset}）"
+
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "#{n}（K 线序号）"
+msgstr "#{n}（K 线序号）"
+
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "#{n}（价格、K 线序号）"
+msgstr "#{n}（价格、K 线序号）"
+
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "#{n}（价格）"
+msgstr "#{n}（价格）"
+
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "#{n}（垂直位置 %、K 线序号）"
+msgstr "#{n}（垂直位置 %、K 线序号）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.smi.input.d"
+msgstr "%D 长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.smi.input.k"
+msgstr "%K 长度"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "1 位小数"
+msgstr "1 位小数"
+
+#: src/panels/chart/symbol-info.ts
+msgid "7×24 连续交易"
+msgstr "7×24 连续交易"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.abcd-pattern.title"
+msgstr "ABCD 形态"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.adl.title"
+msgstr "ADL 累积派发线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adx.input.smoothing"
+msgstr "ADX 平滑"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.adx.title"
+msgstr "ADX 趋向指标"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.type.option.ask"
+msgstr "Ask（主动买）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.chandelier-exit.input.multiplier"
+msgstr "ATR 倍数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.block-ma.input.period"
+msgstr "ATR 周期"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.chandelier-exit.input.atrLength"
+msgstr "ATR 长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.bars-pattern.title"
+msgstr "Bars Pattern"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.type.option.bid"
+msgstr "Bid（主动卖）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.cci.title"
+msgstr "CCI 顺势指标"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.cvd-pro-multi.title"
+msgstr "CVD pro 多品种"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.cvd-pro.title"
+msgstr "CVD pro 市场力量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.heat-cvd.title"
+msgstr "CVD 热力"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.cvd-correlation.title"
+msgstr "CVD 相关性"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.cvd.title"
+msgstr "CVD 累计成交量差"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.cypher-pattern.title"
+msgstr "Cypher 形态"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.delta-turnaround.title"
+msgstr "Delta 反转"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-turnaround.short"
+msgstr "Delta 反转"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.delta-strength.title"
+msgstr "Delta 强度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.short"
+msgstr "Delta 强度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.delta.title"
+msgstr "Delta 成交量差"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.delta-divergence.title"
+msgstr "Delta 背离"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adx.input.length"
+msgstr "DI 长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doOn"
+msgstr "DO 前日价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doStyle"
+msgstr "DO 线型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doColor"
+msgstr "DO 颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.plot.smoothing"
+msgstr "EMA 均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.ema.title"
+msgstr "EMA 指数均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.smi.input.ema"
+msgstr "EMA 长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.kama.input.length"
+msgstr "ER 长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.fvg.title"
+msgstr "FVG 公允价值缺口"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.ghost-feed.title"
+msgstr "Ghost feed"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "JPG、PNG 或 WEBP，2MB 以内"
+msgstr "JPG、PNG 或 WEBP，2MB 以内"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.position.option.above"
+msgstr "K 线上方"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.position.option.below"
+msgstr "K 线下方"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.bar-pattern.title"
+msgstr "K 线形态复制"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "K 线数"
+msgstr "K 线数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.bar-statistics.title"
+msgstr "K 线统计"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.bars-volume-filter.title"
+msgstr "K 线量过滤"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.kdj.title"
+msgstr "KDJ"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.macd.title"
+msgstr "MACD"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.market-profile.title"
+msgstr "Market Profile 与 TPO"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.mfi.title"
+msgstr "MFI 资金流量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.obv.title"
+msgstr "OBV 能量潮"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.heat-ohlc-plus.title"
+msgstr "OHLC+ 热力"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcOn"
+msgstr "PDC 前日价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcStyle"
+msgstr "PDC 线型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcColor"
+msgstr "PDC 颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhOn"
+msgstr "PDH 前日价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhStyle"
+msgstr "PDH 线型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhColor"
+msgstr "PDH 颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlOn"
+msgstr "PDL 前日价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlStyle"
+msgstr "PDL 线型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlColor"
+msgstr "PDL 颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.pitchfan.title"
+msgstr "Pitchfan"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhOn"
+msgstr "PWH 前周价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhStyle"
+msgstr "PWH 线型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhColor"
+msgstr "PWH 颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlOn"
+msgstr "PWL 前周价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlStyle"
+msgstr "PWL 线型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlColor"
+msgstr "PWL 颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.rci-ribbon.title"
+msgstr "RCI 带 RCIR"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adaptive-rsi-ma.input.rsiLength"
+msgstr "RSI 周期"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.plot.smoothing"
+msgstr "RSI 均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adaptive-rsi-ma.input.rsiSmooth"
+msgstr "RSI 平滑（0 不平滑）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.rsi.title"
+msgstr "RSI 相对强弱"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.rsi-divergence.title"
+msgstr "RSI 背离"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.smoothing.option.sma-bb"
+msgstr "SMA + 布林带"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.smoothing.option.sma-bb"
+msgstr "SMA + 布林带"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.smoothing.option.sma-bb"
+msgstr "SMA + 布林带"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.smoothing.option.sma-bb"
+msgstr "SMA + 布林带"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.sma.title"
+msgstr "SMA 均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.plot.smoothing"
+msgstr "SMA 均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.t3.title"
+msgstr "T3 均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.td-sequential.title"
+msgstr "TD 序列"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.vsa-wsd.title"
+msgstr "VSA WSD 柱"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.vsa-better-volume.title"
+msgstr "VSA 优选成交量"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "VWAP"
+msgstr "VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.vwap-twap.title"
+msgstr "VWAP / TWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.heat-vwap.title"
+msgstr "VWAP 热力"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.xabcd-pattern.title"
+msgstr "XABCD 形态"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.zigzag-pro.title"
+msgstr "ZigZag pro"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.zigzag-tpo.title"
+msgstr "ZigZag TPO 与 Market Profile"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.ichimoku.title"
+msgstr "一目均衡表"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-three-black-crows.title"
+msgstr "三只乌鸦"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.triangular-ma.title"
+msgstr "三角均线 TMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.triangle.title"
+msgstr "三角形"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.triangle-pattern.title"
+msgstr "三角形态"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.trix.title"
+msgstr "三重指数平滑 TRIX"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.tema.title"
+msgstr "三重指数移动平均线 TEMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.three-drives-pattern.title"
+msgstr "三驱动形态"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "上"
+msgstr "上"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "上偏差"
+msgstr "上偏差"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-rising-three-methods.title"
+msgstr "上升三法"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-hanging-man.title"
+msgstr "上吊线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.location.option.upper"
+msgstr "上影线"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "上标签"
+msgstr "上标签"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "上涨蜡烛的颜色"
+msgstr "上涨蜡烛的颜色"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "上涨边框的颜色"
+msgstr "上涨边框的颜色"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "上涨量"
+msgstr "上涨量"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "上移一层"
+msgstr "上移一层"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.moveUp"
+msgstr "上移窗格"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.marker-arrow-up.title"
+msgstr "上箭头标记"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.plot.upper"
+msgstr "上轨"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "上轨"
+msgstr "上轨"
+
+#. placeholder {0}: index + 1
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "上轨 #{0}"
+msgstr "上轨 #{0}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.plot.upper"
+msgstr "上轨（最高价均线）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.upperDeviation"
+msgstr "上轨偏差"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "下"
+msgstr "下"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "下偏差"
+msgstr "下偏差"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.location.option.lower"
+msgstr "下影线"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "下标签"
+msgstr "下标签"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "下移一层"
+msgstr "下移一层"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.moveDown"
+msgstr "下移窗格"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.marker-arrow-down.title"
+msgstr "下箭头标记"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "下跌蜡烛的颜色"
+msgstr "下跌蜡烛的颜色"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "下跌边框的颜色"
+msgstr "下跌边框的颜色"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "下跌量"
+msgstr "下跌量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.plot.lower"
+msgstr "下轨"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "下轨"
+msgstr "下轨"
+
+#. placeholder {0}: index + 1
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "下轨 #{0}"
+msgstr "下轨 #{0}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.plot.lower"
+msgstr "下轨（最低价均线）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.lowerDeviation"
+msgstr "下轨偏差"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-falling-three-methods.title"
+msgstr "下降三法"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "不延长"
+msgstr "不延长"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.session.option.none"
+msgstr "不清零"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cvd.input.session.option.none"
+msgstr "不清零"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.disjoint-channel.title"
+msgstr "不相交通道"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "不透明度"
+msgstr "不透明度"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "不透明度百分比"
+msgstr "不透明度百分比"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.direction.option.off"
+msgstr "不限"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.location.option.off"
+msgstr "不限"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "中"
+msgstr "中"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.median.title"
+msgstr "中位数 MED"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "中点"
+msgstr "中点"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "中级"
+msgstr "中级"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.plot.basis"
+msgstr "中线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.middle"
+msgstr "中线"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "中线"
+msgstr "中线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.bid-ask.title"
+msgstr "主买主卖量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.type.option.buys"
+msgstr "主动买"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.type.option.sells"
+msgstr "主动卖"
+
+#: src/panels/chart/object-rows.ts
+msgid "主图价格轴"
+msgstr "主图价格轴"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "主要"
+msgstr "主要"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.zigzag.title"
+msgstr "之字转向 ZigZag"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-dark-cloud-cover.title"
+msgstr "乌云盖顶"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "也可以把文件拖到这里"
+msgstr "也可以把文件拖到这里"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.bid"
+msgstr "买一"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.ask-bid-volume-difference.title"
+msgstr "买卖量差柱"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.buyColor"
+msgstr "买方颜色"
+
+#: src/panels/chart/symbol-info.ts
+msgid "交易所"
+msgstr "交易所"
+
+#: src/panels/chart/symbol-info.ts
+msgid "交易时段"
+msgstr "交易时段"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "从头开始"
+msgstr "从头开始"
+
+#. placeholder {0}: template.name
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "从头开始「{0}」"
+msgstr "从头开始「{0}」"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.position-forecast.title"
+msgstr "仓位预测"
+
+#: src/panels/chart/symbol-info.ts
+msgid "代码"
+msgstr "代码"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "价值区上涨"
+msgstr "价值区上涨"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "价值区下跌"
+msgstr "价值区下跌"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.value-area.title"
+msgstr "价值区与开盘"
+
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "价值区成交量"
+msgstr "价值区成交量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.area"
+msgstr "价值区比例（%）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.heat-value-area.title"
+msgstr "价值区热力"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.spread-volumes.title"
+msgstr "价差成交量"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "价格"
+msgstr "价格"
+
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "价格/K 线比"
+msgstr "价格/K 线比"
+
+#: src/panels/chart/drawing-text.ts
+msgid "价格便签"
+msgstr "价格便签"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.price-note.title"
+msgstr "价格便签"
+
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "价格偏移"
+msgstr "价格偏移"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.pmo.title"
+msgstr "价格动量震荡 PMO"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.heat-price-change.title"
+msgstr "价格变动热力"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.highlight-y.title"
+msgstr "价格带高亮"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adaptive-rsi-ma.input.priceSmooth"
+msgstr "价格平滑（0 不平滑）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.absorption.input.progress"
+msgstr "价格推进上限（占均振幅的倍数）"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "价格来源"
+msgstr "价格来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.price-label.title"
+msgstr "价格标签"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "价格标签"
+msgstr "价格标签"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "价格档位"
+msgstr "价格档位"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "价格的字号"
+msgstr "价格的字号"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "价格的颜色"
+msgstr "价格的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.ma-price-cross.title"
+msgstr "价格穿均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.price-range.title"
+msgstr "价格范围"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "价格范围"
+msgstr "价格范围"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.price-oscillator.title"
+msgstr "价格震荡器 PPO"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pvt.title"
+msgstr "价量趋势 PVT"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.negFilter.option.all"
+msgstr "任意"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.posFilter.option.all"
+msgstr "任意"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.woodies-cci.title"
+msgstr "伍迪 CCI WCCI"
+
+#: src/panels/chart/market-status.ts
+#: src/panels/chart/symbol-info.ts
+msgid "休市"
+msgstr "休市"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.session"
+msgstr "会话值清零"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bollinger.input.offset"
+msgstr "位移"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.offset"
+msgstr "位移"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.input.displacement"
+msgstr "位移"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.offset"
+msgstr "位移"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "位置"
+msgstr "位置"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.t3.input.factor"
+msgstr "体积因子"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "使用上偏差"
+msgstr "使用上偏差"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "使用下偏差"
+msgstr "使用下偏差"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.note.title"
+msgstr "便签"
+
+#: src/panels/chart/drawing-text.ts
+msgid "便签内容"
+msgstr "便签内容"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "保存"
+msgstr "保存"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "保存名字"
+msgstr "保存名字"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "保存绘图模板"
+msgstr "保存绘图模板"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "保存绘图模板…"
+msgstr "保存绘图模板…"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.plot.signal"
+msgstr "信号"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.signal"
+msgstr "信号线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pmo.plot.signal"
+msgstr "信号线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.signalType"
+msgstr "信号线均线类型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.length"
+msgstr "信号线往右画几根"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.lineWidth"
+msgstr "信号线线宽"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pmo.input.signal"
+msgstr "信号线长度"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "信息"
+msgstr "信息"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.info-line.title"
+msgstr "信息线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.block-ma.input.multiplier1"
+msgstr "倍数 1"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.block-ma.input.multiplier2"
+msgstr "倍数 2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-inverted-hammer.title"
+msgstr "倒锤子线"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+msgid "值"
+msgstr "值"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.plot.spanA"
+msgstr "先行带 A"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.input.spanB"
+msgstr "先行带 B"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.plot.spanB"
+msgstr "先行带 B"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-marubozu-white.title"
+msgstr "光头光脚阳线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-marubozu-black.title"
+msgstr "光头光脚阴线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.klinger.title"
+msgstr "克林格成交量震荡指标 KVO"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "克隆"
+msgstr "克隆"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "入场价"
+msgstr "入场价"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.all"
+msgstr "全部"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-all-patterns.title"
+msgstr "全部 K 线形态"
+
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "全部档位的颜色"
+msgstr "全部档位的颜色"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "全部线的颜色"
+msgstr "全部线的颜色"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "关闭"
+msgstr "关闭"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "内部"
+msgstr "内部"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.inside-pitchfork.title"
+msgstr "内部干草叉"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
+msgstr "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.low"
+msgstr "最低"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "最低价"
+msgstr "最低价"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxDeltaOn"
+msgstr "最大 Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxDelta"
+msgstr "最大 Delta（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxBuyOn"
+msgstr "最大主动买（Ask）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxBuy"
+msgstr "最大主动买（Ask）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxSellOn"
+msgstr "最大主动卖（Bid）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxSell"
+msgstr "最大主动卖（Bid）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.psar.input.max"
+msgstr "最大值"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.max"
+msgstr "最大值（%）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.maximize"
+msgstr "最大化窗格"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxBodyOn"
+msgstr "最大实体高度（最小价位数）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxBody"
+msgstr "最大实体高度（最小价位数）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxVolumeOn"
+msgstr "最大成交量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxVolume"
+msgstr "最大成交量（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxHeightOn"
+msgstr "最大整根高度（最小价位数）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxHeight"
+msgstr "最大整根高度（最小价位数）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.maxSize"
+msgstr "最大气泡直径"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxTradesOn"
+msgstr "最大笔数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxTrades"
+msgstr "最大笔数（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.maxVolume"
+msgstr "最大量（0 = 不限）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.maximum-levels.title"
+msgstr "最大量价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.location"
+msgstr "最大量价位在"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minDeltaOn"
+msgstr "最小 Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minDelta"
+msgstr "最小 Delta（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minBuyOn"
+msgstr "最小主动买（Ask）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minBuy"
+msgstr "最小主动买（Ask）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minSellOn"
+msgstr "最小主动卖（Bid）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minSell"
+msgstr "最小主动卖（Bid）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.lsma.title"
+msgstr "最小二乘移动平均线 LSMA（线性回归曲线）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.min"
+msgstr "最小值（%）"
+
+#: src/panels/chart/symbol-info.ts
+msgid "最小变动价位"
+msgstr "最小变动价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minBodyOn"
+msgstr "最小实体高度（最小价位数）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minBody"
+msgstr "最小实体高度（最小价位数）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minVolumeOn"
+msgstr "最小成交量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minVolume"
+msgstr "最小成交量（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minHeightOn"
+msgstr "最小整根高度（最小价位数）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minHeight"
+msgstr "最小整根高度（最小价位数）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.minSize"
+msgstr "最小气泡直径"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minTradesOn"
+msgstr "最小笔数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minTrades"
+msgstr "最小笔数（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.minVolume"
+msgstr "最小量（0 = 自动，平均量的 5 倍）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.high"
+msgstr "最高"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "最高价"
+msgstr "最高价"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.net-volume.title"
+msgstr "净成交量 Net Vol"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.block-ma.title"
+msgstr "分块均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.mode.option.separate"
+msgstr "分开（买卖各算一个）"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "分钟"
+msgstr "分钟"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.initial-balance.title"
+msgstr "初始平衡 IB"
+
+#: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "删除"
+msgstr "删除"
+
+#. placeholder {0}: saved.name
+#: src/panels/chart/MyScripts.tsx
+msgid "删除：{0}"
+msgstr "删除：{0}"
+
+#. placeholder {0}: template.name
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "删除「{0}」"
+msgstr "删除「{0}」"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "删除列"
+msgstr "删除列"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "删除模板"
+msgstr "删除模板"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "删除行"
+msgstr "删除行"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-piercing.title"
+msgstr "刺透形态"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "副图"
+msgstr "副图"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.histogram"
+msgstr "副图画 z 柱"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.wma.title"
+msgstr "加权移动平均线 WMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.psar.input.step"
+msgstr "加速因子"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.dmi.title"
+msgstr "动向指标 DMI"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.dynamic-poc.title"
+msgstr "动态 POC"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "动态 POC"
+msgstr "动态 POC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.dynamic-levels.title"
+msgstr "动态价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.short"
+msgstr "动态价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.dynamic-levels-channel.title"
+msgstr "动态价位通道"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "动态价值区"
+msgstr "动态价值区"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "动态价值区的线"
+msgstr "动态价值区的线"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "动物与自然"
+msgstr "动物与自然"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.momentum.title"
+msgstr "动量 Mom"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.awesome-oscillator.title"
+msgstr "动量震荡指标 AO"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.envelope.title"
+msgstr "包络线 Env"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "十六进制颜色"
+msgstr "十六进制颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.direction.option.dodge"
+msgstr "十字（收 = 开）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-doji.title"
+msgstr "十字星"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.crosshair.title"
+msgstr "十字线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.cross-line.title"
+msgstr "十字线"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "千年"
+msgstr "千年"
+
+#: src/panels/chart/market-status.ts
+#: src/panels/chart/symbol-info.ts
+msgid "午休"
+msgstr "午休"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.absorption.input.dominance"
+msgstr "单边占比（|Delta| ÷ 成交量）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.ask"
+msgstr "卖一"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.sellColor"
+msgstr "卖方颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.hist-volatility.title"
+msgstr "历史波动率 HV"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "原始"
+msgstr "原始"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.dpo.title"
+msgstr "去趋势价格震荡指标 DPO"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.ma2-cross.title"
+msgstr "双均线交叉"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.dema.title"
+msgstr "双指数移动平均线 DEMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.double-curve.title"
+msgstr "双曲线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.double-stochastic.title"
+msgstr "双随机"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "反向"
+msgstr "反向"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+#: src/panels/chart/DrawingSettingsDialog.tsx
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "取消"
+msgstr "取消"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "取消改名"
+msgstr "取消改名"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.roc.title"
+msgstr "变动率 ROC"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "叠主图"
+msgstr "叠主图"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.days"
+msgstr "只算最近几天（0 是全部）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.days"
+msgstr "只算最近几天（0 是全部）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.classic.description"
+msgstr "只要 K 线，不需要订单流数据"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.visible-average-price.title"
+msgstr "可见区均价"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "可见性"
+msgstr "可见性"
+
+#: src/panels/chart/chart-ask.ts
+msgid "可见范围：{range}"
+msgstr "可见范围：{range}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-profile-visible.title"
+msgstr "可见范围成交量分布"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "右"
+msgstr "右"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.marker-price-right.title"
+msgstr "右侧价格签"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "右标签"
+msgstr "右标签"
+
+#: src/panels/chart/LineEndSelect.tsx
+msgid "右端"
+msgstr "右端"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.marker-arrow-right.title"
+msgstr "右箭头标记"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.mode.option.cumulative"
+msgstr "合并（买卖合在一起）"
+
+#: src/panels/chart/symbol-info.ts
+msgid "合约乘数"
+msgstr "合约乘数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.chandelier-exit.title"
+msgstr "吊灯止损"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "同一颜色"
+msgstr "同一颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.relative-volume-at-time.title"
+msgstr "同期相对成交量 RelVol"
+
+#: src/panels/chart/symbol-info.ts
+msgid "名称"
+msgstr "名称"
+
+#: src/panels/chart/adjust-mode.ts
+msgid "后复权时图上的价不是成交价，切回不复权或前复权再下单"
+msgstr "后复权时图上的价不是成交价，切回不复权或前复权再下单"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-turnaround.input.up"
+msgstr "向上信号"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+msgid "向上延长"
+msgstr "向上延长"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-upside-tasuki-gap.title"
+msgstr "向上跳空并列阳线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-rising-window.title"
+msgstr "向上跳空缺口"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-turnaround.input.down"
+msgstr "向下信号"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+msgid "向下延长"
+msgstr "向下延长"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-downside-tasuki-gap.title"
+msgstr "向下跳空并列阴线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-falling-window.title"
+msgstr "向下跳空缺口"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "向右延长"
+msgstr "向右延长"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "向右延长线"
+msgstr "向右延长线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.scrollRight"
+msgstr "向右滚动"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "向左延长"
+msgstr "向左延长"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "向左延长线"
+msgstr "向左延长线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.scrollLeft"
+msgstr "向左滚动"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-morning-star.title"
+msgstr "启明星"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.maxEnabled"
+msgstr "启用最大值"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.minEnabled"
+msgstr "启用最小值"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.absorption.title"
+msgstr "吸收"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.absorption.short"
+msgstr "吸收"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.absorption.title"
+msgstr "吸收与衰竭"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "周"
+msgstr "周"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ama.input.length"
+msgstr "周期"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.t3.input.length"
+msgstr "周期"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "周期"
+msgstr "周期"
+
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "品种信息"
+msgstr "品种信息"
+
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "品种的数据源未连接，连上后显示品种信息。"
+msgstr "品种的数据源未连接，连上后显示品种信息。"
+
+#. placeholder {0}: resolved.message
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "品种目录没有取到：{0}"
+msgstr "品种目录没有取到：{0}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.donchian.title"
+msgstr "唐奇安通道 DC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.latest"
+msgstr "回到最新"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.plot.middle"
+msgstr "回归线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.regression-trend.title"
+msgstr "回归趋势"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "回放模板"
+msgstr "回放模板"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.length"
+msgstr "回看根数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.gann-square-fixed.title"
+msgstr "固定江恩方格"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.fixed-range-volume-profile.title"
+msgstr "固定范围成交量分布"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.trades"
+msgstr "固定过滤线（关了自动过滤时）"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "图上 {count}"
+msgstr "图上 {count}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.depth-of-market.title"
+msgstr "图上市场深度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-on-chart.title"
+msgstr "图上成交量"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "图上还没有指标"
+msgstr "图上还没有指标"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "图标"
+msgstr "图标"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.icon.title"
+msgstr "图标"
+
+#: src/panels/chart/FontIconPicker.tsx
+#: src/panels/chart/object-rows.ts
+msgid "图标与表情"
+msgstr "图标与表情"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "图片"
+msgstr "图片"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.image.title"
+msgstr "图片"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片太大，这个面板的画图存档装不下"
+msgstr "图片太大，这个面板的画图存档装不下"
+
+#: src/panels/chart/LiveChart.tsx
+msgid "图片已复制到剪贴板"
+msgstr "图片已复制到剪贴板"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "图片文件"
+msgstr "图片文件"
+
+#: src/panels/chart/LiveChart.tsx
+msgid "图片没复制：截图生成失败"
+msgstr "图片没复制：截图生成失败"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片超过 2000×2000"
+msgstr "图片超过 2000×2000"
+
+#: src/panels/chart/drawing-images.ts
+msgid "图片超过 2MB"
+msgstr "图片超过 2MB"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.group"
+msgstr "图表导航"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.pin.title"
+msgstr "图钉"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.circle.title"
+msgstr "圆"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.dot.title"
+msgstr "圆点"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.marker-dot.title"
+msgstr "圆点标记"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.plot.ma1"
+msgstr "均线 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.plot.ma2"
+msgstr "均线 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.plot.ma3"
+msgstr "均线 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.ma-cross.title"
+msgstr "均线交叉 MAC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.ma-ribbon.title"
+msgstr "均线带 MA Ribbon"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.input.type"
+msgstr "均线类型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.input.type"
+msgstr "均线类型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-price-cross.input.type"
+msgstr "均线类型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma2-cross.input.type"
+msgstr "均线类型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.ma-channel.title"
+msgstr "均线通道"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.input.ma"
+msgstr "均线长度（0 = 不画）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.plot.ma"
+msgstr "均量"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "坐标"
+msgstr "坐标"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "垂直"
+msgstr "垂直"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.vertical-line.title"
+msgstr "垂直线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.input.base"
+msgstr "基准线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.plot.base"
+msgstr "基准线"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "基线"
+msgstr "基线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.stacked-imbalance.title"
+msgstr "堆叠失衡"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-gravestone-doji.title"
+msgstr "墓碑十字"
+
+#: src/panels/chart/drawing-text.ts
+msgid "备注"
+msgstr "备注"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "复制"
+msgstr "复制"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.long-position.title"
+msgstr "多头仓位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.chandelier-exit.plot.long"
+msgstr "多头离场"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.balance-of-power.title"
+msgstr "多空力量平衡"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.ma-multiple.title"
+msgstr "多重均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.big-trades.title"
+msgstr "大单"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.short"
+msgstr "大单"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.big-money.title"
+msgstr "大单追踪"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "大超级周期"
+msgstr "大超级周期"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.imbalance-ratio.title"
+msgstr "失衡比率"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "失败文字"
+msgstr "失败文字"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "失败背景"
+msgstr "失败背景"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.head-and-shoulders.title"
+msgstr "头肩形态"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "套用"
+msgstr "套用"
+
+#. placeholder {0}: template.name
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "套用「{0}」"
+msgstr "套用「{0}」"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "始终显示统计"
+msgstr "始终显示统计"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.williams-fractals.title"
+msgstr "威廉分形 Fractals"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.williams-alligator.title"
+msgstr "威廉姆斯鳄鱼 Alligator"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.williams-r.title"
+msgstr "威廉指标 %R"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/FontSizePopover.tsx
+msgid "字号"
+msgstr "字号"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
+msgstr "存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "存为默认"
+msgstr "存为默认"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "存成模板"
+msgstr "存成模板"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "存过的回放模板"
+msgstr "存过的回放模板"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "存过的指标模板"
+msgstr "存过的指标模板"
+
+#: src/panels/chart/ObjectTreeDialog.tsx
+msgid "完成"
+msgstr "完成"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "定义不合规，加到图上后图例写原因"
+msgstr "定义不合规，加到图上后图例写原因"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.location.option.body"
+msgstr "实体"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "实线"
+msgstr "实线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doStyle.option.solid"
+msgstr "实线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcStyle.option.solid"
+msgstr "实线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhStyle.option.solid"
+msgstr "实线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlStyle.option.solid"
+msgstr "实线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhStyle.option.solid"
+msgstr "实线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlStyle.option.solid"
+msgstr "实线"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "宽度"
+msgstr "宽度"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "宽度（占框的 %）"
+msgstr "宽度（占框的 %）"
+
+#: src/panels/chart/ObjectTreeDialog.tsx
+msgid "对象树"
+msgstr "对象树"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "对象树…"
+msgstr "对象树…"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-shooting-star.title"
+msgstr "射击之星"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.ray.title"
+msgstr "射线"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "小"
+msgstr "小"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "小时"
+msgstr "小时"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "层次"
+msgstr "层次"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.expand"
+msgstr "展开窗格"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "左"
+msgstr "左"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.marker-price-left.title"
+msgstr "左侧价格签"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "左标签"
+msgstr "左标签"
+
+#: src/panels/chart/LineEndSelect.tsx
+msgid "左端"
+msgstr "左端"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.marker-arrow-left.title"
+msgstr "左箭头标记"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "已在图上"
+msgstr "已在图上"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "已存"
+msgstr "已存"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "已存为「{trimmed}」"
+msgstr "已存为「{trimmed}」"
+
+#: src/panels/chart/chart-summary.ts
+msgid "已是最新一根"
+msgstr "已是最新一根"
+
+#: src/panels/chart/chart-summary.ts
+msgid "已是最早一根"
+msgstr "已是最早一根"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "已替换「{trimmed}」"
+msgstr "已替换「{trimmed}」"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "已有叫「{trimmed}」的模板。"
+msgstr "已有叫「{trimmed}」的模板。"
+
+#: src/panels/chart/chart-summary.ts
+msgid "已退出读数模式"
+msgstr "已退出读数模式"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "已选的图片"
+msgstr "已选的图片"
+
+#: src/panels/chart/hover-card.ts
+msgid "已隐藏"
+msgstr "已隐藏"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.heat-market-pressure.title"
+msgstr "市场压力热力"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.dom-levels.title"
+msgstr "市场深度价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.dom-power.title"
+msgstr "市场深度力量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.book-pressure.title"
+msgstr "市场深度压力"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.dom-strength.title"
+msgstr "市场深度强度"
+
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/chart/market-status.ts
+msgid "市场状态：{0}（7×24 交易）"
+msgstr "市场状态：{0}（7×24 交易）"
+
+#. placeholder {0}: marketStatusName(status)
+#: src/panels/chart/market-status.ts
+msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
+msgstr "市场状态：{0}（按交易所的交易时段与休市日历）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.bb-bars.title"
+msgstr "布林 K 线 BB Bars"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.atr.plot.smoothingUpper"
+msgstr "布林上轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.plot.smoothingUpper"
+msgstr "布林上轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.plot.smoothingUpper"
+msgstr "布林上轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.plot.smoothingUpper"
+msgstr "布林上轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.plot.smoothingUpper"
+msgstr "布林上轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.atr.plot.smoothingLower"
+msgstr "布林下轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.plot.smoothingLower"
+msgstr "布林下轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.plot.smoothingLower"
+msgstr "布林下轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.plot.smoothingLower"
+msgstr "布林下轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.plot.smoothingLower"
+msgstr "布林下轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.bollinger.title"
+msgstr "布林带"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.bb-percent-b.title"
+msgstr "布林带 %B"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.bb-bandwidth.title"
+msgstr "布林带宽度 BBW"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.bbtrend.title"
+msgstr "布林带趋势 BBT"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.double-stochastic-bressert.title"
+msgstr "布氏双随机"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "希夫"
+msgstr "希夫"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.schiff-pitchfork.title"
+msgstr "希夫干草叉"
+
+#. placeholder {0}: i + 1
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "带宽倍数 #{0}"
+msgstr "带宽倍数 #{0}"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "带宽算法"
+msgstr "带宽算法"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "带宽设置"
+msgstr "带宽设置"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.pitchfork.title"
+msgstr "干草叉"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "干草叉样式"
+msgstr "干草叉样式"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.adr.title"
+msgstr "平均日波幅"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.atr.title"
+msgstr "平均真实波幅 ATR"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "平均高低（跳数）"
+msgstr "平均高低（跳数）"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "平均高低跳数"
+msgstr "平均高低跳数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.smoothing"
+msgstr "平滑均线类型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.smoothing"
+msgstr "平滑均线类型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.smoothing"
+msgstr "平滑均线类型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.smoothing"
+msgstr "平滑均线类型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.smoothingMult"
+msgstr "平滑布林带标准差倍数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.smoothingMult"
+msgstr "平滑布林带标准差倍数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.smoothingMult"
+msgstr "平滑布林带标准差倍数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.smoothingMult"
+msgstr "平滑布林带标准差倍数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.rma.title"
+msgstr "平滑移动平均线 RMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.smma.title"
+msgstr "平滑移动平均线 SMMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.smoothingLength"
+msgstr "平滑长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.smoothingLength"
+msgstr "平滑长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.smoothingLength"
+msgstr "平滑长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.smoothingLength"
+msgstr "平滑长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.flat-top-bottom.title"
+msgstr "平顶 / 平底"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "底板颜色"
+msgstr "底板颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.connors-rsi.title"
+msgstr "康纳斯 RSI CRSI"
+
+#: src/panels/chart/market-status.ts
+msgid "延迟 {minutes} 分钟"
+msgstr "延迟 {minutes} 分钟"
+
+#: src/panels/chart/market-status.ts
+msgid "延迟 {seconds} 秒"
+msgstr "延迟 {seconds} 秒"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "延长"
+msgstr "延长"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.extended-line.title"
+msgstr "延长线"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "延长线"
+msgstr "延长线"
+
+#: src/panels/chart/chart-ask.ts
+msgid "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
+msgstr "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "开仓/平仓盈亏"
+msgstr "开仓/平仓盈亏"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "开收柱"
+msgstr "开收柱"
+
+#: src/panels/chart/market-status.ts
+msgid "开盘"
+msgstr "开盘"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "开盘价"
+msgstr "开盘价"
+
+#: src/panels/chart/symbol-info.ts
+msgid "开盘集合竞价"
+msgstr "开盘集合竞价"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.arc.title"
+msgstr "弧"
+
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "弧线"
+msgstr "弧线"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "影线"
+msgstr "影线"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "影线的颜色"
+msgstr "影线的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.cyclic-lines.title"
+msgstr "循环线"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "微"
+msgstr "微"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ama.input.fast"
+msgstr "快常数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.lines"
+msgstr "快的柱在主图画信号线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.paintBars"
+msgstr "快的柱把 K 线涂黄"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.fast"
+msgstr "快线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.kama.input.fast"
+msgstr "快线长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.kd-fast.title"
+msgstr "快速 KD"
+
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "总量"
+msgstr "总量"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "恢复默认模板"
+msgstr "恢复默认模板"
+
+#: src/panels/chart/ChartHover.tsx
+msgid "悬停卡"
+msgstr "悬停卡"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ama.input.slow"
+msgstr "慢常数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.slow"
+msgstr "慢线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.kama.input.slow"
+msgstr "慢线长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.kd-slow.title"
+msgstr "慢速 KD"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.speed-of-tape.title"
+msgstr "成交速度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.short"
+msgstr "成交速度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume.title"
+msgstr "成交量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.plot.volume"
+msgstr "成交量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.type.option.volume"
+msgstr "成交量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.type.option.volume"
+msgstr "成交量"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "成交量"
+msgstr "成交量"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "成交量分布"
+msgstr "成交量分布"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-profile-tpo.title"
+msgstr "成交量分布与 TPO"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.vwap.title"
+msgstr "成交量加权平均价 VWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.vwma.title"
+msgstr "成交量加权移动平均线 VWMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.volume-delta.title"
+msgstr "成交量差 Vol Δ"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-spike.title"
+msgstr "成交量异动"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-bubbles.title"
+msgstr "成交量气泡"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.absorption.input.volumeFactor"
+msgstr "成交量至少是均量的几倍"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.volume-osc.title"
+msgstr "成交量震荡指标 VO（成交量百分比震荡 PVO）"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "成功文字"
+msgstr "成功文字"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "成功背景"
+msgstr "成功背景"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "我的脚本"
+msgstr "我的脚本"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.sector.title"
+msgstr "扇区"
+
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "扇线"
+msgstr "扇线"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "手势与笑脸"
+msgstr "手势与笑脸"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "手数"
+msgstr "手数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.absorption.description"
+msgstr "找大单被吃掉、推不动的价位"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "把图上的指标与参数存成模板，在别的图上一键套用；不存品种和画图。"
+msgstr "把图上的指标与参数存成模板，在别的图上一键套用；不存品种和画图。"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.collapse"
+msgstr "折叠窗格"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.polyline.title"
+msgstr "折线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.psar.title"
+msgstr "抛物线 SAR"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "拖动"
+msgstr "拖动"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.open-interest.title"
+msgstr "持仓量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.oi-analyzer.title"
+msgstr "持仓量分析"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.book-pressure.description"
+msgstr "挂单墙与市场深度力量的变化"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "指标模板"
+msgstr "指标模板"
+
+#: src/panels/chart/HudCard.tsx
+msgid "指标读数"
+msgstr "指标读数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.type"
+msgstr "按什么算"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "插入列"
+msgstr "插入列"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "插入行"
+msgstr "插入行"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "收盘价"
+msgstr "收盘价"
+
+#: src/panels/chart/symbol-info.ts
+msgid "收盘集合竞价"
+msgstr "收盘集合竞价"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "收藏条菜单"
+msgstr "收藏条菜单"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "收藏的绘图工具"
+msgstr "收藏的绘图工具"
+
+#. placeholder {0}: saved.name
+#: src/panels/chart/MyScripts.tsx
+msgid "改名：{0}"
+msgstr "改名：{0}"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "改良希夫"
+msgstr "改良希夫"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.modified-schiff-pitchfork.title"
+msgstr "改良希夫干草叉"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "改这个绘图的样式、文字、坐标和按周期显示。"
+msgstr "改这个绘图的样式、文字、坐标和按周期显示。"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.zoomIn"
+msgstr "放大"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "数值"
+msgstr "数值"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "数值的颜色"
+msgstr "数值的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.centerAlign"
+msgstr "数字居中"
+
+#: src/panels/chart/replay-coverage.ts
+msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
+msgstr "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
+
+#: src/panels/chart/replay-coverage.ts
+msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
+msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
+
+#: src/panels/chart/symbol-info.ts
+msgid "数据源"
+msgstr "数据源"
+
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "数据源里没有这个品种。"
+msgstr "数据源里没有这个品种。"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "数量"
+msgstr "数量"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "数量精度"
+msgstr "数量精度"
+
+#: src/panels/chart/chart-summary.ts
+msgid "敲数字改周期，直接打字搜品种，右键打开菜单"
+msgstr "敲数字改周期，直接打字搜品种，右键打开菜单"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "整圆"
+msgstr "整圆"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "整数"
+msgstr "整数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.round-numbers.title"
+msgstr "整数关口"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
+#: src/panels/chart/drawing-text.ts
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "文字"
+msgstr "文字"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "文字字号"
+msgstr "文字字号"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "文字对齐"
+msgstr "文字对齐"
+
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "文字方向"
+msgstr "文字方向"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "文字的垂直对齐"
+msgstr "文字的垂直对齐"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "文字的水平对齐"
+msgstr "文字的水平对齐"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/TextTab.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "文字颜色"
+msgstr "文字颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.text.title"
+msgstr "文本"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.fib-retracement.title"
+msgstr "斐波那契回撤"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.fib-circles.title"
+msgstr "斐波那契圆"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.fib-fan.title"
+msgstr "斐波那契扇形"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.fib-extension.title"
+msgstr "斐波那契扩展"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.fib-time-zone.title"
+msgstr "斐波那契时间周期"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "斐波那契档位按对数坐标算"
+msgstr "斐波那契档位按对数坐标算"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.fib-wedge.title"
+msgstr "斐波那契楔形"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.fib-spiral.title"
+msgstr "斐波那契螺旋"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.fib-channel.title"
+msgstr "斐波那契通道"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.fib-speed-resistance-arcs.title"
+msgstr "斐波那契速度阻力弧"
+
+#: src/panels/chart/drawing-settings/FontStyleToggles.tsx
+msgid "斜体"
+msgstr "斜体"
+
+#: src/panels/chart/object-rows.ts
+msgid "新价格坐标轴"
+msgstr "新价格坐标轴"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "新名字"
+msgstr "新名字"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.direction"
+msgstr "方向"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.marker-square.title"
+msgstr "方块标记"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "旅行与地点"
+msgstr "旅行与地点"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.rotated-rectangle.title"
+msgstr "旋转矩形"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "旗"
+msgstr "旗"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "旗帜"
+msgstr "旗帜"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.flag-mark.title"
+msgstr "旗帜标记"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.smoothing.option.none"
+msgstr "无"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.smoothing.option.none"
+msgstr "无"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.smoothing.option.none"
+msgstr "无"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.smoothing.option.none"
+msgstr "无"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "日"
+msgstr "日"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.cumulative-daily-volume.title"
+msgstr "日内累计成交量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.short"
+msgstr "日内累计量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.value-area.description"
+msgstr "日内结构：价值区、VWAP、初始平衡"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "日期/时间范围"
+msgstr "日期/时间范围"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.date-range.title"
+msgstr "日期范围"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.daily-lines.title"
+msgstr "日线价位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-morning-doji-star.title"
+msgstr "早晨十字星"
+
+#: src/panels/chart/symbol-info.ts
+msgid "时区"
+msgstr "时区"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period"
+msgstr "时段"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.session-color.title"
+msgstr "时段着色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.twap.title"
+msgstr "时间加权平均价 TWAP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.time-cycles.title"
+msgstr "时间周期"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.highlight-x.title"
+msgstr "时间带高亮"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "时间标签"
+msgstr "时间标签"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "时间档位"
+msgstr "时间档位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.sec"
+msgstr "时间窗（秒）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.line.prevClose"
+msgstr "昨收"
+
+#: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "显示"
+msgstr "显示"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.useUpper"
+msgstr "显示上轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.useLower"
+msgstr "显示下轨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.prings-special-k.title"
+msgstr "普林格特殊 K"
+
+#: src/panels/chart/LineEndSelect.tsx
+msgid "普通"
+msgstr "普通"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.curve.title"
+msgstr "曲线"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "更多"
+msgstr "更多"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "替换"
+msgstr "替换"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "月"
+msgstr "月"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.moon-phases.title"
+msgstr "月相 Moon"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.unfinished-auction.title"
+msgstr "未完成拍卖"
+
+#: src/panels/chart/symbol-info.ts
+msgid "未知"
+msgstr "未知"
+
+#: src/panels/chart/object-rows.ts
+msgid "未选品种"
+msgstr "未选品种"
+
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "未选品种。"
+msgstr "未选品种。"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "杠杆"
+msgstr "杠杆"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adaptive-rsi-ma.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ama.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bill-williams-ma.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bollinger.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cci.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.kama.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-hamming.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-price-cross.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma2-cross.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.moving-median.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pmo.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi-divergence.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sine-wave-wma.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.skip-zeros-sma.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.stochastic-percentile.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.t3.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.triangular-ma.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.vwap-twap.input.source"
+msgstr "来源"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.zlema.input.source"
+msgstr "来源"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "极微"
+msgstr "极微"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.plot.hist"
+msgstr "柱"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.input.style.option.histogram"
+msgstr "柱状"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "标准差"
+msgstr "标准差"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.stdev.title"
+msgstr "标准差 StDev"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.pivots.title"
+msgstr "标准枢轴点"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.ruler.title"
+msgstr "标尺"
+
+#: src/panels/chart/drawing-text.ts
+msgid "标注内容"
+msgstr "标注内容"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.callout.title"
+msgstr "标注气泡"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.marker-label.title"
+msgstr "标签"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签"
+msgstr "标签"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+msgid "标签字号"
+msgstr "标签字号"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签文字"
+msgstr "标签文字"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+msgid "标签文字颜色"
+msgstr "标签文字颜色"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签的垂直对齐"
+msgstr "标签的垂直对齐"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签的水平对齐"
+msgstr "标签的水平对齐"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签背景"
+msgstr "标签背景"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签背景颜色"
+msgstr "标签背景颜色"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签边框"
+msgstr "标签边框"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "标签边框颜色"
+msgstr "标签边框颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.position"
+msgstr "标记位置"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "标记颜色"
+msgstr "标记颜色"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "样式"
+msgstr "样式"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.linear-regression.input.count"
+msgstr "根数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.zoom-in.title"
+msgstr "框选放大"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "档位"
+msgstr "档位"
+
+#. placeholder {0}: level.coeff
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "档位 {0}"
+msgstr "档位 {0}"
+
+#. placeholder {0}: i + 1
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "档位 {0} 的值"
+msgstr "档位 {0} 的值"
+
+#. placeholder {0}: level.label ?? level.coeff
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+msgid "档位 {0} 的线"
+msgstr "档位 {0} 的线"
+
+#. placeholder {0}: level.coeff
+#. placeholder {0}: level.label ?? level.coeff
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "档位 {0} 的颜色"
+msgstr "档位 {0} 的颜色"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+msgid "档位的写法"
+msgstr "档位的写法"
+
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+msgid "档位线"
+msgstr "档位线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.ellipse.title"
+msgstr "椭圆"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "模式"
+msgstr "模式"
+
+#: src/panels/chart/TemplatesMenu.tsx
+msgid "模板"
+msgstr "模板"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "模板名字"
+msgstr "模板名字"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "横着放"
+msgstr "横着放"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "次千年"
+msgstr "次千年"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "次微"
+msgstr "次微"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "次级"
+msgstr "次级"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "次细"
+msgstr "次细"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止损价格"
+msgstr "止损价格"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止损价格偏移"
+msgstr "止损价格偏移"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止损档"
+msgstr "止损档"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止损百分比偏移"
+msgstr "止损百分比偏移"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止损盈亏"
+msgstr "止损盈亏"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "止损背景色"
+msgstr "止损背景色"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+msgid "止损色"
+msgstr "止损色"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止损跳动点偏移"
+msgstr "止损跳动点偏移"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止损跳数"
+msgstr "止损跳数"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止损金额"
+msgstr "止损金额"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止盈价格"
+msgstr "止盈价格"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止盈价格偏移"
+msgstr "止盈价格偏移"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止盈档"
+msgstr "止盈档"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止盈百分比偏移"
+msgstr "止盈百分比偏移"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止盈盈亏"
+msgstr "止盈盈亏"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "止盈背景色"
+msgstr "止盈背景色"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+msgid "止盈色"
+msgstr "止盈色"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止盈跳动点偏移"
+msgstr "止盈跳动点偏移"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "止盈跳数"
+msgstr "止盈跳数"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "止盈金额"
+msgstr "止盈金额"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.posFilter"
+msgstr "正 Delta 的 K 线方向"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "正在读取…"
+msgstr "正在读取…"
+
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "正在读取品种目录…"
+msgstr "正在读取品种目录…"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.sine-wave-wma.title"
+msgstr "正弦加权均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.sine-line.title"
+msgstr "正弦线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pvi.title"
+msgstr "正成交量指标 PVI"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.h4"
+msgstr "每 4 小时"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.session.option.default"
+msgstr "每个会话（UTC 日）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cvd.input.session.option.default"
+msgstr "每个会话（UTC 日）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.week"
+msgstr "每周"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.h1"
+msgstr "每小时"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.day"
+msgstr "每日"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.period.option.month"
+msgstr "每月"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-per-trade.title"
+msgstr "每笔成交量"
+
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "每行跳动点数"
+msgstr "每行跳动点数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.moreThanSumOn"
+msgstr "比前 N 根的量之和大（N）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.moreThanSum"
+msgstr "比前 N 根的量之和大（N）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.moreThanSmaOn"
+msgstr "比前 N 根的量均线大（N）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.moreThanSma"
+msgstr "比前 N 根的量均线大（N）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.bill-williams-ma.title"
+msgstr "比尔威廉斯均线 BWMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.absorption.input.period"
+msgstr "比较的前几根"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.labels"
+msgstr "气泡里写量"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "水平"
+msgstr "水平"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.horizontal-ray.title"
+msgstr "水平射线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.horizontal-line.title"
+msgstr "水平线"
+
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "水平线"
+msgstr "水平线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.ma-hamming.title"
+msgstr "汉明窗均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.gann-fan.title"
+msgstr "江恩扇形"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.gann-square.title"
+msgstr "江恩方格"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.gann-box.title"
+msgstr "江恩箱"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "没存上"
+msgstr "没存上"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "波动"
+msgstr "波动"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.volatility-stop.title"
+msgstr "波动率止损 VStop"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "波浪"
+msgstr "波浪"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "活动"
+msgstr "活动"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.measure.title"
+msgstr "测量"
+
+#: src/panels/chart/ChartHover.tsx
+msgid "浮动数据窗"
+msgstr "浮动数据窗"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.color"
+msgstr "涂色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.vortex.title"
+msgstr "涡旋指标 VI"
+
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "涨跌"
+msgstr "涨跌"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.up-down-volume.title"
+msgstr "涨跌成交量 Up/Dn Vol"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.visibleProportion"
+msgstr "深浅只按看得见的柱"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/MyScripts.tsx
+msgid "添加"
+msgstr "添加"
+
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "添加文字"
+msgstr "添加文字"
+
+#: src/panels/chart/ColorPanel.tsx
+msgid "添加自定义颜色"
+msgstr "添加自定义颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.ulcer-index.title"
+msgstr "溃疡指数 UI"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+msgid "点数变化"
+msgstr "点数变化"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "点数范围"
+msgstr "点数范围"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "点线"
+msgstr "点线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doStyle.option.dotted"
+msgstr "点线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcStyle.option.dotted"
+msgstr "点线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhStyle.option.dotted"
+msgstr "点线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlStyle.option.dotted"
+msgstr "点线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhStyle.option.dotted"
+msgstr "点线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlStyle.option.dotted"
+msgstr "点线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.bull-bear-power.title"
+msgstr "牛熊力度 BBP"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "物品"
+msgstr "物品"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "现金"
+msgstr "现金"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.tillTouch"
+msgstr "画到碰到为止"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.input.style"
+msgstr "画法"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.brush.title"
+msgstr "画笔"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-spinning-top-white.title"
+msgstr "白色纺锤线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.stochastic-percentile.title"
+msgstr "百分位随机"
+
+#: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "百分比"
+msgstr "百分比"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "百分比变化"
+msgstr "百分比变化"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "皮尔逊 R"
+msgstr "皮尔逊 R"
+
+#: src/panels/chart/market-status.ts
+msgid "盘后"
+msgstr "盘后"
+
+#: src/panels/chart/symbol-info.ts
+msgid "盘后固定价格交易"
+msgstr "盘后固定价格交易"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "直方图框"
+msgstr "直方图框"
+
+#: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
+msgid "直方图框的颜色"
+msgstr "直方图框的颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.rvol.title"
+msgstr "相对波动率指数 RVol"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.rvi.title"
+msgstr "相对活力指数 RVI"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.delta-divergence.description"
+msgstr "看价格新高新低时主动买卖跟不跟"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.negFilter.option.bull"
+msgstr "看涨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.posFilter.option.bull"
+msgstr "看涨"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-tri-star-bullish.title"
+msgstr "看涨三星"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-doji-star-bullish.title"
+msgstr "看涨十字星"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-kicking-bullish.title"
+msgstr "看涨反冲形态"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-engulfing-bullish.title"
+msgstr "看涨吞没"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-harami-cross-bullish.title"
+msgstr "看涨孕十字"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-harami-bullish.title"
+msgstr "看涨孕线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-abandoned-baby-bullish.title"
+msgstr "看涨弃婴"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.negFilter.option.bear"
+msgstr "看跌"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.posFilter.option.bear"
+msgstr "看跌"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-tri-star-bearish.title"
+msgstr "看跌三星"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-doji-star-bearish.title"
+msgstr "看跌十字星"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-kicking-bearish.title"
+msgstr "看跌反冲形态"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-engulfing-bearish.title"
+msgstr "看跌吞没"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-harami-cross-bearish.title"
+msgstr "看跌孕十字"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-harami-bearish.title"
+msgstr "看跌孕线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-abandoned-baby-bearish.title"
+msgstr "看跌弃婴"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.tsi.title"
+msgstr "真实强度指数 TSI"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.rectangle.title"
+msgstr "矩形"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short1"
+msgstr "短期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short2"
+msgstr "短期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short3"
+msgstr "短期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short4"
+msgstr "短期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short5"
+msgstr "短期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.short6"
+msgstr "短期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short1"
+msgstr "短期 1"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short2"
+msgstr "短期 2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short3"
+msgstr "短期 3"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short4"
+msgstr "短期 4"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short5"
+msgstr "短期 5"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.short6"
+msgstr "短期 6"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "确定"
+msgstr "确定"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.kst.title"
+msgstr "确定性趋势指标 KST"
+
+#: src/panels/chart/MyScripts.tsx
+msgid "确认删除"
+msgstr "确认删除"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.coppock-curve.title"
+msgstr "科波克曲线 Coppock"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "秒"
+msgstr "秒"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.moving-median.title"
+msgstr "移动中位数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.short-position.title"
+msgstr "空头仓位"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.chandelier-exit.plot.short"
+msgstr "空头离场"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.breakout-retest.title"
+msgstr "突破回踩信号"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.group"
+msgstr "窗格按钮"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "竖着放"
+msgstr "竖着放"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "笑脸与人"
+msgstr "笑脸与人"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.type.option.ticks"
+msgstr "笔数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.type.option.ticks"
+msgstr "笔数"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "符号"
+msgstr "符号"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "符号与旗帜"
+msgstr "符号与旗帜"
+
+#. placeholder {0}: i + 1
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "第 {0} 点的 K 线序号"
+msgstr "第 {0} 点的 K 线序号"
+
+#. placeholder {0}: i + 1
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "第 {0} 点的价格"
+msgstr "第 {0} 点的价格"
+
+#. placeholder {0}: i + 1
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+msgid "第 {0} 点的垂直位置"
+msgstr "第 {0} 点的垂直位置"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.block-ma.plot.mid1"
+msgstr "第一条线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.block-ma.plot.mid2"
+msgstr "第二条线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.rci.title"
+msgstr "等级相关指数 RCI"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.eom.title"
+msgstr "简易波动指标 EOM"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.big-trades.input.mode"
+msgstr "算法"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.dynamic-levels.input.type"
+msgstr "算法"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/FontIconPicker.tsx
+#: src/panels/chart/LineEndSelect.tsx
+msgid "箭头"
+msgstr "箭头"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.arrow.title"
+msgstr "箭头"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.arrow-line.title"
+msgstr "箭头"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.arrow-marker.title"
+msgstr "箭头标记"
+
+#: src/panels/chart/FontIconPicker.tsx
+#: src/panels/chart/symbol-info.ts
+msgid "类型"
+msgstr "类型"
+
+#: src/panels/chart/drawing-settings/FontStyleToggles.tsx
+msgid "粗体"
+msgstr "粗体"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "粗细"
+msgstr "粗细"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "系数写成百分比"
+msgstr "系数写成百分比"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-three-white-soldiers.title"
+msgstr "红三兵"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "级别"
+msgstr "级别"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+msgid "紧凑统计模式"
+msgstr "紧凑统计模式"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.input.style.option.line"
+msgstr "线"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线"
+msgstr "线"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线 - 最低价"
+msgstr "线 - 最低价"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线 - 最高价"
+msgstr "线 - 最高价"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线 - 开盘价"
+msgstr "线 - 开盘价"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线 - 收盘价"
+msgstr "线 - 收盘价"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线 - 高低中值"
+msgstr "线 - 高低中值"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线向右延长"
+msgstr "线向右延长"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "线向左延长"
+msgstr "线向左延长"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "线型"
+msgstr "线型"
+
+#: src/panels/chart/WidthPopover.tsx
+msgid "线宽"
+msgstr "线宽"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.linear-regression.title"
+msgstr "线性回归通道"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "线条颜色"
+msgstr "线条颜色"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "线颜色"
+msgstr "线颜色"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "细"
+msgstr "细"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.ultimate-osc.title"
+msgstr "终极震荡指标 UO"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "终点文字"
+msgstr "终点文字"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "终点背景"
+msgstr "终点背景"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "终点边框"
+msgstr "终点边框"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.classic.title"
+msgstr "经典技术"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "绘图名字"
+msgstr "绘图名字"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "绘图编辑条"
+msgstr "绘图编辑条"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "绘图设置…"
+msgstr "绘图设置…"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "给模板起个名字"
+msgstr "给模板起个名字"
+
+#: src/panels/chart/TemplateNameDialog.tsx
+msgid "给这个绘图的样式起个名字，存成这种工具的模板。"
+msgstr "给这个绘图的样式起个名字，存成这种工具的模板。"
+
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "统计"
+msgstr "统计"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "统计位置"
+msgstr "统计位置"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.zoomOut"
+msgstr "缩小"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.adaptive-rsi-ma.input.scale"
+msgstr "缩放"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.gaps.title"
+msgstr "缺口"
+
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "网格"
+msgstr "网格"
+
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "网格的线"
+msgstr "网格的线"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "置于底层"
+msgstr "置于底层"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "置于顶层"
+msgstr "置于顶层"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "翻转"
+msgstr "翻转"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.kama.title"
+msgstr "考夫曼自适应均线 KAMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.keltner.title"
+msgstr "肯特纳通道 KC"
+
+#: src/panels/chart/drawing-settings/BackgroundRow.tsx
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
+msgid "背景"
+msgstr "背景"
+
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "背景 #1"
+msgstr "背景 #1"
+
+#: src/panels/chart/drawing-settings/VwapBandRows.tsx
+msgid "背景 #1 的颜色"
+msgstr "背景 #1 的颜色"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+#: src/panels/chart/drawing-settings/LevelGridRows.tsx
+#: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
+msgid "背景透明度"
+msgstr "背景透明度"
+
+#: src/panels/chart/drawing-settings/BackgroundRow.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色"
+msgstr "背景颜色"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色 1"
+msgstr "背景颜色 1"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "背景颜色 2"
+msgstr "背景颜色 2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.on-balance-oi.title"
+msgstr "能量持仓量"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "自动"
+msgstr "自动"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.auto-key-levels.title"
+msgstr "自动关键价位"
+
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
+msgid "自动换行"
+msgstr "自动换行"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.auto-fib-retracement.title"
+msgstr "自动斐波那契回撤"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.auto-fib-extension.title"
+msgstr "自动斐波那契扩展"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.auto-trend-detector.title"
+msgstr "自动趋势检测"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.autoFilter"
+msgstr "自动过滤线（× 1.5 的均线）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.input.period"
+msgstr "自动过滤线的均线根数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-profile-auto-anchored.title"
+msgstr "自动锚定成交量分布"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.session.option.custom"
+msgstr "自定会话开始"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cvd.input.session.option.custom"
+msgstr "自定会话开始"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.sessionStart"
+msgstr "自定会话开始（UTC 时）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cvd.input.sessionStart"
+msgstr "自定会话开始（UTC 时）"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "自然"
+msgstr "自然"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.adaptive-rsi-ma.title"
+msgstr "自适应 RSI 均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.ama.title"
+msgstr "自适应均线 AMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.adaptive-big-trades.title"
+msgstr "自适应大单"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.elliott-triangle.title"
+msgstr "艾略特三角浪"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.elliott-triple-combo.title"
+msgstr "艾略特三重组合浪"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.elliott-correction.title"
+msgstr "艾略特修正浪"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.elliott-double-combo.title"
+msgstr "艾略特双重组合浪"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.elliott-wave.title"
+msgstr "艾略特波浪"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.elder-force.title"
+msgstr "艾达强力指数 EFI"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "范围"
+msgstr "范围"
+
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "范围与比率"
+msgstr "范围与比率"
+
+#: src/panels/chart/drawing-settings/GannStyleRows.tsx
+msgid "范围与比率的字号"
+msgstr "范围与比率的字号"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.highlighter.title"
+msgstr "荧光笔"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.marker-diamond.title"
+msgstr "菱形标记"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.chaikin-mf.title"
+msgstr "蔡金资金流量 CMF"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.chaikin-osc.title"
+msgstr "蔡金震荡指标 Chaikin"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/StylePopover.tsx
+msgid "虚线"
+msgstr "虚线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.doStyle.option.dashed"
+msgstr "虚线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdcStyle.option.dashed"
+msgstr "虚线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdhStyle.option.dashed"
+msgstr "虚线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pdlStyle.option.dashed"
+msgstr "虚线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwhStyle.option.dashed"
+msgstr "虚线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.daily-lines.input.pwlStyle.option.dashed"
+msgstr "虚线"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+msgid "蜡烛"
+msgstr "蜡烛"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-dragonfly-doji.title"
+msgstr "蜻蜓十字"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.ask"
+msgstr "行 · Ask"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.bid"
+msgstr "行 · Bid"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.delta"
+msgstr "行 · Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.deltaChange"
+msgstr "行 · Delta Change"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.deltaVolume"
+msgstr "行 · Delta/Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.duration"
+msgstr "行 · Duration"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.height"
+msgstr "行 · Height"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.maxDelta"
+msgstr "行 · Max.Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.minDelta"
+msgstr "行 · Min.Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.sessionDelta"
+msgstr "行 · Session Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.sessionDeltaVolume"
+msgstr "行 · Session Delta/Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.sessionVolume"
+msgstr "行 · Session Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.time"
+msgstr "行 · Time"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.trades"
+msgstr "行 · Trades"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.volume"
+msgstr "行 · Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.volumePerSecond"
+msgstr "行 · Volume/sec"
+
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "行大小"
+msgstr "行大小"
+
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "行布局"
+msgstr "行布局"
+
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+msgid "行数"
+msgstr "行数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.rowOrder"
+msgstr "行的先后"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "表情"
+msgstr "表情"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.emoji.title"
+msgstr "表情"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "表情图钉"
+msgstr "表情图钉"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.table.title"
+msgstr "表格"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "表格单元格"
+msgstr "表格单元格"
+
+#: src/panels/chart/DrawingTableEdit.tsx
+msgid "表格行列"
+msgstr "表格行列"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.exhaustion.title"
+msgstr "衰竭"
+
+#: src/panels/chart/drawing-settings/CoordinatesTab.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "角度"
+msgstr "角度"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+msgid "角度线"
+msgstr "角度线"
+
+#: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
+msgid "角度线的颜色"
+msgstr "角度线的颜色"
+
+#: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "解锁"
+msgstr "解锁"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.order-block.title"
+msgstr "订单块"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.order-flow.title"
+msgstr "订单流"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "设置"
+msgstr "设置"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "设置页"
+msgstr "设置页"
+
+#: src/panels/chart/drawing-text.ts
+msgid "评论"
+msgstr "评论"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.comment.title"
+msgstr "评论"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "请先选一张图片"
+msgstr "请先选一张图片"
+
+#: src/panels/chart/drawing-images.ts
+msgid "请用 JPG、PNG 或 WEBP 图片"
+msgstr "请用 JPG、PNG 或 WEBP 图片"
+
+#: src/panels/chart/drawing-images.ts
+msgid "读不出这张图片"
+msgstr "读不出这张图片"
+
+#: src/panels/chart/chart-summary.ts
+msgid "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
+msgstr "读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.delta-strength.input.negFilter"
+msgstr "负 Delta 的 K 线方向"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.nvi.title"
+msgstr "负成交量指标 NVI"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "账户规模"
+msgstr "账户规模"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "货币"
+msgstr "货币"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.mass-index.title"
+msgstr "质量指数 MI"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "贴图"
+msgstr "贴图"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.sticker.title"
+msgstr "贴图"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.fisher-transform.title"
+msgstr "费舍尔变换 Fisher"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.hma.title"
+msgstr "赫尔移动平均线 HMA"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "起点文字"
+msgstr "起点文字"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "起点背景"
+msgstr "起点背景"
+
+#: src/panels/chart/drawing-settings/ForecastRows.tsx
+msgid "起点边框"
+msgstr "起点边框"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.upper"
+msgstr "超买线"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "超千年"
+msgstr "超千年"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.lower"
+msgstr "超卖线"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "超级周期"
+msgstr "超级周期"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.supertrend.title"
+msgstr "超级趋势"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.trend-strength.title"
+msgstr "趋势强度指数 TrStr"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.trend-based-fib-time.title"
+msgstr "趋势斐波那契时间"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.trend-line.title"
+msgstr "趋势线"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "趋势线"
+msgstr "趋势线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.trend-angle.title"
+msgstr "趋势角"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "距离"
+msgstr "距离"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.preset.big-money.description"
+msgstr "跟踪大资金进出与成交节奏"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.path.title"
+msgstr "路径"
+
+#: src/panels/chart/drawing-text.ts
+msgid "路标"
+msgstr "路标"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.signpost.title"
+msgstr "路标"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "跳数"
+msgstr "跳数"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.skip-zeros-sma.title"
+msgstr "跳零简单均线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.input.conversion"
+msgstr "转换线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.plot.conversion"
+msgstr "转换线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxWickOn"
+msgstr "较长影线最大高度（最小价位数）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.maxWick"
+msgstr "较长影线最大高度（最小价位数）（值）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minWickOn"
+msgstr "较长影线最小高度（最小价位数）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.minWick"
+msgstr "较长影线最小高度（最小价位数）（值）"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "输入"
+msgstr "输入"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
+msgid "边框"
+msgstr "边框"
+
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
+msgid "边框的线"
+msgstr "边框的线"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/drawing-settings/TextBoxRows.tsx
+msgid "边框颜色"
+msgstr "边框颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.plot.filter"
+msgstr "过滤线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.pane.restore"
+msgstr "还原窗格"
+
+#: src/panels/chart/IndicatorTemplatesDialog.tsx
+msgid "还没有指标模板：在图上加好指标后在这里存。"
+msgstr "还没有指标模板：在图上加好指标后在这里存。"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "还没有模板：开始一段回放后在这里存。"
+msgstr "还没有模板：开始一段回放后在这里存。"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "还没有模板：给现在这段回放起个名字存下来。"
+msgstr "还没有模板：给现在这段回放起个名字存下来。"
+
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
+msgstr "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
+
+#: src/panels/chart/ObjectTreeDialog.tsx
+msgid "这张图上的数据源、指标和绘图。"
+msgstr "这张图上的数据源、指标和绘图。"
+
+#: src/panels/chart/adjust-mode.ts
+msgid "这张图的柱从逐笔建，没有复权"
+msgstr "这张图的柱从逐笔建，没有复权"
+
+#: src/panels/chart/ReplayTemplatesDialog.tsx
+msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
+msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
+
+#: src/panels/chart/drawing-settings/TextTab.tsx
+msgid "这种绘图没有文字选项。"
+msgstr "这种绘图没有文字选项。"
+
+#: src/panels/chart/symbol-info.ts
+msgid "连续竞价"
+msgstr "连续竞价"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ichimoku.plot.lagging"
+msgstr "迟行线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.stochastic-dinapoli.title"
+msgstr "迪纳波利优选随机"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "逆时针"
+msgstr "逆时针"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "选「百分比」时，倍数 1 就是 1%。"
+msgstr "选「百分比」时，倍数 1 就是 1%。"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "选一张图片放到图中央。"
+msgstr "选一张图片放到图中央。"
+
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "选择图片"
+msgstr "选择图片"
+
+#: src/panels/chart/drawing-settings/GhostFeedRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/DrawingImageDialog.tsx
+msgid "透明度"
+msgstr "透明度"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+msgid "逐笔"
+msgstr "逐笔"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.tape-patterns.title"
+msgstr "逐笔形态"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.channel.title"
+msgstr "通道"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.speed-of-tape.plot.pace"
+msgstr "速度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.smi-ergodic.title"
+msgstr "遍历 SMI 指标 SMII"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.smi-ergodic-osc.title"
+msgstr "遍历 SMI 震荡器 SMIO"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "里面"
+msgstr "里面"
+
+#: src/panels/chart/DrawingSettingsDialog.tsx
+msgid "重命名"
+msgstr "重命名"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/chart-labels.ts
+msgid "chart.nav.reset"
+msgstr "重置图表视图"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume.plot.volume"
+msgstr "量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.short"
+msgstr "量异动"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.volume-bar-range-ratio.title"
+msgstr "量程比"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.chande-kroll-stop.title"
+msgstr "钱德克劳止损 CKS"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.chande-mo.title"
+msgstr "钱德动量震荡指标 CMO"
+
+#: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "锁定"
+msgstr "锁定"
+
+#: src/panels/chart/drawing-context-menu.tsx
+msgid "锁定的不能删"
+msgstr "锁定的不能删"
+
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "锁定的绘图不能删，先解锁"
+msgstr "锁定的绘图不能删，先解锁"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.anchored-vwap.title"
+msgstr "锚定 VWAP"
+
+#: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "锚定到窗格"
+msgstr "锚定到窗格"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.anchored-volume-profile.title"
+msgstr "锚定成交量分布"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-hammer.title"
+msgstr "锤子线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-tweezer-bottom.title"
+msgstr "镊子底"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-tweezer-top.title"
+msgstr "镊子顶"
+
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+msgid "镜像"
+msgstr "镜像"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-long-upper-shadow.title"
+msgstr "长上影线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-long-lower-shadow.title"
+msgstr "长下影线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bill-williams-ma.input.length"
+msgstr "长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.chandelier-exit.input.length"
+msgstr "长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ema.input.length"
+msgstr "长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-channel.input.length"
+msgstr "长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-hamming.input.length"
+msgstr "长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.moving-median.input.length"
+msgstr "长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.rsi.input.length"
+msgstr "长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.skip-zeros-sma.input.length"
+msgstr "长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.sma.input.length"
+msgstr "长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.triangular-ma.input.length"
+msgstr "长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.zlema.input.length"
+msgstr "长度"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.input.length1"
+msgstr "长度 1"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pmo.input.length1"
+msgstr "长度 1"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.input.length2"
+msgstr "长度 2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.pmo.input.length2"
+msgstr "长度 2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.ma-multiple.input.length3"
+msgstr "长度 3"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long1"
+msgstr "长期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long2"
+msgstr "长期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long3"
+msgstr "长期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long4"
+msgstr "长期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long5"
+msgstr "长期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.plot.long6"
+msgstr "长期 {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long1"
+msgstr "长期 1"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long2"
+msgstr "长期 2"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long3"
+msgstr "长期 3"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long4"
+msgstr "长期 4"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long5"
+msgstr "长期 5"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.gmma.input.long6"
+msgstr "长期 6"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.volume-spike.input.threshold"
+msgstr "阈值（z）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.direction.option.bull"
+msgstr "阳线（收 > 开）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.bars-pattern.input.direction.option.bear"
+msgstr "阴线（收 < 开）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.alma.title"
+msgstr "阿诺德·勒古移动平均线 ALMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.aroon.title"
+msgstr "阿隆指标 Aroon"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.aroon-oscillator.title"
+msgstr "阿隆震荡指标 Aroon Osc"
+
+#: src/panels/chart/drawing-context-menu.tsx
+#: src/panels/chart/drawing-settings/PositionStyleRows.tsx
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/StyleRow.tsx
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "隐藏"
+msgstr "隐藏"
+
+#: src/panels/chart/FavoritesToolbar.tsx
+msgid "隐藏收藏条"
+msgstr "隐藏收藏条"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.input.hideHeaders"
+msgstr "隐藏行名（指着时显示）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.stochastic-momentum.title"
+msgstr "随机动量指数 SMI"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.smi.title"
+msgstr "随机动量指数 SMI（含 EMA 线）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.stochastic.title"
+msgstr "随机指标 KD"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.stoch-rsi.title"
+msgstr "随机相对强弱指数 StochRSI"
+
+#: src/panels/chart/market-status.ts
+msgid "集合竞价"
+msgstr "集合竞价"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.cluster-statistics.title"
+msgstr "集群统计"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.short"
+msgstr "集群统计"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.zlema.title"
+msgstr "零滞后 EMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.chop-zone.title"
+msgstr "震荡区 ChopZ"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.choppiness.title"
+msgstr "震荡指数 CHOP"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.macd.input.oscillatorType"
+msgstr "震荡线均线类型"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.gmma.title"
+msgstr "顾比均线组 GMMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-on-neck.title"
+msgstr "颈上线"
+
+#: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/SelectedToolbar.tsx
+msgid "颜色"
+msgstr "颜色"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cumulative-daily-volume.input.color"
+msgstr "颜色"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "风险"
+msgstr "风险"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "风险单位"
+msgstr "风险单位"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "风险回报比"
+msgstr "风险回报比"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "风险百分比"
+msgstr "风险百分比"
+
+#: src/panels/chart/drawing-settings/InputsTab.tsx
+msgid "风险金额"
+msgstr "风险金额"
+
+#: src/panels/chart/FontIconPicker.tsx
+msgid "食物与饮料"
+msgstr "食物与饮料"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "高低柱"
+msgstr "高低柱"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.pivots-high-low.title"
+msgstr "高低点枢轴"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.mc-ginley-dynamic.title"
+msgstr "麦克吉尼动态 MD"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-evening-star.title"
+msgstr "黄昏之星"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-evening-doji-star.title"
+msgstr "黄昏十字星"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/pine-titles.ts
+msgid "study.pattern-spinning-top-black.title"
+msgstr "黑色纺锤线"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+msgid "默认"
+msgstr "默认"

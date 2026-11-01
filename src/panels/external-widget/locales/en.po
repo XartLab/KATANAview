@@ -1,0 +1,104 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "ETF 热力图"
+msgstr "ETF heatmap"
+
+#: src/panels/external-widget/spec.tsx
+msgid "TradingView 代码"
+msgstr "TradingView symbol"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "TradingView 数据 · 只做参考"
+msgstr "TradingView data · For reference only"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "公司简介"
+msgstr "Company profile"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "加密市场筛选器"
+msgstr "Crypto market screener"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "加密热力图"
+msgstr "Crypto heatmap"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "品种信息"
+msgstr "Instrument info"
+
+#: src/panels/external-widget/spec.tsx
+msgid "品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
+msgstr "Used by Instrument info, Company profile, Fundamentals and Technical analysis; write it as EXCHANGE:SYMBOL"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "基本面"
+msgstr "Fundamentals"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "外汇交叉汇率"
+msgstr "Forex cross rates"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "外汇热力图"
+msgstr "Forex heatmap"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "外部小组件：{name}"
+msgstr "External widget: {name}"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "外部小组件的数据和画面都来自 TradingView，要联网才能显示。"
+msgstr "External widgets load their data and display from TradingView and need an internet connection."
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "头条新闻"
+msgstr "Top stories"
+
+#: src/panels/external-widget/spec.tsx
+msgid "小组件"
+msgstr "Widget"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "技术分析"
+msgstr "Technical analysis"
+
+#: src/panels/external-widget/spec.tsx
+msgid "数据来自 TradingView，只做参考"
+msgstr "Data from TradingView, for reference only"
+
+#: src/panels/external-widget/spec.tsx
+msgid "显示"
+msgstr "Show"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "筛选器"
+msgstr "Screener"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "经济日历"
+msgstr "Economic calendar"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "股票热力图"
+msgstr "Stock heatmap"
+
+#: src/panels/external-widget/spec.tsx
+msgid "设置"
+msgstr "Settings"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "连不上 TradingView"
+msgstr "Can't reach TradingView"
+
+#: src/panels/external-widget/ExternalWidgetBody.tsx
+msgid "重试"
+msgstr "Retry"
