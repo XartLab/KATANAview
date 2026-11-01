@@ -1,0 +1,11 @@
+{
+  "timeline": ["时间线", "timeline"],
+  "indicator": ["指标", "indicator"],
+  "scatter": ["散点", "scatter"],
+  "tool": ["工具", "tool"],
+  "ranking": ["排行", "ranking"],
+  "source": ["来源", "source"],
+  "report": ["报告", "report"],
+  "confirm": ["确认", "confirm"],
+  "question": ["提问", "question"]
+}
