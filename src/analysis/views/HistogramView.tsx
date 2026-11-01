@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import type { Bin } from '../calc'
 import { formatValue, type ValueFormat } from '../format'
 
@@ -21,6 +23,7 @@ export function HistogramView({
   signed?: boolean
   format?: ValueFormat
 }) {
+  const { t } = useLingui()
   const total = bins.reduce((sum, bin) => sum + bin.count, 0)
   const most = Math.max(1, ...bins.map((bin) => bin.count))
   const lo = bins[0]?.from
@@ -28,9 +31,10 @@ export function HistogramView({
   const width = W / Math.max(1, bins.length)
   const zero =
     signed && lo !== undefined && hi !== undefined && lo < 0 && hi > 0 && hi > lo ? ((0 - lo) / (hi - lo)) * W : null
+  const name = label ?? t`分布`
   const summary = total
-    ? `${label ?? '分布'}：${total} 个数，分 ${bins.length} 格，从 ${formatValue(lo, format).text} 到 ${formatValue(hi, format).text}`
-    : `${label ?? '分布'}：没有数据`
+    ? t`${name}：${plural(total, { other: '# 个数' })}，分 ${bins.length} 格，从 ${formatValue(lo, format).text} 到 ${formatValue(hi, format).text}`
+    : t`${name}：没有数据`
   return (
     <figure className="kc-an-chart">
       {label && <figcaption className="kc-an-chart-label">{label}</figcaption>}

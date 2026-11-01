@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../i18n/i18n'
 import { activeTool, applyMyToolAction, BUILT_IN_TOOLS, decodeMyTools, type MyTool } from './tools'
 
 const custom = {
@@ -74,5 +75,28 @@ describe('我的工具', () => {
       good,
     ])
     expect(decodeMyTools('x')).toEqual([])
+  })
+})
+
+describe('内置工具的字随界面语言变', () => {
+  it('切到英文后名字、读数标签与我的工具的提示都写英文，切回中文写回中文，定义对象按语言各一份', async () => {
+    const zh = BUILT_IN_TOOLS[0]
+    expect(zh.name).toBe('收益与波动')
+    const zhDefinition = zh.definition
+    expect(zhDefinition).toBe(zh.definition)
+    try {
+      await activateLocale('en')
+      const en = BUILT_IN_TOOLS[0]
+      expect(en.name).toBe('Returns and volatility')
+      expect(JSON.stringify(en.definition)).toContain('"label":"Last"')
+      expect(JSON.stringify(en.definition)).not.toMatch(/[\u4e00-\u9fff]/)
+      expect(en.definition).toBe(en.definition)
+      expect(en.definition).not.toBe(zhDefinition)
+      const failed = applyMyToolAction([], { type: 'copy', from: 'no-such-tool' }, () => 'x')
+      expect(failed.result).toEqual({ ok: false, message: 'No such tool' })
+    } finally {
+      await activateLocale('zh-CN')
+    }
+    expect(BUILT_IN_TOOLS[0].name).toBe('收益与波动')
   })
 })

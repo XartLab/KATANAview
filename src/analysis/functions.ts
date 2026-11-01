@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+/* oxlint-disable katana-i18n/no-cjk-literal -- 工具的 description 是写给 Agent 看的说明，取不到的原因（没有连接、变换失败）写给 Agent 和定义的作者看（同 tables.ts 的校验与取不到的原因），都不是界面文案，不随界面语言变 */
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
 import type { DatasetField, DatasetRow, DatasetTable } from '@katanaview/market/wire'

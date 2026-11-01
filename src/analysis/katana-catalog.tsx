@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+/* oxlint-disable katana-i18n/no-cjk-literal -- .describe() 的中文是写给 Agent 看的组件说明（同 agent-guide.ts），不是界面文案，不随界面语言变；界面上的字（读屏名、工具条、汇总）在下面都经 t 翻 */
 import { createComponentImplementation, type ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { Catalog, type ComponentApi } from '@a2ui/web_core/catalog'
 import {
@@ -9,6 +10,7 @@ import {
   DynamicStringSchema,
   DynamicValueSchema,
 } from '@a2ui/web_core/v1_0'
+import { t } from '@lingui/core/macro'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { z } from 'zod'
 import { formatDate, formatDateTime } from '../time/format'
@@ -550,22 +552,23 @@ function pillsFrom(rows: readonly TableRow[], field: string) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([value]) => ({ label: value, value }))
 }
 
-/** 市场热图工具条上的字。 */
-const TREEMAP_LABELS = {
-  size: '大小来自',
-  color: '颜色来自',
-  group: '分组',
-  sameSize: '一样大',
-  noGroup: '不分组',
-  back: '返回全部',
-}
+/** 市场热图工具条上的字（调用时取当前语言）。 */
+const treemapLabels = () => ({
+  size: t`大小来自`,
+  color: t`颜色来自`,
+  group: t`分组`,
+  sameSize: t`一样大`,
+  noGroup: t`不分组`,
+  back: t`返回全部`,
+})
 
-/** 分布柱汇总那一行的默认：按颜色加起来。 */
-const DEFAULT_SUMMARY = [
-  { label: '下跌', tone: 'down' },
-  { label: '平', tone: 'neutral' },
-  { label: '上涨', tone: 'up' },
-] as const
+/** 分布柱汇总那一行的默认：按颜色加起来（调用时取当前语言）。 */
+const defaultSummary = () =>
+  [
+    { label: t`下跌`, tone: 'down' },
+    { label: t`平`, tone: 'neutral' },
+    { label: t`上涨`, tone: 'up' },
+  ] as const
 
 /** 板块的成分股：一列 { name, changePercent }，取前 count 只。 */
 function membersOf(value: unknown, count: number) {
@@ -580,10 +583,10 @@ function membersOf(value: unknown, count: number) {
 /** 点了能联动的行或格子的读屏名：写的是哪个通道、换成什么。 */
 const channelLabel = (channel: LinkChannel, value: string) =>
   channel === 'symbol'
-    ? `在联动组里换到 ${value}`
+    ? t`在联动组里换到 ${value}`
     : channel === 'sector'
-      ? `联动组的板块换到 ${value}`
-      : `联动组的交易日换到 ${value}`
+      ? t`联动组的板块换到 ${value}`
+      : t`联动组的交易日换到 ${value}`
 
 /** 一个分析组件用一份目录：平台函数接到这个面板的数据源与联动组上。 */
 export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImplementation> {
@@ -745,7 +748,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
                 tone: bucket.tone ?? 'neutral',
               }
             })}
-            summary={props.summary ?? DEFAULT_SUMMARY}
+            summary={props.summary ?? defaultSummary()}
             asOf={typeof asOf === 'number' ? formatDateTime(asOf, zone) : undefined}
             reason={data.reason}
           />
@@ -838,7 +841,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           sizes={props.sizes}
           colors={props.colors}
           groups={props.groups ?? []}
-          labels={TREEMAP_LABELS}
+          labels={treemapLabels()}
           limit={props.limit}
           reason={data.reason}
           onRow={linkTo(props.link, props.linkAs)}

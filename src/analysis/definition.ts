@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+/* oxlint-disable katana-i18n/no-cjk-literal -- 这里的话是定义的校验原因，写给 Agent 和定义的作者看（同 plot-spec.ts、expression.ts），不是界面文案，不随界面语言变 */
 // 分析组件的定义：A2UI 1.0 的组件清单（平铺、按 id 引用、id 为 root 的是根）加初始的数据模型（决策记录 0011）。
 // 内置工具、Agent 给的、存下来的都是这个形状。渲染前先在这里挑一遍错，挑出来的不进渲染：
 // 渲染器对这些情况只画一行英文的红字，说不清是哪一个组件错了。
