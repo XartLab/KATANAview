@@ -381,3 +381,4 @@ prompt `<头>` + `Build round <N>: read build.md and the round folders, then con
 （周期、轮次、升级率、漏出率、原因分布、工装使用率、审查发现的确认率）。
 成本是按 API 价格折算的 agent 花费，订阅计划下看相对开销，不是账单。
 `/factory run` 结束时，把 `job doctor` 那一行 `inactive here:` 后面列出的失效机制原样告诉用户。
+`/factory run` 结束时，把 `job doctor` 输出里 `agentskills lock` 那一行原样告诉用户（没有这一行时不报）。

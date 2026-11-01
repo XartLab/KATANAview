@@ -2044,6 +2044,49 @@ def warn_sync_prompts():
               + (res.stdout or res.stderr).strip())
 
 
+def find_agentskills_script():
+    """The scripts/agentskills_sync.py of the Agentskills checkout, searched like its own find_agentskills; or None."""
+    env = os.environ.get("AGENTSKILLS_PATH")
+    dirs = ([Path(env)] if env else []) + [REPO.parent / "agentskills", REPO.parent / "Agentskills"]
+    for d in dirs:
+        if (d / "scripts" / "agentskills_sync.py").is_file():
+            return d / "scripts" / "agentskills_sync.py", dirs
+    return None, dirs
+
+
+def doctor_agentskills_lock(check):
+    """doctor: managed files edited -> FAIL; locked commit behind Agentskills or tooling unavailable -> warn.
+    Silent when kit_path is set (this is the kit's own repo)."""
+    if CONFIG.get("kit_path"):
+        return
+    name = "agentskills lock"
+    if not (REPO / "agentskills.lock.json").is_file():
+        print(f"warn {name}: 没有锁文件，工厂和技能的副本漂移没人管；跑 agentskills_sync.py init")
+        return
+    script, dirs = find_agentskills_script()
+    if script is None:
+        print(f"warn {name}: 找不到 Agentskills 检出（找过 AGENTSKILLS_PATH 和 "
+              + "、".join(str(d) for d in dirs) + "）")
+        return
+    res = run([sys.executable, str(script), "check"], check=False)
+    if res.returncode == 1:
+        check(name, lambda: "受管文件与锁定提交不一致: " + ", ".join(res.stdout.split()))
+        return
+    if res.returncode != 0:
+        print(f"warn {name}: agentskills_sync.py check 退出 {res.returncode}: "
+              + " ".join((res.stderr or res.stdout).split()))
+        return
+    res = run([sys.executable, str(script), "status"], check=False)
+    found = re.search(r"落后提交数:\s*(\d+)", res.stdout or "")
+    if res.returncode != 0 or not found:
+        print(f"warn {name}: agentskills_sync.py status 没给出落后提交数: "
+              + " ".join((res.stdout + res.stderr).split()))
+    elif int(found[1]) > 0:
+        print(f"warn {name}: 落后 Agentskills {found[1]} 个提交，跑 agentskills_sync.py upgrade")
+    else:
+        check(name, lambda: None)
+
+
 def doctor_full_clone():
     res = run(["git", "rev-parse", "--is-shallow-repository"], check=False)
     if res.returncode != 0:
@@ -2140,6 +2183,7 @@ def cmd_doctor():
     check("tools.json is valid", doctor_tools_json)
     check("agent frontmatter keys", check_agents)
     warn_sync_prompts()
+    doctor_agentskills_lock(check)
     if CONFIG.get("decision_docs") == [] or "decision_docs" not in CONFIG:
         print("warn decision_docs: config.json doesn't list where settled decisions are recorded; intake and "
               "spec-writer will ask people about things the project may have already decided")
