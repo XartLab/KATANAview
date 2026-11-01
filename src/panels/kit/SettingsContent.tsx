@@ -475,11 +475,11 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
               onChange={(checked) => ctx.dispatch({ type: 'column', id: column.id, visible: checked })}
             />
             <span>
-              {spec.label}
+              {textOf(spec.label)}
               {spec.fixed && <small>{t`固定`}</small>}
             </span>
             <NumberInput
-              label={t`${spec.label}宽度`}
+              label={t`${textOf(spec.label)}宽度`}
               value={column.width}
               min={24}
               max={480}
@@ -491,7 +491,7 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
               index={index}
               count={columns.length}
               onMove={(to) => ctx.dispatch({ type: 'moveColumn', id: column.id, to })}
-              label={spec.label}
+              label={textOf(spec.label)}
             />
           </div>
         )

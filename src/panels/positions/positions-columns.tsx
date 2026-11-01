@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '@lingui/core'
 import {
   formatAmount,
   formatAvgPrice,
@@ -105,7 +106,10 @@ export const positionColumns: DataColumn<BookRow>[] = [
         {row.note && <span className="kc-dt-tag">{row.note}</span>}
         {row.count && <span className="kc-pb-tag">{row.count}</span>}
         {row.sim && (
-          <span className="kc-pb-tag is-sim" title={row.sim === 'mixed' ? '含模拟或回放账户' : SIM_TAG_HINT[row.sim]}>
+          <span
+            className="kc-pb-tag is-sim"
+            title={row.sim === 'mixed' ? '含模拟或回放账户' : i18n._(SIM_TAG_HINT[row.sim])}
+          >
             {row.sim === 'mixed' ? '含模拟' : row.sim}
           </span>
         )}
