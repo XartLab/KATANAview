@@ -414,7 +414,7 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
     })
 
     await page
-      .getByRole('button', { name: new RegExp(`^${escape(group.name)}：`) })
+      .getByRole('button', { name: new RegExp(`^${escape(group.title())}：`) })
       .first()
       .hover()
     await page.getByRole('menuitem', { name: new RegExp(`^${escape(tool.name)}(\\s|$)`) }).click()

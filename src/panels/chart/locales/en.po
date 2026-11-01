@@ -4180,6 +4180,11 @@ msgstr "Open Interest"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "indicator.requires.open-interest"
+msgstr "Open interest"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.oi-analyzer.title"
 msgstr "OI Analyzer"
 
@@ -7457,6 +7462,11 @@ msgstr "Transparency"
 #: src/panels/chart/drawings.ts
 msgid "drawing.hint.variable-length"
 msgstr "Click each point · double-click to finish"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.requires.tape"
+msgstr "Tape data"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "逐笔"

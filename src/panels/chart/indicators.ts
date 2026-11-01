@@ -27,7 +27,7 @@ export type IndicatorDef = {
   placement: Placement
   source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'ATAS · TradingView' | 'TradingView'
   /** 需要外部数据（持仓量等）；无源时照常列出，标明需要什么。 */
-  external?: string
+  external?: 'open-interest'
 }
 
 export const INDICATOR_CATEGORIES: readonly IndicatorCategory[] = [
@@ -71,7 +71,7 @@ const def = (
   category: IndicatorCategory,
   placement: Placement,
   source: IndicatorDef['source'] = 'ATAS',
-  external?: string,
+  external?: 'open-interest',
 ): IndicatorDef => ({
   ref,
   title,
@@ -247,7 +247,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
     'orderflow',
     'pane',
     'ATAS',
-    '持仓量',
+    'open-interest',
   ),
   def(
     'on-balance-oi',
@@ -255,7 +255,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
     'orderflow',
     'pane',
     'ATAS',
-    '持仓量',
+    'open-interest',
   ),
   def(
     'open-interest',
@@ -263,7 +263,7 @@ export const INDICATORS: readonly IndicatorDef[] = [
     'orderflow',
     'pane',
     'ATAS',
-    '持仓量',
+    'open-interest',
   ),
   def('order-block', () => i18n._({ id: 'study.order-block.title', message: '订单块' }), 'orderflow', 'overlay'),
   def('order-flow', () => i18n._({ id: 'study.order-flow.title', message: '订单流指标' }), 'orderflow', 'flow'),
@@ -610,12 +610,17 @@ const BY_REF = new Map(INDICATORS.map((item) => [item.ref, item]))
 export const indicatorDef = (ref: string) => BY_REF.get(ref)
 
 /** 指标还差什么数据才能算：已有计算实现的（只要 K 线，或 K 线自带的主动买入量）不差；订单流要逐笔；盘口与热力要 L2；外部数据单列。 */
+/** 外部数据的名字，现读当前界面语言（显式 id indicator.requires.<数据>）。 */
+const REQUIRES_NAME: Record<'open-interest', () => string> = {
+  'open-interest': () => i18n._({ id: 'indicator.requires.open-interest', message: '持仓量' }),
+}
+
 export function requirementOf(item: IndicatorDef): string | null {
   if (studyDef(item.ref)) return null
-  if (item.external) return item.external
+  if (item.external) return REQUIRES_NAME[item.external]()
   if (item.category === 'technical') return null
   if (item.category === 'book' || item.category === 'heat') return 'L2'
-  return '逐笔'
+  return i18n._({ id: 'indicator.requires.tape', message: '逐笔' })
 }
 
 /** alias 是只靠别的写法（英文原名、中文源文、ref）命中时命中的那个，列表里显示「匹配 …」；靠名字命中是 null。 */

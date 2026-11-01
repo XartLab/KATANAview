@@ -4180,6 +4180,11 @@ msgstr "持仓量"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "indicator.requires.open-interest"
+msgstr "持仓量"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.oi-analyzer.title"
 msgstr "持仓量分析"
 
@@ -7457,6 +7462,11 @@ msgstr "透明度"
 #: src/panels/chart/drawings.ts
 msgid "drawing.hint.variable-length"
 msgstr "逐点单击 · 双击结束"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.requires.tape"
+msgstr "逐笔"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "逐笔"
