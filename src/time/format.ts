@@ -2,7 +2,7 @@
 import { zoneOffsetMs, zonedParts } from '@katanaview/chart'
 import { displayZone } from './current'
 import { intlLocale } from '../i18n/intl-locale'
-import { localZoneName, type DisplayZone } from './zone'
+import { localZoneName, type DisplayZone } from './zone-core'
 
 // 唯一的时间格式化入口：面板、对话框、日志、台账表格、导出文件里把毫秒时间戳写成人看的字，一律经这里，按全局显示时区
 // （zone 省略时取 displayZone()）；图表自己的时区（chartZone）由调用方传 zone。不许再有面板自己用 Date 的 getHours /
@@ -30,7 +30,9 @@ export function formatDayMinute(time: number, zone: DisplayZone = displayZone())
   const day = new Intl.DateTimeFormat(intlLocale(), { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(
     Date.UTC(2000, p.month, p.day),
   )
-  return `${day} ${pad(p.hour)}:${pad(p.minute)}`
+  // 英文写成 Oct 8, 08:00；中文等别的语言照常用空格。
+  const sep = intlLocale().startsWith('en') ? ', ' : ' '
+  return `${day}${sep}${pad(p.hour)}:${pad(p.minute)}`
 }
 
 /** MM-DD HH:MM：窄列里的时刻（所有价格的区间、最近的记录）。 */

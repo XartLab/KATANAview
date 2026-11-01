@@ -146,7 +146,7 @@ describe('切到英文后时区与时刻写英文（#1536）', () => {
     await activateLocale('en')
     expect(zoneShort('local')).toBe('Local')
     expect(zoneLabel('local')).toMatch(/^Local \(.+, UTC.*\)$/)
-    expect(formatDayMinute(utc('2026-10-08T08:00'), 'utc')).toBe('Oct 8 08:00')
+    expect(formatDayMinute(utc('2026-10-08T08:00'), 'utc')).toBe('Oct 8, 08:00')
     await activateLocale('zh-CN')
     expect(zoneShort('local')).toBe('本地')
     expect(formatDayMinute(utc('2026-10-08T08:00'), 'utc')).toBe('10月8日 08:00')

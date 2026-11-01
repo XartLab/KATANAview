@@ -410,7 +410,7 @@ export function createSimAlice(schedule: SimSchedule = realSchedule): AliceClien
             tool: { name: 'katana.watchlist', input: { list: '主力' } },
             options: [
               { id: 'allow', label: t`允许`, tone: 'allow' },
-              { id: 'deny', label: t`拒绝`, tone: 'deny' },
+              { id: 'deny', label: t({ message: '拒绝', context: 'permission' }), tone: 'deny' },
             ],
             createdAt: at,
           },

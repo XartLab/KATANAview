@@ -200,7 +200,7 @@ export const PRESETS: readonly { id: string; name: string; note: string; levels:
   {
     id: 'delegate',
     get name() {
-      return t`委托`
+      return t({ message: '委托', context: 'preset' })
     },
     get note() {
       return t`面板、自选提醒直接改；补录、订单仍先问`
@@ -323,11 +323,4 @@ export function decide(grant: AgentGrant | undefined, call: CallTarget): Decisio
 }
 
 /** 给 Agent 看的拒绝说明：缺哪一项、去哪里开。 */
-export function deniedMessage(decision: Decision, who: string): string {
-  const where = t`在「连接」里的 Agent 权限中开启`
-  const resource = decision.resource ? RESOURCE_INFO[decision.resource].name : ''
-  if (decision.reason === 'cross')
-    return t`这个调用会改到所有工作区，而 ${who} 只被授权了指定的工作区；${where}「全部工作区」`
-  if (decision.reason === 'scope') return t`目标不在 ${who} 被授权的工作区范围内；${where}`
-  return t`${who} 没有「${resource}」的权限；${where}`
-}
+export { deniedMessage } from './agent-protocol'

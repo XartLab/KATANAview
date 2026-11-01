@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import '../i18n/test-locale'
+import keywordData from './alice-sim-keywords.json'
 import { describe, expect, it } from 'vite-plus/test'
 import { AliceGone, AliceMissing, aliceBusy, createAliceClient, normalizeAliceUrl, type AliceSnapshot } from './alice'
 import { createSimAlice, type SimSchedule } from './alice-sim'
@@ -227,6 +229,20 @@ describe('模拟 Agent', () => {
     expect(done.streamingMessage).toBeNull()
     expect(done.messages.map((message) => message.role)).toEqual(['user', 'assistant', 'toolResult', 'assistant'])
     expect(await sim.read(session, done.revision)).toBeNull()
+  })
+
+  it('英文的关键词也认：说 timeline 走同一个时间线场景，和中文的结果一样', async () => {
+    const { schedule, flush } = manualSchedule()
+    const sim = createSimAlice(schedule)
+    const session = await sim.start('show me the timeline')
+    flush()
+    const done = (await sim.read(session))!
+    const results = done.messages.flatMap((message) => (message.role === 'toolResult' ? [message.isError] : []))
+    expect(results).toEqual([false, true, false])
+  })
+
+  it('关键词表每一类都有英文的一个（alice-sim-keywords.json）', () => {
+    for (const words of Object.values(keywordData)) expect(words.some((word) => /^[a-z]/.test(word))).toBe(true)
   })
 
   it('话里有「时间线」：3 次工具调用，第 2 次失败，先有调用、隔一段才有结果，时间戳按步递增', async () => {

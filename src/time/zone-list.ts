@@ -92,7 +92,9 @@ export function zoneRows(at: number, exchangeZone: string | null = null): ZoneRo
         title: t`交易所 · ${cityOf(exchange)}`,
         detail: [exchange, genericName(exchange, at, locale), t`当前图表的交易所`],
         extra: exchange.replaceAll('_', ' '),
-        search: genericName(exchange, at, 'zh-CN'),
+        // 搜索别名是数据（中文的搜索词），不是界面文字：交易所行也能用「交易所」搜到。
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词
+        search: `交易所 ${genericName(exchange, at, 'zh-CN')}`,
       }),
     )
   }
