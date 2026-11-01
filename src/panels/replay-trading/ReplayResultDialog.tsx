@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import {
   formatAvgPrice,
@@ -42,6 +44,7 @@ export function ReplayResultDialog({
   /** 这个品种的时刻写哪个时区（照这张图的时区，replay-zone.ts）。 */
   zoneFor: (instrument: string | null) => DisplayZone
 }) {
+  const { t } = useLingui()
   const ended = useSelector(execution.store, (state) => state.ended)
   useSelector(ledger.store, (state) => state.version)
   const account = ended
@@ -63,24 +66,27 @@ export function ReplayResultDialog({
   const specs = held.length > 0 ? (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]) : []
   const heldText = (position: (typeof held)[number]) => {
     const places = placesFor(specs.find((spec) => spec.ref === position.instrument))
-    return `${dec(position.qty).gt(0) ? '多' : '空'} ${formatQty(dec(position.qty).abs().toFixed(), places.qty)} @ ${position.avgPrice === null ? '—' : formatAvgPrice(position.avgPrice, places.price)}`
+    const side = dec(position.qty).gt(0) ? t`多` : t`空`
+    return `${side} ${formatQty(dec(position.qty).abs().toFixed(), places.qty)} @ ${position.avgPrice === null ? '—' : formatAvgPrice(position.avgPrice, places.price)}`
   }
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 列表的分隔符（顿号式的逗号），不是文案
+  const heldList = held.map(heldText).join('，')
   return (
     <ConsoleDialog
       open={open}
       onOpenChange={(next) => {
         if (!next) close()
       }}
-      title="回放交易结果"
+      title={t`回放交易结果`}
       meta={account?.name}
       width={640}
-      description="这次回放交易的成交结果；可以在交易日志里打开，或删掉这次记录。"
+      description={t`这次回放交易的成交结果；可以在交易日志里打开，或删掉这次记录。`}
       className="kc-rt-dialog"
       footer={
         <>
           <ConfirmButton
-            label="删除这次记录"
-            confirmLabel="确认删除？"
+            label={t`删除这次记录`}
+            confirmLabel={t`确认删除？`}
             onConfirm={() => {
               if (account) void execution.deleteReplayRecord(account.id)
               close()
@@ -92,10 +98,10 @@ export function ReplayResultDialog({
               close()
             }}
           >
-            在交易日志里打开
+            {t`在交易日志里打开`}
           </Button>
           <Button variant="primary" onClick={close}>
-            关闭
+            {t`关闭`}
           </Button>
         </>
       }
@@ -104,12 +110,11 @@ export function ReplayResultDialog({
         <div className="k-dlg-body kc-rt-result">
           <p>
             {ended.resumable
-              ? '你退出了回放。这次回放交易还留着：下次继续回放时，账户和挂单会接回来。'
-              : '这次回放交易已经结束，挂单已撤。'}
+              ? t`你退出了回放。这次回放交易还留着：下次继续回放时，账户和挂单会接回来。`
+              : t`这次回放交易已经结束，挂单已撤。`}
           </p>
           <p>
-            {instrumentCode(report.meta.instrument)} · 起点 {formatDateTimeOrDash(report.meta.start, zone)} · 回放到{' '}
-            {formatDateTimeOrDash(report.meta.endedAt ?? report.meta.lastTime, zone)} · {report.stats.all.trades} 笔平仓
+            {t`${instrumentCode(report.meta.instrument)} · 起点 ${formatDateTimeOrDash(report.meta.start, zone)} · 回放到 ${formatDateTimeOrDash(report.meta.endedAt ?? report.meta.lastTime, zone)} · ${plural(report.stats.all.trades, { other: '# 笔平仓' })}`}
             {report.meta.fidelity === 'bar' && (
               <>
                 {' '}
@@ -120,9 +125,9 @@ export function ReplayResultDialog({
           <ReportCards cards={resultCards(report)} />
           {held.length > 0 && (
             <p className="kc-rt-open">
-              还有没平的仓位：
-              {held.map(heldText).join('，')}
-              ；浮动盈亏没有算进上面的数。
+              {t`还有没平的仓位：`}
+              {heldList}
+              {t`；浮动盈亏没有算进上面的数。`}
             </p>
           )}
         </div>

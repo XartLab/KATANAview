@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { Download } from 'lucide-react'
@@ -20,6 +21,7 @@ import { ConfirmButton } from '../ledger-tables/ConfirmButton'
 import { annualDaysOf, formatDateTimeOrDash, pnlClass } from '../ledger-tables/journal-view'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
+import { optionsText } from '../kit/label-text'
 import type { PanelContext } from '../kit/types'
 import { floatingOf, type TradingState } from '../kit/use-trading'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
@@ -35,6 +37,7 @@ import { analysisCards, isPage, metricTables, PAGES, performanceCsv, type Replay
 // 报告在 ledger/replay-report.ts 里用交易日志的统计算；这里订阅台账版本，成交一发生就重算。
 
 export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trading: TradingState; account: Account }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const [problem, setProblem] = useState<string | null>(null)
   const version = useSelector(host.ledger.store, (state) => state.version)
@@ -60,7 +63,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const tables = metricTables(report)
   const position = trading.position
   const run = (pending: Promise<{ ok: boolean; message?: string }>) =>
-    void pending.then((result) => setProblem(result.ok ? null : (result.message ?? '没做成')))
+    void pending.then((result) => setProblem(result.ok ? null : (result.message ?? t`没做成`)))
   // 平仓、反手和图上、仓位簿共用「一键交易」开关：关着（默认）先弹同一个确认框
   const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
   const confirmed = (action: 'close' | 'reverse') => {
@@ -86,19 +89,19 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
         <strong title={account.name}>{account.name}</strong>
         {meta.fidelity === 'bar' && <EstimateBadge />}
         <span className="kc-rt-fact">
-          最新价 <b>{trading.last === null ? '—' : formatPrice(trading.last, places.price)}</b>
+          {t`最新价`} <b>{trading.last === null ? '—' : formatPrice(trading.last, places.price)}</b>
         </span>
         <span className="kc-rt-fact">
-          仓位{' '}
+          {t`仓位`}{' '}
           <b>
             {position
-              ? `${long ? '多' : '空'} ${formatQty(dec(position.qty).abs().toFixed(), places.qty)} @ ${position.avgPrice === null ? '—' : formatAvgPrice(position.avgPrice, places.price)}`
-              : '无'}
+              ? `${long ? t`多` : t`空`} ${formatQty(dec(position.qty).abs().toFixed(), places.qty)} @ ${position.avgPrice === null ? '—' : formatAvgPrice(position.avgPrice, places.price)}`
+              : t`无`}
           </b>
           {position && (
             <>
               {' '}
-              浮动{' '}
+              {t`浮动`}{' '}
               <b className={pnlClass(floating)}>
                 {floating === null ? '—' : formatSignedMoney(floating, account.currency)}
               </b>
@@ -106,31 +109,36 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
           )}
         </span>
         <span className="kc-rt-fact">
-          挂单 <b>{working}</b>
+          {t`挂单`} <b>{working}</b>
         </span>
         <span className="kc-jr-spacer" />
-        <Button size="sm" disabled={!position} title="市价平掉这个品种的仓位" onClick={() => confirmed('close')}>
-          平仓
+        <Button
+          size="sm"
+          disabled={!position}
+          title={t({ message: '市价平掉这个品种的仓位', context: 'tooltip' })}
+          onClick={() => confirmed('close')}
+        >
+          {t`平仓`}
         </Button>
         <Button
           size="sm"
           disabled={!position}
-          title="平掉现有仓位并反向开同样数量"
+          title={t({ message: '平掉现有仓位并反向开同样数量', context: 'tooltip' })}
           onClick={() => confirmed('reverse')}
         >
-          反手
+          {t`反手`}
         </Button>
         <Button
           size="sm"
           disabled={working === 0}
-          title="撤掉这个品种所有没成交的委托"
+          title={t({ message: '撤掉这个品种所有没成交的订单', context: 'tooltip' })}
           onClick={() => run(host.execution.cancelAll(account.id, meta.instrument))}
         >
-          撤销挂单
+          {t`撤销挂单`}
         </Button>
         <ConfirmButton
-          label="结束回放交易"
-          confirmLabel="确认结束？"
+          label={t`结束回放交易`}
+          confirmLabel={t`确认结束？`}
           onConfirm={() => run(host.execution.finishReplayAccount(account.id))}
         />
       </div>
@@ -140,38 +148,38 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
         </p>
       )}
       <p className="kc-rt-note">
-        起点 {formatDateTimeOrDash(meta.start, zone)} · 初始资金{' '}
-        {meta.cash === null ? '未设' : `${formatMoneyAmount(meta.cash, account.currency)} ${account.currency}`}
-        {trading.locked && <span className="is-down"> · 交易已锁定，不能下单</span>}
+        {t`起点 ${formatDateTimeOrDash(meta.start, zone)} · 初始资金`}{' '}
+        {meta.cash === null ? t`未设` : `${formatMoneyAmount(meta.cash, account.currency)} ${account.currency}`}
+        {trading.locked && <span className="is-down"> · {t`交易已锁定，不能下单`}</span>}
       </p>
-      <nav className="kc-jr-tabs" aria-label="页">
+      <nav className="kc-jr-tabs" aria-label={t`页`}>
         <Segmented
-          label="页"
+          label={t`页`}
           value={page}
-          options={PAGES}
+          options={optionsText(PAGES)}
           onValue={(value) => ctx.dispatch({ type: 'set', key: 'page', value })}
         />
         {page === 'performance' && (
           <Button
             size="sm"
-            title="导出绩效页为 CSV（全部、多头、空头三列）"
+            title={t({ message: '导出绩效页为 CSV（全部、多头、空头三列）', context: 'tooltip' })}
             onClick={() => downloadText(performanceCsv(report), 'replay-performance.csv')}
           >
             <Download />
-            导出绩效
+            {t`导出绩效`}
           </Button>
         )}
       </nav>
       <div className={`kc-rt-page is-${page}`}>
         {page === 'overview' && <OverviewPage report={report} floating={floating} />}
-        {page === 'performance' && <MetricTable rows={tables.performance} label="绩效" currency={report.currency} />}
+        {page === 'performance' && <MetricTable rows={tables.performance} label={t`绩效`} currency={report.currency} />}
         {page === 'analysis' && (
           <>
-            <ReportCards cards={analysisCards(report)} label="交易分析读数" />
-            <MetricTable rows={tables.analysis} label="交易分析" currency={report.currency} />
+            <ReportCards cards={analysisCards(report)} label={t`交易分析读数`} />
+            <MetricTable rows={tables.analysis} label={t`交易分析`} currency={report.currency} />
           </>
         )}
-        {page === 'ratios' && <MetricTable rows={tables.ratios} label="风险比率" currency={report.currency} />}
+        {page === 'ratios' && <MetricTable rows={tables.ratios} label={t`风险比率`} currency={report.currency} />}
         {page === 'trades' && <TradesPage ctx={ctx} report={report} />}
       </div>
     </div>

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
+import { msg, plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { calendarMonth, type JournalStats } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -12,9 +14,10 @@ import { formatPnl, pnlClass } from '../ledger-tables/journal-view'
 // 上一月 / 下一月 / 回到本月。星期一在前。盈利日格子底色偏绿，亏损日偏红，深浅不跟金额走（金额差几个数量级，深浅没有意义）。
 // 日期、周都按全局显示时区（决策记录 0023）。
 
-const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
+const WEEKDAYS = [msg`一`, msg`二`, msg`三`, msg`四`, msg`五`, msg`六`, msg`日`] as const
 
 export function TradingCalendar({ stats, now }: { stats: JournalStats; now: number }) {
+  const { t, i18n } = useLingui()
   const clock = zonedClock(useDisplayZone())
   const current = clock.parts(now)
   const lastDay = stats.lastTradeDay
@@ -31,53 +34,57 @@ export function TradingCalendar({ stats, now }: { stats: JournalStats; now: numb
   }
   const isCurrent = year === current.year && month === current.month
   return (
-    <section className="kc-jr-panel kc-jr-calendar" aria-label="交易日历">
+    <section className="kc-jr-panel kc-jr-calendar" aria-label={t`交易日历`}>
       <header>
-        <h4>交易日历</h4>
+        <h4>{t`交易日历`}</h4>
         <span className="kc-jr-month" aria-live="polite">
-          {year} 年 {month} 月
+          {t`${year} 年 ${month} 月`}
         </span>
         <span className="kc-jr-spacer" />
-        <IconButton label="上一月" onClick={() => go(-1)}>
+        <IconButton label={t`上一月`} onClick={() => go(-1)}>
           <ChevronLeft />
         </IconButton>
         <Button size="sm" disabled={isCurrent} onClick={() => setPicked({ year: current.year, month: current.month })}>
-          本月
+          {t`本月`}
         </Button>
-        <IconButton label="下一月" onClick={() => go(1)}>
+        <IconButton label={t`下一月`} onClick={() => go(1)}>
           <ChevronRight />
         </IconButton>
       </header>
-      <div className="kc-jr-cal-grid" role="grid" aria-label={`${year} 年 ${month} 月`}>
+      <div className="kc-jr-cal-grid" role="grid" aria-label={t`${year} 年 ${month} 月`}>
         <div className="kc-jr-cal-row is-head" role="row">
           <span role="columnheader" className="kc-jr-cal-weekhead">
-            周汇总
+            {t`周汇总`}
           </span>
-          {WEEKDAYS.map((name) => (
-            <span key={name} role="columnheader">
-              {name}
+          {WEEKDAYS.map((name, index) => (
+            <span key={index} role="columnheader">
+              {i18n._(name)}
             </span>
           ))}
         </div>
         {weeks.map((week) => (
           <div key={week.index} className="kc-jr-cal-row" role="row">
             <span role="rowheader" className="kc-jr-cal-week">
-              <small>第 {week.index} 周</small>
+              <small>{t`第 ${week.index} 周`}</small>
               <strong className={pnlClass(week.net)}>{week.activeDays ? formatPnl(week.net, 2) : '—'}</strong>
-              <small>{week.activeDays} 天</small>
+              <small>{t`${plural(week.activeDays, { other: '# 天' })}`}</small>
             </span>
             {week.days.map((day) => (
               <span
                 key={day.day}
                 role="gridcell"
                 className={`kc-jr-cal-day${day.inMonth ? '' : ' is-out'}${day.net ? ` ${pnlClass(day.net) === 'is-up' ? 'has-up' : pnlClass(day.net) === 'is-down' ? 'has-down' : 'has-flat'}` : ''}`}
-                title={day.net ? `${day.day}：${formatPnl(day.net)} ${stats.currency}，${day.trades} 笔` : day.day}
+                title={
+                  day.net
+                    ? t`${day.day}：${formatPnl(day.net)} ${stats.currency}，${plural(day.trades, { other: '# 笔' })}`
+                    : day.day
+                }
               >
                 <small>{day.date}</small>
                 {day.net && (
                   <>
                     <strong className={pnlClass(day.net)}>{formatPnl(day.net, 2)}</strong>
-                    <small>{day.trades} 笔</small>
+                    <small>{t`${plural(day.trades, { other: '# 笔' })}`}</small>
                   </>
                 )}
               </span>

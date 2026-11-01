@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useLingui } from '@lingui/react'
+import { useLingui } from '@lingui/react/macro'
 import {
   NO_PLAYBOOK,
   PERIODS,
@@ -46,7 +46,7 @@ export function JournalFilterBar({
   playbooks: readonly Playbook[]
   hasEstimated: boolean
 }) {
-  useLingui()
+  const { t } = useLingui()
   const set = (key: string, value: string) => ctx.dispatch({ type: 'set', key, value })
   const shown = rangeLabel(filter, now, zonedClock(useDisplayZone()))
   const dateValue = (side: 'from' | 'to') => (filter.period === 'custom' ? filter[side] : (shown[side] ?? ''))
@@ -62,47 +62,47 @@ export function JournalFilterBar({
   const withCurrent = (list: (readonly [string, string])[], current: string, unknown: string) =>
     current !== '' && !list.some(([id]) => id === current) ? [...list, [current, unknown] as const] : list
   const accountOptions = withCurrent(
-    [[ALL, '全部账户'], ...accounts.map((a) => [a.id, a.name] as const)],
+    [[ALL, t`全部账户`], ...accounts.map((a) => [a.id, a.name] as const)],
     filter.account,
-    '（已删除的账户）',
+    t`（已删除的账户）`,
   )
   const sourceOptions: (readonly [string, string])[] = [
-    [ALL, '全部来源'],
+    [ALL, t`全部来源`],
     ...ACCOUNT_SOURCES.map((source) => [source, translateMessage(SOURCE_NAMES[source])] as const),
   ]
   const instrumentOptions = withCurrent(
-    [[ALL, '全部品种'], ...instruments.map((ref) => [ref, instrumentCode(ref)] as const)],
+    [[ALL, t`全部品种`], ...instruments.map((ref) => [ref, instrumentCode(ref)] as const)],
     filter.instrument,
     filter.instrument,
   )
   const playbookOptions = withCurrent(
-    [[ALL, '全部剧本'], [NO_PLAYBOOK, '没有剧本'], ...playbooks.map((p) => [p.id, playbookLabel(p)] as const)],
+    [[ALL, t`全部剧本`], [NO_PLAYBOOK, t`没有剧本`], ...playbooks.map((p) => [p.id, playbookLabel(p)] as const)],
     filter.playbook,
-    '（已删除的剧本）',
+    t`（已删除的剧本）`,
   )
   return (
-    <div className="kc-jr-filters" role="group" aria-label="过滤">
+    <div className="kc-jr-filters" role="group" aria-label={t`过滤`}>
       <Select
-        label="时段"
+        label={t`时段`}
         width={104}
         value={filter.period}
         options={PERIODS.map(([id, name]) => [id, translateMessage(name)] as const)}
         onValue={(value) => set('period', value)}
       />
-      <DateTimeInput label="起始" size="sm" date={dateValue('from')} onDate={(value) => editDate('from', value)} />
+      <DateTimeInput label={t`起始`} size="sm" date={dateValue('from')} onDate={(value) => editDate('from', value)} />
       <span className="kc-jr-dash" aria-hidden="true">
         –
       </span>
-      <DateTimeInput label="截止" size="sm" date={dateValue('to')} onDate={(value) => editDate('to', value)} />
+      <DateTimeInput label={t`截止`} size="sm" date={dateValue('to')} onDate={(value) => editDate('to', value)} />
       <Select
-        label="账户"
+        label={t`账户`}
         width={136}
         value={filter.account || ALL}
         options={accountOptions}
         onValue={(value) => set('account', value === ALL ? '' : value)}
       />
       <Select
-        label="来源"
+        label={t`来源`}
         width={104}
         value={filter.source || ALL}
         options={sourceOptions}
@@ -110,7 +110,7 @@ export function JournalFilterBar({
       />
       {(hasEstimated || filter.fills !== 'real') && (
         <Select
-          label="成交精度"
+          label={t`成交精度`}
           width={120}
           value={filter.fills || 'all'}
           options={optionsText(FILLS_OPTIONS)}
@@ -118,14 +118,14 @@ export function JournalFilterBar({
         />
       )}
       <Select
-        label="品种"
+        label={t`品种`}
         width={148}
         value={filter.instrument || ALL}
         options={instrumentOptions}
         onValue={(value) => set('instrument', value === ALL ? '' : value)}
       />
       <Select
-        label="剧本"
+        label={t`剧本`}
         width={136}
         value={filter.playbook || ALL}
         options={playbookOptions}

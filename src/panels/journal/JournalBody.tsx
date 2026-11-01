@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
@@ -348,11 +349,11 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
     content = stats ? (
       <StatsPage stats={stats} now={now} annualDays={annualDays} trips={statTrips} tags={data.tags} />
     ) : (
-      <PanelState title={closedTotal === 0 ? '还没有平仓的成交' : '没有符合过滤条件的平仓成交'}>
+      <PanelState title={closedTotal === 0 ? t`还没有平仓的成交` : t`没有符合过滤条件的平仓成交`}>
         <p>
           {closedTotal === 0
-            ? '盈亏是平仓时才落袋的：开仓以后再平掉（回到空仓），就有一笔。到「成交」页看台账里已有的成交。'
-            : `台账里一共有 ${closedTotal} 笔已平的交易，被时段、账户、品种或剧本筛掉了。`}
+            ? t`盈亏是平仓时才落袋的：开仓以后再平掉（回到空仓），就有一笔。到「成交」页看台账里已有的成交。`
+            : t`台账里一共有 ${plural(closedTotal, { other: '# 笔已平的交易' })}，被时段、账户、品种或剧本筛掉了。`}
         </p>
       </PanelState>
     )
@@ -399,8 +400,8 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   else if (page === 'journal')
     content =
       filtered.length === 0 ? (
-        <PanelState title={data.rows.length === 0 ? '还没有平仓的成交' : '没有符合过滤条件的平仓成交'}>
-          <p>日志一行是一次开仓配一次平仓。还没有配上的开仓不在这里。</p>
+        <PanelState title={data.rows.length === 0 ? t`还没有平仓的成交` : t`没有符合过滤条件的平仓成交`}>
+          <p>{t`日志一行是一次开仓配一次平仓。还没有配上的开仓不在这里。`}</p>
         </PanelState>
       ) : (
         <JournalTable ctx={ctx} rows={filtered} accounts={data.accounts} playbooks={data.playbooks} act={act} />
@@ -432,19 +433,19 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
           hasEstimated={estimated.size > 0}
         />
       </div>
-      <nav className="kc-jr-tabs" aria-label="页">
+      <nav className="kc-jr-tabs" aria-label={t`页`}>
         <Segmented
-          label="页"
+          label={t`页`}
           value={page}
           options={optionsText(PAGES)}
           onValue={(value) => ctx.dispatch({ type: 'set', key: 'page', value })}
         />
         {showCurrency && (
           <span className="kc-jr-currency">
-            <span>币种</span>
+            <span>{t`币种`}</span>
             <Segmented
               size="sm"
-              label="币种"
+              label={t`币种`}
               value={stats?.currency ?? null}
               options={groups.map((g) => [g.currency, g.currency] as const)}
               onValue={(value) => ctx.dispatch({ type: 'set', key: 'currency', value })}
@@ -452,16 +453,25 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
           </span>
         )}
         {missingRows > 0 && (page === 'stats' || page === 'journal') && (
-          <span className="kc-jr-incomplete" title="平仓的数量比仓位多，多出来的那段没有对应的开仓记录，不算盈亏">
-            {missingRows} 笔缺开仓数据，没进统计
+          <span
+            className="kc-jr-incomplete"
+            title={t({ message: '平仓的数量比仓位多，多出来的那段没有对应的开仓记录，不算盈亏', context: 'tooltip' })}
+          >
+            {t`${plural(missingRows, { other: '# 笔缺开仓数据，没进统计' })}`}
           </span>
         )}
         {hiddenEstimated > 0 && (
           <span
             className="kc-jr-incomplete"
-            title="按 K 线估算的回放交易不是交易所的真实成交，默认不和真实成交一起统计；在「成交精度」里选「按 K 线估算」单独看"
+            title={t({
+              message:
+                '按 K 线估算的回放交易不是交易所的真实成交，默认不和真实成交一起统计；在「成交精度」里选「按 K 线估算」单独看',
+              context: 'tooltip',
+            })}
           >
-            {hiddenEstimated} 笔按 K 线估算的回放{byTrip ? '交易' : '平仓'}没进统计
+            {byTrip
+              ? t`${plural(hiddenEstimated, { other: '# 笔按 K 线估算的回放交易没进统计' })}`
+              : t`${plural(hiddenEstimated, { other: '# 笔按 K 线估算的回放平仓没进统计' })}`}
           </span>
         )}
       </nav>

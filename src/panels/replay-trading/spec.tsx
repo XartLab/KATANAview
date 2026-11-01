@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import type { FieldSpec, PanelSpec } from '../kit/types'
 import { journalColumnSpecs, JOURNAL_SORT } from '../ledger-tables/journal-columns'
 import { CloseDialog } from '../ledger-tables/CloseDialog'
@@ -12,21 +13,25 @@ import { PAGES } from './replay-trading-view'
 // 对话框带台账公共的一组：台账是旧格式只读时，外框（LedgerFrame）要弹整库导出和重置。
 
 const fields: FieldSpec[] = [
-  { key: 'page', label: '页', tab: 'view', type: 'enum', default: 'overview', options: PAGES },
-  { key: 'sortTrades', label: '交易列表排序', tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
+  { key: 'page', label: msg`页`, tab: 'view', type: 'enum', default: 'overview', options: PAGES },
+  { key: 'sortTrades', label: msg`交易列表排序`, tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
   {
     key: 'cash',
-    label: '初始资金',
+    label: msg`初始资金`,
     tab: 'account',
     type: 'number',
     default: 100_000,
     min: 0,
     step: 1000,
-    tip: '开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率。TradingView 的默认值：待核对',
+    tip: msg({
+      message:
+        '开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率。TradingView 的默认值：待核对',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'commissionPercent',
-    label: '佣金（按成交额）',
+    label: msg`佣金（按成交额）`,
     tab: 'account',
     type: 'number',
     default: 0,
@@ -34,57 +39,76 @@ const fields: FieldSpec[] = [
     max: 100,
     step: 0.01,
     unit: '%',
-    tip: '每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣',
+    tip: msg({
+      message: '每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'commissionPerUnit',
-    label: '佣金（每单位）',
+    label: msg`佣金（每单位）`,
     tab: 'account',
     type: 'number',
     default: 0,
     min: 0,
     step: 0.01,
-    tip: '每笔成交再按数量扣这么多（计价币），和上一项相加',
+    tip: msg({
+      message: '每笔成交再按数量扣这么多（计价币），和上一项相加',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'slippageTicks',
-    label: '滑点',
+    label: msg`滑点`,
     tab: 'account',
     type: 'number',
     default: 0,
     min: 0,
     max: 100,
     step: 1,
-    unit: '跳',
-    tip: '市价单、止损单比成交价多走几个最小价位（对自己不利）。TradingView 的滑点做法：待核对',
+    unit: msg`跳`,
+    tip: msg({
+      message: '市价单、止损单比成交价多走几个最小价位（对自己不利）。TradingView 的滑点做法：待核对',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'limitTouchFills',
-    label: '限价单触价就成交',
+    label: msg`限价单触价就成交`,
     tab: 'account',
     type: 'bool',
     default: false,
-    tip: '关（默认）：价格穿过限价才成交，只碰到不成交，宁可少成交也不高估。开：碰到限价就成交',
+    tip: msg({
+      message: '关（默认）：价格穿过限价才成交，只碰到不成交，宁可少成交也不高估。开：碰到限价就成交',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'annualDays',
-    label: '夏普的年化天数',
+    label: msg`夏普的年化天数`,
     tab: 'stats',
     type: 'number',
     default: 252,
     min: 1,
     max: 366,
     step: 1,
-    unit: '天',
-    tip: '夏普 = 日盈亏的平均 ÷ 标准差 × √年化天数。股票、期货一年约 252 个交易日；加密货币全年交易，可设 365。跟交易日志的同名设置是两份',
+    unit: msg`天`,
+    tip: msg({
+      message:
+        '夏普 = 日盈亏的平均 ÷ 标准差 × √年化天数。股票、期货一年约 252 个交易日；加密货币全年交易，可设 365。跟交易日志的同名设置是两份',
+      context: 'tooltip',
+    }),
   },
 ]
 
 export const replayTradingSpec: PanelSpec = {
   kind: 'replayTrading',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle / tabs 还是 string（各面板规格一起搬迁时改成描述符）
   settingsTitle: '回放交易',
   tabs: [
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
     ['account', '账户（下次开始回放交易时生效）'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
     ['stats', '统计'],
   ],
   fields,

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { formatMoneyAmount, type Dec, type ReplayReport } from '@katanaview/ledger'
 import { EquityCurve } from '../kit/EquityCurve'
@@ -10,6 +11,7 @@ import { ReportCards } from './ReportCards'
 // 曲线只含已平盈亏（跟交易日志同口径，台账没有行情）；浮动盈亏写在权益那格的小字里，读 Gateway 的持仓。
 
 export function OverviewPage({ report, floating }: { report: ReplayReport; floating: Dec | null }) {
+  const { t } = useLingui()
   const zone = useReplayZone(report.meta.instrument)
   // 回放放着时账户的「记到哪一刻」每步都在变，报告跟着换新对象，可曲线上的点没变：按点的内容（时间与权益）认，没变就不重算，
   // 否则每 250 毫秒换一份点，提示窗跟着闪。
@@ -23,21 +25,28 @@ export function OverviewPage({ report, floating }: { report: ReplayReport; float
   return (
     <>
       <ReportCards cards={overviewCards(report, floating)} />
-      <section className="kc-jr-panel" aria-label="权益曲线">
+      <section className="kc-jr-panel" aria-label={t`权益曲线`}>
         {points.length > 0 ? (
           <EquityCurve
             points={points}
-            title="权益曲线"
-            hint={`${report.cash === null ? '已平净盈亏' : '初始资金 + 已平净盈亏'}（${currency}），每平一笔一个点，横轴是回放时间`}
-            name={report.cash === null ? '净盈亏' : '权益'}
+            title={t`权益曲线`}
+            hint={
+              report.cash === null
+                ? t({ message: `已平净盈亏（${currency}），每平一笔一个点，横轴是回放时间`, context: 'tooltip' })
+                : t({
+                    message: `初始资金 + 已平净盈亏（${currency}），每平一笔一个点，横轴是回放时间`,
+                    context: 'tooltip',
+                  })
+            }
+            name={report.cash === null ? t`净盈亏` : t`权益`}
             axis={(value) => formatMoneyAmount(String(value), currency)}
-            label="权益曲线与回撤"
+            label={t`权益曲线与回撤`}
             zone={zone}
           />
         ) : (
           <>
-            <h4>权益曲线</h4>
-            <p className="kc-jr-empty-note">还没有平仓的成交：曲线从第一笔平仓开始画。</p>
+            <h4>{t`权益曲线`}</h4>
+            <p className="kc-jr-empty-note">{t`还没有平仓的成交：曲线从第一笔平仓开始画。`}</p>
           </>
         )}
       </section>

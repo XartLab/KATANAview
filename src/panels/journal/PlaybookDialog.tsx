@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import type { LedgerAction, Playbook } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
@@ -19,6 +20,7 @@ export function PlaybookDialog({
   onClose: () => void
   act: (action: LedgerAction) => LedgerOutcome
 }) {
+  const { t } = useLingui()
   const [icon, setIcon] = useState(playbook?.icon ?? '')
   const [name, setName] = useState(playbook?.name ?? '')
   const [description, setDescription] = useState(playbook?.description ?? '')
@@ -36,15 +38,15 @@ export function PlaybookDialog({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title={playbook ? '编辑剧本' : '新建剧本'}
-      description="给交易剧本起名字、选一个图标、写几句说明。"
+      title={playbook ? t`编辑剧本` : t`新建剧本`}
+      description={t`给交易剧本起名字、选一个图标、写几句说明。`}
       width={440}
       footer={
         <>
           <span className="k-spacer" />
-          <Button onClick={onClose}>取消</Button>
+          <Button onClick={onClose}>{t`取消`}</Button>
           <Button variant="primary" onClick={save}>
-            {playbook ? '保存' : '创建'}
+            {playbook ? t`保存` : t`创建`}
           </Button>
         </>
       }
@@ -57,12 +59,12 @@ export function PlaybookDialog({
         }}
       >
         <p className="kc-jr-form-note">
-          剧本是你自己的一套交易打法（突破、回踩……）。把成交归到剧本里，就能分别看每套打法的成绩。
+          {t`剧本是你自己的一套交易打法（突破、回踩……）。把成交归到剧本里，就能分别看每套打法的成绩。`}
         </p>
         <label>
-          <span>图标</span>
+          <span>{t`图标`}</span>
           <TextInput
-            aria-label="图标"
+            aria-label={t`图标`}
             className="kc-jr-icon-input"
             placeholder="🚀"
             maxLength={16}
@@ -71,9 +73,9 @@ export function PlaybookDialog({
           />
         </label>
         <label>
-          <span>名称</span>
+          <span>{t`名称`}</span>
           <TextInput
-            aria-label="名称"
+            aria-label={t`名称`}
             autoFocus
             maxLength={64}
             value={name}
@@ -84,9 +86,9 @@ export function PlaybookDialog({
           />
         </label>
         <label>
-          <span>说明</span>
+          <span>{t`说明`}</span>
           <textarea
-            aria-label="说明"
+            aria-label={t`说明`}
             className="k-in kc-jr-textarea"
             maxLength={500}
             rows={3}

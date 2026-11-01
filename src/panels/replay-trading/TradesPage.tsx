@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { Download } from 'lucide-react'
 import { useMemo } from 'react'
 import type { ReplayReport, Playbook } from '@katanaview/ledger'
@@ -18,6 +19,7 @@ import { useReplayZone } from './replay-zone'
 // 行就是交易日志里按这个账户筛出来的那批，所以这里和日志里一笔不差。备注、剧本在格子里直接改，经 ledgerAction。
 
 export function TradesPage({ ctx, report }: { ctx: PanelContext; report: ReplayReport }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const zone = useReplayZone(report.meta.instrument)
   const places = useInstrumentPlaces()
@@ -37,8 +39,8 @@ export function TradesPage({ ctx, report }: { ctx: PanelContext; report: ReplayR
   )
   if (report.rows.length === 0)
     return (
-      <PanelState title="还没有平仓的成交">
-        <p>开仓以后再平掉，就有一笔。开着的仓位在上面的概览里看浮动盈亏。</p>
+      <PanelState title={t`还没有平仓的成交`}>
+        <p>{t`开仓以后再平掉，就有一笔。开着的仓位在上面的概览里看浮动盈亏。`}</p>
       </PanelState>
     )
   return (
@@ -46,11 +48,11 @@ export function TradesPage({ ctx, report }: { ctx: PanelContext; report: ReplayR
       <div className="kc-rt-toolbar">
         <Button
           size="sm"
-          title="导出这次回放交易的交易列表为 CSV"
+          title={t({ message: '导出这次回放交易的交易列表为 CSV', context: 'tooltip' })}
           onClick={() => downloadText(tradesCsv(report.rows, columns, journalColumnSpecs), 'replay-trades.csv')}
         >
           <Download />
-          导出交易列表
+          {t`导出交易列表`}
         </Button>
         {report.meta.fidelity === 'bar' && <EstimateBadge />}
       </div>
@@ -61,7 +63,7 @@ export function TradesPage({ ctx, report }: { ctx: PanelContext; report: ReplayR
         sortKey="sortTrades"
         rows={report.rows}
         rowId={(row) => row.key}
-        label="交易列表"
+        label={t`交易列表`}
         exportName="replay-trades"
         defaultSort={JOURNAL_SORT}
         rowClass={(row) => (row.flags.includes('missingOpen') ? 'is-missing' : undefined)}

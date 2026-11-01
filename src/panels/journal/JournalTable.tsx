@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo } from 'react'
+import { useLingui } from '@lingui/react/macro'
 import type { LedgerAction, JournalRow, Account, Playbook } from '@katanaview/ledger'
 import { DataTable } from '../kit/DataTable'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
@@ -24,6 +25,7 @@ export function JournalTable({
   playbooks: readonly Playbook[]
   act: (action: LedgerAction) => LedgerOutcome
 }) {
+  const { t } = useLingui()
   const names = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts])
   const places = useInstrumentPlaces()
   const columns = useMemo(
@@ -38,7 +40,7 @@ export function JournalTable({
       sortKey="sortJournal"
       rows={rows}
       rowId={(row) => row.key}
-      label="日志表"
+      label={t`日志表`}
       exportName="journal"
       defaultSort={JOURNAL_SORT}
       rowClass={(row) => (row.flags.includes('missingOpen') ? 'is-missing' : undefined)}
