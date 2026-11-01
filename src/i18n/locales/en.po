@@ -2068,7 +2068,7 @@ msgstr "Trades"
 
 #: src/logging/log.ts
 msgid "交易"
-msgstr "Trading"
+msgstr "Trades"
 
 #: src/shell/SymbolSearch.tsx
 msgid "交易场所"
@@ -3230,7 +3230,7 @@ msgstr "Reduce-only"
 
 #: src/connections/agent-permissions.ts
 msgid "只读"
-msgstr "Read only"
+msgstr "Read-only"
 
 #: src/ui/Cite.tsx
 msgid "可得时点"

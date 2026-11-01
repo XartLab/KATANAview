@@ -1899,7 +1899,7 @@ msgctxt "button"
 msgid "连接…"
 msgstr "Connect…"
 
-#. placeholder {0}: quick.name.replace(/（[^）]*）$/, '')
+#. placeholder {0}: textOf(quick.name).replace(/（[^）]*）$/, '')
 #: src/panels/kit/SymbolState.tsx
 msgid "连接{0}"
 msgstr "Connect {0}"
