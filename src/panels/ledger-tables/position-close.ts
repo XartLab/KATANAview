@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ExecutionClient, ExecutionResult, FlattenResult } from '../../execution/client'
+import { msg, t } from '@lingui/core/macro'
+import type { MessageDescriptor } from '@lingui/core'
 import { canon, dec, type Account, type Side } from '@katanaview/ledger'
 import type { CloseLeg } from './position-book'
 
@@ -24,7 +26,8 @@ export function asCloseRequest(value: unknown): CloseRequest | null {
   if ((item.action !== 'close' && item.action !== 'reverse') || !Array.isArray(item.legs)) return null
   return { action: item.action, legs: item.legs as CloseLeg[] }
 }
-export const ACTION_NAME: Record<CloseAction, string> = { close: '平仓', reverse: '反手' }
+/** 动作的名字：消息描述符（显示处用 i18n._ 翻）。 */
+export const ACTION_NAME: Record<CloseAction, MessageDescriptor> = { close: msg`平仓`, reverse: msg`反手` }
 
 /** gateway：经服务里的网关下市价单；ledger：补录成交（不下单）；blocked：平不了，reason 说为什么。 */
 export type CloseRoute = 'gateway' | 'ledger' | 'blocked'
@@ -44,20 +47,20 @@ export type PlannedLeg = {
 export type LiveReplay = { accountId: string | null }
 
 function routeOf(account: Account | undefined, live: LiveReplay): { route: CloseRoute; reason: string } {
-  if (!account) return { route: 'blocked', reason: '没有这个账户' }
-  if (account.archivedAt !== null) return { route: 'blocked', reason: '账户已归档' }
+  if (!account) return { route: 'blocked', reason: t`没有这个账户` }
+  if (account.archivedAt !== null) return { route: 'blocked', reason: t`账户已归档` }
   switch (account.source) {
     case 'replay':
       return live.accountId === account.id
         ? { route: 'gateway', reason: '' }
-        : { route: 'blocked', reason: '回放已经结束或暂停，这个回放账户不能再下单' }
+        : { route: 'blocked', reason: t`回放已经结束或暂停，这个回放账户不能再下单` }
     case 'manual':
     case 'import':
       return { route: 'ledger', reason: '' }
     case 'sim':
-      return { route: 'blocked', reason: '模拟账户的下单还没接' }
+      return { route: 'blocked', reason: t`模拟账户的下单还没接` }
     default:
-      return { route: 'blocked', reason: '实盘账户的下单还没接' }
+      return { route: 'blocked', reason: t`实盘账户的下单还没接` }
   }
 }
 
@@ -77,8 +80,8 @@ export function planLeg(
     side: (held.gt(0) ? 'sell' : 'buy') as Side,
     qty: canon(action === 'reverse' ? size.times(2) : size),
   }
-  if (leg.leg !== 'net') return { ...planned, route: 'blocked', reason: '对冲账户的分腿还不能单独平' }
-  if (held.isZero()) return { ...planned, route: 'blocked', reason: '没有仓位' }
+  if (leg.leg !== 'net') return { ...planned, route: 'blocked', reason: t`对冲账户的分腿还不能单独平` }
+  if (held.isZero()) return { ...planned, route: 'blocked', reason: t`没有仓位` }
   return { ...planned, ...routeOf(account, live) }
 }
 
@@ -109,8 +112,8 @@ export type CloseAvailability = { ok: boolean; why: string }
  * 反手只对恰好一条仓位有意义（多条的净方向不同、没法一起反手）。
  */
 export function availability(plans: readonly PlannedLeg[], action: CloseAction): CloseAvailability {
-  if (plans.length === 0) return { ok: false, why: '没有仓位' }
-  if (action === 'reverse' && plans.length > 1) return { ok: false, why: '反手一次只能反一条仓位' }
+  if (plans.length === 0) return { ok: false, why: t`没有仓位` }
+  if (action === 'reverse' && plans.length > 1) return { ok: false, why: t`反手一次只能反一条仓位` }
   const open = plans.find((plan) => plan.route !== 'blocked')
   return open ? { ok: true, why: '' } : { ok: false, why: plans[0].reason }
 }
@@ -128,7 +131,7 @@ export async function runClose(
   if (action === 'reverse') {
     const [only] = routed
     if (routed.length !== 1)
-      return { result: { ok: false, code: 'invalid', message: '反手一次只能反一条仓位' }, sent: 0 }
+      return { result: { ok: false, code: 'invalid', message: t`反手一次只能反一条仓位` }, sent: 0 }
     const result = await execution.reverse(only.leg.accountId, only.leg.instrument)
     return { result, sent: result.ok ? 1 : 0 }
   }
@@ -141,19 +144,19 @@ export async function runClose(
 /** 提交之后给用户看的一句话：市价单要等回放里的下一笔成交才成交，所以说「已提交」，不说「已平」。 */
 export function sentText(action: CloseAction, sent: number): string {
   return action === 'reverse'
-    ? '反手单已提交，回放到下一笔成交时成交'
+    ? t`反手单已提交，回放到下一笔成交时成交`
     : sent > 1
-      ? `${sent} 条仓位的平仓单已提交，回放到下一笔成交时成交`
-      : '平仓单已提交，回放到下一笔成交时成交'
+      ? t`${sent} 条仓位的平仓单已提交，回放到下一笔成交时成交`
+      : t`平仓单已提交，回放到下一笔成交时成交`
 }
 
 /** 部分平仓填的数量能不能用：必须是正数、小于持仓（等于持仓就是全平，不用勾部分平仓）。返回错误说明，合法返回 null。 */
 export function partialError(held: string, text: string): string | null {
   const typed = text.trim()
-  if (typed === '' || !/^\d*\.?\d+$/.test(typed)) return '数量要填正数'
+  if (typed === '' || !/^\d*\.?\d+$/.test(typed)) return t`数量要填正数`
   const qty = dec(typed)
-  if (qty.lte(0)) return '数量要大于 0'
-  if (qty.gte(dec(held).abs())) return '部分平仓的数量要小于仓位；全平请取消勾选'
+  if (qty.lte(0)) return t`数量要大于 0`
+  if (qty.gte(dec(held).abs())) return t`部分平仓的数量要小于仓位；全平请取消勾选`
   return null
 }
 
@@ -165,6 +168,8 @@ export function runPartial(execution: ExecutionClient, plan: PlannedLeg, qty: st
     side: plan.side,
     type: 'market',
     qty: canon(dec(qty)),
+    // 订单备注写进订单（数据），不随界面语言变：仍是中文字面量。
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是写下去的数据，不翻
     comment: '部分平仓',
   })
 }

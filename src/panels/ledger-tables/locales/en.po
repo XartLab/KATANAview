@@ -7,6 +7,32 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid " · {cancels, plural, other {同时撤 # 张挂单}}"
+msgstr " · {cancels, plural, one {cancels # order} other {cancels # orders}}"
+
+#: src/panels/ledger-tables/RestoreDialog.tsx
+msgctxt "tooltip"
+msgid " 台账里现在已经有记录：整库导入只进空台账，要覆盖请先导出，再重置。"
+msgstr " The ledger already has records: a whole-ledger import only goes into an empty ledger; to overwrite, export first, then reset."
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "，"
+msgstr ", "
+
+#: src/panels/ledger-tables/ledger-data.ts
+msgid "、"
+msgstr ", "
+
+#: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "；"
+msgstr "; "
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "（估算）"
+msgstr " (estimate)"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
 msgstr "({total} trades selected; only the first {limit} are written here)"
@@ -15,30 +41,784 @@ msgstr "({total} trades selected; only the first {limit} are written here)"
 msgid "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
 msgstr "[Trade] {side} {code} · size {qty} · price {price}"
 
+#. placeholder {0}: Number(current)
+#. placeholder {0}: Number(limit.value)
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "{0, plural, other {# 笔}}"
+msgstr "{0, plural, one {# fill} other {# fills}}"
+
+#. placeholder {0}: analysis.parsed.instruments.length
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "{0, plural, other {个品种}}。"
+msgstr "{0, plural, one {# instrument.} other {# instruments.}}"
+
+#. placeholder {0}: dry?.added ?? parsed.rows.length
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "{0, plural, other {导入 # 笔}}"
+msgstr "{0, plural, one {Import # trade} other {Import # trades}}"
+
+#. placeholder {0}: sendable.length
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "{0, plural, other {平仓 # 个仓位}}"
+msgstr "{0, plural, one {Close # position} other {Close # positions}}"
+
+#. placeholder {0}: analysis.parsed.rows.length
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "{0, plural, other {笔成交}}，涉及"
+msgstr "{0, plural, one {# trade, covering} other {# trades, covering}}"
+
+#. placeholder {0}: i18n._(LOCK_STATE[lock.mode])
+#. placeholder {1}: limitName(lock.kind)
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "{0} · {1}越限"
+msgstr "{0} · {1} breached"
+
+#. placeholder {0}: i18n._(ACTION_NAMES[lock.mode])
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "{0} · {text}"
+msgstr "{0} · {text}"
+
+#. placeholder {0}: chosen.currency
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "{0} · 手工记账"
+msgstr "{0} · manual entry"
+
+#. placeholder {0}: limitName(lock.kind)
+#. placeholder {1}: limitText(status.limit, account)
+#. placeholder {2}: currentText(lock.kind, status.current, account)
+#. placeholder {3}: isEstimate(lock.kind) ? t`（估算）` : ''
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "{0} {1} 已越限，当前 {2}{3}"
+msgstr "{0} {1} breached, current {2}{3}"
+
+#. placeholder {0}: instrumentCode(row.instrument)
+#. placeholder {1}: formatDateTimeOrDash(row.closeTime, zone)
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "{0} {1} 平仓"
+msgstr "{0} {1} close"
+
+#. placeholder {0}: plan.accountName
+#. placeholder {1}: plan.reason
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "{0}：{1}"
+msgstr "{0}: {1}"
+
+#. placeholder {0}: plan.accountName
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "{0}是导入的账户，不能下单，请在它那一行单独记一笔平仓。"
+msgstr "{0} is an imported account and cannot place orders; record a close for it on its own row."
+
+#. placeholder {0}: plan.accountName
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "{0}是手工记账的账户，不能下单，请在它那一行单独记一笔平仓。"
+msgstr "{0} is a manually entered account and cannot place orders; record a close for it on its own row."
+
+#. placeholder {0}: i18n._(SOURCE_NAMES[account.source])
+#. placeholder {1}: i18n._(state.label)
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "{0}账户：{1}"
+msgstr "{0} account: {1}"
+
+#. placeholder {0}: notes.join(t`；`)
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "{base} · {0}"
+msgstr "{base} · {0}"
+
+#. placeholder {0}: formatMoneyAmount(limit.lossThreshold, account.currency)
+#. placeholder {1}: account.currency
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "{base}（亏 ≥ {0} {1} 才算一次）"
+msgstr "{base} (counts once the loss is ≥ {0} {1})"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgid "{count, plural, other {待确认的补录：# 笔}}"
+msgstr "{count, plural, one {Pending entry: # trade} other {Pending entries: # trades}}"
+
+#: src/panels/ledger-tables/journal-view.ts
+msgid "{days, plural, other {# 天}}"
+msgstr "{days, plural, one {# day} other {# days}}"
+
+#: src/panels/ledger-tables/journal-view.ts
+msgid "{days, plural, other {# 天}} {hours, plural, other {# 小时}}"
+msgstr "{days, plural, one {# day} other {# days}} {hours, plural, one {# hour} other {# hours}}"
+
+#: src/panels/ledger-tables/journal-view.ts
+msgid "{hours, plural, other {# 小时}}"
+msgstr "{hours, plural, one {# hour} other {# hours}}"
+
+#: src/panels/ledger-tables/journal-view.ts
+msgid "{hours, plural, other {# 小时}} {minutes, plural, other {# 分}}"
+msgstr "{hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}}"
+
+#: src/panels/ledger-tables/journal-view.ts
+msgid "{minutes, plural, other {# 分}}"
+msgstr "{minutes, plural, one {# minute} other {# minutes}}"
+
+#: src/panels/ledger-tables/journal-view.ts
+msgid "{minutes, plural, other {# 分}} {seconds, plural, other {# 秒}}"
+msgstr "{minutes, plural, one {# minute} other {# minutes}} {seconds, plural, one {# second} other {# seconds}}"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "{missingPrices, plural, other {# 个新仓缺行情，浮动没算}}"
+msgstr "{missingPrices, plural, one {# new position lacks a price; its floating P&L is not counted} other {# new positions lack a price; their floating P&L is not counted}}"
+
+#. placeholder {0}: account.currency
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "{otherCurrency, plural, other {# 项}}不是 {0}，没算（没有汇率）"
+msgstr "{otherCurrency, plural, one {# item} other {# items}} not in {0}, not counted (no exchange rate)"
+
+#: src/panels/ledger-tables/journal-view.ts
+msgid "{seconds, plural, other {# 秒}}"
+msgstr "{seconds, plural, one {# second} other {# seconds}}"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "{sent} 条仓位的平仓单已提交，回放到下一笔成交时成交"
+msgstr "Close orders for {sent} positions submitted; they fill at the replay's next trade"
+
+#. placeholder {0}: instrumentCount(leaves)
+#: src/panels/ledger-tables/position-book.ts
+msgid "×{0, plural, other {# 品种}}"
+msgstr "×{0, plural, one {# instrument} other {# instruments}}"
+
+#. placeholder {0}: accountCount(leaves)
+#: src/panels/ledger-tables/position-book.ts
+msgid "×{0, plural, other {# 账户}}"
+msgstr "×{0, plural, one {# account} other {# accounts}}"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "Agent 补录"
 msgstr "Added by Agent"
 
+#. placeholder {0}: entry.account
+#. placeholder {1}: trades.length
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgid "Agent 补录 · {0} · {1, plural, other {# 笔成交}}"
+msgstr "Agent entry · {0} · {1, plural, one {# trade} other {# trades}}"
+
+#. placeholder {0}: entry.account
+#. placeholder {1}: trades.length
+#. placeholder {2}: orders.length
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgid "Agent 补录 · {0} · {1, plural, other {# 笔成交}}、{2, plural, other {# 个订单}}"
+msgstr "Agent entry · {0} · {1, plural, one {# trade} other {# trades}}, {2, plural, one {# order} other {# orders}}"
+
+#: src/panels/ledger-tables/PendingNotice.tsx
+msgid "Agent 补录了 {count, plural, other {# 笔}}，待你确认"
+msgstr "Agent entered {count, plural, one {# trade} other {# trades}}, awaiting your confirmation"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgctxt "tooltip"
+msgid "Agent 补录了成交，等你确认"
+msgstr "Agent-entered trades, waiting for your confirmation"
+
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgctxt "tooltip"
+msgid "Agent 补录的成交先放在这里，逐批接受或拒绝；接受后才算进仓位与统计。"
+msgstr "Trades entered by the Agent wait here; accept or reject them batch by batch. Only accepted trades count toward positions and statistics."
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgctxt "tooltip"
+msgid "CSV，UTF-8 或 GBK"
+msgstr "CSV, UTF-8 or GBK"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。"
+msgstr "The last change was not saved; it only exists while this page stays open. Export the whole ledger first, then check the browser's storage space."
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgctxt "tooltip"
+msgid "下单还没接：要经过唯一的 Execution Gateway 与全局交易锁（决策记录 0006）"
+msgstr "Order placement is not connected yet: it must go through the single Execution Gateway and the global trading lock (decision 0006)"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "不会平的仓位"
+msgstr "Positions that will not close"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "不知道留空，就不校验"
+msgstr "Leave empty if unknown; nothing is validated"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "不知道留空，就不校验价位也不算跳数"
+msgstr "Leave empty if unknown; the price is not validated and ticks are not counted"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "不适用"
+msgstr "n/a"
+
+#: src/panels/ledger-tables/journal-view.ts
+msgid "两种都算"
+msgstr "Both"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "买入"
 msgstr "Buy"
 
+#: src/panels/ledger-tables/journal-view.ts
+msgid "交易"
+msgstr "Trades"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "交易已锁定：反手会增加敞口，会被拒；先在顶栏解锁。"
+msgstr "Trading is locked: a reverse adds exposure and will be rejected; unlock it in the top bar first."
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "交易已锁定：平仓、减仓照常放行。"
+msgstr "Trading is locked: closing and reducing positions still go through."
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "仅提示 · 拦不住下单"
+msgstr "Alert only · cannot stop orders"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "仅通知"
+msgstr "Notify only"
+
+#. placeholder {0}: formatMoneyAmount(pnl, account.currency)
+#. placeholder {1}: account.currency
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "今日 {0} {1}（估算）· {tradeCount, plural, other {开仓 # 笔}}"
+msgstr "Today {0} {1} (estimate) · {tradeCount, plural, one {# trade opened} other {# trades opened}}"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgctxt "tooltip"
+msgid "从 CSV 文件导入成交：选文件、核对列映射、看新增和重复各几笔，再导入。"
+msgstr "Import trades from a CSV file: choose the file, check the column mapping, see how many are new and how many are duplicates, then import."
+
+#: src/panels/ledger-tables/RestoreDialog.tsx
+msgctxt "tooltip"
+msgid "从整库导出的 JSON 文件恢复台账；只能导入到空台账里。"
+msgstr "Restore the ledger from a whole-ledger JSON export; it can only be imported into an empty ledger."
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "代码@数据源"
+msgstr "Symbol@data source"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "价格"
+msgstr "Price"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "价格（限价 / 触发价）"
+msgstr "Price (limit / trigger)"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "价格和数量要写成十进制数，例：3262.8"
+msgstr "Price and quantity must be decimal numbers, e.g. 3262.8"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "佣金"
+msgstr "Commission"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "例：BTCUSDT.P@binance"
+msgstr "e.g. BTCUSDT.P@binance"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "例：币安主账户"
+msgstr "e.g. Binance main account"
+
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgid "先导出"
+msgstr "Export first"
+
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgid "先导出，再重置；或者明确选「放弃数据并重置」。"
+msgstr "Export first, then reset; or explicitly choose \"Discard data and reset\"."
+
+#: src/panels/ledger-tables/ExportDialog.tsx
+#: src/panels/ledger-tables/ImportDialog.tsx
+#: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/ResetDialog.tsx
+#: src/panels/ledger-tables/RestoreDialog.tsx
+msgid "关闭"
+msgstr "Close"
+
+#: src/panels/ledger-tables/position-book.ts
+msgid "其他"
+msgstr "Other"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "最大浮亏"
+msgstr "Max adverse excursion"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "最大浮盈"
+msgstr "Max favorable excursion"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "最小价位"
+msgstr "Min tick"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "净盈亏"
+msgstr "Net P&L"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "出场均价"
+msgstr "Exit avg. price"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "出场时间"
+msgstr "Exit time"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "列映射"
+msgstr "Column mapping"
+
+#. placeholder {0}: Math.min(SAMPLE_ROWS, analysis.preview.rows)
+#. placeholder {1}: analysis.preview.rows
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "前 {0} 行（共 {1} 行）"
+msgstr "First {0} rows ({1} in total)"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "前几行"
+msgstr "First rows"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/journal-view.ts
+msgid "剧本"
+msgstr "Playbook"
+
+#. placeholder {0}: where(row)
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "剧本：{0}"
+msgstr "Playbook: {0}"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "加载"
+msgstr "Load"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "卖出"
 msgstr "Sell"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "反向合约（币本位）"
+msgstr "Inverse contract (coin-margined)"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+#: src/panels/ledger-tables/position-close.ts
+msgid "反手"
+msgstr "Reverse"
+
+#. placeholder {0}: instrumentCode(single.leg.instrument)
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "反手 {0} 的仓位？"
+msgstr "Reverse the {0} position?"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgctxt "tooltip"
+msgid "反手：平掉现有仓位，再反向开同样多。"
+msgstr "Reverse: close the current position, then open the same size in the opposite direction."
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "反手一次只能反一条仓位"
+msgstr "Only one position can be reversed at a time"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "反手单已提交，回放到下一笔成交时成交"
+msgstr "Reverse order submitted; it fills at the replay's next trade"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/ImportDialog.tsx
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgid "取消"
+msgstr "Cancel"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "只许减仓"
+msgstr "Reduce only"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "只读"
+msgstr "Read-only"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgid "台账"
+msgstr "Ledger"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgctxt "tooltip"
+msgid "台账：补录、导入、整库导出 / 导入 / 重置"
+msgstr "Ledger: enter trades, import, export / import / reset the whole ledger"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "台账加载中"
+msgstr "Loading ledger"
+
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgid "台账已清空。"
+msgstr "Ledger cleared."
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "台账是旧格式"
+msgstr "Ledger is in an old format"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "台账是旧格式，只读"
+msgstr "Ledger is in an old format; read-only"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "台账还在加载"
+msgstr "Ledger still loading"
+
+#. placeholder {0}: i18n._(KIND_NAMES[known.kind])
+#. placeholder {1}: known.base
+#. placeholder {2}: known.quote
+#. placeholder {3}: known.tickSize
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "台账里已有这个品种：{0}，{1}/{2}，最小价位 {3}。"
+msgstr "This instrument is already in the ledger: {0}, {1}/{2}, min tick {3}."
+
+#. placeholder {0}: i18n._(KIND_NAMES[known.kind])
+#. placeholder {1}: known.base
+#. placeholder {2}: known.quote
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "台账里已有这个品种：{0}，{1}/{2}。"
+msgstr "This instrument is already in the ledger: {0}, {1}/{2}."
+
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgid "台账里有 {records, plural, other {# 条记录}}，已经导出过。重置会把它们全部清掉，之后可以用整库导入放回来。"
+msgstr "The ledger has {records, plural, one {# record} other {# records}}, already exported. Reset clears them all; you can import the export back later."
+
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgid "台账里有 {records, plural, other {# 条记录}}，这份数据还没导出过。重置清掉就找不回来了。"
+msgstr "The ledger has {records, plural, one {# record} other {# records}} that have not been exported. Resetting clears them for good."
+
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgid "台账里有旧格式的记录，这份数据还没导出过。重置清掉就找不回来了。"
+msgstr "The ledger holds records in an old format that have not been exported. Resetting clears them for good."
+
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgid "台账里现在没有记录。"
+msgstr "The ledger has no records."
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "台账里还没有这个品种，规格从品种目录预填，核对一下。"
+msgstr "This instrument is not in the ledger yet; its spec is pre-filled from the instrument directory, please check it."
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "台账里还没有这个品种：补一份规格，盈亏才算得对（合约乘数、最小价位）。"
+msgstr "This instrument is not in the ledger yet: add a spec so P&L is right (contract size, min tick)."
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "合约乘数"
+msgstr "Point value"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/orders-columns.tsx
+#: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/position-book.ts
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "品种"
+msgstr "Instrument"
+
+#: src/panels/ledger-tables/position-book.ts
+msgid "品种×账户"
+msgstr "Instrument × account"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "品种类型"
+msgstr "Instrument type"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "品种要写成「代码@数据源」，例：BTCUSDT.P@binance"
+msgstr "Write the instrument as \"symbol@data source\", e.g. BTCUSDT.P@binance"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/ledger-data.ts
+msgid "品种规格"
+msgstr "Instrument spec"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "回放"
+msgstr "Replay"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "回放已经结束或暂停，这个回放账户不能再下单"
+msgstr "The replay has ended or is paused; this replay account can no longer place orders"
+
+#: src/panels/ledger-tables/position-book.ts
+msgctxt "tooltip"
+msgid "回放账户，用历史行情撮合，不是实盘"
+msgstr "Replay account, matched against historical prices, not live trading"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgctxt "tooltip"
+msgid "均价法：开仓价是仓位均价，开仓时间是这一轮第一次开仓的时间。"
+msgstr "Average-cost method: the entry price is the position's average price; the entry time is when this round first opened."
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "基础币"
+msgstr "Base currency"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "基础币 / 计价币"
+msgstr "Base / quote currency"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/NoteCell.tsx
+#: src/panels/ledger-tables/orders-columns.tsx
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "备注"
+msgstr "Note"
+
+#. placeholder {0}: where(row)
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "备注：{0}"
+msgstr "Note: {0}"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "复盘"
+msgstr "Review"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "多"
+msgstr "Long"
+
+#: src/panels/ledger-tables/journal-view.ts
+msgid "委托"
+msgstr "Orders"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "实盘"
+msgstr "Live"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "实盘账户的下单还没接"
+msgstr "Live account order placement is not connected yet"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "对冲账户的分腿还不能单独平"
+msgstr "Hedged legs cannot be closed separately yet"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "导入"
+msgstr "Import"
 
 #: src/panels/ledger-tables/trades-ask.ts
 msgctxt "成交来源"
 msgid "导入"
 msgstr "Imported"
 
+#: src/panels/ledger-tables/ImportDialog.tsx
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgid "导入 CSV"
+msgstr "Import CSV"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgctxt "tooltip"
+msgid "导入 CSV：从文件导入成交"
+msgstr "Import CSV: import trades from a file"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "导入 CSV…"
 msgstr "Import CSV…"
 
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "导入到"
+msgstr "Import into"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgctxt "tooltip"
+msgid "导入来源的账户"
+msgstr "The account the import comes from"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "导入结果预览"
+msgstr "Import preview"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "导入预览"
+msgstr "Import preview"
+
+#: src/panels/ledger-tables/ExportDialog.tsx
+msgid "导出"
+msgstr "Export"
+
+#: src/panels/ledger-tables/ExportDialog.tsx
+msgctxt "tooltip"
+msgid "导出一个 JSON 文件：账户、品种规格、成交、订单、资金流水和批次，全在里面。浏览器可能清掉站点数据，隔一阵导出一份留着。"
+msgstr "Exports one JSON file with the accounts, instrument specs, trades, orders, cash flows and batches. The browser may clear site data, so export a copy from time to time."
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "导出整库…"
+msgstr "Export whole ledger…"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "已导入"
+msgstr "Imported"
+
+#. placeholder {0}: countsText(result.counts)
+#. placeholder {1}: total(result.counts)
+#: src/panels/ledger-tables/ledger-data.ts
+msgid "已导出：{0}（共 {1, plural, other {# 条}}）"
+msgstr "Exported: {0} ({1, plural, one {# item} other {# items}} in total)"
+
+#. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
+#. placeholder {1}: money.currency
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "已平盈亏 {0} {1}"
+msgstr "Realized P&L {0} {1}"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "已归档"
+msgstr "Archived"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "已成交"
+msgstr "Filled"
+
+#: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgid "已拒绝"
+msgstr "Rejected"
+
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgid "已接受"
+msgstr "Accepted"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "已撤"
+msgstr "Canceled"
+
+#. placeholder {0}: hhmm(view.lock!.since)
+#. placeholder {1}: view.lock!.mode === 'lock' ? t`已锁定` : t`只许减仓`
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "已触发 {0} · {1}"
+msgstr "Triggered {0} · {1}"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "已记一笔"
+msgstr "Recorded one trade"
+
+#. placeholder {0}: added.message
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "已记一笔：{0}"
+msgstr "Recorded one trade: {0}"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "已超限 · 仅提示"
+msgstr "Over limit · alert only"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "已超限 · 会加仓的单被拒"
+msgstr "Over limit · orders that add exposure are rejected"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "已越限"
+msgstr "Breached"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "已越限 · 已提示"
+msgstr "Breached · notified"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "已过期"
+msgstr "Expired"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "已锁定"
+msgstr "Locked"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "市价"
+msgstr "Market"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+#: src/panels/ledger-tables/position-close.ts
+msgid "平仓"
+msgstr "Exit"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "平仓价"
+msgstr "Exit price"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "平仓单已提交，回放到下一笔成交时成交"
+msgstr "Close order submitted; it fills at the replay's next trade"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "平仓数量"
+msgstr "Close quantity"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "平仓时间"
+msgstr "Exit time"
+
+#. placeholder {0}: side(single)
+#. placeholder {1}: formatQty(single.qty, places(single.leg.instrument).qty)
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "平掉现有仓位，再反向开同样多（市价{0} {1}），先撤掉这个品种的挂单。"
+msgstr "Close the current position, then open the same size the other way (market {0} {1}), canceling this instrument's working orders first."
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "建不了账户"
+msgstr "Could not create the account"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "开仓价"
+msgstr "Entry price"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "开仓时间"
+msgstr "Entry time"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "张（每张 {contractSize} {base}）"
 msgstr "contracts ({contractSize} {base} each)"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgid "待确认"
+msgstr "Pending"
+
+#. placeholder {0}: entry.account
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgid "待确认批次：{0}"
+msgstr "Pending batch: {0}"
+
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgid "待确认的补录"
+msgstr "Pending entries"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgid "待确认的补录…"
+msgstr "Pending entries…"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/journal-view.ts
+#: src/panels/ledger-tables/ledger-data.ts
+msgid "成交"
+msgstr "Fills"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "成交价"
+msgstr "Fill price"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "成交量"
+msgstr "Volume"
 
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "手动录入"
@@ -48,17 +828,525 @@ msgstr "Entered manually"
 msgid "手动记录："
 msgstr "Manual entry:"
 
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "手工"
+msgstr "Manual"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）"
+msgstr "Manual and imported accounts have no such data: the ledger only records trades that happened, so this cannot be computed and is not guessed (decision 0005)"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "手续费"
+msgstr "Fee"
+
+#. placeholder {0}: formatAmount(money.amount)
+#. placeholder {1}: money.currency
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "手续费 {0} {1}"
+msgstr "Fees {0} {1}"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "手续费币种"
+msgstr "Fee currency"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "手续费要写成十进制数；没有就留空"
+msgstr "Fees must be a decimal number; leave empty if none"
+
+#: src/panels/ledger-tables/ledger-data.ts
+msgid "批次"
+msgstr "Batches"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "把一笔已经发生的成交记进台账：账户、品种、时间、方向、价、量和手续费。"
+msgstr "Record a trade that already happened in the ledger: account, instrument, time, side, price, quantity and fees."
+
+#: src/panels/ledger-tables/ExportDialog.tsx
+msgctxt "tooltip"
+msgid "把台账里的全部记录导出成一个 JSON 文件，可以在另一台电脑或重置之后导入回来。"
+msgstr "Export all records in the ledger to one JSON file; you can import it on another computer or after a reset."
+
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgid "拒绝"
+msgstr "Reject"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "拟删除这条限额"
+msgstr "Proposed: remove this limit"
+
+#. placeholder {0}: limitText(item.proposed, account)
+#. placeholder {1}: i18n._(ACTION_NAMES[item.proposed.action])
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "拟放宽至 {0} · {1}"
+msgstr "Proposed: relax to {0} · {1}"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "持仓时长"
+msgstr "Holding time"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "挂单"
+msgstr "Working orders"
+
+#. placeholder {0}: zoneLabel(zone, openedAt)
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "按 {0}"
+msgstr "In {0}"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgctxt "tooltip"
+msgid "按市价平掉下面的仓位。"
+msgstr "Close the positions below at market."
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "换一个文件…"
+msgstr "Choose another file…"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "排序"
+msgstr "Sort"
+
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgid "接受"
+msgstr "Accept"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "接近"
+msgstr "Near"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "撤单"
+msgstr "Cancel order"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "操作"
+msgstr "Actions"
+
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgid "放弃数据并重置"
+msgstr "Discard data and reset"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/orders-columns.tsx
+#: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "数量"
+msgstr "Qty"
+
+#. placeholder {0}: formatQty(dec(single.leg.qty).abs().toFixed(), places(single.leg.instrument).qty)
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "数量，小于 {0}"
+msgstr "Quantity, less than {0}"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "数量步长"
+msgstr "Quantity step"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "数量要填正数"
+msgstr "Quantity must be a positive number"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "数量要大于 0"
+msgstr "Quantity must be greater than 0"
+
+#: src/panels/ledger-tables/RestoreDialog.tsx
+msgid "整库导入"
+msgstr "Import whole ledger"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgid "整库导入…"
+msgstr "Import whole ledger…"
+
+#: src/panels/ledger-tables/ExportDialog.tsx
+msgid "整库导出"
+msgstr "Export whole ledger"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgid "整库导出…"
+msgstr "Export whole ledger…"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "文件"
+msgstr "File"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "文件格式"
+msgstr "File format"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "文件编码"
+msgstr "File encoding"
+
+#. placeholder {0}: formatMoneyList(analysis.parsed.reportedPnl)
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "文件里交易所报的已实现盈亏合计 {0}：只给你对照，台账按成交自己配对算，不采用它。"
+msgstr "The exchange-reported realized P&L in the file totals {0}. It is shown for comparison only; the ledger pairs trades itself and does not use it."
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgctxt "tooltip"
+msgid "文件里的时间按它读：UTC、+08:00 或 Asia/Shanghai"
+msgstr "Times in the file are read in this zone: UTC, +08:00 or Asia/Shanghai"
+
+#. placeholder {0}: dry.added ?? 0
+#. placeholder {1}: dry.skipped ?? 0
+#. placeholder {2}: dry.conflicts
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "新增 {0} 笔，重复 {1} 笔，冲突 {2} 笔（同一成交号但价格或数量不同，不写入）。"
+msgstr "{0} new, {1} duplicate, {2} conflicting (same trade ID but different price or quantity; not written)."
+
+#. placeholder {0}: dry.added ?? 0
+#. placeholder {1}: dry.skipped ?? 0
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "新增 {0} 笔，重复 {1} 笔。"
+msgstr "{0} new, {1} duplicate."
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "新建账户…"
+msgstr "New account…"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "新账户要有名字"
+msgstr "The new account needs a name"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "新账户记在这台电脑里"
+msgstr "The new account is stored on this computer"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/orders-columns.tsx
+#: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "方向"
+msgstr "Side"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "方向 / 数量"
+msgstr "Side / quantity"
+
+#: src/panels/ledger-tables/journal-view.ts
+msgid "日志"
+msgstr "Log"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "时区"
+msgstr "Timezone"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/orders-columns.tsx
+#: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "时间"
+msgstr "Time"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "时间 {time} · 来源 {origin} · 账户 {account}"
 msgstr "Time {time} · source {origin} · account {account}"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "时间不对：写 年-月-日 时:分:秒"
+msgstr "Invalid time: use year-month-day hour:minute:second"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "有错误，整批不能导入。改好文件再选，或换一个格式。"
+msgstr "There are errors; the whole batch cannot be imported. Fix the file and choose it again, or try another format."
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "期货"
+msgstr "Futures"
+
+#: src/panels/ledger-tables/position-book.ts
+msgid "未归属"
+msgstr "Unassigned"
+
+#: src/panels/ledger-tables/PendingNotice.tsx
+msgid "查看…"
+msgstr "View…"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "格式"
+msgstr "Format"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "模拟"
+msgstr "Simulated"
+
+#: src/panels/ledger-tables/position-book.ts
+msgctxt "tooltip"
+msgid "模拟账户，不是实盘"
+msgstr "Simulated account, not live"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "模拟账户的下单还没接"
+msgstr "Simulated account order placement is not connected yet"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "止损"
+msgstr "Stop"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "止损限价"
+msgstr "Stop limit"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "正向合约（计价币结算）"
+msgstr "Linear contract (quote-settled)"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "正常"
+msgstr "OK"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "每一个数量单位对应多少标的；币安 U 本位是 1"
+msgstr "How much underlying each unit of quantity represents; for Binance USDT-margined it is 1"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgctxt "tooltip"
+msgid "毛盈亏，没扣佣金"
+msgstr "Gross P&L, before commission"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "没存下：改动只在本次会话里有"
+msgstr "Not saved: changes only exist in this session"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "没有"
+msgstr "None"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "没有仓位"
+msgstr "No positions"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "没有就留空"
+msgstr "Leave empty if none"
+
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgid "没有待确认的批次。"
+msgstr "No pending batches."
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "没有这个账户"
+msgstr "No such account"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "浏览器不让存：只在本次会话里有"
+msgstr "Browser blocks saving: only exists in this session"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
+msgstr "The browser does not let us save data (private window, etc.): records only exist while this page is open and are lost on close. Export the whole ledger to keep them."
+
+#. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
+#. placeholder {1}: money.currency
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "浮动盈亏 {0} {1}"
+msgstr "Floating P&L {0} {1}"
+
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgctxt "tooltip"
+msgid "清空台账里的全部记录。清之前要先导出，或者明确选择放弃这份数据。"
+msgstr "Clear all records in the ledger. Export first, or explicitly choose to discard this data."
+
+#: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "状态"
+msgstr "Status"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "现货"
+msgstr "Spot"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "用回放练习"
 msgstr "Practice with replay"
 
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "盈亏"
+msgstr "P&L"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "盈亏（跳）"
+msgstr "P&L (ticks)"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgctxt "tooltip"
+msgid "盈亏减同币种佣金，统计用的就是它"
+msgstr "P&L minus commission in the same currency; this is what statistics use"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgctxt "tooltip"
+msgid "盈亏和余额按它算"
+msgstr "P&L and balance are computed in this currency"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "目标是新账户，全部会是新增。"
+msgstr "The target is a new account, so everything will be new."
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "目标账户"
+msgstr "Target account"
+
+#. placeholder {0}: single.accountName
+#. placeholder {1}: instrumentCode(single.leg.instrument)
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "确定要反手 {0} 的 {1} 仓位吗？"
+msgstr "Reverse the {1} position on {0}?"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "空"
+msgstr "Short"
+
+#: src/panels/ledger-tables/position-book.ts
+msgid "策略"
+msgstr "Strategy"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "类型"
+msgstr "Type"
+
+#. placeholder {0}: pnlNumber.gt(0) ? '+' : pnlNumber.lt(0) ? '−' : ''
+#. placeholder {1}: formatMoneyAmount(pnlNumber.abs().toFixed(), pnl.currency)
+#. placeholder {2}: pnl.currency
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "约 {0}{1} {2}（估算）"
+msgstr "About {0}{1} {2} (estimate)"
+
+#: src/panels/ledger-tables/journal-view.ts
+msgid "统计"
+msgstr "Stats"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "编码"
+msgstr "Encoding"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgctxt "tooltip"
+msgid "缺开仓数据：平仓的数量比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏，也不进统计。补上缺的开仓成交就会配上。"
+msgstr "Missing entry data: the closed quantity is larger than the position. The extra part has no matching entry record, so it is not counted in P&L or statistics. Adding the missing entry trades pairs it up."
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "缺这一列"
+msgstr "Column missing"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "股票"
+msgstr "Stock"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "自动识别"
+msgstr "Auto-detect"
+
+#. placeholder {0}: CSV_PROFILES.find((entry) => entry.id === profile)?.name ?? profile
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "自动识别（{0}）"
+msgstr "Auto-detect ({0})"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "补录"
+msgstr "Backfill"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "补录并继续"
+msgstr "Enter and continue"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgid "补录成交"
+msgstr "Enter trade"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgctxt "tooltip"
+msgid "补录成交：把一笔已经发生的成交记进台账"
+msgstr "Enter trade: record a trade that already happened in the ledger"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "补录成交…"
 msgstr "Add trade…"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgctxt "tooltip"
+msgid "表格设置：列"
+msgstr "Table settings: columns"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "要平的仓位"
+msgstr "Positions to close"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "解析出"
+msgstr "Parsed"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgid "计价币"
+msgstr "Quote currency"
+
+#: src/panels/ledger-tables/ledger-data.ts
+msgid "订单"
+msgstr "Order"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "认不出这份文件的格式（支持：KATANA 台账导出的 CSV、币安 U 本位永续成交）。可以在上面手动选格式。"
+msgstr "The format of this file is not recognized (supported: CSV exported by KATANA's ledger, Binance USDT-margined perpetual trades). You can choose the format manually above."
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "记在本机"
+msgstr "Stored on this computer"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgid "设置"
+msgstr "Settings"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/ledger-data.ts
+#: src/panels/ledger-tables/orders-columns.tsx
+#: src/panels/ledger-tables/position-book.ts
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "账户"
+msgstr "Account"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "账户名"
+msgstr "Account name"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "账户已归档"
+msgstr "Account archived"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "账户币种"
+msgstr "Account currency"
+
+#: src/panels/ledger-tables/position-book.ts
+msgid "资产类别"
+msgstr "Asset class"
+
+#: src/panels/ledger-tables/ledger-data.ts
+msgid "资金流水"
+msgstr "Cash flows"
+
+#. placeholder {0}: trades.length - SHOWN
+#: src/panels/ledger-tables/PendingDialog.tsx
+msgid "还有 {0, plural, other {# 笔没列出}}。"
+msgstr "{0, plural, one {# more trade is} other {# more trades are}} not listed."
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "还没有账户，先在账户面板连接交易账户或补录成交"
@@ -68,6 +1356,27 @@ msgstr "No accounts yet. Connect a trading account or add a trade from the Accou
 msgid "还没有连接交易账户"
 msgstr "No trading account connected"
 
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgctxt "tooltip"
+msgid "这个账户的单不是在这里下的（手工、导入的账户只记已经发生的成交），限额只能显示使用度，拦不住下单"
+msgstr "Orders for this account are not placed here (manual and imported accounts only record trades that happened). Limits can only show usage and cannot stop orders."
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "这份代码读不懂库里的格式，为了不丢你敲进去的记录，台账先只读。先导出，再重置，然后用导入把记录放回来。"
+msgstr "This code cannot read the format in the database. To avoid losing the records you entered, the ledger is read-only for now. Export, reset, then import the records back."
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "这次不会平："
+msgstr "Will not close this time:"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "进场均价"
+msgstr "Entry avg. price"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "进场时间"
+msgstr "Entry time"
+
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
 msgstr "Once a trading account is connected, positions, orders and trades come from it. The connection window states for each account whether it is read-only or can trade."
@@ -75,3 +1384,80 @@ msgstr "Once a trading account is connected, positions, orders and trades come f
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "连接交易账户"
 msgstr "Connect trading account"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "选择 CSV 文件"
+msgstr "Choose CSV file"
+
+#: src/panels/ledger-tables/RestoreDialog.tsx
+msgid "选择备份文件…"
+msgstr "Choose backup file…"
+
+#: src/panels/ledger-tables/RestoreDialog.tsx
+msgid "选择整库备份文件"
+msgstr "Choose whole-ledger backup file"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "选择文件…"
+msgstr "Choose file…"
+
+#: src/panels/ledger-tables/RestoreDialog.tsx
+msgctxt "tooltip"
+msgid "选整库导出的 JSON 文件。版本对不上的文件会被拒绝，不做迁移。"
+msgstr "Choose a whole-ledger JSON export. Files with a mismatched version are rejected; there is no migration."
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "部分平仓"
+msgstr "Partial close"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "部分平仓的数量要小于仓位；全平请取消勾选"
+msgstr "A partial close must be smaller than the position; for a full close, uncheck this option"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "部分成交"
+msgstr "Partially filled"
+
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgid "重置"
+msgstr "Reset"
+
+#: src/panels/ledger-tables/ResetDialog.tsx
+msgid "重置台账"
+msgstr "Reset ledger"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "重置台账…"
+msgstr "Reset ledger…"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "锁定"
+msgstr "Lock"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "错误类型"
+msgstr "Mistake types"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "限价"
+msgstr "Limit"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgctxt "tooltip"
+msgid "限价 / 触发价；没有的一项写「—」"
+msgstr "Limit / trigger price; write \"—\" for a missing one"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgid "隐私模式"
+msgstr "Privacy mode"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgctxt "tooltip"
+msgid "隐私模式：点一下隐藏金额"
+msgstr "Privacy mode: click to hide amounts"
+
+#: src/panels/ledger-tables/ledger-tools.tsx
+msgctxt "tooltip"
+msgid "隐私模式开着：金额已隐藏，点一下显示"
+msgstr "Privacy mode is on: amounts are hidden; click to show"

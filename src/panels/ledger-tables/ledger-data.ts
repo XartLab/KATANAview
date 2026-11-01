@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
 import type { Ledger } from '@katanaview/ledger'
 import { downloadText } from '../kit/download'
 import type { usePanelHost } from '../kit/host'
@@ -9,18 +11,18 @@ import { formatDate } from '../../time/format'
 // 台账的规则在 ledger-store.ts（决策记录 0014）：旧格式锁住时也能导出；导入只进空台账；有数据而这份没导出过时，重置要明确放弃才清。
 // 导入、重置只给人，不进 window.katana：它们在 host.ledger 上，Agent 够不着。
 
-const COUNT_NAMES: Record<string, string> = {
-  accounts: '账户',
-  instruments: '品种规格',
-  trades: '成交',
-  orders: '订单',
-  cashflows: '资金流水',
-  batches: '批次',
+const COUNT_NAMES: Record<string, MessageDescriptor> = {
+  accounts: msg`账户`,
+  instruments: msg`品种规格`,
+  trades: msg`成交`,
+  orders: msg`订单`,
+  cashflows: msg`资金流水`,
+  batches: msg`批次`,
 }
 export const countsText = (counts: Record<string, number>) =>
   Object.entries(COUNT_NAMES)
-    .map(([key, name]) => `${name} ${counts[key] ?? 0}`)
-    .join('、')
+    .map(([key, name]) => `${i18n._(name)} ${counts[key] ?? 0}`)
+    .join(t`、`)
 
 export const total = (counts: Record<string, number>) => Object.values(counts).reduce((sum, count) => sum + count, 0)
 
@@ -30,7 +32,10 @@ export async function exportFile(host: ReturnType<typeof usePanelHost>): Promise
   if (!result.ok) return { text: translateMessage(result.message), bad: true }
   const stamp = formatDate(Date.now())
   downloadText(result.json, `katana-ledger-${stamp}.json`, 'application/json')
-  return { text: `已导出：${countsText(result.counts)}（共 ${total(result.counts)} 条）`, bad: false }
+  return {
+    text: t`已导出：${countsText(result.counts)}（共 ${plural(total(result.counts), { other: '# 条' })}）`,
+    bad: false,
+  }
 }
 
 const KINDS = ['accounts', 'instruments', 'trades', 'orders', 'cashflows', 'batches'] as const
