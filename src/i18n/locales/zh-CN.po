@@ -29,22 +29,10 @@ msgstr "，{conflicts} 笔冲突未写入"
 msgid "execution.cancelAll.keptStops"
 msgstr "，{kept} 张止损因交易锁定没撤"
 
-#: src/analysis/tools.ts
-msgid "，占权益"
-msgstr "，占权益"
-
-#: src/analysis/tools.ts
-msgid "，名义"
-msgstr "，名义"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.skippedDuplicates"
 msgstr "，跳过重复 {skipped} 笔"
-
-#: src/analysis/tools.ts
-msgid "，高于近"
-msgstr "，高于近"
 
 #: src/shell/AccountSummary.tsx
 #: src/shell/ConnectionRow.tsx
@@ -292,8 +280,12 @@ msgid "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
 msgstr "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
 
 #: src/analysis/definition.ts
-msgid "{at}：要是文字，或 { \"value\": 平台函数的调用, \"format\": … }"
-msgstr "{at}：要是文字，或 { \"value\": 平台函数的调用, \"format\": … }"
+msgid "{at}：要是一个对象，里面有 value（平台函数的调用）、format 等"
+msgstr "{at}：要是一个对象，里面有 value（平台函数的调用）、format 等"
+
+#: src/analysis/definition.ts
+msgid "{at}：要是文字，或一个对象，里面有 value（平台函数的调用）、format 等"
+msgstr "{at}：要是文字，或一个对象，里面有 value（平台函数的调用）、format 等"
 
 #: src/workspace/workspace-spec.ts
 msgid "{at}.children 要正好两个"
@@ -349,6 +341,10 @@ msgid "{at}/{i}/{extra}：参数只许 name、value、expr（不支持 {0}）"
 msgstr "{at}/{i}/{extra}：参数只许 name、value、expr（不支持 {0}）"
 
 #: src/analysis/definition.ts
+msgid "{at}/{key}：整句只能有 sentence 和 slots 两项"
+msgstr "{at}/{key}：整句只能有 sentence 和 slots 两项"
+
+#: src/analysis/definition.ts
 msgid "{at}/{key}：没有这个键，可用 value、format、tone、digits、signed"
 msgstr "{at}/{key}：没有这个键，可用 value、format、tone、digits、signed"
 
@@ -356,6 +352,10 @@ msgstr "{at}/{key}：没有这个键，可用 value、format、tone、digits、s
 #: src/analysis/definition.ts
 msgid "{at}/format：可用 {0}"
 msgstr "{at}/format：可用 {0}"
+
+#: src/analysis/definition.ts
+msgid "{at}/slots：要是一组具名的值（名字对应平台函数的值）"
+msgstr "{at}/slots：要是一组具名的值（名字对应平台函数的值）"
 
 #. placeholder {0}: listOf(HEADLINE_TONES)
 #: src/analysis/definition.ts
@@ -2686,8 +2686,8 @@ msgid "做过的脚本、图表模板与工作区：打开、改名、删除；�
 msgstr "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
 
 #: src/ui/StaleNote.tsx
-msgid "停在 {time} · {text}"
-msgstr "停在 {time} · {text}"
+msgid "停在 {time} · {reason}"
+msgstr "停在 {time} · {reason}"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
@@ -2972,8 +2972,9 @@ msgid "最近收盘"
 msgstr "最近收盘"
 
 #: src/analysis/tools.ts
-msgid "最近收盘一根"
-msgstr "最近收盘一根"
+msgctxt "headline"
+msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
+msgstr "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3524,8 +3525,9 @@ msgid "execution.risk.mode.reduceOnly"
 msgstr "只许减仓"
 
 #: src/analysis/tools.ts
-msgid "可开"
-msgstr "可开"
+msgctxt "headline"
+msgid "可开 {size}，名义 {notional}，占权益 {leverage}"
+msgstr "可开 {size}，名义 {notional}，占权益 {leverage}"
 
 #: src/ui/Cite.tsx
 msgid "可得时点"
@@ -4152,8 +4154,8 @@ msgid "定义要是一个对象"
 msgstr "定义要是一个对象"
 
 #: src/analysis/definition.ts
-msgid "定义要是一个对象：{ title, components, dataModel }"
-msgstr "定义要是一个对象：{ title, components, dataModel }"
+msgid "定义要是一个对象，有 title、components、dataModel 三项"
+msgstr "定义要是一个对象，有 title、components、dataModel 三项"
 
 #: src/analysis/definition.ts
 msgid "定义里有网址：分析组件不取外部地址，数据只走平台函数"
@@ -5847,10 +5849,6 @@ msgstr "标签要有名字（1 到 64 个字）"
 #: src/analysis/tools.ts
 msgid "根数"
 msgstr "根数"
-
-#: src/analysis/tools.ts
-msgid "根里的"
-msgstr "根里的"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts

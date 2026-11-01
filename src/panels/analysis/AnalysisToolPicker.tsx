@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
+import { msg } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { activeTool, BUILT_IN_TOOLS, builtInToolSettings, myToolName, type MyTool } from '../../analysis/tools'
 import { usePanelHost, type PanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/MenuEntries'
@@ -9,11 +11,15 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 export function AnalysisToolPicker({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const mine = useSelector(host.store, (state) => state.prefs.myTools)
+  const { i18n } = useLingui()
   const tool = activeTool(ctx.settings.tool, ctx.settings.definition, mine)
   return (
     <DropdownTool
       className="kc-tool-text"
-      title={`工具：${tool.name}——${tool.description}`}
+      title={i18n._({
+        ...msg({ message: '工具：{name}——{description}', context: 'tooltip' }),
+        values: { name: tool.name, description: tool.description },
+      })}
       label={
         <>
           <b>{tool.name}</b>

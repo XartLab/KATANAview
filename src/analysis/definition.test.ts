@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { sourceProblem } from '../i18n/problem'
+import { i18n } from '../i18n/i18n'
+import { renderProblem } from '../i18n/problem'
 import { boundKeys, checkDefinition } from './definition'
+const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 const NAMES = ['Column', 'Text', 'Readout']
 const ok = {
@@ -21,7 +23,7 @@ const ok = {
 
 const problems = (value: unknown) => {
   const result = checkDefinition(value, NAMES)
-  return result.ok ? [] : result.problems.map(sourceProblem)
+  return result.ok ? [] : result.problems.map(shown)
 }
 
 describe('分析组件定义的校验', () => {
@@ -63,7 +65,7 @@ describe('分析组件定义的校验', () => {
   it('分组列表、分段条的行与进度条的数要来自平台函数；筛选药丸要绑到数据模型的路径（#443）', () => {
     const check = (component: Record<string, unknown>) => {
       const result = checkDefinition({ title: 't', components: [{ id: 'root', ...component }] })
-      return result.ok ? result : { ok: false as const, problems: result.problems.map(sourceProblem) }
+      return result.ok ? result : { ok: false as const, problems: result.problems.map(shown) }
     }
     expect(check({ component: 'GroupedList', groupBy: 'tier', rows: [] })).toEqual({
       ok: false,
@@ -81,7 +83,7 @@ describe('分析组件定义的校验', () => {
   })
 
   it('缺标题、不是对象、没有组件', () => {
-    expect(problems(null)).toEqual(['定义要是一个对象：{ title, components, dataModel }'])
+    expect(problems(null)).toEqual(['定义要是一个对象，有 title、components、dataModel 三项'])
     expect(problems({ components: ok.components })).toEqual(['缺标题（title）'])
     expect(problems({ title: 't', components: [] })).toEqual(['没有组件（components）'])
     expect(problems({ ...ok, dataModel: [] })).toEqual(['dataModel 要是一个对象'])
@@ -123,9 +125,9 @@ describe('定义里的 transform', () => {
   it('白名单外的步骤与表达式函数被拒，原因带路径', () => {
     const lookup = checkDefinition(tool([{ lookup: 'k' }]))
     expect(lookup.ok).toBe(false)
-    expect(!lookup.ok && sourceProblem(lookup.problems[0])).toContain('/components/0/rows/args/steps/0')
+    expect(!lookup.ok && shown(lookup.problems[0])).toContain('/components/0/rows/args/steps/0')
     const fn = checkDefinition(tool([{ calculate: 'data("x")', as: 'y' }]))
-    expect(!fn.ok && sourceProblem(fn.problems[0])).toContain('data')
+    expect(!fn.ok && shown(fn.problems[0])).toContain('data')
   })
 })
 
@@ -145,7 +147,7 @@ describe('定义里的 Plot 与输入控件', () => {
   })
   const problems = (definition: unknown) => {
     const check = checkDefinition(definition)
-    return check.ok ? [] : check.problems.map(sourceProblem)
+    return check.ok ? [] : check.problems.map(shown)
   }
 
   it('合规的 Plot 放行', () => {

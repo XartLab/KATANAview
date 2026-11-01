@@ -3,6 +3,7 @@ import { datasetName } from '../../connections/dataset-names'
 import { i18n } from '../../i18n/i18n'
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
+import { useLingui } from '@lingui/react/macro'
 import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
@@ -48,9 +49,13 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const [attempt, setAttempt] = useState(0)
   const replay = useReplay()
   const service = useServiceSources()
+  // 界面语言切了：工具名、描述（内置的与我的工具的副本名）按新语言重算，分析组件整块换 key 重建（见下面的 AnalysisSurface）。
+  const { i18n: lingui } = useLingui()
   const tool = useMemo(
     () => activeTool(ctx.settings.tool, ctx.settings.definition, mine),
-    [ctx.settings.tool, ctx.settings.definition, mine],
+    // activeTool 里的名字与描述是调用时按当前语言取的（t`…`），语言变了要重算；规则看不见这层依赖，所以声明它。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [ctx.settings.tool, ctx.settings.definition, mine, lingui.locale],
   )
   const keys = tool.keys
   const list = resolveWatchlist(lists, ctx.settings.list)
@@ -195,7 +200,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       onRetry={() => setAttempt((value) => value + 1)}
     >
       <AnalysisSurface
-        key={replay?.session ?? ''}
+        key={`${replay?.session ?? ''}:${lingui.locale}`}
         definition={tool.definition}
         env={env}
         data={data}

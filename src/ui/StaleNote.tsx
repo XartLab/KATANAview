@@ -10,7 +10,7 @@ import { useDisplayZone } from '../time/use-display-zone'
 
 export function StaleNote({
   at,
-  reason,
+  reason: cause,
   className,
   children,
 }: {
@@ -25,10 +25,10 @@ export function StaleNote({
   const { t, i18n } = useLingui()
   const zone = useDisplayZone()
   const time = formatHourMinute(at, zone)
-  const text = typeof reason === 'string' ? reason : renderProblem(reason, i18n)
+  const reason = typeof cause === 'string' ? cause : renderProblem(cause, i18n)
   return (
     <div className={`kc-stale-note${className ? ` ${className}` : ''}`} role="status">
-      <span className="kc-stale-note-text">{t`停在 ${time} · ${text}`}</span>
+      <span className="kc-stale-note-text">{t`停在 ${time} · ${reason}`}</span>
       {children}
     </div>
   )

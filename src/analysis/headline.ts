@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '../i18n/i18n'
+import type { Problem } from '../i18n/problem'
 import { formatValue, isStaleValue, isUnavailable, plainText, type Stale } from './format'
 
 // 结论句（Headline，#1029）：一句话，文字夹着从平台函数算出来的数。数只来自平台函数（part.value），Agent 只写句式。
@@ -24,33 +26,54 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const oneOf = <T extends string>(list: readonly T[], value: unknown): T | undefined =>
   list.find((item) => item === value)
 
+/** 整句句式（sentence）：一条译文，里面的数用 slots 里的名字占位，译文怎么换序都行（英文句式换序，不用拆成几段）。 */
+const SLOT_MARK = '\u0001'
+
+function valueSegments(part: Record<string, unknown>): HeadlineSegment[] {
+  const format = oneOf(HEADLINE_FORMATS, part.format) ?? 'number'
+  const tone = oneOf(HEADLINE_TONES, part.tone)
+  // 停住的值是 { stale, value }：按里面的值格式化、定颜色（auto 看正负），stale 另带在片段上。
+  const stale = isStaleValue(part.value) ? part.value.stale : undefined
+  const raw = isStaleValue(part.value) ? part.value.value : part.value
+  if (isUnavailable(raw)) return [{ text: plainText(raw), value: true, unavailable: true }]
+  if (format === 'text')
+    return [
+      {
+        text: raw === undefined || raw === null ? '—' : plainText(raw),
+        value: true,
+        tone: tone === 'auto' ? undefined : tone,
+        stale,
+      },
+    ]
+  const digits = typeof part.digits === 'number' ? part.digits : undefined
+  const formatted = formatValue(raw, format, {
+    digits,
+    signed: typeof part.signed === 'boolean' ? part.signed : undefined,
+  })
+  const sign = typeof raw === 'number' ? Math.sign(raw) : 0
+  const colour = tone === 'auto' ? (sign > 0 ? 'up' : sign < 0 ? 'down' : undefined) : tone
+  return [{ text: formatted.text, value: true, tone: colour, stale }]
+}
+
 export function headlineSegments(parts: unknown): HeadlineSegment[] {
   if (!Array.isArray(parts)) return []
   return parts.flatMap((part): HeadlineSegment[] => {
     if (typeof part === 'string') return [{ text: part, value: false }]
-    if (!isRecord(part) || !('value' in part)) return []
-    const format = oneOf(HEADLINE_FORMATS, part.format) ?? 'number'
-    const tone = oneOf(HEADLINE_TONES, part.tone)
-    // 停住的值是 { stale, value }：按里面的值格式化、定颜色（auto 看正负），stale 另带在片段上。
-    const stale = isStaleValue(part.value) ? part.value.stale : undefined
-    const raw = isStaleValue(part.value) ? part.value.value : part.value
-    if (isUnavailable(raw)) return [{ text: plainText(raw), value: true, unavailable: true }]
-    if (format === 'text')
-      return [
-        {
-          text: raw === undefined || raw === null ? '—' : plainText(raw),
-          value: true,
-          tone: tone === 'auto' ? undefined : tone,
-          stale,
-        },
-      ]
-    const digits = typeof part.digits === 'number' ? part.digits : undefined
-    const formatted = formatValue(raw, format, {
-      digits,
-      signed: typeof part.signed === 'boolean' ? part.signed : undefined,
-    })
-    const sign = typeof raw === 'number' ? Math.sign(raw) : 0
-    const colour = tone === 'auto' ? (sign > 0 ? 'up' : sign < 0 ? 'down' : undefined) : tone
-    return [{ text: formatted.text, value: true, tone: colour, stale }]
+    if (!isRecord(part)) return []
+    if ('sentence' in part && isRecord(part.slots)) {
+      const names = Object.keys(part.slots)
+      const marks = Object.fromEntries(names.map((name, i) => [name, `${SLOT_MARK}${i}${SLOT_MARK}`]))
+      const pieces = i18n
+        ._({ ...(part.sentence as Problem), values: marks })
+        .split(new RegExp(`${SLOT_MARK}(\\d+)${SLOT_MARK}`))
+      return pieces.flatMap((piece, i): HeadlineSegment[] => {
+        if (i % 2 === 0) return piece === '' ? [] : [{ text: piece, value: false }]
+        const slot = part.slots as Record<string, unknown>
+        const value = slot[names[Number(piece)]]
+        return isRecord(value) && 'value' in value ? valueSegments(value) : []
+      })
+    }
+    if (!('value' in part)) return []
+    return valueSegments(part)
   })
 }

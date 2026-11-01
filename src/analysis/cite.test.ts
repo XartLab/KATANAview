@@ -5,13 +5,14 @@ import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
-import { sourceProblem } from '../i18n/problem'
-import { activateLocale } from '../i18n/i18n'
+import { renderProblem } from '../i18n/problem'
+import { activateLocale, i18n } from '../i18n/i18n'
 import { citedFrom, datasetSource, footnoteSource, type CitedSource } from './cite-source'
 import { sourceTableDefinition, wireCites } from './cite-wiring'
 import { checkDefinition, type AnalysisComponent, type AnalysisDefinition } from './definition'
 import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
+const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 // 来源角标（#1069）：同源、接线、校验。角标的来源必须是产出这个数的同一次 query 的，不许另取一次。
 
@@ -95,13 +96,13 @@ describe('角标和显示的数同源', () => {
     await vi.advanceTimersByTimeAsync(0)
     for (let round = 1; round <= 3; round++) {
       // 数等于这一次的 asOf；角标的 asOf 必须是同一个，不是下一次或上一次的。
-      const shown = value.value as number
+      const displayed = value.value as number
       const sources = citedFrom(cite.value)
       expect(calls).toHaveLength(round)
-      expect(shown).toBe(1_000 + round)
+      expect(displayed).toBe(1_000 + round)
       expect(sources).toHaveLength(1)
-      expect(sources[0].asOf).toBe(shown)
-      expect(sources[0].availableAt).toBe(shown + 1_000)
+      expect(sources[0].asOf).toBe(displayed)
+      expect(sources[0].availableAt).toBe(displayed + 1_000)
       expect(sources[0].id).toBe(spec.id)
       expect(sources[0].params).toEqual({ count: 1 })
       expect(sources[0].fields).toEqual(spec.fields.map((field) => field.label))
@@ -207,7 +208,7 @@ describe('接线与校验', () => {
         title: 't',
         components: [{ id: 'root', component: 'Readout', label: 'x', value: lastOf(query), ...patch }],
       })
-      return result.ok ? [] : result.problems.map(sourceProblem)
+      return result.ok ? [] : result.problems.map(shown)
     }
     expect(problems({ cite: [{ path: '/cite/c0' }] })[0]).toContain('只写 true')
     expect(

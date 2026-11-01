@@ -5,7 +5,9 @@ import { DataContext } from '@a2ui/web_core/v0_9'
 import { describe, expect, it } from 'vite-plus/test'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import type { Table } from './tables'
-import { serverProblem, sourceProblem, type Problem } from '../i18n/problem'
+import { i18n } from '../i18n/i18n'
+import { serverProblem, type Problem, renderProblem } from '../i18n/problem'
+const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 // transform、field 经 A2UI 的处理器跑（跟组件里一样）：字面量的步骤、/params 的路径、别的函数的输出都要接得住。
 
@@ -129,12 +131,12 @@ describe('transform 与 field 经 A2UI 求值', () => {
       call: 'transform',
       args: { input: [1], steps: [{ lookup: 'x' }] },
     })
-    expect(sourceProblem(bad.unavailable)).toContain('/steps/0')
+    expect(shown(bad.unavailable)).toContain('/steps/0')
     const upstream = await resolve<{ unavailable: Problem }>(context, {
       call: 'transform',
       args: { input: { call: 'closes', args: { symbol: 'X@sim', interval: 'H1', count: 20 } }, steps: [] },
     })
-    expect(sourceProblem(upstream.unavailable)).toContain('X@sim')
+    expect(shown(upstream.unavailable)).toContain('X@sim')
   })
 
   it('白名单外的表达式函数在求值前就被拒', async () => {
@@ -143,6 +145,6 @@ describe('transform 与 field 经 A2UI 求值', () => {
       call: 'transform',
       args: { input: [1], steps: [{ calculate: 'data("input")', as: 'y' }] },
     })
-    expect(sourceProblem(out.unavailable)).toContain('data')
+    expect(shown(out.unavailable)).toContain('data')
   })
 })

@@ -165,7 +165,7 @@ function checkPlot(item: AnalysisComponent, pointer: string): Problem[] {
   return problems
 }
 
-/** Headline：parts 是一列，每项是文字（句式），或 { value, format?, tone? }，value 只能来自平台函数（跟 Readout 的 value 一样）。 */
+/** Headline：parts 是一列，每项是文字（句式），{ value, format?, tone? }（value 只能来自平台函数），或整句 { sentence, slots }（slots 的每项是 { value, … }）。 */
 function checkHeadline(item: AnalysisComponent, pointer: string): Problem[] {
   if (!Array.isArray(item.parts) || item.parts.length === 0)
     return [msg`${pointer}/parts：要是一列：文字，或 { "value": 平台函数的调用, "format": "percent" }`]
@@ -173,19 +173,36 @@ function checkHeadline(item: AnalysisComponent, pointer: string): Problem[] {
   for (const [i, part] of item.parts.entries()) {
     const at = `${pointer}/parts/${i}`
     if (typeof part === 'string') continue
-    if (!isObject(part)) problems.push(msg`${at}：要是文字，或 { "value": 平台函数的调用, "format": … }`)
-    else {
-      if (!isObject(part.value) || typeof part.value.call !== 'string')
-        problems.push(msg`${at}/value：要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
-      if (part.format !== undefined && !(HEADLINE_FORMATS as readonly unknown[]).includes(part.format))
-        problems.push(msg`${at}/format：可用 ${listOf(HEADLINE_FORMATS)}`)
-      if (part.tone !== undefined && !(HEADLINE_TONES as readonly unknown[]).includes(part.tone))
-        problems.push(msg`${at}/tone：可用 ${listOf(HEADLINE_TONES)}`)
-      for (const key of Object.keys(part))
-        if (!['value', 'format', 'tone', 'digits', 'signed'].includes(key))
-          problems.push(msg`${at}/${key}：没有这个键，可用 value、format、tone、digits、signed`)
+    if (!isObject(part)) {
+      problems.push(msg`${at}：要是文字，或一个对象，里面有 value（平台函数的调用）、format 等`)
+      continue
     }
+    if ('sentence' in part) {
+      for (const key of Object.keys(part))
+        if (!['sentence', 'slots'].includes(key)) problems.push(msg`${at}/${key}：整句只能有 sentence 和 slots 两项`)
+      if (!isObject(part.slots)) problems.push(msg`${at}/slots：要是一组具名的值（名字对应平台函数的值）`)
+      else
+        for (const [name, slot] of Object.entries(part.slots))
+          problems.push(...checkHeadlineValue(slot, `${at}/slots/${name}`))
+      continue
+    }
+    problems.push(...checkHeadlineValue(part, at))
   }
+  return problems
+}
+
+function checkHeadlineValue(part: unknown, at: string): Problem[] {
+  if (!isObject(part)) return [msg`${at}：要是一个对象，里面有 value（平台函数的调用）、format 等`]
+  const problems: Problem[] = []
+  if (!isObject(part.value) || typeof part.value.call !== 'string')
+    problems.push(msg`${at}/value：要来自平台函数（{ "call": … }），不能写死或绑到数据模型`)
+  if (part.format !== undefined && !(HEADLINE_FORMATS as readonly unknown[]).includes(part.format))
+    problems.push(msg`${at}/format：可用 ${listOf(HEADLINE_FORMATS)}`)
+  if (part.tone !== undefined && !(HEADLINE_TONES as readonly unknown[]).includes(part.tone))
+    problems.push(msg`${at}/tone：可用 ${listOf(HEADLINE_TONES)}`)
+  for (const key of Object.keys(part))
+    if (!['value', 'format', 'tone', 'digits', 'signed'].includes(key))
+      problems.push(msg`${at}/${key}：没有这个键，可用 value、format、tone、digits、signed`)
   return problems
 }
 
@@ -210,7 +227,7 @@ function checkInput(item: AnalysisComponent, dataModel: unknown): Problem[] {
 
 /** names：目录里的组件名。 */
 export function checkDefinition(value: unknown, names: readonly string[] = COMPONENT_NAMES): DefinitionCheck {
-  if (!isObject(value)) return { ok: false, problems: [msg`定义要是一个对象：{ title, components, dataModel }`] }
+  if (!isObject(value)) return { ok: false, problems: [msg`定义要是一个对象，有 title、components、dataModel 三项`] }
   const problems: Problem[] = []
   if (JSON.stringify(value).length > MAX_DEFINITION_CHARS)
     problems.push(msg`定义太大（超过 ${MAX_DEFINITION_CHARS} 个字符）`)

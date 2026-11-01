@@ -17,11 +17,13 @@ import { maxDrawdown, simpleReturns, volatility } from './calc'
 import { createFetchRegistry } from './fetching'
 import { createFunctions, type AnalysisEnv, type QueryResult } from './functions'
 import { createRawLog, type RawRecorder } from './raw-log'
-import { serverProblem, sourceProblem, type Problem } from '../i18n/problem'
+import { i18n } from '../i18n/i18n'
+import { serverProblem, type Problem, renderProblem } from '../i18n/problem'
+const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 /** 测试比的是源文：取不到的原因（描述符）换成源文，结构不变。 */
 const asSource = (value: unknown): unknown =>
-  JSON.parse(JSON.stringify(value, (_key, item) => (isProblemLike(item) ? sourceProblem(item) : item)))
+  JSON.parse(JSON.stringify(value, (_key, item) => (isProblemLike(item) ? shown(item) : item)))
 const isProblemLike = (value: unknown): value is Problem =>
   typeof value === 'object' &&
   value !== null &&
@@ -376,7 +378,7 @@ describe('query：按数据集取表（#442）', () => {
       fields: unknown[]
     }>
     await settle()
-    expect(sourceProblem(peekValue(out).unavailable)).toBe(
+    expect(shown(peekValue(out).unavailable)).toBe(
       `2026-10-10 不是交易日，${spec.refresh.kind === 'interval' ? spec.refresh.seconds : 0} 秒后重试`,
     )
     expect(peekValue(out).fields).toHaveLength(spec.fields.length)
@@ -474,7 +476,7 @@ describe('query：按数据集取表（#442）', () => {
     run(byName(fns, 'query'), { dataset: spec.id })
     run(byName(fns, 'query'), { dataset: 'cn.limitUp' })
     await settle()
-    expect(log.entries().map((entry) => sourceProblem((entry.value as { unavailable: Problem }).unavailable))).toEqual([
+    expect(log.entries().map((entry) => shown((entry.value as { unavailable: Problem }).unavailable))).toEqual([
       '2026-10-10 不是交易日',
       '没有连接提供数据集 cn.limitUp',
     ])

@@ -52,6 +52,11 @@ msgstr "名字"
 msgid "周期"
 msgstr "周期"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgctxt "tooltip"
+msgid "工具：{name}——{description}"
+msgstr "工具：{name}——{description}"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
 msgstr "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"

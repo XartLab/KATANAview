@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
-import { renderProblem, sourceProblem } from '../i18n/problem'
+import { renderProblem } from '../i18n/problem'
 import { checkSteps as checkStepsRaw } from './transform-steps'
+const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 /** 测试比的是源文（Agent 收到的那份）。 */
-const checkSteps = (...args: Parameters<typeof checkStepsRaw>) => checkStepsRaw(...args).map(sourceProblem)
+const checkSteps = (...args: Parameters<typeof checkStepsRaw>) => checkStepsRaw(...args).map(shown)
 
 describe('checkSteps', () => {
   it('放行八种步骤', () => {

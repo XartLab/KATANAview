@@ -29,22 +29,10 @@ msgstr ", {conflicts, plural, one {# conflict} other {# conflicts}} not written"
 msgid "execution.cancelAll.keptStops"
 msgstr ", {kept, plural, one {# stop-loss order} other {# stop-loss orders}} not canceled because trading is locked"
 
-#: src/analysis/tools.ts
-msgid "，占权益"
-msgstr ", share of equity"
-
-#: src/analysis/tools.ts
-msgid "，名义"
-msgstr ", notional"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.skippedDuplicates"
 msgstr ", skipped {skipped, plural, one {# duplicate} other {# duplicates}}"
-
-#: src/analysis/tools.ts
-msgid "，高于近"
-msgstr ", above the last"
 
 #: src/shell/AccountSummary.tsx
 #: src/shell/ConnectionRow.tsx
@@ -292,8 +280,12 @@ msgid "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
 msgstr "{at}: a number from 1 to {MAX_SIZE}, or \"container\""
 
 #: src/analysis/definition.ts
-msgid "{at}：要是文字，或 { \"value\": 平台函数的调用, \"format\": … }"
-msgstr "{at}: text, or an object with \"value\" (a platform function call) and \"format\": …"
+msgid "{at}：要是一个对象，里面有 value（平台函数的调用）、format 等"
+msgstr "{at}: must be an object with value (a platform function call), format and so on"
+
+#: src/analysis/definition.ts
+msgid "{at}：要是文字，或一个对象，里面有 value（平台函数的调用）、format 等"
+msgstr "{at}: must be text, or an object with value (a platform function call), format and so on"
 
 #: src/workspace/workspace-spec.ts
 msgid "{at}.children 要正好两个"
@@ -341,12 +333,16 @@ msgstr "{at}/{extra}: {0}"
 
 #: src/analysis/plot-spec.ts
 msgid "{at}/{i}：参数要写 name"
-msgstr "{at}/{i}: the argument must be written as name"
+msgstr "{at}/{i}: each argument must have a name"
 
 #. placeholder {0}: sub(extra === 'bind' ? msg`bind 绑到页面控件，用输入控件组件` : extra === 'select' ? msg`select 选择，#1021 才做` : msg`${extra}`)
 #: src/analysis/plot-spec.ts
 msgid "{at}/{i}/{extra}：参数只许 name、value、expr（不支持 {0}）"
-msgstr "{at}/{i}/{extra}: arguments may only be name, value or expr ({0} is not supported)"
+msgstr "{at}/{i}/{extra}: named arguments may only have name, value or expr ({0} is not supported)"
+
+#: src/analysis/definition.ts
+msgid "{at}/{key}：整句只能有 sentence 和 slots 两项"
+msgstr "{at}/{key}: a whole-sentence part can only have sentence and slots"
 
 #: src/analysis/definition.ts
 msgid "{at}/{key}：没有这个键，可用 value、format、tone、digits、signed"
@@ -356,6 +352,10 @@ msgstr "{at}/{key}: no such key; allowed: value, format, tone, digits, signed"
 #: src/analysis/definition.ts
 msgid "{at}/format：可用 {0}"
 msgstr "{at}/format: allowed: {0}"
+
+#: src/analysis/definition.ts
+msgid "{at}/slots：要是一组具名的值（名字对应平台函数的值）"
+msgstr "{at}/slots: must be a set of named values (each name maps to a platform function value)"
 
 #. placeholder {0}: listOf(HEADLINE_TONES)
 #: src/analysis/definition.ts
@@ -528,7 +528,7 @@ msgstr "{MAX_MY_TOOL_NAME, plural, one {Name must be 1 to # character} other {Na
 
 #: src/analysis/tools.ts
 msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
-msgstr "{MAX_MY_TOOLS, plural, one {My tools are full (max #), delete some first} other {My tools are full (max #), delete some first}}"
+msgstr "{MAX_MY_TOOLS, plural, one {Too many custom tools (max #); delete some first} other {Too many custom tools (max #); delete some first}}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/evaluate.ts
@@ -2036,7 +2036,7 @@ msgstr "The YAML is invalid: {detail}"
 
 #: src/analysis/tools.ts
 msgid "σ（每根收益的标准差）"
-msgstr "σ (std dev per bar return)"
+msgstr "σ (standard deviation of each bar's return)"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2686,8 +2686,8 @@ msgid "做过的脚本、图表模板与工作区：打开、改名、删除；�
 msgstr "Scripts, chart templates and workspaces you have made: open, rename or delete them; deletions can be undone."
 
 #: src/ui/StaleNote.tsx
-msgid "停在 {time} · {text}"
-msgstr "stopped at {time} · {text}"
+msgid "停在 {time} · {reason}"
+msgstr "Stopped at {time} · {reason}"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
@@ -2972,8 +2972,9 @@ msgid "最近收盘"
 msgstr "Last close"
 
 #: src/analysis/tools.ts
-msgid "最近收盘一根"
-msgstr "Last bar"
+msgctxt "headline"
+msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
+msgstr "Latest bar {ret}, higher than {pctile}% of the last {n} bars"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3524,8 +3525,9 @@ msgid "execution.risk.mode.reduceOnly"
 msgstr "Reduce-only"
 
 #: src/analysis/tools.ts
-msgid "可开"
-msgstr "Max size"
+msgctxt "headline"
+msgid "可开 {size}，名义 {notional}，占权益 {leverage}"
+msgstr "Can open {size}, notional {notional}, {leverage} of equity"
 
 #: src/ui/Cite.tsx
 msgid "可得时点"
@@ -4152,7 +4154,7 @@ msgid "定义要是一个对象"
 msgstr "The definition must be an object"
 
 #: src/analysis/definition.ts
-msgid "定义要是一个对象：{ title, components, dataModel }"
+msgid "定义要是一个对象，有 title、components、dataModel 三项"
 msgstr "The definition must be an object with title, components and dataModel"
 
 #: src/analysis/definition.ts
@@ -4783,11 +4785,11 @@ msgstr "The engine node stopped and exited; showing the last update"
 
 #: src/analysis/tools.ts
 msgid "弱势低波动"
-msgstr "Weak, low vol"
+msgstr "Weak, low volatility"
 
 #: src/analysis/tools.ts
 msgid "弱势高波动"
-msgstr "Weak, high vol"
+msgstr "Weak, high volatility"
 
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
@@ -4796,20 +4798,20 @@ msgstr "Which corner of the window notices appear in: bottom right, bottom left,
 
 #: src/analysis/tools.ts
 msgid "强势低波动"
-msgstr "Strong, low vol"
+msgstr "Strong, low volatility"
 
 #: src/analysis/tools.ts
 msgid "强势高波动"
-msgstr "Strong, high vol"
+msgstr "Strong, high volatility"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-scatter.title"
-msgstr "Strength quadrant"
+msgstr "Strength quadrants"
 
 #: src/analysis/tools.ts
 msgid "强弱象限"
-msgstr "Strength quadrant"
+msgstr "Strength quadrants"
 
 #: src/shell/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -4939,7 +4941,7 @@ msgstr "My stuff"
 
 #: src/analysis/tools.ts
 msgid "我的工具"
-msgstr "My tool"
+msgstr "Custom tool"
 
 #: src/analysis/script/library.ts
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
@@ -5124,7 +5126,7 @@ msgstr "Lists every interface text by language, shows which layer is in use, and
 
 #: src/analysis/tools.ts
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
-msgstr "Computes position size from account equity, risk %, entry and stop prices, and shows the stop distance, 1R / 2R / 3R targets and leverage. No market data needed."
+msgstr "Computes position size from account equity, risk %, entry and stop prices, and shows the stop distance, 1R / 2R / 3R targets and leverage. No market data needed"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "按配置接的数据源"
@@ -5301,11 +5303,11 @@ msgstr "Return from"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.title"
-msgstr "Return distribution: where it is now"
+msgstr "Return distribution: where the latest bar sits"
 
 #: src/analysis/tools.ts
 msgid "收益分布：当前在哪"
-msgstr "Return distribution: where now"
+msgstr "Return distribution: where the latest bar sits"
 
 #: src/analysis/tools.ts
 msgid "收盘价"
@@ -5846,11 +5848,7 @@ msgstr "A tag needs a name (1 to 64 characters)"
 
 #: src/analysis/tools.ts
 msgid "根数"
-msgstr "Bars"
-
-#: src/analysis/tools.ts
-msgid "根里的"
-msgstr "bars, percentile"
+msgstr "Bar count"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -5998,7 +5996,7 @@ msgstr "Per-bar return volatility"
 
 #: src/analysis/tools.ts
 msgid "每根波动"
-msgstr "Vol per bar"
+msgstr "Volatility per bar"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
@@ -6359,7 +6357,7 @@ msgstr "Couldn't reject: {0}"
 
 #: src/analysis/tools.ts
 msgid "波动中位数"
-msgstr "Median vol"
+msgstr "Median volatility"
 
 #: src/analysis/tools.ts
 msgid "波动也最大"
@@ -6801,44 +6799,44 @@ msgstr "Group"
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
 msgid "组件 {0} 引用了不存在的子组件：{child}"
-msgstr "Component {0} references a child that does not exist: {child}"
+msgstr "Component \"{0}\" references a child that does not exist: {child}"
 
 #. placeholder {0}: item.id
 #. placeholder {1}: listOf(either, 'disjunction')
 #: src/analysis/definition.ts
 msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
-msgstr "Component {0}: give exactly one {1}, and it must come from a platform function (call: …)"
+msgstr "Component \"{0}\": give exactly one {1}, and it must come from a platform function (call: …)"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
 msgid "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
-msgstr "Component {0}: {prop} must come from a platform function (call: …), not be hard-coded or bound to the data model"
+msgstr "Component \"{0}\": {prop} must come from a platform function (call: …), not be hard-coded or bound to the data model"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
 msgid "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
-msgstr "Component {0}: value must bind to path \"/params/name\"; input control values are written under /params"
+msgstr "Component \"{0}\": value must bind to path \"/params/name\"; input control values are written under /params"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
 msgid "组件 {0} 的 value 要绑到数据模型的路径（{ \"path\": \"/…\" }），别的组件按它筛"
-msgstr "Component {0}: value must bind to a data model path (path \"/…\") so other components can filter by it"
+msgstr "Component \"{0}\": value must bind to a data model path (path \"/…\") so other components can filter by it"
 
 #. placeholder {0}: item.id
 #. placeholder {1}: String(item.component)
 #: src/analysis/definition.ts
 msgid "组件 {0} 的类型不在目录里：{1}"
-msgstr "Component {0} has a type not in the catalog: {1}"
+msgstr "Component \"{0}\" has a type not in the catalog: {1}"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
 msgid "组件 {0}：dataModel.params.{name} 要是 options 里某一项的 value 作默认值"
-msgstr "Component {0}: dataModel.params.{name} must be the value of one option in options, as the default"
+msgstr "Component \"{0}\": dataModel.params.{name} must be the value of one option in options, as the default"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
 msgid "组件 {0}：dataModel.params.{name} 要有一个数作默认值"
-msgstr "Component {0}: dataModel.params.{name} must have a number as its default"
+msgstr "Component \"{0}\": dataModel.params.{name} must have a number as its default"
 
 #. placeholder {0}: item.id
 #: src/analysis/definition.ts
@@ -6991,7 +6989,7 @@ msgstr "Per-bar returns come from the closes of the linked instrument's recent b
 
 #: src/analysis/tools.ts
 msgid "联动品种每根收益的分布，标出最近收盘一根排在哪、正负一个标准差，周期可以在工具里切"
-msgstr "Per-bar return distribution for the linked instrument, marking where the last close ranks and the ±1σ band. The interval can be switched in the tool."
+msgstr "Per-bar return distribution for the linked instrument, marking where the latest close sits and the ±1 standard deviation band. The interval can be switched in the tool"
 
 #: src/analysis/tools.ts
 msgid "联动品种每根收益的分布：涨跌分色，标出 0、最近收盘一根和正负一个标准差"
@@ -7055,11 +7053,11 @@ msgstr "One dot per watchlist instrument, computed live from the interval and co
 
 #: src/analysis/tools.ts
 msgid "自选列表里每个品种的区间涨跌对每根波动，分出强弱与高低四个象限，结论行写谁领涨、谁波动最大"
-msgstr "Each watchlist instrument's range change against per-bar volatility, split into four strength and volatility quadrants. The headline names the leader and the most volatile."
+msgstr "Each watchlist instrument's range change against per-bar volatility, split into four strength and volatility quadrants. The headline names the leader and the most volatile"
 
 #: src/analysis/tools.ts
 msgid "自选列表里每个品种的涨跌、波动、最大回撤，点一行联动"
-msgstr "Each watchlist instrument's change, volatility and max drawdown. Click a row to link."
+msgstr "Each watchlist instrument's change, volatility and max drawdown. Click a row to link"
 
 #: src/analysis/tools.ts
 msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
@@ -7795,7 +7793,7 @@ msgstr "This tool fetches no data"
 
 #: src/analysis/tools.ts
 msgid "这份我的工具已经删了"
-msgstr "This custom tool was deleted"
+msgstr "This custom tool was deleted; pick another on the toolbar"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"

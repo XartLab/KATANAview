@@ -407,13 +407,14 @@ const returnHistogram = perLocale((): AnalysisDefinition => ({
       id: 'headline',
       component: 'Headline',
       parts: [
-        `${t`最近收盘一根`} `,
-        { value: latest('ret'), format: 'percent', tone: 'auto' },
-        `${t`，高于近`} `,
-        { value: latest('n'), format: 'number', digits: 0 },
-        ` ${t`根里的`} `,
-        { value: latest('pctile'), format: 'number', digits: 0 },
-        '%',
+        {
+          sentence: msg({ message: '最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%', context: 'headline' }),
+          slots: {
+            ret: { value: latest('ret'), format: 'percent', tone: 'auto' },
+            n: { value: latest('n'), format: 'number', digits: 0 },
+            pctile: { value: latest('pctile'), format: 'number', digits: 0 },
+          },
+        },
       ],
     },
     {
@@ -582,12 +583,14 @@ const positionCalculator = perLocale((): AnalysisDefinition => ({
       id: 'headline',
       component: 'Headline',
       parts: [
-        `${t`可开`} `,
-        { value: sizing('size'), format: 'number', digits: 4 },
-        `${t`，名义`} `,
-        { value: sizing('notional'), format: 'number', digits: 2 },
-        `${t`，占权益`} `,
-        { value: sizing('leverage'), format: 'percent', digits: 1, signed: false },
+        {
+          sentence: msg({ message: '可开 {size}，名义 {notional}，占权益 {leverage}', context: 'headline' }),
+          slots: {
+            size: { value: sizing('size'), format: 'number', digits: 4 },
+            notional: { value: sizing('notional'), format: 'number', digits: 2 },
+            leverage: { value: sizing('leverage'), format: 'percent', digits: 1, signed: false },
+          },
+        },
       ],
     },
     { id: 'warning', component: 'Badge', tone: 'warn', text: sizing('warning') },
@@ -944,9 +947,10 @@ export function applyMyToolAction(
     const id = `my-${newId()}`
     if (!isMyToolId(id)) return fail(t`新工具的编号不合法`)
     const definition = { ...structuredClone(source.definition), title: name }
-    const of: CopyMark['of'] = BUILT_IN_TOOLS.some((tool) => tool.id === action.from)
-      ? { builtIn: action.from }
-      : { text: source.name }
+    // 复制的复制沿用原来的来源标记，名字才会随语言变；只有用户自己起名的我的工具才按名字存文字。
+    const of: CopyMark['of'] =
+      ('copy' in source && source.copy ? source.copy.of : undefined) ??
+      (BUILT_IN_TOOLS.some((tool) => tool.id === action.from) ? { builtIn: action.from } : { text: source.name })
     return {
       list: [...list, { id, name, interval, count, definition, ...(auto ? { copy: { of, n } } : {}) }],
       result: { ok: true, id, message: t`已复制为「${name}」` },
