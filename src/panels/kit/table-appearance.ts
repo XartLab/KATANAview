@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import type { CSSProperties } from 'react'
 import type { SizeFormat } from './quantity-format'
 import type { FieldSpec, Settings } from './types'
@@ -7,10 +8,10 @@ import type { FieldSpec, Settings } from './types'
 // （2026-10-07 读自 help.atas.net）：配色（背景、隔行、表头）、字号、行高、价格与数量的写法。
 // 同类表格的设置一样，改一次习惯就能套到别的面板上（#34 决定 2）。面板把这几组字段放进自己的设置，各自再加特有的项。
 
-const THEME_COLOR = '留空用主题色'
+const THEME_COLOR = msg({ message: '留空用主题色', context: 'tooltip' })
 /** 小数位：自动，或 0–8 位。 */
 const DIGITS = [
-  ['auto', '自动'],
+  ['auto', msg`自动`],
   ...Array.from({ length: 9 }, (_, digits) => [String(digits), String(digits)] as const),
 ] as const
 
@@ -21,24 +22,24 @@ const ROW_GAP = 4
 
 /** 配色：面板底色、隔行、表头。放在 colors 一节。 */
 export const tableColorFields: readonly FieldSpec[] = [
-  { key: 'background', label: '背景', tab: 'colors', type: 'color', default: '', tip: THEME_COLOR },
+  { key: 'background', label: msg`背景`, tab: 'colors', type: 'color', default: '', tip: THEME_COLOR },
   {
     key: 'altBackground',
-    label: '隔行背景',
+    label: msg`隔行背景`,
     tab: 'colors',
     type: 'color',
     default: '',
-    tip: '偶数行的底色；留空不分隔行',
+    tip: msg({ message: '偶数行的底色；留空不分隔行', context: 'tooltip' }),
   },
-  { key: 'headerBackground', label: '表头背景', tab: 'colors', type: 'color', default: '', tip: THEME_COLOR },
-  { key: 'headerText', label: '表头文字', tab: 'colors', type: 'color', default: '', tip: THEME_COLOR },
+  { key: 'headerBackground', label: msg`表头背景`, tab: 'colors', type: 'color', default: '', tip: THEME_COLOR },
+  { key: 'headerText', label: msg`表头文字`, tab: 'colors', type: 'color', default: '', tip: THEME_COLOR },
 ]
 
 /** 字号与行高。放在 text 一节。 */
 export const tableTextFields: readonly FieldSpec[] = [
   {
     key: 'fontSize',
-    label: '字号',
+    label: msg`字号`,
     tab: 'text',
     type: 'number',
     default: DEFAULT_FONT_SIZE,
@@ -49,7 +50,7 @@ export const tableTextFields: readonly FieldSpec[] = [
   },
   {
     key: 'rowHeight',
-    label: '行高',
+    label: msg`行高`,
     tab: 'text',
     type: 'number',
     default: DEFAULT_ROW_HEIGHT,
@@ -57,7 +58,7 @@ export const tableTextFields: readonly FieldSpec[] = [
     max: 48,
     step: 1,
     unit: 'px',
-    tip: `至少比字号高 ${ROW_GAP}px`,
+    tip: msg({ message: `至少比字号高 ${ROW_GAP}px`, context: 'tooltip' }),
   },
 ]
 
@@ -65,29 +66,29 @@ export const tableTextFields: readonly FieldSpec[] = [
 export const tableNumberFields: readonly FieldSpec[] = [
   {
     key: 'priceDigits',
-    label: '价格小数位',
+    label: msg`价格小数位`,
     tab: 'numbers',
     type: 'enum',
     default: 'auto',
     options: DIGITS,
-    tip: '自动 = 品种的价格精度',
+    tip: msg({ message: '自动 = 品种的价格精度', context: 'tooltip' }),
   },
   {
     key: 'abbreviate',
-    label: '数量缩写',
+    label: msg`数量缩写`,
     tab: 'numbers',
     type: 'bool',
     default: true,
-    tip: '大数写成 K / M：12,345 → 12.3K',
+    tip: msg({ message: '大数写成 K / M：12,345 → 12.3K', context: 'tooltip' }),
   },
   {
     key: 'sizeDigits',
-    label: '数量小数位',
+    label: msg`数量小数位`,
     tab: 'numbers',
     type: 'enum',
     default: 'auto',
     options: DIGITS,
-    tip: '自动 = 按大小（K 留 1 位、M 留 2 位）',
+    tip: msg({ message: '自动 = 按大小（K 留 1 位、M 留 2 位）', context: 'tooltip' }),
   },
 ]
 

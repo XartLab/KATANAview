@@ -13,6 +13,7 @@ import { DataTable } from '../kit/DataTable'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { TARGET_MODES, type TargetMode, type TargetPortfolio } from '../kit/targets'
+import { textOptions } from '../kit/text'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
@@ -185,7 +186,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
               size="sm"
               label="模式"
               value={target.mode}
-              options={TARGET_MODES}
+              options={textOptions(TARGET_MODES)}
               onValue={(mode) => host.targetAction({ type: 'setMode', id: target.id, mode: mode as TargetMode })}
               disabled={
                 target.items.length > 0

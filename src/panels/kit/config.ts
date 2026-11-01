@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '@lingui/core'
 import type {
   AgentOrigin,
   ColumnSpec,
@@ -13,8 +14,7 @@ import type {
   TemplateSnapshot,
   ToolbarState,
 } from './types'
-import { labelText } from './label-text'
-import type { MessageDescriptor } from '@lingui/core'
+import { textOf, type Text } from './text'
 
 // 设置模型（移植自原型 kcore.js 的 KSet：schema → coerce → 只存覆盖项）。纯函数，UI 与 Agent 共用。
 
@@ -114,10 +114,16 @@ export function compactSettings(spec: PanelSpec, settings: Settings): Settings {
 
 export function setSetting(spec: PanelSpec, config: PanelConfig, key: string, value: unknown): PanelConfig | string {
   const field = spec.fields.find((item) => item.key === key)
-  if (!field) return `没有设置项 ${key}`
-  if (field.pref) return `${labelText(field.label)}是全局设置，只能在界面的设置里改`
+  if (!field) return i18n._({ id: 'config.noField', message: '没有设置项 {key}', values: { key } })
+  if (field.pref)
+    return i18n._({
+      id: 'config.globalPref',
+      message: '{label}是全局设置，只能在界面的设置里改',
+      values: { label: textOf(field.label) },
+    })
   const next = coerce(field, value)
-  if (next === undefined) return `${labelText(field.label)}：值不合法`
+  if (next === undefined)
+    return i18n._({ id: 'config.badValue', message: '{label}：值不合法', values: { label: textOf(field.label) } })
   const settings = compactSettings(spec, { ...config.settings, [key]: next })
   return JSON.stringify(settings) === JSON.stringify(config.settings) ? config : { ...config, settings }
 }
@@ -147,8 +153,9 @@ export function updateColumn(
   change: { visible?: boolean; width?: number },
 ): PanelConfig | string {
   const spec = specs.find((item) => item.id === id)
-  if (!spec) return `没有列 ${id}`
-  if (spec.fixed && change.visible === false) return `${labelText(spec.label)} 是固定列`
+  if (!spec) return i18n._({ id: 'config.noColumn', message: '没有列 {id}', values: { id } })
+  if (spec.fixed && change.visible === false)
+    return i18n._({ id: 'config.fixedColumn', message: '{label} 是固定列', values: { label: spec.label } })
   const columns = resolveColumns(specs, config.columns).map((column) =>
     column.id !== id
       ? column
@@ -169,7 +176,7 @@ export function moveColumn(
 ): PanelConfig | string {
   const columns = resolveColumns(specs, config.columns)
   const from = columns.findIndex((column) => column.id === id)
-  if (from < 0) return `没有列 ${id}`
+  if (from < 0) return i18n._({ id: 'config.noColumn', message: '没有列 {id}', values: { id } })
   const target = Math.max(0, Math.min(columns.length - 1, Math.trunc(to)))
   if (target === from) return config
   columns.splice(target, 0, columns.splice(from, 1)[0])
@@ -191,14 +198,15 @@ export function orderedTools<T extends { id: string; keep?: boolean }>(
 }
 
 export function setToolHidden(
-  tools: readonly { id: string; keep?: boolean; label: string | MessageDescriptor }[] = [],
+  tools: readonly { id: string; keep?: boolean; label: Text }[] = [],
   config: PanelConfig,
   id: string,
   hidden: boolean,
 ): PanelConfig | string {
   const tool = tools.find((item) => item.id === id)
-  if (!tool) return `没有工具 ${id}`
-  if (tool.keep && hidden) return `${labelText(tool.label)} 不能隐藏`
+  if (!tool) return i18n._({ id: 'config.noTool', message: '没有工具 {id}', values: { id } })
+  if (tool.keep && hidden)
+    return i18n._({ id: 'config.toolKeep', message: '{label} 不能隐藏', values: { label: textOf(tool.label) } })
   const rest = config.toolbar.hidden.filter((item) => item !== id)
   return { ...config, toolbar: { ...config.toolbar, hidden: hidden ? [...rest, id] : rest } }
 }
@@ -211,7 +219,7 @@ export function moveTool(
 ): PanelConfig | string {
   const ids = orderedTools(tools, config.toolbar).map(({ tool }) => tool.id)
   const from = ids.indexOf(id)
-  if (from < 0) return `没有工具 ${id}`
+  if (from < 0) return i18n._({ id: 'config.noTool', message: '没有工具 {id}', values: { id } })
   const target = Math.max(0, Math.min(ids.length - 1, Math.trunc(to)))
   ids.splice(target, 0, ids.splice(from, 1)[0])
   return { ...config, toolbar: { ...config.toolbar, order: ids } }
@@ -229,7 +237,7 @@ export function snapshot(spec: PanelSpec, config: PanelConfig): TemplateSnapshot
 /** 某一页（设置窗左栏一节）恢复默认：去掉这一页字段的覆盖项。 */
 export function resetTab(spec: PanelSpec, config: PanelConfig, tab: string): PanelConfig | string {
   const keys = new Set(spec.fields.filter((field) => field.tab === tab).map((field) => field.key))
-  if (!keys.size) return `没有设置页 ${tab}`
+  if (!keys.size) return i18n._({ id: 'config.noTab', message: '没有设置页 {tab}', values: { tab } })
   const settings = Object.fromEntries(Object.entries(config.settings).filter(([key]) => !keys.has(key)))
   return Object.keys(settings).length === Object.keys(config.settings).length ? config : { ...config, settings }
 }
@@ -297,10 +305,12 @@ export function addLayer(
   params?: LayerParams,
   script?: string,
 ): PanelConfig | string {
-  if (!ref) return '没有指定指标'
-  if (config.layers.length >= MAX_LAYERS) return `最多 ${MAX_LAYERS} 个`
-  if (params !== undefined && !isLayerParams(params)) return '参数不合法'
-  if (script !== undefined && !isScriptText(script)) return `脚本太长（最多 ${MAX_SCRIPT} 个字）`
+  if (!ref) return i18n._({ id: 'config.noRef', message: '没有指定指标' })
+  if (config.layers.length >= MAX_LAYERS)
+    return i18n._({ id: 'config.maxLayers', message: '最多 {max} 个', values: { max: MAX_LAYERS } })
+  if (params !== undefined && !isLayerParams(params)) return i18n._({ id: 'config.badParams', message: '参数不合法' })
+  if (script !== undefined && !isScriptText(script))
+    return i18n._({ id: 'config.scriptTooLong', message: '脚本太长（最多 {max} 个字）', values: { max: MAX_SCRIPT } })
   const layer: Layer = {
     id,
     ref,
@@ -317,8 +327,10 @@ export function updateLayer(
   id: string,
   change: { hidden?: boolean; collapsed?: boolean; remove?: boolean; params?: LayerParams },
 ): PanelConfig | string {
-  if (!config.layers.some((layer) => layer.id === id)) return `没有图层 ${id}`
-  if (change.params !== undefined && !isLayerParams(change.params)) return '参数不合法'
+  if (!config.layers.some((layer) => layer.id === id))
+    return i18n._({ id: 'config.noLayer', message: '没有图层 {id}', values: { id } })
+  if (change.params !== undefined && !isLayerParams(change.params))
+    return i18n._({ id: 'config.badParams', message: '参数不合法' })
   if (change.remove) return { ...config, layers: config.layers.filter((layer) => layer.id !== id) }
   const layers = config.layers.map((layer) => {
     if (layer.id !== id) return layer
@@ -337,7 +349,7 @@ export function updateLayer(
 /** 图层挪到第 to 位（副图的先后）：跟 moveColumn 一样，下标超出夹到头 / 尾。 */
 export function moveLayer(config: PanelConfig, id: string, to: number): PanelConfig | string {
   const from = config.layers.findIndex((layer) => layer.id === id)
-  if (from < 0) return `没有图层 ${id}`
+  if (from < 0) return i18n._({ id: 'config.noLayer', message: '没有图层 {id}', values: { id } })
   const target = Math.max(0, Math.min(config.layers.length - 1, Math.trunc(to)))
   if (target === from) return config
   const layers = [...config.layers]

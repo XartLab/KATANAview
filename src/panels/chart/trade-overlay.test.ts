@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
+import { activateLocale } from '../../i18n/i18n'
 import type { Order } from '@katanaview/ledger'
 import {
   ALL_ACCOUNTS,
@@ -19,6 +20,7 @@ import {
 import { formatSignedMoney, type Trip } from '@katanaview/ledger'
 import { ordersOf, PERP, place, t, tradeEnv as env, tradesOf, disposeEnvs } from './trade-test-env'
 
+beforeAll(() => activateLocale('zh-CN'))
 afterEach(disposeEnvs)
 
 // 图上交易线的计划（#253）：台账与 Gateway 里真实的委托、持仓、成交 → 画哪几条线、哪几个箭头。手算的结果写在用例注释里。

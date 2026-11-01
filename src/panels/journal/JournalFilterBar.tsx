@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useLingui } from '@lingui/react/macro'
+import { useLingui } from '@lingui/react'
 import {
   NO_PLAYBOOK,
   PERIODS,

@@ -11,6 +11,11 @@ export type PackageMessage = {
   readonly values?: Readonly<Record<string, string | number | PackageMessage>>
 }
 
+/** 线协议里带过来的文字：字符串原样给，消息描述符翻成当前语言（worker 里不能用宏，文字在主线程翻）。 */
+export function messageText(message: PackageMessage | string): string {
+  return typeof message === 'string' ? message : translateMessage(message)
+}
+
 export function translateMessage(message: PackageMessage): string {
   const values: Record<string, string | number> = {}
   for (const [name, value] of Object.entries(message.values ?? {})) {

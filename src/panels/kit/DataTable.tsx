@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
@@ -44,7 +45,6 @@ import {
   tableTsv,
   type Selection,
 } from './data-table-model'
-import { labelText } from './label-text'
 import type { ColumnSpec, MenuEntry, PanelContext } from './types'
 import { useDisplayZone } from '../../time/use-display-zone'
 
@@ -190,16 +190,13 @@ export function DataTable<Row extends object>({
   presorted,
   rowTree,
 }: Props<Row>) {
-  useLingui()
+  const { t } = useLingui()
   useDisplayZone()
   const host = usePanelHost()
   const id = useId()
   const { sort, resolved } = useTableConfig(ctx, columns, defaultSort, columnSpecs, sortKey)
   const byId = useMemo(() => new Map(columns.map((column) => [column.id, column])), [columns])
-  const labelOf = (column: string) => {
-    const spec = ctx.spec.columns?.find((item) => item.id === column)
-    return spec ? labelText(spec.label) : column
-  }
+  const labelOf = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.label ?? column
   const alignOf = (column: string) => ctx.spec.columns?.find((spec) => spec.id === column)?.align ?? 'left'
 
   const defs = useMemo(() => {
@@ -396,9 +393,9 @@ export function DataTable<Row extends object>({
   }
 
   const standard = (hasRows: boolean): MenuEntry[] => [
-    { type: 'item', label: '复制', keys: hotkeyKeys('table.copy'), disabled: !hasRows, onSelect: copy },
-    { type: 'item', label: '导出 CSV…', keys: hotkeyKeys('table.save'), onSelect: save },
-    { type: 'item', label: '重置列', keys: hotkeyKeys('table.resetColumns'), onSelect: resetColumns },
+    { type: 'item', label: t`复制`, keys: hotkeyKeys('table.copy'), disabled: !hasRows, onSelect: copy },
+    { type: 'item', label: t`导出 CSV…`, keys: hotkeyKeys('table.save'), onSelect: save },
+    { type: 'item', label: t`重置列`, keys: hotkeyKeys('table.resetColumns'), onSelect: resetColumns },
   ]
   const entries = (): MenuEntry[] => {
     const tail = extrasFirst ? (menuTail?.() ?? []) : []
@@ -479,7 +476,7 @@ export function DataTable<Row extends object>({
               role={rowTree ? 'treegrid' : 'grid'}
               aria-multiselectable="true"
               aria-rowcount={modelRows.length + 1}
-              aria-label={`${label}：上下键挑一行，${hotkeyText('table.copy')} 复制，${hotkeyText('table.save')} 导出，${hotkeyText('table.resetColumns')} 重置列，右键或 ${hotkeyText('table.contextMenu')} 打开菜单`}
+              aria-label={t`${label}：上下键挑一行，${hotkeyText('table.copy')} 复制，${hotkeyText('table.save')} 导出，${hotkeyText('table.resetColumns')} 重置列，右键或 ${hotkeyText('table.contextMenu')} 打开菜单`}
               aria-activedescendant={cursor !== null ? rowDomId(cursor) : undefined}
             />
           }
@@ -518,7 +515,7 @@ export function DataTable<Row extends object>({
                         <button
                           type="button"
                           className={state ? 'is-sorted' : undefined}
-                          title={`${labelOf(column.id)}：点一下排序，再点反过来`}
+                          title={t({ message: `${labelOf(column.id)}：点一下排序，再点反过来`, context: 'tooltip' })}
                           onClick={() => column.toggleSorting()}
                         >
                           {labelOf(column.id)}
@@ -532,7 +529,7 @@ export function DataTable<Row extends object>({
                           className="kc-dt-resize"
                           role="separator"
                           aria-orientation="vertical"
-                          aria-label={`调整「${labelOf(column.id)}」列宽`}
+                          aria-label={t`调整「${labelOf(column.id)}」列宽`}
                           onPointerDown={(event) => startResize(event, column.id, column.getSize())}
                         />
                       </div>
@@ -596,13 +593,13 @@ export function DataTable<Row extends object>({
       </div>
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label={`${label}菜单`}>
+          <ContextMenu.Popup className="k-pop" aria-label={t`${label}菜单`}>
             <MenuEntries entries={entries()} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>
       </ContextMenu.Portal>
       <span className="kc-visually-hidden" role="status">
-        {selection.selected.size > 1 ? `选了 ${selection.selected.size} 行` : ''}
+        {selection.selected.size > 1 ? t`${plural(selection.selected.size, { other: '选了 # 行' })}` : ''}
       </span>
     </ContextMenu.Root>
   )
