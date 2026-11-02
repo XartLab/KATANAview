@@ -35,7 +35,8 @@ export default defineConfig({
     dropSourcemaps(),
   ],
   // 同应用：指标脚本的编译器不预打包（见根目录 vite.config.ts）。
-  optimizeDeps: { exclude: ['assemblyscript'] },
+  // zod 不预构建：应用（A2UI 目录）用 zod 3、market/service 用 zod 4，预构建按裸名 `zod` 只留一份，会把两边混成一个版本
+  optimizeDeps: { exclude: ['assemblyscript', 'zod'] },
   worker: { plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
   server: { host: '127.0.0.1', port: Number(process.env.E2E_PORT ?? 5330), strictPort: true },
 })
