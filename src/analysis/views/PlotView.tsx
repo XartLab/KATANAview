@@ -7,6 +7,8 @@ import { canvasDots } from '../vega/plot-dots'
 import { openPlot, type PlotHandle } from '../vega/plot'
 import { plotConfig, readTokens } from '../vega/plot-theme'
 import { createTooltip } from '../vega/plot-tooltip'
+import type { Problem } from '../../i18n/problem'
+import { ReasonText } from '../../ui/ReasonText'
 
 // 图形语法视图（决策记录 0039）：一份 Vega-Lite 规格画在 canvas 上，数据来自平台函数（tables，规格里 data.name → 行）。
 // - 数据没到：占位；取不到：照原样写原因，不画空图（决策记录 0005）；换参数时新数据还没到，先留着旧图，不闪。
@@ -17,7 +19,7 @@ import { createTooltip } from '../vega/plot-tooltip'
 
 export type PlotState =
   | { kind: 'pending' }
-  | { kind: 'unavailable'; reason: string }
+  | { kind: 'unavailable'; reason: string | Problem }
   | { kind: 'ready'; tables: Readonly<Record<string, readonly Row[]>> }
 
 const sameTables = (a: PlotState | null, b: PlotState) => {
@@ -47,7 +49,7 @@ export function PlotView({
     return (
       <figure className="kc-an-chart">
         <span className="kc-an-chart-empty kc-an-plot-empty" role="img" aria-label={label}>
-          {shown.kind === 'unavailable' ? shown.reason : '—'}
+          {shown.kind === 'unavailable' ? <ReasonText reason={shown.reason} /> : '—'}
         </span>
       </figure>
     )

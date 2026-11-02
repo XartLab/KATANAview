@@ -5,7 +5,7 @@ declare module '*.po' {
   export const messages: Messages
 }
 
-// 构建时从 zh-CN.po 抽出的分类索引（scripts/message-classes-plugin.ts）。
+// 构建时从所有源语言目录抽出的分类索引（scripts/message-classes-plugin.ts）。
 declare module 'virtual:message-classes' {
   export const tooltipIds: string[]
   export const newdataIds: string[]

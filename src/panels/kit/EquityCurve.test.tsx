@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
+import { i18n } from '../../i18n/i18n'
 import { EquityCurve, timeTicks, timeX, valueTicks, type EquityCurvePoint } from './EquityCurve'
 
 const T0 = Date.UTC(2026, 9, 8, 3)
@@ -13,6 +16,7 @@ const point = (equity: number, drawdown: number, index: number): EquityCurvePoin
   drawdownText: drawdown.toFixed(2),
 })
 const axis = (value: number) => value.toFixed(2)
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 const render = (points: EquityCurvePoint[]) =>
   renderToStaticMarkup(
     <EquityCurve points={points} title="权益曲线" hint="口径" name="权益" axis={axis} label="曲线" zone="utc" />,

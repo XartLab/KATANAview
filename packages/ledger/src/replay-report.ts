@@ -4,7 +4,7 @@ import { filterRows, type JournalFilter } from './journal-filter.ts'
 import { computeStats, statTripOf, type JournalStats, type StatsOptions } from './journal-stats.ts'
 import { dec, ZERO, type Dec } from './num.ts'
 import type { Trip } from './trips.ts'
-import type { Account, ReplayMeta } from './types.ts'
+import type { Account, Message, ReplayMeta } from './types.ts'
 
 // 一次回放交易的报告（#253，照 TradingView Replay Trading 面板的五个页签：Overview、Performance、Trades analysis、
 // Risk/performance ratios、List of trades；2026-10-11 读自其帮助中心 support/solutions/43000691889，只列了页签名，
@@ -17,10 +17,10 @@ import type { Account, ReplayMeta } from './types.ts'
 // 回撤占初始资金的比例是我们加的读法（TradingView 的 Max drawdown 怎么取分母：待核对），没设初始资金时不给比例。
 
 export type ReplaySide = 'all' | 'long' | 'short'
-export const REPLAY_SIDES: readonly (readonly [ReplaySide, string])[] = [
-  ['all', '全部'],
-  ['long', '多头'],
-  ['short', '空头'],
+export const REPLAY_SIDES: readonly (readonly [ReplaySide, Message])[] = [
+  ['all', /*i18n*/ { id: 'ledger.filter.all', message: '全部' }],
+  ['long', /*i18n*/ { id: 'ledger.side.long', message: '多头' }],
+  ['short', /*i18n*/ { id: 'ledger.side.short', message: '空头' }],
 ]
 
 export type EquityPoint = { time: number; equity: Dec }

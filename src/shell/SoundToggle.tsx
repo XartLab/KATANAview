@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Volume2, VolumeX } from 'lucide-react'
 import { soundOff, toggledSound } from '../panels/kit/alert-sound'
@@ -10,13 +11,18 @@ import type { ConsoleController } from '../workspace/store'
 export function SoundToggle({ controller, onSettings }: { controller: ConsoleController; onSettings: () => void }) {
   const sound = useSelector(controller.store, (state) => state.prefs.sound)
   const off = soundOff(sound)
+  const { t } = useLingui()
   return (
     <button
       type="button"
       className={`kc-sound-toggle${off ? ' is-off' : ''}`}
       aria-pressed={off}
-      aria-label="提示音静音"
-      title={off ? '提示音关着：点一下打开，右键调音量' : `提示音 ${sound.volume}%：点一下静音，右键调音量`}
+      aria-label={t`提示音静音`}
+      title={
+        off
+          ? t({ message: '提示音关着：点一下打开，右键调音量', context: 'tooltip' })
+          : t({ message: `提示音 ${sound.volume}%：点一下静音，右键调音量`, context: 'tooltip' })
+      }
       onClick={() => controller.setSound(toggledSound(sound))}
       onContextMenu={(event) => {
         event.preventDefault()

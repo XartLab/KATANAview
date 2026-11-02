@@ -3,12 +3,13 @@ import type { Resource } from '../connections/agent-permissions'
 import type { DeniedFields } from '../connections/agent-denials'
 import type { TradingResult } from '@katanaview/market/wire'
 import type { OrderRequest } from '../execution/client'
-import type { LedgerAction, LedgerResult, LedgerQuery } from '@katanaview/ledger'
+import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
 import { resolveAgentReplyLanguage } from '../i18n/agent-language'
 import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
+import { sourceText } from '../panels/kit/label-text'
 import type { AlertAction } from '@katanaview/alerts'
 import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
 import { emptyBook, templateDirty } from '../panels/kit/templates'
@@ -16,6 +17,7 @@ import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/typ
 import type { WatchlistAction } from '../panels/kit/watchlists'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { isBuilt, panelName, specFor } from '../panels/registry'
+import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
@@ -23,6 +25,7 @@ import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
 import { datasetTrust } from '../connections/agent-trust'
 import { listDatasets, readDataset } from './datasets'
+import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
 
 // window.katana 的全部调用都在这张表里（决策记录 0018）：每个调用声明它属于哪项资源、是读还是写、改的是哪个工作区，
 // 以及真正执行的 run。句柄（bridge.ts）由这张表生成，每次调用经 gate.ts 的 guard 判权限；没有别的路。
@@ -270,6 +273,14 @@ const ledgerSummary = (action: LedgerAction): string => {
   }
 }
 
+/** 字段给 Agent：名字与选项的文字用源文（中文），不随界面语言变。 */
+const sourceField = (field: FieldSpec): FieldSpec => {
+  const label = sourceText(field.label)
+  return 'options' in field && field.options
+    ? { ...field, label, options: field.options.map(([id, name]) => [id, sourceText(name)] as const) }
+    : { ...field, label }
+}
+
 export const OPS = {
   /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。范围外的工作区整个不出现。 */
   describe: read('state', PLATFORM, ({ controller, visible }) => {
@@ -303,11 +314,11 @@ export const OPS = {
       kind,
       built: isBuilt(kind),
       tabs: spec.tabs,
-      fields: spec.fields,
-      columns: spec.columns ?? [],
+      fields: spec.fields.map(sourceField),
+      columns: (spec.columns ?? []).map((column) => ({ ...column, label: sourceText(column.label) })),
       tools: (spec.tools ?? []).map((tool) => ({
         id: tool.id,
-        label: tool.label,
+        label: sourceText(tool.label),
         side: tool.side,
         keep: tool.keep ?? false,
       })),
@@ -501,9 +512,12 @@ export const OPS = {
       return { status, version, formatFound, exported }
     }),
     /** 整库导出成带版本的 JSON 文本。台账因格式对不上锁住时也能导。导入与重置不在这里：只给人（界面）。 */
-    export: read('tradeRead', PLATFORM, ({ controller }) => controller.ledger.exportAll()),
+    export: read('tradeRead', PLATFORM, async ({ controller }) => {
+      const exported = await controller.ledger.exportAll()
+      return exported.ok ? exported : backupOutcome(exported)
+    }),
     read: read('tradeRead', PLATFORM, ({ controller }, query: LedgerQuery) => controller.ledger.query(query)),
-    action: write<[action: LedgerAction], LedgerResult>({
+    action: write<[action: LedgerAction], LedgerOutcome>({
       resource: 'ledgerWrite',
       // 成交、委托、资金流水的补录自己进待确认批次；开账户、加品种、写备注是 Agent 直接生效的，「先问」档下改走通用待确认。
       queue: (_controller, action) =>

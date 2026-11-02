@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '@lingui/core'
+import { msg, t } from '@lingui/core/macro'
 import { formatDateTime } from '../../time/format'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
@@ -18,31 +20,29 @@ import {
 // 撤单只做置灰的入口，不接下单（决策记录 0006）。台账只记已经发生的事，挂单只由将来接 API 的适配器写。
 
 export const orderColumnSpecs: ColumnSpec[] = [
-  { id: 'state', label: '状态', width: 100, fixed: true },
-  { id: 'account', label: '账户', width: 130 },
-  { id: 'instrument', label: '品种', width: 150 },
-  { id: 'direction', label: '方向', width: 110 },
-  { id: 'time', label: '时间', width: 160 },
-  { id: 'price', label: '价格（限价 / 触发价）', width: 170, align: 'right' },
-  { id: 'qty', label: '数量', width: 110, align: 'right' },
-  { id: 'comment', label: '备注', width: 160 },
-  { id: 'action', label: '操作', width: 70 },
+  { id: 'state', label: msg`状态`, width: 100, fixed: true },
+  { id: 'account', label: msg`账户`, width: 130 },
+  { id: 'instrument', label: msg`品种`, width: 150 },
+  { id: 'direction', label: msg`方向`, width: 110 },
+  { id: 'time', label: msg`时间`, width: 160 },
+  { id: 'price', label: msg`价格（限价 / 触发价）`, width: 170, align: 'right' },
+  { id: 'qty', label: msg`数量`, width: 110, align: 'right' },
+  { id: 'comment', label: msg`备注`, width: 160 },
+  { id: 'action', label: msg`操作`, width: 70 },
 ]
 
 export const orderFields: FieldSpec[] = [
-  { key: 'sort', label: '排序', tab: 'view', type: 'text', default: 'time:desc', maxLength: 40 },
+  { key: 'sort', label: msg`排序`, tab: 'view', type: 'text', default: 'time:desc', maxLength: 40 },
 ]
-
-const NO_ORDER = '下单还没接：要经过唯一的 Execution Gateway 与全局交易锁（决策记录 0006）'
 
 export const orderColumns: DataColumn<OrderTableRow>[] = [
   {
     id: 'state',
-    text: (row) => ORDER_STATE_NAMES[row.state],
+    text: (row) => i18n._(ORDER_STATE_NAMES[row.state]),
     render: (row) => (
       <>
         <span className={`kc-dt-dot is-${row.state}`} aria-hidden="true" />
-        {ORDER_STATE_NAMES[row.state]}
+        {i18n._(ORDER_STATE_NAMES[row.state])}
       </>
     ),
   },
@@ -50,26 +50,33 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
   { id: 'instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
   {
     id: 'direction',
-    text: (row) => `${SIDE_NAMES[row.side]}${ORDER_TYPE_NAMES[row.type]}`,
+    text: (row) => `${i18n._(SIDE_NAMES[row.side])}${i18n._(ORDER_TYPE_NAMES[row.type])}`,
     tone: (row) => (row.ended ? undefined : row.side === 'buy' ? 'up' : 'down'),
   },
   { id: 'time', kind: 'time', text: (row) => formatDateTime(row.time), sort: (row) => row.time },
-  { id: 'price', text: (row) => orderPriceText(row), title: () => '限价 / 触发价；没有的一项写「—」' },
+  {
+    id: 'price',
+    text: (row) => orderPriceText(row),
+    title: () => t({ message: '限价 / 触发价；没有的一项写「—」', context: 'tooltip' }),
+  },
   { id: 'qty', kind: 'number', text: (row) => orderQtyText(row), sort: (row) => row.qty },
   { id: 'comment', text: (row) => row.comment || DASH, title: (row) => row.comment || undefined },
   {
     id: 'action',
-    text: (row) => (row.ended ? '' : '撤单'),
+    text: (row) => (row.ended ? '' : t`撤单`),
     render: (row) =>
       row.ended ? null : (
         <button
           type="button"
           className="kc-dt-link"
           disabled
-          title={NO_ORDER}
+          title={t({
+            message: '下单还没接：要经过唯一的 Execution Gateway 与全局交易锁（决策记录 0006）',
+            context: 'tooltip',
+          })}
           onClick={(event) => event.stopPropagation()}
         >
-          撤单
+          {t`撤单`}
         </button>
       ),
   },

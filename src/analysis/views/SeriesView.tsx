@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatValue, type ValueFormat } from '../format'
+import { type Problem } from '../../i18n/problem'
+import { ReasonText } from '../../ui/ReasonText'
 
 const W = 400
 const H = 120
@@ -24,7 +26,7 @@ export function SeriesView({
   labels: readonly string[]
   series: readonly SeriesLine[]
   format?: ValueFormat
-  reason?: string | null
+  reason?: string | Problem | null
 }) {
   const numbers = series.flatMap((line) => line.values.filter((value): value is number => value !== null))
   const bars = series.filter((line) => line.kind === 'bar')
@@ -41,7 +43,7 @@ export function SeriesView({
     return (
       <figure className="kc-an-chart">
         {label && <figcaption className="kc-an-chart-label">{label}</figcaption>}
-        <p className="kc-an-table-reason">{reason ?? '—'}</p>
+        <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
       </figure>
     )
   return (

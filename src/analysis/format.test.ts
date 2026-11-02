@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import { describe, expect, it } from 'vite-plus/test'
-import { formatValue, plainText } from './format'
+import { activateLocale } from '../i18n/i18n'
+import { formatValue, plainText, unavailable } from './format'
 
 describe('分析组件里数字的写法', () => {
   it('没有值写「—」，不写 0', () => {
@@ -40,5 +42,20 @@ describe('当文字写', () => {
     expect(plainText([1, 2])).toBe('[1,2]')
     expect(plainText(null)).toBe('')
     expect(plainText(undefined)).toBe('')
+  })
+})
+
+describe('给用户看的原因随界面语言变', () => {
+  it('取不到数的原因（msg 描述符）英文界面写英文，切回中文写中文', async () => {
+    const symbol = 'XAU'
+    const reason = unavailable(msg`没有连接提供 ${symbol} 的行情`)
+    expect(plainText(reason)).toBe('没有连接提供 XAU 的行情')
+    try {
+      await activateLocale('en')
+      expect(plainText(reason)).toBe('No feed for XAU')
+    } finally {
+      await activateLocale('zh-CN')
+    }
+    expect(plainText(reason)).toBe('没有连接提供 XAU 的行情')
   })
 })

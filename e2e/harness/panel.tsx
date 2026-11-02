@@ -43,9 +43,9 @@ import { startServiceFeeds } from '../../src/connections/service-feeds'
 import { serviceLink, serviceSources } from '../../src/connections/service-sources'
 import { decodeAgentPref } from '../../src/connections/agents'
 import { createBrowserLedger } from '../../src/ledger/browser'
+import { ledgerOutcome, type LedgerOutcome } from '../../src/ledger/outcome'
 import {
   type LedgerAction,
-  type LedgerResult,
   type Account,
   createLedger,
   type Ledger,
@@ -509,7 +509,7 @@ const host: PanelHost = {
   store,
   ledger,
   execution,
-  ledgerAction: (action, origin = 'ui') => ledger.action(action, origin),
+  ledgerAction: (action, origin = 'ui') => ledgerOutcome(ledger.action(action, origin)),
   riskAction: (action) => execution.risk.action(action),
   // 第二个面板正好是这种时把它当成「已有的那个」（报告格子点「回复」接着改对话面板的会话，#662）。
   showPanel: (kind) => {
@@ -1126,7 +1126,7 @@ export type PanelHarness = {
   /** 工作区里存着的某个面板现在的品种与设置（读）。 */
   widget(id: string): { symbol: string | null; settings: Record<string, unknown> } | null
   /** 台账（测试台里是内存的）：测交易表时往里写固定的账户与成交，走跟界面同一个动作入口；origin 默认 ui，Agent 的补录传 agent。 */
-  ledgerAction(action: LedgerAction, origin?: 'ui' | 'agent'): Promise<LedgerResult>
+  ledgerAction(action: LedgerAction, origin?: 'ui' | 'agent'): Promise<LedgerOutcome>
   /** 台账里某一类记录现在的样子（读）。 */
   ledgerQuery(request: LedgerQuery): Promise<unknown[]>
   /** 回放交易结果弹窗里点「在交易日志里打开」的账户（应用里这一步由控制器的 openInJournal 做，测试台只记下）。 */
@@ -1214,7 +1214,7 @@ const harness: PanelHarness = {
   ledgerAction: async (action, origin = 'ui') => {
     await ledger.ready
     // Agent 的补录不经界面的入口（host.ledgerAction 只有 ui / import）：这里扮演 Agent，直接走台账的动作入口。
-    return origin === 'agent' ? ledger.action(action, 'agent') : host.ledgerAction(action, origin)
+    return origin === 'agent' ? ledgerOutcome(ledger.action(action, 'agent')) : host.ledgerAction(action, origin)
   },
   ledgerQuery: async (request) => {
     await ledger.ready

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { messageContaining } from '@katanaview/ledger/testing'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { openDB } from 'idb'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
-import { type TradeInput, createLedger, LEDGER_FORMAT, type Account, type Trade } from '@katanaview/ledger'
+import { type TradeInput, createLedger, LEDGER_FORMAT, messageText, type Account, type Trade } from '@katanaview/ledger'
 import { openIdbPort } from './idb-store'
 import { BTC_PERP, T0, trade } from '@katanaview/ledger/testing'
 
@@ -158,14 +159,14 @@ describe('IndexedDB 存储', () => {
     expect(ledger.query({ kind: 'accounts' })).toHaveLength(0)
     expect(ledger.action({ type: 'account.create', name: 'y', currency: 'USDT' }, 'ui')).toMatchObject({
       ok: false,
-      message: expect.stringContaining('只读'),
+      message: messageContaining('只读'),
     })
     // 库里的记录没被动
     const check = await openDB('katana.console.ledger', 4)
     expect(await check.count('accounts')).toBe(1)
     check.close()
     // 没导出过就不让清（不静默清库）；先导出再清
-    expect(await ledger.reset()).toMatchObject({ ok: false, message: expect.stringContaining('导出') })
+    expect(await ledger.reset()).toMatchObject({ ok: false, message: messageContaining('导出') })
     expect(await openDB('katana.console.ledger', 4).then((d) => d.count('accounts'))).toBe(1)
     expect((await ledger.exportAll()).ok).toBe(true)
     expect(await ledger.reset()).toMatchObject({ ok: true })
@@ -234,7 +235,7 @@ describe('IndexedDB 存储', () => {
     // 只读：任何写入（含新的标签、复盘动作）都拒绝
     expect(ledger.action({ type: 'tag.create', name: '追高' }, 'ui')).toMatchObject({
       ok: false,
-      message: expect.stringContaining('只读'),
+      message: messageContaining('只读'),
     })
     const check = await openDB('katana.console.ledger', 4)
     expect([...check.objectStoreNames].includes('tags')).toBe(true)
@@ -250,11 +251,11 @@ describe('IndexedDB 存储', () => {
       version: 2,
       counts: { accounts: 1, playbooks: 1, tags: 0, tripReviews: 0 },
     })
-    if (!exported.ok) throw new Error(exported.message)
+    if (!exported.ok) throw new Error(messageText(exported.message))
     // 导出过了，人才能重置；之后现行格式可写，旧文件仍然导不进来
     expect(await ledger.reset()).toMatchObject({ ok: true })
     expect(ledger.store.state.status).toBe('ready')
-    expect(await ledger.importAll(exported.json)).toMatchObject({ ok: false, message: expect.stringContaining('版本') })
+    expect(await ledger.importAll(exported.json)).toMatchObject({ ok: false, message: messageContaining('版本') })
     expect(ledger.action({ type: 'tag.create', name: '追高' }, 'ui').ok).toBe(true)
   })
 
@@ -290,8 +291,8 @@ describe('IndexedDB 存储', () => {
     expect(ledger.store.state).toMatchObject({ status: 'locked', formatFound: 3 })
     // 只读，并且提示写明是旧格式、该怎么办：新的四类记录的动作同样被拒
     const refused = ledger.action({ type: 'snapshot.add', account: 'a', snapshots: [] }, 'ui')
-    expect(refused).toMatchObject({ ok: false, message: expect.stringContaining('旧格式（3）') })
-    expect(refused.ok === false && refused.message).toContain('先用旧版导出')
+    expect(refused).toMatchObject({ ok: false, message: messageContaining('旧格式（3）') })
+    expect(refused.ok === false && messageText(refused.message)).toContain('先用旧版导出')
     const check = await openDB('katana.console.ledger', 4)
     for (const kind of ['intents', 'strategyVersions', 'accountSnapshots', 'reconcileRuns'])
       expect([...check.objectStoreNames].includes(kind)).toBe(true)
@@ -300,10 +301,10 @@ describe('IndexedDB 存储', () => {
 
     const exported = await ledger.exportAll()
     expect(exported).toMatchObject({ ok: true, version: 3 })
-    if (!exported.ok) throw new Error(exported.message)
+    if (!exported.ok) throw new Error(messageText(exported.message))
     expect(await ledger.reset()).toMatchObject({ ok: true })
     expect(ledger.store.state.status).toBe('ready')
-    expect(await ledger.importAll(exported.json)).toMatchObject({ ok: false, message: expect.stringContaining('版本') })
+    expect(await ledger.importAll(exported.json)).toMatchObject({ ok: false, message: messageContaining('版本') })
   })
 
   it('库的版本比这份代码新：打不开的错误由台账当作不可用处理', async () => {

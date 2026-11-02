@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t } from '@lingui/core/macro'
 import type { ActionResult } from './types'
 
 // 品种收藏（#234）：跟账户走，所有工作区共用一份，存在个人偏好里（决策记录 0010）。
@@ -36,18 +37,18 @@ export function applySymbolFavoriteAction(
   action: SymbolFavoriteAction,
 ): { favorites: readonly string[]; result: ActionResult } {
   if (action.type === 'clear')
-    return { favorites: favorites.length === 0 ? favorites : [], result: { ok: true, message: '已清空收藏' } }
+    return { favorites: favorites.length === 0 ? favorites : [], result: { ok: true, message: t`已清空收藏` } }
   if (typeof action.base !== 'string' || action.base.length === 0 || action.base.length > MAX_BASE)
-    return { favorites, result: { ok: false, message: '资产代码不对' } }
+    return { favorites, result: { ok: false, message: t`资产代码不对` } }
   const has = favorites.includes(action.base)
   const on = action.type === 'toggle' ? !has : action.on
   if (on === has) return { favorites, result: { ok: true } }
   if (!on)
     return {
       favorites: favorites.filter((item) => item !== action.base),
-      result: { ok: true, message: `已取消收藏 ${action.base}` },
+      result: { ok: true, message: t`已取消收藏 ${action.base}` },
     }
   if (favorites.length >= MAX_SYMBOL_FAVORITES)
-    return { favorites, result: { ok: false, message: `收藏最多 ${MAX_SYMBOL_FAVORITES} 个` } }
-  return { favorites: [...favorites, action.base], result: { ok: true, message: `已收藏 ${action.base}` } }
+    return { favorites, result: { ok: false, message: t`${plural(MAX_SYMBOL_FAVORITES, { other: '收藏最多 # 个' })}` } }
+  return { favorites: [...favorites, action.base], result: { ok: true, message: t`已收藏 ${action.base}` } }
 }

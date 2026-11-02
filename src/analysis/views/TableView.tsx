@@ -7,6 +7,8 @@ import type { Stale } from '../format'
 import { columnScale, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 import { TableHeadView } from './TableHeadView'
 import { TableRowView } from './TableRowView'
+import { type Problem } from '../../i18n/problem'
+import { ReasonText } from '../../ui/ReasonText'
 
 /**
  * 表格：一行一个对象，列按 columns 取、按格式写。给了 onRow 的行能点（也能用回车）：分析组件里用来联动品种。
@@ -29,7 +31,7 @@ export function TableView({
 }: {
   columns: readonly TableColumn[]
   rows: readonly TableRow[]
-  reason?: string | null
+  reason?: string | Problem | null
   /** 表是停住的（最后一次的结果）：表上面写停在什么时候和为什么。 */
   stale?: Stale | null
   onRow?: (row: TableRow) => void
@@ -42,7 +44,7 @@ export function TableView({
   pick?: CellPick
 }) {
   const zone = useDisplayZone()
-  if (columns.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
+  if (columns.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   const scales = new Map(
     columns
       .filter((column) => column.item === 'centerBar')
@@ -57,7 +59,7 @@ export function TableView({
           <tbody>
             {rows.length === 0 && (
               <tr className={reason ? 'is-empty is-unavailable' : 'is-empty'}>
-                <td colSpan={columns.length}>{reason ?? (empty || '—')}</td>
+                <td colSpan={columns.length}>{reason ? <ReasonText reason={reason} /> : empty || '—'}</td>
               </tr>
             )}
             {rows.map((row, i) => {

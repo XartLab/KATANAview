@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react'
 import {
   NO_PLAYBOOK,
   PERIODS,
@@ -9,6 +10,7 @@ import {
   type Account,
   type Playbook,
 } from '@katanaview/ledger'
+import { translateMessage } from '../../i18n/translate-message'
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Select } from '../../ui/Select'
@@ -16,6 +18,7 @@ import { DateTimeInput } from '../../ui/DateTimeInput'
 import type { PanelContext } from '../kit/types'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { FILLS_OPTIONS } from '../ledger-tables/journal-view'
+import { optionsText } from '../kit/label-text'
 import { playbookLabel } from '../ledger-tables/PlaybookCell'
 
 // 交易日志顶上那一行过滤（照 ATAS X Trading Journal，#232 实测）：时段、起止日期、账户、来源（手工 / 导入 / 模拟 / 回放 / 实盘，#253）、品种、剧本。
@@ -43,6 +46,7 @@ export function JournalFilterBar({
   playbooks: readonly Playbook[]
   hasEstimated: boolean
 }) {
+  useLingui()
   const set = (key: string, value: string) => ctx.dispatch({ type: 'set', key, value })
   const shown = rangeLabel(filter, now, zonedClock(useDisplayZone()))
   const dateValue = (side: 'from' | 'to') => (filter.period === 'custom' ? filter[side] : (shown[side] ?? ''))
@@ -64,7 +68,7 @@ export function JournalFilterBar({
   )
   const sourceOptions: (readonly [string, string])[] = [
     [ALL, '全部来源'],
-    ...ACCOUNT_SOURCES.map((source) => [source, SOURCE_NAMES[source]] as const),
+    ...ACCOUNT_SOURCES.map((source) => [source, translateMessage(SOURCE_NAMES[source])] as const),
   ]
   const instrumentOptions = withCurrent(
     [[ALL, '全部品种'], ...instruments.map((ref) => [ref, instrumentCode(ref)] as const)],
@@ -82,7 +86,7 @@ export function JournalFilterBar({
         label="时段"
         width={104}
         value={filter.period}
-        options={PERIODS}
+        options={PERIODS.map(([id, name]) => [id, translateMessage(name)] as const)}
         onValue={(value) => set('period', value)}
       />
       <DateTimeInput label="起始" size="sm" date={dateValue('from')} onDate={(value) => editDate('from', value)} />
@@ -109,7 +113,7 @@ export function JournalFilterBar({
           label="成交精度"
           width={120}
           value={filter.fills || 'all'}
-          options={FILLS_OPTIONS}
+          options={optionsText(FILLS_OPTIONS)}
           onValue={(value) => set('fills', value)}
         />
       )}

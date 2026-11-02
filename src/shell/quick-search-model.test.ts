@@ -26,8 +26,13 @@ const SOURCES: QuickSearchSources = {
   panels: CATALOG_ITEMS,
   timeframes: TIMEFRAMES,
   settingsPages: [
-    { id: 'hotkeys', title: '快捷键', items: [{ id: 'list', title: '全部快捷键' }] },
-    { id: 'sound', title: '声音', items: [{ id: 'volume', title: '音量' }] },
+    {
+      id: 'hotkeys',
+      title: '快捷键',
+      aliases: ['快捷键'],
+      items: [{ id: 'list', title: '全部快捷键', aliases: ['全部快捷键'] }],
+    },
+    { id: 'sound', title: '声音', aliases: ['声音'], items: [{ id: 'volume', title: '音量', aliases: ['音量'] }] },
   ],
   priceScales: SCALES,
 }

@@ -30,14 +30,14 @@ export function deltaTurnaround(bars: readonly Bar[], inputs: StudyInputs): Stud
 
 export const DELTA_TURNAROUND: StudyDef = {
   id: 'delta-turnaround',
-  title: 'Delta 反转（Delta Turnaround）',
-  short: 'Delta 反转',
+  title: 'Delta Turnaround',
+  short: 'Delta Turnaround',
   overlay: true,
   precision: null,
   needs: 'trades',
   inputs: [
-    { key: 'up', label: '向上信号', type: 'bool', default: true, legend: false },
-    { key: 'down', label: '向下信号', type: 'bool', default: true, legend: false },
+    { key: 'up', label: 'Up signal', type: 'bool', default: true, legend: false },
+    { key: 'down', label: 'Down signal', type: 'bool', default: true, legend: false },
   ],
   compute: deltaTurnaround,
 }

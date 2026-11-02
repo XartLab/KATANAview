@@ -7,6 +7,7 @@ import {
   type AlertRule,
   type PriceAlert,
 } from '@katanaview/alerts'
+import { msg } from '@lingui/core/macro'
 import { WINDOWS } from '../panels/kit/alerts'
 import type { ShellDialog } from '../panels/kit/types'
 
@@ -19,11 +20,11 @@ export type AlertTarget = Extract<ShellDialog, { type: 'alert' }>
 const HOUR = 3_600_000
 const DEFAULT_WINDOW = WINDOWS[3][0]
 export const EXPIRIES = [
-  ['never', '不过期'],
-  ['1h', '1 小时'],
-  ['1d', '1 天'],
-  ['1w', '1 周'],
-  ['30d', '30 天'],
+  ['never', msg`不过期`],
+  ['1h', msg`1 小时`],
+  ['1d', msg`1 天`],
+  ['1w', msg`1 周`],
+  ['30d', msg`30 天`],
 ] as const
 const EXPIRY_MS: Record<string, number> = { '1h': HOUR, '1d': 24 * HOUR, '1w': 7 * 24 * HOUR, '30d': 30 * 24 * HOUR }
 

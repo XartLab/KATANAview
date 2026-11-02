@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readFileSync } from 'node:fs'
 import { PINE_CATALOG } from '@katanaview/chart'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { HOTKEYS } from '../hotkeys/hotkey-table'
@@ -95,7 +94,9 @@ describe('功能名字的文案 id', () => {
 
   it('en 为空的条数不超过上限', () => {
     // 直接读 en.po：空的 msgstr 经构建编译后会补上中文源文，从编译结果里看不出空。
-    const po = readFileSync(new URL('./locales/en.po', import.meta.url), 'utf8')
+    const po = Object.values(
+      import.meta.glob<string>('../**/locales/en.po', { query: '?raw', import: 'default', eager: true }),
+    ).join('\n')
     const emptyInPo = new Set([...po.matchAll(/^msgid "([^"]+)"\nmsgstr ""\n(?!")/gm)].map((match) => match[1]))
     const empty = all.filter((item) => emptyInPo.has(item.id)).map((item) => item.id)
     expect(empty.length, `英文还空着：${empty.join(' ')}`).toBeLessThanOrEqual(EN_EMPTY_MAX)
@@ -118,11 +119,11 @@ describe('功能名字的文案 id', () => {
 })
 
 describe('图表包的 K 线形态与 TradingView 指标名', () => {
-  it('图表包目录里的每一条在应用里都有名字，中文源文跟包里的默认名一致', () => {
+  it('图表包目录里的每一条在应用里都有名字，英文名跟包里的默认名一致', () => {
     for (const item of PINE_CATALOG) {
       const title = PINE_TITLES[item.id]
       expect(title, item.id).toBeDefined()
-      expect(catalogs.textIn('zh-CN', `study.${item.id}.title`), item.id).toBe(item.title)
+      expect(catalogs.textIn('en', `study.${item.id}.title`), item.id).toBe(item.title)
     }
     expect(Object.keys(PINE_TITLES).sort()).toEqual(PINE_CATALOG.map((item) => item.id).sort())
   })

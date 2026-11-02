@@ -9,9 +9,9 @@ const dayOf = (time: number) => Math.floor(time / 86_400_000)
 // VWAP 的重置周期（#592）：照 TradingView VWAP 的 Anchor Period 与 ATAS VWAP/TWAP 的周期，先做日 / 周 / 月，都按 UTC 切；
 // 周从周一 00:00 UTC 起（1970-01-01 是周四，往前挪 3 天对齐到周一）。
 const VWAP_ANCHORS = [
-  ['day', '日'],
-  ['week', '周'],
-  ['month', '月'],
+  ['day', 'Day'],
+  ['week', 'Week'],
+  ['month', 'Month'],
 ] as const
 const VWAP_BAND = 'rgba(154,111,224,0.55)'
 
@@ -57,15 +57,15 @@ function anchoredVwap(bars: readonly Bar[], price: readonly number[], period: (t
 
 export const VWAP_TWAP: StudyDef = {
   id: 'vwap-twap',
-  title: 'VWAP（按日、周、月重置）',
+  title: 'VWAP/TWAP',
   short: 'VWAP',
   overlay: true,
   precision: null,
   inputs: [
     src('hlc3'),
-    { key: 'anchor', label: '重置周期', type: 'enum', default: 'day', options: VWAP_ANCHORS },
-    float('band1', '带 1 倍数', 1, 0, 10, 0.1),
-    float('band2', '带 2 倍数', 2, 0, 10, 0.1),
+    { key: 'anchor', label: 'Anchor period', type: 'enum', default: 'day', options: VWAP_ANCHORS },
+    float('band1', 'Band 1 multiplier', 1, 0, 10, 0.1),
+    float('band2', 'Band 2 multiplier', 2, 0, 10, 0.1),
   ],
   compute: (bars, inputs) => {
     const price = source(bars, inputs.source as Source)
@@ -79,8 +79,8 @@ export const VWAP_TWAP: StudyDef = {
         vwap.map((value, bar) => (value === null ? null : value + sign * mult * deviation[bar]!))
       const tag = index + 1
       plots.push(
-        line(`upper${tag}`, `上带 ${tag}`, offset(1), VWAP_BAND),
-        line(`lower${tag}`, `下带 ${tag}`, offset(-1), VWAP_BAND),
+        line(`upper${tag}`, `Upper band ${tag}`, offset(1), VWAP_BAND),
+        line(`lower${tag}`, `Lower band ${tag}`, offset(-1), VWAP_BAND),
       )
       bands.push({ upper: `upper${tag}`, lower: `lower${tag}`, color: 'rgba(154,111,224,0.06)' })
     }

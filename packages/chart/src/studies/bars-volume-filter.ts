@@ -14,11 +14,11 @@ const DAY = 86_400_000
 const ORANGE = '#ffa500'
 
 const TYPES = [
-  ['volume', '成交量'],
-  ['ticks', '笔数'],
+  ['volume', 'Volume'],
+  ['ticks', 'Trades'],
   ['delta', 'Delta'],
-  ['bid', '主动卖（Bid）'],
-  ['ask', '主动买（Ask）'],
+  ['bid', 'Bid'],
+  ['ask', 'Ask'],
 ] as const
 
 const n = (inputs: StudyInputs, key: string) => Number(inputs[key]) || 0
@@ -73,24 +73,32 @@ export function barsVolumeFilter(bars: readonly Bar[], inputs: StudyInputs): Stu
 
 export const BARS_VOLUME_FILTER: StudyDef = {
   id: 'bars-volume-filter',
-  title: 'K 线量过滤（Bar’s Volume Filter）',
-  short: 'K 线量过滤',
+  title: "Bar's volume filter",
+  short: 'Bar volume filter',
   overlay: true,
   precision: null,
   // 按成交量过滤普通 K 线就够；笔数、Delta、主动买卖要从逐笔建的柱。
   needs: (inputs) => (inputs.type === 'volume' ? undefined : 'trades'),
   inputs: [
-    { key: 'type', label: '按什么过滤', type: 'enum', default: 'volume', options: TYPES },
-    { key: 'minEnabled', label: '启用下限', type: 'bool', default: false, legend: false },
-    { key: 'min', label: '下限（量 ≥ 它才涂）', type: 'float', default: 0, min: -1e12, max: 1e12, legend: false },
-    { key: 'maxEnabled', label: '启用上限', type: 'bool', default: true, legend: false },
-    { key: 'max', label: '上限（量 ≤ 它才涂）', type: 'float', default: 100, min: -1e12, max: 1e12, legend: false },
-    { key: 'color', label: '过滤色', type: 'color', default: ORANGE, legend: false },
-    { key: 'timeFilter', label: '启用时间段（UTC）', type: 'bool', default: false, legend: false },
-    { key: 'startHour', label: '开始（时）', type: 'int', default: 0, min: 0, max: 23, legend: false },
-    { key: 'startMinute', label: '开始（分）', type: 'int', default: 0, min: 0, max: 59, legend: false },
-    { key: 'endHour', label: '结束（时，不含）', type: 'int', default: 0, min: 0, max: 23, legend: false },
-    { key: 'endMinute', label: '结束（分）', type: 'int', default: 0, min: 0, max: 59, legend: false },
+    { key: 'type', label: 'Filter by', type: 'enum', default: 'volume', options: TYPES },
+    { key: 'minEnabled', label: 'Enable minimum', type: 'bool', default: false, legend: false },
+    { key: 'min', label: 'Minimum (paint if ≥ this)', type: 'float', default: 0, min: -1e12, max: 1e12, legend: false },
+    { key: 'maxEnabled', label: 'Enable maximum', type: 'bool', default: true, legend: false },
+    {
+      key: 'max',
+      label: 'Maximum (paint if ≤ this)',
+      type: 'float',
+      default: 100,
+      min: -1e12,
+      max: 1e12,
+      legend: false,
+    },
+    { key: 'color', label: 'Filter color', type: 'color', default: ORANGE, legend: false },
+    { key: 'timeFilter', label: 'Enable time range (UTC)', type: 'bool', default: false, legend: false },
+    { key: 'startHour', label: 'Start (hour)', type: 'int', default: 0, min: 0, max: 23, legend: false },
+    { key: 'startMinute', label: 'Start (minute)', type: 'int', default: 0, min: 0, max: 59, legend: false },
+    { key: 'endHour', label: 'End (hour, exclusive)', type: 'int', default: 0, min: 0, max: 23, legend: false },
+    { key: 'endMinute', label: 'End (minute)', type: 'int', default: 0, min: 0, max: 59, legend: false },
   ],
   compute: barsVolumeFilter,
 }

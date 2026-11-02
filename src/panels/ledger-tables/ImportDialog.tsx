@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useRef, useState } from 'react'
 import {
@@ -10,6 +12,7 @@ import {
   type CsvProfile,
   type ParsedImport,
 } from '../../ledger/csv'
+import { ledgerOutcome } from '../../ledger/outcome'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Segmented } from '../../ui/Segmented'
@@ -19,6 +22,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { FormMessage } from './FormMessage'
 import { FormRow } from './FormRow'
+import { ImportSummary } from './ImportSummary'
 import { formatMoneyList, readAccounts } from './ledger-view'
 import { useLedgerRead } from './use-ledger'
 
@@ -45,7 +49,7 @@ async function analyze(source: Source): Promise<Analysis> {
   if (preview.profile === null)
     return {
       ok: false,
-      message: '认不出这份文件的格式（支持：KATANA 台账导出的 CSV、币安 U 本位永续成交）。可以在上面手动选格式。',
+      message: t`认不出这份文件的格式（支持：KATANA 台账导出的 CSV、币安 U 本位永续成交）。可以在上面手动选格式。`,
     }
   const parsed = await parseCsv(text, {
     fileName: source.name,
@@ -56,14 +60,18 @@ async function analyze(source: Source): Promise<Analysis> {
 }
 
 export function ImportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+  const { t } = useLingui()
   return (
     <ConsoleDialog
       open={open}
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="导入 CSV"
-      description="从 CSV 文件导入成交：选文件、核对列映射、看新增和重复各几笔，再导入。"
+      title={t`导入 CSV`}
+      description={t({
+        message: '从 CSV 文件导入成交：选文件、核对列映射、看新增和重复各几笔，再导入。',
+        context: 'tooltip',
+      })}
       width={680}
       className="kc-lt-dialog"
     >
@@ -73,6 +81,7 @@ export function ImportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: 
 }
 
 function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const version = useSelector(host.ledger.store, (state) => state.version)
   const accounts = useLedgerRead(readAccounts).filter(
@@ -108,6 +117,8 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
   const creating = accountId === NEW_ACCOUNT
   const quote = parsed?.instruments[0]?.quote
   const currency = newCurrency ?? quote ?? 'USDT'
+  // 账户名的默认值写进台账（账户是数据），不随界面语言变：仍是中文字面量。
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 台账里的账户名是写下去的数据，不翻（docs/contributing/i18n.md「包里的文案」）
   const accountName = newName ?? (source ? `导入 ${source.name.replace(/\.[^.]+$/, '')}` : '')
 
   // 写入前的试算：同一套校验与去重，不提交。新账户还没有，全部是新增。
@@ -115,15 +126,17 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
     if (!parsed || parsed.errors.length > 0 || parsed.rows.length === 0 || creating) return null
     // version 变了（台账里的记录变了）要重新试算
     void version
-    return host.ledger.preview(
-      {
-        type: 'import.commit',
-        account: accountId,
-        rows: parsed.rows,
-        file: parsed.file,
-        instruments: parsed.instruments,
-      },
-      'import',
+    return ledgerOutcome(
+      host.ledger.preview(
+        {
+          type: 'import.commit',
+          account: accountId,
+          rows: parsed.rows,
+          file: parsed.file,
+          instruments: parsed.instruments,
+        },
+        'import',
+      ),
     )
   }, [parsed, creating, accountId, version, host.ledger])
 
@@ -133,7 +146,7 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
     parsed !== null && parsed.errors.length === 0 && parsed.rows.length > 0 && !busy && !result?.done && !nothingNew
   const doImport = () => {
     if (!parsed || !canImport) return
-    if (creating && accountName.trim() === '') return setResult({ text: '新账户要有名字', bad: true, done: false })
+    if (creating && accountName.trim() === '') return setResult({ text: t`新账户要有名字`, bad: true, done: false })
     setBusy(true)
     let target = accountId
     let created: string | null = null
@@ -141,7 +154,7 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
       const made = host.ledgerAction({ type: 'account.create', name: accountName.trim(), currency, source: 'import' })
       if (!made.ok || !('id' in made) || made.id === undefined) {
         setBusy(false)
-        return setResult({ text: made.message ?? '建不了账户', bad: true, done: false })
+        return setResult({ text: made.message ?? t`建不了账户`, bad: true, done: false })
       }
       target = made.id
       created = made.id
@@ -156,13 +169,13 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
       if (created) host.ledgerAction({ type: 'account.delete', account: created })
       return setResult({ text: outcome.message, bad: true, done: false })
     }
-    setResult({ text: outcome.message ?? '已导入', bad: false, done: true })
+    setResult({ text: outcome.message ?? t`已导入`, bad: false, done: true })
   }
 
   const profileOptions = [
     [
       AUTO,
-      profile ? `自动识别（${CSV_PROFILES.find((entry) => entry.id === profile)?.name ?? profile}）` : '自动识别',
+      profile ? t`自动识别（${CSV_PROFILES.find((entry) => entry.id === profile)?.name ?? profile}）` : t`自动识别`,
     ] as const,
     ...CSV_PROFILES.map((entry) => [entry.id, entry.name] as const),
   ]
@@ -170,27 +183,27 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
   return (
     <>
       <div className="k-dlg-body kc-lt-form kc-lt-import">
-        <FormRow label="文件" hint={source ? undefined : 'CSV，UTF-8 或 GBK'}>
+        <FormRow label={t`文件`} hint={source ? undefined : t({ message: 'CSV，UTF-8 或 GBK', context: 'tooltip' })}>
           <input
             ref={input}
             type="file"
             accept=".csv,.txt,text/csv"
             className="kc-visually-hidden"
-            aria-label="选择 CSV 文件"
+            aria-label={t`选择 CSV 文件`}
             onChange={(event) => {
               void onFile(event.target.files?.[0])
               event.target.value = ''
             }}
           />
-          <Button onClick={() => input.current?.click()}>{source ? '换一个文件…' : '选择文件…'}</Button>
+          <Button onClick={() => input.current?.click()}>{source ? t`换一个文件…` : t`选择文件…`}</Button>
           {source && <span className="kc-lt-file">{source.name}</span>}
         </FormRow>
         {source && (
           <>
-            <FormRow label="编码">
+            <FormRow label={t`编码`}>
               <Segmented
                 size="sm"
-                label="文件编码"
+                label={t`文件编码`}
                 value={source.encoding}
                 options={[
                   ['utf-8', 'UTF-8'],
@@ -199,9 +212,9 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
                 onValue={(value) => run({ ...source, encoding: value as 'utf-8' | 'gbk' })}
               />
             </FormRow>
-            <FormRow label="格式">
+            <FormRow label={t`格式`}>
               <Select
-                label="文件格式"
+                label={t`文件格式`}
                 width={260}
                 value={source.profile}
                 options={profileOptions}
@@ -209,9 +222,12 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
               />
             </FormRow>
             {profile === 'binance-um' && (
-              <FormRow label="时区" hint="文件里的时间按它读：UTC、+08:00 或 Asia/Shanghai">
+              <FormRow
+                label={t`时区`}
+                hint={t({ message: '文件里的时间按它读：UTC、+08:00 或 Asia/Shanghai', context: 'tooltip' })}
+              >
                 <TextInput
-                  aria-label="时区"
+                  aria-label={t`时区`}
                   value={source.zone ?? defaultZone}
                   onChange={(event) => run({ ...source, zone: event.target.value.trim() || null })}
                 />
@@ -223,21 +239,19 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
         {analysis && !analysis.ok && <FormMessage text={analysis.message} bad />}
         {analysis?.ok && (
           <>
-            <section className="kc-lt-section" aria-label="列映射">
-              <h4>列映射</h4>
+            <section className="kc-lt-section" aria-label={t`列映射`}>
+              <h4>{t`列映射`}</h4>
               <ul className="kc-lt-mapping">
                 {analysis.preview.mapping.map((entry) => (
                   <li key={entry.field} className={entry.column === null && entry.required ? 'is-bad' : undefined}>
                     <span>{entry.field}</span>
-                    <b>{entry.column ?? (entry.required ? '缺这一列' : '没有')}</b>
+                    <b>{entry.column ?? (entry.required ? t`缺这一列` : t`没有`)}</b>
                   </li>
                 ))}
               </ul>
             </section>
-            <section className="kc-lt-section" aria-label="前几行">
-              <h4>
-                前 {Math.min(SAMPLE_ROWS, analysis.preview.rows)} 行（共 {analysis.preview.rows} 行）
-              </h4>
+            <section className="kc-lt-section" aria-label={t`前几行`}>
+              <h4>{t`前 ${Math.min(SAMPLE_ROWS, analysis.preview.rows)} 行（共 ${analysis.preview.rows} 行）`}</h4>
               <div className="kc-lt-sample">
                 <table>
                   <thead>
@@ -260,24 +274,30 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
               </div>
             </section>
             {!result?.done && (
-              <section className="kc-lt-section" aria-label="导入结果预览">
-                <h4>导入预览</h4>
+              <section className="kc-lt-section" aria-label={t`导入结果预览`}>
+                <h4>{t`导入预览`}</h4>
                 {analysis.parsed.errors.length > 0 ? (
                   <ul className="kc-lt-errors" role="alert">
                     {analysis.parsed.errors.map((error) => (
                       <li key={error}>{error}</li>
                     ))}
-                    <li>有错误，整批不能导入。改好文件再选，或换一个格式。</li>
+                    <li>{t`有错误，整批不能导入。改好文件再选，或换一个格式。`}</li>
                   </ul>
                 ) : (
                   <p className="kc-lt-summary">
-                    解析出 <b>{analysis.parsed.rows.length}</b> 笔成交，涉及 {analysis.parsed.instruments.length}{' '}
-                    个品种。
+                    <ImportSummary
+                      rows={analysis.parsed.rows.length}
+                      instruments={analysis.parsed.instruments.length}
+                    />
                     {creating
-                      ? ' 目标是新账户，全部会是新增。'
+                      ? ` ${t`目标是新账户，全部会是新增。`}`
                       : dry
                         ? dry.ok
-                          ? ` 新增 ${dry.added ?? 0} 笔，重复 ${dry.skipped ?? 0} 笔${dry.conflicts ? `，冲突 ${dry.conflicts} 笔（同一成交号但价格或数量不同，不写入）` : ''}。`
+                          ? ` ${
+                              dry.conflicts
+                                ? t`新增 ${dry.added ?? 0} 笔，重复 ${dry.skipped ?? 0} 笔，冲突 ${dry.conflicts} 笔（同一成交号但价格或数量不同，不写入）。`
+                                : t`新增 ${dry.added ?? 0} 笔，重复 ${dry.skipped ?? 0} 笔。`
+                            }`
                           : ` ${dry.message}`
                         : ''}
                   </p>
@@ -289,37 +309,39 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
                 ))}
                 {analysis.parsed.reportedPnl.length > 0 && (
                   <p className="kc-lt-hint">
-                    文件里交易所报的已实现盈亏合计 {formatMoneyList(analysis.parsed.reportedPnl)}
-                    ：只给你对照，台账按成交自己配对算，不采用它。
+                    {t`文件里交易所报的已实现盈亏合计 ${formatMoneyList(analysis.parsed.reportedPnl)}：只给你对照，台账按成交自己配对算，不采用它。`}
                   </p>
                 )}
               </section>
             )}
-            <FormRow label="导入到" hint={creating ? undefined : '导入来源的账户'}>
+            <FormRow
+              label={t`导入到`}
+              hint={creating ? undefined : t({ message: '导入来源的账户', context: 'tooltip' })}
+            >
               <Select
-                label="目标账户"
+                label={t`目标账户`}
                 width={240}
                 value={accountId}
                 options={[
                   ...accounts.map((entry) => [entry.id, entry.name] as const),
-                  [NEW_ACCOUNT, '新建账户…'] as const,
+                  [NEW_ACCOUNT, t`新建账户…`] as const,
                 ]}
                 onValue={setAccount}
               />
             </FormRow>
             {creating && (
               <>
-                <FormRow label="账户名">
+                <FormRow label={t`账户名`}>
                   <TextInput
-                    aria-label="账户名"
+                    aria-label={t`账户名`}
                     maxLength={64}
                     value={accountName}
                     onChange={(event) => setNewName(event.target.value)}
                   />
                 </FormRow>
-                <FormRow label="账户币种" hint="盈亏和余额按它算">
+                <FormRow label={t`账户币种`} hint={t({ message: '盈亏和余额按它算', context: 'tooltip' })}>
                   <TextInput
-                    aria-label="账户币种"
+                    aria-label={t`账户币种`}
                     maxLength={16}
                     value={currency}
                     onChange={(event) => setNewCurrency(event.target.value.toUpperCase())}
@@ -333,10 +355,12 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
       </div>
       <footer className="k-dlg-foot">
         <span className="k-spacer" />
-        <Button onClick={onClose}>{result?.done ? '关闭' : '取消'}</Button>
+        <Button onClick={onClose}>{result?.done ? t`关闭` : t`取消`}</Button>
         {!result?.done && (
           <Button variant="primary" disabled={!canImport} onClick={doImport}>
-            {parsed && parsed.errors.length === 0 ? `导入 ${dry?.added ?? parsed.rows.length} 笔` : '导入'}
+            {parsed && parsed.errors.length === 0
+              ? t`${plural(dry?.added ?? parsed.rows.length, { other: '导入 # 笔' })}`
+              : t`导入`}
           </Button>
         )}
       </footer>

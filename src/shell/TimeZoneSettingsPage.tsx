@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Fragment, useMemo, useState } from 'react'
 import { symbolTimeZone } from '@katanaview/market'
@@ -16,6 +17,7 @@ import type { SettingsPageProps } from './settings-types'
 // 选了立刻生效（跟声音一样）。设置项的 id 在 settings-pages.ts 的登记表里。
 
 export function TimeZoneSettingsPage({ controller, show }: SettingsPageProps) {
+  const { t } = useLingui()
   const zone = useSelector(controller.store, (state) => state.prefs.displayZone)
   const [query, setQuery] = useState('')
   // 偏移按打开这一页的这一刻算（夏令时）；中文名要问 Intl 四百多次，只在这一页开着时算一遍。
@@ -33,25 +35,25 @@ export function TimeZoneSettingsPage({ controller, show }: SettingsPageProps) {
   return (
     <div className="kc-tm kc-settings-rows">
       <TextInput
-        aria-label="搜索时区"
-        placeholder="搜索：纽约、new york、北美东部、UTC+8"
+        aria-label={t`搜索时区`}
+        placeholder={t`搜索：纽约、new york、北美东部、UTC+8`}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
       <div className="k-label kc-tm-head">
-        显示时区
+        {t`显示时区`}
         <span>
           {shown.length} / {rows.length}
         </span>
       </div>
-      <div className="kc-tm-list" role="listbox" aria-label="时区">
-        {shown.length === 0 && <p className="kc-tm-empty">没有对得上的时区。</p>}
+      <div className="kc-tm-list" role="listbox" aria-label={t`时区`}>
+        {shown.length === 0 && <p className="kc-tm-empty">{t`没有对得上的时区。`}</p>}
         {shown.map((row, index) => {
           const current = row.zone === zone
           const heading = row.group !== shown[index - 1]?.group
           return (
             <Fragment key={row.zone}>
-              {heading && <div className="k-label kc-tm-group">{row.group === 'common' ? '常用' : '按偏移排'}</div>}
+              {heading && <div className="k-label kc-tm-group">{row.group === 'common' ? t`常用` : t`按偏移排`}</div>}
               <div className={`kc-tm-row${current ? ' is-current' : ''}`}>
                 <button
                   type="button"

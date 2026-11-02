@@ -4,6 +4,8 @@ import { groupTitle, type RowGroup } from '../groups'
 import { columnScale, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 import { TableHeadView } from './TableHeadView'
 import { TableRowView } from './TableRowView'
+import { type Problem } from '../../i18n/problem'
+import { ReasonText } from '../../ui/ReasonText'
 
 /** 组标题行上的进度：取组里第一行的两个字段（例如晋级 8/33）。 */
 export type GroupProgress = { label: string; done: string; total: string }
@@ -34,14 +36,14 @@ export function GroupedListView({
   template?: string
   progress?: GroupProgress
   mutedLabel?: string
-  reason?: string | null
+  reason?: string | Problem | null
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
   /** 列声明了 channel 的格子点了写通道。 */
   pick?: CellPick
 }) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
-  if (columns.length === 0) return <p className="kc-an-table-reason">{reason ?? '—'}</p>
+  if (columns.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   const all = groups.flatMap((group) => [...group.rows, ...group.muted])
   const scales = new Map(
     columns.filter((column) => column.item === 'centerBar').map((column) => [column.key, columnScale(all, column.key)]),
@@ -59,7 +61,7 @@ export function GroupedListView({
         {groups.length === 0 && (
           <tbody>
             <tr className={reason ? 'is-empty is-unavailable' : 'is-empty'}>
-              <td colSpan={columns.length}>{reason ?? '—'}</td>
+              <td colSpan={columns.length}>{reason ? <ReasonText reason={reason} /> : '—'}</td>
             </tr>
           </tbody>
         )}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite-plus'
 
@@ -13,7 +13,15 @@ import type { Plugin } from 'vite-plus'
 
 export const MESSAGE_CLASSES_MODULE = 'virtual:message-classes'
 const RESOLVED = `\0${MESSAGE_CLASSES_MODULE}`
-const SOURCE_PO = join(dirname(fileURLToPath(import.meta.url)), '../src/i18n/locales/zh-CN.po')
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '../src')
+
+/** src 下所有源语言目录：目录按面板拆成多份（#1320），每个 locales/zh-CN.po 都读。排好序，输出不随文件系统的顺序变。 */
+export function sourcePoFiles(src: string = SRC): string[] {
+  return readdirSync(src, { recursive: true, encoding: 'utf8' })
+    .filter((path) => path.endsWith(`${sep}locales${sep}zh-CN.po`))
+    .sort()
+    .map((path) => join(src, path))
+}
 
 /** 带这些上下文的文案归对应的类；其余（没有上下文、别的上下文）都是「界面」。上下文的名字是约定，写在 docs/contributing/i18n.md。 */
 export const CLASS_CONTEXTS = { tooltip: 'tooltip', newdata: 'newdata' } as const
@@ -65,14 +73,24 @@ export function messageClassIds(po: string): MessageClassIds {
   return out
 }
 
+/** 几份目录各自抽出的分类索引合成一份。 */
+export function mergeClassIds(parts: readonly MessageClassIds[]): MessageClassIds {
+  return {
+    tooltip: parts.flatMap((part) => part.tooltip),
+    newdata: parts.flatMap((part) => part.newdata),
+    contexts: Object.assign({}, ...parts.map((part) => part.contexts)) as Record<string, string>,
+  }
+}
+
 export function messageClassesPlugin(): Plugin {
   return {
     name: 'katana:message-classes',
     resolveId: (id) => (id === MESSAGE_CLASSES_MODULE ? RESOLVED : null),
     load(id) {
       if (id !== RESOLVED) return null
-      this.addWatchFile(SOURCE_PO)
-      const ids = messageClassIds(readFileSync(SOURCE_PO, 'utf8'))
+      const files = sourcePoFiles()
+      for (const file of files) this.addWatchFile(file)
+      const ids = mergeClassIds(files.map((file) => messageClassIds(readFileSync(file, 'utf8'))))
       return `export const tooltipIds = ${JSON.stringify(ids.tooltip)}\nexport const newdataIds = ${JSON.stringify(ids.newdata)}\nexport const contexts = ${JSON.stringify(ids.contexts)}\n`
     },
   }

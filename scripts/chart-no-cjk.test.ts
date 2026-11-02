@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
 import { DEFAULT_LABELS } from '../packages/chart/src/model/labels'
 
-// 图表包（packages/chart）单独发布、不带翻译表（#1468，规格 #1460）：studies 之外，界面文字要么经 Intl 写，要么经宿主给的 localization.labels，
-// 包内默认是英文。所以 model、primitives、view 里除注释外不许有中文（studies 的指标名与参数名归 #1461，不在这里）。
+// 图表包（packages/chart）单独发布、不带翻译表（#1468，规格 #1460）：界面文字要么经 Intl 写，要么经宿主给的 localization.labels，包内默认是英文。
+// 所以 model、primitives、view、studies 里除注释外不许有中文（#1522：指标文件全部搬完，studies 整目录进来）。
 
 const ROOT = fileURLToPath(new URL('../packages/chart/src/', import.meta.url))
-const DIRS = ['model', 'primitives', 'view']
+const DIRS = ['model', 'primitives', 'view', 'studies']
 const CJK = /[㐀-鿿＀-￯　-〿]/
 
 function walk(dir: string): string[] {
@@ -22,8 +22,8 @@ function walk(dir: string): string[] {
 /** 去掉注释（块注释与行注释；`://` 不算行注释，网址里有）。字符串留着：写死在字符串里的中文正是要抓的。 */
 const withoutComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 
-describe('图表包 studies 之外没有写死的中文', () => {
-  it('model、primitives、view 里除注释与测试外，一个中文字符都没有', () => {
+describe('图表包没有写死的中文', () => {
+  it('model、primitives、view、studies 里除注释与测试外，一个中文字符都没有', () => {
     const files = DIRS.flatMap((dir) => walk(join(ROOT, dir))).filter(
       (file) => file.endsWith('.ts') && !file.endsWith('.test.ts'),
     )

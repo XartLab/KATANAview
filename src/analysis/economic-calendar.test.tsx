@@ -3,9 +3,11 @@ import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { describeDataset, MACRO_CALENDAR, type DatasetTable } from '@katanaview/market/wire'
+import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { activateLocale } from '../i18n/i18n'
+import { activateLocale, i18n } from '../i18n/i18n'
 import { setDisplayZone } from '../time/current'
 import { boundDatasets, checkDefinition } from './definition'
 import { CALENDAR_DEFAULTS, economicCalendarTool } from './economic-calendar'
@@ -14,6 +16,9 @@ import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { tableData } from './table-rows'
 import { activeTool, BUILT_IN_TOOLS } from './tools'
 import { TableView } from './views/TableView'
+
+/** 组件里用了 useLingui，渲染要经 I18nProvider（和线上一样）。 */
+const renderWithI18n = (node: ReactNode) => renderToStaticMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 // 内置工具「经济日历」（#634）：定义合规、只要数据集 macro.calendar（不要行情、不要品种）、四个下拉的值原样进数据集的参数、
 // 改了就重新取；表按显示时区分日，公布值比预期高写涨色、低写跌色，单位接在数后面，没有事件写明。数据集用测试里的一张表，不连服务。
@@ -186,7 +191,7 @@ describe('内置工具：经济日历', () => {
     const data = tableData(subscription.value)
     subscription.unsubscribe()
     expect(data.rows).toEqual([])
-    expect(data.reason).toContain('macro.calendar')
+    expect(JSON.stringify(data.reason)).toContain('macro.calendar')
   })
 })
 
@@ -273,7 +278,7 @@ describe('经济日历的表', () => {
     }
   ).columns
   const render = (rows: typeof ROWS, props: { empty?: string } = {}) =>
-    renderToStaticMarkup(<TableView columns={columns} rows={rows} groupBy="time" {...props} />)
+    renderWithI18n(<TableView columns={columns} rows={rows} groupBy="time" {...props} />)
 
   it('按日分组：每到新的一天（显示时区）插一行日期', () => {
     setDisplayZone('utc')
@@ -312,7 +317,7 @@ describe('经济日历的表', () => {
   it('没有事件：写明，不是「—」；取不到时写原因', () => {
     expect(render([], { empty: 'none here' })).toContain('none here')
     expect(
-      renderToStaticMarkup(<TableView columns={columns} rows={[]} reason="上游回了 403" groupBy="time" empty="x" />),
+      renderWithI18n(<TableView columns={columns} rows={[]} reason="上游回了 403" groupBy="time" empty="x" />),
     ).toContain('上游回了 403')
   })
 })

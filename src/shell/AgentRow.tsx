@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { plural } from '@lingui/core/macro'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { useSelector } from '@tanstack/react-store'
 import { Bot, ChevronDown, Trash2 } from 'lucide-react'
@@ -35,10 +37,10 @@ const LEVEL_OPTIONS: readonly (readonly [Level, string])[] = [
   ['allow', LEVEL_NAMES.allow],
 ]
 
-const describeScope = (grant: AgentGrant): string =>
-  grant.scope === 'all' ? '全部工作区' : `${grant.scope.length} 个工作区`
-
 export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGrant; controller: ConsoleController }) {
+  const { t } = useLingui()
+  const describeScope = (): string =>
+    grant.scope === 'all' ? t`全部工作区` : t`${plural(grant.scope.length, { other: '# 个工作区' })}`
   const [expanded, setExpanded] = useState(false)
   const entries = useSyncExternalStore(log.subscribe, log.entries, log.entries)
   const workspaces = useSelector(controller.store, (state) => state.workspace.workspaces)
@@ -54,23 +56,26 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
 
   return (
     <li className="kc-agent-row">
-      <div role="group" aria-label={`${grant.name} 的权限`}>
+      <div role="group" aria-label={t`${grant.name} 的权限`}>
         <div className="kc-agent-row-head">
           <Bot aria-hidden="true" />
           <span className="kc-agent-row-name">
             <b>{grant.name}</b>
             <small>
-              {AGENT_KIND_NAMES[grant.kind]} · {describeScope(grant)}
-              {preset === null && (untouched ? ' · 默认只能读界面' : ' · 自定义权限')}
+              {AGENT_KIND_NAMES[grant.kind]} · {describeScope()}
+              {preset === null && (untouched ? t` · 默认只能读界面` : t` · 自定义权限`)}
             </small>
           </span>
           {denials.total > 0 && (
-            <span className="kc-agent-row-denied" title="本次打开页面以来，这个 Agent 被拒绝的调用数">
-              被拒 {denials.total} 次
+            <span
+              className="kc-agent-row-denied"
+              title={t({ message: '本次打开页面以来，这个 Agent 被拒绝的调用数', context: 'tooltip' })}
+            >
+              {t`${plural(denials.total, { other: '被拒 # 次' })}`}
             </span>
           )}
           <Segmented
-            label={`${grant.name} 的预设`}
+            label={t`${grant.name} 的预设`}
             value={preset}
             options={PRESETS.map((item) => [item.id, item.name] as const)}
             onValue={(next) => {
@@ -79,15 +84,15 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
             }}
           />
           <IconButton
-            label={`${expanded ? '收起' : '展开'} ${grant.name} 的权限`}
+            label={expanded ? t`收起 ${grant.name} 的权限` : t`展开 ${grant.name} 的权限`}
             aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
           >
             <ChevronDown className={expanded ? 'is-open' : undefined} aria-hidden="true" />
           </IconButton>
           <IconButton
-            label={`删掉 ${grant.name}`}
-            title="删掉它的登记：再连上来就是新的，只能读界面状态"
+            label={t`删掉 ${grant.name}`}
+            title={t({ message: '删掉它的登记：再连上来就是新的，只能读界面状态', context: 'tooltip' })}
             onClick={() => controller.removeAgent(id)}
           >
             <Trash2 aria-hidden="true" />
@@ -99,20 +104,18 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
               const level = firstOpenLevel(resource)
               return (
                 <div key={resource} className="kc-agent-hint">
-                  <span>
-                    刚才被拒 {count} 次：没有「{RESOURCE_INFO[resource].name}」的权限
-                  </span>
+                  <span>{t`${plural(count, { other: '刚才被拒 # 次' })}：没有「${RESOURCE_INFO[resource].name}」的权限`}</span>
                   <Button size="sm" onClick={() => set(resource, level)}>
-                    开为「{LEVEL_NAMES[level]}」
+                    {t`开为「${LEVEL_NAMES[level]}」`}
                   </Button>
                 </div>
               )
             })}
             {denials.scope > 0 && (
               <div className="kc-agent-hint">
-                <span>刚才被拒 {denials.scope} 次：目标不在它的工作区范围里</span>
+                <span>{t`${plural(denials.scope, { other: '刚才被拒 # 次' })}：目标不在它的工作区范围里`}</span>
                 <Button size="sm" onClick={() => controller.setAgentGrant(id, { scope: 'all' })}>
-                  改为全部工作区
+                  {t`改为全部工作区`}
                 </Button>
               </div>
             )}
@@ -135,7 +138,7 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
                     <small>{info.note}</small>
                   </span>
                   <Segmented
-                    label={`${grant.name}：${info.name}`}
+                    label={t`${grant.name}：${info.name}`}
                     value={grant.levels[resource]}
                     options={LEVEL_OPTIONS}
                     disabled={blocked}
@@ -146,15 +149,20 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
             })}
             <div className="kc-agent-line">
               <span className="kc-agent-label">
-                <b>工作区范围</b>
-                <small>只管读界面状态和改面板；自选、提醒、台账、订单不分工作区，只看上面的档位</small>
+                <b>{t`工作区范围`}</b>
+                <small>
+                  {t({
+                    message: '只管读界面状态和改面板；自选、提醒、台账、订单不分工作区，只看上面的档位',
+                    context: 'tooltip',
+                  })}
+                </small>
               </span>
               <Segmented
-                label={`${grant.name} 的工作区范围`}
+                label={t`${grant.name} 的工作区范围`}
                 value={scoped ? 'some' : 'all'}
                 options={[
-                  ['all', '全部'],
-                  ['some', '指定'],
+                  ['all', t`全部`],
+                  ['some', t`指定`],
                 ]}
                 onValue={(next) =>
                   controller.setAgentGrant(id, {
@@ -164,7 +172,7 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
               />
             </div>
             {scoped && (
-              <div className="kc-agent-scope" role="group" aria-label={`${grant.name} 能碰的工作区`}>
+              <div className="kc-agent-scope" role="group" aria-label={t`${grant.name} 能碰的工作区`}>
                 {workspaces.map((workspace) => (
                   <Checkbox
                     key={workspace.id}
@@ -178,7 +186,7 @@ export function AgentRow({ id, grant, controller }: { id: string; grant: AgentGr
                     {nameOf(workspace)}
                   </Checkbox>
                 ))}
-                <small>之后新建的工作区不在范围里，要在这里勾上</small>
+                <small>{t({ message: '之后新建的工作区不在范围里，要在这里勾上', context: 'tooltip' })}</small>
               </div>
             )}
           </div>

@@ -81,7 +81,9 @@ test('agent-ledger-persists', async ({ page }) => {
     page.evaluate(() => window.agent!.ledger.read({ kind: 'matches' }) as { pnl: string; ticks: string }[])
   expect(await matches()).toMatchObject([{ pnl: '3', ticks: '15' }])
 
-  // 刷新：记录、批次状态、派生都在（真的存进了 IndexedDB，不是内存）
+  // 刷新：先等排着的落盘做完（台账改内存立刻生效、IndexedDB 异步写，刷新抢在写入前会丢；#1560）
+  await page.evaluate(() => window.ledgerHarness.flush())
+  // 记录、批次状态、派生都在（真的存进了 IndexedDB，不是内存）
   await page.reload()
   await page.waitForFunction(() => window.agent?.ledger.status().status === 'ready')
   expect(await page.evaluate(() => window.agent!.ledger.read({ kind: 'accounts' }))).toHaveLength(1)

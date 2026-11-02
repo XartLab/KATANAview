@@ -3,25 +3,28 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { a11yProblems } from './a11y'
 import { openApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
+import { namesOf, openSettingsPage, settingsDialog } from './language-support'
 
 // 设置 › 翻译（#1513）：改一条译文立刻生效、还原、检查模式右键跳到那一条、导入预览与确认、新建语言。断言用户看到的字。
-// 设置窗口和菜单的页名是写死的中文（还没搬），所以每个用例都在同一个设置窗口里：外观页切语言，再点左栏的「翻译」。
+// 设置窗口、菜单与左栏的页名随界面语言变（中文、英文、检查模式的 ⟦#哈希⟧），找它们用 language-support.ts 的 namesOf：三种都认。
+// 每个用例在同一个设置窗口里：外观页切语言，再点左栏的「翻译」。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1440, height: 900 } })
 
 async function openSettings(page: Page): Promise<Locator> {
   await openApp(page)
-  await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: '设置' }).click()
-  await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '外观' }).click()
-  const dialog = page.getByRole('dialog', { name: '设置' })
-  await expect(dialog).toBeVisible()
-  return dialog
+  return openSettingsPage(page, '外观')
 }
 
 async function toEnglishTranslations(page: Page): Promise<Locator> {
   const dialog = await openSettings(page)
-  await dialog.getByRole('group', { name: '界面语言' }).getByRole('button', { name: 'English' }).click()
-  await dialog.getByRole('navigation').getByRole('button', { name: '翻译' }).click()
+  await dialog
+    .getByRole('group', { name: await namesOf('界面语言', 'Language') })
+    .getByRole('button', { name: 'English' })
+    .click()
+  await dialog
+    .getByRole('navigation')
+    .getByRole('button', { name: await namesOf('翻译', 'Translation') })
+    .click()
   await expect(dialog.getByRole('grid')).toBeVisible()
   return dialog
 }
@@ -108,8 +111,8 @@ test('translations-import: 导入 .po 先预览新增、覆盖、有问题的条
     'msgid "界面语言"',
     'msgstr "Display language"',
     '',
-    'msgid "{0} / {1} 条"',
-    'msgstr "{0} entries"',
+    'msgid "开为「{0}」"',
+    'msgstr "Set to “{0}” {x}"',
     '',
     'msgid "没有这条的文案"',
     'msgstr "x"',
@@ -119,12 +122,14 @@ test('translations-import: 导入 .po 先预览新增、覆盖、有问题的条
     .getByLabel('Choose a .po file')
     .setInputFiles({ name: 'fixture.po', mimeType: 'text/plain', buffer: Buffer.from(po) })
   const preview = dialog.getByRole('region', { name: 'Import preview' })
-  await expect(preview).toContainText('2 to add, 0 to overwrite, 2 with problems (skipped)')
+  await expect(preview).toContainText('Adds 2 entries, overwrites 0 entries, and skips 2 entries with problems')
   await expect(preview).toContainText("Placeholders don't match the source")
   await expect(preview).toContainText("doesn't exist in the interface")
   await preview.getByRole('button', { name: 'Confirm import' }).click()
   await expect(dialog.getByRole('group', { name: 'Filter by' })).toBeVisible()
-  await expect(dialog.getByText('Imported: 2 added, 0 overwritten, 2 skipped because of problems.')).toBeVisible()
+  await expect(
+    dialog.getByText('Imported: 2 entries added, 0 entries overwritten, 2 entries skipped for problems.'),
+  ).toBeVisible()
   await dialog.getByRole('group', { name: 'Filter by' }).getByRole('button', { name: 'My edits' }).click()
   await expect(dialog.getByRole('row').filter({ hasText: 'Display language' })).toBeVisible()
   expect(await a11yProblems(page, 'translations')).toEqual([])
@@ -139,15 +144,21 @@ test('translations-new-locale: 新建 fr（从 English 复制）：切过去显�
   await expect(form.getByText('Not a language tag')).toBeVisible()
   await form.getByRole('textbox', { name: 'Language tag' }).fill('fr')
   await form.getByRole('button', { name: 'Create' }).click()
-  await expect(dialog.getByText(/Created fr with \d+ entries copied/)).toBeVisible()
+  await expect(dialog.getByText(/Created fr, copied [\d,]+ entries/)).toBeVisible()
 
-  await dialog.getByRole('navigation').getByRole('button', { name: '外观' }).click()
+  await dialog
+    .getByRole('navigation')
+    .getByRole('button', { name: await namesOf('外观', 'Appearance') })
+    .click()
   await dialog.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'français' }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
   await expect(dialog.getByText('Language', { exact: true }).first()).toBeVisible() // 英文回退，不是中文
   await expect(dialog.getByText('界面语言', { exact: true })).toHaveCount(0)
 
-  await dialog.getByRole('navigation').getByRole('button', { name: '翻译' }).click()
+  await dialog
+    .getByRole('navigation')
+    .getByRole('button', { name: await namesOf('翻译', 'Translation') })
+    .click()
   const target = await row(dialog, '导入 .po')
   await target.click()
   const input = dialog.getByRole('textbox', { name: 'Your translation' })
@@ -183,12 +194,15 @@ test('translations-scale: 一万多条的语言，只画看得见的行，滚得
   await page.getByRole('button', { name: '打开菜单' }).click()
   await page.getByRole('menuitem', { name: '设置' }).click()
   await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '翻译' }).click()
-  const dialog = page.getByRole('dialog', { name: '设置' })
+  const dialog = await settingsDialog(page)
   await dialog.getByRole('combobox', { name: '语言' }).click()
   await page.getByRole('option', { name: 'xx' }).click()
-  await expect(dialog.getByRole('status').filter({ hasText: /^\d+ \/ \d+ 条$/ })).toHaveText(
-    /^1[2-3]\d{3} \/ 1[2-3]\d{3} 条$/,
-  ) // 目录里两千多条加塞进去的一万条
+  // 计数：两个数一样（不筛选时显示的就是全部），都带千分位，且不少于加塞的一万条（不写死目录的总数，目录还在长）。
+  const count = dialog.getByRole('status').filter({ hasText: /^[\d,]+ \/ [\d,]+ (条|entries)$/ })
+  await expect(count).toHaveText(/^\d{1,3}(,\d{3})+ \/ \d{1,3}(,\d{3})+ (条|entries)$/)
+  const [shown, total] = ((await count.textContent()) ?? '').match(/[\d,]+/g)!.map((n) => Number(n.replace(/,/g, '')))
+  expect(shown).toBe(total)
+  expect(total).toBeGreaterThanOrEqual(10_000)
   expect(await dialog.getByRole('row').count()).toBeLessThan(60) // 只画看得见的一段
 
   const stats = await dialog.locator('.kc-dt-scroll').evaluate(

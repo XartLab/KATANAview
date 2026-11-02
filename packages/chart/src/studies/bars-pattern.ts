@@ -29,44 +29,44 @@ const ticks = (span: number, tick: number) => Math.round((span / tick) * 1e6) / 
 type Pair = { key: string; label: string; float?: boolean }
 
 const DIRECTIONS = [
-  ['off', '不限'],
-  ['bull', '阳线（收 > 开）'],
-  ['bear', '阴线（收 < 开）'],
-  ['dodge', '十字（收 = 开）'],
+  ['off', 'Any'],
+  ['bull', 'Bullish (close > open)'],
+  ['bear', 'Bearish (close < open)'],
+  ['dodge', 'Doji (close = open)'],
 ] as const
 
 const LOCATIONS = [
-  ['off', '不限'],
-  ['upper', '上影线'],
-  ['lower', '下影线'],
-  ['body', '实体'],
+  ['off', 'Any'],
+  ['upper', 'Upper wick'],
+  ['lower', 'Lower wick'],
+  ['body', 'Body'],
 ] as const
 
 /** 一个可开关的数值条件：`<key>On` 开关加 `<key>` 数值，都不进图例。 */
 const condition = (key: string, label: string, value: number, float = false, min = 0): StudyInput[] => [
   { key: `${key}On`, label, type: 'bool', default: false, legend: false },
   float
-    ? { key, label: `${label}（值）`, type: 'float', default: value, min, max: 1e12, legend: false }
-    : { key, label: `${label}（值）`, type: 'int', default: value, min, max: 1e9, legend: false },
+    ? { key, label: `${label} (value)`, type: 'float', default: value, min, max: 1e12, legend: false }
+    : { key, label: `${label} (value)`, type: 'int', default: value, min, max: 1e9, legend: false },
 ]
 
 const CONDITIONS: Pair[] = [
-  { key: 'minVolume', label: '最小成交量', float: true },
-  { key: 'maxVolume', label: '最大成交量', float: true },
-  { key: 'minBuy', label: '最小主动买（Ask）', float: true },
-  { key: 'maxBuy', label: '最大主动买（Ask）', float: true },
-  { key: 'minSell', label: '最小主动卖（Bid）', float: true },
-  { key: 'maxSell', label: '最大主动卖（Bid）', float: true },
-  { key: 'minDelta', label: '最小 Delta', float: true },
-  { key: 'maxDelta', label: '最大 Delta', float: true },
-  { key: 'minTrades', label: '最小笔数' },
-  { key: 'maxTrades', label: '最大笔数' },
-  { key: 'minHeight', label: '最小整根高度（最小价位数）', float: true },
-  { key: 'maxHeight', label: '最大整根高度（最小价位数）', float: true },
-  { key: 'minBody', label: '最小实体高度（最小价位数）', float: true },
-  { key: 'maxBody', label: '最大实体高度（最小价位数）', float: true },
-  { key: 'minWick', label: '较长影线最小高度（最小价位数）', float: true },
-  { key: 'maxWick', label: '较长影线最大高度（最小价位数）', float: true },
+  { key: 'minVolume', label: 'Min volume', float: true },
+  { key: 'maxVolume', label: 'Max volume', float: true },
+  { key: 'minBuy', label: 'Min buy volume (Ask)', float: true },
+  { key: 'maxBuy', label: 'Max buy volume (Ask)', float: true },
+  { key: 'minSell', label: 'Min sell volume (Bid)', float: true },
+  { key: 'maxSell', label: 'Max sell volume (Bid)', float: true },
+  { key: 'minDelta', label: 'Min Delta', float: true },
+  { key: 'maxDelta', label: 'Max Delta', float: true },
+  { key: 'minTrades', label: 'Min trades' },
+  { key: 'maxTrades', label: 'Max trades' },
+  { key: 'minHeight', label: 'Min bar height (ticks)', float: true },
+  { key: 'maxHeight', label: 'Max bar height (ticks)', float: true },
+  { key: 'minBody', label: 'Min body height (ticks)', float: true },
+  { key: 'maxBody', label: 'Max body height (ticks)', float: true },
+  { key: 'minWick', label: 'Min longer wick height (ticks)', float: true },
+  { key: 'maxWick', label: 'Max longer wick height (ticks)', float: true },
 ]
 
 const on = (inputs: StudyInputs, key: string) => inputs[`${key}On`] === true
@@ -167,14 +167,14 @@ export const BARS_PATTERN: StudyDef = {
   needs: 'trades',
   inputs: [
     ...CONDITIONS.slice(0, 2).flatMap((item) => condition(item.key, item.label, 0, true)),
-    ...condition('moreThanSum', '比前 N 根的量之和大（N）', 5),
-    ...condition('moreThanSma', '比前 N 根的量均线大（N）', 5),
+    ...condition('moreThanSum', 'Volume above sum of previous N bars (N)', 5),
+    ...condition('moreThanSma', 'Volume above average of previous N bars (N)', 5),
     ...CONDITIONS.slice(2, 8).flatMap((item) => condition(item.key, item.label, 0, true, -1e12)),
     ...CONDITIONS.slice(8, 10).flatMap((item) => condition(item.key, item.label, 0)),
-    { key: 'direction', label: '方向', type: 'enum', default: 'off', options: DIRECTIONS, legend: false },
-    { key: 'location', label: '最大量价位在', type: 'enum', default: 'off', options: LOCATIONS, legend: false },
+    { key: 'direction', label: 'Direction', type: 'enum', default: 'off', options: DIRECTIONS, legend: false },
+    { key: 'location', label: 'Max volume level in', type: 'enum', default: 'off', options: LOCATIONS, legend: false },
     ...CONDITIONS.slice(10).flatMap((item) => condition(item.key, item.label, 0, true)),
-    { key: 'color', label: '涂色', type: 'color', default: BLUE, legend: false },
+    { key: 'color', label: 'Paint', type: 'color', default: BLUE, legend: false },
   ],
   compute: barsPattern,
 }

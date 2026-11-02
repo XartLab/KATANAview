@@ -17,15 +17,15 @@ const donchianMid = (high: number[], low: number[], length: number): Series =>
 
 export const ICHIMOKU: StudyDef = {
   id: 'ichimoku',
-  title: '一目均衡表',
+  title: 'Ichimoku',
   short: 'Ichimoku',
   overlay: true,
   precision: null,
   inputs: [
-    int('conversion', '转换线', 9),
-    int('base', '基准线', 26),
-    int('spanB', '先行带 B', 52),
-    int('displacement', '位移', 26),
+    int('conversion', 'Conversion line', 9),
+    int('base', 'Base line', 26),
+    int('spanB', 'Leading span B', 52),
+    int('displacement', 'Displacement', 26),
   ],
   compute: (bars, inputs) => {
     const { high, low, close } = cols(bars)
@@ -38,11 +38,11 @@ export const ICHIMOKU: StudyDef = {
     const shift = n(inputs, 'displacement') - 1
     return out(
       [
-        line('conversion', '转换线', conversion, BLUE),
-        line('base', '基准线', base, PINK),
-        line('lagging', '迟行线', close, GREEN, { offset: -shift }),
-        line('spanA', '先行带 A', spanA, 'rgba(91,211,107,0.7)', { offset: shift }),
-        line('spanB', '先行带 B', spanB, 'rgba(255,90,90,0.7)', { offset: shift }),
+        line('conversion', 'Conversion line', conversion, BLUE),
+        line('base', 'Base line', base, PINK),
+        line('lagging', 'Lagging span', close, GREEN, { offset: -shift }),
+        line('spanA', 'Leading span A', spanA, 'rgba(91,211,107,0.7)', { offset: shift }),
+        line('spanB', 'Leading span B', spanB, 'rgba(255,90,90,0.7)', { offset: shift }),
       ],
       { bands: [{ upper: 'spanA', lower: 'spanB', color: 'rgba(181,132,26,0.10)' }] },
     )

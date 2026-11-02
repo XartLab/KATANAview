@@ -3,6 +3,7 @@ import { datasetName } from '../../connections/dataset-names'
 import { i18n } from '../../i18n/i18n'
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
+import { useLingui } from '@lingui/react/macro'
 import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { AnalysisEnv } from '../../analysis/functions'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
@@ -16,6 +17,8 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 import { TRADE_DATE } from './trade-date'
+import { renderProblem } from '../../i18n/problem'
+import { watchlistName } from '../kit/watchlist-name'
 
 // 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、板块、交易日、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
@@ -47,9 +50,13 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const [attempt, setAttempt] = useState(0)
   const replay = useReplay()
   const service = useServiceSources()
+  // 界面语言切了：工具名、描述（内置的与我的工具的副本名）按新语言重算，定义也跟着按新语言取（见下面的 memo 依赖）。
+  const { i18n: lingui } = useLingui()
   const tool = useMemo(
     () => activeTool(ctx.settings.tool, ctx.settings.definition, mine),
-    [ctx.settings.tool, ctx.settings.definition, mine],
+    // activeTool 里的名字与描述是调用时按当前语言取的（t`…`），语言变了要重算；规则看不见这层依赖，所以声明它。
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [ctx.settings.tool, ctx.settings.definition, mine, lingui.locale],
   )
   const keys = tool.keys
   const list = resolveWatchlist(lists, ctx.settings.list)
@@ -115,9 +122,10 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     return (
       <PanelState title={tool.name}>
         <ul>
-          {tool.problems.map((text) => (
-            <li key={text}>{text}</li>
-          ))}
+          {tool.problems.map((problem) => {
+            const text = renderProblem(problem, i18n)
+            return <li key={text}>{text}</li>
+          })}
         </ul>
       </PanelState>
     )
@@ -179,7 +187,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   }
   if (keys.has('watchlist') && symbols.length === 0) {
     return (
-      <PanelState title={`自选列表「${list.name}」里还没有品种`}>
+      <PanelState title={`自选列表「${watchlistName(list)}」里还没有品种`}>
         <p>在自选面板里往这个列表加品种，这里就按它们现算。</p>
       </PanelState>
     )

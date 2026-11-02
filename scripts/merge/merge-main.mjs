@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // `pnpm merge:main`（#1346）：在当前分支上合进最新 origin/main，机械冲突自动解，真冲突列出来、停下。
 // 自动解（resolvers.mjs 里有规则与理由）：
-// - src/i18n/locales/*.po：两边条目取并集，再跑 `pnpm i18n:extract`（lingui extract --clean）去掉没人用的、排好序；
+// - 文案目录（src 下所有 locales/*.po：src/i18n/locales 与按面板拆开的 src/panels/<面板>/locales，#1320）：两边条目取并集，再跑 `pnpm i18n:extract`（lingui extract --clean）去掉没人用的、排好序；
 // - docs/parity 的统计表：取 main 的；表正文的行按第一列编号三方合并（两边改了不同的行都留，同一行改得不一样才算冲突）；
 // - docs/architecture/adr/README.md 的索引表：按编号取并集、按编号排；
 // - .github/ 与 scripts/ci/ 的冲突：取 main 的（基础设施只有一个主人），输出里列出丢掉的文件；
@@ -13,8 +13,11 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { extractCarrying, LINGUI_EXTRACT, PO, poFilesByLocale } from '../i18n-extract.mjs'
 import { git, gitOut, sh } from './git.mjs'
 import {
+  applyTranslations,
+  changedTranslations,
   freeFragmentName,
   isInfraPath,
   mergePo,
@@ -23,13 +26,28 @@ import {
   resolveParityRows,
 } from './resolvers.mjs'
 
-export const DEFAULT_EXTRACT = 'pnpm i18n:extract'
+// 与 `pnpm i18n:extract` 同一个脚本（scripts/i18n-extract.mjs）：译文随 extract 带走，见 #1568。
+export const DEFAULT_EXTRACT = LINGUI_EXTRACT
 export const DEFAULT_CHECKS = 'pnpm lint:i18n && pnpm lint:docs'
 
-const PO = /^src\/i18n\/locales\/[^/]+\.po$/
+const PO_PATHSPEC = ':(glob)src/**/locales/*.po'
 const FRAGMENT = /^\.changes\/unreleased\/[^/]+\.ya?ml$/
 const PARITY = /^docs\/parity\/[^/]+\.md$/
 const ADR_INDEX = 'docs/architecture/adr/README.md'
+
+/** 把两边改过的译文写进所有份里的同一条（见 changedTranslations），返回改了几处。 */
+function applyPoChanges(cwd, desired) {
+  let total = 0
+  for (const [locale, files] of Object.entries(poFilesByLocale(cwd))) {
+    if (!desired[locale]) continue
+    for (const file of files) {
+      const { text, changed } = applyTranslations(readFileSync(join(cwd, file), 'utf8'), desired[locale])
+      if (changed > 0) writeFileSync(join(cwd, file), text)
+      total += changed
+    }
+  }
+  return total
+}
 
 /** `git ls-files -u` → Map<路径, Set<阶段>>（1=祖先，2=分支，3=被合进来的）。 */
 function unmergedFiles(cwd) {
@@ -75,16 +93,42 @@ export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = 
   if (merged.status === 0) {
     result.upToDate = /Already up to date/.test(merged.out)
     result.committed = !result.upToDate
+    // 没有冲突也可能要 extract（#1568）：旧版式分支在大目录新增的条目，git 自己合得干净，但按面板拆开后它们该在面板的目录里。
+    if (
+      result.committed &&
+      extract &&
+      gitOut(cwd, ['diff', '--name-only', 'HEAD^1', 'HEAD', '--', PO_PATHSPEC]) !== ''
+    ) {
+      if (extractCarrying(cwd, extract, log) < 0) {
+        result.errors.push(
+          `${extract} 失败：合并已提交，修好后手动跑一次，再 git add '${PO_PATHSPEC}' && git commit --amend --no-edit`,
+        )
+        return result
+      }
+      git(cwd, ['add', '--', PO_PATHSPEC])
+      if (gitOut(cwd, ['status', '--porcelain', '--untracked-files=no']) !== '') {
+        git(cwd, ['commit', '--amend', '--no-edit'])
+        log('extract 动了文案目录，已并进合并提交。')
+      }
+    }
     return result
   }
   const unmerged = unmergedFiles(cwd)
   if (unmerged.size === 0)
     throw new Error(`git merge ${ref} 失败，但没有冲突文件：${(merged.err || merged.out).trim()}`)
 
+  /** 两边相对祖先改过的译文，按语言（文件名）攒；extract 之后写进所有份里的同一条。 */
+  const desired = {}
   for (const [file, stages] of unmerged) {
     const has = (...ns) => ns.every((n) => stages.has(n))
     if (PO.test(file) && has(2, 3)) {
-      const r = mergePo(has(1) ? stage(cwd, 1, file) : '', stage(cwd, 2, file), stage(cwd, 3, file))
+      const base = has(1) ? stage(cwd, 1, file) : ''
+      const r = mergePo(base, stage(cwd, 2, file), stage(cwd, 3, file))
+      const locale = file.slice(file.lastIndexOf('/') + 1)
+      desired[locale] = new Map([
+        ...(desired[locale] ?? []),
+        ...changedTranslations(base, stage(cwd, 2, file), stage(cwd, 3, file)),
+      ])
       writeFileSync(join(cwd, file), r.text)
       git(cwd, ['add', file])
       result.resolved.po.push(file)
@@ -128,16 +172,18 @@ export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = 
   }
 
   if (result.conflicts.length > 0) {
-    if (result.resolved.po.length > 0) log('还有真冲突没解：.po 已取并集，`pnpm i18n:extract` 等冲突解完再跑。')
+    if (result.resolved.po.length > 0)
+      log('还有真冲突没解：.po 已取并集，`pnpm i18n:extract` 等冲突解完再跑（它搬动条目时会自己带走译文）。')
     return result
   }
   if (result.resolved.po.length > 0 && extract) {
-    log(`跑 ${extract} ...`)
-    if (sh(cwd, extract) !== 0) {
-      result.errors.push(`${extract} 失败：合并停在进行中，修好后手动 git add src/i18n/locales && git commit`)
+    if (extractCarrying(cwd, extract, log) < 0) {
+      result.errors.push(`${extract} 失败：合并停在进行中，修好后手动 git add '${PO_PATHSPEC}' && git commit`)
       return result
     }
-    git(cwd, ['add', 'src/i18n/locales'])
+    const changed = applyPoChanges(cwd, desired)
+    if (changed > 0) log(`某一边改过的译文：${changed} 处在别的目录里的同一条也改了。`)
+    git(cwd, ['add', '--', PO_PATHSPEC])
   }
   git(cwd, ['commit', '--no-edit'])
   result.committed = true

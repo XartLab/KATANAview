@@ -24,28 +24,28 @@ export function cumulativeDailyVolume(bars: readonly Bar[], inputs: StudyInputs)
   })
   const kind: PlotKind = inputs.style === 'line' ? 'line' : 'histogram'
   const color = String(inputs.color)
-  return { ...emptyOutput(), plots: [{ key: 'volume', title: '成交量', kind, values, color, width: 2 }] }
+  return { ...emptyOutput(), plots: [{ key: 'volume', title: 'Volume', kind, values, color, width: 2 }] }
 }
 
 export const CUMULATIVE_DAILY_VOLUME: StudyDef = {
   id: 'cumulative-daily-volume',
-  title: '日内累计成交量（Cumulative Daily Volume）',
-  short: '日内累计量',
+  title: 'Cumulative Daily Volume',
+  short: 'Cum Daily Vol',
   overlay: false,
   precision: null,
   inputs: [
     {
       key: 'style',
-      label: '画法',
+      label: 'Style',
       type: 'enum',
       default: 'histogram',
       options: [
-        ['histogram', '柱状'],
-        ['line', '线'],
+        ['histogram', 'Histogram'],
+        ['line', 'Line'],
       ],
       legend: false,
     },
-    { key: 'color', label: '颜色', type: 'color', default: BLUE, legend: false },
+    { key: 'color', label: 'Color', type: 'color', default: BLUE, legend: false },
   ],
   compute: cumulativeDailyVolume,
 }

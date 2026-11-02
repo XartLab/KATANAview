@@ -1,0 +1,86 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh-CN\n"
+
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "交易日"
+msgstr "交易日"
+
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "交易日回到最近一个"
+msgstr "交易日回到最近一个"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "保存"
+msgstr "保存"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "全部"
+msgstr "全部"
+
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "最近交易日"
+msgstr "最近交易日"
+
+#. placeholder {0}: myToolName(tool)
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删掉「{0}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。"
+msgstr "删掉「{0}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删除"
+msgstr "删除"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删除我的工具"
+msgstr "删除我的工具"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "取消"
+msgstr "取消"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "名字"
+msgstr "名字"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "周期"
+msgstr "周期"
+
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgctxt "tooltip"
+msgid "工具：{name}——{description}"
+msgstr "工具：{name}——{description}"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
+msgstr "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "改名与参数"
+msgstr "改名与参数"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "板块：在表里点一个题材换，同组的分析组件一起换"
+msgstr "板块：在表里点一个题材换，同组的分析组件一起换"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "根数"
+msgstr "根数"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "没存上"
+msgstr "没存上"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "清除板块"
+msgstr "清除板块"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "联动板块"
+msgstr "联动板块"

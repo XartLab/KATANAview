@@ -4,6 +4,7 @@ import {
   type Dec,
   type JournalRow,
   type Money,
+  messageText,
   REPLAY_SIDES,
   type ReplayReport,
   type ReplaySide,
@@ -16,6 +17,7 @@ import type { DisplayZone } from '../../time/zone'
 import type { LcdTone } from '../../ui/Lcd'
 import { formatDuration, formatPercent, formatRatio, pnlClass } from '../ledger-tables/journal-view'
 import { tableCsv } from '../kit/data-table-model'
+import { labelText } from '../kit/label-text'
 import type { EquityCurvePoint } from '../kit/EquityCurve'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
@@ -381,7 +383,7 @@ export function analysisCards(report: ReplayReport): OverviewCard[] {
 export function performanceCsv(report: ReplayReport): string {
   const rows = metricTables(report).performance
   return tableCsv(
-    ['指标', ...REPLAY_SIDES.map(([, name]) => `${name}（${report.currency}）`)],
+    ['指标', ...REPLAY_SIDES.map(([, name]) => `${messageText(name)}（${report.currency}）`)],
     rows.map((metric) => [metric.label, ...metric.cells.map((cell) => cell?.text ?? '')]),
   )
 }
@@ -422,7 +424,7 @@ export function tradesCsv(
   const byId = new Map(columns.map((column) => [column.id, column]))
   const sorted = [...rows].sort((a, b) => a.closeTime - b.closeTime)
   return tableCsv(
-    specs.map((spec) => spec.label),
+    specs.map((spec) => labelText(spec.label)),
     sorted.map((row) => specs.map((spec) => byId.get(spec.id)?.text(row) ?? '')),
   )
 }

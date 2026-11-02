@@ -6,16 +6,16 @@ import type { Source, StudyDef } from './types'
 
 export const BOLLINGER: StudyDef = {
   id: 'bollinger',
-  title: '布林带',
+  title: 'Bollinger Bands',
   short: 'BB',
   overlay: true,
   precision: null,
   // TradingView 的 Length、Basis MA Type、Source、StdDev、Offset；前三个沿用原来的先后，均线类型与位移排在后面。
   inputs: [
-    int('length', '长度', 20),
-    float('mult', '标准差倍数', 2, 0.1, 10, 0.1),
+    int('length', 'Length', 20),
+    float('mult', 'StdDev multiplier', 2, 0.1, 10, 0.1),
     src(),
-    maTypeInput('type', '均线类型', TV_MA_TYPES, 'sma'),
+    maTypeInput('type', 'MA type', TV_MA_TYPES, 'sma'),
     offsetInput,
   ],
   compute: (bars, inputs) => {
@@ -30,9 +30,9 @@ export const BOLLINGER: StudyDef = {
       )
     return out(
       [
-        line('upper', '上轨', edge(1), BLUE, { offset }),
-        line('basis', '中轨', basis, ORANGE, { offset }),
-        line('lower', '下轨', edge(-1), BLUE, { offset }),
+        line('upper', 'Upper', edge(1), BLUE, { offset }),
+        line('basis', 'Basis', basis, ORANGE, { offset }),
+        line('lower', 'Lower', edge(-1), BLUE, { offset }),
       ],
       { bands: [{ upper: 'upper', lower: 'lower', color: 'rgba(60,134,216,0.08)' }] },
     )

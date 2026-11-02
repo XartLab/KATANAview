@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import {
   formatSignedMoney,
   utcClock,
@@ -19,6 +20,7 @@ import { formatDateTime } from '../../time/format'
 import { formatPercent, formatRatio } from '../ledger-tables/journal-view'
 import { journalColumns, journalColumnSpecs } from '../ledger-tables/journal-columns'
 import { timeX } from '../kit/EquityCurve'
+import { labelText } from '../kit/label-text'
 import { tripRows } from '../journal/trips-view'
 import {
   analysisCards,
@@ -105,6 +107,8 @@ function journalStatsOf(ledger: Ledger, accountId: string) {
 
 const cellsOf = (rows: ReturnType<typeof metricTables>['performance'], id: string) =>
   rows.find((row) => row.id === id)!.cells.map((cell) => cell?.text ?? null)
+
+beforeAll(() => activateLocale('zh-CN'))
 
 describe('指标表', () => {
   it('五个页签：概览、绩效、交易分析、风险比率、交易列表', () => {
@@ -385,7 +389,7 @@ describe('导出', () => {
       .trim()
       .split('\n')
     expect(lines).toHaveLength(3)
-    expect(lines[0].split(',')).toEqual(journalColumnSpecs.map((spec) => spec.label))
+    expect(lines[0].split(',')).toEqual(journalColumnSpecs.map((spec) => labelText(spec.label)))
     expect(lines[1]).toContain('多 2')
     expect(lines[2]).toContain('空 1')
   })

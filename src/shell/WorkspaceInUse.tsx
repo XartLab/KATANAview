@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
@@ -12,6 +13,7 @@ import { Button } from '../ui/Button'
 // 不加顶栏：这个窗口还没有工作区，顶栏的标签、菜单都没有可操作的对象。
 
 export function WorkspaceInUse({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
+  const { t } = useLingui()
   const navigate = useNavigate()
   const workspaces = useSelector(controller.store, (state) => state.workspace.workspaces)
   const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
@@ -29,15 +31,14 @@ export function WorkspaceInUse({ controller, workspaceId }: { controller: Consol
   }
   return (
     <div className="console-mode kc-app kc-route-message" role="alert">
-      <h1>这个工作区已在另一个窗口打开</h1>
+      <h1>{t`这个工作区已在另一个窗口打开`}</h1>
       <p>
-        「{name}
-        」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。
+        {t`「${name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。`}
       </p>
       <div className="kc-route-actions">
         {free.map((item, index) => (
           <Button key={item.id} variant={index === 0 ? 'primary' : undefined} onClick={() => open(item.id)}>
-            打开「{nameOf(item)}」
+            {t`打开「${nameOf(item)}」`}
           </Button>
         ))}
         <Button
@@ -47,7 +48,7 @@ export function WorkspaceInUse({ controller, workspaceId }: { controller: Consol
             if (id) open(id)
           }}
         >
-          新建工作区
+          {t`新建工作区`}
         </Button>
       </div>
     </div>

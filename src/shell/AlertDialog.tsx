@@ -10,10 +10,12 @@ import {
 } from '@katanaview/alerts'
 import { parseSymbolRef } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
+import { useLingui } from '@lingui/react/macro'
 import { useState, type KeyboardEvent } from 'react'
 import { useDirectory, useLiveQuotes, useReplay } from '../connections/data-sources'
 import { liveSourceFor } from '../connections/sources'
 import { CONDITIONS, REPEATS, WINDOWS } from '../panels/kit/alerts'
+import { textOf, textOptions } from '../panels/kit/text'
 import { formatDayMinute } from '../time/format'
 import { Button } from '../ui/Button'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
@@ -50,6 +52,7 @@ export function AlertDialog({
   controller: ConsoleController
   onClose: () => void
 }) {
+  const { t, i18n } = useLingui()
   useDisplayZone()
   const connections = useSelector(controller.store, (state) => openSourceIds(state.prefs.connections))
   const alerts = useSelector(controller.store, (state) => state.prefs.alerts.alerts)
@@ -64,7 +67,7 @@ export function AlertDialog({
     const editing = target.id ? (alerts.find((alert) => alert.id === target.id) ?? null) : null
     setShown({ target, editing })
     setDraft(initialDraft(target, editing))
-    setMessage(target.id && !editing ? '这条提醒已经删了' : null)
+    setMessage(target.id && !editing ? t`这条提醒已经删了` : null)
   }
 
   const editingId = shown?.target.id ?? null
@@ -89,7 +92,9 @@ export function AlertDialog({
   const kind = conditionKind(condition)
   const step = priceStep(instrument?.tickSize ?? null, price || (last ?? 0))
   const keep = shown.editing?.expiresAt
-  const expiries = keep != null ? [['keep', `不变（${formatDayMinute(keep)} 到期）`] as const, ...EXPIRIES] : EXPIRIES
+  const expiryOptions = EXPIRIES.map(([value, label]) => [value, i18n._(label)] as const)
+  const expiries =
+    keep != null ? [['keep', t`不变（${formatDayMinute(keep)} 到期）`] as const, ...expiryOptions] : expiryOptions
   const save = () => {
     if (gone) return
     // save 是提交时的事件处理，在那一刻取时间。
@@ -112,8 +117,8 @@ export function AlertDialog({
     if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) save()
   }
   // 价格填 0（或更小）只有红框读屏读不到：红框之外给一句话，输入框同时带 aria-invalid（NumberInput 的 invalid）。
-  const priceProblem = price > 0 ? null : '价格要大于 0'
-  const side = last === null ? null : price > last ? '在现价上面' : price < last ? '在现价下面' : '等于现价'
+  const priceProblem = price > 0 ? null : t`价格要大于 0`
+  const side = last === null ? null : price > last ? t`在现价上面` : price < last ? t`在现价下面` : t`等于现价`
   const event =
     condition === 'cross' ||
     condition === 'above' ||
@@ -122,14 +127,14 @@ export function AlertDialog({
     condition === 'exit'
   const repeatHint =
     draft.repeat === 'once'
-      ? '触发一次就停'
+      ? t({ message: '触发一次就停', context: 'tooltip' })
       : draft.repeat === 'minute'
         ? event
-          ? '每次都触发，最多每分钟一次'
-          : '成立期间每分钟一次'
+          ? t({ message: '每次都触发，最多每分钟一次', context: 'tooltip' })
+          : t({ message: '成立期间每分钟一次', context: 'tooltip' })
         : event
-          ? '每次都触发'
-          : '每次由不成立变成立时触发'
+          ? t({ message: '每次都触发', context: 'tooltip' })
+          : t({ message: '每次由不成立变成立时触发', context: 'tooltip' })
 
   return (
     <ConsoleDialog
@@ -137,48 +142,57 @@ export function AlertDialog({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title={editing ? '编辑提醒' : '新建提醒'}
+      title={editing ? t`编辑提醒` : t`新建提醒`}
       width={460}
-      description="价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；只在页面开着时判断。"
+      description={t({
+        message: '价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；只在页面开着时判断。',
+        context: 'tooltip',
+      })}
       footer={
         <>
-          <Button onClick={onClose}>取消</Button>
+          <Button onClick={onClose}>{t`取消`}</Button>
           <Button variant="primary" disabled={gone} onClick={save}>
-            {editing ? '保存' : '创建提醒'}
+            {editing ? t`保存` : t`创建提醒`}
           </Button>
         </>
       }
     >
       <div className="k-dlg-body kc-alert-form">
         <div className="kc-alert-row">
-          <span className="kc-alert-label">品种</span>
+          <span className="kc-alert-label">{t`品种`}</span>
           <span className="kc-alert-symbol">
             {ref.venue && <VenueLogo venue={ref.venue} size={16} />}
             <b>{ref.code}</b>
             <small>
               {last === null
                 ? connected
-                  ? '现价还没到'
-                  : '数据源没连，连上之后才判断'
-                : `现价 ${format(last, precision)}`}
+                  ? t({ message: '现价还没到' })
+                  : t({ message: '数据源没连，连上之后才判断' })
+                : t({ message: `现价 ${format(last, precision)}` })}
             </small>
           </span>
         </div>
         <div className="kc-alert-row">
-          <span className="kc-alert-label">条件{!draft.conditionSet && <small>按价格在现价哪一边自动选</small>}</span>
+          <span className="kc-alert-label">
+            {t`条件`}
+            {!draft.conditionSet && <small>{t({ message: '按价格在现价哪一边自动选', context: 'tooltip' })}</small>}
+          </span>
           <Select
-            label="条件"
+            label={t`条件`}
             value={condition}
-            options={CONDITIONS}
+            options={textOptions(CONDITIONS)}
             width={200}
             onValue={(value) => setDraft(chooseCondition(draft, value as AlertCondition, price, precision))}
           />
         </div>
         {kind === 'level' && (
           <div className="kc-alert-row">
-            <span className="kc-alert-label">价格{side && <small>{side}</small>}</span>
+            <span className="kc-alert-label">
+              {t`价格`}
+              {side && <small>{side}</small>}
+            </span>
             <NumberInput
-              label="价格"
+              label={t`价格`}
               value={price}
               min={0}
               step={step}
@@ -191,9 +205,9 @@ export function AlertDialog({
         {kind === 'channel' && (
           <>
             <div className="kc-alert-row">
-              <span className="kc-alert-label">上沿</span>
+              <span className="kc-alert-label">{t`上沿`}</span>
               <NumberInput
-                label="上沿"
+                label={t`上沿`}
                 value={draft.upper ?? 0}
                 min={0}
                 step={step}
@@ -204,10 +218,13 @@ export function AlertDialog({
             </div>
             <div className="kc-alert-row">
               <span className="kc-alert-label">
-                下沿<small>{draft.upper !== null && draft.upper <= draft.price ? '上沿要高过下沿' : ''}</small>
+                {t`下沿`}
+                <small>
+                  {draft.upper !== null && draft.upper <= draft.price ? t({ message: '上沿要高过下沿' }) : ''}
+                </small>
               </span>
               <NumberInput
-                label="下沿"
+                label={t`下沿`}
                 value={draft.price}
                 min={0}
                 step={step}
@@ -221,14 +238,16 @@ export function AlertDialog({
         {kind === 'move' && (
           <div className="kc-alert-row">
             <span className="kc-alert-label">
-              幅度
+              {t`幅度`}
               <small>
-                {condition === 'up' || condition === 'upPct' ? '窗口内比最低涨了这么多' : '窗口内比最高跌了这么多'}
+                {condition === 'up' || condition === 'upPct'
+                  ? t({ message: '窗口内比最低涨了这么多', context: 'tooltip' })
+                  : t({ message: '窗口内比最高跌了这么多', context: 'tooltip' })}
               </small>
             </span>
             <span className="kc-alert-move">
               <NumberInput
-                label={isPercent(condition) ? '幅度（%）' : '幅度'}
+                label={isPercent(condition) ? t`幅度（%）` : t`幅度`}
                 value={draft.amount ?? 0}
                 min={0}
                 step={isPercent(condition) ? 0.1 : step}
@@ -238,9 +257,9 @@ export function AlertDialog({
               />
               <span className="k-help">{isPercent(condition) ? '%' : ''}</span>
               <Select
-                label="窗口"
+                label={t`窗口`}
                 value={String(draft.window)}
-                options={WINDOWS.map(([ms, name]) => [String(ms), name] as const)}
+                options={WINDOWS.map(([ms, name]) => [String(ms), textOf(name)] as const)}
                 width={104}
                 onValue={(value) => setDraft({ ...draft, window: Number(value) })}
               />
@@ -249,20 +268,21 @@ export function AlertDialog({
         )}
         <div className="kc-alert-row">
           <span className="kc-alert-label">
-            触发<small>{repeatHint}</small>
+            {t`触发`}
+            <small>{repeatHint}</small>
           </span>
           <Segmented
             size="sm"
-            label="触发"
+            label={t`触发`}
             value={draft.repeat}
-            options={REPEATS}
+            options={textOptions(REPEATS)}
             onValue={(value) => setDraft({ ...draft, repeat: value as AlertRepeat })}
           />
         </div>
         <div className="kc-alert-row">
-          <span className="kc-alert-label">到期</span>
+          <span className="kc-alert-label">{t`到期`}</span>
           <Select
-            label="到期"
+            label={t`到期`}
             value={draft.expiry}
             options={expiries}
             width={200}
@@ -270,10 +290,10 @@ export function AlertDialog({
           />
         </div>
         <label className="kc-alert-row">
-          <span className="kc-alert-label">备注</span>
+          <span className="kc-alert-label">{t`备注`}</span>
           <TextInput
-            aria-label="备注"
-            placeholder="触发时写在提示里"
+            aria-label={t`备注`}
+            placeholder={t`触发时写在提示里`}
             value={draft.note}
             maxLength={MAX_ALERT_NOTE}
             onChange={(event) => setDraft({ ...draft, note: event.target.value })}
@@ -281,7 +301,7 @@ export function AlertDialog({
           />
         </label>
         <p className={`kc-alert-message${message || gone || priceProblem ? ' is-bad' : ''}`} role="status">
-          {gone ? '这条提醒已经删了' : (message ?? priceProblem ?? '')}
+          {gone ? t`这条提醒已经删了` : (message ?? priceProblem ?? '')}
         </p>
       </div>
     </ConsoleDialog>

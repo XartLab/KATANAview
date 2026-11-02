@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import type { AccountRiskView } from '../../execution/risk'
 import type { Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
@@ -37,6 +38,7 @@ export function AccountSection({
   onDelete: (row: LimitRow) => void
   onPending: (type: 'pending.confirm' | 'pending.cancel', id: string) => void
 }) {
+  const { i18n } = useLingui()
   useDisplayZone()
   const rows = limitRows(view, account)
   const lock = lockText(view, account)
@@ -45,11 +47,11 @@ export function AccountSection({
       <header className="kc-ll-acc-head">
         <h3>{account.name}</h3>
         <span className="kc-ll-tag">
-          {SOURCE_NAMES[account.source]} · {account.currency}
+          {i18n._(SOURCE_NAMES[account.source])} · {account.currency}
         </span>
         {!view.enforced && (
-          <span className="kc-ll-tag is-soft" title={ENFORCE_TIP}>
-            {ENFORCE_TEXT}
+          <span className="kc-ll-tag is-soft" title={i18n._(ENFORCE_TIP)}>
+            {i18n._(ENFORCE_TEXT)}
           </span>
         )}
         {lock && (

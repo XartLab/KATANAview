@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TimeMarks, type TimeZoneMode } from '@katanaview/chart'
+import { useLingui } from '@lingui/react/macro'
 import { useEffect, useId, useRef, useState } from 'react'
 import { intlLocale } from '../../i18n/intl-locale'
 import { DotMatrix } from '../../ui/DotMatrix'
@@ -103,6 +104,7 @@ export function EquityCurve({
   zone: TimeZoneMode
 }) {
   const host = useRef<HTMLDivElement>(null)
+  const { t } = useLingui()
   const [width, setWidth] = useState(DEFAULT_WIDTH)
   const [hover, setHover] = useState<number | null>(null)
   const patternId = `eq-dots-${useId().replaceAll(':', '')}`
@@ -172,7 +174,7 @@ export function EquityCurve({
         </span>
         <span aria-hidden="true">
           <i className="k-eq-key-dots" />
-          回撤
+          {t`回撤`}
         </span>
       </div>
       <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={label}>
@@ -239,7 +241,7 @@ export function EquityCurve({
             {name} <b>{shown.equityText}</b>
           </div>
           <div>
-            回撤 <b className="k-eq-tip-dd">{shown.drawdownText}</b>
+            {t`回撤`} <b className="k-eq-tip-dd">{shown.drawdownText}</b>
           </div>
         </div>
       )}

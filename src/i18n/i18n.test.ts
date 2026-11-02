@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { messages as en } from './locales/en.po'
-import { messages as zh } from './locales/zh-CN.po'
+import { loadEnglishCatalog, sourceCatalog as zh } from './builtin-catalogs'
 import { activateLocale, catalogs, i18n } from './i18n'
 import { INSPECT_LOCALE } from './locale'
 import { messageId } from './message-id'
@@ -11,6 +10,7 @@ afterEach(() => activateLocale('zh-CN'))
 describe('真实目录（随包的 .po）', () => {
   it('英文：现有的每一条译文原样在，没被合并弄丢或改掉', async () => {
     await activateLocale('en')
+    const en = await loadEnglishCatalog()
     const translated = Object.entries(en).filter(([, message]) => message !== '' && message.length !== 0)
     expect(translated.length).toBeGreaterThan(1000)
     for (const [id, message] of translated) expect(i18n.messages[id]).toEqual(message)

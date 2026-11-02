@@ -44,12 +44,12 @@ export const CLUSTER_ROWS: readonly Spec[] = [
 ]
 
 const inputs: StudyInput[] = [
-  ...CLUSTER_ROWS.map(([key, title, on]): StudyInput => ({ key, label: `行 · ${title}`, type: 'bool', default: on })),
-  ...sessionInputs('会话值清零'),
-  { key: 'visibleProportion', label: '深浅只按看得见的柱', type: 'bool', default: false },
-  { key: 'centerAlign', label: '数字居中', type: 'bool', default: false },
-  { key: 'hideHeaders', label: '隐藏行名（指着时显示）', type: 'bool', default: false },
-  { key: 'rowOrder', label: '行的先后', type: 'order', default: '', legend: false },
+  ...CLUSTER_ROWS.map(([key, title, on]): StudyInput => ({ key, label: `Row: ${title}`, type: 'bool', default: on })),
+  ...sessionInputs('Session mode'),
+  { key: 'visibleProportion', label: 'Shade by visible bars only', type: 'bool', default: false },
+  { key: 'centerAlign', label: 'Center numbers', type: 'bool', default: false },
+  { key: 'hideHeaders', label: 'Hide row names (show on hover)', type: 'bool', default: false },
+  { key: 'rowOrder', label: 'Row order', type: 'order', default: '', legend: false },
 ]
 
 /** 行的先后：rowOrder 里排过的在前、按它的顺序，没排过的接在后面、按 ATAS 的默认顺序。 */
@@ -158,8 +158,8 @@ export function clusterStatistics(bars: readonly Bar[], given: StudyInputs) {
 
 export const CLUSTER_STATISTICS: StudyDef = {
   id: 'cluster-statistics',
-  title: '集群统计（Cluster Statistics）',
-  short: '集群统计',
+  title: 'Cluster Statistics',
+  short: 'Cluster Stats',
   overlay: false,
   precision: null,
   needs: 'trades',

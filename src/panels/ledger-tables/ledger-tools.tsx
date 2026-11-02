@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, plural, t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { Eye, EyeOff, Plus, Settings, Upload } from 'lucide-react'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
@@ -11,30 +13,34 @@ import { useLedgerRead } from './use-ledger'
 
 export const addExecutionTool: ToolSpec = {
   id: 'execution',
-  label: '补录成交',
+  label: msg`补录成交`,
   side: 'right',
   render: (ctx) => (
     <ToolButton
-      label="补录成交"
-      title="补录成交：把一笔已经发生的成交记进台账"
+      label={t`补录成交`}
+      title={t({ message: '补录成交：把一笔已经发生的成交记进台账', context: 'tooltip' })}
       onClick={() => ctx.openPanelDialog('execution')}
     >
       <Plus />
     </ToolButton>
   ),
-  menu: (ctx) => ({ type: 'item', label: '补录成交…', onSelect: () => ctx.openPanelDialog('execution') }),
+  menu: (ctx) => ({ type: 'item', label: t`补录成交…`, onSelect: () => ctx.openPanelDialog('execution') }),
 }
 
 export const importCsvTool: ToolSpec = {
   id: 'import',
-  label: '导入 CSV',
+  label: msg`导入 CSV`,
   side: 'right',
   render: (ctx) => (
-    <ToolButton label="导入 CSV" title="导入 CSV：从文件导入成交" onClick={() => ctx.openPanelDialog('import')}>
+    <ToolButton
+      label={t`导入 CSV`}
+      title={t({ message: '导入 CSV：从文件导入成交', context: 'tooltip' })}
+      onClick={() => ctx.openPanelDialog('import')}
+    >
       <Upload />
     </ToolButton>
   ),
-  menu: (ctx) => ({ type: 'item', label: '导入 CSV…', onSelect: () => ctx.openPanelDialog('import') }),
+  menu: (ctx) => ({ type: 'item', label: t`导入 CSV…`, onSelect: () => ctx.openPanelDialog('import') }),
 }
 
 const togglePrivacy = (ctx: PanelContext) =>
@@ -43,12 +49,16 @@ const togglePrivacy = (ctx: PanelContext) =>
 /** 隐私开关（眼睛）：开着时金额遮住，复制与导出的也是遮住的。 */
 export const privacyTool: ToolSpec = {
   id: 'privacy',
-  label: '隐私模式',
+  label: msg`隐私模式`,
   side: 'left',
   render: (ctx) => (
     <ToolButton
-      label="隐私模式"
-      title={ctx.settings.privacy === true ? '隐私模式开着：金额已隐藏，点一下显示' : '隐私模式：点一下隐藏金额'}
+      label={t`隐私模式`}
+      title={
+        ctx.settings.privacy === true
+          ? t({ message: '隐私模式开着：金额已隐藏，点一下显示', context: 'tooltip' })
+          : t({ message: '隐私模式：点一下隐藏金额', context: 'tooltip' })
+      }
       pressed={ctx.settings.privacy === true}
       onClick={() => togglePrivacy(ctx)}
     >
@@ -57,23 +67,24 @@ export const privacyTool: ToolSpec = {
   ),
   menu: (ctx) => ({
     type: 'item',
-    label: '隐私模式',
+    label: t`隐私模式`,
     checked: ctx.settings.privacy === true,
     onSelect: () => togglePrivacy(ctx),
   }),
 }
 
 function PendingButton({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const pending = useLedgerRead(readPending)
   const count = pending.reduce((sum, entry) => sum + entry.trades.length + entry.orders.length, 0)
   if (count === 0) return null
   return (
     <ToolButton
-      label={`待确认的补录：${count} 笔`}
-      title="Agent 补录了成交，等你确认"
+      label={t`${plural(count, { other: '待确认的补录：# 笔' })}`}
+      title={t({ message: 'Agent 补录了成交，等你确认', context: 'tooltip' })}
       onClick={() => ctx.openPanelDialog('pending')}
     >
-      待确认
+      {t`待确认`}
       <span className="kc-tool-count">{count}</span>
     </ToolButton>
   )
@@ -82,33 +93,33 @@ function PendingButton({ ctx }: { ctx: PanelContext }) {
 /** Agent 补录的待确认批次（有才出现）。 */
 export const pendingTool: ToolSpec = {
   id: 'pending',
-  label: '待确认',
+  label: msg`待确认`,
   side: 'left',
   render: (ctx) => <PendingButton ctx={ctx} />,
-  menu: (ctx) => ({ type: 'item', label: '待确认的补录…', onSelect: () => ctx.openPanelDialog('pending') }),
+  menu: (ctx) => ({ type: 'item', label: t`待确认的补录…`, onSelect: () => ctx.openPanelDialog('pending') }),
 }
 
 const dataEntries = (ctx: PanelContext): MenuEntry[] => [
-  { type: 'item', label: '补录成交…', onSelect: () => ctx.openPanelDialog('execution') },
-  { type: 'item', label: '导入 CSV…', onSelect: () => ctx.openPanelDialog('import') },
+  { type: 'item', label: t`补录成交…`, onSelect: () => ctx.openPanelDialog('execution') },
+  { type: 'item', label: t`导入 CSV…`, onSelect: () => ctx.openPanelDialog('import') },
   { type: 'separator' },
-  { type: 'item', label: '整库导出…', onSelect: () => ctx.openPanelDialog('export') },
-  { type: 'item', label: '整库导入…', onSelect: () => ctx.openPanelDialog('restore') },
-  { type: 'item', label: '重置台账…', onSelect: () => ctx.openPanelDialog('reset') },
+  { type: 'item', label: t`整库导出…`, onSelect: () => ctx.openPanelDialog('export') },
+  { type: 'item', label: t`整库导入…`, onSelect: () => ctx.openPanelDialog('restore') },
+  { type: 'item', label: t`重置台账…`, onSelect: () => ctx.openPanelDialog('reset') },
 ]
 
 /** 台账数据菜单：补录、导入，以及整库导出、导入、重置（交易表的工具条）。 */
 export const dataTool: ToolSpec = {
   id: 'data',
-  label: '台账',
+  label: msg`台账`,
   side: 'right',
   render: (ctx) => (
     <DropdownTool
       className="kc-tool-text"
-      title="台账：补录、导入、整库导出 / 导入 / 重置"
+      title={t({ message: '台账：补录、导入、整库导出 / 导入 / 重置', context: 'tooltip' })}
       label={
         <>
-          台账
+          {t`台账`}
           <span className="kc-caret" aria-hidden="true">
             ▾
           </span>
@@ -117,24 +128,28 @@ export const dataTool: ToolSpec = {
       entries={dataEntries(ctx)}
     />
   ),
-  menu: (ctx) => ({ type: 'submenu', label: '台账', entries: dataEntries(ctx) }),
+  menu: (ctx) => ({ type: 'submenu', label: t`台账`, entries: dataEntries(ctx) }),
 }
 
 /** 空白处右键时菜单追加的项（补录、导入）。 */
 export const blankEntries = (ctx: PanelContext): MenuEntry[] => [
-  { type: 'item', label: '补录成交…', onSelect: () => ctx.openPanelDialog('execution') },
-  { type: 'item', label: '导入 CSV…', onSelect: () => ctx.openPanelDialog('import') },
+  { type: 'item', label: t`补录成交…`, onSelect: () => ctx.openPanelDialog('execution') },
+  { type: 'item', label: t`导入 CSV…`, onSelect: () => ctx.openPanelDialog('import') },
 ]
 
 /** 表格设置（列的显隐、宽度、顺序）。 */
 export const tableSettingsTool: ToolSpec = {
   id: 'settings',
-  label: '设置',
+  label: msg`设置`,
   side: 'right',
   render: (ctx) => (
-    <ToolButton label="设置" title="表格设置：列" onClick={() => ctx.toggleSettings()}>
+    <ToolButton
+      label={t`设置`}
+      title={t({ message: '表格设置：列', context: 'tooltip' })}
+      onClick={() => ctx.toggleSettings()}
+    >
       <Settings />
     </ToolButton>
   ),
-  menu: (ctx) => ({ type: 'item', label: '设置', onSelect: () => ctx.toggleSettings() }),
+  menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
 }
