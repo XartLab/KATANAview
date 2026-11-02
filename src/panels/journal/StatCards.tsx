@@ -26,7 +26,7 @@ export function StatCards({ stats }: { stats: JournalStats }) {
       <Card
         title={t`净盈亏`}
         hint={t({ message: '已平仓的盈亏合计，已扣同币种手续费', context: 'tooltip' })}
-        foot={t`${plural(stats.trades, { other: '# 笔' })}`}
+        foot={t({ message: `${plural(stats.trades, { other: '# 笔' })}`, context: '交易' })}
       >
         <strong className={pnlClass(stats.netPnl)}>{formatPnl(stats.netPnl)}</strong>
         {unit}

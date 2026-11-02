@@ -24,8 +24,9 @@ msgstr "{0, plural, one {# day} other {# days}}"
 #. placeholder {0}: stats.trades
 #: src/panels/journal/StatCards.tsx
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "交易"
 msgid "{0, plural, other {# 笔}}"
-msgstr "{0, plural, one {# fill} other {# fills}}"
+msgstr "{0, plural, one {# trade} other {# trades}}"
 
 #. placeholder {0}: state.length
 #. placeholder {1}: state.limit
@@ -51,6 +52,7 @@ msgstr "{0} wins / {1} losses / {2} breakeven"
 #. placeholder {2}: stats.currency
 #. placeholder {3}: day.trades
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "tooltip"
 msgid "{0}：{1} {2}，{3, plural, other {# 笔}}"
 msgstr "{0}: {1} {2}, {3, plural, one {# trade} other {# trades}}"
 
@@ -94,6 +96,7 @@ msgid "「{0}」的新名字"
 msgstr "New name for “{0}”"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "一"
 msgstr "Mon"
 
@@ -102,6 +105,7 @@ msgid "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓�
 msgstr "A trade is one round trip from flat back to flat; adding to or reducing the position stays inside the same trade. Trades appear here once the ledger has fills. Open the Executions page to see the fills already there."
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "三"
 msgstr "Wed"
 
@@ -118,10 +122,12 @@ msgid "下载"
 msgstr "Download"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "二"
 msgstr "Tue"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "五"
 msgstr "Fri"
 
@@ -204,6 +210,7 @@ msgid "全部账户"
 msgstr "All accounts"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "六"
 msgstr "Sat"
 
@@ -397,6 +404,7 @@ msgid "品种"
 msgstr "Instrument"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "四"
 msgstr "Thu"
 
@@ -685,8 +693,9 @@ msgid "方向"
 msgstr "Side"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "日"
-msgstr "Days"
+msgstr "Sun"
 
 #: src/panels/journal/AdvancedStats.tsx
 msgid "日均盈亏"

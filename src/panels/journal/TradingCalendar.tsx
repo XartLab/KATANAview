@@ -14,7 +14,16 @@ import { formatPnl, pnlClass } from '../ledger-tables/journal-view'
 // 上一月 / 下一月 / 回到本月。星期一在前。盈利日格子底色偏绿，亏损日偏红，深浅不跟金额走（金额差几个数量级，深浅没有意义）。
 // 日期、周都按全局显示时区（决策记录 0023）。
 
-const WEEKDAYS = [msg`一`, msg`二`, msg`三`, msg`四`, msg`五`, msg`六`, msg`日`] as const
+// 单字的星期名跟别处的「日」「一」撞（图表设置里的「日」是 Days），加上下文分开
+const WEEKDAYS = [
+  msg({ message: '一', context: '星期' }),
+  msg({ message: '二', context: '星期' }),
+  msg({ message: '三', context: '星期' }),
+  msg({ message: '四', context: '星期' }),
+  msg({ message: '五', context: '星期' }),
+  msg({ message: '六', context: '星期' }),
+  msg({ message: '日', context: '星期' }),
+] as const
 
 export function TradingCalendar({ stats, now }: { stats: JournalStats; now: number }) {
   const { t, i18n } = useLingui()
@@ -76,7 +85,10 @@ export function TradingCalendar({ stats, now }: { stats: JournalStats; now: numb
                 className={`kc-jr-cal-day${day.inMonth ? '' : ' is-out'}${day.net ? ` ${pnlClass(day.net) === 'is-up' ? 'has-up' : pnlClass(day.net) === 'is-down' ? 'has-down' : 'has-flat'}` : ''}`}
                 title={
                   day.net
-                    ? t`${day.day}：${formatPnl(day.net)} ${stats.currency}，${plural(day.trades, { other: '# 笔' })}`
+                    ? t({
+                        message: `${day.day}：${formatPnl(day.net)} ${stats.currency}，${plural(day.trades, { other: '# 笔' })}`,
+                        context: 'tooltip',
+                      })
                     : day.day
                 }
               >
@@ -84,7 +96,7 @@ export function TradingCalendar({ stats, now }: { stats: JournalStats; now: numb
                 {day.net && (
                   <>
                     <strong className={pnlClass(day.net)}>{formatPnl(day.net, 2)}</strong>
-                    <small>{t`${plural(day.trades, { other: '# 笔' })}`}</small>
+                    <small>{t({ message: `${plural(day.trades, { other: '# 笔' })}`, context: '交易' })}</small>
                   </>
                 )}
               </span>

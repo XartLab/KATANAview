@@ -24,6 +24,7 @@ msgstr "{0, plural, other {# 天}}"
 #. placeholder {0}: stats.trades
 #: src/panels/journal/StatCards.tsx
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "交易"
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, other {# 笔}}"
 
@@ -51,6 +52,7 @@ msgstr "{0} 盈 / {1} 亏 / {2} 平"
 #. placeholder {2}: stats.currency
 #. placeholder {3}: day.trades
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "tooltip"
 msgid "{0}：{1} {2}，{3, plural, other {# 笔}}"
 msgstr "{0}：{1} {2}，{3, plural, other {# 笔}}"
 
@@ -94,6 +96,7 @@ msgid "「{0}」的新名字"
 msgstr "「{0}」的新名字"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "一"
 msgstr "一"
 
@@ -102,6 +105,7 @@ msgid "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓�
 msgstr "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "三"
 msgstr "三"
 
@@ -118,10 +122,12 @@ msgid "下载"
 msgstr "下载"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "二"
 msgstr "二"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "五"
 msgstr "五"
 
@@ -204,6 +210,7 @@ msgid "全部账户"
 msgstr "全部账户"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "六"
 msgstr "六"
 
@@ -397,6 +404,7 @@ msgid "品种"
 msgstr "品种"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "四"
 msgstr "四"
 
@@ -685,6 +693,7 @@ msgid "方向"
 msgstr "方向"
 
 #: src/panels/journal/TradingCalendar.tsx
+msgctxt "星期"
 msgid "日"
 msgstr "日"
 
