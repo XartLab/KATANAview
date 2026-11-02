@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/help/HelpBody.tsx
+msgid "回到目录"
+msgstr "Back to contents"
+
+#: src/panels/help/HelpBody.tsx
+msgid "帮助文档"
+msgstr "Help"
+
+#: src/panels/help/spec.tsx
+msgid "文档"
+msgstr "Document"
+
+#: src/panels/help/HelpBody.tsx
+msgid "正在读文档目录…"
+msgstr "Loading contents…"
+
+#: src/panels/help/HelpBody.tsx
+msgid "没有这篇文档"
+msgstr "Document not found"
+
+#: src/panels/help/spec.tsx
+msgid "目录"
+msgstr "Contents"
+
+#: src/panels/help/HelpBody.tsx
+msgid "这个地址指的文档没有随应用打包。"
+msgstr "The document this link points to is not bundled with the app."
+
+#: src/panels/help/spec.tsx
+msgid "章节"
+msgstr "Section"

@@ -1,0 +1,36 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "最大挂单在 {level}（买单），量 {size}"
+msgstr "Largest resting order at {level} (bid), size {size}"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "最大挂单在 {level}（卖单），量 {size}"
+msgstr "Largest resting order at {level} (ask), size {size}"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "实时订单簿未连接"
+msgstr "Live order book not connected"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "正在等订单簿"
+msgstr "Waiting for the order book"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
+msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "现价 {now}"
+msgstr "Last price {now}"
+
+#: src/panels/heatmap/heatmap-summary.ts
+msgid "这是订单簿挂单的热度，不是成交"
+msgstr "This shows how heavily orders rest in the book, not trades"

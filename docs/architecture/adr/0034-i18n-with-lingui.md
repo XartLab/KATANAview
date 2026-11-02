@@ -20,6 +20,11 @@
 - **门禁**：自写的 Oxlint 规则 `katana-i18n/no-cjk-literal` 报字符串、模板串、JSX 文本里的中文（现成的 `eslint-plugin-lingui` 放行 DOM 的 `title`，
   `eslint-plugin-i18next` 漏掉模板串）；未搬的文件进文件级允许清单，清单只减不增。`lingui check sync` / `check missing` 保证目录与源码同步、英文不缺译。
 
+- 2026-11-01 修订（#1320）：文案目录按面板拆成多份，不再是 `src/i18n/locales` 一份。每个 `src/panels/<面板>/locales/{zh-CN,en}.po` 管那个目录里的代码，
+  其余（`src/panels/` 顶层文件、`src/i18n`、`src/shell` 等）仍在 `src/i18n/locales`。起因是几十个 PR 同时加文案时，按 id 排序的单文件让新条目挨在一起，
+  实测 48 个开着的 PR 里 `zh-CN.po`、`en.po` 各 13 个冲突。运行时把同一种语言的所有份合成一份内置目录，分层与回退（0034 的结论、#1461）都不变；
+  只是目录位置变了，`lint:i18n` 多查一项：同一条文案在两份目录里译文不能不一样。
+
 ## 不在这一版
 
 - 搬现有文案：按面板分批，每批删掉对应的清单条目。

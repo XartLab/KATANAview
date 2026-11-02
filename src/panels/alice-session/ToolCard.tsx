@@ -8,6 +8,7 @@ import { agentParams, usedFunctions } from '../../analysis/reply-tools'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PlaceToolContext } from './place-tool'
+import { renderProblem } from '../../i18n/problem'
 
 // Agent 在回复里交的分析工具（#182、决策记录 0011）：先校验，合规的写清它用了哪些平台函数、哪些参数是 Agent 给的，
 // 人点「放到工作区」才生效（模型输出只是建议）；不合规的列出原因，不给按钮。定义原文收在可以点开的一行里。
@@ -15,7 +16,7 @@ import { PlaceToolContext } from './place-tool'
 // 「已放到工作区」看的是对话所在的工作区里有没有存着这份定义的分析组件面板：放进去以后对话面板的格子被切开、卡片会重画，不能只靠自己记着。
 
 export function ToolCard({ source, check }: { source: string; check: DefinitionCheck }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const target = useContext(PlaceToolContext)
   const host = usePanelHost()
   const json = useMemo(() => (check.ok ? JSON.stringify(check.definition) : ''), [check])
@@ -51,9 +52,10 @@ export function ToolCard({ source, check }: { source: string; check: DefinitionC
             <Trans>定义不合规，放不进工作区：</Trans>
           </p>
           <ul className="kc-chat-tool-problems">
-            {check.problems.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
+            {check.problems.map((problem) => {
+              const text = renderProblem(problem, i18n)
+              return <li key={text}>{text}</li>
+            })}
           </ul>
         </>
       )}

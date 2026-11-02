@@ -3,6 +3,7 @@ import type { Bar, BarProgress, FeedStatus, UpdateKind } from '@katanaview/chart
 import { formatQuantity } from '../kit/quantity-format'
 import type { FlowClient } from '../kit/flow-client'
 import type { FlowOpen } from '../kit/flow-protocol'
+import { translateText } from '../../i18n/translate-message'
 
 // 非时间柱接到图上（#102）：在订单流 Worker 里开一条柱序列，今天的柱建好了整份放上去，实时成交改了哪几根就更新哪几根，
 // 更早的一天建好了接在左边。跟 attachDatafeed 报同样的状态，外加今天建到几成（building）。
@@ -86,13 +87,17 @@ export function attachTradeBars(
         if (status.state === 'empty') report({ state: 'ready' })
         break
       case 'done':
-        report({ loadingHistory: false, exhausted: true, history: event.message })
+        report({
+          loadingHistory: false,
+          exhausted: true,
+          history: event.message === undefined ? undefined : translateText(event.message),
+        })
         break
       case 'live':
-        report({ live: event.live, message: event.message })
+        report({ live: event.live, message: event.message === undefined ? undefined : translateText(event.message) })
         break
       case 'error':
-        report({ state: 'error', message: event.message, building: undefined, loadingHistory: false })
+        report({ state: 'error', message: translateText(event.message), building: undefined, loadingHistory: false })
         break
     }
   })

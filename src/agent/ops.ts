@@ -8,6 +8,7 @@ import { catalogs, i18n } from '../i18n/i18n'
 import { log } from '../logging/log'
 import { CATALOG_ITEMS, catalogFor, isPanelKind, type CatalogEntry, type MarketScope } from '../panels/catalog'
 import { orderedTools, resolveColumns, resolveSettings } from '../panels/kit/config'
+import { sourceText } from '../panels/kit/label-text'
 import type { AlertAction } from '@katanaview/alerts'
 import type { SymbolFavoriteAction } from '../panels/kit/symbol-favorites'
 import { emptyBook, templateDirty } from '../panels/kit/templates'
@@ -15,6 +16,7 @@ import type { ActionResult, PanelAction, PanelInstance } from '../panels/kit/typ
 import type { WatchlistAction } from '../panels/kit/watchlists'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
 import { isBuilt, panelName, specFor } from '../panels/registry'
+import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
@@ -270,6 +272,14 @@ const ledgerSummary = (action: LedgerAction): string => {
   }
 }
 
+/** 字段给 Agent：名字与选项的文字用源文（中文），不随界面语言变。 */
+const sourceField = (field: FieldSpec): FieldSpec => {
+  const label = sourceText(field.label)
+  return 'options' in field && field.options
+    ? { ...field, label, options: field.options.map(([id, name]) => [id, sourceText(name)] as const) }
+    : { ...field, label }
+}
+
 export const OPS = {
   /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。范围外的工作区整个不出现。 */
   describe: read('state', PLATFORM, ({ controller, visible }) => {
@@ -303,11 +313,11 @@ export const OPS = {
       kind,
       built: isBuilt(kind),
       tabs: spec.tabs,
-      fields: spec.fields,
-      columns: spec.columns ?? [],
+      fields: spec.fields.map(sourceField),
+      columns: (spec.columns ?? []).map((column) => ({ ...column, label: sourceText(column.label) })),
       tools: (spec.tools ?? []).map((tool) => ({
         id: tool.id,
-        label: tool.label,
+        label: sourceText(tool.label),
         side: tool.side,
         keep: tool.keep ?? false,
       })),

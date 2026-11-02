@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Menu } from '@base-ui/react/menu'
+import { useLingui } from '@lingui/react/macro'
 import { useState, type ReactNode } from 'react'
 import { ChevronRight, Star } from 'lucide-react'
 import { Keys } from '../../ui/Keys'
@@ -8,6 +9,7 @@ import type { MenuEntry } from './types'
 
 /** MenuEntry 数据 → Base UI 菜单项。工具条下拉、⋮ 溢出菜单共用。 */
 export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
+  const { t } = useLingui()
   return (
     <>
       {entries.map((entry, index) => {
@@ -22,7 +24,7 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
                 className="kc-pin-item"
                 checked={favorite.on}
                 closeOnClick={false}
-                aria-label={`${favorite.on ? '取消收藏' : '收藏'}：${entry.label}`}
+                aria-label={favorite.on ? t`取消收藏：${entry.label}` : t`收藏：${entry.label}`}
                 onCheckedChange={() => favorite.onToggle()}
               >
                 <Star />

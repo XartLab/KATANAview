@@ -16,6 +16,8 @@ import {
   type Leg,
   type Money,
 } from '@katanaview/ledger'
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
 import type { SortSpec } from '../kit/data-table-model'
 
 // 仓位簿（PositionBook，#333）的显示逻辑：把叶行（src/portfolio/book-leaves.ts，从台账的持仓、在途委托、行情算出）按五种视角聚合成分组行。
@@ -23,28 +25,29 @@ import type { SortSpec } from '../kit/data-table-model'
 // 持仓是 Fact，在途是已接受的 Plan，两者永不相加（要 Projected 去 RebalanceDesk）；浮盈、市值用实时价算，所以是「估算」。
 
 export type BookView = 'symbol' | 'account' | 'strategy' | 'assetClass' | 'symbolAccount'
-export const BOOK_VIEWS: readonly (readonly [BookView, string])[] = [
-  ['symbol', '品种'],
-  ['account', '账户'],
-  ['strategy', '策略'],
-  ['assetClass', '资产类别'],
-  ['symbolAccount', '品种×账户'],
+/** 视角的名字是消息描述符（静态表，显示处用 i18n._ 翻）。 */
+export const BOOK_VIEWS: readonly (readonly [BookView, MessageDescriptor])[] = [
+  ['symbol', msg`品种`],
+  ['account', msg`账户`],
+  ['strategy', msg`策略`],
+  ['assetClass', msg`资产类别`],
+  ['symbolAccount', msg`品种×账户`],
 ]
 export const DEFAULT_VIEW: BookView = 'symbol'
-export const viewName = (view: BookView): string => BOOK_VIEWS.find(([id]) => id === view)![1]
+export const viewName = (view: BookView): string => i18n._(BOOK_VIEWS.find(([id]) => id === view)![1])
 export const bookView = (value: unknown): BookView => BOOK_VIEWS.find(([id]) => id === value)?.[0] ?? DEFAULT_VIEW
 
 /** 分组行一开始是展开还是折叠：品种视角盯总敞口，默认折叠；品种×账户是看分布，默认全展开。 */
 export const startsExpanded = (view: BookView): boolean => view === 'symbolAccount'
 
 /** 模拟账户的标的悬停说明。 */
-export const SIM_TAG_HINT: Record<SimTag, string> = {
-  PAPER: '模拟账户，不是实盘',
-  SIM: '回放账户，用历史行情撮合，不是实盘',
+export const SIM_TAG_HINT: Record<SimTag, MessageDescriptor> = {
+  PAPER: msg({ message: '模拟账户，不是实盘', context: 'tooltip' }),
+  SIM: msg({ message: '回放账户，用历史行情撮合，不是实盘', context: 'tooltip' }),
 }
 
-export const NO_STRATEGY = '未归属'
-export const NO_CLASS = '其他'
+export const NO_STRATEGY = msg`未归属`
+export const NO_CLASS = msg`其他`
 
 // ---- 显示行：分组行与叶行 ----
 
@@ -142,7 +145,7 @@ const venueName = (instrument: string): string => translateText(parseSymbolRef(i
 const codeOf = (instrument: string): string => parseSymbolRef(instrument).code
 
 const classLabel = (id: string | null): string =>
-  id === null ? NO_CLASS : translateText(categoryName(id as AssetClass))
+  id === null ? i18n._(NO_CLASS) : translateText(categoryName(id as AssetClass))
 
 const instrumentCount = (leaves: readonly BookLeaf[]) => new Set(leaves.map((leaf) => leaf.instrument)).size
 const accountCount = (leaves: readonly BookLeaf[]) => new Set(leaves.map((leaf) => leaf.account.id)).size
@@ -261,16 +264,16 @@ function groupRow(view: BookView, key: string, leaves: readonly BookLeaf[], show
           leadHint: first.account.name,
           main: first.account.name,
           note: '',
-          count: `×${instrumentCount(leaves)} 品种`,
+          count: t`×${plural(instrumentCount(leaves), { other: '# 品种' })}`,
           order: String(first.account.index).padStart(6, '0'),
         }
       : view === 'strategy'
         ? {
             lead: null,
             leadHint: null,
-            main: first.strategy ?? NO_STRATEGY,
+            main: first.strategy ?? i18n._(NO_STRATEGY),
             note: '',
-            count: `×${accountCount(leaves)} 账户`,
+            count: t`×${plural(accountCount(leaves), { other: '# 账户' })}`,
             order: first.strategy === null ? '￿' : first.strategy,
           }
         : view === 'assetClass'
@@ -279,7 +282,7 @@ function groupRow(view: BookView, key: string, leaves: readonly BookLeaf[], show
               leadHint: null,
               main: classLabel(first.assetClass),
               note: '',
-              count: `×${instrumentCount(leaves)} 品种`,
+              count: t`×${plural(instrumentCount(leaves), { other: '# 品种' })}`,
               order: first.assetClass === null ? '￿' : classLabel(first.assetClass),
             }
           : {
@@ -287,7 +290,7 @@ function groupRow(view: BookView, key: string, leaves: readonly BookLeaf[], show
               leadHint: null,
               main: codeOf(first.instrument),
               note: venueName(first.instrument),
-              count: `×${accountCount(leaves)} 账户`,
+              count: t`×${plural(accountCount(leaves), { other: '# 账户' })}`,
               order: codeOf(first.instrument),
             }
   return {

@@ -1,0 +1,86 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-01 00:15+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "交易日"
+msgstr "Trade date"
+
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "交易日回到最近一个"
+msgstr "Back to the latest trade date"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "保存"
+msgstr "Save"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "全部"
+msgstr "All"
+
+#: src/panels/analysis/TradeDateTool.tsx
+msgid "最近交易日"
+msgstr "Latest"
+
+#. placeholder {0}: myToolName(tool)
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删掉「{0}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。"
+msgstr "Delete \"{0}\"? Analysis widgets using it will stop at \"This custom tool has been deleted\"; pick another one on the tool bar."
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删除"
+msgstr "Delete"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "删除我的工具"
+msgstr "Delete custom tool"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "取消"
+msgstr "Cancel"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "名字"
+msgstr "Name"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "周期"
+msgstr "Interval"
+
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgctxt "tooltip"
+msgid "工具：{name}——{description}"
+msgstr "Tool: {name} — {description}"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
+msgstr "Custom tools are stored in your personal preferences. They follow your account and belong to no workspace."
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "改名与参数"
+msgstr "Rename and parameters"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "板块：在表里点一个题材换，同组的分析组件一起换"
+msgstr "Sector: click a theme in a table to switch it for the whole group"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "根数"
+msgstr "Bar count"
+
+#: src/panels/analysis/MyToolDialog.tsx
+msgid "没存上"
+msgstr "Couldn't save"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "清除板块"
+msgstr "Clear sector"
+
+#: src/panels/analysis/SectorTool.tsx
+msgid "联动板块"
+msgstr "Sector"

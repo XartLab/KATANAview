@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createContext, useContext } from 'react'
 import type { FromPaint, PaintInput, PaintSamples, PaintSize, ToPaint } from './paint-protocol'
+import { translateText } from '../../i18n/translate-message'
 
 // 主线程这边跟画图 Worker 说话的客户端：面板挂上画布、改画法参数、报尺寸与可见性、转输入；Worker 回报的状态按面板分发。
 // Worker 由入口（main.tsx）建好传进来，面板只经 usePaint() 拿客户端，不知道 Worker 在哪。
@@ -40,7 +41,7 @@ export function createPaintClient(port: PaintPort): PaintClient {
   const waiting: ((samples: PaintSamples) => void)[] = []
   port.addEventListener('message', ({ data }) => {
     if (data.type === 'status') listeners.get(data.id)?.status(data.status)
-    else if (data.type === 'error') listeners.get(data.id)?.error?.(data.message)
+    else if (data.type === 'error') listeners.get(data.id)?.error?.(translateText(data.message))
     else if (data.type === 'stats') waiting.shift()?.(data.samples)
   })
   return {

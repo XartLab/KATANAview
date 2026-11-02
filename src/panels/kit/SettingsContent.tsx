@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf, textOptions, type Text } from './text'
 import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
@@ -41,6 +42,7 @@ function AccountSelect({
   value: string
   onValue: (value: string) => void
 }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   useSelector(host.ledger.store, (state) => state.version)
   const accounts = accountChoices(
@@ -48,11 +50,11 @@ function AccountSelect({
     field.accounts ?? 'position-lines',
   )
   const options: (readonly [string, string])[] = [
-    ...field.options,
+    ...textOptions(field.options),
     ...accounts.map((account) => [account.id, account.name] as const),
   ]
-  if (!options.some(([id]) => id === value)) options.push([value, '已不存在的账户'])
-  return <Select label={field.label} value={value} options={options} onValue={onValue} width={220} />
+  if (!options.some(([id]) => id === value)) options.push([value, t`已不存在的账户`])
+  return <Select label={textOf(field.label)} value={value} options={options} onValue={onValue} width={220} />
 }
 
 export function SettingsContent({
@@ -66,8 +68,9 @@ export function SettingsContent({
   tab: SettingsTab | null
   onTarget: (target: string) => void
 }) {
+  const { t } = useLingui()
   if (object.kind === 'layer') return <LayerPage ctx={ctx} object={object} onRemoved={() => onTarget(PANEL_OBJECT)} />
-  if (!tab) return <PanelState tag="无设置" title="这个面板没有可调的设置" />
+  if (!tab) return <PanelState tag={t`无设置`} title={t`这个面板没有可调的设置`} />
   if (tab.kind === 'columns') return <ColumnsSection ctx={ctx} />
   if (tab.kind === 'toolbar') return <ToolbarSection ctx={ctx} />
   return (
@@ -80,6 +83,7 @@ export function SettingsContent({
 }
 
 function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; group: SettingsGroup }) {
+  const { t } = useLingui()
   const source = usePanelSource(ctx.instance.symbol, ctx.instance.id)
   const fields = group.fields.filter((field) => field.needs !== 'adjust' || source?.adjust === true)
   const overridden = group.fields.some((field) => field.key in ctx.instance.config.settings)
@@ -98,7 +102,7 @@ function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; 
         <span className="k-label">{named ? group.name : ''}</span>
         <button type="button" className="kc-section-reset" disabled={!overridden} onClick={reset}>
           <RotateCcw />
-          重置
+          {t`重置`}
         </button>
       </div>
       {fields.map((field) => (
@@ -110,9 +114,10 @@ function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; 
 
 /** 图层（图上的一个指标）：显示开关、参数（按指标定义生成，只存与默认不同的项）、从图上移除。 */
 function LayerPage({ ctx, object, onRemoved }: { ctx: PanelContext; object: SettingsObject; onRemoved: () => void }) {
+  const { t } = useLingui()
   const layer = object.layer!
-  const inputs = ctx.spec.layerInputs?.(layer) ?? '这个图层没有参数'
-  const copy = ctx.spec.layerCopy ?? { show: '在图上显示', remove: '从图上移除' }
+  const inputs = ctx.spec.layerInputs?.(layer) ?? t`这个图层没有参数`
+  const copy = ctx.spec.layerCopy ?? { show: t`在图上显示`, remove: t`从图上移除` }
   const params = layer.params ?? {}
   const setParam = (input: LayerInput, value: LayerParams[string]) => {
     const next = { ...params }
@@ -125,7 +130,7 @@ function LayerPage({ ctx, object, onRemoved }: { ctx: PanelContext; object: Sett
     <>
       <div className="kc-settings-section">
         <div className="kc-settings-section-head">
-          <span className="k-label">显示</span>
+          <span className="k-label">{t`显示`}</span>
         </div>
         <div className="kc-field">
           <span className="kc-field-label">
@@ -142,7 +147,7 @@ function LayerPage({ ctx, object, onRemoved }: { ctx: PanelContext; object: Sett
       </div>
       <div className="kc-settings-section">
         <div className="kc-settings-section-head">
-          <span className="k-label">参数</span>
+          <span className="k-label">{t`参数`}</span>
           {typeof inputs !== 'string' && inputs.length > 0 && (
             <button
               type="button"
@@ -151,14 +156,14 @@ function LayerPage({ ctx, object, onRemoved }: { ctx: PanelContext; object: Sett
               onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, params: kept })}
             >
               <RotateCcw />
-              重置
+              {t`重置`}
             </button>
           )}
         </div>
         {typeof inputs === 'string' ? (
-          <PanelState tag="无参数" title={inputs} />
+          <PanelState tag={t`无参数`} title={inputs} />
         ) : inputs.length === 0 ? (
-          <p className="kc-muted">这个指标没有可调参数。</p>
+          <p className="kc-muted">{t`这个指标没有可调参数。`}</p>
         ) : (
           inputs.map((input) => (
             <LayerInputRow
@@ -199,6 +204,7 @@ function LayerInputRow({
   overridden: boolean
   onValue: (value: LayerParams[string]) => void
 }) {
+  const label = textOf(input.label)
   let control
   let stacked = false
   if (input.type === 'number') {
@@ -206,7 +212,7 @@ function LayerInputRow({
       Number((Math.round(Math.min(input.max, Math.max(input.min, next)) / input.step) * input.step).toFixed(10))
     control = (
       <NumberInput
-        label={input.label}
+        label={label}
         value={Number(value)}
         min={input.min}
         max={input.max}
@@ -221,9 +227,9 @@ function LayerInputRow({
     stacked = isWide(input.options)
     control = (
       <Select
-        label={input.label}
+        label={label}
         value={known}
-        options={input.options}
+        options={textOptions(input.options)}
         onValue={onValue}
         width={stacked ? undefined : FIELD_SELECT_WIDTH}
       />
@@ -234,14 +240,14 @@ function LayerInputRow({
     control = (
       <span className="kc-field-color">
         <span className="k-help">{color}</span>
-        <input type="color" aria-label={input.label} value={color} onChange={(event) => onValue(event.target.value)} />
+        <input type="color" aria-label={label} value={color} onChange={(event) => onValue(event.target.value)} />
       </span>
     )
-  } else control = <Toggle checked={value === true} onChange={onValue} label={input.label} />
+  } else control = <Toggle checked={value === true} onChange={onValue} label={label} />
   return (
     <div className={`kc-field${stacked ? ' is-stacked' : ''}`}>
       <span className="kc-field-label">
-        <span className="kc-field-name">{input.label}</span>
+        <span className="kc-field-name">{label}</span>
         {overridden && <ResetItem onClick={() => onValue(input.default)} />}
       </span>
       <span className="kc-field-control">{control}</span>
@@ -253,12 +259,13 @@ function LayerInputRow({
 const FIELD_NUMBER_WIDTH = 96
 const FIELD_SELECT_WIDTH = 132
 /** 选项名长的下拉（半数以上字放不进 132px 的触发器）改成名称在上、下拉占满一行。 */
-const isWide = (options: readonly (readonly [string, string])[]) => options.some(([, text]) => text.length > 9)
+const isWide = (options: readonly (readonly [string, Text])[]) => options.some(([, text]) => textOf(text).length > 9)
 
 /** 改过的项名称后面的小图标：把这一项改回默认。 */
 function ResetItem({ onClick }: { onClick: () => void }) {
+  const { t } = useLingui()
   return (
-    <IconButton label="恢复默认" className="kc-field-reset" onClick={onClick}>
+    <IconButton label={t`恢复默认`} className="kc-field-reset" onClick={onClick}>
       <RotateCcw />
     </IconButton>
   )
@@ -287,6 +294,7 @@ function FieldRow(props: { ctx: PanelContext; field: FieldSpec }) {
 
 function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   const { t } = useLingui()
+  const label = textOf(field.label)
   const value = ctx.settings[field.key]
   const overridden = field.key in ctx.instance.config.settings
   const set = (next: unknown) => ctx.dispatch({ type: 'set', key: field.key, value: next as never })
@@ -297,20 +305,15 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
   switch (field.type) {
     case 'bool':
       control = field.pref ? (
-        <PrefToggle pref={field.pref} label={field.label} />
+        <PrefToggle pref={field.pref} label={label} />
       ) : (
-        <Toggle
-          checked={value === true}
-          onChange={set}
-          label={field.label}
-          disabled={field.disabledWhen?.(ctx.settings)}
-        />
+        <Toggle checked={value === true} onChange={set} label={label} disabled={field.disabledWhen?.(ctx.settings)} />
       )
       break
     case 'number':
       control = (
         <NumberInput
-          label={field.label}
+          label={label}
           value={Number(value)}
           onValue={set}
           unit={field.unit}
@@ -331,13 +334,13 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
         <AccountSelect field={field} value={String(value)} onValue={set} />
       ) : (
         <Select
-          label={field.label}
+          label={label}
           value={String(value)}
-          options={
+          options={textOptions(
             field.accepts && !field.options.some(([option]) => option === value)
               ? [...field.options, [String(value), String(value)]]
-              : field.options
-          }
+              : field.options,
+          )}
           swatches={field.swatches}
           onValue={set}
           disabled={blocked !== null}
@@ -351,9 +354,9 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       if (field.dropdown) {
         control = (
           <MultiSelect
-            label={field.label}
+            label={label}
             values={list}
-            options={field.options}
+            options={textOptions(field.options)}
             onValues={set}
             empty={field.dropdown.empty}
           />
@@ -361,14 +364,14 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
         break
       }
       control = (
-        <span className="kc-field-multi" role="group" aria-label={field.label}>
-          {field.options.map(([option, label]) => (
+        <span className="kc-field-multi" role="group" aria-label={label}>
+          {field.options.map(([option, text]) => (
             <Checkbox
               key={option}
               checked={list.includes(option)}
               onChange={(checked) => set(checked ? [...list, option] : list.filter((item) => item !== option))}
             >
-              {label}
+              {textOf(text)}
             </Checkbox>
           ))}
         </span>
@@ -379,7 +382,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       stacked = true
       control = (
         <TextInput
-          aria-label={field.label}
+          aria-label={label}
           value={String(value)}
           maxLength={field.maxLength ?? 200}
           placeholder={field.placeholder}
@@ -390,10 +393,10 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
     case 'color':
       control = (
         <span className="kc-field-color">
-          <span className="k-help">{value ? String(value) : '主题色'}</span>
+          <span className="k-help">{value ? String(value) : t`主题色`}</span>
           <input
             type="color"
-            aria-label={field.label}
+            aria-label={label}
             value={value ? String(value) : '#808080'}
             onChange={(event) => set(event.target.value)}
           />
@@ -402,12 +405,17 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
       break
   }
   return (
-    <div className={`kc-field${stacked ? ' is-stacked' : ''}`} title={field.tip}>
+    <div
+      className={`kc-field${stacked ? ' is-stacked' : ''}`}
+      title={field.tip === undefined ? undefined : textOf(field.tip)}
+    >
       <span className="kc-field-label">
         <span className="kc-field-name">
-          {field.label}
+          {label}
           {field.sync === 'interval' && (
-            <small title="同一联动组的图表一起改（工作区同步开关里的「周期」）">联动组同步</small>
+            <small title={t({ message: `同一联动组的图表一起改（工作区同步开关里的「周期」）`, context: 'tooltip' })}>
+              {t({ message: `联动组同步`, context: 'tooltip' })}
+            </small>
           )}
         </span>
         {overridden && (
@@ -431,12 +439,13 @@ function MoveButtons({
   onMove: (to: number) => void
   label: string
 }) {
+  const { t } = useLingui()
   return (
     <span className="kc-move">
-      <IconButton label={`${label}上移`} disabled={index === 0} onClick={() => onMove(index - 1)}>
+      <IconButton label={t`${label}上移`} disabled={index === 0} onClick={() => onMove(index - 1)}>
         <ArrowUp />
       </IconButton>
-      <IconButton label={`${label}下移`} disabled={index === count - 1} onClick={() => onMove(index + 1)}>
+      <IconButton label={t`${label}下移`} disabled={index === count - 1} onClick={() => onMove(index + 1)}>
         <ArrowDown />
       </IconButton>
     </span>
@@ -444,15 +453,16 @@ function MoveButtons({
 }
 
 function ColumnsSection({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const specs = ctx.spec.columns ?? []
   const columns = resolveColumns(specs, ctx.instance.config.columns)
   return (
     <div className="kc-list-editor">
       <div className="kc-list-head">
-        <span>显示</span>
-        <span>列</span>
-        <span>宽</span>
-        <span>顺序</span>
+        <span>{t`显示`}</span>
+        <span>{t`列`}</span>
+        <span>{t`宽`}</span>
+        <span>{t`顺序`}</span>
       </div>
       {columns.map((column, index) => {
         const spec = specs.find((item) => item.id === column.id)!
@@ -460,16 +470,16 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
           <div className="kc-list-row" key={column.id}>
             <Checkbox
               checked={column.visible}
-              label={`${spec.label}显示`}
+              label={t`${spec.label}显示`}
               disabled={spec.fixed}
               onChange={(checked) => ctx.dispatch({ type: 'column', id: column.id, visible: checked })}
             />
             <span>
-              {spec.label}
-              {spec.fixed && <small>固定</small>}
+              {textOf(spec.label)}
+              {spec.fixed && <small>{t`固定`}</small>}
             </span>
             <NumberInput
-              label={`${spec.label}宽度`}
+              label={t`${textOf(spec.label)}宽度`}
               value={column.width}
               min={24}
               max={480}
@@ -481,7 +491,7 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
               index={index}
               count={columns.length}
               onMove={(to) => ctx.dispatch({ type: 'moveColumn', id: column.id, to })}
-              label={spec.label}
+              label={textOf(spec.label)}
             />
           </div>
         )
@@ -491,39 +501,40 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
 }
 
 function ToolbarSection({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const entries = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
   return (
     <div className="kc-list-editor">
       <div className="kc-list-head">
-        <span>显示</span>
-        <span>工具</span>
-        <span>位置</span>
-        <span>顺序</span>
+        <span>{t`显示`}</span>
+        <span>{t`工具`}</span>
+        <span>{t({ message: '位置', context: 'side' })}</span>
+        <span>{t`顺序`}</span>
       </div>
       {entries.map(({ tool, hidden }, index) => (
         <div className="kc-list-row" key={tool.id}>
           <Checkbox
             checked={!hidden}
-            label={`${tool.label}显示`}
+            label={t`${textOf(tool.label)}显示`}
             disabled={tool.keep}
             onChange={(checked) => ctx.dispatch({ type: 'tool', id: tool.id, hidden: !checked })}
           />
           <span>
-            {tool.label}
-            {tool.keep && <small>常驻</small>}
+            {textOf(tool.label)}
+            {tool.keep && <small>{t`常驻`}</small>}
           </span>
-          <span className="kc-muted">{tool.side === 'left' ? '左组' : '右组'}</span>
+          <span className="kc-muted">{tool.side === 'left' ? t`左组` : t`右组`}</span>
           <MoveButtons
             index={index}
             count={entries.length}
             onMove={(to) => ctx.dispatch({ type: 'moveTool', id: tool.id, to })}
-            label={tool.label}
+            label={textOf(tool.label)}
           />
         </div>
       ))}
       <footer className="kc-list-foot">
         <Button size="sm" onClick={() => ctx.dispatch({ type: 'showAllTools' })}>
-          全部显示
+          {t`全部显示`}
         </Button>
       </footer>
     </div>

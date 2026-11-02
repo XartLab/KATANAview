@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { Menu } from '@base-ui/react/menu'
 import { ChevronDown, X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
@@ -36,6 +37,7 @@ export function SettingsDock({
   /** final 为 false 是拖动中（只改看到的宽度），true 是定下来了（存进面板）。 */
   onWidth: (width: number, final: boolean) => void
 }) {
+  const { t } = useLingui()
   const objects = settingsObjects(
     ctx.spec,
     ctx.instance.config,
@@ -48,7 +50,7 @@ export function SettingsDock({
   const uid = useId()
   const go = (target: string) => ctx.dispatch({ type: 'settings', target })
   const close = () => ctx.dispatch({ type: 'settings', target: null })
-  const heading = ctx.spec.settingsHeading?.(ctx) ?? `${panelName}设置`
+  const heading = ctx.spec.settingsHeading?.(ctx) ?? t`${panelName}设置`
   const choose = (id: string) => go(id === PANEL_OBJECT ? '' : id)
 
   // Esc 关栏。弹出的下拉与菜单挂在栏外的 DOM 里（React 事件仍冒泡上来），它们自己吃 Esc，这里只认栏里面发出的。
@@ -62,7 +64,7 @@ export function SettingsDock({
   return (
     <aside
       className={`kc-dock is-${mode}`}
-      aria-label="设置"
+      aria-label={t`设置`}
       data-dock-mode={mode}
       style={{ width: mode === 'drawer' ? `min(${width}px, 100%)` : width }}
       onKeyDown={onKeyDown}
@@ -74,13 +76,13 @@ export function SettingsDock({
           {objects.length > 1 ? (
             // 对象下拉（面板本体 / 图上的每个指标）：照 OpenMarket 设置栏标题下的「主图 ⌄」，有 ⌄、悬停有底色。
             <Menu.Root modal={false}>
-              <Menu.Trigger className="kc-dock-object is-menu" aria-label={`设置对象：${object.name}`}>
+              <Menu.Trigger className="kc-dock-object is-menu" aria-label={t`设置对象：${object.name}`}>
                 <ObjectName object={object} />
                 <ChevronDown />
               </Menu.Trigger>
               <Menu.Portal>
                 <Menu.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={2}>
-                  <Menu.Popup className="k-pop" aria-label="设置对象">
+                  <Menu.Popup className="k-pop" aria-label={t`设置对象`}>
                     <MenuEntries entries={objectEntries(objects, object.id, choose)} />
                   </Menu.Popup>
                 </Menu.Positioner>
@@ -92,7 +94,7 @@ export function SettingsDock({
             </span>
           )}
         </div>
-        <IconButton label="关闭设置" onClick={close}>
+        <IconButton label={t`关闭设置`} onClick={close}>
           <X />
         </IconButton>
       </header>
@@ -119,6 +121,7 @@ function ObjectName({ object }: { object: ReturnType<typeof settingsObjects>[num
 
 /** 图层的色点：取指标第一条线的颜色（照 TradingView 对象树），隐藏的变淡；主图和没有颜色的图层不放点。 */
 function ObjectDot({ object }: { object: ReturnType<typeof settingsObjects>[number] }) {
+  const { t } = useLingui()
   if (!object.color) return null
   const hidden = object.layer?.hidden
   return (
@@ -126,7 +129,7 @@ function ObjectDot({ object }: { object: ReturnType<typeof settingsObjects>[numb
       className={`kc-dock-dot${hidden ? ' is-hidden' : ''}`}
       style={{ background: object.color }}
       role="img"
-      aria-label={hidden ? '已隐藏' : '显示中'}
+      aria-label={hidden ? t`已隐藏` : t`显示中`}
     />
   )
 }
@@ -158,6 +161,7 @@ function Tabs({
   current: string | null
   onSelect: (id: string) => void
 }) {
+  const { t } = useLingui()
   const box = useRef<HTMLDivElement>(null)
   const ghosts = useRef<HTMLDivElement>(null)
   // 放得下的页签（下标）：放不下的整个收进 ⌄ 菜单，不画被切掉一半的页签；当前这个永远在里面。
@@ -210,7 +214,7 @@ function Tabs({
 
   return (
     <div ref={box} className="kc-dock-tabs">
-      <div role="tablist" aria-label="设置页签" className="kc-dock-tablist" onKeyDown={onKeyDown}>
+      <div role="tablist" aria-label={t`设置页签`} className="kc-dock-tablist" onKeyDown={onKeyDown}>
         {shown.map((index) => {
           const item = tabs[index]
           return (
@@ -240,12 +244,16 @@ function Tabs({
       </div>
       {shown.length < tabs.length && (
         <Menu.Root modal={false}>
-          <Menu.Trigger className="kc-dock-more" aria-label="全部页签" title="全部页签">
+          <Menu.Trigger
+            className="kc-dock-more"
+            aria-label={t`全部页签`}
+            title={t({ message: `全部页签`, context: 'tooltip' })}
+          >
             <ChevronDown />
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Positioner className="kc-menu-positioner" side="bottom" align="end" sideOffset={2}>
-              <Menu.Popup className="k-pop" aria-label="全部页签">
+              <Menu.Popup className="k-pop" aria-label={t`全部页签`}>
                 <MenuEntries
                   entries={tabs.map((item): MenuEntry => ({
                     type: 'item',
@@ -265,6 +273,7 @@ function Tabs({
 
 /** 栏左边缘的拖动条：左右拖调宽（向左变宽）；键盘上 ←→ 每次 16px。 */
 function Grip({ width, onWidth }: { width: number; onWidth: (width: number, final: boolean) => void }) {
+  const { t } = useLingui()
   const drag = useRef<{ pointer: number; x: number; width: number } | null>(null)
   const move = (event: PointerEvent<HTMLDivElement>) => {
     const state = drag.current
@@ -281,7 +290,7 @@ function Grip({ width, onWidth }: { width: number; onWidth: (width: number, fina
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label="调整设置栏宽度"
+      aria-label={t`调整设置栏宽度`}
       aria-valuenow={width}
       aria-valuemin={DOCK_WIDTH_MIN}
       aria-valuemax={DOCK_WIDTH_MAX}

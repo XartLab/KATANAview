@@ -10,6 +10,7 @@ import { stepLabel } from '../chart/replay'
 import { chartSpec } from '../chart/spec'
 import { customUnits } from '../chart/timeframes'
 import { watchlistSpec } from '../watchlist/spec'
+import { labelText } from './label-text'
 import type { FieldSpec } from './types'
 import { timeframes } from './timeframe-presets'
 
@@ -22,7 +23,7 @@ const toEnglish = () => i18n.loadAndActivate({ locale: 'en', messages: en })
 const optionsOf = (spec: { fields: readonly FieldSpec[] }, key: string) => {
   const field = spec.fields.find((item) => item.key === key)
   if (!field || (field.type !== 'enum' && field.type !== 'multi')) throw new Error(`no enum ${key}`)
-  return Object.fromEntries(field.options)
+  return Object.fromEntries(field.options.map(([id, label]) => [id, labelText(label)]))
 }
 
 describe('静态表按读取时的语言翻', () => {

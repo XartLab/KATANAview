@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-/* oxlint-disable katana-i18n/no-cjk-literal -- 这里的话是校验与取不到的原因，写给 Agent 和定义的作者看（跟 agent-guide.ts 的目录说明同一类）、不是界面文案，不随界面语言变 */
+import { msg } from '@lingui/core/macro'
 import type { DatasetField } from '@katanaview/market/wire'
 import { isUnavailable, unavailable, type Unavailable } from './format'
 
@@ -24,11 +24,11 @@ export function rowsOf(value: unknown): Row[] | Unavailable | undefined {
   if (isUnavailable(value)) return value
   let list: unknown = value
   if (isRow(value) && 'rows' in value) list = value.rows
-  if (!Array.isArray(list)) return unavailable('输入不是表：要来自返回表、一列对象或一列数的平台函数')
-  if (list.length > MAX_TABLE_ROWS) return unavailable(`数据超过 ${MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围`)
+  if (!Array.isArray(list)) return unavailable(msg`输入不是表：要来自返回表、一列对象或一列数的平台函数`)
+  if (list.length > MAX_TABLE_ROWS) return unavailable(msg`数据超过 ${MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围`)
   if (list.length > 0 && list.every((item) => typeof item === 'number'))
     return (list as number[]).map((item, i) => ({ i, value: item }))
-  if (!list.every(isRow)) return unavailable('输入不是表：一列里既有对象又有别的值')
+  if (!list.every(isRow)) return unavailable(msg`输入不是表：一列里既有对象又有别的值`)
   return list
 }
 

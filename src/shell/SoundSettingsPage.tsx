@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState } from 'react'
 import { PITCHES, playSound, soundOff, toggledSound } from '../panels/kit/alert-sound'
+import { textOf } from '../panels/kit/text'
 import { EVENT_SOUND_NAMES, eventSound, SOUND_EVENTS } from '../panels/kit/sound-events'
 import { Button } from '../ui/Button'
 import { Select } from '../ui/Select'
@@ -86,11 +87,11 @@ export function SoundSettingsPage({ controller, show }: SettingsPageProps) {
                 key={pitch}
                 size="sm"
                 disabled={off}
-                aria-label={t`轻提醒 · ${name}`}
+                aria-label={t`轻提醒 · ${textOf(name)}`}
                 aria-describedby={hint}
                 onClick={() => playSound(`tick-${pitch}`)}
               >
-                {name}
+                {textOf(name)}
               </Button>
             ))}
           </span>

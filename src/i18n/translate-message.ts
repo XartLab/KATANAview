@@ -24,7 +24,7 @@ export function translateMessage(message: PackageMessage): string {
   return i18n._(descriptor)
 }
 
-/** 线上的一段话：专名、数据源给的原话是字符串，我们自己写的说明是消息描述符。 */
+/** 线上的一段话：专名、数据源给的原话是字符串，我们自己写的说明是消息描述符（worker 里不能用宏，文字在主线程翻）。 */
 export const translateText = (text: string | PackageMessage): string =>
   typeof text === 'string' ? text : translateMessage(text)
 

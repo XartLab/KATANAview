@@ -110,7 +110,7 @@ describe('逐笔建柱的数据服务', () => {
     const events = await run(feed, 3, { type: 'tick', trades: 1 })
     expect(events.some((event) => event.type === 'bars')).toBe(true)
     expect(events.some((event) => event.type === 'error')).toBe(false)
-    expect(events.at(-1)).toMatchObject({ type: 'done', message: expect.stringContaining('1 天前的柱没建出来') })
+    expect(events.at(-1)).toMatchObject({ type: 'done', message: expect.objectContaining({ id: 'flow.olderFailed' }) })
   })
 
   it('今天还没有历史时，实时推来的昨天的成交不算进今天', async () => {
@@ -216,8 +216,13 @@ describe('逐笔建柱的数据服务', () => {
   it('柱太密就停下来说清楚，退订实时，之后来的成交不再排着', async () => {
     const { feed, push, unsubscribed } = fakeFeed(tape(TODAY, NOW, 200))
     const events = await run(feed, 1, { type: 'tick', trades: 1 })
-    expect(events.at(-1)).toMatchObject({ type: 'error' })
-    expect((events.at(-1) as { message: string }).message).toContain(MAX_BARS_PER_DAY.toLocaleString('en-US'))
+    expect(events.at(-1)).toMatchObject({
+      type: 'error',
+      message: expect.objectContaining({
+        id: 'flow.tooDenseBars',
+        values: { max: MAX_BARS_PER_DAY.toLocaleString('en-US') },
+      }),
+    })
     expect(unsubscribed()).toBe(true)
     push(tape(NOW + 1, NOW + 10, 1, 'late'))
     expect(events.at(-1)).toMatchObject({ type: 'error' })
