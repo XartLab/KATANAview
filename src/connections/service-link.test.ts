@@ -106,7 +106,7 @@ async function connected(lazy = false) {
 }
 
 describe('连上：换票据、建连接、等 hello', () => {
-  it('票据走 POST /ticket 的 Bearer，不在 URL 里；WebSocket 的子协议是 katana.v4 加 ticket.<票据>；收到 hello 才算连上', async () => {
+  it('票据走 POST /ticket 的 Bearer，不在 URL 里；WebSocket 的子协议是 katana.v5 加 ticket.<票据>；收到 hello 才算连上', async () => {
     const t = setup()
     t.service.setEndpoint(ENDPOINT)
     expect(t.service.state()).toEqual({ status: 'connecting' })

@@ -19,7 +19,7 @@ const rawRequest = (page: Page, endpoint: Raw, op: string, params: Record<string
       const reply = await fetch(`${url}/ticket`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })
       if (!reply.ok) throw new Error(`换票据回了 ${reply.status}`)
       const { ticket } = (await reply.json()) as { ticket: string }
-      const socket = new WebSocket(`${url.replace(/^http/, 'ws')}/ws`, ['katana.v4', `ticket.${ticket}`])
+      const socket = new WebSocket(`${url.replace(/^http/, 'ws')}/ws`, ['katana.v5', `ticket.${ticket}`])
       return await new Promise<unknown>((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('等不到回答')), 10_000)
         socket.onerror = () => reject(new Error('WebSocket 出错'))

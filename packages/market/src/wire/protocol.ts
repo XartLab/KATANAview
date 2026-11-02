@@ -17,9 +17,9 @@ import type { Role } from './trading.ts'
 
 /**
  * 线上约定的版本：不兼容的改动才加一（加 op、加可选字段、加能力键、加错误码不算），同时改子协议名。
- * 4：query.get 的回答先发表头、再把行分块发（#648）；3：trades.get 的回答改成列式的 TradeColumns（#347）；2：数据源声明一组交易所。
+ * 5：文字字段（状态、原因、数据源的名字与说明、告警与交易结果的消息）可以是消息描述符，前端按界面语言翻（#1541）；4：query.get 的回答先发表头、再把行分块发（#648）；3：trades.get 的回答改成列式的 TradeColumns（#347）；2：数据源声明一组交易所。
  */
-export const PROTOCOL_VERSION = 4
+export const PROTOCOL_VERSION = 5
 
 /** WebSocket 的子协议名（带版本）；一次性票据以 `ticket.<票据>` 作为第二个子协议出示（PR2 起，见 local-service.md）。 */
 export const SUBPROTOCOL = `katana.v${PROTOCOL_VERSION}`

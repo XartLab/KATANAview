@@ -36,7 +36,7 @@ export type TradingClient = {
 
 export async function connectTrading(port: number, origin: string, token: string): Promise<TradingClient> {
   const ticket = await getTicket(port, origin, token)
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, ['katana.v4', `ticket.${ticket}`], {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, ['katana.v5', `ticket.${ticket}`], {
     headers: { Origin: origin },
   })
   type Channel = {
