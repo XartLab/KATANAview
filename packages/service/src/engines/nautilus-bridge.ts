@@ -52,9 +52,9 @@ export type EngineBridge = EngineHost & {
   close(): void
 }
 
-const detail = (error: { issues: { path: (string | number)[]; message: string }[] }): string => {
+const detail = (error: { issues: readonly { path: readonly PropertyKey[]; message: string }[] }): string => {
   const first = error.issues[0]
-  return first ? `${first.path.join('.')}: ${first.message}`.slice(0, 300) : 'unknown'
+  return first ? `${first.path.map(String).join('.')}: ${first.message}`.slice(0, 300) : 'unknown'
 }
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])

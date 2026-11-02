@@ -291,7 +291,7 @@ export const OPS = {
   'query.get': {
     kind: 'request',
     capability: 'query',
-    params: z.object({ ...sourceShape, dataset: text(64), params: z.record(z.unknown()) }).strict(),
+    params: z.object({ ...sourceShape, dataset: text(64), params: z.record(z.string(), z.unknown()) }).strict(),
   },
   // 账户（只读，#405）：先推一个 snapshot，之后推增量（形状见 account.ts）。没有回放：账户是真的，不是行情。
   // 只给 ui（#424）：账户的余额、持仓、委托不给 Agent 直接读。它由数据源的账户适配器供，不归交易模块，所以留在这张表里、不进 TRADING_OPS。
@@ -323,7 +323,12 @@ const frameId = z.string().min(1).max(64)
 /** 客户端到服务的帧：严格，多一个未知字段就是协议错误（传输层关连接，1002）。 */
 export const clientFrameSchema = z.discriminatedUnion('type', [
   z
-    .object({ type: z.literal('open'), id: frameId, op: z.string().min(1).max(64), params: z.record(z.unknown()) })
+    .object({
+      type: z.literal('open'),
+      id: frameId,
+      op: z.string().min(1).max(64),
+      params: z.record(z.string(), z.unknown()),
+    })
     .strict(),
   z.object({ type: z.literal('close'), id: frameId }).strict(),
   z.object({ type: z.literal('ping') }).strict(),

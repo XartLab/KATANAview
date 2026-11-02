@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
-import { zodToJsonSchema } from 'zod-to-json-schema'
 
 // 数据集（决策记录 0030 第 3 条，#441）：数据源提供的一张能查的表。
 // - 标准数据集的编号（如 cn.limitUp）、参数、字段与单位只在这里定义一处（DatasetDefinition），不属于某一家；
@@ -57,7 +56,7 @@ export const datasetSpecSchema = z
   .object({
     id: datasetId,
     name: z.string().min(1).max(100),
-    params: z.record(z.unknown()),
+    params: z.record(z.string(), z.unknown()),
     fields: z.array(fieldSchema).min(1).max(64),
     refresh: refreshSchema,
     origin: originSchema,
@@ -78,7 +77,9 @@ export function describeDataset(
   definition: DatasetDefinition,
   provided: { refresh: DatasetRefresh; origin: DatasetOrigin },
 ): DatasetSpec {
-  const params = zodToJsonSchema(definition.params, { $refStrategy: 'none' }) as Record<string, unknown>
+  // zod 4 自带转换（zod-to-json-schema 不认 zod 4 的 schema，会静默输出空 schema）。按 draft-07、取输入形状：
+  // 带默认值的参数调用方可以不给，不进 required。
+  const params = z.toJSONSchema(definition.params, { target: 'draft-07', io: 'input' }) as Record<string, unknown>
   delete params.$schema
   return datasetSpecSchema.parse({
     id: definition.id,
