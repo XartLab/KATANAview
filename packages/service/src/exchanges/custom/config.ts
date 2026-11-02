@@ -53,14 +53,14 @@ const datasetSchema = z
       .refine((value) => /^https?:\/\//.test(value), { message: 'http or https only' }),
     method: z.enum(['GET', 'POST']).default('GET'),
     /** 标准参数 → 上游参数名（可带写法）；没写的照原名传。 */
-    params: z.record(paramSchema).default({}),
+    params: z.record(z.string(), paramSchema).default({}),
     /** 每次都带上的固定参数。 */
-    query: z.record(z.union([z.string().max(512), z.number()])).default({}),
+    query: z.record(z.string(), z.union([z.string().max(512), z.number()])).default({}),
     /** 响应里行数组在哪：点分路径（data.list）；空是响应本身就是数组。 */
     response_path: z.string().max(256).default(''),
     field_map: z.record(upstreamName, z.string().min(1).max(64)),
     /** 标准字段 → 上游的写法。 */
-    formats: z.record(z.string().min(1).max(32)).default({}),
+    formats: z.record(z.string(), z.string().min(1).max(32)).default({}),
     /** 每分钟最多几次（照 TSP 的 rpm）。 */
     rpm: z.number().int().min(1).max(6000).default(60),
     /** 超时（秒，照 TSP：默认 30，最多 300）。 */
@@ -82,7 +82,9 @@ const configSchema = z
     name: z.string().min(1).max(64),
     note: z.string().max(500).optional(),
     auth: authSchema.default({ type: 'none' }),
-    datasets: z.record(datasetSchema).refine((value) => Object.keys(value).length > 0, { message: 'no datasets' }),
+    datasets: z
+      .record(z.string(), datasetSchema)
+      .refine((value) => Object.keys(value).length > 0, { message: 'no datasets' }),
   })
   .strict()
 
@@ -114,7 +116,7 @@ const definitionOf = (id: string): DatasetDefinition | undefined => CN_DATASETS.
 
 /** 标准参数的名字（定义的 params 是 zod object 时）。 */
 const paramNames = (definition: DatasetDefinition): string[] =>
-  definition.params instanceof z.ZodObject ? Object.keys((definition.params as z.AnyZodObject).shape) : []
+  definition.params instanceof z.ZodObject ? Object.keys(definition.params.shape) : []
 
 /** 参数的写法：date 参数（交易日）、symbol 参数（代码）各有几种；别的参数原样传，不收写法。 */
 const paramFormatsFor = (name: string): readonly string[] | null =>
