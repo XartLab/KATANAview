@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
+import { activateLocale, i18n } from '../i18n/i18n'
 import type { PanelInstance } from '../panels/kit/types'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 const noop = () => {}
 const closed = () => true
 const actions: PaneFrameActions = {
@@ -64,6 +68,19 @@ describe('PaneFrame 的无障碍名字', () => {
   it('同名格子带上序号，地标名字不重复', () => {
     expect(emptyPane(1)).toContain('aria-label="空白区域（窗格 1）"')
     expect(emptyPane(2)).toContain('aria-label="空白区域（窗格 2）"')
+  })
+
+  it('切到英文：窗格名字、引导标题、右键菜单的名字都是英文', async () => {
+    try {
+      await activateLocale('en')
+      const html = emptyPane(2)
+      expect(html).toContain('aria-label="Empty area (pane 2)"')
+      expect(html).toContain('<h2>Set up your workspace</h2>')
+      expect(html).toContain('aria-label="Maximize"')
+      expect(html.replace(/<[^>]*>/g, '')).not.toMatch(/[\u4e00-\u9fff]/)
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 
   // axe heading-order：页面一级标题之下，空格子的引导标题接二级，不跳级。

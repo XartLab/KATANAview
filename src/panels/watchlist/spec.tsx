@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
+import { textOf } from '../../i18n/text'
+import type { Text } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market'
 import { Flame, Plus, Settings } from 'lucide-react'
@@ -22,52 +25,55 @@ import { WatchlistView } from './WatchlistView'
 const fields: FieldSpec[] = [
   {
     key: 'density',
-    label: '行距',
+    label: msg`行距`,
     tab: 'table',
     type: 'enum',
     default: 'comfortable',
     options: [
-      ['comfortable', '宽松'],
-      ['compact', '紧凑'],
+      ['comfortable', msg`宽松`],
+      ['compact', msg`紧凑`],
     ],
-    tip: '宽松：名字下面写交易所；紧凑：一行一个品种',
+    tip: msg({ message: '宽松：名字下面写交易所；紧凑：一行一个品种', context: 'tooltip' }),
   },
   {
     key: 'layout',
-    label: '行样式',
+    label: msg`行样式`,
     tab: 'table',
     type: 'enum',
     default: 'table',
     options: [
-      ['table', '表格'],
-      ['standard', '标准行'],
+      ['table', msg`表格`],
+      ['standard', msg`标准行`],
     ],
-    tip: '表格：带列头，可排序、可开关列；标准行：不带列头，一行只写品种、价格和涨跌',
+    tip: msg({
+      message: '表格：带列头，可排序、可开关列；标准行：不带列头，一行只写品种、价格和涨跌',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'rowMode',
-    label: '行模式',
+    label: msg`行模式`,
     tab: 'table',
     type: 'enum',
     default: 'normal',
     options: [
-      ['normal', '普通'],
-      ['aggregated', '合并'],
+      ['normal', msg`普通`],
+      ['aggregated', msg`合并`],
     ],
-    tip: '合并：同一个币在多个市场的行合成一行，成交额与持仓量相加',
+    tip: msg({ message: '合并：同一个币在多个市场的行合成一行，成交额与持仓量相加', context: 'tooltip' }),
   },
-  { key: 'logo', label: '显示图标', tab: 'table', type: 'bool', default: true },
+  { key: 'logo', label: msg`显示图标`, tab: 'table', type: 'bool', default: true },
   {
     key: 'summary',
-    label: '汇总行',
+    label: msg`汇总行`,
     tab: 'table',
     type: 'bool',
     default: true,
-    tip: '表尾的 Σ 行：点它换 Min / Max / Avg / Median',
+    tip: msg({ message: '表尾的 Σ 行：点它换 Min / Max / Avg / Median', context: 'tooltip' }),
   },
   {
     key: 'summaryStat',
-    label: '汇总方式',
+    label: msg`汇总方式`,
     tab: 'view',
     type: 'enum',
     default: 'avg',
@@ -79,49 +85,49 @@ const fields: FieldSpec[] = [
     ],
   },
   // 下面这些在工具条上改，不进设置窗（view 不在 tabs 里），跟着面板存。
-  { key: 'list', label: '列表', tab: 'view', type: 'text', default: '', maxLength: 64 },
+  { key: 'list', label: msg`列表`, tab: 'view', type: 'text', default: '', maxLength: 64 },
   {
     key: 'assetClass',
-    label: '资产类',
+    label: msg`资产类`,
     tab: 'view',
     type: 'enum',
     default: 'all',
     get options(): (readonly [string, string])[] {
       return [
-        ['all', '全部资产'],
+        ['all', t`全部资产`],
         ...CATEGORIES.filter(([id]) => id !== 'all').map(([id, label]) => [id, translateText(label)] as const),
       ]
     },
   },
-  { key: 'venue', label: '交易所', tab: 'view', type: 'text', default: 'all', maxLength: 32 },
+  { key: 'venue', label: msg`交易所`, tab: 'view', type: 'text', default: 'all', maxLength: 32 },
   // 热门榜（#464）：'市场:榜单'（cn:gain），空是显示自选列表；交易所药丸选中的，逗号隔开，空是全部。
-  { key: 'hot', label: '热门榜', tab: 'view', type: 'text', default: '', maxLength: 32 },
-  { key: 'hotVenues', label: '热门榜的交易所', tab: 'view', type: 'text', default: '', maxLength: 64 },
+  { key: 'hot', label: msg`热门榜`, tab: 'view', type: 'text', default: '', maxLength: 32 },
+  { key: 'hotVenues', label: msg`热门榜的交易所`, tab: 'view', type: 'text', default: '', maxLength: 64 },
   {
     key: 'product',
-    label: '市场类型',
+    label: msg`市场类型`,
     tab: 'view',
     type: 'enum',
     default: 'all',
     get options(): (readonly [string, string])[] {
-      return [['all', '全部类型'], ...PRODUCTS.map(([id, label]) => [id, translateText(label)] as const)]
+      return [['all', t`全部类型`], ...PRODUCTS.map(([id, label]) => [id, translateText(label)] as const)]
     },
   },
 ]
 
 const columns: ColumnSpec[] = [
-  { id: 'symbol', label: '品种', width: 180, fixed: true },
-  { id: 'price', label: '价格', width: 110, align: 'right' },
-  { id: 'change', label: '24h 涨跌', width: 90, align: 'right' },
-  { id: 'volume', label: '24h 成交额', width: 100, align: 'right' },
-  { id: 'oi', label: '持仓量', width: 100, align: 'right', visible: false },
-  { id: 'funding', label: '资金费率', width: 90, align: 'right', visible: false },
+  { id: 'symbol', label: msg`品种`, width: 180, fixed: true },
+  { id: 'price', label: msg`价格`, width: 110, align: 'right' },
+  { id: 'change', label: msg`24h 涨跌`, width: 90, align: 'right' },
+  { id: 'volume', label: msg`24h 成交额`, width: 100, align: 'right' },
+  { id: 'oi', label: msg`持仓量`, width: 100, align: 'right', visible: false },
+  { id: 'funding', label: msg`资金费率`, width: 90, align: 'right', visible: false },
 ]
 
 /** 面板现在显示的是热门榜（只读，不能筛、不能加品种）。 */
 const showingHot = (ctx: PanelContext) => parseHot(ctx.settings.hot, ctx.settings.hotVenues) !== null
 
-const filterTool = (kind: FilterKind, label: string): ToolSpec => ({
+const filterTool = (kind: FilterKind, label: Text): ToolSpec => ({
   id: kind,
   label,
   side: 'left',
@@ -130,7 +136,7 @@ const filterTool = (kind: FilterKind, label: string): ToolSpec => ({
   // ⋮ 菜单里没法读列表，交易所列全部。
   menu: (ctx) => ({
     type: 'submenu',
-    label,
+    label: textOf(label),
     entries: filterEntries(ctx, kind, kind === 'venue' ? VENUES.map((venue) => venue.id) : null),
   }),
 })
@@ -142,58 +148,71 @@ const tools: ToolSpec[] = [
   groupTool,
   {
     id: 'list',
-    label: '列表',
+    label: msg`列表`,
     side: 'left',
     keep: true,
     render: (ctx) => <WatchlistListTool ctx={ctx} />,
-    menu: (ctx): MenuEntry => ({ type: 'item', label: '列表…', onSelect: () => ctx.openPanelDialog('lists') }),
+    menu: (ctx): MenuEntry => ({ type: 'item', label: t`列表…`, onSelect: () => ctx.openPanelDialog('lists') }),
   },
   {
     id: 'hot',
-    label: '热门榜',
+    label: msg`热门榜`,
     side: 'left',
     render: (ctx) => (
       <ToolButton
-        label="热门榜"
-        title="热门榜：涨幅、跌幅、成交量、换手、涨停……选一个榜单，在这里显示成只读的列表"
+        label={t`热门榜`}
+        title={t({
+          message: '热门榜：涨幅、跌幅、成交量、换手、涨停……选一个榜单，在这里显示成只读的列表',
+          context: 'tooltip',
+        })}
         onClick={() => ctx.openPanelDialog('hot')}
       >
         <Flame />
       </ToolButton>
     ),
-    menu: (ctx): MenuEntry => ({ type: 'item', label: '热门榜…', onSelect: () => ctx.openPanelDialog('hot') }),
+    menu: (ctx): MenuEntry => ({ type: 'item', label: t`热门榜…`, onSelect: () => ctx.openPanelDialog('hot') }),
   },
-  filterTool('assetClass', '资产类'),
-  filterTool('venue', '交易所'),
-  filterTool('product', '市场类型'),
+  filterTool('assetClass', msg`资产类`),
+  filterTool('venue', msg`交易所`),
+  filterTool('product', msg`市场类型`),
   {
     id: 'add',
-    label: '添加品种',
+    label: msg`添加品种`,
     side: 'right',
     available: (ctx) => !showingHot(ctx),
     render: (ctx) => (
-      <ToolButton label="添加品种" title="添加品种：打开品种搜索，点一下加进这个列表" onClick={() => addSymbols(ctx)}>
+      <ToolButton
+        label={t`添加品种`}
+        title={t({ message: '添加品种：打开品种搜索，点一下加进这个列表', context: 'tooltip' })}
+        onClick={() => addSymbols(ctx)}
+      >
         <Plus />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '添加品种…', onSelect: () => addSymbols(ctx) }),
+    menu: (ctx) => ({ type: 'item', label: t`添加品种…`, onSelect: () => addSymbols(ctx) }),
   },
   {
     id: 'settings',
-    label: '设置',
+    label: msg`设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label="设置" title="表格设置：列、行距" onClick={() => ctx.toggleSettings()}>
+      <ToolButton
+        label={t`设置`}
+        title={t({ message: '表格设置：列、行距', context: 'tooltip' })}
+        onClick={() => ctx.toggleSettings()}
+      >
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '设置', onSelect: () => ctx.toggleSettings() }),
+    menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
   },
 ]
 
 export const watchlistSpec: PanelSpec = {
   kind: 'watchlist',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle / tabs 还是 string（各面板规格一起搬迁时改成描述符）
   settingsTitle: '表格',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
   tabs: [['table', '表格']],
   fields,
   columns,

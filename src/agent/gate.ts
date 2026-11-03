@@ -54,6 +54,7 @@ function readsFor(controller: ConsoleController, agent: string): Set<string> {
 }
 
 /** 追加在给 Agent 的回话里：为什么这次没有直接做。 */
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
 const FORCED = '（读过外部内容，刷新页面以前改动一律先问）'
 
 /** 读被拒。写被拒返回 Refused，读没有地方放这个结果，所以抛。 */
@@ -176,6 +177,7 @@ export function createGate(controller: ConsoleController) {
               ...tried,
               ok: true,
               status: 'trial',
+              // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
               message: `已经画在工作台上试穿，人点「接受」才存进工作区，点「还原」就回到原样${external ? FORCED : ''}`,
             } satisfies Tried
           }
@@ -209,6 +211,7 @@ export function createGate(controller: ConsoleController) {
             ok: true,
             status: 'pending',
             id: submitted.id,
+            // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
             message: `已提交，等人在界面里确认后才会执行；用 pending() 看结果${external ? FORCED : ''}`,
           } satisfies Queued
         }

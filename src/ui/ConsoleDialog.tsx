@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Dialog } from '@base-ui/react/dialog'
+import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { useFinalFocus } from './focus-return'
@@ -38,6 +39,7 @@ export function ConsoleDialog({
   finalFocus?: ComponentProps<typeof Dialog.Popup>['finalFocus']
   children: ReactNode
 }) {
+  const { t } = useLingui()
   const returnFocus = useFinalFocus()
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -52,10 +54,10 @@ export function ConsoleDialog({
           }}
         >
           <header className="k-dlg-head">
-            {!plain && <Led state={led} label={led === 'off' ? '状态：无' : `状态：${led}`} />}
+            {!plain && <Led state={led} label={led === 'off' ? t`状态：无` : t`状态：${led}`} />}
             <Dialog.Title>{title}</Dialog.Title>
             {meta && <span className="k-dlg-meta">{meta}</span>}
-            <Dialog.Close className="k-icon-btn" aria-label={`关闭${title}`}>
+            <Dialog.Close className="k-icon-btn" aria-label={t`关闭${title}`}>
               <X />
             </Dialog.Close>
           </header>

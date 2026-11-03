@@ -8,6 +8,8 @@ import {
   type Category,
   type ProductType,
 } from '@katanaview/market'
+import { msg } from '@lingui/core/macro'
+import { i18n, type MessageDescriptor } from '@lingui/core'
 import { translateText } from '../../i18n/translate-message'
 import type { MenuEntry, PanelContext } from '../kit/types'
 
@@ -16,7 +18,11 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 
 export type FilterKind = 'assetClass' | 'venue' | 'product'
 
-const ALL_LABEL: Record<FilterKind, string> = { assetClass: '全部资产', venue: '全部交易所', product: '全部类型' }
+const ALL_LABEL: Record<FilterKind, MessageDescriptor> = {
+  assetClass: msg`全部资产`,
+  venue: msg`全部交易所`,
+  product: msg`全部类型`,
+}
 
 const optionName = (kind: FilterKind, id: string) =>
   kind === 'assetClass'
@@ -37,7 +43,7 @@ export const filterValue = (ctx: PanelContext, kind: FilterKind): string => Stri
 /** chip 上写的字：不限时写「全部…」，否则写选中的那一项。 */
 export function filterLabel(ctx: PanelContext, kind: FilterKind): string {
   const value = filterValue(ctx, kind)
-  return value === 'all' ? ALL_LABEL[kind] : optionName(kind, value)
+  return value === 'all' ? i18n._(ALL_LABEL[kind]) : optionName(kind, value)
 }
 
 /** present：列表里有的选项；null 是不知道（品种目录还没到），列全部。 */
@@ -47,7 +53,7 @@ export function filterEntries(ctx: PanelContext, kind: FilterKind, present: read
   const ids = value !== 'all' && !options.includes(value) ? [...options, value] : options
   const select = (id: string) => ctx.dispatch({ type: 'set', key: kind, value: id })
   return [
-    { type: 'item', label: ALL_LABEL[kind], checked: value === 'all', onSelect: () => select('all') },
+    { type: 'item', label: i18n._(ALL_LABEL[kind]), checked: value === 'all', onSelect: () => select('all') },
     ...(ids.length ? [{ type: 'separator' } as const] : []),
     ...ids.map((id): MenuEntry => ({
       type: 'item',
