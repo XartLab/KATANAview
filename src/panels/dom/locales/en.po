@@ -42,6 +42,7 @@ msgid "中心线颜色"
 msgstr "Center line color"
 
 #: src/panels/dom/spec.tsx
+msgctxt "DOM 列"
 msgid "主动买"
 msgstr "Buys"
 
@@ -56,6 +57,7 @@ msgid "主动买、主动卖、成交量只算最近这么多秒的成交，旧�
 msgstr "Buys, Sells and Volume only count trades from the last N seconds; older ones are cleared automatically; 0 = accumulate from opening"
 
 #: src/panels/dom/spec.tsx
+msgctxt "DOM 列"
 msgid "主动卖"
 msgstr "Sells"
 
@@ -310,8 +312,9 @@ msgid "直方 + 数字"
 msgstr "Bars + numbers"
 
 #: src/panels/dom/spec.tsx
+msgctxt "单位"
 msgid "秒"
-msgstr "Seconds"
+msgstr "seconds"
 
 #: src/panels/dom/spec.tsx
 msgid "穿买一"

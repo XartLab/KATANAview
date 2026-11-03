@@ -71,8 +71,9 @@ msgid "最近触发"
 msgstr "Last triggered"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgctxt "列头"
 msgid "创建"
-msgstr "Create"
+msgstr "Created"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
@@ -91,11 +92,9 @@ msgstr "Expiry"
 msgid "只在页面开着时判断；关了页面不触发。"
 msgstr "Evaluated only while the page is open; nothing triggers when it is closed."
 
-#. placeholder {0}: row.where
-#. placeholder {1}: row.label
 #: src/panels/alerts/AlertsBody.tsx
-msgid "启用：{0} {code} {1}"
-msgstr "Enable: {0} {code} {1}"
+msgid "启用：{where} {code} {alertName}"
+msgstr "Enable: {where} {code} {alertName}"
 
 #: src/panels/alerts/alerts-view.ts
 #: src/panels/alerts/AlertsBody.tsx
@@ -199,8 +198,9 @@ msgstr "No instrument"
 
 #: src/panels/alerts/alerts-view.ts
 #: src/panels/alerts/AlertsBody.tsx
+msgctxt "列头"
 msgid "条件"
-msgstr "Filter"
+msgstr "Condition"
 
 #: src/panels/alerts/alerts-view.ts
 msgid "每分钟最多一次"
@@ -290,7 +290,6 @@ msgstr "No alerts yet"
 msgid "还没有触发记录"
 msgstr "No triggers yet"
 
-#. placeholder {0}: row.unit
 #: src/panels/alerts/AlertsBody.tsx
-msgid "量按{0}"
-msgstr "Size in {0}"
+msgid "量按{unit}"
+msgstr "Size in {unit}"

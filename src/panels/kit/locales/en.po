@@ -1605,7 +1605,7 @@ msgstr "Purple flag"
 
 #: src/panels/kit/tape-alerts.ts
 msgid "累计成交"
-msgstr "Cumulative volume"
+msgstr "Cumulative trades"
 
 #. placeholder {0}: textOf(label)
 #: src/panels/kit/common-tools.tsx

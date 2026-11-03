@@ -71,6 +71,7 @@ msgid "最近触发"
 msgstr "最近触发"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgctxt "列头"
 msgid "创建"
 msgstr "创建"
 
@@ -91,11 +92,9 @@ msgstr "到期"
 msgid "只在页面开着时判断；关了页面不触发。"
 msgstr "只在页面开着时判断；关了页面不触发。"
 
-#. placeholder {0}: row.where
-#. placeholder {1}: row.label
 #: src/panels/alerts/AlertsBody.tsx
-msgid "启用：{0} {code} {1}"
-msgstr "启用：{0} {code} {1}"
+msgid "启用：{where} {code} {alertName}"
+msgstr "启用：{where} {code} {alertName}"
 
 #: src/panels/alerts/alerts-view.ts
 #: src/panels/alerts/AlertsBody.tsx
@@ -199,6 +198,7 @@ msgstr "未选品种"
 
 #: src/panels/alerts/alerts-view.ts
 #: src/panels/alerts/AlertsBody.tsx
+msgctxt "列头"
 msgid "条件"
 msgstr "条件"
 
@@ -290,7 +290,6 @@ msgstr "还没有提醒"
 msgid "还没有触发记录"
 msgstr "还没有触发记录"
 
-#. placeholder {0}: row.unit
 #: src/panels/alerts/AlertsBody.tsx
-msgid "量按{0}"
-msgstr "量按{0}"
+msgid "量按{unit}"
+msgstr "量按{unit}"

@@ -201,8 +201,12 @@ msgstr "强度条"
 msgid "强弱的半衰期"
 msgstr "强弱的半衰期"
 
-#: src/panels/tape/spec.tsx
 #: src/panels/tape/tape-summary.ts
+msgid "成交"
+msgstr "成交"
+
+#: src/panels/tape/spec.tsx
+msgctxt "清空对象"
 msgid "成交"
 msgstr "成交"
 
@@ -306,6 +310,7 @@ msgid "现价 {price}"
 msgstr "现价 {price}"
 
 #: src/panels/tape/spec.tsx
+msgctxt "单位"
 msgid "秒"
 msgstr "秒"
 

@@ -93,7 +93,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           <div role="row" className="kc-alerts-head">
             <span role="columnheader">{t`时刻`}</span>
             <span role="columnheader">{t`品种`}</span>
-            <span role="columnheader">{t`条件`}</span>
+            <span role="columnheader">{t({ message: '条件', context: '列头' })}</span>
             <span role="columnheader" className="kc-alerts-end">
               {t`成交价`}
             </span>
@@ -136,6 +136,9 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           </div>
           {tapeRows.map((row) => {
             const code = row.symbol ? symbolCode(row.symbol) : t`未选品种`
+            const where = row.where
+            const alertName = row.label
+            const unit = row.unit
             return (
               <div
                 role="row"
@@ -151,7 +154,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
                 <span role="cell" onClick={(event) => event.stopPropagation()}>
                   <Toggle
                     checked={row.on}
-                    label={t`启用：${row.where} ${code} ${row.label}`}
+                    label={t`启用：${where} ${code} ${alertName}`}
                     onChange={(on) =>
                       run(code, host.panelAction(row.widgetId, { type: 'layer', id: row.layerId, hidden: !on }))
                     }
@@ -166,7 +169,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
                     <i className="kc-alerts-swatch" style={{ background: row.color }} aria-hidden="true" />
                     {row.label}
                   </span>
-                  <small>{t`量按${row.unit}`}</small>
+                  <small>{t`量按${unit}`}</small>
                 </span>
                 <span role="cell">{row.tone ?? t`不响`}</span>
               </div>
@@ -198,9 +201,9 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
         <div role="row" className="kc-alerts-head">
           <span role="columnheader">{t`状态`}</span>
           <span role="columnheader">{t`品种`}</span>
-          <span role="columnheader">{t`条件`}</span>
+          <span role="columnheader">{t({ message: '条件', context: '列头' })}</span>
           <span role="columnheader">{t`到期`}</span>
-          <span role="columnheader">{t`创建`}</span>
+          <span role="columnheader">{t({ message: '创建', context: '列头' })}</span>
           <span role="columnheader">{t`最近触发`}</span>
           <span role="columnheader" className="kc-alerts-end">
             {t`操作`}

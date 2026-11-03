@@ -42,6 +42,7 @@ msgid "中心线颜色"
 msgstr "中心线颜色"
 
 #: src/panels/dom/spec.tsx
+msgctxt "DOM 列"
 msgid "主动买"
 msgstr "主动买"
 
@@ -56,6 +57,7 @@ msgid "主动买、主动卖、成交量只算最近这么多秒的成交，旧�
 msgstr "主动买、主动卖、成交量只算最近这么多秒的成交，旧的自动清掉；0 = 从打开起一直累计"
 
 #: src/panels/dom/spec.tsx
+msgctxt "DOM 列"
 msgid "主动卖"
 msgstr "主动卖"
 
@@ -310,6 +312,7 @@ msgid "直方 + 数字"
 msgstr "直方 + 数字"
 
 #: src/panels/dom/spec.tsx
+msgctxt "单位"
 msgid "秒"
 msgstr "秒"
 

@@ -185,7 +185,7 @@ const fields: FieldSpec[] = [
     min: 1,
     max: 120,
     step: 1,
-    unit: msg`秒`,
+    unit: msg({ message: '秒', context: '单位' }),
     tip: msg({ message: '顶上那一行的笔/秒按最近几秒算（ATAS 的 Tape Speed Filter）', context: 'tooltip' }),
   },
   {
@@ -232,7 +232,7 @@ const fields: FieldSpec[] = [
     min: 1,
     max: 600,
     step: 1,
-    unit: msg`秒`,
+    unit: msg({ message: '秒', context: '单位' }),
     tip: msg({
       message: '主动买量、主动卖量按这个半衰期衰减（ATAS 的 Strength Filter；照 ATAS Market Pressure 公开的做法）',
       context: 'tooltip',
@@ -324,7 +324,7 @@ const tools: ToolSpec[] = [
   groupTool,
   symbolTool,
   freezeTool,
-  clearTool(msg`成交`),
+  clearTool(msg({ message: '成交', context: '清空对象' })),
   segmentTool('side', msg`方向`, SIDES),
   {
     id: 'minNotional',

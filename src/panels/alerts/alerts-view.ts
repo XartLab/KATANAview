@@ -74,7 +74,7 @@ export const repeatText = (alert: PriceAlert) => {
  */
 export function logCsv(log: readonly AlertTrigger[]): string {
   return tableCsv(
-    [t`时刻`, t`品种`, t`条件`, t`成交价`],
+    [t`时刻`, t`品种`, t({ message: '条件', context: '列头' }), t`成交价`],
     log.map((item) => [formatIso(item.at), item.symbol, describeRule(item, String), String(item.last)]),
   )
 }

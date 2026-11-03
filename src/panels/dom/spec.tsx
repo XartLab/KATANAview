@@ -83,7 +83,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 86_400,
     step: 1,
-    unit: msg`秒`,
+    unit: msg({ message: '秒', context: '单位' }),
     tip: msg({
       message: '主动买、主动卖、成交量只算最近这么多秒的成交，旧的自动清掉；0 = 从打开起一直累计',
       context: 'tooltip',
@@ -196,9 +196,9 @@ const fields: FieldSpec[] = [
 
 const columns: ColumnSpec[] = [
   { id: 'bids', label: msg`买单`, width: 100 },
-  { id: 'buys', label: msg`主动买`, width: 100 },
+  { id: 'buys', label: msg({ message: '主动买', context: 'DOM 列' }), width: 100 },
   { id: 'price', label: msg`价格`, width: 100, fixed: true },
-  { id: 'sells', label: msg`主动卖`, width: 100 },
+  { id: 'sells', label: msg({ message: '主动卖', context: 'DOM 列' }), width: 100 },
   { id: 'asks', label: msg`卖单`, width: 100 },
   { id: 'delta', label: 'Delta', width: 100 },
   { id: 'volume', label: msg`成交量`, width: 100, visible: false },

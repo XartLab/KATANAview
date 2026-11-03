@@ -201,10 +201,14 @@ msgstr "Strength bar"
 msgid "强弱的半衰期"
 msgstr "Strength half-life"
 
-#: src/panels/tape/spec.tsx
 #: src/panels/tape/tape-summary.ts
 msgid "成交"
 msgstr "Fills"
+
+#: src/panels/tape/spec.tsx
+msgctxt "清空对象"
+msgid "成交"
+msgstr "trades"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"
@@ -306,8 +310,9 @@ msgid "现价 {price}"
 msgstr "Last price {price}"
 
 #: src/panels/tape/spec.tsx
+msgctxt "单位"
 msgid "秒"
-msgstr "Seconds"
+msgstr "seconds"
 
 #: src/panels/tape/spec.tsx
 msgid "笔/秒"
@@ -323,7 +328,7 @@ msgstr "Waiting for trades…"
 
 #: src/panels/tape/spec.tsx
 msgid "累计成交"
-msgstr "Cumulative volume"
+msgstr "Cumulative trades"
 
 #: src/panels/tape/spec.tsx
 msgid "累计成交：最大量"
@@ -355,7 +360,7 @@ msgstr "No fills yet"
 
 #: src/panels/tape/TapeBody.tsx
 msgid "这个数据源不提供逐笔成交"
-msgstr "This data source does not provide trades"
+msgstr "This data source does not provide tick-by-tick trades"
 
 #: src/panels/tape/TapeBody.tsx
 msgid "选择一个品种看它的逐笔成交"

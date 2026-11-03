@@ -218,6 +218,7 @@ msgid "没取到汇总"
 msgstr "没取到汇总"
 
 #: src/panels/all-prices/AllPricesBody.tsx
+msgctxt "句中"
 msgid "没有成交"
 msgstr "没有成交"
 
@@ -226,6 +227,7 @@ msgid "点一下按这一列排序"
 msgstr "点一下按这一列排序"
 
 #: src/panels/all-prices/AllPricesBody.tsx
+msgctxt "句中"
 msgid "现在"
 msgstr "现在"
 

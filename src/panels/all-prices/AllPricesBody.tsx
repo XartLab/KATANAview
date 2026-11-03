@@ -91,7 +91,7 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
 function statusText(label: string, status: AllPricesStatus, zone: DisplayZone): string {
   if (status.state === 'invalid') return t`${label} · 起止写错了`
   if (status.start === null || status.end === null) return label
-  const end = status.live ? t`现在` : formatMonthDayMinute(status.end + 1, zone)
+  const end = status.live ? t({ message: '现在', context: '句中' }) : formatMonthDayMinute(status.end + 1, zone)
   const start = formatMonthDayMinute(status.start, zone)
   const short = zoneShort(zone)
   const span = t`${start} – ${end}（${short}）`
@@ -99,7 +99,7 @@ function statusText(label: string, status: AllPricesStatus, zone: DisplayZone): 
   const tail = {
     loading: t`汇总中…`,
     ready: t`${plural(rows, { other: '# 档' })}`,
-    empty: t`没有成交`,
+    empty: t({ message: '没有成交', context: '句中' }),
     error: t`没取到`,
   }[status.state]
   return `${label} · ${span} · ${tail}`
