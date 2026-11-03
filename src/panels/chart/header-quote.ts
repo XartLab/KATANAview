@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { formatAxisPrice } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
 import { formatAmount, formatChange, formatFunding } from '../kit/watchlist-model'
@@ -58,13 +59,13 @@ export function headerStats(
   if (volume) stats.push({ id: 'volume24h', label: volume24hLabel(volume), value: formatVolume24h(volume), tone: null })
   if (!quote) return stats
   if (finite(quote.quoteVolume))
-    stats.push({ id: 'turnover24h', label: '24H 成交额', value: formatAmount(quote.quoteVolume) + unit, tone: null })
+    stats.push({ id: 'turnover24h', label: t`24H 成交额`, value: formatAmount(quote.quoteVolume) + unit, tone: null })
   if (finite(quote.openInterest))
-    stats.push({ id: 'openInterest', label: '持仓量', value: formatAmount(quote.openInterest) + unit, tone: null })
+    stats.push({ id: 'openInterest', label: t`持仓量`, value: formatAmount(quote.openInterest) + unit, tone: null })
   if (finite(quote.fundingRate))
     stats.push({
       id: 'funding',
-      label: '资金费率',
+      label: t`资金费率`,
       value: formatFunding(quote.fundingRate),
       tone: quote.fundingRate < 0 ? 'down' : null,
     })

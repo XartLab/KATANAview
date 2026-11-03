@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { DEFAULT_TIME_FORMAT, formatCrosshairTime, zonedParts, zonedWallToTime } from '@katanaview/chart'
 import { bucketEnd, bucketRule, frameLabel, frameMs, parseFrame } from '@katanaview/market'
 import { translateText } from '../../i18n/translate-message'
@@ -39,12 +40,12 @@ export const RANGE_PRESETS: readonly RangePreset[] = [
 /** 周期写给人看的样子，跟在区间后面做按钮的提示：D 日线、W 周线、MN 月线，其余是「30 分钟线」「1 小时线」。 */
 export const intervalName = (timeframe: string): string =>
   timeframe === 'D'
-    ? '日线'
+    ? t`日线`
     : timeframe === 'W'
-      ? '周线'
+      ? t`周线`
       : timeframe === 'MN'
-        ? '月线'
-        : `${translateText(frameLabel(timeframe))}线`
+        ? t`月线`
+        : t`${translateText(frameLabel(timeframe))}线`
 
 type Parts = { year: number; month: number; day: number; hour: number; minute: number; second: number; ms: number }
 
@@ -242,11 +243,11 @@ export function landingNote(
     case 'inside':
       return null
     case 'before':
-      return `${at} 早于第一根柱，已落到最早的一根（${to}）`
+      return t`${at} 早于第一根柱，已落到最早的一根（${to}）`
     case 'after':
-      return `${at} 还没有柱，已落到最新的一根（${to}）`
+      return t`${at} 还没有柱，已落到最新的一根（${to}）`
     case 'gap':
-      return `${at} 没有柱（休市或数据缺口），已落到最近的一根（${to}）`
+      return t`${at} 没有柱（休市或数据缺口），已落到最近的一根（${to}）`
   }
 }
 

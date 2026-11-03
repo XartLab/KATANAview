@@ -311,9 +311,15 @@ const ledgerSummary = (action: LedgerAction): string => {
 /** 字段给 Agent：名字与选项的文字用源文（中文），不随界面语言变。 */
 const sourceField = (field: FieldSpec): FieldSpec => {
   const label = sourceText(field.label)
+  const text = {
+    label,
+    ...(field.group === undefined ? {} : { group: sourceText(field.group) }),
+    ...(field.hint === undefined ? {} : { hint: sourceText(field.hint) }),
+    ...(field.tip === undefined ? {} : { tip: sourceText(field.tip) }),
+  }
   return 'options' in field && field.options
-    ? { ...field, label, options: field.options.map(([id, name]) => [id, sourceText(name)] as const) }
-    : { ...field, label }
+    ? { ...field, ...text, options: field.options.map(([id, name]) => [id, sourceText(name)] as const) }
+    : { ...field, ...text }
 }
 
 export const OPS = {
@@ -348,7 +354,7 @@ export const OPS = {
     return {
       kind,
       built: isBuilt(kind),
-      tabs: spec.tabs,
+      tabs: spec.tabs.map(([id, name]) => [id, sourceText(name)] as const),
       fields: spec.fields.map(sourceField),
       columns: (spec.columns ?? []).map((column) => ({ ...column, label: sourceText(column.label) })),
       tools: (spec.tools ?? []).map((tool) => ({

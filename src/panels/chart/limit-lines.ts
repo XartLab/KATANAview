@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
 import type { PriceLine, PriceLineInput } from '@katanaview/chart'
 import { limitPrices, rulesFor, type Instrument } from '@katanaview/market'
+import type { Text } from '../kit/text'
 
 // 图上的涨停价线、跌停价线（#458，照 TradingView 设置 › 价格轴 的「前一天收盘」那类价线：值是价格轴标签，线形图是横线，多选加颜色）。
 // 价：交易规则（rulesFor）的涨跌幅 ×（1 ± 幅度），按最小变动价位取整（limitPrices），基准是行情里交易所给的昨收（Quote24h.prevClose：
@@ -11,9 +13,9 @@ import { limitPrices, rulesFor, type Instrument } from '@katanaview/market'
 export const LIMIT_LINE = 'limit:'
 
 export const LIMIT_LINE_PARTS = [
-  ['value', '值'],
-  ['line', '线形图'],
-] as const satisfies readonly (readonly [string, string])[]
+  ['value', msg`值`],
+  ['line', msg`线形图`],
+] as const satisfies readonly (readonly [string, Text])[]
 
 /** 设置里勾了哪几部分；没有、不是列表都是隐藏（默认隐藏，同「前一天收盘」）。 */
 export function limitLinesShown(settings: Record<string, unknown>): { value: boolean; line: boolean } {
@@ -49,7 +51,7 @@ export function syncLimitLines(
   }
   const look = (side: 'up' | 'down') => ({
     price: levels[side],
-    title: side === 'up' ? '涨停' : '跌停',
+    title: side === 'up' ? t`涨停` : t`跌停`,
     color: colors[side],
     lineVisible: shown.line,
     axisLabelVisible: shown.value,

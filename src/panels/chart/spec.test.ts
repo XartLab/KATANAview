@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { catalogs } from '../../i18n/i18n'
 import { emptyConfig, orderedTools, resolveSettings, setSetting } from '../kit/config'
 import { textOf } from '../kit/text'
 import { chartSpec } from './spec'
@@ -179,5 +180,20 @@ describe('吸附到指标设置（#691）', () => {
     expect(field.disabledWhen({ magnet: 'weak' })).toBe(false)
     expect(field.disabledWhen({ magnet: 'strong' })).toBe(false)
     expect(field.disabledWhen({ magnet: 'off' })).toBe(true)
+  })
+})
+
+describe('图表设置切到英文', () => {
+  beforeAll(() => catalogs.activate('en'))
+  afterAll(() => catalogs.activate('zh-CN'))
+
+  it('页签、字段名、说明与选项显示英文', () => {
+    expect(chartSpec.tabs.map(([, name]) => textOf(name)).slice(0, 3)).toEqual(['Pane', 'Source', 'Style'])
+    expect(textOf(chartSpec.settingsTitle ?? '')).toBe('Main chart')
+    const magnet = chartSpec.fields.find((item) => item.key === 'magnet')
+    if (!magnet || magnet.type !== 'enum') throw new Error('没有磁吸')
+    expect(textOf(magnet.label)).toBe('Magnet')
+    expect(magnet.options.map(([, name]) => textOf(name))).toEqual(['Off', 'Weak', 'Strong'])
+    expect(textOf(magnet.tip ?? '')).toContain('snaps to the open, high, low or close')
   })
 })

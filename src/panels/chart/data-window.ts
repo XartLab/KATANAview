@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market'
 import type { Layer } from '../kit/types'
 import { isCompare } from './compare'
@@ -63,21 +64,21 @@ export function dataWindowModel({
   const bar = barReadout(values)
   // 日期和时刻分两行（窄栏里一行写不下，时刻会被截掉）；日线及以上的柱只有日期，不列时刻；没有数据时两行都是「—」。
   const rows: DataRow[] = [
-    { key: 'date', label: '日期', text: values?.barTime.date ?? '—' },
+    { key: 'date', label: t`日期`, text: values?.barTime.date ?? '—' },
     ...(values === null || values.barTime.clock !== null
-      ? [{ key: 'time', label: '时间', text: values?.barTime.clock ?? '—' }]
+      ? [{ key: 'time', label: t`时间`, text: values?.barTime.clock ?? '—' }]
       : []),
-    { key: 'open', label: '开盘', text: bar.ohlc.open.text },
-    { key: 'high', label: '最高', text: bar.ohlc.high.text },
-    { key: 'low', label: '最低', text: bar.ohlc.low.text },
-    { key: 'close', label: '收盘', text: bar.ohlc.close.text },
-    { key: 'change', label: '涨跌', text: bar.change.text, ...(bar.change.tone && { tone: bar.change.tone }) },
-    ...(showVolume ? [{ key: 'volume', label: '成交量', text: bar.volume }] : []),
+    { key: 'open', label: t`开盘`, text: bar.ohlc.open.text },
+    { key: 'high', label: t`最高`, text: bar.ohlc.high.text },
+    { key: 'low', label: t`最低`, text: bar.ohlc.low.text },
+    { key: 'close', label: t`收盘`, text: bar.ohlc.close.text },
+    { key: 'change', label: t`涨跌`, text: bar.change.text, ...(bar.change.tone && { tone: bar.change.tone }) },
+    ...(showVolume ? [{ key: 'volume', label: t`成交量`, text: bar.volume }] : []),
   ]
 
   const sections: DataSection[] = []
   for (const layer of layers.filter(isCompare)) {
-    const note = (live && compares.notes.get(layer.id)) || (layer.hidden ? '已隐藏' : null)
+    const note = (live && compares.notes.get(layer.id)) || (layer.hidden ? t`已隐藏` : null)
     sections.push({
       id: layer.id,
       title: parseSymbolRef(String(layer.params?.symbol ?? '')).code,
@@ -86,7 +87,7 @@ export function dataWindowModel({
       note,
       rows: note
         ? []
-        : [{ key: 'close', label: '收盘', text: compareText(live ? values?.compares[layer.id] : undefined) }],
+        : [{ key: 'close', label: t`收盘`, text: compareText(live ? values?.compares[layer.id] : undefined) }],
     })
   }
 
@@ -101,7 +102,13 @@ export function dataWindowModel({
         title: layerTitle(layer),
         muted: layer.hidden,
         note:
-          shown.kind === 'note' ? shown.text : shown.kind === 'hidden' ? '已隐藏' : shown.kind === 'empty' ? '—' : null,
+          shown.kind === 'note'
+            ? shown.text
+            : shown.kind === 'hidden'
+              ? t`已隐藏`
+              : shown.kind === 'empty'
+                ? '—'
+                : null,
         rows:
           shown.kind === 'values'
             ? shown.values.map((value) => ({

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import type { Bar } from '@katanaview/chart'
 import { formatVolume24h, volume24h, volume24hLabel } from './volume-24h'
+import { activateLocale } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 const HOUR = 3_600_000
 const bar = (time: number, volume: number): Bar => ({ time, open: 1, high: 1, low: 1, close: 1, volume })

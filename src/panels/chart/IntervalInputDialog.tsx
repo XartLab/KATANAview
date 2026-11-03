@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import type { FocusEvent } from 'react'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
@@ -27,6 +28,7 @@ export function IntervalInputDialog({
   open: boolean
   onClose: () => void
 }) {
+  const { t } = useLingui()
   const parsed = parseIntervalInput(text)
   const empty = text.trim() === ''
 
@@ -36,8 +38,11 @@ export function IntervalInputDialog({
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="改周期"
-      description="输入周期后回车切过去：数字是分钟，可以加单位 s 秒、m 分、h 时、d 日、w 周、M 月；Esc 取消。"
+      title={t`改周期`}
+      description={t({
+        message: '输入周期后回车切过去：数字是分钟，可以加单位 s 秒、m 分、h 时、d 日、w 周、M 月；Esc 取消。',
+        context: 'tooltip',
+      })}
       width={320}
       finalFocus={() => opener}
     >
@@ -49,7 +54,7 @@ export function IntervalInputDialog({
         }}
       >
         <TextInput
-          aria-label="周期"
+          aria-label={t`周期`}
           aria-invalid={!empty && !parsed.ok}
           autoFocus
           autoComplete="off"
@@ -59,7 +64,7 @@ export function IntervalInputDialog({
           onFocus={putCaretAtEnd}
         />
         <p className={`kc-tf-form-message${!empty && !parsed.ok ? ' is-bad' : ''}`} role="status">
-          {parsed.ok ? `回车切到 ${parsed.label}` : parsed.reason}
+          {parsed.ok ? t`回车切到 ${parsed.label}` : parsed.reason}
         </p>
       </form>
     </ConsoleDialog>
