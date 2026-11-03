@@ -5,11 +5,27 @@
 // 日志只存在内存里，超过保留行数丢最旧的；关掉页面就没了，要留就导出（ATAS 的 Keep days 是写文件，浏览器里不做）。
 // 级别和保留行数这两项设置跟账户走，存在本机存储里，读写失败就只在内存里。
 
+import { t } from '@lingui/core/macro'
+
 export type LogLevel = 'error' | 'warn' | 'info' | 'debug'
 
 /** 由严重到不严重；下标越小越严重。 */
 export const LOG_LEVELS: readonly LogLevel[] = ['error', 'warn', 'info', 'debug']
-export const LEVEL_NAMES: Record<LogLevel, string> = { error: '错误', warn: '警告', info: '信息', debug: '调试' }
+/** 级别的名字（日志面板显示用）：getter 现读，切语言跟着变。 */
+export const LEVEL_NAMES: Record<LogLevel, string> = {
+  get error() {
+    return t`错误`
+  },
+  get warn() {
+    return t`警告`
+  },
+  get info() {
+    return t`信息`
+  },
+  get debug() {
+    return t`调试`
+  },
+}
 
 export type LogEntry = {
   /** 递增编号，同一页面里不重复。 */
@@ -24,26 +40,122 @@ export type LogEntry = {
   data?: unknown
 }
 
-export type LogSource = { id: string; label: string; parent: string | null }
+export type LogSource = { id: string; readonly label: string; parent: string | null }
 
 /** 来源树（前序）：根是「应用」，下面一层按软件里的功能分。写日志时 source 填这里的 id。 */
 export const LOG_SOURCES: readonly LogSource[] = [
-  { id: 'app', label: '应用', parent: null },
-  { id: 'connections', label: '连接', parent: 'app' },
-  { id: 'connections.data', label: '数据源', parent: 'connections' },
-  { id: 'connections.agent', label: 'Agent 连接', parent: 'connections' },
-  { id: 'connections.service', label: '本机服务', parent: 'connections' },
-  { id: 'alerts', label: '提醒', parent: 'app' },
-  { id: 'workspace', label: '工作区', parent: 'app' },
-  { id: 'agent', label: 'Agent 动作', parent: 'app' },
-  { id: 'ledger', label: '台账', parent: 'app' },
-  { id: 'execution', label: '交易', parent: 'app' },
-  { id: 'panel', label: '面板', parent: 'app' },
-  { id: 'global', label: '全局', parent: 'app' },
-  { id: 'worker', label: 'Worker', parent: 'app' },
-  { id: 'worker.paint', label: '画图 Worker', parent: 'worker' },
-  { id: 'worker.flow', label: '订单流 Worker', parent: 'worker' },
-  { id: 'worker.script', label: '脚本 Worker', parent: 'worker' },
+  {
+    id: 'app',
+    get label() {
+      return t`应用`
+    },
+    parent: null,
+  },
+  {
+    id: 'connections',
+    get label() {
+      return t`连接`
+    },
+    parent: 'app',
+  },
+  {
+    id: 'connections.data',
+    get label() {
+      return t`数据源`
+    },
+    parent: 'connections',
+  },
+  {
+    id: 'connections.agent',
+    get label() {
+      return t`Agent 连接`
+    },
+    parent: 'connections',
+  },
+  {
+    id: 'connections.service',
+    get label() {
+      return t`本机服务`
+    },
+    parent: 'connections',
+  },
+  {
+    id: 'alerts',
+    get label() {
+      return t`提醒`
+    },
+    parent: 'app',
+  },
+  {
+    id: 'workspace',
+    get label() {
+      return t`工作区`
+    },
+    parent: 'app',
+  },
+  {
+    id: 'agent',
+    get label() {
+      return t`Agent 动作`
+    },
+    parent: 'app',
+  },
+  {
+    id: 'ledger',
+    get label() {
+      return t`台账`
+    },
+    parent: 'app',
+  },
+  {
+    id: 'execution',
+    get label() {
+      return t`交易`
+    },
+    parent: 'app',
+  },
+  {
+    id: 'panel',
+    get label() {
+      return t`面板`
+    },
+    parent: 'app',
+  },
+  {
+    id: 'global',
+    get label() {
+      return t`全局`
+    },
+    parent: 'app',
+  },
+  {
+    id: 'worker',
+    get label() {
+      return t`Worker`
+    },
+    parent: 'app',
+  },
+  {
+    id: 'worker.paint',
+    get label() {
+      return t`画图 Worker`
+    },
+    parent: 'worker',
+  },
+  {
+    id: 'worker.flow',
+    get label() {
+      return t`订单流 Worker`
+    },
+    parent: 'worker',
+  },
+  {
+    id: 'worker.script',
+    get label() {
+      return t`脚本 Worker`
+    },
+    parent: 'worker',
+  },
 ]
 const SOURCE_BY_ID = new Map(LOG_SOURCES.map((source) => [source.id, source]))
 

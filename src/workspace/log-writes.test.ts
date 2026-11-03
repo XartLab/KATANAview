@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../i18n/text'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { connectTestAgent } from '../agent/test-agent'
 import { loadDirectory } from '../connections/data-sources'
@@ -35,8 +36,8 @@ describe('日志：数据源与 Agent 连接', () => {
     controller.setConnection('不存在的', true)
     const name = serviceSources.get('service:sim')!.name
     expect(lines()).toEqual([
-      ['info', 'connections.data', `连接数据源：${name}`],
-      ['info', 'connections.data', `断开数据源：${name}`],
+      ['info', 'connections.data', `连接数据源：${textOf(name)}`],
+      ['info', 'connections.data', `断开数据源：${textOf(name)}`],
     ])
   })
 

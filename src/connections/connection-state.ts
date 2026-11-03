@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../i18n/text'
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
-import { textOf, type Capability, type CapabilityId, type SourceInfo } from '@katanaview/market/wire'
+import { textOf as sourceTextOf, type Capability, type CapabilityId, type SourceInfo } from '@katanaview/market/wire'
 import { translateText } from '../i18n/translate-message'
 import { needsSecrets, type Connection } from './connection'
 import type { ServerConnection } from './connection-vault'
@@ -131,7 +132,7 @@ function missing(capability: Capability): ChannelStatus {
     case 'error':
       return {
         kind: 'error',
-        category: classifyFailure(source === undefined ? reason : textOf(source)).category,
+        category: classifyFailure(source === undefined ? reason : sourceTextOf(source)).category,
         reason,
       }
     default:
@@ -157,16 +158,16 @@ export function describeConnection(connection: Connection, context: ConnectionCo
     case 'absent':
       return all({ kind: 'unavailable', reason: t`没有找到本机服务：请用桌面版打开 KATANA` })
     case 'disconnected':
-      return all({ kind: 'reconnecting', reason: t`本机服务没连上：${service.message}` })
+      return all({ kind: 'reconnecting', reason: t`本机服务没连上：${textOf(service.message)}` })
     case 'connected':
       break
   }
   switch (link.status) {
     case 'retrying':
-      return all({ kind: 'reconnecting', reason: t`行情通道断开了：${link.message}` })
+      return all({ kind: 'reconnecting', reason: t`行情通道断开了：${textOf(link.message)}` })
     case 'incompatible':
     case 'rejected':
-      return all({ kind: 'error', category: 'other', reason: link.message })
+      return all({ kind: 'error', category: 'other', reason: textOf(link.message) })
     case 'connecting':
       return all({ kind: 'verifying' })
     default:

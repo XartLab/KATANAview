@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { AUTO_SIZE } from '../kit/quantity-format'
 import type { PainterEnv } from '../kit/paint-protocol'
 import { SPREAD_COLUMN_IDS } from './bid-ask-draw'
-import { CLEAR_COMMAND } from '../kit/freeze-clear'
+import { CLEAR_COMMAND } from '../kit/clear-command'
 import { BID_ASK_EXPORT, createBidAskPainter, type BidAskPaintView, type BidAskStatus } from './bid-ask-painter'
 
 const quote = (bid: number, ask: number): Quote => ({ bid, bidSize: 1, ask, askSize: 1 })

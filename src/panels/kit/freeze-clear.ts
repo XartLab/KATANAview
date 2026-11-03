@@ -5,13 +5,11 @@ import { createStore, useSelector } from '@tanstack/react-store'
 import { useEffect, type KeyboardEvent } from 'react'
 import type { PaintHandle } from './paint-client'
 import type { MenuEntry } from './types'
+import { CLEAR_COMMAND } from './clear-command'
 
 // 成交带类面板（智能磁带、Bid/Ask Tape）的冻结与清空，照 ATAS 的 Freeze 与 Reset（8.0.15 起 Reset / Ctrl+R 清空成交，设置不动）。
 // 冻结是这一刻的界面状态，不存进工作区：工具条与主体经 frozenPanels 共用；清空经 clearers 找到 Worker 里的那个画家，
 // 画家收到 CLEAR_COMMAND 自己清。ATAS 的 Reset 我们叫「清空」，免得跟「恢复出厂设置」混。
-
-/** 画家收到的清空命令。 */
-export const CLEAR_COMMAND = 'clear'
 
 /** 每个面板冻没冻结。 */
 export const frozenPanels = createStore<Record<string, boolean>>({})

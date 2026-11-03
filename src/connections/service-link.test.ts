@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import '../i18n/test-locale'
 import {
   CAPABILITY_IDS,
   createRemoteSource,
@@ -10,15 +11,22 @@ import {
 } from '@katanaview/market/wire'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { ServiceEndpoint } from './local-service'
+import { msg } from '@lingui/core/macro'
+import { activateLocale } from '../i18n/i18n'
+import { textOf, type Text } from '../i18n/text'
+
+/** 文案是 Text（描述符）：比对的是渲染出来的字。 */
+const shown = <S extends object>(state: S): S =>
+  'message' in state && state.message !== undefined ? { ...state, message: textOf(state.message as Text) } : state
 import {
   createServiceLink,
-  describeServiceLink,
   HEARTBEAT_MS,
   HELLO_TIMEOUT_MS,
   SILENCE_MS,
   type ServiceLink,
   type SocketLike,
 } from './service-link'
+import { describeServiceLink } from './service-link-view'
 
 // 行情链路（假 WebSocket、假 fetch、假定时器）：换票据、等 hello、排队的请求、退避重连、心跳、协议版本不符。
 // 线上的帧怎么编解码由市场包的一致性测试管，这里只管传输的状态机。
@@ -109,7 +117,7 @@ describe('连上：换票据、建连接、等 hello', () => {
   it('票据走 POST /ticket 的 Bearer，不在 URL 里；WebSocket 的子协议是 katana.v5 加 ticket.<票据>；收到 hello 才算连上', async () => {
     const t = setup()
     t.service.setEndpoint(ENDPOINT)
-    expect(t.service.state()).toEqual({ status: 'connecting' })
+    expect(shown(t.service.state())).toEqual({ status: 'connecting' })
     await flush()
     const [url, init] = t.fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('http://127.0.0.1:50123/ticket')
@@ -123,7 +131,7 @@ describe('连上：换票据、建连接、等 hello', () => {
     expect(t.service.link.state()).toBe('down')
     socket.receive(hello())
     expect(t.service.link.state()).toBe('up')
-    expect(t.service.state()).toEqual({ status: 'up', version: '1.2.3' })
+    expect(shown(t.service.state())).toEqual({ status: 'up', version: '1.2.3' })
   })
 
   it('连接还没建好时开的请求排队，连上了按先后发出去；连不上就带原因结束', async () => {
@@ -146,7 +154,7 @@ describe('连上：换票据、建连接、等 hello', () => {
     failing.service.link.open('replay.end', { session: 1 }, noopHandlers(failLog))
     await flush()
     await Promise.resolve()
-    expect(failLog).toEqual(['disconnected:本机服务重启过，界面手里的凭据已失效'])
+    expect(failLog).toEqual(['disconnected:本机服务没连上'])
   })
 
   it('没有地址时请求马上以「未连接本机服务」结束，不排队', async () => {
@@ -154,8 +162,8 @@ describe('连上：换票据、建连接、等 hello', () => {
     const log: string[] = []
     t.service.link.open('replay.end', { session: 1 }, noopHandlers(log))
     await Promise.resolve()
-    expect(log).toEqual(['disconnected:未连接本机服务'])
-    expect(t.service.state()).toEqual({ status: 'idle' })
+    expect(log).toEqual(['disconnected:本机服务没连上'])
+    expect(shown(t.service.state())).toEqual({ status: 'idle' })
   })
 
   it('惰性链路（Worker）：有地址也不连，第一个请求来了才连', async () => {
@@ -163,7 +171,7 @@ describe('连上：换票据、建连接、等 hello', () => {
     t.service.setEndpoint(ENDPOINT)
     await flush()
     expect(t.fetchImpl).not.toHaveBeenCalled()
-    expect(t.service.state()).toEqual({ status: 'waiting' })
+    expect(shown(t.service.state())).toEqual({ status: 'waiting' })
     const log: string[] = []
     t.service.link.open('replay.end', { session: 7 }, noopHandlers(log))
     await flush()
@@ -176,7 +184,7 @@ describe('连上：换票据、建连接、等 hello', () => {
     const t = setup({ lazy: true })
     t.service.setEndpoint(ENDPOINT)
     await flush()
-    expect(t.service.state()).toEqual({ status: 'waiting' })
+    expect(shown(t.service.state())).toEqual({ status: 'waiting' })
     const info: SourceInfo = {
       id: 'sim',
       venues: ['sim'],
@@ -210,7 +218,7 @@ describe('连不上、被拒、版本不符', () => {
     const t = setup({ replies: [0, 1, 2].map(() => async () => Promise.reject(new TypeError('Failed to fetch'))) })
     t.service.setEndpoint(ENDPOINT)
     await flush()
-    expect(t.service.state()).toMatchObject({ status: 'retrying', message: '连不上本机服务' })
+    expect(shown(t.service.state())).toMatchObject({ status: 'retrying', message: '连不上本机服务' })
     expect(t.fetchImpl).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(499)
     expect(t.fetchImpl).toHaveBeenCalledTimes(1)
@@ -227,7 +235,7 @@ describe('连不上、被拒、版本不符', () => {
     // 再断：从头算（500），不是 4000。
     t.socket().drop()
     await flush()
-    expect(t.service.state()).toMatchObject({ status: 'retrying', message: '本机服务已断开' })
+    expect(shown(t.service.state())).toMatchObject({ status: 'retrying', message: '本机服务已断开' })
     await vi.advanceTimersByTimeAsync(500)
     expect(t.fetchImpl).toHaveBeenCalledTimes(5)
   })
@@ -240,7 +248,7 @@ describe('连不上、被拒、版本不符', () => {
       const t = setup({ replies: [async () => new Response('{}', { status })] })
       t.service.setEndpoint(ENDPOINT)
       await flush()
-      expect(t.service.state()).toMatchObject({ status: 'rejected', message: expect.stringContaining(text) })
+      expect(shown(t.service.state())).toMatchObject({ status: 'rejected', message: expect.stringContaining(text) })
       await vi.advanceTimersByTimeAsync(60_000)
       expect(t.fetchImpl).toHaveBeenCalledTimes(1)
       // 主线程给了新地址：马上换。
@@ -261,15 +269,15 @@ describe('连不上、被拒、版本不符', () => {
     expect(t.service.link.state()).toBe('down')
     const state = t.service.state()
     expect(state).toMatchObject({ status: 'incompatible' })
-    expect((state as { message: string }).message).toContain(`服务 ${PROTOCOL_VERSION + 1}`)
-    expect((state as { message: string }).message).toContain(`界面 ${PROTOCOL_VERSION}`)
+    expect(textOf((state as { message: Text }).message)).toContain(`服务 ${PROTOCOL_VERSION + 1}`)
+    expect(textOf((state as { message: Text }).message)).toContain(`界面 ${PROTOCOL_VERSION}`)
     await vi.advanceTimersByTimeAsync(60_000)
     expect(t.fetchImpl).toHaveBeenCalledTimes(1)
     // 请求带着这句原因结束，面板能写出来。
     const log: string[] = []
     t.service.link.open('replay.end', { session: 1 }, noopHandlers(log))
     await Promise.resolve()
-    expect(log[0]).toContain('版本对不上')
+    expect(log[0]).toBe('disconnected:本机服务没连上')
     // 本机服务状态弹出层里的说法。
     expect(describeServiceLink(state)).toMatchObject({ led: 'danger', label: '行情通道版本不符' })
   })
@@ -281,7 +289,7 @@ describe('连不上、被拒、版本不符', () => {
     const first = t.socket()
     await vi.advanceTimersByTimeAsync(HELLO_TIMEOUT_MS)
     expect(first.closed).not.toBeNull()
-    expect(t.service.state()).toMatchObject({ status: 'retrying', message: '本机服务没有打招呼' })
+    expect(shown(t.service.state())).toMatchObject({ status: 'retrying', message: '本机服务没有打招呼' })
   })
 
   it('服务没选中约定的子协议：当作连错了，重连', async () => {
@@ -290,7 +298,7 @@ describe('连不上、被拒、版本不符', () => {
     await flush()
     t.socket().protocol = ''
     t.socket().receive(hello())
-    expect(t.service.state()).toMatchObject({ status: 'retrying' })
+    expect(shown(t.service.state())).toMatchObject({ status: 'retrying' })
   })
 })
 
@@ -303,6 +311,7 @@ describe('断线、续订、换地址', () => {
     t.service.link.onState((state) => states.push(state))
     t.socket().drop()
     await flush()
+    // 断线的错误由市场包的链路（packages/market/src/wire/link.ts）发出，不经这里。
     expect(log).toEqual(['disconnected:本机服务已断开'])
     await vi.advanceTimersByTimeAsync(500)
     t.socket().receive(hello())
@@ -324,7 +333,7 @@ describe('断线、续订、换地址', () => {
     t.socket().receive(hello())
     expect(t.service.state().status).toBe('up')
     t.service.setEndpoint(null)
-    expect(t.service.state()).toEqual({ status: 'idle' })
+    expect(shown(t.service.state())).toEqual({ status: 'idle' })
     expect(t.service.link.state()).toBe('down')
     await vi.advanceTimersByTimeAsync(60_000)
     expect(t.fetchImpl).toHaveBeenCalledTimes(2)
@@ -337,7 +346,7 @@ describe('断线、续订、换地址', () => {
     await flush()
     old.drop()
     old.receive({ type: 'pong' })
-    expect(t.service.state()).toEqual({ status: 'connecting' })
+    expect(shown(t.service.state())).toEqual({ status: 'connecting' })
   })
 })
 
@@ -358,7 +367,7 @@ describe('心跳', () => {
     await vi.advanceTimersByTimeAsync(HEARTBEAT_MS)
     expect(t.socket().closed).toBeNull()
     expect(t.socket().sent).toEqual(['{"type":"ping"}'])
-    expect(t.service.state()).toMatchObject({ status: 'up' })
+    expect(shown(t.service.state())).toMatchObject({ status: 'up' })
   })
 
   it(`超过 ${SILENCE_MS / 1000} 秒什么帧也没收到：关掉重连`, async () => {
@@ -367,7 +376,7 @@ describe('心跳', () => {
     // 心跳每 10 秒看一次：第 30 秒那次发现已经 30 秒没有帧（超过 25）。
     await vi.advanceTimersByTimeAsync(3 * HEARTBEAT_MS)
     expect(socket.closed).not.toBeNull()
-    expect(t.service.state()).toMatchObject({ status: 'retrying', message: '本机服务没有回应' })
+    expect(shown(t.service.state())).toMatchObject({ status: 'retrying', message: '本机服务没有回应' })
   })
 })
 
@@ -383,5 +392,18 @@ describe('连接窗里怎么说', () => {
 
   it('WireError 的 disconnected 是排队失败时用的代码', () => {
     expect(new WireError('disconnected', 'x').code).toBe('disconnected')
+  })
+})
+
+describe('状态文案在渲染时按语言取', () => {
+  afterEach(() => activateLocale('zh-CN'))
+
+  it('状态里存的是描述符：建的时候是中文，切到英文后再描述，读到的是英文', async () => {
+    const state = { status: 'retrying' as const, message: msg`未连接本机服务` }
+    expect(describeServiceLink(state)).toMatchObject({ detail: '未连接本机服务，稍后自动重连' })
+    await activateLocale('en')
+    expect(describeServiceLink(state)).toMatchObject({
+      detail: 'Not connected to the local service, reconnecting shortly',
+    })
   })
 })

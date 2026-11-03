@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
+import type { Text } from '../i18n/text'
 import type { Instrument, Quote24h } from '@katanaview/market'
 import type { SourceFailure } from './source-health'
 import type { CapabilityId, ReplayHistory, SourceInfo } from '@katanaview/market/wire'
@@ -12,9 +13,10 @@ export type DataSource = {
   id: string
   /** 这个数据源供数的交易所（一个连接可以供好几个）。 */
   venues: readonly string[]
-  name: string
-  scope: string
-  note: string
+  /** 名字、范围、说明：服务或数据源给的是数据（原样），我们自己的文字是描述符，渲染时取字（Worker 不翻译，见 docs/contributing/i18n.md）。 */
+  name: Text
+  scope: Text
+  note: Text
   /** 服务报的这个数据源能不能用：ready 可用、needs_setup 还没配置、unavailable 现在不可用（连接窗的卡片据此写状态）。 */
   state: SourceState
   feed: () => Datafeed

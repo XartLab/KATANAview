@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import '../i18n/test-locale'
 import { CAPABILITY_IDS, type CapabilityId, type SourceInfo } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { applyClockMessage } from './clock'
@@ -14,6 +15,7 @@ import {
   sourceById,
   sourceFor,
 } from './sources'
+import { textOf } from '../i18n/text'
 
 // 经本机服务的数据源怎么成为应用的数据源清单：id、已连接的过滤、回放换成经服务的那份、Worker 按 id 认得。
 
@@ -98,7 +100,7 @@ describe('按 id 取数据源（Worker）', () => {
   it('service:sim 在清单到了以后才认得', () => {
     expect(sourceById('service:sim')).toBeNull()
     serviceSources.set([info('sim', 'sim')])
-    expect(sourceById('service:sim')?.name).toBe('sim（本机服务）')
+    expect(textOf(sourceById('service:sim')!.name)).toBe('sim（本机服务）')
     expect(sourceById('sim')).toBeNull()
   })
 

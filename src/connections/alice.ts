@@ -232,6 +232,7 @@ export function createAliceClient(
       const data = await body(res)
       const session = data?.session as { sessionId?: unknown; wsId?: unknown } | undefined
       if (!res.ok || typeof session?.sessionId !== 'string' || typeof session.wsId !== 'string')
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
         throw failure(res, data, '新对话')
       return { wsId: session.wsId, sessionId: session.sessionId }
     },
@@ -240,17 +241,24 @@ export function createAliceClient(
         sessionUrl(session, revision === undefined ? '' : `?revision=${encodeURIComponent(String(revision))}`),
       )
       const data = await body(res)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
       if (res.status === 404) throw new AliceMissing('OpenAlice 里没有这个会话了')
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
       if (res.status === 409 && data?.error === 'web_not_running') throw new AliceGone('会话没在运行')
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
       if (!res.ok) throw failure(res, data, '读会话')
       if (data?.unchanged) return null
       if (!data?.snapshot) throw new Error('回来的数据里没有快照')
       return data.snapshot as AliceSnapshot
     },
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
     open: (session) => mutate(sessionUrl(session, '/open'), '打开会话'),
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
     prompt: (session, message) => mutate(sessionUrl(session, '/prompt'), '发送', { message }),
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
     abort: (session) => mutate(sessionUrl(session, '/abort'), '停止'),
     respond: (session, requestId, optionId, text) =>
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
       mutate(sessionUrl(session, '/respond'), '回答', { requestId, optionId, ...(text === undefined ? {} : { text }) }),
     async inbox(options = {}, signal) {
       const query = new URLSearchParams()
@@ -258,6 +266,7 @@ export function createAliceClient(
       if (options.before) query.set('before', options.before)
       const res = await fetchImpl(`${baseUrl}/api/inbox/history?${query}`, { signal })
       const data = await body(res)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
       if (!res.ok || !Array.isArray(data?.entries)) throw failure(res, data, '读收件箱')
       return {
         reports: data.entries.flatMap((entry) => parseReport(entry) ?? []),
@@ -267,6 +276,7 @@ export function createAliceClient(
     async reportFiles(id, signal) {
       const res = await fetchImpl(`${baseUrl}/api/inbox/${encodeURIComponent(id)}/files`, { signal })
       const data = await body(res)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- Error 与动作名（只进错误文字），不翻，docs/contributing/i18n.md
       if (!res.ok || !Array.isArray(data?.files)) throw failure(res, data, '读报告的文件')
       return data.files.flatMap((file: unknown) => {
         const path = nonEmpty((file as { path?: unknown } | null)?.path)

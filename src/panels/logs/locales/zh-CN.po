@@ -10,3 +10,7 @@ msgstr ""
 #: src/panels/logs/logs-ask.ts
 msgid "[日志] {level} · {source} · {time}"
 msgstr "[日志] {level} · {source} · {time}"
+
+#: src/panels/logs/logs-view.ts
+msgid "全部来源"
+msgstr "全部来源"

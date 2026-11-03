@@ -5,7 +5,9 @@ import { describeError, isWorkerError, whereOf, type WorkerName } from './worker
 // 没人接住的异常：脚本抛出来的（error）和没人处理的 Promise 拒绝（unhandledrejection）。
 // 照 ATAS X 8.0.14.602 的「全局异常处理」（#232 记录）：统一记下来，不让它悄悄消失。控制台里照样会有，浏览器自己打的。
 
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 日志的文字不翻（#382：日志面板内容第一版不翻）
 const uncaught = (message: string, where?: string) => `未捕获的异常：${message}${where ? `（${where}）` : ''}`
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 日志的文字不翻（同上）
 const rejected = (message: string) => `未处理的 Promise 拒绝：${message}`
 const details = (stack?: string) => (stack ? { stack } : undefined)
 
@@ -41,6 +43,7 @@ export function attachWorkerLogging(worker: EventTarget, name: WorkerName, sink:
   worker.addEventListener('error', (event) => {
     // 取消掉：没取消的话浏览器把它当成页面这一层的未捕获异常再报一次（HTML 规范「runtime script errors」），installGlobalLogging 会再记一条「全局」。
     event.preventDefault()
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 日志的文字不翻（同上）
     sink.error(source, `Worker 出错：${(event as ErrorEvent).message || '脚本没加载起来'}`)
   })
 }

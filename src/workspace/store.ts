@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
 import {
@@ -1610,7 +1611,7 @@ export function createConsoleController(
       commitPrefs({ ...prefs, connections: next })
       // 重新打开的数据源不留着上次的请求失败，等这次请求的结果。
       if (on) sourceHealth.ok(provider)
-      log.info('connections.data', `${on ? '连接' : '断开'}数据源：${sourceById(id)?.name ?? id}`)
+      log.info('connections.data', `${on ? '连接' : '断开'}数据源：${textOf(sourceById(id)?.name ?? id)}`)
       // 看真正连着的数据源：偏好里留着服务已不再发布的 id 时，before.length 不为 0，却一个源都没连着。
       if (on && connectedSources(before).length === 0) void seedEmptyWatchlist(id)
     },

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Trade } from '@katanaview/chart'
-import { CLEAR_COMMAND } from '../kit/freeze-clear'
+import { CLEAR_COMMAND } from '../kit/clear-command'
 import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import type { SizeFormat } from '../kit/quantity-format'
 import type { ColumnState } from '../kit/types'

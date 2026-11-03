@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { zoneOffsetMs, zonedParts } from '@katanaview/chart'
 import { displayZone } from './current'
-import { localZoneName, type DisplayZone } from './zone'
+import { intlLocale } from '../i18n/intl-locale'
+import { localZoneName, type DisplayZone } from './zone-core'
 
 // 唯一的时间格式化入口：面板、对话框、日志、台账表格、导出文件里把毫秒时间戳写成人看的字，一律经这里，按全局显示时区
 // （zone 省略时取 displayZone()）；图表自己的时区（chartZone）由调用方传 zone。不许再有面板自己用 Date 的 getHours /
@@ -23,10 +24,15 @@ export function formatHourMinute(time: number, zone: DisplayZone = displayZone()
   return `${pad(p.hour)}:${pad(p.minute)}`
 }
 
-/** 统计面板指着某一格时的时刻：10月8日 08:00（照 OpenMarket 的 Jan 5, 08:00）。 */
+/** 统计面板指着某一格时的时刻：中文 10月8日 08:00、英文 Oct 8 08:00（照 OpenMarket 的 Jan 5, 08:00）。月日用 Intl 按界面语言写，不手拼。 */
 export function formatDayMinute(time: number, zone: DisplayZone = displayZone()): string {
   const p = zonedParts(time, zone)
-  return `${p.month + 1}月${p.day}日 ${pad(p.hour)}:${pad(p.minute)}`
+  const day = new Intl.DateTimeFormat(intlLocale(), { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(
+    Date.UTC(2000, p.month, p.day),
+  )
+  // 英文写成 Oct 8, 08:00；中文等别的语言照常用空格。
+  const sep = intlLocale().startsWith('en') ? ', ' : ' '
+  return `${day}${sep}${pad(p.hour)}:${pad(p.minute)}`
 }
 
 /** MM-DD HH:MM：窄列里的时刻（所有价格的区间、最近的记录）。 */

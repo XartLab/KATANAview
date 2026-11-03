@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { PanelContext } from '../kit/types'
 import { exportText } from '../../logging/export'
 import { formatDate, formatTime } from '../../time/format'
@@ -18,14 +19,13 @@ import {
 
 export const ROW_HEIGHT = 22
 
-export const LEVEL_OPTIONS: readonly (readonly [LogLevel, string])[] = LOG_LEVELS.map((level) => [
-  level,
-  LEVEL_NAMES[level],
-])
+// 函数：文字现读，切语言后下一次渲染就是新的（#1536）。
+export const levelOptions = (): readonly (readonly [LogLevel, string])[] =>
+  LOG_LEVELS.map((level) => [level, LEVEL_NAMES[level]])
 
 /** 来源筛选的选项：「全部来源」加整棵来源树，子来源前面缩进。选一个来源连它下面的子来源一起显示。 */
-export const SOURCE_OPTIONS: readonly (readonly [string, string])[] = [
-  ['all', '全部来源'],
+export const sourceOptions = (): readonly (readonly [string, string])[] => [
+  ['all', t`全部来源`],
   ...LOG_SOURCES.map((source): readonly [string, string] => [
     source.id,
     `${'　'.repeat(sourceDepth(source.id))}${source.label}`,
@@ -72,11 +72,15 @@ export function exportFile(
 
 /** 现在开着哪几级；顺序固定成由严重到不严重。 */
 export const activeLevels = (ctx: PanelContext): LogLevel[] =>
-  LEVEL_OPTIONS.map(([level]) => level).filter((level) => (ctx.settings.levels as string[]).includes(level))
+  levelOptions()
+    .map(([level]) => level)
+    .filter((level) => (ctx.settings.levels as string[]).includes(level))
 
 /** 开关一级：改完仍按由严重到不严重排。 */
 export const toggleLevel = (ctx: PanelContext, level: LogLevel) => {
   const on = activeLevels(ctx)
-  const next = LEVEL_OPTIONS.map(([id]) => id).filter((id) => (id === level ? !on.includes(id) : on.includes(id)))
+  const next = levelOptions()
+    .map(([id]) => id)
+    .filter((id) => (id === level ? !on.includes(id) : on.includes(id)))
   ctx.dispatch({ type: 'set', key: 'levels', value: next })
 }

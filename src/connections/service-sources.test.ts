@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import '../i18n/test-locale'
 import {
   createSimFeed,
   loadSimDirectory,
@@ -22,6 +23,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { playReplay, setReplay, startReplay } from './replay'
 import { createServiceSources, clockParams, SERVICE_PREFIX } from './service-sources'
 import { createSourceHealth } from './source-health'
+import { textOf } from '../i18n/text'
 
 // 经本机服务的数据源：能力声明怎么变成 Datafeed 上的方法、缺的原因怎么记、清单怎么 watch、回放怎么同步给服务。
 // 服务一侧用市场包真的 ChannelServer（内存传输，帧过一遍 JSON），数据是模拟市场；一致性（线上与直连逐项相等）由市场包的测试管。
@@ -133,11 +135,11 @@ describe('能力声明变成数据源', () => {
     expect(source).toMatchObject({
       id: 'service:sim',
       venues: ['sim'],
-      name: '模拟行情（本机服务）',
       scope: '开发与测试',
       firstTime: 1_672_531_200_000,
       replay: false,
     })
+    expect(textOf(source.name)).toBe('模拟行情（本机服务）')
     const feed = source.feed()
     expect(feed.subscribeBars).toBeTypeOf('function')
     expect(feed.subscribeDepth).toBeTypeOf('function')
@@ -211,7 +213,7 @@ describe('能力声明变成数据源', () => {
     const sources = createServiceSources({ link: r.transport.link })
     sources.set([info([], { state: 'needs_setup' }), { id: '' } as unknown as SourceInfo])
     expect(sources.list()).toHaveLength(1)
-    expect(sources.list()[0].note).toContain('还没配置')
+    expect(textOf(sources.list()[0].note)).toContain('还没配置')
   })
 
   it('清单没变时沿用同一个数据源对象（订阅者拿着它的 feed），变了才重建；list() 的数组在清单没变时也是同一个（界面据此判断要不要重渲染、重订阅）', () => {
@@ -290,7 +292,8 @@ describe('回放同步', () => {
     sources.set([info()])
     setReplay(replayOf())
     const replay = sources.replaySource('service:sim', 3, clockOf)!
-    expect(replay).toMatchObject({ id: 'replay-3@service:sim', venues: ['sim'], replay: true, name: '回放' })
+    expect(replay).toMatchObject({ id: 'replay-3@service:sim', venues: ['sim'], replay: true })
+    expect(textOf(replay.name)).toBe('回放')
     expect(sources.replaySource('service:sim', 3, clockOf)).toBe(replay)
     // 同步的参数是服务端校验严格的那几项。
     const sent = r.transport.frames.up.map((text) => JSON.parse(text)).find((frame) => frame.op === 'replay.set')

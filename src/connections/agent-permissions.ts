@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 // Agent 的权限（#266，决策记录 0018）：资源 × 档位，加一个工作区范围。纯数据与纯函数，不碰存储、不碰界面。
 // 参照（2026-10-14 读）：
 // - Claude Code 权限（code.claude.com/docs/en/permissions）：allow / ask / deny 三档，deny 优先，规则由程序执行而不是模型，
@@ -14,7 +15,18 @@ export type Resource = (typeof RESOURCES)[number]
 export type Level = 'allow' | 'ask' | 'deny'
 /** 由严到宽。 */
 export const LEVELS: readonly Level[] = ['deny', 'ask', 'allow']
-export const LEVEL_NAMES: Record<Level, string> = { allow: '允许', ask: '先问', deny: '拒绝' }
+export const LEVEL_NAMES: Record<Level, string> = {
+  get allow() {
+    return t`允许`
+  },
+  get ask() {
+    return t`先问`
+  },
+  get deny() {
+    // 与其他地方的「拒绝」（Reject）分开：权限档位是 Deny（#1536）
+    return t({ message: '拒绝', context: 'permission' })
+  },
+}
 
 export type ResourceInfo = {
   name: string
@@ -27,40 +39,64 @@ export type ResourceInfo = {
 
 export const RESOURCE_INFO: Record<Resource, ResourceInfo> = {
   state: {
-    name: '读界面状态',
+    get name() {
+      return t`读界面状态`
+    },
     levels: ['deny', 'allow'],
     scoped: true,
-    note: '工作区、面板、新面板目录、自选、收藏、提醒、数据集',
+    get note() {
+      return t`工作区、面板、新面板目录、自选、收藏、提醒、数据集`
+    },
   },
   tradeRead: {
-    name: '读交易数据',
+    get name() {
+      return t`读交易数据`
+    },
     levels: ['deny', 'allow'],
     scoped: false,
-    note: '台账、订单、仓位、交易锁状态',
+    get note() {
+      return t`台账、订单、仓位、交易锁状态`
+    },
   },
   panels: {
-    name: '改面板与工作区',
+    get name() {
+      return t`改面板与工作区`
+    },
     levels: ['deny', 'ask', 'allow'],
     scoped: true,
-    note: '加面板、改设置 / 品种 / 列 / 图层',
+    get note() {
+      return t`加面板、改设置 / 品种 / 列 / 图层`
+    },
   },
   watch: {
-    name: '改自选与提醒',
+    get name() {
+      return t`改自选与提醒`
+    },
     levels: ['deny', 'ask', 'allow'],
     scoped: false,
-    note: '自选列表、品种收藏、价格提醒',
+    get note() {
+      return t`自选列表、品种收藏、价格提醒`
+    },
   },
   ledgerWrite: {
-    name: '台账补录',
+    get name() {
+      return t`台账补录`
+    },
     levels: ['deny', 'ask'],
     scoped: false,
-    note: '成交、委托、资金流水先进待确认批次；开账户、加品种、写备注也要人确认',
+    get note() {
+      return t`成交、委托、资金流水先进待确认批次；开账户、加品种、写备注也要人确认`
+    },
   },
   orders: {
-    name: '提交订单',
+    get name() {
+      return t`提交订单`
+    },
     levels: ['deny', 'ask'],
     scoped: false,
-    note: '只能提交待确认的订单，人接受后才下单',
+    get note() {
+      return t`只能提交待确认的订单，人接受后才下单`
+    },
   },
 }
 
@@ -68,7 +104,15 @@ export type Levels = Record<Resource, Level>
 
 export type AgentKind = 'openalice' | 'script' | 'other'
 export const AGENT_KINDS: readonly AgentKind[] = ['openalice', 'script', 'other']
-export const AGENT_KIND_NAMES: Record<AgentKind, string> = { openalice: 'OpenAlice', script: '本地脚本', other: '其他' }
+export const AGENT_KIND_NAMES: Record<AgentKind, string> = {
+  openalice: 'OpenAlice',
+  get script() {
+    return t`本地脚本`
+  },
+  get other() {
+    return t`其他`
+  },
+}
 
 /** Agent 自报的身份。授权用 kind:name；session 只写进日志，不参与授权（会话一个接一个开，没法每个都设一遍）。 */
 export type AgentIdentity = { kind: AgentKind; name: string; session?: string }
@@ -90,11 +134,16 @@ export function parseAgentKey(key: string): Pick<AgentIdentity, 'kind' | 'name'>
 /** 校验自报的身份；不合法返回原因。 */
 export function checkIdentity(value: unknown): AgentIdentity | string {
   const record = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 看的参数说明（协议里的文字），不翻
   if (!record) return 'connect 要传 { kind, name }'
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 看的参数说明（协议里的文字），不翻
   if (!AGENT_KINDS.includes(record.kind as AgentKind)) return `kind 是 ${AGENT_KINDS.join(' / ')}`
   const name = typeof record.name === 'string' ? record.name.trim() : ''
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 看的参数说明（协议里的文字），不翻
   if (name === '') return '要给 Agent 起个名字（name）'
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 看的参数说明（协议里的文字），不翻
   if (name.length > MAX_AGENT_NAME) return `name 不超过 ${MAX_AGENT_NAME} 个字符`
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 看的参数说明（协议里的文字），不翻
   if (!NAME_PATTERN.test(name)) return 'name 只能用字母、数字、中日韩文字、空格和 _ . : @ / -'
   const session = typeof record.session === 'string' ? record.session.trim().slice(0, 128) : ''
   return { kind: record.kind as AgentKind, name, ...(session ? { session } : {}) }
@@ -130,20 +179,32 @@ export const DEFAULT_LEVELS: Levels = {
 export const PRESETS: readonly { id: string; name: string; note: string; levels: Levels }[] = [
   {
     id: 'readonly',
-    name: '只读',
-    note: '能看界面和交易数据，什么都改不了',
+    get name() {
+      return t`只读`
+    },
+    get note() {
+      return t`能看界面和交易数据，什么都改不了`
+    },
     levels: { ...DEFAULT_LEVELS, tradeRead: 'allow' },
   },
   {
     id: 'collab',
-    name: '协作',
-    note: '改面板、自选提醒、台账补录都先问',
+    get name() {
+      return t`协作`
+    },
+    get note() {
+      return t`改面板、自选提醒、台账补录都先问`
+    },
     levels: { ...DEFAULT_LEVELS, tradeRead: 'allow', panels: 'ask', watch: 'ask', ledgerWrite: 'ask' },
   },
   {
     id: 'delegate',
-    name: '委托',
-    note: '面板、自选提醒直接改；补录、订单仍先问',
+    get name() {
+      return t({ message: '委托', context: 'preset' })
+    },
+    get note() {
+      return t`面板、自选提醒直接改；补录、订单仍先问`
+    },
     levels: {
       ...DEFAULT_LEVELS,
       tradeRead: 'allow',
@@ -162,9 +223,9 @@ export const presetOf = (levels: Levels): string | null =>
 /** 设置里灰掉的档位为什么选不了（能选返回 null）。 */
 export function levelBlockedReason(resource: Resource, level: Level): string | null {
   if (RESOURCE_INFO[resource].levels.includes(level)) return null
-  if (level === 'ask') return '读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝'
-  if (resource === 'orders') return '下单必须经人确认（决策记录 0006），不提供「允许」'
-  return '台账补录必须经人确认（决策记录 0014），不提供「允许」'
+  if (level === 'ask') return t`读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝`
+  if (resource === 'orders') return t`下单必须经人确认（决策记录 0006），不提供「允许」`
+  return t`台账补录必须经人确认（决策记录 0014），不提供「允许」`
 }
 
 /** 「开启」缺的那项时设成哪一档：能先问的先问（人在回路里），否则允许。 */
@@ -262,11 +323,4 @@ export function decide(grant: AgentGrant | undefined, call: CallTarget): Decisio
 }
 
 /** 给 Agent 看的拒绝说明：缺哪一项、去哪里开。 */
-export function deniedMessage(decision: Decision, who: string): string {
-  const where = '在「连接」里的 Agent 权限中开启'
-  const resource = decision.resource ? RESOURCE_INFO[decision.resource].name : ''
-  if (decision.reason === 'cross')
-    return `这个调用会改到所有工作区，而 ${who} 只被授权了指定的工作区；${where}「全部工作区」`
-  if (decision.reason === 'scope') return `目标不在 ${who} 被授权的工作区范围内；${where}`
-  return `${who} 没有「${resource}」的权限；${where}`
-}
+export { deniedMessage } from './agent-protocol'

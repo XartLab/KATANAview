@@ -28,7 +28,9 @@ const PAGES = [
 type Page = (typeof PAGES)[number][0]
 
 const INHERIT = 'inherit'
-const LEVEL_CHOICES: readonly (readonly [string, string])[] = LOG_LEVELS.map((level) => [level, LEVEL_NAMES[level]])
+// 函数：切语言后下一次渲染就是新的。
+const levelChoices = (): readonly (readonly [string, string])[] =>
+  LOG_LEVELS.map((level) => [level, LEVEL_NAMES[level]])
 
 export function LogsSettingsDialog({ open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
   const settings = useSyncExternalStore(log.subscribe, log.settings, log.settings)
@@ -74,7 +76,7 @@ export function LogsSettingsDialog({ open, onClose }: { ctx: PanelContext; open:
                   label={`${source.label}的级别`}
                   width={104}
                   value={settings.levels[source.id] ?? (source.parent === null ? 'info' : INHERIT)}
-                  options={source.parent === null ? LEVEL_CHOICES : [[INHERIT, '继承'], ...LEVEL_CHOICES]}
+                  options={source.parent === null ? levelChoices() : [[INHERIT, '继承'], ...levelChoices()]}
                   onValue={(next) => log.setLevel(source.id, next === INHERIT ? null : (next as LogLevel))}
                 />
               </div>

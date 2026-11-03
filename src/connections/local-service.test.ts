@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import '../i18n/test-locale'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   checkHealth,
@@ -11,6 +12,11 @@ import {
   type LocalServiceState,
   type ServiceEndpoint,
 } from './local-service'
+import { textOf, type Text } from '../i18n/text'
+
+/** 文案是 Text（描述符）：比对的是渲染出来的字。 */
+const shown = <S extends object>(state: S): S =>
+  'message' in state && state.message !== undefined ? { ...state, message: textOf(state.message as Text) } : state
 
 const ENDPOINT: ServiceEndpoint = { url: 'http://127.0.0.1:50123', token: 'tok-tok-tok-tok-tok-tok-tok-tok-tok' }
 const HEALTHY = { ok: true, service: 'katana-service', protocol: SERVICE_PROTOCOL, version: '1.2.3' }
@@ -69,7 +75,7 @@ describe('健康检查', () => {
   })
 
   it('各种连不上都带原因：网络错误、401、403、别的状态、不是 JSON、不是 KATANA 服务、协议版本不符', async () => {
-    const check = (reply: () => Promise<Response>) => checkHealth(ENDPOINT, reply)
+    const check = async (reply: () => Promise<Response>) => shown(await checkHealth(ENDPOINT, reply))
     expect(await check(async () => Promise.reject(new TypeError('Failed to fetch')))).toEqual({
       ok: false,
       message: '连不上本机服务',
@@ -135,9 +141,9 @@ describe('状态监视器', () => {
 
   it('服务在：先「正在连接」，检查通过后「已连接」', async () => {
     const { monitor, stop } = rig({ up: true, endpoint: ENDPOINT })
-    expect(monitor.get()).toEqual({ status: 'checking' })
+    expect(shown(monitor.get())).toEqual({ status: 'checking' })
     await vi.advanceTimersByTimeAsync(0)
-    expect(monitor.get()).toEqual({ status: 'connected', version: '1.2.3', latencyMs: 5 })
+    expect(shown(monitor.get())).toEqual({ status: 'connected', version: '1.2.3', latencyMs: 5 })
     stop()
   })
 
@@ -159,10 +165,10 @@ describe('状态监视器', () => {
   it('找不到服务：空态 absent，不是错误；服务起来以后自己连上', async () => {
     const { world, monitor, stop } = rig({ up: true, endpoint: null })
     await vi.advanceTimersByTimeAsync(0)
-    expect(monitor.get()).toEqual({ status: 'absent' })
+    expect(shown(monitor.get())).toEqual({ status: 'absent' })
     world.endpoint = ENDPOINT
     await vi.advanceTimersByTimeAsync(1000)
-    expect(monitor.get()).toEqual({ status: 'connected', version: '1.2.3', latencyMs: 5 })
+    expect(shown(monitor.get())).toEqual({ status: 'connected', version: '1.2.3', latencyMs: 5 })
     stop()
   })
 
@@ -172,7 +178,7 @@ describe('状态监视器', () => {
     expect(monitor.get().status).toBe('connected')
     world.up = false
     await vi.advanceTimersByTimeAsync(1000)
-    expect(monitor.get()).toEqual({ status: 'disconnected', message: '连不上本机服务', wasConnected: true })
+    expect(shown(monitor.get())).toEqual({ status: 'disconnected', message: '连不上本机服务', wasConnected: true })
     expect(describeLocalService(monitor.get())).toMatchObject({ led: 'danger', label: '本机服务已断开' })
     stop()
   })
@@ -187,7 +193,7 @@ describe('状态监视器', () => {
     world.up = true
     await vi.advanceTimersByTimeAsync(1000)
     expect(world.discovers).toBeGreaterThan(before)
-    expect(monitor.get()).toEqual({ status: 'connected', version: '1.2.3', latencyMs: 5 })
+    expect(shown(monitor.get())).toEqual({ status: 'connected', version: '1.2.3', latencyMs: 5 })
     stop()
   })
 
@@ -198,9 +204,9 @@ describe('状态监视器', () => {
     world.endpoint = null
     // 第一轮用缓存的地址检查，连不上；第二轮重新找，找不到。
     await vi.advanceTimersByTimeAsync(1000)
-    expect(monitor.get()).toMatchObject({ status: 'disconnected', message: '连不上本机服务' })
+    expect(shown(monitor.get())).toMatchObject({ status: 'disconnected', message: '连不上本机服务' })
     await vi.advanceTimersByTimeAsync(1000)
-    expect(monitor.get()).toEqual({ status: 'disconnected', message: '本机服务已退出', wasConnected: true })
+    expect(shown(monitor.get())).toEqual({ status: 'disconnected', message: '本机服务已退出', wasConnected: true })
     stop()
   })
 
@@ -247,7 +253,7 @@ describe('状态监视器', () => {
     })
     const stop = monitor.subscribe(() => {})
     await vi.advanceTimersByTimeAsync(0)
-    expect(monitor.get()).toMatchObject({ status: 'disconnected', message: expect.stringContaining('500') })
+    expect(shown(monitor.get())).toMatchObject({ status: 'disconnected', message: expect.stringContaining('500') })
     stop()
   })
 
@@ -256,7 +262,7 @@ describe('状态监视器', () => {
     const monitor = createLocalServiceMonitor({ discover, available: () => false, watch: () => () => {} })
     const stop = monitor.subscribe(() => {})
     await vi.advanceTimersByTimeAsync(10_000)
-    expect(monitor.get()).toEqual({ status: 'absent' })
+    expect(shown(monitor.get())).toEqual({ status: 'absent' })
     expect(discover).not.toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(0)
     stop()
@@ -291,7 +297,7 @@ describe('状态监视器', () => {
     world.endpoint = null
     notify()
     await vi.advanceTimersByTimeAsync(0)
-    expect(monitor.get()).toMatchObject({ status: 'disconnected', wasConnected: true })
+    expect(shown(monitor.get())).toMatchObject({ status: 'disconnected', wasConnected: true })
     stop()
   })
 })

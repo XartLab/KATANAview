@@ -251,9 +251,9 @@ module.exports = {
       name: 'app-time-is-base',
       severity: 'error',
       comment:
-        'time（显示时区与唯一的时间格式化入口，决策记录 0023）是跟 styles、logging 并列的最底层：谁都能用它写时间，它自己只依赖图表包的时区换算（出口）与 React，不依赖应用里的任何目录。',
+        'time（显示时区与唯一的时间格式化入口，决策记录 0023）是跟 styles、logging 并列的最底层：谁都能用它写时间，它自己只依赖图表包的时区换算（出口）、React，以及 i18n 里两个不碰 Lingui 的纯函数（intl-locale 取语言、names 取原文，#1536），不依赖应用里的其他目录。',
       from: { path: '^src/time/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!time/)' },
+      to: { path: '^src/(?!time/|i18n/(intl-locale|names)\\.ts$)' },
     },
     {
       name: 'app-i18n-is-base',
