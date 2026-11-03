@@ -16,11 +16,12 @@ import { watchlistName } from '../kit/watchlist-name'
 export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
-  const { i18n } = useLingui()
+  const { i18n, t } = useLingui()
   const current = resolveWatchlist(lists, ctx.settings.list)
   // 显示着热门榜时，列表名换成榜单名，列表里没有勾选的项；选一个列表就回到自选。
   const hot = parseHot(ctx.settings.hot, ctx.settings.hotVenues)
   const hotName = hot ? i18n._(hotListById(hot.list)?.name ?? { id: hot.list }) : null
+  const currentName = watchlistName(current)
   const entries: MenuEntry[] = [
     ...switcherOrder(lists).map((list): MenuEntry => ({
       type: 'item',
@@ -40,16 +41,20 @@ export function WatchlistListTool({ ctx }: { ctx: PanelContext }) {
     { type: 'separator' },
     {
       type: 'item',
-      label: '添加分组',
+      label: t`添加分组`,
       onSelect: () => host.watchlistAction({ type: 'addSection', list: current.id }),
     },
-    { type: 'item', label: '新建列表…', onSelect: () => ctx.openPanelDialog('lists') },
-    { type: 'item', label: '管理列表…', onSelect: () => ctx.openPanelDialog('lists') },
+    { type: 'item', label: t`新建列表…`, onSelect: () => ctx.openPanelDialog('lists') },
+    { type: 'item', label: t`管理列表…`, onSelect: () => ctx.openPanelDialog('lists') },
   ]
   return (
     <DropdownTool
       className="kc-tool-text kc-wl-list-tool"
-      title={hotName ? `热门榜：${hotName}` : `列表：${watchlistName(current)}`}
+      title={
+        hotName
+          ? t({ message: `热门榜：${hotName}`, context: 'tooltip' })
+          : t({ message: `列表：${currentName}`, context: 'tooltip' })
+      }
       label={
         <>
           <b>{hotName ?? watchlistName(current)}</b>

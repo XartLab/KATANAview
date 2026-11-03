@@ -8,6 +8,7 @@ import { LossLimitsBody } from './LossLimitsBody'
 
 export const lossLimitsSpec: PanelSpec = {
   kind: 'riskManager',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle 还是 string（各面板规格一起搬迁时改成描述符）
   settingsTitle: '风险管理',
   tabs: [],
   fields: [],

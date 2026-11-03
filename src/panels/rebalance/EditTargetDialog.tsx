@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { Button } from '../../ui/Button'
@@ -17,6 +19,7 @@ import { accountOptions } from './account-options'
 // 编辑现在这个目标组合（#337）：改名、改账户范围（币种不能变）、清空目标项、删除。目标项在表里的 Target 列改。
 
 export function EditTargetDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const targets = useSelector(host.store, (state) => state.prefs.targets)
   const chosen = typeof ctx.settings.target === 'string' ? ctx.settings.target : ''
@@ -27,21 +30,22 @@ export function EditTargetDialog({ ctx, open, onClose }: { ctx: PanelContext; op
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="编辑目标组合"
-      description="改名、改账户范围、清空目标项或删除这个目标组合。"
+      title={t`编辑目标组合`}
+      description={t`改名、改账户范围、清空目标项或删除这个目标组合。`}
       width={520}
       className="kc-lt-dialog"
     >
       {target ? (
         <EditTargetForm key={target.id} target={target} onClose={onClose} />
       ) : (
-        <p className="kc-lt-hint">没有目标组合。</p>
+        <p className="kc-lt-hint">{t`没有目标组合。`}</p>
       )}
     </ConsoleDialog>
   )
 }
 
 function EditTargetForm({ target, onClose }: { target: TargetPortfolio; onClose: () => void }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const accounts = useLedgerRead(readAccounts)
   const options = accountOptions(accounts).filter(
@@ -55,27 +59,30 @@ function EditTargetForm({ target, onClose }: { target: TargetPortfolio; onClose:
   return (
     <>
       <div className="k-dlg-body kc-lt-form">
-        <FormRow label="名字">
+        <FormRow label={t`名字`}>
           <TextInput
             size="sm"
-            aria-label="目标组合名字"
+            aria-label={t`目标组合名字`}
             value={name}
             maxLength={40}
             onChange={(event) => setName(event.target.value)}
             onBlur={() => name !== target.name && report(host.targetAction({ type: 'rename', id: target.id, name }))}
           />
         </FormRow>
-        <FormRow label="账户" hint={`${target.currency}；改范围不改币种`}>
+        <FormRow label={t`账户`} hint={t({ message: `${target.currency}；改范围不改币种`, context: 'tooltip' })}>
           <MultiSelect
-            label="账户范围"
-            empty="选择账户"
+            label={t`账户范围`}
+            empty={t`选择账户`}
             values={target.accountIds}
             options={options}
             onValues={(ids) => report(host.targetAction({ type: 'setAccounts', id: target.id, accountIds: ids }))}
             width={220}
           />
         </FormRow>
-        <FormRow label="目标项" hint={`${target.items.length} 项`}>
+        <FormRow
+          label={t`目标项`}
+          hint={t({ message: `${plural(target.items.length, { other: '# 项' })}`, context: 'tooltip' })}
+        >
           <Button
             size="sm"
             disabled={target.items.length === 0}
@@ -84,7 +91,7 @@ function EditTargetForm({ target, onClose }: { target: TargetPortfolio; onClose:
                 host.targetAction({ type: 'removeItem', id: target.id, instrument: item.instrument })
             }}
           >
-            清空
+            {t`清空`}
           </Button>
         </FormRow>
         <FormMessage text={message?.text ?? null} bad={message?.bad} />
@@ -97,10 +104,10 @@ function EditTargetForm({ target, onClose }: { target: TargetPortfolio; onClose:
             onClose()
           }}
         >
-          删除目标组合
+          {t`删除目标组合`}
         </Button>
         <span className="k-spacer" />
-        <Button onClick={onClose}>完成</Button>
+        <Button onClick={onClose}>{t`完成`}</Button>
       </footer>
     </>
   )

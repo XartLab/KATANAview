@@ -8,12 +8,61 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/watchlist/HotListBody.tsx
+#: src/panels/watchlist/ListsDialog.tsx
 msgid "、"
 msgstr "、"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "；认不出 {unknownCount, plural, other {# 个}}：{unknownList}"
+msgstr "；认不出 {unknownCount, plural, other {# 个}}：{unknownList}"
+
+#. placeholder {0}: added.message
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "（{0}）"
+msgstr "（{0}）"
+
+#. placeholder {0}: row.members.length
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {合并了 # 个市场}}"
+msgstr "{0, plural, other {合并了 # 个市场}}"
+
+#. placeholder {0}: label(column.id)
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "{0}：点一下排序，再点反过来，第三下回到加进来的顺序"
+msgstr "{0}：点一下排序，再点反过来，第三下回到加进来的顺序"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "{bells, plural, other {# 条提醒生效中}}"
+msgstr "{bells, plural, other {# 条提醒生效中}}"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "{bells, plural, other {条提醒}}"
+msgstr "{bells, plural, other {条提醒}}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "{count, plural, other {# 个品种}}"
+msgstr "{count, plural, other {# 个品种}}"
 
 #: src/panels/watchlist/HotListTable.tsx
 msgid "{n} 板"
 msgstr "{n} 板"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "{product}没有资金费率，只有永续有"
+msgstr "{product}没有资金费率，只有永续有"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "{selectedCount, plural, other {选了 # 行}}"
+msgstr "{selectedCount, plural, other {选了 # 行}}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "「{fileName}」里没有认得出的品种{skipped}"
+msgstr "「{fileName}」里没有认得出的品种{skipped}"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "「{listName}」做不出来"
@@ -27,9 +76,21 @@ msgstr "「{listName}」取不到"
 msgid "「{listName}」现在没有品种"
 msgstr "「{listName}」现在没有品种"
 
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "「{listName}」还没有品种"
+msgstr "「{listName}」还没有品种"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "「{name}」要用{fields}，这个数据源没给。"
 msgstr "「{name}」要用{fields}，这个数据源没给。"
+
+#: src/panels/watchlist/spec.tsx
+msgid "24h 成交额"
+msgstr "24h 成交额"
+
+#: src/panels/watchlist/spec.tsx
+msgid "24h 涨跌"
+msgstr "24h 涨跌"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "A 股"
@@ -38,6 +99,19 @@ msgstr "A 股"
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "一个都不选是全部"
 msgstr "一个都不选是全部"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "上移一行"
+msgstr "上移一行"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "下移一行"
+msgstr "下移一行"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "分组"
+msgid "不分组"
+msgstr "不分组"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "不认识的榜单：{list}"
@@ -48,12 +122,51 @@ msgid "个品种"
 msgstr "个品种"
 
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/spec.tsx
 msgid "交易所"
 msgstr "交易所"
 
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "从 .txt 导入成一个新列表（交易所:代码，逗号分隔）"
+msgstr "从 .txt 导入成一个新列表（交易所:代码，逗号分隔）"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "从列表移除"
+msgstr "从列表移除"
+
+#. placeholder {0}: refs.length
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "从列表移除 {0, plural, other {# 个}}"
+msgstr "从列表移除 {0, plural, other {# 个}}"
+
 #: src/panels/watchlist/HotListTable.tsx
+#: src/panels/watchlist/spec.tsx
 msgid "价格"
 msgstr "价格"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "先联动"
+msgstr "先联动"
+
+#: src/panels/watchlist/watchlist-filters.ts
+msgid "全部交易所"
+msgstr "全部交易所"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-filters.ts
+msgid "全部类型"
+msgstr "全部类型"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/watchlist-filters.ts
+msgid "全部资产"
+msgstr "全部资产"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "最后一个列表不能删"
+msgstr "最后一个列表不能删"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "最新价"
@@ -62,6 +175,54 @@ msgstr "最新价"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "分组名"
 msgstr "分组名"
+
+#: src/panels/watchlist/ListsDialog.tsx
+#: src/panels/watchlist/spec.tsx
+msgid "列表"
+msgstr "列表"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgctxt "tooltip"
+msgid "列表：{currentName}"
+msgstr "列表：{currentName}"
+
+#: src/panels/watchlist/spec.tsx
+msgid "列表…"
+msgstr "列表…"
+
+#. placeholder {0}: refs.length
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
+msgstr "列表里有 {0, plural, other {# 个品种}}，都被搜索或筛选挡住了。"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "删除"
+msgstr "删除"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "删除"
+msgstr "删除"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "删除：{listName}"
+msgstr "删除：{listName}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "删除「{listName}」和里面的 {count, plural, other {# 个品种}}？不可撤销。"
+msgstr "删除「{listName}」和里面的 {count, plural, other {# 个品种}}？不可撤销。"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "删除分组（品种留下）"
+msgstr "删除分组（品种留下）"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "删除分组和其中 {count, plural, other {# 个品种}}"
+msgstr "删除分组和其中 {count, plural, other {# 个品种}}"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "删除分组和其中品种"
+msgstr "删除分组和其中品种"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "加密货币"
@@ -80,14 +241,38 @@ msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
 
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/ListsDialog.tsx
 msgid "取消"
 msgstr "取消"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "取消收藏"
+msgstr "取消收藏"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "取消收藏：{listName}"
+msgstr "取消收藏：{listName}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "取消改名"
+msgstr "取消改名"
+
+#: src/panels/watchlist/spec.tsx
+msgid "合并"
+msgstr "合并"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "合并：同一个币在多个市场的行合成一行，成交额与持仓量相加"
+msgstr "合并：同一个币在多个市场的行合成一行，成交额与持仓量相加"
 
 #: src/panels/watchlist/watchlist-order.ts
 msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
 msgstr "合并行时不能手动排顺序：先在设置里把行模式换回普通"
 
 #: src/panels/watchlist/HotListTable.tsx
+#: src/panels/watchlist/spec.tsx
 msgid "品种"
 msgstr "品种"
 
@@ -95,13 +280,141 @@ msgstr "品种"
 msgid "回到自选"
 msgstr "回到自选"
 
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "在「{listName}」里搜索"
+msgstr "在「{listName}」里搜索"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "在上面加分组"
+msgstr "在上面加分组"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "在品种搜索里点一下加一个，可以连着加几个。"
+msgstr "在品种搜索里点一下加一个，可以连着加几个。"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "在图上打开"
+msgstr "在图上打开"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "在这个面板里显示「{listName}」"
+msgstr "在这个面板里显示「{listName}」"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "复制：{listName}"
+msgstr "复制：{listName}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "复制一份"
+msgstr "复制一份"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "复制到列表"
+msgstr "复制到列表"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "完成"
+msgstr "完成"
+
+#: src/panels/watchlist/spec.tsx
+msgid "宽松"
+msgstr "宽松"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "宽松：名字下面写交易所；紧凑：一行一个品种"
+msgstr "宽松：名字下面写交易所；紧凑：一行一个品种"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "导入"
+msgstr "导入"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "导入自选列表文件"
+msgstr "导入自选列表文件"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "导出：{listName}"
+msgstr "导出：{listName}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "导出成 .txt"
+msgstr "导出成 .txt"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "展开"
+msgstr "展开"
+
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "展开分组「{name}」"
 msgstr "展开分组「{name}」"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "已从「{listName}」移除 {count, plural, other {# 个}}"
+msgstr "已从「{listName}」移除 {count, plural, other {# 个}}"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "已删分组「{sectionName}」"
+msgstr "已删分组「{sectionName}」"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "已删分组「{sectionName}」和其中 {count, plural, other {# 个品种}}"
+msgstr "已删分组「{sectionName}」和其中 {count, plural, other {# 个品种}}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "已删除「{listName}」"
+msgstr "已删除「{listName}」"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "已复制到「{listName}」：{count, plural, other {# 个}}"
+msgstr "已复制到「{listName}」：{count, plural, other {# 个}}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "已导入「{name}」：{symbolCount, plural, other {# 个品种}}{addedNote}{skipped}"
+msgstr "已导入「{name}」：{symbolCount, plural, other {# 个品种}}{addedNote}{skipped}"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "已把 {name} 挪到第 {position} 位"
+msgstr "已把 {name} 挪到第 {position} 位"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "已挪到「{listName}」：{count, plural, other {# 个}}"
+msgstr "已挪到「{listName}」：{count, plural, other {# 个}}"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "已挪到「{name}」：{count, plural, other {# 个}}"
+msgstr "已挪到「{name}」：{count, plural, other {# 个}}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "已收藏"
+msgstr "已收藏"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "已改名"
+msgstr "已改名"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "已清空「{listName}」"
+msgstr "已清空「{listName}」"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "已经在最上面"
+msgstr "已经在最上面"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "已经在最下面"
+msgstr "已经在最下面"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "市场"
 msgstr "市场"
+
+#: src/panels/watchlist/spec.tsx
+msgid "市场类型"
+msgstr "市场类型"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "平均涨跌"
@@ -131,9 +444,17 @@ msgstr "或"
 msgid "打开"
 msgstr "打开"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "折叠"
+msgstr "折叠"
+
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "折叠分组「{name}」"
 msgstr "折叠分组「{name}」"
+
+#: src/panels/watchlist/spec.tsx
+msgid "持仓量"
+msgstr "持仓量"
 
 #: src/panels/watchlist/watchlist-order.ts
 msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺序"
@@ -151,9 +472,39 @@ msgstr "换手率"
 msgid "换榜单…"
 msgstr "换榜单…"
 
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "搜索品种…"
+msgstr "搜索品种…"
+
 #: src/panels/watchlist/watchlist-order.ts
 msgid "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
 msgstr "搜索或筛选开着时不能手动排顺序：先清掉搜索与筛选"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "摘掉旗标"
+msgstr "摘掉旗标"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "收藏：{listName}"
+msgstr "收藏：{listName}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "收藏（切换列表时排在最前）"
+msgstr "收藏（切换列表时排在最前）"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "改名"
+msgstr "改名"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "改名"
+msgstr "改名"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "改名：{listName}"
+msgstr "改名：{listName}"
 
 #. placeholder {0}: formatTime(asOf)
 #: src/panels/watchlist/HotListBody.tsx
@@ -164,9 +515,48 @@ msgstr "数据时间 {0}（只读，跟着数据刷新）"
 msgid "数据源回的表是空的。"
 msgstr "数据源回的表是空的。"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "数据源没给持仓量"
+msgstr "数据源没给持仓量"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "数据源没给资金费率"
+msgstr "数据源没给资金费率"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "数据源还没给出交易所"
 msgstr "数据源还没给出交易所"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "新列表的名字"
+msgstr "新列表的名字"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "新列表的名字（不填叫「列表 N」）"
+msgstr "新列表的名字（不填叫「列表 N」）"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "新名字：{listName}"
+msgstr "新名字：{listName}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "新建列表"
+msgstr "新建列表"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgid "新建列表…"
+msgstr "新建列表…"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "旗标"
+msgstr "旗标"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "旗标列表的名字跟着颜色，不能改"
+msgstr "旗标列表的名字跟着颜色，不能改"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "日内涨幅榜"
@@ -184,10 +574,35 @@ msgstr "日内跌幅榜"
 msgid "昨收价"
 msgstr "昨收价"
 
+#. placeholder {0}: refs.length
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "显示 {shown} / {0, plural, other {# 个品种}}"
+msgstr "显示 {shown} / {0, plural, other {# 个品种}}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "显示中"
+msgstr "显示中"
+
+#: src/panels/watchlist/spec.tsx
+msgid "显示图标"
+msgstr "显示图标"
+
+#: src/panels/watchlist/spec.tsx
+msgid "普通"
+msgstr "普通"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "有笔记"
+msgstr "有笔记"
+
 #. placeholder {0}: data.dataset
 #: src/panels/watchlist/HotListBody.tsx
 msgid "本机服务的连接里没有数据集 {0}。"
 msgstr "本机服务的连接里没有数据集 {0}。"
+
+#: src/panels/watchlist/spec.tsx
+msgid "标准行"
+msgstr "标准行"
 
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "榜单"
@@ -197,17 +612,47 @@ msgstr "榜单"
 msgid "正在取「{listName}」…"
 msgstr "正在取「{listName}」…"
 
+#: src/panels/watchlist/spec.tsx
+msgid "汇总方式"
+msgstr "汇总方式"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "汇总方式：点一下换 Min、Max、Avg、Median"
+msgstr "汇总方式：点一下换 Min、Max、Avg、Median"
+
+#: src/panels/watchlist/spec.tsx
+msgid "汇总行"
+msgstr "汇总行"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "没建成"
+msgstr "没建成"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "没有别的列表"
+msgstr "没有别的列表"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "没有匹配的品种"
+msgstr "没有匹配的品种"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没有连接提供「{name}」"
 msgstr "没有连接提供「{name}」"
 
 #: src/panels/watchlist/HotListBody.tsx
+#: src/panels/watchlist/WatchlistBody.tsx
 msgid "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
 msgstr "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没连数据源"
 msgstr "没连数据源"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "没连数据源，价格都不显示。"
+msgstr "没连数据源，价格都不显示。"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "沪"
@@ -230,13 +675,77 @@ msgstr "涨跌幅"
 msgid "深"
 msgstr "深"
 
+#: src/panels/watchlist/WatchlistListTool.tsx
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "添加分组"
+msgstr "添加分组"
+
+#: src/panels/watchlist/spec.tsx
+msgid "添加品种"
+msgstr "添加品种"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "添加品种：打开品种搜索，点一下加进这个列表"
+msgstr "添加品种：打开品种搜索，点一下加进这个列表"
+
+#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/WatchlistBody.tsx
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "添加品种…"
+msgstr "添加品种…"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "添加提醒…"
+msgstr "添加提醒…"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "清空"
+msgstr "清空"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "清空"
+msgstr "清空"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "清空：{listName}"
+msgstr "清空：{listName}"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "清空「{listName}」的 {count, plural, other {# 个品种}}？"
+msgstr "清空「{listName}」的 {count, plural, other {# 个品种}}？"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "清空搜索"
+msgstr "清空搜索"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "清除筛选"
+msgstr "清除筛选"
+
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "点一下折叠或展开"
 msgstr "点一下折叠或展开"
 
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/spec.tsx
 msgid "热门榜"
 msgstr "热门榜"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+msgctxt "tooltip"
+msgid "热门榜：{hotName}"
+msgstr "热门榜：{hotName}"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "热门榜：涨幅、跌幅、成交量、换手、涨停……选一个榜单，在这里显示成只读的列表"
+msgstr "热门榜：涨幅、跌幅、成交量、换手、涨停……选一个榜单，在这里显示成只读的列表"
+
+#: src/panels/watchlist/spec.tsx
+msgid "热门榜…"
+msgstr "热门榜…"
 
 #: src/panels/watchlist/HotListTable.tsx
 msgid "热门榜「{listName}」：上下键挑一行并在图上打开，Enter 打开"
@@ -246,9 +755,52 @@ msgstr "热门榜「{listName}」：上下键挑一行并在图上打开，Enter
 msgid "热门榜用已连接的数据源。在连接窗里打开一个。"
 msgstr "热门榜用已连接的数据源。在连接窗里打开一个。"
 
+#: src/panels/watchlist/spec.tsx
+msgid "热门榜的交易所"
+msgstr "热门榜的交易所"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "现货没有持仓量"
+msgstr "现货没有持仓量"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "目标分组折叠着：先展开再挪"
+msgstr "目标分组折叠着：先展开再挪"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "确认改名"
+msgstr "确认改名"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "移到分组"
+msgstr "移到分组"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "移到列表"
+msgstr "移到列表"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "笔记…"
+msgstr "笔记…"
+
 #: src/panels/watchlist/HotListBody.tsx
 msgid "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
 msgstr "符合条件的品种一个也没有。换个交易所试试，或者等行情动起来。"
+
+#: src/panels/watchlist/WatchlistFilterTool.tsx
+msgctxt "tooltip"
+msgid "筛选：{label}"
+msgstr "筛选：{label}"
+
+#: src/panels/watchlist/WatchlistListTool.tsx
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "管理列表…"
+msgstr "管理列表…"
+
+#: src/panels/watchlist/spec.tsx
+msgid "紧凑"
+msgstr "紧凑"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "组内平均 24h 涨跌：组里有行情的品种等权平均"
@@ -257,6 +809,83 @@ msgstr "组内平均 24h 涨跌：组里有行情的品种等权平均"
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "组里 {total} 个品种"
 msgstr "组里 {total} 个品种"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
+msgstr "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift 或 Ctrl 点选多行，右键或 {menuKeys} 打开菜单"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "自选分组菜单"
+msgstr "自选分组菜单"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "列表管理"
+msgid "自选列表"
+msgstr "自选列表"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "自选菜单"
+msgstr "自选菜单"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "自选行菜单"
+msgstr "自选行菜单"
+
+#: src/panels/watchlist/spec.tsx
+msgid "行样式"
+msgstr "行样式"
+
+#: src/panels/watchlist/spec.tsx
+msgid "行模式"
+msgstr "行模式"
+
+#: src/panels/watchlist/spec.tsx
+msgid "行距"
+msgstr "行距"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "表尾的 Σ 行：点它换 Min / Max / Avg / Median"
+msgstr "表尾的 Σ 行：点它换 Min / Max / Avg / Median"
+
+#: src/panels/watchlist/spec.tsx
+msgid "表格"
+msgstr "表格"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "表格：带列头，可排序、可开关列；标准行：不带列头，一行只写品种、价格和涨跌"
+msgstr "表格：带列头，可排序、可开关列；标准行：不带列头，一行只写品种、价格和涨跌"
+
+#: src/panels/watchlist/spec.tsx
+msgctxt "tooltip"
+msgid "表格设置：列、行距"
+msgstr "表格设置：列、行距"
+
+#. placeholder {0}: row.quote
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "计价 {0}"
+msgstr "计价 {0}"
+
+#: src/panels/watchlist/spec.tsx
+msgid "设置"
+msgstr "设置"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "设置…"
+msgstr "设置…"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgid "账户里的自选列表，所有工作区共用：点一行在这个面板里显示；行尾可改名、复制、清空、删除。"
+msgstr "账户里的自选列表，所有工作区共用：点一行在这个面板里显示；行尾可改名、复制、清空、删除。"
+
+#: src/panels/watchlist/spec.tsx
+msgid "资产类"
+msgstr "资产类"
+
+#: src/panels/watchlist/spec.tsx
+msgid "资金费率"
+msgstr "资金费率"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "跌幅榜"
@@ -274,11 +903,35 @@ msgstr "跳空上涨榜"
 msgid "跳空下跌榜"
 msgstr "跳空下跌榜"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "还没有 24 小时成交额"
+msgstr "还没有 24 小时成交额"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "还没有 24 小时涨跌"
+msgstr "还没有 24 小时涨跌"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "还没有价格：数据源没连，或者还没推过来"
+msgstr "还没有价格：数据源没连，或者还没推过来"
+
 #. placeholder {0}: data.dataset
 #. placeholder {1}: data.source
 #: src/panels/watchlist/HotListBody.tsx
 msgid "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开它。"
 msgstr "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开它。"
+
+#: src/panels/watchlist/ListsDialog.tsx
+msgctxt "tooltip"
+msgid "这个面板正在显示"
+msgstr "这个面板正在显示"
+
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "连上行情后放入主要品种"
+msgstr "连上行情后放入主要品种"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "连接…"

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/loss-limits.css'
+import { plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { Button } from '../../ui/Button'
@@ -29,6 +31,7 @@ export function LossLimitsBody({ ctx }: { ctx: PanelContext }) {
 }
 
 function LossLimitsContent() {
+  const { t } = useLingui()
   useDisplayZone()
   const host = usePanelHost()
   const { accounts, views, now } = useRiskViews()
@@ -50,6 +53,7 @@ function LossLimitsContent() {
     return { count, breached, near }
   }, [accounts, views])
   const history = useMemo(() => [...views.values()].flatMap((view) => view.history), [views])
+  const { count, breached, near } = totals
   const opened = dialog?.type === 'limit' ? accounts.find((account) => account.id === dialog.accountId) : undefined
   const openedView = dialog?.type === 'limit' ? views.get(dialog.accountId) : undefined
 
@@ -60,17 +64,17 @@ function LossLimitsContent() {
   return (
     <div className="kc-ll">
       <header className="kc-ll-head">
-        <strong>亏损限额</strong>
-        <span className="kc-ll-sub">按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）</span>
+        <strong>{t`亏损限额`}</strong>
+        <span className="kc-ll-sub">{t`按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）`}</span>
         <Button size="sm" onClick={() => setDialog({ type: 'history' })}>
-          触发历史
+          {t`触发历史`}
         </Button>
       </header>
       {status === 'unreadable' && (
         <p className="kc-lt-note is-warn" role="alert">
-          风控设置读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。
+          {t`风控设置读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。`}
           <Button size="sm" variant="danger" onClick={() => setDialog({ type: 'reset' })}>
-            重置风控设置
+            {t`重置风控设置`}
           </Button>
         </p>
       )}
@@ -100,19 +104,17 @@ function LossLimitsContent() {
               />
             ) : account.source === 'manual' || account.source === 'import' ? (
               <p key={account.id} className="kc-lt-hint">
-                {account.name}：单不是在这里下的（手工、导入的账户只记已经发生的成交），没有限额，限额管不到它。
+                {t`${account.name}：单不是在这里下的（手工、导入的账户只记已经发生的成交），没有限额，限额管不到它。`}
               </p>
             ) : null
           })
         )}
       </div>
       <footer className="kc-ll-foot-line">
+        <span>{t`${plural(count, { other: '# 条限额' })} · 越限 ${breached} · 接近 ${near}`}</span>
+        <span>{t`越限时由本机服务自己拒单、锁账户，这里只显示和改设置`}</span>
         <span>
-          {totals.count} 条限额 · 越限 {totals.breached} · 接近 {totals.near}
-        </span>
-        <span>越限时由本机服务自己拒单、锁账户，这里只显示和改设置</span>
-        <span>
-          日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」
+          {t`日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」`}
         </span>
       </footer>
       {dialog?.type === 'limit' && opened && openedView && (
@@ -127,7 +129,9 @@ function LossLimitsContent() {
       {dialog?.type === 'reset' && (
         <ResetDialog
           onConfirm={() => {
-            void host.execution.risk.reset().then((result) => setMessage(result.ok ? '风控设置已重置' : result.message))
+            void host.execution.risk
+              .reset()
+              .then((result) => setMessage(result.ok ? t`风控设置已重置` : result.message))
             setDialog(null)
           }}
           onClose={() => setDialog(null)}

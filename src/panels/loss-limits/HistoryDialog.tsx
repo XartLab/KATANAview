@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t as coreT } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { type Account, formatMoneyAmount } from '@katanaview/ledger'
 import { LIMIT_INFO, limitName, type HistoryEntry } from '../../execution/risk'
@@ -13,7 +14,9 @@ import { useDisplayZone } from '../../time/use-display-zone'
 const valueText = (entry: HistoryEntry, account: Account | undefined, raw: string): string => {
   const unit = LIMIT_INFO[entry.kind].unit
   if (unit === 'money') return `${formatMoneyAmount(raw, account?.currency ?? '')} ${account?.currency ?? ''}`.trim()
-  return unit === 'percent' ? `${Number(raw).toFixed(1)}%` : `${raw} 笔`
+  if (unit === 'percent') return `${Number(raw).toFixed(1)}%`
+  const count = Number(raw)
+  return coreT`${plural(count, { other: '# 笔' })}`
 }
 
 export function HistoryDialog({
@@ -25,7 +28,7 @@ export function HistoryDialog({
   accounts: readonly Account[]
   onClose: () => void
 }) {
-  const { i18n } = useLingui()
+  const { i18n, t } = useLingui()
   useDisplayZone()
   const byId = new Map(accounts.map((account) => [account.id, account]))
   const rows = [...history].sort((a, b) => b.time - a.time)
@@ -35,25 +38,25 @@ export function HistoryDialog({
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="触发历史"
-      description="限额越限的记录：时间、账户、限额、当时的值、动作和解除时间。"
+      title={t`触发历史`}
+      description={t`限额越限的记录：时间、账户、限额、当时的值、动作和解除时间。`}
       width={760}
-      footer={<Button onClick={onClose}>关闭</Button>}
+      footer={<Button onClick={onClose}>{t`关闭`}</Button>}
     >
       <div className="kc-ll-history">
         {rows.length === 0 ? (
-          <p className="kc-lt-hint">还没有触发过。</p>
+          <p className="kc-lt-hint">{t`还没有触发过。`}</p>
         ) : (
           <table className="kc-ll-table">
             <thead>
               <tr>
-                <th scope="col">时间</th>
-                <th scope="col">账户</th>
-                <th scope="col">限额</th>
-                <th scope="col">限额值</th>
-                <th scope="col">当时（估算）</th>
-                <th scope="col">动作</th>
-                <th scope="col">解除</th>
+                <th scope="col">{t`时间`}</th>
+                <th scope="col">{t`账户`}</th>
+                <th scope="col">{t`限额`}</th>
+                <th scope="col">{t`限额值`}</th>
+                <th scope="col">{t`当时（估算）`}</th>
+                <th scope="col">{t`动作`}</th>
+                <th scope="col">{t`解除`}</th>
               </tr>
             </thead>
             <tbody>
@@ -69,9 +72,9 @@ export function HistoryDialog({
                     <td>{i18n._(ACTION_NAMES[entry.action])}</td>
                     <td>
                       {entry.action === 'notify'
-                        ? '无需解除'
+                        ? t`无需解除`
                         : entry.releasedAt === null
-                          ? '未解除'
+                          ? t`未解除`
                           : formatDateTime(entry.releasedAt)}
                     </td>
                   </tr>
