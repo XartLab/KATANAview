@@ -62,18 +62,18 @@
   },
   "dependencies": {
     "@ixjb94/indicators": "^1.2.6",
-    "oakscriptjs": "^0.10.1"
+    "oakscriptjs": "^0.13.2"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
     "@fontsource-variable/inter": "5.3.0",
-    "@playwright/test": "1.56.1",
+    "@playwright/test": "1.64.1",
     "@types/node": "22.20.5",
-    "@types/three": "0.186.0",
+    "@types/three": "0.187.0",
     "publint": "0.3.25",
-    "three": "0.186.1",
+    "three": "0.187.0",
     "typescript": "7.0.2",
-    "vite-plus": "1.3.0"
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "three": "^0.186.1"

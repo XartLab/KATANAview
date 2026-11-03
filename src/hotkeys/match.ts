@@ -2,10 +2,10 @@
 import {
   formatForDisplay,
   matchesKeyboardEvent,
-  normalizeHotkeyFromParsed,
+  normalizeHotkey,
   parseHotkey,
-  type Hotkey,
-  type ParsedHotkey,
+  type HotkeyChord,
+  type ParsedHotkeyChord,
 } from '@tanstack/hotkeys'
 import { keysOf } from './bindings'
 import { HOTKEYS, type HotkeyDef, type HotkeyId, type HotkeyScope } from './hotkey-table'
@@ -21,8 +21,8 @@ export type HotkeyPlatform = 'mac' | 'windows' | 'linux'
 
 const DEFS: readonly HotkeyDef[] = HOTKEYS
 
-const parsedCache = new Map<string, ParsedHotkey>()
-const parsed = (keys: string, platform: HotkeyPlatform): ParsedHotkey => {
+const parsedCache = new Map<string, ParsedHotkeyChord>()
+const parsed = (keys: string, platform: HotkeyPlatform): ParsedHotkeyChord => {
   const cacheKey = `${platform}:${keys}`
   let value = parsedCache.get(cacheKey)
   if (!value) parsedCache.set(cacheKey, (value = parseHotkey(keys, platform)))
@@ -62,11 +62,11 @@ const DISPLAY = { useSymbols: { modifiers: true, keys: false } } as const
 
 /** 一个键拆成显示用的几块：macOS 上 ⌘⇧⌥⌃ 符号，别处 Ctrl / Shift / Alt 字样；按键名保持原样（Delete、F10）。 */
 export const keyParts = (keys: string, platform?: HotkeyPlatform): string[] =>
-  formatForDisplay(keys, { ...DISPLAY, platform: platform ?? currentPlatform(), parts: true })
+  formatForDisplay(keys as HotkeyChord, { ...DISPLAY, platform: platform ?? currentPlatform(), parts: true })
 
 /** 提示和无障碍文字里写的键，如 `Ctrl+Shift+S`、macOS 上 `⇧ ⌘ S`。 */
 export const keysText = (keys: string, platform?: HotkeyPlatform): string =>
-  formatForDisplay(keys, { ...DISPLAY, platform: platform ?? currentPlatform() })
+  formatForDisplay(keys as HotkeyChord, { ...DISPLAY, platform: platform ?? currentPlatform() })
 
 /** 动作现在的键写成提示文字；没有键是空串。 */
 export const hotkeyText = (id: HotkeyId, platform?: HotkeyPlatform): string => {
@@ -84,13 +84,12 @@ export function recordedHotkey(
   event: Pick<KeyEventLike, 'code'>,
   platform: HotkeyPlatform = currentPlatform(),
 ): string {
-  const parsed = parseHotkey(hotkey as Hotkey, platform)
+  const parsed = parseHotkey(hotkey as HotkeyChord, platform)
   if (parsed.code !== undefined) return hotkey
   const physical = /^Key([A-Z])$/.exec(event.code)?.[1] ?? /^Digit(\d)$/.exec(event.code)?.[1]
   let key = parsed.key
   if (physical && key.length === 1 && !/^[\x20-\x7e]$/.test(key)) key = physical
   const symbol = key.length === 1 && !/^[A-Za-z0-9]$/.test(key)
-  if (!symbol) return normalizeHotkeyFromParsed({ ...parsed, key }, platform)
-  const modifiers = parsed.modifiers.filter((modifier) => modifier !== 'Shift')
-  return normalizeHotkeyFromParsed({ ...parsed, key, shift: false, modifiers }, platform)
+  if (!symbol) return normalizeHotkey({ ...parsed, key }, platform)
+  return normalizeHotkey({ ...parsed, key, shift: false }, platform)
 }
