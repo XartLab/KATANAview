@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
 import { formatAxisPrice } from '@katanaview/chart'
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi, beforeAll } from 'vite-plus/test'
 import type { PanelContext } from '../kit/types'
 import { ChartTradeBar } from './ChartTradeBar'
 import { noteLastClose } from './last-close'
 import { useTradeScope } from './use-trade-scope'
+import { activateLocale, i18n } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
+
+// 渲染用到 useLingui 的组件要包 I18nProvider。
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 vi.mock('./use-trade-scope', () => ({ useTradeScope: vi.fn() }))
 

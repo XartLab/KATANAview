@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vite-plus/test'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
+import { textOf } from '../kit/text'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { DataWindow } from './DataWindow'
 import type { LegendValues } from './LiveChart'
 import { chartSpec } from './spec'
+import { activateLocale, i18n } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
+
+// 渲染用到 useLingui 的组件要包 I18nProvider。
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 const values = (patch: Partial<LegendValues> = {}): LegendValues => ({
   bar: { time: 0, open: 100, high: 112.5, low: 98.25, close: 105.5, volume: 25_000 },
@@ -87,7 +96,7 @@ describe('数据窗口的设置与入口', () => {
 
   it('工具条按钮的 ⋮ 菜单项跟着设置打勾，点一下发 set 动作切换', () => {
     const tool = chartSpec.tools!.find((item) => item.id === 'dataWindow')!
-    expect(tool.label).toBe('数据窗口')
+    expect(textOf(tool.label)).toBe('数据窗口')
     const off = context({ showDataWindow: false })
     const entry = tool.menu!(off.ctx) as Extract<MenuEntry, { type: 'item' }>
     expect(entry).toMatchObject({ label: '数据窗口', checked: false })

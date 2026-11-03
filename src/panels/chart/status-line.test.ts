@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { textOf } from '../kit/text'
 import { emptyConfig } from '../kit/config'
 import { settingsObjects } from '../kit/settings-model'
 import { chartSpec } from './spec'
@@ -75,7 +76,7 @@ describe('设置 › 状态栏', () => {
 
   it('「比昨天收盘的涨跌」改叫「最后一天变化值」（照 TradingView），键不变', () => {
     const field = statusLineFields.find((item) => item.key === 'legendDayChange')
-    expect(field?.label).toBe('最后一天变化值')
+    expect(textOf(field?.label ?? '')).toBe('最后一天变化值')
   })
 
   it('指标背景：开了才有；不透明度默认 50、夹在 0–100 里；没填、写错回到默认', () => {

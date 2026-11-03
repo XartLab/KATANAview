@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineDragEvent, PriceLineInput, PriceLineOptions } from '@katanaview/chart'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import type { PriceAlert } from '@katanaview/alerts'
 import { ALERT_LINE, alertOfLine, syncAlertLines, type AlertLine } from './alert-lines'
+import { activateLocale } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 /** 记下建了、改了、摘了哪些线的假图表；drag 模拟用户拖线。 */
 function fakeChart() {

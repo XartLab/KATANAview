@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t } from '@lingui/core/macro'
 import type { DatafeedHandle, HistoryReach } from '@katanaview/chart'
 import { useSyncExternalStore } from 'react'
 import type { DisplayZone as Zone } from '../../time/zone'
@@ -35,8 +36,9 @@ export const viewOf = (settings: PanelContext['settings'], symbol: string | null
 /** 做成了（ok），或没做成以及为什么（message，对话框里写在输入框下面）。落点的说明走 setViewNote，不算失败。 */
 export type GoResult = { ok: true } | { ok: false; message: string }
 const fail = (message: string): GoResult => ({ ok: false, message })
-const NO_DATA = '图上还没有数据'
-const SUPERSEDED = '被后来的操作取代了'
+const noData = () => t`图上还没有数据`
+/** 被后来的操作取代了：这类失败不写进视图提示，调用方拿它跟 message 比，所以每次现取同一句。 */
+const superseded = () => t`被后来的操作取代了`
 
 // ── 说明牌：图右上角的一行字，几秒后自己收；下一次操作开始时先收掉上一条 ──
 
@@ -123,7 +125,7 @@ export function connectChart(
     if (!request || !attached || !ready || done) return
     done = true
     void rangePreset(id, request).then((result) => {
-      if (!result.ok && result.message !== SUPERSEDED) setViewNote(id, result.message)
+      if (!result.ok && result.message !== superseded()) setViewNote(id, result.message)
     })
   }
   attached = attach((status) => {
@@ -174,7 +176,7 @@ function flushFocus(id: string) {
   focusing.delete(id)
   const window = focusWindow(focus.from, focus.to, chart.options().intervalMs)
   void showCustomRange(id, window.from, window.to, focus.view()).then((result) => {
-    if (!result.ok && result.message !== SUPERSEDED) setViewNote(id, result.message)
+    if (!result.ok && result.message !== superseded()) setViewNote(id, result.message)
   })
 }
 
@@ -243,23 +245,23 @@ async function loadBack(id: string, time: number): Promise<Loaded> {
 }
 
 /** 补到上限（十万根）为止的说明。 */
-const CAPPED = '补到十万根的上限就停了，更早的没补'
+const capped = () => t`补到十万根的上限就停了，更早的没补`
 
 /** 补不到想要的那么早、并且有特殊原因时说出来：补历史出错、补到上限、逐笔建的柱只有加载天数；数据源自己到头了不在这里（null）。 */
 function limit(id: string, loaded: Loaded, first: number, view: View): string | null {
-  if (loaded.error !== null) return `补历史没成（${loaded.error}）`
-  if (loaded.reach === 'capped') return CAPPED
+  if (loaded.error !== null) return t`补历史没成（${loaded.error}）`
+  if (loaded.reach === 'capped') return capped()
   if (!histories.has(id))
-    return `这张图的柱是逐笔建的，只有 ${showTime(first, view.zone, view.frame)} 起的；调大「加载天数」能看更早的`
+    return t`这张图的柱是逐笔建的，只有 ${showTime(first, view.zone, view.frame)} 起的；调大「加载天数」能看更早的`
   return null
 }
 
 /** 想要的那一段比图上最早一根（first）还早时，为什么只到这里。 */
 const shortfall = (id: string, loaded: Loaded, first: number, view: View) =>
-  limit(id, loaded, first, view) ?? `数据源最早只到 ${showTime(first, view.zone, view.frame)}`
+  limit(id, loaded, first, view) ?? t`数据源最早只到 ${showTime(first, view.zone, view.frame)}`
 
 const post = (id: string, notes: readonly (string | null)[]) => {
-  const text = notes.filter((note) => note !== null).join('；')
+  const text = notes.filter((note) => note !== null).join(t`；`)
   setViewNote(id, text === '' ? null : text)
 }
 
@@ -273,16 +275,16 @@ export async function goToTime(id: string, target: number, view: View): Promise<
   const epoch = begin(id)
   setViewNote(id, null)
   const chart = liveCharts.get(id)
-  if (!chart || chart.mainSeries().bars().length === 0) return fail(NO_DATA)
+  if (!chart || chart.mainSeries().bars().length === 0) return fail(noData())
   let loaded = NOTHING
   if (target < chart.mainSeries().bars()[0].time) {
     loaded = await loadBack(id, target)
-    if (loaded.gone || stale(id, epoch) || liveCharts.get(id) !== chart) return fail(SUPERSEDED)
+    if (loaded.gone || stale(id, epoch) || liveCharts.get(id) !== chart) return fail(superseded())
   }
   const bars = chart.mainSeries().bars()
   const times = bars.map((bar) => bar.time)
   const landing = locate(times, target, barEnds(times, view.frame))
-  if (!landing) return fail(NO_DATA)
+  if (!landing) return fail(noData())
   const landed = times[landing.index]
   const visible = chart.visibleLogicalRange() ?? { from: landing.index - 20, to: landing.index + 20 }
   chart.setVisibleLogicalRange(centeredOn(landing.index, visible))
@@ -302,11 +304,11 @@ export async function showCustomRange(id: string, from: number, to: number, view
   const epoch = begin(id)
   setViewNote(id, null)
   const chart = liveCharts.get(id)
-  if (!chart || chart.mainSeries().bars().length === 0) return fail(NO_DATA)
+  if (!chart || chart.mainSeries().bars().length === 0) return fail(noData())
   let loaded = NOTHING
   if (from < chart.mainSeries().bars()[0].time) {
     loaded = await loadBack(id, from)
-    if (loaded.gone || stale(id, epoch) || liveCharts.get(id) !== chart) return fail(SUPERSEDED)
+    if (loaded.gone || stale(id, epoch) || liveCharts.get(id) !== chart) return fail(superseded())
   }
   const times = chart
     .mainSeries()
@@ -315,9 +317,9 @@ export async function showCustomRange(id: string, from: number, to: number, view
   const first = firstFrom(times, from)
   const last = lastUpTo(times, to)
   if (first > last) {
-    const span = `${showTime(from, view.zone, view.frame)} 到 ${showTime(to, view.zone, view.frame)}`
+    const span = t`${showTime(from, view.zone, view.frame)} 到 ${showTime(to, view.zone, view.frame)}`
     return fail(
-      times[0] > to ? `${span} 在图上最早一根之前：${shortfall(id, loaded, times[0], view)}` : `${span} 之间没有柱`,
+      times[0] > to ? t`${span} 在图上最早一根之前：${shortfall(id, loaded, times[0], view)}` : t`${span} 之间没有柱`,
     )
   }
   chart.setVisibleTimeRange({ from, to })
@@ -332,7 +334,7 @@ export async function showCustomRange(id: string, from: number, to: number, view
 function clipped(visible: { from: number; to: number } | null, first: number): string | null {
   if (!visible || visible.from <= first - 0.5 + 0.01) return null
   const count = Math.round(visible.to - visible.from)
-  return `这一段的柱多得面板放不下，只显示最近的约 ${count} 根`
+  return t`${plural(count, { other: '这一段的柱多得面板放不下，只显示最近的约 # 根' })}`
 }
 
 // ── 区间快捷键 ──
@@ -348,7 +350,7 @@ export function showPreset(ctx: PanelContext, preset: RangePreset) {
   setViewNote(id, null)
   if (ctx.settings.barType === 'time' && ctx.settings.timeframe === preset.timeframe) {
     void rangePreset(id, request).then((result) => {
-      if (!result.ok && result.message !== SUPERSEDED) setViewNote(id, result.message)
+      if (!result.ok && result.message !== superseded()) setViewNote(id, result.message)
     })
     return
   }
@@ -361,10 +363,10 @@ async function rangePreset(id: string, request: Request): Promise<GoResult> {
   const { preset, zone, epoch } = request
   const chart = liveCharts.get(id)
   const before = chart?.mainSeries().bars()
-  if (!chart || !before?.length) return fail(NO_DATA)
+  if (!chart || !before?.length) return fail(noData())
   const start = rangeStart(preset, before[before.length - 1].time, zone)
   const loaded = start === null || start < before[0].time ? await loadBack(id, start ?? -Infinity) : NOTHING
-  if (loaded.gone || stale(id, epoch) || liveCharts.get(id) !== chart) return fail(SUPERSEDED)
+  if (loaded.gone || stale(id, epoch) || liveCharts.get(id) !== chart) return fail(superseded())
   const times = chart
     .mainSeries()
     .bars()
@@ -375,8 +377,8 @@ async function rangePreset(id: string, request: Request): Promise<GoResult> {
   const view = { frame: preset.timeframe, zone }
   post(id, [
     start !== null && times[0] > start ? shortfall(id, loaded, times[0], view) : null,
-    start === null && loaded.error !== null ? `补历史没成（${loaded.error}）` : null,
-    start === null && loaded.reach === 'capped' ? CAPPED : null,
+    start === null && loaded.error !== null ? t`补历史没成（${loaded.error}）` : null,
+    start === null && loaded.reach === 'capped' ? capped() : null,
     clipped(chart.visibleLogicalRange(), first),
   ])
   return { ok: true }

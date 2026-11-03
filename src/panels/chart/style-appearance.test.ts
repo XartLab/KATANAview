@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { textOf } from '../kit/text'
 import { emptyConfig, resolveSettings, setSetting } from '../kit/config'
 import { settingsObjects } from '../kit/settings-model'
 import { chartSpec } from './spec'
@@ -123,16 +124,18 @@ describe('线类图与最新价设置页', () => {
   it('前一天收盘是「值 / 线形图」多选下拉（照 TradingView），默认什么都不选写「隐藏」；旧的昨收键不再是设置项', () => {
     const field = chartSpec.fields.find((item) => item.key === 'prevClose')
     expect(field).toMatchObject({
-      label: '前一天收盘',
+      label: { message: '前一天收盘' },
       type: 'multi',
       default: [],
-      dropdown: { empty: '隐藏' },
+      dropdown: { empty: { message: '隐藏' } },
       options: [
-        ['value', '值'],
-        ['line', '线形图'],
+        ['value', { message: '值' }],
+        ['line', { message: '线形图' }],
       ],
     })
-    expect(chartSpec.fields.find((item) => item.key === 'prevCloseColor')?.label).toBe('前一天收盘颜色')
+    expect(chartSpec.fields.find((item) => item.key === 'prevCloseColor')?.label).toMatchObject({
+      message: '前一天收盘颜色',
+    })
     expect(PREV_CLOSE_PARTS.map(([id]) => id)).toEqual(['value', 'line'])
     expect(chartSpec.fields.some((item) => item.key === 'axisPrevClose')).toBe(false)
     // 旧存档里的旧键直接丢掉，按默认读（不保留兼容层）。
@@ -156,11 +159,11 @@ describe('线类图与最新价设置页', () => {
     expect(field).toMatchObject({
       type: 'multi',
       default: ['value', 'line'],
-      dropdown: { empty: '隐藏' },
+      dropdown: { empty: { message: '隐藏' } },
       options: [
-        ['name', '名称'],
-        ['value', '值'],
-        ['line', '线形图'],
+        ['name', { message: '名称' }],
+        ['value', { message: '值' }],
+        ['line', { message: '线形图' }],
       ],
     })
     expect(SYMBOL_LABEL_PARTS.map(([id]) => id)).toEqual(['name', 'value', 'line'])
@@ -193,7 +196,7 @@ describe('线类图与最新价设置页', () => {
     expect(format('scale')).toBe('scale')
     expect(format('price')).toBe('scale')
     expect(format('percent')).toBe('scale')
-    expect(LAST_PRICE_FORMATS.map(([, label]) => label)).toEqual(['根据坐标值', '价格和百分比值'])
+    expect(LAST_PRICE_FORMATS.map(([, label]) => textOf(label))).toEqual(['根据坐标值', '价格和百分比值'])
   })
 
   it('键不跟别的设置重名；默认值都在字段的范围里', () => {

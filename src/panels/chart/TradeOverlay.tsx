@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import type { ChartApi, PriceLine, PriceLineDragEvent } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { dec, type Order, type Trade, type Trip } from '@katanaview/ledger'
@@ -36,6 +37,7 @@ import {
 // 价格线与成交箭头（可画层）。不在回放交易里时（#716），这个品种上台账各账户的持仓、挂单画成只读线（不能拖、不能 ✕），成交画成交箭头。
 
 export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: PanelContext; symbol: string }) {
+  const { t } = useLingui()
   const { host, trading, scope } = useTradeScope(ctx)
   const chartId = ctx.instance.id
   const replay = useReplay()
@@ -183,7 +185,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
       const { up, down } = palette(chart).look
       ghost.current?.applyOptions({
         price: event.price,
-        title: leg === 'takeProfit' ? '止盈' : leg === 'stopLoss' ? '止损' : '',
+        title: leg === 'takeProfit' ? t`止盈` : leg === 'stopLoss' ? t`止损` : '',
         color: leg === 'stopLoss' ? down : up,
       })
       return
@@ -235,7 +237,7 @@ export function TradeOverlay({ api, ctx, symbol }: { api: ChartApi | null; ctx: 
   )
   // 线是画在画布上的，读屏和测试看不到：同一份文字再放一份在页面里（视觉上隐藏）。
   return specs.length > 0 ? (
-    <ul className="kc-visually-hidden" aria-label="图上的交易线">
+    <ul className="kc-visually-hidden" aria-label={t`图上的交易线`}>
       {specs.map((item) => (
         <li key={item.id}>
           {item.title} {item.body}

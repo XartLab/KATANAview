@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import { ADDED_SERIES_TYPES, type AddedSeriesType, type ScaleSide } from '@katanaview/chart'
 import type { Layer, LayerInput, LayerParams, PanelAction } from '../kit/types'
+import type { Text } from '../kit/text'
 
 // 比较 / 添加品种（#146）：比较的品种是图表的一个图层（ref 'compare'，参数里存品种、坐标轴、样式、颜色），跟指标一样存进工作区、
 // 在图例里显示、隐藏、移除、打开设置；照 TradingView Charting Library 里比较、叠加是一种指标（Compare / Overlay study）。
@@ -18,16 +20,16 @@ export type CompareScale = 'percent' | 'scale' | 'pane'
  * 价格轴是不是百分比是主图的设置，不归比较品种管。
  */
 export const COMPARE_AXES = [
-  ['main', '主图价格轴'],
-  ['new', '新价格坐标轴'],
-  ['pane', '新面板'],
+  ['main', msg`主图价格轴`],
+  ['new', msg`新价格坐标轴`],
+  ['pane', msg`新面板`],
 ] as const
 export const COMPARE_STYLES = [
-  ['line', '线'],
-  ['area', '面积'],
-  ['candles', '蜡烛'],
-  ['bars', '美国线'],
-] as const satisfies readonly (readonly [AddedSeriesType, string])[]
+  ['line', msg`线`],
+  ['area', msg`面积`],
+  ['candles', msg`蜡烛`],
+  ['bars', msg`美国线`],
+] as const satisfies readonly (readonly [AddedSeriesType, Text])[]
 
 /**
  * 比较的品种按加的先后取系列色：主序列的线是第 1 色（橙），比较的从第 2 色起（蓝、绿、紫、赭、青、玫红），
@@ -53,9 +55,15 @@ const HEX = /^#[0-9a-f]{6}$/i
 
 /** 设置窗的参数表：品种在搜索里选，这里只改坐标轴、样式、颜色。 */
 export const COMPARE_INPUTS: readonly LayerInput[] = [
-  { key: 'axis', label: '坐标轴', type: 'enum', default: 'main', options: COMPARE_AXES },
-  { key: 'style', label: '样式', type: 'enum', default: 'line', options: COMPARE_STYLES },
-  { key: 'color', label: '颜色', type: 'color', default: DEFAULT_COLOR },
+  {
+    key: 'axis',
+    label: msg({ message: '坐标轴', context: '比较' }),
+    type: 'enum',
+    default: 'main',
+    options: COMPARE_AXES,
+  },
+  { key: 'style', label: msg`样式`, type: 'enum', default: 'line', options: COMPARE_STYLES },
+  { key: 'color', label: msg`颜色`, type: 'color', default: DEFAULT_COLOR },
 ]
 
 export const isCompare = (layer: Layer) => layer.ref === COMPARE_REF

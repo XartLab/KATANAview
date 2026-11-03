@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { frameLabel } from '@katanaview/market'
 import { translateText } from '../../i18n/translate-message'
-import { useLingui } from '@lingui/react'
 import { hotkeyText } from '../../hotkeys/match'
 import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
@@ -19,22 +21,22 @@ import { adjustBlocked, adjustSetting, toggledAdjust } from './adjust-mode'
 // 最右边的 ADJ 照 TradingView 底栏的「调整股息」开关（adj，#460）：只在数据源声明能复权时出；开着时字是强调色。
 // 点它在不复权与前复权之间切（toggledAdjust）；选后复权在设置 › 来源的「复权」里。改动走 ctx.dispatch（跟设置、Agent 同一条通道）。
 
-const NAMES: Record<RangeId, string> = {
-  '1D': '最近 1 天',
-  '5D': '最近 5 天',
-  '1M': '最近 1 个月',
-  '3M': '最近 3 个月',
-  '6M': '最近 6 个月',
-  YTD: '今年以来',
-  '1Y': '最近 1 年',
-  '5Y': '最近 5 年',
-  All: '全部历史',
+const NAMES: Record<RangeId, MessageDescriptor> = {
+  '1D': msg`最近 1 天`,
+  '5D': msg`最近 5 天`,
+  '1M': msg`最近 1 个月`,
+  '3M': msg`最近 3 个月`,
+  '6M': msg`最近 6 个月`,
+  YTD: msg`今年以来`,
+  '1Y': msg`最近 1 年`,
+  '5Y': msg`最近 5 年`,
+  All: msg`全部历史`,
 }
 
 const ADJUST_TITLES = {
-  none: '复权：关（不复权）。点一下开前复权',
-  forward: '复权：前复权。点一下关',
-  backward: '复权：后复权。点一下关',
+  none: msg({ message: '复权：关（不复权）。点一下开前复权', context: 'tooltip' }),
+  forward: msg({ message: '复权：前复权。点一下关', context: 'tooltip' }),
+  backward: msg({ message: '复权：后复权。点一下关', context: 'tooltip' }),
 } as const
 
 export const rangeOptions = () =>
@@ -44,7 +46,7 @@ export const rangeOptions = () =>
 export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: boolean }) {
   // Order Flow 一笔一根、只看最近几分钟，没有周期可换；这时只留「转到」。
   // 订阅语言：下拉的选项每次渲染现翻，换语言要重渲染。
-  useLingui()
+  const { t } = useLingui()
   const fixed = ctx.settings.chartType === 'orderFlow'
   // 下拉的触发器写最近点的区间（还没点过写「区间」）；不跟着之后的缩放、换周期走。
   const [last, setLast] = useState<RangeId | null>(null)
@@ -53,7 +55,7 @@ export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: b
     showPreset(ctx, preset)
   }
   return (
-    <div className={`kc-range-bar${adjustable ? ' has-adj' : ''}`} role="group" aria-label="区间">
+    <div className={`kc-range-bar${adjustable ? ' has-adj' : ''}`} role="group" aria-label={t`区间`}>
       <div className="kc-range-presets">
         {RANGE_PRESETS.map((preset) => (
           <button
@@ -61,7 +63,9 @@ export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: b
             key={preset.id}
             className="kc-range-btn"
             title={
-              fixed ? 'Order Flow 一笔一根，没有周期可换' : `${NAMES[preset.id]}，${intervalName(preset.timeframe)}`
+              fixed
+                ? t({ message: 'Order Flow 一笔一根，没有周期可换', context: 'tooltip' })
+                : t({ message: `${t(NAMES[preset.id])}，${intervalName(preset.timeframe)}`, context: 'tooltip' })
             }
             disabled={fixed}
             onClick={() => pick(preset)}
@@ -74,8 +78,8 @@ export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: b
       {!fixed && (
         <div className="kc-range-select">
           <Select
-            label="区间"
-            placeholder="区间"
+            label={t`区间`}
+            placeholder={t`区间`}
             value={last}
             options={rangeOptions()}
             onValue={(id) => {
@@ -88,11 +92,11 @@ export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: b
       <button
         type="button"
         className="kc-range-btn kc-range-goto"
-        title={`转到日期 ${hotkeyText('chart.goToDate')}`}
+        title={t({ message: `转到日期 ${hotkeyText('chart.goToDate')}`, context: 'tooltip' })}
         onClick={() => ctx.openPanelDialog('goToDate')}
       >
         <CalendarDays />
-        转到
+        <Trans>转到</Trans>
       </button>
       {adjustable && <AdjustToggle ctx={ctx} />}
     </div>
@@ -100,6 +104,7 @@ export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: b
 }
 
 function AdjustToggle({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const adjust = adjustSetting(ctx.settings)
   // 柱从逐笔建（非时间柱、Order Flow、日内足迹、要逐笔的指标）时没有复权，灰着写原因。
   const blocked = adjustBlocked(ctx.settings, ctx.instance.config.layers)
@@ -108,8 +113,8 @@ function AdjustToggle({ ctx }: { ctx: PanelContext }) {
       type="button"
       className="kc-range-btn kc-range-adj"
       aria-pressed={blocked === null && adjust !== 'none'}
-      aria-label="复权"
-      title={blocked ?? ADJUST_TITLES[adjust]}
+      aria-label={t`复权`}
+      title={blocked ?? t(ADJUST_TITLES[adjust])}
       disabled={blocked !== null}
       onClick={() => ctx.dispatch({ type: 'set', key: 'adjust', value: toggledAdjust(adjust) })}
     >
