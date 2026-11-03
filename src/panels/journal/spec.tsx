@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Download } from 'lucide-react'
+import { msg, t } from '@lingui/core/macro'
 import { groupTool } from '../kit/common-tools'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
@@ -33,62 +34,74 @@ import { messageText, PERIODS } from '@katanaview/ledger'
 // 夏普的年化天数在设置窗的「统计」页。补录、导入、待确认、整库导出 / 导入 / 重置的对话框跟四张表共用（ledger-tables）。
 
 const fields: FieldSpec[] = [
-  { key: 'page', label: '页', tab: 'view', type: 'enum', default: 'stats', options: PAGES },
+  { key: 'page', label: msg`页`, tab: 'view', type: 'enum', default: 'stats', options: PAGES },
   {
     key: 'period',
-    label: '时段',
+    label: msg`时段`,
     tab: 'view',
     type: 'enum',
     default: 'all',
     options: PERIODS.map(([id, name]) => [id, messageText(name)] as const),
   },
-  { key: 'from', label: '起始日期', tab: 'view', type: 'text', default: '', maxLength: 10 },
-  { key: 'to', label: '截止日期', tab: 'view', type: 'text', default: '', maxLength: 10 },
-  { key: 'account', label: '账户', tab: 'view', type: 'text', default: '', maxLength: 80 },
-  { key: 'source', label: '来源', tab: 'view', type: 'text', default: '', maxLength: 16 },
-  { key: 'instrument', label: '品种', tab: 'view', type: 'text', default: '', maxLength: 80 },
-  { key: 'playbook', label: '剧本', tab: 'view', type: 'text', default: '', maxLength: 80 },
-  { key: 'fills', label: '成交精度', tab: 'view', type: 'enum', default: 'real', options: FILLS_OPTIONS },
-  { key: 'currency', label: '统计的币种', tab: 'view', type: 'text', default: '', maxLength: 16 },
-  { key: 'trip', label: '打开的交易', tab: 'view', type: 'text', default: '', maxLength: 512 },
-  { key: 'sortTrips', label: '交易表排序', tab: 'view', type: 'text', default: TRIPS_SORT, maxLength: 40 },
-  { key: 'sortTripFills', label: '单笔成交表排序', tab: 'view', type: 'text', default: TRIP_FILLS_SORT, maxLength: 40 },
-  { key: 'sortJournal', label: '日志表排序', tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
-  { key: 'sortOrders', label: '委托表排序', tab: 'view', type: 'text', default: ORDERS_SORT, maxLength: 40 },
-  { key: 'sortExecutions', label: '成交表排序', tab: 'view', type: 'text', default: EXECUTIONS_SORT, maxLength: 40 },
+  { key: 'from', label: msg`起始日期`, tab: 'view', type: 'text', default: '', maxLength: 10 },
+  { key: 'to', label: msg`截止日期`, tab: 'view', type: 'text', default: '', maxLength: 10 },
+  { key: 'account', label: msg`账户`, tab: 'view', type: 'text', default: '', maxLength: 80 },
+  { key: 'source', label: msg`来源`, tab: 'view', type: 'text', default: '', maxLength: 16 },
+  { key: 'instrument', label: msg`品种`, tab: 'view', type: 'text', default: '', maxLength: 80 },
+  { key: 'playbook', label: msg`剧本`, tab: 'view', type: 'text', default: '', maxLength: 80 },
+  { key: 'fills', label: msg`成交精度`, tab: 'view', type: 'enum', default: 'real', options: FILLS_OPTIONS },
+  { key: 'currency', label: msg`统计的币种`, tab: 'view', type: 'text', default: '', maxLength: 16 },
+  { key: 'trip', label: msg`打开的交易`, tab: 'view', type: 'text', default: '', maxLength: 512 },
+  { key: 'sortTrips', label: msg`交易表排序`, tab: 'view', type: 'text', default: TRIPS_SORT, maxLength: 40 },
+  {
+    key: 'sortTripFills',
+    label: msg`单笔成交表排序`,
+    tab: 'view',
+    type: 'text',
+    default: TRIP_FILLS_SORT,
+    maxLength: 40,
+  },
+  { key: 'sortJournal', label: msg`日志表排序`, tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
+  { key: 'sortOrders', label: msg`订单表排序`, tab: 'view', type: 'text', default: ORDERS_SORT, maxLength: 40 },
+  { key: 'sortExecutions', label: msg`成交表排序`, tab: 'view', type: 'text', default: EXECUTIONS_SORT, maxLength: 40 },
   {
     key: 'annualDays',
-    label: '夏普的年化天数',
+    label: msg`夏普的年化天数`,
     tab: 'stats',
     type: 'number',
     default: 252,
     min: 1,
     max: 366,
     step: 1,
-    unit: '天',
-    tip: '夏普 = 日盈亏的平均 ÷ 标准差 × √年化天数。股票、期货一年约 252 个交易日；加密货币全年交易，可设 365',
+    unit: msg`天`,
+    tip: msg({
+      message: '夏普 = 日盈亏的平均 ÷ 标准差 × √年化天数。股票、期货一年约 252 个交易日；加密货币全年交易，可设 365',
+      context: 'tooltip',
+    }),
   },
 ]
 
 const exportTradesTool: ToolSpec = {
   id: 'exportTrades',
-  label: '导出成交 CSV',
+  label: msg`导出成交 CSV`,
   side: 'right',
   render: (ctx) => (
     <ToolButton
-      label="导出成交 CSV"
-      title="导出当前过滤条件下的成交为 CSV"
+      label={t`导出成交 CSV`}
+      title={t({ message: '导出当前过滤条件下的成交为 CSV', context: 'tooltip' })}
       onClick={() => ctx.openPanelDialog('exportTrades')}
     >
       <Download />
     </ToolButton>
   ),
-  menu: (ctx) => ({ type: 'item', label: '导出成交 CSV…', onSelect: () => ctx.openPanelDialog('exportTrades') }),
+  menu: (ctx) => ({ type: 'item', label: t`导出成交 CSV…`, onSelect: () => ctx.openPanelDialog('exportTrades') }),
 }
 
 export const journalSpec: PanelSpec = {
   kind: 'journal',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle / tabs 还是 string（各面板规格一起搬迁时改成描述符）
   settingsTitle: '交易日志',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
   tabs: [['stats', '统计']],
   fields,
   columns: [...tripsColumnSpecs, ...journalColumnSpecs, ...ordersColumnSpecs, ...executionsColumnSpecs],

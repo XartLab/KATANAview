@@ -32,6 +32,11 @@ describe('对象树的行', () => {
     expect(rows[1].note).toBe('新价格坐标轴')
   })
 
+  it('指标的备注写位置的显示名（叠加、副图），不写内部代号', () => {
+    const rows = objectRows('BTC-USDT@okx', '1m', [{ id: 'l1', ref: 'ema', hidden: false }], [])
+    expect(rows.find((row) => row.id === 'l1')?.note).toBe('叠加')
+  })
+
   it('没选品种时数据源写未选品种', () => {
     expect(objectRows(null, '1m', [], [])[0].name).toBe('未选品种')
   })

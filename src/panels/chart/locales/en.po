@@ -237,19 +237,9 @@ msgid "drawing.abcd-pattern.title"
 msgstr "ABCD pattern"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.adl.title"
-msgstr "ADL · Accumulation/Distribution Line"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.adx.input.smoothing"
 msgstr "ADX smoothing"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.adx.title"
-msgstr "ADX · Average Directional Index"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -317,14 +307,14 @@ msgid "study.cci.plot.smoothing"
 msgstr "CCI-based MA"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.cci.title"
-msgstr "CCI · Commodity Channel Index"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.pivots.input.type.option.classic"
 msgstr "Classic"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.cvd.title"
+msgstr "CVD"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -347,14 +337,19 @@ msgid "drawing.cvd-correlation.title"
 msgstr "CVD correlation"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.cvd.title"
-msgstr "Cumulative Volume Delta"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.cypher-pattern.title"
 msgstr "Cypher pattern"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.delta.title"
+msgstr "Delta"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.category.bidask.title"
+msgstr "Delta & volume"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -375,11 +370,6 @@ msgstr "Delta Strength"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.delta-strength.short"
 msgstr "Delta Strength"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.delta.title"
-msgstr "Delta"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -437,11 +427,6 @@ msgid "study.stochastic-momentum.input.ema"
 msgstr "EMA length"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.ema.title"
-msgstr "EMA · Exponential Moving Average"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.smi.input.ema"
 msgstr "EMA length"
@@ -461,11 +446,6 @@ msgstr "Fibonacci"
 msgid "study.fvg.title"
 msgstr "FVG · Fair Value Gap"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/drawings.ts
-msgid "drawing.ghost-feed.title"
-msgstr "Ghost feed"
-
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "JPG、PNG 或 WEBP，2MB 以内"
 msgstr "JPG, PNG or WEBP, max 2MB"
@@ -479,6 +459,11 @@ msgstr "Above bar"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-spike.input.position.option.below"
 msgstr "Below bar"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.category.patterns.title"
+msgstr "Candlestick patterns"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -512,6 +497,11 @@ msgstr "Bar volume filter"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "study.kama.title"
+msgstr "Kaufman's Adaptive Moving Average (KAMA)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.kdj.title"
 msgstr "KDJ"
 
@@ -523,17 +513,7 @@ msgstr "MACD"
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.market-profile.title"
-msgstr "Market Profile & TPO"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.mfi.title"
-msgstr "MFI · Money Flow Index"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.obv.title"
-msgstr "OBV · On Balance Volume"
+msgstr "Market Profile"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -657,11 +637,6 @@ msgstr "RSI smoothing (0 = off)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
-msgid "study.rsi.title"
-msgstr "RSI · Relative Strength Index"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
 msgid "study.rsi-divergence.title"
 msgstr "RSI Divergence Indicator"
 
@@ -689,11 +664,6 @@ msgstr "SMA + Bollinger Bands"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.sma.input.smoothing.option.sma-bb"
 msgstr "SMA + Bollinger Bands"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.sma.title"
-msgstr "SMA · Simple Moving Average"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -1339,11 +1309,6 @@ msgstr "Price / bar ratio"
 msgid "价格便签"
 msgstr "Price note"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/drawings.ts
-msgid "drawing.price-note.title"
-msgstr "Price note"
-
 #: src/panels/chart/drawing-settings/CoordinatesTab.tsx
 msgid "价格偏移"
 msgstr "Price offset"
@@ -1397,6 +1362,11 @@ msgstr "Price label"
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
 msgid "价格档位"
 msgstr "Price levels"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.price-note.title"
+msgstr "Price note"
 
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "价格的字号"
@@ -1538,11 +1508,6 @@ msgstr "Use upper deviation"
 msgid "使用下偏差"
 msgstr "Use lower deviation"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/drawings.ts
-msgid "drawing.note.title"
-msgstr "Note"
-
 #: src/panels/chart/drawing-text.ts
 msgid "便签内容"
 msgstr "Add text"
@@ -1664,6 +1629,11 @@ msgid "study.pattern-marubozu-black.title"
 msgstr "Marubozu Black - Bearish"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.group.cursor.title"
+msgstr "Cursor"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.klinger.title"
 msgstr "Klinger Oscillator"
@@ -1726,6 +1696,11 @@ msgstr "Key levels"
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "关闭"
 msgstr "Close"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.section.content.title"
+msgstr "Content"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "内部"
@@ -2146,6 +2121,11 @@ msgid "副图"
 msgstr "Own pane"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.placement.pane.title"
+msgstr "Pane"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-spike.input.histogram"
 msgstr "Plot z histogram in pane"
@@ -2310,6 +2290,11 @@ msgid "午休"
 msgstr "Lunch break"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.hint.click"
+msgstr "Click the chart to place"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.absorption.input.dominance"
 msgstr "One-sided share (|Delta| / volume)"
@@ -2342,11 +2327,6 @@ msgstr "Original"
 #: src/panels/chart/pine-titles.ts
 msgid "study.dpo.title"
 msgstr "Detrended Price Oscillator"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.ma2-cross.title"
-msgstr "MovingAvg2Line Cross"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -2415,6 +2395,11 @@ msgid "叠主图"
 msgstr "Overlay"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.placement.overlay.title"
+msgstr "Overlay"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-tpo.input.count"
 msgstr "Only the last periods (0 = all)"
@@ -2470,14 +2455,14 @@ msgid "study.preset.classic.description"
 msgstr "Bars only, no order flow data needed"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.visible-average-price.title"
-msgstr "Visible Average Price"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.visible-average-price.short"
 msgstr "Visible avg price"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.visible-average-price.title"
+msgstr "Visible Average Price"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "可见性"
@@ -2737,6 +2722,11 @@ msgid "周"
 msgstr "Weeks"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.section.cycles.title"
+msgstr "Cycles"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ama.input.length"
 msgstr "Period"
@@ -2874,6 +2864,11 @@ msgstr "Icon"
 msgid "图标与表情"
 msgstr "Icons & emoji"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.group.glyphs.title"
+msgstr "Icons & emoji"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "图片"
 msgstr "Image"
@@ -2914,6 +2909,11 @@ msgstr "Chart navigation"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
+msgid "drawing.section.chart-patterns.title"
+msgstr "Chart patterns"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
 msgid "drawing.pin.title"
 msgstr "Pin"
 
@@ -2931,6 +2931,11 @@ msgstr "Dot"
 #: src/panels/chart/drawings.ts
 msgid "drawing.marker-dot.title"
 msgstr "Dot marker"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.balance-of-power.title"
+msgstr "Balance of Power"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3066,11 +3071,6 @@ msgstr "Long position"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.chandelier-exit.plot.long"
 msgstr "Long exit"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.balance-of-power.title"
-msgstr "Balance of Power"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -3391,6 +3391,11 @@ msgstr "Market Pressure"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "indicator.category.book.title"
+msgstr "Market depth"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.dom-levels.title"
 msgstr "DOM levels"
 
@@ -3543,6 +3548,11 @@ msgstr "Regular divergence"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
+msgid "drawing.section.pitchfork.title"
+msgstr "Pitchfork"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
 msgid "drawing.pitchfork.title"
 msgstr "Pitchfork"
 
@@ -3564,6 +3574,11 @@ msgstr "Average True Range (ATR)"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vsa-better-volume.input.period"
 msgstr "Average length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.adx.title"
+msgstr "ADX · Average Directional Index"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "平均高低（跳数）"
@@ -3642,6 +3657,11 @@ msgstr "Smoothing length"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.sma.input.smoothingLength"
 msgstr "Smoothing length"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.channel.title"
+msgstr "Parallel channel"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -3767,6 +3787,21 @@ msgstr "Arc"
 msgid "弧线"
 msgstr "Arc"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.group.patterns.title"
+msgstr "Patterns · Elliott"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.section.shapes.title"
+msgstr "Shapes"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.group.shapes.title"
+msgstr "Shapes"
+
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 msgid "影线"
 msgstr "Wick"
@@ -3840,14 +3875,14 @@ msgid "study.ma2-cross.input.fast"
 msgstr "Fast length"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.kd-fast.title"
-msgstr "KD - Fast"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.kd-fast.short"
 msgstr "KD Fast"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.kd-fast.title"
+msgstr "KD - Fast"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3932,14 +3967,14 @@ msgid "study.ma2-cross.input.slow"
 msgstr "Slow length"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.kd-slow.title"
-msgstr "KD - Slow"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.kd-slow.short"
 msgstr "KD Slow"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.kd-slow.title"
+msgstr "KD - Slow"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -3950,6 +3985,11 @@ msgstr "Speed of Tape"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.speed-of-tape.short"
 msgstr "Speed of Tape"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.section.volume.title"
+msgstr "Volume"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -4099,6 +4139,11 @@ msgstr "Find price levels where large orders were absorbed and price could not m
 msgid "study.volume-profile-auto-anchored.input.length"
 msgstr "Bars to find the anchor"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.category.technical.title"
+msgstr "Technical indicators"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "把图上的指标与参数存成模板，在别的图上一键套用；不存品种和画图。"
 msgstr "Save the chart's indicators and their inputs as a template and apply it to another chart in one click. Instrument and drawings are not saved."
@@ -4130,6 +4175,11 @@ msgstr "Open Interest"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "indicator.requires.open-interest"
+msgstr "Open interest"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.oi-analyzer.title"
 msgstr "OI Analyzer"
 
@@ -4138,6 +4188,11 @@ msgstr "OI Analyzer"
 msgid "study.preset.book-pressure.description"
 msgstr "How resting-order walls and DOM strength change"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.ema.title"
+msgstr "EMA · Exponential Moving Average"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "指标模板"
 msgstr "Indicator templates"
@@ -4145,6 +4200,11 @@ msgstr "Indicator templates"
 #: src/panels/chart/HudCard.tsx
 msgid "指标读数"
 msgstr "Indicator readout"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.signpost.title"
+msgstr "Signpost"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4160,6 +4220,11 @@ msgstr "Measure by"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-volume-filter.input.type"
 msgstr "Filter by"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.hint.freehand"
+msgstr "Hold and drag to draw"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -4306,6 +4371,11 @@ msgstr "Round Numbers"
 msgid "文字"
 msgstr "Text"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.section.text-notes.title"
+msgstr "Text & notes"
+
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/TextTab.tsx
 msgid "文字字号"
@@ -4338,8 +4408,23 @@ msgstr "Text color"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
+msgid "drawing.group.text.title"
+msgstr "Text"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
 msgid "drawing.text.title"
 msgstr "Text"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.section.fib.title"
+msgstr "Fibonacci"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.group.fib.title"
+msgstr "Fibonacci"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -4350,16 +4435,6 @@ msgstr "Fib retracement"
 #: src/panels/chart/drawings.ts
 msgid "drawing.fib-circles.title"
 msgstr "Fib circles"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/drawings.ts
-msgid "drawing.fib-fan.title"
-msgstr "Fib speed resistance fan"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/drawings.ts
-msgid "drawing.fib-extension.title"
-msgstr "Trend-based fib extension"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -4382,6 +4457,16 @@ msgstr "Fib spiral"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
+msgid "drawing.fib-extension.title"
+msgstr "Trend-based fib extension"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.trend-based-fib-time.title"
+msgstr "Trend-based fib time"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
 msgid "drawing.fib-channel.title"
 msgstr "Fib channel"
 
@@ -4389,6 +4474,11 @@ msgstr "Fib channel"
 #: src/panels/chart/drawings.ts
 msgid "drawing.fib-speed-resistance-arcs.title"
 msgstr "Fib speed resistance arcs"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.fib-fan.title"
+msgstr "Fib speed resistance fan"
 
 #: src/panels/chart/drawing-settings/FontStyleToggles.tsx
 msgid "斜体"
@@ -4908,6 +4998,11 @@ msgid "study.pivots.short"
 msgstr "Pivots"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.pivots-high-low.title"
+msgstr "Pivot Points High Low"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.zigzag.input.depth"
 msgstr "Pivot leg"
@@ -4956,13 +5051,13 @@ msgstr "Pivot Points Standard · Pivots"
 msgid "drawing.ruler.title"
 msgstr "Ruler"
 
-#: src/panels/chart/drawing-text.ts
-msgid "标注内容"
-msgstr "Callout"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.callout.title"
+msgstr "Callout"
+
+#: src/panels/chart/drawing-text.ts
+msgid "标注内容"
 msgstr "Callout"
 
 #. js-lingui-explicit-id
@@ -4976,6 +5071,11 @@ msgstr "Label"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "标签"
 msgstr "Label"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.group.labels.title"
+msgstr "Labels · Highlights"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -5022,6 +5122,16 @@ msgstr "Label border"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "标签边框颜色"
 msgstr "Label border color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.group.markers.title"
+msgstr "Markers"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.placement.marker.title"
+msgstr "Marker"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -5120,6 +5230,11 @@ msgstr "Ellipse"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "模式"
 msgstr "Mode"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.ghost-feed.title"
+msgstr "Ghost feed"
 
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "模板"
@@ -5388,8 +5503,8 @@ msgstr "Moving Average Hamming"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
-msgid "drawing.gann-fan.title"
-msgstr "Gann fan"
+msgid "drawing.section.gann.title"
+msgstr "Gann"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -5400,6 +5515,11 @@ msgstr "Gann square"
 #: src/panels/chart/drawings.ts
 msgid "drawing.gann-box.title"
 msgstr "Gann box"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.gann-fan.title"
+msgstr "Gann fan"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "没存上"
@@ -5418,6 +5538,11 @@ msgstr "Volatility Stop"
 msgid "波浪"
 msgstr "Wave"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.note.title"
+msgstr "Note"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "活动"
 msgstr "Activities"
@@ -5426,6 +5551,11 @@ msgstr "Activities"
 #: src/panels/chart/drawings.ts
 msgid "drawing.measure.title"
 msgstr "Measure"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.group.measure.title"
+msgstr "Measurers"
 
 #: src/panels/chart/ChartHover.tsx
 msgid "浮动数据窗"
@@ -5520,6 +5650,16 @@ msgstr "Dotted"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.daily-lines.input.pwlStyle.option.dotted"
 msgstr "Dotted"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.category.heat.title"
+msgstr "Heatmap"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.placement.heat.title"
+msgstr "Heat layer"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -5666,6 +5806,11 @@ msgstr "Style"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
+msgid "drawing.section.brush.title"
+msgstr "Brush"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
 msgid "drawing.brush.title"
 msgstr "Brush"
 
@@ -5723,6 +5868,11 @@ msgstr "Histogram box"
 #: src/panels/chart/drawing-settings/VolumeProfileStyleRows.tsx
 msgid "直方图框的颜色"
 msgstr "Histogram box color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.rsi.title"
+msgstr "RSI · Relative Strength Index"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -5938,6 +6088,11 @@ msgid "study.moving-median.title"
 msgstr "Moving Median"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.ma2-cross.title"
+msgstr "MovingAvg2Line Cross"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.short-position.title"
 msgstr "Short position"
@@ -6039,6 +6194,11 @@ msgid "study.rci.title"
 msgstr "Rank Correlation Index (RCI)"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.sma.title"
+msgstr "SMA · Simple Moving Average"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.eom.title"
 msgstr "Ease of Movement"
@@ -6066,6 +6226,11 @@ msgstr "Arrow"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
+msgid "drawing.section.arrows.title"
+msgstr "Arrows"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
 msgid "drawing.arrow.title"
 msgstr "Arrow"
 
@@ -6078,6 +6243,16 @@ msgstr "Arrow"
 #: src/panels/chart/drawings.ts
 msgid "drawing.arrow-marker.title"
 msgstr "Arrow marker"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.cluster-statistics.title"
+msgstr "Cluster Statistics"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/study-input-labels.ts
+msgid "study.cluster-statistics.short"
+msgstr "Cluster Stats"
 
 #: src/panels/chart/FontIconPicker.tsx
 #: src/panels/chart/symbol-info.ts
@@ -6109,6 +6284,11 @@ msgstr "Degree"
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 msgid "紧凑统计模式"
 msgstr "Compact stats mode"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.adl.title"
+msgstr "ADL · Accumulation/Distribution Line"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -6207,6 +6387,16 @@ msgstr "Line length in bars (0 = until touched)"
 msgid "study.linear-regression.title"
 msgstr "Linear Regression"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.section.lines.title"
+msgstr "Lines"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.group.lines.title"
+msgstr "Lines · Channels"
+
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "线条颜色"
 msgstr "Line color"
@@ -6286,6 +6476,11 @@ msgstr "Give the template a name"
 msgid "给这个绘图的样式起个名字，存成这种工具的模板。"
 msgstr "Name this drawing's style to save it as a template for this tool."
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.placement.stat.title"
+msgstr "Stats"
+
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
@@ -6340,11 +6535,6 @@ msgstr "OHLC bars"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "翻转"
 msgstr "Flip"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.kama.title"
-msgstr "Kaufman's Adaptive Moving Average (KAMA)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -6402,6 +6592,11 @@ msgstr "Paint divergence bars orange"
 #: src/panels/chart/indicators.ts
 msgid "study.on-balance-oi.title"
 msgstr "On Balance Open Interest"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.obv.title"
+msgstr "OBV · On Balance Volume"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -6542,6 +6737,11 @@ msgstr "Elliott double combo wave (WXY)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
+msgid "drawing.section.elliott.title"
+msgstr "Elliott waves"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
 msgid "drawing.elliott-wave.title"
 msgstr "Elliott impulse wave (12345)"
 
@@ -6561,11 +6761,6 @@ msgstr "Range and ratio"
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
 msgid "范围与比率的字号"
 msgstr "Range and ratio font size"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/drawings.ts
-msgid "drawing.highlighter.title"
-msgstr "Highlighter"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -6829,6 +7024,16 @@ msgstr "Order Block"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "indicator.category.orderflow.title"
+msgstr "Order flow"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.placement.flow.title"
+msgstr "Order flow"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.order-flow.title"
 msgstr "Order Flow Indicator"
 
@@ -6911,6 +7116,11 @@ msgstr "Sticker"
 #: src/panels/chart/pine-titles.ts
 msgid "study.fisher-transform.title"
 msgstr "Fisher Transform"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "study.mfi.title"
+msgstr "MFI · Money Flow Index"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -7059,11 +7269,6 @@ msgstr "Trend Strength Index"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
-msgid "drawing.trend-based-fib-time.title"
-msgstr "Trend-based fib time"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/drawings.ts
 msgid "drawing.trend-line.title"
 msgstr "Trend line"
 
@@ -7075,6 +7280,11 @@ msgstr "Trend line"
 #: src/panels/chart/drawings.ts
 msgid "drawing.trend-angle.title"
 msgstr "Trend angle"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.category.clusters.title"
+msgstr "Footprint & profile"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "距离"
@@ -7092,11 +7302,6 @@ msgstr "Path"
 
 #: src/panels/chart/drawing-text.ts
 msgid "路标"
-msgstr "Signpost"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/drawings.ts
-msgid "drawing.signpost.title"
 msgstr "Signpost"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
@@ -7258,6 +7463,16 @@ msgstr "Choose image"
 msgid "透明度"
 msgstr "Transparency"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.hint.variable-length"
+msgstr "Click each point · double-click to finish"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
+msgid "indicator.requires.tape"
+msgstr "Tick data"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "逐笔"
 msgstr "Ticks"
@@ -7269,8 +7484,8 @@ msgstr "Tape Patterns"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
-msgid "drawing.channel.title"
-msgstr "Parallel channel"
+msgid "drawing.section.channels.title"
+msgstr "Channels"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -7680,16 +7895,6 @@ msgstr "Auction"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
-msgid "study.cluster-statistics.title"
-msgstr "Cluster Statistics"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/study-input-labels.ts
-msgid "study.cluster-statistics.short"
-msgstr "Cluster Stats"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
 msgid "study.zlema.title"
 msgstr "Zero Lag Exponential Moving Average"
 
@@ -7715,8 +7920,23 @@ msgstr "Oscillator MA type"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
+msgid "study.cci.title"
+msgstr "CCI · Commodity Channel Index"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators.ts
 msgid "study.gmma.title"
 msgstr "Guppy Multiple Moving Average"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.section.forecast.title"
+msgstr "Forecast"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.group.forecast.title"
+msgstr "Forecast · Volume · Range"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -7759,6 +7979,11 @@ msgid "食物与饮料"
 msgstr "Food & drink"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/drawings.ts
+msgid "drawing.highlighter.title"
+msgstr "Highlighter"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vsa-wsd.plot.range"
 msgstr "Range"
@@ -7771,11 +7996,6 @@ msgstr "High-low"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "高低柱"
 msgstr "High-low bars"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators.ts
-msgid "study.pivots-high-low.title"
-msgstr "Pivot Points High Low"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

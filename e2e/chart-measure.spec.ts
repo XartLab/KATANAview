@@ -33,7 +33,7 @@ async function plotClick(page: Page, x: number, y: number) {
 }
 
 async function pick(page: Page, tool: string) {
-  await page.getByRole('button', { name: /^测量：/ }).hover()
+  await page.getByRole('button', { name: /^测量与标尺：/ }).hover()
   await page.getByRole('menuitem', { name: tool, exact: true }).click()
   await expect(page.getByRole('menu')).toHaveCount(0)
 }

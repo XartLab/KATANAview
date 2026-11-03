@@ -104,7 +104,7 @@ export function QuickSearch({
         chart: chartId !== null,
         drawingTools: ALL_DRAWING_TOOLS.map((tool) => {
           const keys = hotkeyKeys(`chart.draw.${tool.id}` as HotkeyId)
-          return { id: tool.id, name: tool.name, ...(keys ? { keys } : {}) }
+          return { id: tool.id, name: tool.name, aliases: tool.aliases, ...(keys ? { keys } : {}) }
         }),
         indicators: INDICATORS,
         panels: CATALOG_ITEMS.filter((item) => availableIn(item, workspace.market)),

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { i18n } from '@lingui/core'
 import { activateLocale } from '../../i18n/i18n'
 import {
   formatSignedMoney,
@@ -112,7 +113,7 @@ beforeAll(() => activateLocale('zh-CN'))
 
 describe('指标表', () => {
   it('五个页签：概览、绩效、交易分析、风险比率、交易列表', () => {
-    expect(PAGES.map(([, name]) => name)).toEqual(['概览', '绩效', '交易分析', '风险比率', '交易列表'])
+    expect(PAGES.map(([, name]) => i18n._(name))).toEqual(['概览', '绩效', '交易分析', '风险比率', '交易列表'])
     expect(isPage('ratios')).toBe(true)
     expect(isPage('stats')).toBe(false)
   })
@@ -392,5 +393,19 @@ describe('导出', () => {
     expect(lines[0].split(',')).toEqual(journalColumnSpecs.map((spec) => labelText(spec.label)))
     expect(lines[1]).toContain('多 2')
     expect(lines[2]).toContain('空 1')
+  })
+})
+
+describe('切到英文后走文案目录', () => {
+  it('指标行与概览卡切到英文后是英文，切回中文后还是中文', async () => {
+    const { report } = await build()
+    await activateLocale('en')
+    try {
+      expect(metricTables(report).performance.map((row) => row.label)).toContain('Net P&L')
+      expect(overviewCards(report, null)[0].hint).toMatch(/^Realized net P&L/)
+    } finally {
+      await activateLocale('zh-CN')
+    }
+    expect(metricTables(report).performance.map((row) => row.label)).toContain('净盈亏')
   })
 })

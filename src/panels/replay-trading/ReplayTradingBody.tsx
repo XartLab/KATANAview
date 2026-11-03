@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/journal.css'
 import '../../styles/replay-trading.css'
+import { useLingui } from '@lingui/react/macro'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
@@ -23,6 +24,7 @@ export function ReplayTradingBody({ ctx }: { ctx: PanelContext }) {
 }
 
 function ReplayTradingContent({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const trading = useTrading(host)
   const paused = host.execution.pausedReplayAccounts()
@@ -30,10 +32,9 @@ function ReplayTradingContent({ ctx }: { ctx: PanelContext }) {
   if (!trading.replaying)
     return (
       <div className="kc-rt">
-        <PanelState tag="未回放" title="没有在回放">
+        <PanelState tag={t`未回放`} title={t`没有在回放`}>
           <p>
-            在图表上按回放按钮，点一根 K
-            线作为起点；回到这里设好初始资金和佣金，就可以边回放边下单。成交都记进交易日志（来源：回放）， 可以复盘。
+            {t`在图表上按回放按钮，点一根 K 线作为起点；回到这里设好初始资金和佣金，就可以边回放边下单。成交都记进交易日志（来源：回放），可以复盘。`}
           </p>
         </PanelState>
         <PausedList accounts={paused} replaying={false} />

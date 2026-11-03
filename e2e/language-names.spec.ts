@@ -17,7 +17,8 @@ async function chooseLanguage(page: Page, button: string, inspect = false) {
 }
 
 /** 绘图栏「线条 · 通道」组的按钮（名字是「组名：当前工具名」）。 */
-const linesGroup = (page: Page) => chart(page).getByRole('button', { name: /^线条 · 通道：/ })
+const linesGroup = (page: Page) =>
+  chart(page).getByRole('button', { name: /^(线条 · 通道|Lines · Channels|⟦drawing\.group\.lines\.title⟧)：/ })
 
 async function openIndicators(page: Page) {
   await chart(page).locator('.kc-chart-plot').focus()
@@ -53,7 +54,7 @@ test('names-english-drawings: 绘图栏按钮的名字和展开的菜单里是�
   await openAndConnect(page)
   await expect(linesGroup(page)).toHaveAccessibleName('线条 · 通道：趋势线') // 中文下的对照
   await chooseLanguage(page, 'English')
-  await expect(linesGroup(page)).toHaveAccessibleName('线条 · 通道：Trend line')
+  await expect(linesGroup(page)).toHaveAccessibleName('Lines · Channels：Trend line')
   await linesGroup(page).hover()
   await expect(page.getByRole('menuitem', { name: /^Pitchfork(\s|$)/ })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: /^干草叉/ })).toHaveCount(0)
@@ -98,7 +99,7 @@ test('names-ids: 检查模式的「文案 id」下，名字显示成显式 id', 
   })
 
   await test.step('绘图栏', async () => {
-    await expect(linesGroup(page)).toHaveAccessibleName(/^线条 · 通道：|^⟦.*⟧：⟦drawing\.trend-line\.title⟧$/)
+    await expect(linesGroup(page)).toHaveAccessibleName(/^(线条 · 通道|⟦drawing\.group\.lines\.title⟧)：/)
     await linesGroup(page).hover()
     await expect(page.getByRole('menuitem', { name: '⟦drawing.pitchfork.title⟧' })).toBeVisible()
     await page.keyboard.press('Escape')

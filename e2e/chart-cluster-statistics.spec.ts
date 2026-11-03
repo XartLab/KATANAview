@@ -79,7 +79,7 @@ test('chart-cluster-statistics', async ({ page }) => {
   else expect(seen.r - seen.g).toBeGreaterThan(5)
   // 表格那一格没有自己的图例（盖住行名），名字放在主图的图例里。
   await expect(page.locator('.kc-legend.is-pane')).toHaveCount(0)
-  await expect(page.locator('.kc-legend').first()).toContainText('集群统计')
+  await expect(page.locator('.kc-legend').first()).toContainText('簇统计')
 })
 
 test('chart-cluster-statistics-candles', async ({ page }) => {
@@ -128,7 +128,7 @@ test('chart-cluster-statistics-weekly', async ({ page }) => {
     settings: { timeframe: 'W' },
     layers: [{ id: 'cs', ref: 'cluster-statistics', hidden: false }],
   })
-  await expect(page.locator('.kc-chart-badges')).toContainText('集群统计要逐笔，只到日线（W 的柱跨天）；先按 K 线算')
+  await expect(page.locator('.kc-chart-badges')).toContainText('簇统计要逐笔，只到日线（W 的柱跨天）；先按 K 线算')
 })
 
 test('chart-cluster-statistics-reorder', async ({ page }) => {
