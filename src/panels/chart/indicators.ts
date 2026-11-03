@@ -663,21 +663,24 @@ export function requirementOf(item: IndicatorDef): string | null {
 /** alias 是只靠别的写法（英文原名、中文源文、ref）命中时命中的那个，列表里显示「匹配 …」；靠名字命中是 null。 */
 export type IndicatorHit = { item: IndicatorDef; alias: string | null }
 
-/** 搜索：当前语言的名字、别的语言里的写法、ref 都能命中；只靠别名命中的带上 alias。名称开头命中排前面。 */
+/** 搜索：当前语言的名字、别的语言里的写法、ref 都能命中；只靠别名命中的带上 alias。正好是 ref 的最前，其次名称开头命中。 */
 export function searchIndicators(query: string, pool: readonly IndicatorDef[] = INDICATORS): IndicatorHit[] {
   const needle = query.trim().toLowerCase()
   if (!needle) return pool.map((item) => ({ item, alias: null }))
   const hits: (IndicatorHit & { rank: number })[] = []
   for (const item of pool) {
     const name = item.name.toLowerCase()
+    // 敲的正好是 ref（rsi、ema……）：就是要它，排在所有「名字以它开头」的前面（「相对强弱指数 RSI」不能输给「RSI 背离」）
+    const exact = item.ref === needle
     if (name.includes(needle)) {
-      hits.push({ item, alias: null, rank: name.startsWith(needle) ? 0 : 1 })
+      hits.push({ item, alias: null, rank: exact ? -1 : name.startsWith(needle) ? 0 : 1 })
       continue
     }
     const aliases = item.aliases
     const matched = aliases.find((alias) => alias.toLowerCase().includes(needle))
-    if (matched) hits.push({ item, alias: matched, rank: matched.toLowerCase().startsWith(needle) ? 2 : 3 })
-    else if (item.ref.includes(needle)) hits.push({ item, alias: aliases[0] ?? item.ref, rank: 3 })
+    if (matched)
+      hits.push({ item, alias: matched, rank: exact ? -1 : matched.toLowerCase().startsWith(needle) ? 2 : 3 })
+    else if (item.ref.includes(needle)) hits.push({ item, alias: aliases[0] ?? item.ref, rank: exact ? -1 : 3 })
   }
   return hits.sort((a, b) => a.rank - b.rank).map(({ item, alias }) => ({ item, alias }))
 }

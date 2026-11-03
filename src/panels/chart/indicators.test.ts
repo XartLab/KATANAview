@@ -86,6 +86,8 @@ describe('搜索', () => {
   it('英文全名也能搜到中文名的指标', () => {
     // 布林带宽度、%B、布林 K 线（TradingView 的）也叫 Bollinger，排在后面。
     expect(searchIndicators('bollinger')[0].item.ref).toBe('bollinger')
+    // 名字改成「相对强弱指数 RSI」以后，敲 RSI 仍是它在最前，不是「RSI 背离」
+    expect(searchIndicators('RSI')[0].item.ref).toBe('rsi')
     expect(searchIndicators('布林')[0].item.ref).toBe('bollinger')
     expect(searchIndicators('engulfing').map((hit) => hit.item.ref)).toEqual([
       'pattern-engulfing-bearish',
