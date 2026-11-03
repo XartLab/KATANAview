@@ -42,11 +42,11 @@ msgstr "Delta"
 
 #: src/panels/heatmap/spec.tsx
 msgid "价位合并"
-msgstr "Price grouping"
+msgstr "Price level grouping"
 
 #: src/panels/heatmap/spec.tsx
 msgid "价位合并…"
-msgstr "Price grouping…"
+msgstr "Price level grouping…"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"

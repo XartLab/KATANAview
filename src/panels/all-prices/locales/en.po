@@ -94,11 +94,11 @@ msgstr "Ascending, click to reverse"
 
 #: src/panels/all-prices/spec.tsx
 msgid "价位合并"
-msgstr "Price grouping"
+msgstr "Price level grouping"
 
 #: src/panels/all-prices/spec.tsx
 msgid "价位合并…"
-msgstr "Price grouping…"
+msgstr "Price level grouping…"
 
 #: src/panels/all-prices/spec.tsx
 msgid "价格"

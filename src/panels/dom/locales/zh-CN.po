@@ -338,6 +338,7 @@ msgid "自动回中"
 msgstr "自动回中"
 
 #: src/panels/dom/spec.tsx
+msgctxt "unit"
 msgid "行"
 msgstr "行"
 

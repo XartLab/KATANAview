@@ -189,7 +189,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1000,
     step: 1,
-    unit: msg`行`,
+    unit: msg({ message: '行', context: 'unit' }),
     tip: msg({ message: '滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动', context: 'tooltip' }),
   },
 ]

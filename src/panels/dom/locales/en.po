@@ -75,11 +75,11 @@ msgstr "Bids"
 
 #: src/panels/dom/spec.tsx
 msgid "价位合并"
-msgstr "Price grouping"
+msgstr "Price level grouping"
 
 #: src/panels/dom/spec.tsx
 msgid "价位合并…"
-msgstr "Price grouping…"
+msgstr "Price level grouping…"
 
 #: src/panels/dom/dom-summary.ts
 msgid "价差 {spread}"
@@ -338,6 +338,7 @@ msgid "自动回中"
 msgstr "Auto re-center"
 
 #: src/panels/dom/spec.tsx
+msgctxt "unit"
 msgid "行"
 msgstr "rows"
 
