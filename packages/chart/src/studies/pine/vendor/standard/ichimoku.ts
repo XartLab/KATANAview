@@ -42,9 +42,9 @@ export const defaultInputs: IchimokuInputs = {
  * Input configuration for UI
  */
 export const inputConfig: InputConfig[] = [
-  { id: 'conversionPeriods', type: 'int', title: 'Conversion Line length', defval: 9, min: 1 },
-  { id: 'basePeriods', type: 'int', title: 'Base Line length', defval: 26, min: 1 },
-  { id: 'laggingSpan2Periods', type: 'int', title: 'Leading Span B length', defval: 52, min: 1 },
+  { id: 'conversionPeriods', type: 'int', title: 'Conversion Line Length', defval: 9, min: 1 },
+  { id: 'basePeriods', type: 'int', title: 'Base Line Length', defval: 26, min: 1 },
+  { id: 'laggingSpan2Periods', type: 'int', title: 'Leading Span B Length', defval: 52, min: 1 },
   { id: 'displacement', type: 'int', title: 'Lagging Span', defval: 26, min: 1 },
 ]
 

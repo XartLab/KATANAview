@@ -33,8 +33,8 @@ export const defaultInputs: BBTrendInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'shortLength', type: 'int', title: 'Short BB length', defval: 20, min: 1 },
-  { id: 'longLength', type: 'int', title: 'Long BB length', defval: 50, min: 1 },
+  { id: 'shortLength', type: 'int', title: 'Short BB Length', defval: 20, min: 1 },
+  { id: 'longLength', type: 'int', title: 'Long BB Length', defval: 50, min: 1 },
   { id: 'stdDev', type: 'float', title: 'StdDev', defval: 2.0, min: 0.001 },
 ]
 

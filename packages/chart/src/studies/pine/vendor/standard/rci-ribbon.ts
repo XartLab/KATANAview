@@ -42,9 +42,9 @@ export const defaultInputs: RCIRibbonInputs = {
 
 export const inputConfig: InputConfig[] = [
   { id: 'source', type: 'source', title: 'Source', defval: 'close' },
-  { id: 'shortLength', type: 'int', title: 'Short RCI length', defval: 10, min: 1 },
-  { id: 'middleLength', type: 'int', title: 'Middle RCI length', defval: 30, min: 1 },
-  { id: 'longLength', type: 'int', title: 'Long RCI length', defval: 50, min: 1 },
+  { id: 'shortLength', type: 'int', title: 'Short RCI Length', defval: 10, min: 1 },
+  { id: 'middleLength', type: 'int', title: 'Middle RCI Length', defval: 30, min: 1 },
+  { id: 'longLength', type: 'int', title: 'Long RCI Length', defval: 50, min: 1 },
 ]
 
 export const plotConfig: PlotConfig[] = [

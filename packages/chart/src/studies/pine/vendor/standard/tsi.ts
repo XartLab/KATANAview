@@ -33,9 +33,9 @@ export const defaultInputs: TSIInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'longLength', type: 'int', title: 'Long length', defval: 25 },
-  { id: 'shortLength', type: 'int', title: 'Short length', defval: 13 },
-  { id: 'signalLength', type: 'int', title: 'Signal length', defval: 13 },
+  { id: 'longLength', type: 'int', title: 'Long Length', defval: 25 },
+  { id: 'shortLength', type: 'int', title: 'Short Length', defval: 13 },
+  { id: 'signalLength', type: 'int', title: 'Signal Length', defval: 13 },
 ]
 
 export const plotConfig: PlotConfig[] = [

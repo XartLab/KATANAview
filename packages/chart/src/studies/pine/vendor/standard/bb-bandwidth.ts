@@ -68,7 +68,7 @@ export const inputConfig: InputConfig[] = [
   {
     id: 'expansionLength',
     type: 'int',
-    title: 'Highest Expansion length',
+    title: 'Highest Expansion Length',
     defval: 125,
     min: 1,
     tooltip:
@@ -78,7 +78,7 @@ export const inputConfig: InputConfig[] = [
   {
     id: 'contractionLength',
     type: 'int',
-    title: 'Lowest Contraction length',
+    title: 'Lowest Contraction Length',
     defval: 125,
     min: 1,
     tooltip:

@@ -27,9 +27,9 @@ export const defaultInputs: UltimateOscillatorInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'length1', type: 'int', title: 'Fast length', defval: 7, min: 1 },
-  { id: 'length2', type: 'int', title: 'Middle length', defval: 14, min: 1 },
-  { id: 'length3', type: 'int', title: 'Slow length', defval: 28, min: 1 },
+  { id: 'length1', type: 'int', title: 'Fast Length', defval: 7, min: 1 },
+  { id: 'length2', type: 'int', title: 'Middle Length', defval: 14, min: 1 },
+  { id: 'length3', type: 'int', title: 'Slow Length', defval: 28, min: 1 },
 ]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'Oscillator', color: '#F44336', lineWidth: 1 }]
