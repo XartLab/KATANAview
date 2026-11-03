@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { textOf } from '../kit/text'
+import { textOf } from '../../i18n/text'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { ChartTypeIcon } from './ChartTypeIcon'

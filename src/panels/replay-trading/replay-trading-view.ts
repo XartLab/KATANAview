@@ -19,7 +19,7 @@ import type { LcdTone } from '../../ui/Lcd'
 import { formatDuration, formatPercent, formatRatio, pnlClass } from '../ledger-tables/journal-view'
 import { translateMessage } from '../../i18n/translate-message'
 import { tableCsv } from '../kit/data-table-model'
-import { labelText } from '../kit/label-text'
+import { textOf } from '../../i18n/text'
 import type { EquityCurvePoint } from '../kit/EquityCurve'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec } from '../kit/types'
@@ -523,7 +523,7 @@ export function tradesCsv(
   const byId = new Map(columns.map((column) => [column.id, column]))
   const sorted = [...rows].sort((a, b) => a.closeTime - b.closeTime)
   return tableCsv(
-    specs.map((spec) => labelText(spec.label)),
+    specs.map((spec) => textOf(spec.label)),
     sorted.map((row) => specs.map((spec) => byId.get(spec.id)?.text(row) ?? '')),
   )
 }

@@ -29,7 +29,7 @@ import { ExecutionsPage } from './ExecutionsPage'
 import { JournalFilterBar } from './JournalFilterBar'
 import { JournalTable } from './JournalTable'
 import { annualDaysOf, filterOf, isPage, PAGES, pickStats, type JournalPage } from '../ledger-tables/journal-view'
-import { optionsText } from '../kit/label-text'
+import { textOptions } from '../../i18n/text'
 import { OrdersPage } from './OrdersPage'
 import { PlaybooksPage } from './PlaybooksPage'
 import { StatsPage } from './StatsPage'
@@ -437,7 +437,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         <Segmented
           label={t`页`}
           value={page}
-          options={optionsText(PAGES)}
+          options={textOptions(PAGES)}
           onValue={(value) => ctx.dispatch({ type: 'set', key: 'page', value })}
         />
         {showCurrency && (

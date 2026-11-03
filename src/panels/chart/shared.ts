@@ -19,7 +19,7 @@ import { frameTag } from './frame-tag'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
-import { textOf, type Text } from '../kit/text'
+import { textOf, type Text } from '../../i18n/text'
 import { chartLabel } from './chart-labels'
 import { layerDef } from './studies'
 

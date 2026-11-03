@@ -2,7 +2,7 @@
 import type { AlertCondition, AlertRepeat, AlertRule, AlertStatus } from '@katanaview/alerts'
 import { conditionKind, isPercent } from '@katanaview/alerts'
 import { msg, plural, t } from '@lingui/core/macro'
-import { textOf, type Text } from './text'
+import { textOf, type Text } from '../../i18n/text'
 
 // 价格告警（#40）界面上的中文名：条件、频率、窗口、状态，与条件的写法（describeRule）。
 // 告警本身（格式、编解码、增删改、判定）在 @katanaview/alerts（决策记录 0041）；这几张表的顺序与包里的 id 列表一致。

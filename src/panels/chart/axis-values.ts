@@ -3,7 +3,7 @@ import { msg } from '@lingui/core/macro'
 import type { AxisLabelMode, ChartOptions } from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'
 import { BID_ASK_COLOR_HINT } from './shared'
-import type { Text } from '../kit/text'
+import type { Text } from '../../i18n/text'
 
 // 设置 › 价格轴里「指标和财务数据」「高点和低点」「Bid 和 Ask」三项：照 TradingView 的 Chart settings › 坐标和线条（对齐表 docs/parity/tradingview.md
 // 第 4 节第 26 行、第 5 节第 16 行）。形状来自 2026-10-15 在 cn.tradingview.com 的实测（#294 的评论）：

@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { catalogs } from '../../i18n/i18n'
 import { emptyConfig, orderedTools, resolveSettings, setSetting } from '../kit/config'
-import { textOf } from '../kit/text'
+import { textOf } from '../../i18n/text'
 import { chartSpec } from './spec'
 
 // 数据源给不了的入口（交易时段、盘前盘后、市场事件、交易所时区）已经拿掉（#200）；

@@ -6,7 +6,7 @@ import type { LinkGroup } from '../../ui/Led'
 import type { AlertCondition } from '@katanaview/alerts'
 import type { MarketScope, PanelKind } from '../catalog'
 import type { AccountChoice } from './position-accounts'
-import type { Text } from './text'
+import type { Text } from '../../i18n/text'
 
 // 面板契约：每个面板只声明 schema（设置 / 列 / 工具条）和自己的主体；
 // 设置栏、模板九动作、列与工具条定制、右键菜单、空态和 Agent 接口都由 kit 统一提供。

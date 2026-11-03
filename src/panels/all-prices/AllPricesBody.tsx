@@ -8,8 +8,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 import { zoneLabel, zoneShort, type DisplayZone } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { canvasFont } from '../kit/canvas-font'
-import { labelText } from '../kit/label-text'
-import { textOf } from '../kit/text'
+import { textOf } from '../../i18n/text'
 import { resolveColumns } from '../kit/config'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { downloadText } from '../kit/download'
@@ -144,7 +143,7 @@ function AllPricesTable({
   }
   const label = (id: string) => {
     const spec = ctx.spec.columns?.find((column) => column.id === id)
-    return spec ? labelText(spec.label) : id
+    return spec ? textOf(spec.label) : id
   }
   const layout = layoutPriceColumns(columns, 100)
   const zoneName = zoneLabel(zone)

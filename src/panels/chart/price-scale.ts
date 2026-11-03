@@ -3,7 +3,7 @@ import { msg, t } from '@lingui/core/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { ChartApi, ChartOptions, DeepPartial, PriceScaleMode, ScaleSide } from '@katanaview/chart'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
-import type { Text } from '../kit/text'
+import type { Text } from '../../i18n/text'
 import {
   STUDY_LABEL_PARTS,
   studyLabelParts,

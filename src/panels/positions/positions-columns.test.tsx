@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { labelText } from '../kit/label-text'
+import { textOf } from '../../i18n/text'
 import type { BookRow } from '../ledger-tables/position-book'
 import { positionColumnSpecs, sizeText } from './positions-columns'
 
@@ -11,7 +11,7 @@ const group = (holdings: number) => ({ qty: null, holdings }) as unknown as Book
 
 describe('仓位簿的列（中文）', () => {
   it('列名是中文，分组行写「N 仓位」', () => {
-    expect(positionColumnSpecs.map((column) => labelText(column.label)).slice(0, 3)).toEqual([
+    expect(positionColumnSpecs.map((column) => textOf(column.label)).slice(0, 3)).toEqual([
       '代码 · 名称',
       '仓位 / 可卖',
       '在途',
@@ -25,7 +25,7 @@ describe('仓位簿的列切到英文', () => {
   afterAll(() => activateLocale('zh-CN'))
 
   it('列名是英文：代码 = Symbol，仓位 = Position', () => {
-    expect(positionColumnSpecs.map((column) => labelText(column.label))).toEqual([
+    expect(positionColumnSpecs.map((column) => textOf(column.label))).toEqual([
       'Symbol · Name',
       'Position / Available',
       'In flight',

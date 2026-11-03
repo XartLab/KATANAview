@@ -18,7 +18,7 @@ import { DateTimeInput } from '../../ui/DateTimeInput'
 import type { PanelContext } from '../kit/types'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { FILLS_OPTIONS } from '../ledger-tables/journal-view'
-import { optionsText } from '../kit/label-text'
+import { textOptions } from '../../i18n/text'
 import { playbookLabel } from '../ledger-tables/PlaybookCell'
 
 // 交易日志顶上那一行过滤（照 ATAS X Trading Journal，#232 实测）：时段、起止日期、账户、来源（手工 / 导入 / 模拟 / 回放 / 实盘，#253）、品种、剧本。
@@ -113,7 +113,7 @@ export function JournalFilterBar({
           label={t`成交精度`}
           width={120}
           value={filter.fills || 'all'}
-          options={optionsText(FILLS_OPTIONS)}
+          options={textOptions(FILLS_OPTIONS)}
           onValue={(value) => set('fills', value)}
         />
       )}

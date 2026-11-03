@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { textOf, type Text } from './text'
+import { textOf, type Text } from '../../i18n/text'
 import { msg, t } from '@lingui/core/macro'
 import type { OrderRequest } from '../../execution/client'
 import { D, parseDec, type Dec, type OrderType, type Side } from '@katanaview/ledger'

@@ -32,7 +32,7 @@ import {
 import { parseDec } from '@katanaview/ledger'
 import { resolveColumns } from './config'
 import { downloadText } from './download'
-import { textOf } from './text'
+import { textOf } from '../../i18n/text'
 import { MenuEntries } from './MenuEntries'
 import { askAgent, askAgentEntry, isAskAgentKey } from './ask-agent'
 import { usePanelHost } from './host'

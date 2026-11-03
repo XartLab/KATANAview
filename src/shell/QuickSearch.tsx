@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { textOf } from '../panels/kit/text'
+import { textOf } from '../i18n/text'
 import { Dialog } from '@base-ui/react/dialog'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'

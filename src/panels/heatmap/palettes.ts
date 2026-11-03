@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { HeatStop } from '@katanaview/chart'
 import { msg } from '@lingui/core/macro'
-import type { Text } from '../kit/text'
+import type { Text } from '../../i18n/text'
 
 // 热力图的色板。分类照 ATAS（冷到热、单色系、分叉），比 ATAS Web 的 11 套多几套（用户 2026-10-07 要求）。
 // 色板是数据配色，跟图表里指标的配色一样写在这里，不进界面皮肤的设计 token；两个界面主题下都一样。

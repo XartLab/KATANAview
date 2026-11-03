@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, beforeAll } from 'vite-plus/test'
-import { textOf } from '../kit/text'
+import { textOf } from '../../i18n/text'
 import { emptyConfig, resolveSettings } from '../kit/config'
 import { settingsObjects } from '../kit/settings-model'
 import {

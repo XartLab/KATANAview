@@ -14,7 +14,7 @@ import type {
   TemplateSnapshot,
   ToolbarState,
 } from './types'
-import { textOf, type Text } from './text'
+import { textOf, type Text } from '../../i18n/text'
 
 // 设置模型（移植自原型 kcore.js 的 KSet：schema → coerce → 只存覆盖项）。纯函数，UI 与 Agent 共用。
 

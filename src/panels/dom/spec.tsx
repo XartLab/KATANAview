@@ -7,7 +7,7 @@ import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { templateEntries } from '../kit/TemplatesDialog'
-import type { Text } from '../kit/text'
+import type { Text } from '../../i18n/text'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { DomBody, domViews } from './DomBody'
 

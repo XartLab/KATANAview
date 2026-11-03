@@ -23,7 +23,7 @@ import type { DisplayZone } from '../../time/zone'
 // 参照 ATAS X Trading Journal（2026-10-11 实测，#232）：Journal 页的列与默认排序、New execution 的字段；
 // 数字的写法照别的面板（本地时间、等宽数字）。
 
-/** 页的名字是消息描述符（静态表，显示处用 optionsText / i18n._ 翻）。 */
+/** 页的名字是消息描述符（静态表，显示处用 textOptions / i18n._ 翻）。 */
 export const PAGES = [
   ['stats', msg`统计`],
   ['trips', msg`交易`],

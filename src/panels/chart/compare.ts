@@ -2,7 +2,7 @@
 import { msg } from '@lingui/core/macro'
 import { ADDED_SERIES_TYPES, type AddedSeriesType, type ScaleSide } from '@katanaview/chart'
 import type { Layer, LayerInput, LayerParams, PanelAction } from '../kit/types'
-import type { Text } from '../kit/text'
+import type { Text } from '../../i18n/text'
 
 // 比较 / 添加品种（#146）：比较的品种是图表的一个图层（ref 'compare'，参数里存品种、坐标轴、样式、颜色），跟指标一样存进工作区、
 // 在图例里显示、隐藏、移除、打开设置；照 TradingView Charting Library 里比较、叠加是一种指标（Compare / Overlay study）。

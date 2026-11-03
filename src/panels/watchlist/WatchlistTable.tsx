@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
-import { labelText } from '../kit/label-text'
+import { textOf } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
@@ -232,7 +232,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     refs.flatMap((ref) => rows.find((row) => row.ref === ref)?.members ?? [ref])
   const label = (column: string) => {
     const spec = ctx.spec.columns?.find((item) => item.id === column)
-    return spec ? labelText(spec.label) : column
+    return spec ? textOf(spec.label) : column
   }
   const cursor = selection.cursor !== null && order.includes(selection.cursor) ? selection.cursor : null
   const rowId = (ref: string) => `${id}-${order.indexOf(ref)}`
