@@ -8516,11 +8516,11 @@ msgstr "Seconds"
 
 #: src/workspace/PaneFrame.tsx
 msgid "移到右边"
-msgstr "Move right"
+msgstr "Move to the right"
 
 #: src/workspace/PaneFrame.tsx
 msgid "移到左边"
-msgstr "Move left"
+msgstr "Move to the left"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
