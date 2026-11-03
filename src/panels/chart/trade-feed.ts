@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t } from '@lingui/core/macro'
 import type { Bar, BarProgress, FeedStatus, UpdateKind } from '@katanaview/chart'
 import { formatQuantity } from '../kit/quantity-format'
 import type { FlowClient } from '../kit/flow-client'
@@ -28,12 +29,12 @@ export function progressNote(progress: BarProgress | null): string | null {
   const left = Math.max(0, progress.left)
   switch (progress.unit) {
     case 'trades':
-      return `还差 ${left} 笔`
+      return t`${plural(left, { other: '还差 # 笔' })}`
     case 'ticks':
-      return `还差 ${left} 跳`
+      return t`${plural(left, { other: '还差 # 跳' })}`
     case 'volume':
     case 'delta':
-      return `还差 ${formatQuantity(left, 'base')}`
+      return t`还差 ${formatQuantity(left, 'base')}`
   }
 }
 

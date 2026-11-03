@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import type { Account, AccountSource, InstrumentSpec, PositionRow } from '@katanaview/ledger'
 import { pnlAt, readOnlyLineId, readOnlyRows } from './position-lines'
+import { activateLocale } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 // 图上画哪个账户的持仓（#349）：自动 / 指定、归档与回放账户不画；盈亏文字三种单位，手算。
 

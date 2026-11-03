@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import { NO_PNL, pnlText } from './position-pnl'
+import { activateLocale } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 const base = { qty: '2', avgPrice: '100', price: '102.5', money: { amount: '5', currency: 'USDT' }, tick: '0.5' }
 

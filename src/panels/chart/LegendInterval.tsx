@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import type { PanelContext } from '../kit/types'
 import { timeframeLabel } from './shared'
 import { TimeframePopover } from './TimeframePopover'
@@ -9,9 +10,15 @@ import { TimeframePopover } from './TimeframePopover'
 // 悬停的样子（淡底色加正文色）是按 OpenMarket 图例按钮的做法定的，TradingView 本身的悬停样式没有实测，待核对。
 
 export function LegendInterval({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const label = timeframeLabel(ctx)
   return (
-    <TimeframePopover ctx={ctx} className="kc-legend-interval" label={`${label}，改时间框架`} title="时间框架">
+    <TimeframePopover
+      ctx={ctx}
+      className="kc-legend-interval"
+      label={t`${label}，改时间框架`}
+      title={t({ message: '时间框架', context: 'tooltip' })}
+    >
       {label}
     </TimeframePopover>
   )

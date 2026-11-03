@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import { textOf } from '../kit/text'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { ChartTypeIcon } from './ChartTypeIcon'
@@ -23,7 +25,7 @@ const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
   return [
     ...FOOTPRINT_PRESETS.map((preset): MenuEntry => ({
       type: 'item',
-      label: preset.label,
+      label: textOf(preset.label),
       keys: preset.hotkey && hotkeyKeys(preset.hotkey),
       checked:
         footprint &&
@@ -33,7 +35,7 @@ const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
       onSelect: () => chooseFootprint(ctx, preset),
     })),
     { type: 'separator' },
-    { type: 'item', label: `${FOOTPRINT_NAME}设置…`, onSelect: () => ctx.openSettings('footprint') },
+    { type: 'item', label: t`${textOf(FOOTPRINT_NAME)}设置…`, onSelect: () => ctx.openSettings('footprint') },
   ]
 }
 
@@ -71,6 +73,6 @@ export const chartTypeEntries = (ctx: PanelContext): MenuEntry[] => {
     ]),
     // 分时预设（#459）：不是图型，是一组设置的快捷入口（基线图、昨收为基准、区间 1 天、均价线），放在图型的最后。
     { type: 'separator' },
-    { type: 'item', label: '分时（昨收为基准）', onSelect: () => applyIntradayPreset(ctx) },
+    { type: 'item', label: t`分时（昨收为基准）`, onSelect: () => applyIntradayPreset(ctx) },
   ]
 }

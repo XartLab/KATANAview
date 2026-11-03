@@ -4,6 +4,7 @@
 // - 文案目录（src 下所有 locales/*.po：src/i18n/locales 与按面板拆开的 src/panels/<面板>/locales，#1320）：两边条目取并集，再跑 `pnpm i18n:extract`（lingui extract --clean）去掉没人用的、排好序；
 // - docs/parity 的统计表：取 main 的；表正文的行按第一列编号三方合并（两边改了不同的行都留，同一行改得不一样才算冲突）；
 // - docs/architecture/adr/README.md 的索引表：按编号取并集、按编号排；
+// - scripts/lint/i18n-allowlist.json：取两边数组的交集（清单只减不增，两边各删的行都该删），排序写回；
 // - .github/ 与 scripts/ci/ 的冲突：取 main 的（基础设施只有一个主人），输出里列出丢掉的文件；
 // - .changes/unreleased 撞名的片段：分支这一边改名，内容不动。
 // 其余冲突一律不碰：列出文件，退出码 1，合并停在进行中的状态，人解完 `git commit` 即可。
@@ -18,7 +19,9 @@ import { git, gitOut, sh } from './git.mjs'
 import {
   applyTranslations,
   changedTranslations,
+  ALLOWLIST,
   freeFragmentName,
+  intersectAllowlist,
   isInfraPath,
   mergePo,
   resolveAdrIndex,
@@ -70,7 +73,7 @@ export function isDirty(cwd) {
 /**
  * 把 ref 合进当前分支，机械冲突自动解。
  * @returns {{ ref: string, upToDate: boolean, committed: boolean, conflicts: string[], errors: string[],
- *   resolved: { po: string[], parity: string[], rows: string[], adr: string[], infra: string[],
+ *   resolved: { po: string[], parity: string[], rows: string[], adr: string[], allowlist: string[], infra: string[],
  *     fragments: { from: string, to: string }[] },
  *   rowConflicts: { file: string, keys: string[] }[], notes: string[],
  *   poConflicts: { file: string, msgid: string, ours: string, theirs: string }[] }}
@@ -82,7 +85,7 @@ export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = 
     committed: false,
     conflicts: [],
     errors: [],
-    resolved: { po: [], parity: [], rows: [], adr: [], infra: [], fragments: [] },
+    resolved: { po: [], parity: [], rows: [], adr: [], allowlist: [], infra: [], fragments: [] },
     rowConflicts: [],
     notes: [],
     poConflicts: [],
@@ -163,6 +166,10 @@ export function mergeInto({ cwd, ref, message, extract = DEFAULT_EXTRACT, log = 
         result.conflicts.push(file)
         if (r.conflictKeys.length > 0) result.rowConflicts.push({ file, keys: r.conflictKeys })
       }
+    } else if (file === ALLOWLIST && has(2, 3)) {
+      writeFileSync(join(cwd, file), intersectAllowlist(stage(cwd, 2, file), stage(cwd, 3, file)))
+      git(cwd, ['add', file])
+      result.resolved.allowlist.push(file)
     } else if (isInfraPath(file)) {
       // main 删了它：跟着删；否则取 main 的那一版
       if (has(3)) git(cwd, ['checkout', '--theirs', '--', file])
@@ -198,6 +205,7 @@ export function describeResult(r) {
   for (const f of r.resolved.parity) lines.push(`自动解 ${f}：统计取 main 的`)
   for (const f of r.resolved.rows) lines.push(`自动解 ${f}：表格行按编号三方合并`)
   for (const f of r.resolved.adr) lines.push(`自动解 ${f}：索引行按编号取并集、排序`)
+  for (const f of r.resolved.allowlist) lines.push(`自动解 ${f}：allowlist 取交集`)
   for (const n of r.notes) lines.push(`  注意：${n}`)
   for (const f of r.resolved.fragments) lines.push(`自动解片段撞名：分支的片段改名为 ${f.to}`)
   if (r.poConflicts.length > 0) {

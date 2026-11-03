@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
+import { textOf } from '../kit/text'
 import { emptyConfig, resolveSettings } from '../kit/config'
 import { settingsObjects } from '../kit/settings-model'
 import {
@@ -16,6 +17,9 @@ import {
   valueLineMode,
 } from './axis-values'
 import { chartSpec } from './spec'
+import { activateLocale } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 const defaults = resolveSettings(chartSpec, {})
 const field = (key: string) => chartSpec.fields.find((item) => item.key === key)
@@ -23,13 +27,13 @@ const field = (key: string) => chartSpec.fields.find((item) => item.key === key)
 describe('指标和财务数据', () => {
   it('是「名称 / 值」多选下拉（照 TradingView），默认只勾值，一个都没选写「隐藏」', () => {
     expect(field('studyLabels')).toMatchObject({
-      label: '指标和财务数据',
+      label: { message: '指标和财务数据' },
       type: 'multi',
       default: ['value'],
-      dropdown: { empty: '隐藏' },
+      dropdown: { empty: { message: '隐藏' } },
       options: [
-        ['name', '名称'],
-        ['value', '值'],
+        ['name', { message: '名称' }],
+        ['value', { message: '值' }],
       ],
     })
     expect(STUDY_LABEL_PARTS.map(([id]) => id)).toEqual(['name', 'value'])
@@ -55,13 +59,13 @@ describe('高点和低点 / Bid 和 Ask', () => {
       ['bidAsk', 'Bid 和 Ask'],
     ] as const) {
       expect(field(key)).toMatchObject({
-        label,
+        label: { message: label },
         type: 'multi',
         default: [],
-        dropdown: { empty: '隐藏' },
+        dropdown: { empty: { message: '隐藏' } },
         options: [
-          ['value', '值'],
-          ['line', '线形图'],
+          ['value', { message: '值' }],
+          ['line', { message: '线形图' }],
         ],
       })
     }
@@ -74,7 +78,7 @@ describe('高点和低点 / Bid 和 Ask', () => {
   it('颜色：高点和低点一个色（留空涨跌色）；Bid、Ask 各一个', () => {
     expect(highLowFields.map((item) => item.key)).toEqual(['highLow', 'highLowColor'])
     expect(bidAskFields.map((item) => item.key)).toEqual(['bidAsk', 'bidColor', 'askColor'])
-    expect(bidAskFields.map((item) => item.label)).toEqual(['Bid 和 Ask', 'Bid 颜色', 'Ask 颜色'])
+    expect(bidAskFields.map((item) => textOf(item.label))).toEqual(['Bid 和 Ask', 'Bid 颜色', 'Ask 颜色'])
     expect(highLowColor(defaults.highLowColor)).toBeNull()
     expect(highLowColor('#336699')).toBe('#336699')
     expect(highLowColor('  ')).toBeNull()

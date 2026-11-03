@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../kit/text'
+import { msg } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Bookmark, CalendarDays, Dices, FastForward, Pause, Play, Scissors, SkipForward, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -44,8 +47,8 @@ import { REPLAY_SPEEDS } from '../../connections/replay'
 // 这一段的回放交易按 K 线估算时，回放时刻旁标「按 K 线估算」（#394，决策记录 0032）。
 
 const SCOPES = [
-  ['single', '单图'],
-  ['all', '全部图表'],
+  ['single', msg`单图`],
+  ['all', msg`全部图表`],
 ] as const
 
 export function ReplayBar({ ctx }: { ctx: PanelContext }) {
@@ -54,6 +57,7 @@ export function ReplayBar({ ctx }: { ctx: PanelContext }) {
 }
 
 function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const replay = useReplay()
   const mine = replayFollows(replay, ctx.instance.id) ? replay : null
@@ -100,10 +104,16 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
   )
   const time = mine ? replayTime(mine, now) : null
   const done = mine ? caughtUp(mine, now) : false
-  const state = !mine ? '选择起点' : done ? '已追上现在' : mine.playing ? `回放中 ${speedText(mine.speed)}` : '已暂停'
+  const state = !mine
+    ? t`选择起点`
+    : done
+      ? t`已追上现在`
+      : mine.playing
+        ? t`回放中 ${speedText(mine.speed)}`
+        : t`已暂停`
   const stepValue = mode.step === 'auto' ? 'auto' : String(mode.step)
   const stepOptionsList: (readonly [string, string])[] = [
-    ['auto', `自动选择（${stepLabel(auto)}）`],
+    ['auto', t`自动选择（${stepLabel(auto)}）`],
     ...choiceList.map((step) => [String(step), stepLabel(step)] as const),
   ]
   const picking = mode.pick
@@ -118,7 +128,7 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
       : symbol !== null && host.execution.replayFidelity(symbol) === 'bar'
 
   return (
-    <div ref={barRef} className="kc-replay-bar" role="toolbar" aria-label="回放" onKeyDown={roving.onKeyDown}>
+    <div ref={barRef} className="kc-replay-bar" role="toolbar" aria-label={t`回放`} onKeyDown={roving.onKeyDown}>
       <span className="kc-replay-state">
         <Led state={!mine ? 'off' : done ? 'ok' : mine.playing ? 'warn' : 'off'} label={state} />
         <span role="status">{state}</span>
@@ -126,8 +136,8 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
       {mine && (
         <>
           <IconButton
-            label={picking ? '取消选起点' : '重选起点'}
-            title={picking ? '取消选起点' : '重选起点：点图上一根 K 线'}
+            label={picking ? t`取消选起点` : t`重选起点`}
+            title={picking ? t`取消选起点` : t`重选起点：点图上一根 K 线`}
             aria-pressed={picking}
             className={picking ? 'is-on' : ''}
             onClick={() => (picking ? cancelPick() : pickAgain())}
@@ -135,86 +145,94 @@ function Bar({ ctx, mode }: { ctx: PanelContext; mode: ReplayMode }) {
             <Scissors />
           </IconButton>
           <IconButton
-            label={mine.playing ? '暂停' : '播放'}
-            title={`${mine.playing ? '暂停' : '播放'} ${hotkeyText('chart.replayPlay')}`}
+            label={mine.playing ? t`暂停` : t`播放`}
+            title={`${mine.playing ? t({ message: '暂停', context: 'tooltip' }) : t({ message: '播放', context: 'tooltip' })} ${hotkeyText('chart.replayPlay')}`}
             disabled={done}
             onClick={togglePlay}
           >
             {mine.playing ? <Pause /> : <Play />}
           </IconButton>
           <IconButton
-            label="前进一根"
-            title={`前进一根（一个回放周期：${stepLabel(mine.step)}） ${hotkeyText('chart.replayStep')}`}
+            label={t`前进一根`}
+            title={t`前进一根（一个回放周期：${stepLabel(mine.step)}） ${hotkeyText('chart.replayStep')}`}
             disabled={done}
             onClick={stepForward}
           >
             <SkipForward />
           </IconButton>
           <Select
-            label="回放速度"
+            label={t`回放速度`}
             value={String(mine.speed)}
             options={speeds}
             onValue={(value) => chooseSpeed(Number(value))}
             width={76}
           />
           <Select
-            label="回放周期"
+            label={t`回放周期`}
             value={stepValue}
             options={stepOptionsList}
             onValue={(value) => chooseStep(value === 'auto' ? 'auto' : Number(value), ctx, host)}
             width={150}
           />
-          <Lcd label={`回放时刻（${zoneShort(zone)}）`} value={time === null ? null : clockText(time, zone)} inline />
+          <Lcd label={t`回放时刻（${zoneShort(zone)}）`} value={time === null ? null : clockText(time, zone)} inline />
           <IconButton
-            label="回放模板"
-            title="回放模板：把这段回放存下来，或从存过的模板从头开始"
+            label={t`回放模板`}
+            title={t({ message: '回放模板：把这段回放存下来，或从存过的模板从头开始', context: 'tooltip' })}
             onClick={() => ctx.openPanelDialog('replayTemplates')}
           >
             <Bookmark />
           </IconButton>
-          {estimate && <EstimateBadge prefix={account ? undefined : '这一刻没有逐笔：现在开回放交易会按 K 线估算。'} />}
+          {estimate && (
+            <EstimateBadge prefix={account ? undefined : t`这一刻没有逐笔：现在开回放交易会按 K 线估算。`} />
+          )}
         </>
       )}
       {!mine && (
         <>
-          <span className="kc-replay-hint">点图上一根 K 线作为起点</span>
+          <span className="kc-replay-hint">
+            <Trans>点图上一根 K 线作为起点</Trans>
+          </span>
           <Button size="sm" onClick={() => ctx.openPanelDialog('replayDate')}>
             <CalendarDays />
-            选择日期…
+            <Trans>选择日期…</Trans>
           </Button>
           <Button size="sm" onClick={() => startRandom(ctx, host)}>
             <Dices />
-            随机 K 线
+            <Trans>随机 K 线</Trans>
           </Button>
           <Button size="sm" onClick={() => ctx.openPanelDialog('replayTemplates')}>
             <Bookmark />
-            模板…
+            <Trans>模板…</Trans>
           </Button>
           {saved && (
             <Button size="sm" variant="primary" onClick={() => continueReplay(ctx, host, saved)}>
               <FastForward />
-              继续（{clockText(saved.time, zone)}）
+              <Trans>继续（{clockText(saved.time, zone)}）</Trans>
             </Button>
           )}
         </>
       )}
       <Segmented
         size="sm"
-        label="回放范围"
+        label={t`回放范围`}
         value={mode.scope}
-        options={SCOPES}
+        options={SCOPES.map(([id, label]) => [id, textOf(label)] as const)}
         onValue={(value) => chooseScope(value as ReplayMode['scope'], ctx, host)}
       />
       {mine && (
         <Button
           size="sm"
           onClick={() => jumpToRealtime(ctx, host)}
-          title="结束回放，图回到最新；开了回放交易的话一并结束"
+          title={t({ message: '结束回放，图回到最新；开了回放交易的话一并结束', context: 'tooltip' })}
         >
-          跳回实时
+          <Trans>跳回实时</Trans>
         </Button>
       )}
-      <IconButton label="退出回放" title="退出回放（保存会话，之后可以继续）" onClick={() => exitReplay(ctx)}>
+      <IconButton
+        label={t`退出回放`}
+        title={t({ message: '退出回放（保存会话，之后可以继续）', context: 'tooltip' })}
+        onClick={() => exitReplay(ctx)}
+      >
         <X />
       </IconButton>
     </div>

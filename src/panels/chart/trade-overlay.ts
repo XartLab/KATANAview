@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import {
-  EXIT_LEG_TEXT,
   exitLegOf,
   type ExitLegName,
   dec,
@@ -80,7 +80,10 @@ export type TradeLineSpec = {
 
 export const isLive = (order: Pick<Order, 'state'>) => order.state === 'working' || order.state === 'partial'
 
-const sideName = (side: Side) => (side === 'buy' ? '买' : '卖')
+/** 止盈、止损的名字（台账里的备注是写下去的数据，不随语言变；这里是显示用的）。 */
+export const exitLegName = (leg: 'takeProfit' | 'stopLoss') =>
+  leg === 'takeProfit' ? t`止盈` : t({ message: '止损', context: '止盈止损腿' })
+const sideName = (side: Side) => (side === 'buy' ? t`买` : t`卖`)
 const tone = (side: Side): LineTone => (side === 'buy' ? 'buy' : 'sell')
 
 /** 数量文字：部分成交时写「已成交/总量」；位数按数量步长（ledger/format.ts），步长不知道时最多 8 位去掉末尾的 0。 */
@@ -119,7 +122,7 @@ export function orderLines(
         target: { kind: 'order', orderId: order.id, field },
         price,
         tone: tone(order.side),
-        title: exit ? EXIT_LEG_TEXT[exit.leg] : name,
+        title: exit ? exitLegName(exit.leg) : name,
         body: projected && projected.text !== '—' ? projected.text : qtyText(order, qtyPlaces),
         bodyTone: projected && projected.text !== '—' ? projected.tone : null,
         protection: exit?.protection === true,
@@ -134,8 +137,8 @@ export function orderLines(
     if (order.type === 'limit') one('price', `${side} ${typeName('limit')}`)
     else if (order.type === 'stop') one('stopPrice', `${side} ${typeName('stop')}`)
     else if (order.type === 'stop_limit') {
-      one('stopPrice', `${side} ${typeName('stop_limit')}触发`)
-      one('price', `${side} ${typeName('stop_limit')}限价`)
+      one('stopPrice', t`${side} ${typeName('stop_limit')}触发`)
+      one('price', t`${side} ${typeName('stop_limit')}限价`)
     }
   }
   return out
@@ -178,7 +181,9 @@ export function positionLine(position: PositionInput | null, options: PositionLi
     target: { kind: 'position' },
     price,
     tone: 'position',
-    title: `${qty.gt(0) ? '多' : '空'} ${formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)}`,
+    title: qty.gt(0)
+      ? t`多 ${formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)}`
+      : t`空 ${formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)}`,
     body: pnl?.text ?? '—',
     bodyTone: pnl?.tone ?? null,
     protection: false,
@@ -229,16 +234,16 @@ export function fillRole(
   const hits = trips.flatMap((trip) =>
     trip.steps.filter((step) => step.fillId === fillId).map((step) => ({ trip, step })),
   )
-  if (hits.length === 0) return { text: side === 'buy' ? '买' : '卖', effect: null }
-  const dirText = (trip: Trip) => (trip.direction === 'long' ? '多' : '空')
+  if (hits.length === 0) return { text: side === 'buy' ? t`买` : t`卖`, effect: null }
   if (hits.length > 1) {
     const opened = hits.find((hit) => hit.step.effect === 'open') ?? hits[hits.length - 1]
-    return { text: `反手开${dirText(opened.trip)}`, effect: 'reverse' }
+    return { text: opened.trip.direction === 'long' ? t`反手开多` : t`反手开空`, effect: 'reverse' }
   }
   const { trip, step } = hits[0]
-  if (step.effect === 'close') return { text: `平${dirText(trip)}`, effect: 'close' }
+  if (step.effect === 'close') return { text: trip.direction === 'long' ? t`平多` : t`平空`, effect: 'close' }
   const first = dec(step.qtyAfter).minus(dec(step.qty)).isZero()
-  return { text: `${first ? '开' : '加'}${dirText(trip)}`, effect: first ? 'open' : 'add' }
+  const long = trip.direction === 'long'
+  return { text: first ? (long ? t`开多` : t`开空`) : long ? t`加多` : t`加空`, effect: first ? 'open' : 'add' }
 }
 
 /** 聚焦的那一笔：trip 是它的 id（null 没有聚焦）；spec 用来算开仓成本（没有就不写百分比）；qtyPlaces 同成交标签。 */
@@ -263,14 +268,15 @@ function focusLabel(trip: Trip, focus: TripFocusInput): { title: string; body: s
     (total, step) => (step.effect === 'close' ? total.plus(dec(step.qty)) : total),
     dec('0'),
   )
-  const title = `平${trip.direction === 'long' ? '多' : '空'} ${formatQty(closed.toFixed(), focus.qtyPlaces)}`
+  const closedText = formatQty(closed.toFixed(), focus.qtyPlaces)
+  const title = trip.direction === 'long' ? t`平多 ${closedText}` : t`平空 ${closedText}`
   const money = `${formatSignedMoney(trip.net, trip.pnlCurrency)} ${trip.pnlCurrency}`
   const cost = focus.spec ? tripEntryCost(trip, focus.spec) : null
   return {
     title,
     // 平空是买入出场、平多是卖出出场
     exit: trip.direction === 'long' ? 'sell' : 'buy',
-    body: cost?.gt(0) ? `${money}（${signedPercent(dec(trip.net).div(cost).times(100))}）` : money,
+    body: cost?.gt(0) ? t`${money}（${signedPercent(dec(trip.net).div(cost).times(100))}）` : money,
   }
 }
 

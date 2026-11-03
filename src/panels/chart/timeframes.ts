@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import { textOf } from '../kit/text'
 import { translateText } from '../../i18n/translate-message'
 import {
   FRAME_LIMITS,
@@ -197,8 +199,22 @@ export type Section =
   | { id: string; name: string; kind: 'time'; has: (timeId: string) => boolean }
   | { id: string; name: string; kind: BarKind }
 export const SECTIONS: readonly Section[] = [
-  ...TIMEFRAME_GROUPS.map(([id, name, has]): Section => ({ id, name, kind: 'time', has })),
-  ...BAR_KINDS.map((kind): Section => ({ id: kind, name: labelOf(BAR_TYPES, kind), kind })),
+  // 名字现读（切语言跟着变），不要展开复制这些对象。
+  ...TIMEFRAME_GROUPS.map(([id, name, has]): Section => ({
+    id,
+    get name() {
+      return textOf(name)
+    },
+    kind: 'time',
+    has,
+  })),
+  ...BAR_KINDS.map((kind): Section => ({
+    id: kind,
+    get name() {
+      return labelOf(BAR_TYPES, kind)
+    },
+    kind,
+  })),
 ]
 
 // ── 自定义的时间柱 ──────────────────────────────────────────
@@ -222,12 +238,12 @@ export type FrameDraft =
  */
 export function draftFrame(unit: FrameUnit, n: number, customs: readonly string[]): FrameDraft {
   const name = translateText(FRAME_UNIT_NAMES[unit])
-  if (!Number.isSafeInteger(n) || n < 1) return { ok: false, problem: `${name}要填正整数` }
+  if (!Number.isSafeInteger(n) || n < 1) return { ok: false, problem: t`${name}要填正整数` }
   const frame = canonicalFrame(unit, n)
-  if (!frame) return { ok: false, problem: `${name}最多 ${FRAME_LIMITS[unit]}，更长的换大一点的单位` }
+  if (!frame) return { ok: false, problem: t`${name}最多 ${FRAME_LIMITS[unit]}，更长的换大一点的单位` }
   const id = frameId(frame)
   const label = translateText(frameLabel(id))
-  if (TIMEFRAME_IDS.includes(id) || customs.includes(id)) return { ok: false, problem: `列表里已经有 ${label}` }
+  if (TIMEFRAME_IDS.includes(id) || customs.includes(id)) return { ok: false, problem: t`列表里已经有 ${label}` }
   return { ok: true, id, label, section: timeSectionOf(id)?.name ?? '', folded: frame.unit !== unit }
 }
 

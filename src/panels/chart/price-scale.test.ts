@@ -74,7 +74,7 @@ describe('价格轴设置 → 引擎选项', () => {
     const fields = Object.fromEntries(chartSpec.fields.map((field) => [field.key, field]))
     expect(fields.priceScale).toMatchObject({
       tab: 'priceAxis',
-      options: expect.arrayContaining([['indexed', '以 100 为基准']]),
+      options: expect.arrayContaining([['indexed', expect.objectContaining({ message: '以 100 为基准' })]]),
     })
     expect(fields.priceScaleSide).toMatchObject({ tab: 'priceAxis', type: 'enum', default: 'right' })
     expect(fields.lockPriceRatio).toMatchObject({ tab: 'priceAxis', type: 'bool', default: false })

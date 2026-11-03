@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { openSourceIds } from '../../connections/connection'
 import type { ChartApi, PriceLine } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
@@ -33,7 +34,7 @@ export function usePrevCloseBase({ api, ctx, symbol, replay }: ChartFeatureEnv) 
       label.current = null
       return
     }
-    const look = { price: base, title: '昨收', color: token('--ink-300', '#8f887a'), lineVisible: false }
+    const look = { price: base, title: t`昨收`, color: token('--ink-300', '#8f887a'), lineVisible: false }
     if (label.current) label.current.applyOptions(look)
     else label.current = chart.createPriceLine({ ...look, lineStyle: 'dashed', id: 'prev-close-base' })
   })
