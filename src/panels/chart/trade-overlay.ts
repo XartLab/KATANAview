@@ -81,7 +81,8 @@ export type TradeLineSpec = {
 export const isLive = (order: Pick<Order, 'state'>) => order.state === 'working' || order.state === 'partial'
 
 /** 止盈、止损的名字（台账里的备注是写下去的数据，不随语言变；这里是显示用的）。 */
-export const exitLegName = (leg: 'takeProfit' | 'stopLoss') => (leg === 'takeProfit' ? t`止盈` : t`止损`)
+export const exitLegName = (leg: 'takeProfit' | 'stopLoss') =>
+  leg === 'takeProfit' ? t`止盈` : t({ message: '止损', context: '止盈止损腿' })
 const sideName = (side: Side) => (side === 'buy' ? t`买` : t`卖`)
 const tone = (side: Side): LineTone => (side === 'buy' ? 'buy' : 'sell')
 

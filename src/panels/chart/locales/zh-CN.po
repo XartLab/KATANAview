@@ -39,6 +39,12 @@ msgstr "(高+低+收)/3"
 msgid "[图表] {code} {timeframe} · {span}"
 msgstr "[图表] {code} {timeframe} · {span}"
 
+#. placeholder {0}: ticks.abs().toNumber()
+#. placeholder {1}: signed(ticks, 0, 1)
+#: src/panels/chart/position-pnl.ts
+msgid "{0, plural, other {{1} 跳}}"
+msgstr "{0, plural, other {{1} 跳}}"
+
 #. placeholder {0}: step / MINUTE
 #: src/panels/chart/replay.ts
 msgid "{0, plural, other {# 分钟}}"
@@ -122,11 +128,6 @@ msgstr "{0} 的线"
 #: src/panels/chart/ChartBody.tsx
 msgid "{0} 要逐笔成交，下一步做；先按蜡烛画"
 msgstr "{0} 要逐笔成交，下一步做；先按蜡烛画"
-
-#. placeholder {0}: signed(ticks, 0, 1)
-#: src/panels/chart/position-pnl.ts
-msgid "{0} 跳"
-msgstr "{0} 跳"
 
 #. placeholder {0}: rows.length
 #: src/panels/chart/ObjectTreeDialog.tsx
@@ -1646,6 +1647,7 @@ msgid "study.vsa-wsd.plot.buy"
 msgstr "买点"
 
 #: src/panels/chart/spec.tsx
+msgctxt "设置页签"
 msgid "交易"
 msgstr "交易"
 
@@ -2414,6 +2416,7 @@ msgid "drawing.section.content.title"
 msgstr "内容"
 
 #: src/panels/chart/spec.tsx
+msgctxt "足迹"
 msgid "内容"
 msgstr "内容"
 
@@ -2886,6 +2889,7 @@ msgid "几个最小价位并成一档"
 msgstr "几个最小价位并成一档"
 
 #: src/panels/chart/ChartBody.tsx
+msgctxt "状态"
 msgid "出错"
 msgstr "出错"
 
@@ -3228,7 +3232,6 @@ msgid "study.pattern-doji.title"
 msgstr "十字星"
 
 #: src/panels/chart/ChartBody.tsx
-#: src/panels/chart/shared.ts
 msgid "十字线"
 msgstr "十字线"
 
@@ -3240,6 +3243,11 @@ msgstr "十字线"
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.cross-line.title"
+msgstr "十字线"
+
+#: src/panels/chart/shared.ts
+msgctxt "光标"
+msgid "十字线"
 msgstr "十字线"
 
 #: src/panels/chart/spec.tsx
@@ -4061,6 +4069,7 @@ msgid "drawing.regression-trend.title"
 msgstr "回归趋势"
 
 #: src/panels/chart/spec.tsx
+msgctxt "Reversal 柱"
 msgid "回撤"
 msgstr "回撤"
 
@@ -4528,6 +4537,7 @@ msgid "坐标"
 msgstr "坐标"
 
 #: src/panels/chart/compare.ts
+msgctxt "比较"
 msgid "坐标轴"
 msgstr "坐标轴"
 
@@ -5852,6 +5862,7 @@ msgid "study.kd-slow.title"
 msgstr "慢速随机指标"
 
 #: src/panels/chart/spec.tsx
+msgctxt "Order Flow"
 msgid "成交"
 msgstr "成交"
 
@@ -7826,8 +7837,12 @@ msgstr "次细"
 msgid "止"
 msgstr "止"
 
-#: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/TradeOverlay.tsx
+msgid "止损"
+msgstr "止损"
+
+#: src/panels/chart/trade-overlay.ts
+msgctxt "止盈止损腿"
 msgid "止损"
 msgstr "止损"
 
@@ -10797,6 +10812,7 @@ msgid "这种绘图没有文字选项。"
 msgstr "这种绘图没有文字选项。"
 
 #: src/panels/chart/ChartAccountStrip.tsx
+msgctxt "动作"
 msgid "连接"
 msgstr "连接"
 

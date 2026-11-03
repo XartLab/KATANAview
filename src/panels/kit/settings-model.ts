@@ -50,7 +50,7 @@ export function settingsObjects(
       const groups = new Map<string, FieldSpec[]>()
       for (const field of fieldsOf(id)) {
         // 小节 id 用源文，不随界面语言变；显示的名字现翻。
-        const group = field.group === undefined ? name : sourceText(field.group)
+        const group = field.group === undefined ? sourceText(tabName) : sourceText(field.group)
         groups.set(group, [...(groups.get(group) ?? []), field])
       }
       return {
@@ -59,7 +59,7 @@ export function settingsObjects(
         kind: 'fields',
         groups: [...groups].map(([group, fields]) => ({
           id: `${id}:${group}`,
-          name: fields[0].group === undefined ? group : textOf(fields[0].group),
+          name: fields[0].group === undefined ? name : textOf(fields[0].group),
           fields,
           resetsTab: false,
         })),

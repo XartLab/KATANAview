@@ -184,7 +184,7 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'reversalValue',
-    label: msg`回撤`,
+    label: msg({ message: '回撤', context: 'Reversal 柱' }),
     hint: msg({ message: 'Reversal 柱：走出 Probe 后回撤多少个最小价位收柱', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
@@ -621,7 +621,7 @@ const fields: FieldSpec[] = [
   {
     key: 'footprintContent',
     group: msg`显示`,
-    label: msg`内容`,
+    label: msg({ message: '内容', context: '足迹' }),
     tab: 'footprint',
     type: 'enum',
     default: 'bidAsk',
@@ -855,8 +855,8 @@ const fields: FieldSpec[] = [
 
   {
     key: 'orderFlowTrades',
-    group: msg`成交`,
-    label: msg`成交`,
+    group: msg({ message: '成交', context: 'Order Flow' }),
+    label: msg({ message: '成交', context: 'Order Flow' }),
     tab: 'orderFlow',
     type: 'enum',
     default: 'cumulative',
@@ -869,7 +869,7 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'orderFlowMinutes',
-    group: msg`成交`,
+    group: msg({ message: '成交', context: 'Order Flow' }),
     label: msg`加载最近`,
     tab: 'orderFlow',
     type: 'enum',
@@ -879,7 +879,7 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'orderFlowMinVolume',
-    group: msg`成交`,
+    group: msg({ message: '成交', context: 'Order Flow' }),
     label: msg`大单起点（量）`,
     tab: 'orderFlow',
     type: 'number',
@@ -1648,7 +1648,7 @@ export const chartSpec: PanelSpec = {
     ['footprint', FOOTPRINT_NAME],
     ['tpo', TPO_NAME],
     ['orderFlow', 'Order Flow'],
-    ['trading', msg`交易`],
+    ['trading', msg({ message: '交易', context: '设置页签' })],
     ['drawing', msg`绘图`],
   ],
   fields,

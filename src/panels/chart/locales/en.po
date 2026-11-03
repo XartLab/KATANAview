@@ -39,6 +39,12 @@ msgstr "HLC3"
 msgid "[图表] {code} {timeframe} · {span}"
 msgstr "[Chart] {code} {timeframe} · {span}"
 
+#. placeholder {0}: ticks.abs().toNumber()
+#. placeholder {1}: signed(ticks, 0, 1)
+#: src/panels/chart/position-pnl.ts
+msgid "{0, plural, other {{1} 跳}}"
+msgstr "{0, plural, one {{1} tick} other {{1} ticks}}"
+
 #. placeholder {0}: step / MINUTE
 #: src/panels/chart/replay.ts
 msgid "{0, plural, other {# 分钟}}"
@@ -68,7 +74,7 @@ msgstr "{0, plural, one {Delete # indicator} other {Delete # indicators}}"
 #. placeholder {1}: preset.title
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "{0, plural, other {已添加「{1}」# 个指标}}"
-msgstr "{0, plural, one {Added {1}: # indicator} other {Added {1}: # indicators}}"
+msgstr "{0, plural, one {Added # indicator from {1}} other {Added # indicators from {1}}}"
 
 #. placeholder {0}: check.definition.inputs.length
 #: src/panels/chart/MyScripts.tsx
@@ -122,11 +128,6 @@ msgstr "{0} line"
 #: src/panels/chart/ChartBody.tsx
 msgid "{0} 要逐笔成交，下一步做；先按蜡烛画"
 msgstr "{0} needs tick data, which is coming next; drawn as candles for now"
-
-#. placeholder {0}: signed(ticks, 0, 1)
-#: src/panels/chart/position-pnl.ts
-msgid "{0} 跳"
-msgstr "{0} ticks"
 
 #. placeholder {0}: rows.length
 #: src/panels/chart/ObjectTreeDialog.tsx
@@ -1646,8 +1647,9 @@ msgid "study.vsa-wsd.plot.buy"
 msgstr "Buy dots"
 
 #: src/panels/chart/spec.tsx
+msgctxt "设置页签"
 msgid "交易"
-msgstr "Trades"
+msgstr "Trading"
 
 #: src/panels/chart/symbol-info.ts
 msgid "交易所"
@@ -1758,11 +1760,11 @@ msgstr "Symbol"
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
 msgid "代码：BTCUSDT.P；描述：BTC / USDT 永续（交易对加品种类型，品种目录里没有更长的名字）；代码加描述：两个都写"
-msgstr "Ticker: BTCUSDT.P; Description: BTC / USDT Perpetual (pair plus instrument type; the directory has no longer name); Ticker and description: both"
+msgstr "Symbol: BTCUSDT.P; Description: BTC / USDT Perpetual (pair plus instrument type; the directory has no longer name); Symbol and description: both"
 
 #: src/panels/chart/status-line.ts
 msgid "代码加描述"
-msgstr "Ticker and description"
+msgstr "Symbol and description"
 
 #: src/panels/chart/price-scale.ts
 #: src/panels/chart/shared.ts
@@ -2414,8 +2416,9 @@ msgid "drawing.section.content.title"
 msgstr "Content"
 
 #: src/panels/chart/spec.tsx
+msgctxt "足迹"
 msgid "内容"
-msgstr "content"
+msgstr "Content"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "内置"
@@ -2886,8 +2889,9 @@ msgid "几个最小价位并成一档"
 msgstr "How many ticks make up one level"
 
 #: src/panels/chart/ChartBody.tsx
+msgctxt "状态"
 msgid "出错"
-msgstr "Faulted"
+msgstr "Error"
 
 #. placeholder {0}: status.message
 #: src/panels/chart/ChartBody.tsx
@@ -3228,7 +3232,6 @@ msgid "study.pattern-doji.title"
 msgstr "Doji"
 
 #: src/panels/chart/ChartBody.tsx
-#: src/panels/chart/shared.ts
 msgid "十字线"
 msgstr "Crosshair"
 
@@ -3241,6 +3244,11 @@ msgstr "Crosshair"
 #: src/panels/chart/drawings.ts
 msgid "drawing.cross-line.title"
 msgstr "Cross line"
+
+#: src/panels/chart/shared.ts
+msgctxt "光标"
+msgid "十字线"
+msgstr "Cross"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -3479,7 +3487,7 @@ msgstr "Cancel rename"
 
 #: src/panels/chart/trade-menu.ts
 msgid "取消止损"
-msgstr "Cancel stop"
+msgstr "Cancel stop loss"
 
 #: src/panels/chart/trade-menu.ts
 msgid "取消止盈"
@@ -4061,8 +4069,9 @@ msgid "drawing.regression-trend.title"
 msgstr "Regression trend"
 
 #: src/panels/chart/spec.tsx
+msgctxt "Reversal 柱"
 msgid "回撤"
-msgstr "Drawdown"
+msgstr "Pullback"
 
 #: src/panels/chart/CustomIntervalDialog.tsx
 msgid "回撤 Value"
@@ -4528,8 +4537,9 @@ msgid "坐标"
 msgstr "Coordinates"
 
 #: src/panels/chart/compare.ts
+msgctxt "比较"
 msgid "坐标轴"
-msgstr "Scales"
+msgstr "Price scale"
 
 #: src/panels/chart/canvas-appearance.ts
 msgid "坐标轴文字大小"
@@ -5852,8 +5862,9 @@ msgid "study.kd-slow.title"
 msgstr "KD - Slow"
 
 #: src/panels/chart/spec.tsx
+msgctxt "Order Flow"
 msgid "成交"
-msgstr "Fills"
+msgstr "Trades"
 
 #: src/panels/chart/spec.tsx
 msgid "成交与委托账户"
@@ -6753,7 +6764,7 @@ msgstr "Line Break bar: lines are drawn from the closes of time bars of this man
 
 #: src/panels/chart/replay.ts
 msgid "新价线图表柱不支持回放"
-msgstr "Three line break bars do not support replay"
+msgstr "Line Break bars do not support replay"
 
 #: src/panels/chart/MyScripts.tsx
 msgid "新名字"
@@ -7826,10 +7837,14 @@ msgstr "Sub-minuette"
 msgid "止"
 msgstr "To"
 
-#: src/panels/chart/trade-overlay.ts
 #: src/panels/chart/TradeOverlay.tsx
 msgid "止损"
 msgstr "Stop"
+
+#: src/panels/chart/trade-overlay.ts
+msgctxt "止盈止损腿"
+msgid "止损"
+msgstr "Stop loss"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "止损价格"
@@ -8371,7 +8386,7 @@ msgstr "Point & Figure bar: how many boxes price must reverse to start a new col
 
 #: src/panels/chart/replay.ts
 msgid "点数图柱不支持回放"
-msgstr "Point and figure bars do not support replay"
+msgstr "Point & Figure bars do not support replay"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "点数范围"
@@ -10797,8 +10812,9 @@ msgid "这种绘图没有文字选项。"
 msgstr "This kind of drawing has no text options."
 
 #: src/panels/chart/ChartAccountStrip.tsx
+msgctxt "动作"
 msgid "连接"
-msgstr "Connections"
+msgstr "Connect"
 
 #: src/panels/chart/ChartAccountStrip.tsx
 msgid "连接您的交易账户以进行交易"
@@ -10963,7 +10979,7 @@ msgstr "Redo"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "重命名"
-msgstr "Reset"
+msgstr "Rename"
 
 #: src/panels/chart/price-scale.ts
 msgid "重置价格轴"
@@ -11667,7 +11683,7 @@ msgstr "Mouse"
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "鼠标在图上时，价格轴边上那一价的「+」：在这一价加提醒，回放交易时也能挂单"
-msgstr "The \"+\" next to the price axis at the pointer price while the mouse is over the chart: adds an alert at that price, and places an order during replay trading"
+msgstr "The \"+\" next to the price scale at the pointer price while the mouse is over the chart: adds an alert at that price, and places an order during replay trading"
 
 #: src/panels/chart/spec.tsx
 msgid "鼠标滚轮"

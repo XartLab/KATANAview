@@ -664,7 +664,8 @@ function compareNotes(
   const notes = new Map(resolved)
   for (const [id, status] of statuses) {
     if (notes.has(id)) continue
-    if (status.state === 'error') notes.set(id, status.message ? t`出错：${status.message}` : t`出错`)
+    if (status.state === 'error')
+      notes.set(id, status.message ? t`出错：${status.message}` : t({ message: '出错', context: '状态' }))
     else if (status.state === 'empty') notes.set(id, t`这个周期没有数据`)
     else if (status.state === 'loading') notes.set(id, t`正在加载…`)
   }
@@ -1424,7 +1425,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 />
               ) : status?.state === 'error' ? (
                 <PanelState
-                  tag={t`出错`}
+                  tag={t({ message: '出错', context: '状态' })}
                   title={timeBars ? t`行情没取到` : t`${timeframeLabel(ctx)} 没建出来`}
                   actions={
                     <>

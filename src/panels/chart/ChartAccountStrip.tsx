@@ -15,7 +15,7 @@ export function ChartAccountStrip({ ctx }: { ctx: PanelContext }) {
         <Trans>连接您的交易账户以进行交易</Trans>
       </span>
       <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections', page: 'connections' })}>
-        <Trans>连接</Trans>
+        <Trans context="动作">连接</Trans>
       </Button>
     </div>
   )

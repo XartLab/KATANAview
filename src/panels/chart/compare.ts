@@ -55,7 +55,13 @@ const HEX = /^#[0-9a-f]{6}$/i
 
 /** 设置窗的参数表：品种在搜索里选，这里只改坐标轴、样式、颜色。 */
 export const COMPARE_INPUTS: readonly LayerInput[] = [
-  { key: 'axis', label: msg`坐标轴`, type: 'enum', default: 'main', options: COMPARE_AXES },
+  {
+    key: 'axis',
+    label: msg({ message: '坐标轴', context: '比较' }),
+    type: 'enum',
+    default: 'main',
+    options: COMPARE_AXES,
+  },
   { key: 'style', label: msg`样式`, type: 'enum', default: 'line', options: COMPARE_STYLES },
   { key: 'color', label: msg`颜色`, type: 'color', default: DEFAULT_COLOR },
 ]

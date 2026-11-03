@@ -412,7 +412,7 @@ export const SCALES = [
  */
 export const timeZoneOptions = () => chartZoneSettings()
 export const CURSORS = [
-  ['crosshair', msg`十字线`],
+  ['crosshair', msg({ message: '十字线', context: '光标' })],
   ['dot', msg`圆点`],
   ['arrow', msg`箭头`],
 ] as const

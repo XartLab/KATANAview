@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { msg, t } from '@lingui/core/macro'
+import { msg, plural, t } from '@lingui/core/macro'
 import { D, dec, formatSignedMoney, parseDec, ZERO, type Dec } from '@katanaview/ledger'
 import type { Text } from '../kit/text'
 
@@ -57,7 +57,7 @@ export function pnlText(
     const tick = input.tick === null ? null : parseDec(input.tick)
     if (!tick || !tick.gt(0)) return NO_PNL
     const ticks = move.div(tick)
-    return { text: t`${signed(ticks, 0, 1)} 跳`, tone: toneOf(ticks) }
+    return { text: t`${plural(ticks.abs().toNumber(), { other: `${signed(ticks, 0, 1)} 跳` })}`, tone: toneOf(ticks) }
   }
   const percent = move.div(avg).times(100)
   return { text: `${signed(percent.isZero() ? ZERO : percent, 2, 2)}%`, tone: toneOf(percent) }
