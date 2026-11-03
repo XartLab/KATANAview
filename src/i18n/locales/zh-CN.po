@@ -1564,6 +1564,11 @@ msgstr "9 行"
 msgid "market.view.ashare"
 msgstr "A 股"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.cn.name"
+msgstr "A 股"
+
 #: src/connections/dataset-names.ts
 msgid "A 股主要指数"
 msgstr "A 股主要指数"
@@ -1762,6 +1767,11 @@ msgid "ledger.intent.needsAgent"
 msgstr "assistant_approved 的意图要写是哪个助手提的（agent）"
 
 #. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.web.reference"
+msgstr "ATAS X New widget › 网页 · TradingView 小组件"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badBatch"
 msgstr "batches 里有不合法的批次"
@@ -1884,10 +1894,95 @@ msgstr "instruments 里有不合法的品种规格"
 msgid "ledger.backup.badIntent"
 msgstr "intents 里有不合法的意图：{id}"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.tickerTape.reference"
+msgstr "KATANA · TradingView Ticker Tape 小组件"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.help.reference"
+msgstr "KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）"
+
 #: src/shell/AboutDialog.tsx
 msgctxt "tooltip"
 msgid "KATANA Console 的版本、版权与源码地址。"
 msgstr "KATANA Console 的版本、版权与源码地址。"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.position-calculator.reference"
+msgstr "KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.return-histogram.reference"
+msgstr "KATANA 内置分析工具 · 联动品种每根收益的分布"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.returns-volatility.reference"
+msgstr "KATANA 内置分析工具 · 联动品种的最新价、涨跌、波动、最大回撤"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.watchlist-scatter.reference"
+msgstr "KATANA 内置分析工具 · 自选列表里每个品种的区间涨跌对每根波动"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.watchlist-risk.reference"
+msgstr "KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波动、最大回撤"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.fundamentals.reference"
+msgstr "KATANA 研究"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis.reference"
+msgstr "KATANA 研究 · A2UI（决策记录 0011）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.screener.reference"
+msgstr "KATANA 研究 · TradingView 加密筛选器"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.economic-calendar.reference"
+msgstr "KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.factorResearch.reference"
+msgstr "KATANA 量化"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.runCenter.reference"
+msgstr "KATANA 量化"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.backtest.reference"
+msgstr "KATANA 量化 · OpenMarket Strategy Tester"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.replayTrading.reference"
+msgstr "KATANA 量化 · TradingView Replay Trading"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.riskBoard.reference"
+msgstr "KATANA 量化 · 设计卡 RiskBoard"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.rebalanceDesk.reference"
+msgstr "KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2021,9 +2116,24 @@ msgstr "OKX 账户连接断开，正在重连；恢复后会用 REST 对账"
 msgid "panel.group.openalice.title"
 msgstr "OpenAlice"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.decisionQueue.reference"
+msgstr "OpenAlice · 人工接受后才生效"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.aliceReports.reference"
+msgstr "OpenAlice · 收件箱（#662）"
+
 #: src/shell/ChatAgents.tsx
 msgid "OpenAlice 地址"
 msgstr "OpenAlice 地址"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.orderTicket.reference"
+msgstr "OpenMarket Trade 面板"
 
 #: src/shell/ShellDialogs.tsx
 msgid "OpenMarket 公式（÷ − + × 组合品种）· TradingView 价差图"
@@ -3160,6 +3270,11 @@ msgstr "全局"
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.global.name"
+msgstr "全球"
+
 #: src/shell/SymbolSearch.tsx
 msgid "全选"
 msgstr "全选"
@@ -3738,6 +3853,11 @@ msgstr "加入自选"
 msgid "加到当前的图上"
 msgstr "加到当前的图上"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.crypto.name"
+msgstr "加密"
+
 #: src/connections/agent-trust.ts
 msgid "加密行情"
 msgstr "加密行情"
@@ -3978,6 +4098,16 @@ msgstr "取消"
 #: src/shell/App.tsx
 msgid "取消固定"
 msgstr "取消固定"
+
+#: src/panels/CatalogItems.tsx
+msgctxt "tooltip"
+msgid "取消固定"
+msgstr "取消固定"
+
+#. placeholder {0}: item.name
+#: src/panels/CatalogItems.tsx
+msgid "取消固定：{0}"
+msgstr "取消固定：{0}"
 
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
@@ -4336,6 +4466,11 @@ msgid "ledger.where.spec"
 msgstr "品种规格"
 
 #. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.commodity.name"
+msgstr "商品"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.center.name"
 msgstr "回到中间"
@@ -4437,6 +4572,16 @@ msgstr "回答选中的选项"
 #: src/panels/catalog.ts
 msgid "panel.factorResearch.title"
 msgstr "因子研究"
+
+#: src/panels/CatalogItems.tsx
+msgctxt "tooltip"
+msgid "固定到工具栏"
+msgstr "固定到工具栏"
+
+#. placeholder {0}: item.name
+#: src/panels/CatalogItems.tsx
+msgid "固定到工具栏：{0}"
+msgstr "固定到工具栏：{0}"
 
 #: src/shell/App.tsx
 msgid "固定的面板"
@@ -4686,6 +4831,11 @@ msgstr "外"
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.category.forex"
+msgstr "外汇"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.forex.name"
 msgstr "外汇"
 
 #: src/shell/settings-pages.ts
@@ -6647,6 +6797,7 @@ msgstr "期货"
 msgid "market.product.future"
 msgstr "期货"
 
+#: src/panels/CatalogItems.tsx
 #: src/shell/ShellDialogs.tsx
 msgid "未实装"
 msgstr "未实装"
@@ -8290,6 +8441,11 @@ msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。�
 msgstr "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。"
 
 #. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.us_futures.name"
+msgstr "美国期货"
+
+#. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.view.us"
 msgstr "美股"
@@ -9085,6 +9241,11 @@ msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.3"
 msgstr "跨币种保证金模式"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.all.name"
+msgstr "跨市场"
 
 #: src/shell/SkipLink.tsx
 msgid "跳到主内容"

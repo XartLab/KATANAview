@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import { LossLimitsBody } from './LossLimitsBody'
 import { rawPrint } from '@katanaview/execution/testing'
 import { mountRisk, PERP, START, disposeEnvs } from './risk-test-env'
@@ -98,5 +99,18 @@ describe('亏损限额面板', () => {
     expect(created.ok).toBe(true)
     // 手工账户在服务里没有网关，也就没有限额：说清楚，不装作能管
     expect(env.html()).toContain('手工B：单不是在这里下的')
+  })
+})
+
+describe('亏损限额面板切到英文', () => {
+  beforeAll(() => activateLocale('en'))
+  afterAll(() => activateLocale('zh-CN'))
+  it('没设限额的账户：标题、空态和按钮都是英文', async () => {
+    const { html } = await mount()
+    const out = html()
+    expect(out).toContain('Loss limits')
+    expect(out).toContain('This account has no limits yet.')
+    expect(out).toContain('Add limit…')
+    expect(out).not.toContain('还没有限额')
   })
 })

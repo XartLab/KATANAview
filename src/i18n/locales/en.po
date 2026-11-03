@@ -1564,6 +1564,11 @@ msgstr "9 rows"
 msgid "market.view.ashare"
 msgstr "China A-shares"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.cn.name"
+msgstr "China A-shares"
+
 #: src/connections/dataset-names.ts
 msgid "A 股主要指数"
 msgstr "A-share major indices"
@@ -1762,6 +1767,11 @@ msgid "ledger.intent.needsAgent"
 msgstr "An assistant_approved intent must say which assistant proposed it (agent)"
 
 #. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.web.reference"
+msgstr "ATAS X New widget › Web · TradingView widget"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badBatch"
 msgstr "batches has an invalid batch"
@@ -1884,10 +1894,95 @@ msgstr "instruments has an invalid instrument spec"
 msgid "ledger.backup.badIntent"
 msgstr "intents has an invalid intent: {id}"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.tickerTape.reference"
+msgstr "KATANA · TradingView Ticker Tape widget"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.help.reference"
+msgstr "KATANA · User docs bundled with the app (in-app version of ATAS X Menu › Help › Help center)"
+
 #: src/shell/AboutDialog.tsx
 msgctxt "tooltip"
 msgid "KATANA Console 的版本、版权与源码地址。"
 msgstr "KATANA Console version, copyright and source address."
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.position-calculator.reference"
+msgstr "KATANA built-in analysis tool · Position size from equity, risk percentage, entry price and stop price"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.return-histogram.reference"
+msgstr "KATANA built-in analysis tool · Distribution of per-bar returns of the linked instrument"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.returns-volatility.reference"
+msgstr "KATANA built-in analysis tool · Last price, change, volatility and max drawdown of the linked instrument"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.watchlist-scatter.reference"
+msgstr "KATANA built-in analysis tool · Each watchlist instrument's range change vs. per-bar volatility"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.watchlist-risk.reference"
+msgstr "KATANA built-in analysis tool · Change, volatility and max drawdown of each instrument in the watchlist"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.fundamentals.reference"
+msgstr "KATANA Research"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis.reference"
+msgstr "KATANA Research · A2UI (decision record 0011)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.screener.reference"
+msgstr "KATANA Research · TradingView crypto screener"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.economic-calendar.reference"
+msgstr "KATANA Research · Built-in analysis tool (ATAS Economic Calendar, TradingView Economic Calendar)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.factorResearch.reference"
+msgstr "KATANA Quant"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.runCenter.reference"
+msgstr "KATANA Quant"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.backtest.reference"
+msgstr "KATANA Quant · OpenMarket Strategy Tester"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.replayTrading.reference"
+msgstr "KATANA Quant · TradingView Replay Trading"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.riskBoard.reference"
+msgstr "KATANA Quant · Design card RiskBoard"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.rebalanceDesk.reference"
+msgstr "KATANAview RebalanceDesk card (target portfolio vs. current portfolio)"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2021,9 +2116,24 @@ msgstr "OKX account connection lost; reconnecting, and it will be reconciled ove
 msgid "panel.group.openalice.title"
 msgstr "OpenAlice"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.decisionQueue.reference"
+msgstr "OpenAlice · Takes effect only after manual acceptance"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.aliceReports.reference"
+msgstr "OpenAlice · Inbox (#662)"
+
 #: src/shell/ChatAgents.tsx
 msgid "OpenAlice 地址"
 msgstr "OpenAlice address"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.orderTicket.reference"
+msgstr "OpenMarket Trade panel"
 
 #: src/shell/ShellDialogs.tsx
 msgid "OpenMarket 公式（÷ − + × 组合品种）· TradingView 价差图"
@@ -3160,6 +3270,11 @@ msgstr "Global"
 msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 msgstr "Global shortcuts need Ctrl, ⌘ or Alt: {shown} not saved"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.global.name"
+msgstr "Global"
+
 #: src/shell/SymbolSearch.tsx
 msgid "全选"
 msgstr "Select all"
@@ -3738,6 +3853,11 @@ msgstr "Add to watchlist"
 msgid "加到当前的图上"
 msgstr "Add to the current chart"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.crypto.name"
+msgstr "Crypto"
+
 #: src/connections/agent-trust.ts
 msgid "加密行情"
 msgstr "Crypto tickers"
@@ -3978,6 +4098,16 @@ msgstr "Cancel"
 #: src/shell/App.tsx
 msgid "取消固定"
 msgstr "Unpin"
+
+#: src/panels/CatalogItems.tsx
+msgctxt "tooltip"
+msgid "取消固定"
+msgstr "Unpin"
+
+#. placeholder {0}: item.name
+#: src/panels/CatalogItems.tsx
+msgid "取消固定：{0}"
+msgstr "Unpin: {0}"
 
 #. placeholder {0}: row.base
 #: src/shell/SymbolSearch.tsx
@@ -4336,6 +4466,11 @@ msgid "ledger.where.spec"
 msgstr "Instrument spec"
 
 #. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.commodity.name"
+msgstr "Commodities"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.center.name"
 msgstr "Recenter"
@@ -4437,6 +4572,16 @@ msgstr "Answer with the selected option"
 #: src/panels/catalog.ts
 msgid "panel.factorResearch.title"
 msgstr "Factor Research"
+
+#: src/panels/CatalogItems.tsx
+msgctxt "tooltip"
+msgid "固定到工具栏"
+msgstr "Pin to toolbar"
+
+#. placeholder {0}: item.name
+#: src/panels/CatalogItems.tsx
+msgid "固定到工具栏：{0}"
+msgstr "Pin to toolbar: {0}"
 
 #: src/shell/App.tsx
 msgid "固定的面板"
@@ -4686,6 +4831,11 @@ msgstr "EXT"
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.category.forex"
+msgstr "Forex"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.forex.name"
 msgstr "Forex"
 
 #: src/shell/settings-pages.ts
@@ -6647,6 +6797,7 @@ msgstr "Futures"
 msgid "market.product.future"
 msgstr "Future"
 
+#: src/panels/CatalogItems.tsx
 #: src/shell/ShellDialogs.tsx
 msgid "未实装"
 msgstr "Not built"
@@ -8290,6 +8441,11 @@ msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。�
 msgstr "The web version cannot store API keys: keys are handed to the local service, which stores them encrypted. Open KATANA in the desktop app."
 
 #. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.us_futures.name"
+msgstr "US futures"
+
+#. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.view.us"
 msgstr "US stocks"
@@ -9085,6 +9241,11 @@ msgstr "System uses your browser's language and falls back to Chinese when it is
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.3"
 msgstr "Multi-currency margin mode"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "market.scope.all.name"
+msgstr "All markets"
 
 #: src/shell/SkipLink.tsx
 msgid "跳到主内容"

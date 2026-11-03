@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
+import { labelText } from '../kit/label-text'
 import { resolveColumns, resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext, ShellDialog } from '../kit/types'
 import { filterEntries } from './watchlist-filters'
@@ -133,5 +135,29 @@ describe('自选的面板契约', () => {
     }
     // 认不得的值当没选：还是自选列表。
     expect(available('add', { hot: 'cn:nope' })).toBe(true)
+  })
+})
+
+describe('自选切到英文', () => {
+  beforeAll(() => activateLocale('en'))
+  afterAll(() => activateLocale('zh-CN'))
+  it('列名、设置项名、筛选 chip 的菜单都是英文', () => {
+    const columns = resolveColumns(watchlistSpec.columns, [])
+    expect(watchlistSpec.columns?.map((column) => labelText(column.label))).toEqual([
+      'Instrument',
+      'Price',
+      '24h change',
+      '24h volume',
+      'Open interest',
+      'Funding rate',
+    ])
+    expect(columns).toHaveLength(6)
+    expect(watchlistSpec.fields.map((field) => labelText(field.label)).slice(0, 3)).toEqual([
+      'Row spacing',
+      'Row style',
+      'Row mode',
+    ])
+    const { ctx } = fakeCtx()
+    expect(items(filterEntries(ctx, 'venue', ['x'])).map((entry) => entry.label)[0]).toBe('All exchanges')
   })
 })

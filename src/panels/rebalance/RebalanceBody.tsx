@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react'
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
@@ -38,50 +40,63 @@ const columnIds = [
   'drift',
   'trade',
 ]
-const NO_BASKET =
-  '篓子单（OrderBasket）是下一张票，还没做。这里只出交易清单，没有执行按钮：下单只经 Execution Gateway（决策记录 0006）'
 
 function Foot({ summary, multi, hint }: { summary: RebalanceSummary; multi: boolean; hint: boolean }) {
+  const turnover = pct(summary.turnover)
   return (
     <div className="kc-pb-foot">
-      <span>{summary.trades} 笔</span>
-      <span>{summary.accounts} 个账户</span>
-      <span title="买卖成交额合计 ÷ 基数">换手 {pct(summary.turnover)}</span>
+      <span>{t`${plural(summary.trades, { other: '# 笔' })}`}</span>
+      <span>{t`${plural(summary.accounts, { other: '# 个账户' })}`}</span>
+      <span title={t({ message: '买卖成交额合计 ÷ 基数', context: 'tooltip' })}>{t`换手 ${turnover}`}</span>
       <span
         title={
-          summary.fee ? '按费率表估的，不是实际扣费' : '来源缺失：现在没有费率表（市场规则 #305 落地后接入），不编数'
+          summary.fee
+            ? t({ message: '按费率表估的，不是实际扣费', context: 'tooltip' })
+            : t({ message: '来源缺失：现在没有费率表（市场规则 #305 落地后接入），不编数', context: 'tooltip' })
         }
       >
-        费用估{' '}
+        {t`费用估`}{' '}
         {summary.fee ? (
           <>
             <b>{formatMoneyAmount(summary.fee.amount, summary.fee.currency)}</b>
-            <span className="kc-pb-tag is-est">估算</span>
+            <span className="kc-pb-tag is-est">{t`估算`}</span>
           </>
         ) : (
           <b>—</b>
         )}
       </span>
-      <span title="再平衡后（Projected + 交易清单）对目标的最大剩余漂移，单位百分点">
-        再平衡后最大漂移{' '}
+      <span
+        title={t({ message: '再平衡后（Projected + 交易清单）对目标的最大剩余漂移，单位百分点', context: 'tooltip' })}
+      >
+        {t`再平衡后最大漂移`}{' '}
         <b>{summary.maxDriftAfter === null ? '—' : driftText(summary.maxDriftAfter).replace(/^\+/, '')}</b>
       </span>
       <span className="kc-pb-sum">
-        <Button size="sm" disabled title={NO_BASKET}>
-          生成篓子 →
+        <Button
+          size="sm"
+          disabled
+          title={t({
+            message:
+              '篓子单（OrderBasket）是下一张票，还没做。这里只出交易清单，没有执行按钮：下单只经 Execution Gateway（决策记录 0006）',
+            context: 'tooltip',
+          })}
+        >
+          {t`生成篓子 →`}
         </Button>
       </span>
       <span className="kc-pb-hint">
-        整手取品种交易规则或台账规格的数量步长 · 可卖按交收规则 · 涨跌停价要行情带昨收，没有就不显示 ·
-        费率未接入，不编数
-        {multi ? ' · 多账户按现有仓位分，新建仓待选账户' : ''}
+        {t`整手取品种交易规则或台账规格的数量步长 · 可卖按交收规则 · 涨跌停价要行情带昨收，没有就不显示 · 费率未接入，不编数`}
+        {multi ? t` · 多账户按现有仓位分，新建仓待选账户` : ''}
       </span>
-      {hint && <span className="kc-pb-hint">没联动：给再平衡台和图表选同一个联动组，点一行就在那张图上打开。</span>}
+      {hint && (
+        <span className="kc-pb-hint">{t`没联动：给再平衡台和图表选同一个联动组，点一行就在那张图上打开。`}</span>
+      )}
     </div>
   )
 }
 
 export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
+  useLingui()
   const host = usePanelHost()
   const targets = useSelector(host.store, (state) => state.prefs.targets)
   const chosen = typeof ctx.settings.target === 'string' ? ctx.settings.target : ''
@@ -151,6 +166,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
     [result, view, sort?.id, sort?.desc, foldOpen],
   )
 
+  const targetName = target?.name ?? ''
   const setTarget = (id: string) => ctx.dispatch({ type: 'set', key: 'target', value: id })
   const addCurrent = () => {
     if (target && ctx.instance.symbol)
@@ -168,15 +184,15 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
         <NoAccountsHint />
       ) : !target || !result || !view ? (
         <PanelState
-          title="还没有目标组合"
+          title={t`还没有目标组合`}
           actions={
             <Button variant="primary" onClick={() => ctx.openPanelDialog('newTarget')}>
-              新建目标组合…
+              {t`新建目标组合…`}
             </Button>
           }
         >
           <p>
-            目标组合是你想要的仓位：手填目标权重或目标数量，再平衡台拿它跟当前仓位比，算出差多少、怎么下。它是计划，不是当前仓位，也不进台账。
+            {t`目标组合是你想要的仓位：手填目标权重或目标数量，再平衡台拿它跟当前仓位比，算出差多少、怎么下。它是计划，不是当前仓位，也不进台账。`}
           </p>
         </PanelState>
       ) : (
@@ -184,7 +200,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
           <div className="kc-pb-bar kc-rb-bar">
             <Segmented
               size="sm"
-              label="模式"
+              label={t`模式`}
               value={target.mode}
               options={textOptions(TARGET_MODES)}
               onValue={(mode) => host.targetAction({ type: 'setMode', id: target.id, mode: mode as TargetMode })}
@@ -193,27 +209,33 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
                   ? Object.fromEntries(
                       TARGET_MODES.filter(([id]) => id !== target.mode).map(([id]) => [
                         id,
-                        '权重和数量不能互转，换模式会清空目标项：先把目标项删光，或新建一个目标组合',
+                        t({
+                          message: '权重和数量不能互转，换模式会清空目标项：先把目标项删光，或新建一个目标组合',
+                          context: 'tooltip',
+                        }),
                       ]),
                     )
                   : undefined
               }
             />
-            <span className="kc-pb-bar-label">目标来源</span>
+            <span className="kc-pb-bar-label">{t`目标来源`}</span>
             <Select
-              label="目标组合"
+              label={t`目标组合`}
               width={150}
               value={target.id}
               options={targets.map((entry) => [entry.id, entry.name] as const)}
               onValue={setTarget}
             />
-            <span className="kc-pb-tag" title="目标来源：手填。优化 run 当来源等 Lab 有了再接">
-              手动
+            <span
+              className="kc-pb-tag"
+              title={t({ message: '目标来源：手填。优化 run 当来源等 Lab 有了再接', context: 'tooltip' })}
+            >
+              {t`手动`}
             </span>
-            <span className="kc-pb-bar-label">阈值 ±</span>
+            <span className="kc-pb-bar-label">{t`阈值 ±`}</span>
             <NumberInput
               size="sm"
-              label="漂移阈值"
+              label={t`漂移阈值`}
               value={threshold}
               min={0}
               max={50}
@@ -223,21 +245,24 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
               onValue={(value) => ctx.dispatch({ type: 'set', key: 'threshold', value })}
             />
             <Button size="sm" onClick={() => ctx.openPanelDialog('newTarget')}>
-              新建…
+              {t`新建…`}
             </Button>
             <Button size="sm" onClick={() => ctx.openPanelDialog('editTarget')}>
-              编辑…
+              {t`编辑…`}
             </Button>
             <Button
               size="sm"
               disabled={!ctx.instance.symbol || target.items.some((item) => item.instrument === ctx.instance.symbol)}
-              title="在联动的自选或图表里选一个品种，再点这里把它加进目标（目标先写 0，到表里改）"
+              title={t({
+                message: '在联动的自选或图表里选一个品种，再点这里把它加进目标（目标先写 0，到表里改）',
+                context: 'tooltip',
+              })}
               onClick={addCurrent}
             >
-              + 当前品种
+              {t`+ 当前品种`}
             </Button>
-            <span className="kc-pb-set" aria-label="目标组合的账户范围">
-              账户
+            <span className="kc-pb-set" aria-label={t`目标组合的账户范围`}>
+              {t`账户`}
               {target.accountIds.map((id) => (
                 <span key={id} className="kc-pb-set-item">
                   <span className="kc-pb-acc">
@@ -250,23 +275,30 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
                   </span>
                 </span>
               ))}
-              <span title="基数 = 范围内带行情的现货 / 股票仓位市值；台账没有现金数据，不含现金">
-                基数{' '}
+              <span
+                title={t({
+                  message: '基数 = 范围内带行情的现货 / 股票仓位市值；台账没有现金数据，不含现金',
+                  context: 'tooltip',
+                })}
+              >
+                {t`基数`}{' '}
                 <b>{result.summary.base === null ? '—' : formatMoneyAmount(result.summary.base, target.currency)}</b>{' '}
                 {target.currency}
               </span>
               {result.summary.base !== null && (
-                <span className="kc-pb-tag is-est" title="用实时价算出来的，不是对账后的数">
-                  估算
+                <span
+                  className="kc-pb-tag is-est"
+                  title={t({ message: '用实时价算出来的，不是对账后的数', context: 'tooltip' })}
+                >
+                  {t`估算`}
                 </span>
               )}
             </span>
           </div>
           {rows.length === 1 && rows[0].kind === 'cash' ? (
-            <PanelState title="目标组合和范围内的账户都是空的">
+            <PanelState title={t`目标组合和范围内的账户都是空的`}>
               <p>
-                在联动的自选或图表里选一个品种，点「+ 当前品种」把它加进目标；范围内有仓位的品种会自动出现在表里，在
-                Target 里敲目标。
+                {t`在联动的自选或图表里选一个品种，点「+ 当前品种」把它加进目标；范围内有仓位的品种会自动出现在表里，在 Target 里敲目标。`}
               </p>
             </PanelState>
           ) : (
@@ -275,7 +307,7 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
               columns={rebalanceColumns}
               rows={rows}
               rowId={(row) => row.id}
-              label={`再平衡台 · ${target.name}`}
+              label={t`再平衡台 · ${targetName}`}
               exportName="rebalance"
               defaultSort="drift:desc"
               presorted
@@ -288,7 +320,11 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
               panelMenu={() => [
                 ...blankEntries(ctx),
                 { type: 'separator' },
-                { type: 'item', label: foldOpen ? '折叠阈值内' : '展开阈值内', onSelect: () => setFoldOpen(!foldOpen) },
+                {
+                  type: 'item',
+                  label: foldOpen ? t`折叠阈值内` : t`展开阈值内`,
+                  onSelect: () => setFoldOpen(!foldOpen),
+                },
               ]}
               foot={
                 <Foot
