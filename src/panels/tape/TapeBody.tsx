@@ -30,15 +30,21 @@ import { useThrottledText } from '../kit/use-throttled-text'
 // 这里把设置解析成画法参数、读颜色与字体，显示 Worker 回报的状态；冻结与清空是成交带类面板共用的（kit/freeze-clear.ts）。
 
 export function TapeBody({ ctx }: { ctx: PanelContext }) {
+  useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
     return (
-      <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的逐笔成交" offline="逐笔成交带不显示任何成交" />
+      <SymbolState
+        ctx={ctx}
+        resolved={resolved}
+        idle={t`选择一个品种看它的逐笔成交`}
+        offline={t`逐笔成交带不显示任何成交`}
+      />
     )
   if (!resolved.feed.subscribeTrades) {
     const why = missingReason(resolved.source, 'trades')
     return (
-      <PanelState tag="不支持" title="这个数据源不提供逐笔成交">
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供逐笔成交`}>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -102,12 +108,13 @@ function TapeList({
   // 右键菜单照 ATAS Smart Tape 的 Freeze、Reset（我们叫清空）、Clone Window、Settings。
   const entries: MenuEntry[] = [
     ...freezeClearEntries(instance.id, frozen),
-    { type: 'item', label: '复制面板', disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
+    { type: 'item', label: t`复制面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
-    { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
+    { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
 
   const layout = layoutTapeColumns(view.columns, 100)
+  const rate = status.rate === null ? null : status.rate.toFixed(1)
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
@@ -116,7 +123,7 @@ function TapeList({
             tabIndex={0}
             role="group"
             aria-describedby={`${statusId} ${summaryId}`}
-            aria-label={`${symbol} 逐笔成交：${hotkeyText('tape.clear')} 清空，右键打开菜单`}
+            aria-label={t`${symbol} 逐笔成交：${hotkeyText('tape.clear')} 清空，右键打开菜单`}
           />
         }
         className="kc-canvas-table"
@@ -125,8 +132,8 @@ function TapeList({
       >
         <div className="kc-canvas-table-status kc-tape-status" id={statusId}>
           <span className={`kc-tape-speed is-${speedLevel(status.rate, view.speedThreshold)}`}>
-            {status.rate === null ? '等成交…' : `${status.rate.toFixed(1)} 笔/秒`}
-            {frozen ? ' · 已冻结' : ''}
+            {rate === null ? t`等成交…` : t`${rate} 笔/秒`}
+            {frozen ? t` · 已冻结` : ''}
           </span>
           {status.strength !== null && <StrengthBar buy={status.strength} />}
         </div>
@@ -154,10 +161,10 @@ function TapeList({
           className="kc-canvas-table-rows"
           canvasClassName="kc-canvas-table-canvas"
         >
-          {!status.ready && <PanelState tag="等待" title="等成交…" />}
+          {!status.ready && <PanelState tag={t`等待`} title={t`等成交…`} />}
           {status.ready && status.filteredOut && (
-            <PanelState title="最近的成交都被筛掉了">
-              <p>放宽方向、最小金额或过滤条件。</p>
+            <PanelState title={t`最近的成交都被筛掉了`}>
+              <p>{t`放宽方向、最小金额或过滤条件。`}</p>
             </PanelState>
           )}
         </PaintSurface>
@@ -165,7 +172,7 @@ function TapeList({
       {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着清空的键，也在这里拦下。 */}
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label="逐笔成交菜单" onKeyDown={onKeyDown}>
+          <ContextMenu.Popup className="k-pop" aria-label={t`逐笔成交菜单`} onKeyDown={onKeyDown}>
             <MenuEntries entries={entries} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>

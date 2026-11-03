@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
 import { LayoutGrid, Settings } from 'lucide-react'
 import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
 import { GroupingTool } from '../kit/GroupingTool'
@@ -26,27 +27,27 @@ const SWATCHES = Object.fromEntries(PALETTES.map((palette) => [palette.id, palet
 const fields: FieldSpec[] = [
   {
     key: 'mode',
-    label: '视图（View）',
+    label: msg`视图（View）`,
     tab: 'heat',
     type: 'enum',
     default: '2d',
     options: MODES,
-    tip: '2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙',
+    tip: msg({ message: '2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙', context: 'tooltip' }),
   },
-  { key: 'heatmap', label: '显示热力（Heatmap）', tab: 'heat', type: 'bool', default: true },
+  { key: 'heatmap', label: msg`显示热力（Heatmap）`, tab: 'heat', type: 'bool', default: true },
   {
     key: 'palette',
-    label: '色板（Heat Map color）',
+    label: msg`色板（Heat Map color）`,
     tab: 'heat',
     type: 'enum',
     default: DEFAULT_PALETTE,
     options: PALETTE_OPTIONS,
     swatches: SWATCHES,
-    tip: '默认是柔和的冷到热；ATAS 原样的那套也在里面',
+    tip: msg({ message: '默认是柔和的冷到热；ATAS 原样的那套也在里面', context: 'tooltip' }),
   },
   {
     key: 'upperCutoff',
-    label: '上截断 %（Cut-off Upper）',
+    label: msg`上截断 %（Cut-off Upper）`,
     tab: 'heat',
     type: 'number',
     default: 98,
@@ -54,11 +55,11 @@ const fields: FieldSpec[] = [
     max: 100,
     step: 1,
     unit: '%',
-    tip: '可见格子里挂单量在这个百分位以上的都取最热的颜色',
+    tip: msg({ message: '可见格子里挂单量在这个百分位以上的都取最热的颜色', context: 'tooltip' }),
   },
   {
     key: 'lowerCutoff',
-    label: '下截断 %（Cut-off Lower）',
+    label: msg`下截断 %（Cut-off Lower）`,
     tab: 'heat',
     type: 'number',
     default: 20,
@@ -66,23 +67,26 @@ const fields: FieldSpec[] = [
     max: 95,
     step: 1,
     unit: '%',
-    tip: '可见格子里挂单量在这个百分位以下的不画，小单因此不显示',
+    tip: msg({ message: '可见格子里挂单量在这个百分位以下的不画，小单因此不显示', context: 'tooltip' }),
   },
   {
     key: 'grouping',
-    label: '价位合并',
+    label: msg`价位合并`,
     tab: 'heat',
     type: 'number',
     default: 0,
     auto: 0,
     min: 0,
     max: 1_000_000_000,
-    tip: '最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
+    tip: msg({
+      message: '最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
+      context: 'tooltip',
+    }),
   },
-  { key: 'bubbles', label: '显示气泡（Bubbles）', tab: 'bubbles', type: 'bool', default: true },
+  { key: 'bubbles', label: msg`显示气泡（Bubbles）`, tab: 'bubbles', type: 'bool', default: true },
   {
     key: 'bubbleSize',
-    label: '大小（Size）',
+    label: msg`大小（Size）`,
     tab: 'bubbles',
     type: 'number',
     default: 20,
@@ -90,73 +94,73 @@ const fields: FieldSpec[] = [
     max: 60,
     step: 1,
     unit: 'px',
-    tip: '最大的气泡的半径；半径不到 3 像素的不画',
+    tip: msg({ message: '最大的气泡的半径；半径不到 3 像素的不画', context: 'tooltip' }),
   },
   {
     key: 'clustering',
-    label: '聚合（Clustering）',
+    label: msg`聚合（Clustering）`,
     tab: 'bubbles',
     type: 'number',
     default: 3,
     min: 0.5,
     max: 10,
     step: 0.1,
-    tip: '多久的成交合成一个气泡：每 1.0 是画面上 10 像素宽的时间，缩放时跟着变',
+    tip: msg({ message: '多久的成交合成一个气泡：每 1.0 是画面上 10 像素宽的时间，缩放时跟着变', context: 'tooltip' }),
   },
   {
     key: 'bubbleCalc',
-    label: '大小按（Calc）',
+    label: msg`大小按（Calc）`,
     tab: 'bubbles',
     type: 'enum',
     default: 'delta',
     options: [
-      ['volume', '成交量（Volume）'],
-      ['delta', '买卖差（Delta）'],
+      ['volume', msg`成交量（Volume）`],
+      ['delta', msg`买卖差（Delta）`],
     ],
   },
   {
     key: 'bubbleFill',
-    label: '填色（Fill）',
+    label: msg`填色（Fill）`,
     tab: 'bubbles',
     type: 'enum',
     default: 'pie',
     options: [
-      ['pie', '按买卖占比分扇形（Pie）'],
-      ['dominant', '只用多的一边（Dominant）'],
+      ['pie', msg`按买卖占比分扇形（Pie）`],
+      ['dominant', msg`只用多的一边（Dominant）`],
     ],
   },
-  { key: 'bestPrices', label: '买一卖一（Best Bid/Ask）', tab: 'overlays', type: 'bool', default: true },
-  { key: 'depth', label: '市场深度条（Depth of Market）', tab: 'overlays', type: 'bool', default: true },
-  { key: 'volume', label: '成交量（Volume）', tab: 'overlays', type: 'bool', default: true },
+  { key: 'bestPrices', label: msg`买一卖一（Best Bid/Ask）`, tab: 'overlays', type: 'bool', default: true },
+  { key: 'depth', label: msg`市场深度条（Depth of Market）`, tab: 'overlays', type: 'bool', default: true },
+  { key: 'volume', label: msg`成交量（Volume）`, tab: 'overlays', type: 'bool', default: true },
   {
     key: 'volumeMode',
-    label: '成交量显示（Volume mode）',
+    label: msg`成交量显示（Volume mode）`,
     tab: 'overlays',
     type: 'enum',
     default: 'split',
     options: [
-      ['total', '总量（Total）'],
-      ['split', '买卖分开（Asks / Bids）'],
-      ['buys', '只看主动买（Asks）'],
-      ['sells', '只看主动卖（Bids）'],
-      ['ticks', '笔数（Ticks）'],
+      ['total', msg`总量（Total）`],
+      ['split', msg`买卖分开（Asks / Bids）`],
+      ['buys', msg`只看主动买（Asks）`],
+      ['sells', msg`只看主动卖（Bids）`],
+      ['ticks', msg`笔数（Ticks）`],
     ],
   },
   {
     key: 'volumeByDelta',
-    label: '成交量按 Delta 着色',
+    label: msg`成交量按 Delta 着色`,
     tab: 'overlays',
     type: 'bool',
     default: false,
-    tip: '总量与笔数那一根柱：买多于卖用买色，卖多于买用卖色；其余模式不受影响',
+    tip: msg({ message: '总量与笔数那一根柱：买多于卖用买色，卖多于买用卖色；其余模式不受影响', context: 'tooltip' }),
   },
   {
     key: 'lastPrice',
-    label: '最新成交价线（Current price）',
+    label: msg`最新成交价线（Current price）`,
     tab: 'overlays',
     type: 'bool',
     default: true,
-    tip: '横贯热力区的虚线，价格轴上有同价的标签',
+    tip: msg({ message: '横贯热力区的虚线，价格轴上有同价的标签', context: 'tooltip' }),
   },
   {
     key: 'cvd',
@@ -164,7 +168,10 @@ const fields: FieldSpec[] = [
     tab: 'overlays',
     type: 'bool',
     default: false,
-    tip: '累计 Delta：主动买减主动卖的累计量，从这个面板拿到的第一笔成交起算；叠在成交量条上面',
+    tip: msg({
+      message: '累计 Delta：主动买减主动卖的累计量，从这个面板拿到的第一笔成交起算；叠在成交量条上面',
+      context: 'tooltip',
+    }),
   },
 ]
 
@@ -173,57 +180,63 @@ const tools: ToolSpec[] = [
   symbolTool,
   {
     id: 'grouping',
-    label: '价位合并',
+    label: msg`价位合并`,
     side: 'left',
     render: (ctx) => <GroupingTool ctx={ctx} />,
-    menu: (ctx) => ({ type: 'item', label: '价位合并…', onSelect: () => ctx.openSettings('heat') }),
+    menu: (ctx) => ({ type: 'item', label: t`价位合并…`, onSelect: () => ctx.openSettings('heat') }),
   },
-  segmentTool('mode', '视图', MODES),
+  segmentTool('mode', msg`视图`, MODES),
   {
     id: 'live',
-    label: '回到实时',
+    label: msg`回到实时`,
     side: 'left',
     render: (ctx) => <LiveTool ctx={ctx} />,
-    menu: (ctx) => ({ type: 'item', label: '回到实时', onSelect: () => goLive(ctx) }),
+    menu: (ctx) => ({ type: 'item', label: t`回到实时`, onSelect: () => goLive(ctx) }),
   },
   {
     id: 'templates',
-    label: '模板',
+    label: msg`模板`,
     side: 'right',
-    render: (ctx) => (
-      <DropdownTool
-        label={
-          <>
-            <LayoutGrid />
-            <span className="kc-caret" aria-hidden="true">
-              ▾
-            </span>
-          </>
-        }
-        title={`模板：${ctx.instance.config.template ?? '未命名'}`}
-        entries={templateEntries(ctx)}
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: '模板', entries: templateEntries(ctx) }),
+    render: (ctx) => {
+      const name = ctx.instance.config.template ?? t`未命名`
+      return (
+        <DropdownTool
+          label={
+            <>
+              <LayoutGrid />
+              <span className="kc-caret" aria-hidden="true">
+                ▾
+              </span>
+            </>
+          }
+          title={t({ message: `模板：${name}`, context: 'tooltip' })}
+          entries={templateEntries(ctx)}
+        />
+      )
+    },
+    menu: (ctx) => ({ type: 'submenu', label: t`模板`, entries: templateEntries(ctx) }),
   },
   {
     id: 'settings',
-    label: '设置',
+    label: msg`设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label="设置" onClick={() => ctx.toggleSettings()}>
+      <ToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '设置', onSelect: () => ctx.toggleSettings() }),
+    menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
   },
 ]
 
 export const heatmapSpec: PanelSpec = {
   kind: 'heatmap',
   tabs: [
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.tabs 的名字还是 string（各面板规格一起搬迁时改成描述符）
     ['heat', '热力'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
     ['bubbles', '气泡'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
     ['overlays', '叠加'],
   ],
   fields,

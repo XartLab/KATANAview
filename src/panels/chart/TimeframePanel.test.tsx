@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/react-store'
-import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vite-plus/test'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import { PanelHostContext, type PanelHost, type Prefs } from '../kit/host'
 import type { PanelContext, Settings } from '../kit/types'
 import { TimeframePanel } from './TimeframePanel'
+import { activateLocale, i18n } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
+
+// 渲染用到 useLingui 的组件要包 I18nProvider。
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 // 周期面板的结构与无障碍名字（行、星、删除图标、节头的折叠状态）；点击的行为在 e2e/chart-timeframe.spec.ts 里测。
 

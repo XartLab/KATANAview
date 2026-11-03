@@ -13,13 +13,15 @@ import { resolveWatchlist, watchlistSections, watchlistSymbols } from '../kit/wa
 import { groupRows, watchRow, type RowFilter } from '../kit/watchlist-model'
 import { WatchlistTable } from './WatchlistTable'
 import { watchlistName } from '../kit/watchlist-name'
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react'
 
 // 自选主体：列表里的品种拼上品种目录（名字、类型、精度）与实时 24 小时行情，按筛选与排序显示成表（WatchlistTable）。
 // 列表不要连接也能看能改：数据源没连时价格都是「—」，上面一行说明。搜索框照 OpenMarket 在品种列上面，只筛这个面板看到的行，
 // 不存。没联动时点一行打不开图，下面一行说明。列表有分组（#468）时按组显示，排序在组内排。
 
 export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
+  useLingui()
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
@@ -54,6 +56,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const sectioned = watchlistSections(list).length > 0
   const filtered =
     text.trim() !== '' || filter.assetClass !== 'all' || filter.venue !== 'all' || filter.product !== 'all'
+  const listName = watchlistName(list)
   const clearFilters = () => {
     setText('')
     for (const key of ['assetClass', 'venue', 'product']) ctx.dispatch({ type: 'set', key, value: 'all' })
@@ -74,20 +77,17 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   let content
   if (refs.length === 0 && !sectioned && !anyOn) {
     // 没连数据源也就没处搜品种：写一句状态，不放按钮。连上第一个数据源时会用它的主要品种填上（store 的 seedEmptyWatchlist）。
-    content = <PanelState title="连上行情后放入主要品种" />
+    content = <PanelState title={t`连上行情后放入主要品种`} />
   } else if (refs.length === 0 && !sectioned) {
     content = (
-      <PanelState
-        title={`「${watchlistName(list)}」还没有品种`}
-        actions={<Button onClick={addSymbols}>添加品种…</Button>}
-      >
-        <p>在品种搜索里点一下加一个，可以连着加几个。</p>
+      <PanelState title={t`「${listName}」还没有品种`} actions={<Button onClick={addSymbols}>{t`添加品种…`}</Button>}>
+        <p>{t`在品种搜索里点一下加一个，可以连着加几个。`}</p>
       </PanelState>
     )
   } else if (shown === 0 && filtered) {
     content = (
-      <PanelState title="没有匹配的品种" actions={<Button onClick={clearFilters}>清除筛选</Button>}>
-        <p>列表里有 {refs.length} 个品种，都被搜索或筛选挡住了。</p>
+      <PanelState title={t`没有匹配的品种`} actions={<Button onClick={clearFilters}>{t`清除筛选`}</Button>}>
+        <p>{t`列表里有 ${plural(refs.length, { other: '# 个品种' })}，都被搜索或筛选挡住了。`}</p>
       </PanelState>
     )
   } else {
@@ -110,7 +110,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     <div className="kc-wl">
       {!anyOn && refs.length > 0 && (
         <div className="kc-wl-note" role="status">
-          <span>没连数据源，价格都不显示。</span>
+          <span>{t`没连数据源，价格都不显示。`}</span>
           <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections' })}>
             {t({ message: '连接…', context: 'button' })}
           </Button>
@@ -119,14 +119,14 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
       <label className="kc-wl-search">
         <Search aria-hidden="true" />
         <input
-          aria-label={`在「${watchlistName(list)}」里搜索`}
-          placeholder="搜索品种…"
+          aria-label={t`在「${listName}」里搜索`}
+          placeholder={t`搜索品种…`}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onSearchKey}
         />
         {text && (
-          <button type="button" aria-label="清空搜索" onClick={() => setText('')}>
+          <button type="button" aria-label={t`清空搜索`} onClick={() => setText('')}>
             <X />
           </button>
         )}
@@ -134,7 +134,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
       <div className="kc-wl-body">{content}</div>
       {ctx.instance.group === null && refs.length > 0 && (
         <p className="kc-wl-note is-foot">
-          没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。
+          {t`没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。`}
         </p>
       )}
       {/* 状态一直挂着、只换字：读屏才念得出来。 */}
@@ -142,7 +142,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         {message?.text ?? ''}
       </p>
       <span className="kc-visually-hidden" role="status">
-        {filtered && shown > 0 ? `显示 ${shown} / ${refs.length} 个品种` : ''}
+        {filtered && shown > 0 ? t`显示 ${shown} / ${plural(refs.length, { other: '# 个品种' })}` : ''}
       </span>
     </div>
   )

@@ -6,3 +6,23 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
+
+#: src/panels/orders/OrdersBody.tsx
+msgid "{TABLE_LIMIT, plural, other {只显示最新的 # 个订单。}}"
+msgstr "{TABLE_LIMIT, plural, other {只显示最新的 # 个订单。}}"
+
+#: src/panels/orders/OrdersBody.tsx
+msgid "台账只记已经发生的事。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。"
+msgstr "台账只记已经发生的事。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。"
+
+#: src/panels/orders/OrdersBody.tsx
+msgid "导入 CSV…"
+msgstr "导入 CSV…"
+
+#: src/panels/orders/OrdersBody.tsx
+msgid "订单表"
+msgstr "订单表"
+
+#: src/panels/orders/OrdersBody.tsx
+msgid "还没有订单"
+msgstr "还没有订单"

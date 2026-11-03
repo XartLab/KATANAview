@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { translateText } from '../../i18n/translate-message'
+import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { parseSymbolRef } from '@katanaview/market'
 import { AssetIcon } from '../../ui/AssetIcon'
@@ -21,22 +22,23 @@ import { useDisplayZone } from '../../time/use-display-zone'
 // （market-stats-painter.ts）。标题行叠在画布上，位置用跟画布同样的数（TPS_HEIGHT、LABEL_HEIGHT，两段平分剩下的）。
 
 export function MarketStatsBody({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
     return (
       <SymbolState
         ctx={ctx}
         resolved={resolved}
-        idle="选择一个品种看它的成交与订单簿"
-        offline="市场统计不显示任何数字"
+        idle={t`选择一个品种看它的成交与订单簿`}
+        offline={t`市场统计不显示任何数字`}
       />
     )
   const { feed, source, symbol, instrument } = resolved
   if (!feed.subscribeTrades || !feed.getTrades || !feed.subscribeDepth || !feed.getDepthHistory) {
     const why = missingReason(source, 'trades', 'depth', 'depthHistory')
     return (
-      <PanelState tag="不支持" title="这个数据源不提供逐笔或订单簿历史">
-        <p>市场统计要逐笔成交、实时订单簿与订单簿历史。</p>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供逐笔或订单簿历史`}>
+        <p>{t`市场统计要逐笔成交、实时订单簿与订单簿历史。`}</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -67,6 +69,7 @@ type Props = {
 
 function MarketStats({ source, symbol, base, quote, precision, tick, price }: Props) {
   useDisplayZone()
+  const { t } = useLingui()
   const [status, setStatus] = useState<MarketStatsStatus>({
     type: 'status',
     state: 'loading',
@@ -85,10 +88,10 @@ function MarketStats({ source, symbol, base, quote, precision, tick, price }: Pr
   const at = readout.time === null ? null : formatTime(readout.time)
 
   let overlay = null
-  if (status.state === 'loading') overlay = <PanelState tag="加载中" title="正在取最近的成交与订单簿" />
+  if (status.state === 'loading') overlay = <PanelState tag={t`加载中`} title={t`正在取最近的成交与订单簿`} />
   else if (status.state === 'error')
     overlay = (
-      <PanelState tag="出错" title="没取到成交或订单簿，过一会儿再取">
+      <PanelState tag={t`出错`} title={t`没取到成交或订单簿，过一会儿再取`}>
         <p>{status.message}</p>
       </PanelState>
     )
@@ -126,7 +129,7 @@ function MarketStats({ source, symbol, base, quote, precision, tick, price }: Pr
         onStatus={(next) => setStatus(next as MarketStatsStatus)}
         className="kc-market-plot"
         canvasClassName="kc-market-canvas"
-        label={`${symbol} 市场统计：最近 15 分钟每 10 秒的成交笔数、订单簿深度与主动买卖成交额，指着图看某一刻`}
+        label={t`${symbol} 市场统计：最近 15 分钟每 10 秒的成交笔数、订单簿深度与主动买卖成交额，指着图看某一刻`}
       >
         <div
           className="kc-market-rows"
@@ -134,22 +137,22 @@ function MarketStats({ source, symbol, base, quote, precision, tick, price }: Pr
         >
           <span />
           <div className="kc-market-row">
-            <span className="kc-market-section">{at ? `订单簿深度 · ${at}` : '订单簿深度 · ±2.5%'}</span>
+            <span className="kc-market-section">{at ? t`订单簿深度 · ${at}` : t`订单簿深度 · ±2.5%`}</span>
             <ShareBar
               left={readout.depth?.bid ?? null}
               right={readout.depth?.ask ?? null}
-              names={['买盘', '卖盘']}
-              label="订单簿深度"
+              names={[t`买盘`, t`卖盘`]}
+              label={t`订单簿深度`}
             />
           </div>
           <span />
           <div className="kc-market-row">
-            <span className="kc-market-section">{at ? `成交流 · ${at}` : '成交流 · 24 小时'}</span>
+            <span className="kc-market-section">{at ? t`成交流 · ${at}` : t`成交流 · 24 小时`}</span>
             <ShareBar
               left={readout.flow?.buy ?? null}
               right={readout.flow?.sell ?? null}
-              names={['主动买', '主动卖']}
-              label="成交流"
+              names={[t`主动买`, t`主动卖`]}
+              label={t`成交流`}
             />
           </div>
           <span />

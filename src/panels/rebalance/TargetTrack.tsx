@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { motion } from 'motion/react'
 import { useRef, useState, type PointerEvent } from 'react'
 import { gentle } from '../../styles/motion'
@@ -32,6 +33,7 @@ export function TargetTrack({
   /** 可拖时给：锁住的不能拖。 */
   drag?: { locked: boolean; onCommit: (percent: string) => ActionResult }
 }) {
+  const { t } = useLingui()
   const track = useRef<HTMLSpanElement>(null)
   const [live, setLive] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -61,7 +63,14 @@ export function TargetTrack({
     <span
       ref={track}
       className={`kc-rb-track${draggable ? ' is-drag' : ''}${live !== null ? ' is-live' : ''}${error ? ' is-bad' : ''}`}
-      title={error ?? (drag?.locked ? '锁住了：先解锁才能拖' : draggable ? '拖着改目标权重，松手吸附 0.5%' : undefined)}
+      title={
+        error ??
+        (drag?.locked
+          ? t({ message: '锁住了：先解锁才能拖', context: 'tooltip' })
+          : draggable
+            ? t({ message: '拖着改目标权重，松手吸附 0.5%', context: 'tooltip' })
+            : undefined)
+      }
       onPointerDown={draggable ? onDown : undefined}
       onPointerMove={draggable && live !== null ? follow : undefined}
       onPointerUp={draggable ? onUp : undefined}

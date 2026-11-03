@@ -10,6 +10,7 @@ import { OrdersBody } from './OrdersBody'
 
 export const ordersSpec: PanelSpec = {
   kind: 'orders',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle / tabs 还是 string（各面板规格一起搬迁时改成描述符）
   settingsTitle: '表格',
   tabs: [],
   fields: orderFields,

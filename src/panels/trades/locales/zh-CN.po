@@ -6,3 +6,39 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
+
+#: src/panels/trades/TradesBody.tsx
+msgid "{TABLE_LIMIT, plural, other {只显示最新的 # 笔成交。}}"
+msgstr "{TABLE_LIMIT, plural, other {只显示最新的 # 笔成交。}}"
+
+#: src/panels/trades/TradesBody.tsx
+msgid "交易表"
+msgstr "交易表"
+
+#: src/panels/trades/TradesBody.tsx
+msgid "先联动"
+msgstr "先联动"
+
+#: src/panels/trades/TradesBody.tsx
+msgid "在图上打开"
+msgstr "在图上打开"
+
+#: src/panels/trades/TradesBody.tsx
+msgid "导入 CSV…"
+msgstr "导入 CSV…"
+
+#: src/panels/trades/TradesBody.tsx
+msgid "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+msgstr "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+
+#: src/panels/trades/TradesBody.tsx
+msgid "补录成交…"
+msgstr "补录成交…"
+
+#: src/panels/trades/TradesBody.tsx
+msgid "补录或导入的成交会出现在这里，最新的在最上面。"
+msgstr "补录或导入的成交会出现在这里，最新的在最上面。"
+
+#: src/panels/trades/TradesBody.tsx
+msgid "还没有成交"
+msgstr "还没有成交"

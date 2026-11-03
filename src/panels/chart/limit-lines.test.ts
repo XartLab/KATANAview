@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceLine, PriceLineInput } from '@katanaview/chart'
 import { loadSimDirectory } from '@katanaview/market/sim'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import { limitLevels, limitLinesShown, syncLimitLines } from './limit-lines'
+import { activateLocale } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 // 2026-10-08（周四）上海时间 10:30；模拟市场的品种与昨收是时间的纯函数。
 const NOW = Date.parse('2026-10-08T10:30:00+08:00')

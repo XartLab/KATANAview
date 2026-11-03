@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useLingui } from '@lingui/react/macro'
+import { msg } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
+import type { MessageDescriptor } from '@lingui/core'
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { Translated } from '../../i18n/translate-message'
 import type { RiskLimitStatus } from '@katanaview/market/wire'
@@ -37,10 +39,10 @@ const DEFAULTS: Record<LimitKind, number> = {
   topConcentration: 50,
 }
 const UNIT_STEP: Record<string, number> = { money: 100, count: 1, percent: 5 }
-const ACTION_HINT: Record<LimitAction, string> = {
-  notify: '只提示，不拦下单',
-  reduceOnly: '新开仓、加仓、反向开仓的单都拒；平仓、减仓、撤单照常',
-  lock: '拒新单、改单、接受待确认订单；平仓与撤单照常放行',
+const ACTION_HINT: Record<LimitAction, MessageDescriptor> = {
+  notify: msg({ message: '只提示，不拦下单', context: 'tooltip' }),
+  reduceOnly: msg({ message: '新开仓、加仓、反向开仓的单都拒；平仓、减仓、撤单照常', context: 'tooltip' }),
+  lock: msg({ message: '拒新单、改单、接受待确认订单；平仓与撤单照常放行', context: 'tooltip' }),
 }
 
 export type LimitDialogTarget = { mode: 'edit'; limit: Limit | null } | { mode: 'delete'; limit: Limit }
@@ -58,15 +60,22 @@ export function LimitDialog({
   onClose: () => void
   onDone: (message: string) => void
 }) {
-  const title = target.mode === 'delete' ? '删除限额' : target.limit ? '改限额' : '添加限额'
+  const { t } = useLingui()
+  const accountName = account.name
+  const title =
+    target.mode === 'delete'
+      ? t`删除限额 · ${accountName}`
+      : target.limit
+        ? t`改限额 · ${accountName}`
+        : t`添加限额 · ${accountName}`
   return (
     <ConsoleDialog
       open
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title={`${title} · ${account.name}`}
-      description="设置账户的风险限额。保存前会先给一个确认页，说明这次改动怎么生效。"
+      title={title}
+      description={t`设置账户的风险限额。保存前会先给一个确认页，说明这次改动怎么生效。`}
       width={560}
       className="kc-lt-dialog"
     >
@@ -88,7 +97,7 @@ function LimitForm({
   onClose: () => void
   onDone: (message: string) => void
 }) {
-  const { i18n } = useLingui()
+  const { i18n, t } = useLingui()
   const host = usePanelHost()
   const taken = new Set(view.limits.map((limit) => limit.kind))
   const free = LIMIT_KINDS.filter((kind) => !taken.has(kind))
@@ -157,75 +166,89 @@ function LimitForm({
     }
   }
 
+  const currency = account.currency
+  const infoName = info.name
+  const currentValue = probe && probe.current !== null ? currentText(kind, probe.current, account) : ''
+  const actionName = next ? i18n._(ACTION_NAMES[next.action]) : ''
+  const actionHint = next ? i18n._(ACTION_HINT[next.action]) : ''
+
   return confirming ? (
     <>
       <div className="kc-ll-confirm">
-        <h4>确认这次改动</h4>
+        <h4>{t`确认这次改动`}</h4>
         <p className="kc-ll-change">
           <span>{limitName(kind)}</span>
           <b>
             {preview?.before
               ? `${limitText(preview.before, account)} · ${i18n._(ACTION_NAMES[preview.before.action])}`
-              : '（还没有）'}
+              : t`（还没有）`}
           </b>
           <span aria-hidden="true">→</span>
           <b>
             {preview?.after
               ? `${limitText(preview.after, account)} · ${i18n._(ACTION_NAMES[preview.after.action])}`
-              : '（删除）'}
+              : t`（删除）`}
           </b>
         </p>
         {preview?.change === 'same' ? (
           <p className="kc-lt-summary">
-            和现在的限额一样，没有改动。{hasPending ? '确认后，这条限额待生效的放宽会被取消。' : ''}
+            {t`和现在的限额一样，没有改动。`}
+            {hasPending ? t`确认后，这条限额待生效的放宽会被取消。` : ''}
           </p>
         ) : preview?.immediate ? (
           <p className="kc-lt-summary">
-            {preview.change === 'new' ? '新增限额，确认后立即生效。' : '收紧，确认后立即生效。'}
+            {preview.change === 'new' ? t`新增限额，确认后立即生效。` : t`收紧，确认后立即生效。`}
           </p>
         ) : (
           <p className="kc-lt-summary" data-testid="cooldown-note">
-            {preview?.change === 'delete' ? '删除限额是放宽' : '这是放宽'}：不会马上生效。<b>旧限额继续管用</b>，冷却 24
-            小时后， 回到这里再确认一次才换；7 天内不确认就作废。收紧和新增不用冷却。
+            {preview?.change === 'delete' ? (
+              <Trans>
+                删除限额是放宽：不会马上生效。<b>旧限额继续管用</b>，冷却 24 小时后， 回到这里再确认一次才换；7
+                天内不确认就作废。收紧和新增不用冷却。
+              </Trans>
+            ) : (
+              <Trans>
+                这是放宽：不会马上生效。<b>旧限额继续管用</b>，冷却 24 小时后， 回到这里再确认一次才换；7
+                天内不确认就作废。收紧和新增不用冷却。
+              </Trans>
+            )}
           </p>
         )}
         {probe && probe.level === 'breached' && probe.current !== null && next && (
           <p className="kc-lt-hint is-warn" role="alert">
-            按现在的数（当前 {currentText(kind, probe.current, account)}，估算），这条限额一生效就已经越限：
+            {t`按现在的数（当前 ${currentValue}，估算），这条限额一生效就已经越限：`}
             {LIMIT_INFO[kind].type === 'state'
               ? next.action === 'notify'
-                ? '会提示一次。'
-                : `账户会马上${i18n._(ACTION_NAMES[next.action])}，到当天 24:00 才解除。`
+                ? t`会提示一次。`
+                : t`账户会马上${actionName}，到当天 24:00 才解除。`
               : next.action === 'notify'
-                ? '会提示。'
-                : '会加仓的新单会马上被拒。'}
+                ? t`会提示。`
+                : t`会加仓的新单会马上被拒。`}
           </p>
         )}
-        {next && (
-          <p className="kc-lt-hint">
-            {i18n._(ACTION_NAMES[next.action])}：{ACTION_HINT[next.action]}。
-          </p>
+        {next && <p className="kc-lt-hint">{t`${actionName}：${actionHint}。`}</p>}
+        {!view.enforced && (
+          <p className="kc-lt-hint">{t`这个账户的单不是在这里下的：限额只显示使用度，拦不住下单。`}</p>
         )}
-        {!view.enforced && <p className="kc-lt-hint">这个账户的单不是在这里下的：限额只显示使用度，拦不住下单。</p>}
         <FormMessage text={message} bad />
       </div>
       <div className="k-dlg-foot kc-ll-foot">
-        {target.mode === 'edit' && <Button onClick={() => setConfirming(false)}>返回修改</Button>}
-        <Button onClick={onClose}>取消</Button>
+        {target.mode === 'edit' && <Button onClick={() => setConfirming(false)}>{t`返回修改`}</Button>}
+        <Button onClick={onClose}>{t`取消`}</Button>
         <Button variant={target.mode === 'delete' ? 'danger' : 'primary'} disabled={noChange || busy} onClick={submit}>
-          {target.mode === 'delete' ? '确认删除' : '确认设置'}
+          {target.mode === 'delete' ? t`确认删除` : t`确认设置`}
         </Button>
       </div>
     </>
   ) : (
     <>
       <div className="kc-lt-form">
-        <FormRow label="限额" hint={info.basis}>
+        <FormRow label={t`限额`} hint={info.basis}>
           {existing ? (
             <span className="kc-lt-file">{info.name}</span>
           ) : (
             <Select
-              label="限额类型"
+              label={t`限额类型`}
               value={kind}
               options={free.map((item) => [item, LIMIT_INFO[item].name] as const)}
               onValue={(item) => {
@@ -238,24 +261,25 @@ function LimitForm({
             />
           )}
         </FormRow>
-        <FormRow
-          label={info.unit === 'money' ? `额度（${account.currency}）` : info.unit === 'percent' ? '上限' : '笔数'}
-        >
+        <FormRow label={info.unit === 'money' ? t`额度（${currency}）` : info.unit === 'percent' ? t`上限` : t`笔数`}>
           <NumberInput
-            label={`${info.name}额度`}
+            label={t`${infoName}额度`}
             value={value}
             min={0}
             step={UNIT_STEP[info.unit]}
-            unit={info.unit === 'money' ? account.currency : info.unit === 'percent' ? '%' : '笔'}
+            unit={info.unit === 'money' ? account.currency : info.unit === 'percent' ? '%' : t`笔`}
             onValue={setValue}
             width={160}
             invalid={invalid !== null}
           />
         </FormRow>
         {kind === 'consecutiveLosses' && (
-          <FormRow label="亏损阈值" hint="亏损要达到这个金额才算一次亏；0 是任何亏损都算">
+          <FormRow
+            label={t`亏损阈值`}
+            hint={t({ message: '亏损要达到这个金额才算一次亏；0 是任何亏损都算', context: 'tooltip' })}
+          >
             <NumberInput
-              label="亏损阈值"
+              label={t`亏损阈值`}
               value={threshold}
               min={0}
               step={10}
@@ -265,9 +289,9 @@ function LimitForm({
             />
           </FormRow>
         )}
-        <FormRow label="越限时" hint={ACTION_HINT[draft.action]}>
+        <FormRow label={t`越限时`} hint={i18n._(ACTION_HINT[draft.action])}>
           <Segmented
-            label="越限动作"
+            label={t`越限动作`}
             value={draft.action}
             options={info.actions.map((item) => [item, i18n._(ACTION_NAMES[item])] as const)}
             onValue={(item) => setAction(item as LimitAction)}
@@ -276,9 +300,9 @@ function LimitForm({
       </div>
       <div className="k-dlg-foot kc-ll-foot">
         <FormMessage text={invalid} bad />
-        <Button onClick={onClose}>取消</Button>
+        <Button onClick={onClose}>{t`取消`}</Button>
         <Button variant="primary" disabled={invalid !== null} onClick={() => setConfirming(true)}>
-          下一步：确认…
+          {t`下一步：确认…`}
         </Button>
       </div>
     </>

@@ -6,3 +6,23 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
+
+#: src/panels/orders/OrdersBody.tsx
+msgid "{TABLE_LIMIT, plural, other {只显示最新的 # 个订单。}}"
+msgstr "{TABLE_LIMIT, plural, one {Showing only the latest # order.} other {Showing only the latest # orders.}}"
+
+#: src/panels/orders/OrdersBody.tsx
+msgid "台账只记已经发生的事。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。"
+msgstr "The ledger records only what has already happened. Adding fills and CSV import carry no orders; orders are added by the Agent, or written by accounts connected to an API in the future."
+
+#: src/panels/orders/OrdersBody.tsx
+msgid "导入 CSV…"
+msgstr "Import CSV…"
+
+#: src/panels/orders/OrdersBody.tsx
+msgid "订单表"
+msgstr "Orders table"
+
+#: src/panels/orders/OrdersBody.tsx
+msgid "还没有订单"
+msgstr "No orders yet"

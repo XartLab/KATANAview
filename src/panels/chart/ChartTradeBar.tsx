@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { formatAxisPrice } from '@katanaview/chart'
 import type { PanelContext } from '../kit/types'
@@ -19,6 +20,7 @@ const tradePrice = (last: string, precision: number | undefined) =>
   formatAxisPrice(Number(last), precision ?? last.split('.')[1]?.length ?? 0)
 
 export function ChartTradeBar({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const { host, trading, scope } = useTradeScope(ctx)
   const note = useTradeNote(ctx.instance.id)
   const close = useLastClose(ctx.instance.id)
@@ -29,9 +31,9 @@ export function ChartTradeBar({ ctx }: { ctx: PanelContext }) {
   const price = trading.last === null ? null : tradePrice(trading.last, close?.precision)
   // 锁着时按钮不灰：减仓的单服务放行，开仓的单服务拒，原因写在条的右边（决策记录 0029 第 4 节）
   const blocked = !trading.connected
-    ? '未连接本机服务'
+    ? t`未连接本机服务`
     : trading.last === null
-      ? '回放到第一笔成交后才有最新价'
+      ? t`回放到第一笔成交后才有最新价`
       : undefined
   const go = (side: 'buy' | 'sell') => {
     if (busy) return
@@ -39,25 +41,35 @@ export function ChartTradeBar({ ctx }: { ctx: PanelContext }) {
     void noteResult(ctx.instance.id, placeMarket(host.execution, scope, side, qty)).finally(() => setBusy(false))
   }
   return (
-    <div className="kc-legend-row is-trade" role="group" aria-label="回放交易下单">
+    <div className="kc-legend-row is-trade" role="group" aria-label={t`回放交易下单`}>
       <button
         type="button"
         className="kc-trade-btn is-sell"
-        title={blocked ?? `市价卖 ${qty}${trading.locked ? '（交易已锁定：只许减仓）' : ''}`}
+        title={
+          blocked ??
+          (trading.locked
+            ? t({ message: `市价卖 ${qty}（交易已锁定：只许减仓）`, context: 'tooltip' })
+            : t({ message: `市价卖 ${qty}`, context: 'tooltip' }))
+        }
         disabled={blocked !== undefined}
         onClick={() => go('sell')}
       >
-        {tradeButtonText('卖', price)}
+        {tradeButtonText('sell', price)}
       </button>
       <ChartTradeQty ctx={ctx} fallback={tradeQty(0, scope.instrument)} />
       <button
         type="button"
         className="kc-trade-btn is-buy"
-        title={blocked ?? `市价买 ${qty}${trading.locked ? '（交易已锁定：只许减仓）' : ''}`}
+        title={
+          blocked ??
+          (trading.locked
+            ? t({ message: `市价买 ${qty}（交易已锁定：只许减仓）`, context: 'tooltip' })
+            : t({ message: `市价买 ${qty}`, context: 'tooltip' }))
+        }
         disabled={blocked !== undefined}
         onClick={() => go('buy')}
       >
-        {tradeButtonText('买', price)}
+        {tradeButtonText('buy', price)}
       </button>
       {note && (
         <span className="kc-trade-note" role="status">

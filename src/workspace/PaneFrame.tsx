@@ -2,6 +2,7 @@
 import { parseSymbolRef } from '@katanaview/market'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { Maximize2, Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../panels/catalog'
@@ -120,8 +121,9 @@ export function PaneFrame({
   actions: PaneFrameActions
   children?: ReactNode
 }) {
+  const { t } = useLingui()
   const widget = widgets[activeWidgetIndex] ?? null
-  const title = widget ? widgetLabel(widget) : '空白区域'
+  const title = widget ? widgetLabel(widget) : t`空白区域`
   const [renaming, setRenaming] = useState(false)
   const [draftName, setDraftName] = useState('')
   const isControl = (target: EventTarget) =>
@@ -149,7 +151,7 @@ export function PaneFrame({
   return (
     <section
       className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}${trial ? ' is-trial' : ''}`}
-      aria-label={`${title}（窗格 ${position}）`}
+      aria-label={t`${title}（窗格 ${position}）`}
       onPointerDown={actions.onFocus}
     >
       <ContextMenu.Root>
@@ -169,17 +171,17 @@ export function PaneFrame({
             <AgentMark agent={widget.origin.agent} at={widget.origin.at} what="panel" onVerify={actions.onVerify} />
           )}
           <div className="kc-pane-actions">
-            <IconButton label={maximized ? '还原' : '最大化'} onClick={actions.onMaximize} disabled={!canMaximize}>
+            <IconButton label={maximized ? t`还原` : t`最大化`} onClick={actions.onMaximize} disabled={!canMaximize}>
               {maximized ? <Minimize2 /> : <Maximize2 />}
             </IconButton>
-            <IconButton label="关闭" onClick={onHeaderClose} disabled={!canClose}>
+            <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
               <X />
             </IconButton>
           </div>
         </ContextMenu.Trigger>
         <ContextMenu.Portal>
           <ContextMenu.Positioner className="kc-menu-positioner">
-            <ContextMenu.Popup className="k-pop" aria-label="窗口菜单">
+            <ContextMenu.Popup className="k-pop" aria-label={t`窗口菜单`}>
               <ContextMenu.Item
                 className="k-pop-item"
                 disabled={!widget}
@@ -188,49 +190,50 @@ export function PaneFrame({
                   setRenaming(true)
                 }}
               >
-                重命名
+                <Trans>重命名</Trans>
               </ContextMenu.Item>
               <ContextMenu.SubmenuRoot>
                 <ContextMenu.SubmenuTrigger className="k-pop-item">
-                  替换面板<span aria-hidden="true">›</span>
+                  <Trans>替换面板</Trans>
+                  <span aria-hidden="true">›</span>
                 </ContextMenu.SubmenuTrigger>
                 <ContextMenu.Portal>
                   <ContextMenu.Positioner className="kc-menu-positioner" sideOffset={2}>
-                    <ContextMenu.Popup className="k-pop" aria-label="替换面板">
+                    <ContextMenu.Popup className="k-pop" aria-label={t`替换面板`}>
                       <CatalogItems entries={catalog} onPick={actions.onReplace} />
                     </ContextMenu.Popup>
                   </ContextMenu.Positioner>
                 </ContextMenu.Portal>
               </ContextMenu.SubmenuRoot>
               <ContextMenu.Item className="k-pop-item" onClick={actions.onClone} disabled={!canClone}>
-                克隆
+                <Trans>克隆</Trans>
               </ContextMenu.Item>
               <ContextMenu.Item className="k-pop-item" onClick={() => actions.onMove('left')} disabled={!canMoveLeft}>
-                移到左边
+                <Trans>移到左边</Trans>
               </ContextMenu.Item>
               <ContextMenu.Item className="k-pop-item" onClick={() => actions.onMove('right')} disabled={!canMoveRight}>
-                移到右边
+                <Trans>移到右边</Trans>
               </ContextMenu.Item>
               <ContextMenu.Separator className="k-pop-sep" />
               <ContextMenu.Item className="k-pop-item" onClick={() => actions.onOpen(true)} disabled={!canOpen}>
-                在新窗口中打开
+                <Trans>在新窗口中打开</Trans>
               </ContextMenu.Item>
               <ContextMenu.Item className="k-pop-item" onClick={() => actions.onOpen(false)} disabled={!canOpen}>
-                在新标签页中打开
+                <Trans>在新标签页中打开</Trans>
               </ContextMenu.Item>
               <ContextMenu.Separator className="k-pop-sep" />
               <ContextMenu.Item className="k-pop-item" onClick={() => actions.onClose()} disabled={!canClose}>
-                关闭
+                <Trans>关闭</Trans>
               </ContextMenu.Item>
               <ContextMenu.Item className="k-pop-item" onClick={actions.onCloseOthers} disabled={!hasOtherPanes}>
-                关闭其他
+                <Trans>关闭其他</Trans>
               </ContextMenu.Item>
               <ContextMenu.Item
                 className="k-pop-item"
                 onClick={actions.onCloseAll}
                 disabled={!widget && !hasOtherPanes}
               >
-                关闭所有
+                <Trans>关闭所有</Trans>
               </ContextMenu.Item>
             </ContextMenu.Popup>
           </ContextMenu.Positioner>
@@ -246,10 +249,10 @@ export function PaneFrame({
         </div>
       ) : (
         <div className="kc-pane-empty">
-          <h2>设置您的工作区</h2>
-          <p>将图表、订单簿、时间和销售或任何其他面板添加到此区域。</p>
+          <h2>{t`设置您的工作区`}</h2>
+          <p>{t`将图表、订单簿、时间和销售或任何其他面板添加到此区域。`}</p>
           <Menu.Root modal={false}>
-            <Menu.Trigger className="k-btn kc-empty-choose">选择一个面板</Menu.Trigger>
+            <Menu.Trigger className="k-btn kc-empty-choose">{t`选择一个面板`}</Menu.Trigger>
             <Menu.Portal>
               {/* 目录比下面或上面的空地都高：不翻到上面去（上面也放不下，只剩一截滚动条），盖在按钮上把目录整个摆进窗口 */}
               <Menu.Positioner
@@ -259,7 +262,7 @@ export function PaneFrame({
                 collisionAvoidance={{ side: 'shift', align: 'shift', fallbackAxisSide: 'none' }}
                 className="kc-menu-positioner"
               >
-                <Menu.Popup className="k-pop" aria-label="选择一个面板">
+                <Menu.Popup className="k-pop" aria-label={t`选择一个面板`}>
                   <CatalogItems entries={catalog} onPick={actions.onChoose} />
                 </Menu.Popup>
               </Menu.Positioner>
@@ -269,7 +272,7 @@ export function PaneFrame({
       )}
 
       {tabbed && (
-        <div role="tablist" className="kc-widget-tabs" aria-label="格子内的面板">
+        <div role="tablist" className="kc-widget-tabs" aria-label={t`格子内的面板`}>
           {widgets.map((item, index) => {
             const active = index === activeWidgetIndex
             const label = widgetLabel(item)
@@ -315,12 +318,12 @@ export function PaneFrame({
       <ConsoleDialog
         open={renaming}
         onOpenChange={setRenaming}
-        title="重命名"
-        description="修改此面板的名称，留空恢复默认名称。"
+        title={t`重命名`}
+        description={t({ message: '修改此面板的名称，留空恢复默认名称。', context: 'tooltip' })}
         width={340}
         footer={
           <>
-            <Button onClick={() => setRenaming(false)}>取消</Button>
+            <Button onClick={() => setRenaming(false)}>{t`取消`}</Button>
             <Button
               variant="primary"
               onClick={() => {
@@ -328,7 +331,7 @@ export function PaneFrame({
                 setRenaming(false)
               }}
             >
-              确定 ⏎
+              {t`确定 ⏎`}
             </Button>
           </>
         }
@@ -342,7 +345,7 @@ export function PaneFrame({
           }}
         >
           <TextInput
-            aria-label="面板名称"
+            aria-label={t`面板名称`}
             value={draftName}
             maxLength={64}
             autoFocus

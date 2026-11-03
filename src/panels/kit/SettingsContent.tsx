@@ -359,7 +359,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
             values={list}
             options={textOptions(field.options)}
             onValues={set}
-            empty={field.dropdown.empty}
+            empty={textOf(field.dropdown.empty)}
           />
         )
         break
@@ -386,7 +386,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           aria-label={label}
           value={String(value)}
           maxLength={field.maxLength ?? 200}
-          placeholder={field.placeholder}
+          placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
           onChange={(event) => set(event.target.value)}
         />
       )
@@ -422,7 +422,11 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
         {overridden && (
           <ResetItem onClick={() => ctx.dispatch({ type: 'set', key: field.key, value: field.default })} />
         )}
-        {(blocked ?? field.hint) && <span className="kc-field-hint">{blocked ?? field.hint}</span>}
+        {(blocked ?? field.hint) && (
+          <span className="kc-field-hint">
+            {blocked ?? (field.hint === undefined ? undefined : textOf(field.hint))}
+          </span>
+        )}
       </span>
       <span className="kc-field-control">{control}</span>
     </div>
@@ -471,7 +475,7 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
           <div className="kc-list-row" key={column.id}>
             <Checkbox
               checked={column.visible}
-              label={t`${spec.label}显示`}
+              label={t`${textOf(spec.label)}显示`}
               disabled={spec.fixed}
               onChange={(checked) => ctx.dispatch({ type: 'column', id: column.id, visible: checked })}
             />

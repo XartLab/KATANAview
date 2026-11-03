@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook } from '@katanaview/chart'
+import { msg } from '@lingui/core/macro'
+import type { Text } from '../../i18n/text'
 import { bandSides, levelsOf } from '../kit/book-band'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import { drawStatsChart, statsIndex, type StatsChartPalette } from '../kit/stats-chart'
@@ -35,7 +37,8 @@ export type LiquidityStatsView = { palette: StatsChartPalette; group: number; de
 export type LiquidityStatsStatus = {
   type: 'status'
   state: 'loading' | 'ready' | 'missing' | 'error'
-  message?: string
+  /** 说明：要翻的存描述符（Worker 里不翻译，主线程渲染时翻）；数据源给的原话是字符串。 */
+  message?: Text
   readout: LiquidityReadout | null
 }
 
@@ -92,7 +95,7 @@ export function createLiquidityStatsPainter(env: PainterEnv, initial: unknown, i
         sampled = books.length ? books[books.length - 1].time : Math.floor(now / SAMPLE_MS) * SAMPLE_MS
         report({
           state: samples.length ? 'ready' : 'missing',
-          message: samples.length ? undefined : '数据源这 24 小时没有订单簿记录。',
+          message: samples.length ? undefined : msg`数据源这 24 小时没有订单簿记录。`,
         })
         readout()
         env.invalidate()

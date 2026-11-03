@@ -7,10 +7,17 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: tool.description
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "{0}。"
+msgstr "{0}。"
+
+#: src/panels/analysis/spec.tsx
 #: src/panels/analysis/TradeDateTool.tsx
 msgid "交易日"
 msgstr "交易日"
 
+#: src/panels/analysis/spec.tsx
 #: src/panels/analysis/TradeDateTool.tsx
 msgid "交易日回到最近一个"
 msgstr "交易日回到最近一个"
@@ -23,9 +30,21 @@ msgstr "保存"
 msgid "全部"
 msgstr "全部"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgid "内置"
+msgstr "内置"
+
 #: src/panels/analysis/TradeDateTool.tsx
 msgid "最近交易日"
 msgstr "最近交易日"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "分析组件"
+msgstr "分析组件"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "分析组件的数都由行情现算，没连接时不显示任何数字。"
+msgstr "分析组件的数都由行情现算，没连接时不显示任何数字。"
 
 #. placeholder {0}: myToolName(tool)
 #: src/panels/analysis/MyToolDialog.tsx
@@ -40,6 +59,20 @@ msgstr "删除"
 msgid "删除我的工具"
 msgstr "删除我的工具"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgid "删除这份工具…"
+msgstr "删除这份工具…"
+
+#: src/panels/analysis/spec.tsx
+msgctxt "tooltip"
+msgid "取 K 线的周期"
+msgstr "取 K 线的周期"
+
+#: src/panels/analysis/spec.tsx
+msgctxt "tooltip"
+msgid "取最近多少根 K 线来算"
+msgstr "取最近多少根 K 线来算"
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "取消"
 msgstr "取消"
@@ -49,13 +82,39 @@ msgid "名字"
 msgstr "名字"
 
 #: src/panels/analysis/MyToolDialog.tsx
+#: src/panels/analysis/spec.tsx
 msgid "周期"
 msgstr "周期"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
+msgstr "在自选面板里往这个列表加品种，这里就按它们现算。"
+
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgid "复制为我的工具"
+msgstr "复制为我的工具"
+
+#: src/panels/analysis/spec.tsx
+msgid "工具"
+msgstr "工具"
 
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgctxt "tooltip"
 msgid "工具：{name}——{description}"
 msgstr "工具：{name}——{description}"
+
+#: src/panels/analysis/spec.tsx
+msgid "工具参数"
+msgstr "工具参数"
+
+#: src/panels/analysis/spec.tsx
+msgid "工具定义"
+msgstr "工具定义"
+
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgctxt "分析工具"
+msgid "我的"
+msgstr "我的"
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "我的工具存在个人偏好里，跟账户走，不属于哪个工作区。"
@@ -65,22 +124,97 @@ msgstr "我的工具存在个人偏好里，跟账户走，不属于哪个工作
 msgid "改名与参数"
 msgstr "改名与参数"
 
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgid "改名与参数…"
+msgstr "改名与参数…"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
+msgstr "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "本机服务的连接里没有这个数据集。"
+msgstr "本机服务的连接里没有这个数据集。"
+
+#: src/panels/analysis/spec.tsx
+msgid "板块"
+msgstr "板块"
+
 #: src/panels/analysis/SectorTool.tsx
 msgid "板块：在表里点一个题材换，同组的分析组件一起换"
 msgstr "板块：在表里点一个题材换，同组的分析组件一起换"
 
 #: src/panels/analysis/MyToolDialog.tsx
+#: src/panels/analysis/spec.tsx
 msgid "根数"
 msgstr "根数"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "正在载入分析组件"
+msgstr "正在载入分析组件"
 
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
 msgstr "没存上"
 
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "没有行情"
+msgstr "没有行情"
+
+#. placeholder {0}: datasetName(i18n, missing, known.spec.name)
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "没有连接提供「{0}」"
+msgstr "没有连接提供「{0}」"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "没有连接提供数据集 {missing}"
+msgstr "没有连接提供数据集 {missing}"
+
 #: src/panels/analysis/SectorTool.tsx
+#: src/panels/analysis/spec.tsx
 msgid "清除板块"
 msgstr "清除板块"
 
 #: src/panels/analysis/SectorTool.tsx
 msgid "联动板块"
 msgstr "联动板块"
+
+#: src/panels/analysis/spec.tsx
+msgid "自选列表"
+msgstr "自选列表"
+
+#: src/panels/analysis/spec.tsx
+msgid "自选列表：放宽面板后在工具条上选"
+msgstr "自选列表：放宽面板后在工具条上选"
+
+#. placeholder {0}: watchlistName(list)
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "自选列表「{0}」里还没有品种"
+msgstr "自选列表「{0}」里还没有品种"
+
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgid "还没有：先复制一份内置工具"
+msgstr "还没有：先复制一份内置工具"
+
+#. placeholder {0}: known.source
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
+msgstr "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "连接…"
+msgstr "连接…"
+
+#. placeholder {0}: datasetName(i18n, missing, known?.spec.name)
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "选定的来源取不到「{0}」"
+msgstr "选定的来源取不到「{0}」"
+
+#. placeholder {0}: tool.name
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "选择一个品种看「{0}」"
+msgstr "选择一个品种看「{0}」"
+
+#: src/panels/analysis/AnalysisBody.tsx
+msgid "选择品种"
+msgstr "选择品种"

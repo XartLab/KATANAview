@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
 import {
   formatAmount,
   formatAvgPrice,
@@ -22,26 +23,29 @@ import { BOOK_VIEWS, DEFAULT_VIEW, SIM_TAG_HINT, sortValue, type BookRow } from 
 // 「名称」：品种目录没有中文名，写交易所名；账户短码在子行里，悬停是账户全名。
 
 export const positionColumnSpecs: ColumnSpec[] = [
-  { id: 'instrument', label: '代码 · 名称', width: 230, fixed: true },
-  { id: 'size', label: '仓位 / 可卖', width: 120, align: 'right' },
-  { id: 'inflight', label: '在途', width: 80, align: 'right' },
-  { id: 'avgPrice', label: '均价', width: 150, align: 'right' },
-  { id: 'last', label: '现价', width: 110, align: 'right' },
-  { id: 'openPnl', label: '浮盈', width: 190, align: 'right' },
-  { id: 'mv', label: '市值', width: 170, align: 'right' },
-  { id: 'weight', label: '权重', width: 150 },
-  { id: 'closedPnl', label: '已平盈亏', width: 120, align: 'right', visible: false },
-  { id: 'fees', label: '手续费', width: 100, align: 'right', visible: false },
-  { id: 'close', label: '操作', width: 64 },
+  { id: 'instrument', label: msg`代码 · 名称`, width: 230, fixed: true },
+  { id: 'size', label: msg`仓位 / 可卖`, width: 120, align: 'right' },
+  { id: 'inflight', label: msg`在途`, width: 80, align: 'right' },
+  { id: 'avgPrice', label: msg`均价`, width: 150, align: 'right' },
+  { id: 'last', label: msg`现价`, width: 110, align: 'right' },
+  { id: 'openPnl', label: msg`浮盈`, width: 190, align: 'right' },
+  { id: 'mv', label: msg`市值`, width: 170, align: 'right' },
+  { id: 'weight', label: msg`权重`, width: 150 },
+  { id: 'closedPnl', label: msg`已平盈亏`, width: 120, align: 'right', visible: false },
+  { id: 'fees', label: msg`手续费`, width: 100, align: 'right', visible: false },
+  { id: 'close', label: msg`操作`, width: 64 },
 ]
 
 export const positionFields: FieldSpec[] = [
-  { key: 'sort', label: '排序', tab: 'view', type: 'text', default: '', maxLength: 40 },
-  { key: 'view', label: '视角', tab: 'view', type: 'enum', default: DEFAULT_VIEW, options: BOOK_VIEWS },
+  { key: 'sort', label: msg`排序`, tab: 'view', type: 'text', default: '', maxLength: 40 },
+  { key: 'view', label: msg`视角`, tab: 'view', type: 'enum', default: DEFAULT_VIEW, options: BOOK_VIEWS },
   ONE_TAP_FIELD,
 ]
 
-const ESTIMATE = '用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值'
+const ESTIMATE = msg({
+  message: '用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值',
+  context: 'tooltip',
+})
 
 // ---- 文字：屏幕上的字，复制与导出的也是它 ----
 
@@ -52,12 +56,13 @@ export function moneyText(list: readonly Money[] | null, showCurrency: boolean, 
   const write = exact
     ? (money: Money) => formatAmount(money.amount)
     : (money: Money) => formatMoneyAmount(money.amount, money.currency)
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 复制与导出的数据分隔符，不随界面语言变
   return list.map((money) => write(money) + (showCurrency ? ` ${money.currency}` : '')).join('；')
 }
 
 /** 持仓 / 可卖：两数相等只写一个；非品种的分组行写持仓数。 */
 export function sizeText(row: BookRow): string {
-  if (row.qty === null) return `${row.holdings} 仓位`
+  if (row.qty === null) return t`${plural(row.holdings, { other: '# 仓位' })}`
   if (row.avail === null || row.avail === row.qty) return formatQty(row.qty, row.qtyPlaces)
   return `${formatQty(row.qty, row.qtyPlaces)} / ${formatQty(row.avail, row.qtyPlaces)}`
 }
@@ -69,7 +74,7 @@ export const inflightText = (row: BookRow): string =>
 export const weightText = (row: BookRow): string => (row.weight === null ? DASH : `${(row.weight * 100).toFixed(1)}%`)
 
 export function nameText(row: BookRow): string {
-  return [row.lead, row.main, row.note, row.count, row.sim === 'mixed' ? '含模拟' : row.sim]
+  return [row.lead, row.main, row.note, row.count, row.sim === 'mixed' ? t`含模拟` : row.sim]
     .filter((part) => part)
     .join(' ')
 }
@@ -78,14 +83,20 @@ const pnlTone = (list: readonly Money[] | null) => (list?.[0] ? sign(list[0].amo
 
 const estimate = (row: BookRow) =>
   row.estimated ? (
-    <span className="kc-pb-tag" title={ESTIMATE}>
-      估算
+    <span className="kc-pb-tag" title={i18n._(ESTIMATE)}>
+      {t`估算`}
     </span>
   ) : null
 const missing = (row: BookRow) =>
   row.missing > 0 ? (
-    <span className="kc-pb-tag is-warn" title={`${row.missing} 个仓位没有行情，没算进这一格`}>
-      缺 {row.missing}
+    <span
+      className="kc-pb-tag is-warn"
+      title={t({
+        message: `${plural(row.missing, { other: '# 个仓位没有行情，没算进这一格' })}`,
+        context: 'tooltip',
+      })}
+    >
+      {t`缺 ${row.missing}`}
     </span>
   ) : null
 
@@ -94,7 +105,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     id: 'instrument',
     text: nameText,
     sort: (row) => sortValue(row, 'instrument'),
-    title: (row) => (row.leadHint ? `账户 ${row.leadHint}` : row.instrument ? `${row.instrument}` : undefined),
+    title: (row) => (row.leadHint ? t`账户 ${row.leadHint}` : row.instrument ? `${row.instrument}` : undefined),
     render: (row) => (
       <>
         <span className="kc-pb-caret" aria-hidden="true">
@@ -108,9 +119,13 @@ export const positionColumns: DataColumn<BookRow>[] = [
         {row.sim && (
           <span
             className="kc-pb-tag is-sim"
-            title={row.sim === 'mixed' ? '含模拟或回放账户' : i18n._(SIM_TAG_HINT[row.sim])}
+            title={
+              row.sim === 'mixed'
+                ? t({ message: '含模拟或回放账户', context: 'tooltip' })
+                : i18n._(SIM_TAG_HINT[row.sim])
+            }
           >
-            {row.sim === 'mixed' ? '含模拟' : row.sim}
+            {row.sim === 'mixed' ? t`含模拟` : row.sim}
           </span>
         )}
       </>
@@ -121,7 +136,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     kind: 'number',
     text: sizeText,
     sort: (row) => sortValue(row, 'size'),
-    title: (row) => (row.qty !== null && row.avail !== null && row.avail !== row.qty ? '仓位 / 可卖' : undefined),
+    title: (row) => (row.qty !== null && row.avail !== null && row.avail !== row.qty ? t`仓位 / 可卖` : undefined),
   },
   {
     id: 'inflight',
@@ -130,7 +145,10 @@ export const positionColumns: DataColumn<BookRow>[] = [
     sort: (row) => sortValue(row, 'inflight'),
     title: (row) =>
       inflightText(row)
-        ? `${row.flightOrders} 张委托已被接受、还没成交，净 ${inflightText(row)}。在途是计划，不并进仓位`
+        ? t({
+            message: `${plural(row.flightOrders, { other: '# 张订单已被接受、还没成交' })}，净 ${inflightText(row)}。在途是计划，不并进仓位`,
+            context: 'tooltip',
+          })
         : undefined,
     render: (row) => (inflightText(row) ? <span className="kc-pb-flight">{inflightText(row)}</span> : null),
   },
@@ -149,9 +167,9 @@ export const positionColumns: DataColumn<BookRow>[] = [
     sort: (row) => sortValue(row, 'last'),
     title: (row) =>
       row.mixedLast
-        ? '这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的'
+        ? t({ message: '这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的', context: 'tooltip' })
         : row.qty !== null && row.last === null
-          ? '没有行情：连上数据源，行情到了才有'
+          ? t({ message: '没有行情：连上数据源，行情到了才有', context: 'tooltip' })
           : undefined,
   },
   {
@@ -162,7 +180,9 @@ export const positionColumns: DataColumn<BookRow>[] = [
     // 浮盈只上数字，不上行底色（PositionBook 卡）
     tone: (row) => pnlTone(row.openPnl),
     title: (row) =>
-      row.holdings > 0 && row.openPnl === null ? '没有行情，浮盈算不了：连上数据源，行情到了才有' : undefined,
+      row.holdings > 0 && row.openPnl === null
+        ? t({ message: '没有行情，浮盈算不了：连上数据源，行情到了才有', context: 'tooltip' })
+        : undefined,
     render: (row) =>
       row.holdings === 0 ? null : (
         <>
@@ -176,15 +196,18 @@ export const positionColumns: DataColumn<BookRow>[] = [
     id: 'mv',
     kind: 'number',
     text: (row) =>
-      row.holdings === 0 ? '' : moneyText(row.mv, row.showCurrency) + (row.notional && row.mv ? ' 名义' : ''),
+      row.holdings === 0 ? '' : moneyText(row.mv, row.showCurrency) + (row.notional && row.mv ? t` 名义` : ''),
     sort: (row) => sortValue(row, 'mv'),
     render: (row) =>
       row.holdings === 0 ? null : (
         <>
           {moneyText(row.mv, row.showCurrency)}
           {row.notional && row.mv && (
-            <span className="kc-pb-tag" title="期货、永续的市值是名义值，不进合计市值">
-              {row.notional === 'all' ? '名义' : '含名义'}
+            <span
+              className="kc-pb-tag"
+              title={t({ message: '期货、永续的市值是名义值，不进合计市值', context: 'tooltip' })}
+            >
+              {row.notional === 'all' ? t`名义` : t`含名义`}
             </span>
           )}
           {row.mv && missing(row)}
@@ -197,7 +220,9 @@ export const positionColumns: DataColumn<BookRow>[] = [
     text: (row) => (row.holdings === 0 ? '' : weightText(row)),
     sort: (row) => sortValue(row, 'weight'),
     title: (row) =>
-      row.showCurrency ? '占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）' : '占合计的比例（绝对值）',
+      row.showCurrency
+        ? t({ message: '占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）', context: 'tooltip' })
+        : t({ message: '占合计的比例（绝对值）', context: 'tooltip' }),
     render: (row) =>
       row.holdings === 0 ? null : (
         <>
@@ -225,7 +250,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
   {
     id: 'close',
     // 复制与导出只写文字；按钮由 CloseButton 画（行尾的 ✕）
-    text: (row) => (row.legs.length > 0 ? '平仓' : ''),
+    text: (row) => (row.legs.length > 0 ? t`平仓` : ''),
     render: (row) => <CloseButton row={row} />,
   },
 ]

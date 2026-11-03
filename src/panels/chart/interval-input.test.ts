@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import { editIntervalText, MAX_BARE_MINUTES, parseIntervalInput } from './interval-input'
+import { activateLocale } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 // 「改周期」小框的文法（#225 PR 4）：数字是分钟，后缀 s m h d w 加大写 M（月）；解析后走规范写法。
 

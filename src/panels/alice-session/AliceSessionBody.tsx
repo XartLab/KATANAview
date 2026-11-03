@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { MessagesSquare } from 'lucide-react'
 import { useState } from 'react'
 import { agentClient, type AgentId } from '../../connections/agents'
 import { withBrief, type AliceClient, type AliceSession } from '../../connections/alice'
+import { textOf, type Text } from '../../i18n/text'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -21,17 +24,18 @@ import { useAliceSession } from './use-alice-session'
 // 在这个面板旁边开一个分析组件面板（#182）；
 // 同样附上指标脚本的说明：Agent 交脚本，人点「加到图上」，工作区里的图表加一个脚本图层（决策记录 0036）。
 
-const AGENT_NAMES: Record<AgentId, string> = { openalice: 'OpenAlice', sim: '模拟 Agent' }
+const AGENT_NAMES: Record<AgentId, Text> = { openalice: 'OpenAlice', sim: msg`模拟 Agent` }
 
-const PHASE_NOTES: Partial<Record<string, string>> = {
-  starting: '正在启动会话…',
-  compacting: 'Agent 在整理上下文…',
-  retrying: 'Agent 在重试…',
-  stopped: '会话的进程停了，再发一句会重新打开',
-  failed: '会话出错了',
+const PHASE_NOTES: Partial<Record<string, Text>> = {
+  starting: msg`正在启动会话…`,
+  compacting: msg`Agent 在整理上下文…`,
+  retrying: msg`Agent 在重试…`,
+  stopped: msg`会话的进程停了，再发一句会重新打开`,
+  failed: msg`会话出错了`,
 }
 
 export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const agent = useSelector(host.store, (state) => state.prefs.agent)
   const client = agentClient(agent)
@@ -42,14 +46,14 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
   if (!client || !agent.connected) {
     return (
       <PanelState
-        title="没有连 Agent"
-        actions={<Button onClick={() => ctx.openDialog({ type: 'connections', page: 'agent' })}>连接…</Button>}
+        title={t`没有连 Agent`}
+        actions={<Button onClick={() => ctx.openDialog({ type: 'connections', page: 'agent' })}>{t`连接…`}</Button>}
       >
-        <p>在「连接」里打开 OpenAlice，这里就能跟它对话。它说的只是建议，不能下单。</p>
+        <p>{t`在「连接」里打开 OpenAlice，这里就能跟它对话。它说的只是建议，不能下单。`}</p>
       </PanelState>
     )
   }
-  const name = AGENT_NAMES[agent.connected]
+  const name = textOf(AGENT_NAMES[agent.connected])
   const key = session ? String(ctx.settings.session) : ''
   const placeTool = {
     place: (definition: string) => host.placePanel(ctx.instance.id, 'analysis', { definition }),
@@ -99,6 +103,7 @@ function LiveChat({
   onStart: (text: string) => Promise<void>
   onNew: () => void
 }) {
+  const { t } = useLingui()
   const live = useAliceSession(client, session)
   if (!session) {
     return (
@@ -107,12 +112,12 @@ function LiveChat({
         busy={false}
         conversation=""
         panelId={panelId}
-        placeholder={`给 ${name} 写点什么`}
+        placeholder={t`给 ${name} 写点什么`}
         welcome={
           <div className="kc-chat-welcome">
             <MessagesSquare aria-hidden="true" />
-            <h3>问 {name} 点什么</h3>
-            <p>比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。</p>
+            <h3>{t`问 ${name} 点什么`}</h3>
+            <p>{t`比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。`}</p>
           </div>
         }
         onSend={onStart}
@@ -123,11 +128,11 @@ function LiveChat({
   if (live.missing) {
     return (
       <PanelState
-        tag="会话没了"
-        title={`这个会话在 ${name} 里找不到了`}
-        actions={<Button onClick={onNew}>新对话</Button>}
+        tag={t`会话没了`}
+        title={t`这个会话在 ${name} 里找不到了`}
+        actions={<Button onClick={onNew}>{t`新对话`}</Button>}
       >
-        <p>可能是在 {name} 里删掉了。开一个新对话接着聊。</p>
+        <p>{t`可能是在 ${name} 里删掉了。开一个新对话接着聊。`}</p>
       </PanelState>
     )
   }
@@ -137,7 +142,8 @@ function LiveChat({
     : opening
       ? [{ kind: 'user', key: 'opening', text: opening }]
       : []
-  const note = snapshot ? PHASE_NOTES[snapshot.phase] : '正在打开会话…'
+  const phase = snapshot ? PHASE_NOTES[snapshot.phase] : undefined
+  const note = snapshot ? phase && textOf(phase) : t`正在打开会话…`
   return (
     <ChatThread
       items={items}
@@ -145,7 +151,7 @@ function LiveChat({
       conversation={`${session.wsId}/${session.sessionId}`}
       panelId={panelId}
       waiting={!snapshot}
-      placeholder={live.busy ? `${name} 在回话…` : `接着问 ${name}`}
+      placeholder={live.busy ? t`${name} 在回话…` : t`接着问 ${name}`}
       dock={
         <>
           {note && (

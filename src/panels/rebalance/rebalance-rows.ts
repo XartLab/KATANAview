@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { translateText } from '../../i18n/translate-message'
 import { parseSymbolRef } from '@katanaview/market'
 import { formatPrice, formatQty, D, parseDec } from '@katanaview/ledger'
@@ -120,56 +121,91 @@ export const pct = (weight: number | null): string => (weight === null ? DASH : 
 export const driftText = (drift: number | null): string =>
   drift === null ? DASH : `${drift >= 0 ? '+' : '−'}${Math.abs(drift * 100).toFixed(1)}`
 
-export const STATE_TAG: Record<Exclude<RowState, 'ok'>, { text: string; hint: string }> = {
-  noSpec: { text: '无规格', hint: '台账和品种目录里都没有这个品种的规格，不知道乘数和币种，不出交易' },
-  noQuote: { text: '无行情', hint: '没有行情，市值和数量算不了：连上数据源，行情到了才有。不出交易，不进基数' },
-  notional: { text: '名义 · 不参与', hint: '期货、永续的市值是名义值，这一版不按权重再平衡' },
-  short: { text: '空头 · 不参与', hint: '这一版只做多头目标，空头仓位不出交易' },
-  otherCurrency: { text: '币种不同', hint: '这个品种的计价币种跟目标组合的不一样，权重不跨币种求和' },
+/** 行状态的标签与悬停说明；读的时候才取字，切语言跟着变。 */
+export function stateTag(state: Exclude<RowState, 'ok'>): { text: string; hint: string } {
+  switch (state) {
+    case 'noSpec':
+      return {
+        text: t`无规格`,
+        hint: t({ message: '台账和品种目录里都没有这个品种的规格，不知道乘数和币种，不出交易', context: 'tooltip' }),
+      }
+    case 'noQuote':
+      return {
+        text: t`无行情`,
+        hint: t({
+          message: '没有行情，市值和数量算不了：连上数据源，行情到了才有。不出交易，不进基数',
+          context: 'tooltip',
+        }),
+      }
+    case 'notional':
+      return {
+        text: t`名义 · 不参与`,
+        hint: t({ message: '期货、永续的市值是名义值，这一版不按权重再平衡', context: 'tooltip' }),
+      }
+    case 'short':
+      return {
+        text: t`空头 · 不参与`,
+        hint: t({ message: '这一版只做多头目标，空头仓位不出交易', context: 'tooltip' }),
+      }
+    case 'otherCurrency':
+      return {
+        text: t`币种不同`,
+        hint: t({ message: '这个品种的计价币种跟目标组合的不一样，权重不跨币种求和', context: 'tooltip' }),
+      }
+  }
 }
 
-export const NO_TRADE_TEXT: Record<NoTrade, string> = {
-  within: '阈值内 · 不交易',
-  lessThanLot: '不足一手',
-  noAvail: '没有可卖量',
-  noBase: '没有基数 · 仓位市值为 0，换成目标数量',
+function noTradeText(noTrade: NoTrade): string {
+  switch (noTrade) {
+    case 'within':
+      return t`阈值内 · 不交易`
+    case 'lessThanLot':
+      return t`不足一手`
+    case 'noAvail':
+      return t`没有可卖量`
+    case 'noBase':
+      return t`没有基数 · 仓位市值为 0，换成目标数量`
+  }
 }
 
 export type TradePart = { text: string; warn?: boolean }
 
 function accountsPart(trade: RebalanceTrade, multi: boolean, places: number | null): string {
   const rest = Number(trade.unallocated) > 0
-  if (trade.allocations.length === 0) return multi || rest ? '待选账户' : ''
+  if (trade.allocations.length === 0) return multi || rest ? t`待选账户` : ''
   if (trade.allocations.length === 1 && !rest) {
     const only = trade.allocations[0]
-    return only.avail !== null ? `${only.code} 可卖 ${formatQty(only.avail, places)}` : only.code
+    if (only.avail === null) return only.code
+    const code = only.code
+    const avail = formatQty(only.avail, places)
+    return t`${code} 可卖 ${avail}`
   }
   const split = trade.allocations.map((entry) => `${entry.code} ${formatQty(entry.qty, places)}`).join(' · ')
-  return rest ? `${split} · 待选账户 ${formatQty(trade.unallocated, places)}` : split
+  const unallocated = formatQty(trade.unallocated, places)
+  return rest ? t`${split} · 待选账户 ${unallocated}` : split
 }
 
 /** 交易清单一行一句：`卖 500 @ 246.80 · A 可卖 3,000 · 整手`；组件只拼句子，不算规则。 */
 export function tradeParts(row: RebalanceRow, multi: boolean): TradePart[] {
   const trade = row.trade
   if (!trade) {
-    if (row.noTrade) return [{ text: NO_TRADE_TEXT[row.noTrade] }]
-    if (row.delta !== null && row.state === 'ok') return [{ text: '已在目标' }]
+    if (row.noTrade) return [{ text: noTradeText(row.noTrade) }]
+    if (row.delta !== null && row.state === 'ok') return [{ text: t`已在目标` }]
     return []
   }
-  const parts: TradePart[] = [
-    {
-      text: `${trade.side === 'buy' ? '买' : '卖'} ${formatQty(trade.qty, row.qtyPlaces)} @ ${formatPrice(trade.price, row.pricePlaces)}`,
-    },
-  ]
+  const qty = formatQty(trade.qty, row.qtyPlaces)
+  const price = formatPrice(trade.price, row.pricePlaces)
+  const parts: TradePart[] = [{ text: trade.side === 'buy' ? t`买 ${qty} @ ${price}` : t`卖 ${qty} @ ${price}` }]
   const who = accountsPart(trade, multi, row.qtyPlaces)
   if (who) parts.push({ text: who })
-  parts.push({ text: trade.lot !== null ? '整手' : '未取整' })
-  if (trade.capped) parts.push({ text: '受可卖限制' })
-  if (trade.limits)
-    parts.push({
-      text: `涨停 ${formatPrice(trade.limits.up, row.pricePlaces)} 跌停 ${formatPrice(trade.limits.down, row.pricePlaces)}`,
-    })
-  if (trade.limit) parts.push({ text: '可能不成', warn: true })
+  parts.push({ text: trade.lot !== null ? t`整手` : t`未取整` })
+  if (trade.capped) parts.push({ text: t`受可卖限制` })
+  if (trade.limits) {
+    const up = formatPrice(trade.limits.up, row.pricePlaces)
+    const down = formatPrice(trade.limits.down, row.pricePlaces)
+    parts.push({ text: t`涨停 ${up} 跌停 ${down}` })
+  }
+  if (trade.limit) parts.push({ text: t`可能不成`, warn: true })
   return parts
 }
 

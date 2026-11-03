@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t } from '@lingui/core/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
 import { askAgentEntry } from '../kit/ask-agent'
 import { templateEntries } from '../kit/TemplatesDialog'
@@ -17,7 +18,7 @@ import { choice, CURSORS, toggle, valuesTooltipEntry } from './shared'
 // 重置视图 ｜ 复制价格 ｜ 告警与交易 ｜ 问 Agent（#786） ｜ 锁定纵向光标 ｜ 图型 · 鼠标 · 转到日期 ｜ 对象树 · 模板 ｜ 删除 ｜ 克隆 · 导出 ｜ 设置。
 // 要碰图表实例、剪贴板的动作由 ChartBody 经 env 传进来，这里只排菜单（单测不用起图表）。
 
-export const NO_DATA = '没有图表数据'
+export const noData = () => t`没有图表数据`
 
 /** 菜单打开那一刻的现场：指针价、图上有没有载入的柱，和要碰图表实例、剪贴板的动作。 */
 export type ContextEnv = {
@@ -45,11 +46,11 @@ export type ContextEnv = {
 }
 
 /** 「转到日期」菜单项：工具条放不下时的 ⋮ 菜单与图上右键共用，label 各写各的。 */
-export const goToDateEntry = (ctx: PanelContext, label = '转到日期'): MenuEntry => ({
+export const goToDateEntry = (ctx: PanelContext, label = t`转到日期`): MenuEntry => ({
   type: 'item',
   label,
   keys: hotkeyKeys('chart.goToDate'),
-  hint: ctx.instance.symbol ? undefined : NO_DATA,
+  hint: ctx.instance.symbol ? undefined : noData(),
   disabled: ctx.instance.symbol === null,
   onSelect: () => ctx.openPanelDialog('goToDate'),
 })
@@ -64,14 +65,14 @@ export const mouseEntries = (ctx: PanelContext): MenuEntry[] => [
   ...choice(ctx, 'cursor', CURSORS),
   {
     type: 'item',
-    label: '同步十字线',
-    hint: ctx.instance.group === null ? '要先加入联动组' : undefined,
+    label: t`同步十字线`,
+    hint: ctx.instance.group === null ? t`要先加入联动组` : undefined,
     checked: ctx.sync.crosshair,
     onSelect: () => ctx.dispatch({ type: 'sync', flag: 'crosshair', value: !ctx.sync.crosshair }),
   },
   valuesTooltipEntry(ctx),
   { type: 'separator' },
-  { type: 'item', label: '滚轮缩放', checked: true, onSelect: () => {} },
+  { type: 'item', label: t`滚轮缩放`, checked: true, onSelect: () => {} },
 ]
 
 /**
@@ -84,7 +85,7 @@ function removeEntries(ctx: PanelContext): MenuEntry[] {
   return [
     {
       type: 'item',
-      label: `删除 ${indicators.length} 个指标`,
+      label: t`${plural(indicators.length, { other: '删除 # 个指标' })}`,
       onSelect: () => {
         for (const layer of indicators) ctx.dispatch({ type: 'layer', id: layer.id, remove: true })
       },
@@ -100,7 +101,7 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
     [
       {
         type: 'item',
-        label: '重置图表视图',
+        label: t`重置图表视图`,
         keys: hotkeyKeys('chart.resetView'),
         disabled: env.chart === null,
         onSelect: () => env.chart?.resetView(),
@@ -108,17 +109,17 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
     ],
     [
       price === null
-        ? { type: 'item', label: '复制价格', hint: NO_DATA, disabled: true, onSelect: () => {} }
+        ? { type: 'item', label: t`复制价格`, hint: noData(), disabled: true, onSelect: () => {} }
         : {
             type: 'item',
-            label: `复制价格 ${priceText}`,
+            label: t`复制价格 ${priceText ?? ''}`,
             onSelect: () => env.copy(priceCopyText(price, env.precision)),
           },
     ],
     [
       {
         type: 'item',
-        label: priceText ? `在 ${priceText} 添加提醒…` : '添加提醒…',
+        label: priceText ? t`在 ${priceText} 添加提醒…` : t`添加提醒…`,
         keys: hotkeyKeys('chart.addAlert'),
         hint: env.rescaled ? rescaledHint() : undefined,
         disabled: ctx.instance.symbol === null || env.rescaled,
@@ -130,20 +131,20 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
     [
       {
         type: 'item',
-        label: '锁定纵向光标',
+        label: t`锁定纵向光标`,
         checked: ctx.settings.lockCursor === true,
         onSelect: () => toggle(ctx, 'lockCursor'),
       },
     ],
     [
-      { type: 'submenu', label: '图型', entries: chartTypeEntries(ctx) },
-      { type: 'submenu', label: '鼠标', entries: mouseEntries(ctx) },
-      goToDateEntry(ctx, '转到日期…'),
+      { type: 'submenu', label: t`图型`, entries: chartTypeEntries(ctx) },
+      { type: 'submenu', label: t`鼠标`, entries: mouseEntries(ctx) },
+      goToDateEntry(ctx, t`转到日期…`),
       // 照 ATAS 8.0.13 的 Add replay template：图上一段存成回放模板，起点是右键的那根柱（回放模板对话框里起名字）。
       {
         type: 'item',
-        label: '存成回放模板…',
-        hint: env.time === null ? NO_DATA : undefined,
+        label: t`存成回放模板…`,
+        hint: env.time === null ? noData() : undefined,
         disabled: env.time === null || ctx.instance.symbol === null,
         onSelect: () => ctx.openPanelDialog('replayTemplates', { start: env.time }),
       },
@@ -152,36 +153,36 @@ export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] 
       // 品种信息（#700）：照 TradingView 图上右键菜单与图例的 Symbol info（入口位置待核对）。
       {
         type: 'item',
-        label: '品种信息…',
+        label: t`品种信息…`,
         disabled: ctx.instance.symbol === null,
         onSelect: () => ctx.openPanelDialog('symbolInfo'),
       },
       {
         type: 'item',
-        label: '对象树…',
+        label: t`对象树…`,
         keys: hotkeyKeys('chart.objects'),
         onSelect: () => ctx.openPanelDialog('objects'),
       },
-      { type: 'submenu', label: '模板', entries: templateEntries(ctx) },
+      { type: 'submenu', label: t`模板`, entries: templateEntries(ctx) },
     ],
     removeEntries(ctx),
     [
       {
         type: 'item',
-        label: '克隆图表',
-        hint: ctx.clone ? undefined : '格子已满',
+        label: t`克隆图表`,
+        hint: ctx.clone ? undefined : t`格子已满`,
         disabled: ctx.clone === null,
         onSelect: () => ctx.clone?.(),
       },
       {
         type: 'item',
-        label: '导出图表数据',
-        hint: env.loaded ? 'CSV' : NO_DATA,
+        label: t`导出图表数据`,
+        hint: env.loaded ? 'CSV' : noData(),
         disabled: !env.loaded,
         onSelect: env.exportData,
       },
     ],
-    [{ type: 'item', label: '设置…', keys: hotkeyKeys('chart.settings'), onSelect: () => ctx.openSettings() }],
+    [{ type: 'item', label: t`设置…`, keys: hotkeyKeys('chart.settings'), onSelect: () => ctx.openSettings() }],
   ]
   return groups
     .filter((group) => group.length > 0)

@@ -84,7 +84,7 @@ export const BIG_TRADES: StudyDef = {
   inputs: [
     {
       key: 'mode',
-      label: 'Algorithm',
+      label: 'Type',
       type: 'enum',
       default: 'separate',
       options: [

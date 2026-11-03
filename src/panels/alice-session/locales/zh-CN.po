@@ -12,6 +12,12 @@ msgctxt "清单分隔符"
 msgid "、"
 msgstr "、"
 
+#. placeholder {0}: progress.n
+#. placeholder {1}: progress.total
+#: src/panels/alice-session/RequestCard.tsx
+msgid "· 第 {0} 题，共 {1} 题"
+msgstr "· 第 {0} 题，共 {1} 题"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "{count} 个组件，数来自平台函数 {names}"
 msgstr "{count} 个组件，数来自平台函数 {names}"
@@ -24,9 +30,25 @@ msgstr "{count} 个组件，没有用平台函数"
 msgid "{errors} 个错误"
 msgstr "{errors} 个错误"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "{name} 在回话…"
+msgstr "{name} 在回话…"
+
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "{tools} 次工具调用"
 msgstr "{tools} 次工具调用"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "Agent 在整理上下文…"
+msgstr "Agent 在整理上下文…"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "Agent 在重试…"
+msgstr "Agent 在重试…"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "Agent 在问你"
+msgstr "Agent 在问你"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -40,6 +62,55 @@ msgstr "Agent 给的参数："
 msgid "Agent 给的指标脚本"
 msgstr "Agent 给的指标脚本"
 
+#: src/panels/alice-session/spec.tsx
+msgid "会话"
+msgstr "会话"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "会话出错了"
+msgstr "会话出错了"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "会话没了"
+msgstr "会话没了"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "会话的进程停了，再发一句会重新打开"
+msgstr "会话的进程停了，再发一句会重新打开"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "你的回答"
+msgstr "你的回答"
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgid "停止"
+msgstr "停止"
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgctxt "tooltip"
+msgid "停止这一轮"
+msgstr "停止这一轮"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "先跳过"
+msgstr "先跳过"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "其他…"
+msgstr "其他…"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "其他回答"
+msgstr "其他回答"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "写你自己的回答"
+msgstr "写你自己的回答"
+
+#: src/panels/alice-session/ToolStep.tsx
+msgid "出错"
+msgstr "出错"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "分析工具（不合规）"
 msgstr "分析工具（不合规）"
@@ -52,21 +123,58 @@ msgstr "加到哪张图"
 msgid "加到图上"
 msgstr "加到图上"
 
+#: src/panels/alice-session/ToolStep.tsx
+msgid "参数"
+msgstr "参数"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "参数（加到图上后在图层设置里调）："
 msgstr "参数（加到图上后在图层设置里调）："
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgid "发送"
+msgstr "发送"
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgctxt "tooltip"
+msgid "发送"
+msgstr "发送"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "叠在主图上，画："
 msgstr "叠在主图上，画："
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "可能是在 {name} 里删掉了。开一个新对话接着聊。"
+msgstr "可能是在 {name} 里删掉了。开一个新对话接着聊。"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "回答"
+msgstr "回答"
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgid "回车发送 · Shift+回车换行"
+msgstr "回车发送 · Shift+回车换行"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "图表（未选品种）"
 msgstr "图表（未选品种）"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "在「连接」里打开 OpenAlice，这里就能跟它对话。它说的只是建议，不能下单。"
+msgstr "在「连接」里打开 OpenAlice，这里就能跟它对话。它说的只是建议，不能下单。"
+
+#: src/panels/alice-session/ToolStep.tsx
+msgid "失败"
+msgstr "失败"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "存为我的脚本"
 msgstr "存为我的脚本"
+
+#: src/panels/alice-session/ToolStep.tsx
+msgid "完成"
+msgstr "完成"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义"
@@ -96,17 +204,56 @@ msgstr "已放到工作区"
 msgid "开一格副图，画："
 msgstr "开一格副图，画："
 
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "思考"
+msgstr "思考"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "指标脚本（不合规）"
 msgstr "指标脚本（不合规）"
+
+#. placeholder {0}: hotkeyText(keyed[0])
+#. placeholder {1}: hotkeyText('request.confirm')
+#: src/panels/alice-session/RequestCard.tsx
+msgid "按 {0} 选，{1} 回答"
+msgstr "按 {0} 选，{1} 回答"
+
+#. placeholder {0}: hotkeyText(keyed[0])
+#. placeholder {1}: hotkeyText(keyed[keyed.length - 1])
+#. placeholder {2}: hotkeyText('request.confirm')
+#: src/panels/alice-session/RequestCard.tsx
+msgid "按 {0}–{1} 选，{2} 回答"
+msgstr "按 {0}–{1} 选，{2} 回答"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "接着问 {name}"
+msgstr "接着问 {name}"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
 msgstr "放到工作区"
 
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "数据"
+msgstr "数据"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+#: src/panels/alice-session/spec.tsx
+msgid "新对话"
+msgstr "新对话"
+
+#: src/panels/alice-session/spec.tsx
+msgctxt "tooltip"
+msgid "新对话：这个面板换一个新的会话（旧的还在 OpenAlice 里）"
+msgstr "新对话：这个面板换一个新的会话（旧的还在 OpenAlice 里）"
+
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "无时间"
 msgstr "无时间"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "模拟 Agent"
+msgstr "模拟 Agent"
 
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "正在写分析工具…"
@@ -116,9 +263,45 @@ msgstr "正在写分析工具…"
 msgid "正在写指标脚本…"
 msgstr "正在写指标脚本…"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "正在启动会话…"
+msgstr "正在启动会话…"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "正在打开会话…"
+msgstr "正在打开会话…"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。"
+msgstr "比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "没有连 Agent"
+msgstr "没有连 Agent"
+
+#: src/panels/alice-session/ToolStep.tsx
+msgid "结果"
+msgstr "结果"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "给 {name} 写点什么"
+msgstr "给 {name} 写点什么"
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgid "给 Agent 的话"
+msgstr "给 Agent 的话"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "脚本"
 msgstr "脚本"
+
+#: src/panels/alice-session/ChatThread.tsx
+msgid "认不出的记录"
+msgstr "认不出的记录"
+
+#: src/panels/alice-session/ToolStep.tsx
+msgid "调用 <0>{toolName}</0>"
+msgstr "调用 <0>{toolName}</0>"
 
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "这一轮"
@@ -128,10 +311,27 @@ msgstr "这一轮"
 msgid "这一轮的时间线"
 msgstr "这一轮的时间线"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "这个会话在 {name} 里找不到了"
+msgstr "这个会话在 {name} 里找不到了"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "这个工作区里还没有图表，先开一张图再加。"
 
+#: src/panels/alice-session/ToolStep.tsx
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "进行中"
 msgstr "进行中"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "连接…"
+msgstr "连接…"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "问 {name} 点什么"
+msgstr "问 {name} 点什么"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "需要你允许"
+msgstr "需要你允许"

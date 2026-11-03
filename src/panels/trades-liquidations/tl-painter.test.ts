@@ -87,6 +87,7 @@ function setup(section: FlowSection, settings: Settings = {}) {
     decimals: 1,
     size: AUTO_SIZE,
     venueMark: 'BN',
+    sideNames: { long: '多头', short: '空头' },
     sound: resolved.sound[section],
   }
   const painter = createFlowPainter(env, view, { width: 400, height: 200, ratio: 1 })

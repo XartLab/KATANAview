@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import { rawPrint } from '@katanaview/execution/testing'
 import { mountRisk, PERP, START, disposeEnvs } from '../loss-limits/risk-test-env'
 import { RiskBoardBody } from './RiskBoardBody'
@@ -34,6 +35,20 @@ describe('风险看板', () => {
     expect(out).toContain('还没有限额')
     expect(out).toContain('表格 › 风险管理')
     expect(out).not.toContain('kc-rb-cell')
+  })
+
+  it('切到英文：空态和底行都是英文', async () => {
+    await activateLocale('en')
+    try {
+      const { html } = await mount()
+      const out = html()
+      expect(out).toContain('No limits yet')
+      expect(out).toContain('Tables › Risk Management')
+      expect(out).toContain('Set limits in Risk Management')
+      expect(out).not.toContain('还没有限额')
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 
   it('越限：整格 is-breached，条满格，写「越限 120%」与动作；底行写账户被限额锁住', async () => {

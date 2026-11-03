@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -18,14 +19,15 @@ import { accountOptions } from './account-options'
 // 新建目标组合（#337）：名字、账户范围、模式。来源现在只有手填。账户必须同币种、同类（实盘 / 模拟 / 回放不混），规则在 applyTargetAction。
 
 export function NewTargetDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+  const { t } = useLingui()
   return (
     <ConsoleDialog
       open={open}
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="新建目标组合"
-      description="手填目标权重或目标数量；选好范围内的账户。目标组合是计划，不是当前仓位。"
+      title={t`新建目标组合`}
+      description={t`手填目标权重或目标数量；选好范围内的账户。目标组合是计划，不是当前仓位。`}
       width={520}
       className="kc-lt-dialog"
     >
@@ -35,6 +37,7 @@ export function NewTargetDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
 }
 
 function NewTargetForm({ ctx, onClose }: { ctx: PanelContext; onClose: () => void }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const accounts = useLedgerRead(readAccounts)
   const options = accountOptions(accounts)
@@ -52,42 +55,42 @@ function NewTargetForm({ ctx, onClose }: { ctx: PanelContext; onClose: () => voi
   return (
     <>
       <div className="k-dlg-body kc-lt-form">
-        <FormRow label="名字">
+        <FormRow label={t`名字`}>
           <TextInput
             size="sm"
-            aria-label="目标组合名字"
+            aria-label={t`目标组合名字`}
             value={name}
             maxLength={40}
             onChange={(event) => setName(event.target.value)}
           />
         </FormRow>
-        <FormRow label="账户" hint="同币种、同类；实盘、模拟、回放不混">
+        <FormRow label={t`账户`} hint={t({ message: '同币种、同类；实盘、模拟、回放不混', context: 'tooltip' })}>
           <MultiSelect
-            label="账户范围"
-            empty="选择账户"
+            label={t`账户范围`}
+            empty={t`选择账户`}
             values={picked}
             options={options}
             onValues={setPicked}
             width={220}
           />
         </FormRow>
-        <FormRow label="模式" hint="权重和数量不能互转">
+        <FormRow label={t`模式`} hint={t({ message: '权重和数量不能互转', context: 'tooltip' })}>
           <Segmented
             size="sm"
-            label="目标模式"
+            label={t`目标模式`}
             value={mode}
             options={textOptions(TARGET_MODES)}
             onValue={(next) => setMode(next as TargetMode)}
           />
         </FormRow>
-        <FormRow label="目标来源">手动</FormRow>
+        <FormRow label={t`目标来源`}>{t`手动`}</FormRow>
         <FormMessage text={message} bad />
       </div>
       <footer className="k-dlg-foot">
-        <Button onClick={onClose}>取消</Button>
+        <Button onClick={onClose}>{t`取消`}</Button>
         <span className="k-spacer" />
         <Button variant="primary" onClick={create}>
-          新建
+          {t`新建`}
         </Button>
       </footer>
     </>

@@ -6,3 +6,72 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "{symbol} 流动性统计：最近 24 小时每 30 分钟离中间价 2.5% 以内的买、卖挂单额，指着图看某 30 分钟"
+msgstr "{symbol} 流动性统计：最近 24 小时每 30 分钟离中间价 2.5% 以内的买、卖挂单额，指着图看某 30 分钟"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "不支持"
+msgstr "不支持"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "买盘"
+msgstr "买盘"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "出错"
+msgstr "出错"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "加载中"
+msgstr "加载中"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "卖盘"
+msgstr "卖盘"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "数据源这 24 小时没有订单簿记录"
+msgstr "数据源这 24 小时没有订单簿记录"
+
+#: src/panels/liquidity-stats/liquidity-stats-painter.ts
+msgid "数据源这 24 小时没有订单簿记录。"
+msgstr "数据源这 24 小时没有订单簿记录。"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "正在取 24 小时的订单簿"
+msgstr "正在取 24 小时的订单簿"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "没有记录"
+msgstr "没有记录"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "没要到订单簿历史，过一会儿再要"
+msgstr "没要到订单簿历史，过一会儿再要"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "流动性统计不显示任何数字"
+msgstr "流动性统计不显示任何数字"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "流动性统计要实时订单簿，加上最近 24 小时每分钟的订单簿。"
+msgstr "流动性统计要实时订单簿，加上最近 24 小时每分钟的订单簿。"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgctxt "tooltip"
+msgid "离中间价 ±2.5% 以内的限价单（美元）。不指着图：现在的订单簿，跟上一个 30 分钟的平均比；指着图：那 30 分钟里每分钟一本的平均，跟前 30 分钟比。"
+msgstr "离中间价 ±2.5% 以内的限价单（美元）。不指着图：现在的订单簿，跟上一个 30 分钟的平均比；指着图：那 30 分钟里每分钟一本的平均，跟前 30 分钟比。"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "订单簿流动性"
+msgstr "订单簿流动性"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "这个数据源不提供订单簿历史"
+msgstr "这个数据源不提供订单簿历史"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "选择一个品种看它 24 小时的挂单"
+msgstr "选择一个品种看它 24 小时的挂单"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { formatCompact as compact } from '../kit/quantity-format'
 import { share } from './market-stats-model'
 
@@ -8,6 +9,7 @@ import { share } from './market-stats-model'
 type Props = { left: number | null; right: number | null; names: readonly [string, string]; label: string }
 
 export function ShareBar({ left, right, names, label }: Props) {
+  const { t } = useLingui()
   const ratio = left === null || right === null ? null : share(left, right)
   const leftAhead = ratio !== null && ratio >= 0.5
   const fill = ratio === null ? 0 : leftAhead ? ratio : 1 - ratio
@@ -16,7 +18,7 @@ export function ShareBar({ left, right, names, label }: Props) {
     <span
       className="kc-share"
       role="img"
-      aria-label={`${label}：${names[0]} ${text(left)}，${names[1]} ${text(right)}`}
+      aria-label={t`${label}：${names[0]} ${text(left)}，${names[1]} ${text(right)}`}
     >
       <span className="kc-share-value is-up" title={`${names[0]} ${text(left)}`}>
         {text(left)}

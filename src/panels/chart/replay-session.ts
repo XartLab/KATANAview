@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { openSourceIds } from '../../connections/connection'
 import {
   currentReplay,
@@ -30,10 +31,10 @@ import { currentInterval, intervalKey, intervalSettings, parseInterval, chooseIn
 /** 这张图现在能不能进回放：没有品种、图型不支持、数据源不能回放时给原因。 */
 export function replayProblem(ctx: PanelContext, connections: readonly string[]): string | null {
   const symbol = ctx.instance.symbol
-  if (symbol === null) return '没有图表数据'
+  if (symbol === null) return t`没有图表数据`
   const source = sourceFor(symbol, connections)
-  if (source === null) return '数据源没连接'
-  if (!source.replay && !canReplaySource(source)) return '没有可回放的数据源'
+  if (source === null) return t`数据源没连接`
+  if (!source.replay && !canReplaySource(source)) return t`没有可回放的数据源`
   return replayBlocker(ctx.settings)
 }
 
@@ -155,9 +156,9 @@ export function cancelPick(): void {
 export function startFromDate(ctx: PanelContext, host: PanelHost, time: number, now = Date.now()): string | null {
   const symbol = ctx.instance.symbol
   const source = symbol ? sourceFor(symbol, openSourceIds(host.store.get().prefs.connections), ctx.instance.id) : null
-  if (!source) return '数据源没连接'
+  if (!source) return t`数据源没连接`
   const start = startAt(ctx.settings, time, source.firstTime, now)
-  if (start === null) return '要早于最新一根 K 线'
+  if (start === null) return t`要早于最新一根 K 线`
   beginReplay(ctx, host, start)
   return null
 }

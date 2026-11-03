@@ -19,7 +19,7 @@ export const defaultInputs: ChaikinMFInputs = {
   length: 20,
 }
 
-export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'length', defval: 20, min: 1 }]
+export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'Length', defval: 20, min: 1 }]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'CMF', color: '#43A047', lineWidth: 1 }]
 

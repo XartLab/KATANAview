@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/risk-board.css'
+import { plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
 import { Led } from '../../ui/Led'
@@ -23,6 +25,7 @@ export function RiskBoardBody({ ctx }: { ctx: PanelContext }) {
 }
 
 function RiskBoardContent() {
+  const { t } = useLingui()
   const host = usePanelHost()
   const { accounts, views, codes } = useRiskViews()
   const globalLock = useSelector(host.execution.store, (state) => state.locked)
@@ -34,15 +37,15 @@ function RiskBoardContent() {
     <div className="kc-rb">
       {unreadable && (
         <p className="kc-lt-note is-warn" role="alert">
-          风控设置读不出来：不会悄悄当作没有限额。到「表格 › 风险管理」里重置。
+          {t`风控设置读不出来：不会悄悄当作没有限额。到「表格 › 风险管理」里重置。`}
         </p>
       )}
       {board.cells.length === 0 ? (
-        <PanelState title="还没有限额">
-          <p>到「表格 › 风险管理」里给账户设日亏、日盈、连亏、笔数、敞口或集中度限额，这里就会出现对应的格子。</p>
+        <PanelState title={t`还没有限额`}>
+          <p>{t`到「表格 › 风险管理」里给账户设日亏、日盈、连亏、笔数、敞口或集中度限额，这里就会出现对应的格子。`}</p>
         </PanelState>
       ) : (
-        <ul className="kc-rb-grid" aria-label="限额">
+        <ul className="kc-rb-grid" aria-label={t`限额`}>
           {board.cells.map((cell) => (
             <RiskCellBox key={cell.key} cell={cell} />
           ))}
@@ -50,21 +53,21 @@ function RiskBoardContent() {
       )}
       <footer className="kc-rb-bottom">
         <span className="kc-rb-lockline">
-          <Led state={globalLock ? 'danger' : 'off'} label={globalLock ? '交易锁已锁' : '交易锁未锁'} />
-          交易锁：{globalLock ? '已锁定，只许减仓' : '未锁'}
+          <Led state={globalLock ? 'danger' : 'off'} label={globalLock ? t`交易锁已锁` : t`交易锁未锁`} />
+          {globalLock ? t`交易锁：已锁定，只许减仓` : t`交易锁：未锁`}
         </span>
         {board.locks.map((lock) => (
           <span key={lock.code} className="kc-rb-lockline is-risk" role="status">
-            <Led state="danger" label="账户被限额锁住" />
-            {lock.code} 账户{lock.text}
+            <Led state="danger" label={t`账户被限额锁住`} />
+            {t`${lock.code} 账户${lock.text}`}
           </span>
         ))}
         <span>
-          越限 {board.breached} · 接近 {board.near}
-          {board.hidden > 0 && ` · 另有 ${board.hidden} 条没显示`}
+          {t`越限 ${board.breached} · 接近 ${board.near}`}
+          {board.hidden > 0 && t` · ${plural(board.hidden, { other: '另有 # 条没显示' })}`}
         </span>
         <button type="button" className="kc-rb-link" onClick={() => host.showPanel('riskManager')}>
-          在风险管理里设置限额
+          {t`在风险管理里设置限额`}
         </button>
       </footer>
     </div>

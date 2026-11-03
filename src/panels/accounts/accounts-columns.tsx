@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
 import { Led } from '../../ui/Led'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
@@ -18,23 +19,23 @@ import {
 // 可用、购买力、占用保证金、杠杆台账算不出（要券商的账户快照），手工和导入的账户写「—」，不猜（决策记录 0005）。
 
 export const accountColumnSpecs: ColumnSpec[] = [
-  { id: 'status', label: '状态', width: 48, fixed: true },
-  { id: 'account', label: '账户', width: 170, fixed: true },
-  { id: 'currency', label: '币种', width: 70 },
-  { id: 'balance', label: '余额', width: 120, align: 'right' },
-  { id: 'available', label: '可用', width: 110, align: 'right' },
-  { id: 'power', label: '购买力', width: 110, align: 'right' },
-  { id: 'margin', label: '占用保证金', width: 110, align: 'right' },
-  { id: 'leverage', label: '杠杆', width: 80, align: 'right' },
-  { id: 'closedPnl', label: '已平盈亏', width: 120, align: 'right' },
-  { id: 'openPnl', label: '浮动盈亏', width: 120, align: 'right' },
-  { id: 'fees', label: '手续费', width: 110, align: 'right' },
+  { id: 'status', label: msg`状态`, width: 48, fixed: true },
+  { id: 'account', label: msg`账户`, width: 170, fixed: true },
+  { id: 'currency', label: msg`币种`, width: 70 },
+  { id: 'balance', label: msg`余额`, width: 120, align: 'right' },
+  { id: 'available', label: msg`可用`, width: 110, align: 'right' },
+  { id: 'power', label: msg`购买力`, width: 110, align: 'right' },
+  { id: 'margin', label: msg`占用保证金`, width: 110, align: 'right' },
+  { id: 'leverage', label: msg`杠杆`, width: 80, align: 'right' },
+  { id: 'closedPnl', label: msg`已平盈亏`, width: 120, align: 'right' },
+  { id: 'openPnl', label: msg`浮动盈亏`, width: 120, align: 'right' },
+  { id: 'fees', label: msg`手续费`, width: 110, align: 'right' },
 ]
 
 export const accountFields: FieldSpec[] = [
   // 下面两项在工具条和表头上改，不进设置窗（view 不在 tabs 里），跟着面板存。
-  { key: 'privacy', label: '隐私模式', tab: 'view', type: 'bool', default: false },
-  { key: 'sort', label: '排序', tab: 'view', type: 'text', default: '', maxLength: 40 },
+  { key: 'privacy', label: msg`隐私模式`, tab: 'view', type: 'bool', default: false },
+  { key: 'sort', label: msg`排序`, tab: 'view', type: 'text', default: '', maxLength: 40 },
 ]
 
 const unknown = (id: string): DataColumn<AccountRow> => ({
@@ -89,7 +90,10 @@ export const accountColumns: DataColumn<AccountRow>[] = [
     fill: (row) => (row.privacy || row.openPnl === null ? undefined : sign(row.openPnl)),
     title: (row) =>
       row.openPnl === null
-        ? `有 ${row.missingPrices} 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有`
+        ? t({
+            message: `${plural(row.missingPrices, { other: '有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有' })}`,
+            context: 'tooltip',
+          })
         : row.otherCurrencies || undefined,
   },
   amount('fees', (row) => row.fees),

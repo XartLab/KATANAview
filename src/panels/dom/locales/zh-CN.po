@@ -7,23 +7,255 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/dom/DomBody.tsx
+msgid "{code} 市场深度"
+msgstr "{code} 市场深度"
+
+#: src/panels/dom/DomBody.tsx
+msgid "{code} 市场深度：{centerKey} 回到中间，{clearKey} 清空主动买卖，右键打开菜单"
+msgstr "{code} 市场深度：{centerKey} 回到中间，{clearKey} 清空主动买卖，右键打开菜单"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单，被成交吃掉的也算撤；「增减与成交」列只算撤单，右边写这一价的成交量。右边的成交量跟着「清空挂单增减」一起清，不随成交保留自清，也不随「清空成交」「恢复轮廓」「重置轮廓」变"
+msgstr "「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单，被成交吃掉的也算撤；「增减与成交」列只算撤单，右边写这一价的成交量。右边的成交量跟着「清空挂单增减」一起清，不随成交保留自清，也不随「清空成交」「恢复轮廓」「重置轮廓」变"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
+msgstr "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
+
+#: src/panels/dom/DomBody.tsx
+msgid "不支持"
+msgstr "不支持"
+
+#: src/panels/dom/spec.tsx
+msgid "中心线"
+msgstr "中心线"
+
+#: src/panels/dom/spec.tsx
+msgid "中心线粗细"
+msgstr "中心线粗细"
+
+#: src/panels/dom/spec.tsx
+msgid "中心线颜色"
+msgstr "中心线颜色"
+
+#: src/panels/dom/spec.tsx
+msgctxt "DOM 列"
+msgid "主动买"
+msgstr "主动买"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "主动买、主动卖、成交量三列按量还是按笔数累计；Delta 一直按量算"
+msgstr "主动买、主动卖、成交量三列按量还是按笔数累计；Delta 一直按量算"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "主动买、主动卖、成交量只算最近这么多秒的成交，旧的自动清掉；0 = 从打开起一直累计"
+msgstr "主动买、主动卖、成交量只算最近这么多秒的成交，旧的自动清掉；0 = 从打开起一直累计"
+
+#: src/panels/dom/spec.tsx
+msgctxt "DOM 列"
+msgid "主动卖"
+msgstr "主动卖"
+
+#: src/panels/dom/spec.tsx
+msgid "主题"
+msgstr "主题"
+
 #: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
 msgstr "买一 {price}，量 {amount}"
+
+#: src/panels/dom/spec.tsx
+msgid "买单"
+msgstr "买单"
+
+#: src/panels/dom/spec.tsx
+msgid "价位合并"
+msgstr "价位合并"
+
+#: src/panels/dom/spec.tsx
+msgid "价位合并…"
+msgstr "价位合并…"
 
 #: src/panels/dom/dom-summary.ts
 msgid "价差 {spread}"
 msgstr "价差 {spread}"
 
+#: src/panels/dom/spec.tsx
+msgid "价差内"
+msgstr "价差内"
+
+#: src/panels/dom/spec.tsx
+msgid "价格"
+msgstr "价格"
+
+#: src/panels/dom/DomBody.tsx
+msgid "全部回到中间"
+msgstr "全部回到中间"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+msgstr "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+
+#: src/panels/dom/spec.tsx
+msgid "最新成交"
+msgstr "最新成交"
+
+#: src/panels/dom/DomBody.tsx
+msgid "加载中"
+msgstr "加载中"
+
+#: src/panels/dom/spec.tsx
+msgid "单位"
+msgstr "单位"
+
 #: src/panels/dom/dom-summary.ts
 msgid "卖一 {price}，量 {amount}"
 msgstr "卖一 {price}，量 {amount}"
+
+#: src/panels/dom/spec.tsx
+msgid "卖单"
+msgstr "卖单"
+
+#: src/panels/dom/spec.tsx
+msgid "只写数字"
+msgstr "只写数字"
+
+#: src/panels/dom/spec.tsx
+msgid "只画直方"
+msgstr "只画直方"
+
+#: src/panels/dom/spec.tsx
+msgid "只看加单"
+msgstr "只看加单"
+
+#: src/panels/dom/spec.tsx
+msgid "只看撤单"
+msgstr "只看撤单"
+
+#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/spec.tsx
+msgid "回到中间"
+msgstr "回到中间"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "回到中间：买一回到中间那一行"
+msgstr "回到中间：买一回到中间那一行"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "在中间那一行上沿画一条线"
+msgstr "在中间那一行上沿画一条线"
+
+#: src/panels/dom/spec.tsx
+msgid "增减与成交"
+msgstr "增减与成交"
+
+#: src/panels/dom/spec.tsx
+msgid "增减都算"
+msgstr "增减都算"
+
+#: src/panels/dom/DomBody.tsx
+msgid "复制面板"
+msgstr "复制面板"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "大数写成 K / M / B"
+msgstr "大数写成 K / M / B"
+
+#: src/panels/dom/DomBody.tsx
+msgctxt "tooltip"
+msgid "实时订单簿未连上"
+msgstr "实时订单簿未连上"
 
 #: src/panels/dom/dom-summary.ts
 msgid "实时订单簿未连接"
 msgstr "实时订单簿未连接"
 
+#: src/panels/dom/spec.tsx
+msgid "币"
+msgstr "币"
+
+#: src/panels/dom/DomBody.tsx
+msgid "市场深度不显示任何挂单"
+msgstr "市场深度不显示任何挂单"
+
+#: src/panels/dom/DomBody.tsx
+msgid "市场深度菜单"
+msgstr "市场深度菜单"
+
+#: src/panels/dom/DomBody.tsx
+msgid "市场深度要实时订单簿与逐笔成交。"
+msgstr "市场深度要实时订单簿与逐笔成交。"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "往上调小单也亮，往下调只有大墙亮"
+msgstr "往上调小单也亮，往下调只有大墙亮"
+
+#: src/panels/dom/DomBody.tsx
+msgid "恢复主动买卖"
+msgstr "恢复主动买卖"
+
+#: src/panels/dom/spec.tsx
+msgid "成交保留"
+msgstr "成交保留"
+
+#: src/panels/dom/spec.tsx
+msgid "成交列画法"
+msgstr "成交列画法"
+
+#: src/panels/dom/spec.tsx
+msgid "成交笔数"
+msgstr "成交笔数"
+
+#: src/panels/dom/spec.tsx
+msgid "成交统计"
+msgstr "成交统计"
+
+#: src/panels/dom/spec.tsx
+msgid "成交量"
+msgstr "成交量"
+
+#: src/panels/dom/spec.tsx
+msgid "挂单增减"
+msgstr "挂单增减"
+
+#: src/panels/dom/spec.tsx
+msgid "数字缩写"
+msgstr "数字缩写"
+
+#: src/panels/dom/spec.tsx
+msgid "数量小数位"
+msgstr "数量小数位"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "数量按币，或按价位折成美元"
+msgstr "数量按币，或按价位折成美元"
+
+#: src/panels/dom/spec.tsx
+msgid "未命名"
+msgstr "未命名"
+
+#: src/panels/dom/spec.tsx
+msgid "模板"
+msgstr "模板"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "模板：{name}"
+msgstr "模板：{name}"
+
 #: src/panels/dom/dom-summary.ts
+#: src/panels/dom/DomBody.tsx
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
 
@@ -35,10 +267,97 @@ msgstr "没有买单"
 msgid "没有卖单"
 msgstr "没有卖单"
 
+#: src/panels/dom/DomBody.tsx
+msgid "清空主动买卖"
+msgstr "清空主动买卖"
+
+#. placeholder {0}: hotkeyText('dom.clearTrades')
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "清空主动买卖与最新成交，设置不动（表有焦点时也可以按 {0}）"
+msgstr "清空主动买卖与最新成交，设置不动（表有焦点时也可以按 {0}）"
+
+#: src/panels/dom/spec.tsx
+msgid "清空成交"
+msgstr "清空成交"
+
+#: src/panels/dom/DomBody.tsx
+msgid "清空挂单增减"
+msgstr "清空挂单增减"
+
 #: src/panels/dom/dom-summary.ts
 msgid "滚轮看远处的档位"
 msgstr "滚轮看远处的档位"
 
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动"
+msgstr "滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动"
+
+#: src/panels/dom/spec.tsx
+msgid "热力灵敏度"
+msgstr "热力灵敏度"
+
 #: src/panels/dom/dom-summary.ts
 msgid "现价 {price}"
 msgstr "现价 {price}"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "留空用主题的次要文字色"
+msgstr "留空用主题的次要文字色"
+
+#: src/panels/dom/spec.tsx
+msgid "直方 + 数字"
+msgstr "直方 + 数字"
+
+#: src/panels/dom/spec.tsx
+msgctxt "单位"
+msgid "秒"
+msgstr "秒"
+
+#: src/panels/dom/spec.tsx
+msgid "穿买一"
+msgstr "穿买一"
+
+#: src/panels/dom/spec.tsx
+msgid "穿卖一"
+msgstr "穿卖一"
+
+#: src/panels/dom/spec.tsx
+msgid "美元"
+msgstr "美元"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "自动（最小值）= 小数留两位、大数取整，K 留一位；设了数就每个数都用这么多位"
+msgstr "自动（最小值）= 小数留两位、大数取整，K 留一位；设了数就每个数都用这么多位"
+
+#: src/panels/dom/spec.tsx
+msgid "自动回中"
+msgstr "自动回中"
+
+#: src/panels/dom/spec.tsx
+msgctxt "unit"
+msgid "行"
+msgstr "行"
+
+#: src/panels/dom/spec.tsx
+msgid "设置"
+msgstr "设置"
+
+#: src/panels/dom/DomBody.tsx
+msgid "设置…"
+msgstr "设置…"
+
+#: src/panels/dom/DomBody.tsx
+msgid "这个数据源不提供订单簿或逐笔"
+msgstr "这个数据源不提供订单簿或逐笔"
+
+#: src/panels/dom/DomBody.tsx
+msgid "选择一个品种看它的订单簿"
+msgstr "选择一个品种看它的订单簿"
+
+#: src/panels/dom/DomBody.tsx
+msgid "重置轮廓"
+msgstr "重置轮廓"
