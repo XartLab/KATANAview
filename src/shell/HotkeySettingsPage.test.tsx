@@ -60,7 +60,7 @@ describe('设置 › 快捷键', () => {
       expect(html).toContain('Reset all')
       expect(html).toContain('aria-label="Change: Reset chart view"')
       expect(rejectHotkey('chart.resetView', 'Alt+G', {}, 'windows')).toBe(
-        'Alt+G is already used by "Go to date" (图表面板); not saved',
+        'Alt+G is already used by "Go to date" (Chart panel); not saved',
       )
     } finally {
       await activateLocale('zh-CN')

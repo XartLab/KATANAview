@@ -1,10 +1,6 @@
 [
   "packages/desktop/src/main.ts",
   "packages/desktop/src/master-key.ts",
-  "src/agent/gate.ts",
-  "src/agent/ops.ts",
-  "src/hotkeys/hotkey-table.ts",
-  "src/ledger/csv.ts",
   "src/panels/accounts/AccountsBody.tsx",
   "src/panels/accounts/accounts-columns.tsx",
   "src/panels/accounts/spec.tsx",
@@ -66,13 +62,5 @@
   "src/panels/trades-liquidations/tl-settings.ts",
   "src/panels/trades/TradesBody.tsx",
   "src/panels/trades/spec.tsx",
-  "src/panels/volume-stats/VolumeStatsBody.tsx",
-  "src/router.tsx",
-  "src/ui/ConsoleDialog.tsx",
-  "src/ui/Markdown.tsx",
-  "src/ui/MultiSelect.tsx",
-  "src/workspace/PaneFrame.tsx",
-  "src/workspace/WorkspaceCanvas.tsx",
-  "src/workspace/proposals.ts",
-  "src/workspace/store.ts"
+  "src/panels/volume-stats/VolumeStatsBody.tsx"
 ]
