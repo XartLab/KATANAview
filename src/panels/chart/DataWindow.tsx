@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
 import type { PanelContext } from '../kit/types'
 import { IconButton } from '../../ui/IconButton'
@@ -21,6 +22,7 @@ export function DataWindow({
   live: boolean
   compares: { colors: ReadonlyMap<string, string>; notes: ReadonlyMap<string, string> }
 }) {
+  const { t } = useLingui()
   const { settings, instance } = ctx
   const model = dataWindowModel({
     values,
@@ -31,11 +33,17 @@ export function DataWindow({
     compares,
   })
   return (
-    <div className="kc-data-window" role="group" aria-label="数据窗口">
+    <div className="kc-data-window" role="group" aria-label={t`数据窗口`}>
       <div className="kc-dw-head">
-        <span className="kc-dw-title">数据窗口</span>
-        {model.latest && <span className="kc-dw-tag">最新</span>}
-        <IconButton label="关闭数据窗口" onClick={() => set(ctx, 'showDataWindow', false)}>
+        <span className="kc-dw-title">
+          <Trans>数据窗口</Trans>
+        </span>
+        {model.latest && (
+          <span className="kc-dw-tag">
+            <Trans>最新</Trans>
+          </span>
+        )}
+        <IconButton label={t`关闭数据窗口`} onClick={() => set(ctx, 'showDataWindow', false)}>
           <X />
         </IconButton>
       </div>

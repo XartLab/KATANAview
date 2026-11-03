@@ -40,7 +40,7 @@ describe('图型表', () => {
   })
 
   it('新增「隐藏」图型；快捷键表里的图型都是真的图型', () => {
-    expect(CHART_TYPES).toContainEqual(['hidden', '隐藏'])
+    expect(CHART_TYPES).toContainEqual(['hidden', expect.objectContaining({ message: '隐藏' })])
     for (const id of Object.keys(CHART_TYPE_HOTKEYS)) expect(CHART_TYPES.map(([item]) => item)).toContain(id)
   })
 })

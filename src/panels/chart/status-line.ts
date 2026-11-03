@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import { productName, type Instrument } from '@katanaview/market'
 import { translateText } from '../../i18n/translate-message'
 import type { FieldSpec } from '../kit/types'
@@ -19,92 +20,111 @@ import { clamped } from './canvas-appearance'
 export const INDICATOR_BG_OPACITY = { min: 0, max: 100, default: 50 } as const
 
 export const TITLE_MODES = [
-  ['ticker', '代码'],
-  ['description', '描述'],
-  ['both', '代码加描述'],
+  ['ticker', msg`代码`],
+  ['description', msg`描述`],
+  ['both', msg`代码加描述`],
 ] as const
 export type TitleMode = (typeof TITLE_MODES)[number][0]
 
 export const statusLineFields: FieldSpec[] = [
   {
     key: 'legendLogo',
-    label: '交易所 logo',
+    label: msg`交易所 logo`,
     tab: 'statusLine',
     type: 'bool',
     default: true,
-    tip: '品种后面的交易所图标（点它换品种）。TradingView 的 Logo 是品种自己的图标，我们没有品种图标的数据，只有交易所的',
+    tip: msg({
+      message:
+        '品种后面的交易所图标（点它换品种）。TradingView 的 Logo 是品种自己的图标，我们没有品种图标的数据，只有交易所的',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'legendTitle',
-    label: '标题',
+    label: msg`标题`,
     tab: 'statusLine',
     type: 'enum',
     default: 'ticker',
     options: TITLE_MODES,
-    tip: '代码：BTCUSDT.P；描述：BTC / USDT 永续（交易对加品种类型，品种目录里没有更长的名字）；代码加描述：两个都写',
+    tip: msg({
+      message:
+        '代码：BTCUSDT.P；描述：BTC / USDT 永续（交易对加品种类型，品种目录里没有更长的名字）；代码加描述：两个都写',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'legendMarketStatus',
-    label: '开市状态',
+    label: msg`开市状态`,
     tab: 'statusLine',
     type: 'bool',
     default: false,
-    tip: '周期后面写市场状态：开盘、集合竞价、午休、盘后、休市，按品种所在交易所的交易时段与休市日历算（7×24 的加密货币一直开盘）。只在数据源连着时写；断开、没连上、回放里，和交易所还没有时段规则的品种都不写',
+    tip: msg({
+      message:
+        '周期后面写市场状态：开盘、集合竞价、午休、盘后、休市，按品种所在交易所的交易时段与休市日历算（7×24 的加密货币一直开盘）。只在数据源连着时写；断开、没连上、回放里，和交易所还没有时段规则的品种都不写',
+      context: 'tooltip',
+    }),
   },
-  { key: 'legendOhlc', label: '开高低收', tab: 'statusLine', type: 'bool', default: true },
+  { key: 'legendOhlc', label: msg`开高低收`, tab: 'statusLine', type: 'bool', default: true },
   {
     key: 'legendBarChange',
-    label: '柱的涨跌',
+    label: msg`柱的涨跌`,
     tab: 'statusLine',
     type: 'bool',
     default: true,
-    tip: '这一根的收盘比上一根的收盘涨了或跌了多少',
+    tip: msg({ message: '这一根的收盘比上一根的收盘涨了或跌了多少', context: 'tooltip' }),
   },
   {
     key: 'legendDayChange',
-    label: '最后一天变化值',
+    label: msg`最后一天变化值`,
     tab: 'statusLine',
     type: 'bool',
     default: false,
-    tip: '这一根的收盘比昨天最后一根的收盘涨了或跌了多少。昨天按 UTC 0 点切，交易所日历（#193）之后再改；3 日以上的周期没有昨天，写「—」',
+    tip: msg({
+      message:
+        '这一根的收盘比昨天最后一根的收盘涨了或跌了多少。昨天按 UTC 0 点切，交易所日历（#193）之后再改；3 日以上的周期没有昨天，写「—」',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'legendVolume',
-    label: '成交量',
+    label: msg`成交量`,
     tab: 'statusLine',
     type: 'bool',
     default: true,
-    tip: '只管图例里的量，图上的成交量柱在「样式」页',
+    tip: msg({ message: '只管图例里的量，图上的成交量柱在「样式」页', context: 'tooltip' }),
   },
   {
     key: 'legendTradeButtons',
-    label: '买 / 卖按钮',
+    label: msg`买 / 卖按钮`,
     tab: 'statusLine',
     type: 'bool',
     default: true,
-    tip: '图上直接显示买入和卖出按钮（回放交易时图例下面的那一条）。只管显示，下单仍走下单网关与交易锁',
+    tip: msg({
+      message: '图上直接显示买入和卖出按钮（回放交易时图例下面的那一条）。只管显示，下单仍走下单网关与交易锁',
+      context: 'tooltip',
+    }),
   },
-  { key: 'legendIndicatorTitle', label: '指标名', tab: 'statusLine', type: 'bool', default: true },
+  { key: 'legendIndicatorTitle', label: msg`指标名`, tab: 'statusLine', type: 'bool', default: true },
   {
     key: 'legendIndicatorArgs',
-    label: '指标参数',
+    label: msg`指标参数`,
     tab: 'statusLine',
     type: 'bool',
     default: true,
-    tip: 'RSI 14 收盘里的 14 和收盘',
+    tip: msg({ message: 'RSI 14 收盘里的 14 和收盘', context: 'tooltip' }),
   },
-  { key: 'legendIndicatorValues', label: '指标值', tab: 'statusLine', type: 'bool', default: true },
+  { key: 'legendIndicatorValues', label: msg`指标值`, tab: 'statusLine', type: 'bool', default: true },
   {
     key: 'legendIndicatorBg',
-    label: '指标背景',
+    label: msg`指标背景`,
     tab: 'statusLine',
     type: 'bool',
     default: false,
-    tip: '指标图例行底下垫一层半透明的图表底色，压在 K 线上也读得清',
+    tip: msg({ message: '指标图例行底下垫一层半透明的图表底色，压在 K 线上也读得清', context: 'tooltip' }),
   },
   {
     key: 'legendIndicatorBgOpacity',
-    label: '指标背景不透明度',
+    label: msg`指标背景不透明度`,
     tab: 'statusLine',
     type: 'number',
     default: INDICATOR_BG_OPACITY.default,
@@ -112,7 +132,7 @@ export const statusLineFields: FieldSpec[] = [
     max: INDICATOR_BG_OPACITY.max,
     step: 5,
     unit: '%',
-    tip: '上面的「指标背景」开着才看得到；0 是全透明，100 是图表底色',
+    tip: msg({ message: '上面的「指标背景」开着才看得到；0 是全透明，100 是图表底色', context: 'tooltip' }),
   },
 ]
 

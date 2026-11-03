@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import { parseQtyInput, tradeButtonText } from './trade-qty'
+import { progressNote } from './trade-feed'
+import { volume24hLabel } from './volume-24h'
+import { activateLocale, catalogs } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 describe('买卖条数量框的输入', () => {
   it('正数照存，输入中间态（"0."、"1."）放行', () => {
@@ -24,9 +29,24 @@ describe('买卖条数量框的输入', () => {
 
 describe('买卖按钮上的字', () => {
   it('有价写价，没有价只写「卖」「买」，不放「—」占位', () => {
-    expect(tradeButtonText('卖', '107,738.5')).toBe('卖 107,738.5')
-    expect(tradeButtonText('买', '107,738.5')).toBe('买 107,738.5')
-    expect(tradeButtonText('卖', null)).toBe('卖')
-    expect(tradeButtonText('买', null)).toBe('买')
+    expect(tradeButtonText('sell', '107,738.5')).toBe('卖 107,738.5')
+    expect(tradeButtonText('buy', '107,738.5')).toBe('买 107,738.5')
+    expect(tradeButtonText('sell', null)).toBe('卖')
+    expect(tradeButtonText('buy', null)).toBe('买')
+  })
+})
+
+describe('切到英文后图表的函数式文案跟着换', () => {
+  it('买卖按钮、还差多少收柱（复数）、24 小时成交量标签', async () => {
+    await catalogs.activate('en')
+    try {
+      expect(tradeButtonText('sell', '107,738.5')).toBe('Sell 107,738.5')
+      expect(tradeButtonText('buy', null)).toBe('Buy')
+      expect(progressNote({ unit: 'trades', left: 1 } as Parameters<typeof progressNote>[0])).toBe('1 trade left')
+      expect(progressNote({ unit: 'trades', left: 12 } as Parameters<typeof progressNote>[0])).toBe('12 trades left')
+      expect(volume24hLabel({ complete: true } as Parameters<typeof volume24hLabel>[0])).toBe('24H volume')
+    } finally {
+      await catalogs.activate('zh-CN')
+    }
   })
 })

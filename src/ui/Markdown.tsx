@@ -23,7 +23,7 @@ const isRelative = (url: string) => !/^[a-z][a-z0-9+.-]*:/i.test(url) && !url.st
 
 const SLOT = /\uE000(\d{1,3})\uE001/
 
-function createMd(docs: boolean): MarkdownIt {
+function createMd(docs: boolean) {
   const md = new MarkdownIt({ html: false, linkify: !docs, breaks: true })
   md.validateLink = (url) => /^https?:\/\//i.test(url.trim()) || (docs && isRelative(url.trim()))
   md.renderer.rules.image = (tokens, idx) => {
@@ -32,8 +32,9 @@ function createMd(docs: boolean): MarkdownIt {
   }
   const defaultLink =
     md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
-  md.renderer.rules.link_open = (tokens, idx, options, env: DocEnv, self) => {
-    const href = tokens[idx].attrGet('href') ?? ''
+  md.renderer.rules.link_open = (tokens, idx, options, rawEnv, self) => {
+    const env = rawEnv as DocEnv
+    const href = String(tokens[idx].attrGet('href') ?? '')
     if (docs && isRelative(href)) {
       const target = env.resolveLink?.(href) ?? null
       if (target === null) {
@@ -50,7 +51,8 @@ function createMd(docs: boolean): MarkdownIt {
   }
   const defaultClose =
     md.renderer.rules.link_close ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
-  md.renderer.rules.link_close = (tokens, idx, options, env: DocEnv, self) => {
+  md.renderer.rules.link_close = (tokens, idx, options, rawEnv, self) => {
+    const env = rawEnv as DocEnv
     if (!env.dropClose) return defaultClose(tokens, idx, options, env, self)
     env.dropClose = false
     return ''
@@ -122,7 +124,7 @@ export function docHeadings(text: string): { level: number; text: string; anchor
           {
             level: Number(token.tag.slice(1)),
             text: inlineText(tokens[i + 1]),
-            anchor: token.attrGet('data-anchor') ?? '',
+            anchor: String(token.attrGet('data-anchor') ?? ''),
           },
         ]
       : [],

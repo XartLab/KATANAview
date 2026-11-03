@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { parseHotkey, type Hotkey } from '@tanstack/hotkeys'
+import { parseHotkey, type HotkeyChord } from '@tanstack/hotkeys'
 import { hotkeyConflicts, keysOf, type HotkeyBindings } from '../hotkeys/bindings'
 import {
   HOTKEY_CATEGORIES,
@@ -63,7 +63,7 @@ export function rejectHotkey(
   const def = DEFS.find((item) => item.id === id)
   if (!def) return null
   if (def.scope === 'global') {
-    const parsed = parseHotkey(keys as Hotkey, platform)
+    const parsed = parseHotkey(keys as HotkeyChord, platform)
     const shown = keysText(keys, platform)
     if (!parsed.ctrl && !parsed.meta && !parsed.alt) return t`全局快捷键要带 Ctrl、⌘ 或 Alt：${shown} 没有存`
   }

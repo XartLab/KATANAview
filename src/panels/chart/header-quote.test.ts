@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatAxisPrice } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import { headerPrice, headerStats } from './header-quote'
+import { activateLocale } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 const quote = (patch: Partial<Quote24h> = {}): Quote24h => ({
   last: 110_000,

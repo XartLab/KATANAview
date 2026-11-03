@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { ChartApi, ChartOptions, DeepPartial, PriceScaleMode, ScaleSide } from '@katanaview/chart'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
+import type { Text } from '../kit/text'
 import {
   STUDY_LABEL_PARTS,
   studyLabelParts,
@@ -21,9 +23,9 @@ import { SYMBOL_LABEL_PARTS, symbolLabelParts, type SymbolLabelPart } from './st
 // 引擎里一边只有一条价格轴（主价格轴一边、副价格轴另一边），TradingView 一边可以叠好几条，这里不做。
 
 export const PRICE_SIDES = [
-  ['right', '右边'],
-  ['left', '左边'],
-] as const satisfies readonly (readonly [string, string])[]
+  ['right', msg`右边`],
+  ['left', msg`左边`],
+] as const satisfies readonly (readonly [string, Text])[]
 
 const MODES = ['normal', 'log', 'percent', 'indexed'] as const satisfies readonly PriceScaleMode[]
 
@@ -86,10 +88,10 @@ const mergeEntry = (ctx: PanelContext): MenuEntry => {
   const split = ctx.instance.config.layers.some(onNewAxis)
   return {
     type: 'submenu',
-    label: '合并所有价格轴',
-    entries: PRICE_SIDES.map(([side, label]): MenuEntry => ({
+    label: t`合并所有价格轴`,
+    entries: PRICE_SIDES.map(([side]): MenuEntry => ({
       type: 'item',
-      label: `放在${label}`,
+      label: side === 'left' ? t`放在左边` : t`放在右边`,
       disabled: !split && priceScaleSide(ctx.settings) === side,
       onSelect: () => mergeScales(ctx, side),
     })),
@@ -113,7 +115,7 @@ export function scaleEntries(ctx: PanelContext): MenuEntry[] {
   return [
     {
       type: 'item',
-      label: '自动缩放',
+      label: t`自动缩放`,
       checked: auto,
       onSelect: () => {
         set(ctx, 'autoScale', !auto)
@@ -122,7 +124,7 @@ export function scaleEntries(ctx: PanelContext): MenuEntry[] {
     },
     {
       type: 'item',
-      label: '锁定价格与 K 线比例',
+      label: t`锁定价格与 K 线比例`,
       checked: locked,
       onSelect: () => {
         set(ctx, 'lockPriceRatio', !locked)
@@ -131,30 +133,30 @@ export function scaleEntries(ctx: PanelContext): MenuEntry[] {
     },
     {
       type: 'item',
-      label: '只按主图缩放',
+      label: t`只按主图缩放`,
       checked: settings.scalePriceOnly === true,
       onSelect: () => toggle(ctx, 'scalePriceOnly'),
     },
     {
       type: 'item',
-      label: '反转',
+      label: t`反转`,
       keys: hotkeyKeys('chart.invertScale'),
       checked: settings.invertScale === true,
       onSelect: () => toggle(ctx, 'invertScale'),
     },
     { type: 'separator' },
-    { type: 'item', label: '常规', checked: mode === 'normal', onSelect: () => choose('normal') },
+    { type: 'item', label: t`常规`, checked: mode === 'normal', onSelect: () => choose('normal') },
     {
       type: 'item',
-      label: '百分比',
+      label: t`百分比`,
       keys: hotkeyKeys('chart.priceScalePercent'),
       checked: mode === 'percent',
       onSelect: () => flip('percent'),
     },
-    { type: 'item', label: '以 100 为基准', checked: mode === 'indexed', onSelect: () => flip('indexed') },
+    { type: 'item', label: t`以 100 为基准`, checked: mode === 'indexed', onSelect: () => flip('indexed') },
     {
       type: 'item',
-      label: '对数',
+      label: t`对数`,
       keys: hotkeyKeys('chart.priceScaleLog'),
       checked: mode === 'log',
       onSelect: () => flip('log'),
@@ -162,7 +164,7 @@ export function scaleEntries(ctx: PanelContext): MenuEntry[] {
     { type: 'separator' },
     {
       type: 'item',
-      label: side === 'left' ? '移到右边' : '移到左边',
+      label: side === 'left' ? t`移到右边` : t`移到左边`,
       onSelect: () => set(ctx, 'priceScaleSide', side === 'left' ? 'right' : 'left'),
     },
     mergeEntry(ctx),
@@ -193,7 +195,7 @@ function axisPart(ctx: PanelContext, key: AxisKey, label: string, part: Part): M
 function listPart(
   ctx: PanelContext,
   key: string,
-  parts: readonly (readonly [string, string])[],
+  parts: readonly (readonly [string, unknown])[],
   current: Record<string, boolean>,
   id: string,
   label: string,
@@ -232,28 +234,28 @@ export function priceAxisEntries(ctx: PanelContext, chart: ChartApi | undefined)
     { type: 'separator' },
     {
       type: 'submenu',
-      label: '标签',
+      label: t`标签`,
       entries: [
-        symbolPart(ctx, 'name', '品种名'),
-        symbolPart(ctx, 'value', '最新价'),
-        studyPart(ctx, 'name', '指标名'),
-        studyPart(ctx, 'value', '指标值'),
-        valueLinePart(ctx, 'highLow', 'value', '最高 / 最低'),
-        valueLinePart(ctx, 'bidAsk', 'value', '买一 / 卖一'),
-        axisPart(ctx, 'axisCountdown', '倒计时', 'label'),
+        symbolPart(ctx, 'name', t`品种名`),
+        symbolPart(ctx, 'value', t`最新价`),
+        studyPart(ctx, 'name', t`指标名`),
+        studyPart(ctx, 'value', t`指标值`),
+        valueLinePart(ctx, 'highLow', 'value', t`最高 / 最低`),
+        valueLinePart(ctx, 'bidAsk', 'value', t`买一 / 卖一`),
+        axisPart(ctx, 'axisCountdown', t`倒计时`, 'label'),
       ],
     },
     {
       type: 'submenu',
-      label: '线',
+      label: t`线`,
       entries: [
-        symbolPart(ctx, 'line', '最新价'),
-        valueLinePart(ctx, 'highLow', 'line', '最高 / 最低'),
-        valueLinePart(ctx, 'bidAsk', 'line', '买一 / 卖一'),
+        symbolPart(ctx, 'line', t`最新价`),
+        valueLinePart(ctx, 'highLow', 'line', t`最高 / 最低`),
+        valueLinePart(ctx, 'bidAsk', 'line', t`买一 / 卖一`),
       ],
     },
     { type: 'separator' },
-    { type: 'item', label: '重置价格轴', disabled: !chart, onSelect: () => chart?.setAutoScale(true) },
+    { type: 'item', label: t`重置价格轴`, disabled: !chart, onSelect: () => chart?.setAutoScale(true) },
   ]
 }
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
 import {
   needsTrades,
   studyShortName,
@@ -18,17 +19,18 @@ import { frameTag } from './frame-tag'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
+import { textOf, type Text } from '../kit/text'
 import { chartLabel } from './chart-labels'
 import { layerDef } from './studies'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
 
 /** 周期面板里时间柱的节：id（折叠状态按它存）、名字、哪些周期归这一节。 */
-export const TIMEFRAME_GROUPS: readonly (readonly [string, string, (id: string) => boolean])[] = [
-  ['seconds', '秒', (id) => id.startsWith('S')],
-  ['minutes', '分钟', (id) => id.startsWith('M') && !id.startsWith('MN')],
-  ['hours', '小时', (id) => id.startsWith('H')],
-  ['days', '日以上', (id) => /^(D|W|MN|Y)/.test(id)],
+export const TIMEFRAME_GROUPS: readonly (readonly [string, Text, (id: string) => boolean])[] = [
+  ['seconds', msg({ message: '秒', context: '周期节' }), (id) => id.startsWith('S')],
+  ['minutes', msg({ message: '分钟', context: '周期节' }), (id) => id.startsWith('M') && !id.startsWith('MN')],
+  ['hours', msg({ message: '小时', context: '周期节' }), (id) => id.startsWith('H')],
+  ['days', msg({ message: '日以上', context: '周期节' }), (id) => /^(D|W|MN|Y)/.test(id)],
 ]
 /**
  * 柱类型的显示名（设置下拉、周期面板、图例、周期按钮共用）。中文名照 TradingView 中文版「图表类型」帮助页
@@ -36,16 +38,16 @@ export const TIMEFRAME_GROUPS: readonly (readonly [string, string, (id: string) 
  * Tick、Volume、Delta、Reversal 该页没有对应的中文名（待核对），留英文。只改显示名，id 与存档键不变。
  */
 export const BAR_TYPES = [
-  ['time', '时间'],
+  ['time', msg`时间`],
   ['tick', 'Tick'],
   ['volume', 'Volume'],
-  ['range', '范围图'],
-  ['renko', '砖形图'],
+  ['range', msg`范围图`],
+  ['renko', msg`砖形图`],
   ['delta', 'Delta'],
   ['reversal', 'Reversal'],
-  ['linebreak', '新价线图表'],
-  ['kagi', '卡吉图'],
-  ['pnf', '点数图'],
+  ['linebreak', msg`新价线图表`],
+  ['kagi', msg`卡吉图`],
+  ['pnf', msg`点数图`],
 ] as const
 /**
  * 非时间柱的默认大小（ATAS 的文档没写，Claude 定）：Tick 是笔数，Volume、Delta 是成交量（基础币），Range、Renko、Reversal 是最小价位数。
@@ -96,7 +98,7 @@ const DAY = 86_400_000
  * 指标隐藏了也算：不然点一下眼睛就要重接数据、重建一遍柱。
  */
 export function tradesFor(settings: Settings, layers: readonly Layer[]): string | null {
-  if (settings.chartType === 'footprint') return '足迹'
+  if (settings.chartType === 'footprint') return t`足迹`
   if (settings.chartType === 'orderFlow') return 'Order Flow'
   const layer = layers.find((item) => {
     const def = layerDef(item)
@@ -124,49 +126,49 @@ export function chartRule(settings: Settings, layers: readonly Layer[]): TradeBa
  * （cn.tradingview.com/support/solutions/43000703407/，2026-10-17 读）。
  */
 export const FOOTPRINT_CONTENT = [
-  ['volume', '成交量'],
-  ['trades', '成交笔数'],
-  ['volumeTrades', '成交量与笔数'],
-  ['volumeDelta', '成交量与 Delta'],
+  ['volume', msg`成交量`],
+  ['trades', msg`成交笔数`],
+  ['volumeTrades', msg`成交量与笔数`],
+  ['volumeDelta', msg`成交量与 Delta`],
   ['delta', 'Delta'],
-  ['centeredDelta', '居中 Delta'],
+  ['centeredDelta', msg`居中 Delta`],
   ['bidAsk', 'Bid × Ask'],
-  ['centeredBidAsk', '居中 Bid × Ask'],
+  ['centeredBidAsk', msg`居中 Bid × Ask`],
   ['bidAskSlash', 'Bid/Ask'],
-  ['none', '无'],
-] as const satisfies readonly (readonly [FootprintContent, string])[]
+  ['none', msg`无`],
+] as const satisfies readonly (readonly [FootprintContent, Text])[]
 export const FOOTPRINT_MODE = [
-  ['fullRow', '整行'],
-  ['bidAskProfile', 'Bid/Ask 分布'],
-  ['volumeProfile', '成交量分布'],
-  ['tradesProfile', '笔数分布'],
-  ['deltaProfile', 'Delta 分布'],
-  ['bidAskLadder', 'Bid/Ask 阶梯'],
-  ['posNegDelta', '正负 Delta 分布'],
-] as const satisfies readonly (readonly [FootprintMode, string])[]
+  ['fullRow', msg`整行`],
+  ['bidAskProfile', msg`Bid/Ask 分布`],
+  ['volumeProfile', msg`成交量分布`],
+  ['tradesProfile', msg`笔数分布`],
+  ['deltaProfile', msg`Delta 分布`],
+  ['bidAskLadder', msg`Bid/Ask 阶梯`],
+  ['posNegDelta', msg`正负 Delta 分布`],
+] as const satisfies readonly (readonly [FootprintMode, Text])[]
 export const FOOTPRINT_COLORS = [
   ['delta', 'Delta'],
-  ['solid', '纯色'],
-  ['volumeProportion', '成交量占比'],
-  ['tradesProportion', '笔数占比'],
-  ['bidAskProportion', 'Bid/Ask 量占比'],
-  ['heatVolume', '成交量热力'],
-  ['heatTrades', '笔数热力'],
-  ['heatDelta', 'Delta 热力'],
-  ['none', '无'],
-] as const satisfies readonly (readonly [FootprintColors, string])[]
-const oneOf = <T extends string>(options: readonly (readonly [T, string])[], value: unknown, fallback: T): T =>
+  ['solid', msg`纯色`],
+  ['volumeProportion', msg`成交量占比`],
+  ['tradesProportion', msg`笔数占比`],
+  ['bidAskProportion', msg`Bid/Ask 量占比`],
+  ['heatVolume', msg`成交量热力`],
+  ['heatTrades', msg`笔数热力`],
+  ['heatDelta', msg`Delta 热力`],
+  ['none', msg`无`],
+] as const satisfies readonly (readonly [FootprintColors, Text])[]
+const oneOf = <T extends string>(options: readonly (readonly [T, unknown])[], value: unknown, fallback: T): T =>
   options.find(([id]) => id === value)?.[0] ?? fallback
 
 /** 价位合并的选项：几个最小价位并成一档。 */
 export const PRICE_MERGE = [
-  ['1', '不合并'],
-  ['2', '2 个'],
-  ['5', '5 个'],
-  ['10', '10 个'],
-  ['25', '25 个'],
-  ['50', '50 个'],
-  ['100', '100 个'],
+  ['1', msg`不合并`],
+  ['2', msg`2 个`],
+  ['5', msg`5 个`],
+  ['10', msg`10 个`],
+  ['25', msg`25 个`],
+  ['50', msg`50 个`],
+  ['100', msg`100 个`],
 ] as const
 
 /** 图上要用的品种信息：价格精度（显示几位）与最小价位（品种目录的 tickSize）。 */
@@ -183,14 +185,14 @@ export function priceStep(settings: Record<string, unknown>, grid: PriceGrid | n
 }
 
 export const TPO_PERIODS = [
-  ['day', '日'],
-  ['week', '周'],
-  ['month', '月'],
-] as const satisfies readonly (readonly [TpoOptions['period'], string])[]
+  ['day', msg({ message: '日', context: 'TPO 周期' })],
+  ['week', msg({ message: '周', context: 'TPO 周期' })],
+  ['month', msg({ message: '月', context: 'TPO 周期' })],
+] as const satisfies readonly (readonly [TpoOptions['period'], Text])[]
 export const TPO_DISPLAY = [
-  ['letters', '字母'],
-  ['blocks', '色块'],
-] as const satisfies readonly (readonly [TpoOptions['display'], string])[]
+  ['letters', msg`字母`],
+  ['blocks', msg`色块`],
+] as const satisfies readonly (readonly [TpoOptions['display'], Text])[]
 
 /** TPO 的设置换成引擎选项（默认照 TradingView：1 天一个轮廓、价值区 70%、初始平衡 2 块、写字母、合并；块长就是周期）。 */
 export function tpoOptions(settings: Record<string, unknown>): DeepPartial<TpoOptions> {
@@ -208,19 +210,19 @@ export function tpoOptions(settings: Record<string, unknown>): DeepPartial<TpoOp
 }
 
 export const ORDER_FLOW_TRADES = [
-  ['cumulative', '合并（同一毫秒同方向）'],
-  ['separated', '分开（一笔一个）'],
+  ['cumulative', msg`合并（同一毫秒同方向）`],
+  ['separated', msg`分开（一笔一个）`],
 ] as const
 export const ORDER_FLOW_SHAPES = [
-  ['circles', '圆'],
-  ['rectangles', '方块'],
-] as const satisfies readonly (readonly [OrderFlowOptions['shape'], string])[]
+  ['circles', msg`圆`],
+  ['rectangles', msg`方块`],
+] as const satisfies readonly (readonly [OrderFlowOptions['shape'], Text])[]
 /** Order Flow 加载最近几分钟的逐笔（之后实时接着来）。 */
 export const ORDER_FLOW_MINUTES = [
-  ['5', '5 分钟'],
-  ['15', '15 分钟'],
-  ['30', '30 分钟'],
-  ['60', '1 小时'],
+  ['5', msg`5 分钟`],
+  ['15', msg`15 分钟`],
+  ['30', msg`30 分钟`],
+  ['60', msg`1 小时`],
 ] as const
 
 /** Order Flow 的设置换成引擎选项（默认照 ATAS 的 Order Flow Indicator：圆、大小 10、小单画点、连线；大单门槛 0 是自动）。 */
@@ -323,26 +325,26 @@ export function barRule(settings: Settings): TradeBarRule | null {
  * tradingview.com/blog/cn/，2026-10-17。Order Flow 没查到 TradingView 里的同名图型，按主会话定的规则保留英文专有名词。
  * 图型菜单与设置栏的页签用同一份写法。
  */
-export const FOOTPRINT_NAME = '足迹图'
-export const TPO_NAME = '时间价格机会（TPO）'
+export const FOOTPRINT_NAME = msg`足迹图`
+export const TPO_NAME = msg`时间价格机会（TPO）`
 export const CHART_TYPES = [
-  ['bars', '美国线'],
-  ['candles', '蜡烛'],
-  ['hollow', '空心蜡烛'],
-  ['volumeBars', '成交量柱'],
-  ['line', '线'],
-  ['lineMarkers', '带标记的线'],
-  ['step', '阶梯线'],
-  ['area', '面积'],
-  ['hlcArea', 'HLC 面积'],
-  ['baseline', '基线'],
-  ['columns', '柱状'],
-  ['highLow', '高低'],
+  ['bars', msg`美国线`],
+  ['candles', msg`蜡烛`],
+  ['hollow', msg`空心蜡烛`],
+  ['volumeBars', msg`成交量柱`],
+  ['line', msg`线`],
+  ['lineMarkers', msg`带标记的线`],
+  ['step', msg`阶梯线`],
+  ['area', msg`面积`],
+  ['hlcArea', msg`HLC 面积`],
+  ['baseline', msg`基线`],
+  ['columns', msg`柱状`],
+  ['highLow', msg`高低`],
   ['footprint', FOOTPRINT_NAME],
   ['tpo', TPO_NAME],
   ['orderFlow', 'Order Flow'],
   ['heikinAshi', 'Heikin Ashi'],
-  ['hidden', '隐藏'],
+  ['hidden', msg`隐藏`],
 ] as const
 /** 图型下拉里组间画分隔线的分组（顺序同 CHART_TYPES）。 */
 export const CHART_TYPE_GROUPS: readonly (readonly string[])[] = [
@@ -372,15 +374,15 @@ export const CHART_TYPE_HOTKEYS: Readonly<Record<string, HotkeyId>> = Object.fro
  * ATAS 的 BidAsk 是我们的 Bid × Ask，Delta Profile 是显示方式不是内容。
  */
 export const FOOTPRINT_PRESETS: readonly {
-  label: string
+  label: Text
   /** 快捷键表里的动作 ID；菜单上标的键按它现读（用户可以改，#239）。 */
   hotkey?: HotkeyId
   content?: FootprintContent
   mode?: FootprintMode
 }[] = [
-  { label: '成交量', hotkey: 'chart.footprint.volume', content: 'volume' },
+  { label: msg`成交量`, hotkey: 'chart.footprint.volume', content: 'volume' },
   {
-    label: '成交笔数',
+    label: msg`成交笔数`,
     hotkey: 'chart.footprint.trades',
     content: 'trades',
   },
@@ -390,18 +392,18 @@ export const FOOTPRINT_PRESETS: readonly {
     content: 'bidAsk',
   },
   {
-    label: 'Delta 分布',
+    label: msg`Delta 分布`,
     hotkey: 'chart.footprint.deltaProfile',
     mode: 'deltaProfile',
   },
-  { label: '成交量与 Delta', content: 'volumeDelta' },
+  { label: msg`成交量与 Delta`, content: 'volumeDelta' },
 ]
 
 export const SCALES = [
-  ['normal', '常规'],
-  ['log', '对数'],
-  ['percent', '百分比'],
-  ['indexed', '以 100 为基准'],
+  ['normal', msg`常规`],
+  ['log', msg`对数`],
+  ['percent', msg`百分比`],
+  ['indexed', msg`以 100 为基准`],
 ] as const
 /**
  * 时区清单（设置 › 时间轴的「时区」下拉与时间轴右键菜单的「时区」子菜单共用一份）：跟随全局（默认）、交易所、UTC、本地。
@@ -410,9 +412,9 @@ export const SCALES = [
  */
 export const timeZoneOptions = () => chartZoneSettings()
 export const CURSORS = [
-  ['crosshair', '十字线'],
-  ['dot', '圆点'],
-  ['arrow', '箭头'],
+  ['crosshair', msg({ message: '十字线', context: '光标' })],
+  ['dot', msg`圆点`],
+  ['arrow', msg`箭头`],
 ] as const
 
 /** 弱磁吸的范围（屏幕像素，设置 › 绘图的「磁吸范围」）：不是 10–100 之间的数就回到默认 50。 */
@@ -431,23 +433,28 @@ export function crosshairOptions(settings: Record<string, unknown>): Pick<ChartO
   }
 }
 export const AXIS_LABEL = [
-  ['off', '关'],
-  ['label', '标签'],
-  ['line', '线'],
-  ['both', '两者'],
+  ['off', msg`关`],
+  ['label', msg`标签`],
+  ['line', msg`线`],
+  ['both', msg`两者`],
 ] as const
-export const COLOR_HINT = '留空用主题色（涨跌约定跟市场走）'
-export const BID_ASK_COLOR_HINT = '留空用主题的买方 / 卖方色（订单流里的 Bid / Ask，不跟涨跌约定走）'
+export const COLOR_HINT = msg({ message: '留空用主题色（涨跌约定跟市场走）', context: 'tooltip' })
+export const BID_ASK_COLOR_HINT = msg({
+  message: '留空用主题的买方 / 卖方色（订单流里的 Bid / Ask，不跟涨跌约定走）',
+  context: 'tooltip',
+})
 
-export const labelOf = (options: readonly (readonly [string, string])[], value: unknown) =>
-  options.find(([id]) => id === value)?.[1] ?? String(value)
+export const labelOf = (options: readonly (readonly [string, Text])[], value: unknown) => {
+  const found = options.find(([id]) => id === value)
+  return found ? textOf(found[1]) : String(value)
+}
 export const set = (ctx: PanelContext, key: string, value: string | number | boolean | string[]) =>
   ctx.dispatch({ type: 'set', key, value })
 export const toggle = (ctx: PanelContext, key: string) => set(ctx, key, ctx.settings[key] !== true)
-export const choice = (ctx: PanelContext, key: string, options: readonly (readonly [string, string])[]): MenuEntry[] =>
+export const choice = (ctx: PanelContext, key: string, options: readonly (readonly [string, Text])[]): MenuEntry[] =>
   options.map(([id, label]) => ({
     type: 'item',
-    label,
+    label: textOf(label),
     checked: ctx.settings[key] === id,
     onSelect: () => set(ctx, key, id),
   }))
@@ -459,7 +466,7 @@ export const choice = (ctx: PanelContext, key: string, options: readonly (readon
  */
 export const valuesTooltipEntry = (ctx: PanelContext): MenuEntry => ({
   type: 'item',
-  label: '长按显示数值浮窗',
+  label: t`长按显示数值浮窗`,
   checked: ctx.settings.valuesTooltip !== false,
   onSelect: () => set(ctx, 'valuesTooltip', ctx.settings.valuesTooltip === false),
 })
@@ -514,11 +521,11 @@ export const hideEntries = (ctx: PanelContext): MenuEntry[] => {
   const drawings = ctx.settings.hideDrawings === true
   const indicators = ctx.settings.hideIndicators === true
   return [
-    { type: 'item', label: '隐藏绘图', checked: drawings, onSelect: () => set(ctx, 'hideDrawings', !drawings) },
-    { type: 'item', label: '隐藏指标', checked: indicators, onSelect: () => set(ctx, 'hideIndicators', !indicators) },
+    { type: 'item', label: t`隐藏绘图`, checked: drawings, onSelect: () => set(ctx, 'hideDrawings', !drawings) },
+    { type: 'item', label: t`隐藏指标`, checked: indicators, onSelect: () => set(ctx, 'hideIndicators', !indicators) },
     {
       type: 'item',
-      label: '全部隐藏',
+      label: t`全部隐藏`,
       keys: hotkeyKeys('chart.hideAll'),
       checked: drawings && indicators,
       onSelect: () => {

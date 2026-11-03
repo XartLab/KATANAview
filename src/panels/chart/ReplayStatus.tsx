@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useEffect, useState } from 'react'
 import { useReplay } from '../../connections/data-sources'
 import { caughtUp, replayFollows, replayTime } from '../../connections/replay'
@@ -14,6 +15,7 @@ export function useFollowsReplay(panelId: string): boolean {
 }
 
 export function ReplayStatus({ panelId, zone }: { panelId: string; zone: DisplayZone }) {
+  const { t } = useLingui()
   const replay = useReplay()
   const [now, setNow] = useState(() => Date.now())
   const following = replayFollows(replay, panelId)
@@ -23,13 +25,16 @@ export function ReplayStatus({ panelId, zone }: { panelId: string; zone: Display
     return () => clearInterval(timer)
   }, [following])
   if (!replay || !following) return null
-  const state = caughtUp(replay, now) ? '已追上' : replay.playing ? speedText(replay.speed) : '暂停'
+  const state = caughtUp(replay, now) ? t`已追上` : replay.playing ? speedText(replay.speed) : t`暂停`
   return (
     <span
       className="kc-chart-replay"
-      title={`这张图在回放：K 线按回放时刻（${clockText(replayTime(replay, now), zone)} ${zoneShort(zone)}）走，不是实时行情`}
+      title={t({
+        message: `这张图在回放：K 线按回放时刻（${clockText(replayTime(replay, now), zone)} ${zoneShort(zone)}）走，不是实时行情`,
+        context: 'tooltip',
+      })}
     >
-      回放 · {state}
+      {t`回放 · ${state}`}
     </span>
   )
 }
