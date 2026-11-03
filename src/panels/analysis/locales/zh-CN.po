@@ -38,6 +38,10 @@ msgstr "内置"
 msgid "最近交易日"
 msgstr "最近交易日"
 
+#: src/panels/analysis/spec.tsx
+msgid "分析"
+msgstr "分析"
+
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "分析组件"
 msgstr "分析组件"

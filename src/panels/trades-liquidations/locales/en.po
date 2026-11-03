@@ -25,6 +25,11 @@ msgid "两段"
 msgstr "Both"
 
 #: src/panels/trades-liquidations/spec.tsx
+msgctxt "设置页签"
+msgid "两段"
+msgstr "Sections"
+
+#: src/panels/trades-liquidations/spec.tsx
 msgctxt "tooltip"
 msgid "主动买、多头被强平那一行；留空用主题的涨色"
 msgstr "Rows of aggressive buys and of longs being liquidated; leave empty to use the theme up color"
@@ -156,6 +161,14 @@ msgid "改门槛…"
 msgstr "Edit thresholds…"
 
 #: src/panels/trades-liquidations/spec.tsx
+msgid "数字格式"
+msgstr "Number format"
+
+#: src/panels/trades-liquidations/spec.tsx
+msgid "文字"
+msgstr "Text"
+
+#: src/panels/trades-liquidations/spec.tsx
 msgid "显示"
 msgstr "Show"
 
@@ -213,9 +226,17 @@ msgid "选择一个品种看它的大单成交与强平"
 msgstr "Select an instrument to see its large trades and liquidations"
 
 #: src/panels/trades-liquidations/spec.tsx
+msgid "配色"
+msgstr "Colors"
+
+#: src/panels/trades-liquidations/spec.tsx
 msgctxt "tooltip"
 msgid "金额（美元）不到它的不显示；四道门槛分四档，档越高底色越深"
 msgstr "Amounts (USD) below it are hidden; the four thresholds make four tiers, and higher tiers get a deeper background"
+
+#: src/panels/trades-liquidations/spec.tsx
+msgid "门槛"
+msgstr "Thresholds"
 
 #: src/panels/trades-liquidations/spec.tsx
 msgid "门槛倍数"

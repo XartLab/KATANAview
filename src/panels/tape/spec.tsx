@@ -419,16 +419,11 @@ export const tapeSpec: PanelSpec = {
   kind: 'smartTape',
   // 照 ATAS：先外观（配色、文字、数字格式），再筛选。
   tabs: [
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.tabs 的名字还是 string（各面板规格一起搬迁时改成描述符）
-    ['colors', '配色'],
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['text', '文字'],
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['numbers', '数字格式'],
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['filters', '筛选'],
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['indicators', '速率与强弱'],
+    ['colors', msg`配色`],
+    ['text', msg`文字`],
+    ['numbers', msg`数字格式`],
+    ['filters', msg`筛选`],
+    ['indicators', msg`速率与强弱`],
   ],
   fields,
   columns,

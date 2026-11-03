@@ -102,3 +102,7 @@ msgstr "限额 {0}"
 #: src/panels/risk-board/RiskBoardBody.tsx
 msgid "风控设置读不出来：不会悄悄当作没有限额。到「表格 › 风险管理」里重置。"
 msgstr "风控设置读不出来：不会悄悄当作没有限额。到「表格 › 风险管理」里重置。"
+
+#: src/panels/risk-board/spec.tsx
+msgid "风险看板"
+msgstr "风险看板"

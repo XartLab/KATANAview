@@ -7,7 +7,7 @@ import { bookDeltaSpec } from './spec'
 describe('订单簿 Delta 的面板契约', () => {
   it('默认 1 小时、按币、价位自动；设置都在「显示」一节', () => {
     expect(resolveSettings(bookDeltaSpec, {})).toEqual({ period: '1h', units: 'base', grouping: 0 })
-    expect(bookDeltaSpec.tabs).toEqual([['display', '显示']])
+    expect(bookDeltaSpec.tabs.map(([id]) => id)).toEqual(['display'])
   })
 
   it('工具条照市场深度，多一个时段下拉：四个时段直接切', () => {

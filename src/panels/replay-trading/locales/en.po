@@ -300,6 +300,10 @@ msgctxt "tooltip"
 msgid "品种的计价币；没有汇率换算"
 msgstr "The instrument's quote currency; no FX conversion"
 
+#: src/panels/replay-trading/spec.tsx
+msgid "回放交易"
+msgstr "Replay Trading"
+
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "回放交易结果"
 msgstr "Replay trade result"
@@ -719,6 +723,10 @@ msgstr "End"
 msgid "结束回放交易"
 msgstr "End replay trading"
 
+#: src/panels/replay-trading/spec.tsx
+msgid "统计"
+msgstr "Stats"
+
 #: src/panels/replay-trading/PausedList.tsx
 msgid "继续"
 msgstr "Continue"
@@ -741,6 +749,10 @@ msgstr "Win rate: winning trades ÷ total trades"
 msgctxt "tooltip"
 msgid "胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率"
 msgstr "Win rate: winning trades ÷ total trades; the small text is the long and short win rates"
+
+#: src/panels/replay-trading/spec.tsx
+msgid "账户（下次开始回放交易时生效）"
+msgstr "Account (applies the next time replay trading starts)"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "起点 · {when}"

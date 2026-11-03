@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import { groupTool } from '../kit/common-tools'
 import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
@@ -12,8 +13,7 @@ import { RebalanceBody } from './RebalanceBody'
 
 export const rebalanceSpec: PanelSpec = {
   kind: 'rebalanceDesk',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle 还是 string（各面板规格一起搬迁时改成描述符）
-  settingsTitle: '再平衡台',
+  settingsTitle: msg`再平衡台`,
   tabs: [],
   fields: rebalanceFields,
   columns: rebalanceColumnSpecs,

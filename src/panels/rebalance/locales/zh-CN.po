@@ -123,6 +123,10 @@ msgstr "代码 · 名称"
 msgid "估算"
 msgstr "估算"
 
+#: src/panels/rebalance/spec.tsx
+msgid "再平衡台"
+msgstr "再平衡台"
+
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "再平衡台 · {targetName}"
 msgstr "再平衡台 · {targetName}"

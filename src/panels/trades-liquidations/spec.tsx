@@ -197,15 +197,13 @@ const tools: ToolSpec[] = [
 
 export const tradesLiquidationsSpec: PanelSpec = {
   kind: 'tradesLiquidations',
-  /* oxlint-disable katana-i18n/no-cjk-literal -- PanelSpec.tabs 还是 string（各面板规格一起搬迁时改成描述符） */
   tabs: [
-    ['sections', '两段'],
-    ['tiers', '门槛'],
-    ['colors', '配色'],
-    ['text', '文字'],
-    ['numbers', '数字格式'],
+    ['sections', msg({ message: '两段', context: '设置页签' })],
+    ['tiers', msg`门槛`],
+    ['colors', msg`配色`],
+    ['text', msg`文字`],
+    ['numbers', msg`数字格式`],
   ],
-  /* oxlint-enable katana-i18n/no-cjk-literal */
   fields,
   tools,
   Body: TradesLiquidationsBody,

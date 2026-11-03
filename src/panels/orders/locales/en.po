@@ -19,6 +19,10 @@ msgstr "The ledger records only what has already happened. Adding fills and CSV 
 msgid "导入 CSV…"
 msgstr "Import CSV…"
 
+#: src/panels/orders/spec.tsx
+msgid "表格"
+msgstr "Table"
+
 #: src/panels/orders/OrdersBody.tsx
 msgid "订单表"
 msgstr "Orders table"

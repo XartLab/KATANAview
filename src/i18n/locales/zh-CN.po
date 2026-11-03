@@ -727,31 +727,37 @@ msgstr "{name}：涨跌幅 {0}%"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.noLossThreshold"
 msgstr "{name}没有亏损阈值"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.noSuchAction"
 msgstr "{name}没有这个动作"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.badPercent"
 msgstr "{name}要在 0 到 100 之间（不含 0）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.mustBePositive"
 msgstr "{name}要大于 0"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.notCount"
 msgstr "{name}要是不小于 1 的整数"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.notDecimal"
 msgstr "{name}要是十进制数"
 
@@ -1965,6 +1971,11 @@ msgstr "KATANA · TradingView Ticker Tape 小组件"
 msgid "panel.help.reference"
 msgstr "KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.boot.failed"
+msgstr "KATANA Console 没能启动"
+
 #: src/shell/AboutDialog.tsx
 msgctxt "tooltip"
 msgid "KATANA Console 的版本、版权与源码地址。"
@@ -1998,6 +2009,16 @@ msgstr "KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波�
 #: src/ledger/csv.ts
 msgid "KATANA 台账（自家格式）"
 msgstr "KATANA 台账（自家格式）"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.title"
+msgstr "KATANA 本机服务已停止"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.exited"
+msgstr "KATANA 本机服务意外退出了（退出码 {code}）。"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2454,6 +2475,7 @@ msgstr "Token（可选）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.topConcentration.name"
 msgstr "Top-1 集中度"
 
@@ -2819,6 +2841,7 @@ msgstr "不认得的操作"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.unknownKind"
 msgstr "不认得这种限额"
 
@@ -2890,6 +2913,7 @@ msgstr "事件"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.badLossThreshold"
 msgstr "亏损阈值要是不小于 0 的十进制数"
 
@@ -3047,16 +3071,19 @@ msgstr "今天不再问，明天起照常问"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.description"
 msgstr "今日已平净盈亏（含手续费）加今日新开仓位的浮动盈亏；不含隔夜仓位的浮动"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "今日开仓成交的委托数，加上还挂着的开仓单"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.consecutiveLosses.description"
 msgstr "今日连续亏损的平仓笔数；亏损达到「亏损阈值」才算一次亏，小亏、盈利、平局都断开"
 
@@ -3675,6 +3702,7 @@ msgstr "最大化"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.topConcentration.description"
 msgstr "最大单品种市值占总名义敞口的比例；仓位不止一个品种时才有意义"
 
@@ -3684,6 +3712,7 @@ msgstr "最大回撤"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "最大笔数"
 
@@ -4521,6 +4550,7 @@ msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyProfit.description"
 msgstr "同日亏的口径，盈利方向；到了就不让再开新仓"
 
@@ -6173,6 +6203,7 @@ msgstr "快速上手"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.grossExposure.name"
 msgstr "总名义敞口"
 
@@ -7056,6 +7087,7 @@ msgstr "日"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.name"
 msgstr "日亏限额"
 
@@ -7070,6 +7102,7 @@ msgstr "日志"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyProfit.name"
 msgstr "日盈上限"
 
@@ -7391,6 +7424,11 @@ msgstr "本机服务没有选中约定的子协议"
 #: src/connections/engine.ts
 msgid "本机服务没有配外部引擎"
 msgstr "本机服务没有配外部引擎"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.restartFailed"
+msgstr "本机服务没能重启：{reason}"
 
 #. placeholder {0}: textOf(service.message)
 #: src/connections/connection-state.ts
@@ -8818,6 +8856,16 @@ msgstr "粘贴绘图"
 msgid "系统通知"
 msgstr "系统通知"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.keychainUnavailable"
+msgstr "系统钥匙串不可用，不能保存密钥（Linux 上装好并解锁 libsecret 或 kwallet 后重启）"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.keychainError"
+msgstr "系统钥匙串出错，不能保存密钥（详情见桌面外壳的日志）"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "红涨绿跌"
 msgstr "红涨绿跌"
@@ -9009,6 +9057,7 @@ msgstr "缺标题（title）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.missingAccount"
 msgstr "缺账户"
 
@@ -9254,6 +9303,11 @@ msgstr "落盘失败，这次改动没有生效（{error}）"
 #: src/connections/connection-list.ts
 msgid "行情"
 msgstr "行情"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.detail"
+msgstr "行情与连接暂时不可用，界面里的工作区没有丢。可以重启本机服务，或者退出。"
 
 #: src/connections/service-sources.ts
 msgid "行情回放"
@@ -9720,6 +9774,7 @@ msgstr "账户「{name}」绑定的那一段回放已经结束，不能再下单
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.grossExposure.description"
 msgstr "账户内各品种市值的绝对值之和（期货、永续按名义值），在途开仓单按最坏情况计入"
 
@@ -10265,6 +10320,11 @@ msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一
 msgstr "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
 
 #. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.plaintextOnly"
+msgstr "这台机器没有可用的系统钥匙串（只有写死口令的明文后备），不保存密钥"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.ipNotAllowed"
 msgstr "这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理里把它加上，或换一把没有绑 IP 的密钥。{detail}"
@@ -10461,6 +10521,7 @@ msgstr "连不上本机服务，测不了：请用桌面版打开 KATANA。"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.consecutiveLosses.name"
 msgstr "连亏阈值"
 
@@ -10519,6 +10580,11 @@ msgstr "连板天梯"
 #: src/connections/agent-trust.ts
 msgid "连板梯队"
 msgstr "连板梯队"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.quit"
+msgstr "退出"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -10632,6 +10698,11 @@ msgstr "配置有 {0} 处要改"
 msgid "hotkey.chart.redo.name"
 msgstr "重做"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.restart"
+msgstr "重启本机服务"
+
 #: src/workspace/PaneFrame.tsx
 msgid "重命名"
 msgstr "重命名"
@@ -10741,6 +10812,7 @@ msgstr "限价 {price}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limitNotObject"
 msgstr "限额不是对象"
 

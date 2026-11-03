@@ -11,6 +11,7 @@ import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { VaultInit } from '@katanaview/service/protocol'
+import type { Message } from '@katanaview/service/protocol'
 
 /** Electron safeStorage 用到的那一小部分。 */
 export type SafeStorageLike = {
@@ -24,7 +25,7 @@ export type SafeStorageLike = {
 const KEY_BYTES = 32
 const KEY_FILE = 'master-key.bin'
 
-const unavailable = (reason: string): VaultInit => ({ unavailable: reason })
+const unavailable = (reason: Message): VaultInit => ({ unavailable: reason })
 
 export function loadVaultInit(input: {
   /** 保险箱的目录（用户数据目录下），密文与加密后的主密钥都在里面。 */
@@ -38,11 +39,21 @@ export function loadVaultInit(input: {
   const random = input.random ?? randomBytes
   try {
     if (!safeStorage.isEncryptionAvailable())
-      return unavailable('系统钥匙串不可用，不能保存密钥（Linux 上装好并解锁 libsecret 或 kwallet 后重启）')
+      return unavailable(
+        /*i18n*/ {
+          id: 'desktop.vault.keychainUnavailable',
+          message: '系统钥匙串不可用，不能保存密钥（Linux 上装好并解锁 libsecret 或 kwallet 后重启）',
+        },
+      )
     if (platform === 'linux') {
       const backend = safeStorage.getSelectedStorageBackend?.() ?? 'unknown'
       if (backend === 'basic_text' || backend === 'unknown')
-        return unavailable('这台机器没有可用的系统钥匙串（只有写死口令的明文后备），不保存密钥')
+        return unavailable(
+          /*i18n*/ {
+            id: 'desktop.vault.plaintextOnly',
+            message: '这台机器没有可用的系统钥匙串（只有写死口令的明文后备），不保存密钥',
+          },
+        )
     }
     const file = join(directory, KEY_FILE)
     const existing = readStored(file, safeStorage)
@@ -63,7 +74,12 @@ export function loadVaultInit(input: {
   } catch (error) {
     // 错误原文可能带路径，不带密钥；只给一个固定的说法，细节留在主进程的控制台。
     console.error(`密钥保险箱的主密钥没能准备好：${error instanceof Error ? error.message : String(error)}`)
-    return unavailable('系统钥匙串出错，不能保存密钥（详情见桌面外壳的日志）')
+    return unavailable(
+      /*i18n*/ {
+        id: 'desktop.vault.keychainError',
+        message: '系统钥匙串出错，不能保存密钥（详情见桌面外壳的日志）',
+      },
+    )
   }
 }
 

@@ -28,6 +28,7 @@ import { generateToken } from '@katanaview/service/access'
 import { APP_ORIGIN, APP_SCHEME, APP_URL, isAppPage, resolveAppFile } from './app-protocol.ts'
 import { IPC_SERVICE, IPC_SERVICE_CHANGED } from './ipc.ts'
 import { loadVaultInit } from './master-key.ts'
+import { shellLanguage, shellText } from './shell-text.ts'
 import { startService, type ServiceChild, type ServiceHandle } from './service-supervisor.ts'
 import { allowNavigation, decideWindowOpen } from './window-policy.ts'
 import {
@@ -93,6 +94,7 @@ async function launchService(): Promise<void> {
   const handle = startService({
     fork: () =>
       utilityProcess.fork(SERVICE_ENTRY, [], {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 进程名只出现在日志与系统进程列表里，不是界面文字
         serviceName: 'KATANA 本机服务',
         stdio: 'inherit',
       }) as unknown as ServiceChild,
@@ -125,14 +127,31 @@ async function serviceExited(code: number): Promise<void> {
   endpoint = null
   if (quitting) return
   notifyWindows()
-  let problem = `KATANA 本机服务意外退出了（退出码 ${code}）。`
+  const language = shellLanguage(app.getLocale())
+  let problem = shellText(
+    /*i18n*/ {
+      id: 'desktop.service.crashed.exited',
+      message: 'KATANA 本机服务意外退出了（退出码 {code}）。',
+      values: { code },
+    },
+    language,
+  )
   for (;;) {
     const options = {
       type: 'error' as const,
-      title: 'KATANA 本机服务已停止',
+      title: shellText(/*i18n*/ { id: 'desktop.service.crashed.title', message: 'KATANA 本机服务已停止' }, language),
       message: problem,
-      detail: '行情与连接暂时不可用，界面里的工作区没有丢。可以重启本机服务，或者退出。',
-      buttons: ['重启本机服务', '退出'],
+      detail: shellText(
+        /*i18n*/ {
+          id: 'desktop.service.crashed.detail',
+          message: '行情与连接暂时不可用，界面里的工作区没有丢。可以重启本机服务，或者退出。',
+        },
+        language,
+      ),
+      buttons: [
+        shellText(/*i18n*/ { id: 'desktop.service.crashed.restart', message: '重启本机服务' }, language),
+        shellText(/*i18n*/ { id: 'desktop.service.crashed.quit', message: '退出' }, language),
+      ],
       defaultId: 0,
       cancelId: 1,
     }
@@ -146,7 +165,14 @@ async function serviceExited(code: number): Promise<void> {
       await launchService()
       return
     } catch (error) {
-      problem = `本机服务没能重启：${error instanceof Error ? error.message : String(error)}`
+      problem = shellText(
+        /*i18n*/ {
+          id: 'desktop.service.crashed.restartFailed',
+          message: '本机服务没能重启：{reason}',
+          values: { reason: error instanceof Error ? error.message : String(error) },
+        },
+        language,
+      )
     }
   }
 }
@@ -381,7 +407,13 @@ if (!app.requestSingleInstanceLock()) {
     .catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error)
       console.error(message)
-      dialog.showErrorBox('KATANA Console 没能启动', message)
+      dialog.showErrorBox(
+        shellText(
+          /*i18n*/ { id: 'desktop.boot.failed', message: 'KATANA Console 没能启动' },
+          shellLanguage(app.getLocale()),
+        ),
+        message,
+      )
       quitting = true
       app.exit(1)
     })

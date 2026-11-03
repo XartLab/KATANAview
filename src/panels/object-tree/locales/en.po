@@ -27,6 +27,10 @@ msgstr "Chart {index}"
 msgid "图表没在显示"
 msgstr "Chart is not shown"
 
+#: src/panels/object-tree/spec.tsx
+msgid "对象树"
+msgstr "Object tree"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "No chart in this workspace"

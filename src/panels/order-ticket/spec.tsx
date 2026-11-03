@@ -23,10 +23,8 @@ const fields: FieldSpec[] = [
 
 export const orderTicketSpec: PanelSpec = {
   kind: 'orderTicket',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle / tabs 还是 string（各面板规格一起搬迁时改成描述符）
-  settingsTitle: '下单面板',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-  tabs: [['order', '下单']],
+  settingsTitle: msg`下单面板`,
+  tabs: [['order', msg`下单`]],
   fields,
   tools: [],
   Body: OrderTicketBody,

@@ -300,6 +300,10 @@ msgctxt "tooltip"
 msgid "品种的计价币；没有汇率换算"
 msgstr "品种的计价币；没有汇率换算"
 
+#: src/panels/replay-trading/spec.tsx
+msgid "回放交易"
+msgstr "回放交易"
+
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "回放交易结果"
 msgstr "回放交易结果"
@@ -719,6 +723,10 @@ msgstr "结束"
 msgid "结束回放交易"
 msgstr "结束回放交易"
 
+#: src/panels/replay-trading/spec.tsx
+msgid "统计"
+msgstr "统计"
+
 #: src/panels/replay-trading/PausedList.tsx
 msgid "继续"
 msgstr "继续"
@@ -741,6 +749,10 @@ msgstr "胜率：盈利笔数 ÷ 总笔数"
 msgctxt "tooltip"
 msgid "胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率"
 msgstr "胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率"
+
+#: src/panels/replay-trading/spec.tsx
+msgid "账户（下次开始回放交易时生效）"
+msgstr "账户（下次开始回放交易时生效）"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "起点 · {when}"

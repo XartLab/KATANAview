@@ -14,6 +14,8 @@ import {
   type SecretVault,
 } from './vault.ts'
 
+const LOCKED = { id: 'desktop.vault.keychainLocked', message: '钥匙串锁着' }
+
 const SECRET = {
   apiKey: 'AK-very-secret-key',
   apiSecret: 'SECRET-very-secret-value',
@@ -132,9 +134,9 @@ describe('createVaultFromInit', () => {
   })
 
   it('外壳说用不了，就带着它给的原因', () => {
-    expect(createVaultFromInit({ unavailable: '钥匙串锁着' }).status()).toEqual({
+    expect(createVaultFromInit({ unavailable: LOCKED }).status()).toEqual({
       state: 'unavailable',
-      reason: '钥匙串锁着',
+      reason: LOCKED,
     })
   })
 

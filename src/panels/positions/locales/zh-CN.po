@@ -77,6 +77,11 @@ msgstr "{label}：{0}"
 msgid "{more, plural, other {还有 # 条要逐条补录。}}"
 msgstr "{more, plural, other {还有 # 条要逐条补录。}}"
 
+#: src/panels/positions/spec.tsx
+msgctxt "设置页签"
+msgid "交易"
+msgstr "交易"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "交易设置…"
 msgstr "交易设置…"
@@ -279,6 +284,10 @@ msgstr "缺 {0}"
 #: src/panels/positions/PositionsBody.tsx
 msgid "补录成交…"
 msgstr "补录成交…"
+
+#: src/panels/positions/spec.tsx
+msgid "表格"
+msgstr "表格"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "账户"

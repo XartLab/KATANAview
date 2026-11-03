@@ -163,8 +163,7 @@ const tools: ToolSpec[] = [
 
 export const bookDeltaSpec: PanelSpec = {
   kind: 'bookDelta',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.tabs 还是 string（各面板规格一起搬迁时改成描述符）
-  tabs: [['display', '显示']],
+  tabs: [['display', msg({ message: '显示', context: '设置页签' })]],
   fields,
   tools,
   Body: BookDeltaBody,

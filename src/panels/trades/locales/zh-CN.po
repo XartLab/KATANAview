@@ -39,6 +39,10 @@ msgstr "补录成交…"
 msgid "补录或导入的成交会出现在这里，最新的在最上面。"
 msgstr "补录或导入的成交会出现在这里，最新的在最上面。"
 
+#: src/panels/trades/spec.tsx
+msgid "表格"
+msgstr "表格"
+
 #: src/panels/trades/TradesBody.tsx
 msgid "还没有成交"
 msgstr "还没有成交"

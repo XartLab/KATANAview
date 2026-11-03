@@ -39,6 +39,10 @@ msgstr "Add trade…"
 msgid "补录或导入的成交会出现在这里，最新的在最上面。"
 msgstr "Added or imported fills appear here, newest on top."
 
+#: src/panels/trades/spec.tsx
+msgid "表格"
+msgstr "Table"
+
 #: src/panels/trades/TradesBody.tsx
 msgid "还没有成交"
 msgstr "No fills yet"

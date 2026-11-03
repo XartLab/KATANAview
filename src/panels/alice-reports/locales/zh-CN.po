@@ -15,6 +15,10 @@ msgstr "（没有标题）"
 msgid "Agent 往收件箱写的报告会出现在这里。"
 msgstr "Agent 往收件箱写的报告会出现在这里。"
 
+#: src/panels/alice-reports/spec.tsx
+msgid "Agent 报告"
+msgstr "Agent 报告"
+
 #: src/panels/alice-reports/AliceReportsBody.tsx
 msgid "回复"
 msgstr "回复"
