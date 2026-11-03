@@ -95,7 +95,7 @@ export const freezeTool: ToolSpec = {
   }),
 }
 
-/** 清空（成交带类面板）：target 说清空掉什么。 */
+/** 清空（成交带类面板）：what 说清空掉什么。 */
 export const clearTool = (target: Text): ToolSpec => ({
   id: 'clear',
   label: msg`清空`,

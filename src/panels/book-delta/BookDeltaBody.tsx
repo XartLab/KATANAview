@@ -152,7 +152,7 @@ function DeltaLadder({
         className="kc-book-delta-rows"
         canvasClassName="kc-book-delta-canvas"
         label={t`${symbol} 订单簿 Delta：每个价位的挂单比时段起点多了还是少了；点一行看它逐段的变化，滚轮看远处的价位`}
-        title={status.live ? undefined : t`实时订单簿未连上`}
+        title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
       >
         {overlay}
       </PaintSurface>

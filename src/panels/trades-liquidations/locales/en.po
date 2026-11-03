@@ -79,6 +79,11 @@ msgstr "Plays a sound for each live trade above the first threshold; higher tier
 msgid "强平"
 msgstr "Liquidations"
 
+#: src/panels/trades-liquidations/TradesLiquidationsBody.tsx
+msgctxt "成交与强平，句中"
+msgid "强平"
+msgstr "liquidations"
+
 #: src/panels/trades-liquidations/spec.tsx
 msgid "强平：第一道（显示的下限）"
 msgstr "Liquidations: tier 1 (display minimum)"
@@ -108,6 +113,11 @@ msgstr "Liquidation sound"
 msgctxt "成交与强平"
 msgid "成交"
 msgstr "Trades"
+
+#: src/panels/trades-liquidations/TradesLiquidationsBody.tsx
+msgctxt "成交与强平，句中"
+msgid "成交"
+msgstr "trades"
 
 #: src/panels/trades-liquidations/spec.tsx
 msgid "成交：第一道（显示的下限）"
@@ -157,11 +167,10 @@ msgstr "Untitled"
 msgid "模板"
 msgstr "Templates"
 
-#. placeholder {0}: ctx.instance.config.template ?? t`未命名`
 #: src/panels/trades-liquidations/spec.tsx
 msgctxt "tooltip"
-msgid "模板：{0}"
-msgstr "Template: {0}"
+msgid "模板：{name}"
+msgstr "Template: {name}"
 
 #: src/panels/trades-liquidations/TradesLiquidationsBody.tsx
 msgid "没有"

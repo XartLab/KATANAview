@@ -79,6 +79,11 @@ msgstr "实时进来、过了第一道门槛的成交响一声，档越高音越
 msgid "强平"
 msgstr "强平"
 
+#: src/panels/trades-liquidations/TradesLiquidationsBody.tsx
+msgctxt "成交与强平，句中"
+msgid "强平"
+msgstr "强平"
+
 #: src/panels/trades-liquidations/spec.tsx
 msgid "强平：第一道（显示的下限）"
 msgstr "强平：第一道（显示的下限）"
@@ -106,6 +111,11 @@ msgstr "强平的提示音"
 #: src/panels/trades-liquidations/tl-settings.ts
 #: src/panels/trades-liquidations/TradesLiquidationsBody.tsx
 msgctxt "成交与强平"
+msgid "成交"
+msgstr "成交"
+
+#: src/panels/trades-liquidations/TradesLiquidationsBody.tsx
+msgctxt "成交与强平，句中"
 msgid "成交"
 msgstr "成交"
 
@@ -157,11 +167,10 @@ msgstr "未命名"
 msgid "模板"
 msgstr "模板"
 
-#. placeholder {0}: ctx.instance.config.template ?? t`未命名`
 #: src/panels/trades-liquidations/spec.tsx
 msgctxt "tooltip"
-msgid "模板：{0}"
-msgstr "模板：{0}"
+msgid "模板：{name}"
+msgstr "模板：{name}"
 
 #: src/panels/trades-liquidations/TradesLiquidationsBody.tsx
 msgid "没有"

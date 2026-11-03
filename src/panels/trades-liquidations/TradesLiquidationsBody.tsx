@@ -59,6 +59,11 @@ const SECTION_NAME: Record<FlowSection, MessageDescriptor> = {
   trades: msg({ message: '成交', context: '成交与强平' }),
   liquidations: msg`强平`,
 }
+/** 句中的段名（英文小写）：「等成交…」「最近没有 ≥ $50K 的成交」。 */
+const SECTION_NAME_INLINE: Record<FlowSection, MessageDescriptor> = {
+  trades: msg({ message: '成交', context: '成交与强平，句中' }),
+  liquidations: msg({ message: '强平', context: '成交与强平，句中' }),
+}
 const KEY_STEP = 5
 
 function Flow({
@@ -166,6 +171,7 @@ function FlowPane({
   const tiers = settings.tiers[section]
   const floor = formatQuantity(tiers[0], 'usd', appearance.size)
   const name = i18n._(SECTION_NAME[section])
+  const inlineName = i18n._(SECTION_NAME_INLINE[section])
   const caption = (
     <div className="kc-flow-caption">
       {name}
@@ -227,9 +233,9 @@ function FlowPane({
         canvasClassName="kc-canvas-table-canvas"
         label={t`${symbol} ${name}：最新的在最上面`}
       >
-        {!status.ready && <PanelState tag={t`等待`} title={t`等${name}…`} />}
+        {!status.ready && <PanelState tag={t`等待`} title={t`等${{ name: inlineName }}…`} />}
         {status.ready && status.empty && (
-          <PanelState title={t`最近没有 ≥ ${floor} 的${name}`}>
+          <PanelState title={t`最近没有 ≥ ${floor} 的${{ name: inlineName }}`}>
             <p>{t`调低门槛或倍数。`}</p>
           </PanelState>
         )}

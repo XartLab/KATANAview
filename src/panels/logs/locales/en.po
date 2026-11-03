@@ -93,15 +93,15 @@ msgstr "Logs menu"
 #: src/panels/logs/LogsSettingsDialog.tsx
 #: src/panels/logs/spec.tsx
 msgid "日志设置"
-msgstr "Logs settings"
+msgstr "Log settings"
 
 #: src/panels/logs/spec.tsx
 msgid "日志设置…"
-msgstr "Logs settings…"
+msgstr "Log settings…"
 
 #: src/panels/logs/LogsSettingsDialog.tsx
 msgid "日志设置页"
-msgstr "Logs settings page"
+msgstr "Log settings page"
 
 #: src/panels/logs/LogsBody.tsx
 msgid "时间"

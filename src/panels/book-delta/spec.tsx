@@ -129,20 +129,23 @@ const tools: ToolSpec[] = [
     id: 'templates',
     label: msg`模板`,
     side: 'right',
-    render: (ctx) => (
-      <DropdownTool
-        label={
-          <>
-            <LayoutGrid />
-            <span className="kc-caret" aria-hidden="true">
-              ▾
-            </span>
-          </>
-        }
-        title={t({ message: `模板：${ctx.instance.config.template ?? t`未命名`}`, context: 'tooltip' })}
-        entries={templateEntries(ctx)}
-      />
-    ),
+    render: (ctx) => {
+      const name = ctx.instance.config.template ?? t`未命名`
+      return (
+        <DropdownTool
+          label={
+            <>
+              <LayoutGrid />
+              <span className="kc-caret" aria-hidden="true">
+                ▾
+              </span>
+            </>
+          }
+          title={t({ message: `模板：${name}`, context: 'tooltip' })}
+          entries={templateEntries(ctx)}
+        />
+      )
+    },
     menu: (ctx) => ({ type: 'submenu', label: t`模板`, entries: templateEntries(ctx) }),
   },
   {

@@ -88,6 +88,7 @@ msgid "增加"
 msgstr "增加"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
+msgctxt "tooltip"
 msgid "实时订单簿未连上"
 msgstr "实时订单簿未连上"
 
@@ -140,11 +141,10 @@ msgstr "未命名"
 msgid "模板"
 msgstr "模板"
 
-#. placeholder {0}: ctx.instance.config.template ?? t`未命名`
 #: src/panels/book-delta/spec.tsx
 msgctxt "tooltip"
-msgid "模板：{0}"
-msgstr "模板：{0}"
+msgid "模板：{name}"
+msgstr "模板：{name}"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "正在取时段起点的订单簿"

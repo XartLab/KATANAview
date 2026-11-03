@@ -386,7 +386,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           aria-label={label}
           value={String(value)}
           maxLength={field.maxLength ?? 200}
-          placeholder={field.placeholder && labelText(field.placeholder)}
+          placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
           onChange={(event) => set(event.target.value)}
         />
       )

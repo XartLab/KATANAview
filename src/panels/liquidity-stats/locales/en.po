@@ -9,7 +9,7 @@ msgstr ""
 
 #: src/panels/liquidity-stats/LiquidityStatsBody.tsx
 msgid "{symbol} 流动性统计：最近 24 小时每 30 分钟离中间价 2.5% 以内的买、卖挂单额，指着图看某 30 分钟"
-msgstr "{symbol} Liquidity stats: bid and ask limit-order value within 2.5% of the mid price per 30 minutes over the last 24 hours; hover the chart for a 30-minute interval"
+msgstr "{symbol} Liquidity stats: Bid and Ask limit-order value within 2.5% of the mid price per 30 minutes over the last 24 hours; hover the chart for a 30-minute interval"
 
 #: src/panels/liquidity-stats/LiquidityStatsBody.tsx
 msgid "不支持"

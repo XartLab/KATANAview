@@ -19,7 +19,7 @@ msgstr "Balance"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "占用保证金"
-msgstr "Blocked margin"
+msgstr "Margin used"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "可用"

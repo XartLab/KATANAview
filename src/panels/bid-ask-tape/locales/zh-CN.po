@@ -108,11 +108,10 @@ msgstr "未命名"
 msgid "模板"
 msgstr "模板"
 
-#. placeholder {0}: ctx.instance.config.template ?? t`未命名`
 #: src/panels/bid-ask-tape/spec.tsx
 msgctxt "tooltip"
-msgid "模板：{0}"
-msgstr "模板：{0}"
+msgid "模板：{name}"
+msgstr "模板：{name}"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "等待"
