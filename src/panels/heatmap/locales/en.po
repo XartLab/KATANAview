@@ -159,6 +159,10 @@ msgid "单色系 · 青"
 msgstr "Single hue · Teal"
 
 #: src/panels/heatmap/spec.tsx
+msgid "叠加"
+msgstr "Overlay"
+
+#: src/panels/heatmap/spec.tsx
 msgid "只用多的一边（Dominant）"
 msgstr "Dominant side only"
 
@@ -281,9 +285,17 @@ msgstr "A dashed line across the heat area, with a label at the same price on th
 msgid "正在等订单簿"
 msgstr "Waiting for the order book"
 
+#: src/panels/heatmap/spec.tsx
+msgid "气泡"
+msgstr "Bubbles"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
+
+#: src/panels/heatmap/spec.tsx
+msgid "热力"
+msgstr "Heat"
 
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "热力图不显示任何挂单"

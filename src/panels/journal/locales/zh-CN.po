@@ -139,6 +139,10 @@ msgstr "交易剧本"
 msgid "交易日历"
 msgstr "交易日历"
 
+#: src/panels/journal/spec.tsx
+msgid "交易日志"
+msgstr "交易日志"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgid "交易日数"
 msgstr "交易日数"
@@ -917,6 +921,10 @@ msgstr "给交易剧本起名字、选一个图标、写几句说明。"
 #: src/panels/journal/PlaybooksPage.tsx
 msgid "给自己的交易打法起个名字，把成交归到它下面，就能看每个打法赚没赚钱。"
 msgstr "给自己的交易打法起个名字，把成交归到它下面，就能看每个打法赚没赚钱。"
+
+#: src/panels/journal/spec.tsx
+msgid "统计"
+msgstr "统计"
 
 #: src/panels/journal/spec.tsx
 msgid "统计的币种"

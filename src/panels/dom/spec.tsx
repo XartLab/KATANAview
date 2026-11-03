@@ -309,10 +309,8 @@ const tools: ToolSpec[] = [
 export const domSpec: PanelSpec = {
   kind: 'dom',
   tabs: [
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.tabs 的名字还是 string（各面板规格一起搬迁时改成描述符）
-    ['display', '显示'],
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['trades', '成交与挂单'],
+    ['display', msg`显示`],
+    ['trades', msg`成交与挂单`],
   ],
   fields,
   columns,

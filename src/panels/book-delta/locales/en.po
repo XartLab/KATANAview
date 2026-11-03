@@ -135,6 +135,10 @@ msgid "时段起点的订单簿没铺到现价附近，淡色的价位变没变�
 msgstr "The order book at the period start does not reach the current price, so whether faded levels changed is unknown; try a shorter period."
 
 #: src/panels/book-delta/spec.tsx
+msgid "显示"
+msgstr "Show"
+
+#: src/panels/book-delta/spec.tsx
 msgid "未命名"
 msgstr "Untitled"
 

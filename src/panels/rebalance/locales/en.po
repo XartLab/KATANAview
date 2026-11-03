@@ -123,6 +123,10 @@ msgstr "Symbol · Name"
 msgid "估算"
 msgstr "Est."
 
+#: src/panels/rebalance/spec.tsx
+msgid "再平衡台"
+msgstr "Rebalance Desk"
+
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "再平衡台 · {targetName}"
 msgstr "Rebalance Desk · {targetName}"

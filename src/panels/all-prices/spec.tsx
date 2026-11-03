@@ -190,14 +190,10 @@ export const allPricesSpec: PanelSpec = {
   kind: 'allPrices',
   // 照 ATAS：先时段与 Price Scale，再外观。
   tabs: [
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.tabs 的名字还是 string（各面板规格一起搬迁时改成描述符）
-    ['data', '时段与档位'],
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['colors', '配色'],
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['text', '文字'],
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['numbers', '数字格式'],
+    ['data', msg`时段与档位`],
+    ['colors', msg`配色`],
+    ['text', msg`文字`],
+    ['numbers', msg`数字格式`],
   ],
   fields,
   columns,

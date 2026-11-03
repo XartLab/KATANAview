@@ -135,6 +135,10 @@ msgid "时段起点的订单簿没铺到现价附近，淡色的价位变没变�
 msgstr "时段起点的订单簿没铺到现价附近，淡色的价位变没变不知道；选短一点的时段看看。"
 
 #: src/panels/book-delta/spec.tsx
+msgid "显示"
+msgstr "显示"
+
+#: src/panels/book-delta/spec.tsx
 msgid "未命名"
 msgstr "未命名"
 

@@ -103,13 +103,10 @@ const fields: FieldSpec[] = [
 
 export const replayTradingSpec: PanelSpec = {
   kind: 'replayTrading',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle / tabs 还是 string（各面板规格一起搬迁时改成描述符）
-  settingsTitle: '回放交易',
+  settingsTitle: msg`回放交易`,
   tabs: [
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['account', '账户（下次开始回放交易时生效）'],
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['stats', '统计'],
+    ['account', msg`账户（下次开始回放交易时生效）`],
+    ['stats', msg`统计`],
   ],
   fields,
   columns: journalColumnSpecs,

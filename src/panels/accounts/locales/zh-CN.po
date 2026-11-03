@@ -53,6 +53,10 @@ msgstr "浮动盈亏"
 msgid "状态"
 msgstr "状态"
 
+#: src/panels/accounts/spec.tsx
+msgid "表格"
+msgstr "表格"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "账户"
 msgstr "账户"

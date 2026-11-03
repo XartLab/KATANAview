@@ -205,6 +205,10 @@ msgid "恢复主动买卖"
 msgstr "Restore buys/sells"
 
 #: src/panels/dom/spec.tsx
+msgid "成交与挂单"
+msgstr "Trades and orders"
+
+#: src/panels/dom/spec.tsx
 msgid "成交保留"
 msgstr "Trade retention"
 
@@ -240,6 +244,10 @@ msgstr "Quantity decimals"
 msgctxt "tooltip"
 msgid "数量按币，或按价位折成美元"
 msgstr "Size in coins, or converted to USD at each price"
+
+#: src/panels/dom/spec.tsx
+msgid "显示"
+msgstr "Show"
 
 #: src/panels/dom/spec.tsx
 msgid "未命名"
