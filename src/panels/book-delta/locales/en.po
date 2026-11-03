@@ -20,6 +20,7 @@ msgid "1 小时"
 msgstr "1 hour"
 
 #: src/panels/book-delta/book-delta-model.ts
+msgctxt "period"
 msgid "12 小时"
 msgstr "12 hours"
 
@@ -33,11 +34,11 @@ msgstr "Not supported"
 
 #: src/panels/book-delta/spec.tsx
 msgid "价位合并"
-msgstr "Price grouping"
+msgstr "Price level grouping"
 
 #: src/panels/book-delta/spec.tsx
 msgid "价位合并…"
-msgstr "Price grouping…"
+msgstr "Price level grouping…"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "价格"

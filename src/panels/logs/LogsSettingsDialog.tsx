@@ -105,7 +105,7 @@ export function LogsSettingsDialog({ open, onClose }: { ctx: PanelContext; open:
               <span>{t`保留行数`}</span>
               <NumberInput
                 label={t`保留行数`}
-                unit={t`行`}
+                unit={t({ message: '行', context: 'unit' })}
                 min={MIN_ROWS}
                 max={MAX_ROWS}
                 step={100}

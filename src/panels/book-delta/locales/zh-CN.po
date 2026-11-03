@@ -20,6 +20,7 @@ msgid "1 小时"
 msgstr "1 小时"
 
 #: src/panels/book-delta/book-delta-model.ts
+msgctxt "period"
 msgid "12 小时"
 msgstr "12 小时"
 

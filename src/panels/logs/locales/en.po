@@ -167,6 +167,7 @@ msgid "自动滚动：新日志来了回到最新的一行"
 msgstr "Auto-scroll: jump to the newest row when new logs arrive"
 
 #: src/panels/logs/LogsSettingsDialog.tsx
+msgctxt "unit"
 msgid "行"
 msgstr "rows"
 

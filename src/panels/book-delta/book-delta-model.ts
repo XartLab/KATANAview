@@ -22,7 +22,7 @@ export type DeltaPeriod = '1h' | '4h' | '12h' | '1d'
 export const PERIODS: readonly (readonly [DeltaPeriod, MessageDescriptor])[] = [
   ['1h', msg`1 小时`],
   ['4h', msg`4 小时`],
-  ['12h', msg`12 小时`],
+  ['12h', msg({ message: '12 小时', context: 'period' })],
   ['1d', msg`1 天`],
 ]
 
