@@ -18,7 +18,7 @@ export const defaultInputs: WilliamsFractalsInputs = {
   n: 2,
 }
 
-export const inputConfig: InputConfig[] = [{ id: 'n', type: 'int', title: 'Periods', defval: 2, min: 2 }]
+export const inputConfig: InputConfig[] = [{ id: 'n', type: 'int', title: 'Length', defval: 2, min: 2 }]
 
 // No line plots — rendered via extended markers (triangleUp/triangleDown)
 export const plotConfig: PlotConfig[] = []

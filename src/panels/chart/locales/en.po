@@ -2729,7 +2729,7 @@ msgstr "Cycles"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ama.input.length"
-msgstr "Period"
+msgstr "Length"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -2749,7 +2749,7 @@ msgstr "Length"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.t3.input.length"
-msgstr "Period"
+msgstr "Length"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "周期"
@@ -6206,12 +6206,12 @@ msgstr "Ease of Movement"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.big-trades.input.mode"
-msgstr "Algorithm"
+msgstr "Type"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.dynamic-levels.input.type"
-msgstr "Algorithm"
+msgstr "Type"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

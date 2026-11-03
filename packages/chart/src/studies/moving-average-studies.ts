@@ -86,7 +86,7 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
     short: 'AMA',
     overlay: true,
     precision: null,
-    inputs: [int('length', 'Period', 15), int('fast', 'Fast constant', 3), int('slow', 'Slow constant', 20), src()],
+    inputs: [int('length', 'Length', 15), int('fast', 'Fast constant', 3), int('slow', 'Slow constant', 20), src()],
     compute: (bars, inputs) =>
       out([
         line(
@@ -209,7 +209,7 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
     short: 'T3',
     overlay: true,
     precision: null,
-    inputs: [int('length', 'Period', 10), float('factor', 'Volume factor', 1, 0, 10, 0.05), src()],
+    inputs: [int('length', 'Length', 10), float('factor', 'Volume factor', 1, 0, 10, 0.05), src()],
     compute: (bars, inputs) =>
       out([
         line('t3', 'T3', t3(source(bars, inputs.source as Source), n(inputs, 'length'), n(inputs, 'factor')), ORANGE),
