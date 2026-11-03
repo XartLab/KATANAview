@@ -434,3 +434,21 @@ export const resolveAdrIndex = (text, baseText) => resolveRowConflicts(text, bas
 
 /** 基础设施只有一个主人（#1322）：功能 PR 不该改这两处，冲突时取 main 的。 */
 export const isInfraPath = (file) => file.startsWith('.github/') || file.startsWith('scripts/ci/')
+
+// ---- scripts/lint/i18n-allowlist.json：取交集 ----
+
+export const ALLOWLIST = 'scripts/lint/i18n-allowlist.json'
+
+/**
+ * 白名单只减不增（i18n-allowlist.test.ts 守着），所以两边各自删掉的行都该删：合法结果就是两边都还留着的行。
+ * 排序用默认的码元序，两空格缩进加末尾换行，跟文件现在的写法一致。
+ * @param {string} ours 分支这一边
+ * @param {string} theirs 被合进来的（main）这一边
+ */
+export function intersectAllowlist(ours, theirs) {
+  const other = new Set(JSON.parse(theirs))
+  const kept = [...new Set(JSON.parse(ours))]
+    .filter((entry) => other.has(entry))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  return `${JSON.stringify(kept, null, 2)}\n`
+}
