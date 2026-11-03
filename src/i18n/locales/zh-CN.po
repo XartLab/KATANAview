@@ -36,6 +36,7 @@ msgid "- 这段字是一段一段写出来的；"
 msgstr "- 这段字是一段一段写出来的；"
 
 #: src/analysis/tools.ts
+#: src/workspace/proposals.ts
 msgid "，"
 msgstr "，"
 
@@ -55,8 +56,10 @@ msgid "ledger.import.skippedDuplicates"
 msgstr "，跳过重复 {skipped} 笔"
 
 #: src/connections/connection-view.ts
+#: src/ledger/csv.ts
 #: src/shell/AccountSummary.tsx
 #: src/shell/ConnectionRow.tsx
+#: src/ui/MultiSelect.tsx
 msgid "、"
 msgstr "、"
 
@@ -90,6 +93,14 @@ msgstr "…（太长，后面没列出）"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "…还有 {0, plural, other {# 条}}"
 msgstr "…还有 {0, plural, other {# 条}}"
+
+#: src/workspace/proposals.ts
+msgid "（{joined}）"
+msgstr "（{joined}）"
+
+#: src/agent/ops.ts
+msgid "（无）"
+msgstr "（无）"
 
 #: src/shell/TranslationEditor.tsx
 msgid "（源文里没有这条）"
@@ -242,8 +253,11 @@ msgstr "{0}：{1}"
 msgid "{0}。点「重新检查」重新连接。"
 msgstr "{0}。点「重新检查」重新连接。"
 
+#. placeholder {0}: panelName(found.widget.kind)
 #. placeholder {0}: state.config.positionModeName
+#. placeholder {1}: displayName(found.workspace)
 #. placeholder {1}: state.config.positionMode
+#: src/agent/ops.ts
 #: src/shell/AccountSummary.tsx
 msgid "{0}（{1}）"
 msgstr "{0}（{1}）"
@@ -294,6 +308,10 @@ msgstr "{0}标签菜单"
 #: src/shell/quick-search-model.ts
 msgid "{0}设置"
 msgstr "{0}设置"
+
+#: src/workspace/proposals.ts
+msgid "{action} {added, plural, other {# 条}}"
+msgstr "{action} {added, plural, other {# 条}}"
 
 #: src/ui/AgentMark.tsx
 msgctxt "tooltip"
@@ -521,6 +539,14 @@ msgstr "{instrument} 不能做空，没有反手"
 #: packages/execution/src/gateway.ts
 msgid "execution.position.noShort"
 msgstr "{instrument} 不能做空：仓位 {held}，已挂卖单 {resting}"
+
+#: src/workspace/proposals.ts
+msgid "{instrument} 保证金模式改成{mode}"
+msgstr "{instrument} 保证金模式改成{mode}"
+
+#: src/workspace/proposals.ts
+msgid "{instrument} 杠杆改成 {leverage}x"
+msgstr "{instrument} 杠杆改成 {leverage}x"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -928,6 +954,10 @@ msgstr "{time} 成交 {last}"
 msgid "{time} 成交 {last} · {note}"
 msgstr "{time} 成交 {last} · {note}"
 
+#: src/workspace/PaneFrame.tsx
+msgid "{title}（窗格 {position}）"
+msgstr "{title}（窗格 {position}）"
+
 #: src/shell/SoundSettingsPage.tsx
 msgid "{title}的声音"
 msgstr "{title}的声音"
@@ -984,10 +1014,18 @@ msgstr "{where}：{detail} 要写明上游的写法（单位、时间或代码�
 msgid "ledger.intent.emptyField"
 msgstr "{where}：{key} 要是非空字符串"
 
+#: src/ledger/csv.ts
+msgid "{where}：{message}"
+msgstr "{where}：{message}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.parse.within"
 msgstr "{where}：{reason}"
+
+#: src/agent/ops.ts
+msgid "{where}：{what}"
+msgstr "{where}：{what}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1379,6 +1417,10 @@ msgstr "「{name}」（{scope}）"
 msgid "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
 msgstr "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
 
+#: src/ledger/csv.ts
+msgid "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
+msgstr "「{raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.limitPrice"
@@ -1629,6 +1671,11 @@ msgstr "accountSnapshots 里有不合法的快照：{id}"
 msgid "Agent"
 msgstr "Agent"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.agent"
+msgstr "Agent"
+
 #: src/ui/AgentMark.tsx
 msgid "Agent · 未核对"
 msgstr "Agent · 未核对"
@@ -1699,6 +1746,16 @@ msgstr "Agent 想做的事，等你确认"
 #: src/panels/catalog.ts
 msgid "panel.aliceReports.title"
 msgstr "Agent 报告"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.request"
+msgstr "Agent 提问卡"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.request"
+msgstr "Agent 提问卡"
 
 #: src/ui/AgentMark.tsx
 msgid "Agent 生成 · 未核对"
@@ -1842,6 +1899,10 @@ msgstr "exchangeOrderId 不合法"
 msgid "ledger.account.badExternal"
 msgstr "external 要有 provider 与 ref"
 
+#: src/ledger/csv.ts
+msgid "fees 的写法是 类别:金额:币种，多项用分号隔开"
+msgstr "fees 的写法是 类别:金额:币种，多项用分号隔开"
+
 #: src/analysis/script/definition.ts
 msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 msgstr "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
@@ -1888,6 +1949,10 @@ msgstr "intents 里有不合法的意图：{id}"
 msgctxt "tooltip"
 msgid "KATANA Console 的版本、版权与源码地址。"
 msgstr "KATANA Console 的版本、版权与源码地址。"
+
+#: src/ledger/csv.ts
+msgid "KATANA 台账（自家格式）"
+msgstr "KATANA 台账（自家格式）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2101,6 +2166,10 @@ msgstr "positionMode 是 netting 或 hedge"
 msgid "precision 要是 0 到 {MAX_PRECISION} 的整数"
 msgstr "precision 要是 0 到 {MAX_PRECISION} 的整数"
 
+#: src/ledger/csv.ts
+msgid "Price 或 Quantity 不是数字"
+msgstr "Price 或 Quantity 不是数字"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.qtyStep"
@@ -2190,6 +2259,10 @@ msgstr "select 选择，#1021 才做"
 msgid "execution.invalid.badSide"
 msgstr "side 是 buy 或 sell"
 
+#: src/ledger/csv.ts
+msgid "Side「{rawSide}」不是 BUY 或 SELL"
+msgstr "Side「{rawSide}」不是 BUY 或 SELL"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badSlippage"
@@ -2252,6 +2325,10 @@ msgstr "sync.{key} 不认识，或者不是 true / false"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badTag"
 msgstr "tags 里有不合法的标签"
+
+#: src/ledger/csv.ts
+msgid "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
+msgstr "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
 
 #: src/analysis/script/definition.ts
 msgid "title 要是 1 到 {MAX_TITLE} 个字的名字"
@@ -2413,6 +2490,10 @@ msgstr "上个月"
 #: packages/market/src/catalog.ts
 msgid "market.venue.sse.name"
 msgstr "上交所"
+
+#: src/workspace/WorkspaceCanvas.tsx
+msgid "上方窗格占 {percent}%"
+msgstr "上方窗格占 {percent}%"
 
 #: src/shell/AlertDialog.tsx
 msgid "上沿"
@@ -2636,6 +2717,14 @@ msgstr "不认得这种限额"
 msgid "service.credentials.unknownProvider"
 msgstr "不认识的提供方（现在只有 okx）"
 
+#: src/ledger/csv.ts
+msgid "不认识的时区「{zone}」（写 UTC、+08:00 或 Asia/Shanghai 这样的名字）"
+msgstr "不认识的时区「{zone}」（写 UTC、+08:00 或 Asia/Shanghai 这样的名字）"
+
+#: src/ledger/csv.ts
+msgid "不认识的格式版本「{shown}」，这份代码读 v{KATANA_CSV_VERSION}；请用写出它的那一版重新导出"
+msgstr "不认识的格式版本「{shown}」，这份代码读 v{KATANA_CSV_VERSION}；请用写出它的那一版重新导出"
+
 #: src/connections/data-sources.ts
 msgid "不认识这个品种：{ref}（要写成「代码@交易所」）"
 msgstr "不认识这个品种：{ref}（要写成「代码@交易所」）"
@@ -2680,6 +2769,10 @@ msgstr "之后新建的工作区不在范围里，要在这里勾上"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.buy"
 msgstr "买"
+
+#: src/workspace/proposals.ts
+msgid "买入"
+msgstr "买入"
 
 #: src/analysis/economic-calendar.ts
 msgid "事件"
@@ -2765,6 +2858,10 @@ msgstr "交易所：{label}"
 msgid "交易所列表"
 msgstr "交易所列表"
 
+#: src/ledger/csv.ts
+msgid "交易所算的已实现盈亏（只对照，不采用）"
+msgstr "交易所算的已实现盈亏（只对照，不采用）"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.journal.title"
@@ -2807,6 +2904,10 @@ msgstr "交易锁的存储读不出来"
 #: src/shell/SymbolSearch.tsx
 msgid "产品类型"
 msgstr "产品类型"
+
+#: src/workspace/proposals.ts
+msgid "人拒绝了"
+msgstr "人拒绝了"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -2898,6 +2999,10 @@ msgstr "仓位数量"
 msgid "仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多算，反之做空；1R 是入场价到止损价的距离。入场价等于止损价时算不出，读数显示「—」。"
 msgstr "仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多算，反之做空；1R 是入场价到止损价的距离。入场价等于止损价时算不出，读数显示「—」。"
 
+#: src/ledger/csv.ts
+msgid "仓位方向"
+msgstr "仓位方向"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.position-calculator.title"
@@ -2931,6 +3036,7 @@ msgid "hotkey.dom.autoScale.name"
 msgstr "价位合并：自动"
 
 #: src/analysis/tools.ts
+#: src/ledger/csv.ts
 #: src/shell/AlertDialog.tsx
 msgid "价格"
 msgstr "价格"
@@ -2949,6 +3055,10 @@ msgstr "价格提醒、Smart Tape 提醒触发时响"
 msgctxt "tooltip"
 msgid "价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧"
 msgstr "价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧"
+
+#: src/agent/ops.ts
+msgid "价格提醒：{type}"
+msgstr "价格提醒：{type}"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
@@ -3078,6 +3188,15 @@ msgctxt "tooltip"
 msgid "修改整个应用的设置，改动即时生效；左栏选页，左栏顶上搜索所有页。"
 msgstr "修改整个应用的设置，改动即时生效；左栏选页，左栏顶上搜索所有页。"
 
+#: src/workspace/PaneFrame.tsx
+msgctxt "tooltip"
+msgid "修改此面板的名称，留空恢复默认名称。"
+msgstr "修改此面板的名称，留空恢复默认名称。"
+
+#: src/ledger/csv.ts
+msgid "做市 / 吃单"
+msgstr "做市 / 吃单"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "做翻译用：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id"
@@ -3094,6 +3213,22 @@ msgstr "停在 {time} · {reason}"
 #: src/shell/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
+
+#: src/workspace/WorkspaceCanvas.tsx
+msgid "停靠到上方"
+msgstr "停靠到上方"
+
+#: src/workspace/WorkspaceCanvas.tsx
+msgid "停靠到下方"
+msgstr "停靠到下方"
+
+#: src/workspace/WorkspaceCanvas.tsx
+msgid "停靠到右侧"
+msgstr "停靠到右侧"
+
+#: src/workspace/WorkspaceCanvas.tsx
+msgid "停靠到左侧"
+msgstr "停靠到左侧"
 
 #: src/connections/agent-permissions.ts
 #: src/connections/alice-sim.ts
@@ -3116,11 +3251,16 @@ msgstr "先看哪个周期的走势？"
 msgid "先看看要什么数据，再决定调哪个工具。"
 msgstr "先看看要什么数据，再决定调哪个工具。"
 
+#: src/workspace/store.ts
+msgid "先联动：给这个面板和图表选同一个联动组（左上角的圆点）"
+msgstr "先联动：给这个面板和图表选同一个联动组（左上角的圆点）"
+
 #: src/connections/agent-permissions.ts
 msgid "先问"
 msgstr "先问"
 
 #: src/shell/App.tsx
+#: src/workspace/PaneFrame.tsx
 msgid "克隆"
 msgstr "克隆"
 
@@ -3152,8 +3292,22 @@ msgstr "入场价"
 msgid "execution.margin.cross"
 msgstr "全仓"
 
+#: src/workspace/proposals.ts
+msgid "全仓"
+msgstr "全仓"
+
 #: src/logging/log.ts
 msgid "全局"
+msgstr "全局"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.global"
+msgstr "全局"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.global"
 msgstr "全局"
 
 #: src/shell/hotkey-settings-model.ts
@@ -3271,6 +3425,7 @@ msgstr "关着时不响"
 #: src/shell/App.tsx
 #: src/shell/SymbolSearch.tsx
 #: src/workspace/CloseConfirmDialog.tsx
+#: src/workspace/PaneFrame.tsx
 msgid "关闭"
 msgstr "关闭"
 
@@ -3284,9 +3439,21 @@ msgstr "关闭"
 msgid "关闭{0}"
 msgstr "关闭{0}"
 
+#: src/ui/ConsoleDialog.tsx
+msgid "关闭{title}"
+msgstr "关闭{title}"
+
+#: src/workspace/PaneFrame.tsx
+msgid "关闭其他"
+msgstr "关闭其他"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "关闭工作区"
 msgstr "关闭工作区"
+
+#: src/workspace/PaneFrame.tsx
+msgid "关闭所有"
+msgstr "关闭所有"
 
 #: src/shell/GeneralSettingsPage.tsx
 msgid "关闭改过设置、加了指标或画了图的面板前先问一声"
@@ -3386,6 +3553,10 @@ msgstr "最多同时 {max} 条生效的提醒，先停掉或删掉几条"
 #: src/shell/settings-pages.ts
 msgid "最多同时显示"
 msgstr "最多同时显示"
+
+#: src/workspace/PaneFrame.tsx
+msgid "最大化"
+msgstr "最大化"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -3631,6 +3802,10 @@ msgstr "创建"
 msgid "创建提醒"
 msgstr "创建提醒"
 
+#: src/agent/ops.ts
+msgid "删图层 {id}"
+msgstr "删图层 {id}"
+
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "删掉 {0}"
@@ -3737,6 +3912,14 @@ msgstr "加入自选"
 #: src/shell/MyStuff.tsx
 msgid "加到当前的图上"
 msgstr "加到当前的图上"
+
+#: src/agent/ops.ts
+msgid "加品种规格 {ref}"
+msgstr "加品种规格 {ref}"
+
+#: src/agent/ops.ts
+msgid "加图层 {ref}"
+msgstr "加图层 {ref}"
 
 #: src/connections/agent-trust.ts
 msgid "加密行情"
@@ -3850,6 +4033,10 @@ msgstr "单币种保证金模式"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.sell"
 msgstr "卖"
+
+#: src/workspace/proposals.ts
+msgid "卖出"
+msgstr "卖出"
 
 #. placeholder {0}: parts.join('，')
 #: src/i18n/translation-rows.ts
@@ -3972,6 +4159,7 @@ msgstr "取数失败，服务没有说原因"
 #: src/shell/HotkeySettingsPage.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
+#: src/workspace/PaneFrame.tsx
 msgid "取消"
 msgstr "取消"
 
@@ -4180,6 +4368,10 @@ msgstr "右上"
 msgid "右下"
 msgstr "右下"
 
+#: src/workspace/WorkspaceCanvas.tsx
+msgid "合并为标签"
+msgstr "合并为标签"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "合并后的完整目录"
 msgstr "合并后的完整目录"
@@ -4188,6 +4380,10 @@ msgstr "合并后的完整目录"
 #: packages/market/src/resample-feed.ts
 msgid "market.resample.baseFailed"
 msgstr "合成 {interval} 时补桶内的底柱失败：{reason}"
+
+#: src/workspace/store.ts
+msgid "合起来的绘图太多，存不下了"
+msgstr "合起来的绘图太多，存不下了"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
@@ -4202,6 +4398,10 @@ msgstr "同日亏的口径，盈利方向；到了就不让再开新仓"
 msgctxt "tooltip"
 msgid "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
 msgstr "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
+
+#: src/workspace/store.ts
+msgid "同步方式只有 off、layout、global"
+msgstr "同步方式只有 off、layout、global"
 
 #: src/analysis/tools.ts
 msgid "名义价值（USDT）"
@@ -4232,6 +4432,10 @@ msgstr "名称"
 msgctxt "连接名称"
 msgid "名称"
 msgstr "名称"
+
+#: src/workspace/store.ts
+msgid "名称最多 64 字"
+msgstr "名称最多 64 字"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -4304,6 +4508,7 @@ msgid "execution.risk.nochange"
 msgstr "和现在的限额一样，没有改动"
 
 #: src/analysis/tools.ts
+#: src/ledger/csv.ts
 #: src/shell/AlertDialog.tsx
 msgid "品种"
 msgstr "品种"
@@ -4318,6 +4523,10 @@ msgstr "品种 {ref}"
 msgid "alerts.draft.symbolLength"
 msgstr "品种代码长度 1–32"
 
+#: src/workspace/store.ts
+msgid "品种代码长度 1–32"
+msgstr "品种代码长度 1–32"
+
 #: src/shell/SymbolSearch.tsx
 msgid "品种和行情来自已连接的数据源，现在一个都没连。"
 msgstr "品种和行情来自已连接的数据源，现在一个都没连。"
@@ -4325,6 +4534,10 @@ msgstr "品种和行情来自已连接的数据源，现在一个都没连。"
 #: src/shell/SymbolSearch.tsx
 msgid "品种搜索"
 msgstr "品种搜索"
+
+#: src/agent/ops.ts
+msgid "品种收藏：{type}"
+msgstr "品种收藏：{type}"
 
 #: src/shell/SymbolSearch.tsx
 msgid "品种目录没取到"
@@ -4413,6 +4626,10 @@ msgstr "回放已经结束"
 msgid "execution.ended.replayEarlier"
 msgstr "回放时刻比这个账户记到的最后一刻早（{time}），接不上"
 
+#: src/workspace/store.ts
+msgid "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
+msgstr "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.replayBindByAdapter"
@@ -4491,6 +4708,14 @@ msgstr "图型：面积"
 msgid "ledger.playbook.badIcon"
 msgstr "图标是一个表情符号"
 
+#: src/ui/Markdown.tsx
+msgid "图片"
+msgstr "图片"
+
+#: src/ui/Markdown.tsx
+msgid "图片：{escaped}"
+msgstr "图片：{escaped}"
+
 #: src/analysis/views/PlotView.tsx
 #: src/shell/my-stuff.ts
 msgid "图表"
@@ -4499,6 +4724,11 @@ msgstr "图表"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.chart.title"
+msgstr "图表"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.chart"
 msgstr "图表"
 
 #: src/shell/my-stuff.ts
@@ -4527,6 +4757,11 @@ msgstr "图表设置"
 msgid "图表设置 › 价格轴"
 msgstr "图表设置 › 价格轴"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.chart"
+msgstr "图表面板"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "在上面挑一条，在这里编辑它的译文。"
 msgstr "在上面挑一条，在这里编辑它的译文。"
@@ -4534,6 +4769,18 @@ msgstr "在上面挑一条，在这里编辑它的译文。"
 #: src/shell/WorkspaceMenu.tsx
 msgid "在其他窗口"
 msgstr "在其他窗口"
+
+#: src/agent/ops.ts
+msgid "在工作区「{workspace}」加一个 {kind}"
+msgstr "在工作区「{workspace}」加一个 {kind}"
+
+#: src/workspace/PaneFrame.tsx
+msgid "在新标签页中打开"
+msgstr "在新标签页中打开"
+
+#: src/workspace/PaneFrame.tsx
+msgid "在新窗口中打开"
+msgstr "在新窗口中打开"
 
 #: src/shell/WorkspaceMenu.tsx
 msgctxt "tooltip"
@@ -4622,6 +4869,7 @@ msgstr "声音"
 msgid "ledger.backup.formatMismatch"
 msgstr "备份的格式版本是 {version}，这份代码读 {LEDGER_FORMAT}；请用写出它的那一版导入，不做迁移"
 
+#: src/ledger/csv.ts
 #: src/shell/AlertDialog.tsx
 msgid "备注"
 msgstr "备注"
@@ -4843,6 +5091,10 @@ msgstr "实盘账户还没开放。"
 msgid "实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。"
 msgstr "实盘账户还没开放。开放以后，下单也要先过全局交易锁和执行网关。现在只能连模拟盘；想练手，可以用图表上的回放交易。"
 
+#: src/workspace/store.ts
+msgid "宽度要是数"
+msgstr "宽度要是数"
+
 #: src/shell/ConnectionForm.tsx
 msgid "密钥保险箱用不了，不能保存：{reason}"
 msgstr "密钥保险箱用不了，不能保存：{reason}"
@@ -4900,6 +5152,10 @@ msgstr "导入…"
 msgid "ledger.import.needsImportAccount"
 msgstr "导入只能进「导入」来源的账户"
 
+#: src/workspace/proposals.ts
+msgid "导入成交"
+msgstr "导入成交"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "导入预览"
 msgstr "导入预览"
@@ -4928,6 +5184,10 @@ msgstr "导出范围"
 #: src/shell/SymbolSearch.tsx
 msgid "导航"
 msgstr "导航"
+
+#: src/workspace/PaneFrame.tsx
+msgid "将图表、订单簿、时间和销售或任何其他面板添加到此区域。"
+msgstr "将图表、订单簿、时间和销售或任何其他面板添加到此区域。"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -4960,9 +5220,15 @@ msgstr "工作区"
 msgid "工作区、面板、新面板目录、自选、收藏、提醒、数据集"
 msgstr "工作区、面板、新面板目录、自选、收藏、提醒、数据集"
 
+#: src/router.tsx
 #: src/shell/App.tsx
+#: src/workspace/store.ts
 msgid "工作区不存在"
 msgstr "工作区不存在"
+
+#: src/workspace/WorkspaceCanvas.tsx
+msgid "工作区区域"
+msgstr "工作区区域"
 
 #: src/shell/App.tsx
 msgid "工作区市场"
@@ -5017,6 +5283,10 @@ msgstr "左上"
 msgid "左下"
 msgstr "左下"
 
+#: src/workspace/WorkspaceCanvas.tsx
+msgid "左侧窗格占 {percent}%"
+msgstr "左侧窗格占 {percent}%"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.reconcile.badDiffField"
@@ -5026,6 +5296,10 @@ msgstr "差异的 {key} 要是字符串或 null"
 #: packages/ledger/src/actions.ts
 msgid "ledger.reconcile.badDiffKind"
 msgstr "差异的 kind 是 {list}"
+
+#: src/workspace/store.ts
+msgid "已下单"
+msgstr "已下单"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "已保存一份（不再显示），填了就换掉"
@@ -5115,6 +5389,14 @@ msgstr "已复制"
 msgid "已复制为「{name}」"
 msgstr "已复制为「{name}」"
 
+#: src/workspace/store.ts
+msgid "已套用指标模板「{templateName}」"
+msgstr "已套用指标模板「{templateName}」"
+
+#: src/workspace/store.ts
+msgid "已存指标模板「{saved}」"
+msgstr "已存指标模板「{saved}」"
+
 #. placeholder {0}: nameOf(source!)
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "已导入 {0}"
@@ -5194,6 +5476,7 @@ msgid "ledger.order.overfilled"
 msgstr "已成交量不能大于订单量"
 
 #: src/shell/PendingQueueDialog.tsx
+#: src/workspace/proposals.ts
 msgid "已执行"
 msgstr "已执行"
 
@@ -5389,6 +5672,10 @@ msgstr "币安"
 msgid "币安"
 msgstr "币安"
 
+#: src/ledger/csv.ts
+msgid "币安 U 本位永续成交"
+msgstr "币安 U 本位永续成交"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
 msgid "service.binance.region451Stream"
@@ -5482,6 +5769,16 @@ msgid "panel.dom.title"
 msgstr "市场深度"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.dom"
+msgstr "市场深度"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.dom"
+msgstr "市场深度面板"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.marketStats.title"
 msgstr "市场统计"
@@ -5503,6 +5800,10 @@ msgstr "帮助"
 #: src/panels/catalog.ts
 msgid "panel.help.title"
 msgstr "帮助"
+
+#: src/workspace/store.ts
+msgid "帮助地址不对：{address}"
+msgstr "帮助地址不对：{address}"
 
 #: src/shell/MainMenu.tsx
 msgid "帮助文档"
@@ -5574,6 +5875,10 @@ msgstr "开发与测试"
 msgctxt "tooltip"
 msgid "开发版里的演示：按脚本回话，不是真的模型"
 msgstr "开发版里的演示：按脚本回话，不是真的模型"
+
+#: src/agent/ops.ts
+msgid "开账户「{name}」（{currency}）"
+msgstr "开账户「{name}」（{currency}）"
 
 #: src/shell/TradeLockToggle.tsx
 msgid "引擎未确认停止"
@@ -5656,6 +5961,11 @@ msgid "当前环境不允许下载文件"
 msgstr "当前环境不允许下载文件"
 
 #. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.panel"
+msgstr "当前聚焦的面板"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.pendingCancelled"
 msgstr "待生效的放宽已取消"
@@ -5676,6 +5986,10 @@ msgstr "待确认 {waiting}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.pendingPrefix"
 msgstr "待确认："
+
+#: src/workspace/proposals.ts
+msgid "待确认的最多 {MAX_PROPOSALS, plural, other {# 条}}，先处理掉一些"
+msgstr "待确认的最多 {MAX_PROPOSALS, plural, other {# 条}}，先处理掉一些"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -5762,6 +6076,10 @@ msgstr "成交、委托、资金流水先进待确认批次；开账户、加品
 msgid "panel.tradesLiquidations.title"
 msgstr "成交与强平"
 
+#: src/ledger/csv.ts
+msgid "成交号"
+msgstr "成交号"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.accountMissing"
@@ -5798,6 +6116,11 @@ msgstr "我的工具"
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 msgstr "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.screenshot"
+msgstr "截图"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "所有面板和图表显示时间用的时区，默认跟电脑一致；图表可以在自己的设置里单独选"
@@ -5823,6 +6146,18 @@ msgstr "手工"
 msgid "ledger.account.manualNoExternal"
 msgstr "手工账户不带 external"
 
+#: src/ledger/csv.ts
+msgid "手续费"
+msgstr "手续费"
+
+#: src/ledger/csv.ts
+msgid "手续费「{feeText}」不是数字"
+msgstr "手续费「{feeText}」不是数字"
+
+#: src/ledger/csv.ts
+msgid "手续费币种"
+msgstr "手续费币种"
+
 #: src/shell/QuickSearch.tsx
 msgid "打字搜画图工具、指标、命令、设置"
 msgstr "打字搜画图工具、指标、命令、设置"
@@ -5840,6 +6175,10 @@ msgstr "打开：{0}"
 #: src/shell/WorkspaceInUse.tsx
 msgid "打开「{0}」"
 msgstr "打开「{0}」"
+
+#: src/router.tsx
+msgid "打开最近的工作区"
+msgstr "打开最近的工作区"
 
 #: src/ui/Cite.tsx
 msgid "打开原表"
@@ -5900,6 +6239,14 @@ msgstr "找不到子组件"
 msgid "找本机服务时出错"
 msgstr "找本机服务时出错"
 
+#: src/agent/ops.ts
+msgid "把图表摆到 {symbol} 的一段时间"
+msgstr "把图表摆到 {symbol} 的一段时间"
+
+#: src/agent/ops.ts
+msgid "把工作区「{name}」换成 Agent 交的布局"
+msgstr "把工作区「{name}」换成 Agent 交的布局"
+
 #: src/shell/AgentInvite.tsx
 msgctxt "tooltip"
 msgid "把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。"
@@ -5918,6 +6265,10 @@ msgstr "拒绝"
 #: src/analysis/RawDataView.tsx
 msgid "拿得到的时刻"
 msgstr "拿得到的时刻"
+
+#: src/agent/ops.ts
+msgid "拿起绘图工具 {tool}"
+msgstr "拿起绘图工具 {tool}"
 
 #: src/shell/AccountSummary.tsx
 msgid "持仓模式"
@@ -6009,6 +6360,10 @@ msgstr "换个关键词，或者放宽左边的筛选。"
 #: src/shell/SymbolSearch.tsx
 msgid "换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。"
 msgstr "换个关键词，放宽左边的筛选，或者关掉「只看收藏」看全部。"
+
+#: src/agent/ops.ts
+msgid "换品种为 {symbol}"
+msgstr "换品种为 {symbol}"
 
 #: src/shell/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
@@ -6233,10 +6588,22 @@ msgstr "改"
 msgid "改为全部工作区"
 msgstr "改为全部工作区"
 
+#: src/agent/ops.ts
+msgid "改列 {id}"
+msgstr "改列 {id}"
+
 #. placeholder {0}: row.name
 #: src/shell/MyStuff.tsx
 msgid "改名：{0}"
 msgstr "改名：{0}"
+
+#: src/agent/ops.ts
+msgid "改名为 {title}"
+msgstr "改名为 {title}"
+
+#: src/agent/ops.ts
+msgid "改图层 {id}"
+msgstr "改图层 {id}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6262,6 +6629,14 @@ msgstr "改自选与提醒"
 msgid "ledger.order.updateByAdapter"
 msgstr "改订单只由适配器做（挂单的状态是场所的状态）"
 
+#: src/agent/ops.ts
+msgid "改账户 {account}"
+msgstr "改账户 {account}"
+
+#: src/agent/ops.ts
+msgid "改账户 {account}：名字改为「{renamed}」"
+msgstr "改账户 {account}：名字改为「{renamed}」"
+
 #: src/shell/HotkeySettingsPage.tsx
 msgid "改键"
 msgstr "改键"
@@ -6279,9 +6654,22 @@ msgstr "改面板、自选提醒、台账补录都先问"
 msgid "改面板与工作区"
 msgstr "改面板与工作区"
 
+#: src/agent/ops.ts
 #: src/shell/quick-search-model.ts
 msgid "放下绘图工具"
 msgstr "放下绘图工具"
+
+#: src/workspace/store.ts
+msgid "放不下：格子与这个格子的标签都满了"
+msgstr "放不下：格子与这个格子的标签都满了"
+
+#: src/workspace/store.ts
+msgid "放不下：这个窗格的标签满了"
+msgstr "放不下：这个窗格的标签满了"
+
+#: src/workspace/store.ts
+msgid "放不下交易日志：这个窗格的标签满了"
+msgstr "放不下交易日志：这个窗格的标签满了"
 
 #: src/shell/MyStuff.tsx
 msgid "放不回去：工作区满了，或已经有同一个"
@@ -6345,9 +6733,25 @@ msgstr "数据集回了 0 行"
 msgid "数据集来源"
 msgstr "数据集来源"
 
+#: src/ledger/csv.ts
+msgid "数量"
+msgstr "数量"
+
+#: src/ledger/csv.ts
+msgid "文件不是 {name} 编码，换一种编码试试"
+msgstr "文件不是 {name} 编码，换一种编码试试"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "文件无法读取，或已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
 msgstr "文件无法读取，或已达到 {MAX_WORKSPACES, plural, other {# 个工作区}}上限。原工作区未改动。"
+
+#: src/ledger/csv.ts
+msgid "文件是空的"
+msgstr "文件是空的"
+
+#: src/ledger/csv.ts
+msgid "文件里没有最小价位，跳数暂时算不出；在台账里补上品种规格后才有"
+msgstr "文件里没有最小价位，跳数暂时算不出；在台账里补上品种规格后才有"
 
 #: src/i18n/catalogs.ts
 msgid "文案 id"
@@ -6472,6 +6876,10 @@ msgstr "新闻"
 msgid "新面板"
 msgstr "新面板"
 
+#: src/ledger/csv.ts
+msgid "方向"
+msgstr "方向"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.noTag"
@@ -6530,8 +6938,25 @@ msgid "时区"
 msgstr "时区"
 
 #: src/analysis/economic-calendar.ts
+#: src/ledger/csv.ts
 msgid "时间"
 msgstr "时间"
+
+#: src/ledger/csv.ts
+msgid "时间（UTC）"
+msgstr "时间（UTC）"
+
+#: src/ledger/csv.ts
+msgid "时间「{textValue}」不是 年-月-日 时:分:秒"
+msgstr "时间「{textValue}」不是 年-月-日 时:分:秒"
+
+#: src/ledger/csv.ts
+msgid "时间「{textValue}」在 {zone} 出现两次（夏令时切回），请改用固定偏移（如 +08:00）"
+msgstr "时间「{textValue}」在 {zone} 出现两次（夏令时切回），请改用固定偏移（如 +08:00）"
+
+#: src/ledger/csv.ts
+msgid "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
+msgstr "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）"
 
 #: src/analysis/economic-calendar.ts
 msgid "时间按显示时区。公布值比预期高写涨色、低写跌色，只说方向，不说好坏。重要度是 KATANA 按事件名分的档，不是数据商的评级。数据来自 Nasdaq 的公开网页接口，不是官方 API。"
@@ -6563,6 +6988,10 @@ msgstr "显示 / 隐藏买一卖一"
 msgid "hotkey.heatmap.toggleHeatmap.name"
 msgstr "显示 / 隐藏热力"
 
+#: src/agent/ops.ts
+msgid "显示工具 {id}"
+msgstr "显示工具 {id}"
+
 #: src/shell/settings-pages.ts
 #: src/shell/TimeZoneSettingsPage.tsx
 msgid "显示时区"
@@ -6587,6 +7016,10 @@ msgstr "更新 {size} 条{label}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.update.needsIdAndPatch"
 msgstr "更新要有 id 与 patch"
+
+#: src/workspace/PaneFrame.tsx
+msgid "替换面板"
+msgstr "替换面板"
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -6656,6 +7089,7 @@ msgid "未核对"
 msgstr "未核对"
 
 #: src/shell/ChatAgents.tsx
+#: src/workspace/proposals.ts
 msgid "未知"
 msgstr "未知"
 
@@ -6852,6 +7286,10 @@ msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "本软件不构成投资建议。"
 
+#: src/workspace/store.ts
+msgid "权限被收回"
+msgstr "权限被收回"
+
 #: src/analysis/tools.ts
 msgid "杠杆"
 msgstr "杠杆"
@@ -6933,6 +7371,10 @@ msgstr "校验和不符"
 #: src/analysis/tools.ts
 msgid "根数"
 msgstr "根数"
+
+#: src/workspace/PaneFrame.tsx
+msgid "格子内的面板"
+msgstr "格子内的面板"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -7025,6 +7467,14 @@ msgstr "模拟行情"
 msgid "service.sim.noAccount"
 msgstr "模拟行情没有账户"
 
+#: src/agent/ops.ts
+msgid "模板 {op}"
+msgstr "模板 {op}"
+
+#: src/agent/ops.ts
+msgid "模板 {op} {name}"
+msgstr "模板 {op} {name}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.leg.stopLoss"
@@ -7033,6 +7483,10 @@ msgstr "止损"
 #: src/analysis/tools.ts
 msgid "止损"
 msgstr "止损"
+
+#: src/workspace/proposals.ts
+msgid "止损 {stopLoss}"
+msgstr "止损 {stopLoss}"
 
 #: src/analysis/tools.ts
 msgid "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
@@ -7055,6 +7509,10 @@ msgstr "止损距离"
 #: packages/execution/src/gateway.ts
 msgid "execution.leg.takeProfit"
 msgstr "止盈"
+
+#: src/workspace/proposals.ts
+msgid "止盈 {takeProfit}"
+msgstr "止盈 {takeProfit}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7142,6 +7600,10 @@ msgstr "正在验证…"
 #: src/shell/app-info.ts
 msgid "正式"
 msgstr "正式"
+
+#: src/router.tsx
+msgid "此链接指向的工作区不在本机存档中。"
+msgstr "此链接指向的工作区不在本机存档中。"
 
 #: src/shell/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
@@ -7286,9 +7748,17 @@ msgstr "没有匹配的设置"
 msgid "没有匹配的项"
 msgstr "没有匹配的项"
 
+#: src/workspace/store.ts
+msgid "没有可撤销的"
+msgstr "没有可撤销的"
+
 #: src/shell/SymbolSearch.tsx
 msgid "没有可用的品种"
 msgstr "没有可用的品种"
+
+#: src/workspace/store.ts
+msgid "没有可重做的"
+msgstr "没有可重做的"
 
 #: src/ui/LoadingView.tsx
 msgid "没有回应"
@@ -7307,6 +7777,10 @@ msgstr "没有在回放：先开始回放"
 #: packages/execution/src/gateway.ts
 msgid "execution.ended.notReplayingOpen"
 msgstr "没有在回放：先开始回放，再开回放账户"
+
+#: src/workspace/store.ts
+msgid "没有在试穿的改动"
+msgstr "没有在试穿的改动"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "没有对得上的快捷键。"
@@ -7364,6 +7838,10 @@ msgstr "没有指定要改的订单"
 msgid "ledger.prov.noneToUpdate"
 msgstr "没有指定要改的记录"
 
+#: src/workspace/store.ts
+msgid "没有指标模板「{name}」"
+msgstr "没有指标模板「{name}」"
+
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "没有本机服务"
@@ -7376,6 +7854,10 @@ msgstr "没有标准数据集 {detail}"
 msgid "没有根组件（id 为 root 的那个）"
 msgstr "没有根组件（id 为 root 的那个）"
 
+#: src/ledger/csv.ts
+msgid "没有版本行"
+msgstr "没有版本行"
+
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.noKeychain"
@@ -7384,6 +7866,10 @@ msgstr "没有系统钥匙串可用：只有桌面版能保存密钥（开发入
 #: src/analysis/definition.ts
 msgid "没有组件（components）"
 msgstr "没有组件（components）"
+
+#: src/workspace/store.ts
+msgid "没有绘图工具 {tool}"
+msgstr "没有绘图工具 {tool}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7395,6 +7881,10 @@ msgstr "没有要平的仓位"
 msgid "execution.invalid.nothingToAmend"
 msgstr "没有要改的"
 
+#: src/workspace/store.ts
+msgid "没有要核对的 Agent 标记"
+msgstr "没有要核对的 Agent 标记"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.noProtection"
@@ -7404,6 +7894,10 @@ msgstr "没有要设置的止盈止损"
 #: packages/ledger/src/actions.ts
 msgid "ledger.fail.noRecords"
 msgstr "没有记录"
+
+#: src/workspace/store.ts
+msgid "没有这个 Agent"
+msgstr "没有这个 Agent"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -7515,15 +8009,28 @@ msgstr "没有这条待生效的放宽"
 msgid "execution.risk.noPending"
 msgstr "没有这条待生效的放宽（也许已经作废）"
 
+#: src/workspace/proposals.ts
+#: src/workspace/store.ts
+msgid "没有这条待确认"
+msgstr "没有这条待确认"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.delete.notFound"
 msgstr "没有这条记录：{id}"
 
+#: src/workspace/store.ts
+msgid "没有这种面板"
+msgstr "没有这种面板"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.notFound"
 msgstr "没有这笔成交"
+
+#: src/workspace/store.ts
+msgid "没有这篇帮助文档：{doc}"
+msgstr "没有这篇帮助文档：{doc}"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "没有连上的来源"
@@ -7536,6 +8043,10 @@ msgstr "没有连接提供 {symbol} 的行情"
 #: src/analysis/functions.ts
 msgid "没有连接提供数据集 {dataset}"
 msgstr "没有连接提供数据集 {dataset}"
+
+#: src/workspace/store.ts
+msgid "没有面板动作 {unknownType}"
+msgstr "没有面板动作 {unknownType}"
 
 #. placeholder {0}: result.message
 #: src/shell/PendingQueueDialog.tsx
@@ -7759,6 +8270,16 @@ msgstr "点重试 · 10 秒无回应"
 msgid "panel.heatmap.title"
 msgstr "热力图"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.heatmap"
+msgstr "热力图"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.heatmap"
+msgstr "热力图面板"
+
 #: src/connections/connection-view.ts
 #: src/shell/AboutDialog.tsx
 #: src/shell/MenuVersionInfo.tsx
@@ -7789,6 +8310,14 @@ msgstr "版权"
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "状态"
 msgstr "状态"
+
+#: src/ui/ConsoleDialog.tsx
+msgid "状态：{led}"
+msgstr "状态：{led}"
+
+#: src/ui/ConsoleDialog.tsx
+msgid "状态：无"
+msgstr "状态：无"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7923,6 +8452,10 @@ msgstr "矩形"
 msgid "panel.group.research.title"
 msgstr "研究"
 
+#: src/workspace/PaneFrame.tsx
+msgid "确定 ⏎"
+msgstr "确定 ⏎"
+
 #. js-lingui-explicit-id
 #: packages/service/src/dev/sim-source.ts
 msgid "service.sim.note"
@@ -7942,6 +8475,16 @@ msgstr "确认删除 {0}"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "确认导入"
 msgstr "确认导入"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.tape"
+msgstr "磁带"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.tape"
+msgstr "磁带面板"
 
 #. js-lingui-explicit-id
 #: packages/market/src/query.ts
@@ -7975,6 +8518,14 @@ msgstr "秒"
 msgid "秒"
 msgstr "秒"
 
+#: src/workspace/PaneFrame.tsx
+msgid "移到右边"
+msgstr "移到右边"
+
+#: src/workspace/PaneFrame.tsx
+msgid "移到左边"
+msgstr "移到左边"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/replay-report.ts
 msgid "ledger.side.short"
@@ -7983,6 +8534,11 @@ msgstr "空头"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "空白"
 msgstr "空白"
+
+#: src/workspace/PaneFrame.tsx
+#: src/workspace/WorkspaceCanvas.tsx
+msgid "空白区域"
+msgstr "空白区域"
 
 #: src/shell/AlertDialog.tsx
 msgid "窗口"
@@ -8003,6 +8559,10 @@ msgstr "窗口内比最高跌了这么多"
 msgid "alerts.rule.badWindow"
 msgstr "窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或 1 天"
 
+#: src/workspace/PaneFrame.tsx
+msgid "窗口菜单"
+msgstr "窗口菜单"
+
 #. placeholder {0}: i + 1
 #: src/analysis/definition.ts
 msgid "第 {0} 个组件缺 id"
@@ -8017,6 +8577,10 @@ msgstr "第 {n} 条"
 #: packages/ledger/src/actions.ts
 msgid "ledger.where.tradeNo"
 msgstr "第 {n} 笔"
+
+#: src/ledger/csv.ts
+msgid "第 {row} 行"
+msgstr "第 {row} 行"
 
 #: src/ui/Cite.tsx
 msgid "等 {rest} 个"
@@ -8079,6 +8643,10 @@ msgstr "管理连接…"
 #: src/shell/ConnectionsDialog.tsx
 msgid "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
 msgstr "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
+
+#: src/ledger/csv.ts
+msgid "类别"
+msgstr "类别"
 
 #. js-lingui-explicit-id
 #: packages/market/src/query.ts
@@ -8207,10 +8775,23 @@ msgstr "经济日历"
 msgid "结果"
 msgstr "结果"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.drawing"
+msgstr "绘图"
+
+#: src/workspace/store.ts
+msgid "绘图太多，存不下了"
+msgstr "绘图太多，存不下了"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
 msgid "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
 msgstr "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
+
+#: src/agent/ops.ts
+msgid "给成交 {id} 写备注"
+msgstr "给成交 {id} 写备注"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
@@ -8256,6 +8837,14 @@ msgstr "缺 {kind}"
 #: src/shell/CustomSourcesPane.tsx
 msgid "缺 token"
 msgstr "缺 token"
+
+#: src/ledger/csv.ts
+msgid "缺列：{list}"
+msgstr "缺列：{list}"
+
+#: src/ledger/csv.ts
+msgid "缺列：{list}（认的列名：Date(UTC)、Symbol、Side、Price、Quantity、Fee、Fee Coin）"
+msgstr "缺列：{list}（认的列名：Date(UTC)、Symbol、Side、Price、Quantity、Fee、Fee Coin）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -8338,6 +8927,10 @@ msgstr "联动品种每根收益的分布：涨跌分色，标出 0、最近收�
 msgid "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
 msgstr "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
 
+#: src/agent/ops.ts
+msgid "联动组改为 {group}"
+msgstr "联动组改为 {group}"
+
 #: src/analysis/katana-catalog.tsx
 msgid "联动组的交易日换到 {value}"
 msgstr "联动组的交易日换到 {value}"
@@ -8404,9 +8997,18 @@ msgstr "自定义"
 msgid "panel.watchlist.title"
 msgstr "自选"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.watchlist"
+msgstr "自选"
+
 #: src/connections/agent-permissions.ts
 msgid "自选列表、品种收藏、价格提醒"
 msgstr "自选列表、品种收藏、价格提醒"
+
+#: src/agent/ops.ts
+msgid "自选列表：{type}"
+msgstr "自选列表：{type}"
 
 #: src/analysis/tools.ts
 msgid "自选列表里每个品种一个点，按设置里的周期与根数现算；波动是每根收益的标准差，描橙边的是联动组当前的品种。"
@@ -8444,6 +9046,11 @@ msgstr "自选的波动与回撤"
 #: src/analysis/tools.ts
 msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
 msgstr "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.watchlist"
+msgstr "自选面板"
 
 #: src/shell/App.tsx
 msgctxt "tooltip"
@@ -8546,10 +9153,32 @@ msgstr "行情通道连接中"
 msgid "补录"
 msgstr "补录"
 
+#: src/workspace/proposals.ts
+msgid "补录委托"
+msgstr "补录委托"
+
+#: src/workspace/proposals.ts
+msgid "补录成交"
+msgstr "补录成交"
+
+#: src/workspace/proposals.ts
+msgid "补录资金流水"
+msgstr "补录资金流水"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.tables.title"
 msgstr "表格"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.category.table"
+msgstr "表格"
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.scope.table"
+msgstr "表格面板"
 
 #: src/analysis/expression.ts
 msgid "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
@@ -8579,6 +9208,10 @@ msgstr "规格要是一个对象：要有 layout，可带 name、sync"
 #: src/shell/AlertDialog.tsx
 msgid "触发"
 msgstr "触发"
+
+#: src/workspace/proposals.ts
+msgid "触发 {stopPrice}"
+msgstr "触发 {stopPrice}"
 
 #: src/shell/AlertDialog.tsx
 msgctxt "tooltip"
@@ -8625,6 +9258,10 @@ msgstr "订单"
 msgid "ledger.order.alreadyEnded"
 msgstr "订单 {id} 已结束（{state}），不能再改"
 
+#: src/ledger/csv.ts
+msgid "订单号"
+msgstr "订单号"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.order.accountMissing"
@@ -8669,6 +9306,10 @@ msgstr "订单簿热力"
 msgid "service.binance.depthBufferFull"
 msgstr "订单簿缓冲太多"
 
+#: src/ledger/csv.ts
+msgid "认不出这份文件的格式（支持：KATANA 台账、币安 U 本位永续成交）"
+msgstr "认不出这份文件的格式（支持：KATANA 台账、币安 U 本位永续成交）"
+
 #: src/shell/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
 msgstr "训练场 · 看盘快问（demo）"
@@ -8694,9 +9335,17 @@ msgstr "设置 › {0}"
 msgid "设置 {0}"
 msgstr "设置 {0}"
 
+#: src/agent/ops.ts
+msgid "设置 {key} = {value}"
+msgstr "设置 {key} = {value}"
+
 #: src/shell/ConnectionRow.tsx
 msgid "设置 {name}"
 msgstr "设置 {name}"
+
+#: src/workspace/PaneFrame.tsx
+msgid "设置您的工作区"
+msgstr "设置您的工作区"
 
 #: src/shell/AppSettingsDialog.tsx
 msgid "设置页"
@@ -8841,6 +9490,14 @@ msgstr "读界面状态"
 #: src/shell/use-external-reason.ts
 msgid "读过外部内容：{names}"
 msgstr "读过外部内容：{names}"
+
+#: src/workspace/WorkspaceCanvas.tsx
+msgid "调整上下分割线"
+msgstr "调整上下分割线"
+
+#: src/workspace/WorkspaceCanvas.tsx
+msgid "调整左右分割线"
+msgstr "调整左右分割线"
 
 #: src/logging/log.ts
 msgid "调试"
@@ -8997,6 +9654,10 @@ msgstr "走势"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badStartCash"
 msgstr "起始资金要是大于 0 的十进制字符串"
+
+#: src/workspace/store.ts
+msgid "起止时间要是数，起不晚于止"
+msgstr "起止时间要是数，起不晚于止"
 
 #: src/analysis/economic-calendar.ts
 msgid "起点"
@@ -9234,6 +9895,7 @@ msgid "返回全部"
 msgstr "返回全部"
 
 #: src/shell/TrialBar.tsx
+#: src/workspace/PaneFrame.tsx
 msgid "还原"
 msgstr "还原"
 
@@ -9416,6 +10078,10 @@ msgstr "这个面板改过设置、加了指标或画了图，关掉以后这些
 msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 
+#: src/workspace/store.ts
+msgid "这个面板没有绘图工具"
+msgstr "这个面板没有绘图工具"
+
 #: src/analysis/tools.ts
 msgid "这份「我的工具」已经删了；在工具条上换一份"
 msgstr "这份「我的工具」已经删了；在工具条上换一份"
@@ -9432,6 +10098,10 @@ msgstr "这份工具没有取数"
 #: src/analysis/tools.ts
 msgid "这份我的工具已经删了"
 msgstr "这份我的工具已经删了"
+
+#: src/ledger/csv.ts
+msgid "这份文件没有成交号，去重靠「品种、时间、方向、价格、数量」；重复导入同一份文件仍会被认出来"
+msgstr "这份文件没有成交号，去重靠「品种、时间、方向、价格、数量」；重复导入同一份文件仍会被认出来"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
@@ -9581,6 +10251,10 @@ msgstr "这次操作没有完成，请重试"
 msgid "这种语言里没有这条文案（{selected}）。"
 msgstr "这种语言里没有这条文案（{selected}）。"
 
+#: src/workspace/store.ts
+msgid "这种面板没有指标"
+msgstr "这种面板没有指标"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.wrongAccount"
@@ -9721,6 +10395,10 @@ msgstr "选定的来源取不到"
 msgid "选择 .po 文件"
 msgstr "选择 .po 文件"
 
+#: src/workspace/PaneFrame.tsx
+msgid "选择一个面板"
+msgstr "选择一个面板"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.request.choose.1.name"
@@ -9770,6 +10448,10 @@ msgstr "选过不再询问，现在直接关"
 msgid "execution.margin.isolated"
 msgstr "逐仓"
 
+#: src/workspace/proposals.ts
+msgid "逐仓"
+msgstr "逐仓"
+
 #: src/shell/settings-pages.ts
 msgid "通用"
 msgstr "通用"
@@ -9792,6 +10474,10 @@ msgstr "配置有 {0} 处要改"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.redo.name"
 msgstr "重做"
+
+#: src/workspace/PaneFrame.tsx
+msgid "重命名"
+msgstr "重命名"
 
 #: src/shell/App.tsx
 msgid "重命名标签"
@@ -9892,6 +10578,10 @@ msgstr "长度"
 msgid "hotkey.agent.ask.name"
 msgstr "问 Agent"
 
+#: src/workspace/proposals.ts
+msgid "限价 {price}"
+msgstr "限价 {price}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.limitNotObject"
@@ -9907,6 +10597,10 @@ msgstr "限额已生效"
 msgid "hotkey.chart.hideAll.name"
 msgstr "隐藏全部绘图和指标"
 
+#: src/agent/ops.ts
+msgid "隐藏工具 {id}"
+msgstr "隐藏工具 {id}"
+
 #: src/ui/Cite.tsx
 msgid "非官方"
 msgstr "非官方"
@@ -9921,9 +10615,21 @@ msgstr "面板"
 msgid "panel.group.panels.title"
 msgstr "面板"
 
+#: src/agent/ops.ts
+msgid "面板 {widgetId}"
+msgstr "面板 {widgetId}"
+
 #: src/connections/agent-permissions.ts
 msgid "面板、自选提醒直接改；补录、订单仍先问"
 msgstr "面板、自选提醒直接改；补录、订单仍先问"
+
+#: src/workspace/store.ts
+msgid "面板不存在"
+msgstr "面板不存在"
+
+#: src/workspace/PaneFrame.tsx
+msgid "面板名称"
+msgstr "面板名称"
 
 #: src/shell/settings-pages.ts
 #: src/shell/SoundSettingsPage.tsx

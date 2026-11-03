@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { Resource } from '../connections/agent-permissions'
 import type { DeniedFields } from '../connections/agent-denials'
 import type { ExecutionResult, OrderRequest } from '../execution/client'
@@ -63,6 +64,7 @@ export type AgentLogEntry = {
 } & AgentLogTarget
 
 /** 日志里一行的说法：谁、动作类型、对象、结果。改成功是信息，被拒是警告。 */
+/* oxlint-disable katana-i18n/no-cjk-literal -- 日志的一行，日志不翻 */
 export function describeEntry(entry: AgentLogEntry, name: string): string {
   if ('denied' in entry) return `Agent ${name} 被拒 ${entry.op}：${entry.result.ok ? '' : entry.result.message}`
   if ('queued' in entry) return `Agent ${name} 提交待确认 ${entry.op}（${entry.id}）`
@@ -86,6 +88,7 @@ export function describeEntry(entry: AgentLogEntry, name: string): string {
   const how = entry.approved ? '（人已确认）' : entry.trial ? '（试穿）' : ''
   return `Agent ${name} ${target} ${entry.action.type}${how}：${outcome}`
 }
+/* oxlint-enable katana-i18n/no-cjk-literal */
 
 export type OpContext = {
   controller: ConsoleController
@@ -213,28 +216,52 @@ const workspaceName = (controller: ConsoleController, id: string) => {
 /** 一个面板动作的一句话，给「待确认」的卡片标题。 */
 function panelActionText(action: PanelAction): string {
   switch (action.type) {
-    case 'set':
-      return `设置 ${action.key} = ${JSON.stringify(action.value)}`
-    case 'symbol':
-      return `换品种为 ${action.symbol ?? '（无）'}`
-    case 'group':
-      return `联动组改为 ${action.group ?? '（无）'}`
-    case 'showRange':
-      return `把图表摆到 ${action.symbol} 的一段时间`
-    case 'drawingTool':
-      return action.tool === null ? '放下绘图工具' : `拿起绘图工具 ${action.tool}`
-    case 'addLayer':
-      return `加图层 ${action.ref}`
-    case 'layer':
-      return action.remove ? `删图层 ${action.id}` : `改图层 ${action.id}`
-    case 'template':
-      return `模板 ${action.op}${action.name ? ` ${action.name}` : ''}`
-    case 'tool':
-      return `${action.hidden ? '隐藏' : '显示'}工具 ${action.id}`
-    case 'column':
-      return `改列 ${action.id}`
-    case 'rename':
-      return `改名为 ${action.title}`
+    case 'set': {
+      const { key } = action
+      const value = JSON.stringify(action.value)
+      return t`设置 ${key} = ${value}`
+    }
+    case 'symbol': {
+      const symbol = action.symbol ?? t`（无）`
+      return t`换品种为 ${symbol}`
+    }
+    case 'group': {
+      const group = action.group ?? t`（无）`
+      return t`联动组改为 ${group}`
+    }
+    case 'showRange': {
+      const { symbol } = action
+      return t`把图表摆到 ${symbol} 的一段时间`
+    }
+    case 'drawingTool': {
+      const { tool } = action
+      return tool === null ? t`放下绘图工具` : t`拿起绘图工具 ${tool}`
+    }
+    case 'addLayer': {
+      const { ref } = action
+      return t`加图层 ${ref}`
+    }
+    case 'layer': {
+      const { id } = action
+      return action.remove ? t`删图层 ${id}` : t`改图层 ${id}`
+    }
+    case 'template': {
+      const { op } = action
+      const name = action.name ?? ''
+      return name ? t`模板 ${op} ${name}` : t`模板 ${op}`
+    }
+    case 'tool': {
+      const { id } = action
+      return action.hidden ? t`隐藏工具 ${id}` : t`显示工具 ${id}`
+    }
+    case 'column': {
+      const { id } = action
+      return t`改列 ${id}`
+    }
+    case 'rename': {
+      const { title } = action
+      return t`改名为 ${title}`
+    }
     default:
       return action.type
   }
@@ -259,14 +286,23 @@ export const LEDGER_DIRECT_ACTIONS = new Set([
 
 const ledgerSummary = (action: LedgerAction): string => {
   switch (action.type) {
-    case 'account.create':
-      return `开账户「${action.name}」（${action.currency}）`
-    case 'account.update':
-      return `改账户 ${action.account}${action.patch?.name ? `：名字改为「${action.patch.name}」` : ''}`
-    case 'instrument.upsert':
-      return `加品种规格 ${JSON.stringify((action.spec as { ref?: unknown })?.ref ?? '')}`
-    case 'trade.annotate':
-      return `给成交 ${action.id} 写备注`
+    case 'account.create': {
+      const { name, currency } = action
+      return t`开账户「${name}」（${currency}）`
+    }
+    case 'account.update': {
+      const { account } = action
+      const renamed = action.patch?.name
+      return renamed ? t`改账户 ${account}：名字改为「${renamed}」` : t`改账户 ${account}`
+    }
+    case 'instrument.upsert': {
+      const ref = JSON.stringify((action.spec as { ref?: unknown })?.ref ?? '')
+      return t`加品种规格 ${ref}`
+    }
+    case 'trade.annotate': {
+      const { id } = action
+      return t`给成交 ${id} 写备注`
+    }
     default:
       return action.type
   }
@@ -407,19 +443,22 @@ export const OPS = {
     target: (controller, _kind, target = {}) => ({
       workspaces: [target.workspaceId ?? controller.activeWorkspace().id],
     }),
-    queue: (controller, kind, target = {}) => ({
-      summary: `在工作区「${workspaceName(controller, target.workspaceId ?? controller.activeWorkspace().id)}」加一个 ${kind}`,
-    }),
+    queue: (controller, kind, target = {}) => {
+      const workspace = workspaceName(controller, target.workspaceId ?? controller.activeWorkspace().id)
+      return { summary: t`在工作区「${workspace}」加一个 ${kind}` }
+    },
     entry: () => ({ addPanel: true, action: { type: 'addPanel' } }),
     run: ({ controller, agent }, kind, target = {}) => {
       const workspace = target.workspaceId
         ? controller.store.state.workspace.workspaces.find((item) => item.id === target.workspaceId)
         : controller.activeWorkspace()
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
       if (!workspace) return { ok: false, message: '工作区不存在' }
       if (!isPanelKind(kind))
         // PanelKind 就是 string，否定分支里 kind 被收窄成 never，这里按原样写出来。
         return {
           ok: false,
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
           message: `没有面板 ${kind as string}；可用：${[...new Set(CATALOG_ITEMS.map((item) => item.kind))].join(', ')}`,
         }
       const widgetId = controller.addWidget(
@@ -431,6 +470,7 @@ export const OPS = {
           agent,
         },
       )
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
       return widgetId ? { ok: true, widgetId } : { ok: false, message: '格子不存在或已满' }
     },
   }),
@@ -452,12 +492,14 @@ export const OPS = {
       const parsed = parseWorkspaceSpec(spec)
       if (!parsed.ok) return null
       const id = target.workspaceId ?? controller.activeWorkspace().id
-      return { summary: `把工作区「${workspaceName(controller, id)}」换成 Agent 交的布局` }
+      const name = workspaceName(controller, id)
+      return { summary: t`把工作区「${name}」换成 Agent 交的布局` }
     },
     entry: (_spec, target = {}) => ({ workspace: target.workspaceId ?? 'active', action: { type: 'setWorkspace' } }),
     run: ({ controller, agent }, spec, target = {}) => {
       const parsed = parseWorkspaceSpec(spec)
       if (!parsed.ok)
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 给 Agent 的回话（协议文字），不随界面语言变
         return { ok: false, message: `工作区规格不对：${parsed.problems.join('；')}`, problems: parsed.problems }
       return controller.setWorkspaceLayout(target.workspaceId ?? controller.activeWorkspace().id, parsed.spec, {
         agent,
@@ -472,8 +514,9 @@ export const OPS = {
     },
     queue: (controller, widgetId, action) => {
       const found = findWidget(controller.store.state.workspace, widgetId)
-      const where = found ? `${panelName(found.widget.kind)}（${displayName(found.workspace)}）` : `面板 ${widgetId}`
-      return { summary: `${where}：${panelActionText(action)}` }
+      const where = found ? t`${panelName(found.widget.kind)}（${displayName(found.workspace)}）` : t`面板 ${widgetId}`
+      const what = panelActionText(action)
+      return { summary: t`${where}：${what}` }
     },
     mark: (widgetId) => widgetId,
     entry: (widgetId, action) => ({ widgetId, action }),
@@ -482,21 +525,30 @@ export const OPS = {
   /** 改自选列表：新建、改名、复制、清空、删除、加减品种、挪到别的列表、排序；新建与复制的结果带新列表的 id。 */
   watchlist: write<[action: WatchlistAction], ActionResult>({
     resource: 'watch',
-    queue: (_controller, action) => ({ summary: `自选列表：${action.type}` }),
+    queue: (_controller, action) => {
+      const { type } = action
+      return { summary: t`自选列表：${type}` }
+    },
     entry: (action) => ({ watchlists: true, action }),
     run: ({ controller }, action) => controller.watchlistAction(action),
   }),
   /** 改品种收藏：`toggle`、`set`（带 on）、`clear`；最多 200 个。 */
   symbolFavorite: write<[action: SymbolFavoriteAction], ActionResult>({
     resource: 'watch',
-    queue: (_controller, action) => ({ summary: `品种收藏：${action.type}` }),
+    queue: (_controller, action) => {
+      const { type } = action
+      return { summary: t`品种收藏：${type}` }
+    },
     entry: (action) => ({ symbolFavorites: true, action }),
     run: ({ controller }, action) => controller.symbolFavoriteAction(action),
   }),
   /** 改价格告警：新建、编辑、停止、恢复、删除、清空记录；新建的结果带新告警的 id。判断只在页面开着时做。 */
   alert: write<[action: AlertAction], ActionResult>({
     resource: 'watch',
-    queue: (_controller, action) => ({ summary: `价格提醒：${action.type}` }),
+    queue: (_controller, action) => {
+      const { type } = action
+      return { summary: t`价格提醒：${type}` }
+    },
     entry: (action) => ({ alerts: true, action }),
     run: ({ controller }, action) => controller.alertAction(action),
   }),

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/data-sources'
@@ -486,6 +487,7 @@ export function createConsoleController(
     const trial = store.state.trial
     if (!trial || next.activeWorkspaceId === trial.workspaceId) return next
     const base = trialBase
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('切走了工作区，还原了')
     return {
       ...next,
@@ -516,6 +518,7 @@ export function createConsoleController(
     const trial = store.state.trial
     if (!trial) return result
     if (!result.ok) {
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       if (trial.changes === 0) endTrial('没改成，结束了')
       return result
     }
@@ -534,8 +537,9 @@ export function createConsoleController(
 
   /** 人接受试穿：现在的样子写进存档。 */
   const acceptTrial = (): ActionResult => {
-    if (!store.state.trial) return fail('没有在试穿的改动')
+    if (!store.state.trial) return fail(t`没有在试穿的改动`)
     const previous = archived(store.state.workspace)
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('接受了', true)
     // 存档读不出来时不写（跟 commit 一样）：原来那份要留到人在设置里明确重置。
     if (store.state.archiveStatus === 'invalid') return ok()
@@ -547,8 +551,9 @@ export function createConsoleController(
   /** 人还原试穿：那个工作区换回试穿前（存档里本来就是它）。 */
   const revertTrial = (): ActionResult => {
     const trial = store.state.trial
-    if (!trial) return fail('没有在试穿的改动')
+    if (!trial) return fail(t`没有在试穿的改动`)
     const base = trialBase
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('还原了')
     if (base)
       store.setState((current) => ({
@@ -646,7 +651,7 @@ export function createConsoleController(
     if (kind === 'order') {
       // 订单在服务里：接受时锁、账户、场所、风控全部重新判，结果是服务的回答
       const result = accept ? await execution.acceptPending(rawId) : await execution.rejectPending(rawId)
-      return result.ok ? ok(accept ? (result.message ?? '已下单') : undefined) : fail(result.message)
+      return result.ok ? ok(accept ? (result.message ?? t`已下单`) : undefined) : fail(result.message)
     }
     if (kind === 'batch') {
       const result = ledgerOutcome(
@@ -654,7 +659,7 @@ export function createConsoleController(
       )
       return result.ok ? ok(result.message) : fail(result.message)
     }
-    return fail('没有这条待确认')
+    return fail(t`没有这条待确认`)
   }
 
   /**
@@ -789,7 +794,7 @@ export function createConsoleController(
   /** 把记下的那一部分换回这个面板（画图走 drawings 动作，开着同步时同品种的图一起换，全局同步也告诉别的窗口）。 */
   const restore = (widgetId: string, entry: UndoEntry): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
-    if (!found) return fail('面板不存在')
+    if (!found) return fail(t`面板不存在`)
     if (entry.type === 'drawings')
       return applyPanelAction(widgetId, { type: 'drawings', symbol: entry.symbol, drawings: entry.drawings })
     update((state) =>
@@ -808,9 +813,9 @@ export function createConsoleController(
   const recordedPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     if (action.type === 'undo' || action.type === 'redo') {
       const found = findWidget(store.state.workspace, widgetId)
-      if (!found) return fail('面板不存在')
+      if (!found) return fail(t`面板不存在`)
       const stepped = step(histories.get(widgetId) ?? EMPTY_HISTORY, action.type, found.widget)
-      if (!stepped) return fail(action.type === 'undo' ? '没有可撤销的' : '没有可重做的')
+      if (!stepped) return fail(action.type === 'undo' ? t`没有可撤销的` : t`没有可重做的`)
       const result = restore(widgetId, stepped.entry)
       if (result.ok) setHistory(widgetId, stepped.history)
       return result
@@ -833,7 +838,7 @@ export function createConsoleController(
 
   const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
-    if (!found) return fail('面板不存在')
+    if (!found) return fail(t`面板不存在`)
     const { widget } = found
     const spec = specFor(widget.kind)
     const withConfig = (result: PanelConfig | string, message?: string): ActionResult => {
@@ -903,7 +908,7 @@ export function createConsoleController(
         return ok()
       }
       case 'settingsWidth': {
-        if (!Number.isFinite(action.width)) return fail('宽度要是数')
+        if (!Number.isFinite(action.width)) return fail(t`宽度要是数`)
         const width = clampDockWidth(action.width)
         update((current) =>
           updateWidget(current, widgetId, (item) => (item.dockWidth === width ? item : { ...item, dockWidth: width })),
@@ -912,9 +917,9 @@ export function createConsoleController(
       }
       case 'drawings': {
         const symbol = action.symbol.trim()
-        if (symbol.length < 1 || symbol.length > 32) return fail('品种代码长度 1–32')
+        if (symbol.length < 1 || symbol.length > 32) return fail(t`品种代码长度 1–32`)
         const next = writeDrawings(store.state.workspace, widgetId, symbol, action.drawings)
-        if (!next) return fail('绘图太多，存不下了')
+        if (!next) return fail(t`绘图太多，存不下了`)
         update(() => next)
         if (found.workspace.drawingSync === 'global')
           broadcast(found.workspace.id, { type: 'drawings', symbol, drawings: action.drawings })
@@ -925,9 +930,9 @@ export function createConsoleController(
         return panelAction(widgetId, action)
       case 'drawingSync': {
         if (!(['off', 'layout', 'global'] as const).includes(action.mode))
-          return fail('同步方式只有 off、layout、global')
+          return fail(t`同步方式只有 off、layout、global`)
         const next = setDrawingSync(store.state.workspace, found.workspace.id, action.mode)
-        if (!next) return fail('合起来的绘图太多，存不下了')
+        if (!next) return fail(t`合起来的绘图太多，存不下了`)
         update(() => next)
         // 开全局同步合出来的那一份也告诉别的窗口：它们拥有的全局工作区换成同一份
         // （范围里的图合完都是同一份，读发起的这张图就行）
@@ -938,7 +943,7 @@ export function createConsoleController(
       }
       case 'indicatorTemplate': {
         const isIndicator = spec.indicatorLayers
-        if (!isIndicator) return fail('这种面板没有指标')
+        if (!isIndicator) return fail(t`这种面板没有指标`)
         const prefs = freshPrefs()
         if (action.op === 'save') {
           const next = saveIndicatorTemplate(
@@ -948,17 +953,22 @@ export function createConsoleController(
           )
           if (typeof next === 'string') return fail(next)
           commitPrefs({ ...prefs, indicatorTemplates: next })
-          return ok(`已存指标模板「${action.name.trim()}」`)
+          const saved = action.name.trim()
+          return ok(t`已存指标模板「${saved}」`)
         }
         const template = prefs.indicatorTemplates.find((item) => item.name === action.name)
-        if (!template) return fail(`没有指标模板「${action.name}」`)
+        if (!template) {
+          const { name } = action
+          return fail(t`没有指标模板「${name}」`)
+        }
         if (action.op === 'delete') {
           commitPrefs({ ...prefs, indicatorTemplates: prefs.indicatorTemplates.filter((item) => item !== template) })
           return ok()
         }
+        const templateName = template.name
         return withConfig(
           applyIndicatorTemplate(widget.config, template, isIndicator, () => `l-${crypto.randomUUID().slice(0, 8)}`),
-          `已套用指标模板「${template.name}」`,
+          t`已套用指标模板「${templateName}」`,
         )
       }
       case 'clearLayers':
@@ -975,7 +985,7 @@ export function createConsoleController(
         return withConfig({ ...widget.config, toolbar: { ...widget.config.toolbar, hidden: [] } })
       case 'rename': {
         const title = action.title.trim()
-        if (title.length > 64) return fail('名称最多 64 字')
+        if (title.length > 64) return fail(t`名称最多 64 字`)
         update((current) =>
           updateWidget(current, widgetId, (item) => {
             const next = { ...item }
@@ -988,7 +998,7 @@ export function createConsoleController(
       }
       case 'symbol': {
         const symbol = action.symbol?.trim() ?? null
-        if (symbol !== null && (symbol.length < 1 || symbol.length > 32)) return fail('品种代码长度 1–32')
+        if (symbol !== null && (symbol.length < 1 || symbol.length > 32)) return fail(t`品种代码长度 1–32`)
         const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
         if (unknown) return fail(unknown)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
@@ -1001,10 +1011,10 @@ export function createConsoleController(
         return ok()
       case 'showRange': {
         if (!Number.isFinite(action.from) || !Number.isFinite(action.to) || action.from > action.to)
-          return fail('起止时间要是数，起不晚于止')
-        if (action.symbol.length < 1 || action.symbol.length > 32) return fail('品种代码长度 1–32')
+          return fail(t`起止时间要是数，起不晚于止`)
+        if (action.symbol.length < 1 || action.symbol.length > 32) return fail(t`品种代码长度 1–32`)
         if (widget.group === null && widget.kind !== 'chart')
-          return fail('先联动：给这个面板和图表选同一个联动组（左上角的圆点）')
+          return fail(t`先联动：给这个面板和图表选同一个联动组（左上角的圆点）`)
         const message = {
           type: 'show',
           symbol: action.symbol,
@@ -1028,8 +1038,11 @@ export function createConsoleController(
         return ok()
       }
       case 'drawingTool': {
-        if (!spec.drawingTools) return fail('这个面板没有绘图工具')
-        if (action.tool !== null && !spec.drawingTools(action.tool)) return fail(`没有绘图工具 ${action.tool}`)
+        if (!spec.drawingTools) return fail(t`这个面板没有绘图工具`)
+        if (action.tool !== null && !spec.drawingTools(action.tool)) {
+          const { tool } = action
+          return fail(t`没有绘图工具 ${tool}`)
+        }
         // 拿着的工具是视图状态：不进存档，只递给这一个面板（不发给同组，也不过窗口）。
         link.deliver([widgetId], { type: 'drawingTool', tool: action.tool })
         return ok()
@@ -1060,7 +1073,8 @@ export function createConsoleController(
       }
       default:
         // Agent 交来的动作只在运行时才知道是什么（例：它以为有「标为已核对」）：不认的类型照实拒绝。
-        return fail(`没有面板动作 ${String((action as { type?: unknown }).type)}`)
+        const unknownType = String((action as { type?: unknown }).type)
+        return fail(t`没有面板动作 ${unknownType}`)
     }
   }
 
@@ -1245,10 +1259,13 @@ export function createConsoleController(
     receivePrefs: () => store.setState((current) => ({ ...current, prefs: loadPrefs(storage) })),
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     createWorkspace: (id: string) => logCreated(created(addWorkspace(store.state.workspace, id), id), '新建'),
     cloneWorkspaceTab: (id: string, sourceId: string) =>
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       logCreated(created(duplicateWorkspace(store.state.workspace, id, sourceId), id), '克隆'),
     importWorkspaceTab: (id: string, source: ConsoleWorkspace) =>
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入'),
     removeWorkspace: (id: string): string | null => {
       // 别的窗口正开着它：删了那个窗口里的就没了，先在那个窗口里关。
@@ -1293,7 +1310,10 @@ export function createConsoleController(
     saveReplayTemplate: (template: ReplayTemplate): ActionResult => {
       const prefs = freshPrefs()
       const next = upsertReplayTemplate(prefs.replayTemplates, template)
-      if (!next) return fail(`回放模板满了（最多 ${prefs.replayTemplates.length} 个），先删几个`)
+      if (!next) {
+        const limit = prefs.replayTemplates.length
+        return fail(t`回放模板满了（最多 ${plural(limit, { other: '# 个' })}），先删几个`)
+      }
       commitPrefs({ ...prefs, replayTemplates: next })
       return ok()
     },
@@ -1573,7 +1593,7 @@ export function createConsoleController(
     setAgentGrant: (key: string, change: { levels?: Partial<Levels>; scope?: AgentScope }): ActionResult => {
       const prefs = freshPrefs()
       const grant = prefs.agentPermissions.agents[key]
-      if (!grant) return fail('没有这个 Agent')
+      if (!grant) return fail(t`没有这个 Agent`)
       const levels = normalizeLevels({ ...grant.levels, ...change.levels })
       const scope = change.scope === undefined ? grant.scope : normalizeScope(change.scope)
       commitPrefs({
@@ -1586,7 +1606,7 @@ export function createConsoleController(
       const revoked = RESOURCES.filter(
         (resource) => clampLevel(resource, levels[resource]) === 'deny' && grant.levels[resource] !== 'deny',
       )
-      if (revoked.length > 0) rejectRevoked(key, revoked, '权限被收回')
+      if (revoked.length > 0) rejectRevoked(key, revoked, t`权限被收回`)
       log.info('connections.agent', `改了 Agent ${grant.name} 的权限`)
       return ok()
     },
@@ -1594,10 +1614,10 @@ export function createConsoleController(
     removeAgent: (key: string): ActionResult => {
       const prefs = freshPrefs()
       const grant = prefs.agentPermissions.agents[key]
-      if (!grant) return fail('没有这个 Agent')
+      if (!grant) return fail(t`没有这个 Agent`)
       const rest = Object.fromEntries(Object.entries(prefs.agentPermissions.agents).filter(([id]) => id !== key))
       commitPrefs({ ...prefs, agentPermissions: { ...prefs.agentPermissions, agents: rest } })
-      rejectRevoked(key, RESOURCES, '权限被收回')
+      rejectRevoked(key, RESOURCES, t`权限被收回`)
       log.info('connections.agent', `删掉了 Agent ${grant.name} 的登记`)
       return ok()
     },
@@ -1657,7 +1677,7 @@ export function createConsoleController(
       spec: WorkspaceSpec,
       by?: AgentWriter,
     ): { ok: true; ids: string[] } | ActionResult => {
-      if (!hasWorkspace(workspaceId)) return fail('工作区不存在')
+      if (!hasWorkspace(workspaceId)) return fail(t`工作区不存在`)
       return asAgent(by, workspaceId, () => buildWorkspace(workspaceId, spec))
     },
     /** settings 是新面板的初始设置（目录里的内置分析工具入口用它设好工具）；有一项不合法就不加。 */
@@ -1684,7 +1704,7 @@ export function createConsoleController(
      */
     verifyAgentWork: (widgetId: string, layerId?: string): ActionResult => {
       const found = findWidget(store.state.workspace, widgetId)
-      if (!found) return fail('面板不存在')
+      if (!found) return fail(t`面板不存在`)
       const changed = update((current) =>
         updateWidget(current, widgetId, (widget) => {
           if (layerId === undefined) return verifyMark(widget)
@@ -1694,7 +1714,7 @@ export function createConsoleController(
             : { ...widget, config: { ...widget.config, layers } }
         }),
       )
-      if (!changed) return fail('没有要核对的 Agent 标记')
+      if (!changed) return fail(t`没有要核对的 Agent 标记`)
       log.info(
         'agent',
         `人核对了 Agent 做的${layerId === undefined ? '面板' : '图层'}：${found.widget.title ?? panelName(found.widget.kind)}`,
@@ -1707,7 +1727,7 @@ export function createConsoleController(
      */
     openInJournal: (accountId: string): ActionResult => {
       const target = focusOrAddWidget('journal')
-      if (target === null) return fail('放不下交易日志：这个窗格的标签满了')
+      if (target === null) return fail(t`放不下交易日志：这个窗格的标签满了`)
       const settings: [string, string][] = [
         ['page', 'journal'],
         ['account', accountId],
@@ -1726,9 +1746,9 @@ export function createConsoleController(
     },
     /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。结果的 id 是那个面板（报告格子接着改它的设置，#662）。 */
     showPanel: (kind: string): ActionResult => {
-      if (!isPanelKind(kind)) return fail('没有这种面板')
+      if (!isPanelKind(kind)) return fail(t`没有这种面板`)
       const id = focusOrAddWidget(kind)
-      return id === null ? fail('放不下：这个窗格的标签满了') : { ok: true, id }
+      return id === null ? fail(t`放不下：这个窗格的标签满了`) : { ok: true, id }
     },
     /**
      * 打开帮助（#1462）：address 是 `help:<文档名>#<锚点>`（见 panels/help/help-address.ts），文档名为空是目录页。
@@ -1736,10 +1756,13 @@ export function createConsoleController(
      */
     openHelp: (address: string): ActionResult => {
       const target = parseHelpAddress(address)
-      if (target === null) return fail(`帮助地址不对：${address}`)
-      if (target.doc !== '' && !isHelpDoc(target.doc)) return fail(`没有这篇帮助文档：${target.doc}`)
+      if (target === null) return fail(t`帮助地址不对：${address}`)
+      if (target.doc !== '' && !isHelpDoc(target.doc)) {
+        const { doc } = target
+        return fail(t`没有这篇帮助文档：${doc}`)
+      }
       const id = focusOrAddWidget('help')
-      if (id === null) return fail('放不下：这个窗格的标签满了')
+      if (id === null) return fail(t`放不下：这个窗格的标签满了`)
       for (const [key, value] of [
         ['anchor', target.anchor],
         ['doc', target.doc],
@@ -1756,7 +1779,7 @@ export function createConsoleController(
      */
     askAgent: (text: string | null): ActionResult => {
       const target = focusOrAddWidget('aliceSession')
-      if (target === null) return fail('放不下：这个窗格的标签满了')
+      if (target === null) return fail(t`放不下：这个窗格的标签满了`)
       if (text === null) return ok()
       const reset = panelAction(target, { type: 'set', key: 'session', value: '' })
       if (!reset.ok) return reset
@@ -1769,8 +1792,8 @@ export function createConsoleController(
      */
     placePanel: (besideId: string, kind: PanelKind, settings: Settings = {}): ActionResult => {
       const found = findWidget(store.state.workspace, besideId)
-      if (!found) return fail('面板不存在')
-      if (!isPanelKind(kind)) return fail('没有这种面板')
+      if (!found) return fail(t`面板不存在`)
+      if (!isPanelKind(kind)) return fail(t`没有这种面板`)
       const spec = specFor(kind)
       let instance = newInstance(kind)
       for (const [key, value] of Object.entries(settings)) {
@@ -1780,11 +1803,11 @@ export function createConsoleController(
       }
       const workspaceId = found.workspace.id
       const pane = found.workspace.layout.panes.find((item) => item.widgets.some((widget) => widget.id === besideId))
-      if (!pane) return fail('面板不存在')
+      if (!pane) return fail(t`面板不存在`)
       const placed = update((current) =>
         placeWidgetBeside(current, workspaceId, pane.id, instance, `p-${crypto.randomUUID()}`),
       )
-      return placed ? { ok: true, id: instance.id } : fail('放不下：格子与这个格子的标签都满了')
+      return placed ? { ok: true, id: instance.id } : fail(t`放不下：格子与这个格子的标签都满了`)
     },
     replaceWidget: (workspaceId: string, paneId: PaneId, kind: PanelKind, settings: Settings = {}) => {
       const instance = isPanelKind(kind) ? newInstanceWith(kind, settings) : null

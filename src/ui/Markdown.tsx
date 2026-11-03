@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import GithubSlugger from 'github-slugger'
 import MarkdownIt from 'markdown-it'
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -28,7 +29,8 @@ function createMd(docs: boolean): MarkdownIt {
   md.validateLink = (url) => /^https?:\/\//i.test(url.trim()) || (docs && isRelative(url.trim()))
   md.renderer.rules.image = (tokens, idx) => {
     const alt = tokens[idx].children?.map((child) => child.content).join('') ?? ''
-    return `<span class="k-md-image">[图片${alt ? `：${md.utils.escapeHtml(alt)}` : ''}]</span>`
+    const escaped = md.utils.escapeHtml(alt)
+    return `<span class="k-md-image">[${alt ? t`图片：${escaped}` : t`图片`}]</span>`
   }
   const defaultLink =
     md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
