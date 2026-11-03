@@ -20,10 +20,14 @@ msgstr "Trades on top, liquidations below; you can show just one section"
 msgid "不支持"
 msgstr "Not supported"
 
-#: src/panels/trades-liquidations/spec.tsx
 #: src/panels/trades-liquidations/tl-settings.ts
 msgid "两段"
 msgstr "Both"
+
+#: src/panels/trades-liquidations/spec.tsx
+msgctxt "设置页签"
+msgid "两段"
+msgstr "Sections"
 
 #: src/panels/trades-liquidations/spec.tsx
 msgctxt "tooltip"

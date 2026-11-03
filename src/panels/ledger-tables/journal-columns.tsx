@@ -35,7 +35,7 @@ export const ordersColumns = prefixColumns('orders', orderColumns)
 export const executionsColumnSpecs = prefixSpecs('executions', tradeColumnSpecs)
 export const executionsColumns = prefixColumns('executions', tradeColumns)
 
-// 「交易」页的列配置在这里（和另三张表的一起，整个面板的文案还没搬进 Lingui，搬时一起搬）；列的取值在 trips-columns.tsx。
+// 「交易」页的列配置在这里（和另三张表的一起）；列的取值在 trips-columns.tsx。
 export const TRIPS_SORT = 'trips-open:desc'
 
 export const tripsColumnSpecs: ColumnSpec[] = [

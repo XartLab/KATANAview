@@ -159,6 +159,7 @@ msgid "单色系 · 青"
 msgstr "单色系 · 青"
 
 #: src/panels/heatmap/spec.tsx
+msgctxt "设置页签"
 msgid "叠加"
 msgstr "叠加"
 
@@ -294,6 +295,7 @@ msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双�
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 
 #: src/panels/heatmap/spec.tsx
+msgctxt "设置页签"
 msgid "热力"
 msgstr "热力"
 

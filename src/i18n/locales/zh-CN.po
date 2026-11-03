@@ -727,31 +727,37 @@ msgstr "{name}：涨跌幅 {0}%"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.noLossThreshold"
 msgstr "{name}没有亏损阈值"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.noSuchAction"
 msgstr "{name}没有这个动作"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.badPercent"
 msgstr "{name}要在 0 到 100 之间（不含 0）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.mustBePositive"
 msgstr "{name}要大于 0"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.notCount"
 msgstr "{name}要是不小于 1 的整数"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.notDecimal"
 msgstr "{name}要是十进制数"
 
@@ -2469,6 +2475,7 @@ msgstr "Token（可选）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.topConcentration.name"
 msgstr "Top-1 集中度"
 
@@ -2834,6 +2841,7 @@ msgstr "不认得的操作"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.unknownKind"
 msgstr "不认得这种限额"
 
@@ -2905,6 +2913,7 @@ msgstr "事件"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.badLossThreshold"
 msgstr "亏损阈值要是不小于 0 的十进制数"
 
@@ -3062,16 +3071,19 @@ msgstr "今天不再问，明天起照常问"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.description"
 msgstr "今日已平净盈亏（含手续费）加今日新开仓位的浮动盈亏；不含隔夜仓位的浮动"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "今日开仓成交的委托数，加上还挂着的开仓单"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.consecutiveLosses.description"
 msgstr "今日连续亏损的平仓笔数；亏损达到「亏损阈值」才算一次亏，小亏、盈利、平局都断开"
 
@@ -3690,6 +3702,7 @@ msgstr "最大化"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.topConcentration.description"
 msgstr "最大单品种市值占总名义敞口的比例；仓位不止一个品种时才有意义"
 
@@ -3699,6 +3712,7 @@ msgstr "最大回撤"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "最大笔数"
 
@@ -4536,6 +4550,7 @@ msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyProfit.description"
 msgstr "同日亏的口径，盈利方向；到了就不让再开新仓"
 
@@ -6188,6 +6203,7 @@ msgstr "快速上手"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.grossExposure.name"
 msgstr "总名义敞口"
 
@@ -7071,6 +7087,7 @@ msgstr "日"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.name"
 msgstr "日亏限额"
 
@@ -7085,6 +7102,7 @@ msgstr "日志"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyProfit.name"
 msgstr "日盈上限"
 
@@ -9039,6 +9057,7 @@ msgstr "缺标题（title）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.missingAccount"
 msgstr "缺账户"
 
@@ -9755,6 +9774,7 @@ msgstr "账户「{name}」绑定的那一段回放已经结束，不能再下单
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.grossExposure.description"
 msgstr "账户内各品种市值的绝对值之和（期货、永续按名义值），在途开仓单按最坏情况计入"
 
@@ -10501,6 +10521,7 @@ msgstr "连不上本机服务，测不了：请用桌面版打开 KATANA。"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.consecutiveLosses.name"
 msgstr "连亏阈值"
 
@@ -10791,6 +10812,7 @@ msgstr "限价 {price}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limitNotObject"
 msgstr "限额不是对象"
 

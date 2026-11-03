@@ -198,7 +198,7 @@ const tools: ToolSpec[] = [
 export const tradesLiquidationsSpec: PanelSpec = {
   kind: 'tradesLiquidations',
   tabs: [
-    ['sections', msg`两段`],
+    ['sections', msg({ message: '两段', context: '设置页签' })],
     ['tiers', msg`门槛`],
     ['colors', msg`配色`],
     ['text', msg`文字`],

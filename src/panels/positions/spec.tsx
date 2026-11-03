@@ -13,7 +13,7 @@ import { PositionsBody } from './PositionsBody'
 export const positionsSpec: PanelSpec = {
   kind: 'positions',
   settingsTitle: msg`表格`,
-  tabs: [['trading', msg`交易`]],
+  tabs: [['trading', msg({ message: '交易', context: '设置页签' })]],
   fields: positionFields,
   columns: positionColumnSpecs,
   tools: [groupTool, addExecutionTool, importCsvTool, tableSettingsTool],

@@ -159,8 +159,9 @@ msgid "单色系 · 青"
 msgstr "Single hue · Teal"
 
 #: src/panels/heatmap/spec.tsx
+msgctxt "设置页签"
 msgid "叠加"
-msgstr "Overlay"
+msgstr "Overlays"
 
 #: src/panels/heatmap/spec.tsx
 msgid "只用多的一边（Dominant）"
@@ -294,8 +295,9 @@ msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双�
 msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
 
 #: src/panels/heatmap/spec.tsx
+msgctxt "设置页签"
 msgid "热力"
-msgstr "Heat"
+msgstr "Heatmap"
 
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "热力图不显示任何挂单"

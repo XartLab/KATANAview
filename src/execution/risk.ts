@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-/* oxlint-disable katana-i18n/no-cjk-literal -- 限额的名字、口径和校验话是从 execution 包搬来的原文（scripts/risk-copy-parity.test.ts 守着逐字相同），显示它们的限额面板还在 i18n 搬迁清单里，搬迁时一起改成宏 */
+import { i18n } from '@lingui/core'
 import { normalize, parseDec, dec } from '@katanaview/ledger'
 import {
   LIMIT_KIND_NAMES,
@@ -42,46 +42,88 @@ export type LimitInfo = {
 
 export const LIMIT_INFO: Record<LimitKind, LimitInfo> = {
   dailyLoss: {
-    name: '日亏限额',
+    get name() {
+      return i18n._({ id: 'execution.risk.limit.dailyLoss.name', message: '日亏限额' })
+    },
     unit: 'money',
     type: 'state',
     actions: ['notify', 'reduceOnly', 'lock'],
-    basis: '今日已平净盈亏（含手续费）加今日新开仓位的浮动盈亏；不含隔夜仓位的浮动',
+    get basis() {
+      return i18n._({
+        id: 'execution.risk.limit.dailyLoss.description',
+        message: '今日已平净盈亏（含手续费）加今日新开仓位的浮动盈亏；不含隔夜仓位的浮动',
+      })
+    },
   },
   dailyProfit: {
-    name: '日盈上限',
+    get name() {
+      return i18n._({ id: 'execution.risk.limit.dailyProfit.name', message: '日盈上限' })
+    },
     unit: 'money',
     type: 'state',
     actions: ['notify', 'reduceOnly', 'lock'],
-    basis: '同日亏的口径，盈利方向；到了就不让再开新仓',
+    get basis() {
+      return i18n._({
+        id: 'execution.risk.limit.dailyProfit.description',
+        message: '同日亏的口径，盈利方向；到了就不让再开新仓',
+      })
+    },
   },
   consecutiveLosses: {
-    name: '连亏阈值',
+    get name() {
+      return i18n._({ id: 'execution.risk.limit.consecutiveLosses.name', message: '连亏阈值' })
+    },
     unit: 'count',
     type: 'state',
     actions: ['notify', 'reduceOnly', 'lock'],
-    basis: '今日连续亏损的平仓笔数；亏损达到「亏损阈值」才算一次亏，小亏、盈利、平局都断开',
+    get basis() {
+      return i18n._({
+        id: 'execution.risk.limit.consecutiveLosses.description',
+        message: '今日连续亏损的平仓笔数；亏损达到「亏损阈值」才算一次亏，小亏、盈利、平局都断开',
+      })
+    },
   },
   maxTrades: {
-    name: '最大笔数',
+    get name() {
+      return i18n._({ id: 'execution.risk.limit.maxTrades.name', message: '最大笔数' })
+    },
     unit: 'count',
     type: 'pretrade',
     actions: ['notify', 'reduceOnly'],
-    basis: '今日开仓成交的委托数，加上还挂着的开仓单',
+    get basis() {
+      return i18n._({
+        id: 'execution.risk.limit.maxTrades.description',
+        message: '今日开仓成交的委托数，加上还挂着的开仓单',
+      })
+    },
   },
   grossExposure: {
-    name: '总名义敞口',
+    get name() {
+      return i18n._({ id: 'execution.risk.limit.grossExposure.name', message: '总名义敞口' })
+    },
     unit: 'money',
     type: 'pretrade',
     actions: ['notify', 'reduceOnly'],
-    basis: '账户内各品种市值的绝对值之和（期货、永续按名义值），在途开仓单按最坏情况计入',
+    get basis() {
+      return i18n._({
+        id: 'execution.risk.limit.grossExposure.description',
+        message: '账户内各品种市值的绝对值之和（期货、永续按名义值），在途开仓单按最坏情况计入',
+      })
+    },
   },
   topConcentration: {
-    name: 'Top-1 集中度',
+    get name() {
+      return i18n._({ id: 'execution.risk.limit.topConcentration.name', message: 'Top-1 集中度' })
+    },
     unit: 'percent',
     type: 'pretrade',
     actions: ['notify', 'reduceOnly'],
-    basis: '最大单品种市值占总名义敞口的比例；仓位不止一个品种时才有意义',
+    get basis() {
+      return i18n._({
+        id: 'execution.risk.limit.topConcentration.description',
+        message: '最大单品种市值占总名义敞口的比例；仓位不止一个品种时才有意义',
+      })
+    },
   },
 }
 
@@ -91,25 +133,37 @@ const COUNT = /^[1-9]\d{0,8}$/
 
 /** 校验并规范化一条限额；不合法返回原因。 */
 export function checkLimit(input: unknown): Limit | string {
-  if (typeof input !== 'object' || input === null) return '限额不是对象'
+  if (typeof input !== 'object' || input === null)
+    return i18n._({ id: 'execution.risk.limitNotObject', message: '限额不是对象' })
   const raw = input as Record<string, unknown>
   const kind = raw.kind as LimitKind
-  if (!LIMIT_KINDS.includes(kind)) return '不认得这种限额'
+  if (!LIMIT_KINDS.includes(kind)) return i18n._({ id: 'execution.risk.unknownKind', message: '不认得这种限额' })
   const info = LIMIT_INFO[kind]
-  if (typeof raw.accountId !== 'string' || raw.accountId === '') return '缺账户'
+  if (typeof raw.accountId !== 'string' || raw.accountId === '')
+    return i18n._({ id: 'execution.risk.missingAccount', message: '缺账户' })
   const action = raw.action as LimitAction
-  if (!info.actions.includes(action)) return `${info.name}没有这个动作`
+  if (!info.actions.includes(action))
+    return i18n._({ id: 'execution.risk.noSuchAction', message: '{name}没有这个动作', values: { name: info.name } })
   const value = normalize(raw.value)
-  if (value === null) return `${info.name}要是十进制数`
-  if (info.unit === 'count' && !COUNT.test(value)) return `${info.name}要是不小于 1 的整数`
-  if (info.unit === 'money' && !parseDec(value)!.gt(0)) return `${info.name}要大于 0`
+  if (value === null)
+    return i18n._({ id: 'execution.risk.notDecimal', message: '{name}要是十进制数', values: { name: info.name } })
+  if (info.unit === 'count' && !COUNT.test(value))
+    return i18n._({ id: 'execution.risk.notCount', message: '{name}要是不小于 1 的整数', values: { name: info.name } })
+  if (info.unit === 'money' && !parseDec(value)!.gt(0))
+    return i18n._({ id: 'execution.risk.mustBePositive', message: '{name}要大于 0', values: { name: info.name } })
   if (info.unit === 'percent' && (!parseDec(value)!.gt(0) || parseDec(value)!.gt(100)))
-    return `${info.name}要在 0 到 100 之间（不含 0）`
+    return i18n._({
+      id: 'execution.risk.badPercent',
+      message: '{name}要在 0 到 100 之间（不含 0）',
+      values: { name: info.name },
+    })
   let lossThreshold: string | null = null
   if (kind === 'consecutiveLosses') {
     lossThreshold = normalize(raw.lossThreshold ?? '0')
-    if (lossThreshold === null || parseDec(lossThreshold)!.lt(0)) return '亏损阈值要是不小于 0 的十进制数'
-  } else if (raw.lossThreshold !== undefined && raw.lossThreshold !== null) return `${info.name}没有亏损阈值`
+    if (lossThreshold === null || parseDec(lossThreshold)!.lt(0))
+      return i18n._({ id: 'execution.risk.badLossThreshold', message: '亏损阈值要是不小于 0 的十进制数' })
+  } else if (raw.lossThreshold !== undefined && raw.lossThreshold !== null)
+    return i18n._({ id: 'execution.risk.noLossThreshold', message: '{name}没有亏损阈值', values: { name: info.name } })
   return { kind, accountId: raw.accountId, value, action, lossThreshold }
 }
 

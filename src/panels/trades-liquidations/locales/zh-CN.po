@@ -20,8 +20,12 @@ msgstr "上面成交、下面强平；可以只看一段"
 msgid "不支持"
 msgstr "不支持"
 
-#: src/panels/trades-liquidations/spec.tsx
 #: src/panels/trades-liquidations/tl-settings.ts
+msgid "两段"
+msgstr "两段"
+
+#: src/panels/trades-liquidations/spec.tsx
+msgctxt "设置页签"
 msgid "两段"
 msgstr "两段"
 

@@ -309,7 +309,7 @@ const tools: ToolSpec[] = [
 export const domSpec: PanelSpec = {
   kind: 'dom',
   tabs: [
-    ['display', msg`显示`],
+    ['display', msg({ message: '显示', context: '设置页签' })],
     ['trades', msg`成交与挂单`],
   ],
   fields,

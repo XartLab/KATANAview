@@ -727,31 +727,37 @@ msgstr "{name}: price limit {0}%"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.noLossThreshold"
 msgstr "{name} has no loss threshold"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.noSuchAction"
 msgstr "{name} does not have this action"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.badPercent"
 msgstr "{name} must be between 0 and 100 (exclusive of 0)"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.mustBePositive"
 msgstr "{name} must be greater than 0"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.notCount"
 msgstr "{name} must be an integer not less than 1"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.notDecimal"
 msgstr "{name} must be a decimal number"
 
@@ -2469,6 +2475,7 @@ msgstr "Token (optional)"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.topConcentration.name"
 msgstr "Top-1 concentration"
 
@@ -2834,6 +2841,7 @@ msgstr "Unknown operation"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.unknownKind"
 msgstr "Unknown limit type"
 
@@ -2905,6 +2913,7 @@ msgstr "Event"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.badLossThreshold"
 msgstr "The loss threshold must be a decimal number not less than 0"
 
@@ -3062,16 +3071,19 @@ msgstr "Not asking today; asks again from tomorrow"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.description"
 msgstr "Realized net P&L today (after fees) plus the floating P&L of positions opened today; excludes the floating P&L of overnight positions"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "Opening orders filled today, plus opening orders still resting"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.consecutiveLosses.description"
 msgstr "Number of consecutive losing closes today; a loss counts only when it reaches the \"loss threshold\", and a small loss, a win or a break-even breaks the streak"
 
@@ -3690,6 +3702,7 @@ msgstr "Maximize"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.topConcentration.description"
 msgstr "Share of the largest single-instrument market value in gross notional exposure; meaningful only when more than one instrument is held"
 
@@ -3699,6 +3712,7 @@ msgstr "Max drawdown"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "Max trades"
 
@@ -4536,6 +4550,7 @@ msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the f
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyProfit.description"
 msgstr "Same basis as the daily loss, in the profit direction; once reached, no new positions are allowed"
 
@@ -6188,6 +6203,7 @@ msgstr "Quick start"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.grossExposure.name"
 msgstr "Gross notional exposure"
 
@@ -7071,6 +7087,7 @@ msgstr "days"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.name"
 msgstr "Daily loss limit"
 
@@ -7085,6 +7102,7 @@ msgstr "Logs"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyProfit.name"
 msgstr "Daily profit cap"
 
@@ -9039,6 +9057,7 @@ msgstr "Missing title"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.missingAccount"
 msgstr "The account is missing"
 
@@ -9755,6 +9774,7 @@ msgstr "The replay bound to account \"{name}\" has ended, so no more orders can 
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.grossExposure.description"
 msgstr "Sum of the absolute market values of all instruments in the account (futures and perpetuals at notional), counting opening orders in flight at the worst case"
 
@@ -10501,6 +10521,7 @@ msgstr "Cannot reach the local service, so the test cannot run. Open KATANA in t
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.consecutiveLosses.name"
 msgstr "Consecutive-loss threshold"
 
@@ -10791,6 +10812,7 @@ msgstr "limit {price}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limitNotObject"
 msgstr "The limit is not an object"
 

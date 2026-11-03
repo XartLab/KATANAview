@@ -163,7 +163,7 @@ const tools: ToolSpec[] = [
 
 export const bookDeltaSpec: PanelSpec = {
   kind: 'bookDelta',
-  tabs: [['display', msg`显示`]],
+  tabs: [['display', msg({ message: '显示', context: '设置页签' })]],
   fields,
   tools,
   Body: BookDeltaBody,

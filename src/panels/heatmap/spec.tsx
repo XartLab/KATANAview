@@ -232,9 +232,9 @@ const tools: ToolSpec[] = [
 export const heatmapSpec: PanelSpec = {
   kind: 'heatmap',
   tabs: [
-    ['heat', msg`热力`],
+    ['heat', msg({ message: '热力', context: '设置页签' })],
     ['bubbles', msg`气泡`],
-    ['overlays', msg`叠加`],
+    ['overlays', msg({ message: '叠加', context: '设置页签' })],
   ],
   fields,
   tools,

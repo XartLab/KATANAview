@@ -246,6 +246,7 @@ msgid "数量按币，或按价位折成美元"
 msgstr "数量按币，或按价位折成美元"
 
 #: src/panels/dom/spec.tsx
+msgctxt "设置页签"
 msgid "显示"
 msgstr "显示"
 

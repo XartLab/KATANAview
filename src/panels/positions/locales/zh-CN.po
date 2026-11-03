@@ -78,6 +78,7 @@ msgid "{more, plural, other {还有 # 条要逐条补录。}}"
 msgstr "{more, plural, other {还有 # 条要逐条补录。}}"
 
 #: src/panels/positions/spec.tsx
+msgctxt "设置页签"
 msgid "交易"
 msgstr "交易"
 

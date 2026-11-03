@@ -246,8 +246,9 @@ msgid "数量按币，或按价位折成美元"
 msgstr "Size in coins, or converted to USD at each price"
 
 #: src/panels/dom/spec.tsx
+msgctxt "设置页签"
 msgid "显示"
-msgstr "Show"
+msgstr "Display"
 
 #: src/panels/dom/spec.tsx
 msgid "未命名"
