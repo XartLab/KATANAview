@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Check, Copy, Download, Eraser, Flag, Pencil, Star, Trash2, Upload, X } from 'lucide-react'
 import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
@@ -28,18 +30,19 @@ import { watchlistName } from '../kit/watchlist-name'
 type Pending = { id: string; kind: 'clear' | 'delete' } | null
 
 export function ListsDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+  const { t } = useLingui()
   return (
     <ConsoleDialog
       open={open}
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="自选列表"
-      description="账户里的自选列表，所有工作区共用：点一行在这个面板里显示；行尾可改名、复制、清空、删除。"
+      title={t({ message: '自选列表', context: '列表管理' })}
+      description={t`账户里的自选列表，所有工作区共用：点一行在这个面板里显示；行尾可改名、复制、清空、删除。`}
       width={520}
       height={520}
       className="kc-templates-dialog"
-      footer={<Button onClick={onClose}>完成</Button>}
+      footer={<Button onClick={onClose}>{t`完成`}</Button>}
     >
       <ListManager ctx={ctx} />
     </ConsoleDialog>
@@ -47,6 +50,7 @@ export function ListsDialog({ ctx, open, onClose }: { ctx: PanelContext; open: b
 }
 
 function ListManager({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const current = resolveWatchlist(lists, ctx.settings.list)
@@ -57,7 +61,7 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
 
   const run = (action: WatchlistAction, done?: string): ActionResult => {
     const result = host.watchlistAction(action)
-    setMessage({ text: result.message ?? done ?? '完成', bad: !result.ok })
+    setMessage({ text: result.message ?? done ?? t`完成`, bad: !result.ok })
     setPending(null)
     return result
   }
@@ -71,21 +75,26 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
     event.target.value = ''
     if (!file) return
     const { symbols, unknown } = parseWatchlistText(await file.text())
-    const skipped = unknown.length ? `；认不出 ${unknown.length} 个：${unknown.join('、')}` : ''
+    const unknownCount = unknown.length
+    const unknownList = unknown.join(t`、`)
+    const skipped = unknownCount ? t`；认不出 ${plural(unknownCount, { other: '# 个' })}：${unknownList}` : ''
     if (symbols.length === 0) {
-      setMessage({ text: `「${file.name}」里没有认得出的品种${skipped}`, bad: true })
+      const fileName = file.name
+      setMessage({ text: t`「${fileName}」里没有认得出的品种${skipped}`, bad: true })
       return
     }
     const name = file.name.replace(/\.txt$/i, '').slice(0, MAX_WATCHLIST_NAME)
     const created = host.watchlistAction({ type: 'create', name })
     if (!created.ok || !created.id) {
-      setMessage({ text: created.message ?? '没建成', bad: true })
+      setMessage({ text: created.message ?? t`没建成`, bad: true })
       return
     }
     const added = host.watchlistAction({ type: 'add', list: created.id, symbols })
     show(created.id)
+    const symbolCount = symbols.length
+    const addedNote = added.message ? t`（${added.message}）` : ''
     setMessage({
-      text: `已导入「${name}」：${symbols.length} 个品种${added.message ? `（${added.message}）` : ''}${skipped}`,
+      text: t`已导入「${name}」：${plural(symbolCount, { other: '# 个品种' })}${addedNote}${skipped}`,
       bad: !added.ok || unknown.length > 0,
     })
   }
@@ -98,7 +107,7 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
   }
   const rename = () => {
     if (!editing) return
-    if (run({ type: 'rename', list: editing.id, name: editing.value }, '已改名').ok) setEditing(null)
+    if (run({ type: 'rename', list: editing.id, name: editing.value }, t`已改名`).ok) setEditing(null)
   }
   const onDraftKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') create()
@@ -115,8 +124,8 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
     <div className="kc-tm">
       <div className="kc-tm-new kc-wl-new">
         <TextInput
-          aria-label="新列表的名字"
-          placeholder="新列表的名字（不填叫「列表 N」）"
+          aria-label={t`新列表的名字`}
+          placeholder={t`新列表的名字（不填叫「列表 N」）`}
           value={draft}
           maxLength={MAX_WATCHLIST_NAME}
           autoFocus
@@ -124,50 +133,51 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
           onKeyDown={onDraftKey}
         />
         <Button variant="primary" disabled={lists.length >= MAX_WATCHLISTS} onClick={create}>
-          新建列表
+          {t`新建列表`}
         </Button>
         <Button
           disabled={lists.length >= MAX_WATCHLISTS}
-          title="从 .txt 导入成一个新列表（交易所:代码，逗号分隔）"
+          title={t({ message: '从 .txt 导入成一个新列表（交易所:代码，逗号分隔）', context: 'tooltip' })}
           onClick={() => fileInput.current?.click()}
         >
           <Upload aria-hidden="true" />
-          导入
+          {t`导入`}
         </Button>
         <input
           ref={fileInput}
           type="file"
           accept=".txt,text/plain"
-          aria-label="导入自选列表文件"
+          aria-label={t`导入自选列表文件`}
           hidden
           onChange={(event) => void importFile(event)}
         />
       </div>
       <div className="k-label kc-tm-head">
-        列表
+        {t`列表`}
         <span>
           {lists.length} / {MAX_WATCHLISTS}
         </span>
       </div>
-      <div className="kc-tm-list" role="list" aria-label="自选列表">
+      <div className="kc-tm-list" role="list" aria-label={t({ message: '自选列表', context: '列表管理' })}>
         {lists.map((list) => {
           const showing = list.id === current.id
           const count = watchlistSymbols(list).length
+          const listName = watchlistName(list)
           if (editing?.id === list.id)
             return (
               <div role="listitem" key={list.id} className="kc-tm-row is-editing">
                 <TextInput
-                  aria-label={`新名字：${watchlistName(list)}`}
+                  aria-label={t`新名字：${listName}`}
                   value={editing.value}
                   maxLength={MAX_WATCHLIST_NAME}
                   autoFocus
                   onChange={(event) => setEditing({ id: list.id, value: event.target.value })}
                   onKeyDown={onEditKey}
                 />
-                <IconButton label="确认改名" onClick={rename}>
+                <IconButton label={t`确认改名`} onClick={rename}>
                   <Check />
                 </IconButton>
-                <IconButton label="取消改名" onClick={() => setEditing(null)}>
+                <IconButton label={t`取消改名`} onClick={() => setEditing(null)}>
                   <X />
                 </IconButton>
               </div>
@@ -177,8 +187,8 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
               <div role="listitem" key={list.id} className="kc-tm-row is-confirm is-danger">
                 <span className="kc-tm-ask">
                   {pending.kind === 'delete'
-                    ? `删除「${watchlistName(list)}」和里面的 ${count} 个品种？不可撤销。`
-                    : `清空「${watchlistName(list)}」的 ${count} 个品种？`}
+                    ? t`删除「${listName}」和里面的 ${plural(count, { other: '# 个品种' })}？不可撤销。`
+                    : t`清空「${listName}」的 ${plural(count, { other: '# 个品种' })}？`}
                 </span>
                 <Button
                   size="sm"
@@ -186,16 +196,14 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
                   onClick={() =>
                     run(
                       { type: pending.kind, list: list.id },
-                      pending.kind === 'delete'
-                        ? `已删除「${watchlistName(list)}」`
-                        : `已清空「${watchlistName(list)}」`,
+                      pending.kind === 'delete' ? t`已删除「${listName}」` : t`已清空「${listName}」`,
                     )
                   }
                 >
-                  {pending.kind === 'delete' ? '删除' : '清空'}
+                  {pending.kind === 'delete' ? t`删除` : t`清空`}
                 </Button>
                 <Button size="sm" onClick={() => setPending(null)}>
-                  取消
+                  {t`取消`}
                 </Button>
               </div>
             )
@@ -204,27 +212,35 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
               <button
                 type="button"
                 className="kc-tm-main"
-                title={showing ? '这个面板正在显示' : `在这个面板里显示「${watchlistName(list)}」`}
+                title={
+                  showing
+                    ? t({ message: '这个面板正在显示', context: 'tooltip' })
+                    : t({ message: `在这个面板里显示「${listName}」`, context: 'tooltip' })
+                }
                 onClick={() => show(list.id)}
               >
-                {showing ? <Led state="on" label="显示中" /> : <span className="kc-tm-dot" />}
+                {showing ? <Led state="on" label={t`显示中`} /> : <span className="kc-tm-dot" />}
                 {list.flag && <Flag className={`kc-flag-icon is-flag-${list.flag}`} aria-hidden="true" />}
-                <b>{watchlistName(list)}</b>
-                {list.favorite && <Star className="kc-flag-icon kc-wl-fav" aria-label="已收藏" />}
-                <small>{count} 个品种</small>
+                <b>{listName}</b>
+                {list.favorite && <Star className="kc-flag-icon kc-wl-fav" aria-label={t`已收藏`} />}
+                <small>{t`${plural(count, { other: '# 个品种' })}`}</small>
               </button>
               <span className="kc-tm-actions">
                 <IconButton
-                  label={`${list.favorite ? '取消收藏' : '收藏'}：${watchlistName(list)}`}
-                  title={list.favorite ? '取消收藏' : '收藏（切换列表时排在最前）'}
+                  label={list.favorite ? t`取消收藏：${listName}` : t`收藏：${listName}`}
+                  title={
+                    list.favorite
+                      ? t({ message: '取消收藏', context: 'tooltip' })
+                      : t({ message: '收藏（切换列表时排在最前）', context: 'tooltip' })
+                  }
                   aria-pressed={list.favorite === true}
                   onClick={() => run({ type: 'favorite', list: list.id, on: list.favorite !== true })}
                 >
                   <Star className={list.favorite ? 'is-on' : undefined} />
                 </IconButton>
                 <IconButton
-                  label={`导出：${watchlistName(list)}`}
-                  title="导出成 .txt"
+                  label={t`导出：${listName}`}
+                  title={t({ message: '导出成 .txt', context: 'tooltip' })}
                   disabled={count === 0}
                   onClick={() =>
                     downloadText(
@@ -237,8 +253,12 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
                   <Download />
                 </IconButton>
                 <IconButton
-                  label={`改名：${watchlistName(list)}`}
-                  title={list.flag ? '旗标列表的名字跟着颜色，不能改' : '改名'}
+                  label={t`改名：${listName}`}
+                  title={
+                    list.flag
+                      ? t({ message: '旗标列表的名字跟着颜色，不能改', context: 'tooltip' })
+                      : t({ message: '改名', context: 'tooltip' })
+                  }
                   disabled={list.flag !== undefined}
                   onClick={() => {
                     setPending(null)
@@ -248,16 +268,16 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
                   <Pencil />
                 </IconButton>
                 <IconButton
-                  label={`复制：${watchlistName(list)}`}
-                  title="复制一份"
+                  label={t`复制：${listName}`}
+                  title={t({ message: '复制一份', context: 'tooltip' })}
                   disabled={lists.length >= MAX_WATCHLISTS}
                   onClick={() => run({ type: 'duplicate', list: list.id })}
                 >
                   <Copy />
                 </IconButton>
                 <IconButton
-                  label={`清空：${watchlistName(list)}`}
-                  title="清空"
+                  label={t`清空：${listName}`}
+                  title={t({ message: '清空', context: 'tooltip' })}
                   disabled={count === 0}
                   onClick={() => {
                     setEditing(null)
@@ -267,8 +287,12 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
                   <Eraser />
                 </IconButton>
                 <IconButton
-                  label={`删除：${watchlistName(list)}`}
-                  title={lists.length === 1 ? '最后一个列表不能删' : '删除'}
+                  label={t`删除：${listName}`}
+                  title={
+                    lists.length === 1
+                      ? t({ message: '最后一个列表不能删', context: 'tooltip' })
+                      : t({ message: '删除', context: 'tooltip' })
+                  }
                   disabled={lists.length === 1}
                   onClick={() => {
                     setEditing(null)

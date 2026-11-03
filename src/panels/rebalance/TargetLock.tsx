@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { Lock, LockOpen } from 'lucide-react'
 import type { ActionResult } from '../kit/types'
 
@@ -13,13 +14,18 @@ export function TargetLock({
   label: string
   onToggle: (locked: boolean) => ActionResult
 }) {
+  const { t } = useLingui()
   return (
     <button
       type="button"
       className={`kc-rb-lock${locked ? ' is-locked' : ''}`}
       aria-label={label}
       aria-pressed={locked}
-      title={locked ? '已锁：拖其他行时这一行不动；点一下解锁' : '锁住：拖其他行改权重时这一行不动'}
+      title={
+        locked
+          ? t({ message: '已锁：拖其他行时这一行不动；点一下解锁', context: 'tooltip' })
+          : t({ message: '锁住：拖其他行改权重时这一行不动', context: 'tooltip' })
+      }
       onClick={(event) => {
         event.stopPropagation()
         onToggle(!locked)

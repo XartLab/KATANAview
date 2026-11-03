@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../i18n/i18n'
 import {
   decodeCsvBytes,
   describeMapping,
@@ -86,6 +87,18 @@ describe('CSV：币安 U 本位永续', () => {
       positionSide: 'long',
       fees: [{ kind: 'commission', amount: '0.001', currency: 'BNB' }],
     })
+  })
+
+  it('切到英文：错误、列映射的字段名和格式名都是英文', async () => {
+    try {
+      await activateLocale('en')
+      const parsed = await parseCsv('a,b\n1,2\n', { fileName: 'x.csv', profile: 'binance-um' })
+      expect(parsed.errors[0]).toMatch(/^Missing columns: time, symbol/)
+      expect(describeMapping('katana', ['instrument']).map((entry) => entry.field)).toContain('Instrument')
+      expect(parseLocalTime('2024-01-01', 'UTC')).toBe('Time "2024-01-01" is not year-month-day hour:minute:second')
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 
   it('错误：不是 U 本位永续的代码、缺列、数字不对，都带行号，整批不能提交', async () => {

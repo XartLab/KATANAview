@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t } from '@lingui/core/macro'
 import { createStore } from '@tanstack/react-store'
 import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent-permissions'
 import type { MarginChangeInput as MarginChange, PendingExecution, PendingOrder } from '@katanaview/market/wire'
@@ -13,6 +14,9 @@ import type { ActionResult } from '../panels/kit/types'
 // 只放内存，刷新就没了（同 Gateway 的待确认订单）。
 
 export const MAX_PROPOSALS = 50
+
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 授权键是机器键，不随界面语言变；显示用的名字另经 t 翻
+const UNKNOWN_AGENT_KEY = 'other:未知'
 
 /** 三处待确认读成同一个形状。#267 的依据、驳回理由、采纳统计都往这个形状上加字段。 */
 export type PendingItem = {
@@ -86,6 +90,7 @@ export function createProposals(options: { now?: () => number; newId?: () => str
 
   function submit(input: ProposalInput): { ok: true; id: string } | { ok: false; message: string } {
     if (store.state.items.filter((item) => item.state === 'pending').length >= MAX_PROPOSALS)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只经 gate 作为 Refused(queue-full) 回给 Agent（协议文字），不随界面语言变
       return { ok: false, message: `待确认的最多 ${MAX_PROPOSALS} 条，先处理掉一些` }
     const id = `a-${newId()}`
     const item: Proposal = {
@@ -113,7 +118,7 @@ export function createProposals(options: { now?: () => number; newId?: () => str
   function accept(id: string): ActionResult {
     const item = store.state.items.find((entry) => entry.id === id)
     const run = runners.get(id)
-    if (!item || item.state !== 'pending' || !run) return { ok: false, message: '没有这条待确认' }
+    if (!item || item.state !== 'pending' || !run) return { ok: false, message: t`没有这条待确认` }
     runners.delete(id)
     let result: ActionResult
     try {
@@ -123,16 +128,16 @@ export function createProposals(options: { now?: () => number; newId?: () => str
     }
     patch(id, {
       state: result.ok ? 'accepted' : 'rejected',
-      outcome: result.ok ? (result.message ?? '已执行') : result.message,
+      outcome: result.ok ? (result.message ?? t`已执行`) : result.message,
       decidedAt: now(),
     })
     if (!result.ok) log.warn('agent', `待确认的动作没能执行（${item.summary}）：${result.message}`)
     return result
   }
 
-  function reject(id: string, reason = '人拒绝了'): ActionResult {
+  function reject(id: string, reason = t`人拒绝了`): ActionResult {
     const item = store.state.items.find((entry) => entry.id === id)
-    if (!item || item.state !== 'pending') return { ok: false, message: '没有这条待确认' }
+    if (!item || item.state !== 'pending') return { ok: false, message: t`没有这条待确认` }
     runners.delete(id)
     patch(id, { state: 'rejected', outcome: reason, decidedAt: now() })
     return { ok: true }
@@ -157,33 +162,46 @@ export function createProposals(options: { now?: () => number; newId?: () => str
   return { store, submit, accept, reject, rejectWhere }
 }
 
-const ORDER_SIDE = { buy: '买入', sell: '卖出' } as const
-
 /** 订单的一句话：买入 0.01 SIM1USDT.P@sim（限价 100.5，止盈 102，止损 99）。 */
 export function orderSummary(order: PendingOrder): string {
   const { request } = order
+  const { price, stopPrice, takeProfit, stopLoss } = request
   const extras = [
-    request.price ? `限价 ${request.price}` : '',
-    request.stopPrice ? `触发 ${request.stopPrice}` : '',
-    request.takeProfit ? `止盈 ${request.takeProfit}` : '',
-    request.stopLoss ? `止损 ${request.stopLoss}` : '',
+    price ? t`限价 ${price}` : '',
+    stopPrice ? t`触发 ${stopPrice}` : '',
+    takeProfit ? t`止盈 ${takeProfit}` : '',
+    stopLoss ? t`止损 ${stopLoss}` : '',
   ].filter(Boolean)
-  const side = ORDER_SIDE[request.side as keyof typeof ORDER_SIDE] ?? String(request.side)
-  return `${side} ${request.qty} ${request.instrument}${extras.length ? `（${extras.join('，')}）` : ''}`
+  const side = request.side === 'buy' ? t`买入` : request.side === 'sell' ? t`卖出` : String(request.side)
+  const joined = extras.join(t`，`)
+  const detail = extras.length ? t`（${joined}）` : ''
+  return `${side} ${request.qty} ${request.instrument}${detail}`
 }
 
 /** 改杠杆 / 改保证金模式的一句话：SIM1USDT.P@sim 杠杆改成 10x。 */
 export function marginSummary(change: MarginChange): string {
-  return change.kind === 'leverage'
-    ? `${change.instrument} 杠杆改成 ${change.leverage}x`
-    : `${change.instrument} 保证金模式改成${change.mode === 'cross' ? '全仓' : '逐仓'}`
+  const { instrument } = change
+  if (change.kind === 'leverage') {
+    const { leverage } = change
+    return t`${instrument} 杠杆改成 ${leverage}x`
+  }
+  const mode = change.mode === 'cross' ? t`全仓` : t`逐仓`
+  return t`${instrument} 保证金模式改成${mode}`
 }
 
-const BATCH_ACTION_TEXT: Record<string, string> = {
-  'trade.add': '补录成交',
-  'order.add': '补录委托',
-  'cashflow.add': '补录资金流水',
-  'import.commit': '导入成交',
+const batchActionText = (type: string): string => {
+  switch (type) {
+    case 'trade.add':
+      return t`补录成交`
+    case 'order.add':
+      return t`补录委托`
+    case 'cashflow.add':
+      return t`补录资金流水`
+    case 'import.commit':
+      return t`导入成交`
+    default:
+      return type
+  }
 }
 
 /** 把三处待确认合成一张列表（最新的在前）。 */
@@ -228,19 +246,24 @@ export function collectPending(
     // 批次只有 pending 是「在等」；接受后是 applied、拒绝是 rejected、撤销是 undone，这里只列出等着的。
     ...batches
       .filter((batch) => batch.origin === 'agent' && batch.state === 'pending')
-      .map((batch): PendingItem => ({
-        id: `batch:${batch.id}`,
-        kind: 'batch',
-        ...who(batch.agent ?? 'other:未知'),
-        resource: 'ledgerWrite',
-        summary: `${BATCH_ACTION_TEXT[batch.actionType] ?? batch.actionType} ${batch.added} 条`,
-        detail: { batchId: batch.id, accountId: batch.accountId, added: batch.added, skipped: batch.skipped },
-        note: '',
-        submittedAt: batch.time,
-        state: 'pending',
-        outcome: '',
-        decidedAt: null,
-      })),
+      .map((batch): PendingItem => {
+        const action = batchActionText(batch.actionType)
+        const { added } = batch
+        return {
+          id: `batch:${batch.id}`,
+          kind: 'batch',
+          ...who(batch.agent ?? UNKNOWN_AGENT_KEY),
+          ...(batch.agent ? {} : { agentName: t`未知` }),
+          resource: 'ledgerWrite',
+          summary: t`${action} ${plural(added, { other: '# 条' })}`,
+          detail: { batchId: batch.id, accountId: batch.accountId, added: batch.added, skipped: batch.skipped },
+          note: '',
+          submittedAt: batch.time,
+          state: 'pending',
+          outcome: '',
+          decidedAt: null,
+        }
+      }),
   ]
   return items.sort((a, b) => b.submittedAt - a.submittedAt)
 }

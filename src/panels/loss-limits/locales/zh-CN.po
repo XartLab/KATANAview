@@ -6,3 +6,366 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "，期间旧限额继续管用"
+msgstr "，期间旧限额继续管用"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "（删除）"
+msgstr "（删除）"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "（还没有）"
+msgstr "（还没有）"
+
+#. placeholder {0}: account.name
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "{0}：单不是在这里下的（手工、导入的账户只记已经发生的成交），没有限额，限额管不到它。"
+msgstr "{0}：单不是在这里下的（手工、导入的账户只记已经发生的成交），没有限额，限额管不到它。"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "{accountName} 的限额"
+msgstr "{accountName} 的限额"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "{actionName}：{actionHint}。"
+msgstr "{actionName}：{actionHint}。"
+
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "{count, plural, other {# 条限额}} · 越限 {breached} · 接近 {near}"
+msgstr "{count, plural, other {# 条限额}} · 越限 {breached} · 接近 {near}"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "{count, plural, other {# 笔}}"
+msgstr "{count, plural, other {# 笔}}"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "{infoName}额度"
+msgstr "{infoName}额度"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "{rowName}使用度"
+msgstr "{rowName}使用度"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "上限"
+msgstr "上限"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "下一步：确认…"
+msgstr "下一步：确认…"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgctxt "tooltip"
+msgid "亏损要达到这个金额才算一次亏；0 是任何亏损都算"
+msgstr "亏损要达到这个金额才算一次亏；0 是任何亏损都算"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "亏损阈值"
+msgstr "亏损阈值"
+
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "亏损限额"
+msgstr "亏损限额"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "会加仓的新单会马上被拒。"
+msgstr "会加仓的新单会马上被拒。"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "会提示。"
+msgstr "会提示。"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "会提示一次。"
+msgstr "会提示一次。"
+
+#: src/panels/loss-limits/ResetDialog.tsx
+msgid "会清掉所有账户的限额、待生效的放宽和触发历史，<0>没法撤销</0>。重置之后各账户都没有限额，要自己重新设。"
+msgstr "会清掉所有账户的限额、待生效的放宽和触发历史，<0>没法撤销</0>。重置之后各账户都没有限额，要自己重新设。"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "估算"
+msgstr "估算"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "使用度"
+msgstr "使用度"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "关闭"
+msgstr "关闭"
+
+#. placeholder {0}: Math.max(1, Math.ceil((row.pending.expiresAt - now) / 86_400_000))
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "冷却已过，{0, plural, other {# 天}}内确认有效"
+msgstr "冷却已过，{0, plural, other {# 天}}内确认有效"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgctxt "tooltip"
+msgid "冷却期还没到"
+msgstr "冷却期还没到"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "删"
+msgstr "删"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "删除{rowName}"
+msgstr "删除{rowName}"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "删除限额 · {accountName}"
+msgstr "删除限额 · {accountName}"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "删除限额是放宽：不会马上生效。<0>旧限额继续管用</0>，冷却 24 小时后， 回到这里再确认一次才换；7 天内不确认就作废。收紧和新增不用冷却。"
+msgstr "删除限额是放宽：不会马上生效。<0>旧限额继续管用</0>，冷却 24 小时后， 回到这里再确认一次才换；7 天内不确认就作废。收紧和新增不用冷却。"
+
+#. placeholder {0}: countdown(row.pending.confirmableAt - now)
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "剩 {0}"
+msgstr "剩 {0}"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "动作"
+msgstr "动作"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+#: src/panels/loss-limits/ResetDialog.tsx
+msgid "取消"
+msgstr "取消"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "取消放宽"
+msgstr "取消放宽"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgctxt "tooltip"
+msgid "只提示，不拦下单"
+msgstr "只提示，不拦下单"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "和现在的限额一样，没有改动。"
+msgstr "和现在的限额一样，没有改动。"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "当前"
+msgstr "当前"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "当时（估算）"
+msgstr "当时（估算）"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgctxt "tooltip"
+msgid "拒新单、改单、接受待确认订单；平仓与撤单照常放行"
+msgstr "拒新单、改单、接受待确认订单；平仓与撤单照常放行"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "按现在的数（当前 {currentValue}，估算），这条限额一生效就已经越限："
+msgstr "按现在的数（当前 {currentValue}，估算），这条限额一生效就已经越限："
+
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）"
+msgstr "按账户 · 按日（日界线：当天 0 点；回放账户按回放的时刻）"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "操作"
+msgstr "操作"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "收紧，确认后立即生效。"
+msgstr "收紧，确认后立即生效。"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "改"
+msgstr "改"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "改{rowName}"
+msgstr "改{rowName}"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "改限额 · {accountName}"
+msgstr "改限额 · {accountName}"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "放宽待生效"
+msgstr "放宽待生效"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "新增限额，确认后立即生效。"
+msgstr "新增限额，确认后立即生效。"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgctxt "tooltip"
+msgid "新开仓、加仓、反向开仓的单都拒；平仓、减仓、撤单照常"
+msgstr "新开仓、加仓、反向开仓的单都拒；平仓、减仓、撤单照常"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "无需解除"
+msgstr "无需解除"
+
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」"
+msgstr "日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "时间"
+msgstr "时间"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "未解除"
+msgstr "未解除"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "添加限额 · {accountName}"
+msgstr "添加限额 · {accountName}"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "添加限额…"
+msgstr "添加限额…"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "状态"
+msgstr "状态"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "确认删除"
+msgstr "确认删除"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "确认后，这条限额待生效的放宽会被取消。"
+msgstr "确认后，这条限额待生效的放宽会被取消。"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "确认放宽生效"
+msgstr "确认放宽生效"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "确认设置"
+msgstr "确认设置"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "确认这次改动"
+msgstr "确认这次改动"
+
+#: src/panels/loss-limits/ResetDialog.tsx
+msgid "确认重置"
+msgstr "确认重置"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "笔"
+msgstr "笔"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "笔数"
+msgstr "笔数"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "给{accountName}添加限额"
+msgstr "给{accountName}添加限额"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "解除"
+msgstr "解除"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "触发历史"
+msgstr "触发历史"
+
+#: src/panels/loss-limits/ResetDialog.tsx
+msgid "设置读不出来，重置后重新开始。"
+msgstr "设置读不出来，重置后重新开始。"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "设置账户的风险限额。保存前会先给一个确认页，说明这次改动怎么生效。"
+msgstr "设置账户的风险限额。保存前会先给一个确认页，说明这次改动怎么生效。"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "账户"
+msgstr "账户"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "账户会马上{actionName}，到当天 24:00 才解除。"
+msgstr "账户会马上{actionName}，到当天 24:00 才解除。"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "账户被限额锁住"
+msgstr "账户被限额锁住"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "越限动作"
+msgstr "越限动作"
+
+#: src/panels/loss-limits/AccountSection.tsx
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "越限时"
+msgstr "越限时"
+
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "越限时由本机服务自己拒单、锁账户，这里只显示和改设置"
+msgstr "越限时由本机服务自己拒单、锁账户，这里只显示和改设置"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "返回修改"
+msgstr "返回修改"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "还没有触发过。"
+msgstr "还没有触发过。"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "这个账户的单不是在这里下的：限额只显示使用度，拦不住下单。"
+msgstr "这个账户的单不是在这里下的：限额只显示使用度，拦不住下单。"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgid "这个账户还没有限额。"
+msgstr "这个账户还没有限额。"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "这是放宽：不会马上生效。<0>旧限额继续管用</0>，冷却 24 小时后， 回到这里再确认一次才换；7 天内不确认就作废。收紧和新增不用冷却。"
+msgstr "这是放宽：不会马上生效。<0>旧限额继续管用</0>，冷却 24 小时后， 回到这里再确认一次才换；7 天内不确认就作废。收紧和新增不用冷却。"
+
+#: src/panels/loss-limits/LossLimitsBody.tsx
+#: src/panels/loss-limits/ResetDialog.tsx
+msgid "重置风控设置"
+msgstr "重置风控设置"
+
+#: src/panels/loss-limits/AccountSection.tsx
+#: src/panels/loss-limits/HistoryDialog.tsx
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "限额"
+msgstr "限额"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "限额值"
+msgstr "限额值"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "限额类型"
+msgstr "限额类型"
+
+#: src/panels/loss-limits/HistoryDialog.tsx
+msgid "限额越限的记录：时间、账户、限额、当时的值、动作和解除时间。"
+msgstr "限额越限的记录：时间、账户、限额、当时的值、动作和解除时间。"
+
+#: src/panels/loss-limits/AccountSection.tsx
+msgctxt "限额"
+msgid "额度"
+msgstr "额度"
+
+#: src/panels/loss-limits/LimitDialog.tsx
+msgid "额度（{currency}）"
+msgstr "额度（{currency}）"
+
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "风控设置已重置"
+msgstr "风控设置已重置"
+
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "风控设置读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。"
+msgstr "风控设置读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。"

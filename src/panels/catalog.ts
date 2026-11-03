@@ -8,15 +8,51 @@ import { i18n } from '@lingui/core'
 
 export type MarketScope = 'all' | 'cn' | 'crypto' | 'us_futures' | 'etf' | 'forex' | 'commodity' | 'global'
 
-export const MARKET_SCOPES: readonly { id: MarketScope; name: string }[] = [
-  { id: 'all', name: '跨市场' },
-  { id: 'cn', name: 'A 股' },
-  { id: 'crypto', name: '加密' },
-  { id: 'us_futures', name: '美国期货' },
+// name 现读当前界面语言（getter，切语言跟着变）；不要展开复制本表的对象。
+export const MARKET_SCOPES: readonly { id: MarketScope; readonly name: string }[] = [
+  {
+    id: 'all',
+    get name() {
+      return i18n._({ id: 'market.scope.all.name', message: '跨市场' })
+    },
+  },
+  {
+    id: 'cn',
+    get name() {
+      return i18n._({ id: 'market.scope.cn.name', message: 'A 股' })
+    },
+  },
+  {
+    id: 'crypto',
+    get name() {
+      return i18n._({ id: 'market.scope.crypto.name', message: '加密' })
+    },
+  },
+  {
+    id: 'us_futures',
+    get name() {
+      return i18n._({ id: 'market.scope.us_futures.name', message: '美国期货' })
+    },
+  },
   { id: 'etf', name: 'ETF' },
-  { id: 'forex', name: '外汇' },
-  { id: 'commodity', name: '商品' },
-  { id: 'global', name: '全球' },
+  {
+    id: 'forex',
+    get name() {
+      return i18n._({ id: 'market.scope.forex.name', message: '外汇' })
+    },
+  },
+  {
+    id: 'commodity',
+    get name() {
+      return i18n._({ id: 'market.scope.commodity.name', message: '商品' })
+    },
+  },
+  {
+    id: 'global',
+    get name() {
+      return i18n._({ id: 'market.scope.global.name', message: '全球' })
+    },
+  },
 ]
 
 export type CatalogSource = 'ATAS X' | 'OpenMarket' | 'KATANA'
@@ -28,8 +64,8 @@ export type CatalogItem = {
   /** 当前界面语言的名字（现读，切语言跟着变；不要展开复制本对象，展开会把它定死）。 */
   readonly name: string
   source: CatalogSource
-  /** 参照对象，未实装卡上原样展示。 */
-  reference: string
+  /** 参照对象，未实装卡上展示；含中文的现读当前界面语言（面板是 panel.<kind>.reference）。 */
+  readonly reference: string
   /** 只在这些市场的工作区出现；省略表示所有市场。跨市场（all）工作区总是显示全部。 */
   markets?: readonly MarketScope[]
   /**
@@ -48,7 +84,7 @@ const item = (
   kind: string,
   title: () => string,
   source: CatalogSource,
-  reference: string,
+  reference: string | (() => string),
   markets?: MarketScope[],
   tool?: string,
 ): CatalogEntry => ({
@@ -60,7 +96,9 @@ const item = (
       return title()
     },
     source,
-    reference,
+    get reference() {
+      return typeof reference === 'function' ? reference() : reference
+    },
     ...(markets ? { markets } : {}),
     ...(tool ? { tool } : {}),
   },
@@ -79,12 +117,13 @@ const separator: CatalogEntry = { type: 'separator' }
 const atas = (kind: string, title: () => string, atasName: string) =>
   item(kind, title, 'ATAS X', `ATAS X New widget › ${atasName}`)
 // ATAS 把它放在菜单 › 帮助里；我们没有浮动窗口，做成普通面板，目录里挂在「工具」组，菜单 › 帮助 › 日志 也打开它（#235）。
-const atasHelp = (kind: string, title: () => string, reference: string) => item(kind, title, 'ATAS X', reference)
-const om = (kind: string, title: () => string, reference: string, markets?: MarketScope[]) =>
+const atasHelp = (kind: string, title: () => string, reference: string | (() => string)) =>
+  item(kind, title, 'ATAS X', reference)
+const om = (kind: string, title: () => string, reference: string | (() => string), markets?: MarketScope[]) =>
   item(kind, title, 'OpenMarket', reference, markets)
-const ours = (kind: string, title: () => string, reference: string, markets?: MarketScope[]) =>
+const ours = (kind: string, title: () => string, reference: string | (() => string), markets?: MarketScope[]) =>
   item(kind, title, 'KATANA', reference, markets)
-const tool = (title: () => string, toolId: string, reference: string): CatalogEntry =>
+const tool = (title: () => string, toolId: string, reference: string | (() => string)): CatalogEntry =>
   item('analysis', title, 'KATANA', reference, undefined, toolId)
 
 export const CATALOG: readonly CatalogEntry[] = [
@@ -110,7 +149,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   atasHelp(
     'web',
     () => i18n._({ id: 'panel.web.title', message: '外部小组件' }),
-    'ATAS X New widget › 网页 · TradingView 小组件',
+    () => i18n._({ id: 'panel.web.reference', message: 'ATAS X New widget › 网页 · TradingView 小组件' }),
   ),
   separator,
   group(
@@ -126,7 +165,11 @@ export const CATALOG: readonly CatalogEntry[] = [
       ours(
         'help',
         () => i18n._({ id: 'panel.help.title', message: '帮助' }),
-        'KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）',
+        () =>
+          i18n._({
+            id: 'panel.help.reference',
+            message: 'KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）',
+          }),
       ),
     ],
   ),
@@ -137,7 +180,7 @@ export const CATALOG: readonly CatalogEntry[] = [
       ours(
         'tickerTape',
         () => i18n._({ id: 'panel.tickerTape.title', message: '跑马灯' }),
-        'KATANA · TradingView Ticker Tape 小组件',
+        () => i18n._({ id: 'panel.tickerTape.reference', message: 'KATANA · TradingView Ticker Tape 小组件' }),
       ),
       om('objects', () => i18n._({ id: 'panel.objects.title', message: '对象树' }), 'OpenMarket Panels › Objects'),
       om('news', () => i18n._({ id: 'panel.news.title', message: '新闻' }), 'OpenMarket Panels › News'),
@@ -147,7 +190,11 @@ export const CATALOG: readonly CatalogEntry[] = [
   group(
     () => i18n._({ id: 'panel.group.terminal.title', message: '终端' }),
     [
-      om('orderTicket', () => i18n._({ id: 'panel.orderTicket.title', message: '下单面板' }), 'OpenMarket Trade 面板'),
+      om(
+        'orderTicket',
+        () => i18n._({ id: 'panel.orderTicket.title', message: '下单面板' }),
+        () => i18n._({ id: 'panel.orderTicket.reference', message: 'OpenMarket Trade 面板' }),
+      ),
       om('alerts', () => i18n._({ id: 'panel.alerts.title', message: '提醒' }), 'OpenMarket Terminal › Alerts'),
       om(
         'bookDelta',
@@ -185,27 +232,47 @@ export const CATALOG: readonly CatalogEntry[] = [
       tool(
         () => i18n._({ id: 'panel.analysis-tool.returns-volatility.title', message: '收益与波动' }),
         'returns-volatility',
-        'KATANA 内置分析工具 · 联动品种的最新价、涨跌、波动、最大回撤',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.returns-volatility.reference',
+            message: 'KATANA 内置分析工具 · 联动品种的最新价、涨跌、波动、最大回撤',
+          }),
       ),
       tool(
         () => i18n._({ id: 'panel.analysis-tool.watchlist-risk.title', message: '自选的波动与回撤' }),
         'watchlist-risk',
-        'KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波动、最大回撤',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.watchlist-risk.reference',
+            message: 'KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波动、最大回撤',
+          }),
       ),
       tool(
         () => i18n._({ id: 'panel.analysis-tool.watchlist-scatter.title', message: '强弱象限' }),
         'watchlist-scatter',
-        'KATANA 内置分析工具 · 自选列表里每个品种的区间涨跌对每根波动',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.watchlist-scatter.reference',
+            message: 'KATANA 内置分析工具 · 自选列表里每个品种的区间涨跌对每根波动',
+          }),
       ),
       tool(
         () => i18n._({ id: 'panel.analysis-tool.return-histogram.title', message: '收益分布：当前在哪' }),
         'return-histogram',
-        'KATANA 内置分析工具 · 联动品种每根收益的分布',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.return-histogram.reference',
+            message: 'KATANA 内置分析工具 · 联动品种每根收益的分布',
+          }),
       ),
       tool(
         () => i18n._({ id: 'panel.analysis-tool.position-calculator.title', message: '仓位计算器' }),
         'position-calculator',
-        'KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.position-calculator.reference',
+            message: 'KATANA 内置分析工具 · 按权益、风险比例、入场价和止损价算仓位',
+          }),
       ),
     ],
   ),
@@ -215,7 +282,11 @@ export const CATALOG: readonly CatalogEntry[] = [
       ours(
         'rebalanceDesk',
         () => i18n._({ id: 'panel.rebalanceDesk.title', message: '再平衡台' }),
-        'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）',
+        () =>
+          i18n._({
+            id: 'panel.rebalanceDesk.reference',
+            message: 'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）',
+          }),
       ),
     ],
   ),
@@ -225,18 +296,26 @@ export const CATALOG: readonly CatalogEntry[] = [
       ours(
         'analysis',
         () => i18n._({ id: 'panel.analysis.title', message: '分析组件' }),
-        'KATANA 研究 · A2UI（决策记录 0011）',
+        () => i18n._({ id: 'panel.analysis.reference', message: 'KATANA 研究 · A2UI（决策记录 0011）' }),
       ),
       ours(
         'screener',
         () => i18n._({ id: 'panel.screener.title', message: '筛选器' }),
-        'KATANA 研究 · TradingView 加密筛选器',
+        () => i18n._({ id: 'panel.screener.reference', message: 'KATANA 研究 · TradingView 加密筛选器' }),
       ),
-      ours('fundamentals', () => i18n._({ id: 'panel.fundamentals.title', message: '基本面' }), 'KATANA 研究'),
+      ours(
+        'fundamentals',
+        () => i18n._({ id: 'panel.fundamentals.title', message: '基本面' }),
+        () => i18n._({ id: 'panel.fundamentals.reference', message: 'KATANA 研究' }),
+      ),
       tool(
         () => i18n._({ id: 'panel.analysis-tool.economic-calendar.title', message: '经济日历' }),
         'economic-calendar',
-        'KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.economic-calendar.reference',
+            message: 'KATANA 研究 · 内置分析工具（ATAS Economic Calendar、TradingView 经济日历）',
+          }),
       ),
     ],
   ),
@@ -246,20 +325,28 @@ export const CATALOG: readonly CatalogEntry[] = [
       ours(
         'backtest',
         () => i18n._({ id: 'panel.backtest.title', message: '回测' }),
-        'KATANA 量化 · OpenMarket Strategy Tester',
+        () => i18n._({ id: 'panel.backtest.reference', message: 'KATANA 量化 · OpenMarket Strategy Tester' }),
       ),
       ours(
         'replayTrading',
         () => i18n._({ id: 'panel.replayTrading.title', message: '回放交易' }),
-        'KATANA 量化 · TradingView Replay Trading',
+        () => i18n._({ id: 'panel.replayTrading.reference', message: 'KATANA 量化 · TradingView Replay Trading' }),
       ),
       ours(
         'riskBoard',
         () => i18n._({ id: 'panel.riskBoard.title', message: '风险看板' }),
-        'KATANA 量化 · 设计卡 RiskBoard',
+        () => i18n._({ id: 'panel.riskBoard.reference', message: 'KATANA 量化 · 设计卡 RiskBoard' }),
       ),
-      ours('factorResearch', () => i18n._({ id: 'panel.factorResearch.title', message: '因子研究' }), 'KATANA 量化'),
-      ours('runCenter', () => i18n._({ id: 'panel.runCenter.title', message: '运行中心' }), 'KATANA 量化'),
+      ours(
+        'factorResearch',
+        () => i18n._({ id: 'panel.factorResearch.title', message: '因子研究' }),
+        () => i18n._({ id: 'panel.factorResearch.reference', message: 'KATANA 量化' }),
+      ),
+      ours(
+        'runCenter',
+        () => i18n._({ id: 'panel.runCenter.title', message: '运行中心' }),
+        () => i18n._({ id: 'panel.runCenter.reference', message: 'KATANA 量化' }),
+      ),
     ],
   ),
   group(
@@ -269,12 +356,12 @@ export const CATALOG: readonly CatalogEntry[] = [
       ours(
         'aliceReports',
         () => i18n._({ id: 'panel.aliceReports.title', message: 'Agent 报告' }),
-        'OpenAlice · 收件箱（#662）',
+        () => i18n._({ id: 'panel.aliceReports.reference', message: 'OpenAlice · 收件箱（#662）' }),
       ),
       ours(
         'decisionQueue',
         () => i18n._({ id: 'panel.decisionQueue.title', message: '决策队列' }),
-        'OpenAlice · 人工接受后才生效',
+        () => i18n._({ id: 'panel.decisionQueue.reference', message: 'OpenAlice · 人工接受后才生效' }),
       ),
     ],
   ),
