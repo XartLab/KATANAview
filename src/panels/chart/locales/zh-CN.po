@@ -64,6 +64,12 @@ msgstr "{0, plural, other {# 秒}}"
 msgid "{0, plural, other {删除 # 个指标}}"
 msgstr "{0, plural, other {删除 # 个指标}}"
 
+#. placeholder {0}: preset.refs.length
+#. placeholder {1}: preset.title
+#: src/panels/chart/IndicatorDialog.tsx
+msgid "{0, plural, other {已添加「{1}」# 个指标}}"
+msgstr "{0, plural, other {已添加「{1}」# 个指标}}"
+
 #. placeholder {0}: check.definition.inputs.length
 #: src/panels/chart/MyScripts.tsx
 msgid "{0} 个参数"
@@ -5092,12 +5098,6 @@ msgstr "已有叫「{trimmed}」的模板。"
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "已添加 {0}"
 msgstr "已添加 {0}"
-
-#. placeholder {0}: preset.title
-#. placeholder {1}: preset.refs.length
-#: src/panels/chart/IndicatorDialog.tsx
-msgid "已添加「{0}」{1} 个指标"
-msgstr "已添加「{0}」{1} 个指标"
 
 #: src/panels/chart/ReplayStatus.tsx
 msgid "已追上"

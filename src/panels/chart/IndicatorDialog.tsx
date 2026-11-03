@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Dialog } from '@base-ui/react/dialog'
+import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Plus, Search, Star, X, Zap } from 'lucide-react'
@@ -93,7 +94,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
         return
       }
     }
-    setMessage({ text: t`已添加「${preset.title}」${preset.refs.length} 个指标`, bad: false })
+    setMessage({ text: t`${plural(preset.refs.length, { other: `已添加「${preset.title}」# 个指标` })}`, bad: false })
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (source === 'scripts') {
