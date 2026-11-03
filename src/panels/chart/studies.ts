@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import {
   computeStudy,
   resolveInputs,
@@ -30,7 +31,7 @@ export function layerDef(layer: Layer): StudyDef | undefined {
 export function scriptNote(layer: Layer): string | null {
   if (layer.ref !== SCRIPT_REF) return null
   const check = parseScript(layer.script ?? '')
-  if (!check.ok) return check.problems.join('；')
+  if (!check.ok) return check.problems.join(t`；`)
   const error = scriptError(layer.script ?? '')
   return error && error.split('\n')[0]
 }
@@ -83,13 +84,13 @@ export function layerColor(layer: Layer): string | undefined {
 export function pendingNote(ref: string): string {
   const item = indicatorDef(ref)
   const need = item ? requirementOf(item) : null
-  return need === '逐笔'
-    ? '要逐笔成交，下一步做'
+  return need === t`逐笔`
+    ? t`要逐笔成交，下一步做`
     : need === 'L2'
-      ? '要 L2 订单簿，下一步做'
+      ? t`要 L2 订单簿，下一步做`
       : need
-        ? `要${need}数据，下一步做`
-        : '还没有计算实现'
+        ? t`要${need}数据，下一步做`
+        : t`还没有计算实现`
 }
 
 /** 设置窗的参数表，照指标定义生成（指标脚本按它声明的参数，外加每条线的颜色）。 */

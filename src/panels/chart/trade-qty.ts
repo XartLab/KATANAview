@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 const MAX = 1_000_000
 
 /**
@@ -13,5 +14,7 @@ export function parseQtyInput(text: string): number | null {
 }
 
 /** 买卖按钮上的字：有价写「卖 107,738.5」，没有价只写「卖」，不放「—」占位（#352 评审）。 */
-export const tradeButtonText = (side: '卖' | '买', price: string | null): string =>
-  price === null ? side : `${side} ${price}`
+export const tradeButtonText = (side: 'sell' | 'buy', price: string | null): string => {
+  const name = side === 'sell' ? t`卖` : t`买`
+  return price === null ? name : `${name} ${price}`
+}

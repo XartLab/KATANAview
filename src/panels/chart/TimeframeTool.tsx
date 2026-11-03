@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import type { PanelContext } from '../kit/types'
 import { timeframeLabel } from './shared'
 import { TimeframePopover } from './TimeframePopover'
@@ -9,6 +10,7 @@ import { currentInterval, favoriteIntervals, intervalKey } from './timeframes'
 // 当前周期不在收藏里（自定义的、非时间柱）才在下拉上写它的名字，这样一眼看得出现在是什么周期。
 
 export function TimeframeTool({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const current = intervalKey(currentInterval(ctx.settings))
   const listed =
     ctx.settings.chartType !== 'orderFlow' &&
@@ -17,8 +19,8 @@ export function TimeframeTool({ ctx }: { ctx: PanelContext }) {
     <TimeframePopover
       ctx={ctx}
       className={`kc-tool ${listed ? 'kc-tool-caret' : 'kc-tool-text'}`}
-      label={`时间框架：${timeframeLabel(ctx)}`}
-      title="时间框架（Alt+1–0 切到收藏，图上直接敲数字改周期）"
+      label={t`时间框架：${timeframeLabel(ctx)}`}
+      title={t({ message: '时间框架（Alt+1–0 切到收藏，图上直接敲数字改周期）', context: 'tooltip' })}
     >
       {!listed && timeframeLabel(ctx)}
       <span className="kc-caret" aria-hidden="true">

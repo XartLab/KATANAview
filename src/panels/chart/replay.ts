@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../kit/text'
 import { bucketRule, bucketStart, frameLabel, frameMs, parseFrame } from '@katanaview/market'
 import { translateText } from '../../i18n/translate-message'
@@ -45,13 +46,13 @@ const STEP_CHOICES = [
 
 /** 这张图不能回放的原因（照 TradingView 的不支持清单，我们有的：Range、Renko、Line break、Kagi、P&F、足迹、TPO）；能回放是 null。 */
 export function replayBlocker(settings: Settings): string | null {
-  if (settings.chartType === 'footprint') return `${textOf(FOOTPRINT_NAME)}不支持回放`
-  if (settings.chartType === 'tpo') return `${textOf(TPO_NAME)}图型不支持回放`
-  if (settings.barType === 'range') return '范围图柱不支持回放'
-  if (settings.barType === 'renko') return '砖形图柱不支持回放'
-  if (settings.barType === 'linebreak') return '新价线图表柱不支持回放'
-  if (settings.barType === 'kagi') return '卡吉图柱不支持回放'
-  if (settings.barType === 'pnf') return '点数图柱不支持回放'
+  if (settings.chartType === 'footprint') return t`${textOf(FOOTPRINT_NAME)}不支持回放`
+  if (settings.chartType === 'tpo') return t`${textOf(TPO_NAME)}图型不支持回放`
+  if (settings.barType === 'range') return t`范围图柱不支持回放`
+  if (settings.barType === 'renko') return t`砖形图柱不支持回放`
+  if (settings.barType === 'linebreak') return t`新价线图表柱不支持回放`
+  if (settings.barType === 'kagi') return t`卡吉图柱不支持回放`
+  if (settings.barType === 'pnf') return t`点数图柱不支持回放`
   return null
 }
 
@@ -91,10 +92,10 @@ export const autoStepAll = (all: readonly Settings[]): number =>
 export function stepLabel(step: number): string {
   const preset = TIMEFRAME_IDS.find((id) => frameMs(id) === step)
   if (preset) return translateText(frameLabel(preset))
-  if (step % DAY === 0) return `${step / DAY} 日`
-  if (step % (60 * MINUTE) === 0) return `${step / (60 * MINUTE)} 小时`
-  if (step % MINUTE === 0) return `${step / MINUTE} 分钟`
-  return `${step / SECOND} 秒`
+  if (step % DAY === 0) return t`${plural(step / DAY, { other: '# 日' })}`
+  if (step % (60 * MINUTE) === 0) return t`${plural(step / (60 * MINUTE), { other: '# 小时' })}`
+  if (step % MINUTE === 0) return t`${plural(step / MINUTE, { other: '# 分钟' })}`
+  return t`${plural(step / SECOND, { other: '# 秒' })}`
 }
 
 /** 回放时刻读数：YYYY-MM-DD HH:mm:ss，按这张图实际用的时区写；回放交易面板里的时刻也走同一个写法（time/format 的 formatDateTime）。 */

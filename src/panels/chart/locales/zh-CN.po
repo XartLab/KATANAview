@@ -11,6 +11,11 @@ msgstr ""
 msgid " · 常驻"
 msgstr " · 常驻"
 
+#: src/panels/chart/go-to.ts
+#: src/panels/chart/studies.ts
+msgid "；"
+msgstr "；"
+
 #: src/panels/chart/ChartBody.tsx
 msgid "· Esc 取消"
 msgstr "· Esc 取消"
@@ -34,6 +39,31 @@ msgstr "(高+低+收)/3"
 msgid "[图表] {code} {timeframe} · {span}"
 msgstr "[图表] {code} {timeframe} · {span}"
 
+#. placeholder {0}: step / MINUTE
+#: src/panels/chart/replay.ts
+msgid "{0, plural, other {# 分钟}}"
+msgstr "{0, plural, other {# 分钟}}"
+
+#. placeholder {0}: step / (60 * MINUTE)
+#: src/panels/chart/replay.ts
+msgid "{0, plural, other {# 小时}}"
+msgstr "{0, plural, other {# 小时}}"
+
+#. placeholder {0}: step / DAY
+#: src/panels/chart/replay.ts
+msgid "{0, plural, other {# 日}}"
+msgstr "{0, plural, other {# 日}}"
+
+#. placeholder {0}: step / SECOND
+#: src/panels/chart/replay.ts
+msgid "{0, plural, other {# 秒}}"
+msgstr "{0, plural, other {# 秒}}"
+
+#. placeholder {0}: indicators.length
+#: src/panels/chart/context-menu.ts
+msgid "{0, plural, other {删除 # 个指标}}"
+msgstr "{0, plural, other {删除 # 个指标}}"
+
 #. placeholder {0}: check.definition.inputs.length
 #: src/panels/chart/MyScripts.tsx
 msgid "{0} 个参数"
@@ -49,6 +79,12 @@ msgstr "{0} 个输出"
 msgid "{0} 位小数"
 msgstr "{0} 位小数"
 
+#. placeholder {0}: showTime(from, view.zone, view.frame)
+#. placeholder {1}: showTime(to, view.zone, view.frame)
+#: src/panels/chart/go-to.ts
+msgid "{0} 到 {1}"
+msgstr "{0} 到 {1}"
+
 #. placeholder {0}: plotName.code
 #: src/panels/chart/ChartBody.tsx
 msgid "{0} 图表"
@@ -58,6 +94,18 @@ msgstr "{0} 图表"
 #: src/panels/chart/ChartBody.tsx
 msgid "{0} 没建出来"
 msgstr "{0} 没建出来"
+
+#. placeholder {0}: kindName(kind)
+#. placeholder {1}: MAX_SIZE.toLocaleString('en-US')
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "{0} 的大小要 {MIN_SIZE}–{1} 的数"
+msgstr "{0} 的大小要 {MIN_SIZE}–{1} 的数"
+
+#. placeholder {0}: kindName(kind)
+#. placeholder {1}: MAX_SIZE.toLocaleString('en-US')
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "{0} 的大小要 {MIN_SIZE}–{1} 的整数"
+msgstr "{0} 的大小要 {MIN_SIZE}–{1} 的整数"
 
 #. placeholder {0}: title(line, i)
 #: src/panels/chart/drawing-settings/GannStyleRows.tsx
@@ -69,16 +117,70 @@ msgstr "{0} 的线"
 msgid "{0} 要逐笔成交，下一步做；先按蜡烛画"
 msgstr "{0} 要逐笔成交，下一步做；先按蜡烛画"
 
+#. placeholder {0}: signed(ticks, 0, 1)
+#: src/panels/chart/position-pnl.ts
+msgid "{0} 跳"
+msgstr "{0} 跳"
+
 #. placeholder {0}: rows.length
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "{0} 项"
 msgstr "{0} 项"
+
+#. placeholder {0}: t(NAMES[preset.id])
+#. placeholder {1}: intervalName(preset.timeframe)
+#: src/panels/chart/RangeBar.tsx
+msgctxt "tooltip"
+msgid "{0}，{1}"
+msgstr "{0}，{1}"
 
 #. placeholder {0}: group.title()
 #. placeholder {1}: current.name
 #: src/panels/chart/ChartBody.tsx
 msgid "{0}：{1}"
 msgstr "{0}：{1}"
+
+#. placeholder {0}: Math.floor(minutes / 60)
+#: src/panels/chart/volume-24h.ts
+msgid "{0}H 成交量"
+msgstr "{0}H 成交量"
+
+#. placeholder {0}: textOf(FOOTPRINT_NAME)
+#: src/panels/chart/replay.ts
+msgid "{0}不支持回放"
+msgstr "{0}不支持回放"
+
+#. placeholder {0}: unitName(unit)
+#: src/panels/chart/interval-input.ts
+msgid "{0}最大 {limit}"
+msgstr "{0}最大 {limit}"
+
+#. placeholder {0}: textOf(TPO_NAME)
+#: src/panels/chart/replay.ts
+msgid "{0}图型不支持回放"
+msgstr "{0}图型不支持回放"
+
+#. placeholder {0}: translateText(frameLabel(timeframe))
+#: src/panels/chart/go-to-date.ts
+msgid "{0}线"
+msgstr "{0}线"
+
+#. placeholder {0}: textOf(FOOTPRINT_NAME)
+#: src/panels/chart/chart-type-menu.tsx
+msgid "{0}设置…"
+msgstr "{0}设置…"
+
+#: src/panels/chart/go-to-date.ts
+msgid "{at} 早于第一根柱，已落到最早的一根（{to}）"
+msgstr "{at} 早于第一根柱，已落到最早的一根（{to}）"
+
+#: src/panels/chart/go-to-date.ts
+msgid "{at} 没有柱（休市或数据缺口），已落到最近的一根（{to}）"
+msgstr "{at} 没有柱（休市或数据缺口），已落到最近的一根（{to}）"
+
+#: src/panels/chart/go-to-date.ts
+msgid "{at} 还没有柱，已落到最新的一根（{to}）"
+msgstr "{at} 还没有柱，已落到最新的一根（{to}）"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "{code} · {timeframe} · 从 {start} · {speed}"
@@ -96,6 +198,39 @@ msgstr "{code} {frame}，最新一根 {when}：开 {open}，高 {high}，低 {lo
 msgid "{code} {frame}：未连接"
 msgstr "{code} {frame}：未连接"
 
+#: src/panels/chart/go-to.ts
+msgid "{count, plural, other {这一段的柱多得面板放不下，只显示最近的约 # 根}}"
+msgstr "{count, plural, other {这一段的柱多得面板放不下，只显示最近的约 # 根}}"
+
+#: src/panels/chart/trade-menu.ts
+msgid "{label} {qty}{where} 止损"
+msgstr "{label} {qty}{where} 止损"
+
+#: src/panels/chart/trade-menu.ts
+msgid "{label} {qty}{where} 限价"
+msgstr "{label} {qty}{where} 限价"
+
+#: src/panels/chart/LegendInterval.tsx
+msgid "{label}，改时间框架"
+msgstr "{label}，改时间框架"
+
+#: src/panels/chart/trade-feed.ts
+msgid "{left, plural, other {还差 # 笔}}"
+msgstr "{left, plural, other {还差 # 笔}}"
+
+#: src/panels/chart/trade-feed.ts
+msgid "{left, plural, other {还差 # 跳}}"
+msgstr "{left, plural, other {还差 # 跳}}"
+
+#: src/panels/chart/volume-24h.ts
+msgid "{minutes}分 成交量"
+msgstr "{minutes}分 成交量"
+
+#. placeholder {0}: signedPercent(dec(trip.net).div(cost).times(100))
+#: src/panels/chart/trade-overlay.ts
+msgid "{money}（{0}）"
+msgstr "{money}（{0}）"
+
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
 msgid "{name}：从"
 msgstr "{name}：从"
@@ -112,6 +247,15 @@ msgstr "{name}：止"
 msgid "{name}：起"
 msgstr "{name}：起"
 
+#. placeholder {0}: FRAME_LIMITS[unit]
+#: src/panels/chart/timeframes.ts
+msgid "{name}最多 {0}，更长的换大一点的单位"
+msgstr "{name}最多 {0}，更长的换大一点的单位"
+
+#: src/panels/chart/timeframes.ts
+msgid "{name}要填正整数"
+msgstr "{name}要填正整数"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "{rowName} 的字号"
 msgstr "{rowName} 的字号"
@@ -123,6 +267,25 @@ msgstr "{rowName} 的线"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "{rowName} 的颜色"
 msgstr "{rowName} 的颜色"
+
+#. placeholder {0}: typeName('stop_limit')
+#: src/panels/chart/trade-overlay.ts
+msgid "{side} {0}触发"
+msgstr "{side} {0}触发"
+
+#. placeholder {0}: typeName('stop_limit')
+#: src/panels/chart/trade-overlay.ts
+msgid "{side} {0}限价"
+msgstr "{side} {0}限价"
+
+#: src/panels/chart/go-to.ts
+msgid "{span} 之间没有柱"
+msgstr "{span} 之间没有柱"
+
+#. placeholder {0}: shortfall(id, loaded, times[0], view)
+#: src/panels/chart/go-to.ts
+msgid "{span} 在图上最早一根之前：{0}"
+msgstr "{span} 在图上最早一根之前：{0}"
 
 #: src/panels/chart/chart-ask.ts
 msgid "{start} 开（{tag}）"
@@ -263,6 +426,10 @@ msgstr "10 个"
 msgid "100 个"
 msgstr "100 个"
 
+#: src/panels/chart/time-axis.ts
+msgid "12 小时"
+msgstr "12 小时"
+
 #: src/panels/chart/shared.ts
 msgid "15 分钟"
 msgstr "15 分钟"
@@ -275,6 +442,18 @@ msgstr "2 个"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-tpo.input.period.option.h2"
 msgstr "2 小时"
+
+#: src/panels/chart/time-axis.ts
+msgid "24 小时"
+msgstr "24 小时"
+
+#: src/panels/chart/volume-24h.ts
+msgid "24H 成交量"
+msgstr "24H 成交量"
+
+#: src/panels/chart/header-quote.ts
+msgid "24H 成交额"
+msgstr "24H 成交额"
 
 #: src/panels/chart/shared.ts
 msgid "25 个"
@@ -320,6 +499,10 @@ msgstr "ABCD 形态"
 msgid "study.adx.input.smoothing"
 msgstr "ADX 平滑"
 
+#: src/panels/chart/axis-values.ts
+msgid "Ask 颜色"
+msgstr "Ask 颜色"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.dynamic-levels.input.type.option.ask"
@@ -359,6 +542,14 @@ msgstr "Bars Pattern"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.exhaustion.input.mode.option.bidAndAsk"
 msgstr "Bid 与 Ask"
+
+#: src/panels/chart/axis-values.ts
+msgid "Bid 和 Ask"
+msgstr "Bid 和 Ask"
+
+#: src/panels/chart/axis-values.ts
+msgid "Bid 颜色"
+msgstr "Bid 颜色"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -634,6 +825,11 @@ msgstr "OHLC+ 热力"
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "OpenMarket 构建 · ATAS 自定义指标"
 msgstr "OpenMarket 构建 · ATAS 自定义指标"
+
+#: src/panels/chart/RangeBar.tsx
+msgctxt "tooltip"
+msgid "Order Flow 一笔一根，没有周期可换"
+msgstr "Order Flow 一笔一根，没有周期可换"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -1084,6 +1280,10 @@ msgstr "下"
 msgid "下偏差"
 msgstr "下偏差"
 
+#: src/panels/chart/trade-menu.ts
+msgid "下单…"
+msgstr "下单…"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vwap-twap.plot.lower1"
@@ -1215,6 +1415,10 @@ msgstr "不同步"
 msgid "不复权"
 msgstr "不复权"
 
+#: src/panels/chart/interval-input.ts
+msgid "不带单位的数字是分钟，最大 {MAX_BARE_MINUTES}"
+msgstr "不带单位的数字是分钟，最大 {MAX_BARE_MINUTES}"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "不延长"
@@ -1229,6 +1433,10 @@ msgstr "不清零"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.cvd.input.session.option.none"
 msgstr "不清零"
+
+#: src/panels/chart/interval-input.ts
+msgid "不认识的单位 {suffix}：s 秒、m 分、h 时、d 日、w 周、M（大写）月"
+msgstr "不认识的单位 {suffix}：s 秒、m 分、h 时、d 日、w 周、M（大写）月"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -1342,6 +1550,7 @@ msgstr "主图"
 msgid "study.delta.input.divergenceDots"
 msgstr "主图上标背离点"
 
+#: src/panels/chart/compare.ts
 #: src/panels/chart/object-rows.ts
 msgid "主图价格轴"
 msgstr "主图价格轴"
@@ -1378,6 +1587,11 @@ msgstr "也可以把文件拖到这里"
 msgid "也可以直接在图上打字搜索。"
 msgstr "也可以直接在图上打字搜索。"
 
+#: src/panels/chart/trade-overlay.ts
+#: src/panels/chart/trade-qty.ts
+msgid "买"
+msgstr "买"
+
 #: src/panels/chart/status-line.ts
 msgid "买 / 卖按钮"
 msgstr "买 / 卖按钮"
@@ -1390,6 +1604,10 @@ msgstr "买一"
 #: src/panels/chart/price-scale.ts
 msgid "买一 / 卖一"
 msgstr "买一 / 卖一"
+
+#: src/panels/chart/trade-menu.ts
+msgid "买入"
+msgstr "买入"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -1438,6 +1656,10 @@ msgstr "交易所 logo"
 msgid "交易所：{0}，换品种"
 msgstr "交易所：{0}，换品种"
 
+#: src/panels/chart/time-axis-menu.ts
+msgid "交易日间隔"
+msgstr "交易日间隔"
+
 #: src/panels/chart/symbol-info.ts
 msgid "交易时段"
 msgstr "交易时段"
@@ -1468,6 +1690,10 @@ msgstr "今天"
 msgid "今天还没有成交；有成交了柱会接着出来。"
 msgstr "今天还没有成交；有成交了柱会接着出来。"
 
+#: src/panels/chart/RangeBar.tsx
+msgid "今年以来"
+msgstr "今年以来"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "从头开始"
 msgstr "从头开始"
@@ -1482,6 +1708,15 @@ msgstr "从头开始「{0}」"
 msgid "study.volume-profile-tpo.input.placement"
 msgstr "从时段的哪边画"
 
+#: src/panels/chart/ReplayDateDialog.tsx
+msgid "从这里开始"
+msgstr "从这里开始"
+
+#: src/panels/chart/TimeframePanel.tsx
+msgctxt "tooltip"
+msgid "从逐笔建柱，加载几天的逐笔；今天从 0 点（UTC）算起（跟设置 › 来源里的「加载天数」是同一项）"
+msgstr "从逐笔建柱，加载几天的逐笔；今天从 0 点（UTC）算起（跟设置 › 来源里的「加载天数」是同一项）"
+
 #: src/panels/chart/spec.tsx
 msgid "仓位盈亏显示"
 msgstr "仓位盈亏显示"
@@ -1490,6 +1725,10 @@ msgstr "仓位盈亏显示"
 msgctxt "tooltip"
 msgid "仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。"
 msgstr "仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。"
+
+#: src/panels/chart/trade-actions.ts
+msgid "仓位线不能改价"
+msgstr "仓位线不能改价"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -1680,6 +1919,18 @@ msgstr "价格标签"
 msgid "价格档位"
 msgstr "价格档位"
 
+#: src/panels/chart/copy-price.ts
+msgid "价格没复制：写剪贴板出错了"
+msgstr "价格没复制：写剪贴板出错了"
+
+#: src/panels/chart/copy-price.ts
+msgid "价格没复制：浏览器没有给剪贴板权限"
+msgstr "价格没复制：浏览器没有给剪贴板权限"
+
+#: src/panels/chart/copy-price.ts
+msgid "价格没复制：这个浏览器环境不能写剪贴板"
+msgstr "价格没复制：这个浏览器环境不能写剪贴板"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.price-note.title"
@@ -1794,6 +2045,15 @@ msgstr "伍迪 CCI WCCI"
 msgid "休市"
 msgstr "休市"
 
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "会加进「{sectionName}」一节：{label}"
+msgstr "会加进「{sectionName}」一节：{label}"
+
+#. placeholder {0}: kindName(kind)
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "会加进「{sectionName}」一节：{label}（{size} {0}就是 {label}）"
+msgstr "会加进「{sectionName}」一节：{label}（{size} {0}就是 {label}）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.initial-balance.input.session"
@@ -1874,6 +2134,10 @@ msgstr "使用上偏差"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "使用下偏差"
 msgstr "使用下偏差"
+
+#: src/panels/chart/interval-input.ts
+msgid "例如 7、45s、3h、2w、6M"
+msgstr "例如 7、45s、3h、2w、6M"
 
 #: src/panels/chart/drawing-text.ts
 msgid "便签内容"
@@ -1966,7 +2230,9 @@ msgstr "倒计时"
 msgid "study.pattern-inverted-hammer.title"
 msgstr "倒锤子线"
 
+#: src/panels/chart/axis-values.ts
 #: src/panels/chart/drawing-settings/FibLabelRows.tsx
+#: src/panels/chart/limit-lines.ts
 #: src/panels/chart/style-appearance.ts
 msgid "值"
 msgstr "值"
@@ -1996,6 +2262,11 @@ msgstr "先行带 B"
 msgid "study.ichimoku.plot.spanB"
 msgstr "先行带 B"
 
+#. placeholder {0}: grammar()
+#: src/panels/chart/interval-input.ts
+msgid "先输入周期，{0}"
+msgstr "先输入周期，{0}"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-marubozu-white.title"
@@ -2023,6 +2294,10 @@ msgstr "克林格成交量震荡指标 KVO"
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "克隆"
 msgstr "克隆"
+
+#: src/panels/chart/context-menu.ts
+msgid "克隆图表"
+msgstr "克隆图表"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "入场价"
@@ -2065,6 +2340,14 @@ msgstr "全部"
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-all-patterns.title"
 msgstr "全部 K 线形态"
+
+#: src/panels/chart/RangeBar.tsx
+msgid "全部历史"
+msgstr "全部历史"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "全部图表"
+msgstr "全部图表"
 
 #: src/panels/chart/drawing-settings/LevelGridRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -2110,6 +2393,10 @@ msgstr "关键价位"
 msgid "关闭"
 msgstr "关闭"
 
+#: src/panels/chart/DataWindow.tsx
+msgid "关闭数据窗口"
+msgstr "关闭数据窗口"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "关闭热力层与装饰动画，给没有独显的机器"
@@ -2154,6 +2441,10 @@ msgstr "再点一次「替换」，覆盖同名的模板「{trimmed}」。"
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.line.low"
+msgstr "最低"
+
+#: src/panels/chart/data-window.ts
+msgid "最低"
 msgstr "最低"
 
 #. js-lingui-explicit-id
@@ -2422,10 +2713,19 @@ msgstr "最小量（0 = 自动，平均量的 5 倍）"
 msgid "study.rsi-divergence.input.rangeLower"
 msgstr "最少隔几根"
 
+#: src/panels/chart/DataWindow.tsx
+msgid "最新"
+msgstr "最新"
+
 #: src/panels/chart/price-scale.ts
 #: src/panels/chart/spec.tsx
 msgid "最新价"
 msgstr "最新价"
+
+#: src/panels/chart/ChartPrice.tsx
+msgctxt "tooltip"
+msgid "最新价（图上最后一根的收盘）与 24 小时涨跌"
+msgstr "最新价（图上最后一根的收盘）与 24 小时涨跌"
 
 #: src/panels/chart/style-appearance.ts
 msgid "最新价数字"
@@ -2438,6 +2738,34 @@ msgstr "最新价线型"
 #: src/panels/chart/style-appearance.ts
 msgid "最新价颜色"
 msgstr "最新价颜色"
+
+#: src/panels/chart/RangeBar.tsx
+msgid "最近 1 个月"
+msgstr "最近 1 个月"
+
+#: src/panels/chart/RangeBar.tsx
+msgid "最近 1 天"
+msgstr "最近 1 天"
+
+#: src/panels/chart/RangeBar.tsx
+msgid "最近 1 年"
+msgstr "最近 1 年"
+
+#: src/panels/chart/RangeBar.tsx
+msgid "最近 3 个月"
+msgstr "最近 3 个月"
+
+#: src/panels/chart/RangeBar.tsx
+msgid "最近 5 天"
+msgstr "最近 5 天"
+
+#: src/panels/chart/RangeBar.tsx
+msgid "最近 5 年"
+msgstr "最近 5 年"
+
+#: src/panels/chart/RangeBar.tsx
+msgid "最近 6 个月"
+msgstr "最近 6 个月"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "最近使用"
@@ -2468,6 +2796,10 @@ msgstr "最长的行占框宽（%）"
 msgid "chart.line.high"
 msgstr "最高"
 
+#: src/panels/chart/data-window.ts
+msgid "最高"
+msgstr "最高"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.delta.plot.high"
@@ -2481,6 +2813,10 @@ msgstr "最高"
 #: src/panels/chart/price-scale.ts
 msgid "最高 / 最低"
 msgstr "最高 / 最低"
+
+#: src/panels/chart/axis-values.ts
+msgid "最高、最低的线和标签的颜色；留空最高用上涨色、最低用下跌色"
+msgstr "最高、最低的线和标签的颜色；留空最高用上涨色、最低用下跌色"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "最高价"
@@ -2566,23 +2902,37 @@ msgstr "分开（一笔一个）"
 msgid "study.big-trades.input.mode.option.separate"
 msgstr "分开（买卖各算一个）"
 
+#: src/panels/chart/chart-type-menu.tsx
+msgid "分时（昨收为基准）"
+msgstr "分时（昨收为基准）"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "分类"
 msgstr "分类"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+#: src/panels/chart/interval-input.ts
+msgid "分钟"
+msgstr "分钟"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.initial-balance.input.periodType.option.minutes"
 msgstr "分钟"
 
-#: src/panels/chart/drawing-settings/VisibilityTab.tsx
-msgid "分钟"
-msgstr "分钟"
-
 #: src/panels/chart/shared.ts
 msgctxt "周期节"
 msgid "分钟"
 msgstr "分钟"
+
+#. placeholder {0}: intervalLabel(bar)
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "列表里已经有 {0}"
+msgstr "列表里已经有 {0}"
+
+#: src/panels/chart/timeframes.ts
+msgid "列表里已经有 {label}"
+msgstr "列表里已经有 {label}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -2599,6 +2949,11 @@ msgstr "初始平衡（开头几块）"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "删除"
 msgstr "删除"
+
+#. placeholder {0}: row.label
+#: src/panels/chart/TimeframePanel.tsx
+msgid "删除 {0}"
+msgstr "删除 {0}"
 
 #. placeholder {0}: saved.name
 #: src/panels/chart/MyScripts.tsx
@@ -2630,6 +2985,11 @@ msgstr "删除模板"
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "删除行"
 msgstr "删除行"
+
+#: src/panels/chart/TimeframePanel.tsx
+msgctxt "tooltip"
+msgid "删除这个自定义周期"
+msgstr "删除这个自定义周期"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -2668,6 +3028,16 @@ msgctxt "tooltip"
 msgid "前复权：最新价不变；后复权：最早的价不变"
 msgstr "前复权：最新价不变；后复权：最早的价不变"
 
+#: src/panels/chart/ReplayBar.tsx
+msgid "前进一根"
+msgstr "前进一根"
+
+#. placeholder {0}: stepLabel(mine.step)
+#. placeholder {1}: hotkeyText('chart.replayStep')
+#: src/panels/chart/ReplayBar.tsx
+msgid "前进一根（一个回放周期：{0}） {1}"
+msgstr "前进一根（一个回放周期：{0}） {1}"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "副图"
 msgstr "副图"
@@ -2691,16 +3061,25 @@ msgstr "副图画 z 柱"
 msgid "加号按钮"
 msgstr "加号按钮"
 
+#: src/panels/chart/trade-overlay.ts
+msgid "加多"
+msgstr "加多"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.wma.title"
 msgstr "加权移动平均线 WMA"
+
+#: src/panels/chart/trade-overlay.ts
+msgid "加空"
+msgstr "加空"
 
 #: src/panels/chart/spec.tsx
 msgid "加载最近"
 msgstr "加载最近"
 
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/TimeframePanel.tsx
 msgid "加载天数"
 msgstr "加载天数"
 
@@ -2814,6 +3193,10 @@ msgstr "包络线 Env"
 msgid "匹配 {alias}"
 msgstr "匹配 {alias}"
 
+#: src/panels/chart/RangeBar.tsx
+msgid "区间"
+msgstr "区间"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.initial-balance.input.periodType"
@@ -2868,6 +3251,10 @@ msgctxt "tooltip"
 msgid "十字线在价格轴和时间轴上的标签的底色；留空用主题色。图上别的标签（极值标注、动量箭头）不受它管"
 msgstr "十字线在价格轴和时间轴上的标签的底色；留空用主题色。图上别的标签（极值标注、动量箭头）不受它管"
 
+#: src/panels/chart/time-axis.ts
+msgid "十字线在时间轴上的时间标签、数据窗口里的日期前面写周几（照 TradingView）；时间轴上的日期刻度不带"
+msgstr "十字线在时间轴上的时间标签、数据窗口里的日期前面写周几（照 TradingView）；时间轴上的日期刻度不带"
+
 #: src/panels/chart/canvas-appearance.ts
 msgid "十字线标签文字"
 msgstr "十字线标签文字"
@@ -2875,6 +3262,14 @@ msgstr "十字线标签文字"
 #: src/panels/chart/canvas-appearance.ts
 msgid "十字线标签背景"
 msgstr "十字线标签背景"
+
+#: src/panels/chart/time-axis.ts
+msgid "十字线的时间标签、数据窗口和时间轴上的时分刻度：24 小时写 14:30，12 小时写 2:30 PM"
+msgstr "十字线的时间标签、数据窗口和时间轴上的时分刻度：24 小时写 14:30，12 小时写 2:30 PM"
+
+#: src/panels/chart/time-axis.ts
+msgid "十字线的时间标签与数据窗口里日期的写法（下拉里是 1997 年 9 月 29 日的写法，照 TradingView）；季度、只有月份的格式不写几号"
+msgstr "十字线的时间标签与数据窗口里日期的写法（下拉里是 1997 年 9 月 29 日的写法，照 TradingView）；季度、只有月份的格式不写几号"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -2921,15 +3316,28 @@ msgstr "单位随柱类型：笔数、成交量或最小价位数"
 msgid "drawing.hint.click"
 msgstr "单击图表落点"
 
+#: src/panels/chart/ReplayBar.tsx
+msgid "单图"
+msgstr "单图"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.absorption.input.dominance"
 msgstr "单边占比（|Delta| ÷ 成交量）"
 
+#: src/panels/chart/trade-overlay.ts
+#: src/panels/chart/trade-qty.ts
+msgid "卖"
+msgstr "卖"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.line.ask"
 msgstr "卖一"
+
+#: src/panels/chart/trade-menu.ts
+msgid "卖出"
+msgstr "卖出"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -2944,6 +3352,10 @@ msgstr "卖点"
 #: src/panels/chart/shared.ts
 msgid "卡吉图"
 msgstr "卡吉图"
+
+#: src/panels/chart/replay.ts
+msgid "卡吉图柱不支持回放"
+msgstr "卡吉图柱不支持回放"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
@@ -2986,6 +3398,18 @@ msgstr "双随机"
 msgid "反向"
 msgstr "反向"
 
+#: src/panels/chart/trade-menu.ts
+msgid "反手"
+msgstr "反手"
+
+#: src/panels/chart/trade-overlay.ts
+msgid "反手开多"
+msgstr "反手开多"
+
+#: src/panels/chart/trade-overlay.ts
+msgid "反手开空"
+msgstr "反手开空"
+
 #: src/panels/chart/spec.tsx
 msgid "反手按钮"
 msgstr "反手按钮"
@@ -3010,19 +3434,31 @@ msgstr "反转（Reverse）"
 msgid "study.zigzag.input.deviation"
 msgstr "反转价格偏离（%）"
 
+#: src/panels/chart/CustomIntervalDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "反转格数"
 msgstr "反转格数"
+
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "反转量"
+msgstr "反转量"
 
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "发现"
 msgstr "发现"
 
+#: src/panels/chart/CustomIntervalDialog.tsx
 #: src/panels/chart/DrawingImageDialog.tsx
 #: src/panels/chart/DrawingSettingsDialog.tsx
+#: src/panels/chart/GoToDateDialog.tsx
+#: src/panels/chart/ReplayDateDialog.tsx
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "取消"
 msgstr "取消"
+
+#: src/panels/chart/TimeframePanel.tsx
+msgid "取消收藏"
+msgstr "取消收藏"
 
 #. placeholder {0}: item.name
 #. placeholder {0}: tool.name
@@ -3034,6 +3470,22 @@ msgstr "取消收藏：{0}"
 #: src/panels/chart/MyScripts.tsx
 msgid "取消改名"
 msgstr "取消改名"
+
+#: src/panels/chart/trade-menu.ts
+msgid "取消止损"
+msgstr "取消止损"
+
+#: src/panels/chart/trade-menu.ts
+msgid "取消止盈"
+msgstr "取消止盈"
+
+#: src/panels/chart/trade-menu.ts
+msgid "取消订单"
+msgstr "取消订单"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "取消选起点"
+msgstr "取消选起点"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3066,6 +3518,7 @@ msgstr "叠加品种…"
 msgid "叠加第二足迹"
 msgstr "叠加第二足迹"
 
+#: src/panels/chart/ReplayTool.tsx
 #: src/panels/chart/spec.tsx
 msgid "另一张图正在回放"
 msgstr "另一张图正在回放"
@@ -3139,6 +3592,11 @@ msgctxt "tooltip"
 msgid "只管图例里的量，图上的成交量柱在「样式」页"
 msgstr "只管图例里的量，图上的成交量柱在「样式」页"
 
+#. placeholder {0}: grammar()
+#: src/panels/chart/interval-input.ts
+msgid "只能写数字加一个单位，{0}"
+msgstr "只能写数字加一个单位，{0}"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.preset.classic.description"
@@ -3175,6 +3633,10 @@ msgstr "可见范围分布"
 #: src/panels/chart/indicators.ts
 msgid "study.volume-profile-visible.title"
 msgstr "可见范围成交量分布图"
+
+#: src/panels/chart/axis-values.ts
+msgid "可见范围的最高价和最低价：值是价格轴上带「最高」「最低」的标签，线形图是横线，都不选就是隐藏"
+msgstr "可见范围的最高价和最低价：值是价格轴上带「最高」「最低」的标签，线形图是横线，都不选就是隐藏"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -3272,11 +3734,16 @@ msgstr "同一颜色"
 msgid "study.relative-volume-at-time.title"
 msgstr "同期相对成交量 RelVol"
 
+#: src/panels/chart/context-menu.ts
+msgid "同步十字线"
+msgstr "同步十字线"
+
 #. placeholder {0}: t(DRAWING_SYNC_LABELS[ctx.drawingSync])
 #: src/panels/chart/ChartBody.tsx
 msgid "同步绘图：{0}"
 msgstr "同步绘图：{0}"
 
+#: src/panels/chart/axis-values.ts
 #: src/panels/chart/style-appearance.ts
 #: src/panels/chart/symbol-info.ts
 msgid "名称"
@@ -3286,6 +3753,10 @@ msgstr "名称"
 msgctxt "tooltip"
 msgid "名称：价格轴上写品种名（跟「值」一起勾带在最新价标签上，只勾名称就是一块只写品种名的标签）；值：价格轴上的最新价标签；线形图：最新价横线。都不选就是隐藏"
 msgstr "名称：价格轴上写品种名（跟「值」一起勾带在最新价标签上，只勾名称就是一块只写品种名的标签）；值：价格轴上的最新价标签；线形图：最新价横线。都不选就是隐藏"
+
+#: src/panels/chart/axis-values.ts
+msgid "名称：价格轴上写指标名（跟「值」一起勾写在值标签的左边，只勾名称就是一块只写指标名的标签）；值：指标各条线最新一根的值。都不选就是隐藏"
+msgstr "名称：价格轴上写指标名（跟「值」一起勾写在值标签的左边，只勾名称就是一块只写指标名的标签）；值：指标各条线最新一根的值。都不选就是隐藏"
 
 #: src/panels/chart/spec.tsx
 msgid "后复权"
@@ -3436,6 +3907,11 @@ msgstr "吸收阈值（影线长度）"
 msgid "吸附到指标"
 msgstr "吸附到指标"
 
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+#: src/panels/chart/interval-input.ts
+msgid "周"
+msgstr "周"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.pivots.input.timeframe.option.1W"
@@ -3456,14 +3932,15 @@ msgstr "周"
 msgid "study.vwap-twap.input.anchor.option.week"
 msgstr "周"
 
-#: src/panels/chart/drawing-settings/VisibilityTab.tsx
-msgid "周"
-msgstr "周"
-
 #: src/panels/chart/shared.ts
 msgctxt "TPO 周期"
 msgid "周"
 msgstr "周"
+
+#: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/IntervalInputDialog.tsx
+msgid "周期"
+msgstr "周期"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -3495,10 +3972,6 @@ msgstr "周期"
 msgid "study.t3.input.length"
 msgstr "周期"
 
-#: src/panels/chart/drawing-settings/settings-labels.ts
-msgid "周期"
-msgstr "周期"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.dynamic-levels-channel.input.period"
@@ -3509,6 +3982,14 @@ msgctxt "tooltip"
 msgid "周期后面写市场状态：开盘、集合竞价、午休、盘后、休市，按品种所在交易所的交易时段与休市日历算（7×24 的加密货币一直开盘）。只在数据源连着时写；断开、没连上、回放里，和交易所还没有时段规则的品种都不写"
 msgstr "周期后面写市场状态：开盘、集合竞价、午休、盘后、休市，按品种所在交易所的交易时段与休市日历算（7×24 的加密货币一直开盘）。只在数据源连着时写；断开、没连上、回放里，和交易所还没有时段规则的品种都不写"
 
+#: src/panels/chart/interval-input.ts
+msgid "周期要大于 0"
+msgstr "周期要大于 0"
+
+#: src/panels/chart/go-to-date.ts
+msgid "周线"
+msgstr "周线"
+
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种信息"
@@ -3518,6 +3999,10 @@ msgstr "品种信息"
 msgctxt "tooltip"
 msgid "品种信息"
 msgstr "品种信息"
+
+#: src/panels/chart/context-menu.ts
+msgid "品种信息…"
+msgstr "品种信息…"
 
 #: src/panels/chart/price-scale.ts
 msgid "品种名"
@@ -3573,13 +4058,71 @@ msgstr "回归趋势"
 msgid "回撤"
 msgstr "回撤"
 
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "回撤 Value"
+msgstr "回撤 Value"
+
+#: src/panels/chart/ReplayBar.tsx
+#: src/panels/chart/ReplayTool.tsx
 #: src/panels/chart/spec.tsx
 msgid "回放"
 msgstr "回放"
 
+#: src/panels/chart/ReplayStatus.tsx
+msgid "回放 · {state}"
+msgstr "回放 · {state}"
+
+#: src/panels/chart/ReplayTool.tsx
+msgid "回放：从过去的某一刻重放行情"
+msgstr "回放：从过去的某一刻重放行情"
+
+#: src/panels/chart/ReplayTool.tsx
+msgid "回放（{problem}）"
+msgstr "回放（{problem}）"
+
+#. placeholder {0}: speedText(mine.speed)
+#: src/panels/chart/ReplayBar.tsx
+msgid "回放中 {0}"
+msgstr "回放中 {0}"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "回放交易下单"
+msgstr "回放交易下单"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "回放到第一笔成交后才有最新价"
+msgstr "回放到第一笔成交后才有最新价"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "回放周期"
+msgstr "回放周期"
+
+#. placeholder {0}: zoneShort(zone)
+#: src/panels/chart/ReplayBar.tsx
+msgid "回放时刻（{0}）"
+msgstr "回放时刻（{0}）"
+
+#: src/panels/chart/ReplayBar.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "回放模板"
 msgstr "回放模板"
+
+#: src/panels/chart/ReplayBar.tsx
+msgctxt "tooltip"
+msgid "回放模板：把这段回放存下来，或从存过的模板从头开始"
+msgstr "回放模板：把这段回放存下来，或从存过的模板从头开始"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "回放范围"
+msgstr "回放范围"
+
+#: src/panels/chart/ReplayDateDialog.tsx
+msgid "回放起点"
+msgstr "回放起点"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "回放速度"
+msgstr "回放速度"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3600,6 +4143,11 @@ msgstr "回看深度（Depth）"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.auto-fib-retracement.input.depth"
 msgstr "回看深度（Depth）"
+
+#. placeholder {0}: parsed.label
+#: src/panels/chart/IntervalInputDialog.tsx
+msgid "回车切到 {0}"
+msgstr "回车切到 {0}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -3641,6 +4189,10 @@ msgctxt "tooltip"
 msgid "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
 msgstr "图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。"
 
+#: src/panels/chart/TradeOverlay.tsx
+msgid "图上的交易线"
+msgstr "图上的交易线"
+
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
 msgid "图上直接显示买入和卖出按钮（回放交易时图例下面的那一条）。只管显示，下单仍走下单网关与交易锁"
@@ -3649,6 +4201,10 @@ msgstr "图上直接显示买入和卖出按钮（回放交易时图例下面的
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "图上还没有指标"
 msgstr "图上还没有指标"
+
+#: src/panels/chart/go-to.ts
+msgid "图上还没有数据"
+msgstr "图上还没有数据"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -3669,6 +4225,10 @@ msgstr "图例里「开 高 低 收」四个读数的字色；留空用主题的
 msgctxt "tooltip"
 msgid "图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值"
 msgstr "图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值"
+
+#: src/panels/chart/context-menu.ts
+msgid "图型"
+msgstr "图型"
 
 #: src/panels/chart/FontIconPicker.tsx
 msgid "图标"
@@ -3710,9 +4270,21 @@ msgstr "图片已复制到剪贴板"
 msgid "图片文件"
 msgstr "图片文件"
 
+#: src/panels/chart/copy-price.ts
+msgid "图片没复制：写剪贴板出错了，请用「下载图片」"
+msgstr "图片没复制：写剪贴板出错了，请用「下载图片」"
+
 #: src/panels/chart/LiveChart.tsx
 msgid "图片没复制：截图生成失败"
 msgstr "图片没复制：截图生成失败"
+
+#: src/panels/chart/copy-price.ts
+msgid "图片没复制：浏览器没有给剪贴板权限，请用「下载图片」"
+msgstr "图片没复制：浏览器没有给剪贴板权限，请用「下载图片」"
+
+#: src/panels/chart/copy-price.ts
+msgid "图片没复制：这个浏览器不能往剪贴板写图片，请用「下载图片」"
+msgstr "图片没复制：这个浏览器不能往剪贴板写图片，请用「下载图片」"
 
 #: src/panels/chart/drawing-images.ts
 msgid "图片超过 2000×2000"
@@ -3816,6 +4388,30 @@ msgstr "圆点"
 #: src/panels/chart/drawings.ts
 msgid "drawing.marker-dot.title"
 msgstr "圆点标记"
+
+#. placeholder {0}: priceText(spot.price)
+#: src/panels/chart/TradePlus.tsx
+msgid "在 {0} 下单"
+msgstr "在 {0} 下单"
+
+#. placeholder {0}: priceLabel(price)
+#: src/panels/chart/trade-menu.ts
+msgid "在 {0} 下单…"
+msgstr "在 {0} 下单…"
+
+#. placeholder {0}: priceText(spot.price)
+#: src/panels/chart/TradePlus.tsx
+msgid "在 {0} 加提醒"
+msgstr "在 {0} 加提醒"
+
+#. placeholder {0}: priceText(spot.price)
+#: src/panels/chart/TradePlus.tsx
+msgid "在 {0} 添加提醒…"
+msgstr "在 {0} 添加提醒…"
+
+#: src/panels/chart/context-menu.ts
+msgid "在 {priceText} 添加提醒…"
+msgstr "在 {priceText} 添加提醒…"
 
 #: src/panels/chart/canvas-appearance.ts
 msgctxt "tooltip"
@@ -3925,6 +4521,10 @@ msgstr "均量"
 msgid "坐标"
 msgstr "坐标"
 
+#: src/panels/chart/compare.ts
+msgid "坐标轴"
+msgstr "坐标轴"
+
 #: src/panels/chart/canvas-appearance.ts
 msgid "坐标轴文字大小"
 msgstr "坐标轴文字大小"
@@ -4002,6 +4602,15 @@ msgstr "堆叠失衡"
 msgid "study.stacked-imbalance.short"
 msgstr "堆叠失衡"
 
+#. placeholder {0}: kindName(kind)
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "填一个大小，加进「{0}」一节"
+msgstr "填一个大小，加进「{0}」一节"
+
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "填一个数字，加进「对应」一节"
+msgstr "填一个数字，加进「对应」一节"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.pattern-gravestone-doji.title"
@@ -4015,13 +4624,43 @@ msgstr "备注"
 msgid "复制"
 msgstr "复制"
 
+#: src/panels/chart/context-menu.ts
+msgid "复制价格"
+msgstr "复制价格"
+
+#. placeholder {0}: priceText ?? ''
+#: src/panels/chart/context-menu.ts
+msgid "复制价格 {0}"
+msgstr "复制价格 {0}"
+
 #: src/panels/chart/spec.tsx
 msgid "复制图片"
 msgstr "复制图片"
 
+#: src/panels/chart/RangeBar.tsx
 #: src/panels/chart/spec.tsx
 msgid "复权"
 msgstr "复权"
+
+#: src/panels/chart/RangeBar.tsx
+msgctxt "tooltip"
+msgid "复权：关（不复权）。点一下开前复权"
+msgstr "复权：关（不复权）。点一下开前复权"
+
+#: src/panels/chart/RangeBar.tsx
+msgctxt "tooltip"
+msgid "复权：前复权。点一下关"
+msgstr "复权：前复权。点一下关"
+
+#: src/panels/chart/RangeBar.tsx
+msgctxt "tooltip"
+msgid "复权：后复权。点一下关"
+msgstr "复权：后复权。点一下关"
+
+#. placeholder {0}: formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)
+#: src/panels/chart/trade-overlay.ts
+msgid "多 {0}"
+msgstr "多 {0}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -4060,6 +4699,10 @@ msgstr "大单追踪"
 #: src/panels/chart/spec.tsx
 msgid "大圆比字宽出"
 msgstr "大圆比字宽出"
+
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "大小"
+msgstr "大小"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "大超级周期"
@@ -4188,6 +4831,10 @@ msgstr "存下一段回放的品种、周期、起点、回放周期与速度，
 msgid "存为默认"
 msgstr "存为默认"
 
+#: src/panels/chart/context-menu.ts
+msgid "存成回放模板…"
+msgstr "存成回放模板…"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "存成模板"
@@ -4212,6 +4859,7 @@ msgid "study.volume-profile-auto-anchored.input.anchor.option.quarter"
 msgstr "季"
 
 #: src/panels/chart/ObjectTreeDialog.tsx
+#: src/panels/chart/TimeframeDialog.tsx
 msgid "完成"
 msgstr "完成"
 
@@ -4223,6 +4871,10 @@ msgstr "定义不合规，加到图上后图例写原因"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-pattern.input.location.option.body"
 msgstr "实体"
+
+#: src/panels/chart/axis-values.ts
+msgid "实时订单簿的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有订单簿（数据源没提供、断线）时不画"
+msgstr "实时订单簿的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有订单簿（数据源没提供、断线）时不画"
 
 #: src/panels/chart/canvas-appearance.ts
 #: src/panels/chart/ColorPanel.tsx
@@ -4278,9 +4930,14 @@ msgstr "对数"
 msgid "对象树"
 msgstr "对象树"
 
+#: src/panels/chart/context-menu.ts
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "对象树…"
 msgstr "对象树…"
+
+#: src/panels/chart/context-menu.ts
+msgid "导出图表数据"
+msgstr "导出图表数据"
 
 #: src/panels/chart/spec.tsx
 msgid "导航按钮"
@@ -4305,6 +4962,7 @@ msgid "小单画成点"
 msgstr "小单画成点"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
+#: src/panels/chart/interval-input.ts
 msgid "小时"
 msgstr "小时"
 
@@ -4312,6 +4970,10 @@ msgstr "小时"
 msgctxt "周期节"
 msgid "小时"
 msgstr "小时"
+
+#: src/panels/chart/time-axis.ts
+msgid "小时制"
+msgstr "小时制"
 
 #: src/panels/chart/drawing-context-menu.tsx
 msgid "层次"
@@ -4413,6 +5075,10 @@ msgstr "已是最新一根"
 msgid "已是最早一根"
 msgstr "已是最早一根"
 
+#: src/panels/chart/ReplayBar.tsx
+msgid "已暂停"
+msgstr "已暂停"
+
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "已替换「{trimmed}」"
 msgstr "已替换「{trimmed}」"
@@ -4433,6 +5099,14 @@ msgstr "已添加 {0}"
 msgid "已添加「{0}」{1} 个指标"
 msgstr "已添加「{0}」{1} 个指标"
 
+#: src/panels/chart/ReplayStatus.tsx
+msgid "已追上"
+msgstr "已追上"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "已追上现在"
+msgstr "已追上现在"
+
 #: src/panels/chart/chart-summary.ts
 msgid "已退出读数模式"
 msgstr "已退出读数模式"
@@ -4445,9 +5119,30 @@ msgstr "已选的图片"
 msgid "已锁定"
 msgstr "已锁定"
 
+#: src/panels/chart/data-window.ts
 #: src/panels/chart/hover-card.ts
 msgid "已隐藏"
 msgstr "已隐藏"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgctxt "tooltip"
+msgid "市价买 {qty}"
+msgstr "市价买 {qty}"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgctxt "tooltip"
+msgid "市价买 {qty}（交易已锁定：只许减仓）"
+msgstr "市价买 {qty}（交易已锁定：只许减仓）"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgctxt "tooltip"
+msgid "市价卖 {qty}"
+msgstr "市价卖 {qty}"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgctxt "tooltip"
+msgid "市价卖 {qty}（交易已锁定：只许减仓）"
+msgstr "市价卖 {qty}（交易已锁定：只许减仓）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -4489,6 +5184,7 @@ msgstr "市场状态：{0}（7×24 交易）"
 msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
 msgstr "市场状态：{0}（按交易所的交易时段与休市日历）"
 
+#: src/panels/chart/ChartStats.tsx
 #: src/panels/chart/spec.tsx
 msgid "市场统计"
 msgstr "市场统计"
@@ -4646,6 +5342,10 @@ msgstr "干草叉"
 msgid "干草叉样式"
 msgstr "干草叉样式"
 
+#: src/panels/chart/trade-menu.ts
+msgid "平仓"
+msgstr "平仓"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.adr.title"
@@ -4673,6 +5373,14 @@ msgstr "平均高低（跳数）"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "平均高低跳数"
 msgstr "平均高低跳数"
+
+#: src/panels/chart/trade-overlay.ts
+msgid "平多"
+msgstr "平多"
+
+#: src/panels/chart/trade-overlay.ts
+msgid "平多 {closedText}"
+msgstr "平多 {closedText}"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -4752,6 +5460,14 @@ msgstr "平滑长度"
 #: src/panels/chart/spec.tsx
 msgid "平移"
 msgstr "平移"
+
+#: src/panels/chart/trade-overlay.ts
+msgid "平空"
+msgstr "平空"
+
+#: src/panels/chart/trade-overlay.ts
+msgid "平空 {closedText}"
+msgstr "平空 {closedText}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -4841,6 +5557,10 @@ msgstr "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
 msgid "开仓/平仓盈亏"
 msgstr "开仓/平仓盈亏"
 
+#: src/panels/chart/trade-overlay.ts
+msgid "开多"
+msgstr "开多"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.bars-volume-filter.input.startMinute"
@@ -4859,6 +5579,7 @@ msgstr "开市状态"
 msgid "开收柱"
 msgstr "开收柱"
 
+#: src/panels/chart/data-window.ts
 #: src/panels/chart/market-status.ts
 msgid "开盘"
 msgstr "开盘"
@@ -4880,6 +5601,10 @@ msgstr "开盘区间底色"
 #: src/panels/chart/symbol-info.ts
 msgid "开盘集合竞价"
 msgstr "开盘集合竞价"
+
+#: src/panels/chart/trade-overlay.ts
+msgid "开空"
+msgstr "开空"
 
 #: src/panels/chart/status-line.ts
 msgid "开高低收"
@@ -5161,6 +5886,15 @@ msgstr "成交速度"
 msgid "study.speed-of-tape.short"
 msgstr "成交速度"
 
+#: src/panels/chart/data-window.ts
+#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
+#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
+#: src/panels/chart/shared.ts
+#: src/panels/chart/spec.tsx
+#: src/panels/chart/status-line.ts
+msgid "成交量"
+msgstr "成交量"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.section.volume.title"
@@ -5169,14 +5903,6 @@ msgstr "成交量"
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
 msgid "study.volume.title"
-msgstr "成交量"
-
-#: src/panels/chart/drawing-settings/RangeStyleRows.tsx
-#: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
-#: src/panels/chart/shared.ts
-#: src/panels/chart/spec.tsx
-#: src/panels/chart/status-line.ts
-msgid "成交量"
 msgstr "成交量"
 
 #. js-lingui-explicit-id
@@ -5334,10 +6060,11 @@ msgctxt "tooltip"
 msgid "截图"
 msgstr "截图"
 
+#. placeholder {0}: noData()
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "截图（{NO_DATA}）"
-msgstr "截图（{NO_DATA}）"
+msgid "截图（{0}）"
+msgstr "截图（{0}）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -5388,6 +6115,11 @@ msgstr "把各笔的价连成线"
 msgid "把图上的指标与参数存成模板，在别的图上一键套用；不存品种和画图。"
 msgstr "把图上的指标与参数存成模板，在别的图上一键套用；不存品种和画图。"
 
+#: src/panels/chart/GoToDateDialog.tsx
+msgctxt "tooltip"
+msgid "把图表转到某个日期和时刻，或把可见范围设成一段区间；日期和时刻按这张图的时区解读。"
+msgstr "把图表转到某个日期和时刻，或把可见范围设成一段区间；日期和时刻按这张图的时区解读。"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.pane.collapse"
@@ -5426,6 +6158,10 @@ msgstr "拆开（每块放在自己的时间上）"
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "拖动"
 msgstr "拖动"
+
+#: src/panels/chart/header-quote.ts
+msgid "持仓量"
+msgstr "持仓量"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -5471,6 +6207,10 @@ msgstr "指标参数"
 msgid "指标名"
 msgstr "指标名"
 
+#: src/panels/chart/axis-values.ts
+msgid "指标和财务数据"
+msgstr "指标和财务数据"
+
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
 msgid "指标图例行底下垫一层半透明的图表底色，压在 K 线上也读得清"
@@ -5505,6 +6245,10 @@ msgstr "指标读数"
 #: src/panels/chart/drawings.ts
 msgid "drawing.signpost.title"
 msgstr "指示牌"
+
+#: src/panels/chart/trade-menu.ts
+msgid "指针不在价格上"
+msgstr "指针不在价格上"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -5574,9 +6318,30 @@ msgstr "按行数"
 msgid "换个周期试试。"
 msgstr "换个周期试试。"
 
+#: src/panels/chart/time-axis.ts
+msgid "换周期后，图左边那一刻保持不动（缩放不变），而不是跳到最新的一根；换到更粗的周期时右边会空出一块，更细的周期会先往前补历史"
+msgstr "换周期后，图左边那一刻保持不动（缩放不变），而不是跳到最新的一根；换到更粗的周期时右边会空出一块，更细的周期会先往前补历史"
+
+#: src/panels/chart/time-axis.ts
+msgid "换周期时图表靠左"
+msgstr "换周期时图表靠左"
+
 #: src/panels/chart/status-line.ts
 msgid "描述"
 msgstr "描述"
+
+#. placeholder {0}: MARKS[alert.condition] ?? ''
+#: src/panels/chart/alert-lines.ts
+msgid "提醒 {0}"
+msgstr "提醒 {0}"
+
+#: src/panels/chart/alert-lines.ts
+msgid "提醒 通道上沿"
+msgstr "提醒 通道上沿"
+
+#: src/panels/chart/alert-lines.ts
+msgid "提醒 通道下沿"
+msgstr "提醒 通道下沿"
 
 #: src/panels/chart/DrawingTableEdit.tsx
 msgid "插入列"
@@ -5610,9 +6375,22 @@ msgstr "撤销"
 msgid "撤销 / 重做"
 msgstr "撤销 / 重做"
 
+#: src/panels/chart/ReplayBar.tsx
+msgid "播放"
+msgstr "播放"
+
+#: src/panels/chart/ReplayBar.tsx
+msgctxt "tooltip"
+msgid "播放"
+msgstr "播放"
+
 #: src/panels/chart/ChartBody.tsx
 msgid "收"
 msgstr "收"
+
+#: src/panels/chart/data-window.ts
+msgid "收盘"
+msgstr "收盘"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -5649,12 +6427,21 @@ msgctxt "tooltip"
 msgid "收藏"
 msgstr "收藏"
 
+#. placeholder {0}: row.label
+#: src/panels/chart/TimeframePanel.tsx
+msgid "收藏 {0}"
+msgstr "收藏 {0}"
+
 #. placeholder {0}: item.name
 #. placeholder {0}: tool.name
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "收藏：{0}"
 msgstr "收藏：{0}"
+
+#: src/panels/chart/TimeframePanel.tsx
+msgid "收藏（出现在工具条上）"
+msgstr "收藏（出现在工具条上）"
 
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/spec.tsx
@@ -5691,6 +6478,10 @@ msgstr "收起绘图栏"
 #: src/panels/chart/MyScripts.tsx
 msgid "改名：{0}"
 msgstr "改名：{0}"
+
+#: src/panels/chart/IntervalInputDialog.tsx
+msgid "改周期"
+msgstr "改周期"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "改回时间柱"
@@ -5730,6 +6521,14 @@ msgstr "数值"
 msgid "数值的颜色"
 msgstr "数值的颜色"
 
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "数字"
+msgstr "数字"
+
+#: src/panels/chart/interval-input.ts
+msgid "数字太大"
+msgstr "数字太大"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.cluster-statistics.input.centerAlign"
@@ -5747,7 +6546,17 @@ msgstr "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K
 msgid "数据源"
 msgstr "数据源"
 
+#. placeholder {0}: showTime(first, view.zone, view.frame)
+#: src/panels/chart/go-to.ts
+msgid "数据源最早只到 {0}"
+msgstr "数据源最早只到 {0}"
+
+#: src/panels/chart/readout.ts
+msgid "数据源没有主动买卖"
+msgstr "数据源没有主动买卖"
+
 #: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/replay-session.ts
 msgid "数据源没连接"
 msgstr "数据源没连接"
 
@@ -5755,6 +6564,7 @@ msgstr "数据源没连接"
 msgid "数据源里没有这个品种。"
 msgstr "数据源里没有这个品种。"
 
+#: src/panels/chart/DataWindow.tsx
 #: src/panels/chart/spec.tsx
 msgid "数据窗口"
 msgstr "数据窗口"
@@ -5764,10 +6574,16 @@ msgctxt "tooltip"
 msgid "数据窗口：十字线那一根的读数，停靠在图的右侧"
 msgstr "数据窗口：十字线那一根的读数，停靠在图的右侧"
 
+#: src/panels/chart/ChartTradeQty.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/spec.tsx
 msgid "数量"
 msgstr "数量"
+
+#: src/panels/chart/ChartTradeQty.tsx
+msgctxt "tooltip"
+msgid "数量：下单用，留空用品种的默认数量"
+msgstr "数量：下单用，留空用品种的默认数量"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "数量精度"
@@ -5916,6 +6732,7 @@ msgstr "斐波那契速度阻力扇"
 msgid "斜体"
 msgstr "斜体"
 
+#: src/panels/chart/compare.ts
 #: src/panels/chart/object-rows.ts
 msgid "新价格坐标轴"
 msgstr "新价格坐标轴"
@@ -5934,9 +6751,17 @@ msgctxt "tooltip"
 msgid "新价线图表柱：取每根几分钟的时间柱的收盘价画线"
 msgstr "新价线图表柱：取每根几分钟的时间柱的收盘价画线"
 
+#: src/panels/chart/replay.ts
+msgid "新价线图表柱不支持回放"
+msgstr "新价线图表柱不支持回放"
+
 #: src/panels/chart/MyScripts.tsx
 msgid "新名字"
 msgstr "新名字"
+
+#: src/panels/chart/compare.ts
+msgid "新面板"
+msgstr "新面板"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -6003,6 +6828,11 @@ msgstr "无"
 msgid "无此品种"
 msgstr "无此品种"
 
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+#: src/panels/chart/interval-input.ts
+msgid "日"
+msgstr "日"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.pivots.input.timeframe.option.1D"
@@ -6016,10 +6846,6 @@ msgstr "日"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vwap-twap.input.anchor.option.day"
-msgstr "日"
-
-#: src/panels/chart/drawing-settings/VisibilityTab.tsx
-msgid "日"
 msgstr "日"
 
 #: src/panels/chart/shared.ts
@@ -6061,10 +6887,32 @@ msgstr "日内累计量"
 msgid "study.preset.value-area.description"
 msgstr "日内结构：价值区、VWAP、初始平衡"
 
+#: src/panels/chart/data-window.ts
+#: src/panels/chart/GoToDateDialog.tsx
+#: src/panels/chart/ReplayDateDialog.tsx
+msgid "日期"
+msgstr "日期"
+
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "日期/时间范围"
 msgstr "日期/时间范围"
+
+#. placeholder {0}: zoneLabel(view.zone, openedAt)
+#. placeholder {0}: zoneLabel(zone, openedAt)
+#: src/panels/chart/GoToDateDialog.tsx
+#: src/panels/chart/ReplayDateDialog.tsx
+msgid "日期和时刻按 {0} 解读。"
+msgstr "日期和时刻按 {0} 解读。"
+
+#: src/panels/chart/GoToDateDialog.tsx
+#: src/panels/chart/ReplayDateDialog.tsx
+msgid "日期或时刻不对"
+msgstr "日期或时刻不对"
+
+#: src/panels/chart/time-axis.ts
+msgid "日期格式"
+msgstr "日期格式"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -6074,6 +6922,10 @@ msgstr "日期范围"
 #: src/panels/chart/ChartBody.tsx
 msgid "日涨跌"
 msgstr "日涨跌"
+
+#: src/panels/chart/go-to-date.ts
+msgid "日线"
+msgstr "日线"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators.ts
@@ -6085,8 +6937,21 @@ msgstr "日线价位"
 msgid "study.pattern-morning-doji-star.title"
 msgstr "早晨十字星"
 
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "时刻留空：起是当天 0 点，止是当天结束。"
+msgstr "时刻留空：起是当天 0 点，止是当天结束。"
+
+#: src/panels/chart/ReplayDateDialog.tsx
+msgid "时刻留空是当天 0 点。选的日期没有数据时，从第一根可用的开始。"
+msgstr "时刻留空是当天 0 点。选的日期没有数据时，从第一根可用的开始。"
+
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "时刻留空是当天 0 点。那一刻之前图上还没有的，会往前补历史。"
+msgstr "时刻留空是当天 0 点。那一刻之前图上还没有的，会往前补历史。"
+
 #: src/panels/chart/spec.tsx
 #: src/panels/chart/symbol-info.ts
+#: src/panels/chart/time-axis-menu.ts
 msgid "时区"
 msgstr "时区"
 
@@ -6118,6 +6983,7 @@ msgstr "时段分隔线"
 msgid "study.session-color.title"
 msgstr "时段着色"
 
+#: src/panels/chart/data-window.ts
 #: src/panels/chart/shared.ts
 msgid "时间"
 msgstr "时间"
@@ -6141,6 +7007,7 @@ msgstr "时间周期"
 msgid "drawing.highlight-x.title"
 msgstr "时间带高亮"
 
+#: src/panels/chart/CustomIntervalDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "时间柱（分钟）"
 msgstr "时间柱（分钟）"
@@ -6154,14 +7021,35 @@ msgstr "时间柱写周期（M5、H1），非时间柱写 种类:大小（range:
 msgid "时间标签"
 msgstr "时间标签"
 
+#: src/panels/chart/time-axis.ts
+msgid "时间标签带星期"
+msgstr "时间标签带星期"
+
 #: src/panels/chart/spec.tsx
+#: src/panels/chart/TimeframeDialog.tsx
+#: src/panels/chart/TimeframePopover.tsx
 msgid "时间框架"
 msgstr "时间框架"
+
+#: src/panels/chart/LegendInterval.tsx
+msgctxt "tooltip"
+msgid "时间框架"
+msgstr "时间框架"
+
+#. placeholder {0}: timeframeLabel(ctx)
+#: src/panels/chart/TimeframeTool.tsx
+msgid "时间框架：{0}"
+msgstr "时间框架：{0}"
 
 #. placeholder {0}: timeframeLabel(ctx)
 #: src/panels/chart/spec.tsx
 msgid "时间框架：{0}…"
 msgstr "时间框架：{0}…"
+
+#: src/panels/chart/TimeframeTool.tsx
+msgctxt "tooltip"
+msgid "时间框架（Alt+1–0 切到收藏，图上直接敲数字改周期）"
+msgstr "时间框架（Alt+1–0 切到收藏，图上直接敲数字改周期）"
 
 #: src/panels/chart/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawing-settings/SpeedFanStyleRows.tsx
@@ -6199,6 +7087,10 @@ msgstr "昨天"
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.line.prevClose"
+msgstr "昨收"
+
+#: src/panels/chart/use-prev-close-base.ts
+msgid "昨收"
 msgstr "昨收"
 
 #: src/panels/chart/style-appearance.ts
@@ -6275,6 +7167,10 @@ msgstr "显示累计成交量"
 msgid "显示绘图栏"
 msgstr "显示绘图栏"
 
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "显示这一段"
+msgstr "显示这一段"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.prings-special-k.title"
@@ -6289,6 +7185,16 @@ msgstr "普通"
 msgid "study.vsa-better-volume.input.blue"
 msgstr "普通"
 
+#: src/panels/chart/ReplayBar.tsx
+#: src/panels/chart/ReplayStatus.tsx
+msgid "暂停"
+msgstr "暂停"
+
+#: src/panels/chart/ReplayBar.tsx
+msgctxt "tooltip"
+msgid "暂停"
+msgstr "暂停"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.curve.title"
@@ -6298,9 +7204,18 @@ msgstr "曲线"
 msgid "更多"
 msgstr "更多"
 
+#: src/panels/chart/time-axis-menu.ts
+msgid "更多设置…"
+msgstr "更多设置…"
+
 #: src/panels/chart/TemplateNameDialog.tsx
 msgid "替换"
 msgstr "替换"
+
+#: src/panels/chart/drawing-settings/VisibilityTab.tsx
+#: src/panels/chart/interval-input.ts
+msgid "月"
+msgstr "月"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -6322,10 +7237,6 @@ msgstr "月"
 msgid "study.vwap-twap.input.anchor.option.month"
 msgstr "月"
 
-#: src/panels/chart/drawing-settings/VisibilityTab.tsx
-msgid "月"
-msgstr "月"
-
 #: src/panels/chart/shared.ts
 msgctxt "TPO 周期"
 msgid "月"
@@ -6335,6 +7246,10 @@ msgstr "月"
 #: src/panels/chart/pine-titles.ts
 msgid "study.moon-phases.title"
 msgstr "月相 Moon"
+
+#: src/panels/chart/go-to-date.ts
+msgid "月线"
+msgstr "月线"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "有图表数据后可绘制"
@@ -6355,12 +7270,17 @@ msgid "study.unfinished-auction.short"
 msgstr "未完成拍卖"
 
 #: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/trade-menu.ts
 msgid "未实装"
 msgstr "未实装"
 
 #: src/panels/chart/symbol-info.ts
 msgid "未知"
 msgstr "未知"
+
+#: src/panels/chart/ChartTradeBar.tsx
+msgid "未连接本机服务"
+msgstr "未连接本机服务"
 
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/object-rows.ts
@@ -6749,6 +7669,7 @@ msgstr "标记颜色"
 msgid "标题"
 msgstr "标题"
 
+#: src/panels/chart/compare.ts
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 #: src/panels/chart/DrawingSettingsDialog.tsx
 #: src/panels/chart/spec.tsx
@@ -6788,6 +7709,14 @@ msgstr "根数"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.linear-regression.input.count"
 msgstr "根数"
+
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "格子"
+msgstr "格子"
+
+#: src/panels/chart/context-menu.ts
+msgid "格子已满"
+msgstr "格子已满"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -6858,9 +7787,14 @@ msgstr "模式"
 msgid "drawing.ghost-feed.title"
 msgstr "模拟 K 线"
 
+#: src/panels/chart/context-menu.ts
 #: src/panels/chart/TemplatesMenu.tsx
 msgid "模板"
 msgstr "模板"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "模板…"
+msgstr "模板…"
 
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/ReplayTemplatesDialog.tsx
@@ -6887,6 +7821,15 @@ msgstr "次级"
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "次细"
 msgstr "次细"
+
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "止"
+msgstr "止"
+
+#: src/panels/chart/trade-overlay.ts
+#: src/panels/chart/TradeOverlay.tsx
+msgid "止损"
+msgstr "止损"
 
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "止损价格"
@@ -6928,6 +7871,15 @@ msgstr "止损跳数"
 msgid "止损金额"
 msgstr "止损金额"
 
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "止的日期或时刻不对"
+msgstr "止的日期或时刻不对"
+
+#: src/panels/chart/trade-overlay.ts
+#: src/panels/chart/TradeOverlay.tsx
+msgid "止盈"
+msgstr "止盈"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "止盈、止损线上写的是：成交在那个价上会赚或亏多少，单位和上一项一样可以选。"
@@ -6944,6 +7896,10 @@ msgstr "止盈价格偏移"
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "止盈档"
 msgstr "止盈档"
+
+#: src/panels/chart/trade-actions.ts
+msgid "止盈止损不能正好在开仓均价上"
+msgstr "止盈止损不能正好在开仓均价上"
 
 #: src/panels/chart/spec.tsx
 msgid "止盈止损盈亏显示"
@@ -7012,6 +7968,10 @@ msgstr "正在用逐笔建今天的柱 · {0}%"
 #: src/panels/chart/ChartBody.tsx
 msgid "正在用逐笔补更早的柱…"
 msgstr "正在用逐笔补更早的柱…"
+
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "正在补历史…"
+msgstr "正在补历史…"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "正在补更早的 K 线…"
@@ -7219,6 +8179,19 @@ msgstr "没有匹配的指标"
 msgid "没有匹配的脚本"
 msgstr "没有匹配的脚本"
 
+#: src/panels/chart/replay-session.ts
+msgid "没有可回放的数据源"
+msgstr "没有可回放的数据源"
+
+#: src/panels/chart/context-menu.ts
+#: src/panels/chart/replay-session.ts
+msgid "没有图表数据"
+msgstr "没有图表数据"
+
+#: src/panels/chart/trade-menu.ts
+msgid "没有账户"
+msgstr "没有账户"
+
 #: src/panels/chart/drawing-settings/InputsTab.tsx
 msgid "波动"
 msgstr "波动"
@@ -7274,6 +8247,10 @@ msgstr "涂色"
 msgid "study.vortex.title"
 msgstr "涡旋指标 VI"
 
+#: src/panels/chart/limit-lines.ts
+msgid "涨停"
+msgstr "涨停"
+
 #: src/panels/chart/style-appearance.ts
 msgctxt "tooltip"
 msgid "涨停价和跌停价：值是价格轴上的标签，线形图是横线，都不选就是隐藏。价按交易规则的涨跌幅乘行情里交易所给的昨收算（除权日是除权参考价），取整到最小变动价位；新股不设涨跌幅的那几天不画"
@@ -7285,6 +8262,7 @@ msgid "涨停线、跌停线和价格轴标签的颜色；留空涨停用涨色�
 msgstr "涨停线、跌停线和价格轴标签的颜色；留空涨停用涨色、跌停用跌色"
 
 #: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/data-window.ts
 #: src/panels/chart/drawing-settings/VolumeProfileInputRows.tsx
 msgid "涨跌"
 msgstr "涨跌"
@@ -7308,14 +8286,27 @@ msgid "study.cluster-statistics.input.visibleProportion"
 msgstr "深浅只按看得见的柱"
 
 #: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/CustomIntervalDialog.tsx
 #: src/panels/chart/IndicatorDialog.tsx
 #: src/panels/chart/MyScripts.tsx
 msgid "添加"
 msgstr "添加"
 
+#: src/panels/chart/context-menu.ts
+msgid "添加提醒…"
+msgstr "添加提醒…"
+
 #: src/panels/chart/drawing-settings/TextTab.tsx
 msgid "添加文字"
 msgstr "添加文字"
+
+#: src/panels/chart/TimeframePanel.tsx
+msgid "添加自定义…"
+msgstr "添加自定义…"
+
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "添加自定义周期"
+msgstr "添加自定义周期"
 
 #: src/panels/chart/ColorPanel.tsx
 msgid "添加自定义颜色"
@@ -7348,6 +8339,14 @@ msgstr "渐变时是上端的颜色"
 msgid "study.ulcer-index.title"
 msgstr "溃疡指数 UI"
 
+#: src/panels/chart/context-menu.ts
+msgid "滚轮缩放"
+msgstr "滚轮缩放"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "点图上一根 K 线作为起点"
+msgstr "点图上一根 K 线作为起点"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "点指标左边的星加入收藏。"
 msgstr "点指标左边的星加入收藏。"
@@ -7369,6 +8368,10 @@ msgstr "点数图柱：价格反向走几格换一列，经典是 3 格"
 msgctxt "tooltip"
 msgid "点数图柱：价格反向走多少格换一列（经典是 3 格反转）"
 msgstr "点数图柱：价格反向走多少格换一列（经典是 3 格反转）"
+
+#: src/panels/chart/replay.ts
+msgid "点数图柱不支持回放"
+msgstr "点数图柱不支持回放"
 
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "点数范围"
@@ -7687,6 +8690,7 @@ msgstr "百分位随机"
 
 #: src/panels/chart/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
+#: src/panels/chart/position-pnl.ts
 #: src/panels/chart/price-scale.ts
 #: src/panels/chart/shared.ts
 msgid "百分比"
@@ -7911,6 +8915,10 @@ msgstr "短期 6"
 msgid "砖形图"
 msgstr "砖形图"
 
+#: src/panels/chart/replay.ts
+msgid "砖形图柱不支持回放"
+msgstr "砖形图柱不支持回放"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "确定"
@@ -7962,6 +8970,7 @@ msgid "study.coppock-curve.title"
 msgstr "科波克曲线 Coppock"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
+#: src/panels/chart/interval-input.ts
 msgid "秒"
 msgstr "秒"
 
@@ -7996,6 +9005,11 @@ msgstr "移除"
 msgctxt "tooltip"
 msgid "移除"
 msgstr "移除"
+
+#. placeholder {0}: formatQty(qty.abs().toFixed(), options.qtyPlaces ?? null)
+#: src/panels/chart/trade-overlay.ts
+msgid "空 {0}"
+msgstr "空 {0}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -8222,6 +9236,7 @@ msgstr "簇统计"
 msgid "簇边框"
 msgstr "簇边框"
 
+#: src/panels/chart/CustomIntervalDialog.tsx
 #: src/panels/chart/FontIconPicker.tsx
 #: src/panels/chart/symbol-info.ts
 msgid "类型"
@@ -8267,6 +9282,7 @@ msgstr "纵横"
 msgid "study.adl.title"
 msgstr "累积/派发线 A/D"
 
+#: src/panels/chart/compare.ts
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/price-scale.ts
@@ -8356,6 +9372,8 @@ msgstr "线宽"
 msgid "study.visible-average-price.input.width"
 msgstr "线宽"
 
+#: src/panels/chart/axis-values.ts
+#: src/panels/chart/limit-lines.ts
 #: src/panels/chart/style-appearance.ts
 msgid "线形图"
 msgstr "线形图"
@@ -8369,6 +9387,10 @@ msgstr "线往右画几根（0 是画到被碰到）"
 #: src/panels/chart/indicators.ts
 msgid "study.linear-regression.title"
 msgstr "线性回归通道"
+
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "线数"
+msgstr "线数"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
@@ -8451,6 +9473,11 @@ msgstr "结束（分）"
 msgid "study.bars-volume-filter.input.endHour"
 msgstr "结束（时，不含）"
 
+#: src/panels/chart/ReplayBar.tsx
+msgctxt "tooltip"
+msgid "结束回放，图回到最新；开了回放交易的话一并结束"
+msgstr "结束回放，图回到最新；开了回放交易的话一并结束"
+
 #: src/panels/chart/IndicatorDialog.tsx
 msgid "结果"
 msgstr "结果"
@@ -8501,6 +9528,11 @@ msgstr "统计"
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "统计位置"
 msgstr "统计位置"
+
+#. placeholder {0}: clockText(saved.time, zone)
+#: src/panels/chart/ReplayBar.tsx
+msgid "继续（{0}）"
+msgstr "继续（{0}）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
@@ -8573,6 +9605,7 @@ msgstr "置于底层"
 msgid "置于顶层"
 msgstr "置于顶层"
 
+#: src/panels/chart/compare.ts
 #: src/panels/chart/shared.ts
 msgid "美国线"
 msgstr "美国线"
@@ -8755,6 +9788,11 @@ msgstr "自动过滤线（× 1.5 的均线）"
 msgid "study.speed-of-tape.input.period"
 msgstr "自动过滤线的均线根数"
 
+#. placeholder {0}: stepLabel(auto)
+#: src/panels/chart/ReplayBar.tsx
+msgid "自动选择（{0}）"
+msgstr "自动选择（{0}）"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.volume-profile-auto-anchored.short"
@@ -8764,6 +9802,14 @@ msgstr "自动锚定分布"
 #: src/panels/chart/indicators.ts
 msgid "study.volume-profile-auto-anchored.title"
 msgstr "自动锚定成交量分布图"
+
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "自定义区间"
+msgstr "自定义区间"
+
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgid "自定义的周期最多 {MAX_CUSTOM_INTERVALS} 个，先删几个"
+msgstr "自定义的周期最多 {MAX_CUSTOM_INTERVALS} 个，先删几个"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -8869,6 +9915,10 @@ msgstr "范围与比率的字号"
 msgid "范围图"
 msgstr "范围图"
 
+#: src/panels/chart/replay.ts
+msgid "范围图柱不支持回放"
+msgstr "范围图柱不支持回放"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings.ts
 msgid "drawing.marker-diamond.title"
@@ -8920,6 +9970,7 @@ msgstr "虚线"
 msgid "study.daily-lines.input.pwlStyle.option.dashed"
 msgstr "虚线"
 
+#: src/panels/chart/compare.ts
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/shared.ts
 msgid "蜡烛"
@@ -9075,6 +10126,15 @@ msgstr "行数 / 每行几个最小价位"
 msgid "study.cluster-statistics.input.rowOrder"
 msgstr "行的先后"
 
+#: src/panels/chart/go-to.ts
+msgid "补到十万根的上限就停了，更早的没补"
+msgstr "补到十万根的上限就停了，更早的没补"
+
+#. placeholder {0}: loaded.error
+#: src/panels/chart/go-to.ts
+msgid "补历史没成（{0}）"
+msgstr "补历史没成（{0}）"
+
 #: src/panels/chart/FontIconPicker.tsx
 msgid "表情"
 msgstr "表情"
@@ -9110,6 +10170,30 @@ msgstr "衰竭"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.exhaustion.short"
 msgstr "衰竭"
+
+#: src/panels/chart/go-to.ts
+msgid "被后来的操作取代了"
+msgstr "被后来的操作取代了"
+
+#: src/panels/chart/studies.ts
+msgid "要 L2 订单簿，下一步做"
+msgstr "要 L2 订单簿，下一步做"
+
+#: src/panels/chart/studies.ts
+msgid "要{need}数据，下一步做"
+msgstr "要{need}数据，下一步做"
+
+#: src/panels/chart/context-menu.ts
+msgid "要先加入联动组"
+msgstr "要先加入联动组"
+
+#: src/panels/chart/replay-session.ts
+msgid "要早于最新一根 K 线"
+msgstr "要早于最新一根 K 线"
+
+#: src/panels/chart/studies.ts
+msgid "要逐笔成交，下一步做"
+msgstr "要逐笔成交，下一步做"
 
 #: src/panels/chart/spec.tsx
 msgid "覆盖层"
@@ -9177,6 +10261,10 @@ msgstr "订单簿热力层"
 msgid "设置"
 msgstr "设置"
 
+#: src/panels/chart/context-menu.ts
+msgid "设置…"
+msgstr "设置…"
+
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "设置页"
 msgstr "设置页"
@@ -9197,6 +10285,19 @@ msgstr "请先选一张图片"
 #: src/panels/chart/drawing-images.ts
 msgid "请用 JPG、PNG 或 WEBP 图片"
 msgstr "请用 JPG、PNG 或 WEBP 图片"
+
+#: src/panels/chart/GoToDateDialog.tsx
+#: src/panels/chart/ReplayDateDialog.tsx
+msgid "请选一个日期"
+msgstr "请选一个日期"
+
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "请选止的日期"
+msgstr "请选止的日期"
+
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "请选起的日期"
+msgstr "请选起的日期"
 
 #: src/panels/chart/drawing-images.ts
 msgid "读不出这张图片"
@@ -9258,10 +10359,18 @@ msgstr "费舍尔变换 Fisher"
 msgid "study.mfi.title"
 msgstr "资金流量指数 MFI"
 
+#: src/panels/chart/header-quote.ts
+msgid "资金费率"
+msgstr "资金费率"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.hma.title"
 msgstr "赫尔移动平均线 HMA"
+
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "起"
+msgstr "起"
 
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "起点文字"
@@ -9274,6 +10383,14 @@ msgstr "起点背景"
 #: src/panels/chart/drawing-settings/ForecastRows.tsx
 msgid "起点边框"
 msgstr "起点边框"
+
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "起的日期或时刻不对"
+msgstr "起的日期或时刻不对"
+
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "起要在止之前"
+msgstr "起要在止之前"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9434,6 +10551,10 @@ msgstr "足迹图"
 msgid "足迹图设置"
 msgstr "足迹图设置"
 
+#: src/panels/chart/limit-lines.ts
+msgid "跌停"
+msgstr "跌停"
+
 #: src/panels/chart/drawing-settings/settings-labels.ts
 msgid "距离"
 msgstr "距离"
@@ -9457,7 +10578,12 @@ msgstr "路径"
 msgid "路标"
 msgstr "路标"
 
+#: src/panels/chart/ReplayBar.tsx
+msgid "跳回实时"
+msgstr "跳回实时"
+
 #: src/panels/chart/drawing-settings/InputsTab.tsx
+#: src/panels/chart/position-pnl.ts
 msgid "跳数"
 msgstr "跳数"
 
@@ -9466,14 +10592,36 @@ msgstr "跳数"
 msgid "study.skip-zeros-sma.title"
 msgstr "跳零简单均线"
 
+#: src/panels/chart/GoToDateDialog.tsx
+#: src/panels/chart/RangeBar.tsx
+msgid "转到"
+msgstr "转到"
+
+#: src/panels/chart/context-menu.ts
+#: src/panels/chart/GoToDateDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "转到日期"
 msgstr "转到日期"
 
+#. placeholder {0}: hotkeyText('chart.goToDate')
+#: src/panels/chart/RangeBar.tsx
+msgctxt "tooltip"
+msgid "转到日期 {0}"
+msgstr "转到日期 {0}"
+
+#: src/panels/chart/context-menu.ts
+msgid "转到日期…"
+msgstr "转到日期…"
+
+#. placeholder {0}: noData()
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
-msgid "转到日期（{NO_DATA}）"
-msgstr "转到日期（{NO_DATA}）"
+msgid "转到日期（{0}）"
+msgstr "转到日期（{0}）"
+
+#: src/panels/chart/GoToDateDialog.tsx
+msgid "转到的方式"
+msgstr "转到的方式"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9513,6 +10661,11 @@ msgstr "较长影线最小高度（最小价位数）（值）"
 msgid "输入"
 msgstr "输入"
 
+#: src/panels/chart/IntervalInputDialog.tsx
+msgctxt "tooltip"
+msgid "输入周期后回车切过去：数字是分钟，可以加单位 s 秒、m 分、h 时、d 日、w 周、M 月；Esc 取消。"
+msgstr "输入周期后回车切过去：数字是分钟，可以加单位 s 秒、m 分、h 时、d 日、w 周、M 月；Esc 取消。"
+
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/RangeStyleRows.tsx
 #: src/panels/chart/drawing-settings/settings-labels.ts
@@ -9550,6 +10703,11 @@ msgstr "过滤色"
 msgid "chart.pane.restore"
 msgstr "还原窗格"
 
+#. placeholder {0}: formatQuantity(left, 'base')
+#: src/panels/chart/trade-feed.ts
+msgid "还差 {0}"
+msgstr "还差 {0}"
+
 #: src/panels/chart/IndicatorTemplatesDialog.tsx
 msgid "还没有指标模板：在图上加好指标后在这里存。"
 msgstr "还没有指标模板：在图上加好指标后在这里存。"
@@ -9575,9 +10733,17 @@ msgctxt "tooltip"
 msgid "还没有脚本"
 msgstr "还没有脚本"
 
+#: src/panels/chart/studies.ts
+msgid "还没有计算实现"
+msgstr "还没有计算实现"
+
 #: src/panels/chart/ChartBody.tsx
 msgid "还画不了"
 msgstr "还画不了"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "这一刻没有逐笔：现在开回放交易会按 K 线估算。"
+msgstr "这一刻没有逐笔：现在开回放交易会按 K 线估算。"
 
 #: src/panels/chart/status-line.ts
 msgctxt "tooltip"
@@ -9597,13 +10763,30 @@ msgstr "这个周期没有数据"
 msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
 msgstr "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
 
+#. placeholder {0}: coverage!.finest
+#: src/panels/chart/ReplayDateDialog.tsx
+msgid "这个起点没有逐笔：回放交易会按 {0} K 线估算。"
+msgstr "这个起点没有逐笔：回放交易会按 {0} K 线估算。"
+
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "这张图上的数据源、指标和绘图。"
 msgstr "这张图上的数据源、指标和绘图。"
 
+#. placeholder {0}: clockText(replayTime(replay, now), zone)
+#. placeholder {1}: zoneShort(zone)
+#: src/panels/chart/ReplayStatus.tsx
+msgctxt "tooltip"
+msgid "这张图在回放：K 线按回放时刻（{0} {1}）走，不是实时行情"
+msgstr "这张图在回放：K 线按回放时刻（{0} {1}）走，不是实时行情"
+
 #: src/panels/chart/adjust-mode.ts
 msgid "这张图的柱从逐笔建，没有复权"
 msgstr "这张图的柱从逐笔建，没有复权"
+
+#. placeholder {0}: showTime(first, view.zone, view.frame)
+#: src/panels/chart/go-to.ts
+msgid "这张图的柱是逐笔建的，只有 {0} 起的；调大「加载天数」能看更早的"
+msgstr "这张图的柱是逐笔建的，只有 {0} 起的；调大「加载天数」能看更早的"
 
 #: src/panels/chart/ReplayTemplatesDialog.tsx
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
@@ -9612,6 +10795,14 @@ msgstr "这根柱存不成模板：起点要早于最新一根 K 线，数据源
 #: src/panels/chart/drawing-settings/TextTab.tsx
 msgid "这种绘图没有文字选项。"
 msgstr "这种绘图没有文字选项。"
+
+#: src/panels/chart/ChartAccountStrip.tsx
+msgid "连接"
+msgstr "连接"
+
+#: src/panels/chart/ChartAccountStrip.tsx
+msgid "连接您的交易账户以进行交易"
+msgstr "连接您的交易账户以进行交易"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9642,6 +10833,16 @@ msgstr "迪纳波利优选随机"
 msgid "study.stochastic-dinapoli.short"
 msgstr "迪纳波利随机"
 
+#: src/panels/chart/ReplayBar.tsx
+#: src/panels/chart/ReplayTool.tsx
+msgid "退出回放"
+msgstr "退出回放"
+
+#: src/panels/chart/ReplayBar.tsx
+msgctxt "tooltip"
+msgid "退出回放（保存会话，之后可以继续）"
+msgstr "退出回放（保存会话，之后可以继续）"
+
 #: src/panels/chart/drawing-settings/StyleRow.tsx
 msgid "逆时针"
 msgstr "逆时针"
@@ -9650,17 +10851,52 @@ msgstr "逆时针"
 msgid "选「百分比」时，倍数 1 就是 1%。"
 msgstr "选「百分比」时，倍数 1 就是 1%。"
 
+#: src/panels/chart/CustomIntervalDialog.tsx
+msgctxt "tooltip"
+msgid "选一个单位或一种非时间柱，填数字，加进周期面板。"
+msgstr "选一个单位或一种非时间柱，填数字，加进周期面板。"
+
+#: src/panels/chart/TimeframeDialog.tsx
+msgctxt "tooltip"
+msgid "选一个周期，点星收藏的出现在工具条上。"
+msgstr "选一个周期，点星收藏的出现在工具条上。"
+
+#: src/panels/chart/ReplayDateDialog.tsx
+msgctxt "tooltip"
+msgid "选一个日期和时刻当回放的起点（按这张图的时区解读）；起点落在哪根 K 线就从哪根开始，早于最早有数据的时刻就从第一根可用的开始。"
+msgstr "选一个日期和时刻当回放的起点（按这张图的时区解读）；起点落在哪根 K 线就从哪根开始，早于最早有数据的时刻就从第一根可用的开始。"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "选一张图片放到图中央。"
 msgstr "选一张图片放到图中央。"
+
+#: src/panels/chart/ReplayDateDialog.tsx
+msgid "选最早有逐笔的时刻"
+msgstr "选最早有逐笔的时刻"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "选择一个品种开始看图"
 msgstr "选择一个品种开始看图"
 
+#: src/panels/chart/ReplayDateDialog.tsx
+msgid "选择回放起点"
+msgstr "选择回放起点"
+
 #: src/panels/chart/DrawingImageDialog.tsx
 msgid "选择图片"
 msgstr "选择图片"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "选择日期…"
+msgstr "选择日期…"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "选择起点"
+msgstr "选择起点"
+
+#: src/panels/chart/ReplayDateDialog.tsx
+msgid "选第一个可用日"
+msgstr "选第一个可用日"
 
 #: src/panels/chart/drawing-settings/GhostFeedRows.tsx
 #: src/panels/chart/drawing-settings/StyleRow.tsx
@@ -9679,6 +10915,7 @@ msgid "indicator.requires.tape"
 msgstr "逐笔"
 
 #: src/panels/chart/drawing-settings/VisibilityTab.tsx
+#: src/panels/chart/studies.ts
 msgid "逐笔"
 msgstr "逐笔"
 
@@ -9742,9 +10979,25 @@ msgstr "重置周期"
 msgid "chart.nav.reset"
 msgstr "重置图表视图"
 
+#: src/panels/chart/context-menu.ts
+msgid "重置图表视图"
+msgstr "重置图表视图"
+
+#: src/panels/chart/time-axis-menu.ts
+msgid "重置时间坐标"
+msgstr "重置时间坐标"
+
 #: src/panels/chart/ChartBody.tsx
 msgid "重试"
 msgstr "重试"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "重选起点"
+msgstr "重选起点"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "重选起点：点图上一根 K 线"
+msgstr "重选起点：点图上一根 K 线"
 
 #: src/panels/chart/ChartBody.tsx
 msgid "量"
@@ -9795,6 +11048,10 @@ msgstr "量程比"
 msgid "study.volume-bar-range-ratio.short"
 msgstr "量程比"
 
+#: src/panels/chart/position-pnl.ts
+msgid "金额"
+msgstr "金额"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/pine-titles.ts
 msgid "study.chande-kroll-stop.title"
@@ -9832,6 +11089,7 @@ msgstr "锁定的不能删"
 msgid "锁定的绘图不能删，先解锁"
 msgstr "锁定的绘图不能删，先解锁"
 
+#: src/panels/chart/context-menu.ts
 #: src/panels/chart/spec.tsx
 msgid "锁定纵向光标"
 msgstr "锁定纵向光标"
@@ -10094,6 +11352,7 @@ msgstr "阿隆震荡指标 Aroon Osc"
 msgid "study.gaps.input.limitTrail"
 msgstr "限制缺口最长几根"
 
+#: src/panels/chart/axis-values.ts
 #: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/drawing-context-menu.tsx
 #: src/panels/chart/drawing-settings/PositionStyleRows.tsx
@@ -10139,6 +11398,10 @@ msgstr "隐藏背离"
 #: src/panels/chart/study-input-labels.ts
 msgid "study.cluster-statistics.input.hideHeaders"
 msgstr "隐藏行名（指着时显示）"
+
+#: src/panels/chart/ReplayBar.tsx
+msgid "随机 K 线"
+msgstr "随机 K 线"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -10227,6 +11490,7 @@ msgctxt "窗格页"
 msgid "面板"
 msgstr "面板"
 
+#: src/panels/chart/compare.ts
 #: src/panels/chart/shared.ts
 msgid "面积"
 msgstr "面积"
@@ -10257,6 +11521,7 @@ msgid "study.pattern-on-neck.title"
 msgstr "颈上线"
 
 #: src/panels/chart/ColorPanel.tsx
+#: src/panels/chart/compare.ts
 #: src/panels/chart/drawing-settings/settings-labels.ts
 #: src/panels/chart/SelectedToolbar.tsx
 msgid "颜色"
@@ -10352,6 +11617,14 @@ msgstr "高点 左边几根"
 msgid "study.pivots-high-low.input.highLabelColor"
 msgstr "高点 标签色"
 
+#: src/panels/chart/axis-values.ts
+msgid "高点和低点"
+msgstr "高点和低点"
+
+#: src/panels/chart/axis-values.ts
+msgid "高点和低点颜色"
+msgstr "高点和低点颜色"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.vsa-better-volume.input.green"
@@ -10381,6 +11654,7 @@ msgstr "黑色纺锤线"
 msgid "默认"
 msgstr "默认"
 
+#: src/panels/chart/context-menu.ts
 #: src/panels/chart/spec.tsx
 msgid "鼠标"
 msgstr "鼠标"

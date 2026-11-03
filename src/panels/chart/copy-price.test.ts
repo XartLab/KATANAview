@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi, beforeAll } from 'vite-plus/test'
 import { copyImage, copyText, priceCopyText } from './copy-price'
+import { activateLocale } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 describe('复制价格的文本', () => {
   it('按品种的小数位补足位数，不带千分位，不写科学计数', () => {

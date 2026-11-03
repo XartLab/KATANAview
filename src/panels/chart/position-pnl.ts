@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
 import { D, dec, formatSignedMoney, parseDec, ZERO, type Dec } from '@katanaview/ledger'
+import type { Text } from '../kit/text'
 
 // 图上持仓线与止盈止损线上的盈亏文字（#349）：金额 / 跳数 / 百分比三选一，照 TradingView 图表设置 › Trading › Profit and loss value
 // （2026-10-17 TradingView Paper Trading 实测：持仓、括号单各有一个 Money / Ticks / % 下拉）。
@@ -7,10 +9,10 @@ import { D, dec, formatSignedMoney, parseDec, ZERO, type Dec } from '@katanaview
 // 多头价涨为正、空头价跌为正。百分比的口径（按开仓均价、不乘杠杆）TradingView 原文待核对。
 
 export type PnlUnit = 'money' | 'ticks' | 'percent'
-export const PNL_UNITS: readonly (readonly [PnlUnit, string])[] = [
-  ['money', '金额'],
-  ['ticks', '跳数'],
-  ['percent', '百分比'],
+export const PNL_UNITS: readonly (readonly [PnlUnit, Text])[] = [
+  ['money', msg`金额`],
+  ['ticks', msg`跳数`],
+  ['percent', msg`百分比`],
 ]
 export const isPnlUnit = (value: unknown): value is PnlUnit =>
   value === 'money' || value === 'ticks' || value === 'percent'
@@ -55,7 +57,7 @@ export function pnlText(
     const tick = input.tick === null ? null : parseDec(input.tick)
     if (!tick || !tick.gt(0)) return NO_PNL
     const ticks = move.div(tick)
-    return { text: `${signed(ticks, 0, 1)} 跳`, tone: toneOf(ticks) }
+    return { text: t`${signed(ticks, 0, 1)} 跳`, tone: toneOf(ticks) }
   }
   const percent = move.div(avg).times(100)
   return { text: `${signed(percent.isZero() ? ZERO : percent, 2, 2)}%`, tone: toneOf(percent) }

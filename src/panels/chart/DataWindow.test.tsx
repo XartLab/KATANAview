@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vite-plus/test'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import { textOf } from '../kit/text'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { DataWindow } from './DataWindow'
 import type { LegendValues } from './LiveChart'
 import { chartSpec } from './spec'
+import { activateLocale, i18n } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
+
+// 渲染用到 useLingui 的组件要包 I18nProvider。
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 const values = (patch: Partial<LegendValues> = {}): LegendValues => ({
   bar: { time: 0, open: 100, high: 112.5, low: 98.25, close: 105.5, volume: 25_000 },

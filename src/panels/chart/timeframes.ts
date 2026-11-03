@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { textOf } from '../kit/text'
 import { translateText } from '../../i18n/translate-message'
 import {
@@ -237,12 +238,12 @@ export type FrameDraft =
  */
 export function draftFrame(unit: FrameUnit, n: number, customs: readonly string[]): FrameDraft {
   const name = translateText(FRAME_UNIT_NAMES[unit])
-  if (!Number.isSafeInteger(n) || n < 1) return { ok: false, problem: `${name}要填正整数` }
+  if (!Number.isSafeInteger(n) || n < 1) return { ok: false, problem: t`${name}要填正整数` }
   const frame = canonicalFrame(unit, n)
-  if (!frame) return { ok: false, problem: `${name}最多 ${FRAME_LIMITS[unit]}，更长的换大一点的单位` }
+  if (!frame) return { ok: false, problem: t`${name}最多 ${FRAME_LIMITS[unit]}，更长的换大一点的单位` }
   const id = frameId(frame)
   const label = translateText(frameLabel(id))
-  if (TIMEFRAME_IDS.includes(id) || customs.includes(id)) return { ok: false, problem: `列表里已经有 ${label}` }
+  if (TIMEFRAME_IDS.includes(id) || customs.includes(id)) return { ok: false, problem: t`列表里已经有 ${label}` }
   return { ok: true, id, label, section: timeSectionOf(id)?.name ?? '', folded: frame.unit !== unit }
 }
 

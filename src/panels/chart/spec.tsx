@@ -35,7 +35,7 @@ import { ChartBody } from './ChartBody'
 import { canvasFields, gridFields } from './canvas-appearance'
 import { ChartTypeIcon } from './ChartTypeIcon'
 import { chartTypeEntries } from './chart-type-menu'
-import { goToDateEntry, NO_DATA } from './context-menu'
+import { goToDateEntry, noData } from './context-menu'
 import { ALL_DRAWING_TOOLS, visibleTools } from './drawings'
 import { DrawingSettingsDialog } from './DrawingSettingsDialog'
 import { GoToDateDialog } from './GoToDateDialog'
@@ -1355,7 +1355,7 @@ const tools: ToolSpec[] = [
         : mode
           ? t`另一张图正在回放`
           : ctx.instance.symbol === null
-            ? NO_DATA
+            ? noData()
             : replayBlocker(ctx.settings)
       return {
         type: 'item',
@@ -1577,7 +1577,7 @@ const tools: ToolSpec[] = [
       ctx.instance.symbol === null ? (
         <ToolButton
           label={t`截图`}
-          title={t({ message: `截图（${NO_DATA}）`, context: 'tooltip' })}
+          title={t({ message: `截图（${noData()}）`, context: 'tooltip' })}
           disabled
           onClick={() => {}}
         >
@@ -1592,7 +1592,7 @@ const tools: ToolSpec[] = [
       ),
     menu: (ctx) =>
       ctx.instance.symbol === null
-        ? { type: 'item', label: t`截图`, hint: NO_DATA, disabled: true, onSelect: () => {} }
+        ? { type: 'item', label: t`截图`, hint: noData(), disabled: true, onSelect: () => {} }
         : { type: 'submenu', label: t`截图`, entries: screenshotEntries(ctx) },
   },
   {
@@ -1604,7 +1604,7 @@ const tools: ToolSpec[] = [
     render: (ctx) => (
       <ToolButton
         label={t`转到日期`}
-        title={ctx.instance.symbol ? undefined : t({ message: `转到日期（${NO_DATA}）`, context: 'tooltip' })}
+        title={ctx.instance.symbol ? undefined : t({ message: `转到日期（${noData()}）`, context: 'tooltip' })}
         hotkey="chart.goToDate"
         disabled={ctx.instance.symbol === null}
         onClick={() => ctx.openPanelDialog('goToDate')}

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { Menu } from '@base-ui/react/menu'
 import { inferPrecision, type ChartApi, type CrosshairEvent } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
@@ -34,6 +35,7 @@ function axisLeft(api: ChartApi, y: number): number {
 }
 
 export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContext }) {
+  const { t } = useLingui()
   const { host, scope } = useTradeScope(ctx)
   // 后复权时「+」那一价不是成交价：菜单照出，项都灰着写原因
   const rescaled = useRescaled(ctx)
@@ -80,7 +82,7 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
       : []),
     {
       type: 'item',
-      label: `在 ${priceText(spot.price)} 添加提醒…`,
+      label: t`在 ${priceText(spot.price)} 添加提醒…`,
       hint: rescaled ? rescaledHint() : undefined,
       disabled: rescaled,
       onSelect: () => ctx.openDialog({ type: 'alert', symbol, price: spot.price }),
@@ -101,7 +103,7 @@ export function TradePlus({ api, ctx }: { api: ChartApi | null; ctx: PanelContex
     >
       <Menu.Trigger
         className="kc-trade-plus"
-        aria-label={scope ? `在 ${priceText(spot.price)} 下单` : `在 ${priceText(spot.price)} 加提醒`}
+        aria-label={scope ? t`在 ${priceText(spot.price)} 下单` : t`在 ${priceText(spot.price)} 加提醒`}
         style={{ top: spot.y - SIZE / 2, left: spot.left }}
         onPointerEnter={() => {
           cancelHide()

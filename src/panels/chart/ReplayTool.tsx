@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { openSourceIds } from '../../connections/connection'
 import { useSelector } from '@tanstack/react-store'
 import { Rewind } from 'lucide-react'
@@ -14,22 +15,24 @@ import { enterReplay, exitReplay, replayProblem } from './replay-session'
 
 /** 回放按钮现在的状态：按下了没有、点了干什么、不能点的原因。工具条和 ⋮ 菜单共用。 */
 export function useReplayButton(ctx: PanelContext) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   // 服务的数据源清单到了才认得到经服务的数据源（replayProblem 按它找），要订阅。
   useServiceSources()
   const mode = useReplayMode()
   const on = mode?.owner === ctx.instance.id
-  const problem = on ? null : mode ? '另一张图正在回放' : replayProblem(ctx, connections)
+  const problem = on ? null : mode ? t`另一张图正在回放` : replayProblem(ctx, connections)
   return { on, problem, toggle: () => (on ? exitReplay(ctx) : enterReplay(ctx)) }
 }
 
 export function ReplayTool({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const { on, problem, toggle } = useReplayButton(ctx)
   return (
     <ToolButton
-      label="回放"
-      title={problem ? `回放（${problem}）` : on ? '退出回放' : '回放：从过去的某一刻重放行情'}
+      label={t`回放`}
+      title={problem ? t`回放（${problem}）` : on ? t`退出回放` : t`回放：从过去的某一刻重放行情`}
       pressed={on}
       disabled={problem !== null}
       onClick={toggle}
