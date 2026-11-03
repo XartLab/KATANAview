@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu } from '@base-ui/react/context-menu'
+import { plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { LEVEL_NAMES, log, sourceLabel, type LogEntry, type LogLevel } from '../../logging/log'
@@ -20,6 +22,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 // 颜色之外每行带级别的字（读屏用），整行的 title 是完整的消息。
 
 export function LogsBody({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const entries = useSyncExternalStore(log.subscribe, log.entries, log.entries)
   const levelKey = (ctx.settings.levels as string[]).join(',')
   const source = String(ctx.settings.source)
@@ -32,17 +35,17 @@ export function LogsBody({ ctx }: { ctx: PanelContext }) {
 
   if (entries.length === 0)
     return (
-      <PanelState title="还没有日志">
-        <p>软件里发生的事记在这里：连接、提醒、工作区、Agent 动作和出错。只存在内存里，关掉页面就没了，要留就导出。</p>
+      <PanelState title={t`还没有日志`}>
+        <p>{t`软件里发生的事记在这里：连接、提醒、工作区、Agent 动作和出错。只存在内存里，关掉页面就没了，要留就导出。`}</p>
       </PanelState>
     )
   if (rows.length === 0)
     return (
       <PanelState
-        title="没有符合条件的日志"
-        actions={<Button onClick={() => ctx.dispatch({ type: 'resetTab', tab: 'view' })}>清除筛选</Button>}
+        title={t`没有符合条件的日志`}
+        actions={<Button onClick={() => ctx.dispatch({ type: 'resetTab', tab: 'view' })}>{t`清除筛选`}</Button>}
       >
-        <p>一共 {entries.length} 条，被级别、来源或搜索筛掉了。</p>
+        <p>{t`${plural(entries.length, { other: '一共 # 条' })}，被级别、来源或搜索筛掉了。`}</p>
       </PanelState>
     )
 
@@ -50,6 +53,7 @@ export function LogsBody({ ctx }: { ctx: PanelContext }) {
 }
 
 function LogList({ ctx, rows, autoScroll }: { ctx: PanelContext; rows: readonly LogEntry[]; autoScroll: boolean }) {
+  const { t } = useLingui()
   useDisplayZone()
   const host = usePanelHost()
   // 选中的一行（点一下选中，再点取消不做；「问 Agent」取它）。右键落在哪一行就选哪一行。
@@ -94,7 +98,7 @@ function LogList({ ctx, rows, autoScroll }: { ctx: PanelContext; rows: readonly 
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
-        render={<div role="table" tabIndex={0} aria-label="日志" aria-rowcount={rows.length + 1} />}
+        render={<div role="table" tabIndex={0} aria-label={t`日志`} aria-rowcount={rows.length + 1} />}
         className="kc-logs"
         onKeyDown={onKeyDown}
         onContextMenu={(event) => {
@@ -107,9 +111,9 @@ function LogList({ ctx, rows, autoScroll }: { ctx: PanelContext; rows: readonly 
         }}
       >
         <div className="kc-logs-head" role="row" aria-rowindex={1}>
-          <span role="columnheader">时间</span>
-          <span role="columnheader">来源</span>
-          <span role="columnheader">消息</span>
+          <span role="columnheader">{t`时间`}</span>
+          <span role="columnheader">{t`来源`}</span>
+          <span role="columnheader">{t`消息`}</span>
         </div>
         <div ref={scroller} className="kc-logs-scroll" role="rowgroup">
           <div className="kc-logs-rows" style={{ height: virtualizer.getTotalSize() }}>
@@ -134,7 +138,7 @@ function LogList({ ctx, rows, autoScroll }: { ctx: PanelContext; rows: readonly 
                     {sourceLabel(row.source)}
                   </span>
                   <span role="cell" className="kc-logs-message">
-                    <span className="kc-visually-hidden">{LEVEL_NAMES[row.level as LogLevel]}：</span>
+                    <span className="kc-visually-hidden">{t`${LEVEL_NAMES[row.level as LogLevel]}：`}</span>
                     {row.message}
                   </span>
                 </div>
@@ -145,7 +149,7 @@ function LogList({ ctx, rows, autoScroll }: { ctx: PanelContext; rows: readonly 
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label="日志菜单">
+          <ContextMenu.Popup className="k-pop" aria-label={t`日志菜单`}>
             <MenuEntries entries={[askAgentEntry(() => ask(selectedRow))]} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>

@@ -4,6 +4,7 @@ import { CATALOG_ITEMS } from '../catalog'
 import { accountColumns, accountColumnSpecs } from '../accounts/accounts-columns'
 import { accountsSpec } from '../accounts/spec'
 import { resolveSettings } from '../kit/config'
+import { labelText } from '../kit/label-text'
 import type { MenuEntry, PanelAction, PanelContext, PanelSpec } from '../kit/types'
 import { orderColumns } from './orders-columns'
 import { ordersSpec } from '../orders/spec'
@@ -152,7 +153,7 @@ describe('列里的文字（用固定的行）', () => {
       expect(column.text(row)).toBe(DASH)
       expect(column.title?.(row)).toContain('不猜')
     }
-    expect(accountColumnSpecs.find((item) => item.id === 'openPnl')?.label).toBe('浮动盈亏')
+    expect(labelText(accountColumnSpecs.find((item) => item.id === 'openPnl')!.label)).toBe('浮动盈亏')
   })
 
   it('订单与交易表：排序键是数值 / 时间，不是显示出来的字', () => {

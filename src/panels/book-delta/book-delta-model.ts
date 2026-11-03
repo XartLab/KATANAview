@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthLevel } from '@katanaview/chart'
+import type { MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import { formatHourMinute } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
 import { groupSide } from '../kit/grouping'
@@ -17,11 +19,11 @@ import { formatQuantity, type QuantityUnits } from '../kit/quantity-format'
 export type DeltaPeriod = '1h' | '4h' | '12h' | '1d'
 
 /** 照 OpenMarket 的四个时段。 */
-export const PERIODS: readonly (readonly [DeltaPeriod, string])[] = [
-  ['1h', '1 小时'],
-  ['4h', '4 小时'],
-  ['12h', '12 小时'],
-  ['1d', '1 天'],
+export const PERIODS: readonly (readonly [DeltaPeriod, MessageDescriptor])[] = [
+  ['1h', msg`1 小时`],
+  ['4h', msg`4 小时`],
+  ['12h', msg`12 小时`],
+  ['1d', msg`1 天`],
 ]
 
 const PERIOD_MS: Record<DeltaPeriod, number> = {
@@ -170,7 +172,7 @@ export function histogram(snapshots: readonly (Book | null)[], now: Book | null,
 export const formatChange = (value: number, units: QuantityUnits) =>
   `${value > 0 ? '+' : ''}${formatQuantity(value, units)}`
 
-/** 直方图下面的时刻：格初按显示时区的 HH:MM；最后一格写「现在」（OpenMarket 写 now）。 */
-export function bucketLabel(start: number, last: boolean, zone?: DisplayZone): string {
-  return last ? '现在' : formatHourMinute(start, zone)
+/** 直方图下面的时刻：格初按显示时区的 HH:MM；最后一格写 nowLabel（OpenMarket 写 now；文字由主线程按界面语言给，Worker 里不翻译）。 */
+export function bucketLabel(start: number, last: boolean, nowLabel: string, zone?: DisplayZone): string {
+  return last ? nowLabel : formatHourMinute(start, zone)
 }

@@ -28,6 +28,7 @@ export const sourceOptions = (): readonly (readonly [string, string])[] => [
   ['all', t`全部来源`],
   ...LOG_SOURCES.map((source): readonly [string, string] => [
     source.id,
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 来源树缩进用的全角空格
     `${'　'.repeat(sourceDepth(source.id))}${source.label}`,
   ]),
 ]

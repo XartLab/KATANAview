@@ -54,7 +54,9 @@ function Reasoning({ text }: ReasoningMessagePartProps) {
   return (
     <details className="kc-chat-step is-thinking">
       <summary>
-        <span>思考</span>
+        <span>
+          <Trans>思考</Trans>
+        </span>
       </summary>
       <p className="kc-chat-thinking">{text}</p>
     </details>
@@ -65,7 +67,9 @@ function Data({ data }: DataMessagePartProps<string>) {
   return (
     <details className="kc-chat-step">
       <summary>
-        <span>数据</span>
+        <span>
+          <Trans>数据</Trans>
+        </span>
       </summary>
       <pre>{data}</pre>
     </details>

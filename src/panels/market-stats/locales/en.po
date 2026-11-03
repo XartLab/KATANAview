@@ -6,3 +6,91 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
+
+#. placeholder {0}: names[0]
+#. placeholder {1}: text(left)
+#. placeholder {2}: names[1]
+#. placeholder {3}: text(right)
+#: src/panels/market-stats/ShareBar.tsx
+msgid "{label}：{0} {1}，{2} {3}"
+msgstr "{label}: {0} {1}, {2} {3}"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "{symbol} 市场统计：最近 15 分钟每 10 秒的成交笔数、订单簿深度与主动买卖成交额，指着图看某一刻"
+msgstr "{symbol} Market stats: trades per 10 seconds over the last 15 minutes, order book depth and aggressive buy/sell value; hover the chart for a moment"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "不支持"
+msgstr "Not supported"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "主动买"
+msgstr "Aggressive buy"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "主动卖"
+msgstr "Aggressive sell"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "买盘"
+msgstr "Bids"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "出错"
+msgstr "Faulted"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "加载中"
+msgstr "Loading"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "卖盘"
+msgstr "Asks"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "市场统计不显示任何数字"
+msgstr "Market stats shows no numbers"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "市场统计要逐笔成交、实时订单簿与订单簿历史。"
+msgstr "Market stats needs tick-by-tick trades, the live order book and order book history."
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "成交流"
+msgstr "Trade flow"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "成交流 · {at}"
+msgstr "Trade flow · {at}"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "成交流 · 24 小时"
+msgstr "Trade flow · 24h"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "正在取最近的成交与订单簿"
+msgstr "Loading recent trades and order books"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "没取到成交或订单簿，过一会儿再取"
+msgstr "Could not get trades or order books; retrying shortly"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "订单簿深度"
+msgstr "Order book depth"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "订单簿深度 · {at}"
+msgstr "Order book depth · {at}"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "订单簿深度 · ±2.5%"
+msgstr "Order book depth · ±2.5%"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "这个数据源不提供逐笔或订单簿历史"
+msgstr "This data source does not provide tick-by-tick trades or order book history"
+
+#: src/panels/market-stats/MarketStatsBody.tsx
+msgid "选择一个品种看它的成交与订单簿"
+msgstr "Select an instrument to see its trades and order book"

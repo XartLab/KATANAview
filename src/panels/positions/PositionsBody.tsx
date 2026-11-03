@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useLingui } from '@lingui/react/macro'
+import { plural } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../../ui/Button'
@@ -47,37 +48,50 @@ import { usePositionBookInput } from '../ledger-tables/use-book-input'
 const columnIds = positionColumns.map((column) => column.id)
 
 function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: boolean }) {
+  const { t } = useLingui()
   // 一个都算不出来写「—」，不写 0
   const money = (list: BookTotals['openPnl']) => moneyText(list.length > 0 ? list : null, true)
   const pnl = totals.openPnl[0]
   return (
     <div className="kc-pb-foot">
-      <span>
-        {totals.instruments} 品种 · {totals.rows} 行
-      </span>
-      <span>视角 {view}</span>
+      <span>{t`${plural(totals.instruments, { other: '# 品种' })} · ${plural(totals.rows, { other: '# 行' })}`}</span>
+      <span>{t`视角 ${view}`}</span>
       <span className="kc-pb-sum">
-        合计市值 <b>{money(totals.marketValue)}</b>
+        <Trans>
+          合计市值 <b>{money(totals.marketValue)}</b>
+        </Trans>
         {totals.notional.length > 0 && (
           <>
-            {' · '}名义 <b>{money(totals.notional)}</b>
+            {' · '}
+            <Trans>
+              名义 <b>{money(totals.notional)}</b>
+            </Trans>
           </>
         )}
-        {' · '}浮盈 <b className={pnl ? `is-${sign(pnl.amount) ?? 'flat'}` : undefined}>{money(totals.openPnl)}</b>
+        {' · '}
+        <Trans>
+          浮盈 <b className={pnl ? `is-${sign(pnl.amount) ?? 'flat'}` : undefined}>{money(totals.openPnl)}</b>
+        </Trans>
         {totals.missing > 0 && totals.estimated && (
-          <span className="kc-pb-tag is-warn" title={`${totals.missing} 个仓位没有行情，没算进合计`}>
-            缺 {totals.missing}
+          <span
+            className="kc-pb-tag is-warn"
+            title={t({
+              message: `${plural(totals.missing, { other: '# 个仓位没有行情，没算进合计' })}`,
+              context: 'tooltip',
+            })}
+          >
+            {t`缺 ${totals.missing}`}
           </span>
         )}
         {totals.estimated && (
-          <span className="kc-pb-tag" title="用实时价算出来的，不是对账后的数">
-            估算
+          <span className="kc-pb-tag" title={t({ message: '用实时价算出来的，不是对账后的数', context: 'tooltip' })}>
+            {t`估算`}
           </span>
         )}
       </span>
       {hint && (
         <span className="kc-pb-hint">
-          没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。
+          {t`没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。`}
         </span>
       )}
     </div>
@@ -85,7 +99,7 @@ function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: 
 }
 
 export function PositionsBody({ ctx }: { ctx: PanelContext }) {
-  const { i18n } = useLingui()
+  const { i18n, t } = useLingui()
   const host = usePanelHost()
   const input = usePositionBookInput()
   // 回放账户开着还是结束了决定「平仓」能不能下单：订阅 Gateway 的版本，变了重算
@@ -150,7 +164,11 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         instrument: first.leg.instrument,
         side: first.side,
         qty: first.qty,
-        why: `${i18n._(ACTION_NAME[action])}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、${action === 'reverse' ? '两倍' : '同'}数量，价格填你实际成交的价。${more > 0 ? `还有 ${more} 条要逐条补录。` : ''}`,
+        why:
+          (action === 'reverse'
+            ? t`${i18n._(ACTION_NAME[action])}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、两倍数量，价格填你实际成交的价。`
+            : t`${i18n._(ACTION_NAME[action])}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、同数量，价格填你实际成交的价。`) +
+          (more > 0 ? t`${plural(more, { other: '还有 # 条要逐条补录。' })}` : ''),
       })
     }
     if (oneTap) {
@@ -167,8 +185,8 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   }
   const everything = groupIds(tree)
   const foldEntries = (): MenuEntry[] => [
-    { type: 'item', label: '展开全部', onSelect: () => setExpanded(everything, true) },
-    { type: 'item', label: '折叠全部', onSelect: () => setExpanded(everything, false) },
+    { type: 'item', label: t`展开全部`, onSelect: () => setExpanded(everything, true) },
+    { type: 'item', label: t`折叠全部`, onSelect: () => setExpanded(everything, false) },
   ]
   const closeEntries = (picked: BookRow[]): MenuEntry[] => {
     const legs = uniqueLegs(picked.flatMap((row) => row.legs))
@@ -184,7 +202,10 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
       }
     }
     // 照 2026-10-17 TradingView Paper Trading 仓位行右键：持仓操作在前（平仓、反手；保护持仓等止盈止损做好再加）
-    return [entry('close', many ? `平仓 ${legs.length} 个仓位` : '平仓'), ...(many ? [] : [entry('reverse', '反手')])]
+    return [
+      entry('close', many ? t`${plural(legs.length, { other: '平仓 # 个仓位' })}` : t`平仓`),
+      ...(many ? [] : [entry('reverse', t`反手`)]),
+    ]
   }
   const rowMenu = (picked: BookRow[]): MenuEntry[] => {
     const one = picked.length === 1 ? picked[0] : null
@@ -193,8 +214,8 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
       { type: 'separator' },
       {
         type: 'item',
-        label: '在图上打开',
-        hint: ctx.instance.group === null ? '先联动' : undefined,
+        label: t`在图上打开`,
+        hint: ctx.instance.group === null ? t`先联动` : undefined,
         disabled: one === null || one.instrument === null,
         onSelect: () => one && openChart(one),
       },
@@ -202,12 +223,12 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         ? [
             {
               type: 'item' as const,
-              label: isExpanded(one) ? '折叠' : '展开',
+              label: isExpanded(one) ? t`折叠` : t`展开`,
               onSelect: () => setExpanded([one.id], !isExpanded(one)),
             },
           ]
         : []),
-      { type: 'item', label: '交易设置…', onSelect: () => ctx.openSettings('trading') },
+      { type: 'item', label: t`交易设置…`, onSelect: () => ctx.openSettings('trading') },
     ]
   }
 
@@ -217,22 +238,22 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         <NoAccountsHint />
       ) : tree.totals.rows === 0 ? (
         <PanelState
-          title="现在没有仓位"
+          title={t`现在没有仓位`}
           actions={
             <Button variant="primary" onClick={() => ctx.openPanelDialog('execution')}>
-              补录成交…
+              {t`补录成交…`}
             </Button>
           }
         >
-          <p>仓位从成交算出来：买入多于卖出是多头，反过来是空头，平完就从这里消失（已平的成交在交易表里）。</p>
+          <p>{t`仓位从成交算出来：买入多于卖出是多头，反过来是空头，平完就从这里消失（已平的成交在交易表里）。`}</p>
         </PanelState>
       ) : (
         <>
           <div className="kc-pb-bar">
-            <span className="kc-pb-bar-label">视角</span>
+            <span className="kc-pb-bar-label">{t`视角`}</span>
             <Segmented
               size="sm"
-              label="视角"
+              label={t`视角`}
               value={view}
               options={optionsText(BOOK_VIEWS)}
               onValue={(value) => ctx.dispatch({ type: 'set', key: 'view', value })}
@@ -242,13 +263,13 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
                 {notice.text}
               </span>
             )}
-            <span className="kc-pb-set" aria-label="仓位所在的账户">
-              账户
+            <span className="kc-pb-set" aria-label={t`仓位所在的账户`}>
+              {t`账户`}
               {tree.accounts.map((account) => (
                 <span
                   key={account.id}
                   className="kc-pb-set-item"
-                  title={`${account.name}${account.sim ? `（${i18n._(SIM_TAG_HINT[account.sim])}）` : ''}`}
+                  title={account.sim ? t`${account.name}（${i18n._(SIM_TAG_HINT[account.sim])}）` : account.name}
                 >
                   <span className="kc-pb-acc">{account.code}</span>
                   {account.sim && <span className="kc-pb-tag is-sim">{account.sim}</span>}
@@ -262,7 +283,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
               columns={positionColumns}
               rows={rows}
               rowId={(row) => row.id}
-              label={`仓位簿 · 按${viewName(view)}`}
+              label={t`仓位簿 · 按${viewName(view)}`}
               exportName="positions"
               presorted
               rowTree={(row) => ({ level: row.level + 1, expanded: row.kind === 'group' ? row.expanded : undefined })}

@@ -6,3 +6,143 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid " · 已冻结"
+msgstr " · 已冻结"
+
+#. placeholder {0}: status.rows
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "{0, plural, other {# 段}}"
+msgstr "{0, plural, other {# 段}}"
+
+#. placeholder {0}: hotkeyText('tape.clear')
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "{symbol} Bid/Ask Tape：{0} 清空，右键打开菜单"
+msgstr "{symbol} Bid/Ask Tape：{0} 清空，右键打开菜单"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "{symbol} 每个价差里的成交：最新的在最上面"
+msgstr "{symbol} 每个价差里的成交：最新的在最上面"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "Ask 成交"
+msgstr "Ask 成交"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "Bid 成交"
+msgstr "Bid 成交"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "Bid/Ask Tape 不显示任何成交"
+msgstr "Bid/Ask Tape 不显示任何成交"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "Bid/Ask Tape 菜单"
+msgstr "Bid/Ask Tape 菜单"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "不支持"
+msgstr "不支持"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "买"
+msgstr "买"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "价差内"
+msgstr "价差内"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "价差外"
+msgstr "价差外"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "分不出打在买一、价差内还是卖一。"
+msgstr "分不出打在买一、价差内还是卖一。"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "卖"
+msgstr "卖"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "复制面板"
+msgstr "复制面板"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "成交与累计 Delta"
+msgstr "成交与累计 Delta"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "打在买一的量（主动卖）与负的 Delta；留空用主题色的跌色"
+msgstr "打在买一的量（主动卖）与负的 Delta；留空用主题色的跌色"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "打在价差里的量；留空用主题色"
+msgstr "打在价差里的量；留空用主题色"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "打在卖一的量（主动买）与正的 Delta；留空用主题色的涨色"
+msgstr "打在卖一的量（主动买）与正的 Delta；留空用主题色的涨色"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "时间"
+msgstr "时间"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "时间显示毫秒"
+msgstr "时间显示毫秒"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "未命名"
+msgstr "未命名"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "模板"
+msgstr "模板"
+
+#. placeholder {0}: ctx.instance.config.template ?? t`未命名`
+#: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "模板：{0}"
+msgstr "模板：{0}"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "等待"
+msgstr "等待"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "等成交…"
+msgstr "等成交…"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "设置"
+msgstr "设置"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "设置…"
+msgstr "设置…"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "这一段有高于卖一、低于买一的成交（扫穿）时，那一列用这个颜色；留空用主题色"
+msgstr "这一段有高于卖一、低于买一的成交（扫穿）时，那一列用这个颜色；留空用主题色"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "这个数据源不提供逐笔成交"
+msgstr "这个数据源不提供逐笔成交"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "这个数据源的成交不带买一卖一"
+msgstr "这个数据源的成交不带买一卖一"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "选择一个品种看它每个价差里的成交"
+msgstr "选择一个品种看它每个价差里的成交"

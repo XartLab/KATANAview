@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import { tableAppearance, type TableAppearance } from '../kit/table-appearance'
 import type { Settings } from '../kit/types'
 import { LIQUIDATION_TIERS, scaledTiers, TRADE_TIERS, type FlowSection } from './tl-model'
@@ -7,9 +8,9 @@ import { LIQUIDATION_TIERS, scaledTiers, TRADE_TIERS, type FlowSection } from '.
 // 外观照表格面板共用的三组（kit/table-appearance.ts），行高默认 25px（OpenMarket 的普通行高）。
 
 export const SECTIONS = [
-  ['both', '两段'],
-  ['trades', '成交'],
-  ['liquidations', '强平'],
+  ['both', msg`两段`],
+  ['trades', msg({ message: '成交', context: '成交与强平' })],
+  ['liquidations', msg`强平`],
 ] as const
 export type SectionsSetting = (typeof SECTIONS)[number][0]
 

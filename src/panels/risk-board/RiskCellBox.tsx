@@ -8,7 +8,7 @@ import { LEVEL_TEXT, type RiskCell } from './risk-board-model'
 // 三档：正常 / 接近 / 越限；颜色之外还有文字。越限整格边框红，接近边框琥珀（设计卡 RiskBoard）。
 
 export function RiskCellBox({ cell }: { cell: RiskCell }) {
-  const { i18n } = useLingui()
+  const { i18n, t } = useLingui()
   const percent = cell.usage === null ? null : Math.round(cell.usage * 100)
   return (
     <li className={`kc-rb-cell is-${cell.level}`} data-testid={`cell-${cell.kind}-${cell.code}`}>
@@ -25,19 +25,19 @@ export function RiskCellBox({ cell }: { cell: RiskCell }) {
       </div>
       {percent === null ? (
         <>
-          <span className="kc-rb-limit">限额 {cell.limitText}</span>
-          <p className="kc-rb-note">{cell.note ?? '暂时算不出'}</p>
+          <span className="kc-rb-limit">{t`限额 ${cell.limitText}`}</span>
+          <p className="kc-rb-note">{cell.note ?? t`暂时算不出`}</p>
         </>
       ) : (
         <>
           <div className="kc-rb-read">
-            <Lcd label={cell.estimate ? '当前 · 估算' : '当前'} value={cell.current} />
-            <span className="kc-rb-limit">限额 {cell.limitText}</span>
+            <Lcd label={cell.estimate ? t`当前 · 估算` : t`当前`} value={cell.current} />
+            <span className="kc-rb-limit">{t`限额 ${cell.limitText}`}</span>
           </div>
           <span
             className="kc-rb-meter"
             role="meter"
-            aria-label={`${cell.name}使用度（${cell.code}）`}
+            aria-label={t`${cell.name}使用度（${cell.code}）`}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.min(percent, 100)}
@@ -49,11 +49,11 @@ export function RiskCellBox({ cell }: { cell: RiskCell }) {
           </span>
           <div className="kc-rb-foot">
             <span className={`kc-rb-level is-${cell.level}`}>
-              {LEVEL_TEXT[cell.level]} {percent}%
+              {i18n._(LEVEL_TEXT[cell.level])} {percent}%
             </span>
             <span className="kc-rb-action">
               {cell.actionText}
-              {cell.locking && ' · 已锁'}
+              {cell.locking && t` · 已锁`}
             </span>
           </div>
         </>

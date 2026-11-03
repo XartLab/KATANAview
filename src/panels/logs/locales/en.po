@@ -11,6 +11,183 @@ msgstr ""
 msgid "[日志] {level} · {source} · {time}"
 msgstr "[Log] {level} · {source} · {time}"
 
+#. placeholder {0}: entries.length
+#: src/panels/logs/LogsBody.tsx
+msgid "{0, plural, other {一共 # 条}}，被级别、来源或搜索筛掉了。"
+msgstr "{0, plural, one {# entry in total} other {# entries in total}}, hidden by level, source or search."
+
+#. placeholder {0}: LEVEL_NAMES[row.level as LogLevel]
+#: src/panels/logs/LogsBody.tsx
+msgid "{0}："
+msgstr "{0}: "
+
+#. placeholder {0}: LEVEL_NAMES[level]
+#: src/panels/logs/LevelToggle.tsx
+msgid "{0}：{count, plural, other {# 条}}"
+msgstr "{0}: {count, plural, one {# entry} other {# entries}}"
+
+#. placeholder {0}: source.label
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "{0}的级别"
+msgstr "Level of {0}"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "保留行数"
+msgstr "Rows to keep"
+
 #: src/panels/logs/logs-view.ts
+#: src/panels/logs/spec.tsx
 msgid "全部来源"
 msgstr "All sources"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "关闭"
+msgstr "Close"
+
+#: src/panels/logs/spec.tsx
+msgid "导出"
+msgstr "Export"
+
+#: src/panels/logs/spec.tsx
+msgctxt "tooltip"
+msgid "导出全部日志为文本文件"
+msgstr "Export all logs as a text file"
+
+#: src/panels/logs/spec.tsx
+msgid "导出日志"
+msgstr "Export logs"
+
+#: src/panels/logs/spec.tsx
+msgid "导出日志…"
+msgstr "Export logs…"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgctxt "tooltip"
+msgid "按来源设日志级别，设保留的行数。"
+msgstr "Set the log level per source and the number of rows to keep."
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "按来源设级别"
+msgstr "Level by source"
+
+#: src/panels/logs/spec.tsx
+msgid "搜索"
+msgstr "Search"
+
+#: src/panels/logs/LogSearch.tsx
+msgid "搜索消息"
+msgstr "Search messages"
+
+#: src/panels/logs/LogsBody.tsx
+msgid "日志"
+msgstr "Log"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "日志级别"
+msgstr "Log levels"
+
+#: src/panels/logs/LogsBody.tsx
+msgid "日志菜单"
+msgstr "Logs menu"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+#: src/panels/logs/spec.tsx
+msgid "日志设置"
+msgstr "Logs settings"
+
+#: src/panels/logs/spec.tsx
+msgid "日志设置…"
+msgstr "Logs settings…"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "日志设置页"
+msgstr "Logs settings page"
+
+#: src/panels/logs/LogsBody.tsx
+msgid "时间"
+msgstr "Time"
+
+#. placeholder {0}: LEVEL_NAMES[level]
+#: src/panels/logs/spec.tsx
+msgid "显示{0}"
+msgstr "Show {0}"
+
+#. placeholder {0}: LEVEL_NAMES[level]
+#: src/panels/logs/LevelToggle.tsx
+msgctxt "tooltip"
+msgid "显示{0}"
+msgstr "Show {0}"
+
+#: src/panels/logs/spec.tsx
+msgid "显示的级别"
+msgstr "Levels shown"
+
+#: src/panels/logs/LogsBody.tsx
+#: src/panels/logs/spec.tsx
+msgid "来源"
+msgstr "Source"
+
+#. placeholder {0}: sourceName(ctx)
+#: src/panels/logs/spec.tsx
+msgctxt "tooltip"
+msgid "来源：{0}"
+msgstr "Source: {0}"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "来源的级别比这一条严重的才记；没设的继承上一级，最上面的「应用」默认是信息。"
+msgstr "A source records only entries at least as severe as its level; unset ones inherit the level above, and the top one, \"App\", defaults to Info."
+
+#: src/panels/logs/LogsBody.tsx
+msgid "没有符合条件的日志"
+msgstr "No logs match"
+
+#: src/panels/logs/LogsBody.tsx
+msgid "消息"
+msgstr "Message"
+
+#: src/panels/logs/spec.tsx
+msgid "清空搜索"
+msgstr "Clear search"
+
+#: src/panels/logs/LogsBody.tsx
+msgid "清除筛选"
+msgstr "Clear filters"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "继承"
+msgstr "Inherit"
+
+#: src/panels/logs/spec.tsx
+msgid "自动滚动"
+msgstr "Auto-scroll"
+
+#: src/panels/logs/spec.tsx
+msgctxt "tooltip"
+msgid "自动滚动：新日志来了回到最新的一行"
+msgstr "Auto-scroll: jump to the newest row when new logs arrive"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "行"
+msgstr "rows"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "超出时丢最旧的。日志只存在内存里，关掉页面就没了，要留就用工具条上的导出。范围 {MIN_ROWS}–{MAX_ROWS}。"
+msgstr "The oldest are dropped when over the limit. Logs live only in memory and vanish when the page closes; use Export on the toolbar to keep them. Range {MIN_ROWS}–{MAX_ROWS}."
+
+#: src/panels/logs/LogsBody.tsx
+msgid "软件里发生的事记在这里：连接、提醒、工作区、Agent 动作和出错。只存在内存里，关掉页面就没了，要留就导出。"
+msgstr "Everything that happens in the app is recorded here: connections, alerts, workspaces, Agent actions and errors. Logs live only in memory and vanish when the page closes; export to keep them."
+
+#: src/panels/logs/LogsBody.tsx
+msgid "还没有日志"
+msgstr "No logs yet"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "通用"
+msgstr "General"
+
+#. placeholder {0}: LEVEL_NAMES[level]
+#: src/panels/logs/LevelToggle.tsx
+msgctxt "tooltip"
+msgid "隐藏{0}"
+msgstr "Hide {0}"

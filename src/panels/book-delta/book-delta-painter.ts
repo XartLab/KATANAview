@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { OrderBook } from '@katanaview/chart'
+import { msg } from '@lingui/core/macro'
+import type { Text } from '../../i18n/text'
 import { bidBucket } from '../kit/grouping'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
 import type { QuantityUnits } from '../kit/quantity-format'
@@ -51,6 +53,8 @@ export type BookDeltaView = {
   lastDecimals: number
   palette: BookDeltaPalette
   font: string
+  /** 直方图最后一格下面的字（「现在」）：Worker 里不翻译，主线程按界面语言给。 */
+  nowLabel: string
 }
 
 /**
@@ -62,7 +66,8 @@ export type BookDeltaStatus = {
   ready: boolean
   live: boolean
   history: 'loading' | 'ready' | 'missing' | 'error'
-  message?: string
+  /** 说明：要翻的存描述符（Worker 里不翻译，主线程渲染时翻）；数据源给的原话是字符串。 */
+  message?: Text
   covered: boolean
 }
 
@@ -110,16 +115,16 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
     snapshots = list
     const first = list.findIndex((snapshot) => snapshot !== null)
     if (first === 0) report({ history: 'ready', message: undefined })
-    else if (first < 0) report({ history: 'missing', message: '数据源这段时间没有订单簿记录。' })
+    else if (first < 0) report({ history: 'missing', message: msg`数据源这段时间没有订单簿记录。` })
     else
       report({
         history: 'missing',
-        message: `数据源从 ${bucketLabel(range.start + first * range.step, false)} 起才有订单簿记录，选短一点的时段。`,
+        message: msg`数据源从 ${bucketLabel(range.start + first * range.step, false, view.nowLabel)} 起才有订单簿记录，选短一点的时段。`,
       })
     env.invalidate()
   }
 
-  function fail(message: string) {
+  function fail(message: Text) {
     report({ history: 'error', message })
     retry = setTimeout(load, RETRY_MS)
   }
@@ -145,7 +150,7 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
       .then((books) => {
         if (controller.signal.aborted) return
         // 不全：常见的是本机的钟比数据源快，刚过格界时数据源还没有最后那一刻；过一阵再要就有了。
-        if (books.length !== BUCKETS) return fail(`订单簿历史不全：要 ${BUCKETS} 本，回来 ${books.length} 本。`)
+        if (books.length !== BUCKETS) return fail(msg`订单簿历史不全：要 ${BUCKETS} 本，回来 ${books.length} 本。`)
         settle(books.map((snapshot) => snapshotBook(snapshot.bids, snapshot.asks, group)))
       })
       .catch((error: unknown) => {
@@ -303,6 +308,7 @@ export function createBookDeltaPainter(env: PainterEnv, initial: unknown, initia
         decimals: view.decimals,
         lastDecimals: view.lastDecimals,
         units: view.units,
+        nowLabel: view.nowLabel,
         hover,
         selected,
         chart,

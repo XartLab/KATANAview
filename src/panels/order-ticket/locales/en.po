@@ -130,6 +130,7 @@ msgid "打开回放交易"
 msgstr "Open Replay Trading"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/spec.tsx
 msgid "数量"
 msgstr "Qty"
 
@@ -189,6 +190,11 @@ msgstr "Confirming sends the order through the execution gateway. With one-tap t
 msgid "空"
 msgstr "Short"
 
+#: src/panels/order-ticket/spec.tsx
+msgctxt "tooltip"
+msgid "空着是品种的默认数量：1，外汇 1000。要是十进制数"
+msgstr "Empty uses the instrument default quantity: 1, or 1000 for forex. Must be a decimal number"
+
 #. placeholder {0}: filled(prices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0}"
@@ -232,6 +238,7 @@ msgid "计划：风险 {0} · 盈亏比 {1}R"
 msgstr "Plan: risk {0} · reward/risk {1}R"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/spec.tsx
 msgid "订单类型"
 msgstr "Order type"
 
@@ -262,3 +269,7 @@ msgstr "Limit"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"
 msgstr "Est. liquidation price"
+
+#: src/panels/order-ticket/spec.tsx
+msgid "默认"
+msgstr "Default"

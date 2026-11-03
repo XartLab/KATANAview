@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
+import type { MessageDescriptor } from '@lingui/core'
 import { translateText } from '../../i18n/translate-message'
 import { parseSymbolRef, type Instrument } from '@katanaview/market'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
@@ -20,20 +23,21 @@ import { flowSettings, MAX_SPLIT, MIN_SPLIT, sectionShown, type FlowSettings } f
 // 拖完把比例存进设置。现货没有强平，强平那一段显示空态。
 
 export function TradesLiquidationsBody({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
     return (
       <SymbolState
         ctx={ctx}
         resolved={resolved}
-        idle="选择一个品种看它的大单成交与强平"
-        offline="成交与强平不显示任何成交"
+        idle={t`选择一个品种看它的大单成交与强平`}
+        offline={t`成交与强平不显示任何成交`}
       />
     )
   if (!resolved.feed.subscribeTrades) {
     const why = missingReason(resolved.source, 'trades')
     return (
-      <PanelState tag="不支持" title="这个数据源不提供逐笔成交">
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供逐笔成交`}>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -51,7 +55,10 @@ export function TradesLiquidationsBody({ ctx }: { ctx: PanelContext }) {
   )
 }
 
-const SECTION_NAME: Record<FlowSection, string> = { trades: '成交', liquidations: '强平' }
+const SECTION_NAME: Record<FlowSection, MessageDescriptor> = {
+  trades: msg({ message: '成交', context: '成交与强平' }),
+  liquidations: msg`强平`,
+}
 const KEY_STEP = 5
 
 function Flow({
@@ -69,6 +76,7 @@ function Flow({
   liquidations: boolean
   whyNoLiquidations: string | null
 }) {
+  const { t } = useLingui()
   const settings = flowSettings(ctx.settings)
   const box = useRef<HTMLDivElement>(null)
   /** 拖动时的比例；松手才存进设置。 */
@@ -107,7 +115,7 @@ function Flow({
           className="kc-flow-divider"
           role="separator"
           aria-orientation="horizontal"
-          aria-label="成交与强平的分界"
+          aria-label={t`成交与强平的分界`}
           tabIndex={0}
           aria-valuemin={MIN_SPLIT}
           aria-valuemax={MAX_SPLIT}
@@ -152,11 +160,12 @@ function FlowPane({
   whyNot: string | null
   grow: number
 }) {
+  const { i18n, t } = useLingui()
   const [status, setStatus] = useState<FlowStatus>({ type: 'status', ready: false, empty: false })
   const { appearance } = settings
   const tiers = settings.tiers[section]
   const floor = formatQuantity(tiers[0], 'usd', appearance.size)
-  const name = SECTION_NAME[section]
+  const name = i18n._(SECTION_NAME[section])
   const caption = (
     <div className="kc-flow-caption">
       {name}
@@ -168,8 +177,8 @@ function FlowPane({
     return (
       <section className="kc-flow-pane" style={style} aria-label={name}>
         {caption}
-        <PanelState tag="没有" title="现货没有强平">
-          <p>强平只出现在永续、期货这类有杠杆的品种上。</p>
+        <PanelState tag={t`没有`} title={t`现货没有强平`}>
+          <p>{t`强平只出现在永续、期货这类有杠杆的品种上。`}</p>
         </PanelState>
       </section>
     )
@@ -178,7 +187,7 @@ function FlowPane({
     return (
       <section className="kc-flow-pane" style={style} aria-label={name}>
         {caption}
-        <PanelState tag="不支持" title="这个数据源不提供强平">
+        <PanelState tag={t`不支持`} title={t`这个数据源不提供强平`}>
           {whyNot && <p>{whyNot}</p>}
         </PanelState>
       </section>
@@ -195,6 +204,7 @@ function FlowPane({
       decimals: appearance.priceDigits ?? instrument.precision,
       size: appearance.size,
       venueMark: translateText(parseSymbolRef(symbol).venue?.mark ?? '?'),
+      sideNames: { long: t`多头`, short: t`空头` },
       sound: settings.sound[section],
     }
   }
@@ -215,12 +225,12 @@ function FlowPane({
         onStatus={onStatus}
         className="kc-canvas-table-rows"
         canvasClassName="kc-canvas-table-canvas"
-        label={`${symbol} ${name}：最新的在最上面`}
+        label={t`${symbol} ${name}：最新的在最上面`}
       >
-        {!status.ready && <PanelState tag="等待" title={`等${name}…`} />}
+        {!status.ready && <PanelState tag={t`等待`} title={t`等${name}…`} />}
         {status.ready && status.empty && (
-          <PanelState title={`最近没有 ≥ ${floor} 的${name}`}>
-            <p>调低门槛或倍数。</p>
+          <PanelState title={t`最近没有 ≥ ${floor} 的${name}`}>
+            <p>{t`调低门槛或倍数。`}</p>
           </PanelState>
         )}
       </PaintSurface>

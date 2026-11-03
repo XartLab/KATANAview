@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { msg } from '@lingui/core/macro'
+import { msg, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { activeTool, BUILT_IN_TOOLS, builtInToolSettings, myToolName, type MyTool } from '../../analysis/tools'
 import { usePanelHost, type PanelHost } from '../kit/host'
@@ -73,14 +73,14 @@ export const toolEntries = (ctx: PanelContext, mine?: readonly MyTool[], host?: 
   }
   return [
     ...custom,
-    { type: 'submenu', label: '内置', entries: builtIns },
+    { type: 'submenu', label: t`内置`, entries: builtIns },
     {
       type: 'submenu',
-      label: '我的',
+      label: t({ message: '我的', context: '分析工具' }),
       checked: tool.mine,
       entries:
         mine.length === 0
-          ? [{ type: 'item', label: '还没有：先复制一份内置工具', disabled: true, onSelect: () => {} }]
+          ? [{ type: 'item', label: t`还没有：先复制一份内置工具`, disabled: true, onSelect: () => {} }]
           : mine.map((item): MenuEntry => ({
               type: 'item',
               label: myToolName(item),
@@ -91,7 +91,7 @@ export const toolEntries = (ctx: PanelContext, mine?: readonly MyTool[], host?: 
     { type: 'separator' },
     {
       type: 'item',
-      label: '复制为我的工具',
+      label: t`复制为我的工具`,
       disabled: current === null || (tool.mine && own === undefined),
       onSelect: copy,
     },
@@ -99,12 +99,12 @@ export const toolEntries = (ctx: PanelContext, mine?: readonly MyTool[], host?: 
       ? ([
           {
             type: 'item',
-            label: '改名与参数…',
+            label: t`改名与参数…`,
             onSelect: () => ctx.openPanelDialog('myTool', { id: own.id, mode: 'edit' }),
           },
           {
             type: 'item',
-            label: '删除这份工具…',
+            label: t`删除这份工具…`,
             onSelect: () => ctx.openPanelDialog('myTool', { id: own.id, mode: 'delete' }),
           },
         ] satisfies MenuEntry[])

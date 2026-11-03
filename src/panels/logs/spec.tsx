@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
 import { ArrowUpToLine, Download, Settings } from 'lucide-react'
 import { LEVEL_NAMES, LOG_LEVELS, log, type LogLevel } from '../../logging/log'
 import { downloadText } from '../kit/download'
@@ -20,7 +21,7 @@ import { levelOptions, sourceOptions, activeLevels, exportFile, toggleLevel } fr
 const fields: FieldSpec[] = [
   {
     key: 'levels',
-    label: '显示的级别',
+    label: msg`显示的级别`,
     tab: 'view',
     type: 'multi',
     default: LOG_LEVELS.slice(),
@@ -28,10 +29,10 @@ const fields: FieldSpec[] = [
       return levelOptions()
     },
   },
-  { key: 'autoScroll', label: '自动滚动', tab: 'view', type: 'bool', default: true },
+  { key: 'autoScroll', label: msg`自动滚动`, tab: 'view', type: 'bool', default: true },
   {
     key: 'source',
-    label: '来源',
+    label: msg`来源`,
     tab: 'view',
     type: 'enum',
     default: 'all',
@@ -39,13 +40,14 @@ const fields: FieldSpec[] = [
       return sourceOptions()
     },
   },
-  { key: 'query', label: '搜索', tab: 'view', type: 'text', default: '', maxLength: 200 },
+  { key: 'query', label: msg`搜索`, tab: 'view', type: 'text', default: '', maxLength: 200 },
 ]
 
 const sourceName = (ctx: PanelContext) =>
   sourceOptions()
     .find(([id]) => id === ctx.settings.source)?.[1]
-    .replaceAll('　', '') ?? '全部来源'
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 来源树缩进用的全角空格
+    .replaceAll('　', '') ?? t`全部来源`
 const sourceEntries = (ctx: PanelContext): MenuEntry[] =>
   sourceOptions().map(([id, label]): MenuEntry => ({
     type: 'item',
@@ -63,12 +65,15 @@ const toggleAutoScroll = (ctx: PanelContext) =>
 
 const levelTool = (level: LogLevel): ToolSpec => ({
   id: `level-${level}`,
-  label: `显示${LEVEL_NAMES[level]}`,
+  // 现读：切语言后下一次读就是新的
+  get label() {
+    return t`显示${LEVEL_NAMES[level]}`
+  },
   side: 'left',
   render: (ctx) => <LevelToggle ctx={ctx} level={level} />,
   menu: (ctx) => ({
     type: 'item',
-    label: `显示${LEVEL_NAMES[level]}`,
+    label: t`显示${LEVEL_NAMES[level]}`,
     checked: activeLevels(ctx).includes(level),
     onSelect: () => toggleLevel(ctx, level),
   }),
@@ -78,12 +83,12 @@ const tools: ToolSpec[] = [
   ...LOG_LEVELS.map(levelTool),
   {
     id: 'source',
-    label: '来源',
+    label: msg`来源`,
     side: 'left',
     render: (ctx) => (
       <DropdownTool
         className={`kc-tool-text${ctx.settings.source !== 'all' ? ' is-on' : ''}`}
-        title={`来源：${sourceName(ctx)}`}
+        title={t({ message: `来源：${sourceName(ctx)}`, context: 'tooltip' })}
         label={
           <>
             {sourceName(ctx)}
@@ -95,29 +100,29 @@ const tools: ToolSpec[] = [
         entries={sourceEntries(ctx)}
       />
     ),
-    menu: (ctx) => ({ type: 'submenu', label: '来源', entries: sourceEntries(ctx) }),
+    menu: (ctx) => ({ type: 'submenu', label: t`来源`, entries: sourceEntries(ctx) }),
   },
   {
     id: 'search',
-    label: '搜索',
+    label: msg`搜索`,
     side: 'left',
     render: (ctx) => <LogSearch ctx={ctx} />,
     // 搜索框放不下时进 ⋮ 菜单没有对应的样子：给出清空搜索。
     menu: (ctx) => ({
       type: 'item',
-      label: '清空搜索',
+      label: t`清空搜索`,
       disabled: ctx.settings.query === '',
       onSelect: () => ctx.dispatch({ type: 'set', key: 'query', value: '' }),
     }),
   },
   {
     id: 'autoScroll',
-    label: '自动滚动',
+    label: msg`自动滚动`,
     side: 'right',
     render: (ctx) => (
       <ToolButton
-        label="自动滚动"
-        title="自动滚动：新日志来了回到最新的一行"
+        label={t`自动滚动`}
+        title={t({ message: '自动滚动：新日志来了回到最新的一行', context: 'tooltip' })}
         pressed={ctx.settings.autoScroll === true}
         onClick={() => toggleAutoScroll(ctx)}
       >
@@ -126,32 +131,36 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: '自动滚动',
+      label: t`自动滚动`,
       checked: ctx.settings.autoScroll === true,
       onSelect: () => toggleAutoScroll(ctx),
     }),
   },
   {
     id: 'export',
-    label: '导出',
+    label: msg`导出`,
     side: 'right',
     render: () => (
-      <ToolButton label="导出日志" title="导出全部日志为文本文件" onClick={exportLogs}>
+      <ToolButton
+        label={t`导出日志`}
+        title={t({ message: '导出全部日志为文本文件', context: 'tooltip' })}
+        onClick={exportLogs}
+      >
         <Download />
       </ToolButton>
     ),
-    menu: () => ({ type: 'item', label: '导出日志…', onSelect: exportLogs }),
+    menu: () => ({ type: 'item', label: t`导出日志…`, onSelect: exportLogs }),
   },
   {
     id: 'settings',
-    label: '日志设置',
+    label: msg`日志设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label="日志设置" onClick={() => ctx.openPanelDialog('settings')}>
+      <ToolButton label={t`日志设置`} onClick={() => ctx.openPanelDialog('settings')}>
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '日志设置…', onSelect: () => ctx.openPanelDialog('settings') }),
+    menu: (ctx) => ({ type: 'item', label: t`日志设置…`, onSelect: () => ctx.openPanelDialog('settings') }),
   },
 ]
 

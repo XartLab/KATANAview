@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed, DepthHistoryRequest, DepthSnapshot, DepthUpdate, Trade } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { textOf, type Text } from '../../i18n/text'
 import type { PainterEnv } from '../kit/paint-protocol'
 import { CHART_HEIGHT, HEAD_HEIGHT, ROW_HEIGHT, type BookDeltaPalette } from './book-delta-draw'
 import { BUCKETS } from './book-delta-model'
@@ -109,6 +110,7 @@ const view: BookDeltaView = {
   depth: 50,
   decimals: 0,
   lastDecimals: 1,
+  nowLabel: '现在',
   palette,
   font: '12px sans-serif',
 }
@@ -241,17 +243,18 @@ describe('订单簿 Delta 的画家（Worker 里那一半）', () => {
     expect(changes(texts)).toEqual([])
     const local = new Date(FIRST + 2 * STEP)
     const at = `${String(local.getHours()).padStart(2, '0')}:${String(local.getMinutes()).padStart(2, '0')}`
-    expect(statuses.at(-1)).toMatchObject({
-      history: 'missing',
-      message: `数据源从 ${at} 起才有订单簿记录，选短一点的时段。`,
-    })
+    const missing = statuses.at(-1) as { history: string; message: Text }
+    expect(missing.history).toBe('missing')
+    expect(textOf(missing.message)).toBe(`数据源从 ${at} 起才有订单簿记录，选短一点的时段。`)
   })
 
   it('历史不全、要不到：回报错误，过一阵再要', async () => {
     const short = await setup()
     short.source.requests[0].resolve([first])
     await flush()
-    expect(short.statuses.at(-1)).toMatchObject({ history: 'error', message: '订单簿历史不全：要 12 本，回来 1 本。' })
+    const incomplete = short.statuses.at(-1) as { history: string; message: Text }
+    expect(incomplete.history).toBe('error')
+    expect(textOf(incomplete.message)).toBe('订单簿历史不全：要 12 本，回来 1 本。')
     const failed = await setup()
     failed.source.requests[0].reject(new Error('断了'))
     await flush()

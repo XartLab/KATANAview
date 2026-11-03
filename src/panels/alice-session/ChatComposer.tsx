@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { AuiIf, ComposerPrimitive, useAui } from '@assistant-ui/react'
+import { useLingui } from '@lingui/react/macro'
 import { ArrowUp, Square } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { takeDraft, useDraft } from '../kit/ask-agent'
@@ -24,6 +25,7 @@ export function ChatComposer({
   conversation: string
   panelId: string
 }) {
+  const { t } = useLingui()
   const aui = useAui()
   const input = useRef<HTMLTextAreaElement>(null)
   const previous = useRef(conversation)
@@ -59,20 +61,29 @@ export function ChatComposer({
         maxRows={8}
         submitMode="enter"
         placeholder={placeholder}
-        aria-label="给 Agent 的话"
+        aria-label={t`给 Agent 的话`}
         onKeyDown={(event) => {
           if (waiting && event.key === 'Enter' && !event.shiftKey) event.preventDefault()
         }}
       />
       <div className="kc-chat-composer-row">
-        <span className="kc-chat-hint">回车发送 · Shift+回车换行</span>
+        <span className="kc-chat-hint">{t`回车发送 · Shift+回车换行`}</span>
         <AuiIf condition={(state) => state.thread.isRunning}>
-          <ComposerPrimitive.Cancel className="kc-chat-send is-stop" aria-label="停止" title="停止这一轮">
+          <ComposerPrimitive.Cancel
+            className="kc-chat-send is-stop"
+            aria-label={t`停止`}
+            title={t({ message: '停止这一轮', context: 'tooltip' })}
+          >
             <Square aria-hidden="true" />
           </ComposerPrimitive.Cancel>
         </AuiIf>
         <AuiIf condition={(state) => !state.thread.isRunning}>
-          <ComposerPrimitive.Send className="kc-chat-send" aria-label="发送" title="发送" disabled={waiting}>
+          <ComposerPrimitive.Send
+            className="kc-chat-send"
+            aria-label={t`发送`}
+            title={t({ message: '发送', context: 'tooltip' })}
+            disabled={waiting}
+          >
             <ArrowUp aria-hidden="true" />
           </ComposerPrimitive.Send>
         </AuiIf>

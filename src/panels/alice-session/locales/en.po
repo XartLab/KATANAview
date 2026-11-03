@@ -12,6 +12,12 @@ msgctxt "清单分隔符"
 msgid "、"
 msgstr ", "
 
+#. placeholder {0}: progress.n
+#. placeholder {1}: progress.total
+#: src/panels/alice-session/RequestCard.tsx
+msgid "· 第 {0} 题，共 {1} 题"
+msgstr "· Question {0} of {1}"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "{count} 个组件，数来自平台函数 {names}"
 msgstr "{count} components, numbers from platform functions {names}"
@@ -24,9 +30,25 @@ msgstr "{count} components, no platform functions"
 msgid "{errors} 个错误"
 msgstr "{errors, plural, one {# error} other {# errors}}"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "{name} 在回话…"
+msgstr "{name} is replying…"
+
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "{tools} 次工具调用"
 msgstr "{tools, plural, one {# tool call} other {# tool calls}}"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "Agent 在整理上下文…"
+msgstr "Agent is compacting context…"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "Agent 在重试…"
+msgstr "Agent is retrying…"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "Agent 在问你"
+msgstr "Agent is asking you"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "Agent 给的分析工具"
@@ -40,6 +62,55 @@ msgstr "Parameters set by the agent:"
 msgid "Agent 给的指标脚本"
 msgstr "Indicator script from the agent"
 
+#: src/panels/alice-session/spec.tsx
+msgid "会话"
+msgstr "Session"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "会话出错了"
+msgstr "Session error"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "会话没了"
+msgstr "Session gone"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "会话的进程停了，再发一句会重新打开"
+msgstr "The session process stopped. Send another message to reopen it"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "你的回答"
+msgstr "Your answer"
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgid "停止"
+msgstr "Stop"
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgctxt "tooltip"
+msgid "停止这一轮"
+msgstr "Stop this turn"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "先跳过"
+msgstr "Skip for now"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "其他…"
+msgstr "Other…"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "其他回答"
+msgstr "Other answer"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "写你自己的回答"
+msgstr "Write your own answer"
+
+#: src/panels/alice-session/ToolStep.tsx
+msgid "出错"
+msgstr "Faulted"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "分析工具（不合规）"
 msgstr "Analysis tool (invalid)"
@@ -52,21 +123,58 @@ msgstr "Add to which chart"
 msgid "加到图上"
 msgstr "Add to chart"
 
+#: src/panels/alice-session/ToolStep.tsx
+msgid "参数"
+msgstr "Parameters"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "参数（加到图上后在图层设置里调）："
 msgstr "Inputs (adjust them in the layer settings once it's on the chart):"
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgid "发送"
+msgstr "Send"
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgctxt "tooltip"
+msgid "发送"
+msgstr "Send"
 
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "叠在主图上，画："
 msgstr "Overlays the price chart, drawing:"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "可能是在 {name} 里删掉了。开一个新对话接着聊。"
+msgstr "It may have been deleted in {name}. Start a new chat to continue."
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "回答"
+msgstr "Answer"
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgid "回车发送 · Shift+回车换行"
+msgstr "Enter to send · Shift+Enter for a new line"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "图表（未选品种）"
 msgstr "Chart (no instrument)"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "在「连接」里打开 OpenAlice，这里就能跟它对话。它说的只是建议，不能下单。"
+msgstr "Open OpenAlice in Connections to chat with it here. What it says is only a suggestion; it cannot place orders."
+
+#: src/panels/alice-session/ToolStep.tsx
+msgid "失败"
+msgstr "Failed"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "存为我的脚本"
 msgstr "Save to My scripts"
+
+#: src/panels/alice-session/ToolStep.tsx
+msgid "完成"
+msgstr "Done"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "定义"
@@ -96,17 +204,56 @@ msgstr "Added to workspace"
 msgid "开一格副图，画："
 msgstr "Opens its own pane, drawing:"
 
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "思考"
+msgstr "Thinking"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "指标脚本（不合规）"
 msgstr "Indicator script (invalid)"
+
+#. placeholder {0}: hotkeyText(keyed[0])
+#. placeholder {1}: hotkeyText('request.confirm')
+#: src/panels/alice-session/RequestCard.tsx
+msgid "按 {0} 选，{1} 回答"
+msgstr "Press {0} to choose, {1} to answer"
+
+#. placeholder {0}: hotkeyText(keyed[0])
+#. placeholder {1}: hotkeyText(keyed[keyed.length - 1])
+#. placeholder {2}: hotkeyText('request.confirm')
+#: src/panels/alice-session/RequestCard.tsx
+msgid "按 {0}–{1} 选，{2} 回答"
+msgstr "Press {0}–{1} to choose, {2} to answer"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "接着问 {name}"
+msgstr "Ask {name} more"
 
 #: src/panels/alice-session/ToolCard.tsx
 msgid "放到工作区"
 msgstr "Add to workspace"
 
+#: src/panels/alice-session/ChatTurn.tsx
+msgid "数据"
+msgstr "Data"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+#: src/panels/alice-session/spec.tsx
+msgid "新对话"
+msgstr "New chat"
+
+#: src/panels/alice-session/spec.tsx
+msgctxt "tooltip"
+msgid "新对话：这个面板换一个新的会话（旧的还在 OpenAlice 里）"
+msgstr "New chat: start a fresh session in this panel (the old one stays in OpenAlice)"
+
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "无时间"
 msgstr "No timing"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "模拟 Agent"
+msgstr "Simulated Agent"
 
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "正在写分析工具…"
@@ -116,9 +263,45 @@ msgstr "Writing an analysis tool…"
 msgid "正在写指标脚本…"
 msgstr "Writing an indicator script…"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "正在启动会话…"
+msgstr "Starting session…"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "正在打开会话…"
+msgstr "Opening session…"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。"
+msgstr "For example: \"Which watchlist symbols moved the most in the past day?\" What it says is only a suggestion; it cannot place orders."
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "没有连 Agent"
+msgstr "No Agent connected"
+
+#: src/panels/alice-session/ToolStep.tsx
+msgid "结果"
+msgstr "Results"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "给 {name} 写点什么"
+msgstr "Write something to {name}"
+
+#: src/panels/alice-session/ChatComposer.tsx
+msgid "给 Agent 的话"
+msgstr "Message to Agent"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "脚本"
 msgstr "Script"
+
+#: src/panels/alice-session/ChatThread.tsx
+msgid "认不出的记录"
+msgstr "Unrecognized record"
+
+#: src/panels/alice-session/ToolStep.tsx
+msgid "调用 <0>{toolName}</0>"
+msgstr "Call <0>{toolName}</0>"
 
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "这一轮"
@@ -128,10 +311,27 @@ msgstr "This turn"
 msgid "这一轮的时间线"
 msgstr "Timeline for this turn"
 
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "这个会话在 {name} 里找不到了"
+msgstr "This session can no longer be found in {name}"
+
 #: src/panels/alice-session/ScriptCard.tsx
 msgid "这个工作区里还没有图表，先开一张图再加。"
 msgstr "There's no chart in this workspace yet. Open a chart first."
 
+#: src/panels/alice-session/ToolStep.tsx
 #: src/panels/alice-session/TurnTrace.tsx
 msgid "进行中"
 msgstr "Open"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "连接…"
+msgstr "Connections…"
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "问 {name} 点什么"
+msgstr "Ask {name} something"
+
+#: src/panels/alice-session/RequestCard.tsx
+msgid "需要你允许"
+msgstr "Needs your permission"
