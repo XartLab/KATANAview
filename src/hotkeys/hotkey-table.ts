@@ -15,32 +15,72 @@ import { i18n } from '@lingui/core'
 
 /** 分类：设置窗口里分组的依据，顺序即显示顺序。分类名照 ATAS X 的 Hot keys，实际有的才列（出处待在 ATAS X 里核对，#239）。 */
 export const HOTKEY_CATEGORIES = {
-  global: '全局',
-  chart: '图表',
-  drawing: '绘图',
-  screenshot: '截图',
-  watchlist: '自选',
-  tape: '磁带',
-  dom: '市场深度',
-  heatmap: '热力图',
-  table: '表格',
-  agent: 'Agent',
-  request: 'Agent 提问卡',
+  get global() {
+    return i18n._({ id: 'hotkey.category.global', message: '全局' })
+  },
+  get chart() {
+    return i18n._({ id: 'hotkey.category.chart', message: '图表' })
+  },
+  get drawing() {
+    return i18n._({ id: 'hotkey.category.drawing', message: '绘图' })
+  },
+  get screenshot() {
+    return i18n._({ id: 'hotkey.category.screenshot', message: '截图' })
+  },
+  get watchlist() {
+    return i18n._({ id: 'hotkey.category.watchlist', message: '自选' })
+  },
+  get tape() {
+    return i18n._({ id: 'hotkey.category.tape', message: '磁带' })
+  },
+  get dom() {
+    return i18n._({ id: 'hotkey.category.dom', message: '市场深度' })
+  },
+  get heatmap() {
+    return i18n._({ id: 'hotkey.category.heatmap', message: '热力图' })
+  },
+  get table() {
+    return i18n._({ id: 'hotkey.category.table', message: '表格' })
+  },
+  get agent() {
+    return i18n._({ id: 'hotkey.category.agent', message: 'Agent' })
+  },
+  get request() {
+    return i18n._({ id: 'hotkey.category.request', message: 'Agent 提问卡' })
+  },
 } as const
 export type HotkeyCategory = keyof typeof HOTKEY_CATEGORIES
 
 /** 作用范围：哪里按这个键才算数。global 是整个窗口；其余是对应那一类面板获得焦点时。 */
 export const HOTKEY_SCOPES = {
-  global: '全局',
+  get global() {
+    return i18n._({ id: 'hotkey.scope.global', message: '全局' })
+  },
   /** 当前聚焦的面板（图表、表格、日志各自取自己选中的东西）；焦点在文字输入框里时不算（不打断打字）。 */
-  panel: '当前聚焦的面板',
-  chart: '图表面板',
-  table: '表格面板',
-  watchlist: '自选面板',
-  tape: '磁带面板',
-  dom: '市场深度面板',
-  heatmap: '热力图面板',
-  request: 'Agent 提问卡',
+  get panel() {
+    return i18n._({ id: 'hotkey.scope.panel', message: '当前聚焦的面板' })
+  },
+  get chart() {
+    return i18n._({ id: 'hotkey.scope.chart', message: '图表面板' })
+  },
+  get table() {
+    return i18n._({ id: 'hotkey.scope.table', message: '表格面板' })
+  },
+  get watchlist() {
+    return i18n._({ id: 'hotkey.scope.watchlist', message: '自选面板' })
+  },
+  get tape() {
+    return i18n._({ id: 'hotkey.scope.tape', message: '磁带面板' })
+  },
+  get dom() {
+    return i18n._({ id: 'hotkey.scope.dom', message: '市场深度面板' })
+  },
+  get heatmap() {
+    return i18n._({ id: 'hotkey.scope.heatmap', message: '热力图面板' })
+  },
+  get request() {
+    return i18n._({ id: 'hotkey.scope.request', message: 'Agent 提问卡' })
+  },
 } as const
 export type HotkeyScope = keyof typeof HOTKEY_SCOPES
 

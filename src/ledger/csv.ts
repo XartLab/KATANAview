@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import {
   canon,
   dec,
@@ -22,8 +23,20 @@ import {
 
 export type CsvProfile = 'katana' | 'binance-um'
 export const CSV_PROFILES: readonly { id: CsvProfile; name: string; defaultTimeZone: string }[] = [
-  { id: 'katana', name: 'KATANA 台账（自家格式）', defaultTimeZone: 'UTC' },
-  { id: 'binance-um', name: '币安 U 本位永续成交', defaultTimeZone: 'UTC' },
+  {
+    id: 'katana',
+    get name() {
+      return t`KATANA 台账（自家格式）`
+    },
+    defaultTimeZone: 'UTC',
+  },
+  {
+    id: 'binance-um',
+    get name() {
+      return t`币安 U 本位永续成交`
+    },
+    defaultTimeZone: 'UTC',
+  },
 ]
 
 export const KATANA_CSV_VERSION = 1
@@ -70,7 +83,7 @@ const offsetAt = (utc: number, zone: string): number => {
  */
 export function parseLocalTime(textValue: string, zone: string): number | string {
   const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/.exec(textValue.trim())
-  if (!match) return `时间「${textValue}」不是 年-月-日 时:分:秒`
+  if (!match) return t`时间「${textValue}」不是 年-月-日 时:分:秒`
   const [year, month, day, hour, minute, second] = match.slice(1, 7).map(Number)
   const ms = match[7] ? Number(match[7].padEnd(3, '0')) : 0
   const asUtc = Date.UTC(year, month - 1, day, hour, minute, second, ms)
@@ -90,10 +103,10 @@ export function parseLocalTime(textValue: string, zone: string): number | string
     }
     if (valid.length === 1) return valid[0]
     return valid.length === 0
-      ? `时间「${textValue}」在 ${zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）`
-      : `时间「${textValue}」在 ${zone} 出现两次（夏令时切回），请改用固定偏移（如 +08:00）`
+      ? t`时间「${textValue}」在 ${zone} 的夏令时切换里不存在，请改用固定偏移（如 +08:00）`
+      : t`时间「${textValue}」在 ${zone} 出现两次（夏令时切回），请改用固定偏移（如 +08:00）`
   } catch {
-    return `不认识的时区「${zone}」（写 UTC、+08:00 或 Asia/Shanghai 这样的名字）`
+    return t`不认识的时区「${zone}」（写 UTC、+08:00 或 Asia/Shanghai 这样的名字）`
   }
 }
 
@@ -104,7 +117,8 @@ export function decodeCsvBytes(bytes: ArrayBuffer, encoding: 'utf-8' | 'gbk' = '
   try {
     return new TextDecoder(encoding, { fatal: true }).decode(bytes)
   } catch {
-    return { error: `文件不是 ${encoding.toUpperCase()} 编码，换一种编码试试` }
+    const name = encoding.toUpperCase()
+    return { error: t`文件不是 ${name} 编码，换一种编码试试` }
   }
 }
 
@@ -160,36 +174,175 @@ function finish(entries: { trade: TradeInput; index: number }[], base: Omit<Pars
 // 币安列名待用真实导出文件核对：下面的列名（date(utc)、symbol 等）来自公开文档与社区样例，没有拿到真实文件验证过。
 // 解析和导入预览里的「列映射」读同一张表，两边不会各认各的。
 const BINANCE_COLUMNS = [
-  { key: 'time', label: '时间', names: ['date(utc)', 'time', 'date'], required: true },
-  { key: 'symbol', label: '品种', names: ['symbol'], required: true },
-  { key: 'side', label: '方向', names: ['side'], required: true },
-  { key: 'price', label: '价格', names: ['price'], required: true },
-  { key: 'qty', label: '数量', names: ['quantity', 'qty'], required: true },
-  { key: 'fee', label: '手续费', names: ['fee', 'commission'], required: false },
-  { key: 'feeCoin', label: '手续费币种', names: ['fee coin', 'commissionasset', 'fee currency'], required: false },
+  {
+    key: 'time',
+    get label() {
+      return t`时间`
+    },
+    names: ['date(utc)', 'time', 'date'],
+    required: true,
+  },
+  {
+    key: 'symbol',
+    get label() {
+      return t`品种`
+    },
+    names: ['symbol'],
+    required: true,
+  },
+  {
+    key: 'side',
+    get label() {
+      return t`方向`
+    },
+    names: ['side'],
+    required: true,
+  },
+  {
+    key: 'price',
+    get label() {
+      return t`价格`
+    },
+    names: ['price'],
+    required: true,
+  },
+  {
+    key: 'qty',
+    get label() {
+      return t`数量`
+    },
+    names: ['quantity', 'qty'],
+    required: true,
+  },
+  {
+    key: 'fee',
+    get label() {
+      return t`手续费`
+    },
+    names: ['fee', 'commission'],
+    required: false,
+  },
+  {
+    key: 'feeCoin',
+    get label() {
+      return t`手续费币种`
+    },
+    names: ['fee coin', 'commissionasset', 'fee currency'],
+    required: false,
+  },
   {
     key: 'pnl',
-    label: '交易所算的已实现盈亏（只对照，不采用）',
+    get label() {
+      return t`交易所算的已实现盈亏（只对照，不采用）`
+    },
     names: ['realized profit', 'realizedpnl'],
     required: false,
   },
-  { key: 'execId', label: '成交号', names: ['id', 'trade id', 'tradeid'], required: false },
-  { key: 'orderId', label: '订单号', names: ['orderid', 'order id'], required: false },
-  { key: 'maker', label: '做市 / 吃单', names: ['maker'], required: false },
-  { key: 'positionSide', label: '仓位方向', names: ['positionside'], required: false },
+  {
+    key: 'execId',
+    get label() {
+      return t`成交号`
+    },
+    names: ['id', 'trade id', 'tradeid'],
+    required: false,
+  },
+  {
+    key: 'orderId',
+    get label() {
+      return t`订单号`
+    },
+    names: ['orderid', 'order id'],
+    required: false,
+  },
+  {
+    key: 'maker',
+    get label() {
+      return t`做市 / 吃单`
+    },
+    names: ['maker'],
+    required: false,
+  },
+  {
+    key: 'positionSide',
+    get label() {
+      return t`仓位方向`
+    },
+    names: ['positionside'],
+    required: false,
+  },
 ] as const
 
 const KATANA_COLUMNS = [
-  { key: 'instrument', label: '品种', required: true },
-  { key: 'kind', label: '类别', required: true },
-  { key: 'side', label: '方向', required: true },
-  { key: 'qty', label: '数量', required: true },
-  { key: 'price', label: '价格', required: true },
-  { key: 'time_utc', label: '时间（UTC）', required: true },
-  { key: 'fees', label: '手续费', required: true },
-  { key: 'exec_id', label: '成交号', required: false },
-  { key: 'order_id', label: '订单号', required: false },
-  { key: 'note', label: '备注', required: false },
+  {
+    key: 'instrument',
+    get label() {
+      return t`品种`
+    },
+    required: true,
+  },
+  {
+    key: 'kind',
+    get label() {
+      return t`类别`
+    },
+    required: true,
+  },
+  {
+    key: 'side',
+    get label() {
+      return t`方向`
+    },
+    required: true,
+  },
+  {
+    key: 'qty',
+    get label() {
+      return t`数量`
+    },
+    required: true,
+  },
+  {
+    key: 'price',
+    get label() {
+      return t`价格`
+    },
+    required: true,
+  },
+  {
+    key: 'time_utc',
+    get label() {
+      return t`时间（UTC）`
+    },
+    required: true,
+  },
+  {
+    key: 'fees',
+    get label() {
+      return t`手续费`
+    },
+    required: true,
+  },
+  {
+    key: 'exec_id',
+    get label() {
+      return t`成交号`
+    },
+    required: false,
+  },
+  {
+    key: 'order_id',
+    get label() {
+      return t`订单号`
+    },
+    required: false,
+  },
+  {
+    key: 'note',
+    get label() {
+      return t`备注`
+    },
+    required: false,
+  },
 ] as const
 
 /** 一个字段在文件里对上了哪一列（column 为 null：文件里没有这一列）。 */
@@ -238,11 +391,12 @@ function parseBinance(headers: string[], records: string[][], zone: string, file
   const warnings: string[] = []
   const missing = (['time', 'symbol', 'side', 'price', 'qty'] as const).filter((key) => column[key] < 0)
   if (missing.length) {
+    const list = missing.join(t`、`)
     return {
       rows: [],
       instruments: [],
       file: { name: fileName, rows: 0, profile: 'binance-um', timeZone: zone },
-      errors: [`缺列：${missing.join('、')}（认的列名：Date(UTC)、Symbol、Side、Price、Quantity、Fee、Fee Coin）`],
+      errors: [t`缺列：${list}（认的列名：Date(UTC)、Symbol、Side、Price、Quantity、Fee、Fee Coin）`],
       warnings,
       reportedPnl: [],
     }
@@ -252,28 +406,35 @@ function parseBinance(headers: string[], records: string[][], zone: string, file
   let reported = ZERO
   let reportedCurrency = ''
   records.forEach((record, index) => {
-    const where = `第 ${index + 2} 行`
+    const row = index + 2
+    const where = t`第 ${row} 行`
     const fail = (message: string) => {
-      if (errors.length < MAX_ERRORS) errors.push(`${where}：${message}`)
+      if (errors.length < MAX_ERRORS) errors.push(t`${where}：${message}`)
     }
     const cell = (i: number) => (i >= 0 ? (record[i] ?? '').trim() : '')
     const instrument = binanceInstrument(cell(column.symbol))
-    if (!instrument) return fail(`「${cell(column.symbol)}」不是 U 本位永续的代码（币安 USDT / USDC 计价）`)
+    if (!instrument) {
+      const raw = cell(column.symbol)
+      return fail(t`「${raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）`)
+    }
     const rawTime = cell(column.time)
     const time = /^\d{12,}$/.test(rawTime) ? Number(rawTime) : parseLocalTime(rawTime, zone)
     if (typeof time === 'string') return fail(time)
     const side = cell(column.side).toLowerCase()
-    if (side !== 'buy' && side !== 'sell') return fail(`Side「${cell(column.side)}」不是 BUY 或 SELL`)
+    if (side !== 'buy' && side !== 'sell') {
+      const rawSide = cell(column.side)
+      return fail(t`Side「${rawSide}」不是 BUY 或 SELL`)
+    }
     const price = normalize(cell(column.price).replace(/,/g, ''))
     const qty = normalize(cell(column.qty).replace(/,/g, ''))
-    if (price === null || qty === null) return fail('Price 或 Quantity 不是数字')
+    if (price === null || qty === null) return fail(t`Price 或 Quantity 不是数字`)
     const fees: Fee[] = []
     const feeText = cell(column.fee).replace(/,/g, '')
     if (feeText !== '') {
       const [amountText, unit] = feeText.split(/\s+/)
       const amount = normalize(amountText)
       const currency = cell(column.feeCoin) || unit || instrument.quote
-      if (amount === null) return fail(`手续费「${feeText}」不是数字`)
+      if (amount === null) return fail(t`手续费「${feeText}」不是数字`)
       if (!parseDec(amount)!.isZero()) fees.push({ kind: 'commission', amount, currency })
     }
     const pnlText = normalize(cell(column.pnl).replace(/,/g, ''))
@@ -302,8 +463,8 @@ function parseBinance(headers: string[], records: string[][], zone: string, file
     })
   })
   if (column.execId < 0)
-    warnings.push('这份文件没有成交号，去重靠「品种、时间、方向、价格、数量」；重复导入同一份文件仍会被认出来')
-  warnings.push('文件里没有最小价位，跳数暂时算不出；在台账里补上品种规格后才有')
+    warnings.push(t`这份文件没有成交号，去重靠「品种、时间、方向、价格、数量」；重复导入同一份文件仍会被认出来`)
+  warnings.push(t`文件里没有最小价位，跳数暂时算不出；在台账里补上品种规格后才有`)
   return finish(entries, {
     instruments: [...specs.values()],
     file: { name: fileName, rows: records.length, profile: 'binance-um', timeZone: zone },
@@ -335,31 +496,35 @@ function parseKatana(headers: string[], records: string[][], mark: string | null
     reportedPnl: [],
   }
   const version = /^# katana-ledger v(\d+) trades$/.exec(mark ?? '')
-  if (!version || Number(version[1]) !== KATANA_CSV_VERSION)
+  if (!version || Number(version[1]) !== KATANA_CSV_VERSION) {
+    const shown = mark ?? t`没有版本行`
     return {
       ...base,
       rows: [],
-      errors: [
-        `不认识的格式版本「${mark ?? '没有版本行'}」，这份代码读 v${KATANA_CSV_VERSION}；请用写出它的那一版重新导出`,
-      ],
+      errors: [t`不认识的格式版本「${shown}」，这份代码读 v${KATANA_CSV_VERSION}；请用写出它的那一版重新导出`],
     }
+  }
   const col = (name: string) => headers.indexOf(name)
   const need = ['instrument', 'kind', 'side', 'qty', 'price', 'time_utc', 'fees']
   const lack = need.filter((name) => col(name) < 0)
-  if (lack.length) return { ...base, rows: [], errors: [`缺列：${lack.join('、')}`] }
+  if (lack.length) {
+    const list = lack.join(t`、`)
+    return { ...base, rows: [], errors: [t`缺列：${list}`] }
+  }
   const errors: string[] = []
   const specs = new Map<string, InstrumentInput>()
   const entries: { trade: TradeInput; index: number }[] = []
   records.forEach((record, index) => {
     const cell = (name: string) => unguard((record[col(name)] ?? '').trim())
-    const where = `第 ${index + 3} 行`
+    const row = index + 3
+    const where = t`第 ${row} 行`
     const fail = (message: string) => {
-      if (errors.length < MAX_ERRORS) errors.push(`${where}：${message}`)
+      if (errors.length < MAX_ERRORS) errors.push(t`${where}：${message}`)
     }
     const timeText = cell('time_utc')
-    if (!ISO.test(timeText)) return fail(`time_utc「${timeText}」不是 ISO 8601（以 Z 结尾的 UTC）`)
+    if (!ISO.test(timeText)) return fail(t`time_utc「${timeText}」不是 ISO 8601（以 Z 结尾的 UTC）`)
     const fees = parseFees(cell('fees'))
-    if (fees === null) return fail('fees 的写法是 类别:金额:币种，多项用分号隔开')
+    if (fees === null) return fail(t`fees 的写法是 类别:金额:币种，多项用分号隔开`)
     const instrument = cell('instrument')
     if (!specs.has(instrument) && col('inst_kind') >= 0)
       specs.set(instrument, {
@@ -416,8 +581,8 @@ export async function parseCsv(
     warnings: [],
     reportedPnl: [],
   })
-  if (!profile) return empty('认不出这份文件的格式（支持：KATANA 台账、币安 U 本位永续成交）')
-  if (headers.length === 0) return empty('文件是空的')
+  if (!profile) return empty(t`认不出这份文件的格式（支持：KATANA 台账、币安 U 本位永续成交）`)
+  if (headers.length === 0) return empty(t`文件是空的`)
   return profile === 'katana'
     ? parseKatana(headers, records, mark, options.fileName)
     : parseBinance(headers, records, zone, options.fileName)

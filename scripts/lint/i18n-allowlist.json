@@ -1,10 +1,6 @@
 [
   "packages/desktop/src/main.ts",
   "packages/desktop/src/master-key.ts",
-  "src/agent/gate.ts",
-  "src/agent/ops.ts",
-  "src/hotkeys/hotkey-table.ts",
-  "src/ledger/csv.ts",
   "src/panels/CatalogItems.tsx",
   "src/panels/accounts/AccountsBody.tsx",
   "src/panels/accounts/accounts-columns.tsx",
@@ -89,13 +85,5 @@
   "src/panels/watchlist/WatchlistListTool.tsx",
   "src/panels/watchlist/WatchlistTable.tsx",
   "src/panels/watchlist/spec.tsx",
-  "src/panels/watchlist/watchlist-filters.ts",
-  "src/router.tsx",
-  "src/ui/ConsoleDialog.tsx",
-  "src/ui/Markdown.tsx",
-  "src/ui/MultiSelect.tsx",
-  "src/workspace/PaneFrame.tsx",
-  "src/workspace/WorkspaceCanvas.tsx",
-  "src/workspace/proposals.ts",
-  "src/workspace/store.ts"
+  "src/panels/watchlist/watchlist-filters.ts"
 ]
