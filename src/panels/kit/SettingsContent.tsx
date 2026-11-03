@@ -475,7 +475,7 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
           <div className="kc-list-row" key={column.id}>
             <Checkbox
               checked={column.visible}
-              label={t`${spec.label}显示`}
+              label={t`${textOf(spec.label)}显示`}
               disabled={spec.fixed}
               onChange={(checked) => ctx.dispatch({ type: 'column', id: column.id, visible: checked })}
             />
