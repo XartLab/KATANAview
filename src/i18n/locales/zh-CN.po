@@ -4888,8 +4888,8 @@ msgid "图片"
 msgstr "图片"
 
 #: src/ui/Markdown.tsx
-msgid "图片：{escaped}"
-msgstr "图片：{escaped}"
+msgid "图片：{alt}"
+msgstr "图片：{alt}"
 
 #: src/analysis/views/PlotView.tsx
 #: src/shell/my-stuff.ts

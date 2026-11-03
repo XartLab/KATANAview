@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { i18n } from '@lingui/core'
+import { messageId } from '../i18n/message-id'
+import '../i18n/test-locale'
 import { renderMarkdown } from './Markdown'
 
 describe('Agent 回话的 Markdown', () => {
@@ -23,6 +26,20 @@ describe('Agent 回话的 Markdown', () => {
     expect(html).not.toContain('<img')
     expect(html).not.toContain('example.com')
     expect(html).toContain('[图片：走势]')
+  })
+
+  it('图片说明的译文里带 HTML 也当字写出来（语言包可以是用户导入的）', async () => {
+    const id = await messageId('图片：{alt}')
+    i18n.load('x-html', { [id]: '<img src=x onerror=alert(1)>{alt}' })
+    i18n.activate('x-html')
+    try {
+      const html = renderMarkdown('![走势<b>](https://example.com/x.png)')
+      expect(html).not.toContain('<img')
+      expect(html).not.toContain('<b>')
+      expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+    } finally {
+      i18n.activate('zh-CN')
+    }
   })
 
   it('链接只认 http(s)，新标签页打开、不带来源', () => {

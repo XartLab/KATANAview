@@ -29,8 +29,9 @@ function createMd(docs: boolean) {
   md.validateLink = (url) => /^https?:\/\//i.test(url.trim()) || (docs && isRelative(url.trim()))
   md.renderer.rules.image = (tokens, idx) => {
     const alt = tokens[idx].children?.map((child) => child.content).join('') ?? ''
-    const escaped = md.utils.escapeHtml(alt)
-    return `<span class="k-md-image">[${alt ? t`图片：${escaped}` : t`图片`}]</span>`
+    // 先翻整句、再整句转义：译文可以来自用户导入的语言包（翻译页），不能让它把 HTML 带进 innerHTML。
+    const label = alt ? t`图片：${alt}` : t`图片`
+    return `<span class="k-md-image">[${md.utils.escapeHtml(label)}]</span>`
   }
   const defaultLink =
     md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options))
