@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react'
@@ -50,17 +51,23 @@ export const centerAllDoms = () => {
 }
 
 export function DomBody({ ctx }: { ctx: PanelContext }) {
+  useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
     return (
-      <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的订单簿" offline="市场深度不显示任何挂单" />
+      <SymbolState
+        ctx={ctx}
+        resolved={resolved}
+        idle={t`选择一个品种看它的订单簿`}
+        offline={t`市场深度不显示任何挂单`}
+      />
     )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth || !feed.subscribeTrades) {
     const why = missingReason(source, 'depth', 'trades')
     return (
-      <PanelState tag="不支持" title="这个数据源不提供订单簿或逐笔">
-        <p>市场深度要实时订单簿与逐笔成交。</p>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿或逐笔`}>
+        <p>{t`市场深度要实时订单簿与逐笔成交。`}</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -160,39 +167,42 @@ function DomLadder({
     return () => element.removeEventListener('wheel', onWheel, { capture: true })
   }, [])
   const entries: MenuEntry[] = [
-    { type: 'item', label: '回到中间', keys: hotkeyKeys('dom.center'), onSelect: () => commands.current?.center() },
-    { type: 'item', label: '全部回到中间', keys: hotkeyKeys('dom.centerAll'), onSelect: centerAllDoms },
+    { type: 'item', label: t`回到中间`, keys: hotkeyKeys('dom.center'), onSelect: () => commands.current?.center() },
+    { type: 'item', label: t`全部回到中间`, keys: hotkeyKeys('dom.centerAll'), onSelect: centerAllDoms },
     { type: 'separator' },
     {
       type: 'item',
-      label: '清空主动买卖',
+      label: t`清空主动买卖`,
       keys: hotkeyKeys('dom.clearTrades'),
       onSelect: () => commands.current?.clearTrades(),
     },
     {
       type: 'item',
-      label: '恢复主动买卖',
+      label: t`恢复主动买卖`,
       keys: hotkeyKeys('dom.restoreTrades'),
       onSelect: () => commands.current?.restoreTrades(),
     },
     {
       type: 'item',
-      label: '重置轮廓',
+      label: t`重置轮廓`,
       keys: hotkeyKeys('dom.resetProfile'),
       onSelect: () => commands.current?.resetProfile(),
     },
     {
       type: 'item',
-      label: '清空挂单增减',
+      label: t`清空挂单增减`,
       keys: hotkeyKeys('dom.clearChanges'),
       onSelect: () => commands.current?.clearChanges(),
     },
     { type: 'separator' },
-    { type: 'item', label: '复制面板', disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
-    { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
+    { type: 'item', label: t`复制面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
+    { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
 
   const layout = layoutDomColumns(columns, 100)
+  const code = parseSymbolRef(symbol).code
+  const centerKey = hotkeyText('dom.center')
+  const clearKey = hotkeyText('dom.clearTrades')
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
@@ -201,7 +211,7 @@ function DomLadder({
             ref={frame}
             tabIndex={0}
             role="group"
-            aria-label={`${parseSymbolRef(symbol).code} 市场深度：${hotkeyText('dom.center')} 回到中间，${hotkeyText('dom.clearTrades')} 清空主动买卖，右键打开菜单`}
+            aria-label={t`${code} 市场深度：${centerKey} 回到中间，${clearKey} 清空主动买卖，右键打开菜单`}
           />
         }
         className="kc-dom"
@@ -241,17 +251,17 @@ function DomLadder({
           }}
           className="kc-dom-rows"
           canvasClassName="kc-dom-canvas"
-          label={`${parseSymbolRef(symbol).code} 市场深度`}
+          label={t`${code} 市场深度`}
           description={domSummary(status, price, precision)}
-          title={status.live ? undefined : '实时订单簿未连上'}
+          title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
         >
-          {!status.ready && <PanelState tag="加载中" title="正在等订单簿" />}
+          {!status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />}
         </PaintSurface>
       </ContextMenu.Trigger>
       {/* 菜单开着时焦点在菜单里（它挂在面板外面），菜单上标着的键也在这里拦下。 */}
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label="市场深度菜单" onKeyDown={onKeyDown}>
+          <ContextMenu.Popup className="k-pop" aria-label={t`市场深度菜单`} onKeyDown={onKeyDown}>
             <MenuEntries entries={entries} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>

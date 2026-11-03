@@ -6,3 +6,290 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{name} · 磁带 {nth}"
+msgstr "{name} · Tape {nth}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "{subject}：{reason}"
+msgstr "{subject}: {reason}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "Smart Tape 提醒"
+msgstr "Smart Tape alert"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "Smart Tape 提醒 {tapeCount}"
+msgstr "Smart Tape alerts {tapeCount}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。"
+msgstr "Smart Tape alerts are only evaluated while their tape panel is open; change size, color and sound in the tape's settings."
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "一共 {total, plural, other {# 条提醒}}，都被状态筛选挡住了。"
+msgstr "{total, plural, one {# alert is} other {# alerts are}} hidden by the status filter."
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "不响"
+msgstr "Silent"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "不过期"
+msgstr "Never expires"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。"
+msgstr "You can also right-click a price on the chart, press Alt+A, or use a watchlist row menu."
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "价格提醒"
+msgstr "Price alert"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "停止"
+msgstr "Stop"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "停止：{code} {condition}"
+msgstr "Stop: {code} {condition}"
+
+#: src/panels/alerts/spec.tsx
+msgctxt "tooltip"
+msgid "先选品种，再新建提醒"
+msgstr "Pick an instrument first, then create an alert"
+
+#: src/panels/alerts/alerts-view.ts
+#: src/panels/alerts/spec.tsx
+msgid "全部"
+msgstr "All"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "最近触发"
+msgstr "Last triggered"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "列头"
+msgid "创建"
+msgstr "Created"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "删除"
+msgstr "Delete"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "删除：{code} {condition}"
+msgstr "Delete: {code} {condition}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "到期"
+msgstr "Expiry"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "只在页面开着时判断；关了页面不触发。"
+msgstr "Evaluated only while the page is open; nothing triggers when it is closed."
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "启用：{where} {code} {alertName}"
+msgstr "Enable: {where} {code} {alertName}"
+
+#: src/panels/alerts/alerts-view.ts
+#: src/panels/alerts/AlertsBody.tsx
+msgid "品种"
+msgstr "Instrument"
+
+#. placeholder {0}: ctx.instance.symbol
+#: src/panels/alerts/spec.tsx
+msgctxt "tooltip"
+msgid "在 {0} 上新建提醒"
+msgstr "New alert on {0}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "在 Smart Tape 工具条的「提醒」里添加，这里统一开关。"
+msgstr "Add them from the Alerts menu in the Smart Tape toolbar; switch them on and off here."
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "在联动的图上打开 {symbol}"
+msgstr "Open {symbol} in the linked chart"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "导出 CSV"
+msgstr "Export CSV"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "已停止"
+msgstr "Stopped"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "已触发"
+msgstr "Triggered"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "已过期"
+msgstr "Expired"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "开关"
+msgstr "Enabled"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "恢复"
+msgstr "Resume"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "恢复：{code} {condition}"
+msgstr "Resume: {code} {condition}"
+
+#: src/panels/alerts/alerts-view.ts
+#: src/panels/alerts/AlertsBody.tsx
+msgid "成交价"
+msgstr "Fill price"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "提示音"
+msgstr "Alert sound"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "提醒"
+msgstr "Alert"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "提醒 {shownCount} / {total}"
+msgstr "Alerts {shownCount} / {total}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "提醒 {total}"
+msgstr "Alerts {total}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "提醒触发时记在这里，留最近 200 条。"
+msgstr "Triggered alerts are logged here; the latest 200 are kept."
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "提醒面板"
+msgstr "Alerts panel"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "操作"
+msgstr "Actions"
+
+#: src/panels/alerts/spec.tsx
+msgid "新建提醒"
+msgstr "New alert"
+
+#: src/panels/alerts/AlertsBody.tsx
+#: src/panels/alerts/spec.tsx
+msgid "新建提醒…"
+msgstr "New alert…"
+
+#: src/panels/alerts/alerts-view.ts
+#: src/panels/alerts/AlertsBody.tsx
+msgid "时刻"
+msgstr "Time"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "未选品种"
+msgstr "No instrument"
+
+#: src/panels/alerts/alerts-view.ts
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "列头"
+msgid "条件"
+msgstr "Condition"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "每分钟最多一次"
+msgstr "At most once per minute"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "每次都触发"
+msgstr "Trigger every time"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "没有「{filterName}」的提醒"
+msgstr "No \"{filterName}\" alerts"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。"
+msgstr "Not linked: give the alerts panel and a chart the same link group, then click a row to open it in that chart."
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "清空记录"
+msgstr "Clear log"
+
+#. placeholder {0}: item.symbol
+#. placeholder {0}: row.symbol
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "点一下在联动的图上打开 {0}"
+msgstr "Click to open {0} in the linked chart"
+
+#. placeholder {0}: alert.symbol
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "点一下在联动的图上打开 {0}，双击编辑"
+msgstr "Click to open {0} in the linked chart, double-click to edit"
+
+#: src/panels/alerts/AlertsBody.tsx
+#: src/panels/alerts/spec.tsx
+msgid "状态"
+msgstr "Status"
+
+#: src/panels/alerts/spec.tsx
+msgctxt "tooltip"
+msgid "状态：{status}"
+msgstr "Status: {status}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "生效"
+msgstr "Active"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "看全部"
+msgstr "Show all"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "磁带"
+msgstr "Tape"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "编辑"
+msgstr "Edit"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "编辑：{code} {condition}"
+msgstr "Edit: {code} {condition}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "触发一次"
+msgstr "Trigger once"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "触发记录"
+msgstr "Trigger log"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "触发记录 {logCount}"
+msgstr "Trigger log {logCount}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "还没有 Smart Tape 提醒"
+msgstr "No Smart Tape alerts yet"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "还没有提醒"
+msgstr "No alerts yet"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "还没有触发记录"
+msgstr "No triggers yet"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "量按{unit}"
+msgstr "Size in {unit}"

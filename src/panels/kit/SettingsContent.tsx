@@ -386,7 +386,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           aria-label={label}
           value={String(value)}
           maxLength={field.maxLength ?? 200}
-          placeholder={field.placeholder}
+          placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
           onChange={(event) => set(event.target.value)}
         />
       )
@@ -475,7 +475,7 @@ function ColumnsSection({ ctx }: { ctx: PanelContext }) {
           <div className="kc-list-row" key={column.id}>
             <Checkbox
               checked={column.visible}
-              label={t`${spec.label}显示`}
+              label={t`${textOf(spec.label)}显示`}
               disabled={spec.fixed}
               onChange={(checked) => ctx.dispatch({ type: 'column', id: column.id, visible: checked })}
             />

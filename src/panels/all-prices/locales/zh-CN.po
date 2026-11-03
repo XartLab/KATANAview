@@ -6,3 +6,295 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
+
+#. placeholder {0}: label(column.id)
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{0}：{sortHint}"
+msgstr "{0}：{sortHint}"
+
+#. placeholder {0}: hint(column.id)
+#: src/panels/all-prices/AllPricesBody.tsx
+msgctxt "tooltip"
+msgid "{0}。点一下按这一列排序，再点一下反过来"
+msgstr "{0}。点一下按这一列排序，再点一下反过来"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{label} · 起止写错了"
+msgstr "{label} · 起止写错了"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{rows, plural, other {# 档}}"
+msgstr "{rows, plural, other {# 档}}"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{start} – {end}（{short}）"
+msgstr "{start} – {end}（{short}）"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{symbol} All Prices：方向键、翻页键上下翻，右键打开菜单"
+msgstr "{symbol} All Prices：方向键、翻页键上下翻，右键打开菜单"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{symbol} All Prices：滚轮上下翻"
+msgstr "{symbol} All Prices：滚轮上下翻"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "All Prices 不显示任何成交"
+msgstr "All Prices 不显示任何成交"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "All Prices 菜单"
+msgstr "All Prices 菜单"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。"
+msgstr "All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "Ask：主动买的量（打在卖价上）"
+msgstr "Ask：主动买的量（打在卖价上）"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "ATAS 叫 Price Scale：几个最小变动价位并成一档；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+msgstr "ATAS 叫 Price Scale：几个最小变动价位并成一档；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "Bid：主动卖的量（打在买价上）"
+msgstr "Bid：主动卖的量（打在买价上）"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "上周"
+msgstr "上周"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "上月"
+msgstr "上月"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "不支持"
+msgstr "不支持"
+
+#: src/panels/all-prices/all-prices-model.ts
+#: src/panels/all-prices/spec.tsx
+msgid "今天"
+msgstr "今天"
+
+#: src/panels/all-prices/spec.tsx
+msgid "从大到小"
+msgstr "从大到小"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "从大到小，点一下反过来"
+msgstr "从大到小，点一下反过来"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "从小到大，点一下反过来"
+msgstr "从小到大，点一下反过来"
+
+#: src/panels/all-prices/spec.tsx
+msgid "价位合并"
+msgstr "价位合并"
+
+#: src/panels/all-prices/spec.tsx
+msgid "价位合并…"
+msgstr "价位合并…"
+
+#: src/panels/all-prices/spec.tsx
+msgid "价格"
+msgstr "价格"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "价格：档位的下沿"
+msgstr "价格：档位的下沿"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "出错"
+msgstr "出错"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "加载中"
+msgstr "加载中"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "填写起止…"
+msgstr "填写起止…"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "复制面板"
+msgstr "复制面板"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "待改"
+msgstr "待改"
+
+#: src/panels/all-prices/spec.tsx
+msgid "成交量"
+msgstr "成交量"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "成交量：这段时间在这一档成交的量"
+msgstr "成交量：这段时间在这一档成交的量"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "按显示时区，这一刻不含；留空是到现在，新成交实时加进来"
+msgstr "按显示时区，这一刻不含；留空是到现在，新成交实时加进来"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "按显示时区（菜单 › 设置 › 时区）写成 2026-10-08 或 2026-10-08 13:05"
+msgstr "按显示时区（菜单 › 设置 › 时区）写成 2026-10-08 或 2026-10-08 13:05"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "换个时段试试。"
+msgstr "换个时段试试。"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "换品种…"
+msgstr "换品种…"
+
+#: src/panels/all-prices/spec.tsx
+msgid "排序"
+msgstr "排序"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "日界跟 K 线的日线一样（UTC 0 点，读数按显示时区写）；包含现在的时段，新成交实时加进来"
+msgstr "日界跟 K 线的日线一样（UTC 0 点，读数按显示时区写）；包含现在的时段，新成交实时加进来"
+
+#: src/panels/all-prices/spec.tsx
+msgid "时段"
+msgstr "时段"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "时段：{period}"
+msgstr "时段：{period}"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "昨天"
+msgstr "昨天"
+
+#: src/panels/all-prices/spec.tsx
+msgid "未命名"
+msgstr "未命名"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "本周"
+msgstr "本周"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "本月"
+msgstr "本月"
+
+#: src/panels/all-prices/spec.tsx
+msgid "模板"
+msgstr "模板"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "模板：{name}"
+msgstr "模板：{name}"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "正在汇总这段时间的成交"
+msgstr "正在汇总这段时间的成交"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "汇总中…"
+msgstr "汇总中…"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "没取到"
+msgstr "没取到"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "没取到汇总"
+msgstr "没取到汇总"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgctxt "句中"
+msgid "没有成交"
+msgstr "没有成交"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "点一下按这一列排序"
+msgstr "点一下按这一列排序"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgctxt "句中"
+msgid "现在"
+msgstr "现在"
+
+#: src/panels/all-prices/spec.tsx
+msgid "留空 = 到现在"
+msgstr "留空 = 到现在"
+
+#: src/panels/all-prices/spec.tsx
+msgid "笔数"
+msgstr "笔数"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "笔数：这段时间在这一档成交了几笔"
+msgstr "笔数：这段时间在这一档成交了几笔"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "自定义"
+msgstr "自定义"
+
+#: src/panels/all-prices/spec.tsx
+msgid "自定义：止"
+msgstr "自定义：止"
+
+#: src/panels/all-prices/spec.tsx
+msgid "自定义：起"
+msgstr "自定义：起"
+
+#: src/panels/all-prices/spec.tsx
+msgid "自定义…"
+msgstr "自定义…"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "自定义时段写错了"
+msgstr "自定义时段写错了"
+
+#: src/panels/all-prices/spec.tsx
+msgid "设置"
+msgstr "设置"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "设置…"
+msgstr "设置…"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "起止按显示时区（{zoneName}）写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。"
+msgstr "起止按显示时区（{zoneName}）写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "还没填自定义时段"
+msgstr "还没填自定义时段"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "这个数据源不提供按价位汇总的成交"
+msgstr "这个数据源不提供按价位汇总的成交"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "这段时间没有成交"
+msgstr "这段时间没有成交"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "选择一个品种看它各价位的成交"
+msgstr "选择一个品种看它各价位的成交"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "重置"
+msgstr "重置"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "重试"
+msgstr "重试"

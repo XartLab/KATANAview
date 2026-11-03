@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../../connections/connection'
+import { plural, t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react'
 import type { PriceAlert } from '@katanaview/alerts'
 import { useSelector } from '@tanstack/react-store'
 import { Download, Pause, Pencil, Play, Trash2 } from 'lucide-react'
@@ -39,6 +41,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 type Page = 'alerts' | 'tape' | 'log'
 
 export function AlertsBody({ ctx }: { ctx: PanelContext }) {
+  useLingui()
   useDisplayZone()
   const host = usePanelHost()
   const book = useSelector(host.store, (state) => state.prefs.alerts)
@@ -58,10 +61,17 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   const filter = String(ctx.settings.status ?? 'all')
   const shown = visibleAlerts(book.alerts, filter)
   const tapeRows = tapeAlertRows(workspaces)
+  const total = book.alerts.length
+  const shownCount = shown.length
+  const tapeCount = tapeRows.length
+  const logCount = book.log.length
 
   const message = said && said.book === book && said.workspaces === workspaces && said.page === page ? said : null
-  const run = (subject: string, result: ActionResult) =>
-    setSaid(result.ok ? null : { book, workspaces, page, text: `${subject}：${result.message}`, bad: true })
+  const run = (subject: string, result: ActionResult) => {
+    if (result.ok) return setSaid(null)
+    const reason = result.message
+    setSaid({ book, workspaces, page, text: t`${subject}：${reason}`, bad: true })
+  }
   const open = (symbol: string) => {
     if (symbol !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol })
   }
@@ -75,17 +85,17 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   if (page === 'log') {
     content =
       book.log.length === 0 ? (
-        <PanelState title="还没有触发记录">
-          <p>提醒触发时记在这里，留最近 200 条。</p>
+        <PanelState title={t`还没有触发记录`}>
+          <p>{t`提醒触发时记在这里，留最近 200 条。`}</p>
         </PanelState>
       ) : (
-        <div className="kc-alerts-table is-log" role="table" aria-label="触发记录">
+        <div className="kc-alerts-table is-log" role="table" aria-label={t`触发记录`}>
           <div role="row" className="kc-alerts-head">
-            <span role="columnheader">时刻</span>
-            <span role="columnheader">品种</span>
-            <span role="columnheader">条件</span>
+            <span role="columnheader">{t`时刻`}</span>
+            <span role="columnheader">{t`品种`}</span>
+            <span role="columnheader">{t({ message: '条件', context: '列头' })}</span>
             <span role="columnheader" className="kc-alerts-end">
-              成交价
+              {t`成交价`}
             </span>
           </div>
           {book.log.map((item) => (
@@ -94,7 +104,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
               key={item.id}
               className="kc-alerts-row"
               onClick={() => open(item.symbol)}
-              title={`点一下在联动的图上打开 ${item.symbol}`}
+              title={t({ message: `点一下在联动的图上打开 ${item.symbol}`, context: 'tooltip' })}
             >
               <span role="cell" className="kc-alerts-time">
                 {timeText(item.at)}
@@ -113,19 +123,22 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   } else if (page === 'tape') {
     content =
       tapeRows.length === 0 ? (
-        <PanelState title="还没有 Smart Tape 提醒">
-          <p>在 Smart Tape 工具条的「提醒」里添加，这里统一开关。</p>
+        <PanelState title={t`还没有 Smart Tape 提醒`}>
+          <p>{t`在 Smart Tape 工具条的「提醒」里添加，这里统一开关。`}</p>
         </PanelState>
       ) : (
-        <div className="kc-alerts-table is-tape" role="table" aria-label="Smart Tape 提醒">
+        <div className="kc-alerts-table is-tape" role="table" aria-label={t`Smart Tape 提醒`}>
           <div role="row" className="kc-alerts-head">
-            <span role="columnheader">开关</span>
-            <span role="columnheader">磁带</span>
-            <span role="columnheader">提醒</span>
-            <span role="columnheader">提示音</span>
+            <span role="columnheader">{t`开关`}</span>
+            <span role="columnheader">{t`磁带`}</span>
+            <span role="columnheader">{t`提醒`}</span>
+            <span role="columnheader">{t`提示音`}</span>
           </div>
           {tapeRows.map((row) => {
-            const code = row.symbol ? symbolCode(row.symbol) : '未选品种'
+            const code = row.symbol ? symbolCode(row.symbol) : t`未选品种`
+            const where = row.where
+            const alertName = row.label
+            const unit = row.unit
             return (
               <div
                 role="row"
@@ -134,12 +147,14 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
                 onClick={() => {
                   if (row.symbol) open(row.symbol)
                 }}
-                title={row.symbol ? `点一下在联动的图上打开 ${row.symbol}` : undefined}
+                title={
+                  row.symbol ? t({ message: `点一下在联动的图上打开 ${row.symbol}`, context: 'tooltip' }) : undefined
+                }
               >
                 <span role="cell" onClick={(event) => event.stopPropagation()}>
                   <Toggle
                     checked={row.on}
-                    label={`启用：${row.where} ${code} ${row.label}`}
+                    label={t`启用：${where} ${code} ${alertName}`}
                     onChange={(on) =>
                       run(code, host.panelAction(row.widgetId, { type: 'layer', id: row.layerId, hidden: !on }))
                     }
@@ -154,9 +169,9 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
                     <i className="kc-alerts-swatch" style={{ background: row.color }} aria-hidden="true" />
                     {row.label}
                   </span>
-                  <small>量按{row.unit}</small>
+                  <small>{t`量按${unit}`}</small>
                 </span>
-                <span role="cell">{row.tone ?? '不响'}</span>
+                <span role="cell">{row.tone ?? t`不响`}</span>
               </div>
             )
           })}
@@ -164,35 +179,40 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       )
   } else if (book.alerts.length === 0) {
     content = (
-      <PanelState title="还没有提醒" actions={<Button onClick={() => newAlert(ctx)}>新建提醒…</Button>}>
-        <p>也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。</p>
+      <PanelState title={t`还没有提醒`} actions={<Button onClick={() => newAlert(ctx)}>{t`新建提醒…`}</Button>}>
+        <p>{t`也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。`}</p>
       </PanelState>
     )
   } else if (shown.length === 0) {
+    const filterName = statusName(filter as PriceAlert['status'])
     content = (
       <PanelState
-        title={`没有「${statusName(filter as PriceAlert['status'])}」的提醒`}
-        actions={<Button onClick={() => ctx.dispatch({ type: 'set', key: 'status', value: 'all' })}>看全部</Button>}
+        title={t`没有「${filterName}」的提醒`}
+        actions={
+          <Button onClick={() => ctx.dispatch({ type: 'set', key: 'status', value: 'all' })}>{t`看全部`}</Button>
+        }
       >
-        <p>一共 {book.alerts.length} 条提醒，都被状态筛选挡住了。</p>
+        <p>{t`一共 ${plural(total, { other: '# 条提醒' })}，都被状态筛选挡住了。`}</p>
       </PanelState>
     )
   } else {
     content = (
-      <div className="kc-alerts-table" role="table" aria-label="价格提醒">
+      <div className="kc-alerts-table" role="table" aria-label={t`价格提醒`}>
         <div role="row" className="kc-alerts-head">
-          <span role="columnheader">状态</span>
-          <span role="columnheader">品种</span>
-          <span role="columnheader">条件</span>
-          <span role="columnheader">到期</span>
-          <span role="columnheader">创建</span>
-          <span role="columnheader">最近触发</span>
+          <span role="columnheader">{t`状态`}</span>
+          <span role="columnheader">{t`品种`}</span>
+          <span role="columnheader">{t({ message: '条件', context: '列头' })}</span>
+          <span role="columnheader">{t`到期`}</span>
+          <span role="columnheader">{t({ message: '创建', context: '列头' })}</span>
+          <span role="columnheader">{t`最近触发`}</span>
           <span role="columnheader" className="kc-alerts-end">
-            操作
+            {t`操作`}
           </span>
         </div>
         {shown.map((alert) => {
           const active = alert.status === 'active'
+          const code = symbolCode(alert.symbol)
+          const condition = conditionText(alert, null)
           return (
             <div
               role="row"
@@ -200,7 +220,9 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
               className={`kc-alerts-row is-${alert.status}${alert.symbol === ctx.instance.symbol ? ' is-opened' : ''}`}
               onClick={() => open(alert.symbol)}
               onDoubleClick={() => edit(alert)}
-              title={alert.note || `点一下在联动的图上打开 ${alert.symbol}，双击编辑`}
+              title={
+                alert.note || t({ message: `点一下在联动的图上打开 ${alert.symbol}，双击编辑`, context: 'tooltip' })
+              }
             >
               <span role="cell" className="kc-alerts-status">
                 <span aria-hidden="true">
@@ -233,38 +255,32 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
               >
                 {active ? (
                   <IconButton
-                    label={`停止：${symbolCode(alert.symbol)} ${conditionText(alert, null)}`}
-                    title="停止"
-                    onClick={once(() =>
-                      run(symbolCode(alert.symbol), host.alertAction({ type: 'stop', id: alert.id })),
-                    )}
+                    label={t`停止：${code} ${condition}`}
+                    title={t({ message: '停止', context: 'tooltip' })}
+                    onClick={once(() => run(code, host.alertAction({ type: 'stop', id: alert.id })))}
                   >
                     <Pause />
                   </IconButton>
                 ) : (
                   <IconButton
-                    label={`恢复：${symbolCode(alert.symbol)} ${conditionText(alert, null)}`}
-                    title="恢复"
-                    onClick={once(() =>
-                      run(symbolCode(alert.symbol), host.alertAction({ type: 'resume', id: alert.id })),
-                    )}
+                    label={t`恢复：${code} ${condition}`}
+                    title={t({ message: '恢复', context: 'tooltip' })}
+                    onClick={once(() => run(code, host.alertAction({ type: 'resume', id: alert.id })))}
                   >
                     <Play />
                   </IconButton>
                 )}
                 <IconButton
-                  label={`编辑：${symbolCode(alert.symbol)} ${conditionText(alert, null)}`}
-                  title="编辑"
+                  label={t`编辑：${code} ${condition}`}
+                  title={t({ message: '编辑', context: 'tooltip' })}
                   onClick={once(() => edit(alert))}
                 >
                   <Pencil />
                 </IconButton>
                 <IconButton
-                  label={`删除：${symbolCode(alert.symbol)} ${conditionText(alert, null)}`}
-                  title="删除"
-                  onClick={once(() =>
-                    run(symbolCode(alert.symbol), host.alertAction({ type: 'delete', id: alert.id })),
-                  )}
+                  label={t`删除：${code} ${condition}`}
+                  title={t({ message: '删除', context: 'tooltip' })}
+                  onClick={once(() => run(code, host.alertAction({ type: 'delete', id: alert.id })))}
                 >
                   <Trash2 />
                 </IconButton>
@@ -281,15 +297,12 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       <div className="kc-alerts-bar">
         <Segmented
           size="sm"
-          label="提醒面板"
+          label={t`提醒面板`}
           value={page}
           options={[
-            [
-              'alerts',
-              filter === 'all' ? `提醒 ${book.alerts.length}` : `提醒 ${shown.length} / ${book.alerts.length}`,
-            ],
-            ['tape', `Smart Tape 提醒 ${tapeRows.length}`],
-            ['log', `触发记录 ${book.log.length}`],
+            ['alerts', filter === 'all' ? t`提醒 ${total}` : t`提醒 ${shownCount} / ${total}`],
+            ['tape', t`Smart Tape 提醒 ${tapeCount}`],
+            ['log', t`触发记录 ${logCount}`],
           ]}
           onValue={(next) => setPage(next as Page)}
         />
@@ -297,10 +310,10 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
           <span className="kc-alerts-bar-end">
             <Button size="sm" onClick={() => downloadText(logCsv(book.log), logFileName(Date.now()))}>
               <Download aria-hidden="true" />
-              导出 CSV
+              {t`导出 CSV`}
             </Button>
             <Button size="sm" onClick={() => host.alertAction({ type: 'clearLog' })}>
-              清空记录
+              {t`清空记录`}
             </Button>
           </span>
         )}
@@ -311,9 +324,9 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       </p>
       <p className="kc-alerts-note">
         {page === 'tape'
-          ? 'Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。'
-          : '只在页面开着时判断；关了页面不触发。'}
-        {ctx.instance.group === null && '没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。'}
+          ? t`Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。`
+          : t`只在页面开着时判断；关了页面不触发。`}
+        {ctx.instance.group === null && t`没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。`}
       </p>
     </div>
   )
@@ -325,7 +338,7 @@ function OpenButton({ symbol, onOpen }: { symbol: string; onOpen: (symbol: strin
     <button
       type="button"
       className="kc-alerts-open"
-      title={`在联动的图上打开 ${symbol}`}
+      title={t({ message: `在联动的图上打开 ${symbol}`, context: 'tooltip' })}
       onClick={(event) => {
         event.stopPropagation()
         onOpen(symbol)
