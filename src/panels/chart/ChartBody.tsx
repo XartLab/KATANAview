@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { openSourceIds } from '../../connections/connection'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { Menu } from '@base-ui/react/menu'
@@ -177,6 +179,7 @@ function GroupButton({
   lastUsed: string
   onLastUsed: (tool: string) => void
 }) {
+  const { t } = useLingui()
   const favorites = ctx.settings.drawingFavorites as string[]
   const current = group.tools.find((tool) => tool.id === lastUsed) ?? group.tools[0]
   const active = armed !== null && group.tools.some((tool) => tool.id === armed.tool)
@@ -199,7 +202,7 @@ function GroupButton({
             openOnHover
             delay={250}
             className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
-            aria-label={`${group.title()}：${current.name}`}
+            aria-label={t`${group.title()}：${current.name}`}
             onPointerLeave={() => {
               pickedByClick.current = false
             }}
@@ -241,14 +244,18 @@ function GroupButton({
                           <ToolIcon id={tool.id} />
                           {tool.name}
                         </span>
-                        {!tool.kind && !tool.overlay && <span className="k-pop-hint">未实装</span>}
+                        {!tool.kind && !tool.overlay && (
+                          <span className="k-pop-hint">
+                            <Trans>未实装</Trans>
+                          </span>
+                        )}
                         {tool.hotkey && <Keys combo={tool.hotkey} />}
                       </Menu.Item>
                       <Menu.CheckboxItem
                         className="kc-pin-item"
                         checked={starred}
                         closeOnClick={false}
-                        aria-label={`${starred ? '取消收藏' : '收藏'}：${tool.name}`}
+                        aria-label={starred ? t`取消收藏：${tool.name}` : t`收藏：${tool.name}`}
                         onCheckedChange={() =>
                           set(
                             ctx,
@@ -268,11 +275,11 @@ function GroupButton({
         </Menu.Portal>
       </Menu.Root>
       {group.tools.length > 1 && (
-        <Tooltip side="right" label={`展开${group.title()}`} disabled={open}>
+        <Tooltip side="right" label={t`展开${group.title()}`} disabled={open}>
           <button
             type="button"
             className="kc-rail-expand"
-            aria-label={`展开${group.title()}`}
+            aria-label={t`展开${group.title()}`}
             aria-haspopup="menu"
             aria-expanded={open}
             onClick={() => setOpen(true)}
@@ -316,9 +323,10 @@ function RailMenu({
 }
 
 /** 左轨自上而下照 OpenMarket：光标 · 各绘图组 · 测量 · 磁吸 · 保持绘图 · 锁 · 隐藏 · 清除 · 收藏条 · 收起。 */
-const DRAWING_SYNC_LABELS = { off: '不同步', layout: '布局内同步', global: '全局同步' } as const
+const DRAWING_SYNC_LABELS = { off: msg`不同步`, layout: msg`布局内同步`, global: msg`全局同步` } as const
 
 function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; onArm: (armed: Armed) => void }) {
+  const { t } = useLingui()
   const [lastUsed, setLastUsed] = useState<Record<string, string>>({})
   const { settings } = ctx
   const layers = ctx.instance.config.layers.length
@@ -326,11 +334,11 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
   const removable = drawings.filter((d) => d.locked !== true).length
   if (settings.railCollapsed === true) {
     return (
-      <Tooltip side="right" label="展开绘图栏">
+      <Tooltip side="right" label={t`展开绘图栏`}>
         <button
           type="button"
           className="kc-rail-restore"
-          aria-label="展开绘图栏"
+          aria-label={t`展开绘图栏`}
           onClick={() => set(ctx, 'railCollapsed', false)}
         >
           <ChevronRight />
@@ -350,10 +358,12 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
     />
   )
   const magnet = settings.magnet as string
+  const cursorName = CURSOR_GROUP.tools.find((tool) => tool.id === settings.cursor)?.name ?? t`十字线`
+  const magnetName = magnet === 'off' ? t`关` : magnet === 'weak' ? t`弱` : t`强`
   return (
-    <nav className="kc-drawing-rail" aria-label="绘图栏">
+    <nav className="kc-drawing-rail" aria-label={t`绘图栏`}>
       <RailMenu
-        label={`光标：${CURSOR_GROUP.tools.find((tool) => tool.id === settings.cursor)?.name ?? '十字线'}`}
+        label={t`光标：${cursorName}`}
         icon={<ToolIcon id={String(settings.cursor)} />}
         entries={[
           ...CURSOR_GROUP.tools.map((tool): MenuEntry => ({
@@ -373,13 +383,13 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
       {RAIL_GROUPS.map(group)}
       <span className="kc-rail-spacer" />
       <RailMenu
-        label={`磁吸：${magnet === 'off' ? '关' : magnet === 'weak' ? '弱' : '强'}`}
+        label={t`磁吸：${magnetName}`}
         icon={<Magnet />}
         pressed={magnet !== 'off'}
         entries={[
-          ['off', '关'],
-          ['weak', '弱：靠近才吸'],
-          ['strong', '强：一律吸到 OHLC'],
+          ['off', t`关`],
+          ['weak', t`弱：靠近才吸`],
+          ['strong', t`强：一律吸到 OHLC`],
         ].map(([id, label]): MenuEntry => ({
           type: 'item',
           label,
@@ -387,82 +397,82 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
           onSelect: () => set(ctx, 'magnet', id),
         }))}
       />
-      <Tooltip side="right" label="保持绘图模式">
+      <Tooltip side="right" label={t`保持绘图模式`}>
         <button
           type="button"
           className={`kc-rail-tool${settings.keepDrawing === true ? ' is-on' : ''}`}
           aria-pressed={settings.keepDrawing === true}
-          aria-label="保持绘图模式"
+          aria-label={t`保持绘图模式`}
           onClick={() => toggle(ctx, 'keepDrawing')}
         >
           <PenLine />
         </button>
       </Tooltip>
-      <Tooltip side="right" label="锁定全部绘图">
+      <Tooltip side="right" label={t`锁定全部绘图`}>
         <button
           type="button"
           className={`kc-rail-tool${settings.lockDrawings === true ? ' is-on' : ''}`}
           aria-pressed={settings.lockDrawings === true}
-          aria-label="锁定全部绘图"
+          aria-label={t`锁定全部绘图`}
           onClick={() => toggle(ctx, 'lockDrawings')}
         >
           <Lock />
         </button>
       </Tooltip>
       <RailMenu
-        label="隐藏"
+        label={t`隐藏`}
         icon={<Eye />}
         pressed={settings.hideDrawings === true || settings.hideIndicators === true}
         entries={hideEntries(ctx)}
       />
       {/* 同步绘图（照 TradingView 绘图栏 Sync drawings 的三项，#694）：跟着工作区，同一布局的图一起变 */}
       <RailMenu
-        label={`同步绘图：${DRAWING_SYNC_LABELS[ctx.drawingSync]}`}
+        label={t`同步绘图：${t(DRAWING_SYNC_LABELS[ctx.drawingSync])}`}
         icon={<Link />}
         pressed={ctx.drawingSync !== 'off'}
         entries={(['off', 'layout', 'global'] as const).map((mode): MenuEntry => ({
           type: 'item',
-          label: DRAWING_SYNC_LABELS[mode],
+          label: t(DRAWING_SYNC_LABELS[mode]),
           checked: ctx.drawingSync === mode,
           onSelect: () => ctx.dispatch({ type: 'drawingSync', mode }),
         }))}
       />
       <RailMenu
-        label="清除"
+        label={t`清除`}
         icon={<Eraser />}
         entries={[
           {
             type: 'item',
-            label: '删除全部绘图',
-            hint: settings.lockDrawings === true ? '已锁定' : String(drawings.length),
+            label: t`删除全部绘图`,
+            hint: settings.lockDrawings === true ? t`已锁定` : String(drawings.length),
             disabled: removable === 0 || settings.lockDrawings === true,
             onSelect: () => removeAllDrawings(ctx.instance.id),
           },
           {
             type: 'item',
-            label: '删除全部指标',
+            label: t`删除全部指标`,
             hint: String(layers),
             disabled: layers === 0,
             onSelect: () => ctx.dispatch({ type: 'clearLayers' }),
           },
         ]}
       />
-      <Tooltip side="right" label="收藏条（在工具菜单里点星收藏）">
+      <Tooltip side="right" label={t`收藏条（在工具菜单里点星收藏）`}>
         <button
           type="button"
           className={`kc-rail-tool${settings.showFavoritesStrip === true ? ' is-on' : ''}`}
           aria-pressed={settings.showFavoritesStrip === true}
-          aria-label="收藏条"
+          aria-label={t`收藏条`}
           onClick={() => toggle(ctx, 'showFavoritesStrip')}
         >
           <Star />
         </button>
       </Tooltip>
-      <Tooltip side="right" label="收起绘图栏">
+      <Tooltip side="right" label={t`收起绘图栏`}>
         <button
           type="button"
           className="kc-rail-tool"
-          aria-label="收起绘图栏"
+          aria-label={t`收起绘图栏`}
           onClick={() => set(ctx, 'railCollapsed', true)}
         >
           <ChevronLeft />
@@ -477,10 +487,16 @@ function DrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; o
  * 状态栏里能关）+ 品种笔记的按钮（#703：写了笔记的一直显示，悬停是全文；没写的悬停图例才出来，不占图例的地方）。
  */
 function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Instrument | null }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const symbol = ctx.instance.symbol
   const note = useSelector(host.store, (state) => (symbol ? state.prefs.symbolNotes[symbol] : undefined))
-  if (!symbol) return <b>未选品种</b>
+  if (!symbol)
+    return (
+      <b>
+        <Trans>未选品种</Trans>
+      </b>
+    )
   const ref = parseSymbolRef(symbol)
   const items = legendItems(ctx.settings)
   return (
@@ -492,7 +508,7 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
           type="button"
           className="kc-legend-venue"
           title={translateText(ref.venue.name)}
-          aria-label={`交易所：${translateText(ref.venue.name)}，换品种`}
+          aria-label={t`交易所：${translateText(ref.venue.name)}，换品种`}
           onClick={() => ctx.openDialog({ type: 'instruments' })}
         >
           <VenueLogo venue={ref.venue} size={14} />
@@ -501,8 +517,8 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
       <button
         type="button"
         className={`kc-legend-notebtn${note === undefined ? '' : ' has-note'}`}
-        title={note ?? '写笔记'}
-        aria-label={note === undefined ? '写笔记' : '笔记'}
+        title={note ?? t({ message: '写笔记', context: 'tooltip' })}
+        aria-label={note === undefined ? t`写笔记` : t`笔记`}
         onClick={() => ctx.openPanelDialog('symbolNote', { symbol })}
       >
         <StickyNote />
@@ -569,6 +585,7 @@ function LayerAgentMark({ ctx, layer }: { ctx: PanelContext; layer: Layer }) {
 }
 
 function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Layer; settings: string }) {
+  const { t } = useLingui()
   return (
     <span className="kc-legend-actions">
       <button
@@ -583,8 +600,8 @@ function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Laye
       <button
         type="button"
         className="k-icon-btn"
-        aria-label={layer.hidden ? '显示' : '隐藏'}
-        title={layer.hidden ? '显示' : '隐藏'}
+        aria-label={layer.hidden ? t`显示` : t`隐藏`}
+        title={layer.hidden ? t({ message: '显示', context: 'tooltip' }) : t({ message: '隐藏', context: 'tooltip' })}
         onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, hidden: !layer.hidden })}
       >
         <Eye />
@@ -592,8 +609,8 @@ function LayerActions({ ctx, layer, settings }: { ctx: PanelContext; layer: Laye
       <button
         type="button"
         className="k-icon-btn"
-        aria-label="移除"
-        title="移除"
+        aria-label={t`移除`}
+        title={t({ message: '移除', context: 'tooltip' })}
         onClick={() => ctx.dispatch({ type: 'layer', id: layer.id, remove: true })}
       >
         <X />
@@ -619,6 +636,7 @@ function CompareRow({
   note: string | undefined
   color: string | undefined
 }) {
+  const { t } = useLingui()
   const ref = parseSymbolRef(String(layer.params?.symbol ?? ''))
   let values: ReactNode = null
   if (note) values = <span className="kc-legend-note">{note}</span>
@@ -633,7 +651,7 @@ function CompareRow({
         </span>
       )}
       {values && <LegendValues>{values}</LegendValues>}
-      <LayerActions ctx={ctx} layer={layer} settings="设置" />
+      <LayerActions ctx={ctx} layer={layer} settings={t`设置`} />
     </div>
   )
 }
@@ -646,9 +664,9 @@ function compareNotes(
   const notes = new Map(resolved)
   for (const [id, status] of statuses) {
     if (notes.has(id)) continue
-    if (status.state === 'error') notes.set(id, status.message ? `出错：${status.message}` : '出错')
-    else if (status.state === 'empty') notes.set(id, '这个周期没有数据')
-    else if (status.state === 'loading') notes.set(id, '正在加载…')
+    if (status.state === 'error') notes.set(id, status.message ? t`出错：${status.message}` : t`出错`)
+    else if (status.state === 'empty') notes.set(id, t`这个周期没有数据`)
+    else if (status.state === 'loading') notes.set(id, t`正在加载…`)
   }
   return notes
 }
@@ -665,6 +683,7 @@ function LayerRow({
   readout: StudyReadout | undefined
   live: boolean
 }) {
+  const { t } = useLingui()
   const items = legendItems(ctx.settings)
   const shown = layerValues(layer, readout, live)
   const background = indicatorBackground(ctx.settings, items.indicatorBg)
@@ -696,7 +715,7 @@ function LayerRow({
       </span>
       <LayerAgentMark ctx={ctx} layer={layer} />
       {values && <LegendValues>{values}</LegendValues>}
-      <LayerActions ctx={ctx} layer={layer} settings="指标设置" />
+      <LayerActions ctx={ctx} layer={layer} settings={t`指标设置`} />
     </div>
   )
 }
@@ -762,14 +781,15 @@ function Legend({
   /** 图例根节点：主体量它占的矩形告诉引擎（见 legend-box.ts）。 */
   rootRef: (element: HTMLDivElement | null) => void
 }) {
+  const { t } = useLingui()
   const { instance, settings } = ctx
   const bar = barReadout(values)
   const items = legendItems(settings)
   const ohlc = [
-    ['开', bar.ohlc.open],
-    ['高', bar.ohlc.high],
-    ['低', bar.ohlc.low],
-    ['收', bar.ohlc.close],
+    [t`开`, bar.ohlc.open],
+    [t`高`, bar.ohlc.high],
+    [t`低`, bar.ohlc.low],
+    [t`收`, bar.ohlc.close],
   ] as const
   const readouts = new Map(values?.studies.map((item) => [item.id, item]))
   // 照 OpenMarket：开高低收用正文色，变化时逐位滚动并闪涨跌色；只有涨跌一项按涨跌着色。十字线在看历史时直接换字。
@@ -778,8 +798,8 @@ function Legend({
   )
   // 涨跌：这一根比上一根（柱的涨跌），或比昨天最后一根的收盘（比昨天收盘的涨跌）；两项各自开关。
   const changes = [
-    { shown: items.barChange, label: '涨跌', change: bar.change },
-    { shown: items.dayChange, label: '日涨跌', change: bar.dayChange },
+    { shown: items.barChange, label: t`涨跌`, change: bar.change },
+    { shown: items.dayChange, label: t`日涨跌`, change: bar.dayChange },
   ]
   return (
     <div
@@ -813,7 +833,9 @@ function Legend({
             )}
             {items.volume && (
               <span className="kc-legend-kv">
-                <i>量</i>
+                <i>
+                  <Trans>量</Trans>
+                </i>
                 {bar.volume}
               </span>
             )}
@@ -826,8 +848,8 @@ function Legend({
             <button
               type="button"
               className="k-icon-btn"
-              aria-label="品种信息"
-              title="品种信息"
+              aria-label={t`品种信息`}
+              title={t({ message: '品种信息', context: 'tooltip' })}
               onClick={() => ctx.openPanelDialog('symbolInfo')}
             >
               <Info />
@@ -836,8 +858,8 @@ function Legend({
           <button
             type="button"
             className="k-icon-btn"
-            aria-label="图表设置"
-            title="图表设置"
+            aria-label={t`图表设置`}
+            title={t({ message: '图表设置', context: 'tooltip' })}
             onClick={() => ctx.openSettings()}
           >
             <Settings2 />
@@ -938,6 +960,7 @@ const READOUT_KEYS: Partial<Record<string, ReadoutMove>> = {
 }
 
 export function ChartBody({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const { settings, instance } = ctx
   const host = usePanelHost()
   const [armed, setArmed] = useState<Armed>(null)
@@ -1258,7 +1281,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   ref={setPlotRoot}
                   tabIndex={0}
                   role="group"
-                  aria-label={plotName ? `${plotName.code} 图表` : '图表'}
+                  aria-label={plotName ? t`${plotName.code} 图表` : t`图表`}
                   aria-describedby={summaryId}
                   onBlur={(event: FocusEvent<HTMLDivElement>) => {
                     // 焦点离开绘图区（Tab 走了、点了别处）就退出读数模式：十字线不留在没人读的图上。
@@ -1394,20 +1417,24 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   ctx={ctx}
                   resolved={resolved}
                   idleTag={null}
-                  idle="选择一个品种开始看图"
-                  hint="也可以直接在图上打字搜索。"
-                  offline="图表不显示任何价格"
+                  idle={t`选择一个品种开始看图`}
+                  hint={t`也可以直接在图上打字搜索。`}
+                  offline={t`图表不显示任何价格`}
                   quickConnect
                 />
               ) : status?.state === 'error' ? (
                 <PanelState
-                  tag="出错"
-                  title={timeBars ? '行情没取到' : `${timeframeLabel(ctx)} 没建出来`}
+                  tag={t`出错`}
+                  title={timeBars ? t`行情没取到` : t`${timeframeLabel(ctx)} 没建出来`}
                   actions={
                     <>
-                      <Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>
+                      <Button onClick={() => setAttempt((value) => value + 1)}>
+                        <Trans>重试</Trans>
+                      </Button>
                       {!timeBars && (
-                        <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>改回时间柱</Button>
+                        <Button onClick={() => chooseTimeframe(ctx, String(settings.timeframe))}>
+                          <Trans>改回时间柱</Trans>
+                        </Button>
                       )}
                     </>
                   }
@@ -1415,23 +1442,23 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   <p>{status.message}</p>
                 </PanelState>
               ) : status?.state === 'empty' ? (
-                <PanelState title="这个周期没有数据">
-                  <p>{timeBars ? '换个周期试试。' : '今天还没有成交；有成交了柱会接着出来。'}</p>
+                <PanelState title={t`这个周期没有数据`}>
+                  <p>{timeBars ? t`换个周期试试。` : t`今天还没有成交；有成交了柱会接着出来。`}</p>
                 </PanelState>
               ) : null}
               {live && <ChartBadges ctx={ctx} status={status} />}
               {armedName && (
                 <div className="kc-chart-armed" role="status" ref={setArmedNote}>
                   {armedName}
-                  {armed?.sticky ? ' · 常驻' : ''} ·{' '}
+                  {armed?.sticky ? t` · 常驻` : ''} ·{' '}
                   {armed?.tool === 'zoom-in'
-                    ? '按住拖一个框放大'
+                    ? t`按住拖一个框放大`
                     : !armedTool?.kind
-                      ? '还画不了'
+                      ? t`还画不了`
                       : live
                         ? placementHint(armedTool.kind)
-                        : '有图表数据后可绘制'}{' '}
-                  · Esc 取消
+                        : t`有图表数据后可绘制`}{' '}
+                  <Trans>· Esc 取消</Trans>
                 </div>
               )}
               {settings.showTradingPanel === true && <ChartAccountStrip ctx={ctx} />}
@@ -1440,7 +1467,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               <ContextMenu.Positioner className="kc-menu-positioner">
                 <ContextMenu.Popup
                   className="k-pop"
-                  aria-label={axisMenu === 'time' ? '时间轴菜单' : axisMenu ? '价格轴菜单' : '图表菜单'}
+                  aria-label={axisMenu === 'time' ? t`时间轴菜单` : axisMenu ? t`价格轴菜单` : t`图表菜单`}
                 >
                   <MenuEntries
                     entries={
@@ -1495,6 +1522,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
 
 /** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
 function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus | null }) {
+  const { t } = useLingui()
   const { settings } = ctx
   // 状态牌在右上角：HUD 卡排到它下面（use-hud-inset.ts）。
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
@@ -1505,17 +1533,19 @@ function ChartBadges({ ctx, status }: { ctx: PanelContext; status: ChartStatus |
   const chartType = settings.chartType
   const timeBars = settings.barType === 'time'
   const notes: string[] = []
-  if (status?.building !== undefined) notes.push(`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
-  else if (!status || status.state === 'loading') notes.push('正在加载行情…')
+  if (status?.building !== undefined) notes.push(t`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
+  else if (!status || status.state === 'loading') notes.push(t`正在加载行情…`)
   else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
-  if (status?.loadingHistory) notes.push(timeBars ? '正在补更早的 K 线…' : '正在用逐笔补更早的柱…')
+  if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
   if (status?.history) notes.push(status.history)
   if (viewNote) notes.push(viewNote)
-  if (!isNativeSeries(chartType)) notes.push(`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
+  if (!isNativeSeries(chartType)) notes.push(t`${labelOf(CHART_TYPES, chartType)} 要逐笔成交，下一步做；先按蜡烛画`)
   const trades = tradesFor(settings, ctx.instance.config.layers)
   if (trades && timeBars && !chartRule(settings, ctx.instance.config.layers))
     notes.push(
-      `${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；${chartType === 'footprint' ? '先按蜡烛画' : '先按 K 线算'}`,
+      chartType === 'footprint'
+        ? t`${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；先按蜡烛画`
+        : t`${trades}要逐笔，只到日线（${timeframeLabel(ctx)} 的柱跨天）；先按 K 线算`,
     )
   if (notes.length === 0 && !replaying) return null
   return (
@@ -1535,13 +1565,13 @@ function compareNote(resolved: ResolvedSymbol): string | null {
     case 'idle':
       return null
     case 'offline':
-      return '数据源没连接'
+      return t`数据源没连接`
     case 'loading':
-      return '正在取品种目录…'
+      return t`正在取品种目录…`
     case 'failed':
-      return '品种目录没取到'
+      return t`品种目录没取到`
     case 'unknown':
-      return '无此品种'
+      return t`无此品种`
   }
 }
 

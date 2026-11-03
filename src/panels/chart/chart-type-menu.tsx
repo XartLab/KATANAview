@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../kit/text'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { ChartTypeIcon } from './ChartTypeIcon'
@@ -23,7 +24,7 @@ const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
   return [
     ...FOOTPRINT_PRESETS.map((preset): MenuEntry => ({
       type: 'item',
-      label: preset.label,
+      label: textOf(preset.label),
       keys: preset.hotkey && hotkeyKeys(preset.hotkey),
       checked:
         footprint &&
@@ -33,7 +34,7 @@ const footprintEntries = (ctx: PanelContext): MenuEntry[] => {
       onSelect: () => chooseFootprint(ctx, preset),
     })),
     { type: 'separator' },
-    { type: 'item', label: `${FOOTPRINT_NAME}设置…`, onSelect: () => ctx.openSettings('footprint') },
+    { type: 'item', label: `${textOf(FOOTPRINT_NAME)}设置…`, onSelect: () => ctx.openSettings('footprint') },
   ]
 }
 

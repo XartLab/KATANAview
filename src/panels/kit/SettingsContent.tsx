@@ -359,7 +359,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
             values={list}
             options={textOptions(field.options)}
             onValues={set}
-            empty={field.dropdown.empty}
+            empty={textOf(field.dropdown.empty)}
           />
         )
         break

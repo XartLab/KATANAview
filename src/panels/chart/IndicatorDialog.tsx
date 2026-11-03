@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Dialog } from '@base-ui/react/dialog'
-import { useLingui } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Plus, Search, Star, X, Zap } from 'lucide-react'
 import { useMemo, useState, type KeyboardEvent } from 'react'
@@ -66,7 +66,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
   const listing = searching || tab === 'all' || favoritesOnly
   // 搜索别名要读英文原名：英文目录加载好以后重搜；名字随界面语言，换语言也要重搜。
   const enReady = useLocaleLoaded('en')
-  const { i18n } = useLingui()
+  const { i18n, t } = useLingui()
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- enReady、i18n.locale 不在函数体里读，但名字随它们变
   const hits = useMemo(() => searchIndicators(query, pool), [query, pool, enReady, i18n.locale])
   const scripts = useMemo(() => searchSavedScripts(prefs.scripts, query), [prefs.scripts, query])
@@ -74,14 +74,14 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
     ctx.instance.config.layers.filter((layer) => layer.ref === SCRIPT_REF && layer.script === saved.script).length
   const addScript = (saved: SavedScript) => {
     const result = ctx.dispatch({ type: 'addLayer', ref: SCRIPT_REF, script: saved.script })
-    setMessage(result.ok ? { text: `已添加 ${saved.name}`, bad: false } : { text: result.message, bad: true })
+    setMessage(result.ok ? { text: t`已添加 ${saved.name}`, bad: false } : { text: result.message, bad: true })
   }
 
   const add = (ref: string) => {
     const result = ctx.dispatch({ type: 'addLayer', ref })
     setMessage(
       result.ok
-        ? { text: `已添加 ${indicatorDef(ref)?.name ?? ref}`, bad: false }
+        ? { text: t`已添加 ${indicatorDef(ref)?.name ?? ref}`, bad: false }
         : { text: result.message, bad: true },
     )
   }
@@ -93,7 +93,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
         return
       }
     }
-    setMessage({ text: `已添加「${preset.title}」${preset.refs.length} 个指标`, bad: false })
+    setMessage({ text: t`已添加「${preset.title}」${preset.refs.length} 个指标`, bad: false })
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (source === 'scripts') {
@@ -128,7 +128,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
   }
   const resetActive = () => setActive(0)
   const openBuilder = () =>
-    ctx.openDialog({ type: 'unbuilt', name: '脚本编辑器', reference: 'OpenMarket 构建 · ATAS 自定义指标' })
+    ctx.openDialog({ type: 'unbuilt', name: t`脚本编辑器`, reference: t`OpenMarket 构建 · ATAS 自定义指标` })
 
   return (
     <Dialog.Root
@@ -140,17 +140,19 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
       <Dialog.Portal>
         <Dialog.Backdrop className="k-dlg-backdrop kc-ib-backdrop" />
         <Dialog.Popup className="kc-ib" finalFocus={returnFocus}>
-          <Dialog.Title className="kc-visually-hidden">指标</Dialog.Title>
+          <Dialog.Title className="kc-visually-hidden">
+            <Trans>指标</Trans>
+          </Dialog.Title>
           <Dialog.Description className="kc-visually-hidden">
-            搜索内置指标或脚本，一点就添加到当前图表。
+            <Trans>搜索内置指标或脚本，一点就添加到当前图表。</Trans>
           </Dialog.Description>
           <div className="kc-ib-tools">
             <button
               type="button"
               className="kc-ib-tool"
               aria-pressed={favoritesOnly}
-              title="收藏"
-              aria-label="只看收藏"
+              title={t({ message: '收藏', context: 'tooltip' })}
+              aria-label={t`只看收藏`}
               onClick={() => {
                 setFavoritesOnly((value) => !value)
                 resetActive()
@@ -158,7 +160,13 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
             >
               <Star />
             </button>
-            <button type="button" className="kc-ib-tool" title="构建" aria-label="构建脚本" onClick={openBuilder}>
+            <button
+              type="button"
+              className="kc-ib-tool"
+              title={t({ message: '构建', context: 'tooltip' })}
+              aria-label={t`构建脚本`}
+              onClick={openBuilder}
+            >
               <Zap />
             </button>
           </div>
@@ -166,8 +174,8 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
             <Search />
             <input
               autoFocus
-              aria-label="搜索指标"
-              placeholder={source === 'builtin' ? '搜索内置指标（中文名或英文原名）' : '搜索我的脚本'}
+              aria-label={t`搜索指标`}
+              placeholder={source === 'builtin' ? t`搜索内置指标（中文名或英文原名）` : t`搜索我的脚本`}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value)
@@ -179,7 +187,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
               <button
                 type="button"
                 className="kc-ib-clear"
-                aria-label="清空搜索"
+                aria-label={t`清空搜索`}
                 onClick={() => {
                   setQuery('')
                   resetActive()
@@ -189,11 +197,11 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
               </button>
             )}
           </label>
-          <div className="kc-ib-source" role="group" aria-label="来源">
+          <div className="kc-ib-source" role="group" aria-label={t`来源`}>
             {(
               [
-                ['builtin', '内置'],
-                ['scripts', '我的脚本'],
+                ['builtin', t`内置`],
+                ['scripts', t`我的脚本`],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -210,7 +218,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
             ))}
           </div>
           {source === 'builtin' && (
-            <div className="kc-ib-chips" role="group" aria-label="分类">
+            <div className="kc-ib-chips" role="group" aria-label={t`分类`}>
               {(['all', ...INDICATOR_CATEGORIES] as const).map((id) => (
                 <button
                   type="button"
@@ -221,25 +229,27 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
                     resetActive()
                   }}
                 >
-                  {id === 'all' ? '全部' : categoryName(id)}
+                  {id === 'all' ? t`全部` : categoryName(id)}
                 </button>
               ))}
             </div>
           )}
-          <section className="kc-ib-card" aria-label="指标">
+          <section className="kc-ib-card" aria-label={t`指标`}>
             {source === 'scripts' ? (
               <div className="kc-ib-scroll">
                 {prefs.scripts.length === 0 ? (
                   <PanelState
-                    title="还没有脚本"
+                    title={t({ message: '还没有脚本', context: 'tooltip' })}
                     actions={
                       <Button size="sm" onClick={openBuilder}>
                         <Zap />
-                        构建
+                        <Trans>构建</Trans>
                       </Button>
                     }
                   >
-                    <p>在对话里让 Agent 写一个指标，点脚本卡上的「存为我的脚本」，就会出现在这里。</p>
+                    <p>
+                      <Trans>在对话里让 Agent 写一个指标，点脚本卡上的「存为我的脚本」，就会出现在这里。</Trans>
+                    </p>
                   </PanelState>
                 ) : (
                   <>
@@ -255,19 +265,23 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
                       }}
                       onRemove={(saved) => {
                         host.scriptLibraryAction({ type: 'remove', id: saved.id })
-                        setMessage({ text: `已删除 ${saved.name}`, bad: false })
+                        setMessage({ text: t`已删除 ${saved.name}`, bad: false })
                       }}
                     />
-                    {scripts.length === 0 && <p className="kc-ib-empty">没有匹配的脚本</p>}
+                    {scripts.length === 0 && (
+                      <p className="kc-ib-empty">
+                        <Trans>没有匹配的脚本</Trans>
+                      </p>
+                    )}
                   </>
                 )}
               </div>
             ) : (
               <>
                 {!searching && !favoritesOnly && (
-                  <nav className="kc-ib-tabs" aria-label="视图">
+                  <nav className="kc-ib-tabs" aria-label={t`视图`}>
                     <button type="button" aria-pressed={tab === 'discover'} onClick={() => setTab('discover')}>
-                      发现
+                      <Trans>发现</Trans>
                     </button>
                     <button
                       type="button"
@@ -277,7 +291,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
                         resetActive()
                       }}
                     >
-                      全部
+                      <Trans>全部</Trans>
                     </button>
                   </nav>
                 )}
@@ -286,10 +300,10 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
                     <IndicatorList
                       title={
                         searching
-                          ? '结果'
+                          ? t`结果`
                           : favoritesOnly
-                            ? '收藏'
-                            : `内置指标 · ${category === 'all' ? '全部' : categoryName(category)}`
+                            ? t`收藏`
+                            : t`内置指标 · ${category === 'all' ? t`全部` : categoryName(category)}`
                       }
                       hits={hits}
                       active={Math.min(active, hits.length - 1)}
@@ -298,7 +312,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
                       onActive={setActive}
                       onAdd={add}
                       onStar={(ref) => host.toggleIndicatorFavorite(ref)}
-                      empty={favoritesOnly ? '还没有收藏，点指标左边的星加入。' : '没有匹配的指标'}
+                      empty={favoritesOnly ? t`还没有收藏，点指标左边的星加入。` : t`没有匹配的指标`}
                     />
                   ) : (
                     <Discover
@@ -346,6 +360,7 @@ function IndicatorList({
   onStar: (ref: string) => void
   empty: string
 }) {
+  const { t } = useLingui()
   return (
     <>
       <div className="k-label kc-ib-head">
@@ -370,7 +385,7 @@ function IndicatorList({
               <button
                 type="button"
                 className={`kc-ib-star${starred ? ' is-on' : ''}`}
-                aria-label={starred ? `取消收藏：${item.name}` : `收藏：${item.name}`}
+                aria-label={starred ? t`取消收藏：${item.name}` : t`收藏：${item.name}`}
                 aria-pressed={starred}
                 onClick={(event) => {
                   event.stopPropagation()
@@ -382,11 +397,11 @@ function IndicatorList({
               <span className="kc-ib-main">
                 <b>
                   {item.name}
-                  {alias && <small>匹配 {alias}</small>}
+                  {alias && <small>{t`匹配 ${alias}`}</small>}
                   {count > 0 && (
                     <span className="kc-ib-on">
-                      <Led state="on" label="已在图上" />
-                      图上 {count}
+                      <Led state="on" label={t`已在图上`} />
+                      {t`图上 ${count}`}
                     </span>
                   )}
                 </b>
@@ -398,10 +413,10 @@ function IndicatorList({
                 {index === active ? (
                   <span className="kc-ib-add">
                     <Plus />
-                    添加
+                    <Trans>添加</Trans>
                   </span>
                 ) : (
-                  need && <span className="kc-ib-need">需{need}</span>
+                  need && <span className="kc-ib-need">{t`需${need}`}</span>
                 )}
               </span>
             </div>
@@ -427,6 +442,7 @@ function Discover({
   onAddPreset: (preset: IndicatorPreset) => void
   onChart: Map<string, number>
 }) {
+  const { t, i18n } = useLingui()
   const presets = PRESETS.filter(
     (preset) => category === 'all' || preset.refs.some((ref) => indicatorDef(ref)?.category === category),
   )
@@ -440,7 +456,7 @@ function Discover({
           return item
             ? [
                 <button type="button" key={ref} onClick={() => onAdd(ref)}>
-                  {(onChart.get(ref) ?? 0) > 0 && <Led state="on" label="已在图上" />}
+                  {(onChart.get(ref) ?? 0) > 0 && <Led state="on" label={t`已在图上`} />}
                   {item.name}
                 </button>,
               ]
@@ -451,7 +467,8 @@ function Discover({
   return (
     <>
       <div className="k-label kc-ib-head">
-        常用组合<span>{presets.length}</span>
+        <Trans>常用组合</Trans>
+        <span>{presets.length}</span>
       </div>
       <div className="kc-ib-presets">
         {presets.map((preset, index) => {
@@ -469,22 +486,32 @@ function Discover({
               </div>
               <footer>
                 <span className="kc-ib-preset-need">
-                  <Led label={needs.length ? `需要${needs.join('、')}数据，未连接` : '只需 K 线'} />
-                  {needs.length ? `需${needs.join(' · ')} · 未连接` : '只需 K 线'}
+                  <Led
+                    label={
+                      needs.length
+                        ? t`需要${new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(needs)}数据，未连接`
+                        : t`只需 K 线`
+                    }
+                  />
+                  {needs.length ? t`需${needs.join(' · ')} · 未连接` : t`只需 K 线`}
                 </span>
                 <Button size="sm" onClick={() => onAddPreset(preset)}>
                   <Plus />
-                  全部添加
+                  <Trans>全部添加</Trans>
                 </Button>
               </footer>
             </article>
           )
         })}
       </div>
-      <div className="k-label kc-ib-head">最近使用</div>
-      {chips(recents.slice(0, 12), '还没有用过指标。')}
-      <div className="k-label kc-ib-head">收藏</div>
-      {chips(favorites, '点指标左边的星加入收藏。')}
+      <div className="k-label kc-ib-head">
+        <Trans>最近使用</Trans>
+      </div>
+      {chips(recents.slice(0, 12), t`还没有用过指标。`)}
+      <div className="k-label kc-ib-head">
+        <Trans>收藏</Trans>
+      </div>
+      {chips(favorites, t`点指标左边的星加入收藏。`)}
     </>
   )
 }

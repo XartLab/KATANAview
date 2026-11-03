@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../panels/kit/text'
 import { Dialog } from '@base-ui/react/dialog'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
@@ -119,7 +120,7 @@ export function QuickSearch({
             aliases: [sourceText(item.title)],
           })),
         })),
-        priceScales: SCALES,
+        priceScales: SCALES.map(([id, label]) => [id, textOf(label)] as const),
       }),
     // 条目的名字按当时的界面语言取，换语言要重算。
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数体里读，但名字随它变

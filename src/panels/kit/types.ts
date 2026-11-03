@@ -68,7 +68,7 @@ export type FieldSpec =
       default: string[]
       options: readonly (readonly [string, Text])[]
       /** 设置页里画成多选下拉（而不是一排勾选）：empty 是一个都没选时触发器上写的字。选项多、一眼看全更好的（收藏的图型）用勾选。 */
-      dropdown?: { empty: string }
+      dropdown?: { empty: Text }
     })
   /** 字符串列表，选项不是固定的（例：收藏的周期，非时间柱的大小是用户填的）：每项要整串匹配 pattern（正则源码），有 valid 的还要过 valid，去重，最多 max 项。 */
   | (FieldBase & {

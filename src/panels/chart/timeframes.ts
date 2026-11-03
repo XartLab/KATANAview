@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../kit/text'
 import { translateText } from '../../i18n/translate-message'
 import {
   FRAME_LIMITS,
@@ -197,8 +198,22 @@ export type Section =
   | { id: string; name: string; kind: 'time'; has: (timeId: string) => boolean }
   | { id: string; name: string; kind: BarKind }
 export const SECTIONS: readonly Section[] = [
-  ...TIMEFRAME_GROUPS.map(([id, name, has]): Section => ({ id, name, kind: 'time', has })),
-  ...BAR_KINDS.map((kind): Section => ({ id: kind, name: labelOf(BAR_TYPES, kind), kind })),
+  // 名字现读（切语言跟着变），不要展开复制这些对象。
+  ...TIMEFRAME_GROUPS.map(([id, name, has]): Section => ({
+    id,
+    get name() {
+      return textOf(name)
+    },
+    kind: 'time',
+    has,
+  })),
+  ...BAR_KINDS.map((kind): Section => ({
+    id: kind,
+    get name() {
+      return labelOf(BAR_TYPES, kind)
+    },
+    kind,
+  })),
 ]
 
 // ── 自定义的时间柱 ──────────────────────────────────────────
