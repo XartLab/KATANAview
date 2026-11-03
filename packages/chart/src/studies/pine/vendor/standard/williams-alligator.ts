@@ -36,9 +36,9 @@ export const defaultInputs: WilliamsAlligatorInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'jawLength', type: 'int', title: 'Jaw Length', defval: 13, min: 1 },
-  { id: 'teethLength', type: 'int', title: 'Teeth Length', defval: 8, min: 1 },
-  { id: 'lipsLength', type: 'int', title: 'Lips Length', defval: 5, min: 1 },
+  { id: 'jawLength', type: 'int', title: 'Jaw length', defval: 13, min: 1 },
+  { id: 'teethLength', type: 'int', title: 'Teeth length', defval: 8, min: 1 },
+  { id: 'lipsLength', type: 'int', title: 'Lips length', defval: 5, min: 1 },
   { id: 'jawOffset', type: 'int', title: 'Jaw Offset', defval: 8 },
   { id: 'teethOffset', type: 'int', title: 'Teeth Offset', defval: 5 },
   { id: 'lipsOffset', type: 'int', title: 'Lips Offset', defval: 3 },

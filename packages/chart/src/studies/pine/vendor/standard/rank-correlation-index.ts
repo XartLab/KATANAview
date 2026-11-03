@@ -40,7 +40,7 @@ export const defaultInputs: RCIInputs = {
 
 export const inputConfig: InputConfig[] = [
   { id: 'source', type: 'source', title: 'Source', defval: 'close' },
-  { id: 'length', type: 'int', title: 'RCI Length', defval: 10, min: 1 },
+  { id: 'length', type: 'int', title: 'RCI length', defval: 10, min: 1 },
   {
     id: 'maType',
     type: 'string',

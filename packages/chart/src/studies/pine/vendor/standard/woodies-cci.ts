@@ -32,8 +32,8 @@ export const defaultInputs: WoodiesCCIInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'turboLength', type: 'int', title: 'CCI Turbo Length', defval: 6, min: 3, max: 14 },
-  { id: 'cciLength', type: 'int', title: 'CCI 14 Length', defval: 14, min: 7, max: 20 },
+  { id: 'turboLength', type: 'int', title: 'CCI Turbo length', defval: 6, min: 3, max: 14 },
+  { id: 'cciLength', type: 'int', title: 'CCI 14 length', defval: 14, min: 7, max: 20 },
 ]
 
 export const plotConfig: PlotConfig[] = [

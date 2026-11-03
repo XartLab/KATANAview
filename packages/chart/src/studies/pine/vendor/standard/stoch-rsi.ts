@@ -43,8 +43,8 @@ export const defaultInputs: StochRSIInputs = {
 export const inputConfig: InputConfig[] = [
   { id: 'smoothK', type: 'int', title: 'K', defval: 3, min: 1 },
   { id: 'smoothD', type: 'int', title: 'D', defval: 3, min: 1 },
-  { id: 'lengthRSI', type: 'int', title: 'RSI Length', defval: 14, min: 1 },
-  { id: 'lengthStoch', type: 'int', title: 'Stochastic Length', defval: 14, min: 1 },
+  { id: 'lengthRSI', type: 'int', title: 'RSI length', defval: 14, min: 1 },
+  { id: 'lengthStoch', type: 'int', title: 'Stochastic length', defval: 14, min: 1 },
   { id: 'src', type: 'source', title: 'RSI Source', defval: 'close' },
 ]
 

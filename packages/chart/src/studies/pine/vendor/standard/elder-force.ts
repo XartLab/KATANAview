@@ -27,7 +27,7 @@ export const defaultInputs: ElderForceInputs = {
   length: 13,
 }
 
-export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'length', defval: 13, min: 1 }]
+export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'Length', defval: 13, min: 1 }]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'Elder Force Index', color: '#F44336', lineWidth: 1 }]
 

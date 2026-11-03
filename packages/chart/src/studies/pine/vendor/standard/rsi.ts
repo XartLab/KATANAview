@@ -41,7 +41,7 @@ export const defaultInputs: RSIInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'length', type: 'int', title: 'RSI Length', defval: 14, min: 1, group: 'RSI Settings' },
+  { id: 'length', type: 'int', title: 'RSI length', defval: 14, min: 1, group: 'RSI Settings' },
   { id: 'src', type: 'source', title: 'Source', defval: 'close', group: 'RSI Settings' },
   {
     id: 'calculateDivergence',

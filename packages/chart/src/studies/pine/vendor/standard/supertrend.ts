@@ -38,7 +38,7 @@ export const defaultInputs: SupertrendInputs = {
  * Input configuration for UI
  */
 export const inputConfig: InputConfig[] = [
-  { id: 'atrPeriod', type: 'int', title: 'ATR Length', defval: 10, min: 1 },
+  { id: 'atrPeriod', type: 'int', title: 'Length', defval: 10, min: 1 },
   { id: 'factor', type: 'float', title: 'Factor', defval: 3.0, min: 0.01, step: 0.01 },
 ]
 

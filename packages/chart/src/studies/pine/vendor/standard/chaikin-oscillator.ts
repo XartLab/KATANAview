@@ -33,8 +33,8 @@ export const defaultInputs: ChaikinOscillatorInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'fast', type: 'int', title: 'Fast Length', defval: 3, min: 1 },
-  { id: 'slow', type: 'int', title: 'Slow Length', defval: 10, min: 1 },
+  { id: 'fast', type: 'int', title: 'Fast length', defval: 3, min: 1 },
+  { id: 'slow', type: 'int', title: 'Slow length', defval: 10, min: 1 },
 ]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'Chaikin Oscillator', color: '#EC407A', lineWidth: 1 }]

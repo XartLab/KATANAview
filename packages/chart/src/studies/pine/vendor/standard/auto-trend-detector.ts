@@ -22,9 +22,7 @@ export const defaultInputs: AutoTrendDetectorInputs = {
   pivotLength: 10,
 }
 
-export const inputConfig: InputConfig[] = [
-  { id: 'pivotLength', type: 'int', title: 'Pivot Length', defval: 10, min: 1 },
-]
+export const inputConfig: InputConfig[] = [{ id: 'pivotLength', type: 'int', title: 'Length', defval: 10, min: 1 }]
 
 export const plotConfig: PlotConfig[] = []
 

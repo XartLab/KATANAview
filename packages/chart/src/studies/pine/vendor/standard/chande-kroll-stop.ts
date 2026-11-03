@@ -27,9 +27,9 @@ export const defaultInputs: ChandeKrollStopInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'atrLength', type: 'int', title: 'ATR Length (p)', defval: 10, min: 1 },
+  { id: 'atrLength', type: 'int', title: 'ATR length (p)', defval: 10, min: 1 },
   { id: 'atrCoeff', type: 'int', title: 'ATR Coefficient (x)', defval: 1, min: 1 },
-  { id: 'stopLength', type: 'int', title: 'Stop Length (q)', defval: 9, min: 1 },
+  { id: 'stopLength', type: 'int', title: 'Stop length (q)', defval: 9, min: 1 },
 ]
 
 export const plotConfig: PlotConfig[] = [

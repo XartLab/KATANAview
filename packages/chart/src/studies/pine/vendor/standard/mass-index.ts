@@ -17,7 +17,7 @@ export const defaultInputs: MassIndexInputs = {
   length: 10,
 }
 
-export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'length', defval: 10, min: 1 }]
+export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'Length', defval: 10, min: 1 }]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'Mass Index', color: '#E91E63', lineWidth: 1 }]
 

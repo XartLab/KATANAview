@@ -31,7 +31,7 @@ export const defaultInputs: StochasticInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'periodK', type: 'int', title: '%K Length', defval: 14, min: 1 },
+  { id: 'periodK', type: 'int', title: '%K length', defval: 14, min: 1 },
   { id: 'smoothK', type: 'int', title: '%K Smoothing', defval: 1, min: 1 },
   { id: 'periodD', type: 'int', title: '%D Smoothing', defval: 3, min: 1 },
 ]

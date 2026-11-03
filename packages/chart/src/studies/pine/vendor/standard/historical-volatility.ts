@@ -19,7 +19,7 @@ export const defaultInputs: HistoricalVolatilityInputs = {
   length: 10,
 }
 
-export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'length', defval: 10, min: 1 }]
+export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'Length', defval: 10, min: 1 }]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'HV', color: '#2962FF', lineWidth: 1 }]
 

@@ -28,7 +28,7 @@ export const defaultInputs: TRIXInputs = {
   length: 18,
 }
 
-export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'length', defval: 18, min: 1 }]
+export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'Length', defval: 18, min: 1 }]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'TRIX', color: '#F44336', lineWidth: 1 }]
 

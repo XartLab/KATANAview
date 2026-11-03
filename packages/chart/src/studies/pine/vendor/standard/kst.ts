@@ -42,15 +42,15 @@ export const defaultInputs: KSTInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'roclen1', type: 'int', title: 'ROC Length #1', defval: 10, min: 1 },
-  { id: 'roclen2', type: 'int', title: 'ROC Length #2', defval: 15, min: 1 },
-  { id: 'roclen3', type: 'int', title: 'ROC Length #3', defval: 20, min: 1 },
-  { id: 'roclen4', type: 'int', title: 'ROC Length #4', defval: 30, min: 1 },
-  { id: 'smalen1', type: 'int', title: 'SMA Length #1', defval: 10, min: 1 },
-  { id: 'smalen2', type: 'int', title: 'SMA Length #2', defval: 10, min: 1 },
-  { id: 'smalen3', type: 'int', title: 'SMA Length #3', defval: 10, min: 1 },
-  { id: 'smalen4', type: 'int', title: 'SMA Length #4', defval: 15, min: 1 },
-  { id: 'siglen', type: 'int', title: 'Signal Line Length', defval: 9, min: 1 },
+  { id: 'roclen1', type: 'int', title: 'ROC length #1', defval: 10, min: 1 },
+  { id: 'roclen2', type: 'int', title: 'ROC length #2', defval: 15, min: 1 },
+  { id: 'roclen3', type: 'int', title: 'ROC length #3', defval: 20, min: 1 },
+  { id: 'roclen4', type: 'int', title: 'ROC length #4', defval: 30, min: 1 },
+  { id: 'smalen1', type: 'int', title: 'SMA length #1', defval: 10, min: 1 },
+  { id: 'smalen2', type: 'int', title: 'SMA length #2', defval: 10, min: 1 },
+  { id: 'smalen3', type: 'int', title: 'SMA length #3', defval: 10, min: 1 },
+  { id: 'smalen4', type: 'int', title: 'SMA length #4', defval: 15, min: 1 },
+  { id: 'siglen', type: 'int', title: 'Signal Line length', defval: 9, min: 1 },
 ]
 
 export const plotConfig: PlotConfig[] = [

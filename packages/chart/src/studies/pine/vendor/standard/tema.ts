@@ -17,7 +17,7 @@ export const defaultInputs: TEMAInputs = {
   length: 9,
 }
 
-export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'length', defval: 9, min: 1 }]
+export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'Length', defval: 9, min: 1 }]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'TEMA', color: '#2962FF', lineWidth: 1 }]
 

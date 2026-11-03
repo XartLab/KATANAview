@@ -264,7 +264,7 @@ msgstr "ATR multiplier"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.block-ma.input.period"
-msgstr "ATR period"
+msgstr "ATR length"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -623,7 +623,7 @@ msgstr "RCI Ribbon"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.adaptive-rsi-ma.input.rsiLength"
-msgstr "RSI period"
+msgstr "RSI length"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

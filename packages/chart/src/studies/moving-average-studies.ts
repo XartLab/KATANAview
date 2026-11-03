@@ -104,7 +104,7 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
     overlay: true,
     precision: null,
     inputs: [
-      int('rsiLength', 'RSI period', 14),
+      int('rsiLength', 'RSI length', 14),
       int('rsiSmooth', 'RSI smoothing (0 = off)', 10, 0),
       int('priceSmooth', 'Price smoothing (0 = off)', 10, 0),
       float('scale', 'Scale', 0.5, 0.01, 2, 0.01),
@@ -134,7 +134,7 @@ export const MOVING_AVERAGE_STUDIES: readonly StudyDef[] = [
     overlay: true,
     precision: null,
     inputs: [
-      int('period', 'ATR period', 10),
+      int('period', 'ATR length', 10),
       float('multiplier1', 'Multiplier 1', 1, 0.0001, 100, 0.1),
       float('multiplier2', 'Multiplier 2', 2, 0.0001, 100, 0.1),
     ],

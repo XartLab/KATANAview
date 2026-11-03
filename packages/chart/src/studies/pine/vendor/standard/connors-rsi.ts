@@ -31,9 +31,9 @@ export const defaultInputs: ConnorsRSIInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'lenrsi', type: 'int', title: 'RSI Length', defval: 3 },
-  { id: 'lenupdown', type: 'int', title: 'UpDown Length', defval: 2 },
-  { id: 'lenroc', type: 'int', title: 'ROC Length', defval: 100 },
+  { id: 'lenrsi', type: 'int', title: 'RSI length', defval: 3 },
+  { id: 'lenupdown', type: 'int', title: 'UpDown length', defval: 2 },
+  { id: 'lenroc', type: 'int', title: 'ROC length', defval: 100 },
 ]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'CRSI', color: '#2962FF', lineWidth: 1 }]

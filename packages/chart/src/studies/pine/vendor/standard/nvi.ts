@@ -22,9 +22,7 @@ export const defaultInputs: NVIInputs = {
   signalLength: 255,
 }
 
-export const inputConfig: InputConfig[] = [
-  { id: 'signalLength', type: 'int', title: 'EMA length', defval: 255, min: 1 },
-]
+export const inputConfig: InputConfig[] = [{ id: 'signalLength', type: 'int', title: 'Length', defval: 255, min: 1 }]
 
 export const plotConfig: PlotConfig[] = [
   { id: 'plot0', title: 'NVI', color: '#2962FF', lineWidth: 1 },

@@ -66,7 +66,7 @@ export const inputConfig: InputConfig[] = [
     options: ['Average True Range', 'True Range', 'Range'],
     display: 'none',
   },
-  { id: 'atrLength', type: 'int', title: 'ATR Length', defval: 10, display: 'none' },
+  { id: 'atrLength', type: 'int', title: 'ATR length', defval: 10, display: 'none' },
 ]
 
 /**
