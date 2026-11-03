@@ -109,6 +109,7 @@ msgid "下移一行"
 msgstr "下移一行"
 
 #: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "分组"
 msgid "不分组"
 msgstr "不分组"
 
@@ -818,6 +819,7 @@ msgid "自选分组菜单"
 msgstr "自选分组菜单"
 
 #: src/panels/watchlist/ListsDialog.tsx
+msgctxt "列表管理"
 msgid "自选列表"
 msgstr "自选列表"
 

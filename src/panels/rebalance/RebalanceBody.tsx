@@ -45,7 +45,7 @@ function Foot({ summary, multi, hint }: { summary: RebalanceSummary; multi: bool
   const turnover = pct(summary.turnover)
   return (
     <div className="kc-pb-foot">
-      <span>{t`${plural(summary.trades, { other: '# 笔' })}`}</span>
+      <span>{t({ message: `${plural(summary.trades, { other: '# 笔' })}`, context: '交易' })}</span>
       <span>{t`${plural(summary.accounts, { other: '# 个账户' })}`}</span>
       <span title={t({ message: '买卖成交额合计 ÷ 基数', context: 'tooltip' })}>{t`换手 ${turnover}`}</span>
       <span

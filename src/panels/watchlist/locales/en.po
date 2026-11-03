@@ -86,7 +86,7 @@ msgstr "\"{name}\" needs {fields}, which this data source does not provide."
 
 #: src/panels/watchlist/spec.tsx
 msgid "24h 成交额"
-msgstr "24h volume"
+msgstr "24h turnover"
 
 #: src/panels/watchlist/spec.tsx
 msgid "24h 涨跌"
@@ -109,8 +109,9 @@ msgid "下移一行"
 msgstr "Move down"
 
 #: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "分组"
 msgid "不分组"
-msgstr "No grouping"
+msgstr "No section"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "不认识的榜单：{list}"
@@ -818,8 +819,9 @@ msgid "自选分组菜单"
 msgstr "Watchlist section menu"
 
 #: src/panels/watchlist/ListsDialog.tsx
+msgctxt "列表管理"
 msgid "自选列表"
-msgstr "Watchlist"
+msgstr "Watchlists"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选菜单"

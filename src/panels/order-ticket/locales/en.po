@@ -43,7 +43,7 @@ msgstr "Positions"
 
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算"
-msgstr "Estimate"
+msgstr "Est."
 
 #: src/panels/order-ticket/TicketEstimate.tsx
 msgid "估算，不是成交价"

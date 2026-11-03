@@ -74,7 +74,7 @@ export function AccountSection({
           <thead>
             <tr>
               <th scope="col">{t`限额`}</th>
-              <th scope="col">{t`额度`}</th>
+              <th scope="col">{t({ message: '额度', context: '限额' })}</th>
               <th scope="col">{t`使用度`}</th>
               <th scope="col">{t`当前`}</th>
               <th scope="col">{t`越限时`}</th>

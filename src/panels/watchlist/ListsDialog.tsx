@@ -37,7 +37,7 @@ export function ListsDialog({ ctx, open, onClose }: { ctx: PanelContext; open: b
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title={t`自选列表`}
+      title={t({ message: '自选列表', context: '列表管理' })}
       description={t`账户里的自选列表，所有工作区共用：点一行在这个面板里显示；行尾可改名、复制、清空、删除。`}
       width={520}
       height={520}
@@ -158,7 +158,7 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
           {lists.length} / {MAX_WATCHLISTS}
         </span>
       </div>
-      <div className="kc-tm-list" role="list" aria-label={t`自选列表`}>
+      <div className="kc-tm-list" role="list" aria-label={t({ message: '自选列表', context: '列表管理' })}>
         {lists.map((list) => {
           const showing = list.id === current.id
           const count = watchlistSymbols(list).length

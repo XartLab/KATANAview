@@ -546,7 +546,11 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
       type: 'submenu',
       label: t`移到分组`,
       entries: [
-        { type: 'item', label: t`不分组`, onSelect: () => placeInto(null, refs, t`不分组`) },
+        {
+          type: 'item',
+          label: t({ message: '不分组', context: '分组' }),
+          onSelect: () => placeInto(null, refs, t({ message: '不分组', context: '分组' })),
+        },
         ...(sections.length ? [{ type: 'separator' } as const] : []),
         ...sections.map((section): MenuEntry => ({
           type: 'item',

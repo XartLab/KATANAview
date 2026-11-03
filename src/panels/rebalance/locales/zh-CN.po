@@ -24,6 +24,7 @@ msgstr "{0, plural, other {# 张订单已被接受、还没成交。已有在途
 
 #. placeholder {0}: summary.trades
 #: src/panels/rebalance/RebalanceBody.tsx
+msgctxt "交易"
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, other {# 笔}}"
 

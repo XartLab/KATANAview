@@ -354,6 +354,7 @@ msgid "限额越限的记录：时间、账户、限额、当时的值、动作�
 msgstr "限额越限的记录：时间、账户、限额、当时的值、动作和解除时间。"
 
 #: src/panels/loss-limits/AccountSection.tsx
+msgctxt "限额"
 msgid "额度"
 msgstr "额度"
 

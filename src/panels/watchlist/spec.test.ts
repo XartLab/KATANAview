@@ -147,7 +147,7 @@ describe('自选切到英文', () => {
       'Instrument',
       'Price',
       '24h change',
-      '24h volume',
+      '24h turnover',
       'Open interest',
       'Funding rate',
     ])

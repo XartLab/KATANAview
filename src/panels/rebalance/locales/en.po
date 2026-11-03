@@ -20,12 +20,13 @@ msgstr "{0, plural, one {# account} other {# accounts}}"
 #: src/panels/rebalance/rebalance-columns.tsx
 msgctxt "tooltip"
 msgid "{0, plural, other {# 张订单已被接受、还没成交。已有在途订单不重复生成交易}}"
-msgstr "{0, plural, one {# order accepted but not filled yet.} other {# orders accepted but not filled yet.}} Existing in-flight orders are not generated again"
+msgstr "{0, plural, one {# order accepted but not filled yet.} other {# orders accepted but not filled yet.}} No duplicate trades are generated for orders already in flight"
 
 #. placeholder {0}: summary.trades
 #: src/panels/rebalance/RebalanceBody.tsx
+msgctxt "交易"
 msgid "{0, plural, other {# 笔}}"
-msgstr "{0, plural, one {# fill} other {# fills}}"
+msgstr "{0, plural, one {# trade} other {# trades}}"
 
 #. placeholder {0}: target.items.length
 #: src/panels/rebalance/EditTargetDialog.tsx
@@ -58,11 +59,11 @@ msgstr "{code} target weight"
 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "{code} 锁定目标"
-msgstr "{code} lock target"
+msgstr "Lock target for {code}"
 
 #: src/panels/rebalance/rebalance-rows.ts
 msgid "{split} · 待选账户 {unallocated}"
-msgstr "{split} · Account to choose {unallocated}"
+msgstr "{split} · Unassigned {unallocated}"
 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgctxt "tooltip"
@@ -120,7 +121,7 @@ msgstr "Symbol · Name"
 
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "估算"
-msgstr "Estimate"
+msgstr "Est."
 
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "再平衡台 · {targetName}"
@@ -233,7 +234,7 @@ msgstr "Current ▮ / Target ▯"
 
 #: src/panels/rebalance/rebalance-rows.ts
 msgid "待选账户"
-msgstr "Account to choose"
+msgstr "Unassigned"
 
 #: src/panels/rebalance/NewTargetDialog.tsx
 #: src/panels/rebalance/RebalanceBody.tsx

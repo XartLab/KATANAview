@@ -87,7 +87,7 @@ msgstr "This clears every account's limits, pending relaxations and trigger hist
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "估算"
-msgstr "Estimate"
+msgstr "Est."
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "使用度"
@@ -109,7 +109,7 @@ msgstr "The cooldown has not ended"
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "删"
-msgstr "Del"
+msgstr "Delete"
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "删除{rowName}"
@@ -291,7 +291,7 @@ msgstr "Account"
 
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "账户会马上{actionName}，到当天 24:00 才解除。"
-msgstr "The account will {actionName} right away, until 24:00 that day."
+msgstr "The account switches to {actionName} right away, until 24:00 that day."
 
 #: src/panels/loss-limits/AccountSection.tsx
 msgid "账户被限额锁住"
@@ -354,8 +354,9 @@ msgid "限额越限的记录：时间、账户、限额、当时的值、动作�
 msgstr "Records of limit breaches: time, account, limit, value at that time, action and release time."
 
 #: src/panels/loss-limits/AccountSection.tsx
+msgctxt "限额"
 msgid "额度"
-msgstr "Budget"
+msgstr "Amount"
 
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "额度（{currency}）"
