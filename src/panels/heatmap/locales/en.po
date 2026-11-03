@@ -7,6 +7,47 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "{code} 订单簿热力图"
+msgstr "{code} order book heatmap"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙"
+msgstr "2D shows time × price; 3D turns resting size into terrain, with big orders as walls"
+
+#: src/panels/heatmap/spec.tsx
+msgid "上截断 %（Cut-off Upper）"
+msgstr "Upper cut-off %"
+
+#: src/panels/heatmap/spec.tsx
+msgid "下截断 %（Cut-off Lower）"
+msgstr "Lower cut-off %"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "不支持"
+msgstr "Not supported"
+
+#: src/panels/heatmap/spec.tsx
+msgid "买一卖一（Best Bid/Ask）"
+msgstr "Best Bid/Ask"
+
+#: src/panels/heatmap/spec.tsx
+msgid "买卖分开（Asks / Bids）"
+msgstr "Split (Asks / Bids)"
+
+#: src/panels/heatmap/spec.tsx
+msgid "买卖差（Delta）"
+msgstr "Delta"
+
+#: src/panels/heatmap/spec.tsx
+msgid "价位合并"
+msgstr "Price grouping"
+
+#: src/panels/heatmap/spec.tsx
+msgid "价位合并…"
+msgstr "Price grouping…"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
 msgstr "Largest resting order at {level} (bid), size {size}"
@@ -15,11 +56,228 @@ msgstr "Largest resting order at {level} (bid), size {size}"
 msgid "最大挂单在 {level}（卖单），量 {size}"
 msgstr "Largest resting order at {level} (ask), size {size}"
 
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "最大的气泡的半径；半径不到 3 像素的不画"
+msgstr "Radius of the largest bubble; bubbles under 3 px are not drawn"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+msgstr "A multiple of the tick size; Auto (minimum) picks a step by price and the toolbar shows the chosen step. Choosing a step in the toolbar is easier"
+
+#: src/panels/heatmap/spec.tsx
+msgid "最新成交价线（Current price）"
+msgstr "Current price"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Cividis"
+msgstr "Cold to hot · Cividis"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Haline"
+msgstr "Cold to hot · Haline"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Inferno"
+msgstr "Cold to hot · Inferno"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · KATANA"
+msgstr "Cold to hot · KATANA"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Ocean"
+msgstr "Cold to hot · Ocean"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Thermal"
+msgstr "Cold to hot · Thermal"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Turbo"
+msgstr "Cold to hot · Turbo"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · 余烬"
+msgstr "Cold to hot · Embers"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · 冷到热（ATAS）"
+msgstr "Cold to hot · Cold to hot (ATAS)"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · 冷到热（柔和）"
+msgstr "Cold to hot · Cold to hot (soft)"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · 熔岩"
+msgstr "Cold to hot · Lava"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · 霓虹"
+msgstr "Cold to hot · Neon"
+
+#: src/panels/heatmap/palettes.ts
+msgid "分叉 · 橙 → 暗 → 蓝 → 绿"
+msgstr "Diverging · Orange → dark → blue → green"
+
+#: src/panels/heatmap/palettes.ts
+msgid "分叉 · 红 → 白 → 绿"
+msgstr "Diverging · Red → white → green"
+
+#: src/panels/heatmap/palettes.ts
+msgid "分叉 · 红 → 黑 → 绿"
+msgstr "Diverging · Red → black → green"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "加载中"
+msgstr "Loading"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · Ice"
+msgstr "Single hue · Ice"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · 灰"
+msgstr "Single hue · Gray"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · 琥珀"
+msgstr "Single hue · Amber"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · 绿"
+msgstr "Single hue · Green"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · 蓝"
+msgstr "Single hue · Blue"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · 青"
+msgstr "Single hue · Teal"
+
+#: src/panels/heatmap/spec.tsx
+msgid "只用多的一边（Dominant）"
+msgstr "Dominant side only"
+
+#: src/panels/heatmap/spec.tsx
+msgid "只看主动买（Asks）"
+msgstr "Buys only (Asks)"
+
+#: src/panels/heatmap/spec.tsx
+msgid "只看主动卖（Bids）"
+msgstr "Sells only (Bids)"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "可见格子里挂单量在这个百分位以上的都取最热的颜色"
+msgstr "Cells whose resting size is above this percentile among the visible cells get the hottest color"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "可见格子里挂单量在这个百分位以下的不画，小单因此不显示"
+msgstr "Cells whose resting size is below this percentile among the visible cells are not drawn, so small orders are hidden"
+
+#: src/panels/heatmap/LiveTool.tsx
+#: src/panels/heatmap/spec.tsx
+msgid "回到实时"
+msgstr "Go to live"
+
+#: src/panels/heatmap/LiveTool.tsx
+msgctxt "tooltip"
+msgid "回到实时：正在跟随实时"
+msgstr "Go to live: already following live"
+
+#: src/panels/heatmap/LiveTool.tsx
+msgctxt "tooltip"
+msgid "回到实时（也可以双击热力区）"
+msgstr "Go to live (or double-click the heat area)"
+
+#: src/panels/heatmap/spec.tsx
+msgid "填色（Fill）"
+msgstr "Fill"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "多久的成交合成一个气泡：每 1.0 是画面上 10 像素宽的时间，缩放时跟着变"
+msgstr "How much time of trades merges into one bubble: each 1.0 is 10 px of time on screen, and it changes with zoom"
+
+#: src/panels/heatmap/spec.tsx
+msgid "大小（Size）"
+msgstr "Size"
+
+#: src/panels/heatmap/spec.tsx
+msgid "大小按（Calc）"
+msgstr "Size by"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgctxt "tooltip"
+msgid "实时订单簿未连上"
+msgstr "Live order book not connected"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "实时订单簿未连接"
 msgstr "Live order book not connected"
 
+#: src/panels/heatmap/spec.tsx
+msgid "市场深度条（Depth of Market）"
+msgstr "Depth of Market bars"
+
+#: src/panels/heatmap/spec.tsx
+msgid "总量（Total）"
+msgstr "Total"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "总量与笔数那一根柱：买多于卖用买色，卖多于买用卖色；其余模式不受影响"
+msgstr "For the Total and Ticks bars: more buys than sells uses the buy color, more sells than buys uses the sell color; other modes are unaffected"
+
+#: src/panels/heatmap/spec.tsx
+msgid "成交量（Volume）"
+msgstr "Volume"
+
+#: src/panels/heatmap/spec.tsx
+msgid "成交量按 Delta 着色"
+msgstr "Color volume by Delta"
+
+#: src/panels/heatmap/spec.tsx
+msgid "成交量显示（Volume mode）"
+msgstr "Volume mode"
+
+#: src/panels/heatmap/spec.tsx
+msgid "按买卖占比分扇形（Pie）"
+msgstr "Pie by buy/sell share"
+
+#: src/panels/heatmap/spec.tsx
+msgid "显示气泡（Bubbles）"
+msgstr "Show bubbles"
+
+#: src/panels/heatmap/spec.tsx
+msgid "显示热力（Heatmap）"
+msgstr "Show heatmap"
+
+#: src/panels/heatmap/spec.tsx
+msgid "未命名"
+msgstr "Untitled"
+
+#: src/panels/heatmap/spec.tsx
+msgid "模板"
+msgstr "Templates"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "模板：{name}"
+msgstr "Template: {name}"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "横贯热力区的虚线，价格轴上有同价的标签"
+msgstr "A dashed line across the heat area, with a label at the same price on the price axis"
+
 #: src/panels/heatmap/heatmap-summary.ts
+#: src/panels/heatmap/HeatmapBody.tsx
 msgid "正在等订单簿"
 msgstr "Waiting for the order book"
 
@@ -27,10 +285,68 @@ msgstr "Waiting for the order book"
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "热力图不显示任何挂单"
+msgstr "The heatmap shows no resting orders"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "热力图要 WebGL2：{gpuError}"
+msgstr "The heatmap needs WebGL2: {gpuError}"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "热力图要实时订单簿。"
+msgstr "The heatmap needs a live order book."
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "现价 {now}"
 msgstr "Last price {now}"
 
+#: src/panels/heatmap/spec.tsx
+msgid "视图"
+msgstr "View"
+
+#: src/panels/heatmap/spec.tsx
+msgid "视图（View）"
+msgstr "View"
+
+#: src/panels/heatmap/spec.tsx
+msgid "笔数（Ticks）"
+msgstr "Ticks"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "累计 Delta：主动买减主动卖的累计量，从这个面板拿到的第一笔成交起算；叠在成交量条上面"
+msgstr "Cumulative Delta: the running total of aggressive buys minus aggressive sells, counted from the first trade this panel received; drawn over the volume bars"
+
+#: src/panels/heatmap/spec.tsx
+msgid "聚合（Clustering）"
+msgstr "Clustering"
+
+#: src/panels/heatmap/spec.tsx
+msgid "色板（Heat Map color）"
+msgstr "Heat map color"
+
+#: src/panels/heatmap/spec.tsx
+msgid "设置"
+msgstr "Settings"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "这个数据源不提供订单簿"
+msgstr "This data source does not provide an order book"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "这个浏览器画不了热力图"
+msgstr "This browser cannot draw the heatmap"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是订单簿挂单的热度，不是成交"
 msgstr "This shows how heavily orders rest in the book, not trades"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "选择一个品种看它的订单簿热力"
+msgstr "Pick an instrument to see its order book heat"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "默认是柔和的冷到热；ATAS 原样的那套也在里面"
+msgstr "The default is a soft cold-to-hot; the original ATAS one is included too"

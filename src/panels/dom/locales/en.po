@@ -7,23 +7,253 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/dom/DomBody.tsx
+msgid "{code} 市场深度"
+msgstr "{code} DOM"
+
+#: src/panels/dom/DomBody.tsx
+msgid "{code} 市场深度：{centerKey} 回到中间，{clearKey} 清空主动买卖，右键打开菜单"
+msgstr "{code} DOM: {centerKey} to re-center, {clearKey} to clear buys/sells, right-click for menu"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单，被成交吃掉的也算撤；「增减与成交」列只算撤单，右边写这一价的成交量。右边的成交量跟着「清空挂单增减」一起清，不随成交保留自清，也不随「清空成交」「恢复轮廓」「重置轮廓」变"
+msgstr "The \"Order changes\" column: for each price level, how many orders were added and pulled since opening (or clearing); orders eaten by trades count as pulled. The \"Changes & trades\" column counts pulled orders only, with the traded volume at that price on the right. The traded volume on the right is cleared together with \"Clear order changes\"; it does not follow the trade retention auto-clear, nor \"Clear trades\", \"Restore buys/sells\" or \"Reset profile\""
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
+msgstr "Ocean follows OpenMarket's purple-to-yellow (default, decided by the user on 2026-10-07); KATANA uses separate buy and sell color scales"
+
+#: src/panels/dom/DomBody.tsx
+msgid "不支持"
+msgstr "Not supported"
+
+#: src/panels/dom/spec.tsx
+msgid "中心线"
+msgstr "Center line"
+
+#: src/panels/dom/spec.tsx
+msgid "中心线粗细"
+msgstr "Center line width"
+
+#: src/panels/dom/spec.tsx
+msgid "中心线颜色"
+msgstr "Center line color"
+
+#: src/panels/dom/spec.tsx
+msgid "主动买"
+msgstr "Buys"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "主动买、主动卖、成交量三列按量还是按笔数累计；Delta 一直按量算"
+msgstr "Whether the Buys, Sells and Volume columns accumulate by volume or by trade count; Delta is always by volume"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "主动买、主动卖、成交量只算最近这么多秒的成交，旧的自动清掉；0 = 从打开起一直累计"
+msgstr "Buys, Sells and Volume only count trades from the last N seconds; older ones are cleared automatically; 0 = accumulate from opening"
+
+#: src/panels/dom/spec.tsx
+msgid "主动卖"
+msgstr "Sells"
+
+#: src/panels/dom/spec.tsx
+msgid "主题"
+msgstr "Theme"
+
 #: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
 msgstr "Best bid {price}, size {amount}"
+
+#: src/panels/dom/spec.tsx
+msgid "买单"
+msgstr "Bids"
+
+#: src/panels/dom/spec.tsx
+msgid "价位合并"
+msgstr "Price grouping"
+
+#: src/panels/dom/spec.tsx
+msgid "价位合并…"
+msgstr "Price grouping…"
 
 #: src/panels/dom/dom-summary.ts
 msgid "价差 {spread}"
 msgstr "Spread {spread}"
 
+#: src/panels/dom/spec.tsx
+msgid "价差内"
+msgstr "Inside spread"
+
+#: src/panels/dom/spec.tsx
+msgid "价格"
+msgstr "Price"
+
+#: src/panels/dom/DomBody.tsx
+msgid "全部回到中间"
+msgstr "Re-center all"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+msgstr "A multiple of the tick size; Auto (minimum) picks a step by price and the toolbar shows the chosen step. Choosing a step in the toolbar is easier"
+
+#: src/panels/dom/spec.tsx
+msgid "最新成交"
+msgstr "Last trade"
+
+#: src/panels/dom/DomBody.tsx
+msgid "加载中"
+msgstr "Loading"
+
+#: src/panels/dom/spec.tsx
+msgid "单位"
+msgstr "Unit"
+
 #: src/panels/dom/dom-summary.ts
 msgid "卖一 {price}，量 {amount}"
 msgstr "Best ask {price}, size {amount}"
+
+#: src/panels/dom/spec.tsx
+msgid "卖单"
+msgstr "Asks"
+
+#: src/panels/dom/spec.tsx
+msgid "只写数字"
+msgstr "Numbers only"
+
+#: src/panels/dom/spec.tsx
+msgid "只画直方"
+msgstr "Bars only"
+
+#: src/panels/dom/spec.tsx
+msgid "只看加单"
+msgstr "Stacking only"
+
+#: src/panels/dom/spec.tsx
+msgid "只看撤单"
+msgstr "Pulling only"
+
+#: src/panels/dom/DomBody.tsx
+#: src/panels/dom/spec.tsx
+msgid "回到中间"
+msgstr "Re-center"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "回到中间：买一回到中间那一行"
+msgstr "Re-center: puts the Bid on the middle row"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "在中间那一行上沿画一条线"
+msgstr "Draws a line at the top edge of the middle row"
+
+#: src/panels/dom/spec.tsx
+msgid "增减与成交"
+msgstr "Changes & trades"
+
+#: src/panels/dom/spec.tsx
+msgid "增减都算"
+msgstr "Stacking and pulling"
+
+#: src/panels/dom/DomBody.tsx
+msgid "复制面板"
+msgstr "Clone panel"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "大数写成 K / M / B"
+msgstr "Large numbers are written as K / M / B"
+
+#: src/panels/dom/DomBody.tsx
+msgctxt "tooltip"
+msgid "实时订单簿未连上"
+msgstr "Live order book not connected"
 
 #: src/panels/dom/dom-summary.ts
 msgid "实时订单簿未连接"
 msgstr "Live order book not connected"
 
+#: src/panels/dom/spec.tsx
+msgid "币"
+msgstr "Coin"
+
+#: src/panels/dom/DomBody.tsx
+msgid "市场深度不显示任何挂单"
+msgstr "The DOM shows no resting orders"
+
+#: src/panels/dom/DomBody.tsx
+msgid "市场深度菜单"
+msgstr "DOM menu"
+
+#: src/panels/dom/DomBody.tsx
+msgid "市场深度要实时订单簿与逐笔成交。"
+msgstr "The DOM needs a live order book and trades."
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "往上调小单也亮，往下调只有大墙亮"
+msgstr "Turn it up and small orders light up too; turn it down and only big walls do"
+
+#: src/panels/dom/DomBody.tsx
+msgid "恢复主动买卖"
+msgstr "Restore buys/sells"
+
+#: src/panels/dom/spec.tsx
+msgid "成交保留"
+msgstr "Trade retention"
+
+#: src/panels/dom/spec.tsx
+msgid "成交列画法"
+msgstr "Trade column style"
+
+#: src/panels/dom/spec.tsx
+msgid "成交笔数"
+msgstr "Trade count"
+
+#: src/panels/dom/spec.tsx
+msgid "成交统计"
+msgstr "Trade stats"
+
+#: src/panels/dom/spec.tsx
+msgid "成交量"
+msgstr "Volume"
+
+#: src/panels/dom/spec.tsx
+msgid "挂单增减"
+msgstr "Order changes"
+
+#: src/panels/dom/spec.tsx
+msgid "数字缩写"
+msgstr "Abbreviate numbers"
+
+#: src/panels/dom/spec.tsx
+msgid "数量小数位"
+msgstr "Quantity decimals"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "数量按币，或按价位折成美元"
+msgstr "Size in coins, or converted to USD at each price"
+
+#: src/panels/dom/spec.tsx
+msgid "未命名"
+msgstr "Untitled"
+
+#: src/panels/dom/spec.tsx
+msgid "模板"
+msgstr "Templates"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "模板：{name}"
+msgstr "Template: {name}"
+
 #: src/panels/dom/dom-summary.ts
+#: src/panels/dom/DomBody.tsx
 msgid "正在等订单簿"
 msgstr "Waiting for the order book"
 
@@ -35,10 +265,95 @@ msgstr "No bids"
 msgid "没有卖单"
 msgstr "No asks"
 
+#: src/panels/dom/DomBody.tsx
+msgid "清空主动买卖"
+msgstr "Clear buys/sells"
+
+#. placeholder {0}: hotkeyText('dom.clearTrades')
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "清空主动买卖与最新成交，设置不动（表有焦点时也可以按 {0}）"
+msgstr "Clears buys/sells and last trades, settings stay (also press {0} when the table has focus)"
+
+#: src/panels/dom/spec.tsx
+msgid "清空成交"
+msgstr "Clear trades"
+
+#: src/panels/dom/DomBody.tsx
+msgid "清空挂单增减"
+msgstr "Clear order changes"
+
 #: src/panels/dom/dom-summary.ts
 msgid "滚轮看远处的档位"
 msgstr "Scroll the wheel to see distant levels"
 
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动"
+msgstr "After scrolling, re-centers automatically when the Bid is more than this many rows from the middle; 0 = never"
+
+#: src/panels/dom/spec.tsx
+msgid "热力灵敏度"
+msgstr "Heat sensitivity"
+
 #: src/panels/dom/dom-summary.ts
 msgid "现价 {price}"
 msgstr "Last price {price}"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "留空用主题的次要文字色"
+msgstr "Leave empty to use the theme's secondary text color"
+
+#: src/panels/dom/spec.tsx
+msgid "直方 + 数字"
+msgstr "Bars + numbers"
+
+#: src/panels/dom/spec.tsx
+msgid "秒"
+msgstr "Seconds"
+
+#: src/panels/dom/spec.tsx
+msgid "穿买一"
+msgstr "Below Bid"
+
+#: src/panels/dom/spec.tsx
+msgid "穿卖一"
+msgstr "Above Ask"
+
+#: src/panels/dom/spec.tsx
+msgid "美元"
+msgstr "USD"
+
+#: src/panels/dom/spec.tsx
+msgctxt "tooltip"
+msgid "自动（最小值）= 小数留两位、大数取整，K 留一位；设了数就每个数都用这么多位"
+msgstr "Auto (minimum) = two decimals, large numbers rounded to integers, K with one decimal; with a value set, every number uses that many decimals"
+
+#: src/panels/dom/spec.tsx
+msgid "自动回中"
+msgstr "Auto re-center"
+
+#: src/panels/dom/spec.tsx
+msgid "行"
+msgstr "rows"
+
+#: src/panels/dom/spec.tsx
+msgid "设置"
+msgstr "Settings"
+
+#: src/panels/dom/DomBody.tsx
+msgid "设置…"
+msgstr "Settings…"
+
+#: src/panels/dom/DomBody.tsx
+msgid "这个数据源不提供订单簿或逐笔"
+msgstr "This data source does not provide an order book or trades"
+
+#: src/panels/dom/DomBody.tsx
+msgid "选择一个品种看它的订单簿"
+msgstr "Pick an instrument to see its order book"
+
+#: src/panels/dom/DomBody.tsx
+msgid "重置轮廓"
+msgstr "Reset profile"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
 import { AlignCenter, Eraser, LayoutGrid, Settings } from 'lucide-react'
 import { hotkeyText } from '../../hotkeys/match'
 import { groupTool, segmentTool, symbolTool } from '../kit/common-tools'
@@ -6,6 +7,7 @@ import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { templateEntries } from '../kit/TemplatesDialog'
+import type { Text } from '../kit/text'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { DomBody, domViews } from './DomBody'
 
@@ -13,10 +15,10 @@ import { DomBody, domViews } from './DomBody'
 // ATAS Smart DOM 补上的（2026-10-22 照其知识库的列、设置与热键）：成交自清、清空、笔数模式、直方 / 数字、成交量、最新成交、
 // 挂单增减三种模式、增减与成交、中心线、自动回中、数字缩写与小数位、档距热键。挂单笔数、价差内成交、在梯子上下单以后再加；下单要先有 Execution Gateway。
 
-const UNITS = [
+const UNITS: readonly (readonly [string, Text])[] = [
   ['usd', '$'],
-  ['base', '币'],
-] as const
+  ['base', msg`币`],
+]
 const THEMES = [
   ['ocean', 'Ocean'],
   ['katana', 'KATANA'],
@@ -25,100 +27,120 @@ const THEMES = [
 const fields: FieldSpec[] = [
   {
     key: 'units',
-    label: '单位',
+    label: msg`单位`,
     tab: 'display',
     type: 'enum',
     default: 'base',
     options: [
-      ['base', '币'],
-      ['usd', '美元'],
+      ['base', msg`币`],
+      ['usd', msg`美元`],
     ],
-    tip: '数量按币，或按价位折成美元',
+    tip: msg({ message: '数量按币，或按价位折成美元', context: 'tooltip' }),
   },
   {
     key: 'grouping',
-    label: '价位合并',
+    label: msg`价位合并`,
     tab: 'display',
     type: 'number',
     default: 0,
     auto: 0,
     min: 0,
     max: 1_000_000_000,
-    tip: '最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
+    tip: msg({
+      message: '最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'sensitivity',
-    label: '热力灵敏度',
+    label: msg`热力灵敏度`,
     tab: 'display',
     type: 'number',
     default: 50,
     min: 0,
     max: 100,
     step: 1,
-    tip: '往上调小单也亮，往下调只有大墙亮',
+    tip: msg({ message: '往上调小单也亮，往下调只有大墙亮', context: 'tooltip' }),
   },
   {
     key: 'theme',
-    label: '主题',
+    label: msg`主题`,
     tab: 'display',
     type: 'enum',
     default: 'ocean',
     options: THEMES,
-    tip: 'Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶',
+    tip: msg({
+      message: 'Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'retention',
-    label: '成交保留',
+    label: msg`成交保留`,
     tab: 'trades',
     type: 'number',
     default: 0,
     min: 0,
     max: 86_400,
     step: 1,
-    unit: '秒',
-    tip: '主动买、主动卖、成交量只算最近这么多秒的成交，旧的自动清掉；0 = 从打开起一直累计',
+    unit: msg`秒`,
+    tip: msg({
+      message: '主动买、主动卖、成交量只算最近这么多秒的成交，旧的自动清掉；0 = 从打开起一直累计',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'flow',
-    label: '成交统计',
+    label: msg`成交统计`,
     tab: 'trades',
     type: 'enum',
     default: 'volume',
     options: [
-      ['volume', '成交量'],
-      ['count', '成交笔数'],
+      ['volume', msg`成交量`],
+      ['count', msg`成交笔数`],
     ],
-    tip: '主动买、主动卖、成交量三列按量还是按笔数累计；Delta 一直按量算',
+    tip: msg({ message: '主动买、主动卖、成交量三列按量还是按笔数累计；Delta 一直按量算', context: 'tooltip' }),
   },
   {
     key: 'flowDisplay',
-    label: '成交列画法',
+    label: msg`成交列画法`,
     tab: 'trades',
     type: 'enum',
     default: 'both',
     options: [
-      ['both', '直方 + 数字'],
-      ['bar', '只画直方'],
-      ['number', '只写数字'],
+      ['both', msg`直方 + 数字`],
+      ['bar', msg`只画直方`],
+      ['number', msg`只写数字`],
     ],
   },
   {
     key: 'changeMode',
-    label: '挂单增减',
+    label: msg`挂单增减`,
     tab: 'trades',
     type: 'enum',
     default: 'both',
     options: [
-      ['both', '增减都算'],
-      ['stacking', '只看加单'],
-      ['pulling', '只看撤单'],
+      ['both', msg`增减都算`],
+      ['stacking', msg`只看加单`],
+      ['pulling', msg`只看撤单`],
     ],
-    tip: '「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单，被成交吃掉的也算撤；「增减与成交」列只算撤单，右边写这一价的成交量。右边的成交量跟着「清空挂单增减」一起清，不随成交保留自清，也不随「清空成交」「恢复轮廓」「重置轮廓」变',
+    tip: msg({
+      message:
+        '「挂单增减」列：每个价位从打开（或清空）起加了多少、撤了多少挂单，被成交吃掉的也算撤；「增减与成交」列只算撤单，右边写这一价的成交量。右边的成交量跟着「清空挂单增减」一起清，不随成交保留自清，也不随「清空成交」「恢复轮廓」「重置轮廓」变',
+      context: 'tooltip',
+    }),
   },
-  { key: 'abbreviate', label: '数字缩写', tab: 'display', type: 'bool', default: true, tip: '大数写成 K / M / B' },
+  {
+    key: 'abbreviate',
+    label: msg`数字缩写`,
+    tab: 'display',
+    type: 'bool',
+    default: true,
+    tip: msg({ message: '大数写成 K / M / B', context: 'tooltip' }),
+  },
   {
     key: 'digits',
-    label: '数量小数位',
+    label: msg`数量小数位`,
     tab: 'display',
     type: 'number',
     default: -1,
@@ -126,12 +148,22 @@ const fields: FieldSpec[] = [
     min: -1,
     max: 8,
     step: 1,
-    tip: '自动（最小值）= 小数留两位、大数取整，K 留一位；设了数就每个数都用这么多位',
+    tip: msg({
+      message: '自动（最小值）= 小数留两位、大数取整，K 留一位；设了数就每个数都用这么多位',
+      context: 'tooltip',
+    }),
   },
-  { key: 'centerLine', label: '中心线', tab: 'display', type: 'bool', default: false, tip: '在中间那一行上沿画一条线' },
+  {
+    key: 'centerLine',
+    label: msg`中心线`,
+    tab: 'display',
+    type: 'bool',
+    default: false,
+    tip: msg({ message: '在中间那一行上沿画一条线', context: 'tooltip' }),
+  },
   {
     key: 'centerLineWidth',
-    label: '中心线粗细',
+    label: msg`中心线粗细`,
     tab: 'display',
     type: 'number',
     default: 1,
@@ -142,41 +174,41 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'centerLineColor',
-    label: '中心线颜色',
+    label: msg`中心线颜色`,
     tab: 'display',
     type: 'color',
     default: '',
-    tip: '留空用主题的次要文字色',
+    tip: msg({ message: '留空用主题的次要文字色', context: 'tooltip' }),
   },
   {
     key: 'autoCenter',
-    label: '自动回中',
+    label: msg`自动回中`,
     tab: 'display',
     type: 'number',
     default: 0,
     min: 0,
     max: 1000,
     step: 1,
-    unit: '行',
-    tip: '滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动',
+    unit: msg`行`,
+    tip: msg({ message: '滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动', context: 'tooltip' }),
   },
 ]
 
 const columns: ColumnSpec[] = [
-  { id: 'bids', label: '买单', width: 100 },
-  { id: 'buys', label: '主动买', width: 100 },
-  { id: 'price', label: '价格', width: 100, fixed: true },
-  { id: 'sells', label: '主动卖', width: 100 },
-  { id: 'asks', label: '卖单', width: 100 },
+  { id: 'bids', label: msg`买单`, width: 100 },
+  { id: 'buys', label: msg`主动买`, width: 100 },
+  { id: 'price', label: msg`价格`, width: 100, fixed: true },
+  { id: 'sells', label: msg`主动卖`, width: 100 },
+  { id: 'asks', label: msg`卖单`, width: 100 },
   { id: 'delta', label: 'Delta', width: 100 },
-  { id: 'volume', label: '成交量', width: 100, visible: false },
-  { id: 'last', label: '最新成交', width: 100, visible: false },
-  { id: 'changes', label: '挂单增减', width: 100, visible: false },
+  { id: 'volume', label: msg`成交量`, width: 100, visible: false },
+  { id: 'last', label: msg`最新成交`, width: 100, visible: false },
+  { id: 'changes', label: msg`挂单增减`, width: 100, visible: false },
   // 成交价在买一卖一里的位置（ATAS Smart DOM 的 Intraspread / Above ask / Below bid，#736）
-  { id: 'inside', label: '价差内', width: 100, visible: false },
-  { id: 'above', label: '穿卖一', width: 100, visible: false },
-  { id: 'below', label: '穿买一', width: 100, visible: false },
-  { id: 'combined', label: '增减与成交', width: 140, visible: false },
+  { id: 'inside', label: msg`价差内`, width: 100, visible: false },
+  { id: 'above', label: msg`穿卖一`, width: 100, visible: false },
+  { id: 'below', label: msg`穿买一`, width: 100, visible: false },
+  { id: 'combined', label: msg`增减与成交`, width: 140, visible: false },
 ]
 
 const center = (id: string) => domViews.get(id)?.center()
@@ -187,12 +219,12 @@ const tools: ToolSpec[] = [
   symbolTool,
   {
     id: 'center',
-    label: '回到中间',
+    label: msg`回到中间`,
     side: 'left',
     render: (ctx) => (
       <ToolButton
-        label="回到中间"
-        title="回到中间：买一回到中间那一行"
+        label={t`回到中间`}
+        title={t({ message: '回到中间：买一回到中间那一行', context: 'tooltip' })}
         disabled={ctx.instance.symbol === null}
         onClick={() => center(ctx.instance.id)}
       >
@@ -201,19 +233,22 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: '回到中间',
+      label: t`回到中间`,
       disabled: ctx.instance.symbol === null,
       onSelect: () => center(ctx.instance.id),
     }),
   },
   {
     id: 'clear',
-    label: '清空成交',
+    label: msg`清空成交`,
     side: 'left',
     render: (ctx) => (
       <ToolButton
-        label="清空成交"
-        title={`清空主动买卖与最新成交，设置不动（表有焦点时也可以按 ${hotkeyText('dom.clearTrades')}）`}
+        label={t`清空成交`}
+        title={t({
+          message: `清空主动买卖与最新成交，设置不动（表有焦点时也可以按 ${hotkeyText('dom.clearTrades')}）`,
+          context: 'tooltip',
+        })}
         disabled={ctx.instance.symbol === null}
         onClick={() => clearTrades(ctx.instance.id)}
       >
@@ -222,56 +257,61 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: '清空成交',
+      label: t`清空成交`,
       disabled: ctx.instance.symbol === null,
       onSelect: () => clearTrades(ctx.instance.id),
     }),
   },
-  segmentTool('units', '单位', UNITS, { usd: '美元' }),
+  segmentTool('units', msg`单位`, UNITS, { usd: msg`美元` }),
   {
     id: 'grouping',
-    label: '价位合并',
+    label: msg`价位合并`,
     side: 'left',
     render: (ctx) => <GroupingTool ctx={ctx} />,
-    menu: (ctx) => ({ type: 'item', label: '价位合并…', onSelect: () => ctx.openSettings('display') }),
+    menu: (ctx) => ({ type: 'item', label: t`价位合并…`, onSelect: () => ctx.openSettings('display') }),
   },
   {
     id: 'templates',
-    label: '模板',
+    label: msg`模板`,
     side: 'right',
-    render: (ctx) => (
-      <DropdownTool
-        label={
-          <>
-            <LayoutGrid />
-            <span className="kc-caret" aria-hidden="true">
-              ▾
-            </span>
-          </>
-        }
-        title={`模板：${ctx.instance.config.template ?? '未命名'}`}
-        entries={templateEntries(ctx)}
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: '模板', entries: templateEntries(ctx) }),
+    render: (ctx) => {
+      const name = ctx.instance.config.template ?? t`未命名`
+      return (
+        <DropdownTool
+          label={
+            <>
+              <LayoutGrid />
+              <span className="kc-caret" aria-hidden="true">
+                ▾
+              </span>
+            </>
+          }
+          title={t({ message: `模板：${name}`, context: 'tooltip' })}
+          entries={templateEntries(ctx)}
+        />
+      )
+    },
+    menu: (ctx) => ({ type: 'submenu', label: t`模板`, entries: templateEntries(ctx) }),
   },
   {
     id: 'settings',
-    label: '设置',
+    label: msg`设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label="设置" onClick={() => ctx.toggleSettings()}>
+      <ToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '设置', onSelect: () => ctx.toggleSettings() }),
+    menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
   },
 ]
 
 export const domSpec: PanelSpec = {
   kind: 'dom',
   tabs: [
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.tabs 的名字还是 string（各面板规格一起搬迁时改成描述符）
     ['display', '显示'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
     ['trades', '成交与挂单'],
   ],
   fields,

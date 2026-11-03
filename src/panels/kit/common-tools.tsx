@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { textOf, type Text } from './text'
+import { textOf, textOptions, type Text } from './text'
 import { msg, t } from '@lingui/core/macro'
 import { hotkeyText } from '../../hotkeys/match'
 import { Eraser } from 'lucide-react'
@@ -96,23 +96,26 @@ export const freezeTool: ToolSpec = {
 }
 
 /** 清空（成交带类面板）：what 说清空掉什么。 */
-export const clearTool = (what: string): ToolSpec => ({
+export const clearTool = (target: Text): ToolSpec => ({
   id: 'clear',
   label: msg`清空`,
   side: 'left',
-  render: (ctx) => (
-    <ToolButton
-      label={t`清空`}
-      title={t({
-        message: `清空${what}，设置不动（表有焦点时也可以按 ${hotkeyText('tape.clear')}）`,
-        context: 'tooltip',
-      })}
-      disabled={ctx.instance.symbol === null}
-      onClick={() => clearPanel(ctx.instance.id)}
-    >
-      <Eraser />
-    </ToolButton>
-  ),
+  render: (ctx) => {
+    const what = textOf(target)
+    return (
+      <ToolButton
+        label={t`清空`}
+        title={t({
+          message: `清空${what}，设置不动（表有焦点时也可以按 ${hotkeyText('tape.clear')}）`,
+          context: 'tooltip',
+        })}
+        disabled={ctx.instance.symbol === null}
+        onClick={() => clearPanel(ctx.instance.id)}
+      >
+        <Eraser />
+      </ToolButton>
+    )
+  },
   menu: (ctx) => ({
     type: 'item',
     label: t`清空`,
@@ -127,9 +130,9 @@ export const clearTool = (what: string): ToolSpec => ({
  */
 export function segmentTool(
   key: string,
-  label: string,
-  options: readonly (readonly [string, string])[],
-  menuLabels: Readonly<Record<string, string>> = {},
+  label: Text,
+  options: readonly (readonly [string, Text])[],
+  menuLabels: Readonly<Record<string, Text>> = {},
 ): ToolSpec {
   const set = (ctx: PanelContext, value: string) => ctx.dispatch({ type: 'set', key, value })
   return {
@@ -139,18 +142,18 @@ export function segmentTool(
     render: (ctx) => (
       <Segmented
         size="sm"
-        label={label}
+        label={textOf(label)}
         value={String(ctx.settings[key])}
-        options={options}
+        options={textOptions(options)}
         onValue={(value) => set(ctx, value)}
       />
     ),
     menu: (ctx) => ({
       type: 'submenu',
-      label,
+      label: textOf(label),
       entries: options.map(([id, text]): MenuEntry => ({
         type: 'item',
-        label: menuLabels[id] ?? text,
+        label: textOf(menuLabels[id] ?? text),
         checked: ctx.settings[key] === id,
         onSelect: () => set(ctx, id),
       })),

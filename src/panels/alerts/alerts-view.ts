@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AlertRule, AlertStatus, AlertTrigger, PriceAlert } from '@katanaview/alerts'
+import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alert-sound'
-import { textOf } from '../kit/text'
-import { describeRule, repeatName } from '../kit/alerts'
+import { textOf, type Text } from '../kit/text'
+import { describeRule } from '../kit/alerts'
 import { tableCsv } from '../kit/data-table-model'
 import type { HostWorkspaces } from '../kit/host'
 import { workspaceName } from '../kit/workspace-name'
@@ -21,13 +22,13 @@ const toneName = (tone: string): string | null => {
 // 告警面板的纯逻辑：筛选、排序、每一格写什么。告警本身（增删改、判定）在 kit/alerts.ts；磁带提醒存成各磁带面板的图层（tape/tape-alerts.ts）。
 // 状态的颜色照 TradingView 的告警管理：生效绿、已触发停止橙、手动停止灰、已过期红。
 
-export const STATUS_FILTERS = [
-  ['all', '全部'],
-  ['active', '生效'],
-  ['triggered', '已触发'],
-  ['stopped', '已停止'],
-  ['expired', '已过期'],
-] as const
+export const STATUS_FILTERS: readonly (readonly [string, Text])[] = [
+  ['all', msg`全部`],
+  ['active', msg`生效`],
+  ['triggered', msg`已触发`],
+  ['stopped', msg`已停止`],
+  ['expired', msg`已过期`],
+]
 
 export const STATUS_LED: Record<AlertStatus, LedState> = {
   active: 'ok',
@@ -61,8 +62,11 @@ export const conditionText = (alert: AlertRule, precision: number | null) =>
   describeRule(alert, (value) => formatLevel(value, precision))
 
 /** 条件格子下面那一行：触发方式。 */
-export const repeatText = (alert: PriceAlert) =>
-  alert.repeat === 'once' ? '触发一次' : alert.repeat === 'every' ? '每次都触发' : `${repeatName(alert.repeat)}最多一次`
+export const repeatText = (alert: PriceAlert) => {
+  if (alert.repeat === 'once') return t`触发一次`
+  if (alert.repeat === 'every') return t`每次都触发`
+  return t`每分钟最多一次`
+}
 
 /**
  * 触发记录导出成 CSV（照 TradingView 告警日志的 Export：时刻、品种、条件、成交价，2026-10-22 读自其帮助中心）：
@@ -70,7 +74,7 @@ export const repeatText = (alert: PriceAlert) =>
  */
 export function logCsv(log: readonly AlertTrigger[]): string {
   return tableCsv(
-    ['时刻', '品种', '条件', '成交价'],
+    [t`时刻`, t`品种`, t`条件`, t`成交价`],
     log.map((item) => [formatIso(item.at), item.symbol, describeRule(item, String), String(item.last)]),
   )
 }
@@ -79,7 +83,7 @@ export function logCsv(log: readonly AlertTrigger[]): string {
 export const logFileName = (now: number) => `katana-alert-log-${formatDate(now).replaceAll('-', '')}.csv`
 
 export const expiryText = (alert: PriceAlert) =>
-  alert.expiresAt === null ? '不过期' : formatDayMinute(alert.expiresAt)
+  alert.expiresAt === null ? t`不过期` : formatDayMinute(alert.expiresAt)
 
 export const timeText = (time: number | null) => (time === null ? '—' : formatDayMinute(time))
 
@@ -109,7 +113,8 @@ export function tapeAlertRows(state: HostWorkspaces): TapeAlertRow[] {
     const tapes = workspace.layout.panes.flatMap((pane) => pane.widgets).filter((widget) => widget.kind === 'smartTape')
     return tapes.flatMap((widget, tape) => {
       const name = workspaceName(workspace)
-      const where = widget.title ? `${name} · ${widget.title}` : tapes.length > 1 ? `${name} · 磁带 ${tape + 1}` : name
+      const nth = tape + 1
+      const where = widget.title ? `${name} · ${widget.title}` : tapes.length > 1 ? t`${name} · 磁带 ${nth}` : name
       return widget.config.layers
         .filter((layer) => layer.ref === ALERT_REF)
         .map((layer, index): TapeAlertRow => {
