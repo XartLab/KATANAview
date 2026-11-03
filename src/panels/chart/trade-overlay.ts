@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
-  EXIT_LEG_TEXT,
+  EXIT_LEG_NAME,
   exitLegOf,
   type ExitLegName,
   dec,
@@ -16,6 +16,7 @@ import {
   type InstrumentSpec,
   type Account,
 } from '@katanaview/ledger'
+import { translateMessage } from '../../i18n/translate-message'
 import { typeName } from '../kit/order-ticket-model'
 import { isPositionLineAccount } from '../kit/position-accounts'
 import type { PnlText } from './position-pnl'
@@ -119,7 +120,7 @@ export function orderLines(
         target: { kind: 'order', orderId: order.id, field },
         price,
         tone: tone(order.side),
-        title: exit ? EXIT_LEG_TEXT[exit.leg] : name,
+        title: exit ? translateMessage(EXIT_LEG_NAME[exit.leg]) : name,
         body: projected && projected.text !== '—' ? projected.text : qtyText(order, qtyPlaces),
         bodyTone: projected && projected.text !== '—' ? projected.tone : null,
         protection: exit?.protection === true,

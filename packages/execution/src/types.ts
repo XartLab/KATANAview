@@ -164,7 +164,8 @@ export type VenueOrderChange = {
   avgPrice: string | null
   /** 结束了（成交完、撤了、过期）才有。 */
   endedAt: number | null
-  comment?: string
+  /** 场所写的备注（撤单理由等）：系统写的是消息，台账存它的源文并留标记；字符串照原样存。 */
+  comment?: string | Message
   /** 改过价或量时带上。 */
   qty?: string
   price?: string | null
@@ -205,7 +206,7 @@ export type Venue = {
     orderId: string,
     patch: { qty?: string; price?: string; stopPrice?: string },
   ) => VenueResult & { update?: VenueUpdate }
-  cancel: (orderId: string, why?: string) => (VenueResult & { update?: VenueUpdate }) | null
+  cancel: (orderId: string, why?: Message) => (VenueResult & { update?: VenueUpdate }) | null
   /** 场所是否认得这张委托（刷新页面后上一段留在台账里的挂单它不认得）。 */
   knows: (orderId: string) => boolean
   /** 把一段留在台账里的挂单接回场所（账户已经绑到现在这一段回放上）；之后的逐笔才参与，按原来的先后排队。 */

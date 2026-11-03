@@ -149,7 +149,7 @@ export function lockText(view: AccountRiskView, account: Pick<Account, 'currency
   const text =
     status && status.current !== null
       ? t`${limitName(lock.kind)} ${limitText(status.limit, account)} 已越限，当前 ${currentText(lock.kind, status.current, account)}${isEstimate(lock.kind) ? t`（估算）` : ''}`
-      : lock.reason
+      : (lock.reasonMark ?? lock.reason)
   return t`${i18n._(ACTION_NAMES[lock.mode])} · ${text}`
 }
 

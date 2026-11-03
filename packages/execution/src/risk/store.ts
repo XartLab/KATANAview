@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseDec } from '@katanaview/ledger'
+import { isMessage, parseDec } from '@katanaview/ledger'
 import {
   emptyRiskData,
   HISTORY_MAX,
@@ -58,7 +58,16 @@ function lockOf(value: unknown): AccountLock | null {
   if (mode !== 'reduceOnly' && mode !== 'lock') return null
   if (!isString(key) || !isString(kind) || !LIMIT_KINDS.includes(kind as LimitKind)) return null
   if (!isNumber(since) || !isString(day) || !isString(reason)) return null
-  return { mode, key, kind: kind as LimitKind, since, day, reason }
+  const mark = value.reasonMark
+  return {
+    mode,
+    key,
+    kind: kind as LimitKind,
+    since,
+    day,
+    reason,
+    ...(isMessage(mark) ? { reasonMark: mark } : {}),
+  }
 }
 
 function historyOf(value: unknown): HistoryEntry | null {

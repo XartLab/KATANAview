@@ -157,7 +157,10 @@ export type Order = Meta & {
   createdAt: number
   endedAt: number | null
   exchangeOrderId: string | null
+  /** 备注。系统写的有 commentMark，这里存它的中文源文（给读不了标记的地方：日志、Agent 读回）；用户写的只有这一个字段。 */
   comment: string
+  /** 系统自动写的备注的标记（撤单理由、保护单、括号单、平仓……）：界面按它再翻，没有就是用户写的或旧台账里的，照 comment 显示。 */
+  commentMark?: Message
   /**
    * 谁决定下的这张单、指向哪条意图、发给交易所的客户端委托号（= 意图 id）。三个都是可选字段：旧来源（手工、导入、网关
    * 写意图之前下的）没有，读成「不可知」（provenance.ts），不猜。
@@ -181,7 +184,10 @@ export type Cashflow = Meta & {
   amount: string
   /** 资金费必填。 */
   instrument: string | null
+  /** 备注。系统写的有 noteMark，这里存它的中文源文；用户写的只有这一个字段。 */
   note: string
+  /** 系统自动写的备注的标记（如回放初始资金）：界面按它再翻，没有就照 note 显示。 */
+  noteMark?: Message
   batchId: string
   origin: Origin
 }

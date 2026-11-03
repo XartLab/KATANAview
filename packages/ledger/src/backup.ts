@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { runConsistency } from './actions.ts'
+import { isMessage } from './message.ts'
 import { normalize } from './num.ts'
 import {
   ACCOUNT_SOURCES,
@@ -264,6 +265,14 @@ export function parseBackup(text: string): ParsedBackup {
           values: { id: String(o.id) },
         },
       )
+    if (o.commentMark != null && !isMessage(o.commentMark))
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.badOrderMark',
+          message: 'orders 里的订单 {id} 的 commentMark 不合法',
+          values: { id: String(o.id) },
+        },
+      )
     // by / intentId / clientId 是可选字段，没有就是「不可知」；有就要形状对。intentId 指着的意图可能已被删，不查引用
     if (
       (o.by != null && !INTENT_BYS.includes(o.by as never)) ||
@@ -281,6 +290,14 @@ export function parseBackup(text: string): ParsedBackup {
   for (const c of records.cashflows as unknown as Record<string, unknown>[]) {
     const bad = common(c, 'cashflows')
     if (bad) return fail(bad)
+    if (c.noteMark != null && !isMessage(c.noteMark))
+      return fail(
+        /*i18n*/ {
+          id: 'ledger.backup.badCashflowMark',
+          message: 'cashflows 里的流水 {id} 的 noteMark 不合法',
+          values: { id: String(c.id) },
+        },
+      )
     if (!str(c.currency) || !dec(c.amount) || !num(c.time))
       return fail(
         /*i18n*/ {

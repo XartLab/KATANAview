@@ -20,7 +20,7 @@ export function classifyPlace(intent: PlaceIntent, net: Dec, resting: Dec): Risk
 }
 
 /** 撤单：撤止损（出场腿里的 stop、stop_limit）是把保护拿掉，算增加；撤入场单、撤止盈单、撤别的挂单不增加。 */
-export function classifyCancel(order: Pick<Order, 'comment' | 'type'>): RiskChange {
+export function classifyCancel(order: Pick<Order, 'commentMark' | 'type'>): RiskChange {
   const leg = exitLegOf(order)
   if (leg !== null && (leg.leg === 'stopLoss' || order.type === 'stop' || order.type === 'stop_limit'))
     return 'increase'
@@ -35,7 +35,7 @@ export type AmendPatch = { qty?: Dec; price?: Dec; stopPrice?: Dec }
  * 普通的单：改后会增加敞口，而改之前不增加或这次加量，是增加；缩量、只改价的入场单不增加敞口。
  */
 export function classifyAmend(
-  order: Pick<Order, 'side' | 'type' | 'comment' | 'qty' | 'filledQty' | 'stopPrice'>,
+  order: Pick<Order, 'side' | 'type' | 'commentMark' | 'qty' | 'filledQty' | 'stopPrice'>,
   patch: AmendPatch,
   net: Dec,
   resting: Dec,

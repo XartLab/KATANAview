@@ -305,7 +305,10 @@ export type RiskLock = {
   kind: LimitKindName
   since: number
   day: string
+  /** 原因的中文源文。 */
   reason: string
+  /** 原因的标记（界面按它再翻）；旧存档里没有，照 reason 显示。 */
+  reasonMark?: Message
 }
 
 export type RiskHistoryEntry = {
@@ -346,8 +349,10 @@ type PendingBase = {
   agent: string
   submittedAt: number
   state: 'pending' | 'accepted' | 'rejected' | 'expired'
-  /** 接受后下单的结果，或拒绝 / 过期的原因。 */
+  /** 接受后下单的结果，或拒绝 / 过期的原因（中文源文）。 */
   outcome: string
+  /** 系统写的结果的标记，界面按它再翻；人或 Agent 自己写的原因没有，照 outcome 显示。 */
+  outcomeMark?: Message
 }
 export type PendingOrder = PendingBase & { kind?: 'order'; request: OrderRequestInput }
 export type PendingMarginChange = PendingBase & { kind: 'margin'; change: MarginChangeInput; request?: undefined }

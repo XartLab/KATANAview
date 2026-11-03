@@ -23,6 +23,7 @@ import {
   type AccountSource,
   type Batch,
   type Fee,
+  type Message,
   type InstrumentSpec,
   type Money,
   type Order,
@@ -259,6 +260,8 @@ export type OrderTableRow = {
   qty: string
   filledQty: string
   comment: string
+  /** 系统写的备注的标记，显示时按它翻（`writtenText`）。 */
+  commentMark?: Message
   /** 价格、数量写几位小数（品种精度、数量步长）；不知道是 null。 */
   places: Places
 }
@@ -279,6 +282,7 @@ export function orderRows(orders: readonly Order[], accounts: readonly Account[]
     qty: order.qty,
     filledQty: order.filledQty,
     comment: order.comment,
+    ...(order.commentMark ? { commentMark: order.commentMark } : {}),
     places: placesOf(order.instrument),
   }))
 }

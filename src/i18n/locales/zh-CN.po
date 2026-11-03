@@ -594,6 +594,11 @@ msgid "execution.invalid.legSide"
 msgstr "{leg}价要{direction}最新价 {last}"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.comment.legRemoved"
+msgstr "{leg}已撤销"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.batchRejected"
 msgstr "{list}{more}（整批没有写入）"
@@ -635,6 +640,11 @@ msgstr "{n} 月"
 #: packages/market/src/frames.ts
 msgid "market.frame.label.S"
 msgstr "{n} 秒"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "newdata.execution.risk.lockReason"
+msgstr "{name} {limit} 已越限，当前 {current}（估算）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/evaluate.ts
@@ -1700,6 +1710,16 @@ msgstr "Agent 想做的事，等你确认"
 msgid "panel.aliceReports.title"
 msgstr "Agent 报告"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.comment.agent"
+msgstr "Agent 提交，人工确认"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.comment.agentWithNote"
+msgstr "Agent 提交，人工确认：{note}"
+
 #: src/ui/AgentMark.tsx
 msgid "Agent 生成 · 未核对"
 msgstr "Agent 生成 · 未核对"
@@ -1784,6 +1804,11 @@ msgstr "by 是 {list}"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badCashflow"
 msgstr "cashflows 里有不合法的流水：{id}"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badCashflowMark"
+msgstr "cashflows 里的流水 {id} 的 noteMark 不合法"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1933,6 +1958,11 @@ msgstr "matched 不能比任何一边的条数多"
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name 要是 1 到 {MAX_NAME} 个字"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "newdata.execution.comment.ocoFilled"
+msgstr "OCO：另一边已成交"
+
 #: src/connections/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
@@ -2038,6 +2068,11 @@ msgstr "orders 里有不合法的订单：{id}"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badOrderRefs"
 msgstr "orders 里的订单 {id} 的 by、intentId、clientId 不合法"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/backup.ts
+msgid "ledger.backup.badOrderMark"
+msgstr "orders 里的订单 {id} 的 commentMark 不合法"
 
 #: src/analysis/script/definition.ts
 msgid "outputs 要有 1 到 {MAX_OUTPUTS} 个输出"
@@ -2809,6 +2844,11 @@ msgid "产品类型"
 msgstr "产品类型"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.pending.outcome.rejected"
+msgstr "人拒绝了"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.notifyOnly"
 msgstr "仅通知"
@@ -2889,6 +2929,11 @@ msgstr "仓位"
 #: packages/execution/src/risk/evaluate.ts
 msgid "execution.risk.fewInstruments"
 msgstr "仓位不到两个品种，暂不适用"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.comment.protectionClosed"
+msgstr "仓位已平，保护单撤销"
 
 #: src/analysis/tools.ts
 msgid "仓位数量"
@@ -3045,6 +3090,16 @@ msgid "保存并下一条"
 msgstr "保存并下一条"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/legs.ts
+msgid "newdata.ledger.leg.protection.stopLoss"
+msgstr "保护单：止损"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/legs.ts
+msgid "newdata.ledger.leg.protection.takeProfit"
+msgstr "保护单：止盈"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.leverageInsufficient"
 msgstr "保证金不够：改成 {leverage}x 要多押 {need} {currency}，可用保证金只有 {available} {currency}"
@@ -3146,6 +3201,11 @@ msgstr "入场"
 #: src/analysis/tools.ts
 msgid "入场价"
 msgstr "入场价"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "newdata.execution.comment.entryEnded"
+msgstr "入场单已结束，没有可平的仓位"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3947,6 +4007,11 @@ msgstr "参照"
 msgid "service.okx.positionMode.longShort"
 msgstr "双向持仓"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.comment.reverse"
+msgstr "反手"
+
 #: src/shell/MainMenu.tsx
 msgid "反馈问题"
 msgstr "反馈问题"
@@ -4384,6 +4449,16 @@ msgid "ledger.account.replayByAdapter"
 msgstr "回放交易的设置只由适配器记在回放账户上"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.comment.replayEnded"
+msgstr "回放交易结束"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.cashflow.replayInitial"
+msgstr "回放初始资金"
+
+#. js-lingui-explicit-id
 #: packages/market/src/history-replay.ts
 msgid "market.replay.barsFailed"
 msgstr "回放取 K 线失败：{reason}"
@@ -4589,6 +4664,11 @@ msgstr "地址"
 #: packages/execution/src/replay-venue.ts
 msgid "execution.venue.unknownInstrument"
 msgstr "场所不认得这个品种"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.comment.venueRejected"
+msgstr "场所拒绝：{reason}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -5027,6 +5107,11 @@ msgstr "差异的 {key} 要是字符串或 null"
 msgid "ledger.reconcile.badDiffKind"
 msgstr "差异的 kind 是 {list}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.pending.outcome.placed"
+msgstr "已下单"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "已保存一份（不再显示），填了就换掉"
 msgstr "已保存一份（不再显示），填了就换掉"
@@ -5233,9 +5318,20 @@ msgid "execution.pending.submittedChange"
 msgstr "已提交，等人确认后才会生效"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+#: packages/execution/src/replay-venue.ts
+msgid "newdata.execution.comment.canceled"
+msgstr "已撤销"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.undone"
 msgstr "已撤销"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.pending.outcome.changed"
+msgstr "已改"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "已改"
@@ -5539,6 +5635,11 @@ msgstr "平了 {done} 条"
 msgid "execution.position.closePartial"
 msgstr "平了 {done} 条，{failed} 条没平：{message}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.comment.close"
+msgstr "平仓"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "平台函数出错"
 msgstr "平台函数出错"
@@ -5763,6 +5864,11 @@ msgid "panel.tradesLiquidations.title"
 msgstr "成交与强平"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.comment.fillMarginCheck"
+msgstr "成交前补检保证金：{reason}"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.accountMissing"
 msgstr "成交所属的账户不存在"
@@ -5914,6 +6020,16 @@ msgstr "拒绝"
 msgctxt "permission"
 msgid "拒绝"
 msgstr "拒绝"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/legs.ts
+msgid "newdata.ledger.leg.bracket.stopLoss"
+msgstr "括号单：止损"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/legs.ts
+msgid "newdata.ledger.leg.bracket.takeProfit"
+msgstr "括号单：止盈"
 
 #: src/analysis/RawDataView.tsx
 msgid "拿得到的时刻"
@@ -7030,6 +7146,11 @@ msgstr "模拟行情没有账户"
 msgid "execution.leg.stopLoss"
 msgstr "止损"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/legs.ts
+msgid "ledger.leg.stopLoss"
+msgstr "止损"
+
 #: src/analysis/tools.ts
 msgid "止损"
 msgstr "止损"
@@ -7057,9 +7178,19 @@ msgid "execution.leg.takeProfit"
 msgstr "止盈"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/legs.ts
+msgid "ledger.leg.takeProfit"
+msgstr "止盈"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.takeProfitSide"
 msgstr "止盈价要{direction}入场价 {reference}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.pending.outcome.placing"
+msgstr "正在下单"
 
 #: src/shell/SymbolSearch.tsx
 msgid "正在取品种目录"
@@ -8678,6 +8809,11 @@ msgstr "训练场 · 看盘快问（demo）"
 msgid "ledger.delete.accountMissing"
 msgstr "记录所属的账户不存在"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.comment.recordDeleted"
+msgstr "记录被删除"
+
 #: src/shell/AppSettingsDialog.tsx
 #: src/shell/MainMenu.tsx
 #: src/shell/QuickSearch.tsx
@@ -9001,6 +9137,11 @@ msgstr "起始资金要是大于 0 的十进制字符串"
 #: src/analysis/economic-calendar.ts
 msgid "起点"
 msgstr "起点"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "newdata.execution.pending.outcome.expired"
+msgstr "超过 1 小时没人处理，已作废"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -9958,6 +10099,11 @@ msgstr "颜色来自"
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.lockMessage"
 msgstr "风控{mode}：{reason}；{reset} 解除"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk-guard.ts
+msgid "newdata.execution.comment.riskCancel"
+msgstr "风控{mode}：撤掉会加仓的挂单"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts

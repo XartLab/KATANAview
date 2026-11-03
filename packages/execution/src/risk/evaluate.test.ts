@@ -9,6 +9,7 @@ import {
   type BookLeaf,
   utcClock,
   dec,
+  legComment,
 } from '@katanaview/ledger'
 import {
   checkPretrade,
@@ -140,14 +141,15 @@ describe('increasesPosition：只许减仓的判定表', () => {
       state: Order['state'],
       qty: string,
       filled = '0',
-      comment = '',
-    ): Order => ({ id, accountId: 'a', instrument: 'P', side, state, qty, filledQty: filled, comment }) as Order
+      commentMark?: Order['commentMark'],
+    ): Order =>
+      ({ id, accountId: 'a', instrument: 'P', side, state, qty, filledQty: filled, comment: '', commentMark }) as Order
     const orders = [
       o('1', 'sell', 'working', '5'),
       o('2', 'sell', 'partial', '4', '1'),
       o('3', 'sell', 'filled', '9', '9'),
       o('4', 'buy', 'working', '7'),
-      o('5', 'sell', 'working', '6', '0', '保护单：止盈'),
+      o('5', 'sell', 'working', '6', '0', legComment('protection', 'takeProfit')),
     ]
     expect(restingSameSideQty(orders, 'a', 'P', 'sell').toFixed()).toBe('8')
     expect(restingSameSideQty(orders, 'a', 'P', 'sell', '1').toFixed()).toBe('3')

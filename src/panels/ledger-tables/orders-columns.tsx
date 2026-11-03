@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
+import { writtenText } from '../../ledger/written'
 import { formatDateTime } from '../../time/format'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
@@ -60,7 +61,11 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
     title: () => t({ message: '限价 / 触发价；没有的一项写「—」', context: 'tooltip' }),
   },
   { id: 'qty', kind: 'number', text: (row) => orderQtyText(row), sort: (row) => row.qty },
-  { id: 'comment', text: (row) => row.comment || DASH, title: (row) => row.comment || undefined },
+  {
+    id: 'comment',
+    text: (row) => writtenText(row.comment, row.commentMark) || DASH,
+    title: (row) => writtenText(row.comment, row.commentMark) || undefined,
+  },
   {
     id: 'action',
     text: (row) => (row.ended ? '' : t`撤单`),

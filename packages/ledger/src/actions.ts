@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dedupeIndexKey, type LedgerData } from './data.ts'
-import { isMessage, joinMessages } from './message.ts'
+import { isMessage, joinMessages, messageText } from './message.ts'
 import { isMultiple, normalize, parseDec } from './num.ts'
 import {
   ACCOUNT_SOURCES,
@@ -115,7 +115,8 @@ export type OrderInput = {
   createdAt: number
   endedAt?: number | null
   exchangeOrderId?: string | null
-  comment?: string
+  /** 字符串是人写的；消息描述符是系统写的（存源文并留标记）。 */
+  comment?: string | Message
   /** 谁决定的、指向哪条意图、发给交易所的客户端委托号（#429）；没有就不写，读成「不可知」。 */
   by?: IntentBy | null
   intentId?: string | null
@@ -131,7 +132,8 @@ export type OrderPatch = {
   price?: string | null
   stopPrice?: string | null
   endedAt?: number | null
-  comment?: string
+  /** 同 OrderInput.comment；改了备注，原来的标记就作废（换成新的，或没有）。 */
+  comment?: string | Message
   /** 回放场所用它记括号单、保护单的归属（'bracket:<入场单号>'、'oco:<组首单号>'），恢复会话时据此接回。 */
   exchangeOrderId?: string | null
 }
@@ -142,7 +144,8 @@ export type CashflowInput = {
   currency: string
   amount: string
   instrument?: string | null
-  note?: string
+  /** 字符串是人写的；消息描述符是系统写的（存源文并留标记）。 */
+  note?: string | Message
 }
 
 export type InstrumentInput = {
@@ -402,6 +405,19 @@ const text = (value: unknown, max: number): string | null =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max ? value.trim() : null
 const optText = (value: unknown, max: number): string | null | undefined =>
   value === undefined || value === null ? null : typeof value === 'string' && value.length <= max ? value : undefined
+
+/**
+ * 备注、流水说明：字符串是人写的，照原样存；消息描述符是系统写的，存它的中文源文（给读不了标记的地方），
+ * 标记另存，界面按标记再翻。不合法（太长、不是字符串）是 undefined。
+ */
+const writtenOf = (value: unknown, max: number): { text: string; mark: Message | null } | undefined => {
+  if (isMessage(value)) {
+    const text = messageText(value)
+    return text.length <= max ? { text, mark: value } : undefined
+  }
+  const text = optText(value, max)
+  return text === undefined ? undefined : { text: text ?? '', mark: null }
+}
 
 const isAdapter = (origin: Origin) => origin.startsWith('adapter:')
 
@@ -867,7 +883,7 @@ function parseOrder(
   if (typeof input.createdAt !== 'number' || !Number.isSafeInteger(input.createdAt))
     return /*i18n*/ { id: 'ledger.order.badCreatedAt', message: '{where}：createdAt 是 UTC 毫秒', values: { where } }
   const endedAt = typeof input.endedAt === 'number' ? input.endedAt : null
-  const comment = optText(input.comment, MAX_NOTE)
+  const comment = writtenOf(input.comment, MAX_NOTE)
   const tif = optText(input.tif, 16)
   const exchangeOrderId = optText(input.exchangeOrderId, MAX_ID)
   if (comment === undefined || tif === undefined || exchangeOrderId === undefined)
@@ -920,7 +936,8 @@ function parseOrder(
     createdAt: input.createdAt,
     endedAt,
     exchangeOrderId,
-    comment: comment ?? '',
+    comment: comment.text,
+    ...(comment.mark ? { commentMark: comment.mark } : {}),
   }
 }
 
@@ -968,10 +985,18 @@ function parseCashflow(
       message: '{where}：资金费要写 instrument（台账里有的品种）',
       values: { where },
     }
-  const note = optText(input.note, MAX_NOTE)
+  const note = writtenOf(input.note, MAX_NOTE)
   if (note === undefined)
     return /*i18n*/ { id: 'ledger.cashflow.badNote', message: '{where}：note 要是字符串', values: { where } }
-  return { time: input.time, kind, currency, amount, instrument, note: note ?? '' }
+  return {
+    time: input.time,
+    kind,
+    currency,
+    amount,
+    instrument,
+    note: note.text,
+    ...(note.mark ? { noteMark: note.mark } : {}),
+  }
 }
 
 function addSimple<K extends 'orders' | 'cashflows'>(
@@ -1092,10 +1117,12 @@ function updateOrders(
       next.endedAt = patch.endedAt as number | null
     }
     if (patch.comment !== undefined) {
-      const comment = optText(patch.comment, MAX_NOTE)
+      const comment = writtenOf(patch.comment, MAX_NOTE)
       if (comment === undefined)
         return fail(/*i18n*/ { id: 'ledger.update.commentTooLong', message: 'comment 不超过 500 字' })
-      next.comment = comment ?? ''
+      next.comment = comment.text
+      if (comment.mark) next.commentMark = comment.mark
+      else delete next.commentMark
     }
     if (patch.exchangeOrderId !== undefined) {
       const ref = patch.exchangeOrderId === null ? null : text(patch.exchangeOrderId, MAX_ID + 8)

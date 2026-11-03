@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { translateMessage } from '../../i18n/translate-message'
 import { currentReplay, replayFollows } from '../../connections/replay'
-import { exitLegOf, EXIT_LEG_TEXT, type Order } from '@katanaview/ledger'
+import { exitLegOf, EXIT_LEG_NAME, type Order } from '@katanaview/ledger'
 import type { PanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { rescaledHint } from './adjust-mode'
@@ -98,7 +99,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
     return [
       {
         type: 'item',
-        label: leg ? `取消${EXIT_LEG_TEXT[leg.leg]}` : '取消订单',
+        label: leg ? `取消${translateMessage(EXIT_LEG_NAME[leg.leg])}` : '取消订单',
         onSelect: () => note(closeLine(host.execution, scope, target)),
       },
     ]
@@ -119,7 +120,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
         ? [
             {
               type: 'item',
-              label: `取消${EXIT_LEG_TEXT[leg.leg]}`,
+              label: `取消${translateMessage(EXIT_LEG_NAME[leg.leg])}`,
               onSelect: () => note(host.execution.cancel(order.id)),
             },
           ]

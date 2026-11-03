@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { dec, legComment, PROTECTION_TAG } from '@katanaview/ledger'
+import { dec, legComment } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
 import { classifyAmend, classifyCancel, classifyMargin, classifyPlace, classifyProtection } from './classify.ts'
 
@@ -34,17 +34,17 @@ describe('classifyPlace：下单、反手、接受待确认订单', () => {
 })
 
 describe('classifyCancel：撤单', () => {
-  const protection = (leg: 'takeProfit' | 'stopLoss') => legComment(PROTECTION_TAG, leg)
+  const protection = (leg: 'takeProfit' | 'stopLoss') => legComment('protection', leg)
 
   it('撤止损（出场腿里的 stop、stop_limit）是增加', () => {
-    expect(classifyCancel({ comment: protection('stopLoss'), type: 'stop' })).toBe('increase')
-    expect(classifyCancel({ comment: protection('stopLoss'), type: 'stop_limit' })).toBe('increase')
+    expect(classifyCancel({ commentMark: protection('stopLoss'), type: 'stop' })).toBe('increase')
+    expect(classifyCancel({ commentMark: protection('stopLoss'), type: 'stop_limit' })).toBe('increase')
   })
 
   it('撤止盈、撤入场单、撤别的挂单不增加', () => {
-    expect(classifyCancel({ comment: protection('takeProfit'), type: 'limit' })).toBe('neutral')
-    expect(classifyCancel({ comment: '', type: 'limit' })).toBe('neutral')
-    expect(classifyCancel({ comment: '', type: 'stop' })).toBe('neutral')
+    expect(classifyCancel({ commentMark: protection('takeProfit'), type: 'limit' })).toBe('neutral')
+    expect(classifyCancel({ type: 'limit' })).toBe('neutral')
+    expect(classifyCancel({ type: 'stop' })).toBe('neutral')
   })
 })
 
@@ -53,14 +53,13 @@ describe('classifyAmend：改单', () => {
     ({
       side: 'sell',
       type: 'limit',
-      comment: '',
       qty: '1',
       filledQty: '0',
       stopPrice: null,
       ...over,
     }) as Parameters<typeof classifyAmend>[0]
   const stopLeg = (over: Record<string, unknown> = {}) =>
-    order({ type: 'stop', comment: legComment(PROTECTION_TAG, 'stopLoss'), stopPrice: '90', ...over })
+    order({ type: 'stop', commentMark: legComment('protection', 'stopLoss'), stopPrice: '90', ...over })
 
   it('出场止损：卖出止损往下挪（挪远）是增加，往上挪（挪近）放行；加量是增加，缩量放行', () => {
     expect(classifyAmend(stopLeg(), { stopPrice: dec('80') }, long, ZERO)).toBe('increase')

@@ -283,7 +283,10 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       locked: state.locked.locked,
       lockedAt: state.locked.at,
       lockedBy: state.locked.by,
-      pending: state.pending,
+      // 系统写的结果有标记（translateDeep 已按当前语言翻成字符串），显示用它；人或 Agent 自己写的原因照 outcome
+      pending: state.pending.map(({ outcomeMark, ...item }) =>
+        outcomeMark === undefined ? item : { ...item, outcome: outcomeMark },
+      ),
       ended: state.ended,
       replayAccount: state.replay.account,
       paused: state.replay.paused,

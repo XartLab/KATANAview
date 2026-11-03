@@ -57,7 +57,7 @@ export type GuardDeps = {
   accountOf: (id: string) => Account | undefined
   venueFor: (account: Account) => Venue | undefined
   /** 撤掉这个账户还在场上、会加仓的挂单（出场单留着）；返回撤了几张。 */
-  cancelIncreasing: (accountId: string, why: string) => number
+  cancelIncreasing: (accountId: string, why: Message) => number
   onChange: () => void
 }
 
@@ -146,7 +146,7 @@ export function createRiskGuard(deps: GuardDeps) {
     return /*i18n*/ {
       id: 'execution.risk.lockMessage',
       message: '风控{mode}：{reason}；{reset} 解除',
-      values: { mode: MODE_TEXT[lock.mode], reason: lock.reason, reset: resetText(window.end) },
+      values: { mode: MODE_TEXT[lock.mode], reason: lock.reasonMark ?? lock.reason, reset: resetText(window.end) },
     }
   }
 
@@ -183,16 +183,28 @@ export function createRiskGuard(deps: GuardDeps) {
     const upgrade = desired !== null && (keep === null || MODE_RANK[desired.mode] > MODE_RANK[keep.mode])
     if (!stale && !upgrade && notify.length === 0) return { evaluation, context, lock: keep }
 
-    const candidate: AccountLock | null =
+    const reasonMark: Message | null =
       upgrade && desired
+        ? /*i18n*/ {
+            id: 'newdata.execution.risk.lockReason',
+            message: '{name} {limit} 已越限，当前 {current}（估算）',
+            values: {
+              name: limitName(desired.limit.kind),
+              limit: limitText(desired.limit, account),
+              current: shortNumber(desired.current),
+            },
+          }
+        : null
+    const candidate: AccountLock | null =
+      upgrade && desired && reasonMark
         ? {
             mode: desired.mode,
             key: `${desired.limit.kind}@${account.id}`,
             kind: desired.limit.kind,
             since: context.now,
             day,
-            // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 锁的原因存进风控存储，是存档文字，不随界面语言变
-            reason: `${messageText(limitName(desired.limit.kind))} ${plain(limitText(desired.limit, account))} 已越限，当前 ${shortNumber(desired.current)}（估算）`,
+            reason: messageText(reasonMark),
+            reasonMark,
           }
         : null
     // 预检（界面渲染时调）只看不写：写存储和通知界面是副作用，渲染里不能做
@@ -237,8 +249,11 @@ export function createRiskGuard(deps: GuardDeps) {
     })
     const lock = candidate ?? (stale ? null : keep)
     if (candidate) {
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 写进被撤订单的备注，是存档文字，不随界面语言变
-      const why = `风控${messageText(MODE_TEXT[candidate.mode])}：撤掉会加仓的挂单`
+      const why: Message = /*i18n*/ {
+        id: 'newdata.execution.comment.riskCancel',
+        message: '风控{mode}：撤掉会加仓的挂单',
+        values: { mode: MODE_TEXT[candidate.mode] },
+      }
       const cancelled = deps.cancelIncreasing(account.id, why)
       log.warn(
         'execution',
@@ -420,8 +435,6 @@ const limitText = (limit: Limit, account: Account): Message | string => {
       ? `${limit.value}%`
       : /*i18n*/ { id: 'execution.risk.countValue', message: '{value} 笔', values: { value: limit.value } }
 }
-
-const plain = (text: Message | string): string => (typeof text === 'string' ? text : messageText(text))
 
 const shortNumber = (value: string): string => {
   const [whole, fraction] = value.split('.')

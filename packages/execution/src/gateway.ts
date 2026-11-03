@@ -25,11 +25,9 @@ import {
   type OrderType,
   type Side,
   type Trade,
-  BRACKET_TAG,
   exitLegOf,
   legComment,
-  PROTECTION_TAG,
-  EXIT_LEG_TEXT,
+  EXIT_LEG_NAME,
   messageText,
   silentLogger,
   type Logger,
@@ -117,8 +115,10 @@ type PendingBase = {
   agent: string
   submittedAt: number
   state: 'pending' | 'accepted' | 'rejected' | 'expired'
-  /** 接受后下单的结果，或拒绝的原因。 */
+  /** 接受后下单的结果，或拒绝的原因（源文；系统写的有 outcomeMark）。 */
   outcome: string
+  /** 结果的标记：界面按它再翻；人或 Agent 自己写的原因没有，照 outcome 显示。 */
+  outcomeMark?: Message
 }
 
 export type PendingOrder = PendingBase & { kind?: 'order'; request: OrderRequest }
@@ -138,8 +138,11 @@ export type GatewayState = {
   version: number
 }
 
-// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上，改保证金成功的结果说明
-const changedText = '已改'
+/** 场所拒收的单，备注里写场所给的原因。 */
+const venueRejected = (reason: Message): Message => {
+  return /*i18n*/ { id: 'newdata.execution.comment.venueRejected', message: '场所拒绝：{reason}', values: { reason } }
+}
+const CHANGED: Message = /*i18n*/ { id: 'newdata.execution.pending.outcome.changed', message: '已改' }
 const DIR_ABOVE: Message = /*i18n*/ { id: 'execution.direction.above', message: '高于' }
 const DIR_BELOW: Message = /*i18n*/ { id: 'execution.direction.below', message: '低于' }
 
@@ -269,7 +272,8 @@ type Prepared = {
   stopPrice: string | null
   takeProfit: string | null
   stopLoss: string | null
-  comment: string
+  /** 字符串是下单的人写的；消息是网关自己写的（平仓、Agent 提交的单）。 */
+  comment: string | Message
 }
 
 export function createGateway(deps: GatewayDeps) {
@@ -299,8 +303,13 @@ export function createGateway(deps: GatewayDeps) {
         { side: order.side, qty: order.qty, price: null },
         { dropOrder: order.orderId },
       )
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
-      return blocked && !blocked.ok ? `成交前补检保证金：${messageText(blocked.message)}` : null
+      return blocked && !blocked.ok
+        ? /*i18n*/ {
+            id: 'newdata.execution.comment.fillMarginCheck',
+            message: '成交前补检保证金：{reason}',
+            values: { reason: blocked.message },
+          }
+        : null
     },
   })
   const decorated = deps.decorateVenue ? deps.decorateVenue(venue) : venue
@@ -881,7 +890,8 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   /** 把请求校验成可以下的单；不写任何东西。 */
-  function prepare(request: unknown): Prepared | GatewayResult {
+  /** comment：网关自己写的备注（消息），盖过请求里的 comment；外面来的请求只能带字符串。 */
+  function prepare(request: unknown, comment?: Message): Prepared | GatewayResult {
     if (!isRecord(request))
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.orderRequestNotObject', message: '下单请求不是对象' })
     const account = accountOf(request.account)
@@ -1067,7 +1077,7 @@ export function createGateway(deps: GatewayDeps) {
       stopPrice,
       takeProfit,
       stopLoss,
-      comment: typeof request.comment === 'string' ? request.comment : '',
+      comment: comment ?? (typeof request.comment === 'string' ? request.comment : ''),
     }
   }
 
@@ -1157,8 +1167,10 @@ export function createGateway(deps: GatewayDeps) {
     for (const order of live) {
       const wrongWay = held.isZero() || (order.side === 'sell' ? held.lt(0) : held.gt(0))
       if (wrongWay) {
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
-        cancelOrder(order, '仓位已平，保护单撤销')
+        cancelOrder(
+          order,
+          /*i18n*/ { id: 'newdata.execution.comment.protectionClosed', message: '仓位已平，保护单撤销' },
+        )
         continue
       }
       const left = dec(order.qty).minus(dec(order.filledQty))
@@ -1204,7 +1216,7 @@ export function createGateway(deps: GatewayDeps) {
         qty: entry.qty,
         price: takeProfit,
         stopPrice: null,
-        comment: legComment(BRACKET_TAG, 'takeProfit'),
+        comment: legComment('bracket', 'takeProfit'),
       })
     if (withBracket && stopLoss !== null)
       inputs.push({
@@ -1213,7 +1225,7 @@ export function createGateway(deps: GatewayDeps) {
         qty: entry.qty,
         price: null,
         stopPrice: stopLoss,
-        comment: legComment(BRACKET_TAG, 'stopLoss'),
+        comment: legComment('bracket', 'stopLoss'),
       })
     const added = write({
       type: 'order.add',
@@ -1267,13 +1279,12 @@ export function createGateway(deps: GatewayDeps) {
       )
       if (!sent.ok) {
         // 场所没收：把已经写进台账的这几张标成被拒绝（理由写在备注里），已经交给场所的撤掉。
-        for (let done = 0; done < index; done += 1) target.cancel(ids[done], messageText(sent.message))
+        for (let done = 0; done < index; done += 1) target.cancel(ids[done], sent.message)
         write({
           type: 'order.update',
           updates: ids.map((id) => ({
             id,
-            // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-            patch: { state: 'rejected' as const, endedAt: now, comment: `场所拒绝：${messageText(sent.message)}` },
+            patch: { state: 'rejected' as const, endedAt: now, comment: venueRejected(sent.message) },
           })),
         })
         deps.inflight?.after(ids)
@@ -1314,9 +1325,14 @@ export function createGateway(deps: GatewayDeps) {
    * 必须带 engine：实例编号、状态和额度）。
    */
   function place(request: OrderRequest, by: By | 'engine', engine?: EngineCall): GatewayResult {
+    return placeWith(request, by, engine)
+  }
+
+  /** place，多一个网关自己写的备注（接受待确认订单时用）；对外只暴露 place。 */
+  function placeWith(request: OrderRequest, by: By | 'engine', engine?: EngineCall, comment?: Message): GatewayResult {
     if (by === 'engine') return placeEngine(request, engine)
     if (!allowedBy(by)) return actorResult()
-    const prepared = prepare(request)
+    const prepared = prepare(request, comment)
     if (lockEngaged()) {
       // 请求本身都校验不过，分类算不出：按增加处理
       const gated = lockGate('account' in prepared ? placeExposure(prepared, request.side) : null)
@@ -1780,7 +1796,7 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   /** 撤一张委托，不看锁和来源：锁拦的是用户发起的操作，结束回放交易、保护单跟着持仓走时的收尾不受它管。 */
-  function cancelOrder(order: Order, why?: string): GatewayResult {
+  function cancelOrder(order: Order, why?: Message): GatewayResult {
     if (!isLiveOrder(order))
       return reject(
         'ended',
@@ -1803,8 +1819,7 @@ export function createGateway(deps: GatewayDeps) {
             patch: {
               state: 'canceled',
               endedAt: account.replay?.lastTime ?? order.createdAt,
-              // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-              comment: why ?? '已撤销',
+              comment: why ?? /*i18n*/ { id: 'newdata.execution.comment.canceled', message: '已撤销' },
             },
           },
         ],
@@ -1906,13 +1921,14 @@ export function createGateway(deps: GatewayDeps) {
       side,
       type: 'market' as const,
       qty: canon(reverse ? held.abs().times(2) : held.abs()),
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-      comment: reverse ? '反手' : '平仓',
     }
+    const comment: Message = reverse
+      ? /*i18n*/ { id: 'newdata.execution.comment.reverse', message: '反手' }
+      : /*i18n*/ { id: 'newdata.execution.comment.close', message: '平仓' }
     // 先撤单：挂着的卖单会占掉不能做空的品种的额度；撤单时锁、场所也都过一遍。
     for (const order of ordersOf(accountId).filter((item) => isLiveOrder(item) && item.instrument === instrument))
       cancelOrder(order)
-    const prepared = prepare(request)
+    const prepared = prepare(request, comment)
     if (!('account' in prepared)) return prepared
     return submitAll(prepared, [{ side, type: 'market', qty: prepared.qty, price: null, stopPrice: null }], false)
   }
@@ -2022,9 +2038,23 @@ export function createGateway(deps: GatewayDeps) {
     }
   }
 
-  const resolvePending = (id: string, patch: Pick<PendingBase, 'state' | 'outcome'>) =>
+  /** 结果 / 原因：字符串是人或 Agent 写的，照原样存；消息是网关写的，存源文并留标记。 */
+  const withOutcome = (item: PendingExecution, state: PendingBase['state'], outcome: string | Message) => {
+    const next: PendingExecution = {
+      ...item,
+      state,
+      outcome: typeof outcome === 'string' ? outcome : messageText(outcome),
+    }
+    if (typeof outcome === 'string') delete next.outcomeMark
+    else next.outcomeMark = outcome
+    return next
+  }
+
+  const resolvePending = (id: string, patch: { state: PendingBase['state']; outcome: string | Message }) =>
     bump({
-      pending: store.state.pending.map((item): PendingExecution => (item.id === id ? { ...item, ...patch } : item)),
+      pending: store.state.pending.map((item): PendingExecution =>
+        item.id === id ? withOutcome(item, patch.state, patch.outcome) : item,
+      ),
     })
 
   /** Agent 提交一次改杠杆 / 改保证金模式：先校验一遍（不写），放进待确认队列，人接受了才真改（决策记录 0026）。 */
@@ -2095,35 +2125,47 @@ export function createGateway(deps: GatewayDeps) {
       resolvePending(
         id,
         applied.ok
-          ? { state: 'accepted', outcome: applied.message ? messageText(applied.message) : changedText }
-          : { state: 'rejected', outcome: messageText(applied.message) },
+          ? { state: 'accepted', outcome: applied.message ?? CHANGED }
+          : { state: 'rejected', outcome: applied.message },
       )
       return applied
     }
-    const request: OrderRequest = {
-      ...item.request,
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-      comment: `Agent 提交，人工确认${item.note ? `：${item.note}` : ''}`.slice(0, MAX_COMMENT),
+    // Agent 写的理由是它自己的话，原样放进 values；整条备注不超过 MAX_COMMENT，超出的从理由末尾截掉
+    const withNote = (note: string): Message => {
+      return /*i18n*/ {
+        id: 'newdata.execution.comment.agentWithNote',
+        message: 'Agent 提交，人工确认：{note}',
+        values: { note },
+      }
     }
+    const over = messageText(withNote(item.note)).length - MAX_COMMENT
+    const comment: Message = !item.note
+      ? /*i18n*/ { id: 'newdata.execution.comment.agent', message: 'Agent 提交，人工确认' }
+      : over > 0
+        ? withNote(item.note.slice(0, Math.max(0, item.note.length - over)))
+        : withNote(item.note)
     // 下单之前先把这张单记成已接受：订单一落盘就可能被发出去，崩溃时队列里不能还留着一张能再接受一次的单（不会下两张）
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 待确认队列的结果说明存进交易库、经线协议推给界面，是存档文字，不随界面语言变
-    resolvePending(id, { state: 'accepted', outcome: '正在下单' })
-    const result = place(request, 'accepted')
+    resolvePending(id, {
+      state: 'accepted',
+      outcome: /*i18n*/ { id: 'newdata.execution.pending.outcome.placing', message: '正在下单' },
+    })
+    const result = placeWith(item.request, 'accepted', undefined, comment)
     resolvePending(
       id,
       result.ok
-        ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-          { state: 'accepted', outcome: '已下单' }
+        ? { state: 'accepted', outcome: /*i18n*/ { id: 'newdata.execution.pending.outcome.placed', message: '已下单' } }
         : // 锁着拒的单留在队列里，解锁以后还能接受（同全局锁拦下时的样子）
           result.code === 'locked'
           ? { state: 'pending', outcome: '' }
-          : { state: 'rejected', outcome: messageText(result.message) },
+          : { state: 'rejected', outcome: result.message },
     )
     return result
   }
 
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-  function rejectPending(id: string, reason = '人拒绝了'): GatewayResult {
+  function rejectPending(
+    id: string,
+    reason: string | Message = /*i18n*/ { id: 'newdata.execution.pending.outcome.rejected', message: '人拒绝了' },
+  ): GatewayResult {
     sweepPending()
     const item = store.state.pending.find((entry) => entry.id === id)
     if (!item || item.state !== 'pending')
@@ -2139,8 +2181,14 @@ export function createGateway(deps: GatewayDeps) {
     bump({
       pending: store.state.pending.map((item): PendingExecution =>
         item.state === 'pending' && item.submittedAt <= cutoff
-          ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-            { ...item, state: 'expired', outcome: '超过 1 小时没人处理，已作废' }
+          ? withOutcome(
+              item,
+              'expired',
+              /*i18n*/ {
+                id: 'newdata.execution.pending.outcome.expired',
+                message: '超过 1 小时没人处理，已作废',
+              },
+            )
           : item,
       ),
     })
@@ -2242,8 +2290,15 @@ export function createGateway(deps: GatewayDeps) {
       const value = input[leg.key]
       const old = existing(leg.type)
       if (value === null) {
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-        if (old) cancelOrder(old, `${EXIT_LEG_TEXT[leg.key]}已撤销`)
+        if (old)
+          cancelOrder(
+            old,
+            /*i18n*/ {
+              id: 'newdata.execution.comment.legRemoved',
+              message: '{leg}已撤销',
+              values: { leg: EXIT_LEG_NAME[leg.key] },
+            },
+          )
         continue
       }
       const price = checked.get(leg.key)
@@ -2281,7 +2336,7 @@ export function createGateway(deps: GatewayDeps) {
             stopPrice: leg.type === 'stop' ? price : null,
             state: 'working',
             createdAt: now,
-            comment: legComment(PROTECTION_TAG, leg.key),
+            comment: legComment('protection', leg.key),
           },
         ],
       })
@@ -2310,11 +2365,9 @@ export function createGateway(deps: GatewayDeps) {
       )
       deps.inflight?.after([id])
       if (!sent.ok) {
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-        const comment = `场所拒绝：${messageText(sent.message)}`
         write({
           type: 'order.update',
-          updates: [{ id, patch: { state: 'rejected', endedAt: now, comment } }],
+          updates: [{ id, patch: { state: 'rejected', endedAt: now, comment: venueRejected(sent.message) } }],
         })
         return reject(sent.code, sent.message)
       }
@@ -2444,8 +2497,15 @@ export function createGateway(deps: GatewayDeps) {
       const deposited = write({
         type: 'cashflow.add',
         account: created.id,
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 资金流水的备注是存档文字，不随界面语言变
-        cashflows: [{ time: start, kind: 'deposit', currency: input.currency, amount: cash, note: '回放初始资金' }],
+        cashflows: [
+          {
+            time: start,
+            kind: 'deposit',
+            currency: input.currency,
+            amount: cash,
+            note: /*i18n*/ { id: 'newdata.execution.cashflow.replayInitial', message: '回放初始资金' },
+          },
+        ],
       })
       if (!deposited.ok) log.warn('execution', `起始资金没能记进台账：${messageText(deposited.message)}`)
     }
@@ -2601,8 +2661,7 @@ export function createGateway(deps: GatewayDeps) {
       return reject('account', /*i18n*/ { id: 'execution.account.notReplay', message: '这不是回放交易的账户' })
     if (meta.endedAt !== null) return { ok: true, id: accountId }
     for (const order of ordersOf(accountId).filter(isLiveOrder))
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-      cancelOrder(order, '回放交易结束')
+      cancelOrder(order, /*i18n*/ { id: 'newdata.execution.comment.replayEnded', message: '回放交易结束' })
     const time = Math.max(venue.now(account) ?? 0, venue.lastTime(account) ?? 0, meta.lastTime)
     const ended = write({
       type: 'account.update',
@@ -2621,8 +2680,7 @@ export function createGateway(deps: GatewayDeps) {
     if (!account || account.source !== 'replay')
       return reject('account', /*i18n*/ { id: 'execution.account.notReplay', message: '这不是回放交易的账户' })
     for (const order of ordersOf(accountId).filter(isLiveOrder))
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-      cancelOrder(order, '记录被删除')
+      cancelOrder(order, /*i18n*/ { id: 'newdata.execution.comment.recordDeleted', message: '记录被删除' })
     const deleted = ledger.action({ type: 'account.delete', account: accountId, withRecords: true }, 'ui')
     if (!deleted.ok) return reject('ledger', deleted.message)
     bump({ ended: store.state.ended?.accountId === accountId ? null : store.state.ended })

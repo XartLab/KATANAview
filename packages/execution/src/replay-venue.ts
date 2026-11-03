@@ -17,6 +17,7 @@ import {
   type RawPrint,
   type ReplayFidelity,
   type ReplayPort,
+  type Message,
   type Venue,
   type VenueFill,
   type VenueOrderChange,
@@ -45,7 +46,7 @@ type Slot = {
   cost: Dec
   fills: number
   endedAt: number | null
-  comment: string | undefined
+  comment: Message | undefined
   /** 下单时没价、保证金没预检过：第一笔撮合前要过 fillGuard。 */
   fillCheck: boolean
 }
@@ -88,7 +89,7 @@ export type ReplayVenueDeps = {
     instrument: string
     side: Side
     qty: string
-  }) => string | null
+  }) => Message | null
 }
 
 export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenueDeps): Venue & {
@@ -134,7 +135,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
     ...extra,
   })
 
-  const end = (slot: Slot, state: OrderState, time: number, comment: string) => {
+  const end = (slot: Slot, state: OrderState, time: number, comment: Message) => {
     slot.state = state
     slot.endedAt = time
     slot.comment = comment
@@ -186,14 +187,25 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
       const done = members.find((member) => member.state === 'filled')
       if (done) {
         for (const member of live) {
-          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 写进订单备注的存档文字，不随界面语言变
-          end(member, 'canceled', time, 'OCO：另一边已成交')
+          end(
+            member,
+            'canceled',
+            time,
+            /*i18n*/ { id: 'newdata.execution.comment.ocoFilled', message: 'OCO：另一边已成交' },
+          )
           touched.add(member)
         }
       } else if (!oco && (!parent || !isLive(parent)) && pool(parentId).lte(0)) {
         for (const child of live) {
-          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-          end(child, 'canceled', time, '入场单已结束，没有可平的仓位')
+          end(
+            child,
+            'canceled',
+            time,
+            /*i18n*/ {
+              id: 'newdata.execution.comment.entryEnded',
+              message: '入场单已结束，没有可平的仓位',
+            },
+          )
           touched.add(child)
         }
       }
@@ -496,8 +508,7 @@ export function createReplayVenue({ port, specOf, token, fillGuard }: ReplayVenu
       slot.state = order.filled.gt(0) ? 'partial' : 'working'
       return { ok: true, update: { fills: [], orders: [changeOf(slot, extra)] } }
     },
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上，默认的撤单备注
-    cancel(orderId, why = '已撤销') {
+    cancel(orderId, why = /*i18n*/ { id: 'newdata.execution.comment.canceled', message: '已撤销' }) {
       const slot = slots.get(orderId)
       if (!slot) return null
       if (!isLive(slot))

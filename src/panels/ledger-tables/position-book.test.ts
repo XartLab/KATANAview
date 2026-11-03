@@ -10,6 +10,7 @@ import {
   createMemoryPort,
   bookLeaves,
   inflightByPair,
+  legComment,
   type BookInput,
 } from '@katanaview/ledger'
 import { BTC_PERP, T0, trade } from '@katanaview/ledger/testing'
@@ -236,9 +237,9 @@ describe('在途', () => {
   it('终态的委托不算；止盈止损（保护单、括号单的出场腿）不算，它们二选一共用一份量', () => {
     const live = [
       order('a1', BTC, 'buy', '2'),
-      order('a1', BTC, 'sell', '1', { comment: '保护单：止盈' }),
-      order('a1', BTC, 'sell', '1', { comment: '保护单：止损' }),
-      order('a1', BTC, 'sell', '1', { comment: '括号单：止盈' }),
+      order('a1', BTC, 'sell', '1', { comment: '保护单：止盈', commentMark: legComment('protection', 'takeProfit') }),
+      order('a1', BTC, 'sell', '1', { comment: '保护单：止损', commentMark: legComment('protection', 'stopLoss') }),
+      order('a1', BTC, 'sell', '1', { comment: '括号单：止盈', commentMark: legComment('bracket', 'takeProfit') }),
       order('a1', BTC, 'sell', '1', { state: 'filled', filledQty: '1' }),
       order('a1', BTC, 'sell', '1', { state: 'canceled' }),
     ]

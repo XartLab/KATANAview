@@ -144,7 +144,10 @@ export type AccountLock = {
   kind: LimitKind
   since: number
   day: string
+  /** 锁的原因的中文源文（日志、读不了标记的地方）。 */
   reason: string
+  /** 原因的标记：界面按它再翻；旧存档里没有，照 reason 显示。 */
+  reasonMark?: Message
 }
 
 export type HistoryEntry = {
