@@ -9,6 +9,11 @@ import { describe, expect, it } from 'vite-plus/test'
 // 字要在主线程渲染时取：模块里只留描述符（msg）、原文与数据。来由：#1536 复审，DOM 与磁带面板在 Worker 里拿不到数据源。
 // 扫的是代码（去掉注释与字符串），所以写在注释里的 t`…` 不算。
 
+/**
+ * 线上来的消息描述符（#1558）在 translate-message.ts 里翻：没激活语言的线程（这两个 Worker）先看 i18n.locale，
+ * 没有就回描述符里的中文源文，不调 i18n._。它会进 Worker 的图（数据源、画图协议经它把服务给的文字变成字符串），按这个守卫豁免。
+ */
+const GUARDED = new Set(['i18n/translate-message.ts'])
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src')
 const ENTRIES = ['paint-worker.ts', 'flow-worker.ts'].map((name) => join(SRC, name))
 
@@ -63,6 +68,12 @@ describe('画图 Worker 与成交流 Worker 的依赖图里没有翻译调用', 
     const calls = [...graph]
       .filter((file) => TRANSLATE_CALL.test(code(readFileSync(file, 'utf8'))))
       .map((file) => relative(SRC, file))
+      .filter((file) => !GUARDED.has(file))
     expect(calls).toEqual([])
+  })
+
+  it('豁免的模块在调 i18n._ 之前先看有没有激活语言', () => {
+    for (const file of GUARDED)
+      expect(code(readFileSync(join(SRC, file), 'utf8'))).toMatch(/if \(!i18n\.locale\) return/)
   })
 })
