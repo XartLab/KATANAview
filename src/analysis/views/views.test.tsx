@@ -3,6 +3,7 @@ import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { serverProblem } from '../../i18n/problem'
 import { i18n } from '../../i18n/i18n'
 import { setDisplayZone } from '../../time/current'
 import { histogram } from '../calc'
@@ -113,7 +114,7 @@ describe('分析组件的画法', () => {
 
   it('停住的表与读数：数是最后一次的，上面或下面写停在什么时候和原因，别的读数不受影响（决策记录 0037）', () => {
     setDisplayZone('utc')
-    const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: '上游格式变了，5 秒后重试' }
+    const stale = { at: Date.UTC(2026, 9, 8, 14, 32), reason: serverProblem('上游格式变了，5 秒后重试') }
     const data = tableData({ fields: [], rows: [{ symbol: 'A' }], stale })
     expect(data.stale).toEqual(stale)
     expect(data.reason).toBeNull()

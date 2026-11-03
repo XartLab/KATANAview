@@ -8,6 +8,8 @@
 // - 上限与等价写法是用户 2026-10-15 在 #225 里定的：秒 1–59、分 1–1439、时 1–23、日 1–365、周 1–52、月 1–120；
 //   60 秒 = 1 分、60 分 = 1 小时、24 小时 = 1 日、7 日 = 1 周、12 月 = 1 年。TradingView 每个单位的实际上限没读到（待核对）。
 
+import type { Message } from './wire/message'
+
 export type FrameUnit = 'S' | 'M' | 'H' | 'D' | 'W' | 'MN'
 export type Frame = { unit: FrameUnit; n: number }
 
@@ -34,13 +36,13 @@ const FIXED_MS: Readonly<Record<Exclude<FrameUnit, 'MN'>, number>> = { S: SECOND
 /** 单位从小到大（面板的节、添加自定义周期的单位下拉按它排）。 */
 export const FRAME_UNITS: readonly FrameUnit[] = ['S', 'M', 'H', 'D', 'W', 'MN']
 /** 单位写给人看。 */
-export const FRAME_UNIT_NAMES: Readonly<Record<FrameUnit, string>> = {
-  S: '秒',
-  M: '分钟',
-  H: '小时',
-  D: '日',
-  W: '周',
-  MN: '月',
+export const FRAME_UNIT_NAMES: Readonly<Record<FrameUnit, Message>> = {
+  S: /*i18n*/ { id: 'market.frame.unit.S', message: '秒' },
+  M: /*i18n*/ { id: 'market.frame.unit.M', message: '分钟' },
+  H: /*i18n*/ { id: 'market.frame.unit.H', message: '小时' },
+  D: /*i18n*/ { id: 'market.frame.unit.D', message: '日' },
+  W: /*i18n*/ { id: 'market.frame.unit.W', message: '周' },
+  MN: /*i18n*/ { id: 'market.frame.unit.MN', message: '月' },
 }
 
 /**
@@ -81,12 +83,30 @@ export function frameMs(frame: Frame | string): number | null {
   return parsed && parsed.unit !== 'MN' ? parsed.n * FIXED_MS[parsed.unit] : null
 }
 
-/** 写给人看：「7 分钟」「3 小时」「1 日」「6 月」「1 年」。不合法的 id 原样返回。 */
-export function frameLabel(frame: Frame | string): string {
+/**
+ * 写给人看：「7 分钟」「3 小时」「1 日」「6 月」「1 年」。不合法的 id 原样返回（所以返回的是文字或消息）。
+ * 带个数的，英文要分单复数（1 minute、7 minutes），所以每个单位一条带 `{n}` 的消息，en.po 里写成 ICU 的 plural。
+ */
+export function frameLabel(frame: Frame | string): Message | string {
   const parsed = asFrame(frame)
   if (!parsed) return typeof frame === 'string' ? frame : ''
-  if (parsed.unit === 'MN' && parsed.n === 12) return '1 年'
-  return `${parsed.n} ${FRAME_UNIT_NAMES[parsed.unit]}`
+  const { n } = parsed
+  switch (parsed.unit) {
+    case 'S':
+      return /*i18n*/ { id: 'market.frame.label.S', message: '{n} 秒', values: { n } }
+    case 'M':
+      return /*i18n*/ { id: 'market.frame.label.M', message: '{n} 分钟', values: { n } }
+    case 'H':
+      return /*i18n*/ { id: 'market.frame.label.H', message: '{n} 小时', values: { n } }
+    case 'D':
+      return /*i18n*/ { id: 'market.frame.label.D', message: '{n} 日', values: { n } }
+    case 'W':
+      return /*i18n*/ { id: 'market.frame.label.W', message: '{n} 周', values: { n } }
+    case 'MN':
+      return n === 12
+        ? /*i18n*/ { id: 'market.frame.label.Y', message: '1 年' }
+        : /*i18n*/ { id: 'market.frame.label.MN', message: '{n} 月', values: { n } }
+  }
 }
 
 const span = ({ unit, n }: Frame) => (unit === 'MN' ? n * AVERAGE_MONTH : n * FIXED_MS[unit])

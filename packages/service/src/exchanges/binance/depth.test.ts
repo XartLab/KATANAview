@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { DepthUpdate } from '@katanaview/market'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
@@ -51,7 +52,7 @@ describe('实时订单簿 subscribeDepth（现货）', () => {
     const stop = depth().subscribeDepth(
       { symbol },
       (update) => updates.push(update),
-      (ok, message) => status.push([ok, message]),
+      (ok, message) => status.push([ok, message === undefined ? undefined : textOf(message)]),
     )
     const route = symbol.includes('.P@') ? 'public' : 'spot'
     await until(() => fake.sockets(route).length === 1 && fake.sockets(route)[0].streams.has('btcusdt@depth@100ms'))

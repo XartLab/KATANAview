@@ -9,21 +9,21 @@ import {
   type Link,
   type LedgerWatchItem,
   type MarginChangeInput,
-  type MarginEstimateResult,
-  type MarginSettingResult,
+  type MarginEstimateResult as WireMarginEstimateResult,
+  type MarginSettingResult as WireMarginSettingResult,
   type OrderRequestInput,
   type PendingExecution,
   type RejectCode,
   type ReplayAccountInput,
   type RiskActionInput,
-  type RiskProbeResult,
-  type RiskResult,
-  type RiskView,
+  type RiskProbeResult as WireRiskProbeResult,
+  type RiskResult as WireRiskResult,
+  type RiskView as WireRiskView,
   type RiskWatchItem,
   type TradingOpInput,
   type TradingRequestOp,
   type TradingResult,
-  type TradingState,
+  type TradingState as WireTradingState,
   type TradingWatchItem,
   type QuoteWatchItem,
 } from '@katanaview/market/wire'
@@ -36,6 +36,7 @@ import {
   type MirrorWriter,
   type Money,
 } from '@katanaview/ledger'
+import { translateDeep, type Translated } from '../i18n/translate-message'
 import { log } from '../logging/log'
 
 // 前端的执行客户端（决策记录 0029 第 5 节）：前端只剩两件事，显示，和发意图。
@@ -46,10 +47,16 @@ import { log } from '../logging/log'
 //   交易锁、待确认队列、回放账户、风控读数、账户自己的行情经 trading.watch / risk.watch / account.quote.watch 填进 store。
 // 不碰 React 与 DOM。面板读的入口名沿用原来的网关（place、close、positions……），只是命令返回 Promise。
 
-export type ExecutionResult = TradingResult
+/** 服务回的结果里的消息描述符在 send 里翻成了字符串（translateDeep）：下游收到的文字是界面语言的字符串。 */
+export type ExecutionResult = Translated<TradingResult>
+export type TradingState = Translated<WireTradingState>
+export type RiskResult = Translated<WireRiskResult>
+export type RiskView = Translated<WireRiskView>
+export type RiskProbeResult = Translated<WireRiskProbeResult>
+export type MarginSettingResult = Translated<WireMarginSettingResult>
+export type MarginEstimateResult = Translated<WireMarginEstimateResult>
 export type OrderRequest = OrderRequestInput
 export type { PendingExecution, ReplayAccountInput }
-export type { RiskView, RiskResult }
 
 /** 全平里每一条（账户，品种）的结果。 */
 export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: string }
@@ -258,7 +265,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     )
   }
 
-  const applyState = (state: TradingState) => {
+  const applyState = (wire: WireTradingState) => {
+    const state = translateDeep(wire)
     if (epoch !== null && state.epoch !== epoch) {
       mirror.reset()
       mirrorRev = null
@@ -299,7 +307,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     () => ({}),
     (items) => {
       const risks = { ...store.state.risks }
-      for (const item of items as RiskWatchItem[]) risks[item.account] = item.view
+      for (const item of items as RiskWatchItem[]) risks[item.account] = translateDeep(item.view)
       patch({ risks })
     },
     () => {},
@@ -360,7 +368,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       link.wake?.()
       return reject('venue', NOT_CONNECTED)
     }
-    const ask = async () => ((await request(link, op, params as never)) as unknown[])[0]
+    const ask = async () => translateDeep(((await request(link, op, params as never)) as unknown[])[0])
     try {
       return await ask()
     } catch (error) {

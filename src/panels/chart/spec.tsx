@@ -67,7 +67,7 @@ import {
   toggle,
   TPO_NAME,
 } from './shared'
-import { TIMEFRAMES } from '../kit/timeframe-presets'
+import { timeframes } from '../kit/timeframe-presets'
 import { CustomIntervalDialog } from './CustomIntervalDialog'
 import { TimeframeDialog } from './TimeframeDialog'
 import { ReplayDateDialog } from './ReplayDateDialog'
@@ -157,7 +157,10 @@ const fields: FieldSpec[] = [
     tab: 'interval',
     type: 'enum',
     default: 'M5',
-    options: TIMEFRAMES,
+    // 取的时候才翻译：设置页每次渲染都读，换语言跟得上。
+    get options() {
+      return timeframes()
+    },
     accepts: (id) => parseFrame(id) !== null,
     sync: 'interval',
   },

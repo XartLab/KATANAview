@@ -5,7 +5,7 @@ import { CATALOG_ITEMS } from '../panels/catalog'
 import { ALL_DRAWING_TOOLS } from '../panels/chart/drawings'
 import { INDICATORS } from '../panels/chart/indicators'
 import { SCALES } from '../panels/chart/shared'
-import { TIMEFRAMES } from '../panels/kit/timeframe-presets'
+import { timeframes } from '../panels/kit/timeframe-presets'
 import type { PanelAction } from '../panels/kit/types'
 import { initialWorkspaceState, emptyWorkspaceState } from '../workspace/model'
 import {
@@ -21,10 +21,10 @@ import {
 // 条目来自真实的目录（画图工具、指标、面板、周期、设置页），搜的结果就是界面里看到的。
 const SOURCES: QuickSearchSources = {
   chart: true,
-  drawingTools: ALL_DRAWING_TOOLS.map((tool) => ({ id: tool.id, name: tool.name })),
+  drawingTools: ALL_DRAWING_TOOLS.map((tool) => ({ id: tool.id, name: tool.name, aliases: tool.aliases })),
   indicators: INDICATORS,
   panels: CATALOG_ITEMS,
-  timeframes: TIMEFRAMES,
+  timeframes: timeframes(),
   settingsPages: [
     {
       id: 'hotkeys',
@@ -80,6 +80,13 @@ describe('命令搜索：搜与排', () => {
     expect(first('布林')?.run).toEqual({ type: 'chart', actions: [{ type: 'addLayer', ref: 'bollinger' }] })
     // 别的布林类指标也在，排在后面
     expect(titles('布林').length).toBeGreaterThan(3)
+  })
+
+  it('换名前的旧名也能搜到绘图工具（「标注气泡」→ 标注）', () => {
+    expect(first('标注气泡')).toMatchObject({
+      kind: 'drawing',
+      run: { type: 'chart', actions: [{ type: 'drawingTool', tool: 'callout' }] },
+    })
   })
 
   it('「趋势线」第一条是趋势线画图工具（名字完全一样排最前），选了是拿起 trend-line', () => {

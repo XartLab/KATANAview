@@ -7,6 +7,7 @@
 // 模拟 A 股的涨停四池（#627，cn-pools.ts）、板块行情与涨跌分布（#629，cn-boards.ts）、盘口异动（#630，cn-changes.ts）和龙虎榜（#628，cn-dragon-tiger.ts）和真实源同编号，A 股看板与浏览器测试用。
 
 import { withAdjustment, withResample } from '@katanaview/market'
+import { textOf } from '@katanaview/market/wire'
 import {
   createSimFeed,
   isSimCnChanges,
@@ -39,13 +40,14 @@ import {
   type ServedSource,
   type ServiceClock,
   type SourceInfo,
+  type Text,
 } from '@katanaview/market/wire'
 import type { SourceAdapter } from '../sources.ts'
 
 export const SIM_SOURCE_ID = 'sim'
 
 /** 数据集取不到的原因（线上的原因码，见 wire/protocol）。 */
-export type SimFault = { reason: { code: ReasonCode; text: string } | null }
+export type SimFault = { reason: { code: ReasonCode; text: Text } | null }
 
 /** 只给 K 线的数据源缺的这几项（逐笔、盘口、盘口历史，和由它们算出来的）；测试车道的 barsOnly 用（#970）。 */
 const BARS_ONLY_MISSING = ['trades', 'tradeQuotes', 'liquidations', 'depth', 'depthHistory', 'volumeAtPrice'] as const
@@ -57,16 +59,28 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
     capabilities[id] = id === 'bars' ? { ok: true, intervals: 'all', adjust: true } : { ok: true }
   if (barsOnly)
     for (const id of BARS_ONLY_MISSING)
-      capabilities[id] = { ok: false, reason: { code: 'source_unsupported', text: '这个模拟数据源只提供 K 线' } }
+      capabilities[id] = {
+        ok: false,
+        reason: {
+          code: 'source_unsupported',
+          text: /*i18n*/ { id: 'service.sim.barsOnly', message: '这个模拟数据源只提供 K 线' },
+        },
+      }
   // 模拟市场没有账户：不假装有（不画假数据）。
   for (const id of ['account', 'trading'] as const)
-    capabilities[id] = { ok: false, reason: { code: 'source_unsupported', text: '模拟行情没有账户' } }
+    capabilities[id] = {
+      ok: false,
+      reason: {
+        code: 'source_unsupported',
+        text: /*i18n*/ { id: 'service.sim.noAccount', message: '模拟行情没有账户' },
+      },
+    }
   return {
     id: SIM_SOURCE_ID,
     venues: [...SIM_VENUES],
-    name: '模拟行情',
-    scope: '开发与测试',
-    note: '确定性的模拟市场，不是真实行情',
+    name: /*i18n*/ { id: 'service.sim.name', message: '模拟行情' },
+    scope: /*i18n*/ { id: 'service.sim.scope', message: '开发与测试' },
+    note: /*i18n*/ { id: 'service.sim.note', message: '确定性的模拟市场，不是真实行情' },
     firstTime: SIM_EPOCH,
     state: 'ready',
     capabilities,
@@ -115,7 +129,7 @@ export function simAdapter({
       query: (dataset, params) => {
         if (fault?.reason) {
           const { code, text } = fault.reason
-          throw new WireError('source_error', text, { code, text })
+          throw new WireError('source_error', textOf(text), { code, text })
         }
         return isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params)

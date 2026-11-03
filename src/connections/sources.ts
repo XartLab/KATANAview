@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef } from '@katanaview/market'
-import { servesBars, type DatasetSpec, type ServedSource } from '@katanaview/market/wire'
+import { servesBars, type DatasetSpec, type RemoteSource } from '@katanaview/market/wire'
+import { translateText } from '../i18n/translate-message'
 import { now } from './clock'
 import { currentReplay, replayFollows, replayTime } from './replay'
 import { isServiceId, serviceSources, SERVICE_PREFIX } from './service-sources'
@@ -102,7 +103,7 @@ export type DatasetProvider = {
   /** 连接的显示名（「本机服务」这样的），加载态的 caption 写它。 */
   name?: string
   spec: DatasetSpec
-  query: NonNullable<ServedSource['query']>
+  query: NonNullable<RemoteSource['query']>
 }
 
 /** 每个数据集选定的来源（#450 第 5 步，存在偏好里）：数据集 id → 数据源 id（service:<id>）；没选的是「自动」。 */
@@ -128,7 +129,7 @@ export function datasetCandidates(
     if (!spec) return []
     const source = `${SERVICE_PREFIX}${info.id}`
     const usable = (!servesBars(info) || connections.includes(source)) && serviceSources.query(source) !== null
-    return [{ source, name: info.name, spec, usable }]
+    return [{ source, name: translateText(info.name), spec, usable }]
   })
 }
 
@@ -152,7 +153,7 @@ export function datasetProvider(
 export function knownDataset(dataset: string): { spec: DatasetSpec; source: string } | null {
   for (const info of serviceSources.infos()) {
     const spec = info.datasets?.find((item) => item.id === dataset)
-    if (spec) return { spec, source: info.name }
+    if (spec) return { spec, source: translateText(info.name) }
   }
   return null
 }

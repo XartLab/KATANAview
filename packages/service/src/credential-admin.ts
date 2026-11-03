@@ -20,7 +20,7 @@
 // 请求体读到上限就断，不回显：任何错误回答里都没有请求体的内容。
 
 import type { IncomingMessage } from 'node:http'
-import type { Role } from '@katanaview/market/wire'
+import type { Message, Role } from '@katanaview/market/wire'
 
 export const CREDENTIALS_PATH = '/credentials/'
 /** 请求体上限：三段密钥加起来远不到 1 KiB，留 4 KiB。 */
@@ -56,30 +56,36 @@ export type CredentialAdmin = {
 export class BodyError extends Error {
   readonly reply: AdminReply
   constructor(reply: AdminReply) {
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 异常消息，不翻
     super('请求体不对')
     this.reply = reply
   }
 }
 
-const bad = (status: number, error: string, message: string): BodyError =>
+const bad = (status: number, error: string, message: Message): BodyError =>
   new BodyError({ status, body: { error, message } })
 
 /** 读 JSON 请求体，读到 limit 字节就断（按数据源配置的接口也用它，#450）。格式不对抛 BodyError，回答里没有请求体的内容。 */
 export async function readJson(request: IncomingMessage, limit = MAX_CREDENTIAL_BODY): Promise<unknown> {
   const type = request.headers['content-type'] ?? ''
-  if (!/^application\/json\b/i.test(type)) throw bad(415, 'unsupported_media_type', '请求体要是 application/json')
+  if (!/^application\/json\b/i.test(type))
+    throw bad(
+      415,
+      'unsupported_media_type',
+      /*i18n*/ { id: 'service.admin.needJson', message: '请求体要是 application/json' },
+    )
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of request as AsyncIterable<Buffer>) {
     size += chunk.length
     // 不再往下读：node 在回答发出后会把没读完的请求体排掉，连接随后关闭。
-    if (size > limit) throw bad(413, 'too_large', '请求体太大')
+    if (size > limit) throw bad(413, 'too_large', /*i18n*/ { id: 'service.admin.tooLarge', message: '请求体太大' })
     chunks.push(chunk)
   }
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown
   } catch {
-    throw bad(400, 'invalid', '请求体不是合法的 JSON')
+    throw bad(400, 'invalid', /*i18n*/ { id: 'service.admin.notJson', message: '请求体不是合法的 JSON' })
   }
 }
 
@@ -148,7 +154,13 @@ export async function routeConnections(
     if (!ID.test(id) || id === 'validate')
       return {
         status: 400,
-        body: { error: 'invalid', message: '连接 id 要小写字母开头，只含小写字母、数字、短横线，最长 43' },
+        body: {
+          error: 'invalid',
+          message: /*i18n*/ {
+            id: 'service.admin.badConnectionId',
+            message: '连接 id 要小写字母开头，只含小写字母、数字、短横线，最长 43',
+          },
+        },
       }
     switch (method) {
       case 'GET': {

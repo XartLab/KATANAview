@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { FakeBinance } from '../../dev/fake-binance.ts'
 import { createStreamHub, type StreamHub, type StreamListener } from './stream-hub.ts'
@@ -27,7 +28,7 @@ function listener() {
   const on: StreamListener = {
     message: (data) => messages.push(data),
     up: (reconnected) => events.push(reconnected ? 'up:reconnected' : 'up'),
-    down: (reason) => events.push(`down:${reason}`),
+    down: (reason) => events.push(`down:${textOf(reason)}`),
   }
   return { on, events, messages }
 }

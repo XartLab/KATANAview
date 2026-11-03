@@ -99,7 +99,7 @@ test('chart-volume-profile-drawing-fixed-range', async ({ page }) => {
     .getByRole('button', { name: /^预测 · 成交量 · 区间：/ })
     .first()
     .hover()
-  await page.getByRole('menuitem', { name: /^固定范围成交量分布(\s|$)/ }).click()
+  await page.getByRole('menuitem', { name: /^固定范围成交量分布图(\s|$)/ }).click()
   await expect(page.getByRole('menu')).toHaveCount(0)
   await expect(page.locator('.kc-chart-armed')).toContainText('单击图表落点')
   await plotClick(page, LEFT, 250)

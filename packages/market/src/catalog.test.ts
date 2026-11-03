@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from './wire/message'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   CATEGORIES,
@@ -103,7 +104,12 @@ describe('搜索词', () => {
   })
 
   it('认出来的条件排成标签', () => {
-    expect(queryChips(parseSymbolQuery('es cme 币安 永续 usdt'))).toEqual(['芝商所 CME', 'Binance', '永续', 'USDT'])
+    expect(queryChips(parseSymbolQuery('es cme 币安 永续 usdt')).map((chip) => textOf(chip))).toEqual([
+      '芝商所 CME',
+      'Binance',
+      '永续',
+      'USDT',
+    ])
   })
 
   it('重复词只算一次，大小写不敏感', () => {

@@ -171,6 +171,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     const url = new URL(requestUrl, 'http://fake')
     if (!url.pathname.startsWith('/api/v5/account/') && !url.pathname.startsWith('/api/v5/trade/')) return null
     // 只收 GET：任何写请求都是服务里出了不该有的代码。
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 假上游的回包，模拟交易所的原话
     if (method !== 'GET') return { status: 405, text: body('50405', 'fake okx 是只读的，不收写请求') }
     const verdict = verifyRest(method, requestUrl, headers, url.pathname)
     if (!verdict.ok) {
@@ -208,6 +209,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         )
       }
       default:
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 假上游的回包，模拟交易所的原话
         return { status: 200, text: body('50404', `fake okx 没有 ${url.pathname}`) }
     }
   }

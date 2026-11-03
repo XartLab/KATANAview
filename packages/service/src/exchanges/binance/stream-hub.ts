@@ -11,6 +11,7 @@
 //   所以订阅的改动攒 SYNC_MS 一批发，一批里每 BATCH 个流一条消息。
 // - 24 小时断线、serverShutdown 事件：收到后马上换一条连接（restart），不等它自己断。
 
+import { textOf, type Message, type Text } from '@katanaview/market/wire'
 import { createReconnectingSocket, type CloseInfo, type ReconnectingSocket } from '../reconnecting-socket.ts'
 import type { BackoffOptions } from '../backoff.ts'
 
@@ -20,7 +21,7 @@ export type StreamListener = {
   /** 这个流订上了。reconnected 为 true：连接是断了又重连上的，断开期间的数据要补。 */
   up(reconnected: boolean): void
   /** 连接断了或没连上；reason 是给人看的原因。 */
-  down(reason: string): void
+  down(reason: Text): void
 }
 
 export type HubOptions = {
@@ -41,15 +42,39 @@ export type StreamHub = {
 const BATCH = 100
 const MAX_STREAMS = 1024
 
-function describeClose(info: CloseInfo): string {
-  const why = info.status
+function describeClose(info: CloseInfo): Message {
+  const why: Message = info.status
     ? info.status === 451
-      ? '币安不允许这个网络所在的地区连接（HTTP 451）'
-      : `币安拒绝了连接（HTTP ${info.status}）`
+      ? /*i18n*/ { id: 'service.binance.region451Stream', message: '币安不允许这个网络所在的地区连接（HTTP 451）' }
+      : /*i18n*/ {
+          id: 'service.binance.connectRefused',
+          message: '币安拒绝了连接（HTTP {status}）',
+          values: { status: info.status },
+        }
     : info.error
-      ? `连不上币安行情（${info.error}）`
-      : `币安行情连接断开（${info.code}${info.reason ? ` ${info.reason}` : ''}）`
-  return info.retryInMs === null ? why : `${why}，${Math.max(1, Math.round(info.retryInMs / 1000))} 秒后重连`
+      ? /*i18n*/ {
+          id: 'service.binance.cannotConnect',
+          message: '连不上币安行情（{error}）',
+          values: { error: info.error },
+        }
+      : info.reason
+        ? /*i18n*/ {
+            id: 'service.binance.streamClosedWithReason',
+            message: '币安行情连接断开（{code} {reason}）',
+            values: { code: info.code, reason: info.reason },
+          }
+        : /*i18n*/ {
+            id: 'service.binance.streamClosed',
+            message: '币安行情连接断开（{code}）',
+            values: { code: info.code },
+          }
+  if (info.retryInMs === null) return why
+  // 秒数是个数：英文要分单复数，en.po 里写成 ICU 的 plural。
+  return /*i18n*/ {
+    id: 'service.binance.retryIn',
+    message: '{why}，{seconds} 秒后重连',
+    values: { why, seconds: Math.max(1, Math.round(info.retryInMs / 1000)) },
+  }
 }
 
 export function createStreamHub(options: HubOptions): StreamHub {
@@ -105,7 +130,16 @@ export function createStreamHub(options: HubOptions): StreamHub {
     inFlight.delete(id)
     for (const stream of sent.streams) {
       if (error !== null) {
-        if (sent.add) each(stream, (listener) => listener.down(`币安拒绝订阅 ${stream}：${error}`))
+        if (sent.add)
+          each(stream, (listener) =>
+            listener.down(
+              /*i18n*/ {
+                id: 'service.binance.subscribeRefused',
+                message: '币安拒绝订阅 {stream}：{error}',
+                values: { stream, error },
+              },
+            ),
+          )
       } else if (sent.add) {
         if (listeners.has(stream)) {
           live.add(stream)
@@ -179,7 +213,7 @@ export function createStreamHub(options: HubOptions): StreamHub {
         inFlight.clear()
         clearTimeout(syncTimer)
         syncTimer = undefined
-        options.log?.(reason)
+        options.log?.(textOf(reason))
         for (const stream of Array.from(listeners.keys())) each(stream, (listener) => listener.down(reason))
       },
     },
@@ -190,7 +224,15 @@ export function createStreamHub(options: HubOptions): StreamHub {
       let set = listeners.get(stream)
       if (!set) {
         if (listeners.size >= MAX_STREAMS) {
-          queueMicrotask(() => listener.down(`一条币安连接最多订 ${MAX_STREAMS} 个流`))
+          queueMicrotask(() =>
+            listener.down(
+              /*i18n*/ {
+                id: 'service.binance.maxStreams',
+                message: '一条币安连接最多订 {count} 个流',
+                values: { count: MAX_STREAMS },
+              },
+            ),
+          )
           return () => {}
         }
         listeners.set(stream, (set = new Set()))

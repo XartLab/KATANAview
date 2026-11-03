@@ -4,7 +4,6 @@ import {
   type Dec,
   type JournalRow,
   type Money,
-  messageText,
   REPLAY_SIDES,
   type ReplayReport,
   type ReplaySide,
@@ -12,10 +11,13 @@ import {
   formatMoneyAmount,
   formatSignedMoney,
 } from '@katanaview/ledger'
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
 import { formatDateTime } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
 import type { LcdTone } from '../../ui/Lcd'
 import { formatDuration, formatPercent, formatRatio, pnlClass } from '../ledger-tables/journal-view'
+import { translateMessage } from '../../i18n/translate-message'
 import { tableCsv } from '../kit/data-table-model'
 import { labelText } from '../kit/label-text'
 import type { EquityCurvePoint } from '../kit/EquityCurve'
@@ -27,12 +29,13 @@ import type { ColumnSpec } from '../kit/types'
 // 每页放哪些指标帮助中心没写，下面的挑法是我们按交易日志已有的指标定的（待核对）。所有数字来自 ledger/replay-report.ts，
 // 那里用的是交易日志的统计，这里只排版，不再算一遍。
 
+// 页签名是描述符（msg），渲染处用 i18n._ 翻（SessionView 的 Segmented、设置的字段选项）。
 export const PAGES = [
-  ['overview', '概览'],
-  ['performance', '绩效'],
-  ['analysis', '交易分析'],
-  ['ratios', '风险比率'],
-  ['trades', '交易列表'],
+  ['overview', msg`概览`],
+  ['performance', msg`绩效`],
+  ['analysis', msg`交易分析`],
+  ['ratios', msg`风险比率`],
+  ['trades', msg`交易列表`],
 ] as const
 export type ReplayPage = (typeof PAGES)[number][0]
 export const isPage = (value: unknown): value is ReplayPage => PAGES.some(([id]) => id === value)
@@ -51,13 +54,16 @@ const plain = (text: string): Cell => ({ text, tone: '' })
 // 金额按账户币种的位数写（#336）；手续费不截位（小额的按币种位数会写成 0.00）
 const pnl = (value: Dec | null, currency: string): Cell =>
   value === null ? { text: '—', tone: '' } : { text: formatSignedMoney(value, currency), tone: pnlClass(value) as Tone }
-const money = (list: readonly Money[]): string =>
-  list.length === 0 ? '0' : list.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join('，')
+const money = (list: readonly Money[]): string => {
+  if (list.length === 0) return '0'
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 列表的分隔符（顿号式的逗号），不是文案
+  return list.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join('，')
+}
 
 type Metric = {
   id: string
-  label: string
-  hint: string
+  label: MessageDescriptor
+  hint: MessageDescriptor
   of: (stats: JournalStats, currency: string) => Cell
   /** 只给「全部」那一列（多头 / 空头的占比没有定义）。 */
   allOnly?: (report: ReplayReport) => Cell
@@ -67,45 +73,60 @@ const row = (report: ReplayReport, metric: Metric): MetricRow => {
   const sides = REPLAY_SIDES.map(([side]) => metric.of(report.stats[side], report.currency)) as [Cell, Cell, Cell]
   return {
     id: metric.id,
-    label: metric.label,
-    hint: metric.hint,
+    label: i18n._(metric.label),
+    hint: i18n._(metric.hint),
     cells: metric.allOnly ? [metric.allOnly(report), null, null] : sides,
   }
 }
 
 const PERFORMANCE: Metric[] = [
-  { id: 'net', label: '净盈亏', hint: '已平仓的盈亏合计，已扣同币种手续费', of: (s, c) => pnl(s.netPnl, c) },
+  {
+    id: 'net',
+    label: msg`净盈亏`,
+    hint: msg({ message: '已平仓的盈亏合计，已扣同币种手续费', context: 'tooltip' }),
+    of: (s, c) => pnl(s.netPnl, c),
+  },
   {
     id: 'return',
-    label: '收益率',
-    hint: '净盈亏 ÷ 初始资金；没设初始资金时没有',
+    label: msg`收益率`,
+    hint: msg({ message: '净盈亏 ÷ 初始资金；没设初始资金时没有', context: 'tooltip' }),
     of: () => plain('—'),
     allOnly: (r) => ({
       text: formatPercent(r.returnRatio, 2),
       tone: pnlClass(r.returnRatio === null ? null : String(r.returnRatio)) as Tone,
     }),
   },
-  { id: 'gross-profit', label: '总盈利', hint: '盈利笔的净盈亏合计', of: (s, c) => pnl(s.grossProfit, c) },
+  {
+    id: 'gross-profit',
+    label: msg`总盈利`,
+    hint: msg({ message: '盈利笔的净盈亏合计', context: 'tooltip' }),
+    of: (s, c) => pnl(s.grossProfit, c),
+  },
   {
     id: 'gross-loss',
-    label: '总亏损',
-    hint: '亏损笔的净盈亏合计',
+    label: msg`总亏损`,
+    hint: msg({ message: '亏损笔的净盈亏合计', context: 'tooltip' }),
     of: (s, c) => ({
       text: s.grossLoss.isZero() ? '0' : formatSignedMoney(s.grossLoss.negated(), c),
       tone: s.grossLoss.isZero() ? '' : 'is-down',
     }),
   },
-  { id: 'fees', label: '佣金合计', hint: '进了统计的这些平仓分摊到的手续费', of: (s) => plain(money(s.fees)) },
+  {
+    id: 'fees',
+    label: msg`佣金合计`,
+    hint: msg({ message: '进了统计的这些平仓分摊到的手续费', context: 'tooltip' }),
+    of: (s) => plain(money(s.fees)),
+  },
   {
     id: 'profit-factor',
-    label: '盈亏比',
-    hint: '盈利笔合计 ÷ 亏损笔合计的绝对值',
+    label: msg`盈亏比`,
+    hint: msg({ message: '盈利笔合计 ÷ 亏损笔合计的绝对值', context: 'tooltip' }),
     of: (s) => plain(formatRatio(s.profitFactor)),
   },
   {
     id: 'max-drawdown',
-    label: '最大回撤',
-    hint: '已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）',
+    label: msg`最大回撤`,
+    hint: msg({ message: '已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）', context: 'tooltip' }),
     of: (s, c) => ({
       text: s.maxDrawdown.isZero() ? '0' : formatSignedMoney(s.maxDrawdown.negated(), c),
       tone: s.maxDrawdown.isZero() ? '' : 'is-down',
@@ -113,45 +134,90 @@ const PERFORMANCE: Metric[] = [
   },
   {
     id: 'max-drawdown-ratio',
-    label: '最大回撤占初始资金',
-    hint: '最大回撤 ÷ 初始资金（分母怎么取：待核对）；没设初始资金时没有',
+    label: msg`最大回撤占初始资金`,
+    hint: msg({ message: '最大回撤 ÷ 初始资金（分母怎么取：待核对）；没设初始资金时没有', context: 'tooltip' }),
     of: () => plain('—'),
     allOnly: (r) => plain(formatPercent(r.drawdownRatio, 2)),
   },
 ]
 
 const ANALYSIS: Metric[] = [
-  { id: 'trades', label: '总笔数', hint: '一次平仓对一次开仓算一笔', of: (s) => plain(String(s.trades)) },
-  { id: 'wins', label: '盈利笔数', hint: '净盈亏大于 0', of: (s) => plain(String(s.wins)) },
-  { id: 'losses', label: '亏损笔数', hint: '净盈亏小于 0', of: (s) => plain(String(s.losses)) },
-  { id: 'breakeven', label: '平局笔数', hint: '净盈亏等于 0', of: (s) => plain(String(s.breakeven)) },
-  { id: 'win-rate', label: '胜率', hint: '盈利笔数 ÷ 总笔数', of: (s) => plain(formatPercent(s.winRate)) },
-  { id: 'avg-win', label: '平均盈利', hint: '盈利笔净盈亏的平均', of: (s, c) => pnl(s.avgWin, c) },
-  { id: 'avg-loss', label: '平均亏损', hint: '亏损笔净盈亏的平均', of: (s, c) => pnl(s.avgLoss, c) },
+  {
+    id: 'trades',
+    label: msg`总笔数`,
+    hint: msg({ message: '一次平仓对一次开仓算一笔', context: 'tooltip' }),
+    of: (s) => plain(String(s.trades)),
+  },
+  {
+    id: 'wins',
+    label: msg`盈利笔数`,
+    hint: msg({ message: '净盈亏大于 0', context: 'tooltip' }),
+    of: (s) => plain(String(s.wins)),
+  },
+  {
+    id: 'losses',
+    label: msg`亏损笔数`,
+    hint: msg({ message: '净盈亏小于 0', context: 'tooltip' }),
+    of: (s) => plain(String(s.losses)),
+  },
+  {
+    id: 'breakeven',
+    label: msg`平局笔数`,
+    hint: msg({ message: '净盈亏等于 0', context: 'tooltip' }),
+    of: (s) => plain(String(s.breakeven)),
+  },
+  {
+    id: 'win-rate',
+    label: msg`胜率`,
+    hint: msg({ message: '盈利笔数 ÷ 总笔数', context: 'tooltip' }),
+    of: (s) => plain(formatPercent(s.winRate)),
+  },
+  {
+    id: 'avg-win',
+    label: msg`平均盈利`,
+    hint: msg({ message: '盈利笔净盈亏的平均', context: 'tooltip' }),
+    of: (s, c) => pnl(s.avgWin, c),
+  },
+  {
+    id: 'avg-loss',
+    label: msg`平均亏损`,
+    hint: msg({ message: '亏损笔净盈亏的平均', context: 'tooltip' }),
+    of: (s, c) => pnl(s.avgLoss, c),
+  },
   {
     id: 'payoff',
-    label: '平均盈亏比',
-    hint: '平均盈利 ÷ 平均亏损的绝对值',
+    label: msg`平均盈亏比`,
+    hint: msg({ message: '平均盈利 ÷ 平均亏损的绝对值', context: 'tooltip' }),
     of: (s) => plain(formatRatio(s.payoffRatio)),
   },
-  { id: 'best', label: '最大单笔盈利', hint: '净盈亏最大的一笔', of: (s, c) => pnl(s.best, c) },
-  { id: 'worst', label: '最大单笔亏损', hint: '净盈亏最小的一笔', of: (s, c) => pnl(s.worst, c) },
+  {
+    id: 'best',
+    label: msg`最大单笔盈利`,
+    hint: msg({ message: '净盈亏最大的一笔', context: 'tooltip' }),
+    of: (s, c) => pnl(s.best, c),
+  },
+  {
+    id: 'worst',
+    label: msg`最大单笔亏损`,
+    hint: msg({ message: '净盈亏最小的一笔', context: 'tooltip' }),
+    of: (s, c) => pnl(s.worst, c),
+  },
   {
     id: 'consec-wins',
-    label: '最长连赢',
-    hint: '按平仓时间排，连续盈利的最多笔数',
+    label: msg`最长连赢`,
+    hint: msg({ message: '按平仓时间排，连续盈利的最多笔数', context: 'tooltip' }),
     of: (s) => plain(String(s.maxConsecWins)),
   },
   {
     id: 'consec-losses',
-    label: '最长连亏',
-    hint: '按平仓时间排，连续亏损的最多笔数',
+    label: msg`最长连亏`,
+    hint: msg({ message: '按平仓时间排，连续亏损的最多笔数', context: 'tooltip' }),
     of: (s) => plain(String(s.maxConsecLosses)),
   },
   {
     id: 'avg-hold',
-    label: '平均持仓时长',
-    hint: '平仓时间 − 开仓时间的平均',
+    label: msg`平均持仓时长`,
+    hint: msg({ message: '平仓时间 − 开仓时间的平均', context: 'tooltip' }),
     of: (s) => plain(formatDuration(s.avgHoldMs)),
   },
 ]
@@ -159,28 +225,42 @@ const ANALYSIS: Metric[] = [
 const RATIOS: Metric[] = [
   {
     id: 'sharpe',
-    label: '夏普比率',
-    hint: '日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）',
+    label: msg`夏普比率`,
+    hint: msg({
+      message:
+        '日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）',
+      context: 'tooltip',
+    }),
     of: (s) => plain(formatRatio(s.sharpe)),
   },
   {
     id: 'profit-factor',
-    label: '盈亏比',
-    hint: '盈利笔合计 ÷ 亏损笔合计的绝对值',
+    label: msg`盈亏比`,
+    hint: msg({ message: '盈利笔合计 ÷ 亏损笔合计的绝对值', context: 'tooltip' }),
     of: (s) => plain(formatRatio(s.profitFactor)),
   },
   {
     id: 'payoff',
-    label: '平均盈亏比',
-    hint: '平均盈利 ÷ 平均亏损的绝对值',
+    label: msg`平均盈亏比`,
+    hint: msg({ message: '平均盈利 ÷ 平均亏损的绝对值', context: 'tooltip' }),
     of: (s) => plain(formatRatio(s.payoffRatio)),
   },
-  { id: 'recovery', label: '恢复系数', hint: '净盈亏 ÷ 最大回撤', of: (s) => plain(formatRatio(s.recoveryFactor)) },
-  { id: 'win-rate', label: '胜率', hint: '盈利笔数 ÷ 总笔数', of: (s) => plain(formatPercent(s.winRate)) },
+  {
+    id: 'recovery',
+    label: msg`恢复系数`,
+    hint: msg({ message: '净盈亏 ÷ 最大回撤', context: 'tooltip' }),
+    of: (s) => plain(formatRatio(s.recoveryFactor)),
+  },
+  {
+    id: 'win-rate',
+    label: msg`胜率`,
+    hint: msg({ message: '盈利笔数 ÷ 总笔数', context: 'tooltip' }),
+    of: (s) => plain(formatPercent(s.winRate)),
+  },
   {
     id: 'max-drawdown-ratio',
-    label: '最大回撤占初始资金',
-    hint: '最大回撤 ÷ 初始资金；没设初始资金时没有',
+    label: msg`最大回撤占初始资金`,
+    hint: msg({ message: '最大回撤 ÷ 初始资金；没设初始资金时没有', context: 'tooltip' }),
     of: () => plain('—'),
     allOnly: (r) => plain(formatPercent(r.drawdownRatio, 2)),
   },
@@ -237,31 +317,40 @@ export function overviewCards(report: ReplayReport, floating: Dec | null, withFl
     {
       id: 'net',
       tag: 'NET',
-      hint: '已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例',
+      hint: t({
+        message: `已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例`,
+        context: 'tooltip',
+      }),
       value: net.text,
       tone: toneOf(net.tone),
-      note: `${report.returnRatio === null ? '未设初始资金' : signedPercent(report.returnRatio)} · ${unit}`,
+      note: `${report.returnRatio === null ? t`未设初始资金` : signedPercent(report.returnRatio)} · ${unit}`,
     },
     {
       id: 'equity',
       tag: 'EQUITY',
       hint:
         withFloating && floating !== null
-          ? '权益：初始资金 + 已平净盈亏 + 浮动盈亏'
-          : '权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0',
+          ? t({ message: `权益：初始资金 + 已平净盈亏 + 浮动盈亏`, context: 'tooltip' })
+          : t({
+              message: `权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0`,
+              context: 'tooltip',
+            }),
       value: equity,
       tone: 'neutral',
       note:
         report.cash === null
-          ? '未设初始资金'
+          ? t`未设初始资金`
           : withFloating
-            ? `浮动 ${floatingText} ${unit}`
-            : `初始 ${formatMoneyAmount(report.cash.toFixed(), unit)} ${unit}`,
+            ? t`浮动 ${floatingText} ${unit}`
+            : t`初始 ${formatMoneyAmount(report.cash.toFixed(), unit)} ${unit}`,
     },
     {
       id: 'drawdown',
       tag: 'MAX DD',
-      hint: '最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例',
+      hint: t({
+        message: `最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例`,
+        context: 'tooltip',
+      }),
       value: all.maxDrawdown.isZero()
         ? formatMoneyAmount('0', unit)
         : formatSignedMoney(all.maxDrawdown.negated(), unit),
@@ -271,28 +360,30 @@ export function overviewCards(report: ReplayReport, floating: Dec | null, withFl
     {
       id: 'win-rate',
       tag: 'WIN',
-      hint: '胜率：盈利笔数 ÷ 总笔数',
+      hint: t({ message: `胜率：盈利笔数 ÷ 总笔数`, context: 'tooltip' }),
       value: all.winRate === null ? null : formatPercent(all.winRate),
       tone: 'neutral',
       note: noTrades
-        ? '还没有平仓'
-        : `${all.wins} 盈 / ${all.losses} 亏${all.breakeven ? ` / ${all.breakeven} 平` : ''}`,
+        ? t`还没有平仓`
+        : all.breakeven
+          ? t`${all.wins} 盈 / ${all.losses} 亏 / ${all.breakeven} 平`
+          : t`${all.wins} 盈 / ${all.losses} 亏`,
     },
     {
       id: 'profit-factor',
       tag: 'PF',
-      hint: '盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数',
+      hint: t({ message: `盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数`, context: 'tooltip' }),
       value: all.profitFactor === null || !Number.isFinite(all.profitFactor) ? null : formatRatio(all.profitFactor),
       tone: 'neutral',
-      note: noTrades ? '还没有平仓' : all.profitFactor === Number.POSITIVE_INFINITY ? '无亏损单' : '盈利 ÷ 亏损',
+      note: noTrades ? t`还没有平仓` : all.profitFactor === Number.POSITIVE_INFINITY ? t`无亏损单` : t`盈利 ÷ 亏损`,
     },
     {
       id: 'trades',
       tag: 'TRADES',
-      hint: '笔数：一次平仓对一次开仓算一笔',
+      hint: t({ message: `笔数：一次平仓对一次开仓算一笔`, context: 'tooltip' }),
       value: String(all.trades),
       tone: 'neutral',
-      note: `多 ${report.stats.long.trades} / 空 ${report.stats.short.trades}`,
+      note: t`多 ${report.stats.long.trades} / 空 ${report.stats.short.trades}`,
     },
   ]
 }
@@ -324,57 +415,61 @@ export function analysisCards(report: ReplayReport): OverviewCard[] {
     {
       id: 'trades',
       tag: 'TRADES',
-      hint: '交易数：一次平仓对一次开仓算一笔（先进先出配对）',
+      hint: t({ message: `交易数：一次平仓对一次开仓算一笔（先进先出配对）`, context: 'tooltip' }),
       value: String(all.trades),
       tone: 'neutral',
       note:
         all.trades < FEW_TRADES
-          ? `多 ${long.trades} / 空 ${short.trades} · 样本少`
-          : `多 ${long.trades} / 空 ${short.trades}`,
+          ? t`多 ${long.trades} / 空 ${short.trades} · 样本少`
+          : t`多 ${long.trades} / 空 ${short.trades}`,
     },
     {
       id: 'win-rate',
       tag: 'WIN RATE',
-      hint: '胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率',
+      hint: t({ message: `胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率`, context: 'tooltip' }),
       value: all.winRate === null ? null : formatPercent(all.winRate),
       tone: 'neutral',
-      note: none ? '还没有平仓' : `多 ${formatPercent(long.winRate)} / 空 ${formatPercent(short.winRate)}`,
+      note: none ? t`还没有平仓` : t`多 ${formatPercent(long.winRate)} / 空 ${formatPercent(short.winRate)}`,
     },
     {
       id: 'profit-factor',
       tag: 'PROFIT FACTOR',
-      hint: '盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数',
+      hint: t({ message: `盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数`, context: 'tooltip' }),
       value: all.profitFactor === null || !Number.isFinite(all.profitFactor) ? null : formatRatio(all.profitFactor),
       tone: 'neutral',
       note: none
-        ? '还没有平仓'
+        ? t`还没有平仓`
         : all.profitFactor === Number.POSITIVE_INFINITY
-          ? '无亏损单'
-          : `平均盈亏比 ${formatRatio(all.payoffRatio)}`,
+          ? t`无亏损单`
+          : t`平均盈亏比 ${formatRatio(all.payoffRatio)}`,
     },
     {
       id: 'expectancy',
       tag: 'EXPECTANCY',
-      hint: '期望：每笔平仓的平均净盈亏（费后）',
+      hint: t({ message: `期望：每笔平仓的平均净盈亏（费后）`, context: 'tooltip' }),
       value: expectancy === null ? null : expectancyCell.text,
       tone: toneOf(expectancyCell.tone),
-      note: `每笔 · ${unit}`,
+      note: t`每笔 · ${unit}`,
     },
     {
       id: 'avg-hold',
       tag: 'AVG HOLD',
-      hint: '平均持仓时长：平仓时间 − 开仓时间的平均',
+      hint: t({ message: `平均持仓时长：平仓时间 − 开仓时间的平均`, context: 'tooltip' }),
       value: all.avgHoldMs === null ? null : formatHoldShort(all.avgHoldMs),
       tone: 'neutral',
-      note: '平均',
+      note: t`平均`,
     },
     {
       id: 'worst',
       tag: 'MAX LOSS',
-      hint: '最大单笔亏损：净盈亏最小的一笔；小字是最长连亏',
+      hint: t({ message: `最大单笔亏损：净盈亏最小的一笔；小字是最长连亏`, context: 'tooltip' }),
       value: loss === null ? null : formatSignedMoney(loss, unit),
       tone: loss === null ? 'neutral' : 'down',
-      note: none ? '还没有平仓' : loss === null ? '无亏损单' : `最长连亏 ${all.maxConsecLosses} 笔`,
+      note: none
+        ? t`还没有平仓`
+        : loss === null
+          ? t`无亏损单`
+          : t`最长连亏 ${plural(all.maxConsecLosses, { other: '# 笔' })}`,
     },
   ]
 }
@@ -383,12 +478,16 @@ export function analysisCards(report: ReplayReport): OverviewCard[] {
 export function performanceCsv(report: ReplayReport): string {
   const rows = metricTables(report).performance
   return tableCsv(
-    ['指标', ...REPLAY_SIDES.map(([, name]) => `${messageText(name)}（${report.currency}）`)],
+    [t`指标`, ...REPLAY_SIDES.map(([, name]) => t`${translateMessage(name)}（${report.currency}）`)],
     rows.map((metric) => [metric.label, ...metric.cells.map((cell) => cell?.text ?? '')]),
   )
 }
 
-export const SIDE_NAMES: Readonly<Record<ReplaySide, string>> = { all: '全部', long: '多头', short: '空头' }
+export const SIDE_NAMES: Readonly<Record<ReplaySide, MessageDescriptor>> = {
+  all: msg`全部`,
+  long: msg`多头`,
+  short: msg`空头`,
+}
 
 /**
  * 概览的权益曲线（组件卡 EquityCurve）：起点（回放起点，初始资金）加每笔平仓后的权益，一笔一个点、等间隔排；回撤是权益离此前高点的距离。
@@ -408,7 +507,7 @@ export function equityCurve(report: ReplayReport, zone: DisplayZone): EquityCurv
       time: point.time,
       equity: point.equity.toNumber(),
       drawdown: drawdown.toNumber(),
-      title: index === 0 ? `起点 · ${when}` : `第 ${index} 笔 · ${when}`,
+      title: index === 0 ? t`起点 · ${when}` : t`第 ${index} 笔 · ${when}`,
       equityText: formatMoneyAmount(point.equity.toFixed(), currency),
       drawdownText: drawdown.isZero() ? formatMoneyAmount('0', currency) : formatSignedMoney(drawdown, currency),
     }

@@ -22,7 +22,7 @@ import { availableIn, CATALOG_ITEMS } from '../panels/catalog'
 import { ALL_DRAWING_TOOLS, toolIcon } from '../panels/chart/drawings'
 import { INDICATORS } from '../panels/chart/indicators'
 import { SCALES } from '../panels/chart/shared'
-import { TIMEFRAMES } from '../panels/kit/timeframe-presets'
+import { timeframes } from '../panels/kit/timeframe-presets'
 import type { ShellDialog } from '../panels/kit/types'
 import { useFinalFocus } from '../ui/focus-return'
 import { Keys } from '../ui/Keys'
@@ -104,11 +104,11 @@ export function QuickSearch({
         chart: chartId !== null,
         drawingTools: ALL_DRAWING_TOOLS.map((tool) => {
           const keys = hotkeyKeys(`chart.draw.${tool.id}` as HotkeyId)
-          return { id: tool.id, name: tool.name, ...(keys ? { keys } : {}) }
+          return { id: tool.id, name: tool.name, aliases: tool.aliases, ...(keys ? { keys } : {}) }
         }),
         indicators: INDICATORS,
         panels: CATALOG_ITEMS.filter((item) => availableIn(item, workspace.market)),
-        timeframes: TIMEFRAMES,
+        timeframes: timeframes(),
         settingsPages: SETTINGS_PAGES.map((page) => ({
           id: page.id,
           title: i18n._(page.title),

@@ -8,7 +8,7 @@ import { SectorTool } from './SectorTool'
 import { TradeDateTool } from './TradeDateTool'
 import { AnalysisListPicker } from './AnalysisListPicker'
 import { AnalysisToolPicker, toolEntries } from './AnalysisToolPicker'
-import { INTERVALS } from './intervals'
+import { intervals } from './intervals'
 import { MyToolDialog } from './MyToolDialog'
 
 // 分析组件（#176、决策记录 0011）：KATANA 自有，参照对象里没有。一个面板放一份分析工具（A2UI 定义），
@@ -40,7 +40,9 @@ export const analysisSpec: PanelSpec = {
       tab: 'analysis',
       type: 'enum',
       default: 'H1',
-      options: INTERVALS,
+      get options() {
+        return intervals()
+      },
       tip: '取 K 线的周期',
     },
     {

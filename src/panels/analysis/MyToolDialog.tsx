@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState, type FormEvent } from 'react'
-import { MAX_COUNT, MAX_MY_TOOL_NAME, MIN_COUNT, toolParams, type MyTool } from '../../analysis/tools'
+import { MAX_COUNT, MAX_MY_TOOL_NAME, MIN_COUNT, myToolName, toolParams, type MyTool } from '../../analysis/tools'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { NumberInput } from '../../ui/NumberInput'
@@ -10,7 +10,7 @@ import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
-import { INTERVALS } from './intervals'
+import { intervals } from './intervals'
 
 // 我的工具（#445，决策记录 0030 第 2 条）：改名、改参数（周期与根数的默认值，加上定义数据模型里的参数）、删除。
 // 参数就是数据模型里的默认值，在这个小对话框里填；不做可视化的组件编辑器。
@@ -63,7 +63,7 @@ function DeleteBody({ tool, onClose }: Omit<BodyProps, 'ctx'>) {
   const host = usePanelHost()
   return (
     <div className="k-dlg-body">
-      <p>{t`删掉「${tool.name}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。`}</p>
+      <p>{t`删掉「${myToolName(tool)}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。`}</p>
       <div className="kc-goto-row">
         <Button onClick={onClose}>{t`取消`}</Button>
         <Button
@@ -84,7 +84,7 @@ function EditBody({ tool, ctx, onClose }: BodyProps) {
   const { t } = useLingui()
   const host = usePanelHost()
   const formId = useId()
-  const [name, setName] = useState(tool.name)
+  const [name, setName] = useState(myToolName(tool))
   const [interval, setInterval] = useState(tool.interval)
   const [count, setCount] = useState(tool.count)
   const own = toolParams(tool.definition)
@@ -93,7 +93,7 @@ function EditBody({ tool, ctx, onClose }: BodyProps) {
 
   const save = (event: FormEvent) => {
     event.preventDefault()
-    if (name.trim() !== tool.name) {
+    if (name.trim() !== myToolName(tool)) {
       const renamed = host.myToolAction({ type: 'rename', id: tool.id, name })
       if (!renamed.ok) return setMessage(renamed.message ?? t`没存上`)
     }
@@ -128,7 +128,7 @@ function EditBody({ tool, ctx, onClose }: BodyProps) {
         </label>
         <div className="kc-my-tool-row">
           <span>{t`周期`}</span>
-          <Select label={t`周期`} value={interval} options={INTERVALS} onValue={setInterval} width={120} />
+          <Select label={t`周期`} value={interval} options={intervals()} onValue={setInterval} width={120} />
         </div>
         <div className="kc-my-tool-row">
           <span>{t`根数`}</span>

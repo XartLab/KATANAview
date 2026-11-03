@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatValue, type ValueFormat } from '../format'
 import type { WaterfallBar } from '../waterfall'
+import type { Problem } from '../../i18n/problem'
+import { ReasonText } from '../../ui/ReasonText'
 
 const W = 400
 const H = 140
@@ -18,13 +20,13 @@ export function WaterfallView({
   label?: string
   bars: readonly WaterfallBar[]
   format?: ValueFormat
-  reason?: string | null
+  reason?: string | Problem | null
 }) {
   if (bars.length === 0)
     return (
       <figure className="kc-an-chart">
         {label && <figcaption className="kc-an-chart-label">{label}</figcaption>}
-        <p className="kc-an-table-reason">{reason ?? '—'}</p>
+        <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
       </figure>
     )
   const levels = bars.flatMap((bar) => [bar.from, bar.to])

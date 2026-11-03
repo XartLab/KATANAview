@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { BadgeTone } from '../table-rows'
+import { type Problem } from '../../i18n/problem'
+import { ReasonText } from '../../ui/ReasonText'
 
 export type Bucket = { label: string; count: number; tone: BadgeTone }
 
@@ -22,7 +24,7 @@ export function BucketsView({
   /** 汇总那一行：按颜色加起来，每项一个名字。 */
   summary: readonly { label: string; tone: BadgeTone }[]
   asOf?: string
-  reason?: string | null
+  reason?: string | Problem | null
 }) {
   const most = Math.max(1, ...buckets.map((bucket) => bucket.count))
   const total = buckets.reduce((sum, bucket) => sum + bucket.count, 0)
@@ -56,7 +58,7 @@ export function BucketsView({
           </p>
         </>
       ) : (
-        <p className="kc-an-table-reason">{reason ?? '—'}</p>
+        <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
       )}
     </figure>
   )

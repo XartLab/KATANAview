@@ -18,6 +18,7 @@ const numberOf = (settings: Settings, key: string, fallback: number): number => 
 
 /** 账户名：回放品种 + 回放起点（按这张图的时区写，开账户那一刻的），台账里一眼分得出是哪一次。 */
 export const accountNameOf = (instrument: string, start: number, zone?: DisplayZone): string =>
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 账户名写进台账，是写下去的数据，不随界面语言变（同台账备注的做法）
   `回放 ${instrument.includes('@') ? instrument.slice(0, instrument.lastIndexOf('@')) : instrument} ${formatDateTimeOrDash(start, zone)}`
 
 /**

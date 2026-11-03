@@ -429,3 +429,22 @@ test('analysis-loading-fill', async ({ page }) => {
   release()
   await expect(page.locator('.kc-an-table tbody tr')).toHaveCount(3)
 })
+
+// 界面语言切了，分析组件的结论句跟着换（不用重开面板）：切到英文，句子变成英文。
+// 工具条（工具名）不在 openPanel 的面板里，它的重算由 AnalysisToolPicker 的语言订阅保证，这条不覆盖。
+test('analysis-language-switch', async ({ page }) => {
+  await openPanel(page, {
+    kind: 'analysis',
+    symbol: SIM1,
+    group: 'A',
+    width: 560,
+    height: 360,
+    settings: { tool: 'return-histogram' },
+  })
+  const headline = page.locator('.kc-an-headline')
+  await expect(headline).toContainText('最近收盘一根')
+  // 测试台没有主菜单，换语言用 panelHarness.setLanguage（应用里是设置 › 外观的界面语言，两者都经 activateLocale）。
+  await page.evaluate(() => window.panelHarness.setLanguage('en'))
+  await expect(headline).toContainText('Latest bar')
+  await expect(headline).not.toContainText('最近收盘')
+})

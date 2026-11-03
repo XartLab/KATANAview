@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { BadgeTone } from '../table-rows'
+import { type Problem } from '../../i18n/problem'
+import { ReasonText } from '../../ui/ReasonText'
 
 export type Segment = { label: string; value: number; tone: BadgeTone }
 
@@ -14,7 +16,7 @@ export function SegmentBarView({
 }: {
   label?: string
   segments: readonly Segment[]
-  reason?: string | null
+  reason?: string | Problem | null
 }) {
   const total = segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0)
   return (
@@ -45,7 +47,7 @@ export function SegmentBarView({
           </ul>
         </>
       ) : (
-        <p className="kc-an-table-reason">{reason ?? '—'}</p>
+        <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
       )}
     </figure>
   )

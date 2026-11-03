@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '@katanaview/market/wire'
 import { KATANA_ORDER_TAG } from '@katanaview/market/wire'
 import { describe, expect, it } from 'vite-plus/test'
 import {
@@ -174,12 +175,12 @@ describe('账户配置与持仓模式', () => {
   it('读出层级、持仓模式、权限，标明是模拟盘', () => {
     expect(config('net_mode')).toMatchObject({
       level: '2',
-      levelName: '单币种保证金模式',
       positionMode: 'net_mode',
-      positionModeName: '净仓位',
       permissions: ['read_only', 'trade'],
       demo: true,
     })
+    expect(textOf(config('net_mode').levelName)).toBe('单币种保证金模式')
+    expect(textOf(config('net_mode').positionModeName)).toBe('净仓位')
     expect(toConfig({ uid: '', acctLv: '2', posMode: 'net_mode', perm: '' })).toBeNull()
   })
 
@@ -187,11 +188,13 @@ describe('账户配置与持仓模式', () => {
     expect([...SUPPORTED_POSITION_MODES].sort()).toEqual(['long_short_mode', 'net_mode'])
     expect(positionModeProblem(config('net_mode'))).toBeNull()
     expect(positionModeProblem(config('long_short_mode'))).toBeNull()
-    expect(config('long_short_mode')).toMatchObject({ positionMode: 'long_short_mode', positionModeName: '双向持仓' })
+    expect(config('long_short_mode')).toMatchObject({ positionMode: 'long_short_mode' })
+    expect(textOf(config('long_short_mode').positionModeName)).toBe('双向持仓')
   })
 
   it('认不得的持仓模式才算问题：说清楚读到什么、认哪两种、程序不会替你改', () => {
-    const text = positionModeProblem(config('hedge_mode'))
+    const problem = positionModeProblem(config('hedge_mode'))
+    const text = problem ? textOf(problem) : ''
     expect(text).toContain('hedge_mode')
     expect(text).toContain('net_mode')
     expect(text).toContain('long_short_mode')

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useState } from 'react'
+import type { Translated } from '../../i18n/translate-message'
 import type { RiskLimitStatus } from '@katanaview/market/wire'
 import {
   type AccountRiskView,
@@ -116,7 +117,10 @@ function LimitForm({
       : null
   // 「设了以后马上会越限」的提醒：问服务里的风控，如果设了这条限额现在的使用度是多少（异步，问到之前不显示）
   const probeKey = next && preview?.immediate ? JSON.stringify(next) : ''
-  const [probed, setProbed] = useState<{ key: string; status: RiskLimitStatus | null }>({ key: '', status: null })
+  const [probed, setProbed] = useState<{ key: string; status: Translated<RiskLimitStatus> | null }>({
+    key: '',
+    status: null,
+  })
   const askProbe = useEffectEvent(async () => {
     const answer = await host.execution.risk.probe(account.id, next!)
     return answer.ok && 'status' in answer ? answer.status : null

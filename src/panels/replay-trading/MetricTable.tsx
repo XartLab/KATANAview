@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { REPLAY_SIDES } from '@katanaview/ledger'
+import { useLingui } from '@lingui/react/macro'
 import { translateMessage } from '../../i18n/translate-message'
 import type { MetricRow } from './replay-trading-view'
 
@@ -14,11 +15,12 @@ export function MetricTable({
   label: string
   currency: string
 }) {
+  const { t } = useLingui()
   return (
     <table className="kc-rt-table" aria-label={label}>
       <thead>
         <tr>
-          <th scope="col">指标（{currency}）</th>
+          <th scope="col">{t`指标（${currency}）`}</th>
           {REPLAY_SIDES.map(([side, name]) => (
             <th key={side} scope="col">
               {translateMessage(name)}

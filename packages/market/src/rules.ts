@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { venueById } from './catalog'
 import type { Instrument } from './instruments'
+import type { Message } from './wire/message'
 import { BSE_RULES, RULE_LAYERS, TRADING_CALENDARS } from './rules-cn'
 
 // 交易规则（决策记录 0019）：规则跟着品种走，写成「交易所默认值 + 板块 / 标记 / 品种类别的分层 + 数据源按品种的覆盖」，面板只读规则、不按市场写分支。
@@ -195,7 +196,7 @@ export function sellableQty(
  * 徽标：label 是上标小字，name 是全称（简体中文，界面按 id 翻译），limitPercent 是板块的涨跌幅（百分数，取自规则表；风险警示的幅度
  * 随日期变，不在这里给）。
  */
-export type Badge = { id: Board | InstrumentFlag; label: string; name: string; limitPercent?: number }
+export type Badge = { id: Board | InstrumentFlag; label: Message; name: Message; limitPercent?: number }
 
 /** 板块自己的涨跌幅：取该板块的分层（北交所取交易所默认值），不含 ST 等叠加的层。 */
 function boardLimitPercent(board: Board): number | undefined {
@@ -204,14 +205,31 @@ function boardLimitPercent(board: Board): number | undefined {
   return layer?.rules.priceLimitPercent ?? undefined
 }
 
-const BOARD_BADGES: Partial<Record<Board, { label: string; name: string }>> = {
-  chinext: { label: '创', name: '创业板' },
-  star: { label: '科', name: '科创板' },
-  bse: { label: '北', name: '北交所' },
+const BOARD_BADGES: Partial<Record<Board, { label: Message; name: Message }>> = {
+  chinext: {
+    label: /*i18n*/ { id: 'market.badge.chinext.label', message: '创' },
+    name: /*i18n*/ { id: 'market.badge.chinext.name', message: '创业板' },
+  },
+  star: {
+    label: /*i18n*/ { id: 'market.badge.star.label', message: '科' },
+    name: /*i18n*/ { id: 'market.badge.star.name', message: '科创板' },
+  },
+  bse: {
+    label: /*i18n*/ { id: 'market.badge.bse.label', message: '北' },
+    name: /*i18n*/ { id: 'market.badge.bse.name', message: '北交所' },
+  },
 }
 const FLAG_BADGES: Record<InstrumentFlag, Badge> = {
-  st: { id: 'st', label: 'ST', name: '风险警示' },
-  delist_risk: { id: 'delist_risk', label: '*ST', name: '退市风险警示' },
+  st: {
+    id: 'st',
+    label: /*i18n*/ { id: 'market.badge.st.label', message: 'ST' },
+    name: /*i18n*/ { id: 'market.badge.st.name', message: '风险警示' },
+  },
+  delist_risk: {
+    id: 'delist_risk',
+    label: /*i18n*/ { id: 'market.badge.delist_risk.label', message: '*ST' },
+    name: /*i18n*/ { id: 'market.badge.delist_risk.name', message: '退市风险警示' },
+  },
 }
 
 /** 品种名后面的板块与风险徽标（照 TradingView 品种名后的上标小字，#305）；主板不标。 */

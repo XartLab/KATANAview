@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import type { Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
@@ -14,14 +16,15 @@ import { useReplayZoneFor } from './replay-zone'
 
 export function PausedList({ accounts, replaying }: { accounts: readonly Account[]; replaying: boolean }) {
   const host = usePanelHost()
+  const { t } = useLingui()
   const [message, setMessage] = useState<string | null>(null)
   const zoneFor = useReplayZoneFor()
   if (accounts.length === 0) return null
   const run = (pending: Promise<{ ok: boolean; message?: string }>) =>
-    void pending.then((result) => setMessage(result.ok ? null : (result.message ?? '没做成')))
+    void pending.then((result) => setMessage(result.ok ? null : (result.message ?? t`没做成`)))
   return (
-    <ul className="kc-rt-paused" aria-label="暂停着的回放交易">
-      <h4>暂停着的回放交易（{accounts.length}）</h4>
+    <ul className="kc-rt-paused" aria-label={t`暂停着的回放交易`}>
+      <h4>{t`暂停着的回放交易（${accounts.length}）`}</h4>
       {accounts.map((account) => {
         const meta = account.replay
         const trades = host.ledger.queryAll({ kind: 'trades', account: account.id }).length
@@ -37,28 +40,32 @@ export function PausedList({ accounts, replaying }: { accounts: readonly Account
               )}
               <small>
                 {meta
-                  ? `${instrumentCode(meta.instrument)} · 记到 ${formatDateTimeOrDash(meta.lastTime, zoneFor(meta.instrument))} · `
+                  ? t`${instrumentCode(meta.instrument)} · 记到 ${formatDateTimeOrDash(meta.lastTime, zoneFor(meta.instrument))} · `
                   : ''}
-                {trades} 笔成交
+                {t`${plural(trades, { other: '# 笔成交' })}`}
               </small>
             </span>
             <Button
               size="sm"
               variant="primary"
               disabled={!replaying}
-              title={replaying ? '接着这次回放交易做：账户和挂单接回来' : '先在图表上开始回放，再继续'}
+              title={
+                replaying
+                  ? t({ message: '接着这次回放交易做：账户和挂单接回来', context: 'tooltip' })
+                  : t({ message: '先在图表上开始回放，再继续', context: 'tooltip' })
+              }
               onClick={() => run(host.execution.resumeReplayAccount(account.id))}
             >
-              继续
+              {t`继续`}
             </Button>
             <ConfirmButton
-              label="结束"
-              confirmLabel="确认结束？"
+              label={t`结束`}
+              confirmLabel={t`确认结束？`}
               onConfirm={() => run(host.execution.finishReplayAccount(account.id))}
             />
             <ConfirmButton
-              label="删除记录"
-              confirmLabel="确认删除？"
+              label={t`删除记录`}
+              confirmLabel={t`确认删除？`}
               onConfirm={() => run(host.execution.deleteReplayRecord(account.id))}
             />
           </li>

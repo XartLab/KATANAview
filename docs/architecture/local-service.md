@@ -78,17 +78,17 @@ flowchart LR
 `protocol` 是线上约定的版本：响应形状或鉴权方式有不兼容改动时加一，两边（`packages/service/src/protocol.ts` 的 `PROTOCOL_VERSION`、
 `src/connections/local-service.ts` 的 `SERVICE_PROTOCOL`）一起改；界面见到不认识的版本显示「协议版本不符」。认证之后没有的路径回 404，GET 以外的方法回 405。
 不兼容才加一：加 op、加可选字段、加能力键、加错误码都不算，旧界面照常工作（前端读服务发来的帧是宽松的：认不得的帧类型、字段、错误码一律忽略或当 `internal`）。
-WebSocket 的子协议名带版本（`katana.v4`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
+WebSocket 的子协议名带版本（`katana.v5`），WebSocket 连上后服务先发 `hello`（协议版本与服务版本）。
 
 ### WebSocket 的鉴权
 
 WebSocket 不能带 `Authorization` 头，查询串仍然不行（会进日志与历史）。做法：先用 Bearer 走 HTTP `POST /ticket` 换一张**一次性票据**
-（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v4', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
-升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v4`，不回票据。
+（10 秒内有效、只能用一次、绑定来源），再用 `new WebSocket(url, ['katana.v5', 'ticket.<票据>'])` 升级——票据在 `Sec-WebSocket-Protocol` 头里，不在 URL 里。
+升级请求先过 Host、Origin 两关（与 HTTP 同一个判断函数 `access.ts`），再验票据；不过的在握手阶段拒绝，不建立连接，所以没有「半认证」连接。服务回的子协议只有 `katana.v5`，不回票据。
 断线重连要重新换票据（Bearer 仍在内存里）。
 
 握手阶段依次检查，哪一关不过就回对应的 HTTP 状态、不建立连接：路径不是 `/ws`（404）→ Host、Origin（403，与 HTTP 同一个 `access.checkUpgrade`）→ 连接数到上限（503，同时最多 16 条）→
-子协议必须是 `katana.v4` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
+子协议必须是 `katana.v5` 加恰好一个 `ticket.<票据>`（缺失、多个：401）→ 票据（401）。票据存的是摘要（`sha256`），**出示即作废**（不管后面验得过不过），10 秒过期，绑定换票时的 Origin，
 所以缺失、重复使用、过期、伪造、别的来源换的票据，都在握手阶段被拒。换票据时用的是哪个身份（桌面版与开发入口的主身份，或测试车道，见下）记在票据上，升级后这条连接只看得到那个身份的数据。
 
 ### 连接：背压、限流、心跳、关闭码
@@ -132,7 +132,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 |---|---|---|
 | `hello` | `protocol`、`version` | 连上后发一次 |
 | `data` | `id`、`body` | 请求：`body` 是数组时一次回答可能分好几块发，每块的数组接在前面的后面；订阅：每次推送一帧 |
-| `status` | `id`、`live`、`message?` | 订阅的实时状态（对应 `Datafeed` 的 `onStatus`） |
+| `status` | `id`、`live`、`message?` | 订阅的实时状态（对应 `Datafeed` 的 `onStatus`）；`message` 是文字：交易所的原话是字符串，服务自己写的说明是消息描述符 `{ id, message, values? }`，前端在 `createRemoteSource` 的 `translate` 选项里按界面语言翻成字符串再交给图表 |
 | `reset` | `id` | 只有 `bars.subscribe` 会发：断线重订时 `since` 之后的历史取满了 2000 根，中间补不全。前端对应 `subscribeBars` 的 `onResetCacheNeeded`，图表整张重取 |
 | `done` | `id` | 请求答完。订阅不会 `done`，只有客户端 `close` 或出错才结束 |
 | `error` | `id`、`code`、`message`、`reason?` | 这条通道结束了。出错就是通道的结束，不影响连接和别的通道 |
@@ -152,6 +152,8 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `internal` | 服务自己出错，原因只进服务日志，不外露 |
 
 链路断开时前端一侧自己给所有通道造一个 `disconnected` 错误（不会出现在线上）。
+
+文字的国际化（#1541、#1542）：错误帧的 `message` 是错误原文，不翻（同 `new …Error`）；会显示给用户的说明字段——`status.message`、`reason.text`、数据源的 `name` / `scope` / `note`、账户与交易的拒绝说明——是 `Text = string | Message`，`Message` 的形状与规则见 [国际化](../contributing/i18n.md)。
 
 ### op 表
 

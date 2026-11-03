@@ -19,6 +19,7 @@ import {
   INDICATORS,
   PRESETS,
   categoryName,
+  placementName,
   indicatorDef,
   requirementOf,
   searchIndicators,
@@ -210,7 +211,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
           </div>
           {source === 'builtin' && (
             <div className="kc-ib-chips" role="group" aria-label="分类">
-              {([['all', '全部'], ...INDICATOR_CATEGORIES] as const).map(([id, label]) => (
+              {(['all', ...INDICATOR_CATEGORIES] as const).map((id) => (
                 <button
                   type="button"
                   key={id}
@@ -220,7 +221,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
                     resetActive()
                   }}
                 >
-                  {label}
+                  {id === 'all' ? '全部' : categoryName(id)}
                 </button>
               ))}
             </div>
@@ -390,7 +391,7 @@ function IndicatorList({
                   )}
                 </b>
                 <span className="kc-ib-meta">
-                  {item.source} · {categoryName(item.category)} · {item.placement}
+                  {item.source} · {categoryName(item.category)} · {placementName(item.placement)}
                 </span>
               </span>
               <span className="kc-ib-side">

@@ -162,6 +162,7 @@ export async function startFakeOkx(): Promise<FakeOkx> {
       case '/api/v5/market/history-trades':
         return ok(historyTrades(query))
       default:
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 假上游的回包，模拟交易所的原话
         return JSON.stringify({ code: '50404', msg: `fake okx 没有 ${path}`, data: [] })
     }
   }

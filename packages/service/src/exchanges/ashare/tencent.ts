@@ -35,12 +35,14 @@ const HOST_COOL_MS = 120_000
 
 const num = (value: unknown): number => {
   const parsed = typeof value === 'string' || typeof value === 'number' ? Number(value) : Number.NaN
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   if (!Number.isFinite(parsed)) throw malformed('腾讯 K 线')
   return parsed
 }
 
 /** K 线的一行 → 柱；time 由调用方按周期算。 */
 function barOf(row: unknown, time: number, scale: number): Bar {
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   if (!Array.isArray(row) || row.length < 6) throw malformed('腾讯 K 线')
   return {
     time,
@@ -58,6 +60,7 @@ function rowsOf(payload: unknown, symbol: string, key: string): unknown[] {
   if (!data || typeof data !== 'object') throw new UpstreamError('腾讯 K 线回了空响应（可能被限流）')
   const node = (data as Record<string, unknown>)[symbol]
   const rows = node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   if (!Array.isArray(rows)) throw malformed('腾讯 K 线')
   return rows
 }
@@ -69,6 +72,7 @@ export function parseDaily(payload: unknown, symbol: AshareSymbol, unit: 'day' |
   const scale = volumeScale(symbol)
   return rowsOf(payload, tencentSymbol(symbol), unit).map((row) => {
     const date = Array.isArray(row) ? row[0] : null
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw malformed('腾讯 K 线')
     return barOf(row, dailyBarTime(unit, date), scale)
   })
@@ -79,6 +83,7 @@ export function parseMinutes(payload: unknown, symbol: AshareSymbol, minutes: nu
   const scale = volumeScale(symbol)
   return rowsOf(payload, tencentSymbol(symbol), `m${minutes}`).map((row) => {
     const stamp = Array.isArray(row) ? row[0] : null
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     if (typeof stamp !== 'string' || !/^\d{12}$/.test(stamp)) throw malformed('腾讯分钟线')
     const local = `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)} ${stamp.slice(8, 10)}:${stamp.slice(10, 12)}`
     return barOf(row, minuteBarTime(minutes, local), scale)
@@ -118,9 +123,11 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
     const match = /v_([a-z]{2}\d{6})="([^"]*)"/.exec(line)
     if (!match) continue
     const fields = match[2].split('~')
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     if (fields.length < 49) throw malformed('腾讯行情')
     const last = optional(fields[3])
     const prevClose = optional(fields[4])
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     if (last === null || prevClose === null || !/^\d{14}$/.test(fields[30])) throw malformed('腾讯行情')
     const amount = optional(fields[35].split('/')[2]) ?? (optional(fields[37]) ?? 0) * 10_000
     // 科创板（sh688、sh689）的量是股，别的是手（symbols.ts 的 volumeScale）。

@@ -16,11 +16,11 @@ const WHITE = near('#ffffff', true)
 
 const PATTERNS = [
   { tool: 'XABCD 形态', color: '#2962ff', ys: [260, 100, 200, 140, 250] },
-  { tool: 'Cypher 形态', color: '#2962ff', ys: [260, 140, 200, 90, 230] },
+  { tool: 'Cypher（赛福）谐波形态', color: '#2962ff', ys: [260, 140, 200, 90, 230] },
   { tool: '头肩形态', color: '#089981', ys: [260, 160, 220, 100, 220, 160, 260] },
   { tool: 'ABCD 形态', color: '#089981', ys: [260, 120, 200, 80] },
   { tool: '三角形态', color: '#673ab7', ys: [260, 100, 230, 140] },
-  { tool: '三驱动形态', color: '#673ab7', ys: [260, 200, 230, 160, 190, 120, 150] },
+  { tool: '三驱形态', color: '#673ab7', ys: [260, 200, 230, 160, 190, 120, 150] },
 ]
 
 for (const { tool, color, ys } of PATTERNS) {

@@ -12,6 +12,8 @@
 // 回放：服务不持有回放的状态，前端把时钟参数（Replay 的子集，rev 单调）同步给服务，每个线程各发各的（同一组参数，服务只收更大的 rev，
 // 所以几个线程重发无害）；同步排在这个线程后面的请求前面，同一条连接先进先出，所以带 replay 的请求到服务时那一段回放一定登记过了。
 
+import { i18n } from '@lingui/core'
+import { translateMessage, translateText } from '../i18n/translate-message'
 import { now } from './clock'
 import { msg } from '@lingui/core/macro'
 import {
@@ -22,12 +24,12 @@ import {
   servesBars,
   setReplay,
   sourceInfoSchema,
-  type AccountFeed,
   type CapabilityId,
   type Link,
   type RemoteOptions,
-  type ServedSource,
+  type RemoteSource,
   type SourceInfo,
+  textOf as sourceTextOf,
 } from '@katanaview/market/wire'
 import type { Datafeed } from '@katanaview/chart'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
@@ -45,9 +47,10 @@ function missingOf(info: SourceInfo): Partial<Record<CapabilityId, string>> {
   const missing: Partial<Record<CapabilityId, string>> = {}
   for (const id of Object.keys(info.capabilities) as CapabilityId[]) {
     const capability = info.capabilities[id]
-    // 放在 Error 里的原因文字不翻（docs/contributing/i18n.md「日志、Error 不翻」）。
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-    if (capability && !capability.ok) missing[id] = capability.reason?.text ?? '服务没有说原因'
+    // 放在 Error 里的原因文字不翻（docs/contributing/i18n.md「日志、Error 不翻」）：线上来的描述符取源文。
+    if (capability && !capability.ok)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+      missing[id] = capability.reason ? sourceTextOf(capability.reason.text) : '服务没有说原因'
   }
   return missing
 }
@@ -59,7 +62,8 @@ const NOT_MARKET: readonly CapabilityId[] = ['account', 'trading']
 function offlineOf(info: SourceInfo): string | undefined {
   for (const id of Object.keys(info.capabilities) as CapabilityId[]) {
     const capability = info.capabilities[id]
-    if (!NOT_MARKET.includes(id) && capability?.reason?.code === 'disconnected') return capability.reason.text
+    if (!NOT_MARKET.includes(id) && capability?.reason?.code === 'disconnected')
+      return translateText(capability.reason.text)
   }
   return undefined
 }
@@ -81,9 +85,9 @@ export type ServiceSources = {
   get(id: string): DataSource | null
   infos(): readonly SourceInfo[]
   /** 这个数据源的账户通道（能力 account，只读，#405）；没有这个源、或账户现在不可用（没配置、被拒、断线）返回 null。 */
-  account(id: string): AccountFeed | null
+  account(id: string): RemoteSource['account'] | null
   /** 这个数据源按数据集取表的方法（能力 query，#441）；没有这个源或它没有数据集返回 null。只提供表格的数据源也在这里。 */
-  query(id: string): ServedSource['query'] | null
+  query(id: string): RemoteSource['query'] | null
   /** 这个数据源有没有回放。 */
   canReplay(id: string): boolean
   /** 第 session 段回放的数据源：同一个服务数据源，每个请求带 replay 编号，并把这段回放的时钟同步给服务。服务没有这个源或没有回放能力返回 null。 */
@@ -105,35 +109,35 @@ export function createServiceSources(
   let listed: readonly DataSource[] = []
   let built = new Map<string, { info: SourceInfo; source: DataSource; failure: SourceFailure | undefined }>()
   const replays = new Map<string, DataSource>()
-  const remotes = new Map<string, ServedSource>()
+  const remotes = new Map<string, RemoteSource>()
   const listeners = new Set<() => void>()
 
-  const remoteFor = (info: SourceInfo, options: RemoteOptions = {}): ServedSource => {
+  const remoteFor = (info: SourceInfo, options: RemoteOptions = {}): RemoteSource => {
     const key = `${info.id}|${options.replay ?? ''}`
     let remote = remotes.get(key)
     if (!remote) {
-      remote = createRemoteSource(link, info, options)
+      remote = createRemoteSource(link, info, { translate: translateMessage, ...options })
       remotes.set(key, remote)
     }
     return remote
   }
 
   const build = (info: SourceInfo, options: RemoteOptions = {}, extra: Partial<DataSource> = {}): DataSource => {
-    const remote = remoteFor(info, options) as ServedSource & { feed: Datafeed }
+    const remote = remoteFor(info, options) as RemoteSource & { feed: Datafeed }
     const offline = offlineOf(info)
     const failure = health.get(info.id)
     return {
       id: `${SERVICE_PREFIX}${info.id}`,
       venues: info.venues,
-      name: msg`${info.name}（本机服务）`,
-      scope: info.scope,
+      name: msg`${translateText(info.name)}（本机服务）`,
+      scope: translateText(info.scope),
       state: info.state,
       note:
         info.state === 'ready'
-          ? info.note
+          ? translateText(info.note)
           : info.state === 'needs_setup'
-            ? msg`${info.note}（还没配置）`
-            : msg`${info.note}（现在不可用）`,
+            ? msg`${translateText(info.note)}（还没配置）`
+            : msg`${translateText(info.note)}（现在不可用）`,
       feed: () => remote.feed,
       now,
       replay: false,
@@ -186,6 +190,12 @@ export function createServiceSources(
     if (!changed) return
     listed = [...built.values()].map((item) => item.source)
     for (const listener of listeners) listener()
+  })
+
+  // 界面语言换了：数据源的名字、范围、说明是构造时翻好的，整批重造（请求通道沿用，状态文字是到达时才翻的）。
+  i18n.on('change', () => {
+    built = new Map()
+    set(infos)
   })
 
   // 回放同步：页面上的每一段回放都同步给服务，不只是用服务取数的那几段——回放账户的撮合与风控的日界线都按服务里这一段的时钟走（决策记录 0029），

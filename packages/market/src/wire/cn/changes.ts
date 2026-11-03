@@ -57,7 +57,7 @@ export type CnChangesParams = z.infer<typeof cnChangesParams>
  * 盘口异动：一条一行，最新的在前（上游的顺序）。上游只有最近一个交易日的，没有日期参数。
  * 价格、涨跌幅每类都有；成交量、成交额只有成交量类有，别的是 null。detail 是上游的原文（逗号分隔，各类的列不同），解析不了的数在那里看。
  */
-export const CN_CHANGES: DatasetDefinition = {
+export const CN_CHANGES: DatasetDefinition<typeof cnChangesParams> = {
   id: 'cn.changes',
   name: 'Market changes',
   params: cnChangesParams,

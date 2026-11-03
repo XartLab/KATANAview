@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { SecretVault } from '../../../secrets/vault.ts'
+import type { Message, Text } from '@katanaview/market/wire'
+import { MISSING, type SecretVault } from '../../../secrets/vault.ts'
 
 // OKX 密钥（#405，#1456 起每个连接一个保险箱名）：校验、存取、脱敏。密钥只在服务里：从界面经配置接口（HTTP PUT，见 server.ts）进来，加密存进保险箱，
 // 之后只在内存里交给 REST / WebSocket 客户端；不进 WebSocket 帧、不进日志、不回给界面（连末四位也不回）。
+
+/** 请求体不是对象。 */
+const BAD_BODY: Message = /*i18n*/ { id: 'service.credentials.badBody', message: '请求体不对' }
 
 export type OkxCredentials = { apiKey: string; apiSecret: string; passphrase: string }
 
@@ -11,28 +15,49 @@ const MAX_LENGTH = 256
 const PRINTABLE = /^[\x21-\x7e]+$/
 const PASSPHRASE = /^[\x20-\x7e]+$/
 
-export type ParsedCredentials = { ok: true; credentials: OkxCredentials } | { ok: false; error: string }
+export type ParsedCredentials = { ok: true; credentials: OkxCredentials } | { ok: false; error: Message }
 
 /** 校验界面交来的内容。错误说明只讲哪一项不对，绝不带进任何一段内容。 */
 export function parseCredentials(body: unknown): ParsedCredentials {
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) return { ok: false, error: '请求体不对' }
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return { ok: false, error: BAD_BODY }
   const record = body as Record<string, unknown>
   const unknown = Object.keys(record).filter((key) => !['apiKey', 'apiSecret', 'passphrase'].includes(key))
-  if (unknown.length > 0) return { ok: false, error: `多了不认识的字段（${unknown.length} 个）` }
-  const read = (key: string, label: string, pattern: RegExp): string | { error: string } => {
+  if (unknown.length > 0)
+    return {
+      ok: false,
+      error: /*i18n*/ {
+        id: 'service.credentials.unknownFields',
+        message: '多了不认识的字段（{count} 个）',
+        values: { count: unknown.length },
+      },
+    }
+  const read = (key: string, label: Message | string, pattern: RegExp): string | { error: Message } => {
     const value = record[key]
-    if (typeof value !== 'string') return { error: `${label}没填` }
+    const missing = /*i18n*/ { id: 'service.credentials.missing', message: '{label}没填', values: { label } }
+    if (typeof value !== 'string') return { error: missing }
     const trimmed = value.trim()
-    if (trimmed === '') return { error: `${label}没填` }
-    if (trimmed.length > MAX_LENGTH) return { error: `${label}太长了` }
-    if (!pattern.test(trimmed)) return { error: `${label}里有不该有的字符（只能是可见的 ASCII）` }
+    if (trimmed === '') return { error: missing }
+    if (trimmed.length > MAX_LENGTH)
+      return { error: /*i18n*/ { id: 'service.credentials.tooLong', message: '{label}太长了', values: { label } } }
+    if (!pattern.test(trimmed))
+      return {
+        error: /*i18n*/ {
+          id: 'service.credentials.badChars',
+          message: '{label}里有不该有的字符（只能是可见的 ASCII）',
+          values: { label },
+        },
+      }
     return trimmed
   }
   const apiKey = read('apiKey', 'API Key', PRINTABLE)
   if (typeof apiKey !== 'string') return { ok: false, error: apiKey.error }
   const apiSecret = read('apiSecret', 'Secret Key', PRINTABLE)
   if (typeof apiSecret !== 'string') return { ok: false, error: apiSecret.error }
-  const passphrase = read('passphrase', '口令（Passphrase）', PASSPHRASE)
+  const passphrase = read(
+    'passphrase',
+    /*i18n*/ { id: 'service.credentials.passphraseLabel', message: '口令（Passphrase）' },
+    PASSPHRASE,
+  )
   if (typeof passphrase !== 'string') return { ok: false, error: passphrase.error }
   return { ok: true, credentials: { apiKey, apiSecret, passphrase } }
 }
@@ -51,14 +76,22 @@ export const CONNECTION_ID = /^[a-z][a-z0-9-]{0,42}$/
 const VAULT_PREFIX = 'conn-'
 export const vaultNameOf = (id: string) => `${VAULT_PREFIX}${id}`
 
-export type ParsedRecord = { ok: true; record: ConnectionRecord } | { ok: false; error: string }
+export type ParsedRecord = { ok: true; record: ConnectionRecord } | { ok: false; error: Message }
 
 /** 校验一个连接的请求体或保险箱里读出来的值：provider、env 加三段密钥。错误说明不带任何一段密钥的内容。 */
 export function parseRecord(body: unknown): ParsedRecord {
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) return { ok: false, error: '请求体不对' }
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return { ok: false, error: BAD_BODY }
   const { provider, env, ...secrets } = body as Record<string, unknown>
-  if (provider !== 'okx') return { ok: false, error: '不认识的提供方（现在只有 okx）' }
-  if (env !== 'demo' && env !== 'live') return { ok: false, error: '环境要是 demo（模拟）或 live（实盘）' }
+  if (provider !== 'okx')
+    return {
+      ok: false,
+      error: /*i18n*/ { id: 'service.credentials.unknownProvider', message: '不认识的提供方（现在只有 okx）' },
+    }
+  if (env !== 'demo' && env !== 'live')
+    return {
+      ok: false,
+      error: /*i18n*/ { id: 'service.credentials.badEnv', message: '环境要是 demo（模拟）或 live（实盘）' },
+    }
   const parsed = parseCredentials(secrets)
   return parsed.ok ? { ok: true, record: { provider, env, credentials: parsed.credentials } } : parsed
 }
@@ -67,13 +100,13 @@ export function parseRecord(body: unknown): ParsedRecord {
 export type StoredConnection =
   | { id: string; provider: 'okx'; env: ConnectionEnv; state: 'ok' }
   /** 存过，但读不出来（主密钥换了、文件坏了、格式不对）。provider 与 env 不可知。 */
-  | { id: string; state: 'unreadable'; message: string }
+  | { id: string; state: 'unreadable'; message: Text }
 
 export type LoadedConnection =
   | { state: 'none' }
   | { state: 'ok'; record: ConnectionRecord }
-  | { state: 'unreadable'; message: string }
-  | { state: 'unavailable'; message: string }
+  | { state: 'unreadable'; message: Text }
+  | { state: 'unavailable'; message: Text }
 
 export type ConnectionStore = {
   list(): StoredConnection[]
@@ -99,7 +132,10 @@ export function createConnectionStore(vault: SecretVault): ConnectionStore {
     })
     return parsed.ok
       ? { state: 'ok', record: parsed.record }
-      : { state: 'unreadable', message: '已保存的密钥格式不对，需要重新填写' }
+      : {
+          state: 'unreadable',
+          message: /*i18n*/ { id: 'service.credentials.badStored', message: '已保存的密钥格式不对，需要重新填写' },
+        }
   }
   return {
     list: () =>
@@ -111,7 +147,7 @@ export function createConnectionStore(vault: SecretVault): ConnectionStore {
           const loaded = load(id)
           if (loaded.state === 'ok')
             return { id, provider: loaded.record.provider, env: loaded.record.env, state: 'ok' }
-          return { id, state: 'unreadable', message: loaded.state === 'none' ? '没有保存过' : loaded.message }
+          return { id, state: 'unreadable', message: loaded.state === 'none' ? MISSING : loaded.message }
         }),
     load,
     save: (id, record) => vault.write(vaultNameOf(id), record),
@@ -126,4 +162,16 @@ export function redact(text: string, credentials: OkxCredentials | null): string
   for (const secret of [credentials.apiKey, credentials.apiSecret, credentials.passphrase])
     if (secret.length >= 4) result = result.split(secret).join('***')
   return result
+}
+
+/** 同 redact，对消息描述符：占位符的值里沾到的密钥换成 ***（模板是我们自己写的，不含密钥）。 */
+export function redactMessage(message: Message, credentials: OkxCredentials | null): Message {
+  if (!credentials || !message.values) return message
+  const values = Object.fromEntries(
+    Object.entries(message.values).map(([name, value]) => [
+      name,
+      typeof value === 'string' ? redact(value, credentials) : value,
+    ]),
+  )
+  return { ...message, values }
 }

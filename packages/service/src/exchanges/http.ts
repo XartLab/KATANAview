@@ -116,13 +116,17 @@ export function createProvider(options: ProviderOptions): Provider {
     } catch (error) {
       if (init.signal?.aborted) throw error
       return timeout.aborted
-        ? fail('请求超时', 'timeout')
-        : fail(`连不上（${error instanceof Error ? error.message : String(error)}）`)
+        ? // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+          fail('请求超时', 'timeout')
+        : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+          fail(`连不上（${error instanceof Error ? error.message : String(error)}）`)
     } finally {
       last = now()
     }
     if (response.status === 404 && allowMissing) return null
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
     if (response.status === 403) return fail('上游拒绝（403），可能被风控，不重试')
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
     if (!response.ok) return fail(`上游回了 ${response.status}`)
     return new Uint8Array(await response.arrayBuffer())
   }
@@ -142,7 +146,8 @@ export function createProvider(options: ProviderOptions): Provider {
     } catch (error) {
       return error instanceof UpstreamError
         ? fail(error.message, error.failure)
-        : fail('返回的不是认得的格式，接口可能变了', 'format_changed')
+        : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+          fail('返回的不是认得的格式，接口可能变了', 'format_changed')
     }
     failures = 0
     reason = null

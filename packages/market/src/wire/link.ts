@@ -13,6 +13,7 @@ import {
   type Since,
 } from './protocol.ts'
 import type { EngineOpInput, EngineOpName } from './engine.ts'
+import { isMessage, type Text } from './message.ts'
 import type { TradingOpInput, TradingOpName } from './trading.ts'
 
 // 前端一侧的链路：把「开一条通道」变成线上的帧。这里只有传输无关的核心（帧的编解码与通道的登记）；
@@ -20,7 +21,8 @@ import type { TradingOpInput, TradingOpName } from './trading.ts'
 
 export type ChannelHandlers = {
   data(body: unknown): void
-  status(live: boolean, message?: string): void
+  /** 说明文字是消息描述符，翻成界面语言由用的人做（remote.ts 的 translate）。 */
+  status(live: boolean, message?: Text): void
   /** 服务说续传补不全，要整张重取（bars.subscribe）。不关心的通道可以不实现。 */
   reset?(): void
   done(): void
@@ -71,9 +73,9 @@ export type LinkCore = {
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
 function parseReason(value: unknown): Reason | null {
-  if (!isRecord(value) || typeof value.text !== 'string') return null
+  if (!isRecord(value) || (typeof value.text !== 'string' && !isMessage(value.text))) return null
   if (typeof value.code !== 'string' || !(REASON_CODES as readonly string[]).includes(value.code)) return null
-  return { code: value.code as ReasonCode, text: value.text }
+  return { code: value.code as ReasonCode, text: value.text as Reason['text'] }
 }
 
 function parseSince(value: unknown): Since | null {
@@ -104,7 +106,7 @@ export function parseServerFrame(text: string): ServerFrame | null {
             type: 'status',
             id,
             live: value.live,
-            ...(typeof value.message === 'string' ? { message: value.message } : {}),
+            ...(typeof value.message === 'string' || isMessage(value.message) ? { message: value.message } : {}),
           }
         : null
     case 'reset':

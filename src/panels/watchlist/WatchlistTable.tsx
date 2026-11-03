@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react'
 import { labelText } from '../kit/label-text'
+import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useSelector } from '@tanstack/react-store'
@@ -105,7 +106,8 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
         ? { text: formatAmount(data.openInterest) }
         : dash(row.product === 'spot' ? '现货没有持仓量' : DASH_HINT.oi)
     case 'funding': {
-      if (row.product && row.product !== 'perp') return dash(`${productName(row.product)}没有资金费率，只有永续有`)
+      if (row.product && row.product !== 'perp')
+        return dash(`${translateText(productName(row.product))}没有资金费率，只有永续有`)
       if (data?.fundingRate === undefined) return dash(DASH_HINT.funding)
       return { text: formatFunding(data.fundingRate), tone: data.fundingRate < 0 ? 'down' : undefined }
     }
@@ -676,8 +678,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
           if (columnId === 'symbol') {
             const details = [
               row.code,
-              venue?.name ?? row.venue,
-              row.product ? productName(row.product) : null,
+              venue ? translateText(venue.name) : row.venue,
+              row.product ? translateText(productName(row.product)) : null,
               row.quote ? `计价 ${row.quote}` : null,
             ]
               .filter(Boolean)
@@ -721,7 +723,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                         <i className="kc-wl-type" aria-hidden="true">
                           {MARKET_LETTER[row.product]}
                         </i>
-                        <span className="kc-visually-hidden">{productName(row.product)}</span>
+                        <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
                       </>
                     )}
                     {rowFlag && (
@@ -744,7 +746,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                       </span>
                     )}
                   </span>
-                  {comfortable && <small>{venue?.name ?? row.venue ?? ''}</small>}
+                  {comfortable && <small>{venue ? translateText(venue.name) : (row.venue ?? '')}</small>}
                 </span>
               </div>
             )

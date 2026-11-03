@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { translateText } from '../../i18n/translate-message'
 import { parseSymbolRef, type Instrument } from '@katanaview/market'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { playEvent } from '../kit/sound-events'
@@ -193,7 +194,7 @@ function FlowPane({
       palette: flowPalette((variable) => css.getPropertyValue(variable).trim(), settings.colors, appearance.altRow),
       decimals: appearance.priceDigits ?? instrument.precision,
       size: appearance.size,
-      venueMark: parseSymbolRef(symbol).venue?.mark ?? '?',
+      venueMark: translateText(parseSymbolRef(symbol).venue?.mark ?? '?'),
       sound: settings.sound[section],
     }
   }

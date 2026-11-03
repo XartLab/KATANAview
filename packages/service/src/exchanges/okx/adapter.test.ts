@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, DepthUpdate, Trade } from '@katanaview/market/wire'
+import { textOf, type Bar, type DepthUpdate, type Trade } from '@katanaview/market/wire'
 import type { Quote24h } from '@katanaview/market'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { FAKE_NOW, fakeBarTime, fakeTrade } from '../../dev/fake-okx-data.ts'
@@ -21,12 +21,13 @@ const request = { signal: signal() }
 describe('能力声明', () => {
   it('公开行情都开，做不到的写原因', () => {
     const info = rig.adapter.info()
-    expect(info).toMatchObject({ id: 'okx', venues: ['okx'], state: 'ready', scope: '现货 + 永续' })
+    expect(info).toMatchObject({ id: 'okx', venues: ['okx'], state: 'ready' })
+    expect(textOf(info.scope)).toBe('现货 + 永续')
     for (const id of ['directory', 'bars', 'quotes', 'trades', 'depth', 'replay'] as const)
       expect(info.capabilities[id]?.ok).toBe(true)
     for (const id of ['tradeQuotes', 'liquidations', 'depthHistory', 'volumeAtPrice'] as const) {
       expect(info.capabilities[id]).toMatchObject({ ok: false, reason: { code: 'source_unsupported' } })
-      expect(info.capabilities[id]?.reason?.text.length).toBeGreaterThan(0)
+      expect(textOf(info.capabilities[id]?.reason?.text ?? '').length).toBeGreaterThan(0)
     }
     const intervals = info.capabilities.bars?.intervals
     expect(intervals).toMatchObject({ list: expect.arrayContaining(['M1', 'H1', 'D', 'W', 'MN']) })

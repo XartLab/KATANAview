@@ -164,7 +164,7 @@ describe('applyAccountEvent', () => {
     const alert = (n: number) => ({
       id: `external:${n}`,
       kind: 'external_order' as const,
-      message: 'm',
+      message: { id: 'market.test.alert', message: 'm' },
       instId: 'BTC-USDT',
       orderId: String(n),
       time: n,

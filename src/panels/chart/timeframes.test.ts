@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { frameLabel } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
 import { describe, expect, it } from 'vite-plus/test'
 import { coerce } from '../kit/config'
 import type { FieldSpec, PanelAction, PanelContext, Settings } from '../kit/types'
 import { BAR_SIZES, timeframeLabel } from './shared'
-import { TIMEFRAMES } from '../kit/timeframe-presets'
+import { TIMEFRAME_IDS } from '../kit/timeframe-presets'
 import {
   BAR_KINDS,
   INTERVAL_KEY_PATTERN,
@@ -59,7 +60,7 @@ describe('周期面板的节与预设', () => {
 
   it('时间柱的周期各归一节、不重不漏，现有的都在', () => {
     const rows = SECTIONS.filter((item) => item.kind === 'time').flatMap((item) => keysOf(item.id))
-    expect(rows).toEqual(TIMEFRAMES.map(([id]) => id))
+    expect(rows).toEqual(TIMEFRAME_IDS)
     expect(keysOf('minutes')).toEqual(['M1', 'M2', 'M3', 'M5', 'M10', 'M15', 'M30', 'M45'])
     expect(keysOf('days')).toEqual(['D', 'D3', 'W', 'MN', 'MN3', 'MN6', 'Y'])
   })
@@ -73,8 +74,8 @@ describe('周期面板的节与预设', () => {
     for (const id of ['S1', 'S5', 'S10', 'S15', 'S30', 'S45', 'M1', 'M2', 'M3', 'M5', 'M10', 'M15', 'M30', 'M45'])
       expect(all.has(id), id).toBe(true)
     for (const id of ['H1', 'H2', 'H3', 'H4', 'D', 'W', 'MN', 'MN3', 'MN6', 'Y']) expect(all.has(id), id).toBe(true)
-    expect(frameLabel('S45')).toBe('45 秒')
-    expect(frameLabel('MN6')).toBe('6 月')
+    expect(translateText(frameLabel('S45'))).toBe('45 秒')
+    expect(translateText(frameLabel('MN6'))).toBe('6 月')
   })
 
   it('非时间柱的预设：TradingView 有的用它的，没有的用 ATAS 的，再补上我们的默认大小', () => {

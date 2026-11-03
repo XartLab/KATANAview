@@ -73,7 +73,10 @@ describe('能力声明', () => {
     for (const id of ['depthHistory', 'volumeAtPrice'] as const) {
       expect(capabilities[id]).toMatchObject({
         ok: false,
-        reason: { code: 'source_unsupported', text: expect.stringMatching(/.{8,}/) },
+        reason: {
+          code: 'source_unsupported',
+          text: expect.objectContaining({ id: expect.stringMatching(/^service\.binance\./) }),
+        },
       })
     }
     expect(binanceInfo()).toMatchObject({ id: 'binance', venues: ['binance'], state: 'ready' })

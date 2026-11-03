@@ -2,7 +2,8 @@
 import { textOf } from '../i18n/text'
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
-import type { Capability, CapabilityId, SourceInfo } from '@katanaview/market/wire'
+import { textOf as sourceTextOf, type Capability, type CapabilityId, type SourceInfo } from '@katanaview/market/wire'
+import { translateText } from '../i18n/translate-message'
 import { needsSecrets, type Connection } from './connection'
 import type { ServerConnection } from './connection-vault'
 import type { LocalServiceState } from './local-service'
@@ -121,14 +122,19 @@ const firstMissing = (info: SourceInfo, ids: readonly CapabilityId[]): Capabilit
 
 /** 能力不可用时的状态：断开是重连，缺 key 是未配置，出错是出错，别的是不可用。 */
 function missing(capability: Capability): ChannelStatus {
-  const reason = capability.reason?.text ?? t`服务没有说原因`
+  const source = capability.reason?.text
+  const reason = source === undefined ? t`服务没有说原因` : translateText(source)
   switch (capability.reason?.code) {
     case 'disconnected':
       return { kind: 'reconnecting', reason }
     case 'not_configured':
       return { kind: 'unconfigured', reason }
     case 'error':
-      return { kind: 'error', category: classifyFailure(reason).category, reason }
+      return {
+        kind: 'error',
+        category: classifyFailure(source === undefined ? reason : sourceTextOf(source)).category,
+        reason,
+      }
     default:
       return { kind: 'unavailable', reason }
   }
@@ -174,9 +180,9 @@ export function describeConnection(connection: Connection, context: ConnectionCo
   const market: ChannelStatus = missingMarket
     ? missing(missingMarket)
     : info.state === 'needs_setup'
-      ? { kind: 'unconfigured', reason: info.note }
+      ? { kind: 'unconfigured', reason: translateText(info.note) }
       : info.state === 'unavailable'
-        ? { kind: 'unavailable', reason: info.note }
+        ? { kind: 'unavailable', reason: translateText(info.note) }
         : context.failure
           ? { kind: 'error', category: context.failure.category, reason: context.failure.text }
           : { kind: 'connected', stale: false }

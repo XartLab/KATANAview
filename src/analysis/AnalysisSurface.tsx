@@ -2,6 +2,8 @@
 import { A2uiSurface, type ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import type { A2uiErrorPayload, SurfaceModel } from '@a2ui/web_core/v0_9'
+import type { I18n, MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import '../styles/analysis.css'
@@ -13,6 +15,7 @@ import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { RawDataView } from './RawDataView'
 import { createRawLog, type RawLog } from './raw-log'
+import { renderProblem } from '../i18n/problem'
 
 // 把一份分析组件定义画出来（决策记录 0011 的「接入」）：一个组件一个 A2UI surface，用 katana 目录。
 // - 消息用协议 1.0，一条一条交给处理器、各自接住：校验不过时它直接抛错，一批里后面的也不处理。
@@ -30,19 +33,23 @@ let nextSurface = 0
 
 type Surface = SurfaceModel<ReactComponentImplementation>
 
-const CODE_LABELS: Record<string, string> = {
-  EXPRESSION_ERROR: '平台函数出错',
-  VALIDATION_ERROR: '定义不合规',
-  UNKNOWN_COMPONENT_TYPE: '组件不在目录里',
-  UNRESOLVED_CHILD_REFERENCE: '找不到子组件',
+const CODE_LABELS: Record<string, MessageDescriptor> = {
+  EXPRESSION_ERROR: msg`平台函数出错`,
+  VALIDATION_ERROR: msg`定义不合规`,
+  UNKNOWN_COMPONENT_TYPE: msg`组件不在目录里`,
+  UNRESOLVED_CHILD_REFERENCE: msg`找不到子组件`,
 }
+const FALLBACK_LABEL = msg`组件出错`
+
+/** 处理器报的错（存的是原文，显示时才按当前语言写标签：切语言跟着变）。 */
+type ErrorReport = Pick<A2uiErrorPayload, 'code' | 'message'>
 
 /** 处理器的报错常带整段校验细节（JSON），只留开头一段，够看出是哪里错。 */
 const MAX_ERROR = 160
-const describeError = (error: Pick<A2uiErrorPayload, 'code' | 'message'>) => {
-  const message = error.message.length > MAX_ERROR ? `${error.message.slice(0, MAX_ERROR)}…` : error.message
-  return `${CODE_LABELS[error.code] ?? '组件出错'}：${message}`
-}
+const describeError = (error: ErrorReport, i18n: I18n) => ({
+  label: i18n._(CODE_LABELS[error.code] ?? FALLBACK_LABEL),
+  message: error.message.length > MAX_ERROR ? `${error.message.slice(0, MAX_ERROR)}…` : error.message,
+})
 
 /** 宿主写进数据模型的数据：顶层的键，值要能转成 JSON。 */
 export type HostData = Readonly<Record<string, unknown>>
@@ -82,9 +89,9 @@ export function AnalysisSurface({
     log: RawLog
   } | null>(null)
   const [mode, setMode] = useState<'view' | 'raw'>('view')
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   /** 处理器报的错，记在是哪个 surface 的：换了 surface，旧的错不再显示。 */
-  const [reported, setReported] = useState<{ id: string; errors: readonly string[] } | null>(null)
+  const [reported, setReported] = useState<{ id: string; errors: readonly ErrorReport[] } | null>(null)
   /** 数据模型里宿主那几项现在的值（按 JSON 比）：一样的就不再写，免得函数白重跑一次。 */
   const written = useRef(new Map<string, string>())
   // 建 surface 时读一次宿主数据；之后变了由下面的 effect 写进数据模型，不重建 surface。
@@ -104,10 +111,10 @@ export function AnalysisSurface({
       },
     )
     const id = `analysis-${++nextSurface}`
-    const found: string[] = []
-    const report = (text: string) => {
-      if (!found.includes(text)) {
-        found.push(text)
+    const found: ErrorReport[] = []
+    const report = (error: ErrorReport) => {
+      if (!found.some((item) => item.code === error.code && item.message === error.message)) {
+        found.push(error)
         setReported({ id, errors: [...found] })
       }
     }
@@ -134,12 +141,10 @@ export function AnalysisSurface({
         },
       ])
     } catch (error) {
-      report(
-        describeError({ code: 'VALIDATION_ERROR', message: error instanceof Error ? error.message : String(error) }),
-      )
+      report({ code: 'VALIDATION_ERROR', message: error instanceof Error ? error.message : String(error) })
     }
     const surface = (processor.model.surfacesMap.get(id) as Surface | undefined) ?? null
-    const subscription = surface?.onError.subscribe((error) => report(describeError(error)))
+    const subscription = surface?.onError.subscribe((error) => report(error))
     // 用户改输入控件：整份 /params 交给面板存。订阅是外部系统（A2UI 数据模型）的事件，不在渲染里。
     let lastParams = JSON.stringify(startParams)
     const paramsSubscription = surface?.dataModel.subscribe<Record<string, unknown>>('/params', (value) => {
@@ -177,7 +182,11 @@ export function AnalysisSurface({
 
   // 定义没过检查：不画，列出原因（旧的 surface 已在 effect 的清理里删掉）。
   const current = check.ok ? live : null
-  const errors = !check.ok ? check.problems : reported && reported.id === current?.id ? reported.errors : []
+  const errors: readonly (string | ErrorReport)[] = !check.ok
+    ? check.problems.map((problem) => renderProblem(problem, i18n))
+    : reported && reported.id === current?.id
+      ? reported.errors
+      : []
 
   return (
     <div className="kc-an">
@@ -203,9 +212,12 @@ export function AnalysisSurface({
       {current?.surface && mode === 'raw' && <RawDataView log={current.log} definition={definition} />}
       {errors.length > 0 && (
         <ul className="kc-an-errors" role="status">
-          {errors.map((text) => (
-            <li key={text}>{text}</li>
-          ))}
+          {errors.map((error) => {
+            if (typeof error === 'string') return <li key={error}>{error}</li>
+            const { label, message } = describeError(error, i18n)
+            const text = t`${label}：${message}`
+            return <li key={text}>{text}</li>
+          })}
         </ul>
       )}
     </div>

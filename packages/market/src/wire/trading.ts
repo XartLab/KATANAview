@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
+import type { Message, Text } from './message.ts'
 
 // 线路协议里交易这一族的 op 与流（决策记录 0029 第 3 节）：参数的校验、谁能调（角色）、结果的形状。
 // 同 protocol.ts 的规矩：前端与本机服务共用，只有类型、校验和纯函数，不碰 Node 与 DOM，导入一律带 .ts。
@@ -36,13 +37,13 @@ export const REJECT_CODES = [
 export type RejectCode = (typeof REJECT_CODES)[number]
 
 export type TradingResult =
-  | { ok: true; message?: string; id?: string; ids?: string[] }
-  | { ok: false; code: RejectCode; message: string }
+  | { ok: true; message?: Message; id?: string; ids?: string[] }
+  | { ok: false; code: RejectCode; message: Message }
 
 /** 风险限额命令的结果：生效方式（立即 / 放宽进待生效 / 待生效被取消）或被拒的原因（比 RejectCode 多了确认、冷却、过期、没变化这几种）。 */
 export type RiskResult =
-  | { ok: true; effect: 'applied' | 'pending' | 'removed'; message: string; pending?: RiskPendingChange }
-  | { ok: false; code: RejectCode | 'confirm' | 'cooldown' | 'expired' | 'nochange'; message: string }
+  | { ok: true; effect: 'applied' | 'pending' | 'removed'; message: Message; pending?: RiskPendingChange }
+  | { ok: false; code: RejectCode | 'confirm' | 'cooldown' | 'expired' | 'nochange'; message: Message }
 
 export type Rejected = Extract<TradingResult, { ok: false }>
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected
@@ -192,6 +193,7 @@ export const TRADING_OPS = {
         agent: text(64),
       })
       .strict()
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 参数校验的错误原文，随 invalid_request 的 error 帧发出（同 new WireError，不翻译）
       .refine((value) => (value.request === undefined) !== (value.margin === undefined), '订单和杠杆调整二选一'),
   },
   'pending.accept': { kind: 'request', roles: UI, params: z.object({ cid, id: text(128) }).strict() },
@@ -283,7 +285,7 @@ export type RiskLimitStatus = {
   usage: number | null
   level: LimitLevel
   applicable: boolean
-  note: string | null
+  note: Message | null
 }
 
 export type RiskPendingChange = {
@@ -389,7 +391,7 @@ export type TradingState = {
   unverified: UnverifiedOrder[]
   venues: { id: string; source: string; state: 'ready' }[]
   /** ok：读得出来；unreadable：锁或限额或台账读不出来，按锁着处理，原因在 reasons。disabled：别的服务进程占着数据目录，这个进程不启用交易。 */
-  storage: { state: 'ok' | 'unreadable' | 'disabled'; reasons: string[] }
+  storage: { state: 'ok' | 'unreadable' | 'disabled'; reasons: Text[] }
   version: number
 }
 

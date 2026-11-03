@@ -35,6 +35,10 @@ msgstr "- 话里提到「确认」时，它会先停下来要你回答一张权�
 msgid "- 这段字是一段一段写出来的；"
 msgstr "- 这段字是一段一段写出来的；"
 
+#: src/analysis/tools.ts
+msgid "，"
+msgstr "，"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.conflictsNotWritten"
@@ -66,6 +70,11 @@ msgstr "、"
 msgctxt "清单分隔符"
 msgid "、"
 msgstr "、"
+
+#: src/analysis/tools.ts
+msgctxt "separator"
+msgid "；"
+msgstr "；"
 
 #. placeholder {0}: panel.plan.unchanged
 #. placeholder {1}: panel.plan.ignored
@@ -126,6 +135,12 @@ msgstr "{0, plural, other {# 条}}"
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, other {# 笔}}"
 
+#. placeholder {0}: shown.length
+#. placeholder {1}: rows.length
+#: src/shell/TranslationsSettingsPage.tsx
+msgid "{0, plural, other {#}} / {1, plural, other {# 条}}"
+msgstr "{0, plural, other {#}} / {1, plural, other {# 条}}"
+
 #. placeholder {0}: denials.scope
 #: src/shell/AgentRow.tsx
 msgid "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范围里"
@@ -136,24 +151,24 @@ msgstr "{0, plural, other {刚才被拒 # 次}}：目标不在它的工作区范
 msgid "{0, plural, other {被拒 # 次}}"
 msgstr "{0, plural, other {被拒 # 次}}"
 
+#. placeholder {0}: error.message
+#. placeholder {0}: reason.text
+#: src/analysis/functions.ts
+msgid "{0}"
+msgstr "{0}"
+
 #. placeholder {0}: widgets.length
 #. placeholder {1}: item.layout.panes.length
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, other {# 格}}"
 
-#. placeholder {0}: shown.length
-#. placeholder {1}: rows.length
-#: src/shell/TranslationsSettingsPage.tsx
-msgid "{0} / {1, plural, other {# 条}}"
-msgstr "{0} / {1, plural, other {# 条}}"
-
 #. placeholder {0}: shown.minutes
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
 
-#. placeholder {0}: venue.name
+#. placeholder {0}: translateText(venue.name)
 #: src/shell/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} 未连接"
@@ -200,6 +215,11 @@ msgstr "{0} 调色板 {1} 的颜色"
 msgid "{0} 账户"
 msgstr "{0} 账户"
 
+#. placeholder {0}: sub(reason)
+#: src/analysis/functions.ts
+msgid "{0}，{seconds} 秒后重试"
+msgstr "{0}，{seconds} 秒后重试"
+
 #. placeholder {0}: textOf(state.message)
 #: src/connections/service-link-view.ts
 msgid "{0}，稍后自动重连"
@@ -239,7 +259,7 @@ msgstr "{0}（不在了）"
 msgid "{0}（备源：{1}）"
 msgstr "{0}（备源：{1}）"
 
-#. placeholder {0}: info.name
+#. placeholder {0}: translateText(info.name)
 #: src/connections/service-sources.ts
 msgid "{0}（本机服务）"
 msgstr "{0}（本机服务）"
@@ -249,12 +269,12 @@ msgstr "{0}（本机服务）"
 msgid "{0}（没连上）"
 msgstr "{0}（没连上）"
 
-#. placeholder {0}: info.note
+#. placeholder {0}: translateText(info.note)
 #: src/connections/service-sources.ts
 msgid "{0}（现在不可用）"
 msgstr "{0}（现在不可用）"
 
-#. placeholder {0}: info.note
+#. placeholder {0}: translateText(info.note)
 #: src/connections/service-sources.ts
 msgid "{0}（还没配置）"
 msgstr "{0}（还没配置）"
@@ -292,6 +312,31 @@ msgstr "{at} 要是一个面板：要有 kind，可带 symbol、group、title"
 #: src/workspace/workspace-spec.ts
 msgid "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
 msgstr "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
+
+#. placeholder {0}: sub(REJECTED_KEYS[key])
+#: src/analysis/plot-spec.ts
+msgid "{at}：{0}"
+msgstr "{at}：{0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：data 要写成 { \"name\": \"…\" }"
+msgstr "{at}：data 要写成 { \"name\": \"…\" }"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：params 要是数组"
+msgstr "{at}：params 要是数组"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
+msgstr "{at}：要是 1 到 {MAX_SIZE} 的数，或 \"container\""
+
+#: src/analysis/definition.ts
+msgid "{at}：要是一个对象，里面有 value（平台函数的调用）、format 等"
+msgstr "{at}：要是一个对象，里面有 value（平台函数的调用）、format 等"
+
+#: src/analysis/definition.ts
+msgid "{at}：要是文字，或一个对象，里面有 value（平台函数的调用）、format 等"
+msgstr "{at}：要是文字，或一个对象，里面有 value（平台函数的调用）、format 等"
 
 #: src/workspace/workspace-spec.ts
 msgid "{at}.children 要正好两个"
@@ -332,6 +377,76 @@ msgstr "{at}.symbol 跟联动组 {0} 里别的面板不一样（{seen}），同�
 msgid "{at}.title 要是 1 到 {MAX_NAME} 个字"
 msgstr "{at}.title 要是 1 到 {MAX_NAME} 个字"
 
+#. placeholder {0}: sub(DATA_REJECTED[extra] ?? msg`data 只许写 name`)
+#: src/analysis/plot-spec.ts
+msgid "{at}/{extra}：{0}"
+msgstr "{at}/{extra}：{0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{at}/{i}：参数要写 name"
+msgstr "{at}/{i}：参数要写 name"
+
+#. placeholder {0}: sub(extra === 'bind' ? msg`bind 绑到页面控件，用输入控件组件` : extra === 'select' ? msg`select 选择，#1021 才做` : msg`${extra}`)
+#: src/analysis/plot-spec.ts
+msgid "{at}/{i}/{extra}：参数只许 name、value、expr（不支持 {0}）"
+msgstr "{at}/{i}/{extra}：参数只许 name、value、expr（不支持 {0}）"
+
+#: src/analysis/definition.ts
+msgid "{at}/{key}：整句只能有 sentence 和 slots 两项"
+msgstr "{at}/{key}：整句只能有 sentence 和 slots 两项"
+
+#: src/analysis/definition.ts
+msgid "{at}/{key}：没有这个键，可用 value、format、tone、digits、signed"
+msgstr "{at}/{key}：没有这个键，可用 value、format、tone、digits、signed"
+
+#. placeholder {0}: listOf(HEADLINE_FORMATS)
+#: src/analysis/definition.ts
+msgid "{at}/format：可用 {0}"
+msgstr "{at}/format：可用 {0}"
+
+#: src/analysis/definition.ts
+msgid "{at}/slots：要是一组具名的值（名字对应平台函数的值）"
+msgstr "{at}/slots：要是一组具名的值（名字对应平台函数的值）"
+
+#. placeholder {0}: listOf(HEADLINE_TONES)
+#: src/analysis/definition.ts
+msgid "{at}/tone：可用 {0}"
+msgstr "{at}/tone：可用 {0}"
+
+#: src/analysis/definition.ts
+msgid "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "{at}/value：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+
+#: src/analysis/tools.ts
+msgctxt "newdata"
+msgid "{base} 的副本"
+msgstr "{base} 的副本"
+
+#: src/analysis/tools.ts
+msgctxt "newdata"
+msgid "{base} 的副本 {n}"
+msgstr "{base} 的副本 {n}"
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：spec 要是一个 Vega-Lite 规格对象"
+msgstr "{base}：spec 要是一个 Vega-Lite 规格对象"
+
+#: src/analysis/transform-steps.ts
+msgid "{base}：steps 要是一个数组，每个元素是一个步骤，如 { \"calculate\": \"datum.a * 2\", \"as\": \"b\" }"
+msgstr "{base}：steps 要是一个数组，每个元素是一个步骤，如 { \"calculate\": \"datum.a * 2\", \"as\": \"b\" }"
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：图层太多（超过 {MAX_LAYERS} 层）"
+msgstr "{base}：图层太多（超过 {MAX_LAYERS} 层）"
+
+#: src/analysis/transform-steps.ts
+msgid "{base}：步骤太多（超过 {MAX_STEPS} 个）"
+msgstr "{base}：步骤太多（超过 {MAX_STEPS} 个）"
+
+#: src/analysis/plot-spec.ts
+msgid "{base}：规格里没有 data.name，图没有数据可画"
+msgstr "{base}：规格里没有 data.name，图没有数据可画"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
@@ -345,6 +460,20 @@ msgstr "{count, plural, other {刚才被拒 # 次}}：没有「{0}」的权限"
 #: src/shell/LayoutMenu.tsx
 msgid "{count} 张图"
 msgstr "{count} 张图"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.retrying"
+msgstr "{detail}，正在重试"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.network"
+msgstr "{detail}，没有保存；检查网络后再试"
+
+#: src/analysis/plot-spec.ts
+msgid "{extra}"
+msgstr "{extra}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -408,6 +537,20 @@ msgstr "{instrument} 没有仓位，没有可保护的"
 msgid "ledger.backup.duplicateId"
 msgstr "{kind} 里有重复的 id {id}"
 
+#: src/analysis/AnalysisSurface.tsx
+msgid "{label}：{message}"
+msgstr "{label}：{message}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.tooLong"
+msgstr "{label}太长了"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.missing"
+msgstr "{label}没填"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.agentCannotWrite"
@@ -441,6 +584,11 @@ msgid "{label}的时刻"
 msgstr "{label}的时刻"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.badChars"
+msgstr "{label}里有不该有的字符（只能是可见的 ASCII）"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.legSide"
 msgstr "{leg}价要{direction}最新价 {last}"
@@ -449,6 +597,44 @@ msgstr "{leg}价要{direction}最新价 {last}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.batchRejected"
 msgstr "{list}{more}（整批没有写入）"
+
+#: src/analysis/tools.ts
+msgid "{MAX_MY_TOOL_NAME, plural, other {名字要 1 到 # 个字}}"
+msgstr "{MAX_MY_TOOL_NAME, plural, other {名字要 1 到 # 个字}}"
+
+#: src/analysis/tools.ts
+msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
+msgstr "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.M"
+msgstr "{n} 分钟"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.W"
+msgstr "{n} 周"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.H"
+msgstr "{n} 小时"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.D"
+msgstr "{n} 日"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.MN"
+msgstr "{n} 月"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.S"
+msgstr "{n} 秒"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/evaluate.ts
@@ -489,6 +675,25 @@ msgstr "{name} 模拟盘"
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} 要是最多 {max} 项的清单，每项是一个对象"
 
+#. placeholder {0}: values.length
+#. placeholder {1}: formatValue(first, 'price').text
+#. placeholder {2}: formatValue(last, 'price').text
+#: src/analysis/views/SparklineView.tsx
+msgid "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
+msgstr "{name}：{0, plural, other {# 个数}}，从 {1} 到 {2}"
+
+#. placeholder {0}: bins.length
+#. placeholder {1}: formatValue(lo, format).text
+#. placeholder {2}: formatValue(hi, format).text
+#: src/analysis/views/HistogramView.tsx
+msgid "{name}：{total, plural, other {# 个数}}，分 {0} 格，从 {1} 到 {2}"
+msgstr "{name}：{total, plural, other {# 个数}}，分 {0} 格，从 {1} 到 {2}"
+
+#: src/analysis/views/HistogramView.tsx
+#: src/analysis/views/SparklineView.tsx
+msgid "{name}：没有数据"
+msgstr "{name}：没有数据"
+
 #. placeholder {0}: badge.limitPercent
 #: src/ui/use-badge-names.ts
 msgid "{name}：涨跌幅 {0}%"
@@ -524,6 +729,81 @@ msgstr "{name}要是不小于 1 的整数"
 msgid "execution.risk.notDecimal"
 msgstr "{name}要是十进制数"
 
+#. placeholder {0}: sub(problem)
+#: src/analysis/transform-steps.ts
+msgid "{path}：{0}"
+msgstr "{path}：{0}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：{kind} 步骤缺 {key}"
+msgstr "{path}：{kind} 步骤缺 {key}"
+
+#. placeholder {0}: listOf(kinds)
+#: src/analysis/transform-steps.ts
+msgid "{path}：一个对象只写一个步骤，这里同时有 {0}"
+msgstr "{path}：一个对象只写一个步骤，这里同时有 {0}"
+
+#: src/analysis/plot-spec.ts
+msgid "{path}：不能用 image 标记：规格里不放图片"
+msgstr "{path}：不能用 image 标记：规格里不放图片"
+
+#. placeholder {0}: String(type)
+#. placeholder {1}: listOf(PLOT_MARKS)
+#: src/analysis/plot-spec.ts
+msgid "{path}：标记 {0} 不在白名单里，可用的标记：{1}"
+msgstr "{path}：标记 {0} 不在白名单里，可用的标记：{1}"
+
+#. placeholder {0}: names.length ? listOf(names) : '空对象'
+#. placeholder {1}: listOf(TRANSFORM_STEPS)
+#: src/analysis/transform-steps.ts
+msgid "{path}：步骤 {0} 不在白名单里，可用的步骤：{1}"
+msgstr "{path}：步骤 {0} 不在白名单里，可用的步骤：{1}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：步骤要是一个对象"
+msgstr "{path}：步骤要是一个对象"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：筛选要写成表达式文字，或一个对象：有 field，再有 equal、lt、lte、gt、gte、range、oneOf、valid 中的一个"
+msgstr "{path}：筛选要写成表达式文字，或一个对象：有 field，再有 equal、lt、lte、gt、gte、range、oneOf、valid 中的一个"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：表达式太长（超过 {MAX_EXPRESSION_CHARS} 个字符）"
+msgstr "{path}：表达式太长（超过 {MAX_EXPRESSION_CHARS} 个字符）"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}：要是一条表达式（文字）"
+msgstr "{path}：要是一条表达式（文字）"
+
+#: src/analysis/plot-spec.ts
+msgid "{path}：规格嵌套太深（超过 {MAX_DEPTH} 层）"
+msgstr "{path}：规格嵌套太深（超过 {MAX_DEPTH} 层）"
+
+#. placeholder {0}: listOf(KEYS[kind])
+#: src/analysis/transform-steps.ts
+msgid "{path}/{key}：{kind} 步骤没有这个键，可用的键：{0}"
+msgstr "{path}/{key}：{kind} 步骤没有这个键，可用的键：{0}"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{key}：筛选不能读选择（交互），改用表达式或 field 谓词"
+msgstr "{path}/{key}：筛选不能读选择（交互），改用表达式或 field 谓词"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{kind}：要是一个数组，元素如 { \"op\": \"mean\", \"field\": \"x\", \"as\": \"avg\" }"
+msgstr "{path}/{kind}：要是一个数组，元素如 { \"op\": \"mean\", \"field\": \"x\", \"as\": \"avg\" }"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/{kind}/{j}：要写 op 和 as（新列的名字）"
+msgstr "{path}/{kind}/{j}：要写 op 和 as（新列的名字）"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/as：要是新列的名字（文字）"
+msgstr "{path}/as：要是新列的名字（文字）"
+
+#: src/analysis/transform-steps.ts
+msgid "{path}/fold：要是列名的数组"
+msgstr "{path}/fold：要是列名的数组"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.added"
@@ -538,6 +818,43 @@ msgstr "{pending}新增 {length} 条"
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.added"
 msgstr "{pending}新增 {length} 条{label}"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/args/cite：由平台填，不用写；要来源角标在 Readout、Headline 上写 \"cite\": true"
+msgstr "{pointer}/args/cite：由平台填，不用写；要来源角标在 Readout、Headline 上写 \"cite\": true"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/cite：值要用 field 从 query 取的表里取数，才有来源可写"
+msgstr "{pointer}/cite：值要用 field 从 query 取的表里取数，才有来源可写"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/cite：只写 true，来源由平台从产出这个数的 query 取，不用自己写"
+msgstr "{pointer}/cite：只写 true，来源由平台从产出这个数的 query 取，不用自己写"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"call\": \"stats\", \"args\": … } }"
+msgstr "{pointer}/data：要把规格里的 data.name 映射到平台函数，如 { \"rows\": { \"call\": \"stats\", \"args\": … } }"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data：规格用了 data.name \"{name}\"，这里没有给它的平台函数"
+msgstr "{pointer}/data：规格用了 data.name \"{name}\"，这里没有给它的平台函数"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/data/{name}：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "{pointer}/data/{name}：要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/params：写成 { \"path\": \"/params\" }，输入控件的值才会进图"
+msgstr "{pointer}/params：写成 { \"path\": \"/params\" }，输入控件的值才会进图"
+
+#: src/analysis/definition.ts
+msgid "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
+msgstr "{pointer}/parts：要是一列：文字，或 { \"value\": 平台函数的调用, \"format\": \"percent\" }"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/depth.ts
+msgid "service.binance.depthRealign"
+msgstr "{reason}，正在重新取订单簿快照"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -1044,6 +1361,11 @@ msgstr "{where}.title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgid "{where}.width 要是 1 到 {MAX_OBJECT_WIDTH} 的数（默认 1）"
 msgstr "{where}.width 要是 1 到 {MAX_OBJECT_WIDTH} 的数（默认 1）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.retryIn"
+msgstr "{why}，{seconds} 秒后重连"
+
 #. placeholder {0}: zoneOffsetLabel(zone, at)
 #: src/time/zone.ts
 msgid "{zone}（{0}）"
@@ -1056,6 +1378,16 @@ msgstr "「{name}」（{scope}）"
 #: src/shell/WorkspaceInUse.tsx
 msgid "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
 msgstr "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.limitPrice"
+msgstr "@{price}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.delist_risk.label"
+msgstr "*ST"
 
 #: src/connections/alice-sim.ts
 msgid "# 模拟复盘报告"
@@ -1074,14 +1406,28 @@ msgstr "1 周"
 msgid "1 天"
 msgstr "1 天"
 
+#: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 #: src/shell/alert-form.ts
 msgid "1 小时"
 msgstr "1 小时"
 
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.label.Y"
+msgstr "1 年"
+
 #: src/analysis/economic-calendar.ts
 msgid "14 天"
 msgstr "14 天"
+
+#: src/analysis/tools.ts
+msgid "15 分钟"
+msgstr "15 分钟"
+
+#: src/analysis/tools.ts
+msgid "1R 目标价"
+msgstr "1R 目标价"
 
 #: src/shell/LayoutMenu.tsx
 msgid "2 列"
@@ -1107,9 +1453,14 @@ msgstr "2×2"
 msgid "24 小时成交额"
 msgstr "24 小时成交额"
 
+#: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "24 小时涨跌"
 msgstr "24 小时涨跌"
+
+#: src/analysis/tools.ts
+msgid "2R 目标价"
+msgstr "2R 目标价"
 
 #: src/shell/LayoutMenu.tsx
 msgid "3 列"
@@ -1139,6 +1490,10 @@ msgstr "3×3"
 msgid "30 天"
 msgstr "30 天"
 
+#: src/analysis/tools.ts
+msgid "3R 目标价"
+msgstr "3R 目标价"
+
 #: src/shell/LayoutMenu.tsx
 msgid "4 列"
 msgstr "4 列"
@@ -1147,6 +1502,7 @@ msgstr "4 列"
 msgid "4 列 × 2 行"
 msgstr "4 列 × 2 行"
 
+#: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "4 小时"
 msgstr "4 小时"
@@ -1154,6 +1510,10 @@ msgstr "4 小时"
 #: src/shell/LayoutMenu.tsx
 msgid "4 行"
 msgstr "4 行"
+
+#: src/analysis/tools.ts
+msgid "5 分钟"
+msgstr "5 分钟"
 
 #: src/shell/LayoutMenu.tsx
 msgid "5 列"
@@ -1199,9 +1559,49 @@ msgstr "9 列"
 msgid "9 行"
 msgstr "9 行"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.ashare"
+msgstr "A 股"
+
 #: src/connections/dataset-names.ts
 msgid "A 股主要指数"
 msgstr "A 股主要指数"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.name"
+msgstr "A 股公开数据"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noTrading"
+msgstr "A 股公开数据只有行情，不能下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noAccount"
+msgstr "A 股公开数据只有行情，没有账户"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noData"
+msgstr "A 股公开数据没有这项数据"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noReplay"
+msgstr "A 股公开数据这一版还没接回放"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noDepth"
+msgstr "A 股公开数据这一版还没接订单簿（腾讯快照只有五档）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.noTrades"
+msgstr "A 股公开数据这一版还没接逐笔"
 
 #: src/connections/dataset-names.ts
 msgid "A 股复权因子"
@@ -1304,6 +1704,10 @@ msgstr "Agent 报告"
 msgid "Agent 生成 · 未核对"
 msgstr "Agent 生成 · 未核对"
 
+#: src/analysis/tools.ts
+msgid "Agent 给的工具"
+msgstr "Agent 给的工具"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent 试穿"
 msgstr "Agent 试穿"
@@ -1367,6 +1771,10 @@ msgstr "batches 里有不合法的批次"
 msgid "panel.bidAskTape.title"
 msgstr "Bid/Ask Tape"
 
+#: src/analysis/plot-spec.ts
+msgid "bind 绑到页面控件，用输入控件组件"
+msgstr "bind 绑到页面控件，用输入控件组件"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.badBy"
@@ -1400,6 +1808,14 @@ msgstr "counts 要有 ours、theirs、matched 三个非负整数"
 #: src/shell/TranslationEditor.tsx
 msgid "Ctrl+Enter"
 msgstr "Ctrl+Enter"
+
+#: src/analysis/plot-spec.ts
+msgid "data 只许写 name"
+msgstr "data 只许写 name"
+
+#: src/analysis/definition.ts
+msgid "dataModel 要是一个对象"
+msgstr "dataModel 要是一个对象"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1479,6 +1895,16 @@ msgid "execution.margin.badKind"
 msgstr "kind 是 leverage 或 mode"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/store.ts
+msgid "service.trading.store.kvWrite"
+msgstr "kv 写不进去：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/store.ts
+msgid "service.trading.store.kvRead"
+msgstr "kv 读不出来：{detail}"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.margin.notObject"
 msgstr "margin 要是对象"
@@ -1511,9 +1937,84 @@ msgstr "name 要是 1 到 {MAX_NAME} 个字"
 msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthRejected"
+msgstr "OKX 拒绝了订单簿订阅：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.subscribeRejected"
+msgstr "OKX 拒绝了订阅：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.keyRejected"
+msgstr "OKX 拒绝了这把密钥"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.rejected"
+msgstr "OKX 拒绝了这把密钥：{detail}"
+
 #: src/connections/engine.ts
 msgid "OKX 模拟盘"
 msgstr "OKX 模拟盘"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.noDepthHistory"
+msgstr "OKX 没有公开的历史订单簿"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.noVolumeAtPrice"
+msgstr "OKX 没有按价格汇总的成交接口，不拿 K 线凑"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.other"
+msgstr "OKX 没有通过验证：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.noTradeQuotes"
+msgstr "OKX 的公开逐笔不带成交前后的买一卖一"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.replayHistory"
+msgstr "OKX 的历史逐笔只能取最近 3 个月，这一段回放没有逐笔"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.marketDown"
+msgstr "OKX 行情连接断开，正在重连"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthLinkDown"
+msgstr "OKX 行情连接断开，重连后会重新取整本"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.subscribeFailed"
+msgstr "OKX 订阅出错 {code}：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.readFailedRetry"
+msgstr "OKX 账户读取失败，正在重试"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.reconnecting"
+msgstr "OKX 账户连接断开，正在重连"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.downReconcile"
+msgstr "OKX 账户连接断开，正在重连；恢复后会用 REST 对账"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -1680,6 +2181,10 @@ msgstr "request.side 是 buy 或 sell"
 msgid "ledger.intent.requestBadType"
 msgstr "request.type 不合法"
 
+#: src/analysis/plot-spec.ts
+msgid "select 选择，#1021 才做"
+msgstr "select 选择，#1021 才做"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badSide"
@@ -1698,6 +2203,11 @@ msgstr "Smart Tape"
 #: src/analysis/script/definition.ts
 msgid "source 要是脚本的源码"
 msgstr "source 要是脚本的源码"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.st.label"
+msgstr "ST"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1813,6 +2323,10 @@ msgstr "Worker"
 msgid "YAML 写得不对：{detail}"
 msgstr "YAML 写得不对：{detail}"
 
+#: src/analysis/tools.ts
+msgid "σ（每根收益的标准差）"
+msgstr "σ（每根收益的标准差）"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.tooManyWorking"
@@ -1823,9 +2337,18 @@ msgstr "一个账户最多 {MAX_WORKING} 张挂单"
 msgid "ledger.account.tooManyMargins"
 msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.maxStreams"
+msgstr "一条币安连接最多订 {count} 个流"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "一条提示显示几秒"
 msgstr "一条提示显示几秒"
+
+#: src/analysis/katana-catalog.tsx
+msgid "一样大"
+msgstr "一样大"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -1886,6 +2409,11 @@ msgstr "上下文"
 msgid "上个月"
 msgstr "上个月"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.sse.name"
+msgstr "上交所"
+
 #: src/shell/AlertDialog.tsx
 msgid "上沿"
 msgstr "上沿"
@@ -1897,6 +2425,14 @@ msgstr "上沿要高过下沿"
 #: src/time/zone.ts
 msgid "上海"
 msgstr "上海"
+
+#: src/analysis/katana-catalog.tsx
+msgid "上涨"
+msgstr "上涨"
+
+#: src/analysis/tools.ts
+msgid "上涨占比"
+msgstr "上涨占比"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "上游没取到"
@@ -1929,6 +2465,10 @@ msgstr "下单面板"
 msgid "下沿"
 msgstr "下沿"
 
+#: src/analysis/katana-catalog.tsx
+msgid "下跌"
+msgstr "下跌"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "下载"
 msgstr "下载"
@@ -1944,6 +2484,10 @@ msgstr "不再询问"
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "不再询问的期限"
 msgstr "不再询问的期限"
+
+#: src/analysis/katana-catalog.tsx
+msgid "不分组"
+msgstr "不分组"
 
 #. placeholder {0}: formatDayMinute(keep)
 #: src/shell/AlertDialog.tsx
@@ -1966,6 +2510,14 @@ msgstr "不按当前品种"
 msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
 msgstr "不支持 gettext 的复数形式，复数写在 ICU 里"
 
+#: src/analysis/plot-spec.ts
+msgid "不支持 projection（地图）"
+msgstr "不支持 projection（地图）"
+
+#: src/analysis/plot-spec.ts
+msgid "不支持 selection（交互，#1021 才做）"
+msgstr "不支持 selection（交互，#1021 才做）"
+
 #: src/i18n/compile.ts
 msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
 msgstr "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
@@ -1981,9 +2533,15 @@ msgid "ledger.backup.notBackup"
 msgstr "不是 KATANA 台账的备份文件"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/analysis/definition.ts
 #: src/analysis/script/definition.ts
 msgid "不是合法的 JSON：{0}"
 msgstr "不是合法的 JSON：{0}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.notBinance"
+msgstr "不是币安的品种：{ref}"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "不生效的也画，颜色淡、不能拖"
@@ -1992,6 +2550,62 @@ msgstr "不生效的也画，颜色淡、不能拖"
 #: src/connections/alice-sim.ts
 msgid "不画"
 msgstr "不画"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 background：背景由主题给"
+msgstr "不能写 background：背景由主题给"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 config：外观由主题给"
+msgstr "不能写 config：外观由主题给"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 data.format"
+msgstr "不能写 data.format"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 data.url：不加载外部数据，数据只从平台函数进"
+msgstr "不能写 data.url：不加载外部数据，数据只从平台函数进"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 href：规格里不放链接"
+msgstr "不能写 href：规格里不放链接"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 url：规格里不放链接、也不加载外部资源"
+msgstr "不能写 url：规格里不放链接、也不加载外部资源"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写 usermeta"
+msgstr "不能写 usermeta"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写加载器"
+msgstr "不能写加载器"
+
+#: src/analysis/plot-spec.ts
+msgid "不能写死数据（data.values）：数据只从平台函数进，写 { \"name\": \"…\" } 并在 Plot 的 data 属性里映射到函数"
+msgstr "不能写死数据（data.values）：数据只从平台函数进，写 { \"name\": \"…\" } 并在 Plot 的 data 属性里映射到函数"
+
+#: src/analysis/plot-spec.ts
+msgid "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
+msgstr "不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.graticule 生成数据"
+msgstr "不能用 data.graticule 生成数据"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.sequence 生成数据：数据只从平台函数进"
+msgstr "不能用 data.sequence 生成数据：数据只从平台函数进"
+
+#: src/analysis/plot-spec.ts
+msgid "不能用 data.sphere 生成数据"
+msgstr "不能用 data.sphere 生成数据"
+
+#: src/analysis/expression.ts
+msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
+msgstr "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "不要 token"
@@ -2017,6 +2631,11 @@ msgstr "不认得的操作"
 msgid "execution.risk.unknownKind"
 msgstr "不认得这种限额"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.unknownProvider"
+msgstr "不认识的提供方（现在只有 okx）"
+
 #: src/connections/data-sources.ts
 msgid "不认识这个品种：{ref}（要写成「代码@交易所」）"
 msgstr "不认识这个品种：{ref}（要写成「代码@交易所」）"
@@ -2038,6 +2657,11 @@ msgstr "中"
 msgid "中及以上"
 msgstr "中及以上"
 
+#. js-lingui-explicit-id
+#: packages/service/src/secrets/vault.ts
+msgid "service.vault.badKeyLength"
+msgstr "主密钥的长度不对（要 32 字节）"
+
 #: src/shell/MainMenu.tsx
 msgid "主菜单"
 msgstr "主菜单"
@@ -2051,6 +2675,11 @@ msgstr "主题"
 msgctxt "tooltip"
 msgid "之后新建的工作区不在范围里，要在这里勾上"
 msgstr "之后新建的工作区不在范围里，要在这里勾上"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.buy"
+msgstr "买"
 
 #: src/analysis/economic-calendar.ts
 msgid "事件"
@@ -2102,6 +2731,21 @@ msgstr "交易已锁定（只许减仓）：不能开仓、加仓，可以平仓
 msgid "交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。"
 msgstr "交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.storeUnreadable"
+msgstr "交易库读不出来，不能下单：{reasons}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/store.ts
+msgid "service.trading.store.unreadable"
+msgstr "交易库读不出来：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.venue"
+msgstr "交易所"
+
 #: src/connections/connection-view.ts
 #: src/shell/SymbolSearch.tsx
 #: src/time/zone.ts
@@ -2130,6 +2774,21 @@ msgstr "交易日志"
 msgctxt "tooltip"
 msgid "交易未锁定。点一下锁上：锁上后只许减仓，不能开仓、加仓"
 msgstr "交易未锁定。点一下锁上：锁上后只许减仓，不能开仓、加仓"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.startFailed"
+msgstr "交易模块启动失败：{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.disabled"
+msgstr "交易模块没有启用"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.starting"
+msgstr "交易模块还在启动，稍后再试"
 
 #: src/shell/TradeLockToggle.tsx
 msgid "交易锁"
@@ -2231,14 +2890,30 @@ msgstr "仓位"
 msgid "execution.risk.fewInstruments"
 msgstr "仓位不到两个品种，暂不适用"
 
+#: src/analysis/tools.ts
+msgid "仓位数量"
+msgstr "仓位数量"
+
+#: src/analysis/tools.ts
+msgid "仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多算，反之做空；1R 是入场价到止损价的距离。入场价等于止损价时算不出，读数显示「—」。"
+msgstr "仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多算，反之做空；1R 是入场价到止损价的距离。入场价等于止损价时算不出，读数显示「—」。"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.position-calculator.title"
 msgstr "仓位计算器"
 
+#: src/analysis/tools.ts
+msgid "仓位计算器"
+msgstr "仓位计算器"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "以后都不问"
+
+#: src/analysis/tools.ts
+msgid "价位"
+msgstr "价位"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -2255,6 +2930,7 @@ msgstr "价位合并：加大一档"
 msgid "hotkey.dom.autoScale.name"
 msgstr "价位合并：自动"
 
+#: src/analysis/tools.ts
 #: src/shell/AlertDialog.tsx
 msgid "价格"
 msgstr "价格"
@@ -2355,6 +3031,11 @@ msgstr "保存"
 msgid "保存名字"
 msgstr "保存名字"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.unreadableAfterSave"
+msgstr "保存后读不出来"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "保存失败：本机存储不可用"
 msgstr "保存失败：本机存储不可用"
@@ -2382,6 +3063,11 @@ msgstr "保证金模式与杠杆只由适配器记在模拟、回放、实盘账
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.badMode"
 msgstr "保证金模式是 {list}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.vaultWriteFailed"
+msgstr "保险箱写入失败"
 
 #: src/logging/log.ts
 msgid "信息"
@@ -2443,10 +3129,23 @@ msgstr "克隆"
 msgid "hotkey.chart.cloneDrawing.name"
 msgstr "克隆选中的绘图"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.note"
+msgstr "免 Key 的公开行情，只读；永续没有秒级 K 线，回放里永续的逐笔只有最近 48 小时；强平只有永续有且只有实时的（从连上起记，不回补，每个品种每秒最多一笔）；成交前后的买一卖一只有实时逐笔带"
+
 #: src/shell/ShellDialogs.tsx
 msgctxt "tooltip"
 msgid "入口已经就位，功能还没做。"
 msgstr "入口已经就位，功能还没做。"
+
+#: src/analysis/tools.ts
+msgid "入场"
+msgstr "入场"
+
+#: src/analysis/tools.ts
+msgid "入场价"
+msgstr "入场价"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2464,6 +3163,16 @@ msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
 #: src/shell/SymbolSearch.tsx
 msgid "全选"
 msgstr "全选"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.all"
+msgstr "全部"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.all"
+msgstr "全部"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -2511,6 +3220,11 @@ msgstr "公布"
 #: src/connections/connection-state.ts
 msgid "公开行情，没有账户"
 msgstr "公开行情，没有账户"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.note"
+msgstr "公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计，资金费率这一版没接"
 
 #: src/shell/SymbolSearch.tsx
 msgid "公式"
@@ -2678,10 +3392,18 @@ msgstr "最多同时显示"
 msgid "execution.risk.limit.topConcentration.description"
 msgstr "最大单品种市值占总名义敞口的比例；仓位不止一个品种时才有意义"
 
+#: src/analysis/tools.ts
+msgid "最大回撤"
+msgstr "最大回撤"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "最大笔数"
+
+#: src/analysis/tools.ts
+msgid "最新价"
+msgstr "最新价"
 
 #: src/shell/QuickSearch.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -2692,6 +3414,15 @@ msgstr "最近"
 msgid "最近处理的"
 msgstr "最近处理的"
 
+#: src/analysis/tools.ts
+msgid "最近收盘"
+msgstr "最近收盘"
+
+#: src/analysis/tools.ts
+msgctxt "headline"
+msgid "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
+msgstr "最近收盘一根 {ret}，高于近 {n} 根里的 {pctile}%"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.decisionQueue.title"
@@ -2701,6 +3432,11 @@ msgstr "决策队列"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.cooldownNotOver"
 msgstr "冷却还没到"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.positionMode.net"
+msgstr "净仓位"
 
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -2723,6 +3459,10 @@ msgstr "出错"
 msgid "出错：{0}"
 msgstr "出错：{0}"
 
+#: src/analysis/views/HistogramView.tsx
+msgid "分布"
+msgstr "分布"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.analysis-tools.title"
@@ -2736,6 +3476,15 @@ msgstr "分析组件"
 #: src/shell/SymbolSearch.tsx
 msgid "分类"
 msgstr "分类"
+
+#: src/analysis/katana-catalog.tsx
+msgid "分组"
+msgstr "分组"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.M"
+msgstr "分钟"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -2864,8 +3613,14 @@ msgstr "切过去"
 msgid "刚才"
 msgstr "刚才"
 
-#: src/ui/use-badge-names.ts
-msgid "创业板"
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.chinext.label"
+msgstr "创"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.chinext.name"
 msgstr "创业板"
 
 #: src/shell/TranslationsSettingsPage.tsx
@@ -2944,6 +3699,10 @@ msgstr "删除这种语言"
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "删除选中的绘图"
 
+#: src/analysis/tools.ts
+msgid "到"
+msgstr "到"
+
 #: src/shell/AlertDialog.tsx
 msgid "到期"
 msgstr "到期"
@@ -2983,6 +3742,11 @@ msgstr "加到当前的图上"
 msgid "加密行情"
 msgstr "加密行情"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.crypto"
+msgstr "加密货币"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "加载"
 msgstr "加载"
@@ -3019,14 +3783,35 @@ msgstr "动作"
 msgid "ledger.fail.badAction"
 msgstr "动作不合法"
 
-#: src/ui/use-badge-names.ts
-msgid "北交所"
+#: src/analysis/tools.ts
+msgid "动作不合法"
+msgstr "动作不合法"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.bse.mark"
+msgstr "北"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.bse.label"
+msgstr "北"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.bse.name"
+msgstr "北交所"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.bse.name"
 msgstr "北交所"
 
 #: src/shell/QuickSearch.tsx
 msgid "匹配 {alias}"
 msgstr "匹配 {alias}"
 
+#: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "区间涨跌"
 msgstr "区间涨跌"
@@ -3056,6 +3841,16 @@ msgstr "协调世界时"
 msgid "单图"
 msgstr "单图"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.level.2"
+msgstr "单币种保证金模式"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.sell"
+msgstr "卖"
+
 #. placeholder {0}: parts.join('，')
 #: src/i18n/translation-rows.ts
 msgid "占位符和源文对不上：{0}"
@@ -3076,6 +3871,11 @@ msgstr "历史缓存上限"
 #: src/connections/connection-view.ts
 msgid "原因"
 msgstr "原因"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.unknownCause"
+msgstr "原因不明"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "原数"
@@ -3126,24 +3926,44 @@ msgstr "参数 {index} 的 title 要是 1 到 {MAX_TITLE} 个字的名字"
 msgid "参数 {index} 的 type 只能是 {0}"
 msgstr "参数 {index} 的 type 只能是 {0}"
 
+#: src/analysis/tools.ts
+msgid "参数「{key}」不存在"
+msgstr "参数「{key}」不存在"
+
+#: src/analysis/tools.ts
+msgid "参数「{key}」要是数字"
+msgstr "参数「{key}」要是数字"
+
+#: src/analysis/tools.ts
+msgid "参数「{key}」要是文字"
+msgstr "参数「{key}」要是文字"
+
 #: src/shell/ShellDialogs.tsx
 msgid "参照"
 msgstr "参照"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.positionMode.longShort"
+msgstr "双向持仓"
 
 #: src/shell/MainMenu.tsx
 msgid "反馈问题"
 msgstr "反馈问题"
 
-#. placeholder {0}: value.unavailable
 #: src/analysis/RawDataView.tsx
-msgid "取不到：{0}"
-msgstr "取不到：{0}"
+msgid "取不到："
+msgstr "取不到："
 
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
 #: src/shell/CustomSourceEditor.tsx
 msgid "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
+
+#: src/analysis/functions.ts
+msgid "取数失败，服务没有说原因"
+msgstr "取数失败，服务没有说原因"
 
 #: src/shell/AlertDialog.tsx
 #: src/shell/ConnectionForm.tsx
@@ -3173,9 +3993,29 @@ msgstr "取消改名"
 msgid "hotkey.chart.cancelTool.name"
 msgstr "取消绘图工具、选中、读数模式或聚焦的交易"
 
+#. placeholder {0}: sub(reasonText(error))
+#: src/analysis/functions.ts
+msgid "变换失败：{0}"
+msgstr "变换失败：{0}"
+
+#. placeholder {0}: sub(problems[0])
+#: src/analysis/functions.ts
+msgid "变换步骤不合规：{0}"
+msgstr "变换步骤不合规：{0}"
+
 #: src/shell/SymbolSearch.tsx
 msgid "叠加品种"
 msgstr "叠加品种"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.passphraseLabel"
+msgstr "口令（Passphrase）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/store.ts
+msgid "service.trading.store.busy"
+msgstr "另一个服务进程占着这个数据目录，这个进程不启用交易模块"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3232,6 +4072,11 @@ msgstr "只许减仓"
 msgid "只读"
 msgstr "只读"
 
+#: src/analysis/tools.ts
+msgctxt "headline"
+msgid "可开 {size}，名义 {notional}，占权益 {leverage}"
+msgstr "可开 {size}，名义 {notional}，占权益 {leverage}"
+
 #: src/ui/Cite.tsx
 msgid "可得时点"
 msgstr "可得时点"
@@ -3245,14 +4090,34 @@ msgid "台账、订单、仓位、交易锁状态"
 msgstr "台账、订单、仓位、交易锁状态"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerUnavailableShort"
+msgstr "台账存储打不开"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerUnavailable"
+msgstr "台账存储打不开，不能下单"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.cleared"
 msgstr "台账已清空"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerLockedShort"
+msgstr "台账是旧格式，只读"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.oldFormatShort"
 msgstr "台账是旧格式，只读"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerLocked"
+msgstr "台账是旧格式，只读；不能下单"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
@@ -3288,6 +4153,11 @@ msgid "台账补录必须经人确认（决策记录 0014），不提供「允�
 msgstr "台账补录必须经人确认（决策记录 0014），不提供「允许」"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ledgerUnreadable"
+msgstr "台账读不出来：{detail}"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.loading"
 msgstr "台账还在加载，稍后再试"
@@ -3314,6 +4184,11 @@ msgstr "右下"
 msgid "合并后的完整目录"
 msgstr "合并后的完整目录"
 
+#. js-lingui-explicit-id
+#: packages/market/src/resample-feed.ts
+msgid "market.resample.baseFailed"
+msgstr "合成 {interval} 时补桶内的底柱失败：{reason}"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
@@ -3327,6 +4202,10 @@ msgstr "同日亏的口径，盈利方向；到了就不让再开新仓"
 msgctxt "tooltip"
 msgid "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
 msgstr "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
+
+#: src/analysis/tools.ts
+msgid "名义价值（USDT）"
+msgstr "名义价值（USDT）"
 
 #: src/shell/MyStuff.tsx
 msgid "名字"
@@ -3393,6 +4272,19 @@ msgctxt "tooltip"
 msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
 msgstr "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
 
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.W"
+msgstr "周"
+
+#: src/analysis/tools.ts
+msgid "周期"
+msgstr "周期"
+
+#: src/analysis/tools.ts
+msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
+msgstr "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
+
 #: src/shell/QuickSearch.tsx
 msgid "命令"
 msgstr "命令"
@@ -3411,6 +4303,7 @@ msgstr "命令搜索"
 msgid "execution.risk.nochange"
 msgstr "和现在的限额一样，没有改动"
 
+#: src/analysis/tools.ts
 #: src/shell/AlertDialog.tsx
 msgid "品种"
 msgstr "品种"
@@ -3490,6 +4383,11 @@ msgstr "回放交易"
 msgid "ledger.account.replayByAdapter"
 msgstr "回放交易的设置只由适配器记在回放账户上"
 
+#. js-lingui-explicit-id
+#: packages/market/src/history-replay.ts
+msgid "market.replay.barsFailed"
+msgstr "回放取 K 线失败：{reason}"
+
 #: src/shell/ReplaySettingsPage.tsx
 msgid "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
 msgstr "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
@@ -3498,6 +4396,11 @@ msgstr "回放取过的交易所历史存在本机，同一段第二次回放不
 msgctxt "tooltip"
 msgid "回放取过的交易所历史存在本机：看占用、改上限、清空历史缓存"
 msgstr "回放取过的交易所历史存在本机：看占用、改上限、清空历史缓存"
+
+#. js-lingui-explicit-id
+#: packages/market/src/history-replay.ts
+msgid "market.replay.tradesFailed"
+msgstr "回放取逐笔失败：{reason}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3519,6 +4422,11 @@ msgstr "回放账户的绑定与进度只由适配器改"
 #: src/panels/catalog.ts
 msgid "panel.backtest.title"
 msgstr "回测"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/store.ts
+msgid "service.trading.store.rollbackUnreadable"
+msgstr "回滚后台账读不出来：{detail}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -3659,9 +4567,18 @@ msgstr "在现价添加提醒"
 msgid "在终端里运行："
 msgstr "在终端里运行："
 
+#: src/analysis/katana-catalog.tsx
+msgid "在联动组里换到 {value}"
+msgstr "在联动组里换到 {value}"
+
 #: src/shell/AccountSummary.tsx
 msgid "在途委托"
 msgstr "在途委托"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.inflightUnreadable"
+msgstr "在途记录读不出来：{detail}"
 
 #: src/shell/ChatAgents.tsx
 #: src/shell/Gate.tsx
@@ -3682,6 +4599,10 @@ msgstr "场所里没有这张订单"
 #: packages/execution/src/gateway.ts
 msgid "execution.ended.venueLostOrder"
 msgstr "场所里没有这张订单（上一次页面留下的），撤掉它"
+
+#: src/analysis/tools.ts
+msgid "均值"
+msgstr "均值"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3743,6 +4664,11 @@ msgid "复权因子"
 msgstr "复权因子"
 
 #. js-lingui-explicit-id
+#: packages/market/src/adjust.ts
+msgid "market.adjust.factorsFailed"
+msgstr "复权因子没取到：{reason}"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.noteTooLong"
 msgstr "复盘笔记不超过 {MAX_REVIEW_NOTE} 字"
@@ -3757,6 +4683,11 @@ msgctxt "外部来源的点阵标，一个字"
 msgid "外"
 msgstr "外"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.forex"
+msgstr "外汇"
+
 #: src/shell/settings-pages.ts
 msgid "外观"
 msgstr "外观"
@@ -3765,6 +4696,11 @@ msgstr "外观"
 #: src/shell/AlertToasts.tsx
 msgid "外部下单"
 msgstr "外部下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.message"
+msgstr "外部下单：{instId} {side} {size} {price}（tag「{tag}」，不是 KATANA 下的）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3787,6 +4723,11 @@ msgstr "外部来源：{label}"
 msgid "多了一个右花括号"
 msgstr "多了一个右花括号"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.unknownFields"
+msgstr "多了不认识的字段（{count} 个）"
+
 #. placeholder {0}: list(extra)
 #: src/i18n/translation-rows.ts
 msgid "多出 {0}"
@@ -3796,6 +4737,15 @@ msgstr "多出 {0}"
 #: packages/ledger/src/replay-report.ts
 msgid "ledger.side.long"
 msgstr "多头"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.commodities"
+msgstr "大宗商品"
+
+#: src/analysis/katana-catalog.tsx
+msgid "大小来自"
+msgstr "大小来自"
 
 #: src/analysis/economic-calendar.ts
 msgid "天数"
@@ -3818,6 +4768,10 @@ msgstr "委托"
 msgid "字段"
 msgstr "字段"
 
+#: src/analysis/tools.ts
+msgid "存下的工具定义不合规"
+msgstr "存下的工具定义不合规"
+
 #: src/shell/MainMenu.tsx
 msgid "学习"
 msgstr "学习"
@@ -3832,9 +4786,14 @@ msgstr "完成"
 msgid "官方"
 msgstr "官方"
 
+#: src/analysis/AnalysisSurface.tsx
 #: src/shell/my-stuff.ts
 msgid "定义不合规"
 msgstr "定义不合规"
+
+#: src/analysis/definition.ts
+msgid "定义太大（超过 {MAX_DEFINITION_CHARS} 个字符）"
+msgstr "定义太大（超过 {MAX_DEFINITION_CHARS} 个字符）"
 
 #: src/analysis/script/definition.ts
 msgid "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
@@ -3843,6 +4802,19 @@ msgstr "定义太长（最多 {MAX_SCRIPT_CHARS} 个字）"
 #: src/analysis/script/definition.ts
 msgid "定义要是一个对象"
 msgstr "定义要是一个对象"
+
+#: src/analysis/definition.ts
+msgid "定义要是一个对象，有 title、components、dataModel 三项"
+msgstr "定义要是一个对象，有 title、components、dataModel 三项"
+
+#: src/analysis/definition.ts
+msgid "定义里有网址：分析组件不取外部地址，数据只走平台函数"
+msgstr "定义里有网址：分析组件不取外部地址，数据只走平台函数"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.tickFailed"
+msgstr "定时任务出错：{detail}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3858,6 +4830,11 @@ msgstr "实盘"
 msgid "实盘"
 msgstr "实盘"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.liveNotOpen"
+msgstr "实盘账户暂未开放：这个连接的密钥已存好，账户通道只接模拟盘，实盘什么时候开放见产品稿「待定」"
+
 #: src/shell/ConnectionForm.tsx
 msgid "实盘账户还没开放。"
 msgstr "实盘账户还没开放。"
@@ -3869,6 +4846,21 @@ msgstr "实盘账户还没开放。开放以后，下单也要先过全局交易
 #: src/shell/ConnectionForm.tsx
 msgid "密钥保险箱用不了，不能保存：{reason}"
 msgstr "密钥保险箱用不了，不能保存：{reason}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.vaultUnusable"
+msgstr "密钥保险箱用不了：{reason}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.notActive"
+msgstr "密钥已存好，账户通道现在接着另一个模拟盘连接（一次只接一个）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/secrets/vault.ts
+msgid "service.vault.fileUnreadable"
+msgstr "密钥文件读不出来"
 
 #: src/shell/AgentsPane.tsx
 #: src/shell/ChatAgents.tsx
@@ -3937,6 +4929,11 @@ msgstr "导出范围"
 msgid "导航"
 msgstr "导航"
 
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.H"
+msgstr "小时"
+
 #. placeholder {0}: grant.name
 #: src/shell/AgentRow.tsx
 msgid "展开 {0} 的权限"
@@ -3945,6 +4942,11 @@ msgstr "展开 {0} 的权限"
 #: src/ui/DefinitionDiff.tsx
 msgid "展开 {count} 行"
 msgstr "展开 {count} 行"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.recoveryUnreadable"
+msgstr "崩溃恢复读不出来：{detail}"
 
 #: src/logging/log.ts
 #: src/shell/App.tsx
@@ -3978,6 +4980,10 @@ msgstr "工作区范围"
 #: src/panels/catalog.ts
 msgid "panel.group.tools.title"
 msgstr "工具"
+
+#: src/analysis/tools.ts
+msgid "工具定义不合规"
+msgstr "工具定义不合规"
 
 #: src/shell/LayoutMenu.tsx
 msgid "左 1 右 2"
@@ -4029,6 +5035,16 @@ msgstr "已保存一份（不再显示），填了就换掉"
 msgid "已保存到本机"
 msgstr "已保存到本机"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.badStored"
+msgstr "已保存的密钥格式不对，需要重新填写"
+
+#. js-lingui-explicit-id
+#: packages/service/src/secrets/vault.ts
+msgid "service.vault.cannotDecrypt"
+msgstr "已保存的密钥解不开：主密钥换过、文件被改过或损坏了，需要重新填写"
+
 #: src/shell/SymbolSearch.tsx
 msgid "已保存视图"
 msgstr "已保存视图"
@@ -4046,6 +5062,11 @@ msgstr "已停止"
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.written"
 msgstr "已写复盘"
+
+#. placeholder {0}: found.name
+#: src/analysis/tools.ts
+msgid "已删「{0}」"
+msgstr "已删「{0}」"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -4089,6 +5110,10 @@ msgstr "已在另一个窗口打开"
 #: src/shell/AgentInvite.tsx
 msgid "已复制"
 msgstr "已复制"
+
+#: src/analysis/tools.ts
+msgid "已复制为「{name}」"
+msgstr "已复制为「{name}」"
 
 #. placeholder {0}: nameOf(source!)
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -4221,6 +5246,11 @@ msgstr "已改"
 msgid "ledger.playbook.updated"
 msgstr "已改剧本「{name}」"
 
+#: src/analysis/tools.ts
+msgid "已改参数"
+msgstr "已改参数"
+
+#: src/analysis/tools.ts
 #: src/shell/MyStuff.tsx
 msgid "已改名为「{name}」"
 msgstr "已改名为「{name}」"
@@ -4273,6 +5303,10 @@ msgstr "已经是{mode} {leverage}x"
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.nameTaken"
 msgstr "已经有叫「{name}」的剧本"
+
+#: src/analysis/tools.ts
+msgid "已经有叫「{name}」的工具"
+msgstr "已经有叫「{name}」的工具"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -4346,9 +5380,74 @@ msgstr "已连接数据源里的品种和最新行情。"
 msgid "已连接本机服务"
 msgstr "已连接本机服务"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.name"
+msgstr "币安"
+
 #: src/connections/connection.ts
 msgid "币安"
 msgstr "币安"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.region451Stream"
+msgstr "币安不允许这个网络所在的地区连接（HTTP 451）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.noDepthHistory"
+msgstr "币安不提供订单簿历史，要自己长期记录"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.unsupportedSubscription"
+msgstr "币安不支持这个订阅"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.connectRefused"
+msgstr "币安拒绝了连接（HTTP {status}）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.subscribeRefused"
+msgstr "币安拒绝订阅 {stream}：{error}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.replayHistory"
+msgstr "币安永续的逐笔只能取最近 48 小时，这一段回放没有逐笔"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.noVolumeAtPrice"
+msgstr "币安没有按价位汇总的成交接口，这一版不拿逐笔去凑"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.unknownSymbol"
+msgstr "币安没有这个品种：{ref}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.noSpotLiquidations"
+msgstr "币安现货没有强平，只有 U 本位永续有"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.streamClosedWithReason"
+msgstr "币安行情连接断开（{code} {reason}）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.streamClosed"
+msgstr "币安行情连接断开（{code}）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.noData"
+msgstr "币安连接器没有这项数据"
 
 #: src/shell/AccountSummary.tsx
 msgid "币种"
@@ -4358,6 +5457,11 @@ msgstr "币种"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.currencyMismatch"
 msgstr "币种要和品种的计价币一致（{quote}）：回放交易没有汇率换算"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.marketPrice"
+msgstr "市价"
 
 #: src/shell/App.tsx
 msgid "市场"
@@ -4421,6 +5525,10 @@ msgstr "幅度（%）"
 msgid "alerts.rule.moveBelowZero"
 msgstr "幅度要大于 0"
 
+#: src/analysis/katana-catalog.tsx
+msgid "平"
+msgstr "平"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closedCount"
@@ -4430,6 +5538,15 @@ msgstr "平了 {done} 条"
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closePartial"
 msgstr "平了 {done} 条，{failed} 条没平：{message}"
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "平台函数出错"
+msgstr "平台函数出错"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthGap"
+msgstr "序号断档"
 
 #: src/logging/log.ts
 msgid "应用"
@@ -4447,6 +5564,11 @@ msgstr "开为「{0}」"
 #: src/shell/app-info.ts
 msgid "开发"
 msgstr "开发"
+
+#. js-lingui-explicit-id
+#: packages/service/src/dev/sim-source.ts
+msgid "service.sim.scope"
+msgstr "开发与测试"
 
 #: src/shell/ChatAgents.tsx
 msgctxt "tooltip"
@@ -4486,14 +5608,34 @@ msgstr "引擎节点停了"
 msgid "引擎节点停了并已退出，下面是最后一帧"
 msgstr "引擎节点停了并已退出，下面是最后一帧"
 
+#: src/analysis/tools.ts
+msgid "弱势低波动"
+msgstr "弱势低波动"
+
+#: src/analysis/tools.ts
+msgid "弱势高波动"
+msgstr "弱势高波动"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 
+#: src/analysis/tools.ts
+msgid "强势低波动"
+msgstr "强势低波动"
+
+#: src/analysis/tools.ts
+msgid "强势高波动"
+msgstr "强势高波动"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-scatter.title"
+msgstr "强弱象限"
+
+#: src/analysis/tools.ts
+msgid "强弱象限"
 msgstr "强弱象限"
 
 #: src/shell/SymbolSearch.tsx
@@ -4540,6 +5682,11 @@ msgstr "待确认："
 msgid "execution.invalid.tooManyPending"
 msgstr "待确认的订单最多 {MAX_PENDING} 张，先处理掉一些"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.pendingWrite"
+msgstr "待确认队列写不进去：{detail}"
+
 #: src/shell/HotkeySettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "快捷键"
@@ -4554,6 +5701,11 @@ msgstr "快捷键列表"
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.snapshot"
 msgstr "快照"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/book-sync.ts
+msgid "service.binance.book.snapshotOld"
+msgstr "快照 {snapshot} 比第一个缓冲事件 U={first} 还旧"
 
 #: src/shell/MainMenu.tsx
 msgid "快速上手"
@@ -4637,6 +5789,10 @@ msgstr "我的"
 #: src/shell/MyStuff.tsx
 msgid "我的东西"
 msgstr "我的东西"
+
+#: src/analysis/tools.ts
+msgid "我的工具"
+msgstr "我的工具"
 
 #: src/analysis/script/library.ts
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
@@ -4736,6 +5892,10 @@ msgstr "扩展包「{name}」的条目 id 必须以 {prefix} 开头"
 msgid "ledger.intent.approvalPair"
 msgstr "批准人和批准时间要么都写，要么都不写"
 
+#: src/analysis/AnalysisSurface.tsx
+msgid "找不到子组件"
+msgstr "找不到子组件"
+
 #: src/connections/local-service.ts
 msgid "找本机服务时出错"
 msgstr "找本机服务时出错"
@@ -4766,6 +5926,11 @@ msgstr "持仓模式"
 #: src/shell/AgentRow.tsx
 msgid "指定"
 msgstr "指定"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.indices"
+msgstr "指数"
 
 #: src/connections/agent-trust.ts
 msgid "指数"
@@ -4820,10 +5985,18 @@ msgctxt "tooltip"
 msgid "按现在的音量"
 msgstr "按现在的音量"
 
+#: src/analysis/tools.ts
+msgid "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
+msgstr "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
+
 #: src/shell/settings-pages.ts
 msgctxt "tooltip"
 msgid "按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置"
 msgstr "按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置"
+
+#: src/analysis/tools.ts
+msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
+msgstr "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "按配置接的数据源"
@@ -4997,6 +6170,11 @@ msgstr "撤销"
 msgid "操作"
 msgstr "操作"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.rejected"
+msgstr "操作被拒绝"
+
 #: src/connections/alice-sim.ts
 msgid "收到，你的回答："
 msgstr "收到，你的回答："
@@ -5006,11 +6184,24 @@ msgstr "收到，你的回答："
 msgid "panel.analysis-tool.returns-volatility.title"
 msgstr "收益与波动"
 
+#: src/analysis/tools.ts
+msgid "收益与波动"
+msgstr "收益与波动"
+
+#: src/analysis/tools.ts
+msgid "收益从"
+msgstr "收益从"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.title"
 msgstr "收益分布：当前在哪"
 
+#: src/analysis/tools.ts
+msgid "收益分布：当前在哪"
+msgstr "收益分布：当前在哪"
+
+#: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "收盘价"
 msgstr "收盘价"
@@ -5115,6 +6306,11 @@ msgstr "放宽已生效"
 msgid "execution.risk.cooling"
 msgstr "放宽要冷却 24 小时：期间旧限额继续管用，到点后再确认一次才生效"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthMalformed"
+msgstr "数据异常"
+
 #: src/analysis/RawDataView.tsx
 #: src/ui/Cite.tsx
 msgid "数据时点"
@@ -5124,6 +6320,11 @@ msgstr "数据时点"
 msgid "数据源"
 msgstr "数据源"
 
+#. js-lingui-explicit-id
+#: packages/market/src/resample-feed.ts
+msgid "market.resample.unsupported"
+msgstr "数据源不提供这个周期，也合不出来：{interval}"
+
 #: src/shell/AlertDialog.tsx
 msgid "数据源没连，连上之后才判断"
 msgstr "数据源没连，连上之后才判断"
@@ -5131,6 +6332,10 @@ msgstr "数据源没连，连上之后才判断"
 #: src/connections/data-sources.ts
 msgid "数据源里没有这个品种：{ref}"
 msgstr "数据源里没有这个品种：{ref}"
+
+#: src/analysis/tables.ts
+msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
+msgstr "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 
 #: src/analysis/RawDataView.tsx
 msgid "数据集回了 0 行"
@@ -5168,6 +6373,16 @@ msgstr "断开 {name}"
 msgid "断开，正在重连"
 msgstr "断开，正在重连"
 
+#. js-lingui-explicit-id
+#: packages/market/src/wire/serve.ts
+msgid "market.serve.liquidationsGap"
+msgstr "断线太久，中间的强平没补上"
+
+#. js-lingui-explicit-id
+#: packages/market/src/wire/serve.ts
+msgid "market.serve.tradesGap"
+msgstr "断线太久，中间的成交没补上"
+
 #: src/shell/SymbolSearch.tsx
 msgid "新价格坐标轴"
 msgstr "新价格坐标轴"
@@ -5195,6 +6410,10 @@ msgstr "新增 {0, plural, other {# 条}}，覆盖 {1, plural, other {# 条}}，
 #: src/ui/DefinitionDiff.tsx
 msgid "新增 {added} 行，删除 {removed} 行"
 msgstr "新增 {added} 行，删除 {removed} 行"
+
+#: src/analysis/tools.ts
+msgid "新工具的编号不合法"
+msgstr "新工具的编号不合法"
 
 #: src/shell/AddMenu.tsx
 msgid "新建"
@@ -5253,6 +6472,11 @@ msgstr "新闻"
 msgid "新面板"
 msgstr "新面板"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.external.noTag"
+msgstr "无"
+
 #: src/shell/AccountSummary.tsx
 #: src/shell/SymbolSearch.tsx
 msgid "无"
@@ -5270,6 +6494,11 @@ msgstr "无异常"
 #: src/shell/SymbolSearch.tsx
 msgid "无数据源"
 msgstr "无数据源"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.D"
+msgstr "日"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -5290,6 +6519,7 @@ msgstr "日志"
 msgid "execution.risk.limit.dailyProfit.name"
 msgstr "日盈上限"
 
+#: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "日线"
 msgstr "日线"
@@ -5358,6 +6588,11 @@ msgstr "更新 {size} 条{label}"
 msgid "ledger.update.needsIdAndPatch"
 msgstr "更新要有 id 与 patch"
 
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.MN"
+msgstr "月"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
 msgstr "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
@@ -5392,6 +6627,26 @@ msgstr "服务里存的密钥读不出来：打开设置，重新填一次"
 msgid "服务里没有这个连接的密钥：打开设置，重新填一次"
 msgstr "服务里没有这个连接的密钥：打开设置，重新填一次"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.options"
+msgstr "期权"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.product.option"
+msgstr "期权"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.futures"
+msgstr "期货"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.product.future"
+msgstr "期货"
+
 #: src/shell/ShellDialogs.tsx
 msgid "未实装"
 msgstr "未实装"
@@ -5403,6 +6658,11 @@ msgstr "未核对"
 #: src/shell/ChatAgents.tsx
 msgid "未知"
 msgstr "未知"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.level.unknown"
+msgstr "未知层级 {level}"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "未译"
@@ -5445,6 +6705,11 @@ msgstr "本地脚本"
 msgid "本机工作区"
 msgstr "本机工作区"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.clockSkew"
+msgstr "本机时间和 OKX 对不上（请求的时间戳已过期）：请校准系统时间后再试。{detail}"
+
 #: src/connections/connection-view.ts
 #: src/logging/log.ts
 #: src/shell/LocalServiceStatus.tsx
@@ -5479,6 +6744,11 @@ msgstr "本机服务回了 {0}"
 #: src/connections/connection-vault.ts
 msgid "本机服务回了 {status}"
 msgstr "本机服务回了 {status}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/wire/remote.ts
+msgid "market.remote.disconnected"
+msgstr "本机服务已断开"
 
 #: src/connections/connection-view.ts
 #: src/connections/local-service.ts
@@ -5582,6 +6852,10 @@ msgctxt "tooltip"
 msgid "本软件不构成投资建议。"
 msgstr "本软件不构成投资建议。"
 
+#: src/analysis/tools.ts
+msgid "杠杆"
+msgstr "杠杆"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.badLeverage"
@@ -5651,10 +6925,29 @@ msgstr "标签的组是 {list}"
 msgid "ledger.tag.needsName"
 msgstr "标签要有名字（1 到 64 个字）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthChecksum"
+msgstr "校验和不符"
+
+#: src/analysis/tools.ts
+msgid "根数"
+msgstr "根数"
+
 #: src/shell/AppearanceSettingsPage.tsx
 #: src/shell/settings-pages.ts
 msgid "检查模式"
 msgstr "检查模式"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.sim.mark"
+msgstr "模"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.sim.name"
+msgstr "模拟"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -5723,14 +7016,40 @@ msgid "模拟盘"
 msgstr "模拟盘"
 
 #. js-lingui-explicit-id
+#: packages/service/src/dev/sim-source.ts
+msgid "service.sim.name"
+msgstr "模拟行情"
+
+#. js-lingui-explicit-id
+#: packages/service/src/dev/sim-source.ts
+msgid "service.sim.noAccount"
+msgstr "模拟行情没有账户"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.leg.stopLoss"
 msgstr "止损"
+
+#: src/analysis/tools.ts
+msgid "止损"
+msgstr "止损"
+
+#: src/analysis/tools.ts
+msgid "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
+msgstr "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
+
+#: src/analysis/tools.ts
+msgid "止损价"
+msgstr "止损价"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.stopLossSide"
 msgstr "止损价要{direction}入场价 {reference}"
+
+#: src/analysis/tools.ts
+msgid "止损距离"
+msgstr "止损距离"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -5784,6 +7103,11 @@ msgstr "正在载入表格"
 msgid "正在连引擎桥 {0}：引擎要先在本机跑起来"
 msgstr "正在连引擎桥 {0}：引擎要先在本机跑起来"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.connecting"
+msgstr "正在连接 OKX 账户"
+
 #: src/connections/connection-view.ts
 #: src/shell/ChatAgents.tsx
 msgid "正在连接…"
@@ -5823,6 +7147,19 @@ msgstr "正式"
 msgid "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
 msgstr "每个连接可以同时给行情和交易账户用。存好的连接默认是断开的，点「连接」才开始用。"
 
+#: src/analysis/tools.ts
+msgid "每根收益"
+msgstr "每根收益"
+
+#: src/analysis/tools.ts
+msgid "每根收益的分布"
+msgstr "每根收益的分布"
+
+#: src/analysis/tools.ts
+msgid "每根收益的波动"
+msgstr "每根收益的波动"
+
+#: src/analysis/tools.ts
 #: src/connections/alice-sim.ts
 msgid "每根波动"
 msgstr "每根波动"
@@ -5878,6 +7215,11 @@ msgstr "水平线"
 msgid "水平线 {n} 的颜色"
 msgstr "水平线 {n} 的颜色"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.product.perp"
+msgstr "永续"
+
 #: src/shell/my-stuff.ts
 msgid "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"
 msgstr "没删：别的工作区都在另一个窗口里打开，这个窗口切不过去"
@@ -5914,6 +7256,11 @@ msgstr "没有价格，算不出单笔名义价值，核对不了实例的单笔
 #: src/shell/ConnectionForm.tsx
 msgid "没有保存成功"
 msgstr "没有保存成功"
+
+#. js-lingui-explicit-id
+#: packages/service/src/secrets/vault.ts
+msgid "service.vault.missing"
+msgstr "没有保存过"
 
 #: src/shell/CustomSourcesPane.tsx
 msgid "没有内置的 A 股数据源时，写一份配置把自己的接口接进来：映射到标准数据集，存好就和内置的一样用。"
@@ -6025,6 +7372,19 @@ msgstr "没有本机服务"
 msgid "没有标准数据集 {detail}"
 msgstr "没有标准数据集 {detail}"
 
+#: src/analysis/definition.ts
+msgid "没有根组件（id 为 root 的那个）"
+msgstr "没有根组件（id 为 root 的那个）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/secrets/vault.ts
+msgid "service.vault.noKeychain"
+msgstr "没有系统钥匙串可用：只有桌面版能保存密钥（开发入口的保险箱在内存里）"
+
+#: src/analysis/definition.ts
+msgid "没有组件（components）"
+msgstr "没有组件（components）"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.position.nothingToClose"
@@ -6089,6 +7449,11 @@ msgid "没有这个脚本"
 msgstr "没有这个脚本"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.noAccount"
+msgstr "没有这个账户"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.account.notFound"
 msgstr "没有这个账户"
@@ -6111,6 +7476,14 @@ msgstr "没有这个连接"
 #: packages/ledger/src/actions.ts
 msgid "ledger.review.notFound"
 msgstr "没有这份复盘"
+
+#: src/analysis/tools.ts
+msgid "没有这份工具"
+msgstr "没有这份工具"
+
+#: src/analysis/tools.ts
+msgid "没有这份我的工具"
+msgstr "没有这份我的工具"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6156,6 +7529,14 @@ msgstr "没有这笔成交"
 msgid "没有连上的来源"
 msgstr "没有连上的来源"
 
+#: src/analysis/functions.ts
+msgid "没有连接提供 {symbol} 的行情"
+msgstr "没有连接提供 {symbol} 的行情"
+
+#: src/analysis/functions.ts
+msgid "没有连接提供数据集 {dataset}"
+msgstr "没有连接提供数据集 {dataset}"
+
 #. placeholder {0}: result.message
 #: src/shell/PendingQueueDialog.tsx
 msgid "没能执行：{0}"
@@ -6165,6 +7546,28 @@ msgstr "没能执行：{0}"
 #: src/shell/PendingQueueDialog.tsx
 msgid "没能拒绝：{0}"
 msgstr "没能拒绝：{0}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.sse.mark"
+msgstr "沪"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.scope"
+msgstr "沪深京股票、ETF、指数"
+
+#: src/analysis/tools.ts
+msgid "波动中位数"
+msgstr "波动中位数"
+
+#: src/analysis/tools.ts
+msgid "波动也最大"
+msgstr "波动也最大"
+
+#: src/analysis/tools.ts
+msgid "波动最大"
+msgstr "波动最大"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6213,6 +7616,16 @@ msgstr "涨跌家数"
 #: src/shell/settings-pages.ts
 msgid "涨跌颜色"
 msgstr "涨跌颜色"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.szse.mark"
+msgstr "深"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.szse.name"
+msgstr "深交所"
 
 #: src/shell/ConnectionList.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
@@ -6283,6 +7696,21 @@ msgstr "清除"
 #: src/shell/HotkeySettingsPage.tsx
 msgid "清除：{0}"
 msgstr "清除：{0}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.hkex.mark"
+msgstr "港"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.hkex.name"
+msgstr "港交所"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.hk"
+msgstr "港股"
 
 #: src/shell/TranslationEditor.tsx
 #: src/shell/TranslationTable.tsx
@@ -6371,6 +7799,11 @@ msgstr "状态未知"
 msgid "环境"
 msgstr "环境"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.badEnv"
+msgstr "环境要是 demo（模拟）或 live（实盘）"
+
 #. placeholder {0}: format(last, precision)
 #: src/shell/AlertDialog.tsx
 msgid "现价 {0}"
@@ -6392,6 +7825,21 @@ msgstr "现在用：{0}"
 #: src/shell/AccountSummary.tsx
 msgid "现状"
 msgstr "现状"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.product.spot"
+msgstr "现货"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.scope"
+msgstr "现货 + 永续"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.scope"
+msgstr "现货与 U 本位永续"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6436,6 +7884,10 @@ msgstr "界面里没有这条文案"
 msgid "alerts.rule.percentTooBig"
 msgstr "百分比要小于 100"
 
+#: src/analysis/tools.ts
+msgid "的副本"
+msgstr "的副本"
+
 #: src/connections/dataset-names.ts
 msgid "盘中异动"
 msgstr "盘中异动"
@@ -6471,6 +7923,11 @@ msgstr "矩形"
 msgid "panel.group.research.title"
 msgstr "研究"
 
+#. js-lingui-explicit-id
+#: packages/service/src/dev/sim-source.ts
+msgid "service.sim.note"
+msgstr "确定性的模拟市场，不是真实行情"
+
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourcesPane.tsx
 #: src/shell/TranslationsSettingsPage.tsx
@@ -6486,13 +7943,33 @@ msgstr "确认删除 {0}"
 msgid "确认导入"
 msgstr "确认导入"
 
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.view"
+msgstr "视图"
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "视图"
 msgstr "视图"
 
-#: src/ui/use-badge-names.ts
-msgid "科创板"
+#: src/analysis/tools.ts
+msgid "离入场价"
+msgstr "离入场价"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.star.label"
+msgstr "科"
+
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.star.name"
 msgstr "科创板"
+
+#. js-lingui-explicit-id
+#: packages/market/src/frames.ts
+msgid "market.frame.unit.S"
+msgstr "秒"
 
 #: src/shell/AlertSettingsPage.tsx
 msgid "秒"
@@ -6525,6 +8002,11 @@ msgstr "窗口内比最高跌了这么多"
 #: packages/alerts/src/book.ts
 msgid "alerts.rule.badWindow"
 msgstr "窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或 1 天"
+
+#. placeholder {0}: i + 1
+#: src/analysis/definition.ts
+msgid "第 {0} 个组件缺 id"
+msgstr "第 {0} 个组件缺 id"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -6580,6 +8062,11 @@ msgstr "筛选交易所"
 msgid "panel.screener.title"
 msgstr "筛选器"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.level.1"
+msgstr "简单交易模式"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
 msgid "管理本机工作区，导入或导出当前选择的工作区。"
@@ -6592,6 +8079,11 @@ msgstr "管理连接…"
 #: src/shell/ConnectionsDialog.tsx
 msgid "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
 msgstr "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
+
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.type"
+msgstr "类型"
 
 #: src/shell/MyStuff.tsx
 msgid "类型"
@@ -6623,15 +8115,84 @@ msgstr "纽约"
 msgid "组"
 msgstr "组"
 
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 引用了不存在的子组件：{child}"
+msgstr "组件 {0} 引用了不存在的子组件：{child}"
+
+#. placeholder {0}: item.id
+#. placeholder {1}: listOf(either, 'disjunction')
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
+msgstr "组件 {0} 的 {1} 要给一个，并且来自平台函数（{ \"call\": … }）"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+msgstr "组件 {0} 的 {prop} 要来自平台函数（{ \"call\": … }），不能写死或绑到数据模型"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
+msgstr "组件 {0} 的 value 要绑到 { \"path\": \"/params/名字\" }：输入控件的值写在 /params 下"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0} 的 value 要绑到数据模型的路径（{ \"path\": \"/…\" }），别的组件按它筛"
+msgstr "组件 {0} 的 value 要绑到数据模型的路径（{ \"path\": \"/…\" }），别的组件按它筛"
+
+#. placeholder {0}: item.id
+#. placeholder {1}: String(item.component)
+#: src/analysis/definition.ts
+msgid "组件 {0} 的类型不在目录里：{1}"
+msgstr "组件 {0} 的类型不在目录里：{1}"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0}：dataModel.params.{name} 要是 options 里某一项的 value 作默认值"
+msgstr "组件 {0}：dataModel.params.{name} 要是 options 里某一项的 value 作默认值"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 {0}：dataModel.params.{name} 要有一个数作默认值"
+msgstr "组件 {0}：dataModel.params.{name} 要有一个数作默认值"
+
+#. placeholder {0}: item.id
+#: src/analysis/definition.ts
+msgid "组件 id 重复：{0}"
+msgstr "组件 id 重复：{0}"
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "组件不在目录里"
+msgstr "组件不在目录里"
+
+#: src/analysis/AnalysisSurface.tsx
+msgid "组件出错"
+msgstr "组件出错"
+
+#: src/analysis/definition.ts
+msgid "组件太多（超过 {MAX_COMPONENTS} 个）"
+msgstr "组件太多（超过 {MAX_COMPONENTS} 个）"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.portfolio.title"
 msgstr "组合"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.level.4"
+msgstr "组合保证金模式"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.terminal.title"
 msgstr "终端"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.economy"
+msgstr "经济"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6664,6 +8225,11 @@ msgstr "绿涨红跌（默认）或红涨绿跌；所有面板和图表一起换
 msgctxt "tooltip"
 msgid "绿涨红跌（默认）或红涨绿跌（A 股、东方财富、同花顺的习惯）。所有面板和图表一起换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。"
 msgstr "绿涨红跌（默认）或红涨绿跌（A 股、东方财富、同花顺的习惯）。所有面板和图表一起换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/book-sync.ts
+msgid "service.binance.book.bufferMismatch"
+msgstr "缓冲事件 U={first} u={last} 接不上快照 {snapshot}"
 
 #: src/shell/AlertDialog.tsx
 msgid "编辑提醒"
@@ -6701,6 +8267,10 @@ msgstr "缺品种"
 msgid "缺少 {0}"
 msgstr "缺少 {0}"
 
+#: src/analysis/definition.ts
+msgid "缺标题（title）"
+msgstr "缺标题（title）"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.missingAccount"
@@ -6718,6 +8288,11 @@ msgstr "网页版存不了 API Key：密钥要交给本机服务加密保存。�
 #: src/shell/ConnectionForm.tsx
 msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。"
 msgstr "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.us"
+msgstr "美股"
 
 #: src/shell/settings-pages.ts
 msgid "翻译"
@@ -6747,6 +8322,35 @@ msgstr "翻译条目：上下键挑一条"
 msgid "翻译界面"
 msgstr "翻译界面"
 
+#: src/analysis/tools.ts
+msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
+msgstr "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
+
+#: src/analysis/tools.ts
+msgid "联动品种每根收益的分布，标出最近收盘一根排在哪、正负一个标准差，周期可以在工具里切"
+msgstr "联动品种每根收益的分布，标出最近收盘一根排在哪、正负一个标准差，周期可以在工具里切"
+
+#: src/analysis/tools.ts
+msgid "联动品种每根收益的分布：涨跌分色，标出 0、最近收盘一根和正负一个标准差"
+msgstr "联动品种每根收益的分布：涨跌分色，标出 0、最近收盘一根和正负一个标准差"
+
+#: src/analysis/tools.ts
+msgid "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
+msgstr "联动品种的最新价、涨跌、波动、最大回撤，收盘价走势与收益分布"
+
+#: src/analysis/katana-catalog.tsx
+msgid "联动组的交易日换到 {value}"
+msgstr "联动组的交易日换到 {value}"
+
+#: src/analysis/katana-catalog.tsx
+msgid "联动组的板块换到 {value}"
+msgstr "联动组的板块换到 {value}"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.category.stocks"
+msgstr "股票"
+
 #: src/connections/connection-list.ts
 msgid "能否下单"
 msgstr "能否下单"
@@ -6767,6 +8371,11 @@ msgstr "脚本 Worker"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "脚本编辑器"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.note"
+msgstr "腾讯、东方财富、同花顺、新浪、通达信官网的公开网页数据，不是官方接口，随时可能变；仅供个人研究"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "自动"
@@ -6799,6 +8408,22 @@ msgstr "自选"
 msgid "自选列表、品种收藏、价格提醒"
 msgstr "自选列表、品种收藏、价格提醒"
 
+#: src/analysis/tools.ts
+msgid "自选列表里每个品种一个点，按设置里的周期与根数现算；波动是每根收益的标准差，描橙边的是联动组当前的品种。"
+msgstr "自选列表里每个品种一个点，按设置里的周期与根数现算；波动是每根收益的标准差，描橙边的是联动组当前的品种。"
+
+#: src/analysis/tools.ts
+msgid "自选列表里每个品种的区间涨跌对每根波动，分出强弱与高低四个象限，结论行写谁领涨、谁波动最大"
+msgstr "自选列表里每个品种的区间涨跌对每根波动，分出强弱与高低四个象限，结论行写谁领涨、谁波动最大"
+
+#: src/analysis/tools.ts
+msgid "自选列表里每个品种的涨跌、波动、最大回撤，点一行联动"
+msgstr "自选列表里每个品种的涨跌、波动、最大回撤，点一行联动"
+
+#: src/analysis/tools.ts
+msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
+msgstr "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
+
 #: src/connections/alice-sim.ts
 msgid "自选涨跌与波动散点"
 msgstr "自选涨跌与波动散点"
@@ -6812,6 +8437,14 @@ msgstr "自选涨跌对波动的散点"
 msgid "panel.analysis-tool.watchlist-risk.title"
 msgstr "自选的波动与回撤"
 
+#: src/analysis/tools.ts
+msgid "自选的波动与回撤"
+msgstr "自选的波动与回撤"
+
+#: src/analysis/tools.ts
+msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
+msgstr "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
+
 #: src/shell/App.tsx
 msgctxt "tooltip"
 msgid "至少保留一个标签"
@@ -6824,6 +8457,11 @@ msgstr "至少要留一个工作区"
 #: src/time/zone.ts
 msgid "芝加哥"
 msgstr "芝加哥"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.view.cme"
+msgstr "芝商所 CME"
 
 #: src/connections/connection-view.ts
 msgctxt "scope"
@@ -6913,6 +8551,10 @@ msgstr "补录"
 msgid "panel.group.tables.title"
 msgstr "表格"
 
+#: src/analysis/expression.ts
+msgid "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
+msgstr "表达式函数 {name} 不在白名单里（只放行数学、字符串、日期、格式、if）"
+
 #: src/connections/connection-view.ts
 msgid "被本机服务拒绝"
 msgstr "被本机服务拒绝"
@@ -6956,6 +8598,11 @@ msgstr "触发时也弹一条系统通知，页面在后台也看得到"
 msgid "触发时写在提示里"
 msgstr "触发时写在提示里"
 
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.quote"
+msgstr "计价货币"
+
 #: src/shell/SymbolSearch.tsx
 msgid "计价货币"
 msgstr "计价货币"
@@ -6993,9 +8640,34 @@ msgid "panel.bookDelta.title"
 msgstr "订单簿 Delta"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/depth.ts
+msgid "service.okx.depthResync"
+msgstr "订单簿{why}，正在重订"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/book-sync.ts
+msgid "service.binance.book.gapFutures"
+msgstr "订单簿序号断了：上一个 u={previous}，收到 pu={received}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/book-sync.ts
+msgid "service.binance.book.gapSpot"
+msgstr "订单簿序号断了：本地 {local}，收到 U={first}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/depth.ts
+msgid "service.binance.depthSnapshotFailed"
+msgstr "订单簿快照没取到：{reason}"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.heatmapLayer.name"
 msgstr "订单簿热力"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/depth.ts
+msgid "service.binance.depthBufferFull"
+msgstr "订单簿缓冲太多"
 
 #: src/shell/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
@@ -7102,6 +8774,26 @@ msgstr "说明不超过 500 字"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.requestNotObject"
 msgstr "请求不是对象"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/credentials.ts
+msgid "service.credentials.badBody"
+msgstr "请求体不对"
+
+#. js-lingui-explicit-id
+#: packages/service/src/credential-admin.ts
+msgid "service.admin.notJson"
+msgstr "请求体不是合法的 JSON"
+
+#. js-lingui-explicit-id
+#: packages/service/src/credential-admin.ts
+msgid "service.admin.tooLarge"
+msgstr "请求体太大"
+
+#. js-lingui-explicit-id
+#: packages/service/src/credential-admin.ts
+msgid "service.admin.needJson"
+msgstr "请求体要是 application/json"
 
 #: src/connections/connection-view.ts
 msgid "请确认本机服务在运行，再点「重新检查」。"
@@ -7227,14 +8919,48 @@ msgstr "账户内各品种市值的绝对值之和（期货、永续按名义值
 msgid "ledger.prov.accountSnapshots"
 msgstr "账户快照"
 
+#: src/analysis/tools.ts
+msgid "账户权益"
+msgstr "账户权益"
+
 #: src/shell/ConnectionRow.tsx
 msgid "账户概览"
 msgstr "账户概览"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.notLive"
+msgstr "账户没连上"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingOffline"
+msgstr "账户没连上，不能下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.positionModeProblem"
+msgstr "账户的持仓模式是「{mode}」，KATANA 只认净仓位（net_mode）和双向持仓（long_short_mode）；不认得的模式不敢下单，本程序也不会替你改"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.needsNameAndCurrency"
 msgstr "账户要有名字（1 到 64 个字）和币种"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingReadFailed"
+msgstr "账户读取失败，不能下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingNotYetLive"
+msgstr "账户还没连上，不能下单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingDown"
+msgstr "账户连接断开，不能下单"
 
 #: src/connections/connection-state.ts
 msgid "账户通道一次只接一个连接"
@@ -7245,6 +8971,11 @@ msgid "账户通道现在被「{holder}」占着：一次只接一个连接，�
 msgstr "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.notOpened"
+msgstr "账户通道还没打开：在连接列表里点「连接」"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.hasRecords"
 msgstr "账户里还有记录；确认连记录一起删，要带 withRecords: true"
@@ -7252,6 +8983,15 @@ msgstr "账户里还有记录；确认连记录一起删，要带 withRecords: t
 #: src/shell/SymbolSearch.tsx
 msgid "资产"
 msgstr "资产"
+
+#. js-lingui-explicit-id
+#: packages/market/src/query.ts
+msgid "market.query.legend.class"
+msgstr "资产类别"
+
+#: src/analysis/views/SparklineView.tsx
+msgid "走势"
+msgstr "走势"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7341,6 +9081,11 @@ msgctxt "tooltip"
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/mapping.ts
+msgid "service.okx.level.3"
+msgstr "跨币种保证金模式"
+
 #: src/shell/SkipLink.tsx
 msgid "跳到主内容"
 msgstr "跳到主内容"
@@ -7358,6 +9103,14 @@ msgstr "轻提醒"
 #: src/shell/SoundSettingsPage.tsx
 msgid "轻提醒 · {0}"
 msgstr "轻提醒 · {0}"
+
+#: src/analysis/tables.ts
+msgid "输入不是表：一列里既有对象又有别的值"
+msgstr "输入不是表：一列里既有对象又有别的值"
+
+#: src/analysis/tables.ts
+msgid "输入不是表：要来自返回表、一列对象或一列数的平台函数"
+msgstr "输入不是表：要来自返回表、一列对象或一列数的平台函数"
 
 #: src/analysis/script/definition.ts
 msgid "输出 {index} 的 {field} 不能写：kind 是 {kind}，这个词只用于 {kinds}"
@@ -7476,6 +9229,10 @@ msgstr "近一年"
 msgid "近期成交"
 msgstr "近期成交"
 
+#: src/analysis/katana-catalog.tsx
+msgid "返回全部"
+msgstr "返回全部"
+
 #: src/shell/TrialBar.tsx
 msgid "还原"
 msgstr "还原"
@@ -7487,6 +9244,11 @@ msgstr "还原为内置"
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
 msgstr "还没取到"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.notConfigured"
+msgstr "还没填 OKX 模拟盘密钥"
 
 #: src/shell/AgentsPane.tsx
 msgctxt "tooltip"
@@ -7509,6 +9271,11 @@ msgstr "还没有按配置接的数据源"
 msgid "还没有收藏的品种"
 msgstr "还没有收藏的品种"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.noDemo"
+msgstr "还没有模拟盘连接"
+
 #: src/shell/ConnectionList.tsx
 msgid "还没有连接"
 msgstr "还没有连接"
@@ -7521,6 +9288,21 @@ msgstr "还没配置"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.replayHasAccount"
 msgstr "这一段回放已经有回放账户了"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.noLiquidations"
+msgstr "这一版没接 OKX 的强平推送（liquidation-orders 通道的字段与历史深度待核对）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.notInThisVersion"
+msgstr "这一版没有"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.tradingReadOnly"
+msgstr "这一版账户只读，下单要等执行网关接上"
 
 #: src/connections/alice-sim.ts
 msgid "这一轮被你停下了。"
@@ -7538,6 +9320,16 @@ msgstr "这不是回放交易的账户"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
 msgstr "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.cidReused"
+msgstr "这个 cid 已经用于另一个请求"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/adapter.ts
+msgid "service.okx.noAccountEntry"
+msgstr "这个入口没有接账户"
 
 #: src/shell/ShellDialogs.tsx
 msgctxt "tooltip"
@@ -7566,6 +9358,11 @@ msgstr "这个批次不在待确认"
 msgid "这个格子放不下了"
 msgstr "这个格子放不下了"
 
+#. js-lingui-explicit-id
+#: packages/service/src/dev/sim-source.ts
+msgid "service.sim.barsOnly"
+msgstr "这个模拟数据源只提供 K 线"
+
 #: src/shell/AlertSettingsPage.tsx
 msgid "这个浏览器不支持系统通知"
 msgstr "这个浏览器不支持系统通知"
@@ -7583,6 +9380,11 @@ msgid "这个范围里没有符合条件的事件"
 msgstr "这个范围里没有符合条件的事件"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.cidUnknown"
+msgstr "这个请求上一次发出后没有收到结果（服务可能中途退出过），结果未知：先到订单和仓位里核实，不会自动重发"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.account.noReplaySettings"
 msgstr "这个账户没有回放交易的设置"
@@ -7597,6 +9399,11 @@ msgstr "这个账户没有场所"
 msgid "execution.venue.engineNoVenue"
 msgstr "这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.notConnectable"
+msgstr "这个连接现在不能连：实盘账户暂未开放，或存的密钥读不出来"
+
 #: src/workspace/PanelBoundary.tsx
 msgid "这个面板出错了"
 msgstr "这个面板出错了"
@@ -7609,6 +9416,10 @@ msgstr "这个面板改过设置、加了指标或画了图，关掉以后这些
 msgid "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "这个面板是 Agent {agent} 在 {when} 做的或最后改的，还没人核对过。看过它的定义与算出来的数、确认没问题再标；Agent 之后再改，会回到未核对。"
 
+#: src/analysis/tools.ts
+msgid "这份「我的工具」已经删了；在工具条上换一份"
+msgstr "这份「我的工具」已经删了；在工具条上换一份"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.notExported"
@@ -7618,9 +9429,18 @@ msgstr "这份台账还没导出过；先导出，或明确确认放弃（discar
 msgid "这份工具没有取数"
 msgstr "这份工具没有取数"
 
+#: src/analysis/tools.ts
+msgid "这份我的工具已经删了"
+msgstr "这份我的工具已经删了"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
 msgstr "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.ipNotAllowed"
+msgstr "这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理里把它加上，或换一把没有绑 IP 的密钥。{detail}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7666,6 +9486,26 @@ msgstr "这张订单没有触发价"
 #: packages/execution/src/replay-venue.ts
 msgid "execution.venue.noLimitPrice"
 msgstr "这张订单没有限价"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.envMismatchLive"
+msgstr "这把密钥和「实盘」环境不符，它可能是模拟盘密钥：把环境改成「模拟」，或到 OKX 新建一把实盘密钥。{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.envMismatchDemo"
+msgstr "这把密钥和「模拟」环境不符，它可能是实盘密钥：把环境改成「实盘」，或到 OKX 的模拟盘页面新建一把。{detail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.permissionWarning"
+msgstr "这把密钥带有交易或提现权限：KATANA 现在只读，建议到 OKX 的 API 管理里改成只读，防止泄露后被拿去下单或提币"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.failure.permission"
+msgstr "这把密钥的权限不够：{detail}。到 OKX 的 API 管理里给它「读取」权限"
 
 #: src/connections/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本交的一个分析工具，看联动品种的 24 小时涨跌、成交额和收盘价走势。按你的话现做工具要连上本机的 OpenAlice。"
@@ -7727,6 +9567,16 @@ msgstr "这次回放交易已经结束了"
 msgid "execution.venue.noTicks"
 msgstr "这次回放交易按逐笔撮合，现在这一段回放没有逐笔，只能按 K 线估算，接不上"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.writeFailedPlace"
+msgstr "这次操作没有完成，订单状态未知，先核实再重试"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.writeFailed"
+msgstr "这次操作没有完成，请重试"
+
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "这种语言里没有这条文案（{selected}）。"
 msgstr "这种语言里没有这条文案（{selected}）。"
@@ -7753,6 +9603,11 @@ msgstr "连不上"
 #: src/shell/ChatAgents.tsx
 msgid "连不上（{0}）：确认 OpenAlice 在本机运行、地址没写错"
 msgstr "连不上（{0}）：确认 OpenAlice 在本机运行、地址没写错"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/stream-hub.ts
+msgid "service.binance.cannotConnect"
+msgstr "连不上币安行情（{error}）"
 
 #: src/connections/connection-vault.ts
 #: src/connections/connection-view.ts
@@ -7796,6 +9651,11 @@ msgstr "连接"
 msgid "连接 {name}"
 msgstr "连接 {name}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/credential-admin.ts
+msgid "service.admin.badConnectionId"
+msgstr "连接 id 要小写字母开头，只含小写字母、数字、短横线，最长 43"
+
 #: src/shell/SymbolSearch.tsx
 msgctxt "button"
 msgid "连接…"
@@ -7829,8 +9689,9 @@ msgstr "连板天梯"
 msgid "连板梯队"
 msgstr "连板梯队"
 
-#: src/ui/use-badge-names.ts
-msgid "退市风险警示"
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.delist_risk.name"
 msgstr "退市风险警示"
 
 #. js-lingui-explicit-id
@@ -7984,6 +9845,16 @@ msgid "重试"
 msgstr "重试"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/bars.ts
+msgid "service.binance.barsBackfillFailed"
+msgstr "重连后补 K 线失败：{reason}（中间可能缺几根）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/trades.ts
+msgid "service.binance.tradesBackfillFailed"
+msgstr "重连后补逐笔失败：{reason}（中间可能缺几笔）"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.quant.title"
 msgstr "量化"
@@ -8067,6 +9938,10 @@ msgstr "项目"
 msgid "预期"
 msgstr "预期"
 
+#: src/analysis/tools.ts
+msgid "领涨"
+msgstr "领涨"
+
 #: src/connections/alice-sim.ts
 msgid "领涨价"
 msgstr "领涨价"
@@ -8074,6 +9949,10 @@ msgstr "领涨价"
 #: src/connections/alice-sim.ts
 msgid "领涨的是 "
 msgstr "领涨的是 "
+
+#: src/analysis/katana-catalog.tsx
+msgid "颜色来自"
+msgstr "颜色来自"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -8095,6 +9974,10 @@ msgstr "风控拦下：{message}"
 msgid "execution.engine.state.riskPaused"
 msgstr "风控暂停"
 
+#: src/analysis/tools.ts
+msgid "风险比例"
+msgstr "风险比例"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.riskBoard.title"
@@ -8105,9 +9988,14 @@ msgstr "风险看板"
 msgid "panel.riskManager.title"
 msgstr "风险管理"
 
-#: src/ui/use-badge-names.ts
-msgid "风险警示"
+#. js-lingui-explicit-id
+#: packages/market/src/rules.ts
+msgid "market.badge.st.name"
 msgstr "风险警示"
+
+#: src/analysis/tools.ts
+msgid "风险金额（USDT）"
+msgstr "风险金额（USDT）"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

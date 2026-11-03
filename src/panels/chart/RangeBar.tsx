@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { frameLabel } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
+import { useLingui } from '@lingui/react'
 import { hotkeyText } from '../../hotkeys/match'
 import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
@@ -35,11 +37,14 @@ const ADJUST_TITLES = {
   backward: '复权：后复权。点一下关',
 } as const
 
-const OPTIONS = RANGE_PRESETS.map((preset) => [preset.id, `${preset.id} · ${frameLabel(preset.timeframe)}`] as const)
+export const rangeOptions = () =>
+  RANGE_PRESETS.map((preset) => [preset.id, `${preset.id} · ${translateText(frameLabel(preset.timeframe))}`] as const)
 
 /** adjustable：图上品种的数据源能不能给复权的 K 线；不能就没有 ADJ 开关。 */
 export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: boolean }) {
   // Order Flow 一笔一根、只看最近几分钟，没有周期可换；这时只留「转到」。
+  // 订阅语言：下拉的选项每次渲染现翻，换语言要重渲染。
+  useLingui()
   const fixed = ctx.settings.chartType === 'orderFlow'
   // 下拉的触发器写最近点的区间（还没点过写「区间」）；不跟着之后的缩放、换周期走。
   const [last, setLast] = useState<RangeId | null>(null)
@@ -72,7 +77,7 @@ export function RangeBar({ ctx, adjustable }: { ctx: PanelContext; adjustable: b
             label="区间"
             placeholder="区间"
             value={last}
-            options={OPTIONS}
+            options={rangeOptions()}
             onValue={(id) => {
               const preset = RANGE_PRESETS.find((item) => item.id === id)
               if (preset) pick(preset)

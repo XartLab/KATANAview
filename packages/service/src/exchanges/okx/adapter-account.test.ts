@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { applyAccountEvent, emptyAccountState, hasCapability, type AccountState } from '@katanaview/market/wire'
+import { applyAccountEvent, emptyAccountState, hasCapability, textOf, type AccountState } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../../access.ts'
 import { FAKE_CREDENTIALS } from '../../dev/fake-okx-account.ts'
@@ -86,7 +86,7 @@ describe('账户状态 → 能力键', () => {
       credentials: { ...FAKE_CREDENTIALS, apiSecret: 'WRONGSECRET0123456789ABCDEF012345' },
     })
     const { info, source } = await start(vault)
-    await until(() => (info().capabilities.account?.reason?.text ?? '').includes('拒绝'), '被拒')
+    await until(() => textOf(info().capabilities.account?.reason?.text ?? '').includes('拒绝'), '被拒')
     expect(info().capabilities.account).toMatchObject({ ok: false, reason: { code: 'not_configured' } })
     expect(hasCapability(info(), 'bars')).toBe(true)
     expect((await source.directory!()).instruments.length).toBeGreaterThan(0)
@@ -96,7 +96,7 @@ describe('账户状态 → 能力键', () => {
     const { info } = await start(
       Object.assign(createUnavailableVault('没有系统钥匙串'), { names: () => [] as string[] }),
     )
-    expect(info().capabilities.account?.reason?.text).toContain('没有系统钥匙串')
+    expect(textOf(info().capabilities.account?.reason?.text ?? '')).toContain('没有系统钥匙串')
   })
 })
 

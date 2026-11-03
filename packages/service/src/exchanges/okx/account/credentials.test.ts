@@ -75,7 +75,9 @@ describe('每个连接一个保险箱名', () => {
     vault.write('conn-broken', { apiKey: 1 })
     const store = createConnectionStore(vault)
     expect(store.load('broken')).toMatchObject({ state: 'unreadable' })
-    expect(store.list()).toEqual([{ id: 'broken', state: 'unreadable', message: expect.stringContaining('重新填写') }])
+    expect(store.list()).toEqual([
+      { id: 'broken', state: 'unreadable', message: expect.objectContaining({ id: 'service.credentials.badStored' }) },
+    ])
   })
 
   it('保险箱用不了：load 是 unavailable，列表是空的，save 抛错', () => {

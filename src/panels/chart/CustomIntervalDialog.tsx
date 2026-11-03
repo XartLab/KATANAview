@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { FRAME_UNIT_NAMES, type FrameUnit } from '@katanaview/market'
+import { useLingui } from '@lingui/react'
+import { translateText } from '../../i18n/translate-message'
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState } from 'react'
 import { Button } from '../../ui/Button'
@@ -11,7 +13,7 @@ import type { PanelContext } from '../kit/types'
 import { BAR_SIZES, BAR_TYPES, REVERSAL_VALUE, labelOf } from './shared'
 import {
   BAR_KINDS,
-  CUSTOM_UNITS,
+  customUnits,
   MAX_SIZE,
   MIN_SIZE,
   barInterval,
@@ -34,8 +36,8 @@ import {
 // 加完不自动切过去：到周期面板里点它。
 
 type Kind = FrameUnit | BarKind
-const KINDS: readonly (readonly [Kind, string])[] = [
-  ...CUSTOM_UNITS,
+const kinds = (): readonly (readonly [Kind, string])[] => [
+  ...customUnits(),
   ...BAR_KINDS.map((kind) => [kind, labelOf(BAR_TYPES, kind)] as const),
 ]
 const isUnit = (kind: Kind): kind is FrameUnit => kind in FRAME_UNIT_NAMES
@@ -50,12 +52,14 @@ const FIELD_LABELS: Partial<Record<BarKind, readonly [string, string | null]>> =
 }
 const labelsOf = (kind: Kind): readonly [string, string | null] =>
   isUnit(kind) ? ['数字', null] : (FIELD_LABELS[kind] ?? ['大小', null])
-const kindName = (kind: Kind) => (isUnit(kind) ? FRAME_UNIT_NAMES[kind] : labelOf(BAR_TYPES, kind))
+const kindName = (kind: Kind) => (isUnit(kind) ? translateText(FRAME_UNIT_NAMES[kind]) : labelOf(BAR_TYPES, kind))
 
 export function CustomIntervalDialog({ open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
   const host = usePanelHost()
   const customs = useSelector(host.store, (state) => state.prefs.customIntervals)
   const formId = useId()
+  // 订阅语言：类型下拉与提示里的单位名每次渲染现翻。
+  useLingui()
   const [kind, setKind] = useState<Kind>('M')
   const [size, setSize] = useState(startSize('M'))
   const [value, setValue] = useState(REVERSAL_VALUE)
@@ -143,7 +147,7 @@ export function CustomIntervalDialog({ open, onClose }: { ctx: PanelContext; ope
           <Select
             label="类型"
             value={kind}
-            options={KINDS}
+            options={kinds()}
             width={160}
             onValue={(next) => {
               const nextKind = next as Kind

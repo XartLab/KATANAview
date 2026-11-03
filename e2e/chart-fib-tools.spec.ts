@@ -76,7 +76,7 @@ test('chart-fib-time-zone', async ({ page }) => {
   const { from, spacing } = await firstBar(page)
   const i0 = from + 3
   expect(spacing * 2 * 21, '视野要放得下前 8 档').toBeLessThan(500)
-  await pick(page, '斐波那契时间周期')
+  await pick(page, '斐波那契时区')
   await place(page, [
     { x: await barX(page, i0), y: 200 },
     { x: await barX(page, i0 + 2), y: 160 },
@@ -101,7 +101,7 @@ test('chart-fib-trend-based-time', async ({ page }) => {
   const { from, spacing } = await firstBar(page)
   const i0 = from + 3
   expect(spacing * 36, '视野要放得下 3 档').toBeLessThan(520)
-  await pick(page, '趋势斐波那契时间')
+  await pick(page, '斐波那契趋势时间')
   await place(page, [
     { x: await barX(page, i0), y: 260 },
     { x: await barX(page, i0 + 10), y: 120 },
@@ -137,7 +137,7 @@ test('chart-fib-channel', async ({ page }) => {
 test('chart-fib-circles', async ({ page }) => {
   await openFibChart(page)
   // p0、p1 是外接框的对角：圆心在两点中间，半宽 |dx| / 2、半高 |dy| / 2，每档在 x = 圆心 + 半宽 × 系数 处过水平中线。
-  await pick(page, '斐波那契圆')
+  await pick(page, '斐波那契圈')
   const [p0, p1] = await place(page, [
     { x: 150, y: 300 },
     { x: 350, y: 150 },
@@ -160,7 +160,7 @@ test('chart-fib-spiral', async ({ page }) => {
   await openFibChart(page)
   // p0、p1 同一高度，p1 在右：半径每四分之一圈长一个斐波那契数（单位 |p0p1| / 5），顺时针（屏幕上先向下转）。
   // 五个四分之一圈在 p0 正下方 8 个单位，六个在 p0 左边 13 个单位；p0 下方 4 个单位没有螺旋经过。
-  await pick(page, '斐波那契螺旋')
+  await pick(page, '斐波那契螺旋线')
   const [p0, p1] = await place(page, [
     { x: 250, y: 200 },
     { x: 300, y: 200 },

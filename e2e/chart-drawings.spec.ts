@@ -130,7 +130,7 @@ test('chart-drawing-text-edit', async ({ page }) => {
 test('chart-drawing-text-escape', async ({ page }) => {
   await openChart(page, { showDrawingRail: true })
   // 一个字没打就按 Esc：不留空图形，对象树里没有它。
-  await pickText(page, '便签')
+  await pickText(page, '注释')
   await plotClick(page, 300, 200)
   await plotClick(page, 380, 160)
   const editor = page.getByRole('textbox', { name: '便签内容' })
@@ -414,7 +414,7 @@ for (const spec of Object.values(OVERLAY_SPECS).filter((item) => !needsMore(item
     })
 
     await page
-      .getByRole('button', { name: new RegExp(`^${escape(group.name)}：`) })
+      .getByRole('button', { name: new RegExp(`^${escape(group.title())}：`) })
       .first()
       .hover()
     await page.getByRole('menuitem', { name: new RegExp(`^${escape(tool.name)}(\\s|$)`) }).click()

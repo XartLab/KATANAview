@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Adjust, Bar, BarsRequest, Datafeed, FeedStatusListener } from '@katanaview/chart/datafeed'
+import type { Adjust, Bar, BarsRequest } from '@katanaview/chart/datafeed'
 import { parseFrame } from './frames'
 import { withResample } from './resample-feed'
+import type { ServedFeed, ServedStatusListener } from './wire/source'
 
 // 复权（#460）：数据源给不复权价加复权因子，这里按比例口径算前、后复权，在本机服务里算好下发，前端只拿结果。
 //
@@ -75,7 +76,7 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
  * 因子每次都问 options.factors：缓存（缓存到哪天、同时来的共用一次）由它自己定，这里不留，免得除权以后还用旧因子。
  * 实时：前复权以订阅时的最新因子为准；订阅期间又除权了（盘中不会发生，除权在开盘前生效），重订一次就对。
  */
-export function withAdjustment(feed: Datafeed, options: AdjustOptions): Datafeed {
+export function withAdjustment(feed: ServedFeed, options: AdjustOptions): ServedFeed {
   const factorsOf = options.factors
 
   const raw = (request: BarsRequest): BarsRequest => {
@@ -84,7 +85,7 @@ export function withAdjustment(feed: Datafeed, options: AdjustOptions): Datafeed
   }
 
   /** 日线与日内：取不复权的，整根乘当天的因子。 */
-  const daily: Datafeed = {
+  const daily: ServedFeed = {
     getBars: async (request) => {
       const [bars, factors] = await Promise.all([feed.getBars(raw(request)), factorsOf(request.symbol, request.signal)])
       return adjustBars(bars, factors, request.adjust ?? 'none')
@@ -113,11 +114,11 @@ export function withAdjustment(feed: Datafeed, options: AdjustOptions): Datafeed
 
 /** 实时柱：先订阅不复权的（因子到之前的排着），因子到了按序放出。取因子失败就报未连接，不推没复权的柱冒充复权的。 */
 function subscribeAdjusted(
-  feed: Datafeed,
+  feed: ServedFeed,
   factorsOf: (symbol: string, signal: AbortSignal) => Promise<readonly AdjustFactor[]>,
   request: { symbol: string; interval: string; adjust?: Adjust },
   onBar: (bar: Bar) => void,
-  onStatus?: FeedStatusListener,
+  onStatus?: ServedStatusListener,
   onResetCacheNeeded?: () => void,
 ): () => void {
   const adjust = request.adjust ?? 'none'
@@ -147,8 +148,14 @@ function subscribeAdjusted(
       if (abort.signal.aborted) return
       failed = true
       queue.length = 0
-      // 原因写在 new …Error 里（决策记录 0034 只放行这里的中文）。
-      onStatus?.(false, new Error(`复权因子没取到：${errorText(error)}`).message)
+      onStatus?.(
+        false,
+        /*i18n*/ {
+          id: 'market.adjust.factorsFailed',
+          message: '复权因子没取到：{reason}',
+          values: { reason: errorText(error) },
+        },
+      )
     },
   )
   return () => {

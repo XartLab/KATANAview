@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DatasetField } from '@katanaview/market/wire'
+import type { Problem } from '../i18n/problem'
 import { isUnavailable, staleOf, type Stale, type ValueFormat } from './format'
 
 // 分析组件里表格的行：从函数给的一列对象里挑、排、截；没写列时按数据集的字段说明出列（#442）。纯函数。
@@ -71,7 +72,7 @@ export function tableRows(rows: unknown, { sortBy, descending, absolute, limit }
 export type TableData = {
   rows: TableRow[]
   fields: readonly DatasetField[] | null
-  reason: string | null
+  reason: string | Problem | null
   /** 表是停住的（最后一次的结果）：停在什么时候和为什么（决策记录 0037）。 */
   stale: Stale | null
 }

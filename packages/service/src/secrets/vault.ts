@@ -14,9 +14,10 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { textOf, type Message, type Text } from '@katanaview/market/wire'
 import type { VaultInit } from '../protocol.ts'
 
-export type VaultStatus = { state: 'ready' } | { state: 'unavailable'; reason: string }
+export type VaultStatus = { state: 'ready' } | { state: 'unavailable'; reason: Text }
 
 export type VaultRead =
   | { ok: true; value: unknown }
@@ -24,7 +25,7 @@ export type VaultRead =
       ok: false
       /** missing 没存过；unavailable 保险箱用不了；unreadable 存过但解不开（主密钥换了、文件坏了、被改过）。 */
       reason: 'missing' | 'unavailable' | 'unreadable'
-      message: string
+      message: Text
     }
 
 export type SecretVault = {
@@ -85,13 +86,16 @@ export function open(masterKey: Buffer, name: string, text: string): unknown {
   return JSON.parse(plain.toString('utf8')) as unknown
 }
 
+/** 没存过：读不到不算出错，调用方按 reason 分开处理。 */
+export const MISSING: Message = /*i18n*/ { id: 'service.vault.missing', message: '没有保存过' }
+
 /** 用不了的保险箱：读写都明说原因，不留任何明文的退路。 */
-export function createUnavailableVault(reason: string): SecretVault {
+export function createUnavailableVault(reason: Text): SecretVault {
   return {
     status: () => ({ state: 'unavailable', reason }),
     read: () => ({ ok: false, reason: 'unavailable', message: reason }),
     write() {
-      throw new VaultError(reason)
+      throw new VaultError(textOf(reason))
     },
     remove() {},
     list: () => [],
@@ -100,7 +104,10 @@ export function createUnavailableVault(reason: string): SecretVault {
 
 /** 文件保险箱：directory 下一个用途一个 <名字>.enc.json。 */
 export function createFileVault(options: { directory: string; masterKey: Buffer }): SecretVault {
-  if (options.masterKey.length !== KEY_BYTES) return createUnavailableVault('主密钥的长度不对（要 32 字节）')
+  if (options.masterKey.length !== KEY_BYTES)
+    return createUnavailableVault(
+      /*i18n*/ { id: 'service.vault.badKeyLength', message: '主密钥的长度不对（要 32 字节）' },
+    )
   const { directory, masterKey } = options
   const fileOf = (name: string) => {
     checkName(name)
@@ -115,8 +122,12 @@ export function createFileVault(options: { directory: string; masterKey: Buffer 
         text = readFileSync(file, 'utf8')
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-          return { ok: false, reason: 'missing', message: '没有保存过' }
-        return { ok: false, reason: 'unreadable', message: '密钥文件读不出来' }
+          return { ok: false, reason: 'missing', message: MISSING }
+        return {
+          ok: false,
+          reason: 'unreadable',
+          message: /*i18n*/ { id: 'service.vault.fileUnreadable', message: '密钥文件读不出来' },
+        }
       }
       try {
         return { ok: true, value: open(masterKey, name, text) }
@@ -125,7 +136,10 @@ export function createFileVault(options: { directory: string; masterKey: Buffer 
         return {
           ok: false,
           reason: 'unreadable',
-          message: '已保存的密钥解不开：主密钥换过、文件被改过或损坏了，需要重新填写',
+          message: /*i18n*/ {
+            id: 'service.vault.cannotDecrypt',
+            message: '已保存的密钥解不开：主密钥换过、文件被改过或损坏了，需要重新填写',
+          },
         }
       }
     },
@@ -161,7 +175,14 @@ export function createFileVault(options: { directory: string; masterKey: Buffer 
 
 /** 按主进程交来的设置造保险箱；没有设置（不是桌面外壳拉起的）就是不可用。 */
 export function createVaultFromInit(init: VaultInit | undefined): SecretVault {
-  if (!init) return createUnavailableVault('没有系统钥匙串可用：只有桌面版能保存密钥（开发入口的保险箱在内存里）')
+  if (!init)
+    return createUnavailableVault(
+      /*i18n*/ {
+        id: 'service.vault.noKeychain',
+        message: '没有系统钥匙串可用：只有桌面版能保存密钥（开发入口的保险箱在内存里）',
+      },
+    )
+  // 桌面外壳给的原因是它自己写的文字，原样带过去。
   if ('unavailable' in init) return createUnavailableVault(init.unavailable)
   const masterKey = Buffer.from(init.masterKey, 'base64')
   return createFileVault({ directory: init.directory, masterKey })

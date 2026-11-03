@@ -37,7 +37,8 @@ export default defineConfig({
   plugins: [react(), lingui({ macroTransform: true }), messageClassesPlugin(), serviceHandoffPlugin()],
   // 指标脚本的编译器（AssemblyScript + binaryen，约 15 MB，决策记录 0036）本身是 ES 模块，只在 Worker 里用到脚本时才加载：
   // 不让开发服务器启动时预打包它，否则每次冷启动都多打一个 15 MB 的包（外加 30 MB 的 source map），页面首开慢一截。
-  optimizeDeps: { exclude: ['assemblyscript'] },
+  // zod 不预构建：应用（A2UI 目录）用 zod 3、market/service 用 zod 4，预构建按裸名 `zod` 只留一份，会把两边混成一个版本
+  optimizeDeps: { exclude: ['assemblyscript', 'zod'] },
   worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
   test: {
     environment: 'node',

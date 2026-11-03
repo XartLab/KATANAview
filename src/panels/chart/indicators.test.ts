@@ -8,7 +8,7 @@ import { layerInputs, studyLabel, studySpecs } from './studies'
 describe('指标注册表', () => {
   it('ref 唯一，分类都有中文名', () => {
     expect(new Set(INDICATORS.map((item) => item.ref)).size).toBe(INDICATORS.length)
-    const categories = new Set(INDICATOR_CATEGORIES.map(([id]) => id))
+    const categories = new Set(INDICATOR_CATEGORIES)
     for (const item of INDICATORS) expect(categories.has(item.category)).toBe(true)
   })
 
@@ -61,7 +61,7 @@ describe('图层与指标引擎', () => {
     expect(studyLabel(studyDef('rsi')!, { length: 21 })).toBe('RSI 21 收盘')
     expect(studyLabel(studyDef('cvd')!, { mode: 'line', session: 'custom', sessionStart: 8 })).toBe('CVD')
     expect(studyLabel(studyDef('delta')!, { mode: 'histogram', filter: 5 })).toBe('Delta')
-    expect(studyLabel(studyDef('cluster-statistics')!, { session: 'none' })).toBe('集群统计')
+    expect(studyLabel(studyDef('cluster-statistics')!, { session: 'none' })).toBe('簇统计')
   })
 
   it('选项参数在参数窗里是下拉', () => {
@@ -91,6 +91,13 @@ describe('搜索', () => {
       'pattern-engulfing-bearish',
       'pattern-engulfing-bullish',
     ])
+  })
+
+  it('旧名、缩写、换名前的写法也能搜到改名后的指标（别名按 ref 挂，#1525）', () => {
+    expect(searchIndicators('kd').map((hit) => hit.item.ref)).toContain('stochastic')
+    expect(searchIndicators('随机指标 KD').map((hit) => hit.item.ref)).toContain('stochastic')
+    expect(searchIndicators('双均线交叉').map((hit) => hit.item.ref)).toContain('ma2-cross')
+    expect(searchIndicators('成交量差').map((hit) => hit.item.ref)).toEqual(expect.arrayContaining(['delta', 'cvd']))
   })
 
   it('空查询返回整个池子', () => {

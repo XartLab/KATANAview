@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { textOf } from '../i18n/text'
+import { translateText } from '../i18n/translate-message'
 import { t } from '@lingui/core/macro'
 import { venueById } from '@katanaview/market'
 import type { LocalServiceState } from './local-service'
@@ -54,7 +55,7 @@ export function describeSourceCard(
   const facts: CardFact[] = [
     {
       label: t`交易所`,
-      value: source.venues.map((id) => venueById(id)?.name ?? id).join(t`、`),
+      value: source.venues.map((id) => translateText(venueById(id)?.name ?? id)).join(t`、`),
     },
     { label: t`说明`, value: textOf(source.note) },
     { label: t({ message: '范围', context: 'scope' }), value: textOf(source.scope) },

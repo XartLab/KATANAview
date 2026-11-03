@@ -21,7 +21,8 @@ import {
   type Since,
   type SourceInfo,
 } from './protocol.ts'
-import type { Directory, ServedSource } from './source.ts'
+import { messageText, type Message } from './message.ts'
+import type { Directory, RemoteSource } from './source.ts'
 import { decodeTradeColumns } from './trade-columns.ts'
 
 // 前端一侧：把线上的通道变回 Datafeed（createRemoteSource）。能力声明里没有的数据，对象上就没有对应的方法（沿用「没有就不提供」），
@@ -29,7 +30,10 @@ import { decodeTradeColumns } from './trade-columns.ts'
 // 连接断了：进行中的请求以 disconnected 拒绝；订阅报 onStatus(false, …)，连上以后自动重订并带 since（柱用最后一根的开盘时间，
 // 逐笔、强平用最后一笔的 time 与 id），所以对 attachDatafeed 这些消费方是透明的。
 
-const DISCONNECTED = '本机服务已断开'
+const DISCONNECTED: Message = /*i18n*/ { id: 'market.remote.disconnected', message: '本机服务已断开' }
+/** 默认的翻译：不翻，显示中文源文。应用经 RemoteOptions.translate 换成按界面语言翻的。 */
+const plain: Translate = messageText
+type Translate = (message: Message) => string
 /** 通道因为客户端读得太慢被服务结束（slow_consumer）后，等多久再重订：立刻重订会在还堵着的时候又来一整本。 */
 export const SLOW_CONSUMER_RETRY_MS = 250
 
@@ -72,6 +76,7 @@ export function request<Op extends LinkOpName>(
 
 type StreamHandlers<T> = {
   onData(items: T[]): void
+  /** 说明文字已经是界面语言的字符串（subscribe 的 translate 翻过）。 */
   onStatus?(live: boolean, message?: string): void
   /** 服务说续传补不全，要整张重取。 */
   onReset?(): void
@@ -84,6 +89,7 @@ type StreamHandlers<T> = {
 /** 一条订阅：连接断了等它回来再订，通道被服务结束（slow_consumer）立刻再订，别的错误报给消费方就停。返回取消订阅函数。 */
 function subscribe<Op extends LinkOpName, T>(
   link: Link,
+  translate: Translate,
   op: Op,
   base: LinkOpInput<Op>,
   handlers: StreamHandlers<T>,
@@ -97,7 +103,7 @@ function subscribe<Op extends LinkOpName, T>(
     if (stopped || channel) return
     if (link.state() === 'down') {
       link.wake?.()
-      handlers.onStatus?.(false, DISCONNECTED)
+      handlers.onStatus?.(false, translate(DISCONNECTED))
       return
     }
     const since = handlers.since?.()
@@ -107,7 +113,11 @@ function subscribe<Op extends LinkOpName, T>(
         if (channel === handle) handlers.onData(normalize(body))
       },
       status: (live, message) => {
-        if (channel === handle) handlers.onStatus?.(live, message)
+        if (channel === handle)
+          handlers.onStatus?.(
+            live,
+            message === undefined ? undefined : typeof message === 'string' ? message : translate(message),
+          )
       },
       reset: () => {
         if (channel === handle) handlers.onReset?.()
@@ -124,7 +134,8 @@ function subscribe<Op extends LinkOpName, T>(
           retry = setTimeout(start, SLOW_CONSUMER_RETRY_MS)
           return
         }
-        handlers.onStatus?.(false, error.code === 'disconnected' ? DISCONNECTED : error.message)
+        // 通道的错误文字是数据源给的原话（WireError 的 message，不翻译）。
+        handlers.onStatus?.(false, error.code === 'disconnected' ? translate(DISCONNECTED) : error.message)
         // disconnected 等连接回来（onState）；别的错误是这条订阅本身不行，重订也一样，不重试。
       },
     }
@@ -155,6 +166,8 @@ const lastStamp = (items: readonly Stamp[], previous: Stamp | undefined): Stamp 
 }
 
 export type RemoteOptions = {
+  /** 把服务发来的消息描述符翻成界面语言的字符串（图表包的 Datafeed 收的状态文字是字符串）；不给就显示中文源文。 */
+  translate?: (message: Message) => string
   /** 第几段回放（对应前端的 replay-<n> 数据源）：每个请求都带上，服务用这一段回放的时钟。 */
   replay?: number
 }
@@ -166,7 +179,12 @@ const wireLimit = (limit: number) => (Number.isFinite(limit) ? limit : null)
 const adjustOf = (adjust: Adjust | undefined) => (adjust && adjust !== 'none' ? { adjust } : {})
 
 /** 行情源的 Datafeed：能力声明里有的才放对应的方法。 */
-function remoteFeed(link: Link, info: SourceInfo, base: { source: string; replay?: number }): Datafeed {
+function remoteFeed(
+  link: Link,
+  translate: Translate,
+  info: SourceInfo,
+  base: { source: string; replay?: number },
+): Datafeed {
   const feed: Datafeed = {
     getBars: async ({ symbol, interval, start, end, limit, signal, adjust }) =>
       (await request(
@@ -179,6 +197,7 @@ function remoteFeed(link: Link, info: SourceInfo, base: { source: string; replay
       let since: number | undefined
       return subscribe<'bars.subscribe', Bar>(
         link,
+        translate,
         'bars.subscribe',
         { ...base, symbol, interval, ...adjustOf(adjust) },
         {
@@ -206,6 +225,7 @@ function remoteFeed(link: Link, info: SourceInfo, base: { source: string; replay
       let since: Stamp | undefined
       return subscribe<'trades.subscribe', Trade>(
         link,
+        translate,
         'trades.subscribe',
         { ...base, symbol },
         {
@@ -233,6 +253,7 @@ function remoteFeed(link: Link, info: SourceInfo, base: { source: string; replay
       let since: Stamp | undefined
       return subscribe<'liquidations.subscribe', Liquidation>(
         link,
+        translate,
         'liquidations.subscribe',
         { ...base, symbol },
         {
@@ -252,6 +273,7 @@ function remoteFeed(link: Link, info: SourceInfo, base: { source: string; replay
     feed.subscribeDepth = ({ symbol }, onDepth, onStatus) =>
       subscribe<'depth.subscribe', DepthUpdate>(
         link,
+        translate,
         'depth.subscribe',
         { ...base, symbol },
         { onData: (updates) => updates.forEach(onDepth), onStatus },
@@ -275,10 +297,11 @@ function remoteFeed(link: Link, info: SourceInfo, base: { source: string; replay
   return feed
 }
 
-export function createRemoteSource(link: Link, info: SourceInfo, options: RemoteOptions = {}): ServedSource {
+export function createRemoteSource(link: Link, info: SourceInfo, options: RemoteOptions = {}): RemoteSource {
+  const translate = options.translate ?? plain
   const base = { source: info.id, ...(options.replay === undefined ? {} : { replay: options.replay }) }
-  const source: ServedSource = {}
-  if (servesBars(info)) source.feed = remoteFeed(link, info, base)
+  const source: RemoteSource = {}
+  if (servesBars(info)) source.feed = remoteFeed(link, translate, info, base)
   if (hasCapability(info, 'directory')) {
     source.directory = async (): Promise<Directory> => {
       const [body] = (await request(link, 'directory.get', base)) as [
@@ -291,6 +314,7 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
     source.subscribeQuotes = (refs, onQuotes) =>
       subscribe<'quotes.subscribe', ReadonlyMap<string, Quote24h>>(
         link,
+        translate,
         'quotes.subscribe',
         { ...base, refs: [...refs] },
         { onData: (maps) => maps.forEach(onQuotes) },
@@ -313,6 +337,7 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
       subscribe: (onEvent, onStatus) =>
         subscribe<'account.watch', AccountEvent>(
           link,
+          translate,
           'account.watch',
           { source: info.id },
           { onData: (events) => events.forEach(onEvent), onStatus },

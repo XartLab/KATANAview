@@ -312,7 +312,7 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
     i18n._({ id: 'study.cluster-statistics.input.volume', message: '行 · Volume' }),
   'study.cluster-statistics.input.volumePerSecond': () =>
     i18n._({ id: 'study.cluster-statistics.input.volumePerSecond', message: '行 · Volume/sec' }),
-  'study.cluster-statistics.short': () => i18n._({ id: 'study.cluster-statistics.short', message: '集群统计' }),
+  'study.cluster-statistics.short': () => i18n._({ id: 'study.cluster-statistics.short', message: '簇统计' }),
   'study.cumulative-daily-volume.input.color': () =>
     i18n._({ id: 'study.cumulative-daily-volume.input.color', message: '颜色' }),
   'study.cumulative-daily-volume.input.style': () =>
