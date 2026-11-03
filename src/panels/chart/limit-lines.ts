@@ -2,7 +2,7 @@
 import { msg, t } from '@lingui/core/macro'
 import type { PriceLine, PriceLineInput } from '@katanaview/chart'
 import { limitPrices, rulesFor, type Instrument } from '@katanaview/market'
-import type { Text } from '../kit/text'
+import type { Text } from '../../i18n/text'
 
 // 图上的涨停价线、跌停价线（#458，照 TradingView 设置 › 价格轴 的「前一天收盘」那类价线：值是价格轴标签，线形图是横线，多选加颜色）。
 // 价：交易规则（rulesFor）的涨跌幅 ×（1 ± 幅度），按最小变动价位取整（limitPrices），基准是行情里交易所给的昨收（Quote24h.prevClose：

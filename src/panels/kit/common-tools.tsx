@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { textOf, textOptions, type Text } from './text'
+import { textOf, textOptions, type Text } from '../../i18n/text'
 import { msg, t } from '@lingui/core/macro'
 import { hotkeyText } from '../../hotkeys/match'
 import { Eraser } from 'lucide-react'

@@ -9,3 +9,7 @@ export type Text = MessageDescriptor | string
 
 /** 现在的界面语言里的字：给渲染时用（描述符经 i18n._ 翻，字符串原样）。 */
 export const textOf = (text: Text): string => (typeof text === 'string' ? text : i18n._(text))
+
+/** 下拉、多选的选项表：选项名翻成当前语言（选项的 id 不动）。 */
+export const textOptions = (options: readonly (readonly [string, Text])[]): (readonly [string, string])[] =>
+  options.map(([id, text]) => [id, textOf(text)])

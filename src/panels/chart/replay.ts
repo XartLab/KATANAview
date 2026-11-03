@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
-import { textOf } from '../kit/text'
+import { textOf } from '../../i18n/text'
 import { bucketRule, bucketStart, frameLabel, frameMs, parseFrame } from '@katanaview/market'
 import { translateText } from '../../i18n/translate-message'
 import type { Settings } from '../kit/types'

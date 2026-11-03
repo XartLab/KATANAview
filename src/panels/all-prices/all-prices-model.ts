@@ -5,7 +5,7 @@ import { zonedWallToTime } from '@katanaview/chart'
 import { bucketEnd, bucketStart, type BucketRule } from '@katanaview/market'
 import { displayZone } from '../../time/current'
 import type { DisplayZone } from '../../time/zone'
-import type { Text } from '../kit/text'
+import type { Text } from '../../i18n/text'
 
 // 所有价格（ATAS All Prices，2026-10-08 读自 help.atas.net 与 atas.net/blog/all-prices-module）的模型：
 // 一段时间里每个价位（按档位合并）成交了多少、几笔、主动卖（Bid）与主动买（Ask）各多少、Delta = Ask − Bid。

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Text } from '../kit/text'
+import type { Text } from '../../i18n/text'
 import { msg } from '@lingui/core/macro'
 import type { AxisLabelMode, ChartColors, ChartOptions } from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'

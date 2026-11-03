@@ -6,7 +6,7 @@ import { GroupingTool } from '../kit/GroupingTool'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { templateEntries } from '../kit/TemplatesDialog'
-import { labelText } from '../kit/label-text'
+import { textOf } from '../../i18n/text'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { BookDeltaBody, bookDeltaViews } from './BookDeltaBody'
 import { PERIODS } from './book-delta-model'
@@ -63,11 +63,11 @@ const fields: FieldSpec[] = [
 
 const center = (id: string) => bookDeltaViews.get(id)?.center()
 const periodLabel = (ctx: PanelContext) =>
-  labelText(PERIODS.find(([id]) => id === ctx.settings.period)?.[1] ?? PERIODS[0][1])
+  textOf(PERIODS.find(([id]) => id === ctx.settings.period)?.[1] ?? PERIODS[0][1])
 const periodEntries = (ctx: PanelContext): MenuEntry[] =>
   PERIODS.map(([id, label]): MenuEntry => ({
     type: 'item',
-    label: labelText(label),
+    label: textOf(label),
     checked: ctx.settings.period === id,
     onSelect: () => ctx.dispatch({ type: 'set', key: 'period', value: id }),
   }))

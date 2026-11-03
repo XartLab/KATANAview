@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { textOf } from '../panels/kit/text'
+import { textOf } from '../i18n/text'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale, catalogs } from '../i18n/i18n'
 import { CATALOG_ITEMS } from '../panels/catalog'

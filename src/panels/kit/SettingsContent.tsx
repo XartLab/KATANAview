@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { textOf, textOptions, type Text } from './text'
+import { textOf, textOptions, type Text } from '../../i18n/text'
 import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
@@ -27,7 +27,6 @@ import {
   type SettingsTab,
 } from './settings-model'
 import type { FieldSpec, LayerInput, LayerParams, PanelContext } from './types'
-import { labelText } from './label-text'
 
 // 设置栏的内容（#352）：一个图层的一页，或面板本体的一个页签。外壳（标题、对象菜单、页签、关闭）在 SettingsDock。
 // 字段行照 OpenMarket 设置栏：名称加一行灰字说明在左，控件在右；改动即时生效，都走 ctx.dispatch，和 Agent 同一条通道。
@@ -317,7 +316,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           label={label}
           value={Number(value)}
           onValue={set}
-          unit={field.unit && labelText(field.unit)}
+          unit={field.unit && textOf(field.unit)}
           min={field.min}
           max={field.max}
           step={field.step}

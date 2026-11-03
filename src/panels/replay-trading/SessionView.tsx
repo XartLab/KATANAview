@@ -21,7 +21,7 @@ import { ConfirmButton } from '../ledger-tables/ConfirmButton'
 import { annualDaysOf, formatDateTimeOrDash, pnlClass } from '../ledger-tables/journal-view'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
-import { optionsText } from '../kit/label-text'
+import { textOptions } from '../../i18n/text'
 import type { PanelContext } from '../kit/types'
 import { floatingOf, type TradingState } from '../kit/use-trading'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
@@ -156,7 +156,7 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
         <Segmented
           label={t`页`}
           value={page}
-          options={optionsText(PAGES)}
+          options={textOptions(PAGES)}
           onValue={(value) => ctx.dispatch({ type: 'set', key: 'page', value })}
         />
         {page === 'performance' && (

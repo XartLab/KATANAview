@@ -10,7 +10,7 @@
 // 量按磁带的数量单位（美元或币）；挂单量按币。最小、最大都是 0 的提醒不生效（新建的一条不会把每一行都染上），
 // 最小比最大还大的也不生效。
 
-import { textOf, type Text } from './text'
+import { textOf, type Text } from '../../i18n/text'
 import { msg, t } from '@lingui/core/macro'
 import { PITCHES } from './alert-sound'
 import type { LayerInput, Layer } from './types'

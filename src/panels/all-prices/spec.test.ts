@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
-import { textOf } from '../kit/text'
+import { textOf } from '../../i18n/text'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { allPricesSpec } from './spec'
 

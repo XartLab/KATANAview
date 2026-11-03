@@ -17,7 +17,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { NumberInput } from '../../ui/NumberInput'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
-import { optionsText } from '../kit/label-text'
+import { textOptions } from '../../i18n/text'
 import type { PanelContext } from '../kit/types'
 
 // 日志设置（照 ATAS X 8.0.15 Logs settings，2026-10-11 实测，#232）：两页。
@@ -71,7 +71,7 @@ export function LogsSettingsDialog({ open, onClose }: { ctx: PanelContext; open:
       <div className="kc-logs-settings">
         <Segmented
           value={page}
-          options={optionsText(PAGES)}
+          options={textOptions(PAGES)}
           onValue={(next) => setPage(next as Page)}
           label={t`日志设置页`}
         />

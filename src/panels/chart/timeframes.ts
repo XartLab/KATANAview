@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { textOf } from '../kit/text'
+import { textOf } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import {
   FRAME_LIMITS,

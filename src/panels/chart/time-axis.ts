@@ -10,7 +10,7 @@ import {
 } from '@katanaview/chart'
 import { intlLocale } from '../../i18n/intl-locale'
 import type { FieldSpec } from '../kit/types'
-import type { Text } from '../kit/text'
+import type { Text } from '../../i18n/text'
 
 // 设置 › 时间轴：时间标签带星期、日期格式、小时制。
 // 照 TradingView 的 Chart settings › Scales and lines › Time scale 的三项：Day of week on labels、Date format、Time hours format

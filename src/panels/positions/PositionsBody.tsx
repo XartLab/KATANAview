@@ -13,7 +13,7 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { sign } from '../ledger-tables/ledger-view'
-import { optionsText } from '../kit/label-text'
+import { textOptions } from '../../i18n/text'
 import {
   BOOK_VIEWS,
   SIM_TAG_HINT,
@@ -255,7 +255,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
               size="sm"
               label={t`视角`}
               value={view}
-              options={optionsText(BOOK_VIEWS)}
+              options={textOptions(BOOK_VIEWS)}
               onValue={(value) => ctx.dispatch({ type: 'set', key: 'view', value })}
             />
             {notice && (

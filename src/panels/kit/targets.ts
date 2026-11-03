@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Text } from './text'
+import type { Text } from '../../i18n/text'
 import { msg, plural, t } from '@lingui/core/macro'
 import { canon, D, dec, normalize, parseDec, ZERO, type AccountSource } from '@katanaview/ledger'
 import type { ActionResult } from './types'

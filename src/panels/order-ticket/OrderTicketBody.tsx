@@ -41,7 +41,7 @@ import {
   typeName,
   type TicketDraft,
 } from '../kit/order-ticket-model'
-import { textOptions } from '../kit/text'
+import { textOptions } from '../../i18n/text'
 import '../../styles/replay-trading.css'
 import { EstimateBadge } from '../kit/EstimateBadge'
 import { ConfirmOrder } from './ConfirmOrder'

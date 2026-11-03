@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { textOf } from '../kit/text'
+import { textOf } from '../../i18n/text'
 import { tapeSpec } from './spec'
 import { StrengthBar } from './StrengthBar'
 

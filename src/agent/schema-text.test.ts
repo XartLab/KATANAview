@@ -13,7 +13,7 @@ import { connectTestAgent } from './test-agent'
 
 // Agent 拿到的 schema（设置字段、列、工具条）里，名字与选项都是中文源文字符串，不随界面语言变：
 // 界面切到英文时，Agent 仍读到同一份中文（它按源文理解面板）。描述符直接给了 Agent 会是对象，这里断言的就是字符串。
-// 「功能不在就会失败」：把 agent/ops.ts 的 schema 改回 labelText / 原样给描述符，下面的断言红。
+// 「功能不在就会失败」：把 agent/ops.ts 的 schema 改回 textOf / 原样给描述符，下面的断言红。
 
 afterEach(async () => {
   await activateLocale('zh-CN')
