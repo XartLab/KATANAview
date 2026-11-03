@@ -34,7 +34,7 @@ export const inputConfig: InputConfig[] = [
   {
     id: 'diLength',
     type: 'int',
-    title: 'DI Length',
+    title: 'Length',
     defval: 14,
     min: 1,
     tooltip: 'The time period to be used in calculating the DI (Directional Indicator).',

@@ -34,7 +34,7 @@ export const defaultInputs: ChoppinessInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'length', type: 'int', title: 'length', defval: 14, min: 1 },
+  { id: 'length', type: 'int', title: 'Length', defval: 14, min: 1 },
   { id: 'offset', type: 'int', title: 'Offset', defval: 0, min: -500, max: 500 },
 ]
 

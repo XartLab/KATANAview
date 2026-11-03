@@ -28,7 +28,7 @@ export const defaultInputs: AutoKeyLevelsInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'pivotLength', type: 'int', title: 'Pivot Length', defval: 20, min: 1 },
+  { id: 'pivotLength', type: 'int', title: 'Length', defval: 20, min: 1 },
   { id: 'maxLevels', type: 'int', title: 'Max Levels', defval: 6, min: 1, max: 50 },
 ]
 

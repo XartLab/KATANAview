@@ -124,7 +124,7 @@ export const DYNAMIC_LEVELS: StudyDef = {
   precision: null,
   needs: 'trades',
   inputs: [
-    { key: 'type', label: 'Algorithm', type: 'enum', default: 'volume', options: TYPES },
+    { key: 'type', label: 'Type', type: 'enum', default: 'volume', options: TYPES },
     { key: 'period', label: 'Period', type: 'enum', default: 'day', options: PERIODS },
     { key: 'area', label: 'Value area (%)', type: 'int', default: 70, min: 1, max: 100, legend: false },
     { key: 'days', label: 'Recent days only (0 = all)', type: 'int', default: 20, min: 0, max: 1000, legend: false },

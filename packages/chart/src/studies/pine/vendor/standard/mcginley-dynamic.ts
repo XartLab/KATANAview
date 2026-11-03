@@ -17,7 +17,7 @@ export const defaultInputs: McGinleyDynamicInputs = {
   length: 14,
 }
 
-export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'length', defval: 14, min: 1 }]
+export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'Length', defval: 14, min: 1 }]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'McGinley Dynamic', color: '#2962FF', lineWidth: 1 }]
 

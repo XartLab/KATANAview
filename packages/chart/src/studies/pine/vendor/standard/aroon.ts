@@ -20,7 +20,7 @@ export const defaultInputs: AroonInputs = {
   length: 14,
 }
 
-export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'length', defval: 14, min: 1 }]
+export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'Length', defval: 14, min: 1 }]
 
 export const plotConfig: PlotConfig[] = [
   { id: 'plot0', title: 'Aroon Up', color: '#FB8C00', lineWidth: 1 },

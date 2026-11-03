@@ -533,7 +533,7 @@ msgstr "ATR multiplier"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.block-ma.input.period"
-msgstr "ATR period"
+msgstr "ATR length"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -956,7 +956,7 @@ msgstr "The 14 and Close in \"RSI 14 Close\""
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.adaptive-rsi-ma.input.rsiLength"
-msgstr "RSI period"
+msgstr "RSI length"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3964,7 +3964,7 @@ msgstr "Cycles"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.ama.input.length"
-msgstr "Period"
+msgstr "Length"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -3984,7 +3984,7 @@ msgstr "Length"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.t3.input.length"
-msgstr "Period"
+msgstr "Length"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
@@ -9198,12 +9198,12 @@ msgstr "Ease of Movement"
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.big-trades.input.mode"
-msgstr "Algorithm"
+msgstr "Type"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
 msgid "study.dynamic-levels.input.type"
-msgstr "Algorithm"
+msgstr "Type"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts
