@@ -376,27 +376,4 @@ describe('merge:main 机械冲突', () => {
     expect(text).toContain('area:infra')
     expect(run(dir, 'status', '--porcelain')).toBe('')
   })
-
-  it('i18n-allowlist 两边各删相邻的几行：取交集，排序写回，没有冲突标记', () => {
-    const list = (entries: string[]) => `${JSON.stringify(entries, null, 2)}\n`
-    const all = ['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts', 'f.ts', 'g.ts']
-    const FILE = 'scripts/lint/i18n-allowlist.json'
-    initRepo(dir, { [FILE]: list(all), 'src/code.ts': 'export const x = 1\n' })
-    run(dir, 'switch', '-q', '-c', 'feature')
-    write(dir, FILE, list(['a.ts', 'b.ts', 'e.ts', 'f.ts', 'g.ts'])) // 删 c、d
-    commitAll(dir, 'feature')
-    run(dir, 'switch', '-q', 'main')
-    write(dir, FILE, list(['a.ts', 'b.ts', 'c.ts', 'f.ts', 'g.ts'])) // 删 d、e
-    commitAll(dir, 'main')
-    run(dir, 'switch', '-q', 'feature')
-
-    const r = mergeInto({ cwd: dir, ref: 'main', extract: '' })
-    expect(r.conflicts).toEqual([])
-    expect(r.committed).toBe(true)
-    expect(r.resolved.allowlist).toEqual([FILE])
-    expect(read(dir, FILE)).toBe(list(['a.ts', 'b.ts', 'f.ts', 'g.ts']))
-    expect(read(dir, FILE)).not.toContain('<<<<<<<')
-    expect(describeResult(r)).toContain('allowlist 取交集')
-    expect(run(dir, 'status', '--porcelain')).toBe('')
-  })
 })

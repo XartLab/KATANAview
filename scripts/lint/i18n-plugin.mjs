@@ -1,18 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 国际化门禁（#382，决策记录 0034）：界面文案要经 Lingui 的宏（t、msg、<Trans>…）写，不许把中文直接写在字符串、模板串、JSX 文本里。
-// 注释不在这几类节点里，不受影响；日志（console.*、log.*、log(…)）与 new …Error(…) 的参数不算界面文案。还没搬的文件列在 i18n-allowlist.json（文件级）：清单里的文件不查；
-// 清单里的文件已经没有中文字面量了也报错，逼着搬完一个删一个，清单只减不增。新文件不进清单。
+// 注释不在这几类节点里，不受影响；日志（console.*、log.*、log(…)）与 new …Error(…) 的参数不算界面文案。对所有文件生效（2026-11-03 搬完，#1522）。
 // 测试、e2e、scripts 不查（vite.config.ts 的 overrides 里关掉）。为什么自己写一条规则：eslint-plugin-lingui 的
 // no-unlocalized-strings 默认放行 DOM 的 title，eslint-plugin-i18next 漏掉模板串（#382 的调研，2026-10-18 实测）。
-import { readFileSync } from 'node:fs'
-import { dirname, relative, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { definePlugin, defineRule } from 'vite-plus/lint/plugins'
-
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const allowlist = new Set(
-  JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'i18n-allowlist.json'), 'utf8')),
-)
 
 /** 中日韩字符：统一表意文字（含扩展 A）、兼容表意文字、中文标点与全角符号。 */
 export const CJK = /[　-〿㐀-䶿一-鿿豈-﫿＀-￯]/
@@ -83,17 +74,12 @@ const noCjkLiteral = defineRule({
     messages: {
       literal:
         '界面文案要经 Lingui 的宏写（t`…`、msg`…`、<Trans>），不要把中文直接写在代码里（docs/contributing/i18n.md）。',
-      stale: '这个文件已经没有中文字面量了，把它从 scripts/lint/i18n-allowlist.json 里删掉。',
     },
   },
   create(context) {
-    const file = relative(root, context.filename).split(sep).join('/')
-    const listed = allowlist.has(file)
-    let found = false
     const check = (node, text) => {
       if (!CJK.test(text) || exempt(node, context.sourceCode)) return
-      found = true
-      if (!listed) context.report({ node, messageId: 'literal' })
+      context.report({ node, messageId: 'literal' })
     }
     return {
       Literal: (node) => {
@@ -101,9 +87,6 @@ const noCjkLiteral = defineRule({
       },
       TemplateElement: (node) => check(node, node.value.raw),
       JSXText: (node) => check(node, node.value),
-      'Program:exit': (node) => {
-        if (listed && !found) context.report({ node, messageId: 'stale' })
-      },
     }
   },
 })
