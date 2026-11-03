@@ -6,3 +6,295 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
+
+#. placeholder {0}: label(column.id)
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{0}：{sortHint}"
+msgstr "{0}: {sortHint}"
+
+#. placeholder {0}: hint(column.id)
+#: src/panels/all-prices/AllPricesBody.tsx
+msgctxt "tooltip"
+msgid "{0}。点一下按这一列排序，再点一下反过来"
+msgstr "{0}. Click to sort by this column, click again to reverse"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{label} · 起止写错了"
+msgstr "{label} · invalid start/end"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{rows, plural, other {# 档}}"
+msgstr "{rows, plural, one {# level} other {# levels}}"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{start} – {end}（{short}）"
+msgstr "{start} – {end} ({short})"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{symbol} All Prices：方向键、翻页键上下翻，右键打开菜单"
+msgstr "{symbol} All Prices: arrow keys and Page Up/Down scroll, right-click for menu"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{symbol} All Prices：滚轮上下翻"
+msgstr "{symbol} All Prices: scroll with the wheel"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "All Prices 不显示任何成交"
+msgstr "All Prices shows no trades"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "All Prices 菜单"
+msgstr "All Prices menu"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。"
+msgstr "All Prices needs the data source to total up trades per price over a period; it does not build them from candles."
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "Ask：主动买的量（打在卖价上）"
+msgstr "Ask: aggressive buy volume (hitting the ask)"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "ATAS 叫 Price Scale：几个最小变动价位并成一档；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+msgstr "ATAS calls this Price Scale: several ticks merged into one level; Auto (minimum) picks a level by price and the toolbar shows the chosen level. Choosing a level in the toolbar is easier"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "Bid：主动卖的量（打在买价上）"
+msgstr "Bid: aggressive sell volume (hitting the bid)"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "上周"
+msgstr "Last week"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "上月"
+msgstr "Last month"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "不支持"
+msgstr "Not supported"
+
+#: src/panels/all-prices/all-prices-model.ts
+#: src/panels/all-prices/spec.tsx
+msgid "今天"
+msgstr "Today"
+
+#: src/panels/all-prices/spec.tsx
+msgid "从大到小"
+msgstr "Descending"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "从大到小，点一下反过来"
+msgstr "Descending, click to reverse"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "从小到大，点一下反过来"
+msgstr "Ascending, click to reverse"
+
+#: src/panels/all-prices/spec.tsx
+msgid "价位合并"
+msgstr "Price level grouping"
+
+#: src/panels/all-prices/spec.tsx
+msgid "价位合并…"
+msgstr "Price level grouping…"
+
+#: src/panels/all-prices/spec.tsx
+msgid "价格"
+msgstr "Price"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "价格：档位的下沿"
+msgstr "Price: the lower edge of the level"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "出错"
+msgstr "Faulted"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "加载中"
+msgstr "Loading"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "填写起止…"
+msgstr "Set start/end…"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "复制面板"
+msgstr "Clone panel"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "导出 CSV"
+msgstr "Export CSV"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "待改"
+msgstr "To fix"
+
+#: src/panels/all-prices/spec.tsx
+msgid "成交量"
+msgstr "Volume"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "成交量：这段时间在这一档成交的量"
+msgstr "Volume: traded at this level over the period"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "按显示时区，这一刻不含；留空是到现在，新成交实时加进来"
+msgstr "In the display time zone, this moment excluded; leave empty for up to now, new trades are added live"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "按显示时区（菜单 › 设置 › 时区）写成 2026-10-08 或 2026-10-08 13:05"
+msgstr "In the display time zone (Menu › Settings › Time zone), written as 2026-10-08 or 2026-10-08 13:05"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "换个时段试试。"
+msgstr "Try another period."
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "换品种…"
+msgstr "Change instrument…"
+
+#: src/panels/all-prices/spec.tsx
+msgid "排序"
+msgstr "Sort"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "日界跟 K 线的日线一样（UTC 0 点，读数按显示时区写）；包含现在的时段，新成交实时加进来"
+msgstr "Day boundaries match daily candles (UTC 00:00; readings follow the display time zone); a period that includes now gets new trades added live"
+
+#: src/panels/all-prices/spec.tsx
+msgid "时段"
+msgstr "Period"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "时段：{period}"
+msgstr "Period: {period}"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "昨天"
+msgstr "Yesterday"
+
+#: src/panels/all-prices/spec.tsx
+msgid "未命名"
+msgstr "Untitled"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "本周"
+msgstr "This week"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "本月"
+msgstr "This month"
+
+#: src/panels/all-prices/spec.tsx
+msgid "模板"
+msgstr "Templates"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "模板：{name}"
+msgstr "Template: {name}"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "正在汇总这段时间的成交"
+msgstr "Totaling trades for this period"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "汇总中…"
+msgstr "Totaling…"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "没取到"
+msgstr "Failed"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "没取到汇总"
+msgstr "Could not get the totals"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgctxt "句中"
+msgid "没有成交"
+msgstr "No trades"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "点一下按这一列排序"
+msgstr "Click to sort by this column"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgctxt "句中"
+msgid "现在"
+msgstr "now"
+
+#: src/panels/all-prices/spec.tsx
+msgid "留空 = 到现在"
+msgstr "Empty = until now"
+
+#: src/panels/all-prices/spec.tsx
+msgid "笔数"
+msgstr "Trades"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "笔数：这段时间在这一档成交了几笔"
+msgstr "Trades: number of trades at this level over the period"
+
+#: src/panels/all-prices/all-prices-model.ts
+msgid "自定义"
+msgstr "Custom"
+
+#: src/panels/all-prices/spec.tsx
+msgid "自定义：止"
+msgstr "Custom: end"
+
+#: src/panels/all-prices/spec.tsx
+msgid "自定义：起"
+msgstr "Custom: start"
+
+#: src/panels/all-prices/spec.tsx
+msgid "自定义…"
+msgstr "Custom…"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "自定义时段写错了"
+msgstr "The custom period is invalid"
+
+#: src/panels/all-prices/spec.tsx
+msgid "设置"
+msgstr "Settings"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "设置…"
+msgstr "Settings…"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "起止按显示时区（{zoneName}）写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。"
+msgstr "Start and end are in the display time zone ({zoneName}), written as 2026-10-08 or 2026-10-08 13:05; the start must be earlier than the end; leave the end empty for up to now."
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "还没填自定义时段"
+msgstr "No custom period set yet"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "这个数据源不提供按价位汇总的成交"
+msgstr "This data source does not provide trades totaled by price"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "这段时间没有成交"
+msgstr "No trades in this period"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "选择一个品种看它各价位的成交"
+msgstr "Pick an instrument to see its trades by price"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "重置"
+msgstr "Reset"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "重试"
+msgstr "Retry"

@@ -100,7 +100,7 @@ msgstr "{0}: click to sort, click again to reverse"
 msgid "{0}宽度"
 msgstr "{0} width"
 
-#. placeholder {0}: spec.label
+#. placeholder {0}: textOf(spec.label)
 #. placeholder {0}: textOf(tool.label)
 #: src/panels/kit/SettingsContent.tsx
 msgid "{0}显示"

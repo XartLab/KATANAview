@@ -7,6 +7,47 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "{code} 订单簿热力图"
+msgstr "{code} 订单簿热力图"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙"
+msgstr "2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙"
+
+#: src/panels/heatmap/spec.tsx
+msgid "上截断 %（Cut-off Upper）"
+msgstr "上截断 %（Cut-off Upper）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "下截断 %（Cut-off Lower）"
+msgstr "下截断 %（Cut-off Lower）"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "不支持"
+msgstr "不支持"
+
+#: src/panels/heatmap/spec.tsx
+msgid "买一卖一（Best Bid/Ask）"
+msgstr "买一卖一（Best Bid/Ask）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "买卖分开（Asks / Bids）"
+msgstr "买卖分开（Asks / Bids）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "买卖差（Delta）"
+msgstr "买卖差（Delta）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "价位合并"
+msgstr "价位合并"
+
+#: src/panels/heatmap/spec.tsx
+msgid "价位合并…"
+msgstr "价位合并…"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "最大挂单在 {level}（买单），量 {size}"
 msgstr "最大挂单在 {level}（买单），量 {size}"
@@ -15,11 +56,228 @@ msgstr "最大挂单在 {level}（买单），量 {size}"
 msgid "最大挂单在 {level}（卖单），量 {size}"
 msgstr "最大挂单在 {level}（卖单），量 {size}"
 
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "最大的气泡的半径；半径不到 3 像素的不画"
+msgstr "最大的气泡的半径；半径不到 3 像素的不画"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+msgstr "最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+
+#: src/panels/heatmap/spec.tsx
+msgid "最新成交价线（Current price）"
+msgstr "最新成交价线（Current price）"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Cividis"
+msgstr "冷到热 · Cividis"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Haline"
+msgstr "冷到热 · Haline"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Inferno"
+msgstr "冷到热 · Inferno"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · KATANA"
+msgstr "冷到热 · KATANA"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Ocean"
+msgstr "冷到热 · Ocean"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Thermal"
+msgstr "冷到热 · Thermal"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · Turbo"
+msgstr "冷到热 · Turbo"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · 余烬"
+msgstr "冷到热 · 余烬"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · 冷到热（ATAS）"
+msgstr "冷到热 · 冷到热（ATAS）"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · 冷到热（柔和）"
+msgstr "冷到热 · 冷到热（柔和）"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · 熔岩"
+msgstr "冷到热 · 熔岩"
+
+#: src/panels/heatmap/palettes.ts
+msgid "冷到热 · 霓虹"
+msgstr "冷到热 · 霓虹"
+
+#: src/panels/heatmap/palettes.ts
+msgid "分叉 · 橙 → 暗 → 蓝 → 绿"
+msgstr "分叉 · 橙 → 暗 → 蓝 → 绿"
+
+#: src/panels/heatmap/palettes.ts
+msgid "分叉 · 红 → 白 → 绿"
+msgstr "分叉 · 红 → 白 → 绿"
+
+#: src/panels/heatmap/palettes.ts
+msgid "分叉 · 红 → 黑 → 绿"
+msgstr "分叉 · 红 → 黑 → 绿"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "加载中"
+msgstr "加载中"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · Ice"
+msgstr "单色系 · Ice"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · 灰"
+msgstr "单色系 · 灰"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · 琥珀"
+msgstr "单色系 · 琥珀"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · 绿"
+msgstr "单色系 · 绿"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · 蓝"
+msgstr "单色系 · 蓝"
+
+#: src/panels/heatmap/palettes.ts
+msgid "单色系 · 青"
+msgstr "单色系 · 青"
+
+#: src/panels/heatmap/spec.tsx
+msgid "只用多的一边（Dominant）"
+msgstr "只用多的一边（Dominant）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "只看主动买（Asks）"
+msgstr "只看主动买（Asks）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "只看主动卖（Bids）"
+msgstr "只看主动卖（Bids）"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "可见格子里挂单量在这个百分位以上的都取最热的颜色"
+msgstr "可见格子里挂单量在这个百分位以上的都取最热的颜色"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "可见格子里挂单量在这个百分位以下的不画，小单因此不显示"
+msgstr "可见格子里挂单量在这个百分位以下的不画，小单因此不显示"
+
+#: src/panels/heatmap/LiveTool.tsx
+#: src/panels/heatmap/spec.tsx
+msgid "回到实时"
+msgstr "回到实时"
+
+#: src/panels/heatmap/LiveTool.tsx
+msgctxt "tooltip"
+msgid "回到实时：正在跟随实时"
+msgstr "回到实时：正在跟随实时"
+
+#: src/panels/heatmap/LiveTool.tsx
+msgctxt "tooltip"
+msgid "回到实时（也可以双击热力区）"
+msgstr "回到实时（也可以双击热力区）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "填色（Fill）"
+msgstr "填色（Fill）"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "多久的成交合成一个气泡：每 1.0 是画面上 10 像素宽的时间，缩放时跟着变"
+msgstr "多久的成交合成一个气泡：每 1.0 是画面上 10 像素宽的时间，缩放时跟着变"
+
+#: src/panels/heatmap/spec.tsx
+msgid "大小（Size）"
+msgstr "大小（Size）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "大小按（Calc）"
+msgstr "大小按（Calc）"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgctxt "tooltip"
+msgid "实时订单簿未连上"
+msgstr "实时订单簿未连上"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "实时订单簿未连接"
 msgstr "实时订单簿未连接"
 
+#: src/panels/heatmap/spec.tsx
+msgid "市场深度条（Depth of Market）"
+msgstr "市场深度条（Depth of Market）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "总量（Total）"
+msgstr "总量（Total）"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "总量与笔数那一根柱：买多于卖用买色，卖多于买用卖色；其余模式不受影响"
+msgstr "总量与笔数那一根柱：买多于卖用买色，卖多于买用卖色；其余模式不受影响"
+
+#: src/panels/heatmap/spec.tsx
+msgid "成交量（Volume）"
+msgstr "成交量（Volume）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "成交量按 Delta 着色"
+msgstr "成交量按 Delta 着色"
+
+#: src/panels/heatmap/spec.tsx
+msgid "成交量显示（Volume mode）"
+msgstr "成交量显示（Volume mode）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "按买卖占比分扇形（Pie）"
+msgstr "按买卖占比分扇形（Pie）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "显示气泡（Bubbles）"
+msgstr "显示气泡（Bubbles）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "显示热力（Heatmap）"
+msgstr "显示热力（Heatmap）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "未命名"
+msgstr "未命名"
+
+#: src/panels/heatmap/spec.tsx
+msgid "模板"
+msgstr "模板"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "模板：{name}"
+msgstr "模板：{name}"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "横贯热力区的虚线，价格轴上有同价的标签"
+msgstr "横贯热力区的虚线，价格轴上有同价的标签"
+
 #: src/panels/heatmap/heatmap-summary.ts
+#: src/panels/heatmap/HeatmapBody.tsx
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
 
@@ -27,10 +285,68 @@ msgstr "正在等订单簿"
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "热力图不显示任何挂单"
+msgstr "热力图不显示任何挂单"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "热力图要 WebGL2：{gpuError}"
+msgstr "热力图要 WebGL2：{gpuError}"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "热力图要实时订单簿。"
+msgstr "热力图要实时订单簿。"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "现价 {now}"
 msgstr "现价 {now}"
 
+#: src/panels/heatmap/spec.tsx
+msgid "视图"
+msgstr "视图"
+
+#: src/panels/heatmap/spec.tsx
+msgid "视图（View）"
+msgstr "视图（View）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "笔数（Ticks）"
+msgstr "笔数（Ticks）"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "累计 Delta：主动买减主动卖的累计量，从这个面板拿到的第一笔成交起算；叠在成交量条上面"
+msgstr "累计 Delta：主动买减主动卖的累计量，从这个面板拿到的第一笔成交起算；叠在成交量条上面"
+
+#: src/panels/heatmap/spec.tsx
+msgid "聚合（Clustering）"
+msgstr "聚合（Clustering）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "色板（Heat Map color）"
+msgstr "色板（Heat Map color）"
+
+#: src/panels/heatmap/spec.tsx
+msgid "设置"
+msgstr "设置"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "这个数据源不提供订单簿"
+msgstr "这个数据源不提供订单簿"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "这个浏览器画不了热力图"
+msgstr "这个浏览器画不了热力图"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是订单簿挂单的热度，不是成交"
 msgstr "这是订单簿挂单的热度，不是成交"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "选择一个品种看它的订单簿热力"
+msgstr "选择一个品种看它的订单簿热力"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "默认是柔和的冷到热；ATAS 原样的那套也在里面"
+msgstr "默认是柔和的冷到热；ATAS 原样的那套也在里面"

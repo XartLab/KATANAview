@@ -1,19 +1,4 @@
 [
   "packages/desktop/src/main.ts",
-  "packages/desktop/src/master-key.ts",
-  "src/panels/alerts/AlertsBody.tsx",
-  "src/panels/alerts/alerts-view.ts",
-  "src/panels/alerts/spec.tsx",
-  "src/panels/all-prices/AllPricesBody.tsx",
-  "src/panels/all-prices/all-prices-model.ts",
-  "src/panels/all-prices/spec.tsx",
-  "src/panels/dom/DomBody.tsx",
-  "src/panels/dom/spec.tsx",
-  "src/panels/heatmap/HeatmapBody.tsx",
-  "src/panels/heatmap/LiveTool.tsx",
-  "src/panels/heatmap/palettes.ts",
-  "src/panels/heatmap/spec.tsx",
-  "src/panels/tape/StrengthBar.tsx",
-  "src/panels/tape/TapeBody.tsx",
-  "src/panels/tape/spec.tsx"
+  "packages/desktop/src/master-key.ts"
 ]

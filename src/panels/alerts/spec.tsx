@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
 import { Plus } from 'lucide-react'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
+import { textOf } from '../kit/text'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { AlertsBody } from './AlertsBody'
 import { STATUS_FILTERS, newAlert } from './alerts-view'
@@ -14,14 +16,15 @@ import { STATUS_FILTERS, newAlert } from './alerts-view'
 
 const fields: FieldSpec[] = [
   // 在工具条上改，不进设置窗（view 不在 tabs 里），跟着面板存。
-  { key: 'status', label: '状态', tab: 'view', type: 'enum', default: 'all', options: STATUS_FILTERS },
+  { key: 'status', label: msg`状态`, tab: 'view', type: 'enum', default: 'all', options: STATUS_FILTERS },
 ]
 
-const statusLabel = (ctx: PanelContext) => STATUS_FILTERS.find(([id]) => id === ctx.settings.status)?.[1] ?? '全部'
+const statusLabel = (ctx: PanelContext) =>
+  textOf(STATUS_FILTERS.find(([id]) => id === ctx.settings.status)?.[1] ?? msg`全部`)
 const statusEntries = (ctx: PanelContext): MenuEntry[] =>
   STATUS_FILTERS.map(([id, label]): MenuEntry => ({
     type: 'item',
-    label,
+    label: textOf(label),
     checked: ctx.settings.status === id,
     onSelect: () => ctx.dispatch({ type: 'set', key: 'status', value: id }),
   }))
@@ -31,39 +34,46 @@ const tools: ToolSpec[] = [
   symbolTool,
   {
     id: 'status',
-    label: '状态',
+    label: msg`状态`,
     side: 'left',
-    render: (ctx) => (
-      <DropdownTool
-        className={`kc-tool-text${ctx.settings.status !== 'all' ? ' is-on' : ''}`}
-        title={`状态：${statusLabel(ctx)}`}
-        label={
-          <>
-            {statusLabel(ctx)}
-            <span className="kc-caret" aria-hidden="true">
-              ▾
-            </span>
-          </>
-        }
-        entries={statusEntries(ctx)}
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: '状态', entries: statusEntries(ctx) }),
+    render: (ctx) => {
+      const status = statusLabel(ctx)
+      return (
+        <DropdownTool
+          className={`kc-tool-text${ctx.settings.status !== 'all' ? ' is-on' : ''}`}
+          title={t({ message: `状态：${status}`, context: 'tooltip' })}
+          label={
+            <>
+              {status}
+              <span className="kc-caret" aria-hidden="true">
+                ▾
+              </span>
+            </>
+          }
+          entries={statusEntries(ctx)}
+        />
+      )
+    },
+    menu: (ctx) => ({ type: 'submenu', label: t`状态`, entries: statusEntries(ctx) }),
   },
   {
     id: 'add',
-    label: '新建提醒',
+    label: msg`新建提醒`,
     side: 'right',
     render: (ctx) => (
       <ToolButton
-        label="新建提醒"
-        title={ctx.instance.symbol ? `在 ${ctx.instance.symbol} 上新建提醒` : '先选品种，再新建提醒'}
+        label={t`新建提醒`}
+        title={
+          ctx.instance.symbol
+            ? t({ message: `在 ${ctx.instance.symbol} 上新建提醒`, context: 'tooltip' })
+            : t({ message: '先选品种，再新建提醒', context: 'tooltip' })
+        }
         onClick={() => newAlert(ctx)}
       >
         <Plus />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '新建提醒…', onSelect: () => newAlert(ctx) }),
+    menu: (ctx) => ({ type: 'item', label: t`新建提醒…`, onSelect: () => newAlert(ctx) }),
   },
 ]
 

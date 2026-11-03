@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
 import { LayoutGrid, Settings } from 'lucide-react'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import { GroupingTool } from '../kit/GroupingTool'
@@ -6,6 +7,7 @@ import { DropdownTool } from '../kit/MenuEntries'
 import { ToolButton } from '../kit/PanelToolbar'
 import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
 import { templateEntries } from '../kit/TemplatesDialog'
+import { textOf } from '../kit/text'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { AllPricesBody } from './AllPricesBody'
 import { PERIODS } from './all-prices-model'
@@ -18,43 +20,50 @@ import { PERIODS } from './all-prices-model'
 const fields: FieldSpec[] = [
   {
     key: 'period',
-    label: '时段',
+    label: msg`时段`,
     tab: 'data',
     type: 'enum',
     default: 'today',
     options: PERIODS,
-    tip: '日界跟 K 线的日线一样（UTC 0 点，读数按显示时区写）；包含现在的时段，新成交实时加进来',
+    tip: msg({
+      message: '日界跟 K 线的日线一样（UTC 0 点，读数按显示时区写）；包含现在的时段，新成交实时加进来',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'customStart',
-    label: '自定义：起',
+    label: msg`自定义：起`,
     tab: 'data',
     type: 'text',
     default: '',
     maxLength: 16,
     placeholder: '2026-10-08 00:00',
-    tip: '按显示时区（菜单 › 设置 › 时区）写成 2026-10-08 或 2026-10-08 13:05',
+    tip: msg({ message: '按显示时区（菜单 › 设置 › 时区）写成 2026-10-08 或 2026-10-08 13:05', context: 'tooltip' }),
   },
   {
     key: 'customEnd',
-    label: '自定义：止',
+    label: msg`自定义：止`,
     tab: 'data',
     type: 'text',
     default: '',
     maxLength: 16,
-    placeholder: '留空 = 到现在',
-    tip: '按显示时区，这一刻不含；留空是到现在，新成交实时加进来',
+    placeholder: msg`留空 = 到现在`,
+    tip: msg({ message: '按显示时区，这一刻不含；留空是到现在，新成交实时加进来', context: 'tooltip' }),
   },
   {
     key: 'grouping',
-    label: '价位合并',
+    label: msg`价位合并`,
     tab: 'data',
     type: 'number',
     default: 0,
     auto: 0,
     min: 0,
     max: 1_000_000_000,
-    tip: 'ATAS 叫 Price Scale：几个最小变动价位并成一档；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
+    tip: msg({
+      message:
+        'ATAS 叫 Price Scale：几个最小变动价位并成一档；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
+      context: 'tooltip',
+    }),
   },
   ...tableColorFields,
   ...tableTextFields,
@@ -62,43 +71,43 @@ const fields: FieldSpec[] = [
   // 排序点列头改，不进设置窗（view 不在 tabs 里），但跟着模板存。
   {
     key: 'sort',
-    label: '排序',
+    label: msg`排序`,
     tab: 'view',
     type: 'enum',
     default: 'price',
     options: [
-      ['price', '价格'],
-      ['volume', '成交量'],
-      ['trades', '笔数'],
+      ['price', msg`价格`],
+      ['volume', msg`成交量`],
+      ['trades', msg`笔数`],
       ['bid', 'Bid'],
       ['ask', 'Ask'],
       ['delta', 'Delta'],
     ],
   },
-  { key: 'sortDescending', label: '从大到小', tab: 'view', type: 'bool', default: true },
+  { key: 'sortDescending', label: msg`从大到小`, tab: 'view', type: 'bool', default: true },
 ]
 
 const columns: ColumnSpec[] = [
-  { id: 'price', label: '价格', width: 100, fixed: true },
-  { id: 'volume', label: '成交量', width: 100 },
-  { id: 'trades', label: '笔数', width: 80 },
+  { id: 'price', label: msg`价格`, width: 100, fixed: true },
+  { id: 'volume', label: msg`成交量`, width: 100 },
+  { id: 'trades', label: msg`笔数`, width: 80 },
   { id: 'bid', label: 'Bid', width: 90 },
   { id: 'ask', label: 'Ask', width: 90 },
   { id: 'delta', label: 'Delta', width: 90 },
 ]
 
-const periodLabel = (ctx: PanelContext) => PERIODS.find(([id]) => id === ctx.settings.period)?.[1] ?? '今天'
+const periodLabel = (ctx: PanelContext) => textOf(PERIODS.find(([id]) => id === ctx.settings.period)?.[1] ?? msg`今天`)
 const periodEntries = (ctx: PanelContext): MenuEntry[] => [
   ...PERIODS.filter(([id]) => id !== 'custom').map(([id, label]): MenuEntry => ({
     type: 'item',
-    label,
+    label: textOf(label),
     checked: ctx.settings.period === id,
     onSelect: () => ctx.dispatch({ type: 'set', key: 'period', value: id }),
   })),
   { type: 'separator' },
   {
     type: 'item',
-    label: '自定义…',
+    label: t`自定义…`,
     checked: ctx.settings.period === 'custom',
     onSelect: () => {
       ctx.dispatch({ type: 'set', key: 'period', value: 'custom' })
@@ -112,62 +121,68 @@ const tools: ToolSpec[] = [
   symbolTool,
   {
     id: 'period',
-    label: '时段',
+    label: msg`时段`,
     side: 'left',
-    render: (ctx) => (
-      <DropdownTool
-        title={`时段：${periodLabel(ctx)}`}
-        label={
-          <>
-            {periodLabel(ctx)}
-            <span className="kc-caret" aria-hidden="true">
-              ▾
-            </span>
-          </>
-        }
-        entries={periodEntries(ctx)}
-        className="kc-tool-text"
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: '时段', entries: periodEntries(ctx) }),
+    render: (ctx) => {
+      const period = periodLabel(ctx)
+      return (
+        <DropdownTool
+          title={t({ message: `时段：${period}`, context: 'tooltip' })}
+          label={
+            <>
+              {period}
+              <span className="kc-caret" aria-hidden="true">
+                ▾
+              </span>
+            </>
+          }
+          entries={periodEntries(ctx)}
+          className="kc-tool-text"
+        />
+      )
+    },
+    menu: (ctx) => ({ type: 'submenu', label: t`时段`, entries: periodEntries(ctx) }),
   },
   {
     id: 'grouping',
-    label: '价位合并',
+    label: msg`价位合并`,
     side: 'left',
     render: (ctx) => <GroupingTool ctx={ctx} />,
-    menu: (ctx) => ({ type: 'item', label: '价位合并…', onSelect: () => ctx.openSettings('data') }),
+    menu: (ctx) => ({ type: 'item', label: t`价位合并…`, onSelect: () => ctx.openSettings('data') }),
   },
   {
     id: 'templates',
-    label: '模板',
+    label: msg`模板`,
     side: 'right',
-    render: (ctx) => (
-      <DropdownTool
-        label={
-          <>
-            <LayoutGrid />
-            <span className="kc-caret" aria-hidden="true">
-              ▾
-            </span>
-          </>
-        }
-        title={`模板：${ctx.instance.config.template ?? '未命名'}`}
-        entries={templateEntries(ctx)}
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: '模板', entries: templateEntries(ctx) }),
+    render: (ctx) => {
+      const name = ctx.instance.config.template ?? t`未命名`
+      return (
+        <DropdownTool
+          label={
+            <>
+              <LayoutGrid />
+              <span className="kc-caret" aria-hidden="true">
+                ▾
+              </span>
+            </>
+          }
+          title={t({ message: `模板：${name}`, context: 'tooltip' })}
+          entries={templateEntries(ctx)}
+        />
+      )
+    },
+    menu: (ctx) => ({ type: 'submenu', label: t`模板`, entries: templateEntries(ctx) }),
   },
   {
     id: 'settings',
-    label: '设置',
+    label: msg`设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label="设置" onClick={() => ctx.toggleSettings()}>
+      <ToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
         <Settings />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '设置', onSelect: () => ctx.toggleSettings() }),
+    menu: (ctx) => ({ type: 'item', label: t`设置`, onSelect: () => ctx.toggleSettings() }),
   },
 ]
 
@@ -175,9 +190,13 @@ export const allPricesSpec: PanelSpec = {
   kind: 'allPrices',
   // 照 ATAS：先时段与 Price Scale，再外观。
   tabs: [
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.tabs 的名字还是 string（各面板规格一起搬迁时改成描述符）
     ['data', '时段与档位'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
     ['colors', '配色'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
     ['text', '文字'],
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
     ['numbers', '数字格式'],
   ],
   fields,
