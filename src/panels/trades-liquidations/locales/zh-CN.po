@@ -25,6 +25,11 @@ msgid "两段"
 msgstr "两段"
 
 #: src/panels/trades-liquidations/spec.tsx
+msgctxt "设置页签"
+msgid "两段"
+msgstr "两段"
+
+#: src/panels/trades-liquidations/spec.tsx
 msgctxt "tooltip"
 msgid "主动买、多头被强平那一行；留空用主题的涨色"
 msgstr "主动买、多头被强平那一行；留空用主题的涨色"
@@ -156,6 +161,14 @@ msgid "改门槛…"
 msgstr "改门槛…"
 
 #: src/panels/trades-liquidations/spec.tsx
+msgid "数字格式"
+msgstr "数字格式"
+
+#: src/panels/trades-liquidations/spec.tsx
+msgid "文字"
+msgstr "文字"
+
+#: src/panels/trades-liquidations/spec.tsx
 msgid "显示"
 msgstr "显示"
 
@@ -213,9 +226,17 @@ msgid "选择一个品种看它的大单成交与强平"
 msgstr "选择一个品种看它的大单成交与强平"
 
 #: src/panels/trades-liquidations/spec.tsx
+msgid "配色"
+msgstr "配色"
+
+#: src/panels/trades-liquidations/spec.tsx
 msgctxt "tooltip"
 msgid "金额（美元）不到它的不显示；四道门槛分四档，档越高底色越深"
 msgstr "金额（美元）不到它的不显示；四道门槛分四档，档越高底色越深"
+
+#: src/panels/trades-liquidations/spec.tsx
+msgid "门槛"
+msgstr "门槛"
 
 #: src/panels/trades-liquidations/spec.tsx
 msgid "门槛倍数"

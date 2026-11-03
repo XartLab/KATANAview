@@ -47,7 +47,7 @@ export function hotkeyGroups(query: string, bindings: HotkeyBindings, platform?:
     .filter((group) => group.defs.length > 0)
 }
 
-/** 「动作名」（范围）：动作名与范围名在快捷键表里，还没搬进 Lingui。 */
+/** 「动作名」（范围）：动作名与范围名在快捷键表里。 */
 const quoted = (name: string, scope: string) => t`「${name}」（${scope}）`
 
 /**

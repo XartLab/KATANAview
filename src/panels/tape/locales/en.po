@@ -257,12 +257,20 @@ msgid "放宽方向、最小金额或过滤条件。"
 msgstr "Loosen the side, min amount or filters."
 
 #: src/panels/tape/spec.tsx
+msgid "数字格式"
+msgstr "Number format"
+
+#: src/panels/tape/spec.tsx
 msgid "数量"
 msgstr "Qty"
 
 #: src/panels/tape/spec.tsx
 msgid "数量单位"
 msgstr "Size unit"
+
+#: src/panels/tape/spec.tsx
+msgid "文字"
+msgstr "Text"
 
 #: src/panels/tape/spec.tsx
 msgid "方向"
@@ -327,6 +335,10 @@ msgid "等成交…"
 msgstr "Waiting for trades…"
 
 #: src/panels/tape/spec.tsx
+msgid "筛选"
+msgstr "Filters"
+
+#: src/panels/tape/spec.tsx
 msgid "累计成交"
 msgstr "Cumulative trades"
 
@@ -375,12 +387,20 @@ msgid "逐笔成交菜单"
 msgstr "Trade tape menu"
 
 #: src/panels/tape/spec.tsx
+msgid "速率与强弱"
+msgstr "Rate and strength"
+
+#: src/panels/tape/spec.tsx
 msgid "速率变色的阈值"
 msgstr "Speed color threshold"
 
 #: src/panels/tape/spec.tsx
 msgid "速率的统计窗口"
 msgstr "Speed window"
+
+#: src/panels/tape/spec.tsx
+msgid "配色"
+msgstr "Colors"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"

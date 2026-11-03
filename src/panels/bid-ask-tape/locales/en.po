@@ -93,6 +93,14 @@ msgid "打在卖一的量（主动买）与正的 Delta；留空用主题色的�
 msgstr "Volume hit at the Ask (aggressive buy) and positive Delta; leave empty to use the theme up color"
 
 #: src/panels/bid-ask-tape/spec.tsx
+msgid "数字格式"
+msgstr "Number format"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "文字"
+msgstr "Text"
+
+#: src/panels/bid-ask-tape/spec.tsx
 msgid "时间"
 msgstr "Time"
 
@@ -145,3 +153,7 @@ msgstr "Trades from this data source carry no best Bid/Ask"
 #: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "选择一个品种看它每个价差里的成交"
 msgstr "Select an instrument to see trades within each spread"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "配色"
+msgstr "Colors"

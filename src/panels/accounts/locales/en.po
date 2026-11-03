@@ -53,6 +53,10 @@ msgstr "Unrealized P&L"
 msgid "状态"
 msgstr "Status"
 
+#: src/panels/accounts/spec.tsx
+msgid "表格"
+msgstr "Table"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "账户"
 msgstr "Account"

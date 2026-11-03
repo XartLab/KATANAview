@@ -27,6 +27,10 @@ msgstr "图表 {index}"
 msgid "图表没在显示"
 msgstr "图表没在显示"
 
+#: src/panels/object-tree/spec.tsx
+msgid "对象树"
+msgstr "对象树"
+
 #: src/panels/object-tree/ObjectTreeBody.tsx
 msgid "工作区里没有图表"
 msgstr "工作区里没有图表"

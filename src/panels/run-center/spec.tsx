@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import type { PanelSpec } from '../kit/types'
 import { RunCenterBody } from './RunCenterBody'
 
@@ -7,8 +8,7 @@ import { RunCenterBody } from './RunCenterBody'
 
 export const runCenterSpec: PanelSpec = {
   kind: 'runCenter',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle 还是 string（各面板规格一起搬迁时改成 msg 描述符）
-  settingsTitle: '运行中心',
+  settingsTitle: msg`运行中心`,
   tabs: [],
   fields: [],
   tools: [],

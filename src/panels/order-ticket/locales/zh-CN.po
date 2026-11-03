@@ -19,9 +19,17 @@ msgstr "{label}减一格"
 msgid "{label}加一格"
 msgstr "{label}加一格"
 
+#: src/panels/order-ticket/spec.tsx
+msgid "下单"
+msgstr "下单"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
 msgstr "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
+
+#: src/panels/order-ticket/spec.tsx
+msgid "下单面板"
+msgstr "下单面板"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "不能下单"

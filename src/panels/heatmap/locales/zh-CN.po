@@ -159,6 +159,11 @@ msgid "单色系 · 青"
 msgstr "单色系 · 青"
 
 #: src/panels/heatmap/spec.tsx
+msgctxt "设置页签"
+msgid "叠加"
+msgstr "叠加"
+
+#: src/panels/heatmap/spec.tsx
 msgid "只用多的一边（Dominant）"
 msgstr "只用多的一边（Dominant）"
 
@@ -281,9 +286,18 @@ msgstr "横贯热力区的虚线，价格轴上有同价的标签"
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
 
+#: src/panels/heatmap/spec.tsx
+msgid "气泡"
+msgstr "气泡"
+
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "设置页签"
+msgid "热力"
+msgstr "热力"
 
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "热力图不显示任何挂单"

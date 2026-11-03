@@ -93,6 +93,14 @@ msgid "打在卖一的量（主动买）与正的 Delta；留空用主题色的�
 msgstr "打在卖一的量（主动买）与正的 Delta；留空用主题色的涨色"
 
 #: src/panels/bid-ask-tape/spec.tsx
+msgid "数字格式"
+msgstr "数字格式"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "文字"
+msgstr "文字"
+
+#: src/panels/bid-ask-tape/spec.tsx
 msgid "时间"
 msgstr "时间"
 
@@ -145,3 +153,7 @@ msgstr "这个数据源的成交不带买一卖一"
 #: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "选择一个品种看它每个价差里的成交"
 msgstr "选择一个品种看它每个价差里的成交"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "配色"
+msgstr "配色"

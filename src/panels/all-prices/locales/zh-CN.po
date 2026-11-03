@@ -163,6 +163,14 @@ msgid "排序"
 msgstr "排序"
 
 #: src/panels/all-prices/spec.tsx
+msgid "数字格式"
+msgstr "数字格式"
+
+#: src/panels/all-prices/spec.tsx
+msgid "文字"
+msgstr "文字"
+
+#: src/panels/all-prices/spec.tsx
 msgctxt "tooltip"
 msgid "日界跟 K 线的日线一样（UTC 0 点，读数按显示时区写）；包含现在的时段，新成交实时加进来"
 msgstr "日界跟 K 线的日线一样（UTC 0 点，读数按显示时区写）；包含现在的时段，新成交实时加进来"
@@ -175,6 +183,10 @@ msgstr "时段"
 msgctxt "tooltip"
 msgid "时段：{period}"
 msgstr "时段：{period}"
+
+#: src/panels/all-prices/spec.tsx
+msgid "时段与档位"
+msgstr "时段与档位"
 
 #: src/panels/all-prices/all-prices-model.ts
 msgid "昨天"
@@ -290,6 +302,10 @@ msgstr "这段时间没有成交"
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "选择一个品种看它各价位的成交"
 msgstr "选择一个品种看它各价位的成交"
+
+#: src/panels/all-prices/spec.tsx
+msgid "配色"
+msgstr "配色"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "重置"

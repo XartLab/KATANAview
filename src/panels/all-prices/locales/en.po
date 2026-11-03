@@ -163,6 +163,14 @@ msgid "排序"
 msgstr "Sort"
 
 #: src/panels/all-prices/spec.tsx
+msgid "数字格式"
+msgstr "Number format"
+
+#: src/panels/all-prices/spec.tsx
+msgid "文字"
+msgstr "Text"
+
+#: src/panels/all-prices/spec.tsx
 msgctxt "tooltip"
 msgid "日界跟 K 线的日线一样（UTC 0 点，读数按显示时区写）；包含现在的时段，新成交实时加进来"
 msgstr "Day boundaries match daily candles (UTC 00:00; readings follow the display time zone); a period that includes now gets new trades added live"
@@ -175,6 +183,10 @@ msgstr "Period"
 msgctxt "tooltip"
 msgid "时段：{period}"
 msgstr "Period: {period}"
+
+#: src/panels/all-prices/spec.tsx
+msgid "时段与档位"
+msgstr "Sessions and levels"
 
 #: src/panels/all-prices/all-prices-model.ts
 msgid "昨天"
@@ -290,6 +302,10 @@ msgstr "No trades in this period"
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "选择一个品种看它各价位的成交"
 msgstr "Pick an instrument to see its trades by price"
+
+#: src/panels/all-prices/spec.tsx
+msgid "配色"
+msgstr "Colors"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "重置"

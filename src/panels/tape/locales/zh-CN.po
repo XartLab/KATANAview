@@ -257,12 +257,20 @@ msgid "放宽方向、最小金额或过滤条件。"
 msgstr "放宽方向、最小金额或过滤条件。"
 
 #: src/panels/tape/spec.tsx
+msgid "数字格式"
+msgstr "数字格式"
+
+#: src/panels/tape/spec.tsx
 msgid "数量"
 msgstr "数量"
 
 #: src/panels/tape/spec.tsx
 msgid "数量单位"
 msgstr "数量单位"
+
+#: src/panels/tape/spec.tsx
+msgid "文字"
+msgstr "文字"
 
 #: src/panels/tape/spec.tsx
 msgid "方向"
@@ -327,6 +335,10 @@ msgid "等成交…"
 msgstr "等成交…"
 
 #: src/panels/tape/spec.tsx
+msgid "筛选"
+msgstr "筛选"
+
+#: src/panels/tape/spec.tsx
 msgid "累计成交"
 msgstr "累计成交"
 
@@ -375,12 +387,20 @@ msgid "逐笔成交菜单"
 msgstr "逐笔成交菜单"
 
 #: src/panels/tape/spec.tsx
+msgid "速率与强弱"
+msgstr "速率与强弱"
+
+#: src/panels/tape/spec.tsx
 msgid "速率变色的阈值"
 msgstr "速率变色的阈值"
 
 #: src/panels/tape/spec.tsx
 msgid "速率的统计窗口"
 msgstr "速率的统计窗口"
+
+#: src/panels/tape/spec.tsx
+msgid "配色"
+msgstr "配色"
 
 #: src/panels/tape/spec.tsx
 msgctxt "tooltip"

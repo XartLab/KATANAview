@@ -19,9 +19,17 @@ msgstr "{label}: one step down"
 msgid "{label}加一格"
 msgstr "{label}: one step up"
 
+#: src/panels/order-ticket/spec.tsx
+msgid "下单"
+msgstr "Order"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "下单只在回放交易里可用：在图表上开始回放，再到「回放交易」面板开始。"
 msgstr "Orders are only available in replay trading: start a replay on a chart, then start it in the Replay trading panel."
+
+#: src/panels/order-ticket/spec.tsx
+msgid "下单面板"
+msgstr "Order ticket"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "不能下单"

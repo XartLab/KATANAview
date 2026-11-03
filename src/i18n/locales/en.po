@@ -727,31 +727,37 @@ msgstr "{name}: price limit {0}%"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.noLossThreshold"
 msgstr "{name} has no loss threshold"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.noSuchAction"
 msgstr "{name} does not have this action"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.badPercent"
 msgstr "{name} must be between 0 and 100 (exclusive of 0)"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.mustBePositive"
 msgstr "{name} must be greater than 0"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.notCount"
 msgstr "{name} must be an integer not less than 1"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.notDecimal"
 msgstr "{name} must be a decimal number"
 
@@ -1965,6 +1971,11 @@ msgstr "KATANA · TradingView Ticker Tape widget"
 msgid "panel.help.reference"
 msgstr "KATANA · User docs bundled with the app (in-app version of ATAS X Menu › Help › Help center)"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.boot.failed"
+msgstr "KATANA Console could not start"
+
 #: src/shell/AboutDialog.tsx
 msgctxt "tooltip"
 msgid "KATANA Console 的版本、版权与源码地址。"
@@ -1998,6 +2009,16 @@ msgstr "KATANA built-in analysis tool · Change, volatility and max drawdown of 
 #: src/ledger/csv.ts
 msgid "KATANA 台账（自家格式）"
 msgstr "KATANA ledger (native format)"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.title"
+msgstr "KATANA local service stopped"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.exited"
+msgstr "The KATANA local service exited unexpectedly (exit code {code})."
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -2454,6 +2475,7 @@ msgstr "Token (optional)"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.topConcentration.name"
 msgstr "Top-1 concentration"
 
@@ -2819,6 +2841,7 @@ msgstr "Unknown operation"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.unknownKind"
 msgstr "Unknown limit type"
 
@@ -2890,6 +2913,7 @@ msgstr "Event"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.badLossThreshold"
 msgstr "The loss threshold must be a decimal number not less than 0"
 
@@ -3047,16 +3071,19 @@ msgstr "Not asking today; asks again from tomorrow"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.description"
 msgstr "Realized net P&L today (after fees) plus the floating P&L of positions opened today; excludes the floating P&L of overnight positions"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "Opening orders filled today, plus opening orders still resting"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.consecutiveLosses.description"
 msgstr "Number of consecutive losing closes today; a loss counts only when it reaches the \"loss threshold\", and a small loss, a win or a break-even breaks the streak"
 
@@ -3675,6 +3702,7 @@ msgstr "Maximize"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.topConcentration.description"
 msgstr "Share of the largest single-instrument market value in gross notional exposure; meaningful only when more than one instrument is held"
 
@@ -3684,6 +3712,7 @@ msgstr "Max drawdown"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "Max trades"
 
@@ -4521,6 +4550,7 @@ msgstr "Pick which source to use when a dataset has several. \"Auto\" uses the f
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyProfit.description"
 msgstr "Same basis as the daily loss, in the profit direction; once reached, no new positions are allowed"
 
@@ -6173,6 +6203,7 @@ msgstr "Quick start"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.grossExposure.name"
 msgstr "Gross notional exposure"
 
@@ -7056,6 +7087,7 @@ msgstr "days"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.name"
 msgstr "Daily loss limit"
 
@@ -7070,6 +7102,7 @@ msgstr "Logs"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.dailyProfit.name"
 msgstr "Daily profit cap"
 
@@ -7391,6 +7424,11 @@ msgstr "The local service did not select the agreed subprotocol"
 #: src/connections/engine.ts
 msgid "本机服务没有配外部引擎"
 msgstr "The local service has no external engine configured"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.restartFailed"
+msgstr "The local service could not be restarted: {reason}"
 
 #. placeholder {0}: textOf(service.message)
 #: src/connections/connection-state.ts
@@ -8818,6 +8856,16 @@ msgstr "Paste drawings"
 msgid "系统通知"
 msgstr "Desktop notifications"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.keychainUnavailable"
+msgstr "The system keychain is unavailable, so keys cannot be saved (on Linux, install and unlock libsecret or kwallet, then restart)"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.keychainError"
+msgstr "The system keychain failed, so keys cannot be saved (see the desktop shell log for details)"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "红涨绿跌"
 msgstr "Red up, green down"
@@ -9009,6 +9057,7 @@ msgstr "Missing title"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.missingAccount"
 msgstr "The account is missing"
 
@@ -9254,6 +9303,11 @@ msgstr "Saving failed; this change did not take effect ({error})"
 #: src/connections/connection-list.ts
 msgid "行情"
 msgstr "Market data"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.detail"
+msgstr "Market data and connections are unavailable for now; your workspaces are not lost. You can restart the local service or quit."
 
 #: src/connections/service-sources.ts
 msgid "行情回放"
@@ -9720,6 +9774,7 @@ msgstr "The replay bound to account \"{name}\" has ended, so no more orders can 
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.grossExposure.description"
 msgstr "Sum of the absolute market values of all instruments in the account (futures and perpetuals at notional), counting opening orders in flight at the worst case"
 
@@ -10265,6 +10320,11 @@ msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一
 msgstr "This file's language is {fileLanguage}, which is not the selected {locale}. Importing still works; make sure it is the right file before confirming."
 
 #. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.plaintextOnly"
+msgstr "This machine has no usable system keychain (only a plaintext fallback with a hard-coded password), so keys are not saved"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.ipNotAllowed"
 msgstr "This machine's IP is not on the key's allowlist. Add it in OKX API management, or use a key without an IP binding. {detail}"
@@ -10461,6 +10521,7 @@ msgstr "Cannot reach the local service, so the test cannot run. Open KATANA in t
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limit.consecutiveLosses.name"
 msgstr "Consecutive-loss threshold"
 
@@ -10519,6 +10580,11 @@ msgstr "Limit-up ladder"
 #: src/connections/agent-trust.ts
 msgid "连板梯队"
 msgstr "Limit-up ladder"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.quit"
+msgstr "Quit"
 
 #. js-lingui-explicit-id
 #: packages/market/src/rules.ts
@@ -10632,6 +10698,11 @@ msgstr "The config has {0} problems to fix"
 msgid "hotkey.chart.redo.name"
 msgstr "Redo"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.restart"
+msgstr "Restart local service"
+
 #: src/workspace/PaneFrame.tsx
 msgid "重命名"
 msgstr "Rename"
@@ -10741,6 +10812,7 @@ msgstr "limit {price}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
+#: src/execution/risk.ts
 msgid "execution.risk.limitNotObject"
 msgstr "The limit is not an object"
 

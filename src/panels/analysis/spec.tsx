@@ -23,8 +23,7 @@ const binds = (key: string) => (ctx: PanelContext) =>
 
 export const analysisSpec: PanelSpec = {
   kind: 'analysis',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.tabs 还是 string（各面板规格一起搬迁时改成描述符）
-  tabs: [['analysis', '分析']],
+  tabs: [['analysis', msg`分析`]],
   fields: [
     {
       key: 'tool',

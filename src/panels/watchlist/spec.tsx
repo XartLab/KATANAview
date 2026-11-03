@@ -210,10 +210,8 @@ const tools: ToolSpec[] = [
 
 export const watchlistSpec: PanelSpec = {
   kind: 'watchlist',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle / tabs 还是 string（各面板规格一起搬迁时改成描述符）
-  settingsTitle: '表格',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-  tabs: [['table', '表格']],
+  settingsTitle: msg`表格`,
+  tabs: [['table', msg`表格`]],
   fields,
   columns,
   tools,

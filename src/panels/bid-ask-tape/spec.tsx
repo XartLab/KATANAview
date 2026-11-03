@@ -108,13 +108,11 @@ const tools: ToolSpec[] = [
 
 export const bidAskSpec: PanelSpec = {
   kind: 'bidAskTape',
-  /* oxlint-disable katana-i18n/no-cjk-literal -- PanelSpec.tabs 还是 string（各面板规格一起搬迁时改成描述符） */
   tabs: [
-    ['colors', '配色'],
-    ['text', '文字'],
-    ['numbers', '数字格式'],
+    ['colors', msg`配色`],
+    ['text', msg`文字`],
+    ['numbers', msg`数字格式`],
   ],
-  /* oxlint-enable katana-i18n/no-cjk-literal */
   fields,
   columns,
   tools,

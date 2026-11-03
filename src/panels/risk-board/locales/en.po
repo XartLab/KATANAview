@@ -102,3 +102,7 @@ msgstr "Limit {0}"
 #: src/panels/risk-board/RiskBoardBody.tsx
 msgid "风控设置读不出来：不会悄悄当作没有限额。到「表格 › 风险管理」里重置。"
 msgstr "Risk settings cannot be read; they are not silently treated as no limits. Reset them in Tables › Risk Management."
+
+#: src/panels/risk-board/spec.tsx
+msgid "风险看板"
+msgstr "Risk Board"

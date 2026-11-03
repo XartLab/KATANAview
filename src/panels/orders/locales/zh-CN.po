@@ -19,6 +19,10 @@ msgstr "台账只记已经发生的事。补录成交和 CSV 导入不带订单�
 msgid "导入 CSV…"
 msgstr "导入 CSV…"
 
+#: src/panels/orders/spec.tsx
+msgid "表格"
+msgstr "表格"
+
 #: src/panels/orders/OrdersBody.tsx
 msgid "订单表"
 msgstr "订单表"

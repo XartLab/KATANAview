@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { RiskBoardBody } from './RiskBoardBody'
@@ -8,8 +9,7 @@ import { RiskBoardBody } from './RiskBoardBody'
 
 export const riskBoardSpec: PanelSpec = {
   kind: 'riskBoard',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle / tabs 还是 string（各面板规格一起搬迁时改成描述符）
-  settingsTitle: '风险看板',
+  settingsTitle: msg`风险看板`,
   tabs: [],
   fields: [],
   tools: [],

@@ -99,10 +99,8 @@ const exportTradesTool: ToolSpec = {
 
 export const journalSpec: PanelSpec = {
   kind: 'journal',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle / tabs 还是 string（各面板规格一起搬迁时改成描述符）
-  settingsTitle: '交易日志',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-  tabs: [['stats', '统计']],
+  settingsTitle: msg`交易日志`,
+  tabs: [['stats', msg`统计`]],
   fields,
   columns: [...tripsColumnSpecs, ...journalColumnSpecs, ...ordersColumnSpecs, ...executionsColumnSpecs],
   tools: [groupTool, pendingTool, addExecutionTool, importCsvTool, exportTradesTool, dataTool, tableSettingsTool],

@@ -718,6 +718,10 @@ msgstr "Running"
 msgid "运行中"
 msgstr "Running"
 
+#: src/panels/run-center/spec.tsx
+msgid "运行中心"
+msgstr "Run Center"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"
 msgstr "No interventions yet"

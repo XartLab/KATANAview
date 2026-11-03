@@ -232,12 +232,9 @@ const tools: ToolSpec[] = [
 export const heatmapSpec: PanelSpec = {
   kind: 'heatmap',
   tabs: [
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.tabs 的名字还是 string（各面板规格一起搬迁时改成描述符）
-    ['heat', '热力'],
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['bubbles', '气泡'],
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
-    ['overlays', '叠加'],
+    ['heat', msg({ message: '热力', context: '设置页签' })],
+    ['bubbles', msg`气泡`],
+    ['overlays', msg({ message: '叠加', context: '设置页签' })],
   ],
   fields,
   tools,

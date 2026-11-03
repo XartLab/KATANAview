@@ -369,3 +369,7 @@ msgstr "风控设置已重置"
 #: src/panels/loss-limits/LossLimitsBody.tsx
 msgid "风控设置读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。"
 msgstr "风控设置读不出来（被改坏了）：为了不悄悄当作没有限额，先不让改。要重新开始就重置。"
+
+#: src/panels/loss-limits/spec.tsx
+msgid "风险管理"
+msgstr "风险管理"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import type { PanelSpec } from '../kit/types'
 import { AliceReportsBody } from './AliceReportsBody'
 
@@ -7,8 +8,7 @@ import { AliceReportsBody } from './AliceReportsBody'
 
 export const aliceReportsSpec: PanelSpec = {
   kind: 'aliceReports',
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle 还是 string（各面板规格一起搬迁时改成 msg 描述符）
-  settingsTitle: 'Agent 报告',
+  settingsTitle: msg`Agent 报告`,
   tabs: [],
   fields: [],
   tools: [],

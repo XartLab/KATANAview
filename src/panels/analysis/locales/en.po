@@ -38,6 +38,10 @@ msgstr "Built-in"
 msgid "最近交易日"
 msgstr "Latest"
 
+#: src/panels/analysis/spec.tsx
+msgid "分析"
+msgstr "Analysis"
+
 #: src/panels/analysis/AnalysisBody.tsx
 msgid "分析组件"
 msgstr "analysis panel"
