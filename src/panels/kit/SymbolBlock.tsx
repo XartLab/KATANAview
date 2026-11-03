@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
+import { translateText } from '../../i18n/translate-message'
 import { openSourceIds } from '../../connections/connection'
 import { Popover } from '@base-ui/react/popover'
 import { useSelector } from '@tanstack/react-store'
@@ -73,7 +74,7 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
         }}
       >
         {/* 没选品种只写「选择品种」一行：小字写「未连接」会跟右上角的「已连接本机服务」打架（#352 评审）；交易所不知道时也不放「—」。 */}
-        {ref?.venue?.name && <span className="kc-symbol-block-venue">{ref.venue.name}</span>}
+        {ref?.venue?.name && <span className="kc-symbol-block-venue">{translateText(ref.venue.name)}</span>}
         <span className="kc-symbol-block-code">
           {ref?.code ?? t`选择品种`}
           <Badges instrument={instrument} />
@@ -178,8 +179,8 @@ function QuickSymbolSearch({
             </button>
           </header>
           {TOKEN_LEGEND.map(([label, words]) => (
-            <div className="kc-qs-legend-row" key={label}>
-              <span>{label}</span>
+            <div className="kc-qs-legend-row" key={label.id}>
+              <span>{translateText(label)}</span>
               <div>
                 {words.map((word) => (
                   <button type="button" className="kc-qs-token" key={word} onClick={() => addToken(word)}>
@@ -208,7 +209,7 @@ function QuickSymbolSearch({
       <nav className="kc-qs-cats" aria-label={t`分类`}>
         {CATEGORIES.map(([id, label]) => (
           <button type="button" key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>
-            {label}
+            {translateText(label)}
           </button>
         ))}
       </nav>
@@ -277,7 +278,7 @@ function QuickRows({
       {groups.map((group) => (
         <section key={group}>
           <div className="kc-qs-group">
-            <span>{categoryName(group)}</span>
+            <span>{translateText(categoryName(group))}</span>
             <i />
             <b>{rows.filter((row) => row.category === group).length}</b>
           </div>
@@ -336,7 +337,8 @@ function QuickRows({
                           >
                             {venue && <VenueLogo venue={venue} size={16} />}
                             <span>
-                              <b>{venue?.name ?? item.instrument.venue}</b> · {productName(item.instrument.product)}
+                              <b>{venue ? translateText(venue.name) : item.instrument.venue}</b> ·{' '}
+                              {translateText(productName(item.instrument.product))}
                               <small>{item.instrument.code}</small>
                             </span>
                             {item.quote && (

@@ -5,7 +5,7 @@ import { CATALOG_ITEMS } from '../panels/catalog'
 import { ALL_DRAWING_TOOLS } from '../panels/chart/drawings'
 import { INDICATORS } from '../panels/chart/indicators'
 import { SCALES } from '../panels/chart/shared'
-import { TIMEFRAMES } from '../panels/kit/timeframe-presets'
+import { timeframes } from '../panels/kit/timeframe-presets'
 import type { PanelAction } from '../panels/kit/types'
 import { initialWorkspaceState, emptyWorkspaceState } from '../workspace/model'
 import {
@@ -24,7 +24,7 @@ const SOURCES: QuickSearchSources = {
   drawingTools: ALL_DRAWING_TOOLS.map((tool) => ({ id: tool.id, name: tool.name, aliases: tool.aliases })),
   indicators: INDICATORS,
   panels: CATALOG_ITEMS,
-  timeframes: TIMEFRAMES,
+  timeframes: timeframes(),
   settingsPages: [
     {
       id: 'hotkeys',

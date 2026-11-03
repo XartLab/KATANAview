@@ -22,15 +22,18 @@ const kltOf = (period: Period) => (period.kind === 'daily' ? KLT[period.unit] : 
 /** K 线响应 → 柱。data 为 null 是「没有数据」（空数组），rc 不是 0、行认不出是格式变了。 */
 export function parseKlines(payload: unknown, symbol: AshareSymbol, period: Period): Bar[] {
   const body = payload as { rc?: unknown; data?: { klines?: unknown } | null } | null
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   if (!body || typeof body !== 'object') throw malformed('东方财富 K 线')
   if (body.rc !== 0) throw new UpstreamError(`东方财富 K 线回了错误码 ${String(body.rc)}`)
   if (body.data === null || body.data === undefined) return []
   const lines = body.data.klines
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   if (!Array.isArray(lines)) throw malformed('东方财富 K 线')
   const scale = volumeScale(symbol)
   return lines.map((line) => {
     const cells = typeof line === 'string' ? line.split(',') : []
     const values = cells.slice(1, 6).map(Number)
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     if (cells.length < 6 || values.some((value) => !Number.isFinite(value))) throw malformed('东方财富 K 线')
     const [open, close, high, low, volume] = values
     const label = cells[0]
@@ -42,6 +45,7 @@ export function parseKlines(payload: unknown, symbol: AshareSymbol, period: Peri
         : /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(label)
           ? minuteBarTime(period.minutes, label)
           : Number.NaN
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     if (Number.isNaN(time)) throw malformed('东方财富 K 线')
     return { time, open, high, low, close, volume: volume * scale }
   })

@@ -46,6 +46,15 @@ const exempt = (node, sourceCode) => {
       return true
     // 注入进来的日志函数（服务里各处的 log(text, error)）同样是日志。
     if (at.type === 'CallExpression' && at.callee.type === 'Identifier' && at.callee.name === 'log') return true
+    // 选项里带进来的日志函数（options.log?.(…)、deps.log(…)）。
+    if (
+      at.type === 'CallExpression' &&
+      at.callee.type === 'MemberExpression' &&
+      !at.callee.computed &&
+      at.callee.property.type === 'Identifier' &&
+      at.callee.property.name === 'log'
+    )
+      return true
     if (isDescriptorMessage(at, sourceCode)) return true
     if (at.type === 'NewExpression' && at.callee.type === 'Identifier' && at.callee.name.endsWith('Error')) return true
     if (at.type === 'TaggedTemplateExpression' && at.tag.type === 'Identifier' && MACRO_CALLS.has(at.tag.name))

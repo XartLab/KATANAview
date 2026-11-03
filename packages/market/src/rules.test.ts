@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from './wire/message'
 import { describe, expect, it } from 'vite-plus/test'
 import type { Instrument } from './instruments'
 import {
@@ -142,6 +143,9 @@ describe('交易时段（深 2.3.2、3.3.1、3.6.x）', () => {
   })
 })
 
+const plain = (list: ReturnType<typeof badgesOf>) =>
+  list.map((badge) => ({ ...badge, label: textOf(badge.label), name: textOf(badge.name) }))
+
 describe('板块、标记与徽标', () => {
   it('按代码段认板块', () => {
     expect(boardOf('sse', '600519')).toBe('main')
@@ -162,12 +166,14 @@ describe('板块、标记与徽标', () => {
 
   it('徽标：创、科、北、ST，主板不标', () => {
     expect(badgesOf(MAOTAI)).toEqual([])
-    expect(badgesOf(STAR).map((badge) => badge.label)).toEqual(['科'])
-    expect(badgesOf({ board: 'chinext', flags: ['st'] }).map((badge) => badge.label)).toEqual(['创', 'ST'])
-    expect(badgesOf(BSE)).toEqual([{ id: 'bse', label: '北', name: '北交所', limitPercent: 30 }])
-    expect(badgesOf(STAR)).toEqual([{ id: 'star', label: '科', name: '科创板', limitPercent: 20 }])
-    expect(badgesOf({ board: 'chinext' })).toEqual([{ id: 'chinext', label: '创', name: '创业板', limitPercent: 20 }])
-    expect(badgesOf({ board: 'main', flags: ['delist_risk'] }).map((badge) => badge.label)).toEqual(['*ST'])
+    expect(badgesOf(STAR).map((badge) => textOf(badge.label))).toEqual(['科'])
+    expect(badgesOf({ board: 'chinext', flags: ['st'] }).map((badge) => textOf(badge.label))).toEqual(['创', 'ST'])
+    expect(plain(badgesOf(BSE))).toEqual([{ id: 'bse', label: '北', name: '北交所', limitPercent: 30 }])
+    expect(plain(badgesOf(STAR))).toEqual([{ id: 'star', label: '科', name: '科创板', limitPercent: 20 }])
+    expect(plain(badgesOf({ board: 'chinext' }))).toEqual([
+      { id: 'chinext', label: '创', name: '创业板', limitPercent: 20 },
+    ])
+    expect(badgesOf({ board: 'main', flags: ['delist_risk'] }).map((badge) => textOf(badge.label))).toEqual(['*ST'])
   })
 })
 

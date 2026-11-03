@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from './wire/message'
 import { describe, expect, it } from 'vite-plus/test'
 import { frameLabel, frameMs, parseFrame } from './frames'
 import { bucketEnd, bucketRule, bucketStart } from './resample'
@@ -150,7 +151,7 @@ describe('预设周期的桶：新旧实现逐个对拍', () => {
   it('毫秒数和名字也和换之前一样；月与年没有毫秒数', () => {
     for (const id of Object.keys(OLD_FRAMES)) {
       expect(frameMs(id), id).toBe(OLD_MS[id] ?? null)
-      expect(frameLabel(id), id).toBe(OLD_LABELS[id])
+      expect(textOf(frameLabel(id)), id).toBe(OLD_LABELS[id])
     }
   })
 

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Quote24h } from '../instruments'
-import type { Datafeed } from '@katanaview/chart/datafeed'
 import { withAdjustment } from '../adjust'
 import {
   createSimFeed,
@@ -15,9 +14,11 @@ import type { AccountFeed } from './account.ts'
 import { createReplayRegistry, type ServiceClock } from './clock.ts'
 import { createMemoryTransport, type MemoryTransport } from './memory-link.ts'
 import { CAPABILITY_IDS, type CapabilityId, type SourceInfo } from './protocol.ts'
+import type { Text } from './message.ts'
 import { createRemoteSource, type RemoteOptions } from './remote.ts'
 import { createChannelServer, type ChannelServer } from './serve.ts'
-import type { ServedSource } from './source.ts'
+import type { RemoteSource, ServedFeed, ServedSource } from './source.ts'
+import type { Datafeed } from '@katanaview/chart/datafeed'
 
 // 线上约定的测试夹具：手动走的时钟、模拟市场当数据源、内存传输把服务和前端一侧接起来。
 
@@ -49,7 +50,9 @@ export function manualClock(start: number): ManualClock {
 }
 
 /** 有 K 线的数据源（夹具里的模拟市场都是）。 */
-export type MarketSource = ServedSource & { feed: Datafeed }
+export type MarketSource = ServedSource & { feed: ServedFeed }
+/** 线的前端一侧：状态文字已翻成字符串。 */
+export type RemoteMarketSource = RemoteSource & { feed: Datafeed }
 
 /** 模拟市场当数据源：目录、报价、Datafeed、数据集都在这个时钟上。K 线照服务里的做法套上复权（因子来自模拟的除权事件）。 */
 export function simSource(clock: ServiceClock): MarketSource {
@@ -116,7 +119,7 @@ export type Harness = {
   info: SourceInfo
   transport: MemoryTransport
   /** 经线路的数据源（前端一侧）。 */
-  remote(options?: RemoteOptions): MarketSource
+  remote(options?: RemoteOptions): RemoteMarketSource
   /** 直连的数据源：同一个时钟，不经线路，一致性测试拿它当标准答案。 */
   direct: MarketSource
   /** 直连某一段回放的数据源。 */
@@ -170,7 +173,7 @@ export function createHarness(
     remote: (remoteOptions) => {
       const remote = createRemoteSource(transport.link, info, remoteOptions)
       if (!remote.feed) throw new Error('夹具的数据源都有 K 线')
-      return remote as MarketSource
+      return remote as RemoteMarketSource
     },
     direct: sim(clock),
     directAt: sim,
@@ -183,7 +186,7 @@ export const signal = () => new AbortController().signal
 /** 订阅收集器：条目、状态变化、取消订阅。 */
 export function collector<T>() {
   const items: T[] = []
-  const statuses: { live: boolean; message?: string }[] = []
+  const statuses: { live: boolean; message?: Text }[] = []
   return {
     items,
     statuses,
@@ -191,6 +194,6 @@ export function collector<T>() {
       if (Array.isArray(value)) items.push(...(value as T[]))
       else items.push(value as T)
     },
-    status: (live: boolean, message?: string) => statuses.push(message === undefined ? { live } : { live, message }),
+    status: (live: boolean, message?: Text) => statuses.push(message === undefined ? { live } : { live, message }),
   }
 }

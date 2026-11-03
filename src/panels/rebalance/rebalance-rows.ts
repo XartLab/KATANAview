@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { translateText } from '../../i18n/translate-message'
 import { parseSymbolRef } from '@katanaview/market'
 import { formatPrice, formatQty, D, parseDec } from '@katanaview/ledger'
 import type { SortSpec } from '../kit/data-table-model'
@@ -33,7 +34,7 @@ export const FOLD_ID = 'fold'
 export const CASH_ID = 'cash'
 
 export const codeOf = (instrument: string): string => parseSymbolRef(instrument).code
-export const venueOf = (instrument: string): string => parseSymbolRef(instrument).venue?.name ?? ''
+export const venueOf = (instrument: string): string => translateText(parseSymbolRef(instrument).venue?.name ?? '')
 
 /** 阈值内：有目标、算得出、|漂移| 不超阈值，所以不交易。 */
 export const isWithin = (row: RebalanceRow): boolean => row.state === 'ok' && row.inTarget && row.within

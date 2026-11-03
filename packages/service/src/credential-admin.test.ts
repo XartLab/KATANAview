@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '@katanaview/market/wire'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from './access.ts'
 import { createAccountRig, RIG_CONNECTION, type AccountRig } from './dev/account-rig.ts'
@@ -174,7 +175,7 @@ describe('PUT /connections/<id>：存', () => {
     const reply = await put('live-main', { ...DEMO, env: 'live' })
     expect(reply.status).toBe(200)
     expect(json(reply).connection).toMatchObject({ id: 'live-main', env: 'live', active: false, link: 'idle' })
-    expect(json(reply).connection.reason).toContain('实盘')
+    expect(textOf(json(reply).connection.reason)).toContain('实盘')
     expect(rig.vault.names()).toEqual(['conn-live-main'])
     expect(rig.manager.status()).toMatchObject({ connection: null, link: 'not_configured' })
     await new Promise((resolve) => setTimeout(resolve, 60))
@@ -189,7 +190,7 @@ describe('PUT /connections/<id>：存', () => {
     const reply = await put('demo-main')
     expect(reply.status).toBe(200)
     expect(json(reply).warnings).toHaveLength(1)
-    expect(json(reply).warnings[0]).toContain('交易或提现')
+    expect(textOf(json(reply).warnings[0])).toContain('交易或提现')
   })
 
   it('OKX 拒绝这把密钥（口令错）：422 rejected，没有保存，回答里没有填的内容', async () => {
@@ -339,7 +340,7 @@ describe('错误分类：五类沿用，四类新增，假 OKX 下都能复现�
       const reply = await put('demo-main', body)
       expect(reply.status).toBe(422)
       expect(json(reply)).toMatchObject({ error: item.error })
-      expect(json(reply).message).toContain(item.mentions)
+      expect(textOf(json(reply).message)).toContain(item.mentions)
       noSecret(reply.body)
       expect(rig.vault.names()).toEqual([])
 
@@ -357,7 +358,7 @@ describe('错误分类：五类沿用，四类新增，假 OKX 下都能复现�
     const reply = await put('demo-main')
     expect(reply.status).toBe(422)
     expect(json(reply)).toMatchObject({ error: 'network' })
-    expect(json(reply).message).toContain('没有保存')
+    expect(textOf(json(reply).message)).toContain('没有保存')
     expect(rig.vault.names()).toEqual([])
   })
 })

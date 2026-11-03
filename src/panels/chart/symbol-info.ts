@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { translateText } from '../../i18n/translate-message'
 import {
   categoryName,
   productName,
@@ -94,8 +95,12 @@ export function symbolInfoRows(instrument: Instrument, sourceName: string | null
   return [
     row('code', t`代码`, instrument.code),
     row('name', t`名称`, instrument.name),
-    row('venue', t`交易所`, venue?.name),
-    row('type', t`类型`, `${categoryName(instrument.category)} · ${productName(instrument.product)}`),
+    row('venue', t`交易所`, venue ? translateText(venue.name) : undefined),
+    row(
+      'type',
+      t`类型`,
+      `${translateText(categoryName(instrument.category))} · ${translateText(productName(instrument.product))}`,
+    ),
     row('tick', t`最小变动价位`, Number.isFinite(tick) && tick > 0 ? stepText(tick) : null),
     row(
       'multiplier',

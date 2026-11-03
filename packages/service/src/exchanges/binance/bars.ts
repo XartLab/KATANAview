@@ -6,11 +6,13 @@
 // 重连：断开期间错过的柱，连上以后用 REST 从最后一根的开盘时间起补（rows 里第一根就是最后那根的最新样子），补的时候新来的实时柱先排着，补完按序放。
 
 import type { Bar, BarsRequest } from '@katanaview/market'
+import type { ServedStatusListener } from '@katanaview/market/wire'
 import { PAGE_MAX, REST_PATHS, binanceInterval, weights } from './endpoints.ts'
 import type { Market } from './market.ts'
 import { BinanceError, withRetry } from './rest.ts'
 import { streamName } from './streams.ts'
 import type { StreamListener } from './stream-hub.ts'
+import { feedText } from './trades.ts'
 import { parseRef, type BinanceProduct } from './symbols.ts'
 
 const UNIT_MS: Readonly<Record<string, number>> = {
@@ -125,13 +127,13 @@ export function createBars(deps: BarsDeps) {
     subscribeBars(
       request: { symbol: string; interval: string },
       onBar: (bar: Bar) => void,
-      onStatus?: (live: boolean, message?: string) => void,
+      onStatus?: ServedStatusListener,
     ): () => void {
       let at: Target
       try {
         at = target(request.symbol, request.interval)
       } catch (error) {
-        onStatus?.(false, error instanceof Error ? error.message : '币安不支持这个订阅')
+        onStatus?.(false, error instanceof Error ? error.message : feedText.unsupportedSubscription)
         return () => {}
       }
       const abort = new AbortController()
@@ -175,7 +177,11 @@ export function createBars(deps: BarsDeps) {
             deps.log?.('补 K 线失败', error)
             onStatus?.(
               true,
-              `重连后补 K 线失败：${error instanceof Error ? error.message : '原因不明'}（中间可能缺几根）`,
+              /*i18n*/ {
+                id: 'service.binance.barsBackfillFailed',
+                message: '重连后补 K 线失败：{reason}（中间可能缺几根）',
+                values: { reason: error instanceof Error ? error.message : feedText.unknownCause },
+              },
             )
           }
         } finally {
@@ -207,7 +213,7 @@ export function createBars(deps: BarsDeps) {
       // 币安对不存在的品种订阅也回成功、只是永远没有消息：另外核对一下，面板才有话可说。
       void deps.known(request.symbol).then(
         (found) => {
-          if (!found && !closed) onStatus?.(false, `币安没有这个品种：${request.symbol}`)
+          if (!found && !closed) onStatus?.(false, feedText.unknown(request.symbol))
         },
         () => {},
       )

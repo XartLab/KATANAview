@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
-import { activateLocale } from '../../i18n/i18n'
+import { activateLocale, i18n } from '../../i18n/i18n'
 import type { PanelContext, Settings } from '../kit/types'
 import { adjustBlocked, effectiveAdjust, rescaledHint, toggledAdjust } from './adjust-mode'
 import { RangeBar } from './RangeBar'
@@ -16,7 +17,11 @@ function render(settings: Settings, adjustable: boolean, layers: unknown[] = [])
     settings: { barType: 'time', chartType: 'candles', timeframe: 'D', adjust: 'none', ...settings },
     instance: { config: { layers } },
   } as unknown as PanelContext
-  return renderToStaticMarkup(<RangeBar ctx={ctx} adjustable={adjustable} />)
+  return renderToStaticMarkup(
+    <I18nProvider i18n={i18n}>
+      <RangeBar ctx={ctx} adjustable={adjustable} />
+    </I18nProvider>,
+  )
 }
 
 const adjButton = (html: string) => /<button[^>]*aria-label="复权"[^>]*>ADJ<\/button>/.exec(html)?.[0] ?? null

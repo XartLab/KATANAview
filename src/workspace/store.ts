@@ -56,10 +56,10 @@ import {
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings-model'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
-import { createExecutionClient, type ExecutionClient } from '../execution/client'
+import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
 import { appFidelity, appSpecFor } from '../execution/replay-hints'
 import { serviceLink } from '../connections/service-sources'
-import type { RiskActionInput, RiskResult } from '@katanaview/market/wire'
+import type { RiskActionInput } from '@katanaview/market/wire'
 import {
   createLedger,
   type Ledger,

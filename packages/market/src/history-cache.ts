@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, BarsRequest, Datafeed, Trade, TradesRequest } from '@katanaview/chart/datafeed'
+import type { Bar, BarsRequest, Trade, TradesRequest } from '@katanaview/chart/datafeed'
+import type { ServedFeed } from './wire/source'
 import { frameMs } from './frames'
 import { createSharedRequests } from './shared-request'
 
@@ -44,7 +45,7 @@ export type HistoryCacheOptions = {
 
 export type HistoryCache = {
   /** 包一个数据源：source 是数据源 id（块的身份之一，存储拿它分目录）。 */
-  wrap(feed: Datafeed, source: string): Datafeed
+  wrap(feed: ServedFeed, source: string): ServedFeed
   /** 丢掉内存里的热缓存（设置里清空历史缓存时，和存储一起清）。 */
   clearMemory(): void
 }
@@ -208,7 +209,7 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
     return all.length > limit ? all.slice(all.length - limit) : all
   }
 
-  async function wholeBars(feed: Datafeed, id: HistoryChunkId, signal: AbortSignal): Promise<Bar[]> {
+  async function wholeBars(feed: ServedFeed, id: HistoryChunkId, signal: AbortSignal): Promise<Bar[]> {
     const byTime = new Map<number, Bar>()
     let cursor = id.end - 1
     for (;;) {
@@ -233,7 +234,7 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
     return [...byTime.values()].sort((a, b) => a.time - b.time)
   }
 
-  async function wholeTrades(feed: Datafeed, id: HistoryChunkId, signal: AbortSignal): Promise<Trade[]> {
+  async function wholeTrades(feed: ServedFeed, id: HistoryChunkId, signal: AbortSignal): Promise<Trade[]> {
     const seen = new Set<string>()
     let rows: Trade[] = []
     let cursor = id.end - 1
@@ -260,7 +261,7 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
     return rows
   }
 
-  function wrap(feed: Datafeed, source: string): Datafeed {
+  function wrap(feed: ServedFeed, source: string): ServedFeed {
     async function getBars(request: BarsRequest): Promise<Bar[]> {
       const { symbol, interval, start, end, limit, signal } = request
       // 块缓存只存不复权的柱：复权的请求不进缓存，原样问数据源（复权由外面的 withAdjustment 从不复权的算，那一层的底柱照样走缓存）。
@@ -281,7 +282,7 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
       })
     }
 
-    const cached: Datafeed = { ...feed, getBars }
+    const cached: ServedFeed = { ...feed, getBars }
     if (!feed.getTrades) return cached
     return {
       ...cached,
@@ -314,5 +315,5 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
 }
 
 /** 给数据源包上块缓存。 */
-export const withHistoryCache = (feed: Datafeed, cache: HistoryCache, source: string): Datafeed =>
+export const withHistoryCache = (feed: ServedFeed, cache: HistoryCache, source: string): ServedFeed =>
   cache.wrap(feed, source)

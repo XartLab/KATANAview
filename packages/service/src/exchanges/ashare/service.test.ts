@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 整个连接器打在本机的假上游上（dev/fake-ashare.ts）：目录、K 线的路由与分段、备源、实时行情、盘后包找最近一天与落盘。不连外网。
+import { textOf } from '@katanaview/market/wire'
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -44,7 +45,7 @@ describe('能力声明', () => {
     })
     expect(info.capabilities.quotes?.ok).toBe(true)
     expect(info.capabilities.trades?.ok).toBe(false)
-    expect(info.capabilities.replay?.reason?.text).toContain('回放')
+    expect(textOf(info.capabilities.replay?.reason?.text ?? '')).toContain('回放')
   })
 })
 
@@ -243,7 +244,7 @@ describe('K 线', () => {
     const stop = source.feed!.subscribeBars(
       { symbol: '600519@sse', interval: 'D' },
       (bar) => bars.push(bar.time),
-      (live, message) => statuses.push([live, message]),
+      (live, message) => statuses.push([live, message === undefined ? undefined : textOf(message)]),
     )
     await expect.poll(() => bars.length).toBe(2)
     expect(statuses).toEqual([[true, undefined]])
@@ -254,7 +255,7 @@ describe('K 线', () => {
     const stopFailed = source.feed!.subscribeBars(
       { symbol: '000001@szse', interval: 'D' },
       () => {},
-      (live, message) => failed.push([live, message]),
+      (live, message) => failed.push([live, message === undefined ? undefined : textOf(message)]),
     )
     await expect.poll(() => failed.length).toBe(1)
     expect(failed[0][0]).toBe(false)

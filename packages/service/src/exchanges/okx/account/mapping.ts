@@ -6,6 +6,7 @@ import {
   type AccountFill,
   type AccountOrder,
   type AccountPosition,
+  type Message,
 } from '@katanaview/market/wire'
 import { OKX_SOURCE_ID } from '../mapping.ts'
 import type { OkxAccountConfigRaw, OkxBalanceRaw, OkxFillRaw, OkxOrderRaw, OkxPositionRaw } from './types.ts'
@@ -27,15 +28,15 @@ export function refFromInstId(instId: string): string | null {
   return null
 }
 
-const LEVEL_NAMES: Record<string, string> = {
-  '1': '简单交易模式',
-  '2': '单币种保证金模式',
-  '3': '跨币种保证金模式',
-  '4': '组合保证金模式',
+const LEVEL_NAMES: Record<string, Message> = {
+  '1': /*i18n*/ { id: 'service.okx.level.1', message: '简单交易模式' },
+  '2': /*i18n*/ { id: 'service.okx.level.2', message: '单币种保证金模式' },
+  '3': /*i18n*/ { id: 'service.okx.level.3', message: '跨币种保证金模式' },
+  '4': /*i18n*/ { id: 'service.okx.level.4', message: '组合保证金模式' },
 }
-const POSITION_MODE_NAMES: Record<string, string> = {
-  net_mode: '净仓位',
-  long_short_mode: '双向持仓',
+const POSITION_MODE_NAMES: Record<string, Message> = {
+  net_mode: /*i18n*/ { id: 'service.okx.positionMode.net', message: '净仓位' },
+  long_short_mode: /*i18n*/ { id: 'service.okx.positionMode.longShort', message: '双向持仓' },
 }
 
 /**
@@ -49,7 +50,11 @@ export function toConfig(raw: OkxAccountConfigRaw): AccountConfig | null {
   return {
     uid: raw.uid,
     level: raw.acctLv,
-    levelName: LEVEL_NAMES[raw.acctLv] ?? `未知层级 ${raw.acctLv}`,
+    levelName: LEVEL_NAMES[raw.acctLv] ?? /*i18n*/ {
+      id: 'service.okx.level.unknown',
+      message: '未知层级 {level}',
+      values: { level: raw.acctLv },
+    },
     positionMode: raw.posMode,
     positionModeName: POSITION_MODE_NAMES[raw.posMode] ?? raw.posMode,
     permissions: (raw.perm ?? '')
@@ -62,9 +67,14 @@ export function toConfig(raw: OkxAccountConfigRaw): AccountConfig | null {
 }
 
 /** 读到认不得的持仓模式时的原因（交给 trading 能力的 reason）；净持仓和双向持仓都返回 null。只说明、不去改。 */
-export function positionModeProblem(config: AccountConfig): string | null {
+export function positionModeProblem(config: AccountConfig): Message | null {
   if (SUPPORTED_POSITION_MODES.includes(config.positionMode)) return null
-  return `账户的持仓模式是「${config.positionMode}」，KATANA 只认净仓位（net_mode）和双向持仓（long_short_mode）；不认得的模式不敢下单，本程序也不会替你改`
+  return /*i18n*/ {
+    id: 'service.okx.positionModeProblem',
+    message:
+      '账户的持仓模式是「{mode}」，KATANA 只认净仓位（net_mode）和双向持仓（long_short_mode）；不认得的模式不敢下单，本程序也不会替你改',
+    values: { mode: config.positionMode },
+  }
 }
 
 export function toBalances(raw: OkxBalanceRaw): { equityUsd: number | null; balances: AccountBalance[] } {
@@ -186,7 +196,19 @@ export function toFillFromOrder(raw: OkxOrderRaw): AccountFill | null {
 }
 
 /** 外部下单告警的文字。 */
-export function externalOrderMessage(order: AccountOrder): string {
-  const price = order.price === null ? '市价' : `@${order.price}`
-  return `外部下单：${order.instId} ${order.side === 'buy' ? '买' : '卖'} ${order.size} ${price}（tag「${order.tag || '无'}」，不是 KATANA 下的）`
+export function externalOrderMessage(order: AccountOrder): Message {
+  const price: Message =
+    order.price === null
+      ? /*i18n*/ { id: 'service.okx.external.marketPrice', message: '市价' }
+      : /*i18n*/ { id: 'service.okx.external.limitPrice', message: '@{price}', values: { price: order.price } }
+  const side: Message =
+    order.side === 'buy'
+      ? /*i18n*/ { id: 'service.okx.external.buy', message: '买' }
+      : /*i18n*/ { id: 'service.okx.external.sell', message: '卖' }
+  const tag: Message | string = order.tag || /*i18n*/ { id: 'service.okx.external.noTag', message: '无' }
+  return /*i18n*/ {
+    id: 'service.okx.external.message',
+    message: '外部下单：{instId} {side} {size} {price}（tag「{tag}」，不是 KATANA 下的）',
+    values: { instId: order.instId, side, size: order.size, price, tag },
+  }
 }

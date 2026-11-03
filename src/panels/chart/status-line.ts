@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { productName, type Instrument } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
 import type { FieldSpec } from '../kit/types'
 import { clamped } from './canvas-appearance'
 
@@ -158,7 +159,7 @@ export function legendItems(settings: Record<string, unknown>): LegendItems {
 
 /** 品种的描述：交易对加品种类型（「BTC / USDT 永续」）；品种目录还没到时没有。 */
 export const instrumentDescription = (instrument: Pick<Instrument, 'base' | 'quote' | 'product'> | null) =>
-  instrument ? `${instrument.base} / ${instrument.quote} ${productName(instrument.product)}` : null
+  instrument ? `${instrument.base} / ${instrument.quote} ${translateText(productName(instrument.product))}` : null
 
 /** 图例品种行的标题：按模式写代码、描述或两者；要描述而没有描述时退回代码。 */
 export function legendTitle(

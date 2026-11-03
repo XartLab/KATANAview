@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { FeedStatusListener } from '@katanaview/chart/datafeed'
+import type { Message, Text } from './message.ts'
+import type { ServedStatusListener } from './source.ts'
 
 // 交易所账户的线上形状（#405，只读）：余额、持仓、委托、成交的快照与增量，以及一个纯函数 applyAccountEvent 把事件折成状态。
 // 服务（对账之后发快照、推送时发增量）和前端（收事件、画界面）用同一个折叠函数，所以两边的状态一定一样。
@@ -15,10 +16,10 @@ export type AccountConfig = {
   uid: string
   /** 账户层级的原值（OKX 的 acctLv：1 简单、2 单币种保证金、3 跨币种保证金、4 组合保证金）。 */
   level: string
-  levelName: string
+  levelName: Text
   /** 持仓模式的原值：net_mode 净持仓、long_short_mode 双向持仓。 */
   positionMode: string
-  positionModeName: string
+  positionModeName: Text
   /** 这把密钥的权限（read_only、trade、withdraw）；有 trade 或 withdraw 时界面提醒换只读密钥。 */
   permissions: string[]
   /** 模拟盘还是实盘。这一版只接模拟盘，服务拒绝实盘。 */
@@ -108,7 +109,7 @@ export type AccountAlert = {
   /** 稳定的编号（external:<委托号>）：同一笔外部下单只告警一次。 */
   id: string
   kind: 'external_order'
-  message: string
+  message: Message
   instId: string
   orderId: string
   time: number
@@ -154,8 +155,8 @@ export type AccountEvent =
   | { type: 'alert'; alert: AccountAlert }
 
 /** 账户数据源：订阅账户（先 snapshot，之后增量）；还没连上、断了时 onStatus(false, 原因)。 */
-export type AccountFeed = {
-  subscribe(onEvent: (event: AccountEvent) => void, onStatus: FeedStatusListener): () => void
+export type AccountFeed<Status = ServedStatusListener> = {
+  subscribe(onEvent: (event: AccountEvent) => void, onStatus: Status): () => void
 }
 
 /** 终态的委托最多留多少、成交最多留多少、告警最多留多少。服务和前端用同一组数，状态才一样。 */

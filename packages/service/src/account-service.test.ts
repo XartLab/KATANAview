@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { applyAccountEvent, emptyAccountState, type AccountEvent, type AccountState } from '@katanaview/market/wire'
+import {
+  applyAccountEvent,
+  emptyAccountState,
+  type AccountEvent,
+  type AccountState,
+  type Text,
+  textOf,
+} from '@katanaview/market/wire'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { generateToken, MAIN_PRINCIPAL } from './access.ts'
 import { FAKE_CREDENTIALS } from './dev/fake-okx-account.ts'
@@ -102,8 +109,8 @@ function watchAccount(
         events.push(event)
         state = applyAccountEvent(state, event)
       },
-      status: (liveNow: boolean, message?: string) =>
-        statuses.push(message === undefined ? { live: liveNow } : { live: liveNow, message }),
+      status: (liveNow: boolean, message?: Text) =>
+        statuses.push(message === undefined ? { live: liveNow } : { live: liveNow, message: textOf(message) }),
       done: () => {},
       error: (error: { code: string; message: string }) => errors.push(error),
     } as never,

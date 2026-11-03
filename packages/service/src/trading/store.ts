@@ -28,13 +28,14 @@ import {
   type PortLoad,
   type RecordKind,
 } from '@katanaview/ledger'
+import type { Message } from '@katanaview/market/wire'
 
 export const SCHEMA_VERSION = 1
 /** cid 去重表留多久。 */
 export const INTENT_TTL_MS = 24 * 3600_000
 
 export type StoreState = 'ok' | 'unreadable' | 'disabled'
-export type StoreStatus = { state: StoreState; reasons: string[] }
+export type StoreStatus = { state: StoreState; reasons: Message[] }
 
 export type InflightRow = {
   orderId: string
@@ -81,7 +82,7 @@ export type TradingStore = {
   /** 台账里 rev 大于给定值的记录（含墓碑），带 kind；读增量与 ledger.watch 用。 */
   since(rev: number): { records: { kind: RecordKind; record: Record<string, unknown> }[]; rev: number }
   /** 标记存储出了问题（运行中的 I/O 错误、内部错误）：之后按 unreadable 处理。 */
-  fault(reason: string): void
+  fault(reason: Message): void
   close(): void
 }
 
@@ -162,8 +163,25 @@ export function openTradingStore(options: { path: string }): TradingStore {
     opened = {
       db: placeholder.db,
       status: busy
-        ? { state: 'disabled', reasons: ['另一个服务进程占着这个数据目录，这个进程不启用交易模块'] }
-        : { state: 'unreadable', reasons: [`交易库读不出来：${message}`] },
+        ? {
+            state: 'disabled',
+            reasons: [
+              /*i18n*/ {
+                id: 'service.trading.store.busy',
+                message: '另一个服务进程占着这个数据目录，这个进程不启用交易模块',
+              },
+            ],
+          }
+        : {
+            state: 'unreadable',
+            reasons: [
+              /*i18n*/ {
+                id: 'service.trading.store.unreadable',
+                message: '交易库读不出来：{detail}',
+                values: { detail: message },
+              },
+            ],
+          },
     }
   }
   const { db } = opened
@@ -171,9 +189,9 @@ export function openTradingStore(options: { path: string }): TradingStore {
   let depth = 0
   let closed = false
 
-  const fault = (reason: string) => {
+  const fault = (reason: Message) => {
     if (status.state === 'ok') status.state = 'unreadable'
-    if (!status.reasons.includes(reason)) status.reasons.push(reason)
+    if (!status.reasons.some((item) => JSON.stringify(item) === JSON.stringify(reason))) status.reasons.push(reason)
   }
 
   const exec = (sql: string) => db.exec(sql)
@@ -205,7 +223,13 @@ export function openTradingStore(options: { path: string }): TradingStore {
       const loaded = loadNow()
       for (const listener of rollbackListeners) listener(loaded)
     } catch (error) {
-      fault(`回滚后台账读不出来：${String(error)}`)
+      fault(
+        /*i18n*/ {
+          id: 'service.trading.store.rollbackUnreadable',
+          message: '回滚后台账读不出来：{detail}',
+          values: { detail: String(error) },
+        },
+      )
     }
   }
   function commitPoint() {
@@ -229,7 +253,13 @@ export function openTradingStore(options: { path: string }): TradingStore {
         const row = sql('SELECT value FROM kv WHERE key=?').get(key) as { value: string } | undefined
         return row === undefined ? null : row.value
       } catch (error) {
-        fault(`kv 读不出来：${String(error)}`)
+        fault(
+          /*i18n*/ {
+            id: 'service.trading.store.kvRead',
+            message: 'kv 读不出来：{detail}',
+            values: { detail: String(error) },
+          },
+        )
         return UNREADABLE
       }
     },
@@ -241,7 +271,13 @@ export function openTradingStore(options: { path: string }): TradingStore {
           value,
         )
       } catch (error) {
-        fault(`kv 写不进去：${String(error)}`)
+        fault(
+          /*i18n*/ {
+            id: 'service.trading.store.kvWrite',
+            message: 'kv 写不进去：{detail}',
+            values: { detail: String(error) },
+          },
+        )
         throw error
       }
     },

@@ -10,6 +10,7 @@
 // 两边共同的：事件里的数量是这个价位的绝对量，0 表示删掉这个价位；删一个本地簿里没有的价位是正常的。
 
 import type { DepthLevel } from '@katanaview/market'
+import type { Message } from '@katanaview/market/wire'
 
 export type Variant = 'spot' | 'futures'
 
@@ -46,9 +47,9 @@ export type Step =
   /** 对齐后的一个差量：只含变了的价位（数量 0 表示这个价位没了）。 */
   | { type: 'delta'; time: number; bids: DepthLevel[]; asks: DepthLevel[] }
   /** 现有的快照不够新（比缓冲里第一个事件还旧）或对不上：要重新取快照。 */
-  | { type: 'refetch'; reason: string }
+  | { type: 'refetch'; reason: Message }
   /** 序号断了：本地簿作废，从头来（先缓冲、再取快照）。 */
-  | { type: 'resync'; reason: string }
+  | { type: 'resync'; reason: Message }
 
 export type BookSync = {
   /** 一个流事件。 */
@@ -116,7 +117,7 @@ export function createBookSync(variant: Variant): BookSync {
     return event.previous === previousLast ? 'ok' : 'gap'
   }
 
-  const lose = (reason: string): Step => {
+  const lose = (reason: Message): Step => {
     synced = false
     buffer = []
     return { type: 'resync', reason }
@@ -143,20 +144,42 @@ export function createBookSync(variant: Variant): BookSync {
       if (verdict === 'gap')
         return lose(
           variant === 'spot'
-            ? `订单簿序号断了：本地 ${localId}，收到 U=${event.first}`
-            : `订单簿序号断了：上一个 u=${previousLast}，收到 pu=${String(event.previous)}`,
+            ? /*i18n*/ {
+                id: 'service.binance.book.gapSpot',
+                message: '订单簿序号断了：本地 {local}，收到 U={first}',
+                values: { local: localId, first: event.first },
+              }
+            : /*i18n*/ {
+                id: 'service.binance.book.gapFutures',
+                message: '订单簿序号断了：上一个 u={previous}，收到 pu={received}',
+                values: { previous: previousLast, received: String(event.previous) },
+              },
         )
       first = false
       const applied = apply(event)
       return { type: 'delta', ...applied }
     },
-    snapshot(snapshot) {
+    snapshot(snapshot): Step {
       const earliest = buffer[0]
       // 快照比缓冲里第一个事件还旧：事件接不上它，换一份新的。
       if (earliest && snapshot.lastUpdateId < earliest.first && variant === 'spot')
-        return { type: 'refetch', reason: `快照 ${snapshot.lastUpdateId} 比第一个缓冲事件 U=${earliest.first} 还旧` }
+        return {
+          type: 'refetch',
+          reason: /*i18n*/ {
+            id: 'service.binance.book.snapshotOld',
+            message: '快照 {snapshot} 比第一个缓冲事件 U={first} 还旧',
+            values: { snapshot: snapshot.lastUpdateId, first: earliest.first },
+          },
+        }
       if (earliest && variant === 'futures' && earliest.first > snapshot.lastUpdateId)
-        return { type: 'refetch', reason: `快照 ${snapshot.lastUpdateId} 比第一个缓冲事件 U=${earliest.first} 还旧` }
+        return {
+          type: 'refetch',
+          reason: /*i18n*/ {
+            id: 'service.binance.book.snapshotOld',
+            message: '快照 {snapshot} 比第一个缓冲事件 U={first} 还旧',
+            values: { snapshot: snapshot.lastUpdateId, first: earliest.first },
+          },
+        }
       bids = new Map()
       asks = new Map()
       put(bids, snapshot.bids, [])
@@ -177,7 +200,11 @@ export function createBookSync(variant: Variant): BookSync {
           buffer = waiting
           return {
             type: 'refetch',
-            reason: `缓冲事件 U=${event.first} u=${event.last} 接不上快照 ${snapshot.lastUpdateId}`,
+            reason: /*i18n*/ {
+              id: 'service.binance.book.bufferMismatch',
+              message: '缓冲事件 U={first} u={last} 接不上快照 {snapshot}',
+              values: { first: event.first, last: event.last, snapshot: snapshot.lastUpdateId },
+            },
           }
         }
         first = false

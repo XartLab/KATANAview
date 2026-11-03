@@ -84,6 +84,7 @@ import { useChartZone } from '../kit/chart-zone'
 import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
+import { translateText } from '../../i18n/translate-message'
 import { parseSymbolRef, tradesRoundTheClock, type Instrument, type MarketStatus } from '@katanaview/market'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { RollingText } from '../../ui/RollingText'
@@ -490,8 +491,8 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
         <button
           type="button"
           className="kc-legend-venue"
-          title={ref.venue.name}
-          aria-label={`交易所：${ref.venue.name}，换品种`}
+          title={translateText(ref.venue.name)}
+          aria-label={`交易所：${translateText(ref.venue.name)}，换品种`}
           onClick={() => ctx.openDialog({ type: 'instruments' })}
         >
           <VenueLogo venue={ref.venue} size={14} />
@@ -627,7 +628,7 @@ function CompareRow({
       <b style={{ color }}>{ref.code}</b>
       <LayerAgentMark ctx={ctx} layer={layer} />
       {ref.venue && (
-        <span className="kc-legend-mark" title={ref.venue.name}>
+        <span className="kc-legend-mark" title={translateText(ref.venue.name)}>
           <VenueLogo venue={ref.venue} size={14} />
         </span>
       )}

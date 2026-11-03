@@ -61,6 +61,7 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
   }
   const failed = (topic: OkxTopic) => (error: unknown) => {
     // 订阅被拒（例如品种不存在）：告诉这个主题的订阅者，不吞掉。
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 上游没给说明时的兜底，和 OKX 的原话一样作为占位符的值发出，不翻译
     const message = error instanceof Error ? error.message : typeof error === 'string' ? error : '订阅被 OKX 拒绝'
     deliver(topicKey(topic), { kind: 'error', message })
   }

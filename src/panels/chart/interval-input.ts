@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { canonicalFrame, FRAME_LIMITS, frameId, frameLabel, type FrameUnit } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
 
 // 图上直接敲数字改周期时，「改周期」小框里写的那串字的文法（#225 PR 4，6.12）。
 //
@@ -51,7 +52,7 @@ export function parseIntervalInput(text: string): IntervalInput {
     return { ok: false, reason: `${UNIT_NAMES[unit]}最大 ${limit}` }
   }
   const id = frameId(frame)
-  return { ok: true, id, label: frameLabel(id) }
+  return { ok: true, id, label: translateText(frameLabel(id)) }
 }
 
 /** 框还没拿到焦点时到的键怎么改框里的字：数字、字母接在后面，Backspace 去掉最后一个；别的键不管（null）。 */

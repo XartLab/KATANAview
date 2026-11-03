@@ -48,16 +48,20 @@ export function parsePackage(zip: Uint8Array, ymd: string): PackageRow[] {
     const md1 = files[`${stem}.md1`]
     if (!cod || !md1) {
       if (venue === 'bse' && ymd < BSE_FIRST_DAY) continue
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
       throw broken(`缺少 ${stem}.cod / .md1`)
     }
     if (cod.length % COD || md1.length % MD1 || cod.length / COD !== md1.length / MD1)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
       throw broken(`里 ${stem} 的条数对不上`)
     const codView = new DataView(cod.buffer, cod.byteOffset, cod.byteLength)
     const md1View = new DataView(md1.buffer, md1.byteOffset, md1.byteLength)
     for (let offset = 0; offset < cod.length; offset += COD) {
       const code = String.fromCharCode(...cod.subarray(offset, offset + 6))
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
       if (!/^\d{6}$/.test(code)) throw broken(`里出现不是 6 位数字的代码`)
       const block = codView.getUint16(offset + 32, true) * MD1
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
       if (block + MD1 > md1.length) throw broken(`里 ${venue} ${code} 的行情块越界`)
       const at = (field: number) => md1View.getFloat64(block + field, true)
       const close = at(36)
@@ -68,8 +72,10 @@ export function parsePackage(zip: Uint8Array, ymd: string): PackageRow[] {
       try {
         name = gbk.decode(end < 0 ? raw : raw.subarray(0, end)).trim()
       } catch {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
         throw broken(`里 ${venue} ${code} 的名称不是 GBK`)
       }
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
       if (!name) throw broken(`里 ${venue} ${code} 有价格却没有名称`)
       rows.push({
         venue,

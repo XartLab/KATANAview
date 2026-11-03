@@ -17,10 +17,10 @@ export type {
   BarsRequest,
   DepthLevel,
   DepthUpdate,
-  FeedStatusListener,
   Liquidation,
   Trade,
   TradesRequest,
 } from '@katanaview/chart/datafeed'
 export * from './emotion-score'
 export * from './cn-pools-derived'
+export { isMessage, messageText, textOf, type Message, type Text } from './wire/message'

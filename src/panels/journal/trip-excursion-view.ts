@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { frameLabel } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
 import { formatSignedMoney, tripExcursion, type Excursion, type InstrumentSpec, type Trip } from '@katanaview/ledger'
 import { pnlClass } from '../ledger-tables/journal-view'
 import type { TripPrices } from './trip-prices'
@@ -38,7 +39,7 @@ export function excursionState(
     kind: 'ready',
     excursion,
     basis: prices.kind,
-    frame: prices.kind === 'bars' ? frameLabel(prices.frame) : null,
+    frame: prices.kind === 'bars' ? translateText(frameLabel(prices.frame)) : null,
   }
 }
 

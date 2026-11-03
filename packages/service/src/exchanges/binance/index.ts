@@ -21,6 +21,7 @@ import {
   describeDataset,
   WireError,
   type Capability,
+  type Message,
   type ReplayHistory,
   type SourceInfo,
 } from '@katanaview/market/wire'
@@ -53,17 +54,21 @@ const REPLAY_HISTORY: ReplayHistory[] = [
     product: 'perp',
     finest: 'M1',
     tradesWindowMs: PERP_TRADES_WINDOW_MS,
-    text: '币安永续的逐笔只能取最近 48 小时，这一段回放没有逐笔',
+    text: /*i18n*/ {
+      id: 'service.binance.replayHistory',
+      message: '币安永续的逐笔只能取最近 48 小时，这一段回放没有逐笔',
+    },
   },
   { product: 'spot', finest: 'S1', tradesWindowMs: null, text: '' },
 ]
 const historyOf = (symbol: string) => REPLAY_HISTORY.find((item) => item.product === parseRef(symbol)?.product)
 
-const unsupported = (text: string): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
+const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
 
 export function binanceInfo(): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
-  for (const id of CAPABILITY_IDS) capabilities[id] = unsupported('币安连接器没有这项数据')
+  for (const id of CAPABILITY_IDS)
+    capabilities[id] = unsupported(/*i18n*/ { id: 'service.binance.noData', message: '币安连接器没有这项数据' })
   capabilities.directory = { ok: true }
   capabilities.bars = { ok: true, intervals: 'all' }
   capabilities.quotes = { ok: true }
@@ -72,15 +77,23 @@ export function binanceInfo(): SourceInfo {
   // 数据源级的声明分不出现货与永续，所以按「有就给」声明，各产品的差别写在 note 里，品种级的差别由订阅状态说明。
   capabilities.tradeQuotes = { ok: true }
   capabilities.liquidations = { ok: true }
-  capabilities.depthHistory = unsupported('币安不提供订单簿历史，要自己长期记录')
-  capabilities.volumeAtPrice = unsupported('币安没有按价位汇总的成交接口，这一版不拿逐笔去凑')
+  capabilities.depthHistory = unsupported(
+    /*i18n*/ { id: 'service.binance.noDepthHistory', message: '币安不提供订单簿历史，要自己长期记录' },
+  )
+  capabilities.volumeAtPrice = unsupported(
+    /*i18n*/ { id: 'service.binance.noVolumeAtPrice', message: '币安没有按价位汇总的成交接口，这一版不拿逐笔去凑' },
+  )
   capabilities.replay = { ok: true }
   return {
     id: BINANCE_SOURCE_ID,
     venues: [VENUE],
-    name: '币安',
-    scope: '现货与 U 本位永续',
-    note: '免 Key 的公开行情，只读；永续没有秒级 K 线，回放里永续的逐笔只有最近 48 小时；强平只有永续有且只有实时的（从连上起记，不回补，每个品种每秒最多一笔）；成交前后的买一卖一只有实时逐笔带',
+    name: /*i18n*/ { id: 'service.binance.name', message: '币安' },
+    scope: /*i18n*/ { id: 'service.binance.scope', message: '现货与 U 本位永续' },
+    note: /*i18n*/ {
+      id: 'service.binance.note',
+      message:
+        '免 Key 的公开行情，只读；永续没有秒级 K 线，回放里永续的逐笔只有最近 48 小时；强平只有永续有且只有实时的（从连上起记，不回补，每个品种每秒最多一笔）；成交前后的买一卖一只有实时逐笔带',
+    },
     firstTime: FIRST_TIME,
     state: 'ready',
     capabilities,

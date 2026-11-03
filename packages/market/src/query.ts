@@ -10,6 +10,7 @@ import {
   type ProductType,
   type Quote,
 } from './catalog'
+import { messageText, type Message } from './wire/message'
 
 // 搜索框里的关键词照 OpenMarket：类型 / 交易所 / 计价货币 / 资产类别 / 视图这些词可以直接打进去，顺序不限。
 // 认出来的词变成筛选条件，剩下的才是要搜的代码或名称。含 / 的词是比值（SPY/GLD），不拆。
@@ -32,33 +33,52 @@ type Token =
   | { kind: 'view'; value: string }
 
 const PRODUCT_WORDS: Record<ProductType, readonly string[]> = {
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   spot: ['spot', '现货'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   perp: ['perp', 'perps', 'swap', '永续'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   future: ['futures', 'future', '期货'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   option: ['options', 'option', '期权'],
 }
 const CLASS_WORDS: Partial<Record<AssetClass, readonly string[]>> = {
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   crypto: ['crypto', '加密', '加密货币'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   stocks: ['stocks', 'stock', 'equities', '股票'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   forex: ['forex', 'fx', '外汇'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   commodities: ['commodities', '商品', '大宗商品'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   indices: ['indices', 'index', '指数'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   economy: ['economy', '经济'],
 }
 const VIEW_WORDS: Record<string, readonly string[]> = {
   cme: ['cme'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   us: ['us', '美股'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   hk: ['hk', '港股'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   ashare: ['ashare', 'a股'],
 }
 
 /** 「更多」里展示的词表：每组只列主词，别名同样可用。 */
-export const TOKEN_LEGEND: readonly (readonly [string, readonly string[]])[] = [
-  ['类型', Object.values(PRODUCT_WORDS).map((words) => words[0])],
-  ['交易所', VENUES.map((venue) => venue.id).filter((id) => !(id in VIEW_WORDS))],
-  ['计价货币', QUOTES.map((quote) => quote.toLowerCase())],
-  ['资产类别', Object.values(CLASS_WORDS).map((words) => words![0])],
-  ['视图', Object.values(VIEW_WORDS).map((words) => words[0])],
+export const TOKEN_LEGEND: readonly (readonly [Message, readonly string[]])[] = [
+  [/*i18n*/ { id: 'market.query.legend.type', message: '类型' }, Object.values(PRODUCT_WORDS).map((words) => words[0])],
+  [
+    /*i18n*/ { id: 'market.query.legend.venue', message: '交易所' },
+    VENUES.map((venue) => venue.id).filter((id) => !(id in VIEW_WORDS)),
+  ],
+  [/*i18n*/ { id: 'market.query.legend.quote', message: '计价货币' }, QUOTES.map((quote) => quote.toLowerCase())],
+  [
+    /*i18n*/ { id: 'market.query.legend.class', message: '资产类别' },
+    Object.values(CLASS_WORDS).map((words) => words![0]),
+  ],
+  [/*i18n*/ { id: 'market.query.legend.view', message: '视图' }, Object.values(VIEW_WORDS).map((words) => words[0])],
 ]
 
 /** 快速下拉里那一行常用词。 */
@@ -74,7 +94,11 @@ const DICTIONARY = (() => {
   for (const quote of QUOTES) add([quote], { kind: 'quote', value: quote })
   for (const [value, words] of Object.entries(CLASS_WORDS)) add(words!, { kind: 'class', value: value as AssetClass })
   for (const [value, words] of Object.entries(VIEW_WORDS)) add(words, { kind: 'view', value })
-  for (const venue of VENUES) add([venue.id, venue.name, ...(venue.aliases ?? [])], { kind: 'venue', value: venue.id })
+  for (const venue of VENUES)
+    add([venue.id, typeof venue.name === 'string' ? venue.name : messageText(venue.name), ...(venue.aliases ?? [])], {
+      kind: 'venue',
+      value: venue.id,
+    })
   return map
 })()
 
@@ -106,8 +130,8 @@ export function parseSymbolQuery(input: string): ParsedQuery {
   return parsed
 }
 
-/** 认出来的条件，排成「芝商所 CME · 币安 · 永续 · USDT」这样的标签。 */
-export function queryChips(parsed: ParsedQuery): string[] {
+/** 认出来的条件，排成「芝商所 CME · 币安 · 永续 · USDT」这样的标签（专名是字符串，有中文名的是消息）。 */
+export function queryChips(parsed: ParsedQuery): (string | Message)[] {
   return [
     ...parsed.views.map((id) => SAVED_VIEWS.find((view) => view.id === id)?.name ?? id),
     ...parsed.classes.map(categoryName),

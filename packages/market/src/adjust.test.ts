@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, BarsRequest, Datafeed } from '@katanaview/chart/datafeed'
 import { adjustBars, exRightsRatio, factorAt, withAdjustment, type AdjustFactor } from './adjust'
+import { textOf, type Text } from './wire/message'
 import { dayReference } from './sim/ashare'
 import { isTradingDay } from './rules'
 import { SIM_EX_RIGHTS_DATE, SIM_INSTRUMENTS, simBars, simFactors } from './sim/sim-market'
@@ -190,14 +191,20 @@ describe('withAdjustment：在数据源外面套上复权', () => {
     stop()
 
     const failing = withAdjustment(rawFeed(WEEK).feed, { factors: async () => Promise.reject(new Error('上游拒绝')) })
-    const statuses: [boolean, string | undefined][] = []
+    const statuses: [boolean, Text | undefined][] = []
     failing.subscribeBars(
       { symbol: 'X', interval: 'D', adjust: 'forward' },
       (item) => got.push(item),
       (live, message) => statuses.push([live, message]),
     )
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(statuses).toEqual([[false, '复权因子没取到：上游拒绝']])
+    expect(statuses).toEqual([
+      [
+        false,
+        { id: 'market.adjust.factorsFailed', message: '复权因子没取到：{reason}', values: { reason: '上游拒绝' } },
+      ],
+    ])
+    expect(textOf(statuses[0][1]!)).toBe('复权因子没取到：上游拒绝')
   })
 
   it('取因子失败时 getBars 报错，不回不复权的柱', async () => {

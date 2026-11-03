@@ -9,8 +9,8 @@ import {
   type RiskHistoryEntry,
   type RiskLimit,
   type RiskPendingChange,
-  type RiskView,
 } from '@katanaview/market/wire'
+import type { RiskView } from './client'
 
 // 风险限额在界面这一侧的类型与文案（决策记录 0029 第 5 节、0021）：限额的检查、下锁、冷却都在服务里的风控里；
 // 界面只读服务推来的读数（risk.watch），并在对话框里做三件纯展示的事——限额种类的名字与口径、填的值合不合法、改动是新增 / 收紧 / 放宽。

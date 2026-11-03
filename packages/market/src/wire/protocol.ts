@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
 import { datasetSpecSchema } from './dataset.ts'
+import type { Message, Text } from './message.ts'
 import type { Role } from './trading.ts'
 
 // 前端与本机服务之间的线上约定（#324，决策记录 0020；说明见 docs/architecture/local-service.md）。
@@ -16,9 +17,9 @@ import type { Role } from './trading.ts'
 
 /**
  * 线上约定的版本：不兼容的改动才加一（加 op、加可选字段、加能力键、加错误码不算），同时改子协议名。
- * 4：query.get 的回答先发表头、再把行分块发（#648）；3：trades.get 的回答改成列式的 TradeColumns（#347）；2：数据源声明一组交易所。
+ * 5：文字字段（状态、原因、数据源的名字与说明、告警与交易结果的消息）可以是消息描述符，前端按界面语言翻（#1541）；4：query.get 的回答先发表头、再把行分块发（#648）；3：trades.get 的回答改成列式的 TradeColumns（#347）；2：数据源声明一组交易所。
  */
-export const PROTOCOL_VERSION = 4
+export const PROTOCOL_VERSION = 5
 
 /** WebSocket 的子协议名（带版本）；一次性票据以 `ticket.<票据>` 作为第二个子协议出示（PR2 起，见 local-service.md）。 */
 export const SUBPROTOCOL = `katana.v${PROTOCOL_VERSION}`
@@ -71,8 +72,21 @@ export const REASON_CODES = [
 ] as const
 export type ReasonCode = (typeof REASON_CODES)[number]
 
-const reasonSchema = z.object({ code: z.enum(REASON_CODES), text: z.string().max(500) })
-export type Reason = z.infer<typeof reasonSchema>
+/** 线上的消息描述符（message.ts 的 Message）：values 的值可以又是一条消息，所以递归。 */
+export const messageSchema: z.ZodType<Message> = z.lazy(() =>
+  z
+    .object({
+      id: z.string().min(1).max(200),
+      message: z.string().max(500),
+      values: z.record(z.string(), z.union([z.string().max(500), z.number(), messageSchema])).optional(),
+    })
+    .strict(),
+)
+/** 给人看的一段话：字符串（专名、数据源给的原话）或消息描述符。 */
+export const textSchema = (max: number): z.ZodType<Text> => z.union([z.string().max(max), messageSchema])
+
+const reasonSchema = z.object({ code: z.enum(REASON_CODES), text: textSchema(500) })
+export type Reason = { code: ReasonCode; text: Text }
 
 /** bars 的 intervals：'all' 任何合法周期都能给；或列出能给的，synthesized 是其中从更小周期合出来的。 */
 const intervalsSchema = z.union([
@@ -104,7 +118,7 @@ const replayHistorySchema = z
     product: z.string().min(1).max(32),
     finest: z.string().min(1).max(32),
     tradesWindowMs: z.number().positive().nullable(),
-    text: z.string().max(500),
+    text: textSchema(500),
   })
   .strict()
 export type ReplayHistory = z.infer<typeof replayHistorySchema>
@@ -113,9 +127,9 @@ export const sourceInfoSchema = z.object({
   id: z.string().min(1).max(64),
   /** 这个数据源供数的交易所（一个连接可以供好几个，如 A 股的沪、深、北）；至少一个。 */
   venues: z.array(z.string().min(1).max(64)).min(1).max(16),
-  name: z.string().max(100),
-  scope: z.string().max(100),
-  note: z.string().max(500),
+  name: textSchema(100),
+  scope: textSchema(100),
+  note: textSchema(500),
   /** 最早有数据的时刻（毫秒 epoch）。 */
   firstTime: z.number().finite(),
   state: z.enum(SOURCE_STATES),
@@ -163,7 +177,7 @@ export function replayTradesGap(
   product: string,
   at: number,
   wall: number,
-): { finest: string; text: string } | null {
+): { finest: string; text: Text } | null {
   const entry = history?.find((item) => item.product === product)
   if (!entry || entry.tradesWindowMs === null || at >= wall - entry.tradesWindowMs) return null
   return { finest: entry.finest, text: entry.text }
@@ -357,7 +371,7 @@ export type ErrorCode = (typeof ERROR_CODES)[number]
 export type ServerFrame =
   | { type: 'hello'; protocol: number; version: string }
   | { type: 'data'; id: string; body: unknown }
-  | { type: 'status'; id: string; live: boolean; message?: string }
+  | { type: 'status'; id: string; live: boolean; message?: Text }
   /** 订阅的续传补不全（断得比 BARS_SINCE_MAX 根还久）：请前端丢掉缓存重取。只有 bars.subscribe 会发。 */
   | { type: 'reset'; id: string }
   | { type: 'done'; id: string }

@@ -21,6 +21,7 @@
 // 没有人订阅就断开流，所以没人看的时候发生的强平不会被记下来，之后也补不回来。
 
 import type { Liquidation, TradesRequest } from '@katanaview/market'
+import { messageText, type ServedStatusListener, type Text } from '@katanaview/market/wire'
 import type { Market } from './market.ts'
 import { streamName } from './streams.ts'
 import { feedText } from './trades.ts'
@@ -79,7 +80,7 @@ export function liquidationsFromFrame(data: unknown, symbol: string): Liquidatio
 
 type Subscriber = {
   onLiquidations: (liquidations: Liquidation[]) => void
-  onStatus?: (live: boolean, message?: string) => void
+  onStatus?: ServedStatusListener
 }
 
 export type LiquidationsDeps = {
@@ -112,7 +113,7 @@ export function createLiquidations(deps: LiquidationsDeps) {
   function open(ref: string, symbol: string, release: () => void) {
     const subscribers = new Set<Subscriber>()
     let live = false
-    const status = (ok: boolean, message?: string) => {
+    const status = (ok: boolean, message?: Text) => {
       live = ok
       for (const subscriber of Array.from(subscribers)) subscriber.onStatus?.(ok, message)
     }
@@ -161,7 +162,7 @@ export function createLiquidations(deps: LiquidationsDeps) {
     async getLiquidations({ symbol, start, end, limit, signal }: TradesRequest): Promise<Liquidation[]> {
       signal.throwIfAborted()
       const at = parseRef(symbol)
-      if (!at) throw new Error(feedText.notBinance(symbol))
+      if (!at) throw new Error(messageText(feedText.notBinance(symbol)))
       prune()
       if (at.product === 'spot' || !(limit > 0)) return []
       const items = rings.get(symbol)?.items ?? []
@@ -174,7 +175,7 @@ export function createLiquidations(deps: LiquidationsDeps) {
     subscribeLiquidations(
       request: { symbol: string },
       onLiquidations: (liquidations: Liquidation[]) => void,
-      onStatus?: (live: boolean, message?: string) => void,
+      onStatus?: ServedStatusListener,
     ): () => void {
       const at = parseRef(request.symbol)
       if (!at) {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
 import {
   canon,
   D,
@@ -140,10 +141,11 @@ const sumOf = (values: readonly (Money | null)[]): Money[] | null => {
 const moneyOf = (leaf: BookLeaf, amount: string | null): Money | null =>
   amount === null ? null : { currency: leaf.currency, amount }
 
-const venueName = (instrument: string): string => parseSymbolRef(instrument).venue?.name ?? ''
+const venueName = (instrument: string): string => translateText(parseSymbolRef(instrument).venue?.name ?? '')
 const codeOf = (instrument: string): string => parseSymbolRef(instrument).code
 
-const classLabel = (id: string | null): string => (id === null ? i18n._(NO_CLASS) : categoryName(id as AssetClass))
+const classLabel = (id: string | null): string =>
+  id === null ? i18n._(NO_CLASS) : translateText(categoryName(id as AssetClass))
 
 const instrumentCount = (leaves: readonly BookLeaf[]) => new Set(leaves.map((leaf) => leaf.instrument)).size
 const accountCount = (leaves: readonly BookLeaf[]) => new Set(leaves.map((leaf) => leaf.account.id)).size

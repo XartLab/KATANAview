@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { bucketRule, bucketStart, frameMs, parseFrame } from '@katanaview/market'
+import { bucketRule, bucketStart, frameLabel, frameMs, parseFrame } from '@katanaview/market'
+import { translateText } from '../../i18n/translate-message'
 import type { Settings } from '../kit/types'
 import { formatDateTime } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
 import { FOOTPRINT_NAME, TPO_NAME } from './shared'
-import { TIMEFRAMES } from '../kit/timeframe-presets'
+import { TIMEFRAME_IDS } from '../kit/timeframe-presets'
 
 // 行情回放里图表这一侧的纯逻辑（#251）：哪些图型不能回放、回放周期（每一步推进多少市场时间）能选哪些、自动选择选哪个、
 // 起点怎么对到柱上、读数怎么写。回放时钟本身在 connections/replay.ts，怎么用到图上在 replay-session.ts。
@@ -87,8 +88,8 @@ export const autoStepAll = (all: readonly Settings[]): number =>
 
 /** 回放周期写给人看：对上周期表就用它的名字（5 分钟），否则按秒、分、小时、日写。 */
 export function stepLabel(step: number): string {
-  const preset = TIMEFRAMES.find(([id]) => frameMs(id) === step)
-  if (preset) return preset[1]
+  const preset = TIMEFRAME_IDS.find((id) => frameMs(id) === step)
+  if (preset) return translateText(frameLabel(preset))
   if (step % DAY === 0) return `${step / DAY} 日`
   if (step % (60 * MINUTE) === 0) return `${step / (60 * MINUTE)} 小时`
   if (step % MINUTE === 0) return `${step / MINUTE} 分钟`

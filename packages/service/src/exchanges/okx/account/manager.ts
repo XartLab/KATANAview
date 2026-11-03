@@ -12,11 +12,14 @@ import {
   type AccountPosition,
   type AccountState,
   type Capability,
+  textOf,
+  type Message,
+  type Text,
 } from '@katanaview/market/wire'
 import { VaultError, type SecretVault, type VaultStatus } from '../../../secrets/vault.ts'
 import {
   createConnectionStore,
-  redact,
+  redactMessage,
   type ConnectionEnv,
   type ConnectionRecord,
   type OkxCredentials,
@@ -74,7 +77,7 @@ export type AccountStatus = {
   configured: boolean
   link: AccountLink
   /** 给人看的原因（连不上、被拒、没配置）。不含密钥。 */
-  reason?: string
+  reason?: Text
   /** 读到的账户配置；还没读到是 null。 */
   config: AccountState['config']
 }
@@ -90,10 +93,13 @@ export type ConnectionFailure = OkxFailureCategory | 'vault_unavailable'
 /** 验证没过或保险箱用不了，没有保存。 */
 export class ConfigureError extends Error {
   readonly code: ConnectionFailure
-  constructor(code: ConnectionFailure, message: string) {
-    super(message)
+  /** 给界面看的原因（HTTP 回答里的 message）；Error 自己的 message 是它的中文源文。 */
+  readonly text: Text
+  constructor(code: ConnectionFailure, text: Text) {
+    super(textOf(text))
     this.name = 'ConfigureError'
     this.code = code
+    this.text = text
   }
 }
 
@@ -101,36 +107,71 @@ export class ConfigureError extends Error {
  * 每一类失败给人看的话。OKX 的错误码与含义来自记忆里的文档错误码表、文案是我们自己写的，**待核对**：
  * 假 OKX 能复现每一类，实机上 OKX 真的回哪个码、什么文案，要用真密钥对着官方文档再看一遍。
  */
-export function describeFailure(error: OkxApiError, env: ConnectionEnv): string {
+export function describeFailure(error: OkxApiError, env: ConnectionEnv): Message {
+  // error.message 是 OKX 给的原话（rest.ts 已脱敏），不翻译，放进占位符。
+  const detail = error.message
   switch (error.category) {
     case 'rejected':
-      return `OKX 拒绝了这把密钥：${error.message}`
+      return /*i18n*/ {
+        id: 'service.okx.failure.rejected',
+        message: 'OKX 拒绝了这把密钥：{detail}',
+        values: { detail },
+      }
     case 'permission':
-      return `这把密钥的权限不够：${error.message}。到 OKX 的 API 管理里给它「读取」权限`
+      return /*i18n*/ {
+        id: 'service.okx.failure.permission',
+        message: '这把密钥的权限不够：{detail}。到 OKX 的 API 管理里给它「读取」权限',
+        values: { detail },
+      }
     case 'clock_skew':
-      return `本机时间和 OKX 对不上（请求的时间戳已过期）：请校准系统时间后再试。${error.message}`
+      return /*i18n*/ {
+        id: 'service.okx.failure.clockSkew',
+        message: '本机时间和 OKX 对不上（请求的时间戳已过期）：请校准系统时间后再试。{detail}',
+        values: { detail },
+      }
     case 'ip_not_allowed':
-      return `这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理里把它加上，或换一把没有绑 IP 的密钥。${error.message}`
+      return /*i18n*/ {
+        id: 'service.okx.failure.ipNotAllowed',
+        message:
+          '这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理里把它加上，或换一把没有绑 IP 的密钥。{detail}',
+        values: { detail },
+      }
     case 'env_mismatch':
       return env === 'demo'
-        ? `这把密钥和「模拟」环境不符，它可能是实盘密钥：把环境改成「实盘」，或到 OKX 的模拟盘页面新建一把。${error.message}`
-        : `这把密钥和「实盘」环境不符，它可能是模拟盘密钥：把环境改成「模拟」，或到 OKX 新建一把实盘密钥。${error.message}`
+        ? /*i18n*/ {
+            id: 'service.okx.failure.envMismatchDemo',
+            message:
+              '这把密钥和「模拟」环境不符，它可能是实盘密钥：把环境改成「实盘」，或到 OKX 的模拟盘页面新建一把。{detail}',
+            values: { detail },
+          }
+        : /*i18n*/ {
+            id: 'service.okx.failure.envMismatchLive',
+            message:
+              '这把密钥和「实盘」环境不符，它可能是模拟盘密钥：把环境改成「模拟」，或到 OKX 新建一把实盘密钥。{detail}',
+            values: { detail },
+          }
     case 'network':
-      return `${error.message}，没有保存；检查网络后再试`
+      return /*i18n*/ {
+        id: 'service.okx.failure.network',
+        message: '{detail}，没有保存；检查网络后再试',
+        values: { detail },
+      }
     case 'other':
-      return `OKX 没有通过验证：${error.message}`
+      return /*i18n*/ { id: 'service.okx.failure.other', message: 'OKX 没有通过验证：{detail}', values: { detail } }
   }
 }
 
 /** 验证的结果。permissions 是 OKX 报的这把密钥的权限，warnings 在带交易或提现权限时有话说（本程序只读，别给多余的权限）。 */
 export type Verdict =
-  | { ok: true; permissions: string[]; warnings: string[] }
-  | { ok: false; error: ConnectionFailure; message: string }
+  | { ok: true; permissions: string[]; warnings: Message[] }
+  | { ok: false; error: ConnectionFailure; message: Message }
 
-const PERMISSION_WARNING =
-  '这把密钥带有交易或提现权限：KATANA 现在只读，建议到 OKX 的 API 管理里改成只读，防止泄露后被拿去下单或提币'
+const PERMISSION_WARNING: Message = /*i18n*/ {
+  id: 'service.okx.permissionWarning',
+  message: '这把密钥带有交易或提现权限：KATANA 现在只读，建议到 OKX 的 API 管理里改成只读，防止泄露后被拿去下单或提币',
+}
 
-export function permissionWarnings(permissions: readonly string[]): string[] {
+export function permissionWarnings(permissions: readonly string[]): Message[] {
   return permissions.some((item) => item === 'trade' || item === 'withdraw') ? [PERMISSION_WARNING] : []
 }
 
@@ -144,14 +185,14 @@ export type ConnectionStatus = {
   /** 账户通道是不是接在这一个上；没接的那些 link 是 idle，原因写在 reason。 */
   active: boolean
   link: AccountLink | 'idle'
-  reason?: string
+  reason?: Text
   /** 用户有没有把它连上（界面点了「连接」）。连上了但账户通道在别的连接手里时，active 是 false、heldBy 是占着的那个。 */
   connected: boolean
   /** 账户通道现在被哪个连接占着（连上了但没轮到的那些才有）。 */
   heldBy?: string
   /** 只有接着的那个读得到。 */
   config: AccountState['config']
-  warnings: string[]
+  warnings: Message[]
 }
 
 export type OkxAccountManager = {
@@ -168,7 +209,7 @@ export type OkxAccountManager = {
   /** 向 OKX 发一次只读请求验这组密钥，不落盘、不影响正在跑的账户通道。 */
   validate(record: ConnectionRecord): Promise<Verdict>
   /** 验证，过了才存进 conn-<id>，然后重新挑账户通道的连接。没过抛 ConfigureError，什么也不存。 */
-  configure(id: string, record: ConnectionRecord): Promise<{ connection: ConnectionStatus; warnings: string[] }>
+  configure(id: string, record: ConnectionRecord): Promise<{ connection: ConnectionStatus; warnings: Message[] }>
   /**
    * 把这个连接连上：排在已经连上的后面；账户通道空着就接它。不动保险箱。
    * 没存过、读不出来、不是模拟盘的返回 null（实盘只存不连）。
@@ -195,13 +236,17 @@ const FILL_PAGE = 100
 const FILL_PAGES = 5
 /** 读全量期间排着的推送最多留多少条（正常远用不到；卡住了不让它无限涨）。 */
 const BUFFER_LIMIT = 2000
-const REASON_LIMIT = 300
 
-const clip = (text: string) => (text.length > REASON_LIMIT ? `${text.slice(0, REASON_LIMIT)}…` : text)
-
-export const NOT_CONNECTABLE = '这个连接现在不能连：实盘账户暂未开放，或存的密钥读不出来'
-const NOT_CONFIGURED = '还没填 OKX 模拟盘密钥'
-const TRADING_READ_ONLY = '这一版账户只读，下单要等执行网关接上'
+export const NOT_CONNECTABLE: Message = /*i18n*/ {
+  id: 'service.okx.notConnectable',
+  message: '这个连接现在不能连：实盘账户暂未开放，或存的密钥读不出来',
+}
+const NOT_CONFIGURED: Message = /*i18n*/ { id: 'service.okx.notConfigured', message: '还没填 OKX 模拟盘密钥' }
+const TRADING_OFFLINE: Message = /*i18n*/ { id: 'service.okx.tradingOffline', message: '账户没连上，不能下单' }
+const TRADING_READ_ONLY: Message = /*i18n*/ {
+  id: 'service.okx.tradingReadOnly',
+  message: '这一版账户只读，下单要等执行网关接上',
+}
 
 export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxAccountManager {
   const { vault } = options
@@ -211,7 +256,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   const store = createConnectionStore(vault)
 
   let link: AccountLink = 'not_configured'
-  let reason: string | undefined = NOT_CONFIGURED
+  let reason: Text | undefined = NOT_CONFIGURED
   let activeId: string | null = null
   let state: AccountState = emptyAccountState()
   let started = false
@@ -220,14 +265,15 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   const capabilityListeners = new Set<() => void>()
   const watchers = new Set<{
     onEvent: (event: AccountEvent) => void
-    onStatus: (live: boolean, message?: string) => void
+    onStatus: (live: boolean, message?: Text) => void
   }>()
 
   let stopSession: (() => void) | null = null
   let generation = 0
   let queue: Promise<unknown> = Promise.resolve()
 
-  const statusText = () => (link === 'live' ? undefined : (reason ?? '账户没连上'))
+  const statusText = () =>
+    link === 'live' ? undefined : (reason ?? /*i18n*/ { id: 'service.okx.notLive', message: '账户没连上' })
   const broadcastStatus = () => {
     for (const watcher of watchers) watcher.onStatus(link === 'live', statusText())
   }
@@ -237,7 +283,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   const notify = () => {
     for (const listener of capabilityListeners) listener()
   }
-  function setLink(next: AccountLink, why?: string) {
+  function setLink(next: AccountLink, why?: Text) {
     const text = next === 'live' ? undefined : why
     const changed = link !== next || reason !== text
     link = next
@@ -250,35 +296,50 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   // ---- 能力声明 ----
 
   function capabilities(): { account: Capability; trading: Capability } {
-    const off = (code: 'not_configured' | 'disconnected' | 'error', text: string): Capability => ({
+    const off = (code: 'not_configured' | 'disconnected' | 'error', text: Text): Capability => ({
       ok: false,
-      reason: { code, text: clip(text) },
+      reason: { code, text },
     })
     switch (link) {
       case 'not_configured':
         return {
           account: off('not_configured', reason ?? NOT_CONFIGURED),
-          trading: off('not_configured', '账户没连上，不能下单'),
+          trading: off('not_configured', TRADING_OFFLINE),
         }
       case 'rejected':
         return {
-          account: off('not_configured', reason ?? 'OKX 拒绝了这把密钥'),
-          trading: off('not_configured', '账户没连上，不能下单'),
+          account: off(
+            'not_configured',
+            reason ?? /*i18n*/ { id: 'service.okx.keyRejected', message: 'OKX 拒绝了这把密钥' },
+          ),
+          trading: off('not_configured', TRADING_OFFLINE),
         }
       case 'connecting':
         return {
-          account: off('disconnected', reason ?? '正在连接 OKX 账户'),
-          trading: off('disconnected', '账户还没连上，不能下单'),
+          account: off(
+            'disconnected',
+            reason ?? /*i18n*/ { id: 'service.okx.connecting', message: '正在连接 OKX 账户' },
+          ),
+          trading: off(
+            'disconnected',
+            /*i18n*/ { id: 'service.okx.tradingNotYetLive', message: '账户还没连上，不能下单' },
+          ),
         }
       case 'down':
         return {
-          account: off('disconnected', reason ?? 'OKX 账户连接断开，正在重连'),
-          trading: off('disconnected', '账户连接断开，不能下单'),
+          account: off(
+            'disconnected',
+            reason ?? /*i18n*/ { id: 'service.okx.reconnecting', message: 'OKX 账户连接断开，正在重连' },
+          ),
+          trading: off('disconnected', /*i18n*/ { id: 'service.okx.tradingDown', message: '账户连接断开，不能下单' }),
         }
       case 'failed':
         return {
-          account: off('error', reason ?? 'OKX 账户读取失败，正在重试'),
-          trading: off('error', '账户读取失败，不能下单'),
+          account: off(
+            'error',
+            reason ?? /*i18n*/ { id: 'service.okx.readFailedRetry', message: 'OKX 账户读取失败，正在重试' },
+          ),
+          trading: off('error', /*i18n*/ { id: 'service.okx.tradingReadFailed', message: '账户读取失败，不能下单' }),
         }
       case 'live': {
         // 持仓模式认不得（不是净持仓也不是双向持仓）：说原因，不替用户改。
@@ -454,7 +515,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     let retry: ReturnType<typeof setTimeout> | undefined
     let buffered: OkxPrivatePush[] = []
 
-    setLink('connecting', '正在连接 OKX 账户')
+    setLink('connecting', /*i18n*/ { id: 'service.okx.connecting', message: '正在连接 OKX 账户' })
 
     const reject = (message: string) => {
       if (!alive()) return
@@ -463,15 +524,26 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       stopSession?.()
       stopSession = null
       state = emptyAccountState()
-      setLink('rejected', `OKX 拒绝了这把密钥：${message}`)
+      setLink(
+        'rejected',
+        /*i18n*/ {
+          id: 'service.okx.failure.rejected',
+          message: 'OKX 拒绝了这把密钥：{detail}',
+          values: { detail: message },
+        },
+      )
     }
 
     const fail = (error: unknown) => {
       if (!alive()) return
       if (error instanceof OkxApiError && error.kind === 'auth') return reject(error.message)
-      const message = error instanceof OkxApiError ? error.message : '读取 OKX 账户失败'
+      const message =
+        error instanceof OkxApiError ? error.message : new OkxApiError('unknown', '读取 OKX 账户失败', 'other').message
       log(message)
-      setLink('failed', `${message}，正在重试`)
+      setLink(
+        'failed',
+        /*i18n*/ { id: 'service.okx.retrying', message: '{detail}，正在重试', values: { detail: message } },
+      )
       clearTimeout(retry)
       if (streamUp) retry = setTimeout(() => void reconcile(), retryMs(failures++))
     }
@@ -515,14 +587,25 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       }
       streamUp = false
       clearTimeout(retry)
-      if (link !== 'rejected') setLink('down', 'OKX 账户连接断开，正在重连；恢复后会用 REST 对账')
+      if (link !== 'rejected')
+        setLink(
+          'down',
+          /*i18n*/ { id: 'service.okx.downReconcile', message: 'OKX 账户连接断开，正在重连；恢复后会用 REST 对账' },
+        )
     })
     stream.start((push) => {
       if (!alive()) return
       if (push.kind === 'rejected') return reject(push.message)
       if (push.kind === 'failed') {
         log(`订阅出错 ${push.code}：${push.message}`)
-        return setLink('failed', `OKX 订阅出错 ${push.code}：${push.message}`)
+        return setLink(
+          'failed',
+          /*i18n*/ {
+            id: 'service.okx.subscribeFailed',
+            message: 'OKX 订阅出错 {code}：{detail}',
+            values: { code: push.code, detail: push.message },
+          },
+        )
       }
       // 还没读完全量（或断着）：先排着，读完按更新时间合进去。
       if (link !== 'live' || loading) {
@@ -550,10 +633,19 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
   // ---- 对外 ----
 
-  const NO_DEMO = '还没有模拟盘连接'
-  const LIVE_NOT_OPEN = '实盘账户暂未开放：这个连接的密钥已存好，账户通道只接模拟盘，实盘什么时候开放见产品稿「待定」'
-  const NOT_ACTIVE = '密钥已存好，账户通道现在接着另一个模拟盘连接（一次只接一个）'
-  const NOT_OPENED = '账户通道还没打开：在连接列表里点「连接」'
+  const NO_DEMO: Message = /*i18n*/ { id: 'service.okx.noDemo', message: '还没有模拟盘连接' }
+  const LIVE_NOT_OPEN: Message = /*i18n*/ {
+    id: 'service.okx.liveNotOpen',
+    message: '实盘账户暂未开放：这个连接的密钥已存好，账户通道只接模拟盘，实盘什么时候开放见产品稿「待定」',
+  }
+  const NOT_ACTIVE: Message = /*i18n*/ {
+    id: 'service.okx.notActive',
+    message: '密钥已存好，账户通道现在接着另一个模拟盘连接（一次只接一个）',
+  }
+  const NOT_OPENED: Message = /*i18n*/ {
+    id: 'service.okx.notOpened',
+    message: '账户通道还没打开：在连接列表里点「连接」',
+  }
 
   /** 用户连上的模拟盘连接，先连的在前（只在内存里）。 */
   let wanted: string[] = []
@@ -597,7 +689,15 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
   function initialize() {
     const health = vault.status()
-    if (health.state !== 'ready') return setLink('not_configured', `密钥保险箱用不了：${health.reason}`)
+    if (health.state !== 'ready')
+      return setLink(
+        'not_configured',
+        /*i18n*/ {
+          id: 'service.okx.vaultUnusable',
+          message: '密钥保险箱用不了：{reason}',
+          values: { reason: health.reason },
+        },
+      )
     reselect(undefined, true)
   }
 
@@ -655,7 +755,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     } catch (error) {
       // 不是我们造的 OkxApiError（rest.ts 已经把别的都换成它了）就当 other；文案再过一遍脱敏。
       const failure = error instanceof OkxApiError ? error : new OkxApiError('unknown', 'OKX 请求失败', 'other')
-      return { ok: false, error: failure.category, message: redact(describeFailure(failure, record.env), credentials) }
+      return {
+        ok: false,
+        error: failure.category,
+        message: redactMessage(describeFailure(failure, record.env), credentials),
+      }
     }
   }
 
@@ -706,13 +810,24 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         try {
           store.save(id, record)
         } catch (error) {
-          throw new ConfigureError('vault_unavailable', error instanceof VaultError ? error.message : '保险箱写入失败')
+          throw new ConfigureError(
+            'vault_unavailable',
+            error instanceof VaultError
+              ? error.message
+              : /*i18n*/ { id: 'service.okx.vaultWriteFailed', message: '保险箱写入失败' },
+          )
         }
         // 换密钥：它正连着的话，用新密钥重连；没连的只是存下，不打开通道。
         reselect(wanted.includes(id) ? id : undefined)
         const row = store.list().find((item) => item.id === id)
         return {
-          connection: rowOf(row ?? { id, state: 'unreadable', message: '保存后读不出来' }),
+          connection: rowOf(
+            row ?? {
+              id,
+              state: 'unreadable',
+              message: /*i18n*/ { id: 'service.okx.unreadableAfterSave', message: '保存后读不出来' },
+            },
+          ),
           warnings: verdict.warnings,
         }
       }),

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
+import { isMessage } from '@katanaview/market/wire'
+import { translateText } from '../i18n/translate-message'
 import { needsSecrets, type Connection, type SecretField } from './connection'
 import type { ServiceEndpoint } from './local-service'
 
@@ -86,8 +88,11 @@ const STATUS_CLASS: Record<number, VaultErrorClass> = {
   422: 'rejected',
 }
 
-const strings = (value: unknown): string[] =>
-  Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+/** 服务给的一段话：交易所的原话是字符串，服务自己写的说明是消息描述符（Message），翻成界面语言；别的形状没有。 */
+const text = (value: unknown): string | undefined =>
+  typeof value === 'string' ? value : isMessage(value) ? translateText(value) : undefined
+
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.flatMap((item) => text(item) ?? []) : [])
 
 const asClass = (value: unknown, fallback: VaultErrorClass): VaultErrorClass =>
   typeof value === 'string' && (VAULT_ERRORS as readonly string[]).includes(value)
@@ -99,6 +104,7 @@ const CONNECTIONS = '/connections'
 function parseRow(value: unknown): ServerConnection | null {
   if (!isRecord(value) || typeof value.id !== 'string' || typeof value.link !== 'string') return null
   if (value.stored !== 'ok' && value.stored !== 'unreadable') return null
+  const reason = text(value.reason)
   return {
     id: value.id,
     stored: value.stored,
@@ -106,7 +112,7 @@ function parseRow(value: unknown): ServerConnection | null {
     connected: value.connected === true,
     ...(typeof value.heldBy === 'string' ? { heldBy: value.heldBy } : {}),
     link: value.link,
-    ...(typeof value.reason === 'string' ? { reason: value.reason } : {}),
+    ...(reason === undefined ? {} : { reason }),
     warnings: strings(value.warnings),
   }
 }
@@ -115,11 +121,12 @@ function parseRow(value: unknown): ServerConnection | null {
 export function parseRows(json: unknown): ConnectionRows | null {
   if (!isRecord(json) || !isRecord(json.vault) || !Array.isArray(json.connections)) return null
   const { vault } = json
+  const unavailable = text(vault.reason)
   const state: VaultState | null =
     vault.state === 'ready'
       ? { state: 'ready' }
-      : vault.state === 'unavailable' && typeof vault.reason === 'string'
-        ? { state: 'unavailable', reason: vault.reason }
+      : vault.state === 'unavailable' && unavailable !== undefined
+        ? { state: 'unavailable', reason: unavailable }
         : null
   if (!state) return null
   const rows = json.connections.map(parseRow)
@@ -161,7 +168,7 @@ export function createConnectionVault(
   const failure = (status: number, json: unknown): VaultFailure => ({
     ok: false,
     error: asClass(isRecord(json) ? json.error : undefined, STATUS_CLASS[status] ?? 'other'),
-    message: isRecord(json) && typeof json.message === 'string' ? json.message : t`本机服务回了 ${status}`,
+    message: (isRecord(json) ? text(json.message) : undefined) ?? t`本机服务回了 ${status}`,
   })
 
   const payload = (connection: Connection, secrets: SecretInput) => ({

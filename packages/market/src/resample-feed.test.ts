@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf, type Text } from './wire/message'
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, BarsRequest, Datafeed } from '@katanaview/chart/datafeed'
 import { parseFrame } from './frames'
@@ -359,7 +360,7 @@ describe('withResample：实时', () => {
     const source = scriptedBase(rows)
     const wrapped = withResample(source.feed, { native: () => native })
     const pushed: Bar[] = []
-    const statuses: [boolean, string | undefined][] = []
+    const statuses: [boolean, Text | undefined][] = []
     const stop = wrapped.subscribeBars(
       { symbol: SIM1, interval },
       (bar) => pushed.push(bar),
@@ -526,7 +527,11 @@ describe('withResample：实时', () => {
     source.emit(base(minute(12, 20), 20))
     await flush()
     expect(pushed).toHaveLength(0)
-    expect(statuses[statuses.length - 1]).toEqual([false, expect.stringContaining('网络断了')])
+    expect(statuses[statuses.length - 1]).toEqual([
+      false,
+      expect.objectContaining({ id: 'market.resample.baseFailed' }),
+    ])
+    expect(textOf(statuses[statuses.length - 1][1]!)).toContain('网络断了')
     source.emit(base(minute(12, 21), 21))
     await flush()
     expect(source.requests).toHaveLength(2)
@@ -550,7 +555,7 @@ describe('withResample：实时', () => {
     const bad = run('S45', ['M1'], history)
     expect(bad.source.listeners()).toBe(0)
     expect(bad.statuses[0][0]).toBe(false)
-    expect(bad.statuses[0][1]).toContain('S45')
+    expect(textOf(bad.statuses[0][1]!)).toContain('S45')
     bad.stop()
   })
 

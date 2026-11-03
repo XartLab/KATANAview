@@ -23,6 +23,7 @@ tester.run('katana-i18n/no-cjk-literal', rule, {
     { filename: fresh, code: "const a = () => i18n._({ id: 'drawing.ray.title', message: '射线' })" },
     { filename: fresh, code: "log.warn('alerts', '告警过期'); console.error('没切过去', e)" },
     { filename: fresh, code: "log('存档写不进去', e); log?.(`存下了 ${day}`)" },
+    { filename: fresh, code: "options.log?.('品种目录没取到', e); deps.log(`补 K 线失败：${text}`)" },
     { filename: fresh, code: "throw new TypeError('不认识的语言')" },
     { filename: listed, code: "const a = '清单里的文件不查'" },
     // 消息描述符（#1537）：带 i18n 块注释的对象，message 属性的中文放行。

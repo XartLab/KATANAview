@@ -3,9 +3,8 @@ import type {
   AccountFeed,
   Bar,
   BarsRequest,
-  Datafeed,
+  ServedFeed,
   DepthUpdate,
-  FeedStatusListener,
   Trade,
   TradesRequest,
 } from '@katanaview/market/wire'
@@ -22,7 +21,9 @@ import {
   type Capability,
   type CapabilityId,
   type Directory,
+  type Message,
   type ReplayHistory,
+  type ServedStatusListener,
   type ServedSource,
   type SourceInfo,
 } from '@katanaview/market/wire'
@@ -94,7 +95,7 @@ const REPLAY_HISTORY: ReplayHistory[] = (['spot', 'perp'] as const).map((product
   product,
   finest: 'M1',
   tradesWindowMs: HISTORY_TRADES_WINDOW_MS,
-  text: 'OKX 的历史逐笔只能取最近 3 个月，这一段回放没有逐笔',
+  text: /*i18n*/ { id: 'service.okx.replayHistory', message: 'OKX 的历史逐笔只能取最近 3 个月，这一段回放没有逐笔' },
 }))
 const CANDLES_PAGE = 300
 const HISTORY_CANDLES_PAGE = 100
@@ -104,8 +105,9 @@ const BACKFILL_BARS = 300
 const BACKFILL_TRADES = 1000
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
-const DISCONNECTED = 'OKX 行情连接断开，正在重连'
+const DISCONNECTED: Message = /*i18n*/ { id: 'service.okx.marketDown', message: 'OKX 行情连接断开，正在重连' }
 
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- DOMException 的名字，不是界面文案
 const abortError = () => new DOMException('已取消', 'AbortError')
 
 export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
@@ -137,7 +139,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
   }
 
   // ---- 能力声明 ----
-  const unsupported = (text: string): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
+  const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
   const live = (): Capability =>
     linkState === 'down' ? { ok: false, reason: { code: 'disconnected', text: DISCONNECTED } } : { ok: true }
 
@@ -152,23 +154,42 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       quotes: live(),
       trades: live(),
       depth: live(),
-      tradeQuotes: unsupported('OKX 的公开逐笔不带成交前后的买一卖一'),
-      liquidations: unsupported('这一版没接 OKX 的强平推送（liquidation-orders 通道的字段与历史深度待核对）'),
-      depthHistory: unsupported('OKX 没有公开的历史订单簿'),
-      volumeAtPrice: unsupported('OKX 没有按价格汇总的成交接口，不拿 K 线凑'),
+      tradeQuotes: unsupported(
+        /*i18n*/ { id: 'service.okx.noTradeQuotes', message: 'OKX 的公开逐笔不带成交前后的买一卖一' },
+      ),
+      liquidations: unsupported(
+        /*i18n*/ {
+          id: 'service.okx.noLiquidations',
+          message: '这一版没接 OKX 的强平推送（liquidation-orders 通道的字段与历史深度待核对）',
+        },
+      ),
+      depthHistory: unsupported(/*i18n*/ { id: 'service.okx.noDepthHistory', message: 'OKX 没有公开的历史订单簿' }),
+      volumeAtPrice: unsupported(
+        /*i18n*/ { id: 'service.okx.noVolumeAtPrice', message: 'OKX 没有按价格汇总的成交接口，不拿 K 线凑' },
+      ),
       replay: { ok: true },
-      account: options.account ? options.account.capabilities().account : unsupported('这个入口没有接账户'),
-      trading: options.account ? options.account.capabilities().trading : unsupported('这个入口没有接账户'),
+      account: options.account
+        ? options.account.capabilities().account
+        : unsupported(/*i18n*/ { id: 'service.okx.noAccountEntry', message: '这个入口没有接账户' }),
+      trading: options.account
+        ? options.account.capabilities().trading
+        : unsupported(/*i18n*/ { id: 'service.okx.noAccountEntry', message: '这个入口没有接账户' }),
     }
     // 与模拟源一致：每项都写，缺的写原因。
     const complete: SourceInfo['capabilities'] = {}
-    for (const id of CAPABILITY_IDS) complete[id] = capabilities[id] ?? unsupported('这一版没有')
+    for (const id of CAPABILITY_IDS)
+      complete[id] =
+        capabilities[id] ?? unsupported(/*i18n*/ { id: 'service.okx.notInThisVersion', message: '这一版没有' })
     return {
       id: OKX_SOURCE_ID,
       venues: [OKX_VENUE],
       name: 'OKX',
-      scope: '现货 + 永续',
-      note: '公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计，资金费率这一版没接',
+      scope: /*i18n*/ { id: 'service.okx.scope', message: '现货 + 永续' },
+      note: /*i18n*/ {
+        id: 'service.okx.note',
+        message:
+          '公开行情不需要密钥；账户只读，要在连接设置里填模拟盘密钥。K 线 6 小时以上用 UTC 日历。永续的持仓量按美元计，资金费率这一版没接',
+      },
       // 最早有数据的时刻：BTC-USDT 现货的最早日期没核对，保守取晚一点（逐品种的最早时刻本票不做）。
       firstTime: FIRST_TIME,
       state: 'ready',
@@ -353,7 +374,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
   }
 
   /** 实时订阅的公共部分：连接状态上报，断开后重连上的补救。 */
-  function trackLink(onStatus: FeedStatusListener | undefined, recover: () => void): () => void {
+  function trackLink(onStatus: ServedStatusListener | undefined, recover: () => void): () => void {
     let wasDown = linkState === 'down'
     if (linkState === 'up') onStatus?.(true)
     else if (linkState === 'down') onStatus?.(false, DISCONNECTED)
@@ -371,14 +392,21 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
 
   function pushFailure(
     push: OkxPush,
-    onStatus: FeedStatusListener | undefined,
+    onStatus: ServedStatusListener | undefined,
   ): push is Extract<OkxPush, { kind: 'error' }> {
     if (push.kind !== 'error') return false
-    onStatus?.(false, `OKX 拒绝了订阅：${push.message}`)
+    onStatus?.(
+      false,
+      /*i18n*/ {
+        id: 'service.okx.subscribeRejected',
+        message: 'OKX 拒绝了订阅：{detail}',
+        values: { detail: push.message },
+      },
+    )
     return true
   }
 
-  function feed(now: () => number): Datafeed {
+  function feed(now: () => number): ServedFeed {
     return {
       async getBars({ symbol, interval, start, end, limit, signal }: BarsRequest) {
         return fetchBars(await metaFor(symbol, now()), interval, { start, end, limit }, signal)
@@ -557,7 +585,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
     }
   }
 
-  const cachedHistory = (history: Datafeed) =>
+  const cachedHistory = (history: ServedFeed) =>
     options.historyCache ? withHistoryCache(history, options.historyCache, OKX_SOURCE_ID) : history
 
   return {

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, BarsRequest, Datafeed, Trade, TradesRequest } from '@katanaview/chart/datafeed'
+import type { Bar, BarsRequest, Trade, TradesRequest } from '@katanaview/chart/datafeed'
 import { frameMs, parseFrame, type Frame } from './frames'
 import { bucketRule, bucketStart, combineBars } from './resample'
+import { textOf, type Text } from './wire/message'
+import type { ServedFeed } from './wire/source'
 
 // 真实历史的回放（#394）：把一个能按时间取历史的数据源（交易所的 REST：getBars / getTrades 带 start、end）按回放时钟放出来。
 // 模拟市场是时间的纯函数，给它回放时钟就是回放；交易所不是，所以由这个包装把「现在」截在回放时刻：
@@ -24,7 +26,7 @@ export type HistoryReplayOptions = {
   /** 这个品种最细的原生周期（正在走的那根最后由它补到回放时刻）。 */
   finest: (symbol: string) => string
   /** 这个品种的逐笔最早能取到哪一刻，和取不到时给人看的原因；没有限制返回 null。 */
-  tradesFrom?: (symbol: string) => { time: number; text: string } | null
+  tradesFrom?: (symbol: string) => { time: number; text: Text } | null
   /** 墙钟（测试注入）：回放追到现在时，还没定下来的那几秒不读。 */
   wall?: () => number
 }
@@ -62,7 +64,7 @@ const sameBar = (a: Bar, b: Bar) =>
 /** 周期的长度（月这类不定长的按 bucketEnd 算，这里只给比较大小用）。 */
 const spanOf = (frame: Frame) => frameMs(frame) ?? 31 * 86_400_000
 
-export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: HistoryReplayOptions): Datafeed {
+export function withHistoryReplay(feed: ServedFeed, clock: ReplayClock, options: HistoryReplayOptions): ServedFeed {
   const wall = options.wall ?? (() => Date.now())
   const now = () => Math.floor(clock.now())
 
@@ -132,13 +134,13 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
     const at = now()
     const end = Math.min(request.end ?? at, at)
     const from = options.tradesFrom?.(request.symbol)
-    if (from && end < from.time) throw new Error(from.text)
+    if (from && end < from.time) throw new Error(textOf(from.text))
     const start = from ? Math.max(request.start ?? from.time, from.time) : request.start
     if (start !== undefined && start > end) return []
     return feed.getTrades!({ ...request, ...(start === undefined ? {} : { start }), end })
   }
 
-  const replay: Datafeed = {
+  const replay: ServedFeed = {
     getBars,
     subscribeBars({ symbol, interval }, onBar, onStatus) {
       const abort = new AbortController()
@@ -147,7 +149,7 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
       let busy = false
       let again = false
       let live: boolean | null = null
-      const report = (up: boolean, message?: string) => {
+      const report = (up: boolean, message?: Text) => {
         if (live === up && up) return
         live = up
         onStatus?.(up, message)
@@ -181,7 +183,15 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
             }
           } while (again && !abort.signal.aborted)
         } catch (error) {
-          if (!abort.signal.aborted) report(false, `回放取 K 线失败：${errorText(error)}`)
+          if (!abort.signal.aborted)
+            report(
+              false,
+              /*i18n*/ {
+                id: 'market.replay.barsFailed',
+                message: '回放取 K 线失败：{reason}',
+                values: { reason: errorText(error) },
+              },
+            )
         } finally {
           busy = false
         }
@@ -211,8 +221,8 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
       let busy = false
       let again = false
       let state: string | null = null
-      const report = (up: boolean, message?: string) => {
-        const key = `${up}|${message ?? ''}`
+      const report = (up: boolean, message?: Text) => {
+        const key = `${up}|${message === undefined ? '' : textOf(message)}`
         if (state === key) return
         state = key
         onStatus?.(up, message)
@@ -319,7 +329,15 @@ export function withHistoryReplay(feed: Datafeed, clock: ReplayClock, options: H
             if (ahead > covered) readTo(ahead).catch(() => {})
           } while (again && !abort.signal.aborted)
         } catch (error) {
-          if (!abort.signal.aborted) report(false, `回放取逐笔失败：${errorText(error)}`)
+          if (!abort.signal.aborted)
+            report(
+              false,
+              /*i18n*/ {
+                id: 'market.replay.tradesFailed',
+                message: '回放取逐笔失败：{reason}',
+                values: { reason: errorText(error) },
+              },
+            )
         } finally {
           busy = false
         }

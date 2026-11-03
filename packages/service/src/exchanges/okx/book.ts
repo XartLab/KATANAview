@@ -101,16 +101,21 @@ export function createBook(): OkxBook {
   return {
     apply(action, message) {
       if (action !== 'snapshot' && action !== 'update')
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 诊断细节，只进测试的失败说明，不发到界面
         return { ok: false, reason: 'malformed', detail: `认不得的 action：${String(action)}` }
       if (!Array.isArray(message.bids) || !Array.isArray(message.asks))
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 诊断细节，只进测试的失败说明，不发到界面
         return { ok: false, reason: 'malformed', detail: '订单簿推送缺 bids / asks' }
       if (action === 'update') {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 诊断细节，只进测试的失败说明，不发到界面
         if (seqId === null) return { ok: false, reason: 'orphan', detail: '还没有整本就收到增量' }
         const { prevSeqId } = message
         // 增量必须带序号：没有就没法证明没丢包，保守按断档处理。
         if (typeof prevSeqId !== 'number' || typeof message.seqId !== 'number')
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 诊断细节，只进测试的失败说明，不发到界面
           return { ok: false, reason: 'gap', detail: '增量没带 prevSeqId / seqId' }
         if (prevSeqId !== seqId || message.seqId < prevSeqId) {
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 诊断细节，只进测试的失败说明，不发到界面
           const detail = `序号接不上：期望 prevSeqId ${seqId}，收到 ${prevSeqId} → ${message.seqId}`
           reset()
           return { ok: false, reason: 'gap', detail }
@@ -121,6 +126,7 @@ export function createBook(): OkxBook {
       const changed: BookChange = { bids: [], asks: [] }
       if (!merge(bids, message.bids, changed.bids) || !merge(asks, message.asks, changed.asks)) {
         reset()
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 诊断细节，只进测试的失败说明，不发到界面
         return { ok: false, reason: 'malformed', detail: '订单簿一档的价格或数量不是数' }
       }
       seqId = typeof message.seqId === 'number' ? message.seqId : (seqId ?? 0)
@@ -129,6 +135,7 @@ export function createBook(): OkxBook {
         const mine = bookChecksum(view.bids, view.asks)
         if (mine !== message.checksum) {
           reset()
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 诊断细节，只进测试的失败说明，不发到界面
           return { ok: false, reason: 'checksum', detail: `校验和不符：自己算 ${mine}，推送 ${message.checksum}` }
         }
       }

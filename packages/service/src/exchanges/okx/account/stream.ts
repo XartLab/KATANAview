@@ -84,6 +84,7 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
   const refuse = (event: PrivateEvent | undefined) => {
     const code = typeof event?.code === 'string' ? event.code : 'unknown'
     // OKX 的话原样给出去（不含密钥：是 OKX 对错误的说明），先脱敏再说。
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- OKX 没给说明时的兜底，和 OKX 的原话一样作为占位符的值发出，不翻译
     const message = redact(typeof event?.msg === 'string' ? event.msg : 'OKX 拒绝了请求', credentials)
     on?.({ kind: classifyFailure(code) === 'auth' ? 'rejected' : 'failed', code, message })
   }

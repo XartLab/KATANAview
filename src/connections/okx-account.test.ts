@@ -65,7 +65,7 @@ describe('账户订阅', () => {
       alert: {
         id: 'external:1',
         kind: 'external_order',
-        message: '外部下单',
+        message: { id: 'service.okx.test.external', message: '外部下单' },
         instId: 'BTC-USDT',
         orderId: '1',
         time: 1,
