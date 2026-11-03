@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo } from 'react'
+import { useLingui } from '@lingui/react/macro'
 import type { Account, Order } from '@katanaview/ledger'
 import { DataTable } from '../kit/DataTable'
 import { PanelState } from '../kit/PanelState'
@@ -20,13 +21,14 @@ export function OrdersPage({
   orders: readonly Order[]
   accounts: readonly Account[]
 }) {
+  const { t } = useLingui()
   const places = useInstrumentPlaces()
   const rows = useMemo(() => orderRows(orders, accounts, places), [orders, accounts, places])
   if (rows.length === 0)
     return (
-      <PanelState title="没有委托记录">
+      <PanelState title={t`没有订单记录`}>
         <p>
-          台账里还没有符合过滤条件的委托。补录成交和 CSV 导入不带委托；委托由 Agent 补录，或将来接了 API 的账户写进来。
+          {t`台账里还没有符合过滤条件的订单。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。`}
         </p>
       </PanelState>
     )
@@ -38,7 +40,7 @@ export function OrdersPage({
       sortKey="sortOrders"
       rows={rows}
       rowId={(row) => row.id}
-      label="委托表"
+      label={t`订单表`}
       exportName="orders"
       defaultSort={ORDERS_SORT}
       rowClass={(row) => (row.ended ? 'is-ended' : undefined)}

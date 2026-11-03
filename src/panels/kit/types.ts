@@ -48,7 +48,8 @@ export type FieldSpec =
       min?: number
       max?: number
       step?: number
-      unit?: string
+      /** 单位（跳、天、%）：描述符按界面语言翻；纯符号可直接写字符串。 */
+      unit?: Text
       /** 这个值表示「自动」（内部哨兵，例：-1、0）：设置里写「自动」，不显示这个数。 */
       auto?: number
     })

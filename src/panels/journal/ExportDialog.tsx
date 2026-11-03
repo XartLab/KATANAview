@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
 import { exportTradesCsv } from '../../ledger/csv'
@@ -16,6 +17,7 @@ import { exportFileName, filterOf } from '../ledger-tables/journal-view'
 // 导出的是当前过滤条件下的成交（时段、账户、来源、成交精度、品种、剧本）。ATAS 的统计页能导出 Excel（对齐表 8.30）；这里是 CSV，Excel 能直接打开。
 
 export function ExportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const version = useSelector(host.ledger.store, (state) => state.version)
   const [now] = useState(() => Date.now())
@@ -73,26 +75,25 @@ export function ExportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: 
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="导出成交 CSV"
-      description="把当前过滤条件下的成交导出成 CSV 文件。"
+      title={t`导出成交 CSV`}
+      description={t`把当前过滤条件下的成交导出成 CSV 文件。`}
       width={440}
       footer={
         <>
           <span className="k-spacer" />
-          <Button onClick={onClose}>取消</Button>
+          <Button onClick={onClose}>{t`取消`}</Button>
           <Button variant="primary" disabled={trades.length === 0} onClick={download}>
-            下载
+            {t`下载`}
           </Button>
         </>
       }
     >
       <div className="k-dlg-body kc-jr-form">
         <p>
-          当前过滤条件下有 <strong>{trades.length}</strong> 笔成交。
+          {t`当前过滤条件下有`} <strong>{trades.length}</strong> {t`笔成交。`}
         </p>
         <p className="kc-jr-form-note">
-          导出的是台账里的成交（不是上面的统计）：KATANA 自家的 CSV 格式，时间是
-          UTC，手续费、备注、剧本都在，能原样导回台账。Excel 可以直接打开。
+          {t`导出的是台账里的成交（不是上面的统计）：KATANA 自家的 CSV 格式，时间是 UTC，手续费、备注、剧本都在，能原样导回台账。Excel 可以直接打开。`}
         </p>
       </div>
     </ConsoleDialog>
