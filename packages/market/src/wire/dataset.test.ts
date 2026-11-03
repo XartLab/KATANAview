@@ -26,7 +26,8 @@ describe('数据集描述', () => {
       type: 'object',
       properties: {
         date: { type: 'string', description: '交易日' },
-        count: { type: 'integer', minimum: 1 },
+        // zod 4 的 .int() 就是安全整数，转出来带上界
+        count: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
       },
       required: ['date'],
       additionalProperties: false,
