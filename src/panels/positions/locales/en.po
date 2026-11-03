@@ -105,7 +105,7 @@ msgstr "Symbol · Name"
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
 msgid "估算"
-msgstr "Estimate"
+msgstr "Est."
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "先联动"
@@ -253,7 +253,7 @@ msgstr "No positions"
 #: src/panels/positions/PositionsBody.tsx
 msgctxt "tooltip"
 msgid "用实时价算出来的，不是对账后的数"
-msgstr "Calculated from live prices, not reconciled figures"
+msgstr "Computed from live prices, not a reconciled figure"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
