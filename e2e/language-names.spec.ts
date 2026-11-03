@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createHash } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { chart, expect, openAndConnect, test } from './journeys/app'
 import { closeSettings, interfaceLanguageGroup, namesOf, openSettingsPage, settingsDialog } from './language-support'
@@ -16,9 +17,18 @@ async function chooseLanguage(page: Page, button: string, inspect = false) {
   await expect(dialog).toHaveCount(0)
 }
 
-/** 绘图栏「线条 · 通道」组的按钮（名字是「组名：当前工具名」）。 */
+// 组按钮的名字由模板「{0}：{1}」拼（组名、当前工具名）：中文「线条 · 通道：趋势线」，英文「Lines · Channels: Trend line」，
+// 检查模式下整条模板变成 `⟦#哈希⟧ ` 加两个占位符的值（src/i18n/inspect.ts 的 pseudoMessage），即「⟦#哈希⟧ ⟦drawing.group.lines.title⟧ <工具名>」。
+// 哈希同 src/i18n/message-id.ts：sha256(源文 + U+001F) 的 base64url 前 6 位。
+const GROUP_TEMPLATE_HASH = createHash('sha256').update('{0}：{1}\u001F').digest('base64url').slice(0, 6)
+
+/** 绘图栏「线条 · 通道」组的按钮（名字是「组名 + 当前工具名」）。 */
 const linesGroup = (page: Page) =>
-  chart(page).getByRole('button', { name: /^(线条 · 通道|Lines · Channels|⟦drawing\.group\.lines\.title⟧)：/ })
+  chart(page).getByRole('button', {
+    name: new RegExp(
+      `^(线条 · 通道：|Lines · Channels: |⟦#${GROUP_TEMPLATE_HASH}⟧ ⟦drawing\\.group\\.lines\\.title⟧ )`,
+    ),
+  })
 
 async function openIndicators(page: Page) {
   await chart(page).locator('.kc-chart-plot').focus()
@@ -39,11 +49,12 @@ test('names-english-indicators: 指标窗里行上写英文名，中文也搜得
   await openAndConnect(page)
   await chooseLanguage(page, 'English')
   const dialog = await openIndicators(page)
-  await dialog.getByRole('textbox', { name: '搜索指标' }).fill('volume profile')
+  const searchName = await namesOf('搜索指标', 'Search indicators')
+  await dialog.getByRole('textbox', { name: searchName }).fill('volume profile')
   await expect(dialog.getByRole('option', { name: /Volume profile & TPO/ }).first()).toBeVisible()
   await expect(dialog.getByRole('option', { name: /成交量分布与 TPO/ })).toHaveCount(0)
   // 中文也搜得到：英文界面里中文源文是别名，行上标「匹配 …」。
-  await dialog.getByRole('textbox', { name: '搜索指标' }).fill('成交量分布')
+  await dialog.getByRole('textbox', { name: searchName }).fill('成交量分布')
   const hit = dialog.getByRole('option', { name: /Volume profile & TPO/ }).first()
   await expect(hit).toBeVisible()
   await expect(hit).toContainText('成交量分布与 TPO')
@@ -54,7 +65,7 @@ test('names-english-drawings: 绘图栏按钮的名字和展开的菜单里是�
   await openAndConnect(page)
   await expect(linesGroup(page)).toHaveAccessibleName('线条 · 通道：趋势线') // 中文下的对照
   await chooseLanguage(page, 'English')
-  await expect(linesGroup(page)).toHaveAccessibleName('Lines · Channels：Trend line')
+  await expect(linesGroup(page)).toHaveAccessibleName('Lines · Channels: Trend line')
   await linesGroup(page).hover()
   await expect(page.getByRole('menuitem', { name: /^Pitchfork(\s|$)/ })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: /^干草叉/ })).toHaveCount(0)
@@ -92,14 +103,16 @@ test('names-ids: 检查模式的「文案 id」下，名字显示成显式 id', 
 
   await test.step('指标窗', async () => {
     const dialog = await openIndicators(page)
-    await dialog.getByRole('textbox', { name: /⟦.*⟧|搜索指标/ }).fill('volume-profile-tpo')
+    await dialog
+      .getByRole('textbox', { name: await namesOf('搜索指标', 'Search indicators') })
+      .fill('volume-profile-tpo')
     await expect(dialog.getByText('⟦study.volume-profile-tpo.title⟧', { exact: true }).first()).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
   })
 
   await test.step('绘图栏', async () => {
-    await expect(linesGroup(page)).toHaveAccessibleName(/^(线条 · 通道|⟦drawing\.group\.lines\.title⟧)：/)
+    await expect(linesGroup(page)).toHaveAccessibleName(/ ⟦drawing\.group\.lines\.title⟧ .+$/)
     await linesGroup(page).hover()
     await expect(page.getByRole('menuitem', { name: '⟦drawing.pitchfork.title⟧' })).toBeVisible()
     await page.keyboard.press('Escape')
