@@ -6,3 +6,72 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "{symbol} 流动性统计：最近 24 小时每 30 分钟离中间价 2.5% 以内的买、卖挂单额，指着图看某 30 分钟"
+msgstr "{symbol} Liquidity stats: Bid and Ask limit-order value within 2.5% of the mid price per 30 minutes over the last 24 hours; hover the chart for a 30-minute interval"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "不支持"
+msgstr "Not supported"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "买盘"
+msgstr "Bids"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "出错"
+msgstr "Faulted"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "加载中"
+msgstr "Loading"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "卖盘"
+msgstr "Asks"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "数据源这 24 小时没有订单簿记录"
+msgstr "The data source has no order book records for these 24 hours"
+
+#: src/panels/liquidity-stats/liquidity-stats-painter.ts
+msgid "数据源这 24 小时没有订单簿记录。"
+msgstr "The data source has no order book records for these 24 hours."
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "正在取 24 小时的订单簿"
+msgstr "Loading 24 hours of order books"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "没有记录"
+msgstr "No records"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "没要到订单簿历史，过一会儿再要"
+msgstr "Could not get order book history; retrying shortly"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "流动性统计不显示任何数字"
+msgstr "Liquidity stats shows no numbers"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "流动性统计要实时订单簿，加上最近 24 小时每分钟的订单簿。"
+msgstr "Liquidity stats needs the live order book plus the per-minute order books of the last 24 hours."
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgctxt "tooltip"
+msgid "离中间价 ±2.5% 以内的限价单（美元）。不指着图：现在的订单簿，跟上一个 30 分钟的平均比；指着图：那 30 分钟里每分钟一本的平均，跟前 30 分钟比。"
+msgstr "Limit orders within ±2.5% of the mid price (USD). Not hovering: the current order book compared with the average of the previous 30 minutes. Hovering: the per-minute average within that 30 minutes compared with the 30 minutes before."
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "订单簿流动性"
+msgstr "Order book liquidity"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "这个数据源不提供订单簿历史"
+msgstr "This data source does not provide order book history"
+
+#: src/panels/liquidity-stats/LiquidityStatsBody.tsx
+msgid "选择一个品种看它 24 小时的挂单"
+msgstr "Select an instrument to see its resting orders over 24 hours"

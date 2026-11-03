@@ -6,3 +6,290 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
+
+#: src/panels/positions/positions-columns.tsx
+msgid " 名义"
+msgstr " notional"
+
+#. placeholder {0}: totals.missing
+#: src/panels/positions/PositionsBody.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {# 个仓位没有行情，没算进合计}}"
+msgstr "{0, plural, one {# position has no quote and is not included in the total} other {# positions have no quote and are not included in the total}}"
+
+#. placeholder {0}: row.missing
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {# 个仓位没有行情，没算进这一格}}"
+msgstr "{0, plural, one {# position has no quote and is not included in this cell} other {# positions have no quote and are not included in this cell}}"
+
+#. placeholder {0}: row.holdings
+#: src/panels/positions/positions-columns.tsx
+msgid "{0, plural, other {# 仓位}}"
+msgstr "{0, plural, one {# position} other {# positions}}"
+
+#. placeholder {0}: totals.instruments
+#. placeholder {1}: totals.rows
+#: src/panels/positions/PositionsBody.tsx
+msgid "{0, plural, other {# 品种}} · {1, plural, other {# 行}}"
+msgstr "{0, plural, one {# instrument} other {# instruments}} · {1, plural, one {# row} other {# rows}}"
+
+#. placeholder {0}: row.flightOrders
+#. placeholder {1}: inflightText(row)
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {# 张订单已被接受、还没成交}}，净 {1}。在途是计划，不并进仓位"
+msgstr "{0, plural, one {# order is accepted but not yet filled} other {# orders are accepted but not yet filled}}, net {1}. In-flight quantity is planned and is not added to the position"
+
+#. placeholder {0}: legs.length
+#: src/panels/positions/PositionsBody.tsx
+msgid "{0, plural, other {平仓 # 个仓位}}"
+msgstr "{0, plural, one {Close # position} other {Close # positions}}"
+
+#. placeholder {0}: row.legs.length
+#: src/panels/positions/CloseButton.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {平掉这一组的 # 条仓位}}"
+msgstr "{0, plural, one {Close # position in this group} other {Close # positions in this group}}"
+
+#. placeholder {0}: i18n._(ACTION_NAME[action])
+#: src/panels/positions/PositionsBody.tsx
+msgid "{0}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、两倍数量，价格填你实际成交的价。"
+msgstr "{0}: manual / imported accounts only record fills that already happened and place no orders. The opposite side and double the quantity are prefilled; enter the price you actually got."
+
+#. placeholder {0}: i18n._(ACTION_NAME[action])
+#: src/panels/positions/PositionsBody.tsx
+msgid "{0}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、同数量，价格填你实际成交的价。"
+msgstr "{0}: manual / imported accounts only record fills that already happened and place no orders. The opposite side and the same quantity are prefilled; enter the price you actually got."
+
+#. placeholder {0}: account.name
+#. placeholder {1}: i18n._(SIM_TAG_HINT[account.sim])
+#: src/panels/positions/PositionsBody.tsx
+msgid "{0}（{1}）"
+msgstr "{0} ({1})"
+
+#. placeholder {0}: row.main
+#: src/panels/positions/CloseButton.tsx
+msgid "{label}：{0}"
+msgstr "{label}: {0}"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "{more, plural, other {还有 # 条要逐条补录。}}"
+msgstr "{more, plural, one {# more to add one by one.} other {# more to add one by one.}}"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "交易设置…"
+msgstr "Trading settings…"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "仓位 / 可卖"
+msgstr "Position / Available"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "仓位从成交算出来：买入多于卖出是多头，反过来是空头，平完就从这里消失（已平的成交在交易表里）。"
+msgstr "Positions are computed from fills: more buys than sells is long, the reverse is short, and a position disappears here once closed (closed fills are in the Trades table)."
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "仓位所在的账户"
+msgstr "Accounts holding positions"
+
+#. placeholder {0}: viewName(view)
+#: src/panels/positions/PositionsBody.tsx
+msgid "仓位簿 · 按{0}"
+msgstr "Position book · by {0}"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "代码 · 名称"
+msgstr "Symbol · Name"
+
+#: src/panels/positions/positions-columns.tsx
+#: src/panels/positions/PositionsBody.tsx
+msgid "估算"
+msgstr "Est."
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "先联动"
+msgstr "Link first"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "占合计的比例（绝对值）"
+msgstr "Share of the total (absolute value)"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）"
+msgstr "Share of the total in the same currency; there is no FX rate, so currencies are not summed (decision 0005)"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "反手"
+msgstr "Reverse"
+
+#. placeholder {0}: money(totals.marketValue)
+#: src/panels/positions/PositionsBody.tsx
+msgid "合计市值 <0>{0}</0>"
+msgstr "Total market value <0>{0}</0>"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "名义"
+msgstr "Notional"
+
+#. placeholder {0}: money(totals.notional)
+#: src/panels/positions/PositionsBody.tsx
+msgid "名义 <0>{0}</0>"
+msgstr "Notional <0>{0}</0>"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "含名义"
+msgstr "Incl. notional"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "含模拟"
+msgstr "Incl. simulated"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "含模拟或回放账户"
+msgstr "Includes simulated or replay accounts"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "在图上打开"
+msgstr "Open on chart"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "在途"
+msgstr "In flight"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "均价"
+msgstr "Avg price"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "展开"
+msgstr "Expand"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "展开全部"
+msgstr "Expand all"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "已平盈亏"
+msgstr "Closed P&L"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "市值"
+msgstr "Market value"
+
+#: src/panels/positions/positions-columns.tsx
+#: src/panels/positions/PositionsBody.tsx
+msgid "平仓"
+msgstr "Close"
+
+#: src/panels/positions/CloseButton.tsx
+msgctxt "tooltip"
+msgid "平仓"
+msgstr "Close position"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "手续费"
+msgstr "Fee"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "折叠"
+msgstr "Collapse"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "折叠全部"
+msgstr "Collapse all"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "排序"
+msgstr "Sort"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "操作"
+msgstr "Actions"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "期货、永续的市值是名义值，不进合计市值"
+msgstr "For futures and perpetuals the market value is notional and is not added to total market value"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "权重"
+msgstr "Weight"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "没有行情，浮盈算不了：连上数据源，行情到了才有"
+msgstr "No quotes, so unrealized P&L cannot be calculated: connect a data source and wait for quotes"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "没有行情：连上数据源，行情到了才有"
+msgstr "No quotes: connect a data source and wait for quotes"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+msgstr "Not linked: give the position book and a chart the same link group (the dot at the top left) and clicking a row opens it on that chart."
+
+#: src/panels/positions/positions-columns.tsx
+msgid "浮盈"
+msgstr "Unrealized P&L"
+
+#. placeholder {0}: money(totals.openPnl)
+#: src/panels/positions/PositionsBody.tsx
+msgid "浮盈 <0>{0}</0>"
+msgstr "Unrealized P&L <0>{0}</0>"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "现价"
+msgstr "Last"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "现在没有仓位"
+msgstr "No positions"
+
+#: src/panels/positions/PositionsBody.tsx
+msgctxt "tooltip"
+msgid "用实时价算出来的，不是对账后的数"
+msgstr "Computed from live prices, not a reconciled figure"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值"
+msgstr "Calculated from live prices, not reconciled figures; definite values come once reconciliation (account service) is connected"
+
+#: src/panels/positions/positions-columns.tsx
+#: src/panels/positions/PositionsBody.tsx
+msgid "视角"
+msgstr "View"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "视角 {view}"
+msgstr "View {view}"
+
+#. placeholder {0}: row.missing
+#. placeholder {0}: totals.missing
+#: src/panels/positions/positions-columns.tsx
+#: src/panels/positions/PositionsBody.tsx
+msgid "缺 {0}"
+msgstr "Missing {0}"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "补录成交…"
+msgstr "Add trade…"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "账户"
+msgstr "Account"
+
+#. placeholder {0}: row.leadHint
+#: src/panels/positions/positions-columns.tsx
+msgid "账户 {0}"
+msgstr "Account {0}"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
+msgstr "These accounts have different last prices (a replay account uses only the price at the replay moment): expand to see each account"

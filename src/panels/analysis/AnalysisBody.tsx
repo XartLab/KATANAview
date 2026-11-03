@@ -51,7 +51,7 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   const replay = useReplay()
   const service = useServiceSources()
   // 界面语言切了：工具名、描述（内置的与我的工具的副本名）按新语言重算，定义也跟着按新语言取（见下面的 memo 依赖）。
-  const { i18n: lingui } = useLingui()
+  const { i18n: lingui, t } = useLingui()
   const tool = useMemo(
     () => activeTool(ctx.settings.tool, ctx.settings.definition, mine),
     // activeTool 里的名字与描述是调用时按当前语言取的（t`…`），语言变了要重算；规则看不见这层依赖，所以声明它。
@@ -140,10 +140,10 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
       chosen.slice('service:'.length)
     return (
       <PanelState
-        title={`选定的来源取不到「${datasetName(i18n, missing, known?.spec.name)}」`}
-        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
+        title={t`选定的来源取不到「${datasetName(i18n, missing, known?.spec.name)}」`}
+        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>{t`连接…`}</Button>}
       >
-        <p>{`数据集 ${missing} 选定由「${name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。`}</p>
+        <p>{t`数据集 ${missing} 选定由「${name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。`}</p>
       </PanelState>
     )
   }
@@ -152,14 +152,14 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
     return (
       <PanelState
         title={
-          known ? `没有连接提供「${datasetName(i18n, missing, known.spec.name)}」` : `没有连接提供数据集 ${missing}`
+          known ? t`没有连接提供「${datasetName(i18n, missing, known.spec.name)}」` : t`没有连接提供数据集 ${missing}`
         }
-        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
+        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>{t`连接…`}</Button>}
       >
         <p>
           {known
-            ? `这份工具要的数据集 ${missing} 由「${known.source}」提供，在连接窗里打开它。`
-            : '本机服务的连接里没有这个数据集。'}
+            ? t`这份工具要的数据集 ${missing} 由「${known.source}」提供，在连接窗里打开它。`
+            : t`本机服务的连接里没有这个数据集。`}
         </p>
       </PanelState>
     )
@@ -168,35 +168,35 @@ export function AnalysisBody({ ctx }: { ctx: PanelContext }) {
   if (needsFeed && !anyConnected(connections)) {
     return (
       <PanelState
-        title="没有行情"
-        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>连接…</Button>}
+        title={t`没有行情`}
+        actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>{t`连接…`}</Button>}
       >
-        <p>分析组件的数都由行情现算，没连接时不显示任何数字。</p>
+        <p>{t`分析组件的数都由行情现算，没连接时不显示任何数字。`}</p>
       </PanelState>
     )
   }
   if (keys.has('symbol') && ctx.instance.symbol === null) {
     return (
       <PanelState
-        title={`选择一个品种看「${tool.name}」`}
-        actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>选择品种</Button>}
+        title={t`选择一个品种看「${tool.name}」`}
+        actions={<Button onClick={() => ctx.openDialog({ type: 'instruments' })}>{t`选择品种`}</Button>}
       >
-        <p>{tool.description}。</p>
+        <p>{t`${tool.description}。`}</p>
       </PanelState>
     )
   }
   if (keys.has('watchlist') && symbols.length === 0) {
     return (
-      <PanelState title={`自选列表「${watchlistName(list)}」里还没有品种`}>
-        <p>在自选面板里往这个列表加品种，这里就按它们现算。</p>
+      <PanelState title={t`自选列表「${watchlistName(list)}」里还没有品种`}>
+        <p>{t`在自选面板里往这个列表加品种，这里就按它们现算。`}</p>
       </PanelState>
     )
   }
   return (
     <LoadingBoundary
       key={attempt}
-      label="正在载入分析组件"
-      what="分析组件"
+      label={t`正在载入分析组件`}
+      what={t`分析组件`}
       fill
       onRetry={() => setAttempt((value) => value + 1)}
     >

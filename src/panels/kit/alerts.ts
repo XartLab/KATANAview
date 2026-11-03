@@ -48,7 +48,6 @@ export const STATUSES: readonly (readonly [AlertStatus, Text])[] = [
 
 export const conditionName = (condition: AlertCondition) => textOf(CONDITIONS.find(([id]) => id === condition)![1])
 export const statusName = (status: AlertStatus) => textOf(STATUSES.find(([id]) => id === status)![1])
-export const repeatName = (repeat: AlertRepeat) => textOf(REPEATS.find(([id]) => id === repeat)![1])
 export const windowName = (window: number) => {
   const found = WINDOWS.find(([ms]) => ms === window)
   return found ? textOf(found[1]) : t`${plural(window / MINUTE, { one: '# 分钟', other: '# 分钟' })}`

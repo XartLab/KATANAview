@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
+import { textOf } from '../../i18n/text'
 import { bandGrouping } from '../kit/book-band'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
@@ -16,26 +18,24 @@ import { useDisplayZone } from '../../time/use-display-zone'
 // 流动性统计主体（主线程这一半）：头部的读数是 DOM，图交给画图 Worker 画，盘口与盘口历史也在 Worker 里收
 // （liquidity-stats-painter.ts）。这里按品种的价格定向数据源要历史时的档宽。
 
-const HINT =
-  '离中间价 ±2.5% 以内的限价单（美元）。不指着图：现在的订单簿，跟上一个 30 分钟的平均比；指着图：那 30 分钟里每分钟一本的平均，跟前 30 分钟比。'
-
 export function LiquidityStatsBody({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
     return (
       <SymbolState
         ctx={ctx}
         resolved={resolved}
-        idle="选择一个品种看它 24 小时的挂单"
-        offline="流动性统计不显示任何数字"
+        idle={t`选择一个品种看它 24 小时的挂单`}
+        offline={t`流动性统计不显示任何数字`}
       />
     )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth || !feed.getDepthHistory) {
     const why = missingReason(source, 'depth', 'depthHistory')
     return (
-      <PanelState tag="不支持" title="这个数据源不提供订单簿历史">
-        <p>流动性统计要实时订单簿，加上最近 24 小时每分钟的订单簿。</p>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿历史`}>
+        <p>{t`流动性统计要实时订单簿，加上最近 24 小时每分钟的订单簿。`}</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -63,6 +63,7 @@ function LiquidityStats({
   price: number | null
 }) {
   useDisplayZone()
+  const { t } = useLingui()
   const [status, setStatus] = useState<LiquidityStatsStatus>({ type: 'status', state: 'loading', readout: null })
   const view = (element: HTMLElement): LiquidityStatsView => ({
     palette: readStatsPalette(element),
@@ -71,30 +72,34 @@ function LiquidityStats({
   const { readout } = status
 
   let overlay = null
-  if (status.state === 'loading') overlay = <PanelState tag="加载中" title="正在取 24 小时的订单簿" />
+  if (status.state === 'loading') overlay = <PanelState tag={t`加载中`} title={t`正在取 24 小时的订单簿`} />
   else if (status.state === 'missing')
     overlay = (
-      <PanelState tag="没有记录" title="数据源这 24 小时没有订单簿记录">
-        <p>{status.message}</p>
+      <PanelState tag={t`没有记录`} title={t`数据源这 24 小时没有订单簿记录`}>
+        <p>{status.message && textOf(status.message)}</p>
       </PanelState>
     )
   else if (status.state === 'error')
     overlay = (
-      <PanelState tag="出错" title="没要到订单簿历史，过一会儿再要">
-        <p>{status.message}</p>
+      <PanelState tag={t`出错`} title={t`没要到订单簿历史，过一会儿再要`}>
+        <p>{status.message && textOf(status.message)}</p>
       </PanelState>
     )
 
   return (
     <div className="kc-stats">
       <StatsHeader
-        label={readout?.time ? formatDayMinute(readout.time) : '订单簿流动性'}
-        hint={HINT}
+        label={readout?.time ? formatDayMinute(readout.time) : t`订单簿流动性`}
+        hint={t({
+          message:
+            '离中间价 ±2.5% 以内的限价单（美元）。不指着图：现在的订单簿，跟上一个 30 分钟的平均比；指着图：那 30 分钟里每分钟一本的平均，跟前 30 分钟比。',
+          context: 'tooltip',
+        })}
         value={readout?.total ?? null}
         change={readout?.change ?? null}
         sides={[
-          { label: '买盘', value: readout?.bid ?? null, tone: 'up' },
-          { label: '卖盘', value: readout?.ask ?? null, tone: 'down' },
+          { label: t`买盘`, value: readout?.bid ?? null, tone: 'up' },
+          { label: t`卖盘`, value: readout?.ask ?? null, tone: 'down' },
         ]}
       />
       <PaintSurface
@@ -106,7 +111,7 @@ function LiquidityStats({
         onStatus={(next) => setStatus(next as LiquidityStatsStatus)}
         className="kc-stats-plot"
         canvasClassName="kc-stats-canvas"
-        label={`${symbol} 流动性统计：最近 24 小时每 30 分钟离中间价 2.5% 以内的买、卖挂单额，指着图看某 30 分钟`}
+        label={t`${symbol} 流动性统计：最近 24 小时每 30 分钟离中间价 2.5% 以内的买、卖挂单额，指着图看某 30 分钟`}
       >
         {overlay}
       </PaintSurface>

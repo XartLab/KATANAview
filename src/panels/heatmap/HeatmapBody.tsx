@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { parseSymbolRef } from '@katanaview/market'
@@ -64,17 +66,23 @@ function readColors(element: Element): HeatmapColors {
 }
 
 export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
+  useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
     return (
-      <SymbolState ctx={ctx} resolved={resolved} idle="选择一个品种看它的订单簿热力" offline="热力图不显示任何挂单" />
+      <SymbolState
+        ctx={ctx}
+        resolved={resolved}
+        idle={t`选择一个品种看它的订单簿热力`}
+        offline={t`热力图不显示任何挂单`}
+      />
     )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.subscribeDepth) {
     const why = missingReason(source, 'depth')
     return (
-      <PanelState tag="不支持" title="这个数据源不提供订单簿">
-        <p>热力图要实时订单簿。</p>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿`}>
+        <p>{t`热力图要实时订单簿。`}</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -107,8 +115,11 @@ function HeatmapPlot({
   tick: number
   price: number | null
 }) {
+  useLingui()
   const { settings, instance } = ctx
   const [status, setStatus] = useState<HeatmapStatus>(INITIAL)
+  const code = parseSymbolRef(symbol).code
+  const gpuError = status.gpuError ?? ''
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   const view = (element: HTMLElement): HeatmapView => ({
     tick: grouping.tick,
@@ -176,17 +187,17 @@ function HeatmapPlot({
         }}
         className="kc-heatmap-plot"
         canvasClassName="kc-heatmap-canvas"
-        label={`${parseSymbolRef(symbol).code} 订单簿热力图`}
+        label={t`${code} 订单簿热力图`}
         description={heatmapSummary(status, price, precision)}
         describeEvery={HEATMAP_SUMMARY_MS}
-        title={status.live ? undefined : '实时订单簿未连上'}
+        title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
       >
         {status.gpuError !== null ? (
-          <PanelState tag="不支持" title="这个浏览器画不了热力图">
-            <p>热力图要 WebGL2：{status.gpuError}</p>
+          <PanelState tag={t`不支持`} title={t`这个浏览器画不了热力图`}>
+            <p>{t`热力图要 WebGL2：${gpuError}`}</p>
           </PanelState>
         ) : (
-          !status.ready && <PanelState tag="加载中" title="正在等订单簿" />
+          !status.ready && <PanelState tag={t`加载中`} title={t`正在等订单簿`} />
         )}
       </PaintSurface>
     </div>

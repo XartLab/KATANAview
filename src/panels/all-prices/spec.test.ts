@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
+import { textOf } from '../kit/text'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { allPricesSpec } from './spec'
 
 describe('All Prices 的面板契约', () => {
   it('六列照 ATAS 的顺序，价格是固定列', () => {
-    expect(allPricesSpec.columns?.map((column) => column.label)).toEqual([
+    expect(allPricesSpec.columns?.map((column) => textOf(column.label))).toEqual([
       '价格',
       '成交量',
       '笔数',

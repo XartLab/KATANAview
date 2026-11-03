@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../panels/kit/text'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale, catalogs } from '../i18n/i18n'
 import { CATALOG_ITEMS } from '../panels/catalog'
@@ -34,7 +35,7 @@ const SOURCES: QuickSearchSources = {
     },
     { id: 'sound', title: '声音', aliases: ['声音'], items: [{ id: 'volume', title: '音量', aliases: ['音量'] }] },
   ],
-  priceScales: SCALES,
+  priceScales: SCALES.map(([id, label]) => [id, textOf(label)] as const),
 }
 const entries = quickSearchEntries(SOURCES)
 const titles = (query: string) => searchQuickSearch(entries, query).map((hit) => hit.entry.title)

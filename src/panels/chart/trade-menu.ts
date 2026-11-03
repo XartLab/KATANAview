@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { currentReplay, replayFollows } from '../../connections/replay'
-import { exitLegOf, EXIT_LEG_TEXT, type Order } from '@katanaview/ledger'
+import { exitLegOf, type Order } from '@katanaview/ledger'
 import type { PanelHost } from '../kit/host'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { rescaledHint } from './adjust-mode'
@@ -15,7 +16,7 @@ import { tradeScopeOf } from './use-trade-scope'
 // 持仓线上弹的线菜单（取消订单、平仓、反手、取消止盈止损）。菜单在打开那一刻读台账现状（不是组件，不订阅），
 // 选中时才经执行客户端发给服务里的网关，结果（被拒的原因）记进图上的交易条（trade-note.ts）。
 
-const NO_ACCOUNT = '没有账户'
+const noAccount = () => t`没有账户`
 
 /** 现在这张图的回放交易（不订阅，读一次）：账户与品种；不在回放交易是 null。 */
 export function tradeScopeNow(host: PanelHost, ctx: PanelContext): TradeScope | null {
@@ -49,18 +50,18 @@ export function tradeOrderEntries(
   const orders = (
     above
       ? [
-          ['卖出', 'sell', 'limit'],
-          ['买入', 'buy', 'stop'],
+          [t`卖出`, 'sell', 'limit'],
+          [t`买入`, 'buy', 'stop'],
         ]
       : [
-          ['买入', 'buy', 'limit'],
-          ['卖出', 'sell', 'stop'],
+          [t`买入`, 'buy', 'limit'],
+          [t`卖出`, 'sell', 'stop'],
         ]
   ) as readonly (readonly [string, 'buy' | 'sell', 'limit' | 'stop'])[]
   return orders.map(([label, side, type]): MenuEntry => ({
     type: 'item',
-    label: `${label} ${qty}${where} ${type === 'limit' ? '限价' : '止损'}`,
-    hint: rescaled ? rescaledHint() : scope ? (price === null ? '指针不在价格上' : undefined) : NO_ACCOUNT,
+    label: type === 'limit' ? t`${label} ${qty}${where} 限价` : t`${label} ${qty}${where} 止损`,
+    hint: rescaled ? rescaledHint() : scope ? (price === null ? t`指针不在价格上` : undefined) : noAccount(),
     disabled: rescaled || scope === null || price === null,
     onSelect: () => {
       if (scope && price !== null && !rescaled)
@@ -78,8 +79,8 @@ export function orderTicketEntry(
 ): MenuEntry {
   return {
     type: 'item',
-    label: price === null ? '下单…' : `在 ${priceLabel(price)} 下单…`,
-    hint: rescaled ? rescaledHint() : tradeScopeNow(host, ctx) ? '未实装' : NO_ACCOUNT,
+    label: price === null ? t`下单…` : t`在 ${priceLabel(price)} 下单…`,
+    hint: rescaled ? rescaledHint() : tradeScopeNow(host, ctx) ? t`未实装` : noAccount(),
     disabled: true,
     onSelect: () => {},
   }
@@ -98,7 +99,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
     return [
       {
         type: 'item',
-        label: leg ? `取消${EXIT_LEG_TEXT[leg.leg]}` : '取消订单',
+        label: leg ? (leg.leg === 'takeProfit' ? t`取消止盈` : t`取消止损`) : t`取消订单`,
         onSelect: () => note(closeLine(host.execution, scope, target)),
       },
     ]
@@ -107,10 +108,10 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
     (order) => order.instrument === scope.instrument && isLive(order) && exitLegOf(order)?.protection === true,
   )
   return [
-    { type: 'item', label: '平仓', onSelect: () => requestPositionAction(host, ctx, scope, 'close') },
+    { type: 'item', label: t`平仓`, onSelect: () => requestPositionAction(host, ctx, scope, 'close') },
     {
       type: 'item',
-      label: '反手',
+      label: t`反手`,
       onSelect: () => requestPositionAction(host, ctx, scope, 'reverse'),
     },
     ...protection.flatMap((order): MenuEntry[] => {
@@ -119,7 +120,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
         ? [
             {
               type: 'item',
-              label: `取消${EXIT_LEG_TEXT[leg.leg]}`,
+              label: leg.leg === 'takeProfit' ? t`取消止盈` : t`取消止损`,
               onSelect: () => note(host.execution.cancel(order.id)),
             },
           ]

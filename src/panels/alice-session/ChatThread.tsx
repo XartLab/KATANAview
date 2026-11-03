@@ -7,6 +7,7 @@ import {
   useExternalStoreRuntime,
   type AppendMessage,
 } from '@assistant-ui/react'
+import { Trans } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 import type { ChatItem } from './chat-items'
 import { toThreadMessage, type SystemKind } from './chat-messages'
@@ -100,7 +101,9 @@ function SystemMessage() {
   return (
     <details className="kc-chat-step">
       <summary>
-        <span>认不出的记录</span>
+        <span>
+          <Trans>认不出的记录</Trans>
+        </span>
       </summary>
       <pre>{text}</pre>
     </details>

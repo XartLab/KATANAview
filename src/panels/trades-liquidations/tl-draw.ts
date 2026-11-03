@@ -52,6 +52,8 @@ export type FlowDrawOptions = {
   size: SizeFormat
   /** 交易所标志上的字（目录里交易所的 mark，例：BN、模）。 */
   venueMark: string
+  /** 强平行价格后面的小字（被强平的是哪边）：Worker 里不翻译，主线程按界面语言给。 */
+  sideNames: { long: string; short: string }
   now: number
 }
 
@@ -77,7 +79,8 @@ export function rowLook(row: FlowRow, section: FlowSection): { up: boolean | nul
 }
 
 export function drawFlow(g: Context2D, rows: readonly FlowRow[], options: FlowDrawOptions): void {
-  const { section, width, height, rowHeight, palette, family, fontSize, decimals, size, venueMark, now } = options
+  const { section, width, height, rowHeight, palette, family, fontSize, decimals, size, venueMark, sideNames, now } =
+    options
   g.clearRect(0, 0, width, height)
   g.textBaseline = 'middle'
   let y = 0
@@ -110,7 +113,7 @@ export function drawFlow(g: Context2D, rows: readonly FlowRow[], options: FlowDr
         ? bpsText(row.bps) && { value: bpsText(row.bps)!, color: (row.bps ?? 0) > 0 ? palette.buy : palette.sell }
         : row.side === 'unknown'
           ? null
-          : { value: row.side === 'sell' ? '多头' : '空头', color }
+          : { value: row.side === 'sell' ? sideNames.long : sideNames.short, color }
     const right = width - PAD
     if (note) {
       g.font = face

@@ -6,3 +6,68 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "{symbol} 成交量统计：最近 24 小时每 30 分钟的主动买、主动卖成交额，指着图看某 30 分钟"
+msgstr "{symbol} Volume stats: aggressive buy and sell value per 30 minutes over the last 24 hours; hover the chart for a 30-minute interval"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "24 小时成交额"
+msgstr "24h turnover"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "不支持"
+msgstr "Not supported"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "主动买"
+msgstr "Aggressive buy"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "主动卖"
+msgstr "Aggressive sell"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "最近 24 小时没有成交"
+msgstr "No trades in the last 24 hours"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgctxt "tooltip"
+msgid "最近 24 小时的成交额，按每 30 分钟的典型价折成美元。指着图看某 30 分钟：百分比跟前 30 分钟比；不指着：跟前一个 24 小时比。"
+msgstr "Value traded over the last 24 hours, converted to USD at each 30-minute typical price. Hovering the chart: the percentage compares with the previous 30 minutes; not hovering: compares with the previous 24 hours."
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "出错"
+msgstr "Faulted"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "分不出主动买、主动卖，成交量统计画不出两条线。"
+msgstr "Cannot separate aggressive buys from sells, so Volume stats cannot draw its two lines."
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "加载中"
+msgstr "Loading"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "成交量统计不显示任何数字"
+msgstr "Volume stats shows no numbers"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "正在取 K 线"
+msgstr "Loading candles"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "没取到 K 线，过一会儿再取"
+msgstr "Could not get candles; retrying shortly"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "没有成交"
+msgstr "No executions"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "这个数据源的 K 线没有主动买量"
+msgstr "Candles from this data source carry no aggressive buy volume"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "选择一个品种看它 24 小时的成交"
+msgstr "Select an instrument to see its trades over 24 hours"

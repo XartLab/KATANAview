@@ -55,6 +55,7 @@ const options = (section: FlowSection): FlowDrawOptions => ({
   decimals: 1,
   size: AUTO_SIZE,
   venueMark: 'BN',
+  sideNames: { long: '多头', short: '空头' },
   now: 5_000,
 })
 

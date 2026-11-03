@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans } from '@lingui/react/macro'
 import { Button } from '../../ui/Button'
 import type { PanelContext } from '../kit/types'
 import { useTradeScope } from './use-trade-scope'
@@ -10,9 +11,11 @@ export function ChartAccountStrip({ ctx }: { ctx: PanelContext }) {
   if (scope) return null
   return (
     <div className="kc-chart-account" role="status">
-      <span>连接您的交易账户以进行交易</span>
+      <span>
+        <Trans>连接您的交易账户以进行交易</Trans>
+      </span>
       <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections', page: 'connections' })}>
-        连接
+        <Trans context="动作">连接</Trans>
       </Button>
     </div>
   )

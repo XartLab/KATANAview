@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PriceVolume, Trade } from '@katanaview/chart'
+import { msg } from '@lingui/core/macro'
 import { zonedWallToTime } from '@katanaview/chart'
 import { bucketEnd, bucketStart, type BucketRule } from '@katanaview/market'
 import { displayZone } from '../../time/current'
 import type { DisplayZone } from '../../time/zone'
+import type { Text } from '../kit/text'
 
 // 所有价格（ATAS All Prices，2026-10-08 读自 help.atas.net 与 atas.net/blog/all-prices-module）的模型：
 // 一段时间里每个价位（按档位合并）成交了多少、几笔、主动卖（Bid）与主动买（Ask）各多少、Delta = Ask − Bid。
@@ -12,14 +14,14 @@ import type { DisplayZone } from '../../time/zone'
 export type PricePeriod = 'today' | 'week' | 'month' | 'yesterday' | 'lastWeek' | 'lastMonth' | 'custom'
 
 /** 照 ATAS 的时段：当前与上一个日、周、月，加自定义起止。 */
-export const PERIODS: readonly (readonly [PricePeriod, string])[] = [
-  ['today', '今天'],
-  ['week', '本周'],
-  ['month', '本月'],
-  ['yesterday', '昨天'],
-  ['lastWeek', '上周'],
-  ['lastMonth', '上月'],
-  ['custom', '自定义'],
+export const PERIODS: readonly (readonly [PricePeriod, Text])[] = [
+  ['today', msg`今天`],
+  ['week', msg`本周`],
+  ['month', msg`本月`],
+  ['yesterday', msg`昨天`],
+  ['lastWeek', msg`上周`],
+  ['lastMonth', msg`上月`],
+  ['custom', msg`自定义`],
 ]
 
 /** 时段：成交时间在 [start, end] 里的（毫秒，end 含）；live 表示包含现在，新成交要实时加进来。 */

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { textOf } from '../kit/text'
+import { msg } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useId, useState, type FormEvent } from 'react'
 import { zoneLabel, type DisplayZone as Zone } from '../../time/zone'
 import { Button } from '../../ui/Button'
@@ -14,8 +17,8 @@ import { liveCharts } from './live-charts'
 // 日期与时刻按这张图的时区解读（设置 › 时间轴 › 时区，默认跟随菜单 › 设置 › 时区）；时刻可以空（起、日期页是当天 0 点，止是当天结束）。
 
 const TABS = [
-  ['date', '日期'],
-  ['range', '自定义区间'],
+  ['date', msg`日期`],
+  ['range', msg`自定义区间`],
 ] as const
 type Tab = (typeof TABS)[number][0]
 
@@ -40,6 +43,7 @@ export function GoToDateDialog({ ctx, open, onClose }: { ctx: PanelContext; open
 }
 
 function GoToForm({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+  const { t } = useLingui()
   const id = ctx.instance.id
   const view = viewOf(ctx.settings, ctx.instance.symbol)
   const formId = useId()
@@ -62,14 +66,14 @@ function GoToForm({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; on
     let task: Promise<GoResult>
     if (tab === 'date') {
       const target = parseDateTime(date, time, view.zone)
-      if (target === null) return setError(date === '' ? '请选一个日期' : '日期或时刻不对')
+      if (target === null) return setError(date === '' ? t`请选一个日期` : t`日期或时刻不对`)
       task = goToTime(id, target, view)
     } else {
       const from = parseDateTime(fromDate, fromTime, view.zone)
       const to = toTime === '' ? (dayBounds(toDate, view.zone)?.end ?? null) : parseDateTime(toDate, toTime, view.zone)
-      if (from === null) return setError(fromDate === '' ? '请选起的日期' : '起的日期或时刻不对')
-      if (to === null) return setError(toDate === '' ? '请选止的日期' : '止的日期或时刻不对')
-      if (from > to) return setError('起要在止之前')
+      if (from === null) return setError(fromDate === '' ? t`请选起的日期` : t`起的日期或时刻不对`)
+      if (to === null) return setError(toDate === '' ? t`请选止的日期` : t`止的日期或时刻不对`)
+      if (from > to) return setError(t`起要在止之前`)
       task = showCustomRange(id, from, to, view)
     }
     setError(null)
@@ -86,14 +90,19 @@ function GoToForm({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; on
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="转到日期"
-      description="把图表转到某个日期和时刻，或把可见范围设成一段区间；日期和时刻按这张图的时区解读。"
+      title={t`转到日期`}
+      description={t({
+        message: '把图表转到某个日期和时刻，或把可见范围设成一段区间；日期和时刻按这张图的时区解读。',
+        context: 'tooltip',
+      })}
       width={460}
       footer={
         <>
-          <Button onClick={onClose}>取消</Button>
+          <Button onClick={onClose}>
+            <Trans>取消</Trans>
+          </Button>
           <Button type="submit" form={formId} variant="primary" disabled={busy}>
-            {busy ? '正在补历史…' : tab === 'date' ? '转到' : '显示这一段'}
+            {busy ? t`正在补历史…` : tab === 'date' ? t`转到` : t`显示这一段`}
           </Button>
         </>
       }
@@ -101,29 +110,37 @@ function GoToForm({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; on
       <form id={formId} className="k-dlg-body kc-goto-form" onSubmit={submit}>
         <Segmented
           size="sm"
-          label="转到的方式"
+          label={t`转到的方式`}
           value={tab}
-          options={TABS}
+          options={TABS.map(([id, label]) => [id, textOf(label)] as const)}
           onValue={(next) => {
             setTab(next as Tab)
             setError(null)
           }}
         />
         {tab === 'date' ? (
-          <Row first label="日期" name="转到" date={date} time={time} onDate={setDate} onTime={setTime} />
+          <Row first label={t`日期`} name={t`转到`} date={date} time={time} onDate={setDate} onTime={setTime} />
         ) : (
           <>
-            <Row first label="起" name="起" date={fromDate} time={fromTime} onDate={setFromDate} onTime={setFromTime} />
-            <Row label="止" name="止" date={toDate} time={toTime} onDate={setToDate} onTime={setToTime} />
+            <Row
+              first
+              label={t`起`}
+              name={t`起`}
+              date={fromDate}
+              time={fromTime}
+              onDate={setFromDate}
+              onTime={setFromTime}
+            />
+            <Row label={t`止`} name={t`止`} date={toDate} time={toTime} onDate={setToDate} onTime={setToTime} />
           </>
         )}
         <p className="kc-goto-help" data-testid="goto-zone">
-          日期和时刻按 {zoneLabel(view.zone, openedAt)} 解读。
+          <Trans>日期和时刻按 {zoneLabel(view.zone, openedAt)} 解读。</Trans>
         </p>
         <p className="kc-goto-help">
           {tab === 'date'
-            ? '时刻留空是当天 0 点。那一刻之前图上还没有的，会往前补历史。'
-            : '时刻留空：起是当天 0 点，止是当天结束。'}
+            ? t`时刻留空是当天 0 点。那一刻之前图上还没有的，会往前补历史。`
+            : t`时刻留空：起是当天 0 点，止是当天结束。`}
         </p>
         <p className={`kc-goto-message${error ? ' is-bad' : ''}`} role="alert">
           {error ?? ''}

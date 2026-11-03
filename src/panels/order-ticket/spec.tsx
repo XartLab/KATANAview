@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import type { FieldSpec, PanelSpec } from '../kit/types'
 import { OrderTicketBody } from './OrderTicketBody'
 import { ORDER_TYPES } from '../kit/order-ticket-model'
@@ -7,22 +8,24 @@ import { ORDER_TYPES } from '../kit/order-ticket-model'
 // 类型和数量是面板设置（下次打开还在）；数量空着是用品种的默认（1，外汇 1000）。
 
 const fields: FieldSpec[] = [
-  { key: 'type', label: '订单类型', tab: 'order', type: 'enum', default: 'market', options: ORDER_TYPES },
+  { key: 'type', label: msg`订单类型`, tab: 'order', type: 'enum', default: 'market', options: ORDER_TYPES },
   {
     key: 'qty',
-    label: '数量',
+    label: msg`数量`,
     tab: 'order',
     type: 'text',
     default: '',
     maxLength: 24,
-    placeholder: '默认',
-    tip: '空着是品种的默认数量：1，外汇 1000。要是十进制数',
+    placeholder: msg`默认`,
+    tip: msg({ message: '空着是品种的默认数量：1，外汇 1000。要是十进制数', context: 'tooltip' }),
   },
 ]
 
 export const orderTicketSpec: PanelSpec = {
   kind: 'orderTicket',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.settingsTitle / tabs 还是 string（各面板规格一起搬迁时改成描述符）
   settingsTitle: '下单面板',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：tabs 的名字还是 string
   tabs: [['order', '下单']],
   fields,
   tools: [],

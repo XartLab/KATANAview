@@ -202,9 +202,9 @@ describe('订单簿 Delta 的直方图', () => {
 
   it('时刻按显示时区写 HH:MM，最后一格写「现在」', () => {
     const start = new Date(2026, 9, 8, 9, 5).getTime()
-    expect(bucketLabel(start, false, 'local')).toBe('09:05')
-    expect(bucketLabel(Date.UTC(2026, 9, 8, 1, 5), false, 'Asia/Shanghai')).toBe('09:05')
-    expect(bucketLabel(start, true)).toBe('现在')
+    expect(bucketLabel(start, false, '现在', 'local')).toBe('09:05')
+    expect(bucketLabel(Date.UTC(2026, 9, 8, 1, 5), false, '现在', 'Asia/Shanghai')).toBe('09:05')
+    expect(bucketLabel(start, true, '现在')).toBe('现在')
   })
 
   it('变化量带正负号', () => {

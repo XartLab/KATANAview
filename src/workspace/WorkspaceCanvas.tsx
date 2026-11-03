@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { isHotkey } from '../hotkeys/match'
@@ -48,7 +50,10 @@ function minimumSpan(node: SplitNode, axis: 'row' | 'column'): number {
 }
 
 /** 读屏读的值：只念数字「50」不知道是哪一边，所以说明第一格占几成（WAI-ARIA 1.2 aria-valuetext，2026-10-22 读）。 */
-const splitText = (row: boolean, value: number) => `${row ? '左侧' : '上方'}窗格占 ${Math.round(value * 100)}%`
+const splitText = (row: boolean, value: number) => {
+  const percent = Math.round(value * 100)
+  return row ? t`左侧窗格占 ${percent}%` : t`上方窗格占 ${percent}%`
+}
 
 function SplitBranch({
   node,
@@ -61,6 +66,7 @@ function SplitBranch({
   onResize: (ratio: number, path: number[]) => void
   renderPane: (id: string) => ReactNode
 }) {
+  const { t } = useLingui()
   const ref = useRef<HTMLDivElement>(null)
   const dragging = useRef<{ pointerId: number; ratio: number } | null>(null)
   const [span, setSpan] = useState(0)
@@ -120,7 +126,7 @@ function SplitBranch({
         role="separator"
         tabIndex={0}
         className="kc-splitter"
-        aria-label={row ? '调整左右分割线' : '调整上下分割线'}
+        aria-label={row ? t`调整左右分割线` : t`调整上下分割线`}
         aria-orientation={row ? 'vertical' : 'horizontal'}
         aria-valuemin={Math.round(bound(0) * 100)}
         aria-valuemax={Math.round(bound(1) * 100)}
@@ -285,6 +291,7 @@ export function WorkspaceCanvas({
   onOpenWorkspace: (id: string, newWindow: boolean) => void
   openDialog: (dialog: ShellDialog) => void
 }) {
+  const { t } = useLingui()
   const pointerDrag = useRef<PointerDrag | null>(null)
   // 关改过的面板先问一声（#750）；关闭其他、关闭所有只问一次。
   const closing = useCloseConfirm(controller)
@@ -490,8 +497,14 @@ export function WorkspaceCanvas({
           <div className={`kc-dock-preview kc-dock-${dock}`} aria-hidden="true">
             <span>
               {dock === 'center'
-                ? '合并为标签'
-                : `停靠到${{ left: '左侧', right: '右侧', top: '上方', bottom: '下方' }[dock]}`}
+                ? t`合并为标签`
+                : dock === 'left'
+                  ? t`停靠到左侧`
+                  : dock === 'right'
+                    ? t`停靠到右侧`
+                    : dock === 'top'
+                      ? t`停靠到上方`
+                      : t`停靠到下方`}
             </span>
           </div>
         )}
@@ -522,11 +535,11 @@ export function WorkspaceCanvas({
   }
 
   const paneLabel = (pane: WorkspacePane) =>
-    pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : '空白区域'
+    pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : t`空白区域`
   return (
     <main ref={mainRef} id={MAIN_ID} tabIndex={-1} className="kc-main" onKeyDown={onChartTab}>
       {narrow && layout.panes.length > 1 && (
-        <nav className="kc-mobile-pane-tabs" aria-label="工作区区域">
+        <nav className="kc-mobile-pane-tabs" aria-label={t`工作区区域`}>
           {layout.panes.map((pane) => (
             <button
               type="button"

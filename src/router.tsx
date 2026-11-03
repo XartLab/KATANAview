@@ -10,23 +10,29 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
+import { useLingui } from '@lingui/react/macro'
 import { App } from './shell/App'
 import { Gate } from './shell/Gate'
 import { WorkspaceInUse } from './shell/WorkspaceInUse'
 import { PanelHostContext } from './panels/kit/host'
 import type { ConsoleController } from './workspace/store'
 
+function WorkspaceNotFound() {
+  const { t } = useLingui()
+  return (
+    <div className="console-mode kc-app kc-route-message" role="alert">
+      <h1>{t`工作区不存在`}</h1>
+      <p>{t`此链接指向的工作区不在本机存档中。`}</p>
+      <Link to="/">{t`打开最近的工作区`}</Link>
+    </div>
+  )
+}
+
 // Hash 路由：静态托管、本地文件、预览页都能直接打开，无需服务端回退配置。
 export function createConsoleRouter(controller: ConsoleController, history: RouterHistory = createHashHistory()) {
   const rootRoute = createRootRoute({
     component: Outlet,
-    notFoundComponent: () => (
-      <div className="console-mode kc-app kc-route-message" role="alert">
-        <h1>工作区不存在</h1>
-        <p>此链接指向的工作区不在本机存档中。</p>
-        <Link to="/">打开最近的工作区</Link>
-      </div>
-    ),
+    notFoundComponent: WorkspaceNotFound,
   })
   const indexRoute = createRoute({
     getParentRoute: () => rootRoute,

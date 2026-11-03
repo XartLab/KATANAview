@@ -6,3 +6,65 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
+
+#. placeholder {0}: row.missingPrices
+#: src/panels/accounts/accounts-columns.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {有 # 个仓位没有行情，浮动盈亏算不了：连上数据源，行情到了才有}}"
+msgstr "{0, plural, one {# position has no quote, so unrealized P&L cannot be calculated: connect a data source and wait for quotes} other {# positions have no quote, so unrealized P&L cannot be calculated: connect a data source and wait for quotes}}"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "余额"
+msgstr "Balance"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "占用保证金"
+msgstr "Margin used"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "可用"
+msgstr "Free"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "已平盈亏"
+msgstr "Closed P&L"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "币种"
+msgstr "Currency"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "手续费"
+msgstr "Fee"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "排序"
+msgstr "Sort"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "杠杆"
+msgstr "Leverage"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "浮动盈亏"
+msgstr "Unrealized P&L"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "状态"
+msgstr "Status"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "账户"
+msgstr "Account"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "账户表"
+msgstr "Accounts table"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "购买力"
+msgstr "Buying power"
+
+#: src/panels/accounts/accounts-columns.tsx
+msgid "隐私模式"
+msgstr "Privacy mode"

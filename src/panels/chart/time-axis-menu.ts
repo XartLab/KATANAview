@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { ChartApi } from '@katanaview/chart'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -39,18 +40,18 @@ export function timeAxisEntries(ctx: PanelContext, chart: Pick<ChartApi, 'resetT
   return [
     {
       type: 'item',
-      label: '重置时间坐标',
+      label: t`重置时间坐标`,
       keys: hotkeyKeys('chart.resetTimeScale'),
       disabled: !chart,
       onSelect: () => chart?.resetTimeScale(),
     },
-    { type: 'submenu', label: '时区', entries: zoneEntries(ctx) },
+    { type: 'submenu', label: t`时区`, entries: zoneEntries(ctx) },
     {
       type: 'item',
-      label: '交易日间隔',
+      label: t`交易日间隔`,
       checked: ctx.settings.sessionBreaks === true,
       onSelect: () => toggle(ctx, 'sessionBreaks'),
     },
-    { type: 'item', label: '更多设置…', onSelect: () => ctx.openSettings('timeAxis') },
+    { type: 'item', label: t`更多设置…`, onSelect: () => ctx.openSettings('timeAxis') },
   ]
 }

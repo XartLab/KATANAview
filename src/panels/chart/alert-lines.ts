@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { PriceLine, PriceLineInput } from '@katanaview/chart'
 import { conditionKind, type AlertCondition, type PriceAlert } from '@katanaview/alerts'
 
@@ -19,8 +20,10 @@ export type AlertEdge = 'price' | 'upper'
 const MARKS: Partial<Record<AlertCondition, string>> = { cross: '↕', above: '↑', below: '↓', greater: '>', less: '<' }
 const title = (alert: PriceAlert, edge: AlertEdge) =>
   conditionKind(alert.condition) === 'channel'
-    ? `提醒 通道${edge === 'upper' ? '上沿' : '下沿'}`
-    : `提醒 ${MARKS[alert.condition]}`
+    ? edge === 'upper'
+      ? t`提醒 通道上沿`
+      : t`提醒 通道下沿`
+    : t`提醒 ${MARKS[alert.condition] ?? ''}`
 
 /** lines 里一条线的键：告警的 id，上沿那条多一截。 */
 export const alertLineKey = (id: string, edge: AlertEdge) => (edge === 'upper' ? `${id}${UPPER}` : id)

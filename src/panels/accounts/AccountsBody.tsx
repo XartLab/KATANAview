@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import type { Ledger } from '@katanaview/ledger'
 import { DataTable } from '../kit/DataTable'
@@ -21,6 +22,7 @@ const readBundle = (ledger: Ledger) => ({
 })
 
 export function AccountsBody({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const bundle = useLedgerRead(readBundle)
   const state = useLedgerState()
   const prices = usePrices(useMemo(() => [...new Set(bundle.positions.map((p) => p.instrument))], [bundle.positions]))
@@ -40,7 +42,7 @@ export function AccountsBody({ ctx }: { ctx: PanelContext }) {
           columns={accountColumns}
           rows={rows}
           rowId={(row) => row.id}
-          label="账户表"
+          label={t`账户表`}
           exportName="accounts"
           rowClass={(row) => (row.archived ? 'is-ended' : undefined)}
           panelMenu={() => blankEntries(ctx)}

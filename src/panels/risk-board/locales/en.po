@@ -6,3 +6,99 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
+
+#. placeholder {0}: board.hidden
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid " · {0, plural, other {另有 # 条没显示}}"
+msgstr " · {0, plural, one {# more not shown} other {# more not shown}}"
+
+#: src/panels/risk-board/RiskCellBox.tsx
+msgid " · 已锁"
+msgstr " · Locked"
+
+#. placeholder {0}: lock.code
+#. placeholder {1}: lock.text
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "{0} 账户{1}"
+msgstr "{0} account {1}"
+
+#. placeholder {0}: cell.name
+#. placeholder {1}: cell.code
+#: src/panels/risk-board/RiskCellBox.tsx
+msgid "{0}使用度（{1}）"
+msgstr "{0} usage ({1})"
+
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "交易锁：已锁定，只许减仓"
+msgstr "Trading lock: locked, reduce-only"
+
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "交易锁：未锁"
+msgstr "Trading lock: unlocked"
+
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "交易锁已锁"
+msgstr "Trading lock engaged"
+
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "交易锁未锁"
+msgstr "Trading lock off"
+
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "到「表格 › 风险管理」里给账户设日亏、日盈、连亏、笔数、敞口或集中度限额，这里就会出现对应的格子。"
+msgstr "Set daily loss, daily profit, consecutive losses, trade count, exposure or concentration limits for an account in Tables › Risk Management and the matching cells appear here."
+
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "在风险管理里设置限额"
+msgstr "Set limits in Risk Management"
+
+#: src/panels/risk-board/RiskCellBox.tsx
+msgid "当前"
+msgstr "Current"
+
+#: src/panels/risk-board/RiskCellBox.tsx
+msgid "当前 · 估算"
+msgstr "Current · est."
+
+#: src/panels/risk-board/risk-board-model.ts
+msgid "接近"
+msgstr "Near"
+
+#: src/panels/risk-board/RiskCellBox.tsx
+msgid "暂时算不出"
+msgstr "Cannot be calculated yet"
+
+#: src/panels/risk-board/risk-board-model.ts
+msgid "正常"
+msgstr "Normal"
+
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "账户被限额锁住"
+msgstr "Account locked by a limit"
+
+#: src/panels/risk-board/risk-board-model.ts
+msgid "越限"
+msgstr "Breached"
+
+#. placeholder {0}: board.breached
+#. placeholder {1}: board.near
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "越限 {0} · 接近 {1}"
+msgstr "Breached {0} · Near {1}"
+
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "还没有限额"
+msgstr "No limits yet"
+
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "限额"
+msgstr "Limit"
+
+#. placeholder {0}: cell.limitText
+#: src/panels/risk-board/RiskCellBox.tsx
+msgid "限额 {0}"
+msgstr "Limit {0}"
+
+#: src/panels/risk-board/RiskBoardBody.tsx
+msgid "风控设置读不出来：不会悄悄当作没有限额。到「表格 › 风险管理」里重置。"
+msgstr "Risk settings cannot be read; they are not silently treated as no limits. Reset them in Tables › Risk Management."

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { FRAME_UNIT_NAMES, type FrameUnit } from '@katanaview/market'
 import { useLingui } from '@lingui/react'
+import { textOf, type Text } from '../kit/text'
 import { translateText } from '../../i18n/translate-message'
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState } from 'react'
@@ -44,14 +47,17 @@ const isUnit = (kind: Kind): kind is FrameUnit => kind in FRAME_UNIT_NAMES
 /** 刚打开、刚换类型时填的数：时间柱是 1，非时间柱是该类型的默认大小。 */
 const startSize = (kind: Kind) => (isUnit(kind) ? 1 : BAR_SIZES[kind])
 /** 第一个数的名字 / 第二个数的名字（没有第二个数是 null）。 */
-const FIELD_LABELS: Partial<Record<BarKind, readonly [string, string | null]>> = {
-  reversal: ['Probe', '回撤 Value'],
-  linebreak: ['线数', '时间柱（分钟）'],
-  kagi: ['反转量', null],
-  pnf: ['格子', '反转格数'],
+const FIELD_LABELS: Partial<Record<BarKind, readonly [Text, Text | null]>> = {
+  reversal: ['Probe', msg`回撤 Value`],
+  linebreak: [msg`线数`, msg`时间柱（分钟）`],
+  kagi: [msg`反转量`, null],
+  pnf: [msg`格子`, msg`反转格数`],
 }
-const labelsOf = (kind: Kind): readonly [string, string | null] =>
-  isUnit(kind) ? ['数字', null] : (FIELD_LABELS[kind] ?? ['大小', null])
+const labelsOf = (kind: Kind): readonly [string, string | null] => {
+  if (isUnit(kind)) return [t`数字`, null]
+  const [first, second] = FIELD_LABELS[kind] ?? [msg`大小`, null]
+  return [textOf(first), second === null ? null : textOf(second)]
+}
 const kindName = (kind: Kind) => (isUnit(kind) ? translateText(FRAME_UNIT_NAMES[kind]) : labelOf(BAR_TYPES, kind))
 
 export function CustomIntervalDialog({ open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
@@ -89,26 +95,32 @@ export function CustomIntervalDialog({ open, onClose }: { ctx: PanelContext; ope
   const problem = draft
     ? draft.ok
       ? customs.length >= MAX_CUSTOM_INTERVALS
-        ? `自定义的周期最多 ${MAX_CUSTOM_INTERVALS} 个，先删几个`
+        ? t`自定义的周期最多 ${MAX_CUSTOM_INTERVALS} 个，先删几个`
         : null
       : draft.problem
     : !bar
-      ? `${kindName(kind)} 的大小要 ${MIN_SIZE}–${MAX_SIZE.toLocaleString('en-US')} 的${wholeOnly ? '整数' : '数'}`
+      ? wholeOnly
+        ? t`${kindName(kind)} 的大小要 ${MIN_SIZE}–${MAX_SIZE.toLocaleString('en-US')} 的整数`
+        : t`${kindName(kind)} 的大小要 ${MIN_SIZE}–${MAX_SIZE.toLocaleString('en-US')} 的数`
       : presetsOf(kind as BarKind).some((item) => intervalKey(item) === intervalKey(bar)) ||
           customs.includes(intervalKey(bar))
-        ? `列表里已经有 ${intervalLabel(bar)}`
+        ? t`列表里已经有 ${intervalLabel(bar)}`
         : customs.length >= MAX_CUSTOM_INTERVALS
-          ? `自定义的周期最多 ${MAX_CUSTOM_INTERVALS} 个，先删几个`
+          ? t`自定义的周期最多 ${MAX_CUSTOM_INTERVALS} 个，先删几个`
           : null
 
   const showProblem = problem !== null && touched
   const sectionName = draft?.ok ? draft.section : kindName(kind)
   const message =
     problem === null && label
-      ? `会加进「${sectionName}」一节：${label}${draft?.ok && draft.folded ? `（${size} ${kindName(kind)}就是 ${label}）` : ''}`
+      ? draft?.ok && draft.folded
+        ? t`会加进「${sectionName}」一节：${label}（${size} ${kindName(kind)}就是 ${label}）`
+        : t`会加进「${sectionName}」一节：${label}`
       : showProblem
         ? problem
-        : `填一个${unit ? '数字' : '大小'}，加进「${unit ? '对应' : kindName(kind)}」一节`
+        : unit
+          ? t`填一个数字，加进「对应」一节`
+          : t`填一个大小，加进「${kindName(kind)}」一节`
 
   const submit = () => {
     if (!key || problem) return
@@ -122,14 +134,16 @@ export function CustomIntervalDialog({ open, onClose }: { ctx: PanelContext; ope
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title="添加自定义周期"
-      description="选一个单位或一种非时间柱，填数字，加进周期面板。"
+      title={t`添加自定义周期`}
+      description={t({ message: '选一个单位或一种非时间柱，填数字，加进周期面板。', context: 'tooltip' })}
       width={360}
       footer={
         <>
-          <Button onClick={onClose}>取消</Button>
+          <Button onClick={onClose}>
+            <Trans>取消</Trans>
+          </Button>
           <Button variant="primary" type="submit" form={formId} disabled={problem !== null}>
-            添加
+            <Trans>添加</Trans>
           </Button>
         </>
       }
@@ -143,9 +157,11 @@ export function CustomIntervalDialog({ open, onClose }: { ctx: PanelContext; ope
         }}
       >
         <div className="kc-tf-form-row">
-          <span className="kc-tf-form-label">类型</span>
+          <span className="kc-tf-form-label">
+            <Trans>类型</Trans>
+          </span>
           <Select
-            label="类型"
+            label={t`类型`}
             value={kind}
             options={kinds()}
             width={160}

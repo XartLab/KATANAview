@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useRef, useState, type KeyboardEvent } from 'react'
@@ -8,6 +9,7 @@ import { zoneLabel, zoneShort, type DisplayZone } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { canvasFont } from '../kit/canvas-font'
 import { labelText } from '../kit/label-text'
+import { textOf } from '../kit/text'
 import { resolveColumns } from '../kit/config'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { downloadText } from '../kit/download'
@@ -34,13 +36,21 @@ import {
 // （all-prices-painter.ts）。这里把设置解析成画法参数、显示 Worker 回报的状态，右键菜单照 ATAS，导出的 CSV 在这里下载。
 
 /** 列头的提示：Bid、Ask 照 ATAS 的说法（Bid 是主动卖、打在买价上；Ask 是主动买、打在卖价上）。 */
-const HINTS: Record<SortKey, string> = {
-  price: '价格：档位的下沿',
-  volume: '成交量：这段时间在这一档成交的量',
-  trades: '笔数：这段时间在这一档成交了几笔',
-  bid: 'Bid：主动卖的量（打在买价上）',
-  ask: 'Ask：主动买的量（打在卖价上）',
-  delta: 'Delta = Ask − Bid',
+const hint = (key: SortKey): string => {
+  switch (key) {
+    case 'price':
+      return t`价格：档位的下沿`
+    case 'volume':
+      return t`成交量：这段时间在这一档成交的量`
+    case 'trades':
+      return t`笔数：这段时间在这一档成交了几笔`
+    case 'bid':
+      return t`Bid：主动卖的量（打在买价上）`
+    case 'ask':
+      return t`Ask：主动买的量（打在卖价上）`
+    case 'delta':
+      return 'Delta = Ask − Bid'
+  }
 }
 
 export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
@@ -51,16 +61,16 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
       <SymbolState
         ctx={ctx}
         resolved={resolved}
-        idle="选择一个品种看它各价位的成交"
-        offline="All Prices 不显示任何成交"
+        idle={t`选择一个品种看它各价位的成交`}
+        offline={t`All Prices 不显示任何成交`}
       />
     )
   const { feed, source, symbol, instrument, quote } = resolved
   if (!feed.getVolumeAtPrice) {
     const why = missingReason(source, 'volumeAtPrice')
     return (
-      <PanelState tag="不支持" title="这个数据源不提供按价位汇总的成交">
-        <p>All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。</p>
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供按价位汇总的成交`}>
+        <p>{t`All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。`}</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -79,10 +89,19 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
 }
 
 function statusText(label: string, status: AllPricesStatus, zone: DisplayZone): string {
-  if (status.state === 'invalid') return `${label} · 起止写错了`
+  if (status.state === 'invalid') return t`${label} · 起止写错了`
   if (status.start === null || status.end === null) return label
-  const span = `${formatMonthDayMinute(status.start, zone)} – ${status.live ? '现在' : formatMonthDayMinute(status.end + 1, zone)}（${zoneShort(zone)}）`
-  const tail = { loading: '汇总中…', ready: `${status.rows} 档`, empty: '没有成交', error: '没取到' }[status.state]
+  const end = status.live ? t({ message: '现在', context: '句中' }) : formatMonthDayMinute(status.end + 1, zone)
+  const start = formatMonthDayMinute(status.start, zone)
+  const short = zoneShort(zone)
+  const span = t`${start} – ${end}（${short}）`
+  const rows = status.rows
+  const tail = {
+    loading: t`汇总中…`,
+    ready: t`${plural(rows, { other: '# 档' })}`,
+    empty: t({ message: '没有成交', context: '句中' }),
+    error: t`没取到`,
+  }[status.state]
   return `${label} · ${span} · ${tail}`
 }
 
@@ -101,6 +120,7 @@ function AllPricesTable({
   tick: number
   price: number | null
 }) {
+  useLingui()
   const { settings, instance } = ctx
   const zone = useDisplayZone()
   const [status, setStatus] = useState<AllPricesStatus>({
@@ -117,7 +137,7 @@ function AllPricesTable({
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
   const columns = resolveColumns(ctx.spec.columns, instance.config.columns)
   const period = (PERIODS.some(([id]) => id === settings.period) ? settings.period : 'today') as PricePeriod
-  const periodLabel = PERIODS.find(([id]) => id === period)![1]
+  const periodLabel = textOf(PERIODS.find(([id]) => id === period)![1])
   const sort: SortOrder = {
     key: SORT_KEYS.includes(settings.sort as SortKey) ? (settings.sort as SortKey) : 'price',
     descending: settings.sortDescending !== false,
@@ -127,6 +147,7 @@ function AllPricesTable({
     return spec ? labelText(spec.label) : id
   }
   const layout = layoutPriceColumns(columns, 100)
+  const zoneName = zoneLabel(zone)
   const view = (element: HTMLElement): AllPricesPaintView => ({
     period,
     custom: { start: String(settings.customStart ?? ''), end: String(settings.customEnd ?? '') },
@@ -168,22 +189,22 @@ function AllPricesTable({
   const entries: MenuEntry[] = [
     {
       type: 'item',
-      label: '导出 CSV',
+      label: t`导出 CSV`,
       disabled: status.state !== 'ready',
       onSelect: () => handle.current?.input({ type: 'command', name: ALL_PRICES_EXPORT }),
     },
-    { type: 'item', label: '重置', onSelect: () => ctx.dispatch({ type: 'template', op: 'reset' }) },
-    { type: 'item', label: '复制面板', disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
+    { type: 'item', label: t`重置`, onSelect: () => ctx.dispatch({ type: 'template', op: 'reset' }) },
+    { type: 'item', label: t`复制面板`, disabled: ctx.clone === null, onSelect: () => ctx.clone?.() },
     { type: 'separator' },
-    { type: 'item', label: '换品种…', onSelect: () => ctx.openDialog({ type: 'instruments' }) },
-    { type: 'item', label: '设置…', onSelect: () => ctx.toggleSettings() },
+    { type: 'item', label: t`换品种…`, onSelect: () => ctx.openDialog({ type: 'instruments' }) },
+    { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
   ]
 
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
         render={
-          <div tabIndex={0} role="group" aria-label={`${symbol} All Prices：方向键、翻页键上下翻，右键打开菜单`} />
+          <div tabIndex={0} role="group" aria-label={t`${symbol} All Prices：方向键、翻页键上下翻，右键打开菜单`} />
         }
         className="kc-canvas-table"
         style={tableStyle(appearance)}
@@ -195,15 +216,20 @@ function AllPricesTable({
         <div className="kc-canvas-table-head">
           {layout.map((column) => {
             const sorted = sort.key === column.id
+            const sortHint = sorted
+              ? sort.descending
+                ? t`从大到小，点一下反过来`
+                : t`从小到大，点一下反过来`
+              : t`点一下按这一列排序`
             return (
               <button
                 key={column.id}
                 type="button"
-                title={`${HINTS[column.id]}。点一下按这一列排序，再点一下反过来`}
+                title={t({ message: `${hint(column.id)}。点一下按这一列排序，再点一下反过来`, context: 'tooltip' })}
                 className={`kc-canvas-table-col is-sortable${column.id === 'price' ? '' : ' is-end'}${sorted ? ' is-sorted' : ''}`}
                 style={{ width: `${column.width}%` }}
                 onClick={() => sortBy(column.id)}
-                aria-label={`${label(column.id)}：${sorted ? (sort.descending ? '从大到小，点一下反过来' : '从小到大，点一下反过来') : '点一下按这一列排序'}`}
+                aria-label={t`${label(column.id)}：${sortHint}`}
               >
                 {label(column.id)}
                 {sorted && (
@@ -228,30 +254,28 @@ function AllPricesTable({
           }}
           className="kc-canvas-table-rows"
           canvasClassName="kc-canvas-table-canvas"
-          label={`${symbol} All Prices：滚轮上下翻`}
+          label={t`${symbol} All Prices：滚轮上下翻`}
         >
-          {status.state === 'loading' && <PanelState tag="加载中" title="正在汇总这段时间的成交" />}
+          {status.state === 'loading' && <PanelState tag={t`加载中`} title={t`正在汇总这段时间的成交`} />}
           {status.state === 'empty' && (
-            <PanelState title="这段时间没有成交">
-              <p>换个时段试试。</p>
+            <PanelState title={t`这段时间没有成交`}>
+              <p>{t`换个时段试试。`}</p>
             </PanelState>
           )}
           {status.state === 'invalid' && (
             <PanelState
-              tag="待改"
-              title={String(settings.customStart ?? '').trim() ? '自定义时段写错了' : '还没填自定义时段'}
-              actions={<Button onClick={() => ctx.openSettings('data')}>填写起止…</Button>}
+              tag={t`待改`}
+              title={String(settings.customStart ?? '').trim() ? t`自定义时段写错了` : t`还没填自定义时段`}
+              actions={<Button onClick={() => ctx.openSettings('data')}>{t`填写起止…`}</Button>}
             >
-              <p>
-                起止按显示时区（{zoneLabel(zone)}）写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。
-              </p>
+              <p>{t`起止按显示时区（${zoneName}）写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。`}</p>
             </PanelState>
           )}
           {status.state === 'error' && (
             <PanelState
-              tag="出错"
-              title="没取到汇总"
-              actions={<Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>}
+              tag={t`出错`}
+              title={t`没取到汇总`}
+              actions={<Button onClick={() => setAttempt((value) => value + 1)}>{t`重试`}</Button>}
             >
               <p>{status.message}</p>
             </PanelState>
@@ -260,7 +284,7 @@ function AllPricesTable({
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="kc-menu-positioner">
-          <ContextMenu.Popup className="k-pop" aria-label="All Prices 菜单">
+          <ContextMenu.Popup className="k-pop" aria-label={t`All Prices 菜单`}>
             <MenuEntries entries={entries} />
           </ContextMenu.Popup>
         </ContextMenu.Positioner>

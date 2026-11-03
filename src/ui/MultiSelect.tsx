@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Select as BaseSelect } from '@base-ui/react/select'
+import { useLingui } from '@lingui/react/macro'
 import { ChevronDown } from 'lucide-react'
 
 // 多选下拉：触发器跟 Select 一个样（组件卡 Controls · 下拉，皮肤在 ui.css 的 .k-sel*），列表项前面多一列勾，点一项只切这一项、列表不收。
@@ -23,6 +24,7 @@ export function MultiSelect({
   label?: string
   width?: number
 }) {
+  const { t } = useLingui()
   const items = options.map(([id, text]) => ({ value: id, label: text }))
   const chosen = options.filter(([id]) => values.includes(id)).map(([, text]) => text)
   return (
@@ -33,7 +35,7 @@ export function MultiSelect({
       onValueChange={(next) => onValues(options.map(([id]) => id).filter((id) => next.includes(id)))}
     >
       <BaseSelect.Trigger className="k-sel" aria-label={label} style={width ? { width } : undefined}>
-        <span className="k-sel-text">{chosen.length > 0 ? chosen.join('、') : empty}</span>
+        <span className="k-sel-text">{chosen.length > 0 ? chosen.join(t`、`) : empty}</span>
         <BaseSelect.Icon className="k-sel-icon">
           <ChevronDown />
         </BaseSelect.Icon>

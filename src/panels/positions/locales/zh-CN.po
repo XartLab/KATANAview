@@ -6,3 +6,290 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
+
+#: src/panels/positions/positions-columns.tsx
+msgid " 名义"
+msgstr " 名义"
+
+#. placeholder {0}: totals.missing
+#: src/panels/positions/PositionsBody.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {# 个仓位没有行情，没算进合计}}"
+msgstr "{0, plural, other {# 个仓位没有行情，没算进合计}}"
+
+#. placeholder {0}: row.missing
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {# 个仓位没有行情，没算进这一格}}"
+msgstr "{0, plural, other {# 个仓位没有行情，没算进这一格}}"
+
+#. placeholder {0}: row.holdings
+#: src/panels/positions/positions-columns.tsx
+msgid "{0, plural, other {# 仓位}}"
+msgstr "{0, plural, other {# 仓位}}"
+
+#. placeholder {0}: totals.instruments
+#. placeholder {1}: totals.rows
+#: src/panels/positions/PositionsBody.tsx
+msgid "{0, plural, other {# 品种}} · {1, plural, other {# 行}}"
+msgstr "{0, plural, other {# 品种}} · {1, plural, other {# 行}}"
+
+#. placeholder {0}: row.flightOrders
+#. placeholder {1}: inflightText(row)
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {# 张订单已被接受、还没成交}}，净 {1}。在途是计划，不并进仓位"
+msgstr "{0, plural, other {# 张订单已被接受、还没成交}}，净 {1}。在途是计划，不并进仓位"
+
+#. placeholder {0}: legs.length
+#: src/panels/positions/PositionsBody.tsx
+msgid "{0, plural, other {平仓 # 个仓位}}"
+msgstr "{0, plural, other {平仓 # 个仓位}}"
+
+#. placeholder {0}: row.legs.length
+#: src/panels/positions/CloseButton.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {平掉这一组的 # 条仓位}}"
+msgstr "{0, plural, other {平掉这一组的 # 条仓位}}"
+
+#. placeholder {0}: i18n._(ACTION_NAME[action])
+#: src/panels/positions/PositionsBody.tsx
+msgid "{0}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、两倍数量，价格填你实际成交的价。"
+msgstr "{0}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、两倍数量，价格填你实际成交的价。"
+
+#. placeholder {0}: i18n._(ACTION_NAME[action])
+#: src/panels/positions/PositionsBody.tsx
+msgid "{0}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、同数量，价格填你实际成交的价。"
+msgstr "{0}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、同数量，价格填你实际成交的价。"
+
+#. placeholder {0}: account.name
+#. placeholder {1}: i18n._(SIM_TAG_HINT[account.sim])
+#: src/panels/positions/PositionsBody.tsx
+msgid "{0}（{1}）"
+msgstr "{0}（{1}）"
+
+#. placeholder {0}: row.main
+#: src/panels/positions/CloseButton.tsx
+msgid "{label}：{0}"
+msgstr "{label}：{0}"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "{more, plural, other {还有 # 条要逐条补录。}}"
+msgstr "{more, plural, other {还有 # 条要逐条补录。}}"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "交易设置…"
+msgstr "交易设置…"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "仓位 / 可卖"
+msgstr "仓位 / 可卖"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "仓位从成交算出来：买入多于卖出是多头，反过来是空头，平完就从这里消失（已平的成交在交易表里）。"
+msgstr "仓位从成交算出来：买入多于卖出是多头，反过来是空头，平完就从这里消失（已平的成交在交易表里）。"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "仓位所在的账户"
+msgstr "仓位所在的账户"
+
+#. placeholder {0}: viewName(view)
+#: src/panels/positions/PositionsBody.tsx
+msgid "仓位簿 · 按{0}"
+msgstr "仓位簿 · 按{0}"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "代码 · 名称"
+msgstr "代码 · 名称"
+
+#: src/panels/positions/positions-columns.tsx
+#: src/panels/positions/PositionsBody.tsx
+msgid "估算"
+msgstr "估算"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "先联动"
+msgstr "先联动"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "占合计的比例（绝对值）"
+msgstr "占合计的比例（绝对值）"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）"
+msgstr "占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "反手"
+msgstr "反手"
+
+#. placeholder {0}: money(totals.marketValue)
+#: src/panels/positions/PositionsBody.tsx
+msgid "合计市值 <0>{0}</0>"
+msgstr "合计市值 <0>{0}</0>"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "名义"
+msgstr "名义"
+
+#. placeholder {0}: money(totals.notional)
+#: src/panels/positions/PositionsBody.tsx
+msgid "名义 <0>{0}</0>"
+msgstr "名义 <0>{0}</0>"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "含名义"
+msgstr "含名义"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "含模拟"
+msgstr "含模拟"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "含模拟或回放账户"
+msgstr "含模拟或回放账户"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "在图上打开"
+msgstr "在图上打开"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "在途"
+msgstr "在途"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "均价"
+msgstr "均价"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "展开"
+msgstr "展开"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "展开全部"
+msgstr "展开全部"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "已平盈亏"
+msgstr "已平盈亏"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "市值"
+msgstr "市值"
+
+#: src/panels/positions/positions-columns.tsx
+#: src/panels/positions/PositionsBody.tsx
+msgid "平仓"
+msgstr "平仓"
+
+#: src/panels/positions/CloseButton.tsx
+msgctxt "tooltip"
+msgid "平仓"
+msgstr "平仓"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "手续费"
+msgstr "手续费"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "折叠"
+msgstr "折叠"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "折叠全部"
+msgstr "折叠全部"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "排序"
+msgstr "排序"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "操作"
+msgstr "操作"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "期货、永续的市值是名义值，不进合计市值"
+msgstr "期货、永续的市值是名义值，不进合计市值"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "权重"
+msgstr "权重"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "没有行情，浮盈算不了：连上数据源，行情到了才有"
+msgstr "没有行情，浮盈算不了：连上数据源，行情到了才有"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "没有行情：连上数据源，行情到了才有"
+msgstr "没有行情：连上数据源，行情到了才有"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+msgstr "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "浮盈"
+msgstr "浮盈"
+
+#. placeholder {0}: money(totals.openPnl)
+#: src/panels/positions/PositionsBody.tsx
+msgid "浮盈 <0>{0}</0>"
+msgstr "浮盈 <0>{0}</0>"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "现价"
+msgstr "现价"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "现在没有仓位"
+msgstr "现在没有仓位"
+
+#: src/panels/positions/PositionsBody.tsx
+msgctxt "tooltip"
+msgid "用实时价算出来的，不是对账后的数"
+msgstr "用实时价算出来的，不是对账后的数"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值"
+msgstr "用实时价算出来的，不是对账后的数；对账（账户服务）接上以后才有确定值"
+
+#: src/panels/positions/positions-columns.tsx
+#: src/panels/positions/PositionsBody.tsx
+msgid "视角"
+msgstr "视角"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "视角 {view}"
+msgstr "视角 {view}"
+
+#. placeholder {0}: row.missing
+#. placeholder {0}: totals.missing
+#: src/panels/positions/positions-columns.tsx
+#: src/panels/positions/PositionsBody.tsx
+msgid "缺 {0}"
+msgstr "缺 {0}"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "补录成交…"
+msgstr "补录成交…"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "账户"
+msgstr "账户"
+
+#. placeholder {0}: row.leadHint
+#: src/panels/positions/positions-columns.tsx
+msgid "账户 {0}"
+msgstr "账户 {0}"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
+msgstr "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"

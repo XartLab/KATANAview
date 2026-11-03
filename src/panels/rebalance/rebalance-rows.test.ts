@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import { formatQty, signedQty } from '@katanaview/ledger'
 import { CATALOG_ITEMS } from '../catalog'
 import { isBuilt, specFor } from '../registry'
@@ -139,6 +140,18 @@ describe('交易清单：一行一句', () => {
     expect(driftText(0.064)).toBe('+6.4')
     expect(driftText(-0.028)).toBe('−2.8')
     expect(driftText(null)).toBe('—')
+  })
+})
+
+describe('交易清单切到英文', () => {
+  beforeAll(() => activateLocale('en'))
+  afterAll(() => activateLocale('zh-CN'))
+  it('买卖、可卖、整手、不交易的原因都是英文', () => {
+    expect(tradeText(row('600519@sse', { trade: trade() }), false)).toBe(
+      'Sell 500 @ 246.80 · A can sell 3,000 · Round lot',
+    )
+    expect(tradeText(row('x@s', { noTrade: 'within' }), false)).toBe('Within threshold · no trade')
+    expect(tradeText(row('x@s', { noTrade: 'lessThanLot', within: false }), false)).toBe('Less than one lot')
   })
 })
 
