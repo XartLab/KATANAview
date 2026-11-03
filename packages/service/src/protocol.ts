@@ -13,6 +13,8 @@ export const SERVICE_NAME = 'katana-service'
 export { PROTOCOL_VERSION } from '@katanaview/market/wire'
 import { isMessage, PROTOCOL_VERSION, type Message } from '@katanaview/market/wire'
 
+export type { Message }
+
 export const HEALTH_PATH = '/health'
 /** POST：用 Bearer 换一张 WebSocket 的一次性票据（10 秒、只能用一次、绑定来源）。 */
 export const TICKET_PATH = '/ticket'

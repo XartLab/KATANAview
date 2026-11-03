@@ -94,7 +94,10 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
   })
 
   it('init 说钥匙串用不了（或根本没带保险箱）：密钥配置接口说不可用和原因，不会存明文（#405）', async () => {
-    for (const vault of [{ unavailable: '系统钥匙串没有可用的加密' }, undefined]) {
+    for (const vault of [
+      { unavailable: { id: 'desktop.vault.keychainUnavailable', message: '系统钥匙串没有可用的加密' } },
+      undefined,
+    ]) {
       const { port, sent, emit } = fakePort()
       const exits: number[] = []
       runChild(port, { exit: (code) => void exits.push(code) })

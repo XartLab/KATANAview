@@ -11,7 +11,7 @@ import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { VaultInit } from '@katanaview/service/protocol'
-import type { Message } from './shell-text.ts'
+import type { Message } from '@katanaview/service/protocol'
 
 /** Electron safeStorage 用到的那一小部分。 */
 export type SafeStorageLike = {

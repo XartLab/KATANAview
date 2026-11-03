@@ -5,11 +5,7 @@
 // 同样的英文也在 src/i18n/locales/en.po 里（抽取要求每条都有英文），shell-text.test.ts 逐条核对两处一致。
 // 描述符的形状与写法见 docs/contributing/i18n.md「包里的文案」。
 
-export type Message = {
-  readonly id: string
-  readonly message: string
-  readonly values?: Readonly<Record<string, string | number>>
-}
+import type { Message } from '@katanaview/service/protocol'
 
 export type ShellLanguage = 'zh-CN' | 'en'
 
@@ -22,7 +18,7 @@ export const SHELL_ENGLISH: Readonly<Record<string, string>> = {
   'desktop.service.crashed.exited': 'The KATANA local service exited unexpectedly (exit code {code}).',
   'desktop.service.crashed.restartFailed': 'The local service could not be restarted: {reason}',
   'desktop.service.crashed.detail':
-    'Market data and connections are unavailable for now; the workspaces in the app are intact. You can restart the local service or quit.',
+    'Market data and connections are unavailable for now; your workspaces are not lost. You can restart the local service or quit.',
   'desktop.service.crashed.restart': 'Restart local service',
   'desktop.service.crashed.quit': 'Quit',
   'desktop.boot.failed': 'KATANA Console could not start',
@@ -39,6 +35,7 @@ export function shellText(message: Message, language: ShellLanguage): string {
   const source = language === 'en' ? (SHELL_ENGLISH[message.id] ?? message.message) : message.message
   return source.replace(/\{(\w+)\}/g, (whole, name: string) => {
     const value = message.values?.[name]
-    return value === undefined ? whole : String(value)
+    if (value === undefined) return whole
+    return typeof value === 'object' ? shellText(value, language) : String(value)
   })
 }
