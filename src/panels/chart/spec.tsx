@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
 import {
   CalendarDays,
@@ -113,38 +115,38 @@ const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter(
 
 /** 复权的三种（#460，值同图表包的 Adjust）。 */
 const ADJUST_OPTIONS = [
-  ['none', '不复权'],
-  ['forward', '前复权'],
-  ['backward', '后复权'],
+  ['none', msg`不复权`],
+  ['forward', msg`前复权`],
+  ['backward', msg`后复权`],
 ] as const
 /** 截图菜单（照 TradingView 顶栏相机按钮的菜单：Download image、Copy image）：下载 PNG，或把同一张图复制进剪贴板。 */
 const screenshotEntries = (ctx: PanelContext): MenuEntry[] => [
   {
     type: 'item',
-    label: '下载图片',
+    label: t`下载图片`,
     icon: <Download />,
     keys: hotkeyKeys('chart.screenshot'),
     onSelect: () => saveScreenshot(ctx),
   },
-  { type: 'item', label: '复制图片', icon: <Copy />, onSelect: () => copyScreenshot(ctx) },
+  { type: 'item', label: t`复制图片`, icon: <Copy />, onSelect: () => copyScreenshot(ctx) },
 ]
 
 const WHEEL_MODES = [
-  ['zoom', '缩放'],
-  ['scroll', '平移'],
-  ['zoomXY', '两轴同缩'],
+  ['zoom', msg`缩放`],
+  ['scroll', msg`平移`],
+  ['zoomXY', msg`两轴同缩`],
 ] as const
 
 const BUTTON_MODES = [
-  ['always', '总是'],
-  ['hover', '悬停'],
-  ['hidden', '隐藏'],
+  ['always', msg`总是`],
+  ['hover', msg`悬停`],
+  ['hidden', msg`隐藏`],
 ] as const
 
 const fields: FieldSpec[] = [
   {
     key: 'barType',
-    label: '柱类型',
+    label: msg`柱类型`,
     tab: 'interval',
     type: 'enum',
     default: 'time',
@@ -153,7 +155,7 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'timeframe',
-    label: '时间框架',
+    label: msg`时间框架`,
     tab: 'interval',
     type: 'enum',
     default: 'M5',
@@ -166,133 +168,174 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'barSize',
-    label: '非时间柱大小',
-    hint: '单位随柱类型：笔数、成交量或最小价位数',
+    label: msg`非时间柱大小`,
+    hint: msg({ message: '单位随柱类型：笔数、成交量或最小价位数', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
     default: 500,
     min: 1,
     max: 1_000_000,
     sync: 'interval',
-    tip: 'Tick 是笔数，Volume、Delta 是成交量，范围图、砖形图是最小价位数，Reversal 是 Probe（最小价位数）；新价线图表是线数（另有每根时间柱的分钟数），卡吉图是反转量（最小价位数），点数图是格子大小（最小价位数）',
+    tip: msg({
+      message:
+        'Tick 是笔数，Volume、Delta 是成交量，范围图、砖形图是最小价位数，Reversal 是 Probe（最小价位数）；新价线图表是线数（另有每根时间柱的分钟数），卡吉图是反转量（最小价位数），点数图是格子大小（最小价位数）',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'reversalValue',
-    label: '回撤',
-    hint: 'Reversal 柱：走出 Probe 后回撤多少个最小价位收柱',
+    label: msg`回撤`,
+    hint: msg({ message: 'Reversal 柱：走出 Probe 后回撤多少个最小价位收柱', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
     default: 500,
     min: 1,
     max: 1_000_000,
     sync: 'interval',
-    tip: 'Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱',
+    tip: msg({ message: 'Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱', context: 'tooltip' }),
   },
   {
     key: 'lineBreakMinutes',
-    label: '时间柱（分钟）',
-    hint: '新价线图表柱：取每根几分钟的时间柱的收盘价画线',
+    label: msg`时间柱（分钟）`,
+    hint: msg({ message: '新价线图表柱：取每根几分钟的时间柱的收盘价画线', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
     default: 5,
     min: 1,
     max: 1440,
     sync: 'interval',
-    tip: '新价线图表柱：取每根几分钟的时间柱的收盘价来画线（它没有格子大小，逐笔上每动一跳就是一根线）',
+    tip: msg({
+      message: '新价线图表柱：取每根几分钟的时间柱的收盘价来画线（它没有格子大小，逐笔上每动一跳就是一根线）',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'pnfReversal',
-    label: '反转格数',
-    hint: '点数图柱：价格反向走几格换一列，经典是 3 格',
+    label: msg`反转格数`,
+    hint: msg({ message: '点数图柱：价格反向走几格换一列，经典是 3 格', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
     default: 3,
     min: 1,
     max: 1_000_000,
     sync: 'interval',
-    tip: '点数图柱：价格反向走多少格换一列（经典是 3 格反转）',
+    tip: msg({ message: '点数图柱：价格反向走多少格换一列（经典是 3 格反转）', context: 'tooltip' }),
   },
   {
     key: 'loadDays',
-    label: '加载天数',
-    hint: '非时间柱从逐笔建，今天从 0 点（UTC）算起',
+    label: msg`加载天数`,
+    hint: msg({ message: '非时间柱从逐笔建，今天从 0 点（UTC）算起', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
     default: 1,
     min: 1,
     max: 30,
     sync: 'interval',
-    tip: '非时间柱从逐笔建，加载几天的逐笔（照 ATAS）；今天从 0 点（UTC）算起',
+    tip: msg({ message: '非时间柱从逐笔建，加载几天的逐笔（照 ATAS）；今天从 0 点（UTC）算起', context: 'tooltip' }),
   },
   {
     key: 'priceMerge',
-    label: '价位合并',
-    hint: '几个最小价位并成一档',
+    label: msg`价位合并`,
+    hint: msg({ message: '几个最小价位并成一档', context: 'tooltip' }),
     tab: 'source',
     type: 'enum',
     default: '1',
     options: PRICE_MERGE,
-    tip: '照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上',
+    tip: msg({
+      message:
+        '照 ATAS 在加密币上放大最小价位：从逐笔建柱时按并好的价位汇总，足迹、订单流指标都按它算；K 线的价也落在并好的价位上',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'adjust',
-    label: '复权',
-    hint: '前复权：最新价不变；后复权：最早的价不变',
+    label: msg`复权`,
+    hint: msg({ message: '前复权：最新价不变；后复权：最早的价不变', context: 'tooltip' }),
     tab: 'source',
     type: 'enum',
     default: 'none',
     options: ADJUST_OPTIONS,
     needs: 'adjust',
-    tip: '照 TradingView 底栏的「调整股息」（ADJ）：除权除息前的价按比例调，跟之后的接得上；由数据源按复权因子算好，只对时间柱有效。数据源不支持复权时不出这一项',
+    tip: msg({
+      message:
+        '照 TradingView 底栏的「调整股息」（ADJ）：除权除息前的价按比例调，跟之后的接得上；由数据源按复权因子算好，只对时间柱有效。数据源不支持复权时不出这一项',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'favoriteTimeframes',
-    label: '收藏的时间框架',
+    label: msg`收藏的时间框架`,
     tab: 'interval',
     type: 'list',
     default: ['M5', 'H1', 'D'],
     pattern: INTERVAL_KEY_PATTERN,
     valid: validIntervalKey,
     max: 30,
-    tip: '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4，点数图写 pnf:格子/反转格数，新价线图表写 linebreak:线数/分钟数）；工具条上按周期从小到大排，Alt+1–0 切前十个',
+    tip: msg({
+      message:
+        '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4，点数图写 pnf:格子/反转格数，新价线图表写 linebreak:线数/分钟数）；工具条上按周期从小到大排，Alt+1–0 切前十个',
+      context: 'tooltip',
+    }),
   },
 
   {
     key: 'scaleMode',
-    label: '缩放',
+    label: msg`缩放`,
     tab: 'pane',
     type: 'enum',
     default: 'auto',
     options: [
-      ['auto', '自动'],
-      ['manual', '手动'],
+      ['auto', msg`自动`],
+      ['manual', msg`手动`],
     ],
   },
-  { key: 'panePadding', label: '窗格内边距', tab: 'pane', type: 'number', default: 8, min: 0, max: 40, unit: 'px' },
-  { key: 'rightMarginBars', label: '右侧留白', tab: 'pane', type: 'number', default: 5, min: 0, max: 200, unit: '根' },
-  { key: 'marginTop', label: '上边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
-  { key: 'marginBottom', label: '下边距', tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
-  { key: 'lockCursor', label: '锁定纵向光标', tab: 'pane', type: 'bool', default: false },
+  {
+    key: 'panePadding',
+    label: msg`窗格内边距`,
+    tab: 'pane',
+    type: 'number',
+    default: 8,
+    min: 0,
+    max: 40,
+    unit: 'px',
+  },
+  {
+    key: 'rightMarginBars',
+    label: msg`右侧留白`,
+    tab: 'pane',
+    type: 'number',
+    default: 5,
+    min: 0,
+    max: 200,
+    unit: msg`根`,
+  },
+  { key: 'marginTop', label: msg`上边距`, tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
+  { key: 'marginBottom', label: msg`下边距`, tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
+  { key: 'lockCursor', label: msg`锁定纵向光标`, tab: 'pane', type: 'bool', default: false },
   {
     key: 'showDataWindow',
-    label: '数据窗口',
-    hint: '图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值',
+    label: msg`数据窗口`,
+    hint: msg({ message: '图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值', context: 'tooltip' }),
     tab: 'pane',
     type: 'bool',
     default: false,
-    tip: '图的右侧停靠一栏读数：十字线那一根的时间、开高低收、涨跌、量，以及比较的品种与各指标（含副图）的值；十字线不在图上时读最新一根',
+    tip: msg({
+      message:
+        '图的右侧停靠一栏读数：十字线那一根的时间、开高低收、涨跌、量，以及比较的品种与各指标（含副图）的值；十字线不在图上时读最新一根',
+      context: 'tooltip',
+    }),
   },
   // 最大化的副图（图层 id，空是没有）：图上点按钮存在这里。tab 不在 tabs 里，不进设置窗；折叠存在图层上，先后就是图层的先后。
-  { key: 'maximizedPane', label: '最大化的窗格', tab: 'layout', type: 'text', default: '', maxLength: 64 },
+  { key: 'maximizedPane', label: msg`最大化的窗格`, tab: 'layout', type: 'text', default: '', maxLength: 64 },
 
   {
     key: 'precision',
-    label: '价格精度',
+    label: msg`价格精度`,
     tab: 'source',
     type: 'enum',
     default: 'auto',
     options: [
-      ['auto', '自动'],
+      ['auto', msg`自动`],
       ['0', '1'],
       ['1', '0.1'],
       ['2', '0.01'],
@@ -304,120 +347,151 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'countdown',
-    label: 'K 线倒计时',
-    hint: '现价标签下面一行，写离收柱还有多久',
+    label: msg`K 线倒计时`,
+    hint: msg({ message: '现价标签下面一行，写离收柱还有多久', context: 'tooltip' }),
     tab: 'source',
     type: 'bool',
     default: true,
-    tip: '现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳（照 ATAS 的 Bar Timer）',
+    tip: msg({
+      message: '现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳（照 ATAS 的 Bar Timer）',
+      context: 'tooltip',
+    }),
   },
-  { key: 'priceLine', label: '现价线', tab: 'source', type: 'bool', default: true },
-  { key: 'weekendFilter', label: '过滤周末', tab: 'source', type: 'bool', default: false },
+  { key: 'priceLine', label: msg`现价线`, tab: 'source', type: 'bool', default: true },
+  { key: 'weekendFilter', label: msg`过滤周末`, tab: 'source', type: 'bool', default: false },
   {
     key: 'lightCharts',
-    label: '轻量图表',
+    label: msg`轻量图表`,
     tab: 'source',
     type: 'bool',
     default: false,
-    tip: '关闭热力层与装饰动画，给没有独显的机器',
+    tip: msg({ message: '关闭热力层与装饰动画，给没有独显的机器', context: 'tooltip' }),
   },
 
-  { key: 'chartType', label: '图表类型', tab: 'style', type: 'enum', default: 'candles', options: CHART_TYPES },
+  { key: 'chartType', label: msg`图表类型`, tab: 'style', type: 'enum', default: 'candles', options: CHART_TYPES },
   {
     key: 'favoriteChartTypes',
-    label: '收藏的图表类型',
+    label: msg`收藏的图表类型`,
     tab: 'chartType',
     type: 'multi',
     default: [],
     options: CHART_TYPES,
   },
-  { key: 'upBody', label: '上涨实体', tab: 'style', type: 'color', default: '', tip: COLOR_HINT },
-  { key: 'downBody', label: '下跌实体', tab: 'style', type: 'color', default: '', tip: COLOR_HINT },
-  { key: 'upBorder', label: '上涨边框', tab: 'style', type: 'color', default: '' },
-  { key: 'downBorder', label: '下跌边框', tab: 'style', type: 'color', default: '' },
-  { key: 'upWick', label: '上涨影线', tab: 'style', type: 'color', default: '' },
-  { key: 'downWick', label: '下跌影线', tab: 'style', type: 'color', default: '' },
+  { key: 'upBody', label: msg`上涨实体`, tab: 'style', type: 'color', default: '', tip: COLOR_HINT },
+  { key: 'downBody', label: msg`下跌实体`, tab: 'style', type: 'color', default: '', tip: COLOR_HINT },
+  { key: 'upBorder', label: msg`上涨边框`, tab: 'style', type: 'color', default: '' },
+  { key: 'downBorder', label: msg`下跌边框`, tab: 'style', type: 'color', default: '' },
+  { key: 'upWick', label: msg`上涨影线`, tab: 'style', type: 'color', default: '' },
+  { key: 'downWick', label: msg`下跌影线`, tab: 'style', type: 'color', default: '' },
   // 线类图的颜色与线宽（字段与映射在 style-appearance.ts）。
   ...lineChartFields,
   // K 线着色方式、美国线、读数与成交量颜色（style-appearance.ts）。
   ...barStyleFields,
   {
     key: 'grid',
-    label: '网格',
+    label: msg`网格`,
     tab: 'style',
     type: 'enum',
     default: 'none',
     options: [
-      ['both', '纵横'],
-      ['horizontal', '仅横线'],
-      ['vertical', '仅竖线'],
-      ['none', '无'],
+      ['both', msg`纵横`],
+      ['horizontal', msg`仅横线`],
+      ['vertical', msg`仅竖线`],
+      ['none', msg`无`],
     ],
   },
   ...gridFields,
   {
     key: 'backgroundMode',
-    label: '背景类型',
+    label: msg`背景类型`,
     tab: 'style',
     type: 'enum',
     default: 'solid',
     options: [
-      ['solid', '纯色'],
-      ['gradient', '渐变'],
+      ['solid', msg`纯色`],
+      ['gradient', msg`渐变`],
     ],
-    tip: '渐变：从上到下由「背景」渐变到「背景渐变下端」（照 TradingView 的 Canvas › Background），坐标轴底色跟着渐变，除非单独设了「坐标轴背景」',
+    tip: msg({
+      message:
+        '渐变：从上到下由「背景」渐变到「背景渐变下端」（照 TradingView 的 Canvas › Background），坐标轴底色跟着渐变，除非单独设了「坐标轴背景」',
+      context: 'tooltip',
+    }),
   },
-  { key: 'background', label: '背景', tab: 'style', type: 'color', default: '', tip: '渐变时是上端的颜色' },
   {
-    key: 'backgroundEnd',
-    label: '背景渐变下端',
+    key: 'background',
+    label: msg`背景`,
     tab: 'style',
     type: 'color',
     default: '',
-    tip: '背景类型选「渐变」才看得到；留空用主题的次级底色',
+    tip: msg({ message: '渐变时是上端的颜色', context: 'tooltip' }),
+  },
+  {
+    key: 'backgroundEnd',
+    label: msg`背景渐变下端`,
+    tab: 'style',
+    type: 'color',
+    default: '',
+    tip: msg({ message: '背景类型选「渐变」才看得到；留空用主题的次级底色', context: 'tooltip' }),
   },
   {
     key: 'maxima',
-    label: '极值标注',
+    label: msg`极值标注`,
     tab: 'style',
     type: 'enum',
     default: 'basic',
     options: [
-      ['off', '关'],
-      ['basic', '最高最低'],
-      ['advanced', '波段高低点'],
+      ['off', msg`关`],
+      ['basic', msg`最高最低`],
+      ['advanced', msg`波段高低点`],
     ],
-    tip: '可见范围的最高最低价，或每个波段的高低点与涨跌幅',
+    tip: msg({ message: '可见范围的最高最低价，或每个波段的高低点与涨跌幅', context: 'tooltip' }),
   },
   {
     key: 'cursor',
-    label: '鼠标',
+    label: msg`鼠标`,
     tab: 'style',
     type: 'enum',
     default: 'crosshair',
     options: CURSORS,
-    tip: '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）',
+    tip: msg({
+      message:
+        '十字线：画十字线；圆点：鼠标指针是一个点；箭头：系统箭头。圆点与箭头都不画十字线（图例仍跟着指到的那根柱）',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'valuesTooltip',
-    label: '长按显示数值浮窗',
+    label: msg`长按显示数值浮窗`,
     tab: 'style',
     type: 'bool',
     default: true,
     // 照 TradingView 的浮动数据窗开关（帮助中心 support/solutions/43000759580：在左侧工具栏的光标类型菜单里开关，2026-10-24 读）；英文原名「待核对」。
-    tip: '在图上按住左键，光标下方出现一个浮动数据窗：十字线那一根的时间、开高低收、涨跌、量和各指标的值，松开就收',
+    tip: msg({
+      message:
+        '在图上按住左键，光标下方出现一个浮动数据窗：十字线那一根的时间、开高低收、涨跌、量和各指标的值，松开就收',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'showVolume',
-    label: '成交量',
+    label: msg`成交量`,
     tab: 'style',
     type: 'bool',
     default: true,
-    tip: '图下方的成交量柱；图例里写不写量在「状态栏」页',
+    tip: msg({ message: '图下方的成交量柱；图例里写不写量在「状态栏」页', context: 'tooltip' }),
   },
-  { key: 'volumeHeight', label: '成交量高度', tab: 'style', type: 'number', default: 20, min: 5, max: 50, unit: '%' },
-  { key: 'volumeMa', label: '成交量均线', tab: 'style', type: 'bool', default: false },
-  { key: 'heatmapLayer', label: '订单簿热力层', tab: 'style', type: 'bool', default: false },
+  {
+    key: 'volumeHeight',
+    label: msg`成交量高度`,
+    tab: 'style',
+    type: 'number',
+    default: 20,
+    min: 5,
+    max: 50,
+    unit: '%',
+  },
+  { key: 'volumeMa', label: msg`成交量均线`, tab: 'style', type: 'bool', default: false },
+  { key: 'heatmapLayer', label: msg`订单簿热力层`, tab: 'style', type: 'bool', default: false },
 
   // 状态栏：图例显示什么（字段与映射在 status-line.ts）。
   ...statusLineFields,
@@ -427,60 +501,70 @@ const fields: FieldSpec[] = [
   // 图上的按钮（照 TradingView 的 Canvas › Buttons，排在画布页的最后）。
   {
     key: 'navButtons',
-    label: '导航按钮',
+    label: msg`导航按钮`,
     tab: 'canvas',
     type: 'enum',
     default: 'hover',
     options: BUTTON_MODES,
-    tip: '图下方的缩小、放大、向左滚、向右滚、重置视图。悬停：指针在图上才出现',
+    tip: msg({ message: '图下方的缩小、放大、向左滚、向右滚、重置视图。悬停：指针在图上才出现', context: 'tooltip' }),
   },
   {
     key: 'paneButtons',
-    label: '窗格按钮',
+    label: msg`窗格按钮`,
     tab: 'canvas',
     type: 'enum',
     default: 'hover',
     options: BUTTON_MODES,
-    tip: '副图右上角的上移、下移、折叠、最大化。悬停：只在指针所在的那一格出现',
+    tip: msg({ message: '副图右上角的上移、下移、折叠、最大化。悬停：只在指针所在的那一格出现', context: 'tooltip' }),
   },
   {
     key: 'wheelMode',
-    label: '鼠标滚轮',
+    label: msg`鼠标滚轮`,
     tab: 'canvas',
     type: 'enum',
     default: 'zoom',
     options: WHEEL_MODES,
-    tip: '缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴的同时按同样的倍数缩放价格轴。触控板的横滑与捏合不变',
+    tip: msg({
+      message:
+        '缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴的同时按同样的倍数缩放价格轴。触控板的横滑与捏合不变',
+      context: 'tooltip',
+    }),
   },
 
-  { key: 'priceScale', label: '价格轴', tab: 'priceAxis', type: 'enum', default: 'normal', options: SCALES },
-  { key: 'invertScale', label: '反转', tab: 'priceAxis', type: 'bool', default: false },
-  { key: 'autoScale', label: '自动缩放', tab: 'priceAxis', type: 'bool', default: true },
+  { key: 'priceScale', label: msg`价格轴`, tab: 'priceAxis', type: 'enum', default: 'normal', options: SCALES },
+  { key: 'invertScale', label: msg`反转`, tab: 'priceAxis', type: 'bool', default: false },
+  { key: 'autoScale', label: msg`自动缩放`, tab: 'priceAxis', type: 'bool', default: true },
   {
     key: 'lockPriceRatio',
-    label: '锁定价格与 K 线比例',
+    label: msg`锁定价格与 K 线比例`,
     tab: 'priceAxis',
     type: 'bool',
     default: false,
-    tip: '缩放时间轴时价格范围跟着伸缩，图形的纵横比不变；锁定时自动缩放不起作用，拖价格轴改的就是被锁的比例',
+    tip: msg({
+      message: '缩放时间轴时价格范围跟着伸缩，图形的纵横比不变；锁定时自动缩放不起作用，拖价格轴改的就是被锁的比例',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'scalePriceOnly',
-    label: '只按主图缩放',
+    label: msg`只按主图缩放`,
     tab: 'priceAxis',
     type: 'bool',
     default: false,
-    tip: '价格轴的范围只看主序列的 K 线，不把指标、比较品种和图上的其他东西算进去',
+    tip: msg({
+      message: '价格轴的范围只看主序列的 K 线，不把指标、比较品种和图上的其他东西算进去',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'priceScaleSide',
-    label: '价格轴位置',
+    label: msg`价格轴位置`,
     tab: 'priceAxis',
     type: 'enum',
     default: 'right',
     options: PRICE_SIDES,
   },
-  { key: 'linkPriceAxis', label: '链接价格轴', tab: 'priceAxis', type: 'bool', default: false },
+  { key: 'linkPriceAxis', label: msg`链接价格轴`, tab: 'priceAxis', type: 'bool', default: false },
   // 商品代码（最新价的名称、标签、横线）、现价线的颜色与线型（字段与映射在 style-appearance.ts）。
   ...lastPriceFields,
   // 前一天收盘的标签、横线与颜色（字段在 style-appearance.ts）。
@@ -489,13 +573,16 @@ const fields: FieldSpec[] = [
   ...studyLabelFields,
   ...highLowFields,
   ...bidAskFields,
-  { key: 'axisCountdown', label: '倒计时', tab: 'priceAxis', type: 'enum', default: 'label', options: AXIS_LABEL },
+  { key: 'axisCountdown', label: msg`倒计时`, tab: 'priceAxis', type: 'enum', default: 'label', options: AXIS_LABEL },
   // 涨跌停价线（A 股等有涨跌幅的品种才显示，字段在 style-appearance.ts，画法在 limit-lines.ts）。
   ...limitLineFields,
   {
     key: 'plusButton',
-    label: '加号按钮',
-    hint: '鼠标在图上时，价格轴边上那一价的「+」：在这一价加提醒，回放交易时也能挂单',
+    label: msg`加号按钮`,
+    hint: msg({
+      message: '鼠标在图上时，价格轴边上那一价的「+」：在这一价加提醒，回放交易时也能挂单',
+      context: 'tooltip',
+    }),
     tab: 'priceAxis',
     type: 'bool',
     default: true,
@@ -503,30 +590,38 @@ const fields: FieldSpec[] = [
 
   {
     key: 'timezone',
-    label: '时区',
+    label: msg`时区`,
     tab: 'timeAxis',
     type: 'enum',
     default: 'global',
     get options() {
       return timeZoneOptions()
     },
-    tip: '跟随全局：用菜单 › 设置 › 时区里选的显示时区（默认本地）。交易所：这个品种所在交易所的时区（模拟市场是 UTC）。日线及以上的柱按交易日（UTC 0 点）标日期，不随时区挪',
+    tip: msg({
+      message:
+        '跟随全局：用菜单 › 设置 › 时区里选的显示时区（默认本地）。交易所：这个品种所在交易所的时区（模拟市场是 UTC）。日线及以上的柱按交易日（UTC 0 点）标日期，不随时区挪',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'sessionBreaks',
-    label: '时段分隔线',
+    label: msg`时段分隔线`,
     tab: 'timeAxis',
     type: 'bool',
     default: false,
-    tip: '日内周期每个日界画一条竖线（主图和副图都有），日线及以上不画。日界按 UTC 0 点切，不跟上面的时区；交易所日历（#193）之后再改',
+    tip: msg({
+      message:
+        '日内周期每个日界画一条竖线（主图和副图都有），日线及以上不画。日界按 UTC 0 点切，不跟上面的时区；交易所日历（#193）之后再改',
+      context: 'tooltip',
+    }),
   },
   // 时间标签的星期、日期格式、小时制（字段与映射在 time-axis.ts）。
   ...timeAxisFields,
 
   {
     key: 'footprintContent',
-    group: '显示',
-    label: '内容',
+    group: msg`显示`,
+    label: msg`内容`,
     tab: 'footprint',
     type: 'enum',
     default: 'bidAsk',
@@ -534,8 +629,8 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'footprintMode',
-    group: '显示',
-    label: '显示方式',
+    group: msg`显示`,
+    label: msg`显示方式`,
     tab: 'footprint',
     type: 'enum',
     default: 'fullRow',
@@ -543,49 +638,59 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'footprintColors',
-    group: '显示',
-    label: '配色',
+    group: msg`显示`,
+    label: msg`配色`,
     tab: 'footprint',
     type: 'enum',
     default: 'delta',
     options: FOOTPRINT_COLORS,
   },
-  { key: 'footprintBorders', group: '显示', label: '簇边框', tab: 'footprint', type: 'bool', default: false },
+  { key: 'footprintBorders', group: msg`显示`, label: msg`簇边框`, tab: 'footprint', type: 'bool', default: false },
   {
     key: 'footprintAutoScale',
-    group: '行',
-    label: '自动行高',
+    group: msg`行`,
+    label: msg`自动行高`,
     tab: 'footprint',
     type: 'bool',
     default: true,
-    tip: '照 ATAS 的 Scale · Auto：按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）',
+    tip: msg({
+      message: '照 ATAS 的 Scale · Auto：按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'footprintScale',
-    group: '行',
-    label: '每行几个最小价位',
+    group: msg`行`,
+    label: msg`每行几个最小价位`,
     tab: 'footprint',
     type: 'number',
     default: 1,
     min: 1,
     max: 100_000,
-    tip: '关了自动行高时用',
+    tip: msg({ message: '关了自动行高时用', context: 'tooltip' }),
   },
   {
     key: 'footprintValueArea',
-    group: '显示',
-    label: '价值区（70%）',
+    group: msg`显示`,
+    label: msg`价值区（70%）`,
     tab: 'footprint',
     type: 'bool',
     default: true,
-    tip: '在每根柱左边画一道竖条，标出成交量占七成的那段价位',
+    tip: msg({ message: '在每根柱左边画一道竖条，标出成交量占七成的那段价位', context: 'tooltip' }),
   },
-  { key: 'pocHighlight', group: '显示', label: '高亮最大簇（POC）', tab: 'footprint', type: 'bool', default: true },
-  { key: 'imbalance', group: '失衡', label: '失衡高亮', tab: 'footprint', type: 'bool', default: true },
+  {
+    key: 'pocHighlight',
+    group: msg`显示`,
+    label: msg`高亮最大簇（POC）`,
+    tab: 'footprint',
+    type: 'bool',
+    default: true,
+  },
+  { key: 'imbalance', group: msg`失衡`, label: msg`失衡高亮`, tab: 'footprint', type: 'bool', default: true },
   {
     key: 'imbalanceRate',
-    group: '失衡',
-    label: '失衡比例',
+    group: msg`失衡`,
+    label: msg`失衡比例`,
     tab: 'footprint',
     type: 'number',
     default: 150,
@@ -595,8 +700,8 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'imbalanceVolumeFilter',
-    group: '失衡',
-    label: '失衡最小成交量',
+    group: msg`失衡`,
+    label: msg`失衡最小成交量`,
     tab: 'footprint',
     type: 'number',
     default: 0,
@@ -605,29 +710,39 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'imbalanceMinDiff',
-    group: '失衡',
-    label: '失衡最小差值',
+    group: msg`失衡`,
+    label: msg`失衡最小差值`,
     tab: 'footprint',
     type: 'number',
     default: 0,
     min: 0,
     max: 1_000_000,
   },
-  { key: 'imbalanceIgnoreZero', group: '失衡', label: '忽略零值价位', tab: 'footprint', type: 'bool', default: true },
-  { key: 'imbalanceBold', group: '失衡', label: '失衡数值加粗', tab: 'footprint', type: 'bool', default: false },
+  {
+    key: 'imbalanceIgnoreZero',
+    group: msg`失衡`,
+    label: msg`忽略零值价位`,
+    tab: 'footprint',
+    type: 'bool',
+    default: true,
+  },
+  { key: 'imbalanceBold', group: msg`失衡`, label: msg`失衡数值加粗`, tab: 'footprint', type: 'bool', default: false },
   {
     key: 'additionalFootprint',
-    group: '叠加',
-    label: '叠加第二足迹',
+    group: msg`叠加`,
+    label: msg`叠加第二足迹`,
     tab: 'footprint',
     type: 'bool',
     default: false,
-    tip: '照 ATAS 的 Additional Footprint：同一根柱上再按另一种显示方式画一层，画在第一层上面',
+    tip: msg({
+      message: '照 ATAS 的 Additional Footprint：同一根柱上再按另一种显示方式画一层，画在第一层上面',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'additionalMode',
-    group: '叠加',
-    label: '第二足迹 · 显示方式',
+    group: msg`叠加`,
+    label: msg`第二足迹 · 显示方式`,
     tab: 'footprint',
     type: 'enum',
     default: 'volumeProfile',
@@ -635,8 +750,8 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'additionalColors',
-    group: '叠加',
-    label: '第二足迹 · 配色',
+    group: msg`叠加`,
+    label: msg`第二足迹 · 配色`,
     tab: 'footprint',
     type: 'enum',
     default: 'solid',
@@ -644,8 +759,8 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'additionalContent',
-    group: '叠加',
-    label: '第二足迹 · 内容',
+    group: msg`叠加`,
+    label: msg`第二足迹 · 内容`,
     tab: 'footprint',
     type: 'enum',
     default: 'none',
@@ -654,18 +769,21 @@ const fields: FieldSpec[] = [
 
   {
     key: 'tpoPeriod',
-    group: '时段',
-    label: '一个轮廓多长',
+    group: msg`时段`,
+    label: msg`一个轮廓多长`,
     tab: 'tpo',
     type: 'enum',
     default: 'day',
     options: TPO_PERIODS,
-    tip: '照 TradingView 的 Period：日按 UTC，周从周一起，月从 1 号起；选长一些就是把几天合成一个轮廓',
+    tip: msg({
+      message: '照 TradingView 的 Period：日按 UTC，周从周一起，月从 1 号起；选长一些就是把几天合成一个轮廓',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'tpoSessionStart',
-    group: '时段',
-    label: '日、周从几点开始（UTC）',
+    group: msg`时段`,
+    label: msg`日、周从几点开始（UTC）`,
     tab: 'tpo',
     type: 'number',
     default: 0,
@@ -674,102 +792,109 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'tpoInitialBalance',
-    group: '时段',
-    label: '初始平衡（开头几块）',
+    group: msg`时段`,
+    label: msg`初始平衡（开头几块）`,
     tab: 'tpo',
     type: 'number',
     default: 2,
     min: 0,
     max: 50,
-    tip: '在轮廓左边画一道竖线，标出开头几块的高低；0 不画',
+    tip: msg({ message: '在轮廓左边画一道竖线，标出开头几块的高低；0 不画', context: 'tooltip' }),
   },
   {
     key: 'tpoDisplay',
-    group: '显示',
-    label: '写字母还是画色块',
+    group: msg`显示`,
+    label: msg`写字母还是画色块`,
     tab: 'tpo',
     type: 'enum',
     default: 'letters',
     options: TPO_DISPLAY,
-    tip: '字母写不下时画色块',
+    tip: msg({ message: '字母写不下时画色块', context: 'tooltip' }),
   },
   {
     key: 'tpoSplit',
-    group: '显示',
-    label: '拆开（每块放在自己的时间上）',
+    group: msg`显示`,
+    label: msg`拆开（每块放在自己的时间上）`,
     tab: 'tpo',
     type: 'bool',
     default: false,
-    tip: '照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排',
+    tip: msg({ message: '照 TradingView 的 Split by blocks；默认合并成轮廓，从时段开始往右排', context: 'tooltip' }),
   },
   {
     key: 'tpoValueArea',
-    group: '显示',
-    label: '价值区',
+    group: msg`显示`,
+    label: msg`价值区`,
     tab: 'tpo',
     type: 'number',
     default: 70,
     min: 1,
     max: 100,
     unit: '%',
-    tip: '按 TPO 数算，价值区外的字母淡一些',
+    tip: msg({ message: '按 TPO 数算，价值区外的字母淡一些', context: 'tooltip' }),
   },
   {
     key: 'tpoAutoRows',
-    group: '行',
-    label: '自动行高',
+    group: msg`行`,
+    label: msg`自动行高`,
     tab: 'tpo',
     type: 'bool',
     default: true,
-    tip: '按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）',
+    tip: msg({ message: '按画面上一行至少多高，自己挑几个最小价位并一行（1、2、5、10…）', context: 'tooltip' }),
   },
   {
     key: 'tpoRows',
-    group: '行',
-    label: '每行几个最小价位',
+    group: msg`行`,
+    label: msg`每行几个最小价位`,
     tab: 'tpo',
     type: 'number',
     default: 1,
     min: 1,
     max: 100_000,
-    tip: '关了自动行高时用',
+    tip: msg({ message: '关了自动行高时用', context: 'tooltip' }),
   },
 
   {
     key: 'orderFlowTrades',
-    group: '成交',
-    label: '成交',
+    group: msg`成交`,
+    label: msg`成交`,
     tab: 'orderFlow',
     type: 'enum',
     default: 'cumulative',
     options: ORDER_FLOW_TRADES,
-    tip: '照 ATAS 的 Cumulative / Separated trades：合并时同一毫秒、同一方向连着的几笔（一张单）画成一个，跟磁带一样',
+    tip: msg({
+      message:
+        '照 ATAS 的 Cumulative / Separated trades：合并时同一毫秒、同一方向连着的几笔（一张单）画成一个，跟磁带一样',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'orderFlowMinutes',
-    group: '成交',
-    label: '加载最近',
+    group: msg`成交`,
+    label: msg`加载最近`,
     tab: 'orderFlow',
     type: 'enum',
     default: '15',
     options: ORDER_FLOW_MINUTES,
-    tip: '一笔一根，柱很多：只取最近这么久的逐笔，之后实时接着来',
+    tip: msg({ message: '一笔一根，柱很多：只取最近这么久的逐笔，之后实时接着来', context: 'tooltip' }),
   },
   {
     key: 'orderFlowMinVolume',
-    group: '成交',
-    label: '大单起点（量）',
+    group: msg`成交`,
+    label: msg`大单起点（量）`,
     tab: 'orderFlow',
     type: 'number',
     default: 0,
     min: 0,
     max: 1e12,
-    tip: '到这个量的画成写着量的大圆；0 是自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）',
+    tip: msg({
+      message: '到这个量的画成写着量的大圆；0 是自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'orderFlowShape',
-    group: '显示',
-    label: '形状',
+    group: msg`显示`,
+    label: msg`形状`,
     tab: 'orderFlow',
     type: 'enum',
     default: 'circles',
@@ -777,8 +902,8 @@ const fields: FieldSpec[] = [
   },
   {
     key: 'orderFlowSize',
-    group: '显示',
-    label: '大圆比字宽出',
+    group: msg`显示`,
+    label: msg`大圆比字宽出`,
     tab: 'orderFlow',
     type: 'number',
     default: 10,
@@ -786,105 +911,141 @@ const fields: FieldSpec[] = [
     max: 200,
     unit: 'px',
   },
-  { key: 'orderFlowSmall', group: '显示', label: '小单画成点', tab: 'orderFlow', type: 'bool', default: true },
-  { key: 'orderFlowLine', group: '显示', label: '把各笔的价连成线', tab: 'orderFlow', type: 'bool', default: true },
+  { key: 'orderFlowSmall', group: msg`显示`, label: msg`小单画成点`, tab: 'orderFlow', type: 'bool', default: true },
+  {
+    key: 'orderFlowLine',
+    group: msg`显示`,
+    label: msg`把各笔的价连成线`,
+    tab: 'orderFlow',
+    type: 'bool',
+    default: true,
+  },
 
   {
     key: 'orderQty',
-    label: '数量',
+    label: msg`数量`,
     tab: 'trading',
     type: 'number',
     default: 0,
     min: 0,
     max: 1_000_000,
-    tip: '图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量（1，外汇 1000，照 TradingView）',
+    tip: msg({
+      message: '图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量（1，外汇 1000，照 TradingView）',
+      context: 'tooltip',
+    }),
   },
-  { key: 'showTradingPanel', label: '交易面板', tab: 'trading', type: 'bool', default: false },
+  { key: 'showTradingPanel', label: msg`交易面板`, tab: 'trading', type: 'bool', default: false },
   ONE_TAP_FIELD,
   {
     key: 'positionAccount',
-    label: '仓位账户',
+    label: msg`仓位账户`,
     tab: 'trading',
     type: 'enum',
     default: 'auto',
-    options: [['auto', '自动']],
+    options: [['auto', msg`自动`]],
     accounts: 'position-lines',
     accepts: (value) => value.length > 0 && value.length <= 80,
-    tip: '同一个品种有好几个账户持仓时，图上画哪个账户的仓位线。自动：回放交易中画回放账户，平时画有这个品种仓位的第一个账户。',
+    tip: msg({
+      message:
+        '同一个品种有好几个账户持仓时，图上画哪个账户的仓位线。自动：回放交易中画回放账户，平时画有这个品种仓位的第一个账户。',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'reverseButton',
-    label: '反手按钮',
+    label: msg`反手按钮`,
     tab: 'trading',
     type: 'bool',
     default: true,
-    tip: '仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。',
+    tip: msg({ message: '仓位线左边的 ⇅，点一下反手；一键交易关着时先弹确认。', context: 'tooltip' }),
   },
   {
     key: 'showExecutions',
-    label: '成交标记',
+    label: msg`成交标记`,
     tab: 'trading',
     type: 'bool',
     default: true,
-    tip: '图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。',
+    tip: msg({
+      message:
+        '图上画台账里这个品种的成交：买入蓝色向上的箭头、卖出红色向下的箭头（照 TradingView 的 Trading → Executions）。',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'showExecutionLabels',
-    label: '成交标签',
+    label: msg`成交标签`,
     tab: 'trading',
     type: 'bool',
     default: true,
-    tip: '成交箭头旁写「数量 @ 价」（照 TradingView 的 Trading → Execution labels）。关了「成交标记」时没有箭头，也就没有标签。',
+    tip: msg({
+      message:
+        '成交箭头旁写「数量 @ 价」（照 TradingView 的 Trading → Execution labels）。关了「成交标记」时没有箭头，也就没有标签。',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'tradesAccount',
-    label: '成交与委托账户',
+    label: msg`成交与委托账户`,
     tab: 'trading',
     type: 'enum',
     default: 'all',
-    options: [['all', '全部账户']],
+    options: [['all', msg`全部账户`]],
     accounts: 'unarchived',
     accepts: (value) => value.length > 0 && value.length <= 80,
-    tip: '平时图上画哪些账户的成交箭头和挂单（挂单只读，不能拖、不能撤）：全部账户，或只看一个。回放交易中只画回放账户的，不看这一项。',
+    tip: msg({
+      message:
+        '平时图上画哪些账户的成交箭头和挂单（挂单只读，不能拖、不能撤）：全部账户，或只看一个。回放交易中只画回放账户的，不看这一项。',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'positionPnl',
-    label: '仓位盈亏显示',
+    label: msg`仓位盈亏显示`,
     tab: 'trading',
     type: 'enum',
     default: 'money',
     options: PNL_UNITS,
-    tip: '仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。',
+    tip: msg({
+      message: '仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'bracketPnl',
-    label: '止盈止损盈亏显示',
+    label: msg`止盈止损盈亏显示`,
     tab: 'trading',
     type: 'enum',
     default: 'money',
     options: PNL_UNITS,
-    tip: '止盈、止损线上写的是：成交在那个价上会赚或亏多少，单位和上一项一样可以选。',
+    tip: msg({
+      message: '止盈、止损线上写的是：成交在那个价上会赚或亏多少，单位和上一项一样可以选。',
+      context: 'tooltip',
+    }),
   },
 
-  { key: 'showDrawingRail', label: '显示绘图栏', tab: 'drawing', type: 'bool', default: true },
-  { key: 'railCollapsed', label: '收起绘图栏', tab: 'drawing', type: 'bool', default: false },
+  { key: 'showDrawingRail', label: msg`显示绘图栏`, tab: 'drawing', type: 'bool', default: true },
+  { key: 'railCollapsed', label: msg`收起绘图栏`, tab: 'drawing', type: 'bool', default: false },
   {
     key: 'magnet',
-    label: '磁吸',
+    label: msg`磁吸`,
     tab: 'drawing',
     type: 'enum',
     default: 'off',
     options: [
-      ['off', '关'],
-      ['weak', '弱'],
-      ['strong', '强'],
+      ['off', msg`关`],
+      ['weak', msg`弱`],
+      ['strong', msg`强`],
     ],
-    tip: '十字线的横线吸到指着那根柱的开高低收（弱：十字线 10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时十字线才吸；画图的落点和拖锚点也吸（弱的范围见「磁吸范围」）',
+    tip: msg({
+      message:
+        '十字线的横线吸到指着那根柱的开高低收（弱：十字线 10px 内才吸；强：一律吸最近的一个；线类图型只吸收盘价）。光标是「十字线」时十字线才吸；画图的落点和拖锚点也吸（弱的范围见「磁吸范围」）',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'magnetRadius',
-    label: '磁吸范围',
-    hint: '只影响画图落点的吸附，十字线不变',
+    label: msg`磁吸范围`,
+    hint: msg({ message: '只影响画图落点的吸附，十字线不变', context: 'tooltip' }),
     tab: 'drawing',
     type: 'number',
     default: 50,
@@ -892,26 +1053,34 @@ const fields: FieldSpec[] = [
     max: 100,
     unit: 'px',
     disabledWhen: (settings) => settings.magnet !== 'weak',
-    tip: '弱磁吸的吸附范围（屏幕像素）：画图时落点和拖锚点离最近的开高低收不到这个距离才吸。只影响画图时的落点吸附，十字线不变（它的弱吸附固定 10px）。磁吸选「关」或「强」时不起作用',
+    tip: msg({
+      message:
+        '弱磁吸的吸附范围（屏幕像素）：画图时落点和拖锚点离最近的开高低收不到这个距离才吸。只影响画图时的落点吸附，十字线不变（它的弱吸附固定 10px）。磁吸选「关」或「强」时不起作用',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'snapToIndicators',
-    label: '吸附到指标',
-    hint: '画图落点也吸到主图上的均线、布林带等；十字线不变',
+    label: msg`吸附到指标`,
+    hint: msg({ message: '画图落点也吸到主图上的均线、布林带等；十字线不变', context: 'tooltip' }),
     tab: 'drawing',
     type: 'bool',
     default: false,
     disabledWhen: (settings) => settings.magnet !== 'weak' && settings.magnet !== 'strong',
-    tip: '磁吸开着时，画图的落点和拖锚点除了吸开高低收，也吸主图上叠加的指标（均线、布林带上中下轨、VWAP 等）在那根 K 线的值，取离指针最近的一个（弱磁吸仍受「磁吸范围」限制）。副图里的指标不算。只影响画图时的落点，十字线不变。磁吸选「关」时不起作用',
+    tip: msg({
+      message:
+        '磁吸开着时，画图的落点和拖锚点除了吸开高低收，也吸主图上叠加的指标（均线、布林带上中下轨、VWAP 等）在那根 K 线的值，取离指针最近的一个（弱磁吸仍受「磁吸范围」限制）。副图里的指标不算。只影响画图时的落点，十字线不变。磁吸选「关」时不起作用',
+      context: 'tooltip',
+    }),
   },
-  { key: 'keepDrawing', label: '保持绘图模式', tab: 'drawing', type: 'bool', default: false },
-  { key: 'lockDrawings', label: '锁定全部绘图', tab: 'drawing', type: 'bool', default: false },
-  { key: 'hideDrawings', label: '隐藏绘图', tab: 'drawing', type: 'bool', default: false },
-  { key: 'hideIndicators', label: '隐藏指标', tab: 'drawing', type: 'bool', default: false },
-  { key: 'showFavoritesStrip', label: '收藏条', tab: 'drawing', type: 'bool', default: true },
+  { key: 'keepDrawing', label: msg`保持绘图模式`, tab: 'drawing', type: 'bool', default: false },
+  { key: 'lockDrawings', label: msg`锁定全部绘图`, tab: 'drawing', type: 'bool', default: false },
+  { key: 'hideDrawings', label: msg`隐藏绘图`, tab: 'drawing', type: 'bool', default: false },
+  { key: 'hideIndicators', label: msg`隐藏指标`, tab: 'drawing', type: 'bool', default: false },
+  { key: 'showFavoritesStrip', label: msg`收藏条`, tab: 'drawing', type: 'bool', default: true },
   {
     key: 'drawingFavorites',
-    label: '收藏的绘图工具',
+    label: msg`收藏的绘图工具`,
     tab: 'drawing',
     type: 'multi',
     default: [],
@@ -941,7 +1110,7 @@ const chartTypeButtons = (ctx: PanelContext) => {
         entries={entries}
       />
     )
-  const title = `图表类型：${labelOf(CHART_TYPES, current)}`
+  const title = t({ message: `图表类型：${labelOf(CHART_TYPES, current)}`, context: 'tooltip' })
   if (favorites.length === 0)
     return (
       <DropdownTool
@@ -959,7 +1128,7 @@ const chartTypeButtons = (ctx: PanelContext) => {
     )
   return (
     <>
-      <span role="group" aria-label="收藏的图表类型" className="kc-tool-favorites">
+      <span role="group" aria-label={t`收藏的图表类型`} className="kc-tool-favorites">
         {favorites.map((id) => (
           <ToolButton
             key={id}
@@ -988,12 +1157,12 @@ const chartTypeButtons = (ctx: PanelContext) => {
 const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
   {
     type: 'item',
-    label: '叠加品种…',
+    label: t`叠加品种…`,
     onSelect: () => ctx.openDialog({ type: 'instruments', mode: 'compare' }),
   },
   {
     type: 'item',
-    label: '订单簿热力',
+    label: t`订单簿热力`,
     keys: hotkeyKeys('chart.heatmapLayer'),
     checked: ctx.settings.heatmapLayer === true,
     onSelect: () => toggle(ctx, 'heatmapLayer'),
@@ -1006,14 +1175,14 @@ const tools: ToolSpec[] = [
   { ...symbolTool, cluster: 'symbol' },
   {
     id: 'quickTimeframes',
-    label: '收藏的时间框架',
+    label: msg`收藏的时间框架`,
     side: 'left',
     cluster: 'chart',
     fold: 1,
     render: (ctx) => (
       <Segmented
         size="sm"
-        label="收藏的时间框架"
+        label={t`收藏的时间框架`}
         value={intervalKey(currentInterval(ctx.settings))}
         options={favoriteIntervals(ctx.settings.favoriteTimeframes).map(
           (item) => [intervalKey(item), shortLabel(item)] as const,
@@ -1026,7 +1195,7 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'submenu',
-      label: '收藏的时间框架',
+      label: t`收藏的时间框架`,
       entries: favoriteIntervals(ctx.settings.favoriteTimeframes).map((item): MenuEntry => ({
         type: 'item',
         label: shortLabel(item),
@@ -1037,7 +1206,7 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'timeframe',
-    label: '时间框架',
+    label: msg`时间框架`,
     side: 'left',
     cluster: 'chart',
     fold: 1,
@@ -1045,42 +1214,42 @@ const tools: ToolSpec[] = [
     // 放不下时进 ⋮ 菜单：面板不能嵌在菜单里，打开同一块面板的对话框。
     menu: (ctx) => ({
       type: 'item',
-      label: `时间框架：${timeframeLabel(ctx)}…`,
+      label: t`时间框架：${timeframeLabel(ctx)}…`,
       onSelect: () => ctx.openPanelDialog('timeframes'),
     }),
   },
   {
     id: 'chartType',
-    label: '图表类型',
+    label: msg`图表类型`,
     side: 'left',
     cluster: 'chart',
     fold: 2,
     render: (ctx) => chartTypeButtons(ctx),
     menu: (ctx) => ({
       type: 'submenu',
-      label: `图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`,
+      label: t`图表类型：${labelOf(CHART_TYPES, ctx.settings.chartType)}`,
       icon: <ChartTypeIcon id={String(ctx.settings.chartType)} />,
       entries: chartTypeEntries(ctx),
     }),
   },
   {
     id: 'footprintSettings',
-    label: '足迹图设置',
+    label: msg`足迹图设置`,
     side: 'left',
     // 只有图型是 Footprint 时才有用，别的图型下不占工具条也不进 ⋮（评审：K 线图的 ⋮ 里不该有它）。
     available: (ctx) => ctx.settings.chartType === 'footprint',
     cluster: 'chart',
     fold: 6,
     render: (ctx) => (
-      <ToolButton label="足迹图设置" onClick={() => ctx.toggleSettings('footprint')}>
+      <ToolButton label={t`足迹图设置`} onClick={() => ctx.toggleSettings('footprint')}>
         <Grid3x3 />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '足迹图设置', onSelect: () => ctx.toggleSettings('footprint') }),
+    menu: (ctx) => ({ type: 'item', label: t`足迹图设置`, onSelect: () => ctx.toggleSettings('footprint') }),
   },
   {
     id: 'price',
-    label: '最新价',
+    label: msg`最新价`,
     side: 'left',
     cluster: 'quote',
     fold: 4,
@@ -1088,7 +1257,7 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'marketStats',
-    label: '市场统计',
+    label: msg`市场统计`,
     side: 'left',
     cluster: 'quote',
     fold: 8,
@@ -1096,13 +1265,13 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'drawings',
-    label: '绘制对象',
+    label: msg`绘制对象`,
     side: 'left',
     cluster: 'analyze',
     fold: 3,
     render: (ctx) => (
       <ToolButton
-        label="绘制对象"
+        label={t`绘制对象`}
         pressed={ctx.settings.showDrawingRail === true}
         onClick={() => toggle(ctx, 'showDrawingRail')}
       >
@@ -1111,68 +1280,69 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: '绘制对象',
+      label: t`绘制对象`,
       checked: ctx.settings.showDrawingRail === true,
       onSelect: () => toggle(ctx, 'showDrawingRail'),
     }),
   },
   {
     id: 'indicators',
-    label: '指标',
+    label: msg`指标`,
     side: 'left',
     cluster: 'analyze',
     fold: 2,
     render: (ctx) => (
-      <Tooltip label="指标" hotkey="chart.indicators">
+      <Tooltip label={t`指标`} hotkey="chart.indicators">
         <button type="button" className="kc-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
-          指标{indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
+          <Trans>指标</Trans>
+          {indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
         </button>
       </Tooltip>
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: '指标',
+      label: t`指标`,
       keys: hotkeyKeys('chart.indicators'),
       onSelect: () => ctx.openPanelDialog('indicators'),
     }),
   },
   {
     id: 'indicatorTemplates',
-    label: '指标模板',
+    label: msg`指标模板`,
     side: 'left',
     cluster: 'analyze',
     fold: 6,
     render: (ctx) => (
-      <ToolButton label="指标模板" onClick={() => ctx.openPanelDialog('indicatorTemplates')}>
+      <ToolButton label={t`指标模板`} onClick={() => ctx.openPanelDialog('indicatorTemplates')}>
         <LayoutTemplate />
       </ToolButton>
     ),
-    menu: (ctx) => ({ type: 'item', label: '指标模板…', onSelect: () => ctx.openPanelDialog('indicatorTemplates') }),
+    menu: (ctx) => ({ type: 'item', label: t`指标模板…`, onSelect: () => ctx.openPanelDialog('indicatorTemplates') }),
   },
   {
     id: 'overlays',
-    label: '覆盖层',
+    label: msg`覆盖层`,
     side: 'left',
     cluster: 'analyze',
     fold: 4,
     render: (ctx) => (
       <DropdownTool
-        title="覆盖层"
+        title={t({ message: '覆盖层', context: 'tooltip' })}
         label={
           <>
             <Layers />
-            <span>覆盖层</span>
+            <span>{t`覆盖层`}</span>
           </>
         }
         entries={overlayEntries(ctx)}
         className="kc-tool-text"
       />
     ),
-    menu: (ctx) => ({ type: 'submenu', label: '覆盖层', entries: overlayEntries(ctx) }),
+    menu: (ctx) => ({ type: 'submenu', label: t`覆盖层`, entries: overlayEntries(ctx) }),
   },
   {
     id: 'replay',
-    label: '回放',
+    label: msg`回放`,
     side: 'left',
     cluster: 'analyze',
     fold: 3,
@@ -1183,13 +1353,13 @@ const tools: ToolSpec[] = [
       const problem = on
         ? null
         : mode
-          ? '另一张图正在回放'
+          ? t`另一张图正在回放`
           : ctx.instance.symbol === null
             ? NO_DATA
             : replayBlocker(ctx.settings)
       return {
         type: 'item',
-        label: '回放',
+        label: t`回放`,
         checked: on,
         hint: problem ?? undefined,
         disabled: problem !== null,
@@ -1200,14 +1370,14 @@ const tools: ToolSpec[] = [
   // 撤销、重做（#696，照 TradingView 顶栏的两个按钮）：画图、指标、设置的改动；没有可撤的灰着。
   {
     id: 'undoRedo',
-    label: '撤销 / 重做',
+    label: msg`撤销 / 重做`,
     side: 'left',
     cluster: 'history',
     fold: 4,
     render: (ctx) => (
       <>
         <ToolButton
-          label="撤销"
+          label={t`撤销`}
           hotkey="chart.undo"
           disabled={!ctx.history.undo}
           onClick={() => ctx.dispatch({ type: 'undo' })}
@@ -1215,7 +1385,7 @@ const tools: ToolSpec[] = [
           <Undo2 />
         </ToolButton>
         <ToolButton
-          label="重做"
+          label={t`重做`}
           hotkey="chart.redo"
           disabled={!ctx.history.redo}
           onClick={() => ctx.dispatch({ type: 'redo' })}
@@ -1226,18 +1396,18 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'submenu',
-      label: '撤销 / 重做',
+      label: t`撤销 / 重做`,
       entries: [
         {
           type: 'item',
-          label: '撤销',
+          label: t`撤销`,
           keys: hotkeyKeys('chart.undo'),
           disabled: !ctx.history.undo,
           onSelect: () => ctx.dispatch({ type: 'undo' }),
         },
         {
           type: 'item',
-          label: '重做',
+          label: t`重做`,
           keys: hotkeyKeys('chart.redo'),
           disabled: !ctx.history.redo,
           onSelect: () => ctx.dispatch({ type: 'redo' }),
@@ -1247,50 +1417,62 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'mouse',
-    label: '鼠标',
+    label: msg`鼠标`,
     side: 'left',
     cluster: 'view',
     fold: 4,
-    render: (ctx) => <DropdownTool title="鼠标" label={<MousePointer2 />} entries={cursorEntries(ctx)} />,
-    menu: (ctx) => ({ type: 'submenu', label: '鼠标', entries: cursorEntries(ctx) }),
+    render: (ctx) => (
+      <DropdownTool
+        title={t({ message: '鼠标', context: 'tooltip' })}
+        label={<MousePointer2 />}
+        entries={cursorEntries(ctx)}
+      />
+    ),
+    menu: (ctx) => ({ type: 'submenu', label: t`鼠标`, entries: cursorEntries(ctx) }),
   },
   {
     id: 'hide',
-    label: '隐藏',
-    side: 'left',
-    cluster: 'view',
-    fold: 5,
-    render: (ctx) => <DropdownTool title="隐藏绘图 / 指标" label={<Eye />} entries={hideEntries(ctx)} />,
-    menu: (ctx) => ({ type: 'submenu', label: '隐藏', entries: hideEntries(ctx) }),
-  },
-  {
-    id: 'objects',
-    label: '对象树',
+    label: msg`隐藏`,
     side: 'left',
     cluster: 'view',
     fold: 5,
     render: (ctx) => (
-      <ToolButton label="对象树" hotkey="chart.objects" onClick={() => ctx.openPanelDialog('objects')}>
+      <DropdownTool
+        title={t({ message: '隐藏绘图 / 指标', context: 'tooltip' })}
+        label={<Eye />}
+        entries={hideEntries(ctx)}
+      />
+    ),
+    menu: (ctx) => ({ type: 'submenu', label: t`隐藏`, entries: hideEntries(ctx) }),
+  },
+  {
+    id: 'objects',
+    label: msg`对象树`,
+    side: 'left',
+    cluster: 'view',
+    fold: 5,
+    render: (ctx) => (
+      <ToolButton label={t`对象树`} hotkey="chart.objects" onClick={() => ctx.openPanelDialog('objects')}>
         <ListTree />
       </ToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: '对象树',
+      label: t`对象树`,
       keys: hotkeyKeys('chart.objects'),
       onSelect: () => ctx.openPanelDialog('objects'),
     }),
   },
   {
     id: 'dataWindow',
-    label: '数据窗口',
+    label: msg`数据窗口`,
     side: 'left',
     cluster: 'view',
     fold: 5,
     render: (ctx) => (
       <ToolButton
-        label="数据窗口"
-        title="数据窗口：十字线那一根的读数，停靠在图的右侧"
+        label={t`数据窗口`}
+        title={t({ message: '数据窗口：十字线那一根的读数，停靠在图的右侧', context: 'tooltip' })}
         pressed={ctx.settings.showDataWindow === true}
         onClick={() => toggle(ctx, 'showDataWindow')}
       >
@@ -1299,14 +1481,14 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: '数据窗口',
+      label: t`数据窗口`,
       checked: ctx.settings.showDataWindow === true,
       onSelect: () => toggle(ctx, 'showDataWindow'),
     }),
   },
   {
     id: 'templates',
-    label: '图表模板',
+    label: msg`图表模板`,
     side: 'left',
     cluster: 'view',
     fold: 6,
@@ -1320,21 +1502,21 @@ const tools: ToolSpec[] = [
             </span>
           </>
         }
-        title={`图表模板：${ctx.instance.config.template ?? '未命名'}`}
+        title={t({ message: `图表模板：${ctx.instance.config.template ?? t`未命名`}`, context: 'tooltip' })}
         entries={templateEntries(ctx)}
       />
     ),
-    menu: (ctx) => ({ type: 'submenu', label: '图表模板', entries: templateEntries(ctx) }),
+    menu: (ctx) => ({ type: 'submenu', label: t`图表模板`, entries: templateEntries(ctx) }),
   },
   {
     id: 'tradingPanel',
-    label: '交易面板',
+    label: msg`交易面板`,
     side: 'left',
     cluster: 'trade',
     fold: 6,
     render: (ctx) => (
       <ToolButton
-        label="交易面板"
+        label={t`交易面板`}
         pressed={ctx.settings.showTradingPanel === true}
         onClick={() => toggle(ctx, 'showTradingPanel')}
       >
@@ -1343,29 +1525,35 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: '交易面板',
+      label: t`交易面板`,
       checked: ctx.settings.showTradingPanel === true,
       onSelect: () => toggle(ctx, 'showTradingPanel'),
     }),
   },
   {
     id: 'scale',
-    label: '比例',
+    label: msg`比例`,
     side: 'right',
     cluster: 'axis',
     fold: 5,
-    render: (ctx) => <DropdownTool title="比例" label={<Scaling />} entries={scaleEntries(ctx)} />,
-    menu: (ctx) => ({ type: 'submenu', label: '比例', entries: scaleEntries(ctx) }),
+    render: (ctx) => (
+      <DropdownTool
+        title={t({ message: '比例', context: 'tooltip' })}
+        label={<Scaling />}
+        entries={scaleEntries(ctx)}
+      />
+    ),
+    menu: (ctx) => ({ type: 'submenu', label: t`比例`, entries: scaleEntries(ctx) }),
   },
   {
     id: 'linkPriceAxis',
-    label: '链接价格轴',
+    label: msg`链接价格轴`,
     side: 'right',
     cluster: 'axis',
     fold: 6,
     render: (ctx) => (
       <ToolButton
-        label="链接价格轴"
+        label={t`链接价格轴`}
         pressed={ctx.settings.linkPriceAxis === true}
         onClick={() => toggle(ctx, 'linkPriceAxis')}
       >
@@ -1374,40 +1562,49 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: '链接价格轴',
+      label: t`链接价格轴`,
       checked: ctx.settings.linkPriceAxis === true,
       onSelect: () => toggle(ctx, 'linkPriceAxis'),
     }),
   },
   {
     id: 'screenshot',
-    label: '截图',
+    label: msg`截图`,
     side: 'right',
     cluster: 'capture',
     fold: 5,
     render: (ctx) =>
       ctx.instance.symbol === null ? (
-        <ToolButton label="截图" title={`截图（${NO_DATA}）`} disabled onClick={() => {}}>
+        <ToolButton
+          label={t`截图`}
+          title={t({ message: `截图（${NO_DATA}）`, context: 'tooltip' })}
+          disabled
+          onClick={() => {}}
+        >
           <Camera />
         </ToolButton>
       ) : (
-        <DropdownTool title="截图" label={<Camera />} entries={screenshotEntries(ctx)} />
+        <DropdownTool
+          title={t({ message: '截图', context: 'tooltip' })}
+          label={<Camera />}
+          entries={screenshotEntries(ctx)}
+        />
       ),
     menu: (ctx) =>
       ctx.instance.symbol === null
-        ? { type: 'item', label: '截图', hint: NO_DATA, disabled: true, onSelect: () => {} }
-        : { type: 'submenu', label: '截图', entries: screenshotEntries(ctx) },
+        ? { type: 'item', label: t`截图`, hint: NO_DATA, disabled: true, onSelect: () => {} }
+        : { type: 'submenu', label: t`截图`, entries: screenshotEntries(ctx) },
   },
   {
     id: 'goToDate',
-    label: '转到日期',
+    label: msg`转到日期`,
     side: 'right',
     cluster: 'capture',
     fold: 4,
     render: (ctx) => (
       <ToolButton
-        label="转到日期"
-        title={ctx.instance.symbol ? undefined : `转到日期（${NO_DATA}）`}
+        label={t`转到日期`}
+        title={ctx.instance.symbol ? undefined : t({ message: `转到日期（${NO_DATA}）`, context: 'tooltip' })}
         hotkey="chart.goToDate"
         disabled={ctx.instance.symbol === null}
         onClick={() => ctx.openPanelDialog('goToDate')}
@@ -1419,18 +1616,18 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'settings',
-    label: '设置',
+    label: msg`设置`,
     side: 'right',
     cluster: 'settings',
     fold: 2,
     render: (ctx) => (
-      <ToolButton label="设置" hotkey="chart.settings" onClick={() => ctx.toggleSettings()}>
+      <ToolButton label={t`设置`} hotkey="chart.settings" onClick={() => ctx.toggleSettings()}>
         <Settings />
       </ToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: '设置',
+      label: t`设置`,
       keys: hotkeyKeys('chart.settings'),
       onSelect: () => ctx.toggleSettings(),
     }),
@@ -1441,28 +1638,28 @@ export const chartSpec: PanelSpec = {
   kind: 'chart',
   // 照 OpenMarket 高级设置的小节；周期（柱类型 / 时间框架 / 收藏周期）在工具条和周期菜单里改，不进设置；Footprint、TPO、Order Flow 各单独一页。
   tabs: [
-    ['pane', '面板'],
-    ['source', '来源'],
-    ['style', '样式'],
-    ['statusLine', '状态栏'],
-    ['canvas', '画布'],
-    ['priceAxis', '价格轴'],
-    ['timeAxis', '时间轴'],
+    ['pane', msg({ message: '面板', context: '窗格页' })],
+    ['source', msg`来源`],
+    ['style', msg`样式`],
+    ['statusLine', msg`状态栏`],
+    ['canvas', msg`画布`],
+    ['priceAxis', msg`价格轴`],
+    ['timeAxis', msg`时间轴`],
     ['footprint', FOOTPRINT_NAME],
     ['tpo', TPO_NAME],
     ['orderFlow', 'Order Flow'],
-    ['trading', '交易'],
-    ['drawing', '绘图'],
+    ['trading', msg`交易`],
+    ['drawing', msg`绘图`],
   ],
   fields,
-  settingsTitle: '主图',
+  settingsTitle: msg`主图`,
   // 设置栏标题只写品种与周期（不露出 @sim 这种内部 id）；没选品种写「图表设置」。
   settingsHeading: (ctx) =>
-    ctx.instance.symbol ? `${parseSymbolRef(ctx.instance.symbol).code} · ${timeframeLabel(ctx)}` : '图表设置',
+    ctx.instance.symbol ? `${parseSymbolRef(ctx.instance.symbol).code} · ${timeframeLabel(ctx)}` : t`图表设置`,
   objectTabs: ['footprint', 'tpo', 'orderFlow'],
   layerName: (layer) =>
     isCompare(layer)
-      ? `比较 ${parseSymbolRef(String(layer.params?.symbol ?? '')).code}`
+      ? t`比较 ${parseSymbolRef(String(layer.params?.symbol ?? '')).code}`
       : (indicatorDef(layer.ref)?.name ?? layerDef(layer)?.title ?? layer.ref),
   layerColor,
   indicatorLayers: (ref) => ref !== COMPARE_REF,

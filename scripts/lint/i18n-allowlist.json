@@ -74,7 +74,6 @@
   "src/panels/chart/replay-session.ts",
   "src/panels/chart/replay.ts",
   "src/panels/chart/shared.ts",
-  "src/panels/chart/spec.tsx",
   "src/panels/chart/status-line.ts",
   "src/panels/chart/studies.ts",
   "src/panels/chart/style-appearance.ts",

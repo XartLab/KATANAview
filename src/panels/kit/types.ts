@@ -22,10 +22,10 @@ type FieldBase = {
   key: string
   label: Text
   tab: string
-  group?: string
+  group?: Text
   tip?: Text
   /** 名称下面一行灰字：只写一句用户用得上的话（长的开发笔记放 tip，悬停才看得到）。 */
-  hint?: string
+  hint?: Text
   sync?: SyncChannel
   /** 这一项的改动不进撤销历史，撤销别的设置时也留眼下的值（浏览位置这类视图状态：帮助面板的文档与章节）。带 sync 的本来就不进。 */
   noHistory?: true
@@ -343,10 +343,10 @@ export type ToolSpec = {
 export type PanelSpec = {
   kind: PanelKind
   /** 设置栏的页签（照 OpenMarket 设置栏：一排页签，一次看一页）。字段的 tab 不在这里的，不出现在设置里（工具条等别处已能改）。 */
-  tabs: readonly (readonly [string, string])[]
+  tabs: readonly (readonly [string, Text])[]
   fields: readonly FieldSpec[]
   /** 面板本体在设置栏对象菜单里的名字（图表叫「主图」）。 */
-  settingsTitle?: string
+  settingsTitle?: Text
   /** 设置栏顶上的标题（图表写「品种 · 周期」）；省略时写面板本体的名字。 */
   settingsHeading?: (ctx: PanelContext) => string
   /** 页内按字段 group 分小节的页签（如成交量轨迹的「显示 / 失衡」）；别的页签整页是一节。 */

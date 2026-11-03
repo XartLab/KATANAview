@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
+import { textOf } from '../kit/text'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { DataWindow } from './DataWindow'
 import type { LegendValues } from './LiveChart'
@@ -87,7 +88,7 @@ describe('数据窗口的设置与入口', () => {
 
   it('工具条按钮的 ⋮ 菜单项跟着设置打勾，点一下发 set 动作切换', () => {
     const tool = chartSpec.tools!.find((item) => item.id === 'dataWindow')!
-    expect(tool.label).toBe('数据窗口')
+    expect(textOf(tool.label)).toBe('数据窗口')
     const off = context({ showDataWindow: false })
     const entry = tool.menu!(off.ctx) as Extract<MenuEntry, { type: 'item' }>
     expect(entry).toMatchObject({ label: '数据窗口', checked: false })

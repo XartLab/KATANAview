@@ -422,7 +422,11 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
         {overridden && (
           <ResetItem onClick={() => ctx.dispatch({ type: 'set', key: field.key, value: field.default })} />
         )}
-        {(blocked ?? field.hint) && <span className="kc-field-hint">{blocked ?? field.hint}</span>}
+        {(blocked ?? field.hint) && (
+          <span className="kc-field-hint">
+            {blocked ?? (field.hint === undefined ? undefined : textOf(field.hint))}
+          </span>
+        )}
       </span>
       <span className="kc-field-control">{control}</span>
     </div>

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
+import { sourceText } from './label-text'
+import { textOf } from './text'
 import type { FieldSpec, Layer, LayerInput, LayerParams, PanelConfig, PanelSpec } from './types'
 
 // 设置栏的结构（照 OpenMarket 设置栏，#352）：顶上是对象（面板本体 / 图上每个图层），对象下面一排页签，一次看一页；
@@ -41,19 +43,26 @@ export function settingsObjects(
   const fieldsOf = (tab: string) => spec.fields.filter((field) => field.tab === tab)
   const tabs: SettingsTab[] = spec.tabs
     .filter(([id]) => fieldsOf(id).length > 0)
-    .map(([id, name]): SettingsTab => {
+    .map(([id, tabName]): SettingsTab => {
+      const name = textOf(tabName)
       if (!grouped.has(id))
         return { id, name, kind: 'fields', groups: [{ id, name, fields: fieldsOf(id), resetsTab: true }] }
       const groups = new Map<string, FieldSpec[]>()
       for (const field of fieldsOf(id)) {
-        const group = field.group ?? name
+        // 小节 id 用源文，不随界面语言变；显示的名字现翻。
+        const group = field.group === undefined ? name : sourceText(field.group)
         groups.set(group, [...(groups.get(group) ?? []), field])
       }
       return {
         id,
         name,
         kind: 'fields',
-        groups: [...groups].map(([group, fields]) => ({ id: `${id}:${group}`, name: group, fields, resetsTab: false })),
+        groups: [...groups].map(([group, fields]) => ({
+          id: `${id}:${group}`,
+          name: fields[0].group === undefined ? group : textOf(fields[0].group),
+          fields,
+          resetsTab: false,
+        })),
       }
     })
   // 不用 Lingui 宏：这个文件被 Node 跑的 e2e 经 workspace/model.ts 引入（scripts/e2e-node-macros.test.ts 会拦）。
@@ -74,7 +83,14 @@ export function settingsObjects(
       kind: 'toolbar',
       groups: [{ id: 'toolbar', name: toolbarName, fields: [], resetsTab: false }],
     })
-  const objects: SettingsObject[] = [{ id: PANEL_OBJECT, name: spec.settingsTitle ?? panelName, kind: 'panel', tabs }]
+  const objects: SettingsObject[] = [
+    {
+      id: PANEL_OBJECT,
+      name: spec.settingsTitle === undefined ? panelName : textOf(spec.settingsTitle),
+      kind: 'panel',
+      tabs,
+    },
+  ]
   // 同名的图层（两个 RSI、几条提醒）从第二个起带序号，菜单里才分得开。
   const seen = new Map<string, number>()
   for (const layer of config.layers) {
