@@ -11,7 +11,7 @@ export const SERVICE_NAME = 'katana-service'
  * 与前端、WebSocket 的 hello 用同一个数（市场包 wire 里定，不是三处各写一份）。
  */
 export { PROTOCOL_VERSION } from '@katanaview/market/wire'
-import { PROTOCOL_VERSION } from '@katanaview/market/wire'
+import { isMessage, PROTOCOL_VERSION, type Message } from '@katanaview/market/wire'
 
 export const HEALTH_PATH = '/health'
 /** POST：用 Bearer 换一张 WebSocket 的一次性票据（10 秒、只能用一次、绑定来源）。 */
@@ -29,9 +29,9 @@ export type HealthResponse = {
 
 /**
  * 密钥保险箱的设置（#405）：主进程把系统钥匙串里的主密钥（base64，32 字节）连同密文存放的目录交给服务；
- * 钥匙串用不了就交「用不了」和原因，服务据此明说不能保存密钥，不退回明文。主密钥只走这条私有通道。
+ * 钥匙串用不了就交「用不了」和原因（消息描述符，界面按语言翻），服务据此明说不能保存密钥，不退回明文。主密钥只走这条私有通道。
  */
-export type VaultInit = { directory: string; masterKey: string } | { unavailable: string }
+export type VaultInit = { directory: string; masterKey: string } | { unavailable: Message }
 
 /** 主进程发给服务进程的第一条消息：这一次运行的 token 与允许的来源。token 只走这条私有通道，不进命令行参数、环境变量与日志。 */
 export type InitMessage = {
@@ -67,7 +67,7 @@ const nonEmptyString = (value: unknown): value is string => typeof value === 'st
 function parseVault(value: unknown): { ok: true; vault: VaultInit | undefined } | { ok: false } {
   if (value === undefined) return { ok: true, vault: undefined }
   if (!isRecord(value)) return { ok: false }
-  if (typeof value.unavailable === 'string') return { ok: true, vault: { unavailable: value.unavailable } }
+  if (isMessage(value.unavailable)) return { ok: true, vault: { unavailable: value.unavailable } }
   if (nonEmptyString(value.directory) && nonEmptyString(value.masterKey))
     return { ok: true, vault: { directory: value.directory, masterKey: value.masterKey } }
   return { ok: false }

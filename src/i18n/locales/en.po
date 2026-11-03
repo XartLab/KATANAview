@@ -1884,10 +1884,25 @@ msgstr "instruments has an invalid instrument spec"
 msgid "ledger.backup.badIntent"
 msgstr "intents has an invalid intent: {id}"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.boot.failed"
+msgstr "KATANA Console could not start"
+
 #: src/shell/AboutDialog.tsx
 msgctxt "tooltip"
 msgid "KATANA Console 的版本、版权与源码地址。"
 msgstr "KATANA Console version, copyright and source address."
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.title"
+msgstr "KATANA local service stopped"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.exited"
+msgstr "The KATANA local service exited unexpectedly (exit code {code})."
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6811,6 +6826,11 @@ msgstr "The local service did not select the agreed subprotocol"
 msgid "本机服务没有配外部引擎"
 msgstr "The local service has no external engine configured"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.restartFailed"
+msgstr "The local service could not be restarted: {reason}"
+
 #. placeholder {0}: textOf(service.message)
 #: src/connections/connection-state.ts
 msgid "本机服务没连上：{0}"
@@ -8103,6 +8123,16 @@ msgstr "Paste drawings"
 msgid "系统通知"
 msgstr "Desktop notifications"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.keychainUnavailable"
+msgstr "The system keychain is unavailable, so keys cannot be saved (on Linux, install and unlock libsecret or kwallet, then restart)"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.keychainError"
+msgstr "The system keychain failed, so keys cannot be saved (see the desktop shell log for details)"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "红涨绿跌"
 msgstr "Red up, green down"
@@ -8495,6 +8525,11 @@ msgstr "Saving failed; this change did not take effect ({error})"
 #: src/connections/connection-list.ts
 msgid "行情"
 msgstr "Market data"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.detail"
+msgstr "Market data and connections are unavailable for now; the workspaces in the app are intact. You can restart the local service or quit."
 
 #: src/connections/service-sources.ts
 msgid "行情回放"
@@ -9438,6 +9473,11 @@ msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一
 msgstr "This file's language is {fileLanguage}, which is not the selected {locale}. Importing still works; make sure it is the right file before confirming."
 
 #. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.plaintextOnly"
+msgstr "This machine has no usable system keychain (only a plaintext fallback with a hard-coded password), so keys are not saved"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.ipNotAllowed"
 msgstr "This machine's IP is not on the key's allowlist. Add it in OKX API management, or use a key without an IP binding. {detail}"
@@ -9690,6 +9730,11 @@ msgid "连板梯队"
 msgstr "Limit-up ladder"
 
 #. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.quit"
+msgstr "Quit"
+
+#. js-lingui-explicit-id
 #: packages/market/src/rules.ts
 msgid "market.badge.delist_risk.name"
 msgstr "Delisting risk warning"
@@ -9792,6 +9837,11 @@ msgstr "The config has {0} problems to fix"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.redo.name"
 msgstr "Redo"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.restart"
+msgstr "Restart local service"
 
 #: src/shell/App.tsx
 msgid "重命名标签"

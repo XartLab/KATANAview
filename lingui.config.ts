@@ -22,7 +22,9 @@ export default defineConfig({
       // 包（不引 Lingui 运行时）里给用户看的文字是带 i18n 注释的消息描述符，抽取器照样抽（docs/contributing/i18n.md「包里的文案」）。
       include: [
         '<rootDir>/src',
-        ...['alerts', 'ledger', 'execution', 'market', 'service'].map((name) => `<rootDir>/packages/${name}/src`),
+        ...['alerts', 'ledger', 'execution', 'market', 'service', 'desktop'].map(
+          (name) => `<rootDir>/packages/${name}/src`,
+        ),
       ],
       // 面板目录里的归上一项；src/panels/ 顶层的文件（catalog.ts 等）不属于任何一个面板，留在这一份。
       exclude: [...TESTS, '<rootDir>/src/panels/*/**'],

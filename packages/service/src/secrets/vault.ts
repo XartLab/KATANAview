@@ -182,7 +182,7 @@ export function createVaultFromInit(init: VaultInit | undefined): SecretVault {
         message: '没有系统钥匙串可用：只有桌面版能保存密钥（开发入口的保险箱在内存里）',
       },
     )
-  // 桌面外壳给的原因是它自己写的文字，原样带过去。
+  // 桌面外壳给的原因是它自己写的消息描述符，原样带过去。
   if ('unavailable' in init) return createUnavailableVault(init.unavailable)
   const masterKey = Buffer.from(init.masterKey, 'base64')
   return createFileVault({ directory: init.directory, masterKey })

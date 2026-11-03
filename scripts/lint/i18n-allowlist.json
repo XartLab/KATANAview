@@ -1,6 +1,4 @@
 [
-  "packages/desktop/src/main.ts",
-  "packages/desktop/src/master-key.ts",
   "src/agent/gate.ts",
   "src/agent/ops.ts",
   "src/hotkeys/hotkey-table.ts",

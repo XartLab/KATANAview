@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { parseHostMessage, parseServiceMessage } from './protocol.ts'
 
+const NO_KEYCHAIN = { id: 'desktop.vault.keychainUnavailable', message: '没有钥匙串' }
+
 describe('主进程与服务进程的消息', () => {
   it('init 要有 token、来源清单和版本，别的字段不收', () => {
     expect(
@@ -31,9 +33,9 @@ describe('主进程与服务进程的消息', () => {
       ...base,
       vault: { directory: '/d', masterKey: 'a2V5' },
     })
-    expect(parseHostMessage({ ...base, vault: { unavailable: '没有钥匙串' } })).toEqual({
+    expect(parseHostMessage({ ...base, vault: { unavailable: NO_KEYCHAIN } })).toEqual({
       ...base,
-      vault: { unavailable: '没有钥匙串' },
+      vault: { unavailable: NO_KEYCHAIN },
     })
     expect(parseHostMessage(base)).not.toHaveProperty('vault')
     for (const bad of [
@@ -45,6 +47,7 @@ describe('主进程与服务进程的消息', () => {
       { directory: '', masterKey: 'a2V5' },
       { directory: '/d', masterKey: 1 },
       { unavailable: 1 },
+      { unavailable: '纯字符串不再收，要消息描述符' },
     ])
       expect(parseHostMessage({ ...base, vault: bad })).toBeNull()
   })

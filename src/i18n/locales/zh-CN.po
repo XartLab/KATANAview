@@ -1884,10 +1884,25 @@ msgstr "instruments 里有不合法的品种规格"
 msgid "ledger.backup.badIntent"
 msgstr "intents 里有不合法的意图：{id}"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.boot.failed"
+msgstr "KATANA Console 没能启动"
+
 #: src/shell/AboutDialog.tsx
 msgctxt "tooltip"
 msgid "KATANA Console 的版本、版权与源码地址。"
 msgstr "KATANA Console 的版本、版权与源码地址。"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.title"
+msgstr "KATANA 本机服务已停止"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.exited"
+msgstr "KATANA 本机服务意外退出了（退出码 {code}）。"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6811,6 +6826,11 @@ msgstr "本机服务没有选中约定的子协议"
 msgid "本机服务没有配外部引擎"
 msgstr "本机服务没有配外部引擎"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.restartFailed"
+msgstr "本机服务没能重启：{reason}"
+
 #. placeholder {0}: textOf(service.message)
 #: src/connections/connection-state.ts
 msgid "本机服务没连上：{0}"
@@ -8103,6 +8123,16 @@ msgstr "粘贴绘图"
 msgid "系统通知"
 msgstr "系统通知"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.keychainUnavailable"
+msgstr "系统钥匙串不可用，不能保存密钥（Linux 上装好并解锁 libsecret 或 kwallet 后重启）"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.keychainError"
+msgstr "系统钥匙串出错，不能保存密钥（详情见桌面外壳的日志）"
+
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "红涨绿跌"
 msgstr "红涨绿跌"
@@ -8495,6 +8525,11 @@ msgstr "落盘失败，这次改动没有生效（{error}）"
 #: src/connections/connection-list.ts
 msgid "行情"
 msgstr "行情"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.detail"
+msgstr "行情与连接暂时不可用，界面里的工作区没有丢。可以重启本机服务，或者退出。"
 
 #: src/connections/service-sources.ts
 msgid "行情回放"
@@ -9438,6 +9473,11 @@ msgid "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一
 msgstr "这份文件的语言是 {fileLanguage}，和现在选的 {locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。"
 
 #. js-lingui-explicit-id
+#: packages/desktop/src/master-key.ts
+msgid "desktop.vault.plaintextOnly"
+msgstr "这台机器没有可用的系统钥匙串（只有写死口令的明文后备），不保存密钥"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.ipNotAllowed"
 msgstr "这台机器的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理里把它加上，或换一把没有绑 IP 的密钥。{detail}"
@@ -9690,6 +9730,11 @@ msgid "连板梯队"
 msgstr "连板梯队"
 
 #. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.quit"
+msgstr "退出"
+
+#. js-lingui-explicit-id
 #: packages/market/src/rules.ts
 msgid "market.badge.delist_risk.name"
 msgstr "退市风险警示"
@@ -9792,6 +9837,11 @@ msgstr "配置有 {0} 处要改"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.redo.name"
 msgstr "重做"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.service.crashed.restart"
+msgstr "重启本机服务"
 
 #: src/shell/App.tsx
 msgid "重命名标签"
