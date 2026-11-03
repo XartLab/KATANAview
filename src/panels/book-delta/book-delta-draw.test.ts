@@ -76,6 +76,7 @@ const base: BookDeltaDrawOptions = {
   decimals: 0,
   lastDecimals: 1,
   units: 'base',
+  nowLabel: '现在',
   last: null,
   hover: null,
   selected: null,

@@ -130,6 +130,7 @@ msgid "打开回放交易"
 msgstr "打开回放交易"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/spec.tsx
 msgid "数量"
 msgstr "数量"
 
@@ -189,6 +190,11 @@ msgstr "确认后经执行网关下单；一键交易打开后不再弹这一步
 msgid "空"
 msgstr "空"
 
+#: src/panels/order-ticket/spec.tsx
+msgctxt "tooltip"
+msgid "空着是品种的默认数量：1，外汇 1000。要是十进制数"
+msgstr "空着是品种的默认数量：1，外汇 1000。要是十进制数"
+
 #. placeholder {0}: filled(prices.stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0}"
@@ -232,6 +238,7 @@ msgid "计划：风险 {0} · 盈亏比 {1}R"
 msgstr "计划：风险 {0} · 盈亏比 {1}R"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/spec.tsx
 msgid "订单类型"
 msgstr "订单类型"
 
@@ -262,3 +269,7 @@ msgstr "限价"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "预估强平价"
 msgstr "预估强平价"
+
+#: src/panels/order-ticket/spec.tsx
+msgid "默认"
+msgstr "默认"

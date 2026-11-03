@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { i18n } from '@lingui/core'
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import { type AccountRiskView, LIMIT_INFO, type Level, type LimitKind } from '../../execution/risk'
 import type { Account } from '@katanaview/ledger'
 import { currentText, isEstimate, limitText, lockBrief, ACTION_NAMES } from '../ledger-tables/loss-limits-model'
@@ -94,4 +95,4 @@ export function riskBoard(
   }
 }
 
-export const LEVEL_TEXT: Record<Level, string> = { ok: '正常', near: '接近', breached: '越限' }
+export const LEVEL_TEXT: Record<Level, MessageDescriptor> = { ok: msg`正常`, near: msg`接近`, breached: msg`越限` }

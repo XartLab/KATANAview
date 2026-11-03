@@ -6,3 +6,68 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "{symbol} 成交量统计：最近 24 小时每 30 分钟的主动买、主动卖成交额，指着图看某 30 分钟"
+msgstr "{symbol} 成交量统计：最近 24 小时每 30 分钟的主动买、主动卖成交额，指着图看某 30 分钟"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "24 小时成交额"
+msgstr "24 小时成交额"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "不支持"
+msgstr "不支持"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "主动买"
+msgstr "主动买"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "主动卖"
+msgstr "主动卖"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "最近 24 小时没有成交"
+msgstr "最近 24 小时没有成交"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgctxt "tooltip"
+msgid "最近 24 小时的成交额，按每 30 分钟的典型价折成美元。指着图看某 30 分钟：百分比跟前 30 分钟比；不指着：跟前一个 24 小时比。"
+msgstr "最近 24 小时的成交额，按每 30 分钟的典型价折成美元。指着图看某 30 分钟：百分比跟前 30 分钟比；不指着：跟前一个 24 小时比。"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "出错"
+msgstr "出错"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "分不出主动买、主动卖，成交量统计画不出两条线。"
+msgstr "分不出主动买、主动卖，成交量统计画不出两条线。"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "加载中"
+msgstr "加载中"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "成交量统计不显示任何数字"
+msgstr "成交量统计不显示任何数字"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "正在取 K 线"
+msgstr "正在取 K 线"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "没取到 K 线，过一会儿再取"
+msgstr "没取到 K 线，过一会儿再取"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "没有成交"
+msgstr "没有成交"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "这个数据源的 K 线没有主动买量"
+msgstr "这个数据源的 K 线没有主动买量"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgid "选择一个品种看它 24 小时的成交"
+msgstr "选择一个品种看它 24 小时的成交"

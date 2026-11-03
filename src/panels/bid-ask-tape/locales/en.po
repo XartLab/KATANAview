@@ -6,3 +6,142 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid " · 已冻结"
+msgstr " · Frozen"
+
+#. placeholder {0}: status.rows
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "{0, plural, other {# 段}}"
+msgstr "{0, plural, one {# segment} other {# segments}}"
+
+#. placeholder {0}: hotkeyText('tape.clear')
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "{symbol} Bid/Ask Tape：{0} 清空，右键打开菜单"
+msgstr "{symbol} Bid/Ask Tape: {0} to clear, right-click for the menu"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "{symbol} 每个价差里的成交：最新的在最上面"
+msgstr "{symbol} trades within each spread: newest on top"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "Ask 成交"
+msgstr "Ask volume"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "Bid 成交"
+msgstr "Bid volume"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "Bid/Ask Tape 不显示任何成交"
+msgstr "Bid/Ask Tape shows no trades"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "Bid/Ask Tape 菜单"
+msgstr "Bid/Ask Tape menu"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "不支持"
+msgstr "Not supported"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "买"
+msgstr "Buy"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "价差内"
+msgstr "Inside spread"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "价差外"
+msgstr "Outside spread"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "分不出打在买一、价差内还是卖一。"
+msgstr "Cannot tell whether a trade hit the Bid, inside the spread or the Ask."
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "卖"
+msgstr "Sell"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "复制面板"
+msgstr "Clone panel"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "导出 CSV"
+msgstr "Export CSV"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "成交与累计 Delta"
+msgstr "trades and cumulative Delta"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "打在买一的量（主动卖）与负的 Delta；留空用主题色的跌色"
+msgstr "Volume hit at the Bid (aggressive sell) and negative Delta; leave empty to use the theme down color"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "打在价差里的量；留空用主题色"
+msgstr "Volume traded inside the spread; leave empty to use the theme color"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "打在卖一的量（主动买）与正的 Delta；留空用主题色的涨色"
+msgstr "Volume hit at the Ask (aggressive buy) and positive Delta; leave empty to use the theme up color"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "时间"
+msgstr "Time"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "时间显示毫秒"
+msgstr "Show milliseconds"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "未命名"
+msgstr "Untitled"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "模板"
+msgstr "Templates"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "模板：{name}"
+msgstr "Template: {name}"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "等待"
+msgstr "Waiting"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "等成交…"
+msgstr "Waiting for trades…"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgid "设置"
+msgstr "Settings"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "设置…"
+msgstr "Settings…"
+
+#: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "这一段有高于卖一、低于买一的成交（扫穿）时，那一列用这个颜色；留空用主题色"
+msgstr "Color of the column when a segment has trades above the Ask or below the Bid (sweeps); leave empty to use the theme color"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "这个数据源不提供逐笔成交"
+msgstr "This data source does not provide tick-by-tick trades"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "这个数据源的成交不带买一卖一"
+msgstr "Trades from this data source carry no best Bid/Ask"
+
+#: src/panels/bid-ask-tape/BidAskBody.tsx
+msgid "选择一个品种看它每个价差里的成交"
+msgstr "Select an instrument to see trades within each spread"

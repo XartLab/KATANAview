@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { CircleHelp, ShieldQuestion } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import type { AliceRequest } from '../../connections/alice'
@@ -36,6 +37,7 @@ export function RequestCard({
   requests: readonly AliceRequest[]
   onRespond: (requestId: string, optionId: string, text?: string) => Promise<void>
 }) {
+  const { t } = useLingui()
   /** 这一批答过的请求（队列清空、卡卸掉时归零）；先标上再发，失败了再撤回。 */
   const [answered, setAnswered] = useState<readonly string[]>([])
   const [skipped, setSkipped] = useState<readonly string[]>([])
@@ -85,12 +87,9 @@ export function RequestCard({
       <header className="kc-chat-request-head">
         {permission ? <ShieldQuestion aria-hidden="true" /> : <CircleHelp aria-hidden="true" />}
         <span className="kc-chat-request-kicker">
-          {permission ? '需要你允许' : 'Agent 在问你'}
+          {permission ? t`需要你允许` : t`Agent 在问你`}
           {progress.total > 1 && (
-            <span className="kc-chat-request-count">
-              {' '}
-              · 第 {progress.n} 题，共 {progress.total} 题
-            </span>
+            <span className="kc-chat-request-count"> {t`· 第 ${progress.n} 题，共 ${progress.total} 题`}</span>
           )}
         </span>
       </header>
@@ -129,6 +128,7 @@ function RequestStep({
   onSend: (optionId: string, text?: string) => void
   onSkip: (() => void) | null
 }) {
+  const { t } = useLingui()
   const [answer, setAnswer] = useState('')
   const permission = request.kind === 'permission'
   const rows = rowsOf(request)
@@ -180,7 +180,7 @@ function RequestStep({
                   {key}
                 </kbd>
               )}
-              {row.kind === 'other' ? '其他…' : row.option.label}
+              {row.kind === 'other' ? t`其他…` : row.option.label}
             </Button>
           )
         })}
@@ -198,13 +198,13 @@ function RequestStep({
             className="k-in"
             type={request.secret ? 'password' : 'text'}
             autoComplete="off"
-            aria-label={request.options.length ? '其他回答' : '你的回答'}
-            placeholder={request.options.length ? '写你自己的回答' : '你的回答'}
+            aria-label={request.options.length ? t`其他回答` : t`你的回答`}
+            placeholder={request.options.length ? t`写你自己的回答` : t`你的回答`}
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
           />
           <Button size="sm" type="submit" disabled={!answer.trim()}>
-            回答
+            {t`回答`}
           </Button>
         </form>
       )}
@@ -212,13 +212,14 @@ function RequestStep({
         <footer className="kc-chat-request-foot">
           {keyed.length > 0 && (
             <span className="kc-chat-request-hint">
-              按 {hotkeyText(keyed[0])}
-              {keyed.length > 1 && `–${hotkeyText(keyed[keyed.length - 1])}`} 选，{hotkeyText('request.confirm')} 回答
+              {keyed.length > 1
+                ? t`按 ${hotkeyText(keyed[0])}–${hotkeyText(keyed[keyed.length - 1])} 选，${hotkeyText('request.confirm')} 回答`
+                : t`按 ${hotkeyText(keyed[0])} 选，${hotkeyText('request.confirm')} 回答`}
             </span>
           )}
           {onSkip && (
             <Button size="sm" variant="link" onClick={onSkip}>
-              先跳过
+              {t`先跳过`}
             </Button>
           )}
         </footer>

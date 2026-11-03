@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
+import { labelText } from '../kit/label-text'
 import { bidAskView } from './bid-ask-settings'
 import { bidAskSpec } from './spec'
 
 describe('Bid/Ask Tape 的面板契约与设置', () => {
   it('七列照 ATAS 的顺序；Bid、Ask 是固定列', () => {
-    expect(bidAskSpec.columns?.map((column) => column.label)).toEqual([
+    expect(bidAskSpec.columns?.map((column) => labelText(column.label))).toEqual([
       '时间',
       'Bid',
       'Ask',

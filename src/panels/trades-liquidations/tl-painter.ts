@@ -23,6 +23,8 @@ export type FlowPaintView = {
   decimals: number
   size: SizeFormat
   venueMark: string
+  /** 强平行里被强平那边的字（多头、空头）：Worker 里不翻译，主线程按界面语言给。 */
+  sideNames: { long: string; short: string }
   sound: boolean
 }
 
@@ -120,6 +122,7 @@ export function createFlowPainter(env: PainterEnv, initial: unknown, initialSize
         decimals: view.decimals,
         size: view.size,
         venueMark: view.venueMark,
+        sideNames: view.sideNames,
         now: env.now(),
       })
     },

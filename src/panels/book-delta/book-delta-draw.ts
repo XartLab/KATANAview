@@ -114,6 +114,8 @@ export type BookDeltaDrawOptions = {
   /** 最新价的小数位（品种的价格精度）。 */
   lastDecimals: number
   units: QuantityUnits
+  /** 直方图最后一格下面的字（「现在」）：Worker 里不翻译，主线程按界面语言给。 */
+  nowLabel: string
   last: LastPrice | null
   hover: { x: number; y: number } | null
   selected: number | null
@@ -204,7 +206,7 @@ function drawChart(
   y: number,
   chart: NonNullable<BookDeltaDrawOptions['chart']>,
   hovered: number | null,
-  { width, palette, font, units }: BookDeltaDrawOptions,
+  { width, palette, font, units, nowLabel }: BookDeltaDrawOptions,
 ) {
   g.fillStyle = palette.edge
   g.fillRect(0, y, width, 1)
@@ -230,7 +232,7 @@ function drawChart(
     }
     text(
       g,
-      bucketLabel(chart.starts[i], i === BUCKETS - 1),
+      bucketLabel(chart.starts[i], i === BUCKETS - 1, nowLabel),
       slot * i + slot / 2,
       y + CHART_HEIGHT - 12,
       'center',

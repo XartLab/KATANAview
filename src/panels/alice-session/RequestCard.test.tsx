@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { AliceRequest } from '../../connections/alice'
+import { i18n } from '../../i18n/i18n'
 import type { KeyEventLike } from '../../hotkeys/match'
 import { RequestCard } from './RequestCard'
 import {
@@ -18,6 +21,8 @@ import {
 
 // 提问卡（#1071）。结构用 react-dom/server 渲染出来断言；键盘与排队是纯逻辑（request-card-model），
 // 这里的 press 把「按键 → 效果 → onRespond」接起来，等于组件里 onKeyDown 做的事。浏览器里的真按键见 e2e/alice-session.spec.ts。
+
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 const question = (id: string, extra: Partial<AliceRequest> = {}): AliceRequest => ({
   id,

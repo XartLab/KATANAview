@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
 import { SquarePen } from 'lucide-react'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { PanelSpec } from '../kit/types'
@@ -15,18 +16,18 @@ export const aliceSessionSpec: PanelSpec = {
   tabs: [],
   fields: [
     // 这个面板的会话（JSON，见 connections/agent-session.ts）；工具条的「新对话」清掉它。设置页里不列。
-    { key: 'session', label: '会话', tab: 'session', type: 'text', default: '', maxLength: 400 },
+    { key: 'session', label: msg`会话`, tab: 'session', type: 'text', default: '', maxLength: 400 },
   ],
   tools: [
     {
       id: 'new',
-      label: '新对话',
+      label: msg`新对话`,
       side: 'left',
       keep: true,
       render: (ctx) => (
         <ToolButton
-          label="新对话"
-          title="新对话：这个面板换一个新的会话（旧的还在 OpenAlice 里）"
+          label={t`新对话`}
+          title={t({ message: '新对话：这个面板换一个新的会话（旧的还在 OpenAlice 里）', context: 'tooltip' })}
           disabled={!ctx.settings.session}
           onClick={() => newChat(ctx.dispatch)}
         >
@@ -35,7 +36,7 @@ export const aliceSessionSpec: PanelSpec = {
       ),
       menu: (ctx) => ({
         type: 'item',
-        label: '新对话',
+        label: t`新对话`,
         disabled: !ctx.settings.session,
         onSelect: () => newChat(ctx.dispatch),
       }),

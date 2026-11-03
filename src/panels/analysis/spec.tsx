@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg, t } from '@lingui/core/macro'
 import { MAX_DEFINITION_CHARS } from '../../analysis/definition'
 import { activeTool, BUILT_IN_TOOLS, isMyToolId } from '../../analysis/tools'
 import { groupTool, symbolTool } from '../kit/common-tools'
@@ -22,11 +23,12 @@ const binds = (key: string) => (ctx: PanelContext) =>
 
 export const analysisSpec: PanelSpec = {
   kind: 'analysis',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- PanelSpec.tabs 还是 string（各面板规格一起搬迁时改成描述符）
   tabs: [['analysis', '分析']],
   fields: [
     {
       key: 'tool',
-      label: '工具',
+      label: msg`工具`,
       tab: 'analysis',
       type: 'enum',
       default: BUILT_IN_TOOLS[0].id,
@@ -36,31 +38,31 @@ export const analysisSpec: PanelSpec = {
     },
     {
       key: 'interval',
-      label: '周期',
+      label: msg`周期`,
       tab: 'analysis',
       type: 'enum',
       default: 'H1',
       get options() {
         return intervals()
       },
-      tip: '取 K 线的周期',
+      tip: msg({ message: '取 K 线的周期', context: 'tooltip' }),
     },
     {
       key: 'count',
-      label: '根数',
+      label: msg`根数`,
       tab: 'analysis',
       type: 'number',
       default: 200,
       min: 20,
       max: 2000,
       step: 10,
-      tip: '取最近多少根 K 线来算',
+      tip: msg({ message: '取最近多少根 K 线来算', context: 'tooltip' }),
     },
     // Agent 给的工具的定义（JSON，见 analysis/definition.ts）；有它就不用 tool 选的内置工具。设置页里不列，工具条上换成内置工具时清掉。
     // authored：Agent 经 window.katana 写了它，这个面板带「Agent · 未核对」（#712）。
     {
       key: 'definition',
-      label: '工具定义',
+      label: msg`工具定义`,
       tab: 'view',
       type: 'text',
       default: '',
@@ -68,58 +70,58 @@ export const analysisSpec: PanelSpec = {
       authored: true,
     },
     // 工具里输入控件的值（JSON：{ "名字": 值 }，决策记录 0039）：用户改了就存，换工具时清掉；设置页里不列。
-    { key: 'params', label: '工具参数', tab: 'view', type: 'text', default: '', maxLength: 4000 },
+    { key: 'params', label: msg`工具参数`, tab: 'view', type: 'text', default: '', maxLength: 4000 },
     // 自选列表的选择在工具条上（工具按自选算时才出现），设置页里不列。
-    { key: 'list', label: '自选列表', tab: 'view', type: 'text', default: '', maxLength: 64 },
+    { key: 'list', label: msg`自选列表`, tab: 'view', type: 'text', default: '', maxLength: 64 },
     // 联动组的两个通道（#444、决策记录 0030 第 5 条）：同组的分析组件一起换，受工作区的「组内同步：板块 / 交易日」管。
     // 宿主写进数据模型的 /sector、/tradeDate；空串是没选（板块不筛，交易日按数据集默认的最近一个交易日）。工具条上改，设置页里不列。
-    { key: 'sector', label: '板块', tab: 'view', type: 'text', default: '', maxLength: 64, sync: 'sector' },
-    { key: 'tradeDate', label: '交易日', tab: 'view', type: 'text', default: '', maxLength: 10, sync: 'tradeDate' },
+    { key: 'sector', label: msg`板块`, tab: 'view', type: 'text', default: '', maxLength: 64, sync: 'sector' },
+    { key: 'tradeDate', label: msg`交易日`, tab: 'view', type: 'text', default: '', maxLength: 10, sync: 'tradeDate' },
   ],
   tools: [
     groupTool,
     symbolTool,
     {
       id: 'tool',
-      label: '工具',
+      label: msg`工具`,
       side: 'left',
       keep: true,
       render: (ctx) => <AnalysisToolPicker ctx={ctx} />,
-      menu: (ctx) => ({ type: 'submenu', label: '工具', entries: toolEntries(ctx) }),
+      menu: (ctx) => ({ type: 'submenu', label: t`工具`, entries: toolEntries(ctx) }),
     },
     // 列表清单在个人偏好里，⋮ 菜单拿不到，只说去哪儿选。
     {
       id: 'list',
-      label: '自选列表',
+      label: msg`自选列表`,
       side: 'left',
       keep: true,
       render: (ctx) => <AnalysisListPicker ctx={ctx} />,
-      menu: () => ({ type: 'item', label: '自选列表：放宽面板后在工具条上选', disabled: true, onSelect: () => {} }),
+      menu: () => ({ type: 'item', label: t`自选列表：放宽面板后在工具条上选`, disabled: true, onSelect: () => {} }),
     },
     {
       id: 'tradeDate',
-      label: '交易日',
+      label: msg`交易日`,
       side: 'left',
       keep: true,
       available: binds('tradeDate'),
       render: (ctx) => <TradeDateTool ctx={ctx} />,
       menu: (ctx) => ({
         type: 'item',
-        label: '交易日回到最近一个',
+        label: t`交易日回到最近一个`,
         disabled: !ctx.settings.tradeDate,
         onSelect: () => ctx.dispatch({ type: 'set', key: 'tradeDate', value: '' }),
       }),
     },
     {
       id: 'sector',
-      label: '板块',
+      label: msg`板块`,
       side: 'left',
       keep: true,
       available: binds('sector'),
       render: (ctx) => <SectorTool ctx={ctx} />,
       menu: (ctx) => ({
         type: 'item',
-        label: '清除板块',
+        label: t`清除板块`,
         disabled: !ctx.settings.sector,
         onSelect: () => ctx.dispatch({ type: 'set', key: 'sector', value: '' }),
       }),

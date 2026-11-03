@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { I18nProvider } from '@lingui/react'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import type { ReactNode } from 'react'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { activateLocale, i18n } from '../../i18n/i18n'
 import { log } from '../../logging/log'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 import { CATALOG_ITEMS, catalogItem } from '../catalog'
@@ -8,6 +11,8 @@ import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { isBuilt, specFor } from '../registry'
 import { logsSpec } from './spec'
+
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 function fakeCtx(settings: Record<string, string | boolean | string[]> = {}) {
   const actions: PanelAction[] = []
@@ -180,5 +185,37 @@ describe('日志面板的主体', () => {
     expect(html.match(/role="row"/g)!.length).toBeLessThan(30)
     expect(html).toContain('aria-rowcount="501"')
     expect(html).toContain('height:11000px')
+  })
+})
+
+describe('日志面板切到英文', () => {
+  beforeAll(() => activateLocale('en'))
+  afterAll(() => activateLocale('zh-CN'))
+
+  it('空态、级别开关的读屏名与工具名都是英文；日志行本身不翻', () => {
+    const { ctx } = fakeCtx()
+    const Body = logsSpec.Body
+    const empty = renderToStaticMarkup(
+      <PanelHostContext value={{} as PanelHost}>
+        <Body ctx={ctx} />
+      </PanelHostContext>,
+    )
+    expect(empty).toContain('No logs yet')
+    expect(empty).not.toContain('还没有日志')
+
+    log.error('panel', '炸了')
+    log.error('panel', '又炸了')
+    const toggle = renderToStaticMarkup(<>{tool('level-error').render(ctx)}</>)
+    expect(toggle).toContain('aria-label="Error: 2 entries"')
+    expect(toggle).toContain('title="Hide Error"')
+    expect(tool('level-error').label).toBe('Show Error')
+    const rows = renderToStaticMarkup(
+      <PanelHostContext value={{} as PanelHost}>
+        <Body ctx={ctx} />
+      </PanelHostContext>,
+    )
+    expect(rows).toContain('Time')
+    expect(rows).toContain('Message')
+    expect(rows).toContain('炸了')
   })
 })

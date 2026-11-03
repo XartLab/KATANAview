@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/DataTable'
@@ -32,6 +34,7 @@ const readBundle = (ledger: Parameters<typeof readAccounts>[0]) => ({
 })
 
 export function TradesBody({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
   const { accounts, trades, pending, specs } = useLedgerRead(readBundle)
   const places = useInstrumentPlaces()
   const rows = useMemo(() => tradeRows(trades, accounts, places), [trades, accounts, places])
@@ -42,17 +45,17 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
   const rowMenu = (picked: TradeTableRow[]): MenuEntry[] => [
     {
       type: 'item',
-      label: '在图上打开',
-      hint: ctx.instance.group === null ? '先联动' : undefined,
+      label: t`在图上打开`,
+      hint: ctx.instance.group === null ? t`先联动` : undefined,
       disabled: picked.length !== 1,
       onSelect: () => open(picked[0]),
     },
   ]
   const foot = [
     ctx.instance.group === null
-      ? '没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。'
+      ? t`没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。`
       : null,
-    rows.length >= TABLE_LIMIT ? `只显示最新的 ${TABLE_LIMIT} 笔成交。` : null,
+    rows.length >= TABLE_LIMIT ? t`${plural(TABLE_LIMIT, { other: '只显示最新的 # 笔成交。' })}` : null,
   ].filter((line) => line !== null)
   return (
     <LedgerFrame ctx={ctx}>
@@ -61,17 +64,17 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
         <NoAccountsHint />
       ) : rows.length === 0 ? (
         <PanelState
-          title="还没有成交"
+          title={t`还没有成交`}
           actions={
             <>
               <Button variant="primary" onClick={() => ctx.openPanelDialog('execution')}>
-                补录成交…
+                {t`补录成交…`}
               </Button>
-              <Button onClick={() => ctx.openPanelDialog('import')}>导入 CSV…</Button>
+              <Button onClick={() => ctx.openPanelDialog('import')}>{t`导入 CSV…`}</Button>
             </>
           }
         >
-          <p>补录或导入的成交会出现在这里，最新的在最上面。</p>
+          <p>{t`补录或导入的成交会出现在这里，最新的在最上面。`}</p>
         </PanelState>
       ) : (
         <DataTable
@@ -79,7 +82,7 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
           columns={tradeColumns}
           rows={rows}
           rowId={(row) => row.id}
-          label="交易表"
+          label={t`交易表`}
           exportName="trades"
           defaultSort="time:desc"
           onOpen={open}
