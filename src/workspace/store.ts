@@ -1072,9 +1072,11 @@ export function createConsoleController(
         return ok(outcome.message)
       }
       default:
-        // Agent 交来的动作只在运行时才知道是什么（例：它以为有「标为已核对」）：不认的类型照实拒绝。
+      // Agent 交来的动作只在运行时才知道是什么（例：它以为有「标为已核对」）：不认的类型照实拒绝。
+      {
         const unknownType = String((action as { type?: unknown }).type)
         return fail(t`没有面板动作 ${unknownType}`)
+      }
     }
   }
 

@@ -15,6 +15,9 @@ import type { ActionResult } from '../panels/kit/types'
 
 export const MAX_PROPOSALS = 50
 
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 授权键是机器键，不随界面语言变；显示用的名字另经 t 翻
+const UNKNOWN_AGENT_KEY = 'other:未知'
+
 /** 三处待确认读成同一个形状。#267 的依据、驳回理由、采纳统计都往这个形状上加字段。 */
 export type PendingItem = {
   /** 全局唯一：<kind>:<来源里的 id>。 */
@@ -87,7 +90,8 @@ export function createProposals(options: { now?: () => number; newId?: () => str
 
   function submit(input: ProposalInput): { ok: true; id: string } | { ok: false; message: string } {
     if (store.state.items.filter((item) => item.state === 'pending').length >= MAX_PROPOSALS)
-      return { ok: false, message: t`待确认的最多 ${plural(MAX_PROPOSALS, { other: '# 条' })}，先处理掉一些` }
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只经 gate 作为 Refused(queue-full) 回给 Agent（协议文字），不随界面语言变
+      return { ok: false, message: `待确认的最多 ${MAX_PROPOSALS} 条，先处理掉一些` }
     const id = `a-${newId()}`
     const item: Proposal = {
       id,
@@ -248,7 +252,8 @@ export function collectPending(
         return {
           id: `batch:${batch.id}`,
           kind: 'batch',
-          ...who(batch.agent ?? `other:${t`未知`}`),
+          ...who(batch.agent ?? UNKNOWN_AGENT_KEY),
+          ...(batch.agent ? {} : { agentName: t`未知` }),
           resource: 'ledgerWrite',
           summary: t`${action} ${plural(added, { other: '# 条' })}`,
           detail: { batchId: batch.id, accountId: batch.accountId, added: batch.added, skipped: batch.skipped },

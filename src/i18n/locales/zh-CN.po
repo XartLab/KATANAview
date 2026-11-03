@@ -5987,10 +5987,6 @@ msgstr "待确认 {waiting}"
 msgid "ledger.batch.pendingPrefix"
 msgstr "待确认："
 
-#: src/workspace/proposals.ts
-msgid "待确认的最多 {MAX_PROPOSALS, plural, other {# 条}}，先处理掉一些"
-msgstr "待确认的最多 {MAX_PROPOSALS, plural, other {# 条}}，先处理掉一些"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.tooManyPending"

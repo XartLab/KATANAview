@@ -7513,7 +7513,7 @@ msgstr "Inside"
 
 #: src/panels/chart/DrawingSettingsDialog.tsx
 msgid "重命名"
-msgstr "Reset"
+msgstr "Rename"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/study-input-labels.ts

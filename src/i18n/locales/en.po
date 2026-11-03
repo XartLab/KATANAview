@@ -2907,7 +2907,7 @@ msgstr "Product type"
 
 #: src/workspace/proposals.ts
 msgid "人拒绝了"
-msgstr "Rejected by you"
+msgstr "Rejected by the user"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
@@ -5986,10 +5986,6 @@ msgstr "Pending {waiting}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.pendingPrefix"
 msgstr "Pending: "
-
-#: src/workspace/proposals.ts
-msgid "待确认的最多 {MAX_PROPOSALS, plural, other {# 条}}，先处理掉一些"
-msgstr "At most {MAX_PROPOSALS, plural, one {# pending item} other {# pending items}} allowed; handle some first"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -9159,7 +9155,7 @@ msgstr "Add orders"
 
 #: src/workspace/proposals.ts
 msgid "补录成交"
-msgstr "Add trade"
+msgstr "Add trades"
 
 #: src/workspace/proposals.ts
 msgid "补录资金流水"
@@ -10477,7 +10473,7 @@ msgstr "Redo"
 
 #: src/workspace/PaneFrame.tsx
 msgid "重命名"
-msgstr "Reset"
+msgstr "Rename"
 
 #: src/shell/App.tsx
 msgid "重命名标签"
