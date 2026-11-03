@@ -13,7 +13,7 @@ import { PINE_TITLES } from './pine-titles'
 // ref 相同的就能画；其余等逐笔 / L2 数据接进来再做。
 
 export type IndicatorCategory = 'bidask' | 'clusters' | 'orderflow' | 'book' | 'heat' | 'technical' | 'patterns'
-export type Placement = '副图' | '叠加' | '标记' | 'flow' | '统计' | '热力层'
+export type Placement = 'pane' | 'overlay' | 'marker' | 'flow' | 'stat' | 'heat'
 
 export type IndicatorDef = {
   ref: string
@@ -27,21 +27,74 @@ export type IndicatorDef = {
   placement: Placement
   source: 'ATAS' | 'OpenMarket' | 'ATAS · OpenMarket' | 'ATAS · TradingView' | 'TradingView'
   /** 需要外部数据（持仓量等）；无源时照常列出，标明需要什么。 */
-  external?: string
+  external?: 'open-interest'
 }
 
-export const INDICATOR_CATEGORIES: readonly (readonly [IndicatorCategory, string])[] = [
-  ['orderflow', '订单流'],
-  ['bidask', 'Delta 与量'],
-  ['clusters', '足迹与分布'],
-  ['book', '市场深度'],
-  ['heat', '热力'],
-  ['technical', '技术指标'],
-  ['patterns', 'K 线形态'],
+export const INDICATOR_CATEGORIES: readonly IndicatorCategory[] = [
+  'orderflow',
+  'bidask',
+  'clusters',
+  'book',
+  'heat',
+  'technical',
+  'patterns',
 ]
 
-export const categoryName = (category: IndicatorCategory) =>
-  INDICATOR_CATEGORIES.find(([id]) => id === category)?.[1] ?? category
+/** 分类的名字，现读当前界面语言（显式 id indicator.category.<类>.title）。 */
+const CATEGORY_NAME: Record<IndicatorCategory, () => string> = {
+  orderflow: () => i18n._({ id: 'indicator.category.orderflow.title', message: '订单流' }),
+  bidask: () => i18n._({ id: 'indicator.category.bidask.title', message: 'Delta 与量' }),
+  clusters: () => i18n._({ id: 'indicator.category.clusters.title', message: '足迹与分布' }),
+  book: () => i18n._({ id: 'indicator.category.book.title', message: '市场深度' }),
+  heat: () => i18n._({ id: 'indicator.category.heat.title', message: '热力' }),
+  technical: () => i18n._({ id: 'indicator.category.technical.title', message: '技术指标' }),
+  patterns: () => i18n._({ id: 'indicator.category.patterns.title', message: 'K 线形态' }),
+}
+
+export const categoryName = (category: IndicatorCategory) => CATEGORY_NAME[category]()
+
+/** 位置的名字（副图、叠加……），现读当前界面语言。 */
+const PLACEMENT_NAME: Record<Placement, () => string> = {
+  pane: () => i18n._({ id: 'indicator.placement.pane.title', message: '副图' }),
+  overlay: () => i18n._({ id: 'indicator.placement.overlay.title', message: '叠加' }),
+  marker: () => i18n._({ id: 'indicator.placement.marker.title', message: '标记' }),
+  flow: () => i18n._({ id: 'indicator.placement.flow.title', message: '订单流' }),
+  stat: () => i18n._({ id: 'indicator.placement.stat.title', message: '统计' }),
+  heat: () => i18n._({ id: 'indicator.placement.heat.title', message: '热力层' }),
+}
+
+export const placementName = (placement: Placement) => PLACEMENT_NAME[placement]()
+
+// 搜索别名（只用来搜，不显示）：术语表里的旧名、缩写与换名前的写法，按指标的 ref 挂。
+// 中文写在这里是搜索数据，不是界面文案，所以这一段豁免 katana-i18n/no-cjk-literal（原因：别名按 ref 查，不走文案目录；名字本身仍走 i18n._）。
+// oxlint-disable katana-i18n/no-cjk-literal
+const SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  stochastic: ['KD', 'KDJ', '随机指标 KD'],
+  'kd-fast': ['KD', '快速 KD'],
+  'kd-slow': ['KD', '慢速 KD'],
+  delta: ['成交量差', '成交量增量', '累计成交量差', 'Delta 成交量差'],
+  cvd: ['成交量差', '成交量增量', '累计成交量差', 'CVD 累计成交量差', 'Cumulative Volume Delta'],
+  rsi: ['RSI 相对强弱'],
+  ema: ['EMA 指数均线'],
+  sma: ['SMA 均线'],
+  'ma2-cross': ['双均线交叉'],
+  cci: ['CCI 顺势指标'],
+  mfi: ['MFI 资金流量'],
+  obv: ['OBV 能量潮'],
+  adx: ['ADX 趋向指标'],
+  kama: ['考夫曼自适应均线 KAMA'],
+  pmo: ['价格动量震荡 PMO'],
+  'auto-fib-extension': ['自动斐波那契扩展'],
+  'visible-average-price': ['可见区均价'],
+  'pivots-high-low': ['高低点枢轴'],
+  'cluster-statistics': ['集群统计'],
+  'volume-profile-auto-anchored': ['自动锚定成交量分布'],
+  'volume-profile-visible': ['可见范围成交量分布'],
+  'balance-of-power': ['多空力量平衡'],
+  adl: ['ADL 累积派发线'],
+  'order-flow': ['订单流'],
+}
+// oxlint-enable katana-i18n/no-cjk-literal
 
 const def = (
   ref: string,
@@ -49,7 +102,7 @@ const def = (
   category: IndicatorCategory,
   placement: Placement,
   source: IndicatorDef['source'] = 'ATAS',
-  external?: string,
+  external?: 'open-interest',
 ): IndicatorDef => ({
   ref,
   title,
@@ -61,7 +114,7 @@ const def = (
     return title()
   },
   get aliases() {
-    return otherNames(`study.${ref}.title`)
+    return [...otherNames(`study.${ref}.title`), ...(SEARCH_ALIASES[ref] ?? [])]
   },
 })
 
@@ -70,84 +123,99 @@ export const INDICATORS: readonly IndicatorDef[] = [
     'ask-bid-volume-difference',
     () => i18n._({ id: 'study.ask-bid-volume-difference.title', message: '买卖量差柱' }),
     'bidask',
-    '副图',
+    'pane',
   ),
   def(
     'balance-of-power',
-    () => i18n._({ id: 'study.balance-of-power.title', message: '多空力量平衡' }),
+    () => i18n._({ id: 'study.balance-of-power.title', message: '均势指标 BOP' }),
     'bidask',
-    '副图',
+    'pane',
   ),
-  def('bid-ask', () => i18n._({ id: 'study.bid-ask.title', message: '主买主卖量' }), 'bidask', '副图'),
+  def('bid-ask', () => i18n._({ id: 'study.bid-ask.title', message: '主买主卖量' }), 'bidask', 'pane'),
   def(
     'cumulative-daily-volume',
     () => i18n._({ id: 'study.cumulative-daily-volume.title', message: '日内累计成交量' }),
     'bidask',
-    '副图',
+    'pane',
   ),
-  def('cvd', () => i18n._({ id: 'study.cvd.title', message: 'CVD 累计成交量差' }), 'bidask', '副图'),
-  def('cvd-pro', () => i18n._({ id: 'study.cvd-pro.title', message: 'CVD pro 市场力量' }), 'bidask', '副图'),
-  def('cvd-pro-multi', () => i18n._({ id: 'study.cvd-pro-multi.title', message: 'CVD pro 多品种' }), 'bidask', '副图'),
-  def('delta', () => i18n._({ id: 'study.delta.title', message: 'Delta 成交量差' }), 'bidask', '副图'),
-  def('delta-strength', () => i18n._({ id: 'study.delta-strength.title', message: 'Delta 强度' }), 'bidask', '标记'),
+  def('cvd', () => i18n._({ id: 'study.cvd.title', message: 'CVD' }), 'bidask', 'pane'),
+  def('cvd-pro', () => i18n._({ id: 'study.cvd-pro.title', message: 'CVD pro 市场力量' }), 'bidask', 'pane'),
+  def('cvd-pro-multi', () => i18n._({ id: 'study.cvd-pro-multi.title', message: 'CVD pro 多品种' }), 'bidask', 'pane'),
+  def('delta', () => i18n._({ id: 'study.delta.title', message: 'Delta' }), 'bidask', 'pane'),
+  def('delta-strength', () => i18n._({ id: 'study.delta-strength.title', message: 'Delta 强度' }), 'bidask', 'marker'),
   def(
     'delta-turnaround',
     () => i18n._({ id: 'study.delta-turnaround.title', message: 'Delta 反转' }),
     'bidask',
-    '标记',
+    'marker',
   ),
-  def('spread-volumes', () => i18n._({ id: 'study.spread-volumes.title', message: '价差成交量' }), 'bidask', '叠加'),
-  def('volume', () => i18n._({ id: 'study.volume.title', message: '成交量' }), 'bidask', '副图', 'ATAS · OpenMarket'),
+  def('spread-volumes', () => i18n._({ id: 'study.spread-volumes.title', message: '价差成交量' }), 'bidask', 'overlay'),
+  def('volume', () => i18n._({ id: 'study.volume.title', message: '成交量' }), 'bidask', 'pane', 'ATAS · OpenMarket'),
   def(
     'volume-bar-range-ratio',
     () => i18n._({ id: 'study.volume-bar-range-ratio.title', message: '量程比' }),
     'bidask',
-    '副图',
+    'pane',
   ),
-  def('volume-on-chart', () => i18n._({ id: 'study.volume-on-chart.title', message: '图上成交量' }), 'bidask', '标记'),
+  def(
+    'volume-on-chart',
+    () => i18n._({ id: 'study.volume-on-chart.title', message: '图上成交量' }),
+    'bidask',
+    'marker',
+  ),
   def(
     'volume-per-trade',
     () => i18n._({ id: 'study.volume-per-trade.title', message: '每笔成交量' }),
     'bidask',
-    '副图',
+    'pane',
   ),
   def(
     'volume-spike',
     () => i18n._({ id: 'study.volume-spike.title', message: '成交量异动' }),
     'bidask',
-    '副图',
+    'pane',
     'OpenMarket',
   ),
   def(
     'vsa-better-volume',
     () => i18n._({ id: 'study.vsa-better-volume.title', message: 'VSA 优选成交量' }),
     'bidask',
-    '副图',
+    'pane',
   ),
-  def('vsa-wsd', () => i18n._({ id: 'study.vsa-wsd.title', message: 'VSA WSD 柱' }), 'bidask', '副图'),
+  def('vsa-wsd', () => i18n._({ id: 'study.vsa-wsd.title', message: 'VSA WSD 柱' }), 'bidask', 'pane'),
 
   def(
     'cluster-statistics',
-    () => i18n._({ id: 'study.cluster-statistics.title', message: '集群统计' }),
+    () => i18n._({ id: 'study.cluster-statistics.title', message: '簇统计' }),
     'clusters',
-    '统计',
+    'stat',
   ),
-  def('dynamic-levels', () => i18n._({ id: 'study.dynamic-levels.title', message: '动态价位' }), 'clusters', '叠加'),
+  def('dynamic-levels', () => i18n._({ id: 'study.dynamic-levels.title', message: '动态价位' }), 'clusters', 'overlay'),
   def(
     'dynamic-levels-channel',
     () => i18n._({ id: 'study.dynamic-levels-channel.title', message: '动态价位通道' }),
     'clusters',
-    '叠加',
+    'overlay',
   ),
   def('exhaustion', () => i18n._({ id: 'study.exhaustion.title', message: '衰竭' }), 'clusters', 'flow'),
-  def('imbalance-ratio', () => i18n._({ id: 'study.imbalance-ratio.title', message: '失衡比率' }), 'clusters', '标记'),
+  def(
+    'imbalance-ratio',
+    () => i18n._({ id: 'study.imbalance-ratio.title', message: '失衡比率' }),
+    'clusters',
+    'marker',
+  ),
   def(
     'initial-balance',
     () => i18n._({ id: 'study.initial-balance.title', message: '初始平衡 IB' }),
     'clusters',
-    '叠加',
+    'overlay',
   ),
-  def('maximum-levels', () => i18n._({ id: 'study.maximum-levels.title', message: '最大量价位' }), 'clusters', '叠加'),
+  def(
+    'maximum-levels',
+    () => i18n._({ id: 'study.maximum-levels.title', message: '最大量价位' }),
+    'clusters',
+    'overlay',
+  ),
   def(
     'stacked-imbalance',
     () => i18n._({ id: 'study.stacked-imbalance.title', message: '堆叠失衡' }),
@@ -158,382 +226,420 @@ export const INDICATORS: readonly IndicatorDef[] = [
     'unfinished-auction',
     () => i18n._({ id: 'study.unfinished-auction.title', message: '未完成拍卖' }),
     'clusters',
-    '标记',
+    'marker',
   ),
   def(
     'volume-profile-tpo',
     () => i18n._({ id: 'study.volume-profile-tpo.title', message: '成交量分布与 TPO' }),
     'clusters',
-    '叠加',
+    'overlay',
     'ATAS · OpenMarket',
   ),
   def(
     'volume-profile-auto-anchored',
-    () => i18n._({ id: 'study.volume-profile-auto-anchored.title', message: '自动锚定成交量分布' }),
+    () => i18n._({ id: 'study.volume-profile-auto-anchored.title', message: '自动锚定成交量分布图' }),
     'clusters',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
   def(
     'volume-profile-visible',
-    () => i18n._({ id: 'study.volume-profile-visible.title', message: '可见范围成交量分布' }),
+    () => i18n._({ id: 'study.volume-profile-visible.title', message: '可见范围成交量分布图' }),
     'clusters',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
-  def('vwap-twap', () => i18n._({ id: 'study.vwap-twap.title', message: 'VWAP / TWAP' }), 'clusters', '叠加'),
+  def('vwap-twap', () => i18n._({ id: 'study.vwap-twap.title', message: 'VWAP / TWAP' }), 'clusters', 'overlay'),
 
-  def('absorption', () => i18n._({ id: 'study.absorption.title', message: '吸收' }), 'orderflow', '标记'),
+  def('absorption', () => i18n._({ id: 'study.absorption.title', message: '吸收' }), 'orderflow', 'marker'),
   def(
     'adaptive-big-trades',
     () => i18n._({ id: 'study.adaptive-big-trades.title', message: '自适应大单' }),
     'orderflow',
-    '标记',
+    'marker',
   ),
   def(
     'bars-volume-filter',
     () => i18n._({ id: 'study.bars-volume-filter.title', message: 'K 线量过滤' }),
     'orderflow',
-    '标记',
+    'marker',
   ),
-  def('bars-pattern', () => i18n._({ id: 'study.bars-pattern.title', message: 'Bars Pattern' }), 'orderflow', '标记'),
-  def('big-trades', () => i18n._({ id: 'study.big-trades.title', message: '大单' }), 'orderflow', '标记'),
+  def('bars-pattern', () => i18n._({ id: 'study.bars-pattern.title', message: 'Bars Pattern' }), 'orderflow', 'marker'),
+  def('big-trades', () => i18n._({ id: 'study.big-trades.title', message: '大单' }), 'orderflow', 'marker'),
   def(
     'breakout-retest',
     () => i18n._({ id: 'study.breakout-retest.title', message: '突破回踩信号' }),
     'orderflow',
-    '标记',
+    'marker',
   ),
   def(
     'oi-analyzer',
     () => i18n._({ id: 'study.oi-analyzer.title', message: '持仓量分析' }),
     'orderflow',
-    '副图',
+    'pane',
     'ATAS',
-    '持仓量',
+    'open-interest',
   ),
   def(
     'on-balance-oi',
     () => i18n._({ id: 'study.on-balance-oi.title', message: '能量持仓量' }),
     'orderflow',
-    '副图',
+    'pane',
     'ATAS',
-    '持仓量',
+    'open-interest',
   ),
   def(
     'open-interest',
     () => i18n._({ id: 'study.open-interest.title', message: '持仓量' }),
     'orderflow',
-    '副图',
+    'pane',
     'ATAS',
-    '持仓量',
+    'open-interest',
   ),
-  def('order-block', () => i18n._({ id: 'study.order-block.title', message: '订单块' }), 'orderflow', '叠加'),
-  def('order-flow', () => i18n._({ id: 'study.order-flow.title', message: '订单流' }), 'orderflow', 'flow'),
-  def('speed-of-tape', () => i18n._({ id: 'study.speed-of-tape.title', message: '成交速度' }), 'orderflow', '副图'),
-  def('tape-patterns', () => i18n._({ id: 'study.tape-patterns.title', message: '逐笔形态' }), 'orderflow', '标记'),
+  def('order-block', () => i18n._({ id: 'study.order-block.title', message: '订单块' }), 'orderflow', 'overlay'),
+  def('order-flow', () => i18n._({ id: 'study.order-flow.title', message: '订单流指标' }), 'orderflow', 'flow'),
+  def('speed-of-tape', () => i18n._({ id: 'study.speed-of-tape.title', message: '成交速度' }), 'orderflow', 'pane'),
+  def('tape-patterns', () => i18n._({ id: 'study.tape-patterns.title', message: '逐笔形态' }), 'orderflow', 'marker'),
 
-  def('depth-of-market', () => i18n._({ id: 'study.depth-of-market.title', message: '图上市场深度' }), 'book', '叠加'),
-  def('dom-levels', () => i18n._({ id: 'study.dom-levels.title', message: '市场深度价位' }), 'book', '叠加'),
-  def('dom-power', () => i18n._({ id: 'study.dom-power.title', message: '市场深度力量' }), 'book', '副图'),
-  def('dom-strength', () => i18n._({ id: 'study.dom-strength.title', message: '市场深度强度' }), 'book', '副图'),
+  def(
+    'depth-of-market',
+    () => i18n._({ id: 'study.depth-of-market.title', message: '图上市场深度' }),
+    'book',
+    'overlay',
+  ),
+  def('dom-levels', () => i18n._({ id: 'study.dom-levels.title', message: '市场深度价位' }), 'book', 'overlay'),
+  def('dom-power', () => i18n._({ id: 'study.dom-power.title', message: '市场深度力量' }), 'book', 'pane'),
+  def('dom-strength', () => i18n._({ id: 'study.dom-strength.title', message: '市场深度强度' }), 'book', 'pane'),
 
-  def('heat-cvd', () => i18n._({ id: 'study.heat-cvd.title', message: 'CVD 热力' }), 'heat', '热力层'),
+  def('heat-cvd', () => i18n._({ id: 'study.heat-cvd.title', message: 'CVD 热力' }), 'heat', 'heat'),
   def(
     'heat-market-pressure',
     () => i18n._({ id: 'study.heat-market-pressure.title', message: '市场压力热力' }),
     'heat',
-    '热力层',
+    'heat',
   ),
   def(
     'heat-price-change',
     () => i18n._({ id: 'study.heat-price-change.title', message: '价格变动热力' }),
     'heat',
-    '热力层',
+    'heat',
   ),
-  def('heat-ohlc-plus', () => i18n._({ id: 'study.heat-ohlc-plus.title', message: 'OHLC+ 热力' }), 'heat', '热力层'),
-  def('heat-value-area', () => i18n._({ id: 'study.heat-value-area.title', message: '价值区热力' }), 'heat', '热力层'),
-  def('heat-vwap', () => i18n._({ id: 'study.heat-vwap.title', message: 'VWAP 热力' }), 'heat', '热力层'),
+  def('heat-ohlc-plus', () => i18n._({ id: 'study.heat-ohlc-plus.title', message: 'OHLC+ 热力' }), 'heat', 'heat'),
+  def('heat-value-area', () => i18n._({ id: 'study.heat-value-area.title', message: '价值区热力' }), 'heat', 'heat'),
+  def('heat-vwap', () => i18n._({ id: 'study.heat-vwap.title', message: 'VWAP 热力' }), 'heat', 'heat'),
 
   def(
     'rsi',
-    () => i18n._({ id: 'study.rsi.title', message: 'RSI 相对强弱' }),
+    () => i18n._({ id: 'study.rsi.title', message: '相对强弱指数 RSI' }),
     'technical',
-    '副图',
+    'pane',
     'ATAS · OpenMarket',
   ),
   def(
     'bollinger',
     () => i18n._({ id: 'study.bollinger.title', message: '布林带' }),
     'technical',
-    '叠加',
+    'overlay',
     'ATAS · OpenMarket',
   ),
-  def('macd', () => i18n._({ id: 'study.macd.title', message: 'MACD' }), 'technical', '副图', 'ATAS · OpenMarket'),
+  def('macd', () => i18n._({ id: 'study.macd.title', message: 'MACD' }), 'technical', 'pane', 'ATAS · OpenMarket'),
   def(
     'ema',
-    () => i18n._({ id: 'study.ema.title', message: 'EMA 指数均线' }),
+    () => i18n._({ id: 'study.ema.title', message: '指数移动平均线 EMA' }),
     'technical',
-    '叠加',
+    'overlay',
     'ATAS · OpenMarket',
   ),
-  def('sma', () => i18n._({ id: 'study.sma.title', message: 'SMA 均线' }), 'technical', '叠加', 'ATAS · OpenMarket'),
+  def(
+    'sma',
+    () => i18n._({ id: 'study.sma.title', message: '简单移动平均线 SMA' }),
+    'technical',
+    'overlay',
+    'ATAS · OpenMarket',
+  ),
   def(
     'ma-price-cross',
     () => i18n._({ id: 'study.ma-price-cross.title', message: '价格穿均线' }),
     'technical',
-    '标记',
+    'marker',
     'TradingView',
   ),
   def(
     'ma2-cross',
-    () => i18n._({ id: 'study.ma2-cross.title', message: '双均线交叉' }),
+    () => i18n._({ id: 'study.ma2-cross.title', message: '移动平均双线交叉' }),
     'technical',
-    '标记',
+    'marker',
     'TradingView',
   ),
   def(
     'rsi-divergence',
     () => i18n._({ id: 'study.rsi-divergence.title', message: 'RSI 背离' }),
     'technical',
-    '副图',
+    'pane',
     'TradingView',
   ),
   def(
     'ichimoku',
     () => i18n._({ id: 'study.ichimoku.title', message: '一目均衡表' }),
     'technical',
-    '叠加',
+    'overlay',
     'ATAS · OpenMarket',
   ),
   def(
     'stochastic',
-    () => i18n._({ id: 'study.stochastic.title', message: '随机指标 KD' }),
+    () => i18n._({ id: 'study.stochastic.title', message: '随机指标 STOCH' }),
     'technical',
-    '副图',
+    'pane',
     'ATAS · OpenMarket',
   ),
-  def('kd-fast', () => i18n._({ id: 'study.kd-fast.title', message: '快速 KD' }), 'technical', '副图'),
-  def('kd-slow', () => i18n._({ id: 'study.kd-slow.title', message: '慢速 KD' }), 'technical', '副图'),
-  def('kdj', () => i18n._({ id: 'study.kdj.title', message: 'KDJ' }), 'technical', '副图'),
+  def('kd-fast', () => i18n._({ id: 'study.kd-fast.title', message: '快速随机指标' }), 'technical', 'pane'),
+  def('kd-slow', () => i18n._({ id: 'study.kd-slow.title', message: '慢速随机指标' }), 'technical', 'pane'),
+  def('kdj', () => i18n._({ id: 'study.kdj.title', message: 'KDJ' }), 'technical', 'pane'),
   def(
     'double-stochastic',
     () => i18n._({ id: 'study.double-stochastic.title', message: '双随机' }),
     'technical',
-    '副图',
+    'pane',
   ),
   def(
     'double-stochastic-bressert',
     () => i18n._({ id: 'study.double-stochastic-bressert.title', message: '布氏双随机' }),
     'technical',
-    '副图',
+    'pane',
   ),
   def(
     'stochastic-dinapoli',
     () => i18n._({ id: 'study.stochastic-dinapoli.title', message: '迪纳波利优选随机' }),
     'technical',
-    '副图',
+    'pane',
   ),
   def(
     'stochastic-percentile',
     () => i18n._({ id: 'study.stochastic-percentile.title', message: '百分位随机' }),
     'technical',
-    '副图',
+    'pane',
   ),
   def(
     'stochastic-momentum',
     () => i18n._({ id: 'study.stochastic-momentum.title', message: '随机动量指数 SMI' }),
     'technical',
-    '副图',
+    'pane',
   ),
   def(
     'cci',
-    () => i18n._({ id: 'study.cci.title', message: 'CCI 顺势指标' }),
+    () => i18n._({ id: 'study.cci.title', message: '顺势指标 CCI' }),
     'technical',
-    '副图',
+    'pane',
     'ATAS · OpenMarket',
   ),
   def(
     'mfi',
-    () => i18n._({ id: 'study.mfi.title', message: 'MFI 资金流量' }),
+    () => i18n._({ id: 'study.mfi.title', message: '资金流量指数 MFI' }),
     'technical',
-    '副图',
+    'pane',
     'ATAS · OpenMarket',
   ),
-  def('obv', () => i18n._({ id: 'study.obv.title', message: 'OBV 能量潮' }), 'technical', '副图', 'ATAS · OpenMarket'),
-  def('adl', () => i18n._({ id: 'study.adl.title', message: 'ADL 累积派发线' }), 'technical', '副图', 'OpenMarket'),
+  def(
+    'obv',
+    () => i18n._({ id: 'study.obv.title', message: '能量潮指标 OBV' }),
+    'technical',
+    'pane',
+    'ATAS · OpenMarket',
+  ),
+  def('adl', () => i18n._({ id: 'study.adl.title', message: '累积/派发线 A/D' }), 'technical', 'pane', 'OpenMarket'),
   def(
     'adx',
-    () => i18n._({ id: 'study.adx.title', message: 'ADX 趋向指标' }),
+    () => i18n._({ id: 'study.adx.title', message: '平均趋向指数 ADX' }),
     'technical',
-    '副图',
+    'pane',
     'ATAS · OpenMarket',
   ),
-  def('ama', () => i18n._({ id: 'study.ama.title', message: '自适应均线 AMA' }), 'technical', '叠加'),
+  def('ama', () => i18n._({ id: 'study.ama.title', message: '自适应均线 AMA' }), 'technical', 'overlay'),
   def(
     'kama',
-    () => i18n._({ id: 'study.kama.title', message: '考夫曼自适应均线 KAMA' }),
+    () => i18n._({ id: 'study.kama.title', message: 'Kaufman 自适应移动平均线 KAMA' }),
     'technical',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
   def(
     'smi',
     () => i18n._({ id: 'study.smi.title', message: '随机动量指数 SMI（含 EMA 线）' }),
     'technical',
-    '副图',
+    'pane',
     'TradingView',
   ),
   def(
     'chandelier-exit',
     () => i18n._({ id: 'study.chandelier-exit.title', message: '吊灯止损' }),
     'technical',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
-  def('pmo', () => i18n._({ id: 'study.pmo.title', message: '价格动量震荡 PMO' }), 'technical', '副图', 'TradingView'),
+  def(
+    'pmo',
+    () => i18n._({ id: 'study.pmo.title', message: '价格动量震荡指标 PMO' }),
+    'technical',
+    'pane',
+    'TradingView',
+  ),
   def(
     'linear-regression',
     () => i18n._({ id: 'study.linear-regression.title', message: '线性回归通道' }),
     'technical',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
   def(
     'adaptive-rsi-ma',
     () => i18n._({ id: 'study.adaptive-rsi-ma.title', message: '自适应 RSI 均线' }),
     'technical',
-    '叠加',
+    'overlay',
   ),
   def(
     'bill-williams-ma',
     () => i18n._({ id: 'study.bill-williams-ma.title', message: '比尔威廉斯均线 BWMA' }),
     'technical',
-    '叠加',
+    'overlay',
   ),
-  def('block-ma', () => i18n._({ id: 'study.block-ma.title', message: '分块均线' }), 'technical', '叠加'),
+  def('block-ma', () => i18n._({ id: 'study.block-ma.title', message: '分块均线' }), 'technical', 'overlay'),
   def(
     'gmma',
     () => i18n._({ id: 'study.gmma.title', message: '顾比均线组 GMMA' }),
     'technical',
-    '叠加',
+    'overlay',
     'ATAS · TradingView',
   ),
-  def('moving-median', () => i18n._({ id: 'study.moving-median.title', message: '移动中位数' }), 'technical', '叠加'),
+  def(
+    'moving-median',
+    () => i18n._({ id: 'study.moving-median.title', message: '移动中位数' }),
+    'technical',
+    'overlay',
+  ),
   def(
     'skip-zeros-sma',
     () => i18n._({ id: 'study.skip-zeros-sma.title', message: '跳零简单均线' }),
     'technical',
-    '叠加',
+    'overlay',
   ),
-  def('sine-wave-wma', () => i18n._({ id: 'study.sine-wave-wma.title', message: '正弦加权均线' }), 'technical', '叠加'),
-  def('t3', () => i18n._({ id: 'study.t3.title', message: 'T3 均线' }), 'technical', '叠加'),
-  def('triangular-ma', () => i18n._({ id: 'study.triangular-ma.title', message: '三角均线 TMA' }), 'technical', '叠加'),
-  def('zlema', () => i18n._({ id: 'study.zlema.title', message: '零滞后 EMA' }), 'technical', '叠加'),
+  def(
+    'sine-wave-wma',
+    () => i18n._({ id: 'study.sine-wave-wma.title', message: '正弦加权均线' }),
+    'technical',
+    'overlay',
+  ),
+  def('t3', () => i18n._({ id: 'study.t3.title', message: 'T3 均线' }), 'technical', 'overlay'),
+  def(
+    'triangular-ma',
+    () => i18n._({ id: 'study.triangular-ma.title', message: '三角均线 TMA' }),
+    'technical',
+    'overlay',
+  ),
+  def('zlema', () => i18n._({ id: 'study.zlema.title', message: '零滞后 EMA' }), 'technical', 'overlay'),
   def(
     'auto-fib-extension',
-    () => i18n._({ id: 'study.auto-fib-extension.title', message: '自动斐波那契扩展' }),
+    () => i18n._({ id: 'study.auto-fib-extension.title', message: '自动斐波那契趋势扩展' }),
     'technical',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
   def(
     'auto-fib-retracement',
     () => i18n._({ id: 'study.auto-fib-retracement.title', message: '自动斐波那契回撤' }),
     'technical',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
   def(
     'auto-key-levels',
     () => i18n._({ id: 'study.auto-key-levels.title', message: '自动关键价位' }),
     'technical',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
   def(
     'ma-channel',
     () => i18n._({ id: 'study.ma-channel.title', message: '均线通道' }),
     'technical',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
   def(
     'ma-hamming',
     () => i18n._({ id: 'study.ma-hamming.title', message: '汉明窗均线' }),
     'technical',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
   def(
     'ma-multiple',
     () => i18n._({ id: 'study.ma-multiple.title', message: '多重均线' }),
     'technical',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
   def(
     'visible-average-price',
-    () => i18n._({ id: 'study.visible-average-price.title', message: '可见区均价' }),
+    () => i18n._({ id: 'study.visible-average-price.title', message: '可见平均价格' }),
     'technical',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
   def(
     'psar',
     () => i18n._({ id: 'study.psar.title', message: '抛物线 SAR' }),
     'technical',
-    '叠加',
+    'overlay',
     'ATAS · OpenMarket',
   ),
   def(
     'volume-bubbles',
     () => i18n._({ id: 'study.volume-bubbles.title', message: '成交量气泡' }),
     'technical',
-    '标记',
+    'marker',
     'OpenMarket',
   ),
   def(
     'bar-statistics',
     () => i18n._({ id: 'study.bar-statistics.title', message: 'K 线统计' }),
     'technical',
-    '统计',
+    'stat',
     'OpenMarket',
   ),
   def(
     'pivots',
     () => i18n._({ id: 'study.pivots.title', message: '标准枢轴点' }),
     'technical',
-    '叠加',
+    'overlay',
     'ATAS · TradingView',
   ),
   def(
     'pivots-high-low',
-    () => i18n._({ id: 'study.pivots-high-low.title', message: '高低点枢轴' }),
+    () => i18n._({ id: 'study.pivots-high-low.title', message: '枢轴点高低' }),
     'technical',
-    '标记',
+    'marker',
     'TradingView',
   ),
   def(
     'zigzag',
     () => i18n._({ id: 'study.zigzag.title', message: '之字转向 ZigZag' }),
     'technical',
-    '叠加',
+    'overlay',
     'TradingView',
   ),
-  def('zigzag-pro', () => i18n._({ id: 'study.zigzag-pro.title', message: 'ZigZag pro' }), 'technical', '叠加'),
-  def('td-sequential', () => i18n._({ id: 'study.td-sequential.title', message: 'TD 序列' }), 'technical', '标记'),
-  def('session-color', () => i18n._({ id: 'study.session-color.title', message: '时段着色' }), 'technical', '叠加'),
-  def('round-numbers', () => i18n._({ id: 'study.round-numbers.title', message: '整数关口' }), 'technical', '叠加'),
-  def('daily-lines', () => i18n._({ id: 'study.daily-lines.title', message: '日线价位' }), 'technical', '叠加'),
-  def('gaps', () => i18n._({ id: 'study.gaps.title', message: '缺口' }), 'technical', '叠加', 'ATAS · TradingView'),
-  def('fvg', () => i18n._({ id: 'study.fvg.title', message: 'FVG 公允价值缺口' }), 'technical', '叠加'),
+  def('zigzag-pro', () => i18n._({ id: 'study.zigzag-pro.title', message: 'ZigZag pro' }), 'technical', 'overlay'),
+  def('td-sequential', () => i18n._({ id: 'study.td-sequential.title', message: 'TD 序列' }), 'technical', 'marker'),
+  def('session-color', () => i18n._({ id: 'study.session-color.title', message: '时段着色' }), 'technical', 'overlay'),
+  def('round-numbers', () => i18n._({ id: 'study.round-numbers.title', message: '整数关口' }), 'technical', 'overlay'),
+  def('daily-lines', () => i18n._({ id: 'study.daily-lines.title', message: '日线价位' }), 'technical', 'overlay'),
+  def('gaps', () => i18n._({ id: 'study.gaps.title', message: '缺口' }), 'technical', 'overlay', 'ATAS · TradingView'),
+  def('fvg', () => i18n._({ id: 'study.fvg.title', message: 'FVG 公允价值缺口' }), 'technical', 'overlay'),
   ...PINE_CATALOG.map((item) => {
     // 图表包新增了指标而这里还没给名字时，先用包里的中文名（pine-titles.test.ts 会红，逼着补）。
     const title = PINE_TITLES[item.id] ?? (() => item.title)
     return item.kind === 'pattern'
-      ? def(item.id, title, 'patterns', '标记', 'TradingView')
-      : def(item.id, title, 'technical', studyDef(item.id)?.overlay ? '叠加' : '副图', 'TradingView')
+      ? def(item.id, title, 'patterns', 'marker', 'TradingView')
+      : def(item.id, title, 'technical', studyDef(item.id)?.overlay ? 'overlay' : 'pane', 'TradingView')
   }),
 ]
 
@@ -541,12 +647,17 @@ const BY_REF = new Map(INDICATORS.map((item) => [item.ref, item]))
 export const indicatorDef = (ref: string) => BY_REF.get(ref)
 
 /** 指标还差什么数据才能算：已有计算实现的（只要 K 线，或 K 线自带的主动买入量）不差；订单流要逐笔；盘口与热力要 L2；外部数据单列。 */
+/** 外部数据的名字，现读当前界面语言（显式 id indicator.requires.<数据>）。 */
+const REQUIRES_NAME: Record<'open-interest', () => string> = {
+  'open-interest': () => i18n._({ id: 'indicator.requires.open-interest', message: '持仓量' }),
+}
+
 export function requirementOf(item: IndicatorDef): string | null {
   if (studyDef(item.ref)) return null
-  if (item.external) return item.external
+  if (item.external) return REQUIRES_NAME[item.external]()
   if (item.category === 'technical') return null
   if (item.category === 'book' || item.category === 'heat') return 'L2'
-  return '逐笔'
+  return i18n._({ id: 'indicator.requires.tape', message: '逐笔' })
 }
 
 /** alias 是只靠别的写法（英文原名、中文源文、ref）命中时命中的那个，列表里显示「匹配 …」；靠名字命中是 null。 */

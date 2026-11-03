@@ -81,7 +81,7 @@ describe('图表什么时候从逐笔建柱', () => {
     expect(tradesFor(time, [])).toBeNull()
     expect(chartRule(time, [layer('rsi')])).toBeNull()
     expect(tradesFor({ ...time, chartType: 'footprint' }, [])).toBe('足迹')
-    expect(tradesFor(time, [{ ...layer('cluster-statistics'), hidden: true }])).toBe('集群统计')
+    expect(tradesFor(time, [{ ...layer('cluster-statistics'), hidden: true }])).toBe('簇统计')
     expect(chartRule(time, [layer('cluster-statistics')])).toEqual({ type: 'time', ms: 5 * 60_000 })
     expect(chartRule({ ...time, timeframe: 'W' }, [layer('cluster-statistics')])).toBeNull()
   })

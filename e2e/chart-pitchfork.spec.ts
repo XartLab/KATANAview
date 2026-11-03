@@ -38,7 +38,7 @@ async function pick(page: Page, kind: string) {
   const group = DRAWING_GROUPS.find((item) => item.tools.some((tool) => tool.kind === kind))!
   const tool = group.tools.find((item) => item.kind === kind)!
   await page
-    .getByRole('button', { name: new RegExp(`^${escape(group.name)}：`) })
+    .getByRole('button', { name: new RegExp(`^${escape(group.title())}：`) })
     .first()
     .hover()
   await page.getByRole('menuitem', { name: new RegExp(`^${escape(tool.name)}(\\s|$)`) }).click()

@@ -69,7 +69,7 @@ test('chart-channel-flat-top-bottom', async ({ page }) => {
 })
 
 test('chart-channel-disjoint', async ({ page }) => {
-  await draw(page, '不相交通道', [
+  await draw(page, '不连续通道', [
     { x: 150, y: 260 },
     { x: 450, y: 180 },
     { x: 450, y: 80 },

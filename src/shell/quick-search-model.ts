@@ -41,7 +41,7 @@ export type QuickSearchEntry = {
 
 /** 条目的来源：各个目录由调用的一方从真实的表里取（画图工具、指标目录、面板目录、周期预设、设置页），这里不写死。 */
 export type QuickSearchSources = {
-  drawingTools: readonly { id: string; name: string; keys?: string }[]
+  drawingTools: readonly { id: string; name: string; keys?: string; aliases?: readonly string[] }[]
   indicators: readonly { ref: string; name: string; aliases: readonly string[] }[]
   panels: readonly CatalogItem[]
   timeframes: readonly (readonly [id: string, label: string])[]
@@ -119,7 +119,7 @@ export function quickSearchEntries(sources: QuickSearchSources): QuickSearchEntr
         id: `drawing:${tool.id}`,
         kind: 'drawing',
         title: tool.name,
-        aliases: [tool.id],
+        aliases: [tool.id, ...(tool.aliases ?? [])],
         ...(tool.keys ? { keys: tool.keys } : {}),
         run: chart({ type: 'drawingTool', tool: tool.id }),
       })

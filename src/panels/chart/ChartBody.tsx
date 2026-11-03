@@ -198,7 +198,7 @@ function GroupButton({
             openOnHover
             delay={250}
             className={`kc-rail-tool${active ? ' is-on' : ''}${active && armed?.sticky ? ' is-sticky' : ''}`}
-            aria-label={`${group.name}：${current.name}`}
+            aria-label={`${group.title()}：${current.name}`}
             onPointerLeave={() => {
               pickedByClick.current = false
             }}
@@ -218,15 +218,15 @@ function GroupButton({
         </Tooltip>
         <Menu.Portal>
           <Menu.Positioner className="kc-menu-positioner" side="right" align="start" sideOffset={4}>
-            <Menu.Popup className="k-pop" aria-label={group.name}>
-              <div className="k-pop-group">{group.name}</div>
+            <Menu.Popup className="k-pop" aria-label={group.title()}>
+              <div className="k-pop-group">{group.title()}</div>
               {group.tools.map((tool, at) => {
                 const starred = favorites.includes(tool.id)
                 const heading = tool.section && tool.section !== group.tools[at - 1]?.section ? tool.section : null
                 return (
                   <Fragment key={tool.id}>
                     {heading && group.tools.some((item) => item.section !== tool.section) && (
-                      <div className="k-pop-group">{heading}</div>
+                      <div className="k-pop-group">{heading()}</div>
                     )}
                     <div className="kc-tool-menu-row">
                       <Menu.Item
@@ -267,11 +267,11 @@ function GroupButton({
         </Menu.Portal>
       </Menu.Root>
       {group.tools.length > 1 && (
-        <Tooltip side="right" label={`展开${group.name}`} disabled={open}>
+        <Tooltip side="right" label={`展开${group.title()}`} disabled={open}>
           <button
             type="button"
             className="kc-rail-expand"
-            aria-label={`展开${group.name}`}
+            aria-label={`展开${group.title()}`}
             aria-haspopup="menu"
             aria-expanded={open}
             onClick={() => setOpen(true)}
