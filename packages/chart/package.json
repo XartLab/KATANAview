@@ -67,13 +67,13 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",
     "@fontsource-variable/inter": "5.3.0",
-    "@playwright/test": "1.64.1",
+    "@playwright/test": "1.56.1",
     "@types/node": "22.20.5",
     "@types/three": "0.187.0",
     "publint": "0.3.25",
     "three": "0.187.0",
     "typescript": "7.0.2",
-    "vite-plus": "catalog:"
+    "vite-plus": "1.4.0"
   },
   "peerDependencies": {
     "three": "^0.186.1"
