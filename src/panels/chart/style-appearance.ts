@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Text } from '../kit/text'
+import { msg } from '@lingui/core/macro'
 import type { AxisLabelMode, ChartColors, ChartOptions } from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'
 import { clamped, colorOrNull, LINE_STYLES } from './canvas-appearance'
@@ -31,16 +33,16 @@ const DEFAULT = { lineWidth: 2, lineOpacity: 100, lastPriceStyle: 'dashed', last
  * 百分比是可见范围第一根收盘到现价的涨跌，不用把价格轴切成百分比；「根据坐标值」按价格轴写（百分比、以 100 为基准的轴上写那个轴的值）。
  */
 export const LAST_PRICE_FORMATS = [
-  ['scale', '根据坐标值'],
-  ['priceAndPercent', '价格和百分比值'],
-] as const satisfies readonly (readonly [ChartOptions['lastPrice']['format'], string])[]
+  ['scale', msg`根据坐标值`],
+  ['priceAndPercent', msg`价格和百分比值`],
+] as const satisfies readonly (readonly [ChartOptions['lastPrice']['format'], Text])[]
 
 /** 商品代码（最新价）的三个部分：标签上的品种名、价格轴上的最新价标签、最新价横线。 */
 export const SYMBOL_LABEL_PARTS = [
-  ['name', '名称'],
-  ['value', '值'],
-  ['line', '线形图'],
-] as const satisfies readonly (readonly [string, string])[]
+  ['name', msg`名称`],
+  ['value', msg`值`],
+  ['line', msg`线形图`],
+] as const satisfies readonly (readonly [string, Text])[]
 export type SymbolLabelPart = (typeof SYMBOL_LABEL_PARTS)[number][0]
 /** 出厂：价格轴上有最新价标签和横线，标签上不带品种名（跟加这项设置之前图上画的一样）。 */
 const DEFAULT_SYMBOL_LABEL: readonly SymbolLabelPart[] = ['value', 'line']
@@ -62,65 +64,78 @@ export function lastPriceShown(settings: Record<string, unknown>): { label: Axis
 }
 
 /** 线类图：折线、带标记折线、阶梯线、面积图。基线图用涨跌色，不在其中。 */
-const LINE_TYPES = '折线、带标记折线、阶梯线、面积图'
 
 /** 设置 › 样式，放在涨跌色的后面。 */
 export const lineChartFields: FieldSpec[] = [
   {
     key: 'lineChartColor',
-    label: '线类图颜色',
+    label: msg`线类图颜色`,
     tab: 'style',
     type: 'color',
     default: '',
-    tip: `${LINE_TYPES}的线、面积和最新点的脉冲；留空用主题的橙色`,
+    tip: msg({
+      message: '折线、带标记折线、阶梯线、面积图的线、面积和最新点的脉冲；留空用主题的橙色',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'lineChartWidth',
-    label: '线类图线宽',
+    label: msg`线类图线宽`,
     tab: 'style',
     type: 'number',
     default: DEFAULT.lineWidth,
     min: 1,
     max: 4,
     unit: 'px',
-    tip: `${LINE_TYPES}的线宽`,
+    tip: msg({ message: '折线、带标记折线、阶梯线、面积图的线宽', context: 'tooltip' }),
   },
   {
     key: 'lineChartOpacity',
-    label: '线类图透明度',
+    label: msg`线类图透明度`,
     tab: 'style',
     type: 'number',
     default: DEFAULT.lineOpacity,
     min: 0,
     max: 100,
     unit: '%',
-    tip: `${LINE_TYPES}的线、面积、标记的不透明度，100% 是不透明（照 TradingView 线类图的「透明度」）`,
+    tip: msg({
+      message:
+        '折线、带标记折线、阶梯线、面积图的线、面积、标记的不透明度，100% 是不透明（照 TradingView 线类图的「透明度」）',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'baselineAtPrevClose',
-    label: '昨收为基准',
-    hint: '基线图的基准线画在行情里交易所给的昨收上，价格轴围绕它上下对称（A 股的分时）',
+    label: msg`昨收为基准`,
+    hint: msg({
+      message: '基线图的基准线画在行情里交易所给的昨收上，价格轴围绕它上下对称（A 股的分时）',
+      context: 'tooltip',
+    }),
     tab: 'style',
     type: 'bool',
     default: false,
     requires: 'priceLimit',
-    tip: '昨收是行情里交易所给的那个价（除权日是除权参考价），不从 K 线推；行情没给昨收时回到基线在窗格正中。只在基线图下起作用',
+    tip: msg({
+      message:
+        '昨收是行情里交易所给的那个价（除权日是除权参考价），不从 K 线推；行情没给昨收时回到基线在窗格正中。只在基线图下起作用',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'baselineUpColor',
-    label: '基线图上涨线色',
+    label: msg`基线图上涨线色`,
     tab: 'style',
     type: 'color',
     default: '',
-    tip: '基线图零线以上的线与面积；留空跟上涨实体的颜色',
+    tip: msg({ message: '基线图零线以上的线与面积；留空跟上涨实体的颜色', context: 'tooltip' }),
   },
   {
     key: 'baselineDownColor',
-    label: '基线图下跌线色',
+    label: msg`基线图下跌线色`,
     tab: 'style',
     type: 'color',
     default: '',
-    tip: '基线图零线以下的线与面积；留空跟下跌实体的颜色',
+    tip: msg({ message: '基线图零线以下的线与面积；留空跟下跌实体的颜色', context: 'tooltip' }),
   },
 ]
 
@@ -129,9 +144,9 @@ export const lineChartFields: FieldSpec[] = [
  * 全部模式的名字，这里只做两种能从价格直接判出来的：开收比较、收盘比上一根收盘，其余待核对）。
  */
 export const CANDLE_DIRECTIONS = [
-  ['openClose', '收盘比开盘'],
-  ['prevClose', '收盘比上一根收盘'],
-] as const satisfies readonly (readonly [ChartOptions['candleDirection'], string])[]
+  ['openClose', msg`收盘比开盘`],
+  ['prevClose', msg`收盘比上一根收盘`],
+] as const satisfies readonly (readonly [ChartOptions['candleDirection'], Text])[]
 
 /**
  * 美国线、K 线着色、读数与成交量颜色（设置 › 样式）。
@@ -143,71 +158,81 @@ export const CANDLE_DIRECTIONS = [
 export const barStyleFields: FieldSpec[] = [
   {
     key: 'candleDirection',
-    label: 'K 线着色方式',
+    label: msg`K 线着色方式`,
     tab: 'style',
     type: 'enum',
     default: 'openClose',
     options: CANDLE_DIRECTIONS,
-    tip: '收盘比开盘：收盘不低于开盘算涨；收盘比上一根收盘：收盘不低于上一根的收盘算涨。蜡烛、美国线、高低柱、成交量柱都按它着色（空心蜡烛本来就按上一根收盘）',
+    tip: msg({
+      message:
+        '收盘比开盘：收盘不低于开盘算涨；收盘比上一根收盘：收盘不低于上一根的收盘算涨。蜡烛、美国线、高低柱、成交量柱都按它着色（空心蜡烛本来就按上一根收盘）',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'barsWidth',
-    label: '美国线线宽',
+    label: msg`美国线线宽`,
     tab: 'style',
     type: 'number',
     default: 1,
     min: 1,
     max: 4,
     unit: 'px',
-    tip: '图表类型选「美国线」时竖线与开收短横的粗细',
+    tip: msg({ message: '图表类型选「美国线」时竖线与开收短横的粗细', context: 'tooltip' }),
   },
   {
     key: 'barsDoji',
-    label: '美国线十字星色',
+    label: msg`美国线十字星色`,
     tab: 'style',
     type: 'color',
     default: '',
-    tip: '美国线开盘等于收盘的那根的颜色；留空跟上涨实体的颜色',
+    tip: msg({ message: '美国线开盘等于收盘的那根的颜色；留空跟上涨实体的颜色', context: 'tooltip' }),
   },
   {
     key: 'barsOpenTick',
-    label: '美国线开盘短横',
+    label: msg`美国线开盘短横`,
     tab: 'style',
     type: 'bool',
     default: true,
-    tip: '竖线左边那条，在开盘价上；两条都关只画竖线（高低）',
+    tip: msg({ message: '竖线左边那条，在开盘价上；两条都关只画竖线（高低）', context: 'tooltip' }),
   },
   {
     key: 'barsCloseTick',
-    label: '美国线收盘短横',
+    label: msg`美国线收盘短横`,
     tab: 'style',
     type: 'bool',
     default: true,
-    tip: '竖线右边那条，在收盘价上；两条都关只画竖线（高低）',
+    tip: msg({ message: '竖线右边那条，在收盘价上；两条都关只画竖线（高低）', context: 'tooltip' }),
   },
   {
     key: 'ohlcColor',
-    label: '开高低收读数颜色',
+    label: msg`开高低收读数颜色`,
     tab: 'style',
     type: 'color',
     default: '',
-    tip: '图例里「开 高 低 收」四个读数的字色；留空用主题的正文色',
+    tip: msg({ message: '图例里「开 高 低 收」四个读数的字色；留空用主题的正文色', context: 'tooltip' }),
   },
   {
     key: 'volumeUpColor',
-    label: '上涨成交量颜色',
+    label: msg`上涨成交量颜色`,
     tab: 'style',
     type: 'color',
     default: '',
-    tip: '成交量柱里涨的那根；留空用上涨实体的颜色压 28% 透明，给了就按这个颜色（不透明）画',
+    tip: msg({
+      message: '成交量柱里涨的那根；留空用上涨实体的颜色压 28% 透明，给了就按这个颜色（不透明）画',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'volumeDownColor',
-    label: '下跌成交量颜色',
+    label: msg`下跌成交量颜色`,
     tab: 'style',
     type: 'color',
     default: '',
-    tip: '成交量柱里跌的那根；留空用下跌实体的颜色压 28% 透明，给了就按这个颜色（不透明）画',
+    tip: msg({
+      message: '成交量柱里跌的那根；留空用下跌实体的颜色压 28% 透明，给了就按这个颜色（不透明）画',
+      context: 'tooltip',
+    }),
   },
 ]
 
@@ -215,39 +240,50 @@ export const barStyleFields: FieldSpec[] = [
 export const lastPriceFields: FieldSpec[] = [
   {
     key: 'symbolLabel',
-    label: '商品代码',
+    label: msg`商品代码`,
     tab: 'priceAxis',
     type: 'multi',
     default: [...DEFAULT_SYMBOL_LABEL],
     options: SYMBOL_LABEL_PARTS,
-    dropdown: { empty: '隐藏' },
-    tip: '名称：价格轴上写品种名（跟「值」一起勾带在最新价标签上，只勾名称就是一块只写品种名的标签）；值：价格轴上的最新价标签；线形图：最新价横线。都不选就是隐藏',
+    dropdown: { empty: msg`隐藏` },
+    tip: msg({
+      message:
+        '名称：价格轴上写品种名（跟「值」一起勾带在最新价标签上，只勾名称就是一块只写品种名的标签）；值：价格轴上的最新价标签；线形图：最新价横线。都不选就是隐藏',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'lastPriceColor',
-    label: '最新价颜色',
+    label: msg`最新价颜色`,
     tab: 'priceAxis',
     type: 'color',
     default: '',
-    tip: '现价线和价格轴上现价标签的颜色；留空跟涨跌：最新一根涨用上涨色、跌用下跌色',
+    tip: msg({
+      message: '现价线和价格轴上现价标签的颜色；留空跟涨跌：最新一根涨用上涨色、跌用下跌色',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'lastPriceStyle',
-    label: '最新价线型',
+    label: msg`最新价线型`,
     tab: 'priceAxis',
     type: 'enum',
     default: DEFAULT.lastPriceStyle,
     options: LINE_STYLES,
-    tip: '现价线的线型；上面的「商品代码」选了「线形图」才看得到',
+    tip: msg({ message: '现价线的线型；上面的「商品代码」选了「线形图」才看得到', context: 'tooltip' }),
   },
   {
     key: 'lastPriceFormat',
-    label: '最新价数字',
+    label: msg`最新价数字`,
     tab: 'priceAxis',
     type: 'enum',
     default: DEFAULT.lastPriceFormat,
     options: LAST_PRICE_FORMATS,
-    tip: '根据坐标值：价格轴是百分比或以 100 为基准时，标签写那个轴上的值；价格和百分比值：标签上写价格，下面再写一行百分比（可见范围第一根收盘到现价的涨跌），不用把价格轴切成百分比',
+    tip: msg({
+      message:
+        '根据坐标值：价格轴是百分比或以 100 为基准时，标签写那个轴上的值；价格和百分比值：标签上写价格，下面再写一行百分比（可见范围第一根收盘到现价的涨跌），不用把价格轴切成百分比',
+      context: 'tooltip',
+    }),
   },
 ]
 
@@ -256,9 +292,9 @@ export const lastPriceFields: FieldSpec[] = [
  * 形状照 TradingView 的多选下拉「值 / 线形图」加颜色，一个都没选写「隐藏」（2026-10-15 在 cn.tradingview.com 实测，#294 的评论）。
  */
 export const PREV_CLOSE_PARTS = [
-  ['value', '值'],
-  ['line', '线形图'],
-] as const satisfies readonly (readonly [string, string])[]
+  ['value', msg`值`],
+  ['line', msg`线形图`],
+] as const satisfies readonly (readonly [string, Text])[]
 
 /** 设置里「前一天收盘」勾了哪几部分，凑成引擎的 off / label / line / both。设置里没有、不是列表都当隐藏（默认就是隐藏，跟加这项之前一样）。 */
 export function prevCloseShown(settings: Record<string, unknown>): AxisLabelMode {
@@ -272,21 +308,25 @@ export function prevCloseShown(settings: Record<string, unknown>): AxisLabelMode
 export const prevCloseFields: FieldSpec[] = [
   {
     key: 'prevClose',
-    label: '前一天收盘',
+    label: msg`前一天收盘`,
     tab: 'priceAxis',
     type: 'multi',
     default: [],
     options: PREV_CLOSE_PARTS,
-    dropdown: { empty: '隐藏' },
-    tip: '前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切（交易所日历 #193 之后再改）；3 日以上的周期没有',
+    dropdown: { empty: msg`隐藏` },
+    tip: msg({
+      message:
+        '前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切（交易所日历 #193 之后再改）；3 日以上的周期没有',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'prevCloseColor',
-    label: '前一天收盘颜色',
+    label: msg`前一天收盘颜色`,
     tab: 'priceAxis',
     type: 'color',
     default: '',
-    tip: '前一天收盘的线和价格轴标签的颜色；留空用主题的次要文字色',
+    tip: msg({ message: '前一天收盘的线和价格轴标签的颜色；留空用主题的次要文字色', context: 'tooltip' }),
   },
 ]
 
@@ -297,23 +337,27 @@ export const prevCloseFields: FieldSpec[] = [
 export const limitLineFields: FieldSpec[] = [
   {
     key: 'limitLines',
-    label: '涨跌停价',
+    label: msg`涨跌停价`,
     tab: 'priceAxis',
     type: 'multi',
     default: [],
     options: LIMIT_LINE_PARTS,
-    dropdown: { empty: '隐藏' },
+    dropdown: { empty: msg`隐藏` },
     requires: 'priceLimit',
-    tip: '涨停价和跌停价：值是价格轴上的标签，线形图是横线，都不选就是隐藏。价按交易规则的涨跌幅乘行情里交易所给的昨收算（除权日是除权参考价），取整到最小变动价位；新股不设涨跌幅的那几天不画',
+    tip: msg({
+      message:
+        '涨停价和跌停价：值是价格轴上的标签，线形图是横线，都不选就是隐藏。价按交易规则的涨跌幅乘行情里交易所给的昨收算（除权日是除权参考价），取整到最小变动价位；新股不设涨跌幅的那几天不画',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'limitLinesColor',
-    label: '涨跌停价颜色',
+    label: msg`涨跌停价颜色`,
     tab: 'priceAxis',
     type: 'color',
     default: '',
     requires: 'priceLimit',
-    tip: '涨停线、跌停线和价格轴标签的颜色；留空涨停用涨色、跌停用跌色',
+    tip: msg({ message: '涨停线、跌停线和价格轴标签的颜色；留空涨停用涨色、跌停用跌色', context: 'tooltip' }),
   },
 ]
 

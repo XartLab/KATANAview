@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { Bar } from '@katanaview/chart'
 import { formatCompact } from '../kit/quantity-format'
 
@@ -38,9 +39,9 @@ export function volume24h(bars: readonly Bar[], intervalMs: number | null): Volu
 
 /** 只算到一部分时标签写算到哪：「5H 成交量」「40分 成交量」；够 24 小时是「24H 成交量」。 */
 export function volume24hLabel(volume: Volume24h): string {
-  if (volume.complete) return '24H 成交量'
+  if (volume.complete) return t`24H 成交量`
   const minutes = Math.max(1, Math.floor(volume.coveredMs / 60_000))
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}H 成交量` : `${minutes}分 成交量`
+  return minutes >= 60 ? t`${Math.floor(minutes / 60)}H 成交量` : t`${minutes}分 成交量`
 }
 
 /** 读数：K / M / B 缩写，不带单位（数是基础币的个数）。 */

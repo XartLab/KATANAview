@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
 import { Popover } from '@base-ui/react/popover'
 import { useRef, useState, type ReactNode } from 'react'
 import type { PanelContext } from '../kit/types'
@@ -22,6 +23,7 @@ export function TimeframePopover({
   title: string
   children: ReactNode
 }) {
+  const { t } = useLingui()
   const [open, setOpen] = useState(false)
   const popupRef = useRef<HTMLDivElement>(null)
   return (
@@ -34,7 +36,7 @@ export function TimeframePopover({
           <Popover.Popup
             ref={popupRef}
             className="k-pop kc-tf"
-            aria-label="时间框架"
+            aria-label={t`时间框架`}
             initialFocus={() => popupRef.current?.querySelector<HTMLElement>('[aria-current="true"]') ?? true}
           >
             <TimeframePanel

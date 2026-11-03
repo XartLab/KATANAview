@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { StudyReadout } from '@katanaview/chart'
 import type { Layer } from '../kit/types'
 import { indicatorDef } from './indicators'
@@ -90,7 +91,7 @@ export function layerValues(layer: Layer, readout: StudyReadout | undefined, liv
   if (note) return { kind: 'note', text: note }
   if (!layerDef(layer)) return { kind: 'note', text: pendingNote(layer.ref) }
   if (layer.hidden) return { kind: 'hidden' }
-  if (readout?.missing === 'trades') return { kind: 'note', text: '数据源没有主动买卖' }
+  if (readout?.missing === 'trades') return { kind: 'note', text: t`数据源没有主动买卖` }
   if (!live || !readout) return { kind: 'empty' }
   return { kind: 'values', values: readout.values }
 }

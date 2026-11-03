@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { ExecutionClient, ExecutionResult } from '../../execution/client'
 import { appDefaultQty } from '../../execution/replay-hints'
 import type { OrderType, Side } from '@katanaview/ledger'
@@ -51,7 +52,7 @@ export function moveLine(
   line: TradeLineSpec,
   price: number,
 ): Promise<ExecutionResult> {
-  if (line.target.kind !== 'order') return Promise.resolve({ ok: false, code: 'invalid', message: '仓位线不能改价' })
+  if (line.target.kind !== 'order') return Promise.resolve({ ok: false, code: 'invalid', message: t`仓位线不能改价` })
   if (line.protection && line.leg)
     return execution.setProtection(scope.accountId, scope.instrument, { [line.leg]: priceText(price) })
   return execution.amend(line.target.orderId, { [line.target.field]: priceText(price) })
@@ -77,6 +78,6 @@ export function dropProtection(
   price: number,
 ): Promise<ExecutionResult> {
   const leg = dragOutLeg(heldQty, entry, price)
-  if (leg === null) return Promise.resolve({ ok: false, code: 'invalid', message: '止盈止损不能正好在开仓均价上' })
+  if (leg === null) return Promise.resolve({ ok: false, code: 'invalid', message: t`止盈止损不能正好在开仓均价上` })
   return execution.setProtection(scope.accountId, scope.instrument, { [leg]: priceText(price) })
 }

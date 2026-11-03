@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { catalogs } from '../../i18n/i18n'
 import type { PanelAction, PanelContext } from '../kit/types'
 import {
   barRule,
   chartRule,
   chooseChartType,
   effectiveChartType,
+  hideEntries,
+  labelOf,
+  BAR_TYPES,
+  CHART_TYPES,
+  FOOTPRINT_NAME,
   crosshairOptions,
   magnetRadius,
   footprintOptions,
@@ -205,5 +211,23 @@ describe('光标与磁吸 → 十字线选项', () => {
     expect(magnetRadius({ magnetRadius: 500 })).toBe(100)
     expect(magnetRadius({ magnetRadius: 'wide' })).toBe(50)
     expect(magnetRadius({})).toBe(50)
+  })
+})
+
+describe('图表常量与菜单切到英文', () => {
+  beforeAll(() => catalogs.activate('en'))
+  afterAll(() => catalogs.activate('zh-CN'))
+
+  it('柱类型、图型、隐藏菜单显示英文', () => {
+    expect(labelOf(BAR_TYPES, 'range')).toBe('Range')
+    expect(labelOf(BAR_TYPES, 'pnf')).toBe('Point & Figure')
+    expect(labelOf(CHART_TYPES, 'hollow')).toBe('Hollow candles')
+    expect(labelOf([['footprint', FOOTPRINT_NAME]], 'footprint')).toBe('Footprint')
+    const ctx = { settings: {}, dispatch: () => {} } as unknown as PanelContext
+    expect(hideEntries(ctx).map((entry) => (entry.type === 'item' ? entry.label : ''))).toEqual([
+      'Hide drawings',
+      'Hide indicators',
+      'Hide all',
+    ])
   })
 })

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { canonicalFrame, FRAME_LIMITS, frameId, frameLabel, type FrameUnit } from '@katanaview/market'
 import { translateText } from '../../i18n/translate-message'
 
@@ -29,27 +30,28 @@ const SUFFIX_UNITS: ReadonlyMap<string, FrameUnit> = new Map([
   ['W', 'W'],
   ['M', 'MN'],
 ])
-const UNIT_NAMES: Readonly<Record<FrameUnit, string>> = { S: '秒', M: '分钟', H: '小时', D: '日', W: '周', MN: '月' }
-const GRAMMAR = '例如 7、45s、3h、2w、6M'
+const unitName = (unit: FrameUnit): string =>
+  ({ S: t`秒`, M: t`分钟`, H: t`小时`, D: t`日`, W: t`周`, MN: t`月` })[unit]
+const grammar = () => t`例如 7、45s、3h、2w、6M`
 
 /** 一串字解析成周期：成功给规范的周期 id（60 → H1，1440 → D）和写给人看的名字，失败给原因（空串也给）。 */
 export function parseIntervalInput(text: string): IntervalInput {
   const raw = text.trim()
-  if (raw === '') return { ok: false, reason: `先输入周期，${GRAMMAR}` }
+  if (raw === '') return { ok: false, reason: t`先输入周期，${grammar()}` }
   const match = /^(\d+)\s*([^\d\s]*)$/.exec(raw)
-  if (!match) return { ok: false, reason: `只能写数字加一个单位，${GRAMMAR}` }
+  if (!match) return { ok: false, reason: t`只能写数字加一个单位，${grammar()}` }
   const digits = match[1]!
   const suffix = match[2]!
   const unit = suffix === '' ? 'M' : SUFFIX_UNITS.get(suffix)
-  if (!unit) return { ok: false, reason: `不认识的单位 ${suffix}：s 秒、m 分、h 时、d 日、w 周、M（大写）月` }
+  if (!unit) return { ok: false, reason: t`不认识的单位 ${suffix}：s 秒、m 分、h 时、d 日、w 周、M（大写）月` }
   const n = Number(digits)
-  if (!Number.isSafeInteger(n) || n < 1) return { ok: false, reason: n === 0 ? '周期要大于 0' : '数字太大' }
+  if (!Number.isSafeInteger(n) || n < 1) return { ok: false, reason: n === 0 ? t`周期要大于 0` : t`数字太大` }
   if (suffix === '' && n > MAX_BARE_MINUTES)
-    return { ok: false, reason: `不带单位的数字是分钟，最大 ${MAX_BARE_MINUTES}` }
+    return { ok: false, reason: t`不带单位的数字是分钟，最大 ${MAX_BARE_MINUTES}` }
   const frame = canonicalFrame(unit, n)
   if (!frame) {
     const limit = unit === 'M' ? MAX_BARE_MINUTES : FRAME_LIMITS[unit]
-    return { ok: false, reason: `${UNIT_NAMES[unit]}最大 ${limit}` }
+    return { ok: false, reason: t`${unitName(unit)}最大 ${limit}` }
   }
   const id = frameId(frame)
   return { ok: true, id, label: translateText(frameLabel(id)) }

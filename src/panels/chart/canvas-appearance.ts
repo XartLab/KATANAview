@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Text } from '../kit/text'
+import { msg } from '@lingui/core/macro'
 import { DEFAULT_COLORS, type ChartColors, type ChartOptions, type LineStyle } from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'
 
@@ -20,10 +22,10 @@ import type { FieldSpec } from '../kit/types'
 // 所以默认设置下引擎拿到的选项跟以前一样（canvas-appearance.test.ts 对着以前的值断言）。
 
 export const LINE_STYLES = [
-  ['solid', '实线'],
-  ['dashed', '虚线'],
-  ['dotted', '点线'],
-] as const satisfies readonly (readonly [LineStyle, string])[]
+  ['solid', msg`实线`],
+  ['dashed', msg`虚线`],
+  ['dotted', msg`点线`],
+] as const satisfies readonly (readonly [LineStyle, Text])[]
 
 /** 各项的默认值：字段的 default 与映射里的兜底都读这里，免得两处写岔。 */
 const DEFAULT = {
@@ -36,7 +38,7 @@ const DEFAULT = {
   fontSize: 11,
 } as const satisfies { crosshairStyle: LineStyle } & Record<string, number | string>
 
-const THEME_INK = '留空用主题的正文色'
+const THEME_INK = msg({ message: '留空用主题的正文色', context: 'tooltip' })
 
 /**
  * 网格的线型与自定步长、新时段线（设置 › 样式，紧跟在「网格」后面）。
@@ -46,43 +48,52 @@ const THEME_INK = '留空用主题的正文色'
  * 横线步长是价格（0 按刻度自动），竖线步长是 K 线根数（0 按时间刻度自动）；只管主图，副图按刻度。
  */
 export const gridFields: FieldSpec[] = [
-  { key: 'gridStyle', label: '网格线型', tab: 'style', type: 'enum', default: 'solid', options: LINE_STYLES },
+  { key: 'gridStyle', label: msg`网格线型`, tab: 'style', type: 'enum', default: 'solid', options: LINE_STYLES },
   {
     key: 'gridStep',
-    label: '网格横线步长',
+    label: msg`网格横线步长`,
     tab: 'style',
     type: 'number',
     default: 0,
     min: 0,
     step: 0.01,
-    tip: '主图横线隔多少价格画一条；0 是按价格轴刻度自动。一屏要画出的线超过 200 条就当没设',
+    tip: msg({
+      message: '主图横线隔多少价格画一条；0 是按价格轴刻度自动。一屏要画出的线超过 200 条就当没设',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'gridBars',
-    label: '网格竖线间隔',
+    label: msg`网格竖线间隔`,
     tab: 'style',
     type: 'number',
     default: 0,
     min: 0,
     max: 1000,
     step: 1,
-    unit: '根',
-    tip: '主图竖线隔多少根 K 线画一条；0 是按时间轴刻度自动。「时段分隔线」（每个日界一条）在设置 › 时间轴',
+    unit: msg`根`,
+    tip: msg({
+      message: '主图竖线隔多少根 K 线画一条；0 是按时间轴刻度自动。「时段分隔线」（每个日界一条）在设置 › 时间轴',
+      context: 'tooltip',
+    }),
   },
 ]
 
 export const canvasFields: FieldSpec[] = [
   {
     key: 'gridColor',
-    label: '网格颜色',
+    label: msg`网格颜色`,
     tab: 'canvas',
     type: 'color',
     default: '',
-    tip: '留空是白色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到',
+    tip: msg({
+      message: '留空是白色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'gridOpacity',
-    label: '网格透明度',
+    label: msg`网格透明度`,
     tab: 'canvas',
     type: 'number',
     default: DEFAULT.gridOpacity,
@@ -91,10 +102,10 @@ export const canvasFields: FieldSpec[] = [
     step: 0.5,
     unit: '%',
   },
-  { key: 'crosshairColor', label: '十字线颜色', tab: 'canvas', type: 'color', default: '', tip: THEME_INK },
+  { key: 'crosshairColor', label: msg`十字线颜色`, tab: 'canvas', type: 'color', default: '', tip: THEME_INK },
   {
     key: 'crosshairOpacity',
-    label: '十字线透明度',
+    label: msg`十字线透明度`,
     tab: 'canvas',
     type: 'number',
     default: DEFAULT.crosshairOpacity,
@@ -104,7 +115,7 @@ export const canvasFields: FieldSpec[] = [
   },
   {
     key: 'crosshairWidth',
-    label: '十字线粗细',
+    label: msg`十字线粗细`,
     tab: 'canvas',
     type: 'number',
     default: DEFAULT.crosshairWidth,
@@ -114,7 +125,7 @@ export const canvasFields: FieldSpec[] = [
   },
   {
     key: 'crosshairStyle',
-    label: '十字线线型',
+    label: msg`十字线线型`,
     tab: 'canvas',
     type: 'enum',
     default: DEFAULT.crosshairStyle,
@@ -122,31 +133,34 @@ export const canvasFields: FieldSpec[] = [
   },
   {
     key: 'crosshairLabelBackground',
-    label: '十字线标签背景',
+    label: msg`十字线标签背景`,
     tab: 'canvas',
     type: 'color',
     default: '',
-    tip: '十字线在价格轴和时间轴上的标签的底色；留空用主题色。图上别的标签（极值标注、动量箭头）不受它管',
+    tip: msg({
+      message: '十字线在价格轴和时间轴上的标签的底色；留空用主题色。图上别的标签（极值标注、动量箭头）不受它管',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'crosshairLabelText',
-    label: '十字线标签文字',
+    label: msg`十字线标签文字`,
     tab: 'canvas',
     type: 'color',
     default: '',
-    tip: '十字线在价格轴和时间轴上的标签的字色；留空用主题的正文色',
+    tip: msg({ message: '十字线在价格轴和时间轴上的标签的字色；留空用主题的正文色', context: 'tooltip' }),
   },
   {
     key: 'separatorColor',
-    label: '窗格分隔线颜色',
+    label: msg`窗格分隔线颜色`,
     tab: 'canvas',
     type: 'color',
     default: '',
-    tip: '留空是白色。分隔线在主图与副图（指标）之间，图上没有副图时看不到',
+    tip: msg({ message: '留空是白色。分隔线在主图与副图（指标）之间，图上没有副图时看不到', context: 'tooltip' }),
   },
   {
     key: 'separatorOpacity',
-    label: '窗格分隔线透明度',
+    label: msg`窗格分隔线透明度`,
     tab: 'canvas',
     type: 'number',
     default: DEFAULT.separatorOpacity,
@@ -156,16 +170,16 @@ export const canvasFields: FieldSpec[] = [
   },
   {
     key: 'watermark',
-    label: '品种水印',
+    label: msg`品种水印`,
     tab: 'canvas',
     type: 'bool',
     default: false,
-    tip: '在主图正中、K 线下面写品种和周期（照 TradingView 的 Watermark）',
+    tip: msg({ message: '在主图正中、K 线下面写品种和周期（照 TradingView 的 Watermark）', context: 'tooltip' }),
   },
-  { key: 'watermarkColor', label: '水印颜色', tab: 'canvas', type: 'color', default: '', tip: THEME_INK },
+  { key: 'watermarkColor', label: msg`水印颜色`, tab: 'canvas', type: 'color', default: '', tip: THEME_INK },
   {
     key: 'watermarkOpacity',
-    label: '水印透明度',
+    label: msg`水印透明度`,
     tab: 'canvas',
     type: 'number',
     default: DEFAULT.watermarkOpacity,
@@ -175,46 +189,53 @@ export const canvasFields: FieldSpec[] = [
   },
   {
     key: 'scalesFontSize',
-    label: '坐标轴文字大小',
+    label: msg`坐标轴文字大小`,
     tab: 'canvas',
     type: 'number',
     default: DEFAULT.fontSize,
     min: 8,
     max: 14,
     unit: 'px',
-    tip: '价格轴、时间轴和图上标签（现价、十字线、极值）的字号',
+    tip: msg({ message: '价格轴、时间轴和图上标签（现价、十字线、极值）的字号', context: 'tooltip' }),
   },
   {
     key: 'scalesTextColor',
-    label: '坐标轴文字颜色',
+    label: msg`坐标轴文字颜色`,
     tab: 'canvas',
     type: 'color',
     default: '',
-    tip: '价格轴、时间轴的刻度字；留空用主题色',
+    tip: msg({ message: '价格轴、时间轴的刻度字；留空用主题色', context: 'tooltip' }),
   },
   {
     key: 'axisBackground',
-    label: '坐标轴背景',
+    label: msg`坐标轴背景`,
     tab: 'canvas',
     type: 'color',
     default: '',
-    tip: '价格轴、时间轴的底色（照 ATAS 的 Visual settings → Axis 的 Background）；留空跟图的背景',
+    tip: msg({
+      message: '价格轴、时间轴的底色（照 ATAS 的 Visual settings → Axis 的 Background）；留空跟图的背景',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'axisBorders',
-    label: '坐标轴边框',
+    label: msg`坐标轴边框`,
     tab: 'canvas',
     type: 'bool',
     default: true,
-    tip: '价格轴、时间轴旁边的那条线（照 ATAS 的 Draw Borders）；关了只剩底色和刻度字。线的颜色在下面的「坐标轴线颜色」',
+    tip: msg({
+      message:
+        '价格轴、时间轴旁边的那条线（照 ATAS 的 Draw Borders）；关了只剩底色和刻度字。线的颜色在下面的「坐标轴线颜色」',
+      context: 'tooltip',
+    }),
   },
   {
     key: 'scalesLineColor',
-    label: '坐标轴线颜色',
+    label: msg`坐标轴线颜色`,
     tab: 'canvas',
     type: 'color',
     default: '',
-    tip: '价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的白',
+    tip: msg({ message: '价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的白', context: 'tooltip' }),
   },
 ]
 

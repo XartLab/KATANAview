@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import {
   DATE_FORMAT_IDS,
   DEFAULT_TIME_FORMAT,
@@ -9,6 +10,7 @@ import {
 } from '@katanaview/chart'
 import { intlLocale } from '../../i18n/intl-locale'
 import type { FieldSpec } from '../kit/types'
+import type { Text } from '../kit/text'
 
 // 设置 › 时间轴：时间标签带星期、日期格式、小时制。
 // 照 TradingView 的 Chart settings › Scales and lines › Time scale 的三项：Day of week on labels、Date format、Time hours format
@@ -23,8 +25,8 @@ import type { FieldSpec } from '../kit/types'
  * （不带星期，星期由开关管），所以下拉里看到的就是图上会写的，中文界面是 9月 29, 1997，英文是 Sep 29, 1997。按语言缓存。
  */
 const EXAMPLE = [1997, 8, 29] as const
-const formatsByLocale = new Map<string, readonly (readonly [DateFormat, string])[]>()
-export function dateFormatOptions(locale: string): readonly (readonly [DateFormat, string])[] {
+const formatsByLocale = new Map<string, readonly (readonly [DateFormat, Text])[]>()
+export function dateFormatOptions(locale: string): readonly (readonly [DateFormat, Text])[] {
   let options = formatsByLocale.get(locale)
   if (!options) {
     options = DATE_FORMAT_IDS.map((id) => [id, formatDate(...EXAMPLE, id, locale)] as const)
@@ -33,22 +35,22 @@ export function dateFormatOptions(locale: string): readonly (readonly [DateForma
   return options
 }
 export const HOUR_FORMATS = [
-  ['24', '24 小时'],
-  ['12', '12 小时'],
-] as const satisfies readonly (readonly [HourFormat, string])[]
+  ['24', msg`24 小时`],
+  ['12', msg`12 小时`],
+] as const satisfies readonly (readonly [HourFormat, Text])[]
 
 export const timeAxisFields: FieldSpec[] = [
   {
     key: 'timeWeekday',
-    label: '时间标签带星期',
+    label: msg`时间标签带星期`,
     tab: 'timeAxis',
     type: 'bool',
     default: DEFAULT_TIME_FORMAT.weekday,
-    tip: '十字线在时间轴上的时间标签、数据窗口里的日期前面写周几（照 TradingView）；时间轴上的日期刻度不带',
+    tip: msg`十字线在时间轴上的时间标签、数据窗口里的日期前面写周几（照 TradingView）；时间轴上的日期刻度不带`,
   },
   {
     key: 'dateFormat',
-    label: '日期格式',
+    label: msg`日期格式`,
     tab: 'timeAxis',
     type: 'enum',
     default: DEFAULT_TIME_FORMAT.dateFormat,
@@ -56,28 +58,28 @@ export const timeAxisFields: FieldSpec[] = [
     get options() {
       return dateFormatOptions(intlLocale())
     },
-    tip: '十字线的时间标签与数据窗口里日期的写法（下拉里是 1997 年 9 月 29 日的写法，照 TradingView）；季度、只有月份的格式不写几号',
+    tip: msg`十字线的时间标签与数据窗口里日期的写法（下拉里是 1997 年 9 月 29 日的写法，照 TradingView）；季度、只有月份的格式不写几号`,
   },
   {
     key: 'hourFormat',
-    label: '小时制',
+    label: msg`小时制`,
     tab: 'timeAxis',
     type: 'enum',
     default: DEFAULT_TIME_FORMAT.hours,
     options: HOUR_FORMATS,
-    tip: '十字线的时间标签、数据窗口和时间轴上的时分刻度：24 小时写 14:30，12 小时写 2:30 PM',
+    tip: msg`十字线的时间标签、数据窗口和时间轴上的时分刻度：24 小时写 14:30，12 小时写 2:30 PM`,
   },
   {
     key: 'pinLeftOnIntervalChange',
-    label: '换周期时图表靠左',
+    label: msg`换周期时图表靠左`,
     tab: 'timeAxis',
     type: 'bool',
     default: false,
-    tip: '换周期后，图左边那一刻保持不动（缩放不变），而不是跳到最新的一根；换到更粗的周期时右边会空出一块，更细的周期会先往前补历史',
+    tip: msg`换周期后，图左边那一刻保持不动（缩放不变），而不是跳到最新的一根；换到更粗的周期时右边会空出一块，更细的周期会先往前补历史`,
   },
 ]
 
-const oneOf = <T extends string>(options: readonly (readonly [T, string])[], value: unknown, fallback: T): T =>
+const oneOf = <T extends string>(options: readonly (readonly [T, unknown])[], value: unknown, fallback: T): T =>
   options.find(([id]) => id === value)?.[0] ?? fallback
 
 /** 设置 → 引擎的时间写法选项；认不得的值回到默认。 */

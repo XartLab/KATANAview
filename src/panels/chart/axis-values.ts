@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { msg } from '@lingui/core/macro'
 import type { AxisLabelMode, ChartOptions } from '@katanaview/chart'
 import type { FieldSpec } from '../kit/types'
 import { BID_ASK_COLOR_HINT } from './shared'
+import type { Text } from '../kit/text'
 
 // 设置 › 价格轴里「指标和财务数据」「高点和低点」「Bid 和 Ask」三项：照 TradingView 的 Chart settings › 坐标和线条（对齐表 docs/parity/tradingview.md
 // 第 4 节第 26 行、第 5 节第 16 行）。形状来自 2026-10-15 在 cn.tradingview.com 的实测（#294 的评论）：
@@ -18,9 +20,9 @@ import { BID_ASK_COLOR_HINT } from './shared'
 
 /** 价格轴上的标签（值）与横线（线形图）两个部分。 */
 export const VALUE_LINE_PARTS = [
-  ['value', '值'],
-  ['line', '线形图'],
-] as const satisfies readonly (readonly [string, string])[]
+  ['value', msg`值`],
+  ['line', msg`线形图`],
+] as const satisfies readonly (readonly [string, Text])[]
 export type ValueLinePart = (typeof VALUE_LINE_PARTS)[number][0]
 
 /** 勾了「值」「线形图」中的哪几项（不是列表，设置里没有，都当没勾）。 */
@@ -41,9 +43,9 @@ export const bidAskShown = (settings: Record<string, unknown>): AxisLabelMode =>
 
 /** 指标和财务数据的两个部分：价格轴上写指标名的标签、写指标最新值的标签。 */
 export const STUDY_LABEL_PARTS = [
-  ['name', '名称'],
-  ['value', '值'],
-] as const satisfies readonly (readonly [string, string])[]
+  ['name', msg`名称`],
+  ['value', msg`值`],
+] as const satisfies readonly (readonly [string, Text])[]
 export type StudyLabelPart = (typeof STUDY_LABEL_PARTS)[number][0]
 /** 出厂：只写值（跟加这项设置之前图上画的一样）。 */
 const DEFAULT_STUDY_LABELS: readonly StudyLabelPart[] = ['value']
@@ -65,13 +67,13 @@ export const highLowColor = (value: unknown): string | null =>
 export const studyLabelFields: FieldSpec[] = [
   {
     key: 'studyLabels',
-    label: '指标和财务数据',
+    label: msg`指标和财务数据`,
     tab: 'priceAxis',
     type: 'multi',
     default: [...DEFAULT_STUDY_LABELS],
     options: STUDY_LABEL_PARTS,
-    dropdown: { empty: '隐藏' },
-    tip: '名称：价格轴上写指标名（跟「值」一起勾写在值标签的左边，只勾名称就是一块只写指标名的标签）；值：指标各条线最新一根的值。都不选就是隐藏',
+    dropdown: { empty: msg`隐藏` },
+    tip: msg`名称：价格轴上写指标名（跟「值」一起勾写在值标签的左边，只勾名称就是一块只写指标名的标签）；值：指标各条线最新一根的值。都不选就是隐藏`,
   },
 ]
 
@@ -79,21 +81,21 @@ export const studyLabelFields: FieldSpec[] = [
 export const highLowFields: FieldSpec[] = [
   {
     key: 'highLow',
-    label: '高点和低点',
+    label: msg`高点和低点`,
     tab: 'priceAxis',
     type: 'multi',
     default: [],
     options: VALUE_LINE_PARTS,
-    dropdown: { empty: '隐藏' },
-    tip: '可见范围的最高价和最低价：值是价格轴上带「最高」「最低」的标签，线形图是横线，都不选就是隐藏',
+    dropdown: { empty: msg`隐藏` },
+    tip: msg`可见范围的最高价和最低价：值是价格轴上带「最高」「最低」的标签，线形图是横线，都不选就是隐藏`,
   },
   {
     key: 'highLowColor',
-    label: '高点和低点颜色',
+    label: msg`高点和低点颜色`,
     tab: 'priceAxis',
     type: 'color',
     default: '',
-    tip: '最高、最低的线和标签的颜色；留空最高用上涨色、最低用下跌色',
+    tip: msg`最高、最低的线和标签的颜色；留空最高用上涨色、最低用下跌色`,
   },
 ]
 
@@ -101,14 +103,14 @@ export const highLowFields: FieldSpec[] = [
 export const bidAskFields: FieldSpec[] = [
   {
     key: 'bidAsk',
-    label: 'Bid 和 Ask',
+    label: msg`Bid 和 Ask`,
     tab: 'priceAxis',
     type: 'multi',
     default: [],
     options: VALUE_LINE_PARTS,
-    dropdown: { empty: '隐藏' },
-    tip: '实时订单簿的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有订单簿（数据源没提供、断线）时不画',
+    dropdown: { empty: msg`隐藏` },
+    tip: msg`实时订单簿的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有订单簿（数据源没提供、断线）时不画`,
   },
-  { key: 'bidColor', label: 'Bid 颜色', tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
-  { key: 'askColor', label: 'Ask 颜色', tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
+  { key: 'bidColor', label: msg`Bid 颜色`, tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
+  { key: 'askColor', label: msg`Ask 颜色`, tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
 ]

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, beforeAll } from 'vite-plus/test'
 import {
   RANGE_PRESETS,
   barEnds,
@@ -18,6 +18,9 @@ import {
   toInputs,
 } from './go-to-date'
 import { parseFrame } from '@katanaview/market'
+import { activateLocale } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
 
 const utc = (year: number, month: number, day: number, hour = 0, minute = 0, second = 0) =>
   Date.UTC(year, month - 1, day, hour, minute, second)

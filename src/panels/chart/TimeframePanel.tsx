@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, Plus, Star, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
@@ -27,6 +28,7 @@ export function TimeframePanel({
   /** 点「添加自定义…」。 */
   onAdd: () => void
 }) {
+  const { t } = useLingui()
   const host = usePanelHost()
   const customs = useSelector(host.store, (state) => state.prefs.customIntervals)
   const folds = useSelector(host.store, (state) => state.prefs.timeframeFolds)
@@ -78,7 +80,7 @@ export function TimeframePanel({
     <div ref={rootRef} className="kc-tf-panel" onKeyDown={onKeyDown}>
       <button type="button" className="kc-tf-add" data-nav onClick={onAdd}>
         <Plus aria-hidden="true" />
-        添加自定义…
+        <Trans>添加自定义…</Trans>
       </button>
       <div ref={scrollRef} className="kc-tf-scroll">
         {SECTIONS.map((section) => {
@@ -117,8 +119,8 @@ export function TimeframePanel({
                       <button
                         type="button"
                         className="kc-tf-del"
-                        aria-label={`删除 ${row.label}`}
-                        title="删除这个自定义周期"
+                        aria-label={t`删除 ${row.label}`}
+                        title={t({ message: '删除这个自定义周期', context: 'tooltip' })}
                         onClick={() => remove(row)}
                       >
                         <Trash2 aria-hidden="true" />
@@ -128,8 +130,8 @@ export function TimeframePanel({
                       type="button"
                       className="kc-tf-star"
                       aria-pressed={row.favorite}
-                      aria-label={`收藏 ${row.label}`}
-                      title={row.favorite ? '取消收藏' : '收藏（出现在工具条上）'}
+                      aria-label={t`收藏 ${row.label}`}
+                      title={row.favorite ? t`取消收藏` : t`收藏（出现在工具条上）`}
                       onClick={() => star(row)}
                     >
                       <Star aria-hidden="true" />
@@ -144,11 +146,16 @@ export function TimeframePanel({
       {showsLoadDays(settings, ctx.instance.config.layers) && (
         <div
           className="kc-tf-days"
-          title="从逐笔建柱，加载几天的逐笔；今天从 0 点（UTC）算起（跟设置 › 来源里的「加载天数」是同一项）"
+          title={t({
+            message: '从逐笔建柱，加载几天的逐笔；今天从 0 点（UTC）算起（跟设置 › 来源里的「加载天数」是同一项）',
+            context: 'tooltip',
+          })}
         >
-          <span>加载天数</span>
+          <span>
+            <Trans>加载天数</Trans>
+          </span>
           <NumberInput
-            label="加载天数"
+            label={t`加载天数`}
             size="sm"
             width={72}
             min={1}

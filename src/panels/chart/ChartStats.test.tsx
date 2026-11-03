@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
+import { I18nProvider } from '@lingui/react'
+import type { ReactNode } from 'react'
+import { describe, expect, it, vi, beforeAll } from 'vite-plus/test'
 import type { PanelContext } from '../kit/types'
 import { ChartPrice } from './ChartPrice'
 import { ChartStats } from './ChartStats'
 import { useHeaderQuote } from './use-header-quote'
+import { activateLocale, i18n } from '../../i18n/i18n'
+
+beforeAll(() => activateLocale('zh-CN'))
+
+// 渲染用到 useLingui 的组件要包 I18nProvider。
+const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 vi.mock('./use-header-quote', () => ({ useHeaderQuote: vi.fn() }))
 const quoteIs = (value: ReturnType<typeof useHeaderQuote>) => vi.mocked(useHeaderQuote).mockReturnValue(value)
