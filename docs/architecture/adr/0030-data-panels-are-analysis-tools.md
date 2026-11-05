@@ -65,7 +65,7 @@ AntV Infographic（[antvis/Infographic](https://github.com/antvis/Infographic)�
    我们写适配器、按上面的契约登记，不替用户选哪一家，也不卖数据。
 
    **标准数据集与按数据集选源（照 TSP）。** 用户拿 TSP（[shy3130/tick-stock-panel](https://github.com/shy3130/tick-stock-panel)，MIT，2026-10-21 读）做参照。
-   它的做法（`CONTRIBUTING.md`「能力路由矩阵契约」、`docs/custom-data-source.md`）：数据集是标准契约，上层只认标准字段；
+   它的做法（`CONTRIBUTING.md`「能力路由矩阵契约」、`docs/user/custom-data-sources.md`）：数据集是标准契约，上层只认标准字段；
    每个数据集单独选用哪个源，换源不改上层；源缺某项能力就明说或拒绝，不静默换成别的口径。我们照这个做：
    - `cn.limitUp` 这类编号是标准数据集，规定字段和单位，不属于某一家；哪个连接能提供，就在能力声明里写上。
    - 同一个标准数据集有几个连接都能提供时，用户在「连接」里选用哪一个；工具只写数据集编号，换源不用改工具。

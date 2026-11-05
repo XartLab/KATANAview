@@ -1,103 +1,48 @@
-# Third-party notices
+# 第三方许可与版权声明
 
-KatanaConsole itself is licensed under AGPL-3.0-only (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). This file lists the
-third-party material that ships in this repository or in the built application, and the licenses it comes under.
-It was compiled on 2026-10-17 from the files in this repository and from `pnpm licenses list --prod` (production
-dependencies only); regenerate the dependency part when dependencies change.
+KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)）。本文汇总随本仓库或构建应用分发的第三方材料及其适用许可证。本文于 2026-10-17 根据仓库文件和 `pnpm licenses list --prod`（仅生产依赖）整理；依赖变更时应重新生成依赖部分。
 
-All licenses below are permissive and can be combined with AGPL-3.0-only, with one exception: the koi pond under
-`src/ui/koi-pond/vendor/` (see "Vendored third-party code"), whose upstream has no license file. (Apache-2.0 and the MIT, ISC, BSD and OFL
-licenses are on the Free Software Foundation's list of free licenses. The list was not re-read from gnu.org when this
-file was compiled, so treat the compatibility statement as the maintainers' reading, not legal advice.)
+下列许可证均为宽松许可证，可与 AGPL-3.0-only 组合使用；唯一例外是 `src/ui/koi-pond/vendor/`（见“收录的第三方代码”），其上游没有许可证文件。Apache-2.0、MIT、ISC、BSD 和 OFL 许可证均列于自由软件基金会的自由许可证清单。本文编制时未重新查阅 gnu.org 上的清单，故上述兼容性说明仅代表维护者的理解，不构成法律意见。
 
-## Fonts in this repository
+## 仓库内字体
 
-The font files in [`design/fonts/`](design/fonts) are licensed under the SIL Open Font License 1.1. The full license
-text sits next to each font, as the license requires. The copyright lines name no Reserved Font Name.
+[`design/fonts/`](design/fonts) 中的字体文件采用 SIL Open Font License 1.1 许可证；按许可证要求，完整许可证文本与各字体文件放在一起。版权声明未指定保留字体名称。
 
-| Font | Files | Copyright | License text |
+
+| 字体 | 文件 | 版权信息 | 许可证文本 |
 | --- | --- | --- | --- |
 | Barlow Condensed (SemiBold, Bold) | `barlow-semibold-full.woff2`, `barlow-bold-full.woff2` | Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | [`barlow-OFL.txt`](design/fonts/barlow-OFL.txt) |
 | DM Mono (Regular) | `dm-regular-full.woff2` | Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) | [`dm-OFL.txt`](design/fonts/dm-OFL.txt) |
 | Maple Mono NF CN (Medium, Latin subset) | `maple-medium-latin.woff2` | Copyright 2022 The Maple Mono Project Authors (https://github.com/subframe7536/maple-font) | [`maple-OFL.txt`](design/fonts/maple-OFL.txt) |
 
-The files are converted to WOFF2 and subset. The Maple Mono subset has 1,427 glyphs and none of them is in the Unicode
-private use area, so it carries none of the icon glyphs that Nerd Fonts patches add (and their separate licenses).
+字体文件已转换为 WOFF2 格式并制作子集。Maple Mono 子集含 1,427 个字形，且没有任何字形位于 Unicode 私用区，因此不包含 Nerd Fonts 补丁添加的图标字形及其单独许可证。
 
-`design/tokens.json` also lists fonts that are **not** in this repository (Ark Pixel, Doto, further Maple Mono and DM Mono
-weights). Add each one's OFL text next to the file when the file is added.
+`design/tokens.json` 还列出了当前仓库未收录的字体（Ark Pixel、Doto，以及 Maple Mono 和 DM Mono 的其他字重）。新增字体文件时，应将对应的 OFL 许可证文本一并放置。
 
-Two font families come in through npm and are bundled into the build, under the OFL 1.1 with the license text in the
-package: `@fontsource-variable/inter` 5.3.0 (Copyright 2016 The Inter Project Authors, https://github.com/rsms/inter) and
-`@fontsource/jetbrains-mono` 5.3.0 (Copyright 2020 The JetBrains Mono Project Authors,
-https://github.com/JetBrains/JetBrainsMono).
+另有两个字体系列通过 npm 引入并打包进应用，采用 OFL 1.1 许可证，许可证文本随包提供：`@fontsource-variable/inter` 5.3.0（Copyright 2016 The Inter Project Authors，https://github.com/rsms/inter）和 `@fontsource/jetbrains-mono` 5.3.0（Copyright 2020 The JetBrains Mono Project Authors，https://github.com/JetBrains/JetBrainsMono）。
 
-## Icons and images
+## 图标与图像
 
-- **Application icons** come from `lucide-react` 1.52.0 (ISC, Copyright 2026 Lucide Icons and Contributors). Some Lucide
-  icons derive from Feather and are under the MIT License, Copyright 2013-present Cole Bemis; both notices are in the
-  package's `LICENSE`.
-- **Coin, token and exchange logos** come from `@web3icons/common` and `@web3icons/react` (MIT). The logos depict
-  trademarks of their owners (Binance, Coinbase, OKX, Bybit and others). They are used only to name the venue or asset in
-  the interface, and the MIT license of the package does not grant any trademark rights. Venues without a logo in the
-  package get a letter block.
-- **`public/favicon.svg`** is drawn for this project (the K/ mark).
-- There are no other image, audio or video files.
+- **应用图标**来自 `lucide-react` 1.52.0（ISC，Copyright 2026 Lucide Icons and Contributors）。部分 Lucide 图标衍生自 Feather，采用 MIT 许可证，Copyright 2013-present Cole Bemis；两项声明均见该包的 `LICENSE`。
+- **币种、代币和交易所标志**来自 `@web3icons/common` 与 `@web3icons/react`（MIT）。这些标志展示其所有者（Binance、Coinbase、OKX、Bybit 等）的商标；仅用于在界面中标识场所或资产，软件包的 MIT 许可证不授予任何商标权。软件包不含标志的场所使用字母方块。
+- **`public/favicon.svg`** 为本项目绘制的 K/ 标志。
+- 本仓库没有其他图像、音频或视频文件。
 
-## Vendored third-party code
+## 收录的第三方代码
 
-Vendored third-party material: a set of Claude Code skills (agent instructions in Markdown, not shipped in the
-built application) in [`.claude/skills/`](.claude/skills/README.md):
+本仓库收录的第三方材料包括 [`.claude/skills/`](.claude/skills/README.md) 中的一组 Claude Code 技能（以 Markdown 编写的代理指令，不随构建应用分发）：
 
-| Skills | Source | Copyright | License text |
+| 技能 | 来源 | 版权信息 | 许可证文本 |
 | --- | --- | --- | --- |
 | `grilling`, `codebase-design`, `diagnosing-bugs`, `to-spec`, `to-tickets` | https://github.com/mattpocock/skills | Copyright (c) 2026 Matt Pocock | MIT, [`LICENSE-mattpocock-skills.txt`](.claude/skills/LICENSE-mattpocock-skills.txt) |
 | `verification-before-completion`, `receiving-code-review` | https://github.com/obra/superpowers | Copyright (c) 2025 Jesse Vincent | MIT, [`LICENSE-superpowers.txt`](.claude/skills/LICENSE-superpowers.txt) |
 | `arena`, `attack-the-premise`, `benchmark-checklist`, `blast-radius`, `build-the-lever`, `encode-lessons-in-structure`, `explain-the-number`, `fix-root-causes`, `how`, `interrogate`, `laziness-protocol`, `prove-it-works`, `redesign-from-first-principles`, `separate-before-serializing-shared-state`, `show-me-your-work`, `unslop`, `why` | https://github.com/cursor/plugins (`pstack/`, commit `ab69380`), adapted by [XartLab/Agentskills](https://github.com/XartLab/Agentskills) | Copyright (c) 2026 Lauren Tan | MIT, `LICENSE` in each skill directory (upstream path in its `SOURCE.json`) |
 
-- **`factory/`, `.claude/agents/`, `.claude/skills/factory/`** hold the software factory (`issue-factory`) from
-  [XartLab/Agentskills](https://github.com/XartLab/Agentskills) (`external/zazencodes/skills/issue-factory`), an adaptation
-  of [zazencodes/zazencodes-season-3](https://github.com/zazencodes/zazencodes-season-3/tree/11def63dff45dc13e2e161118d76cde0f316ed4f/src/software-factory-claude-code-v2)
-  (commit `11def63`), GNU General Public License v3.0, full text in [`factory/LICENSE`](factory/LICENSE). It is development
-  tooling for agents (Python scripts, Markdown prompts, a local dashboard page) and is not part of the built application.
-  Source files with a header carry `SPDX-License-Identifier: GPL-3.0-only`. GPL-3.0 code can be combined with
-  AGPL-3.0-only code (section 13 of both licenses).
-- **`packages/chart/src/studies/pine/vendor/`** holds the TradingView built-in indicators and candlestick patterns of
-  [lightweight-charts-indicators](https://github.com/deepentropy/lightweight-charts-indicators) v0.10.0 (commit
-  `6d6e7ec`), MIT License, Copyright (c) 2025 Odyssée. Each file keeps an `SPDX-License-Identifier: MIT` header and
-  names its upstream path; the license text is in [`LICENSE`](packages/chart/src/studies/pine/vendor/LICENSE) in that
-  directory, and what was changed is listed in its [README](packages/chart/src/studies/pine/vendor/README.md).
-- **`src/ui/koi-pond/vendor/`** holds the character-art koi pond (fish simulation, renderer and engine) from the
-  `src/app/components/koi-pond/` directory of the maintainer's fork
-  [2233admin/portfolio](https://github.com/2233admin/portfolio) (branch `feat/gate-moods`, commit `3d8c838`), which is
-  based on [Dao-Ho/Design-Portfolio](https://github.com/Dao-Ho/Design-Portfolio) by Dao Ho (the koi pond on daoho.dev;
-  base commit `7fe372a`). **The upstream repository has no license file.** The maintainer decided on 2026-10-27 to use
-  it with attribution; the author is reported by the maintainer to have approved the use, with no written record. This
-  is not a license grant: the files carry `SPDX-License-Identifier: LicenseRef-KoiPond-Attribution` and the upstream
-  path, and [`authorization.md`](src/ui/koi-pond/vendor/authorization.md) in that directory records the facts and the
-  decision. Authorship credit and the link must stay. Until the author adds a license (or grants one in writing), this
-  is the one item in this file that is not under a permissive license; remove the directory if the author asks. What
-  was changed is listed in its [README](src/ui/koi-pond/vendor/README.md).
-- **Drawing tools core** in [`packages/chart/src/drawings/`](packages/chart/src/drawings) is copied from
-  [lightweight-charts-drawing](https://github.com/deepentropy/lightweight-charts-drawing) 0.6.2 (commit `0291d9c`,
-  MIT License, Copyright (c) 2026 deepentropy): the drawing model, TradingView factory styles, hit tests, placement and
-  drag rules, scenes and their canvas renderer. `packages/chart/src/primitives/drawings.ts` and `drawing-coords.ts` are
-  adapted from its runtime. Each of these files names its source in its header (`SPDX-License-Identifier:
-  AGPL-3.0-only AND MIT`), and the full MIT license text is in [`packages/chart/NOTICE`](packages/chart/NOTICE).
-- **Drawing toolbar, edit bar, style popovers and colour panel** in [`src/panels/chart/`](src/panels/chart) come from
-  [OpenTrader](https://github.com/deepentropy/opentrader) (commit `28b5ede`, 2026-10-22, MIT License, Copyright (c)
-  2026 OpenTrader contributors), the host application of lightweight-charts-drawing, from `src/window/drawings/`:
-  `toolbar-groups.ts` and `palette.ts` are copied (imports changed); the tool groups, sections and order of `drawings.ts` are taken from `src/data/drawing-toolbar.ts` (names translated, icons replaced); `SelectedToolbar.tsx`, `DrawingStylePopovers.tsx`,
-  `ColorPanel.tsx`, `LineEndSelect.tsx` and `templates.ts` are rewritten from SolidJS to React on this project's own
-  components and storage, and so are the inline text editor, the table cell editor and the image dialog
-  (`DrawingTextEdit.tsx`, `DrawingTableEdit.tsx`, `DrawingImageDialog.tsx`, `drawing-images.ts`, `drawing-text.ts`). The drawing settings dialog is the same: `drawing-settings/kind-config.ts` is copied from `src/window/drawings/settings/` (imports changed), and `DrawingSettingsDialog.tsx` with the other files in `drawing-settings/` are rewritten from SolidJS to React.
-  The drawing context menu, clipboard, icon and emoji picker and favorites bar come from the same place:
-  `font-icons-catalog.ts` and `emoji-catalog.ts` are copied verbatim (header added); `DrawingContextMenu.tsx`,
-  `FontIconPicker.tsx`, `FavoritesToolbar.tsx`, `clipboard.ts` and `favorite-tools.ts` are rewritten (as
-  `drawing-context-menu.tsx`, `FontIconPicker.tsx`, `FavoritesToolbar.tsx` and `drawing-clipboard.ts` in
-  `src/panels/chart/`, and the favorites position in `src/panels/kit/drawing-tools.ts`). Each file names its upstream
-  path in its header (`SPDX-License-Identifier: AGPL-3.0-only AND
-  MIT`). OpenTrader's CSS is not used. The full license text:
+- **`factory/`、`.claude/agents/`、`.claude/skills/factory/`** 包含来自 [XartLab/Agentskills](https://github.com/XartLab/Agentskills) 的软件工厂 `issue-factory`（`external/zazencodes/skills/issue-factory`），其改编自 [zazencodes/zazencodes-season-3](https://github.com/zazencodes/zazencodes-season-3/tree/11def63dff45dc13e2e161118d76cde0f316ed4f/src/software-factory-claude-code-v2)（commit `11def63`）。该代码采用 GNU GPL v3.0，完整文本见 [`factory/LICENSE`](factory/LICENSE)。它是代理开发工具（Python 脚本、Markdown 提示词、本地仪表板页面），不属于构建应用。带有文件头的源文件标注 `SPDX-License-Identifier: GPL-3.0-only`。GPL-3.0 可与 AGPL-3.0-only 组合使用（两项许可证第 13 节）。
+- **`packages/chart/src/studies/pine/vendor/`** 收录 [lightweight-charts-indicators](https://github.com/deepentropy/lightweight-charts-indicators) v0.10.0（commit `6d6e7ec`）中的 TradingView 内置指标与蜡烛形态，采用 MIT 许可证，Copyright (c) 2025 Odyssée。各文件保留 `SPDX-License-Identifier: MIT` 头部及上游路径；该目录中的 [`LICENSE`](packages/chart/src/studies/pine/vendor/LICENSE) 为许可证全文，[README](packages/chart/src/studies/pine/vendor/README.md) 记录改动。
+- **`src/ui/koi-pond/vendor/`** 收录锦鲤池字符画（鱼群模拟、渲染器与引擎），来源是维护者分支 `feat/gate-moods`、commit `3d8c838` 的 [2233admin/portfolio](https://github.com/2233admin/portfolio) 仓库 `src/app/components/koi-pond/`；该仓库基于 Dao Ho 的 [Dao-Ho/Design-Portfolio](https://github.com/Dao-Ho/Design-Portfolio)（daoho.dev 上的锦鲤池；基准 commit `7fe372a`）。**上游仓库没有许可证文件。** 维护者于 2026-10-27 决定在注明出处的条件下使用；据维护者称作者已同意，但没有书面记录。这不构成许可证授权。文件标注 `SPDX-License-Identifier: LicenseRef-KoiPond-Attribution` 和上游路径；同目录 [`authorization.md`](src/ui/koi-pond/vendor/authorization.md) 记录事实与决定。必须保留作者署名和链接。作者新增许可证或书面授权前，这是本文唯一不受宽松许可证约束的项目；作者提出要求时应移除该目录。改动记录见其 [README](src/ui/koi-pond/vendor/README.md)。
+- **绘图工具核心**位于 [`packages/chart/src/drawings/`](packages/chart/src/drawings)，复制自 [lightweight-charts-drawing](https://github.com/deepentropy/lightweight-charts-drawing) 0.6.2（commit `0291d9c`，MIT，Copyright (c) 2026 deepentropy），包含绘图模型、TradingView 工厂样式、命中测试、放置与拖动规则、场景及其 Canvas 渲染器。`packages/chart/src/primitives/drawings.ts` 和 `drawing-coords.ts` 改编自其运行时。相关文件头部标注来源和 `SPDX-License-Identifier: AGPL-3.0-only AND MIT`；完整 MIT 许可证文本见 [`packages/chart/NOTICE`](packages/chart/NOTICE)。
+- **绘图工具栏、编辑栏、样式弹层与颜色面板**位于 [`src/panels/chart/`](src/panels/chart)，改编自 [OpenTrader](https://github.com/deepentropy/opentrader)（commit `28b5ede`，2026-10-22，MIT，Copyright (c) 2026 OpenTrader contributors）。OpenTrader 是 lightweight-charts-drawing 的宿主应用；相关代码来自其 `src/window/drawings/`。`toolbar-groups.ts` 和 `palette.ts` 为复制后调整导入；工具分组、小节及 `drawings.ts` 顺序取自上游 `src/data/drawing-toolbar.ts`（名称已翻译，图标已替换）。以下文件从 SolidJS 改写为本项目的 React 组件与存储：`SelectedToolbar.tsx`、`DrawingStylePopovers.tsx`、`ColorPanel.tsx`、`LineEndSelect.tsx`、`templates.ts`，以及内联文字编辑器、表格单元格编辑器与图片对话框（`DrawingTextEdit.tsx`、`DrawingTableEdit.tsx`、`DrawingImageDialog.tsx`、`drawing-images.ts`、`drawing-text.ts`）。绘图设置对话框同理：`drawing-settings/kind-config.ts` 复制自上游 `src/window/drawings/settings/`（导入已调整），`DrawingSettingsDialog.tsx` 与 `drawing-settings/` 下其余文件由 SolidJS 改写为 React。绘图上下文菜单、剪贴板、图标与表情选择器、收藏栏来自同一处：`font-icons-catalog.ts` 与 `emoji-catalog.ts` 为原样复制（补了文件头）；`DrawingContextMenu.tsx`、`FontIconPicker.tsx`、`FavoritesToolbar.tsx`、`clipboard.ts` 与 `favorite-tools.ts` 被改写（在本仓库 `src/panels/chart/` 中分别名为 `drawing-context-menu.tsx`、`FontIconPicker.tsx`、`FavoritesToolbar.tsx`、`drawing-clipboard.ts`，收藏栏位置在 `src/panels/kit/drawing-tools.ts`）。各文件头部写明上游路径与 `SPDX-License-Identifier: AGPL-3.0-only AND MIT`。未使用 OpenTrader CSS。完整 MIT 许可证文本如下：
 
   ```text
   MIT License
@@ -122,64 +67,24 @@ built application) in [`.claude/skills/`](.claude/skills/README.md):
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
   ```
-- **A-share limit-up pools** in
-  [`packages/service/src/exchanges/ashare/pools.ts`](packages/service/src/exchanges/ashare/pools.ts) adapt the Eastmoney
-  endpoint paths, sort parameters and row field mapping of [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6
-  (`src/providers/eastmoney/topicData.ts`, ISC License, Copyright (c) 2025 chengzuopeng). The file header
-  (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency: its
-  request layer turns upstream errors into empty tables, which our data contract does not allow.
-- **A-share dragon-tiger board** in
-  [`packages/service/src/exchanges/ashare/dragon-tiger.ts`](packages/service/src/exchanges/ashare/dragon-tiger.ts) adapts the
-  Eastmoney datacenter-web report names, columns, filter and sort parameters, paging and row field mapping of
-  [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 (`src/providers/eastmoney/dragonTiger.ts` and
-  `datacenter.ts`, ISC License, Copyright (c) 2025 chengzuopeng; read 2026-10-26). The file header
-  (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency: it treats a
-  response without `result` as an empty table, which our data contract does not allow. The split of the board into
-  all / institution / hot-money-seat views and the separate flag for institutional seats follow
-  [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) `backend/app/services/dragon_tiger.py` (MIT License,
-  Copyright (c) 2026 tick-stock-panel contributors; read 2026-10-26); no code or column names were taken from it, because
-  it reads a different upstream.
-- **A-share stock changes** in
-  [`packages/service/src/exchanges/ashare/changes.ts`](packages/service/src/exchanges/ashare/changes.ts) adapt the
-  Eastmoney change-type codes, request parameters, paging and row field mapping of
-  [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 (`src/providers/eastmoney/topicData.ts`
-  `getStockChanges`, ISC License, Copyright (c) 2025 chengzuopeng; read 2026-10-26). The file header
-  (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency, for the
-  same reason as above.
-- **A-share sector boards** in
-  [`packages/service/src/exchanges/ashare/boards.ts`](packages/service/src/exchanges/ashare/boards.ts) adapt the Eastmoney
-  board-list query parameters, field list, row field mapping and paging of
-  [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 (`src/providers/eastmoney/boardCommon.ts` `fetchBoardList`
-  and `utils.ts` `fetchPaginatedData`, ISC License, Copyright (c) 2025 chengzuopeng; read 2026-10-26). The file header
-  (`SPDX-License-Identifier: AGPL-3.0-only AND ISC`) carries the full ISC notice. stock-sdk is not a dependency, for the
-  same reason as above.
-- **Sentiment score** in [`packages/market/src/emotion-score.ts`](packages/market/src/emotion-score.ts) is ported to
-  TypeScript from [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) `backend/app/services/emotion_score.py`
-  (MIT License, Copyright (c) 2026 tick-stock-panel contributors; read 2026-10-23): dimensions, terms, ranges, weights,
-  level thresholds and rounding. The file header (`SPDX-License-Identifier: AGPL-3.0-only AND MIT`) carries the full MIT
-  notice.
 
-- **Nasdaq economic calendar** in
-  [`packages/service/src/exchanges/nasdaq/calendar.ts`](packages/service/src/exchanges/nasdaq/calendar.ts) is ported to
-  TypeScript from [OpenBB](https://github.com/OpenBB-finance/OpenBB) (Apache License 2.0, Copyright (c) 2021-2026
-  OpenBB Inc.; read 2026-10-26 on the `develop` branch, commit `7df7d0c`):
-  `openbb_platform/providers/nasdaq/openbb_nasdaq/models/economic_calendar.py` (one request per day, the row fields,
-  the handling of `&nbsp;` and of rows without a time) and `openbb_platform/providers/nasdaq/openbb_nasdaq/utils/helpers.py`
-  (request headers, the `rCode` check). The file header (`SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0`) names
-  the upstream paths and states the changes; the license text is in
-  [`LICENSE-openbb.txt`](packages/service/src/exchanges/nasdaq/LICENSE-openbb.txt) next to it. OpenBB ships no NOTICE
-  file. OpenBB is not a dependency.
+- **A 股涨停池**：[`packages/service/src/exchanges/ashare/pools.ts`](packages/service/src/exchanges/ashare/pools.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 接口路径、排序参数和行字段映射（上游文件 `src/providers/eastmoney/topicData.ts`；ISC，Copyright (c) 2025 chengzuopeng）。本文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND ISC`）包含完整 ISC 声明。项目未依赖 stock-sdk：其请求层会将上游错误转换为空表，不符合本项目的数据契约。
+- **A 股龙虎榜**：[`packages/service/src/exchanges/ashare/dragon-tiger.ts`](packages/service/src/exchanges/ashare/dragon-tiger.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney datacenter-web 报表名称、列、筛选与排序参数、分页和行字段映射（上游文件 `src/providers/eastmoney/dragonTiger.ts`、`datacenter.ts`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk：它会把缺少 `result` 的响应当作空表，不符合本项目数据契约。龙虎榜拆分为全部、机构、游资席位视图，以及机构席位单独标记的做法参考 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/dragon_tiger.py`（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-10-26 查阅）；未采用其代码或列名，因为它读取的是另一数据源。
+- **A 股异动**：[`packages/service/src/exchanges/ashare/changes.ts`](packages/service/src/exchanges/ashare/changes.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 异动类型代码、请求参数、分页和行字段映射（上游 `src/providers/eastmoney/topicData.ts` 的 `getStockChanges`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk，原因同上。
+- **A 股板块**：[`packages/service/src/exchanges/ashare/boards.ts`](packages/service/src/exchanges/ashare/boards.ts) 参考 [stock-sdk](https://github.com/chengzuopeng/stock-sdk) 2.4.6 的 Eastmoney 板块列表查询参数、字段列表、行字段映射和分页（上游 `src/providers/eastmoney/boardCommon.ts` 的 `fetchBoardList`，以及 `utils.ts` 的 `fetchPaginatedData`；ISC，Copyright (c) 2025 chengzuopeng；2026-10-26 查阅）。文件头部含完整 ISC 声明。项目未依赖 stock-sdk，原因同上。
+- **情绪分数**：[`packages/market/src/emotion-score.ts`](packages/market/src/emotion-score.ts) 将 [tick-stock-panel](https://github.com/shy3130/tick-stock-panel) 的 `backend/app/services/emotion_score.py` 移植为 TypeScript，移植内容包括维度、术语、范围、权重、等级阈值和舍入方式（MIT，Copyright (c) 2026 tick-stock-panel contributors；2026-10-23 查阅）。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）包含完整 MIT 声明。
 
-There is no other vendored third-party source. The repository does not contain the TradingView Charting Library or its
-licensed vendor bundle. TradingView, ATAS and OpenMarket were used as references for behavior and layout; the
-repository rule is to read and measure them and not to copy code or assets. Code ported from open-source projects under
-a license compatible with AGPL-3.0 is allowed and is listed in this section, with its source and license, when it is added.
+- **Nasdaq 经济日历**：[`packages/service/src/exchanges/nasdaq/calendar.ts`](packages/service/src/exchanges/nasdaq/calendar.ts) 从 [OpenBB](https://github.com/OpenBB-finance/OpenBB) 移植为 TypeScript（Apache License 2.0，Copyright (c) 2021-2026 OpenBB Inc.；2026-10-26 查阅 `develop` 分支，commit `7df7d0c`）。上游 `openbb_platform/providers/nasdaq/openbb_nasdaq/models/economic_calendar.py` 提供每日一次请求、行字段、`&nbsp;` 处理及缺失时间的行处理；`openbb_platform/providers/nasdaq/openbb_nasdaq/utils/helpers.py` 提供请求头和 `rCode` 检查。文件头部标明上游路径与改动（`SPDX-License-Identifier: AGPL-3.0-only AND Apache-2.0`）；许可证文本位于同目录的 [`LICENSE-openbb.txt`](packages/service/src/exchanges/nasdaq/LICENSE-openbb.txt)。OpenBB 没有 NOTICE 文件，本项目不依赖 OpenBB。
 
-## npm dependencies
+本仓库没有其他收录的第三方源代码。仓库不包含 TradingView Charting Library 或其授权供应商包。TradingView、ATAS 和 OpenMarket 仅作为行为与布局参考；仓库规则要求阅读并测量这些产品，不复制其代码或素材。符合 AGPL-3.0 兼容许可证的开源项目代码可以移植；新增时须在本节列明来源与许可证。
 
-Production dependencies of the application and the packages (`pnpm licenses list --prod`, 2026-10-22):
+## npm 依赖
 
-| License | Count | Packages other than MIT |
+应用及各软件包的生产依赖清单来自 `pnpm licenses list --prod`（2026-10-22）：
+
+
+
+| 许可证 | 数量 | MIT 以外的包 |
 | --- | ---: | --- |
 | MIT | 167 | |
 | BSD-3-Clause | 8 | `diff`, `lit`, `lit-element`, `lit-html`, `@lit/context`, `@lit/reactive-element`, `@lit-labs/ssr-dom-shim`, `secure-json-parse` |
@@ -192,24 +97,12 @@ Production dependencies of the application and the packages (`pnpm licenses list
 | Python-2.0 | 1 | `argparse` |
 | Unlicense | 1 | `isbot` |
 
-The chart package depends on `three` (MIT, Copyright 2010-2026 three.js authors) `@ixjb94/indicators` (MIT,
-Copyright 2022 IX JB) and `oakscriptjs` (MIT, Copyright (c) 2025-2026 Odyssée; the runtime of the vendored indicators), all
-named in [`packages/chart/NOTICE`](packages/chart/NOTICE). The chat panel is drawn with
-`@assistant-ui/react` (MIT, Copyright 2026 AgentbaseAI Inc.), which brings most of the extra MIT packages (Radix UI,
-zustand and others). The date and time inputs use `react-aria-components` and `@internationalized/date` (Apache-2.0,
-Copyright Adobe), which bring `react-aria`, `react-stately`, `@react-types/shared`, the other `@internationalized` packages and `@swc/helpers`.
+图表包依赖 `three`（MIT，Copyright 2010-2026 three.js authors）、`@ixjb94/indicators`（MIT，Copyright 2022 IX JB）和 `oakscriptjs`（MIT，Copyright (c) 2025-2026 Odyssée；为收录指标的运行时），均列于 [`packages/chart/NOTICE`](packages/chart/NOTICE)。聊天面板使用 `@assistant-ui/react`（MIT，Copyright 2026 AgentbaseAI Inc.）绘制，该依赖带入了大部分额外 MIT 软件包（Radix UI、zustand 等）。日期与时间输入使用 `react-aria-components` 和 `@internationalized/date`（Apache-2.0，Copyright Adobe），并带入 `react-aria`、`react-stately`、`@react-types/shared`、其他 `@internationalized` 软件包及 `@swc/helpers`。
 
-The analysis components draw charts and run data transforms with `vega` 6.4.0, `vega-lite` 6.5.0 and `vega-interpreter` 2.3.2
-(BSD-3-Clause, Copyright (c) 2015-2026 University of Washington Interactive Data Lab and Vega contributors), which bring the
-other `vega-*` packages (BSD-3-Clause) and the `d3-*` packages (ISC, `d3-ease` BSD-3-Clause). They load only when an analysis panel
-is opened. Expressions are evaluated by `vega-interpreter`, not by `eval`.
+分析组件使用 `vega` 6.4.0、`vega-lite` 6.5.0 和 `vega-interpreter` 2.3.2（BSD-3-Clause，Copyright (c) 2015-2026 University of Washington Interactive Data Lab 与 Vega 贡献者）绘图并转换数据；这些依赖带入其他 `vega-*` 软件包（BSD-3-Clause）和 `d3-*` 软件包（ISC，`d3-ease` 为 BSD-3-Clause）。只有打开分析面板时才会加载这些依赖。表达式由 `vega-interpreter` 求值，不使用 `eval`。
 
-The web edition's program is a Node.js single executable: it carries the Node.js runtime (MIT, with the licenses of
-the libraries Node.js bundles), whose license text ships next to it as `LICENSE.node.txt`, and the local service's
-dependencies, among them `sirv` (MIT) for serving the interface.
+Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Node.js 运行时（MIT，以及 Node.js 所打包库的许可证），相应许可证文本随程序放在 `LICENSE.node.txt`；程序也包含本机服务的依赖，例如用于提供界面的 `sirv`（MIT）。
 
-The definition diff view (`DefinitionDiff`) computes its line differences with `diff` (jsdiff) 9.0.0 (BSD-3-Clause, Copyright (c)
-2009-2015 Kevin Decker; https://github.com/kpdecker/jsdiff), used as a library from npm, not copied.
+定义差异视图（`DefinitionDiff`）使用 npm 库 `diff`（jsdiff）9.0.0（BSD-3-Clause，Copyright (c) 2009-2015 Kevin Decker；https://github.com/kpdecker/jsdiff）计算行差异，并非复制其代码。
 
-The built application bundles these dependencies, so a distributed build has to carry their copyright and license
-notices. Generating that file at build time is not done yet.
+构建应用会打包这些依赖，因此分发构建产物时必须附带相应版权与许可证声明。目前尚未在构建时生成该声明文件。

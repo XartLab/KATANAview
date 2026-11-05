@@ -30,7 +30,7 @@
 ## 2026-10-06 · K 线画法照 OpenMarket，回头走 GL（用户确认）
 
 - K 线照 OpenMarket 的画法：横向对齐物理像素（实体宽 = 间距 × 70% − 1px、取奇数像素，影线在 2 倍以下缩放只有 1 个物理像素），纵向不取整、靠抗锯齿柔边；实体宽过 6px 带圆角（宽度的 10%，最多 6px）。参数读自 OpenMarket 的 WebGL K 线着色器（见当日对话）。
-- 先用 Canvas2D 实现；回头 K 线也改走 GL。几何单独放在 `packages/chart/src/candle.ts`，与画法无关，GL 画法直接复用。
+- 先用 Canvas2D 实现；回头 K 线也改走 GL。几何单独放在 `packages/chart/src/render/candle-geometry.ts`，与画法无关，GL 画法直接复用。
 - 与 OpenMarket 已知的差别：它在宽实体上的柔边约 1 个 CSS 像素，Canvas2D 原生抗锯齿约 1 个物理像素；改走 GL 时补齐。
 - 这一版（提交 5d9aaa4）先定为 K 线第一版。K 线外观之后还要专门设计，影线（竖线）也要优化；参数要做成方便一起调的。
 
@@ -55,7 +55,7 @@
 
 ## 2026-10-06 · 图表单独开仓库，规范成文；不再靠预览页迭代（用户确认）
 
-- 图表渲染效果到位，单独开仓库；规范写在 `packages/chart/docs/SPEC.md`（定位、坐标约定、渲染 / 动效 / 交互规范、接口、扩展、测试与代码规范、许可、路线）。
+- 图表渲染效果到位，单独开仓库；规范现由图表包文档入口 `packages/chart/docs/index.md` 汇总，并分列在 `packages/chart/docs/architecture/`、`user/` 与 `contributing/` 下（定位、坐标约定、渲染 / 动效 / 交互规范、接口、扩展、测试与代码规范、许可、路线）。
 - 预览页不再迭代，之后在 Console 里与浏览器测试里验证。
 - 同步方式（Claude 提议）：源头暂留 Console 的 `packages/chart`（跟面板一起改最顺手），用 `git subtree split` 带历史同步到图表仓库；图表包自带配置、测试与依赖，单独克隆即可装依赖、跑单测、类型检查与浏览器测试（已在独立目录验证）。等图表要对外或有人单独维护时，再把源头换到图表仓库。
 
