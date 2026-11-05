@@ -59,3 +59,4 @@
 | [0040](./0040-external-widgets-are-reference-only.md) | 外部小组件只做参考：常驻标来源，不进联动、告警、纪律规则与 Agent 判断 | 已采纳 |
 | [0041](./0041-alerts-judged-in-local-service.md) | 价格告警在本机服务里判断，页面关着也触发；判定的纯核心是 `@katanaview/alerts`，推送默认桌面通知加日志、Webhook 可选 | 已采纳 |
 | [0042](./0042-bot-instances-budgets-and-control-ops.md) | 下单策略按实例跑：额度与回撤线由本机服务在下单前校验，界面能暂停、恢复、只停开仓、改参数；Nautilus 改经网关下单 | 已采纳 |
+| [0043](./0043-every-agent-number-cites-its-record.md) | Agent 说出的每个数都能点回出处：统一引用、引用快照、本机检索 | 已采纳 |
