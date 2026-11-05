@@ -36,7 +36,11 @@ export function parseResolveProxy(result: string): string | null {
   return `${scheme}://${address[1]}:${Number(address[2])}`
 }
 
-/** 系统代理多久重新问一次，毫秒。Electron 没有系统代理变化的事件（2026-11-06 未在文档里找到，待核对），所以定时问；窗口重新聚焦时也问一次。取值是起步值，待实测。 */
+/**
+ * 系统代理多久重新问一次，毫秒。Electron 没有系统代理变化的事件（2026-11-06 未在文档里找到，待核对），所以定时问；窗口重新聚焦时也问一次。
+ * 取值的推导：常见的切换是「去 Clash 里改系统代理 → 回到窗口」，聚焦那一下就问到了，定时器只兜底窗口没聚焦时的变化；
+ * 兜底的代价是最多 30 秒走旧路线（连不上的重连由连接器自己退避），而 resolveProxy 只是问本机系统设置，每 30 秒一次的开销可以忽略。
+ */
 export const SYSTEM_PROXY_POLL_MS = 30_000
 
 export type SystemProxyWatcher = {
