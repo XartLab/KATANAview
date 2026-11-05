@@ -373,7 +373,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | Y01 | 桌面客户端安装包 | Windows、macOS 安装包，开箱即用 | 部分 | Electron 外壳已有（`packages/desktop`），打包配置有 Windows（nsis）、macOS（dmg）、Linux（AppImage），都是未签名包；`.github/workflows/` 里没有发布流水线 | [#160] | `README.md:500-519` |
 | Y02 | 内置后端随客户端启动 | 客户端拉起并监管后端 | 有 | 外壳以 utilityProcess 拉起本机服务并监管（`packages/desktop/src/service-supervisor.ts`） | — | `README.md:500-519` |
 | Y03 | 检查更新 | 设置 › 关于检查更新，基于发布的版本清单提示新版 | 没有 | 决策记录 0020 暂不做自动更新 | [#160] | `docs/features.md:316-318`；`pages/settings/About.tsx` |
-| Y04 | Docker 与自托管部署 | 镜像、compose、反向代理、公网访问 | 没有 | 建议不做：产品文档写了不做服务器部署 | [#171] | `README.md:403-464`；`操作说明书.md:126-154`；`docs/deployment.md` |
+| Y04 | Docker 与自托管部署 | 镜像、compose、反向代理、公网访问 | 没有 | 建议不做：产品文档写了不做服务器部署 | [#171] | `README.md:403-464`；`操作说明书.md:126-154`；`docs/product/README.md` |
 | Y05 | 访问密码与首次引导 | 首次进入设密码、配置向导 | 没有 | 建议不做：桌面单机应用没有服务器登录 | [#171] | `操作说明书.md:167-184`；`pages/Auth.tsx`；`pages/Onboarding.tsx` |
 | Y06 | 低内存运行 | 低配机器的内存模式、分批 | 没有 | 建议不做：是 TSP 全市场计算的负担，我们不做全市场计算 | [#171] | `README.md:520-554` |
 | Y07 | 备份与迁移 | 备份 `data/` 目录，迁移，升级后检查 | 部分 | 工作区能导入导出，台账能整库导出；没有一键整体备份与迁移 | [#160] | `操作说明书.md:1078-1136` |
