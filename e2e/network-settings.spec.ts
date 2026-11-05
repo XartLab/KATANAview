@@ -53,7 +53,18 @@ test('设置 › 网络：自定义代理填好、测试通、保存；用户名
   try {
     await openApp(page)
     await openNetwork()
-    // 默认是跟随系统。
+    // 服务进程在各缩放档之间共用，前一档存下的用户名密码还在：先走一遍「两项都清空再保存」删掉，
+    // 同时核对删除这条路真的走通（下面「不带凭据」的断言要靠它）。
+    await mode('自定义').click()
+    await panel().getByRole('textbox', { name: '代理主机' }).fill('127.0.0.1')
+    await panel().getByRole('textbox', { name: '代理端口' }).fill(String(dead))
+    await panel().getByRole('textbox', { name: '代理用户名' }).fill('x')
+    await panel().getByRole('textbox', { name: '代理用户名' }).fill('')
+    await panel().getByRole('button', { name: '保存', exact: true }).click()
+    await expect(now()).toHaveText(`自定义代理 HTTP 127.0.0.1:${dead}`)
+    await expect(panel().getByText('代理不要求验证就留空')).toBeVisible()
+    await mode('跟随系统').click()
+    await expect(now()).not.toContainText('自定义代理')
     await expect(mode('跟随系统')).toHaveAttribute('aria-pressed', 'true')
 
     // 选「不用代理」立刻生效：现在写直连。
@@ -66,6 +77,9 @@ test('设置 › 网络：自定义代理填好、测试通、保存；用户名
     const host = panel().getByRole('textbox', { name: '代理主机' })
     const port = panel().getByRole('textbox', { name: '代理端口' })
     await expect(host).toBeVisible()
+    // 服务里留着上一次存的主机端口（换回别的档不清）：先清空，再看没填全不能测试和保存。
+    await host.fill('')
+    await port.fill('')
     await expect(panel().getByRole('button', { name: '测试', exact: true })).toBeDisabled()
     await expect(panel().getByRole('button', { name: '保存', exact: true })).toBeDisabled()
     await expect(panel().getByLabel('代理密码')).toHaveAttribute('type', 'password')
@@ -116,8 +130,11 @@ test('设置 › 网络：自定义代理填好、测试通、保存；用户名
       await mode('跟随系统')
         .isVisible()
         .catch(() => false)
-    )
+    ) {
       await mode('跟随系统').click()
+      // 等服务那边真改完再收场：点了就关页面，请求可能还没发出去，下一个缩放档的用例会读到这一档的自定义。
+      await expect(now()).not.toContainText('自定义代理')
+    }
     proxy.close()
   }
 })
