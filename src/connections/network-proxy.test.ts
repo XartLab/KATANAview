@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { createNetworkProxyClient, parseProxyState } from './network-proxy'
 
 const endpoint = { url: 'http://127.0.0.1:5555', token: 'tok' }
