@@ -1595,3 +1595,9 @@
 - 来源：用户 2026-11-01「有些东西是你一拍脑子，但是我没注意你就去过了做了」（k-atana #1356 的「偏离中间价 20bp 拒单」没有依据，追问后实测 OKX 盘口才改对）。
 - 阈值、限额、超时、比例这类数字，要在注释或票的实现决定里写依据：实测（日期、命令、结果）、出处、推导、用户配置，或「待定」加开着的测量票。「要有这道闸」的出处不算数字的出处。
 - 缺依据的数字不贴 `ready-for-agent`；独立审碰到就判需修改。细则在 Agentskills `katana-tickets` 2.1 第 8 条与 `katana-merge`（XartLab/Agentskills#159），本仓 `AGENTS.md`「尽责」一条（#1570）。
+
+## 2026-11-05 · Agent 说出的数要能点回出处（用户定）
+
+- 来由：用户读了 OpenAI「ChatGPT for Financial Services」的演讲（来源查看器、「核一遍比自己做省时间」的可用门槛），让主会话照它看 KATANA 缺什么。
+- 定了：统一引用 `kref:`、给 Agent 的数据集结果存快照、#451 的 MCP 读工具一律结构化结果加逐行引用、本机检索 `find`（SQLite FTS5，不做向量）。细节见 [决策记录 0043](architecture/adr/0043-every-agent-number-cites-its-record.md)。
+- 不在这条：把图表做成 MCP App 开到别家的对话里，另开调研票。

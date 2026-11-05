@@ -1,6 +1,6 @@
 # 0043 — Agent 说出的每个数都能点回出处：统一引用、引用快照、本机检索
 
-**状态：** 提议中 · **来源：** 2026-11-05，用户读了 OpenAI「ChatGPT for Financial Services」的演讲（Joseph Kim，AI Engineer，[视频](https://www.youtube.com/watch?v=opHmX7qClzE)，读的是中文整理稿）后让主会话起草。
+**状态：** 已采纳（用户 2026-11-05 定） · **来源：** 2026-11-05，用户读了 OpenAI「ChatGPT for Financial Services」的演讲（Joseph Kim，AI Engineer，[视频](https://www.youtube.com/watch?v=opHmX7qClzE)，读的是中文整理稿）后让主会话起草。
 前提是 #451（本机服务的 MCP）；本条定 #451 的工具**返回什么**，不定工具有哪些。
 
 ## 背景
