@@ -4,6 +4,7 @@ import { request } from 'node:https'
 import { createServer as createTcpServer } from 'node:net'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { createNetwork } from '../../network/network.ts'
 import { createOkxPrivateStream } from './account/stream.ts'
 import { createOkxStream } from './stream.ts'
 
@@ -26,7 +27,11 @@ afterEach(() => {
 })
 
 const streams = [
-  { name: 'public', host: 'ws.okx.com', open: (wsUrl?: string) => createOkxStream({ wsUrl, log: () => {} }) },
+  {
+    name: 'public',
+    host: 'ws.okx.com',
+    open: (wsUrl?: string) => createOkxStream({ wsUrl, log: () => {}, network: createNetwork() }),
+  },
   {
     name: 'private demo',
     host: 'wspap.okx.com',
@@ -35,6 +40,7 @@ const streams = [
         wsUrl,
         credentials: { apiKey: 'test-key', apiSecret: 'test-secret', passphrase: 'test-passphrase' },
         log: () => {},
+        network: createNetwork(),
       }),
   },
 ]
@@ -105,7 +111,8 @@ async function route(host: string, open: (wsUrl?: string) => { close(): void }, 
   }
 }
 
-describe.each(streams)('OKX $name WebSocket 代理路由', ({ host, open }) => {
+// 设置默认是「跟随系统」，没有外壳时就是读环境变量：这里的用例锁住环境变量那一路的语义（HTTPS_PROXY、NO_PROXY、坏地址）。
+describe.each(streams)('OKX $name WebSocket 代理路由（环境变量）', ({ host, open }) => {
   it('HTTPS_PROXY 有值且目标不匹配 NO_PROXY 时经 CONNECT', async () => {
     const result = await route(host, open, 'other.example')
     expect(result.connects).toEqual([result.target])

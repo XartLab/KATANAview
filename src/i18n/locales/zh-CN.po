@@ -3149,6 +3149,21 @@ msgstr "仓位计算器"
 msgid "仓位计算器"
 msgstr "仓位计算器"
 
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.auth"
+msgstr "代理要求验证：检查用户名和密码"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/proxy-config.ts
+msgid "service.network.invalid"
+msgstr "代理设置不对：检查类型、主机和端口"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.writeFailed"
+msgstr "代理设置没能写到本机"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "以后都不问"
@@ -7937,6 +7952,11 @@ msgstr "没有匹配的项"
 msgid "没有可撤销的"
 msgstr "没有可撤销的"
 
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.noVault"
+msgstr "没有可用的保险箱：保存代理的用户名和密码需要桌面版"
+
 #: src/shell/SymbolSearch.tsx
 msgid "没有可用的品种"
 msgstr "没有可用的品种"
@@ -9871,6 +9891,11 @@ msgid "起点"
 msgstr "起点"
 
 #. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.timeout"
+msgstr "超时：代理没有在限定时间内连通 OKX"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxPosition"
 msgstr "超过实例的最大仓位 {limit}：这张单（含挂着的同向单）成交后仓位会到 {value}"
@@ -10486,9 +10511,19 @@ msgstr "这笔成交"
 msgid "进入工作台"
 msgstr "进入工作台"
 
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.response"
+msgstr "连上了，但回来的不是 OKX 的时间接口"
+
 #: src/connections/connection-view.ts
 msgid "连不上"
 msgstr "连不上"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.network"
+msgstr "连不上：检查代理的类型、主机和端口"
 
 #. placeholder {0}: probe.message
 #: src/shell/ChatAgents.tsx
@@ -10609,6 +10644,11 @@ msgstr "选{label}的日期"
 msgctxt "tooltip"
 msgid "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
 msgstr "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/proxy-config.ts
+msgid "service.network.needCustom"
+msgstr "选了自定义就要填类型、主机和端口"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"

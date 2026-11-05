@@ -3,6 +3,7 @@
 // 现货所有流在一条连接里；U 本位按路径分流（/market：K 线、逐笔、标记价、精简行情、强平；/public：盘口、买一卖一），所以是两条。连接用到才建，没人订就不连。
 
 import type { BackoffOptions } from '../backoff.ts'
+import type { Network } from '../../network/network.ts'
 import { BINANCE_ENDPOINTS, type BinanceEndpoints } from './endpoints.ts'
 import { createRestClient, type RestClient } from './rest.ts'
 import { createStreamHub, type StreamHub } from './stream-hub.ts'
@@ -60,6 +61,8 @@ export type MarketOptions = {
   tuning?: BinanceTuning
   fetch?: typeof fetch
   log?: (message: string, error?: unknown) => void
+  /** 出网代理（#1609）：REST 与 WebSocket 都经它；给了 fetch（测试）时 REST 用给的。 */
+  network?: Network
 }
 
 export function createMarket(product: BinanceProduct, options: MarketOptions = {}): Market {
@@ -72,6 +75,7 @@ export function createMarket(product: BinanceProduct, options: MarketOptions = {
       idleMs: product === 'perp' ? (tuning.perpIdleMs ?? tuning.idleMs) : tuning.idleMs,
       stableMs: tuning.stableMs,
       syncMs: tuning.syncMs,
+      network: options.network,
       log: (message) => options.log?.(`币安${product === 'spot' ? '现货' : '永续'}：${message}`),
     })
   const hubs = new Map<string, StreamHub>()
@@ -83,7 +87,7 @@ export function createMarket(product: BinanceProduct, options: MarketOptions = {
   const rest = createRestClient({
     product,
     base: product === 'spot' ? endpoints.spot.rest : endpoints.perp.rest,
-    fetch: options.fetch,
+    fetch: options.fetch ?? options.network?.fetch,
     timeoutMs: tuning.timeoutMs,
     defaultPauseMs: tuning.defaultPauseMs,
   })

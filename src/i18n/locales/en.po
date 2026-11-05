@@ -3149,6 +3149,21 @@ msgstr "Position calculator"
 msgid "仓位计算器"
 msgstr "Position calculator"
 
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.auth"
+msgstr "The proxy requires authentication: check the username and password"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/proxy-config.ts
+msgid "service.network.invalid"
+msgstr "Invalid proxy settings: check the type, host and port"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.writeFailed"
+msgstr "The proxy settings could not be saved on this machine"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "Never ask"
@@ -7937,6 +7952,11 @@ msgstr "No matches"
 msgid "没有可撤销的"
 msgstr "Nothing to undo"
 
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.noVault"
+msgstr "No vault is available: saving the proxy username and password requires the desktop app"
+
 #: src/shell/SymbolSearch.tsx
 msgid "没有可用的品种"
 msgstr "No instruments available"
@@ -9871,6 +9891,11 @@ msgid "起点"
 msgstr "Start"
 
 #. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.timeout"
+msgstr "Timed out: the proxy did not reach OKX in time"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxPosition"
 msgstr "Exceeds the instance maximum position {limit}: after this order (and resting same-side orders) fills, the position would be {value}"
@@ -10486,9 +10511,19 @@ msgstr "This trade"
 msgid "进入工作台"
 msgstr "Enter workspace"
 
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.response"
+msgstr "Connected, but the reply is not the OKX time endpoint"
+
 #: src/connections/connection-view.ts
 msgid "连不上"
 msgstr "Can't connect"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.network"
+msgstr "Cannot connect: check the proxy type, host and port"
 
 #. placeholder {0}: probe.message
 #: src/shell/ChatAgents.tsx
@@ -10609,6 +10644,11 @@ msgstr "Pick {label} date"
 msgctxt "tooltip"
 msgid "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
 msgstr "Select an asset to list its contracts on every exchange: spot, perpetual and futures, with quote currency and price."
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/proxy-config.ts
+msgid "service.network.needCustom"
+msgstr "Custom needs a type, a host and a port"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"

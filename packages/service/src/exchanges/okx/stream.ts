@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { WebsocketClient } from 'okx-api'
-import { createOkxProxyAgent } from './proxy.ts'
+import type { Network } from '../../network/network.ts'
 import type { OkxLinkState, OkxPush, OkxTopic } from './types.ts'
 
 // OKX 的 WebSocket 只经这里：okx-api 的 WebsocketClient 管连接、心跳（ping 10 秒 / pong 2 秒超时）、断线重连与重订、公有 / business 端点按通道分流
@@ -30,6 +30,8 @@ export type OkxStreamOptions = {
   pongMs?: number
   /** okx-api 自己的日志（连接、重连）往哪写；默认只留错误。 */
   log?: (message: string, detail?: unknown) => void
+  /** 出网代理（#1609）：连官方时 WebSocket 经它的 agent；代理设置变了，已连上的连接自己断开重连。 */
+  network?: Network
 }
 
 export const topicKey = (topic: OkxTopic) => `${topic.channel}:${topic.instId}`
@@ -45,7 +47,7 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
   const client = new WebsocketClient(
     {
       ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
-      ...(!options.wsUrl ? { wsOptions: { agent: createOkxProxyAgent() } } : {}),
+      ...(!options.wsUrl && options.network ? { wsOptions: { agent: options.network.agent } } : {}),
       ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),
       ...(options.pingMs === undefined ? {} : { pingInterval: options.pingMs }),
       ...(options.pongMs === undefined ? {} : { pongTimeout: options.pongMs }),
@@ -87,6 +89,14 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
       data,
     })
   })
+  // 代理换了：已经连着的连接是走旧代理建的，断开让 okx-api 重连（重连时现问当前设置）；还没连上的下一次尝试自己就用新设置。
+  const unwatch = !options.wsUrl
+    ? options.network?.onChange(() => {
+        const store = client.getWsStore()
+        for (const key of store.getKeys())
+          if (store.isWsOpen(key)) client.executeReconnectableClose(key, 'proxy settings changed')
+      })
+    : undefined
   client.on('open', () => link('up'))
   client.on('reconnected', () => link('up'))
   client.on('close', () => link('down'))
@@ -127,6 +137,7 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
     close() {
       if (closed) return
       closed = true
+      unwatch?.()
       handlers.clear()
       topics.clear()
       linkListeners.clear()

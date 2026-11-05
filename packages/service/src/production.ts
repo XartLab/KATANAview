@@ -17,6 +17,7 @@ import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createServiceHistoryCache } from './history-store.ts'
+import { createNetwork, type Network } from './network/network.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { systemClock } from './sources.ts'
 import { createTrading, RELAX_RULES } from './trading/ops.ts'
@@ -25,6 +26,8 @@ export type ProductionOptions = {
   vault: SecretVault
   dataDir: string | undefined
   log: (text: string, error?: unknown) => void
+  /** 桌面外壳起服务时就读到的系统代理（#1609）；没有外壳是 undefined。 */
+  systemProxy?: string | null
 }
 
 /** 数据源，加上交给 createService 的几个管理口：历史缓存、密钥（交易所的和按配置接的数据源的 token）、按配置接的数据源（#450）。 */
@@ -34,9 +37,17 @@ export type ProductionSources = {
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
   dataSources: DataSourceAdmin
+  /** 出网代理（#1609）：交易所连接器的出口，也是 /network/proxy 的实现；桌面外壳在系统代理变了时调它的 setSystemProxy。 */
+  network: Network
 }
 
-export function createProductionSources({ vault, dataDir, log }: ProductionOptions): ProductionSources {
+export function createProductionSources({ vault, dataDir, log, systemProxy }: ProductionOptions): ProductionSources {
+  const network = createNetwork({
+    ...(dataDir ? { directory: join(dataDir, 'network') } : {}),
+    vault,
+    hostProxy: systemProxy ?? null,
+    log,
+  })
   const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, log)
   // 按配置接的数据源（#450）：配置在数据目录的 data-sources/ 下，读完再进清单（sources.watch 推一次新的）。
   // token 存在保险箱里（名字 source-<id>）。
@@ -51,10 +62,11 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
   const sources = createLiveSources({
     custom,
     vault,
+    network,
     historyCache,
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({ historyCache }),
+      binanceAdapter({ historyCache, network }),
       ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
       nasdaqAdapter(),
     ],
@@ -76,5 +88,6 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
     credentials: () => tokens.admins(custom),
     connections: sources.connections,
     dataSources: createDataSourceAdmin(custom, tokens),
+    network,
   }
 }
