@@ -5561,6 +5561,10 @@ msgctxt "tooltip"
 msgid "已在另一个窗口打开"
 msgstr "Already open in another window"
 
+#: src/shell/ConnectionForm.tsx
+msgid "已填好 Key 和 Secret。Passphrase 是你建 API 时自己设的，OKX 不显示，请手动填。"
+msgstr "Key and Secret filled in. The Passphrase is the one you set when creating the API; OKX does not show it, so type it in."
+
 #: src/shell/AgentInvite.tsx
 msgid "已复制"
 msgstr "Copied"
@@ -6415,6 +6419,10 @@ msgstr "Child component not found"
 #: src/connections/local-service.ts
 msgid "找本机服务时出错"
 msgstr "Error while looking for the local service"
+
+#: src/shell/ConnectionForm.tsx
+msgid "把 OKX 建好 API 后显示的那段文字整段贴进来（apikey = … secretkey = …），自动填好下面的 Key、Secret 和名称"
+msgstr "Paste the whole text OKX shows after creating the API (apikey = … secretkey = …) to fill in the Key, Secret and name below"
 
 #: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"
@@ -8842,6 +8850,10 @@ msgstr "Type"
 msgid "类型"
 msgstr "Type"
 
+#: src/shell/ConnectionForm.tsx
+msgid "粘贴 API 信息"
+msgstr "Paste API info"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats"
 msgstr "Paste the data source config: id, name, auth, and under datasets each standard dataset's url, response_path, field_map and formats"
@@ -9515,6 +9527,10 @@ msgstr "Order book buffer overflow"
 #: src/ledger/csv.ts
 msgid "认不出这份文件的格式（支持：KATANA 台账、币安 U 本位永续成交）"
 msgstr "Cannot recognize the file format (supported: KATANA ledger, Binance USDT-M perpetual trades)"
+
+#: src/shell/ConnectionForm.tsx
+msgid "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。"
+msgstr "Could not read this text: it needs both apikey and secretkey. Paste the whole text exactly as OKX shows it, or fill the fields in below."
 
 #: src/shell/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
@@ -10388,6 +10404,10 @@ msgstr "This key does not match the \"Demo\" environment and may be a live key. 
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.permissionWarning"
 msgstr "This key has trading or withdrawal permission. KATANA is read-only for now; consider changing it to read-only in OKX API management so a leak cannot be used to trade or withdraw"
+
+#: src/shell/ConnectionForm.tsx
+msgid "这把密钥带有交易或提现权限。KATANA 只需要读取：请到 OKX 把这把 API 的权限改成「只读」，或另建一把只读的。"
+msgstr "This key has trade or withdraw permission. KATANA only needs to read: set this API's permission to Read only on OKX, or create a read-only one."
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
