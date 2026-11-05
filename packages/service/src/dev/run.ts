@@ -131,6 +131,8 @@ async function main() {
     ...(dataDir ? { directory: join(dataDir, 'network') } : {}),
     vault: createMemoryVault(),
     log: (message, error) => console.error(`[network] ${message}`, error ?? ''),
+    // 浏览器测试没有外网：设置页的「测试」连的 OKX 地址换成测试自己的（由它起的本机「代理」应答）。只有开发 / 测试入口认这个变量。
+    ...(process.env.KATANA_NETWORK_PROBE_URL ? { probe: { url: process.env.KATANA_NETWORK_PROBE_URL } } : {}),
   })
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
   const adapters: SourceAdapter[] = [simAdapter()]

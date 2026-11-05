@@ -47,6 +47,8 @@ const serviceServer = {
     KATANA_BINANCE: 'off',
     KATANA_ASHARE: 'off',
     KATANA_MACRO: 'off',
+    // 设置 › 网络的「测试」按钮连这个地址，不连外网的 OKX（e2e/network-settings.spec.ts 起本机的「代理」应答）。
+    KATANA_NETWORK_PROBE_URL: 'http://okx.test/api/v5/public/time',
   },
 }
 // 整个应用的开发服务器（根目录的 vite 配置）：只给要走完整界面的用例用（训练场入口，e2e/training.spec.ts）。
