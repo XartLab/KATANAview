@@ -2,6 +2,7 @@
 import { WebsocketClient } from 'okx-api'
 import type { Network } from '../../../network/network.ts'
 import type { OkxLinkState } from '../types.ts'
+import { reconnectAll } from '../stream.ts'
 import { redact, type OkxCredentials } from './credentials.ts'
 import { classifyFailure } from './rest.ts'
 import type { OkxPrivatePush } from './types.ts'
@@ -116,13 +117,7 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
   client.on('close', down)
   client.on('reconnect', down)
   // 代理换了：已经连着的连接是走旧代理建的，断开让 okx-api 重连（重连时现问当前设置，登录与订阅它自己重做）。
-  const unwatch = !options.wsUrl
-    ? options.network?.onChange(() => {
-        const store = client.getWsStore()
-        for (const key of store.getKeys())
-          if (store.isWsOpen(key)) client.executeReconnectableClose(key, 'proxy settings changed')
-      })
-    : undefined
+  const unwatch = !options.wsUrl ? options.network?.onChange(() => reconnectAll(client)) : undefined
 
   return {
     start(handler) {

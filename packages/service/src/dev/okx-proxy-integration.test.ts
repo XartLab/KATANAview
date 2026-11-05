@@ -36,6 +36,8 @@ async function rig(expectedHost: string) {
   const sockets = new Set<Duplex>()
   const track = (socket: Duplex) => {
     sockets.add(socket)
+    // 测试收尾时对端已经走了，往里写会 EPIPE：不当成测试的失败。
+    socket.on('error', () => {})
     socket.on('close', () => sockets.delete(socket))
   }
   const targetPort = Number(new URL(fake.wsUrl).port)
@@ -127,6 +129,37 @@ describe('真实 OKX 客户端经本地 CONNECT 代理（设置里选自定义�
       await until(() => fake.subscriptions.filter((item) => item.op === 'subscribe').length === 2, '重连后重新订阅')
     } finally {
       stream.close()
+    }
+  })
+
+  it('旧代理接了连接却不回话（握手卡住）：换代理以后不等它，直接重连改走新代理', async () => {
+    const { fake, network, startProxy, through } = await rig('ws.okx.com')
+    const hung: string[] = []
+    const stuck = createHttpServer()
+    const held = new Set<Duplex>()
+    stuck.on('connect', (req, socket) => {
+      hung.push(req.url ?? '')
+      socket.on('error', () => {})
+      held.add(socket)
+    })
+    await new Promise<void>((resolve) => stuck.listen(0, '127.0.0.1', resolve))
+    through((stuck.address() as AddressInfo).port)
+    const stream = createOkxStream({ log: () => {}, network, reconnectMs: 20 })
+    const links: string[] = []
+    try {
+      stream.onLink((state) => links.push(state))
+      stream.subscribe({ channel: 'tickers', instId: 'BTC-USDT' }, () => {})
+      await until(() => hung.length === 1, '连到卡住的代理')
+      expect(links).toEqual([])
+      const second: string[] = []
+      through(await startProxy(second))
+      await until(() => links.includes('up'), '换代理后连上')
+      expect(second).toEqual(['ws.okx.com:443'])
+      await until(() => fake.subscriptions.filter((item) => item.op === 'subscribe').length === 1, '重新订阅')
+    } finally {
+      stream.close()
+      for (const socket of held) socket.destroy()
+      await new Promise<void>((resolve) => stuck.close(() => resolve()))
     }
   })
 

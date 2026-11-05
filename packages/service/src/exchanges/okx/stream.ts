@@ -34,6 +34,20 @@ export type OkxStreamOptions = {
   network?: Network
 }
 
+/**
+ * 代理设置变了，让 okx-api 的 WebSocket 客户端换路重连（#1609）。已经连上的断开，okx-api 在断开后按自己的重连与重订走；
+ * 握手到一半的（比如旧代理接了 TCP 却不回话，okx-api 没有握手超时，会一直卡在连接中）也直接终止，不然要一直等旧代理。
+ * 已经断了在等重连计时器的不用管：下一次尝试现问当前设置。okx-api 的 WsStore 没有公开「终止」，握手中的那条直接调 ws 的 terminate（Node 的 ws）。
+ * okx-api@3.2.8 的 BaseWSClient.executeReconnectableClose 与 getWsStore 是公开方法（2026-11-06 读）。账户的私有流（account/stream.ts）也用它。
+ */
+export function reconnectAll(client: WebsocketClient) {
+  const store = client.getWsStore()
+  for (const key of store.getKeys()) {
+    if (store.isWsOpen(key)) client.executeReconnectableClose(key, 'proxy settings changed')
+    else (store.getWs(key) as { terminate?: () => void } | undefined)?.terminate?.()
+  }
+}
+
 export const topicKey = (topic: OkxTopic) => `${topic.channel}:${topic.instId}`
 
 type DataEvent = {
@@ -90,13 +104,7 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
     })
   })
   // 代理换了：已经连着的连接是走旧代理建的，断开让 okx-api 重连（重连时现问当前设置）；还没连上的下一次尝试自己就用新设置。
-  const unwatch = !options.wsUrl
-    ? options.network?.onChange(() => {
-        const store = client.getWsStore()
-        for (const key of store.getKeys())
-          if (store.isWsOpen(key)) client.executeReconnectableClose(key, 'proxy settings changed')
-      })
-    : undefined
+  const unwatch = !options.wsUrl ? options.network?.onChange(() => reconnectAll(client)) : undefined
   client.on('open', () => link('up'))
   client.on('reconnected', () => link('up'))
   client.on('close', () => link('down'))
