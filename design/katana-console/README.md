@@ -2,7 +2,7 @@
 
 > 2026-10-23 从 KATANAview 仓库（`design/katana-console/`，main 上 2026-10-05 的提交）原样搬来，免得只留在旧仓库里找不到。KatanaConsole 的组件卡、游戏感（`project/gamefeel.md`）与控制室签名元素（`project/signature.md`）以这里为准。下文提到的 `docs/design/DESIGN.md`、`docs/ux/…` 等是 KATANAview 仓库里的文件，不在本仓库。唯一的改动：源码文件补了 AGPL-3.0-only 的许可证头（门禁要求，设计稿是我们自己的）。
 
-这里是 claude.ai 上「KATANA Console」设计系统 artifact（Version 36）的源文件，连同这一轮做出来的样机与调研。**全部是带 provenance 的提案，不是已确认决策**：与仓库现行文档（`docs/design/DESIGN.md`、`docs/ux/RENDERING_DOCTRINE.md`、`docs/architecture/TRADING_PLATFORM_WHEELS.md`）冲突的地方列在 `docs/design/KATANA_CONSOLE.md`，由人裁定后再写进 `docs/ux/UX_DECISION_LEDGER.md`。
+这里是 claude.ai 上「KATANA Console」设计系统成果（第 36 版）的源文件，以及本轮制作的样机与调研。**所有内容都是附有来源记录的提案，并非已确认的决策**：与原 KATANAview 仓库现行文档（`docs/design/DESIGN.md`、`docs/ux/RENDERING_DOCTRINE.md`、`docs/architecture/TRADING_PLATFORM_WHEELS.md`）冲突之处，原计划汇总于 `docs/design/KATANA_CONSOLE.md`，由人工裁定后再记入 `docs/ux/UX_DECISION_LEDGER.md`。这些路径是迁移快照中的历史交叉引用，不表示文件存在于当前仓库。
 
 ## 目录
 
