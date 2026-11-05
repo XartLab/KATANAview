@@ -1,0 +1,38 @@
+{
+  "source": "XartLab/Agentskills",
+  "commit": "eba4f23e1823b2c9cb5f4311d28c996135cd31f9",
+  "factory": true,
+  "skills": [
+    "arena",
+    "attack-the-premise",
+    "benchmark-checklist",
+    "blast-radius",
+    "build-the-lever",
+    "codebase-design",
+    "diagnosing-bugs",
+    "encode-lessons-in-structure",
+    "explain-the-number",
+    "fix-root-causes",
+    "grilling",
+    "how",
+    "in-your-own-words",
+    "interrogate",
+    "laziness-protocol",
+    "prove-it-works",
+    "receiving-code-review",
+    "redesign-from-first-principles",
+    "separate-before-serializing-shared-state",
+    "show-me-your-work",
+    "to-spec",
+    "to-tickets",
+    "unslop",
+    "verification-before-completion",
+    "why"
+  ],
+  "local": [
+    "factory/config.json",
+    "factory/checks.sh",
+    "factory/tools.json",
+    ".claude/agents/intake.md"
+  ]
+}

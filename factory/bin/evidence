@@ -53,7 +53,7 @@ def accept_paths(spec):
     """[(path, selector)] from spec.md's `## 验收路径`, or None without the section."""
     if not spec.exists():
         return None
-    m = re.search(r"^## 验收路径[ \t]*\n(.*?)(?=^## |\Z)", spec.read_text(), re.M | re.S)
+    m = re.search(r"^## 验收路径[ \t]*\n(.*?)(?=^## |\Z)", spec.read_text(), re.MULTILINE | re.DOTALL)
     if not m:
         return None
     paths = []
@@ -82,19 +82,55 @@ def cell(text):
     return str(text).replace("|", "\\|").replace("\n", " ")
 
 
+def skip_reason(job):
+    """Why evidence isn't collected for this job, or None."""
+    jid = job["id"]
+    if "ui" not in ((job.get("intake") or {}).get("surfaces") or []):
+        return f"{jid} has no ui surface; nothing to collect"
+    missing = [k for k, v in (("dev_server.cmd", (CONFIG.get("dev_server") or {}).get("cmd")),
+                              ("ft.shot", (CONFIG.get("ft") or {}).get("shot"))) if not v]
+    if missing:
+        return (f"{jid}: skipped, factory/config.json has no {' or '.join(missing)}; "
+                "job advance … review lets it through with a warning")
+    return None
+
+
+def start_server(jid):
+    serve = subprocess.run([str(FT), "serve", jid, "evidence"], capture_output=True, text=True, check=False)
+    line = (serve.stdout or serve.stderr).strip()
+    m = re.search(r"(https?://\S+?/)（(?:已在运行，)?pid (\d+)", line)
+    if serve.returncode != 0 or not m:
+        out(f"{jid}: the dev server didn't start: {line}", 1)
+    return m.group(1), m.group(2)
+
+
+def shoot(jid, root, folder, paths, rows, failed):
+    for i, (path, selector) in enumerate(paths, 1):
+        url = root.rstrip("/") + path
+        status = status_of(url)
+        png = folder / f"{i}.png"
+        shot = subprocess.run([str(FT), "shot", url, str(png), *(["--wait", selector] if selector else [])],
+                              capture_output=True, text=True, env={**os.environ, "FT_SESSION": f"{jid}-evidence"}, check=False)
+        if shot.returncode != 0:
+            failed.append(f"{i}. `{path}`: {(shot.stderr or shot.stdout).strip()}")
+        console = folder / f"{i}.console.txt"
+        errors = (str(sum(1 for l in console.read_text().splitlines() if l.strip()))
+                  if console.exists() else "-")
+        a11y = folder / f"{i}.a11y.json"
+        rows.append(f"| {i} | `{cell(path)}`" + (f" (wait `{cell(selector)}`)" if selector else "")
+                    + f" | {f'[{png.name}]({png.name})' if png.exists() else 'failed'} | {cell(status)} | "
+                    + f"{errors} | {f'[{a11y.name}]({a11y.name})' if a11y.exists() else '-'} |")
+
+
 def main(argv):
     if len(argv) != 1 or argv[0].startswith("-"):
         print(__doc__.strip(), file=sys.stderr)
         sys.exit(2)
     job = find_job(argv[0])
     jid = job["id"]
-    if "ui" not in ((job.get("intake") or {}).get("surfaces") or []):
-        out(f"{jid} has no ui surface; nothing to collect")
-    missing = [k for k, v in (("dev_server.cmd", (CONFIG.get("dev_server") or {}).get("cmd")),
-                              ("ft.shot", (CONFIG.get("ft") or {}).get("shot"))) if not v]
-    if missing:
-        out(f"{jid}: skipped, factory/config.json has no {' or '.join(missing)}; "
-            "job advance … review lets it through with a warning")
+    why = skip_reason(job)
+    if why:
+        out(why)
     if job["round"] < 1:
         out(f"{jid} hasn't started a build round", 2)
     rnd = job["round"]
@@ -103,38 +139,19 @@ def main(argv):
     note = None
     if not paths:
         paths, note = [("/", "")], "spec.md has no `## 验收路径`; only the root was taken."
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=job["worktree"], capture_output=True, text=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=job["worktree"], capture_output=True, text=True, check=False)
     commit = head.stdout.strip() if head.returncode == 0 else "?"
 
-    serve = subprocess.run([str(FT), "serve", jid, "evidence"], capture_output=True, text=True)
-    line = (serve.stdout or serve.stderr).strip()
-    m = re.search(r"(https?://\S+?/)（(?:已在运行，)?pid (\d+)", line)
-    if serve.returncode != 0 or not m:
-        out(f"{jid}: the dev server didn't start: {line}", 1)
-    root, pid = m.group(1), m.group(2)
+    root, pid = start_server(jid)
 
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
     rows, failed = [], []
     try:
-        for i, (path, selector) in enumerate(paths, 1):
-            url = root.rstrip("/") + path
-            status = status_of(url)
-            png = folder / f"{i}.png"
-            shot = subprocess.run([str(FT), "shot", url, str(png), *(["--wait", selector] if selector else [])],
-                                  capture_output=True, text=True, env={**os.environ, "FT_SESSION": f"{jid}-evidence"})
-            if shot.returncode != 0:
-                failed.append(f"{i}. `{path}`: {(shot.stderr or shot.stdout).strip()}")
-            console = folder / f"{i}.console.txt"
-            errors = (str(sum(1 for l in console.read_text().splitlines() if l.strip()))
-                      if console.exists() else "-")
-            a11y = folder / f"{i}.a11y.json"
-            rows.append(f"| {i} | `{cell(path)}`" + (f" (wait `{cell(selector)}`)" if selector else "")
-                        + f" | {f'[{png.name}]({png.name})' if png.exists() else 'failed'} | {cell(status)} | "
-                        + f"{errors} | {f'[{a11y.name}]({a11y.name})' if a11y.exists() else '-'} |")
+        shoot(jid, root, folder, paths, rows, failed)
     finally:
-        rel = subprocess.run([str(JOB), "res", jid, "release", "--pid", pid], capture_output=True, text=True)
+        rel = subprocess.run([str(JOB), "res", jid, "release", "--pid", pid], capture_output=True, text=True, check=False)
 
     text = (f"EVIDENCE: {len(paths)} paths, {len(failed)} failed\nCOMMIT: {commit}\nROUND: {rnd}\n\n"
             f"Collected by factory/bin/evidence from {root} (dev server pid {pid}, released). "

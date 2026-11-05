@@ -1,6 +1,6 @@
 {
   "upstream_repository": "cursor/plugins",
-  "upstream_commit": "ab69380dd50ee47d426b35cb8369cffdddafc218",
+  "upstream_commit": "4dd1d05818d19792e7cd6e818f1667f95f7e1dbe",
   "source_path": "pstack/skills/benchmark-checklist/SKILL.md",
   "source_blob": "e901d1fdbc9ffce53e94d6514be7d9a22e771a1a",
   "adapted_by": "XartLab/Agentskills",

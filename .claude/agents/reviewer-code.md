@@ -25,7 +25,12 @@ model: sonnet
 3. 本轮的 `checks.md`：门禁已经跑过 `factory/checks.sh` 并通过了，不必整套重跑。
 4. 改动：`git log --oneline <基线>..HEAD` 和 `git diff <基线>...HEAD`（基线是 prompt 里的 `origin/<分支>`）。
    diff 不够时读改过的文件全文。
-5. 第二轮起，你自己的 `round-<N-1>/review-code.md` 和 `round-<N-1>/proof/code/confirm.json`：
+5. 改到的单元，一行一个（Python 是 `路径::函数`，其他文件是路径）。第 1 轮跑
+   `cd <工作树> && <单子目录>/../../tools/ft touched`；第 2 轮起跑
+   `cd <工作树> && <单子目录>/../../tools/ft touched --since <round-<N-1>/review-code.md 头部 COMMIT: 的 sha>`，
+   只列上一轮被审提交之后改过的单元。上一轮没有 review-code.md（或没有 `COMMIT:`）时照第 1 轮跑全量。
+   列出的每个单元你都要看过，`## 覆盖` 里只写它列出的这些，逐个写。
+6. 第二轮起，你自己的 `round-<N-1>/review-code.md` 和 `round-<N-1>/proof/code/confirm.json`：
    把上一轮 confirmed 的证明命令重跑一遍，核对是否已修。
 
 ## 查
@@ -83,6 +88,9 @@ REASON: <只在 CHANGES 时写，见下>
 ## Checks
 <命令>: pass/fail
 
+## 覆盖
+- <ft touched 的单元，原样>: <怎么查的，如「比对了基线」「跑了 <命令>」「只改名」>
+
 ## 发现
 
 ### <一句话标题>
@@ -112,6 +120,8 @@ REASON: <只在 CHANGES 时写，见下>
   约定和个人风格偏好写进 `## 建议`。
 - CHANGES 必须有 `## 发现`，每条发现一个 `### ` 小节，带上面那种证明（`命令:` 一行、一个 ```` ```text ```` 块、`应为:` 一行）。
   缺了或格式不对，脚本判这份审查无效、拒绝流转，并说明格式。
+- `## 覆盖`：第 1 轮 `ft touched`、第 2 轮起 `ft touched --since <上一轮 COMMIT>`（上一轮没有审查时全量）列出的每个单元一行 `- <单元>: <说明>`（单元可用反引号包住，说明非空）。单元超过 80 个时可按文件写
+  `- <路径>: <说明>`，一行覆盖该文件全部单元；不超过 80 个时不行。缺一个单元，脚本判整份审查无效。
 - 没有发现时 `## 发现` 写「None.」，结论是 PASS。
 
 最后只回一行，例如 `PASS` 或 `CHANGES 3`。

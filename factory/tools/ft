@@ -12,6 +12,11 @@ Usage:
   ft port <job>                              the job's builder port, registered with `job res` (port only)
   ft serve <job> [<role>]                    dev_server.cmd on the role's port in the job's worktree, in its
                                              own session; waits for ready_url, registers the pid, prints the URL
+  ft touched [--since <commit>]              the units origin/<base>...HEAD (committed only) changes, one per line,
+                                             sorted: <path>::<qualified function> or <path>::<module> for python
+                                             (ast; either side of the diff), the bare <path> for other files or a
+                                             python file that doesn't parse; test_globs files give none;
+                                             --since: diff <commit>..HEAD instead (<commit> must be an ancestor)
   ft tools [--check]                         clone config.json quality.tools (crapper, dryer, mutator) at their
                                              pinned commits into factory/.tools/<name>@<short>/ and run each once
                                              (its own launcher builds its venv; needs python3 >= 3.11);
@@ -43,6 +48,11 @@ Templates live in factory/config.json `ft` and `dev_server`, empty until the pro
                         else the tests never load the overlay's copy and every mutant would survive); when either
                         goes wrong, ft mutate fails and the gate doesn't judge mutation
 
+crap and dry stage a named (or, for crap, changed) extensionless file whose first line is a python shebang
+as <git dir>/ft/stage/<path>.py, because crapper and dryer pick the language by suffix; output shows the
+original path. Such scripts under quality.dry_paths or a named directory are staged too (the directory is
+still passed). ft crap with named paths FAILs when none of them yields a function (non-empty input, 0 read).
+
 crap, dry and mutate run the tool in the checkout and copy what it writes (.metrics/) to
 <git dir>/ft/<subcommand>/; .metrics/, target/mutation-workers and coverage output the run created are
 removed, so the worktree stays clean. "Changed" is origin/<base>...HEAD plus uncommitted and untracked
@@ -54,6 +64,7 @@ follow config.json `ports`: base + step*n for the builder (n is the job number, 
 $FT_LOG, else <git dir>/ft/<subcommand>.log of the checkout it runs in.
 """
 
+import ast
 import fnmatch
 import json
 import os
@@ -97,7 +108,7 @@ def fail(msg, step):
 
 
 def git(*args, cwd=None):
-    res = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    res = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False)
     return res.stdout if res.returncode == 0 else None
 
 
@@ -130,7 +141,7 @@ def run_logged(cmd, cwd):
         log.write(f"$ {cmd}\n")
         log.flush()
         code = subprocess.run(["bash", "-c", cmd], cwd=cwd, stdin=subprocess.DEVNULL, stdout=log,
-                              stderr=subprocess.STDOUT).returncode
+                              stderr=subprocess.STDOUT, check=False).returncode
     return code, int(time.monotonic() - start), path
 
 
@@ -238,7 +249,7 @@ def cmd_shot(url, out, selector):
     cmd = fill(template, {"url": shlex.quote(url), "out": shlex.quote(str(out)), "selector": shlex.quote(selector or ""),
                           "session": shlex.quote(session), "console": shlex.quote(str(console)),
                           "a11y": shlex.quote(str(a11y))})
-    res = subprocess.run(["bash", "-c", cmd], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    res = subprocess.run(["bash", "-c", cmd], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
     if res.returncode != 0:
         tail = (res.stderr or res.stdout).strip().splitlines()[-1:] or [""]
         fail(f"exit {res.returncode}: {tail[0][:200]}", "确认页面能打开（curl 一下 URL）、ft.shot 的命令能单独跑通")
@@ -251,7 +262,7 @@ def cmd_port(arg):
     job = need_job(arg)
     port = port_of(job)
     res = subprocess.run([str(JOB), "res", job["id"], "add", "--port", str(port), "--label", "builder port"],
-                         capture_output=True, text=True)
+                         capture_output=True, text=True, check=False)
     if res.returncode != 0:
         fail(f"登记端口 {port} 失败：{res.stderr.strip()}", "看 job res 的报错")
     print(port)
@@ -259,7 +270,7 @@ def cmd_port(arg):
 
 def registered_running(job, port):
     """`job res list` entries on this port that are still running: [(pid, label)]."""
-    out = subprocess.run([str(JOB), "res", job["id"], "list"], capture_output=True, text=True).stdout
+    out = subprocess.run([str(JOB), "res", job["id"], "list"], capture_output=True, text=True, check=False).stdout
     hits = []
     for line in out.splitlines():
         m = re.match(r"pid (\d+) port (\d+)(?: \((.*)\))?\trunning\t", line)
@@ -315,14 +326,14 @@ def cmd_serve(arg, role):
             break
         except urllib.error.HTTPError:
             break  # it answered
-        except (urllib.error.URLError, ConnectionError, socket.timeout, OSError):
+        except (TimeoutError, urllib.error.URLError, ConnectionError, OSError):
             pass
         if time.monotonic() > deadline:
             stop()
             fail(f"{ready} 在 {int(timeout)} 秒内没响应，已停掉它，日志 {log}", "读日志；启动慢就调大 dev_server.timeout")
         time.sleep(0.25)
     res = subprocess.run([str(JOB), "res", job["id"], "add", "--pid", str(proc.pid), "--port", str(port),
-                          "--label", label], capture_output=True, text=True)
+                          "--label", label], capture_output=True, text=True, check=False)
     if res.returncode != 0:
         stop()
         fail(f"登记 pid {proc.pid} 失败，已停掉它：{res.stderr.strip()}", "看 job res 的报错")
@@ -334,7 +345,7 @@ def cmd_serve(arg, role):
 TOOL_OUTPUTS = (".metrics", "target/mutation-workers", "target/coverage", "coverage")
 NEEDS = {"mutator": ["crapper"]}  # mutator takes function names and namespaces from crapper
 EDN_TOKEN = re.compile(r'[^\s,\[\]{}()"]+')
-EDN_STRING = re.compile(r'"((?:[^"\\]|\\.)*)"', re.S)
+EDN_STRING = re.compile(r'"((?:[^"\\]|\\.)*)"', re.DOTALL)
 
 
 def slot_count():
@@ -411,12 +422,83 @@ def tool_missing(names):
     return [tool_dir(n).name for n in want if not (tool_dir(n) / ".ft-ready").is_file()]
 
 
+def is_python_script(path):
+    """A regular file whose name has no '.' and whose first line is a python shebang."""
+    if "." in path.name or not path.is_file():
+        return False
+    with path.open("rb") as f:
+        first = f.readline(256)
+    return first.startswith(b"#!") and b"python" in first
+
+
+def script_files(path, root):
+    """The python scripts `path` (inside `root`) names: itself, or those under it when it is a directory
+    (not into .git, nor out through a symlink)."""
+    found = [path]
+    if path.is_dir():
+        found = []
+        for here, dirs, names in os.walk(path):
+            dirs[:] = [d for d in dirs if d != ".git"]
+            found += [Path(here) / n for n in sorted(names)]
+    return [f for f in found if f.resolve().is_relative_to(root) and is_python_script(f)]
+
+
+def stage_scripts(args, cwd):
+    """(args with extensionless python scripts replaced by copies at <git dir>/ft/stage/<path>.py, {copy: path}).
+
+    A directory argument stays and the scripts under it are appended as copies. The tools report a file inside
+    the project root relative to it, so a copy inside `cwd` is mapped back under that form too.
+    crapper and dryer pick the language by suffix, so they would skip these scripts."""
+    cwd = Path(cwd)
+    gitdir = (git("rev-parse", "--absolute-git-dir", cwd=cwd) or "").strip()
+    if not gitdir:
+        return list(args), {}
+    stage = Path(gitdir) / "ft" / "stage"
+    shutil.rmtree(stage, ignore_errors=True)
+    root = cwd.resolve()
+    out, extra, staged = [], [], {}
+
+    def copy_of(script):
+        rel = script.resolve().relative_to(root).as_posix()
+        copy = stage / f"{rel}.py"
+        if str(copy) not in staged:
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(script, copy)
+            staged[str(copy)] = rel
+            if copy.resolve().is_relative_to(root):
+                staged[copy.resolve().relative_to(root).as_posix()] = rel
+        return str(copy)
+
+    for a in args:
+        path = cwd / a
+        scripts = [] if a.startswith("-") or not path.resolve().is_relative_to(root) else script_files(path, root)
+        if path.is_dir() or not scripts:
+            out.append(a)
+        else:
+            out.append(copy_of(scripts[0]))
+        if path.is_dir():
+            extra += [copy_of(f) for f in scripts]
+    return out + [c for c in extra if c not in out], staged
+
+
+def unstage(text, staged):
+    """`text` with the staged copies' paths and namespaces replaced by the original script's."""
+    for copy, rel in staged.items():
+        text = text.replace(copy, rel)
+        base = copy.removesuffix(".py")
+        text = re.sub(r"\.?" + re.escape(base.replace("/", ".")) + r"(?![\w-])", rel.replace("/", "."), text)
+    return text
+
+
 def run_tool(name, args, cwd, env=None, timeout=None):
     """(exit, output, timed out, {path under .metrics/: text}) for one run of a quality tool in `cwd`.
 
     The tool's own launcher runs in its own process group; on timeout that group is killed by the pid this
     started, never by name, and the exit is 124. Of TOOL_OUTPUTS, whatever the run created is removed."""
     cwd = Path(cwd)
+    staged = {}
+    if name in ("crapper", "dryer"):
+        args, staged = stage_scripts(args, cwd)
     before = {p for p in (*TOOL_OUTPUTS, "target") if (cwd / p).exists()}
     env = dict(os.environ if env is None else env)
     if name == "mutator":
@@ -432,7 +514,7 @@ def run_tool(name, args, cwd, env=None, timeout=None):
             pass
         out, timed_out = proc.communicate()[0], True
     root = cwd / ".metrics"
-    metrics = {p.relative_to(root).as_posix(): p.read_text(errors="replace")
+    metrics = {p.relative_to(root).as_posix(): unstage(p.read_text(errors="replace"), staged)
                for p in sorted(root.rglob("*")) if p.is_file()} if root.is_dir() else {}
     for rel in TOOL_OUTPUTS:
         if rel not in before and (cwd / rel).exists():
@@ -475,6 +557,131 @@ def changed_lines(top, worktree_too):
         if (top / name).is_file():
             lines[name] = set(range(1, (top / name).read_bytes().count(b"\n") + 2))
     return lines
+
+
+def blob(top, rev, path):
+    """The file's text at rev (None when absent), undecodable bytes replaced."""
+    res = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=top, capture_output=True, check=False)
+    return res.stdout.decode("utf-8", "replace") if res.returncode == 0 else None
+
+
+def python_text(path, text):
+    if path.endswith(".py"):
+        return True
+    first = (text or "").split("\n", 1)[0]
+    return "." not in path.rsplit("/", 1)[-1] and first.startswith("#!") and "python" in first
+
+
+def function_spans(tree):
+    """[(start, end, qualified name)] for every def, from its first decorator to end_lineno."""
+    spans = []
+
+    def walk(node, prefix):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                name = prefix + child.name
+                if not isinstance(child, ast.ClassDef):
+                    start = min([child.lineno, *(d.lineno for d in child.decorator_list)])
+                    spans.append((start, child.end_lineno, name))
+                walk(child, name + ".")
+            else:
+                walk(child, prefix)
+
+    walk(tree, "")
+    return spans
+
+
+def side_units(path, text, lines):
+    """{unit} for these (non-blank) changed line numbers of one side; None when the source doesn't parse."""
+    if not lines:
+        return set()
+    try:
+        spans = function_spans(ast.parse(text))
+    except (SyntaxError, ValueError):
+        return None
+    units = set()
+    for n in lines:
+        inside = [s for s in spans if s[0] <= n <= s[1]]
+        units.add(f"{path}::{min(inside, key=lambda s: s[1] - s[0])[2] if inside else '<module>'}")
+    return units
+
+
+def diff_sides(patch):
+    """({old line numbers}, {new line numbers}) of the non-blank lines a -U0 patch removes and adds."""
+    old, new = set(), set()
+    o = n = 0
+    in_hunk = False
+    for line in patch.splitlines():
+        m = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@", line)
+        if line.startswith("diff "):
+            in_hunk = False
+        elif m:
+            in_hunk = True
+            o, n = int(m.group(1)), int(m.group(2))
+        elif not in_hunk:
+            continue
+        elif line.startswith("-"):
+            if line[1:].strip():
+                old.add(o)
+            o += 1
+        elif line.startswith("+"):
+            if line[1:].strip():
+                new.add(n)
+            n += 1
+    return old, new
+
+
+def file_units(top, mb, status, old_path, new_path):
+    path = old_path if status == "D" else new_path
+    if is_test(path) or (not CONFIG.get("test_globs") and fnmatch.fnmatch(path, "*/tests/*")):
+        return set()
+    old = blob(top, mb, old_path) if status != "A" else None
+    new = blob(top, "HEAD", new_path) if status != "D" else None
+    if not all(python_text(p, t) for p, t in ((old_path, old), (new_path, new)) if t is not None):
+        return {path}
+    patch = git("diff", "-U0", "--no-color", "--no-ext-diff", "-M", mb, "HEAD", "--", old_path, new_path, cwd=top) or ""
+    old_lines, new_lines = diff_sides(patch)
+    units = set()
+    for text, lines in ((old, old_lines), (new, new_lines)):
+        found = side_units(path, text, lines)
+        if found is None:
+            return {path}
+        units |= found
+    return units or ({path} if status == "R" else set())
+
+
+def touched_start(top, args):
+    """The commit the touched diff starts from: --since <commit>, else the merge-base with origin/<base>."""
+    if args and (args[0] != "--since" or len(args) != 2):
+        fail(f"touched 只接受 --since <commit>（得到 {' '.join(args)}）", "直接跑 ft touched，或 ft touched --since <commit>")
+    if args:
+        since = (git("rev-parse", "--verify", "--quiet", f"{args[1]}^{{commit}}", cwd=top) or "").strip()
+        if not since or git("merge-base", "--is-ancestor", since, "HEAD", cwd=top) is None:
+            fail(f"--since {args[1]} 不是 HEAD 的祖先提交", "给一个本分支上的提交")
+        return since
+    base = f"origin/{BASE}"
+    mb = (git("merge-base", base, "HEAD", cwd=top) or "").strip()
+    if not mb:
+        fail(f"算不出 {base} 和 HEAD 的 merge-base", f"git fetch origin，确认 {base} 存在")
+    return mb
+
+
+def cmd_touched(args):
+    top = toplevel()
+    mb = touched_start(top, args)
+    raw = git("diff", "--raw", "-z", "-M", "--no-abbrev", mb, "HEAD", cwd=top) or ""
+    fields = raw.split("\0")
+    units, i = set(), 0
+    while i < len(fields) and fields[i].startswith(":"):
+        status = fields[i].split()[-1][0]
+        if status in "RC":
+            old_path, new_path, i = fields[i + 1], fields[i + 2], i + 3
+        else:
+            old_path = new_path = fields[i + 1]
+            i += 2
+        units |= file_units(top, mb, "R" if status in "RC" else status, old_path, new_path)
+    for unit in sorted(units):
+        print(unit)
 
 
 def changed_sources(lines, top):
@@ -580,7 +787,7 @@ def overlay_text(bad):
     if bad.get("check") == "garbage":
         return "测试在 mutator 的工作副本里没有加载被变异的文件（把它换成乱码测试仍然通过，多半导入了原目录里的同名模块）"
     tail = [l.strip() for l in bad["tail"].splitlines() if l.strip()]
-    errors = [l for l in tail if re.search(r"\berr|error|fail|not found|no such", l, re.I) and not l.startswith("at ")]
+    errors = [l for l in tail if re.search(r"\berr|error|fail|not found|no such", l, re.IGNORECASE) and not l.startswith("at ")]
     return f"测试命令在 mutator 的工作副本里不改代码也失败（exit {bad['code']}：{((errors or tail or [''])[0])[:160]}）"
 
 
@@ -624,7 +831,7 @@ def cmd_mutrun(args):
                     break
                 for c, o in copies:
                     c.write_bytes(content(o))
-                res = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+                res = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False)
                 runs.append({"check": check, "code": res.returncode, "worker": str(worker),
                              "tail": (res.stdout + res.stderr)[-2000:]})
         finally:
@@ -632,7 +839,7 @@ def cmd_mutrun(args):
                 c.write_bytes(mutant)
         with open(os.environ["FT_MUTRUN_LOG"], "a") as f:
             f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in runs)
-    sys.exit(subprocess.run(["bash", "-c", cmd], stdin=subprocess.DEVNULL).returncode)
+    sys.exit(subprocess.run(["bash", "-c", cmd], stdin=subprocess.DEVNULL, check=False).returncode)
 
 
 def mutation_counts(metrics):
@@ -698,6 +905,9 @@ def cmd_crap(args):
     code, _, metrics, log, dest = run_here("crapper", crap_args(paths), top)
     if code != 0:
         fail(f"crapper exit {code}，日志 {log}", "读日志末尾")
+    if not changed and not crap_scores(metrics) and any((top / p).is_file() and (top / p).stat().st_size for p in paths):
+        fail(f"读到 0 个函数，可能是扩展名不被识别（{' '.join(paths)}）（日志 {log}）",
+             "确认文件扩展名，无扩展名的 python 脚本首行要有 #!…python 的 shebang")
     scores = {f"{ns}.{n}": s for (ns, n), s in crap_scores(metrics).items() if s is not None}
     limit, label = setting("crap_max", 30), crap_label()
     over = sorted(((s, n) for n, s in scores.items() if s > limit), reverse=True)
@@ -783,11 +993,11 @@ def install_tool(name, spec):
     d.mkdir(parents=True)
     for step in (["git", "init", "-q"], ["git", "fetch", "-q", "--depth", "1", spec["repo"], spec["commit"]],
                  ["git", "checkout", "-q", "--detach", "FETCH_HEAD"]):
-        res = subprocess.run(step, cwd=d, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        res = subprocess.run(step, cwd=d, capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False)
         if res.returncode != 0:
             fail(f"{name}: `{' '.join(step)}` 失败：{(res.stderr.strip().splitlines() or [''])[-1][:200]}",
                  "查网络，以及 quality.tools 的 repo 与 commit")
-    res = subprocess.run([str(d / name), "--help"], cwd=d, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    res = subprocess.run([str(d / name), "--help"], cwd=d, capture_output=True, text=True, stdin=subprocess.DEVNULL, check=False)
     if res.returncode != 0:
         fail(f"{name} 第一次运行（建 venv）exit {res.returncode}：{((res.stderr or res.stdout).strip().splitlines() or [''])[-1][:200]}",
              "python3 要 ≥3.11、pip 要能装包；修好后再跑 ft tools")
@@ -805,7 +1015,7 @@ def cmd_tools(args):
         if missing:
             fail(f"没装 {', '.join(missing)}", "factory/tools/ft tools")
         say(f"就绪 {' '.join(tool_dir(n).name for n in specs)}（{TOOLS}）")
-    if sys.version_info < (3, 11):
+    if sys.version_info < (3, 11):  # noqa: UP036 - readable error on python3 < 3.11 instead of a crash
         fail(f"python3 是 {sys.version.split()[0]}，crapper、dryer、mutator 要 ≥3.11", "装 python3.11 以上并让 python3 指向它")
     for name, spec in specs.items():
         install_tool(name, spec)
@@ -828,6 +1038,8 @@ def main(argv):
         cmd_port(args[0])
     elif SUB == "serve" and len(args) in (1, 2):
         cmd_serve(args[0], args[1] if len(args) == 2 else "builder")
+    elif SUB == "touched":
+        cmd_touched(args)
     elif SUB in {"tools", "crap", "dry", "mutate", "_mutrun"}:
         {"tools": cmd_tools, "crap": cmd_crap, "dry": cmd_dry, "mutate": cmd_mutate, "_mutrun": cmd_mutrun}[SUB](args)
     else:

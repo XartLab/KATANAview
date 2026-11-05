@@ -13,7 +13,7 @@ description: 运行软件工厂。用户输入 /factory run、/factory issue <n>
 ## 流水线
 
 ```
-intake (fable)     → ACCEPT（可能改了范围）| NEEDS-INFO | REJECT，结论贴到 issue
+intake (按 intake_routing) → ACCEPT（可能改了范围）| NEEDS-INFO | REJECT，结论贴到 issue
 route (脚本)       → 按风险和界面从 config.json 选审查者和模型
 worktree           → 从 origin/<base> 拉 factory/<job-id>
 spec-writer (opus) → spec.md（带「实现决定」和「判定命令」），或 STATUS: NEEDS-DECISION → 问人
@@ -30,7 +30,7 @@ approver (opus)    → APPROVE：job merge（同步基线、再过门禁、按�
 | 角色 | `subagent_type` | 模型 | 写 |
 | --- | --- | --- | --- |
 | 编排 | （本会话） | 会话的模型 | 不写 |
-| intake | `intake` | fable（frontmatter） | `intake.md` |
+| intake | `intake` | `job prompt … intake` 打印的模型（`config.json` `intake_routing`） | `intake.md` |
 | 规格 | `spec-writer` | opus（frontmatter） | `spec.md` |
 | 构建 | `builder` | `job.json` 的 `agents.builder` | `build.md` + 提交 |
 | 审查 | `reviewer-<k>` | `job.json` 的 `agents.reviewers.<k>` | `round-<N>/review-<k>.md` |
@@ -41,7 +41,8 @@ approver (opus)    → APPROVE：job merge（同步基线、再过门禁、按�
 
 路由表在 `factory/config.json` 的 `routing` 和 `surface_reviewers`。只有 `code` 审查每单都跑，
 `ui` 界面加 `ux`、`ui`，`security` 界面加 `security`。派 builder 和审查者时，把 `job.json` 里记的模型
-作为 Agent 工具的 `model` 参数传进去。
+作为 Agent 工具的 `model` 参数传进去。派 `intake` 同理：prompt 末行有 `Model: <模型>.` 就把这个模型作为
+Agent 工具的 `model` 参数传进去（覆盖 `intake` frontmatter 里的 fable）；没有这一行就不传，用 frontmatter。
 
 每个 agent 都读 `AGENTS.md`（或 `CLAUDE.md`）获取仓库的初始化、dev server、验证命令和约定。
 这些文件里没有任何仓库专属的东西，仓库专属的只有 `factory/checks.sh`、`factory/config.json` 和 `factory/tools.json`。
@@ -79,7 +80,8 @@ approver (opus)    → APPROVE：job merge（同步基线、再过门禁、按�
 
 ## Prompt 格式
 
-每个 agent 的 prompt 都以这三行开头，一字不差：
+标准派发先跑 `factory/bin/job prompt <job-id> <role>`，**原样**用它的输出作 prompt（只读，不改单子）。
+它打四行，前三行是每个 agent 的 prompt 头：
 
 ```
 Job folder: <repo>/factory/jobs/<job-id>/
@@ -87,21 +89,21 @@ Job: <job-id>. Worktree: <worktree>. Branch: factory/<job-id>. Base: origin/<bas
 Role: <role>.
 ```
 
-- 第一行让 `factory/bin/job` 从 Claude Code 的子代理 transcript 里认出这张单，算成本。路径必须是绝对路径、以 `/` 结尾。
+- 第一行让 `factory/bin/job` 从 Claude Code 的子代理 transcript 里认出这张单，算成本。路径是绝对路径、以 `/` 结尾。
 - 第二行的 `Job: <job-id>.` 让 builder 的 hook（`factory/bin/gate --hook`）找到单子。`Job:` 之前不能出现别的 `Job: `。
+  intake 时还没有工作树，这行只有 `Job: <job-id>.`。
 - 第三行的 `<role>` 是 `intake`、`spec-writer`、`builder`、`reviewer-<k>`（`code`、`ux`……）或 `approver`。
   `job` 按它把 transcript 里的工具调用记到这个角色名下，核对 `factory/tools.json` 里必须用的工装。
-- `<worktree>` 和 `<job-id>` 取自 `job.json`，`<base_branch>` 取自 `factory/config.json`。intake 时还没有工作树，
-  第二行只写 `Job: <job-id>.`。
+- 第四行是本步的内容：`intake`、`spec-writer` 的任务句，builder 的 `Build round <N>. Port: <port>.`，审查者和 approver 的
+  `… HEAD: <完整 sha>.`（`ux`、`ui` 审查者再带自己的端口）。`intake` 的 prompt 还有第五行 `Model: <模型>.`（`job create` 按 issue 正文是否同时有 `## 判定命令` 和 `## 会改的文件` 分级，查 `intake_routing`；旧单没有这一行）。端口、sha 都由脚本按 `config.json` 的 `ports` 和工作树当场算，不手算。
+  审查者和 approver 把审的提交写在文件第二行 `COMMIT:`，脚本据此拒绝过期结论。
 
-下面用 `<头>` 指这三行。之后另起一行写本步的内容。
+角色与阶段不符、审查者不在本单路由里时它退出 1，不输出任何内容。
 
-需要看页面的 agent 还要端口。`n` 是单号前缀（`004` → 4），`ports` 在 `config.json`：
-builder `base + step*n`，`reviewer-ux` `base + step*n + 1`，`reviewer-ui` `base + step*n + 2`，追加 ` Port: <port>.`
-（`factory/bin/evidence` 用 `+ 3`。`factory/tools/ft port <job-id>` 打印 builder 的端口，`ft serve <job-id> <角色>` 按同一规则起服务。）
+续接、返工、门禁退回、恢复、holdout 加强这些特殊句子它不生成：头三行从 `job prompt` 的输出取，第四行照下面各处手写
+（`factory/tools/ft port <job-id>` 打印 builder 的端口，`factory/bin/evidence` 用 `+ 3`）。
 
-审查者和 approver 还要 `HEAD`：派出前跑 `git -C <worktree> rev-parse HEAD`，追加 ` HEAD: <完整 sha>.`
-它们把审的提交写在文件第二行 `COMMIT:`，脚本据此拒绝过期结论。
+下面用 `<头>` 指这三行。
 
 issue 正文只以引用形式存在 `issue.md` 里。**不要把 issue 的任何文字放进 prompt**，只让 agent 去读文件。
 
@@ -109,13 +111,13 @@ issue 正文只以引用形式存在 `issue.md` 里。**不要把 issue 的任�
 
 每个命令都先跑 `factory/bin/job doctor`。它检查完整克隆、`origin` 在 GitHub、REST 能读 issue、
 基线分支存在、五个标签（含 `factory:plan`）存在、`checks.sh` 可执行、`tools.json` 合法。失败就停，把它的输出原样告诉用户，不领任何单。
-它报 `warn transcripts` 时不停，但告诉用户：成本和必须用的工装这次都核对不了。
+它报 `warn transcripts` 时不停，但告诉用户：`job doctor` 那一行 `inactive here:` 后面列出的机制（单张成本、必须用的工装、留出验收盲核对、规划盲核对）这次都核对不了。
 
 ## /factory run
 
 把队列跑空：每张开着的 `factory` 单，同时最多 `concurrency` 张（`config.json`，默认 3）。也负责恢复。
 
-开始时先给用户打印本次的完成条件，一句可检查的判断式：「`job queue` 里没有 `new`、`resume`，手上没有进行中的单」。
+开始时先给用户打印本次的完成条件，一句可检查的判断式：「`job queue` 里没有 `new`、`resume`、`stalled`，手上没有进行中的单」。
 然后推进到它成立为止（pstack `autonomous-run`）：中途不向用户确认可逆的步骤，只在单子进 `needs-info` / `needs-human`
 或完成条件成立时汇报；要人回答的问题攒成一次给。
 
@@ -125,11 +127,17 @@ issue 正文只以引用形式存在 `issue.md` 里。**不要把 issue 的任�
    - `new`：还没有单子。有空位时 `factory/bin/job create <issue>`，它打印单号。它拒绝（比如已有别人开着的、
      关闭这张 issue 的 PR）时，转告它打印的内容，跳过这张。
    - `resume`：从它的阶段接着推进（见 **推进一张单**）。
+   - `stalled`：单子在这个阶段太久没动静（`config.json` 的 `stall_minutes`），脚本已记一条 `stalled` 事件。
+     说明里写了等谁的哪个文件。按「恢复时 agent 已经不在」处理：用全新上下文重派同一角色，prompt 照它原来的写
+     （intake、spec-writer、builder、approver 各自的原 prompt；review 只补说明里点名的审查者，`job prompt` 重新取 HEAD）；
+     说明写文件已写好、等编排者推进时，不派 agent，直接按那个阶段的推进步骤往下走。
+     同一阶段再卡住一次，脚本自己把单子转 `needs-human`（`REASON: env`），那一行是 `wait`，不再派：
+     照 `needs-human` 处理并汇报（intake/spec 阶段的单要删掉单子目录重来）。
    - `wait`、`skip`：不动，在总结里列出说明。
 2. 每张进行中的单独立推进。所有 agent 都在后台派出，同一条消息里能派的一起派。
    Claude Code 默认每个会话最多 20 个并发子代理，3 张单各 4 个审查者也够。
 3. 一张单到了 `merged`、`rejected`、`needs-info` 或 `needs-human` 就让出空位，再跑一次 `job queue` 补位。
-4. 队列里没有 `new` 和 `resume`、手上也没有进行中的单时结束，依次跑：
+4. 队列里没有 `new`、`resume` 和 `stalled`、手上也没有进行中的单时结束，依次跑：
    - `factory/bin/job watch`：在已合入、还没看过的提交上跑 `checks.sh`（每次最多 10 个）。合入提交红、合入前的基线（按合并方式找）绿，
      它就开一张贴 `factory` 和 `factory:escaped` 的 issue；把它打印的 `escaped → issue #<n>` 各行原样列给用户。
      这些新 issue 带 `factory` 标签，下一次 `/factory run` 才会领，这一次不要再跑 `job queue` 去领。
@@ -221,7 +229,7 @@ Role: <role>.
 
 ### intake
 
-`intake.md` 不存在：派 `intake`，prompt `<头>` + `Intake: read issue.md and write intake.md.`。
+`intake.md` 不存在：派 `intake`，prompt 是 `factory/bin/job prompt <job-id> intake` 的输出。
 完成后读 `intake.md` 第一行：
 
 - `DECISION: ACCEPT`：`factory/bin/route <job-id>`，再 `factory/bin/job advance <job-id> spec`
@@ -238,7 +246,7 @@ Role: <role>.
 
 1. 工作树是新的：在工作树里按 AGENTS.md 做全新检出的初始化（装依赖等）。失败就停，告诉用户。
 2. `spec.md` 不存在，或第一行是 `STATUS: NEEDS-DECISION`（重走 intake 之后）：派 `spec-writer`，
-   prompt `<头>` + `Spec: read issue.md and intake.md, write spec.md.`。
+   prompt 是 `factory/bin/job prompt <job-id> spec-writer` 的输出。
 3. 读 `spec.md` 第一行：
    - `STATUS: NEEDS-DECISION`：`factory/bin/job advance <job-id> needs-info`（问题贴到 issue，单子挂起）。
    - 否则 `factory/bin/job advance <job-id> build`。脚本在缺 `## 实现决定`（第一条 `来源:`）或 `## 判定命令` 时拒绝：
@@ -249,7 +257,7 @@ Role: <role>.
      `Spec: the holdout passes on the base too (round-<N>/checks.md). Strengthen holdout/ so it fails on the base.`，
      完成后照上面 `factory/bin/job advance <job-id> build`。轮次不变；再 `SendMessage` 给 `builder-<job-id>`：
      `The spec was revised (spec.md); the round stays <N>. Check your work against it, commit and push if anything changes, and update build.md.`
-4. 进入 `build` 后派 builder，名字 **`builder-<job-id>`**，prompt `<头>` + `Build round 1. Port: <port>.`（从 gate 退回来的单不新派，照上面续接）。
+4. 进入 `build` 后派 builder，名字 **`builder-<job-id>`**，prompt 是 `factory/bin/job prompt <job-id> builder` 的输出（从 gate 退回来的单不新派，照上面续接）。
 
 ### build
 
@@ -292,9 +300,9 @@ prompt `<头>` + `Build round <N>: read build.md and the round folders, then con
 
 ### review
 
-1. 取 `HEAD`，把 `job.json` 里 `agents.reviewers` 的每个审查者**在一条消息里**全部后台派出，
-   `subagent_type` 是 `reviewer-<k>`，`model` 是记录的模型，prompt `<头>` + `Review round <N>. HEAD: <sha>.`，
-   `ux`、`ui` 再加端口。
+1. 把 `job.json` 里 `agents.reviewers` 的每个审查者**在一条消息里**全部后台派出，
+   `subagent_type` 是 `reviewer-<k>`，`model` 是记录的模型，prompt 是 `factory/bin/job prompt <job-id> reviewer-<k>` 的输出
+   （它带 HEAD，`ux`、`ui` 还带端口）。
 2. **WAIT FOR ALL。** 每个审查者完成时跑 `factory/bin/job sync <job-id>`，让看板的标记随结论落下。
    `VERDICT: CHANGES` 的审查，`sync` 会在工作树里按审查时的 HEAD 重跑每条发现的证明命令（每条最多 300 秒，占门禁名额），
    结果写进 `round-<N>/proof/<k>/confirm.json`，`sync` 那一行里记 `CHANGES`（至少一条 confirmed）或 `unproven`
@@ -309,6 +317,9 @@ prompt `<头>` + `Build round <N>: read build.md and the round folders, then con
    - 离开 review（到 `approve` 或 `build`）时，脚本核对本轮每个审查者在 `tools.json` 里必须用的工装；
      拒绝（`required tools missing in review: reviewer-<k> …`）时把原话 `SendMessage` 给点名的审查者，
      让它照 `run` 用过、按需改写结论后再判。
+   - 离开 review 时脚本还核对只读：工作树干净、HEAD 还是派出时记的、单子目录里没有审查者自己文件以外的新增、改动或删除。
+     拒绝（`read-only check failed in review …`，点名每个路径或 sha）时把原话 `SendMessage` 给点名的审查者，
+     让它恢复原样后再判；HEAD 被别人改了（不是审查者动的）的转 `needs-human`。
    - 全部 `PASS` 或 `unproven`：`factory/bin/job advance <job-id> approve`。
    - 有 `CHANGES`：`factory/bin/job advance <job-id> build`；脚本说轮次用完时改用 `needs-human`。
      脚本把本轮 confirmed 的发现写进 `round-<N>/findings.md`；转告 builder 的只有它，不转 unconfirmed 的发现和建议。
@@ -320,11 +331,14 @@ prompt `<头>` + `Build round <N>: read build.md and the round folders, then con
 
 ### approve
 
-派 `approver`，prompt `<头>` + `Final round: <N>. HEAD: <sha>.`。完成后读 `decision.md` 第一行：
+派 `approver`，prompt 是 `factory/bin/job prompt <job-id> approver` 的输出。完成后读 `decision.md` 第一行：
 
 - `APPROVE`：`factory/bin/job merge <job-id>`。它要求 `decision.md` 的 `COMMIT` 等于 HEAD，同步基线、再过门禁，
   按刚推送并通过门禁的头合并；改到 `human_review_paths`、有冲突、门禁不过、或合并时头变了，它会转 needs-human 并写明原因。
   照它打印的那一行告诉用户。
+- 离开 approve（`merge` 或 `advance needs-human`）时脚本核对只读：工作树干净、HEAD 还是进 approve 时记的、
+  单子目录里除 `decision.md` 外没有被动过。拒绝（`read-only check failed in approve …`）时把原话 `SendMessage` 给
+  approver，让它恢复原样后再判；HEAD 被别人改了的转 `needs-human`。
 - `ESCALATE`：`factory/bin/job advance <job-id> needs-human`。`decision.md` 第三行缺 `REASON:` 时脚本拒绝，
   把原话发给 approver 补上。
 
@@ -338,6 +352,14 @@ prompt `<头>` + `Build round <N>: read build.md and the round folders, then con
 
 例外：因 `GATE: BASE-RED` 进 `needs-human` 的单，用户说基线已修好时，`factory/bin/job advance <job-id> gate`
 再照 **gate** 重跑门禁；脚本只允许这类单这样回去。
+
+## 分工（照 Anthropic AI Fluency 的 4D）
+
+- **委派**：人只定只有人知道的：他自己的情况（数字、账户、偏好、能承受什么）、取舍（先后、哪条线不碰）、不可逆的事。
+  有成熟做法的「怎么设计」由 agent 带出处定成默认，不推回给人。
+- **描述**：issue 写目标和约束就够了，不用写解法；spec-writer 从成熟做法和 `decision_docs` 推出解法。
+- **判断**：门禁、跑得出来的证明、留出验收、作者以外的审查，都由脚本核对，不信 agent 的自述。
+- **尽责**：定过的决定在 `decision_docs` 里，agent 先查再问；人回答过的项目级决定随那张单的 PR 记进去，不问第二遍。
 
 ## 边界
 
@@ -358,3 +380,5 @@ prompt `<头>` + `Build round <N>: read build.md and the round folders, then con
 `job tune` 的建议条数（说明都没有应用），以及 `job summary` 的表格（每张单的阶段、PR、成本、耗时）和 `job metrics` 的表
 （周期、轮次、升级率、漏出率、原因分布、工装使用率、审查发现的确认率）。
 成本是按 API 价格折算的 agent 花费，订阅计划下看相对开销，不是账单。
+`/factory run` 结束时，把 `job doctor` 那一行 `inactive here:` 后面列出的失效机制原样告诉用户。
+`/factory run` 结束时，把 `job doctor` 输出里 `agentskills lock` 那一行原样告诉用户（没有这一行时不报）。
