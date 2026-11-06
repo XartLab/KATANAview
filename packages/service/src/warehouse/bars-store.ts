@@ -120,6 +120,12 @@ export function createWarehouseBarStore(options: WarehouseBarStoreOptions): Hist
         const reason = classifyEmpty(series.instrument, msToNs(id.start), msToNs(id.end))
         if (reason === 'source-returned-empty') {
           log?.(`源回了 0 行，不记覆盖（${reason}）：${id.symbol} ${id.interval}`)
+          await warehouse.recordFetch(series, {
+            source: id.source,
+            result: reason,
+            from: msToNs(id.start),
+            to: msToNs(id.end),
+          })
           return
         }
       }
@@ -129,6 +135,13 @@ export function createWarehouseBarStore(options: WarehouseBarStoreOptions): Hist
         records,
         from: msToNs(id.start),
         to: msToNs(id.end),
+      })
+      await warehouse.recordFetch(series, {
+        source: id.source,
+        result: records.length === 0 ? 'confirmed-no-data' : 'rows',
+        from: msToNs(id.start),
+        to: msToNs(id.end),
+        ...(records.length === 0 ? {} : { rows: records.length }),
       })
     },
     async refresh(id, fetch) {

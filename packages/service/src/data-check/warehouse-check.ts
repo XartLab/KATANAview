@@ -11,8 +11,9 @@ import {
 } from '@katanaview/market/wire'
 import { calendarOfInstrument, expectedDays } from '../warehouse/calendar.ts'
 import { readFrame, scanFile, withFile } from '../warehouse/file.ts'
+import type { FetchOutcome, RecordedOutcome } from '../warehouse/fetch-outcome.ts'
 import { findGaps, auditRows } from '../warehouse/gaps.ts'
-import { FILE_EXTENSION, filePath } from '../warehouse/layout.ts'
+import { FILE_EXTENSION, filePath, partitionsIn } from '../warehouse/layout.ts'
 import { isClosed, openWarehouse, type ListedSeries, type Series, type Warehouse } from '../warehouse/warehouse.ts'
 import { EXAMPLE_LIMIT, type CheckRow } from './report.ts'
 import { auditRow } from './audit-row.ts'
@@ -114,6 +115,34 @@ async function emptyCoverage(dir: string, series: Series): Promise<{ from: bigin
   return out
 }
 
+/** 给人读的一句话：结果与原因。 */
+export function describeOutcome(outcome: FetchOutcome): string {
+  switch (outcome.result) {
+    case 'rows':
+      return `拿到 ${outcome.rows ?? 0} 行`
+    case 'confirmed-no-data':
+      return '确认无数据（交易日历上这段没有交易）'
+    case 'source-returned-empty':
+      return '源返回空（日历上该有数据，没记覆盖）'
+    case 'failed':
+      return `请求失败：${outcome.reason ?? '原因没记'}`
+  }
+}
+
+/** 一个缺口最近一次取数是什么结果：区间与缺口重叠的取最近的；没有重叠的说明该分区最近一次取的是别的段。 */
+function lastFetch(series: Series, outcomes: readonly RecordedOutcome[], gap: { from: bigint; to: bigint }): string {
+  const keys = new Set(partitionsIn(series.schema, gap.from, gap.to))
+  const inPartitions = outcomes.filter((o) => keys.has(o.partition)).map((o) => o.outcome)
+  const hit = inPartitions.filter((o) => o.from < gap.to && o.to > gap.from).sort((a, b) => b.at - a.at)[0]
+  const when = (at: number) => new Date(at).toISOString().slice(0, 16).replace('T', ' ')
+  if (hit)
+    return `上次取数 ${when(hit.at)} UTC，源 ${hit.source}，${day(hit.from)} 到 ${day(hit.to)}（不含）：${describeOutcome(hit)}`
+  const other = inPartitions.sort((a, b) => b.at - a.at)[0]
+  return other
+    ? `没有这一段的取数记录（所在分区最近一次取的是 ${day(other.from)} 到 ${day(other.to)}：${describeOutcome(other)}）`
+    : '没有取数记录（没试过，或记录丢了）'
+}
+
 const day = (ns: bigint) => new Date(Number(ns / 1_000_000n)).toISOString().slice(0, 10)
 
 export type WarehouseCheckOptions = {
@@ -163,12 +192,10 @@ export async function inspectWarehouse(options: WarehouseCheckOptions): Promise<
       const calendar = calendarOfInstrument(series.instrument)
       const gaps = await findGaps(warehouse, series, { now })
       const short = await auditRows(warehouse, series, { now })
+      const outcomes = await warehouse.fetchOutcomes(series)
       const gapNotes =
-        gaps.length > 0
-          ? [
-              (gaps.length > EXAMPLE_LIMIT ? `还有 ${gaps.length - EXAMPLE_LIMIT} 个缺口没列。` : '') +
-                '回补的结果只写服务日志（「回补跳过」「源回了 0 行」），不落盘，所以这里读不到上次回补的原因，只能按缺口的位置推测；开着服务让回补去补，或重新取',
-            ]
+        gaps.length > EXAMPLE_LIMIT
+          ? [`还有 ${gaps.length - EXAMPLE_LIMIT} 个缺口没列；开着服务让回补去补，或重新取`]
           : []
       const shortNotes =
         short.length > 0
@@ -199,9 +226,8 @@ export async function inspectWarehouse(options: WarehouseCheckOptions): Promise<
                 const tail = g.to >= coverage[coverage.length - 1].to
                 return (
                   `${day(g.from)} 到 ${day(g.to)}（不含），缺 ${days.length} 个交易日：` +
-                  (tail
-                    ? '在已存的最后一段之后，是最近一段还没补上的（回补还没跑到，或这一段被回成了空）'
-                    : '夹在已存的两段中间，是回补漏掉的洞（上次回补出错跳过，或这一段被回成了空）')
+                  (tail ? '在已存的最后一段之后。' : '夹在已存的两段中间。') +
+                  lastFetch(series, outcomes, g)
                 )
               }),
             }

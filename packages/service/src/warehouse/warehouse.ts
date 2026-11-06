@@ -36,6 +36,7 @@ import {
   unsafeSegment,
 } from './layout.ts'
 import { classifyEmpty } from './calendar.ts'
+import { OUTCOME_SUFFIX, encodeOutcome, readOutcome, type FetchRecord, type RecordedOutcome } from './fetch-outcome.ts'
 import { acquireLock, type WarehouseLock } from './lock.ts'
 
 // 本地数据仓库（决策记录 0045，#1623）：行情落在数据目录下的 DBN 文件里，服务读它、写它，断网也能看已存的。
@@ -105,6 +106,13 @@ export type Warehouse = {
   isCovered(series: Series, from: bigint, to: bigint): Promise<boolean>
   put(input: PutInput): Promise<{ written: boolean }>
   update(input: UpdateInput): Promise<UpdateResult>
+  /**
+   * 记下这个序列一次取数的结果（#1632）：涉及的每个分区各写一份 <分区>.fetch.json，盖掉上一份（只留最近一次）。
+   * 诊断记录，尽力而为：写不进去只记日志，不影响取数；只读时什么也不做。
+   */
+  recordFetch(series: Series, record: FetchRecord): Promise<void>
+  /** 这个序列各分区最近一次取数的结果（升序；读不懂的当没有）。只读打开也能读。 */
+  fetchOutcomes(series: Series): Promise<RecordedOutcome[]>
   /** 仓库里有哪些序列。 */
   list(): Promise<ListedSeries[]>
   /** 数据占的字节数（data/ 下所有文件）。 */
@@ -216,6 +224,48 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   async function partitionFiles(series: Series): Promise<string[]> {
     const names = await readdir(seriesDir(series)).catch(() => [] as string[])
     return names.filter((n) => n.endsWith(FILE_EXTENSION)).sort()
+  }
+
+  const outcomePath = (series: Series, key: string) =>
+    filePath(dir, series.schema, series.instrument, key).slice(0, -FILE_EXTENSION.length) + OUTCOME_SUFFIX
+
+  async function recordFetch(series: Series, record: FetchRecord) {
+    if (readOnly || record.to <= record.from) return
+    const at = now()
+    for (const key of partitionsIn(series.schema, record.from, record.to)) {
+      const [low, high] = partitionRange(series.schema, key)
+      const path = outcomePath(series, key)
+      try {
+        await serial(path, () =>
+          writeWhole(
+            tmpDir(dir),
+            path,
+            Buffer.from(
+              encodeOutcome({
+                ...record,
+                at,
+                from: record.from > low ? record.from : low,
+                to: record.to < high ? record.to : high,
+              }),
+            ),
+          ),
+        )
+      } catch (error) {
+        log?.(`取数结果写不进仓库（不影响取数）：${path}`, error)
+      }
+    }
+  }
+
+  async function fetchOutcomes(series: Series): Promise<RecordedOutcome[]> {
+    const names = (await readdir(seriesDir(series)).catch(() => [] as string[])).filter((n) =>
+      n.endsWith(OUTCOME_SUFFIX),
+    )
+    const out: RecordedOutcome[] = []
+    for (const name of names.sort()) {
+      const outcome = await readOutcome(join(seriesDir(series), name))
+      if (outcome) out.push({ partition: name.slice(0, -OUTCOME_SUFFIX.length), outcome })
+    }
+    return out
   }
 
   async function quarantine(path: string) {
@@ -400,7 +450,20 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     const nowNs = msToNs(now())
     const settled = ((nowNs - msToNs(input.settleMs ?? DEFAULT_SETTLE_MS)) / interval) * interval
     if (nowNs <= resume) return { fetched: 0, from: resume, to: resume, replacedOpen: false, settled: resume }
-    const fetched = await input.fetch(resume, nowNs)
+    const series = { schema, instrument }
+    let fetched: readonly RecordOf<OhlcvSchemaName>[]
+    try {
+      fetched = await input.fetch(resume, nowNs)
+    } catch (error) {
+      await recordFetch(series, {
+        source: input.source,
+        result: 'failed',
+        from: resume,
+        to: nowNs,
+        reason: error instanceof Error ? error.message : String(error),
+      })
+      throw error
+    }
     // 取成功了才动文件：取失败什么都不改
     const replacedOpen = readOnly ? false : await dropOpenFrames(input)
     const byTs = new Map(fetched.map((r) => [r.hd.ts_event, r]))
@@ -417,6 +480,13 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     const open = rows.filter((r) => r.hd.ts_event >= settled)
     const boundary = settled > resume ? settled : resume
     if (open.length) await put({ ...base, records: open, from: boundary, to: boundary, open: true })
+    await recordFetch(series, {
+      source: input.source,
+      result: rows.length > 0 ? 'rows' : classifyEmpty(instrument, resume, nowNs),
+      from: resume,
+      to: nowNs,
+      ...(rows.length > 0 ? { rows: rows.length } : {}),
+    })
     return { fetched: fetched.length, from: resume, to: nowNs, replacedOpen, settled: boundary }
   }
 
@@ -442,6 +512,8 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     },
     put,
     update,
+    recordFetch,
+    fetchOutcomes,
     async list() {
       const out: ListedSeries[] = []
       for (const schema of await readdir(dataDir(dir)).catch(() => [] as string[])) {
@@ -449,12 +521,12 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
         for (const segment of await readdir(join(dataDir(dir), schema)).catch(() => [] as string[])) {
           const series = { schema: schema as OhlcvSchemaName, instrument: unsafeSegment(segment) }
           const files = await partitionFiles(series)
-          const latest = files.length
-            ? await withScan(
-                join(seriesDir(series), files[files.length - 1]),
-                async (_h, scan) => scan.frames.findLast(isClosed)?.source,
-              )
-            : undefined
+          // 只有取数记录、没有数据文件的目录（第一次取就失败）不算序列
+          if (files.length === 0) continue
+          const latest = await withScan(
+            join(seriesDir(series), files[files.length - 1]),
+            async (_h, scan) => scan.frames.findLast(isClosed)?.source,
+          )
           out.push({ ...series, source: latest ?? undefined })
         }
       }
