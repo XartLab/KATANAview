@@ -64,6 +64,7 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
       'binance/binance',
       'ashare/sse,szse,bse',
       'nasdaq/macro',
+      'tdx-local/sse,szse,bse',
     ])
     ws.close()
     emit({ type: 'shutdown' })
