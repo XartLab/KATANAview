@@ -21,7 +21,9 @@ test('J01 第一次打开到看见行情', async ({ page, lane }) => {
   await test.step('2. 一键连上模拟行情。', async () => {
     await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
     // 图表自己打开了数据源的第一个品种，画出了 K 线（读屏摘要里有最新一根和现价）。
-    await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({ timeout: 20_000 })
+    await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
+      timeout: 20_000,
+    })
     await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价 \d/)
   })
 
@@ -78,7 +80,9 @@ test.describe('数据源只有 K 线', () => {
     await test.step('连上这个数据源，图表画出 K 线。', async () => {
       await openApp(page)
       await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
-      await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({ timeout: 20_000 })
+      await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
+        timeout: 20_000,
+      })
       await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价 \d/)
       // 画布上有背景以外的像素：以画布角上的颜色当背景，数不一样的像素。
       await expect
