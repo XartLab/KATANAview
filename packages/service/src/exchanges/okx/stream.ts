@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { WebsocketClient } from 'okx-api'
+import { createOkxProxyAgent } from './proxy.ts'
 import type { OkxLinkState, OkxPush, OkxTopic } from './types.ts'
 
 // OKX 的 WebSocket 只经这里：okx-api 的 WebsocketClient 管连接、心跳（ping 10 秒 / pong 2 秒超时）、断线重连与重订、公有 / business 端点按通道分流
@@ -44,6 +45,7 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
   const client = new WebsocketClient(
     {
       ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
+      ...(!options.wsUrl ? { wsOptions: { agent: createOkxProxyAgent() } } : {}),
       ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),
       ...(options.pingMs === undefined ? {} : { pingInterval: options.pingMs }),
       ...(options.pongMs === undefined ? {} : { pongTimeout: options.pongMs }),

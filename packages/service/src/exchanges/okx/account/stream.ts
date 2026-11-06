@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { WebsocketClient } from 'okx-api'
+import { createOkxProxyAgent } from '../proxy.ts'
 import type { OkxLinkState } from '../types.ts'
 import { redact, type OkxCredentials } from './credentials.ts'
 import { classifyFailure } from './rest.ts'
@@ -63,6 +64,7 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
       accounts: [{ apiKey: credentials.apiKey, apiSecret: credentials.apiSecret, apiPass: credentials.passphrase }],
       demoTrading: true,
       ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
+      ...(!options.wsUrl ? { wsOptions: { agent: createOkxProxyAgent() } } : {}),
       ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),
       ...(options.pingMs === undefined ? {} : { pingInterval: options.pingMs }),
       ...(options.pongMs === undefined ? {} : { pongTimeout: options.pongMs }),

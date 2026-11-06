@@ -29,6 +29,10 @@
 
 浏览器测试不比截图：画在画布上的东西读像素断言（做法见 [测试 · 面板的浏览器测试](testing.md#面板的浏览器测试)），在哪台机器上跑结果都一样。
 
+## OKX 行情代理
+
+OKX 行情和模拟盘账户的 WebSocket 使用 `HTTPS_PROXY` 或 `https_proxy`；`NO_PROXY` 或 `no_proxy` 可按目标主机绕过代理。代理地址由运行环境提供，不写入仓库。开发服务的模拟盘密钥只保存在内存中，服务重启后需重新配置。
+
 ## 工具链
 
 开发、构建、单测走 [Vite+](https://viteplus.dev)（`vp`，#188）：一个依赖里打包了 Vite、Vitest、Oxlint、Oxfmt。脚本照旧用
