@@ -61,7 +61,7 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | X01 | 合约基础信息 | `get_instrument_detail`：名称、上市日期、涨跌停价、最小变动价位、流通股本等；`get_instrument_type` 判指数、股票、基金、ETF | 部分 | 品种目录与主表（0047）有代码、名称、场所、板块；涨跌停与最小价位走交易规则（`rules-cn.ts`）；没有上市日期、股本这些字段 | [#447] | `native/xtdata` § 合约信息；`inner/data_function` § get_instrument_detail |
-| X02 | 涨跌停价与历史涨跌停价 | 当日涨跌停价；迅投研专属：历史涨跌停价（下载后取） | 部分 | 交易规则里有按板块、标记（ST、新股）算的涨跌幅比例（北交所 30%、科创与创业板 20% 一类，数值以 `rules-cn.ts` 为准）；没有历史涨跌停价数据 | [#447] | `dict/stock` § 获取股票历史涨跌停价格 |
+| X02 | 涨跌停价与历史涨跌停价 | 当日涨跌停价；迅投研专属：历史涨跌停价（下载后取） | 部分 | 交易规则（`rules-cn.ts`）按板块、ST 与退市风险标记、品种类别分层算涨跌幅比例、整手、最小价位与结算（T+1 / T+0），条文出处写在文件里；没有历史涨跌停价的数据 | [#447] | `dict/stock` § 获取股票历史涨跌停价格 |
 | X03 | ST 状态与历史 ST | `get_st_status`、`get_his_st_data`；`download_his_st_data` 先下载 | 部分 | 交易规则按「标记」分层，ST 标记的来源与历史没有数据 | [#447] | `inner/data_function` § get_st_status、get_his_st_data；`dict/stock` § 获取某只股票ST的历史 |
 | X04 | 板块与成分股 | 取板块列表、板块成分（沪深 A 股、沪深 300 等）；建、改、删自定义板块 | 部分 | 分析工具的「板块与成分」数据集已规划（#447）；自选分组可当自定义板块用；没有行业与概念板块目录 | [#447] | `native/xtdata` § 板块；`inner/system_function` § 板块函数 |
 | X05 | 指数成分权重 | `download_index_weight`、`get_index_weight`；内置 `get_weight_in_index` | 没有 | 没有；指数成分与权重在 A 股数据集里 | [#447] | `native/xtdata` § 指数权重；`inner/data_function` § get_weight_in_index |
@@ -76,6 +76,52 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | X14 | 扩展数据 | `ext_data`、`ext_data_rank`、`ext_data_range`：引用 VBA 扩展数据在指定区间或全市场的排名 | 没有 | 没有；自定义数据源（[自定义数据源](../user/custom-data-sources.md)）可接用户自己的数据，没有「全市场排名」引用 | [#1642] | `inner/quote_function` § ext_data 系列 |
 | X15 | 引用 VBA 模型结果 | `subscribe_formula`、`call_formula`、`call_formula_batch`：从 Python 调用投研端 VBA 模型并取回结果 | 没有 | 没有 VBA 运行时，不做（见 E05） | [#171] | `native/xtdata` § 模型；`inner/quote_function` |
 
+## 4. 选股与全市场监控（指标选股、预警雷达、板块写入）
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| P01 | 策略指标选股 | 板块列表右键「添加自定义指标」，选策略文件、指标、周期、复权方式，整个板块按指标输出排序或筛选；复权方式要与看盘一致 | 没有 | 筛选器面板只做了加密现货与永续，A 股的没有（#626）；没有「把自己的指标套到一个板块上」 | [#626] | `fresh/rookie` § 策略指标选股；`fresh/ty_rookie` § 策略指标选股 |
+| P02 | 盘中实时选股 | 添加指标后右键「刷新设置」勾「自动刷新」，指标名变绿即生效 | 没有 | 筛选器的条件结果随行情刷新（加密）；A 股没有；指标当列没有 | [#626] | `fresh/rookie` § 策略指标选股 |
+| P03 | 全市场实时监控与下单（VBA 指标） | 投研端把 VBA 指标应用于实盘，全市场实时监控计算并下单，tick 级运算 | 没有 | 没有；产品底线：下单只经网关，策略下单是外部引擎的事（见 M01） | [#169] | `fresh/ty_rookie` § 策略实盘交易 |
+| P04 | 预警雷达 | 指标无缝转移到全市场实时信号监控（知识库只有一句话和快捷键 Ctrl+E，细节没有展开） | 没有 | 见 K11；告警是价格告警（#162）、在服务里判（0041） | [#162] | 待核对：`fresh/ty_rookie` § 策略指标选股只有一行文字 |
+| P05 | 结果写入自选板块 | `create_sector`、`add_stock_to_sector`、`reset_sector_stock_list`：策略把选出的股票写进板块 | 部分 | 筛选器结果能送进自选（加密）；Agent 经工具写自选要人接受；没有「策略自动写」 | [#167] | `inner/system_function` § 板块函数 |
+| P06 | 全市场快照扫描 | `get_full_tick` 取全市场最新 tick；`get_full_kline` 取最新交易日 K 线全推 | 部分 | A 股「全市场快照」是公开数据源的轮询表（`cn.snapshot`），不是交易所逐笔全推；是否够选股用，要 #447 的数据集定 | [#447] | `native/xtdata` § 主动获取 |
+
+## 5. 策略编辑器与运行机制（模型研究、编辑器、Python 与 VBA、运行机制）
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| E01 | 模型研究与策略编辑器 | 「模型研究」里用示例模型或新建；编辑器有模型列表、函数列表、函数帮助、基本信息、参数设置、回测参数、代码高亮、自动补全 | 没有 | 没有代码编辑器；2026-10-15 记录不做策略引擎，指标运行时与白板推演（#319）另议 | [#169] | `inner/interface_operation` § 新建策略、策略编写 |
+| E02 | Python 策略框架 | 编码声明 `#coding:gbk`；`init(ContextInfo)` 开跑调一次，`handlebar` 逐 K 线调，`after_init`、`stop`；`ContextInfo` 带 `start`、`end`、`capital`、`period`、`barpos`、`stockcode` 等 | 没有 | 没有；外部引擎（Nautilus）的策略在 k-atana 仓库里写，面板只显示 | [#169] | `inner/system_function` § init、after_init、handlebar、stop；`inner/variable_convention` § ContextInfo |
+| E03 | 三种运行机制 | `handlebar` 逐 K 线驱动、`subscribe` 事件驱动（行情推送回调里下单）、`run_time` / `schedule_run` 定时任务 | 没有 | 没有策略运行时；引擎里怎么触发是引擎的事 | [#169] | `inner/start_now` § 三、运行机制对比；`inner/system_function` § schedule_run、run_time |
+| E04 | 逐 K 线与 tick 的发单时机 | 盘中 `handlebar` 随 tick 调；一根 K 线的最后一个 tick 才保存状态，指令在下一根的第一个 tick 发出（`quickTrade=2` 则立刻发） | 没有 | 没有；引擎的下单意图进网关，不设「等下一根」（0042） | [#169] | `inner/interface_operation` § 策略编写；`inner/trading_function` § passorder |
+| E05 | VBA 公式 | 兼容主流交易终端指标语言，C++ 运行，投研端推荐；跨周期引用 `指标.指标线#周期`；可输出图形 | 没有 | 建议不做：不自己做第二套公式语言；指标走图表指标库与 OpenMarket 式脚本（#169） | [#171] | `fresh/ty_rookie` § 策略回测；`VBA/start_now` |
+| E06 | 基本信息 | 名称、快捷码（拼音首字母）、说明、分类、位置（副图 / 主图叠加 / 主图）、默认周期与品种、复权方式、快速计算（限制计算根数）、刷新间隔、加密公式、凭密码导出 | 没有 | 没有「模型」这一级对象；指标有自己的设置，无加密 | [#169] | `inner/interface_operation` § 基本信息-字段描述 |
+| E07 | 参数设置与遍历参数 | 参数名即变量名，最小 / 最大 / 步长项按组合遍历；「公式测评」选单位净值、最大回撤等做评价标准 | 没有 | 没有参数遍历；对应 TSP 表回测优化一节 | [#169] | `inner/interface_operation` § 回测参数-字段描述（参数设置、公式测评） |
+| E08 | 导入导出策略（加密） | 模型研究界面导入导出，加密模式迁移本地策略 | 没有 | 没有；工作区存档与外部引擎的策略库各管各 | [#1642] | `inner/interface_operation` § 导入导出策略 |
+| E09 | 图上绘图函数 | `paint`、`draw_text`、`draw_number`、`draw_vertline`、`draw_icon`、`set_output_index_property`：策略在图上画线、文字、数字、竖线、图标 | 没有 | 图表有「可画层」承接指标输出（#586–#589 的图上原语）；没有策略可调的绘图 API | [#169] | `inner/drawing_function`；`inner/system_function` § set_output_index_property |
+| E10 | 第三方库白名单 | 策略可 import 第三方库，库要在券商管理端白名单内才可运行 | 没有 | 不适用：我们不在进程内跑用户代码；外部引擎在它自己的 Python 环境里 | [#171] | `inner/interface_operation` § 策略编写 |
+| E11 | 独立 Python 进程 | 勾选后程序把代码作为 main 脚本执行，不触发 `init`、`handlebar` | 没有 | 不适用，同 E10；桥是本机 WebSocket，引擎独立进程已是现状 | [#171] | `inner/interface_operation` § 独立python进程 |
+| E12 | 调试与日志输出 | 日志输出面板显示 `print` 与报错；编辑器快捷键；变量查看器 | 部分 | 有日志面板（应用与服务的日志，可搜索）；不是策略的 `print` 输出 | [#1642] | `inner/interface_operation` § 策略调试、策略编辑器快捷键 |
+| E13 | 在 QMT 外调试与回测 | QMT 策略也能用原生 Python 回测，支持多进程，在 PyCharm、VSCode 里调试 | 没有 | 外部引擎本来就在 IDE 里写，没有对应的「回测运行入口」（Nautilus 回测报告导入没做） | [#169] | `fresh/ty_rookie` § 策略回测 |
+
+## 6. 回测（回测参数、结果分析、四种运行模式）
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| B01 | 四种运行模式 | 调试运行（实时行情、不记信号）、回测、模拟信号（只记信号、不下单）、实盘（真实下单并记信号） | 没有 | 没有。我们有回放交易（用回放逐笔撮合、记进「回放」账户），不是对策略做回测 | [#169] | `inner/variable_convention` § mode 模式选择 |
+| B02 | 回测参数：区间、基准、资金 | 开始与结束时间、基准（收益参考）、初始资金 | 没有 | 回放账户有初始资金；没有基准与区间批量回测 | [#169] | `inner/interface_operation` § 回测参数-字段描述 |
+| B03 | 回测参数：费用与滑点 | 滑点；手续费按成交额比例或固定值；买入、卖出印花税；最低佣金；买入佣金；平昨、平今佣金；期货保证金比例 | 部分 | 回放账户有滑点（市价与止损单走几个价位）与开账户时设的佣金；没有印花税、最低佣金、分买卖的佣金（A 股要） | [#1642] | `inner/interface_operation` § 回测参数-字段描述；[回放交易](../user/replay-trading.md) |
+| B04 | 最大成交比例 | 回测里成交量不超过同期成交量乘这个比例，控制冲击 | 没有 | 回放用真实逐笔撮合，不设占比上限 | [#1642] | `inner/interface_operation` § 回测参数-字段描述 |
+| B05 | 绩效分析 | 随十字线动态显示截至当日的年化收益、基准年化、单位净值、下方差、信息比率、夏普、波动率、索提诺、阿尔法、贝塔、跟踪误差、最大回撤等 | 部分 | 交易日志有已平盈亏、胜率一类统计；没有按日净值曲线与这一组风险调整指标 | [#169] | `inner/interface_operation` § 策略回测 |
+| B06 | 回测结果：持仓分析 | 光标当日持仓的行业分布：市值、盈利、权重、股数；可换对比基准 | 没有 | 没有行业分布；台账有持仓 | [#169] | `inner/interface_operation` § 策略回测（持仓分析） |
+| B07 | 回测结果：历史品种与板块汇总 | 自回测日起累计盈亏、累计交易量与额、持仓天数，可按板块汇总、排序、导出 | 没有 | 交易日志能按品种看；没有按板块汇总 | [#169] | `inner/interface_operation` § 策略回测（历史板块汇总） |
+| B08 | 回测结果：操作明细与副图指标 | 每一笔交易明细；策略自定义输出的指标画在副图，可复制每天数据 | 部分 | 成交表有每一笔；没有策略自定义副图输出 | [#169] | `inner/interface_operation` § 策略回测 |
+| B09 | 从回测结果手工下单 | 回测结果里的「买入」「卖出」按钮弹出下单界面，确认后做普通或算法交易 | 没有 | 没有回测结果页；手工下单有下单面板 | [#1642] | `inner/interface_operation` § 策略回测 |
+| B10 | 回测与运行的区别 | 回测以历史行情推进；运行用实时行情、从主图起点到当前，不真实委托，要真委托须加入「模型交易」 | 没有 | 没有；见 M01 | [#169] | `inner/interface_operation` § 回测、运行两种模式的区别 |
+| B11 | 回测要预先补数据 | 回测前须按区间、主图、周期在数据管理里补齐数据 | 部分 | 同 D01 | [#1642] | `inner/interface_operation` § 策略回测 |
+| B12 | 外部引擎的回测报告 | （QMT 没有这一项，列在这里是我们的对应物）Nautilus 回测的成交、持仓、账户三张表导进运行中心 | 没有 | 计划，没做（[外部引擎](../architecture/trading/engines.md)「还没做」一节）；Nautilus 没有 A 股适配器 | [#169] | `docs/architecture/trading/engines.md`（仓库内） |
+
 [#155]: https://github.com/XartLab/KATANAview/issues/155
 [#162]: https://github.com/XartLab/KATANAview/issues/162
 [#167]: https://github.com/XartLab/KATANAview/issues/167
@@ -83,4 +129,5 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 [#171]: https://github.com/XartLab/KATANAview/issues/171
 [#172]: https://github.com/XartLab/KATANAview/issues/172
 [#447]: https://github.com/XartLab/KATANAview/issues/447
+[#626]: https://github.com/XartLab/KATANAview/issues/626
 [#1642]: https://github.com/XartLab/KATANAview/issues/1642
