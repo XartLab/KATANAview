@@ -183,14 +183,10 @@ export function replayTradesGap(
   return { finest: entry.finest, text: entry.text }
 }
 
-// ---- 回放历史的块缓存 ----
+// ---- 本机服务存的历史（本地数据仓库，决策记录 0045） ----
 
-/** 缓存上限能设的范围：最少 256 MB（一个块就可能几 MB），最多 1 TB。 */
-export const HISTORY_CACHE_MIN_BYTES = 256 * 1024 ** 2
-export const HISTORY_CACHE_MAX_BYTES = 1024 ** 4
-
-/** 缓存的现状：persistent 为假是服务没有数据目录、只用内存（重启就没了，上限与占用都不适用，是 0）。 */
-export type HistoryCacheStatus = { persistent: boolean; usedBytes: number; capBytes: number }
+/** 本机服务存的历史的现状：persistent 为假是服务没有数据目录、只用内存（重启就没了，占用不适用，是 0）。仓库不自动淘汰，所以没有上限。 */
+export type HistoryCacheStatus = { persistent: boolean; usedBytes: number }
 
 // ---- 回放时钟参数 ----
 
@@ -235,14 +231,8 @@ export const OPS = {
   'sources.watch': { kind: 'stream', capability: null, params: z.object({}).strict() },
   'replay.set': { kind: 'request', capability: null, params: replayClockSchema },
   'replay.end': { kind: 'request', capability: null, params: z.object({ session: z.number().int().min(1) }).strict() },
-  // 回放历史的块缓存（决策记录 0033）：看占用、改上限、清空。只给 ui：这是用户在设置里做的事，Agent 不碰。回 HistoryCacheStatus。
+  // 本机服务存的历史（决策记录 0045，取代 0033 的块缓存与它的上限）：看占用、清空（只清本地仓库）。只给 ui：这是用户在设置里做的事，Agent 不碰。回 HistoryCacheStatus。
   'historyCache.get': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
-  'historyCache.setCap': {
-    kind: 'request',
-    capability: null,
-    roles: ['ui'],
-    params: z.object({ capBytes: z.number().int().min(HISTORY_CACHE_MIN_BYTES).max(HISTORY_CACHE_MAX_BYTES) }).strict(),
-  },
   'historyCache.clear': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
   'directory.get': { kind: 'request', capability: 'directory', params: z.object(sourceShape).strict() },
   'quotes.subscribe': {

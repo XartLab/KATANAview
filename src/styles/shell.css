@@ -1369,6 +1369,11 @@
   flex: 1;
   max-width: 260px;
 }
+.kc-alert-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 /* 上涨下跌：幅度、单位、窗口排一行。 */
 .kc-alert-move {
   display: flex;

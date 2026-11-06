@@ -9,8 +9,8 @@ import { createSharedRequests } from './shared-request'
 // 只认 Datafeed 的 getBars / getTrades 语义：时间在 [start, end] 里最近的最多 limit 条，升序。实时订阅与别的方法原样透传。
 //
 // - 块 = 一个固定的 UTC 时间段里的全部记录。K 线按周期定长（见 barsSpan），逐笔 5 分钟（见 TRADES_SPAN）。
-// - 只有「已经过完」的块才存（过完 = 段尾 + 周期（K 线）+ settleMs 已经在现在之前）：没过完的块以后会变，请求直接透传给数据源，不留任何东西。
-//   所以块是不变的：存下来的只会读、不会改。
+// - 只有「已经过完」的块才存（过完 = 段尾 + 周期（K 线）+ settleMs 已经在现在之前）：存下来的块是不变的，只会读、不会改。
+//   没过完的最新一块：存储实现了 refresh（本地仓库）就交给它接上最新的数据；没有就透传给数据源，不留任何东西。
 // - 一个块要么整块取全再存，要么不存：不存半块。同一块同时被几个请求要时合成一个在途请求（全部请求都放弃了才中止它）。
 // - 存储是可换的 HistoryStore（磁盘实现在 packages/service，这个包不碰 Node）；不给存储就只有内存里的热缓存（总量有上限，LRU），行为同样正确。
 // - 读到的块里的对象是共享的：调用方只能读，不能改。
@@ -29,6 +29,16 @@ export type HistoryChunkId = {
 export type HistoryStore = {
   read(id: HistoryChunkId): Promise<readonly (Bar | Trade)[] | null>
   write(id: HistoryChunkId, rows: readonly (Bar | Trade)[]): Promise<void>
+  /**
+   * 还没过完的最新一块（可选，只有 K 线用）：存储自己决定怎么接上最新的数据——本地仓库读已存的、只向数据源要缺的那一段、把最后一根（可能没收完）
+   * 存成暂定的、下次再取时替换它（Warehouse.update，决策记录 0045）。fetch 取 [start, end) 的全部 K 线（毫秒，升序，已经翻页取全）。
+   * 回整块 [id.start, id.end) 里现在有的 K 线；回 null 是「这块我接不上」（缺了更早的一段、装不下、只读……），缓存改为直接问数据源。
+   * 抛错也当 null 处理（记日志）：数据源断了的话，直接问也会抛，原因照旧上报。
+   */
+  refresh?(
+    id: HistoryChunkId,
+    fetch: (start: number, end: number) => Promise<readonly Bar[]>,
+  ): Promise<readonly Bar[] | null>
 }
 
 export type HistoryCacheOptions = {
@@ -180,6 +190,8 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
     limit: number
     signal: AbortSignal
     direct(start: number, end: number, limit: number): Promise<T[]>
+    /** 没过完的最新一块交给存储接上（没有就不给）；回整块现有的记录，null 是接不上。 */
+    refresh?(id: HistoryChunkId, signal: AbortSignal): Promise<readonly T[] | null>
     whole(id: HistoryChunkId, signal: AbortSignal): Promise<readonly T[]>
     passthrough(): Promise<T[]>
   }): Promise<T[]> {
@@ -198,7 +210,9 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
         const id: HistoryChunkId = { ...args.id, start: from, end: to }
         rows = between((await chunk(id, (inner) => args.whole(id, inner), signal)) as readonly T[], lo, hi)
       } else {
-        rows = await args.direct(lo, hi, limit - count)
+        const id: HistoryChunkId = { ...args.id, start: from, end: to }
+        const refreshed = args.refresh ? await args.refresh(id, signal) : null
+        rows = refreshed ? between(refreshed, lo, hi) : await args.direct(lo, hi, limit - count)
       }
       signal.throwIfAborted()
       parts.unshift(rows)
@@ -277,6 +291,22 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
         limit,
         signal,
         direct: (lo, hi, want) => feed.getBars({ symbol, interval, start: lo, end: hi, limit: want, signal }),
+        ...(store?.refresh
+          ? {
+              refresh: async (id: HistoryChunkId, inner: AbortSignal) => {
+                try {
+                  return (
+                    (await store.refresh!(id, (from, to) => wholeBars(feed, { ...id, start: from, end: to }, inner))) ??
+                    null
+                  )
+                } catch (error) {
+                  inner.throwIfAborted()
+                  log?.('历史缓存接不上最新一块，改从数据源取', error)
+                  return null
+                }
+              },
+            }
+          : {}),
         whole: (id, inner) => wholeBars(feed, id, inner),
         passthrough: () => feed.getBars(request),
       })

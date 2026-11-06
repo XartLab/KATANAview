@@ -218,7 +218,7 @@ test('alerts: 提醒在当前格子里打开提醒面板', async ({ page }) => {
   await expect(page.getByRole('region', { name: /^提醒（窗格/ })).toBeVisible()
 })
 
-test('settings-replay: 设置 › 回放 有历史缓存的上限与清空；没连本机服务时写明原因，清空按钮不能点', async ({
+test('settings-replay: 设置 › 回放 有本地历史的占用与清空；没连本机服务时写明原因，清空按钮不能点', async ({
   page,
 }) => {
   await openMenu(page)
@@ -228,9 +228,9 @@ test('settings-replay: 设置 › 回放 有历史缓存的上限与清空；没
   await expect(
     dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '回放' }),
   ).toHaveAttribute('aria-current', 'true')
-  await expect(dialog.getByRole('spinbutton', { name: '历史缓存上限' })).toBeVisible()
-  await expect(dialog.getByRole('status')).toHaveText('本机服务没连上：连上以后才能看和改历史缓存。')
-  await expect(dialog.getByRole('button', { name: '清空历史缓存' })).toBeDisabled()
+  await expect(dialog.getByText('本地历史数据')).toBeVisible()
+  await expect(dialog.getByRole('status')).toHaveText('本机服务没连上：连上以后才能看和清空本地历史。')
+  await expect(dialog.getByRole('button', { name: '清空本地历史' })).toBeDisabled()
 })
 
 test('new-panel-unbuilt: 开发构建的「新建 › 新面板」照旧列出未实装的面板并标「未实装」，已实装的不标（#722）', async ({

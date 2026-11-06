@@ -108,7 +108,6 @@ describe('op 表', () => {
     'volumeAtPrice.get': { source: 'sim', symbol: SIM1, start: 0, end: 0 },
     'account.watch': { source: 'sim' },
     'historyCache.get': {},
-    'historyCache.setCap': { capBytes: 1024 ** 3 },
     'historyCache.clear': {},
   }
 
@@ -133,8 +132,8 @@ describe('op 表', () => {
     await h.transport.flush()
   })
 
-  it('回放历史缓存的管理只给界面，Agent 调不了', () => {
-    for (const op of ['historyCache.get', 'historyCache.setCap', 'historyCache.clear'] as const) {
+  it('本机存的历史的管理只给界面，Agent 调不了', () => {
+    for (const op of ['historyCache.get', 'historyCache.clear'] as const) {
       expect(opAllows('ui', op), op).toBe(true)
       expect(opAllows('agent', op), op).toBe(false)
     }

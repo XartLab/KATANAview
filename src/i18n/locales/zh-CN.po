@@ -3238,6 +3238,10 @@ msgstr "任意交易所"
 msgid "任意计价货币"
 msgstr "任意计价货币"
 
+#: src/shell/ReplaySettingsPage.tsx
+msgid "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
+msgstr "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.aliceSession.title"
@@ -4192,18 +4196,6 @@ msgstr "卖出"
 msgid "占位符和源文对不上：{0}"
 msgstr "占位符和源文对不上：{0}"
 
-#: src/shell/ReplaySettingsPage.tsx
-msgid "占用"
-msgstr "占用"
-
-#: src/shell/settings-pages.ts
-msgid "历史缓存"
-msgstr "历史缓存"
-
-#: src/shell/ReplaySettingsPage.tsx
-msgid "历史缓存上限"
-msgstr "历史缓存上限"
-
 #: src/connections/connection-view.ts
 msgid "原因"
 msgstr "原因"
@@ -4306,6 +4298,7 @@ msgstr "取数失败，服务没有说原因"
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/shell/ReplaySettingsPage.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
 #: src/workspace/PaneFrame.tsx
@@ -4766,15 +4759,6 @@ msgstr "回放交易的设置只由适配器记在回放账户上"
 msgid "market.replay.barsFailed"
 msgstr "回放取 K 线失败：{reason}"
 
-#: src/shell/ReplaySettingsPage.tsx
-msgid "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
-msgstr "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
-
-#: src/shell/settings-pages.ts
-msgctxt "tooltip"
-msgid "回放取过的交易所历史存在本机：看占用、改上限、清空历史缓存"
-msgstr "回放取过的交易所历史存在本机：看占用、改上限、清空历史缓存"
-
 #. js-lingui-explicit-id
 #: packages/market/src/history-replay.ts
 msgid "market.replay.tradesFailed"
@@ -4909,6 +4893,15 @@ msgstr "图表"
 #: src/shell/my-stuff.ts
 msgid "图表 · 新建默认"
 msgstr "图表 · 新建默认"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
+msgstr "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
+msgstr "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
 
 #: src/shell/SymbolSearch.tsx
 msgid "图表对比"
@@ -5754,8 +5747,8 @@ msgid "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示
 msgstr "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示中文原文。到「设置 › 外观」的界面语言里选它。"
 
 #: src/shell/ReplaySettingsPage.tsx
-msgid "已用 {used} / {cap}"
-msgstr "已用 {used} / {cap}"
+msgid "已用 {used}"
+msgstr "已用 {used}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7311,6 +7304,11 @@ msgstr "本地"
 msgid "本地（{0}，{1}）"
 msgstr "本地（{0}，{1}）"
 
+#: src/shell/ReplaySettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "本地历史数据"
+msgstr "本地历史数据"
+
 #: src/connections/agent-permissions.ts
 msgid "本地脚本"
 msgstr "本地脚本"
@@ -7402,8 +7400,8 @@ msgid "本机服务没有打招呼"
 msgstr "本机服务没有打招呼"
 
 #: src/shell/ReplaySettingsPage.tsx
-msgid "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
-msgstr "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
+msgid "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
+msgstr "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
 
 #: src/connections/connection-state.ts
 msgid "本机服务没有这个数据源"
@@ -7440,8 +7438,8 @@ msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "本机服务没连上：交易锁在服务里，连上才能操作"
 
 #: src/shell/ReplaySettingsPage.tsx
-msgid "本机服务没连上：连上以后才能看和改历史缓存。"
-msgstr "本机服务没连上：连上以后才能看和改历史缓存。"
+msgid "本机服务没连上：连上以后才能看和清空本地历史。"
+msgstr "本机服务没连上：连上以后才能看和清空本地历史。"
 
 #: src/connections/local-service.ts
 msgid "本机服务的回答不是 JSON"
@@ -8365,10 +8363,6 @@ msgstr "清 token"
 msgid "hotkey.dom.clearTrades.name"
 msgstr "清空主动买卖"
 
-#: src/shell/ReplaySettingsPage.tsx
-msgid "清空历史缓存"
-msgstr "清空历史缓存"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.tape.clear.name"
@@ -8383,6 +8377,10 @@ msgstr "清空挂单增减"
 #: src/shell/SymbolSearch.tsx
 msgid "清空搜索"
 msgstr "清空搜索"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "清空本地历史"
+msgstr "清空本地历史"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "清除"
@@ -8660,6 +8658,14 @@ msgstr "确认删除 {0}"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "确认导入"
 msgstr "确认导入"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "确认清空"
+msgstr "确认清空"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "确认清空本地历史"
+msgstr "确认清空本地历史"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

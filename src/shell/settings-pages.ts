@@ -218,8 +218,8 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     items: [
       {
         id: 'cache',
-        title: msg`历史缓存`,
-        description: msg({ message: '回放取过的交易所历史存在本机：看占用、改上限、清空历史缓存', context: 'tooltip' }),
+        title: msg`本地历史数据`,
+        description: msg({ message: '图表与回放取过的 K 线存在本机：看占用、清空本地历史', context: 'tooltip' }),
       },
     ],
     Page: ReplaySettingsPage,

@@ -75,7 +75,7 @@ describe('设置窗口的页表', () => {
     const page = SETTINGS_PAGES.find((item) => item.id === 'replay')!
     const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
     expect(html).toContain('本机服务没连上')
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>清空历史缓存<\/button>/)
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>清空本地历史<\/button>/)
   })
 
   it('声音页的页名、设置项的标题与说明切到英文后写英文（搜索也按当前语言的字）', async () => {
