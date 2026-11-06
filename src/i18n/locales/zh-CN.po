@@ -7519,13 +7519,13 @@ msgstr "本机服务没连上：{0}"
 msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "本机服务没连上：交易锁在服务里，连上才能操作"
 
-#: src/shell/ReplaySettingsPage.tsx
-msgid "本机服务没连上：连上以后才能看和清空本地历史。"
-msgstr "本机服务没连上：连上以后才能看和清空本地历史。"
-
 #: src/shell/NetworkSettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改网络设置。"
 msgstr "本机服务没连上：连上以后才能看和改网络设置。"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "本机服务没连上：连上以后才能看和清空本地历史。"
+msgstr "本机服务没连上：连上以后才能看和清空本地历史。"
 
 #: src/connections/local-service.ts
 msgid "本机服务的回答不是 JSON"
