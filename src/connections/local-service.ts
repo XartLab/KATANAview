@@ -16,7 +16,7 @@ import { msg, t } from '@lingui/core/macro'
 import { log } from '../logging/log'
 
 /** 跟 packages/service/src/protocol.ts 的 PROTOCOL_VERSION 对齐：服务的响应形状有不兼容改动时两边一起加一。 */
-export const SERVICE_PROTOCOL = 5
+export const SERVICE_PROTOCOL = 6
 const SERVICE_NAME = 'katana-service'
 const HEALTH_PATH = '/health'
 /** 同源交出服务地址与 token 的路径：开发服务器的插件（scripts/service-handoff-plugin.ts）与网页版的服务（packages/service/src/site.ts）。 */

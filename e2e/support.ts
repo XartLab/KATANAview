@@ -18,7 +18,7 @@ declare global {
 /** 固定时刻：2026-10-08 03:00 UTC，当天开盘后三小时。模拟行情是时间的纯函数，同一时刻每次都一样。 */
 export const FIXED_TIME = Date.UTC(2026, 9, 8, 3)
 
-export const SIM1 = 'SIM1USDT.P@sim'
+export const SIM1 = 'SIM1USDT-PERP.SIM'
 
 // 行情经本机服务（#324）：整个 e2e 共用一个服务进程（playwright.config.ts 的第二个 webServer），每个页面一条车道——
 // 自己的 token、手动拨的时钟，并行的用例互不干扰。服务的地址和车道的 token 经页面里的 window.katanaDiscover 交给前端的找服务，

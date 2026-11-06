@@ -24,7 +24,7 @@ const raw = (fields: Partial<OkxInstrument>): OkxInstrument => ({
 describe('toInstrument', () => {
   it('现货：代码是基础币加计价币，精度看最小价位的小数位', () => {
     const { instrument, meta } = toInstrument(raw({ tickSz: '0.00001' }))!
-    expect(instrument).toMatchObject({ ref: 'BTCUSDT@okx', code: 'BTCUSDT', precision: 5, tickSize: 0.00001 })
+    expect(instrument).toMatchObject({ ref: 'BTCUSDT.OKX', code: 'BTCUSDT', precision: 5, tickSize: 0.00001 })
     expect(meta).toMatchObject({ instId: 'BTC-USDT', product: 'spot', ctVal: 1, inverse: false })
   })
 
@@ -65,7 +65,7 @@ describe('toInstrument', () => {
 describe('数量换算', () => {
   const meta = (fields: Partial<Parameters<typeof baseAmount>[0]>) => ({
     instId: 'X',
-    ref: 'X@okx',
+    ref: 'X.OKX',
     product: 'perp' as const,
     base: 'BTC',
     quote: 'USDT',

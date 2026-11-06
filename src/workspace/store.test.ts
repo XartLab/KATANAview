@@ -13,6 +13,7 @@ import {
   emptyWorkspaceState,
   serializeWorkspaceState,
   WORKSPACE_STORAGE_KEY,
+  WORKSPACE_VERSION,
   type StoragePort,
 } from './model'
 import { revealCount } from '../panels/help/help-reveal'
@@ -275,12 +276,26 @@ describe('控制台状态', () => {
     expect(decodeWorkspaceState('not json')).toBeNull()
   })
 
+  it('存档版本 2（品种 id 是「代码.场所」，#1638）：版本 1 的存档整份读不出，不迁移；当前版本的存档往返一致', () => {
+    const current = serializeWorkspaceState(emptyWorkspaceState())
+    expect(JSON.parse(current).version).toBe(WORKSPACE_VERSION)
+    expect(WORKSPACE_VERSION).toBe(2)
+    expect(decodeWorkspaceState(current)).not.toBeNull()
+    // 旧存档除了版本号，别的都合格、里面的品种还是 600519@sse：照样当没有
+    const old = JSON.stringify({ ...JSON.parse(current), version: 1 })
+    expect(decodeWorkspaceState(old)).toBeNull()
+    const { storage } = setup()
+    storage.setItem(WORKSPACE_STORAGE_KEY, old)
+    const controller = createConsoleController(storage)
+    expect(controller.store.state.archiveStatus).toBe('invalid')
+  })
+
   it('回放会话跟着工作区存档：存、读回、清掉；形状不对的读不出', () => {
     const { storage, controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     const session = {
       scope: 'all',
-      symbol: 'BTCUSDT@binance',
+      symbol: 'BTCUSDT.BINANCE',
       timeframe: 'M5',
       start: 1000,
       time: 5000,
@@ -322,12 +337,12 @@ describe('控制台状态', () => {
     const a = controller.addWidget(workspaceId, 'p1', 'chart')!
     const b = controller.addWidget(workspaceId, 'p2', 'chart')!
     controller.panelAction(a, { type: 'group', group: 'A' })
-    controller.panelAction(a, { type: 'symbol', symbol: 'BTCUSDT@binance' })
+    controller.panelAction(a, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
     controller.panelAction(b, { type: 'group', group: 'A' })
     const panes = controller.store.state.workspace.workspaces[0].layout.panes
-    expect(panes[1].widgets[0].symbol).toBe('BTCUSDT@binance')
-    controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT@binance' })
-    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol).toBe('ETHUSDT@binance')
+    expect(panes[1].widgets[0].symbol).toBe('BTCUSDT.BINANCE')
+    controller.panelAction(b, { type: 'symbol', symbol: 'ETHUSDT.BINANCE' })
+    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol).toBe('ETHUSDT.BINANCE')
   })
 
   it('换品种：认不得的代码不收（交易所不认识，或品种目录已从它的数据源拉到却没有）；没连接时照样收', async () => {
@@ -336,21 +351,21 @@ describe('控制台状态', () => {
     const symbol = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol
     expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1USDT.P' })).toEqual({
       ok: false,
-      message: '不认识这个品种：SIM1USDT.P（要写成「代码@交易所」）',
+      message: '不认识这个品种：SIM1USDT.P（要写成「代码.场所」）',
     })
     // 没连接：不知道数据源里有没有，先收下（连上以后面板显示空态）。
-    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({ ok: true })
+    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1-PERP.SIM' })).toEqual({ ok: true })
     controller.setConnection('service:sim', true)
     loadDirectory(['service:sim'])
     await vi.waitFor(() =>
-      expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1.P@sim' })).toEqual({
+      expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1-PERP.SIM' })).toEqual({
         ok: false,
-        message: '数据源里没有这个品种：SIM1.P@sim',
+        message: '数据源里没有这个品种：SIM1-PERP.SIM',
       }),
     )
-    expect(symbol()).toBe('SIM1.P@sim')
-    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })).toEqual({ ok: true })
-    expect(symbol()).toBe('SIM1USDT.P@sim')
+    expect(symbol()).toBe('SIM1-PERP.SIM')
+    expect(controller.panelAction(id, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })).toEqual({ ok: true })
+    expect(symbol()).toBe('SIM1USDT-PERP.SIM')
     expect(controller.panelAction(id, { type: 'symbol', symbol: null })).toEqual({ ok: true })
   })
 
@@ -454,7 +469,7 @@ describe('控制台状态', () => {
   it('克隆图表（图上右键「克隆图表」）：右侧新格子里是同品种、同周期、同图层的新面板，改它不动原来的', () => {
     const { controller, workspaceId } = setup()
     const original = controller.addWidget(workspaceId, 'p1', 'chart')!
-    controller.panelAction(original, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+    controller.panelAction(original, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })
     controller.panelAction(original, { type: 'set', key: 'timeframe', value: 'H1' })
     controller.panelAction(original, { type: 'addLayer', ref: 'rsi' })
     controller.cloneWidget(workspaceId, 'p1')
@@ -466,7 +481,7 @@ describe('控制台状态', () => {
     const [source, copy] = widgets()
     expect(source.id).toBe(original)
     expect(copy.id).not.toBe(original)
-    expect(copy.symbol).toBe('SIM1USDT.P@sim')
+    expect(copy.symbol).toBe('SIM1USDT-PERP.SIM')
     expect(copy.config.settings).toEqual({ timeframe: 'H1' })
     expect(copy.config.layers.map((layer) => layer.ref)).toEqual(['rsi'])
     controller.panelAction(copy.id, { type: 'set', key: 'timeframe', value: 'D' })
@@ -876,7 +891,7 @@ describe('控制台状态', () => {
     const created = controller.watchlistAction({ type: 'create', name: '主力' })
     expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^w-/) })
     expect(
-      controller.watchlistAction({ type: 'add', list: created.ok ? created.id! : '', symbols: ['SIM1USDT.P@sim'] }),
+      controller.watchlistAction({ type: 'add', list: created.ok ? created.id! : '', symbols: ['SIM1USDT-PERP.SIM'] }),
     ).toEqual({ ok: true })
     const reloaded = createConsoleController(storage)
     expect(reloaded.store.state.prefs.watchlists.map((list) => [list.name, list.items.length])).toEqual([
@@ -902,7 +917,7 @@ describe('控制台状态', () => {
     controller.watchlistAction({
       type: 'add',
       list: 'w-default',
-      symbols: ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'X@sim'],
+      symbols: ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'X.SIM'],
     })
     const added = controller.watchlistAction({ type: 'addSection', list: 'w-default', name: '主力' })
     expect(added).toMatchObject({ ok: true, id: expect.stringMatching(/^w-/) })
@@ -911,17 +926,17 @@ describe('控制台状态', () => {
       controller.watchlistAction({
         type: 'place',
         list: 'w-default',
-        symbols: ['SIM2USDT.P@sim', 'SIM1USDT.P@sim'],
+        symbols: ['SIM2USDT-PERP.SIM', 'SIM1USDT-PERP.SIM'],
         section,
       }),
     ).toEqual({ ok: true })
     controller.watchlistAction({ type: 'collapseSection', list: 'w-default', section, collapsed: true })
     const reloaded = createConsoleController(storage)
     expect(reloaded.store.state.prefs.watchlists[0].items).toEqual([
-      { type: 'symbol', ref: 'X@sim' },
+      { type: 'symbol', ref: 'X.SIM' },
       { type: 'section', id: section, name: '主力', collapsed: true },
-      { type: 'symbol', ref: 'SIM1USDT.P@sim' },
-      { type: 'symbol', ref: 'SIM2USDT.P@sim' },
+      { type: 'symbol', ref: 'SIM1USDT-PERP.SIM' },
+      { type: 'symbol', ref: 'SIM2USDT-PERP.SIM' },
     ])
   })
 
@@ -988,7 +1003,7 @@ describe('控制台状态', () => {
   it('价格提醒跟账户走：存进偏好、刷新后还在；判定记进来的触发留记录；Agent 走同一个入口', () => {
     const { storage, controller } = setup()
     const api = connectTestAgent(controller)
-    const created = api.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100 })
+    const created = api.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100 })
     expect(created).toMatchObject({ ok: true, id: expect.stringMatching(/^a-/) })
     const id = created.ok ? created.id! : ''
     controller.recordAlerts([{ id, at: 1, last: 101 }], [])
@@ -1001,15 +1016,15 @@ describe('控制台状态', () => {
 
   it('两个标签页都改提醒（一个在判定）：都从存储里现读再改，谁也不盖掉谁', () => {
     const { storage, controller: a } = setup()
-    const first = a.alertAction({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100 })
+    const first = a.alertAction({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100 })
     const b = createConsoleController(storage)
     // B 新建一条；A 还没收到存储事件就记进来一次触发。
-    b.alertAction({ type: 'create', symbol: 'SIM2USDT.P@sim', condition: 'below', price: 50 })
+    b.alertAction({ type: 'create', symbol: 'SIM2USDT-PERP.SIM', condition: 'below', price: 50 })
     a.recordAlerts([{ id: first.ok ? first.id! : '', at: 1, last: 101 }], [])
     const saved = createConsoleController(storage).store.state.prefs.alerts
     expect(saved.alerts.map((item) => [item.symbol, item.status])).toEqual([
-      ['SIM1USDT.P@sim', 'triggered'],
-      ['SIM2USDT.P@sim', 'active'],
+      ['SIM1USDT-PERP.SIM', 'triggered'],
+      ['SIM2USDT-PERP.SIM', 'active'],
     ])
     expect(saved.log).toHaveLength(1)
   })
@@ -1550,9 +1565,9 @@ describe('首屏默认工作区', () => {
     expect(widgets).toHaveLength(6)
     expect(widgets.every((widget) => widget.group === 'A' && widget.symbol === null)).toBe(true)
     const watchlist = widgets.find((widget) => widget.kind === 'watchlist')!
-    expect(controller.panelAction(watchlist.id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })).toEqual({ ok: true })
+    expect(controller.panelAction(watchlist.id, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })).toEqual({ ok: true })
     const after = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
-    expect(after.map((widget) => widget.symbol)).toEqual(Array(6).fill('SIM1USDT.P@sim'))
+    expect(after.map((widget) => widget.symbol)).toEqual(Array(6).fill('SIM1USDT-PERP.SIM'))
   })
 
   it('存档可往返解码；存档读回来就是用户自己的布局，不再套默认', () => {
@@ -1591,10 +1606,10 @@ describe('新开的面板继承联动组的品种', () => {
   it('当前页签在联动组 A、组里已有品种：新开的磁带进组 A、拿到那个品种', () => {
     const controller = fresh()
     const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
-    controller.panelAction(chart.id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+    controller.panelAction(chart.id, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })
     const added = widgetOf(controller, controller.addWidget(workspaceId(controller), 'p1', 'smartTape'))
     expect(added.group).toBe('A')
-    expect(added.symbol).toBe('SIM1USDT.P@sim')
+    expect(added.symbol).toBe('SIM1USDT-PERP.SIM')
   })
 
   it('联动组里没有品种：进组但品种仍为空（不画假数据）', () => {
@@ -1607,7 +1622,7 @@ describe('新开的面板继承联动组的品种', () => {
   it('当前页签不在联动组里：新面板不联动、品种为空', () => {
     const controller = fresh()
     const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
-    controller.panelAction(chart.id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+    controller.panelAction(chart.id, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })
     controller.panelAction(chart.id, { type: 'group', group: null })
     const added = widgetOf(controller, controller.addWidget(workspaceId(controller), 'p1', 'smartTape'))
     expect(added.group).toBeNull()
@@ -1627,15 +1642,15 @@ describe('连上第一个数据源时填自选', () => {
     const refs = watchlistRefs(controller)
     expect(refs.length).toBeLessThanOrEqual(8)
     expect(new Set(refs).size).toBe(refs.length)
-    expect(refs.every((ref) => ref.endsWith('@sim'))).toBe(true)
+    expect(refs.every((ref) => /\.(SIM|XSHG|XSHE|BJSE)$/.test(ref))).toBe(true)
   })
 
   it('用户已经放了品种：不动', async () => {
     const { controller } = setup()
-    controller.watchlistAction({ type: 'add', list: 'w-default', symbols: ['MINE@sim'] })
+    controller.watchlistAction({ type: 'add', list: 'w-default', symbols: ['MINE.SIM'] })
     controller.setConnection('service:sim', true)
     await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(watchlistRefs(controller)).toEqual(['MINE@sim'])
+    expect(watchlistRefs(controller)).toEqual(['MINE.SIM'])
   })
 
   it('偏好里留着服务已不再发布的数据源：连上新的仍然填自选（按真正连着的数据源判断，不看存下的 id 个数）', async () => {

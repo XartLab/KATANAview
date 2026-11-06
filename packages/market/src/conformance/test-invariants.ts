@@ -28,7 +28,7 @@ import {
   toFixed,
   isKnownStatType,
   isOhlcvSchema,
-  legacyIdOfVenue,
+  isKnownVenue,
   parseInstrumentId,
   type RecordOf,
   type SchemaName,
@@ -101,6 +101,10 @@ export function checkEnvelope(records: readonly Timed[], envelope: Envelope): Vi
   const { schema, instrument, window, live } = envelope
   const interval = isOhlcvSchema(schema) ? OHLCV_INTERVAL_NS[schema] : null
   let previous: Timed | null = null
+  // 品种 id 是「代码.场所」，场所在登记表里（决策记录 0044 第 3 条）；请求的 id 不合格，源不该接。
+  const parsed = parseInstrumentId(instrument)
+  if (!parsed || !isKnownVenue(parsed.venue))
+    out.push(fail('instrument-id', `品种 id 要是「代码.场所」且场所已登记：${instrument}`))
   records.forEach((record, index) => {
     const { hd } = record
     if (hd.instrument !== instrument)
@@ -140,7 +144,7 @@ type DefinitionLike = RecordOf<'definition'>
 
 /** 定义换成市场包里交易规则认的 Instrument（交易时段、涨跌幅按它查）。 */
 export function instrumentOfDefinition(definition: DefinitionLike): Instrument {
-  const venue = legacyIdOfVenue(definition.exchange) ?? definition.exchange.toLowerCase()
+  const venue = definition.exchange
   return {
     ref: definition.hd.instrument,
     code: definition.raw_symbol,
@@ -163,8 +167,8 @@ export function instrumentOfDefinition(definition: DefinitionLike): Instrument {
 /** 没有定义时，只靠品种 id 认出的最小 Instrument（场所与代码；板块按代码段认）。 */
 export function instrumentOfId(id: string): Instrument | null {
   const parsed = parseInstrumentId(id)
-  const venue = parsed && legacyIdOfVenue(parsed.venue)
-  if (!parsed || !venue) return null
+  const venue = parsed?.venue
+  if (!parsed || !venue || !isKnownVenue(venue)) return null
   const board = boardOf(venue, parsed.symbol)
   return {
     ref: id,
@@ -553,8 +557,8 @@ export function checkDefinition(definition: DefinitionLike): Violation[] {
     definition.expiration <= definition.activation
   )
     out.push(fail('definition-lifetime', '到期时间要晚于上市（激活）时间'))
-  const venue = legacyIdOfVenue(definition.exchange)
-  if (venue === 'sse' || venue === 'szse' || venue === 'bse') {
+  const venue = definition.exchange
+  if (venue === 'XSHG' || venue === 'XSHE' || venue === 'BJSE') {
     const board = boardOf(venue, definition.raw_symbol)
     const stock = (definition.x_kind ?? 'stock') === 'stock'
     if (board && definition.x_board !== undefined && definition.x_board !== board)

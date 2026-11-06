@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './archive-merge'
-import { emptyLayout, DEFAULT_SYNC, type ConsoleWorkspace, type WorkspaceState } from './model'
+import { emptyLayout, DEFAULT_SYNC, WORKSPACE_VERSION, type ConsoleWorkspace, type WorkspaceState } from './model'
 
 const workspace = (id: string, name = id, extra: Partial<ConsoleWorkspace> = {}): ConsoleWorkspace => ({
   id,
@@ -13,7 +13,7 @@ const workspace = (id: string, name = id, extra: Partial<ConsoleWorkspace> = {})
   ...extra,
 })
 const state = (active: string, ...workspaces: ConsoleWorkspace[]): WorkspaceState => ({
-  version: 1,
+  version: WORKSPACE_VERSION,
   activeWorkspaceId: active,
   workspaces,
 })

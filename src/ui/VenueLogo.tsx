@@ -25,7 +25,7 @@ const LOGOS: Partial<Record<string, typeof ExchangeBinance>> = {
 }
 
 export function VenueLogo({ venue, size = 18 }: { venue: Venue; size?: number }) {
-  const Logo = LOGOS[venue.id]
+  const Logo = LOGOS[venue.word]
   const style = { width: size, height: size }
   if (!Logo)
     return (

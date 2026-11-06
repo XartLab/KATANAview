@@ -23,9 +23,9 @@ afterEach(() => serviceSources.set([]))
 
 describe('一键连接选哪个数据源', () => {
   it('开发与测试的服务里有模拟行情就连它，不管它排第几；没有就是第一个', () => {
-    serviceSources.set([info('public', 'binance'), info('sim', 'sim')])
+    serviceSources.set([info('public', 'BINANCE'), info('sim', 'SIM')])
     expect(quickConnectSource(listDataSources(), [])?.id).toBe('service:sim')
-    serviceSources.set([info('public', 'binance'), info('other', 'okx')])
+    serviceSources.set([info('public', 'BINANCE'), info('other', 'OKX')])
     expect(quickConnectSource(listDataSources(), [])?.id).toBe('service:public')
   })
 
@@ -34,7 +34,7 @@ describe('一键连接选哪个数据源', () => {
   })
 
   it('已经连着任何数据源就不再替用户连：按钮只给「首屏一个都没连」', () => {
-    serviceSources.set([info('sim', 'sim'), info('public', 'binance')])
+    serviceSources.set([info('sim', 'SIM'), info('public', 'BINANCE')])
     expect(quickConnectSource(listDataSources(), ['service:sim'])).toBeNull()
     expect(quickConnectSource(listDataSources(), ['service:public'])).toBeNull()
   })
@@ -44,9 +44,9 @@ describe('连上之后看哪个品种', () => {
   const source = (directory: DataSource['directory']) => ({ directory }) as DataSource
   it('取品种目录的第一个', async () => {
     const result = await firstSymbol(
-      source(() => Promise.resolve({ instruments: [{ ref: 'A@sim' }, { ref: 'B@sim' }] as never, quotes: new Map() })),
+      source(() => Promise.resolve({ instruments: [{ ref: 'A.SIM' }, { ref: 'B.SIM' }] as never, quotes: new Map() })),
     )
-    expect(result).toBe('A@sim')
+    expect(result).toBe('A.SIM')
   })
 
   it('目录是空的或取失败：返回 null，让用户自己选，不抛', async () => {

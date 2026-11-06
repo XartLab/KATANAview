@@ -204,7 +204,7 @@ describe('一致性：请求', () => {
     const h = createHarness()
     const failure = await h
       .remote()
-      .feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'M5', limit: 10, signal: signal() })
+      .feed.getBars({ symbol: 'BTCUSDT.BINANCE', interval: 'M5', limit: 10, signal: signal() })
       .then(
         () => null,
         (error: unknown) => error,

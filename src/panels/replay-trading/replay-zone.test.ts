@@ -38,7 +38,7 @@ describe('时刻的写法', () => {
   it('控制条的读数、面板里的时刻、账户名：同一个时区设置下是同一段文字', () => {
     for (const zone of ['local', 'utc'] as const) {
       expect(formatDateTimeOrDash(T, zone)).toBe(clockText(T, zone))
-      expect(accountNameOf('SIM1USDT.P@sim', T, zone)).toBe(`回放 SIM1USDT.P ${clockText(T, zone)}`)
+      expect(accountNameOf('SIM1USDT-PERP.SIM', T, zone)).toBe(`回放 SIM1USDT.P ${clockText(T, zone)}`)
     }
   })
 
@@ -60,22 +60,22 @@ describe('时刻的写法', () => {
 
 describe('回放交易面板用哪个时区', () => {
   it('正在回放：看发起回放的那张图的设置，不看别的图', () => {
-    const all = workspaces(chart('a', 'X@sim', { timezone: 'utc' }), chart('b', 'X@sim', { timezone: 'local' }))
-    expect(replayZoneOf(all, 'a', 'X@sim')).toBe('utc')
-    expect(replayZoneOf(all, 'b', 'X@sim')).toBe('local')
+    const all = workspaces(chart('a', 'X.SIM', { timezone: 'utc' }), chart('b', 'X.SIM', { timezone: 'local' }))
+    expect(replayZoneOf(all, 'a', 'X.SIM')).toBe('utc')
+    expect(replayZoneOf(all, 'b', 'X.SIM')).toBe('local')
   })
 
   it('没在回放（结果弹窗、暂停着的列表）：找画着这个品种的图', () => {
-    const all = workspaces(chart('a', 'Y@sim', { timezone: 'local' }), chart('b', 'X@sim', { timezone: 'utc' }))
-    expect(replayZoneOf(all, null, 'X@sim')).toBe('utc')
+    const all = workspaces(chart('a', 'Y.SIM', { timezone: 'local' }), chart('b', 'X.SIM', { timezone: 'utc' }))
+    expect(replayZoneOf(all, null, 'X.SIM')).toBe('utc')
     // 发起回放的那张图已经关掉了：同样退到按品种找
-    expect(replayZoneOf(all, 'gone', 'X@sim')).toBe('utc')
+    expect(replayZoneOf(all, 'gone', 'X.SIM')).toBe('utc')
   })
 
   it('图上没改过时区设置：默认跟随全局显示时区；一张图都没有也是；选交易所用品种所在交易所的时区（模拟市场是 UTC）', () => {
-    expect(replayZoneOf(workspaces(chart('a', 'X@sim')), 'a', 'X@sim', 'Asia/Shanghai')).toBe('Asia/Shanghai')
+    expect(replayZoneOf(workspaces(chart('a', 'X.SIM')), 'a', 'X.SIM', 'Asia/Shanghai')).toBe('Asia/Shanghai')
     expect(replayZoneOf(workspaces(), null, null, 'America/New_York')).toBe('America/New_York')
-    expect(replayZoneOf(workspaces(chart('a', 'X@sim', { timezone: 'exchange' })), 'a', 'X@sim', 'Asia/Shanghai')).toBe(
+    expect(replayZoneOf(workspaces(chart('a', 'X.SIM', { timezone: 'exchange' })), 'a', 'X.SIM', 'Asia/Shanghai')).toBe(
       'utc',
     )
   })

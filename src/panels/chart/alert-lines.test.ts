@@ -40,7 +40,7 @@ function fakeChart() {
 
 const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
   id,
-  symbol: 'X@sim',
+  symbol: 'X.SIM',
   condition: 'above',
   price: 100,
   upper: null,

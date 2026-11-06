@@ -9,9 +9,9 @@ import { createOkxStream } from '../exchanges/okx/stream.ts'
 
 export const clock: ServiceClock = { now: () => FAKE_NOW, every: () => () => {} }
 
-export const BTC = 'BTCUSDT@okx'
-export const BTC_PERP = 'BTCUSDT.P@okx'
-export const BTC_INVERSE_PERP = 'BTCUSD.P@okx'
+export const BTC = 'BTCUSDT.OKX'
+export const BTC_PERP = 'BTCUSDT-PERP.OKX'
+export const BTC_INVERSE_PERP = 'BTCUSD-PERP.OKX'
 
 export type Rig = {
   fake: FakeOkx

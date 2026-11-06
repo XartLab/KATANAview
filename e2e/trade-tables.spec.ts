@@ -8,7 +8,7 @@ import { SIM1, openPanel } from './support'
 // 币安那只永续不连数据源（没有行情，浮动盈亏写「—」）；SIM1 在模拟行情里，浮动盈亏用行情算。
 
 const DAY = Date.UTC(2026, 9, 7)
-const BTC = 'BTCUSDT.P@binance'
+const BTC = 'BTCUSDT-PERP.BINANCE'
 const spec = (ref: string, base: string) => ({
   ref,
   kind: 'linear' as const,

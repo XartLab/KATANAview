@@ -102,7 +102,7 @@ export async function openViaService(page: Page, endpoint: () => Endpoint | null
     width: String(request.width ?? 560),
     height: String(request.height ?? 320),
   })
-  params.set('symbol', request.symbol ?? 'SIM1USDT.P@sim')
+  params.set('symbol', request.symbol ?? 'SIM1USDT-PERP.SIM')
   if (request.connections) params.set('connections', JSON.stringify(request.connections))
   if (request.paintWorker) params.set('paint', 'worker')
   if (request.peer) params.set('peer', JSON.stringify(request.peer))

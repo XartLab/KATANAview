@@ -27,9 +27,9 @@ import {
 
 // 仓位簿的聚合规则（portfolio.md §2、PositionBook 卡）：每条规则一个用例，期望值是手算的。
 
-const BTC = 'BTCUSDT.P@binance'
-const ETH = 'ETHUSDT.P@binance'
-const STOCK = '600519@sse'
+const BTC = 'BTCUSDT-PERP.BINANCE'
+const ETH = 'ETHUSDT-PERP.BINANCE'
+const STOCK = '600519.XSHG'
 
 const account = (id: string, name: string, source: AccountSource = 'manual', currency = 'USDT'): Account => ({
   id,
@@ -357,7 +357,7 @@ describe('没有行情、跨币种、名义', () => {
   })
 
   it('合约乘数与反向合约：期货市值 = 手数 × 乘数 × 价；币本位合约的市值用基础币', () => {
-    const future = 'IF2510@cme'
+    const future = 'IF2510.XCME'
     const inverse = 'BTCUSD@bitmex'
     const input = base({
       specs: new Map([

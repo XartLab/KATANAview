@@ -1,20 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  NotRepresentableError,
-  barToOhlcv,
-  instrumentIdOfRef,
-  intervalOfOhlcvSchema,
-  refOfInstrumentId,
-  type Instrument,
-} from '@katanaview/market'
+import { NotRepresentableError, barToOhlcv, createInstrumentMaster, intervalOfOhlcvSchema } from '@katanaview/market'
 import {
   DataSourceError,
-  RTYPE,
-  UNDEF_PRICE,
-  UNDEF_TIMESTAMP,
   declares,
+  isKnownVenue,
   parseInstrumentId,
-  toFixed,
   type CapabilityDeclaration,
   type DataSource,
   type Directory,
@@ -32,43 +22,6 @@ import { fetchFeedBars } from '../warehouse/bars-store.ts'
 // 取不到数据（上游错误）报 DataSourceError('unavailable')，不回空数组冒充（决策记录 0005）；换不成标准记录的 K 线（NotRepresentableError）原样抛出，体检据此记「未核对」。
 
 const MAX_NS = (1n << 64n) - 2n
-
-/** 目录里的品种换成标准定义（同 market/sim/standard.ts 的 definitionOf，那份在模拟市场里，服务的正式依赖图不引它）。 */
-export function definitionOf(instrument: Instrument, id: string): RecordOf<'definition'> {
-  const class_ =
-    instrument.venue === 'sse' || instrument.venue === 'szse' || instrument.venue === 'bse'
-      ? 'K'
-      : instrument.product === 'perp'
-        ? 'F'
-        : 'X'
-  return {
-    hd: { rtype: RTYPE.definition, ts_event: 0n, instrument: id },
-    ts_recv: 0n,
-    min_price_increment: toFixed(instrument.tickSize),
-    expiration: UNDEF_TIMESTAMP,
-    activation: UNDEF_TIMESTAMP,
-    high_limit_price: UNDEF_PRICE,
-    low_limit_price: UNDEF_PRICE,
-    ...(instrument.contractMultiplier === undefined ? {} : { contract_multiplier: instrument.contractMultiplier }),
-    ...(instrument.minQty === undefined ? {} : { min_trade_vol: toFixed(instrument.minQty) }),
-    currency: instrument.quote,
-    raw_symbol: id.slice(0, id.lastIndexOf('.')),
-    exchange: id.slice(id.lastIndexOf('.') + 1),
-    asset: instrument.base,
-    instrument_class: class_,
-    security_update_action: 'A',
-    x_asset_class: instrument.category as RecordOf<'definition'>['x_asset_class'],
-    x_product: instrument.product as RecordOf<'definition'>['x_product'],
-    x_price_precision: instrument.precision,
-    ...(instrument.qtyStep === undefined ? {} : { x_qty_increment: toFixed(instrument.qtyStep) }),
-    ...(instrument.name === undefined ? {} : { x_name: instrument.name }),
-    ...(instrument.board === undefined ? {} : { x_board: instrument.board }),
-    ...(instrument.flags?.length ? { x_flags: [...instrument.flags] } : {}),
-    ...(instrument.kind === undefined ? {} : { x_kind: instrument.kind }),
-    ...(instrument.listedOn === undefined ? {} : { x_listed_on: instrument.listedOn }),
-    ...(instrument.delaySeconds === undefined ? {} : { x_delay_seconds: instrument.delaySeconds }),
-  }
-}
 
 export type FeedSourceOptions = {
   /** 数据源编号（binance、okx、ashare）：回补的取数函数按它找 feed，也写进来源标记。 */
@@ -93,11 +46,14 @@ const OHLCV: readonly OhlcvSchemaName[] = ['ohlcv-1s', 'ohlcv-1m', 'ohlcv-1h', '
 
 export function createFeedSource(options: FeedSourceOptions): FeedSource {
   const { id, feed, directory } = options
-  const byId = new Map<string, Instrument>()
-  for (const instrument of directory?.instruments ?? []) {
-    const standard = instrumentIdOfRef(instrument.ref)
-    if (standard) byId.set(standard, instrument)
-  }
+  // 品种主表：这个源的目录灌进去，definition 请求从主表取（决策记录 0047）；体检不关心代码映射，原代码就用品种 id 的代码部分。
+  const master = createInstrumentMaster()
+  if (directory)
+    master.load(
+      id,
+      directory.instruments.map((instrument) => ({ instrument, sourceCode: instrument.ref })),
+      new Date().toISOString().slice(0, 10),
+    )
   const venueOf = (instrument: string) => parseInstrumentId(instrument)?.venue
   const rounded = new Map<string, Map<string, number>>()
   const signal = new AbortController().signal
@@ -126,25 +82,23 @@ export function createFeedSource(options: FeedSourceOptions): FeedSource {
     async request(request) {
       const { schema, instrument, start, end } = request
       const venue = venueOf(instrument)
-      if (!venue || !refOfInstrumentId(instrument))
-        throw new DataSourceError('unknown_instrument', `不认识的品种 ${instrument}`)
+      if (!venue || !isKnownVenue(venue)) throw new DataSourceError('unknown_instrument', `不认识的品种 ${instrument}`)
       if (!declares(source, schema, 'history', instrument))
         throw new DataSourceError('unsupported', `${id} 没有 ${schema} 的历史`)
       if (end <= start) throw new DataSourceError('bad_request', '终点不晚于起点')
-      if (directory && !byId.has(instrument))
+      if (directory && !master.definition(instrument))
         throw new DataSourceError('unknown_instrument', `${id} 的品种目录里没有 ${instrument}`)
       if (schema === 'definition') {
-        // 定义没有时间维度：只有一版，生效时间记 0（未知），按 [start, end) 的约定取。
-        const found = definitionOf(byId.get(instrument)!, instrument)
+        // 目录给的定义没有时间维度：只有一版，生效时间是灌进主表的那天；按 [start, end) 的约定取。
+        const found = master.definition(instrument)!
         return (found.hd.ts_event >= start && found.hd.ts_event < end ? [found] : []) as never
       }
-      const symbol = refOfInstrumentId(instrument)!
       const key = `${instrument}\0${schema}`
       let records: readonly RecordOf<SchemaName>[]
       try {
         const bars = await fetchFeedBars(
           feed,
-          symbol,
+          instrument,
           intervalOfOhlcvSchema(schema as OhlcvSchemaName),
           start,
           end > MAX_NS ? MAX_NS : end,

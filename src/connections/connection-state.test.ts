@@ -7,7 +7,7 @@ import { describeConnection, type ConnectionContext } from './connection-state'
 const ok = { ok: true } as const
 const info = (patch: Partial<SourceInfo['capabilities']> = {}, extra: Partial<SourceInfo> = {}): SourceInfo => ({
   id: 'okx',
-  venues: ['okx'],
+  venues: ['OKX'],
   name: 'OKX',
   scope: '',
   note: '',

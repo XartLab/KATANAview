@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, DepthLevel, DepthUpdate, Liquidation, Trade } from '@katanaview/chart/datafeed'
+import { definitionOfInstrument } from '../instrument-master'
 import type { Instrument } from '../instruments'
 import {
   DataSourceError,
@@ -10,12 +11,10 @@ import {
   STATUS_ACTIONS,
   UNDEF_PRICE,
   UNDEF_STAT_QUANTITY,
-  UNDEF_TIMESTAMP,
   declares,
   isOhlcvSchema,
   msToNs,
   toFixed,
-  venueCodeOfLegacy,
   type CapabilityDeclaration,
   type DataSource,
   type OhlcvSchemaName,
@@ -71,13 +70,8 @@ const CAPABILITIES: readonly CapabilityDeclaration[] = [
   { schema: 'cn-corporate-action', mode: 'history', venues: A_SHARE_VENUES, classes: ['stocks'] },
 ]
 
-/** 模拟品种的标准 id：A 股是「代码.MIC」，模拟加密品种是「代码.SIM」，永续加 -PERP 后缀。 */
-export function simInstrumentId(instrument: Instrument): string {
-  if (instrument.venue === 'sim') return `${instrument.symbol}${instrument.product === 'perp' ? '-PERP' : ''}.SIM`
-  const venue = venueCodeOfLegacy(instrument.venue)
-  if (!venue) throw new Error(`没有登记的场所：${instrument.venue}`)
-  return `${instrument.symbol}.${venue}`
-}
+/** 模拟品种的标准 id：就是它的 ref（「代码.场所」，永续加 -PERP 后缀）。 */
+export const simInstrumentId = (instrument: Instrument): string => instrument.ref
 
 const byId = new Map(SIM_INSTRUMENTS.map((instrument) => [simInstrumentId(instrument), instrument]))
 
@@ -142,37 +136,6 @@ function liquidationOf(id: string, item: Liquidation): RecordOf<'x-liquidation'>
     flags: RECV,
     ts_recv: msToNs(item.time),
     x_trade_id: item.id,
-  }
-}
-
-function definitionOf(instrument: SimInstrument, id: string): RecordOf<'definition'> {
-  const class_ = instrument.venue !== 'sim' ? 'K' : instrument.product === 'perp' ? 'F' : 'X'
-  return {
-    hd: header(RTYPE.definition, SIM_EPOCH, id),
-    ts_recv: msToNs(SIM_EPOCH),
-    min_price_increment: toFixed(instrument.tickSize),
-    expiration: UNDEF_TIMESTAMP,
-    activation: UNDEF_TIMESTAMP,
-    high_limit_price: UNDEF_PRICE,
-    low_limit_price: UNDEF_PRICE,
-    ...(instrument.contractMultiplier === undefined ? {} : { contract_multiplier: instrument.contractMultiplier }),
-    ...(instrument.minQty === undefined ? {} : { min_trade_vol: toFixed(instrument.minQty) }),
-    currency: instrument.quote,
-    raw_symbol: id.slice(0, id.lastIndexOf('.')),
-    exchange: id.slice(id.lastIndexOf('.') + 1),
-    asset: instrument.base,
-    instrument_class: class_,
-    security_update_action: 'A',
-    x_asset_class: instrument.category as RecordOf<'definition'>['x_asset_class'],
-    x_product: instrument.product as RecordOf<'definition'>['x_product'],
-    x_price_precision: instrument.precision,
-    ...(instrument.qtyStep === undefined ? {} : { x_qty_increment: toFixed(instrument.qtyStep) }),
-    ...(instrument.name === undefined ? {} : { x_name: instrument.name }),
-    ...(instrument.board === undefined ? {} : { x_board: instrument.board }),
-    ...(instrument.flags?.length ? { x_flags: [...instrument.flags] } : {}),
-    ...(instrument.kind === undefined ? {} : { x_kind: instrument.kind }),
-    ...(instrument.listedOn === undefined ? {} : { x_listed_on: instrument.listedOn }),
-    ...(instrument.delaySeconds === undefined ? {} : { x_delay_seconds: instrument.delaySeconds }),
   }
 }
 
@@ -471,7 +434,7 @@ export function createSimDataSource(clock: SimClock): DataSource {
         })
         records = items.map((item) => liquidationOf(id, item))
       } else if (schema === 'definition') {
-        records = [definitionOf(instrument, id)]
+        records = [definitionOfInstrument(instrument, SIM_EPOCH)]
       } else if (schema === 'statistics') {
         records = hasSessions(instrument) ? statisticsOf(instrument, id, from, last + 1) : []
       } else if (schema === 'status') {

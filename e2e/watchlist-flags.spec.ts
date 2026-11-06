@@ -7,7 +7,7 @@ import { openPanel } from './support'
 // 打旗：右键 SIM1 →「旗标 › 红旗」，列表选择器里出现「红旗」、选它只剩 SIM1，行上画着红旗；收藏「红旗」后它排到选择器第一。
 // 导出「主力」再把下载的文件导入，新列表的品种跟原来一样；文件里多一项认不出的，导入后列出来。
 
-const SIMS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim']
+const SIMS = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT.SIM', 'SIM4USDT.SIM']
 const lists = [{ id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort: null }]
 const rows = (page: Page) => page.locator('.kc-wl-row')
 const refs = (page: Page) => rows(page).evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.ref))

@@ -22,7 +22,7 @@ const failed = (id: string) => expect.objectContaining({ id, message: expect.str
 const apply = (book: AlertBook, action: AlertAction, now = NOW) => applyAlertAction(book, action, now, newId)
 const alert = (id: string, patch: Partial<PriceAlert> = {}): PriceAlert => ({
   id,
-  symbol: 'X@sim',
+  symbol: 'X.SIM',
   condition: 'above',
   price: 100,
   upper: null,
@@ -43,7 +43,7 @@ const from = (last: number) => ({ ...createWatch(), last })
 function feed(alerts: PriceAlert[], prices: number[], step = 1000) {
   const watch = createWatch()
   return prices.map((price, i) =>
-    findTriggers(alerts, 'X@sim', watch, [{ time: NOW + i * step, price }])
+    findTriggers(alerts, 'X.SIM', watch, [{ time: NOW + i * step, price }])
       .map((hit) => hit.id)
       .join(','),
   )
@@ -64,29 +64,29 @@ describe('价格提醒', () => {
     const alerts = [
       alert('up'),
       alert('down', { condition: 'below', price: 90 }),
-      alert('other', { symbol: 'Y@sim' }),
+      alert('other', { symbol: 'Y.SIM' }),
       alert('off', { status: 'stopped' }),
     ]
     const ticks = (...prices: number[]) => prices.map((price, i) => ({ time: NOW + i, price }))
-    expect(findTriggers(alerts, 'X@sim', from(98), ticks(99, 101, 99, 102))).toEqual([
+    expect(findTriggers(alerts, 'X.SIM', from(98), ticks(99, 101, 99, 102))).toEqual([
       { id: 'up', at: NOW + 1, last: 101 },
     ])
-    expect(findTriggers(alerts, 'X@sim', createWatch(), ticks(101, 89))).toEqual([
+    expect(findTriggers(alerts, 'X.SIM', createWatch(), ticks(101, 89))).toEqual([
       { id: 'down', at: NOW + 1, last: 89 },
     ])
-    expect(findTriggers(alerts, 'X@sim', createWatch(), ticks(101))).toEqual([])
+    expect(findTriggers(alerts, 'X.SIM', createWatch(), ticks(101))).toEqual([])
   })
 
   it('生效之前的成交只当起点：生效前穿过的不算，生效那一刻已经在线那一边的要等它再穿过来；到期以后的不看', () => {
     const at = (time: number, price: number) => ({ time, price })
     const armed = alert('a', { armedAt: NOW })
     // 生效前从 98 穿到 101（不算），生效后一直在 101 上面：不触发。
-    expect(findTriggers([armed], 'X@sim', from(98), [at(NOW - 20, 101), at(NOW + 5, 102)])).toEqual([])
+    expect(findTriggers([armed], 'X.SIM', from(98), [at(NOW - 20, 101), at(NOW + 5, 102)])).toEqual([])
     // 生效后回到下面再穿上来：触发。
-    expect(findTriggers([armed], 'X@sim', from(98), [at(NOW - 20, 101), at(NOW + 5, 99), at(NOW + 6, 100)])).toEqual([
+    expect(findTriggers([armed], 'X.SIM', from(98), [at(NOW - 20, 101), at(NOW + 5, 99), at(NOW + 6, 100)])).toEqual([
       { id: 'a', at: NOW + 6, last: 100 },
     ])
-    expect(findTriggers([alert('b', { expiresAt: NOW })], 'X@sim', from(98), [at(NOW, 101)])).toEqual([])
+    expect(findTriggers([alert('b', { expiresAt: NOW })], 'X.SIM', from(98), [at(NOW, 101)])).toEqual([])
   })
 
   it('记进结果：一次的变成已触发，每次的还生效；都进记录（新的在前）；到期的变成已过期', () => {
@@ -113,12 +113,12 @@ describe('价格提醒', () => {
   })
 
   it('新建：品种、条件、价格都要有', () => {
-    expect(apply(book(), { type: 'create', symbol: 'X@sim', price: 1 } as unknown as AlertAction).result.ok).toBe(false)
+    expect(apply(book(), { type: 'create', symbol: 'X.SIM', price: 1 } as unknown as AlertAction).result.ok).toBe(false)
     expect(apply(book(), { type: 'create', condition: 'above', price: 1 } as unknown as AlertAction).result.ok).toBe(
       false,
     )
     expect(
-      apply(book(), { type: 'create', symbol: 'X@sim', condition: 'above' } as unknown as AlertAction).result.ok,
+      apply(book(), { type: 'create', symbol: 'X.SIM', condition: 'above' } as unknown as AlertAction).result.ok,
     ).toBe(false)
   })
 
@@ -131,10 +131,10 @@ describe('价格提醒', () => {
   })
 
   it('新建：默认一次、不过期；价格、到期时间不对的不收；同时生效最多 50 条', () => {
-    const created = apply(book(), { type: 'create', symbol: ' X@sim ', condition: 'below', price: 95, note: ' 支撑 ' })
+    const created = apply(book(), { type: 'create', symbol: ' X.SIM ', condition: 'below', price: 95, note: ' 支撑 ' })
     expect(created.result).toEqual({ ok: true, id: created.book.alerts[0].id })
     expect(created.book.alerts[0]).toMatchObject({
-      symbol: 'X@sim',
+      symbol: 'X.SIM',
       condition: 'below',
       price: 95,
       repeat: 'once',
@@ -144,15 +144,15 @@ describe('价格提醒', () => {
       createdAt: NOW,
       armedAt: NOW,
     })
-    expect(apply(book(), { type: 'create', symbol: 'X@sim', condition: 'above', price: 0 }).result).toEqual({
+    expect(apply(book(), { type: 'create', symbol: 'X.SIM', condition: 'above', price: 0 }).result).toEqual({
       ok: false,
       message: failed('alerts.rule.priceBelowZero'),
     })
     expect(
-      apply(book(), { type: 'create', symbol: 'X@sim', condition: 'above', price: 1, expiresAt: NOW - 1 }).result,
+      apply(book(), { type: 'create', symbol: 'X.SIM', condition: 'above', price: 1, expiresAt: NOW - 1 }).result,
     ).toEqual({ ok: false, message: failed('alerts.draft.expiryPast') })
     const full = book(...Array.from({ length: MAX_ACTIVE_ALERTS }, (_, i) => alert(`f${i}`)))
-    expect(apply(full, { type: 'create', symbol: 'X@sim', condition: 'above', price: 1 }).result).toEqual({
+    expect(apply(full, { type: 'create', symbol: 'X.SIM', condition: 'above', price: 1 }).result).toEqual({
       ok: false,
       message: {
         id: 'alerts.action.tooManyActive',
@@ -194,8 +194,8 @@ describe('价格提醒', () => {
         alert('ok'),
       ],
       log: [
-        { id: 'l', alert: 'ok', symbol: 'X@sim', condition: 'above', price: 100, at: NOW, last: 101 },
-        { id: 'l3', alert: 'ok', symbol: 'X@sim', condition: 'enter', price: 100, at: NOW, last: 101 },
+        { id: 'l', alert: 'ok', symbol: 'X.SIM', condition: 'above', price: 100, at: NOW, last: 101 },
+        { id: 'l3', alert: 'ok', symbol: 'X.SIM', condition: 'enter', price: 100, at: NOW, last: 101 },
         { id: 'l2' },
       ],
     })
@@ -258,7 +258,7 @@ describe('价格提醒', () => {
 
   it('新建：通道要上沿高过下沿，移动类要窗口，百分比小于 100；用不上的字段不存', () => {
     const create = (draft: Partial<AlertAction & { type: 'create' }>) =>
-      apply(book(), { type: 'create', symbol: 'X@sim', price: 100, ...draft } as AlertAction)
+      apply(book(), { type: 'create', symbol: 'X.SIM', price: 100, ...draft } as AlertAction)
     expect(create({ condition: 'enter', upper: 90 }).result).toEqual({
       ok: false,
       message: failed('alerts.rule.upperBelowLower'),

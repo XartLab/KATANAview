@@ -16,7 +16,7 @@ const NOW = Date.UTC(2026, 9, 25, 12, 0, 0)
 const clock = { now: () => NOW, every: () => () => {} }
 const feed = createSimFeed(clock)
 const { instruments } = loadSimDirectory(clock)
-const ASHARE = instruments.find((i) => i.venue === 'sse')!
+const ASHARE = instruments.find((i) => i.venue === 'XSHG')!
 const signal = () => new AbortController().signal
 
 let root: string
@@ -87,7 +87,7 @@ describe('模拟行情的 K 线经仓库读出', () => {
     expect(viaFirst).toEqual(want)
     await first.close()
     const series = await (await first.warehouse)!.list()
-    expect(series.map((s) => s.instrument)).toContain(`${ASHARE.symbol}.SIM`) // 真的进了仓库，不是旧缓存
+    expect(series.map((s) => s.instrument)).toContain(ASHARE.ref) // 真的进了仓库，不是旧缓存
 
     const calls = state.calls
     state.offline = true // 断网
@@ -121,7 +121,7 @@ describe('币安样子的 K 线（带主动买入量）也进仓库', () => {
     const first = open()
     expect(await first.cache.wrap(served, 'sim').getBars(request)).toEqual(want)
     await first.close()
-    expect((await (await first.warehouse)!.list()).map((s) => s.instrument)).toContain(`${ASHARE.symbol}.SIM`)
+    expect((await (await first.warehouse)!.list()).map((s) => s.instrument)).toContain(ASHARE.ref)
     const calls = state.calls
     state.offline = true
     const second = open()
@@ -182,7 +182,7 @@ describe('没过完的最新一块：增量更新', () => {
     expect(bars.at(-1)).toMatchObject({ time: today, close: 110 })
     // 存进仓库了：闭合的覆盖到今天零点，今天那根在暂定帧里
     const warehouse = (await first.warehouse)!
-    const series = { schema: 'ohlcv-1d' as const, instrument: `${ASHARE.symbol}.SIM` }
+    const series = { schema: 'ohlcv-1d' as const, instrument: ASHARE.ref }
     const to = BigInt(today) * 1_000_000n
     expect((await warehouse.coverage(series)).at(-1)?.to).toBe(to)
     const stored = await warehouse.read({ ...series, start: to, end: to + 86_400_000_000_000n })
@@ -213,7 +213,7 @@ describe('没过完的最新一块：增量更新', () => {
     await expect(ask(second, served)).rejects.toThrow('断网了')
     const warehouse = (await second.warehouse)!
     expect(
-      await warehouse.read({ schema: 'ohlcv-1d', instrument: `${ASHARE.symbol}.SIM`, start: 0n, end: 2n ** 62n }),
+      await warehouse.read({ schema: 'ohlcv-1d', instrument: ASHARE.ref, start: 0n, end: 2n ** 62n }),
     ).toHaveLength(11)
   })
 })
@@ -236,7 +236,7 @@ describe('旧的块缓存', () => {
 })
 
 describe('回补由事件触发', () => {
-  const seriesOf = () => ({ schema: 'ohlcv-1d' as const, instrument: `${ASHARE.symbol}.SIM` })
+  const seriesOf = () => ({ schema: 'ohlcv-1d' as const, instrument: ASHARE.ref })
   /** 两个相隔很远的块（中间有洞）存进仓库，不开回补。 */
   async function seedWithHole(served: ServedFeed) {
     const first = open()

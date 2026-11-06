@@ -123,8 +123,8 @@ describe('设置栏结构', () => {
       },
       { key: 'color', label: '颜色', type: 'color', default: '#3c86d8' },
     ]
-    expect(resetLayerParams({ symbol: 'SIM2USDT.P@sim', style: 'area', color: '#3fa652' }, inputs)).toEqual({
-      symbol: 'SIM2USDT.P@sim',
+    expect(resetLayerParams({ symbol: 'SIM2USDT-PERP.SIM', style: 'area', color: '#3fa652' }, inputs)).toEqual({
+      symbol: 'SIM2USDT-PERP.SIM',
     })
     expect(resetLayerParams({ length: 21 }, '这个图层没有参数')).toEqual({ length: 21 })
   })

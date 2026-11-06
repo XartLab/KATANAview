@@ -88,7 +88,7 @@ describe('台账：账户与成交', () => {
     expect(bad({ qty: '0.0005' })).toMatchObject({ ok: false, message: messageContaining('数量步长') })
     expect(bad({ price: '100.05' })).toMatchObject({ ok: false, message: messageContaining('最小价位') })
     expect(bad({ time: T0 + 48 * 3600_000 })).toMatchObject({ ok: false, message: messageContaining('未来') })
-    expect(bad({ instrument: 'XYZ@nowhere' })).toMatchObject({
+    expect(bad({ instrument: 'XYZ.NOWHERE' })).toMatchObject({
       ok: false,
       message: messageContaining('instrument.upsert'),
     })
@@ -418,10 +418,10 @@ describe('台账：重复导入与撤销', () => {
       {
         type: 'import.commit',
         account: target,
-        rows: [{ ...trade(1, 'buy', '1', '5'), instrument: 'SOLUSDT.P@binance' }] as TradeInput[],
+        rows: [{ ...trade(1, 'buy', '1', '5'), instrument: 'SOLUSDT-PERP.BINANCE' }] as TradeInput[],
         file,
         instruments: [
-          { ref: 'SOLUSDT.P@binance', kind: 'linear', base: 'SOL', quote: 'USDT' },
+          { ref: 'SOLUSDT-PERP.BINANCE', kind: 'linear', base: 'SOL', quote: 'USDT' },
           { ...BTC_PERP, contractSize: '99' },
         ],
       },
@@ -429,7 +429,7 @@ describe('台账：重复导入与撤销', () => {
     )
     expect(result.ok).toBe(true)
     const specs = ledger.query({ kind: 'instruments' }) as { ref: string; contractSize: string; tickSize: string }[]
-    expect(specs.find((s) => s.ref === 'SOLUSDT.P@binance')).toMatchObject({ tickSize: '0', contractSize: '1' })
+    expect(specs.find((s) => s.ref === 'SOLUSDT-PERP.BINANCE')).toMatchObject({ tickSize: '0', contractSize: '1' })
     expect(specs.find((s) => s.ref === BTC_PERP.ref)?.contractSize).toBe('1')
   })
 })

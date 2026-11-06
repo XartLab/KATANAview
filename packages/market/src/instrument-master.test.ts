@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { definitionOfInstrument, createInstrumentMaster } from './instrument-master'
 import type { Instrument } from './instruments'
 import { checkDefinition } from './conformance/test-invariants'
+import { SIM_INSTRUMENTS } from './sim/sim-market'
 import { UNDEF_PRICE, UNDEF_TIMESTAMP, msToNs } from './wire/standard/index.ts'
 
 const stock = (code: string, venue: string, name: string): Instrument => ({
@@ -55,6 +56,11 @@ describe('definitionOfInstrument：目录的品种换成标准定义', () => {
     expect(perpDef.expiration).toBe(UNDEF_TIMESTAMP)
     expect(perpDef.high_limit_price).toBe(UNDEF_PRICE)
     for (const def of [stockDef, perpDef]) expect(checkDefinition(def)).toEqual([])
+  })
+
+  it('每个模拟品种都换得出合格的定义（场所在登记表里）', () => {
+    for (const instrument of SIM_INSTRUMENTS)
+      expect(checkDefinition(definitionOfInstrument(instrument)), instrument.ref).toEqual([])
   })
 
   it('不是「代码.场所」的 id 抛错（旧的代码@数据源写法不再认）', () => {

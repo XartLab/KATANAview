@@ -48,7 +48,7 @@ async function start() {
 async function openSearch(page: Page, endpoint: Awaited<ReturnType<typeof start>>['lane']['endpoint']) {
   await openViaService(page, () => endpoint, {
     kind: 'chart',
-    symbol: 'SIM1USDT.P@sim',
+    symbol: 'SIM1USDT-PERP.SIM',
     connections: ['service:binance', 'service:sim'],
     search: true,
     toolbar: true,

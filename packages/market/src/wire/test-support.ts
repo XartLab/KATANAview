@@ -23,10 +23,10 @@ import type { Datafeed } from '@katanaview/chart/datafeed'
 // 线上约定的测试夹具：手动走的时钟、模拟市场当数据源、内存传输把服务和前端一侧接起来。
 
 export const START = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
-export const SIM1 = 'SIM1USDT.P@sim'
-export const SIM2 = 'SIM2USDT.P@sim'
+export const SIM1 = 'SIM1USDT-PERP.SIM'
+export const SIM2 = 'SIM2USDT-PERP.SIM'
 /** 有一次除权除息的模拟 A 股（模拟深主板，#460）。 */
-export const SIM_EX_RIGHTS = '004998@sim'
+export const SIM_EX_RIGHTS = '004998.XSHE'
 
 export type ManualClock = SimClock & ServiceClock & { advance(ms: number): void; active(): number }
 
@@ -103,7 +103,7 @@ export function sourceInfo(without: readonly CapabilityId[] = [], account = fals
   }
   return {
     id: 'sim',
-    venues: ['sim'],
+    venues: ['SIM'],
     name: '模拟行情',
     scope: '测试',
     note: '',

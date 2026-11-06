@@ -7,7 +7,7 @@ import { openPanel, setTime } from './support'
 // 测试车道把服务与浏览器的时间一起拨（setTime）。2026-10-08 是周四、国庆休市后第一个交易日，北京时间。
 // 断言用户看到的：图例上那几个字和灯、它算出来的颜色与尺寸；品种信息窗里「最小变动价位」那一行的值。
 
-const ASHARE = '605990@sim'
+const ASHARE = '605990.XSHG'
 const bj = (clock: string) => Date.parse(`2026-10-08T${clock}:00+08:00`)
 
 async function openChart(page: Page, time: number) {

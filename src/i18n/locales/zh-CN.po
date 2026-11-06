@@ -383,8 +383,8 @@ msgid "{at}.split 是 row（左右分）或 column（上下分）"
 msgstr "{at}.split 是 row（左右分）或 column（上下分）"
 
 #: src/workspace/workspace-spec.ts
-msgid "{at}.symbol 要是品种代码，如 BTCUSDT@binance"
-msgstr "{at}.symbol 要是品种代码，如 BTCUSDT@binance"
+msgid "{at}.symbol 要是品种代码，如 BTCUSDT.BINANCE"
+msgstr "{at}.symbol 要是品种代码，如 BTCUSDT.BINANCE"
 
 #. placeholder {0}: value.group
 #: src/workspace/workspace-spec.ts
@@ -2863,8 +2863,8 @@ msgid "不认识的格式版本「{shown}」，这份代码读 v{KATANA_CSV_VERS
 msgstr "不认识的格式版本「{shown}」，这份代码读 v{KATANA_CSV_VERSION}；请用写出它的那一版重新导出"
 
 #: src/connections/data-sources.ts
-msgid "不认识这个品种：{ref}（要写成「代码@交易所」）"
-msgstr "不认识这个品种：{ref}（要写成「代码@交易所」）"
+msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
+msgstr "不认识这个品种：{ref}（要写成「代码.场所」）"
 
 #: src/shell/alert-form.ts
 msgid "不过期"

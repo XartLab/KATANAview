@@ -8,12 +8,12 @@ const quote = (last: number, changePercent: number): Quote24h => ({ last, change
 describe('tapeItems', () => {
   it('每个品种写代码、价格、涨跌，按涨跌着色；没有行情写「—」', () => {
     const quotes = new Map([
-      ['AAAUSDT@sim', quote(101.5, 1.234)],
-      ['BBBUSDT@sim', quote(9, -0.5)],
-      ['CCCUSDT@sim', quote(3, 0)],
+      ['AAAUSDT.SIM', quote(101.5, 1.234)],
+      ['BBBUSDT.SIM', quote(9, -0.5)],
+      ['CCCUSDT.SIM', quote(3, 0)],
     ])
     const items = tapeItems(
-      ['AAAUSDT@sim', 'BBBUSDT@sim', 'CCCUSDT@sim', 'DDDUSDT@sim'],
+      ['AAAUSDT.SIM', 'BBBUSDT.SIM', 'CCCUSDT.SIM', 'DDDUSDT.SIM'],
       () => undefined,
       (ref) => quotes.get(ref) ?? null,
     )

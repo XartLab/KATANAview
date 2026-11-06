@@ -112,6 +112,16 @@ add(
     ),
 )
 add(
+  'instrument-id',
+  async () => checkEnvelope(await bars(), envelope()),
+  async () => [
+    // 旧的「代码@数据源」写法、场所没登记、没有场所：都不是合格的品种 id
+    ...checkEnvelope([], envelope({ instrument: '600519@sse' })),
+    ...checkEnvelope([], envelope({ instrument: 'X.NOWHERE' })),
+    ...checkEnvelope([], envelope({ instrument: '600519' })),
+  ],
+)
+add(
   'rtype',
   async () => checkEnvelope(await bars(), envelope()),
   async () =>

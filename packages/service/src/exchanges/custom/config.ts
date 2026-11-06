@@ -23,7 +23,7 @@ export const UNIT_FORMATS: Readonly<Record<string, readonly string[]>> = {
 /** 时间上游可能怎么写：毫秒、秒、ISO 8601（要带时区）、北京时间的「YYYY-MM-DD HH:MM[:SS]」、日期（YYYY-MM-DD 或 YYYYMMDD，取那天 UTC 0 点，#193 的约定）。 */
 export const TIME_FORMATS = ['epoch_ms', 'epoch_s', 'iso', 'beijing_datetime', 'date', 'compact_date'] as const
 
-/** 代码上游可能怎么写：ref（600519@sse）、6 位代码（按板块规则认交易所，只认股票）、600519.SH、sh600519。 */
+/** 代码上游可能怎么写：ref（600519.XSHG）、6 位代码（按板块规则认交易所，只认股票）、600519.SH、sh600519。 */
 export const SYMBOL_FORMATS = ['ref', 'code', 'suffix', 'prefix'] as const
 
 /** 日期参数怎么传给上游。 */

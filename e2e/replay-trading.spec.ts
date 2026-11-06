@@ -62,7 +62,7 @@ async function roundTrip(page: Page, name: string) {
   const opened = await page.evaluate(async (n) => {
     const result = await window.panelHarness.execution.openReplayAccount({
       name: n,
-      instrument: 'SIM1USDT.P@sim',
+      instrument: 'SIM1USDT-PERP.SIM',
       currency: 'USDT',
       initialCash: '10000',
       commissionRate: '0.0004',
@@ -74,7 +74,7 @@ async function roundTrip(page: Page, name: string) {
     ([id, qty]) =>
       window.panelHarness.execution.place({
         account: id,
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         side: 'buy',
         type: 'market',
         qty,
@@ -83,7 +83,7 @@ async function roundTrip(page: Page, name: string) {
   )
   await setTime(page, FIXED_TIME + 24_000)
   await expect.poll(() => netQty(page, opened), { timeout: 30_000 }).toBe(QTY)
-  await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim'), opened)
+  await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT-PERP.SIM'), opened)
   await setTime(page, FIXED_TIME + 30_000)
   await expect.poll(() => netQty(page, opened), { timeout: 30_000 }).toBe('0')
   return opened
@@ -351,7 +351,7 @@ test.describe('回放交易面板与下单面板', () => {
     const id = await page.evaluate(async () => {
       const result = await window.panelHarness.execution.openReplayAccount({
         name: '看曲线',
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         currency: 'USDT',
         initialCash: '10000',
         commissionRate: '0.0004',
@@ -368,7 +368,7 @@ test.describe('回放交易面板与下单面板', () => {
         ([account, direction]) =>
           window.panelHarness.execution.place({
             account,
-            instrument: 'SIM1USDT.P@sim',
+            instrument: 'SIM1USDT-PERP.SIM',
             side: direction,
             type: 'market',
             qty: '0.01',
@@ -377,7 +377,7 @@ test.describe('回放交易面板与下单面板', () => {
       )
       await setTime(page, at + 24_000)
       await expect.poll(() => netQty(page, id), { timeout: 30_000 }).not.toBe('0')
-      await page.evaluate((account) => window.panelHarness.execution.close(account, 'SIM1USDT.P@sim'), id)
+      await page.evaluate((account) => window.panelHarness.execution.close(account, 'SIM1USDT-PERP.SIM'), id)
       await setTime(page, at + 30_000)
       await expect.poll(() => netQty(page, id), { timeout: 30_000 }).toBe('0')
     }
@@ -464,7 +464,7 @@ test.describe('回放交易面板与下单面板', () => {
     const account = await page.evaluate(async () => {
       const result = await window.panelHarness.execution.openReplayAccount({
         name: '要继续的',
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         currency: 'USDT',
         initialCash: '10000',
       })
@@ -475,7 +475,7 @@ test.describe('回放交易面板与下单面板', () => {
       ([id, price]) =>
         window.panelHarness.execution.place({
           account: id,
-          instrument: 'SIM1USDT.P@sim',
+          instrument: 'SIM1USDT-PERP.SIM',
           side: 'buy',
           type: 'limit',
           qty: '0.01',
@@ -520,7 +520,7 @@ test.describe('回放交易面板与下单面板', () => {
       await act({
         type: 'instrument.upsert',
         spec: {
-          ref: 'BTCUSDT@binance',
+          ref: 'BTCUSDT.BINANCE',
           kind: 'linear',
           base: 'BTC',
           quote: 'USDT',
@@ -530,7 +530,7 @@ test.describe('回放交易面板与下单面板', () => {
         },
       })
       const trade = (side: 'buy' | 'sell', price: string, time: number) => ({
-        instrument: 'BTCUSDT@binance',
+        instrument: 'BTCUSDT.BINANCE',
         side,
         qty: '1',
         price,

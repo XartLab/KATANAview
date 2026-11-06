@@ -168,7 +168,7 @@ const scored = () => ({
       { filter: 'isValid(datum.change) && isValid(datum.volatility)' },
       {
         calculate:
-          "indexof(datum.symbol, '@') > 0 ? substring(datum.symbol, 0, indexof(datum.symbol, '@')) : datum.symbol",
+          "lastindexof(datum.symbol, '.') > 0 ? replace(substring(datum.symbol, 0, lastindexof(datum.symbol, '.')), '-PERP', '.P') : datum.symbol",
         as: 'name',
       },
       { calculate: "datum.change >= 0 ? 'up' : 'down'", as: 'side' },

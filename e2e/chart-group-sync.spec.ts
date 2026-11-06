@@ -9,7 +9,7 @@ import { SIM1, openPanel } from './support'
 
 const A = 'harness'
 const B = 'harness2'
-const SIM2 = 'SIM2USDT.P@sim'
+const SIM2 = 'SIM2USDT-PERP.SIM'
 const MIN = 60_000
 
 type Options = {

@@ -159,11 +159,11 @@ export const directoryFailure = (state: DirectoryState, source: string): Directo
   state.failures.find((item) => item.source === source)
 
 /**
- * 面板的「换品种」动作用：认不得这个品种时给原因，其余返回 null。认不得是交易所不认识（代码不是「代码@交易所」），
+ * 面板的「换品种」动作用：认不得这个品种时给原因，其余返回 null。认不得是交易所不认识（代码不是「代码.场所」），
  * 或者目录已经从它的数据源拉到了、却没有这个代码；没连接、目录还没到时不知道，照样让设（连上以后面板显示空态）。
  */
 export function unknownSymbol(ref: string, connections: readonly string[]): string | null {
-  if (parseSymbolRef(ref).venue === null) return t`不认识这个品种：${ref}（要写成「代码@交易所」）`
+  if (parseSymbolRef(ref).venue === null) return t`不认识这个品种：${ref}（要写成「代码.场所」）`
   const source = sourceFor(ref, connections)
   return source && lookupInstrument(directory, ref, source.id) === 'missing' ? t`数据源里没有这个品种：${ref}` : null
 }

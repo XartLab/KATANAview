@@ -152,14 +152,14 @@ describe('订单簿 Delta 的价梯', () => {
     const time = Date.UTC(2026, 9, 8, 3)
     const feed = createSimFeed({ now: () => time, every: () => () => {} })
     let update: DepthUpdate | null = null
-    feed.subscribeDepth!({ symbol: 'SIM1USDT.P@sim' }, (next) => {
+    feed.subscribeDepth!({ symbol: 'SIM1USDT-PERP.SIM' }, (next) => {
       update = next
     })
     const tick = 0.1
     const step = 50
     // 每侧只要 20 档：比模拟盘口铺的浅，截档的口径（从最优价所在的那一档往外数）才验得到。
     const [snapshot] = await feed.getDepthHistory!({
-      symbol: 'SIM1USDT.P@sim',
+      symbol: 'SIM1USDT-PERP.SIM',
       start: time,
       end: time,
       step: 1000,

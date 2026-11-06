@@ -1653,7 +1653,7 @@ export const chartSpec: PanelSpec = {
   ],
   fields,
   settingsTitle: msg`主图`,
-  // 设置栏标题只写品种与周期（不露出 @sim 这种内部 id）；没选品种写「图表设置」。
+  // 设置栏标题只写品种与周期（不露出 .SIM 这种内部 id）；没选品种写「图表设置」。
   settingsHeading: (ctx) =>
     ctx.instance.symbol ? `${parseSymbolRef(ctx.instance.symbol).code} · ${timeframeLabel(ctx)}` : t`图表设置`,
   objectTabs: ['footprint', 'tpo', 'orderFlow'],

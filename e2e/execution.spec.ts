@@ -25,7 +25,7 @@ async function prepare(page: Page, scope: 'single' | 'all' = 'all') {
   const account = await page.evaluate(async () => {
     const opened = await window.panelHarness.execution.openReplayAccount({
       name: '回放账户',
-      instrument: 'SIM1USDT.P@sim',
+      instrument: 'SIM1USDT-PERP.SIM',
       currency: 'USDT',
       initialCash: '10000',
       commissionRate: '0.0004',
@@ -52,7 +52,7 @@ async function agentSubmitsAndHumanAccepts(page: Page, account: string, limit: s
   const submitted = await page.evaluate(
     async ([id, price]) =>
       (await window.agent!.execution.submit(
-        { account: id, instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.01', price },
+        { account: id, instrument: 'SIM1USDT-PERP.SIM', side: 'buy', type: 'limit', qty: '0.01', price },
         'e2e：回踩买入',
       )) as { ok: boolean; id?: string },
     [account, limit],
@@ -153,7 +153,7 @@ test('execution-replay-position: 成交后仓位簿里有多头仓位，有回�
   expect(position[0].last).not.toBeNull()
 
   // 人经 Gateway 平仓：市价卖，下一批回放成交就成交，仓位清零
-  const closed = await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT.P@sim'), account)
+  const closed = await page.evaluate((id) => window.panelHarness.execution.close(id, 'SIM1USDT-PERP.SIM'), account)
   expect(closed).toMatchObject({ ok: true })
   await setTime(page, FIXED_TIME + 30_000)
   await expect

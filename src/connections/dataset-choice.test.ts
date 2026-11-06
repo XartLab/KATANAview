@@ -19,7 +19,7 @@ function info(id: string, bars: boolean): SourceInfo {
       bars || capability === 'query' ? { ok: true } : { ok: false, reason: { code: 'source_unsupported', text: '-' } }
   return {
     id,
-    venues: ['sse', 'szse', 'bse'],
+    venues: ['XSHG', 'XSHE', 'BJSE'],
     name: id === 'ashare' ? 'A-share public data' : 'My indices',
     scope: '',
     note: '',

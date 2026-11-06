@@ -8,7 +8,7 @@ type Row = [level: 'error' | 'warn' | 'info' | 'debug', source: string, message:
 const ROWS: Row[] = [
   ['info', 'connections.data', '连接数据源：模拟市场'],
   ['info', 'workspace', '新建工作区：Tab 2'],
-  ['warn', 'alerts', '提醒过期：SIM4USDT@sim 上穿 0.3'],
+  ['warn', 'alerts', '提醒过期：SIM4USDT.SIM 上穿 0.3'],
   ['error', 'connections.agent', '连不上 OpenAlice（http://localhost:3002）：Failed to fetch'],
   ['debug', 'panel', '渲染了一帧'],
   ['info', 'agent', 'Agent 面板 p1 tool：成功'],
@@ -34,7 +34,7 @@ test('logs', async ({ page }) => {
     '信息：Agent 面板 p1 tool：成功',
     '调试：渲染了一帧',
     '错误：连不上 OpenAlice（http://localhost:3002）：Failed to fetch',
-    '警告：提醒过期：SIM4USDT@sim 上穿 0.3',
+    '警告：提醒过期：SIM4USDT.SIM 上穿 0.3',
     '信息：新建工作区：Tab 2',
     '信息：连接数据源：模拟市场',
   ])

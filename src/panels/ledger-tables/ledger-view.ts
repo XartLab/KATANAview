@@ -80,7 +80,7 @@ export const ORDER_STATE_NAMES: Record<OrderState, MessageDescriptor> = {
   expired: msg`已过期`,
 }
 
-/** 品种显示成代码（BTCUSDT.P），完整的 代码@数据源 放在悬停里。 */
+/** 品种显示成代码（BTCUSDT.P），完整的品种 id（代码.场所）放在悬停里。 */
 export const instrumentCode = (ref: string): string => parseSymbolRef(ref).code
 
 // ---- 读台账 ----

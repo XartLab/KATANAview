@@ -27,7 +27,7 @@ function info(id: string, name: string, bars: boolean, datasets = [CN_INDICES]):
       bars || capability === 'query' ? { ok: true } : { ok: false, reason: { code: 'source_unsupported', text: '-' } }
   return {
     id,
-    venues: ['sse'],
+    venues: ['XSHG'],
     name,
     scope: '',
     note: '',

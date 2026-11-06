@@ -26,7 +26,7 @@ beforeEach(async () => {
 const CONNECTIONS = ['service:binance', 'service:sim']
 const sim = loadSimDirectory({ now: () => Date.UTC(2026, 0, 5, 3) })
 const binance: Part = {
-  instruments: [{ ...sim.instruments[0], ref: 'BTCUSDT@binance' }],
+  instruments: [{ ...sim.instruments[0], ref: 'BTCUSDT.BINANCE' }],
   quotes: new Map(),
 }
 
@@ -55,8 +55,8 @@ describe('品种目录逐源取（#717）', () => {
       { source: 'service:binance', name: '币安', message: '币安不允许这个网络所在的地区访问（HTTP 451）' },
     ])
     // 没取到的源里的品种是「不知道」，不是「数据源里没有」。
-    expect(module.lookupInstrument(state, 'BTCUSDT@binance', 'service:binance')).toBeNull()
-    expect(module.lookupInstrument(state, 'NOPE@sim', 'service:sim')).toBe('missing')
+    expect(module.lookupInstrument(state, 'BTCUSDT.BINANCE', 'service:binance')).toBeNull()
+    expect(module.lookupInstrument(state, 'NOPE.SIM', 'service:sim')).toBe('missing')
   })
 
   it('两个都抛错：状态是 error，两个源的原因都在', async () => {
@@ -82,7 +82,7 @@ describe('品种目录逐源取（#717）', () => {
     expect(simCalls).not.toHaveBeenCalled()
     expect(state.status).toBe('ready')
     expect(state.failures).toEqual([])
-    expect(state.byRef.has('BTCUSDT@binance')).toBe(true)
+    expect(state.byRef.has('BTCUSDT.BINANCE')).toBe(true)
     expect(state.byRef.has(sim.instruments[0].ref)).toBe(true)
   })
 
@@ -93,7 +93,7 @@ describe('品种目录逐源取（#717）', () => {
     answers.set('service:binance', () => Promise.reject(new Error('HTTP 503')))
     const state = await load()
     expect(state.failures).toEqual([])
-    expect(state.byRef.has('BTCUSDT@binance')).toBe(true)
+    expect(state.byRef.has('BTCUSDT.BINANCE')).toBe(true)
   })
 
   it('币安 451：目录取失败时数据源的健康记录里有一条「地区限制」，取到以后清掉（连接卡片的行情灯据此变红）', async () => {

@@ -84,9 +84,9 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     )
     await until(() => lists.length === 1)
     expect(lists[0].sources.map((source) => `${source.id}/${source.venues.join()}`)).toEqual([
-      'okx/okx',
-      'binance/binance',
-      'ashare/sse,szse,bse',
+      'okx/OKX',
+      'binance/BINANCE',
+      'ashare/XSHG,XSHE,BJSE',
       'nasdaq/macro',
     ])
     ws.close()

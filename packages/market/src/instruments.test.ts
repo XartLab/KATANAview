@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { emptyFilter } from './catalog'
+import { emptyFilter, formatSymbolRef } from './catalog'
 import { searchInstruments, tradesRoundTheClock, type Instrument, type Quote24h } from './instruments'
 import { parseSymbolQuery } from './query'
 
 const inst = (code: string, base: string, quote: string, product: 'spot' | 'perp'): Instrument => ({
-  ref: `${code}@binance`,
+  ref: formatSymbolRef(code.replace('.P', ''), 'BINANCE', product),
   code,
   symbol: code.replace('.P', ''),
-  venue: 'binance',
+  venue: 'BINANCE',
   category: 'crypto',
   product,
   base,
@@ -28,12 +28,12 @@ const INSTRUMENTS = [
   inst('WBTCUSDT', 'WBTC', 'USDT', 'spot'),
 ]
 const QUOTES = new Map<string, Quote24h>([
-  ['BTCUSDT@binance', { last: 62000, changePercent: 1, quoteVolume: 2e9 }],
-  ['BTCUSDT.P@binance', { last: 62010, changePercent: 1.1, quoteVolume: 9e9 }],
-  ['BTCUSDC@binance', { last: 62000, changePercent: 1, quoteVolume: 3e8 }],
-  ['ETHUSDT@binance', { last: 2700, changePercent: -2, quoteVolume: 3e9 }],
-  ['BTTCUSDT@binance', { last: 0.0000007, changePercent: 0, quoteVolume: 5e6 }],
-  ['WBTCUSDT@binance', { last: 62000, changePercent: 1, quoteVolume: 1e7 }],
+  ['BTCUSDT.BINANCE', { last: 62000, changePercent: 1, quoteVolume: 2e9 }],
+  ['BTCUSDT-PERP.BINANCE', { last: 62010, changePercent: 1.1, quoteVolume: 9e9 }],
+  ['BTCUSDC.BINANCE', { last: 62000, changePercent: 1, quoteVolume: 3e8 }],
+  ['ETHUSDT.BINANCE', { last: 2700, changePercent: -2, quoteVolume: 3e9 }],
+  ['BTTCUSDT.BINANCE', { last: 0.0000007, changePercent: 0, quoteVolume: 5e6 }],
+  ['WBTCUSDT.BINANCE', { last: 62000, changePercent: 1, quoteVolume: 1e7 }],
 ])
 
 const search = (text: string, filter = emptyFilter()) =>
@@ -64,7 +64,7 @@ describe('品种搜索（按资产分组，照 OpenMarket）', () => {
   })
 
   it('左栏筛选：别的交易所 / 别的分类就没有结果', () => {
-    expect(search('btc', { ...emptyFilter(), venues: ['okx'] })).toEqual([])
+    expect(search('btc', { ...emptyFilter(), venues: ['OKX'] })).toEqual([])
     expect(search('btc', { ...emptyFilter(), category: 'stocks' })).toEqual([])
     expect(search('btc cme')).toEqual([])
   })
@@ -85,10 +85,10 @@ describe('tradesRoundTheClock', () => {
 
 describe('按中文简称搜', () => {
   const MAOTAI: Instrument = {
-    ref: '600519@sse',
+    ref: '600519.XSHG',
     code: '600519',
     symbol: '600519',
-    venue: 'sse',
+    venue: 'XSHG',
     category: 'stocks',
     product: 'spot',
     base: '600519',

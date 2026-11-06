@@ -68,7 +68,7 @@ describe('同花顺涨停池的解析', () => {
       pages: 1,
       rows: [
         {
-          symbol: '603838@sse',
+          symbol: '603838.XSHG',
           name: '四通股份',
           price: 14.72,
           changePercent: 10.0149,
@@ -82,7 +82,7 @@ describe('同花顺涨停池的解析', () => {
           turnoverRate: 3.6454,
           sealSuccessRate: 65.22,
         },
-        expect.objectContaining({ symbol: '300839@szse', opens: null, sealSuccessRate: null }),
+        expect.objectContaining({ symbol: '300839.XSHE', opens: null, sealSuccessRate: null }),
       ],
     })
   })
@@ -122,7 +122,7 @@ describe('同花顺涨停池的解析', () => {
     const ths = createThs(createProvider({ name: 'ths', gapMs: 0, fetch, sleep: async () => {} }), 'https://ths.test')
     const result = await ths.limitUpPool('2026-10-22')
     expect(urls).toEqual(['1', '2'])
-    expect(result.kind === 'rows' && result.rows.map((row) => row.symbol)).toEqual(['603838@sse', '300839@szse'])
+    expect(result.kind === 'rows' && result.rows.map((row) => row.symbol)).toEqual(['603838.XSHG', '300839.XSHE'])
   })
 })
 
@@ -135,8 +135,8 @@ describe('连接器', () => {
       expect(table.source).toEqual({ provider: 'ths', fallback: false })
       expect(table.asOf).toBe(utc('2026-10-22T07:00:00'))
       expect(table.rows.map((row) => [row.symbol, row.reasons, row.opens])).toEqual([
-        ['600519@sse', 'Liquor+Price hike', null],
-        ['300750@szse', 'Solid-state battery+Q3 growth', 2],
+        ['600519.XSHG', 'Liquor+Price hike', null],
+        ['300750.XSHE', 'Solid-state battery+Q3 growth', 2],
       ])
       expect(fake.requests.filter((path) => path.startsWith('/ths/'))).toHaveLength(1)
 

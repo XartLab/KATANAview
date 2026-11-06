@@ -9,7 +9,7 @@ import { MAX_NOTE_LENGTH } from './symbol-notes'
 import type { PanelDialogProps } from './types'
 
 // 品种笔记（#703，规则见 symbol-notes.ts）：一个品种一段纯文字，存进个人偏好；自选的右键菜单与图表图例上的笔记按钮都开这一个框。
-// params 里是品种（代码@交易所）；没给时用面板自己的品种。存了就关；清空再存等于删掉。
+// params 里是品种 id（代码.场所）；没给时用面板自己的品种。存了就关；清空再存等于删掉。
 
 const symbolOf = (params: unknown, fallback: string | null): string | null => {
   const symbol = (params as { symbol?: unknown } | undefined)?.symbol

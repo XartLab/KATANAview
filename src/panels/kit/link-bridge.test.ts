@@ -5,7 +5,7 @@ import { createLinkBridge, decodeBridgeMessage, type BridgeMessage } from './lin
 describe('联动通道的消息校验', () => {
   it('认得这几种形状', () => {
     const messages: BridgeMessage[] = [
-      { type: 'symbol', group: 'A', symbol: 'BTCUSDT@binance' },
+      { type: 'symbol', group: 'A', symbol: 'BTCUSDT.BINANCE' },
       { type: 'symbol', group: 'B', symbol: null },
       { type: 'interval', group: 'C', kind: 'chart', key: 'timeframe', value: 'H1' },
       {
@@ -21,7 +21,7 @@ describe('联动通道的消息校验', () => {
         group: 'A',
         kind: 'chart',
         flag: null,
-        message: { type: 'priceRange', symbol: 'BTCUSDT@binance', low: 1, high: 2 },
+        message: { type: 'priceRange', symbol: 'BTCUSDT.BINANCE', low: 1, high: 2 },
       },
       { type: 'link', group: 'A', kind: 'chart', flag: 'crosshair', message: { type: 'crosshair', at: null } },
       {
@@ -29,9 +29,9 @@ describe('联动通道的消息校验', () => {
         group: 'A',
         kind: 'chart',
         flag: null,
-        message: { type: 'show', symbol: 'BTCUSDT@binance', from: 1, to: 2 },
+        message: { type: 'show', symbol: 'BTCUSDT.BINANCE', from: 1, to: 2 },
       },
-      { type: 'drawings', symbol: 'BTCUSDT@binance', drawings: [] },
+      { type: 'drawings', symbol: 'BTCUSDT.BINANCE', drawings: [] },
     ]
     for (const message of messages) expect(decodeBridgeMessage(structuredClone(message))).toEqual(message)
   })

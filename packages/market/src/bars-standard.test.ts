@@ -3,11 +3,9 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   NotRepresentableError,
   barToOhlcv,
-  instrumentIdOfRef,
   intervalOfOhlcvSchema,
   ohlcvSchemaOfInterval,
   ohlcvToBar,
-  refOfInstrumentId,
 } from './bars-standard.ts'
 import { parseRecords } from './wire/standard/index.ts'
 
@@ -89,19 +87,5 @@ describe('K 线与标准 ohlcv 记录的转换', () => {
     expect(ohlcvSchemaOfInterval('M1')).toBe('ohlcv-1m')
     expect(ohlcvSchemaOfInterval('M5')).toBeUndefined()
     expect(intervalOfOhlcvSchema('ohlcv-1h')).toBe('H1')
-  })
-
-  it('ref 换成标准品种 id', () => {
-    expect(instrumentIdOfRef('600519@sse')).toBe('600519.XSHG')
-    expect(instrumentIdOfRef('000001@szse')).toBe('000001.XSHE')
-    expect(instrumentIdOfRef('BTCUSDT@binance')).toBe('BTCUSDT.BINANCE')
-    expect(instrumentIdOfRef('BTCUSDT.P@binance')).toBe('BTCUSDT-PERP.BINANCE')
-    expect(instrumentIdOfRef('BTC-USDT-SWAP@okx')).toBe('BTC-USDT-SWAP.OKX')
-    expect(instrumentIdOfRef('SIM1USDT.P@sim')).toBe('SIM1USDT-PERP.SIM')
-    for (const ref of ['600519@sse', 'BTCUSDT@binance', 'BTCUSDT.P@binance', 'BTC-USDT-SWAP@okx', 'SIM1USDT.P@sim'])
-      expect(refOfInstrumentId(instrumentIdOfRef(ref)!)).toBe(ref) // 来回换不丢
-    expect(refOfInstrumentId('X.NOPE')).toBeUndefined()
-    expect(instrumentIdOfRef('AAPL@nasdaq')).toBeUndefined()
-    expect(instrumentIdOfRef('nonsense')).toBeUndefined()
   })
 })

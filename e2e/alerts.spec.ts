@@ -23,14 +23,14 @@ const alert = (id: string, symbol: string, status: string, patch: Record<string,
 const BOOK = {
   alerts: [
     alert('a', SIM1, 'active', { note: '突破前高', expiresAt: FIXED_TIME + 24 * 60 * MINUTE }),
-    alert('b', 'SIM2USDT.P@sim', 'triggered', {
+    alert('b', 'SIM2USDT-PERP.SIM', 'triggered', {
       condition: 'below',
       price: 5_400,
       createdAt: FIXED_TIME - 50 * MINUTE,
       triggeredAt: FIXED_TIME - 5 * MINUTE,
     }),
-    alert('c', 'SIM3USDT@sim', 'stopped', { repeat: 'every', price: 2_500, createdAt: FIXED_TIME - 40 * MINUTE }),
-    alert('d', 'SIM4USDT@sim', 'expired', {
+    alert('c', 'SIM3USDT.SIM', 'stopped', { repeat: 'every', price: 2_500, createdAt: FIXED_TIME - 40 * MINUTE }),
+    alert('d', 'SIM4USDT.SIM', 'expired', {
       price: 0.3,
       createdAt: FIXED_TIME - 30 * MINUTE,
       expiresAt: FIXED_TIME - 10 * MINUTE,
@@ -40,7 +40,7 @@ const BOOK = {
     {
       id: 't2',
       alert: 'b',
-      symbol: 'SIM2USDT.P@sim',
+      symbol: 'SIM2USDT-PERP.SIM',
       condition: 'below',
       price: 5_400,
       at: FIXED_TIME - 5 * MINUTE,
@@ -102,8 +102,8 @@ test('alerts-actions', async ({ page }) => {
     .click()
   await rows(page).nth(0).dblclick()
   expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([
-    { type: 'symbol', symbol: 'SIM2USDT.P@sim' },
-    { type: 'symbol', symbol: 'SIM3USDT@sim' },
+    { type: 'symbol', symbol: 'SIM2USDT-PERP.SIM' },
+    { type: 'symbol', symbol: 'SIM3USDT.SIM' },
   ])
   expect(await page.evaluate(() => window.panelHarness.dialogs)).toEqual([
     { type: 'alert', id: 'a' },
@@ -150,7 +150,9 @@ test('alerts-log', async ({ page }) => {
   await expect(rows(page).first().locator('.kc-alerts-num')).toHaveText('5,399.50')
   // 点一条记录也在联动的图上打开那个品种。
   await rows(page).first().click()
-  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([{ type: 'symbol', symbol: 'SIM2USDT.P@sim' }])
+  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([
+    { type: 'symbol', symbol: 'SIM2USDT-PERP.SIM' },
+  ])
   await page.getByRole('button', { name: '清空记录' }).click()
   await expect(page.getByText('还没有触发记录')).toBeVisible()
 })
@@ -199,7 +201,7 @@ const WORKSPACES = [
     widgets: [
       tape(
         't2',
-        'SIM2USDT.P@sim',
+        'SIM2USDT-PERP.SIM',
         [{ id: 'b1', ref: 'alert', hidden: false, params: { mode: 'ask', min: 2, max: 10 } }],
         { title: '大单' },
       ),
@@ -242,7 +244,9 @@ test('alerts-tape', async ({ page }) => {
   // 点一行在联动的图上打开那台磁带的品种；没选品种的那台点了不动。
   await rows(page).nth(3).click()
   await rows(page).nth(2).click()
-  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([{ type: 'symbol', symbol: 'SIM2USDT.P@sim' }])
+  expect(await page.evaluate(() => window.panelHarness.actions)).toEqual([
+    { type: 'symbol', symbol: 'SIM2USDT-PERP.SIM' },
+  ])
 })
 
 test('alerts-tape-empty', async ({ page }) => {
