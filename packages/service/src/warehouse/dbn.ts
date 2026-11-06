@@ -268,6 +268,17 @@ export function sortedUnique(columns: OhlcvColumns): OhlcvColumns {
   return out
 }
 
+/**
+ * 每行 ts_event 落在第几个 UTC 日（自纪元起的天数）。按 32 位一半一半拼成双精度再除，不经过 bigint：
+ * 纳秒时间戳超过 2^53，低位可能差几百纳秒，但 K 线的开盘时间至少是整秒，离日界线不会近到被这点误差推过去。
+ */
+export function utcDays(columns: OhlcvColumns): Float64Array {
+  const words = new Uint32Array(columns.ts.buffer, columns.ts.byteOffset, columns.rows * 2)
+  const out = new Float64Array(columns.rows)
+  for (let i = 0; i < columns.rows; i++) out[i] = Math.floor((words[2 * i + 1] * 4294967296 + words[2 * i]) / 86_400e9)
+  return out
+}
+
 /** 列换成 bigint 记录：只在对外的接口、一致性套件与账目边界上用（快路径不用）。 */
 export function columnsToRecords(
   schema: OhlcvSchemaName,
