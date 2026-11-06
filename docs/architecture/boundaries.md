@@ -16,7 +16,7 @@
 | `app-execution-below-analysis` | `execution/`（前端这一侧：回放来源的接线 `replay-port.ts`，把数据源和回放时钟接给网关，决策记录 0016）只依赖 `connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。Gateway 的纯核心在 `@katanaview/execution`。 |
 | `execution-venues-only-via-gateway` | 执行场所（`packages/execution/src/replay-venue.ts`）只有同包的 `gateway.ts` 引入；别处要下单只能走 Gateway。 |
 | `no-test-data-in-product` | 台账的样本成交 `packages/ledger/src/test-data.ts`（出口 `@katanaview/ledger/testing`）、假回放端口 `packages/execution/src/test-port.ts`（出口 `@katanaview/execution/testing`）与测试用的 Agent 连接 `src/agent/test-agent.ts` 只给测试引入；产品代码不许引。 |
-| `ui-standalone` / `ui-market-types-only` | 组件库（`packages/ui`）能单独成仓库：只有第三方依赖与自己的 `ui.css`，不依赖应用、图表包、台账包、执行包、服务与外壳；市场包只许用它的类型（`Venue`），不调用它的代码。应用与快捷键表都从它的出口引入，皮肤走第二个出口 `@katanaview/ui/ui.css`。 |
+| `ui-standalone` / `ui-market-types-only` | 组件库（`packages/ui`）能单独成仓库：只有第三方依赖与自己的 `ui.css`，不依赖应用、图表包、台账包、执行包、服务与外壳；市场包只许用它的类型（`Venue`），不调用它的代码。应用从它的出口引入，皮肤走第二个出口 `@katanaview/ui/ui.css`；它不反过来引应用，内核也不许引它（`app-hotkeys-not-ui`：最底层的快捷键表不依赖组件库，键的显示两边各有一份）。 |
 | `app-analysis-below-panels` | `analysis/`（分析组件的目录、平台函数与渲染）只依赖组件库、`styles/`、`connections/` 与包；不知道面板、工作区、Agent、外壳。 |
 | `app-panels-below-workspace` | 面板不依赖工作区、Agent、外壳与入口的实现。 |
 | `app-kit-below-panels` | `panels/kit/` 不依赖具体面板（只能用 `panels/catalog.ts`）。 |

@@ -1,7 +1,7 @@
 import { formatForDisplay } from '@tanstack/hotkeys'
 
-// 键的显示：一个键串拆成几块、写成提示文字、当前平台。与快捷键表无关（表在 src/hotkeys），
-// 组件库的快捷键方块和快捷键表的提示都读这里，所以放在库里，两边都往这一处看。
+// 键的显示：一个键串拆成几块、写成提示文字、当前平台。与快捷键表无关（表在内核的 src/hotkeys）。
+// 内核那层不许依赖前端包，组件库也不许依赖应用，所以这两处各有一份：改显示规则时 src/hotkeys/match.ts 一起改。
 
 export type HotkeyPlatform = 'mac' | 'windows' | 'linux'
 

@@ -177,7 +177,7 @@ module.exports = {
       name: 'ui-standalone',
       severity: 'error',
       comment:
-        '组件库（packages/ui）能单独成仓库：只有第三方依赖与自己的 ui.css，不依赖应用，也不依赖别的包的实现。应用与快捷键表都从它的出口引入。',
+        '组件库（packages/ui）能单独成仓库：只有第三方依赖与自己的 ui.css，不依赖应用，也不依赖别的包的实现。应用从它的出口引入，它不反过来引应用。',
       from: { path: '^packages/ui/' },
       to: { path: '^(src|packages/(chart|ledger|execution|service|desktop))/' },
     },
@@ -193,9 +193,17 @@ module.exports = {
       name: 'app-hotkeys-is-base',
       severity: 'error',
       comment:
-        'hotkeys（快捷键表：动作、默认键、作用范围，以及按键匹配与显示）是跟 styles、logging 并列的最底层：各层都能读它，它自己不依赖应用里的任何目录。',
+        'hotkeys（快捷键表：动作、默认键、作用范围，以及按键匹配与显示）是跟 styles、logging 并列的最底层：各层都能读它，它自己不依赖应用里的任何目录，也不依赖前端包（组件库）。',
       from: { path: '^src/hotkeys/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^src/(?!hotkeys/)' },
+    },
+    {
+      name: 'app-hotkeys-not-ui',
+      severity: 'error',
+      comment:
+        '内核不许依赖前端：最底层的快捷键表不引组件库。键的显示两边各有一份（src/hotkeys/match.ts 与 packages/ui/src/keys-format.ts），改规则时一起改。',
+      from: { path: '^src/hotkeys/' },
+      to: { path: '^packages/ui/' },
     },
     {
       name: 'app-logging-is-base',
