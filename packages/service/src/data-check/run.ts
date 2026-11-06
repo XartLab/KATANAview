@@ -11,8 +11,10 @@ import {
   type OhlcvSchemaName,
   type RecordOf,
 } from '@katanaview/market/wire'
+import { refOfInstrumentId } from '@katanaview/market'
 import { DEFAULT_SETTLE_MS, openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
 import { auditRow, failureOf, type RowIdentity } from './audit-row.ts'
+import { volumeCrossRow } from './cross-check.ts'
 import { compareRecords, describeComparison, totalDifferences } from './compare.ts'
 import { createFeedSource } from './feed-source.ts'
 import { buildReport, EXAMPLE_LIMIT, type CheckRow, type Report } from './report.ts'
@@ -81,6 +83,7 @@ async function runSource(
   // 数值按标准精度 1e-9 取整后核对（转换层的规则，bars-standard.ts）；取整过的字段写在契约那一行的 notes 里。
   const ds = createFeedSource(common)
   const settle = options.settleMs ?? DEFAULT_SETTLE_MS
+  const quotes = directory?.quotes
   for (const sample of samples) {
     const subject = sample.instrument
     if (declares(ds, 'definition', 'history', subject)) {
@@ -114,6 +117,26 @@ async function runSource(
       rows.push(await roundtripRow(ds, { source: id, subject, check: `仓库往返 ${history.schema}` }, case_, options))
       if (user)
         rows.push(await compareRow(ds, { source: id, subject, check: `对比仓库 ${history.schema}` }, case_, user))
+    }
+    // 跨口径：K 线成交量（乘收盘价）对 24 小时行情的成交额；有小时线用小时线，只有日线用最近一根日线
+    const volumeSchema =
+      sample.history.find((h) => h.schema === 'ohlcv-1h')?.schema ??
+      sample.history.find((h) => h.schema === 'ohlcv-1d')?.schema
+    if (volumeSchema) {
+      const ref = refOfInstrumentId(subject)
+      rows.push(
+        await volumeCrossRow({
+          source: ds,
+          identity: { source: id, subject, check: '跨口径 24 小时成交量' },
+          instrument: subject,
+          schema: volumeSchema,
+          quote: ref ? quotes?.get(ref) : undefined,
+          quoteMissing: directory
+            ? '目录里没有这个品种的 24 小时行情'
+            : `没有目录，也就没有 24 小时行情（${directoryError ?? '这个源没有品种目录'}）`,
+          nowMs: options.now(),
+        }),
+      )
     }
   }
   return rows

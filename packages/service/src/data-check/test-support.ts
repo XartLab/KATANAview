@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { startFakeAshare, type FakeAshare } from '../dev/fake-ashare.ts'
-import { klineRow, sampleExchange } from '../dev/binance-test-support.ts'
+import { futuresRest, klineRow, sampleExchange, spotRest } from '../dev/binance-test-support.ts'
 import type { FakeBinance, RestRequest } from '../dev/fake-binance.ts'
-import { FAKE_NOW } from '../dev/fake-okx-data.ts'
+import { FAKE_NOW, fakeBarTime, fakeCandleRow } from '../dev/fake-okx-data.ts'
 import { startFakeOkx, type FakeOkx } from '../dev/fake-okx.ts'
 import { parseSamples, type SamplesFile } from './samples.ts'
 
@@ -28,6 +28,40 @@ export function binanceKlines(request: RestRequest, mangle?: (row: unknown[], in
   return rows
 }
 
+const HOUR = 3_600_000
+
+/** 假 OKX 最近 24 根小时线的（基础币数量 3.5 × 收盘价）之和与最新收盘价：行情要和 K 线说同一个量，体检的跨口径检查才会过。 */
+function okxDay(instId: string) {
+  let notional = 0
+  let base = 0
+  let last = 0
+  for (let index = 0; index < 24; index++) {
+    const row = fakeCandleRow(instId, fakeBarTime(index, HOUR), HOUR, index === 0)
+    if (index === 0) last = Number(row[4])
+    base += 3.5
+    notional += 3.5 * Number(row[4])
+  }
+  return { notional, base, last }
+}
+
+function okxTickers() {
+  const ticker = (instId: string, volCcy24h: number, last: number) => ({
+    instId,
+    last: String(last),
+    open24h: String(last),
+    vol24h: '1',
+    volCcy24h: String(volCcy24h),
+    ts: String(NOW),
+  })
+  const spot = okxDay('BTC-USDT')
+  const swap = okxDay('BTC-USDT-SWAP')
+  return {
+    // 现货的 volCcy24h 是计价币成交额；永续（正向）的 volCcy24h 是基础币数量，连接器再乘最新价
+    SPOT: [ticker('BTC-USDT', spot.notional, spot.last)],
+    SWAP: [ticker('BTC-USDT-SWAP', swap.base, swap.last)],
+  }
+}
+
 export type Fakes = {
   env: NodeJS.ProcessEnv
   binance: FakeBinance
@@ -40,7 +74,14 @@ export async function startFakes(): Promise<Fakes> {
   const binance = await sampleExchange()
   binance.on('spot', '/api/v3/klines', (request) => ({ body: binanceKlines(request) }))
   binance.on('perp', '/fapi/v1/klines', (request) => ({ body: binanceKlines(request) }))
-  const okx = await startFakeOkx()
+  // 币安：24 小时成交额取最近 24 根小时线的（成交量 × 收盘价）之和，和 K 线说同一个量
+  const hours = binanceKlines({
+    query: { interval: '1h', endTime: String(NOW), limit: '24' },
+  } as unknown as RestRequest)
+  const quoteVolume = String(hours.reduce((sum, row) => sum + Number(row[5]) * Number(row[4]), 0))
+  binance.on('spot', '/api/v3/ticker/24hr', { body: [{ ...spotRest.spot_ticker24hr, quoteVolume }] })
+  binance.on('perp', '/fapi/v1/ticker/24hr', { body: [{ ...futuresRest.fut_ticker24hr, quoteVolume }] })
+  const okx = await startFakeOkx({ tickers: okxTickers() })
   const ashare = await startFakeAshare({ now: () => NOW })
   return {
     binance,

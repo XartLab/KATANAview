@@ -10,6 +10,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 import { WebSocket, WebSocketServer } from 'ws'
 import { bookChecksum, type RawLevel } from '../exchanges/okx/book.ts'
+import type { OkxTicker } from '../exchanges/okx/types.ts'
 import { createFakeAccount, PRIVATE_CHANNELS, type FakeAccount, type PrivateChannel } from './fake-okx-account.ts'
 import {
   FAKE_BAR_MS,
@@ -112,7 +113,13 @@ function bookFrame(
 const ok = (data: unknown[]) => JSON.stringify({ code: '0', msg: '', data })
 const failure = () => JSON.stringify({ code: '50011', msg: 'Too Many Requests', data: [] })
 
-export async function startFakeOkx(): Promise<FakeOkx> {
+export type FakeOkxOptions = {
+  /** 24 小时行情；不给用 FAKE_TICKERS（别的测试用的那份）。体检的跨口径检查要行情与 K 线口径一致，自己给一份。 */
+  tickers?: Readonly<Record<'SPOT' | 'SWAP', readonly OkxTicker[]>>
+}
+
+export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOkx> {
+  const tickers = options.tickers ?? FAKE_TICKERS
   const requests: FakeRequest[] = []
   const subscriptions: FakeSubscription[] = []
   const books = new Map<string, Book>()
@@ -150,7 +157,7 @@ export async function startFakeOkx(): Promise<FakeOkx> {
       case '/api/v5/public/instruments':
         return ok(FAKE_INSTRUMENTS.filter((item) => item.instType === query.instType))
       case '/api/v5/market/tickers':
-        return ok([...(FAKE_TICKERS[query.instType as 'SPOT' | 'SWAP'] ?? [])])
+        return ok([...(tickers[query.instType as 'SPOT' | 'SWAP'] ?? [])])
       case '/api/v5/public/open-interest':
         return ok([...FAKE_OPEN_INTEREST])
       case '/api/v5/market/candles':

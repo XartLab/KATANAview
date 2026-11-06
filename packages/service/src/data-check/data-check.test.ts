@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
-import { DataSourceError, msToNs, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
+import { DataSourceError, msToNs, type DataSource, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
 import { FAST } from '../dev/binance-test-support.ts'
 import { filePath } from '../warehouse/layout.ts'
 import { openWarehouse } from '../warehouse/warehouse.ts'
@@ -72,14 +72,24 @@ const only = (...ids: string[]) => ({
 describe('整条链路（三家假上游）', () => {
   it('每个源、每个样本、每个 schema 都有契约与往返两行，全部通过，退出码 0；JSON 与表是同一份报告，两次一样', async () => {
     const first = await run()
+    console.error(
+      'XX',
+      JSON.stringify(
+        first.report.rows
+          .filter((r) => r.check.startsWith('跨口径'))
+          .map((r) => [r.source, r.subject, r.status, r.detail, r.examples]),
+      ),
+    )
     expect(first.code).toBe(0)
-    expect(first.report.summary).toEqual({ pass: 43, fail: 0, skip: 0, hint: 0 })
+    expect(first.report.summary).toEqual({ pass: 52, fail: 0, skip: 0, hint: 0 })
     expect(JSON.parse(first.json)).toEqual(first.report)
-    expect(first.text).toContain('共 43 项：通过 43，失败 0，未核对 0')
+    expect(first.text).toContain('共 52 项：通过 52，失败 0，未核对 0')
     // 看得见的几行：A 股日线的契约（涨跌幅、日历都在里面）、加密分钟线的往返
     expect(row(first.report, 'ashare', '600519.XSHG', '契约 ohlcv-1d')).toMatchObject({ status: 'pass' })
     expect(row(first.report, 'binance', 'BTCUSDT-PERP.BINANCE', '仓库往返 ohlcv-1m').detail).toContain('逐位相等')
     expect(row(first.report, 'okx', 'BTCUSDT.OKX', '契约 definition').status).toBe('pass')
+    // 跨口径：K 线成交量乘收盘价对 24 小时行情成交额，每个样本一行
+    expect(row(first.report, 'okx', 'BTCUSDT.OKX', '跨口径 24 小时成交量').detail).toContain('比值 0.9')
     const second = await run()
     expect(second.json).toBe(first.json)
   }, 120_000)
@@ -505,7 +515,7 @@ describe('报告的样子', () => {
     version: 1,
     standard: 1,
     generatedAt: '2026-10-20T12:00:00.000Z',
-    summary: { pass: 1, fail: 1, skip: 1 },
+    summary: { pass: 1, fail: 1, skip: 1, hint: 0 },
     rows: [
       { source: 'ashare', subject: '600519.XSHG', check: '契约 ohlcv-1d', status: 'pass', detail: '15 条' },
       {
@@ -588,5 +598,62 @@ describe('源适配', () => {
     await expect(
       ds.request!({ schema: 'ohlcv-1h', instrument: 'BTCUSDT.OKX', start: 1n, end: 1n }),
     ).rejects.toBeInstanceOf(DataSourceError)
+  })
+})
+
+describe('跨口径：K 线成交量对 24 小时行情成交额', () => {
+  const instrument = 'BTCUSDT.OKX'
+  const identity = { source: 'okx', subject: instrument, check: '跨口径 24 小时成交量' }
+  /** 24 根小时线，每根成交量 volume、收盘价 100。 */
+  const hours = (volume: number): DataSource => ({
+    id: 'okx',
+    capabilities: () => [],
+    request: async () =>
+      Array.from({ length: 24 }, (_, index) => ({
+        hd: { rtype: 34, ts_event: msToNs(NOW - (23 - index) * 3_600_000), instrument },
+        open: 100_000_000_000n,
+        high: 100_000_000_000n,
+        low: 100_000_000_000n,
+        close: 100_000_000_000n,
+        volume: BigInt(Math.round(volume * 1e9)),
+      })) as never,
+  })
+  const quote = (quoteVolume: number) => ({ last: 100, changePercent: 0, quoteVolume })
+  const run = async (volume: number, quoteVolume: number | undefined) => {
+    const { volumeCrossRow } = await import('./cross-check.ts')
+    return volumeCrossRow({
+      source: hours(volume),
+      identity,
+      instrument,
+      schema: 'ohlcv-1h',
+      quote: quoteVolume === undefined ? undefined : quote(quoteVolume),
+      quoteMissing: '目录里没有这个品种的 24 小时行情',
+      nowMs: NOW,
+    })
+  }
+
+  it('一个数量级以内算过（两头各一个例子），依据写在行的提示里', async () => {
+    // K 线成交额 = 24 × 1 × 100 = 2400
+    const equal = await run(1, 2400)
+    expect(equal.status).toBe('pass')
+    expect(equal.notes?.join('\n')).toContain('一个数量级')
+    expect((await run(1, 2400 * 9)).status).toBe('pass')
+    expect((await run(1, 2400 / 9)).status).toBe('pass')
+  })
+
+  it('差超过一个数量级：失败，写出两边的数与比值（现货把计价币成交额当成交量的口径错，就是差一个收盘价的倍数）', async () => {
+    // 成交量被当成了计价币成交额（每根 100 而不是 1）：K 线乘收盘价后大了 100 倍
+    const wrong = await run(100, 2400)
+    expect(wrong.status).toBe('fail')
+    expect(wrong.detail).toContain('100.0 倍')
+    expect(wrong.examples?.join('\n')).toContain('比值 100.000')
+    const small = await run(1, 2400 * 11)
+    expect(small.status).toBe('fail')
+  })
+
+  it('没有行情、成交额为 0、窗口里没有 K 线：未核对，写原因', async () => {
+    expect(await run(1, undefined)).toMatchObject({ status: 'skip', detail: '目录里没有这个品种的 24 小时行情' })
+    expect((await run(1, 0)).status).toBe('skip')
+    expect((await run(0, 2400)).detail).toContain('没有成交')
   })
 })
