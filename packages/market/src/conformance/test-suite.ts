@@ -7,6 +7,7 @@ import {
   type ConformanceRig,
   type ConformanceSubject,
 } from './test-audit.ts'
+import type { Violation } from './test-invariants.ts'
 
 // 数据接口一致性套件（决策记录 0044）：任何数据源（内置、本地通达信、YAML 自定义源、以后的插件）要接入，就要过同一套。
 // 用法：给一个「源的工厂」（create 造一个源，每个测试一个新的）和要问的窗口（cases），defineConformanceSuite 注册全部测试。
