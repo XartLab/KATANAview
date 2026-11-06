@@ -16,11 +16,13 @@ import {
 } from '../wire/standard/index.ts'
 import {
   checkBook,
+  checkBookDeltas,
   checkCalendar,
   checkCorporateActions,
   checkDefinition,
   checkEnvelope,
   checkFactors,
+  checkLiquidations,
   checkOhlcv,
   checkPriceLimits,
   checkStatistics,
@@ -99,12 +101,31 @@ async function definitionOf(source: DataSource, instrument: string): Promise<Rec
   return (await request(source, 'definition', instrument, 0n, MAX_END)).at(-1) ?? null
 }
 
+/** 体检报告里列出但不判不合格的事：没核对的日子等。 */
+export type ConformanceNote = { rule: string; message: string }
+export type HistoryReport = { violations: Violation[]; notes: ConformanceNote[] }
+
+const UNCHECKED_REASON = {
+  'ex-rights': '源没给涨跌停价，当天除权除息，前收盘价是除权参考价，不能从昨收推',
+  'no-previous': '源没给涨跌停价，窗口里没有前一个交易日的收盘价可推',
+  'trading-gap': '源没给涨跌停价，前一个交易日没有日线（停牌后复牌首日等），不推',
+  'not-daily': '源没给涨跌停价，又不是日线，没法推前收盘价',
+} as const
+
+const LOOKBACK_NS = 12n * DAY_NS
+
 /** 取一段历史并按标准检查：形状、标识、窗口、次序，加上这个 schema 自己的不变量与需要的上下文。 */
 export async function auditHistory(rig: ConformanceRig, c: HistoryCase): Promise<Violation[]> {
+  return (await auditHistoryReport(rig, c)).violations
+}
+
+/** 同 auditHistory，另外列出「没核对」的事（notes）。 */
+export async function auditHistoryReport(rig: ConformanceRig, c: HistoryCase): Promise<HistoryReport> {
   const { source } = rig
   const { schema, instrument, start, end } = c
+  const notes: ConformanceNote[] = []
   if (!declares(source, schema, 'history', instrument))
-    return [{ rule: 'case', message: `用例问了没声明的 ${schema} 历史（${instrument}）` }]
+    return { violations: [{ rule: 'case', message: `用例问了没声明的 ${schema} 历史（${instrument}）` }], notes }
   const records = await request(source, schema, instrument, start, end)
   const out: Violation[] = []
   if (records.length < (c.minRecords ?? 1))
@@ -120,29 +141,38 @@ export async function auditHistory(rig: ConformanceRig, c: HistoryCase): Promise
 
   if (isOhlcvSchema(schema)) {
     out.push(...checkOhlcv(records as never))
-    if (instrumentInfo) {
-      // 涨跌停价与前收盘价取整天的（统计按日产出，窗口可能只截到半天）。
+    if (instrumentInfo && records.length > 0 && rulesFor(instrumentInfo, Number(start / 1_000_000n)) !== null) {
+      // 涨跌停价、前收盘价按日产出，窗口可能只截到半天，取整天的；除权事件按窗口取。
       const from = (start / DAY_NS) * DAY_NS
       const to = ((end + DAY_NS - 1n) / DAY_NS) * DAY_NS
-      const limited = rulesFor(instrumentInfo, Number(start / 1_000_000n)) !== null
-      if (limited && records.length > 0) {
-        if (!declares(source, 'statistics', 'history', instrument)) {
-          out.push({
-            rule: 'price-limit-unverifiable',
-            message: '这个场所有涨跌幅规则，源却没声明 statistics（涨跌停价与前收盘价）',
-          })
-        } else {
-          const statistics = await request(source, 'statistics', instrument, from, to)
-          const report = checkPriceLimits(records as never, statistics, instrumentInfo)
-          out.push(...report.violations)
-          // 例外只认规则里写了的（新股前几个交易日）；一天也没核对到说明没有统计可对。
-          if (report.checkedDays.length === 0 && report.exemptDays.length === 0)
-            out.push({ rule: 'price-limit-unverifiable', message: '没有一天核对到涨跌停价' })
-        }
-      }
+      const statistics = declares(source, 'statistics', 'history', instrument)
+        ? await request(source, 'statistics', instrument, from, to)
+        : []
+      const actions = declares(source, 'cn-corporate-action', 'history', instrument)
+        ? await request(source, 'cn-corporate-action', instrument, from, to)
+        : []
+      // 日线没有统计时要靠前一根的收盘价推前收盘，窗口的第一根往前多取一段当「前一根」。
+      const before =
+        schema === 'ohlcv-1d' && statistics.length === 0 && start > 0n
+          ? await request(source, schema, instrument, start > LOOKBACK_NS ? start - LOOKBACK_NS : 0n, start)
+          : []
+      const report = checkPriceLimits([...before, ...records] as never, statistics, instrumentInfo, {
+        actions,
+        since: start,
+      })
+      out.push(...report.violations)
+      for (const day of report.uncheckedDays)
+        notes.push({
+          rule: 'price-limit-unchecked',
+          message: `${day.date} 的涨跌幅没核对（${UNCHECKED_REASON[day.reason]}）`,
+        })
     }
   } else if (schema === 'trades') {
     out.push(...checkTrades(records as never))
+  } else if (schema === 'x-liquidation') {
+    out.push(...checkLiquidations(records as never))
+  } else if (schema === 'x-book-delta') {
+    out.push(...checkBookDeltas(records as never))
   } else if (schema === 'mbp-1' || schema === 'mbp-10') {
     out.push(...checkBook(records as never))
   } else if (schema === 'definition') {
@@ -178,7 +208,11 @@ export async function auditHistory(rig: ConformanceRig, c: HistoryCase): Promise
     if (wire(limited) !== wire(records.slice(0, 3)))
       out.push({ rule: 'limit', message: 'limit 返回的不是最早的那几条' })
   }
-  return tagged(out, `${schema} ${instrument}：`)
+  const prefix = `${schema} ${instrument}：`
+  return {
+    violations: tagged(out, prefix),
+    notes: notes.map((note) => ({ ...note, message: `${prefix}${note.message}` })),
+  }
 }
 
 /** 订阅一段时间，按标准检查收到的记录；退订之后不能再收到。 */
@@ -203,6 +237,8 @@ export async function auditLive(rig: ConformanceRig, c: LiveCase): Promise<Viola
     out.push(...checkOhlcv(records as never))
     out.push(...checkLiveBars(records as never))
   } else if (schema === 'trades') out.push(...checkTrades(records as never))
+  else if (schema === 'x-liquidation') out.push(...checkLiquidations(records as never))
+  else if (schema === 'x-book-delta') out.push(...checkBookDeltas(records as never))
   else if (schema === 'mbp-1' || schema === 'mbp-10') out.push(...checkBook(records as never))
   stop()
   rig.advance(c.advanceMs)

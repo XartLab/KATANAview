@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Instrument } from '../instruments'
-import { isTradingDay, limitPrices, localClock, rulesFor, sessionOf, boardOf, type TradingRules } from '../rules'
 import {
+  isTradingDay,
+  limitPrices,
+  localClock,
+  previousTradingDay,
+  rulesFor,
+  sessionOf,
+  boardOf,
+  type TradingRules,
+} from '../rules'
+import {
+  FIXED_SCALE,
   FLAGS,
   OHLCV_INTERVAL_NS,
   PRICE_STAT_TYPES,
@@ -15,6 +25,7 @@ import {
   UNDEF_TIMESTAMP,
   encodeRecord,
   fromFixed,
+  toFixed,
   isKnownStatType,
   isOhlcvSchema,
   legacyIdOfVenue,
@@ -184,6 +195,18 @@ export function checkOhlcv(records: readonly OhlcvRecord[]): Violation[] {
     if (close < low || close > high) out.push(fail('ohlc-order', `收盘 ${close} 不在 [${low}, ${high}] 里`, index))
     if (open <= 0n || high <= 0n || low <= 0n || close <= 0n) out.push(fail('positive-price', '价格要大于 0', index))
     if (bar.volume < 0n) out.push(fail('volume-nonneg', `成交量 ${bar.volume} 小于 0`, index))
+    const { x_amount: amount } = bar
+    if (amount !== undefined) {
+      // 成交额是每一笔「价 × 量」之和，每笔的价都在 [最低, 最高] 里，所以成交额在 [最低 × 量, 最高 × 量] 里；
+      // 定点相乘要除以 FIXED_SCALE，转换层向下取整，所以两头各容 1 个定点单位。成交额与成交量有一个是 0 另一个也得是 0。
+      if (
+        amount * FIXED_SCALE < low * bar.volume - FIXED_SCALE ||
+        amount * FIXED_SCALE > high * bar.volume + FIXED_SCALE
+      )
+        out.push(fail('amount-range', `成交额 ${amount} 不在 [最低 × 量, 最高 × 量] 里（量 ${bar.volume}）`, index))
+      if ((amount === 0n) !== (bar.volume === 0n))
+        out.push(fail('amount-zero', `成交额 ${amount} 与成交量 ${bar.volume} 一个是 0、一个不是`, index))
+    }
   })
   return out
 }
@@ -226,22 +249,42 @@ export function checkCalendar(
 type Statistic = RecordOf<'statistics'>
 const dayOf = (statistic: Statistic) => isoDate(statistic.ts_ref)
 
-export type LimitReport = { violations: Violation[]; checkedDays: string[]; exemptDays: string[] }
+export type UncheckedDay = { date: string; reason: 'ex-rights' | 'no-previous' | 'trading-gap' | 'not-daily' }
+export type LimitReport = {
+  violations: Violation[]
+  /** 用源给的涨跌停价核对的日子。 */
+  checkedDays: string[]
+  /** 源没给涨跌停价，由前一根日线的收盘价推出前收盘、再按规则算出涨跌停价核对的日子。 */
+  derivedDays: string[]
+  /** 两样都没有、没核对的日子（不判不合格，体检报告里列出）。 */
+  uncheckedDays: UncheckedDay[]
+  /** 规则里当天不设涨跌幅（新股上市前几个交易日，按定义里的上市日期算）。 */
+  exemptDays: string[]
+}
 
 /**
- * 涨跌幅（A 股）：K 线的开高低收不超出源给的当日涨跌停价；涨跌停价本身要等于按交易规则（板块、ST、新股）从前收盘价算出来的（取到最小价位）。
- * 前收盘价、涨跌停价都由数据源以 statistics 给（X_PREV_CLOSE、UPPER_PRICE_LIMIT、LOWER_PRICE_LIMIT，ts_ref 是交易日），不从 K 线推：
- * 除权除息日、新股首日的前收盘价与昨收盘不同（深交所交易规则 5.2.3，条号沿用 rules.ts 的出处）。
- * 例外：规则里当天不设涨跌幅（新股上市前几个交易日，按定义里的上市日期算）记在 exemptDays，源不用给涨跌停价。
+ * 涨跌幅（A 股）：K 线的开高低收不超出当日涨跌停价。每一天按下面的次序找涨跌停价，找到哪条用哪条：
+ * 1. 源以 statistics 给了涨跌停价（UPPER_PRICE_LIMIT、LOWER_PRICE_LIMIT，ts_ref 是交易日）：用它核对 K 线；
+ *    源同时给了前收盘价（X_PREV_CLOSE）的，再核对涨跌停价本身等于按规则（板块、ST）从前收盘价算出来的（取到最小价位）。
+ * 2. 没给：当天有除权除息（actions 里有这一天）的不推，前收盘价是除权参考价、不是昨收盘（深交所交易规则 5.2.3），记「未核对」。
+ * 3. 否则日线（ohlcv-1d）取同一序列里紧挨着的前一个交易日那一根的收盘价当前收盘价，按规则算涨跌停价核对；前一个交易日没有这一根
+ *    （停牌后复牌首日、窗口的第一根）不推，记「未核对」。
+ * 4. 分钟线等非日线又没给涨跌停价的，记「未核对」。
+ * 算涨跌停价的规则与取整（前收盘价 ×（1 ± 涨跌幅），四舍五入到最小价位）就是 rules.ts 的 limitPrices，出处在那里
+ * （深交所《交易规则（2026年修订）》3.3.14、3.3.19；各板块的涨跌幅比例见 RULE_LAYERS）。
+ * bars 里早于 since（ts_event）的只当「前一根」用，不核对也不记录，用来给窗口的第一天补前收盘价。
  */
 export function checkPriceLimits(
   bars: readonly OhlcvRecord[],
   statistics: readonly Statistic[],
   instrument: Instrument,
+  options: { actions?: readonly RecordOf<'cn-corporate-action'>[]; since?: bigint } = {},
 ): LimitReport {
   const violations: Violation[] = []
   const checkedDays = new Set<string>()
+  const derivedDays = new Set<string>()
   const exemptDays = new Set<string>()
+  const unchecked = new Map<string, UncheckedDay>()
   const days = new Map<string, { up?: bigint; down?: bigint; prev?: bigint }>()
   for (const statistic of statistics) {
     if (statistic.update_action !== 1 || statistic.ts_ref === UNDEF_TIMESTAMP) continue
@@ -251,8 +294,27 @@ export function checkPriceLimits(
     if (statistic.stat_type === STAT_TYPES.X_PREV_CLOSE) entry.prev = statistic.price
     days.set(dayOf(statistic), entry)
   }
+  const exRightsDays = new Set((options.actions ?? []).map((action) => isoDate(action.hd.ts_event)))
+  const closes = new Map<string, bigint>()
+  for (const bar of bars)
+    if (bar.hd.rtype === RTYPE['ohlcv-1d']) {
+      const rules = rulesFor(instrument, toMs(bar.hd.ts_event))
+      if (rules) closes.set(localClock(toMs(bar.hd.ts_event), rules.timeZone).date, bar.close)
+    }
   const formulaDone = new Set<string>()
+  const compare = (date: string, bar: OhlcvRecord, up: bigint, down: bigint, rule: string, index: number) => {
+    for (const [name, price] of [
+      ['开', bar.open],
+      ['高', bar.high],
+      ['低', bar.low],
+      ['收', bar.close],
+    ] as const) {
+      if (price > up || price < down)
+        violations.push(fail(rule, `${date} ${name} ${price} 超出涨跌停 [${down}, ${up}]`, index))
+    }
+  }
   bars.forEach((bar, index) => {
+    if (options.since !== undefined && bar.hd.ts_event < options.since) return
     const time = toMs(bar.hd.ts_event)
     const rules = rulesFor(instrument, time)
     if (!rules) return
@@ -261,44 +323,47 @@ export function checkPriceLimits(
       exemptDays.add(date)
       return
     }
+    const tick = rules.tickSize ?? instrument.tickSize
     const day = days.get(date)
-    if (day?.up === undefined || day.down === undefined || day.up === UNDEF_PRICE || day.down === UNDEF_PRICE) {
-      if (!checkedDays.has(`missing:${date}`))
-        violations.push(fail('price-limit-missing', `${date} 的涨跌停价没给`, index))
-      checkedDays.add(`missing:${date}`)
+    if (day?.up !== undefined && day.down !== undefined && day.up !== UNDEF_PRICE && day.down !== UNDEF_PRICE) {
+      checkedDays.add(date)
+      compare(date, bar, day.up, day.down, 'price-limit', index)
+      if (!formulaDone.has(date) && day.prev !== undefined) {
+        formulaDone.add(date)
+        const expected = limitPrices(rules as Pick<TradingRules, 'priceLimitPercent'>, fromFixed(day.prev), tick)
+        if (expected) {
+          const gotUp = Math.round(fromFixed(day.up) / tick)
+          const gotDown = Math.round(fromFixed(day.down) / tick)
+          if (gotUp !== Math.round(expected.up / tick) || gotDown !== Math.round(expected.down / tick))
+            violations.push(
+              fail(
+                'price-limit-formula',
+                `${date} 涨跌停价 [${fromFixed(day.down)}, ${fromFixed(day.up)}] 与按规则算的 [${expected.down}, ${expected.up}] 不符`,
+                index,
+              ),
+            )
+        }
+      }
       return
     }
-    checkedDays.add(date)
-    for (const [name, price] of [
-      ['开', bar.open],
-      ['高', bar.high],
-      ['低', bar.low],
-      ['收', bar.close],
-    ] as const) {
-      if (price > day.up || price < day.down)
-        violations.push(fail('price-limit', `${date} ${name} ${price} 超出涨跌停 [${day.down}, ${day.up}]`, index))
+    const skip = (reason: UncheckedDay['reason']) => {
+      if (!unchecked.has(date)) unchecked.set(date, { date, reason })
     }
-    if (!formulaDone.has(date) && day.prev !== undefined) {
-      formulaDone.add(date)
-      const tick = rules.tickSize ?? instrument.tickSize
-      const expected = limitPrices(rules as Pick<TradingRules, 'priceLimitPercent'>, fromFixed(day.prev), tick)
-      if (expected) {
-        const gotUp = Math.round(fromFixed(day.up) / tick)
-        const gotDown = Math.round(fromFixed(day.down) / tick)
-        if (gotUp !== Math.round(expected.up / tick) || gotDown !== Math.round(expected.down / tick))
-          violations.push(
-            fail(
-              'price-limit-formula',
-              `${date} 涨跌停价 [${fromFixed(day.down)}, ${fromFixed(day.up)}] 与按规则算的 [${expected.down}, ${expected.up}] 不符`,
-              index,
-            ),
-          )
-      }
-    }
+    if (exRightsDays.has(date)) return skip('ex-rights')
+    if (bar.hd.rtype !== RTYPE['ohlcv-1d']) return skip('not-daily')
+    const before = closes.get(previousTradingDay(date, rules.calendar))
+    if (before === undefined)
+      return skip([...closes.keys()].some((earlier) => earlier < date) ? 'trading-gap' : 'no-previous')
+    const expected = limitPrices(rules as Pick<TradingRules, 'priceLimitPercent'>, fromFixed(before), tick)
+    if (!expected) return skip('no-previous')
+    derivedDays.add(date)
+    compare(date, bar, toFixed(expected.up), toFixed(expected.down), 'price-limit-derived', index)
   })
   return {
     violations,
-    checkedDays: [...checkedDays].filter((day) => !day.startsWith('missing:')),
+    checkedDays: [...checkedDays],
+    derivedDays: [...derivedDays],
+    uncheckedDays: [...unchecked.values()].filter((day) => !checkedDays.has(day.date) && !derivedDays.has(day.date)),
     exemptDays: [...exemptDays],
   }
 }
@@ -379,6 +444,78 @@ export function checkBook(records: readonly Book[]): Violation[] {
       }
     }
   })
+  return out
+}
+
+// ---------- 强平 ----------
+
+export function checkLiquidations(records: readonly RecordOf<'x-liquidation'>[]): Violation[] {
+  const out: Violation[] = []
+  const ids = new Set<string>()
+  records.forEach((record, index) => {
+    if (record.price <= 0n) out.push(fail('liquidation-price', `强平价 ${record.price} 要大于 0`, index))
+    if (record.size <= 0n) out.push(fail('liquidation-size', `强平量 ${record.size} 要大于 0`, index))
+    const id = record.x_trade_id
+    if (id !== undefined) {
+      if (ids.has(id)) out.push(fail('liquidation-id', `强平编号 ${id} 重复`, index))
+      ids.add(id)
+    }
+  })
+  return out
+}
+
+// ---------- 全深度盘口增量 ----------
+
+/**
+ * 重放 x-book-delta：按价位设绝对量，量为 0 删掉这一档。检查：次序（sequence 严格递增、ts_event 不倒退）、一次更新（以 LAST 结尾）
+ * 的记录同一个 ts_event、同是或同不是快照，流从快照开始，快照里没有量为 0 的价位，删掉的价位原来要在盘里，每次更新之后盘口不交叉。
+ */
+export function checkBookDeltas(records: readonly RecordOf<'x-book-delta'>[]): Violation[] {
+  const out: Violation[] = []
+  const book = { A: new Map<bigint, bigint>(), B: new Map<bigint, bigint>() }
+  let group: RecordOf<'x-book-delta'>[] = []
+  let previous: RecordOf<'x-book-delta'> | null = null
+  let started = false
+  records.forEach((record, index) => {
+    if (record.price <= 0n) out.push(fail('delta-price', `价位 ${record.price} 要大于 0`, index))
+    if (previous) {
+      if (record.sequence <= previous.sequence)
+        out.push(fail('delta-sequence', `sequence 没有严格递增：${previous.sequence} → ${record.sequence}`, index))
+      if (record.hd.ts_event < previous.hd.ts_event)
+        out.push(fail('delta-time', `ts_event 倒退：${previous.hd.ts_event} → ${record.hd.ts_event}`, index))
+    }
+    const first = group[0]
+    if (first) {
+      if (record.hd.ts_event !== first.hd.ts_event)
+        out.push(fail('delta-group', '同一次更新（到 LAST 为止）的记录 ts_event 不一样', index))
+      if ((record.flags & FLAGS.SNAPSHOT) !== (first.flags & FLAGS.SNAPSHOT))
+        out.push(fail('delta-group', '同一次更新里有的记录带快照标记、有的没有', index))
+    } else {
+      const snapshot = (record.flags & FLAGS.SNAPSHOT) !== 0
+      if (!started && !snapshot) out.push(fail('delta-start', '流的第一次更新不是快照，没法重放出整本', index))
+      if (snapshot) {
+        book.A.clear()
+        book.B.clear()
+      }
+      started = true
+    }
+    group.push(record)
+    const side = book[record.side]
+    if (record.size === 0n) {
+      if (record.flags & FLAGS.SNAPSHOT) out.push(fail('delta-snapshot-zero', '快照里不该有量为 0 的价位', index))
+      else if (!side.delete(record.price))
+        out.push(fail('delta-phantom', `删除的价位 ${record.price} 原来不在盘里`, index))
+    } else side.set(record.price, record.size)
+    if (record.flags & FLAGS.LAST) {
+      const bid = [...book.B.keys()].reduce<bigint | null>((best, p) => (best === null || p > best ? p : best), null)
+      const ask = [...book.A.keys()].reduce<bigint | null>((best, p) => (best === null || p < best ? p : best), null)
+      if (bid !== null && ask !== null && bid >= ask)
+        out.push(fail('delta-crossed', `更新之后最优买价 ${bid} 不低于最优卖价 ${ask}`, index))
+      group = []
+    }
+    previous = record
+  })
+  if (group.length > 0) out.push(fail('delta-last', '最后一次更新没有以 LAST 标记结尾', records.length - 1))
   return out
 }
 

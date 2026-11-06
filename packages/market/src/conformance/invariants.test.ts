@@ -17,11 +17,13 @@ import {
 } from '../wire/standard/index.ts'
 import {
   checkBook,
+  checkBookDeltas,
   checkCalendar,
   checkCorporateActions,
   checkDefinition,
   checkEnvelope,
   checkFactors,
+  checkLiquidations,
   checkOhlcv,
   checkPriceLimits,
   checkStatistics,
@@ -53,6 +55,19 @@ async function liveBook(depth: 1 | 10): Promise<RecordOf<'mbp-10'>[]> {
   const records: RecordOf<'mbp-10'>[] = []
   const stop = live.subscribe!({ schema: depth === 1 ? 'mbp-1' : 'mbp-10', instrument: PERP }, (batch) =>
     records.push(...(batch as RecordOf<'mbp-10'>[])),
+  )
+  for (let i = 0; i < 30; i += 1) clock.advance(100)
+  stop()
+  return records
+}
+
+/** 实时全深度盘口增量：订阅一会儿，取回收到的记录。 */
+async function liveDelta(): Promise<RecordOf<'x-book-delta'>[]> {
+  const clock = manualClock(START)
+  const live = createSimDataSource(clock)
+  const records: RecordOf<'x-book-delta'>[] = []
+  const stop = live.subscribe!({ schema: 'x-book-delta', instrument: PERP }, (batch) =>
+    records.push(...(batch as RecordOf<'x-book-delta'>[])),
   )
   for (let i = 0; i < 30; i += 1) clock.advance(100)
   stop()
@@ -182,21 +197,6 @@ const limitInputs = async () => ({
   stats: await get('statistics', A, dayWindow.start, dayWindow.end),
   instrument: await aShare(),
 })
-add(
-  'price-limit-missing',
-  async () => {
-    const { days, stats, instrument } = await limitInputs()
-    return checkPriceLimits(days, stats, instrument).violations
-  },
-  async () => {
-    const { days, stats, instrument } = await limitInputs()
-    return checkPriceLimits(
-      days,
-      stats.filter((s) => s.stat_type !== STAT_TYPES.UPPER_PRICE_LIMIT),
-      instrument,
-    ).violations
-  },
-)
 add(
   'price-limit',
   async () => {
@@ -401,6 +401,147 @@ add(
     ),
 )
 
+// 涨跌幅的第二条路径：源不给 statistics，日线由前一根收盘推前收盘；窗口前多取一段当「前一根」
+const derivedInputs = async () => ({
+  days: await get('ohlcv-1d', A, at('2026-06-01T00:00:00Z'), dayWindow.end),
+  actions: await get('cn-corporate-action', A, at('2026-06-01T00:00:00Z'), dayWindow.end),
+  instrument: await aShare(),
+})
+const since = at('2026-06-08T00:00:00Z')
+add(
+  'price-limit-derived',
+  async () => {
+    const { days, actions, instrument } = await derivedInputs()
+    return checkPriceLimits(days, [], instrument, { actions, since }).violations
+  },
+  async () => {
+    const { days, actions, instrument } = await derivedInputs()
+    return checkPriceLimits(
+      days.map((d) => ({ ...d, high: d.high * 2n })),
+      [],
+      instrument,
+      { actions, since },
+    ).violations
+  },
+)
+
+// 成交额
+add(
+  'amount-range',
+  async () => checkOhlcv(await bars()),
+  async () =>
+    checkOhlcv((await bars()).map((b) => ({ ...b, x_amount: (b.high * b.volume * 2n) / 1_000_000_000n + 1n }))),
+)
+add(
+  'amount-zero',
+  async () => checkOhlcv(await bars()),
+  async () => checkOhlcv((await bars()).map((b) => ({ ...b, volume: 0n }))),
+)
+
+// 强平
+const liquidations = () => get('x-liquidation', PERP, at('2026-10-06T11:00:00Z'), at('2026-10-06T11:30:00Z'))
+add(
+  'liquidation-price',
+  async () => checkLiquidations(await liquidations()),
+  async () => checkLiquidations((await liquidations()).map((l) => ({ ...l, price: 0n }))),
+)
+add(
+  'liquidation-size',
+  async () => checkLiquidations(await liquidations()),
+  async () => checkLiquidations((await liquidations()).map((l) => ({ ...l, size: 0n }))),
+)
+add(
+  'liquidation-id',
+  async () => checkLiquidations(await liquidations()),
+  async () => {
+    const items = await liquidations()
+    return checkLiquidations([...items, items[0]])
+  },
+)
+
+// 全深度盘口增量
+const LAST = FLAGS.LAST
+const withRecord = (records: RecordOf<'x-book-delta'>[], at: number, patch: Partial<RecordOf<'x-book-delta'>>) =>
+  records.map((r, i) => (i === at ? { ...r, ...patch } : r))
+add(
+  'delta-price',
+  async () => checkBookDeltas(await liveDelta()),
+  async () => checkBookDeltas(withRecord(await liveDelta(), 3, { price: 0n })),
+)
+add(
+  'delta-sequence',
+  async () => checkBookDeltas(await liveDelta()),
+  async () => {
+    const records = await liveDelta()
+    return checkBookDeltas(withRecord(records, 5, { sequence: records[4].sequence }))
+  },
+)
+add(
+  'delta-time',
+  async () => checkBookDeltas(await liveDelta()),
+  async () => {
+    const records = await liveDelta()
+    return checkBookDeltas(withRecord(records, records.length - 1, { hd: { ...records[0].hd, ts_event: 1n } }))
+  },
+)
+add(
+  'delta-group',
+  async () => checkBookDeltas(await liveDelta()),
+  async () => {
+    const records = await liveDelta()
+    return checkBookDeltas(withRecord(records, 1, { hd: { ...records[1].hd, ts_event: records[1].hd.ts_event + 1n } }))
+  },
+)
+add(
+  'delta-start',
+  async () => checkBookDeltas(await liveDelta()),
+  async () => {
+    const records = await liveDelta()
+    // 去掉开头的整本快照，流从一次增量开始。
+    return checkBookDeltas(records.slice(records.findIndex((r) => !(r.flags & FLAGS.SNAPSHOT))))
+  },
+)
+add(
+  'delta-snapshot-zero',
+  async () => checkBookDeltas(await liveDelta()),
+  async () => checkBookDeltas(withRecord(await liveDelta(), 2, { size: 0n })),
+)
+add(
+  'delta-phantom',
+  async () => checkBookDeltas(await liveDelta()),
+  async () => {
+    const records = await liveDelta()
+    const last = records[records.length - 1]
+    // 删一个从来不在盘里的价位（一次完整的更新：一条记录带 LAST）。
+    return checkBookDeltas([
+      ...records,
+      { ...last, price: 1n, size: 0n, sequence: last.sequence + 1n, flags: LAST, hd: { ...last.hd } },
+    ])
+  },
+)
+add(
+  'delta-crossed',
+  async () => checkBookDeltas(await liveDelta()),
+  async () => {
+    const records = await liveDelta()
+    const last = records[records.length - 1]
+    // 一个买价高过所有卖价。
+    return checkBookDeltas([
+      ...records,
+      { ...last, side: 'B', price: 10n ** 18n, size: 1n, sequence: last.sequence + 1n, flags: LAST },
+    ])
+  },
+)
+add(
+  'delta-last',
+  async () => checkBookDeltas(await liveDelta()),
+  async () => {
+    const records = await liveDelta()
+    const last = records[records.length - 1]
+    return checkBookDeltas(withRecord(records, records.length - 1, { flags: last.flags & ~LAST }))
+  },
+)
+
 describe('每条不变量有一个故意坏的样本（好样本不报、坏样本报）', () => {
   it.each(cases)('$rule', async ({ rule, good, bad }) => {
     expect(rules(await good()), `好样本不该报 ${rule}`).not.toContain(rule)
@@ -410,7 +551,11 @@ describe('每条不变量有一个故意坏的样本（好样本不报、坏样�
   it('invariants.ts 里的每个规则名都有坏样本', () => {
     const here = new Set(cases.map((c) => c.rule))
     const text = readFileSync(new URL('./test-invariants.ts', import.meta.url), 'utf8')
-    const named = [...text.matchAll(/fail\('([a-z-]+)'/g)].map((m) => m[1])
+    const named = [
+      ...[...text.matchAll(/fail\('([a-z-]+)'/g)].map((m) => m[1]),
+      // 涨跌幅的两条路径把规则名传给同一个比较函数。
+      ...[...text.matchAll(/compare\([\s\S]*?'([a-z-]+)',\s*index\s*,?\s*\)/g)].map((m) => m[1]),
+    ]
     expect(named.length).toBeGreaterThan(25)
     for (const rule of named) expect(here.has(rule), `规则 ${rule} 没有坏样本`).toBe(true)
   })
@@ -424,5 +569,35 @@ describe('每条不变量有一个故意坏的样本（好样本不报、坏样�
     const listed = { ...instrument, listedOn: '2026-06-10' }
     const exempt = checkPriceLimits(days, [], listed)
     expect(exempt.exemptDays.sort()).toEqual(['2026-06-10', '2026-06-11', '2026-06-12', '2026-06-15', '2026-06-16'])
+  })
+
+  it('涨跌幅没有统计时：日线推前收盘，除权日不推，没前一根或停牌后不推，分钟线不推；两样都没有的记「未核对」不判不合格', async () => {
+    const { days, actions, instrument } = await derivedInputs()
+    // 推得出的日子：窗口里除权日以外的交易日，都核对了，没有违反。
+    const derived = checkPriceLimits(days, [], instrument, { actions, since })
+    expect(derived.violations).toEqual([])
+    expect(derived.derivedDays.length).toBeGreaterThanOrEqual(4)
+    expect(derived.derivedDays).not.toContain('2026-06-15')
+    expect(derived.uncheckedDays).toEqual([{ date: '2026-06-15', reason: 'ex-rights' }])
+
+    // 除权日：前收盘是除权参考价，不是昨收。同一天把最高价翻倍：有除权事件不推（未核对）；没有除权事件的话就会被判超出涨跌停。
+    const doubled = days.map((d) => (d.hd.ts_event === at('2026-06-15T00:00:00Z') ? { ...d, high: d.high * 2n } : d))
+    expect(checkPriceLimits(doubled, [], instrument, { actions, since }).violations).toEqual([])
+    expect(rules(checkPriceLimits(doubled, [], instrument, { since }).violations)).toContain('price-limit-derived')
+
+    // 窗口第一根没有前一根可推；中间缺一个交易日（停牌）之后的第一根不推。
+    const noLookback = checkPriceLimits(days, [], instrument, { actions })
+    expect(noLookback.uncheckedDays).toContainEqual({ date: '2026-06-01', reason: 'no-previous' })
+    const gap = days.filter((d) => d.hd.ts_event !== at('2026-06-10T00:00:00Z'))
+    expect(checkPriceLimits(gap, [], instrument, { actions, since }).uncheckedDays).toContainEqual({
+      date: '2026-06-11',
+      reason: 'trading-gap',
+    })
+
+    // 分钟线没给涨跌停价：每一天记「未核对」，不判不合格。
+    const minutes = await get('ohlcv-1m', A, at('2026-06-16T01:30:00Z'), at('2026-06-16T02:00:00Z'))
+    const report = checkPriceLimits(minutes, [], instrument)
+    expect(report.violations).toEqual([])
+    expect(report.uncheckedDays).toEqual([{ date: '2026-06-16', reason: 'not-daily' }])
   })
 })

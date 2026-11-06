@@ -8,6 +8,7 @@ import { DataSourceError, msToNs, type CapabilityDeclaration, type DataSource } 
 import {
   auditCapabilities,
   auditHistory,
+  auditHistoryReport,
   auditLive,
   checkLiveBars,
   type ConformanceRig,
@@ -30,6 +31,12 @@ const rig =
     const inner = createSimDataSource(clock)
     return { source: { ...inner, ...over(inner) }, advance: (ms) => clock.advance(ms) }
   }
+
+const noStatistics = (over: (inner: DataSource) => Partial<DataSource> = () => ({})) =>
+  rig((inner) => ({
+    capabilities: () => inner.capabilities().filter((c) => c.schema !== 'statistics'),
+    ...over(inner),
+  }))
 
 const bars: HistoryCase = {
   schema: 'ohlcv-1m',
@@ -120,21 +127,23 @@ const rows: Row[] = [
     bad: () => history(rig(), { ...bars, schema: 'mbp-10' }),
   },
   {
-    rule: 'price-limit-unverifiable',
-    good: () => history(rig(), days),
-    bad: async () => {
-      const noStatistics = rig((inner) => ({
-        capabilities: () => inner.capabilities().filter((c) => c.schema !== 'statistics'),
-      }))
-      const emptyStatistics = rig((inner) => ({
-        request: async (request) => (request.schema === 'statistics' ? [] : await inner.request!(request)) as never,
-      }))
-      return new Set(
-        [...(await history(noStatistics, days)), ...(await history(emptyStatistics, days))].filter(
-          (r) => r === 'price-limit-unverifiable',
-        ),
-      )
-    },
+    // 源不给 statistics：日线由前一根收盘推涨跌停价核对（路径细节在 invariants.test.ts），坏的源把最高价翻倍就被抓到。
+    rule: 'price-limit-derived',
+    good: () => history(noStatistics(), days),
+    bad: () =>
+      history(
+        noStatistics((inner) => ({
+          request: async (request) => {
+            const records = await inner.request!(request)
+            return (
+              request.schema === 'ohlcv-1d'
+                ? records.map((r) => ({ ...r, high: (r as { high: bigint }).high * 2n }))
+                : records
+            ) as never
+          },
+        })),
+        days,
+      ),
   },
   {
     rule: 'live-empty',
@@ -253,8 +262,26 @@ describe('套件自己的规则：好的源不报，坏的源报', () => {
     expect(checkLiveBars(bad).length).toBeGreaterThanOrEqual(4)
   })
 
+  it('price-limit-unchecked：源不给涨跌停价时，除权日记「未核对」列在报告里，不判不合格', async () => {
+    const withoutStatistics = await auditHistoryReport(noStatistics()(), days)
+    expect(withoutStatistics.violations).toEqual([])
+    expect(withoutStatistics.notes.map((note) => note.rule)).toEqual(['price-limit-unchecked'])
+    expect(withoutStatistics.notes[0].message).toContain('2026-06-15')
+    // 声明了 statistics 却一条都没给，同样走推算的路径。
+    const emptyStatistics = await auditHistoryReport(
+      rig((inner) => ({
+        request: async (request) => (request.schema === 'statistics' ? [] : await inner.request!(request)) as never,
+      }))(),
+      days,
+    )
+    expect(emptyStatistics.violations).toEqual([])
+    expect(emptyStatistics.notes).toHaveLength(1)
+    // 有 statistics 的源没有「未核对」。
+    expect((await auditHistoryReport(rig()(), days)).notes).toEqual([])
+  })
+
   it('suite.ts 里的每个规则名都有坏的源', () => {
-    const covered = new Set([...rows.map((row) => row.rule), 'live-ohlcv-replace'])
+    const covered = new Set([...rows.map((row) => row.rule), 'live-ohlcv-replace', 'price-limit-unchecked'])
     // 下面几条来自 invariants.ts 里的同名规则，在 invariants.test.ts 里已逐条证明。
     const shared = new Set(['factor-ex-date'])
     const text = readFileSync(new URL('./test-suite.ts', import.meta.url), 'utf8')

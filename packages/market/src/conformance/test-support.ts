@@ -23,6 +23,7 @@ const history: HistoryCase[] = [
   { schema: 'ohlcv-1d', instrument: PERP, start: at('2026-10-01T00:00:00Z'), end: at('2026-10-06T00:00:00Z') },
   { schema: 'trades', instrument: PERP, start: at('2026-10-06T12:00:00Z'), end: at('2026-10-06T12:00:20Z') },
   { schema: 'definition', instrument: PERP, start: msToNs(SIM_EPOCH), end: at('2026-10-06T12:00:00Z') },
+  { schema: 'x-liquidation', instrument: PERP, start: at('2026-10-06T10:00:00Z'), end: at('2026-10-06T12:00:00Z') },
   { schema: 'definition', instrument: SPOT, start: msToNs(SIM_EPOCH), end: at('2026-10-06T12:00:00Z') },
   // A 股：交易日里的分钟、秒、小时、逐笔，和 2026-06 的日线（涨跌停、除权除息、新股例外的核对都靠它）
   { schema: 'ohlcv-1s', instrument: EX_RIGHTS, start: at('2026-06-15T01:30:00Z'), end: at('2026-06-15T01:32:00Z') },
@@ -70,6 +71,8 @@ const live: LiveCase[] = [
   { schema: 'trades', instrument: PERP, advanceMs: 3_000, minRecords: 20 },
   { schema: 'mbp-1', instrument: PERP, advanceMs: 5_000, stepMs: 100, minRecords: 3 },
   { schema: 'mbp-10', instrument: PERP, advanceMs: 5_000, stepMs: 100, minRecords: 10 },
+  { schema: 'x-book-delta', instrument: PERP, advanceMs: 5_000, stepMs: 100, minRecords: 50 },
+  { schema: 'x-liquidation', instrument: PERP, advanceMs: 600_000, stepMs: 1_000 },
 ]
 
 /** 模拟行情：手动时钟定在 START，每个测试造一个新的。 */
