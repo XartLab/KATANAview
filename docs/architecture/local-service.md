@@ -163,7 +163,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 |---|---|---|---|---|
 | `sources.watch` | 订阅 | | | 数据源清单 `{ sources }`，先推一次，变了再推 |
 | `replay.set` / `replay.end` | 请求 | | 回放时钟参数 / `session` | `{ accepted }` / 无 |
-| `historyCache.get` / `historyCache.setCap` / `historyCache.clear` | 请求 | | 无 / `capBytes`（256 MB 到 1 TB 的整数）/ 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes, capBytes }`：回放历史的块缓存（决策记录 0033），设置 › 回放用；服务没有数据目录时 `persistent` 为假 |
+| `historyCache.get` / `historyCache.clear` | 请求 | | 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes }`：本地数据仓库（决策记录 0045，见下「本地数据仓库」）的占用，设置 › 回放用；仓库不自动淘汰，没有上限；`clear` 清空仓库（界面要二次确认）；服务没有数据目录时 `persistent` 为假 |
 | `directory.get` | 请求 | directory | | `{ instruments, quotes }`（`quotes` 是 `[ref, Quote24h][]`） |
 | `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
 | `bars.get` | 请求 | bars | `symbol`、`interval`、`start?`、`end?`、`limit`、`adjust?`（`none` / `forward` / `backward`，见下「复权」） | `Bar[]` |
@@ -262,7 +262,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 没声明的数据源收到前、后复权回 `unsupported`，不把不复权的柱当复权的给；前端也只在声明了的数据源上出复权开关（图表底栏的 ADJ、设置 › 来源的「复权」）。
 复权在服务里算（市场包 `adjust.ts` 的 `withAdjustment`，包在适配器的 Datafeed 最外面）：数据源给不复权价和后复权因子，按比例口径
 （后复权 = 不复权 × 当天的因子，前复权 = 不复权 × 当天的因子 ÷ 最新因子；开高低收同一个比例，量不调），不用逐次减每股分红的等差口径。
-周、月、多日线先取复权好的日线再按周期的桶合（除权日落在一根周线中间时整根乘一个因子是错的）；里面的取数、历史块缓存只看到不复权的请求。
+周、月、多日线先取复权好的日线再按周期的桶合（除权日落在一根周线中间时整根乘一个因子是错的）；里面的取数、历史块缓存与本地仓库只看到不复权的请求。
 现在有因子的：A 股公开数据（新浪的后复权因子，见下「A 股公开数据」；只有股票）；开发入口的模拟行情（模拟深主板 004998 在 2026-06-15 有一次 10 送 3 派 5，别的品种没有除权，复权了也不变）。
 
 ### 数据集（#441，决策记录 0030）
@@ -285,6 +285,21 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 数据层的目标形状：记录照 DBN 的 schema 体系（K 线、逐笔、盘口、品种定义、统计、状态，加 A 股的复权因子与除权除息，以及我们已在用的强平与全深度盘口增量两个扩展，K 线可带成交额），价格、数量是 1e-9 刻度的定点整数，品种 id 是「代码.场所」，数据源分 `request`（历史）与 `subscribe`（实时）两半，能力声明是「场所 × schema × 历史或实时」。
 契约只在 `@katanaview/market/wire`（`wire/standard/`，zod，导出 JSON Schema 到 `packages/market/schema/`），每个 schema 有一套一致性测试（`packages/market/src/conformance/`），任何源过同一套才能接入。
 **这一版只立了标准与一致性套件，线上协议、能力声明、现有连接器还是上面写的样子**；迁移（品种 id 换成「代码.场所」、`Datafeed` 换成 `request` / `subscribe`、能力声明换键）在 #1613 的后续票里。
+
+### 本地数据仓库（决策记录 0045，#1623）
+
+给了数据目录，服务在 `<数据目录>/warehouse/` 开一个本地仓库：行情落在 DBN v3 文件（`.dbn.zst`，外面套 zstd 多帧，每帧前一个带覆盖区间的索引帧）里，**不淘汰、格式公开、能追加、能说清哪些时间段取过**。
+这一版只有 K 线（`ohlcv-1s/1m/1h/1d`）；逐笔与盘口、`definition` 等下一票。布局、分区、帧与索引、崩溃语义、写入锁、增量更新、缺口与回补的细节与取舍都在 0045，代码在 `packages/service/src/warehouse/`。
+
+- **图表的历史 K 线怎么来：** 连接器的 `bars.get` 经历史块缓存（0033 的 `withHistoryCache`，只包了回放那条路与 A 股日线），缓存的存储是仓库：块 `[start, end)` 整个取过才读本地，没取过的向连接器要、取全一整块再写进仓库；
+  没过完的最新一块交给仓库的增量更新（`Warehouse.update`：读已存的、只向连接器要缺的那一段、最后一根存成暂定的、下次替换），再读出整块。**所以已存的历史断网也看得到，最新的一段要网。** 线上协议的 K 线部分不变。
+- **进不了仓库的块不存：** 现有的 `Bar` 要无损地换成标准 `ohlcv` 记录（`packages/market/src/bars-standard.ts`；币安的主动买入量对应 `x_buy_volume`）才进仓库；价格比 1e-9 细、开盘时间没对齐周期（OKX 北京时间日线）、不是 S1/M1/H1/D、逐笔，都不存，下次再问连接器。
+  旧的块缓存（`history/`、容量上限）已经整个去掉：每次启动写入方把它们删掉，升级后第一次打开会重新下载历史 K 线。
+- **只有一个写入方：** 服务进程持 `warehouse/.lock`；同一数据目录的第二个服务进程拿不到锁，只读（读照常，写什么也不做）。
+- **回补：** 事件驱动，不轮询：服务启动、数据源断线重连之后、A 股每个交易日北京时间 15:05 之后，按交易日历（A 股 `TRADING_CALENDARS.cn`，加密 7×24）找仓库里没取过的交易日，用登记过的连接器补上（单个品种出错跳过并记日志）。
+  取数走各数据源自己的限频请求口，排在实时请求后面（后台优先级）。依据在 0045。
+- **导出：** `exportParquet`（`warehouse/export-parquet.ts`）把一个序列的一段时间导成 Parquet，给外部分析工具；这一版没有界面与线上 op。
+- **读的两条路：** 内部（图表、回放、回补、缺口检测）读列式的 TypedArray，不造 bigint 与对象；对外接口、一致性套件按需转成 0044 的 bigint 记录。
 
 ### 回放的时钟
 
@@ -427,7 +442,7 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 | 能力 | 上游 | 说明 |
 | --- | --- | --- |
 | `directory` | 通达信盘后包 `g4day/YYYYMMDD.zip` | 最近一个已发布的包（北京时间 17:30 前从上一个交易日找起，404 往前找）；股票（板块按代码段、ST 按简称）、ETF、指数进目录。给了数据目录就存一份 `ashare/tdx/`，只留最新的 |
-| `bars` | 腾讯 `fqkline`、`mkline`；北交所与腾讯失败时东方财富 `push2his` | 原生 `M1 M5 M15 M30 H1 D W MN`，不合成（A 股 60 分钟不按整点切）；只取不复权；日周月分段拉（每段 ≤ 640 根）；分钟只有最近 320 根。量换成股；日线时间是交易日 UTC 0 点，分钟线是开盘时刻。历史日线走和币安回放同一个历史块缓存（`history/`），过完的块存下来、不再问上游；分钟线不缓存（腾讯只给最近 320 根，过了窗口整块会残缺）。声明 `adjust`：前、后复权由下面的 `cn.adjustFactors` 在服务里按比例算（见上「复权」），ETF 复权时报 `source_unsupported` |
+| `bars` | 腾讯 `fqkline`、`mkline`；北交所与腾讯失败时东方财富 `push2his` | 原生 `M1 M5 M15 M30 H1 D W MN`，不合成（A 股 60 分钟不按整点切）；只取不复权；日周月分段拉（每段 ≤ 640 根）；分钟只有最近 320 根。量换成股；日线时间是交易日 UTC 0 点，分钟线是开盘时刻。历史日线走和币安回放同一个历史块缓存，存储是本地仓库（`warehouse/`，见下「本地数据仓库」）：过完的块存下来、不再问上游；分钟线不缓存（腾讯只给最近 320 根，过了窗口整块会残缺）。声明 `adjust`：前、后复权由下面的 `cn.adjustFactors` 在服务里按比例算（见上「复权」），ETF 复权时报 `source_unsupported` |
 | `quotes` | 腾讯 `qt.gtimg.cn` | 所有订阅共用一个轮询（盘中 5 秒、盘后 5 分钟），每批 50 个；带交易所口径的昨收 `prevClose` |
 | `query` | 东方财富 `push2ex`（`getTopicZTPool` 等四个） | 涨停四池 `cn.limitUp`、`cn.broken`、`cn.limitDown`、`cn.prevLimitUp`（#627，标准定义在市场包 `wire/cn/pools.ts`），参数是交易日。由四池算出来的连板梯队 `cn.ladder` 与市场情绪 `cn.sentiment`（#631，定义在 `wire/cn/derived.ts`，算法是市场包的纯函数 `cn-pools-derived.ts`，情绪分照搬 TSP 的 `emotion_score.py`；只有四池时只给「投机」分，总分为空），四个池都取到才算。和东方财富 K 线共用一个请求口。上游回的 `qdate` 不是请求的那天（上游拿最近一个交易日顶上，或超出约 30 天的保留期）回 `non_trading_day`；周末、还没到的日子、当天 09:25 前不发请求，直接回原因；`rc` 不是 0 回 `error`、形状不对回 `format_changed`，都不回空表。解析照搬 stock-sdk（ISC），没装它：它把这些失败吞成空数组 |
 | `query`（续） | 东方财富 `datacenter-web.eastmoney.com/api/data/v1/get` | 龙虎榜（#628，定义在 `wire/cn/dragon-tiger.ts`，适配器 `dragon-tiger.ts`）：`cn.dragonTiger` 日榜（报表 `RPT_DAILYBILLBOARD_DETAILSNEW`，参数交易日）一条上榜原因一行，同股多条原因保留多行；`cn.dragonTigerSeats` 一只票的买卖席位（`RPT_BILLBOARD_DAILYDETAILSBUY` / `SELL`，参数交易日加 `symbol`），机构专用席位（营业部代码 `0`）标 `institution`。金额是元，百分比 3.66 表示 3.66%。和东方财富其他接口共用一个请求口。`code=9201` 是空表；别的非 0 码回 `error`、没有 `result` 或 `data` 不是数组回 `format_changed`（stock-sdk 把它们都当空表，这里不行）；有一行的上榜日不是请求的那天回 `format_changed`，不冒充。当天 18:00（北京时间）前的空表回 `not_ready`——龙虎榜几点出两家文档都没写（待核对），这是自定的保守值。日榜进每日存档，席位不存（上游留全史） |

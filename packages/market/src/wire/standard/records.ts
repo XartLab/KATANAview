@@ -250,6 +250,12 @@ const ohlcv = <R extends number>(rtype: R) =>
           'Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. ' +
             'Absent when the source does not have it. Not in DBN.',
         ),
+      x_buy_volume: quantitySchema
+        .optional()
+        .describe(
+          'Extension: taker buy volume (volume bought by the aggressor), same unit as volume, 1e-9 fixed-point. ' +
+            'Invariant: 0 <= x_buy_volume <= volume. Absent when the source does not have it. Not in DBN.',
+        ),
     })
     .strict()
 

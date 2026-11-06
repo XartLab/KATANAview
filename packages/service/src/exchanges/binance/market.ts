@@ -60,6 +60,8 @@ export type MarketOptions = {
   endpoints?: BinanceEndpoints
   tuning?: BinanceTuning
   fetch?: typeof fetch
+  /** 实时连接断了又重连上：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
+  onReconnect?: () => void
   log?: (message: string, error?: unknown) => void
   /** 出网代理（#1609）：REST 与 WebSocket 都经它；给了 fetch（测试）时 REST 用给的。 */
   network?: Network
@@ -75,6 +77,7 @@ export function createMarket(product: BinanceProduct, options: MarketOptions = {
       idleMs: product === 'perp' ? (tuning.perpIdleMs ?? tuning.idleMs) : tuning.idleMs,
       stableMs: tuning.stableMs,
       syncMs: tuning.syncMs,
+      onReconnected: options.onReconnect,
       network: options.network,
       log: (message) => options.log?.(`币安${product === 'spot' ? '现货' : '永续'}：${message}`),
     })

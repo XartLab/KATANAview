@@ -432,6 +432,12 @@ add(
   async () =>
     checkOhlcv((await bars()).map((b) => ({ ...b, x_amount: (b.high * b.volume * 2n) / 1_000_000_000n + 1n }))),
 )
+// 主动买入量
+add(
+  'buy-volume-range',
+  async () => checkOhlcv((await bars()).map((b) => ({ ...b, x_buy_volume: b.volume / 2n }))),
+  async () => checkOhlcv((await bars()).map((b) => ({ ...b, x_buy_volume: b.volume + 1n }))),
+)
 add(
   'amount-zero',
   async () => checkOhlcv(await bars()),

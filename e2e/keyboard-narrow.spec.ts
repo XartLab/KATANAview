@@ -153,7 +153,7 @@ test.describe('narrow-chart', () => {
   })
 })
 
-// O-08（R-07）：数字框是 spinbutton，↑ 加一步、↓ 减一步，读屏读到的 valuenow 跟着变。用「设置 › 回放」的历史缓存上限（默认 2 GB，步长 1）。
+// O-08（R-07）：数字框是 spinbutton，↑ 加一步、↓ 减一步，读屏读到的 valuenow 跟着变。用「设置 › 提醒」的「最多同时显示」（默认 4 条，范围 1 到 10，步长 1）。
 test.describe('number-spinbutton', () => {
   test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
 
@@ -161,17 +161,17 @@ test.describe('number-spinbutton', () => {
     await openApp(page)
     await page.getByRole('button', { name: '打开菜单' }).click()
     await page.getByRole('menuitem', { name: '设置' }).click()
-    await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '回放' }).click()
-    const field = page.getByRole('dialog', { name: '设置' }).getByRole('spinbutton', { name: '历史缓存上限' })
-    await expect(field).toHaveAttribute('aria-valuenow', '2')
+    await page.getByRole('menu', { name: '设置' }).getByRole('menuitem', { name: '提醒' }).click()
+    const field = page.getByRole('dialog', { name: '设置' }).getByRole('spinbutton', { name: '最多同时显示' })
+    await expect(field).toHaveAttribute('aria-valuenow', '4')
     await field.focus()
     await page.keyboard.press('ArrowUp')
-    await expect(field).toHaveAttribute('aria-valuenow', '3')
-    await expect(field).toHaveValue('3')
+    await expect(field).toHaveAttribute('aria-valuenow', '5')
+    await expect(field).toHaveValue('5')
     await page.keyboard.press('ArrowUp')
-    await expect(field).toHaveAttribute('aria-valuenow', '4')
+    await expect(field).toHaveAttribute('aria-valuenow', '6')
     await page.keyboard.press('ArrowDown')
-    await expect(field).toHaveAttribute('aria-valuenow', '3')
+    await expect(field).toHaveAttribute('aria-valuenow', '5')
     // 一直按下去停在下限，不越界。
     const min = Number(await field.getAttribute('aria-valuemin'))
     for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowDown')

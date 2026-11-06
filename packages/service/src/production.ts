@@ -16,7 +16,7 @@ import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from 
 import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
-import { createServiceHistoryCache } from './history-store.ts'
+import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { createNetwork, type Network } from './network/network.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { systemClock } from './sources.ts'
@@ -48,7 +48,8 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     hostProxy: systemProxy ?? null,
     log,
   })
-  const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, log)
+  const history = createServiceHistoryCache(dataDir, log)
+  const { cache: historyCache, control: historyControl } = history
   // 按配置接的数据源（#450）：配置在数据目录的 data-sources/ 下，读完再进清单（sources.watch 推一次新的）。
   // token 存在保险箱里（名字 source-<id>）。
   const tokens = createSourceTokens(vault)
@@ -64,9 +65,10 @@ export function createProductionSources({ vault, dataDir, log, systemProxy }: Pr
     vault,
     network,
     historyCache,
+    onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({ historyCache, network }),
+      binanceAdapter({ historyCache, network, onReconnect: () => history.reconnected(BINANCE_SOURCE_ID) }),
       ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
       nasdaqAdapter(),
     ],

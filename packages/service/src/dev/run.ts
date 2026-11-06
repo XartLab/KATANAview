@@ -20,7 +20,7 @@ import {
   type BinanceEndpoints,
   type BinanceTuning,
 } from '../exchanges/binance/index.ts'
-import { createServiceHistoryCache } from '../history-store.ts'
+import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
 import { createNetwork, type Network } from '../network/network.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market'
@@ -65,10 +65,15 @@ function originsFromArguments(argv: readonly string[], env: NodeJS.ProcessEnv): 
  * KATANA_BINANCE=off 不装配（浏览器测试的共用服务用它，不碰外网）；设成 JSON {endpoints, tuning?} 则连这些地址（浏览器测试指向本机的假币安，
  * 假币安在 dev/fake-binance.ts，只在测试进程里起）。
  */
-function binanceFromEnv(env: NodeJS.ProcessEnv, historyCache: HistoryCache, network: Network): SourceAdapter | null {
+function binanceFromEnv(
+  env: NodeJS.ProcessEnv,
+  historyCache: HistoryCache,
+  network: Network,
+  onReconnect: () => void,
+): SourceAdapter | null {
   const value = env.KATANA_BINANCE?.trim()
   if (value === 'off') return null
-  if (!value || value === 'real') return binanceAdapter({ historyCache, network })
+  if (!value || value === 'real') return binanceAdapter({ historyCache, network, onReconnect })
   const given = JSON.parse(value) as { endpoints: BinanceEndpoints; tuning?: BinanceTuning }
   return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning })
 }
@@ -123,9 +128,10 @@ async function main() {
   // KATANA_DATA_DIR 给了：交易模块的库（trading.sqlite）和回放历史的块缓存（history/，#394 PR 5）都落在这里；不给，历史缓存只用内存。
   // 假交易所（KATANA_BINANCE 给地址、KATANA_OKX=fake）的数据是测试自己造的、各条用例会改，不能当不变的历史缓存，所以只有连真交易所的才接缓存。
   const dataDir = process.env.KATANA_DATA_DIR
-  const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, (message, error) =>
+  const history = createServiceHistoryCache(dataDir, (message, error) =>
     console.error(`[history] ${message}`, error ?? ''),
   )
+  const { cache: historyCache, control: historyControl } = history
   // 出网代理（#1609）：没有外壳，「跟随系统」就是读环境变量；凭据存内存保险箱，偏好在给了 KATANA_DATA_DIR 时落盘。
   const network = createNetwork({
     ...(dataDir ? { directory: join(dataDir, 'network') } : {}),
@@ -153,7 +159,7 @@ async function main() {
     }
     // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
     const okx = createLiveSources({
-      ...(fakeUrls ? {} : { historyCache }),
+      ...(fakeUrls ? {} : { historyCache, onReconnect: () => history.reconnected('okx') }),
       ...(fakeUrls
         ? {
             rest: { baseUrl: fakeUrls.url },
@@ -170,7 +176,7 @@ async function main() {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
-  const binance = binanceFromEnv(process.env, historyCache, network)
+  const binance = binanceFromEnv(process.env, historyCache, network, () => history.reconnected('binance'))
   if (binance) adapters.push(binance)
   const ashare = ashareFromEnv(process.env, dataDir, historyCache)
   if (ashare) adapters.push(ashare)

@@ -36,7 +36,7 @@ import { SIM_INSTRUMENTS } from './sim-market'
 // - mbp-1、mbp-10：只有实时（Datafeed 的盘口历史是按间隔采样的整本，不是事件）；由盘口增量（DepthUpdate）在这一层维护整本、逐价位出事件。
 // - x-book-delta：全深度的盘口增量，只有实时；DepthUpdate 的价位绝对量几乎原样换成记录。
 // - x-liquidation：永续的强平，历史与实时（现货没有，问到给空）。
-// - ohlcv 带 x_amount：模拟市场没有成交额，按典型价 × 成交量估（见 amountOf）。
+// - ohlcv 带 x_amount：模拟市场没有成交额，按典型价 × 成交量估（见 amountOf）；带 x_buy_volume：就是 Bar 的 buyVolume。
 // - definition：品种目录；statistics、status、cn-adjust-factor、cn-corporate-action：只有模拟 A 股有（涨跌停价、前收盘价、收盘价、开收盘状态、一次除权除息）。
 // - 模拟市场没有的：mbo、加密品种的统计与状态。
 // 模拟市场只有一个时间，所以 ts_recv 一律等于 ts_event，并带 BAD_TS_RECV 标记（标准里「源不知道采集时间」的写法）。
@@ -109,6 +109,10 @@ function ohlcvOf(schema: OhlcvSchemaName, id: string, bar: Bar): RecordOf<OhlcvS
     close,
     volume,
     x_amount: amountOf(high, low, close, volume),
+    // 模拟市场的买入量是逐段浮点累加的，换成定点后可能比总量多出一两个单位；转换层把它夹在 [0, 成交量] 里，以满足标准的不变量。
+    ...(bar.buyVolume === undefined
+      ? {}
+      : { x_buy_volume: toFixed(bar.buyVolume) > volume ? volume : toFixed(bar.buyVolume) }),
   } as RecordOf<OhlcvSchemaName>
 }
 

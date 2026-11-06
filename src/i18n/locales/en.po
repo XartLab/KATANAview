@@ -3294,6 +3294,10 @@ msgstr "Any exchange"
 msgid "任意计价货币"
 msgstr "Any quote currency"
 
+#: src/shell/ReplaySettingsPage.tsx
+msgid "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
+msgstr "This deletes all history stored on this machine and cannot be undone; viewing it again means downloading it from the exchange again. It only happens when you press \"Confirm clear\" a second time."
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.aliceSession.title"
@@ -4249,18 +4253,6 @@ msgstr "Sell"
 msgid "占位符和源文对不上：{0}"
 msgstr "Placeholders don't match the source: {0}"
 
-#: src/shell/ReplaySettingsPage.tsx
-msgid "占用"
-msgstr "Usage"
-
-#: src/shell/settings-pages.ts
-msgid "历史缓存"
-msgstr "History cache"
-
-#: src/shell/ReplaySettingsPage.tsx
-msgid "历史缓存上限"
-msgstr "History cache limit"
-
 #: src/connections/connection-view.ts
 msgid "原因"
 msgstr "Reason"
@@ -4363,6 +4355,7 @@ msgstr "Loading failed and the service gave no reason"
 #: src/shell/ConnectionRow.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/HotkeySettingsPage.tsx
+#: src/shell/ReplaySettingsPage.tsx
 #: src/shell/TranslationsSettingsPage.tsx
 #: src/workspace/CloseConfirmDialog.tsx
 #: src/workspace/PaneFrame.tsx
@@ -4823,15 +4816,6 @@ msgstr "Replay trading settings are recorded on the replay account by the adapte
 msgid "market.replay.barsFailed"
 msgstr "Failed to fetch candles for replay: {reason}"
 
-#: src/shell/ReplaySettingsPage.tsx
-msgid "回放取过的交易所历史存在本机，同一段第二次回放不再向交易所要；超了按最近读取淘汰最久没读的"
-msgstr "Exchange history fetched for replay is kept on this computer, so replaying the same period again doesn't ask the exchange. Over the limit, the least recently read history is removed first"
-
-#: src/shell/settings-pages.ts
-msgctxt "tooltip"
-msgid "回放取过的交易所历史存在本机：看占用、改上限、清空历史缓存"
-msgstr "Exchange history fetched for replay is stored on this machine: check usage, change the limit, or clear the history cache"
-
 #. js-lingui-explicit-id
 #: packages/market/src/history-replay.ts
 msgid "market.replay.tradesFailed"
@@ -4966,6 +4950,15 @@ msgstr "Chart"
 #: src/shell/my-stuff.ts
 msgid "图表 · 新建默认"
 msgstr "Chart · Default for new"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除"
+msgstr "Candles that charts and replay have loaded are stored on this machine. Next time they are read locally and only the missing part is requested from the exchange, so they stay viewable offline. Nothing is deleted automatically"
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "图表与回放取过的 K 线存在本机：看占用、清空本地历史"
+msgstr "Candles that charts and replay have loaded are stored on this machine: see the space used, clear local history"
 
 #: src/shell/SymbolSearch.tsx
 msgid "图表对比"
@@ -5827,8 +5820,8 @@ msgid "已新建 {0}，复制了 {1, plural, other {# 条}}。没复制的显示
 msgstr "Created {0}, copied {1, plural, one {# entry} other {# entries}}. Entries not copied show the Chinese source. Pick it under Settings › Appearance › Interface language."
 
 #: src/shell/ReplaySettingsPage.tsx
-msgid "已用 {used} / {cap}"
-msgstr "{used} of {cap} used"
+msgid "已用 {used}"
+msgstr "{used} used"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7388,6 +7381,11 @@ msgstr "Local"
 msgid "本地（{0}，{1}）"
 msgstr "Local ({0}, {1})"
 
+#: src/shell/ReplaySettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "本地历史数据"
+msgstr "Local history data"
+
 #: src/connections/agent-permissions.ts
 msgid "本地脚本"
 msgstr "Local script"
@@ -7480,8 +7478,8 @@ msgid "本机服务没有打招呼"
 msgstr "The local service did not say hello"
 
 #: src/shell/ReplaySettingsPage.tsx
-msgid "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
-msgstr "The local service has no data folder, so history is only cached in memory and is lost on restart; the limit and clearing don't apply."
+msgid "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
+msgstr "The local service has no data directory, so history is kept in memory only and is gone after a restart; clearing does not apply."
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
@@ -7522,8 +7520,8 @@ msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "Local service not connected: the trade lock lives in the service and can only be changed once connected"
 
 #: src/shell/ReplaySettingsPage.tsx
-msgid "本机服务没连上：连上以后才能看和改历史缓存。"
-msgstr "The local service isn't connected. Connect it to see and change the history cache."
+msgid "本机服务没连上：连上以后才能看和清空本地历史。"
+msgstr "The local service is not connected: connect to see and clear local history."
 
 #: src/shell/NetworkSettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改网络设置。"
@@ -8468,10 +8466,6 @@ msgstr "Clear token"
 msgid "hotkey.dom.clearTrades.name"
 msgstr "Clear aggressive trades"
 
-#: src/shell/ReplaySettingsPage.tsx
-msgid "清空历史缓存"
-msgstr "Clear history cache"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.tape.clear.name"
@@ -8486,6 +8480,10 @@ msgstr "Clear order changes"
 #: src/shell/SymbolSearch.tsx
 msgid "清空搜索"
 msgstr "Clear search"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "清空本地历史"
+msgstr "Clear local history"
 
 #: src/shell/HotkeySettingsPage.tsx
 msgid "清除"
@@ -8783,6 +8781,14 @@ msgstr "Confirm deleting {0}"
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "确认导入"
 msgstr "Confirm import"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "确认清空"
+msgstr "Confirm clear"
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "确认清空本地历史"
+msgstr "Confirm clearing local history"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
