@@ -15,8 +15,8 @@
 
 | 写法 | 是什么 |
 | --- | --- |
-| `BTCUSDT@binance` | 现货 BTC/USDT |
-| `BTCUSDT.P@binance` | U 本位永续 BTCUSDT |
+| `BTCUSDT.BINANCE` | 现货 BTC/USDT |
+| `BTCUSDT-PERP.BINANCE` | U 本位永续 BTCUSDT |
 
 品种搜索里两个产品都列：现货是状态为交易中、允许现货交易的全部交易对，永续是状态为交易中的加密货币永续。
 币本位合约、交割合约、股票类永续这一版不收。目录每 30 分钟刷新一次。

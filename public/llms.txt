@@ -35,7 +35,7 @@ Read: `describe()`, `catalog()`, `schema(kind)`, `widget(id)`, `watchlists()`, `
 
 Change (every change goes through the same controller as the user's own clicks and is written to the agent log): `addPanel(kind)`, `exec(widgetId, action)`, `watchlist(action)`, `alert(action)`, `symbolFavorite(action)`, `ledger.action(action)` (append-only bookkeeping of things that already happened), `execution.submit(request)`.
 
-Symbols are written `CODE@venue`, perpetuals as `CODE.P@venue`, for example `BTCUSDT.P@binance`. Money, price and quantity values are decimal strings (`'0.001'`), never numbers; times are UTC milliseconds.
+Symbols are instrument ids written `CODE.VENUE` (venue is an ISO 10383 MIC such as `XSHG`, or the upper-case exchange name such as `BINANCE`), perpetuals carry a `-PERP` suffix on the code, for example `600519.XSHG` and `BTCUSDT-PERP.BINANCE`. Money, price and quantity values are decimal strings (`'0.001'`), never numbers; times are UTC milliseconds.
 
 ## What you can never do
 

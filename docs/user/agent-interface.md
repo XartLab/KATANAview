@@ -78,11 +78,11 @@ k.describe()
 
 ```js
 const id = k.addPanel('chart').widgetId
-k.exec(id, { type: 'symbol', symbol: 'SIM1USDT.P@sim' })
+k.exec(id, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })
 k.exec(id, { type: 'addLayer', ref: 'rsi' })
 
 const list = k.watchlist({ type: 'create', name: '主力' }).id
-k.watchlist({ type: 'add', list, symbols: ['SIM1USDT.P@sim', 'SIM2USDT.P@sim'] })
+k.watchlist({ type: 'add', list, symbols: ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM'] })
 k.watchlist({ type: 'sort', list, sort: { column: 'change', descending: true } })
 ```
 
@@ -111,12 +111,12 @@ k.setWorkspace({
 ```
 
 ```js
-k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100000, repeat: 'once', note: '突破' })
+k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100000, repeat: 'once', note: '突破' })
 ```
 
 ```js
-k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'inside', price: 95000, upper: 96000, repeat: 'every' })
-k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2, window: 3600000, repeat: 'minute' })
+k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'inside', price: 95000, upper: 96000, repeat: 'every' })
+k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'upPct', price: 2, window: 3600000, repeat: 'minute' })
 ```
 
 提醒的条件（`condition`）：
@@ -130,8 +130,8 @@ k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2
 或 `minute`（最多每分钟一次）。高于、通道内、涨跌这类状态在建好时已经成立就会触发。`expiresAt` 是到期的毫秒时间戳。
 同时生效最多 50 条。判断只在页面开着时做（开着几个标签页时只有一个在判断）；涨跌的窗口从开始盯这个品种起算。
 
-品种写成 `代码@交易所`，永续代码加 `.P`。开发服务器里的模拟品种：`SIM1USDT.P@sim`、`SIM2USDT.P@sim`、`SIM3USDT@sim`、`SIM4USDT@sim`；模拟 A 股（只在交易时段出柱）：`605990@sim`（沪主板）、`004998@sim`（深主板）、`309790@sim`（创业板）、`689990@sim`（科创板）、`920999@sim`（北交所）、`004997@sim`（ST）。
-换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码@交易所`，或者品种目录已经从它的数据源拉到、却没有这个代码。
+品种写成 `代码.场所`（场所用交易所代码：上交所 `XSHG`、深交所 `XSHE`、北交所 `BJSE`、`BINANCE`、`OKX`、模拟 `SIM`），永续的代码加 `-PERP` 后缀。界面上显示的品种名不变（永续仍显示 `BTCUSDT.P`）。开发服务器里的模拟品种：`SIM1USDT-PERP.SIM`、`SIM2USDT-PERP.SIM`、`SIM3USDT.SIM`、`SIM4USDT.SIM`；模拟 A 股（只在交易时段出柱）：`605990.XSHG`（沪主板）、`004998.XSHE`（深主板）、`309790.XSHE`（创业板）、`689990.XSHG`（科创板）、`920999.BJSE`（北交所）、`004997.XSHE`（ST）。
+换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码.场所`，或者品种目录已经从它的数据源拉到、却没有这个代码。
 数据源没连接、目录还没到时不知道有没有，照样换上，连上以后面板显示「无此品种」或正常出数据。`addLayer` 的 `ref` 是图表面板指标目录里的 id（如 `rsi`、`ema`），可以带 `params`（只写与默认值不同的项，
 如 `{ type: 'addLayer', ref: 'rsi', params: { length: 21 } }`）。
 拿起绘图工具也走这个通道：`{ type: 'drawingTool', tool: 'trend-line' }`（`tool` 是绘图工具的 id，`null` 是放下），跟在绘图栏里点一样，图上开始等落点；
@@ -142,7 +142,7 @@ k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2
 `op: 'apply'` 用它换掉这张图原有的指标（比较品种留着），`op: 'delete'` 删掉。图上点窗格按钮改的也存成这几项。图下方的导航按钮与副图的窗格按钮的显示方式是设置 `navButtons`、`paneButtons`（`always`、`hover`、`hidden`）。
 比较品种也是图表的一个图层：`ref: 'compare'`，`params` 里写品种（`symbol`，必填）、坐标轴（`axis`：`main` 主图价格轴，默认；`new` 新价格坐标轴）、
 样式（`style`：`line`、`area`、`candles`、`bars`）、颜色（`color`，`#rrggbb`，不写是默认的蓝色），
-如 `{ type: 'addLayer', ref: 'compare', params: { symbol: 'SIM2USDT.P@sim' } }`；要相同百分比坐标轴的效果，另外把 `priceScale` 设成 `percent`（也可以是 `indexed`，以 100 为基准）。
+如 `{ type: 'addLayer', ref: 'compare', params: { symbol: 'SIM2USDT-PERP.SIM' } }`；要相同百分比坐标轴的效果，另外把 `priceScale` 设成 `percent`（也可以是 `indexed`，以 100 为基准）。
 新价格坐标轴放在主价格轴的另一边；主价格轴在哪一边由设置 `priceScaleSide`（`right` 默认、`left`）定，`lockPriceRatio`（锁定价格与 K 线比例，`true` 时不再自动缩放）、
 `scalePriceOnly`（只按主图缩放）也在设置里。
 
@@ -155,15 +155,15 @@ k.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'upPct', price: 2
 const ledger = k.ledger
 // 开账户、加品种也要人确认：返回 { ok: true, status: 'pending', id }，人接受后用 ledger.read 取账户 id
 ledger.action({ type: 'account.create', name: '手工', currency: 'USDT' })
-ledger.action({ type: 'instrument.upsert', spec: { ref: 'BTCUSDT.P@binance', kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', qtyStep: '0.001' } })
+ledger.action({ type: 'instrument.upsert', spec: { ref: 'BTCUSDT-PERP.BINANCE', kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', qtyStep: '0.001' } })
 // ……人在界面上接受以后
 const account = ledger.read({ kind: 'accounts' })[0].id
 const added = ledger.action({
   type: 'trade.add',
   account,
   trades: [
-    { instrument: 'BTCUSDT.P@binance', side: 'buy', qty: '2', price: '100', time: Date.now() - 60_000, fees: [{ kind: 'commission', amount: '0.4', currency: 'USDT' }] },
-    { instrument: 'BTCUSDT.P@binance', side: 'sell', qty: '2', price: '101.5', time: Date.now() - 30_000 },
+    { instrument: 'BTCUSDT-PERP.BINANCE', side: 'buy', qty: '2', price: '100', time: Date.now() - 60_000, fees: [{ kind: 'commission', amount: '0.4', currency: 'USDT' }] },
+    { instrument: 'BTCUSDT-PERP.BINANCE', side: 'sell', qty: '2', price: '101.5', time: Date.now() - 30_000 },
   ],
 })
 // added.batchId 是待确认的批次；人在界面上接受后，下面才读得到
@@ -181,7 +181,7 @@ ledger.read({ kind: 'matches', account })
 const { execution } = k
 execution.status()   // { locked: false, pending: 0 }
 execution.submit(
-  { account: '<回放账户号>', instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'limit', qty: '0.01', price: '100.5', takeProfit: '102', stopLoss: '99' },
+  { account: '<回放账户号>', instrument: 'SIM1USDT-PERP.SIM', side: 'buy', type: 'limit', qty: '0.01', price: '100.5', takeProfit: '102', stopLoss: '99' },
   '回踩买入',
 )
 k.pending()          // 等人在顶栏「待确认」里接受

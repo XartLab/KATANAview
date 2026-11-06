@@ -11,7 +11,7 @@
 
 | 列 | 是什么 |
 | --- | --- |
-| 品种 | `BTCUSDT@binance`、`BTCUSDT.P@binance` 这种写法，固定在最左 |
+| 品种 | `BTCUSDT.BINANCE`、`BTCUSDT-PERP.BINANCE` 这种写法，固定在最左 |
 | 币种、类型 | 基础币；现货或永续 |
 | 最新价、24h 最高、24h 最低 | USDT |
 | 24h 涨跌 | 最新价对 24 小时前开盘价，百分比 |
