@@ -261,7 +261,8 @@ export type ConnectionsPage = 'connections' | 'agent'
 /** 面板向外壳请求的对话框：连接、品种、未实装功能说明、建告警。 */
 export type ShellDialog =
   /** page：打开时先显示「连接」窗的哪一块（行情数据源 / 交易账户 / Agent），不给是行情数据源。 */
-  | { type: 'connections'; page?: ConnectionsPage }
+  /** add：打开就进「添加」表单；provider 是预选的提供方（不给是第一个）。 */
+  | { type: 'connections'; page?: ConnectionsPage; add?: { provider?: string } }
   /** 设置窗口（左栏分页 + 搜索）；page 是落在哪一页的 id（页表在 shell/settings-pages.ts），不给就是第一页；entry 是翻译页选中的文案 id（检查模式右键「编辑翻译…」）。 */
   | { type: 'settings'; page?: string; entry?: string }
   /** 关于窗口：标识、版本、版权、源码地址。 */
