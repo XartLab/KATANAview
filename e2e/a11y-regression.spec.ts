@@ -50,7 +50,7 @@ test('默认工作区（连上行情）', async ({ page }) => {
 test('主菜单', async ({ page }) => {
   await openWorkspace(page)
   await page.getByRole('button', { name: '打开菜单' }).click()
-  await expect(page.getByRole('menu', { name: '打开菜单' })).toBeVisible()
+  await expect(page.getByRole('menu', { name: '主菜单' })).toBeVisible()
   await expectNoProblems(page, 'main-menu')
 })
 

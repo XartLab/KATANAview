@@ -68,7 +68,7 @@ test.describe('完整界面', () => {
       await openWorkspace(page)
       await setTheme(page, theme)
       await page.getByRole('button', { name: '打开菜单' }).click()
-      await expect(page.getByRole('menu', { name: '打开菜单' })).toBeVisible()
+      await expect(page.getByRole('menu', { name: '主菜单' })).toBeVisible()
       await expect(page.locator('.kc-menu-info-row').first()).toBeVisible()
       await expectReadable(page, 'body', '主菜单')
       await page.keyboard.press('Escape')

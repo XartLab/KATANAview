@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 
 test('menu-structure: 顶层从上到下照 ATAS X 的顺序，没有单独的声音与外观', async ({ page }) => {
   await openMenu(page)
-  const names = await page.getByRole('menu', { name: '打开菜单' }).getByRole('menuitem').allTextContents()
+  const names = await page.getByRole('menu', { name: '主菜单' }).getByRole('menuitem').allTextContents()
   expect(names.map((name) => name.replace('›', '').trim())).toEqual([
     '连接',
     '工作区',
@@ -65,6 +65,8 @@ test('workspace-menu: 列出所有工作区、当前的打勾，点另一个切�
   const popup = context.waitForEvent('page')
   await newWindow.click()
   const opened = await popup
+  // 新窗口刚出来时可能还没导航到目标地址（url() 是空串，新版 Chromium 上必现）：先等地址就位再断言。
+  await expect(opened).toHaveURL(/#\/w\/.+/)
   expect(new URL(opened.url()).hash).toMatch(/^#\/w\/.+/)
   expect(new URL(opened.url()).hash).not.toBe(secondHash)
   await opened.close()
