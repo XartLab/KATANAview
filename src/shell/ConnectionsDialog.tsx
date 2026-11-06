@@ -32,6 +32,7 @@ export function ConnectionsDialog({
   open,
   onOpenChange,
   page,
+  connection,
   connections,
   agent,
   onAgent,
@@ -41,6 +42,8 @@ export function ConnectionsDialog({
   onOpenChange: (open: boolean) => void
   /** 打开时先显示哪一块；不给是连接列表。 */
   page?: ConnectionsPage
+  /** 打开时直接展开这个连接的设置。 */
+  connection?: string
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
@@ -59,6 +62,7 @@ export function ConnectionsDialog({
           </Dialog.Description>
           <ConnectionsBody
             initial={page ?? 'connections'}
+            connection={connection}
             connections={connections}
             agent={agent}
             onAgent={onAgent}
@@ -74,6 +78,7 @@ export function ConnectionsDialog({
 // 内容只在窗口开着时挂载：当前块、「刚连上」的基线都从每次打开重新算起。
 function ConnectionsBody({
   initial,
+  connection,
   connections,
   agent,
   onAgent,
@@ -81,6 +86,7 @@ function ConnectionsBody({
   open,
 }: {
   initial: ConnectionsPage
+  connection: string | undefined
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
@@ -120,7 +126,7 @@ function ConnectionsBody({
         <div className="kc-conn-content">
           {current === 'connections' && (
             <>
-              <ConnectionList controller={controller} />
+              <ConnectionList controller={controller} initialEditing={connection} />
               <CustomSourcesPane />
               <DatasetSourcesPane controller={controller} connections={connections} />
             </>

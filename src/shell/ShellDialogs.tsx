@@ -58,6 +58,7 @@ export function ShellDialogs({
         open={dialog?.type === 'connections'}
         onOpenChange={close}
         page={dialog?.type === 'connections' ? dialog.page : undefined}
+        connection={dialog?.type === 'connections' ? dialog.connection : undefined}
         connections={connections}
         agent={agent}
         onAgent={(next) => controller.setAgent(next)}

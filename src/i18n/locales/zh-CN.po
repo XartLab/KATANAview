@@ -121,6 +121,11 @@ msgstr "{0, plural, other {# 个}}"
 msgid "{0, plural, other {# 个交易所}}"
 msgstr "{0, plural, other {# 个交易所}}"
 
+#. placeholder {0}: counts.error
+#: src/connections/connection-summary.ts
+msgid "{0, plural, other {# 个出错}}"
+msgstr "{0, plural, other {# 个出错}}"
+
 #. placeholder {0}: activeRow.instruments.length
 #: src/shell/SymbolSearch.tsx
 msgid "{0, plural, other {# 个合约}}"
@@ -130,6 +135,16 @@ msgstr "{0, plural, other {# 个合约}}"
 #: src/shell/AgentRow.tsx
 msgid "{0, plural, other {# 个工作区}}"
 msgstr "{0, plural, other {# 个工作区}}"
+
+#. placeholder {0}: counts.off
+#: src/connections/connection-summary.ts
+msgid "{0, plural, other {# 个未连接}}"
+msgstr "{0, plural, other {# 个未连接}}"
+
+#. placeholder {0}: counts.connecting
+#: src/connections/connection-summary.ts
+msgid "{0, plural, other {# 个连接中}}"
+msgstr "{0, plural, other {# 个连接中}}"
 
 #. placeholder {0}: open.length
 #: src/shell/AccountSummary.tsx
@@ -247,6 +262,12 @@ msgstr "{0}，稍后自动重连"
 #: src/shell/SymbolSearch.tsx
 msgid "{0}：{1}"
 msgstr "{0}：{1}"
+
+#. placeholder {0}: row.name
+#. placeholder {1}: row.text
+#: src/shell/LocalServiceStatus.tsx
+msgid "{0}：{1}，打开设置"
+msgstr "{0}：{1}，打开设置"
 
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connection-view.ts
@@ -967,6 +988,10 @@ msgstr "{title}（窗格 {position}）"
 #: src/shell/SoundSettingsPage.tsx
 msgid "{title}的声音"
 msgstr "{title}的声音"
+
+#: src/connections/connection-summary.ts
+msgid "{total, plural, other {# 个连接}}"
+msgstr "{total, plural, other {# 个连接}}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -3552,6 +3577,10 @@ msgstr "全部关掉（{0}）"
 msgid "全部工作区"
 msgstr "全部工作区"
 
+#: src/connections/connection-summary.ts
+msgid "全部已连接"
+msgstr "全部已连接"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.centerAll.name"
@@ -3565,6 +3594,10 @@ msgstr "全部恢复默认"
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allDuplicate"
 msgstr "全部是重复的，没有新增"
+
+#: src/connections/connection-summary.ts
+msgid "全部未连接"
+msgstr "全部未连接"
 
 #: src/shell/SymbolSearch.tsx
 msgid "全部清除"
@@ -10707,6 +10740,7 @@ msgstr "连亏阈值"
 #: src/logging/log.ts
 #: src/shell/ChatAgents.tsx
 #: src/shell/ConnectionsDialog.tsx
+#: src/shell/LocalServiceStatus.tsx
 #: src/shell/MainMenu.tsx
 msgid "连接"
 msgstr "连接"
