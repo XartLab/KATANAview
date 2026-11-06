@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Connected exchange accounts show up in the Accounts, Positions and Orders panels.** An OKX demo account you connect now appears there with a Paper badge (Live and Replay accounts get their own badges), together with its positions and open orders. When the connection drops, the records stay and are marked as possibly out of date; reconnecting reconciles with the exchange without duplicating anything. The empty Accounts panel now tells \"syncing\" apart from \"no account connected\", and its Connect button opens the add-connection form directly."
+time: 2026-11-07T14:59:00Z
