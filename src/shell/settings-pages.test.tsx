@@ -110,8 +110,8 @@ describe('设置窗口的页表', () => {
     try {
       await activateLocale('en')
       const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
-      expect(html).toContain('The local service isn&#x27;t connected')
-      expect(html).toContain('Clear history cache')
+      expect(html).toContain('The local service is not connected')
+      expect(html).toContain('Clear local history')
       expect(html).not.toMatch(/[\u4e00-\u9fff]/)
     } finally {
       await activateLocale('zh-CN')
