@@ -8,13 +8,13 @@
 ## 做一个功能
 
 ```text
-你在 KatanaConsole（XartLab/KatanaConsole，React + TypeScript 交易图表前端）里做 issue #<N>：<一句话目标>。
+你在 KatanaConsole（XartLab/KATANAview，React + TypeScript 交易图表前端）里做 issue #<N>：<一句话目标>。
 
 工作副本：<路径>（分支 <feat/…>，基于最新 main）。先 `pnpm install --frozen-lockfile`，只在这个目录里改。
 
 ## 开工前读
 - AGENTS.md。
-- issue #<N> 正文与评论：`gh api repos/XartLab/KatanaConsole/issues/<N> --jq .body`。
+- issue #<N> 正文与评论：`gh api repos/XartLab/katanaview/issues/<N> --jq .body`。
 - 参照：<#参照单 / 帮助页链接>，照它做，不另想设计。
 - 要碰的代码：<目录与文件>；分层规则 .dependency-cruiser.cjs。
 - 并行的工作：<另一个 agent 在做什么、会改哪里；你要给它留什么接口>。

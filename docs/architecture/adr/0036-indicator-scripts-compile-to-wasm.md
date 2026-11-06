@@ -1,8 +1,8 @@
 # 0036 — 指标脚本编译成 WASM，按根推进，只碰得到递进去的数
 
 **状态：** 已采纳 · **来源：** 用户 2026-10-23 定（#319 的运行时；要求：高性能、简单、高效）
-**修订：** 声明里的输出词按 [#1139](https://github.com/XartLab/KatanaConsole/issues/1139) 分批扩（隐藏槽、填充、水平线、按根着色、标记形状与文字、背景、K 线涂色、K 线输出）；第一步：声明的校验与给 Agent 的说明读同一张词表。WASM 接口（`out` / `input`）与 Worker 协议不变。
-**修订 2026-10-27（[#1314](https://github.com/XartLab/KatanaConsole/issues/1314) / [#1315](https://github.com/XartLab/KatanaConsole/issues/1315)，用户 2026-10-26 定：先扩图上的声明）：** 导入从 2 个变 6 个，加 `seg`、`rect`、`stop`、`remove`，让脚本逐根推进时建、改、收尾、删跨根的对象（线段、区间框）；
+**修订：** 声明里的输出词按 [#1139](https://github.com/XartLab/KATANAview/issues/1139) 分批扩（隐藏槽、填充、水平线、按根着色、标记形状与文字、背景、K 线涂色、K 线输出）；第一步：声明的校验与给 Agent 的说明读同一张词表。WASM 接口（`out` / `input`）与 Worker 协议不变。
+**修订 2026-10-27（[#1314](https://github.com/XartLab/KATANAview/issues/1314) / [#1315](https://github.com/XartLab/KATANAview/issues/1315)，用户 2026-10-26 定：先扩图上的声明）：** 导入从 2 个变 6 个，加 `seg`、`rect`、`stop`、`remove`，让脚本逐根推进时建、改、收尾、删跨根的对象（线段、区间框）；
 宿主记对象表（`kind` 是声明 `objects` 的序号，`id` 脚本自取，同一个 `(kind, id)` 再调是改；`ago` 是往回几根；越界、种类不对、价格非有限数的调用直接忽略；每个 `kind` 最多同时 500 个，超了删最早建的），
 每次运行开始时清空、跑完随 `result` 交回。其余不变：对象的样子仍由声明定，数据变了仍整段重算，合法的模块只导入 `katana` 下这六个名字。
 
