@@ -81,15 +81,16 @@ describe('整条链路（三家假上游）', () => {
       ),
     )
     expect(first.code).toBe(0)
-    expect(first.report.summary).toEqual({ pass: 52, fail: 0, skip: 0, hint: 0 })
+    expect(first.report.summary).toEqual({ pass: 51, fail: 0, skip: 1, hint: 0 })
     expect(JSON.parse(first.json)).toEqual(first.report)
-    expect(first.text).toContain('共 52 项：通过 52，失败 0，未核对 0')
+    expect(first.text).toContain('共 52 项：通过 51，失败 0，未核对 1')
     // 看得见的几行：A 股日线的契约（涨跌幅、日历都在里面）、加密分钟线的往返
     expect(row(first.report, 'ashare', '600519.XSHG', '契约 ohlcv-1d')).toMatchObject({ status: 'pass' })
     expect(row(first.report, 'binance', 'BTCUSDT-PERP.BINANCE', '仓库往返 ohlcv-1m').detail).toContain('逐位相等')
     expect(row(first.report, 'okx', 'BTCUSDT.OKX', '契约 definition').status).toBe('pass')
     // 跨口径：K 线成交量乘收盘价对 24 小时行情成交额，每个样本一行
     expect(row(first.report, 'okx', 'BTCUSDT.OKX', '跨口径 24 小时成交量').detail).toContain('比值 0.9')
+    expect(row(first.report, 'ashare', '000001.XSHG', '跨口径 24 小时成交量').status).toBe('skip')
     const second = await run()
     expect(second.json).toBe(first.json)
   }, 120_000)
@@ -655,5 +656,20 @@ describe('跨口径：K 线成交量对 24 小时行情成交额', () => {
     expect(await run(1, undefined)).toMatchObject({ status: 'skip', detail: '目录里没有这个品种的 24 小时行情' })
     expect((await run(1, 0)).status).toBe('skip')
     expect((await run(0, 2400)).detail).toContain('没有成交')
+  })
+
+  it('指数不比：没有单位价格，成交额不等于成交量乘点位，记未核对并写原因', async () => {
+    const { volumeCrossRow } = await import('./cross-check.ts')
+    const row = await volumeCrossRow({
+      source: hours(1),
+      identity,
+      instrument,
+      schema: 'ohlcv-1h',
+      quote: quote(1),
+      notApplicable: '指数没有单位价格',
+      quoteMissing: '',
+      nowMs: NOW,
+    })
+    expect(row).toMatchObject({ status: 'skip', detail: '指数没有单位价格' })
   })
 })

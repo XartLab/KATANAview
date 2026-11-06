@@ -10,6 +10,8 @@ import type { CheckRow } from './report.ts'
 // 比值在 [1/10, 10] 里算过。依据：两边都是近似，行情是滚动 24 小时、K 线按整点切（最多差一小时，约 4%），
 // 用收盘价代替成交均价（一天里价格一般动几个百分点，极端行情也远不到一倍）；这些加起来远小于一个数量级，
 // 而口径错误至少差一个数量级，所以一个数量级是「不会误报、也不漏报口径错」的边界。
+// 前提是品种有单位价格：指数只有点位，成交额不等于「成交量 × 点位」（2026-11-06 真上游：沪深 300 差 163 倍、创业板指差 101 倍，
+// 而股票与 ETF 的比值都是 1.00），所以指数不比，记未核对并写原因。
 // 结果落在 [1/10, 10] 之外就失败，报告写出两边的数与比值。没有依据的更窄的界不收（#1628 审查：差在一个数量级内算过）。
 
 /** 比值的允许范围：一个数量级。依据见上。 */
@@ -37,6 +39,8 @@ export type VolumeCrossInput = {
   instrument: string
   schema: OhlcvSchemaName
   quote: Quote24h | undefined
+  /** 这个品种不适用这条检查的原因（有就记未核对，不比）。 */
+  notApplicable?: string
   /** 没有行情时写进未核对的原因。 */
   quoteMissing: string
   nowMs: number
@@ -44,6 +48,7 @@ export type VolumeCrossInput = {
 
 export async function volumeCrossRow(input: VolumeCrossInput): Promise<CheckRow> {
   const { identity, quote } = input
+  if (input.notApplicable) return { ...identity, status: 'skip', detail: input.notApplicable }
   if (!quote) return { ...identity, status: 'skip', detail: input.quoteMissing }
   if (!(quote.quoteVolume > 0))
     return { ...identity, status: 'skip', detail: '24 小时行情里没有成交额（为 0），没法比' }

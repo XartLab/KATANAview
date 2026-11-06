@@ -131,6 +131,9 @@ async function runSource(
           instrument: subject,
           schema: volumeSchema,
           quote: ref ? quotes?.get(ref) : undefined,
+          ...(directory?.instruments.find((i) => i.ref === ref)?.category === 'indices'
+            ? { notApplicable: '指数没有单位价格，成交额不等于「成交量 × 点位」，这条检查的前提不成立' }
+            : {}),
           quoteMissing: directory
             ? '目录里没有这个品种的 24 小时行情'
             : `没有目录，也就没有 24 小时行情（${directoryError ?? '这个源没有品种目录'}）`,
