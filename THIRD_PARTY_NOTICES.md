@@ -83,6 +83,8 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 - **数据接口标准 v1**（[决策记录 0044](docs/architecture/adr/0044-data-interface-standard-v1.md)，[`packages/market/src/wire/standard/`](packages/market/src/wire/standard)）参照 Databento 的 DBN 规范（[databento/dbn](https://github.com/databento/dbn)，Apache-2.0，Copyright Databento，提交 `a776930`，2026-11-06 读）：记录的字段名与含义、`rtype`、`flags`、`action`、`side`、统计类型、交易状态的枚举数值，以及定点刻度与「未定义」哨兵值（`FIXED_PRICE_SCALE`、`UNDEF_PRICE`、`UNDEF_TIMESTAMP`）。这些是接口规范里的事实，本仓库用 TypeScript 与 zod 重新写出，**没有复制 DBN 的代码**；偏离的地方记在决策记录 0044 的「偏离 DBN」一节。Apache-2.0 可与 AGPL-3.0 组合使用（编制时未重新查阅 gnu.org 的清单，是维护者的理解，不构成法律意见）。 扩展 schema `x-book-delta` 的字段与语义参照 NautilusTrader 的 `OrderBookDelta`（[nautechsystems/nautilus_trader](https://github.com/nautechsystems/nautilus_trader)，LGPL-3.0；只参照字段与语义，没有复制代码，这次没有重读其源码与文档，字段对照待核对）。
 - 同一条记录里的接口设计另参照 NautilusTrader（`InstrumentId`、`DataClient`、`ParquetDataCatalog`）、LEAN（`IHistoryProvider`、`IDataQueueHandler`、map files、factor files）和 vectorbt PRO（`RemoteData`）的公开文档与说明，只读，**没有复制代码**；它们的许可证没有逐个核对，待核对。
 
+- **本地数据仓库**（[决策记录 0045](docs/architecture/adr/0045-local-warehouse.md)，[`packages/service/src/warehouse/`](packages/service/src/warehouse)）的文件格式是 DBN v3（[databento/dbn](https://github.com/databento/dbn)，Apache-2.0，Copyright Databento，提交 `a776930`，2026-11-06 读自 `rust/dbn/src` 的元数据头、记录布局与 zstd 多帧解码）：元数据头的字节布局、ohlcv 记录的 56 字节布局、Schema 枚举值照规范用 TypeScript 重新写出，**没有复制 DBN 的代码**；在规范之上加的索引帧（zstd 可跳过帧）是我们自己的扩展，官方 `dbn` 0.73.0 命令行与 `databento-dbn` 0.73.0 的 Python 解码器读得了。
+
 ## npm 依赖
 
 应用及各软件包的生产依赖清单来自 `pnpm licenses list --prod`（2026-10-22）：
@@ -107,6 +109,8 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 分析组件使用 `vega` 6.4.0、`vega-lite` 6.5.0 和 `vega-interpreter` 2.3.2（BSD-3-Clause，Copyright (c) 2015-2026 University of Washington Interactive Data Lab 与 Vega 贡献者）绘图并转换数据；这些依赖带入其他 `vega-*` 软件包（BSD-3-Clause）和 `d3-*` 软件包（ISC，`d3-ease` 为 BSD-3-Clause）。只有打开分析面板时才会加载这些依赖。表达式由 `vega-interpreter` 求值，不使用 `eval`。
 
 Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Node.js 运行时（MIT，以及 Node.js 所打包库的许可证），相应许可证文本随程序放在 `LICENSE.node.txt`；程序也包含本机服务的依赖，例如用于提供界面的 `sirv`（MIT）。
+
+本机服务的 Parquet 导出使用 `hyparquet-writer` 0.18.0（MIT，纯 JS，依赖 `hyparquet` 1.32.0，MIT；两包的 LICENSE 文件没有写版权人，待核对），测试里用 `hyparquet` 读回导出的文件；服务打成单文件时一并打进去。
 
 定义差异视图（`DefinitionDiff`）使用 npm 库 `diff`（jsdiff）9.0.0（BSD-3-Clause，Copyright (c) 2009-2015 Kevin Decker；https://github.com/kpdecker/jsdiff）计算行差异，并非复制其代码。
 

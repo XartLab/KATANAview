@@ -11,7 +11,7 @@
 之后在同一个浏览器里直接开 `http://127.0.0.1:7731` 就行；关掉浏览器或重启程序后，用程序新打印的链接再进一次。关掉程序的窗口（或按 Ctrl+C）就退出。
 
 - 工作区存在浏览器里，跟着 `127.0.0.1:7731` 这个地址走：换端口（`--port`）就像换了个浏览器。关了浏览器、再开时连不上的话，再运行一次程序：已经开着的那个会给一个新的登录链接并打开它。
-- 交易台账、回放历史缓存在数据目录里（Windows 的 `%LOCALAPPDATA%\katana-console`，Linux 的 `~/.local/share/katana-console`，`--data-dir` 改）。
+- 交易台账、本地行情仓库与回放历史缓存在数据目录里（Windows 的 `%LOCALAPPDATA%\katana-console`，Linux 的 `~/.local/share/katana-console`，`--data-dir` 改）。
 - 网页版存不了交易所密钥（没有系统钥匙串），OKX 模拟盘账户要用桌面版；行情、回放、交易日志都照常。
 - 参数：`--port <端口>`、`--data-dir <目录>`、`--no-open`（不自动打开浏览器）。
 
