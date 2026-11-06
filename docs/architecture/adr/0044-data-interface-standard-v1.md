@@ -94,7 +94,7 @@
   ```
 
   `create` 是「源的工厂」。`auditHistory`、`auditLive`、`auditCapabilities` 返回违反了哪条（`{ rule, message, index }`），不依赖测试框架，将来的「体检命令」直接用。不变量全在 `test-invariants.ts`，是纯函数。
-- **出口：** 这一票不加 `@katanaview/market/conformance` 出口（套件引测试框架，进出口要先定怎么发布）；第一个服务里的连接器迁移时再加。
+- **出口：** 这一票不加 `@katanaview/market/conformance` 出口（套件引测试框架，进出口要先定怎么发布）；第一个服务里的连接器迁移时再加。（2026-11-06 #1627：体检命令成了第一个用户，审计拆成不引测试框架的 `test-audit.ts`，加了一个不发布的出口，见 [0046](./0046-data-check-command.md)。）
 - **不变量**（每条一个规则名，每个规则名一个故意坏的样本，机械检查：`invariants.test.ts` 与 `suite.test.ts` 读源码，规则名没有坏样本就红）：
 
   | 范围 | 规则 | 内容 |

@@ -299,6 +299,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 - **回补：** 事件驱动，不轮询：服务启动、数据源断线重连之后、A 股每个交易日北京时间 15:05 之后，按交易日历（A 股 `TRADING_CALENDARS.cn`，加密 7×24）找仓库里没取过的交易日，用登记过的连接器补上（单个品种出错跳过并记日志）。
   取数走各数据源自己的限频请求口，排在实时请求后面（后台优先级）。依据在 0045。
 - **导出：** `exportParquet`（`warehouse/export-parquet.ts`）把一个序列的一段时间导成 Parquet，给外部分析工具；这一版没有界面与线上 op。
+- **体检：** `pnpm data:check` 对真上游与仓库跑 0044 的契约与不变量、上游对仓库的逐字段对比、仓库的文件解开与缺口，出一张表加一份 JSON；只读（`openWarehouse` 的 `readOnly`），服务开着也能跑。怎么跑、样本怎么改、报告怎么看见 [数据体检](../contributing/data-check.md)，决策在 0046。
 - **读的两条路：** 内部（图表、回放、回补、缺口检测）读列式的 TypedArray，不造 bigint 与对象；对外接口、一致性套件按需转成 0044 的 bigint 记录。
 
 ### 回放的时钟
