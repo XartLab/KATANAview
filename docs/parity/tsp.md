@@ -100,6 +100,8 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | W16 | 点标的开详情 | 弹出个股详情：日 K、分时、财务、信息条，上一只 / 下一只切股 | 部分 | 点行（或上下键）在同联动组的图表里打开该品种，图上有 K 线和分时；没有带财务与信息条的详情窗 | [#444] | `components/StockPreviewDialogContent.tsx:187-217`；`components/StockPanel.tsx` |
 | W17 | 加入日期与加入以来涨幅 | 自选列：何时加入、加入后涨了多少 | 没有 | 列表条目只存品种，不记加入时间；要先加字段再做列 | [#167] | `lib/watchlist-columns.ts:97-98` |
 | W18 | 实时覆盖范围 | Free 能力下只有自选前 5 只进实时监控 | 没有 | 建议不做：是 TickFlow 套餐分级造成的限制，我们没有分级 | [#171] | `操作说明书.md:303-308` |
+| W19 | 缺日 K 按需补齐 | 自选发现缺日 K 的股票、ETF、指数，前端单独提交补齐请求，只补所选标的；缺数提示分「补齐中」「待配置」「待数据」，悬停看原因，点击重试；多窗口补同一标的复用后台执行 | 没有 | 本机服务能力：图表按需取历史，本地仓库（决策记录 0045）存已取的 K 线、体检命令报缺哪些交易日（决策记录 0046）；自选里没有缺数提示与一键补齐 | [#167] | `docs/features.md:9-15`；`frontend/src/lib/useWatchlistPrepare.ts` |
+| W20 | 价格精度按资产类型 | ETF 三位小数、股票两位，自选、个股详情、日 K、分时、价格轴、点位提醒与涨跌停价同一精度 | 部分 | 品种交易规则里有最小变动价位（决策记录 0019），图表价格轴按品种定小数位；A 股目录是否给出 ETF 的三位精度待核对 | [#161] | `docs/features.md:17` |
 
 ## 3. 策略引擎（选股）（策略页、策略库、结果表、创建策略）
 
@@ -121,6 +123,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | S14 | 策略设置 | 策略条件、策略权重、风控触发三页设置，基础参数默认值 | 没有 | 【#1642 要做】建议不做：同 S12 | [#171] | `components/screener/StrategySettingsDialog.tsx:533-537`；`components/screener/DefaultStrategyParamsDialog.tsx` |
 | S15 | 获取策略 | 策略商店，不定时更新更多策略 | 没有 | 建议不做：TSP 里也只是占位，写着「功能正在建设中」 | [#171] | `components/screener/StrategyStoreDialog.tsx:10-13` |
 | S16 | 策略结果导出 | 文档称结果支持导出 | 没有 | `docs/features.md:35` 写了导出，但 `pages/Screener.tsx` 与 `components/screener/` 里没找到导出代码（未核实）；我们的表格视图没有导出，图表有 CSV 导出 | [#443] | `docs/features.md:35` |
+| S17 | 策略包导出与导入 | 一键「导出策略包」（.zip）：策略源码加引用的自定义信号、因子定义与用户调参（依赖闭包，含叠加策略的子策略）；策略池「导入策略」同时收单个 `.py` 与策略包，同名冲突先比较 | 没有 | 【#1642 要做】没有策略对象，也就没有策略包；工作区能导入导出，下单策略实例的定义见决策记录 0042 | [#169] | `docs/features.md:33`；`frontend/src/components/screener/StrategyExportButton.tsx`；`backend/app/services/strategy_bundle.py` |
 
 ## 4. 指标流水线（指标、复权、盘后管道）
 
@@ -156,6 +159,11 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | B15 | 步进优化 | 训练、测试、步进天数滚动，看样本外 | 没有 | 【#1642 要做】同 B01 | [#169] | `pages/backtest/StrategyWalkForward.tsx`；`操作说明书.md:468-486` |
 | B16 | 研究候选库与发布门槛 | 回测和挖掘的候选集中管理；发布要过证据门槛 | 没有 | 【#1642 要做】同 B01；候选与门槛是引擎侧的流程 | [#169] | `pages/backtest/ResearchCandidatesDialog.tsx`；`docs/mining.md:72-84` |
 | B17 | ETF 回测 | 三种模式都支持 ETF，股票与 ETF 不混 | 等后端 | 【#1642 要做】同 B01；ETF 日线等 A 股数据 | [#447] | `docs/features.md:89` |
+| B18 | 稳健参数筛选 | 参数不按单窗样本内得分排名：每组参数在 K 个互不重叠的验证段上各回测一次，按稳健分 R = 0.6 × 中位 + 0.4 × 最差排名，只有多段行情都好的参数才能当冠军 | 没有 | 【#1642 要做】同 B01；是引擎侧的流程，权重 0.6 / 0.4 是 TSP 出厂口径，没有出处（引用时要标「TSP 出厂口径」） | [#169] | `docs/features.md:77`；`docs/robust-optimizer-plan.md`；`frontend/src/pages/backtest/StrategyOptimizer.tsx` |
+| B19 | 策略守护 | 挖掘发布的策略在发布时建立基线（晋升门槛指标，天然样本外）；之后每天收盘数据更新后自动在新数据上切 K 段真实回测复验，按稳健分对比基线判三态：健康（退化不超阈值）、观察（退化 20% 到 50%，连续 2 次告警）、退役（退化超 50% 或交易数枯竭，只标记置灰，不自动删文件）；任意策略也可手动入护 | 没有 | 【#1642 要做】同 B01；我们的运行中心只读加停止（决策记录 2026-10-22），没有对策略做持续复验 | [#169] | `docs/features.md:81`；`docs/auto-strategy-lab-plan.md:1-12`；`frontend/src/pages/backtest/StrategyGuardian.tsx`；`backend/app/api/guardian.py` |
+| B20 | 回测未来数据检查与版本记录 | 正式回测自动出核查报告：删去截点后的行情、扰动截点后的数值，重算后比较截点及之前的特征、候选与信号，区分未来数据依赖与非确定性；核对信号日与成交日顺序；记录数据快照与策略版本；页面写明「不是全时点无泄漏证明」 | 没有 | 【#1642 要做】同 B01；我们的数据接口标准（决策记录 0044）要求每个数据集带时点，但没有回测侧的未来数据检查 | [#169] | `docs/backtest-evidence.md:1-20`；`frontend/src/pages/backtest/components/BacktestEvidencePanel.tsx` |
+| B21 | 自定义仓位策略 | 组合管理里除等权外，加评分加权与用户自写的仓位策略（规则加模板，建仓日动态分配），在设置里管理 | 没有 | 【#1642 要做】同 B01；我们有仓位计算器与再平衡台，没有回测里的仓位策略 | [#169] | `docs/features.md:67`；`frontend/src/components/settings/PositionPoliciesPanel.tsx` |
+| B22 | 扩展数据进回测 | 数值型时序扩展字段（如人气排名）可在回测的叠加条件与评分里引用，引擎按（日期，标的）对齐现场注入，缺失补空值 | 没有 | 【#1642 要做】同 B01；数据集的点时口径见 F11 | [#169] | `docs/features.md:205` |
 
 ## 6. 因子平台（检验、因子库、编辑器、挖掘）
 
@@ -174,6 +182,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | F11 | 财务因子的点时口径 | 财务因子只在公告日之后的交易日生效，公告前一律空值 | 等后端 | 数据集必须带公告日（点时），视图按公告日对齐；A 股财务数据等 A 股数据 | [#447] | `docs/mining.md:22` |
 | F12 | 扩展字段进信号与因子 | 扩展表数值字段自动成为因子，字符串字段可做「包含」条件，时序表按日对齐 | 没有 | 数据集直接给分析工具引用，不经因子注册表（#441） | [#441] | `docs/features.md:279-288` |
 | F13 | 因子图表 | IC 柱、分层净值、因子相关热图、环境对比、样本外图 | 没有 | 引擎给结果，视图来画：折线、柱已有雏形（Sparkline、Histogram），热图没有 | [#443] | `pages/backtest/charts/FactorICChart.tsx`；`pages/backtest/charts/FactorGroupNavChart.tsx`；`pages/backtest/charts/FactorCorrelationHeatmap.tsx` |
+| F14 | 自动策略实验室 | 挖掘、组合、持续验证的闭环：周度挖掘加日度守护合成一个有名额上限、有战报的总控；冠军按稳健分选、对组合做权重精调、策略级组合按日收益相关性建议，生成组合要人在前端确认 | 没有 | 【#1642 要做】同 F10；运行中心只读加停止，没有闭环；「人确认才生效」与产品底线一致 | [#169] | `docs/auto-strategy-lab-plan.md:1-12`；`backend/app/services/lab_schedule.py` |
 
 ## 7. 盘中信号（信号库、分钟信号、持仓提醒）
 
@@ -185,6 +194,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | G04 | 盘中信号回放验证 | 用本地历史分钟 K 重放信号触发时点（区间 ≤60 天、标的 ≤200） | 没有 | 【#1642 要做】同 G03；图表的回放是 Bar Replay，不重放信号 | [#162] | `docs/features.md:120` |
 | G05 | 日内分时穿越信号 | 分时价上穿 / 下穿均价、指标上穿 / 下穿零轴 | 没有 | 【#1642 要做】同 G03 | [#162] | `操作说明书.md:719-728` |
 | G06 | 持仓提醒 | 记录个股 / ETF 的买入批次（价格、数量、日期），自动生成止盈止损和到期监控 | 部分 | 交易台账能记成交与批次（决策记录 0014）；价格告警可手工建；没有按批次自动生成止盈止损告警 | [#162] | `操作说明书.md:566-569`；`custom/lots/extension.tsx` |
+| G07 | 统一定义目录与冒烟 | 自定义信号、因子、策略、数据集走同一条「契约校验、编译、依赖可解析」链路；目录里逐条「冒烟」，拼错列名（W001）不跑回测就发现；导入配置备份时同样自动执行 | 没有 | 【#1642 要做】同 G01；分析组件的定义在渲染前校验（`definition.ts`），没有信号与因子的定义目录 | [#171] | `frontend/src/pages/settings/Definitions.tsx`；`frontend/src/components/DefinitionPicker.tsx` |
 
 ## 8. 监控中心与推送（规则、触发记录、通知、推送渠道）
 
@@ -325,6 +335,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | P10 | 回合统计 | FIFO 配对的开平回合：已实现盈亏、胜率、盈亏比、回撤、回合数 | 部分 | 交易日志有一笔笔交易（从空仓到空仓）和开平仓配对，统计页有胜率、盈亏比、回撤、持仓时长；配对口径是否同 FIFO 回合待核对 | [#172] | `custom/paper/extension.tsx`；`docs/paper-trading-plan.md:113-118` |
 | P11 | 除权与分红处理 | 日终检测除权，按因子调整数量与成本，现金分红入账，记冲正成交 | 等后端 | 要除权因子数据；台账还没有公司行为记录 | [#447] | `docs/paper-trading-plan.md:49` |
 | P12 | 盘中实时估算 | 盘中用实时价估算总资产与收益，标「估」，收盘后定版 | 没有 | 【#1642 要做】建议不做：同 P01，不做向前跑的纸面账户；回放账户的浮动盈亏用回放到的最新价算 | [#171] | `custom/paper/extension.tsx` |
+| P13 | 策略买卖点跟单与回测参数对齐 | 模拟盘经扩展接策略的买卖点跟单，下单参数（费率、滑点、整手）与回测对齐；有策略执行面板 | 没有 | 【#1642 要做】同 P03；有下单策略实例的线协议与假引擎（#1475），实例与额度的设计见决策记录 0042，策略的买卖点由外部引擎给 | [#172] | `docs/features.md:143`；`frontend/src/custom/paper/StrategyExecutionPanel.tsx`；`backend/app/custom/paper_execution/service.py` |
 
 ## 16. 数据源与扩展数据
 
@@ -345,6 +356,8 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | X13 | 市场级扩展表 | 没有标的列、每日一条的序列，如环境状态、情绪指数 | 有 | 数据集允许没有品种列：`cn.sentiment` 一个交易日一行，`macro.calendar` 是事件表 | — | `docs/features.md:275-277` |
 | X14 | 数据页 | 数据画像卡片、立即同步、修正、扩展历史、重算、清除 | 没有 | 【#1642 要做】建议不做：我们不存也不拉全市场数据；数据状态看连接和数据集目录 | [#171] | `操作说明书.md:804-914`；`pages/Data.tsx` |
 | X15 | 数据健康检查 | 日线、增强表、分钟 K 的覆盖区间与停更，财务缺口，单标的滞后 | 部分 | `pnpm data:check`（决策记录 0046）对真上游与本地仓库跑同一套契约检查，报覆盖区间、缺口（读每个分区最近一次取数的记录）、坏帧；是命令行，界面没有；数据集的更新时间与来源显示在分析组件的「原数」里。TSP 新增的日 K 自检、停牌体检、分钟缺口面板见 X16 | [#441] | `backend/app/custom/assistant/tools.py:1076-1159`；`操作说明书.md:808-823` |
+| X16 | 数据修补与版本管理 | 日 K 自检、精准修补、数据版本管理；分钟缺口面板与批量补齐、停牌体检；历史日线缺陷在修复时落盘并让旧回测矩阵缓存失效 | 没有 | 【#1642 要做】同 X14；我们的体检命令只读不修补（决策记录 0046），仓库有回补与最近一次取数的记录（0045） | [#171] | `backend/app/services/data_integrity.py`；`backend/app/services/minute_gaps.py`；`frontend/src/components/data/MinuteGapPanel.tsx`；`frontend/src/components/data/DataIntegrityPanel.tsx` |
+| X17 | 单表配置分享 | 扩展数据卡片「导出配置」得一个 ZIP（不含密钥），「导入扩展配置」先预览、同名可换标识，不覆盖已有配置、数据与 Key | 部分 | 按配置接的数据源能导出 `.yaml`、清掉 token（配置文件里不写 token）；没有预览导入与同名换标识 | [#450] | `docs/extension-packages.md:17-21`；`frontend/src/components/ext-data/ExtConfigTransfer.tsx` |
 
 ## 17. 页面插件
 
@@ -377,6 +390,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | Y05 | 访问密码与首次引导 | 首次进入设密码、配置向导 | 没有 | 建议不做：桌面单机应用没有服务器登录 | [#171] | `操作说明书.md:167-184`；`pages/Auth.tsx`；`pages/Onboarding.tsx` |
 | Y06 | 低内存运行 | 低配机器的内存模式、分批 | 没有 | 建议不做：是 TSP 全市场计算的负担，我们不做全市场计算 | [#171] | `README.md:488-524` |
 | Y07 | 备份与迁移 | 备份 `data/` 目录，迁移，升级后检查 | 部分 | 工作区能导入导出，台账能整库导出，自定义数据源配置能导出 `.yaml`；没有一键整体备份与迁移；TSP 的配置备份现在按类别勾选，密钥与访问凭证默认不勾 | [#160] | `操作说明书.md:1104-1162`；`frontend/src/pages/settings/Backup.tsx`；`操作说明书.md` 21.8 |
+| Y08 | 统一导入中心 | 一个入口收策略 `.py`、信号与因子 `.json`、资源 ZIP、配置备份（按类别恢复，密钥默认不选）、数据源包、页面产物与后端扩展包；先识别预览再确认写入，批次可回滚 | 没有 | 没有统一入口；工作区、台账（`import.commit`）、自定义数据源配置各有各的导入 | [#160] | `docs/extension-packages.md:1-18`；`frontend/src/pages/settings/ImportCenter.tsx` |
 
 ## 20. 设置
 
@@ -389,6 +403,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | T05 | 数据源 Key 与能力检测 | 保存 Key、重新检测能力、看 RPM 与批量限制和检测日志 | 没有 | 本机服务能力：数据源在服务里声明自己的能力（决策记录 0020） | [#450] | `操作说明书.md:919-929`；`pages/settings/Keys.tsx` |
 | T06 | 涨跌配色 | A 股习惯红涨绿跌 | 没有 | 已定为一项全局设置（决策记录 0019），还没做；现在没有配色选项 | [#161] | `frontend/src/index.css:19` |
 | T07 | 助手轮次检查点与连续执行上限 | 在设置里调整 | 没有 | Agent 的连续执行靠权限与待确认队列限制（决策记录 0018），没有轮次上限设置 | [#446] | `README.md:338` |
+| T08 | 回测 worker 内存上限 | 设置里调回测与优化 worker 的内存上限（GiB），下一个任务起生效 | 没有 | 【#1642 要做】同 B01：引擎在 TSP 自己进程里才有这个设置；我们的引擎在外部，内存由引擎管 | [#171] | `frontend/src/pages/settings/System.tsx:31, 162` |
 
 ---
 
