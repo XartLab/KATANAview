@@ -392,26 +392,58 @@ describe('没有行情、跨币种、名义', () => {
   })
 })
 
-describe('PAPER / SIM 标', () => {
+describe('账户牌：模拟 / 回放 / 实盘（#1459）', () => {
   const input = base({
-    accounts: [account('a1', '实盘'), account('a2', '模拟盘', 'sim'), account('a3', '回放', 'replay')],
+    accounts: [account('a1', '实盘', 'live'), account('a2', '模拟盘', 'sim'), account('a3', '回放', 'replay')],
     positions: [position('a1', BTC, '1', '100'), position('a2', BTC, '1', '100'), position('a3', ETH, '1', '10')],
   })
 
-  it('模拟账户 PAPER、回放账户 SIM，手工 / 导入 / 实盘不带标', () => {
+  it('模拟账户 PAPER、回放账户 SIM、实盘账户 LIVE（界面上写模拟 / 回放 / 实盘），手工 / 导入不带牌；分组里有实盘就写含实盘', () => {
     const rows = flat(input, 'symbol')
     expect(rows.map((row) => [row.main, row.sim])).toEqual([
-      ['BTCUSDT.P', 'mixed'],
-      ['实盘', null],
+      ['BTCUSDT.P', 'mixedLive'],
+      ['实盘', 'LIVE'],
       ['模拟盘', 'PAPER'],
       ['ETHUSDT.P', 'SIM'],
       ['回放', 'SIM'],
     ])
   })
 
+  it('断开的交易所账户：叶行与分组行标数据可能过期；对账不符的品种标与交易所不符', () => {
+    const okx = base({
+      accounts: [
+        {
+          ...account('a1', 'OKX 1', 'sim'),
+          venue: {
+            link: 'disconnected',
+            linkAt: 1,
+            baselined: true,
+            mismatch: [{ instrument: BTC, ours: '1', theirs: '2' }],
+          },
+        },
+        account('a2', '手工'),
+      ],
+      positions: [position('a1', BTC, '1', '100'), position('a2', ETH, '1', '10')],
+    })
+    const rows = flat(okx, 'account', false)
+    expect(rows.map((row) => [row.main, row.stale, row.mismatch])).toEqual([
+      ['OKX 1', true, true],
+      ['手工', false, false],
+    ])
+    const leaves = flat(okx, 'symbol')
+    expect(leaves.map((row) => [row.main, row.stale, row.mismatch])).toEqual([
+      ['BTCUSDT.P', true, true],
+      ['OKX 1', true, true],
+      ['ETHUSDT.P', false, false],
+      ['手工', false, false],
+    ])
+    expect(texts(rows)[0]).toContain('数据可能过期')
+    expect(texts(rows)[0]).toContain('与交易所不符')
+  })
+
   it('账户视角：账户行带标；复制出去的文字里也有', () => {
     const rows = flat(input, 'account', false)
-    expect(texts(rows)).toEqual(['A 实盘 ×1 品种', 'B 模拟盘 ×1 品种 PAPER', 'C 回放 ×1 品种 SIM'])
+    expect(texts(rows)).toEqual(['A 实盘 ×1 品种 实盘', 'B 模拟盘 ×1 品种 模拟', 'C 回放 ×1 品种 回放'])
   })
 })
 

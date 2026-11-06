@@ -42,6 +42,10 @@ msgid "排序"
 msgstr "排序"
 
 #: src/panels/accounts/accounts-columns.tsx
+msgid "数据可能过期"
+msgstr "数据可能过期"
+
+#: src/panels/accounts/accounts-columns.tsx
 msgid "杠杆"
 msgstr "杠杆"
 

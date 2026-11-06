@@ -2516,6 +2516,11 @@ msgstr "Invalid type"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.venue.bad"
+msgstr "venue needs link, linkAt, baselined and mismatch"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.intent.badVerdict"
 msgstr "verdict is one of {list}"
 
@@ -3003,6 +3008,11 @@ msgstr "Exchange list"
 #: src/ledger/csv.ts
 msgid "交易所算的已实现盈亏（只对照，不采用）"
 msgstr "Realized P&L reported by the exchange (for comparison only, not used)"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.account.venueByAdapter"
+msgstr "An exchange account's link state and reconciliation result are written only by adapters, on paper or live accounts"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

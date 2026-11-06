@@ -4160,6 +4160,11 @@ button.kc-object-name:hover {
   font: var(--text-caption) var(--font-sans);
   line-height: 1;
 }
+/* 账户牌（#1459）：实盘用警示色，不和模拟、回放长得一样；「数据可能过期」是橙色提醒 */
+.kc-acc-badge.is-live,
+.kc-acc-stale {
+  color: var(--signal-amber);
+}
 /* 置灰的入口（平仓、撤单、SL/TP 设置）：看得见、点不动，悬停说为什么。 */
 .kc-dt-link {
   padding: 0;
@@ -4329,6 +4334,10 @@ button.kc-object-name:hover {
 }
 .kc-pb-tag.is-sim {
   color: var(--signal-blue);
+}
+/* 实盘牌用警示色：真钱的账户不能和模拟、回放长得一样（#1459） */
+.kc-pb-tag.is-sim.is-live {
+  color: var(--signal-amber);
 }
 .kc-pb-row.is-leaf {
   color: var(--ink-200);

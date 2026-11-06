@@ -42,6 +42,10 @@ msgid "排序"
 msgstr "Sort"
 
 #: src/panels/accounts/accounts-columns.tsx
+msgid "数据可能过期"
+msgstr "Data may be stale"
+
+#: src/panels/accounts/accounts-columns.tsx
 msgid "杠杆"
 msgstr "Leverage"
 

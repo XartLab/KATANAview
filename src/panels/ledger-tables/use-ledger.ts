@@ -15,6 +15,15 @@ export function useLedgerState(): LedgerState {
   return useSelector(host.ledger.store, (state) => state.status)
 }
 
+/**
+ * 账户表是空的时，是「还没有连接交易账户」还是「正在同步」：跟本机服务连着、台账镜像的首推还没收到（synced）就是同步中（#1459 决策 10）。
+ * 没有本机服务（网页版）、链路没连上都不算同步中。
+ */
+export function useAccountsSyncing(): boolean {
+  const host = usePanelHost()
+  return useSelector(host.execution.store, (state) => state.connected && !state.ledgerSynced)
+}
+
 /** 读台账：版本变了重读。read 是模块级的函数（引用要稳定）。 */
 export function useLedgerRead<T>(read: (ledger: Ledger) => T): T {
   const host = usePanelHost()

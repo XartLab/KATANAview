@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Button } from '../../ui/Button'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
-import { useLedgerState } from './use-ledger'
+import { useAccountsSyncing, useLedgerState } from './use-ledger'
 
 // 四张表共用的外框：台账还在加载、旧格式只读、存不下时的说明。台账本身的状态在 ledger-store.ts（决策记录 0014）。
 
@@ -47,5 +47,7 @@ export function LedgerFrame({ ctx, children }: { ctx: PanelContext; children: Re
 /** 账户面板以外的台账面板没有账户时的一行提示：入口都在账户面板，这里不放按钮（#1076）。 */
 export function NoAccountsHint() {
   const { t } = useLingui()
+  const syncing = useAccountsSyncing()
+  if (syncing) return <PanelState title={t`正在同步账户…`} />
   return <PanelState title={t`还没有账户，先在账户面板连接交易账户或补录成交`} />
 }
