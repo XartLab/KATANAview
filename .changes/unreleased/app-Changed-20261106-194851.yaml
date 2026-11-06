@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Historical candles now come from a local warehouse on your machine.** Daily, hourly, minute and second candles from sources without taker-buy volume are saved as open DBN files in the data directory, are never evicted automatically, and fill in missing days in the background. What you have already viewed stays available on the chart without a network connection; the newest candles still need one. The old history cache for those candles is cleared once on first start.'
+time: 2026-11-06T19:48:51.955049841+08:00
