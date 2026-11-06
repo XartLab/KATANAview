@@ -34,7 +34,13 @@ import {
   toOrder,
   toPosition,
 } from './mapping.ts'
-import { OkxApiError, type OkxFailureCategory, type OkxPrivateRest } from './rest.ts'
+import {
+  OkxApiError,
+  failureField,
+  type OkxFailureCategory,
+  type OkxFailureField,
+  type OkxPrivateRest,
+} from './rest.ts'
 import type { OkxPrivateStream } from './stream.ts'
 import type { OkxPrivatePush } from './types.ts'
 
@@ -95,11 +101,14 @@ export class ConfigureError extends Error {
   readonly code: ConnectionFailure
   /** 给界面看的原因（HTTP 回答里的 message）；Error 自己的 message 是它的中文源文。 */
   readonly text: Text
-  constructor(code: ConnectionFailure, text: Text) {
+  /** 交易所的错误码、指向的字段与原话（有就带上，#1650）。 */
+  readonly extra: { code?: string; field?: OkxFailureField | null; detail?: string }
+  constructor(code: ConnectionFailure, text: Text, extra: ConfigureError['extra'] = {}) {
     super(textOf(text))
     this.name = 'ConfigureError'
     this.code = code
     this.text = text
+    this.extra = extra
   }
 }
 
@@ -108,8 +117,8 @@ export class ConfigureError extends Error {
  * 假 OKX 能复现每一类，实机上 OKX 真的回哪个码、什么文案，要用真密钥对着官方文档再看一遍。
  */
 export function describeFailure(error: OkxApiError, env: ConnectionEnv): Message {
-  // error.message 是 OKX 给的原话（rest.ts 已脱敏），不翻译，放进占位符。
-  const detail = error.message
+  // 放进占位符、不翻译的 OKX 原话（rest.ts 已脱敏）；没有原话（网络、内部错误）才用我们自己写的那句。
+  const detail = error.raw ?? error.message
   switch (error.category) {
     case 'rejected':
       return /*i18n*/ {
@@ -164,7 +173,14 @@ export function describeFailure(error: OkxApiError, env: ConnectionEnv): Message
 /** 验证的结果。permissions 是 OKX 报的这把密钥的权限，warnings 在带交易或提现权限时有话说（本程序只读，别给多余的权限）。 */
 export type Verdict =
   | { ok: true; permissions: string[]; warnings: Message[] }
-  | { ok: false; error: ConnectionFailure; message: Message }
+  | {
+      ok: false
+      error: ConnectionFailure
+      message: Message
+      code?: string
+      field?: OkxFailureField | null
+      detail?: string
+    }
 
 const PERMISSION_WARNING: Message = /*i18n*/ {
   id: 'service.okx.permissionWarning',
@@ -759,6 +775,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         ok: false,
         error: failure.category,
         message: redactMessage(describeFailure(failure, record.env), credentials),
+        // 错误码、指向的字段、OKX 原话（#1650）：界面按码写一句话并指到字段，认不出的码把原话折叠着给人看。
+        code: failure.code,
+        field: failureField(failure.code, failure.category),
+        ...(failure.raw === undefined ? {} : { detail: failure.raw }),
       }
     }
   }
@@ -806,7 +826,14 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         if (health.state !== 'ready') throw new ConfigureError('vault_unavailable', health.reason)
         // 先向 OKX 验一次：没过（被拒、权限不够、时间不对、IP 不在白名单、环境不符、连不上……）就别存。
         const verdict = await verify(record)
-        if (!verdict.ok) throw new ConfigureError(verdict.error, verdict.message)
+        if (!verdict.ok) {
+          const { code, field, detail } = verdict
+          throw new ConfigureError(verdict.error, verdict.message, {
+            ...(code === undefined ? {} : { code }),
+            ...(field === undefined ? {} : { field }),
+            ...(detail === undefined ? {} : { detail }),
+          })
+        }
         try {
           store.save(id, record)
         } catch (error) {

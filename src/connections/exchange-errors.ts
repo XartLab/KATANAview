@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import '../i18n/i18n'
+import type { FailureField, VaultFailure } from './connection-vault'
+
+// 交易所的错误按排障清单写成一句话，并指到出错的输入（#1650，规格 #1648 实现决定 4；清单的做法参照 Wick Hunter、CryptoCopy、
+// TradingView IB 帮助页，2026-11-07 读）：服务把交易所的错误映射成错误码与字段（packages/service/src/exchanges/okx/account/rest.ts 的 failureField），
+// 这里按码出一句话；码不在表里的不猜，给一句通用的话，把交易所的原话折叠在下面。
+//
+// 码表出处与核对状态（读取日期 2026-11-07）：
+// - OKX 的 501xx、600xx 码与含义：OKX API v5 文档的错误码表（www.okx.com/docs-v5/en/#error-code）。这次在云端读不到该页（域名不在允许名单里），
+//   码与含义取自服务里已有的码表（rest.ts，也是「记忆里的文档错误码表」），所以整张 OKX 表**待核对**；
+//   50105 口令不对有第三方说明相互印证（cointech2u 帮助页「Error Code: 50105」，2026-11-07 读：口令区分大小写，忘了就删旧 key 重建）。
+// - 币安 451：HTTP 451「Service unavailable from a restricted location」，币安官方开发者论坛的回复（dev.binance.vision「Socket error: HTTP 1.1.451」，
+//   2026-11-07 读）说因所在地区受限；官方 REST 文档的页面这次没读到，待核对。
+// 提示不含任何密钥内容；原话由服务脱敏后才给出来。
+
+export type ExchangeHint = {
+  /** 指向哪一处；null 是指不到某一个输入（本机时间、权限）。 */
+  field: FailureField | null
+  /** 一句话：哪里不对、怎么办。 */
+  text: string
+  /** 码不在表里时，交易所的原话（界面折叠着给）。 */
+  raw?: string
+}
+
+/** 币安的 HTTP 状态也按码查：451 是地区限制。 */
+export function binanceHint(status: number): ExchangeHint | null {
+  if (status === 451)
+    return {
+      field: 'network',
+      text: t`币安不允许这个网络所在的地区访问（HTTP 451）：换一个网络，或改用别的行情源。`,
+    }
+  return null
+}
+
+function okxHint(code: string): Omit<ExchangeHint, 'raw'> | null {
+  switch (code) {
+    case '50111':
+    case '60005':
+      return { field: 'apiKey', text: t`API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。` }
+    case '50113':
+    case '60007':
+    case '60022':
+      return { field: 'apiSecret', text: t`Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。` }
+    case '50105':
+    case '60024':
+      return {
+        field: 'passphrase',
+        text: t`Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。`,
+      }
+    case '50101':
+      return {
+        field: 'env',
+        text: t`这把密钥和所选环境不符：KATANA 只连 OKX 模拟交易，请用模拟交易（Demo Trading）页面建的 API，不要用实盘的。`,
+      }
+    case '50110':
+      return {
+        field: 'network',
+        text: t`这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。`,
+      }
+    case '50102':
+    case '60006':
+      return { field: null, text: t`本机时间和 OKX 差得太多：校准系统时间后再试。` }
+    case '50030':
+      return { field: null, text: t`这把密钥的权限不够：到 OKX 的 API 管理页给它「读取」权限（不要给提现）。` }
+    case '50100':
+      return { field: null, text: t`这把 API 被 OKX 冻结了：到 OKX 的 API 管理页查看，或重建一把。` }
+    default:
+      return null
+  }
+}
+
+/**
+ * 保存 / 验证失败时怎么对用户说。服务回了交易所的错误码就按码；码不认得，给通用的一句并附上交易所的原话；
+ * 不是交易所拒的（保险箱、本机服务、没拿到响应）返回 null，由调用方照原有的说法写。
+ */
+export function failureHint(provider: string, failure: VaultFailure): ExchangeHint | null {
+  if (failure.code === undefined) return null
+  const known = provider === 'okx' ? okxHint(failure.code) : null
+  if (known) return known
+  return {
+    field: failure.field ?? null,
+    text: t`交易所没有通过这把密钥，这个错误码还没收进排障清单。下面是交易所的原话。`,
+    ...(failure.detail ? { raw: failure.detail } : {}),
+  }
+}

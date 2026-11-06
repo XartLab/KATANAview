@@ -7,7 +7,7 @@
 //   GET    /connections            全部连接：保险箱状态加每个连接的元数据与现状。**不含任何密钥，连末四位也没有**。
 //   GET    /connections/<id>       一个连接的现状；没存过 404。
 //   PUT    /connections/<id>       存：请求体 {provider, env, apiKey, apiSecret, passphrase}，**密钥只经这一次写入**。服务先向提供方发一次只读请求验，
-//                                  没过什么也不存：422 带 {error: 类, message}；保险箱用不了 409；格式不对 400。过了回 {connection, warnings}。
+//                                  没过什么也不存：422 带 {error: 类, message, code?, field?, detail?}（code 是交易所的错误码，field 是出错指向的输入：apiKey / apiSecret / passphrase / env / network，detail 是交易所原话，#1650）；保险箱用不了 409；格式不对 400。过了回 {connection, warnings}。
 //   DELETE /connections/<id>       删密钥；没存过也 200。回全部连接。
 //   POST   /connections/<id>/connect     连上（#1484）：账户通道空着就接它，不然排在已经连上的后面。不动保险箱。回这一行的现状；没存过 404，实盘 409。
 //   POST   /connections/<id>/disconnect  断开：账户通道不再用它的密钥发请求，保险箱里的密钥原样留着；通道让给下一个连上的。回这一行的现状。
