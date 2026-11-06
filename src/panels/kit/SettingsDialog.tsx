@@ -14,7 +14,7 @@ import { Toggle } from '../../ui/Toggle'
 import { Led } from '../../ui/Led'
 import { orderedTools, resolveColumns } from './config'
 import { usePanelHost } from './host'
-import { PanelState } from './PanelState'
+import { PanelState } from '../../ui/PanelState'
 import {
   PANEL_PAGE,
   locateSettings,

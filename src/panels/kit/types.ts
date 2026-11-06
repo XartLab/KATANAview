@@ -184,37 +184,11 @@ export type PanelDialogProps = { ctx: PanelContext; open: boolean; onClose: () =
 
 export type PanelStatus = 'unbuilt' | 'no-symbol' | 'disconnected' | 'empty' | 'loading' | 'ready'
 
-/**
- * 行右边的收藏星（照 TradingView 图型下拉的星）：点星只改收藏，不选这一行、不关菜单。
- * 星的 aria-label 是「收藏：<行名>」/「取消收藏：<行名>」。
- */
-export type MenuFavorite = { on: boolean; onToggle: () => void }
+// 菜单模型只有一份定义，在 ui/MenuEntries.tsx（它只认行怎么画、点了做什么）。
+// 这里作为面板契约的出口再导出：ToolSpec.menu 与各面板 spec 继续从本文件取类型。
+import type { MenuEntry } from '../../ui/MenuEntries'
 
-export type MenuEntry =
-  | {
-      type: 'item'
-      label: string
-      /** 行首的小图标（照 TradingView 图型下拉的图标列）。 */
-      icon?: ReactNode
-      onSelect: () => void
-      disabled?: boolean
-      checked?: boolean
-      hint?: string
-      keys?: string
-      favorite?: MenuFavorite
-    }
-  | {
-      type: 'submenu'
-      label: string
-      icon?: ReactNode
-      entries: MenuEntry[]
-      /** 点这一行本身（不是里面的子项）做的事；子菜单照样打开。 */
-      onSelect?: () => void
-      checked?: boolean
-      keys?: string
-      favorite?: MenuFavorite
-    }
-  | { type: 'separator' }
+export type { MenuEntry } from '../../ui/MenuEntries'
 
 export type ToolSpec = {
   id: string

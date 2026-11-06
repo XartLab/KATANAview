@@ -809,7 +809,7 @@
   min-height: 160px;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
-.kc-qs-results .kc-panel-state {
+.kc-qs-results .k-panel-state {
   padding: 20px 16px;
 }
 
@@ -1605,7 +1605,7 @@
 .kc-goto-message.is-bad {
   color: var(--signal-amber);
 }
-.kc-chart-plot > .kc-panel-state {
+.kc-chart-plot > .k-panel-state {
   position: relative;
   z-index: 1;
   border-radius: 12px;

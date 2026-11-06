@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { bandGrouping } from '../kit/book-band'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
-import { PanelState } from '../kit/PanelState'
+import { PanelState } from '../../ui/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import { readStatsPalette } from '../kit/stats-chart'
-import { StatsHeader } from '../kit/StatsHeader'
+import { compactParts, formatCompact } from '../kit/quantity-format'
 import { formatDayMinute } from '../kit/time-format'
+import { StatsHeader } from '../../ui/StatsHeader'
 import type { PanelContext } from '../kit/types'
 import { LIQUIDITY_STATS_PAINTER, type LiquidityStatsStatus, type LiquidityStatsView } from './liquidity-stats-painter'
 
@@ -87,11 +88,11 @@ function LiquidityStats({
       <StatsHeader
         label={readout?.time ? formatDayMinute(readout.time) : '盘口流动性'}
         hint={HINT}
-        value={readout?.total ?? null}
+        value={readout?.total != null ? compactParts(readout.total) : null}
         change={readout?.change ?? null}
         sides={[
-          { label: '买盘', value: readout?.bid ?? null, tone: 'up' },
-          { label: '卖盘', value: readout?.ask ?? null, tone: 'down' },
+          { label: '买盘', value: readout?.bid != null ? formatCompact(readout.bid) : null, tone: 'up' },
+          { label: '卖盘', value: readout?.ask != null ? formatCompact(readout.ask) : null, tone: 'down' },
         ]}
       />
       <PaintSurface

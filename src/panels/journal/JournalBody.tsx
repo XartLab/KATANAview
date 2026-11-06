@@ -13,7 +13,7 @@ import {
 import { Segmented } from '../../ui/Segmented'
 import '../../styles/journal.css'
 import { usePanelHost } from '../kit/host'
-import { PanelState } from '../kit/PanelState'
+import { PanelState } from '../../ui/PanelState'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { PendingNotice } from '../ledger-tables/PendingNotice'

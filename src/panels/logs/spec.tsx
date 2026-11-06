@@ -1,7 +1,7 @@
 import { ArrowUpToLine, Download, Settings } from 'lucide-react'
 import { LEVEL_NAMES, LOG_LEVELS, log, type LogLevel } from '../../logging/log'
 import { downloadText } from '../kit/download'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/DropdownTool'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { LevelToggle } from './LevelToggle'

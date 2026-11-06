@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
 import { usePanelHost } from '../kit/host'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/DropdownTool'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 

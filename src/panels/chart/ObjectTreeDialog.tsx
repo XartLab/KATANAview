@@ -1,5 +1,5 @@
 import { Eye, EyeOff, X } from 'lucide-react'
-import { PanelState } from '../kit/PanelState'
+import { PanelState } from '../../ui/PanelState'
 import type { Layer, PanelContext } from '../kit/types'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'

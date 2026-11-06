@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { parseFrame, parseSymbolRef } from '@katanaview/market'
 import type { MarketScope } from '../catalog'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/DropdownTool'
 import { templateEntries } from '../kit/TemplatesDialog'
 import { ToolButton } from '../kit/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/common-tools'

@@ -2,7 +2,7 @@ import { useSelector } from '@tanstack/react-store'
 import { boundKeys } from '../../analysis/definition'
 import { builtInTool } from '../../analysis/tools'
 import { usePanelHost } from '../kit/host'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/DropdownTool'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 

@@ -1,8 +1,37 @@
 import { Menu } from '@base-ui/react/menu'
-import type { ReactNode } from 'react'
 import { ChevronRight, Star } from 'lucide-react'
-import { Keys } from '../../ui/Keys'
-import type { MenuEntry } from './types'
+import type { ReactNode } from 'react'
+import { Keys } from './Keys'
+
+/** 行右边的收藏星（照 TradingView 图型下拉的星）：点星只改收藏，不选这一行、不关菜单。 */
+export type MenuFavorite = { on: boolean; onToggle: () => void }
+
+/** 菜单模型：只描述行怎么画、点了做什么，不知道面板、宿主与目录。 */
+export type MenuEntry =
+  | {
+      type: 'item'
+      label: string
+      /** 行首的小图标（照 TradingView 图型下拉的图标列）。 */
+      icon?: ReactNode
+      onSelect: () => void
+      disabled?: boolean
+      checked?: boolean
+      hint?: string
+      keys?: string
+      favorite?: MenuFavorite
+    }
+  | {
+      type: 'submenu'
+      label: string
+      icon?: ReactNode
+      entries: MenuEntry[]
+      /** 点这一行本身（不是里面的子项）做的事；子菜单照样打开。 */
+      onSelect?: () => void
+      checked?: boolean
+      keys?: string
+      favorite?: MenuFavorite
+    }
+  | { type: 'separator' }
 
 /** MenuEntry 数据 → Base UI 菜单项。工具条下拉、⋮ 溢出菜单共用。 */
 export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
@@ -84,33 +113,5 @@ export function MenuEntries({ entries }: { entries: readonly MenuEntry[] }) {
         )
       })}
     </>
-  )
-}
-
-/** 一个按钮 + 下拉菜单（时间框架、比例、交易会话……）。 */
-export function DropdownTool({
-  label,
-  title,
-  entries,
-  className,
-}: {
-  label: ReactNode
-  title: string
-  entries: readonly MenuEntry[]
-  className?: string
-}) {
-  return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger className={`kc-tool${className ? ` ${className}` : ''}`} aria-label={title} title={title}>
-        {label}
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner className="kc-menu-positioner" side="bottom" align="start" sideOffset={2}>
-          <Menu.Popup className="k-pop" aria-label={title}>
-            <MenuEntries entries={entries} />
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
   )
 }

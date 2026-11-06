@@ -1,5 +1,5 @@
 import { priceDecimals, resolveGrouping } from './grouping'
-import { DropdownTool } from './MenuEntries'
+import { DropdownTool } from './DropdownTool'
 import { useResolvedSymbol } from './resolve-symbol'
 import type { MenuEntry, PanelContext } from './types'
 

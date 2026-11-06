@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { log } from '../logging/log'
-import { PanelState } from '../panels/kit/PanelState'
+import { PanelState } from '../ui/PanelState'
 import { Button } from '../ui/Button'
 
 // 一个面板出错只坏它自己（照 Grafana 的面板、VS Code 的视图各自兜底；React 的错误边界）：面板主体渲染或 effect 里抛出的错误

@@ -4,7 +4,7 @@ import { Plus, Search, Star, X, Zap } from 'lucide-react'
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { PanelState } from '../kit/PanelState'
+import { PanelState } from '../../ui/PanelState'
 import { Button } from '../../ui/Button'
 import { Led } from '../../ui/Led'
 import {

@@ -1,7 +1,7 @@
 import { LayoutGrid, Settings } from 'lucide-react'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import { GroupingTool } from '../kit/GroupingTool'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/DropdownTool'
 import { ToolButton } from '../kit/PanelToolbar'
 import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
 import { templateEntries } from '../kit/TemplatesDialog'

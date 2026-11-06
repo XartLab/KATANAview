@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { PaintSurface } from '../kit/PaintSurface'
-import { PanelState } from '../kit/PanelState'
+import { PanelState } from '../../ui/PanelState'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import { readStatsPalette } from '../kit/stats-chart'
-import { StatsHeader } from '../kit/StatsHeader'
+import { compactParts, formatCompact } from '../kit/quantity-format'
 import { formatDayMinute } from '../kit/time-format'
+import { StatsHeader } from '../../ui/StatsHeader'
 import type { PanelContext } from '../kit/types'
 import { VOLUME_STATS_PAINTER, type VolumeStatsStatus, type VolumeStatsView } from './volume-stats-painter'
 
@@ -54,11 +55,11 @@ function VolumeStats({ source, symbol }: { source: string; symbol: string }) {
       <StatsHeader
         label={readout?.time ? formatDayMinute(readout.time) : '24 小时成交额'}
         hint={HINT}
-        value={readout?.total ?? null}
+        value={readout?.total != null ? compactParts(readout.total) : null}
         change={readout?.change ?? null}
         sides={[
-          { label: '主动买', value: readout?.buy ?? null, tone: 'up' },
-          { label: '主动卖', value: readout?.sell ?? null, tone: 'down' },
+          { label: '主动买', value: readout?.buy != null ? formatCompact(readout.buy) : null, tone: 'up' },
+          { label: '主动卖', value: readout?.sell != null ? formatCompact(readout.sell) : null, tone: 'down' },
         ]}
       />
       <PaintSurface

@@ -7,7 +7,7 @@ import { anyConnected, useReplay, useServiceSources } from '../../connections/da
 import { sourceFor } from '../../connections/sources'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
-import { PanelState } from '../kit/PanelState'
+import { PanelState } from '../../ui/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 

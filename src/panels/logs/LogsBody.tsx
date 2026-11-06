@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { LEVEL_NAMES, log, sourceLabel, type LogEntry, type LogLevel } from '../../logging/log'
 import { Button } from '../../ui/Button'
 import { formatTime } from '../kit/time-format'
-import { PanelState } from '../kit/PanelState'
+import { PanelState } from '../../ui/PanelState'
 import type { PanelContext } from '../kit/types'
 import { ROW_HEIGHT, addedAbove, visibleRows } from './logs-view'
 

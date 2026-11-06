@@ -1,23 +1,25 @@
 import { Info, TrendingDown, TrendingUp } from 'lucide-react'
-import { compactParts, formatCompact } from './quantity-format'
 
-// 统计面板（成交量统计、流动性统计）的头部。照 OpenMarket 的 Volume Stats、Liquidity Stats 截图（2026-10-08 读自其用户指南）：
+// 统计面板的头部。照 OpenMarket 的 Volume Stats、Liquidity Stats 截图（2026-10-08 读自其用户指南）：
 // 左上一行小字标题（带说明），下面大字读数（单位写淡），再下面涨跌的百分比牌子；右上两个小标题各带一个读数（买绿卖红）。
-// 指针在图上时，标题换成那一格的时刻，读数换成那一格的。
+// 只吃已经算好、格式化好的值：不知道数量怎么压缩、单位怎么选，也不知道面板。
+// 指针在图上时，调用方把标题与读数换成那一格的。
 
-export type StatsSide = { label: string; value: number | null; tone: 'up' | 'down' }
+/** 已格式化的大读数：数值与单位分开，单位用淡色。 */
+export type StatsValue = { number: string; suffix: string } | null
+
+export type StatsSide = { label: string; value: string | null; tone: 'up' | 'down' }
 
 type Props = {
   label: string
   hint: string
-  value: number | null
+  value: StatsValue
   /** 百分比；没得比时是 null，不显示牌子。 */
   change: number | null
   sides: readonly StatsSide[]
 }
 
 export function StatsHeader({ label, hint, value, change, sides }: Props) {
-  const parts = value === null ? null : compactParts(value)
   return (
     <div className="kc-stats-head">
       <div className="kc-stats-main">
@@ -28,10 +30,10 @@ export function StatsHeader({ label, hint, value, change, sides }: Props) {
           </span>
         </span>
         <span className="kc-stats-value">
-          {parts ? (
+          {value ? (
             <>
-              {parts.number}
-              <span className="kc-stats-suffix">{parts.suffix}</span>
+              {value.number}
+              <span className="kc-stats-suffix">{value.suffix}</span>
             </>
           ) : (
             '—'
@@ -51,7 +53,7 @@ export function StatsHeader({ label, hint, value, change, sides }: Props) {
         {sides.map((side) => (
           <div key={side.label} className="kc-stats-side">
             <dt>{side.label}</dt>
-            <dd className={`is-${side.tone}`}>{side.value === null ? '—' : formatCompact(side.value)}</dd>
+            <dd className={`is-${side.tone}`}>{side.value ?? '—'}</dd>
           </div>
         ))}
       </dl>

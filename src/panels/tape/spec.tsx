@@ -1,6 +1,6 @@
 import { Bell, LayoutGrid, Settings } from 'lucide-react'
 import { clearTool, freezeTool, groupTool, segmentTool, symbolTool } from '../kit/common-tools'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/DropdownTool'
 import { ToolButton } from '../kit/PanelToolbar'
 import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
 import { templateEntries } from '../kit/TemplatesDialog'

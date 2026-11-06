@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { Account, Order } from '@katanaview/ledger'
 import { DataTable } from '../kit/DataTable'
-import { PanelState } from '../kit/PanelState'
+import { PanelState } from '../../ui/PanelState'
 import type { PanelContext } from '../kit/types'
 import { orderRows } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'

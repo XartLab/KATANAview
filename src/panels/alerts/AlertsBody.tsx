@@ -9,7 +9,7 @@ import { Segmented } from '../../ui/Segmented'
 import { Toggle } from '../../ui/Toggle'
 import { statusName, type PriceAlert } from '../kit/alerts'
 import { usePanelHost } from '../kit/host'
-import { PanelState } from '../kit/PanelState'
+import { PanelState } from '../../ui/PanelState'
 import type { ActionResult, PanelContext } from '../kit/types'
 import {
   STATUS_LED,

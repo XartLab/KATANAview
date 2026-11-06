@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { groupTool, symbolTool } from '../kit/common-tools'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/DropdownTool'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { AlertsBody } from './AlertsBody'

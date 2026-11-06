@@ -1,7 +1,7 @@
 import { Menu } from '@base-ui/react/menu'
 import { inferPrecision, type ChartApi, type CrosshairEvent } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { MenuEntries } from '../kit/MenuEntries'
+import { MenuEntries } from '../../ui/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { tradeOrderEntries } from './trade-menu'
 import { priceText } from './trade-overlay'

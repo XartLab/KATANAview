@@ -1,5 +1,5 @@
 import { Eye, EyeOff, Plus, Settings, Upload } from 'lucide-react'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/DropdownTool'
 import { ToolButton } from '../kit/PanelToolbar'
 import type { MenuEntry, PanelContext, ToolSpec } from '../kit/types'
 import { readPending } from './ledger-view'
