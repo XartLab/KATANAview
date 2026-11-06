@@ -22,6 +22,7 @@
     "@katanaview/ledger": "workspace:*",
     "@katanaview/market": "workspace:*",
     "fflate": "0.8.3",
+    "hyparquet-writer": "0.18.0",
     "okx-api": "3.2.8",
     "sirv": "3.0.2",
     "ws": "8.22.1",
@@ -31,6 +32,7 @@
   "devDependencies": {
     "@types/node": "22.20.5",
     "@types/ws": "8.18.2",
+    "hyparquet": "1.32.0",
     "postject": "1.0.0-alpha.6",
     "typescript": "7.0.2"
   }
