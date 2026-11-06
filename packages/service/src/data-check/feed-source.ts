@@ -5,7 +5,6 @@ import {
   instrumentIdOfRef,
   intervalOfOhlcvSchema,
   refOfInstrumentId,
-  type ConvertOptions,
   type Instrument,
 } from '@katanaview/market'
 import {
@@ -81,17 +80,12 @@ export type FeedSourceOptions = {
   directory?: Directory
   /** 目录取不到的原因（给报告提示）。 */
   directoryError?: string
-  /**
-   * exact（默认）：换不成无损的标准记录就抛 NotRepresentableError，同仓库（仓库往返用它）；
-   * nearest：浮点噪声与超大数按 1e-9 四舍五入收下，取整过的字段记在 takeNotes 里（契约检查用它：核对的是数据，不是仓库能不能无损地存）。
-   */
-  precision?: ConvertOptions['precision']
 }
 
 export type FeedSource = DataSource & {
   /** 报告用：没有品种定义时的原因。 */
   readonly directoryError: string | undefined
-  /** 取走并清掉这个序列因取整记下的提示（nearest 模式；exact 模式没有）。 */
+  /** 取走并清掉这个序列因取整记下的提示。 */
   takeNotes(instrument: string, schema: OhlcvSchemaName): string[]
 }
 
@@ -125,8 +119,7 @@ export function createFeedSource(options: FeedSourceOptions): FeedSource {
       rounded.delete(key)
       if (!fields) return []
       return [
-        `${[...fields].map(([field, count]) => `${field} ${count} 根`).join('、')} 的数值比 1e-9 还细或大到双精度装不下，按 1e-9 四舍五入后核对；` +
-          '仓库现在存不下这样的 K 线（bars-standard.ts 要求无损，所以「仓库往返」那一项是未核对）',
+        `${[...fields].map(([field, count]) => `${field} ${count} 根`).join('、')} 的数值比标准精度 1e-9 还细，按 1e-9 取整（四舍六入五成双）后核对`,
       ]
     },
     capabilities,
@@ -160,14 +153,9 @@ export function createFeedSource(options: FeedSourceOptions): FeedSource {
         // 审计会把同一段问好几遍（可重复、切半、limit）：一次请求里每个字段取整了几根，跨请求取最大的，不累加。
         const counts = new Map<string, number>()
         records = bars.map((bar) =>
-          barToOhlcv(
-            schema as OhlcvSchemaName,
-            instrument,
-            bar,
-            options.precision === 'nearest'
-              ? { precision: 'nearest', onRounded: (field) => counts.set(field, (counts.get(field) ?? 0) + 1) }
-              : {},
-          ),
+          barToOhlcv(schema as OhlcvSchemaName, instrument, bar, {
+            onRounded: (field) => counts.set(field, (counts.get(field) ?? 0) + 1),
+          }),
         )
         if (counts.size > 0) {
           const fields = rounded.get(key) ?? new Map<string, number>()

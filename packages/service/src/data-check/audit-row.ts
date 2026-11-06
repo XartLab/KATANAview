@@ -7,7 +7,7 @@ import { EXAMPLE_LIMIT, type CheckRow } from './report.ts'
 // 一次「去问一个标准数据源、按一致性审计逐条检查」落成报告里的一行（决策记录 0046）。
 // 问的过程里出的错怎么记：
 // - 上游取不到（DataSourceError unavailable：连不上、被拒、限频、451……）：未核对，原因照写；不是数据的错，也不是命令的错；
-// - 数据装不进标准（NotRepresentableError：价格比 1e-9 还细、开盘时间没对齐周期，如 OKX 按北京时间开的日线）：未核对，原因照写；
+// - 数据装不进标准（NotRepresentableError：成交量为负、开盘时间没对齐周期，如 OKX 按北京时间开的日线）：未核对，原因照写；
 //   这是转换层的已知限制（warehouse/bars-store.ts 同样「装不下就不存」），不是新出现的数据问题；
 // - 别的错（样本里的品种上游不认识、检查自己抛了意外的错）：失败，把错写出来。
 

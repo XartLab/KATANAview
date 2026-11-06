@@ -78,9 +78,8 @@ async function runSource(
     ...(directory ? { directory } : {}),
     ...(directoryError ? { directoryError } : {}),
   }
-  // 契约检查核对的是数据本身，浮点噪声按 1e-9 取整后照样核对；仓库往返要无损，换不成就是未核对（见 feed-source.ts）。
-  const ds = createFeedSource({ ...common, precision: 'nearest' })
-  const exact = createFeedSource(common)
+  // 数值按标准精度 1e-9 取整后核对（转换层的规则，bars-standard.ts）；取整过的字段写在契约那一行的 notes 里。
+  const ds = createFeedSource(common)
   const settle = options.settleMs ?? DEFAULT_SETTLE_MS
   for (const sample of samples) {
     const subject = sample.instrument
@@ -112,7 +111,7 @@ async function runSource(
       const contract = await auditRow(ds, { source: id, subject, check: `契约 ${history.schema}` }, case_)
       const rounding = ds.takeNotes(subject, history.schema)
       rows.push(rounding.length > 0 ? { ...contract, notes: [...(contract.notes ?? []), ...rounding] } : contract)
-      rows.push(await roundtripRow(exact, { source: id, subject, check: `仓库往返 ${history.schema}` }, case_, options))
+      rows.push(await roundtripRow(ds, { source: id, subject, check: `仓库往返 ${history.schema}` }, case_, options))
       if (user)
         rows.push(await compareRow(ds, { source: id, subject, check: `对比仓库 ${history.schema}` }, case_, user))
     }

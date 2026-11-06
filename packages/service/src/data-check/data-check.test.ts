@@ -102,7 +102,7 @@ describe('契约与不变量：上游给了坏数据就报失败', () => {
       const bad = row(result.report, 'binance', 'BTCUSDT.BINANCE', '契约 ohlcv-1h')
       expect(bad.status).toBe('fail')
       expect(bad.examples?.join('\n')).toContain('ohlc-order')
-      // 同一个品种的永续没弄坏，照样通过；坏的那一项的往返不查不变量，只查落盘无损，所以通过
+      // 同一个品种的永续没弄坏，照样通过；坏的那一项的往返不查不变量，只查落盘，所以通过
       expect(row(result.report, 'binance', 'BTCUSDT-PERP.BINANCE', '契约 ohlcv-1h').status).toBe('pass')
       expect(row(result.report, 'binance', 'BTCUSDT.BINANCE', '仓库往返 ohlcv-1h').status).toBe('pass')
       expect(result.text).toContain('失败')
@@ -167,9 +167,9 @@ describe('连不上的源：未核对，不算命令出错', () => {
   })
 })
 
-describe('装不进无损标准记录的数据', () => {
+describe('比标准精度细、或浮点装不下的数', () => {
   /** 每分钟一根、开盘价带浮点噪声（比 1e-9 还细）的 K 线。 */
-  const noisy = (): SourceHandle => ({
+  const noisy = (volume = 1): SourceHandle => ({
     id: 'okx',
     close: async () => {},
     source: {
@@ -181,7 +181,7 @@ describe('装不进无损标准记录的数据', () => {
             time >= (request.start ?? 0);
             time -= 60_000
           )
-            bars.unshift({ time, open: 1.0000000001, high: 2, low: 1, close: 1.5, volume: 1 })
+            bars.unshift({ time, open: 1.0000000001, high: 2, low: 1, close: 1.5, volume })
           return bars
         },
       } as never,
@@ -192,16 +192,27 @@ describe('装不进无损标准记录的数据', () => {
     samples: [{ ...only('okx').samples[0], history: [{ schema: 'ohlcv-1m' as const, bars: 30, minRecords: 25 }] }],
   }
 
-  it('价格比 1e-9 还细：契约照样核对（按 1e-9 取整）并在提示里写明；仓库往返要无损，那一项是未核对', async () => {
+  it('价格比 1e-9 还细：按 1e-9 取整后核对，取整了哪个字段写在契约那一行的提示里；往返取整后逐位相等，通过', async () => {
     const { runDataCheck } = await import('./run.ts')
     const report = await runDataCheck({ samples: oneMinute, sources: { okx: noisy() }, now: () => NOW })
     const contract = row(report, 'okx', 'BTCUSDT.OKX', '契约 ohlcv-1m')
     expect(contract.status).toBe('pass')
     expect(contract.notes?.join('\n')).toContain('open 30 根')
     const roundtrip = row(report, 'okx', 'BTCUSDT.OKX', '仓库往返 ohlcv-1m')
-    expect(roundtrip.status).toBe('skip')
-    expect(roundtrip.detail).toContain('比 1e-9 还细')
+    expect(roundtrip.status).toBe('pass')
     expect(report.summary.fail).toBe(0)
+  }, 60_000)
+
+  it('9 位小数但大于 2^53 / 1e9 的成交量（OKX 现货真实出现过 9367048.821740005）：不算比标准细，往返通过、没有取整提示', async () => {
+    const { runDataCheck } = await import('./run.ts')
+    const report = await runDataCheck({
+      samples: oneMinute,
+      sources: { okx: noisy(9367048.821740005) },
+      now: () => NOW,
+    })
+    const roundtrip = row(report, 'okx', 'BTCUSDT.OKX', '仓库往返 ohlcv-1m')
+    expect(roundtrip.status).toBe('pass')
+    expect(row(report, 'okx', 'BTCUSDT.OKX', '契约 ohlcv-1m').notes?.join('\n')).not.toContain('volume')
   }, 60_000)
 })
 
