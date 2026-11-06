@@ -25,7 +25,9 @@
   "files": [
     "dist",
     "src",
+    "schema",
     "!src/**/*.test.ts",
+    "!src/conformance",
     "CHANGELOG.md",
     "LICENSE",
     "NOTICE",

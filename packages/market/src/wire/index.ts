@@ -25,6 +25,8 @@ export * from './engine-orders.ts'
 export * from './engine-params.ts'
 export * from './engine.ts'
 export * from './memory-link.ts'
+// 数据接口标准 v1（决策记录 0044）：DBN schema 体系的记录定义、数据源接口、JSON Schema。
+export * from './standard/index.ts'
 // 数据源接口的类型（图表包的 Datafeed）：服务里写数据源适配器时只经市场包的出口引用它们，服务不直接依赖图表包（依赖规则 service-standalone）。
 export type {
   Bar,
