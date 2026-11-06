@@ -1,9 +1,6 @@
 import { useState } from 'react'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { MultiSelect } from '../../ui/MultiSelect'
-import { Segmented } from '../../ui/Segmented'
-import { TextInput } from '../../ui/TextInput'
+import { Button, ConsoleDialog, MultiSelect, Segmented, TextInput } from '@katanaview/ui'
+
 import { usePanelHost } from '../kit/host'
 import { TARGET_MODES, type TargetMode } from '../kit/targets'
 import type { PanelContext } from '../kit/types'

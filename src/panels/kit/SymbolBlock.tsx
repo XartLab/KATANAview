@@ -16,12 +16,11 @@ import {
   type AssetRow,
   type Category,
 } from '@katanaview/market'
-import { AssetIcon, assetName } from '../../ui/AssetIcon'
+import { AssetIcon, assetName, VenueLogo, Button, PanelState } from '@katanaview/ui'
 import { useDirectory } from '../../connections/data-sources'
-import { VenueLogo } from '../../ui/VenueLogo'
-import { Button } from '../../ui/Button'
+
 import { usePanelHost } from './host'
-import { PanelState } from '../../ui/PanelState'
+
 import type { PanelContext } from './types'
 
 // 工具条品种块照 OpenMarket tb-symbol：上行交易所、下行代码。点击开完整搜索；悬停弹快速下拉（quick-symbol-search-dropdown）：

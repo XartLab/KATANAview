@@ -1,7 +1,7 @@
 import { hotkeyText } from '../../hotkeys/match'
 import { Eraser } from 'lucide-react'
-import { LINK_GROUPS, Led } from '../../ui/Led'
-import { Segmented } from '../../ui/Segmented'
+import { LINK_GROUPS, Led, Segmented } from '@katanaview/ui'
+
 import { clearPanel, toggleFreeze } from './freeze-clear'
 import { FreezeTool } from './FreezeTool'
 import { DropdownTool } from './DropdownTool'

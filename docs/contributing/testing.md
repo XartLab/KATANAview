@@ -3,7 +3,7 @@
 - **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了图表或画布上画的面板再跑 `pnpm test:e2e`。
 - **结构检查**（`pnpm lint:structure`，`pnpm test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。
 - **单元测试**（Vitest，Node）：面板契约（设置、列、工具条、模板）、工作区模型、控制器、Agent 接口、市场包解析都直接测；
-  组件用 `react-dom/server` 渲染成字符串测结构（例：`src/ui/Toggle.test.tsx`）。
+  组件用 `react-dom/server` 渲染成字符串测结构（例：`packages/ui/src/Toggle.test.tsx`）。
 - **图表的浏览器测试**见 [图表的测试](../../packages/chart/docs/contributing/testing.md)。
 - **测试要能分辨对错**：新加的测试临时把对应功能关掉，确认它会失败。
 - **测试数据**用模拟市场并固定时间（K 线、逐笔、盘口都是时间的纯函数），不依赖网络；产品里不画任何样本数据，前端也没有内置的模拟行情（#324 PR5 删了进程内那套）。

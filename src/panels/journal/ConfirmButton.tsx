@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Button } from '../../ui/Button'
+import { Button } from '@katanaview/ui'
 
 // 删除这类不能撤回的动作：第一下按钮变成「确认删除？」，再点才做；移开焦点就恢复。台账里的记录是用户敲进去的，误点一下不能就没了。
 

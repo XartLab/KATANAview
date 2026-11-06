@@ -1,7 +1,7 @@
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, Plus, Star, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
-import { NumberInput } from '../../ui/NumberInput'
+import { NumberInput } from '@katanaview/ui'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { set } from './shared'

@@ -3,7 +3,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useSyncExternalStore } from 'react'
 import { MAX_WORKSPACES } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
-import { Button } from '../ui/Button'
+import { Button } from '@katanaview/ui'
 
 // 这个工作区已在另一个窗口打开（多窗口第 1 步，决策记录 0028）：同一个工作区只在一个窗口里看，两个窗口改同一份会互相覆盖。
 // 本窗口不激活它、不写存档；出路：列出当前没被别的窗口占着的工作区（最近用过的在前，每个一个按钮），再加「新建工作区」；没有空闲的就只有新建。

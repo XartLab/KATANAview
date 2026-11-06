@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { formatPrice, formatQty } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { Button, ConsoleDialog } from '@katanaview/ui'
+
 import { usePanelHost } from '../kit/host'
 import { FormMessage } from './FormMessage'
 import { SIDE_NAMES, feeText, formatDateTime, instrumentCode, readPending, type PendingBatch } from './ledger-view'

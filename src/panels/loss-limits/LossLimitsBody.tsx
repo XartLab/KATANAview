@@ -1,7 +1,7 @@
 import '../../styles/loss-limits.css'
 import { useMemo, useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
-import { Button } from '../../ui/Button'
+import { Button } from '@katanaview/ui'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'

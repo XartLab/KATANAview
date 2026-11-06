@@ -1,5 +1,5 @@
-import { Button } from '../ui/Button'
-import { ConsoleDialog } from '../ui/ConsoleDialog'
+import { Button, ConsoleDialog } from '@katanaview/ui'
+
 import { APP_BUILD, APP_COPYRIGHT, APP_VERSION, SOURCE_URL } from './app-info'
 
 /**

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { PaintSurface } from '../kit/PaintSurface'
-import { PanelState } from '../../ui/PanelState'
+import { PanelState, StatsHeader } from '@katanaview/ui'
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import { readStatsPalette } from '../kit/stats-chart'
 import { compactParts, formatCompact } from '../kit/quantity-format'
 import { formatDayMinute } from '../kit/time-format'
-import { StatsHeader } from '../../ui/StatsHeader'
+
 import type { PanelContext } from '../kit/types'
 import { VOLUME_STATS_PAINTER, type VolumeStatsStatus, type VolumeStatsView } from './volume-stats-painter'
 

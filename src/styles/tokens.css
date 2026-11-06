@@ -1,4 +1,4 @@
-/* Generated from design/tokens.json + src/styles/motion.tokens.json by scripts/sync-tokens.mjs. Do not edit. */
+/* Generated from design/tokens.json + packages/ui/src/motion.tokens.json by scripts/sync-tokens.mjs. Do not edit. */
 :root {
   --bg-000: #0b0b09;
   --bg-100: #141311;

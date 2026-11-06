@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import type { LedgerAction, LedgerResult, Playbook } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { TextInput } from '../../ui/TextInput'
+import { Button, ConsoleDialog, TextInput } from '@katanaview/ui'
 
 // 新建 / 编辑剧本的对话框（照 ATAS X Playbooks 的新建窗，#232 实测：说明、Name、Emoji、Description、Cancel / Create）。
 // 做在页面里，不另开窗口；保存走 ledgerAction（playbook.create / playbook.update），台账不收的（重名、名字空）把原因写在窗里。

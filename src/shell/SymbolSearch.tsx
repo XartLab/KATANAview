@@ -42,14 +42,10 @@ import {
   type Quote,
   type SymbolFilter,
 } from '@katanaview/market'
-import { AssetIcon, assetName } from '../ui/AssetIcon'
+import { AssetIcon, assetName, VenueLogo, PanelState, MenuEntries, Button, Led } from '@katanaview/ui'
 import type { DirectoryState } from '../connections/data-sources'
-import { VenueLogo } from '../ui/VenueLogo'
-import { PanelState } from '../ui/PanelState'
-import { MenuEntries } from '../ui/MenuEntries'
+
 import type { ShellDialog } from '../panels/kit/types'
-import { Button } from '../ui/Button'
-import { Led } from '../ui/Led'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
 // 中栏 资产 · 右栏 选中资产在各交易所的全部合约 · 底部键位。品种和行情只来自已连接的数据源；没连接时列表如实为空。

@@ -1,5 +1,5 @@
 // 组件卡 Controls · 快捷键方块。外观是卡上的皮肤（ui.css）。
-import { keyParts, keysText } from '../hotkeys/match'
+import { keyParts, keysText } from './keys-format'
 
 /** 快捷键方块（照 OpenMarket tb-panels__key）：「Mod+Shift+H」拆成三块，Mod 按平台显示成 ⌘ 或 Ctrl。 */
 export function Keys({ combo }: { combo: string }) {

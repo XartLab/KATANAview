@@ -1,9 +1,8 @@
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState } from 'react'
 import { PITCHES, playSound, soundOff, toggledSound } from '../panels/kit/alert-sound'
-import { Button } from '../ui/Button'
-import { Slider } from '../ui/Slider'
-import { Toggle } from '../ui/Toggle'
+import { Button, Slider, Toggle } from '@katanaview/ui'
+
 import type { SettingsPageProps } from './settings-types'
 
 // 「设置 › 声音」（#99、#397）：提示音的总开关、音量与试听。照 ATAS 的声音设置（总开关）与 TradingView 的告警音量；

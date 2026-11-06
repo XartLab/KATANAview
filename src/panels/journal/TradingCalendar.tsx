@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { localClock, calendarMonth, type JournalStats } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
-import { IconButton } from '../../ui/IconButton'
+import { Button, IconButton } from '@katanaview/ui'
+
 import { formatPnl, pnlClass } from './journal-view'
 
 // 交易日历（照 ATAS X Trading Calendar，#232 实测）：月历，每周一行，左侧是周汇总（第 N 周、净盈亏、N 天），日格子写净盈亏和笔数；

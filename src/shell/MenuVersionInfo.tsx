@@ -1,5 +1,5 @@
 import { describeLocalService } from '../connections/local-service'
-import { Led } from '../ui/Led'
+import { Led } from '@katanaview/ui'
 import { APP_BUILD, APP_VERSION } from './app-info'
 import { useLocalService } from './LocalServiceStatus'
 

@@ -15,16 +15,14 @@ import { useSelector } from '@tanstack/react-store'
 import { matchHotkey } from '../../hotkeys/match'
 import { useDirectory } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
-import { Led } from '../../ui/Led'
+import { Led, MenuEntries, PanelState, Button, Keys, VenueLogo, RollingText } from '@katanaview/ui'
 import { usePanelHost } from '../kit/host'
 import { useFlow } from '../kit/flow-client'
-import { MenuEntries } from '../../ui/MenuEntries'
-import { PanelState } from '../../ui/PanelState'
+
 import { resolveSymbol, useResolvedSymbol, type ResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import type { Layer, MenuEntry, PanelContext } from '../kit/types'
-import { Button } from '../../ui/Button'
-import { Keys } from '../../ui/Keys'
+
 import { ALL_DRAWING_TOOLS, CURSOR_GROUP, DRAWING_GROUPS, MEASURE_GROUP, type DrawingGroup } from './drawings'
 import { DataWindow } from './DataWindow'
 import { chartModeOf, runChartModeKey } from './chart-keys'
@@ -37,8 +35,7 @@ import { orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade-m
 import { ToolIcon } from './ToolIcon'
 import { indicatorDef } from './indicators'
 import { parseSymbolRef, tradesRoundTheClock, type Instrument } from '@katanaview/market'
-import { VenueLogo } from '../../ui/VenueLogo'
-import { RollingText } from '../../ui/RollingText'
+
 import {
   chartBarCount,
   chartLastPrice,

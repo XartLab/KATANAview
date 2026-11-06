@@ -12,13 +12,8 @@ import {
   type PriceAlert,
 } from '../panels/kit/alerts'
 import { formatDayMinute } from '../panels/kit/time-format'
-import { Button } from '../ui/Button'
-import { ConsoleDialog } from '../ui/ConsoleDialog'
-import { NumberInput } from '../ui/NumberInput'
-import { Segmented } from '../ui/Segmented'
-import { Select } from '../ui/Select'
-import { TextInput } from '../ui/TextInput'
-import { VenueLogo } from '../ui/VenueLogo'
+import { Button, ConsoleDialog, NumberInput, Segmented, Select, TextInput, VenueLogo } from '@katanaview/ui'
+
 import type { ConsoleController } from '../workspace/store'
 import {
   EXPIRIES,

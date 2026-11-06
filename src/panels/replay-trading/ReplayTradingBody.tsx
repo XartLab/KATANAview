@@ -1,7 +1,7 @@
 import '../../styles/journal.css'
 import '../../styles/replay-trading.css'
 import { usePanelHost } from '../kit/host'
-import { PanelState } from '../../ui/PanelState'
+import { PanelState } from '@katanaview/ui'
 import type { PanelContext } from '../kit/types'
 import { useTrading } from '../kit/use-trading'
 import { LedgerFrame } from '../ledger-tables/LedgerFrame'

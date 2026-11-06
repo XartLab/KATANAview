@@ -1,5 +1,5 @@
 import { isPanelKind, type PanelKind } from '../catalog'
-import { LINK_GROUPS, type LinkGroup } from '../../ui/Led'
+import { LINK_GROUPS, type LinkGroup } from '@katanaview/ui'
 import type { LinkMessage } from './link-bus'
 import type { SettingValue, SyncFlag } from './types'
 

@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useId } from 'react'
-import { snappy } from '../styles/motion'
+import { snappy } from './motion'
 
 // 组件卡 Controls · 分段切换。外观是卡上的皮肤（ui.css）。
 

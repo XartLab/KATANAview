@@ -9,11 +9,8 @@ import {
   sourceDepth,
   type LogLevel,
 } from '../../logging/log'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { NumberInput } from '../../ui/NumberInput'
-import { Segmented } from '../../ui/Segmented'
-import { Select } from '../../ui/Select'
+import { Button, ConsoleDialog, NumberInput, Segmented, Select } from '@katanaview/ui'
+
 import type { PanelContext } from '../kit/types'
 
 // 日志设置（照 ATAS X 8.0.15 Logs settings，2026-10-11 实测，#232）：两页。

@@ -1,14 +1,11 @@
 import { useSelector } from '@tanstack/react-store'
 import { venueById } from '@katanaview/market'
 import { loadDirectory, useDirectory, useServiceSources } from '../connections/data-sources'
-import { VenueLogo } from '../ui/VenueLogo'
-import { PanelState } from '../ui/PanelState'
+import { VenueLogo, PanelState, Button, Toggle, ConsoleDialog, Led } from '@katanaview/ui'
+
 import type { ShellDialog } from '../panels/kit/types'
 import { resolveWatchlist, toggleSymbol, watchlistSymbols, type Watchlist } from '../panels/kit/watchlists'
-import { Button } from '../ui/Button'
-import { Toggle } from '../ui/Toggle'
-import { ConsoleDialog } from '../ui/ConsoleDialog'
-import { Led } from '../ui/Led'
+
 import type { ConsoleController } from '../workspace/store'
 import { findWidget } from '../workspace/model'
 import { specFor } from '../panels/registry'

@@ -1,7 +1,7 @@
 import { Menu } from '@base-ui/react/menu'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { orderedTools } from './config'
-import { MenuEntries } from '../../ui/MenuEntries'
+import { MenuEntries } from '@katanaview/ui'
 import type { MenuEntry, PanelContext, ToolSpec } from './types'
 
 // 面板头工具条照 ATAS X 图表头：左组（品种、周期、绘图、指标……）+ 右组（比例、截图、设置……），

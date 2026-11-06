@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Account } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
+import { Button } from '@katanaview/ui'
 import { ConfirmButton } from '../journal/ConfirmButton'
 import { formatDateTime } from '../journal/journal-view'
 import { usePanelHost } from '../kit/host'

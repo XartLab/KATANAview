@@ -31,6 +31,7 @@ TypeScript pnpm monorepo 的调研（2026-10-17 读，出处与提交号见末�
 | `@katanaview/market` | 是 | 品种身份、目录、搜索、周期聚合和只给开发测试的模拟市场；依赖 chart，所以 chart 得先发布。`./sim` 随包发布，文档里写明只给开发与测试。 |
 | `@katanaview/ledger` | 否，`private` | 交易台账的纯核心，前端与本机服务共用（决策记录 0029）；接口还在随网关搬进服务而变，没有外部使用者。 |
 | `@katanaview/execution` | 否，`private` | 执行网关、交易锁、风控的纯核心，前端与本机服务共用（决策记录 0029）；理由同上。 |
+| `@katanaview/ui` | 否，`private` | 组件库：组件卡的控件、覆层与状态件，皮肤是包里的 `ui.css`。只给本应用用，外观还要跟着组件卡改。 |
 | `@katanaview/service` | 否，`private` | 本机服务，只听 127.0.0.1，协议还在变；用户拿到的是桌面安装包，不是 npm 包。要做成独立命令行工具时再单独立项。 |
 | `@katanaview/desktop` | 否，`private` | Electron 壳，产物是安装包（electron-builder），发在 GitHub Releases，不是库。 |
 | `katana-console`（根） | 否，`private` | 应用本体。 |

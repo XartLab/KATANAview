@@ -11,11 +11,8 @@ import {
   type LimitKind,
 } from '@katanaview/execution'
 import { canon, D, type Account, type Prices } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { NumberInput } from '../../ui/NumberInput'
-import { Segmented } from '../../ui/Segmented'
-import { Select } from '../../ui/Select'
+import { Button, ConsoleDialog, NumberInput, Segmented, Select } from '@katanaview/ui'
+
 import { usePanelHost } from '../kit/host'
 import { FormMessage } from '../ledger-tables/FormMessage'
 import { FormRow } from '../ledger-tables/FormRow'

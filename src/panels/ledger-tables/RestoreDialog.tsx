@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { Button, ConsoleDialog } from '@katanaview/ui'
+
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { FormMessage } from './FormMessage'

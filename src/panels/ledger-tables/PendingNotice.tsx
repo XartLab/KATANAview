@@ -1,4 +1,4 @@
-import { Button } from '../../ui/Button'
+import { Button } from '@katanaview/ui'
 import type { PanelContext } from '../kit/types'
 
 // 表上方的「Agent 补录了 N 笔，待你确认」提示条：交易表和交易日志共用；点「查看…」打开待确认批次对话框（PendingDialog）。

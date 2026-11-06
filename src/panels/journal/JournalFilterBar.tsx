@@ -9,8 +9,8 @@ import {
   type Account,
   type Playbook,
 } from '@katanaview/ledger'
-import { Select } from '../../ui/Select'
-import { TextInput } from '../../ui/TextInput'
+import { Select, TextInput } from '@katanaview/ui'
+
 import type { PanelContext } from '../kit/types'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { playbookLabel } from './PlaybookCell'

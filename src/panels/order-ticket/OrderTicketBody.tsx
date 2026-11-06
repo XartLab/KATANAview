@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { appDefaultQty } from '../../execution/replay-port'
 import type { OrderType } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
-import { Segmented } from '../../ui/Segmented'
-import { TextInput } from '../../ui/TextInput'
+import { Button, Segmented, TextInput, PanelState } from '@katanaview/ui'
+
 import { formatAmount } from '../journal/journal-view'
 import { usePanelHost } from '../kit/host'
-import { PanelState } from '../../ui/PanelState'
+
 import type { PanelContext } from '../kit/types'
 import { useTrading } from '../kit/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'

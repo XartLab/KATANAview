@@ -25,6 +25,6 @@
 
 ## 外观
 
-- 基础件照抄 OpenMarket 实测样式（尺寸、圆角、白色透明度层级、阴影）；KATANA 自有件照组件卡。皮肤都在 `src/ui/ui.css`，
+- 基础件照抄 OpenMarket 实测样式（尺寸、圆角、白色透明度层级、阴影）；KATANA 自有件照组件卡。皮肤都在组件库的 `packages/ui/src/ui.css`，
   颜色用 `design/tokens.json` 生成的 token，不写死颜色。
 - 动效我们自己做（菜单从触发处轻升、对话框升起、弹簧滑移），不做「减少动态效果」，不跟系统的 `prefers-reduced-motion`。

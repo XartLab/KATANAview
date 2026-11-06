@@ -14,11 +14,11 @@ import {
   type MouseEvent,
   type RefObject,
 } from 'react'
-import { AssetIcon } from '../../ui/AssetIcon'
-import { VenueLogo } from '../../ui/VenueLogo'
+import { AssetIcon, VenueLogo, MenuEntries } from '@katanaview/ui'
+
 import { resolveColumns } from '../kit/config'
 import { usePanelHost } from '../kit/host'
-import { MenuEntries } from '../../ui/MenuEntries'
+
 import type { MenuEntry, PanelContext } from '../kit/types'
 import type { Watchlist } from '../kit/watchlists'
 import {

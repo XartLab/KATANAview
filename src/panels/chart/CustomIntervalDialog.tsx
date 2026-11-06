@@ -1,10 +1,8 @@
 import { FRAME_UNIT_NAMES, type FrameUnit } from '@katanaview/market'
 import { useSelector } from '@tanstack/react-store'
 import { useId, useState } from 'react'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { NumberInput } from '../../ui/NumberInput'
-import { Select } from '../../ui/Select'
+import { Button, ConsoleDialog, NumberInput, Select } from '@katanaview/ui'
+
 import { MAX_CUSTOM_INTERVALS, usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { BAR_SIZES, BAR_TYPES, REVERSAL_VALUE, labelOf } from './shared'

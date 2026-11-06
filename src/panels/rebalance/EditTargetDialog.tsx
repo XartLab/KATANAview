@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { MultiSelect } from '../../ui/MultiSelect'
-import { TextInput } from '../../ui/TextInput'
+import { Button, ConsoleDialog, MultiSelect, TextInput } from '@katanaview/ui'
+
 import { usePanelHost } from '../kit/host'
 import type { TargetPortfolio } from '../kit/targets'
 import type { PanelContext } from '../kit/types'

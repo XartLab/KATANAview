@@ -1,7 +1,7 @@
 import type { AccountRiskView } from '@katanaview/execution'
 import type { Account } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
-import { Led } from '../../ui/Led'
+import { Button, Led } from '@katanaview/ui'
+
 import { SOURCE_NAMES } from '../ledger-tables/ledger-view'
 import { UsageBar } from './UsageBar'
 import {

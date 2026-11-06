@@ -1,14 +1,14 @@
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { Button } from '../../ui/Button'
+import { Button, MenuEntries, PanelState } from '@katanaview/ui'
 import { resolveColumns } from '../kit/config'
 import { priceDecimals, resolveGrouping } from '../kit/grouping'
 import { downloadText } from '../kit/download'
-import { MenuEntries } from '../../ui/MenuEntries'
+
 import type { PaintHandle } from '../kit/paint-client'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
-import { PanelState } from '../../ui/PanelState'
+
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import { tableAppearance, tableStyle } from '../kit/table-appearance'

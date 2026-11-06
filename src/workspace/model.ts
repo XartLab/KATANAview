@@ -2,7 +2,7 @@ import { decodeReplaySave, type ReplaySave } from '../connections/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { isLayer } from '../panels/kit/config'
 import type { PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
-import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
+import { LINK_GROUPS, type LinkGroup } from '@katanaview/ui'
 import {
   addSplitLeaf,
   createTemplateTree,

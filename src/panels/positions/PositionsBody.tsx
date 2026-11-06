@@ -1,11 +1,11 @@
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
-import { Button } from '../../ui/Button'
-import { Segmented } from '../../ui/Segmented'
+import { Button, Segmented, PanelState } from '@katanaview/ui'
+
 import { parseSort } from '../kit/data-table-model'
 import { DataTable } from '../kit/DataTable'
 import { usePanelHost } from '../kit/host'
-import { PanelState } from '../../ui/PanelState'
+
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'

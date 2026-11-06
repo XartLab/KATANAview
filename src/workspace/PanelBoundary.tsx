@@ -1,7 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { log } from '../logging/log'
-import { PanelState } from '../ui/PanelState'
-import { Button } from '../ui/Button'
+import { PanelState, Button } from '@katanaview/ui'
 
 // 一个面板出错只坏它自己（照 Grafana 的面板、VS Code 的视图各自兜底；React 的错误边界）：面板主体渲染或 effect 里抛出的错误
 // 停在这个面板里，显示错误与「重新加载」，别的面板与外壳照常。面板实例变了（换品种、改设置，resetKey 换了一个）自动再试一次。

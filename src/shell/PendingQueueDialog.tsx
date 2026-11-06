@@ -2,8 +2,8 @@ import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { AGENT_KIND_NAMES, RESOURCE_INFO } from '../connections/agent-permissions'
 import type { PendingItem } from '../workspace/proposals'
-import { Button } from '../ui/Button'
-import { ConsoleDialog } from '../ui/ConsoleDialog'
+import { Button, ConsoleDialog } from '@katanaview/ui'
+
 import type { ConsoleController } from '../workspace/store'
 import { usePendingItems } from './use-pending-items'
 

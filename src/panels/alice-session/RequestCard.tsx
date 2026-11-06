@@ -1,7 +1,7 @@
 import { CircleHelp, ShieldQuestion } from 'lucide-react'
 import { useState } from 'react'
 import type { AliceRequest } from '../../connections/alice'
-import { Button } from '../../ui/Button'
+import { Button } from '@katanaview/ui'
 
 // Agent 停下来要人回答的卡（#181）：钉在输入框上面，回答是往下走的唯一的路，不让它滚出视野（照 OpenAlice 的做法）。
 // 选项照 Agent 给的原样画，按选项 id 回答，不自己编选项；允许自己写的提问多一个输入框，要保密的用密码框。

@@ -1,4 +1,4 @@
-import { Markdown } from '../../ui/Markdown'
+import { Markdown } from '@katanaview/ui'
 import type { ChatItem } from './chat-items'
 import { ToolStep } from './ToolStep'
 

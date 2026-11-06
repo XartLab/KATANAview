@@ -1,8 +1,8 @@
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory } from '../../connections/data-sources'
-import { Button } from '../../ui/Button'
+import { Button, PanelState } from '@katanaview/ui'
 import { usePanelHost } from './host'
-import { PanelState } from '../../ui/PanelState'
+
 import type { ResolvedSymbol } from './resolve-symbol'
 import type { PanelContext } from './types'
 

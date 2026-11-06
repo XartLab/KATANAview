@@ -1,11 +1,11 @@
 import { Download } from 'lucide-react'
 import { useMemo } from 'react'
 import type { ReplayReport, Playbook } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
+import { Button, PanelState } from '@katanaview/ui'
 import { DataTable } from '../kit/DataTable'
 import { downloadText } from '../kit/download'
 import { usePanelHost } from '../kit/host'
-import { PanelState } from '../../ui/PanelState'
+
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { PanelContext } from '../kit/types'
 import { journalColumns, journalColumnSpecs, JOURNAL_SORT } from '../journal/journal-columns'

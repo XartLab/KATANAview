@@ -1,4 +1,4 @@
-import { Lcd } from '../../ui/Lcd'
+import { Lcd } from '@katanaview/ui'
 import { ENFORCE_TEXT, ENFORCE_TIP } from '../loss-limits/loss-limits-model'
 import { LEVEL_TEXT, type RiskCell } from './risk-board-model'
 

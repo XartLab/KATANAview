@@ -1,4 +1,4 @@
-import { TextInput } from '../../ui/TextInput'
+import { TextInput } from '@katanaview/ui'
 import type { PanelContext } from '../kit/types'
 
 // 工具条上的搜索框（#235）：只搜消息，输入时直接改面板的 query 设置。

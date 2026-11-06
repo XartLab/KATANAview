@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { keyParts, keysText } from '@katanaview/ui'
 import { HOTKEYS } from './hotkey-table'
-import { hotkeyKeys, hotkeyText, isHotkey, keyParts, keysText, matchHotkey, type KeyEventLike } from './match'
+import { hotkeyKeys, hotkeyText, isHotkey, matchHotkey, type KeyEventLike } from './match'
 
 // 键盘事件 ↔ 快捷键表，含 macOS 的映射（对齐表 11.24）。事件手写，不碰浏览器。
 

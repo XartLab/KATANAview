@@ -7,6 +7,7 @@
 | 应用 | `src/` | 外壳、工作区、面板、Agent 接口。 |
 | `@katanaview/chart` | `packages/chart/` | 图表引擎；带历史拆到 KatanaViewChart 仓库，文档在 [packages/chart/docs](../../packages/chart/docs/index.md)。 |
 | `@katanaview/market` | `packages/market/` | 品种身份、交易所目录、品种搜索、周期 id 的文法与周期的桶、数据源的周期合成（`withResample`：数据源只声明原生有哪些周期，别的周期从更小的原生周期合，见下面「周期合成」）、模拟市场（只给开发与测试，见决策记录 0009）。 |
+| `@katanaview/ui` | `packages/ui/` | 组件库：组件卡的控件（按钮、输入、勾选、下拉、滑块、分段、开关）、覆层（对话框、菜单）、状态件（空态、统计头、滚动数字）与快捷键方块，只吃 props。皮肤在包里的 `ui.css`；键的显示（`keyParts`、`keysText`）也在这里，快捷键表与组件库共用一份。 |
 
 | `@katanaview/ledger` | `packages/ledger/` | 交易台账的纯核心（决策记录 0029）：记录格式、十进制、`LedgerAction` 与校验、台账运行时 `createLedger`（存储与多标签页通知经端口接进来）、派生（持仓、开平仓配对、「一笔交易」分笔、MAE / MFE、交易日志统计）、持仓聚合（`portfolio/`：叶行、浮动盈亏、金额合计）。不碰 DOM、IndexedDB、React，前端与以后的本机服务共用。 |
 | `@katanaview/execution` | `packages/execution/` | Execution Gateway 的纯核心（决策记录 0029）：下单网关、全局交易锁、待确认队列、风险限额引擎（`risk/`）、回放场所与撮合、保证金与强平价。只依赖台账包，不碰 Node 与 DOM；现在仍由前端在浏览器里运行，下一步搬进本机服务。 |
@@ -21,9 +22,8 @@
 
 | 层 | 内容 |
 |---|---|
-| `styles/` | 设计 token、动效曲线、应用样式表。 |
-| `hotkeys/` | 快捷键表（决策记录 0015）：全应用键盘命令的动作 ID、中文名、分类、作用范围、默认键；按键匹配（`Mod` 在 macOS 是 ⌘、别处是 Ctrl）与显示。最底层，各处按键处理都查它。 |
-| `ui/` | 组件卡的实现：控件、对话框、状态灯、LCD 读数、品种与交易所图标；一个组件一个文件；皮肤在 `ui.css`。 |
+| `styles/` | 设计 token 与生成好的 CSS 变量、应用自己的样式表（组件皮肤不在这里，跟着组件库走）。 |
+| `hotkeys/` | 快捷键表（决策记录 0015）：全应用键盘命令的动作 ID、中文名、分类、作用范围、默认键；按键匹配（`Mod` 在 macOS 是 ⌘、别处是 Ctrl）。键的显示（`keyParts`、`keysText`）在组件库，两处共用一份。最底层，各处按键处理都查它。 |
 | `connections/` | 本机服务的发现与健康检查（`local-service.ts`，顶栏与连接窗显示状态）；数据源（连接窗里能开关的只读行情）与品种目录；行情回放（`replay.ts`：回放开着时，跟着回放的面板（单图只有发起的那张，全部图表时所有面板）接管回放的交易所，主线程改了发给两个 Worker）。 |
 | `ledger/` | 交易台账在浏览器里的部分（决策记录 0014）：IndexedDB 存储与多标签页同步（`browser.ts` 把它们接给 `@katanaview/ledger` 的 `createLedger`）、CSV 导入导出。台账的记录格式、校验、配对与盈亏、分笔与 MAE / MFE（决策记录 0027）、持仓聚合（#338）都在 `@katanaview/ledger`，没有界面；四张表与交易日志面板读它。 |
 | `execution/` | 前端这一侧的回放来源（`replay-port.ts`，决策记录 0016）：把数据源和回放时钟接成网关要的 `ReplayPort`，以及默认数量、品种规格的取法。Execution Gateway 本体（决策记录 0006、0016：唯一能下单、改单、撤单的地方；全局交易锁、账户绑场所、Agent 的待确认订单队列；回放场所按回放到的真实逐笔撮合，成交经台账的适配器写入口写进台账）、风险限额（决策记录 0021：限额模型、当前值、使用度、放宽的冷却、本机存储，只有 `risk-guard.ts` 能写它的存储）、永续合约的保证金模式与杠杆（决策记录 0026：`margin.ts` 的纯函数）都在 `@katanaview/execution`。没有界面。 |

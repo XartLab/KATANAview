@@ -1,9 +1,9 @@
 import '../../styles/risk-board.css'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
-import { Led } from '../../ui/Led'
+import { Led, PanelState } from '@katanaview/ui'
 import { usePanelHost } from '../kit/host'
-import { PanelState } from '../../ui/PanelState'
+
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { useRiskViews } from '../loss-limits/use-risk-views'

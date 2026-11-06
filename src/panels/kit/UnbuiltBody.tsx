@@ -1,5 +1,5 @@
 import { catalogItem } from '../catalog'
-import { PanelState } from '../../ui/PanelState'
+import { PanelState } from '@katanaview/ui'
 import type { PanelContext } from './types'
 
 /** 目录里有入口、骨架还没做的面板：说明是什么、参照谁，不给假数据。 */

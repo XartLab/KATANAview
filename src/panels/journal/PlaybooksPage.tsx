@@ -8,9 +8,8 @@ import {
   localClock,
   statsByPlaybook,
 } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
-import { IconButton } from '../../ui/IconButton'
-import { PanelState } from '../../ui/PanelState'
+import { Button, IconButton, PanelState } from '@katanaview/ui'
+
 import { ConfirmButton } from './ConfirmButton'
 import { formatAmount, formatPercent, formatPnl, formatRatio, pnlClass } from './journal-view'
 import { PlaybookDialog } from './PlaybookDialog'

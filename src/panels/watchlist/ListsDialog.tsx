@@ -1,11 +1,8 @@
 import { useSelector } from '@tanstack/react-store'
 import { Check, Copy, Eraser, Pencil, Trash2, X } from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { IconButton } from '../../ui/IconButton'
-import { Led } from '../../ui/Led'
-import { TextInput } from '../../ui/TextInput'
+import { Button, ConsoleDialog, IconButton, Led, TextInput } from '@katanaview/ui'
+
 import { usePanelHost } from '../kit/host'
 import type { ActionResult, PanelContext } from '../kit/types'
 import {

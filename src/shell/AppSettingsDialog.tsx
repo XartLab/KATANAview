@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ConsoleDialog } from '../ui/ConsoleDialog'
-import { TextInput } from '../ui/TextInput'
+import { ConsoleDialog, TextInput } from '@katanaview/ui'
+
 import type { ConsoleController } from '../workspace/store'
 import { SETTINGS_PAGES } from './settings-pages'
 import { searchPages } from './settings-search'

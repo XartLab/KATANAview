@@ -1,5 +1,5 @@
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { Button, ConsoleDialog } from '@katanaview/ui'
+
 import type { PanelContext } from '../kit/types'
 import { TimeframePanel } from './TimeframePanel'
 

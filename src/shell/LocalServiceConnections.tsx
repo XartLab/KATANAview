@@ -1,7 +1,7 @@
 import { Server } from 'lucide-react'
 import { describeLocalService, type LocalServiceMonitor } from '../connections/local-service'
 import { describeServiceLink } from '../connections/service-link'
-import { Led } from '../ui/Led'
+import { Led } from '@katanaview/ui'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
 
 // 连接窗里的本机服务一节（决策记录 0020）：状态灯、说明、版本或原因。服务由桌面外壳拉起（或开发时单独起），这里不能开关。

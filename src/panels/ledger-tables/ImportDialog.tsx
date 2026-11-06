@@ -9,11 +9,8 @@ import {
   type CsvProfile,
   type ParsedImport,
 } from '../../ledger/csv'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { Segmented } from '../../ui/Segmented'
-import { Select } from '../../ui/Select'
-import { TextInput } from '../../ui/TextInput'
+import { Button, ConsoleDialog, Segmented, Select, TextInput } from '@katanaview/ui'
+
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { FormMessage } from './FormMessage'

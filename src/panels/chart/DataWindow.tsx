@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 import type { PanelContext } from '../kit/types'
-import { IconButton } from '../../ui/IconButton'
+import { IconButton } from '@katanaview/ui'
 import { dataWindowModel, type DataRow } from './data-window'
 import type { LegendValues } from './LiveChart'
 import { set } from './shared'

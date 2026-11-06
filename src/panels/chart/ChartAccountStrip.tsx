@@ -1,4 +1,4 @@
-import { Button } from '../../ui/Button'
+import { Button } from '@katanaview/ui'
 import type { PanelContext } from '../kit/types'
 import { useTradeScope } from './use-trade-scope'
 

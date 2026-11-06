@@ -2,12 +2,12 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 
-// design/tokens.json + src/styles/motion.tokens.json → src/styles/tokens.css
+// design/tokens.json + packages/ui/src/motion.tokens.json → src/styles/tokens.css
 // token 名与组件卡、原型（prototypes/chart-engine/tokens.css）完全一致，卡里的 CSS 可以原样搬进来。
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const tokens = JSON.parse(readFileSync(resolve(root, 'design/tokens.json'), 'utf8'))
-const motion = JSON.parse(readFileSync(resolve(root, 'src/styles/motion.tokens.json'), 'utf8'))
+const motion = JSON.parse(readFileSync(resolve(root, 'packages/ui/src/motion.tokens.json'), 'utf8'))
 const target = resolve(root, 'src/styles/tokens.css')
 
 const cssValue = (value) => String(value).replace(/\{([^}]+)\}/g, (_, name) => `var(--${name})`)
@@ -50,7 +50,7 @@ for (const name of ['snappy', 'gentle', 'settle']) {
   lines.push(`  --ease-${name}: ${easing};`, `  --dur-${name}: ${ms}ms;`)
 }
 
-const generated = `/* Generated from design/tokens.json + src/styles/motion.tokens.json by scripts/sync-tokens.mjs. Do not edit. */\n:root {\n${lines.join('\n')}\n}\n`
+const generated = `/* Generated from design/tokens.json + packages/ui/src/motion.tokens.json by scripts/sync-tokens.mjs. Do not edit. */\n:root {\n${lines.join('\n')}\n}\n`
 let current = ''
 try {
   current = readFileSync(target, 'utf8')

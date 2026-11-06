@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { JournalStats } from '@katanaview/ledger'
-import { Segmented } from '../../ui/Segmented'
+import { Segmented } from '@katanaview/ui'
 import { AdvancedStats } from './AdvancedStats'
 import { ColumnBars } from './ColumnBars'
 import { formatAmount, formatPnl, performanceBars, type CurveMode } from './journal-view'

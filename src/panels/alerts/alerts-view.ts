@@ -1,5 +1,5 @@
 import { parseSymbolRef } from '@katanaview/market'
-import type { LedState } from '../../ui/Led'
+import type { LedState } from '@katanaview/ui'
 import { PITCHES } from '../kit/alert-sound'
 import { conditionName, type AlertStatus, type AlertTrigger, type PriceAlert } from '../kit/alerts'
 import type { HostWorkspaces } from '../kit/host'

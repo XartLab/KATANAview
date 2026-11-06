@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { Button } from '../../ui/Button'
-import { NumberInput } from '../../ui/NumberInput'
-import { Toggle } from '../../ui/Toggle'
+import { Button, NumberInput, Toggle } from '@katanaview/ui'
+
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import type { TradingState } from '../kit/use-trading'

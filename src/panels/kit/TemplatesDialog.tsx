@@ -1,10 +1,7 @@
 import { Check, Download, Pencil, RotateCcw, Star, Trash2, Upload, X } from 'lucide-react'
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
-import { Button } from '../../ui/Button'
-import { IconButton } from '../../ui/IconButton'
-import { TextInput } from '../../ui/TextInput'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { Led } from '../../ui/Led'
+import { Button, IconButton, TextInput, ConsoleDialog, Led } from '@katanaview/ui'
+
 import { exportTemplate, templateDirty } from './templates'
 import type { ActionResult, MenuEntry, PanelAction, PanelContext } from './types'
 

@@ -7,7 +7,7 @@ import {
   type LocalServiceMonitor,
   type LocalServiceState,
 } from '../connections/local-service'
-import { Led } from '../ui/Led'
+import { Led } from '@katanaview/ui'
 
 /** 本机服务的状态（变了重新渲染）；有组件在看的时候才定时检查。 */
 export function useLocalService(monitor: LocalServiceMonitor = localService): LocalServiceState {

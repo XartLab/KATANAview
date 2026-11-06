@@ -2,19 +2,23 @@ import { Dialog } from '@base-ui/react/dialog'
 import { ArrowDown, ArrowUp, RotateCcw, Trash2, X } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef } from 'react'
-import { Button } from '../../ui/Button'
-import { Checkbox } from '../../ui/Checkbox'
-import { IconButton } from '../../ui/IconButton'
-import { NumberInput } from '../../ui/NumberInput'
-import { MultiSelect } from '../../ui/MultiSelect'
-import { Select } from '../../ui/Select'
-import { Slider } from '../../ui/Slider'
-import { TextInput } from '../../ui/TextInput'
-import { Toggle } from '../../ui/Toggle'
-import { Led } from '../../ui/Led'
+import {
+  Button,
+  Checkbox,
+  IconButton,
+  NumberInput,
+  MultiSelect,
+  Select,
+  Slider,
+  TextInput,
+  Toggle,
+  Led,
+  PanelState,
+} from '@katanaview/ui'
+
 import { orderedTools, resolveColumns } from './config'
 import { usePanelHost } from './host'
-import { PanelState } from '../../ui/PanelState'
+
 import {
   PANEL_PAGE,
   locateSettings,

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { parseSymbolRef } from '@katanaview/market'
-import { AssetIcon } from '../../ui/AssetIcon'
-import { VenueLogo } from '../../ui/VenueLogo'
+import { AssetIcon, VenueLogo, PanelState } from '@katanaview/ui'
+
 import { bandGrouping } from '../kit/book-band'
 import { PaintSurface } from '../kit/PaintSurface'
 import { missingReason } from '../kit/missing-reason'
-import { PanelState } from '../../ui/PanelState'
+
 import { useResolvedSymbol } from '../kit/resolve-symbol'
 import { SymbolState } from '../kit/SymbolState'
 import { formatTime } from '../kit/time-format'

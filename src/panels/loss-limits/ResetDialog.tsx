@@ -1,5 +1,4 @@
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { Button, ConsoleDialog } from '@katanaview/ui'
 
 // 重置风控设置前的确认：重置会清掉所有账户的限额、待生效的放宽和触发历史，没法撤销（设计评审 #352：撤销不了的破坏性操作弹确认）。
 

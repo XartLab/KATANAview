@@ -1,10 +1,8 @@
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
 import { formatAvgPrice, formatMoneyAmount, formatQty, dec, type Order } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
-import { Checkbox } from '../../ui/Checkbox'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { TextInput } from '../../ui/TextInput'
+import { Button, Checkbox, ConsoleDialog, TextInput } from '@katanaview/ui'
+
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
 import { FormMessage } from '../ledger-tables/FormMessage'

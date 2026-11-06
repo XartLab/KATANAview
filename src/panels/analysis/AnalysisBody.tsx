@@ -5,9 +5,9 @@ import type { AnalysisEnv } from '../../analysis/functions'
 import { builtInTool } from '../../analysis/tools'
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
-import { Button } from '../../ui/Button'
+import { Button, PanelState } from '@katanaview/ui'
 import { usePanelHost } from '../kit/host'
-import { PanelState } from '../../ui/PanelState'
+
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/watchlists'
 

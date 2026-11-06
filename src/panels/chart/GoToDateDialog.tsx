@@ -1,8 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { Segmented } from '../../ui/Segmented'
-import { TextInput } from '../../ui/TextInput'
+import { Button, ConsoleDialog, Segmented, TextInput } from '@katanaview/ui'
+
 import type { PanelContext } from '../kit/types'
 import { goToTime, showCustomRange, viewOf, type GoResult } from './go-to'
 import { dayBounds, parseDateTime, RANGE_PRESETS, rangeStart, toInputs, type Zone } from './go-to-date'

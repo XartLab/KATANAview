@@ -12,8 +12,8 @@ import {
   dec,
   type Account,
 } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
-import { Segmented } from '../../ui/Segmented'
+import { Button, Segmented } from '@katanaview/ui'
+
 import { ConfirmButton } from '../journal/ConfirmButton'
 import { annualDaysOf, formatDateTime, pnlClass } from '../journal/journal-view'
 import { downloadText } from '../kit/download'

@@ -9,9 +9,7 @@ import {
 } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { isBuilt } from '../panels/registry'
-import { Button } from '../ui/Button'
-import { ConsoleDialog } from '../ui/ConsoleDialog'
-import { Led, LINK_GROUPS } from '../ui/Led'
+import { Button, ConsoleDialog, Led, LINK_GROUPS } from '@katanaview/ui'
 
 // 「菜单 › 工作区 › 工作区管理」：五个按钮：导入 · 导出 · 添加 · 加载 · 保存。每次打开由父组件换 key 重新挂载，选中行与提示从头来。
 export function WorkspaceManagerDialog({

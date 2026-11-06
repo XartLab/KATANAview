@@ -1,6 +1,6 @@
 import { Menu } from '@base-ui/react/menu'
 import type { ReactNode } from 'react'
-import { MenuEntries, type MenuEntry } from '../../ui/MenuEntries'
+import { MenuEntries, type MenuEntry } from '@katanaview/ui'
 
 /** 一个按钮 + 下拉菜单（时间框架、比例、交易会话……）。按钮与位置层用面板工具条的样式。 */
 export function DropdownTool({

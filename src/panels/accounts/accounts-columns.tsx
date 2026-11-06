@@ -1,4 +1,4 @@
-import { Led } from '../../ui/Led'
+import { Led } from '@katanaview/ui'
 import type { DataColumn } from '../kit/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH, NO_BROKER_DATA, SOURCE_NAMES, accountCell, sign, type AccountRow } from '../ledger-tables/ledger-view'

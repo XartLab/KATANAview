@@ -29,7 +29,7 @@ import {
 import { parseDec } from '@katanaview/ledger'
 import { resolveColumns } from './config'
 import { downloadText } from './download'
-import { MenuEntries } from '../../ui/MenuEntries'
+import { MenuEntries } from '@katanaview/ui'
 import {
   EMPTY_SELECTION,
   clickSelection,

@@ -6,10 +6,8 @@ import type { CatalogEntry, PanelKind } from '../panels/catalog'
 import type { PanelInstance } from '../panels/kit/types'
 import { panelName } from '../panels/registry'
 import { CatalogItems } from '../panels/CatalogItems'
-import { Button } from '../ui/Button'
-import { IconButton } from '../ui/IconButton'
-import { TextInput } from '../ui/TextInput'
-import { ConsoleDialog } from '../ui/ConsoleDialog'
+import { Button, IconButton, TextInput, ConsoleDialog } from '@katanaview/ui'
+
 import { tabKeyAction } from './pane-tabs'
 
 // 格子外壳照 ATAS X：一行薄头（工具条或标题 + 最大化 + 关闭），头部右键是窗口操作菜单，

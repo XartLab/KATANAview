@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { Button } from '../../ui/Button'
+import { Button, PanelState } from '@katanaview/ui'
 import { DataTable } from '../kit/DataTable'
-import { PanelState } from '../../ui/PanelState'
+
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccounts } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'

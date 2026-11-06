@@ -1,6 +1,6 @@
 import type { FocusEvent } from 'react'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { TextInput } from '../../ui/TextInput'
+import { ConsoleDialog, TextInput } from '@katanaview/ui'
+
 import { parseIntervalInput } from './interval-input'
 
 // 「改周期」小框（#225 PR 4，对齐表 TradingView 6.12）：图上第一个键是数字或逗号时打开，数字预填在框里、光标在末尾，

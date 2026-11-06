@@ -16,10 +16,8 @@ import {
   type Resource,
 } from '../connections/agent-permissions'
 import { log } from '../logging/log'
-import { Button } from '../ui/Button'
-import { Checkbox } from '../ui/Checkbox'
-import { IconButton } from '../ui/IconButton'
-import { Segmented } from '../ui/Segmented'
+import { Button, Checkbox, IconButton, Segmented } from '@katanaview/ui'
+
 import type { ConsoleController } from '../workspace/store'
 
 // 连接窗里的 Agent 权限（#266，决策记录 0018）：每个连上来过的 Agent 一行，展开后设六项资源的档位和工作区范围。

@@ -2,9 +2,7 @@ import { Bot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { agentClient, SIM_AGENT_AVAILABLE, type AgentId, type AgentPref } from '../connections/agents'
 import type { AliceClient } from '../connections/alice'
-import { Led } from '../ui/Led'
-import { TextInput } from '../ui/TextInput'
-import { Toggle } from '../ui/Toggle'
+import { Led, TextInput, Toggle } from '@katanaview/ui'
 
 // 连接窗里的 Agent 一节（#181）：对话里的 Agent 接本机的 OpenAlice；开发与测试构建里多一个模拟 Agent。同一时间只连一个。
 // 连着 OpenAlice 时探一次它的 /api/version，状态灯照实说：连上了（带版本）、连不上（带原因）。

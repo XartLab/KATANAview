@@ -1,10 +1,7 @@
 import { Eye, EyeOff, X } from 'lucide-react'
-import { PanelState } from '../../ui/PanelState'
+import { PanelState, Button, IconButton, ConsoleDialog, Led } from '@katanaview/ui'
 import type { Layer, PanelContext } from '../kit/types'
-import { Button } from '../../ui/Button'
-import { IconButton } from '../../ui/IconButton'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { Led } from '../../ui/Led'
+
 import { indicatorDef } from './indicators'
 import { isCompare } from './compare'
 import { timeframeLabel } from './shared'

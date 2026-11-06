@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { useRef, useState, type PointerEvent } from 'react'
-import { gentle } from '../../styles/motion'
+import { gentle } from '@katanaview/ui'
 import type { ActionResult } from '../kit/types'
 import { WEIGHT_SNAP } from '../kit/targets'
 

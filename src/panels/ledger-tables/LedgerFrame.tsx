@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { Button } from '../../ui/Button'
-import { PanelState } from '../../ui/PanelState'
+import { Button, PanelState } from '@katanaview/ui'
+
 import type { PanelContext } from '../kit/types'
 import { useLedgerState } from './use-ledger'
 

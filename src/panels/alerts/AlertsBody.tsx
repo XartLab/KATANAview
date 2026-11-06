@@ -2,14 +2,11 @@ import { useSelector } from '@tanstack/react-store'
 import { Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { useDirectory } from '../../connections/data-sources'
-import { Button } from '../../ui/Button'
-import { IconButton } from '../../ui/IconButton'
-import { Led } from '../../ui/Led'
-import { Segmented } from '../../ui/Segmented'
-import { Toggle } from '../../ui/Toggle'
+import { Button, IconButton, Led, Segmented, Toggle, PanelState } from '@katanaview/ui'
+
 import { statusName, type PriceAlert } from '../kit/alerts'
 import { usePanelHost } from '../kit/host'
-import { PanelState } from '../../ui/PanelState'
+
 import type { ActionResult, PanelContext } from '../kit/types'
 import {
   STATUS_LED,

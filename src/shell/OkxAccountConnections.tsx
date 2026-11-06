@@ -10,9 +10,8 @@ import {
   type OkxAccountStore,
 } from '../connections/okx-account'
 import { describeLocalService, localService, type LocalServiceMonitor } from '../connections/local-service'
-import { Button } from '../ui/Button'
-import { Led } from '../ui/Led'
-import { TextInput } from '../ui/TextInput'
+import { Button, Led, TextInput } from '@katanaview/ui'
+
 import { useLocalService } from './LocalServiceStatus'
 import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
 

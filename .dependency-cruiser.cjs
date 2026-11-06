@@ -134,12 +134,13 @@ module.exports = {
       name: 'app-uses-package-entry',
       severity: 'error',
       comment:
-        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing）引入，不许伸手进包的内部文件。',
+        '应用只能从包的出口（@katanaview/chart、@katanaview/chart/gpu、@katanaview/market、@katanaview/market/wire、@katanaview/market/sim、@katanaview/ledger、@katanaview/ledger/testing、@katanaview/execution、@katanaview/execution/testing、@katanaview/ui）引入，不许伸手进包的内部文件。' +
+        '组件库的皮肤 ui.css 是它的第二个出口（package.json 的 exports 里写着），应用在 main.tsx 引一次。',
       from: { path: '^src/' },
       to: {
         path: '^packages/[^/]+/src/(?!index\\.ts$)',
         pathNot:
-          '^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
+          '^packages/ui/src/ui\\.css$|^packages/(chart/src/gpu|market/src/(wire|sim))/index\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/test-port\\.ts$',
       },
     },
     {
@@ -163,22 +164,30 @@ module.exports = {
       from: { path: '^src/main\\.tsx$' },
       to: { path: '^packages/chart/src/gpu/', reachable: true },
     },
-    // 应用内部分层，从下到上：styles → ui、connections → analysis → panels（kit 在 chart 之下）→ workspace → agent → shell → router、main。
-    // 只许往下依赖；测试文件可以跨层拿夹具。
+    // 应用内部分层，从下到上：组件库（@katanaview/ui）、styles → hotkeys、connections → analysis → panels（kit 在 chart 之下）
+    // → workspace → agent → shell → router、main。只许往下依赖；测试文件可以跨层拿夹具。
     {
       name: 'app-styles-is-base',
       severity: 'error',
-      comment: 'styles 是最底层：动效与设计令牌，不依赖应用里的其他目录。',
+      comment: 'styles 是最底层：设计令牌与几处全局皮肤，不依赖应用里的其他目录。',
       from: { path: '^src/styles/', pathNot: '\\.test\\.tsx?$' },
       to: { path: '^src/(?!styles/)' },
     },
     {
-      name: 'app-ui-is-base',
+      name: 'ui-standalone',
       severity: 'error',
       comment:
-        'ui 是组件卡的实现，只依赖 styles 与最底层的 hotkeys（快捷键方块按平台显示键）；不知道面板、工作区、外壳。',
-      from: { path: '^src/ui/', pathNot: '\\.test\\.tsx?$' },
-      to: { path: '^src/(?!ui/|styles/|hotkeys/)' },
+        '组件库（packages/ui）能单独成仓库：只有第三方依赖与自己的 ui.css，不依赖应用，也不依赖别的包的实现。应用与快捷键表都从它的出口引入。',
+      from: { path: '^packages/ui/' },
+      to: { path: '^(src|packages/(chart|ledger|execution|service|desktop))/' },
+    },
+    {
+      name: 'ui-market-types-only',
+      severity: 'error',
+      comment:
+        '组件库只用市场包定义的类型（Venue 这类品种身份），不调用市场包的代码：库要能单独成仓库，市场目录的实现在应用里接。',
+      from: { path: '^packages/ui/src/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^packages/market/', dependencyTypesNot: ['type-only'] },
     },
     {
       name: 'app-hotkeys-is-base',

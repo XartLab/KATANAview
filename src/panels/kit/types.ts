@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { ReplaySave } from '../../connections/replay'
-import type { LinkGroup } from '../../ui/Led'
+import type { LinkGroup, MenuEntry } from '@katanaview/ui'
 import type { AlertCondition } from './alerts'
 import type { MarketScope, PanelKind } from '../catalog'
 
@@ -184,11 +184,9 @@ export type PanelDialogProps = { ctx: PanelContext; open: boolean; onClose: () =
 
 export type PanelStatus = 'unbuilt' | 'no-symbol' | 'disconnected' | 'empty' | 'loading' | 'ready'
 
-// 菜单模型只有一份定义，在 ui/MenuEntries.tsx（它只认行怎么画、点了做什么）。
+// 菜单模型只有一份定义，在组件库的 MenuEntries（它只认行怎么画、点了做什么）。
 // 这里作为面板契约的出口再导出：ToolSpec.menu 与各面板 spec 继续从本文件取类型。
-import type { MenuEntry } from '../../ui/MenuEntries'
-
-export type { MenuEntry } from '../../ui/MenuEntries'
+export type { MenuEntry } from '@katanaview/ui'
 
 export type ToolSpec = {
   id: string

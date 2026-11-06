@@ -11,8 +11,8 @@ import {
   type Account,
   type InstrumentSpec,
 } from '@katanaview/ledger'
-import { Button } from '../../ui/Button'
-import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { Button, ConsoleDialog } from '@katanaview/ui'
+
 import { ConfirmButton } from '../journal/ConfirmButton'
 import { formatDateTime } from '../journal/journal-view'
 import type { Zone } from '../kit/zone-time'
