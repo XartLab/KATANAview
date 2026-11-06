@@ -172,7 +172,10 @@ export function instrumentOfId(id: string): Instrument | null {
 
 // ---------- K 线 ----------
 
-export function checkOhlcv(records: readonly RecordOf<'ohlcv-1m'>[]): Violation[] {
+/** 任一周期的 K 线记录；各周期的字段相同，只有 rtype 不同。 */
+export type OhlcvRecord = RecordOf<'ohlcv-1s' | 'ohlcv-1m' | 'ohlcv-1h' | 'ohlcv-1d'>
+
+export function checkOhlcv(records: readonly OhlcvRecord[]): Violation[] {
   const out: Violation[] = []
   records.forEach((bar, index) => {
     const { open, high, low, close } = bar
@@ -232,7 +235,7 @@ export type LimitReport = { violations: Violation[]; checkedDays: string[]; exem
  * 例外：规则里当天不设涨跌幅（新股上市前几个交易日，按定义里的上市日期算）记在 exemptDays，源不用给涨跌停价。
  */
 export function checkPriceLimits(
-  bars: readonly RecordOf<'ohlcv-1m'>[],
+  bars: readonly OhlcvRecord[],
   statistics: readonly Statistic[],
   instrument: Instrument,
 ): LimitReport {
