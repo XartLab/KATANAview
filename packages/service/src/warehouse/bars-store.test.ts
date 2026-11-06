@@ -131,13 +131,13 @@ describe('块的读写', () => {
     expect((await warehouse.list()).map((s) => s.instrument)).toEqual(['BTCUSDT-PERP.BINANCE'])
   })
 
-  it('装不下的不存（也不报错）：非标准周期、没登记的数据源、浮点误差的产物、买入量比成交量还大、只读', async () => {
+  it('装不下的不存（也不报错）：非标准周期、没登记的数据源、成交量为负、买入量比成交量还大、只读', async () => {
     const store = createWarehouseBarStore({ warehouse })
     await store.write(chunk({ interval: 'M5' }), dailyBars(3))
     await store.write(chunk({ symbol: 'AAPL@nasdaq' }), dailyBars(3))
     await store.write(
       chunk(),
-      dailyBars(3).map((b) => ({ ...b, volume: 0.1 + 0.2 })),
+      dailyBars(3).map((b) => ({ ...b, volume: -1 })),
     )
     await store.write(
       chunk({ symbol: 'ETHUSDT@binance' }),
@@ -270,7 +270,7 @@ describe('没过完的最新一块：refresh', () => {
     expect(a).toEqual(b)
     expect(state.asked).toHaveLength(1)
 
-    const odd = async () => [{ time: T0 + 10 * DAY, open: 1.23e-10, high: 2, low: 1, close: 1.5, volume: 1 }]
+    const odd = async () => [{ time: T0 + 10 * DAY, open: 1, high: 2, low: 1, close: 1.5, volume: -1 }]
     let asked = 0
     const counting = async (start: number, end: number) => {
       asked++

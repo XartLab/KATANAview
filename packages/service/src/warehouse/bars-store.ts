@@ -21,7 +21,7 @@ import type { Warehouse } from './warehouse.ts'
 // 旧的磁盘块缓存已经去掉（仓库是唯一的本地存储）：仓库装不下的块不存，下次再问数据源，是缓存没命中、不是错误：
 // - 逐笔（下一票接进仓库）；
 // - 不是标准四个周期的 K 线（M5、H4 之类）；
-// - 价格比 1e-9 还细、开盘时间没对齐周期、买入量超出 [0, 成交量] 的（OKX 按北京时间开的日线）：见 bars-standard.ts 的 NotRepresentableError。
+// - 成交量为负、开盘时间没对齐周期、买入量超出 [0, 成交量] 的（OKX 按北京时间开的日线）：见 bars-standard.ts 的 NotRepresentableError。
 // 币安 K 线的主动买入量存在仓库里（标准 ohlcv 的扩展字段 x_buy_volume，0044）。
 // 「装不下」是逐块判断的：转换抛 NotRepresentableError 就这一块不存，别的块照进仓库。
 // 没过完的最新一块走 refresh：读仓库已有的，只向数据源要缺的那一段（Warehouse.update，从最后一个闭合覆盖接着取、替换最后一根暂定的），
