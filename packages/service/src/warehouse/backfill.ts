@@ -73,23 +73,37 @@ export async function runBackfill(options: BackfillOptions): Promise<BackfillRep
     if (options.only !== undefined && series.source !== options.only) continue
     const source = options.sourceOf(series)
     if (!source) continue
+    // 正在取的这一段：出错时把原因记在它名下（出错发生在 findGaps 里就没有这一段，不记）
+    let current: Interval | undefined
     try {
       const gaps = await findGaps(warehouse, series, { now: options.now, settleMs: options.settleMs })
       for (const chunk of gaps.flatMap((gap) => chunksOf(series.schema, gap))) {
         signal.throwIfAborted()
+        current = chunk
         const records = await runInBackground(() => source.fetch(series, chunk.from, chunk.to, signal))
         if (records.length === 0) {
           const reason = classifyEmpty(series.instrument, chunk.from, chunk.to)
           report.empty.push({ series, from: chunk.from, to: chunk.to, reason })
           log?.(`回补 ${series.schema} ${series.instrument}：源回了 0 行（${reason}）`)
-          if (reason === 'source-returned-empty') continue
+          if (reason === 'source-returned-empty') {
+            await warehouse.recordFetch(series, { source: source.id, result: reason, from: chunk.from, to: chunk.to })
+            continue
+          }
         }
         await warehouse.put({ ...series, source: source.id, records, from: chunk.from, to: chunk.to })
+        await warehouse.recordFetch(series, {
+          source: source.id,
+          result: records.length === 0 ? 'confirmed-no-data' : 'rows',
+          from: chunk.from,
+          to: chunk.to,
+          ...(records.length === 0 ? {} : { rows: records.length }),
+        })
         report.filled.push({ series, from: chunk.from, to: chunk.to, rows: records.length })
       }
     } catch (error) {
       if (signal.aborted) throw error
       const reason = error instanceof Error ? error.message : String(error)
+      if (current) await warehouse.recordFetch(series, { source: source.id, result: 'failed', ...current, reason })
       report.skipped.push({ series, reason })
       log?.(`回补跳过 ${series.schema} ${series.instrument}：${reason}`)
     }

@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vite-plus/
 import { DataSourceError, msToNs, type DataSource, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
 import { FAST } from '../dev/binance-test-support.ts'
 import { filePath } from '../warehouse/layout.ts'
-import { openWarehouse } from '../warehouse/warehouse.ts'
+import { openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
 import { createFeedSource } from './feed-source.ts'
 import { main, parseArgs } from './main.ts'
 import { renderTable, type Report } from './report.ts'
@@ -356,7 +356,8 @@ describe('仓库体检与跨源对比（只读）', () => {
     expect(await snapshot(dir)).toEqual(before)
   }, 120_000)
 
-  it('覆盖里有缺口：「覆盖与缺口」是提示，不算失败（--strict 也不算），单列一节写缺哪些天与位置', async () => {
+  /** 10-12 到 10-14、10-16 到 10-20 取过，中间 10-14、10-15 两个交易日是缺口；after 在关仓库前做点什么（比如记取数结果）。 */
+  async function gappedWarehouse(after?: (warehouse: Warehouse) => Promise<void>) {
     const dir = join(await scratch(), 'warehouse')
     const warehouse = await openWarehouse({ dir, now: () => NOW })
     const day = (n: number) => msToNs(Date.UTC(2026, 9, n))
@@ -384,7 +385,13 @@ describe('仓库体检与跨源对比（只读）', () => {
         to: day(to),
       })
     }
+    await after?.(warehouse)
     await warehouse.close()
+    return dir
+  }
+
+  it('覆盖里有缺口：「覆盖与缺口」是提示，不算失败（--strict 也不算），单列一节写缺哪些天与位置', async () => {
+    const dir = await gappedWarehouse()
     const result = await run(['--warehouse', dir, '--only', 'ashare', '--strict'], fakes.env, WAREHOUSE_SAMPLES)
     const gap = row(result.report, 'ashare', 'ohlcv-1d 600519.XSHG', '仓库覆盖与缺口')
     expect(gap.status).toBe('hint')
@@ -392,12 +399,64 @@ describe('仓库体检与跨源对比（只读）', () => {
     expect(gap.examples).toHaveLength(1)
     expect(gap.examples![0]).toContain('2026-10-14 到 2026-10-16（不含），缺 2 个交易日')
     expect(gap.examples![0]).toContain('夹在已存的两段中间')
-    expect(gap.notes?.join('\n')).toContain('不落盘')
+    expect(gap.examples![0]).toContain('没有取数记录')
     expect(result.report.summary.fail).toBe(0)
     expect(result.report.summary.hint).toBeGreaterThan(0)
     expect(result.text).toContain('提示（不算失败，--strict 也不算）')
     expect(result.text).toContain('2026-10-14 到 2026-10-16（不含）')
     expect(result.code).toBe(0)
+  }, 120_000)
+
+  it('缺口一节带出上次取数的原因：失败的原文、源返回空；记录对不上这一段时说明分区最近取的是别的段', async () => {
+    const day = (n: number) => msToNs(Date.UTC(2026, 9, n))
+    const dir = await gappedWarehouse(async (warehouse) => {
+      const series = { schema: 'ohlcv-1d' as const, instrument: '600519.XSHG' }
+      await warehouse.recordFetch(series, {
+        source: 'ashare',
+        result: 'failed',
+        reason: 'HTTP 503',
+        from: day(14),
+        to: day(16),
+      })
+    })
+    const failed = row(
+      (await run(['--warehouse', dir, '--only', 'ashare'], fakes.env, WAREHOUSE_SAMPLES)).report,
+      'ashare',
+      'ohlcv-1d 600519.XSHG',
+      '仓库覆盖与缺口',
+    )
+    expect(failed.examples![0]).toContain('请求失败：HTTP 503')
+    expect(failed.examples![0]).toContain('源 ashare')
+    expect(failed.examples![0]).toContain('2026-10-14 到 2026-10-16（不含）')
+
+    const empty = await gappedWarehouse(async (warehouse) => {
+      await warehouse.recordFetch(
+        { schema: 'ohlcv-1d', instrument: '600519.XSHG' },
+        { source: 'ashare', result: 'source-returned-empty', from: day(14), to: day(16) },
+      )
+    })
+    const emptyRow = row(
+      (await run(['--warehouse', empty, '--only', 'ashare'], fakes.env, WAREHOUSE_SAMPLES)).report,
+      'ashare',
+      'ohlcv-1d 600519.XSHG',
+      '仓库覆盖与缺口',
+    )
+    expect(emptyRow.examples![0]).toContain('源返回空')
+
+    const other = await gappedWarehouse(async (warehouse) => {
+      await warehouse.recordFetch(
+        { schema: 'ohlcv-1d', instrument: '600519.XSHG' },
+        { source: 'ashare', result: 'rows', rows: 2, from: day(16), to: day(20) },
+      )
+    })
+    const otherRow = row(
+      (await run(['--warehouse', other, '--only', 'ashare'], fakes.env, WAREHOUSE_SAMPLES)).report,
+      'ashare',
+      'ohlcv-1d 600519.XSHG',
+      '仓库覆盖与缺口',
+    )
+    expect(otherRow.examples![0]).toContain('没有这一段的取数记录')
+    expect(otherRow.examples![0]).toContain('拿到 2 行')
   }, 120_000)
 
   it('数据源回了空却被记成已覆盖（日历上本该有交易）：「空应答记录」是提示', async () => {
