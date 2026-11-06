@@ -47,6 +47,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         credentials: production.credentials,
         ...(production.connections ? { connections: production.connections } : {}),
         dataSources: production.dataSources,
+        ashareRouting: production.ashareRouting,
         historyCache: production.historyControl,
       })
       starting = Promise.resolve(service)

@@ -466,6 +466,11 @@ msgid "{base}：规格里没有 data.name，图没有数据可画"
 msgstr "{base}: the spec has no data.name, so the chart has no data to draw"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.route"
+msgstr "{capability} ← {source}"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.import.allConflict"
 msgstr "{conflicts, plural, one {# trade conflicts} other {# trades conflict}} with existing records (same execution ID but different price or quantity); nothing was written"
@@ -520,6 +525,16 @@ msgstr "{fresh} connected; set its permissions below"
 #: src/connections/engine.ts
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}. Once you have checked, run engine --resume on this machine and restart the node."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.routes"
+msgstr "{head}, {tail}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.note.join"
+msgstr "{head}; {tail}"
 
 #. placeholder {0}: failure.message
 #: src/shell/CustomSourceEditor.tsx
@@ -936,6 +951,11 @@ msgstr "{refs} has no last price yet, so the margin this order needs cannot be c
 #: src/shell/hotkey-settings-model.ts
 msgid "{shown} 已经给了{names}，没有存"
 msgstr "{shown} is already used by {names}; not saved"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.route.undeclared"
+msgstr "{source} does not provide {capability}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2918,6 +2938,11 @@ msgid "execution.risk.badLossThreshold"
 msgstr "The loss threshold must be a decimal number not less than 0"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.depth5"
+msgstr "Level-5 order book"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.trades.title"
 msgstr "Trades"
@@ -3800,6 +3825,11 @@ msgstr "Group"
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.M"
 msgstr "minutes"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.minute"
+msgstr "Minute bars"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -4699,6 +4729,11 @@ msgstr "Instrument search"
 msgid "品种收藏：{type}"
 msgstr "Instrument favorites: {type}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.directory"
+msgstr "Symbol directory"
+
 #: src/shell/SymbolSearch.tsx
 msgid "品种目录没取到"
 msgstr "Instrument list could not be loaded"
@@ -5082,6 +5117,11 @@ msgstr "Copy this text"
 msgid "hotkey.chart.copyDrawing.name"
 msgstr "Copy selected drawings"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.adjustFactors"
+msgstr "Adjustment factors"
+
 #: src/connections/agent-trust.ts
 msgid "复权因子"
 msgstr "Adjustment factors"
@@ -5248,6 +5288,11 @@ msgstr "Scheduled task failed: {detail}"
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.stateBlocked"
 msgstr "The instance is {state}; only reduce-only orders are allowed and this order would add exposure"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.quotes"
+msgstr "Live quotes"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -7084,6 +7129,11 @@ msgstr "No data source"
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.D"
 msgstr "days"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.cap.daily"
+msgstr "Daily bars"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -10609,6 +10659,16 @@ msgstr "Pick {label} date"
 msgctxt "tooltip"
 msgid "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
 msgstr "Select an asset to list its contracts on every exchange: spot, perpetual and futures, with quote currency and price."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/routing.ts
+msgid "service.ashare.route.gone"
+msgstr "The chosen data source {source} is gone"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.noIntervals"
+msgstr "The chosen data source offers no bar intervals"
 
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"

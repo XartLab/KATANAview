@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
 import type { ConnectionAdmin, CredentialAdmin } from './credential-admin.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
+import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
@@ -34,6 +35,8 @@ export type ProductionSources = {
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
   dataSources: DataSourceAdmin
+  /** A 股能力路由（#1614）。 */
+  ashareRouting: AshareRoutingAdmin
 }
 
 export function createProductionSources({ vault, dataDir, log }: ProductionOptions): ProductionSources {
@@ -48,16 +51,14 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
     log,
   })
   custom.load().catch((error: unknown) => log('data-sources could not be read', error))
+  // A 股：内置的公开数据加能力路由（#1614）；路由存在数据目录的 ashare/routing.json。
+  const ashare = ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined })
   const sources = createLiveSources({
     custom,
     vault,
     historyCache,
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
-    adapters: [
-      binanceAdapter({ historyCache }),
-      ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
-      nasdaqAdapter(),
-    ],
+    adapters: [binanceAdapter({ historyCache }), ashare, nasdaqAdapter()],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
     ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
     trading: dataDir
@@ -76,5 +77,6 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
     credentials: () => tokens.admins(custom),
     connections: sources.connections,
     dataSources: createDataSourceAdmin(custom, tokens),
+    ashareRouting: createAshareRoutingAdmin(ashare.routing),
   }
 }

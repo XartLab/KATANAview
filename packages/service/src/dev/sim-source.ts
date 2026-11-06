@@ -35,6 +35,7 @@ import {
 } from '@katanaview/market/sim'
 import {
   CAPABILITY_IDS,
+  hasCapability,
   WireError,
   type ReasonCode,
   type ServedSource,
@@ -42,6 +43,7 @@ import {
   type SourceInfo,
   type Text,
 } from '@katanaview/market/wire'
+import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import type { SourceAdapter } from '../sources.ts'
 
 export const SIM_SOURCE_ID = 'sim'
@@ -146,3 +148,35 @@ export function simAdapter({
     }),
   }
 }
+
+/**
+ * 模拟行情作为 A 股的能力提供方（#1614）：开发 / 测试入口里的 A 股数据源可以把目录、日K、分钟K、实时行情、复权因子（和有盘口时的五档）指到它，
+ * 浏览器测试用它认「选了别的源以后图上的价格真的来自那个源」。品种是模拟的 A 股（sse / szse / bse，同真实源同编号）；组合层只留 A 股交易所的品种。
+ */
+export function simAshareProvider(adapter: SourceAdapter = simAdapter()): AshareProvider {
+  const info = adapter.info()
+  return {
+    id: SIM_SOURCE_ID,
+    name: info.name,
+    provides: [
+      'directory',
+      'bars.daily',
+      'bars.minute',
+      'quotes',
+      'adjustFactors',
+      ...(hasCapability(info, 'depth') ? (['depth5'] as const) : []),
+    ],
+    open: (clock) => {
+      const source = adapter.open(clock)
+      return {
+        feed: source.feed,
+        directory: source.directory,
+        subscribeQuotes: source.subscribeQuotes,
+        factors: async (symbol) => simFactors(symbol),
+      }
+    },
+  }
+}
+
+/** 开发 / 测试入口里 A 股数据源的额外提供方：模拟行情。 */
+export const simAshareProviders = (): AshareProviderSet => ashareProviderSet([simAshareProvider()])

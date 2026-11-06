@@ -9,7 +9,9 @@
 //   板块行情 cn.boards 与涨跌分布 cn.breadth（boards.ts，东方财富 clist、getTopicZDFenBu、ulist.np，#629）。
 //   龙虎榜日榜 cn.dragonTiger 与席位 cn.dragonTigerSeats（dragon-tiger.ts，东方财富 datacenter-web，#628，日榜也存档）。
 //   按交易日取的（四池、涨停原因、龙虎榜日榜）每天存档到数据目录（archive.ts），给了 schedule 就按时存、启动补齐（daily.ts，#447）。
-// 这一版不给：逐笔、盘口、回放（以后各自一票）。
+// 能力路由（#1614，router.ts / routing.ts）：对外还是这一个 ashare 数据源，里面按能力（目录、日K、分钟K、实时行情、复权因子、五档）把请求转给用户选的数据源，
+// 默认全是内置的这一套；内置的实现（上面这些）只是其中一个 provider，其余 provider 经 AshareOptions.providers 接进来。
+// 这一版不给：逐笔、回放（以后各自一票），盘口只有别的数据源（模拟行情、以后的本地源）能给，内置的没有。
 // 别的数据源照 exchanges/binance 的写法；这个目录里的东西只给 A 股用。
 
 import {
@@ -29,11 +31,13 @@ import {
   type Capability,
   type Message,
   type DatasetTable,
+  type ServedSource,
   type ServiceClock,
   type SourceInfo,
 } from '@katanaview/market/wire'
-import { withAdjustment, withHistoryCache, type BarsRequest, type HistoryCache } from '@katanaview/market'
-import type { SourceAdapter } from '../../sources.ts'
+import { withHistoryCache, type BarsRequest, type HistoryCache } from '@katanaview/market'
+import { createAshareRouter, type AshareRouter } from './router.ts'
+import { createRoutingStore, type AshareProvider, type AshareProviderSet, type RoutingStore } from './routing.ts'
 import { createArchive } from './archive.ts'
 import { createBars } from './bars.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
@@ -101,6 +105,10 @@ export type AshareOptions = {
   fetch?: typeof fetch
   now?: () => number
   log?: (message: string, error?: unknown) => void
+  /** 内置之外能给 A 股提供能力的数据源（#1614）：开发入口的模拟行情、本地通达信目录、按配置接的行情源；不给就只有内置的。 */
+  providers?: AshareProviderSet
+  /** 能力路由的存取；不给就按 dataDir 建（ashare/routing.json，没有数据目录只在内存里）。 */
+  routing?: RoutingStore
 }
 
 const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
@@ -165,7 +173,10 @@ async function withReason(run: () => Promise<DatasetTable>): Promise<DatasetTabl
   }
 }
 
-export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
+/** 内置的 A 股公开数据：provider 声明它给哪些能力，数据集的取表另给（不跟能力路由走）。 */
+type AshareBuiltin = { provider: AshareProvider; query: NonNullable<ServedSource['query']> }
+
+function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const endpoints = options.endpoints ?? ASHARE_ENDPOINTS
   const common = { fetch: options.fetch, now: options.now }
   const tencent = createTencent(
@@ -237,7 +248,6 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     ),
     now: options.now,
   })
-  const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
   // 历史日线（不复权）过完就不变，走块缓存，翻回去看同一段不再问上游（#462「缓存」）。只缓存日线：
   // 分钟线腾讯只给最近 320 根，过了那个窗口再取一整块会是残缺的，缓存会把残缺的块永远存下来；周、月线的块长对不上一天，缓存本来也不收。
@@ -247,50 +257,66 @@ export function ashareAdapter(options: AshareOptions = {}): SourceAdapter {
     ...feed,
     getBars: (request: BarsRequest) => (cached && request.interval === 'D' ? cached : feed).getBars(request),
   }
-  // 复权包在最外面：里面的取数、块缓存只看到不复权的请求；周、月线的复权从复权好的日线合（adjust.ts），日线照样走缓存。
-  const adjusted = withAdjustment(plain, {
-    factors: async (symbol) =>
-      (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),
-  })
-  const source = {
-    feed: adjusted,
-    directory: async () => directoryOf((await packages.latest()).rows),
-    subscribeQuotes: quotes.subscribe,
-    query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
-      if (isMarketDataset(dataset)) return datasets.query(dataset, params)
-      if (dataset === CN_ADJUST_FACTORS.id) return factors.query(params)
-      if (dataset === CN_CHANGES.id) {
-        const parsed = CN_CHANGES.params.safeParse(params)
-        if (!parsed.success)
-          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-        return withReason(() => changes.query(parsed.data.types, signal))
-      }
-      if (dataset === CN_BOARDS.id) {
-        const parsed = CN_BOARDS.params.safeParse(params)
-        if (!parsed.success)
-          throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-        return withReason(() => boards.boards(parsed.data.type, signal))
-      }
-      const definition = [
-        ...CN_POOLS,
-        ...CN_DERIVED,
-        CN_LIMIT_UP_REASONS,
-        CN_BREADTH,
-        ...CN_DRAGON_TIGER_DATASETS,
-      ].find((item) => item.id === dataset)
-      if (!definition) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
-      const parsed = definition.params.safeParse(params)
-      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      const { date } = parsed.data as { date?: string }
-      if (dataset === CN_DRAGON_TIGER.id) return withReason(() => dragonTiger.query(date, signal))
-      if (dataset === CN_DRAGON_TIGER_SEATS.id)
-        return withReason(() => dragonTiger.seats(date, (parsed.data as { symbol: string }).symbol, signal))
-      if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
-      if (dataset === CN_BREADTH.id) return withReason(() => boards.breadth(date, signal))
-      if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date, signal))
-      if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date, signal))
-      throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
-    },
+  // 复权由组合层（router.ts）包在最外面：这里只给不复权的 K 线与因子，里面的取数、块缓存只看到不复权的请求；周、月线的复权从复权好的日线合（adjust.ts），日线照样走缓存。
+  const provider: AshareProvider = {
+    id: ASHARE_SOURCE_ID,
+    name: ashareInfo().name,
+    provides: ['directory', 'bars.daily', 'bars.minute', 'quotes', 'adjustFactors'],
+    open: () => ({
+      feed: plain,
+      directory: async () => directoryOf((await packages.latest()).rows),
+      subscribeQuotes: quotes.subscribe,
+      factors: async (symbol) =>
+        (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),
+    }),
   }
-  return { info: () => info, open: () => source }
+  const query: AshareBuiltin['query'] = async (
+    dataset: string,
+    params: Record<string, unknown>,
+    signal: AbortSignal,
+  ) => {
+    if (isMarketDataset(dataset)) return datasets.query(dataset, params)
+    if (dataset === CN_ADJUST_FACTORS.id) return factors.query(params)
+    if (dataset === CN_CHANGES.id) {
+      const parsed = CN_CHANGES.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => changes.query(parsed.data.types, signal))
+    }
+    if (dataset === CN_BOARDS.id) {
+      const parsed = CN_BOARDS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => boards.boards(parsed.data.type, signal))
+    }
+    const definition = [...CN_POOLS, ...CN_DERIVED, CN_LIMIT_UP_REASONS, CN_BREADTH, ...CN_DRAGON_TIGER_DATASETS].find(
+      (item) => item.id === dataset,
+    )
+    if (!definition) throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
+    const parsed = definition.params.safeParse(params)
+    if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+    const { date } = parsed.data as { date?: string }
+    if (dataset === CN_DRAGON_TIGER.id) return withReason(() => dragonTiger.query(date, signal))
+    if (dataset === CN_DRAGON_TIGER_SEATS.id)
+      return withReason(() => dragonTiger.seats(date, (parsed.data as { symbol: string }).symbol, signal))
+    if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
+    if (dataset === CN_BREADTH.id) return withReason(() => boards.breadth(date, signal))
+    if (isDerivedId(dataset)) return withReason(() => pools.derived(dataset, date, signal))
+    if (isPoolId(dataset)) return withReason(() => pools.query(dataset, date, signal))
+    throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)
+  }
+  return { provider, query }
+}
+
+/**
+ * A 股数据源：内置的 A 股公开数据加能力路由（#1614）。对外一个 ashare，里面按路由把目录、K 线、行情、复权因子、五档转给选定的数据源；
+ * 默认全是内置的，行为同路由出现之前。路由的控制在 .routing（设置页的 HTTP 接口用）。
+ */
+export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
+  const { provider, query } = ashareBuiltin(options)
+  return createAshareRouter({
+    base: ashareInfo(),
+    builtin: provider,
+    query,
+    providers: options.providers,
+    store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log }),
+  })
 }
