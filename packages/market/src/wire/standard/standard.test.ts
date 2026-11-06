@@ -22,13 +22,12 @@ import {
   formatInstrumentId,
   fromFixed,
   instrumentIdSchema,
-  legacyIdOfVenue,
+  isKnownVenue,
   msToNs,
   nsToMs,
   parseInstrumentId,
   parseRecords,
   toFixed,
-  venueCodeOfLegacy,
   type RecordOf,
   type SchemaName,
 } from './index.ts'
@@ -86,14 +85,11 @@ describe('品种 id 与场所', () => {
     expect(parseInstrumentId(id)).toBeNull()
   })
 
-  it('A 股三所对应现在品种目录里的交易所编号，北交所的 MIC 标了待核对', () => {
-    expect(venueCodeOfLegacy('sse')).toBe('XSHG')
-    expect(venueCodeOfLegacy('szse')).toBe('XSHE')
-    expect(venueCodeOfLegacy('bse')).toBe('BJSE')
-    expect(legacyIdOfVenue('XSHG')).toBe('sse')
-    expect(venueCodeOfLegacy('nope')).toBeUndefined()
+  it('场所登记表：北交所的 MIC 标了待核对；场所代码不重复；认得登记过的、不认得没登记的', () => {
     expect(VENUES.find((venue) => venue.code === 'BJSE')?.verified).toBe(false)
     expect(new Set(VENUES.map((venue) => venue.code)).size).toBe(VENUES.length)
+    for (const code of ['XSHG', 'XSHE', 'BJSE', 'BINANCE', 'OKX', 'SIM']) expect(isKnownVenue(code)).toBe(true)
+    for (const code of ['XNOP', 'sse', 'binance']) expect(isKnownVenue(code)).toBe(false)
   })
 })
 

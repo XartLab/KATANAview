@@ -120,9 +120,9 @@ test('agent-trial-whole-workspace', async ({ page }) => {
   const symbols = await page.evaluate(() => {
     const agent = window.katana!.connect({ kind: 'script', name: 'e2e' })
     const panes = agent.describe().workspaces[0].panes
-    agent.exec(panes[1].widgets[0].id, { type: 'symbol', symbol: 'BTCUSDT@binance' })
+    agent.exec(panes[1].widgets[0].id, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
     return agent.describe().workspaces[0].panes.map((pane) => pane.widgets[0].symbol)
   })
-  expect(symbols).toEqual(['BTCUSDT@binance', 'BTCUSDT@binance', 'BTCUSDT@binance'])
+  expect(symbols).toEqual(['BTCUSDT.BINANCE', 'BTCUSDT.BINANCE', 'BTCUSDT.BINANCE'])
   await expect(page.getByRole('button', { name: /BTCUSDT/ }).first()).toBeVisible()
 })

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Trade } from '@katanaview/market/wire'
-import type { Instrument, Quote24h } from '@katanaview/market'
+import { formatSymbolRef, type Instrument, type Quote24h } from '@katanaview/market'
 import type { OkxCandle, OkxInstrument, OkxOpenInterest, OkxTicker, OkxTrade } from './types.ts'
 
 // OKX 原始数据换成我们的形状（Instrument、Quote24h、Bar、Trade）。纯函数，不碰网络。
@@ -10,7 +10,7 @@ import type { OkxCandle, OkxInstrument, OkxOpenInterest, OkxTicker, OkxTrade } f
 // 其他（交割、期权、ctValCcy 对不上的）本票不接，目录里不出现。
 
 export const OKX_SOURCE_ID = 'okx'
-export const OKX_VENUE = 'okx'
+export const OKX_VENUE = 'OKX'
 
 /** 我们自己的品种身份之外，换算数量和下请求要的东西。 */
 export type OkxMeta = {
@@ -67,7 +67,7 @@ export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta
   const product = swap ? 'perp' : 'spot'
   const symbol = `${base}${quote}`
   const code = swap ? `${symbol}.P` : symbol
-  const ref = `${code}@${OKX_SOURCE_ID}`
+  const ref = formatSymbolRef(symbol, OKX_VENUE, product)
   // 数量步长、最小量换成基础币；反向合约一张的基础币数随价格变，不填（不知道就是不知道）。
   const toBase = (contracts: number | null) => (contracts === null || inverse ? undefined : clean(contracts * ctVal))
   const qtyStep = toBase(lot)

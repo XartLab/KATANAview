@@ -23,7 +23,7 @@ import { TextInput } from '../ui/TextInput'
 
 type Outcome = { kind: 'preview'; preview: CustomPreview } | { kind: 'failure'; failure: CustomFailure } | null
 
-const PARAM_HINTS: Record<string, string> = { date: 'YYYY-MM-DD', symbol: '600519@sse', venue: 'sse' }
+const PARAM_HINTS: Record<string, string> = { date: 'YYYY-MM-DD', symbol: '600519.XSHG', venue: 'XSHG' }
 
 export function CustomSourceEditor({
   client,

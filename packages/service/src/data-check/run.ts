@@ -11,7 +11,6 @@ import {
   type OhlcvSchemaName,
   type RecordOf,
 } from '@katanaview/market/wire'
-import { refOfInstrumentId } from '@katanaview/market'
 import { DEFAULT_SETTLE_MS, openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
 import { auditRow, failureOf, type RowIdentity } from './audit-row.ts'
 import { volumeCrossRow } from './cross-check.ts'
@@ -123,15 +122,14 @@ async function runSource(
       sample.history.find((h) => h.schema === 'ohlcv-1h')?.schema ??
       sample.history.find((h) => h.schema === 'ohlcv-1d')?.schema
     if (volumeSchema) {
-      const ref = refOfInstrumentId(subject)
       rows.push(
         await volumeCrossRow({
           source: ds,
           identity: { source: id, subject, check: '跨口径 24 小时成交量' },
           instrument: subject,
           schema: volumeSchema,
-          quote: ref ? quotes?.get(ref) : undefined,
-          ...(directory?.instruments.find((i) => i.ref === ref)?.category === 'indices'
+          quote: quotes?.get(subject),
+          ...(directory?.instruments.find((i) => i.ref === subject)?.category === 'indices'
             ? { notApplicable: '指数没有单位价格，成交额不等于「成交量 × 点位」，这条检查的前提不成立' }
             : {}),
           quoteMissing: directory

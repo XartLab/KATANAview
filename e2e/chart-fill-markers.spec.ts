@@ -49,7 +49,7 @@ async function openWithFills(page: Page) {
     await act({
       type: 'instrument.upsert',
       spec: {
-        ref: 'SIM1USDT.P@sim',
+        ref: 'SIM1USDT-PERP.SIM',
         kind: 'linear',
         base: 'SIM1',
         quote: 'USDT',
@@ -63,7 +63,7 @@ async function openWithFills(page: Page) {
       account: account.id,
       trades: [
         {
-          instrument: 'SIM1USDT.P@sim',
+          instrument: 'SIM1USDT-PERP.SIM',
           side: 'buy',
           qty: '1',
           price: String(buy.close),
@@ -71,7 +71,7 @@ async function openWithFills(page: Page) {
           fees: [],
         },
         {
-          instrument: 'SIM1USDT.P@sim',
+          instrument: 'SIM1USDT-PERP.SIM',
           side: 'sell',
           qty: '1',
           price: String(sell.close),

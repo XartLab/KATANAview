@@ -62,7 +62,7 @@ function simEnv(clock: SimClock, link: AnalysisEnv['link'] = () => {}): Analysis
   const feed = createSimFeed(clock)
   const source = {
     id: 'sim',
-    venues: ['sim'],
+    venues: ['SIM'],
     name: '模拟行情',
     scope: '测试',
     note: '',
@@ -74,7 +74,7 @@ function simEnv(clock: SimClock, link: AnalysisEnv['link'] = () => {}): Analysis
     directory: async () => ({ instruments: [], quotes: new Map() }),
     subscribeQuotes: (refs, onQuotes) => subscribeSimQuotes(refs, onQuotes, clock),
   } satisfies DataSource
-  return { source: (symbol) => (symbol.endsWith('@sim') ? source : null), link, dataset: () => null }
+  return { source: (symbol) => (symbol.endsWith('.SIM') ? source : null), link, dataset: () => null }
 }
 
 const byName = (functions: FunctionImplementation[], name: string) => functions.find((fn) => fn.name === name)!
@@ -146,15 +146,15 @@ describe('取数的平台函数（接模拟市场、固定时钟）', () => {
   it('没连接时值里带原因，不填样本（#442）', async () => {
     const { clock } = manualClock()
     const fns = createFunctions(simEnv(clock))
-    const out = run(byName(fns, 'closes'), { symbol: 'BTCUSDT@binance', interval: 'M1', count: 30 }) as Signal<unknown>
-    const quote = run(byName(fns, 'quote'), { symbol: 'BTCUSDT@binance', field: 'last' }) as Signal<unknown>
+    const out = run(byName(fns, 'closes'), { symbol: 'BTCUSDT.BINANCE', interval: 'M1', count: 30 }) as Signal<unknown>
+    const quote = run(byName(fns, 'quote'), { symbol: 'BTCUSDT.BINANCE', field: 'last' }) as Signal<unknown>
     const stats = run(byName(fns, 'stats'), {
-      symbols: ['BTCUSDT@binance'],
+      symbols: ['BTCUSDT.BINANCE'],
       interval: 'M1',
       count: 30,
     }) as Signal<unknown>
     await settle()
-    const reason = { unavailable: '没有连接提供 BTCUSDT@binance 的行情' }
+    const reason = { unavailable: '没有连接提供 BTCUSDT.BINANCE 的行情' }
     expect(asSource(peekValue(out))).toEqual(reason)
     expect(asSource(peekValue(quote))).toEqual(reason)
     expect(asSource(peekValue(stats))).toEqual(reason)
@@ -186,7 +186,7 @@ describe('取数的平台函数（接模拟市场、固定时钟）', () => {
     const fns = createFunctions(simEnv(clock))
     const out = run<{ symbol: string; last: number; change: number; volatility: number; maxDrawdown: number }[]>(
       byName(fns, 'stats'),
-      { symbols: [SIM1.ref, SIM2.ref, 'X@nowhere'], interval: 'H1', count: 48 },
+      { symbols: [SIM1.ref, SIM2.ref, 'X.NOWHERE'], interval: 'H1', count: 48 },
     ) as Signal<{ symbol: string; last: number; change: number; volatility: number; maxDrawdown: number }[]>
     await settle()
     const rows = peekValue(out)!

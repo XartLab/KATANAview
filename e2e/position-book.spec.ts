@@ -43,7 +43,7 @@ async function seed(page: Page) {
   const account = await page.evaluate(async () => {
     const opened = await window.panelHarness.execution.openReplayAccount({
       name: '回放账户',
-      instrument: 'SIM1USDT.P@sim',
+      instrument: 'SIM1USDT-PERP.SIM',
       currency: 'USDT',
       initialCash: '10000',
       commissionRate: '0.0004',
@@ -55,7 +55,7 @@ async function seed(page: Page) {
     (id) =>
       window.panelHarness.execution.place({
         account: id,
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         side: 'buy',
         type: 'market',
         qty: '0.01',
@@ -79,7 +79,7 @@ async function seed(page: Page) {
     ([id, price, qty]) =>
       window.panelHarness.execution.place({
         account: id,
-        instrument: 'SIM1USDT.P@sim',
+        instrument: 'SIM1USDT-PERP.SIM',
         side: 'buy',
         type: 'limit',
         qty,

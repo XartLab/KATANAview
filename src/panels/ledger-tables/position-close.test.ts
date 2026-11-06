@@ -18,7 +18,7 @@ import {
 
 // 仓位簿的平仓、反手、全平（#349）：每条仓位去哪（Gateway / 补录成交 / 灰着）的规则，和交给服务里的真网关之后台账（镜像）里真的出现平仓单。
 
-const BTC = 'BTCUSDT.P@binance'
+const BTC = 'BTCUSDT-PERP.BINANCE'
 const opened: TradingEnv[] = []
 afterEach(() => {
   for (const env of opened.splice(0)) env.dispose()

@@ -134,9 +134,9 @@ describe('transform 与 field 经 A2UI 求值', () => {
     expect(shown(bad.unavailable)).toContain('/steps/0')
     const upstream = await resolve<{ unavailable: Problem }>(context, {
       call: 'transform',
-      args: { input: { call: 'closes', args: { symbol: 'X@sim', interval: 'H1', count: 20 } }, steps: [] },
+      args: { input: { call: 'closes', args: { symbol: 'X.SIM', interval: 'H1', count: 20 } }, steps: [] },
     })
-    expect(shown(upstream.unavailable)).toContain('X@sim')
+    expect(shown(upstream.unavailable)).toContain('X.SIM')
   })
 
   it('白名单外的表达式函数在求值前就被拒', async () => {

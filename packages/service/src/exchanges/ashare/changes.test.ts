@@ -28,7 +28,7 @@ describe('解析', () => {
     expect(page.rows).toEqual([
       {
         time: utc('2026-10-26T07:00:00'),
-        symbol: '301502@szse',
+        symbol: '301502.XSHE',
         name: '华阳智能',
         type: 'limit_up_seal',
         group: 'price',
@@ -40,7 +40,7 @@ describe('解析', () => {
       },
       {
         time: utc('2026-10-26T06:55:44'),
-        symbol: '920779@bse',
+        symbol: '920779.BJSE',
         name: '武汉蓝电',
         type: 'large_buy',
         group: 'volume',
@@ -52,7 +52,7 @@ describe('解析', () => {
       },
       {
         time: utc('2026-10-26T06:53:47'),
-        symbol: '600519@sse',
+        symbol: '600519.XSHG',
         name: '贵州茅台',
         type: 'rocket_launch',
         group: 'price',
@@ -64,7 +64,7 @@ describe('解析', () => {
       },
       {
         time: utc('2026-10-26T06:51:31'),
-        symbol: '000001@szse',
+        symbol: '000001.XSHE',
         name: '平安银行',
         type: 'limit_up_open',
         group: 'price',

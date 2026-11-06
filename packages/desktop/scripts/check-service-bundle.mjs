@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const SIM_MARKERS = [
-  '@sim',
+  'SIM_VENUES',
   '/__test/lanes',
   'createManualClock',
   'createLanes',

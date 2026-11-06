@@ -5,7 +5,7 @@ import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, compare
 import { chartSpec } from './spec'
 import { layerColor } from './studies'
 
-const SIM2 = 'SIM2USDT.P@sim'
+const SIM2 = 'SIM2USDT-PERP.SIM'
 const layer = (id: string, params: Layer['params'], hidden = false): Layer => ({ id, ref: COMPARE_REF, hidden, params })
 
 describe('比较的品种', () => {
@@ -25,7 +25,7 @@ describe('比较的品种', () => {
     ])
     const views = compareViews([
       layer('p', { symbol: SIM2, axis: 'pane' }),
-      layer('n', { symbol: 'SIM3USDT@sim', axis: 'new' }),
+      layer('n', { symbol: 'SIM3USDT.SIM', axis: 'new' }),
     ])
     expect(views.map((view) => [view.id, view.pane, view.priceScaleId])).toEqual([
       ['p', 'p', 'right'],
@@ -53,8 +53,8 @@ describe('比较的品种', () => {
     const layers: Layer[] = [
       layer('a', { symbol: SIM2 }),
       { id: 'rsi', ref: 'rsi', hidden: false },
-      layer('b', { symbol: 'SIM3USDT@sim', axis: 'new', style: 'candles', color: '#123456' }, true),
-      layer('c', { symbol: 'SIM4USDT@sim', axis: 'new', style: 'nope', color: 'red' }),
+      layer('b', { symbol: 'SIM3USDT.SIM', axis: 'new', style: 'candles', color: '#123456' }, true),
+      layer('c', { symbol: 'SIM4USDT.SIM', axis: 'new', style: 'nope', color: 'red' }),
       layer('d', {}),
     ]
     const views = compareViews(layers)
@@ -62,7 +62,7 @@ describe('比较的品种', () => {
       { id: 'a', symbol: SIM2, style: 'line', color: '#3c86d8', priceScaleId: 'right', pane: null, hidden: false },
       {
         id: 'b',
-        symbol: 'SIM3USDT@sim',
+        symbol: 'SIM3USDT.SIM',
         style: 'candles',
         color: '#123456',
         priceScaleId: 'left',
@@ -71,7 +71,7 @@ describe('比较的品种', () => {
       },
       {
         id: 'c',
-        symbol: 'SIM4USDT@sim',
+        symbol: 'SIM4USDT.SIM',
         style: 'line',
         color: '#3c86d8',
         priceScaleId: 'compare-c',
@@ -84,8 +84,8 @@ describe('比较的品种', () => {
   it('主价格轴在左边：主图价格轴的比较品种跟到 left，新价格坐标轴的第一个换到 right', () => {
     const layers: Layer[] = [
       layer('a', { symbol: SIM2 }),
-      layer('b', { symbol: 'SIM3USDT@sim', axis: 'new' }),
-      layer('c', { symbol: 'SIM4USDT@sim', axis: 'new' }),
+      layer('b', { symbol: 'SIM3USDT.SIM', axis: 'new' }),
+      layer('c', { symbol: 'SIM4USDT.SIM', axis: 'new' }),
     ]
     expect(compareViews(layers, 'left').map((view) => view.priceScaleId)).toEqual(['left', 'right', 'compare-c'])
     expect(compareViews(layers, 'right').map((view) => view.priceScaleId)).toEqual(['right', 'left', 'compare-c'])

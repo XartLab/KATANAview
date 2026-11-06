@@ -68,7 +68,16 @@ export type ConsoleWorkspace = {
   /** 存着的行情回放会话（退出回放时存下，可以继续；跟着工作区走，#251）。 */
   replay?: ReplaySave
 }
-export type WorkspaceState = { version: 1; activeWorkspaceId: string; workspaces: ConsoleWorkspace[] }
+/**
+ * 存档版本。2：品种 id 全面换成「代码.场所」（600519.XSHG、BTCUSDT-PERP.BINANCE，决策记录 0044、0047，#1638）；
+ * 版本对不上的存档（含旧的 1）读到直接当没有，不迁移（AGENTS.md：不保留兼容层）。
+ */
+export const WORKSPACE_VERSION = 2
+export type WorkspaceState = {
+  version: typeof WORKSPACE_VERSION
+  activeWorkspaceId: string
+  workspaces: ConsoleWorkspace[]
+}
 export type StoragePort = Pick<Storage, 'getItem' | 'setItem'>
 
 const MARKETS: readonly MarketScope[] = ['all', 'cn', 'crypto', 'us_futures', 'etf', 'forex', 'commodity', 'global']
@@ -118,7 +127,7 @@ export function defaultLayout(): WorkspaceLayout {
 }
 
 const initialWorkspace = (layout: WorkspaceLayout): WorkspaceState => ({
-  version: 1,
+  version: WORKSPACE_VERSION,
   activeWorkspaceId: 'tab-1',
   workspaces: [
     {
@@ -1182,7 +1191,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
   if (!value || typeof value !== 'object') return null
   const candidate = value as { version?: unknown; activeWorkspaceId?: unknown; workspaces?: unknown }
   if (
-    candidate.version !== 1 ||
+    candidate.version !== WORKSPACE_VERSION ||
     typeof candidate.activeWorkspaceId !== 'string' ||
     !Array.isArray(candidate.workspaces) ||
     candidate.workspaces.length < 1 ||
@@ -1237,7 +1246,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
     })
   }
   if (!ids.has(candidate.activeWorkspaceId)) return null
-  return { version: 1, activeWorkspaceId: candidate.activeWorkspaceId, workspaces }
+  return { version: WORKSPACE_VERSION, activeWorkspaceId: candidate.activeWorkspaceId, workspaces }
 }
 
 export function loadWorkspaceState(storage: StoragePort): {

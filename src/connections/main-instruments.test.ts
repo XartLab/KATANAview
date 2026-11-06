@@ -5,10 +5,10 @@ import { mainInstruments } from './main-instruments'
 
 const instrument = (base: string, product: Instrument['product'], quote = 'USDT'): Instrument =>
   ({
-    ref: `${base}${quote}${product === 'perp' ? '.P' : ''}@sim`,
+    ref: `${base}${quote}${product === 'perp' ? '-PERP' : ''}.SIM`,
     code: `${base}${quote}`,
     symbol: `${base}${quote}`,
-    venue: 'sim',
+    venue: 'SIM',
     category: 'crypto',
     product,
     base,

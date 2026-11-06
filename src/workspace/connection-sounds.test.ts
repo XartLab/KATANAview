@@ -95,7 +95,7 @@ function fakeConnections() {
   let link: ServiceLinkState = { status: 'up', version: '0.1.0' }
   const source: DataSource = {
     id: 'service:binance',
-    venues: ['binance'],
+    venues: ['BINANCE'],
     name: '币安（本机服务）',
     scope: '',
     note: '',

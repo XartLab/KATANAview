@@ -19,6 +19,7 @@ import {
   drawingSyncOf,
   emptyLayout,
   setDrawingSync,
+  WORKSPACE_VERSION,
   writeDrawings,
   type WorkspaceState,
 } from '../../src/workspace/model'
@@ -238,7 +239,7 @@ drawingLayout.panes[0] = {
   activeWidgetIndex: 0,
 }
 const drawingStore = createStore<WorkspaceState>({
-  version: 1,
+  version: WORKSPACE_VERSION,
   activeWorkspaceId: 'harness',
   workspaces: [
     { id: 'harness', name: 'harness', market: 'all', layout: drawingLayout, pinned: [], sync: { ...SYNC_OFF } },
@@ -1282,7 +1283,7 @@ if (serviceMonitor)
       ready: () =>
         serviceLink.state().status === 'up' &&
         serviceSources.list().length > 0 &&
-        knownInstrument('SIM1USDT.P@sim') !== undefined,
+        knownInstrument('SIM1USDT-PERP.SIM') !== undefined,
     },
   })
 

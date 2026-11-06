@@ -6,7 +6,7 @@ import { SIM1, openPanel } from './support'
 // 不拍截图：断言用户看到的东西——价格轴上画出来的字（给 fillText 装个记录，读重画一遍时画的字与位置）、价格与坐标的换算、
 // 真实右键点开的菜单。模拟行情下固定在 2026-10-08 03:00 UTC。
 
-const SIM2 = 'SIM2USDT.P@sim'
+const SIM2 = 'SIM2USDT-PERP.SIM'
 const compare = (params: Record<string, unknown> = {}) => ({
   id: 'c1',
   ref: 'compare',

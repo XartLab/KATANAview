@@ -33,7 +33,7 @@ vi.mock('./service-sources', async (importOriginal) => {
 const HOUR = 3_600_000
 const MINUTE = 60_000
 const WALL = Date.UTC(2026, 9, 8, 3)
-const SIM1 = 'SIM1USDT.P@sim'
+const SIM1 = 'SIM1USDT-PERP.SIM'
 
 const init = (patch: Partial<ReplayStart> = {}): ReplayStart => ({
   session: 1,

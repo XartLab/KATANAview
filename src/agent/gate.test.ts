@@ -76,7 +76,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   watchlist: { args: [{ type: 'create', name: '主力' }], ask: 'queued' },
   symbolFavorite: { args: [{ type: 'set', base: 'BTC', on: true }], ask: 'queued' },
   alert: {
-    args: [{ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price: 100, repeat: 'once' }],
+    args: [{ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price: 100, repeat: 'once' }],
     ask: 'queued',
   },
   'ledger.status': { args: [] },
@@ -88,7 +88,7 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'execution.orders': { args: [] },
   'execution.positions': { args: [] },
   'execution.submit': {
-    args: [{ account: 'nope', instrument: 'SIM1USDT.P@sim', side: 'buy', type: 'market', qty: '1' }],
+    args: [{ account: 'nope', instrument: 'SIM1USDT-PERP.SIM', side: 'buy', type: 'market', qty: '1' }],
     ask: 'ran',
   },
 })
@@ -547,11 +547,11 @@ describe('一次交出整个工作区（#659）', () => {
       [['dom', 'A']],
     ])
     const chart = tried.ids[1]
-    controller.panelAction(chart, { type: 'symbol', symbol: 'BTCUSDT@binance' })
+    controller.panelAction(chart, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
     expect(controller.activeWorkspace().layout.panes.map((pane) => pane.widgets[0].symbol)).toEqual([
-      'BTCUSDT@binance',
-      'BTCUSDT@binance',
-      'BTCUSDT@binance',
+      'BTCUSDT.BINANCE',
+      'BTCUSDT.BINANCE',
+      'BTCUSDT.BINANCE',
     ])
   })
 

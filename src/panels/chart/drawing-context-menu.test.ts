@@ -63,7 +63,7 @@ function setup(panel: string, list: Drawing[]) {
     spec: chartSpec,
     instance: {
       id: panel,
-      symbol: 'SIM1USDT.P@sim',
+      symbol: 'SIM1USDT-PERP.SIM',
       group: null,
       config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
     },

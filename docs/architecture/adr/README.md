@@ -63,3 +63,4 @@
 | [0044](./0044-data-interface-standard-v1.md) | 数据接口标准 v1：记录照 DBN 的 schema 体系，品种是「代码.场所」，数据源分 request 与 subscribe 两半 | 已采纳 |
 | [0045](./0045-local-warehouse.md) | 本地数据仓库：行情落在数据目录的 DBN 文件里，先接 K 线；取代 0033 里 K 线那一半 | 已采纳 |
 | [0046](./0046-data-check-command.md) | 数据体检命令：对真上游与本地仓库跑同一套契约，只读，装不下的记未核对 | 已采纳 |
+| [0047](./0047-instrument-master-and-codes.md) | 品种主表与代码映射：品种 id 全面换成「代码.场所」，目录的交易所 id 就是场所代码，工作区存档版本加一 | 已采纳 |

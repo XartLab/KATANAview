@@ -168,6 +168,7 @@ import {
   type StoragePort,
   type SyncFlags,
   WORKSPACE_STORAGE_KEY,
+  WORKSPACE_VERSION,
   type WorkspaceState,
   writeDrawings,
   receiveGlobalDrawings,
@@ -408,7 +409,7 @@ export function createConsoleController(
     const reliable = store.state.archiveStatus === 'saved'
     const previous: WorkspaceState = reliable
       ? { ...local, workspaces: local.workspaces.filter((workspace) => !held.has(workspace.id)) }
-      : { version: 1, activeWorkspaceId: '', workspaces: [] }
+      : { version: WORKSPACE_VERSION, activeWorkspaceId: '', workspaces: [] }
     return persist(previous, local) !== null
   }
 

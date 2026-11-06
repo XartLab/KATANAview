@@ -91,13 +91,13 @@ test('chart-alert-line', async ({ page }) => {
     ([above, other]) => {
       const a = window.panelHarness.alert({
         type: 'create',
-        symbol: 'SIM1USDT.P@sim',
+        symbol: 'SIM1USDT-PERP.SIM',
         condition: 'above',
         price: above,
       })
       const b = window.panelHarness.alert({
         type: 'create',
-        symbol: 'SIM1USDT.P@sim',
+        symbol: 'SIM1USDT-PERP.SIM',
         condition: 'above',
         price: other,
       })
@@ -142,7 +142,7 @@ test('chart-alert-channel', async ({ page }) => {
       (
         window.panelHarness.alert({
           type: 'create',
-          symbol: 'SIM1USDT.P@sim',
+          symbol: 'SIM1USDT-PERP.SIM',
           condition: 'inside',
           price: low,
           upper: high,

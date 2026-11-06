@@ -27,7 +27,7 @@ import type { CloseFocus } from './use-close-confirm'
 const ACCOUNT_TABLES: readonly PanelKind[] = ['accounts', 'positions', 'orders', 'trades', 'journal', 'watchlist']
 
 /**
- * 标签上写品种的显示代码，不带 `@交易所`（内部引用，不是给人看的）。图表的标签就是品种名（照 TradingView 的标签页），
+ * 标签上写品种的显示代码，不带 `.场所`（内部引用，不是给人看的）。图表的标签就是品种名（照 TradingView 的标签页），
  * 别的看品种的面板是「面板名 品种」（同一个格子里叠着几个面板时要认得出谁是谁）；账户级的表只写面板名。
  */
 export function widgetLabel(widget: PanelInstance): string {

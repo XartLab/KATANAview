@@ -8,6 +8,7 @@ import {
   decodeWorkspaceState,
   MAX_WORKSPACES,
   serializeWorkspaceState,
+  WORKSPACE_VERSION,
   type ConsoleWorkspace,
   type WorkspaceState,
 } from '../workspace/model'
@@ -63,7 +64,11 @@ export function WorkspaceManagerDialog({
 
   const exportWorkspace = () => {
     if (!selected) return
-    const snapshot: WorkspaceState = { version: 1, activeWorkspaceId: selected.id, workspaces: [selected] }
+    const snapshot: WorkspaceState = {
+      version: WORKSPACE_VERSION,
+      activeWorkspaceId: selected.id,
+      workspaces: [selected],
+    }
     try {
       const url = URL.createObjectURL(new Blob([serializeWorkspaceState(snapshot)], { type: 'application/json' }))
       const link = document.createElement('a')

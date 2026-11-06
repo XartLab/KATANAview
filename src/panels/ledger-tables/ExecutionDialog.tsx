@@ -160,7 +160,7 @@ function ExecutionForm({
 
   const submit = (again: boolean) => {
     setMessage(null)
-    if (!instrument) return setMessage({ text: t`品种要写成「代码@数据源」，例：BTCUSDT.P@binance`, bad: true })
+    if (!instrument) return setMessage({ text: t`品种要写成「代码.场所」，例：BTCUSDT-PERP.BINANCE`, bad: true })
     const time = parseZonedInput(draft.time, zone)
     if (time === null) return setMessage({ text: t`时间不对：写 年-月-日 时:分:秒`, bad: true })
     const price = normalize(draft.price.trim())
@@ -264,11 +264,11 @@ function ExecutionForm({
             </FormRow>
           </>
         )}
-        <FormRow label={t`品种`} hint={t({ message: '代码@数据源', context: 'tooltip' })}>
+        <FormRow label={t`品种`} hint={t({ message: '代码.场所', context: 'tooltip' })}>
           <TextInput
             aria-label={t`品种`}
             list="kc-lt-instruments"
-            placeholder={t`例：BTCUSDT.P@binance`}
+            placeholder={t`例：BTCUSDT-PERP.BINANCE`}
             value={draft.instrument}
             onChange={(event) => patch({ instrument: event.target.value, spec: {}, feeCurrency: null })}
           />

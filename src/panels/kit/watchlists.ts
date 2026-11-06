@@ -19,7 +19,7 @@ export const MAX_WATCHLIST_NAME = 64
 /** 每个列表最多几个分组（我们定的：TradingView 没写上限，50 个已经比一屏多得多）。 */
 export const MAX_WATCHLIST_SECTIONS = 50
 /** 品种代码的长度上限，跟面板换品种的校验一样。 */
-/** 列表里一项品种（`代码@交易所`）的最长字数。 */
+/** 列表里一项品种（`代码.场所`）的最长字数。 */
 export const MAX_REF = 32
 
 export type WatchlistSection = {

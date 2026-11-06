@@ -30,7 +30,7 @@ afterEach(async () => {
 
 const chunk = (extra: Partial<HistoryChunkId> = {}): HistoryChunkId => ({
   source: 'ashare',
-  symbol: '600519@sse',
+  symbol: '600519.XSHG',
   dataset: 'bars',
   interval: 'D',
   start: T0,
@@ -122,8 +122,8 @@ describe('块的读写', () => {
   it('主动买入量（币安 K 线）进仓库、读回来逐项相等；有的根没有买入量就还是没有', async () => {
     const store = createWarehouseBarStore({ warehouse })
     const bars = dailyBars(28).map((bar, i) => (i % 5 === 3 ? bar : { ...bar, buyVolume: 40_000 + i * 1.5 }))
-    await store.write(chunk({ symbol: 'BTCUSDT.P@binance', source: 'binance' }), bars)
-    const read = await store.read(chunk({ symbol: 'BTCUSDT.P@binance', source: 'binance' }))
+    await store.write(chunk({ symbol: 'BTCUSDT-PERP.BINANCE', source: 'binance' }), bars)
+    const read = await store.read(chunk({ symbol: 'BTCUSDT-PERP.BINANCE', source: 'binance' }))
     expect(read).toEqual(bars)
     expect((read as Bar[]).map((bar) => bar.buyVolume === undefined)).toEqual(
       bars.map((bar) => bar.buyVolume === undefined),
@@ -134,13 +134,13 @@ describe('块的读写', () => {
   it('装不下的不存（也不报错）：非标准周期、没登记的数据源、成交量为负、买入量比成交量还大、只读', async () => {
     const store = createWarehouseBarStore({ warehouse })
     await store.write(chunk({ interval: 'M5' }), dailyBars(3))
-    await store.write(chunk({ symbol: 'AAPL@nasdaq' }), dailyBars(3))
+    await store.write(chunk({ symbol: 'AAPL.XNAS' }), dailyBars(3))
     await store.write(
       chunk(),
       dailyBars(3).map((b) => ({ ...b, volume: -1 })),
     )
     await store.write(
-      chunk({ symbol: 'ETHUSDT@binance' }),
+      chunk({ symbol: 'ETHUSDT.BINANCE' }),
       dailyBars(3).map((b) => ({ ...b, buyVolume: b.volume + 1 })),
     )
     expect(await warehouse.list()).toEqual([])
@@ -276,7 +276,7 @@ describe('没过完的最新一块：refresh', () => {
       asked++
       return odd().then((bars) => (start < end ? bars : []))
     }
-    const other = latest({ symbol: '000001@szse' })
+    const other = latest({ symbol: '000001.XSHE' })
     expect(await store.refresh!(other, counting)).toBeNull()
     expect(await store.refresh!(other, counting)).toBeNull()
     expect(asked).toBe(1)

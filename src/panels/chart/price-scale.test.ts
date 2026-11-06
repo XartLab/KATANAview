@@ -41,7 +41,7 @@ const compare = (id: string, axis?: 'new'): Layer => ({
   id,
   ref: COMPARE_REF,
   hidden: false,
-  params: { symbol: 'SIM2USDT.P@sim', ...(axis ? { axis } : {}) },
+  params: { symbol: 'SIM2USDT-PERP.SIM', ...(axis ? { axis } : {}) },
 })
 const sets = (actions: readonly PanelAction[]) =>
   actions.filter((action) => action.type === 'set').map((action) => [action.key, action.value])
@@ -164,8 +164,8 @@ describe('合并所有价格轴', () => {
     mergeScales(ctx, 'left')
     expect(actions).toEqual([
       { type: 'set', key: 'priceScaleSide', value: 'left' },
-      { type: 'layer', id: 'b', params: { symbol: 'SIM2USDT.P@sim' } },
-      { type: 'layer', id: 'c', params: { symbol: 'SIM2USDT.P@sim' } },
+      { type: 'layer', id: 'b', params: { symbol: 'SIM2USDT-PERP.SIM' } },
+      { type: 'layer', id: 'c', params: { symbol: 'SIM2USDT-PERP.SIM' } },
     ])
   })
 

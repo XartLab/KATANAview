@@ -8,7 +8,7 @@ import { openPanel } from './support'
 test.use({ viewport: { width: 1000, height: 640 } })
 
 async function openSearch(page: Page) {
-  await openPanel(page, { kind: 'chart', symbol: 'SIM1.P@sim', search: true })
+  await openPanel(page, { kind: 'chart', symbol: 'SIM1-PERP.SIM', search: true })
   await page.locator('#pane .kc-panel-state').getByRole('button', { name: '选择品种' }).click()
   const rows = page.locator('.kc-ss-asset')
   await expect(rows.first()).toBeVisible()

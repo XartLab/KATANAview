@@ -9,7 +9,7 @@ import { openApp } from './enter-app'
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1280, height: 800 } })
 
 const PREFS_KEY = 'katana.console.prefs.v1'
-const SIM1 = 'SIM1USDT.P@sim'
+const SIM1 = 'SIM1USDT-PERP.SIM'
 
 test.beforeEach(async ({ context }) => {
   await context.addInitScript(

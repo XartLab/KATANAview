@@ -16,7 +16,7 @@ vi.mock('../connections/service-sources', async (importOriginal) => {
 })
 
 const NOW = Date.UTC(2026, 9, 8, 3)
-const SIM1 = 'SIM1USDT.P@sim'
+const SIM1 = 'SIM1USDT-PERP.SIM'
 const memory = (): StoragePort => {
   const data = new Map<string, string>()
   return {
@@ -143,7 +143,7 @@ describe('提醒的判定', () => {
         announced.push(...fired.map((item) => item.id))
       },
     })
-    expect(controller.alertAction({ type: 'create', symbol: 'SIM1USDT@sim', condition: 'above', price: 1 }).ok).toBe(
+    expect(controller.alertAction({ type: 'create', symbol: 'SIM1USDT.SIM', condition: 'above', price: 1 }).ok).toBe(
       true,
     )
     controller.alertAction({ type: 'create', symbol: SIM1, condition: 'above', price: high })

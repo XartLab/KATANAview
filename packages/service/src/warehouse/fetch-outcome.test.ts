@@ -155,7 +155,7 @@ describe('update 写它', () => {
 describe('块缓存写入写它', () => {
   const chunk = (extra: Partial<HistoryChunkId> = {}): HistoryChunkId => ({
     source: 'ashare',
-    symbol: '600519@sse',
+    symbol: '600519.XSHG',
     dataset: 'bars',
     interval: 'D',
     start: T0,

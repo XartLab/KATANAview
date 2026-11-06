@@ -28,7 +28,7 @@ const table = (dataset: string, date: string): DatasetTable => ({
   asOf: utc(`${date}T07:00:00`),
   availableAt: utc(`${date}T07:00:00`),
   source: { provider: 'test', fallback: false },
-  rows: [{ symbol: '600519@sse', note: date }],
+  rows: [{ symbol: '600519.XSHG', note: date }],
 })
 
 /** 手动拨的时钟：every 记下 tick，测试自己调。 */

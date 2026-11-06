@@ -103,7 +103,7 @@ export type Prefs = {
   scripts: SavedScript[]
   /** 我的工具（#445）：从内置分析工具复制出来、改了参数的那些；分析组件的工具条上选。 */
   myTools: MyTool[]
-  /** 品种的私人笔记（#703）：品种（代码@交易所）→ 纯文本；改动走 setSymbolNote。 */
+  /** 品种的私人笔记（#703）：品种 id（代码.场所）→ 纯文本；改动走 setSymbolNote。 */
   symbolNotes: SymbolNotes
   /** 指标模板（#699）：存下的一组指标与参数，图表顶栏「指标模板」里套用到别的图；改动走 panelAction 的 indicatorTemplate。 */
   indicatorTemplates: IndicatorTemplate[]

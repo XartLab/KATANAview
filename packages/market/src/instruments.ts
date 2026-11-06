@@ -6,7 +6,7 @@ import type { Board, InstrumentFlag, RulesPatch, SecurityKind } from './rules'
 // 品种目录与搜索：数据源给出交易对（Instrument）与 24 小时行情，搜索按资产分组（照 OpenMarket：中栏资产、右栏各交易所合约）。
 
 export type Instrument = {
-  /** 代码@数据源 */
+  /** 品种 id：「代码.场所」（决策记录 0044），永续的代码带 -PERP 后缀（BTCUSDT-PERP.BINANCE）；数据源不在身份里。 */
   ref: string
   /** 显示用代码（永续加 .P） */
   code: string

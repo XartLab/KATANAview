@@ -7,7 +7,7 @@ import { openPanel } from './support'
 // 表头和数据行一样；不固定的列已经滚走。
 // 数据：一个手工账户，BTC 买 2 @100、卖 1 @110（已平一笔）、一张撤销的限价单，每张表至少有一行。
 
-const BTC = 'BTCUSDT.P@binance'
+const BTC = 'BTCUSDT-PERP.BINANCE'
 const DAY = Date.UTC(2026, 9, 7)
 
 async function seed(page: Page) {

@@ -6,7 +6,7 @@ import { SIM1, openPanel } from './support'
 // 断言用户看到的：画布上有画出来的像素（不是元素在不在）、切下拉后画面变了、改输入后读数变了、改动写回面板设置。
 // 不做截图对比：基线要在 Playwright 官方镜像里生成，交给 CI（见 docs/contributing/testing.md）。
 
-const SIMS = ['SIM1USDT.P@sim', 'SIM2USDT.P@sim', 'SIM3USDT@sim', 'SIM4USDT@sim']
+const SIMS = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT.SIM', 'SIM4USDT.SIM']
 const lists = [{ id: 'w-main', name: '主力', items: SIMS.map((ref) => ({ type: 'symbol', ref })), sort: null }]
 
 /** 画布上跟背景色不同的像素数、强调色（橙）的像素数、整张画布的指纹。 */

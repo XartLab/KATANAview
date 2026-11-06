@@ -296,8 +296,8 @@ msgstr "Restore the ledger from a whole-ledger JSON export; it can only be impor
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
-msgid "代码@数据源"
-msgstr "Symbol@data source"
+msgid "代码.场所"
+msgstr "Symbol.venue"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
@@ -318,8 +318,8 @@ msgid "佣金"
 msgstr "Commission"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
-msgid "例：BTCUSDT.P@binance"
-msgstr "e.g. BTCUSDT.P@binance"
+msgid "例：BTCUSDT-PERP.BINANCE"
+msgstr "e.g. BTCUSDT-PERP.BINANCE"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "例：币安主账户"
@@ -541,8 +541,8 @@ msgid "品种类型"
 msgstr "Instrument type"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
-msgid "品种要写成「代码@数据源」，例：BTCUSDT.P@binance"
-msgstr "Write the instrument as \"symbol@data source\", e.g. BTCUSDT.P@binance"
+msgid "品种要写成「代码.场所」，例：BTCUSDT-PERP.BINANCE"
+msgstr "Write the instrument as \"symbol.venue\", e.g. BTCUSDT-PERP.BINANCE"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "品种规格"

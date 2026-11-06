@@ -8,7 +8,7 @@ import { simInstrumentByRef } from './sim-market'
 import { simTrades } from './trades'
 
 const START = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
-const SIM1 = 'SIM1USDT.P@sim'
+const SIM1 = 'SIM1USDT-PERP.SIM'
 const signal = () => new AbortController().signal
 
 /** 照接口约定（整本即重置、绝对量覆盖、0 删掉）把更新叠成一本。 */
@@ -64,7 +64,7 @@ describe('模拟数据源', () => {
     const bars = await feed.getBars({ symbol: SIM1, interval: 'M5', limit: 10, signal: signal() })
     expect(bars).toHaveLength(10)
     await expect(
-      feed.getBars({ symbol: 'BTCUSDT@binance', interval: 'M5', limit: 10, signal: new AbortController().signal }),
+      feed.getBars({ symbol: 'BTCUSDT.BINANCE', interval: 'M5', limit: 10, signal: new AbortController().signal }),
     ).rejects.toThrow('不是模拟品种')
   })
 
@@ -73,7 +73,7 @@ describe('模拟数据源', () => {
     abort.abort()
     await expect(
       createSimFeed(manualClock(START).clock).getBars({
-        symbol: 'SIM1USDT.P@sim',
+        symbol: 'SIM1USDT-PERP.SIM',
         interval: 'M5',
         limit: 10,
         signal: abort.signal,
@@ -97,7 +97,7 @@ describe('模拟数据源', () => {
     const received: Bar[] = []
     const statuses: boolean[] = []
     const stop = createSimFeed(clock).subscribeBars(
-      { symbol: 'SIM2USDT.P@sim', interval: 'M1' },
+      { symbol: 'SIM2USDT-PERP.SIM', interval: 'M1' },
       (bar) => received.push(bar),
       (live) => statuses.push(live),
     )
@@ -194,16 +194,16 @@ describe('模拟数据源', () => {
   it('目录：4 个加密模拟品种加 6 个模拟 A 股，每个都有行情；品种里不带模型参数', () => {
     const { instruments, quotes } = loadSimDirectory({ now: () => START })
     expect(instruments.map((item) => item.ref)).toEqual([
-      'SIM1USDT.P@sim',
-      'SIM2USDT.P@sim',
-      'SIM3USDT@sim',
-      'SIM4USDT@sim',
-      '605990@sim',
-      '004998@sim',
-      '309790@sim',
-      '689990@sim',
-      '920999@sim',
-      '004997@sim',
+      'SIM1USDT-PERP.SIM',
+      'SIM2USDT-PERP.SIM',
+      'SIM3USDT.SIM',
+      'SIM4USDT.SIM',
+      '605990.XSHG',
+      '004998.XSHE',
+      '309790.XSHE',
+      '689990.XSHG',
+      '920999.BJSE',
+      '004997.XSHE',
     ])
     expect(instruments.every((item) => !('sim' in item))).toBe(true)
     expect([...quotes.keys()]).toEqual(instruments.map((item) => item.ref))
@@ -212,14 +212,14 @@ describe('模拟数据源', () => {
   it('实时行情：订阅时先推一次，之后每秒一次，跟目录里同一刻的一样；不认识的品种跳过，退订后不再推', () => {
     const { clock, advance, active } = manualClock(START)
     const pushes: Map<string, unknown>[] = []
-    const stop = subscribeSimQuotes([SIM1, 'BTCUSDT@binance'], (quotes) => pushes.push(quotes), clock)
+    const stop = subscribeSimQuotes([SIM1, 'BTCUSDT.BINANCE'], (quotes) => pushes.push(quotes), clock)
     expect(pushes).toHaveLength(1)
     expect([...pushes[0].keys()]).toEqual([SIM1])
     advance(1000)
     expect(pushes[1].get(SIM1)).toEqual(loadSimDirectory({ now: () => START + 1000 }).quotes.get(SIM1))
     stop()
     expect(active()).toBe(0)
-    expect(subscribeSimQuotes(['BTCUSDT@binance'], () => {}, clock)).toBeTypeOf('function')
+    expect(subscribeSimQuotes(['BTCUSDT.BINANCE'], () => {}, clock)).toBeTypeOf('function')
     expect(active()).toBe(0)
   })
 

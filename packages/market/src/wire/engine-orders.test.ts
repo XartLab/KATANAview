@@ -15,7 +15,7 @@ const SUBMIT = {
   type: 'order.submit',
   instance_id: 'trend-btc',
   client_order_id: 'c-1',
-  instrument: 'SIM1USDT.P@sim',
+  instrument: 'SIM1USDT-PERP.SIM',
   side: 'buy',
   order_type: 'limit',
   qty: '0.5',

@@ -104,7 +104,7 @@ describe('OKX 数据源的一致性', () => {
 
   it('数据源报错（不认识的品种）：消息原样到前端，错误代码是 source_error', async () => {
     const failure = await remote
-      .feed!.getBars({ symbol: 'NOPE@okx', interval: 'M1', limit: 10, signal: signal() })
+      .feed!.getBars({ symbol: 'NOPE.OKX', interval: 'M1', limit: 10, signal: signal() })
       .catch((error: unknown) => error)
     expect(failure).toBeInstanceOf(WireError)
     expect(failure).toMatchObject({ code: 'source_error' })

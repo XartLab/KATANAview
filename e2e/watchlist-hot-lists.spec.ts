@@ -43,7 +43,9 @@ test('涨幅榜：第一行是涨幅最大的品种，点它同组的图换品�
   await rows(page).first().click()
   const first = String(gainers[0].symbol)
   // 同组的那张图（#pane2）换成了它：图例写它的代码。
-  await expect(page.locator('#pane2 .kc-legend-row.is-symbol')).toContainText(first.split('@')[0], { timeout: 20_000 })
+  await expect(page.locator('#pane2 .kc-legend-row.is-symbol')).toContainText(first.slice(0, first.lastIndexOf('.')), {
+    timeout: 20_000,
+  })
   expect(
     await page.evaluate(() => window.panelHarness.actions.flatMap((a) => (a.type === 'symbol' ? [a.symbol] : []))),
   ).toEqual([first])

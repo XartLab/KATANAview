@@ -10,10 +10,10 @@ import { sessionLines, stepText, symbolInfoRows } from './symbol-info'
 const AT = Date.parse('2026-10-21T10:00:00+08:00')
 
 const MAOTAI: Instrument = {
-  ref: '600519@sse',
+  ref: '600519.XSHG',
   code: '600519',
   symbol: '600519',
-  venue: 'sse',
+  venue: 'XSHG',
   category: 'stocks',
   product: 'spot',
   base: '600519',
@@ -24,10 +24,10 @@ const MAOTAI: Instrument = {
   board: 'main',
 }
 const PERP: Instrument = {
-  ref: 'BTCUSDT.P@binance',
+  ref: 'BTCUSDT-PERP.BINANCE',
   code: 'BTCUSDT.P',
   symbol: 'BTCUSDT',
-  venue: 'binance',
+  venue: 'BINANCE',
   category: 'crypto',
   product: 'perp',
   base: 'BTC',

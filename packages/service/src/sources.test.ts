@@ -21,7 +21,7 @@ const START = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
 function tableAdapter(rows = 1): SourceAdapter {
   const info: SourceInfo = {
     id: 'tables',
-    venues: ['sse'],
+    venues: ['XSHG'],
     name: '表格源',
     scope: '测试',
     note: '',

@@ -29,7 +29,7 @@ describe('crypto.tickers（#705）', () => {
     const perp = futuresRest.fut_ticker24hr
     expect(table.rows).toEqual([
       {
-        symbol: 'BTCUSDT@binance',
+        symbol: 'BTCUSDT.BINANCE',
         base: 'BTC',
         product: 'spot',
         last: Number(spot.lastPrice),
@@ -40,7 +40,7 @@ describe('crypto.tickers（#705）', () => {
         fundingRate: null,
       },
       {
-        symbol: 'BTCUSDT.P@binance',
+        symbol: 'BTCUSDT-PERP.BINANCE',
         base: 'BTC',
         product: 'perp',
         last: Number(perp.lastPrice),

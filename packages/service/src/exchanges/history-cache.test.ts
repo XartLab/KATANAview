@@ -50,13 +50,13 @@ describe('币安的回放', () => {
       const adapter = binanceAdapter({ endpoints: fake.endpoints, tuning: FAST, historyCache: reopen() })
       const replay = adapter.replay!(pausedAt(T0 + 30 * MINUTE + 15_000))
       const bars = await replay.feed!.getBars({
-        symbol: 'BTCUSDT.P@binance',
+        symbol: 'BTCUSDT-PERP.BINANCE',
         interval: 'M1',
         limit: 5,
         signal: signal(),
       })
       const trades = await adapter.replay!(pausedAt(T0 + 1000)).feed!.getTrades!({
-        symbol: 'BTCUSDT@binance',
+        symbol: 'BTCUSDT.BINANCE',
         start: T0,
         limit: 1000,
         signal: signal(),
@@ -79,7 +79,7 @@ describe('币安的回放', () => {
     serveKlines(fake, 'perp', () => 120)
     const adapter = binanceAdapter({ endpoints: fake.endpoints, tuning: FAST })
     const replay = adapter.replay!(pausedAt(T0 + 30 * MINUTE + 15_000))
-    const request = { symbol: 'BTCUSDT.P@binance', interval: 'M1', limit: 5, signal: signal() }
+    const request = { symbol: 'BTCUSDT-PERP.BINANCE', interval: 'M1', limit: 5, signal: signal() }
     await replay.feed!.getBars(request)
     const sent = fake.requests.length
     await replay.feed!.getBars(request)
@@ -106,13 +106,13 @@ describe('OKX 的回放', () => {
       })
       adapters.push(adapter)
       const bars = await adapter.replay!(pausedAt(fakeBarTime(10, MINUTE) + 30_000)).feed!.getBars({
-        symbol: 'BTCUSDT@okx',
+        symbol: 'BTCUSDT.OKX',
         interval: 'M1',
         limit: 3,
         signal: signal(),
       })
       const trades = await adapter.replay!(pausedAt(FAKE_NOW + 1000)).feed!.getTrades!({
-        symbol: 'BTCUSDT@okx',
+        symbol: 'BTCUSDT.OKX',
         start: FAKE_NOW - 120_000,
         limit: 2000,
         signal: signal(),

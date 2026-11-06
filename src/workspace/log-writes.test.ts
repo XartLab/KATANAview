@@ -75,7 +75,7 @@ describe('日志：提醒', () => {
     const controller = createConsoleController(memory())
     const api = connectTestAgent(controller)
     const made = (price: number) => {
-      const result = api.alert({ type: 'create', symbol: 'SIM1USDT.P@sim', condition: 'above', price })
+      const result = api.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'above', price })
       return result.ok ? result.id! : ''
     }
     const hit = made(100)
@@ -84,8 +84,8 @@ describe('日志：提醒', () => {
     controller.recordAlerts([{ id: hit, at: 1, last: 101 }], [late])
     controller.recordAlerts([{ id: hit, at: 2, last: 102 }], [late])
     expect(lines()).toEqual([
-      ['info', 'alerts', '提醒触发：SIM1USDT.P@sim 上穿 100（成交价 101）'],
-      ['warn', 'alerts', '提醒过期：SIM1USDT.P@sim 上穿 200'],
+      ['info', 'alerts', '提醒触发：SIM1USDT-PERP.SIM 上穿 100（成交价 101）'],
+      ['warn', 'alerts', '提醒过期：SIM1USDT-PERP.SIM 上穿 200'],
     ])
   })
 })

@@ -250,15 +250,15 @@ export function badgesOf(instrument: Pick<Instrument, 'board' | 'flags'>): Badge
 export function boardOf(venue: string, symbol: string): Board | null {
   if (!/^\d{6}$/.test(symbol)) return null
   const code = Number(symbol)
-  if (venue === 'sse') {
+  if (venue === 'XSHG') {
     if (/^(600|601|603|605)/.test(symbol)) return 'main'
     if (/^(688|689)/.test(symbol)) return 'star'
   }
-  if (venue === 'szse') {
+  if (venue === 'XSHE') {
     if (code >= 1 && code <= 4999) return 'main'
     if (code >= 300000 && code <= 309799) return 'chinext'
   }
-  if (venue === 'bse' && symbol.startsWith('920')) return 'bse'
+  if (venue === 'BJSE' && symbol.startsWith('920')) return 'bse'
   return null
 }
 

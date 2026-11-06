@@ -2,12 +2,10 @@
 import type { Bar } from '@katanaview/chart/datafeed'
 import {
   OHLCV_INTERVAL_NS,
-  VENUES,
   RTYPE,
   fromFixed,
   msToNs,
   nsToMs,
-  venueCodeOfLegacy,
   type OhlcvSchemaName,
   type RecordOf,
 } from './wire/standard/index.ts'
@@ -40,28 +38,6 @@ const INTERVAL_OF_SCHEMA: Readonly<Record<OhlcvSchemaName, string>> = {
 
 export const ohlcvSchemaOfInterval = (interval: string): OhlcvSchemaName | undefined => SCHEMA_OF_INTERVAL[interval]
 export const intervalOfOhlcvSchema = (schema: OhlcvSchemaName): string => INTERVAL_OF_SCHEMA[schema]
-
-/**
- * 现有的品种 ref（「代码@数据源」）换成标准品种 id（「代码.场所」）：A 股 600519@sse 是 600519.XSHG；币安永续 BTCUSDT.P@binance 是
- * BTCUSDT-PERP.BINANCE（标准里永续加 -PERP，同 simInstrumentId）；OKX 的代码本身带 -SWAP，原样保留。数据源没登记场所的返回 undefined。
- */
-export function instrumentIdOfRef(ref: string): string | undefined {
-  const at = ref.lastIndexOf('@')
-  if (at <= 0) return undefined
-  const venue = venueCodeOfLegacy(ref.slice(at + 1))
-  if (!venue) return undefined
-  const code = ref.slice(0, at)
-  return `${code.endsWith('.P') ? `${code.slice(0, -2)}-PERP` : code}.${venue}`
-}
-
-/** instrumentIdOfRef 的逆：标准品种 id 换回现有的 ref（回补要用现有连接器的 ref 去取数）。场所没登记的返回 undefined。 */
-export function refOfInstrumentId(id: string): string | undefined {
-  const dot = id.lastIndexOf('.')
-  const legacy = VENUES.find((venue) => venue.code === id.slice(dot + 1))?.legacyId
-  if (dot <= 0 || !legacy) return undefined
-  const code = id.slice(0, dot)
-  return `${code.endsWith('-PERP') ? `${code.slice(0, -5)}.P` : code}@${legacy}`
-}
 
 const BAR_FIELDS = new Set(['time', 'open', 'high', 'low', 'close', 'volume', 'buyVolume'])
 

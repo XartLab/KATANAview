@@ -2,15 +2,20 @@
 import {
   NotRepresentableError,
   barToOhlcv,
-  instrumentIdOfRef,
   intervalOfOhlcvSchema,
   ohlcvSchemaOfInterval,
-  refOfInstrumentId,
   type HistoryChunkId,
   type Bar,
   type HistoryStore,
 } from '@katanaview/market'
-import { msToNs, type OhlcvSchemaName, type RecordOf, type ServedFeed } from '@katanaview/market/wire'
+import {
+  isKnownVenue,
+  msToNs,
+  parseInstrumentId,
+  type OhlcvSchemaName,
+  type RecordOf,
+  type ServedFeed,
+} from '@katanaview/market/wire'
 import type { BackfillSource } from './backfill.ts'
 import { BUY_ABSENT, type OhlcvColumns } from './dbn.ts'
 import { classifyEmpty } from './calendar.ts'
@@ -84,8 +89,9 @@ export function createWarehouseBarStore(options: WarehouseBarStoreOptions): Hist
   const { warehouse, log } = options
   const seriesOf = (id: HistoryChunkId) => {
     const schema = isStandardBars(id) ? ohlcvSchemaOfInterval(id.interval) : undefined
-    const instrument = schema ? instrumentIdOfRef(id.symbol) : undefined
-    return schema && instrument ? { schema, instrument } : undefined
+    // 品种 id 就是图表请求里的 symbol（「代码.场所」，场所已登记）；别的写法仓库不存。
+    const parsed = schema ? parseInstrumentId(id.symbol) : null
+    return schema && parsed && isKnownVenue(parsed.venue) ? { schema, instrument: id.symbol } : undefined
   }
   // 装不下的序列（数据源给的 K 线换不成标准记录）：记住，不再为它走 refresh（否则每次请求最新一块都白取一遍再换不成）。
   const unrepresentable = new Set<string>()
@@ -228,11 +234,9 @@ export function createFeedBackfillSource(
   return {
     id: sourceId,
     async fetch(series, from, to, signal) {
-      const symbol = refOfInstrumentId(series.instrument)
-      if (!symbol) throw new Error(`no connector ref for ${series.instrument}`)
       const interval = intervalOfOhlcvSchema(series.schema as Parameters<typeof intervalOfOhlcvSchema>[0])
       const schema = ohlcvSchemaOfInterval(interval)!
-      return (await fetchFeedBars(feed, symbol, interval, from, to, signal)).map((bar) =>
+      return (await fetchFeedBars(feed, series.instrument, interval, from, to, signal)).map((bar) =>
         barToOhlcv(schema, series.instrument, bar),
       )
     },

@@ -6,7 +6,7 @@ import { openPanel } from './support'
 // 仓位簿「持仓 / 可卖」是 800 / 500（T+1：今天买的不能卖）；再平衡台的交易清单带出涨停价、跌停价
 // （昨收来自行情的 prevClose，主板 10%）。时间固定在 2026-10-08（周四）上海时间 10:30，行情是时间的纯函数。
 
-const STOCK = '605990@sim'
+const STOCK = '605990.XSHG'
 const sh = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+08:00`)
 const NOW = sh('2026-10-08', '10:30')
 

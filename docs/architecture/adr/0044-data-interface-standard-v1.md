@@ -9,7 +9,7 @@
 现在的数据层是照图表要什么长出来的，不是照「数据是什么」定的：
 
 - `Datafeed`（[`datafeed.ts`](../../../packages/chart/src/data/datafeed.ts)）面向图表：K 线、逐笔、盘口各有一套形状，时间是毫秒、价格是 `number`，没有「事件发生」与「收到」两个时间，也没有交易状态、官方统计、品种定义的统一记录。
-- 品种身份是 `代码@数据源`（[`instruments.ts`](../../../packages/market/src/instruments.ts) 的 `ref`）：同一个品种换个数据源就是另一个品种。
+- （原状，已被 #1638 换掉）品种身份是 `代码@数据源`（[`instruments.ts`](../../../packages/market/src/instruments.ts) 的 `ref`）：同一个品种换个数据源就是另一个品种。
 - 每个连接器自己的口径。现有的一致性测试（[`okx/conformance.test.ts`](../../../packages/service/src/exchanges/okx/conformance.test.ts)）比的是「直连 vs 经线路」是否逐项相等，不查「数据对不对」（低 ≤ 开、时间严格递增、A 股涨跌幅……），所以一个源把数写错了，测试照样绿。
 - 路由按「一个能力一个源」平铺，没有「哪个场所 × 哪个 schema × 历史还是实时」这张表。
 
@@ -59,9 +59,9 @@
 
 ### 3. 品种 id 与场所
 
-- **品种 id 是「代码.场所」**，照 NautilusTrader 的 `InstrumentId`（`SYMBOL.VENUE`，nautilustrader.io 概念文档 Instruments，2026-11-06 读）：`600519.XSHG`、`BTC-USDT-SWAP.OKX`。场所取最后一个点之后的部分，所以代码里可以有点。现在的 `代码@sse` 整体换掉，不留兼容层（迁移是后面的票）。数据源不再是品种身份的一部分：同一个品种只有一个 id，用哪个源由路由选。
-- **场所：** A 股用 ISO 10383 的 MIC：上交所 `XSHG`、深交所 `XSHE`；北交所 **`BJSE`**（2026-11-06 读 tradinghours.com/mic/s/bjse：OPERATING MIC、ACTIVE、BEIJING STOCK EXCHANGE；这是第三方镜像，ISO 官方 CSV 这个环境读不到，**待核对**。#1620 开工时的猜测是 `XBEI`，没有任何来源，作废）。加密交易所没有 MIC，用交易所英文名大写：`BINANCE`、`OKX`（NautilusTrader 同款）。`SIM` 是模拟市场，只给开发与测试。登记表在 [`venue.ts`](../../../packages/market/src/wire/standard/venue.ts)，带「现在品种目录里的交易所编号」（`sse`、`szse`、`bse`……），交易规则与交易日历（`rules.ts`）还按那个编号查。
-- **代码：** 场所自己的原始代码；同一场所里现货与永续共用一个代码时（币安）永续加 `-PERP` 后缀（NautilusTrader 的写法）。`definition.raw_symbol` 是 id 里的代码部分（含后缀）。
+- **品种 id 是「代码.场所」**，照 NautilusTrader 的 `InstrumentId`（`SYMBOL.VENUE`，nautilustrader.io 概念文档 Instruments，2026-11-06 读）：`600519.XSHG`、`BTCUSDT-PERP.OKX`。场所取最后一个点之后的部分，所以代码里可以有点。原来的 `代码@sse` 整体换掉，不留兼容层（2026-11-07 #1638 已换完，见 [0047](./0047-instrument-master-and-codes.md)）。数据源不再是品种身份的一部分：同一个品种只有一个 id，用哪个源由路由选。
+- **场所：** A 股用 ISO 10383 的 MIC：上交所 `XSHG`、深交所 `XSHE`；北交所 **`BJSE`**（2026-11-06 读 tradinghours.com/mic/s/bjse：OPERATING MIC、ACTIVE、BEIJING STOCK EXCHANGE；这是第三方镜像，ISO 官方 CSV 这个环境读不到，**待核对**。#1620 开工时的猜测是 `XBEI`，没有任何来源，作废）。加密交易所没有 MIC，用交易所英文名大写：`BINANCE`、`OKX`（NautilusTrader 同款）。`SIM` 是模拟市场，只给开发与测试。登记表在 [`venue.ts`](../../../packages/market/src/wire/standard/venue.ts)；品种目录（`catalog.ts`）的交易所 id 就是场所代码（#1638 起，不再有另一套交易所编号），交易规则与交易日历（`rules.ts`）也按它查。
+- **代码：** 场所自己的原始代码；同一场所里现货与永续共用一个代码时（币安、OKX）永续加 `-PERP` 后缀（NautilusTrader 的写法，`BTCUSDT-PERP.BINANCE`）。OKX 的代码是我们规范化的 `BTCUSDT`（现货）与 `BTCUSDT-PERP`（永续），不是 OKX 原生的 instId（`BTC-USDT-SWAP`）：原生写法放在 OKX 的代码映射里（0047）。`definition.raw_symbol` 是 id 里的代码部分（含后缀）。界面显示的代码照旧（永续显示 `BTCUSDT.P`），由 id 派生。
 - **代码映射**（更名、退市、代码变更，照 LEAN 的 map files，github.com/QuantConnect/Lean，2026-11-06 读，细节待核对）是「品种主表与代码映射」那一票的事，本条只定 id 的形状。
 
 ### 4. 数据源接口：request 与 subscribe 两半
@@ -153,7 +153,7 @@
 
 | 现有 | → | 处理 |
 |---|---|---|
-| `Instrument.ref`（`代码@数据源`） | `hd.instrument`（`代码.场所`） | 数据源退出品种身份 |
+| `Instrument.ref`（原来是 `代码@数据源`，#1638 起就是 `代码.场所`） | `hd.instrument`（同一个字符串） | 数据源退出品种身份 |
 | `symbol` | `raw_symbol` | 永续加 `-PERP`；`code`（显示用，永续加 `.P`）是派生值，不存 |
 | `venue` | `exchange`（场所代码） | 见第 3 条的登记表 |
 | `category` | `x_asset_class` | 扩展 |
@@ -223,7 +223,7 @@
 
 ## 这一票没做
 
-- 线上协议、前端、现有连接器的迁移（`@` 换 `.`、`Datafeed` 换 `request` / `subscribe`、能力声明换键）。
+- 线上协议、前端、现有连接器的迁移：`@` 换 `.` 已由 #1638 做完（0047）；`Datafeed` 换 `request` / `subscribe`、能力声明换键还没做。
 - `mbo`、`tbbo`。
 - 套件的跨周期一致性（1 分钟线汇总等于日线）、跨源对比、体检命令：见 #1613 的拆票。仓库的性质测试（灌两次不变、回补后无缺口、写到一半被杀）已在 [0045](./0045-local-warehouse.md) 的仓库里做了（K 线部分）。
 - 逐笔价格的涨跌幅核对：模拟市场的逐笔是路径价、没按涨跌停夹（`sim/ashare.ts` 的注释写了除权日之前的逐笔是路径价；实测 2026-11-06，模拟 A 股 2026-06-09 至 06-16 的逐笔，ST 的 004997 有 13 万笔、除权的 004998 有 29 万笔超出当日涨跌停价），所以 v1 只核对 K 线。
