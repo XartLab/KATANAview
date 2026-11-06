@@ -1,0 +1,420 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { OHLCV_INTERVAL_NS, UINT64_MAX, msToNs, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
+import {
+  FRAME_OPEN,
+  concatColumns,
+  columnsToRecords,
+  emptyColumns,
+  encodeFileHead,
+  encodeFrame,
+  lowerBound,
+  minQtyDecimals,
+  sliceColumns,
+  sortedUnique,
+  type OhlcvColumns,
+} from './dbn.ts'
+import {
+  appendFrames,
+  readFrame,
+  scanFile,
+  truncateTo,
+  withFile,
+  writeWhole,
+  type FrameRef,
+  type Scan,
+} from './file.ts'
+import {
+  FILE_EXTENSION,
+  LAYOUT_VERSION,
+  dataDir,
+  filePath,
+  partitionRange,
+  partitionsIn,
+  tmpDir,
+  unsafeSegment,
+} from './layout.ts'
+import { acquireLock, type WarehouseLock } from './lock.ts'
+
+// 本地数据仓库（决策记录 0045，#1623）：行情落在数据目录下的 DBN 文件里，服务读它、写它，断网也能看已存的。
+// 这一版只有 K 线（ohlcv-*），逐笔与盘口下一票。磁盘上的文件是唯一的真相：覆盖区间（取过哪些时间段，含「取过但没有数据」）、
+// 缺口、最后一根的位置全从各帧的索引帧里读出来，内存里的只是缓存，丢了可以重建。
+//
+// 读分两条路：readColumns 是快路径，按帧解压后直接读成 TypedArray（列式），不给每条记录造 bigint 或对象，图表、回放、批量回补、缺口检测走它；
+// read 把列换成 bigint 记录，只给对外的 request / subscribe 接口、一致性套件与账目边界。
+// 写只有一个写入方（服务进程，持 warehouse/.lock）；进程内按文件路径串行。拿不到锁就是只读：读照常，写什么也不做。
+
+/** 帧最多多少行。#1621 的 1 分钟线帧是 20,000 行，帧切多细对体积几乎没有影响（逐笔 1000 行一帧 31.77 MB、整天一帧 31.67 MB）。 */
+const FRAME_ROWS = 20_000
+/** 一根 K 线收盘后再等多久才当它定下来（交易所的历史接口会晚几秒落库）：同 packages/market 历史块缓存的 settleMs 默认值。 */
+export const DEFAULT_SETTLE_MS = 120_000
+
+export type Interval = { from: bigint; to: bigint }
+export type Series = { schema: OhlcvSchemaName; instrument: string }
+
+export type PutInput = Series & {
+  /** 数据来源编号（写进索引帧）。 */
+  source: string
+  /** 升序、不重复，ts_event 都在 [from, to) 里；可以为空（这段时间没有数据）。 */
+  records: readonly RecordOf<OhlcvSchemaName>[]
+  /** 这次请求覆盖的区间 [from, to)（纳秒）。 */
+  from: bigint
+  to: bigint
+  /** 数量刻度的下限（品种定义的 x_qty_increment 换来的小数位数）；数据比它细时自动加细，写进索引帧，不截断。 */
+  qtyDecimals?: number
+  /** 暂定：最后一根可能没收完，不算覆盖，下次更新整帧换掉。from 与 to 取同一个边界。 */
+  open?: boolean
+}
+
+export type UpdateInput = Series & {
+  source: string
+  /** 取 [from, to) 的记录（升序）；失败就抛，不回空数组冒充。 */
+  fetch(from: bigint, to: bigint): Promise<readonly RecordOf<OhlcvSchemaName>[]>
+  /** 仓库里还没有这个序列时从哪儿开始取。 */
+  start?: bigint
+  qtyDecimals?: number
+  settleMs?: number
+}
+
+export type UpdateResult = { fetched: number; from: bigint; to: bigint; replacedOpen: boolean }
+
+export type Warehouse = {
+  /** 拿不到写入锁：只读。 */
+  readonly readOnly: boolean
+  /** 这个目录以前没有仓库（刚建的）：调用方据此清掉旧的历史缓存。 */
+  readonly firstStart: boolean
+  readColumns(query: Series & { start: bigint; end: bigint }): Promise<OhlcvColumns>
+  read(query: Series & { start: bigint; end: bigint }): Promise<RecordOf<OhlcvSchemaName>[]>
+  /** 取过的区间（并集，升序，不含暂定帧）。 */
+  coverage(series: Series): Promise<Interval[]>
+  isCovered(series: Series, from: bigint, to: bigint): Promise<boolean>
+  put(input: PutInput): Promise<{ written: boolean }>
+  update(input: UpdateInput): Promise<UpdateResult>
+  /** 仓库里有哪些序列。 */
+  list(): Promise<Series[]>
+  usedBytes(): Promise<number>
+  close(): Promise<void>
+}
+
+export type OpenOptions = {
+  /** <数据目录>/warehouse */
+  dir: string
+  /** 墙钟（毫秒；测试注入）。 */
+  now?: () => number
+  log?: (message: string, error?: unknown) => void
+}
+
+export class WarehouseVersionError extends Error {
+  constructor(found: string) {
+    super(`warehouse layout version ${found} is not ${LAYOUT_VERSION}; refusing to open (no migration)`)
+    this.name = 'WarehouseVersionError'
+  }
+}
+
+export const isClosed = (frame: FrameRef) => (frame.flags & FRAME_OPEN) === 0
+
+export function mergeIntervals(intervals: readonly Interval[]): Interval[] {
+  const sorted = intervals.filter((i) => i.to > i.from).sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0))
+  const out: Interval[] = []
+  for (const interval of sorted) {
+    const last = out[out.length - 1]
+    if (last && interval.from <= last.to) {
+      if (interval.to > last.to) last.to = interval.to
+    } else out.push({ ...interval })
+  }
+  return out
+}
+
+export const covers = (intervals: readonly Interval[], from: bigint, to: bigint) =>
+  to <= from || intervals.some((i) => i.from <= from && i.to >= to)
+
+const venueOf = (instrument: string) => instrument.slice(instrument.lastIndexOf('.') + 1)
+
+export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
+  const { dir, log } = options
+  const now = options.now ?? (() => Date.now())
+  await mkdir(join(dir, 'data'), { recursive: true, mode: 0o700 })
+
+  const versionPath = join(dir, 'VERSION')
+  const found = await readFile(versionPath, 'utf8').then(
+    (text) => text.trim(),
+    () => null,
+  )
+  if (found !== null && found !== LAYOUT_VERSION) throw new WarehouseVersionError(found)
+
+  const lock: WarehouseLock | null = await acquireLock(join(dir, '.lock'), (message) => log?.(message))
+  const readOnly = lock === null
+  if (readOnly) log?.(`仓库的写入锁被别的进程占着，这个进程只读：${join(dir, '.lock')}`)
+  else {
+    // 只有写入方清 tmp/：里面是整文件写到一半被杀留下的临时文件
+    await rm(tmpDir(dir), { recursive: true, force: true })
+    if (found === null) await writeFile(versionPath, `${LAYOUT_VERSION}\n`, { mode: 0o600 })
+  }
+
+  // 进程内按文件路径串行写
+  const tails = new Map<string, Promise<unknown>>()
+  const serial = <T>(path: string, run: () => Promise<T>): Promise<T> => {
+    const next = (tails.get(path) ?? Promise.resolve()).then(run, run)
+    const tail = next.catch(() => {})
+    tails.set(path, tail)
+    void tail.then(() => {
+      if (tails.get(path) === tail) tails.delete(path)
+    })
+    return next
+  }
+
+  // 索引的内存缓存：按（大小，修改时间纳秒）校验，文件变了就重扫。缓存丢了或错了只是慢，不会读错数据。
+  const scans = new Map<string, { size: bigint; mtimeNs: bigint; scan: Scan }>()
+  async function withScan<T>(
+    path: string,
+    run: (handle: import('node:fs/promises').FileHandle, scan: Scan) => Promise<T>,
+  ): Promise<T | null> {
+    return withFile(path, async (handle, size) => {
+      const info = await handle.stat({ bigint: true })
+      const cached = scans.get(path)
+      let scan: Scan
+      if (cached && cached.size === info.size && cached.mtimeNs === info.mtimeNs) scan = cached.scan
+      else {
+        scan = await scanFile(handle, size)
+        scans.set(path, { size: info.size, mtimeNs: info.mtimeNs, scan })
+      }
+      return run(handle, scan)
+    })
+  }
+
+  const seriesDir = ({ schema, instrument }: Series) => filePath(dir, schema, instrument, 'x').replace(/[^/\\]+$/, '')
+  async function partitionFiles(series: Series): Promise<string[]> {
+    const names = await readdir(seriesDir(series)).catch(() => [] as string[])
+    return names.filter((n) => n.endsWith(FILE_EXTENSION)).sort()
+  }
+
+  async function quarantine(path: string) {
+    const target = `${path}.corrupt-${now()}`
+    log?.(`仓库文件读不懂，已隔离（这段会当缺口重取）：${target}`)
+    scans.delete(path)
+    await rename(path, target)
+  }
+
+  /** 丢掉读不出来的帧：整个文件重写（临时文件加 rename），那些帧的覆盖区间随之变成缺口。 */
+  async function dropFrames(path: string, bad: ReadonlySet<number>) {
+    await serial(path, async () => {
+      const kept = await withScan(path, async (handle, scan) => {
+        const head = Buffer.alloc(scan.frames[0].indexOffset)
+        await handle.read(head, 0, head.length, 0)
+        const parts = [head]
+        for (const frame of scan.frames) {
+          if (bad.has(frame.indexOffset)) continue
+          const bytes = Buffer.alloc(frame.end - frame.indexOffset)
+          await handle.read(bytes, 0, bytes.length, frame.indexOffset)
+          parts.push(bytes)
+        }
+        return Buffer.concat(parts)
+      })
+      if (kept) {
+        await writeWhole(tmpDir(dir), path, kept)
+        scans.delete(path)
+      }
+    })
+  }
+
+  async function readColumns(query: Series & { start: bigint; end: bigint }): Promise<OhlcvColumns> {
+    const { schema, instrument, start, end } = query
+    if (end <= start) return emptyColumns()
+    const parts: OhlcvColumns[] = []
+    for (const key of partitionsIn(schema, start, end)) {
+      const path = filePath(dir, schema, instrument, key)
+      const bad = new Set<number>()
+      await withScan(path, async (handle, scan) => {
+        // 中间读不懂（不是残尾）：它之前的完整帧照读，下次写之前整个文件隔离
+        if (scan.state === 'corrupt') log?.(`仓库文件有读不懂的部分，只读它之前的帧：${path}`)
+        for (const frame of scan.frames) {
+          if (frame.rows === 0 || frame.last < start || frame.first >= end) continue
+          try {
+            parts.push(await readFrame(handle, schema, frame))
+          } catch (error) {
+            log?.(`仓库的一帧读不出来（校验不对），丢掉这一帧，对应区间会当缺口重取：${path}`, error)
+            bad.add(frame.indexOffset)
+          }
+        }
+      })
+      if (bad.size && !readOnly) await dropFrames(path, bad)
+    }
+    if (!parts.length) return emptyColumns()
+    const all = sortedUnique(concatColumns(parts))
+    return sliceColumns(all, lowerBound(all.ts, start), lowerBound(all.ts, end))
+  }
+
+  async function closedIntervals(series: Series, from = 0n, to = UINT64_MAX): Promise<Interval[]> {
+    const intervals: Interval[] = []
+    for (const name of await partitionFiles(series)) {
+      const key = name.slice(0, -FILE_EXTENSION.length)
+      const [low, high] = partitionRange(series.schema, key)
+      if (high <= from || low >= to) continue
+      await withScan(join(seriesDir(series), name), async (_handle, scan) => {
+        for (const frame of scan.frames)
+          if (isClosed(frame)) intervals.push({ from: frame.coverFrom, to: frame.coverTo })
+      })
+    }
+    return mergeIntervals(intervals)
+  }
+
+  function check(input: PutInput) {
+    const { records, from, to } = input
+    if (input.open ? from !== to : to <= from) throw new RangeError('bad cover')
+    let previous = -1n
+    for (const record of records) {
+      const ts = record.hd.ts_event
+      if (record.hd.instrument !== input.instrument) throw new RangeError('record belongs to another instrument')
+      if (ts <= previous) throw new RangeError('records must be ascending and unique')
+      if (input.open ? ts < from : ts < from || ts >= to) throw new RangeError('record outside the covered interval')
+      previous = ts
+    }
+  }
+
+  async function putPartition(input: PutInput, key: string, from: bigint, to: bigint, records: PutInput['records']) {
+    const { schema, instrument } = input
+    const path = filePath(dir, schema, instrument, key)
+    return serial(path, async () => {
+      let scan = await withScan(path, async (_handle, s) => s)
+      if (scan?.state === 'corrupt') {
+        await quarantine(path)
+        scan = null
+      }
+      if (
+        scan &&
+        !input.open &&
+        covers(
+          mergeIntervals(scan.frames.filter(isClosed).map((f) => ({ from: f.coverFrom, to: f.coverTo }))),
+          from,
+          to,
+        )
+      )
+        return false
+      const qtyDecimals = Math.max(input.qtyDecimals ?? 0, minQtyDecimals(records.map((r) => r.volume)))
+      const fetchedAt = msToNs(now())
+      const frames: Buffer[] = []
+      for (let at = 0; at === 0 || at < records.length; at += FRAME_ROWS) {
+        const chunk = records.slice(at, at + FRAME_ROWS)
+        const last = at + FRAME_ROWS >= records.length
+        frames.push(
+          encodeFrame(schema, {
+            records: chunk,
+            coverFrom: at === 0 ? from : chunk[0].hd.ts_event,
+            coverTo: last ? to : records[at + FRAME_ROWS].hd.ts_event,
+            fetchedAt,
+            source: input.source,
+            flags: input.open ? FRAME_OPEN : 0,
+            qtyDecimals,
+          }),
+        )
+      }
+      const bytes = Buffer.concat(frames)
+      if (!scan) {
+        const head = encodeFileHead(schema, venueOf(instrument), instrument, records[0]?.hd.ts_event ?? from)
+        await writeWhole(tmpDir(dir), path, Buffer.concat([head, bytes]))
+      } else {
+        // 末尾的暂定帧（上次留下的最后一根）和残尾一起截掉：新的数据会重取它们
+        let base = scan.goodEnd
+        for (let i = scan.frames.length - 1; i >= 0 && !isClosed(scan.frames[i]); i--) base = scan.frames[i].indexOffset
+        await appendFrames(path, base, bytes)
+      }
+      scans.delete(path)
+      return true
+    })
+  }
+
+  async function put(input: PutInput): Promise<{ written: boolean }> {
+    if (readOnly) return { written: false }
+    check(input)
+    let written = false
+    const keys = partitionsIn(input.schema, input.from, input.open ? input.from + 1n : input.to)
+    for (const key of keys) {
+      const [low, high] = partitionRange(input.schema, key)
+      const from = input.from > low ? input.from : low
+      const to = input.open ? input.to : input.to < high ? input.to : high
+      const records = input.records.filter((r) => r.hd.ts_event >= low && r.hd.ts_event < high)
+      if (await putPartition(input, key, from, to, records)) written = true
+    }
+    return { written }
+  }
+
+  async function dropOpenFrames(series: Series) {
+    const files = await partitionFiles(series)
+    const name = files[files.length - 1]
+    if (!name) return false
+    const path = join(seriesDir(series), name)
+    return serial(path, async () => {
+      const scan = await withScan(path, async (_handle, s) => s)
+      if (!scan || scan.state !== 'ok') return false
+      let base = scan.goodEnd
+      for (let i = scan.frames.length - 1; i >= 0 && !isClosed(scan.frames[i]); i--) base = scan.frames[i].indexOffset
+      if (base === scan.goodEnd) return false
+      await truncateTo(path, base)
+      scans.delete(path)
+      return true
+    })
+  }
+
+  async function update(input: UpdateInput): Promise<UpdateResult> {
+    const { schema, instrument } = input
+    const closed = await closedIntervals(input)
+    const resume = closed.length ? closed[closed.length - 1].to : input.start
+    if (resume === undefined) throw new RangeError('nothing stored for this series and no start given')
+    const interval = OHLCV_INTERVAL_NS[schema]
+    const nowNs = msToNs(now())
+    const settled = ((nowNs - msToNs(input.settleMs ?? DEFAULT_SETTLE_MS)) / interval) * interval
+    if (nowNs <= resume) return { fetched: 0, from: resume, to: resume, replacedOpen: false }
+    const fetched = await input.fetch(resume, nowNs)
+    // 取成功了才动文件：取失败什么都不改
+    const replacedOpen = readOnly ? false : await dropOpenFrames(input)
+    const byTs = new Map(fetched.map((r) => [r.hd.ts_event, r]))
+    const rows = [...byTs.values()].filter((r) => r.hd.ts_event >= resume && r.hd.ts_event < nowNs)
+    rows.sort((a, b) => (a.hd.ts_event < b.hd.ts_event ? -1 : 1))
+    const base = { schema, instrument, source: input.source, qtyDecimals: input.qtyDecimals }
+    if (settled > resume)
+      await put({ ...base, records: rows.filter((r) => r.hd.ts_event < settled), from: resume, to: settled })
+    const open = rows.filter((r) => r.hd.ts_event >= settled)
+    const boundary = settled > resume ? settled : resume
+    if (open.length) await put({ ...base, records: open, from: boundary, to: boundary, open: true })
+    return { fetched: fetched.length, from: resume, to: nowNs, replacedOpen }
+  }
+
+  async function sizeOf(path: string): Promise<number> {
+    let total = 0
+    for (const entry of await readdir(path, { withFileTypes: true }).catch(() => [])) {
+      const child = join(path, entry.name)
+      total += entry.isDirectory() ? await sizeOf(child) : (await stat(child)).size
+    }
+    return total
+  }
+
+  return {
+    readOnly,
+    firstStart: found === null,
+    readColumns,
+    async read(query) {
+      return columnsToRecords(query.schema, query.instrument, await readColumns(query))
+    },
+    coverage: (series) => closedIntervals(series),
+    async isCovered(series, from, to) {
+      return covers(await closedIntervals(series, from, to), from, to)
+    },
+    put,
+    update,
+    async list() {
+      const out: Series[] = []
+      for (const schema of await readdir(dataDir(dir)).catch(() => [] as string[])) {
+        if (!(schema in OHLCV_INTERVAL_NS)) continue
+        for (const segment of await readdir(join(dataDir(dir), schema)).catch(() => [] as string[]))
+          out.push({ schema: schema as OhlcvSchemaName, instrument: unsafeSegment(segment) })
+      }
+      return out
+    },
+    usedBytes: () => sizeOf(dir),
+    async close() {
+      await Promise.all(tails.values())
+      await lock?.release()
+    },
+  }
+}
