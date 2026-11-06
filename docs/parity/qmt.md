@@ -1,0 +1,52 @@
+# QMT 对齐表
+
+QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，以及 Python 包 xtquant）的功能逐行对 KatanaConsole：行情与看盘、数据下载、A 股基础数据、选股、策略编辑器、回测、模型交易、下单与委托类型、算法交易、组合（篮子）交易、条件与触价、风控与账户、交易查询与回报、两融、新股与 ETF / 转债 / 期权 / 期货、xtquant 与 miniQMT、券商与账号、迁移与生态。
+
+- 来源：只用迅投官方知识库 dict.thinktrader.net（下称「知识库」）。读取日期 2026-11-07，用 HTTP 直接读到页面原文：`nativeApi/`（xtquant 的行情模块 xtdata、交易模块 xttrader、常见问题）、`innerApi/`（内置 Python：快速开始、界面操作、变量约定、系统函数、行情函数、交易函数、回报回调、枚举常量）、`VBA/`、`dictionary/`（数据字典：股票、基金、债券、迅投因子）、`freshman/`（QMT 与投研端新手教程）。没有把 QMT 客户端装起来跑过，「QMT 怎么做」只写文档里读到的。
+- 出处写法：`inner/` 指 `dict.thinktrader.net/innerApi/`，`native/` 指 `nativeApi/`，`dict/` 指 `dictionary/`，`fresh/` 指 `freshman/`，后面是页名与章节（页面里的函数名或标题）；行里没有写日期的都是 2026-11-07。
+- **读不到官方原文的标「待核对」，不编。** 券商版 QMT 的界面功能（条件单、风控模块、一键买卖界面、独立交易、各券商定制的算法）知识库里没有逐项文档，这类行的「QMT 怎么做」只写知识库里出现过的字样，状态按我们这边判定，出处写「待核对」。开通门槛、资产要求、监管报备在知识库里也没有，不列行，见[接入通道](../architecture/trading/channels.md)的 A 股一节（同样待核对）。
+- 「QMT 的 Python 策略」是在 QMT 进程里跑的（内置 Python，`init` / `handlebar`），xtquant 是在 QMT 之外的 Python 里连 miniQMT 收行情、下单。两条路并列，行里分开写。
+- 范围：2026-11-07 用户在 [#1642](https://github.com/XartLab/KATANAview/issues/1642) 定的方向是让 KATANA 能做 A 股量化交易；这会改动 decisions.md 2026-10-15「只做前端；策略、回测、因子这些引擎不做」，待用户确认范围。**本表只列功能和现状，不替用户改那条决定**：引擎类的行（策略编辑器、回测、模型交易的运行时、算法交易）「我们这边」按 2026-10-15 的现状写「没有」，并写明这是 #1642 要定的。
+- 「我们这边」读的是仓库里现有的代码与文档：分析工具（决策记录 0030）、A 股公开数据连接（[用户文档](../user/ashare-public-data.md)）、品种主表与代码映射（0047）、本地数据仓库（0045）、执行网关与交易锁与风控（[网关](../architecture/trading/gateway.md)）、外部引擎桥（[外部引擎](../architecture/trading/engines.md)，Nautilus 没有 A 股适配器）、A 股交易规则（`packages/market/src/rules-cn.ts`）。
+- 状态口径见 [对齐表说明](README.md#状态怎么定)。「等后端」在这张表里主要指：要 A 股券商账户与下单通道（QMT / miniQMT 之类，见 [#1642](https://github.com/XartLab/KATANAview/issues/1642) 的第 1 路调研），或要我们还没接的 A 股数据。状态读文档和代码判定，没有逐项在浏览器里跑过。
+- 「issue」列：[#1642](https://github.com/XartLab/KATANAview/issues/1642) 是这批对齐的跟踪票，缺口行暂归它，拆工作包前不进 README 的工作包表（那张表没有 QMT 这一列）；已有对应工作包的写那张票。「—」只用于状态是「有」的行。
+
+## 统计
+
+| 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
+|---|---|---|---|---|---|---|
+| 1. 行情与看盘 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **合计** | **0** | **0** | **0** | **0** | **0** | **0** |
+
+## 1. 行情与看盘（行情界面、键盘精灵、分时与多股、自选板块、Level2）
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| K01 | 行情界面 | 登录后的主界面：板块列表、K 线与分时、个股；「行情」按钮查看行情连接状态与切换行情站点 | 部分 | 图表、自选、市场深度面板在工作区里摆成一屏；A 股行情来自「A 股公开数据」网页源，不是券商行情；没有「板块列表」整页 | [#1642] | `fresh/rookie` § 行情设置、基础操作 |
+| K02 | 键盘精灵 | 敲代码或首字母缩写，选品种、策略或指标，直接在当前图上运行 | 部分 | 命令行与品种搜索有；按拼音首字母缩写找品种、找指标没有读到实现，待核对 | [#1642] | `fresh/rookie` § 策略指标；`inner/interface_operation` § 策略运行 |
+| K03 | 分时图 | 分时走势与 K 线用 F5 互切；F3 / F4 直接切上证指数、深证成指分时 | 部分 | 图表有 1 分钟以上的 K 线周期；日内走势线（价格线加均价线加量）这个图型没有对应，待核对 | [#1642] | `inner/interface_operation` § 操作界面快捷键 |
+| K04 | 多股同列与多周期同列 | Ctrl+M 跳多股同列，Ctrl+X 跳多周期同列，Ctrl+←/→ 在多图里同步移十字线 | 部分 | 工作区能摆多个图表面板并按联动组换品种；没有「一键铺多股或多周期」的整页，十字线跨图同步没有读到 | [#1642] | `inner/interface_operation` § 操作界面快捷键 |
+| K05 | 叠加品种 | Ctrl+O 在当前图上叠加另一个品种 | 有 | 图表覆盖层「叠加品种」，价格轴与样式可选（对齐表 TradingView 第 365 行） | — | `inner/interface_operation` § 操作界面快捷键 |
+| K06 | 复权方式切换 | 不复权、前复权、后复权、等比前复权、等比后复权五种；Ctrl+V / Ctrl+B 在等比前、后复权与不复权间切换 | 部分 | 本机服务按比例口径算前、后复权再下发（`packages/market/src/adjust.ts`，#460）；没有「等差」口径的复权，不做也行（早年价会被减成负数）；快捷键切换没有 | [#1642] | `inner/interface_operation` § 基本信息-字段描述；§ 操作界面快捷键 |
+| K07 | 十字线锁定与附图变量查看器 | Shift+L 锁定十字线；Shift+Q 看附图里各变量在十字线处的值 | 部分 | 图表十字线有，数值显示在图例里；锁定十字线没有读到 | [#1642] | `inner/interface_operation` § 操作界面快捷键 |
+| K08 | 星空图 | Shift+S 打开星空图（知识库只有快捷键说明，内容没有展开） | 没有 | 没有；是什么图待核对 | [#1642] | 待核对：`inner/interface_operation` § 操作界面快捷键只有这一行 |
+| K09 | 我的自选与自选板块 | 板块可建目录与板块、增删成分股（`create_sector` 等）；F6 切到「我的自选」；Ctrl+Z 把当前品种加自选 | 部分 | 自选面板有多张列表、点选换品种；A 股品种搜索与自选的 .txt 导入见 TSP 表的 W01、W02 | [#167] | `inner/interface_operation` § 快捷键；`inner/system_function` § 板块函数 |
+| K10 | 样板股分析 | Ctrl+A 在分时 / K 线上浏览列表，进「样板股分析」（知识库只有快捷键说明） | 没有 | 没有；内容待核对 | [#1642] | 待核对：`inner/interface_operation` § 操作界面快捷键 |
+| K11 | 预警雷达 | Ctrl+E 进「预警雷达」：把指标放到全市场上做实时信号监控（知识库只提到「指标无缝转移、实时全市场信号监控」） | 没有 | 告警只有价格告警（#162）；指标信号告警、全市场监控没有 | [#162] | `fresh/ty_rookie` § 策略指标选股；`inner/interface_operation` § 快捷键 |
+| K12 | 财务数据界面 | F10 在个股上切到财务数据界面，在指数上切到成分股界面 | 没有 | 财务、基本面面板是占位（TSP 表第 12 节）；A 股指数成分有数据集（#447） | [#447] | `inner/interface_operation` § 操作界面快捷键 |
+| K13 | 多屏 | Ctrl+Win 快速唤起多屏 | 有 | 多窗口：格子可以弹到另一块屏，一个工作区跨屏（[多窗口](../user/multi-window.md)） | — | `inner/interface_operation` § 操作界面快捷键 |
+| K14 | 行情站点切换 | 登录时、行情里可以选行情站点与交易中心；非 VIP 限速限量，同时订阅最多 300 个 | 没有 | 我们的行情源是本机服务里的连接器，不选站点；没有订阅上限这件事 | [#1642] | `fresh/rookie` § 通信设置、行情设置、行情订阅超限 |
+| K15 | Level2 行情 | 十档、逐笔委托、逐笔成交等 L2 数据：实时用 `subscribe_XXX` 订阅、`get_l2_XXX` 取，需要 L2 权限 | 等后端 | 要 L2 数据源（QMT 的行情或别的）；盘口梯、成交带面板已有，数据缺 | [#1642] | `native/xtdata` § Level2（页面没有逐个列出函数名，函数清单待核对） |
+| K16 | 快照指标与涨跌停、集合竞价表现 | 股票快照指标（`period='snapshotindex'`）、涨跌停与集合竞价表现（`period='limitupperformance'`），迅投研专属，先订阅再取 | 等后端 | 分析工具的 A 股全市场快照与涨停池已有公开数据版（`cn.limitUpReasons` 等）；这两个字段集没有，待核对是否一一对应 | [#447] | `dict/stock` § 股票快照指标、涨跌停/集合竞价表现 |
+| K17 | 沪深港通与北向资金 | 北向、南向资金流（`get_north_finance_change`，品种 `FFFFFF.SGT`，周期 `northfinancechange1m` 等）、沪深港通持股明细与统计（`get_hkt_details`、`get_hkt_statistics`） | 没有 | 没有北向数据集；对应 TSP 表的外部资金一类 | [#447] | `dict/stock` § 北向南向资金；`inner/data_function` § get_north_finance_change、get_hkt_details |
+| K18 | 资金流向与订单流 | 逐笔成交统计（`transactioncount1d` / `1m`）、订单流（`orderflow1m`，别的周期由 1m 合成）；VIP 数据，先 `download_history_data` 再取，订单流只提供 1m 下载 | 等后端 | 订单流、成交 delta 在图表层有（ATAS 对齐表），数据源是加密的逐笔；A 股逐笔没有接 | [#1642] | `dict/stock` § 获取股票资金流向数据、订单流数据；`fresh/rookie` § VIP 函数列表 |
+| K19 | 龙虎榜与问董秘 | `get_longhubang` 取龙虎榜；「问董秘」数据（`dict/stock` 有示例） | 部分 | 龙虎榜日榜与席位有公开数据版（`cn.dragonTiger`、`cn.dragonTigerSeats`）；问董秘没有 | [#447] | `inner/data_function` § get_longhubang；`dict/stock` § 获取问董秘数据 |
+
+[#155]: https://github.com/XartLab/KATANAview/issues/155
+[#162]: https://github.com/XartLab/KATANAview/issues/162
+[#167]: https://github.com/XartLab/KATANAview/issues/167
+[#169]: https://github.com/XartLab/KATANAview/issues/169
+[#171]: https://github.com/XartLab/KATANAview/issues/171
+[#172]: https://github.com/XartLab/KATANAview/issues/172
+[#447]: https://github.com/XartLab/KATANAview/issues/447
+[#1642]: https://github.com/XartLab/KATANAview/issues/1642
