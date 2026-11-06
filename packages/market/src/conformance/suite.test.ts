@@ -15,7 +15,7 @@ import {
   type ConformanceSubject,
   type HistoryCase,
   type LiveCase,
-} from './test-suite.ts'
+} from './test-audit.ts'
 
 // 套件自己的规则（suite.ts 里的 rule 名）也各有一个坏的源：好的源是模拟行情，坏的源是在它外面包一层、只弄坏一处。
 // 先证明好的源不报这一条（对照），再证明坏的源报。
@@ -284,7 +284,7 @@ describe('套件自己的规则：好的源不报，坏的源报', () => {
     const covered = new Set([...rows.map((row) => row.rule), 'live-ohlcv-replace', 'price-limit-unchecked'])
     // 下面几条来自 invariants.ts 里的同名规则，在 invariants.test.ts 里已逐条证明。
     const shared = new Set(['factor-ex-date'])
-    const text = readFileSync(new URL('./test-suite.ts', import.meta.url), 'utf8')
+    const text = readFileSync(new URL('./test-audit.ts', import.meta.url), 'utf8')
     const named = [...text.matchAll(/rule: '([a-z-]+)'/g)].map((m) => m[1])
     expect(named.length).toBeGreaterThan(10)
     for (const rule of named) expect(covered.has(rule) || shared.has(rule), `规则 ${rule} 没有坏的源`).toBe(true)

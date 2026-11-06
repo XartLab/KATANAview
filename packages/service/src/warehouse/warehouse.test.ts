@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createHash } from 'node:crypto'
-import { appendFile, mkdtemp, readFile, readdir, rm, stat, truncate, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, mkdtemp, readFile, readdir, rm, stat, truncate, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -471,6 +471,81 @@ describe('崩溃与损坏', () => {
     const again = await openAt()
     expect(await readdir(join(dir(), 'tmp')).catch(() => [])).toEqual([])
     expect(await again.read({ ...series, start: 0n, end: ns(day(5)) })).toHaveLength(240)
+  })
+})
+
+describe('显式只读打开（体检命令，决策记录 0046）', () => {
+  const series = { schema: 'ohlcv-1m' as const, instrument: ID }
+  /** 目录下每个文件与目录的相对路径、大小、修改时间（纳秒），用来证明一个字节也没动。 */
+  async function snapshot(root: string): Promise<string[]> {
+    const out: string[] = []
+    const walk = async (path: string, rel: string) => {
+      for (const entry of await readdir(path, { withFileTypes: true }).catch(() => [])) {
+        const child = join(path, entry.name)
+        const info = await stat(child, { bigint: true })
+        out.push(`${rel}/${entry.name}:${entry.isDirectory() ? 'dir' : info.size}:${info.mtimeNs}`)
+        if (entry.isDirectory()) await walk(child, `${rel}/${entry.name}`)
+      }
+    }
+    await walk(root, '')
+    return out.sort()
+  }
+
+  it('目录不存在：当空仓库读，不建任何东西', async () => {
+    const w = await openWarehouse({ dir: dir(), readOnly: true })
+    open.push(w)
+    expect(w.readOnly).toBe(true)
+    expect(await w.list()).toEqual([])
+    expect(await w.read({ ...series, start: 0n, end: ns(T0) })).toEqual([])
+    expect(await readdir(root)).toEqual([])
+  })
+
+  it('读得到写入方存的数据，目录里没有锁、没有多出的文件，服务占着写锁时照读', async () => {
+    const writer = await openAt()
+    const bars = makeBars('ohlcv-1m', ID, T0, 240)
+    await writer.put({ ...series, source: 'test', records: bars, from: ns(T0), to: ns(T0 + DAY_MS) })
+    // tmp/ 里留一个别人（写入方）的临时文件：只读打开不许清它
+    await mkdir(join(dir(), 'tmp'), { recursive: true })
+    await writeFile(join(dir(), 'tmp', 'other.tmp'), 'half')
+    const before = await snapshot(dir())
+    const reader = await openWarehouse({ dir: dir(), readOnly: true })
+    open.push(reader)
+    expect(reader.readOnly).toBe(true)
+    expect(await reader.read({ ...series, start: ns(T0), end: ns(T0 + DAY_MS) })).toEqual(bars)
+    expect(await reader.isCovered(series, ns(T0), ns(T0 + DAY_MS))).toBe(true)
+    expect(await reader.list()).toEqual([{ ...series, source: 'test' }])
+    expect(await snapshot(dir())).toEqual(before)
+  })
+
+  it('读到坏帧也不重写文件（可写的那份会丢帧重写）', async () => {
+    const writer = await openAt()
+    await writer.put({
+      ...series,
+      source: 'test',
+      records: makeBars('ohlcv-1m', ID, T0, 240),
+      from: ns(T0),
+      to: ns(T0 + DAY_MS),
+    })
+    await writer.close()
+    open = []
+    const path = filePath(dir(), 'ohlcv-1m', ID, '2026')
+    const bytes = await readFile(path)
+    bytes[bytes.length - 20] ^= 0xff // 数据帧里翻一个字节：校验对不上
+    await writeFile(path, bytes)
+    const before = await snapshot(dir())
+    const reader = await openWarehouse({ dir: dir(), readOnly: true })
+    open.push(reader)
+    expect(await reader.read({ ...series, start: 0n, end: ns(T0 + DAY_MS) })).toEqual([])
+    expect(await snapshot(dir())).toEqual(before)
+    expect(await readFile(path)).toEqual(bytes)
+  })
+
+  it('布局版本不认识：照样拒绝', async () => {
+    const w = await openAt()
+    await w.close()
+    open = []
+    await writeFile(join(dir(), 'VERSION'), '99\n')
+    await expect(openWarehouse({ dir: dir(), readOnly: true })).rejects.toBeInstanceOf(WarehouseVersionError)
   })
 })
 

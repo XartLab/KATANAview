@@ -7519,13 +7519,13 @@ msgstr "Local service not connected: {0}"
 msgid "本机服务没连上：交易锁在服务里，连上才能操作"
 msgstr "Local service not connected: the trade lock lives in the service and can only be changed once connected"
 
-#: src/shell/ReplaySettingsPage.tsx
-msgid "本机服务没连上：连上以后才能看和清空本地历史。"
-msgstr "The local service is not connected: connect to see and clear local history."
-
 #: src/shell/NetworkSettingsPage.tsx
 msgid "本机服务没连上：连上以后才能看和改网络设置。"
 msgstr "The local service is not connected: network settings can be viewed and changed once it is."
+
+#: src/shell/ReplaySettingsPage.tsx
+msgid "本机服务没连上：连上以后才能看和清空本地历史。"
+msgstr "The local service is not connected: connect to see and clear local history."
 
 #: src/connections/local-service.ts
 msgid "本机服务的回答不是 JSON"

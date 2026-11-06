@@ -21,7 +21,7 @@ import type { Warehouse } from './warehouse.ts'
 // 旧的磁盘块缓存已经去掉（仓库是唯一的本地存储）：仓库装不下的块不存，下次再问数据源，是缓存没命中、不是错误：
 // - 逐笔（下一票接进仓库）；
 // - 不是标准四个周期的 K 线（M5、H4 之类）；
-// - 价格比 1e-9 还细、开盘时间没对齐周期、买入量超出 [0, 成交量] 的（OKX 按北京时间开的日线）：见 bars-standard.ts 的 NotRepresentableError。
+// - 成交量为负、开盘时间没对齐周期、买入量超出 [0, 成交量] 的（OKX 按北京时间开的日线）：见 bars-standard.ts 的 NotRepresentableError。
 // 币安 K 线的主动买入量存在仓库里（标准 ohlcv 的扩展字段 x_buy_volume，0044）。
 // 「装不下」是逐块判断的：转换抛 NotRepresentableError 就这一块不存，别的块照进仓库。
 // 没过完的最新一块走 refresh：读仓库已有的，只向数据源要缺的那一段（Warehouse.update，从最后一个闭合覆盖接着取、替换最后一根暂定的），
@@ -174,8 +174,37 @@ export function createWarehouseBarStore(options: WarehouseBarStoreOptions): Hist
 }
 
 /**
- * 回补的数据来源：用已登记的连接器取现有的 K 线，换成标准记录。取 [from, to) 从新往旧翻页（同历史块缓存的整块取法：一页不满就是取全了；
- * 单页 4000 小于两个交易所的单次上限）。连接器没登记、换不成标准记录都抛错，由回补记原因并跳过。
+ * 取 [from, to) 的 K 线：从新往旧翻页（同历史块缓存的整块取法：一页不满就是取全了；单页 4000 小于两个交易所的单次上限），
+ * 按时间去重、升序。回补与体检（data-check）共用。
+ */
+export async function fetchFeedBars(
+  feed: ServedFeed,
+  symbol: string,
+  interval: string,
+  from: bigint,
+  to: bigint,
+  signal: AbortSignal,
+): Promise<Bar[]> {
+  const start = Number(from / 1_000_000n)
+  const byTime = new Map<number, Bar>()
+  let cursor = Number(to / 1_000_000n) - 1
+  for (;;) {
+    const page = await feed.getBars({ symbol, interval, start, end: cursor, limit: PAGE, signal })
+    signal.throwIfAborted()
+    let oldest = Infinity
+    for (const bar of page) {
+      if (bar.time < start || bar.time > cursor) continue
+      byTime.set(bar.time, bar)
+      oldest = Math.min(oldest, bar.time)
+    }
+    if (page.length < PAGE || oldest <= start || !Number.isFinite(oldest)) break
+    cursor = oldest - 1
+  }
+  return [...byTime.values()].sort((a, b) => a.time - b.time)
+}
+
+/**
+ * 回补的数据来源：用已登记的连接器取现有的 K 线，换成标准记录。连接器没登记、换不成标准记录都抛错，由回补记原因并跳过。
  */
 export function createFeedBackfillSource(
   feeds: ReadonlyMap<string, ServedFeed>,
@@ -189,25 +218,10 @@ export function createFeedBackfillSource(
       const symbol = refOfInstrumentId(series.instrument)
       if (!symbol) throw new Error(`no connector ref for ${series.instrument}`)
       const interval = intervalOfOhlcvSchema(series.schema as Parameters<typeof intervalOfOhlcvSchema>[0])
-      const start = Number(from / 1_000_000n)
-      const byTime = new Map<number, Bar>()
-      let cursor = Number(to / 1_000_000n) - 1
-      for (;;) {
-        const page = await feed.getBars({ symbol, interval, start, end: cursor, limit: PAGE, signal })
-        signal.throwIfAborted()
-        let oldest = Infinity
-        for (const bar of page) {
-          if (bar.time < start || bar.time > cursor) continue
-          byTime.set(bar.time, bar)
-          oldest = Math.min(oldest, bar.time)
-        }
-        if (page.length < PAGE || oldest <= start || !Number.isFinite(oldest)) break
-        cursor = oldest - 1
-      }
       const schema = ohlcvSchemaOfInterval(interval)!
-      return [...byTime.values()]
-        .sort((a, b) => a.time - b.time)
-        .map((bar) => barToOhlcv(schema, series.instrument, bar))
+      return (await fetchFeedBars(feed, symbol, interval, from, to, signal)).map((bar) =>
+        barToOhlcv(schema, series.instrument, bar),
+      )
     },
   }
 }

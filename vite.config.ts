@@ -110,6 +110,8 @@ export default defineConfig({
           'packages/*/bench/**',
           '*.config.ts',
           '*.cjs',
+          // 体检命令（决策记录 0046）是开发者在终端里跑的工具，报告用中文写，不进界面、不翻译。
+          'packages/service/src/data-check/**',
         ],
         rules: { 'katana-i18n/no-cjk-literal': 'off' },
       },
