@@ -3,7 +3,7 @@ import { createSimDataSource } from '../sim'
 import { SIM_EPOCH } from '../sim/minute'
 import { START, manualClock } from '../wire/test-support.ts'
 import { msToNs } from '../wire/standard/index.ts'
-import type { ConformanceRig, ConformanceSubject, HistoryCase, LiveCase } from './test-suite.ts'
+import type { ConformanceRig, ConformanceSubject, HistoryCase, LiveCase } from './test-audit.ts'
 
 // 模拟行情的一致性用例（#1620）：sim.conformance.test.ts 跑全套，suite.test.ts 拿它当好的源。模拟市场与现有 Datafeed 不动，sim/standard.ts 是转换层。
 // 窗口都在 START 之前：加密品种取 START 前的几分钟到几天；A 股取 2026-06 的交易日（004998 在 2026-06-15 除权除息，004997 是 ST，

@@ -12,7 +12,13 @@ export default defineConfig({
     dts: true,
     clean: true,
     fixedExtension: false,
-    exports: { devExports: true },
+    // devExports 会按入口重写 package.json 的 exports；./conformance（一致性审计，只给本仓库的体检命令用，决策记录 0046）不是构建入口，
+    // 所以开发用的 exports 里手动补回它，发布用的（publishConfig.exports）不带。
+    exports: {
+      devExports: true,
+      customExports: (exports, { isPublish }) =>
+        isPublish ? exports : { ...exports, './conformance': './src/conformance/index.ts' },
+    },
     banner: '/*! SPDX-License-Identifier: AGPL-3.0-only */',
   },
 })
