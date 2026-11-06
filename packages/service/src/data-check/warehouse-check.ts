@@ -160,33 +160,53 @@ export async function inspectWarehouse(options: WarehouseCheckOptions): Promise<
       })
 
       const coverage = await warehouse.coverage(series)
+      const calendar = calendarOfInstrument(series.instrument)
       const gaps = await findGaps(warehouse, series, { now })
       const short = await auditRows(warehouse, series, { now })
+      const gapNotes =
+        gaps.length > 0
+          ? [
+              (gaps.length > EXAMPLE_LIMIT ? `还有 ${gaps.length - EXAMPLE_LIMIT} 个缺口没列。` : '') +
+                '回补的结果只写服务日志（「回补跳过」「源回了 0 行」），不落盘，所以这里读不到上次回补的原因，只能按缺口的位置推测；开着服务让回补去补，或重新取',
+            ]
+          : []
+      const shortNotes =
+        short.length > 0
+          ? [
+              `${short.length} 个已覆盖的交易日根数比应有的少（停牌日、上市首日本来就少，只报告）：` +
+                short
+                  .slice(0, EXAMPLE_LIMIT)
+                  .map((s) => `${day(s.day)} ${s.have}/${s.expect}`)
+                  .join('，'),
+            ]
+          : []
       rows.push({
         source: from,
         subject,
         check: '仓库覆盖与缺口',
-        status: gaps.length > 0 ? 'fail' : 'pass',
+        // 缺口在回补之前是正常状态：只给提示，不算失败（#1628 审查定）
+        status: gaps.length > 0 ? 'hint' : 'pass',
         detail:
           gaps.length > 0
-            ? `${gaps.length} 个缺口（覆盖了 ${coverage.length} 段）；开着服务让回补去补，或重新取`
+            ? `${gaps.length} 个缺口，共缺 ${gaps.reduce((sum, g) => sum + expectedDays(calendar, g.from, g.to).length, 0)} 个交易日（覆盖了 ${coverage.length} 段）`
             : coverage.length === 0
               ? '没有已闭合的覆盖'
               : `覆盖 ${day(coverage[0].from)} 到 ${day(coverage[coverage.length - 1].to)}，共 ${coverage.length} 段，没有缺口`,
         ...(gaps.length > 0
-          ? { examples: gaps.slice(0, EXAMPLE_LIMIT).map((g) => `${day(g.from)} 到 ${day(g.to)}（不含）`) }
-          : {}),
-        ...(short.length > 0
           ? {
-              notes: [
-                `${short.length} 个已覆盖的交易日根数比应有的少（停牌日、上市首日本来就少，只报告）：` +
-                  short
-                    .slice(0, EXAMPLE_LIMIT)
-                    .map((s) => `${day(s.day)} ${s.have}/${s.expect}`)
-                    .join('，'),
-              ],
+              examples: gaps.slice(0, EXAMPLE_LIMIT).map((g) => {
+                const days = expectedDays(calendar, g.from, g.to)
+                const tail = g.to >= coverage[coverage.length - 1].to
+                return (
+                  `${day(g.from)} 到 ${day(g.to)}（不含），缺 ${days.length} 个交易日：` +
+                  (tail
+                    ? '在已存的最后一段之后，是最近一段还没补上的（回补还没跑到，或这一段被回成了空）'
+                    : '夹在已存的两段中间，是回补漏掉的洞（上次回补出错跳过，或这一段被回成了空）')
+                )
+              }),
             }
           : {}),
+        ...(gapNotes.length + shortNotes.length > 0 ? { notes: [...gapNotes, ...shortNotes] } : {}),
       })
 
       const empties = await emptyCoverage(dir, series)
@@ -194,7 +214,7 @@ export async function inspectWarehouse(options: WarehouseCheckOptions): Promise<
         source: from,
         subject,
         check: '仓库空应答记录',
-        status: empties.length > 0 ? 'fail' : 'pass',
+        status: empties.length > 0 ? 'hint' : 'pass',
         detail:
           empties.length > 0
             ? `${empties.length} 段 0 行的覆盖，日历上本该有交易：source-returned-empty 被记成了已覆盖`

@@ -73,7 +73,7 @@ describe('整条链路（三家假上游）', () => {
   it('每个源、每个样本、每个 schema 都有契约与往返两行，全部通过，退出码 0；JSON 与表是同一份报告，两次一样', async () => {
     const first = await run()
     expect(first.code).toBe(0)
-    expect(first.report.summary).toEqual({ pass: 43, fail: 0, skip: 0 })
+    expect(first.report.summary).toEqual({ pass: 43, fail: 0, skip: 0, hint: 0 })
     expect(JSON.parse(first.json)).toEqual(first.report)
     expect(first.text).toContain('共 43 项：通过 43，失败 0，未核对 0')
     // 看得见的几行：A 股日线的契约（涨跌幅、日历都在里面）、加密分钟线的往返
@@ -345,7 +345,7 @@ describe('仓库体检与跨源对比（只读）', () => {
     expect(await snapshot(dir)).toEqual(before)
   }, 120_000)
 
-  it('覆盖里有缺口：「覆盖与缺口」失败，列出缺的日子', async () => {
+  it('覆盖里有缺口：「覆盖与缺口」是提示，不算失败（--strict 也不算），单列一节写缺哪些天与位置', async () => {
     const dir = join(await scratch(), 'warehouse')
     const warehouse = await openWarehouse({ dir, now: () => NOW })
     const day = (n: number) => msToNs(Date.UTC(2026, 9, n))
@@ -374,14 +374,22 @@ describe('仓库体检与跨源对比（只读）', () => {
       })
     }
     await warehouse.close()
-    const result = await run(['--warehouse', dir, '--only', 'ashare'], fakes.env, WAREHOUSE_SAMPLES)
+    const result = await run(['--warehouse', dir, '--only', 'ashare', '--strict'], fakes.env, WAREHOUSE_SAMPLES)
     const gap = row(result.report, 'ashare', 'ohlcv-1d 600519.XSHG', '仓库覆盖与缺口')
-    expect(gap.status).toBe('fail')
-    expect(gap.detail).toContain('1 个缺口')
-    expect(gap.examples).toEqual(['2026-10-14 到 2026-10-16（不含）'])
+    expect(gap.status).toBe('hint')
+    expect(gap.detail).toContain('1 个缺口，共缺 2 个交易日')
+    expect(gap.examples).toHaveLength(1)
+    expect(gap.examples![0]).toContain('2026-10-14 到 2026-10-16（不含），缺 2 个交易日')
+    expect(gap.examples![0]).toContain('夹在已存的两段中间')
+    expect(gap.notes?.join('\n')).toContain('不落盘')
+    expect(result.report.summary.fail).toBe(0)
+    expect(result.report.summary.hint).toBeGreaterThan(0)
+    expect(result.text).toContain('提示（不算失败，--strict 也不算）')
+    expect(result.text).toContain('2026-10-14 到 2026-10-16（不含）')
+    expect(result.code).toBe(0)
   }, 120_000)
 
-  it('数据源回了空却被记成已覆盖（日历上本该有交易）：「空应答记录」失败', async () => {
+  it('数据源回了空却被记成已覆盖（日历上本该有交易）：「空应答记录」是提示', async () => {
     const dir = join(await scratch(), 'warehouse')
     const warehouse = await openWarehouse({ dir, now: () => NOW })
     // 2026-10-12 周一、10-13 周二：交易日，0 行的覆盖不该存在；10-17、10-18 周末：0 行的覆盖是对的
@@ -404,8 +412,10 @@ describe('仓库体检与跨源对比（只读）', () => {
     await warehouse.close()
     const result = await run(['--warehouse', dir, '--only', 'ashare'], fakes.env, WAREHOUSE_SAMPLES)
     const empty = row(result.report, 'ashare', 'ohlcv-1d 600519.XSHG', '仓库空应答记录')
-    expect(empty.status).toBe('fail')
+    expect(empty.status).toBe('hint')
     expect(empty.detail).toContain('source-returned-empty')
+    // 空应答记录本身只是提示；退出码 1 来自「对比仓库」：仓库里是空、上游有，那是真的不一致
+    expect(result.report.rows.filter((r) => r.status === 'fail').map((r) => r.check)).toEqual(['对比仓库 ohlcv-1d'])
     expect(empty.examples).toEqual(['2026-10-12 到 2026-10-14（不含）'])
   }, 120_000)
 
