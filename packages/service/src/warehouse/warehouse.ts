@@ -74,11 +74,23 @@ export type UpdateInput = Series & {
   fetch(from: bigint, to: bigint): Promise<readonly RecordOf<OhlcvSchemaName>[]>
   /** 仓库里还没有这个序列时从哪儿开始取。 */
   start?: bigint
+  /**
+   * 从已存的最后一个闭合覆盖的末尾接着取，但不早于它。图表请求最新一块时给这一块的开头：仓库很久没更新过（几个月没开软件）时，
+   * 不为了「接着取」一口气补上整段空白，更早的空白留作缺口，由回补按块补（单次请求不会因此拖得很长）。
+   */
+  floor?: bigint
   qtyDecimals?: number
   settleMs?: number
 }
 
-export type UpdateResult = { fetched: number; from: bigint; to: bigint; replacedOpen: boolean }
+export type UpdateResult = {
+  fetched: number
+  from: bigint
+  to: bigint
+  replacedOpen: boolean
+  /** 这次更新后闭合覆盖到哪（纳秒）；它之后（到 to）是暂定的最后几根。 */
+  settled: bigint
+}
 
 export type Warehouse = {
   /** 拿不到写入锁：只读。 */
@@ -371,12 +383,13 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   async function update(input: UpdateInput): Promise<UpdateResult> {
     const { schema, instrument } = input
     const closed = await closedIntervals(input)
-    const resume = closed.length ? closed[closed.length - 1].to : input.start
-    if (resume === undefined) throw new RangeError('nothing stored for this series and no start given')
+    const last = closed.length ? closed[closed.length - 1].to : input.start
+    if (last === undefined) throw new RangeError('nothing stored for this series and no start given')
+    const resume = input.floor !== undefined && last < input.floor ? input.floor : last
     const interval = OHLCV_INTERVAL_NS[schema]
     const nowNs = msToNs(now())
     const settled = ((nowNs - msToNs(input.settleMs ?? DEFAULT_SETTLE_MS)) / interval) * interval
-    if (nowNs <= resume) return { fetched: 0, from: resume, to: resume, replacedOpen: false }
+    if (nowNs <= resume) return { fetched: 0, from: resume, to: resume, replacedOpen: false, settled: resume }
     const fetched = await input.fetch(resume, nowNs)
     // 取成功了才动文件：取失败什么都不改
     const replacedOpen = readOnly ? false : await dropOpenFrames(input)
@@ -389,7 +402,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     const open = rows.filter((r) => r.hd.ts_event >= settled)
     const boundary = settled > resume ? settled : resume
     if (open.length) await put({ ...base, records: open, from: boundary, to: boundary, open: true })
-    return { fetched: fetched.length, from: resume, to: nowNs, replacedOpen }
+    return { fetched: fetched.length, from: resume, to: nowNs, replacedOpen, settled: boundary }
   }
 
   async function sizeOf(path: string): Promise<number> {

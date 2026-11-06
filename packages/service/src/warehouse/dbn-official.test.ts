@@ -11,7 +11,7 @@ import { openWarehouse, type Warehouse } from './warehouse.ts'
 
 // 官方 dbn 命令行读我们写的文件（#1623 验收）。命令行是 databento/dbn 仓库 dbn-cli 编出来的（cargo build --release -p dbn-cli，#1621 用的 0.73.0），
 // 路径从环境变量 KATANA_DBN_CLI 取，没设就找 PATH 里的 dbn。两处都没有就跳过（CI 里没装，跳过写在这里：CI 不跑这条，本地装了就跑）。
-// 文件是「多次追加、含 0 行覆盖帧、含暂定帧」的样子，覆盖官方 Rust 读取器的多帧解码与对可跳过（索引）帧的忽略。
+// 文件是「多次追加、含 0 行覆盖帧、含暂定帧、含主动买入量的扩展帧」的样子，覆盖官方 Rust 读取器的多帧解码与对可跳过帧（索引帧、扩展帧）的忽略。
 
 const cli = process.env.KATANA_DBN_CLI ?? 'dbn'
 const available = spawnSync(cli, ['--version']).status === 0
@@ -32,7 +32,7 @@ describe.skipIf(!available)('官方 dbn 解码器', () => {
       schema: 'ohlcv-1m',
       instrument: ID,
       source: 'test',
-      records: makeBars('ohlcv-1m', ID, T0, 240, 1),
+      records: makeBars('ohlcv-1m', ID, T0, 240, 1, 1_000_000_000n, true),
       from: day(0),
       to: day(1),
     })
@@ -41,7 +41,7 @@ describe.skipIf(!available)('官方 dbn 解码器', () => {
       schema: 'ohlcv-1m',
       instrument: ID,
       source: 'test',
-      records: makeBars('ohlcv-1m', ID, T0 + 2 * 86_400_000, 240, 3),
+      records: makeBars('ohlcv-1m', ID, T0 + 2 * 86_400_000, 240, 3, 1_000_000_000n, true),
       from: day(2),
       to: day(3),
     })
@@ -49,7 +49,7 @@ describe.skipIf(!available)('官方 dbn 解码器', () => {
       schema: 'ohlcv-1m',
       instrument: ID,
       source: 'test',
-      records: makeBars('ohlcv-1m', ID, T0 + 3 * 86_400_000, 5, 4),
+      records: makeBars('ohlcv-1m', ID, T0 + 3 * 86_400_000, 5, 4, 1_000_000_000n, true),
       from: day(3),
       to: day(3),
       open: true,
@@ -100,7 +100,7 @@ describe.skipIf(!python)('官方 Python 解码器（databento-dbn）', () => {
         schema: 'ohlcv-1d',
         instrument: ID,
         source: 'test',
-        records: makeBars('ohlcv-1d', ID, Date.UTC(2026, 5, 1), 3, 1),
+        records: makeBars('ohlcv-1d', ID, Date.UTC(2026, 5, 1), 3, 1, 1_000_000_000n, true),
         from: day(0),
         to: day(3),
       })
@@ -108,7 +108,7 @@ describe.skipIf(!python)('官方 Python 解码器（databento-dbn）', () => {
         schema: 'ohlcv-1d',
         instrument: ID,
         source: 'test',
-        records: makeBars('ohlcv-1d', ID, Date.UTC(2026, 5, 4), 2, 2),
+        records: makeBars('ohlcv-1d', ID, Date.UTC(2026, 5, 4), 2, 2, 1_000_000_000n, true),
         from: day(3),
         to: day(5),
       })

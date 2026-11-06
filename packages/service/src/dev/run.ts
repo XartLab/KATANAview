@@ -64,10 +64,14 @@ function originsFromArguments(argv: readonly string[], env: NodeJS.ProcessEnv): 
  * KATANA_BINANCE=off 不装配（浏览器测试的共用服务用它，不碰外网）；设成 JSON {endpoints, tuning?} 则连这些地址（浏览器测试指向本机的假币安，
  * 假币安在 dev/fake-binance.ts，只在测试进程里起）。
  */
-function binanceFromEnv(env: NodeJS.ProcessEnv, historyCache: HistoryCache): SourceAdapter | null {
+function binanceFromEnv(
+  env: NodeJS.ProcessEnv,
+  historyCache: HistoryCache,
+  onReconnect: () => void,
+): SourceAdapter | null {
   const value = env.KATANA_BINANCE?.trim()
   if (value === 'off') return null
-  if (!value || value === 'real') return binanceAdapter({ historyCache })
+  if (!value || value === 'real') return binanceAdapter({ historyCache, onReconnect })
   const given = JSON.parse(value) as { endpoints: BinanceEndpoints; tuning?: BinanceTuning }
   return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning })
 }
@@ -122,9 +126,10 @@ async function main() {
   // KATANA_DATA_DIR 给了：交易模块的库（trading.sqlite）和回放历史的块缓存（history/，#394 PR 5）都落在这里；不给，历史缓存只用内存。
   // 假交易所（KATANA_BINANCE 给地址、KATANA_OKX=fake）的数据是测试自己造的、各条用例会改，不能当不变的历史缓存，所以只有连真交易所的才接缓存。
   const dataDir = process.env.KATANA_DATA_DIR
-  const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, (message, error) =>
+  const history = createServiceHistoryCache(dataDir, (message, error) =>
     console.error(`[history] ${message}`, error ?? ''),
   )
+  const { cache: historyCache, control: historyControl } = history
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
   const adapters: SourceAdapter[] = [simAdapter()]
   // KATANA_OKX 装配 OKX 数据源（默认不装，免得浏览器测试的数据源清单多一项）：live = 连 OKX 官方的公开行情；fake = 连本地的假 OKX（离线看整条链路）。
@@ -144,7 +149,7 @@ async function main() {
     }
     // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
     const okx = createLiveSources({
-      ...(fakeUrls ? {} : { historyCache }),
+      ...(fakeUrls ? {} : { historyCache, onReconnect: () => history.reconnected('okx') }),
       ...(fakeUrls
         ? {
             rest: { baseUrl: fakeUrls.url },
@@ -160,7 +165,7 @@ async function main() {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
-  const binance = binanceFromEnv(process.env, historyCache)
+  const binance = binanceFromEnv(process.env, historyCache, () => history.reconnected('binance'))
   if (binance) adapters.push(binance)
   const ashare = ashareFromEnv(process.env, dataDir, historyCache)
   if (ashare) adapters.push(ashare)

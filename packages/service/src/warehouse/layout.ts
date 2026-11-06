@@ -1,16 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { join } from 'node:path'
 import { UINT64_MAX, msToNs, type OhlcvSchemaName } from '@katanaview/market/wire'
-import { safeSegment } from '../history-store.ts'
 
 // 目录布局（#1621 的调研结论，#1623 定；决策记录 0045）：
 //   <数据目录>/warehouse/VERSION                      布局版本，不认识就拒绝打开，不写迁移
 //                        .lock                        写入方的进程锁
 //                        tmp/                         整文件写的临时文件，和 data/ 在同一个卷上，rename 才是原子的
 //                        data/<schema>/<品种>/<分区>.dbn.zst
-// 品种目录名沿用旧历史缓存的 ~XX 编码（文件系统不安全的字符一一对应编成 ~XX，不撞名、不含路径分隔符与点）。
+// 品种目录名用 ~XX 编码（沿用旧历史缓存的写法）（文件系统不安全的字符一一对应编成 ~XX，不撞名、不含路径分隔符与点）。
 // 分区只由 ts_event 的 UTC 时刻决定（A 股北京 09:30–15:00 是 UTC 01:30–07:00，落在同一天，不用交易日历）：
 // 日线与更粗的一个 all 文件；1 分钟线按年；1 秒线按月（目标是一个文件 0.1–50 MB、行数上万，依据见 #1621 第 3 节）。
+
+/** 品种变成文件名：保留 [A-Za-z0-9_-]，其余的每个 UTF-8 字节编成 ~XX（~ 自己也编），所以一一对应、不含路径分隔符与点。 */
+export function safeSegment(text: string): string {
+  const encoded = [...Buffer.from(text, 'utf8')]
+    .map((byte) => {
+      const char = String.fromCharCode(byte)
+      return /[A-Za-z0-9_-]/.test(char) ? char : `~${byte.toString(16).padStart(2, '0')}`
+    })
+    .join('')
+  if (encoded.length === 0 || encoded.length > 160) throw new Error('品种名不能当文件名')
+  return encoded
+}
 
 export const LAYOUT_VERSION = '1'
 export const FILE_EXTENSION = '.dbn.zst'

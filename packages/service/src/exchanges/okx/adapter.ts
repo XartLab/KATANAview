@@ -67,6 +67,8 @@ export type OkxAdapterOptions = {
   account?: AccountPort
   /** 历史行情的块缓存（#394 PR 5）：给了，回放取过的历史存下来，同一段第二次不再发请求。 */
   historyCache?: HistoryCache
+  /** 行情连接断了又重连上（不是第一次连上）：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
+  onReconnect?: () => void
   /** 品种目录（instruments）缓存多久，毫秒；默认一小时（新上市的品种一小时内出现）。 */
   directoryTtlMs?: number
   /** 盘口重订的退避（测试里给 0）。 */
@@ -124,7 +126,9 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
   })
   const stopLink = stream.onLink((state) => {
     const changed = linkState !== state
+    const reconnected = linkState === 'down' && state === 'up'
     linkState = state
+    if (reconnected) options.onReconnect?.()
     for (const listener of linkListeners) listener(state)
     if (changed) for (const listener of infoListeners) listener()
   })

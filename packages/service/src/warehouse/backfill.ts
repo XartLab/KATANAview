@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isTradingDay } from '@katanaview/market'
 import { msToNs, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
+import { settledAt } from '../exchanges/ashare/archive.ts'
+import { runInBackground } from '../priority.ts'
 import { findGaps } from './gaps.ts'
 import type { Interval, ListedSeries, Series, Warehouse } from './warehouse.ts'
 
@@ -7,19 +10,13 @@ import type { Interval, ListedSeries, Series, Warehouse } from './warehouse.ts'
 // 接入形状照 vectorbt PRO 的 RemoteData（vectorbt.pro/zh/features/data/market-data-sources，2026-11-06 读）：数据源只实现「取一个品种、一段时间」，
 // 长时段切成多次请求、批量、出错跳过、写进仓库都在这里。批量里单个品种出错就跳过并记原因（vectorbt 的 skip_on_error），不中断整批，原因进报告。
 // 增量更新（从已存的最后一根接着取、替换最后一根）是 Warehouse.update，不在这里：回补补的是中间的洞。
-
-/** 一次回补最多取多少段（一段是 chunkOf 切出来的一个区间：日线 28 天，小时线 7 天，分钟、秒线 1 天，同历史块缓存的块长）。
- * 依据：一段最多 1 到 2 个请求（币安 1 分钟线一天 1440 根，单页上限 1500，一次取全），一轮最多 8 段 ≈ 16 个请求，一小时四轮 ≈ 64 个请求，
- * 约每分钟 1 个；币安 REST 的限额是按 IP 算的每分钟请求权重（现货 6000，K 线单次权重 1 到 10；数字读自记忆，待核对），
- * 这点量不到限额的 1%，而且请求都走连接器自己的限频器，和图表共用，回补排在后面排队，不会挤掉用户正在看的图。 */
-export const MAX_CHUNKS_PER_RUN = 8
-
-/**
- * 两轮之间隔多久：15 分钟。依据：缺口是「一个 UTC 日过完并等过 settle 之后」才出现的，一个序列一天最多新增一个缺口，
- * 15 分钟的延迟相对一天的粒度可以忽略；每轮先扫本地的帧索引（不碰网络，一个序列几十到几百次 96 字节的读），只有真有缺口才发请求，所以轮询本身几乎不花什么。
- * 间隔再短没有收益，再长（比如一天一轮）则用户刚打开软件时要等很久才补上昨天的。
- */
-export const BACKFILL_INTERVAL_MS = 15 * 60_000
+//
+// 什么时候补：事件驱动，不轮询，也就没有「间隔」「每轮几段」这类没有依据的数（主会话在 #1624 审查里定）：
+// - 服务启动；
+// - 数据源断线重连之后（断开期间的那段是缺口）；
+// - A 股每个交易日北京时间 15:05 之后（与每日存档「算定」的时刻同一个，archive.ts 的 settledAt）。
+// 怎么补：整个回补跑在 runInBackground 里，请求走各数据源自己的限频请求口（币安、OKX 的权重限频器，A 股每家上游的串行队列），
+// 排在所有前台请求（实时行情、用户正在看的图）后面，所以不用再限制每轮取多少。
 
 const DAY_MS = 86_400_000
 const CHUNK_DAYS: Readonly<Record<OhlcvSchemaName, number>> = {
@@ -42,20 +39,19 @@ export type BackfillOptions = {
   sourceOf(series: ListedSeries): BackfillSource | undefined
   now: () => number
   settleMs?: number
-  maxChunks?: number
   signal?: AbortSignal
   log?: (message: string, error?: unknown) => void
+  /** 只补这个来源（索引帧里记的 source）的序列；不给就是全部。 */
+  only?: string
 }
 
 export type BackfillReport = {
   filled: { series: Series; from: bigint; to: bigint; rows: number }[]
   /** 出错跳过的序列与原因（单个品种出错不中断整批）。 */
   skipped: { series: Series; reason: string }[]
-  /** 预算用完时还没处理的段数。 */
-  remaining: number
 }
 
-/** 把缺口切成块长的段。 */
+/** 把缺口切成块长的段（一段最多一两个请求）。 */
 function chunksOf(schema: OhlcvSchemaName, gap: Interval): Interval[] {
   const step = msToNs(CHUNK_DAYS[schema] * DAY_MS)
   const out: Interval[] = []
@@ -64,26 +60,21 @@ function chunksOf(schema: OhlcvSchemaName, gap: Interval): Interval[] {
   return out
 }
 
+/** 跑一遍：列出所有序列，找缺口，一段一段取回来写进去。取数在后台优先级里发。 */
 export async function runBackfill(options: BackfillOptions): Promise<BackfillReport> {
   const { warehouse, log } = options
-  const report: BackfillReport = { filled: [], skipped: [], remaining: 0 }
-  let budget = options.maxChunks ?? MAX_CHUNKS_PER_RUN
+  const report: BackfillReport = { filled: [], skipped: [] }
   const controller = new AbortController()
   const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal
   for (const series of await warehouse.list()) {
+    if (options.only !== undefined && series.source !== options.only) continue
     const source = options.sourceOf(series)
     if (!source) continue
     try {
       const gaps = await findGaps(warehouse, series, { now: options.now, settleMs: options.settleMs })
-      const chunks = gaps.flatMap((gap) => chunksOf(series.schema, gap))
-      for (const [index, chunk] of chunks.entries()) {
-        if (budget <= 0) {
-          report.remaining += chunks.length - index
-          break
-        }
+      for (const chunk of gaps.flatMap((gap) => chunksOf(series.schema, gap))) {
         signal.throwIfAborted()
-        budget--
-        const records = await source.fetch(series, chunk.from, chunk.to, signal)
+        const records = await runInBackground(() => source.fetch(series, chunk.from, chunk.to, signal))
         await warehouse.put({ ...series, source: source.id, records, from: chunk.from, to: chunk.to })
         report.filled.push({ series, from: chunk.from, to: chunk.to, rows: records.length })
       }
@@ -97,34 +88,98 @@ export async function runBackfill(options: BackfillOptions): Promise<BackfillRep
   return report
 }
 
-export type BackfillSchedule = { stop(): void }
+export type Backfill = {
+  /** 请求一次回补（reason 是日志里的原因：startup、reconnected、ashare-settled）。正在跑就记下，跑完再来一遍（来源合并）；不会同时跑两遍。 */
+  trigger(reason: string, source?: string): void
+  /** 当前排队与在跑的回补都跑完（测试用）。 */
+  idle(): Promise<void>
+  stop(): void
+}
 
-/**
- * 定时回补：每 intervalMs 一轮，轮与轮不重叠（上一轮没跑完就等它）。第一轮在一个间隔之后，不拖启动。定时器 unref，不拦着进程退出。
- */
-export function startBackfill(
-  options: BackfillOptions & { intervalMs?: number; onReport?: (report: BackfillReport) => void },
-): BackfillSchedule {
-  const intervalMs = options.intervalMs ?? BACKFILL_INTERVAL_MS
+/** 事件驱动的回补：触发一次跑一遍，跑的时候又来触发就合并成再跑一遍。 */
+export function createBackfill(options: BackfillOptions & { onReport?: (report: BackfillReport) => void }): Backfill {
   const controller = new AbortController()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const schedule = () => {
-    timer = setTimeout(() => {
-      runBackfill({ ...options, signal: controller.signal })
-        .then((report) => options.onReport?.(report))
-        .catch((error: unknown) => {
-          if (!controller.signal.aborted) options.log?.('回补这一轮失败', error)
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) schedule()
-        })
-    }, intervalMs)
-    timer.unref()
+  let running: Promise<void> | undefined
+  // 排队的来源：null 是全部
+  let pending: Set<string | null> | undefined
+  const runPending = async () => {
+    while (pending && !controller.signal.aborted) {
+      const wanted = pending
+      pending = undefined
+      for (const only of wanted.has(null) ? [null] : wanted) {
+        try {
+          const report = await runBackfill({
+            ...options,
+            signal: controller.signal,
+            ...(only === null ? { only: undefined } : { only }),
+          })
+          if (report.filled.length || report.skipped.length) options.onReport?.(report)
+        } catch (error) {
+          if (!controller.signal.aborted) options.log?.('回补这一遍失败', error)
+        }
+      }
+    }
   }
-  schedule()
   return {
+    trigger(reason, source) {
+      if (controller.signal.aborted) return
+      options.log?.(`回补：${reason}${source ? `（${source}）` : ''}`)
+      ;(pending ??= new Set()).add(source ?? null)
+      running ??= runPending().finally(() => {
+        running = undefined
+      })
+    },
+    async idle() {
+      while (running) await running
+    },
     stop() {
       controller.abort()
+    },
+  }
+}
+
+const BEIJING_MS = 8 * 3_600_000
+
+/** 下一个 A 股交易日北京时间 15:05（毫秒 epoch，严格晚于 nowMs）。 */
+export function nextAshareSettle(nowMs: number): number {
+  const day = Math.floor((nowMs + BEIJING_MS) / DAY_MS) * DAY_MS - BEIJING_MS // 今天北京时间零点
+  for (let i = 0; i < 40; i++) {
+    const midnight = day + i * DAY_MS
+    const date = new Date(midnight + BEIJING_MS).toISOString().slice(0, 10)
+    if (isTradingDay(date, 'cn') && settledAt(date) > nowMs) return settledAt(date)
+  }
+  throw new Error('no trading day in the next 40 days')
+}
+
+/** setTimeout 的上限约 24.8 天（2^31 − 1 毫秒），再久的等待分段睡。 */
+const MAX_TIMER_MS = 2 ** 31 - 1
+
+/**
+ * A 股每个交易日 15:05（北京时间）之后触发一次这个来源的回补，然后排下一个交易日。定时器 unref，不拦着进程退出。
+ * source 是 A 股在索引帧里记的来源编号。
+ */
+export function scheduleAshareSettle(backfill: Backfill, source: string, now: () => number): { stop(): void } {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let stopped = false
+  const arm = () => {
+    const at = nextAshareSettle(now())
+    const wait = Math.min(at - now(), MAX_TIMER_MS)
+    timer = setTimeout(
+      () => {
+        if (stopped) return
+        if (now() >= at) {
+          backfill.trigger('ashare-settled', source)
+        }
+        arm()
+      },
+      Math.max(wait, 1),
+    )
+    timer.unref()
+  }
+  arm()
+  return {
+    stop() {
+      stopped = true
       clearTimeout(timer)
     },
   }

@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: '**Taker-buy volume in the data standard.** `ohlcv-*` records can carry an optional `x_buy_volume` (1e-9 fixed-point, same unit as `volume`, always between 0 and `volume`), included in the JSON Schema and checked by the conformance suite (`buy-volume-range`). Existing `Bar.buyVolume` converts to and from it without loss.'
+time: 2026-11-06T20:31:00Z

@@ -4,7 +4,8 @@ import { appendFile, mkdtemp, readFile, readdir, rm, stat, truncate, writeFile }
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { INDEX_FRAME_LEN } from './dbn.ts'
+import type { RecordOf } from '@katanaview/market/wire'
+import { BUY_ABSENT, INDEX_FRAME_LEN } from './dbn.ts'
 import { filePath } from './layout.ts'
 import { MS, DAY_MS, makeBars } from './test-support.ts'
 import { openWarehouse, WarehouseVersionError, type Warehouse } from './warehouse.ts'
@@ -241,6 +242,104 @@ describe('增量更新：替换最后一根', () => {
   it('仓库里没有这个序列又没给起点：报错', async () => {
     const w = await openAt()
     await expect(w.update({ ...series, fetch: feed(0) })).rejects.toThrow(/no start/)
+  })
+})
+
+describe('主动买入量（x_buy_volume，扩展帧）', () => {
+  const series = { schema: 'ohlcv-1m' as const, instrument: ID }
+  const day = (n: number) => T0 + n * DAY_MS
+  const putDay = (w: Warehouse, n: number, withBuy: boolean) =>
+    w.put({
+      ...series,
+      source: 'test',
+      records: makeBars('ohlcv-1m', ID, day(n), 240, n + 1, 1_000_000_000n, withBuy),
+      from: ns(day(n)),
+      to: ns(day(n + 1)),
+    })
+  const read = (w: Warehouse) => w.read({ ...series, start: 0n, end: ns(day(9)) })
+
+  it('写进去读回来逐项相等；列式读到 buy 列；有的帧带有的帧不带，不带的行读回来是没有', async () => {
+    const w = await openAt()
+    await putDay(w, 0, false)
+    await putDay(w, 1, true)
+    const want = [
+      ...makeBars('ohlcv-1m', ID, day(0), 240, 1),
+      ...makeBars('ohlcv-1m', ID, day(1), 240, 2, 1_000_000_000n, true),
+    ]
+    expect(await read(w)).toEqual(want)
+    const columns = await w.readColumns({ ...series, start: 0n, end: ns(day(9)) })
+    expect(columns.buy?.length).toBe(480)
+    expect(columns.buy!.subarray(0, 240).every((value) => value === BUY_ABSENT)).toBe(true)
+    // 只读不带买入量的那一天：没有 buy 列
+    expect((await w.readColumns({ ...series, start: 0n, end: ns(day(1)) })).buy).toBeUndefined()
+  })
+
+  it('追加被杀留下的残尾落在扩展帧里：读照常（那一帧不算），下次写之前截回最后一个完整帧', async () => {
+    const w = await openAt()
+    await putDay(w, 0, true)
+    const path = filePath(dir(), 'ohlcv-1m', ID, '2026')
+    const good = await readFile(path)
+    await putDay(w, 1, true)
+    const full = await readFile(path)
+    // 扩展帧在整帧的最后：从尾巴往里切 1、8、9、40 字节，都落在扩展帧里
+    for (const cut of [1, 8, 9, 40]) {
+      await writeFile(path, full.subarray(0, full.length - cut))
+      expect(await read(w)).toEqual(makeBars('ohlcv-1m', ID, day(0), 240, 1, 1_000_000_000n, true))
+      expect(await w.isCovered(series, ns(day(1)), ns(day(2)))).toBe(false)
+      await putDay(w, 1, true)
+      expect(await readFile(path)).toEqual(full)
+      await truncate(path, good.length)
+    }
+  })
+
+  it('扩展帧里翻一位：校验抓到，这一帧被丢掉、覆盖变缺口，别的帧照读', async () => {
+    const w = await openAt()
+    await putDay(w, 0, true)
+    await putDay(w, 1, true)
+    const path = filePath(dir(), 'ohlcv-1m', ID, '2026')
+    const bytes = await readFile(path)
+    bytes[bytes.length - 20] ^= 0x01 // 第二帧的扩展帧里
+    await writeFile(path, bytes)
+    expect(await read(w)).toEqual(makeBars('ohlcv-1m', ID, day(0), 240, 1, 1_000_000_000n, true))
+    expect(await w.isCovered(series, ns(day(1)), ns(day(2)))).toBe(false)
+    expect(await w.isCovered(series, ns(day(0)), ns(day(1)))).toBe(true)
+  })
+
+  it('买入量的小数位数也算进数量刻度（比成交量细时整帧加细，不截断）', async () => {
+    const w = await openAt()
+    const [bar] = makeBars('ohlcv-1m', ID, day(0), 1, 1) as RecordOf<'ohlcv-1m'>[]
+    bar.volume = 10_000_000_000n
+    bar.x_buy_volume = 1_234_567_890n // 1.23456789，比成交量（整数）细
+    await w.put({ ...series, source: 'test', records: [bar], from: ns(day(0)), to: ns(day(1)) })
+    expect(await read(w)).toEqual([bar])
+  })
+})
+
+describe('update 的 floor', () => {
+  it('仓库的闭合覆盖早于 floor：从 floor 起取，更早的空白不补（留作缺口）', async () => {
+    const series = { schema: 'ohlcv-1m' as const, instrument: ID, source: 'test' }
+    const feed = async (from: bigint, to: bigint) =>
+      makeBars('ohlcv-1m', ID, T0, 10_000, 5).filter((r) => r.hd.ts_event >= from && r.hd.ts_event < to)
+    let clock = T0 + 10 * 60_000
+    const w = await openAt(() => clock)
+    await w.update({ ...series, start: ns(T0), fetch: feed, settleMs: 0 })
+    clock = T0 + 3 * 60 * 60_000
+    const asked: [bigint, bigint][] = []
+    const result = await w.update({
+      ...series,
+      floor: ns(T0 + 2 * 60 * 60_000),
+      fetch: (from, to) => {
+        asked.push([from, to])
+        return feed(from, to)
+      },
+      settleMs: 0,
+    })
+    expect(asked).toEqual([[ns(T0 + 2 * 60 * 60_000), ns(clock)]])
+    expect(result.settled).toBe(ns(clock))
+    expect(await w.coverage(series)).toEqual([
+      { from: ns(T0), to: ns(T0 + 10 * 60_000) },
+      { from: ns(T0 + 2 * 60 * 60_000), to: ns(clock) },
+    ])
   })
 })
 

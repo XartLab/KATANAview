@@ -32,6 +32,8 @@ export type HubOptions = {
   stableMs: number
   /** 在线改订阅的间隔，毫秒。 */
   syncMs?: number
+  /** 连接断了又重连上（不是第一次连上）：断开期间的行情要回补（仓库的回补，决策记录 0045）。 */
+  onReconnected?: () => void
   log?: (message: string, error?: unknown) => void
 }
 
@@ -196,6 +198,7 @@ export function createStreamHub(options: HubOptions): StreamHub {
     },
     {
       open(reconnected) {
+        if (reconnected) options.onReconnected?.()
         live.clear()
         inFlight.clear()
         for (const stream of inUrl) {

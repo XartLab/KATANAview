@@ -37,7 +37,8 @@ export type ProductionSources = {
 }
 
 export function createProductionSources({ vault, dataDir, log }: ProductionOptions): ProductionSources {
-  const { cache: historyCache, control: historyControl } = createServiceHistoryCache(dataDir, log)
+  const history = createServiceHistoryCache(dataDir, log)
+  const { cache: historyCache, control: historyControl } = history
   // 按配置接的数据源（#450）：配置在数据目录的 data-sources/ 下，读完再进清单（sources.watch 推一次新的）。
   // token 存在保险箱里（名字 source-<id>）。
   const tokens = createSourceTokens(vault)
@@ -52,9 +53,10 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
     custom,
     vault,
     historyCache,
+    onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({ historyCache }),
+      binanceAdapter({ historyCache, onReconnect: () => history.reconnected(BINANCE_SOURCE_ID) }),
       ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
       nasdaqAdapter(),
     ],

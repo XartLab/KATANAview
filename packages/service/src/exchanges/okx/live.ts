@@ -42,6 +42,8 @@ export type LiveSourcesOptions = {
   account?: { baseUrl?: string; wsUrl?: string }
   /** 历史行情的块缓存（#394 PR 5），回放用。 */
   historyCache?: HistoryCache
+  /** 行情连接断了又重连上：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
+  onReconnect?: () => void
   /** 交易模块（决策记录 0029 PR2）：外壳给了数据目录才有。 */
   trading?: TradingFactory
   /** 跟 OKX 挂在同一个主 hub 上的别的数据源（正式入口的免 Key 币安公开行情，#325）。 */
@@ -64,6 +66,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     rest: createOkxRest(options.rest),
     stream: createOkxStream(options.stream),
     ...(options.historyCache ? { historyCache: options.historyCache } : {}),
+    ...(options.onReconnect ? { onReconnect: options.onReconnect } : {}),
     ...(account ? { account } : {}),
   })
   account?.start()
