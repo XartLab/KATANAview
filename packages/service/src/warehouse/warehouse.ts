@@ -122,6 +122,11 @@ export type OpenOptions = {
   dir: string
   /** 墙钟（毫秒；测试注入）。 */
   now?: () => number
+  /**
+   * 显式只读（体检命令用，决策记录 0046）：不建目录、不写 VERSION、不清 tmp/、不拿 .lock，读到坏帧也不重写文件；目录不存在就是空仓库。
+   * 与「拿不到锁的只读」同一套读路径，区别是它从不碰磁盘上的任何东西，所以服务正开着、写着的时候也能读。
+   */
+  readOnly?: boolean
   log?: (message: string, error?: unknown) => void
 }
 
@@ -154,7 +159,8 @@ const venueOf = (instrument: string) => instrument.slice(instrument.lastIndexOf(
 export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   const { dir, log } = options
   const now = options.now ?? (() => Date.now())
-  await mkdir(join(dir, 'data'), { recursive: true, mode: 0o700 })
+  const explicitReadOnly = options.readOnly === true
+  if (!explicitReadOnly) await mkdir(join(dir, 'data'), { recursive: true, mode: 0o700 })
 
   const versionPath = join(dir, 'VERSION')
   const found = await readFile(versionPath, 'utf8').then(
@@ -163,10 +169,13 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   )
   if (found !== null && found !== LAYOUT_VERSION) throw new WarehouseVersionError(found)
 
-  const lock: WarehouseLock | null = await acquireLock(join(dir, '.lock'), (message) => log?.(message))
+  const lock: WarehouseLock | null = explicitReadOnly
+    ? null
+    : await acquireLock(join(dir, '.lock'), (message) => log?.(message))
   const readOnly = lock === null
-  if (readOnly) log?.(`仓库的写入锁被别的进程占着，这个进程只读：${join(dir, '.lock')}`)
-  else {
+  if (readOnly) {
+    if (!explicitReadOnly) log?.(`仓库的写入锁被别的进程占着，这个进程只读：${join(dir, '.lock')}`)
+  } else {
     // 只有写入方清 tmp/：里面是整文件写到一半被杀留下的临时文件
     await rm(tmpDir(dir), { recursive: true, force: true })
     if (found === null) await writeFile(versionPath, `${LAYOUT_VERSION}\n`, { mode: 0o600 })
