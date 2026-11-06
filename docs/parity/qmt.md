@@ -42,6 +42,40 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | K18 | 资金流向与订单流 | 逐笔成交统计（`transactioncount1d` / `1m`）、订单流（`orderflow1m`，别的周期由 1m 合成）；VIP 数据，先 `download_history_data` 再取，订单流只提供 1m 下载 | 等后端 | 订单流、成交 delta 在图表层有（ATAS 对齐表），数据源是加密的逐笔；A 股逐笔没有接 | [#1642] | `dict/stock` § 获取股票资金流向数据、订单流数据；`fresh/rookie` § VIP 函数列表 |
 | K19 | 龙虎榜与问董秘 | `get_longhubang` 取龙虎榜；「问董秘」数据（`dict/stock` 有示例） | 部分 | 龙虎榜日榜与席位有公开数据版（`cn.dragonTiger`、`cn.dragonTigerSeats`）；问董秘没有 | [#447] | `inner/data_function` § get_longhubang；`dict/stock` § 获取问董秘数据 |
 
+## 2. 数据下载与本地数据（数据管理、定时下载、xtdata 的取数方式）
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| D01 | 数据管理（手工补数据） | 客户端「数据管理」里选市场、品种、周期、时间范围，手工下载历史数据；回测前必须先补齐 | 部分 | 本地数据仓库（0045）把已取过的 K 线落盘、断网能看；没有「选范围手工补」的界面，缺的段由图表翻页时按需取 | [#1642] | `inner/interface_operation` § 补充数据、策略回测；`fresh/rookie` § 数据下载 |
+| D02 | 定时下载 | 行情设置的「定时任务」页签配自动下载，建议收盘后 | 没有 | 本机服务只在每个交易日 15:05 后存涨停池等当日表（`ashare/archive/`）；K 线没有按计划预下载 | [#447] | `fresh/rookie` § 行情设置、数据下载 |
+| D03 | download_history_data / download_history_data2 | 补单个合约的历史行情（同步）；批量补，带进度回调 | 部分 | 同 D01：仓库有，没有对外的「批量下载并回报进度」命令；数据体检命令（0046）只查缺口 | [#1642] | `native/xtdata` § 历史数据下载 |
+| D04 | 下载过期（退市）合约信息 | `download_history_contracts`；`get_his_contract_list` 取已退市合约 | 部分 | 品种主表有「退市记一版」的结构（0047），没有真实退市数据灌进去 | [#1642] | `native/xtdata` § 历史数据下载；`inner/data_function` § get_his_contract_list |
+| D05 | 取行情的几种方式 | 缓存（`get_market_data`）、本地文件（`get_local_data`，只有 L1）、全推（`get_full_tick`、`get_full_kline`）；内置 Python 另有 `get_market_data_ex`（多股、多字段、可含历史 tick） | 部分 | 数据接口标准 v1（0044）的 `bars`、`ticks` 记录由本机服务给前端；没有「多股多字段一次取」的对外接口，Agent 经分析工具取 | [#442] | `native/xtdata` § 主动获取；`inner/data_function` § get_market_data_ex |
+| D06 | 订阅行情 | `subscribe_quote` 订单股、`subscribe_whole_quote` 订全推（全市场或指定合约）、`unsubscribe_quote`；回调里拿推送 | 部分 | 服务与前端之间有订阅线协议，按品种订阅有；A 股全市场全推订阅没有（公开数据源是轮询的网页数据） | [#447] | `native/xtdata` § 订阅与回调；`inner/data_function` § subscribe_quote、subscribe_whole_quote |
+| D07 | 行情周期 | `get_period_list` 列可用周期；tick、1m、5m、15m、30m、60m、日线等 | 有 | 图表有 tick 以上各周期与自定义周期，服务端可从 1 分钟合成别的周期（`resample.ts`） | — | `native/xtdata` § 周期 |
+| D08 | 数据来源与 VIP 权限 | 数据分普通与 VIP，VIP 才有订单流、资金流向、北向等；VIP 站点带宽大 | 没有 | 我们不卖数据、不分权限；数据来自用户自己接的源（产品底线：不自己提供数据） | [#171] | `fresh/rookie` § VIP 函数列表、行情设置 |
+| D09 | 本机数据服务（xtdatacenter） | 原生 Python 里 `xtdatacenter` 起一个本地行情服务（`set_token`、`init`、`listen(port)`），默认监听 58609，别的进程连它取数 | 部分 | 本机服务（0020）对界面与 Agent 开线路 op；没有对外开放的行情端口（#451 先写决策记录） | [#451] | `native/question_function` § xtdatacenter.init 监听 58609 失败 |
+
+## 3. A 股基础数据（合约、板块、指数权重、财务、除权、交易日历、ST、转债、ETF、新股）
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| X01 | 合约基础信息 | `get_instrument_detail`：名称、上市日期、涨跌停价、最小变动价位、流通股本等；`get_instrument_type` 判指数、股票、基金、ETF | 部分 | 品种目录与主表（0047）有代码、名称、场所、板块；涨跌停与最小价位走交易规则（`rules-cn.ts`）；没有上市日期、股本这些字段 | [#447] | `native/xtdata` § 合约信息；`inner/data_function` § get_instrument_detail |
+| X02 | 涨跌停价与历史涨跌停价 | 当日涨跌停价；迅投研专属：历史涨跌停价（下载后取） | 部分 | 交易规则里有按板块、标记（ST、新股）算的涨跌幅比例（北交所 30%、科创与创业板 20% 一类，数值以 `rules-cn.ts` 为准）；没有历史涨跌停价数据 | [#447] | `dict/stock` § 获取股票历史涨跌停价格 |
+| X03 | ST 状态与历史 ST | `get_st_status`、`get_his_st_data`；`download_his_st_data` 先下载 | 部分 | 交易规则按「标记」分层，ST 标记的来源与历史没有数据 | [#447] | `inner/data_function` § get_st_status、get_his_st_data；`dict/stock` § 获取某只股票ST的历史 |
+| X04 | 板块与成分股 | 取板块列表、板块成分（沪深 A 股、沪深 300 等）；建、改、删自定义板块 | 部分 | 分析工具的「板块与成分」数据集已规划（#447）；自选分组可当自定义板块用；没有行业与概念板块目录 | [#447] | `native/xtdata` § 板块；`inner/system_function` § 板块函数 |
+| X05 | 指数成分权重 | `download_index_weight`、`get_index_weight`；内置 `get_weight_in_index` | 没有 | 没有；指数成分与权重在 A 股数据集里 | [#447] | `native/xtdata` § 指数权重；`inner/data_function` § get_weight_in_index |
+| X06 | 除权除息与复权因子 | `get_divid_factors` 取除权日与因子 | 有 | 服务按交易所参考价口径算比例因子并复权（`adjust.ts`，#460）；数据源给因子（新浪） | — | `native/xtdata` § 主动获取；`inner/data_function` § get_divid_factors |
+| X07 | 交易日历与节假日 | `get_trading_calendar`、`get_holidays`、`get_trading_dates`；`get_trading_time` 取交易时段 | 有 | 交易规则含 A 股交易时段（集合竞价、午休、盘后固定价格）与休市日历（`rules-cn.ts`）；国内日历出处写在文件里，部分条款待核对 | — | `native/xtdata` § 交易日历与节假日；`dict/stock` § 获取交易日历 |
+| X08 | 财务数据 | `get_financial_data`：资产负债表、利润表、现金流量表、股本表、主要指标、十大股东、股东数；`download_financial_data2` 按披露日期区间下载；内置 `get_raw_financial_data` | 没有 | 基本面面板是占位；没有财务数据集 | [#447] | `native/xtdata` § 财务数据接口；`inner/data_function` § 财务数据字段表 |
+| X09 | 股本与股数 | `get_last_volume` 最新流通股本、`get_total_share` 总股本、换手率 `get_turnover_rate`、内外盘 `get_svol`、`get_bvol` | 没有 | 没有股本字段；换手率、内外盘要股本或逐笔 | [#447] | `inner/data_function` § get_last_volume、get_total_share、get_turnover_rate |
+| X10 | 可转债信息 | `download_cb_data`、`get_cb_info` | 没有 | 没有可转债数据集；对应 TSP 表之外 | [#447] | `native/xtdata` § 可转债 |
+| X11 | ETF 申赎清单与 IOPV | `download_etf_info`、`get_etf_info`；内置 `get_etf_iopv` 取基金份额参考净值 | 没有 | 没有 ETF 清单与参考净值 | [#447] | `native/xtdata` § ETF申赎清单；`inner/data_function` § get_etf_iopv |
+| X12 | 新股申购信息 | `get_ipo_info`、内置 `get_ipo_data`：指定时间范围的新股、新债申购 | 没有 | 没有；经济日历面板是宏观事件 | [#447] | `native/xtdata` § 新股申购；`inner/trading_function` § get_ipo_data |
+| X13 | 迅投因子 | 因子库：成长、基础、每股、质量、动量、风险、技术、情绪等；`get_factor_value`、`get_factor_rank`，因子公式里可引用，`generate_index_data` 本地生成因子文件 | 没有 | 没有因子库（TSP 表第 6 节同类，2026-10-15 记录不做因子引擎） | [#171] | `dict/xuntou_factor`；`inner/quote_function` § get_factor_value；`native/xtdata` § 模型 |
+| X14 | 扩展数据 | `ext_data`、`ext_data_rank`、`ext_data_range`：引用 VBA 扩展数据在指定区间或全市场的排名 | 没有 | 没有；自定义数据源（[自定义数据源](../user/custom-data-sources.md)）可接用户自己的数据，没有「全市场排名」引用 | [#1642] | `inner/quote_function` § ext_data 系列 |
+| X15 | 引用 VBA 模型结果 | `subscribe_formula`、`call_formula`、`call_formula_batch`：从 Python 调用投研端 VBA 模型并取回结果 | 没有 | 没有 VBA 运行时，不做（见 E05） | [#171] | `native/xtdata` § 模型；`inner/quote_function` |
+
 [#155]: https://github.com/XartLab/KATANAview/issues/155
 [#162]: https://github.com/XartLab/KATANAview/issues/162
 [#167]: https://github.com/XartLab/KATANAview/issues/167
