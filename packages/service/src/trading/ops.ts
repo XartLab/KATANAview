@@ -56,6 +56,7 @@ import {
   type TradingState,
   type TradingWatchItem,
 } from '@katanaview/market/wire'
+import type { ExchangeLedgerSink } from '../exchanges/okx/account/ledger-sink.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
 
@@ -80,6 +81,8 @@ export type Trading = {
   host: TradingHost
   /** 引擎的下单意图经这里进网关（#1490）：桥收到 order.submit / amend / cancel 帧时调它。 */
   engineOrders: EngineOrderGateway
+  /** 交易所账户的回报入口（#1459）：账户管理器把账户、委托、成交、持仓对齐交到这里，由网关写台账；启动完成前的回报排队，按到达次序写。 */
+  reports: ExchangeLedgerSink
   /** 启动完成（品种目录读进来、台账加载好、崩溃恢复做完）。 */
   ready: Promise<void>
   status(): StoreStatus
@@ -252,6 +255,8 @@ export function createTrading(options: TradingOptions): Trading {
       },
     })
     gateway = built
+    // 服务（重新）启动时还没有人连上账户通道：上次留下的交易所账户先全部标断开（#1459 决策 9）
+    if (store.status().state === 'ok') built.reports.startup()
     refreshUnverified()
 
     // 待确认队列落盘（同一个事务里，跟触发它的命令一起提交）；事件也从这里出
@@ -331,6 +336,23 @@ export function createTrading(options: TradingOptions): Trading {
     )
     log('交易模块启动失败', error)
   })
+
+  /** 交易所账户的回报排在启动完成之后、按到达次序写；库不可用时丢弃（没有台账就没地方写，状态由 trading.watch 的 storage 说明）。 */
+  function later(run: (built: ExecutionGateway) => void) {
+    void ready.then(() => {
+      if (!gateway || closed || store.status().state !== 'ok') return
+      try {
+        run(gateway)
+      } catch (error) {
+        log('交易所回报写进台账出错', error)
+      }
+    })
+  }
+  const reports: ExchangeLedgerSink = {
+    link: (identity, state, hedge) => later((built) => built.reports.link(identity, state, hedge)),
+    snapshot: (identity, data) => later((built) => built.reports.snapshot(identity, data)),
+    update: (identity, data) => later((built) => built.reports.update(identity, data)),
+  }
 
   /** 待核实的订单：还在台账里挂着的（成交了、撤了的不用再核实）。 */
   function refreshUnverified() {
@@ -905,6 +927,7 @@ export function createTrading(options: TradingOptions): Trading {
   return {
     host: { request: request as TradingHost['request'], stream },
     engineOrders,
+    reports,
     ready,
     status: () => storageStatus(),
     ...(options.testing ? { corruptKey: (key: string, text: string) => store.kv.setItem(key, text) } : {}),

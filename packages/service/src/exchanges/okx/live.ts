@@ -75,13 +75,18 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     ...(account ? { account } : {}),
   })
   account?.start()
+  // 交易模块造好就把账户管理器接上它的回报入口（#1459）：连上的交易所账户进台账
+  const trading: TradingFactory | undefined =
+    options.trading && account
+      ? (scope) => {
+          const made = options.trading!(scope)
+          account.attachLedger(made.reports)
+          return made
+        }
+      : options.trading
   return {
     adapter,
-    hub: createMainHub(
-      adapterSet([adapter, ...(options.adapters ?? [])], options.custom),
-      options.trading,
-      options.engine,
-    ),
+    hub: createMainHub(adapterSet([adapter, ...(options.adapters ?? [])], options.custom), trading, options.engine),
     account,
     connections: account ? createOkxConnectionAdmin(account) : undefined,
     close: () => adapter.close(),

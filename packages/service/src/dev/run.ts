@@ -25,6 +25,7 @@ import { createNetwork, type Network } from '../network/network.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market'
 import type { ConnectionAdmin } from '../credential-admin.ts'
+import type { OkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
 import {
@@ -149,11 +150,14 @@ async function main() {
   const outside = process.env.KATANA_OKX_FAKE_URL && process.env.KATANA_OKX_FAKE_WS
   let fakeUrls: { url: string; wsUrl: string } | null = null
   let connections: ConnectionAdmin | undefined
+  let okxAccount: OkxAccountManager | null = null
   if (okxMode === 'live' || okxMode === 'fake') {
     if (okxMode === 'fake') {
       if (outside) fakeUrls = { url: process.env.KATANA_OKX_FAKE_URL!, wsUrl: process.env.KATANA_OKX_FAKE_WS! }
       else {
         fakeOkx = await startFakeOkx()
+        // 手动看账户 / 持仓 / 订单面板（#1459）：KATANA_OKX_FAKE_SEED=1 让假 OKX 账户一开始就有一笔持仓和一张挂单
+        if (process.env.KATANA_OKX_FAKE_SEED === '1') fakeOkx.account.seedHolding()
         fakeUrls = fakeOkx
       }
     }
@@ -172,6 +176,7 @@ async function main() {
     })
     adapters.push(okx.adapter)
     connections = okx.connections
+    okxAccount = okx.account
   } else if (okxMode !== undefined && okxMode !== '') {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
@@ -198,7 +203,12 @@ async function main() {
   const decorateVenue = venueSpyFromEnv(process.env)
   const replayVenues = [SIM_SOURCE_ID, BINANCE_SOURCE_ID, OKX_SOURCE_ID]
   const mainTrading: TradingFactory | undefined = dataDir
-    ? (scope) => createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues, decorateVenue })
+    ? (scope) => {
+        const made = createTrading({ scope, path: join(dataDir, 'trading.sqlite'), replayVenues, decorateVenue })
+        // 连上的交易所账户进台账（#1459）：账户管理器经交易模块的回报入口写
+        okxAccount?.attachLedger(made.reports)
+        return made
+      }
     : undefined
   // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
   const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), {
