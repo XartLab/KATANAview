@@ -106,6 +106,8 @@ export const RTYPE = {
   mbo: 0xa0,
   'cn-adjust-factor': 0xe0,
   'cn-corporate-action': 0xe1,
+  'x-liquidation': 0xe2,
+  'x-book-delta': 0xe3,
 } as const
 
 /** flags 各位（flags.rs）。 */
@@ -242,6 +244,12 @@ const ohlcv = <R extends number>(rtype: R) =>
       low: priceSchema,
       close: priceSchema,
       volume: quantitySchema,
+      x_amount: quantitySchema
+        .optional()
+        .describe(
+          'Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. ' +
+            'Absent when the source does not have it. Not in DBN.',
+        ),
     })
     .strict()
 
@@ -318,6 +326,42 @@ export const mboSchema = z
     side: sideSchema,
     ts_recv: timestampSchema.describe(RECV_NOTE),
     sequence: u32,
+  })
+  .strict()
+
+/**
+ * 扩展：强平（永续合约的强制平仓成交）。DBN 没有强平。参照：Tardis.dev 归一化数据的 liquidation 与币安 forceOrder 流（2026-10-09 读自其文档）。
+ * side 是强平单的方向：A 是卖单（多头被强平）、B 是买单（空头被强平）；没有 N。price 是强平价，size 是数量（基础币，同成交）。
+ */
+export const liquidationSchema = z
+  .object({
+    hd: header(RTYPE['x-liquidation'], EVENT_NOTE),
+    price: priceSchema,
+    size: quantitySchema,
+    side: z
+      .enum(['A', 'B'])
+      .describe('Side of the liquidation order: A sell (a long was liquidated), B buy (a short).'),
+    flags: flagsSchema,
+    ts_recv: timestampSchema.describe(RECV_NOTE),
+    x_trade_id: z.string().min(1).max(64).optional().describe('The venue id of the liquidation, for de-duplication.'),
+  })
+  .strict()
+
+/**
+ * 扩展：全深度盘口增量。照 NautilusTrader 的 OrderBookDelta（只参照字段与语义，没有搬代码；这次没有重读其源码与文档，字段对照待核对），
+ * 但按价位聚合：一条记录把 side 一侧 price 这一价位的总量设为 size（绝对量，不是变化量），size 为 0 表示这一价位没了。
+ * 一次更新的所有记录 ts_event 相同，最后一条带 LAST 标记；整本快照的每条记录带 SNAPSHOT 标记，第一条之前先清空整本。
+ * sequence 在这个源的这个品种上严格递增（u64）。mbp-1 / mbp-10 留给真正只有 1 档、10 档的源。
+ */
+export const bookDeltaSchema = z
+  .object({
+    hd: header(RTYPE['x-book-delta'], EVENT_NOTE),
+    side: z.enum(['A', 'B']).describe('A the ask side, B the bid side.'),
+    price: priceSchema,
+    size: quantitySchema.describe('Absolute size at this price after the update. 0 means the price level is gone.'),
+    flags: flagsSchema.describe('LAST (bit 7) ends one update; SNAPSHOT (bit 5) on every record of a full snapshot.'),
+    ts_recv: timestampSchema.describe(RECV_NOTE),
+    sequence: unsigned64Schema.describe('Strictly increasing per source and instrument.'),
   })
   .strict()
 
@@ -479,6 +523,8 @@ export const SCHEMA_NAMES = [
   'status',
   'cn-adjust-factor',
   'cn-corporate-action',
+  'x-liquidation',
+  'x-book-delta',
 ] as const
 export type SchemaName = (typeof SCHEMA_NAMES)[number]
 
@@ -496,6 +542,8 @@ export const RECORD_SCHEMAS = {
   status: statusSchema,
   'cn-adjust-factor': cnAdjustFactorSchema,
   'cn-corporate-action': cnCorporateActionSchema,
+  'x-liquidation': liquidationSchema,
+  'x-book-delta': bookDeltaSchema,
 } as const
 
 /** 内存形状（bigint）。 */
@@ -530,6 +578,8 @@ export const SCHEMA_INFO: Readonly<Record<SchemaName, { kind: 'core' | 'extensio
   status: { kind: 'core', implemented: true },
   'cn-adjust-factor': { kind: 'extension', implemented: true },
   'cn-corporate-action': { kind: 'extension', implemented: true },
+  'x-liquidation': { kind: 'extension', implemented: true },
+  'x-book-delta': { kind: 'extension', implemented: true },
 }
 
 export const isSchemaName = (value: string): value is SchemaName => (SCHEMA_NAMES as readonly string[]).includes(value)

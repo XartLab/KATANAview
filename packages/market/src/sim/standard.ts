@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, DepthLevel, DepthUpdate, Trade } from '@katanaview/chart/datafeed'
+import type { Bar, DepthLevel, DepthUpdate, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import type { Instrument } from '../instruments'
 import {
   DataSourceError,
+  FIXED_SCALE,
   FLAGS,
   RTYPE,
   STAT_TYPES,
@@ -33,6 +34,9 @@ import { SIM_INSTRUMENTS } from './sim-market'
 // 哪些 schema 能产出、产不出什么，写在 capabilities() 里：
 // - ohlcv-1s/1m/1h/1d、trades：历史与实时（实时的 ohlcv 在这根走完前重复推同一个 ts_event）。
 // - mbp-1、mbp-10：只有实时（Datafeed 的盘口历史是按间隔采样的整本，不是事件）；由盘口增量（DepthUpdate）在这一层维护整本、逐价位出事件。
+// - x-book-delta：全深度的盘口增量，只有实时；DepthUpdate 的价位绝对量几乎原样换成记录。
+// - x-liquidation：永续的强平，历史与实时（现货没有，问到给空）。
+// - ohlcv 带 x_amount：模拟市场没有成交额，按典型价 × 成交量估（见 amountOf）。
 // - definition：品种目录；statistics、status、cn-adjust-factor、cn-corporate-action：只有模拟 A 股有（涨跌停价、前收盘价、收盘价、开收盘状态、一次除权除息）。
 // - 模拟市场没有的：mbo、加密品种的统计与状态。
 // 模拟市场只有一个时间，所以 ts_recv 一律等于 ts_event，并带 BAD_TS_RECV 标记（标准里「源不知道采集时间」的写法）。
@@ -57,6 +61,9 @@ const CAPABILITIES: readonly CapabilityDeclaration[] = [
   { schema: 'trades', mode: 'live', venues: ['SIM'] },
   { schema: 'mbp-1', mode: 'live', venues: ['SIM'] },
   { schema: 'mbp-10', mode: 'live', venues: ['SIM'] },
+  { schema: 'x-book-delta', mode: 'live', venues: ['SIM'] },
+  { schema: 'x-liquidation', mode: 'history', venues: ['SIM'], classes: ['crypto'] },
+  { schema: 'x-liquidation', mode: 'live', venues: ['SIM'], classes: ['crypto'] },
   { schema: 'definition', mode: 'history', venues: ALL_VENUES },
   { schema: 'statistics', mode: 'history', venues: A_SHARE_VENUES, classes: ['stocks'] },
   { schema: 'status', mode: 'history', venues: A_SHARE_VENUES, classes: ['stocks'] },
@@ -84,14 +91,24 @@ const header = <R extends number>(rtype: R, ts: number, instrument: string) => (
 })
 const RECV = FLAGS.BAD_TS_RECV
 
+/**
+ * 模拟市场的 K 线没有成交额，这里按「典型价（最高、最低、收盘的平均）× 成交量」给一个估计，只为让模拟行情带上 x_amount、过成交额的不变量
+ * （成交额在 [最低 × 量, 最高 × 量] 里）；它不是逐笔成交累出来的，别拿它当真的成交额。
+ */
+function amountOf(high: bigint, low: bigint, close: bigint, volume: bigint): bigint {
+  return (((high + low + close) / 3n) * volume) / FIXED_SCALE
+}
+
 function ohlcvOf(schema: OhlcvSchemaName, id: string, bar: Bar): RecordOf<OhlcvSchemaName> {
+  const [high, low, close, volume] = [toFixed(bar.high), toFixed(bar.low), toFixed(bar.close), toFixed(bar.volume)]
   return {
     hd: header(RTYPE[schema], bar.time, id),
     open: toFixed(bar.open),
-    high: toFixed(bar.high),
-    low: toFixed(bar.low),
-    close: toFixed(bar.close),
-    volume: toFixed(bar.volume),
+    high,
+    low,
+    close,
+    volume,
+    x_amount: amountOf(high, low, close, volume),
   } as RecordOf<OhlcvSchemaName>
 }
 
@@ -108,6 +125,19 @@ function tradeOf(id: string, trade: Trade): RecordOf<'trades'> {
     ts_recv: msToNs(trade.time),
     sequence: 0,
     x_trade_id: trade.id,
+  }
+}
+
+function liquidationOf(id: string, item: Liquidation): RecordOf<'x-liquidation'> {
+  return {
+    hd: header(RTYPE['x-liquidation'], item.time, id),
+    price: toFixed(item.price),
+    size: toFixed(item.amount),
+    // Liquidation.side 是强平单的方向：sell 是多头被强平（卖单，A），buy 是空头被强平（买单，B）。
+    side: item.side === 'sell' ? 'A' : 'B',
+    flags: RECV,
+    ts_recv: msToNs(item.time),
+    x_trade_id: item.id,
   }
 }
 
@@ -340,6 +370,51 @@ export function createBookEvents(id: string, depth: number) {
   }
 }
 
+// ---------- 盘口：增量换成全深度的逐价位绝对量 ----------
+
+/**
+ * DepthUpdate 本来就是「价位的绝对量，0 是没了，snapshot 是整本」，换成 x-book-delta 几乎是一对一：每个价位一条记录，整本的每条带 SNAPSHOT，
+ * 一次更新的最后一条带 LAST。这里还维护一份整本，把「删掉本来就不在的价位」「量没变」这类空动作丢掉，让流能重放（标准要求删的价位原来在盘里）。
+ */
+export function createBookDeltas(id: string) {
+  const sides = { A: new Map<bigint, bigint>(), B: new Map<bigint, bigint>() }
+  let sequence = 0n
+  return {
+    apply(update: DepthUpdate): RecordOf<'x-book-delta'>[] {
+      const out: RecordOf<'x-book-delta'>[] = []
+      if (update.snapshot) {
+        sides.A.clear()
+        sides.B.clear()
+      }
+      const flags = (update.snapshot ? FLAGS.SNAPSHOT : 0) | RECV
+      const levels = [
+        ...update.bids.map((level) => ({ side: 'B' as const, level })),
+        ...update.asks.map((level) => ({ side: 'A' as const, level })),
+      ]
+      for (const { side, level } of levels) {
+        const price = toFixed(level.price)
+        const size = toFixed(level.amount)
+        const book = sides[side]
+        if (size === (book.get(price) ?? 0n)) continue
+        if (size === 0n) book.delete(price)
+        else book.set(price, size)
+        sequence += 1n
+        out.push({
+          hd: header(RTYPE['x-book-delta'], update.time, id),
+          side,
+          price,
+          size,
+          flags,
+          ts_recv: msToNs(update.time),
+          sequence,
+        })
+      }
+      if (out.length) out[out.length - 1].flags |= FLAGS.LAST
+      return out
+    },
+  }
+}
+
 // ---------- 数据源 ----------
 
 /** 模拟行情的标准数据源：时钟可注入（测试用手动时钟）。 */
@@ -382,6 +457,15 @@ export function createSimDataSource(clock: SimClock): DataSource {
           signal,
         })
         records = trades.map((trade) => tradeOf(id, trade))
+      } else if (schema === 'x-liquidation') {
+        const items = await feed.getLiquidations!({
+          symbol: instrument.ref,
+          start: from,
+          end: last,
+          limit: Infinity,
+          signal,
+        })
+        records = items.map((item) => liquidationOf(id, item))
       } else if (schema === 'definition') {
         records = [definitionOf(instrument, id)]
       } else if (schema === 'statistics') {
@@ -431,7 +515,18 @@ export function createSimDataSource(clock: SimClock): DataSource {
           onStatus,
         )
       }
-      // mbp-1、mbp-10（能力声明里只有这两个别的实时 schema）
+      if (schema === 'x-liquidation') {
+        return feed.subscribeLiquidations!(
+          { symbol: instrument.ref },
+          (items) => push(items.map((item) => liquidationOf(id, item))),
+          onStatus,
+        )
+      }
+      if (schema === 'x-book-delta') {
+        const deltas = createBookDeltas(id)
+        return feed.subscribeDepth!({ symbol: instrument.ref }, (update) => push(deltas.apply(update)), onStatus)
+      }
+      // mbp-1、mbp-10（能力声明里只有这几个别的实时 schema）
       const book = createBookEvents(id, schema === 'mbp-1' ? 1 : 10)
       return feed.subscribeDepth!({ symbol: instrument.ref }, (update) => push(book.apply(update)), onStatus)
     },

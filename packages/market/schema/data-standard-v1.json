@@ -53,6 +53,11 @@
           "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
           "type": "string",
           "pattern": "^\\d{1,40}$"
+        },
+        "x_amount": {
+          "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
         }
       },
       "required": ["hd", "open", "high", "low", "close", "volume"],
@@ -107,6 +112,11 @@
         },
         "volume": {
           "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_amount": {
+          "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
           "type": "string",
           "pattern": "^\\d{1,40}$"
         }
@@ -165,6 +175,11 @@
           "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
           "type": "string",
           "pattern": "^\\d{1,40}$"
+        },
+        "x_amount": {
+          "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
         }
       },
       "required": ["hd", "open", "high", "low", "close", "volume"],
@@ -219,6 +234,11 @@
         },
         "volume": {
           "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_amount": {
+          "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
           "type": "string",
           "pattern": "^\\d{1,40}$"
         }
@@ -1072,6 +1092,131 @@
       "x-katana-kind": "extension",
       "x-katana-implemented": true
     },
+    "x-liquidation": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 226
+            },
+            "ts_event": {
+              "description": "Time the event happened at the matching engine, nanoseconds since the UNIX epoch.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "price": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "size": {
+          "description": "Quantity (volume, size). Fixed-point integer, 1 unit = 1e-9. Not limited to u64.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "side": {
+          "type": "string",
+          "enum": ["A", "B"],
+          "description": "Side of the liquidation order: A sell (a long was liquidated), B buy (a short)."
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Bit field, see FLAGS (bit 7 LAST, 6 TOB, 5 SNAPSHOT, 4 MBP, 3 BAD_TS_RECV, 2 MAYBE_BAD_BOOK)."
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "x_trade_id": {
+          "description": "The venue id of the liquidation, for de-duplication.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": ["hd", "price", "size", "side", "flags", "ts_recv"],
+      "additionalProperties": false,
+      "x-katana-kind": "extension",
+      "x-katana-implemented": true
+    },
+    "x-book-delta": {
+      "type": "object",
+      "properties": {
+        "hd": {
+          "type": "object",
+          "properties": {
+            "rtype": {
+              "type": "number",
+              "const": 227
+            },
+            "ts_event": {
+              "description": "Time the event happened at the matching engine, nanoseconds since the UNIX epoch.",
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "instrument": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^\\S+\\.[A-Z][A-Z0-9]{2,15}$",
+              "description": "Instrument id, \"SYMBOL.VENUE\". Replaces DBN publisher_id and instrument_id."
+            }
+          },
+          "required": ["rtype", "ts_event", "instrument"],
+          "additionalProperties": false
+        },
+        "side": {
+          "type": "string",
+          "enum": ["A", "B"],
+          "description": "A the ask side, B the bid side."
+        },
+        "price": {
+          "description": "Price. Fixed-point integer, 1 unit = 1e-9. i64::MAX is reserved for \"undefined\" and not allowed here.",
+          "type": "string",
+          "pattern": "^-?\\d{1,19}$"
+        },
+        "size": {
+          "description": "Absolute size at this price after the update. 0 means the price level is gone.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "flags": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "LAST (bit 7) ends one update; SNAPSHOT (bit 5) on every record of a full snapshot."
+        },
+        "ts_recv": {
+          "description": "Time the record was received by the capture side, nanoseconds since the UNIX epoch. A source that cannot know it sets ts_recv = ts_event and the BAD_TS_RECV flag.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        },
+        "sequence": {
+          "description": "Strictly increasing per source and instrument.",
+          "type": "string",
+          "pattern": "^\\d{1,20}$"
+        }
+      },
+      "required": ["hd", "side", "price", "size", "flags", "ts_recv", "sequence"],
+      "additionalProperties": false,
+      "x-katana-kind": "extension",
+      "x-katana-implemented": true
+    },
     "recordRequest": {
       "type": "object",
       "properties": {
@@ -1090,7 +1235,9 @@
             "statistics",
             "status",
             "cn-adjust-factor",
-            "cn-corporate-action"
+            "cn-corporate-action",
+            "x-liquidation",
+            "x-book-delta"
           ]
         },
         "instrument": {
@@ -1135,7 +1282,9 @@
             "statistics",
             "status",
             "cn-adjust-factor",
-            "cn-corporate-action"
+            "cn-corporate-action",
+            "x-liquidation",
+            "x-book-delta"
           ]
         },
         "instrument": {
@@ -1165,7 +1314,9 @@
             "statistics",
             "status",
             "cn-adjust-factor",
-            "cn-corporate-action"
+            "cn-corporate-action",
+            "x-liquidation",
+            "x-book-delta"
           ]
         },
         "mode": {

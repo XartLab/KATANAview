@@ -114,10 +114,10 @@ const level = {
   ask_ct: 0,
 }
 const SAMPLES: { [S in SchemaName]: RecordOf<S> } = {
-  'ohlcv-1s': { hd: hd(RTYPE['ohlcv-1s']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n },
-  'ohlcv-1m': { hd: hd(RTYPE['ohlcv-1m']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n },
-  'ohlcv-1h': { hd: hd(RTYPE['ohlcv-1h']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n },
-  'ohlcv-1d': { hd: hd(RTYPE['ohlcv-1d']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n },
+  'ohlcv-1s': { hd: hd(RTYPE['ohlcv-1s']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n, x_amount: 20n },
+  'ohlcv-1m': { hd: hd(RTYPE['ohlcv-1m']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n, x_amount: 20n },
+  'ohlcv-1h': { hd: hd(RTYPE['ohlcv-1h']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n, x_amount: 20n },
+  'ohlcv-1d': { hd: hd(RTYPE['ohlcv-1d']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n, x_amount: 20n },
   trades: {
     hd: hd(RTYPE.trades),
     price: 1_000_000_000n,
@@ -203,6 +203,24 @@ const SAMPLES: { [S in SchemaName]: RecordOf<S> } = {
     is_quoting: 'Y',
     is_short_sell_restricted: '~',
   },
+  'x-liquidation': {
+    hd: hd(RTYPE['x-liquidation'], 'BTCUSDT-PERP.BINANCE'),
+    price: 60_000_000_000_000n,
+    size: 250_000_000n,
+    side: 'A',
+    flags: 0,
+    ts_recv: 1_700_000_000_000_000_001n,
+    x_trade_id: 'L1',
+  },
+  'x-book-delta': {
+    hd: hd(RTYPE['x-book-delta'], 'BTCUSDT.BINANCE'),
+    side: 'B',
+    price: 60_000_000_000_000n,
+    size: 0n,
+    flags: 128,
+    ts_recv: 1_700_000_000_000_000_001n,
+    sequence: 18_446_744_073_709_551_000n,
+  },
   'cn-adjust-factor': { hd: hd(RTYPE['cn-adjust-factor']), ts_recv: 1n, factor: 1_234_567_890n },
   'cn-corporate-action': {
     hd: hd(RTYPE['cn-corporate-action']),
@@ -226,6 +244,8 @@ describe('记录定义：线上形状与内存形状', () => {
     expect(SCHEMA_NAMES.filter((name) => SCHEMA_INFO[name].kind === 'extension')).toEqual([
       'cn-adjust-factor',
       'cn-corporate-action',
+      'x-liquidation',
+      'x-book-delta',
     ])
   })
 
@@ -279,10 +299,44 @@ describe('记录定义：线上形状与内存形状', () => {
   })
 })
 
+describe('三个扩展：成交额、强平、全深度盘口增量', () => {
+  const wireOf = (schema: SchemaName, patch: Record<string, unknown> = {}) => ({
+    ...JSON.parse(JSON.stringify(encodeRecord(schema, SAMPLES[schema] as never))),
+    ...patch,
+  })
+  const accepts = (schema: SchemaName, wire: unknown) =>
+    (RECORD_SCHEMAS[schema] as unknown as z.ZodType).safeParse(wire).success
+
+  it('x_amount 可有可无，有就是非负的定点数（不设上限）', () => {
+    const { x_amount: _omitted, ...without } = wireOf('ohlcv-1d')
+    expect(accepts('ohlcv-1d', without)).toBe(true)
+    expect(accepts('ohlcv-1d', wireOf('ohlcv-1d'))).toBe(true)
+    expect(accepts('ohlcv-1d', wireOf('ohlcv-1d', { x_amount: '123456789012345678901234567890' }))).toBe(true)
+    expect(accepts('ohlcv-1d', wireOf('ohlcv-1d', { x_amount: '-1' }))).toBe(false)
+    expect(accepts('ohlcv-1d', wireOf('ohlcv-1d', { x_amount: 5 }))).toBe(false)
+  })
+
+  it('x-liquidation：方向只有 A（卖单）与 B（买单），价格必须有值、数量非负', () => {
+    expect(accepts('x-liquidation', wireOf('x-liquidation', { side: 'B' }))).toBe(true)
+    expect(accepts('x-liquidation', wireOf('x-liquidation', { side: 'N' }))).toBe(false)
+    expect(accepts('x-liquidation', wireOf('x-liquidation', { price: INT64_MAX.toString() }))).toBe(false)
+    expect(accepts('x-liquidation', wireOf('x-liquidation', { size: '-1' }))).toBe(false)
+  })
+
+  it('x-book-delta：绝对量可以是 0（这一档没了），不能是负的；价格必须有值；sequence 是 u64', () => {
+    expect(accepts('x-book-delta', wireOf('x-book-delta'))).toBe(true)
+    expect(accepts('x-book-delta', wireOf('x-book-delta', { size: '-1' }))).toBe(false)
+    expect(accepts('x-book-delta', wireOf('x-book-delta', { price: INT64_MAX.toString() }))).toBe(false)
+    expect(accepts('x-book-delta', wireOf('x-book-delta', { sequence: '18446744073709551616' }))).toBe(false)
+    expect(accepts('x-book-delta', wireOf('x-book-delta', { side: 'N' }))).toBe(false)
+  })
+})
+
 // 字段名对照 DBN（databento/dbn，rust/dbn/src/record.rs，2026-11-06 读）：我们的字段要么是 DBN 里同名的，要么带 x_ 前缀（扩展），
 // 要么是明写在决策记录 0044「偏离 DBN」里的几处（instrument 代替 publisher_id 与 instrument_id）。
 const DBN_FIELDS: Partial<Record<SchemaName, readonly string[]>> = {
   'ohlcv-1m': ['hd', 'open', 'high', 'low', 'close', 'volume'],
+  // x-liquidation 与 x-book-delta 是整条的扩展 schema，DBN 里没有，不在这张表里。
   trades: ['hd', 'price', 'size', 'action', 'side', 'flags', 'depth', 'ts_recv', 'ts_in_delta', 'sequence'],
   'mbp-1': ['hd', 'price', 'size', 'action', 'side', 'flags', 'depth', 'ts_recv', 'ts_in_delta', 'sequence', 'levels'],
   'mbp-10': ['hd', 'price', 'size', 'action', 'side', 'flags', 'depth', 'ts_recv', 'ts_in_delta', 'sequence', 'levels'],
