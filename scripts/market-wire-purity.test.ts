@@ -48,7 +48,7 @@ describe('线上约定（market/wire）不带 Node 与 DOM', () => {
     expect(
       run.stderr.replace(/\(node:\d+\) ExperimentalWarning[^\n]*\n|\(Use `node --trace-warnings[^\n]*\n/g, ''),
     ).toBe('')
-    expect(JSON.parse(run.stdout)).toEqual([5, 'function', 'function', 'function'])
+    expect(JSON.parse(run.stdout)).toEqual([6, 'function', 'function', 'function'])
   })
 
   it('扫描本身能报出问题（正面证明）', () => {
