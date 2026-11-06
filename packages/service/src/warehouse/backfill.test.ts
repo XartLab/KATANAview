@@ -89,10 +89,33 @@ describe('回补', () => {
     ).toHaveLength(1)
   })
 
+  it('A 股交易日源回了 0 行：不记覆盖、记「源返回空」的原因，缺口仍在，下一轮再试；源恢复后补上', async () => {
+    await seed('600519.XSHG', 1, 30, [8]) // 6 月 8 日周一
+    let empty = true
+    const flaky: BackfillSource = {
+      id: 'flaky',
+      async fetch(series, from, to) {
+        return empty ? [] : makeBars('ohlcv-1d', series.instrument, Number(from / MS), Number((to - from) / ONE_DAY), 3)
+      },
+    }
+    const log = vi.fn()
+    const options = { warehouse, sourceOf: () => flaky, now: () => NOW, log }
+    const series = { schema: 'ohlcv-1d' as const, instrument: '600519.XSHG' }
+    const first = await runBackfill(options)
+    expect(first.filled).toEqual([])
+    expect(first.empty.map((e) => e.reason)).toEqual(['source-returned-empty'])
+    expect(log.mock.calls.flat().join('\n')).toContain('source-returned-empty')
+    expect(await findGaps(warehouse, series, options)).toHaveLength(1)
+    empty = false
+    const second = await runBackfill(options)
+    expect(second.filled.map((f) => f.rows)).toEqual([1])
+    expect(await findGaps(warehouse, series, options)).toEqual([])
+  })
+
   it('没有来源的序列本轮跳过，不算错', async () => {
     await seed('BTCUSDT.BINANCE', 1, 30, [5])
     const report = await runBackfill({ warehouse, sourceOf: () => undefined, now: () => NOW })
-    expect(report).toEqual({ filled: [], skipped: [] })
+    expect(report).toEqual({ filled: [], empty: [], skipped: [] })
   })
 
   it('取数在后台优先级里发（限频请求口据此排在前台后面），只补指定来源的序列', async () => {

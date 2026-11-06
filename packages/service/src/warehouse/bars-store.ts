@@ -13,6 +13,7 @@ import {
 import { msToNs, type OhlcvSchemaName, type RecordOf, type ServedFeed } from '@katanaview/market/wire'
 import type { BackfillSource } from './backfill.ts'
 import { BUY_ABSENT, type OhlcvColumns } from './dbn.ts'
+import { classifyEmpty } from './calendar.ts'
 import type { Warehouse } from './warehouse.ts'
 
 // 仓库接进服务（#1623，决策记录 0045）：packages/market 的历史块缓存（withHistoryCache）只认 HistoryStore 的 read / write 一块，
@@ -113,6 +114,14 @@ export function createWarehouseBarStore(options: WarehouseBarStoreOptions): Hist
         if (!(error instanceof NotRepresentableError)) throw error
         log?.(`这一块装不进仓库，不存（${error.message}）：${id.symbol} ${id.interval}`)
         return
+      }
+      // 0 行：交易日历上本来没有交易的段才记成覆盖；该有数据却回了空的不记，缺口检测下次仍报它（见 gaps.ts 的 classifyEmpty）
+      if (records.length === 0) {
+        const reason = classifyEmpty(series.instrument, msToNs(id.start), msToNs(id.end))
+        if (reason === 'source-returned-empty') {
+          log?.(`源回了 0 行，不记覆盖（${reason}）：${id.symbol} ${id.interval}`)
+          return
+        }
       }
       await warehouse.put({
         ...series,

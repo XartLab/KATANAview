@@ -35,6 +35,7 @@ import {
   tmpDir,
   unsafeSegment,
 } from './layout.ts'
+import { classifyEmpty } from './calendar.ts'
 import { acquireLock, type WarehouseLock } from './lock.ts'
 
 // 本地数据仓库（决策记录 0045，#1623）：行情落在数据目录下的 DBN 文件里，服务读它、写它，断网也能看已存的。
@@ -397,8 +398,13 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     const rows = [...byTs.values()].filter((r) => r.hd.ts_event >= resume && r.hd.ts_event < nowNs)
     rows.sort((a, b) => (a.hd.ts_event < b.hd.ts_event ? -1 : 1))
     const base = { schema, instrument, source: input.source, qtyDecimals: input.qtyDecimals }
-    if (settled > resume)
-      await put({ ...base, records: rows.filter((r) => r.hd.ts_event < settled), from: resume, to: settled })
+    // 闭合段一行都没取到：日历上该有数据的不记覆盖（下次接着从 resume 取），本来没有交易的才记成确认无数据
+    const closedRows = rows.filter((r) => r.hd.ts_event < settled)
+    if (
+      settled > resume &&
+      (closedRows.length > 0 || classifyEmpty(instrument, resume, settled) === 'confirmed-no-data')
+    )
+      await put({ ...base, records: closedRows, from: resume, to: settled })
     const open = rows.filter((r) => r.hd.ts_event >= settled)
     const boundary = settled > resume ? settled : resume
     if (open.length) await put({ ...base, records: open, from: boundary, to: boundary, open: true })

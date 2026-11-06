@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { OHLCV_INTERVAL_NS, msToNs, type OhlcvSchemaName } from '@katanaview/market/wire'
-import { isTradingDay } from '@katanaview/market'
 import { utcDays } from './dbn.ts'
+import { DAY_NS, calendarOfInstrument, expectedDays, floorDay, type Calendar } from './calendar.ts'
 import { DEFAULT_SETTLE_MS, mergeIntervals, type Interval, type Series, type Warehouse } from './warehouse.ts'
 
 // 缺口检测（#1623 已定的第 8 条）：按交易日历算「应该有哪些天」，对照仓库里各帧索引记下的覆盖区间，列出没取过的天，交给回补任务。
@@ -10,32 +10,12 @@ import { DEFAULT_SETTLE_MS, mergeIntervals, type Interval, type Series, type War
 // - 缺口只看覆盖区间，不看根数：「取过但当天没有数据」（停牌、新股上市前）是一个 0 行的覆盖帧，不是缺口。
 // - 根数只做体检（auditRows）：已覆盖的交易日里根数比应有的少，列出来给人看，不自动回补（停牌日、上市首日本来就少，自动补会反复重取）。
 
-const DAY_NS = msToNs(86_400_000)
-
-export type Calendar = 'cn' | '24x7'
-
-const A_SHARE_VENUES = new Set(['XSHG', 'XSHE', 'BJSE'])
-export const calendarOfInstrument = (instrument: string): Calendar =>
-  A_SHARE_VENUES.has(instrument.slice(instrument.lastIndexOf('.') + 1)) ? 'cn' : '24x7'
-
 /** 一个交易日应有的根数；没有把握的组合（A 股的小时线对不齐整点，开收盘半点）是 undefined，不体检。 */
 export function expectedRowsPerDay(schema: OhlcvSchemaName, calendar: Calendar): number | undefined {
   if (schema === 'ohlcv-1d') return 1
   if (calendar === '24x7') return Number(DAY_NS / OHLCV_INTERVAL_NS[schema])
   // A 股连续竞价 09:30–11:30、13:00–15:00 共 240 分钟；秒线同理。小时线不体检。
   return schema === 'ohlcv-1m' ? 240 : schema === 'ohlcv-1s' ? 14_400 : undefined
-}
-
-const floorDay = (ns: bigint) => (ns / DAY_NS) * DAY_NS
-
-/** [from, to)（都对齐 UTC 日）里应该有数据的日子，每天一个起点（纳秒）。 */
-export function expectedDays(calendar: Calendar, from: bigint, to: bigint): bigint[] {
-  const days: bigint[] = []
-  for (let day = floorDay(from); day < to; day += DAY_NS) {
-    if (calendar === '24x7' || isTradingDay(new Date(Number(day / 1_000_000n)).toISOString().slice(0, 10), 'cn'))
-      days.push(day)
-  }
-  return days
 }
 
 export type GapOptions = {
@@ -92,3 +72,5 @@ export async function auditRows(warehouse: Warehouse, series: Series, options: G
     .map((day) => ({ day, have: counts.get(Number(day / DAY_NS)) ?? 0, expect }))
     .filter((row) => row.have < row.expect)
 }
+
+export { calendarOfInstrument, expectedDays } from './calendar.ts'

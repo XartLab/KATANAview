@@ -343,6 +343,36 @@ describe('update 的 floor', () => {
   })
 })
 
+describe('update 取到 0 行', () => {
+  const series = { schema: 'ohlcv-1m' as const, instrument: ID, source: 'test' }
+  const none = async () => []
+
+  it('A 股交易日取到 0 行：不记覆盖（缺口还在，下次再从原处取）', async () => {
+    const clock = T0 + 5 * 60 * 60_000 // 周一 05:00 UTC
+    const w = await openAt(() => clock)
+    const result = await w.update({ ...series, start: ns(T0), fetch: none, settleMs: 0 })
+    expect(result.fetched).toBe(0)
+    expect(await w.coverage(series)).toEqual([])
+    expect(await w.isCovered(series, ns(T0), ns(clock))).toBe(false)
+  })
+
+  it('A 股周末（日历上没有交易）取到 0 行：记成确认无数据的覆盖', async () => {
+    const sat = Date.UTC(2026, 5, 6)
+    const clock = Date.UTC(2026, 5, 7, 12) // 周日中午
+    const w = await openAt(() => clock)
+    await w.update({ ...series, start: ns(sat), fetch: none, settleMs: 0 })
+    expect(await w.coverage(series)).toEqual([{ from: ns(sat), to: ns(clock) }])
+  })
+
+  it('加密 7×24 取到 0 行：不记覆盖（每天都应该有数据）', async () => {
+    const crypto = { schema: 'ohlcv-1m' as const, instrument: 'BTCUSDT.BINANCE', source: 'test' }
+    const sat = Date.UTC(2026, 5, 6)
+    const w = await openAt(() => Date.UTC(2026, 5, 7, 12))
+    await w.update({ ...crypto, start: ns(sat), fetch: none, settleMs: 0 })
+    expect(await w.coverage(crypto)).toEqual([])
+  })
+})
+
 describe('崩溃与损坏', () => {
   const series = { schema: 'ohlcv-1m' as const, instrument: ID }
   const day = (n: number) => T0 + n * DAY_MS

@@ -3,6 +3,7 @@ import { isTradingDay } from '@katanaview/market'
 import { msToNs, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
 import { settledAt } from '../exchanges/ashare/archive.ts'
 import { runInBackground } from '../priority.ts'
+import { classifyEmpty, type EmptyAnswer } from './calendar.ts'
 import { findGaps } from './gaps.ts'
 import type { Interval, ListedSeries, Series, Warehouse } from './warehouse.ts'
 
@@ -47,6 +48,8 @@ export type BackfillOptions = {
 
 export type BackfillReport = {
   filled: { series: Series; from: bigint; to: bigint; rows: number }[]
+  /** 数据源回了 0 行的段：reason 是 confirmed-no-data（交易日历上本来没有交易，已记成覆盖）或 source-returned-empty（日历说该有，没记覆盖，下次再试）。 */
+  empty: { series: Series; from: bigint; to: bigint; reason: EmptyAnswer }[]
   /** 出错跳过的序列与原因（单个品种出错不中断整批）。 */
   skipped: { series: Series; reason: string }[]
 }
@@ -63,7 +66,7 @@ function chunksOf(schema: OhlcvSchemaName, gap: Interval): Interval[] {
 /** 跑一遍：列出所有序列，找缺口，一段一段取回来写进去。取数在后台优先级里发。 */
 export async function runBackfill(options: BackfillOptions): Promise<BackfillReport> {
   const { warehouse, log } = options
-  const report: BackfillReport = { filled: [], skipped: [] }
+  const report: BackfillReport = { filled: [], empty: [], skipped: [] }
   const controller = new AbortController()
   const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal
   for (const series of await warehouse.list()) {
@@ -75,6 +78,12 @@ export async function runBackfill(options: BackfillOptions): Promise<BackfillRep
       for (const chunk of gaps.flatMap((gap) => chunksOf(series.schema, gap))) {
         signal.throwIfAborted()
         const records = await runInBackground(() => source.fetch(series, chunk.from, chunk.to, signal))
+        if (records.length === 0) {
+          const reason = classifyEmpty(series.instrument, chunk.from, chunk.to)
+          report.empty.push({ series, from: chunk.from, to: chunk.to, reason })
+          log?.(`回补 ${series.schema} ${series.instrument}：源回了 0 行（${reason}）`)
+          if (reason === 'source-returned-empty') continue
+        }
         await warehouse.put({ ...series, source: source.id, records, from: chunk.from, to: chunk.to })
         report.filled.push({ series, from: chunk.from, to: chunk.to, rows: records.length })
       }
@@ -113,7 +122,7 @@ export function createBackfill(options: BackfillOptions & { onReport?: (report: 
             signal: controller.signal,
             ...(only === null ? { only: undefined } : { only }),
           })
-          if (report.filled.length || report.skipped.length) options.onReport?.(report)
+          if (report.filled.length || report.empty.length || report.skipped.length) options.onReport?.(report)
         } catch (error) {
           if (!controller.signal.aborted) options.log?.('回补这一遍失败', error)
         }

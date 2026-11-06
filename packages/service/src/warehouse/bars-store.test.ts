@@ -84,10 +84,33 @@ describe('块的读写', () => {
     ])
   })
 
-  it('取过但这段没有数据（停牌、新股之前）：读出来是空数组，不是 null', async () => {
+  it('交易日历上本来没有交易的段（A 股周末）回了空：记成确认无数据，读出来是空数组，缺口检测不报', async () => {
     const store = createWarehouseBarStore({ warehouse })
-    await store.write(chunk(), [])
-    expect(await store.read(chunk())).toEqual([])
+    const weekend = chunk({ start: Date.UTC(2026, 5, 6), end: Date.UTC(2026, 5, 8) })
+    await store.write(weekend, [])
+    expect(await store.read(weekend)).toEqual([])
+    const series = { schema: 'ohlcv-1d' as const, instrument: '600519.XSHG' }
+    expect(
+      await findGaps(warehouse, series, {
+        from: BigInt(weekend.start) * 1_000_000n,
+        until: BigInt(weekend.end) * 1_000_000n,
+        now: () => T0 + 60 * DAY,
+      }),
+    ).toEqual([])
+  })
+
+  it('日历说该有数据（A 股交易日）源却回了空：不记覆盖，读是 null，缺口检测仍报这一段（上游一次临时空应答不能永久当成已存）', async () => {
+    const logs: string[] = []
+    const store = createWarehouseBarStore({ warehouse, log: (m) => logs.push(m) })
+    const from = BigInt(T0) * 1_000_000n
+    const to = BigInt(T0 + 5 * DAY) * 1_000_000n // 6 月 1 日至 5 日，周一到周五
+    await store.write(chunk({ end: T0 + 5 * DAY }), [])
+    expect(await store.read(chunk({ end: T0 + 5 * DAY }))).toBeNull()
+    expect(await warehouse.isCovered({ schema: 'ohlcv-1d', instrument: '600519.XSHG' }, from, to)).toBe(false)
+    expect(logs.join('\n')).toContain('source-returned-empty')
+    // 之后源有数据了：照常存、读得出
+    await store.write(chunk({ end: T0 + 5 * DAY }), dailyBars(5))
+    expect(await store.read(chunk({ end: T0 + 5 * DAY }))).toEqual(dailyBars(5))
   })
 
   it('没取过的块读是 null', async () => {
