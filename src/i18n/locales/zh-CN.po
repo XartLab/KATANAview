@@ -2760,6 +2760,10 @@ msgstr "不是币安的品种：{ref}"
 msgid "不生效的也画，颜色淡、不能拖"
 msgstr "不生效的也画，颜色淡、不能拖"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "不用代理"
+msgstr "不用代理"
+
 #: src/connections/alice-sim.ts
 msgid "不画"
 msgstr "不画"
@@ -2883,6 +2887,10 @@ msgstr "中及以上"
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.badKeyLength"
 msgstr "主密钥的长度不对（要 32 字节）"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "主机"
+msgstr "主机"
 
 #: src/shell/MainMenu.tsx
 msgid "主菜单"
@@ -3149,6 +3157,54 @@ msgstr "仓位计算器"
 msgid "仓位计算器"
 msgstr "仓位计算器"
 
+#: src/shell/NetworkSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "代理"
+msgstr "代理"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理不要求验证就留空"
+msgstr "代理不要求验证就留空"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理主机"
+msgstr "代理主机"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理地址写得不对（环境变量或系统里的），请求会失败：检查它，或在这里选「自定义」"
+msgstr "代理地址写得不对（环境变量或系统里的），请求会失败：检查它，或在这里选「自定义」"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理密码"
+msgstr "代理密码"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理用户名"
+msgstr "代理用户名"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理端口"
+msgstr "代理端口"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理类型"
+msgstr "代理类型"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.auth"
+msgstr "代理要求验证：检查用户名和密码"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/proxy-config.ts
+msgid "service.network.invalid"
+msgstr "代理设置不对：检查类型、主机和端口"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.writeFailed"
+msgstr "代理设置没能写到本机"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "以后都不问"
@@ -3273,6 +3329,7 @@ msgstr "佣金要是不小于 0 的十进制字符串"
 #: src/shell/AlertDialog.tsx
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
+#: src/shell/NetworkSettingsPage.tsx
 #: src/shell/TranslationEditor.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "保存"
@@ -5268,6 +5325,10 @@ msgstr "实盘账户还没开放。开放以后，下单也要先过全局交易
 msgid "宽度要是数"
 msgstr "宽度要是数"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "密码"
+msgstr "密码"
+
 #: src/shell/ConnectionForm.tsx
 msgid "密钥保险箱用不了，不能保存：{reason}"
 msgstr "密钥保险箱用不了，不能保存：{reason}"
@@ -5474,6 +5535,10 @@ msgstr "差异的 kind 是 {list}"
 msgid "已下单"
 msgstr "已下单"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "已保存，不显示；留空不改，两项都清空再保存是删除"
+msgstr "已保存，不显示；留空不改，两项都清空再保存是删除"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "已保存一份（不再显示），填了就换掉"
 msgstr "已保存一份（不再显示），填了就换掉"
@@ -5491,6 +5556,10 @@ msgstr "已保存的密钥格式不对，需要重新填写"
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.cannotDecrypt"
 msgstr "已保存的密钥解不开：主密钥换过、文件被改过或损坏了，需要重新填写"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "已保存的用户名和密码读不出来（主密钥换过或文件损坏），需要重新填写"
+msgstr "已保存的用户名和密码读不出来（主密钥换过或文件损坏），需要重新填写"
 
 #: src/shell/SymbolSearch.tsx
 msgid "已保存视图"
@@ -5553,6 +5622,10 @@ msgstr "已在列表里"
 msgctxt "tooltip"
 msgid "已在另一个窗口打开"
 msgstr "已在另一个窗口打开"
+
+#: src/shell/ConnectionForm.tsx
+msgid "已填好 Key 和 Secret。Passphrase 是你建 API 时自己设的，OKX 不显示，请手动填。"
+msgstr "已填好 Key 和 Secret。Passphrase 是你建 API 时自己设的，OKX 不显示，请手动填。"
 
 #: src/shell/AgentInvite.tsx
 msgid "已复制"
@@ -6408,6 +6481,10 @@ msgstr "找不到子组件"
 #: src/connections/local-service.ts
 msgid "找本机服务时出错"
 msgstr "找本机服务时出错"
+
+#: src/shell/ConnectionForm.tsx
+msgid "把 OKX 建好 API 后显示的那段文字整段贴进来（apikey = … secretkey = …），自动填好下面的 Key、Secret 和名称"
+msgstr "把 OKX 建好 API 后显示的那段文字整段贴进来（apikey = … secretkey = …），自动填好下面的 Key、Secret 和名称"
 
 #: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"
@@ -7354,6 +7431,7 @@ msgid "本机服务回了 {0}"
 msgstr "本机服务回了 {0}"
 
 #: src/connections/connection-vault.ts
+#: src/connections/network-proxy.ts
 msgid "本机服务回了 {status}"
 msgstr "本机服务回了 {status}"
 
@@ -7403,6 +7481,10 @@ msgstr "本机服务没有打招呼"
 msgid "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
 msgstr "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
+msgstr "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
+
 #: src/connections/connection-state.ts
 msgid "本机服务没有这个数据源"
 msgstr "本机服务没有这个数据源"
@@ -7441,6 +7523,10 @@ msgstr "本机服务没连上：交易锁在服务里，连上才能操作"
 msgid "本机服务没连上：连上以后才能看和清空本地历史。"
 msgstr "本机服务没连上：连上以后才能看和清空本地历史。"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "本机服务没连上：连上以后才能看和改网络设置。"
+msgstr "本机服务没连上：连上以后才能看和改网络设置。"
+
 #: src/connections/local-service.ts
 msgid "本机服务的回答不是 JSON"
 msgstr "本机服务的回答不是 JSON"
@@ -7448,6 +7534,15 @@ msgstr "本机服务的回答不是 JSON"
 #: src/connections/custom-sources.ts
 msgid "本机服务的回答形状不对"
 msgstr "本机服务的回答形状不对"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "本机服务连交易所（OKX、币安）用的网络代理，行情与账户共用。跟随系统会读系统的代理设置（桌面版）或环境变量 HTTPS_PROXY"
+msgstr "本机服务连交易所（OKX、币安）用的网络代理，行情与账户共用。跟随系统会读系统的代理设置（桌面版）或环境变量 HTTPS_PROXY"
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存"
+msgstr "本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存"
 
 #: src/connections/local-service.ts
 #: src/connections/service-link.ts
@@ -7716,6 +7811,7 @@ msgid "正在找本机服务…"
 msgstr "正在找本机服务…"
 
 #: src/shell/ConnectionRow.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "正在测试…"
 msgstr "正在测试…"
 
@@ -7727,6 +7823,7 @@ msgstr "正在看"
 msgid "正在等待你的 Agent"
 msgstr "正在等待你的 Agent"
 
+#: src/shell/NetworkSettingsPage.tsx
 #: src/shell/ReplaySettingsPage.tsx
 msgid "正在读…"
 msgstr "正在读…"
@@ -7934,6 +8031,11 @@ msgstr "没有匹配的项"
 #: src/workspace/store.ts
 msgid "没有可撤销的"
 msgstr "没有可撤销的"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.noVault"
+msgstr "没有可用的保险箱：保存代理的用户名和密码需要桌面版"
 
 #: src/shell/SymbolSearch.tsx
 msgid "没有可用的品种"
@@ -8269,6 +8371,7 @@ msgid "panel.liquidityStats.title"
 msgstr "流动性统计"
 
 #: src/shell/ConnectionRow.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "测试"
 msgstr "测试"
 
@@ -8511,6 +8614,10 @@ msgstr "状态未知"
 msgid "环境"
 msgstr "环境"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "环境变量里的代理 {via}"
+msgstr "环境变量里的代理 {via}"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.badEnv"
@@ -8524,6 +8631,10 @@ msgstr "现价 {0}"
 #: src/shell/AlertDialog.tsx
 msgid "现价还没到"
 msgstr "现价还没到"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "现在"
+msgstr "现在"
 
 #: src/connections/connection-view.ts
 msgid "现在不可用"
@@ -8558,9 +8669,17 @@ msgstr "现货与 U 本位永续"
 msgid "execution.invalid.noteTooLong"
 msgstr "理由不超过 {MAX_COMMENT} 字"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
+msgstr "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
+
 #: src/shell/TranslationTable.tsx
 msgid "用户"
 msgstr "用户"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "用户名"
+msgstr "用户名"
 
 #: src/shell/TranslationEditor.tsx
 msgid "用户译文"
@@ -8607,6 +8726,10 @@ msgstr "盘中异动"
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
 msgstr "盘口异动"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "直连"
+msgstr "直连"
 
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
@@ -8754,6 +8877,10 @@ msgstr "窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或
 msgid "窗口菜单"
 msgstr "窗口菜单"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "端口"
+msgstr "端口"
+
 #. placeholder {0}: i + 1
 #: src/analysis/definition.ts
 msgid "第 {0} 个组件缺 id"
@@ -8845,8 +8972,13 @@ msgid "market.query.legend.type"
 msgstr "类型"
 
 #: src/shell/MyStuff.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "类型"
 msgstr "类型"
+
+#: src/shell/ConnectionForm.tsx
+msgid "粘贴 API 信息"
+msgstr "粘贴 API 信息"
 
 #: src/shell/CustomSourceEditor.tsx
 msgid "粘贴数据源的配置：id、name、auth，和 datasets 下每个标准数据集的 url、response_path、field_map、formats"
@@ -8856,6 +8988,10 @@ msgstr "粘贴数据源的配置：id、name、auth，和 datasets 下每个标�
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.pasteDrawing.name"
 msgstr "粘贴绘图"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "系统代理 {via}"
+msgstr "系统代理 {via}"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -9072,6 +9208,10 @@ msgstr "缺账户"
 msgid "execution.risk.missingAccountOrKind"
 msgstr "缺账户或限额类型"
 
+#: src/shell/settings-pages.ts
+msgid "网络"
+msgstr "网络"
+
 #: src/shell/ConnectionList.tsx
 msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA；没有 Key 的公开行情不受影响。"
 msgstr "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA；没有 Key 的公开行情不受影响。"
@@ -9198,6 +9338,14 @@ msgstr "自动连接"
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.custom"
 msgstr "自定义"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "自定义"
+msgstr "自定义"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "自定义代理 {via}"
+msgstr "自定义代理 {via}"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -9521,6 +9669,10 @@ msgstr "订单簿缓冲太多"
 #: src/ledger/csv.ts
 msgid "认不出这份文件的格式（支持：KATANA 台账、币安 U 本位永续成交）"
 msgstr "认不出这份文件的格式（支持：KATANA 台账、币安 U 本位永续成交）"
+
+#: src/shell/ConnectionForm.tsx
+msgid "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。"
+msgstr "认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。"
 
 #: src/shell/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
@@ -9877,6 +10029,11 @@ msgid "起点"
 msgstr "起点"
 
 #. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.timeout"
+msgstr "超时：代理没有在限定时间内连通 OKX"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxPosition"
 msgstr "超过实例的最大仓位 {limit}：这张单（含挂着的同向单）成交后仓位会到 {value}"
@@ -9942,6 +10099,7 @@ msgid "跟随界面、中文或 English；告诉 Agent 回复你时用哪种语�
 msgstr "跟随界面、中文或 English；告诉 Agent 回复你时用哪种语言，不改界面"
 
 #: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "跟随系统"
 msgstr "跟随系统"
 
@@ -10395,6 +10553,10 @@ msgstr "这把密钥和「模拟」环境不符，它可能是实盘密钥：把
 msgid "service.okx.permissionWarning"
 msgstr "这把密钥带有交易或提现权限：KATANA 现在只读，建议到 OKX 的 API 管理里改成只读，防止泄露后被拿去下单或提币"
 
+#: src/shell/ConnectionForm.tsx
+msgid "这把密钥带有交易或提现权限。KATANA 只需要读取：请到 OKX 把这把 API 的权限改成「只读」，或另建一把只读的。"
+msgstr "这把密钥带有交易或提现权限。KATANA 只需要读取：请到 OKX 把这把 API 的权限改成「只读」，或另建一把只读的。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.permission"
@@ -10492,9 +10654,19 @@ msgstr "这笔成交"
 msgid "进入工作台"
 msgstr "进入工作台"
 
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.response"
+msgstr "连上了，但回来的不是 OKX 的时间接口"
+
 #: src/connections/connection-view.ts
 msgid "连不上"
 msgstr "连不上"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.network"
+msgstr "连不上：检查代理的类型、主机和端口"
 
 #. placeholder {0}: probe.message
 #: src/shell/ChatAgents.tsx
@@ -10510,6 +10682,7 @@ msgstr "连不上币安行情（{error}）"
 #: src/connections/connection-view.ts
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
+#: src/connections/network-proxy.ts
 #: src/connections/service-link.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
@@ -10616,6 +10789,11 @@ msgctxt "tooltip"
 msgid "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
 msgstr "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
 
+#. js-lingui-explicit-id
+#: packages/service/src/network/proxy-config.ts
+msgid "service.network.needCustom"
+msgstr "选了自定义就要填类型、主机和端口"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"
 msgstr "选定的来源取不到"
@@ -10680,6 +10858,11 @@ msgstr "逐仓"
 #: src/workspace/proposals.ts
 msgid "逐仓"
 msgstr "逐仓"
+
+#. placeholder {0}: tested.latencyMs
+#: src/shell/NetworkSettingsPage.tsx
+msgid "通了，延迟 {0} 毫秒"
+msgstr "通了，延迟 {0} 毫秒"
 
 #: src/shell/settings-pages.ts
 msgid "通用"

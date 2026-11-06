@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { WebsocketClient } from 'okx-api'
+import type { Network } from '../../network/network.ts'
 import type { OkxLinkState, OkxPush, OkxTopic } from './types.ts'
 
 // OKX 的 WebSocket 只经这里：okx-api 的 WebsocketClient 管连接、心跳（ping 10 秒 / pong 2 秒超时）、断线重连与重订、公有 / business 端点按通道分流
@@ -29,6 +30,22 @@ export type OkxStreamOptions = {
   pongMs?: number
   /** okx-api 自己的日志（连接、重连）往哪写；默认只留错误。 */
   log?: (message: string, detail?: unknown) => void
+  /** 出网代理（#1609）：连官方时 WebSocket 经它的 agent；代理设置变了，已连上的连接自己断开重连。 */
+  network?: Network
+}
+
+/**
+ * 代理设置变了，让 okx-api 的 WebSocket 客户端换路重连（#1609）。已经连上的断开，okx-api 在断开后按自己的重连与重订走；
+ * 握手到一半的（比如旧代理接了 TCP 却不回话，okx-api 没有握手超时，会一直卡在连接中）也直接终止，不然要一直等旧代理。
+ * 已经断了在等重连计时器的不用管：下一次尝试现问当前设置。okx-api 的 WsStore 没有公开「终止」，握手中的那条直接调 ws 的 terminate（Node 的 ws）。
+ * okx-api@3.2.8 的 BaseWSClient.executeReconnectableClose 与 getWsStore 是公开方法（2026-11-06 读）。账户的私有流（account/stream.ts）也用它。
+ */
+export function reconnectAll(client: WebsocketClient) {
+  const store = client.getWsStore()
+  for (const key of store.getKeys()) {
+    if (store.isWsOpen(key)) client.executeReconnectableClose(key, 'proxy settings changed')
+    else (store.getWs(key) as { terminate?: () => void } | undefined)?.terminate?.()
+  }
 }
 
 export const topicKey = (topic: OkxTopic) => `${topic.channel}:${topic.instId}`
@@ -44,6 +61,7 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
   const client = new WebsocketClient(
     {
       ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
+      ...(!options.wsUrl && options.network ? { wsOptions: { agent: options.network.agent } } : {}),
       ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),
       ...(options.pingMs === undefined ? {} : { pingInterval: options.pingMs }),
       ...(options.pongMs === undefined ? {} : { pongTimeout: options.pongMs }),
@@ -85,6 +103,8 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
       data,
     })
   })
+  // 代理换了：已经连着的连接是走旧代理建的，断开让 okx-api 重连（重连时现问当前设置）；还没连上的下一次尝试自己就用新设置。
+  const unwatch = !options.wsUrl ? options.network?.onChange(() => reconnectAll(client)) : undefined
   client.on('open', () => link('up'))
   client.on('reconnected', () => link('up'))
   client.on('close', () => link('down'))
@@ -125,6 +145,7 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
     close() {
       if (closed) return
       closed = true
+      unwatch?.()
       handlers.clear()
       topics.clear()
       linkListeners.clear()

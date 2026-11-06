@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { WebsocketClient } from 'okx-api'
+import type { Network } from '../../../network/network.ts'
 import type { OkxLinkState } from '../types.ts'
+import { reconnectAll } from '../stream.ts'
 import { redact, type OkxCredentials } from './credentials.ts'
 import { classifyFailure } from './rest.ts'
 import type { OkxPrivatePush } from './types.ts'
@@ -29,6 +31,8 @@ export type OkxPrivateStreamOptions = {
   pongMs?: number
   /** okx-api 的日志往哪写（已脱敏的文字）。 */
   log?: (message: string) => void
+  /** 出网代理（#1609）：连官方时 WebSocket 经它的 agent；代理设置变了，已连上的连接自己断开重连。 */
+  network?: Network
 }
 
 const CHANNELS = ['account', 'positions', 'orders'] as const
@@ -63,6 +67,7 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
       accounts: [{ apiKey: credentials.apiKey, apiSecret: credentials.apiSecret, apiPass: credentials.passphrase }],
       demoTrading: true,
       ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
+      ...(!options.wsUrl && options.network ? { wsOptions: { agent: options.network.agent } } : {}),
       ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),
       ...(options.pingMs === undefined ? {} : { pingInterval: options.pingMs }),
       ...(options.pongMs === undefined ? {} : { pongTimeout: options.pongMs }),
@@ -111,6 +116,8 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
   }
   client.on('close', down)
   client.on('reconnect', down)
+  // 代理换了：已经连着的连接是走旧代理建的，断开让 okx-api 重连（重连时现问当前设置，登录与订阅它自己重做）。
+  const unwatch = !options.wsUrl ? options.network?.onChange(() => reconnectAll(client)) : undefined
 
   return {
     start(handler) {
@@ -134,6 +141,7 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
     close() {
       if (closed) return
       closed = true
+      unwatch?.()
       on = null
       linkListeners.clear()
       client.closeAll(true)

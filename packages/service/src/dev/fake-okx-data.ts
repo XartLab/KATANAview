@@ -142,21 +142,27 @@ export const FAKE_TOTAL_BARS = 1000
 /** 一根 K 线的开盘价，由时间决定（确定的、可复算）。 */
 export const fakeOpen = (instId: string, time: number) => 1000 + ((time / 60_000 + instId.length * 7) % 97)
 
-/** 最新的在前，[ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm]。第 0 根（最新）还没收盘。 */
+/**
+ * 最新的在前，[ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm]。第 0 根（最新）还没收盘。
+ * 口径照真接口（2026-11-06）：现货 vol 是基础币、volCcy 是计价币金额；永续 vol 是张数、volCcy 是基础币。基础币数量固定 3.5。
+ */
 export function fakeCandleRow(instId: string, time: number, step: number, newest: boolean): string[] {
   const open = fakeOpen(instId, time)
   const close = fakeOpen(instId, time + step)
   const high = Math.max(open, close) + 1
   const low = Math.min(open, close) - 1
+  const swap = instId.endsWith('-SWAP')
+  const ctVal = instId.startsWith('ETH') ? 0.1 : 0.01
+  const clean = (value: number) => Number(value.toPrecision(12))
   return [
     String(time),
     String(open),
     String(high),
     String(low),
     String(close),
-    '12',
-    '3.5',
-    String(3.5 * close),
+    swap ? String(clean(3.5 / ctVal)) : '3.5',
+    swap ? '3.5' : String(clean(3.5 * close)),
+    String(clean(3.5 * close)),
     newest ? '0' : '1',
   ]
 }

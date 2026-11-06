@@ -392,23 +392,23 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 ---
 
-[#155]: https://github.com/XartLab/KatanaConsole/issues/155
-[#156]: https://github.com/XartLab/KatanaConsole/issues/156
-[#158]: https://github.com/XartLab/KatanaConsole/issues/158
-[#160]: https://github.com/XartLab/KatanaConsole/issues/160
-[#161]: https://github.com/XartLab/KatanaConsole/issues/161
-[#162]: https://github.com/XartLab/KatanaConsole/issues/162
-[#167]: https://github.com/XartLab/KatanaConsole/issues/167
-[#169]: https://github.com/XartLab/KatanaConsole/issues/169
-[#171]: https://github.com/XartLab/KatanaConsole/issues/171
-[#172]: https://github.com/XartLab/KatanaConsole/issues/172
-[#441]: https://github.com/XartLab/KatanaConsole/issues/441
-[#442]: https://github.com/XartLab/KatanaConsole/issues/442
-[#443]: https://github.com/XartLab/KatanaConsole/issues/443
-[#444]: https://github.com/XartLab/KatanaConsole/issues/444
-[#445]: https://github.com/XartLab/KatanaConsole/issues/445
-[#446]: https://github.com/XartLab/KatanaConsole/issues/446
-[#447]: https://github.com/XartLab/KatanaConsole/issues/447
-[#448]: https://github.com/XartLab/KatanaConsole/issues/448
-[#450]: https://github.com/XartLab/KatanaConsole/issues/450
-[#451]: https://github.com/XartLab/KatanaConsole/issues/451
+[#155]: https://github.com/XartLab/KATANAview/issues/155
+[#156]: https://github.com/XartLab/KATANAview/issues/156
+[#158]: https://github.com/XartLab/KATANAview/issues/158
+[#160]: https://github.com/XartLab/KATANAview/issues/160
+[#161]: https://github.com/XartLab/KATANAview/issues/161
+[#162]: https://github.com/XartLab/KATANAview/issues/162
+[#167]: https://github.com/XartLab/KATANAview/issues/167
+[#169]: https://github.com/XartLab/KATANAview/issues/169
+[#171]: https://github.com/XartLab/KATANAview/issues/171
+[#172]: https://github.com/XartLab/KATANAview/issues/172
+[#441]: https://github.com/XartLab/KATANAview/issues/441
+[#442]: https://github.com/XartLab/KATANAview/issues/442
+[#443]: https://github.com/XartLab/KATANAview/issues/443
+[#444]: https://github.com/XartLab/KATANAview/issues/444
+[#445]: https://github.com/XartLab/KATANAview/issues/445
+[#446]: https://github.com/XartLab/KATANAview/issues/446
+[#447]: https://github.com/XartLab/KATANAview/issues/447
+[#448]: https://github.com/XartLab/KATANAview/issues/448
+[#450]: https://github.com/XartLab/KATANAview/issues/450
+[#451]: https://github.com/XartLab/KATANAview/issues/451

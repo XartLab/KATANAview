@@ -21,6 +21,7 @@ import {
   type BinanceTuning,
 } from '../exchanges/binance/index.ts'
 import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
+import { createNetwork, type Network } from '../network/network.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market'
 import type { ConnectionAdmin } from '../credential-admin.ts'
@@ -67,11 +68,12 @@ function originsFromArguments(argv: readonly string[], env: NodeJS.ProcessEnv): 
 function binanceFromEnv(
   env: NodeJS.ProcessEnv,
   historyCache: HistoryCache,
+  network: Network,
   onReconnect: () => void,
 ): SourceAdapter | null {
   const value = env.KATANA_BINANCE?.trim()
   if (value === 'off') return null
-  if (!value || value === 'real') return binanceAdapter({ historyCache, onReconnect })
+  if (!value || value === 'real') return binanceAdapter({ historyCache, network, onReconnect })
   const given = JSON.parse(value) as { endpoints: BinanceEndpoints; tuning?: BinanceTuning }
   return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning })
 }
@@ -130,6 +132,14 @@ async function main() {
     console.error(`[history] ${message}`, error ?? ''),
   )
   const { cache: historyCache, control: historyControl } = history
+  // 出网代理（#1609）：没有外壳，「跟随系统」就是读环境变量；凭据存内存保险箱，偏好在给了 KATANA_DATA_DIR 时落盘。
+  const network = createNetwork({
+    ...(dataDir ? { directory: join(dataDir, 'network') } : {}),
+    vault: createMemoryVault(),
+    log: (message, error) => console.error(`[network] ${message}`, error ?? ''),
+    // 浏览器测试没有外网：设置页的「测试」连的 OKX 地址换成测试自己的（由它起的本机「代理」应答）。只有开发 / 测试入口认这个变量。
+    ...(process.env.KATANA_NETWORK_PROBE_URL ? { probe: { url: process.env.KATANA_NETWORK_PROBE_URL } } : {}),
+  })
   // 开发 / 测试入口才装配模拟市场；设了 KATANA_TEST_ADMIN_TOKEN 才开测试车道的控制接口。
   const adapters: SourceAdapter[] = [simAdapter()]
   // KATANA_OKX 装配 OKX 数据源（默认不装，免得浏览器测试的数据源清单多一项）：live = 连 OKX 官方的公开行情；fake = 连本地的假 OKX（离线看整条链路）。
@@ -158,6 +168,7 @@ async function main() {
           }
         : {}),
       vault: createMemoryVault(),
+      network,
     })
     adapters.push(okx.adapter)
     connections = okx.connections
@@ -165,7 +176,7 @@ async function main() {
     throw new Error(`KATANA_OKX 只认 live 或 fake：${okxMode}`)
   }
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
-  const binance = binanceFromEnv(process.env, historyCache, () => history.reconnected('binance'))
+  const binance = binanceFromEnv(process.env, historyCache, network, () => history.reconnected('binance'))
   if (binance) adapters.push(binance)
   const ashare = ashareFromEnv(process.env, dataDir, historyCache)
   if (ashare) adapters.push(ashare)
@@ -212,6 +223,7 @@ async function main() {
     credentials: () => tokens.admins(custom),
     ...(connections ? { connections } : {}),
     dataSources: createDataSourceAdmin(custom, tokens),
+    network,
     historyCache: historyControl,
     dev: lanes ?? undefined,
   })
@@ -225,6 +237,7 @@ async function main() {
     stopping = true
     await service.close()
     await fakeOkx?.close()
+    network.close()
     engine?.close()
     await removeHandoff(path, token)
     process.exit(0)

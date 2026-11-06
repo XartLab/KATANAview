@@ -482,16 +482,16 @@ MT5、开源机器人、商业产品的调研见 #420，作参照。落地排在
 
 ## 出处
 
-决策记录在 [decisions.md](../decisions.md) 和[架构决策记录](../architecture/adr/README.md)；交易账户与网关的细节在[这一组文档](../architecture/trading/README.md)。issue 编号都在 `XartLab/KatanaConsole`：
+决策记录在 [decisions.md](../decisions.md) 和[架构决策记录](../architecture/adr/README.md)；交易账户与网关的细节在[这一组文档](../architecture/trading/README.md)。issue 编号都在 `XartLab/KATANAview`：
 
 | 编号 | 是什么 |
 | --- | --- |
-| [#387](https://github.com/XartLab/KatanaConsole/issues/387) | 下单面板重做的对齐稿 |
-| [#398](https://github.com/XartLab/KatanaConsole/issues/398) | 设置与模板的分层、多显示器 |
-| [#400](https://github.com/XartLab/KatanaConsole/issues/400) | 一个工作区铺几块屏的技术验证 |
-| [#403](https://github.com/XartLab/KatanaConsole/issues/403) | 本机服务接 OKX：轮子与连接能力 |
-| [#406](https://github.com/XartLab/KatanaConsole/issues/406) | 执行网关、交易锁、风控搬进本机服务 |
-| [#411](https://github.com/XartLab/KatanaConsole/issues/411) | Nautilus 的技术验证与结论 |
-| [#420](https://github.com/XartLab/KatanaConsole/issues/420) | 自动交易调研：MT5、开源机器人、商业产品（作参照；结论已改为照 ATAS 的下单策略） |
-| [#428](https://github.com/XartLab/KatanaConsole/issues/428) | 「查」的调研：从净值变化追到成交、订单、策略；滑点基准与成本口径 |
-| [#436](https://github.com/XartLab/KatanaConsole/issues/436) | 自动交易者的真实痛点：看和查先做对得上，盈亏结构与对账画进面板 |
+| [#387](https://github.com/XartLab/KATANAview/issues/387) | 下单面板重做的对齐稿 |
+| [#398](https://github.com/XartLab/KATANAview/issues/398) | 设置与模板的分层、多显示器 |
+| [#400](https://github.com/XartLab/KATANAview/issues/400) | 一个工作区铺几块屏的技术验证 |
+| [#403](https://github.com/XartLab/KATANAview/issues/403) | 本机服务接 OKX：轮子与连接能力 |
+| [#406](https://github.com/XartLab/KATANAview/issues/406) | 执行网关、交易锁、风控搬进本机服务 |
+| [#411](https://github.com/XartLab/KATANAview/issues/411) | Nautilus 的技术验证与结论 |
+| [#420](https://github.com/XartLab/KATANAview/issues/420) | 自动交易调研：MT5、开源机器人、商业产品（作参照；结论已改为照 ATAS 的下单策略） |
+| [#428](https://github.com/XartLab/KATANAview/issues/428) | 「查」的调研：从净值变化追到成交、订单、策略；滑点基准与成本口径 |
+| [#436](https://github.com/XartLab/KATANAview/issues/436) | 自动交易者的真实痛点：看和查先做对得上，盈亏结构与对账画进面板 |

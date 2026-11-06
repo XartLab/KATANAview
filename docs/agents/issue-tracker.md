@@ -1,6 +1,6 @@
 # 问题跟踪：GitHub
 
-这个仓库的 issue 与规格都开在 GitHub 的 XartLab/KatanaConsole 上，图表包的事也开在这里。技能里说「发到问题跟踪」就是开一个 issue，
+这个仓库的 issue 与规格都开在 GitHub 的 XartLab/KATANAview 上，图表包的事也开在这里。技能里说「发到问题跟踪」就是开一个 issue，
 说「取那张票」就是读它（见下面的命令）。issue 与 PR 一律用中文写，做法见 [工作流程](../contributing/workflow.md#用-issue-和-pr-干活)。
 
 ## 写什么
@@ -11,7 +11,7 @@
 
 ## 命令
 
-会话里没有 GraphQL，`gh` 只走 REST（`gh issue create` 这类命令会失败）。`R=repos/XartLab/KatanaConsole`：
+会话里没有 GraphQL，`gh` 只走 REST（`gh issue create` 这类命令会失败）。`R=repos/XartLab/katanaview`：
 
 - **开 issue**：`gh api $R/issues -f title='…' -F body=@body.md -f 'labels[]=ready-for-agent'`（正文写进 UTF-8 文件再传）。
 - **读 issue**：`gh api $R/issues/<n> --jq '{number, title, body, labels: [.labels[].name]}'`；评论：`gh api $R/issues/<n>/comments --jq '.[].body'`。

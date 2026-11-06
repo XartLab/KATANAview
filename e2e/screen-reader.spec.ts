@@ -93,7 +93,7 @@ test.describe('完整界面', () => {
   test('主菜单：打开时触发器的 aria-controls 指到存在的弹层，版本信息块里没有 role=img', async ({ page }) => {
     const trigger = page.getByRole('button', { name: '打开菜单' })
     await trigger.click()
-    const menu = page.getByRole('menu', { name: '打开菜单' })
+    const menu = page.getByRole('menu', { name: '主菜单' })
     await expect(menu).toBeVisible()
     const controls = await trigger.getAttribute('aria-controls')
     expect(controls).toBeTruthy()
