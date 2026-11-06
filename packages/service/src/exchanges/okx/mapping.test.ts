@@ -92,17 +92,64 @@ describe('toQuote / toBar / toTrade', () => {
     expect(toQuote({ ...ticker, last: '' }, spot)).toBeNull()
   })
 
-  it('K 线：成交量取基础币那一列，缺了退回第 6 列；有一项不是数就丢', () => {
-    expect(toBar(['1000', '1', '3', '0.5', '2', '10', '4', '8', '1'])).toEqual({
-      time: 1000,
-      open: 1,
-      high: 3,
-      low: 0.5,
-      close: 2,
-      volume: 4,
+  // 真接口录的两根（2026-11-06 读 GET https://www.okx.com/api/v5/market/history-candles?bar=1H，同一根 UTC 2026-11-05 14:00，已收盘）。
+  const SPOT_CANDLE = [
+    '1793973600000',
+    '75903.7',
+    '76153.8',
+    '75310',
+    '75555.5',
+    '898.20845791',
+    '67954245.040684345',
+    '67954245.040684345',
+    '1',
+  ]
+  const PERP_CANDLE = [
+    '1793973600000',
+    '75861.9',
+    '76115.5',
+    '75257',
+    '75500.5',
+    '1144891.87',
+    '11448.9187',
+    '865775352.46875',
+    '1',
+  ]
+  const perp = toInstrument(
+    raw({
+      instType: 'SWAP',
+      instId: 'BTC-USDT-SWAP',
+      uly: 'BTC-USDT',
+      settleCcy: 'USDT',
+      ctVal: '0.01',
+      ctValCcy: 'BTC',
+    }),
+  )!.meta
+
+  it('K 线：现货成交量是第 6 项 vol（基础币数量），不是第 7 项的计价币金额', () => {
+    const bar = toBar(SPOT_CANDLE, spot)!
+    expect(bar).toEqual({
+      time: 1793973600000,
+      open: 75903.7,
+      high: 76153.8,
+      low: 75310,
+      close: 75555.5,
+      volume: 898.20845791,
     })
-    expect(toBar(['1000', '1', '3', '0.5', '2', '10'])!.volume).toBe(10)
-    expect(toBar(['1000', 'x', '3', '0.5', '2', '10', '4'])).toBeNull()
+    // 口径自洽：数量 × 均价 ≈ 计价币金额（均价取最高最低的中点，精度到百万）。
+    expect(bar.volume * ((bar.high + bar.low) / 2)).toBeCloseTo(67954245, -6)
+  })
+
+  it('K 线：永续成交量是第 7 项 volCcy（基础币数量），不是第 6 项的张数', () => {
+    const bar = toBar(PERP_CANDLE, perp)!
+    expect(bar.volume).toBe(11448.9187)
+    expect(bar.volume).toBeCloseTo(1144891.87 * 0.01, 6)
+  })
+
+  it('K 线：缺了成交量列或有一项不是数就丢', () => {
+    expect(toBar(['1000', '1', '3', '0.5', '2'], spot)).toBeNull()
+    expect(toBar(['1000', '1', '3', '0.5', '2', '10'], perp)).toBeNull()
+    expect(toBar(['1000', 'x', '3', '0.5', '2', '10', '4'], spot)).toBeNull()
   })
 
   it('逐笔：方向认不得是 unknown；缺编号 / 价格就丢', () => {
