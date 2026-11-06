@@ -29,6 +29,7 @@ import { APP_ORIGIN, APP_SCHEME, APP_URL, isAppPage, resolveAppFile } from './ap
 import { IPC_SERVICE, IPC_SERVICE_CHANGED } from './ipc.ts'
 import { loadVaultInit } from './master-key.ts'
 import { shellLanguage, shellText } from './shell-text.ts'
+import { SYSTEM_PROXY_PROBE_URL, watchSystemProxy, type SystemProxyWatcher } from './system-proxy.ts'
 import { startService, type ServiceChild, type ServiceHandle } from './service-supervisor.ts'
 import { allowNavigation, decideWindowOpen } from './window-policy.ts'
 import {
@@ -76,6 +77,8 @@ let service: ServiceHandle | undefined
 /** 本次启动的服务地址与 token，只在内存里；服务没在跑是 null。 */
 let endpoint: { url: string; token: string } | null = null
 let quitting = false
+/** 系统代理的监视（#1609）：服务启动时取一次交给 init，之后定时、窗口聚焦时再问，变了经 handle 发给服务；服务重启后沿用。 */
+let systemProxy: SystemProxyWatcher | undefined
 
 const webPreferences = {
   preload: PRELOAD_ENTRY,
@@ -91,6 +94,12 @@ function notifyWindows() {
 
 async function launchService(): Promise<void> {
   const token = generateToken()
+  // 先问系统用哪个代理再起服务，init 里带着，服务一启动就知道（不会先直连一轮）。
+  systemProxy ??= watchSystemProxy({
+    resolve: () => session.defaultSession.resolveProxy(SYSTEM_PROXY_PROBE_URL),
+    onChange: (proxy) => service?.setSystemProxy(proxy),
+  })
+  const proxy = await systemProxy.refresh()
   const handle = startService({
     fork: () =>
       utilityProcess.fork(SERVICE_ENTRY, [], {
@@ -104,6 +113,7 @@ async function launchService(): Promise<void> {
       token,
       allowedOrigins: [appOrigin],
       version: app.getVersion(),
+      systemProxy: proxy,
       // 交易模块的库放在用户数据目录下（决策记录 0029 第 7 节）
       dataDir: join(app.getPath('userData'), 'trading'),
       vault: loadVaultInit({
@@ -116,6 +126,8 @@ async function launchService(): Promise<void> {
   })
   const port = await handle.ready
   service = handle
+  // 启动的这段时间里系统代理变了的，补发一次（onChange 那时 service 还没赋值）。
+  if (systemProxy.last !== undefined && systemProxy.last !== proxy) handle.setSystemProxy(systemProxy.last)
   endpoint = { url: `http://127.0.0.1:${port}`, token }
   notifyWindows()
   console.log(`KATANA 本机服务已就绪：127.0.0.1:${port}`)
@@ -359,6 +371,8 @@ async function boot() {
   session.defaultSession.setPermissionCheckHandler((_contents, permission) => allowed.has(permission))
   app.on('web-contents-created', (_event, contents) => hardenWebContents(contents))
   app.on('browser-window-created', (_event, window) => trackWindow(window))
+  // 用户多半是切了 Clash 的系统代理再回到窗口：聚焦时问一次系统，不等定时器。
+  app.on('browser-window-focus', () => void systemProxy?.refresh())
 
   // 只把地址与 token 给界面本身的主页面：别的页面、别的 frame 问都得 null。
   ipcMain.handle(IPC_SERVICE, (event) => {
@@ -396,6 +410,7 @@ if (!app.requestSingleInstanceLock()) {
     if (quitting) return
     freezeWindowState()
     quitting = true
+    systemProxy?.stop()
     const running = service
     if (!running) return
     event.preventDefault()

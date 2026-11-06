@@ -12,6 +12,7 @@
 // - 24 小时断线、serverShutdown 事件：收到后马上换一条连接（restart），不等它自己断。
 
 import { textOf, type Message, type Text } from '@katanaview/market/wire'
+import type { Network } from '../../network/network.ts'
 import { createReconnectingSocket, type CloseInfo, type ReconnectingSocket } from '../reconnecting-socket.ts'
 import type { BackoffOptions } from '../backoff.ts'
 
@@ -33,6 +34,8 @@ export type HubOptions = {
   /** 在线改订阅的间隔，毫秒。 */
   syncMs?: number
   log?: (message: string, error?: unknown) => void
+  /** 出网代理（#1609）：连接经它的 agent；代理设置变了，已连上的连接断开重连。 */
+  network?: Network
 }
 
 export type StreamHub = {
@@ -193,6 +196,7 @@ export function createStreamHub(options: HubOptions): StreamHub {
       backoff: options.backoff,
       idleMs: options.idleMs,
       stableMs: options.stableMs,
+      ...(options.network ? { agent: options.network.agent } : {}),
     },
     {
       open(reconnected) {
@@ -218,6 +222,11 @@ export function createStreamHub(options: HubOptions): StreamHub {
       },
     },
   )
+
+  // 代理换了：已经连着的是走旧代理建的，马上断开重连（重连时现问当前设置）。连接器活得跟进程一样长，不退订。
+  options.network?.onChange(() => {
+    if (socket.isOpen()) socket.restart()
+  })
 
   return {
     subscribe(stream, listener) {

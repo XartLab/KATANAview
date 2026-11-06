@@ -2760,6 +2760,10 @@ msgstr "Not a Binance instrument: {ref}"
 msgid "不生效的也画，颜色淡、不能拖"
 msgstr "Inactive alerts are drawn too, faded and not draggable"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "不用代理"
+msgstr "No proxy"
+
 #: src/connections/alice-sim.ts
 msgid "不画"
 msgstr "Don't draw"
@@ -2883,6 +2887,10 @@ msgstr "Medium and above"
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.badKeyLength"
 msgstr "The master key has the wrong length (32 bytes required)"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "主机"
+msgstr "Host"
 
 #: src/shell/MainMenu.tsx
 msgid "主菜单"
@@ -3149,6 +3157,54 @@ msgstr "Position calculator"
 msgid "仓位计算器"
 msgstr "Position calculator"
 
+#: src/shell/NetworkSettingsPage.tsx
+#: src/shell/settings-pages.ts
+msgid "代理"
+msgstr "Proxy"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理不要求验证就留空"
+msgstr "Leave empty if the proxy needs no authentication"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理主机"
+msgstr "Proxy host"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理地址写得不对（环境变量或系统里的），请求会失败：检查它，或在这里选「自定义」"
+msgstr "The proxy address (in the environment variable or the system) is invalid, so requests will fail: check it, or choose Custom here"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理密码"
+msgstr "Proxy password"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理用户名"
+msgstr "Proxy username"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理端口"
+msgstr "Proxy port"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "代理类型"
+msgstr "Proxy type"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.auth"
+msgstr "The proxy requires authentication: check the username and password"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/proxy-config.ts
+msgid "service.network.invalid"
+msgstr "Invalid proxy settings: check the type, host and port"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.writeFailed"
+msgstr "The proxy settings could not be saved on this machine"
+
 #: src/workspace/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "Never ask"
@@ -3269,6 +3325,7 @@ msgstr "Commission must be a decimal string not less than 0"
 #: src/shell/AlertDialog.tsx
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
+#: src/shell/NetworkSettingsPage.tsx
 #: src/shell/TranslationEditor.tsx
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "保存"
@@ -5275,6 +5332,10 @@ msgstr "Live accounts are not open yet. Once they are, orders will also have to 
 msgid "宽度要是数"
 msgstr "Width must be a number"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "密码"
+msgstr "Password"
+
 #: src/shell/ConnectionForm.tsx
 msgid "密钥保险箱用不了，不能保存：{reason}"
 msgstr "The key vault is unavailable, so the key cannot be saved: {reason}"
@@ -5481,6 +5542,10 @@ msgstr "The kind of a difference is one of {list}"
 msgid "已下单"
 msgstr "Order placed"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "已保存，不显示；留空不改，两项都清空再保存是删除"
+msgstr "Saved and not shown; leave empty to keep it, clear both fields and save to delete it"
+
 #: src/shell/CustomSourceEditor.tsx
 msgid "已保存一份（不再显示），填了就换掉"
 msgstr "One is saved (not shown); enter a new one to replace it"
@@ -5498,6 +5563,10 @@ msgstr "The saved key is malformed and must be entered again"
 #: packages/service/src/secrets/vault.ts
 msgid "service.vault.cannotDecrypt"
 msgstr "The saved key cannot be decrypted: the master key changed or the file was modified or corrupted. Enter it again"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "已保存的用户名和密码读不出来（主密钥换过或文件损坏），需要重新填写"
+msgstr "The saved username and password cannot be read (the master key changed or the file is damaged); enter them again"
 
 #: src/shell/SymbolSearch.tsx
 msgid "已保存视图"
@@ -7364,6 +7433,7 @@ msgid "本机服务回了 {0}"
 msgstr "The local service answered {0}"
 
 #: src/connections/connection-vault.ts
+#: src/connections/network-proxy.ts
 msgid "本机服务回了 {status}"
 msgstr "Local service replied {status}"
 
@@ -7413,6 +7483,10 @@ msgstr "The local service did not say hello"
 msgid "本机服务没有数据目录，历史只缓存在内存里，重启就没了；上限与清空不适用。"
 msgstr "The local service has no data folder, so history is only cached in memory and is lost on restart; the limit and clearing don't apply."
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
+msgstr "The local service has no data directory: this setting only lasts for this run and goes back to Follow system after a restart"
+
 #: src/connections/connection-state.ts
 msgid "本机服务没有这个数据源"
 msgstr "The local service does not have this data source"
@@ -7451,6 +7525,10 @@ msgstr "Local service not connected: the trade lock lives in the service and can
 msgid "本机服务没连上：连上以后才能看和改历史缓存。"
 msgstr "The local service isn't connected. Connect it to see and change the history cache."
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "本机服务没连上：连上以后才能看和改网络设置。"
+msgstr "The local service is not connected: network settings can be viewed and changed once it is."
+
 #: src/connections/local-service.ts
 msgid "本机服务的回答不是 JSON"
 msgstr "The local service's reply is not JSON"
@@ -7458,6 +7536,15 @@ msgstr "The local service's reply is not JSON"
 #: src/connections/custom-sources.ts
 msgid "本机服务的回答形状不对"
 msgstr "The local service sent an unexpected answer"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "本机服务连交易所（OKX、币安）用的网络代理，行情与账户共用。跟随系统会读系统的代理设置（桌面版）或环境变量 HTTPS_PROXY"
+msgstr "The network proxy the local service uses to reach exchanges (OKX, Binance), shared by market data and accounts. Follow system reads the system proxy settings (desktop app) or the HTTPS_PROXY environment variable"
+
+#: src/shell/settings-pages.ts
+msgctxt "tooltip"
+msgid "本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存"
+msgstr "The network proxy the local service uses to reach exchanges (OKX, Binance): follow system, no proxy or custom (HTTP / SOCKS5, host, port, username, password); test it before saving"
 
 #: src/connections/local-service.ts
 #: src/connections/service-link.ts
@@ -7726,6 +7813,7 @@ msgid "正在找本机服务…"
 msgstr "Looking for the local service…"
 
 #: src/shell/ConnectionRow.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "正在测试…"
 msgstr "Testing…"
 
@@ -7737,6 +7825,7 @@ msgstr "Current"
 msgid "正在等待你的 Agent"
 msgstr "Waiting for your Agent"
 
+#: src/shell/NetworkSettingsPage.tsx
 #: src/shell/ReplaySettingsPage.tsx
 msgid "正在读…"
 msgstr "Loading…"
@@ -7944,6 +8033,11 @@ msgstr "No matches"
 #: src/workspace/store.ts
 msgid "没有可撤销的"
 msgstr "Nothing to undo"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.noVault"
+msgstr "No vault is available: saving the proxy username and password requires the desktop app"
 
 #: src/shell/SymbolSearch.tsx
 msgid "没有可用的品种"
@@ -8279,6 +8373,7 @@ msgid "panel.liquidityStats.title"
 msgstr "Liquidity Stats"
 
 #: src/shell/ConnectionRow.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "测试"
 msgstr "Test"
 
@@ -8521,6 +8616,10 @@ msgstr "in an unknown state"
 msgid "环境"
 msgstr "Environment"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "环境变量里的代理 {via}"
+msgstr "Proxy from environment variable {via}"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.badEnv"
@@ -8534,6 +8633,10 @@ msgstr "Last {0}"
 #: src/shell/AlertDialog.tsx
 msgid "现价还没到"
 msgstr "Last price not reached yet"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "现在"
+msgstr "Now"
 
 #: src/connections/connection-view.ts
 msgid "现在不可用"
@@ -8568,9 +8671,17 @@ msgstr "Spot and USD-M perpetuals"
 msgid "execution.invalid.noteTooLong"
 msgstr "The reason is at most {MAX_COMMENT} characters"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
+msgstr "Connects to the public OKX time endpoint once with the settings above; no need to save first"
+
 #: src/shell/TranslationTable.tsx
 msgid "用户"
 msgstr "User"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "用户名"
+msgstr "Username"
 
 #: src/shell/TranslationEditor.tsx
 msgid "用户译文"
@@ -8617,6 +8728,10 @@ msgstr "Market changes"
 #: src/connections/agent-trust.ts
 msgid "盘口异动"
 msgstr "Market changes"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "直连"
+msgstr "Direct"
 
 #: src/shell/SymbolSearch.tsx
 msgid "相同百分比坐标轴"
@@ -8756,6 +8871,10 @@ msgstr "Window must be 1 minute, 5 minutes, 15 minutes, 1 hour, 4 hours or 1 day
 msgid "窗口菜单"
 msgstr "Pane menu"
 
+#: src/shell/NetworkSettingsPage.tsx
+msgid "端口"
+msgstr "Port"
+
 #. placeholder {0}: i + 1
 #: src/analysis/definition.ts
 msgid "第 {0} 个组件缺 id"
@@ -8847,6 +8966,7 @@ msgid "market.query.legend.type"
 msgstr "Type"
 
 #: src/shell/MyStuff.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "类型"
 msgstr "Type"
 
@@ -8862,6 +8982,10 @@ msgstr "Paste the data source config: id, name, auth, and under datasets each st
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.pasteDrawing.name"
 msgstr "Paste drawings"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "系统代理 {via}"
+msgstr "System proxy {via}"
 
 #: src/shell/AlertSettingsPage.tsx
 #: src/shell/settings-pages.ts
@@ -9078,6 +9202,10 @@ msgstr "The account is missing"
 msgid "execution.risk.missingAccountOrKind"
 msgstr "The account or limit type is missing"
 
+#: src/shell/settings-pages.ts
+msgid "网络"
+msgstr "Network"
+
 #: src/shell/ConnectionList.tsx
 msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA；没有 Key 的公开行情不受影响。"
 msgstr "The web version cannot store API keys: keys are handed to the local service, which stores them encrypted. Open KATANA in the desktop app. Public market data without a key is not affected."
@@ -9204,6 +9332,14 @@ msgstr "Auto-Connect"
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.filter.custom"
 msgstr "Custom"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "自定义"
+msgstr "Custom"
+
+#: src/shell/NetworkSettingsPage.tsx
+msgid "自定义代理 {via}"
+msgstr "Custom proxy {via}"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -9887,6 +10023,11 @@ msgid "起点"
 msgstr "Start"
 
 #. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.timeout"
+msgstr "Timed out: the proxy did not reach OKX in time"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxPosition"
 msgstr "Exceeds the instance maximum position {limit}: after this order (and resting same-side orders) fills, the position would be {value}"
@@ -9952,6 +10093,7 @@ msgid "跟随界面、中文或 English；告诉 Agent 回复你时用哪种语�
 msgstr "Follow interface, 中文 or English. The language Agents reply to you in; the interface does not change"
 
 #: src/shell/AppearanceSettingsPage.tsx
+#: src/shell/NetworkSettingsPage.tsx
 msgid "跟随系统"
 msgstr "System"
 
@@ -10506,9 +10648,19 @@ msgstr "This trade"
 msgid "进入工作台"
 msgstr "Enter workspace"
 
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.response"
+msgstr "Connected, but the reply is not the OKX time endpoint"
+
 #: src/connections/connection-view.ts
 msgid "连不上"
 msgstr "Can't connect"
+
+#. js-lingui-explicit-id
+#: packages/service/src/network/network.ts
+msgid "service.network.test.network"
+msgstr "Cannot connect: check the proxy type, host and port"
 
 #. placeholder {0}: probe.message
 #: src/shell/ChatAgents.tsx
@@ -10524,6 +10676,7 @@ msgstr "Cannot connect to Binance market data ({error})"
 #: src/connections/connection-view.ts
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
+#: src/connections/network-proxy.ts
 #: src/connections/service-link.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
@@ -10630,6 +10783,11 @@ msgctxt "tooltip"
 msgid "选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。"
 msgstr "Select an asset to list its contracts on every exchange: spot, perpetual and futures, with quote currency and price."
 
+#. js-lingui-explicit-id
+#: packages/service/src/network/proxy-config.ts
+msgid "service.network.needCustom"
+msgstr "Custom needs a type, a host and a port"
+
 #: src/shell/DatasetSourcesPane.tsx
 msgid "选定的来源取不到"
 msgstr "The chosen source can't serve it"
@@ -10694,6 +10852,11 @@ msgstr "Isolated"
 #: src/workspace/proposals.ts
 msgid "逐仓"
 msgstr "Isolated"
+
+#. placeholder {0}: tested.latencyMs
+#: src/shell/NetworkSettingsPage.tsx
+msgid "通了，延迟 {0} 毫秒"
+msgstr "Connected, latency {0} ms"
 
 #: src/shell/settings-pages.ts
 msgid "通用"
