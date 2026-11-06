@@ -3,9 +3,12 @@
 // - 限频：两次请求之间至少 gapMs，再加 0 到 jitterMs 的随机抖动；串行发（前一个回来才发下一个），不并发。
 // - 熔断：连续 failLimit 次失败就停 coolMs，这段时间的请求直接失败、带上最后一次的原因（界面上显示原因，不拿样本冒充）；冷却过后放一个试探，成功就恢复。
 // - 403 不重试：上游的风控拒绝，接着发只会被封得更久（#447 调研笔记第 2 节）。熔断照样计数。
+// - 后台请求（priority.ts 的 runInBackground 里发的，仓库回补）让前台先走：前台队列里还有请求时后台的不排进去，等前台排空；前台请求不会被后台的一堆请求挤在后面。
 // 这些都是公开网页接口，不是官方 API，随时会变；格式不对一律当失败报原因（UpstreamError），不猜。
 
 /** 失败是哪一种（数据集取不到时原样变成线上的原因码，#441）：超时、格式变了、别的。 */
+import { isBackground } from '../priority.ts'
+
 export type UpstreamFailure = 'timeout' | 'format_changed' | 'error'
 
 export class UpstreamError extends Error {
@@ -132,9 +135,39 @@ export function createProvider(options: ProviderOptions): Provider {
   }
 
   /** 排进这一家的队列：前一个请求完了才发下一个。 */
-  function queued(url: string, init: RequestInit, allowMissing: boolean) {
+  let foreground = 0
+  const idleWaiters = new Set<() => void>()
+  const foregroundDone = () => {
+    foreground -= 1
+    if (foreground === 0) for (const wake of idleWaiters) wake()
+  }
+  /** 后台请求等前台队列排空（取消了就以取消的原因拒绝）。 */
+  async function waitForForegroundIdle(signal?: AbortSignal) {
+    while (foreground > 0) {
+      signal?.throwIfAborted()
+      await new Promise<void>((resolve, reject) => {
+        const wake = () => {
+          idleWaiters.delete(wake)
+          signal?.removeEventListener('abort', onAbort)
+          resolve()
+        }
+        const onAbort = () => {
+          idleWaiters.delete(wake)
+          reject(signal?.reason)
+        }
+        idleWaiters.add(wake)
+        signal?.addEventListener('abort', onAbort, { once: true })
+      })
+    }
+  }
+
+  async function queued(url: string, init: RequestInit, allowMissing: boolean) {
+    const background = isBackground()
+    if (background) await waitForForegroundIdle(init.signal)
+    else foreground += 1
     const run = queue.then(() => send(url, init, allowMissing))
     queue = run.catch(() => {})
+    if (!background) void run.then(foregroundDone, foregroundDone)
     return run
   }
 

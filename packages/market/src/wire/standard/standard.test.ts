@@ -114,10 +114,46 @@ const level = {
   ask_ct: 0,
 }
 const SAMPLES: { [S in SchemaName]: RecordOf<S> } = {
-  'ohlcv-1s': { hd: hd(RTYPE['ohlcv-1s']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n, x_amount: 20n },
-  'ohlcv-1m': { hd: hd(RTYPE['ohlcv-1m']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n, x_amount: 20n },
-  'ohlcv-1h': { hd: hd(RTYPE['ohlcv-1h']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n, x_amount: 20n },
-  'ohlcv-1d': { hd: hd(RTYPE['ohlcv-1d']), open: 1n, high: 3n, low: 1n, close: 2n, volume: 10n, x_amount: 20n },
+  'ohlcv-1s': {
+    hd: hd(RTYPE['ohlcv-1s']),
+    open: 1n,
+    high: 3n,
+    low: 1n,
+    close: 2n,
+    volume: 10n,
+    x_amount: 20n,
+    x_buy_volume: 4n,
+  },
+  'ohlcv-1m': {
+    hd: hd(RTYPE['ohlcv-1m']),
+    open: 1n,
+    high: 3n,
+    low: 1n,
+    close: 2n,
+    volume: 10n,
+    x_amount: 20n,
+    x_buy_volume: 4n,
+  },
+  'ohlcv-1h': {
+    hd: hd(RTYPE['ohlcv-1h']),
+    open: 1n,
+    high: 3n,
+    low: 1n,
+    close: 2n,
+    volume: 10n,
+    x_amount: 20n,
+    x_buy_volume: 4n,
+  },
+  'ohlcv-1d': {
+    hd: hd(RTYPE['ohlcv-1d']),
+    open: 1n,
+    high: 3n,
+    low: 1n,
+    close: 2n,
+    volume: 10n,
+    x_amount: 20n,
+    x_buy_volume: 4n,
+  },
   trades: {
     hd: hd(RTYPE.trades),
     price: 1_000_000_000n,
@@ -314,6 +350,14 @@ describe('三个扩展：成交额、强平、全深度盘口增量', () => {
     expect(accepts('ohlcv-1d', wireOf('ohlcv-1d', { x_amount: '123456789012345678901234567890' }))).toBe(true)
     expect(accepts('ohlcv-1d', wireOf('ohlcv-1d', { x_amount: '-1' }))).toBe(false)
     expect(accepts('ohlcv-1d', wireOf('ohlcv-1d', { x_amount: 5 }))).toBe(false)
+  })
+
+  it('x_buy_volume 可有可无，有就是非负的定点数（不变量 0 ≤ 买入量 ≤ 成交量 由一致性套件查）', () => {
+    const { x_buy_volume: _omitted, ...without } = wireOf('ohlcv-1d')
+    expect(accepts('ohlcv-1d', without)).toBe(true)
+    expect(accepts('ohlcv-1d', wireOf('ohlcv-1d', { x_buy_volume: '5' }))).toBe(true)
+    expect(accepts('ohlcv-1d', wireOf('ohlcv-1d', { x_buy_volume: '-1' }))).toBe(false)
+    expect(accepts('ohlcv-1d', wireOf('ohlcv-1d', { x_buy_volume: 5 }))).toBe(false)
   })
 
   it('x-liquidation：方向只有 A（卖单）与 B（买单），价格必须有值、数量非负', () => {

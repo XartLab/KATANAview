@@ -47,7 +47,7 @@ async function readAt(handle: FileHandle, length: number, position: number): Pro
   return done === length ? buf : buf.subarray(0, done)
 }
 
-/** 扫索引帧：每帧只读 96 字节的索引，不读不解压数据（#1621：40 字节一跳）。 */
+/** 扫索引帧：每帧只读索引帧的字节，不读不解压数据（#1621：40 字节一跳）。 */
 export async function scanFile(handle: FileHandle, size: number): Promise<Scan> {
   const head = await readAt(handle, Math.min(size, HEAD_PROBE), 0)
   const first = head.indexOf(INDEX_PATTERN, 4)
@@ -64,7 +64,7 @@ export async function scanFile(handle: FileHandle, size: number): Promise<Scan> 
       index = null
     }
     if (!index) return { size, frames, goodEnd: at, state: 'corrupt' }
-    const end = at + INDEX_FRAME_LEN + index.dataLen
+    const end = at + INDEX_FRAME_LEN + index.dataLen + index.extLen
     if (end > size) return { size, frames, goodEnd: at, state: 'torn' }
     frames.push({ ...index, indexOffset: at, dataOffset: at + INDEX_FRAME_LEN, end })
     at = end
@@ -76,7 +76,8 @@ export async function scanFile(handle: FileHandle, size: number): Promise<Scan> 
 export async function readFrame(handle: FileHandle, schema: OhlcvSchemaName, frame: FrameRef): Promise<OhlcvColumns> {
   const data = await readAt(handle, frame.dataLen, frame.dataOffset)
   if (data.length !== frame.dataLen) throw new WarehouseFormatError('data frame is shorter than its index says')
-  return decodeFrame(schema, data, frame)
+  const ext = frame.extLen ? await readAt(handle, frame.extLen, frame.dataOffset + frame.dataLen) : undefined
+  return decodeFrame(schema, data, frame, ext)
 }
 
 export async function withFile<T>(

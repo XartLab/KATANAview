@@ -195,6 +195,10 @@ export function checkOhlcv(records: readonly OhlcvRecord[]): Violation[] {
     if (close < low || close > high) out.push(fail('ohlc-order', `收盘 ${close} 不在 [${low}, ${high}] 里`, index))
     if (open <= 0n || high <= 0n || low <= 0n || close <= 0n) out.push(fail('positive-price', '价格要大于 0', index))
     if (bar.volume < 0n) out.push(fail('volume-nonneg', `成交量 ${bar.volume} 小于 0`, index))
+    const buy = bar.x_buy_volume
+    // 主动买入量是成交量的一部分：0 ≤ x_buy_volume ≤ volume。数量类型本身不许负，这里查「比总量还多」。
+    if (buy !== undefined && (buy < 0n || buy > bar.volume))
+      out.push(fail('buy-volume-range', `主动买入量 ${buy} 不在 [0, 成交量 ${bar.volume}] 里`, index))
     const { x_amount: amount } = bar
     if (amount !== undefined) {
       // 成交额是每一笔「价 × 量」之和，每笔的价都在 [最低, 最高] 里，所以成交额在 [最低 × 量, 最高 × 量] 里；

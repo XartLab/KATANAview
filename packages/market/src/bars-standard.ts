@@ -64,7 +64,7 @@ export function refOfInstrumentId(id: string): string | undefined {
   return `${code.endsWith('-PERP') ? `${code.slice(0, -5)}.P` : code}@${legacy}`
 }
 
-const BAR_FIELDS = new Set(['time', 'open', 'high', 'low', 'close', 'volume'])
+const BAR_FIELDS = new Set(['time', 'open', 'high', 'low', 'close', 'volume', 'buyVolume'])
 
 function fixedOf(name: string, value: number): bigint {
   let fixed: bigint
@@ -86,6 +86,9 @@ export function barToOhlcv(schema: OhlcvSchemaName, instrument: string, bar: Bar
   if (ts % OHLCV_INTERVAL_NS[schema] !== 0n)
     throw new NotRepresentableError(`开盘时间没对齐 ${schema} 的周期：${bar.time}`)
   if (bar.volume < 0) throw new NotRepresentableError(`成交量是负的：${bar.volume}`)
+  // 主动买入量是标准 ohlcv 的扩展字段 x_buy_volume（0 ≤ 买入量 ≤ 成交量，决策记录 0044）；超出这个范围的当「装不下」。
+  if (bar.buyVolume !== undefined && !(bar.buyVolume >= 0 && bar.buyVolume <= bar.volume))
+    throw new NotRepresentableError(`主动买入量不在 [0, 成交量] 里：${bar.buyVolume}（成交量 ${bar.volume}）`)
   return {
     hd: { rtype: RTYPE[schema], ts_event: ts, instrument },
     open: fixedOf('open', bar.open),
@@ -93,6 +96,7 @@ export function barToOhlcv(schema: OhlcvSchemaName, instrument: string, bar: Bar
     low: fixedOf('low', bar.low),
     close: fixedOf('close', bar.close),
     volume: fixedOf('volume', bar.volume),
+    ...(bar.buyVolume === undefined ? {} : { x_buy_volume: fixedOf('buyVolume', bar.buyVolume) }),
   } as RecordOf<OhlcvSchemaName>
 }
 
@@ -105,5 +109,6 @@ export function ohlcvToBar(record: RecordOf<OhlcvSchemaName>): Bar {
     low: fromFixed(record.low),
     close: fromFixed(record.close),
     volume: fromFixed(record.volume),
+    ...(record.x_buy_volume === undefined ? {} : { buyVolume: fromFixed(record.x_buy_volume) }),
   }
 }

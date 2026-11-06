@@ -34,9 +34,18 @@ describe('K 线与标准 ohlcv 记录的转换', () => {
     expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, low: 1.23e-10 })).toThrow(NotRepresentableError)
   })
 
-  it('带标准没有的字段（主动买入量）装不下，字段是 undefined 不算', () => {
-    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, buyVolume: 5 })).toThrow(/buyVolume/)
-    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, buyVolume: undefined })).not.toThrow()
+  it('主动买入量换成 x_buy_volume 再逐位换回；超出 [0, 成交量] 的装不下', () => {
+    const withBuy = { ...bar, buyVolume: 61728.5 }
+    const record = barToOhlcv('ohlcv-1d', ID, withBuy)
+    expect(record.x_buy_volume).toBe(61_728_500_000_000n)
+    expect(ohlcvToBar(record)).toEqual(withBuy)
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, buyVolume: bar.volume + 1 })).toThrow(/主动买入量/)
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, buyVolume: -1 })).toThrow(NotRepresentableError)
+    expect('x_buy_volume' in barToOhlcv('ohlcv-1d', ID, { ...bar, buyVolume: undefined })).toBe(false)
+  })
+
+  it('带标准没有的字段装不下', () => {
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, turnover: 5 } as never)).toThrow(/turnover/)
   })
 
   it('开盘时间没对齐周期装不下（OKX 的北京时间日线、A 股的半点小时线）', () => {

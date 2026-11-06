@@ -39,6 +39,7 @@
 - **`ohlcv-1d` 是 UTC 日**（同 DBN），不是交易日。A 股的交易时段（上海 09:15–15:30，即 UTC 01:15–07:30）整个落在同一个 UTC 日里，所以两者一致；`cn-adjust-factor`、`cn-corporate-action` 的 `ts_event` 也是「当地日期的 UTC 零点」，跟日线同一个约定（沿用 [`adjust.ts`](../../../packages/market/src/adjust.ts)）。
 - **没成交的时段没有柱**（同 DBN），不补空柱。
 - **`ohlcv-*` 的可选扩展字段 `x_amount`**：计价币成交额（每笔「价 × 量」之和），1e-9 刻度的 bigint，同数量不设上限；源没有就不写。`trades` 不加（一笔的成交额 = 价 × 量）。DBN 没有成交额；1e-9 刻度的 i64 装不下 A 股热门股的日成交额，所以它是数量类型，不是价格类型。
+- **`ohlcv-*` 的可选扩展字段 `x_buy_volume`**：主动买入量（成交里买方是主动方的那部分量；币安 K 线的 taker buy base volume），单位同 `volume`，1e-9 刻度的 bigint；源没有就不写。不变量 0 ≤ `x_buy_volume` ≤ `volume`，一致性套件查（`buy-volume-range`，带坏样本）。DBN 没有。加它的来由：图表已经在用主动买量（成交量柱按买卖分色），币安 K 线自带，只靠 `trades` 回算在历史上要逐笔拉取、代价太大；本地仓库（0045）需要它才能存下币安的 K 线（2026-11-06 主会话定，#1623 审查）。
 - **`x-liquidation`**：`price`、`size`（基础币，同成交）、`side`（强平单的方向：`A` 卖单 = 多头被强平，`B` 买单 = 空头被强平，没有 `N`）、`flags`、`ts_recv`、可选 `x_trade_id`。参照 Tardis.dev 的 liquidation 与币安 forceOrder（2026-10-09 读自其文档，沿用 `Liquidation` 类型注释里的出处）。
 - **`x-book-delta`**：一条记录把 `side` 一侧 `price` 这一价位的总量设为 `size`（绝对量，不是变化量），`size` 为 0 表示这一价位没了。一次更新的记录 `ts_event` 相同、最后一条带 `LAST`；整本快照的每条带 `SNAPSHOT`，快照的第一条之前先清空整本；`sequence`（u64）严格递增；流从快照开始。字段取自 NautilusTrader 的 `OrderBookDelta`（order 的 side、price、size，flags，sequence，ts_event），但按价位聚合、没有 `order_id`，清空用快照表示、不另设 Clear。`mbp-1`、`mbp-10` 留给真正只有 1 档、10 档的源。
 - 记录的 zod 定义在 [`records.ts`](../../../packages/market/src/wire/standard/records.ts)，经 `@katanaview/market/wire` 导出。
@@ -106,6 +107,7 @@
   | `ohlcv-*` | `ohlc-order`、`positive-price`、`volume-nonneg` | 低 ≤ 开、收 ≤ 高；价格 > 0（v1 不含价差合约）；量 ≥ 0 |
   | | `calendar` | 落在交易时段与交易日历里（A 股按 `rules.ts`；加密 7×24 不查） |
   | | `amount-range`、`amount-zero` | 有 `x_amount` 时：成交额在 [最低 × 量, 最高 × 量] 里（两头各容 1 个定点单位，因为转换层向下取整）；成交额与成交量同为 0 或同不为 0 |
+  | | `buy-volume-range` | 有 `x_buy_volume` 时：0 ≤ 主动买入量 ≤ 成交量 |
   | | `price-limit`、`price-limit-formula`、`price-limit-derived` | A 股涨跌幅，**每一天按三条路径找涨跌停价**（见下「涨跌幅的核对路径」）。规则里当天不设涨跌幅的（新股前几个交易日，按 `x_listed_on`）记为例外 |
   | `x-liquidation` | `liquidation-price`、`-size`、`-id` | 强平价、量 > 0；`x_trade_id` 不重复 |
   | `x-book-delta` | `delta-price`、`-sequence`、`-time`、`-group`、`-start`、`-snapshot-zero`、`-phantom`、`-crossed`、`-last` | 价位 > 0；sequence 严格递增、ts_event 不倒退；一次更新（到 `LAST` 为止）里 ts_event 相同、同是或同不是快照；流从快照开始；快照里没有量为 0 的价位；删的价位原来在盘里；每次更新后盘口不交叉；最后一次更新以 `LAST` 结尾 |
@@ -139,7 +141,7 @@
 
 | 现有 | → | 字段与处理 |
 |---|---|---|
-| `Bar`（`time` 毫秒） | `ohlcv-*` | `time` → `hd.ts_event`（纳秒）；`open/high/low/close/volume` → 同名（定点、数量）；现有 `Bar` 没有成交额，上游给了就写 `x_amount`。**对不上：** ① 周期：现在任意周期（M7、S45、D2、W、MN、Y），标准只有 1s/1m/1h/1d，其余由框架从原生周期合成（现有 `resample.ts`，`intervals.synthesized` 的意思不变），源不用实现；② `buyVolume`：DBN 的 K 线没有，主动买量由 `trades`（`side`）算，是派生值；③ `priceVolumes`、`spreads`、`maxDelta`、`minDelta`、`lastTime`：足迹，由 `trades` 算，不进标准；④ `box`、`yang`、`turn`（点数图、卡吉）与非时间柱：图表从逐笔或 K 线算，不是数据；⑤ `adjust` 参数：`ohlcv` 永远不复权，复权在框架里用 `cn-adjust-factor` 算（`adjust.ts` 不变） |
+| `Bar`（`time` 毫秒） | `ohlcv-*` | `time` → `hd.ts_event`（纳秒）；`open/high/low/close/volume` → 同名（定点、数量）；现有 `Bar` 没有成交额，上游给了就写 `x_amount`；`buyVolume` → `x_buy_volume`（1e-9 刻度，不变量见上）。**对不上：** ① 周期：现在任意周期（M7、S45、D2、W、MN、Y），标准只有 1s/1m/1h/1d，其余由框架从原生周期合成（现有 `resample.ts`，`intervals.synthesized` 的意思不变），源不用实现；② （原先「`buyVolume`：DBN 没有」已由 `x_buy_volume` 解决，2026-11-06）；③ `priceVolumes`、`spreads`、`maxDelta`、`minDelta`、`lastTime`：足迹，由 `trades` 算，不进标准；④ `box`、`yang`、`turn`（点数图、卡吉）与非时间柱：图表从逐笔或 K 线算，不是数据；⑤ `adjust` 参数：`ohlcv` 永远不复权，复权在框架里用 `cn-adjust-factor` 算（`adjust.ts` 不变） |
 | `Trade` | `trades` | `time` → `ts_event`（`ts_recv` = 同值加 `BAD_TS_RECV`）；`price` → `price`；`amount` → `size`；`side` buy/sell/unknown → `B`/`A`/`N`（主动方，同 DBN）。**对不上：** ① `id`：DBN 没有成交号，放扩展字段 `x_trade_id`（去重要用）；② `before`/`after`（成交前后的买一卖一）：`before` 对应 DBN 的 `tbbo`（形状同 `mbp-1`，`action` 恒为 T，`levels` 是成交前的买一卖一），**v1 只留名字不定义**；`after` 没有对应（DBN 只给成交前，成交后的买一卖一在下一条 `mbp-1` 里），足迹要它就从 `mbp-1` 流取 |
 | `Liquidation` | `x-liquidation` | 扩展 schema：`id` → `x_trade_id`；`side` `sell` → `A`、`buy` → `B`；`amount` → `size` |
 | `DepthUpdate`（按价位的绝对量，全深度） | `x-book-delta` | 几乎一对一：每个价位一条记录，`amount` → `size`（绝对量，0 是没了），`snapshot` → 每条带 `SNAPSHOT`，一次更新的最后一条带 `LAST`，`sequence` 由转换层按记录递增；转换层丢掉「删本来就不在的价位」「量没变」的空动作。**深度不再有缺口**（原先放不进 `mbp-10` 是本标准最大的缺口，2026-11-06 补了这个扩展） |

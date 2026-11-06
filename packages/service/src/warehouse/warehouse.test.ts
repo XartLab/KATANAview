@@ -4,6 +4,7 @@ import { appendFile, mkdtemp, readFile, readdir, rm, stat, truncate, writeFile }
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { INDEX_FRAME_LEN } from './dbn.ts'
 import { filePath } from './layout.ts'
 import { MS, DAY_MS, makeBars } from './test-support.ts'
 import { openWarehouse, WarehouseVersionError, type Warehouse } from './warehouse.ts'
@@ -264,9 +265,19 @@ describe('崩溃与损坏', () => {
     const full = await readFile(path)
     expect(full.length).toBeGreaterThan(good.length)
     // 残尾的每个长度（头 12 字节以内、索引帧中间、数据帧中间）；太多点就隔着取，头尾必取
-    const cuts = [...new Set([1, 5, 12, 40, 95, 96, 97, 200, full.length - good.length - 1])].filter(
-      (n) => n > 0 && n < full.length - good.length,
-    )
+    const cuts = [
+      ...new Set([
+        1,
+        5,
+        12,
+        40,
+        INDEX_FRAME_LEN - 1,
+        INDEX_FRAME_LEN,
+        INDEX_FRAME_LEN + 1,
+        200,
+        full.length - good.length - 1,
+      ]),
+    ].filter((n) => n > 0 && n < full.length - good.length)
     for (const cut of cuts) {
       await writeFile(path, full.subarray(0, good.length + cut))
       expect(await w.read({ ...series, start: 0n, end: ns(day(5)) })).toEqual(makeBars('ohlcv-1m', ID, day(0), 240, 1))
@@ -285,9 +296,9 @@ describe('崩溃与损坏', () => {
     const good = await readFile(path)
     await putDay(w, 1)
     const full = await readFile(path)
-    await writeFile(path, full.subarray(0, full.length - 10)) // 数据帧尾部被切掉 10 字节，残尾远比下面一帧「0 行覆盖帧」（96 字节）长
+    await writeFile(path, full.subarray(0, full.length - 10)) // 数据帧尾部被切掉 10 字节，残尾远比下面一帧「0 行覆盖帧」（INDEX_FRAME_LEN 字节）长
     await w.put({ ...series, source: 'test', records: [], from: ns(day(1)), to: ns(day(2)) })
-    expect((await readFile(path)).length).toBe(good.length + 96)
+    expect((await readFile(path)).length).toBe(good.length + INDEX_FRAME_LEN)
     expect(await w.isCovered(series, ns(day(0)), ns(day(2)))).toBe(true)
     expect((await readdir(dirname(path))).filter((n) => n.includes('.corrupt-'))).toEqual([])
   })

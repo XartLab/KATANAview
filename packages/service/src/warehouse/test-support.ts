@@ -25,6 +25,7 @@ export function makeBars(
   count: number,
   seed = 1,
   volumeScale = 1_000_000_000n,
+  withBuy = false,
 ): RecordOf<OhlcvSchemaName>[] {
   const random = mulberry32(seed)
   const step = OHLCV_INTERVAL_NS[schema]
@@ -46,6 +47,9 @@ export function makeBars(
       close: close * 10_000_000n,
       volume: BigInt(Math.floor(random() * 100_000) + 1) * volumeScale,
     } as RecordOf<OhlcvSchemaName>)
+    const bar = out[out.length - 1]
+    // 主动买入量：成交量的一部分（0 到整根成交量，含两头）
+    if (withBuy) bar.x_buy_volume = BigInt(Math.floor(random() * (Number(bar.volume / volumeScale) + 1))) * volumeScale
   }
   return out
 }

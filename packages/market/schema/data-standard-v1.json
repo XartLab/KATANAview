@@ -58,6 +58,11 @@
           "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
           "type": "string",
           "pattern": "^\\d{1,40}$"
+        },
+        "x_buy_volume": {
+          "description": "Extension: taker buy volume (volume bought by the aggressor), same unit as volume, 1e-9 fixed-point. Invariant: 0 <= x_buy_volume <= volume. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
         }
       },
       "required": ["hd", "open", "high", "low", "close", "volume"],
@@ -117,6 +122,11 @@
         },
         "x_amount": {
           "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_buy_volume": {
+          "description": "Extension: taker buy volume (volume bought by the aggressor), same unit as volume, 1e-9 fixed-point. Invariant: 0 <= x_buy_volume <= volume. Absent when the source does not have it. Not in DBN.",
           "type": "string",
           "pattern": "^\\d{1,40}$"
         }
@@ -180,6 +190,11 @@
           "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
           "type": "string",
           "pattern": "^\\d{1,40}$"
+        },
+        "x_buy_volume": {
+          "description": "Extension: taker buy volume (volume bought by the aggressor), same unit as volume, 1e-9 fixed-point. Invariant: 0 <= x_buy_volume <= volume. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
         }
       },
       "required": ["hd", "open", "high", "low", "close", "volume"],
@@ -239,6 +254,11 @@
         },
         "x_amount": {
           "description": "Extension: turnover in the quote currency (sum of price × size), 1e-9 fixed-point. Absent when the source does not have it. Not in DBN.",
+          "type": "string",
+          "pattern": "^\\d{1,40}$"
+        },
+        "x_buy_volume": {
+          "description": "Extension: taker buy volume (volume bought by the aggressor), same unit as volume, 1e-9 fixed-point. Invariant: 0 <= x_buy_volume <= volume. Absent when the source does not have it. Not in DBN.",
           "type": "string",
           "pattern": "^\\d{1,40}$"
         }

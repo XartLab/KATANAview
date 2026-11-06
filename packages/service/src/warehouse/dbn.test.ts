@@ -2,14 +2,17 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { OHLCV_INTERVAL_NS, type RecordOf } from '@katanaview/market/wire'
 import {
+  BUY_ABSENT,
   INDEX_FRAME_LEN,
   columnsToRecords,
+  concatColumns,
   decodeFrame,
   decodeIndex,
   encodeFrame,
   minQtyDecimals,
   numericInstrumentId,
   packOhlcv,
+  sliceColumns,
   sortedUnique,
   unpackOhlcvColumns,
   utcDays,
@@ -23,6 +26,17 @@ import { makeBars } from './test-support.ts'
 const ID = '600519.XSHG'
 const T0 = Date.UTC(2026, 5, 1)
 
+const decodeOf = (records: readonly RecordOf<'ohlcv-1m'>[]) => {
+  const frame = frameOf(records)
+  const index = decodeIndex(frame.subarray(0, INDEX_FRAME_LEN))!
+  const data = frame.subarray(INDEX_FRAME_LEN, INDEX_FRAME_LEN + index.dataLen)
+  return decodeFrame(
+    'ohlcv-1m',
+    data,
+    index,
+    index.extLen ? frame.subarray(INDEX_FRAME_LEN + index.dataLen) : undefined,
+  )
+}
 const frameOf = (records: readonly RecordOf<'ohlcv-1m'>[], qtyDecimals = 0) =>
   encodeFrame('ohlcv-1m', {
     records,
@@ -125,16 +139,77 @@ describe('帧与索引', () => {
     expect(index.dataLen).toBe(frame.length - INDEX_FRAME_LEN)
   })
 
+  it('主动买入量落在数据帧后面的扩展帧里：往返无损，索引帧记着长度，没有买入量的行读回来还是没有', () => {
+    const bars = makeBars('ohlcv-1m', ID, T0, 50, 5, 1_000_000_000n, true) as RecordOf<'ohlcv-1m'>[]
+    delete bars[3].x_buy_volume // 一部分行没有
+    const frame = frameOf(bars)
+    const index = decodeIndex(frame.subarray(0, INDEX_FRAME_LEN))!
+    expect(index.extLen).toBeGreaterThan(8)
+    expect(frame.length).toBe(INDEX_FRAME_LEN + index.dataLen + index.extLen)
+    const ext = frame.subarray(INDEX_FRAME_LEN + index.dataLen)
+    expect(ext.readUInt32LE(0)).toBe(0x184d2a51) // 也是可跳过帧，官方工具忽略它
+    const columns = decodeFrame(
+      'ohlcv-1m',
+      frame.subarray(INDEX_FRAME_LEN, INDEX_FRAME_LEN + index.dataLen),
+      index,
+      ext,
+    )
+    expect(columns.buy).toBeDefined()
+    expect(columnsToRecords('ohlcv-1m', ID, columns)).toEqual(bars)
+  })
+
+  it('整帧都没有买入量就不写扩展帧；扩展帧被截断或翻位都抛错', () => {
+    const plain = frameOf(makeBars('ohlcv-1m', ID, T0, 20, 5) as RecordOf<'ohlcv-1m'>[])
+    expect(decodeIndex(plain.subarray(0, INDEX_FRAME_LEN))!.extLen).toBe(0)
+    const bars = makeBars('ohlcv-1m', ID, T0, 200, 5, 1_000_000_000n, true) as RecordOf<'ohlcv-1m'>[]
+    const frame = frameOf(bars)
+    const index = decodeIndex(frame.subarray(0, INDEX_FRAME_LEN))!
+    const data = frame.subarray(INDEX_FRAME_LEN, INDEX_FRAME_LEN + index.dataLen)
+    const ext = frame.subarray(INDEX_FRAME_LEN + index.dataLen)
+    expect(() => decodeFrame('ohlcv-1m', data, index, ext.subarray(0, ext.length - 1))).toThrow(/extension/)
+    expect(() => decodeFrame('ohlcv-1m', data, index)).toThrow(/extension/)
+    let detected = 0
+    for (let at = 12; at < ext.length; at += 7) {
+      const flipped = Buffer.from(ext)
+      flipped[at] ^= 0x10
+      try {
+        decodeFrame('ohlcv-1m', data, index, flipped)
+      } catch {
+        detected++
+      }
+    }
+    expect(detected).toBeGreaterThan(ext.length / 7 - 3)
+  })
+
+  it('买入量比数量刻度还细、或大到 u64 装不下，写的时候抛错，不截断', () => {
+    const [bar] = makeBars('ohlcv-1m', ID, T0, 1, 5) as RecordOf<'ohlcv-1m'>[]
+    expect(() => frameOf([{ ...bar, x_buy_volume: 1n }], 0)).toThrow(/finer/)
+    expect(() => frameOf([{ ...bar, x_buy_volume: 2n ** 64n * 1_000_000_000n }], 0)).toThrow(/out of range/)
+  })
+
+  it('列拼接、切片、去重都带着买入量列（有的帧没有这一列，那些行记没有）', () => {
+    const withBuy = decodeOf(makeBars('ohlcv-1m', ID, T0, 3, 1, 1_000_000_000n, true) as RecordOf<'ohlcv-1m'>[])
+    const without = decodeOf(makeBars('ohlcv-1m', ID, T0 + 3 * 60_000, 2, 2) as RecordOf<'ohlcv-1m'>[])
+    const all = concatColumns([withBuy, without])
+    expect(all.buy?.length).toBe(5)
+    expect(Array.from(all.buy!.subarray(3))).toEqual([BUY_ABSENT, BUY_ABSENT])
+    expect(sliceColumns(all, 1, 4).buy).toEqual(all.buy!.subarray(1, 4))
+    const shuffled = concatColumns([without, withBuy])
+    const sorted = sortedUnique(shuffled)
+    expect(Array.from(sorted.ts)).toEqual(Array.from(all.ts))
+    expect(sorted.buy).toEqual(all.buy)
+  })
+
   it('0 行的帧只有索引帧', () => {
     const frame = frameOf([])
     expect(frame.length).toBe(INDEX_FRAME_LEN)
     expect(decodeIndex(frame)).toMatchObject({ rows: 0, dataLen: 0 })
   })
 
-  it('索引帧是 zstd 的可跳过帧（魔数 0x184D2A50），长度字段是 88', () => {
+  it('索引帧是 zstd 的可跳过帧（魔数 0x184D2A50），长度字段是 92', () => {
     const frame = frameOf(makeBars('ohlcv-1m', ID, T0, 3, 1) as RecordOf<'ohlcv-1m'>[])
     expect(frame.readUInt32LE(0)).toBe(0x184d2a50)
-    expect(frame.readUInt32LE(4)).toBe(88)
+    expect(frame.readUInt32LE(4)).toBe(92)
   })
 
   it('数据帧开了 zstd 内容校验（帧头描述字节的第 2 位），翻任何一位都不会悄悄读出不同的数据', () => {

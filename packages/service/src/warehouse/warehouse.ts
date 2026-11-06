@@ -298,7 +298,12 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
         )
       )
         return false
-      const qtyDecimals = Math.max(input.qtyDecimals ?? 0, minQtyDecimals(records.map((r) => r.volume)))
+      const qtyDecimals = Math.max(
+        input.qtyDecimals ?? 0,
+        minQtyDecimals(
+          records.flatMap((r) => (r.x_buy_volume === undefined ? [r.volume] : [r.volume, r.x_buy_volume])),
+        ),
+      )
       const fetchedAt = msToNs(now())
       const frames: Buffer[] = []
       for (let at = 0; at === 0 || at < records.length; at += FRAME_ROWS) {

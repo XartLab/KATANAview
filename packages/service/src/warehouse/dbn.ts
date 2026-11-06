@@ -9,6 +9,9 @@
 //   来源、取得时间、数量刻度、标志。没有数据的区间也写一个 0 行的索引帧（后面不跟数据帧），否则「当天没成交」与「还没取过」分不开。
 // - 数据帧：一个 zstd 帧，解压后是定长记录（ohlcv 每条 56 字节：16 字节记录头 + open、high、low、close 四个 i64 + volume u64）。
 //   开 zstd 内容校验（Node 默认关，ZSTD_c_checksumFlag 要显式开）：#1621 实测翻一位，开了抓到 298/300（另 2 次翻在没有影响的位），没开只抓到 18/300。
+// - 扩展帧（可选）：主动买入量 x_buy_volume（标准 ohlcv 的扩展字段，DBN 的 56 字节记录放不下，所以不进记录）。放在数据帧后面，也是 zstd 的可跳过帧
+//   （魔数 0x184D2A51），里面是一个开内容校验的 zstd 帧，解压后每行一个 u64（按这一帧的数量刻度缩放，同 volume）；这一行没有买入量记 u64::MAX。
+//   官方工具忽略可跳过帧，所以照样只读得到标准的 ohlcv 列。整帧都没有买入量就不写扩展帧；长度记在索引帧的 extLen 里。
 // 读文件必须按帧解：Node 内置的 zstd 对多帧只解第一帧、对残缺帧不报错（#1621 实测）。
 
 import { endianness } from 'node:os'
@@ -138,11 +141,47 @@ export function packOhlcv(
   return out
 }
 
+const EXT_SKIP_MAGIC = 0x184d2a51
+
+/**
+ * 主动买入量的扩展帧：可跳过帧头（魔数、长度）加一个开校验的 zstd 帧；没有任何一行带买入量就返回空（不写扩展帧）。
+ * 缩放同 volume；比刻度细、超出 u64（含 u64::MAX，它是「没有」的标记）都抛错。
+ */
+function packBuyVolumeFrame(records: readonly RecordOf<OhlcvSchemaName>[], qtyDecimals: number): Buffer {
+  if (!records.some((r) => r.x_buy_volume !== undefined)) return Buffer.alloc(0)
+  const unit = POW10[9 - qtyDecimals]
+  const raw = Buffer.alloc(records.length * 8)
+  records.forEach((record, i) => {
+    const buy = record.x_buy_volume
+    if (buy === undefined) return void raw.writeBigUInt64LE(BUY_ABSENT, i * 8)
+    if (buy % unit !== 0n) throw new WarehouseFormatError(`x_buy_volume ${buy} is finer than ${qtyDecimals} decimals`)
+    checkRange('x_buy_volume', buy / unit, 0n, UINT64_MAX - 1n)
+    raw.writeBigUInt64LE(buy / unit, i * 8)
+  })
+  const body = compress(raw)
+  const out = Buffer.alloc(8 + body.length)
+  out.writeUInt32LE(EXT_SKIP_MAGIC, 0)
+  out.writeUInt32LE(body.length, 4)
+  body.copy(out, 8)
+  return out
+}
+
+function unpackBuyVolumeFrame(ext: Buffer, rows: number): BigUint64Array {
+  if (ext.readUInt32LE(0) !== EXT_SKIP_MAGIC || ext.readUInt32LE(4) !== ext.length - 8)
+    throw new WarehouseFormatError('bad extension frame header')
+  const raw = zstdDecompressSync(ext.subarray(8))
+  if (raw.length !== rows * 8)
+    throw new WarehouseFormatError('extension frame row count does not match the index frame')
+  // 拷一份对齐的内存再当 u64 视图：不经过 bigint
+  return new BigUint64Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length))
+}
+
 /**
  * 一批 ohlcv 的列式形状（读路径的快路径）：每列一个 TypedArray，ts 与价格是 i64（1e-9 定点），volume 是落盘时的 u64 整数，
  * 每行带自己的数量刻度（qtyDecimals，各帧可以不同）。图表、回放、批量回补、缺口检测都读这个，不给每条记录造 bigint 或对象；
  * bigint 记录只在对外的 request / subscribe 接口、一致性套件与账目边界上用 columnsToRecords 按需转换（决策记录 0045）。
- * 这一版没有 x_amount 列（成交额不落盘，见 packOhlcv）。
+ * 这一版没有 x_amount 列（成交额不落盘，见 packOhlcv）。buy 是主动买入量列（x_buy_volume，同 volume 的缩放；没有这一列就是都没有，
+ * 有这一列时没有值的行是 BUY_ABSENT）。
  */
 export type OhlcvColumns = {
   rows: number
@@ -152,8 +191,12 @@ export type OhlcvColumns = {
   low: BigInt64Array
   close: BigInt64Array
   volume: BigUint64Array
+  buy?: BigUint64Array
   qtyDecimals: Uint8Array
 }
+
+/** buy 列里「这一行没有主动买入量」的标记：u64::MAX（真值落盘前会查在它以下）。 */
+export const BUY_ABSENT = UINT64_MAX
 
 export const emptyColumns = (rows = 0): OhlcvColumns => ({
   rows,
@@ -206,10 +249,12 @@ export function concatColumns(parts: readonly OhlcvColumns[]): OhlcvColumns {
   if (parts.length === 1) return parts[0]
   const rows = parts.reduce((sum, part) => sum + part.rows, 0)
   const out = emptyColumns(rows)
+  if (parts.some((part) => part.buy)) out.buy = new BigUint64Array(rows).fill(BUY_ABSENT)
   let at = 0
   for (const part of parts) {
     for (const key of ['ts', 'open', 'high', 'low', 'close', 'volume', 'qtyDecimals'] as const)
       (out[key] as Uint8Array).set(part[key] as Uint8Array, at)
+    if (part.buy) out.buy?.set(part.buy, at)
     at += part.rows
   }
   return out
@@ -226,6 +271,7 @@ export function sliceColumns(columns: OhlcvColumns, from: number, to: number): O
     low: columns.low.subarray(from, to),
     close: columns.close.subarray(from, to),
     volume: columns.volume.subarray(from, to),
+    ...(columns.buy ? { buy: columns.buy.subarray(from, to) } : {}),
     qtyDecimals: columns.qtyDecimals.subarray(from, to),
   }
 }
@@ -261,9 +307,11 @@ export function sortedUnique(columns: OhlcvColumns): OhlcvColumns {
   )
   const keep = order.filter((row, i) => i === order.length - 1 || ts[order[i + 1]] !== ts[row])
   const out = emptyColumns(keep.length)
+  if (columns.buy) out.buy = new BigUint64Array(keep.length)
   keep.forEach((row, i) => {
     for (const key of ['ts', 'open', 'high', 'low', 'close', 'volume', 'qtyDecimals'] as const)
       (out[key] as Uint8Array)[i] = (columns[key] as Uint8Array)[row]
+    if (columns.buy && out.buy) out.buy[i] = columns.buy[row]
   })
   return out
 }
@@ -295,6 +343,9 @@ export function columnsToRecords(
       low: columns.low[i],
       close: columns.close[i],
       volume: columns.volume[i] * POW10[9 - columns.qtyDecimals[i]],
+      ...(columns.buy && columns.buy[i] !== BUY_ABSENT
+        ? { x_buy_volume: columns.buy[i] * POW10[9 - columns.qtyDecimals[i]] }
+        : {}),
     } as RecordOf<OhlcvSchemaName>)
   return out
 }
@@ -303,7 +354,7 @@ export function columnsToRecords(
 
 const SKIP_MAGIC = 0x184d2a50
 const INDEX_TAG = 0x5844494b // 'KIDX'，小端
-export const INDEX_LEN = 88
+export const INDEX_LEN = 92
 /** 索引帧整个的字节数：可跳过帧头 8 字节（魔数、长度）加 88 字节的索引。 */
 export const INDEX_FRAME_LEN = 8 + INDEX_LEN
 /** 帧标志位：这一帧是「暂定」的（最后一根可能没收完），更新时整帧换掉；它的区间不算覆盖。 */
@@ -326,6 +377,8 @@ export type FrameIndex = {
   flags: number
   /** 数量按几位小数缩放成 u64。 */
   qtyDecimals: number
+  /** 数据帧后面的扩展帧（主动买入量）整个的字节数，含 8 字节帧头；没有扩展帧是 0。 */
+  extLen: number
 }
 
 function encodeIndex(index: FrameIndex): Buffer {
@@ -344,6 +397,7 @@ function encodeIndex(index: FrameIndex): Buffer {
   buf.write(index.source, 60, SOURCE_LEN, 'ascii')
   buf[8 + 84] = index.flags
   buf[8 + 85] = index.qtyDecimals
+  buf.writeUInt32LE(index.extLen, 8 + 86)
   return buf
 }
 
@@ -364,8 +418,14 @@ export function decodeIndex(buf: Buffer): FrameIndex | null {
     source: buf.toString('ascii', 60, end < 0 || end > 60 + SOURCE_LEN ? 60 + SOURCE_LEN : end),
     flags: buf[8 + 84],
     qtyDecimals: buf[8 + 85],
+    extLen: buf.readUInt32LE(8 + 86),
   }
-  if (index.qtyDecimals > 9 || (index.rows === 0) !== (index.dataLen === 0) || index.coverTo < index.coverFrom)
+  if (
+    index.qtyDecimals > 9 ||
+    (index.rows === 0) !== (index.dataLen === 0) ||
+    (index.rows === 0 && index.extLen !== 0) ||
+    index.coverTo < index.coverFrom
+  )
     throw new WarehouseFormatError('index frame fields are inconsistent')
   return index
 }
@@ -388,6 +448,7 @@ export function encodeFrame(schema: OhlcvSchemaName, input: FrameInput): Buffer 
   const { records } = input
   const data = records.length ? compress(packOhlcv(schema, records, input.qtyDecimals)) : Buffer.alloc(0)
   if (data.length > U32_MAX) throw new WarehouseFormatError('data frame too large')
+  const ext = packBuyVolumeFrame(records, input.qtyDecimals)
   const index = encodeIndex({
     first: records.length ? records[0].hd.ts_event : 0n,
     last: records.length ? records[records.length - 1].hd.ts_event : 0n,
@@ -399,8 +460,9 @@ export function encodeFrame(schema: OhlcvSchemaName, input: FrameInput): Buffer 
     source: input.source,
     flags: input.flags,
     qtyDecimals: input.qtyDecimals,
+    extLen: ext.length,
   })
-  return Buffer.concat([index, data])
+  return Buffer.concat([index, data, ext])
 }
 
 /** 文件的开头：第 0 帧（元数据）。创建文件时后面立刻接第一个索引帧（整个文件临时文件加 rename 一次写成），所以任何文件里都找得到第一个索引帧。 */
@@ -409,8 +471,13 @@ export function encodeFileHead(schema: OhlcvSchemaName, dataset: string, instrum
 }
 
 /** 解一个数据帧成列。zstd 校验不对、长度不是整条记录、行数对不上索引帧都抛错，调用方丢这一帧。 */
-export function decodeFrame(schema: OhlcvSchemaName, data: Buffer, index: FrameIndex): OhlcvColumns {
+export function decodeFrame(schema: OhlcvSchemaName, data: Buffer, index: FrameIndex, ext?: Buffer): OhlcvColumns {
   const columns = unpackOhlcvColumns(schema, zstdDecompressSync(data), index.qtyDecimals)
   if (columns.rows !== index.rows) throw new WarehouseFormatError('row count does not match the index frame')
+  if (index.extLen) {
+    if (!ext || ext.length !== index.extLen)
+      throw new WarehouseFormatError('extension frame is shorter than its index says')
+    columns.buy = unpackBuyVolumeFrame(ext, columns.rows)
+  }
   return columns
 }
