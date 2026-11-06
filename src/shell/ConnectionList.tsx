@@ -4,9 +4,10 @@ import { Plus } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { connectionName, needsSecrets, providerName, sourceIdOf, type Connection } from '../connections/connection'
-import { providerChoices } from '../connections/connection-list'
+import { providerChoices, testedAt } from '../connections/connection-list'
 import { describeConnection } from '../connections/connection-state'
 import { createConnectionVault } from '../connections/connection-vault'
+import { customSourcesClient } from '../connections/custom-sources'
 import { sourceShortName } from '../connections/connection-view'
 import { useServiceSources } from '../connections/data-sources'
 import { localService } from '../connections/local-service'
@@ -17,6 +18,7 @@ import type { ConsoleController } from '../workspace/store'
 import { AccountSummary } from './AccountSummary'
 import { ConnectionForm } from './ConnectionForm'
 import { ConnectionRow, type TestResult } from './ConnectionRow'
+import { CustomSourcesPane } from './CustomSourcesPane'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
 import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
 import { useConnectionRows } from './use-connection-rows'
@@ -40,11 +42,24 @@ export function ConnectionList({ controller }: { controller: ConsoleController }
   const [tests, setTests] = useState<Record<string, TestResult>>({})
   const [saved, setSaved] = useState<Record<string, string[]>>({})
   const [notice, setNotice] = useState<string | null>(null)
+  /** 「自定义 API…」存好一个就加一，让下面的自定义数据源列表重新取。 */
+  const [customVersion, setCustomVersion] = useState(0)
 
   const providers = providerChoices(
     sources.map((source) => ({ id: source.id.slice(SERVICE_PREFIX.length), name: sourceShortName(source) })),
   )
   const vaultState = server.rows?.vault ?? null
+  // 自定义数据源的配置与 token 在本机服务那边，没连上服务就没有「自定义 API…」这一项。
+  const serviceEndpoint = service.status === 'connected' ? localService.endpoint() : null
+  const custom = serviceEndpoint
+    ? {
+        client: customSourcesClient(serviceEndpoint),
+        onSaved: () => {
+          setAdding(false)
+          setCustomVersion((version) => version + 1)
+        },
+      }
+    : undefined
 
   const runTest = async (connection: Connection) => {
     setTesting(connection.id)
@@ -54,9 +69,13 @@ export function ConnectionList({ controller }: { controller: ConsoleController }
     if (localService.endpoint() === null)
       result = { ok: false, text: t`连不上本机服务，测不了：请用桌面版打开 KATANA。` }
     else if (!source) result = { ok: false, text: t`本机服务没有这个数据源，测不了。` }
-    else if (await testSource(connection.provider, () => source.directory()))
-      result = { ok: true, text: t`测试通过：行情请求成功。` }
-    else {
+    else if (await testSource(connection.provider, () => source.directory())) {
+      // 只测了行情请求；要密钥的连接，账户权限在保存密钥时已经验过，这里没有重测（说清测了什么，#1649）。
+      const at = testedAt()
+      result = needsSecrets(connection.provider)
+        ? { ok: true, text: t`${at} 测试通过：行情请求成功。账户权限在保存密钥时验过，这次没有重测。` }
+        : { ok: true, text: t`${at} 测试通过：行情请求成功。` }
+    } else {
       const reason = sourceHealth.get(connection.provider)?.text ?? ''
       result = { ok: false, text: t`测试没通过：${reason}` }
     }
@@ -103,6 +122,7 @@ export function ConnectionList({ controller }: { controller: ConsoleController }
           providers={providers}
           vault={vaultState}
           controller={controller}
+          custom={custom}
           onCancel={() => setAdding(false)}
           onDone={(id, warnings) => {
             setAdding(false)
@@ -171,6 +191,8 @@ export function ConnectionList({ controller }: { controller: ConsoleController }
                   ) : null
                 }
                 onToggle={() => {
+                  // 点了连接 / 断开，之前的测试结果就过时了：收起来。
+                  setTests(({ [connection.id]: _gone, ...rest }) => rest)
                   const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: !connection.on })
                   setNotice(result.ok ? null : (result.message ?? null))
                 }}
@@ -185,6 +207,7 @@ export function ConnectionList({ controller }: { controller: ConsoleController }
           })}
         </ul>
       )}
+      <CustomSourcesPane reload={customVersion} />
     </section>
   )
 }

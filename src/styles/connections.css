@@ -271,6 +271,26 @@
 .kc-conn-env[data-env='live'] {
   color: var(--signal-amber);
 }
+/* 模拟行情：没有真钱，不挂琥珀色的实盘牌（#1649）。 */
+.kc-conn-env[data-env='sim'] {
+  color: var(--ink-200);
+}
+.kc-conn-env-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kc-conn-raw summary {
+  cursor: pointer;
+}
+.kc-conn-raw code {
+  display: block;
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.kc-conn-form .kc-okx-note p {
+  margin: 0;
+}
 .kc-conn-lamps {
   display: flex;
   flex: 0 1 auto;
@@ -288,12 +308,12 @@
 }
 .kc-conn-lamp b {
   color: var(--ink-200);
-  font: var(--text-caption) var(--font-sans);
+  font: var(--text-data) var(--font-sans);
   font-weight: 600;
 }
 .kc-conn-lamp small {
   color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
+  font: var(--text-data) var(--font-sans);
 }
 .kc-conn-lamp small[data-tone='warn'] {
   color: var(--signal-amber);
@@ -880,4 +900,21 @@
   .kc-custom-fields {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* 自定义 API 的列表并在连接列表下面，不再是单独的一节（#1649）。 */
+.kc-custom.is-inline {
+  padding-top: 0;
+  border-top: none;
+}
+
+/* 数据集来源：折叠在连接列表下面（#1649）。 */
+.kc-dataset-fold > summary {
+  cursor: pointer;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-weight: 500;
+}
+.kc-dataset-fold[open] > summary {
+  margin-bottom: var(--space-2);
 }

@@ -64,12 +64,12 @@ describe('按配置接的数据源', () => {
     expect(out).toContain('已保存一份（不再显示），填了就换掉')
   })
 
-  it('那一节：连上本机服务才显示，带「添加自定义数据源」', () => {
+  it('列表：没连上本机服务、或还没存过任何一个，就什么也不显示（新加的入口在添加表单的「自定义 API…」，不在这里）', () => {
     expect(render(<CustomSourcesPane monitor={monitor({ status: 'absent' })} client={client} />)).toBe('')
-    const out = render(
-      <CustomSourcesPane monitor={monitor({ status: 'connected', version: '1', latencyMs: 5 })} client={client} />,
-    )
-    expect(out).toContain('aria-label="按配置接的数据源"')
-    expect(out).toContain('添加自定义数据源')
+    expect(
+      render(
+        <CustomSourcesPane monitor={monitor({ status: 'connected', version: '1', latencyMs: 5 })} client={client} />,
+      ),
+    ).toBe('')
   })
 })
