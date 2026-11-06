@@ -7527,10 +7527,6 @@ msgstr "The local service is not connected: network settings can be viewed and c
 msgid "本机服务没连上：连上以后才能看和清空本地历史。"
 msgstr "The local service is not connected: connect to see and clear local history."
 
-#: src/shell/NetworkSettingsPage.tsx
-msgid "本机服务没连上：连上以后才能看和改网络设置。"
-msgstr "The local service is not connected: network settings can be viewed and changed once it is."
-
 #: src/connections/local-service.ts
 msgid "本机服务的回答不是 JSON"
 msgstr "The local service's reply is not JSON"

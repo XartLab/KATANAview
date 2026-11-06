@@ -7527,10 +7527,6 @@ msgstr "本机服务没连上：连上以后才能看和改网络设置。"
 msgid "本机服务没连上：连上以后才能看和清空本地历史。"
 msgstr "本机服务没连上：连上以后才能看和清空本地历史。"
 
-#: src/shell/NetworkSettingsPage.tsx
-msgid "本机服务没连上：连上以后才能看和改网络设置。"
-msgstr "本机服务没连上：连上以后才能看和改网络设置。"
-
 #: src/connections/local-service.ts
 msgid "本机服务的回答不是 JSON"
 msgstr "本机服务的回答不是 JSON"
