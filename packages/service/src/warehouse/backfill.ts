@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msToNs, type OhlcvSchemaName, type RecordOf } from '@katanaview/market/wire'
 import { findGaps } from './gaps.ts'
-import type { Interval, Series, Warehouse } from './warehouse.ts'
+import type { Interval, ListedSeries, Series, Warehouse } from './warehouse.ts'
 
 // 回补任务框架（#1623 已定的第 6、8 条，决策记录 0045）：按缺口检测的结果，把仓库里没取过的交易日从数据源取回来写进去。
 // 接入形状照 vectorbt PRO 的 RemoteData（vectorbt.pro/zh/features/data/market-data-sources，2026-11-06 读）：数据源只实现「取一个品种、一段时间」，
@@ -39,7 +39,7 @@ export type BackfillSource = {
 export type BackfillOptions = {
   warehouse: Warehouse
   /** 这个序列该问谁；undefined 是没有来源（本轮跳过，不算错）。 */
-  sourceOf(series: Series): BackfillSource | undefined
+  sourceOf(series: ListedSeries): BackfillSource | undefined
   now: () => number
   settleMs?: number
   maxChunks?: number

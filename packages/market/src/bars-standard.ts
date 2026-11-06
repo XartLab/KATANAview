@@ -2,6 +2,7 @@
 import type { Bar } from '@katanaview/chart/datafeed'
 import {
   OHLCV_INTERVAL_NS,
+  VENUES,
   RTYPE,
   fromFixed,
   msToNs,
@@ -52,6 +53,15 @@ export function instrumentIdOfRef(ref: string): string | undefined {
   if (!venue) return undefined
   const code = ref.slice(0, at)
   return `${code.endsWith('.P') ? `${code.slice(0, -2)}-PERP` : code}.${venue}`
+}
+
+/** instrumentIdOfRef 的逆：标准品种 id 换回现有的 ref（回补要用现有连接器的 ref 去取数）。场所没登记的返回 undefined。 */
+export function refOfInstrumentId(id: string): string | undefined {
+  const dot = id.lastIndexOf('.')
+  const legacy = VENUES.find((venue) => venue.code === id.slice(dot + 1))?.legacyId
+  if (dot <= 0 || !legacy) return undefined
+  const code = id.slice(0, dot)
+  return `${code.endsWith('-PERP') ? `${code.slice(0, -5)}.P` : code}@${legacy}`
 }
 
 const BAR_FIELDS = new Set(['time', 'open', 'high', 'low', 'close', 'volume'])

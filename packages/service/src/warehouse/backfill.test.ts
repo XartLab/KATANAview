@@ -83,7 +83,7 @@ describe('回补', () => {
       log,
     })
     expect(report.skipped).toEqual([
-      { series: { schema: 'ohlcv-1d', instrument: 'BTCUSDT.BINANCE' }, reason: '上游 503' },
+      { series: { schema: 'ohlcv-1d', instrument: 'BTCUSDT.BINANCE', source: 'seed' }, reason: '上游 503' },
     ])
     expect(report.filled.map((f) => f.series.instrument)).toEqual(['ETHUSDT.BINANCE'])
     expect(log).toHaveBeenCalledOnce()

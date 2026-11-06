@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createHistoryCache, type Bar, type HistoryChunkId, type Trade } from '@katanaview/market'
-import { createDiskHistoryStore, createServiceHistoryCache, safeSegment } from './history-store.ts'
+import { createDiskHistoryStore, safeSegment } from './history-store.ts'
+import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 
 // 磁盘存储（#394 PR 5）：块的编码、校验、淘汰、权限，以及它接在 withHistoryCache 后面「第二次不发请求」。
 

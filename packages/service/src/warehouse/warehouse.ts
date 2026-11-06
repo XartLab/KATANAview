@@ -52,6 +52,7 @@ export const DEFAULT_SETTLE_MS = 120_000
 
 export type Interval = { from: bigint; to: bigint }
 export type Series = { schema: OhlcvSchemaName; instrument: string }
+export type ListedSeries = Series & { /** 最近一个覆盖帧记的来源。 */ source: string | undefined }
 
 export type PutInput = Series & {
   /** 数据来源编号（写进索引帧）。 */
@@ -92,8 +93,14 @@ export type Warehouse = {
   put(input: PutInput): Promise<{ written: boolean }>
   update(input: UpdateInput): Promise<UpdateResult>
   /** 仓库里有哪些序列。 */
-  list(): Promise<Series[]>
+  list(): Promise<ListedSeries[]>
+  /** 数据占的字节数（data/ 下所有文件）。 */
   usedBytes(): Promise<number>
+  /**
+   * 清空所有数据（设置里的「清空历史缓存」）。仓库不自动淘汰，这是用户手动的清理；以后有用户导入的数据时，这里要放过它们（索引帧里有来源）。
+   * 只读时什么也不做。
+   */
+  clear(): Promise<void>
   close(): Promise<void>
 }
 
@@ -403,15 +410,31 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     put,
     update,
     async list() {
-      const out: Series[] = []
+      const out: ListedSeries[] = []
       for (const schema of await readdir(dataDir(dir)).catch(() => [] as string[])) {
         if (!(schema in OHLCV_INTERVAL_NS)) continue
-        for (const segment of await readdir(join(dataDir(dir), schema)).catch(() => [] as string[]))
-          out.push({ schema: schema as OhlcvSchemaName, instrument: unsafeSegment(segment) })
+        for (const segment of await readdir(join(dataDir(dir), schema)).catch(() => [] as string[])) {
+          const series = { schema: schema as OhlcvSchemaName, instrument: unsafeSegment(segment) }
+          const files = await partitionFiles(series)
+          const latest = files.length
+            ? await withScan(
+                join(seriesDir(series), files[files.length - 1]),
+                async (_h, scan) => scan.frames.findLast(isClosed)?.source,
+              )
+            : undefined
+          out.push({ ...series, source: latest ?? undefined })
+        }
       }
       return out
     },
-    usedBytes: () => sizeOf(dir),
+    usedBytes: () => sizeOf(dataDir(dir)),
+    async clear() {
+      if (readOnly) return
+      await Promise.all(tails.values())
+      await rm(dataDir(dir), { recursive: true, force: true })
+      await mkdir(dataDir(dir), { recursive: true, mode: 0o700 })
+      scans.clear()
+    },
     async close() {
       await Promise.all(tails.values())
       await lock?.release()

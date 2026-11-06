@@ -16,7 +16,7 @@ import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from 
 import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
-import { createServiceHistoryCache } from './history-store.ts'
+import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { systemClock } from './sources.ts'
 import { createTrading, RELAX_RULES } from './trading/ops.ts'

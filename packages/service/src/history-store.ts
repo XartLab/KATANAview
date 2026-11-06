@@ -15,25 +15,11 @@
 //   （各 bid bidSize ask askSize 四个 float64）。id 保持字符串：币安是数字、OKX 的成交编号也按字符串存，不假设是数字。
 
 import { createHash, randomBytes } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import { chmod, mkdir, open, readdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { gunzip, gzip } from 'node:zlib'
-import {
-  createHistoryCache,
-  type Bar,
-  type HistoryCache,
-  type HistoryChunkId,
-  type HistoryStore,
-  type Trade,
-} from '@katanaview/market'
-import {
-  HISTORY_CACHE_MAX_BYTES,
-  HISTORY_CACHE_MIN_BYTES,
-  type HistoryCacheControl,
-  type HistoryCacheStatus,
-} from '@katanaview/market/wire'
+import type { Bar, HistoryChunkId, HistoryStore, Trade } from '@katanaview/market'
 
 const gzipAsync = promisify(gzip)
 const gunzipAsync = promisify(gunzip)
@@ -432,73 +418,6 @@ export function createDiskHistoryStore(options: DiskHistoryStoreOptions): DiskHi
       } finally {
         unpin(path)
       }
-    },
-  }
-}
-
-/** 上限存在数据目录的这个文件里（{ capBytes }），没有或读不懂就用默认值。 */
-const SETTINGS_FILE = 'history-cache.json'
-
-function savedCap(dataDir: string): number {
-  try {
-    const value = (JSON.parse(readFileSync(join(dataDir, SETTINGS_FILE), 'utf8')) as { capBytes?: unknown }).capBytes
-    return typeof value === 'number' &&
-      Number.isInteger(value) &&
-      value >= HISTORY_CACHE_MIN_BYTES &&
-      value <= HISTORY_CACHE_MAX_BYTES
-      ? value
-      : DEFAULT_HISTORY_CAP_BYTES
-  } catch {
-    return DEFAULT_HISTORY_CAP_BYTES
-  }
-}
-
-async function saveCap(dataDir: string, capBytes: number): Promise<void> {
-  const path = join(dataDir, SETTINGS_FILE)
-  const temporary = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
-  try {
-    await writeFile(temporary, `${JSON.stringify({ capBytes })}\n`, { mode: 0o600, flag: 'wx' })
-    await rename(temporary, path)
-  } catch (error) {
-    await rm(temporary, { force: true }).catch(() => {})
-    throw error
-  }
-}
-
-/**
- * 服务进程里的历史缓存：给了数据目录就把块存在 <数据目录>/history/（和交易模块共用同一个数据目录，不另开一个），
- * 没给就只用内存（行为同样正确，只是重启后重取）。外壳的 child.ts 与开发入口 dev/run.ts 各造一份，交给两个交易所的适配器共用；
- * control 给设置里的「历史缓存」（historyCache.* 这几个 op）。
- */
-export function createServiceHistoryCache(
-  dataDir: string | undefined,
-  log?: (message: string, error?: unknown) => void,
-): { cache: HistoryCache; control: HistoryCacheControl } {
-  const store = dataDir
-    ? createDiskHistoryStore({ dir: join(dataDir, 'history'), capBytes: savedCap(dataDir), log })
-    : undefined
-  const cache = createHistoryCache({ ...(store ? { store } : {}), log })
-  const status = async (): Promise<HistoryCacheStatus> => {
-    if (!store) return { persistent: false, usedBytes: 0, capBytes: 0 }
-    await store.ready
-    return { persistent: true, usedBytes: store.usedBytes(), capBytes: store.capBytes() }
-  }
-  return {
-    cache,
-    control: {
-      status,
-      async setCap(capBytes) {
-        if (dataDir && store) {
-          await saveCap(dataDir, capBytes)
-          await store.setCap(capBytes)
-        }
-        return status()
-      },
-      async clear() {
-        cache.clearMemory()
-        await store?.clear()
-        return status()
-      },
     },
   }
 }

@@ -20,7 +20,7 @@ import {
   type BinanceEndpoints,
   type BinanceTuning,
 } from '../exchanges/binance/index.ts'
-import { createServiceHistoryCache } from '../history-store.ts'
+import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market'
 import type { ConnectionAdmin } from '../credential-admin.ts'

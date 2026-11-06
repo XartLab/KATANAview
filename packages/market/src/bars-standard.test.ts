@@ -7,6 +7,7 @@ import {
   intervalOfOhlcvSchema,
   ohlcvSchemaOfInterval,
   ohlcvToBar,
+  refOfInstrumentId,
 } from './bars-standard.ts'
 import { parseRecords } from './wire/standard/index.ts'
 
@@ -56,6 +57,9 @@ describe('K 线与标准 ohlcv 记录的转换', () => {
     expect(instrumentIdOfRef('BTCUSDT.P@binance')).toBe('BTCUSDT-PERP.BINANCE')
     expect(instrumentIdOfRef('BTC-USDT-SWAP@okx')).toBe('BTC-USDT-SWAP.OKX')
     expect(instrumentIdOfRef('SIM1USDT.P@sim')).toBe('SIM1USDT-PERP.SIM')
+    for (const ref of ['600519@sse', 'BTCUSDT@binance', 'BTCUSDT.P@binance', 'BTC-USDT-SWAP@okx', 'SIM1USDT.P@sim'])
+      expect(refOfInstrumentId(instrumentIdOfRef(ref)!)).toBe(ref) // 来回换不丢
+    expect(refOfInstrumentId('X.NOPE')).toBeUndefined()
     expect(instrumentIdOfRef('AAPL@nasdaq')).toBeUndefined()
     expect(instrumentIdOfRef('nonsense')).toBeUndefined()
   })
