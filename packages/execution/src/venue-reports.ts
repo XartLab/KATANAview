@@ -163,7 +163,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
       return null
     }
     const fresh = findAccount(identity)
-    if (fresh) setVenue(fresh, { link: 'disconnected', linkAt: at, baselined: false, mismatch: [] })
+    if (fresh) setVenue(fresh, { link: 'disconnected', linkAt: at, baselined: false, hedge, mismatch: [] })
     return findAccount(identity) ?? null
   }
 
@@ -174,7 +174,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
   }
 
   const venueOf = (account: Account): VenueMeta =>
-    account.venue ?? { link: 'disconnected', linkAt: 0, baselined: false, mismatch: [] }
+    account.venue ?? { link: 'disconnected', linkAt: 0, baselined: false, hedge: false, mismatch: [] }
 
   /**
    * 账户通道连上 / 断开（决策 4、9）：只标状态，记录原样留着。connected 没有账户就建；ensure（验过密钥、还没连）没有就建成断开的、
@@ -186,8 +186,9 @@ export function createVenueReports(deps: VenueReportsDeps) {
       const account = state === 'disconnected' ? findAccount(identity) : ensureAccount(identity, hedge, at)
       if (!account || state === 'ensure') return
       const venue = venueOf(account)
-      if (venue.link === state && account.venue) return
-      setVenue(account, { ...venue, link: state, linkAt: at })
+      const nextHedge = state === 'connected' ? hedge : venue.hedge
+      if (venue.link === state && account.venue && venue.hedge === nextHedge) return
+      setVenue(account, { ...venue, link: state, linkAt: at, hedge: nextHedge })
     })
     deps.changed()
   }
@@ -409,6 +410,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         link: 'connected',
         linkAt: venue.link === 'connected' ? venue.linkAt : data.at,
         baselined: venue.baselined || !data.hedge,
+        hedge: data.hedge,
         mismatch,
       })
       outcome.ok = true

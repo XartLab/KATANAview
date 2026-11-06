@@ -418,6 +418,7 @@ describe('账户牌：模拟 / 回放 / 实盘（#1459）', () => {
             link: 'disconnected',
             linkAt: 1,
             baselined: true,
+            hedge: false,
             mismatch: [{ instrument: BTC, ours: '1', theirs: '2' }],
           },
         },

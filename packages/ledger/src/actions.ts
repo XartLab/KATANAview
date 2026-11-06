@@ -348,11 +348,19 @@ const done = (changes: Changes, result: Partial<LedgerResult> = {}): { changes: 
 
 /** 一条保证金设置：形状不对返回原因。 */
 function venueMetaFrom(value: unknown): VenueMeta | Message {
-  const bad: Message = /*i18n*/ { id: 'ledger.venue.bad', message: 'venue 要有 link、linkAt、baselined、mismatch' }
+  const bad: Message = /*i18n*/ {
+    id: 'ledger.venue.bad',
+    message: 'venue 要有 link、linkAt、baselined、hedge、mismatch',
+  }
   if (!isRecord(value)) return bad
   if (value.link !== 'connected' && value.link !== 'disconnected') return bad
   if (typeof value.linkAt !== 'number' || !Number.isSafeInteger(value.linkAt) || value.linkAt < 0) return bad
-  if (typeof value.baselined !== 'boolean' || !Array.isArray(value.mismatch) || value.mismatch.length > MAX_ROWS)
+  if (
+    typeof value.baselined !== 'boolean' ||
+    typeof value.hedge !== 'boolean' ||
+    !Array.isArray(value.mismatch) ||
+    value.mismatch.length > MAX_ROWS
+  )
     return bad
   const mismatch: VenueMeta['mismatch'] = []
   for (const entry of value.mismatch) {
@@ -363,7 +371,7 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
     if (!instrument || ours === null || theirs === null) return bad
     mismatch.push({ instrument, ours, theirs })
   }
-  return { link: value.link, linkAt: value.linkAt, baselined: value.baselined, mismatch }
+  return { link: value.link, linkAt: value.linkAt, baselined: value.baselined, hedge: value.hedge, mismatch }
 }
 
 function marginSettingFrom(value: unknown): MarginSetting | Message {

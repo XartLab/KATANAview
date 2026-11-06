@@ -11,7 +11,7 @@ import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
 import { PAGE_ORIGIN } from './local-service-support'
 
 // 连上的交易所账户进账户 / 持仓 / 订单面板，带账户牌（#1459，规格 #1455）：真的服务进程（KATANA_OKX=fake、带数据目录，台账落盘）连测试进程里的假 OKX，
-// 假 OKX 放一笔持仓（BTC-USDT-SWAP 多 1 张）和一张挂单；三个面板各挂在测试台里，经 window.katanaDiscover 指向这个服务。
+// 假 OKX 放一笔持仓（BTC-USDT-SWAP 多 3 张）和一张挂单；三个面板各挂在测试台里，经 window.katanaDiscover 指向这个服务。
 // 断言用户看到的：账户面板有这个账户和「模拟」牌，持仓表有这笔持仓，订单表有这张挂单；断开后标「数据可能过期」、记录还在；再连回来不重复。
 // 假 OKX 只证明按这套格式读，真 OKX 要本机用模拟盘密钥实测（没有测）。
 
@@ -22,10 +22,11 @@ let fake: FakeOkx | null = null
 let service: ChildProcess | null = null
 let dir = ''
 
-async function startAll(): Promise<{ handoff: Handoff }> {
+async function startAll(hedge = false): Promise<{ handoff: Handoff }> {
   const okx = await startFakeOkx()
   fake = okx
   okx.account.seedHolding()
+  if (hedge) okx.account.setConfig({ posMode: 'long_short_mode' })
   dir = join(tmpdir(), `katana-e2e-exchange-${randomUUID()}`)
   // 交接文件所在的目录只许当前用户读写（服务不接受别的权限）
   await mkdir(dir, { mode: 0o700 })
@@ -161,7 +162,8 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
   expect(held[1]).toContain(ACCOUNT_NAME)
   expect(held[1]).toContain('模拟')
   expect(held[1]).not.toContain('数据可能过期')
-  expect(held.join(' ')).toMatch(/\b1\b/)
+  // 3 张 × 面值 0.01 = 0.03 BTC：台账存基础币，不是 3
+  expect(held[0]).toMatch(/0\.03/)
 
   // 订单表：这张挂单，账户牌也在
   const orders = await newPage('orders')
@@ -170,6 +172,7 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
   expect(order[0]).toContain(ACCOUNT_NAME)
   expect(order[0]).toContain('模拟')
   expect(order[0]).toContain('59,000')
+  expect(order[0]).toMatch(/0\.02/)
 
   // 断开：账户面板、持仓表、订单表都标「数据可能过期」，记录一条不少
   await connection(accounts, handoff, 'disconnect')
@@ -190,4 +193,23 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
   await expect(dataRows(orders).first()).not.toContainText('数据可能过期')
 
   expect(errors).toEqual([])
+})
+
+test('双向持仓（对冲）模式的账户：账户面板写一行「暂不对账」的说明，不静默；持仓表没有补出来的持仓', async ({
+  browser,
+}) => {
+  const { handoff } = await startAll(true)
+  const accounts = await browser.newPage()
+  await openOn(accounts, handoff, 'accounts')
+  const positions = await browser.newPage()
+  await openOn(positions, handoff, 'positions', { view: 'symbolAccount' })
+  await connection(accounts, handoff, 'save')
+  await connection(accounts, handoff, 'connect')
+  await expect(dataRows(accounts)).toHaveCount(1, { timeout: 20_000 })
+  await expect(accounts.getByText(`${ACCOUNT_NAME}：对冲持仓模式暂不对账，持仓以交易所为准`)).toBeVisible()
+  // 对冲账户不写成交、不补齐：持仓表里只有那张挂单的在途量（+0.02），没有补出来的 0.03 持仓（交易所的持仓以交易所为准）
+  await expect(dataRows(positions)).toHaveCount(2, { timeout: 20_000 })
+  const held = (await rowTexts(positions)).join(' ')
+  expect(held).toContain('+0.02')
+  expect(held).not.toMatch(/0\.03/)
 })

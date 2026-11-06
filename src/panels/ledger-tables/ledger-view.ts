@@ -139,6 +139,8 @@ export type AccountRow = {
   stale: boolean
   /** 与交易所不符的品种数（最近一次对账）。 */
   mismatches: number
+  /** 交易所账户是双向持仓模式：这一版不对账，账户面板写一行说明（#1459）。 */
+  hedge: boolean
   /** 账户的来源与台账状态（描述符）：标签在显示时（ledLabelText）按当前语言翻，切语言会重画。 */
   ledSource: MessageDescriptor
   ledState: MessageDescriptor
@@ -213,6 +215,7 @@ export function accountRows(input: {
       led: state.led,
       stale,
       mismatches: account.venue?.mismatch.length ?? 0,
+      hedge: account.venue?.hedge === true,
       ledSource: SOURCE_NAMES[account.source],
       ledState: state.label,
       balance: summary?.balance ?? '0',

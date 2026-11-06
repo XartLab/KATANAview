@@ -8,7 +8,16 @@ import { useAccountsSyncing, useLedgerState } from './use-ledger'
 
 // 四张表共用的外框：台账还在加载、旧格式只读、存不下时的说明。台账本身的状态在 ledger-store.ts（决策记录 0014）。
 
-export function LedgerFrame({ ctx, children }: { ctx: PanelContext; children: ReactNode }) {
+export function LedgerFrame({
+  ctx,
+  children,
+  notes,
+}: {
+  ctx: PanelContext
+  children: ReactNode
+  /** 表上方的说明行（例如双向持仓账户不对账）。 */
+  notes?: ReactNode
+}) {
   const { t } = useLingui()
   const state = useLedgerState()
   if (state === 'loading') return <PanelState tag={t({ message: '加载', context: 'status' })} title={t`台账加载中`} />
@@ -39,6 +48,7 @@ export function LedgerFrame({ ctx, children }: { ctx: PanelContext; children: Re
           {t`上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。`}
         </p>
       )}
+      {notes}
       <div className="kc-lt-body">{children}</div>
     </div>
   )
