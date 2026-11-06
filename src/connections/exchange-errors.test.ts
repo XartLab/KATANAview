@@ -28,6 +28,10 @@ describe('failureHint', () => {
     expect(failureHint('okx', failure('50111'))?.field).toBe('apiKey')
   })
 
+  it('密钥不存在 50119 指向 API Key', () => {
+    expect(failureHint('okx', failure('50119'))?.field).toBe('apiKey')
+  })
+
   it('环境不符 50101 指向环境，写明只连模拟交易', () => {
     const hint = failureHint('okx', failure('50101'))
     expect(hint?.field).toBe('env')

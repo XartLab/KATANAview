@@ -8,9 +8,11 @@ import type { FailureField, VaultFailure } from './connection-vault'
 // 这里按码出一句话；码不在表里的不猜，给一句通用的话，把交易所的原话折叠在下面。
 //
 // 码表出处与核对状态（读取日期 2026-11-07）：
-// - OKX 的 501xx、600xx 码与含义：OKX API v5 文档的错误码表（www.okx.com/docs-v5/en/#error-code）。这次在云端读不到该页（域名不在允许名单里），
-//   码与含义取自服务里已有的码表（rest.ts，也是「记忆里的文档错误码表」），所以整张 OKX 表**待核对**；
-//   50105 口令不对有第三方说明相互印证（cointech2u 帮助页「Error Code: 50105」，2026-11-07 读：口令区分大小写，忘了就删旧 key 重建）。
+// - 已核对（OKX 自家文档 web3.okx.com/onchainos/dev-docs/data/error「Authentication」表，与 OKX v5 同一套 501xx 码）：50100 API 被冻结、50102 请求时间戳过期、50105 OK-ACCESS-PASSPHRASE 不正确、50110 IP 不在 APIKey 绑定名单、50111 无效的 OK-ACCESS-KEY、50113 无效的签名。
+// - 第三方佐证（github.com/pyted/okx/issues/1 转抄的 OKX 码表）：50101「APIKey 与当前环境不匹配」。
+// - 第三方佐证（vataga-trading.github.io OKX 错误页）：50119「API key doesn't exist」。
+// - 仍待核对：50030 与 600xx（WebSocket 登录）各码。
+// - 50105 口令不对另有 cointech2u 帮助页「Error Code: 50105」相互印证（2026-11-07 读：口令区分大小写，忘了就删旧 key 重建）。
 // - 币安 451：HTTP 451「Service unavailable from a restricted location」，币安官方开发者论坛的回复（dev.binance.vision「Socket error: HTTP 1.1.451」，
 //   2026-11-07 读）说因所在地区受限；官方 REST 文档的页面这次没读到，待核对。
 // 提示不含任何密钥内容；原话由服务脱敏后才给出来。
@@ -37,6 +39,7 @@ export function binanceHint(status: number): ExchangeHint | null {
 function okxHint(code: string): Omit<ExchangeHint, 'raw'> | null {
   switch (code) {
     case '50111':
+    case '50119':
     case '60005':
       return { field: 'apiKey', text: t`API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。` }
     case '50113':
