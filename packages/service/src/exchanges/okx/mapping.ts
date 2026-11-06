@@ -107,14 +107,21 @@ export function toQuote(ticker: OkxTicker, meta: OkxMeta, openInterest?: OkxOpen
   }
 }
 
-/** K 线一行 → Bar。成交量取第 7 项 volCcy（基础币数量，现货、永续都是），缺了退回第 6 项。 */
-export function toBar(row: OkxCandle): Bar | null {
+/**
+ * K 线一行 [ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm] → Bar，成交量一律是基础币数量。
+ * 口径（2026-11-06 用真接口核对，GET /api/v5/market/history-candles 同一根 1H：BTC-USDT 与 BTC-USDT-SWAP，
+ * 夹具在 mapping.test.ts；官方文档页这次没读到，文档的说法待核对）：
+ * - 现货：vol 是基础币数量，volCcy 与 volCcyQuote 都是计价币金额（vol × 均价 ≈ volCcy）。取第 6 项 vol。
+ * - 永续：vol 是张数，volCcy 是基础币数量（vol × ctVal = volCcy，ctVal 0.01 时精确相等），volCcyQuote 是计价币金额。取第 7 项 volCcy。
+ * 成交额 volCcyQuote 本票不取（Bar 没有这个字段）。WebSocket 的 candle 频道行格式相同，同走这里。
+ */
+export function toBar(row: OkxCandle, meta: OkxMeta): Bar | null {
   const time = finite(row[0])
   const open = finite(row[1])
   const high = finite(row[2])
   const low = finite(row[3])
   const close = finite(row[4])
-  const volume = finite(row[6]) ?? finite(row[5])
+  const volume = finite(meta.product === 'spot' ? row[5] : row[6])
   if (time === null || open === null || high === null || low === null || close === null || volume === null) return null
   return { time, open, high, low, close, volume }
 }

@@ -1,6 +1,6 @@
 # 在 WSL2 里用 k3s 和 ARC 跑自托管 runner（验证）
 
-[#383](https://github.com/XartLab/KatanaConsole/issues/383)「方向更新」定的方向：自建池改用 GitHub 官方的
+[#383](https://github.com/XartLab/KATANAview/issues/383)「方向更新」定的方向：自建池改用 GitHub 官方的
 [ARC](https://docs.github.com/en/actions/concepts/runners/actions-runner-controller)（runner scale set 模式），在 WSL2 里起
 k3s，每个任务一个新容器、用完即删，按排队数自动扩缩，容器任务（Playwright 官方镜像）用 dind 模式。
 
@@ -47,7 +47,7 @@ k3s，每个任务一个新容器、用完即删，按排队数自动扩缩，�
 - 磁盘：发行版所在盘空闲 60 GB 以上；内存给 WSL 16 GB 以上更稳（脚本在不足 6 GB 时拒绝，不足 12 GB 时警告）。
 - 能连 GitHub、`ghcr.io`、`registry.npmmirror.com`；`mcr.microsoft.com` 和 Docker Hub 在 dind 里用。出境慢的话先看「镜像加速」。
 
-**GitHub 上：** 你对 `XartLab/KatanaConsole` 所在组织有建 GitHub App 的权限（组织所有者），或者能请所有者做。
+**GitHub 上：** 你对 `XartLab/KATANAview` 所在组织有建 GitHub App 的权限（组织所有者），或者能请所有者做。
 
 ## 第一步：在 GitHub 网页上做的事
 
@@ -71,7 +71,7 @@ k3s，每个任务一个新容器、用完即删，按排队数自动扩缩，�
 记下三样：**App ID**、**Installation ID**、`.pem` 文件。
 
 > Administration: Read and write 比「只管 runner」宽得多。这是 GitHub 文档给仓库级 scale set 的最小权限；换成组织级 scale set
-> 以后只要组织权限 Self-hosted runners: Read and write（见 [#386](https://github.com/XartLab/KatanaConsole/issues/386)），到时候再收窄。
+> 以后只要组织权限 Self-hosted runners: Read and write（见 [#386](https://github.com/XartLab/KATANAview/issues/386)），到时候再收窄。
 >
 > 要用 PAT：细粒度 PAT 选这个仓库、Administration: Read and write；经典 PAT 选 `repo`。脚本加 `--pat`，令牌放环境变量
 > `GITHUB_PAT` 或交互输入。PAT 绑个人、会过期，只用来先试。
@@ -130,7 +130,7 @@ chmod 600 ~/katana-arc/app.pem
 
 ```bash
 cd /home/<你>/katana-arc          # 或 ~/katana-arc 的绝对路径
-A=(--repo-url https://github.com/XartLab/KatanaConsole --app-id <APP_ID> --installation-id <INSTALLATION_ID> --private-key-file /home/<你>/katana-arc/app.pem)
+A=(--repo-url https://github.com/XartLab/KATANAview --app-id <APP_ID> --installation-id <INSTALLATION_ID> --private-key-file /home/<你>/katana-arc/app.pem)
 
 # 1. 只检查，什么都不装。会真的用 App 去调一次 GitHub API，认证、权限、时钟不对这里就报。
 bash install.sh preflight "${A[@]}"
@@ -182,12 +182,12 @@ bash install.sh verify
 workflow 文件要存在于默认分支；出处在下面）。它是新文件，合并没有副作用，所以**先合并带这篇文档的 PR，再触发**：
 
 ```powershell
-gh workflow run arc-smoke.yml -R XartLab/KatanaConsole
-gh run watch -R XartLab/KatanaConsole
+gh workflow run arc-smoke.yml -R XartLab/KATANAview
+gh run watch -R XartLab/KATANAview
 ```
 
 scale set 的名字不是 `katana-arc` 时，先设仓库变量 `ARC_SCALE_SET`。想再做第三个问题（截图比对），触发时加
-`-f e2e_shard=1/4`（要等 [#384](https://github.com/XartLab/KatanaConsole/pull/384) 合并后的 `test:e2e` 才支持 `--shard`）。
+`-f e2e_shard=1/4`（要等 [#384](https://github.com/XartLab/KATANAview/pull/384) 合并后的 `test:e2e` 才支持 `--shard`）。
 
 | job | 做什么 | 通过 | 失败了看哪 |
 |---|---|---|---|
