@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { spawn, type ChildProcess } from 'node:child_process'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+import { readHandoff, type Handoff } from '../packages/service/src/handoff.ts'
+import { dayRecord, minuteRecord, writeRecords } from '../packages/service/src/exchanges/tdx-local/test-support.ts'
+import { openViaService } from './service-feed-support'
+import { PAGE_ORIGIN } from './local-service-support'
+
+// 本地通达信连接（#1616，规格 #1613）的浏览器测试：真的服务进程（数据目录给了，路径落盘）、真的连接窗、真的图。
+// 样本 vipdoc 是按 32 字节记录的格式手写出来的（packages/service/src/exchanges/tdx-local/test-support.ts），不是真实行情文件：
+// 这里证明整条路（界面填路径 → 服务校验并存 → 数据源出现在清单 → 图读到文件里的 K 线）通，真的通达信文件要在装了通达信的电脑上验。
+// 每条用例自己起服务（各自一个交接文件），只在 dpr-1 里跑一遍。
+
+test.describe.configure({ mode: 'serial' })
+test.use({ viewport: { width: 1000, height: 760 } })
+
+let service: ChildProcess | null = null
+let handoffFile = ''
+let work = ''
+
+const CLOSES = [1705, 1715, 1698, 1690, 1725, 1735]
+const DAYS = [20241008, 20241009, 20241010, 20241011, 20241014, 20241015]
+
+/** 样本：贵州茅台 600519 的六根日线、2024-10-15 开盘后的 6 根 5 分钟和 3 根 1 分钟。 */
+async function makeVipdoc(): Promise<string> {
+  const vipdoc = join(work, 'tdx', 'vipdoc')
+  await writeRecords(
+    vipdoc,
+    'sh/lday/sh600519.day',
+    DAYS.map((date, at) =>
+      dayRecord(
+        date,
+        [CLOSES[at]! * 100 - 500, CLOSES[at]! * 100 + 800, CLOSES[at]! * 100 - 900, CLOSES[at]! * 100],
+        1.5e8,
+        100 * (at + 1),
+      ),
+    ),
+  )
+  await writeRecords(vipdoc, 'sz/lday/sz000001.day', [dayRecord(20241015, [1110, 1160, 1105, 1150], 4e8, 600)])
+  await writeRecords(
+    vipdoc,
+    'sh/fzline/sh600519.lc5',
+    ['09:35', '09:40', '09:45', '09:50', '09:55', '10:00'].map((end, at) =>
+      minuteRecord('2024-10-15', end, [1725 + at, 1727 + at, 1724 + at, 1726 + at], 1, 10 * (at + 1)),
+    ),
+  )
+  await writeRecords(
+    vipdoc,
+    'sh/minline/sh600519.lc1',
+    ['09:31', '09:32', '09:33'].map((end, at) =>
+      minuteRecord('2024-10-15', end, [1725 + at, 1726 + at, 1724 + at, 1725 + at], 1, at + 1),
+    ),
+  )
+  return vipdoc
+}
+
+async function startAll(): Promise<{ handoff: Handoff; vipdoc: string }> {
+  work = await mkdtemp(join(tmpdir(), 'katana-e2e-tdx-'))
+  const vipdoc = await makeVipdoc()
+  await mkdir(join(work, 'data'), { recursive: true })
+  handoffFile = join(work, 'service.json')
+  const spawned = spawn(
+    process.execPath,
+    ['--no-warnings', '--experimental-strip-types', 'packages/service/src/standalone.ts'],
+    {
+      env: {
+        ...process.env,
+        KATANA_SERVICE_HANDOFF: handoffFile,
+        KATANA_SERVICE_ORIGINS: PAGE_ORIGIN,
+        KATANA_DATA_DIR: join(work, 'data'),
+        KATANA_BINANCE: 'off',
+        KATANA_ASHARE: 'off',
+        KATANA_MACRO: 'off',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  )
+  service = spawned
+  await new Promise<void>((resolve, reject) => {
+    spawned.stdout!.on('data', (chunk: Buffer) => chunk.toString('utf8').includes('地址与 token 写在') && resolve())
+    spawned.once('exit', (code) => reject(new Error(`服务进程退出了（${code}）`)))
+  })
+  const handoff = await readHandoff(handoffFile)
+  if (!handoff) throw new Error('服务没写交接文件')
+  return { handoff, vipdoc }
+}
+
+test.afterEach(async () => {
+  const running = service
+  service = null
+  if (running && running.exitCode === null) {
+    const exited = new Promise((resolve) => running.once('exit', resolve))
+    running.kill('SIGKILL')
+    await exited
+  }
+  if (work) await rm(work, { recursive: true, force: true })
+  work = ''
+})
+
+const dialog = (page: Page) => page.getByRole('dialog')
+const form = (page: Page) => dialog(page).getByRole('form', { name: '添加连接' })
+const bars = (page: Page) =>
+  page.evaluate(
+    () =>
+      window.panelHarness
+        .chart()
+        ?.mainSeries()
+        .bars()
+        .map((bar) => ({ time: bar.time, open: bar.open, close: bar.close, volume: bar.volume })) ?? [],
+  )
+const loaded = (page: Page) =>
+  page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
+    timeout: 20_000,
+  })
+const state = async (handoff: Handoff) =>
+  (await fetch(`${handoff.url}/tdx-local`, {
+    headers: { Authorization: `Bearer ${handoff.token}`, Origin: PAGE_ORIGIN },
+  }).then((reply) => reply.json())) as { path: string | null; state: string }
+const utc = (text: string) => Date.parse(`${text}Z`)
+
+test('连接窗里添加「本地通达信」：填错看到原因、填对列表多一行、连接后行情灯变绿、设置里读回路径、删除时服务里的路径一起删', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  // 没有 OKX 的服务没有 /connections 接口，列表轮询它会得到 404：这是已有的行为，不算页面出错
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text())
+  })
+  const { handoff, vipdoc } = await startAll()
+  await page.addInitScript(
+    (endpoint) => {
+      Object.assign(window, {
+        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      })
+    },
+    { url: handoff.url, token: handoff.token },
+  )
+  await page.goto('/agents.html?connections&page=connections&service')
+  await page.waitForFunction(() => window.agentsHarness !== undefined)
+  await page.evaluate(() => window.agentsHarness.controller.connectionAction({ type: 'remove', id: 'binance-public' }))
+
+  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
+  await form(page).getByRole('combobox', { name: '提供方' }).click()
+  await page.getByRole('option', { name: '本地通达信' }).click()
+  // 读本机文件夹：有路径框，没有密钥框也没有环境；路径没填保存是灰的。
+  await expect(form(page).getByLabel('vipdoc 路径')).toBeVisible()
+  await expect(form(page).getByLabel('API Key', { exact: true })).toHaveCount(0)
+  await expect(form(page).getByText('环境', { exact: true })).toHaveCount(0)
+  const save = form(page).getByRole('button', { name: '保存' })
+  await expect(save).toBeDisabled()
+
+  // 路径不存在 / 不像 vipdoc：服务的原因写在表单里，列表没有多一行，服务里什么也没存。
+  await form(page).getByLabel('vipdoc 路径').fill(join(work, 'nope'))
+  await save.click()
+  await expect(form(page).getByRole('alert')).toContainText('这个路径不存在')
+  await form(page).getByLabel('vipdoc 路径').fill(work)
+  await save.click()
+  await expect(form(page).getByRole('alert')).toContainText('不像是通达信的 vipdoc')
+  await expect(dialog(page).getByRole('listitem')).toHaveCount(0)
+  expect(await state(handoff)).toEqual({ path: null, state: 'not_configured' })
+
+  // 填对（通达信安装目录也行，服务往里走一层 vipdoc）：存好，列表多一行，默认断开。
+  await form(page).getByLabel('vipdoc 路径').fill(join(work, 'tdx'))
+  await save.click()
+  await expect(form(page)).toHaveCount(0)
+  const row = dialog(page).getByRole('listitem', { name: '本地通达信', exact: true })
+  await expect(row.getByRole('img', { name: '行情：未连接' })).toBeVisible()
+  expect(await state(handoff)).toEqual({ path: vipdoc, state: 'ready' })
+  // 本机服务只有一份路径：已经有这个提供方的连接，不让再加第二个。
+  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
+  await form(page).getByRole('combobox', { name: '提供方' }).click()
+  await page.getByRole('option', { name: '本地通达信' }).click()
+  await expect(form(page).getByRole('alert')).toContainText('已经有一个本地通达信连接了')
+  await expect(save).toBeDisabled()
+  await form(page).getByRole('button', { name: '取消' }).click()
+
+  // 连接：行情灯变绿；测试读目录，通过。
+  await row.getByRole('button', { name: '连接 本地通达信' }).click()
+  await expect(row.getByRole('img', { name: '行情：已连接' })).toBeVisible()
+  await expect(row).toContainText('读本机的行情文件，没有账户')
+  await row.getByRole('button', { name: '测试 本地通达信' }).click()
+  await expect(row.getByRole('status').filter({ hasText: '测试通过' })).toBeVisible()
+
+  // 设置：路径框里是服务现在的路径。
+  await row.getByRole('button', { name: '设置 本地通达信' }).click()
+  await expect(dialog(page).getByRole('form', { name: '设置 本地通达信' }).getByLabel('vipdoc 路径')).toHaveValue(
+    vipdoc,
+  )
+  await dialog(page).getByRole('form', { name: '设置 本地通达信' }).getByRole('button', { name: '取消' }).click()
+
+  // 删除：连接没了，服务里的路径也删了。
+  await row.getByRole('button', { name: '删除 本地通达信' }).click()
+  await expect(row).toContainText('通达信的文件不会动')
+  await row.getByRole('button', { name: '确认删除' }).click()
+  await expect(dialog(page).getByRole('listitem')).toHaveCount(0)
+  expect(await state(handoff)).toEqual({ path: null, state: 'not_configured' })
+  expect(errors).toEqual([])
+})
+
+test('图读到文件里的 K 线：日线与 5 分钟的开高低收、量、时间都是样本文件手算的值；没配路径时面板写明原因、不画空图', async ({
+  page,
+}) => {
+  const { handoff, vipdoc } = await startAll()
+  const endpoint = { url: handoff.url, token: handoff.token }
+  // 没配路径：面板说原因，没有柱。
+  await openViaService(page, () => endpoint, {
+    kind: 'chart',
+    symbol: '600519@sse',
+    settings: { timeframe: 'D' },
+    connections: ['service:tdx-local'],
+  })
+  await expect(page.locator('#pane')).toContainText('还没有填通达信的 vipdoc 路径', { timeout: 20_000 })
+  expect(await bars(page)).toEqual([])
+
+  // 配上路径（界面做的就是这一次 PUT），重新打开：日线。
+  const put = await fetch(`${handoff.url}/tdx-local`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${handoff.token}`, Origin: PAGE_ORIGIN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: vipdoc }),
+  })
+  expect(put.status).toBe(200)
+  const daily = await page.context().newPage()
+  await openViaService(daily, () => endpoint, {
+    kind: 'chart',
+    symbol: '600519@sse',
+    settings: { timeframe: 'D' },
+    connections: ['service:tdx-local'],
+  })
+  await loaded(daily)
+  const shown = await bars(daily)
+  expect(shown.map((bar) => bar.time)).toEqual(
+    DAYS.map((date) => utc(`${String(date).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3')}T00:00:00`)),
+  )
+  expect(shown.map((bar) => bar.close)).toEqual(CLOSES)
+  expect(shown.map((bar) => bar.open)).toEqual(CLOSES.map((close) => close - 5))
+  expect(shown.map((bar) => bar.volume)).toEqual([100, 200, 300, 400, 500, 600])
+
+  const five = await page.context().newPage()
+  await openViaService(five, () => endpoint, {
+    kind: 'chart',
+    symbol: '600519@sse',
+    settings: { timeframe: 'M5' },
+    connections: ['service:tdx-local'],
+  })
+  await loaded(five)
+  const minutes = await bars(five)
+  expect(minutes).toHaveLength(6)
+  expect(minutes[0]).toEqual({ time: utc('2024-10-15T01:30:00'), open: 1725, close: 1726, volume: 10 })
+  expect(minutes[5]).toEqual({ time: utc('2024-10-15T01:55:00'), open: 1730, close: 1731, volume: 60 })
+  await expect(five.locator('#pane')).not.toContainText('没有这个文件')
+
+  const one = await page.context().newPage()
+  await openViaService(one, () => endpoint, {
+    kind: 'chart',
+    symbol: '600519@sse',
+    settings: { timeframe: 'M1' },
+    connections: ['service:tdx-local'],
+  })
+  await loaded(one)
+  expect((await bars(one)).map((bar) => [bar.time, bar.close])).toEqual([
+    [utc('2024-10-15T01:30:00'), 1725],
+    [utc('2024-10-15T01:31:00'), 1726],
+    [utc('2024-10-15T01:32:00'), 1727],
+  ])
+})
