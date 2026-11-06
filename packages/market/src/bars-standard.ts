@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '@katanaview/chart/datafeed'
+import {
+  OHLCV_INTERVAL_NS,
+  RTYPE,
+  fromFixed,
+  msToNs,
+  nsToMs,
+  toFixed,
+  venueCodeOfLegacy,
+  type OhlcvSchemaName,
+  type RecordOf,
+} from './wire/standard/index.ts'
+
+// 现有连接器的 K 线（图表包的 Bar，毫秒、浮点数）与数据接口标准 v1 的 ohlcv-* 记录（纳秒、1e-9 定点整数）之间的转换层（决策记录 0044、0045）。
+// 现有连接器与 Datafeed 不动，本地仓库（packages/service/src/warehouse）只认标准记录，所以仓库的入口出口都过这里。
+// 转换必须无损：换过去再换回来要逐位相等，做不到的 K 线（价格比 1e-9 还细、带标准没有的字段、时间没对齐周期）抛 NotRepresentableError，
+// 调用方当「仓库装不下」处理，不截断、不凑整。
+
+export class NotRepresentableError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'NotRepresentableError'
+  }
+}
+
+/** 现有 K 线周期编号对应的标准 schema（只有这四个周期是标准的，别的周期仓库不存）。 */
+const SCHEMA_OF_INTERVAL: Readonly<Record<string, OhlcvSchemaName>> = {
+  S1: 'ohlcv-1s',
+  M1: 'ohlcv-1m',
+  H1: 'ohlcv-1h',
+  D: 'ohlcv-1d',
+}
+const INTERVAL_OF_SCHEMA: Readonly<Record<OhlcvSchemaName, string>> = {
+  'ohlcv-1s': 'S1',
+  'ohlcv-1m': 'M1',
+  'ohlcv-1h': 'H1',
+  'ohlcv-1d': 'D',
+}
+
+export const ohlcvSchemaOfInterval = (interval: string): OhlcvSchemaName | undefined => SCHEMA_OF_INTERVAL[interval]
+export const intervalOfOhlcvSchema = (schema: OhlcvSchemaName): string => INTERVAL_OF_SCHEMA[schema]
+
+/**
+ * 现有的品种 ref（「代码@数据源」）换成标准品种 id（「代码.场所」）：A 股 600519@sse 是 600519.XSHG；币安永续 BTCUSDT.P@binance 是
+ * BTCUSDT-PERP.BINANCE（标准里永续加 -PERP，同 simInstrumentId）；OKX 的代码本身带 -SWAP，原样保留。数据源没登记场所的返回 undefined。
+ */
+export function instrumentIdOfRef(ref: string): string | undefined {
+  const at = ref.lastIndexOf('@')
+  if (at <= 0) return undefined
+  const venue = venueCodeOfLegacy(ref.slice(at + 1))
+  if (!venue) return undefined
+  const code = ref.slice(0, at)
+  return `${code.endsWith('.P') ? `${code.slice(0, -2)}-PERP` : code}.${venue}`
+}
+
+const BAR_FIELDS = new Set(['time', 'open', 'high', 'low', 'close', 'volume'])
+
+function fixedOf(name: string, value: number): bigint {
+  let fixed: bigint
+  try {
+    fixed = toFixed(value)
+  } catch (error) {
+    throw new NotRepresentableError(`${name} 不是定点装得下的有限数：${value}（${(error as Error).message}）`)
+  }
+  // 浮点数换成 9 位小数的整数再换回来要是同一个数，否则说明它比 1e-9 还细（或本身就是浮点误差的产物）
+  if (fromFixed(fixed) !== value) throw new NotRepresentableError(`${name} 比 1e-9 还细，定点装不下：${value}`)
+  return fixed
+}
+
+/** 一根 K 线换成标准记录。 */
+export function barToOhlcv(schema: OhlcvSchemaName, instrument: string, bar: Bar): RecordOf<OhlcvSchemaName> {
+  for (const [key, value] of Object.entries(bar))
+    if (value !== undefined && !BAR_FIELDS.has(key)) throw new NotRepresentableError(`标准 ohlcv 没有 ${key} 这一项`)
+  const ts = msToNs(bar.time)
+  if (ts % OHLCV_INTERVAL_NS[schema] !== 0n)
+    throw new NotRepresentableError(`开盘时间没对齐 ${schema} 的周期：${bar.time}`)
+  if (bar.volume < 0) throw new NotRepresentableError(`成交量是负的：${bar.volume}`)
+  return {
+    hd: { rtype: RTYPE[schema], ts_event: ts, instrument },
+    open: fixedOf('open', bar.open),
+    high: fixedOf('high', bar.high),
+    low: fixedOf('low', bar.low),
+    close: fixedOf('close', bar.close),
+    volume: fixedOf('volume', bar.volume),
+  } as RecordOf<OhlcvSchemaName>
+}
+
+/** 标准记录换回 K 线。 */
+export function ohlcvToBar(record: RecordOf<OhlcvSchemaName>): Bar {
+  return {
+    time: nsToMs(record.hd.ts_event),
+    open: fromFixed(record.open),
+    high: fromFixed(record.high),
+    low: fromFixed(record.low),
+    close: fromFixed(record.close),
+    volume: fromFixed(record.volume),
+  }
+}

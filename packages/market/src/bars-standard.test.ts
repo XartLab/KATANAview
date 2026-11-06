@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import {
+  NotRepresentableError,
+  barToOhlcv,
+  instrumentIdOfRef,
+  intervalOfOhlcvSchema,
+  ohlcvSchemaOfInterval,
+  ohlcvToBar,
+} from './bars-standard.ts'
+import { parseRecords } from './wire/standard/index.ts'
+
+const ID = '600519.XSHG'
+const bar = { time: 1_781_481_600_000, open: 1500.5, high: 1520, low: 1490.01, close: 1510.1, volume: 123456 }
+
+describe('K 线与标准 ohlcv 记录的转换', () => {
+  it('换过去再换回来逐位相等，记录符合标准的校验', () => {
+    const record = barToOhlcv('ohlcv-1d', ID, bar)
+    expect(
+      parseRecords('ohlcv-1d', [
+        JSON.parse(JSON.stringify(record, (_, v) => (typeof v === 'bigint' ? v.toString() : v))),
+      ]),
+    ).toHaveLength(1)
+    expect(ohlcvToBar(record)).toEqual(bar)
+    expect(record.open).toBe(1_500_500_000_000n)
+  })
+
+  it('0.1 + 0.2 这类浮点误差的产物装不下（不凑整）', () => {
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, volume: 0.1 + 0.2 })).toThrow(NotRepresentableError)
+  })
+
+  it('比 1e-9 还细的价格装不下', () => {
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, low: 1.23e-10 })).toThrow(NotRepresentableError)
+  })
+
+  it('带标准没有的字段（主动买入量）装不下，字段是 undefined 不算', () => {
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, buyVolume: 5 })).toThrow(/buyVolume/)
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, buyVolume: undefined })).not.toThrow()
+  })
+
+  it('开盘时间没对齐周期装不下（OKX 的北京时间日线、A 股的半点小时线）', () => {
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, time: bar.time + 16 * 3_600_000 })).toThrow(/对齐/)
+    expect(() => barToOhlcv('ohlcv-1h', ID, { ...bar, time: bar.time + 1_800_000 })).toThrow(/对齐/)
+  })
+
+  it('周期编号与 schema 互转；不是四个标准周期的没有 schema', () => {
+    expect(ohlcvSchemaOfInterval('M1')).toBe('ohlcv-1m')
+    expect(ohlcvSchemaOfInterval('M5')).toBeUndefined()
+    expect(intervalOfOhlcvSchema('ohlcv-1h')).toBe('H1')
+  })
+
+  it('ref 换成标准品种 id', () => {
+    expect(instrumentIdOfRef('600519@sse')).toBe('600519.XSHG')
+    expect(instrumentIdOfRef('000001@szse')).toBe('000001.XSHE')
+    expect(instrumentIdOfRef('BTCUSDT@binance')).toBe('BTCUSDT.BINANCE')
+    expect(instrumentIdOfRef('BTCUSDT.P@binance')).toBe('BTCUSDT-PERP.BINANCE')
+    expect(instrumentIdOfRef('BTC-USDT-SWAP@okx')).toBe('BTC-USDT-SWAP.OKX')
+    expect(instrumentIdOfRef('SIM1USDT.P@sim')).toBe('SIM1USDT-PERP.SIM')
+    expect(instrumentIdOfRef('AAPL@nasdaq')).toBeUndefined()
+    expect(instrumentIdOfRef('nonsense')).toBeUndefined()
+  })
+})
