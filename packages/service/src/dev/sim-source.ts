@@ -23,6 +23,7 @@ import {
   querySimCnSnapshot,
   querySimDataset,
   SIM_EPOCH,
+  SIM_INSTRUMENTS,
   SIM_VENUES,
   simCnChangesSpecs,
   simCnBoardSpecs,
@@ -43,6 +44,7 @@ import {
   type SourceInfo,
   type Text,
 } from '@katanaview/market/wire'
+import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import type { SourceAdapter } from '../sources.ts'
 
@@ -149,9 +151,20 @@ export function simAdapter({
   }
 }
 
+/** A 股的 ref（代码@交易所）→ 模拟行情里同一只的 ref（代码@sim）：模拟的 A 股 venue 是真实的交易所代号，数据源是 sim。 */
+function simRefOf(ref: string): string {
+  const at = ref.lastIndexOf('@')
+  const found = SIM_INSTRUMENTS.find((item) => item.code === ref.slice(0, at) && item.venue === ref.slice(at + 1))
+  if (!found || at <= 0) throw new WireError('not_found', `模拟行情里没有 ${ref} 这只 A 股`)
+  return found.ref
+}
+
+const isAshareVenue = (venue: string) => (ASHARE_VENUES as readonly string[]).includes(venue)
+
 /**
  * 模拟行情作为 A 股的能力提供方（#1614）：开发 / 测试入口里的 A 股数据源可以把目录、日K、分钟K、实时行情、复权因子（和有盘口时的五档）指到它，
- * 浏览器测试用它认「选了别的源以后图上的价格真的来自那个源」。品种是模拟的 A 股（sse / szse / bse，同真实源同编号）；组合层只留 A 股交易所的品种。
+ * 浏览器测试用它认「选了别的源以后图上的价格真的来自那个源」。品种是模拟的 A 股（sse / szse / bse）：目录里只留它们，ref 从「代码@sim」
+ * 换成 A 股数据源的写法「代码@交易所」（进出都换），所以图和目录按真实 A 股的 ref 认得它们。
  */
 export function simAshareProvider(adapter: SourceAdapter = simAdapter()): AshareProvider {
   const info = adapter.info()
@@ -168,11 +181,40 @@ export function simAshareProvider(adapter: SourceAdapter = simAdapter()): Ashare
     ],
     open: (clock) => {
       const source = adapter.open(clock)
+      const feed = source.feed
+      const quotes = source.subscribeQuotes
       return {
-        feed: source.feed,
-        directory: source.directory,
-        subscribeQuotes: source.subscribeQuotes,
-        factors: async (symbol) => simFactors(symbol),
+        feed: feed && {
+          getBars: async (request) => feed.getBars({ ...request, symbol: simRefOf(request.symbol) }),
+          subscribeBars: (request, onBar, onStatus, onReset) =>
+            feed.subscribeBars({ ...request, symbol: simRefOf(request.symbol) }, onBar, onStatus, onReset),
+          subscribeDepth:
+            feed.subscribeDepth &&
+            ((request, onDepth, onStatus) =>
+              feed.subscribeDepth!({ ...request, symbol: simRefOf(request.symbol) }, onDepth, onStatus)),
+        },
+        directory:
+          source.directory &&
+          (async () => {
+            const found = await source.directory!()
+            const own = found.instruments.filter((item) => isAshareVenue(item.venue))
+            const refs = new Map(own.map((item) => [item.ref, `${item.code}@${item.venue}`]))
+            return {
+              instruments: own.map((item) => ({ ...item, ref: refs.get(item.ref)! })),
+              quotes: new Map(
+                [...found.quotes].flatMap(([ref, quote]) => (refs.has(ref) ? [[refs.get(ref)!, quote]] : [])),
+              ),
+            }
+          }),
+        subscribeQuotes:
+          quotes &&
+          ((refs, onQuotes) => {
+            const back = new Map(refs.map((ref) => [simRefOf(ref), ref]))
+            return quotes([...back.keys()], (found) =>
+              onQuotes(new Map([...found].flatMap(([ref, quote]) => (back.has(ref) ? [[back.get(ref)!, quote]] : [])))),
+            )
+          }),
+        factors: async (symbol) => simFactors(simRefOf(symbol)),
       }
     },
   }
