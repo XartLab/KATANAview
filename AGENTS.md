@@ -252,7 +252,7 @@ CI 跑同样的几项。少过一项都不算完成。
 
 ### Issue tracker
 
-GitHub Issues（XartLab/KatanaConsole），图表包的事也开在这里；会话里只走 REST。见 [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)。
+GitHub Issues（XartLab/KATANAview），图表包的事也开在这里；会话里只走 REST。见 [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)。
 
 ### Triage labels
 

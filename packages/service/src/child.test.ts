@@ -43,6 +43,30 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     await expect(send({ port: ready.port, headers: goodHeaders(ready.port, 'katana://app', token) })).rejects.toThrow()
   })
 
+  it('外壳交来的系统代理（init 里的、之后单独发的）就是「跟随系统」实际走的地方（#1609）', async () => {
+    const { port, sent, emit } = fakePort()
+    const exits: number[] = []
+    runChild(port, { exit: (code) => void exits.push(code) })
+    const token = generateToken()
+    emit({ type: 'init', token, allowedOrigins: ['katana://app'], version: '9', systemProxy: 'http://127.0.0.1:7890' })
+    await until(() => sent.length === 1)
+    const ready = sent[0] as { port: number }
+    const effective = async () => {
+      const reply = await send({
+        port: ready.port,
+        path: '/network/proxy',
+        headers: goodHeaders(ready.port, 'katana://app', token),
+      })
+      return (JSON.parse(reply.body) as { effective: unknown }).effective
+    }
+    expect(await effective()).toEqual({ source: 'system', scheme: 'http', host: '127.0.0.1', port: 7890 })
+    emit({ type: 'system-proxy', url: 'socks5h://127.0.0.1:7891' })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(await effective()).toEqual({ source: 'system', scheme: 'socks5h', host: '127.0.0.1', port: 7891 })
+    emit({ type: 'shutdown' })
+    await until(() => exits.length === 1)
+  })
+
   it('正式运行的数据源是 OKX、内置的币安与 A 股公开数据：sources.watch 里只有这三个，没有模拟行情（#404、#325、#462）', async () => {
     const { port, sent, emit } = fakePort()
     const exits: number[] = []

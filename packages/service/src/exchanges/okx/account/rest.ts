@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { RestClient } from 'okx-api'
+import type { Network } from '../../../network/network.ts'
 import { redact, type OkxCredentials } from './credentials.ts'
 import type { OkxAccountConfigRaw, OkxBalanceRaw, OkxFillRaw, OkxOrderRaw, OkxPositionRaw } from './types.ts'
 
@@ -31,6 +32,8 @@ export type OkxPrivateRestOptions = {
   /** 连别处（开发 / 测试里的假 OKX）；不给就是 OKX 官方（www.okx.com，模拟盘靠请求头 x-simulated-trading 区分）。 */
   baseUrl?: string
   timeoutMs?: number
+  /** 出网代理（#1609）；连官方时经它的 agent。 */
+  network?: Network
 }
 
 /** 失败的类别：auth 密钥被拒（无效、环境不符、口令错、签名错、IP 不在白名单、权限不够）；rate 被限频；other 其余（含网络）。 */
@@ -147,8 +150,12 @@ export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivate
       demoTrading: options.env === 'demo',
       ...(options.baseUrl ? { baseUrl: options.baseUrl } : {}),
     },
-    // 连本机假服务时不走环境里的代理；连官方时照环境。
-    { timeout: options.timeoutMs ?? 15_000, ...(options.baseUrl ? { proxy: false as const } : {}) },
+    // 连本机假服务时不走代理；连官方时经出口的 agent，axios 自己的环境变量代理关掉（同 ../rest.ts）。
+    {
+      timeout: options.timeoutMs ?? 15_000,
+      ...(options.baseUrl ? { proxy: false as const } : {}),
+      ...(!options.baseUrl && options.network ? { proxy: false as const, httpsAgent: options.network.agent } : {}),
+    },
   )
   const guard = <T>(run: () => Promise<T>): Promise<T> =>
     run().catch((error: unknown) => Promise.reject(sanitizeFailure(error, credentials)))
