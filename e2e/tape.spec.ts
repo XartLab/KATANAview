@@ -7,7 +7,7 @@ import { expectPanel, openPanel, setTime } from './support'
 test('tape', async ({ page }) => {
   await openPanel(page, { kind: 'smartTape' })
   await expect(page.locator('.kc-canvas-table-status')).toContainText('笔/秒')
-  await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
+  await expect(page.locator('#pane .k-panel-state')).toHaveCount(0)
   await expectPanel(page, 'tape.png')
 })
 

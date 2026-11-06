@@ -8,7 +8,7 @@ test.use({ viewport: { width: 1000, height: 640 } })
 
 async function openSearch(page: Page) {
   await openPanel(page, { kind: 'chart', symbol: 'SIM1.P@sim', search: true })
-  await page.locator('#pane .kc-panel-state').getByRole('button', { name: '选择品种' }).click()
+  await page.locator('#pane .k-panel-state').getByRole('button', { name: '选择品种' }).click()
   const rows = page.locator('.kc-ss-asset')
   await expect(rows.first()).toBeVisible()
   return rows
@@ -37,8 +37,8 @@ test('symbol-favorites-star-and-filter', async ({ page }) => {
   // 取消收藏：列表空了，说还没有收藏、怎么收藏。
   await rows.getByRole('button', { name: `取消收藏：${names[1]}` }).click()
   await expect(rows).toHaveCount(0)
-  await expect(page.locator('.kc-ss-list .kc-panel-state')).toContainText('还没有收藏的品种')
-  await expect(page.locator('.kc-ss-list .kc-panel-state')).toContainText('点资产左边的星')
+  await expect(page.locator('.kc-ss-list .k-panel-state')).toContainText('还没有收藏的品种')
+  await expect(page.locator('.kc-ss-list .k-panel-state')).toContainText('点资产左边的星')
   // 关掉「只看收藏」：全部回来。
   await only.click()
   await expect(rows).toHaveCount(total)
@@ -56,5 +56,5 @@ test('symbol-favorites-filter-with-search', async ({ page }) => {
   // 搜一个收藏里没有的：有收藏、但没有匹配的，空态换成另一句。
   await page.getByLabel('搜索品种').fill(names[names.length - 1])
   await expect(rows).toHaveCount(0)
-  await expect(page.locator('.kc-ss-list .kc-panel-state')).toContainText('收藏里没有匹配的品种')
+  await expect(page.locator('.kc-ss-list .k-panel-state')).toContainText('收藏里没有匹配的品种')
 })

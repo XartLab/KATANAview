@@ -35,7 +35,7 @@ test('trades-liquidations', async ({ page }) => {
   await openPanel(page, { kind: 'tradesLiquidations', width: 480, height: 480 })
   const panes = page.locator('#pane .kc-flow-pane')
   await expect(panes).toHaveCount(2)
-  await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
+  await expect(page.locator('#pane .k-panel-state')).toHaveCount(0)
   await expect(panes.nth(0).locator('.kc-flow-caption')).toHaveText('成交≥ $500')
   await expect(panes.nth(1).locator('.kc-flow-caption')).toHaveText('强平≥ $250')
   await page.evaluate(() => window.panelHarness.settle())

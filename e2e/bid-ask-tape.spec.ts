@@ -9,7 +9,7 @@ const AT = Date.UTC(2026, 9, 8, 3, 3, 1)
 test('bid-ask-tape', async ({ page }) => {
   await openPanel(page, { kind: 'bidAskTape', time: AT, width: 640 })
   await expect(page.locator('.kc-canvas-table-status')).toContainText(' 段')
-  await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
+  await expect(page.locator('#pane .k-panel-state')).toHaveCount(0)
   await expectPanel(page, 'bid-ask-tape.png')
 })
 

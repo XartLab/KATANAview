@@ -67,7 +67,7 @@ test('主线程的图和画图 Worker 里的成交带都经服务收到行情，
   expect(await linkStatus(page)).toBe('up')
   // Worker 自己的链路：成交带的行情只有这一条路（没有进程内的数据源），读数出来就是 Worker 收到了成交。
   await expect(page.locator('#pane2 .kc-canvas-table-status')).toContainText('笔/秒', { timeout: 20_000 })
-  await expect(page.locator('#pane2 .kc-panel-state')).toHaveCount(0)
+  await expect(page.locator('#pane2 .k-panel-state')).toHaveCount(0)
   expect(await errors.all()).toEqual([])
 })
 

@@ -22,7 +22,7 @@ for (const kind of KINDS) {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await openPanel(page, { kind, symbol: 'SIM1.P@sim' })
-    const state = page.locator('#pane .kc-panel-state')
+    const state = page.locator('#pane .k-panel-state')
     await expect(state).toContainText('无此品种')
     await expect(state).toContainText('SIM1.P@sim · 数据源里没有这个品种')
     await state.getByRole('button', { name: '选择品种' }).click()
@@ -34,5 +34,5 @@ for (const kind of KINDS) {
 test('unknown-symbol-venue', async ({ page }) => {
   // 交易所不认识（不是「代码@交易所」）：不当成没连接，也是无此品种。
   await openPanel(page, { kind: 'chart', symbol: 'SIM1USDT.P' })
-  await expect(page.locator('#pane .kc-panel-state')).toContainText('SIM1USDT.P · 数据源里没有这个品种')
+  await expect(page.locator('#pane .k-panel-state')).toContainText('SIM1USDT.P · 数据源里没有这个品种')
 })

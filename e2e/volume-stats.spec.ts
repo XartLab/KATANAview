@@ -8,7 +8,7 @@ const AT = Date.UTC(2026, 9, 8, 3, 20)
 
 test('volume-stats', async ({ page }) => {
   await openPanel(page, { kind: 'volumeStats', height: 360, time: AT })
-  await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
+  await expect(page.locator('#pane .k-panel-state')).toHaveCount(0)
   await expect(page.locator('.kc-stats-label')).toContainText('24 小时成交额')
   await expectPanel(page, 'volume-stats.png')
 })
@@ -16,7 +16,7 @@ test('volume-stats', async ({ page }) => {
 test('volume-stats-hover', async ({ page }) => {
   // 指着图的中间那一格：标题换成那一格的时刻，读数换成那一格的，图上一条竖线、两个点。
   await openPanel(page, { kind: 'volumeStats', height: 360, time: AT })
-  await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
+  await expect(page.locator('#pane .k-panel-state')).toHaveCount(0)
   const day = await page.locator('.kc-stats-value').textContent()
   const box = (await page.locator('.kc-stats-plot').boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)

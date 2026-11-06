@@ -11,7 +11,7 @@ test('panel-boundary', async ({ page }) => {
     Object.assign(window, { harnessCrash: true })
   })
   await openPanel(page, { kind: 'smartTape' })
-  const state = page.locator('#pane .kc-panel-state')
+  const state = page.locator('#pane .k-panel-state')
   await expect(state).toContainText('这个面板出错了')
   await expect(state).toContainText('测试台让面板抛的错')
   expect(errors).toEqual([])
@@ -29,7 +29,7 @@ test('panel-boundary-logs', async ({ page }) => {
     Object.assign(window, { harnessCrash: true })
   })
   await openPanel(page, { kind: 'smartTape' })
-  await expect(page.locator('#pane .kc-panel-state')).toContainText('这个面板出错了')
+  await expect(page.locator('#pane .k-panel-state')).toContainText('这个面板出错了')
   const entries = await page.evaluate(() =>
     window.panelHarness.log.entries().map((entry) => [entry.level, entry.source, entry.message]),
   )

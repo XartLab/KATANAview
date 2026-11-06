@@ -53,12 +53,12 @@ test('logs', async ({ page }) => {
 
 test('logs-empty', async ({ page }) => {
   await openPanel(page, { kind: 'logs', symbol: null, width: 520, height: 200, connect: false })
-  await expect(page.locator('.kc-panel-state')).toContainText('还没有日志')
+  await expect(page.locator('.k-panel-state')).toContainText('还没有日志')
   await expect(rows(page)).toHaveCount(0)
   // 新的一条来了，空态换成列表。
   await seed(page, [ROWS[0]])
   await expect(rows(page)).toHaveCount(1)
-  await expect(page.locator('.kc-panel-state')).toHaveCount(0)
+  await expect(page.locator('.k-panel-state')).toHaveCount(0)
 })
 
 test('logs-level-switches', async ({ page }) => {
@@ -76,7 +76,7 @@ test('logs-level-switches', async ({ page }) => {
   await expect(rows(page)).toHaveCount(1)
   await expect(rows(page).locator('.kc-logs-message')).toContainText('连不上 OpenAlice')
   await toggle('错误').click()
-  await expect(page.locator('.kc-panel-state')).toContainText('没有符合条件的日志')
+  await expect(page.locator('.k-panel-state')).toContainText('没有符合条件的日志')
   await page.getByRole('button', { name: '清除筛选' }).click()
   await expect(rows(page)).toHaveCount(6)
 })

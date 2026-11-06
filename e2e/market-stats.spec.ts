@@ -7,7 +7,7 @@ import { expectPanel, openPanel } from './support'
 const AT = Date.UTC(2026, 9, 8, 3, 20)
 
 async function ready(page: Page) {
-  await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0, { timeout: 20_000 })
+  await expect(page.locator('#pane .k-panel-state')).toHaveCount(0, { timeout: 20_000 })
   await expect(page.locator('.kc-market-price')).not.toHaveText('—')
 }
 

@@ -12,7 +12,7 @@ const HEAD = 2 * ROW
 
 async function ready(page: Page) {
   await expect(page.locator('.kc-book-delta-canvas')).toBeVisible()
-  await expect(page.locator('#pane .kc-panel-state')).toHaveCount(0)
+  await expect(page.locator('#pane .k-panel-state')).toHaveCount(0)
 }
 
 /** 画布上一点（CSS 像素，原点在画布左上）换成页面坐标。 */
