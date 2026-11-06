@@ -278,6 +278,20 @@ describe('崩溃与损坏', () => {
     }
   })
 
+  it('残尾比接上去的新帧长时，多出来的字节也被截掉（不截就留下读不懂的尾巴，整个文件被隔离）', async () => {
+    const w = await openAt()
+    await putDay(w, 0)
+    const path = filePath(dir(), 'ohlcv-1m', ID, '2026')
+    const good = await readFile(path)
+    await putDay(w, 1)
+    const full = await readFile(path)
+    await writeFile(path, full.subarray(0, full.length - 10)) // 数据帧尾部被切掉 10 字节，残尾远比下面一帧「0 行覆盖帧」（96 字节）长
+    await w.put({ ...series, source: 'test', records: [], from: ns(day(1)), to: ns(day(2)) })
+    expect((await readFile(path)).length).toBe(good.length + 96)
+    expect(await w.isCovered(series, ns(day(0)), ns(day(2)))).toBe(true)
+    expect((await readdir(dirname(path))).filter((n) => n.includes('.corrupt-'))).toEqual([])
+  })
+
   it('文件尾多了读不懂的字节（不是残尾）：整个文件隔离，区间当缺口', async () => {
     const w = await openAt()
     await putDay(w, 0)
