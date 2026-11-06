@@ -66,7 +66,17 @@ export function refOfInstrumentId(id: string): string | undefined {
 
 const BAR_FIELDS = new Set(['time', 'open', 'high', 'low', 'close', 'volume', 'buyVolume'])
 
-function fixedOf(name: string, value: number): bigint {
+export type ConvertOptions = {
+  /**
+   * 默认 exact：浮点数换成定点再换回来必须是同一个数，否则抛 NotRepresentableError（无损，仓库用它）。
+   * nearest：只要是有限数就按十进制四舍五入到 1e-9，换不回同一个浮点数也收下，并通过 onRounded 报告是哪个字段；
+   * 给体检命令用（决策记录 0046）：它要核对的是数据本身符不符合标准，不是仓库能不能无损地存。
+   */
+  precision?: 'exact' | 'nearest'
+  onRounded?: (field: string, value: number) => void
+}
+
+function fixedOf(name: string, value: number, options: ConvertOptions = {}): bigint {
   let fixed: bigint
   try {
     fixed = toFixed(value)
@@ -74,12 +84,20 @@ function fixedOf(name: string, value: number): bigint {
     throw new NotRepresentableError(`${name} 不是定点装得下的有限数：${value}（${(error as Error).message}）`)
   }
   // 浮点数换成 9 位小数的整数再换回来要是同一个数，否则说明它比 1e-9 还细（或本身就是浮点误差的产物）
-  if (fromFixed(fixed) !== value) throw new NotRepresentableError(`${name} 比 1e-9 还细，定点装不下：${value}`)
+  if (fromFixed(fixed) !== value) {
+    if (options.precision !== 'nearest') throw new NotRepresentableError(`${name} 比 1e-9 还细，定点装不下：${value}`)
+    options.onRounded?.(name, value)
+  }
   return fixed
 }
 
 /** 一根 K 线换成标准记录。 */
-export function barToOhlcv(schema: OhlcvSchemaName, instrument: string, bar: Bar): RecordOf<OhlcvSchemaName> {
+export function barToOhlcv(
+  schema: OhlcvSchemaName,
+  instrument: string,
+  bar: Bar,
+  options: ConvertOptions = {},
+): RecordOf<OhlcvSchemaName> {
   for (const [key, value] of Object.entries(bar))
     if (value !== undefined && !BAR_FIELDS.has(key)) throw new NotRepresentableError(`标准 ohlcv 没有 ${key} 这一项`)
   const ts = msToNs(bar.time)
@@ -91,12 +109,12 @@ export function barToOhlcv(schema: OhlcvSchemaName, instrument: string, bar: Bar
     throw new NotRepresentableError(`主动买入量不在 [0, 成交量] 里：${bar.buyVolume}（成交量 ${bar.volume}）`)
   return {
     hd: { rtype: RTYPE[schema], ts_event: ts, instrument },
-    open: fixedOf('open', bar.open),
-    high: fixedOf('high', bar.high),
-    low: fixedOf('low', bar.low),
-    close: fixedOf('close', bar.close),
-    volume: fixedOf('volume', bar.volume),
-    ...(bar.buyVolume === undefined ? {} : { x_buy_volume: fixedOf('buyVolume', bar.buyVolume) }),
+    open: fixedOf('open', bar.open, options),
+    high: fixedOf('high', bar.high, options),
+    low: fixedOf('low', bar.low, options),
+    close: fixedOf('close', bar.close, options),
+    volume: fixedOf('volume', bar.volume, options),
+    ...(bar.buyVolume === undefined ? {} : { x_buy_volume: fixedOf('buyVolume', bar.buyVolume, options) }),
   } as RecordOf<OhlcvSchemaName>
 }
 

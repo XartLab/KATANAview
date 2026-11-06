@@ -30,6 +30,29 @@ describe('K 线与标准 ohlcv 记录的转换', () => {
     expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, volume: 0.1 + 0.2 })).toThrow(NotRepresentableError)
   })
 
+  it('precision: nearest（体检用）：浮点噪声与超大数收下并按 1e-9 取整，报告是哪个字段；默认仍然无损', () => {
+    const rounded: string[] = []
+    const record = barToOhlcv(
+      'ohlcv-1d',
+      ID,
+      { ...bar, volume: 0.1 + 0.2, high: 9367048.821740005 },
+      { precision: 'nearest', onRounded: (field) => rounded.push(field) },
+    )
+    expect(record.volume).toBe(300_000_000n)
+    // 9367048.821740005 是 2026-11-06 OKX 现货分钟线真实出现过的成交量：×1e9 超过 2^53，默认无损模式装不下
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, high: 9367048.821740005 })).toThrow(NotRepresentableError)
+    expect(rounded).toContain('high')
+    expect(rounded).toContain('volume')
+    // 完全没有转换损失的字段不报
+    expect(rounded).not.toContain('open')
+    // 不是有限数、成交量为负这类仍然装不下：nearest 只放宽「浮点往返」这一条
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, low: Number.NaN }, { precision: 'nearest' })).toThrow(
+      NotRepresentableError,
+    )
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, volume: -1 }, { precision: 'nearest' })).toThrow(/成交量/)
+    expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, volume: 0.1 + 0.2 })).toThrow(NotRepresentableError)
+  })
+
   it('比 1e-9 还细的价格装不下', () => {
     expect(() => barToOhlcv('ohlcv-1d', ID, { ...bar, low: 1.23e-10 })).toThrow(NotRepresentableError)
   })
