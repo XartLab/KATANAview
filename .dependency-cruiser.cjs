@@ -198,11 +198,16 @@ module.exports = {
       to: { path: '^src/(?!hotkeys/)' },
     },
     {
-      name: 'app-hotkeys-not-ui',
+      name: 'kernel-not-frontend',
       severity: 'error',
       comment:
-        '内核不许依赖前端：最底层的快捷键表不引组件库。键的显示两边各有一份（src/hotkeys/match.ts 与 packages/ui/src/keys-format.ts），改规则时一起改。',
-      from: { path: '^src/hotkeys/' },
+        '内核与纯核心不依赖前端组件库：最底层的 styles、hotkeys、logging、connections，浏览器侧的 ledger，以及台账/执行/市场/图表/服务/外壳包，都不引 @katanaview/ui。' +
+        '这些规则原本只写 ^src/ 与几个包名，组件库搬成包之后包路径从缝里过去了（快捷键表就漏过一次）：这里按包显式拦住。' +
+        '键的显示因此两边各有一份（src/hotkeys/match.ts 与 packages/ui/src/keys-format.ts），改规则时一起改。',
+      from: {
+        path: '^(src/(styles|hotkeys|logging|connections|ledger)/|packages/(ledger|execution|market|chart|service|desktop)/)',
+        pathNot: '\\.test\\.tsx?$',
+      },
       to: { path: '^packages/ui/' },
     },
     {
