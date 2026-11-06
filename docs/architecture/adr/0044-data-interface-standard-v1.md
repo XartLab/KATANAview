@@ -32,10 +32,15 @@
 | `status` | 0x12 | `StatusMsg` | 实现 |
 | `cn-adjust-factor` | 0xE0 | 扩展 | 实现（A 股后复权因子） |
 | `cn-corporate-action` | 0xE1 | 扩展 | 实现（A 股除权除息） |
+| `x-liquidation` | 0xE2 | 扩展 | 实现（永续的强平，2026-11-06 主会话审查后补） |
+| `x-book-delta` | 0xE3 | 扩展 | 实现（全深度盘口增量：按价位的绝对量，0 是这一档没了；照 NautilusTrader 的 `OrderBookDelta`，原文这次没重读，待核对；2026-11-06 同上） |
 
 - **两个时间。** `hd.ts_event` 是事件在撮合那一侧发生的时间；`ts_recv` 是采集那一侧收到的时间。`ohlcv` 记录只有 `ts_event`，是这根柱的开始（含）。源不知道采集时间时写 `ts_recv = ts_event` 并带 `BAD_TS_RECV` 标记（DBN 的 flags 第 3 位「ts_recv 不准」）。
 - **`ohlcv-1d` 是 UTC 日**（同 DBN），不是交易日。A 股的交易时段（上海 09:15–15:30，即 UTC 01:15–07:30）整个落在同一个 UTC 日里，所以两者一致；`cn-adjust-factor`、`cn-corporate-action` 的 `ts_event` 也是「当地日期的 UTC 零点」，跟日线同一个约定（沿用 [`adjust.ts`](../../../packages/market/src/adjust.ts)）。
 - **没成交的时段没有柱**（同 DBN），不补空柱。
+- **`ohlcv-*` 的可选扩展字段 `x_amount`**：计价币成交额（每笔「价 × 量」之和），1e-9 刻度的 bigint，同数量不设上限；源没有就不写。`trades` 不加（一笔的成交额 = 价 × 量）。DBN 没有成交额；1e-9 刻度的 i64 装不下 A 股热门股的日成交额，所以它是数量类型，不是价格类型。
+- **`x-liquidation`**：`price`、`size`（基础币，同成交）、`side`（强平单的方向：`A` 卖单 = 多头被强平，`B` 买单 = 空头被强平，没有 `N`）、`flags`、`ts_recv`、可选 `x_trade_id`。参照 Tardis.dev 的 liquidation 与币安 forceOrder（2026-10-09 读自其文档，沿用 `Liquidation` 类型注释里的出处）。
+- **`x-book-delta`**：一条记录把 `side` 一侧 `price` 这一价位的总量设为 `size`（绝对量，不是变化量），`size` 为 0 表示这一价位没了。一次更新的记录 `ts_event` 相同、最后一条带 `LAST`；整本快照的每条带 `SNAPSHOT`，快照的第一条之前先清空整本；`sequence`（u64）严格递增；流从快照开始。字段取自 NautilusTrader 的 `OrderBookDelta`（order 的 side、price、size，flags，sequence，ts_event），但按价位聚合、没有 `order_id`，清空用快照表示、不另设 Clear。`mbp-1`、`mbp-10` 留给真正只有 1 档、10 档的源。
 - 记录的 zod 定义在 [`records.ts`](../../../packages/market/src/wire/standard/records.ts)，经 `@katanaview/market/wire` 导出。
 
 ### 2. 定点价格与数量：bigint，刻度 1e-9（由 #1620 实现者定）
@@ -100,7 +105,10 @@
   | | `aligned` | K 线 `ts_event` 是周期的整数倍（UTC） |
   | `ohlcv-*` | `ohlc-order`、`positive-price`、`volume-nonneg` | 低 ≤ 开、收 ≤ 高；价格 > 0（v1 不含价差合约）；量 ≥ 0 |
   | | `calendar` | 落在交易时段与交易日历里（A 股按 `rules.ts`；加密 7×24 不查） |
-  | | `price-limit*` | A 股：开高低收不超出源给的当日涨跌停价；涨跌停价等于按规则（板块、ST、新股）从前收盘价算出来的；缺涨跌停价报错，规则里当天不设涨跌幅的（新股前几个交易日，按 `x_listed_on`）记为例外；一天也核对不到也报错 |
+  | | `amount-range`、`amount-zero` | 有 `x_amount` 时：成交额在 [最低 × 量, 最高 × 量] 里（两头各容 1 个定点单位，因为转换层向下取整）；成交额与成交量同为 0 或同不为 0 |
+  | | `price-limit`、`price-limit-formula`、`price-limit-derived` | A 股涨跌幅，**每一天按三条路径找涨跌停价**（见下「涨跌幅的核对路径」）。规则里当天不设涨跌幅的（新股前几个交易日，按 `x_listed_on`）记为例外 |
+  | `x-liquidation` | `liquidation-price`、`-size`、`-id` | 强平价、量 > 0；`x_trade_id` 不重复 |
+  | `x-book-delta` | `delta-price`、`-sequence`、`-time`、`-group`、`-start`、`-snapshot-zero`、`-phantom`、`-crossed`、`-last` | 价位 > 0；sequence 严格递增、ts_event 不倒退；一次更新（到 `LAST` 为止）里 ts_event 相同、同是或同不是快照；流从快照开始；快照里没有量为 0 的价位；删的价位原来在盘里；每次更新后盘口不交叉；最后一次更新以 `LAST` 结尾 |
   | `trades` | `trade-price`、`trade-size`、`calendar` | 价、量 > 0；A 股成交不在午休与休市 |
   | `mbp-*` | `book-sorted`、`book-gaps`、`book-crossed`、`book-event` | 买盘降序、卖盘升序；空档只在尾部且量与笔数是 0、有价的档量 > 0；事件最后一条（`LAST`）不交叉；A / C / M 事件有方向、价、量，depth 在档数内，新增后那一档就是事件价 |
   | `definition` | `definition-id`、`-tick`、`-quantity`、`-lifetime`、`-board` | id = `raw_symbol.exchange`；最小价位 > 0 且是显示精度的整数倍；数量步长 > 0；到期晚于激活；A 股股票要给板块且与代码段一致 |
@@ -110,9 +118,18 @@
   | `cn-adjust-factor` | `factor-ex-date`、`factor-ratio` | 因子只在有除权事件的日子变，没变就不该有记录；变化 = 前收 ÷ 参考价 |
   | 请求本身 | `empty`、`repeatable`、`partition`、`limit` | 至少有 `minRecords` 条（不让「空」也算过）；同一请求问两次一样；窗口一切为二两半拼起来等于整段；`limit` 取最早的 |
   | 实时 | `live-empty`、`live-unsubscribe`、`live-ohlcv-replace` | 收得到；退订后不再收到；同一根 K 线只能往「更极端」走 |
-  | 能力声明 | `capability`、`uncovered`、`unsupported`、`unknown-instrument`、`bad-window`、`case`、`price-limit-unverifiable` | 声明格式对、有对应方法、`mbo` 不声明；每项声明有用例覆盖；没声明的、不认识的品种、终点早于起点各报对的错；有涨跌幅的场所必须声明 `statistics` |
+  | 能力声明 | `capability`、`uncovered`、`unsupported`、`unknown-instrument`、`bad-window`、`case` | 声明格式对、有对应方法、`mbo` 不声明；每项声明有用例覆盖；没声明的、不认识的品种、终点早于起点各报对的错 |
 
-- **模拟行情过全套**，通过一层转换（[`sim/standard.ts`](../../../packages/market/src/sim/standard.ts)，只给开发与测试）：模拟市场与 `Datafeed` 都不动，转换层把它们的输出换成标准记录。产出 `ohlcv-*`、`trades`（历史与实时）、`mbp-1/10`（只有实时：`Datafeed` 的盘口历史是按间隔采样的整本，不是事件；转换层维护整本，把每次 `DepthUpdate` 换成逐价位事件）、`definition`，以及模拟 A 股的 `statistics`（前收、涨跌停、收盘）、`status`、`cn-*`（一次除权除息）。模拟没有的：`mbo`、加密品种的统计与状态。
+  **涨跌幅的核对路径**（`checkPriceLimits`，不要求源给 `statistics`；2026-11-06 主会话审查后改，原先没给就判不合格，本地通达信与多数第三方接口会被挡在门外）。每一天，按次序找涨跌停价，找到哪条用哪条：
+
+  1. 源以 `statistics` 给了涨跌停价（`UPPER_PRICE_LIMIT`、`LOWER_PRICE_LIMIT`）：用它核对 K 线（`price-limit`）；同时给了前收盘价（`X_PREV_CLOSE`）的，再核对涨跌停价本身等于按规则算的（`price-limit-formula`）。
+  2. 没给：当天有 `cn-corporate-action`（除权除息）的**不推**（前收盘价是除权参考价，不是昨收，深交所交易规则 5.2.3），记「未核对」。
+  3. 否则**日线**取同一序列里紧挨着的前一个交易日那一根的收盘价当前收盘价，按规则算涨跌停价核对（`price-limit-derived`）。算法就是 [`rules.ts`](../../../packages/market/src/rules.ts) 的 `limitPrices`：前收盘价 ×（1 ± 涨跌幅）四舍五入到最小价位（出处：深交所《交易规则（2026年修订）》3.3.14、3.3.19，涨跌幅比例的出处在 `RULE_LAYERS`）。窗口的第一根往前多取 12 天当「前一根」（12 天 = 最长的假期加周末再留余量，没有更严的依据）；前一个交易日没有这一根（停牌后复牌首日）不推，记「未核对」。
+  4. 分钟线等非日线又没给涨跌停价的：记「未核对」。
+
+  「未核对」不判不合格：`auditHistoryReport` 返回 `notes`（规则名 `price-limit-unchecked`，写明哪天、什么原因），体检报告里列出。每条路径一个好样本、一个坏样本：1、3 在 `invariants.test.ts` 的规则表里；除权日不推（同一份数据：有除权事件不报，没有就报超出涨跌停）、没前一根、停牌后、分钟线不推在同一个文件的路径测试里；套件层面「源不给 `statistics`」在 `suite.test.ts`。
+
+- **模拟行情过全套**，通过一层转换（[`sim/standard.ts`](../../../packages/market/src/sim/standard.ts)，只给开发与测试）：模拟市场与 `Datafeed` 都不动，转换层把它们的输出换成标准记录。产出 `ohlcv-*`、`trades`（历史与实时）、`mbp-1/10`（只有实时：`Datafeed` 的盘口历史是按间隔采样的整本，不是事件；转换层维护整本，把每次 `DepthUpdate` 换成逐价位事件）、`definition`，以及模拟 A 股的 `statistics`（前收、涨跌停、收盘）、`status`、`cn-*`（一次除权除息）；加上永续的 `x-liquidation`（历史与实时）与 `x-book-delta`（实时）；`ohlcv-*` 带 `x_amount`（模拟市场没有成交额，转换层按典型价 × 成交量估，只为过不变量，不是逐笔累出来的）。模拟没有的：`mbo`、加密品种的统计与状态。
 
 ### 7. 现有类型到新 schema 的映射
 
@@ -122,10 +139,11 @@
 
 | 现有 | → | 字段与处理 |
 |---|---|---|
-| `Bar`（`time` 毫秒） | `ohlcv-*` | `time` → `hd.ts_event`（纳秒）；`open/high/low/close/volume` → 同名（定点、数量）。**对不上：** ① 周期：现在任意周期（M7、S45、D2、W、MN、Y），标准只有 1s/1m/1h/1d，其余由框架从原生周期合成（现有 `resample.ts`，`intervals.synthesized` 的意思不变），源不用实现；② `buyVolume`：DBN 的 K 线没有，主动买量由 `trades`（`side`）算，是派生值；③ `priceVolumes`、`spreads`、`maxDelta`、`minDelta`、`lastTime`：足迹，由 `trades` 算，不进标准；④ `box`、`yang`、`turn`（点数图、卡吉）与非时间柱：图表从逐笔或 K 线算，不是数据；⑤ `adjust` 参数：`ohlcv` 永远不复权，复权在框架里用 `cn-adjust-factor` 算（`adjust.ts` 不变） |
+| `Bar`（`time` 毫秒） | `ohlcv-*` | `time` → `hd.ts_event`（纳秒）；`open/high/low/close/volume` → 同名（定点、数量）；现有 `Bar` 没有成交额，上游给了就写 `x_amount`。**对不上：** ① 周期：现在任意周期（M7、S45、D2、W、MN、Y），标准只有 1s/1m/1h/1d，其余由框架从原生周期合成（现有 `resample.ts`，`intervals.synthesized` 的意思不变），源不用实现；② `buyVolume`：DBN 的 K 线没有，主动买量由 `trades`（`side`）算，是派生值；③ `priceVolumes`、`spreads`、`maxDelta`、`minDelta`、`lastTime`：足迹，由 `trades` 算，不进标准；④ `box`、`yang`、`turn`（点数图、卡吉）与非时间柱：图表从逐笔或 K 线算，不是数据；⑤ `adjust` 参数：`ohlcv` 永远不复权，复权在框架里用 `cn-adjust-factor` 算（`adjust.ts` 不变） |
 | `Trade` | `trades` | `time` → `ts_event`（`ts_recv` = 同值加 `BAD_TS_RECV`）；`price` → `price`；`amount` → `size`；`side` buy/sell/unknown → `B`/`A`/`N`（主动方，同 DBN）。**对不上：** ① `id`：DBN 没有成交号，放扩展字段 `x_trade_id`（去重要用）；② `before`/`after`（成交前后的买一卖一）：`before` 对应 DBN 的 `tbbo`（形状同 `mbp-1`，`action` 恒为 T，`levels` 是成交前的买一卖一），**v1 只留名字不定义**；`after` 没有对应（DBN 只给成交前，成交后的买一卖一在下一条 `mbp-1` 里），足迹要它就从 `mbp-1` 流取 |
-| `Liquidation` | 无 | **对不上：** DBN 没有强平。v1 不定义；建议扩展 schema `x-liquidations`（形状同 `trades`，`side` 为被强平方向），后续票。`getLiquidations` 现状不动 |
-| `DepthUpdate`（按价位的绝对量） | `mbp-10`、`mbp-1` | 整本（`snapshot`）→ 一条 `R`（清空，`SNAPSHOT` 标记）加前 N 档的 `A`；增量里每个变了量的价位 → 一条 `A`（量变多，`size` = 增量）或 `C`（量变少或价位没了，`size` = 减量），`levels` = 事件后的前 N 档。**对不上：** ① 深度：DBN 最深 10 档，现有盘口每侧可达上百到几千档（模拟 4000），深度热图与 DOM 深档装不下——**这是本标准最大的缺口**，要 `mbo` 或「更深的 mbp」扩展，后续票；② `bid_ct/ask_ct`（笔数）现有数据没有，写 0 = 不知道；③ DBN 的 `size` 是单个订单的量，聚合盘口只有价位总量，事件的 `size` 是变化量 |
+| `Liquidation` | `x-liquidation` | 扩展 schema：`id` → `x_trade_id`；`side` `sell` → `A`、`buy` → `B`；`amount` → `size` |
+| `DepthUpdate`（按价位的绝对量，全深度） | `x-book-delta` | 几乎一对一：每个价位一条记录，`amount` → `size`（绝对量，0 是没了），`snapshot` → 每条带 `SNAPSHOT`，一次更新的最后一条带 `LAST`，`sequence` 由转换层按记录递增；转换层丢掉「删本来就不在的价位」「量没变」的空动作。**深度不再有缺口**（原先放不进 `mbp-10` 是本标准最大的缺口，2026-11-06 补了这个扩展） |
+| `DepthUpdate`，只要前 1 档或 10 档 | `mbp-10`、`mbp-1` | 整本（`snapshot`）→ 一条 `R`（清空，`SNAPSHOT` 标记）加前 N 档的 `A`；增量里每个变了量的价位 → 一条 `A`（量变多，`size` = 增量）或 `C`（量变少或价位没了，`size` = 减量），`levels` = 事件后的前 N 档。**对不上：** ① 深度：DBN 最深 10 档，现有盘口每侧可达上百到几千档（模拟 4000），所以全深度走上一行的 `x-book-delta`，`mbp-*` 只给真的只有 1 档、10 档的源；② `bid_ct/ask_ct`（笔数）现有数据没有，写 0 = 不知道；③ DBN 的 `size` 是单个订单的量，聚合盘口只有价位总量，事件的 `size` 是变化量 |
 | `DepthSnapshot`、`getDepthHistory` | 无 | 不是 schema：按间隔采样、按价格桶合并的整本，是 `mbp-*` 事件回放后的派生值，框架从仓库算 |
 | `PriceVolume`、`getVolumeAtPrice` | 无 | 派生自 `trades`，不进标准 |
 
@@ -150,11 +168,11 @@
 | `Quote24h.fundingRate`、`markPrice` | `statistics`：`X_FUNDING_RATE`、`X_MARK_PRICE`（`price`） | DBN 没有，扩展统计类型（32769 起） |
 | `Quote24h.prevClose` | `statistics`：`X_PREV_CLOSE`（`ts_ref` = 交易日） | 扩展：DBN 的 `CLOSE_PRICE` 是上一个交易时段的最后成交价，A 股除权日、新股首日的「前收」是参考价或发行价，两者不同；涨跌停价以它为基准 |
 | `Quote24h.last`、`changePercent` | 无 | 派生：最新的 `trades` 或 `ohlcv` 收盘价；24 小时滚动涨跌幅由 K 线算 |
-| `Quote24h.quoteVolume`（成交额） | **无，v1 不定义** | **对不上：** 成交额没有 DBN 对应；而且 1e-9 刻度的 i64 只装得下 92 亿（计价货币），A 股热门股单日成交额可以到百亿以上（量级判断，没核对具体数）。要定义就得换刻度，后续票 |
+| `Quote24h.quoteVolume`（成交额）、K 线的成交额 | `ohlcv-*` 的 `x_amount` | 扩展字段，计价币，1e-9 刻度、不设上限的 bigint（装不进 i64：1e-9 刻度的 i64 只到 92 亿计价货币，A 股热门股单日成交额可以到百亿以上，量级判断，没核对具体数）。24 小时的 `quoteVolume` 由 `ohlcv-1d` 或滚动的 K 线汇总；`trades` 不带 |
 | `AdjustFactor`（`adjust.ts`，毫秒） | `cn-adjust-factor` | `time` → `ts_event`，`factor` → 定点；口径不变（后复权累计乘数） |
 | （只有模拟市场的 `exRights`） | `cn-corporate-action` | 新：每股红利、送转、配股、配股价、前收、除权参考价 |
 | `DatasetTable`（涨停池、龙虎榜等） | 不变 | 继续是数据集（决策记录 0030），不是记录 schema |
-| `SourceInfo.capabilities` | `capabilities()` | `bars` → `ohlcv-*`；`trades` → `trades`；`tradeQuotes` → `tbbo`（未定义）；`depth` → `mbp-*`（实时）；`directory` → `definition`；`quotes` → `statistics` 加派生值；`depthHistory`、`volumeAtPrice`、`replay` 是派生或框架的事，不是数据接口的能力；`account`、`trading`、`query` 另有自己的约定，不在数据接口里 |
+| `SourceInfo.capabilities` | `capabilities()` | `bars` → `ohlcv-*`；`trades` → `trades`；`tradeQuotes` → `tbbo`（未定义）；`depth` → `x-book-delta`（全深度）或 `mbp-*`（只有 1、10 档的源）（实时）；`liquidations` → `x-liquidation`；`directory` → `definition`；`quotes` → `statistics` 加派生值；`depthHistory`、`volumeAtPrice`、`replay` 是派生或框架的事，不是数据接口的能力；`account`、`trading`、`query` 另有自己的约定，不在数据接口里 |
 
 ### 8. A 股扩展 schema
 
@@ -190,8 +208,8 @@
 
 - **标准多了一层转换。** 现有 `Datafeed` 与连接器不动，所以模拟行情要靠 `sim/standard.ts` 转；真连接器迁移时各自写这层（或直接产出标准记录）。好处是这一票不碰任何线上行为。
 - **bigint 的使用成本。** 图表与面板仍然用 `number`，边界在 `toFixed` / `fromFixed`；标准内部（仓库、路由、套件）不用 `number` 算价格。
-- **mbp 的深度缺口**与**成交额没有刻度**是已知的洞，列在上面，没有假装解决。
-- **套件对源的要求更高**：有涨跌幅的场所必须声明 `statistics`（涨跌停价与前收盘价），否则 K 线的涨跌幅不变量无法核对，判不合格。本地通达信读取（#1618）要么自己算出这两项再给，要么这一条要放宽，到那一票再定。
+- **涨跌幅核对对源宽容、对核对本身诚实：** 源不给 `statistics` 也能过，推得出的日子照样核对，推不出的记「未核对」列在体检报告里；代价是只有日线有推算路径，分钟线没有涨跌停价就一天也核对不到。
+- **`x_amount` 的容差是 1 个定点单位：** 它来自转换层的取整，不是真上游的取整误差。真上游（例如把成交额取整到元）可能因此不过；第一个服务连接器迁移时按实测放宽，那一票再定。
 
 ## 不变量
 
@@ -204,7 +222,7 @@
 ## 这一票没做
 
 - 线上协议、前端、现有连接器的迁移（`@` 换 `.`、`Datafeed` 换 `request` / `subscribe`、能力声明换键）。
-- `mbo`、`tbbo`、强平、更深的盘口、成交额。
+- `mbo`、`tbbo`。
 - 套件的跨周期一致性（1 分钟线汇总等于日线）、跨源对比、仓库的性质测试（灌两次不变、回补后无缺口、写到一半被杀）、体检命令：见 #1613 的拆票。
 - 逐笔价格的涨跌幅核对：模拟市场的逐笔是路径价、没按涨跌停夹（`sim/ashare.ts` 的注释写了除权日之前的逐笔是路径价；实测 2026-11-06，模拟 A 股 2026-06-09 至 06-16 的逐笔，ST 的 004997 有 13 万笔、除权的 004998 有 29 万笔超出当日涨跌停价），所以 v1 只核对 K 线。
 

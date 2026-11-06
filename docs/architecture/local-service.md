@@ -282,7 +282,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 ### 数据接口标准 v1（决策记录 0044，#1613）
 
-数据层的目标形状：记录照 DBN 的 schema 体系（K 线、逐笔、盘口、品种定义、统计、状态，加 A 股的复权因子与除权除息），价格、数量是 1e-9 刻度的定点整数，品种 id 是「代码.场所」，数据源分 `request`（历史）与 `subscribe`（实时）两半，能力声明是「场所 × schema × 历史或实时」。
+数据层的目标形状：记录照 DBN 的 schema 体系（K 线、逐笔、盘口、品种定义、统计、状态，加 A 股的复权因子与除权除息，以及我们已在用的强平与全深度盘口增量两个扩展，K 线可带成交额），价格、数量是 1e-9 刻度的定点整数，品种 id 是「代码.场所」，数据源分 `request`（历史）与 `subscribe`（实时）两半，能力声明是「场所 × schema × 历史或实时」。
 契约只在 `@katanaview/market/wire`（`wire/standard/`，zod，导出 JSON Schema 到 `packages/market/schema/`），每个 schema 有一套一致性测试（`packages/market/src/conformance/`），任何源过同一套才能接入。
 **这一版只立了标准与一致性套件，线上协议、能力声明、现有连接器还是上面写的样子**；迁移（品种 id 换成「代码.场所」、`Datafeed` 换成 `request` / `subscribe`、能力声明换键）在 #1613 的后续票里。
 

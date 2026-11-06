@@ -1607,5 +1607,6 @@
 - 来由：数据层是照图表要什么长出来的，连接器各有口径，现有一致性测试只比「直连 vs 经线路」，不查数据对不对。用户 2026-11-06 看了平铺路由方案（照 TSP）后认为「TSP 只是能接、能跑，不够专业」，要求接口照行业现成的标准。
 - 定了：记录格式用 Databento DBN 的 schema 体系（`ohlcv-1s/1m/1h/1d`、`trades`、`mbp-1`、`mbp-10`、`mbo`〔只定义不实现〕、`definition`、`statistics`、`status`），两个时间 `ts_event` 与 `ts_recv`，价格定点整数；A 股复权因子与除权除息是扩展 schema，涨停池等表格继续是数据集。场所用 ISO 10383 MIC（`XSHG`、`XSHE`、`BJSE`），加密交易所用 `BINANCE`、`OKX`，品种 id 是「代码.场所」，现在的 `代码@数据源` 整体换掉、不留兼容层。数据源接口分 `request`（schema、品种、时间段）与 `subscribe`（schema、品种）两半，能力声明是「场所 × schema × 历史或实时」。契约只在 `@katanaview/market/wire`，用 zod、导出 JSON Schema、协议带版本号。每个 schema 一套一致性测试，任何源过同一套才能接入。
 - 本票（#1620）只立标准并能测，不改线上协议、前端、现有连接器；实现细节（bigint 定点、数量刻度、套件的位置与接口、映射表）由实现者定，写在 [决策记录 0044](architecture/adr/0044-data-interface-standard-v1.md)，用户未逐条确认。
+- 主会话审查 #1622（2026-11-06）认可 bigint 价格、不设上限的数量、套件放市场包、64 位整数写字符串，并要求两处修改：涨跌幅核对不要求源给 `statistics`（有就用；没有的日线由前一根收盘推前收盘、按板块规则算涨跌停，除权日不推，两样都没有记「未核对」不判不合格）；标准补上已在用的三类数据：`ohlcv-*` 的 `x_amount`（成交额）、扩展 schema `x-liquidation`（强平）与 `x-book-delta`（全深度盘口增量）。细节见 0044。
 - 还没确认的小处：北交所 MIC 是 `BJSE`（只读到第三方镜像，待核对 ISO 官方表）；加密现货在 DBN 里没有对应的品种类别，暂记外汇现货。
 
