@@ -7,10 +7,10 @@ import {
   ohlcvSchemaOfInterval,
   refOfInstrumentId,
   type HistoryChunkId,
+  type Bar,
   type HistoryStore,
 } from '@katanaview/market'
 import { msToNs, type OhlcvSchemaName, type RecordOf, type ServedFeed } from '@katanaview/market/wire'
-import type { Bar } from '@katanaview/chart/datafeed'
 import type { BackfillSource } from './backfill.ts'
 import type { OhlcvColumns } from './dbn.ts'
 import type { Warehouse } from './warehouse.ts'
@@ -83,8 +83,12 @@ export function createWarehouseBarStore(options: WarehouseBarStoreOptions): Hist
         const from = msToNs(id.start)
         const to = msToNs(id.end)
         // 整块都取过才算有（取过但没数据的天是 0 行的覆盖帧，读出来是空数组，不是 null）
-        if (await warehouse.isCovered(series, from, to))
-          return columnsToBars(await warehouse.readColumns({ ...series, start: from, end: to }))
+        if (await warehouse.isCovered(series, from, to)) {
+          const columns = await warehouse.readColumns({ ...series, start: from, end: to })
+          // 读的时候发现坏帧会被丢掉、覆盖随之变成缺口：这时手里的列缺了一段，不能当整块交出去（上层会把它记进热缓存），回 null 让上层重取
+          if (await warehouse.isCovered(series, from, to)) return columnsToBars(columns)
+          return null
+        }
       }
       return legacy.read(id)
     },
