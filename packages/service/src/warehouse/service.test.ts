@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
@@ -215,6 +215,23 @@ describe('没过完的最新一块：增量更新', () => {
     expect(
       await warehouse.read({ schema: 'ohlcv-1d', instrument: `${ASHARE.symbol}.SIM`, start: 0n, end: 2n ** 62n }),
     ).toHaveLength(11)
+  })
+})
+
+describe('旧的块缓存', () => {
+  it('每次启动写入方把旧的 history/ 与 history-cache.json 整个删掉（不迁移）；只读的进程不动它们', async () => {
+    await mkdir(join(root, 'history', 'binance', 'BTCUSDT~2eP', 'bars-M1'), { recursive: true })
+    await writeFile(join(root, 'history', 'binance', 'BTCUSDT~2eP', 'bars-M1', 'x.json.gz'), 'old')
+    await writeFile(join(root, 'history-cache.json'), '{"capBytes":1073741824}')
+    const first = open()
+    await first.warehouse
+    expect(await readdir(root)).not.toContain('history')
+    expect(await readdir(root)).not.toContain('history-cache.json')
+    // 第二个进程拿不到写入锁，只读：新造出来的旧文件它不删
+    await writeFile(join(root, 'history-cache.json'), '{}')
+    const second = open()
+    expect((await second.warehouse)!.readOnly).toBe(true)
+    expect(await readdir(root)).toContain('history-cache.json')
   })
 })
 
