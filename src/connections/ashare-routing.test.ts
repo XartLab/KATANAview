@@ -11,6 +11,7 @@ const ROW = {
   id: 'bars.daily',
   label: { id: 'service.ashare.cap.daily', message: '日K' },
   default: 'ashare',
+  defaultName: { id: 'service.ashare.name', message: 'A 股公开数据' },
   effective: 'sim',
   effectiveName: { id: 'service.sim.name', message: '模拟行情' },
   usable: true,

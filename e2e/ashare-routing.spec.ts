@@ -135,4 +135,7 @@ test('下拉里只列声明了这项能力的源：内置没有五档，那一�
   await page.getByRole('option', { name: '模拟行情' }).click()
   await expect(row(table, '五档盘口')).toContainText('五档盘口 ← 模拟行情')
   await expect(row(table, '五档盘口').locator('[data-usable]')).toHaveAttribute('data-usable', 'true')
+  // 恢复默认：内置没有五档，那一行回到「不能用」，下拉里「A 股公开数据」又是当前项。
+  await choose(page, table, '五档盘口', 'A 股公开数据')
+  await expect(row(table, '五档盘口')).toContainText('五档盘口 ← A 股公开数据（不能用')
 })

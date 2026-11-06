@@ -464,8 +464,8 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
   `note` 在原文后面追加和默认不同的路由：「日K ← 模拟行情、实时行情 ← …」（只列和默认不同的）。路由或 provider 的就绪状态变了，经 `sources.watch` 推给界面。
 - **存哪**：数据目录的 `ashare/routing.json`（`{ "bars.daily": "tdx-local" }`，只存和默认不同的；坏了当没有、丢掉认不得的键、不保留兼容层）；没有数据目录只在内存里。
 - **HTTP 管理接口**（只给 ui 角色，过的关同按配置接的数据源；`ashare/routing-admin.ts`）：`GET /ashare/routing` 回能力路由矩阵 `{ capabilities: [...] }`，一项能力一行
-  `{ id, label, default, effective, effectiveName, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }] }`（`label`、`name` 是消息描述符或原话，界面按语言翻）；
-  `PUT /ashare/routing/<能力编号>` 请求体 `{ source }` 选源（选回 `ashare` 就是默认），回改完的矩阵；能力不认识 404、请求体不对 400、校验不过 422 `{ error: 'unknown_source' | 'not_declared' | 'not_ready', reason? }`。
+  `{ id, label, default, defaultName, effective, effectiveName, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }] }`（`label`、`name` 是消息描述符或原话，界面按语言翻；`defaultName` 给「恢复默认」用：内置没有这项能力时它不在候选里）；
+  `PUT /ashare/routing/<能力编号>` 请求体 `{ source }` 选源（选回 `ashare` 就是恢复默认，不校验、永远选得上），回改完的矩阵；能力不认识 404、请求体不对 400、校验不过 422 `{ error: 'unknown_source' | 'not_declared' | 'not_ready', reason? }`。
   界面是「连接 › A 股数据源」（`src/shell/AshareRoutingPane.tsx`），一行一个能力，顺序同 `ASHARE_CAPABILITIES`。
 - **形状的出处**：TSP 的能力路由矩阵（shy3130/tick-stock-panel，MIT，2026-11-06 读 `backend/app/data_providers/capabilities.py`：能力注册表、候选 / pending / usable、`capability_gate` 的「日K ← 源名」标签），代码是 TypeScript 自己写的。
   与 TSP 不同：TSP 偏好里存了不合法的源会静默回退默认，这里不回退。

@@ -46,7 +46,7 @@ export type AshareRouting = {
 
 export type SelectResult =
   | { ok: true }
-  /** unknown_source 没有这个数据源；not_declared 它没声明这项能力；not_ready 声明了但现在没就绪（reason 写原因）。 */
+  /** unknown_source 没有这个数据源；not_declared 它没声明这项能力；not_ready 声明了但现在没就绪（reason 写原因）。选回默认源（ashare）不校验，永远选得上。 */
   | { ok: false; error: 'unknown_source' | 'not_declared' }
   | { ok: false; error: 'not_ready'; reason: Reason }
 
@@ -139,6 +139,11 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
   const routing: AshareRouting = {
     matrix: () => routingMatrix(providers(), store.choices()),
     async select(capability, source) {
+      // 恢复默认永远选得上，哪怕内置没有这项能力（五档）：那一行回到「内置，没有这项数据」。
+      if (source === DEFAULT_ROUTE) {
+        await store.set(capability, source)
+        return { ok: true }
+      }
       const provider = providers().find((item) => item.id === source)
       if (!provider) return { ok: false, error: 'unknown_source' }
       if (!provider.provides.includes(capability)) return { ok: false, error: 'not_declared' }

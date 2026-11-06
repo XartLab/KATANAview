@@ -94,7 +94,9 @@ export function AshareRoutingPane({
               (item) => [item.id, t`${translateText(item.name)}（${translateText(item.reason.text)}）`] as const,
             ),
           ]
-          // 选定的源既不在候选也不在置灰里（不在了、不再提供这项能力）：照样显示它，灰着，原因写在右边的状态里。
+          // 默认源永远在（内置没有这项能力时它不在候选里，「恢复默认」靠它）；选定的源既不在候选也不在置灰里（不在了、不再提供这项能力）：
+          // 照样显示它，灰着，原因写在右边的状态里。
+          if (!options.some(([id]) => id === row.default)) options.push([row.default, translateText(row.defaultName)])
           if (!options.some(([id]) => id === row.effective)) options.push([row.effective, name])
           const disabledOptions = new Set(row.pending.map((item) => item.id))
           if (!row.candidates.some((item) => item.id === row.effective)) disabledOptions.add(row.effective)
@@ -112,7 +114,7 @@ export function AshareRoutingPane({
                   value={row.effective}
                   label={t`${label} 的数据源`}
                   options={options}
-                  disabled={row.candidates.length === 0}
+                  disabled={row.candidates.length === 0 && row.effective === row.default}
                   disabledOptions={disabledOptions}
                   onValue={(next) => void choose(row, next)}
                 />

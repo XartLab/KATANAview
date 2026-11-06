@@ -17,6 +17,9 @@ export type RouteRow = {
   /** 能力编号：directory、bars.daily、adjustFactors、quotes、bars.minute、depth5。 */
   id: string
   label: Text
+  /** 默认源的编号与名字：内置没有这项能力时它不在候选里，「恢复默认」靠它。 */
+  default: string
+  defaultName: Text
   effective: string
   effectiveName: Text
   usable: boolean
@@ -55,7 +58,9 @@ export function parseRow(value: unknown): RouteRow | null {
   if (!isRecord(value) || typeof value.id !== 'string' || typeof value.effective !== 'string') return null
   const label = parseText(value.label)
   const effectiveName = parseText(value.effectiveName)
-  if (label === null || effectiveName === null || typeof value.usable !== 'boolean') return null
+  const defaultName = parseText(value.defaultName)
+  if (label === null || effectiveName === null || defaultName === null || typeof value.default !== 'string') return null
+  if (typeof value.usable !== 'boolean') return null
   if (!Array.isArray(value.candidates) || !Array.isArray(value.pending)) return null
   const candidates = value.candidates.map(parseSource)
   const pending = value.pending.map((item) => {
@@ -69,6 +74,8 @@ export function parseRow(value: unknown): RouteRow | null {
   return {
     id: value.id,
     label,
+    default: value.default,
+    defaultName,
     effective: value.effective,
     effectiveName,
     usable: value.usable,

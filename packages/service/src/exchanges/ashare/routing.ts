@@ -223,6 +223,8 @@ export type RouteRow = {
   id: AshareCapabilityId
   label: Message
   default: string
+  /** 默认源的名字：内置没有这项能力（五档）时它不在候选里，界面要靠它给「恢复默认」一个选项。 */
+  defaultName: Text
   /** 生效源的编号与名字（选定的不在了，名字就是编号）。 */
   effective: string
   effectiveName: Text
@@ -251,6 +253,7 @@ export function routingMatrix(providers: readonly AshareProvider[], choices: Rou
       id,
       label: CAPABILITY_LABELS[id],
       default: DEFAULT_ROUTE,
+      defaultName: providers.find((provider) => provider.id === DEFAULT_ROUTE)?.name ?? DEFAULT_ROUTE,
       effective: resolved.effective,
       effectiveName: resolved.ok ? resolved.provider.name : (resolved.provider?.name ?? resolved.effective),
       usable: resolved.ok,

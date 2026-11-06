@@ -304,6 +304,25 @@ describe('目录与行情', () => {
     expect(router.info().capabilities.depth).toEqual({ ok: false, reason: { code: 'disconnected', text: 'off' } })
   })
 
+  it('恢复默认永远选得上，哪怕内置没有这项能力：选回内置，那一行回到「内置没有五档」', async () => {
+    const mine = stub('mine', ['depth5'], 20)
+    const { router } = setup([mine])
+    await router.routing.select('depth5', 'mine')
+    expect(router.routing.matrix().find((row) => row.id === 'depth5')).toMatchObject({
+      default: 'ashare',
+      defaultName: 'Builtin',
+      effective: 'mine',
+      usable: true,
+    })
+    expect(await router.routing.select('depth5', 'ashare')).toEqual({ ok: true })
+    expect(router.routing.matrix().find((row) => row.id === 'depth5')).toMatchObject({
+      effective: 'ashare',
+      usable: false,
+      reason: { code: 'source_unsupported' },
+    })
+    expect(router.info().capabilities.depth).toEqual(ashareInfo().capabilities.depth)
+  })
+
   it('路由变了、provider 的就绪变了，都会通知 watch', async () => {
     const listeners: (() => void)[] = []
     const mine = stub('mine', ['bars.daily'], 20, {
