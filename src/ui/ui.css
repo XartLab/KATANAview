@@ -325,6 +325,10 @@
 .k-sel-opt[data-highlighted]:not([data-selected]) {
   background: rgba(255, 255, 255, 0.05);
 }
+.k-sel-opt[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .k-sel-opt[data-selected] {
   background: rgba(255, 255, 255, 0.09);
   color: var(--ink-100);

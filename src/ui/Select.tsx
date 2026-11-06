@@ -13,6 +13,7 @@ export function Select({
   swatches,
   placeholder,
   disabled,
+  disabledOptions,
 }: {
   /** null：还没选，触发器里显示 placeholder。 */
   value: string | null
@@ -25,6 +26,8 @@ export function Select({
   placeholder?: string
   /** 灰着、打不开（原因由调用方写在旁边）。 */
   disabled?: boolean
+  /** 这些选项灰着、选不了（原因由调用方写在选项名里）。 */
+  disabledOptions?: ReadonlySet<string>
 }) {
   const items = options.map(([id, text]) => ({ value: id, label: text }))
   return (
@@ -47,7 +50,12 @@ export function Select({
           <BaseSelect.Popup className="k-sel-pop">
             <BaseSelect.List>
               {items.map((item) => (
-                <BaseSelect.Item key={item.value} value={item.value} className="k-sel-opt">
+                <BaseSelect.Item
+                  key={item.value}
+                  value={item.value}
+                  className="k-sel-opt"
+                  disabled={disabledOptions?.has(item.value)}
+                >
                   {swatches?.[item.value] && (
                     <span className="k-sel-swatch" style={{ background: swatches[item.value] }} aria-hidden="true" />
                   )}

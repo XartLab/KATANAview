@@ -255,10 +255,13 @@ msgstr "{0}. Click \"Recheck\" to reconnect."
 
 #. placeholder {0}: panelName(found.widget.kind)
 #. placeholder {0}: state.config.positionModeName
+#. placeholder {0}: translateText(item.name)
 #. placeholder {1}: displayName(found.workspace)
 #. placeholder {1}: state.config.positionMode
+#. placeholder {1}: translateText(item.reason.text)
 #: src/agent/ops.ts
 #: src/shell/AccountSummary.tsx
+#: src/shell/AshareRoutingPane.tsx
 msgid "{0}（{1}）"
 msgstr "{0} ({1})"
 
@@ -577,6 +580,19 @@ msgstr "{instrument} has no position, so there is nothing to protect"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.duplicateId"
 msgstr "{kind} has a duplicate id {id}"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} ← {name}"
+msgstr "{label} ← {name}"
+
+#. placeholder {0}: row.reason ? translateText(row.reason.text) : ''
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} ← {name}（不能用：{0}）"
+msgstr "{label} ← {name} (unavailable: {0})"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "{label} 的数据源"
+msgstr "Data source for {label}"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "{label}：{message}"
@@ -1683,6 +1699,14 @@ msgstr "A-share adjustment factors"
 #: src/connections/agent-trust.ts
 msgid "A 股快照"
 msgstr "A-share snapshot"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "A 股数据源"
+msgstr "China A-share data sources"
+
+#: src/shell/AshareRoutingPane.tsx
+msgid "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。"
+msgstr "Each kind of A-share data can be pointed at its own data source; the built-in \"China A-share public data\" is the default. When the chosen source cannot deliver, the reason is shown and no other source is substituted. Reopen a chart after changing a source for it to take effect."
 
 #: src/connections/dataset-names.ts
 msgid "A 股行情快照"
@@ -7400,6 +7424,7 @@ msgid "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_PR
 msgstr "The local service and the interface versions don't match (service {0}, interface {SERVICE_PROTOCOL}): update both to the same version"
 
 #. placeholder {0}: reply.status
+#: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
 msgid "本机服务回了 {0}"
@@ -7497,6 +7522,7 @@ msgstr "The local service isn't connected. Connect it to see and change the hist
 msgid "本机服务的回答不是 JSON"
 msgstr "The local service's reply is not JSON"
 
+#: src/connections/ashare-routing.ts
 #: src/connections/custom-sources.ts
 msgid "本机服务的回答形状不对"
 msgstr "The local service sent an unexpected answer"
@@ -7945,6 +7971,10 @@ msgstr "Not saved: the browser storage could not be written (full or disabled). 
 msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
 msgstr "Not created: the browser storage could not be written (full or disabled). You can try again."
 
+#: src/shell/AshareRoutingPane.tsx
+msgid "没改成"
+msgstr "Could not change it"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.noPriceNotional"
@@ -8153,6 +8183,10 @@ msgstr "No such action: {type}"
 #: packages/ledger/src/actions.ts
 msgid "ledger.batch.notFound"
 msgstr "No such batch"
+
+#: src/connections/ashare-routing.ts
+msgid "没有这个数据源"
+msgstr "No such data source"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -10278,6 +10312,15 @@ msgstr "{count} panels in this workspace have changed settings, indicators or dr
 msgid "ledger.batch.notPending"
 msgstr "This batch is not pending"
 
+#: src/connections/ashare-routing.ts
+msgid "这个数据源不提供这项数据"
+msgstr "This data source does not provide this data"
+
+#. placeholder {0}: translateText(reason.text)
+#: src/connections/ashare-routing.ts
+msgid "这个数据源现在不能用：{0}"
+msgstr "This data source is unavailable right now: {0}"
+
 #: src/shell/quick-search-model.ts
 msgid "这个格子放不下了"
 msgstr "This cell is full"
@@ -10550,6 +10593,7 @@ msgstr "Can't connect ({0}): check that OpenAlice is running on this machine and
 msgid "service.binance.cannotConnect"
 msgstr "Cannot connect to Binance market data ({error})"
 
+#: src/connections/ashare-routing.ts
 #: src/connections/connection-vault.ts
 #: src/connections/connection-view.ts
 #: src/connections/custom-sources.ts
