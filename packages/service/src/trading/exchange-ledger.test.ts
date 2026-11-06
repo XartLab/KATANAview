@@ -83,10 +83,10 @@ describe('连上的 OKX 模拟盘账户进台账', () => {
     manager.connect('c1')
     await until(() => account(records)[0]?.venue?.link === 'connected' && records.orders.size === 1, '连上后写进台账')
     expect([...records.trades.values()]).toMatchObject([
-      { kind: 'opening', side: 'buy', qty: '1', price: '60000', origin: 'adapter:okx' },
+      { kind: 'opening', side: 'buy', qty: '0.03', price: '60000', origin: 'adapter:okx' },
     ])
     expect([...records.orders.values()]).toMatchObject([
-      { exchangeOrderId: 'O-SEED', state: 'working', qty: '1', price: '59000', instrument: 'BTCUSDT-PERP.OKX' },
+      { exchangeOrderId: 'O-SEED', state: 'working', qty: '0.02', price: '59000', instrument: 'BTCUSDT-PERP.OKX' },
     ])
     expect(account(records)[0]!.venue!.mismatch).toEqual([])
     const accountId = account(records)[0]!.id
@@ -131,9 +131,9 @@ describe('连上的 OKX 模拟盘账户进台账', () => {
     await manager.configure('c1', demo)
     manager.connect('c1')
     await until(() => account(records)[0]?.venue?.link === 'connected' && records.orders.size === 1, '连上')
-    okx.account.fill('O-SEED', { tradeId: 'T-1', px: '59000', sz: '1' })
+    okx.account.fill('O-SEED', { tradeId: 'T-1', px: '59000', sz: '2' })
     await until(() => records.trades.size === 2, '成交推进来')
-    expect([...records.orders.values()][0]).toMatchObject({ state: 'filled', filledQty: '1' })
+    expect([...records.orders.values()][0]).toMatchObject({ state: 'filled', filledQty: '0.02' })
     expect([...records.trades.values()].find((item) => item.execId === 'T-1')).toMatchObject({
       side: 'buy',
       price: '59000',

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // OKX 账户 → 台账的回报（#1459，规格 #1455）：账户管理器把「交易所现在说了什么」换成与场所无关的回报，交给交易模块里的网关写台账
-// （网关是台账唯一的写者，决策记录 0029；这里只出数据，不碰台账）。数量保持交易所的单位（永续是张），不换算。
+// （网关是台账唯一的写者，决策记录 0029；这里只出数据，不碰台账）。
+// 数量一律换成基础币再交出去，与回放一致（用 ../mapping.ts 的 baseAmount：永续 张数 × ctVal，反向合约再 ÷ 价格）；
+// 目录里没有的品种换算不了，那一条不报（不猜单位），成交下一次同步会按成交号补上。
 import type {
   ExchangeIdentity,
   ReportedFill,
@@ -10,7 +12,11 @@ import type {
   VenueSnapshot,
 } from '@katanaview/execution'
 import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire'
+import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
+
+/** 品种 ref → 换算要的东西（面值、是否反向）。 */
+export type MetaByRef = ReadonlyMap<string, OkxMeta>
 
 /** 交易模块给账户管理器的接口：写入是同步的，调用方不等结果（台账没准备好时由交易模块排队）。 */
 export type ExchangeLedgerSink = {
@@ -45,8 +51,20 @@ const ORDER_STATES: Record<string, ReportedOrder['state']> = {
 
 const TIF: Record<string, string> = { post_only: 'post_only', fok: 'fok', ioc: 'ioc', optimal_limit_ioc: 'ioc' }
 
-export function reportedOrder(order: AccountOrder): ReportedOrder | null {
+/** 把 OKX 的数量换成基础币；换不了（目录里没有、反向合约没有价格）是 null。 */
+function inBase(metas: MetaByRef, ref: string, size: number, price: number | null): number | null {
+  const meta = metas.get(ref)
+  if (!meta) return null
+  const base = baseAmount(meta, size, price ?? 0)
+  return size > 0 && base <= 0 ? null : base
+}
+
+export function reportedOrder(order: AccountOrder, metas: MetaByRef): ReportedOrder | null {
   if (!order.ref) return null
+  const price = order.price ?? order.avgFillPrice
+  const qty = inBase(metas, order.ref, order.size, price)
+  const filled = inBase(metas, order.ref, order.filled, order.avgFillPrice ?? price)
+  if (qty === null || filled === null) return null
   return {
     exchangeOrderId: order.id,
     clientId: order.clientId || null,
@@ -56,9 +74,9 @@ export function reportedOrder(order: AccountOrder): ReportedOrder | null {
     tif: TIF[order.kind] ?? null,
     // 认不得的终态（OKX 以后加的）按撤销记：台账只有六个状态，不留「未知」
     state: ORDER_STATES[order.state] ?? 'canceled',
-    qty: decimalOf(order.size),
+    qty: decimalOf(qty),
     price: order.price === null ? null : decimalOf(order.price),
-    filledQty: decimalOf(order.filled),
+    filledQty: decimalOf(filled),
     avgPrice: order.avgFillPrice === null ? null : decimalOf(order.avgFillPrice),
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
@@ -66,14 +84,16 @@ export function reportedOrder(order: AccountOrder): ReportedOrder | null {
   }
 }
 
-export function reportedFill(fill: AccountFill): ReportedFill | null {
+export function reportedFill(fill: AccountFill, metas: MetaByRef): ReportedFill | null {
   if (!fill.ref) return null
+  const qty = inBase(metas, fill.ref, fill.size, fill.price)
+  if (qty === null) return null
   return {
     execId: fill.tradeId,
     exchangeOrderId: fill.orderId || null,
     instrument: fill.ref,
     side: fill.side,
-    qty: decimalOf(fill.size),
+    qty: decimalOf(qty),
     price: decimalOf(fill.price),
     time: fill.time,
     fee: fill.fee !== 0 && fill.feeCcy ? { amount: decimalOf(fill.fee), currency: fill.feeCcy } : null,
@@ -83,25 +103,26 @@ export function reportedFill(fill: AccountFill): ReportedFill | null {
 
 const present = <T>(item: T | null): item is T => item !== null
 
-export function reportedPositions(state: AccountState): ReportedPosition[] {
-  return state.positions.flatMap((position) =>
-    position.ref
-      ? [
-          {
-            instrument: position.ref,
-            qty: decimalOf(position.side === 'long' ? position.size : -position.size),
-            avgPrice: position.avgPrice === null ? null : decimalOf(position.avgPrice),
-          },
-        ]
-      : [],
-  )
+export function reportedPositions(state: AccountState, metas: MetaByRef): ReportedPosition[] {
+  return state.positions.flatMap((position) => {
+    if (!position.ref) return []
+    const size = inBase(metas, position.ref, position.size, position.avgPrice)
+    if (size === null) return []
+    return [
+      {
+        instrument: position.ref,
+        qty: decimalOf(position.side === 'long' ? size : -size),
+        avgPrice: position.avgPrice === null ? null : decimalOf(position.avgPrice),
+      },
+    ]
+  })
 }
 
-export function snapshotOf(state: AccountState, at: number): VenueSnapshot {
+export function snapshotOf(state: AccountState, metas: MetaByRef, at: number): VenueSnapshot {
   return {
-    orders: state.orders.map(reportedOrder).filter(present),
-    fills: state.fills.map(reportedFill).filter(present),
-    positions: reportedPositions(state),
+    orders: state.orders.map((order) => reportedOrder(order, metas)).filter(present),
+    fills: state.fills.map((fill) => reportedFill(fill, metas)).filter(present),
+    positions: reportedPositions(state, metas),
     hedge: isHedge(state.config),
     at,
   }
@@ -111,6 +132,11 @@ export function incrementOf(
   orders: readonly AccountOrder[],
   fills: readonly AccountFill[],
   hedge: boolean,
+  metas: MetaByRef,
 ): VenueIncrement {
-  return { orders: orders.map(reportedOrder).filter(present), fills: fills.map(reportedFill).filter(present), hedge }
+  return {
+    orders: orders.map((order) => reportedOrder(order, metas)).filter(present),
+    fills: fills.map((fill) => reportedFill(fill, metas)).filter(present),
+    hedge,
+  }
 }

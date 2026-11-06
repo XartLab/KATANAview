@@ -34,7 +34,7 @@ import {
   toOrder,
   toPosition,
 } from './mapping.ts'
-import { identityOf, incrementOf, isHedge, snapshotOf, type ExchangeLedgerSink } from './ledger-sink.ts'
+import { identityOf, incrementOf, isHedge, snapshotOf, type ExchangeLedgerSink, type MetaByRef } from './ledger-sink.ts'
 import { OkxApiError, type OkxFailureCategory, type OkxPrivateRest } from './rest.ts'
 import type { OkxPrivateStream } from './stream.ts'
 import type { OkxPrivatePush } from './types.ts'
@@ -235,6 +235,8 @@ export type OkxAccountManagerOptions = {
   /** 读全量失败后第几次重试等多久，毫秒。 */
   retryMs?: (failures: number) => number
   log?: (message: string) => void
+  /** 品种目录（ref → 面值等）：台账回报把张数换成基础币要用；读不到目录这一次就不报（不猜单位）。 */
+  metas?: () => Promise<MetaByRef>
 }
 
 const FILL_PAGE = 100
@@ -279,11 +281,29 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   const reportLink = (state: 'connected' | 'disconnected') => {
     if (ledgerSink && reported) ledgerSink.link(identityOf(reported.uid, reported.env), state, reported.hedge)
   }
+  // 换算要等品种目录，所以回报排成一条队（快照、增量不乱序）；等的这段里通道断了或换了会话的，这一条作废。
+  let reportChain: Promise<void> = Promise.resolve()
+  const reportLater = (write: (sink: ExchangeLedgerSink, metas: MetaByRef) => void) => {
+    const at = generation
+    reportChain = reportChain.then(async () => {
+      if (!ledgerSink || !options.metas) return
+      try {
+        const metas = await options.metas()
+        if (at !== generation || link !== 'live') return
+        write(ledgerSink, metas)
+      } catch (error) {
+        options.log?.(
+          `OKX 账户回报没写进台账（读不到品种目录）：${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+    })
+  }
   const reportSnapshot = () => {
     const config = state.config
     if (!ledgerSink || !config) return
     reported = { uid: config.uid, env: 'demo', hedge: isHedge(config) }
-    ledgerSink.snapshot(identityOf(config.uid, 'demo'), snapshotOf(state, now()))
+    const snapshotState = state
+    reportLater((sink, metas) => sink.snapshot(identityOf(config.uid, 'demo'), snapshotOf(snapshotState, metas, now())))
   }
 
   let stopSession: (() => void) | null = null
@@ -653,7 +673,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const orders = events.flatMap((event) => (event.type === 'orders' ? event.orders : []))
     const fills = events.flatMap((event) => (event.type === 'fills' ? event.fills : []))
     if (orders.length === 0 && fills.length === 0) return
-    ledgerSink.update(identityOf(config.uid, 'demo'), incrementOf(orders, fills, isHedge(config)))
+    const hedge = isHedge(config)
+    reportLater((sink, metas) => sink.update(identityOf(config.uid, 'demo'), incrementOf(orders, fills, hedge, metas)))
   }
 
   function endSession() {

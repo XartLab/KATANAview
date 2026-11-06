@@ -337,9 +337,21 @@ describe('gateway.reports：交易所账户写进台账', () => {
         orders: [order()],
       }),
     )
-    expect(accounts()[0]).toMatchObject({ positionMode: 'hedge' })
+    // 界面据 venue.hedge 在账户面板写「对冲持仓模式暂不对账」，不能静默
+    expect(accounts()[0]).toMatchObject({ positionMode: 'hedge', venue: { hedge: true, baselined: false } })
     expect(trades()).toHaveLength(0)
     expect(orders()).toHaveLength(1)
+  })
+
+  it('数量是基础币：0.03 BTC 开仓后 0.03 BTC 平在 61000，已平盈亏是 30（不是把张数当币算出的 3000）', async () => {
+    const { gateway, ledger, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot({ positions: [{ instrument: PERP, qty: '0.03', avgPrice: '60000' }] }))
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [],
+      fills: [fill({ execId: 'F-9', side: 'sell', qty: '0.03', price: '61000', time: T + 500 })],
+    })
+    expect(ledger.derive().summary(accounts()[0]!.id)?.closedPnl).toMatchObject([{ amount: '30', currency: 'USDT' }])
   })
 
   it('服务重启：上次留下的「已连」全部标成断开', async () => {

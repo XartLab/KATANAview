@@ -60,8 +60,8 @@ export type FakeAccount = {
   ): OkxFillRaw
   cancel(ordId: string, options?: PushOptions): void
   /**
-   * 放一笔持仓和一张挂单，e2e 与台账接入的测试用（#1459）：BTC-USDT-SWAP 多 1 张（均价 60000，持仓号 P-SEED），
-   * 同品种一张限价买单 1 张 @59000（委托号 O-SEED，tag 不是我们的）。没有成交记录，所以台账那边要用对账补齐成交才推得出这笔持仓。
+   * 放一笔持仓和一张挂单，e2e 与台账接入的测试用（#1459）：BTC-USDT-SWAP 多 3 张（面值 0.01，即 0.03 BTC；均价 60000，持仓号 P-SEED），
+   * 同品种一张限价买单 2 张 @59000（委托号 O-SEED，tag 不是我们的）。没有成交记录，所以台账那边要用对账补齐成交才推得出这笔持仓。
    * 默认不推（连上之前放，连上以后读全量读到）。
    */
   seedHolding(options?: PushOptions): void
@@ -361,8 +361,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     allFills: () => fills,
     seedHolding(options) {
       const push = { push: options?.push ?? false }
-      api.setPosition({ posId: 'P-SEED', instId: 'BTC-USDT-SWAP', pos: '1', avgPx: '60000' }, push)
-      api.placeOrder({ ordId: 'O-SEED', instId: 'BTC-USDT-SWAP', side: 'buy', px: '59000', sz: '1' }, push)
+      api.setPosition({ posId: 'P-SEED', instId: 'BTC-USDT-SWAP', pos: '3', avgPx: '60000' }, push)
+      api.placeOrder({ ordId: 'O-SEED', instId: 'BTC-USDT-SWAP', side: 'buy', px: '59000', sz: '2' }, push)
     },
   }
 

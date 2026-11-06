@@ -13,10 +13,12 @@ import {
   type TradingFactory,
 } from '../../sources.ts'
 import { createOkxConnectionAdmin } from './account/admin.ts'
+import type { MetaByRef } from './account/ledger-sink.ts'
 import { createOkxAccountManager, type OkxAccountManager } from './account/manager.ts'
 import { createOkxPrivateRest } from './account/rest.ts'
 import { createOkxPrivateStream } from './account/stream.ts'
 import { createOkxAdapter, type OkxAdapter } from './adapter.ts'
+import { toInstrument, type OkxMeta } from './mapping.ts'
 import { createOkxRest, type OkxRestOptions } from './rest.ts'
 import { createOkxStream, type OkxStreamOptions } from './stream.ts'
 
@@ -58,9 +60,29 @@ export type LiveSourcesOptions = {
 }
 
 export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources {
+  const rest = createOkxRest({ network: options.network, ...options.rest })
+  // 台账回报换算数量要的品种目录（面值、是否反向）：读成功的缓存着，失败不留（下次再读）
+  let metas: Promise<MetaByRef> | null = null
+  const loadMetas = (): Promise<MetaByRef> => {
+    if (metas) return metas
+    const loading = Promise.all([rest.instruments('SPOT'), rest.instruments('SWAP')]).then((lists) => {
+      const byRef = new Map<string, OkxMeta>()
+      for (const raw of lists.flat()) {
+        const mapped = toInstrument(raw)
+        if (mapped && !byRef.has(mapped.meta.ref)) byRef.set(mapped.meta.ref, mapped.meta)
+      }
+      return byRef
+    })
+    metas = loading
+    loading.catch(() => {
+      if (metas === loading) metas = null
+    })
+    return loading
+  }
   const account = options.vault
     ? createOkxAccountManager({
         vault: options.vault,
+        metas: loadMetas,
         makeRest: (credentials, env) =>
           createOkxPrivateRest({ credentials, env, baseUrl: options.account?.baseUrl, network: options.network }),
         makeStream: (credentials) =>
@@ -68,7 +90,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
       })
     : null
   const adapter = createOkxAdapter({
-    rest: createOkxRest({ network: options.network, ...options.rest }),
+    rest,
     stream: createOkxStream({ network: options.network, ...options.stream }),
     ...(options.historyCache ? { historyCache: options.historyCache } : {}),
     ...(options.onReconnect ? { onReconnect: options.onReconnect } : {}),
