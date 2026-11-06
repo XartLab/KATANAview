@@ -9,3 +9,4 @@ export { isSimCnDragonTiger, querySimCnDragonTiger, simCnDragonTigerSpecs } from
 export { isSimCnChanges, querySimCnChanges, simCnChangesSpecs } from './cn-changes'
 export { isSimCnBoards, querySimCnBoards, simCnBoardSpecs } from './cn-boards'
 export { isSimCnSnapshot, querySimCnSnapshot, simCnSnapshotSpecs } from './cn-snapshot'
+export { createSimDataSource, simInstrumentId } from './standard'

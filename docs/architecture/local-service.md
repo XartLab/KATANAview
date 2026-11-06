@@ -280,6 +280,12 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 开发与测试的模拟行情有一张确定性的 `sim.movers`（模拟涨跌排行，`@katanaview/market/sim`），正式构建里没有。
 加密的标准数据集 `crypto.tickers`（#705，市场包 `wire/crypto.ts`）：一个数据源里 USDT 计价、正在交易的现货与永续的 24 小时行情（最新价、涨跌幅、最高最低、成交额、资金费率，百分比写百分数），筛选器面板用它。币安提供（`binance/tickers.ts`：现货 `ticker/24hr?type=MINI`、U 本位 `ticker/24hr` 与 `premiumIndex`，整张缓存 10 秒；一个产品取不到时给另一半、`source.difference` 写缺了哪一半），模拟行情也有一张。
 
+### 数据接口标准 v1（决策记录 0044，#1613）
+
+数据层的目标形状：记录照 DBN 的 schema 体系（K 线、逐笔、盘口、品种定义、统计、状态，加 A 股的复权因子与除权除息，以及我们已在用的强平与全深度盘口增量两个扩展，K 线可带成交额），价格、数量是 1e-9 刻度的定点整数，品种 id 是「代码.场所」，数据源分 `request`（历史）与 `subscribe`（实时）两半，能力声明是「场所 × schema × 历史或实时」。
+契约只在 `@katanaview/market/wire`（`wire/standard/`，zod，导出 JSON Schema 到 `packages/market/schema/`），每个 schema 有一套一致性测试（`packages/market/src/conformance/`），任何源过同一套才能接入。
+**这一版只立了标准与一致性套件，线上协议、能力声明、现有连接器还是上面写的样子**；迁移（品种 id 换成「代码.场所」、`Datafeed` 换成 `request` / `subscribe`、能力声明换键）在 #1613 的后续票里。
+
 ### 回放的时钟
 
 回放的状态仍在前端（`src/connections/replay.ts`），前端用 `replay.set` 把时钟参数 `{ session, rev, step, speed, playing, wall, time }` 同步给服务（`rev` 单调，服务只收更大的，所以重发、乱序都无害）。
