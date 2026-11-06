@@ -298,7 +298,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       }
       let oldest = Number.POSITIVE_INFINITY
       for (const row of page) {
-        const parsed = toBar(row)
+        const parsed = toBar(row, meta)
         if (!parsed) continue
         oldest = Math.min(oldest, parsed.time)
         if (query.start !== undefined && parsed.time < query.start) {
@@ -430,7 +430,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
             stops.push(
               stream.subscribe({ channel: candleChannel(bar), instId: meta.instId }, (push) => {
                 if (pushFailure(push, onStatus) || push.kind !== 'data') return
-                emit(push.data.flatMap((row) => (Array.isArray(row) ? (toBar(row as string[]) ?? []) : [])))
+                emit(push.data.flatMap((row) => (Array.isArray(row) ? (toBar(row as string[], meta) ?? []) : [])))
               }),
               // 断线重连之后补上断线期间的 K 线（至少从最后一根起）。
               trackLink(onStatus, () => {

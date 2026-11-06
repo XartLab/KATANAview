@@ -161,7 +161,9 @@ describe('K 线', () => {
     await until(() => rig.fake.subscriptions.some((item) => item.channel === 'candle1m'), '订阅 candle1m')
     await until(() => got.last()?.live === true, '状态在线')
     const time = fakeBarTime(0, MINUTE)
-    rig.fake.push('candle1m', 'BTC-USDT', { data: [[String(time), '100', '110', '95', '105', '8', '2.5', '260', '0']] })
+    rig.fake.push('candle1m', 'BTC-USDT', {
+      data: [[String(time), '100', '110', '95', '105', '2.5', '260', '260', '0']],
+    })
     await until(() => got.items.length === 1, '收到 K 线')
     expect(got.items[0]).toEqual({ time, open: 100, high: 110, low: 95, close: 105, volume: 2.5 })
     stop()
@@ -178,7 +180,7 @@ describe('K 线', () => {
     await until(() => rig.fake.subscriptions.some((item) => item.channel === 'candle1m'), '订阅 candle1m')
     await until(() => got.last()?.live === true, '状态在线')
     const time = fakeBarTime(5, MINUTE)
-    rig.fake.push('candle1m', 'BTC-USDT', { data: [[String(time), '1', '2', '0.5', '1.5', '8', '2.5', '4', '1']] })
+    rig.fake.push('candle1m', 'BTC-USDT', { data: [[String(time), '1', '2', '0.5', '1.5', '2.5', '4', '4', '1']] })
     await until(() => got.items.length === 1, '收到那根')
     rig.fake.dropSockets()
     await until(() => got.statuses.some((item) => !item.live), '掉线')
