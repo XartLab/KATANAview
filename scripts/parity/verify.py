@@ -7,7 +7,7 @@ args = [a for a in sys.argv[1:] if a != '--counts']
 root = args[0]
 counts = '--counts' in sys.argv[1:]
 STATUS = ['有', '部分', '没有', '等后端', '不做']
-files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP'}
+files = {'atas-x': 'ATAS', 'tradingview': 'TV', 'openmarket': 'OM', 'tsp': 'TSP', 'qmt': 'QMT'}
 def rows(f):
     out = []
     sec = None
@@ -74,6 +74,7 @@ for f, tag in files.items():
     if got != want: bad += 1; print('README FILE MISMATCH', f, got, want)
 pk = collections.defaultdict(collections.Counter)
 for tag, r in allrows.items():
+    if tag == 'QMT': continue  # QMT 表的缺口行暂归跟踪票 #1642，工作包表没有 QMT 这一列
     for sec, st, p in r: pk[p][tag] += 1
 for m in re.finditer(r'\| \[#(\d+)\]\(https[^)]*\) \| ([^|]*)\| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \|', readme):
     p = m.group(1); got = list(map(int, m.groups()[2:]))

@@ -15,8 +15,25 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. 行情与看盘 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **合计** | **0** | **0** | **0** | **0** | **0** | **0** |
+| 1. 行情与看盘 | 20 | 2 | 8 | 7 | 3 | 0 |
+| 2. 数据下载与本地数据 | 9 | 1 | 6 | 2 | 0 | 0 |
+| 3. A 股基础数据 | 15 | 2 | 4 | 9 | 0 | 0 |
+| 4. 选股与全市场监控 | 6 | 0 | 2 | 4 | 0 | 0 |
+| 5. 策略编辑器与运行机制 | 13 | 0 | 1 | 12 | 0 | 0 |
+| 6. 回测 | 11 | 0 | 4 | 7 | 0 | 0 |
+| 7. 模型交易 | 9 | 1 | 3 | 3 | 2 | 0 |
+| 8. 下单与委托类型 | 13 | 0 | 8 | 2 | 3 | 0 |
+| 9. 算法交易与拆单 | 10 | 0 | 0 | 10 | 0 | 0 |
+| 10. 组合（篮子）交易 | 6 | 0 | 1 | 5 | 0 | 0 |
+| 11. 条件单、触价与定时 | 4 | 0 | 2 | 2 | 0 | 0 |
+| 12. 风控与账户 | 9 | 0 | 5 | 3 | 1 | 0 |
+| 13. 交易查询与回报 | 9 | 0 | 5 | 0 | 4 | 0 |
+| 14. 融资融券 | 6 | 0 | 0 | 0 | 6 | 0 |
+| 15. 新股、ETF、转债、期权、期货、港股通 | 7 | 0 | 0 | 4 | 3 | 0 |
+| 16. xtquant 与 miniQMT | 8 | 0 | 2 | 1 | 5 | 0 |
+| 17. 券商版与投研端、登录与通信 | 4 | 0 | 1 | 3 | 0 | 0 |
+| 18. 迁移与生态 | 2 | 0 | 0 | 2 | 0 | 0 |
+| **合计** | **161** | **6** | **52** | **76** | **27** | **0** |
 
 ## 1. 行情与看盘（行情界面、键盘精灵、分时与多股、自选板块、Level2）
 
@@ -41,6 +58,7 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | K17 | 沪深港通与北向资金 | 北向、南向资金流（`get_north_finance_change`，品种 `FFFFFF.SGT`，周期 `northfinancechange1m` 等）、沪深港通持股明细与统计（`get_hkt_details`、`get_hkt_statistics`） | 没有 | 没有北向数据集；对应 TSP 表的外部资金一类 | [#447] | `dict/stock` § 北向南向资金；`inner/data_function` § get_north_finance_change、get_hkt_details |
 | K18 | 资金流向与订单流 | 逐笔成交统计（`transactioncount1d` / `1m`）、订单流（`orderflow1m`，别的周期由 1m 合成）；VIP 数据，先 `download_history_data` 再取，订单流只提供 1m 下载 | 等后端 | 订单流、成交 delta 在图表层有（ATAS 对齐表），数据源是加密的逐笔；A 股逐笔没有接 | [#1642] | `dict/stock` § 获取股票资金流向数据、订单流数据；`fresh/rookie` § VIP 函数列表 |
 | K19 | 龙虎榜与问董秘 | `get_longhubang` 取龙虎榜；「问董秘」数据（`dict/stock` 有示例） | 部分 | 龙虎榜日榜与席位有公开数据版（`cn.dragonTiger`、`cn.dragonTigerSeats`）；问董秘没有 | [#447] | `inner/data_function` § get_longhubang；`dict/stock` § 获取问董秘数据 |
+| K20 | 委托在千档队列中的排名 | `xtdata.get_order_rank()`：取一笔委托在千档队列里的位置（xtquant_250807 起，需要投研版本） | 没有 | 没有；排队位置要 L2 与千档数据（ATAS 对齐表里 DOM 的排队估计另算） | [#1642] | `native/download_xtquant` § xtquant_250807 |
 
 ## 2. 数据下载与本地数据（数据管理、定时下载、xtdata 的取数方式）
 
@@ -147,8 +165,8 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | O06 | 市价保护限价 | 选市价类型时 price 当保护限价（0 到 9999），0 表示涨跌停价；融券卖出、集合竞价阶段不允许市价 | 没有 | 没有保护限价；集合竞价阶段的规则在 `rules-cn.ts`（可否撤单），下单侧没有读它拦市价 | [#172] | `inner/enum_constants` § prType（关于使用市价指令的说明） |
 | O07 | 盘后定价 | prType 49：科创板盘后固定价格 | 部分 | 交易规则有盘后固定价格时段（15:05 到 15:30，2026-07-06 起沪深全 A 股）；下单入口没有这个价格类型 | [#172] | `inner/enum_constants` § prType（49） |
 | O08 | 撤单 | `cancel(orderId, accountId, accountType)`：按委托号撤，返回是否发出撤单信号 | 等后端 | 网关有 `cancel`、`cancelAll`；A 股通道没有 | [#172] | `inner/trading_function` § cancel |
-| O09 | 撤单窗口与竞价阶段 | 开盘集合竞价 9:20 后不可撤、收盘集合竞价不可撤（知识库没有逐条列，规则在交易所） | 部分 | `rules-cn.ts` 按时段给「可否撤单」；网关是否按它拦撤单没有读到，待核对 | [#172] | 待核对：知识库没有时段说明；我们的依据是深交所《交易规则（2026 年修订）》（`rules-cn.ts` 的注释） |
-| O10 | T+1 可用与整手 | 持仓有「可用数量」；买入一手 100 股起（科创板 200 股起） | 部分 | 交易规则有整手、最小量与 T+1 / T+0 结算；网关下单前按它校验、卖出按可用量拦：没有读到，待核对 | [#172] | `native/xttrader` § XtPosition（可用数量）；规则见 `rules-cn.ts` |
+| O09 | 撤单窗口与竞价阶段 | 开盘集合竞价 9:20 后不可撤、收盘集合竞价不可撤（知识库没有逐条列，规则在交易所） | 部分 | `rules-cn.ts` 按时段给「可否撤单」；网关与回放场所是否按它拦撤单，没有读到 A 股的接线，待核对 | [#172] | 待核对：知识库没有时段说明；我们的依据是深交所《交易规则（2026 年修订）》（`rules-cn.ts` 的注释） |
+| O10 | T+1 可用与整手 | 持仓有「可用数量」；买入一手 100 股起（科创板 200 股起） | 部分 | 交易规则有整手、最小量与 T+1 / T+0 结算；网关（回放场所的 `MatchRules`）是否按它校验整手、卖出是否按 T+1 可用量拦，没有读到 A 股的接线，待核对 | [#172] | `native/xttrader` § XtPosition（可用数量）；规则见 `rules-cn.ts` |
 | O11 | 涨跌停控制 | `limitControl`：涨停不卖、跌停不买；价格超出涨跌停被柜台废单 | 部分 | 价格限制在交易规则里；下单入口不替用户拦；没有「涨停不卖」开关 | [#1642] | `inner/trading_function` § smart_algo_passorder（limitControl） |
 | O12 | 投资备注与委托标记 | `userOrderId` / `order_remark`；极简客户端限 24 个英文字符（一个汉字占 3 个），超出丢弃，大 QMT 不限 | 部分 | 网关的 `clOrdId` 由网关生成、可重新认领；没有用户填的备注字段进委托 | [#1642] | `native/question_function` § 下单后查询委托的投资备注只有前半部分 |
 | O13 | 同步与异步报撤单 | xttrader：`order_stock` 同步返回委托号、`order_stock_async` 异步（回调里拿委托号）、`cancel_order_stock` / `cancel_order_stock_async` | 部分 | 网关是异步的：发出、回执、部分成交、终态；发出后没回报标「待核实」、不自动重发 | [#172] | `native/xttrader` § 操作接口、回调类 |
@@ -166,6 +184,7 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | A07 | 券商专属算法 | 下单类型枚举里有中信建投、中信证券、金纳、爵士、华创、华润、广发、回转算法、隔时交易、主动算法、智能算法等，由券商开通 | 没有 | 建议不做：各券商自家算法接口各异、要券商开通；先做自己的拆单（A01 到 A05） | [#171] | `inner/enum_constants` § 下单类型（OTP_ZXJT 到 OTP_GUANGFA） |
 | A08 | 任务控制 | 算法与组合单是「任务」：`cancel_task`、`pause_task`、`resume_task`；`get_trade_detail_data(..., 'TASK')` 列任务；`task_callback` 推任务状态变化 | 没有 | 没有「任务」这一级；运行中心的暂停与恢复是对策略实例的，不是对一张拆单的 | [#1642] | `inner/trading_function` § cancel_task、pause_task、resume_task；`inner/callback_function` § task_callback |
 | A09 | 触价单笔委托 | 下单类型 6、7：普通或算法交易的触价单笔委托；拆单参数里 `UseTrigger`、`TriggerType`、`TriggerPrice`（最新价大于或小于触发价才下） | 没有 | 没有；网关有止损、止损限价单（交易所式的触发），不是「到价后才开始拆」 | [#1642] | `inner/enum_constants` § 下单类型；`inner/trading_function` § algo_passorder |
+| A10 | xtquant 的智能算法接口 | xtquant_250807（2025-12-19）起 xttrader 支持智能算法：`get_smart_algo_param` 取参数配置、`smart_algo_order_async` 下单、`query_smart_algo_task` 查任务、`cancel_smart_algo_task_async` 撤任务；此前 xttrader 数据字典页没有算法单 | 没有 | 没有；同 A04 | [#1642] | `native/download_xtquant` § xtquant_250807；`native/xttrader`（数据字典页没有算法单） |
 
 ## 10. 组合（篮子）交易（股票篮子、一键买卖、账号组、套利）
 
@@ -177,6 +196,95 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | T04 | 组合买入 / 卖出 | opType 25、26（沪深港通同号） | 没有 | 没有 | [#1642] | `inner/enum_constants` § opType（组合交易） |
 | T05 | 账号组 | 1201、1202 等：对一个账号组的操作等于对组里每个账号做一样的操作；2201 到 2203 是组合加账号组 | 没有 | 没有，一个账户一个网关；多账户一键下单待定 | [#1642] | `inner/enum_constants` § orderType（账号组） |
 | T06 | 组合套利 | 篮子加一个期货合约做对冲，账号写「股票账号, 期货账号」，price 当套利比例；opType 40 到 49 是期货组合开平 | 没有 | 建议不做：先股票现货；期货与股指对冲见 S 节 | [#171] | `inner/trading_function` § passorder（accountID、orderCode 说明） |
+
+## 11. 条件单、触价与定时（知识库没有逐项文档的部分）
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| C01 | 条件单 | 券商版 QMT 的界面功能（价格到位自动下单一类），知识库没有对应的页面 | 部分 | 价格告警在服务里判（0041）；网关有止损、止损限价单；没有「条件满足后自动下一张单」的条件单。QMT 的条件种类读不到，待核对 | [#162] | 待核对：知识库搜不到条件单的说明页 |
+| C02 | 触价下单（函数式） | 拆单参数里 `UseTrigger`、`TriggerType`（最新价大于或小于）、`TriggerPrice`；下单类型 6、7 为触价单笔委托 | 没有 | 同 A09 | [#1642] | `inner/trading_function` § algo_passorder；`inner/enum_constants` § 下单类型 |
+| C03 | 定时任务 | `ContextInfo.run_time(funcName, period, startTime)`、`schedule_run`：按周期（如 `180nSecond`）调回调；`cancel_schedule_run` 取消 | 没有 | 没有策略运行时；服务里 A 股公开数据每个交易日 15:05 后存档是服务自己的任务，不是用户任务 | [#169] | `inner/system_function` § schedule_run、run_time、cancel_schedule_run |
+| C04 | 止盈止损（保护单） | 知识库没有独立章节；VIP 函数列表里有「止盈价」一类数据，具体字段没读到 | 部分 | 网关有括号单与持仓保护单（`setProtection`）；A 股场所没有 | [#172] | 待核对：`fresh/rookie` § VIP 函数列表只提到名称 |
+
+## 12. 风控与账户（风控、账号状态、资金划拨、模拟账号）
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| R01 | 风控 | 券商版 QMT 的风控由券商柜台与管理端设置；知识库没有终端侧风控的页面 | 部分 | 我们的风险限额（日亏、日盈、连亏、笔数、总敞口、Top-1 集中度，三档响应）与全局交易锁在网关里；只管在软件里下单的账户，A 股账户还没有 | [#172] | 待核对：知识库没有风控页面；我们的依据是[风险限额](../user/risk-limits.md) |
+| R02 | 账号状态与掉线 | 状态：无效、正常、连接中、登陆中、失败、初始化中、数据刷新校正中、收盘后、穿透副链接断开、系统停用、用户停用；`account_callback`、`on_account_status`、`on_disconnected` 推送 | 等后端 | 引擎桥有「没有回音」提示、网关有「待核实」；A 股通道的账号状态没有 | [#172] | `native/xttrader` § 账号状态 account_status、回调类；`inner/callback_function` § account_callback |
+| R03 | 账号信息查询 | `query_account_infos`：账号类型、资金账号、登录状态 | 部分 | 账户面板列账户与来源（回放、模拟、实盘、手工、导入）；A 股券商账户没有 | [#172] | `native/xttrader` § 其他查询接口 |
+| R04 | 资金划拨 | `fund_transfer`：普通柜台与极速柜台之间、沪深节点之间划拨资金 | 没有 | 建议不做：券商柜台内部操作，不属于交易面板 | [#171] | `native/xttrader` § 操作接口、划拨方向 transfer_direction |
+| R05 | 普通柜台资金与持仓查询 | `query_com_fund`、`query_com_position`：极速柜台之外的普通柜台账户 | 没有 | 建议不做：同 R04 | [#171] | `native/xttrader` § 其他查询接口 |
+| R06 | 外部成交导入 | `sync_transaction_from_external`（2024-06-27 加）：把外部成交录入 QMT 账户 | 部分 | 台账有手工录入与 CSV 导入，记已经发生的事，不是下单，不经网关（0016）；没有向券商侧回写 | [#1642] | `native/xttrader` § 版本信息、操作接口 |
+| R07 | 迅投模拟账号 | 股票 200xxxx、期货 100xxxx、期权 600xxxx；投研账号新注册 14 天模拟体验；VIP 客户端可模拟交易，支持股票、期货、股票期权；券商 QMT 的模拟账号找券商 | 部分 | 模拟盘指交易所的模拟盘（OKX）加回放账户；A 股没有模拟账号，也没有本地纸面撮合（产品稿待定第 6 条建议不做） | [#172] | `inner/interface_operation` § 配置/获取模拟账号 |
+| R08 | 账号类型 | 期货、股票、信用、期货期权、股票期权、沪港通、深港通 | 部分 | 台账账户有来源与币种，没有这七类 | [#172] | `native/xttrader` § 账号类型 account_type |
+| R09 | 银证转账 | xtquant_250516（2025-05-16）起 xttrader 支持银行信息查询 `query_bank_info`、银行账户余额 `query_bank_amount`、银证转入 `bank_transfer_in`、转出 `bank_transfer_out`、银行卡流水 `query_bank_transfer_stream`；同版本支持期货与期权资金互转 | 没有 | 建议不做：资金出入属于券商与银行，不属于交易面板（交易文档待定清单没有，是我们的建议） | [#171] | `native/download_xtquant` § xtquant_250516 |
+
+## 13. 交易查询与回报（资产、委托、成交、持仓、主推回调）
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| Q01 | 资产查询 | `query_stock_asset` / `ACCOUNT`：资金账号、可用与冻结金额、持仓市值、总资产 | 等后端 | 台账与账户面板有余额、权益；A 股账户没有数据 | [#172] | `native/xttrader` § XtAsset、股票查询接口；`inner/trading_function` § get_trade_detail_data |
+| Q02 | 委托查询 | `query_stock_orders`（可只查可撤）：证券代码、委托编号、柜台合同编号、类型、数量价格、成交数量均价、状态、策略名、备注 | 等后端 | 订单面板有；缺 A 股数据 | [#172] | `native/xttrader` § XtOrder |
+| Q03 | 成交查询 | `query_stock_trades`：成交编号、时间、价格、数量、金额 | 等后端 | 成交表有；缺 A 股数据 | [#172] | `native/xttrader` § XtTrade |
+| Q04 | 持仓查询 | `query_stock_positions`：持仓、可用、冻结、在途数量、成本价、市值 | 等后端 | 仓位表有；A 股「可用」与「在途」要通道 | [#172] | `native/xttrader` § XtPosition |
+| Q05 | 委托状态 | 未报、待报、已报、已报待撤、部成待撤、部撤、已撤、部成、已成、废单、未知 | 部分 | 台账有委托状态与「待核实」；没有「已报待撤」「部成待撤」这类中间态，对应 A 股要通道的回报 | [#172] | `native/xttrader` § 委托状态 order_status |
+| Q06 | 实时主推回调 | 内置：`account_callback`、`task_callback`、`order_callback`、`deal_callback`、`position_callback`、`orderError_callback`；xtquant：`on_stock_order`、`on_stock_trade`、`on_order_error`、`on_cancel_error`、`on_order_stock_async_response`；仅实盘模式生效，内置的要先 `set_account` | 部分 | 网关把回报写进台账，界面经 `trading.watch` 等线路 op 收推送；没有对策略开放的回调接口（引擎走桥） | [#172] | `inner/callback_function` § 实时主推函数；`native/xttrader` § 回调类 |
+| Q07 | 历史交易明细 | `get_history_trade_detail_data` | 部分 | 交易日志按时间看历史成交；A 股没有数据 | [#172] | `inner/trading_function` § get_history_trade_detail_data |
+| Q08 | 按委托号查与最近委托号 | `get_value_by_order_id`、`get_last_order_id`：用委托号查委托或成交 | 部分 | 台账能按订单编号查；对外没有这两个函数形式的接口 | [#1642] | `inner/trading_function` § get_value_by_order_id、get_last_order_id |
+| Q09 | 下单失败与撤单失败信息 | `XtOrderError`、`XtCancelError`；`on_order_error`、`on_cancel_error` 推送；撤单结果 0 成功、-1 失败 | 部分 | 拒单原因写在下单入口（例如交易已锁定）；通道返回的原生错误码没有 | [#172] | `native/xttrader` § 下单失败错误、撤单失败错误、回调类 |
+
+## 14. 融资融券（信用账户、两融下单、负债、约券）
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| L01 | 信用账户资产 | `query_credit_account`、`XtCreditDetail`：负债、融资融券额度、担保比例 | 等后端 | 没有信用账户；我们的保证金口径是加密的 | [#172] | `native/xttrader` § 信用账号资产；`inner/trading_function` § query_credit_account |
+| L02 | 两融下单类型 | 融资买入、融券卖出、买券还券、直接还券、卖券还款、直接还款、担保品买入与卖出；另有「专项」版本；沪深港通同号 | 等后端 | 没有；建议先做现金账户，两融排后 | [#172] | `inner/enum_constants` § opType（融资融券、专项两融） |
+| L03 | 两融标的与担保品 | `get_assure_contract` 担保标的明细、`get_enable_short_contract` 可融券明细；`CreditSubjects`、`CreditSloCode`、`CreditAssure` | 等后端 | 没有 | [#172] | `inner/trading_function` § get_assure_contract、get_enable_short_contract；`native/xttrader` § 信用查询接口 |
+| L04 | 负债合约 | `get_unclosed_compacts`、`get_closed_compacts`；`StkCompacts`（旧的 `get_debt_contract` 已弃用） | 等后端 | 没有 | [#172] | `inner/trading_function` § get_unclosed_compacts、get_closed_compacts |
+| L05 | 两融最大可下单量 | `query_credit_opvolume`，结果经 `credit_opvolume_callback` 回调；官方示例注释写服务器要求最小查询间隔 180 秒 | 等后端 | 没有 | [#172] | `inner/trading_function` § query_credit_opvolume；`inner/callback_function` § credit_opvolume_callback |
+| L06 | 约券 | `smt_query_quoter` 券源行情、`smt_negotiate_order` 库存券约券申请、`smt_query_compact` 约券合约 | 等后端 | 建议不做：券商专属的约券通道，先不排 | [#171] | `native/xttrader` § 约券相关接口 |
+
+## 15. 新股申购、ETF 申赎、可转债、期权、期货、港股通
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| S01 | 新股新债申购 | `get_ipo_data` 当日新股新债；`get_new_purchase_limit` 申购额度；xttrader 对应 `query_ipo_data`、`query_new_purchase_limit` | 等后端 | 没有；要通道与数据 | [#172] | `inner/trading_function` § get_ipo_data、get_new_purchase_limit；`native/xttrader` § 其他查询接口 |
+| S02 | ETF 申购赎回 | opType 60 申购、61 赎回（只申购、不买成分股） | 等后端 | 没有 | [#172] | `inner/enum_constants` § opType（ETF申赎交易） |
+| S03 | 可转债转股与回售 | opType 80 到 83：普通与信用账户的转股、回售 | 等后端 | 没有；规则里有可转债的涨跌幅、整手、T+0（`rules-cn.ts`） | [#172] | `inner/enum_constants` § opType（可转债转股/回售） |
+| S04 | 股票期权交易 | opType 50 到 59：买入开仓、卖出平仓、卖出开仓、买入平仓、备兑开平、认购与认沽行权、证券锁定与解锁；`get_option_detail_data`、`get_option_list`、`get_option_undl_data`、`get_option_subject_position`、`get_comb_option` | 没有 | 建议不做：期权数据付费（#173 已按不付费订阅关闭） | [#171] | `inner/enum_constants` § opType（ETF期权交易）；`inner/data_function` § 获取期权信息 |
+| S05 | 期权定价 | `bsm_price` 欧式期权理论价、`bsm_iv` 隐含波动率 | 没有 | 建议不做：同 S04 | [#171] | `inner/data_function` § bsm_price、bsm_iv |
+| S06 | 期货交易 | 六键、四键、两键开平、跨商品套利、展期；持仓统计（昨仓、今仓、保证金、盈亏）；`get_main_contract` 主力合约、`get_contract_multiplier`、`get_contract_expire_date` | 没有 | 建议不做：期货连接族（CTP 等）已定方向、没有票，且排在 A 股股票之后 | [#171] | `native/xttrader` § 委托类型、XtPositionStatistics；`inner/data_function` § 合约信息 |
+| S07 | 沪深港通交易 | 沪港通、深港通账号类型；opType 23、24 同号买卖；`get_hkt_exchange_rate` 汇率 | 没有 | 建议不做：港股通先不排 | [#171] | `inner/trading_function` § get_hkt_exchange_rate；`native/xttrader` § 账号类型 |
+
+## 16. xtquant 与 miniQMT（接口运行环境、连接、行情与交易模块）
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| N01 | xtquant 是什么 | 基于 miniQMT 的 Python 策略运行框架，以库的形式提供行情（xtdata）和交易（xttrader）接口；运行前要先启动 MiniQMT 客户端 | 等后端 | 没有对接；#1642 第 1 路调研给推荐架构 | [#1642] | `native/start_now` § XtQuant 能提供哪些服务、运行逻辑 |
+| N02 | Python 版本 | 三处说法不一致：快速开始页写 64 位 Python 3.6 到 3.12，常见问题页写 3.6 到 3.11，版本下载页的更新说明写 2024-06-17 的 xtquant_240613 起支持 3.12、2025-05-16 的 xtquant_250516 起支持 3.13。以版本下载页（最新 2025-12-19 的 xtquant_250807）为准的推断**待核对** | 等后端 | 桥接进程用哪个版本等调研定 | [#1642] | `native/start_now` § 运行依赖环境；`native/question_function` § 导入 xtquant 库提示 NO module；`native/download_xtquant`（读取 2026-11-07） |
+| N03 | 运行平台 | 知识库页面没有明确写系统；投研端下载页给的是 Windows 版（稳定版、先锋版）；是否能在 Linux 或 macOS 上用 xtquant，没读到，**待核对** | 等后端 | 外部文档按 0020 写「只在 Windows」，同样待核对 | [#1642] | 待核对：`fresh/ty_rookie` § 下载安装只提 Windows 版 |
+| N04 | miniQMT（极简模式） | 登录时勾选极简模式；路径指到安装目录的 `userdata_mini`（投研端是 `userdata`）；客户端装在 C 盘需管理员权限，不建议；同一 session 两次 connect 间隔要超过 3 秒；极简客户端的委托备注限 24 个英文字符 | 等后端 | 没有；本机服务（Node）怎么跟它连要看桥接架构（Python 子进程适配器，0020 允许） | [#1642] | `native/question_function` § 连接 xtquant 失败、下单后查询委托的投资备注只有前半部分 |
+| N05 | XtQuantTrader 交易流程 | 创建实例、注册回调、`start`、`connect`、`subscribe` 订阅账号、报撤单、查询、`run_forever` 阻塞；`set_relaxed_response_order_enabled` 给主动请求单开线程 | 等后端 | 网关与场所接口（`submit`、`amend`、`cancel`）是对应的接口形状；A 股场所没写 | [#172] | `native/xttrader` § 快速入门、系统设置接口 |
+| N06 | xtdata 行情模块 | 订阅、取数、下载、板块、财务、合约、交易日历、除权、ETF、可转债、新股、L2 | 部分 | 见第 2、3 节；A 股公开数据覆盖 K 线、快照、涨停池、龙虎榜，没有 L2、财务、板块目录 | [#447] | `native/xtdata` |
+| N07 | 数据浏览器 | 开通权限后在行情的数据页刷新列表；`download_metatable_data`、`get_metatable_list` 取表目录；含清洗过的财务数据与 BARRA 因子（`CNE1D_100_Factors` 等） | 没有 | 没有；要权限与数据 | [#171] | `dict/data_browser_barra_factor` |
+| N08 | 场景化示例 | 盘前数据准备（交易日切换判断、更新板块、财务、历史 K 线）、非交易时间过滤、固定 3 秒判断一次交易逻辑 | 部分 | 本机服务每个交易日 15:05 后的存档、数据体检命令（0046）是同类的维护动作；没有用户可编排的盘前流水线 | [#1642] | `dict/scenario_based_example` |
+
+## 17. 券商版与投研端、登录与通信
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| G01 | 两个版本 | 券商 QMT：通过券商申请开通，登录选「行情+交易」；投研端：在投研网站注册或购买，登录选「登录」，用注册手机号与密码 | 没有 | 不适用：我们不分发 QMT；用户自己有哪个版本，接哪个，看第 16 节 | [#171] | `fresh/rookie` § 注册申请、登录 |
+| G02 | 通信设置与登录项 | 行情与交易选名称含「迅投」的服务器，影响历史数据与行情状态列表；不勾简化模式与交易通 | 没有 | 不适用 | [#171] | `fresh/rookie` § 通信设置、登录 |
+| G03 | 内置 Python 库 | 客户端「下载 Python 库」装自带的库，与用户机器上的 Python 无关 | 没有 | 不适用 | [#171] | `fresh/rookie` § 下载 Python 库 |
+| G04 | 日志查看 | 复制 `userdata/log` 下的日志压缩发给客服 | 部分 | 日志面板可搜索；有「问 Agent」；没有一键打包给客服 | [#1642] | `fresh/rookie` § 查看日志 |
+
+## 18. 迁移与生态
+
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
+|---|---|---|---|---|---|---|
+| Y01 | 聚宽策略迁移 | 聚宽的 `initialize` / `handle_data` 与 QMT 的 `init` / `handlebar` 对照，示例移植 | 没有 | 建议不做：我们没有同一套策略框架，迁移指南无对象 | [#171] | `strategy/JoinQuant2QMT` |
+| Y02 | 投研端教程与视频 | 官方视频教程、迅投学堂、迅投社区 | 没有 | 不适用 | [#171] | `dict.thinktrader.net` 首页导航 |
 
 [#155]: https://github.com/XartLab/KATANAview/issues/155
 [#162]: https://github.com/XartLab/KATANAview/issues/162
