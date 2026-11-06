@@ -386,7 +386,8 @@ describe('JSON Schema 导出', () => {
 
   it('生成的文件与 schema 定义一致（改了定义没跑 pnpm schema:data 会红）', () => {
     const file = readFileSync(new URL('../../../schema/data-standard-v1.json', import.meta.url), 'utf8')
-    expect(file).toBe(`${JSON.stringify(dataStandardJsonSchema(), null, 2)}\n`)
+    // 比内容，不比排版：文件进仓库后由 Oxfmt 排版
+    expect(JSON.parse(file)).toEqual(JSON.parse(JSON.stringify(dataStandardJsonSchema())))
   })
 
   it('每个 schema 一份，标明版本、出处类别与是否实现；64 位整数在线上是字符串；不接受多余字段', () => {
