@@ -330,7 +330,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| X01 | 数据源切换 | 设置里按数据集（日 K、除权因子、实时行情、分钟 K、五档、财务）选数据源，没配的回退 TickFlow | 部分 | 有数据源的连接与断开（`src/connections/data-sources.ts`）；没有按数据集选源，没有回退 | [#450] | `docs/features.md:168-172`；`操作说明书.md:898-901, 963-974`；`pages/settings/DataSources.tsx` |
+| X01 | 数据源切换 | 设置里按数据集（日 K、除权因子、实时行情、分钟 K、五档、财务）选数据源，没配的回退 TickFlow | 部分 | 有数据源的连接与断开（`src/connections/data-sources.ts`）；A 股有按能力选源（连接 › A 股数据源：品种目录、日K、复权因子、实时行情、分钟K、五档盘口，#1614，候选与可用状态同 TSP 的矩阵）；没有财务；选定的取不到报原因、不回退，是有意不同于 TSP（决策记录 2026-11-06） | [#450] | `docs/features.md:168-172`；`操作说明书.md:898-901, 963-974`；`pages/settings/DataSources.tsx` |
 | X02 | 内置数据源（TickFlow） | 官方 SDK：日 K、分钟 K、指数、财务、实时行情 | 等后端 | A 股行情由哪个源提供是 A 股公开数据那张票要定的；我们只留接口，TickFlow 这类可作为用户自配的源 | [#447] | `docs/features.md:170`；`操作说明书.md:919-929` |
 | X03 | 自定义 HTTP 数据源 | YAML 声明 URL、方法、鉴权、RPM、批量大小、超时、响应路径、字段映射；数据集按源自由组合 | 没有 | 本机服务能力：配置接源，按数据集声明接入 | [#450] | `docs/custom-data-source.md:1-100`；`pages/settings/DataSourceEditor.tsx` |
 | X04 | 数据源插件 | 安装、启用、停用、卸载 | 没有 | 建议不做：一份接源配置够用，插件体系等有人要 | [#171] | `操作说明书.md:1025-1035` |
