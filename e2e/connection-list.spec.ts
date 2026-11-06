@@ -295,6 +295,83 @@ async function serviceConnections(page: Page, handoff: Handoff) {
   }, handoff)
 }
 
+/** OKX 建好 API 后页面上显示的那段文字（用测试用的假密钥）。 */
+const okxPaste = (remark: string, permissions: string) =>
+  `apikey = "${FAKE_CREDENTIALS.apiKey}" secretkey = "${FAKE_CREDENTIALS.apiSecret}" IP = "" 备注名 = "${remark}" 权限 = "${permissions}"`
+
+/** 往粘贴框里放一段文字：焦点在框里，用输入法式的插入（和真的粘贴一样走 input 事件）。 */
+async function pasteInto(page: Page, text: string) {
+  await form(page).getByLabel('粘贴 API 信息').focus()
+  await page.keyboard.insertText(text)
+}
+
+test('粘贴 OKX 给的那段文字 → Key、Secret、名称自动填好 → 只填口令 → 保存 → 列表里是备注名 → 点连接后账户灯亮', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const { handoff } = await startAll()
+  const seen = watch(page)
+  await open(page, handoff)
+  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
+  const f = form(page)
+  const paste = f.getByLabel('粘贴 API 信息')
+  await expect(paste).toBeVisible()
+  await expect(paste).toHaveValue('')
+
+  await pasteInto(page, okxPaste('我的模拟盘', '读取'))
+  // 贴进来的原文不留：框是空的；Key 和 Secret 进了（密码框）输入框，名称是备注名，口令还空着、光标在口令框里。
+  await expect(paste).toHaveValue('')
+  await expect(f.getByLabel('API Key', { exact: true })).toHaveValue(FAKE_CREDENTIALS.apiKey)
+  await expect(f.getByLabel('Secret', { exact: true })).toHaveValue(FAKE_CREDENTIALS.apiSecret)
+  await expect(f.getByLabel('名称')).toHaveValue('我的模拟盘')
+  await expect(f.getByLabel('Passphrase', { exact: true })).toHaveValue('')
+  await expect(f.getByLabel('Passphrase', { exact: true })).toBeFocused()
+  await expect(f.getByRole('status')).toContainText('OKX 不显示，请手动填')
+  await expect(f.getByRole('alert')).toHaveCount(0)
+  // 口令没填：保存还灰着；填了口令才能存。
+  await expect(saveButton(page)).toBeDisabled()
+  await f.getByLabel('Passphrase', { exact: true }).fill(FAKE_CREDENTIALS.passphrase)
+  await saveButton(page).click()
+  await expect(f).toHaveCount(0)
+
+  // 照 ATAS：存好不连接，列表里是备注名，灯是灰的；点「连接」后账户灯亮。
+  const row = rowOf(page, '我的模拟盘')
+  await expect(row).toBeVisible()
+  await expect(lamp(row, '账户', '未连接')).toBeVisible()
+  expect(fake!.account.counts.loginOk).toBe(0)
+  await row.getByRole('button', { name: '连接 我的模拟盘' }).click()
+  await expect(lamp(row, '账户', '已连接')).toBeVisible({ timeout: 20_000 })
+  expect(await seen.leaks()).toEqual([])
+  expect(errors).toEqual([])
+})
+
+test('粘贴：带交易权限当场提示改只读、已填的名称不被备注名盖掉；认不出的文字提示一句、输入框照旧', async ({ page }) => {
+  const { handoff } = await startAll()
+  await open(page, handoff)
+  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
+  const f = form(page)
+
+  // 乱贴的文字：提示认不出，三个框没动。
+  await pasteInto(page, '今天天气不错，随便贴点别的')
+  await expect(f.getByRole('alert')).toContainText('认不出这段文字')
+  await expect(f.getByLabel('粘贴 API 信息')).toHaveValue('')
+  for (const label of ['API Key', 'Secret', 'Passphrase'])
+    await expect(f.getByLabel(label, { exact: true })).toHaveValue('')
+
+  // 先自己起了名字，再贴带交易权限的：名称不变，当场提示改成只读，提示是警示色。
+  await f.getByLabel('名称').fill('自己起的名字')
+  await pasteInto(page, okxPaste('备注里的名字', '读取/交易'))
+  await expect(f.getByLabel('名称')).toHaveValue('自己起的名字')
+  await expect(f.getByLabel('API Key', { exact: true })).toHaveValue(FAKE_CREDENTIALS.apiKey)
+  const warn = f.getByRole('alert')
+  await expect(warn).toContainText('交易或提现权限')
+  await expect(warn).toContainText('只读')
+  expect(await warn.evaluate((el) => getComputedStyle(el).color)).not.toBe(
+    await f.getByRole('status').evaluate((el) => getComputedStyle(el).color),
+  )
+})
+
 test('保存失败的几类原因都写在表单里：时间对不上、IP 不在白名单、权限不够、环境不符、保险箱之外的网络错误', async ({
   page,
 }) => {

@@ -4,7 +4,7 @@
 不依赖后端，见 [决策记录 0014](../architecture/adr/0014-trade-ledger-has-its-own-layer-and-store.md)），每张表是一个独立的面板，
 想摆在一起就各开一个。台账只记**已经发生**的成交，不下单（[决策记录 0006](../architecture/adr/0006-single-execution-gateway.md)）。
 
-行为照 ATAS X 8.0.15 的 Tables，2026-10-11 实测（[#232](https://github.com/XartLab/KatanaConsole/issues/232)）。
+行为照 ATAS X 8.0.15 的 Tables，2026-10-11 实测（[#232](https://github.com/XartLab/KATANAview/issues/232)）。
 
 ## 没有账户的时候
 

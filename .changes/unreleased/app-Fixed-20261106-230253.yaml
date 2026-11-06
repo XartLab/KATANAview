@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**OKX spot candle volume is back to base-coin amounts.** The volume bars under OKX spot charts showed the quote-currency (USDT) turnover instead of the BTC quantity; they show the BTC quantity again. Perpetual contracts were already correct.'
+time: 2026-11-06T23:02:53.525139928+08:00

@@ -4,7 +4,7 @@
 TypeScript pnpm monorepo 的调研（2026-10-17 读，出处与提交号见末尾 [调研记录](#调研记录)），没有抄任何项目的代码。
 规则后面方括号里的标记（如 `[TT]`）指向调研记录里的出处。
 
-范围：这里只定**规范**。落地分三步，对应 [#373](https://github.com/XartLab/KatanaConsole/issues/373) 的第 2 项（许可证）、
+范围：这里只定**规范**。落地分三步，对应 [#373](https://github.com/XartLab/KATANAview/issues/373) 的第 2 项（许可证）、
 第 3 项（包规范化）、第 4 项（版本与发布工作流）；本页里写了「第 N 项做」的，就是留给那一项的。
 
 ## 结论一览
@@ -54,9 +54,9 @@ Changesets 对 `private` 包默认不改版本、不打 tag，需要时用 `priv
 | `keywords` | 5～10 个，小写 | [VT] [TT] [LW] |
 | `license` | SPDX 表达式：`AGPL-3.0-only`。publint 的 `USE_LICENSE` 查这个 | [VT] [PL] |
 | `author` | `KATANAview contributors` | [LW] |
-| `repository` | market：`{ "type": "git", "url": "git+https://github.com/XartLab/KatanaConsole.git", "directory": "packages/market" }`，`directory` 必须写，否则 npm 页面上的「Repository」链接指到仓库根。chart：`{ "type": "git", "url": "git+https://github.com/XartLab/KatanaViewChart.git" }`（KatanaViewChart 里 chart 就在仓库根，没有 `directory`） | [TT] [VT] [SK] [LW] |
+| `repository` | market：`{ "type": "git", "url": "git+https://github.com/XartLab/KATANAview.git", "directory": "packages/market" }`，`directory` 必须写，否则 npm 页面上的「Repository」链接指到仓库根。chart：`{ "type": "git", "url": "git+https://github.com/XartLab/KatanaViewChart.git" }`（KatanaViewChart 里 chart 就在仓库根，没有 `directory`） | [TT] [VT] [SK] [LW] |
 | `homepage` | market：`…/KatanaConsole/tree/main/packages/market#readme`；chart：`https://github.com/XartLab/KatanaViewChart#readme` | [VT] [TT] |
-| `bugs` | market：`{ "url": "https://github.com/XartLab/KatanaConsole/issues" }`；chart：`{ "url": "https://github.com/XartLab/KatanaViewChart/issues" }` | [VT] [LW] |
+| `bugs` | market：`{ "url": "https://github.com/XartLab/KATANAview/issues" }`；chart：`{ "url": "https://github.com/XartLab/KatanaViewChart/issues" }` | [VT] [LW] |
 | `type` | `module`（publint 的 `USE_TYPE`） | [PL] [TT] |
 | `exports` | 见下节。必须有，必须带 `"./package.json"` | [TT] [VT] [ND] |
 | `sideEffects` | `false`，前提是任何模块在被导入时都不做注册、不改全局；有例外就列文件。chart、market 已核对：源码里没有顶层调用、注册、改全局或样式引入，所以都写了 `false`；以后加了有副作用的模块要改这一项 | [TT] [TQ] [PL] |

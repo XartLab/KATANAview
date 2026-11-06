@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Paste your OKX API details in one go.** When adding an OKX connection, paste the text OKX shows after you create an API (apikey, secretkey, note name, permissions) into the new paste box and the Key, Secret and name are filled in for you; you only type the Passphrase, which OKX never shows. The pasted text is discarded straight away, a key with trade or withdraw permission is flagged on the spot so you can switch it to read-only, and text that cannot be read just asks you to fill the fields in by hand. Saving and connecting work as before: save, then press Connect in the list.'
+time: 2026-11-06T03:32:07.65698846+08:00

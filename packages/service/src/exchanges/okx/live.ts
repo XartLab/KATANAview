@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { HistoryCache } from '@katanaview/market'
 import type { ConnectionAdmin } from '../../credential-admin.ts'
+import type { Network } from '../../network/network.ts'
 import type { SecretVault } from '../../secrets/vault.ts'
 import type { EngineBridge } from '../../engines/nautilus-bridge.ts'
 import {
@@ -52,19 +53,23 @@ export type LiveSourcesOptions = {
   custom?: AdapterSet
   /** 外部引擎的桥（#409）；不给就没有。 */
   engine?: EngineBridge
+  /** 出网代理（#1609）：行情与账户的 REST、WebSocket 连官方时都经它；连假 OKX（给了地址）时不用。 */
+  network?: Network
 }
 
 export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources {
   const account = options.vault
     ? createOkxAccountManager({
         vault: options.vault,
-        makeRest: (credentials, env) => createOkxPrivateRest({ credentials, env, baseUrl: options.account?.baseUrl }),
-        makeStream: (credentials) => createOkxPrivateStream({ credentials, wsUrl: options.account?.wsUrl }),
+        makeRest: (credentials, env) =>
+          createOkxPrivateRest({ credentials, env, baseUrl: options.account?.baseUrl, network: options.network }),
+        makeStream: (credentials) =>
+          createOkxPrivateStream({ credentials, wsUrl: options.account?.wsUrl, network: options.network }),
       })
     : null
   const adapter = createOkxAdapter({
-    rest: createOkxRest(options.rest),
-    stream: createOkxStream(options.stream),
+    rest: createOkxRest({ network: options.network, ...options.rest }),
+    stream: createOkxStream({ network: options.network, ...options.stream }),
     ...(options.historyCache ? { historyCache: options.historyCache } : {}),
     ...(options.onReconnect ? { onReconnect: options.onReconnect } : {}),
     ...(account ? { account } : {}),
