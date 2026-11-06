@@ -38,6 +38,8 @@ export type ProviderInfo = {
   secrets: readonly SecretField[]
   /** 能选的环境，第一个是默认。 */
   envs: readonly ConnectionEnv[]
+  /** 读本机文件夹的提供方（本地通达信）：要填一个路径，路径交给本机服务校验并存着（tdx-local.ts），没有环境的说法。 */
+  localPath?: true
 }
 
 export const SECRET_FIELDS = ['apiKey', 'apiSecret', 'passphrase'] as const
@@ -48,6 +50,7 @@ export type SecretField = (typeof SECRET_FIELDS)[number]
 const PROVIDERS: readonly ProviderInfo[] = [
   { id: 'okx', secrets: ['apiKey', 'apiSecret', 'passphrase'], envs: ['demo'] },
   { id: 'binance', secrets: [], envs: ['live'] },
+  { id: 'tdx-local', secrets: [], envs: ['live'], localPath: true },
 ]
 
 export function providerInfo(provider: string): ProviderInfo {
@@ -69,6 +72,8 @@ export function providerName(provider: string): string {
       return 'OKX'
     case 'binance':
       return t`币安`
+    case 'tdx-local':
+      return t`本地通达信`
     default:
       return provider
   }
@@ -79,6 +84,8 @@ export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : 
 /** 新连接的默认名字：提供方 + 环境；免 key 的公开行情写「公开行情」。 */
 export function defaultName(provider: string, env: ConnectionEnv, label?: string): string {
   const name = label ?? providerName(provider)
+  // 读本机文件的连接：没有「公开行情」「实盘」这些说法，名字就是提供方的名字。
+  if (providerInfo(provider).localPath) return name
   if (!needsSecrets(provider)) return t({ message: `${name} 公开行情`, context: 'newdata' })
   // 环境的名字写进整句里（不套 envName）：关掉「新建数据的名字」时整句回中文，不夹着界面的英文。
   return env === 'demo'

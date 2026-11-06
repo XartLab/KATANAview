@@ -116,7 +116,11 @@ export function fileError(error: unknown, file: string): unknown {
   if (error instanceof WireError) return error
   if (error instanceof FormatError)
     return new WireError('source_error', error.message, { code: 'error', text: error.message })
-  if (isCode(error, 'ENOENT', 'ENOTDIR')) return new WireError('not_found', `本地通达信目录里没有这个文件：${file}`)
+  if (isCode(error, 'ENOENT', 'ENOTDIR'))
+    return new WireError(
+      'not_found',
+      `本地通达信目录里没有这个文件：${file}（通达信的「盘后数据下载」里要选上这个周期的数据）`,
+    )
   if (isCode(error, 'EACCES', 'EPERM'))
     return new WireError('source_error', `没有权限读 ${file}`, {
       code: 'error',

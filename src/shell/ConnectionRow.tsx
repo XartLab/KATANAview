@@ -3,7 +3,7 @@ import { venueById } from '@katanaview/market'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronDown, FlaskConical, Settings, Trash2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import { connectionName, envName, providerName, type Connection } from '../connections/connection'
+import { connectionName, envName, providerInfo, providerName, type Connection } from '../connections/connection'
 import { channelName } from '../connections/connection-list'
 import { CHANNELS, isLiveClosed, type ConnectionChannels, type Led as LedTone } from '../connections/connection-state'
 import { Button } from '../ui/Button'
@@ -98,10 +98,15 @@ export function ConnectionRow({
             <b>{name}</b>
             <small>
               {providerLabel}
-              {' · '}
-              <span className="kc-conn-env" data-env={connection.env}>
-                {envName(connection.env)}
-              </span>
+              {/* 读本机文件的连接没有环境的说法 */}
+              {!providerInfo(connection.provider).localPath && (
+                <>
+                  {' · '}
+                  <span className="kc-conn-env" data-env={connection.env}>
+                    {envName(connection.env)}
+                  </span>
+                </>
+              )}
             </small>
           </span>
         </span>
@@ -124,7 +129,11 @@ export function ConnectionRow({
         <span className="kc-conn-row-actions">
           {confirming ? (
             <>
-              <span className="kc-conn-confirm">{t`删除「${name}」？保存的密钥也会一起删掉。`}</span>
+              <span className="kc-conn-confirm">
+                {providerInfo(connection.provider).localPath
+                  ? t`删除「${name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。`
+                  : t`删除「${name}」？保存的密钥也会一起删掉。`}
+              </span>
               <Button size="sm" variant="danger" disabled={deleting} onClick={() => void remove()}>
                 {t`确认删除`}
               </Button>

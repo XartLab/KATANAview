@@ -197,4 +197,26 @@ describe('连接的状态机', () => {
     expect(kinds(channels)).toEqual(['unavailable', 'unavailable', 'unavailable'])
     expect(channels.trading.detail).toContain('实盘账户还没开放')
   })
+
+  it('没有实时行情的源（本地通达信是盘后文件）：K 线在、实时行情写明本来就没有，行情灯照样绿；K 线也没有的（只给表格）仍是不可用', () => {
+    const noQuotes = info({ quotes: { ok: false, reason: { code: 'source_unsupported', text: '盘后文件' } } })
+    const local = describeConnection(on({ provider: 'tdx-local' }), context({ info: noQuotes }))
+    expect(local.market.status.kind).toBe('connected')
+    expect(local.market.led).toBe('ok')
+    const tablesOnly = info({
+      bars: { ok: false, reason: { code: 'source_unsupported', text: '只有表格' } },
+      quotes: { ok: false, reason: { code: 'source_unsupported', text: '只有表格' } },
+    })
+    expect(describeConnection(on({ provider: 'tdx-local' }), context({ info: tablesOnly })).market.status.kind).toBe(
+      'unavailable',
+    )
+    // 路径没填（K 线报 not_configured）：还是未配置，不因为没有实时行情被盖住
+    const unset = info({
+      bars: { ok: false, reason: { code: 'not_configured', text: '没填路径' } },
+      quotes: { ok: false, reason: { code: 'source_unsupported', text: '盘后文件' } },
+    })
+    expect(describeConnection(on({ provider: 'tdx-local' }), context({ info: unset })).market.status.kind).toBe(
+      'unconfigured',
+    )
+  })
 })

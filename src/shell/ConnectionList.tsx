@@ -3,7 +3,14 @@ import { useLingui } from '@lingui/react/macro'
 import { Plus } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
-import { connectionName, needsSecrets, providerName, sourceIdOf, type Connection } from '../connections/connection'
+import {
+  connectionName,
+  needsSecrets,
+  providerInfo,
+  providerName,
+  sourceIdOf,
+  type Connection,
+} from '../connections/connection'
 import { providerChoices } from '../connections/connection-list'
 import { describeConnection } from '../connections/connection-state'
 import { createConnectionVault } from '../connections/connection-vault'
@@ -12,6 +19,7 @@ import { useServiceSources } from '../connections/data-sources'
 import { localService } from '../connections/local-service'
 import { SERVICE_PREFIX } from '../connections/service-sources'
 import { sourceHealth, testSource } from '../connections/source-health'
+import { callTdxLocal } from '../connections/tdx-local'
 import { Button } from '../ui/Button'
 import type { ConsoleController } from '../workspace/store'
 import { AccountSummary } from './AccountSummary'
@@ -72,6 +80,13 @@ export function ConnectionList({ controller }: { controller: ConsoleController }
       if (!endpoint) return t`连不上本机服务，保存的密钥删不掉，所以连接先留着。`
       const result = await createConnectionVault(endpoint).remove(connection)
       if (!result.ok) return result.message
+    }
+    // 本地通达信的路径只存在服务里：删连接时一起删，删不掉就留着连接，免得路径留在服务里却没人管。
+    if (providerInfo(connection.provider).localPath) {
+      const endpoint = localService.endpoint()
+      if (!endpoint) return t`连不上本机服务，保存的路径删不掉，所以连接先留着。`
+      const cleared = await callTdxLocal(endpoint, 'DELETE')
+      if (!cleared.ok) return cleared.message
     }
     const result = controller.connectionAction({ type: 'remove', id: connection.id })
     await server.refresh()

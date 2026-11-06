@@ -4,7 +4,7 @@ import { t } from '@lingui/core/macro'
 import '../i18n/i18n'
 import { textOf as sourceTextOf, type Capability, type CapabilityId, type SourceInfo } from '@katanaview/market/wire'
 import { translateText } from '../i18n/translate-message'
-import { needsSecrets, type Connection } from './connection'
+import { needsSecrets, providerInfo, type Connection } from './connection'
 import type { ServerConnection } from './connection-vault'
 import type { LocalServiceState } from './local-service'
 import type { ServiceLinkState } from './service-link'
@@ -112,9 +112,12 @@ const all = (status: ChannelStatus, detail = ''): ConnectionChannels => ({
 
 const MARKET: readonly CapabilityId[] = ['bars', 'quotes']
 
+// 行情通道要 K 线与实时行情都在；实时行情写明「这个源本来就没有」（本地通达信是盘后文件）的不算缺：它给不了，不是出了问题，
+// K 线在、目录在，行情灯照样亮。K 线本来就没有的（只提供表格的源）仍然算缺。
 const firstMissing = (info: SourceInfo, ids: readonly CapabilityId[]): Capability | null => {
   for (const id of ids) {
     const capability = info.capabilities[id]
+    if (id === 'quotes' && capability?.reason?.code === 'source_unsupported') continue
     if (!capability?.ok) return capability ?? { ok: false }
   }
   return null
@@ -189,7 +192,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
 
   // 免 key 的连接没有账户和下单。
   if (!needsSecrets(connection.provider)) {
-    const none = t`公开行情，没有账户`
+    const none = providerInfo(connection.provider).localPath ? t`读本机的行情文件，没有账户` : t`公开行情，没有账户`
     return {
       market: channel(market),
       account: channel({ kind: 'unavailable', reason: none }),

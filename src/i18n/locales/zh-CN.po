@@ -2524,6 +2524,10 @@ msgstr "verdict 是 {list}"
 msgid "ledger.intent.approvedNeedsAssistant"
 msgstr "verdict 是 approved 的意图要是 assistant_approved，并写批准人和时间"
 
+#: src/shell/ConnectionForm.tsx
+msgid "vipdoc 路径"
+msgstr "vipdoc 路径"
+
 #: src/logging/log.ts
 msgid "Worker"
 msgstr "Worker"
@@ -3266,6 +3270,10 @@ msgstr "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 msgid "execution.invalid.badCommission"
 msgstr "佣金要是不小于 0 的十进制字符串"
 
+#: src/shell/ConnectionForm.tsx
+msgid "例：D:/new_tdx/vipdoc"
+msgstr "例：D:/new_tdx/vipdoc"
+
 #: src/shell/AlertDialog.tsx
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
@@ -4000,6 +4008,10 @@ msgstr "删除：{0}"
 #: src/shell/ConnectionRow.tsx
 msgid "删除「{name}」？保存的密钥也会一起删掉。"
 msgstr "删除「{name}」？保存的密钥也会一起删掉。"
+
+#: src/shell/ConnectionRow.tsx
+msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
+msgstr "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 
 #: src/shell/TranslationsSettingsPage.tsx
 msgid "删除语言"
@@ -5762,6 +5774,10 @@ msgstr "已用 {used} / {cap}"
 msgid "execution.margin.already"
 msgstr "已经是{mode} {leverage}x"
 
+#: src/shell/ConnectionForm.tsx
+msgid "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
+msgstr "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.playbook.nameTaken"
@@ -7320,6 +7336,10 @@ msgstr "本地脚本"
 msgid "service.tdxLocal.name"
 msgstr "本地通达信"
 
+#: src/connections/connection.ts
+msgid "本地通达信"
+msgstr "本地通达信"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/index.ts
 msgid "service.tdxLocal.noData"
@@ -7345,6 +7365,7 @@ msgstr "本机时间和 OKX 对不上（请求的时间戳已过期）：请校�
 msgid "本机服务"
 msgstr "本机服务"
 
+#: src/connections/tdx-local.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 msgid "本机服务不认这个界面（服务重启过？）"
@@ -7367,6 +7388,7 @@ msgstr "本机服务和界面的版本对不上（服务 {0}，界面 {SERVICE_P
 #. placeholder {0}: reply.status
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
+#: src/connections/tdx-local.ts
 msgid "本机服务回了 {0}"
 msgstr "本机服务回了 {0}"
 
@@ -9729,10 +9751,18 @@ msgstr "读数模式：进入 / 退出"
 msgid "读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝"
 msgstr "读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝"
 
+#: src/connections/connection-state.ts
+msgid "读本机的行情文件，没有账户"
+msgstr "读本机的行情文件，没有账户"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/index.ts
 msgid "service.tdxLocal.note"
 msgstr "读本机通达信 vipdoc 文件夹里的行情文件，只读、不复权、没有实时行情；数据新不新取决于通达信里最近一次盘后数据下载；品种名称读不到，只显示代码"
+
+#: src/shell/ConnectionForm.tsx
+msgid "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。"
+msgstr "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。"
 
 #: src/connections/agent-permissions.ts
 msgid "读界面状态"
@@ -10571,6 +10601,7 @@ msgstr "连不上币安行情（{error}）"
 #: src/connections/custom-sources.ts
 #: src/connections/local-service.ts
 #: src/connections/service-link.ts
+#: src/connections/tdx-local.ts
 #: src/shell/ConnectionForm.tsx
 #: src/shell/CustomSourceEditor.tsx
 #: src/shell/gate-model.ts
@@ -10580,6 +10611,10 @@ msgstr "连不上本机服务"
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，保存的密钥删不掉，所以连接先留着。"
 msgstr "连不上本机服务，保存的密钥删不掉，所以连接先留着。"
+
+#: src/shell/ConnectionList.tsx
+msgid "连不上本机服务，保存的路径删不掉，所以连接先留着。"
+msgstr "连不上本机服务，保存的路径删不掉，所以连接先留着。"
 
 #: src/shell/ConnectionList.tsx
 msgid "连不上本机服务，测不了：请用桌面版打开 KATANA。"
