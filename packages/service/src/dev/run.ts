@@ -13,6 +13,9 @@ import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
+import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
+import { createTdxLocal, TDX_LOCAL_SOURCE_ID } from '../exchanges/tdx-local/index.ts'
+import { createSettings } from '../exchanges/tdx-local/settings.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from '../exchanges/nasdaq/index.ts'
 import {
   BINANCE_SOURCE_ID,
@@ -23,7 +26,7 @@ import {
 import { createServiceHistoryCache } from '../history-store.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market'
-import type { ConnectionAdmin } from '../credential-admin.ts'
+import { firstAdmin, type ConnectionAdmin } from '../credential-admin.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
 import {
@@ -166,11 +169,30 @@ async function main() {
   if (ashare) adapters.push(ashare)
   const macro = macroFromEnv(process.env)
   if (macro) adapters.push(macro)
+  // 本地通达信（#1616）：读本机文件，不碰外网，开发入口默认装配；路径经 /tdx-local 填，给了 KATANA_DATA_DIR 才落盘。
+  const tdxSettings = createSettings({
+    dataDir,
+    log: (message, error) => console.error(`[tdx-local] ${message}`, error ?? ''),
+  })
+  const tdxLocal = createTdxLocal({
+    stored: tdxSettings.path,
+    log: (message, error) => console.error(`[tdx-local] ${message}`, error ?? ''),
+  })
+  await tdxSettings.load()
+  await tdxLocal.refresh()
+  adapters.push(tdxLocal.adapter)
   // 按配置接的数据源（#450）：只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
   const tokens = createSourceTokens(createMemoryVault())
   const custom = createCustomSources({
     dataDir,
-    reserved: [SIM_SOURCE_ID, OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID],
+    reserved: [
+      SIM_SOURCE_ID,
+      OKX_SOURCE_ID,
+      BINANCE_SOURCE_ID,
+      ASHARE_SOURCE_ID,
+      NASDAQ_SOURCE_ID,
+      TDX_LOCAL_SOURCE_ID,
+    ],
     tokenOf: tokens.tokenOf,
     log: (message, error) => console.error(`[data-sources] ${message}`, error ?? ''),
   })
@@ -206,7 +228,7 @@ async function main() {
     hub: lanes ?? createMainHub(mainAdapters, mainTrading, engine),
     credentials: () => tokens.admins(custom),
     ...(connections ? { connections } : {}),
-    dataSources: createDataSourceAdmin(custom, tokens),
+    dataSources: firstAdmin(createTdxLocalAdmin(tdxLocal, tdxSettings), createDataSourceAdmin(custom, tokens)),
     historyCache: historyControl,
     dev: lanes ?? undefined,
   })

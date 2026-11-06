@@ -7315,6 +7315,21 @@ msgstr "Local ({0}, {1})"
 msgid "本地脚本"
 msgstr "Local script"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.name"
+msgstr "Local TDX files"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.noData"
+msgstr "Local TDX files only have historical daily and minute bars"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.noQuotes"
+msgstr "Local TDX files are end-of-day files and have no live quotes"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "本机工作区"
 msgstr "Local workspaces"
@@ -7565,6 +7580,11 @@ msgstr "Panels in this pane"
 #: src/shell/settings-pages.ts
 msgid "检查模式"
 msgstr "Inspect mode"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.checkFailed"
+msgstr "Checking this folder failed; details are in the service log"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -8031,6 +8051,16 @@ msgstr "No indicator template \"{name}\""
 msgid "没有本机服务"
 msgstr "No local service"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.noPermission"
+msgstr "No permission to read this folder"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.fileNoPermission"
+msgstr "No permission to read a TDX data file"
+
 #: src/connections/custom-sources.ts
 msgid "没有标准数据集 {detail}"
 msgstr "There is no standard dataset {detail}"
@@ -8252,6 +8282,11 @@ msgstr "SSE"
 #: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.scope"
 msgstr "Shanghai, Shenzhen and Beijing stocks, ETFs, indices"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.scope"
+msgstr "Daily and minute bars of China A-share stocks, ETFs and indices"
 
 #: src/analysis/tools.ts
 msgid "波动中位数"
@@ -9626,6 +9661,11 @@ msgid "ledger.fail.descriptionTooLong"
 msgstr "The description is at most 500 characters"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathInvalid"
+msgstr "Enter the full path of the vipdoc folder (starting from the drive letter or /)"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.requestNotObject"
 msgstr "The request is not an object"
@@ -9688,6 +9728,11 @@ msgstr "Readout mode: enter / exit"
 #: src/connections/agent-permissions.ts
 msgid "读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝"
 msgstr "Reads return data immediately and can't pause for a person to confirm; only allow or deny"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.note"
+msgstr "Reads the data files in the vipdoc folder of the TDX (Tongdaxin) client on this computer. Read-only, unadjusted, no live quotes. How fresh the data is depends on the last end-of-day data download in TDX. Instrument names cannot be read, so only codes are shown"
 
 #: src/connections/agent-permissions.ts
 msgid "读界面状态"
@@ -10133,6 +10178,12 @@ msgstr "No Agent has connected yet. Once one does, it appears here, read-only by
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 msgstr "No chart templates yet. Use \"Save as new template\" in the chart toolbar's Chart templates menu."
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/bars.ts
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.notConfigured"
+msgstr "The path of the TDX vipdoc folder has not been set"
+
 #: src/shell/MyStuff.tsx
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "No saved indicator scripts yet. Click \"Save to My scripts\" on a script card in an Agent chat."
@@ -10228,6 +10279,11 @@ msgstr "{count} panels in this workspace have changed settings, indicators or dr
 msgid "ledger.batch.notPending"
 msgstr "This batch is not pending"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notVipdoc"
+msgstr "This folder has no lday folder under sh, sz or bj, so it does not look like the TDX vipdoc folder. Run \"End-of-day data download\" in TDX first"
+
 #: src/shell/quick-search-model.ts
 msgid "这个格子放不下了"
 msgstr "This cell is full"
@@ -10272,6 +10328,16 @@ msgstr "This account has no venue"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.engineNoVenue"
 msgstr "The venue of this account is not connected yet (#407): engine orders on {source} accounts cannot be placed for now"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathMissing"
+msgstr "This path does not exist"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notFolder"
+msgstr "This path is not a folder"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts

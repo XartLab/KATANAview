@@ -28,6 +28,20 @@ export const MAX_CREDENTIAL_BODY = 4096
 
 export type AdminReply = { status: number; body: unknown }
 
+/** 一族 HTTP 管理路径的处理函数：不是这一族的路径返回 null（交给下一个）。 */
+export type AdminRoute = (request: IncomingMessage, pathname: string, role: Role) => Promise<AdminReply | null>
+
+/** 几族管理路径合成一个：谁先认得这条路径谁答；server.ts 的 dataSources 口子只有一个，几族路径靠它合并。 */
+export const firstAdmin =
+  (...routes: readonly AdminRoute[]): AdminRoute =>
+  async (request, pathname, role) => {
+    for (const route of routes) {
+      const reply = await route(request, pathname, role)
+      if (reply) return reply
+    }
+    return null
+  }
+
 export const CONNECTIONS_PATH = '/connections'
 
 /** 交易所连接的管理（#1456）；routeConnections 只管 HTTP，怎么存、怎么验在实现里。 */

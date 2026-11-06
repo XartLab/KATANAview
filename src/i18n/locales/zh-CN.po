@@ -7315,6 +7315,21 @@ msgstr "本地（{0}，{1}）"
 msgid "本地脚本"
 msgstr "本地脚本"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.name"
+msgstr "本地通达信"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.noData"
+msgstr "本地通达信只有历史日线与分钟线"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.noQuotes"
+msgstr "本地通达信是盘后文件，不给实时行情"
+
 #: src/shell/WorkspaceManagerDialog.tsx
 msgid "本机工作区"
 msgstr "本机工作区"
@@ -7565,6 +7580,11 @@ msgstr "格子内的面板"
 #: src/shell/settings-pages.ts
 msgid "检查模式"
 msgstr "检查模式"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.checkFailed"
+msgstr "检查这个文件夹时出错了，详情在服务日志里"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -8031,6 +8051,16 @@ msgstr "没有指标模板「{name}」"
 msgid "没有本机服务"
 msgstr "没有本机服务"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.noPermission"
+msgstr "没有权限读这个文件夹"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.fileNoPermission"
+msgstr "没有权限读通达信的行情文件"
+
 #: src/connections/custom-sources.ts
 msgid "没有标准数据集 {detail}"
 msgstr "没有标准数据集 {detail}"
@@ -8252,6 +8282,11 @@ msgstr "沪"
 #: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.scope"
 msgstr "沪深京股票、ETF、指数"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.scope"
+msgstr "沪深京股票、ETF、指数的日线与分钟线"
 
 #: src/analysis/tools.ts
 msgid "波动中位数"
@@ -9626,6 +9661,11 @@ msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathInvalid"
+msgstr "请填 vipdoc 文件夹的完整路径（从盘符或 / 起）"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.requestNotObject"
 msgstr "请求不是对象"
@@ -9688,6 +9728,11 @@ msgstr "读数模式：进入 / 退出"
 #: src/connections/agent-permissions.ts
 msgid "读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝"
 msgstr "读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.note"
+msgstr "读本机通达信 vipdoc 文件夹里的行情文件，只读、不复权、没有实时行情；数据新不新取决于通达信里最近一次盘后数据下载；品种名称读不到，只显示代码"
 
 #: src/connections/agent-permissions.ts
 msgid "读界面状态"
@@ -10133,6 +10178,12 @@ msgstr "还没有 Agent 连上来。连上后它会出现在这里，默认只�
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 msgstr "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/bars.ts
+#: packages/service/src/exchanges/tdx-local/index.ts
+msgid "service.tdxLocal.notConfigured"
+msgstr "还没有填通达信的 vipdoc 路径"
+
 #: src/shell/MyStuff.tsx
 msgid "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
 msgstr "还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。"
@@ -10228,6 +10279,11 @@ msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画
 msgid "ledger.batch.notPending"
 msgstr "这个批次不在待确认"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notVipdoc"
+msgstr "这个文件夹里没有 sh、sz、bj 下的 lday 文件夹，不像是通达信的 vipdoc；通达信要先做一次「盘后数据下载」"
+
 #: src/shell/quick-search-model.ts
 msgid "这个格子放不下了"
 msgstr "这个格子放不下了"
@@ -10272,6 +10328,16 @@ msgstr "这个账户没有场所"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.engineNoVenue"
 msgstr "这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.pathMissing"
+msgstr "这个路径不存在"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdx-local/vipdoc.ts
+msgid "service.tdxLocal.notFolder"
+msgstr "这个路径不是文件夹"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts

@@ -7,12 +7,15 @@
 
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire'
-import type { ConnectionAdmin, CredentialAdmin } from './credential-admin.ts'
+import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
 import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
+import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
+import { createTdxLocal, TDX_LOCAL_SOURCE_ID } from './exchanges/tdx-local/index.ts'
+import { createSettings } from './exchanges/tdx-local/settings.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
@@ -43,11 +46,18 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
   const tokens = createSourceTokens(vault)
   const custom = createCustomSources({
     dataDir,
-    reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID],
+    reserved: [OKX_SOURCE_ID, BINANCE_SOURCE_ID, ASHARE_SOURCE_ID, NASDAQ_SOURCE_ID, TDX_LOCAL_SOURCE_ID],
     tokenOf: tokens.tokenOf,
     log,
   })
   custom.load().catch((error: unknown) => log('data-sources could not be read', error))
+  // 本地通达信（#1616）：路径存在数据目录的 tdx-local.json，读完检查一次（路径还在不在、能不能读），再进清单的能力声明。
+  const tdxSettings = createSettings({ dataDir, log })
+  const tdxLocal = createTdxLocal({ stored: tdxSettings.path, log })
+  tdxSettings
+    .load()
+    .then(() => tdxLocal.refresh())
+    .catch((error: unknown) => log('tdx-local could not be read', error))
   const sources = createLiveSources({
     custom,
     vault,
@@ -57,6 +67,7 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
       binanceAdapter({ historyCache }),
       ashareAdapter({ dataDir, historyCache, log, schedule: dataDir ? systemClock : undefined }),
       nasdaqAdapter(),
+      tdxLocal.adapter,
     ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
     ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
@@ -75,6 +86,6 @@ export function createProductionSources({ vault, dataDir, log }: ProductionOptio
     historyControl,
     credentials: () => tokens.admins(custom),
     connections: sources.connections,
-    dataSources: createDataSourceAdmin(custom, tokens),
+    dataSources: firstAdmin(createTdxLocalAdmin(tdxLocal, tdxSettings), createDataSourceAdmin(custom, tokens)),
   }
 }
