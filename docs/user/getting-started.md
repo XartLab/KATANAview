@@ -2,7 +2,7 @@
 
 ## 直接用网页版
 
-不用装 Node：到 [GitHub Releases](https://github.com/XartLab/KatanaConsole/releases) 下载网页版的压缩包，解压后运行里面的程序。
+不用装 Node：到 [GitHub Releases](https://github.com/XartLab/KATANAview/releases) 下载网页版的压缩包，解压后运行里面的程序。
 
 - Windows：`katana-console-web-<版本>-win-x64.zip`，解压后双击 `katana-console.exe`。程序没有签名，SmartScreen 拦下时点「更多信息 › 仍要运行」。
 - Linux：`katana-console-web-<版本>-linux-x64.tar.gz`，`tar -xzf` 解压后运行 `./katana-console`。
@@ -26,7 +26,7 @@
 ### 跑起来
 
 ```bash
-git clone https://github.com/XartLab/KatanaConsole.git
+git clone https://github.com/XartLab/KATANAview.git
 cd KatanaConsole
 pnpm install --frozen-lockfile
 pnpm dev:all
