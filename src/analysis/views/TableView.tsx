@@ -1,5 +1,4 @@
-import { formatValue, plainText, type ValueFormat } from '../format'
-import type { TableRow } from '../table-rows'
+import { formatValue, plainText, type ValueFormat, type TableRow } from '@katanaview/kernel'
 
 export type TableColumn = {
   key: string

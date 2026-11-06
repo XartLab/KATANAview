@@ -9,7 +9,7 @@ import {
   DynamicValueSchema,
 } from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
-import type { DataSource } from '../connections/sources'
+import type { DataSource } from '../source'
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 
 // 分析组件的平台函数（决策记录 0011）：组件里显示的数只从这里来。

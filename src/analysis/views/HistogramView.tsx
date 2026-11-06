@@ -1,5 +1,4 @@
-import type { Bin } from '../calc'
-import { formatValue, type ValueFormat } from '../format'
+import { type Bin, formatValue, type ValueFormat } from '@katanaview/kernel'
 
 const W = 200
 const H = 72

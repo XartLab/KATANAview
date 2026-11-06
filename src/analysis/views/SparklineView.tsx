@@ -1,4 +1,4 @@
-import { formatValue } from '../format'
+import { formatValue } from '@katanaview/kernel'
 
 const W = 200
 const H = 36

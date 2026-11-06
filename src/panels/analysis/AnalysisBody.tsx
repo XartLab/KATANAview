@@ -1,8 +1,7 @@
 import { useSelector } from '@tanstack/react-store'
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef } from 'react'
-import { boundKeys } from '../../analysis/definition'
-import type { AnalysisEnv } from '../../analysis/functions'
-import { builtInTool } from '../../analysis/tools'
+import { boundKeys, type AnalysisEnv, builtInTool } from '@katanaview/kernel'
+
 import { anyConnected, useReplay, useServiceSources } from '../../connections/data-sources'
 import { sourceFor } from '../../connections/sources'
 import { Button, PanelState } from '@katanaview/ui'

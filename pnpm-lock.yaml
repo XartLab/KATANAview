@@ -43,6 +43,9 @@ importers:
       '@katanaview/execution':
         specifier: workspace:*
         version: link:packages/execution
+      '@katanaview/kernel':
+        specifier: workspace:*
+        version: link:packages/kernel
       '@katanaview/ledger':
         specifier: workspace:*
         version: link:packages/ledger
@@ -210,6 +213,25 @@ importers:
       '@tanstack/store':
         specifier: 0.11.2
         version: 0.11.2
+
+  packages/kernel:
+    dependencies:
+      '@a2ui/web_core':
+        specifier: 0.12.0
+        version: 0.12.0
+      '@katanaview/chart':
+        specifier: workspace:*
+        version: link:../chart
+      '@katanaview/market':
+        specifier: workspace:*
+        version: link:../market
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
+    devDependencies:
+      tsc-rs:
+        specifier: 0.7.0
+        version: 0.7.0
 
   packages/ledger:
     dependencies:

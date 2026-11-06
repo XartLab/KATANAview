@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vite-plus/test'
 // 台账包与执行包（packages/ledger、packages/execution，决策记录 0029）要在浏览器和本机服务的 Node 进程里加载同一份代码，
 // 单测也不用起服务：不碰 DOM，不碰浏览器存储，也不碰 Node。依赖规则（ledger-execution-no-node-builtins、ledger-standalone、
 // execution-standalone）管 import；这里扫依赖规则看不见的全局变量，再把外部依赖钉死成各包 package.json 里写的那几个。
+// 内核（packages/kernel）同理：它是拆出来的那部分「不需要浏览器」的代码，引擎与平台函数在浏览器、Worker 与 Node 里跑同一份。
 // 测试文件可以用 Node 与 DOM 的东西（例：读文件做结构检查），不扫。
 
 const REPO = fileURLToPath(new URL('../', import.meta.url))
@@ -20,6 +21,20 @@ const WINDOW_GLOBAL = /\btypeof\s+window\b|(?<![.\w'"])window\s*\[|(?<![.\w'"])w
 const PACKAGES = [
   { name: 'ledger', allowed: ['@tanstack/store', 'bignumber.js'] },
   { name: 'execution', allowed: ['@katanaview/ledger', '@katanaview/ledger/testing', '@tanstack/store'] },
+  // 内核同样不带浏览器：分析组件的平台函数与数据源形状只认这几个包，图表包与市场包只用类型。
+  {
+    name: 'kernel',
+    allowed: [
+      '@a2ui/web_core',
+      '@a2ui/web_core/catalog',
+      '@a2ui/web_core/reactivity',
+      '@a2ui/web_core/v1_0',
+      '@katanaview/chart',
+      '@katanaview/market',
+      '@katanaview/market/wire',
+      'zod',
+    ],
+  },
 ] as const
 
 function walk(dir: string): string[] {
@@ -78,8 +93,13 @@ describe.each(PACKAGES)('$name 包不带 Node、DOM 与浏览器存储', ({ name
     const manifest = JSON.parse(readFileSync(join(REPO, 'packages', name, 'package.json'), 'utf8')) as {
       dependencies: Record<string, string>
     }
-    const declared = Object.keys(manifest.dependencies).sort()
-    expect(declared).toEqual(allowed.filter((item) => !item.endsWith('/testing')).sort())
+    // 白名单写的是引入用的说明符（@a2ui/web_core/catalog），package.json 写包根；`@scope/name/sub` 算 `@scope/name`。
+    const roots = [
+      ...new Set(
+        allowed.map((spec) => (spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]!)),
+      ),
+    ].sort()
+    expect(Object.keys(manifest.dependencies).sort()).toEqual(roots)
   })
 })
 

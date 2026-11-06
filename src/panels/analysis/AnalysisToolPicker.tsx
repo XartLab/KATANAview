@@ -1,4 +1,4 @@
-import { BUILT_IN_TOOLS, builtInTool } from '../../analysis/tools'
+import { BUILT_IN_TOOLS, builtInTool } from '@katanaview/kernel'
 import { DropdownTool } from '../kit/DropdownTool'
 import type { MenuEntry, PanelContext } from '../kit/types'
 

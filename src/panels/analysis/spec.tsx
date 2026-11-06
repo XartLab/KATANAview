@@ -1,5 +1,5 @@
-import { boundKeys } from '../../analysis/definition'
-import { BUILT_IN_TOOLS, builtInTool } from '../../analysis/tools'
+import { boundKeys, BUILT_IN_TOOLS, builtInTool } from '@katanaview/kernel'
+
 import { TIMEFRAMES } from '../chart/shared'
 import { groupTool, symbolTool } from '../kit/common-tools'
 import type { PanelSpec } from '../kit/types'

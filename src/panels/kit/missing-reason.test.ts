@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { DataSource } from '../../connections/source-types'
+import type { DataSource } from '@katanaview/kernel'
 import { missingReason } from './missing-reason'
 
 const source = (missing?: DataSource['missing']) => ({ missing }) as DataSource

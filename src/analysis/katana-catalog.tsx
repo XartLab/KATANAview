@@ -9,10 +9,16 @@ import {
 } from '@a2ui/web_core/v1_0'
 import type { ReactNode } from 'react'
 import { z } from 'zod'
-import { histogram } from './calc'
-import { formatValue, plainText, VALUE_FORMATS } from './format'
-import { createFunctions, type AnalysisEnv } from './functions'
-import { tableRows } from './table-rows'
+import {
+  histogram,
+  formatValue,
+  plainText,
+  VALUE_FORMATS,
+  createFunctions,
+  type AnalysisEnv,
+  tableRows,
+} from '@katanaview/kernel'
+
 import { BadgeView } from './views/BadgeView'
 import { ButtonView } from './views/ButtonView'
 import { HistogramView } from './views/HistogramView'

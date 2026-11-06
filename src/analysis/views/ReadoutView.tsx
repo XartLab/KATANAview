@@ -1,4 +1,4 @@
-import type { Formatted } from '../format'
+import type { Formatted } from '@katanaview/kernel'
 
 /** 读数：小字标题，下面是数（照统计面板头部的写法）；百分比按正负上色。lg 是一个组件里最要紧的那个数。 */
 export function ReadoutView({ label, value, size = 'sm' }: { label: string; value: Formatted; size?: 'sm' | 'lg' }) {

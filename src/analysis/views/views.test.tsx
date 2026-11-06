@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
-import { histogram } from '../calc'
-import { formatValue } from '../format'
+import { histogram, formatValue } from '@katanaview/kernel'
+
 import { HistogramView } from './HistogramView'
 import { ReadoutView } from './ReadoutView'
 import { SparklineView } from './SparklineView'

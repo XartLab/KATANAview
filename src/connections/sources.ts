@@ -1,7 +1,7 @@
 import { parseSymbolRef } from '@katanaview/market'
 import { currentReplay, replayFollows, replayTime } from './replay'
 import { isServiceId, serviceSources, SERVICE_PREFIX } from './service-sources'
-import type { DataSource } from './source-types'
+import type { DataSource } from '@katanaview/kernel'
 
 // 应用里的数据源清单：连接窗里能开关的只读行情（决策记录 0009、0020）。不碰 React 与 DOM，主线程与画图 Worker 共用：
 // Worker 按数据源 id 自己建一份数据源，直接收行情（图表包决策记录 0006）。

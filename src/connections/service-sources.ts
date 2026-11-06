@@ -24,7 +24,7 @@ import {
 } from '@katanaview/market/wire'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
 import { createServiceLink, type ServiceLink } from './service-link'
-import type { DataSource } from './source-types'
+import type { DataSource } from '@katanaview/kernel'
 
 export const SERVICE_PREFIX = 'service:'
 export const isServiceId = (id: string) => id.startsWith(SERVICE_PREFIX)

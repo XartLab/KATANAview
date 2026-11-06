@@ -3,8 +3,8 @@ import { MessageProcessor } from '@a2ui/web_core/processing'
 import type { A2uiErrorPayload, SurfaceModel } from '@a2ui/web_core/v0_9'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import '../styles/analysis.css'
-import { checkDefinition, type AnalysisDefinition } from './definition'
-import type { AnalysisEnv } from './functions'
+import { checkDefinition, type AnalysisDefinition, type AnalysisEnv } from '@katanaview/kernel'
+
 import { CATALOG_ID, COMPONENT_NAMES, createKatanaCatalog } from './katana-catalog'
 
 // 把一份分析组件定义画出来（决策记录 0011 的「接入」）：一个组件一个 A2UI surface，用 katana 目录。

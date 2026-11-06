@@ -16,6 +16,7 @@
 | `app-execution-below-analysis` | `execution/`（前端这一侧：回放来源的接线 `replay-port.ts`，把数据源和回放时钟接给网关，决策记录 0016）只依赖 `connections/`、最底层的 `logging/` 与包；不知道 `ui`、`analysis`、面板、工作区、Agent、外壳。Gateway 的纯核心在 `@katanaview/execution`。 |
 | `execution-venues-only-via-gateway` | 执行场所（`packages/execution/src/replay-venue.ts`）只有同包的 `gateway.ts` 引入；别处要下单只能走 Gateway。 |
 | `no-test-data-in-product` | 台账的样本成交 `packages/ledger/src/test-data.ts`（出口 `@katanaview/ledger/testing`）、假回放端口 `packages/execution/src/test-port.ts`（出口 `@katanaview/execution/testing`）与测试用的 Agent 连接 `src/agent/test-agent.ts` 只给测试引入；产品代码不许引。 |
+| `kernel-standalone` / `kernel-market-chart-types-only` | 内核（`packages/kernel`，不需要浏览器的那部分）不依赖应用，也不依赖组件库、台账、执行、服务与外壳；图表包与市场包只用类型。它不带浏览器全局变量，外部依赖钉死在 `package.json` 里，由 `scripts/execution-purity.test.ts` 扫。 |
 | `kernel-not-frontend` | 内核与纯核心不引前端组件库：最底层的 `styles`、`hotkeys`、`logging`、`connections`，浏览器侧的 `ledger`，以及台账、执行、市场、图表、服务、外壳六个包，都不许 `import` `@katanaview/ui`。这条按包名拦，因为其余规则写的是 `^src/` 与具体包名，组件库搬成包之后从缝里过去了（快捷键表就漏过一次）。键的显示因此两边各有一份：`src/hotkeys/match.ts` 与 `packages/ui/src/keys-format.ts`。 |
 | `ui-standalone` / `ui-market-types-only` | 组件库（`packages/ui`）能单独成仓库：只有第三方依赖与自己的 `ui.css`，不依赖应用、图表包、台账包、执行包、服务与外壳；市场包只许用它的类型（`Venue`），不调用它的代码。应用从它的出口引入，皮肤走第二个出口 `@katanaview/ui/ui.css`。 |
 | `app-analysis-below-panels` | `analysis/`（分析组件的目录、平台函数与渲染）只依赖组件库、`styles/`、`connections/` 与包；不知道面板、工作区、Agent、外壳。 |

@@ -1,6 +1,6 @@
 import { useSelector } from '@tanstack/react-store'
-import { boundKeys } from '../../analysis/definition'
-import { builtInTool } from '../../analysis/tools'
+import { boundKeys, builtInTool } from '@katanaview/kernel'
+
 import { usePanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/DropdownTool'
 import type { MenuEntry, PanelContext } from '../kit/types'

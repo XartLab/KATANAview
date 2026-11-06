@@ -1,0 +1,30 @@
+{
+  "name": "@katanaview/kernel",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KATANAview 的内核：不碰浏览器、不碰 React 的那部分（数据源形状、分析组件的平台函数）。",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vp test run",
+    "typecheck": "tsc-rs -p tsconfig.json"
+  },
+  "dependencies": {
+    "@a2ui/web_core": "0.12.0",
+    "@katanaview/chart": "workspace:*",
+    "@katanaview/market": "workspace:*",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "tsc-rs": "0.7.0"
+  }
+}

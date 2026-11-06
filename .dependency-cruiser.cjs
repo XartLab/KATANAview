@@ -174,6 +174,23 @@ module.exports = {
       to: { path: '^src/(?!styles/)' },
     },
     {
+      name: 'kernel-standalone',
+      severity: 'error',
+      comment:
+        '内核（packages/kernel）是拆出来的「不需要浏览器」的那部分：不依赖应用，也不依赖组件库、台账、执行、服务与外壳。' +
+        '它只认图表包与市场包的类型（kernel-market-chart-types-only），全局变量由 scripts/execution-purity.test.ts 扫。',
+      from: { path: '^packages/kernel/' },
+      to: { path: '^(src|packages/(ui|ledger|execution|service|desktop))/' },
+    },
+    {
+      name: 'kernel-market-chart-types-only',
+      severity: 'error',
+      comment:
+        '内核只用图表包与市场包定义的类型（Bar、Quote24h、CapabilityId），不调用这两个包的代码：它要能在没有浏览器的地方跑。',
+      from: { path: '^packages/kernel/src/', pathNot: '\\.test\\.tsx?$' },
+      to: { path: '^packages/(chart|market)/', dependencyTypesNot: ['type-only'] },
+    },
+    {
       name: 'ui-standalone',
       severity: 'error',
       comment:
@@ -205,7 +222,7 @@ module.exports = {
         '这些规则原本只写 ^src/ 与几个包名，组件库搬成包之后包路径从缝里过去了（快捷键表就漏过一次）：这里按包显式拦住。' +
         '键的显示因此两边各有一份（src/hotkeys/match.ts 与 packages/ui/src/keys-format.ts），改规则时一起改。',
       from: {
-        path: '^(src/(styles|hotkeys|logging|connections|ledger)/|packages/(ledger|execution|market|chart|service|desktop)/)',
+        path: '^(src/(styles|hotkeys|logging|connections|ledger)/|packages/(kernel|ledger|execution|market|chart|service|desktop)/)',
         pathNot: '\\.test\\.tsx?$',
       },
       to: { path: '^packages/ui/' },
