@@ -26,6 +26,7 @@ import {
   type VaultState,
 } from '../connections/connection-vault'
 import { localService } from '../connections/local-service'
+import { parseOkxApiPaste } from '../connections/okx-api-paste'
 import { Button } from '../ui/Button'
 import { Checkbox } from '../ui/Checkbox'
 import { Select } from '../ui/Select'
@@ -34,7 +35,8 @@ import type { ConsoleController } from '../workspace/store'
 
 // 连接窗里的「添加」和「设置」表单，一屏填完（#1455 决定 3）：提供方、环境、名称、API Key / Secret / Passphrase（只给需要的提供方）、启动时自动连接。
 // 点「保存」时本机服务先向交易所验一次，验不过不存，错误写在表单里（留着输入让人改）；存好以后清空输入框：密钥只活在这个表单的输入框里，
-// 不进偏好、不进日志、不进地址，也没有读回来的接口。参照 ATAS X 的连接管理器（help.atas.net，2026-10-30 读）：Add → 选提供方 → 填 Key / Secret → 完成 → 在列表里点 Connect。
+// 不进偏好、不进日志、不进地址，也没有读回来的接口。添加 OKX 时有一个粘贴框（#1610）：把 OKX 建好 API 后显示的那段文字整段贴进来，
+// 解析出 Key、Secret 填进输入框、备注名填进名称，贴进来的原文立刻清掉、不留存；口令 OKX 不显示，仍要手打；保存与连接的流程不变。参照 ATAS X 的连接管理器（help.atas.net，2026-10-30 读）：Add → 选提供方 → 填 Key / Secret → 完成 → 在列表里点 Connect。
 
 export type FormMode = { kind: 'add' } | { kind: 'edit'; connection: Connection }
 
@@ -79,6 +81,8 @@ export function ConnectionForm({
   const [autoPick, setAutoPick] = useState<boolean | null>(editing?.autoConnect ?? null)
   const autoConnect = autoPick ?? defaultAutoConnect(provider, env)
   const [secrets, setSecrets] = useState(EMPTY_SECRETS)
+  // 粘贴框的结果：认不出，或填好了（带交易或提现权限时 risky）。
+  const [pasteResult, setPasteResult] = useState<'failed' | { risky: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -136,6 +140,21 @@ export function ConnectionForm({
     onDone(base.id, warnings)
   }
 
+  // 粘贴框一直是空的：任何一次输入进来多于一个字符（粘贴、拖入、自动填充）就当整段解析，解析完不留原文。
+  const absorbPaste = (text: string) => {
+    if (text.length < 2) return
+    const parsed = parseOkxApiPaste(text)
+    if (!parsed) {
+      setPasteResult('failed')
+      return
+    }
+    setSecrets((current) => ({ ...current, apiKey: parsed.apiKey, apiSecret: parsed.apiSecret }))
+    if (parsed.remark && name.trim() === '') setName(parsed.remark.slice(0, 60))
+    setPasteResult({ risky: parsed.canTradeOrWithdraw })
+    // 口令 OKX 不显示，接着让人打。
+    document.getElementById(`${formId}-passphrase`)?.focus()
+  }
+
   const set = (field: keyof typeof secrets) => (event: { target: { value: string } }) =>
     setSecrets({ ...secrets, [field]: event.target.value })
 
@@ -179,6 +198,37 @@ export function ConnectionForm({
             setAutoPick(null)
           }}
         />
+      )}
+      {!editing && provider === 'okx' && (
+        <>
+          <label htmlFor={`${formId}-paste`}>{t`粘贴 API 信息`}</label>
+          <textarea
+            id={`${formId}-paste`}
+            className="k-in kc-conn-paste"
+            rows={2}
+            value=""
+            spellCheck={false}
+            autoComplete="off"
+            placeholder={t`把 OKX 建好 API 后显示的那段文字整段贴进来（apikey = … secretkey = …），自动填好下面的 Key、Secret 和名称`}
+            disabled={busy || cannotStore || vaultDown !== null}
+            onChange={(event) => absorbPaste(event.target.value)}
+          />
+          {pasteResult === 'failed' && (
+            <p className="kc-okx-note is-error kc-conn-form-wide" role="alert">
+              {t`认不出这段文字：要有 apikey 和 secretkey 两项。请照 OKX 页面上的原样整段贴，或在下面手填。`}
+            </p>
+          )}
+          {pasteResult !== null && pasteResult !== 'failed' && (
+            <p className="kc-okx-note is-ok kc-conn-form-wide" role="status">
+              {t`已填好 Key 和 Secret。Passphrase 是你建 API 时自己设的，OKX 不显示，请手动填。`}
+            </p>
+          )}
+          {pasteResult !== null && pasteResult !== 'failed' && pasteResult.risky && (
+            <p className="kc-okx-note is-warn kc-conn-form-wide" role="alert">
+              {t`这把密钥带有交易或提现权限。KATANA 只需要读取：请到 OKX 把这把 API 的权限改成「只读」，或另建一把只读的。`}
+            </p>
+          )}
+        </>
       )}
       <label htmlFor={`${formId}-name`}>{t({ message: '名称', context: '连接名称' })}</label>
       <TextInput

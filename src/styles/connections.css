@@ -334,6 +334,10 @@
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
 }
+.kc-conn-paste {
+  min-height: 48px;
+  resize: vertical;
+}
 .kc-conn-form-wide {
   grid-column: 1 / -1;
 }
