@@ -124,6 +124,8 @@ const rowTexts = async (page: Page) =>
 test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户（模拟牌）、持仓、挂单；断开标数据可能过期、记录还在；再连回来不重复', async ({
   browser,
 }) => {
+  // 五个面板加一次断开、再连，比默认的 30 秒长（2 核机器上并行的门禁一占满就更慢）
+  test.setTimeout(120_000)
   const { handoff } = await startAll()
   const errors: string[] = []
   const newPage = async (kind: string, settings: Record<string, unknown> = {}) => {
@@ -173,6 +175,20 @@ test('假 OKX 放一笔持仓和一张挂单：连上后三个面板看到账户
   expect(order[0]).toContain('模拟')
   expect(order[0]).toContain('59,000')
   expect(order[0]).toMatch(/0\.02/)
+
+  // 成交表：对账补齐的那笔成交，账户牌也在（与持仓、订单同一组件）
+  const trades = await newPage('trades')
+  await expect(dataRows(trades).first()).toContainText(ACCOUNT_NAME, { timeout: 20_000 })
+  await expect(dataRows(trades).first().locator('.kc-acc-badge')).toHaveText('模拟')
+
+  // 下单面板空态：「连接交易账户」直接进连接窗的添加表单（与账户面板同一入口）
+  const ticket = await newPage('orderTicket')
+  await ticket.getByRole('button', { name: '连接交易账户' }).click()
+  expect(await ticket.evaluate(() => window.panelHarness.dialogs)).toContainEqual({
+    type: 'connections',
+    page: 'connections',
+    add: {},
+  })
 
   // 断开：账户面板、持仓表、订单表都标「数据可能过期」，记录一条不少
   await connection(accounts, handoff, 'disconnect')
