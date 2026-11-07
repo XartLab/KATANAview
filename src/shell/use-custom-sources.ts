@@ -13,7 +13,7 @@ import { useLocalService } from './LocalServiceStatus'
 // 这个 hook 让两边对得上，顶栏药丸（一直在）和连接窗（开着才在）各挂一份，做的事都是幂等的：
 // 向服务取清单；服务里有、列表里没有的补一行（别的浏览器 / 旧存档里存的）；列表里有、服务里没了的去掉；连着的源试取一次，行情灯看它。
 
-/** 服务里的一个自定义数据源在列表里加一行（已经有就什么也不做）。connect 为真时按「启动时自动连接」连上（补回来的行）；新存的默认是断开的。 */
+/** 服务里的一个自定义数据源在列表里加一行（已经有就什么也不做）。connect 为真时按「启动时自动连接」连上（新存的、补回来的行都连）。 */
 export function addCustomConnection(controller: ConsoleController, id: string, name: string, connect: boolean) {
   if (controller.store.state.prefs.connections.some((item) => customSourceOf(item) === id)) return
   const connection = newConnection({ id: newConnectionId(), provider: 'custom', name, fields: { source: id } })

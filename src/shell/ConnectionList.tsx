@@ -75,11 +75,11 @@ export function ConnectionList({
   const custom = customClient
     ? {
         client: customClient,
-        // 存好的自定义数据源就是列表里的一行（新存的默认断开，同别的连接）。
+        // 存好的自定义数据源就是列表里的一行，保存即连接（编辑器已经试取通过才存）。
         onSaved: (saved: CustomSourceSummary) => {
           setAdding(false)
           customSourceStore.upsert(saved)
-          addCustomConnection(controller, saved.id, saved.name, false)
+          addCustomConnection(controller, saved.id, saved.name, true)
         },
       }
     : undefined

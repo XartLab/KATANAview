@@ -79,8 +79,9 @@ describe('自定义 API 连接的状态', () => {
     )
   })
 
-  it('不是行情源：不进「开着的数据源」', () => {
-    expect(openSourceIds([custom()])).toEqual([])
+  it('开着的数据源：连着才有它在服务里的那个源，断开就没有', () => {
+    expect(openSourceIds([custom()])).toEqual(['service:mine'])
+    expect(openSourceIds([custom({ on: false })])).toEqual([])
   })
 })
 

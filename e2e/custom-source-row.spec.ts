@@ -109,27 +109,28 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
   await form.getByRole('combobox', { name: '提供方' }).click()
   await page.getByRole('option', { name: '自定义 API…' }).click()
   await form.getByLabel('配置（YAML）').fill(config(fake.url))
+  // 保存 = 试取 + 存 + 连上：上游不通时试取不过，不存，原因写在表单里，列表没有多一行。
+  fake.state.failing = true
+  await form.getByRole('button', { name: '保存' }).click()
+  await expect(form.getByRole('alert')).toContainText('上游没取到')
+  await expect(rows(page)).toHaveCount(1)
+  fake.state.failing = false
   await form.getByRole('button', { name: '保存' }).click()
 
-  // 列表里多一行，提供方是「自定义 API」，环境牌是「数据」；默认断开，账户与能否下单是「不适用」。
+  // 列表里多一行，提供方是「自定义 API」，环境牌是「数据」；存好就连上了，账户与能否下单是「不适用」。
   await expect(rows(page)).toHaveCount(2)
   const row = indices(page)
   await expect(row).toBeVisible()
   await expect(row).toContainText('自定义 API')
   await expect(row.locator('.kc-conn-env')).toHaveText('数据')
-  await expect(lamp(row, '行情', '未连接')).toBeVisible()
+  await expect(lamp(row, '行情', '已连接')).toBeVisible()
   await expect(lamp(row, '账户', '不适用')).toBeVisible()
   await expect(lamp(row, '能否下单', '不适用')).toBeVisible()
   await expect(row.getByRole('checkbox', { name: '自动连接' })).toBeChecked()
   // 不再有列表下面单独的一块。
   await expect(dialog(page).getByRole('list', { name: '自定义 API' })).toHaveCount(0)
   await expect(dialog(page).getByRole('region', { name: '自定义 API' })).toHaveCount(0)
-  // 药丸数进了这个连接：原来 1 个，现在 2 个，新的这个还没连。
-  await expect(pill(page)).toHaveText('2 个连接 · 1 个未连接')
-
-  // 连接：试取成功，行情灯绿、药丸全部已连接。
-  await row.getByRole('button', { name: '连接 Indices' }).click()
-  await expect(lamp(row, '行情', '已连接')).toBeVisible()
+  // 药丸数进了这个连接：原来 1 个，现在 2 个，都连着。
   await expect(pill(page)).toHaveText('2 个连接 · 全部已连接')
 
   // 上游坏了：点测试，行里写没通过，行情灯变红，药丸说 1 个出错；账户与能否下单仍是不适用。
@@ -160,6 +161,11 @@ test('存一个自定义数据源 → 列表多一行、三盏灯、药丸连接
   await row.getByRole('button', { name: '断开 Indices' }).click()
   await expect(lamp(row, '行情', '已断开（手动）')).toBeVisible()
   await expect(pill(page)).toHaveText('2 个连接 · 1 个未连接')
+
+  // 再连上：灯回绿。
+  await row.getByRole('button', { name: '连接 Indices' }).click()
+  await expect(lamp(row, '行情', '已连接')).toBeVisible()
+  await expect(pill(page)).toHaveText('2 个连接 · 全部已连接')
 
   // 删除：连配置一起删；服务的清单空了，药丸回到只说本机服务。
   await row.getByRole('button', { name: '删除 Indices' }).click()

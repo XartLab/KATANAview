@@ -79,9 +79,21 @@ export function CustomSourceEditor({
     setOutcome(result.ok ? { kind: 'preview', preview: result.value } : { kind: 'failure', failure: result })
   }
 
+  // 保存 = 试取一次 + 存 + 连上（#1648，同 #1671 的「保存即连接」）：试取不过就不存，原因写在表单里。
   const save = async () => {
     setBusy(true)
     setOutcome(null)
+    const tried = await client.preview({
+      text,
+      dataset,
+      params: previewParams(Object.fromEntries(keys.map((key) => [key, params[key] ?? '']))),
+      ...(token === '' ? {} : { token }),
+    })
+    if (!tried.ok) {
+      setBusy(false)
+      setOutcome({ kind: 'failure', failure: tried })
+      return
+    }
     const saved = editing ? await client.update(editing.id, text) : await client.create(text)
     if (!saved.ok) {
       setBusy(false)
