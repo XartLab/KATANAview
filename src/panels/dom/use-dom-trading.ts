@@ -29,9 +29,11 @@ export type DomTrading = {
   account: Account | null
   /** 能下单的账户（不含回放账户：盘口的行情是实时的，回放账户撮合的是回放时刻）。 */
   choices: Account[]
-  /** 能不能点：有账户、连着本机服务、交易锁没锁。 */
+  /** 能不能动：有账户、连着本机服务。撤单、平仓、改价只要它（交易锁锁着时网关放行减仓与撤单，只拒加风险的，#1702）。 */
   ready: boolean
-  /** 不能点的原因；能点是 null。 */
+  /** 能不能下新单、反手：ready 且交易锁没锁（锁着时新单可能加风险，灰着）。 */
+  placeable: boolean
+  /** 不能动或不能下新单的原因；都能是 null。 */
   reason: string | null
   qty: string
   setQty: (qty: string) => void
@@ -65,9 +67,10 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
     : !connected
       ? t`未连接本机服务，不能下单`
       : locked
-        ? t`交易已锁定：先在顶栏解锁，盘口才能下单、改单、撤单。`
+        ? t`交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。`
         : null
-  const ready = account !== null && reason === null
+  const ready = account !== null && connected
+  const placeable = ready && !locked
   const marks = useMemo(
     () => (account ? orderMarks(live, account.id, symbol, instrument.tickSize) : []),
     [live, account, symbol, instrument.tickSize],
@@ -153,6 +156,7 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
     account,
     choices,
     ready,
+    placeable,
     reason,
     qty,
     setQty: setTyped,
@@ -167,8 +171,9 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
     dismiss: () => setConfirming(null),
     act: (action) => {
       if (!ready) return
-      if (action.type === 'place') place(action)
-      else if (action.type === 'cancel') cancel(action.ids)
+      if (action.type === 'place') {
+        if (placeable) place(action)
+      } else if (action.type === 'cancel') cancel(action.ids)
       else move(action.ids, action.ticks)
     },
     cancelAll: () => {

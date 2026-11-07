@@ -137,7 +137,9 @@ async function connectAndOpenDom(page: Page) {
     .click()
 }
 
-test('盘口点价下单：点价挂单、拖动改价、撤单、止损被拒、撤全部、成交出持仓、一键平仓；锁着不下单', async ({ page }) => {
+test('盘口点价下单：点价挂单、拖动改价、撤单、止损被拒、撤全部、成交出持仓；锁着只许减仓（撤单、平仓可用，下新单不可用）', async ({
+  page,
+}) => {
   test.setTimeout(300_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -290,22 +292,42 @@ test('盘口点价下单：点价挂单、拖动改价、撤单、止损被拒�
   await page.getByRole('tab', { name: /^仓位/ }).click()
   await expect.poll(async () => (await rowsOf(positions)).join('\n'), { timeout: 20_000 }).toMatch(/0\.01/)
 
-  // 7. 一键平仓：确认框，确认后发只减仓的买单，持仓清零
-  await bar.getByRole('button', { name: '平仓' }).click()
-  await page.getByRole('dialog', { name: '平仓' }).getByRole('button', { name: '平仓', exact: true }).click()
-  await expect.poll(() => writes('/api/v5/trade/order').length, { timeout: 20_000 }).toBe(5)
-  expect(writes('/api/v5/trade/order')[4]!.body).toMatchObject({ side: 'buy', sz: '1', reduceOnly: true })
-  await expect(bar.getByRole('status', { name: '当前持仓' })).toHaveText('无持仓', { timeout: 20_000 })
-
-  // 8. 交易锁锁上：交易条的控件灰着并写原因，点盘口不发任何请求
-  await page.getByRole('button', { name: '交易锁' }).click()
-  await expect(bar).toContainText('交易已锁定', { timeout: 20_000 })
-  const before = fake!.account.writes().length
+  // 7. 再挂一张买单 59975（留着给锁着时撤），然后锁交易锁
   await click('买单', 59975)
+  await confirm('买入')
+  await expect.poll(() => writes('/api/v5/trade/order').length, { timeout: 20_000 }).toBe(5)
+  await expect(dom).toHaveAccessibleDescription(/我的挂单：买 限价 0\.01 @ 59975\.0/, { timeout: 20_000 })
+
+  // 8. 交易锁锁着（只许减仓，#1702）：只灰会加风险的（数量、点价下新单、反手），撤单与平仓照常可用；点盘口不发请求
+  await page.getByRole('button', { name: '交易锁' }).click()
+  await expect(bar).toContainText('交易已锁定，只许减仓', { timeout: 20_000 })
+  await expect(bar.getByRole('textbox', { name: '数量' })).toBeDisabled()
+  await expect(bar.getByRole('button', { name: '反手' })).toBeDisabled()
+  await expect(bar.getByRole('button', { name: '平仓' })).toBeEnabled()
+  await expect(bar.getByRole('button', { name: '撤全部' })).toBeEnabled()
+  const before = fake!.account.writes().length
+  await click('买单', 59985)
   await click('卖单', 60040)
   await page.waitForTimeout(1500)
   await expect(page.getByRole('dialog', { name: /^确认/ })).toHaveCount(0)
   expect(fake!.account.writes()).toHaveLength(before)
+  // 锁着撤单：点叉，假 OKX 收到撤单
+  {
+    const g = await geometry()
+    const c = await g.column('我的挂单')
+    await page.mouse.click(c.left + c.width - 8, g.y(59975))
+  }
+  await expect.poll(() => writes('/api/v5/trade/cancel-order').length, { timeout: 20_000 }).toBe(4)
+  await expect(dom).not.toHaveAccessibleDescription(/我的挂单/, { timeout: 20_000 })
+  // 锁着平仓：确认框，确认后发只减仓的买单，持仓清零
+  await bar.getByRole('button', { name: '平仓' }).click()
+  await page.getByRole('dialog', { name: '平仓' }).getByRole('button', { name: '平仓', exact: true }).click()
+  await expect.poll(() => writes('/api/v5/trade/order').length, { timeout: 20_000 }).toBe(6)
+  expect(writes('/api/v5/trade/order')[5]!.body).toMatchObject({ side: 'buy', sz: '1', reduceOnly: true })
+  await expect(bar.getByRole('status', { name: '当前持仓' })).toHaveText('无持仓', { timeout: 20_000 })
+  // 解锁后才能下新单
+  await page.getByRole('button', { name: '交易锁' }).click()
+  await expect(bar.getByRole('textbox', { name: '数量' })).toBeEnabled({ timeout: 20_000 })
 
   expect(errors).toEqual([])
 })

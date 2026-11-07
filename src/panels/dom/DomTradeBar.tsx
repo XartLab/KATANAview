@@ -14,7 +14,7 @@ import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { DomTrading } from './use-dom-trading'
 
 // 盘口顶部的交易条（#1700，照 ATAS Smart DOM 顶部的数量预设与持仓读数）：数量预设与数量框（按品种记住）、选中账户、
-// 当前持仓（数量、均价、浮动盈亏）与「平仓」「撤全部」「反手」。不能下单时（没账户、没连上、交易锁锁着）控件灰着、写原因；
+// 当前持仓（数量、均价、浮动盈亏）与「平仓」「撤全部」「反手」。不能动时（没账户、没连上）控件灰着、写原因；交易锁锁着时只灰会加风险的（数量、点价、反手），撤单、平仓照常（网关按风险变化放行，#1702）；
 // 没有账户的给「连接交易账户」入口，盘口照常看盘。下单、撤单、平仓都经 host.execution，这里不碰台账。
 // 单独成一个组件：它订阅最新价（持仓盈亏要跟着走），盘口梯不订阅。
 
@@ -25,7 +25,7 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
   useSelector(host.execution.store, (state) => state.version)
   const places = useInstrumentPlaces()(symbol)
   const note = useTradeNote(ctx.instance.id)
-  const { account, ready } = trading
+  const { account, ready, placeable } = trading
   const position = account
     ? (host.execution.positions(account.id).find((row) => row.instrument === symbol && !dec(row.qty).isZero()) ?? null)
     : null
@@ -41,7 +41,7 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
               key={preset.label}
               size="sm"
               aria-pressed={trading.qty === preset.qty}
-              disabled={!ready}
+              disabled={!placeable}
               title={preset.qty}
               onClick={() => trading.setQty(preset.qty)}
             >
@@ -54,7 +54,7 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
             aria-label={t`数量`}
             className="kc-dom-trade-input"
             value={trading.qty}
-            disabled={!ready}
+            disabled={!placeable}
             onChange={(event) => trading.setQty(event.target.value)}
           />
         </span>
@@ -97,7 +97,7 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
         </Button>
         <Button
           size="sm"
-          disabled={!ready || !held || !scope}
+          disabled={!placeable || !held || !scope}
           onClick={() => scope && requestPositionAction(host, ctx, scope, 'reverse')}
         >
           {t`反手`}

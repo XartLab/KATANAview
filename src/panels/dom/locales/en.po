@@ -96,8 +96,8 @@ msgid "买单"
 msgstr "Bids"
 
 #: src/panels/dom/use-dom-trading.ts
-msgid "交易已锁定：先在顶栏解锁，盘口才能下单、改单、撤单。"
-msgstr "Trading is locked: unlock it in the top bar before the DOM can place, move or cancel orders."
+msgid "交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。"
+msgstr "Trading is locked (reduce-only): cancel and close still work; unlock in the top bar to place new orders."
 
 #: src/panels/dom/spec.tsx
 msgid "价位合并"
